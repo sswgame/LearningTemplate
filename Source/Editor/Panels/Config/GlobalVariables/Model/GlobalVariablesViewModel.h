@@ -12,7 +12,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
 
-#include "Editor/Common/Job/EditorFileCollectJob.h"
+#include "Editor/Base/Job/EditorFileCollectJob.h"
 
 namespace sw
 {

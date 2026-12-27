@@ -14,9 +14,9 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 
-#include "Editor/Common/GUI/Panel/EditorViewSurface.h"
-#include "Editor/Common/Job/EditorBackgroundJob.h"
+#include "Editor/Base/Job/EditorBackgroundJob.h"
 #include "Editor/Panels/Diagnostics/RenderTarget/Model/RenderTargetViewParams.h"
+#include "Editor/Shell/GUI/Panel/EditorViewSurface.h"
 
 #include "Engine/Rendering/Graphics/Debug/RenderTargetInfo.h"
 #include "Engine/Rendering/Renderer/Debug/FrameDebugDrawEvent.h"

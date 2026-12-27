@@ -1,9 +1,9 @@
 #include "pch.h"
 
-#include "Editor/Common/Commands/Asset/EditorToolAssetCommands.h"
-#include "Editor/Common/EditorSelfTestCase.h"
-#include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
+#include "Editor/Base/Commands/Asset/EditorToolAssetCommands.h"
+#include "Editor/Base/EditorSelfTestCase.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
+#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
 
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"

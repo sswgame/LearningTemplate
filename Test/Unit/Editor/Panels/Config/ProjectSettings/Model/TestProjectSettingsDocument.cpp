@@ -4,8 +4,8 @@
 #include "Core/File/ProcessRoots.h"
 #include "Core/String/StringUtil.h"
 
-#include "Editor/Common/Asset/AssetWriter.h"
-#include "Editor/Common/Workspace/Undo/CommandStack.h"
+#include "Editor/Base/Asset/AssetWriter.h"
+#include "Editor/Base/Workspace/Undo/CommandStack.h"
 #include "Editor/Panels/Config/ProjectSettings/Model/ProjectSettingsDocument.h"
 #include "Editor/Panels/Config/ProjectSettings/Model/ProjectSettingsJSONDocument.h"
 

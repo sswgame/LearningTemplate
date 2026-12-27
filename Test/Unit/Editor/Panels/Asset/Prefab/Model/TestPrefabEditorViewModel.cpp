@@ -3,10 +3,10 @@
 
 #include "Core/File/FileUtil.h"
 
-#include "Editor/Common/Asset/AssetWriter.h"
-#include "Editor/Common/Commands/Scene/EditorPrefabIsolation.h"
-#include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
+#include "Editor/Base/Asset/AssetWriter.h"
+#include "Editor/Base/Commands/Scene/EditorPrefabIsolation.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
+#include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Panels/Asset/Prefab/Model/PrefabEditorViewModel.h"
 
 #include "Engine/World/Object/GameObject/GameObject.h"

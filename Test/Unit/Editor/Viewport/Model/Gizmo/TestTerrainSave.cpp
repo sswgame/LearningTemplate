@@ -4,7 +4,7 @@
 
 #include "Core/File/FileUtil.h"
 
-#include "Editor/Common/Asset/AssetWriter.h"
+#include "Editor/Base/Asset/AssetWriter.h"
 #include "Editor/Viewport/Model/Gizmo/TerrainBrushViewModel.h"
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"

@@ -2,8 +2,8 @@
 
 #include "Core/File/FileUtil.h"
 
-#include "Editor/Common/Asset/AssetWriter.h"
-#include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
+#include "Editor/Base/Asset/AssetWriter.h"
+#include "Editor/Base/Workspace/Undo/DocumentEditRecorder.h"
 #include "Editor/Panels/Asset/TileMap/Model/TileMapViewModel.h"
 
 #include "Engine/World/TileMap/TileGridUtil.h"

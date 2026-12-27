@@ -14,10 +14,10 @@
 
 #include "Dev/Tools/Console/DevConsole.h"
 
-#include "Editor/Common/GUI/Panel/EditorPanel.h"
-#include "Editor/Common/Workspace/Selection/ListSelection.h"
+#include "Editor/Base/Workspace/Selection/ListSelection.h"
 #include "Editor/Panels/Diagnostics/OutputLog/Model/EditorSourceLocation.h"
 #include "Editor/Panels/Diagnostics/OutputLog/Model/OutputLogRows.h"
+#include "Editor/Shell/GUI/Panel/EditorPanel.h"
 
 namespace sw
 {

@@ -1,7 +1,7 @@
 #include "pch.h"
 
-#include "Editor/Common/Config/EditorPreferencesStore.h"
-#include "Editor/Common/Workspace/Undo/CommandStack.h"
+#include "Editor/Base/Config/EditorPreferencesStore.h"
+#include "Editor/Base/Workspace/Undo/CommandStack.h"
 #include "Editor/Panels/Config/Preferences/Model/PreferencesViewModel.h"
 
 #include "Engine/System/Module/ModuleCatalog.h"

@@ -6,14 +6,14 @@
 
 #include "Dev/Tools/Profiling/Memory/MemoryDiffStatus.h"
 
-#include "Editor/Common/Config/EditorIconGlyphTable.h"
-#include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
-#include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
-#include "Editor/Common/Input/EditorAutomationInput.h"
-#include "Editor/Common/Widgets/EditorVirtualList.h"
-#include "Editor/Common/Widgets/EditorWidgets.h"
+#include "Editor/Base/Config/EditorIconGlyphTable.h"
 #include "Editor/Panels/Asset/ContentBrowser/ContentBrowserPanel.h"
+#include "Editor/Shell/GUI/EditorChrome.h"
+#include "Editor/Shell/GUI/Panel/EditorPanelCollectionSubsystem.h"
+#include "Editor/Shell/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Shell/Input/EditorAutomationInput.h"
+#include "Editor/Shell/Widgets/EditorVirtualList.h"
+#include "Editor/Shell/Widgets/EditorWidgets.h"
 
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/Text/Localization/TextFormatter.h"

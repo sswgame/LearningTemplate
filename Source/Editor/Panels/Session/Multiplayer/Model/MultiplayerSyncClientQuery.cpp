@@ -6,7 +6,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/formatString.h"
 
-#include "Editor/Common/Workspace/NetPlay/EditorNetPlaySessionSubsystem.h"
+#include "Editor/Base/Workspace/NetPlay/EditorNetPlaySessionSubsystem.h"
 
 namespace sw::editor
 {

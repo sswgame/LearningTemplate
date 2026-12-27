@@ -3,7 +3,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Editor/Common/Commands/Diagnostics/EditorModuleDetail.h"
+#include "Editor/Base/Commands/Diagnostics/EditorModuleDetail.h"
 #include "Editor/Panels/Config/Modules/Model/ModulesViewModel.h"
 
 #include "Engine/Text/Localization/LocalizedText.h"

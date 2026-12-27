@@ -4,7 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 
-#include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
+#include "Editor/Base/Workspace/Undo/DocumentEditRecorder.h"
 
 #include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/AppearanceDatabase.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/CustomizationSchemaDef.h"

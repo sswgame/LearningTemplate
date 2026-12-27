@@ -7,7 +7,7 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 
-#include "Editor/Common/Widgets/Model/EditorTextFieldDraft.h"
+#include "Editor/Shell/Widgets/Model/EditorTextFieldDraft.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

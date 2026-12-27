@@ -2,8 +2,8 @@
 
 #include "Core/File/FileUtil.h"
 
-#include "Editor/Common/Asset/AssetWriter.h"
-#include "Editor/Common/Workspace/Undo/CommandStack.h"
+#include "Editor/Base/Asset/AssetWriter.h"
+#include "Editor/Base/Workspace/Undo/CommandStack.h"
 #include "Editor/Panels/Config/ProjectSettings/Model/ProjectSettingsPage.h"
 
 #include "Framework/TestCaseRegistration.h"

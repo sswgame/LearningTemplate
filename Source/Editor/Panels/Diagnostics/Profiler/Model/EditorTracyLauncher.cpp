@@ -11,8 +11,8 @@
 
 #include "Dev/Tools/Profiling/Tracy/TracyProfilerBackend.h"
 
-#include "Editor/Common/Config/EditorPaths.h"
-#include "Editor/Common/Workspace/EditorSubsystems.h"
+#include "Editor/Base/Config/EditorPaths.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
 
 #include "Engine/Data/Content/AssetPaths.h"
 

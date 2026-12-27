@@ -6,7 +6,7 @@
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Editor/Common/Workspace/EditorSubsystems.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Panels/Asset/Audio/Model/AudioEventEditModel.h"
 
 #include "Engine/Audio/AudioEngine.h"

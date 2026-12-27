@@ -2,7 +2,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 
-#include "Editor/Common/Workspace/Undo/CommandStack.h"
+#include "Editor/Base/Workspace/Undo/CommandStack.h"
 
 #include "Game/Framework/Kits/Feature/Online/Leaderboard/Editor/Model/LeaderboardEditModel.h"
 

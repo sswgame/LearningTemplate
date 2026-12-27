@@ -4,7 +4,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Editor/Common/Asset/AssetWriter.h"
+#include "Editor/Base/Asset/AssetWriter.h"
 #include "Editor/Panels/Asset/VFX/Model/VFXPreviewViewModel.h"
 
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
@@ -12,7 +12,7 @@
 #include "Engine/Rendering/VFX/VFXEffectDef.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Editor/Common/Asset/EditorScratchDomain.h"
+#include "Unit/Editor/Base/Asset/EditorScratchDomain.h"
 
 SW_TEST_FILE_BEGIN( TestVFXPreviewViewModel )
 

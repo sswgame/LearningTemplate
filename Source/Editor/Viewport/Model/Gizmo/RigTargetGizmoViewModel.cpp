@@ -7,9 +7,9 @@
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
 
-#include "Editor/Common/Commands/Asset/RigSaveParams.h"
-#include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
+#include "Editor/Base/Commands/Asset/RigSaveParams.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
+#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Viewport/Model/EditorViewportMouseCapture.h"
 
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"

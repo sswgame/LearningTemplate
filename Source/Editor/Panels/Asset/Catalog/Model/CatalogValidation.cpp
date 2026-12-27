@@ -5,7 +5,7 @@
 #include "Core/Concurrency/mutex.h"
 #include "Core/Log/Logger.h"
 
-#include "Editor/Common/Commands/Scene/EditorMapCheck.h"
+#include "Editor/Base/Commands/Scene/EditorMapCheck.h"
 
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"

@@ -10,13 +10,13 @@
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/fixed_string.h"
 
-#include "Editor/Common/GUI/EditorThumbnailCache.h"
-#include "Editor/Common/GUI/Model/EditorRenderedThumbnailCache.h"
-#include "Editor/Common/GUI/Panel/EditorPanel.h"
-#include "Editor/Common/Input/EditorInputGUI.h"
-#include "Editor/Common/Workspace/Layout/EditorPanelID.h"
+#include "Editor/Base/Workspace/Layout/EditorPanelID.h"
 #include "Editor/Panels/Asset/ContentBrowser/Model/ContentBrowserCollectionStore.h"
 #include "Editor/Panels/Asset/ContentBrowser/Model/ContentBrowserViewModel.h"
+#include "Editor/Shell/GUI/EditorThumbnailCache.h"
+#include "Editor/Shell/GUI/Model/EditorRenderedThumbnailCache.h"
+#include "Editor/Shell/GUI/Panel/EditorPanel.h"
+#include "Editor/Shell/Input/EditorInputGUI.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

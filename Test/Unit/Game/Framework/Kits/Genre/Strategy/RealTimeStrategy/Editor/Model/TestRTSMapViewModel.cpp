@@ -2,8 +2,8 @@
 
 #include "Core/Subsystem/SubsystemCollection.h"
 
-#include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Undo/CommandStack.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
+#include "Editor/Base/Workspace/Undo/CommandStack.h"
 
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"

@@ -6,9 +6,9 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Task/TaskSubsystem.h"
 
-#include "Editor/Common/ScopedEditorProfile.h"
-#include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/View/EditorRenderViewSubsystem.h"
+#include "Editor/Base/ScopedEditorProfile.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
+#include "Editor/Base/Workspace/View/EditorRenderViewSubsystem.h"
 
 #include "Engine/Rendering/Graphics/Debug/RenderTargetRegistrySubsystem.h"
 #include "Engine/Rendering/Renderer/Debug/RenderDebugRegistrySubsystem.h"

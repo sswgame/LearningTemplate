@@ -11,7 +11,7 @@
 #include "Core/Container/string.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Editor/Common/Workspace/Asset/EditorDocumentModel.h"
+#include "Editor/Base/Workspace/Asset/EditorDocumentModel.h"
 
 #include "Engine/World/Physics/Collision/CollisionLayers.h"
 #include "Engine/World/Physics/PhysicsSettings.h"

@@ -7,7 +7,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 
-#include "Editor/Common/EditorSubsystem.h"
+#include "Editor/Base/EditorSubsystem.h"
 #include "Editor/Panels/Level/Scene/Model/SceneViewModel.h"
 
 namespace sw::editor

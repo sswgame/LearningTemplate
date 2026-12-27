@@ -16,10 +16,10 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/fixed_string.h"
 
-#include "Editor/Common/Commands/EditorCommandTarget.h"
-#include "Editor/Common/EditorRefreshBudget.h"
-#include "Editor/Common/EditorSubsystem.h"
-#include "Editor/Common/Workspace/Selection/ListSelection.h"
+#include "Editor/Base/Commands/EditorCommandTarget.h"
+#include "Editor/Base/EditorRefreshBudget.h"
+#include "Editor/Base/EditorSubsystem.h"
+#include "Editor/Base/Workspace/Selection/ListSelection.h"
 #include "Editor/Panels/Level/Scene/Model/HierarchyRowTree.h"
 
 #include "Engine/Platform/Input/RawInputEvent.h"

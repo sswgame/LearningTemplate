@@ -13,11 +13,11 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
 
-#include "Editor/Common/Commands/Asset/EditorAssetIndexJob.h"
-#include "Editor/Common/Commands/Asset/LocalizationSheet.h"
-#include "Editor/Common/Workspace/Asset/EditorDocumentModel.h"
-#include "Editor/Common/Workspace/Selection/ListSelection.h"
-#include "Editor/Common/Workspace/Undo/EditInteraction.h"
+#include "Editor/Base/Commands/Asset/EditorAssetIndexJob.h"
+#include "Editor/Base/Commands/Asset/LocalizationSheet.h"
+#include "Editor/Base/Workspace/Asset/EditorDocumentModel.h"
+#include "Editor/Base/Workspace/Selection/ListSelection.h"
+#include "Editor/Base/Workspace/Undo/EditInteraction.h"
 #include "Editor/Panels/Asset/Catalog/Model/CatalogDocument.h"
 
 #include "Engine/Base/Module/EditorAPI.h"

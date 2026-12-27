@@ -8,10 +8,10 @@
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
-#include "Editor/Common/EditorNaming.h"
-#include "Editor/Common/Widgets/Model/EditorListFilter.h"
-#include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
+#include "Editor/Base/EditorNaming.h"
+#include "Editor/Base/Workspace/Undo/DocumentEditRecorder.h"
 #include "Editor/Panels/Asset/Catalog/Model/CatalogChildDraft.h"
+#include "Editor/Shell/Widgets/Model/EditorListFilter.h"
 
 #include "Engine/Data/Serialization/Inherit/DataCatalogInheritance.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"

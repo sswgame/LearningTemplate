@@ -6,9 +6,9 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
 
-#include "Editor/Common/EditorSubsystem.h"
-#include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/HotReload/EditorExtensionHostSubsystem.h"
+#include "Editor/Base/EditorSubsystem.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
+#include "Editor/Base/Workspace/HotReload/EditorExtensionHostSubsystem.h"
 #include "Editor/Viewport/Model/EditorViewportToolSubsystem.h"
 #include "Editor/Viewport/Model/Visualizers/EditorVisualizerDrawList.h"
 

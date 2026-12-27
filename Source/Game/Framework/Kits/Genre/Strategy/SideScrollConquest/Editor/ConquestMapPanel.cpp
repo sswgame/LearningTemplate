@@ -11,13 +11,13 @@
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 
-#include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
-#include "Editor/Common/GUI/Panel/EditorPanelWatch.h"
-#include "Editor/Common/Input/EditorAutomationInput.h"
-#include "Editor/Common/Widgets/EditorPlaneCanvas.h"
-#include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Panels/Asset/Catalog/CatalogDomainPanel.h"
+#include "Editor/Shell/GUI/EditorChrome.h"
+#include "Editor/Shell/GUI/Panel/EditorPanelCollectionSubsystem.h"
+#include "Editor/Shell/GUI/Panel/EditorPanelWatch.h"
+#include "Editor/Shell/Input/EditorAutomationInput.h"
+#include "Editor/Shell/Widgets/EditorPlaneCanvas.h"
+#include "Editor/Shell/Widgets/EditorWidgets.h"
 
 #include "Engine/Text/Localization/LocalizationSubsystem.h"
 #include "Engine/Text/Localization/LocalizedText.h"

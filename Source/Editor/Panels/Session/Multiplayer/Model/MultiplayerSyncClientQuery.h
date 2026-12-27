@@ -9,7 +9,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Editor/Common/Workspace/NetPlay/EditorStateHashComparer.h"
+#include "Editor/Base/Workspace/NetPlay/EditorStateHashComparer.h"
 
 namespace sw::editor
 {

@@ -9,7 +9,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Path/AbsolutePath.h"
 
-#include "Editor/Common/Commands/Asset/EditorAssetMove.h"
+#include "Editor/Base/Commands/Asset/EditorAssetMove.h"
 
 namespace sw::editor
 {

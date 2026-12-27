@@ -7,10 +7,10 @@
 #include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
 
-#include "Editor/Common/Asset/AssetWriter.h"
-#include "Editor/Common/Config/EditorPaths.h"
-#include "Editor/Common/Widgets/Model/EditorListFilter.h"
+#include "Editor/Base/Asset/AssetWriter.h"
+#include "Editor/Base/Config/EditorPaths.h"
 #include "Editor/Panels/Asset/Catalog/Model/CatalogValidation.h"
+#include "Editor/Shell/Widgets/Model/EditorListFilter.h"
 
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"

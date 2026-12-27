@@ -3,9 +3,9 @@
 #include "Dev/Tools/Material/MaterialGraphCooker.h"
 #include "Dev/Tools/Material/MaterialGraphDef.h"
 
-#include "Editor/Common/Config/EditorIconGlyphTable.h"
-#include "Editor/Common/Config/EditorThemeColorKey.h"
-#include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
+#include "Editor/Base/Config/EditorIconGlyphTable.h"
+#include "Editor/Base/Config/EditorThemeColorKey.h"
+#include "Editor/Base/Workspace/Asset/EditorAssetTypeRegistry.h"
 
 namespace sw::editor
 {

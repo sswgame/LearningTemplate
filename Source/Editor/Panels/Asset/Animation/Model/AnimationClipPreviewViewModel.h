@@ -10,8 +10,8 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 
-#include "Editor/Common/GUI/Panel/Model/EditorPreviewPrefabSlot.h"
-#include "Editor/Common/Workspace/Asset/EditorDocumentModel.h"
+#include "Editor/Base/Workspace/Asset/EditorDocumentModel.h"
+#include "Editor/Shell/GUI/Panel/Model/EditorPreviewPrefabSlot.h"
 
 #include "Engine/Base/EngineConstants.h"
 

@@ -5,13 +5,13 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/formatString.h"
 
-#include "Editor/Common/Commands/EditorCommandSubsystem.h"
-#include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
-#include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
-#include "Editor/Common/Input/EditorAutomationInput.h"
-#include "Editor/Common/Widgets/EditorVirtualList.h"
-#include "Editor/Common/Widgets/EditorWidgets.h"
+#include "Editor/Base/Commands/EditorCommandSubsystem.h"
+#include "Editor/Shell/GUI/EditorChrome.h"
+#include "Editor/Shell/GUI/Panel/EditorPanelCollectionSubsystem.h"
+#include "Editor/Shell/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Shell/Input/EditorAutomationInput.h"
+#include "Editor/Shell/Widgets/EditorVirtualList.h"
+#include "Editor/Shell/Widgets/EditorWidgets.h"
 
 #include "Engine/Text/Localization/LocalizedText.h"
 

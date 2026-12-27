@@ -10,8 +10,8 @@
 #include "Core/Container/string.h"
 #include "Core/String/fixed_string.h"
 
-#include "Editor/Common/GUI/Panel/EditorPanel.h"
 #include "Editor/Panels/Diagnostics/Memory/Model/MemoryViewModel.h"
+#include "Editor/Shell/GUI/Panel/EditorPanel.h"
 
 namespace sw::editor
 {

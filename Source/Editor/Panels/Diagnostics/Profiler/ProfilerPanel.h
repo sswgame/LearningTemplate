@@ -14,12 +14,12 @@
 #include "Core/CoreFwd.h"
 #include "Core/Diagnostics/MemoryProfiler.h"
 
-#include "Editor/Common/GUI/Panel/EditorPanel.h"
-#include "Editor/Common/Widgets/Model/EditorTimelineState.h"
 #include "Editor/Panels/Diagnostics/Profiler/Model/ProfilerCaptureViewModel.h"
 #include "Editor/Panels/Diagnostics/Profiler/Model/ProfilerPerformanceViewModel.h"
 #include "Editor/Panels/Diagnostics/Profiler/Model/ProfilerTimelineViewModel.h"
 #include "Editor/Panels/Diagnostics/Profiler/Model/ProfilerViewModel.h"
+#include "Editor/Shell/GUI/Panel/EditorPanel.h"
+#include "Editor/Shell/Widgets/Model/EditorTimelineState.h"
 
 #include "Engine/Diagnostics/Profiling/ProfileKey.h"
 

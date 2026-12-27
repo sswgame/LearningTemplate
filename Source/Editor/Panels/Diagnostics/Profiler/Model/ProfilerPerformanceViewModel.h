@@ -9,7 +9,7 @@
 #include "Core/Container/RingBuffer.h"
 #include "Core/Time/IClock.h"
 
-#include "Editor/Common/Commands/Asset/EditorAssetIndexJob.h"
+#include "Editor/Base/Commands/Asset/EditorAssetIndexJob.h"
 
 namespace sw::editor
 {

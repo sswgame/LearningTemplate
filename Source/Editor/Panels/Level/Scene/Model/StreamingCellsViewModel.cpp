@@ -2,9 +2,9 @@
 
 #include "Editor/Panels/Level/Scene/Model/StreamingCellsViewModel.h"
 
-#include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
-#include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
+#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
+#include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
 
 #include "Engine/World/Object/Component/CameraComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"

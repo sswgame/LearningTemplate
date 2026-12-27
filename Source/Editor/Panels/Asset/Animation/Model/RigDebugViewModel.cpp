@@ -9,11 +9,11 @@
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 #include "Dev/Tools/DebugDraw/DebugDrawQueueSubsystem.h"
 
-#include "Editor/Common/Commands/Asset/RigSaveParams.h"
-#include "Editor/Common/EditorNaming.h"
-#include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
-#include "Editor/Common/Workspace/Undo/EditorTransaction.h"
+#include "Editor/Base/Commands/Asset/RigSaveParams.h"
+#include "Editor/Base/EditorNaming.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
+#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
+#include "Editor/Base/Workspace/Undo/EditorTransaction.h"
 #include "Editor/Viewport/Model/EditorViewportToolSubsystem.h"
 #include "Editor/Viewport/Model/Gizmo/RigTargetGizmoViewModel.h"
 

@@ -5,10 +5,10 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
 
-#include "Editor/Common/Config/EditorDefaultAssets.h"
-#include "Editor/Common/Config/EditorPaths.h"
-#include "Editor/Common/Localization/EditorDataLocalization.h"
-#include "Editor/Common/Workspace/EditorSubsystems.h"
+#include "Editor/Base/Config/EditorDefaultAssets.h"
+#include "Editor/Base/Config/EditorPaths.h"
+#include "Editor/Base/Localization/EditorDataLocalization.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Panels/Asset/ContentBrowser/Model/ContentBrowserViewModel.h"
 
 #include "Engine/Base/EngineConstants.h"

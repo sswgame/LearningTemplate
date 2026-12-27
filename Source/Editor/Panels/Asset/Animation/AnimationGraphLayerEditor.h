@@ -13,9 +13,9 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Editor/Common/Widgets/Model/EditorTextFieldDraft.h"
-#include "Editor/Common/Workspace/Selection/ListSelection.h"
+#include "Editor/Base/Workspace/Selection/ListSelection.h"
 #include "Editor/Panels/Asset/Animation/Model/BoneMaskHierarchy.h"
+#include "Editor/Shell/Widgets/Model/EditorTextFieldDraft.h"
 
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 

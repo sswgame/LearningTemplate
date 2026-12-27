@@ -4,10 +4,10 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 
-#include "Editor/Common/Commands/Scene/EditorSceneCommands.h"
-#include "Editor/Common/Commands/Scene/EditorSceneSettingsCommands.h"
-#include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
+#include "Editor/Base/Commands/Scene/EditorSceneCommands.h"
+#include "Editor/Base/Commands/Scene/EditorSceneSettingsCommands.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
+#include "Editor/Base/Workspace/Play/EditorPlaySessionSubsystem.h"
 
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"

@@ -17,9 +17,9 @@
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Editor/Common/GUI/Panel/Model/EditorPreviewPrefabSlot.h"
-#include "Editor/Common/Workspace/Asset/EditorDocumentModel.h"
-#include "Editor/Common/Workspace/Selection/ListSelection.h"
+#include "Editor/Base/Workspace/Asset/EditorDocumentModel.h"
+#include "Editor/Base/Workspace/Selection/ListSelection.h"
+#include "Editor/Shell/GUI/Panel/Model/EditorPreviewPrefabSlot.h"
 
 #include "Engine/Animation/Facial/VisemeTrack.h"
 

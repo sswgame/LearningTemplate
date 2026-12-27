@@ -12,7 +12,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 
-#include "Editor/Common/Workspace/NetPlay/EditorNetPlayParams.h"
+#include "Editor/Base/Workspace/NetPlay/EditorNetPlayParams.h"
 
 namespace sw::editor
 {

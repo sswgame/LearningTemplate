@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
+#include "Editor/Base/Workspace/Undo/DocumentEditRecorder.h"
 #include "Editor/Panels/Asset/Material/Model/MaterialGraphViewModel.h"
 
 #include "Framework/TestCaseRegistration.h"

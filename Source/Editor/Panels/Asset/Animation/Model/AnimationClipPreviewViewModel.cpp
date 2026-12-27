@@ -8,7 +8,7 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Editor/Common/Workspace/EditorSubsystems.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
 
 #include "Engine/Animation/AnimationClip.h"
 #include "Engine/Animation/Component/SkeletalAnimatorComponent.h"

@@ -4,7 +4,7 @@
 
 #include "Core/Math/MathUtil.h"
 
-#include "Editor/Common/EditorNaming.h"
+#include "Editor/Base/EditorNaming.h"
 
 namespace sw::editor
 {

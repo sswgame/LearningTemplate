@@ -5,10 +5,10 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Editor/Common/Asset/Texture/TextureImporter.h"
-#include "Editor/Common/Commands/Asset/EditorToolAssetCommands.h"
-#include "Editor/Common/EditorNaming.h"
-#include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
+#include "Editor/Base/Asset/Texture/TextureImporter.h"
+#include "Editor/Base/Commands/Asset/EditorToolAssetCommands.h"
+#include "Editor/Base/EditorNaming.h"
+#include "Editor/Base/Workspace/Undo/DocumentEditRecorder.h"
 
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Rendering/Graphics/Texture/Texture2D.h"

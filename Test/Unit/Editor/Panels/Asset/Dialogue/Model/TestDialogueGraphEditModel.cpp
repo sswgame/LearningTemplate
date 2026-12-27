@@ -2,7 +2,7 @@
 
 #include "Core/String/StringUtil.h"
 
-#include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
+#include "Editor/Base/Workspace/Undo/DocumentEditRecorder.h"
 #include "Editor/Panels/Asset/Dialogue/Model/DialogueGraphEditModel.h"
 
 #include "Engine/Gameplay/Dialogue/DialogueCursor.h"

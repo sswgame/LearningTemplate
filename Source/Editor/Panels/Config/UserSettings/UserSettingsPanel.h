@@ -5,10 +5,10 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 
-#include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Panel/EditorPanel.h"
-#include "Editor/Common/Workspace/Selection/ListSelection.h"
+#include "Editor/Base/Workspace/Selection/ListSelection.h"
 #include "Editor/Panels/Config/UserSettings/Model/UserSettingsViewModel.h"
+#include "Editor/Shell/GUI/EditorChrome.h"
+#include "Editor/Shell/GUI/Panel/EditorPanel.h"
 
 namespace sw::editor
 {

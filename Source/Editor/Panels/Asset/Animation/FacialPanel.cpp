@@ -10,15 +10,15 @@
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 
-#include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
-#include "Editor/Common/GUI/Panel/EditorPanelWatch.h"
-#include "Editor/Common/GUI/Panel/EditorPreviewPanel.h"
-#include "Editor/Common/Input/EditorAutomationInput.h"
-#include "Editor/Common/Widgets/EditorWidgets.h"
-#include "Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.h"
-#include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
+#include "Editor/Base/Workspace/Asset/EditorAssetTypeRegistry.h"
 #include "Editor/Panels/Asset/Animation/Model/FacialEditModel.h"
+#include "Editor/Shell/GUI/EditorChrome.h"
+#include "Editor/Shell/GUI/Panel/EditorPanelCollectionSubsystem.h"
+#include "Editor/Shell/GUI/Panel/EditorPanelWatch.h"
+#include "Editor/Shell/GUI/Panel/EditorPreviewPanel.h"
+#include "Editor/Shell/Input/EditorAutomationInput.h"
+#include "Editor/Shell/Widgets/EditorWidgets.h"
+#include "Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.h"
 
 #include "Engine/Animation/Facial/FacialRig.h"
 #include "Engine/Data/Serialization/Reference/AssetRefBase.h"

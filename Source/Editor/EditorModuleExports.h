@@ -8,9 +8,9 @@
 #pragma once
 #include "Core/Memory/Memory.h"
 
-#include "Editor/Common/Backend/Model/FileDialog.h"
-#include "Editor/Common/EditorHeadlessEntry.h"
-#include "Editor/Common/Workspace/EditorSubsystems.h"
+#include "Editor/Base/EditorHeadlessEntry.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
+#include "Editor/Shell/Backend/Model/FileDialog.h"
 
 #include "Engine/Base/Module/EditorAPI.h"
 #include "Engine/Base/Module/ModuleABIMacros.h"

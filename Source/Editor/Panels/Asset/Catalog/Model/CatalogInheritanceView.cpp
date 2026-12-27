@@ -6,7 +6,7 @@
 #include "Core/Container/unordered_set.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Editor/Common/Workspace/Asset/CatalogXMLText.h"
+#include "Editor/Base/Workspace/Asset/CatalogXMLText.h"
 
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 

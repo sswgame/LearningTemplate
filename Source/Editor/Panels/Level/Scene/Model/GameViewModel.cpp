@@ -7,9 +7,9 @@
 
 #include "Dev/Tools/Client/DebugDraw/DebugDrawCanvasOverlay.h"
 
-#include "Editor/Common/Input/Model/EditorShortcutMap.h"
-#include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/NetPlay/EditorNetPlaySessionSubsystem.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
+#include "Editor/Base/Workspace/NetPlay/EditorNetPlaySessionSubsystem.h"
+#include "Editor/Shell/Input/Model/EditorShortcutMap.h"
 
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Platform/Input/InputSubsystem.h"

@@ -9,11 +9,11 @@
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Editor/Common/Asset/AssetWriter.h"
-#include "Editor/Common/Config/EditorPaths.h"
-#include "Editor/Common/Workspace/Asset/ReflectedXMLDocument.h"
-#include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/HotReload/AssetHotReloadSubsystem.h"
+#include "Editor/Base/Asset/AssetWriter.h"
+#include "Editor/Base/Config/EditorPaths.h"
+#include "Editor/Base/Workspace/Asset/ReflectedXMLDocument.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
+#include "Editor/Base/Workspace/HotReload/AssetHotReloadSubsystem.h"
 
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"

@@ -4,13 +4,13 @@
 
 #include "Core/Time/MonotonicClock.h"
 
-#include "Editor/Common/Config/EditorPreferencesStore.h"
-#include "Editor/Common/Config/EditorToolDefaults.h"
-#include "Editor/Common/Widgets/Model/EditorListFilter.h"
-#include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridLayout.h"
-#include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Undo/EditorStateTextHistory.h"
-#include "Editor/Common/Workspace/Undo/EditorUndoHistorySubsystem.h"
+#include "Editor/Base/Config/EditorPreferencesStore.h"
+#include "Editor/Base/Config/EditorToolDefaults.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
+#include "Editor/Base/Workspace/Undo/EditorStateTextHistory.h"
+#include "Editor/Base/Workspace/Undo/EditorUndoHistorySubsystem.h"
+#include "Editor/Shell/Widgets/Model/EditorListFilter.h"
+#include "Editor/Shell/Widgets/PropertyGrid/Model/PropertyGridLayout.h"
 
 #include "Engine/Data/Serialization/Serializer/JSONSerializer.h"
 

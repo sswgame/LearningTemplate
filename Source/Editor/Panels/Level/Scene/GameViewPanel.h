@@ -6,10 +6,10 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
-#include "Editor/Common/GUI/Panel/EditorPanel.h"
-#include "Editor/Common/GUI/Panel/EditorViewSurface.h"
-#include "Editor/Common/Workspace/Layout/EditorPanelID.h"
+#include "Editor/Base/Workspace/Layout/EditorPanelID.h"
 #include "Editor/Panels/Level/Scene/Model/GameViewModel.h"
+#include "Editor/Shell/GUI/Panel/EditorPanel.h"
+#include "Editor/Shell/GUI/Panel/EditorViewSurface.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

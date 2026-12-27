@@ -1,14 +1,14 @@
 #include "pch.h"
 
-#include "Editor/Common/EditorSelfTestCase.h"
-#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
-#include "Editor/Common/Workspace/EditorSubsystems.h"
+#include "Editor/Base/EditorSelfTestCase.h"
+#include "Editor/Shell/GUI/Panel/EditorPanelCollectionSubsystem.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Panels/Config/UserSettings/Model/UserSettingsViewModel.h"
 #include "Editor/Panels/Config/UserSettings/UserSettingsPanel.h"
 
 #include "Engine/Gameplay/UserSettings/UserSettingsSubsystem.h"
 
-#include "Unit/Editor/Common/GUI/EditorSelfTestProbe.h"
+#include "Unit/Editor/Shell/GUI/EditorSelfTestProbe.h"
 
 namespace sw::editor
 {

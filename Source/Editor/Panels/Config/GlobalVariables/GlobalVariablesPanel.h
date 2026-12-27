@@ -9,9 +9,9 @@
 #include "Core/Container/vector.h"
 #include "Core/String/fixed_string.h"
 
-#include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Panel/EditorStateDocumentPanel.h"
 #include "Editor/Panels/Config/GlobalVariables/Model/GlobalVariablesViewModel.h"
+#include "Editor/Shell/GUI/EditorChrome.h"
+#include "Editor/Shell/GUI/Panel/EditorStateDocumentPanel.h"
 
 namespace sw
 {

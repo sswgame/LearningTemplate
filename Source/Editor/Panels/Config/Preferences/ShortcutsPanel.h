@@ -8,9 +8,9 @@
 #include "Core/Container/vector.h"
 #include "Core/String/fixed_string.h"
 
-#include "Editor/Common/GUI/Panel/EditorPanel.h"
 #include "Editor/Panels/Config/Preferences/Model/ShortcutCaptureViewModel.h"
 #include "Editor/Panels/Config/Preferences/Model/ShortcutsViewModel.h"
+#include "Editor/Shell/GUI/Panel/EditorPanel.h"
 
 namespace sw::editor
 {

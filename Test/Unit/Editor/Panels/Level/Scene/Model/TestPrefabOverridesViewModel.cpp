@@ -1,7 +1,7 @@
 // 프리팹 오버라이드 도구 모델(`PrefabOverridesViewModel`) — 되돌리기 명령의 자리 검사와 결과.
 #include "pch.h"
 
-#include "Editor/Common/Workspace/EditorSubsystems.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Panels/Level/Scene/Model/PrefabOverridesViewModel.h"
 
 #include "Framework/TestCaseRegistration.h"

@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Editor/Common/Workspace/Undo/CommandStack.h"
+#include "Editor/Base/Workspace/Undo/CommandStack.h"
 
 #include "Game/Framework/Plugin/Editor/GameplayTools/Quest/Model/QuestFlowEditModel.h"
 

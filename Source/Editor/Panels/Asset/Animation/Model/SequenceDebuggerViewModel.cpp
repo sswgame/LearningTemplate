@@ -9,7 +9,7 @@
 
 #include "Dev/Engine/World/Scene/DevSceneIterationAccess.h"
 
-#include "Editor/Common/Workspace/EditorSubsystems.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
 
 #include "Engine/Gameplay/Sequencer/SequenceAsset.h"
 #include "Engine/Gameplay/Sequencer/SequenceDiagnosticRegistry.h"

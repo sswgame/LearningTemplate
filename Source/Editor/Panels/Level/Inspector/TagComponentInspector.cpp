@@ -4,11 +4,11 @@
  */
 #include "pch.h"
 
-#include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
-#include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Panels/Level/Inspector/Model/ComponentInspectorSubsystem.h"
 #include "Editor/Panels/Level/Inspector/Model/IComponentInspector.h"
 #include "Editor/Panels/Level/Inspector/Model/InspectorComponentEditModel.h"
+#include "Editor/Shell/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Shell/Widgets/EditorWidgets.h"
 
 #include <imgui.h>
 

@@ -2,11 +2,11 @@
 
 #include "Core/Subsystem/SubsystemCollection.h"
 
-#include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Undo/CommandStack.h"
-#include "Editor/Common/Workspace/Undo/EditorUndoCommands.h"
-#include "Editor/Common/Workspace/Undo/EditorUndoHistorySubsystem.h"
-#include "Editor/Common/Workspace/Undo/UndoStep.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
+#include "Editor/Base/Workspace/Undo/CommandStack.h"
+#include "Editor/Base/Workspace/Undo/EditorUndoCommands.h"
+#include "Editor/Base/Workspace/Undo/EditorUndoHistorySubsystem.h"
+#include "Editor/Base/Workspace/Undo/UndoStep.h"
 
 #include "Framework/TestCaseRegistration.h"
 

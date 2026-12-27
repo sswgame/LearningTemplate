@@ -9,9 +9,9 @@
 #include "Dev/Engine/Diagnostics/Automation/AutomationStepRegistry.h"
 #include "Dev/Tools/Client/Automation/Scenario/AutomationEnvironmentSteps.h"
 
-#include "Editor/Common/GUI/Panel/EditorDockLayout.h"
-#include "Editor/Common/Input/EditorAutomationInput.h"
-#include "Editor/Common/Workspace/EditorSubsystems.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
+#include "Editor/Shell/GUI/Panel/EditorDockLayout.h"
+#include "Editor/Shell/Input/EditorAutomationInput.h"
 
 #include "Engine/Rendering/Renderer/Capture/CaptureReadiness.h"
 #include "Engine/World/Scene/SceneSubsystem.h"

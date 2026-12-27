@@ -10,9 +10,9 @@
 
 #include "Dev/Engine/World/Scene/DevSceneIterationAccess.h"
 
-#include "Editor/Common/Commands/Scene/EditorSceneCommands.h"
-#include "Editor/Common/Commands/Scene/EditorSiblingOrder.h"
-#include "Editor/Common/Widgets/Model/EditorListFilter.h"
+#include "Editor/Base/Commands/Scene/EditorSceneCommands.h"
+#include "Editor/Base/Commands/Scene/EditorSiblingOrder.h"
+#include "Editor/Shell/Widgets/Model/EditorListFilter.h"
 
 #include "Engine/Base/Frame/FrameTimeBudget.h"
 #include "Engine/World/Object/Component/Component.h"

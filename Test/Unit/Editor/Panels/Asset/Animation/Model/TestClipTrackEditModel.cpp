@@ -6,11 +6,11 @@
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringUtil.h"
 
-#include "Editor/Common/Asset/AssetWriter.h"
-#include "Editor/Common/Asset/ModelImport/ModelImportAnimation.h"
-#include "Editor/Common/Asset/ModelImport/ModelImporter.h"
-#include "Editor/Common/Workspace/Undo/CommandStack.h"
-#include "Editor/Common/Workspace/Undo/EditInteraction.h"
+#include "Editor/Base/Asset/AssetWriter.h"
+#include "Editor/Base/Asset/ModelImport/ModelImportAnimation.h"
+#include "Editor/Base/Asset/ModelImport/ModelImporter.h"
+#include "Editor/Base/Workspace/Undo/CommandStack.h"
+#include "Editor/Base/Workspace/Undo/EditInteraction.h"
 #include "Editor/Panels/Asset/Animation/Model/ClipTrackEditModel.h"
 
 #include "Framework/TestCaseRegistration.h"

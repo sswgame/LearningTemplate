@@ -11,7 +11,7 @@
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
-#include "Editor/Common/Workspace/EditorSubsystems.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
 
 #include "Game/Framework/Kits/Feature/Online/Admin/Editor/Model/AdminToolSubsystem.h"
 

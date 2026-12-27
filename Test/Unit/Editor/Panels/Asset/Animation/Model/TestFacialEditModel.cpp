@@ -5,8 +5,8 @@
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringUtil.h"
 
-#include "Editor/Common/Asset/AssetWriter.h"
-#include "Editor/Common/Workspace/EditorSubsystems.h"
+#include "Editor/Base/Asset/AssetWriter.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Panels/Asset/Animation/Model/FacialEditModel.h"
 
 #include "Engine/Animation/Component/FacialAnimationComponent.h"
@@ -18,7 +18,7 @@
 
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Editor/Common/Asset/EditorScratchDomain.h"
+#include "Unit/Editor/Base/Asset/EditorScratchDomain.h"
 
 SW_TEST_FILE_BEGIN( TestFacialEditModel )
 

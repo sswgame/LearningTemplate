@@ -13,16 +13,16 @@
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 
-#include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/EditorThumbnailCache.h"
-#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
-#include "Editor/Common/GUI/Panel/EditorPanelWatch.h"
-#include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
-#include "Editor/Common/Input/EditorAutomationInput.h"
-#include "Editor/Common/Input/EditorInputGUI.h"
-#include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Panels/Asset/Animation/Model/SpriteLibraryEditModel.h"
 #include "Editor/Panels/Asset/Catalog/CatalogDomainPanel.h"
+#include "Editor/Shell/GUI/EditorChrome.h"
+#include "Editor/Shell/GUI/EditorThumbnailCache.h"
+#include "Editor/Shell/GUI/Panel/EditorPanelCollectionSubsystem.h"
+#include "Editor/Shell/GUI/Panel/EditorPanelWatch.h"
+#include "Editor/Shell/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Shell/Input/EditorAutomationInput.h"
+#include "Editor/Shell/Input/EditorInputGUI.h"
+#include "Editor/Shell/Widgets/EditorWidgets.h"
 
 #include "Engine/Text/Localization/LocalizedText.h"
 

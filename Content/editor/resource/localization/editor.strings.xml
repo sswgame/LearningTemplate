@@ -456,7 +456,7 @@
 		</entry>
 		<entry key="EdButton.BuildFailed" source="Build Failed">
 			<origins>
-				<item>Source/Editor/Common/GUI/EditorMenuBar.cpp</item>
+				<item>Source/Editor/Shell/GUI/EditorMenuBar.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdButton.CheckMap" source="Check Map">
@@ -471,13 +471,13 @@
 		</entry>
 		<entry key="EdButton.Compile" source="Compile">
 			<origins>
-				<item>Source/Editor/Common/GUI/EditorMenuBar.cpp</item>
-				<item>Source/Editor/Common/GUI/Status/EditorNotificationView.cpp</item>
+				<item>Source/Editor/Shell/GUI/EditorMenuBar.cpp</item>
+				<item>Source/Editor/Shell/GUI/Status/EditorNotificationView.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdButton.Compiling" source="Compiling...">
 			<origins>
-				<item>Source/Editor/Common/GUI/EditorMenuBar.cpp</item>
+				<item>Source/Editor/Shell/GUI/EditorMenuBar.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdButton.DebugDraw" source="Debug Draw">
@@ -542,7 +542,7 @@
 		</entry>
 		<entry key="EdButton.Pause" source="Pause">
 			<origins>
-				<item>Source/Editor/Common/GUI/EditorPlayToolbar.cpp</item>
+				<item>Source/Editor/Shell/GUI/EditorPlayToolbar.cpp</item>
 				<item>Source/Editor/Panels/Asset/UIPreview/UIPreviewPanel.cpp</item>
 			</origins>
 		</entry>
@@ -573,12 +573,12 @@
 		</entry>
 		<entry key="EdButton.Renderdoc" source="RenderDoc">
 			<origins>
-				<item>Source/Editor/Common/GUI/EditorPlayToolbar.cpp</item>
+				<item>Source/Editor/Shell/GUI/EditorPlayToolbar.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdButton.ResetDefaultLayout" source="Reset Default Layout">
 			<origins>
-				<item>Source/Editor/Common/GUI/EditorMenuBar.cpp</item>
+				<item>Source/Editor/Shell/GUI/EditorMenuBar.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdButton.ResetSection" source="Reset Section">
@@ -593,7 +593,7 @@
 		</entry>
 		<entry key="EdButton.ResetToThemeDefaults" source="Reset to Theme Defaults">
 			<origins>
-				<item>Source/Editor/Common/GUI/Theme/EditorThemeUtil.cpp</item>
+				<item>Source/Editor/Shell/GUI/Theme/EditorThemeUtil.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdButton.Restore" source="Restore">
@@ -618,23 +618,23 @@
 		</entry>
 		<entry key="EdButton.Simulate" source="Simulate">
 			<origins>
-				<item>Source/Editor/Common/GUI/EditorPlayToolbar.cpp</item>
+				<item>Source/Editor/Shell/GUI/EditorPlayToolbar.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdButton.Step" source="Step">
 			<origins>
-				<item>Source/Editor/Common/GUI/EditorPlayToolbar.cpp</item>
+				<item>Source/Editor/Shell/GUI/EditorPlayToolbar.cpp</item>
 				<item>Source/Editor/Panels/Session/Multiplayer/MultiplayerSessionTab.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdButton.StepN" source="Step N">
 			<origins>
-				<item>Source/Editor/Common/GUI/EditorPlayToolbar.cpp</item>
+				<item>Source/Editor/Shell/GUI/EditorPlayToolbar.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdButton.ThemeLookAndFeel" source="Theme &amp; Look and Feel">
 			<origins>
-				<item>Source/Editor/Common/GUI/Theme/EditorThemeUtil.cpp</item>
+				<item>Source/Editor/Shell/GUI/Theme/EditorThemeUtil.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdClipTrack.AddCurve" source="Add Curve">
@@ -805,7 +805,7 @@
 		</entry>
 		<entry key="EdCommon.Advanced" source="Advanced">
 			<origins>
-				<item>Source/Editor/Common/Widgets/EditorWidgets.cpp</item>
+				<item>Source/Editor/Shell/Widgets/EditorWidgets.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.AlignSelected" source="Align and distribute the selected objects (select two or more).">
@@ -815,22 +815,22 @@
 		</entry>
 		<entry key="EdCommon.AssetSlotClear" source="Clear this asset reference.">
 			<origins>
-				<item>Source/Editor/Common/Widgets/EditorWidgets.cpp</item>
+				<item>Source/Editor/Shell/Widgets/EditorWidgets.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.AssetSlotDrop" source="Drag an asset from the Content Browser and drop it here to assign it.">
 			<origins>
-				<item>Source/Editor/Common/Widgets/EditorWidgets.cpp</item>
+				<item>Source/Editor/Shell/Widgets/EditorWidgets.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.AssetSlotNone" source="(None / Drop Asset)">
 			<origins>
-				<item>Source/Editor/Common/Widgets/EditorWidgets.cpp</item>
+				<item>Source/Editor/Shell/Widgets/EditorWidgets.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.AutoplayToggle" source="{game} autoplay: {description} ({variable}, console: autoplay on|off)">
 			<origins>
-				<item>Source/Editor/Common/GUI/EditorPlayToolbar.cpp</item>
+				<item>Source/Editor/Shell/GUI/EditorPlayToolbar.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.BoneObjectNotFound" source="Object not found in the active scene.">
@@ -840,22 +840,22 @@
 		</entry>
 		<entry key="EdCommon.BuildCompiling" source="Modules are being built in the background.">
 			<origins>
-				<item>Source/Editor/Common/GUI/EditorMenuBar.cpp</item>
+				<item>Source/Editor/Shell/GUI/EditorMenuBar.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.BuildFailed" source="The build failed. See the console window for the detailed errors.">
 			<origins>
-				<item>Source/Editor/Common/GUI/EditorMenuBar.cpp</item>
+				<item>Source/Editor/Shell/GUI/EditorMenuBar.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.BuildReady" source="Live Coding is ready to build.">
 			<origins>
-				<item>Source/Editor/Common/GUI/EditorMenuBar.cpp</item>
+				<item>Source/Editor/Shell/GUI/EditorMenuBar.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.BuildSucceeded" source="The last build finished successfully.">
 			<origins>
-				<item>Source/Editor/Common/GUI/EditorMenuBar.cpp</item>
+				<item>Source/Editor/Shell/GUI/EditorMenuBar.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.CameraBookmarkPosition" source="Position: {position}">
@@ -876,120 +876,120 @@
 		</entry>
 		<entry key="EdCommon.CommandPaletteHint" source="Type a command or search objects... (Esc to close)">
 			<origins>
-				<item>Source/Editor/Common/GUI/Popup/QuickSearchPopup.cpp</item>
+				<item>Source/Editor/Shell/GUI/Popup/QuickSearchPopup.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.CompileGame"
 		       source="Live Coding: compile the SWGame module now and hot-reload it (Ctrl+Alt+F11)">
 			<origins>
-				<item>Source/Editor/Common/GUI/EditorMenuBar.cpp</item>
+				<item>Source/Editor/Shell/GUI/EditorMenuBar.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.ComponentCardActive" source="Enable or disable this component.">
 			<origins>
-				<item>Source/Editor/Common/Widgets/EditorWidgets.cpp</item>
+				<item>Source/Editor/Shell/Widgets/EditorWidgets.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.ComponentCardOptions" source="More options for this component, including removing it.">
 			<origins>
-				<item>Source/Editor/Common/Widgets/EditorWidgets.cpp</item>
+				<item>Source/Editor/Shell/Widgets/EditorWidgets.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.ContentChangedOnDisk"
 		       source="{path} changed on disk after it was opened - reopen it to keep that version, or save again to overwrite it">
 			<origins>
-				<item>Source/Editor/Common/Asset/AssetWriter.cpp</item>
+				<item>Source/Editor/Base/Asset/AssetWriter.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.ContentReadOnly" source="{path} is read-only - Check Out (lock) it in the Content Browser first">
 			<origins>
-				<item>Source/Editor/Common/Asset/AssetWriter.cpp</item>
+				<item>Source/Editor/Base/Asset/AssetWriter.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.CurveEditorHint" source="Click a key to edit it. Right-click to add a key. F fits the view.">
 			<origins>
-				<item>Source/Editor/Common/Widgets/EditorCurveEditorState.cpp</item>
+				<item>Source/Editor/Shell/Widgets/EditorCurveEditorState.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.CurveNoKeys" source="(no keys)">
 			<origins>
-				<item>Source/Editor/Common/Widgets/EditorCurveEditorState.cpp</item>
+				<item>Source/Editor/Shell/Widgets/EditorCurveEditorState.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.CurvePreviewEdit" source="Click to edit the curve">
 			<origins>
-				<item>Source/Editor/Common/Widgets/EditorCurveEditorState.cpp</item>
+				<item>Source/Editor/Shell/Widgets/EditorCurveEditorState.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.DataPathHint" source="Asset id, or drop an asset">
 			<origins>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/PropertyDrawerSubsystem.cpp</item>
+				<item>Source/Editor/Shell/Widgets/PropertyGrid/PropertyDrawerSubsystem.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.DebugHUDNotRunning" source="Debug HUD is not running">
 			<origins>
-				<item>Source/Editor/Common/Widgets/EditorDebugHUDControls.cpp</item>
+				<item>Source/Editor/Shell/Widgets/EditorDebugHUDControls.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.DebugHUDNotRunningHost" source="Debug HUD is not running (Shipping or a test host).">
 			<origins>
-				<item>Source/Editor/Common/Widgets/EditorDebugHUDControls.cpp</item>
+				<item>Source/Editor/Shell/Widgets/EditorDebugHUDControls.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.DebugHUDSavedIn"
 		       source="Saved in the engine user settings (debug.hud, debug.hudSections, debug.hudCorner, debug.hudOpacity)">
 			<origins>
-				<item>Source/Editor/Common/Widgets/EditorDebugHUDControls.cpp</item>
+				<item>Source/Editor/Shell/Widgets/EditorDebugHUDControls.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.DebugHUDShow"
 		       source="Show the in-game Debug HUD in the game view, with the sections chosen below (Ctrl+F3)">
 			<origins>
-				<item>Source/Editor/Common/Widgets/EditorDebugHUDControls.cpp</item>
+				<item>Source/Editor/Shell/Widgets/EditorDebugHUDControls.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.DeleteLayout" source="Delete this saved layout.">
 			<origins>
-				<item>Source/Editor/Common/GUI/EditorMenuBar.cpp</item>
+				<item>Source/Editor/Shell/GUI/EditorMenuBar.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.DeleteRefusedTitle" source="Delete refused">
 			<origins>
-				<item>Source/Editor/Common/Asset/AssetWriter.cpp</item>
-				<item>Source/Editor/Common/Commands/Asset/EditorAssetFileCommands.cpp</item>
+				<item>Source/Editor/Base/Asset/AssetWriter.cpp</item>
+				<item>Source/Editor/Base/Commands/Asset/EditorAssetFileCommands.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.DocumentOpen"
 		       source="Find and open an asset of this type (the same as Quick Open or double-clicking it in the Content Browser).">
 			<origins>
-				<item>Source/Editor/Common/GUI/Panel/EditorDocumentPanel.cpp</item>
+				<item>Source/Editor/Shell/GUI/Panel/EditorDocumentPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.GizmoLocalSpace"
 		       source="Local space: the gizmo follows the object's rotation. Click to switch to world space.">
 			<origins>
-				<item>Source/Editor/Common/Widgets/EditorWidgets.cpp</item>
+				<item>Source/Editor/Shell/Widgets/EditorWidgets.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.GizmoRotate" source="Rotate: turn the selection around an axis (E)">
 			<origins>
-				<item>Source/Editor/Common/Widgets/EditorWidgets.cpp</item>
+				<item>Source/Editor/Shell/Widgets/EditorWidgets.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.GizmoScale" source="Scale: resize the selection along an axis, or uniformly from the center (R)">
 			<origins>
-				<item>Source/Editor/Common/Widgets/EditorWidgets.cpp</item>
+				<item>Source/Editor/Shell/Widgets/EditorWidgets.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.GizmoTranslate" source="Translate: move the selection along an axis or plane (W)">
 			<origins>
-				<item>Source/Editor/Common/Widgets/EditorWidgets.cpp</item>
+				<item>Source/Editor/Shell/Widgets/EditorWidgets.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.GizmoWorldSpace"
 		       source="World space: the gizmo follows the world axes. Click to switch to local space.">
 			<origins>
-				<item>Source/Editor/Common/Widgets/EditorWidgets.cpp</item>
+				<item>Source/Editor/Shell/Widgets/EditorWidgets.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.GraphAddNode" source="+ Node">
@@ -1006,123 +1006,123 @@
 		</entry>
 		<entry key="EdCommon.GraphAlign" source="Align">
 			<origins>
-				<item>Source/Editor/Common/Widgets/EditorNodeGraph.cpp</item>
+				<item>Source/Editor/Shell/Widgets/EditorNodeGraph.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.GraphAlignCenterX" source="Align Centers in a Column">
 			<origins>
-				<item>Source/Editor/Common/Widgets/EditorNodeGraph.cpp</item>
+				<item>Source/Editor/Shell/Widgets/EditorNodeGraph.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.GraphAlignCenterY" source="Align Centers in a Row">
 			<origins>
-				<item>Source/Editor/Common/Widgets/EditorNodeGraph.cpp</item>
+				<item>Source/Editor/Shell/Widgets/EditorNodeGraph.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.GraphAlignLeft" source="Align Left">
 			<origins>
-				<item>Source/Editor/Common/Widgets/EditorNodeGraph.cpp</item>
+				<item>Source/Editor/Shell/Widgets/EditorNodeGraph.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.GraphAlignTip" source="Line up or evenly space the selected nodes">
 			<origins>
-				<item>Source/Editor/Common/Widgets/EditorNodeGraph.cpp</item>
+				<item>Source/Editor/Shell/Widgets/EditorNodeGraph.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.GraphAlignTop" source="Align Top">
 			<origins>
-				<item>Source/Editor/Common/Widgets/EditorNodeGraph.cpp</item>
+				<item>Source/Editor/Shell/Widgets/EditorNodeGraph.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.GraphComment" source="Comment">
 			<origins>
-				<item>Source/Editor/Common/Widgets/EditorNodeGraph.cpp</item>
+				<item>Source/Editor/Shell/Widgets/EditorNodeGraph.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.GraphCommentHint" source="Comment title">
 			<origins>
-				<item>Source/Editor/Common/Widgets/EditorNodeGraph.cpp</item>
+				<item>Source/Editor/Shell/Widgets/EditorNodeGraph.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.GraphCommentTip"
 		       source="Add a comment box around the selected nodes, or in the middle of the view. Double-click its title to rename it">
 			<origins>
-				<item>Source/Editor/Common/Widgets/EditorNodeGraph.cpp</item>
+				<item>Source/Editor/Shell/Widgets/EditorNodeGraph.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.GraphCommentUntitled" source="Comment">
 			<origins>
-				<item>Source/Editor/Common/Widgets/EditorNodeGraph.cpp</item>
+				<item>Source/Editor/Shell/Widgets/EditorNodeGraph.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.GraphDistributeX" source="Distribute Horizontally">
 			<origins>
-				<item>Source/Editor/Common/Widgets/EditorNodeGraph.cpp</item>
+				<item>Source/Editor/Shell/Widgets/EditorNodeGraph.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.GraphDistributeY" source="Distribute Vertically">
 			<origins>
-				<item>Source/Editor/Common/Widgets/EditorNodeGraph.cpp</item>
+				<item>Source/Editor/Shell/Widgets/EditorNodeGraph.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.GraphFit" source="Fit">
 			<origins>
-				<item>Source/Editor/Common/Widgets/EditorNodeGraph.cpp</item>
+				<item>Source/Editor/Shell/Widgets/EditorNodeGraph.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.GraphFitTip" source="Fit every node in view; with nodes selected, go to them (F)">
 			<origins>
-				<item>Source/Editor/Common/Widgets/EditorNodeGraph.cpp</item>
+				<item>Source/Editor/Shell/Widgets/EditorNodeGraph.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.GraphLinkBothInputs" source="Both pins are inputs">
 			<origins>
-				<item>Source/Editor/Common/Widgets/Model/EditorNodeGraphRules.cpp</item>
+				<item>Source/Editor/Shell/Widgets/Model/EditorNodeGraphRules.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.GraphLinkBothOutputs" source="Both pins are outputs">
 			<origins>
-				<item>Source/Editor/Common/Widgets/Model/EditorNodeGraphRules.cpp</item>
+				<item>Source/Editor/Shell/Widgets/Model/EditorNodeGraphRules.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.GraphLinkSelf" source="Cannot link a pin to itself">
 			<origins>
-				<item>Source/Editor/Common/Widgets/Model/EditorNodeGraphRules.cpp</item>
+				<item>Source/Editor/Shell/Widgets/Model/EditorNodeGraphRules.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.GraphLinkTypeMismatch" source="Pin types differ">
 			<origins>
-				<item>Source/Editor/Common/Widgets/Model/EditorNodeGraphRules.cpp</item>
+				<item>Source/Editor/Shell/Widgets/Model/EditorNodeGraphRules.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.GraphMinimap" source="Minimap">
 			<origins>
-				<item>Source/Editor/Common/Widgets/EditorNodeGraph.cpp</item>
+				<item>Source/Editor/Shell/Widgets/EditorNodeGraph.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.GraphMinimapAreaTip" source="Click or drag to move the view to the nearest node">
 			<origins>
-				<item>Source/Editor/Common/Widgets/EditorNodeGraph.cpp</item>
+				<item>Source/Editor/Shell/Widgets/EditorNodeGraph.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.GraphMinimapTip" source="Show or hide the overview of the whole graph">
 			<origins>
-				<item>Source/Editor/Common/Widgets/EditorNodeGraph.cpp</item>
+				<item>Source/Editor/Shell/Widgets/EditorNodeGraph.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.GraphNeedThreeNodes" source="Select three or more nodes">
 			<origins>
-				<item>Source/Editor/Common/Widgets/EditorNodeGraph.cpp</item>
+				<item>Source/Editor/Shell/Widgets/EditorNodeGraph.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.GraphNeedTwoNodes" source="Select two or more nodes">
 			<origins>
-				<item>Source/Editor/Common/Widgets/EditorNodeGraph.cpp</item>
+				<item>Source/Editor/Shell/Widgets/EditorNodeGraph.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.GraphNodeUnreachable" source="No path from a start node reaches this node - it never runs">
 			<origins>
-				<item>Source/Editor/Common/Widgets/Model/EditorNodeGraphRules.cpp</item>
+				<item>Source/Editor/Shell/Widgets/Model/EditorNodeGraphRules.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.GridSnap" source="Grid snap: moved objects jump in steps of the grid size on the right.">
@@ -1137,67 +1137,67 @@
 		</entry>
 		<entry key="EdCommon.LayoutNameHint" source="layout name">
 			<origins>
-				<item>Source/Editor/Common/GUI/EditorMenuBar.cpp</item>
+				<item>Source/Editor/Shell/GUI/EditorMenuBar.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.LiveCodingAllModules" source="All Modules">
 			<origins>
-				<item>Source/Editor/Common/GUI/Model/EditorMenuBarViewModel.cpp</item>
+				<item>Source/Editor/Shell/GUI/Model/EditorMenuBarViewModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.LiveCodingFailed" source="{target} build failed (exit code {code}). See the Output Log.">
 			<origins>
-				<item>Source/Editor/Common/GUI/Model/EditorMenuBarViewModel.cpp</item>
+				<item>Source/Editor/Shell/GUI/Model/EditorMenuBarViewModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.LiveCodingFailedTitle" source="Live Coding Failed">
 			<origins>
-				<item>Source/Editor/Common/GUI/Model/EditorMenuBarViewModel.cpp</item>
+				<item>Source/Editor/Shell/GUI/Model/EditorMenuBarViewModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.LiveCodingSucceeded" source="{target} compiled and reloaded in {seconds}s">
 			<origins>
-				<item>Source/Editor/Common/GUI/Model/EditorMenuBarViewModel.cpp</item>
+				<item>Source/Editor/Shell/GUI/Model/EditorMenuBarViewModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.LiveCodingSucceededTitle" source="Live Coding Succeeded">
 			<origins>
-				<item>Source/Editor/Common/GUI/Model/EditorMenuBarViewModel.cpp</item>
+				<item>Source/Editor/Shell/GUI/Model/EditorMenuBarViewModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.MoveRefusedTitle" source="Move refused">
 			<origins>
-				<item>Source/Editor/Common/Asset/AssetWriter.cpp</item>
+				<item>Source/Editor/Base/Asset/AssetWriter.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.NetMode"
 		       source="Net Mode: Standalone plays inside the editor; the other modes launch a separate server and clients (Window > Multiplayer).">
 			<origins>
-				<item>Source/Editor/Common/Widgets/EditorNetModeCombo.cpp</item>
+				<item>Source/Editor/Shell/Widgets/EditorNetModeCombo.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.NetPlayClients"
 		       source="Connected clients / launched clients. The process list and server pause are in Window > Multiplayer.">
 			<origins>
-				<item>Source/Editor/Common/GUI/EditorPlayToolbar.cpp</item>
+				<item>Source/Editor/Shell/GUI/EditorPlayToolbar.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.NetPlayStart"
 		       source="Launch a separate server and clients and connect them. Logs gather in the Output Log as [Server] and [Client1], and Stop shuts them all down.">
 			<origins>
-				<item>Source/Editor/Common/GUI/EditorPlayToolbar.cpp</item>
+				<item>Source/Editor/Shell/GUI/EditorPlayToolbar.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.NetPlayStop"
 		       source="Shut down every process cleanly and, if tracing is on, merge the traces into one file.">
 			<origins>
-				<item>Source/Editor/Common/GUI/EditorPlayToolbar.cpp</item>
+				<item>Source/Editor/Shell/GUI/EditorPlayToolbar.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.NetPlayerCount"
 		       source="Number of players: the client count for a dedicated server, or the count including the host for a listen host.">
 			<origins>
-				<item>Source/Editor/Common/Widgets/EditorNetModeCombo.cpp</item>
+				<item>Source/Editor/Shell/Widgets/EditorNetModeCombo.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.NoActiveScene" source="No active scene.">
@@ -1213,54 +1213,54 @@
 		</entry>
 		<entry key="EdCommon.NoAssetsOfKind" source="No assets of this kind under Content/.">
 			<origins>
-				<item>Source/Editor/Common/GUI/Panel/EditorDocumentPanel.cpp</item>
+				<item>Source/Editor/Shell/GUI/Panel/EditorDocumentPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.NoComponentTypes" source="No registered component types.">
 			<origins>
-				<item>Source/Editor/Common/Widgets/EditorComponentMenu.cpp</item>
+				<item>Source/Editor/Shell/Widgets/EditorComponentMenu.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.NoDocument" source="(no document)">
 			<origins>
-				<item>Source/Editor/Common/GUI/Panel/EditorDocumentPanel.cpp</item>
+				<item>Source/Editor/Shell/GUI/Panel/EditorDocumentPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.NoMatches" source="No matches.">
 			<origins>
-				<item>Source/Editor/Common/Widgets/EditorWidgets.cpp</item>
+				<item>Source/Editor/Shell/Widgets/EditorWidgets.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.NoMatchesForFilter" source="No matches for &quot;{filter}&quot;.">
 			<origins>
-				<item>Source/Editor/Common/Widgets/EditorWidgets.cpp</item>
+				<item>Source/Editor/Shell/Widgets/EditorWidgets.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.NoMatchingComponents" source="No matching components.">
 			<origins>
-				<item>Source/Editor/Common/Widgets/EditorComponentMenu.cpp</item>
+				<item>Source/Editor/Shell/Widgets/EditorComponentMenu.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.NoNodeMatches" source="No node matches.">
 			<origins>
-				<item>Source/Editor/Common/Widgets/EditorNodeGraph.cpp</item>
+				<item>Source/Editor/Shell/Widgets/EditorNodeGraph.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.NoRecentDocuments" source="No recent documents">
 			<origins>
-				<item>Source/Editor/Common/GUI/Panel/EditorDocumentPanel.cpp</item>
+				<item>Source/Editor/Shell/GUI/Panel/EditorDocumentPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.NoSavedLayouts" source="No saved layouts.">
 			<origins>
-				<item>Source/Editor/Common/GUI/EditorMenuBar.cpp</item>
+				<item>Source/Editor/Shell/GUI/EditorMenuBar.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.NoneChoice" source="(none)">
 			<origins>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/DeclaredNameCombo.cpp</item>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/GameObjectReferencePropertyDrawer.cpp</item>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/PropertyDrawerSubsystem.cpp</item>
+				<item>Source/Editor/Shell/Widgets/PropertyGrid/DeclaredNameCombo.cpp</item>
+				<item>Source/Editor/Shell/Widgets/PropertyGrid/GameObjectReferencePropertyDrawer.cpp</item>
+				<item>Source/Editor/Shell/Widgets/PropertyGrid/PropertyDrawerSubsystem.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.NothingSelected" source="Nothing selected. Pick in the Scene view or use Hierarchy.">
@@ -1271,81 +1271,81 @@
 		</entry>
 		<entry key="EdCommon.NotifyBugReportFailed" source="The bug report could not be saved (see the log)">
 			<origins>
-				<item>Source/Editor/Common/Commands/Diagnostics/EditorBugReportCommands.cpp</item>
+				<item>Source/Editor/Base/Commands/Diagnostics/EditorBugReportCommands.cpp</item>
 				<item>Source/Editor/Panels/Session/BugReport/Model/BugReportViewModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.NotifyBugReportSaved" source="Bug report saved">
 			<origins>
-				<item>Source/Editor/Common/Commands/Diagnostics/EditorBugReportCommands.cpp</item>
+				<item>Source/Editor/Base/Commands/Diagnostics/EditorBugReportCommands.cpp</item>
 				<item>Source/Editor/Panels/Session/BugReport/Model/BugReportViewModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.NotifyBugReportTitle" source="Bug report">
 			<origins>
-				<item>Source/Editor/Common/Commands/Diagnostics/EditorBugReportCommands.cpp</item>
+				<item>Source/Editor/Base/Commands/Diagnostics/EditorBugReportCommands.cpp</item>
 				<item>Source/Editor/Panels/Session/BugReport/Model/BugReportViewModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.NotifyClipboardEmpty" source="Clipboard is empty">
 			<origins>
-				<item>Source/Editor/Common/Input/EditorDefaultCommands.cpp</item>
+				<item>Source/Editor/Shell/Input/EditorDefaultCommands.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.NotifyDocumentSaveFailed" source="Document save failed">
 			<origins>
-				<item>Source/Editor/Common/Commands/Scene/EditorSceneFileCommands.cpp</item>
+				<item>Source/Editor/Base/Commands/Scene/EditorSceneFileCommands.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.NotifyEditorTitle" source="Editor">
 			<origins>
-				<item>Source/Editor/Common/Commands/Scene/EditorSceneFileCommands.cpp</item>
+				<item>Source/Editor/Base/Commands/Scene/EditorSceneFileCommands.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.NotifyKeepSimulation" source="The selected objects keep their state after Stop">
 			<origins>
-				<item>Source/Editor/Common/Workspace/Undo/EditorUICommandQueueSubsystem.cpp</item>
+				<item>Source/Editor/Base/Workspace/Undo/EditorUICommandQueueSubsystem.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.NotifyKeepSimulationTitle" source="Keep Simulation Changes">
 			<origins>
-				<item>Source/Editor/Common/Workspace/Undo/EditorUICommandQueueSubsystem.cpp</item>
+				<item>Source/Editor/Base/Workspace/Undo/EditorUICommandQueueSubsystem.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.NotifyNewScene" source="New scene">
 			<origins>
-				<item>Source/Editor/Common/Commands/Scene/EditorSceneFileCommands.cpp</item>
+				<item>Source/Editor/Base/Commands/Scene/EditorSceneFileCommands.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.NotifyPasteTitle" source="Paste">
 			<origins>
-				<item>Source/Editor/Common/Input/EditorDefaultCommands.cpp</item>
+				<item>Source/Editor/Shell/Input/EditorDefaultCommands.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.NotifyPlayNewWindowSaveFirst"
 		       source="Save the scene first. The new window opens the saved file.">
 			<origins>
-				<item>Source/Editor/Common/Commands/Play/EditorPlayCommands.cpp</item>
+				<item>Source/Editor/Base/Commands/Play/EditorPlayCommands.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.NotifyPlayNewWindowTitle" source="Play in New Window">
 			<origins>
-				<item>Source/Editor/Common/Commands/Play/EditorPlayCommands.cpp</item>
+				<item>Source/Editor/Base/Commands/Play/EditorPlayCommands.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.NotifyPlayNewWindowUnsaved" source="Unsaved scene edits are not in the new window">
 			<origins>
-				<item>Source/Editor/Common/Commands/Play/EditorPlayCommands.cpp</item>
+				<item>Source/Editor/Base/Commands/Play/EditorPlayCommands.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.NotifyPlayTitle" source="Play">
 			<origins>
-				<item>Source/Editor/Common/Input/EditorDefaultCommands.cpp</item>
+				<item>Source/Editor/Shell/Input/EditorDefaultCommands.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.NotifyPlayUnsaved" source="The scene has unsaved changes. Use Play on the toolbar to confirm.">
 			<origins>
-				<item>Source/Editor/Common/Input/EditorDefaultCommands.cpp</item>
+				<item>Source/Editor/Shell/Input/EditorDefaultCommands.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.NotifyPrefabIsolated" source="Opened the prefab in the Prefab Window">
@@ -1365,79 +1365,79 @@
 		</entry>
 		<entry key="EdCommon.NotifyPresetApplyFailed" source="Failed to apply the preset to this component">
 			<origins>
-				<item>Source/Editor/Common/Input/EditorDefaultCommands.cpp</item>
+				<item>Source/Editor/Shell/Input/EditorDefaultCommands.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.NotifyPresetTitle" source="Preset">
 			<origins>
-				<item>Source/Editor/Common/Input/EditorDefaultCommands.cpp</item>
+				<item>Source/Editor/Shell/Input/EditorDefaultCommands.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.NotifyPresetWriteFailed" source="Failed to write the preset file">
 			<origins>
-				<item>Source/Editor/Common/Input/EditorDefaultCommands.cpp</item>
+				<item>Source/Editor/Shell/Input/EditorDefaultCommands.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.NotifySaveFailed" source="Save failed">
 			<origins>
-				<item>Source/Editor/Common/Commands/Scene/EditorSceneFileCommands.cpp</item>
+				<item>Source/Editor/Base/Commands/Scene/EditorSceneFileCommands.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.NotifySaved" source="Saved">
 			<origins>
-				<item>Source/Editor/Common/Commands/Scene/EditorSceneFileCommands.cpp</item>
+				<item>Source/Editor/Base/Commands/Scene/EditorSceneFileCommands.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.NotifySceneOpenFailed" source="Failed to open the scene">
 			<origins>
-				<item>Source/Editor/Common/Commands/Scene/EditorSceneFileCommands.cpp</item>
-				<item>Source/Editor/Common/Input/EditorDefaultCommands.cpp</item>
+				<item>Source/Editor/Base/Commands/Scene/EditorSceneFileCommands.cpp</item>
+				<item>Source/Editor/Shell/Input/EditorDefaultCommands.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.NotifySceneTitle" source="Scene">
 			<origins>
-				<item>Source/Editor/Common/Commands/Scene/EditorSceneFileCommands.cpp</item>
-				<item>Source/Editor/Common/Input/EditorDefaultCommands.cpp</item>
+				<item>Source/Editor/Base/Commands/Scene/EditorSceneFileCommands.cpp</item>
+				<item>Source/Editor/Shell/Input/EditorDefaultCommands.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.NotifyScreenshotFailed" source="The screenshot was not written (see the log)">
 			<origins>
-				<item>Source/Editor/Common/Commands/Play/EditorScreenshotCommands.cpp</item>
+				<item>Source/Editor/Base/Commands/Play/EditorScreenshotCommands.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.NotifyScreenshotNoSceneView" source="The scene view is not drawn. Open the Scene tab first.">
 			<origins>
-				<item>Source/Editor/Common/Commands/Play/EditorScreenshotCommands.cpp</item>
+				<item>Source/Editor/Base/Commands/Play/EditorScreenshotCommands.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.NotifyScreenshotSaved" source="Screenshot saved">
 			<origins>
-				<item>Source/Editor/Common/Commands/Play/EditorScreenshotCommands.cpp</item>
+				<item>Source/Editor/Base/Commands/Play/EditorScreenshotCommands.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.NotifyScreenshotTitle" source="Screenshot">
 			<origins>
-				<item>Source/Editor/Common/Commands/Play/EditorScreenshotCommands.cpp</item>
+				<item>Source/Editor/Base/Commands/Play/EditorScreenshotCommands.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.NotifySelectComponent" source="Select a component first">
 			<origins>
-				<item>Source/Editor/Common/Input/EditorDefaultCommands.cpp</item>
+				<item>Source/Editor/Shell/Input/EditorDefaultCommands.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.NotifySelectObject" source="Select an object first">
 			<origins>
-				<item>Source/Editor/Common/Input/EditorDefaultCommands.cpp</item>
+				<item>Source/Editor/Shell/Input/EditorDefaultCommands.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.NotifyStopPlayFirst" source="Stop play before opening or creating a scene">
 			<origins>
-				<item>Source/Editor/Common/Commands/Scene/EditorSceneFileCommands.cpp</item>
+				<item>Source/Editor/Base/Commands/Scene/EditorSceneFileCommands.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.OpenDocumentNotDeleted" source="{path} is open - close it first">
 			<origins>
-				<item>Source/Editor/Common/Commands/Asset/EditorAssetFileCommands.cpp</item>
+				<item>Source/Editor/Base/Commands/Asset/EditorAssetFileCommands.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.OverlayCollapse" source="Collapse">
@@ -1464,187 +1464,187 @@
 		</entry>
 		<entry key="EdCommon.PlayPause" source="Pause the game.">
 			<origins>
-				<item>Source/Editor/Common/GUI/EditorPlayToolbar.cpp</item>
+				<item>Source/Editor/Shell/GUI/EditorPlayToolbar.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.PlayPaused" source="The game is paused.">
 			<origins>
-				<item>Source/Editor/Common/GUI/EditorPlayToolbar.cpp</item>
+				<item>Source/Editor/Shell/GUI/EditorPlayToolbar.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.PlayRunning"
 		       source="The game is running. The game view draws the game camera, and the scene view lets you look around with the editor camera.">
 			<origins>
-				<item>Source/Editor/Common/GUI/EditorPlayToolbar.cpp</item>
+				<item>Source/Editor/Shell/GUI/EditorPlayToolbar.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.PlayStart" source="Start play mode (enables game view input and player control).">
 			<origins>
-				<item>Source/Editor/Common/GUI/EditorPlayToolbar.cpp</item>
+				<item>Source/Editor/Shell/GUI/EditorPlayToolbar.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.PlayStartAtCamera"
 		       source="Start Play at the editor camera position (moves the object tagged 'Player', or else the object holding the game camera).">
 			<origins>
-				<item>Source/Editor/Common/GUI/EditorPlayToolbar.cpp</item>
+				<item>Source/Editor/Shell/GUI/EditorPlayToolbar.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.PlayStarting" source="Opening the scene. Play starts when loading finishes (Stop cancels it).">
 			<origins>
-				<item>Source/Editor/Common/GUI/EditorPlayToolbar.cpp</item>
+				<item>Source/Editor/Shell/GUI/EditorPlayToolbar.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.PlayStepFrameCount" source="Number of frames 'Step N' advances (1 or more).">
 			<origins>
-				<item>Source/Editor/Common/GUI/EditorPlayToolbar.cpp</item>
+				<item>Source/Editor/Shell/GUI/EditorPlayToolbar.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.PlayStepFrames" source="Advance by the number of frames in the box on the left, then pause.">
 			<origins>
-				<item>Source/Editor/Common/GUI/EditorPlayToolbar.cpp</item>
+				<item>Source/Editor/Shell/GUI/EditorPlayToolbar.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.PlayStepOnce" source="Advance the game by exactly one frame.">
 			<origins>
-				<item>Source/Editor/Common/GUI/EditorPlayToolbar.cpp</item>
+				<item>Source/Editor/Shell/GUI/EditorPlayToolbar.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.PlayStop" source="Stop the game and restore the scene to its state before Play.">
 			<origins>
-				<item>Source/Editor/Common/GUI/EditorPlayToolbar.cpp</item>
+				<item>Source/Editor/Shell/GUI/EditorPlayToolbar.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.PlayTimeScale"
 		       source="Game time scale (gv_timeScale). Drag to change it; right-click to reset it to x1.00.">
 			<origins>
-				<item>Source/Editor/Common/GUI/EditorPlayToolbar.cpp</item>
+				<item>Source/Editor/Shell/GUI/EditorPlayToolbar.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.PreviewAxes" source="Axes">
 			<origins>
-				<item>Source/Editor/Common/GUI/Panel/EditorPreviewPanel.cpp</item>
+				<item>Source/Editor/Shell/GUI/Panel/EditorPreviewPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.PreviewAxesTip" source="Show or hide the axis indicator in the lower-left corner">
 			<origins>
-				<item>Source/Editor/Common/GUI/Panel/EditorPreviewPanel.cpp</item>
+				<item>Source/Editor/Shell/GUI/Panel/EditorPreviewPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.PreviewFloor" source="Floor">
 			<origins>
-				<item>Source/Editor/Common/GUI/Panel/EditorPreviewPanel.cpp</item>
+				<item>Source/Editor/Shell/GUI/Panel/EditorPreviewPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.PreviewFloorTip" source="Show or hide the floor">
 			<origins>
-				<item>Source/Editor/Common/GUI/Panel/EditorPreviewPanel.cpp</item>
+				<item>Source/Editor/Shell/GUI/Panel/EditorPreviewPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.PreviewFrame" source="Frame">
 			<origins>
-				<item>Source/Editor/Common/GUI/Panel/EditorPreviewPanel.cpp</item>
+				<item>Source/Editor/Shell/GUI/Panel/EditorPreviewPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.PreviewFrameTip" source="Bring the camera back to the preview subject (F)">
 			<origins>
-				<item>Source/Editor/Common/GUI/Panel/EditorPreviewPanel.cpp</item>
+				<item>Source/Editor/Shell/GUI/Panel/EditorPreviewPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.PreviewModelTip" source="Shape the material is shown on">
 			<origins>
-				<item>Source/Editor/Common/GUI/Panel/EditorPreviewPanel.cpp</item>
+				<item>Source/Editor/Shell/GUI/Panel/EditorPreviewPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.PreviewPause" source="Pause">
 			<origins>
-				<item>Source/Editor/Common/GUI/Panel/EditorPreviewPanel.cpp</item>
+				<item>Source/Editor/Shell/GUI/Panel/EditorPreviewPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.PreviewPauseTip"
 		       source="Play or pause the preview scene (animation, effects and physics together)">
 			<origins>
-				<item>Source/Editor/Common/GUI/Panel/EditorPreviewPanel.cpp</item>
+				<item>Source/Editor/Shell/GUI/Panel/EditorPreviewPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.PreviewPlay" source="Play">
 			<origins>
-				<item>Source/Editor/Common/GUI/Panel/EditorPreviewPanel.cpp</item>
+				<item>Source/Editor/Shell/GUI/Panel/EditorPreviewPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.PreviewScrubTip" source="Drag to move through the timeline; dragging pauses playback">
 			<origins>
-				<item>Source/Editor/Common/GUI/Panel/EditorPreviewPanel.cpp</item>
+				<item>Source/Editor/Shell/GUI/Panel/EditorPreviewPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.PreviewSkyDefault" source="Default sky">
 			<origins>
-				<item>Source/Editor/Common/GUI/Panel/EditorPreviewPanel.cpp</item>
+				<item>Source/Editor/Shell/GUI/Panel/EditorPreviewPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.PreviewSkyTip" source="Sky that lights the preview">
 			<origins>
-				<item>Source/Editor/Common/GUI/Panel/EditorPreviewPanel.cpp</item>
+				<item>Source/Editor/Shell/GUI/Panel/EditorPreviewPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.PreviewSpeedTip" source="Playback speed of the preview scene">
 			<origins>
-				<item>Source/Editor/Common/GUI/Panel/EditorPreviewPanel.cpp</item>
+				<item>Source/Editor/Shell/GUI/Panel/EditorPreviewPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.PreviewStep" source="Step">
 			<origins>
-				<item>Source/Editor/Common/GUI/Panel/EditorPreviewPanel.cpp</item>
+				<item>Source/Editor/Shell/GUI/Panel/EditorPreviewPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.PreviewStepTip" source="While paused, advance the preview by one frame">
 			<origins>
-				<item>Source/Editor/Common/GUI/Panel/EditorPreviewPanel.cpp</item>
+				<item>Source/Editor/Shell/GUI/Panel/EditorPreviewPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.QuickOpenHint" source="Type to search assets, scenes, game objects (ESC to cancel)...">
 			<origins>
-				<item>Source/Editor/Common/GUI/Popup/QuickSearchPopup.cpp</item>
+				<item>Source/Editor/Shell/GUI/Popup/QuickSearchPopup.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.QuickOpenIndexing" source="Indexing assets...">
 			<origins>
-				<item>Source/Editor/Common/GUI/Popup/QuickSearchPopup.cpp</item>
+				<item>Source/Editor/Shell/GUI/Popup/QuickSearchPopup.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.QuickOpenNoMatches" source="No matching assets or game objects found.">
 			<origins>
-				<item>Source/Editor/Common/GUI/Popup/QuickSearchPopup.cpp</item>
+				<item>Source/Editor/Shell/GUI/Popup/QuickSearchPopup.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.RHIBackend" source="Current graphics RHI backend: {backend} ({fps} FPS)">
 			<origins>
-				<item>Source/Editor/Common/GUI/EditorMenuBar.cpp</item>
+				<item>Source/Editor/Shell/GUI/EditorMenuBar.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.RHISwitch" source="Switch the RHI with a command-line argument: -dx11 / -dx12 / -vk / -gl">
 			<origins>
-				<item>Source/Editor/Common/GUI/EditorMenuBar.cpp</item>
+				<item>Source/Editor/Shell/GUI/EditorMenuBar.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.RecentDocuments" source="Recently opened documents. Pick one to open it again.">
 			<origins>
-				<item>Source/Editor/Common/GUI/Panel/EditorDocumentPanel.cpp</item>
+				<item>Source/Editor/Shell/GUI/Panel/EditorDocumentPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.RenderDocCapture" source="Capture the next frame with RenderDoc (RenderDoc/, Ctrl+F12)">
 			<origins>
-				<item>Source/Editor/Common/GUI/EditorPlayToolbar.cpp</item>
+				<item>Source/Editor/Shell/GUI/EditorPlayToolbar.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.RenderDocUnavailable"
 		       source="RenderDoc is not attached to this process. Start with -renderdoc or launch from RenderDoc.">
 			<origins>
-				<item>Source/Editor/Common/GUI/EditorPlayToolbar.cpp</item>
+				<item>Source/Editor/Shell/GUI/EditorPlayToolbar.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.ResetLayout" source="Reset the docked windows to the default editor layout.">
 			<origins>
-				<item>Source/Editor/Common/GUI/EditorMenuBar.cpp</item>
+				<item>Source/Editor/Shell/GUI/EditorMenuBar.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.RotationSnap" source="Rotation snap: rotations jump in steps of the angle on the right.">
@@ -1659,18 +1659,18 @@
 		</entry>
 		<entry key="EdCommon.SaveAsTargetExists" source="{path} already exists - open it to edit it, or save to a new path">
 			<origins>
-				<item>Source/Editor/Common/Asset/AssetWriter.cpp</item>
+				<item>Source/Editor/Base/Asset/AssetWriter.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.SaveLayout"
 		       source="Save the current dock layout and panel visibility under this name (build/State/Editor/Layouts; letters, digits, spaces, _ and - only).">
 			<origins>
-				<item>Source/Editor/Common/GUI/EditorMenuBar.cpp</item>
+				<item>Source/Editor/Shell/GUI/EditorMenuBar.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.SaveRefusedTitle" source="Save refused">
 			<origins>
-				<item>Source/Editor/Common/Asset/AssetWriter.cpp</item>
+				<item>Source/Editor/Base/Asset/AssetWriter.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.ScaleSnap" source="Scale snap: scaling jumps in steps of the value on the right.">
@@ -1685,35 +1685,35 @@
 		</entry>
 		<entry key="EdCommon.SearchAssetsHint" source="Search assets">
 			<origins>
-				<item>Source/Editor/Common/GUI/Panel/EditorDocumentPanel.cpp</item>
+				<item>Source/Editor/Shell/GUI/Panel/EditorDocumentPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.SearchClear" source="Clear the search text.">
 			<origins>
-				<item>Source/Editor/Common/Widgets/EditorWidgets.cpp</item>
+				<item>Source/Editor/Shell/Widgets/EditorWidgets.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.SearchHint" source="Search...">
 			<origins>
-				<item>Source/Editor/Common/Widgets/EditorComponentMenu.cpp</item>
-				<item>Source/Editor/Common/Widgets/EditorWidgets.cpp</item>
+				<item>Source/Editor/Shell/Widgets/EditorComponentMenu.cpp</item>
+				<item>Source/Editor/Shell/Widgets/EditorWidgets.cpp</item>
 				<item>Source/Editor/Panels/Asset/Catalog/CatalogTableEditor.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.SearchNodesHint" source="Search nodes...">
 			<origins>
-				<item>Source/Editor/Common/Widgets/EditorNodeGraph.cpp</item>
+				<item>Source/Editor/Shell/Widgets/EditorNodeGraph.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.SimulateRunning" source="Only the world is ticking: no game module update and no game input.">
 			<origins>
-				<item>Source/Editor/Common/GUI/EditorPlayToolbar.cpp</item>
+				<item>Source/Editor/Shell/GUI/EditorPlayToolbar.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.SimulateStart"
 		       source="Start simulate mode (ticks the scene only: no game module update and no game input).">
 			<origins>
-				<item>Source/Editor/Common/GUI/EditorPlayToolbar.cpp</item>
+				<item>Source/Editor/Shell/GUI/EditorPlayToolbar.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.SurfaceSnap" source="Surface snap: objects you drag land on the surface under the cursor.">
@@ -1724,61 +1724,61 @@
 		<entry key="EdCommon.ThemeAccentColor"
 		       source="The accent color used for buttons, selection highlights, folders and active items.">
 			<origins>
-				<item>Source/Editor/Common/GUI/Theme/EditorThemeUtil.cpp</item>
+				<item>Source/Editor/Shell/GUI/Theme/EditorThemeUtil.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.ThemeAccentSwatch" source="A recommended accent color. Click to apply it.">
 			<origins>
-				<item>Source/Editor/Common/GUI/Theme/EditorThemeUtil.cpp</item>
+				<item>Source/Editor/Shell/GUI/Theme/EditorThemeUtil.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.ThemeFrameRounding"
 		       source="Corner rounding of buttons, input fields and control frames, in pixels (0 to 8).">
 			<origins>
-				<item>Source/Editor/Common/GUI/Theme/EditorThemeUtil.cpp</item>
+				<item>Source/Editor/Shell/GUI/Theme/EditorThemeUtil.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.ThemePreset"
 		       source="Choose the editor theme (Dark, Light, High Contrast and more). Themes are token files under Content/editor/resource/theme.">
 			<origins>
-				<item>Source/Editor/Common/GUI/Theme/EditorThemeUtil.cpp</item>
+				<item>Source/Editor/Shell/GUI/Theme/EditorThemeUtil.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.ThemeReset"
 		       source="Drop your accent and rounding changes and use the values of the current theme.">
 			<origins>
-				<item>Source/Editor/Common/GUI/Theme/EditorThemeUtil.cpp</item>
+				<item>Source/Editor/Shell/GUI/Theme/EditorThemeUtil.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.ThemeTabRounding" source="Corner rounding of dock tabs and panel tabs, in pixels (0 to 8).">
 			<origins>
-				<item>Source/Editor/Common/GUI/Theme/EditorThemeUtil.cpp</item>
+				<item>Source/Editor/Shell/GUI/Theme/EditorThemeUtil.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.ThemeWindowRounding"
 		       source="Corner rounding of editor windows and popup dialogs, in pixels (0 to 12).">
 			<origins>
-				<item>Source/Editor/Common/GUI/Theme/EditorThemeUtil.cpp</item>
+				<item>Source/Editor/Shell/GUI/Theme/EditorThemeUtil.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.ToolbarOverflow" source="More toolbar buttons that do not fit in the window width.">
 			<origins>
-				<item>Source/Editor/Common/GUI/EditorPlayToolbar.cpp</item>
+				<item>Source/Editor/Shell/GUI/EditorPlayToolbar.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.UnknownPin" source="Unknown pin">
 			<origins>
-				<item>Source/Editor/Common/Widgets/EditorNodeGraph.cpp</item>
+				<item>Source/Editor/Shell/Widgets/EditorNodeGraph.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.Vec3AxisDrag" source="Drag to change the value, or double-click to type a number.">
 			<origins>
-				<item>Source/Editor/Common/Widgets/EditorWidgets.cpp</item>
+				<item>Source/Editor/Shell/Widgets/EditorWidgets.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.Vec3AxisReset" source="Click to reset this axis to its default value.">
 			<origins>
-				<item>Source/Editor/Common/Widgets/EditorWidgets.cpp</item>
+				<item>Source/Editor/Shell/Widgets/EditorWidgets.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.View2D" source="2D view (XY plane grid). Click to switch to 3D.">
@@ -1967,7 +1967,7 @@
 		</entry>
 		<entry key="EdField.AccentColor" source="Accent Color">
 			<origins>
-				<item>Source/Editor/Common/GUI/Theme/EditorThemeUtil.cpp</item>
+				<item>Source/Editor/Shell/GUI/Theme/EditorThemeUtil.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdField.Atlas" source="Atlas">
@@ -2028,7 +2028,7 @@
 		</entry>
 		<entry key="EdField.FrameRounding" source="Frame Rounding">
 			<origins>
-				<item>Source/Editor/Common/GUI/Theme/EditorThemeUtil.cpp</item>
+				<item>Source/Editor/Shell/GUI/Theme/EditorThemeUtil.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdField.HUDOpacity" source="HUD Opacity">
@@ -2111,7 +2111,7 @@
 		</entry>
 		<entry key="EdField.Opacity" source="Opacity">
 			<origins>
-				<item>Source/Editor/Common/Widgets/EditorDebugHUDControls.cpp</item>
+				<item>Source/Editor/Shell/Widgets/EditorDebugHUDControls.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdField.OrthoHeight" source="Ortho Height">
@@ -2181,7 +2181,7 @@
 		</entry>
 		<entry key="EdField.TabRounding" source="Tab Rounding">
 			<origins>
-				<item>Source/Editor/Common/GUI/Theme/EditorThemeUtil.cpp</item>
+				<item>Source/Editor/Shell/GUI/Theme/EditorThemeUtil.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdField.TargetX" source="Target X">
@@ -2241,7 +2241,7 @@
 		</entry>
 		<entry key="EdField.WindowRounding" source="Window Rounding">
 			<origins>
-				<item>Source/Editor/Common/GUI/Theme/EditorThemeUtil.cpp</item>
+				<item>Source/Editor/Shell/GUI/Theme/EditorThemeUtil.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdField.WindowS" source="Window (s)">
@@ -2287,12 +2287,12 @@
 		</entry>
 		<entry key="EdFormat.BuiltS" source="{sW_EDITORICON}  Built ({lastDurationSec}s)">
 			<origins>
-				<item>Source/Editor/Common/GUI/EditorMenuBar.cpp</item>
+				<item>Source/Editor/Shell/GUI/EditorMenuBar.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdFormat.CallFailed" source="{method} failed on {failureCount} of {targetCount}: {reason}">
 			<origins>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
+				<item>Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdFormat.CellMRadiusM"
@@ -2423,7 +2423,7 @@
 		</entry>
 		<entry key="EdFormat.InheritsFrom" source="Inherits from {base}">
 			<origins>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
+				<item>Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdFormat.KeepDisplaySettings" source="Keep these display settings? Reverting in {seconds} s">
@@ -2454,12 +2454,12 @@
 		</entry>
 		<entry key="EdFormat.LastResult" source="Last result: {lastInvokeResult}">
 			<origins>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
+				<item>Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdFormat.LastResultTargets" source="Last result: {lastInvokeResult} ({targetCount} objects)">
 			<origins>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
+				<item>Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdFormat.LeftTrigger" source="Left Trigger:  {leftTrigger}">
@@ -2512,7 +2512,7 @@
 		</entry>
 		<entry key="EdFormat.NoInspectorFor" source="No inspector for {type}">
 			<origins>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/Model/PropertyGridViewModel.cpp</item>
+				<item>Source/Editor/Shell/Widgets/PropertyGrid/Model/PropertyGridViewModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdFormat.NoSamples" source="{seriesName}: no samples">
@@ -2537,7 +2537,7 @@
 		</entry>
 		<entry key="EdFormat.NoneInScene" source="No {type} in this scene">
 			<origins>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/PropertyDrawerSubsystem.cpp</item>
+				<item>Source/Editor/Shell/Widgets/PropertyGrid/PropertyDrawerSubsystem.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdFormat.ObjectsSelected" source="{objectCount, plural, one {# object} other {# objects}} selected">
@@ -2627,7 +2627,7 @@
 		</entry>
 		<entry key="EdFormat.RHI" source="RHI {backend} | {framerate} FPS">
 			<origins>
-				<item>Source/Editor/Common/GUI/EditorMenuBar.cpp</item>
+				<item>Source/Editor/Shell/GUI/EditorMenuBar.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdFormat.Range" source="range {snapshotDepthRangeX} .. {snapshotDepthRangeY}">
@@ -2637,7 +2637,7 @@
 		</entry>
 		<entry key="EdFormat.Ready" source="{sW_EDITORICON}  Ready">
 			<origins>
-				<item>Source/Editor/Common/GUI/EditorMenuBar.cpp</item>
+				<item>Source/Editor/Shell/GUI/EditorMenuBar.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdFormat.RevertFileToHead" source="Revert {file} to HEAD? Its staged and unsaved edits are lost.">
@@ -2658,7 +2658,7 @@
 		</entry>
 		<entry key="EdFormat.RunMethod" source="Run {method}">
 			<origins>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
+				<item>Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdFormat.Running" source="{externalTitle} — running...">
@@ -2767,7 +2767,7 @@
 		</entry>
 		<entry key="EdFormat.TooManyArgumentsMax" source="Too many arguments (max {maxMethodArgCount} in UI).">
 			<origins>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
+				<item>Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdFormat.TotalAttachedComponents" source="Total Attached Components: {componentCount}">
@@ -2808,7 +2808,7 @@
 		</entry>
 		<entry key="EdFormat.UnsupportedInUI" source="{label} (unsupported in UI)">
 			<origins>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/PropertyDrawerSubsystem.cpp</item>
+				<item>Source/Editor/Shell/Widgets/PropertyGrid/PropertyDrawerSubsystem.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdFormat.Usage" source="Usage: {usageBuf}{scope}">
@@ -2905,7 +2905,7 @@
 		</entry>
 		<entry key="EdLabel.AddKey" source="Add Key">
 			<origins>
-				<item>Source/Editor/Common/Widgets/EditorCurveEditorState.cpp</item>
+				<item>Source/Editor/Shell/Widgets/EditorCurveEditorState.cpp</item>
 				<item>Source/Editor/Panels/Asset/Animation/SpriteClipPanel.cpp</item>
 				<item>Source/Editor/Panels/Asset/DataTable/DataTablePanel.cpp</item>
 			</origins>
@@ -2938,7 +2938,7 @@
 		</entry>
 		<entry key="EdLabel.AutoTangent" source="Auto Tangent">
 			<origins>
-				<item>Source/Editor/Common/Widgets/EditorCurveEditorState.cpp</item>
+				<item>Source/Editor/Shell/Widgets/EditorCurveEditorState.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdLabel.Bodies" source="Bodies">
@@ -2958,7 +2958,7 @@
 		</entry>
 		<entry key="EdLabel.CollapseAll" source="Collapse All">
 			<origins>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
+				<item>Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdLabel.Collect" source="Collect">
@@ -2978,12 +2978,12 @@
 		</entry>
 		<entry key="EdLabel.CopyPropertyName" source="Copy Property Name">
 			<origins>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
+				<item>Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdLabel.CopyValue" source="Copy Value">
 			<origins>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
+				<item>Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdLabel.CopyVisibleLines" source="Copy Visible Lines">
@@ -3003,7 +3003,7 @@
 		</entry>
 		<entry key="EdLabel.DeleteKey" source="Delete Key">
 			<origins>
-				<item>Source/Editor/Common/Widgets/EditorCurveEditorState.cpp</item>
+				<item>Source/Editor/Shell/Widgets/EditorCurveEditorState.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdLabel.Duplicate" source="Duplicate">
@@ -3035,12 +3035,12 @@
 		</entry>
 		<entry key="EdLabel.ExpandAll" source="Expand All">
 			<origins>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
+				<item>Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdLabel.FitView" source="Fit View">
 			<origins>
-				<item>Source/Editor/Common/Widgets/EditorCurveEditorState.cpp</item>
+				<item>Source/Editor/Shell/Widgets/EditorCurveEditorState.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdLabel.Follow" source="Follow">
@@ -3161,7 +3161,7 @@
 		</entry>
 		<entry key="EdLabel.PasteValue" source="Paste Value">
 			<origins>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
+				<item>Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdLabel.PauseGraph" source="Pause Graph">
@@ -3216,7 +3216,7 @@
 		</entry>
 		<entry key="EdLabel.RemoveComponent" source="Remove component">
 			<origins>
-				<item>Source/Editor/Common/Widgets/EditorWidgets.cpp</item>
+				<item>Source/Editor/Shell/Widgets/EditorWidgets.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdLabel.ResetOverlays" source="Reset Overlays">
@@ -3226,13 +3226,13 @@
 		</entry>
 		<entry key="EdLabel.ResetToDefault" source="Reset to Default">
 			<origins>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
+				<item>Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
 				<item>Source/Editor/Panels/Config/InputMap/InputMapPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdLabel.ResetToX100" source="Reset to x1.00">
 			<origins>
-				<item>Source/Editor/Common/GUI/EditorPlayToolbar.cpp</item>
+				<item>Source/Editor/Shell/GUI/EditorPlayToolbar.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdLabel.Rotate" source="Rotate">
@@ -3267,12 +3267,12 @@
 		</entry>
 		<entry key="EdLabel.ShowAllFunctions" source="Show All Functions">
 			<origins>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
+				<item>Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdLabel.ShowDebugHUDCtrlF3" source="Show Debug HUD (Ctrl+F3)">
 			<origins>
-				<item>Source/Editor/Common/Widgets/EditorDebugHUDControls.cpp</item>
+				<item>Source/Editor/Shell/Widgets/EditorDebugHUDControls.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdLabel.ShowFaceButtonsABXY" source="Show Face Buttons (A/B/X/Y)">
@@ -3292,7 +3292,7 @@
 		</entry>
 		<entry key="EdLabel.ShowOnlyModifiedProperties" source="Show Only Modified Properties">
 			<origins>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
+				<item>Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdLabel.Skeleton" source="Skeleton">
@@ -3461,7 +3461,7 @@
 		</entry>
 		<entry key="EdSection.DebugHUDSections" source="Debug HUD sections">
 			<origins>
-				<item>Source/Editor/Common/Widgets/EditorDebugHUDControls.cpp</item>
+				<item>Source/Editor/Shell/Widgets/EditorDebugHUDControls.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdSection.Devices" source="Devices">
@@ -3481,7 +3481,7 @@
 		</entry>
 		<entry key="EdSection.Events" source="Events">
 			<origins>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
+				<item>Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdSection.GPUMemory" source="GPU Memory">
@@ -3542,7 +3542,7 @@
 		</entry>
 		<entry key="EdSection.Layout" source="Layout">
 			<origins>
-				<item>Source/Editor/Common/Widgets/EditorDebugHUDControls.cpp</item>
+				<item>Source/Editor/Shell/Widgets/EditorDebugHUDControls.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdSection.LeakWindowBlocksBornInTheWindow" source="Leak Window (Blocks Born In The Window)">
@@ -3567,7 +3567,7 @@
 		</entry>
 		<entry key="EdSection.Methods" source="Methods">
 			<origins>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
+				<item>Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
 				<item>Source/Editor/Panels/Level/Inspector/InspectorPanel.cpp</item>
 			</origins>
 		</entry>
@@ -3583,7 +3583,7 @@
 		</entry>
 		<entry key="EdSection.Panels" source="Panels">
 			<origins>
-				<item>Source/Editor/Common/GUI/EditorMenuBar.cpp</item>
+				<item>Source/Editor/Shell/GUI/EditorMenuBar.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdSection.PerformanceScene" source="Performance &amp; Scene">
@@ -3613,7 +3613,7 @@
 		</entry>
 		<entry key="EdSection.Sections" source="Sections">
 			<origins>
-				<item>Source/Editor/Common/Widgets/EditorDebugHUDControls.cpp</item>
+				<item>Source/Editor/Shell/Widgets/EditorDebugHUDControls.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdSection.SkeletonView" source="Skeleton view">
@@ -3638,7 +3638,7 @@
 		</entry>
 		<entry key="EdSection.Tools" source="Tools">
 			<origins>
-				<item>Source/Editor/Common/GUI/EditorMenuBar.cpp</item>
+				<item>Source/Editor/Shell/GUI/EditorMenuBar.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdSection.TopMemoryAllocationsByCallStack" source="Top Memory Allocations By Call Stack">
@@ -3863,7 +3863,7 @@
 		</entry>
 		<entry key="EdStatus.LoadedPath" source="Loaded {path}">
 			<origins>
-				<item>Source/Editor/Common/Commands/Asset/EditorToolAssetCommands.cpp</item>
+				<item>Source/Editor/Base/Commands/Asset/EditorToolAssetCommands.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdStatus.MeshReadFailed" source="The mesh could not be read - see the log">
@@ -3975,7 +3975,7 @@
 		</entry>
 		<entry key="EdStatus.SaveFailedPath" source="Failed to save {path} (see the log)">
 			<origins>
-				<item>Source/Editor/Common/Commands/Asset/EditorToolAssetCommands.cpp</item>
+				<item>Source/Editor/Base/Commands/Asset/EditorToolAssetCommands.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdStatus.SaveFailedSeeLog" source="Save failed - see the log">
@@ -3995,7 +3995,7 @@
 		</entry>
 		<entry key="EdStatus.SavedPath" source="Saved {path}">
 			<origins>
-				<item>Source/Editor/Common/Commands/Asset/EditorToolAssetCommands.cpp</item>
+				<item>Source/Editor/Base/Commands/Asset/EditorToolAssetCommands.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdStatus.SettingsResetToDefaults" source="Reset to the default values - Save writes the file">
@@ -4025,22 +4025,22 @@
 		</entry>
 		<entry key="EdStatus.SourceControlLockedBy" source="Locked by {owner} ({provider})">
 			<origins>
-				<item>Source/Editor/Common/SourceControl/EditorSourceControlSubsystem.cpp</item>
+				<item>Source/Editor/Base/SourceControl/EditorSourceControlSubsystem.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdStatus.SourceControlReadOnly" source="Read-only file">
 			<origins>
-				<item>Source/Editor/Common/SourceControl/EditorSourceControlSubsystem.cpp</item>
+				<item>Source/Editor/Base/SourceControl/EditorSourceControlSubsystem.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdStatus.SourceControlReadOnlyCheckOut" source="Read-only - Check Out (lock) before editing">
 			<origins>
-				<item>Source/Editor/Common/SourceControl/EditorSourceControlSubsystem.cpp</item>
+				<item>Source/Editor/Base/SourceControl/EditorSourceControlSubsystem.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdStatus.SpriteClipAtlasFromTexture" source="Atlas from focused texture">
 			<origins>
-				<item>Source/Editor/Common/Commands/Asset/EditorToolAssetCommands.cpp</item>
+				<item>Source/Editor/Base/Commands/Asset/EditorToolAssetCommands.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdStatus.TextureNotImported" source="This source image is not imported yet">
@@ -4055,17 +4055,17 @@
 		</entry>
 		<entry key="EdStatus.ToolDocumentNoFile" source="No {kind} file yet">
 			<origins>
-				<item>Source/Editor/Common/Commands/Asset/EditorToolAssetCommands.cpp</item>
+				<item>Source/Editor/Base/Commands/Asset/EditorToolAssetCommands.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdStatus.ToolDocumentNoFileAt" source="No file yet: {path}">
 			<origins>
-				<item>Source/Editor/Common/Commands/Asset/EditorToolAssetCommands.cpp</item>
+				<item>Source/Editor/Base/Commands/Asset/EditorToolAssetCommands.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdStatus.ToolDocumentReadFailed" source="Failed to read {path}">
 			<origins>
-				<item>Source/Editor/Common/Commands/Asset/EditorToolAssetCommands.cpp</item>
+				<item>Source/Editor/Base/Commands/Asset/EditorToolAssetCommands.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdStatus.TraceLoadFailed" source="Load failed: {reason}">
@@ -4116,7 +4116,7 @@
 		</entry>
 		<entry key="EdText.AccentSwatches" source="Accent Swatches:">
 			<origins>
-				<item>Source/Editor/Common/GUI/Theme/EditorThemeUtil.cpp</item>
+				<item>Source/Editor/Shell/GUI/Theme/EditorThemeUtil.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdText.Accept" source="Accept">
@@ -4131,7 +4131,7 @@
 		</entry>
 		<entry key="EdText.Add" source="Add">
 			<origins>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
+				<item>Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
 				<item>Source/Editor/Panels/Asset/Animation/SequencerPanel.cpp</item>
 				<item>Source/Editor/Panels/Asset/UIPreview/UIPreviewPanel.cpp</item>
 			</origins>
@@ -4255,7 +4255,7 @@
 		</entry>
 		<entry key="EdText.Broadcast" source="Broadcast">
 			<origins>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
+				<item>Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdText.Build" source="Build">
@@ -4280,7 +4280,7 @@
 		</entry>
 		<entry key="EdText.ClearAll" source="Clear All">
 			<origins>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
+				<item>Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdText.Clip" source="Clip">
@@ -4291,14 +4291,14 @@
 		</entry>
 		<entry key="EdText.Close" source="Close">
 			<origins>
-				<item>Source/Editor/Common/GUI/Status/EditorNotificationView.cpp</item>
+				<item>Source/Editor/Shell/GUI/Status/EditorNotificationView.cpp</item>
 				<item>Source/Editor/Panels/Asset/Animation/SequencerPanel.cpp</item>
 				<item>Source/Editor/Panels/Asset/Catalog/CatalogTableEditor.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdText.ColorPaletteCustomization" source="Color Palette Customization">
 			<origins>
-				<item>Source/Editor/Common/GUI/Theme/EditorThemeUtil.cpp</item>
+				<item>Source/Editor/Shell/GUI/Theme/EditorThemeUtil.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdText.Compare" source="Compare">
@@ -4370,17 +4370,17 @@
 		</entry>
 		<entry key="EdText.DocumentHasUnsavedChangesCloseAnyway" source="This document has unsaved changes. Close anyway?">
 			<origins>
-				<item>Source/Editor/Common/GUI/Panel/EditorDocumentPanelBase.cpp</item>
+				<item>Source/Editor/Shell/GUI/Panel/EditorDocumentPanelBase.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdText.DocumentHasUnsavedChangesSwitchAnyway" source="This document has unsaved changes. Switch anyway?">
 			<origins>
-				<item>Source/Editor/Common/GUI/Panel/EditorDocumentPanel.cpp</item>
+				<item>Source/Editor/Shell/GUI/Panel/EditorDocumentPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdText.DonTSave" source="Don't Save">
 			<origins>
-				<item>Source/Editor/Common/Widgets/EditorWidgets.cpp</item>
+				<item>Source/Editor/Shell/Widgets/EditorWidgets.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdText.DownReceive" source="Down (receive)">
@@ -4390,7 +4390,7 @@
 		</entry>
 		<entry key="EdText.Easing" source="Easing">
 			<origins>
-				<item>Source/Editor/Common/Widgets/EditorCurveEditorState.cpp</item>
+				<item>Source/Editor/Shell/Widgets/EditorCurveEditorState.cpp</item>
 				<item>Source/Editor/Panels/Asset/Animation/SequencerPanel.cpp</item>
 			</origins>
 		</entry>
@@ -4469,7 +4469,7 @@
 		</entry>
 		<entry key="EdText.GeometryRounding" source="Geometry &amp; Rounding">
 			<origins>
-				<item>Source/Editor/Common/GUI/Theme/EditorThemeUtil.cpp</item>
+				<item>Source/Editor/Shell/GUI/Theme/EditorThemeUtil.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdText.GlobalVariablePresets" source="Global Variable Presets">
@@ -4500,7 +4500,7 @@
 		<entry key="EdText.InheritsFromTip"
 		       source="Only the values that differ from the parent are written to this file. Setting a value back to the parent's value removes it from the file.">
 			<origins>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
+				<item>Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdText.InjectKeyDown" source="Inject KeyDown">
@@ -4531,17 +4531,17 @@
 		</entry>
 		<entry key="EdText.Interpolation" source="Interpolation">
 			<origins>
-				<item>Source/Editor/Common/Widgets/EditorCurveEditorState.cpp</item>
+				<item>Source/Editor/Shell/Widgets/EditorCurveEditorState.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdText.Invoke" source="Invoke">
 			<origins>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
+				<item>Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdText.Keep" source="Keep">
 			<origins>
-				<item>Source/Editor/Common/GUI/Status/EditorStatusBarItems.cpp</item>
+				<item>Source/Editor/Shell/GUI/Status/EditorStatusBarItems.cpp</item>
 				<item>Source/Editor/Panels/Config/UserSettings/UserSettingsPanel.cpp</item>
 			</origins>
 		</entry>
@@ -4649,12 +4649,12 @@
 		</entry>
 		<entry key="EdText.Open" source="Open...">
 			<origins>
-				<item>Source/Editor/Common/GUI/Panel/EditorDocumentPanel.cpp</item>
+				<item>Source/Editor/Shell/GUI/Panel/EditorDocumentPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdText.OpenInGameSettingsWindow" source="Open in-game settings window">
 			<origins>
-				<item>Source/Editor/Common/Widgets/EditorDebugHUDControls.cpp</item>
+				<item>Source/Editor/Shell/Widgets/EditorDebugHUDControls.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdText.OpenPrefabWindow" source="Open Prefab Window">
@@ -4818,7 +4818,7 @@
 		</entry>
 		<entry key="EdText.Replace" source="Replace">
 			<origins>
-				<item>Source/Editor/Common/GUI/Status/EditorStatusBarItems.cpp</item>
+				<item>Source/Editor/Shell/GUI/Status/EditorStatusBarItems.cpp</item>
 				<item>Source/Editor/Panels/Config/Preferences/ShortcutsPanel.cpp</item>
 			</origins>
 		</entry>
@@ -4973,22 +4973,22 @@
 		</entry>
 		<entry key="EdText.SceneHasUnsavedChangesNewAnyway" source="Scene has unsaved changes. Create a new scene anyway?">
 			<origins>
-				<item>Source/Editor/Common/GUI/EditorMenuBar.cpp</item>
+				<item>Source/Editor/Shell/GUI/EditorMenuBar.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdText.SceneHasUnsavedChangesOpenAnyway" source="Scene has unsaved changes. Open another scene anyway?">
 			<origins>
-				<item>Source/Editor/Common/GUI/EditorMenuBar.cpp</item>
+				<item>Source/Editor/Shell/GUI/EditorMenuBar.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdText.SceneHasUnsavedChangesPlayAnyway" source="Scene has unsaved changes. Play anyway?">
 			<origins>
-				<item>Source/Editor/Common/GUI/EditorPlayToolbar.cpp</item>
+				<item>Source/Editor/Shell/GUI/EditorPlayToolbar.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdText.SelectAll" source="Select All">
 			<origins>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
+				<item>Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdText.Selection" source="Selection">
@@ -5008,7 +5008,7 @@
 		</entry>
 		<entry key="EdText.ShowInExplorer" source="Show in Explorer">
 			<origins>
-				<item>Source/Editor/Common/GUI/Status/EditorNotificationView.cpp</item>
+				<item>Source/Editor/Shell/GUI/Status/EditorNotificationView.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdText.Spawn" source="Spawn">
@@ -5074,7 +5074,7 @@
 		</entry>
 		<entry key="EdText.Time" source="Time">
 			<origins>
-				<item>Source/Editor/Common/Widgets/EditorCurveEditorState.cpp</item>
+				<item>Source/Editor/Shell/Widgets/EditorCurveEditorState.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdText.TracyNotInThisBuild" source="Tracy: not in this build">
@@ -5119,12 +5119,12 @@
 		</entry>
 		<entry key="EdText.UnsavedChangesExitAnyway" source="You have unsaved changes. Exit anyway?">
 			<origins>
-				<item>Source/Editor/Common/GUI/EditorMenuBar.cpp</item>
+				<item>Source/Editor/Shell/GUI/EditorMenuBar.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdText.UnsupportedFUNCTIONArgsInvokeSkipped" source="Unsupported FUNCTION args - invoke skipped.">
 			<origins>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
+				<item>Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdText.UpSend" source="Up (send)">
@@ -5149,7 +5149,7 @@
 		</entry>
 		<entry key="EdText.Value" source="Value">
 			<origins>
-				<item>Source/Editor/Common/Widgets/EditorCurveEditorState.cpp</item>
+				<item>Source/Editor/Shell/Widgets/EditorCurveEditorState.cpp</item>
 				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp</item>
 			</origins>
 		</entry>
@@ -5443,8 +5443,8 @@
 		</entry>
 		<entry key="EdVerb.Cancel" source="Cancel">
 			<origins>
-				<item>Source/Editor/Common/GUI/Status/EditorStatusBarItems.cpp</item>
-				<item>Source/Editor/Common/Widgets/EditorWidgets.cpp</item>
+				<item>Source/Editor/Shell/GUI/Status/EditorStatusBarItems.cpp</item>
+				<item>Source/Editor/Shell/Widgets/EditorWidgets.cpp</item>
 				<item>Source/Editor/Panels/Asset/Animation/SequencerPanel.cpp</item>
 				<item>Source/Editor/Panels/Config/InputMap/InputMapPanel.cpp</item>
 				<item>Source/Editor/Panels/Config/Preferences/ShortcutsPanel.cpp</item>
@@ -5452,7 +5452,7 @@
 		</entry>
 		<entry key="EdVerb.Clear" source="Clear">
 			<origins>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
+				<item>Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
 				<item>Source/Editor/Panels/Session/Multiplayer/MultiplayerProfilerTab.cpp</item>
 				<item>Source/Editor/Panels/Session/Multiplayer/MultiplayerSyncTab.cpp</item>
 				<item>Source/Editor/Panels/Diagnostics/OutputLog/OutputLogPanel.cpp</item>
@@ -5469,7 +5469,7 @@
 		</entry>
 		<entry key="EdVerb.Duplicate" source="Duplicate">
 			<origins>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
+				<item>Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
 				<item>Source/Editor/Panels/Asset/Animation/SequencerPanel.cpp</item>
 			</origins>
 		</entry>
@@ -5489,7 +5489,7 @@
 		</entry>
 		<entry key="EdVerb.Play" source="Play">
 			<origins>
-				<item>Source/Editor/Common/GUI/EditorPlayToolbar.cpp</item>
+				<item>Source/Editor/Shell/GUI/EditorPlayToolbar.cpp</item>
 				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp</item>
 				<item>Source/Editor/Panels/Asset/Animation/SequencerPanel.cpp</item>
 				<item>Source/Editor/Panels/Session/Multiplayer/MultiplayerSessionTab.cpp</item>
@@ -5503,7 +5503,7 @@
 		</entry>
 		<entry key="EdVerb.Redo" source="Redo">
 			<origins>
-				<item>Source/Editor/Common/GUI/Panel/EditorDocumentPanelBase.cpp</item>
+				<item>Source/Editor/Shell/GUI/Panel/EditorDocumentPanelBase.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdVerb.Refresh" source="Refresh">
@@ -5518,14 +5518,14 @@
 		</entry>
 		<entry key="EdVerb.Reload" source="Reload">
 			<origins>
-				<item>Source/Editor/Common/GUI/Panel/EditorDocumentPanel.cpp</item>
+				<item>Source/Editor/Shell/GUI/Panel/EditorDocumentPanel.cpp</item>
 				<item>Source/Editor/Panels/Asset/DataTable/DataTablePanel.cpp</item>
 				<item>Source/Editor/Panels/Asset/Physics/RagdollPreviewPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdVerb.Remove" source="Remove">
 			<origins>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
+				<item>Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
 				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp</item>
 				<item>Source/Editor/Panels/Asset/Catalog/CatalogGraphPanel.cpp</item>
 				<item>Source/Editor/Panels/Asset/Catalog/CatalogTableEditor.cpp</item>
@@ -5556,9 +5556,9 @@
 		</entry>
 		<entry key="EdVerb.Save" source="Save">
 			<origins>
-				<item>Source/Editor/Common/GUI/EditorMenuBar.cpp</item>
-				<item>Source/Editor/Common/GUI/Panel/EditorDocumentPanel.cpp</item>
-				<item>Source/Editor/Common/Widgets/EditorWidgets.cpp</item>
+				<item>Source/Editor/Shell/GUI/EditorMenuBar.cpp</item>
+				<item>Source/Editor/Shell/GUI/Panel/EditorDocumentPanel.cpp</item>
+				<item>Source/Editor/Shell/Widgets/EditorWidgets.cpp</item>
 				<item>Source/Editor/Panels/Asset/ContentBrowser/ContentBrowserPanel.cpp</item>
 				<item>Source/Editor/Panels/Session/Multiplayer/MultiplayerSyncTab.cpp</item>
 				<item>Source/Editor/Panels/Diagnostics/Profiler/ProfilerPanel.cpp</item>
@@ -5567,7 +5567,7 @@
 		</entry>
 		<entry key="EdVerb.Stop" source="Stop">
 			<origins>
-				<item>Source/Editor/Common/GUI/EditorPlayToolbar.cpp</item>
+				<item>Source/Editor/Shell/GUI/EditorPlayToolbar.cpp</item>
 				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp</item>
 				<item>Source/Editor/Panels/Asset/Animation/SequencerPanel.cpp</item>
 				<item>Source/Editor/Panels/Config/InputMap/InputMapPanel.cpp</item>
@@ -5578,7 +5578,7 @@
 		</entry>
 		<entry key="EdVerb.Undo" source="Undo">
 			<origins>
-				<item>Source/Editor/Common/GUI/Panel/EditorDocumentPanelBase.cpp</item>
+				<item>Source/Editor/Shell/GUI/Panel/EditorDocumentPanelBase.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdVisualizer.BillboardLabel" source="Icons">
@@ -5717,12 +5717,12 @@
 		</entry>
 		<entry key="EdWidget.Assets" source="Assets">
 			<origins>
-				<item>Source/Editor/Common/GUI/EditorMenuBar.cpp</item>
+				<item>Source/Editor/Shell/GUI/EditorMenuBar.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdWidget.Auto" source="Auto">
 			<origins>
-				<item>Source/Editor/Common/GUI/EditorPlayToolbar.cpp</item>
+				<item>Source/Editor/Shell/GUI/EditorPlayToolbar.cpp</item>
 				<item>Source/Editor/Panels/Asset/Mesh/MeshPreviewPanel.cpp</item>
 			</origins>
 		</entry>
@@ -5753,7 +5753,7 @@
 		</entry>
 		<entry key="EdWidget.Corner" source="Corner">
 			<origins>
-				<item>Source/Editor/Common/Widgets/EditorDebugHUDControls.cpp</item>
+				<item>Source/Editor/Shell/Widgets/EditorDebugHUDControls.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdWidget.Favorites" source="Favorites">
@@ -5788,7 +5788,7 @@
 		</entry>
 		<entry key="EdWidget.Layouts" source="Layouts">
 			<origins>
-				<item>Source/Editor/Common/GUI/EditorMenuBar.cpp</item>
+				<item>Source/Editor/Shell/GUI/EditorMenuBar.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdWidget.LeftStick" source="Left Stick">
@@ -5844,7 +5844,7 @@
 		</entry>
 		<entry key="EdWidget.Panel" source="Panel">
 			<origins>
-				<item>Source/Editor/Common/GUI/EditorMenuBar.cpp</item>
+				<item>Source/Editor/Shell/GUI/EditorMenuBar.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdWidget.PatternNumpadNotation" source="Pattern (numpad notation)">
@@ -5854,7 +5854,7 @@
 		</entry>
 		<entry key="EdWidget.Paused" source="Paused">
 			<origins>
-				<item>Source/Editor/Common/GUI/EditorPlayToolbar.cpp</item>
+				<item>Source/Editor/Shell/GUI/EditorPlayToolbar.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdWidget.Platform" source="Platform">
@@ -5870,7 +5870,7 @@
 		</entry>
 		<entry key="EdWidget.Playing" source="Playing">
 			<origins>
-				<item>Source/Editor/Common/GUI/EditorPlayToolbar.cpp</item>
+				<item>Source/Editor/Shell/GUI/EditorPlayToolbar.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdWidget.Prefab" source="Prefab">
@@ -5915,7 +5915,7 @@
 		</entry>
 		<entry key="EdWidget.Simulating" source="Simulating">
 			<origins>
-				<item>Source/Editor/Common/GUI/EditorPlayToolbar.cpp</item>
+				<item>Source/Editor/Shell/GUI/EditorPlayToolbar.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdWidget.Skeleton" source="Skeleton">
@@ -5935,7 +5935,7 @@
 		</entry>
 		<entry key="EdWidget.Starting" source="Starting">
 			<origins>
-				<item>Source/Editor/Common/GUI/EditorPlayToolbar.cpp</item>
+				<item>Source/Editor/Shell/GUI/EditorPlayToolbar.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdWidget.TagFilter" source="Tags">
@@ -5950,7 +5950,7 @@
 		</entry>
 		<entry key="EdWidget.Theme" source="Theme">
 			<origins>
-				<item>Source/Editor/Common/GUI/Theme/EditorThemeUtil.cpp</item>
+				<item>Source/Editor/Shell/GUI/Theme/EditorThemeUtil.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdWidget.Variables" source="variables">
@@ -8019,12 +8019,12 @@
 		</entry>
 		<entry key="EditorInspector.AddToActions" source="Pin to the top of the function list (saved)">
 			<origins>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
+				<item>Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorInspector.AddToFavorites" source="Add to Favorites">
 			<origins>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
+				<item>Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorInspector.ApplyInstanceOverrides"
@@ -8046,33 +8046,33 @@
 		<entry key="EditorInspector.CallFailedArgumentMismatch"
 		       source="an argument cannot be converted to its parameter type">
 			<origins>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
+				<item>Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorInspector.CallFailedMissingArgument" source="an argument without a default value is missing">
 			<origins>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
+				<item>Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorInspector.CallFailedNotBound"
 		       source="the function is no longer on this type (was the module reloaded?)">
 			<origins>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
+				<item>Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorInspector.CallFailedNullInstance" source="there is no instance to call it on">
 			<origins>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
+				<item>Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorInspector.CallFailedTooManyArguments" source="more arguments than the function takes">
 			<origins>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
+				<item>Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorInspector.ClearAssetReference" source="Clear asset reference">
 			<origins>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/PropertyDrawerSubsystem.cpp</item>
+				<item>Source/Editor/Shell/Widgets/PropertyGrid/PropertyDrawerSubsystem.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorInspector.ClearMaterialRemapTooltip"
@@ -8088,17 +8088,17 @@
 		</entry>
 		<entry key="EditorInspector.DiagnosticMethodTag" source="Diagnostic">
 			<origins>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
+				<item>Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorInspector.EventBound" source="(bound)">
 			<origins>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
+				<item>Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorInspector.EventUnbound" source="(unbound)">
 			<origins>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
+				<item>Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorInspector.ExtractMaterials" source="Extract Materials">
@@ -8114,7 +8114,7 @@
 		</entry>
 		<entry key="EditorInspector.FavoriteProperty" source="Favorite property">
 			<origins>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
+				<item>Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorInspector.FavoritesSection" source="Favorites">
@@ -8159,60 +8159,60 @@
 		</entry>
 		<entry key="EditorInspector.MultiCallHint" source="Calls run on every selected object as one undo step.">
 			<origins>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
+				<item>Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorInspector.MultipleValues" source="Multiple values">
 			<origins>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
+				<item>Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
 				<item>Source/Editor/Panels/Level/Inspector/InspectorPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorInspector.NetRoleMethodRunsLocally"
 		       source="The network role is a declaration only: calling it here runs it in this process, not over the network">
 			<origins>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
+				<item>Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorInspector.NetRoleNotRoutedTag" source="RPC not routed">
 			<origins>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
+				<item>Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorInspector.NewElementHint" source="new element (Enter)">
 			<origins>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
+				<item>Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorInspector.NewKeyHint" source="new key (Enter)">
 			<origins>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
+				<item>Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorInspector.NoCallInEditorMethods"
 		       source="No CallInEditor functions. Turn on Show All Functions in the view options to call the others.">
 			<origins>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
+				<item>Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorInspector.NoCatalogRow" source="(no catalog row for this key in {table})">
 			<origins>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/PropertyDrawerSubsystem.cpp</item>
+				<item>Source/Editor/Shell/Widgets/PropertyGrid/PropertyDrawerSubsystem.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorInspector.NoDeclaredNames" source="Nothing is declared - add names to *.tags.xml or *.flags.xml">
 			<origins>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/DeclaredNameCombo.cpp</item>
+				<item>Source/Editor/Shell/Widgets/PropertyGrid/DeclaredNameCombo.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorInspector.NoFunctionMethods" source="No FUNCTION() methods.">
 			<origins>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
+				<item>Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorInspector.NoMatchingAssets" source="No matching assets.">
 			<origins>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/PropertyDrawerSubsystem.cpp</item>
+				<item>Source/Editor/Shell/Widgets/PropertyGrid/PropertyDrawerSubsystem.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorInspector.NoTypeInfo" source="No TypeInfo registered for this component.">
@@ -8232,7 +8232,7 @@
 		</entry>
 		<entry key="EditorInspector.PickAsset" source="Pick an asset">
 			<origins>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/PropertyDrawerSubsystem.cpp</item>
+				<item>Source/Editor/Shell/Widgets/PropertyGrid/PropertyDrawerSubsystem.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorInspector.PrefabInstance" source="This is a prefab instance">
@@ -8247,17 +8247,17 @@
 		</entry>
 		<entry key="EditorInspector.RemoveFromActions" source="Unpin from the top of the function list">
 			<origins>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
+				<item>Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorInspector.RemoveFromFavorites" source="Remove from Favorites">
 			<origins>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
+				<item>Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorInspector.ResetToDefaultTooltip" source="Reset to the default value">
 			<origins>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
+				<item>Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
 				<item>Source/Editor/Panels/Asset/Material/MaterialPanel.cpp</item>
 			</origins>
 		</entry>
@@ -8284,17 +8284,17 @@
 		</entry>
 		<entry key="EditorInspector.SceneRefUnsavedScene" source="(unsaved scene: save it to reference its objects)">
 			<origins>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/GameObjectReferencePropertyDrawer.cpp</item>
+				<item>Source/Editor/Shell/Widgets/PropertyGrid/GameObjectReferencePropertyDrawer.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorInspector.SearchAssetsHint" source="Search assets...">
 			<origins>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/PropertyDrawerSubsystem.cpp</item>
+				<item>Source/Editor/Shell/Widgets/PropertyGrid/PropertyDrawerSubsystem.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorInspector.SearchPropertiesHint" source="Search properties...">
 			<origins>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
+				<item>Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
 				<item>Source/Editor/Panels/Asset/Material/MaterialPanel.cpp</item>
 			</origins>
 		</entry>
@@ -8311,17 +8311,17 @@
 		<entry key="EditorInspector.ShowAllFunctionsTooltip"
 		       source="Diagnostic view: also list FUNCTIONs without CallInEditor. They declare no editor safety, so the default list hides them">
 			<origins>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
+				<item>Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorInspector.ShowInContentBrowser" source="Show in the Content Browser">
 			<origins>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/PropertyDrawerSubsystem.cpp</item>
+				<item>Source/Editor/Shell/Widgets/PropertyGrid/PropertyDrawerSubsystem.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorInspector.TransientProperty" source="Transient property: not saved to disk">
 			<origins>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
+				<item>Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorInspector.UnlinkPrefab"
@@ -8338,7 +8338,7 @@
 		<entry key="EditorInspector.ViewOptions"
 		       source="View options: show only modified properties, expand or collapse all sections">
 			<origins>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
+				<item>Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorMapCheck.AllIssuesHidden" source="Every issue is hidden by the Errors and Warnings checkboxes.">
@@ -11364,46 +11364,46 @@
 		<entry key="EditorTip.CurveKeyEasing"
 		       source="The blend curve an Eased key follows to the next key (the same curves as camera and UI blends).">
 			<origins>
-				<item>Source/Editor/Common/Widgets/EditorCurveEditorState.cpp</item>
+				<item>Source/Editor/Shell/Widgets/EditorCurveEditorState.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorTip.CurveKeyInterpolation"
 		       source="How the curve moves from this key to the next: Constant holds the value, Linear is a straight line, Cubic is a smooth spline.">
 			<origins>
-				<item>Source/Editor/Common/Widgets/EditorCurveEditorState.cpp</item>
+				<item>Source/Editor/Shell/Widgets/EditorCurveEditorState.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorTip.CurveKeyTime"
 		       source="When the key sits on the curve's time axis. It stays between its neighbouring keys.">
 			<origins>
-				<item>Source/Editor/Common/Widgets/EditorCurveEditorState.cpp</item>
+				<item>Source/Editor/Shell/Widgets/EditorCurveEditorState.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorTip.CurveKeyValue" source="The curve's value at this key.">
 			<origins>
-				<item>Source/Editor/Common/Widgets/EditorCurveEditorState.cpp</item>
+				<item>Source/Editor/Shell/Widgets/EditorCurveEditorState.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorTip.DebugHUDCorner" source="Which screen corner the Debug HUD is anchored to.">
 			<origins>
-				<item>Source/Editor/Common/Widgets/EditorDebugHUDControls.cpp</item>
+				<item>Source/Editor/Shell/Widgets/EditorDebugHUDControls.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorTip.DebugHUDOpacity" source="Background opacity of the Debug HUD panels.">
 			<origins>
-				<item>Source/Editor/Common/Widgets/EditorDebugHUDControls.cpp</item>
+				<item>Source/Editor/Shell/Widgets/EditorDebugHUDControls.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorTip.DebugHUDOpenWindow"
 		       source="The same checklist as a runtime UI window (shows in the game view while playing)">
 			<origins>
-				<item>Source/Editor/Common/Widgets/EditorDebugHUDControls.cpp</item>
+				<item>Source/Editor/Shell/Widgets/EditorDebugHUDControls.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorTip.DebugHUDSection"
 		       source="Show or hide this section of the in-game Debug HUD. The grey text is the section's registration name.">
 			<origins>
-				<item>Source/Editor/Common/Widgets/EditorDebugHUDControls.cpp</item>
+				<item>Source/Editor/Shell/Widgets/EditorDebugHUDControls.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorUIPreview.BuildFailed" source="Could not build the document (see the log).">
@@ -11748,64 +11748,64 @@
 		</entry>
 		<entry key="Enum.EditorGameViewAspect.Free" source="Free Aspect">
 			<origins>
-				<item>Source/Editor/Common/Workspace/View/EditorViewRect.h</item>
+				<item>Source/Editor/Base/Workspace/View/EditorViewRect.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.EditorGameViewAspect.Ratio16x9" source="16:9">
 			<origins>
-				<item>Source/Editor/Common/Workspace/View/EditorViewRect.h</item>
+				<item>Source/Editor/Base/Workspace/View/EditorViewRect.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.EditorNetMode.DedicatedServer" source="Dedicated Server">
 			<origins>
-				<item>Source/Editor/Common/Workspace/NetPlay/EditorNetPlayParams.h</item>
+				<item>Source/Editor/Base/Workspace/NetPlay/EditorNetPlayParams.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.EditorNetMode.ListenHost" source="Listen Host">
 			<origins>
-				<item>Source/Editor/Common/Workspace/NetPlay/EditorNetPlayParams.h</item>
+				<item>Source/Editor/Base/Workspace/NetPlay/EditorNetPlayParams.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.EditorNetMode.Standalone" source="Standalone">
 			<origins>
-				<item>Source/Editor/Common/Workspace/NetPlay/EditorNetPlayParams.h</item>
+				<item>Source/Editor/Base/Workspace/NetPlay/EditorNetPlayParams.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.EditorNetProfilerChannel.LossPercent" source="Packet loss (highest connection, %)">
 			<origins>
-				<item>Source/Editor/Common/Workspace/NetPlay/EditorNetProfilerSample.h</item>
+				<item>Source/Editor/Base/Workspace/NetPlay/EditorNetProfilerSample.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.EditorNetProfilerChannel.ReceivedBytesPerSecond"
 		       source="Received bytes per second (last second, all connections)">
 			<origins>
-				<item>Source/Editor/Common/Workspace/NetPlay/EditorNetProfilerSample.h</item>
+				<item>Source/Editor/Base/Workspace/NetPlay/EditorNetProfilerSample.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.EditorNetProfilerChannel.ReceivedPacketsPerSecond" source="Received packets per second">
 			<origins>
-				<item>Source/Editor/Common/Workspace/NetPlay/EditorNetProfilerSample.h</item>
+				<item>Source/Editor/Base/Workspace/NetPlay/EditorNetProfilerSample.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.EditorNetProfilerChannel.ResentMessagesPerSecond" source="Reliable messages resent per second">
 			<origins>
-				<item>Source/Editor/Common/Workspace/NetPlay/EditorNetProfilerSample.h</item>
+				<item>Source/Editor/Base/Workspace/NetPlay/EditorNetProfilerSample.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.EditorNetProfilerChannel.RttMilliseconds" source="Round-trip time (highest connection, ms)">
 			<origins>
-				<item>Source/Editor/Common/Workspace/NetPlay/EditorNetProfilerSample.h</item>
+				<item>Source/Editor/Base/Workspace/NetPlay/EditorNetProfilerSample.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.EditorNetProfilerChannel.SentBytesPerSecond"
 		       source="Sent bytes per second (last second, all connections)">
 			<origins>
-				<item>Source/Editor/Common/Workspace/NetPlay/EditorNetProfilerSample.h</item>
+				<item>Source/Editor/Base/Workspace/NetPlay/EditorNetProfilerSample.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.EditorNetProfilerChannel.SentPacketsPerSecond" source="Sent packets per second">
 			<origins>
-				<item>Source/Editor/Common/Workspace/NetPlay/EditorNetProfilerSample.h</item>
+				<item>Source/Editor/Base/Workspace/NetPlay/EditorNetProfilerSample.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.EditorPlacementSurface.Bounds" source="object bounds">
@@ -11887,32 +11887,32 @@
 		</entry>
 		<entry key="Enum.SourceControlChangeKind.Added" source="Added">
 			<origins>
-				<item>Source/Editor/Common/SourceControl/ISourceControlProvider.h</item>
+				<item>Source/Editor/Base/SourceControl/ISourceControlProvider.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.SourceControlChangeKind.Conflicted" source="Conflict">
 			<origins>
-				<item>Source/Editor/Common/SourceControl/ISourceControlProvider.h</item>
+				<item>Source/Editor/Base/SourceControl/ISourceControlProvider.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.SourceControlChangeKind.Deleted" source="Deleted">
 			<origins>
-				<item>Source/Editor/Common/SourceControl/ISourceControlProvider.h</item>
+				<item>Source/Editor/Base/SourceControl/ISourceControlProvider.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.SourceControlChangeKind.Modified" source="Modified">
 			<origins>
-				<item>Source/Editor/Common/SourceControl/ISourceControlProvider.h</item>
+				<item>Source/Editor/Base/SourceControl/ISourceControlProvider.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.SourceControlChangeKind.Renamed" source="Renamed">
 			<origins>
-				<item>Source/Editor/Common/SourceControl/ISourceControlProvider.h</item>
+				<item>Source/Editor/Base/SourceControl/ISourceControlProvider.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.SourceControlChangeKind.Untracked" source="New (untracked)">
 			<origins>
-				<item>Source/Editor/Common/SourceControl/ISourceControlProvider.h</item>
+				<item>Source/Editor/Base/SourceControl/ISourceControlProvider.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.StreamingCellPreviewState.Keep" source="Keep">

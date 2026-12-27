@@ -13,7 +13,7 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/String/fixed_string.h"
 
-#include "Editor/Common/GUI/Panel/Model/EditorPreviewPrefabSlot.h"
+#include "Editor/Shell/GUI/Panel/Model/EditorPreviewPrefabSlot.h"
 
 namespace sw
 {

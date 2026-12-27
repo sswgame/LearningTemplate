@@ -10,9 +10,9 @@
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
-#include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/NetPlay/EditorNetPlayParams.h"
-#include "Editor/Common/Workspace/NetPlay/EditorNetPlaySessionSubsystem.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
+#include "Editor/Base/Workspace/NetPlay/EditorNetPlayParams.h"
+#include "Editor/Base/Workspace/NetPlay/EditorNetPlaySessionSubsystem.h"
 
 namespace sw::editor
 {

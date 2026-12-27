@@ -1,16 +1,16 @@
 #include "pch.h"
 
-#include "Editor/Common/EditorSelfTestCase.h"
-#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
-#include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/View/EditorRenderViewSubsystem.h"
+#include "Editor/Base/EditorSelfTestCase.h"
+#include "Editor/Shell/GUI/Panel/EditorPanelCollectionSubsystem.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
+#include "Editor/Base/Workspace/View/EditorRenderViewSubsystem.h"
 #include "Editor/Panels/Diagnostics/Profiler/ProfilerPanel.h"
 
 #include "Engine/Rendering/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Text/Localization/LocalizedText.h"
 
-#include "Unit/Editor/Common/GUI/EditorSelfTestProbe.h"
+#include "Unit/Editor/Shell/GUI/EditorSelfTestProbe.h"
 
 namespace sw::editor
 {

@@ -9,10 +9,10 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Editor/Common/GUI/Panel/EditorPanelWatch.h"
-#include "Editor/Common/GUI/Panel/Model/EditorWatchState.h"
 #include "Editor/Panels/Asset/Animation/AnimationGraphPanel.h"
 #include "Editor/Panels/Asset/Animation/SequencerPanel.h"
+#include "Editor/Shell/GUI/Panel/EditorPanelWatch.h"
+#include "Editor/Shell/GUI/Panel/Model/EditorWatchState.h"
 
 namespace sw::editor
 {

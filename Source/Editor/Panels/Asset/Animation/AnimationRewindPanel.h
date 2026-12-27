@@ -7,9 +7,9 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 
-#include "Editor/Common/GUI/Panel/EditorPanel.h"
-#include "Editor/Common/Widgets/Model/EditorTimelineState.h"
 #include "Editor/Panels/Asset/Animation/Model/AnimationRewindViewModel.h"
+#include "Editor/Shell/GUI/Panel/EditorPanel.h"
+#include "Editor/Shell/Widgets/Model/EditorTimelineState.h"
 
 namespace sw::editor
 {

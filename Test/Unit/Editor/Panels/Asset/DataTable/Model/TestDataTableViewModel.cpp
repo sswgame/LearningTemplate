@@ -4,19 +4,19 @@
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Editor/Common/Asset/AssetWriter.h"
-#include "Editor/Common/Commands/Asset/EditorLocalizationCommands.h"
-#include "Editor/Common/Widgets/Model/EditorListFilter.h"
-#include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Undo/CommandStack.h"
-#include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
+#include "Editor/Base/Asset/AssetWriter.h"
+#include "Editor/Base/Commands/Asset/EditorLocalizationCommands.h"
+#include "Editor/Shell/Widgets/Model/EditorListFilter.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
+#include "Editor/Base/Workspace/Undo/CommandStack.h"
+#include "Editor/Base/Workspace/Undo/DocumentEditRecorder.h"
 #include "Editor/Panels/Asset/DataTable/Model/DataTableViewModel.h"
 
 #include "Engine/Text/Localization/LocalizationSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Core/File/ScopedRefusedWrite.h"
-#include "Unit/Editor/Common/Workspace/EditorTestWorkspace.h"
+#include "Unit/Editor/Base/Workspace/EditorTestWorkspace.h"
 
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처(`ScopedScratchDomain`)와 실행 중 현지화가 엔진 서비스를 직접 쓴다
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"

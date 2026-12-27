@@ -10,7 +10,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
-#include "Editor/Common/Commands/Asset/PrefabOverrideItem.h"
+#include "Editor/Base/Commands/Asset/PrefabOverrideItem.h"
 
 namespace sw::editor
 {

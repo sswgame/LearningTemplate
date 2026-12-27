@@ -13,9 +13,9 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 
-#include "Editor/Common/Widgets/Model/EditorTextFieldDraft.h"
 #include "Editor/Panels/Asset/Catalog/CatalogPanelBase.h"
 #include "Editor/Panels/Asset/Catalog/Model/CatalogDomainEditModel.h"
+#include "Editor/Shell/Widgets/Model/EditorTextFieldDraft.h"
 
 namespace sw
 {

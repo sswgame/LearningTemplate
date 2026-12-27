@@ -11,7 +11,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
-#include "Editor/Common/Workspace/Asset/EditorDocumentModel.h"
+#include "Editor/Base/Workspace/Asset/EditorDocumentModel.h"
 #include "Editor/Panels/Asset/Catalog/Model/CatalogDocument.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

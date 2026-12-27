@@ -9,8 +9,8 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 
-#include "Editor/Common/Input/Model/EditorShortcutMap.h"
-#include "Editor/Common/Workspace/View/EditorViewRect.h"
+#include "Editor/Base/Workspace/View/EditorViewRect.h"
+#include "Editor/Shell/Input/Model/EditorShortcutMap.h"
 #include "Editor/Viewport/Model/ViewportInputOverlayState.h"
 
 #include "Engine/Platform/Window/CursorShape.h"

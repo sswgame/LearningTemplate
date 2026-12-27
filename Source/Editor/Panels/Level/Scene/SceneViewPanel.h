@@ -6,9 +6,9 @@
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Editor/Common/GUI/Panel/EditorPanel.h"
-#include "Editor/Common/Workspace/Layout/EditorPanelID.h"
+#include "Editor/Base/Workspace/Layout/EditorPanelID.h"
 #include "Editor/Panels/Level/Scene/Model/SceneViewModel.h"
+#include "Editor/Shell/GUI/Panel/EditorPanel.h"
 #include "Editor/Viewport/EditorViewportClient.h"
 
 namespace sw::editor

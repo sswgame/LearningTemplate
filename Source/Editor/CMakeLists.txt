@@ -10,7 +10,7 @@
 #    유니티 빌드: TU 내부 도우미는 모두 익명 네임스페이스의 *Internal 구조체로 묶여 있다
 # ------------------------------------------------------------------------------
 sw_glob_source_tree(list_editor_source RECURSE "*.cpp" "*.c" "*.h" "*.hpp")
-# 플랫폼 폴더(`Common/Backend/Platform/Windows` · `Linux`)는 구성의 표가 거른다. 층 부분은 모듈 팩토리를 거치지 않아 여기와 층 글롭(아래)에서 거른다.
+# 플랫폼 폴더(`Shell/Backend/Platform/Windows` · `Linux`)는 구성의 표가 거른다. 층 부분은 모듈 팩토리를 거치지 않아 여기와 층 글롭(아래)에서 거른다.
 sw_filter_configuration_sources(list_editor_source)
 set(list_editor_all_source ${list_editor_source})
 

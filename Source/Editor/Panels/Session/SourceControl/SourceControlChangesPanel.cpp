@@ -1,7 +1,7 @@
 /**
  * @file SourceControlChangesPanel.cpp
  * @brief 버전 관리 변경 목록 창입니다 — 바뀐 파일 · 고른 파일의 diff · 이력 · 되돌리기(git, 외부 계정 없음).
- * @details 상태와 명령은 `EditorSourceControlSubsystem`(Common/SourceControl, ImGui 없음)이 들고, 이 창은 그리기와 확인만 한다. 언리얼 View Changes(Changelists) 창과
+ * @details 상태와 명령은 `EditorSourceControlSubsystem`(Base/SourceControl, ImGui 없음)이 들고, 이 창은 그리기와 확인만 한다. 언리얼 View Changes(Changelists) 창과
  *          같은 자리이고, 커밋 · 푸시 · 브랜치는 쓰는 사람의 git 도구에 둔다(지원 범위를 툴바 툴팁에 적는다).
  */
 #include "pch.h"
@@ -16,16 +16,16 @@
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 
-#include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Panel/EditorPanel.h"
-#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
-#include "Editor/Common/GUI/Theme/EditorFontSetup.h"
-#include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
-#include "Editor/Common/Input/EditorAutomationInput.h"
-#include "Editor/Common/Input/EditorInputGUI.h"
-#include "Editor/Common/SourceControl/EditorSourceControlSubsystem.h"
-#include "Editor/Common/Widgets/EditorVirtualList.h"
-#include "Editor/Common/Widgets/EditorWidgets.h"
+#include "Editor/Base/SourceControl/EditorSourceControlSubsystem.h"
+#include "Editor/Shell/GUI/EditorChrome.h"
+#include "Editor/Shell/GUI/Panel/EditorPanel.h"
+#include "Editor/Shell/GUI/Panel/EditorPanelCollectionSubsystem.h"
+#include "Editor/Shell/GUI/Theme/EditorFontSetup.h"
+#include "Editor/Shell/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Shell/Input/EditorAutomationInput.h"
+#include "Editor/Shell/Input/EditorInputGUI.h"
+#include "Editor/Shell/Widgets/EditorVirtualList.h"
+#include "Editor/Shell/Widgets/EditorWidgets.h"
 
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/Text/Localization/TextFormatter.h"

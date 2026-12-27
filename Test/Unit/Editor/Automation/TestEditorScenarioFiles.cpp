@@ -1,7 +1,7 @@
 #include "pch.h"
 
 #include "Core/Registry/RegistrationList.h"
-#include "Editor/Common/Workspace/EditorSubsystems.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Dev/Tools/Client/Automation/ScenarioFileCheck.h"

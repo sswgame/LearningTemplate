@@ -1,7 +1,7 @@
 // AnimationGraphEditModelTest — 애니메이션 그래프 편집 명령은 문서 편집 알림 창구(`DocumentEditRecorder`)로 알리고 되돌리기 이름을 정한다(감사 E-16).
 #include "pch.h"
 
-#include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
+#include "Editor/Base/Workspace/Undo/DocumentEditRecorder.h"
 #include "Editor/Panels/Asset/Animation/Model/AnimationGraphEditModel.h"
 
 #include "Engine/Animation/Graph/AnimationGraphAsset.h"

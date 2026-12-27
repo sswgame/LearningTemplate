@@ -6,10 +6,10 @@
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/StringUtil.h"
 
-#include "Editor/Common/Asset/AssetWriter.h"
-#include "Editor/Common/Workspace/Asset/CatalogXMLText.h"
-#include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
+#include "Editor/Base/Asset/AssetWriter.h"
+#include "Editor/Base/Workspace/Asset/CatalogXMLText.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
+#include "Editor/Base/Workspace/Undo/DocumentEditRecorder.h"
 
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"

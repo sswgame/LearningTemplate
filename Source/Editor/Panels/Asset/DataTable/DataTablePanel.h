@@ -10,9 +10,9 @@
 #include "Core/Container/vector.h"
 #include "Core/String/fixed_string.h"
 
-#include "Editor/Common/GUI/Panel/EditorDocumentPanel.h"
 #include "Editor/Panels/Asset/Catalog/CatalogTableEditor.h"
 #include "Editor/Panels/Asset/DataTable/Model/DataTableViewModel.h"
+#include "Editor/Shell/GUI/Panel/EditorDocumentPanel.h"
 
 namespace sw::editor
 {

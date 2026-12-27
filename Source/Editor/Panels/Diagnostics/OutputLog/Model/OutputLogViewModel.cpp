@@ -10,10 +10,10 @@
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationSessionSubsystem.h"
 
-#include "Editor/Common/Commands/Asset/EditorAssetFileCommands.h"
-#include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
-#include "Editor/Common/Workspace/Undo/EditorUICommandQueueSubsystem.h"
+#include "Editor/Base/Commands/Asset/EditorAssetFileCommands.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
+#include "Editor/Base/Workspace/Play/EditorPlaySessionSubsystem.h"
+#include "Editor/Base/Workspace/Undo/EditorUICommandQueueSubsystem.h"
 
 namespace sw::editor
 {

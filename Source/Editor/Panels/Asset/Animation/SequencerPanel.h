@@ -5,11 +5,11 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/fixed_string.h"
 
-#include "Editor/Common/GUI/Panel/EditorDocumentPanel.h"
-#include "Editor/Common/Widgets/EditorCurveEditorState.h"
-#include "Editor/Common/Widgets/EditorTimeline.h"
 #include "Editor/Panels/Asset/Animation/Model/SequenceEditModel.h"
 #include "Editor/Panels/Asset/Animation/Model/SequencerViewModel.h"
+#include "Editor/Shell/GUI/Panel/EditorDocumentPanel.h"
+#include "Editor/Shell/Widgets/EditorCurveEditorState.h"
+#include "Editor/Shell/Widgets/EditorTimeline.h"
 
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/Gameplay/Sequencer/SequenceAsset.h"

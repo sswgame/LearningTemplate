@@ -3,7 +3,7 @@
 
 #include "Core/Subsystem/SubsystemCollection.h"
 
-#include "Editor/Common/Workspace/EditorSubsystems.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Panels/Config/UserSettings/Model/UserSettingsViewModel.h"
 
 #include "Engine/Gameplay/UserSettings/UserSettingsSubsystem.h"

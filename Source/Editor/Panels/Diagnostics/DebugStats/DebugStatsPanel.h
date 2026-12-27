@@ -8,8 +8,8 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/String/fixed_string.h"
 
-#include "Editor/Common/GUI/Panel/EditorPanel.h"
 #include "Editor/Panels/Diagnostics/DebugStats/Model/DebugStatsViewModel.h"
+#include "Editor/Shell/GUI/Panel/EditorPanel.h"
 
 namespace sw::editor
 {

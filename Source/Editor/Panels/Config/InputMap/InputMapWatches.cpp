@@ -6,8 +6,8 @@
  */
 #include "pch.h"
 
-#include "Editor/Common/GUI/Panel/EditorPanelWatch.h"
 #include "Editor/Panels/Config/InputMap/InputMapPanel.h"
+#include "Editor/Shell/GUI/Panel/EditorPanelWatch.h"
 
 namespace sw::editor
 {

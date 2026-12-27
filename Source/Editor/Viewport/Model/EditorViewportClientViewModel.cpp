@@ -4,12 +4,12 @@
 
 #include "Dev/Tools/DebugDraw/DebugDrawQueueSubsystem.h"
 
-#include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
-#include "Editor/Common/Workspace/IEditorPanelSubsystem.h"
-#include "Editor/Common/Workspace/Layout/EditorPanelID.h"
-#include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
-#include "Editor/Common/Workspace/View/EditorCamera.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
+#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
+#include "Editor/Base/Workspace/IEditorPanelSubsystem.h"
+#include "Editor/Base/Workspace/Layout/EditorPanelID.h"
+#include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
+#include "Editor/Base/Workspace/View/EditorCamera.h"
 #include "Editor/Viewport/EditorViewportVisualizer.h"
 #include "Editor/Viewport/Model/EditorViewportCamera.h"
 #include "Editor/Viewport/Model/Gizmo/EditorGizmoViewModel.h"

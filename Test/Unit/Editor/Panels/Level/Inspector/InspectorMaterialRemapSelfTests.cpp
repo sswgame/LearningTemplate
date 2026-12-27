@@ -7,12 +7,12 @@
 
 #include "Core/File/FileUtil.h"
 
-#include "Editor/Common/Asset/ModelImport/ModelImportConfig.h"
-#include "Editor/Common/Asset/ModelImport/ModelImportMaterial.h"
-#include "Editor/Common/Asset/ModelImport/ModelImporter.h"
-#include "Editor/Common/Asset/ModelImport/ModelMaterialExtract.h"
-#include "Editor/Common/EditorSelfTestCase.h"
-#include "Editor/Common/Workspace/EditorSubsystems.h"
+#include "Editor/Base/Asset/ModelImport/ModelImportConfig.h"
+#include "Editor/Base/Asset/ModelImport/ModelImportMaterial.h"
+#include "Editor/Base/Asset/ModelImport/ModelImporter.h"
+#include "Editor/Base/Asset/ModelImport/ModelMaterialExtract.h"
+#include "Editor/Base/EditorSelfTestCase.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Panels/Level/Inspector/Model/InspectorImportEditModel.h"
 
 #include "Engine/Data/Content/AssetGUID.h"

@@ -10,11 +10,11 @@
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 
-#include "Editor/Common/Config/EditorPreferencesStore.h"
-#include "Editor/Common/GUI/Panel/EditorPanelWatch.h"
+#include "Editor/Base/Config/EditorPreferencesStore.h"
 #include "Editor/Panels/Config/Preferences/Model/ShortcutsViewModel.h"
 #include "Editor/Panels/Config/Preferences/PreferencesPanel.h"
 #include "Editor/Panels/Config/Preferences/ShortcutsPanel.h"
+#include "Editor/Shell/GUI/Panel/EditorPanelWatch.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
 

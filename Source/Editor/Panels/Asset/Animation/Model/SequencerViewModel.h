@@ -13,7 +13,7 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 
-#include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
+#include "Editor/Base/Workspace/Asset/EditorAssetTypeRegistry.h"
 
 #include "Engine/Gameplay/Sequencer/SequenceAsset.h"
 #include "Engine/Gameplay/Sequencer/SequenceTimelineUtil.h"

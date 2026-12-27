@@ -6,11 +6,11 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/formatString.h"
 
-#include "Editor/Common/Asset/AssetWriter.h"
-#include "Editor/Common/Config/EditorDefaultAssets.h"
-#include "Editor/Common/Config/EditorToolDefaults.h"
-#include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Undo/UndoRecorder.h"
+#include "Editor/Base/Asset/AssetWriter.h"
+#include "Editor/Base/Config/EditorDefaultAssets.h"
+#include "Editor/Base/Config/EditorToolDefaults.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
+#include "Editor/Base/Workspace/Undo/UndoRecorder.h"
 
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Content/AssetPaths.h"

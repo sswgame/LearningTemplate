@@ -13,8 +13,8 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
-#include "Editor/Common/Widgets/EditorNodeGraph.h"
 #include "Editor/Panels/Asset/Catalog/CatalogDomainPanel.h"
+#include "Editor/Shell/Widgets/EditorNodeGraph.h"
 
 namespace sw::editor
 {

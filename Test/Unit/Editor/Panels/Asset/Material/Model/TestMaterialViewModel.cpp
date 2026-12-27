@@ -1,14 +1,14 @@
 // MaterialViewModelTest — 문서 편집 알림은 모델 연산이 이름과 함께 낸다(감사 E-16): 연산 한 번 → 알림 한 번, 이름은 모델이 정한다. 미리보기 도형 바꾸기.
 #include "pch.h"
 
-#include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
+#include "Editor/Base/Workspace/Undo/DocumentEditRecorder.h"
 #include "Editor/Panels/Asset/Material/Model/MaterialViewModel.h"
 
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Registry/PrimitiveRegistry.h"
 
-#include "Unit/Editor/Common/Workspace/EditorTestWorkspace.h"
+#include "Unit/Editor/Base/Workspace/EditorTestWorkspace.h"
 
 #include "Framework/TestCaseRegistration.h"
 

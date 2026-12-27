@@ -5,8 +5,8 @@
  */
 #include "pch.h"
 
-#include "Editor/Common/GUI/Panel/EditorPanelWatch.h"
 #include "Editor/Panels/Diagnostics/RenderTarget/RenderTargetPanel.h"
+#include "Editor/Shell/GUI/Panel/EditorPanelWatch.h"
 
 #include "Engine/Rendering/Renderer/Frame/View/RenderConvergenceSample.h"
 

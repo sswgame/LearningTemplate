@@ -11,8 +11,8 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/String/fixed_string.h"
 
-#include "Editor/Common/Workspace/Asset/EditorDocumentModel.h"
-#include "Editor/Common/Workspace/Selection/ListSelection.h"
+#include "Editor/Base/Workspace/Asset/EditorDocumentModel.h"
+#include "Editor/Base/Workspace/Selection/ListSelection.h"
 
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/Rendering/Visual/2D/Sprite/SpriteClipAsset.h"

@@ -76,7 +76,7 @@
 | 판 경과 · "N 걸음 전" · 마지막으로 받은 걸음 | `StepCount<TTag>`(`getElapsed` · `getElapsedSince`), "아직 없음" 은 `optional<StepCount<TTag>>` | Core/Time/StepCount.h | `float32 _time += dt`, `-1e9` 마법값, `rebase` |
 | 실제 시간 간격(입력 · UI) | `RealCountdown`(= `CountdownT<RealClockTag>`) | Core/Time/Countdown.h | `Countdown` 에 실제 시간 |
 | 프레임 훅이 받는 이번 프레임 시간 | `EngineFrameContext::_deltaTime`(`GameSeconds`) · `_unscaledDeltaTime`(`RealSeconds`) | Engine/Base/Frame/EngineFrameHooks.h | 맨 `float32`, 훅에서 `GameTimeScaleSubsystem` 다시 읽기 |
-| "이번 프레임에 N 까지" 나눠 하는 일의 예산(결정적 실행이면 무제한) | `FrameTimeBudget`(`fromDuration` · `fromMicroseconds`), 개수는 `FrameCountLimit::fromCount`. 나눌 수 없는 일(목록 다시 짓기 · 다시 모으기)을 창마다 예산까지만 하려면 `WindowedTimeBudget::refill`(창의 첫 일은 늘 한다), 에디터의 한 박자 늦어도 되는 갱신은 그 창 · 예산을 전역 변수로 묶은 `EditorRefreshBudget` | Engine/Base/Frame/FrameTimeBudget.h · Editor/Common/EditorRefreshBudget.h | 결정적 실행 깃발을 직접 읽어 예산 끄기, `(창 시작, 예산)` 손 묶음, "N 프레임마다" 손 카운터 |
+| "이번 프레임에 N 까지" 나눠 하는 일의 예산(결정적 실행이면 무제한) | `FrameTimeBudget`(`fromDuration` · `fromMicroseconds`), 개수는 `FrameCountLimit::fromCount`. 나눌 수 없는 일(목록 다시 짓기 · 다시 모으기)을 창마다 예산까지만 하려면 `WindowedTimeBudget::refill`(창의 첫 일은 늘 한다), 에디터의 한 박자 늦어도 되는 갱신은 그 창 · 예산을 전역 변수로 묶은 `EditorRefreshBudget` | Engine/Base/Frame/FrameTimeBudget.h · Editor/Base/EditorRefreshBudget.h | 결정적 실행 깃발을 직접 읽어 예산 끄기, `(창 시작, 예산)` 손 묶음, "N 프레임마다" 손 카운터 |
 | 열쇠마다 벽시계 기한(거래 · 재접속 · 티켓 · 재시도)을 들고 된 것만 처리 | `DeadlineQueue<TKey>`(`set` · `setDeadline` · `takeDue`). 결과가 다른 기한은 큐를 나눈다. 기한을 저장소가 판정하는 줄은 `setDeadline` 으로 적는다(`set` 은 시계가 되돌아가면 다시 센다). 예 `MatchQueueLogic` | Core/Container/DeadlineQueue.h | 맵을 틱마다 훑기, `_nextDeadline` 칸 · 손 `deque`, 되돌아간 시계 손 판정. `UnixMilliseconds` 맵. 기한이 저장소에 있는 줄은 일찍 꺼내도 처리되지 않으므로 `setDeadline` 으로 적어 당기지 않는다 |
 | 읽을 시계를 받아 든다(테스트 `ManualClock`, 운영 단조 시계) | `ClockReference`(`ClockReference::realTime()`), 시한 `Deadline::after` | Core/Time/IClock.h | 운영 시계 정적 접근자, `const IClock*` + nullptr 갈래 |
 | 초당 분수 비율 → 정수 발생, 단위 길이로 센 걸음 | `RateAccumulator`(`add` · `takeWhole`) | Core/Time/Countdown.h | 손 누적기, `while ( x >= 단위 )` |
@@ -97,7 +97,7 @@
 | UTF-8 글자 경계에서 자르기 | `StringUtil::floorToUTF8Boundary` | Core/String/StringUtil.h | 손 10xxxxxx 루프 |
 | 길이를 모르는 글 · 정체성 글(키 · 이름 · 경로 API 의 인자 · 결과) | `StringBuilder` · `string`, `string` 뒤에 서식은 `StringBuilder<>::appendFormatTo` | Core/String/StringBuilder.h | 고정 버퍼 이어 붙이기, `fixed_string` 키 API, `text += builder.view()` |
 | 글 나누기 · 잇기 | `StringUtil`(`forEachToken` · `forEachLine`, 목록이 필요할 때만 `split`, `trySplitOnce` · `trySplitKeyValue` · `join` · `appendJoined`), 경로는 `PathRules::forEachComponent` · `forEachAncestorFolder`. 몸통 `takeToken` | Core/String/StringUtil.h · Core/Path/PathRules.h | 손 파서 · `find` 루프 |
-| 프레임마다 같은 입력으로 현지화 글 포맷(`SW_LOCKEYFORMAT`) · 글 판 | `LocalizedFormatCache<Key>`, 판은 `EditorDataLocalization::getRevision` 하나(엔진 `LocalizationSubsystem::getTextRevision` 을 읽는다) | Editor/Common/Localization/EditorDataLocalization.h | 프레임마다 `SW_LOCKEYFORMAT`, 에디터 전용 함수를 Engine 에 |
+| 프레임마다 같은 입력으로 현지화 글 포맷(`SW_LOCKEYFORMAT`) · 글 판 | `LocalizedFormatCache<Key>`, 판은 `EditorDataLocalization::getRevision` 하나(엔진 `LocalizationSubsystem::getTextRevision` 을 읽는다) | Editor/Base/Localization/EditorDataLocalization.h | 프레임마다 `SW_LOCKEYFORMAT`, 에디터 전용 함수를 Engine 에 |
 | 글자 종류(영문자 · 숫자 · 문장 부호) | `CharUtil`(`isAlphaNumeric` · `isAnyOf`) | Core/Base/CharUtil.h | `'a' <= ch && ch <= 'z'` |
 | 코드 상수 이름 키(블랙보드 키 · 애니메이션 파라미터) | `HashedNameLiteral` 을 상속하고 생성자를 `using`, 해시 형식은 `NameHash` | Core/String/Name/hashed_string.h | `_pName` · `_hash` 칸 사본, 별도 해시 별칭 |
 | 손 파서의 글자 커서와 오류의 줄 · 열 | `TextCursor`(`peek` · `consume` · `skipSpace` · `readIdentifier` · `readNumber` · `makeError`) | Core/String/TextCursor.h | 파서마다 위치 칸 · 줄 세기 |
@@ -334,18 +334,18 @@
 
 | 일 | 정본 | 자리 | 쓰지 않는 꼴 |
 | --- | --- | --- | --- |
-| 겹치지 않는 이름 | `EditorNaming::makeUnique` | Editor/Common/EditorNaming.h | 번호 붙이기 루프 |
-| 코드가 리터럴로 쓰는 데이터 이름(아이콘 · 테마 키)의 컴파일 검사 | `EditorCheckedName<목록>`(`SW_EDITOR_ICON_NAME` · `SW_THEME_COLOR_KEY` · `SW_THEME_METRIC_KEY`). 목록은 configure 가 데이터에서 만든다(`Scripts/generators/config_headers.py` → `sw/config/Editor*.gen.h`) | Editor/Common/Config/EditorCheckedName.h | 데이터와 따로 손으로 적은 이름 목록 |
-| 경로 · 이름 입력칸 | `string` 칸 + `EditorWidgets::drawAssetPathField`(`bSubmitOnEnter`) · `drawHintField` · `inputText` · `inputTextWithHint`. 고정 버퍼는 비밀(다시 할당하면 옛 사본이 지워지지 않고 남는다)과 검색어 칸에만 쓴다 | Editor/Common/Widgets/EditorWidgets.h | `fixed_string` 경로 칸(긴 경로 · 끌어 놓기가 잘린다) |
-| 칸을 떠날 때 확정하는 글 칸 여럿이 버퍼 하나 | `EditorTextFieldDraft`(`prepare` · `onActivated` · `onDeactivated`) | Editor/Common/Widgets/Model/EditorTextFieldDraft.h | id · 버퍼 하나만(다음 칸 활성이 앞 칸 비활성보다 먼저 와 글이 사라진다) |
-| 미리보기 씬의 몸 · 타깃을 프리팹으로 다시 놓기 | `EditorPreviewPrefabSlot`(`commitInputPath` · `requestRespawn` · `resetForNewScene` · `respawn`). 실패는 `NotFound` | Editor/Common/GUI/Panel/Model/EditorPreviewPrefabSlot.h | 손 경로 · 핸들 · 표지, "몸이 있고 경로 같음" 판정(실패 경로를 프레임마다 재스폰), `destroyGameObject` → 스폰 손 코드 |
-| 콘텐츠 · 설정 파일 하나 쓰기 | `AssetWriter{ AssetWriteBaseline }`(고쳐 쓰면 `Captured`: `AssetReadBaseline` 을 읽기 앞에 재고 `acceptRead` · `readText` · `captureLoaded`. 새 산출물만 `None`) | Editor/Common/Asset/AssetWriter.h | 저장 때 기준 새로 재기(바뀐 내용을 덮는다), 저장마다 새 쓰기 문 |
-| 여러 파일 한 번에 쓰기(옮기기 · 참조 · 현지화 · 임포트) | `EditorFileTransaction`(`writeFile`, 끝은 `finish( 다 했나 )` 하나). 결과 `Finish` | Editor/Common/Asset/EditorFileTransaction.h | 차례로 쓰고 중간 실패 방치, 손 `prepareOverwrite` · `commit` · `rollback`, 손 `captureWritten` · `isOpen` |
-| 씬 오브젝트 편집의 길(기록 · 플레이 사본 · 잠금) | `EditorPlaySessionSubsystem::routeSceneEdit` → `EditorSceneEditRoute`(인스펙터는 `PropertyGridObjectEdit::applyObjectEdit`) | Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h | `allowsSceneEdits()` 거짓 = 플레이 중으로 읽고 기록 없이 변경, bool 로 넘기기 |
-| 그래프 노드의 캔버스 id(삭제 · 되돌리기를 넘어 유지) | `EditorGraphNodeIDTable` | Editor/Common/Widgets/Model/EditorNodeGraphRules.h | 배열 번호 + 1 |
-| 에셋 대상 에디터 명령 만들기 · 부르기 | `EditorCommandSubsystem::makeAssetTarget` · `executeOnAsset` | Editor/Common/Commands/EditorCommandSubsystem.h | 위젯 층 대상 사본 |
-| 미리보기 씬에 피사체 하나 | `editor::spawnPreviewSubject( Scene& )` | Editor/Common/Workspace/EditorSubsystems.h | 패널마다 상수 |
-| ImGui 프레임이 이번 · 지난 프레임인가 | `EditorWidgets::isCurrentOrPreviousFrame` | Editor/Common/Widgets/EditorWidgets.h | 손 뺄셈 |
+| 겹치지 않는 이름 | `EditorNaming::makeUnique` | Editor/Base/EditorNaming.h | 번호 붙이기 루프 |
+| 코드가 리터럴로 쓰는 데이터 이름(아이콘 · 테마 키)의 컴파일 검사 | `EditorCheckedName<목록>`(`SW_EDITOR_ICON_NAME` · `SW_THEME_COLOR_KEY` · `SW_THEME_METRIC_KEY`). 목록은 configure 가 데이터에서 만든다(`Scripts/generators/config_headers.py` → `sw/config/Editor*.gen.h`) | Editor/Base/Config/EditorCheckedName.h | 데이터와 따로 손으로 적은 이름 목록 |
+| 경로 · 이름 입력칸 | `string` 칸 + `EditorWidgets::drawAssetPathField`(`bSubmitOnEnter`) · `drawHintField` · `inputText` · `inputTextWithHint`. 고정 버퍼는 비밀(다시 할당하면 옛 사본이 지워지지 않고 남는다)과 검색어 칸에만 쓴다 | Editor/Shell/Widgets/EditorWidgets.h | `fixed_string` 경로 칸(긴 경로 · 끌어 놓기가 잘린다) |
+| 칸을 떠날 때 확정하는 글 칸 여럿이 버퍼 하나 | `EditorTextFieldDraft`(`prepare` · `onActivated` · `onDeactivated`) | Editor/Shell/Widgets/Model/EditorTextFieldDraft.h | id · 버퍼 하나만(다음 칸 활성이 앞 칸 비활성보다 먼저 와 글이 사라진다) |
+| 미리보기 씬의 몸 · 타깃을 프리팹으로 다시 놓기 | `EditorPreviewPrefabSlot`(`commitInputPath` · `requestRespawn` · `resetForNewScene` · `respawn`). 실패는 `NotFound` | Editor/Shell/GUI/Panel/Model/EditorPreviewPrefabSlot.h | 손 경로 · 핸들 · 표지, "몸이 있고 경로 같음" 판정(실패 경로를 프레임마다 재스폰), `destroyGameObject` → 스폰 손 코드 |
+| 콘텐츠 · 설정 파일 하나 쓰기 | `AssetWriter{ AssetWriteBaseline }`(고쳐 쓰면 `Captured`: `AssetReadBaseline` 을 읽기 앞에 재고 `acceptRead` · `readText` · `captureLoaded`. 새 산출물만 `None`) | Editor/Base/Asset/AssetWriter.h | 저장 때 기준 새로 재기(바뀐 내용을 덮는다), 저장마다 새 쓰기 문 |
+| 여러 파일 한 번에 쓰기(옮기기 · 참조 · 현지화 · 임포트) | `EditorFileTransaction`(`writeFile`, 끝은 `finish( 다 했나 )` 하나). 결과 `Finish` | Editor/Base/Asset/EditorFileTransaction.h | 차례로 쓰고 중간 실패 방치, 손 `prepareOverwrite` · `commit` · `rollback`, 손 `captureWritten` · `isOpen` |
+| 씬 오브젝트 편집의 길(기록 · 플레이 사본 · 잠금) | `EditorPlaySessionSubsystem::routeSceneEdit` → `EditorSceneEditRoute`(인스펙터는 `PropertyGridObjectEdit::applyObjectEdit`) | Editor/Base/Workspace/Play/EditorPlaySessionSubsystem.h | `allowsSceneEdits()` 거짓 = 플레이 중으로 읽고 기록 없이 변경, bool 로 넘기기 |
+| 그래프 노드의 캔버스 id(삭제 · 되돌리기를 넘어 유지) | `EditorGraphNodeIDTable` | Editor/Shell/Widgets/Model/EditorNodeGraphRules.h | 배열 번호 + 1 |
+| 에셋 대상 에디터 명령 만들기 · 부르기 | `EditorCommandSubsystem::makeAssetTarget` · `executeOnAsset` | Editor/Base/Commands/EditorCommandSubsystem.h | 위젯 층 대상 사본 |
+| 미리보기 씬에 피사체 하나 | `editor::spawnPreviewSubject( Scene& )` | Editor/Base/Workspace/EditorSubsystems.h | 패널마다 상수 |
+| ImGui 프레임이 이번 · 지난 프레임인가 | `EditorWidgets::isCurrentOrPreviousFrame` | Editor/Shell/Widgets/EditorWidgets.h | 손 뺄셈 |
 
 ## 개발 · 자동화 · 스크립트
 

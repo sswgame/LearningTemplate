@@ -5,7 +5,7 @@
 #include "Core/Container/string.h"
 #include "Core/Math/VectorMath.h"
 
-#include "Editor/Common/Workspace/View/GizmoOperation.h"
+#include "Editor/Base/Workspace/View/GizmoOperation.h"
 #include "Editor/Viewport/Model/Visualizers/EditorVisualizerToggles.h"
 
 #include "Engine/Rendering/Graphics/View/RenderViewMode.h"

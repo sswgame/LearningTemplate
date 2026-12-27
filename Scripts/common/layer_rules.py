@@ -34,7 +34,7 @@ from common.project_paths import CODE_ROOTS, SOURCE_ROOT, collect_folders, get_p
 # ------------------------------------------------------------------------------
 EDITOR_ROOT_LAYER = "<root>"
 #: 층을 `<묶음>/<하위 폴더>` 단위로 나누는 에디터 최상위 폴더. 묶음을 더하면 여기 한 줄이고 CMake 는 생성기가 낸 `SW_EDITOR_GROUP_FOLDERS` 로 받는다.
-EDITOR_GROUP_FOLDERS = ("Common",)
+EDITOR_GROUP_FOLDERS = ("Base", "Shell")
 #: 표마다 있어야 하는 절. 빈 절도 표에 적는다(쓰는 쪽이 `.get(절, {})` 로 빠진 절을 삼키지 않게).
 REQUIRED_SECTIONS = {"Core": ("layer", "sublayer"), "Editor": ("layer", "prelude")}
 #: 표마다 층을 매기는 모듈 폴더(`Source/` 기준). 린트 `layers` · 가드 생성기 · `move-source` 가 함께 쓴다.
@@ -270,7 +270,7 @@ class LayerBoundaryRules:
             return []
         if layer_name in table["modelLayer"] or (b_model_folder and layer_name not in EDITOR_GROUP_FOLDERS):
             return [EDITOR_MODEL_VIEW]
-        # 층 이름 줄은 그 층의 파일만, 나머지 줄은 경로 아래 파일이다(`Common` 줄이 `Common/GUI` 층까지 열지 않는다).
+        # 층 이름 줄은 그 층의 파일만, 나머지 줄은 경로 아래 파일이다(`Base` 줄이 `Base/Workspace` 층까지 열지 않는다).
         b_exempt = any(layer_name == entry if entry in table["layer"] else inside == entry or inside.startswith(entry + "/") for entry in table["panelViewExempt"])
         return [] if is_test_path(path) or b_exempt else [EDITOR_PANEL_VIEW]
 

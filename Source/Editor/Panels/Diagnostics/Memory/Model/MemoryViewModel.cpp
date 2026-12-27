@@ -11,11 +11,11 @@
 #include "Dev/Tools/Profiling/Memory/MemoryDiffStatus.h"
 #include "Dev/Tools/Profiling/Memory/MemorySnapshotSources.h"
 
-#include "Editor/Common/Widgets/Model/EditorListFilter.h"
-#include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/NetPlay/EditorNetPlaySessionSubsystem.h"
-#include "Editor/Common/Workspace/NetPlay/EditorRemoteInspector.h"
-#include "Editor/Common/Workspace/View/EditorRenderViewSubsystem.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
+#include "Editor/Base/Workspace/NetPlay/EditorNetPlaySessionSubsystem.h"
+#include "Editor/Base/Workspace/NetPlay/EditorRemoteInspector.h"
+#include "Editor/Base/Workspace/View/EditorRenderViewSubsystem.h"
+#include "Editor/Shell/Widgets/Model/EditorListFilter.h"
 
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 #include "Engine/System/Config/ConfigSubsystem.h"

@@ -4,16 +4,16 @@
 #include "Core/String/Name/TagID.h"
 #include "Core/String/StringUtil.h"
 
-#include "Editor/Common/EditorSelfTestCase.h"
-#include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Panel/EditorDockLayout.h"
-#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
-#include "Editor/Common/GUI/Panel/Model/EditorPanelTitles.h"
-#include "Editor/Common/Widgets/EditorWidgets.h"
-#include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
-#include "Editor/Common/Workspace/Undo/EditorUICommandQueueSubsystem.h"
-#include "Editor/Common/Workspace/View/EditorRenderViewSubsystem.h"
+#include "Editor/Base/EditorSelfTestCase.h"
+#include "Editor/Shell/GUI/EditorChrome.h"
+#include "Editor/Shell/GUI/Panel/EditorDockLayout.h"
+#include "Editor/Shell/GUI/Panel/EditorPanelCollectionSubsystem.h"
+#include "Editor/Shell/GUI/Panel/Model/EditorPanelTitles.h"
+#include "Editor/Shell/Widgets/EditorWidgets.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
+#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
+#include "Editor/Base/Workspace/Undo/EditorUICommandQueueSubsystem.h"
+#include "Editor/Base/Workspace/View/EditorRenderViewSubsystem.h"
 #include "Editor/Panels/Level/Scene/HierarchyPanel.h"
 #include "Editor/Panels/Level/Scene/SceneViewPanel.h"
 
@@ -25,7 +25,7 @@
 
 #include "Framework/TestTags.h"
 
-#include "Unit/Editor/Common/GUI/EditorSelfTestProbe.h"
+#include "Unit/Editor/Shell/GUI/EditorSelfTestProbe.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 #include <imgui.h>

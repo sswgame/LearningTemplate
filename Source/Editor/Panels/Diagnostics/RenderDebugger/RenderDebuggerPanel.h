@@ -5,11 +5,11 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 
-#include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Panel/EditorPanel.h"
-#include "Editor/Common/Widgets/EditorNodeGraph.h"
-#include "Editor/Common/Workspace/Selection/ListSelection.h"
+#include "Editor/Base/Workspace/Selection/ListSelection.h"
 #include "Editor/Panels/Diagnostics/RenderDebugger/Model/RenderDebuggerViewModel.h"
+#include "Editor/Shell/GUI/EditorChrome.h"
+#include "Editor/Shell/GUI/Panel/EditorPanel.h"
+#include "Editor/Shell/Widgets/EditorNodeGraph.h"
 
 namespace sw::editor
 {

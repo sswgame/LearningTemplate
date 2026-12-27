@@ -9,7 +9,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/MatrixMath.h"
 
-#include "Editor/Common/Workspace/View/GizmoOperation.h"
+#include "Editor/Base/Workspace/View/GizmoOperation.h"
 
 #include "Engine/Rendering/Graphics/View/SceneViewQuery.h"
 

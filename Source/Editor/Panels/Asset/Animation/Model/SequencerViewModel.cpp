@@ -6,11 +6,11 @@
 
 #include "Dev/Engine/World/Scene/DevSceneIterationAccess.h"
 
-#include "Editor/Common/Commands/Asset/EditorToolAssetCommands.h"
-#include "Editor/Common/Commands/Scene/EditorViewportPreview.h"
-#include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
-#include "Editor/Common/Workspace/Undo/EditorTransaction.h"
+#include "Editor/Base/Commands/Asset/EditorToolAssetCommands.h"
+#include "Editor/Base/Commands/Scene/EditorViewportPreview.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
+#include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
+#include "Editor/Base/Workspace/Undo/EditorTransaction.h"
 
 #include "Engine/Gameplay/Sequencer/SequenceAsset.h"
 #include "Engine/Gameplay/Sequencer/SequencePlayerComponent.h"

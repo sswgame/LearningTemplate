@@ -4,10 +4,10 @@
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
 
-#include "Editor/Common/GUI/Panel/EditorGraphDocumentPanel.h"
 #include "Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.h"
 #include "Editor/Panels/Asset/Animation/AnimationGraphParameterEditor.h"
 #include "Editor/Panels/Asset/Animation/Model/AnimationGraphPreviewViewModel.h"
+#include "Editor/Shell/GUI/Panel/EditorGraphDocumentPanel.h"
 
 #include "Engine/Animation/Graph/AnimationGraphAsset.h"
 

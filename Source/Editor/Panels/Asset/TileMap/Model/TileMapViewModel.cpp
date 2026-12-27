@@ -12,11 +12,11 @@
 #include "Core/Spatial/GridTopology.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Editor/Common/Commands/Asset/EditorToolAssetCommands.h"
-#include "Editor/Common/Config/EditorToolDefaults.h"
-#include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
-#include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
+#include "Editor/Base/Commands/Asset/EditorToolAssetCommands.h"
+#include "Editor/Base/Config/EditorToolDefaults.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
+#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
+#include "Editor/Base/Workspace/Undo/DocumentEditRecorder.h"
 
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Text/Localization/LocalizedText.h"

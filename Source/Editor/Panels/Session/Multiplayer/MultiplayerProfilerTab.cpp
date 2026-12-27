@@ -4,11 +4,11 @@
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
-#include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Panels/Session/Multiplayer/IMultiplayerTab.h"
 #include "Editor/Panels/Session/Multiplayer/Model/MultiplayerProfilerViewModel.h"
 #include "Editor/Panels/Session/Multiplayer/Model/MultiplayerSessionViewModel.h"
+#include "Editor/Shell/GUI/EditorChrome.h"
+#include "Editor/Shell/Widgets/EditorWidgets.h"
 
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/Text/Localization/TextFormatter.h"

@@ -10,8 +10,8 @@
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 
-#include "Editor/Common/GUI/Panel/EditorPanelWatch.h"
 #include "Editor/Panels/Level/Inspector/InspectorPanel.h"
+#include "Editor/Shell/GUI/Panel/EditorPanelWatch.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
 

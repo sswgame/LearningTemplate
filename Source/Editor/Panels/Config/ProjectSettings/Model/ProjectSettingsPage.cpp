@@ -11,9 +11,9 @@
 
 #include "Dev/Tools/AssetReload/ConfigHotReloadSubsystem.h"
 
-#include "Editor/Common/Asset/AssetWriter.h"
-#include "Editor/Common/Config/EditorPaths.h"
-#include "Editor/Common/Workspace/EditorSubsystems.h"
+#include "Editor/Base/Asset/AssetWriter.h"
+#include "Editor/Base/Config/EditorPaths.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
 
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Serialization/Pack/ContentPackManifest.h"

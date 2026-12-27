@@ -3,8 +3,8 @@
 #include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
-#include "Editor/Common/Workspace/Undo/DocumentEditTransaction.h"
+#include "Editor/Base/Workspace/Undo/DocumentEditRecorder.h"
+#include "Editor/Base/Workspace/Undo/DocumentEditTransaction.h"
 #include "Editor/Panels/Asset/Animation/Model/SequenceEditModel.h"
 
 #include "Engine/World/Object/Component/SceneComponent.h"

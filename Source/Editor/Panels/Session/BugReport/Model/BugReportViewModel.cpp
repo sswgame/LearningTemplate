@@ -10,9 +10,9 @@
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 #include "Dev/Tools/Client/Capture/BugReport.h"
 
-#include "Editor/Common/Commands/Asset/EditorAssetFileCommands.h"
-#include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Notification/EditorNotificationSubsystem.h"
+#include "Editor/Base/Commands/Asset/EditorAssetFileCommands.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
+#include "Editor/Base/Workspace/Notification/EditorNotificationSubsystem.h"
 
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/World/Scene/SceneSubsystem.h"

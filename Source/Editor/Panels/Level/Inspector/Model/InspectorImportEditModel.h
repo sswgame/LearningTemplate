@@ -13,7 +13,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
-#include "Editor/Common/Asset/ModelImport/ModelMaterialExtract.h"
+#include "Editor/Base/Asset/ModelImport/ModelMaterialExtract.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

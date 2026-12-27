@@ -10,7 +10,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
 
-#include "Editor/Common/Workspace/Undo/EditorDocumentState.h"
+#include "Editor/Base/Workspace/Undo/EditorDocumentState.h"
 
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
 

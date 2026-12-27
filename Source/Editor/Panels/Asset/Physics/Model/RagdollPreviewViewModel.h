@@ -14,9 +14,9 @@
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Editor/Common/GUI/Panel/Model/EditorPreviewPrefabSlot.h"
-#include "Editor/Common/Workspace/Asset/EditorReflectedItemModel.h"
-#include "Editor/Common/Workspace/Selection/ListSelection.h"
+#include "Editor/Base/Workspace/Asset/EditorReflectedItemModel.h"
+#include "Editor/Base/Workspace/Selection/ListSelection.h"
+#include "Editor/Shell/GUI/Panel/Model/EditorPreviewPrefabSlot.h"
 
 #include "Engine/World/Physics/PhysicsBodyType.h"
 

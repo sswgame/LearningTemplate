@@ -5,9 +5,9 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Log/FatalFormat.h"
 
-#include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
-#include "Editor/Common/Workspace/Undo/EditorTransaction.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
+#include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
+#include "Editor/Base/Workspace/Undo/EditorTransaction.h"
 
 #include "Engine/World/Object/GameObject/GameObject.h"
 

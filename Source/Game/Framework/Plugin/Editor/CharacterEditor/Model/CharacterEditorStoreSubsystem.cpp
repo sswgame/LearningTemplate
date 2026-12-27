@@ -5,10 +5,10 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/UserDataPath.h"
 
-#include "Editor/Common/EditorNaming.h"
-#include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/HotReload/EditorExtensionHostSubsystem.h"
-#include "Editor/Common/Workspace/View/EditorFrameStepRegistration.h"
+#include "Editor/Base/EditorNaming.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
+#include "Editor/Base/Workspace/HotReload/EditorExtensionHostSubsystem.h"
+#include "Editor/Base/Workspace/View/EditorFrameStepRegistration.h"
 
 #include "Engine/System/Config/GameSelection.h"
 

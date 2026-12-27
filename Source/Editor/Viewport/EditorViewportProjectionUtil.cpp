@@ -6,7 +6,7 @@
 #include "Core/Math/Ray.h"
 #include "Core/Math/VectorMath.h"
 
-#include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Shell/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Viewport/Model/EditorViewportProjection.h"
 #include "Editor/Viewport/Model/EditorViewportRayPick.h"
 

@@ -4,10 +4,10 @@
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringUtil.h"
 
-#include "Editor/Common/Asset/Texture/DecodedTextureMip.h"
-#include "Editor/Common/Asset/Texture/RawImageData.h"
-#include "Editor/Common/Asset/Texture/TextureImportConfig.h"
-#include "Editor/Common/Asset/Texture/TextureImporter.h"
+#include "Editor/Base/Asset/Texture/DecodedTextureMip.h"
+#include "Editor/Base/Asset/Texture/RawImageData.h"
+#include "Editor/Base/Asset/Texture/TextureImportConfig.h"
+#include "Editor/Base/Asset/Texture/TextureImporter.h"
 #include "Editor/Panels/Diagnostics/RenderTarget/Model/RenderTargetViewParams.h"
 #include "Editor/Panels/Asset/Texture/Model/TexturePreviewViewModel.h"
 
@@ -17,7 +17,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestWait.h"
-#include "Unit/Editor/Common/Asset/EditorScratchDomain.h"
+#include "Unit/Editor/Base/Asset/EditorScratchDomain.h"
 
 SW_TEST_FILE_BEGIN( TestTexturePreviewViewModel )
 

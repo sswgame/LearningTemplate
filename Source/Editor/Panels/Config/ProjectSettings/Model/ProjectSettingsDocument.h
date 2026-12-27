@@ -12,8 +12,8 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
 
-#include "Editor/Common/Workspace/Undo/EditInteraction.h"
-#include "Editor/Common/Workspace/Undo/EditorDocumentState.h"
+#include "Editor/Base/Workspace/Undo/EditInteraction.h"
+#include "Editor/Base/Workspace/Undo/EditorDocumentState.h"
 
 #include "Foundation/Reflection/ReflectedInstance.h"
 

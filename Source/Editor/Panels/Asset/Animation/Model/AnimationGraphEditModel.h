@@ -11,7 +11,7 @@
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
+#include "Editor/Base/Workspace/Asset/EditorAssetTypeRegistry.h"
 
 namespace sw
 {

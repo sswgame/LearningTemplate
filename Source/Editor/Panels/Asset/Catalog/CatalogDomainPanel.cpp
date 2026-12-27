@@ -2,11 +2,11 @@
 
 #include "Editor/Panels/Asset/Catalog/CatalogDomainPanel.h"
 
-#include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
-#include "Editor/Common/Input/EditorAutomationInput.h"
-#include "Editor/Common/Input/EditorInputGUI.h"
-#include "Editor/Common/Widgets/EditorWidgets.h"
+#include "Editor/Shell/GUI/EditorChrome.h"
+#include "Editor/Shell/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Shell/Input/EditorAutomationInput.h"
+#include "Editor/Shell/Input/EditorInputGUI.h"
+#include "Editor/Shell/Widgets/EditorWidgets.h"
 
 #include "Engine/Data/Serialization/Reference/AssetRefBase.h"
 #include "Engine/Text/Localization/LocalizedText.h"

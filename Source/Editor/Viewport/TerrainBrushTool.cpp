@@ -9,12 +9,12 @@
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 
-#include "Editor/Common/Config/EditorIconGlyphTable.h"
-#include "Editor/Common/EditorSubsystem.h"
-#include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
-#include "Editor/Common/Input/EditorInputGUI.h"
-#include "Editor/Common/Widgets/EditorWidgets.h"
+#include "Editor/Base/Config/EditorIconGlyphTable.h"
+#include "Editor/Base/EditorSubsystem.h"
+#include "Editor/Shell/GUI/EditorChrome.h"
+#include "Editor/Shell/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Shell/Input/EditorInputGUI.h"
+#include "Editor/Shell/Widgets/EditorWidgets.h"
 #include "Editor/Viewport/EditorProjectedLineRenderer.h"
 #include "Editor/Viewport/EditorViewportProjectionUtil.h"
 #include "Editor/Viewport/EditorViewportVisualizer.h"

@@ -2,7 +2,7 @@
 
 #include "Core/File/FileUtil.h"
 
-#include "Editor/Common/Workspace/Undo/CommandStack.h"
+#include "Editor/Base/Workspace/Undo/CommandStack.h"
 #include "Editor/Panels/Asset/Animation/Model/SpriteLibraryEditModel.h"
 
 #include "Framework/TestCaseRegistration.h"

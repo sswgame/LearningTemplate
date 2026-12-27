@@ -7,12 +7,12 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Editor/Automation/EditorStabilityWait.h"
-#include "Editor/Common/EditorSelfTestCase.h"
-#include "Editor/Common/EditorSubsystem.h"
-#include "Editor/Common/Input/EditorAutomationInput.h"
-#include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/HotReload/EditorExtensionHostSubsystem.h"
-#include "Editor/Common/Workspace/View/EditorFrameStepRegistration.h"
+#include "Editor/Base/EditorSelfTestCase.h"
+#include "Editor/Base/EditorSubsystem.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
+#include "Editor/Base/Workspace/HotReload/EditorExtensionHostSubsystem.h"
+#include "Editor/Base/Workspace/View/EditorFrameStepRegistration.h"
+#include "Editor/Shell/Input/EditorAutomationInput.h"
 
 #include "Framework/HostFrameTestRun.h"
 #include "Framework/TestResultLine.h"

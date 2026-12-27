@@ -10,7 +10,7 @@
 #include "Dev/Engine/System/Console/DebugHUDRegistrySubsystem.h"
 #include "Dev/Tools/Client/DebugHUD/DebugHUDSubsystem.h"
 
-#include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Shell/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Viewport/Model/EditorDebugHUDViewModel.h"
 
 #include <imgui.h>

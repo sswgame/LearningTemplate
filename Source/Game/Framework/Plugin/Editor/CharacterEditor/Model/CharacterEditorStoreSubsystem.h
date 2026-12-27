@@ -10,7 +10,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 
-#include "Editor/Common/EditorSubsystem.h"
+#include "Editor/Base/EditorSubsystem.h"
 
 #include "Game/Framework/Runtime/Base/Save/Local/LocalStoreChannel.h"
 

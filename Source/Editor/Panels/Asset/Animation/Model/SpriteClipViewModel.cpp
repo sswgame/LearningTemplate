@@ -8,12 +8,12 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Editor/Common/Commands/Asset/EditorToolAssetCommands.h"
-#include "Editor/Common/Config/EditorPaths.h"
-#include "Editor/Common/Config/EditorToolDefaults.h"
-#include "Editor/Common/EditorNaming.h"
-#include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
+#include "Editor/Base/Commands/Asset/EditorToolAssetCommands.h"
+#include "Editor/Base/Config/EditorPaths.h"
+#include "Editor/Base/Config/EditorToolDefaults.h"
+#include "Editor/Base/EditorNaming.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
+#include "Editor/Base/Workspace/Undo/DocumentEditRecorder.h"
 #include "Editor/Panels/Asset/TileMap/Model/TileMapViewModel.h"
 
 #include "Engine/Rendering/Graphics/Texture/Texture2D.h"

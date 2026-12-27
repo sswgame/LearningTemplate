@@ -3,7 +3,7 @@
 
 #include "Core/Math/MathUtil.h"
 
-#include "Editor/Common/Workspace/Asset/EditorPlacementPose.h"
+#include "Editor/Base/Workspace/Asset/EditorPlacementPose.h"
 #include "Editor/Viewport/Model/EditorAssetPlacement.h"
 
 #include "Engine/World/Physics/Collision/PhysicsCastHit.h"

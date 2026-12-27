@@ -6,9 +6,9 @@
 #include "Core/File/ProcessRoots.h"
 #include "Core/Log/Logger.h"
 
-#include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
-#include "Editor/Common/Workspace/Undo/EditorUICommandQueueSubsystem.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
+#include "Editor/Base/Workspace/Play/EditorPlaySessionSubsystem.h"
+#include "Editor/Base/Workspace/Undo/EditorUICommandQueueSubsystem.h"
 
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 

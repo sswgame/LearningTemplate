@@ -726,7 +726,7 @@ SW_TEST_FILE_END()
 
 #include "Core/String/StringBuilder.h"
 
-#include "Editor/Common/Commands/Scene/EditorMapCheck.h"
+#include "Editor/Base/Commands/Scene/EditorMapCheck.h"
 
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"

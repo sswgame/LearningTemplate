@@ -8,8 +8,8 @@
 
 #include "Core/Container/unordered_set.h"
 
-#include "Editor/Common/GUI/Theme/Model/EditorComponentIconRow.h"
-#include "Editor/Common/ScopedEditorProfile.h"
+#include "Editor/Base/ScopedEditorProfile.h"
+#include "Editor/Shell/GUI/Theme/Model/EditorComponentIconRow.h"
 #include "Editor/Viewport/EditorViewportVisualizer.h"
 #include "Editor/Viewport/Model/EditorViewportProjection.h"
 #include "Editor/Viewport/Model/Visualizers/EditorVisualizerDrawList.h"

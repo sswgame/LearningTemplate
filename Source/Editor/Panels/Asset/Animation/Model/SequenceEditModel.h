@@ -10,8 +10,8 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
-#include "Editor/Common/Workspace/Asset/EditorDocumentModel.h"
-#include "Editor/Common/Workspace/Selection/ListSelection.h"
+#include "Editor/Base/Workspace/Asset/EditorDocumentModel.h"
+#include "Editor/Base/Workspace/Selection/ListSelection.h"
 
 #include "Engine/Gameplay/Sequencer/SequenceAsset.h"
 #include "Engine/Platform/Input/RawInputEvent.h"

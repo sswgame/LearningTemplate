@@ -11,11 +11,11 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
 
-#include "Editor/Common/Asset/Texture/DecodedTextureMip.h"
-#include "Editor/Common/GUI/Panel/EditorViewSurface.h"
-#include "Editor/Common/Job/EditorBackgroundJob.h"
-#include "Editor/Common/Workspace/Asset/EditorDocumentModel.h"
+#include "Editor/Base/Asset/Texture/DecodedTextureMip.h"
+#include "Editor/Base/Job/EditorBackgroundJob.h"
+#include "Editor/Base/Workspace/Asset/EditorDocumentModel.h"
 #include "Editor/Panels/Diagnostics/RenderTarget/Model/RenderTargetViewParams.h"
+#include "Editor/Shell/GUI/Panel/EditorViewSurface.h"
 
 #include "Engine/Data/Asset/Image/DDSLoader.h"
 

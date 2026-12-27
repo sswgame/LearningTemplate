@@ -9,10 +9,10 @@
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Editor/Common/GUI/Panel/EditorPanelWatch.h"
-#include "Editor/Common/GUI/Panel/Model/EditorWatchState.h"
-#include "Editor/Common/GUI/Theme/Model/EditorComponentIconRow.h"
 #include "Editor/Panels/Level/Scene/HierarchyPanel.h"
+#include "Editor/Shell/GUI/Panel/EditorPanelWatch.h"
+#include "Editor/Shell/GUI/Panel/Model/EditorWatchState.h"
+#include "Editor/Shell/GUI/Theme/Model/EditorComponentIconRow.h"
 
 namespace sw::editor
 {

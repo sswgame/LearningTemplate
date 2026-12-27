@@ -11,7 +11,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Editor/Common/Workspace/Asset/EditorDocumentModel.h"
+#include "Editor/Base/Workspace/Asset/EditorDocumentModel.h"
 
 #include "Engine/Rendering/Graphics/Material/MaterialDef.h"
 

@@ -18,8 +18,8 @@
 #include "Dev/Tools/Profiling/Memory/MemorySnapshot.h"
 #include "Dev/Tools/Profiling/Memory/MemorySnapshotExport.h"
 
-#include "Editor/Common/Job/EditorBackgroundJob.h"
-#include "Editor/Common/Workspace/Selection/ListSelection.h"
+#include "Editor/Base/Job/EditorBackgroundJob.h"
+#include "Editor/Base/Workspace/Selection/ListSelection.h"
 
 #include "Engine/Rendering/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 

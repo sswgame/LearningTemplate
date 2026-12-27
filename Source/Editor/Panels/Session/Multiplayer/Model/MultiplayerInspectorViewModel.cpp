@@ -8,8 +8,8 @@
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
-#include "Editor/Common/Workspace/NetPlay/EditorNetPlaySessionSubsystem.h"
-#include "Editor/Common/Workspace/NetPlay/EditorRemoteInspector.h"
+#include "Editor/Base/Workspace/NetPlay/EditorNetPlaySessionSubsystem.h"
+#include "Editor/Base/Workspace/NetPlay/EditorRemoteInspector.h"
 #include "Editor/Panels/Session/Multiplayer/Model/MultiplayerSessionViewModel.h"
 
 #include "Engine/Diagnostics/Observability/DebugChannel.h"

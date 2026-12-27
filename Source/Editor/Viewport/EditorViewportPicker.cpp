@@ -8,8 +8,8 @@
 #include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
-#include "Editor/Common/Input/EditorInputGUI.h"
+#include "Editor/Shell/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Shell/Input/EditorInputGUI.h"
 #include "Editor/Viewport/EditorViewportProjectionUtil.h"
 
 #include "Engine/Platform/Input/RawInputEvent.h"

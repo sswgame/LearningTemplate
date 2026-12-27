@@ -10,11 +10,11 @@
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
-#include "Editor/Common/Config/EditorPreferences.h"
-#include "Editor/Common/Config/EditorPreferencesStore.h"
-#include "Editor/Common/EditorSubsystem.h"
-#include "Editor/Common/Workspace/NetPlay/EditorNetPlaySessionSubsystem.h"
-#include "Editor/Common/Workspace/NetPlay/EditorStateHashComparer.h"
+#include "Editor/Base/Config/EditorPreferences.h"
+#include "Editor/Base/Config/EditorPreferencesStore.h"
+#include "Editor/Base/EditorSubsystem.h"
+#include "Editor/Base/Workspace/NetPlay/EditorNetPlaySessionSubsystem.h"
+#include "Editor/Base/Workspace/NetPlay/EditorStateHashComparer.h"
 #include "Editor/Panels/Session/Multiplayer/Model/MultiplayerSessionViewModel.h"
 #include "Editor/Panels/Session/Multiplayer/Model/MultiplayerSyncClientQuery.h"
 

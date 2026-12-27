@@ -9,7 +9,7 @@
 
 #include "Dev/Game/Character/AI/Schedule/ScheduleDebugText.h"
 
-#include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
+#include "Editor/Base/Workspace/Play/EditorPlaySessionSubsystem.h"
 
 #include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleCatalog.h"
 #include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleSimulation.h"

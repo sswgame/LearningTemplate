@@ -6,10 +6,10 @@
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
-#include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/Input/EditorAutomationInput.h"
-#include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Panels/Asset/Animation/Model/AnimationGraphEditModel.h"
+#include "Editor/Shell/GUI/EditorChrome.h"
+#include "Editor/Shell/Input/EditorAutomationInput.h"
+#include "Editor/Shell/Widgets/EditorWidgets.h"
 
 #include "Engine/Animation/Graph/AnimationGraphAsset.h"
 

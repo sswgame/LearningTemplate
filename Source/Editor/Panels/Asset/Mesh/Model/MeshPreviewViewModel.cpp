@@ -5,7 +5,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Editor/Common/Workspace/EditorSubsystems.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
 
 #include "Engine/Data/Serialization/Reference/AssetRefBase.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"

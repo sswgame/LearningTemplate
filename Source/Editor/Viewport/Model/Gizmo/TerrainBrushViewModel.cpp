@@ -12,11 +12,11 @@
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 #include "Dev/Engine/World/Environment/Terrain/TerrainHeightLayerStack.h"
 
-#include "Editor/Common/Asset/AssetWriter.h"
-#include "Editor/Common/Asset/EditorFileTransaction.h"
-#include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
-#include "Editor/Common/Workspace/Undo/EditorTransaction.h"
+#include "Editor/Base/Asset/AssetWriter.h"
+#include "Editor/Base/Asset/EditorFileTransaction.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
+#include "Editor/Base/Workspace/Play/EditorPlaySessionSubsystem.h"
+#include "Editor/Base/Workspace/Undo/EditorTransaction.h"
 #include "Editor/Viewport/Model/EditorViewportToolSubsystem.h"
 #include "Editor/Viewport/Model/Gizmo/TerrainBrush.h"
 

@@ -15,7 +15,7 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/TimePoint.h"
 
-#include "Editor/Common/Workspace/Undo/EditInteraction.h"
+#include "Editor/Base/Workspace/Undo/EditInteraction.h"
 
 namespace sw
 {

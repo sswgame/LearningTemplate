@@ -14,18 +14,18 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/String/fixed_string.h"
 
-#include "Editor/Common/Input/EditorInputGUI.h"
-#include "Editor/Common/Widgets/EditorCurveEditorState.h"
 #include "Editor/Panels/Asset/Catalog/Model/CatalogChildSection.h"
 #include "Editor/Panels/Asset/Catalog/Model/CatalogCurve.h"
 #include "Editor/Panels/Asset/Catalog/Model/CatalogDocument.h"
 #include "Editor/Panels/Asset/Catalog/Model/CatalogTableEditModel.h"
+#include "Editor/Shell/Input/EditorInputGUI.h"
+#include "Editor/Shell/Widgets/EditorCurveEditorState.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw::editor
 {
-    class EditorWidth; // Common/Widgets/EditorWidgets.h
+    class EditorWidth; // Shell/Widgets/EditorWidgets.h
 
     /** @brief 표 그리기 한 번이 반영한 편집의 결과입니다. 거절은 바뀐 것이 없음과 다르다 — 부르는 쪽이 `getLastActionText` 의 이유를 보인다. */
     enum class CatalogTableEditResult : uint8

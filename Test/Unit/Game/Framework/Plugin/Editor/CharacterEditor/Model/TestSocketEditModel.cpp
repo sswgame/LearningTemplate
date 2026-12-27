@@ -2,8 +2,8 @@
 
 #include "Core/Math/MathUtil.h"
 
-#include "Editor/Common/Workspace/Undo/CommandStack.h"
-#include "Editor/Common/Workspace/Undo/EditInteraction.h"
+#include "Editor/Base/Workspace/Undo/CommandStack.h"
+#include "Editor/Base/Workspace/Undo/EditInteraction.h"
 
 #include "Engine/World/Character/Fit/AppearanceGeometry.h"
 

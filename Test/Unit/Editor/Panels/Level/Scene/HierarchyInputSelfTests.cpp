@@ -10,14 +10,14 @@
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
-#include "Editor/Common/Config/EditorIconGlyphTable.h"
-#include "Editor/Common/EditorSelfTestCase.h"
-#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
-#include "Editor/Common/GUI/Panel/Model/EditorPanelTitles.h"
-#include "Editor/Common/Input/EditorAutomationInput.h"
-#include "Editor/Common/Widgets/EditorWidgets.h"
-#include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
+#include "Editor/Base/Config/EditorIconGlyphTable.h"
+#include "Editor/Base/EditorSelfTestCase.h"
+#include "Editor/Shell/GUI/Panel/EditorPanelCollectionSubsystem.h"
+#include "Editor/Shell/GUI/Panel/Model/EditorPanelTitles.h"
+#include "Editor/Shell/Input/EditorAutomationInput.h"
+#include "Editor/Shell/Widgets/EditorWidgets.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
+#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Panels/Level/Scene/HierarchyPanel.h"
 
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -25,7 +25,7 @@
 
 #include "Framework/TestTags.h"
 
-#include "Unit/Editor/Common/GUI/EditorSelfTestProbe.h"
+#include "Unit/Editor/Shell/GUI/EditorSelfTestProbe.h"
 
 #include <imgui.h>
 #include <imgui_internal.h>

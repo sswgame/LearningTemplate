@@ -14,19 +14,19 @@
 
 #include "Dev/Tools/DebugDraw/DebugDrawQueueSubsystem.h"
 
-#include "Editor/Common/Commands/Scene/EditorSceneCommands.h"
-#include "Editor/Common/EditorSelfTestCase.h"
-#include "Editor/Common/GUI/Panel/EditorDockLayout.h"
-#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
-#include "Editor/Common/GUI/Panel/Model/EditorPanelTitles.h"
-#include "Editor/Common/Input/EditorAutomationInput.h"
-#include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
-#include "Editor/Common/Workspace/Layout/EditorLayoutStore.h"
-#include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
-#include "Editor/Common/Workspace/Undo/EditorTransaction.h"
-#include "Editor/Common/Workspace/View/EditorCamera.h"
-#include "Editor/Common/Workspace/View/EditorRenderViewSubsystem.h"
+#include "Editor/Base/Commands/Scene/EditorSceneCommands.h"
+#include "Editor/Base/EditorSelfTestCase.h"
+#include "Editor/Shell/GUI/Panel/EditorDockLayout.h"
+#include "Editor/Shell/GUI/Panel/EditorPanelCollectionSubsystem.h"
+#include "Editor/Shell/GUI/Panel/Model/EditorPanelTitles.h"
+#include "Editor/Shell/Input/EditorAutomationInput.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
+#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
+#include "Editor/Base/Workspace/Layout/EditorLayoutStore.h"
+#include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
+#include "Editor/Base/Workspace/Undo/EditorTransaction.h"
+#include "Editor/Base/Workspace/View/EditorCamera.h"
+#include "Editor/Base/Workspace/View/EditorRenderViewSubsystem.h"
 #include "Editor/Panels/Level/Scene/GameViewPanel.h"
 #include "Editor/Panels/Level/Scene/HierarchyPanel.h"
 #include "Editor/Panels/Level/Scene/HistoryPanel.h"
@@ -43,7 +43,7 @@
 
 #include "Framework/TestTags.h"
 
-#include "Unit/Editor/Common/GUI/EditorSelfTestProbe.h"
+#include "Unit/Editor/Shell/GUI/EditorSelfTestProbe.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 #include <imgui.h>

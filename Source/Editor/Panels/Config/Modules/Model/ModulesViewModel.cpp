@@ -13,12 +13,12 @@
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
-#include "Editor/Common/Asset/AssetWriter.h"
-#include "Editor/Common/Commands/Diagnostics/EditorModuleDetail.h"
-#include "Editor/Common/Commands/EditorCommandIDs.h"
-#include "Editor/Common/Commands/EditorCommandSubsystem.h"
-#include "Editor/Common/Widgets/Model/EditorListFilter.h"
-#include "Editor/Common/Workspace/EditorSubsystems.h"
+#include "Editor/Base/Asset/AssetWriter.h"
+#include "Editor/Base/Commands/Diagnostics/EditorModuleDetail.h"
+#include "Editor/Base/Commands/EditorCommandIDs.h"
+#include "Editor/Base/Commands/EditorCommandSubsystem.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
+#include "Editor/Shell/Widgets/Model/EditorListFilter.h"
 
 #include "Engine/System/Config/GameSelection.h"
 

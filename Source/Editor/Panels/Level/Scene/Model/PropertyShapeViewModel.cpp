@@ -13,15 +13,15 @@
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 
-#include "Editor/Common/Commands/Scene/EditorSceneCommands.h"
-#include "Editor/Common/Widgets/PropertyGrid/Model/PropertyEditRequest.h"
-#include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridLayout.h"
-#include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
-#include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
-#include "Editor/Common/Workspace/Undo/EditorTransaction.h"
-#include "Editor/Common/Workspace/Undo/ObjectSnapshot.h"
+#include "Editor/Base/Commands/Scene/EditorSceneCommands.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
+#include "Editor/Base/Workspace/Play/EditorPlaySessionSubsystem.h"
+#include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
+#include "Editor/Base/Workspace/Undo/EditorTransaction.h"
+#include "Editor/Base/Workspace/Undo/ObjectSnapshot.h"
 #include "Editor/Panels/Level/Scene/Model/SceneViewSubsystem.h"
+#include "Editor/Shell/Widgets/PropertyGrid/Model/PropertyEditRequest.h"
+#include "Editor/Shell/Widgets/PropertyGrid/Model/PropertyGridLayout.h"
 #include "Editor/Viewport/EditorViewportVisualizer.h"
 #include "Editor/Viewport/Model/Visualizers/EditorVisualizerDrawList.h"
 

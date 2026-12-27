@@ -12,7 +12,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
-#include "Editor/Common/Workspace/NetPlay/EditorNetPlayParams.h"
+#include "Editor/Base/Workspace/NetPlay/EditorNetPlayParams.h"
 
 #include "Foundation/Network/Transport/NetEmulationTransport.h"
 

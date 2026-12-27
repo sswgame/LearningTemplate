@@ -4,11 +4,11 @@
  */
 #include "pch.h"
 
-#include "Editor/Common/Widgets/EditorWidgets.h"
-#include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridLayout.h"
 #include "Editor/Panels/Level/Inspector/Model/ComponentInspectorSubsystem.h"
 #include "Editor/Panels/Level/Inspector/Model/IComponentInspector.h"
 #include "Editor/Panels/Level/Inspector/Model/InspectorComponentEditModel.h"
+#include "Editor/Shell/Widgets/EditorWidgets.h"
+#include "Editor/Shell/Widgets/PropertyGrid/Model/PropertyGridLayout.h"
 
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/Text/Localization/TextFormatter.h"

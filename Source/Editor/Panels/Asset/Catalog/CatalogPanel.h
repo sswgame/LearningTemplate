@@ -14,11 +14,11 @@
 #include "Core/Container/vector.h"
 #include "Core/String/fixed_string.h"
 
-#include "Editor/Common/Commands/Asset/EditorAssetIndexJob.h"
-#include "Editor/Common/GUI/EditorChrome.h"
+#include "Editor/Base/Commands/Asset/EditorAssetIndexJob.h"
 #include "Editor/Panels/Asset/Catalog/CatalogPanelBase.h"
 #include "Editor/Panels/Asset/Catalog/CatalogTableEditor.h"
 #include "Editor/Panels/Asset/Catalog/Model/CatalogFileSession.h"
+#include "Editor/Shell/GUI/EditorChrome.h"
 
 namespace sw::editor
 {

@@ -4,10 +4,10 @@
  */
 #include "pch.h"
 
-#include "Editor/Common/EditorSelfTestCase.h"
-#include "Editor/Common/Widgets/PropertyGrid/IPropertyDrawer.h"
-#include "Editor/Common/Widgets/PropertyGrid/PropertyDrawerSubsystem.h"
-#include "Editor/Common/Workspace/EditorSubsystems.h"
+#include "Editor/Base/EditorSelfTestCase.h"
+#include "Editor/Shell/Widgets/PropertyGrid/IPropertyDrawer.h"
+#include "Editor/Shell/Widgets/PropertyGrid/PropertyDrawerSubsystem.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
 
 namespace sw::editor
 {

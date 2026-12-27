@@ -9,7 +9,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Task/TaskSubsystem.h"
 
-#include "Editor/Common/Workspace/EditorSubsystems.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
 
 #include "Engine/Rendering/Graphics/Debug/RenderTargetRegistrySubsystem.h"
 #include "Engine/Rendering/Graphics/RHI/RHIFormatInfo.h"

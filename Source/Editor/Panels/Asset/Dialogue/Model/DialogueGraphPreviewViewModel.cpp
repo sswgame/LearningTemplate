@@ -2,7 +2,7 @@
 
 #include "Editor/Panels/Asset/Dialogue/Model/DialogueGraphPreviewViewModel.h"
 
-#include "Editor/Common/Commands/Scene/EditorViewportPreview.h"
+#include "Editor/Base/Commands/Scene/EditorViewportPreview.h"
 
 #include "Engine/Gameplay/Dialogue/DialogueCursor.h"
 #include "Engine/Gameplay/Dialogue/DialogueGraphAsset.h"

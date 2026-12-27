@@ -1,8 +1,8 @@
 #include "pch.h"
 
-#include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridBuiltinValue.h"
-#include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridFavorites.h"
-#include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridViewModel.h"
+#include "Editor/Shell/Widgets/PropertyGrid/Model/PropertyGridBuiltinValue.h"
+#include "Editor/Shell/Widgets/PropertyGrid/Model/PropertyGridFavorites.h"
+#include "Editor/Shell/Widgets/PropertyGrid/Model/PropertyGridViewModel.h"
 
 #include "Foundation/Reflection/ReflectionInvoke.h"
 #include "Foundation/Reflection/TypeInfo.h"

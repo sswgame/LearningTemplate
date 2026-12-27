@@ -6,9 +6,9 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 
-#include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Panel/EditorPreviewPanel.h"
 #include "Editor/Panels/Asset/Prefab/Model/PrefabEditorViewModel.h"
+#include "Editor/Shell/GUI/EditorChrome.h"
+#include "Editor/Shell/GUI/Panel/EditorPreviewPanel.h"
 #include "Editor/Viewport/EditorPreviewGizmo.h"
 
 namespace sw::editor

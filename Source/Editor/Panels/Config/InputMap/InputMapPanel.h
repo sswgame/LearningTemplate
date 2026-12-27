@@ -7,10 +7,10 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 
-#include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Panel/EditorDocumentPanel.h"
-#include "Editor/Common/Widgets/Model/EditorTimelineState.h"
 #include "Editor/Panels/Config/InputMap/Model/InputMapViewModel.h"
+#include "Editor/Shell/GUI/EditorChrome.h"
+#include "Editor/Shell/GUI/Panel/EditorDocumentPanel.h"
+#include "Editor/Shell/Widgets/Model/EditorTimelineState.h"
 
 namespace sw::editor
 {

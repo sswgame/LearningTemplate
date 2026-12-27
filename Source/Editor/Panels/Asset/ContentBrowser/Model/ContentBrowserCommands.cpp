@@ -12,12 +12,12 @@
 
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
-#include "Editor/Common/Asset/EditorAssetIndex.h"
-#include "Editor/Common/Commands/EditorCommandIDs.h"
-#include "Editor/Common/Commands/EditorCommandSubsystem.h"
-#include "Editor/Common/Config/EditorPaths.h"
-#include "Editor/Common/SourceControl/EditorSourceControlSubsystem.h"
-#include "Editor/Common/Workspace/EditorSubsystems.h"
+#include "Editor/Base/Asset/EditorAssetIndex.h"
+#include "Editor/Base/Commands/EditorCommandIDs.h"
+#include "Editor/Base/Commands/EditorCommandSubsystem.h"
+#include "Editor/Base/Config/EditorPaths.h"
+#include "Editor/Base/SourceControl/EditorSourceControlSubsystem.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Panels/Asset/ContentBrowser/Model/ContentBrowserViewModel.h"
 
 #include "Engine/Data/Content/AssetPaths.h"

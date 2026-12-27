@@ -10,10 +10,10 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Editor/Common/Asset/AssetWriter.h"
-#include "Editor/Common/Config/EditorPaths.h"
-#include "Editor/Common/Workspace/Asset/ReflectedXMLDocument.h"
-#include "Editor/Common/Workspace/EditorSubsystems.h"
+#include "Editor/Base/Asset/AssetWriter.h"
+#include "Editor/Base/Config/EditorPaths.h"
+#include "Editor/Base/Workspace/Asset/ReflectedXMLDocument.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Panels/Level/Scene/Model/PropertyShapeViewModel.h"
 #include "Editor/Panels/Level/Scene/Model/SceneViewSubsystem.h"
 

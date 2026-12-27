@@ -9,9 +9,9 @@
 #include "Core/Container/vector.h"
 #include "Core/String/fixed_string.h"
 
-#include "Editor/Common/GUI/Panel/EditorPanel.h"
-#include "Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.h"
 #include "Editor/Panels/Level/Inspector/Model/InspectorViewModel.h"
+#include "Editor/Shell/GUI/Panel/EditorPanel.h"
+#include "Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.h"
 
 namespace sw::editor
 {

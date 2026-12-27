@@ -6,8 +6,8 @@
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Editor/Common/Commands/Asset/EditorDocumentAutosaveWriteJob.h"
-#include "Editor/Common/Commands/Scene/EditorAutosaveCommands.h"
+#include "Editor/Base/Commands/Asset/EditorDocumentAutosaveWriteJob.h"
+#include "Editor/Base/Commands/Scene/EditorAutosaveCommands.h"
 
 namespace sw::editor
 {

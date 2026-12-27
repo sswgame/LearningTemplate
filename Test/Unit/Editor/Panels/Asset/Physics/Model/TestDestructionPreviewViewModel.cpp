@@ -3,8 +3,8 @@
 
 #include "Core/File/FileUtil.h"
 
-#include "Editor/Common/Asset/AssetWriter.h"
-#include "Editor/Common/Config/EditorPaths.h"
+#include "Editor/Base/Asset/AssetWriter.h"
+#include "Editor/Base/Config/EditorPaths.h"
 #include "Editor/Panels/Asset/Physics/Model/DestructionPreviewViewModel.h"
 
 #include "Engine/World/Destruction/DestructionProfile.h"
@@ -12,7 +12,7 @@
 #include "Foundation/Reflection/TypeInfo.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Editor/Common/Asset/EditorScratchDomain.h"
+#include "Unit/Editor/Base/Asset/EditorScratchDomain.h"
 
 SW_TEST_FILE_BEGIN( TestDestructionPreviewViewModel )
 

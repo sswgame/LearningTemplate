@@ -2,7 +2,7 @@
 
 #include "Editor/Panels/Asset/Animation/Model/AnimationGraphPreviewViewModel.h"
 
-#include "Editor/Common/Commands/Scene/EditorViewportPreview.h"
+#include "Editor/Base/Commands/Scene/EditorViewportPreview.h"
 
 namespace sw::editor
 {

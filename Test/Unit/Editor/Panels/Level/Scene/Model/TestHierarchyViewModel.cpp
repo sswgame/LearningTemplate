@@ -2,7 +2,7 @@
 
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 
-#include "Editor/Common/Workspace/EditorSubsystems.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Panels/Level/Scene/Model/HierarchyViewModel.h"
 
 #include "Engine/Platform/Input/RawInputEvent.h"

@@ -7,11 +7,11 @@
 #include "Core/File/PathUtil.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Editor/Common/Asset/Texture/TextureImporter.h"
-#include "Editor/Common/Config/EditorPaths.h"
-#include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/HotReload/AssetHotReloadSubsystem.h"
-#include "Editor/Common/Workspace/View/EditorRenderViewSubsystem.h"
+#include "Editor/Base/Asset/Texture/TextureImporter.h"
+#include "Editor/Base/Config/EditorPaths.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
+#include "Editor/Base/Workspace/HotReload/AssetHotReloadSubsystem.h"
+#include "Editor/Base/Workspace/View/EditorRenderViewSubsystem.h"
 
 #include "Engine/Text/Localization/LocalizedText.h"
 

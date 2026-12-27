@@ -2,9 +2,9 @@
 
 #include "Editor/Panels/Config/Preferences/Model/ShortcutsViewModel.h"
 
-#include "Editor/Common/Commands/EditorCommandSubsystem.h"
-#include "Editor/Common/Input/EditorInputActionSubsystem.h"
-#include "Editor/Common/Workspace/EditorSubsystems.h"
+#include "Editor/Base/Commands/EditorCommandSubsystem.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
+#include "Editor/Shell/Input/EditorInputActionSubsystem.h"
 
 namespace sw::editor
 {

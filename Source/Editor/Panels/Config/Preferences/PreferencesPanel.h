@@ -6,9 +6,9 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 
-#include "Editor/Common/GUI/Panel/EditorPanel.h"
-#include "Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.h"
 #include "Editor/Panels/Config/Preferences/Model/PreferencesViewModel.h"
+#include "Editor/Shell/GUI/Panel/EditorPanel.h"
+#include "Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.h"
 
 namespace sw
 {

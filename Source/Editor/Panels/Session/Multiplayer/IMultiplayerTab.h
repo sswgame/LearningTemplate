@@ -11,7 +11,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/fixed_string.h"
 
-#include "Editor/Common/EditorExtensionRegistration.h"
+#include "Editor/Base/EditorExtensionRegistration.h"
 
 namespace sw::editor
 {

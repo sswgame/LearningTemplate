@@ -9,8 +9,8 @@
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
-#include "Editor/Common/Workspace/NetPlay/EditorNetPlaySessionSubsystem.h"
-#include "Editor/Common/Workspace/NetPlay/EditorNetProfilerHistory.h"
+#include "Editor/Base/Workspace/NetPlay/EditorNetPlaySessionSubsystem.h"
+#include "Editor/Base/Workspace/NetPlay/EditorNetProfilerHistory.h"
 #include "Editor/Panels/Session/Multiplayer/Model/MultiplayerSessionViewModel.h"
 
 namespace sw::editor

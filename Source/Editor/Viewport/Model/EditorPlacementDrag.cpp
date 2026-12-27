@@ -6,12 +6,12 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/Ray.h"
 
-#include "Editor/Common/Commands/Asset/EditorAssetCommands.h"
-#include "Editor/Common/Config/EditorPreferences.h"
-#include "Editor/Common/Config/EditorPreferencesStore.h"
-#include "Editor/Common/Workspace/Asset/EditorPlacementPose.h"
-#include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
+#include "Editor/Base/Commands/Asset/EditorAssetCommands.h"
+#include "Editor/Base/Config/EditorPreferences.h"
+#include "Editor/Base/Config/EditorPreferencesStore.h"
+#include "Editor/Base/Workspace/Asset/EditorPlacementPose.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
+#include "Editor/Base/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Viewport/Model/EditorAssetPlacement.h"
 
 #include "Engine/Text/Localization/LocalizedText.h"

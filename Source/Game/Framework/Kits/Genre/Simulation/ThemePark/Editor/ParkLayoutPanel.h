@@ -7,7 +7,7 @@
 #include "Core/Container/vector.h"
 #include "Core/String/fixed_string.h"
 
-#include "Editor/Common/GUI/Panel/EditorPanel.h"
+#include "Editor/Shell/GUI/Panel/EditorPanel.h"
 
 namespace sw::editor
 {

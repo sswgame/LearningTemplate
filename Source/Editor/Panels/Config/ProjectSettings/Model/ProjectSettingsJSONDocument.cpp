@@ -10,9 +10,9 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/TextCursor.h"
 
-#include "Editor/Common/Asset/AssetWriter.h"
-#include "Editor/Common/Workspace/Undo/CommandStack.h"
-#include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
+#include "Editor/Base/Asset/AssetWriter.h"
+#include "Editor/Base/Workspace/Undo/CommandStack.h"
+#include "Editor/Base/Workspace/Undo/DocumentEditRecorder.h"
 
 #include "sw/config/ScriptReadKeys.gen.h"
 

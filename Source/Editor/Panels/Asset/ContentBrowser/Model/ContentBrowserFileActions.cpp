@@ -10,8 +10,8 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Editor/Common/Asset/EditorAssetIndex.h"
-#include "Editor/Common/Commands/Asset/EditorAssetFileCommands.h"
+#include "Editor/Base/Asset/EditorAssetIndex.h"
+#include "Editor/Base/Commands/Asset/EditorAssetFileCommands.h"
 
 namespace sw::editor
 {

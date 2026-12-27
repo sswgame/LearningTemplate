@@ -6,7 +6,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Delegate/Subscription.h"
 
-#include "Editor/Common/EditorSubsystem.h"
+#include "Editor/Base/EditorSubsystem.h"
 
 namespace sw::editor
 {

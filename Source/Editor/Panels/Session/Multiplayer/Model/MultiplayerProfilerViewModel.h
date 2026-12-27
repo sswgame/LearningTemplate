@@ -11,7 +11,7 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
 
-#include "Editor/Common/Workspace/NetPlay/EditorNetProfilerSample.h"
+#include "Editor/Base/Workspace/NetPlay/EditorNetProfilerSample.h"
 
 #include "Foundation/Network/Message/NetStatsReport.h"
 

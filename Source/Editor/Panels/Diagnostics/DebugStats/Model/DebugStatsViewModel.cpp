@@ -12,8 +12,8 @@
 #include "Dev/Tools/Console/DebugStatHistory.h"
 #include "Dev/Tools/Profiling/Memory/MemorySnapshotExport.h"
 
-#include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
+#include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Panels/Level/Scene/Model/SceneViewModel.h"
 
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"

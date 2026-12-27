@@ -15,11 +15,11 @@
 #include "Dev/Tools/Material/MaterialGraphCooker.h"
 #include "Dev/Tools/Material/MaterialGraphNodeRegistry.h"
 
-#include "Editor/Common/Asset/AssetWriter.h"
-#include "Editor/Common/Asset/Texture/TextureImporter.h"
-#include "Editor/Common/EditorNaming.h"
-#include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
+#include "Editor/Base/Asset/AssetWriter.h"
+#include "Editor/Base/Asset/Texture/TextureImporter.h"
+#include "Editor/Base/EditorNaming.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
+#include "Editor/Base/Workspace/Undo/DocumentEditRecorder.h"
 
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Content/AssetIO.h"

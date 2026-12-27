@@ -9,9 +9,9 @@
 #include "Core/Process/Process.h"
 #include "Core/String/StringUtil.h"
 
-#include "Editor/Common/Commands/Asset/EditorAssetFileCommands.h"
-#include "Editor/Common/Config/EditorPaths.h"
-#include "Editor/Common/Job/EditorExternalToolJob.h"
+#include "Editor/Base/Commands/Asset/EditorAssetFileCommands.h"
+#include "Editor/Base/Config/EditorPaths.h"
+#include "Editor/Base/Job/EditorExternalToolJob.h"
 
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Rendering/Graphics/RHI/RHIBackendInfo.h"

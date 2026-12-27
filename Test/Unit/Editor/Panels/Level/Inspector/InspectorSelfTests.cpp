@@ -1,12 +1,12 @@
 #include "pch.h"
 
-#include "Editor/Common/EditorSelfTestCase.h"
-#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
-#include "Editor/Common/GUI/Panel/Model/EditorPanelTitles.h"
-#include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridViewModel.h"
-#include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
-#include "Editor/Common/Workspace/Undo/CommandStack.h"
+#include "Editor/Base/EditorSelfTestCase.h"
+#include "Editor/Shell/GUI/Panel/EditorPanelCollectionSubsystem.h"
+#include "Editor/Shell/GUI/Panel/Model/EditorPanelTitles.h"
+#include "Editor/Shell/Widgets/PropertyGrid/Model/PropertyGridViewModel.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
+#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
+#include "Editor/Base/Workspace/Undo/CommandStack.h"
 #include "Editor/Panels/Level/Inspector/InspectorPanel.h"
 
 #include "Engine/World/Object/Component/CameraComponent.h"
@@ -15,7 +15,7 @@
 #include "Engine/World/Object/GameObject/Registry/CameraRegistry.h"
 #include "Engine/World/Object/GameObject/Serialization/ObjectStateSerializer.h"
 
-#include "Unit/Editor/Common/GUI/EditorSelfTestProbe.h"
+#include "Unit/Editor/Shell/GUI/EditorSelfTestProbe.h"
 
 #include <imgui.h>
 #include <imgui_internal.h>

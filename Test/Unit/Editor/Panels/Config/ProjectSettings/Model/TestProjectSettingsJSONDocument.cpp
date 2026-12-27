@@ -6,10 +6,10 @@
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
-#include "Editor/Common/Asset/AssetWriter.h"
-#include "Editor/Common/Widgets/Model/EditorTextFieldDraft.h"
-#include "Editor/Common/Workspace/Undo/CommandStack.h"
-#include "Editor/Common/Workspace/Undo/EditInteraction.h"
+#include "Editor/Base/Asset/AssetWriter.h"
+#include "Editor/Shell/Widgets/Model/EditorTextFieldDraft.h"
+#include "Editor/Base/Workspace/Undo/CommandStack.h"
+#include "Editor/Base/Workspace/Undo/EditInteraction.h"
 #include "Editor/Panels/Config/ProjectSettings/Model/ProjectSettingsJSONDocument.h"
 #include "Editor/Panels/Config/ProjectSettings/Model/ProjectSettingsPage.h"
 

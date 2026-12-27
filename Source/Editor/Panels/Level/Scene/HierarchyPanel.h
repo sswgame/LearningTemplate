@@ -6,8 +6,8 @@
 #include "Core/Base/Constants.h"
 #include "Core/String/fixed_string.h"
 
-#include "Editor/Common/GUI/Panel/EditorPanel.h"
 #include "Editor/Panels/Level/Scene/Model/HierarchyViewModel.h"
+#include "Editor/Shell/GUI/Panel/EditorPanel.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

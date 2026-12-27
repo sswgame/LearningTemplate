@@ -18,7 +18,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Time/IClock.h"
 
-#include "Editor/Common/Asset/Texture/RawImageData.h"
+#include "Editor/Base/Asset/Texture/RawImageData.h"
 
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Content/ContentHash.h"

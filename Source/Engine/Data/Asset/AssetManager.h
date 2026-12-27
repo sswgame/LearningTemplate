@@ -10,7 +10,7 @@
  *   - ShaderCacheSubsystem: 셰이더 컴파일 결과 캐시(RHI)
  *   - ConfigSubsystem: Config/ 호스트 JSON(Content/ 아님)
  *   - StringTable, SceneSubsystem
- *   - 파일 감시와 에셋 핫 리로드: 개발 기능이라 에디터가 소유합니다(Editor/Common/Workspace).
+ *   - 파일 감시와 에셋 핫 리로드: 개발 기능이라 에디터가 소유합니다(Editor/Base/Workspace).
  *     배포본에는 에디터가 없으므로 감시 스레드도 없습니다.
  */
 #pragma once

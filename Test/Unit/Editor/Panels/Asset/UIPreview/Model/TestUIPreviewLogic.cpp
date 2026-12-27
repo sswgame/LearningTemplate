@@ -4,7 +4,7 @@
 
 #include "Dev/Engine/Client/UI/Layout/UIResolutionPresetTable.h"
 
-#include "Editor/Common/Widgets/Model/EditorListFilter.h"
+#include "Editor/Shell/Widgets/Model/EditorListFilter.h"
 #include "Editor/Panels/Level/MapCheck/Model/MapCheckViewModel.h"
 #include "Editor/Panels/Asset/UIPreview/Model/UIPreviewLogic.h"
 

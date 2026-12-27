@@ -11,9 +11,9 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
-#include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Panel/EditorDocumentPanel.h"
 #include "Editor/Panels/Asset/Catalog/Model/CatalogFileSession.h"
+#include "Editor/Shell/GUI/EditorChrome.h"
+#include "Editor/Shell/GUI/Panel/EditorDocumentPanel.h"
 
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 

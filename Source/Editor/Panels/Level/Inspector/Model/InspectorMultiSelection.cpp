@@ -2,9 +2,9 @@
 
 #include "Editor/Panels/Level/Inspector/Model/InspectorMultiSelection.h"
 
-#include "Editor/Common/Commands/Scene/EditorMultiEditGroup.h"
-#include "Editor/Common/Commands/Scene/EditorSceneCommands.h"
-#include "Editor/Common/Workspace/Undo/EditorTransaction.h"
+#include "Editor/Base/Commands/Scene/EditorMultiEditGroup.h"
+#include "Editor/Base/Commands/Scene/EditorSceneCommands.h"
+#include "Editor/Base/Workspace/Undo/EditorTransaction.h"
 
 #include "Engine/Data/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/World/Object/Component/Component.h"

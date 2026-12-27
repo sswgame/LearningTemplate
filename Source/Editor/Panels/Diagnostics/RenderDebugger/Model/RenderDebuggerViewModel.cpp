@@ -11,7 +11,7 @@
 
 #include "Dev/Tools/Client/Render/MaterialChangeHistorySubsystem.h"
 
-#include "Editor/Common/Workspace/EditorSubsystems.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
 
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Rendering/Graphics/Shader/Reflection/ShaderReflectionData.h"

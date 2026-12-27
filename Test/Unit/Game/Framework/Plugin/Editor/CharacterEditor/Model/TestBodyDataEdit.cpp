@@ -7,8 +7,8 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Editor/Common/Workspace/Undo/CommandStack.h"
-#include "Editor/Common/Workspace/Undo/EditInteraction.h"
+#include "Editor/Base/Workspace/Undo/CommandStack.h"
+#include "Editor/Base/Workspace/Undo/EditInteraction.h"
 
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshVertex.h"
@@ -20,7 +20,7 @@
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/CharacterEditorViewModel.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Editor/Common/Asset/AssetWriter.h"
+#include "Editor/Base/Asset/AssetWriter.h"
 
 SW_TEST_FILE_BEGIN( TestBodyDataEdit )
 

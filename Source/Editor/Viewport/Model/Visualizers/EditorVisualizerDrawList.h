@@ -11,9 +11,9 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 
-#include "Editor/Common/Config/EditorThemeColorKey.h"
-#include "Editor/Common/EditorRefreshBudget.h"
-#include "Editor/Common/GUI/Theme/Model/EditorComponentIconRow.h"
+#include "Editor/Base/Config/EditorThemeColorKey.h"
+#include "Editor/Base/EditorRefreshBudget.h"
+#include "Editor/Shell/GUI/Theme/Model/EditorComponentIconRow.h"
 
 #include "Engine/World/Physics/IPhysicsDebugRenderer.h"
 

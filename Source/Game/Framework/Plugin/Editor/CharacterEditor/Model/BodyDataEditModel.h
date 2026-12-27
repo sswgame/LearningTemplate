@@ -12,7 +12,7 @@
 #include "Core/Container/string.h"
 #include "Core/Path/AbsolutePath.h"
 
-#include "Editor/Common/Workspace/Undo/EditorDocumentState.h"
+#include "Editor/Base/Workspace/Undo/EditorDocumentState.h"
 
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 

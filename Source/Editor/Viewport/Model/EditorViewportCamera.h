@@ -15,7 +15,7 @@ namespace sw
 namespace sw::editor
 {
     struct CameraBookmark;
-    struct EditorPointerState; // Common/Input/Model/EditorShortcutMap.h
+    struct EditorPointerState; // Shell/Input/Model/EditorShortcutMap.h
 
     /**
      * @class EditorViewportCamera

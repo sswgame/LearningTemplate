@@ -14,10 +14,10 @@
 #include "Dev/Tools/Material/MaterialGraphDef.h"
 #include "Dev/Tools/Material/MaterialGraphNodeLibrary.h"
 
-#include "Editor/Common/Widgets/Model/EditorNodeGraphRules.h"
-#include "Editor/Common/Workspace/Asset/EditorDocumentModel.h"
-#include "Editor/Common/Workspace/Selection/ListSelection.h"
+#include "Editor/Base/Workspace/Asset/EditorDocumentModel.h"
+#include "Editor/Base/Workspace/Selection/ListSelection.h"
 #include "Editor/Panels/Asset/Material/Model/MaterialViewModel.h"
+#include "Editor/Shell/Widgets/Model/EditorNodeGraphRules.h"
 
 namespace sw
 {

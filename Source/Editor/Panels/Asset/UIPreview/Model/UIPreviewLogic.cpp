@@ -14,7 +14,7 @@
 #include "Dev/Engine/Client/UI/Document/Serialization/UIDocumentWriter.h"
 #include "Dev/Engine/Client/UI/Layout/UIResolutionPresetTable.h"
 
-#include "Editor/Common/Widgets/Model/EditorListFilter.h"
+#include "Editor/Shell/Widgets/Model/EditorListFilter.h"
 
 #include "Engine/Data/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/Data/Serialization/Serializer/SerializeContext.h"

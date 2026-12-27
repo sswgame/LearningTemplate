@@ -3,7 +3,7 @@
 
 #include "Core/Container/unordered_set.h"
 
-#include "Editor/Common/Config/EditorDefaultAssets.h"
+#include "Editor/Base/Config/EditorDefaultAssets.h"
 #include "Editor/Panels/Asset/ContentBrowser/Model/ContentBrowserFavorite.h"
 
 #include "Engine/Data/Content/AssetID.h"

@@ -6,9 +6,9 @@
 #include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Editor/Common/Commands/Asset/EditorToolAssetCommands.h"
-#include "Editor/Common/EditorNaming.h"
-#include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
+#include "Editor/Base/Commands/Asset/EditorToolAssetCommands.h"
+#include "Editor/Base/EditorNaming.h"
+#include "Editor/Base/Workspace/Undo/DocumentEditRecorder.h"
 
 #include <algorithm>
 

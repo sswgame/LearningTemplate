@@ -4,11 +4,11 @@
  */
 #include "pch.h"
 
-#include "Editor/Common/Commands/EditorCommandInfo.h"
-#include "Editor/Common/Commands/EditorCommandSubsystem.h"
-#include "Editor/Common/Config/EditorIconGlyphTable.h"
-#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
-#include "Editor/Common/Workspace/EditorSubsystems.h"
+#include "Editor/Base/Commands/EditorCommandInfo.h"
+#include "Editor/Base/Commands/EditorCommandSubsystem.h"
+#include "Editor/Base/Config/EditorIconGlyphTable.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
+#include "Editor/Shell/GUI/Panel/EditorPanelCollectionSubsystem.h"
 
 #include "Game/Framework/Kits/Genre/Simulation/ThemePark/Editor/ParkLayoutPanel.h"
 

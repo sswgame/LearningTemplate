@@ -12,11 +12,11 @@
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
-#include "Editor/Common/Asset/AssetWriter.h"
-#include "Editor/Common/Commands/Diagnostics/EditorGlobalVariableCommands.h"
-#include "Editor/Common/Widgets/Model/EditorListFilter.h"
-#include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Undo/EditorStateTextHistory.h"
+#include "Editor/Base/Asset/AssetWriter.h"
+#include "Editor/Base/Commands/Diagnostics/EditorGlobalVariableCommands.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
+#include "Editor/Base/Workspace/Undo/EditorStateTextHistory.h"
+#include "Editor/Shell/Widgets/Model/EditorListFilter.h"
 
 #include "Foundation/Reflection/EnumInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"

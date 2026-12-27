@@ -1,11 +1,11 @@
 #include "pch.h"
 
 #include "Editor/AssetTypeActions/EditorAssetThumbnailRenderer.h"
-#include "Editor/Common/Asset/LipSyncImporter.h"
-#include "Editor/Common/Config/EditorIconGlyphTable.h"
-#include "Editor/Common/Config/EditorThemeColorKey.h"
-#include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
-#include "Editor/Common/Workspace/Asset/IEditorAssetTypeActions.h"
+#include "Editor/Base/Asset/LipSyncImporter.h"
+#include "Editor/Base/Config/EditorIconGlyphTable.h"
+#include "Editor/Base/Config/EditorThemeColorKey.h"
+#include "Editor/Base/Workspace/Asset/EditorAssetTypeRegistry.h"
+#include "Editor/Base/Workspace/Asset/IEditorAssetTypeActions.h"
 
 #include "Engine/Animation/Facial/VisemeTrack.h"
 #include "Engine/Audio/Asset/AudioClipData.h"

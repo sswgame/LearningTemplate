@@ -4,8 +4,8 @@
 
 #include "Core/Math/MathUtil.h"
 
-#include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridViewModel.h"
-#include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
+#include "Editor/Shell/Widgets/PropertyGrid/Model/PropertyGridViewModel.h"
+#include "Editor/Base/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Panels/Level/Scene/Model/PropertyShapeViewModel.h"
 #include "Editor/Viewport/Model/Visualizers/EditorVisualizerDrawList.h"
 

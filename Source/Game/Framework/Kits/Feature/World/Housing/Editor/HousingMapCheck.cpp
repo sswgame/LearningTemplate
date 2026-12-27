@@ -9,8 +9,8 @@
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Editor/Common/Commands/Scene/EditorMapCheck.h"
-#include "Editor/Common/Workspace/EditorSubsystems.h"
+#include "Editor/Base/Commands/Scene/EditorMapCheck.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
 
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"

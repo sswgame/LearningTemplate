@@ -5,9 +5,9 @@
  */
 #include "pch.h"
 
-#include "Editor/Common/GUI/Panel/EditorPanelWatch.h"
 #include "Editor/Panels/Diagnostics/Profiler/Model/ProfilerTimelineViewModel.h"
 #include "Editor/Panels/Diagnostics/Profiler/ProfilerPanel.h"
+#include "Editor/Shell/GUI/Panel/EditorPanelWatch.h"
 
 namespace sw::editor
 {
