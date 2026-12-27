@@ -2,7 +2,8 @@
  * @file ExtractionRaidRun.h
  * @brief 출격 한 번의 규칙입니다(엔진 시계 · 렌더를 모른다). 수평면(x, z) 위에서 기지 → 출격 → 탈출 · 쓰러짐 · 시간 초과를 결정적으로 돌립니다.
  * @details 기지(안전 구역)에서는 보관함과 가방 사이로 옮기고, 기지를 나서면 출격이다. 출격 중에는 시야 원뿔 안의 봇만 겨눌 수 있고,
- *          탄의 관통 등급이 방어구 등급보다 낮으면 둔상만 넘어가며, 뚫은 탄은 출혈을 남긴다. 탈출구에서 버티면 가방이 보관함으로 가고 쓰러지거나 시간이 다하면 가방을 잃는다.
+ *          탄의 관통 등급이 방어구 등급보다 낮으면 둔상만 넘어가며, 뚫은 탄은 출혈을 남긴다. 플레이어의 방어구 등급은 장비 칸에 낀 것의 등급이고 가방에 든 방어구는 막지 않는다.
+ *          탈출구에서 버티면 가방과 낀 장비가 보관함으로 가고 쓰러지거나 시간이 다하면 둘 다 잃는다.
  *          시야 판정은 공용 `VisionConeComponent::isVisible`(원뿔 + 기척 반지름)에 벽 가림(`ExtractionRaidCatalog::isBlocked`)을 더한 것이고 플레이어와 봇이 함께 쓴다.
  *          쏠 수 있는 것은 보이는 것뿐이라 벽은 탄도 막는다. 벽 뒤로 숨으면 쫓던 봇이 놓치고(기지와 같다), 봇은 플레이어까지 곧은 길이 트였을 때만 움직여 벽을 지나지 않는다.
  */
@@ -61,6 +62,7 @@ namespace sw
         bool   _bHeal{ false };
         bool   _bStore{ false };  ///< 기지: 가방의 마지막 칸을 보관함에 넣는다
         bool   _bCursor{ false }; ///< 기지: 보관함 커서를 다음 찬 칸으로 옮긴다
+        bool   _bEquip{ false };  ///< 기지 · 출격: 가방에 낀 것보다 등급이 높은 방어구가 있으면 끼고(끼던 것은 가방으로), 없으면 낀 것을 벗어 가방에 넣는다
     };
 
     /** @brief 몸 하나의 체력과 출혈입니다. 플레이어와 봇이 같은 것을 쓴다. */
@@ -122,7 +124,7 @@ namespace sw
 
         void update( GameSeconds frameTime, const ExtractionRaidCommand& command );
         /**
-         * @brief 자동 플레이의 명령입니다. 기지에서는 가방에 들어가는 탄 · 방어구 · 치료를 꺼내고, 가까운 탈출구로 걸으며 보이는 봇을 쏘고 곁의 상자 · 주검을 뒤지고 다치면 치료합니다.
+         * @brief 자동 플레이의 명령입니다. 기지에서는 가방에 들어가는 탄 · 방어구 · 치료를 꺼내고, 가방에 더 나은 방어구가 있으면 끼고, 가까운 탈출구로 걸으며 보이는 봇을 쏘고 곁의 상자 · 주검을 뒤지고 다치면 치료합니다.
          * @details 플레이어와 같은 명령만 낸다(자리를 옮기거나 규칙을 건너뛰지 않는다). 벽은 모서리를 돌아서 간다(`findWaypoint`).
          *          @p frameTime 은 이 명령을 쓸 걸음의 시간이다 — 갈 점이 한 걸음보다 가까우면 스틱을 덜 밀어 그 점에 선다(지나치면 모서리에서 다음 마디를 놓친다).
          */
@@ -161,12 +163,14 @@ namespace sw
         bool  isBotVisible( size_t index ) const;
         int32 countVisibleBots() const;
         int32 countLivingBots() const;
-        /** @brief 가방의 방어구 가운데 가장 높은 등급입니다. 없으면 0(맨몸)입니다. */
+        /** @brief 장비 칸에 낀 방어구의 등급입니다. 낀 것이 없으면 0(맨몸)입니다. 가방에 든 방어구는 세지 않습니다. */
         int32 computeArmorTier() const;
+        /** @brief 가방에서 낀 것보다 등급이 높은 방어구 가운데 가장 높은 것의 칸입니다. 없으면 빈 값입니다. 장비 명령이 낄 것이고, 자동 플레이와 HUD 안내가 같은 판정을 봅니다. */
+        optional<int32> findBetterArmorSlot() const;
         /** @brief 가방의 탄 가운데 관통 등급이 가장 높은 것입니다. 없으면 nullptr 입니다. */
         const ExtractionRaidAmmoDef* findLoadedAmmo() const;
 
-        /** @brief 상태 칸과 보관함 · 가방을 씁니다. 읽은 뒤 봇 · 상자 수가 카탈로그와 다르면 거절합니다. */
+        /** @brief 상태 칸과 보관함 · 가방 · 낀 장비를 씁니다. 읽은 뒤 봇 · 상자 수가 카탈로그와 다르면 거절합니다. */
         SW_DECLARE_STATE_IO();
 
     private:
@@ -185,6 +189,8 @@ namespace sw
         bool tryFire();
         bool tryLoot();
         bool tryHeal();
+        /** @brief 장비 명령 하나입니다(`ExtractionRaidCommand::_bEquip`). 끼거나 벗었으면 true 입니다. */
+        bool tryEquip();
         /** @brief 사거리 안에서 보이는 가장 가까운 산 봇입니다. */
         optional<size_t> findTarget() const;
         bool             isInExit() const;

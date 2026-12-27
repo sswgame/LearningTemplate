@@ -1,6 +1,6 @@
 /**
  * @file ExtractionRaidCatalog.h
- * @brief 출격 · 탈출 판(`*.extractionraid.xml`)의 데이터입니다 — 규칙 수치, 탄(관통 등급 · 출혈), 방어구 등급, 치료, 보급, 기지 · 탈출구 · 벽 · 상자 · 봇의 자리.
+ * @brief 출격 · 탈출 판(`*.extractionraid.xml`)의 데이터입니다 — 규칙 수치(방어구 장비 칸 포함), 탄(관통 등급 · 출혈), 방어구 등급, 치료, 보급, 기지 · 탈출구 · 벽 · 상자 · 봇의 자리.
  * @details 아이템의 이름 · 겹침 수 · 값은 디렉터가 씬 참조로 받는 `ItemCatalog` 에 있다. `<Ammo>` · `<Armor>` · `<Heal>` 의 id 와 `<Supply>` · `<Crate>` · `<Bot loot>` 의 아이템은 그 카탈로그의 id 이고,
  *          다른 파일이라 판을 열 때 `validateItems` 가 본다. 봇이 쏘는 탄(`<Bot ammo>`)은 같은 파일의 `<Ammo>` 다(참조 표 `data_catalog_references.xml`).
  */
@@ -45,6 +45,8 @@ namespace sw
         int32 _bagSlots{ 8 };
         PROPERTY( Min = 1, Max = 256 )
         int32 _stashSlots{ 24 };
+        PROPERTY( DefaultName )
+        hashed_string _armorSlot{ "Body" }; ///< 방어구 장비 칸의 이름이자 그 칸이 받는 종류(`ItemDef::_equipSlot`). `<Armor>` 는 이 칸에 낀 동안만 판정에 든다
         PROPERTY( Min = 0.1 )
         float32 _visionRange{ 16.0f };
         PROPERTY( Min = 1.0, Max = 180.0 )
@@ -110,7 +112,7 @@ namespace sw
         }
     };
 
-    /** @brief 방어구 한 종류입니다. id 는 아이템 id 다. 가방에 든 것 가운데 가장 높은 등급을 입은 것으로 본다. */
+    /** @brief 방어구 한 종류입니다. id 는 아이템 id 다. 장비 칸(`ExtractionRaidRules::_armorSlot`)에 낀 동안만 그 등급으로 막고, 가방에 든 것은 짐이다(타르코프류의 방어구 칸). */
     REFLECT()
     struct ExtractionRaidArmorDef
     {
@@ -270,6 +272,7 @@ namespace sw
      *        <Wall x="3" z="12" sizeX="1" sizeZ="6"/><Crate id="locker" item="copper_coil" count="2" x="6" z="9"/><Bot id="guard" ammo="round_soft" x="4" z="14" armorTier="1"/></ExtractionRaidCatalog>` 를 읽습니다.
      * @details `<Rules>` · `<Base>` 는 꼭 한 번, `<Ammo>` · `<Exit>` 는 하나 이상 있어야 한다(쏠 탄이 없거나 나갈 곳이 없는 판은 끝나지 않는다).
      *          기지 · 탈출구 · 상자 · 봇의 자리가 `<Wall>` 안이면 읽기 오류다(닿을 수도 볼 수도 없다).
+     *          `<Armor>` 의 아이템은 `<Rules armorSlot>` 칸에 낄 수 있어야 한다(아이템의 `slot` 이 그 칸의 종류). 아이템이 다른 파일이라 `validateItems` 가 본다.
      */
     class SW_KIT_API ExtractionRaidCatalog : public XMLCatalog<ExtractionRaidCatalog>
     {
@@ -297,7 +300,7 @@ namespace sw
         bool isBlocked( const float2& from, const float2& to ) const;
         /** @brief 보관함 진행 파일 이름(`raid.<stash>.stash`)입니다. 플랫폼 클라우드 자리(`PlayerStatsSubsystem`)에 쓴다. */
         string makeStashFileName() const;
-        /** @brief 탄 · 방어구 · 치료 · 보급 · 상자 · 봇 전리품이 가리키는 아이템이 @p items 에 있는지 봅니다. 없는 것마다 오류 로그를 남기고 false 입니다(판을 열지 않는다). */
+        /** @brief 탄 · 방어구 · 치료 · 보급 · 상자 · 봇 전리품이 가리키는 아이템이 @p items 에 있는지, 방어구를 장비 칸에 낄 수 있는지 봅니다. 어긋난 것마다 오류 로그를 남기고 false 입니다(판을 열지 않는다). */
         [[nodiscard]] bool validateItems( const ItemCatalog& items ) const;
 
     private:

@@ -437,8 +437,13 @@ msgstr "알 수 없음"
 
 #: Source/Game/Framework/Kits/Genre/Action/ExtractionRaid/Client/ExtractionRaidViewComponent.cpp
 msgctxt "ExtractionRaid.BasePrompt"
-msgid "Take - Store - Next slot. Leave the base to deploy"
-msgstr "꺼내기 · 넣기 · 다음 칸 — 기지를 나서면 출격"
+msgid "Take - Store - Next slot - Wear armor. Leave the base to deploy"
+msgstr "꺼내기 · 넣기 · 다음 칸 · 방어구 끼기 — 기지를 나서면 출격"
+
+#: Source/Game/Framework/Kits/Genre/Action/ExtractionRaid/Client/ExtractionRaidViewComponent.cpp
+msgctxt "ExtractionRaid.EquipPrompt"
+msgid "Better armor in the bag - wear it"
+msgstr "가방에 더 나은 방어구가 있다 — 끼기"
 
 #: Source/Game/Framework/Kits/Genre/Action/ExtractionRaid/Client/ExtractionRaidViewComponent.cpp
 msgctxt "ExtractionRaid.Extracted"

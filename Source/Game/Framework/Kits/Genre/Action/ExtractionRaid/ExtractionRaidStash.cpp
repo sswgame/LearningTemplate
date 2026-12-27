@@ -24,9 +24,22 @@ namespace sw
         }
     } // namespace
 
+    void ExtractionRaidSettlement::record( const ItemCatalog& items, const hashed_string& itemID, int32 count, bool bKept )
+    {
+        if ( bKept == false )
+        {
+            _lostCount += count;
+            return;
+        }
+        const ItemDef* const pDef = items.find( itemID );
+        _keptCount += count;
+        _keptValue += pDef != nullptr ? pDef->_value * count : 0;
+    }
+
     ExtractionRaidStash::ExtractionRaidStash( const ItemCatalog& items, const ExtractionRaidRules& rules )
         : _vault{ items, makeVaultDesc( rules ) }
         , _bag{ items, rules._bagSlots }
+        , _equipment{ items, rules._armorSlot.view(), nullptr, nullptr } // 세트 · 캐릭터 조건이 없는 판이다
         , _bLocked{ SW_FALSE }
     {
     }
@@ -93,19 +106,48 @@ namespace sw
             const int32         count  = _bag.getSlot( slot )._count;
             if ( count <= 0 )
                 continue;
-            const bool bKept = bExtracted && _vault.deposit( _bag, slot, count ) == StorageResult::Ok;
-            if ( bKept == false )
-            {
-                settlement._lostCount += count;
-                continue;
-            }
-            const ItemDef* const pDef = _bag.getCatalog().find( itemID );
-            settlement._keptCount += count;
-            settlement._keptValue += pDef != nullptr ? pDef->_value * count : 0;
+            settlement.record( _bag.getCatalog(), itemID, count, bExtracted && _vault.deposit( _bag, slot, count ) == StorageResult::Ok );
         }
+        // 낀 장비도 출격에 건 것이다. 가방 다음에 개체 상태째 보관함으로 가고, 자리가 없거나 돌아오지 못했으면 잃는다.
+        vector<InventorySlot> listPiece( 1 );
+        for ( const EquipmentSlot& worn : _equipment.getSlots() )
+        {
+            if ( worn._item.isEmpty() )
+                continue;
+            listPiece[0] = worn._item;
+            settlement.record( _bag.getCatalog(), worn._item._itemID, worn._item._count, bExtracted && _vault.receive( listPiece ) == StorageResult::Ok );
+        }
+        _equipment.restoreWorn( vector<EquipmentSlot>{}, _bag ); // 빈 차림으로 바꾼다(가방으로 가는 것은 없다)
         _bag.clear();
         _bLocked = SW_FALSE;
         return settlement;
+    }
+
+    bool ExtractionRaidStash::equip( int32 bagSlot )
+    {
+        return _equipment.equipFromInventory( _bag, bagSlot ) == EquipResult::Ok;
+    }
+
+    bool ExtractionRaidStash::unequip()
+    {
+        for ( const EquipmentSlot& worn : _equipment.getSlots() )
+        {
+            if ( worn._item.isEmpty() )
+                continue;
+            const hashed_string slotName = worn._name; // 벗으면 칸 목록이 새로 놓인다
+            return _equipment.unequipToInventory( slotName, _bag );
+        }
+        return false;
+    }
+
+    int32 ExtractionRaidStash::countCarriedItems() const
+    {
+        int32 count = countBagItems();
+        for ( const EquipmentSlot& worn : _equipment.getSlots() )
+        {
+            count += worn._item.isEmpty() ? 0 : worn._item._count;
+        }
+        return count;
     }
 
     int32 ExtractionRaidStash::computeTotalCount( const Inventory& inventory )
@@ -138,9 +180,13 @@ namespace sw
     {
         io.value( _vault );
         io.value( _bag );
+        vector<EquipmentSlot> listWorn;
+        _equipment.serializeWorn( io, listWorn );
         bool bLocked = _bLocked == SW_TRUE;
         io.value( bLocked );
-        if ( io.isReading() && io.isOk() )
-            _bLocked = bLocked ? SW_TRUE : SW_FALSE;
+        if ( io.isReading() == false || io.isOk() == false )
+            return;
+        _equipment.restoreWorn( listWorn, _bag ); // 끝까지 읽은 뒤 한 번에 낀다. 지금 칸에 낄 수 없는 것은 가방으로 간다
+        _bLocked = bLocked ? SW_TRUE : SW_FALSE;
     }
 } // namespace sw

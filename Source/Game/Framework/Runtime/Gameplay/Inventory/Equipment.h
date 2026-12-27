@@ -85,6 +85,11 @@ namespace sw
          *          낄 수 없는 것(없어진 칸 · 아이템, 받지 않는 칸, 조건이 깨져 함께 벗는 것)은 @p inventory 로 가고, 자리가 없으면 그 넘침 목록으로 간다(잃지 않는다).
          */
         void restoreWorn( const vector<EquipmentSlot>& listWorn, Inventory& inventory );
+        /**
+         * @brief 낀 칸의 목록(칸 이름 + 아이템 인스턴스 `Inventory::serializeSlot`)을 씁니다 · 읽습니다. 쓸 때는 지금 낀 칸을, 읽을 때는 읽은 칸을 @p outListWorn 에 둡니다.
+         * @details 읽은 목록은 부르는 쪽이 끝까지 읽은 뒤 `restoreWorn` 에 넘긴다 — 그 사이에 인스턴스 값을 지금 판으로 올리는 쪽(`CharacterEquipmentComponent`)이 있어 읽기와 끼기를 나눴다.
+         */
+        void serializeWorn( StateIO& io, vector<EquipmentSlot>& outListWorn ) const;
         /** @brief 낀 아이템의 인스턴스 상태(피해, 떨어져 나간 부품, 꾸미기 값)를 바꿉니다. 슬롯이 비어 있으면 false 입니다. */
         [[nodiscard]] bool setEquippedInstance( const hashed_string& slot, const InventorySlot& item );
         /** @brief 칸의 장비를 없앱니다(강화 파괴). 조건이 깨진 다른 장비는 @p inventory 로 가고 자리가 없으면 넘침 목록으로 간다. 비었으면 false 입니다. */
