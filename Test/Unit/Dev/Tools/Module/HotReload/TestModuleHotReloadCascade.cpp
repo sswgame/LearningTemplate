@@ -31,14 +31,16 @@ namespace
 {
     constexpr const utf8* kBaseModule  = "CascadeProbeBase";
     constexpr const utf8* kUserModule  = "CascadeProbeUser";   ///< `kBaseModule` 에 의존한다
+    constexpr const utf8* kLeafModule  = "CascadeProbeLeaf";   ///< `kUserModule` 만 직접 의존으로 적는다
     constexpr const utf8* kBuildTarget = "CascadeProbeTarget"; ///< 모듈이 아닌 빌드 대상(운영의 `EditorAll` 자리)
 
     /** @brief 이미지 얻기의 대역입니다. 원본은 케이스 폴더의 파일이고, 모듈마다 첫 이미지와 그 뒤 이미지로 서로 다른 시스템 라이브러리를 올린다. */
     class ProbeImageSource final : public IModuleImageSource
     {
     public:
-        explicit ProbeImageSource( const AbsolutePath& folder )
+        ProbeImageSource( const AbsolutePath& folder, vector<string>& copiedDependencyNames )
             : _folder{ folder }
+            , _copiedDependencyNames{ copiedDependencyNames }
             , _openCountMap{}
         {
         }
@@ -50,6 +52,11 @@ namespace
         [[nodiscard]] AbsolutePath findModulePath( string_view moduleName ) const override { return makeModulePath( _folder, moduleName ); }
         [[nodiscard]] bool         writeShadowCopy( const ShadowCopyParams& params, ShadowCopySerials& inoutSerials, ShadowLibraryNameState& inoutLibraryName, AbsolutePath& outShadowPath ) override
         {
+            _copiedDependencyNames.clear();
+            for ( const ShadowCopyModuleLibrary& dependency : params._dependencyLibraries )
+            {
+                _copiedDependencyNames.push_back( string{ dependency._moduleName } );
+            }
             ++inoutSerials._libraryNameGeneration;
             inoutLibraryName._current = ModuleShadowCopy::makeCopyName( params._moduleName, inoutSerials._libraryNameGeneration );
             outShadowPath             = _folder.join( "Shadow" ).join( inoutLibraryName._current ).appendSuffix( ".bin" );
@@ -72,6 +79,7 @@ namespace
 
     private:
         AbsolutePath                  _folder;
+        vector<string>&               _copiedDependencyNames; ///< 마지막 복사본이 이름을 바꿀 의존(`ShadowCopyParams::_dependencyLibraries`)
         unordered_map<string, uint32> _openCountMap;
     };
 
@@ -142,6 +150,7 @@ namespace
         AbsolutePath               _folder;
         string                     _baseText;
         vector<string>             _events;
+        vector<string>             _copiedDependencyNames;
         ProbeClient                _baseClient;
         ProbeClient                _userClient;
         FileChangeWatcher          _fileWatch;
@@ -155,10 +164,11 @@ namespace
             : _folder{ test::makeScratchPath( "ReloadCascade" ) }
             , _baseText{ "base" }
             , _events{}
+            , _copiedDependencyNames{}
             , _baseClient{ "Base", _events }
             , _userClient{ "User", _events }
             , _fileWatch{}
-            , _manager{ _fileWatch, ModuleOpenMode::ShadowCopy, make_unique<ProbeImageSource>( _folder ) }
+            , _manager{ _fileWatch, ModuleOpenMode::ShadowCopy, make_unique<ProbeImageSource>( _folder, _copiedDependencyNames ) }
             , _tracker{ requireTracker() }
             , _flushSubscription{ _manager.registerFlushWorkers( SW_DELEGATE_FUNCTION( ModuleHotReloadManager::FlushWorkersDelegate, flushNothing ) ) }
             , _baseSubscription{}
@@ -221,6 +231,19 @@ SW_TEST_CASE( ModuleHotReloadCascadeTest, DependentsMoveToTheNewImages )
     SW_EXPECT_EQUAL( 1u, fixture._manager.getCompletedReloadCount() );
     SW_EXPECT_EQUAL( 1u, fixture._manager.getFinishedReloadCount() );
     SW_EXPECT_FALSE( fixture._tracker.isStale( HotReloadType::Module, kBaseModule ) );
+}
+
+/**
+ * @brief [ModuleHotReloadCascadeTest] 직접 의존만 적어 등록한 모듈의 복사본도 의존의 의존까지 이름을 바꿀 의존으로 받는다
+ * @details 결함: 바탕 키트를 상속한 규칙 키트의 클라이언트가 바탕 키트를 import 했는데, 매니페스트에 없다고 복사본을 거절해 기동이 멈췄다.
+ */
+SW_TEST_CASE( ModuleHotReloadCascadeTest, DependenciesOfDependenciesAreDependencies )
+{
+    CascadeFixture fixture;
+    SW_REQUIRE_TRUE( FileUtil::writeFile( ProbeImageSource::makeModulePath( fixture._folder, kLeafModule ), "leaf" ).has_value() );
+    SW_REQUIRE_TRUE( fixture._manager.registerModule( kLeafModule, { kUserModule } ) );
+    const vector<string> expectedList{ kUserModule, kBaseModule };
+    SW_EXPECT_TRUE( fixture._copiedDependencyNames == expectedList );
 }
 
 /**

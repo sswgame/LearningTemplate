@@ -99,7 +99,7 @@ namespace sw
          * @brief 모듈을 등록하고 섀도 복사본으로 로드합니다.
          * @details 공용 모듈(`loadSharedModule` 로 올린 것)은 거절합니다 — 키트 · 게임보다 오래 산다는 전제를 지키는 단 한 곳입니다.
          * @param moduleName DLL/SO 기본 이름(확장자 없음)
-         * @param dependsOnList 이 모듈이 의존하는 모듈 이름(먼저 로드됩니다)
+         * @param dependsOnList 이 모듈이 직접 의존하는 모듈 이름입니다. 먼저 등록해 둔다 — 그 의존의 의존까지 여기서 펼쳐 이 모듈의 의존으로 적는다
          */
         [[nodiscard]] bool registerModule( string_view moduleName, const vector<string>& dependsOnList = {} );
 
@@ -226,7 +226,7 @@ namespace sw
         {
             DelegateSlot<IReloadableModuleClient*> _client; ///< 모듈 주인 창구(비면 교체만 하고 아무도 부르지 않는다 — 에디터 확장). 리로드의 새 인스턴스가 옛 것보다 먼저 걸어 `rebind` 로 건다
             string                                 _moduleName;
-            vector<string>                         _dependsOnList; ///< 의존 모듈 이름. 로드 전에 둔다(섀도 복사본이 의존의 import 를 지금 이름으로 바꿀 때 읽는다)
+            vector<string>                         _dependsOnList; ///< 의존 모듈 이름(의존의 의존까지). 로드 전에 둔다(섀도 복사본이 의존의 import 를 지금 이름으로 바꿀 때 읽는다)
             AbsolutePath                           _originalModulePath;
             AbsolutePath                           _tempModulePath;
             ShadowLibraryNameState                 _libraryName;
