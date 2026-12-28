@@ -34,9 +34,8 @@ namespace sw
         static void executeDecalPass( const ViewPassExecuteContext& input )
         {
             FrameRecorder& recorder = input._recorder;
-            // DBuffer 데칼이다(언리얼 DBuffer). 깊이 프리패스 뒤 · 베이스 패스 앞에 DBufferA · B · C 를 지우고(클리어 (0, 0, 0, 1) = 덮지 않음) 데칼마다 상자 뒷면을 그려 프리멀티플라이로 쌓는다.
-            // 데칼이 없는 뷰 · 표면 값 보기는 뷰 패스 고르기가 이 패스를 빼고 출력도 없다(베이스 패스가 걸지 않는다). 여기 온 뒤에는 PSO 가 없어도 지우기는 한다 —
-            // 출력이 있는데 지우지 않으면 베이스 패스가 지난 프레임 값을 섞는다.
+            // 깊이 프리패스 뒤 · 베이스 패스 앞이고, 클리어 (0, 0, 0, 1) 은 "덮지 않음" 이다. 뷰 패스 고르기가 이 패스를 뺀 뷰는 출력도 없다(베이스 패스가 걸지 않는다).
+            // 여기 온 뒤에는 PSO 가 없어도 지우기는 한다 — 출력이 있는데 지우지 않으면 베이스 패스가 지난 프레임 값을 섞는다.
             const RHIPipelineStateHandle                    pso     = recorder._psoManager.getPassPSO( input._passDesc );
             const vector<FrameRenderState::FrameDecalDraw>& decals  = recorder._state._frameDecalDraws;
             FramePassContext&                               context = input._context;

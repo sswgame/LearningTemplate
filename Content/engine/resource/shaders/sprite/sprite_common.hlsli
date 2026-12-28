@@ -1,8 +1,8 @@
 // shader-syntax-check: not-standalone — 진입점이 material_shader.hlsli 와 머티리얼 칸을 먼저 둔 뒤 include 한다
 /**
- * sprite_common.hlsli — 2D 스프라이트 셰이더 둘(sprite_2d.hlsl · sprite_2d_lit.hlsl)이 함께 쓰는 픽셀 스냅 훅 · 아틀라스 프레임 UV · 텍스처 읽기.
+ * sprite_common.hlsli — 스프라이트 셰이더(sprite_2d.hlsl · sprite_2d_lit.hlsl · sprite_3d_lit.hlsl)가 함께 쓰는 픽셀 스냅 훅 · 아틀라스 프레임 UV · 텍스처 읽기.
  *
- * 두 셰이더는 머티리얼 칸 `_uvRect` · `_pointFilter` 와 사용자 보간 칸 `_frameUV` 를 같은 이름으로 둔다. material_shader.hlsli 뒤에 include 한다.
+ * 그 셰이더들은 머티리얼 칸 `_uvRect` · `_pointFilter` 와 사용자 보간 칸 `_frameUV` 를 같은 이름으로 둔다. material_shader.hlsli 뒤에 include 한다.
  */
 
 #ifndef SW_ENGINE_SPRITECOMMON_HLSLI

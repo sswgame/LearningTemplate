@@ -31,7 +31,7 @@
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
 
-// 캐시의 내부 상태(`MaterialCache::Impl`)다 — 이 파일만 쓴다(옛 핫 리로드 파일과 나눠 쓰던 헤더를 합쳤다).
+// 캐시의 내부 상태(`MaterialCache::Impl`)다 — 이 파일만 쓴다.
 namespace sw
 {
     struct MaterialCache::Impl

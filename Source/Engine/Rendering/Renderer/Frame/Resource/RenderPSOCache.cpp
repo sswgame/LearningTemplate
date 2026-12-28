@@ -31,7 +31,7 @@ namespace sw
         unordered_map<RHIPipelineStateHandle, const ShaderBindingLayout*> _psoLayoutMap SW_GUARDED_BY( _layoutMutex );
         unordered_map<RHIPipelineStateHandle, RHIPipelineStateDesc> _psoDescMap         SW_GUARDED_BY( _layoutMutex );
         mutable shared_mutex                                                            _layoutMutex; ///< 기록 워커들이 배치마다 조회만 한다 — 공유 잠금(언리얼 PSO 캐시의 `FRWLock`)
-        /// @brief 엔진이 만들어 둔 패스별 PSO 입니다. 키가 enum 이라 조회에 문자열을 만들지 않습니다.
+        /// @brief 엔진이 만들어 둔 패스별 PSO 입니다(키 = 패스 종류 이름).
         unordered_map<hashed_string, PassPSOEntry> _enginePSOMap;
         /// @brief 주 출력에 그리는 패스의 PSO 를 대상 렌더 타깃 포맷별로 둡니다(키 = makeOutputPSOKey). 백버퍼와 에디터 뷰 RT 는 포맷이 다를 수 있습니다.
         unordered_map<uint64, RHIPipelineState> _outputPSOMap;

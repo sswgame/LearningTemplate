@@ -32,7 +32,7 @@ float4 computePostProcessMaterial( PixelContext context )
         {
             const float2 offset = float2( float( tapIndex % 4u ), float( tapIndex / 4u ) ) * direction * texelStep;
             const float3 color  = PassTexture::sampleSourceLevelZero( context._uv + offset ).rgb;
-            const float  luma   = dot( color, float3( 0.2126f, 0.7152f, 0.0722f ) );
+            const float  luma   = dot( color, kLuminanceWeights );
             sum += color;
             lumaSum += luma;
             lumaSquareSum += luma * luma;

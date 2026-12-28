@@ -28,8 +28,7 @@ namespace sw
         static void executeTransparentPass( const ViewPassExecuteContext& input )
         {
             FrameRecorder& recorder = input._recorder;
-            // 타깃은 선언한 컬러 출력이다. 원본 색 입력(SourceColor 역할)을 다른 첨부로 선언했으면 그 위에 섞도록 먼저 복사한다
-            // — 옛 코드는 타깃 이름이 TransparentColor 일 때 LitColor · SceneColor 이름으로 원본을 짐작했다.
+            // 타깃은 선언한 컬러 출력이다. 원본 색 입력(SourceColor 역할)을 다른 첨부로 선언했으면 그 위에 섞도록 먼저 복사한다.
             FramePassContext&    context     = input._context;
             const hashed_string& colorTarget = input._declaredColors[0]._attachment;
             for ( const RenderGraphPassDesc::ResolvedAttachment& sourceInput : input._passDesc._resolvedInputs )

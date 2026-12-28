@@ -1,7 +1,8 @@
 /**
  * sprite_2d.hlsl — 2D 스프라이트(유니티 Sprite-Unlit-Default). 텍스처 × 머티리얼 색 × 정점 색 × 인스턴스 색을 조명 없이 그린다.
  *
- * 머티리얼 셰이더 뼈대(material_shader.hlsli · material_shader_main.hlsli)의 사용자다. 이 파일은 사용자 보간 칸 · 표면 훅만 정의하고, 픽셀 스냅 · 프레임 UV · 텍스처 읽기는 sprite_common.hlsli 가 sprite_2d_lit.hlsl 과 함께 쓴다.
+ * 머티리얼 셰이더 뼈대(material_shader.hlsli · material_shader_main.hlsli)의 사용자다. 이 파일은 표면 훅만 정의한다. 사용자 보간 칸은 sprite_frame_varyings.hlsli 를 sprite_3d_lit.hlsl 과,
+ * 픽셀 스냅 · 프레임 UV · 텍스처 읽기는 sprite_common.hlsli 를 sprite_2d_lit.hlsl 과도 함께 쓴다.
  * 스프라이트 머티리얼은 MATERIAL_VERTEX_DEFORM(픽셀 스냅이 오프셋이다) · MATERIAL_BLEND_TRANSLUCENT(알파를 쓴다)를 가진다.
  */
 #include "lighting/lighting.hlsli"
@@ -31,26 +32,7 @@ SW_MATERIAL_END
 
 // 훅 선택(material_shader.hlsli) — 조명 없음. 정점이 만든 UV(아틀라스 프레임) · 색(인스턴스 색)을 사용자 보간 칸으로 넘긴다. 머티리얼은 픽셀에서만 읽는다.
 #define SW_MATERIAL_UNLIT
-#define SW_MATERIAL_CUSTOM_VARYINGS
-struct MaterialVaryings
-{
-    float2 _frameUV   : TEXCOORD8;  // 인스턴스의 UV 사각형(아틀라스 프레임)이 들어간 UV
-    float4 _tinted    : TEXCOORD9;  // 정점 색 × 인스턴스 색
-    float4 _flash     : TEXCOORD10; // 인스턴스 사용자 값 1(타격 번쩍임)
-    float4 _frameRect : TEXCOORD11;
-};
-#include "material/material_shader.hlsli"
-#include "sprite/sprite_common.hlsli"
-
-MaterialVaryings computeMaterialVaryings( VertexContext context )
-{
-    MaterialVaryings varyings;
-    varyings._frameUV   = SpriteFrame::computeFrameUV( context );
-    varyings._tinted    = SpriteFrame::computeTint( context );
-    varyings._flash     = context._instance.getCustomData( 1u );
-    varyings._frameRect = context._instance.computeUVRect();
-    return varyings;
-}
+#include "sprite/sprite_frame_varyings.hlsli"
 
 MaterialSurface computeMaterialSurface( PixelContext context )
 {

@@ -55,7 +55,7 @@ namespace sw
 
     bool CookedShaderBytecodeProvider::isCurrent( const ShaderCompileResult& /*result*/, const ShaderCompileDesc& /*desc*/ ) const
     {
-        // 팩은 실행 중 바뀌지 않는다 - 넣은 항목은 늘 맞다(예전에는 소스 경로가 없어 지문이 0 이라 한 번도 맞지 않고 매번 팩을 다시 읽었다).
+        // 팩은 실행 중 바뀌지 않는다 - 넣은 항목은 늘 맞다.
         return true;
     }
 

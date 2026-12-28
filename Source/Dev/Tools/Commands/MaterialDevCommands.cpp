@@ -90,15 +90,12 @@ namespace sw
             /** @brief `matparam <경로> <이름> <x> [y] [z] [w]` — 묶음의 값을 바꿉니다. 시나리오가 런타임 변경을 확인할 때 쓴다. */
             static DevCommandResult runSetValue( const vector<string>& arguments )
             {
-                float4 value{};
+                float4         value{};
+                float32* const componentList[]{ &value._x, &value._y, &value._z, &value._w }; // 값이 넷을 넘으면 사용법 글의 개수 검사가 막는다
                 for ( size_t index = 2; index < arguments.size(); ++index )
                 {
-                    float32 component{ 0.0f };
-                    if ( StringUtil::parseFloat( arguments[index], component ) == false )
+                    if ( StringUtil::parseFloat( arguments[index], *componentList[index - 2] ) == false )
                         return DevCommandFailure::makeFormat( "not a number: %#", arguments[index] );
-                    ( index == 2 ? value._x : index == 3 ? value._y
-                                          : index == 4   ? value._z
-                                                         : value._w ) = component;
                 }
                 const expected<string, DevCommandFailure> collectionPath = DevCommandRegistrySubsystem::readAssetArgument( arguments[0] );
                 if ( collectionPath.has_value() == false )

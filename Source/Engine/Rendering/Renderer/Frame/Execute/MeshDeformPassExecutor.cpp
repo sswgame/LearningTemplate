@@ -84,7 +84,9 @@ namespace sw
             const MeshMorphDiagMode       morphDiag    = recorder._state._settings._meshMorphDebugMode;
             if ( recorder._pDevice == nullptr || recorder.canRunGPUDeform( morphDiag ) == false )
                 return;
-            if ( recorder._state._deform._meshMorphPool.isDispatchable() == false )
+            FrameMeshDeformState& deform = recorder._state._deform;
+            GPUDeformPool&        pool   = deform._meshMorphPool;
+            if ( pool.isDispatchable() == false )
                 return;
 
             // 진단 SkipDispatch: 컴퓨트를 돌리지 않는다 — 결과 버퍼는 준비 단계가 레스트로 채웠다(`uploadRestAsMorphResult`).
@@ -92,8 +94,8 @@ namespace sw
                 return;
 
             const ComputePipeline   morphPipeline    = recorder._psoManager.getComputePSO( "MeshMorph" );
-            const RHIBufferSRVIndex programSRV       = recorder._state._deform._meshMorphPool.getDeformProgramBuffer()._srv;
-            const bool              bMissingResource = morphPipeline.isValid() == false || recorder._state._deform._meshMorphCb.isValid() == false || programSRV == kInvalidDescriptorIndex;
+            const RHIBufferSRVIndex programSRV       = pool.getDeformProgramBuffer()._srv;
+            const bool              bMissingResource = morphPipeline.isValid() == false || deform._meshMorphCb.isValid() == false || programSRV == kInvalidDescriptorIndex;
             if ( bMissingResource )
                 return;
 
@@ -101,17 +103,17 @@ namespace sw
             morphParams._time        = recorder._state.getAnimationTime();
             morphParams._amplitude   = kMeshMorphAmplitude;
             morphParams._frequency   = kMeshMorphFrequency;
-            morphParams._vertexCount = recorder._state._deform._meshMorphPool.getMorphVertexCount();
+            morphParams._vertexCount = pool.getMorphVertexCount();
             // 쓰기 앞 UAV · 드로우 앞 셰이더 읽기는 그래프가 낸다(`DeformVertices` — `beginFrame` 이 등록했다). 정점 셰이더가 이 버퍼를 읽으므로 전이가 빠지면
             // DX12 와 Vulkan 에서 조용히 예전 값이 나온다 — 선언 · 등록이 없으면 디스패치하지 않는다(오류는 문맥이 남겼다).
             if ( morphParams._vertexCount == 0 || graphContext.getBuffer( RenderGraphBufferUAV{ FrameGraphResource::deformVertices() } ) == nullptr )
                 return;
-            recorder._state._deform._meshMorphCb.update( cmd, &morphParams, sizeof( morphParams ) );
+            deform._meshMorphCb.update( cmd, &morphParams, sizeof( morphParams ) );
             ComputeShaderParameters<MeshMorphShader> parameters;
-            parameters._morphParams    = recorder._state._deform._meshMorphCb._index;
-            parameters._restVertices   = recorder._state._deform._meshMorphPool.getRestBuffer()._srv;
+            parameters._morphParams    = deform._meshMorphCb._index;
+            parameters._restVertices   = pool.getRestBuffer()._srv;
             parameters._deformPrograms = programSRV; // 칸 표 + 변형 프로그램
-            parameters._morphVertices  = recorder._state._deform._meshMorphPool.getMorphBuffer()._uav;
+            parameters._morphVertices  = pool.getMorphBuffer()._uav;
             if ( parameters.apply( cmd, morphPipeline ) )
                 cmd.dispatchThreads( morphParams._vertexCount, 1, 1 );
         }
@@ -129,33 +131,34 @@ namespace sw
             const bool bSkipMorphSkinning = recorder.canRunGPUDeform( morphDiag ) == false || morphDiag == MeshMorphDiagMode::SkipDispatch;
             if ( bSkipMorphSkinning )
                 return;
-            if ( recorder._state._deform._meshMorphPool.isSkinDispatchable() == false )
+            FrameMeshDeformState& deform = recorder._state._deform;
+            GPUDeformPool&        pool   = deform._meshMorphPool;
+            if ( pool.isSkinDispatchable() == false )
                 return;
             const ComputePipeline skinPipeline = recorder._psoManager.getComputePSO( "MeshSkin" );
             // 모프와 같은 결과 버퍼의 뒤 구간에 쓴다 — 전이와 모프 뒤 UAV 배리어(같은 이름의 UAV 연속)는 그래프가 낸다.
-            const bool bNoSkinPipeline = skinPipeline.isValid() == false || recorder._state._deform._meshSkinCb.isValid() == false;
+            const bool bNoSkinPipeline = skinPipeline.isValid() == false || deform._meshSkinCb.isValid() == false;
             if ( bNoSkinPipeline || graphContext.getBuffer( RenderGraphBufferUAV{ FrameGraphResource::deformVertices() } ) == nullptr )
                 return;
 
             GPUSkinParams skinParams{};
-            skinParams._skinVertexBase = recorder._state._deform._meshMorphPool.getSkinVertexBase() + recorder._state._deform._meshMorphPool.getSkinCurrentShift(); // 이번 벌
-
-            skinParams._skinVertexCount   = recorder._state._deform._meshMorphPool.getSkinVertexCount();
-            skinParams._skinBoneCount     = recorder._state._deform._meshMorphPool.getSkinBoneCount();
-            skinParams._skinInstanceCount = recorder._state._deform._meshMorphPool.getSkinInstanceCount();
-            recorder._state._deform._meshSkinCb.update( cmd, &skinParams, sizeof( skinParams ) );
+            skinParams._skinVertexBase    = pool.getSkinVertexBase() + pool.getSkinCurrentShift(); // 이번 벌
+            skinParams._skinVertexCount   = pool.getSkinVertexCount();
+            skinParams._skinBoneCount     = pool.getSkinBoneCount();
+            skinParams._skinInstanceCount = pool.getSkinInstanceCount();
+            deform._meshSkinCb.update( cmd, &skinParams, sizeof( skinParams ) );
 
             ComputeShaderParameters<MeshSkinShader> parameters;
-            parameters._skinParams    = recorder._state._deform._meshSkinCb._index;
-            parameters._restVertices  = recorder._state._deform._meshMorphPool.getSkinRestBuffer()._srv; // 원본 레스트
-            parameters._skinWeights   = recorder._state._deform._meshMorphPool.getSkinWeightBuffer()._srv;
-            parameters._skinPalette   = recorder._state._deform._meshMorphPool.getSkinPaletteBuffer()._srv;
-            parameters._skinInstances = recorder._state._deform._meshMorphPool.getSkinInstanceBuffer()._srv;
-            parameters._morphVertices = recorder._state._deform._meshMorphPool.getMorphBuffer()._uav;
+            parameters._skinParams    = deform._meshSkinCb._index;
+            parameters._restVertices  = pool.getSkinRestBuffer()._srv; // 원본 레스트
+            parameters._skinWeights   = pool.getSkinWeightBuffer()._srv;
+            parameters._skinPalette   = pool.getSkinPaletteBuffer()._srv;
+            parameters._skinInstances = pool.getSkinInstanceBuffer()._srv;
+            parameters._morphVertices = pool.getMorphBuffer()._uav;
             if ( parameters.apply( cmd, skinPipeline ) == false )
                 return;
             cmd.dispatchThreads( skinParams._skinVertexCount, 1, 1 );
-            recorder._state._deform._meshMorphPool.markSkinDispatched();
+            pool.markSkinDispatched();
         }
     };
 
