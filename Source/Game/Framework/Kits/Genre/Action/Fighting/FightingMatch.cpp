@@ -930,15 +930,11 @@ namespace sw
         const bool bKnownPlayer = 0 <= player && player < kPlayerCount && _fighters[player]._pDef != nullptr;
         if ( bKnownPlayer == false || _fighters[player]._pDef->isStyleFighter() == false )
             return false;
-        const vector<MoveComboDef>& styles = _fighters[player]._pDef->_weapons;
-        for ( size_t index = 0; index < styles.size(); ++index )
-        {
-            if ( styles[index]._id != styleID )
-                continue;
-            _fighters[player]._weaponIndex = static_cast<int32>( index );
-            return true;
-        }
-        return false;
+        const optional<int32> styleIndex = VectorUtil::findIndexBy<&MoveComboDef::_id, int32>( _fighters[player]._pDef->_weapons, styleID );
+        if ( styleIndex.has_value() == false )
+            return false;
+        _fighters[player]._weaponIndex = *styleIndex;
+        return true;
     }
 
     // ------------------------------------------------------------------------------

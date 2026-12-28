@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/Action/Fighting/FightingMatchSetup.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/DeterministicRandom32.h"
 
 #include "Game/Framework/Kits/Genre/Action/Fighting/FighterCatalog.h"
@@ -160,14 +161,7 @@ namespace sw
     const MoveComboDef* FightingMatchSetup::findStyle( const hashed_string& id ) const
     {
         const FighterDef* const pFighter = _styleDraft.has_value() ? findFighter( _styleTeam ) : nullptr;
-        if ( pFighter == nullptr )
-            return nullptr;
-        for ( const MoveComboDef& style : pFighter->_weapons )
-        {
-            if ( style._id == id )
-                return &style;
-        }
-        return nullptr;
+        return pFighter != nullptr ? VectorUtil::findBy<&MoveComboDef::_id>( pFighter->_weapons, id ) : nullptr;
     }
 
     const vector<hashed_string>& FightingMatchSetup::getChoices() const
