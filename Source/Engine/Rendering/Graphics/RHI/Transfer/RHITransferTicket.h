@@ -58,7 +58,7 @@ namespace sw
         [[nodiscard]] static constexpr RHITransferSubmit makeRejected() noexcept { return RHITransferSubmit{ RHISubmitResult::Rejected, RHITransferTicket{} }; }
         /**
          * @brief 스테이징 할당이 `Accepted` 가 아닐 때 그 결과를 제출 결과로 옮깁니다. `Busy` 는 `makeBusy()`, 나머지는 `makeRejected()` 입니다.
-         * @details 다섯 백엔드가 `allocateStagingSpan` 의 결과를 이 한 함수로 옮긴다. `Accepted` 는 티켓이 필요해 부르는 쪽이 시리얼로 만든다(`RHITransferSerials::makeAccepted`) —
+         * @details 링을 쓰는 백엔드(DX12 · Vulkan · GL)가 `allocateStagingSpan` 의 결과를 이 한 함수로 옮긴다. `Accepted` 는 티켓이 필요해 부르는 쪽이 시리얼로 만든다(`RHITransferSerials::makeAccepted`) —
          *          `Accepted` 를 넘기면 Debug 에서 단언이 걸리고 `makeRejected()` 를 돌려준다(티켓 없는 `Accepted` 가 호출자에게 새지 않는다).
          */
         [[nodiscard]] static RHITransferSubmit fromUnaccepted( RHISubmitResult result ) noexcept

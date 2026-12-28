@@ -30,7 +30,7 @@ namespace sw
             placement._offset = MathUtil::align( cursor, alignment );
             if ( bHasBuffer && capacity >= placement._offset + sizeBytes )
                 return placement;
-            // 새 용량은 지금 자리까지 포함한 필요량으로 잡는다(이전 두 백엔드와 같은 계산).
+            // 새 용량은 지금 자리까지 포함한 필요량으로 잡는다.
             placement._newCapacity = MathUtil::align( ( placement._offset + sizeBytes ) * kGrowthFactor, kGranularity );
             return placement;
         }

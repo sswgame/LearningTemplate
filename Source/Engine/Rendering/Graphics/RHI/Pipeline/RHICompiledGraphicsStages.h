@@ -41,12 +41,11 @@ namespace sw
      */
     struct SW_API RHICompiledGraphicsStages
     {
-        RHICompiledShaderStage _vertex;                ///< 비면 그래픽스 경로가 없는 서술체(컴퓨트만)다
+        RHICompiledShaderStage _vertex;                ///< 늘 차 있다(앞단이 정점 셰이더 없는 서술체를 거절한다)
         RHICompiledShaderStage _pixel;                 ///< 서술체에 픽셀 경로가 없으면 비었다(깊이 전용)
         RHICompiledShaderStage _geometry;              ///< 서술체에 지오메트리 진입점이 없으면 비었다
         RHICompiledShaderStage _hull;                  ///< 서술체에 헐 · 도메인 진입점이 없으면 비었다(`_domain` 과 함께 차 있다)
         RHICompiledShaderStage _domain;                ///< `_hull` 과 같다
-        RHICompiledShaderStage _compute;               ///< 서술체가 컴퓨트 경로를 들었을 때만(DX11 이 그래픽스 레코드에 함께 단다)
         RHIPipelineStateDesc   _desc;                  ///< 이 스테이지를 지은 서술체(`IRHIDevice::compilePipelineStages` 가 싣는다). 생성은 이것만 읽어 다른 서술과 짝지을 수 없다
         uint32                 _renderTargetCount;     ///< 파이프라인이 선언할 컬러 RT 수(`RHIGraphicsStageShape::_renderTargetCount` — 뎁스 전용이면 0, 그 밖엔 1 이상)
         uint32                 _consumedAttributeMask; ///< 정점 셰이더가 실제로 읽는 정점 속성 비트(`RHIShaderRequest::computeConsumedVertexAttributeMask`)

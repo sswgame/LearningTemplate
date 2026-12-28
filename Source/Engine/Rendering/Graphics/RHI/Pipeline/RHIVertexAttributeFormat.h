@@ -77,7 +77,7 @@ namespace sw
          * @brief 인스턴스 슬롯 스트림이 바인딩되는 정점 버퍼 슬롯입니다. 원소는 uint 하나이고, 그 드로우 인스턴스의 전역 인스턴스 위치입니다.
          * @details 씬 드로우는 인스턴스마다 자기 위치(가시 목록 슬롯)를 알아야 인스턴스 버퍼를 읽을 수 있다. 배치마다 루트 상수로
          *          시작 오프셋을 실으면 같은 PSO 의 배치들을 멀티 드로우 하나로 낼 수 없다. 그래서 슬롯 1 에 `0,1,2,…` 스트림을
-         *          인스턴스 스텝으로 바인딩하고 간접 인자의 startInstance 를 배치 시작으로 둔다. 그러면 입력 어셈블러가 네 API 모두에서
+         *          인스턴스 스텝으로 바인딩하고 간접 인자의 startInstance 를 배치 시작으로 둔다. 그러면 입력 어셈블러가 다섯 API 모두에서
          *          `startInstance + i` 번째 원소를 읽는다.
          *          SV_InstanceID 가 startInstance 를 포함하는지는 API 마다 다르므로 여기에 기대지 않는다. 언리얼 D3D11 경로의
          *          인스턴스 ID 스트림에 해당한다.
@@ -119,8 +119,8 @@ namespace sw
             { "SW_INSTANCESLOT", 5, RHIVertexAttributeFormat::Uint1, 0, kInstanceSlotStreamSlot, SW_TRUE },
         };
         /// @brief 정점 속성 수입니다(두 표가 같다). 백엔드가 배열 크기를 직접 세지 않도록 함께 둡니다.
-        inline constexpr uint32 kVertexAttributeCount = static_cast<uint32>( sizeof( packedMeshVertexAttributes ) / sizeof( packedMeshVertexAttributes[0] ) );
-        static_assert( kVertexAttributeCount == sizeof( highPrecisionMeshVertexAttributes ) / sizeof( highPrecisionMeshVertexAttributes[0] ), "the two mesh vertex tables must list the same attributes" );
+        inline constexpr uint32 kVertexAttributeCount = static_cast<uint32>( SW_COUNT_OF( packedMeshVertexAttributes ) );
+        static_assert( kVertexAttributeCount == SW_COUNT_OF( highPrecisionMeshVertexAttributes ), "the two mesh vertex tables must list the same attributes" );
 
         /** @brief 메시 정점 형식마다의 속성 표 · 원소 크기를 줍니다. */
         struct MeshVertexTable
@@ -140,7 +140,11 @@ namespace sw
             /** @brief 정점 버퍼 슬롯 하나의 원소 크기(바이트)입니다. 속성 슬롯은 메시 정점 형식이 정한다. */
             static constexpr uint32 getVertexSlotStride( MeshVertexFormat format, uint32 slot )
             {
-                return slot == kMeshPositionSlot ? kMeshPositionStride : ( slot == kInstanceSlotStreamSlot ? kInstanceSlotStreamStride : getMeshAttributeStride( format ) );
+                if ( slot == kMeshPositionSlot )
+                    return kMeshPositionStride;
+                if ( slot == kInstanceSlotStreamSlot )
+                    return kInstanceSlotStreamStride;
+                return getMeshAttributeStride( format );
             }
 
             static constexpr bool isAligned()

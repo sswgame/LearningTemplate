@@ -82,6 +82,11 @@ namespace sw
             { StencilOp::IncrementWrap,     D3D12_STENCIL_OP_INCR},
             { StencilOp::DecrementWrap,     D3D12_STENCIL_OP_DECR},
         } );
+        static constexpr auto kCullModes  = EnumArray<CullMode, D3D12_CULL_MODE>::makeKeyed( {
+            { CullMode::None,  D3D12_CULL_MODE_NONE},
+            {CullMode::Front, D3D12_CULL_MODE_FRONT},
+            { CullMode::Back,  D3D12_CULL_MODE_BACK},
+        } );
 
         template <typename TDxEnum>
         static TDxEnum toBlend( BlendFactor factor )
@@ -112,9 +117,8 @@ namespace sw
         static void fillRasterizer( const RenderState& state, TDxRasterizer& outValue )
         {
             const D3D12_FILL_MODE fillMode = state._fillMode == FillMode::Wireframe ? D3D12_FILL_MODE_WIREFRAME : D3D12_FILL_MODE_SOLID;
-            const D3D12_CULL_MODE cullMode = state._cullMode == CullMode::Front ? D3D12_CULL_MODE_FRONT : ( state._cullMode == CullMode::Back ? D3D12_CULL_MODE_BACK : D3D12_CULL_MODE_NONE );
             outValue.FillMode              = static_cast<decltype( outValue.FillMode )>( fillMode );
-            outValue.CullMode              = static_cast<decltype( outValue.CullMode )>( cullMode );
+            outValue.CullMode              = static_cast<decltype( outValue.CullMode )>( kCullModes[state._cullMode] );
             outValue.FrontCounterClockwise = state._frontFace == FrontFace::CounterClockwise ? TRUE : FALSE;
             // 기본은 가까운 · 먼 평면에서 자른다(Vulkan depthClampEnable 끔 · GL GL_DEPTH_CLAMP 끔과 같다). D3D12 서술의 0 기본값은 자르지 않는다.
             outValue.DepthClipEnable      = state._bEnableDepthClip != SW_FALSE ? TRUE : FALSE;

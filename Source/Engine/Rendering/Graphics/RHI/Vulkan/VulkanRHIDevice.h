@@ -241,7 +241,7 @@ namespace sw
             caps._bLazilyAllocatedMemory       = _bLazilyAllocatedMemory;
             caps._bFragmentShadingRate         = _bFragmentShadingRate;
             caps._bRasterOrderAttachmentAccess = _bRasterOrderAttachmentAccess;
-            caps._bNativeBindless              = hasTextureSet() ? 1u : 0u;
+            caps._bNativeBindless              = hasTextureSet() ? SW_TRUE : SW_FALSE;
             caps._bWireframeFill               = _bFillModeNonSolid;
             caps._bMaterialTessellation        = _bTessellationShader != 0 ? SW_TRUE : SW_FALSE;
             caps._bGeometryStage               = _bGeometryShader != 0 ? SW_TRUE : SW_FALSE;
@@ -869,8 +869,8 @@ namespace sw
         [[nodiscard]] bool initializeTransfers( const RHIDeviceDesc& desc );
         /** @brief 남은 전송 작업, 전송을 기다리던 해제, 링, 풀을 놓습니다. GPU 가 쉰 뒤(종료 2단계 뒤)에 부릅니다. */
         void shutdownTransfers();
-        /** @brief @p ring 에 @p capacityBytes 의 호스트 가시 버퍼를 만들어 영속 매핑하고 메모리 추적기의 Staging 항목에 올립니다. 단독 상한은 @p soloMaxBytes 입니다. */
-        [[nodiscard]] bool createStagingRing( VulkanStagingRing& ring, uint64 capacityBytes, uint64 soloMaxBytes, uint32 usageFlags, const utf8* pName );
+        /** @brief @p ring 에 @p capacityBytes 의 호스트 가시 버퍼를 만들어 영속 매핑하고 메모리 추적기의 Staging 항목에 올립니다. 단독 상한은 @p dedicatedMaxBytes 입니다. */
+        [[nodiscard]] bool createStagingRing( VulkanStagingRing& ring, uint64 capacityBytes, uint64 dedicatedMaxBytes, uint32 usageFlags, const utf8* pName );
         /** @brief 링 버퍼와 단독 버퍼를 놓고 구간 할당기를 비웁니다. 없는 링이면 아무것도 하지 않습니다. */
         void destroyStagingRing( VulkanStagingRing& ring );
         /**
@@ -888,7 +888,7 @@ namespace sw
          */
         [[nodiscard]] RHISubmitResult allocateStagingSpan( VulkanStagingRing& ring, uint64 sizeBytes, uint32 usageFlags, const utf8* pCaller, RHIStagingSpan& outSpan );
         /** @brief 할당기가 단독 구간을 돌려받았으면(`hasLiveDedicated` 거짓) @p ring 의 단독 버퍼를 지웁니다. `retireFinishedTransfers` 가 부릅니다. */
-        void destroyIdleSoloBuffer( VulkanStagingRing& ring );
+        void destroyIdleDedicatedBuffer( VulkanStagingRing& ring );
         /**
          * @brief 놀고 있는 전송 작업을 꺼내(없으면 만들어) 기록을 시작합니다.
          * @param bCopyQueue 참이면 복사 큐 작업이다(`_copyQueue` 가 있을 때만). 복사 버퍼와 acquire 버퍼를 함께 연다. 종류마다 놀고 있는 목록이 따로다.

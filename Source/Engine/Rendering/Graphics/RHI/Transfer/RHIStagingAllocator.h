@@ -46,11 +46,11 @@ namespace sw
         /** @brief 요청한 크기입니다. 0 이면 잡지 못한 구간이다. */
         [[nodiscard]] uint64 getSizeBytes() const { return _sizeBytes; }
         /** @brief 링보다 큰 요청이 링 밖에 받은 단독 구간인지 묻습니다 — 백엔드는 이 구간만을 위해 만든 버퍼(크기 `getSizeBytes`)를 쓴다. */
-        [[nodiscard]] bool isDedicated() const { return _bSolo != SW_FALSE; }
+        [[nodiscard]] bool isDedicated() const { return _bDedicated != SW_FALSE; }
 
     private:
         friend class RHIStagingAllocator;
-        RHIStagingSpan( RHIStagingAllocator& allocator, uint32 generation, uint64 offsetBytes, uint64 sizeBytes, bool bSolo );
+        RHIStagingSpan( RHIStagingAllocator& allocator, uint32 generation, uint64 offsetBytes, uint64 sizeBytes, bool bDedicated );
         /** @brief 쥔 것을 놓습니다(돌려주지 않는다 — `unique_ptr::release` 와 같은 뜻). 할당기가 돌려받은 뒤 부른다. */
         void release();
 
@@ -59,7 +59,7 @@ namespace sw
         uint64               _offsetBytes{ 0 };
         uint64               _sizeBytes{ 0 };
         uint32               _generation{ 0 }; ///< 잡을 때 할당기의 세대(`shutdown` · `initialize` 가 올린다)
-        uint8                _bSolo{ SW_FALSE };
+        uint8                _bDedicated{ SW_FALSE };
     };
 
     /** @brief `RHIStagingAllocator::allocate` 의 결과입니다. `RHITransferSerials::classifyStagingAllocation` 한 곳이 `RHISubmitResult` 로 옮깁니다(계약 2, 장치를 잃었으면 모두 `Rejected`). */
@@ -82,9 +82,9 @@ namespace sw
      *          자기 뮤텍스는 잎(leaf)이라 백엔드의 어느 락 안에서나 부른다. 할당과 복사는 GPU 컨텍스트 밖에서 하고, 시리얼은 제출 뒤에 `markSubmitted` 로 붙인다.
      *
      *          링보다 큰 요청 한 장(단독 구간). `initialize` 의 단독 상한이 0 보다 크면, 링 용량보다 크고 상한 이하인 요청은 링에 산 구간이 하나도 없을 때만
-     *          링 밖의 단독 구간(`_bSolo`)으로 받는다. 백엔드는 그 크기의 일회성 버퍼를 만들어 쓰고, 할당기가 구간을 돌려받은 뒤 지운다. 단독 구간이 살아 있는 동안
+     *          링 밖의 단독 구간(`_bDedicated`)으로 받는다. 백엔드는 그 크기의 일회성 버퍼를 만들어 쓰고, 할당기가 구간을 돌려받은 뒤 지운다. 단독 구간이 살아 있는 동안
      *          다른 요청은 모두 `Full` 이다 — 그래서 스테이징 메모리 최고점은 max(링 용량, 가장 큰 한 장)이다. 상한을 넘으면 `TooLarge` 다.
-     *          링이 비지 않아 `Full` 을 받은 단독 요청은 예약을 남겨, 예약 시간(`soloReservation`) 동안 새 링 요청도 `Full` 로 돌려 링이 비게 한다
+     *          링이 비지 않아 `Full` 을 받은 단독 요청은 예약을 남겨, 예약 시간(`dedicatedReservation`) 동안 새 링 요청도 `Full` 로 돌려 링이 비게 한다
      *          (작은 업로드가 끊이지 않아 큰 한 장이 굶는 것을 막는다). 단독 요청이 다시 올 때마다 예약이 연장되고, 다시 오지 않으면(호출자가 포기) 예약이 끝나 링 요청을 다시 받는다.
      */
     REFLECT( DevOnly )
@@ -102,10 +102,10 @@ namespace sw
          * @brief 용량과 정렬 단위, 단독 구간 규칙을 정하고 할당기를 비웁니다.
          * @param capacityBytes 링 전체 크기입니다. 정렬 단위의 배수로 내려 씁니다. 0 이면 모든 할당이 `TooLarge` 입니다.
          * @param alignmentBytes 구간 시작 오프셋의 정렬 단위이자 할당기의 한 칸입니다. 2 의 거듭제곱이어야 하고, 칸 수(`capacityBytes / alignmentBytes`)는 uint32 에 담겨야 합니다.
-         * @param soloMaxBytes 링보다 큰 요청 한 장을 단독 구간으로 받을 상한입니다. 0 이면 단독 구간을 받지 않는다(백엔드가 일회성 버퍼를 만들 수 없을 때).
-         * @param soloReservation `Full` 을 받은 단독 요청이 링 요청을 막는 시간입니다. 0 이면 예약하지 않는다.
+         * @param dedicatedMaxBytes 링보다 큰 요청 한 장을 단독 구간으로 받을 상한입니다. 0 이면 단독 구간을 받지 않는다(백엔드가 일회성 버퍼를 만들 수 없을 때).
+         * @param dedicatedReservation `Full` 을 받은 단독 요청이 링 요청을 막는 시간입니다. 0 이면 예약하지 않는다.
          */
-        void initialize( uint64 capacityBytes, uint64 alignmentBytes, uint64 soloMaxBytes, Duration soloReservation = RHIStagingReservation::kDefaultDuration );
+        void initialize( uint64 capacityBytes, uint64 alignmentBytes, uint64 dedicatedMaxBytes, Duration dedicatedReservation = RHIStagingReservation::kDefaultDuration );
         /** @brief 할당기를 비우고 용량을 0 으로 되돌립니다. 링 메모리를 놓기 전에 부릅니다. */
         void shutdown();
 
@@ -186,8 +186,8 @@ namespace sw
         uint64 _capacityBytes              SW_GUARDED_BY( _mutex );
         uint64 _alignmentBytes             SW_GUARDED_BY( _mutex );
         uint64 _dedicatedMaxBytes          SW_GUARDED_BY( _mutex ); ///< 단독 구간 한 장의 상한. 0 이면 단독 구간을 받지 않는다
-        uint64 _soloSizeBytes              SW_GUARDED_BY( _mutex ); ///< 살아 있는 단독 구간의 크기. 0 이면 없다
-        uint64 _soloSerial                 SW_GUARDED_BY( _mutex ); ///< 단독 구간에 붙인 시리얼. 0 이면 아직 붙이지 않았다
+        uint64 _dedicatedSizeBytes         SW_GUARDED_BY( _mutex ); ///< 살아 있는 단독 구간의 크기. 0 이면 없다
+        uint64 _dedicatedSerial            SW_GUARDED_BY( _mutex ); ///< 단독 구간에 붙인 시리얼. 0 이면 아직 붙이지 않았다
         RHIStagingReservation _reservation SW_GUARDED_BY( _mutex ); ///< `Full` 을 받은 단독 요청이 링 요청을 막는 예약
         /// 아직 돌려받지 않은 구간 수다(시리얼을 붙였지만 워터마크가 아직 지나지 않은 구간과 단독 구간 포함). 테스트가 읽는다.
         PROPERTY( Transient )

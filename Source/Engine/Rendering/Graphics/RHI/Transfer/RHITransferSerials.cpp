@@ -84,5 +84,4 @@ namespace sw
         const uint64 firstUploadSerial = marks._firstSerial.load(); // 첫 업로드만 본다(RHITextureTransferSerials)
         return firstUploadSerial == 0 || isComplete( firstUploadSerial );
     }
-
 } // namespace sw

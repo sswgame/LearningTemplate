@@ -817,7 +817,7 @@ namespace sw
 
     bool OpenGLRHICommandContext::bindIndexedMeshForDraw( uint32& outMode, uint32& outIndexType )
     {
-        // 정점 슬롯은 PSO 가 읽는 것만 건다(다른 드로우 진입점 · 세 백엔드와 같다). 인덱스 버퍼는 VAO 상태라 VAO 를 건 뒤에 건다.
+        // 정점 슬롯은 PSO 가 읽는 것만 건다(다른 드로우 진입점 · 다른 백엔드와 같다). 인덱스 버퍼는 VAO 상태라 VAO 를 건 뒤에 건다.
         if ( bindVertexInputsForDraw( bindDrawPipeline( outMode ) ) == false )
             return false;
         const bool bIndexBound = _bindings._geometry.bindIndexBufferForDraw( _pDevice->getDrawDiagnostics(), [this]( const RHIBufferBinding& binding )

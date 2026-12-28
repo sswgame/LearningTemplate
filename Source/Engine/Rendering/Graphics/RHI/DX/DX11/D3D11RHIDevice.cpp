@@ -774,7 +774,6 @@ namespace sw
 
     void D3D11RHIDevice::releaseSwapChainReferences( D3D11RHISwapChain& swapChain )
     {
-
         // 백버퍼를 가리키는 참조가 하나라도 남아 있으면 ResizeBuffers 가 거부된다
         // (DXGI_ERROR_INVALID_CALL). 참조는 세 군데에 있다: 백버퍼 RTV, Immediate Context 의
         // 바인딩, 그리고 기록이 끝난 커맨드 리스트다. 마지막 것을 빠뜨리면 창 크기 변경이

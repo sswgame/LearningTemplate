@@ -1190,7 +1190,6 @@ namespace sw
         , _geometry{}
         , _hull{}
         , _domain{}
-        , _compute{}
         , _desc{}
         , _renderTargetCount{ 1 }
         , _consumedAttributeMask{ 0 }
@@ -1411,7 +1410,7 @@ namespace sw
             SW_LOG_ERROR_ID( "RHI.ReadbackDestinationMissing", "readReadbackBuffer: buffer %# needs a destination and a size (%# bytes)", readback.getPacked(), sizeBytes );
             return false;
         }
-        // 종류 · 크기는 다섯 백엔드가 같이 여기서 본다(크기는 Vulkan 만 알리지 않고 false 였고, 종류는 백엔드마다 힙 형식 · 용도 비트로 따로 가렸다).
+        // 종류 · 크기는 백엔드마다 따로 보지 않고 여기서 본다.
         if ( validateBufferType( readback, { RHIBufferType::Readback }, "readReadbackBuffer" ) == false )
             return false;
         const uint64 bufferBytes = findBufferAccessBytesNative( readback );
@@ -1659,7 +1658,7 @@ namespace sw
         // 쓰기 칸은 구간이다. 구간이 페이지 밖이면 쓰기 칸이 없다(등록 검사 `registerBindlessBufferSRV(slice)` 와 같은 조건).
         if ( validateBufferType( slice._buffer, { RHIBufferType::Constant }, "writeConstantBufferSlice" ) == false )
             return;
-        // 위 검사가 상수 버퍼임을 확인했으니 종류 표를 다시 찾지 않고(공유 잠금 + 맵 조회) 크기만 묻는다.
+        // 위 검사가 상수 버퍼임을 확인했으니 크기만 묻는다(`findConstantPageBytes` 는 종류를 다시 찾는다).
         const uint64 pageBytes = findBufferAccessBytesNative( slice._buffer );
         const uint64 sliceEnd  = static_cast<uint64>( slice._offset ) + slice._size;
         if ( pageBytes != 0 && sliceEnd > pageBytes )
@@ -1912,10 +1911,8 @@ namespace sw
             return false;
         // 셰이더가 요구하는 장치 기능(SPIR-V capability · 단계의 저장 자원 쓰기)은 켠 기능 안이어야 한다 — 백엔드마다 따로 보지 않는다.
         const RHIDeviceFeatureMask required = outStages._vertex._requiredFeatures | outStages._pixel._requiredFeatures | outStages._geometry._requiredFeatures | outStages._hull._requiredFeatures |
-                                              outStages._domain._requiredFeatures | outStages._compute._requiredFeatures;
+                                              outStages._domain._requiredFeatures;
         if ( RHIDeviceFeatureTable::validateEnabled( required, _startupCapabilities._deviceFeatures, "createPipelineState", desc._vertexShaderPath.c_str() ) == false )
-            return false;
-        if ( IRHIDeviceInternal::validateGroupShared( outStages._compute, _startupCapabilities, "createPipelineState", desc._computeShaderPath ) == false )
             return false;
         outStages._desc = desc; // 생성이 서술을 따로 받지 않게 스테이지가 들고 간다
         return true;
@@ -1927,8 +1924,6 @@ namespace sw
         ScopedBusyTime               busy{ engine::getSubsystem<ShaderCacheSubsystem>().getCompileBusyTimeAccumulator() }; // 드라이버 링크 · 특수화도 컴파일 시간이다
         const RHIPipelineStateHandle pso = createPipelineStateNative( stages._desc, stages );
         RHIPipelineShaderInfo        info{};
-        if ( stages._compute.isPresent() )
-            info._groupSize = stages._compute._groupSize;
         for ( const RHICompiledShaderStage* pStage : { &stages._vertex, &stages._pixel, &stages._geometry, &stages._hull, &stages._domain } )
         {
             info._rootConstantBytes = MathUtil::max( info._rootConstantBytes, pStage->_rootConstantBytes );
@@ -1944,7 +1939,7 @@ namespace sw
             SW_LOG_ERROR_ID( "RHI.PipelineFrontUnbound", "createComputePipelineState before IRHIDevice::initialize bound the resource front - '%#'", shaderPath );
             return false;
         }
-        if ( shaderPath.empty() ) // 빈 레코드를 등록하지 않는다(예전 다섯 백엔드와 같은 답)
+        if ( shaderPath.empty() ) // 빈 레코드를 등록하지 않는다
             return false;
         ScopedBusyTime busy{ engine::getSubsystem<ShaderCacheSubsystem>().getCompileBusyTimeAccumulator() };
         if ( RHIShaderRequest::populateComputeStage( shaderPath, entryPoint, defines, _shaderTargetFormat, outStage ) == false )

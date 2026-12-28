@@ -280,21 +280,21 @@ namespace sw
          * @brief 영속 매핑한 전송 링 하나(업로드 또는 되읽기)와 그 단독 버퍼입니다. 두 방향이 같은 몸통을 쓴다(DX12 · Vulkan 의 `createStagingRing` 자리).
          * @details 업로드 구간은 전송 시리얼이 워터마크를 지나면, 되읽기 구간은 `takeTextureReadback`(`free`) · `discardTextureReadback`(`markSubmitted`)으로 돌아온다.
          *          구간 할당 · 결과 옮기기는 `RHIStagingAllocator::allocateAndComplete` 한 곳을 DX12 · Vulkan 의 `RHIStagingRing` 과 같이 쓴다. `RHIStagingRing` 을 쓰지 않는 까닭은 단독 버퍼의 잠금뿐이다:
-         *          그쪽은 단독 버퍼를 `_soloMutex` 로 지키는데 GL 은 만들 때 컨텍스트를 빌리고 회수는 컨텍스트를 쥔 채 지우므로, 같은 잠금 순서로 묶으면 서로 기다린다.
-         *          GL 은 컨텍스트가 그 잠금을 대신한다(`deleteIdleSoloBuffer` · `attachDedicatedBuffer` 는 컨텍스트를 쥔 스레드만 부른다). 그래서 컨텍스트를 못 빌리면 `Busy`(링은 단독 버퍼를 못 만들면 `Rejected`)다.
+         *          그쪽은 단독 버퍼를 `_dedicatedMutex` 로 지키는데 GL 은 만들 때 컨텍스트를 빌리고 회수는 컨텍스트를 쥔 채 지우므로, 같은 잠금 순서로 묶으면 서로 기다린다.
+         *          GL 은 컨텍스트가 그 잠금을 대신한다(`deleteIdleDedicatedBuffer` · `attachDedicatedBuffer` 는 컨텍스트를 쥔 스레드만 부른다). 그래서 컨텍스트를 못 빌리면 `Busy`(링은 단독 버퍼를 못 만들면 `Rejected`)다.
          */
         struct OpenGLTransferRing
         {
             RHIStagingAllocator           _allocator;
-            OpenGLDedicatedTransferBuffer _solo;               ///< 링보다 큰 한 장의 일회성 버퍼. 컨텍스트를 쥔 스레드만 만들고 지운다
+            OpenGLDedicatedTransferBuffer _dedicated;          ///< 링보다 큰 한 장의 일회성 버퍼. 컨텍스트를 쥔 스레드만 만들고 지운다
             uint8*                        _pMapped{ nullptr }; ///< 링의 영속 매핑 주소(COHERENT). 링이 없으면 nullptr
             uint32                        _buffer{ 0 };        ///< 링 PBO 이름. 0 이면 링이 없다(GL 4.4 미만) — 전송은 Rejected 다
             uint32                        _mapFlags{ 0 };      ///< 링 · 단독 버퍼의 저장소 · 매핑 플래그
 
             /** @brief 구간 @p span 의 바이트 주소입니다(단독 구간이면 단독 버퍼의 시작). */
-            [[nodiscard]] uint8* getBytes( const RHIStagingSpan& span ) const { return span.isDedicated() ? _solo._pMapped : _pMapped + span.getOffsetBytes(); }
+            [[nodiscard]] uint8* getBytes( const RHIStagingSpan& span ) const { return span.isDedicated() ? _dedicated._pMapped : _pMapped + span.getOffsetBytes(); }
             /** @brief 구간 @p span 을 담은 GL 버퍼 이름입니다(`GL_PIXEL_UNPACK_BUFFER` · `GL_PIXEL_PACK_BUFFER` 로 건다). */
-            [[nodiscard]] uint32 getBuffer( const RHIStagingSpan& span ) const { return span.isDedicated() ? _solo._buffer : _buffer; }
+            [[nodiscard]] uint32 getBuffer( const RHIStagingSpan& span ) const { return span.isDedicated() ? _dedicated._buffer : _buffer; }
         };
 
         /// @brief GLuint 텍스처와 타깃, 포맷입니다.
@@ -364,7 +364,6 @@ namespace sw
         struct OpenGLPipelineStateRecord
         {
             uint32               _program{ 0 };
-            uint32               _vao{ 0 };
             RHIPrimitiveTopology _topology = RHIPrimitiveTopology::TriangleList;
             RenderState          _renderState;  ///< 블렌드 · 깊이 · 래스터 · 스텐실(`setPipelineState` 가 GL 상태로 건다)
             RHIVertexLayout      _vertexLayout; ///< 셰이더가 읽는 정점 버퍼 슬롯과 입력을 지은 메시 정점 형식(드로우가 `RHIGeometryBindings::bindVertexBuffersForDraw` 에 넘긴다)
@@ -437,11 +436,11 @@ namespace sw
 
         /**
          * @brief 전송 링 @p ring(저장소 · 매핑 플래그 @p mapFlags 의 영속 매핑 PBO)을 만듭니다. 초기화 끝에 컨텍스트를 쥔 채 부릅니다.
-         * @param soloMaxBytes 링보다 큰 한 장을 일회성 버퍼로 받는 상한입니다(`RHIStagingAllocator::initialize`).
+         * @param dedicatedMaxBytes 링보다 큰 한 장을 일회성 버퍼로 받는 상한입니다(`RHIStagingAllocator::initialize`).
          * @param pSettingName 용량 설정 칸 이름(로그용)
          * @return `GL_ARB_buffer_storage`(GL 4.4)가 없어 링을 만들지 않았어도 true 입니다(그때 그 방향 전송은 모두 `Rejected`). 용량 설정이 0 이거나 GL 이 버퍼를 만들지 못하면 false 입니다.
          */
-        [[nodiscard]] bool initializeTransferRing( OpenGLTransferRing& ring, uint64 capacityBytes, uint64 soloMaxBytes, uint32 mapFlags, const utf8* pSettingName );
+        [[nodiscard]] bool initializeTransferRing( OpenGLTransferRing& ring, uint64 capacityBytes, uint64 dedicatedMaxBytes, uint32 mapFlags, const utf8* pSettingName );
         /** @brief 링의 매핑을 풀고 버퍼를 지웁니다. 컨텍스트를 쥔 채, 전송이 모두 끝난 뒤(`waitIdle` 다음) 부릅니다. */
         void shutdownTransferRing( OpenGLTransferRing& ring );
         /**
@@ -465,9 +464,9 @@ namespace sw
          */
         [[nodiscard]] RHISubmitResult attachDedicatedBuffer( OpenGLTransferRing& ring, RHIStagingSpan& span, const utf8* pCaller );
         /** @brief 단독 버퍼를 지우고 메모리 추적기에서 내립니다. 컨텍스트를 쥔 채 부릅니다. 버퍼가 없으면 아무것도 하지 않습니다. */
-        void deleteDedicatedBuffer( OpenGLDedicatedTransferBuffer& rSolo );
+        void deleteDedicatedBuffer( OpenGLDedicatedTransferBuffer& rDedicated );
         /** @brief 할당기가 단독 구간을 돌려받았으면 그 버퍼를 지웁니다. 컨텍스트를 쥔 채 `retireFinishedTransfers` 가 부릅니다. */
-        void deleteIdleSoloBuffer( OpenGLTransferRing& ring, uint64 completedSerial );
+        void deleteIdleDedicatedBuffer( OpenGLTransferRing& ring, uint64 completedSerial );
 
         /** @brief 컴퓨트 루트 상수 UBO 를 확보합니다. */
         [[nodiscard]] bool ensureRootConstantUbo( RHIBindPoint point );

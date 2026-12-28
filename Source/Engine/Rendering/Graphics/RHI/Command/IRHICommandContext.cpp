@@ -668,7 +668,7 @@ namespace sw
         if ( bNoPipeline )
         {
             // 조용히 버리면 컬링 되돌리기 같은 디스패치가 빠진 채 그림만 달라진다 — 배포에서도 알린다.
-            SW_LOG_ERROR_ID( "RHI.DispatchWithoutGroupSize", "dispatchThreads skipped: the bound compute PSO (handle %#) has no thread group size - it was not made through createComputePipelineState / createPipelineState",
+            SW_LOG_ERROR_ID( "RHI.DispatchWithoutGroupSize", "dispatchThreads skipped: the bound compute PSO (handle %#) has no thread group size - it was not made through createComputePipelineState",
                              _bindings._computePSO.getPacked() );
             return;
         }

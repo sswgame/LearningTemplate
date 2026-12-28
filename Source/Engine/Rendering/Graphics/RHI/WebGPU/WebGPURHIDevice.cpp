@@ -512,7 +512,6 @@ namespace sw
                     return false;
                 }
             }
-            return false;
         };
         RHIDeviceFeatureMask enabledFeatures{ 0 };
         const bool           bRequiredFeatures = RHIDeviceFeatureTable::apply(
@@ -987,7 +986,7 @@ namespace sw
     RHICapabilities WebGPURHIDevice::getCapabilities() const
     {
         RHICapabilities caps = RHIStaticCapabilities::makeWebGPUCapabilities();
-        // 장치 전에는 정적 표(명세 기본 한도)다. 장치는 어댑터 최대를 그대로 요구해 만들었으니(`initializeInternal`) 한도가 `_limits` 와 같다.
+        // 장치 전에는 정적 표(명세 기본 한도)다. 장치는 어댑터 최대를 그대로 요구해 만들었으니(`createDeviceInternal`) 한도가 `_limits` 와 같다.
         if ( _device == nullptr )
             return caps;
         // 버퍼 묶기 한도는 GPUSize64 다(https://www.w3.org/TR/webgpu/#limits). 버퍼 크기가 32 비트라 그 안으로 자른다.
@@ -1404,7 +1403,7 @@ namespace sw
 
     void WebGPURHIDevice::destroySwapChainInternal( IRHISwapChain& swapChain )
     {
-        _windowSwapChains.remove( static_cast<WebGPURHISwapChain&>( swapChain ) ); // 이 프레임 목록에서도 뺀다 — 예전에는 부순 창이 표시 목록에 매달렸다
+        _windowSwapChains.remove( static_cast<WebGPURHISwapChain&>( swapChain ) ); // 이 프레임의 표시 목록에서도 빠진다
     }
 
     const WebGPURHISwapChain* WebGPURHIDevice::useSwapChain( const IRHISwapChain* pSwapChain )

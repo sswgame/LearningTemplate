@@ -331,9 +331,9 @@ namespace sw
         RHIMemoryTrackerInternal::formatMegabytes( budget._usageBytes, budget._bUsageKnown != SW_FALSE, usages, constant::buffer::kMax32 );
         RHIMemoryTrackerInternal::formatMegabytes( budget._budgetBytes, budget._bBudgetKnown != SW_FALSE, budgets, constant::buffer::kMax32 );
         RHIMemoryTrackerInternal::formatMegabytes( budget._availableBytes, budget._bAvailableKnown != SW_FALSE, availableArray, constant::buffer::kMax32 );
-        const utf8* pScope = budget._bUsageKnown == SW_FALSE          ? ""
-                           : budget._scope == RHIMemoryScope::Process ? " (this process)"
-                                                                      : " (whole device, including other processes)";
+        const utf8* pScope = "";
+        if ( budget._bUsageKnown != SW_FALSE )
+            pScope = budget._scope == RHIMemoryScope::Process ? " (this process)" : " (whole device, including other processes)";
         SW_LOG_INFO_ID( "RHIMemoryTracker.DriverUsageBudgetAvailable", "[Profile]   driver: usage %#%#  budget %#  available %#", usages, pScope, budgets, availableArray );
         if ( summary._bOutsideKnown == SW_FALSE )
         {
@@ -355,7 +355,7 @@ namespace sw
                 --stat._unknownSizeCount;
             return;
         }
-        stat._liveBytes -= entry._bytes <= stat._liveBytes ? entry._bytes : stat._liveBytes;
+        stat._liveBytes -= MathUtil::min( entry._bytes, stat._liveBytes );
         if ( stat._liveCount > 0 )
             --stat._liveCount;
     }

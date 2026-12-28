@@ -256,7 +256,7 @@ namespace sw
         RHICapabilities getCapabilities() const override
         {
             RHICapabilities caps              = RHIAvailability::getStaticCapabilities( RHIBackend::DirectX12 );
-            caps._bNativeBindless             = 1u;
+            caps._bNativeBindless             = SW_TRUE;
             caps._bWaveOperations             = _bWaveOperations;
             caps._bVertexPipelineShaderWrites = _bVertexPipelineShaderWrites;
             caps._bGPUBreadcrumbs             = _breadcrumbs[0]._address != 0 ? SW_TRUE : SW_FALSE;
@@ -727,7 +727,7 @@ namespace sw
         /** @brief 남은 전송 작업, 전송을 기다리던 해제, 가져가지 않은 읽기, 링을 놓습니다. GPU 가 쉰 뒤(종료 2단계 뒤)에 부릅니다. */
         void shutdownTransfers();
         /** @brief 업로드 힙에 @p capacityBytes 의 버퍼를 만들어 영속 매핑하고 구간 할당기를 초기화합니다. 실패하면 이유를 로그로 남기고 false 입니다. */
-        [[nodiscard]] bool createStagingRing( D3D12StagingRing& ring, D3D12_HEAP_TYPE heapType, uint64 capacityBytes, uint64 soloMaxBytes );
+        [[nodiscard]] bool createStagingRing( D3D12StagingRing& ring, D3D12_HEAP_TYPE heapType, uint64 capacityBytes, uint64 dedicatedMaxBytes );
         /** @brief 링 버퍼와 단독 버퍼를 놓고 구간 할당기를 비웁니다. 없는 링이면 아무것도 하지 않습니다. */
         void destroyStagingRing( D3D12StagingRing& ring );
         /** @brief 업로드 힙 버퍼를 만들어 영속 매핑하고 메모리 추적기의 Staging 항목에 올립니다(링과 단독 버퍼가 같이 쓴다). 실패하면 두 출력은 비어 있다. */
@@ -742,7 +742,7 @@ namespace sw
          */
         [[nodiscard]] RHISubmitResult allocateStagingSpan( D3D12StagingRing& ring, uint64 sizeBytes, const utf8* pCaller, RHIStagingSpan& outSpan );
         /** @brief 할당기가 단독 구간을 돌려받았으면(`hasLiveDedicated` 거짓) @p ring 의 단독 버퍼를 지웁니다. `retireCompletedTransfers` 가 부릅니다. */
-        void destroyIdleSoloBuffer( D3D12StagingRing& ring );
+        void destroyIdleDedicatedBuffer( D3D12StagingRing& ring );
         /**
          * @brief 놀고 있는 전송 작업을 꺼내(없으면 만들어) 얼로케이터와 리스트를 열어 줍니다. 어느 스레드에서나, 락 없이 부른다(작업은 호출자 것이다).
          * @param type DIRECT(그래픽스 큐) 또는 COPY(복사 큐, `_copyQueue` 가 있을 때만)입니다. 종류마다 놀고 있는 목록이 따로다.

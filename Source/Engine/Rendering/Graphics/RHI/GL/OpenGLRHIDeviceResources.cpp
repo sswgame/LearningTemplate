@@ -72,6 +72,16 @@ namespace sw
                 return format < RHIFormat::Count ? kFormatRows[format] : kFormatRows[RHIFormat::Unknown];
             }
 
+            /** @brief 텍스처를 만들 GL 타깃입니다. 다중 표본(@p bMultisample)은 `Texture2D` 에만 있습니다. */
+            static GLenum toTextureTarget( RHITextureDimension dimension, bool bMultisample )
+            {
+                if ( dimension == RHITextureDimension::TextureCube )
+                    return GL_TEXTURE_CUBE_MAP;
+                if ( dimension == RHITextureDimension::Texture2DArray )
+                    return GL_TEXTURE_2D_ARRAY;
+                return bMultisample ? GL_TEXTURE_2D_MULTISAMPLE : GL_TEXTURE_2D;
+            }
+
             /**
              * @brief @p stageDesc 의 SPIR-V 를 @p stage 셰이더로 올리고 진입점으로 특수화합니다(GL_ARB_gl_spirv). 부르는 쪽이 glShaderBinary 가 있는지 먼저 본다.
              * @return 특수화한 셰이더 이름입니다. 실패하면 @p pStageName · @p label 과 정보 로그를 `OpenGLRHIDevice.ShaderSpecializeFailed` 로 남기고 셰이더를 지운 뒤 0 입니다.
@@ -298,13 +308,13 @@ namespace sw
         return true;
     }
 
-    // 길이를 나누지 않는다: 검사 · 링 복사 · 컨텍스트 빌려 올리기 · 펜스의 순서가 곧 뜻이다(전송 계약 1 · 2 · 4).
     bool OpenGLRHIDevice::pollTextureTransferReadyNative()
     {
         // 잃은 뒤에는 워터마크가 멈춰 링이 비지 않으므로, 받아 주면 할당이 Busy 로 끝없이 되풀이된다.
         return _bInitialized != SW_FALSE && _transferSerials.isLost() == false;
     }
 
+    // 길이를 나누지 않는다: 검사 · 링 복사 · 컨텍스트 빌려 올리기 · 펜스의 순서가 곧 뜻이다(전송 계약 1 · 2 · 4).
     RHITransferSubmit OpenGLRHIDevice::submitTextureUploadNative( const RHICheckedTextureUpload& upload )
     {
         const RHITextureHandle                texture = upload.getTexture();
@@ -528,7 +538,7 @@ namespace sw
         glObjectLabel( GL_TEXTURE, pRecord->_texture, static_cast<GLsizei>( name.size() ), name.data() );
     }
 
-    // 길이 유지(긴 함수 정리 기준): 텍스처 생성 · 저장소 할당 · 매개변수 · 초기 데이터의 순서가 곧 의미라 나누지 않는다.
+    // 길이 유지(긴 함수 정리 기준): 텍스처 생성 · 저장소 할당 · 매개변수 · 복사 FBO 의 순서가 곧 의미라 나누지 않는다.
     RHITextureHandle OpenGLRHIDevice::createTextureNative( const RHITextureDesc& desc )
     {
         if ( _bInitialized == SW_FALSE )
@@ -542,10 +552,7 @@ namespace sw
         const GLenum           glInternalFormat = formatRow._internalFormat;
         const bool             bDepth           = desc._bIsDepthStencil || desc._format == RHIFormat::D24_UNORM_S8_UINT;
         const bool             bMultisample     = desc._sampleCount > 1; // 밉 하나 · 면 하나의 Texture2D 뿐이다(`isSampleCountValid`)
-        const GLenum           surfaceTarget    = bMultisample ? GL_TEXTURE_2D_MULTISAMPLE : GL_TEXTURE_2D;
-        const GLenum           target           = ( desc._dimension == RHITextureDimension::TextureCube )    ? GL_TEXTURE_CUBE_MAP
-                                                : ( desc._dimension == RHITextureDimension::Texture2DArray ) ? GL_TEXTURE_2D_ARRAY
-                                                                                                             : surfaceTarget;
+        const GLenum           target           = OpenGLRHIDeviceResourcesInternal::toTextureTarget( desc._dimension, bMultisample );
 
         GLuint glTexture{ 0 };
         glGenTextures( 1, &glTexture );
@@ -604,7 +611,7 @@ namespace sw
         record._arraySize      = desc._arraySize;
         record._dimension      = desc._dimension;
         record._info           = RHITextureInfo::fromDesc( desc );
-        record._bDepthStencil  = bDepth ? 1 : 0;
+        record._bDepthStencil  = bDepth ? SW_TRUE : SW_FALSE;
         record._reserved       = 0;
 
         // 복사 · 블릿 원본/대상용 FBO — 컬러 렌더 타깃의 0 번 면 하나(copyTexture · blitToBackBuffer 가 읽는다). 렌더 패스는
@@ -765,64 +772,57 @@ namespace sw
         const ScopedOpenGLContext contextScope( this );
         if ( contextScope.isHeld() == false )
             return nullptr;
+        // 셰이더 컴파일 · 정점 리플렉션은 앞단(`IRHIDevice::compilePipelineStages`)이 끝냈다. 여기서는 SPIR-V 를 특수화하고 링크만 한다.
+        if ( OpenGLRHIDeviceResourcesInternal::hasGlSPIRV() == false )
+            return nullptr;
+
         OpenGLRHIDevice::OpenGLPipelineStateRecord record{};
-
-        // 셰이더 컴파일 · 정점 리플렉션은 앞단(`IRHIDevice::createPipelineState`)이 끝냈다. 여기서는 SPIR-V 를 특수화하고 링크만 한다.
-        const RHICompiledShaderStage& vsStage         = stages._vertex;
-        const RHICompiledShaderStage& psStage         = stages._pixel;
-        const bool                    bHasPixelShader = stages._pixel.isPresent();
-        if ( stages._vertex.isPresent() )
+        const uint64                               cacheKey = RHIProgramBinaryTable::computeProgramKey( _programDriverHash, { &stages._vertex, &stages._pixel, &stages._geometry, &stages._hull, &stages._domain } );
+        record._program                                     = loadCachedProgram( cacheKey );
+        if ( record._program == 0 )
         {
-            if ( OpenGLRHIDeviceResourcesInternal::hasGlSPIRV() == false )
-                return nullptr;
-
-            const uint64 cacheKey = RHIProgramBinaryTable::computeProgramKey( _programDriverHash, { &vsStage, &psStage, &stages._geometry, &stages._hull, &stages._domain } );
-            record._program       = loadCachedProgram( cacheKey );
-            if ( record._program == 0 )
+            // 스테이지(정점 · 픽셀 · 지오메트리 · 헐 · 도메인)는 같은 SPIR-V 경로로 특수화해 프로그램에 붙인다. 하나라도 실패하면 프로그램을 만들지 않는다.
+            const MonotonicNanoseconds buildStart = MonotonicClock::now();
+            GLuint                     shaders[5]{};
+            uint32                     shaderCount{ 0 };
+            const auto                 addStage = [&]( GLenum stage, const RHICompiledShaderStage& stageDesc, const utf8* pStageName, string_view path )
             {
-                // 스테이지(정점 · 픽셀 · 지오메트리 · 헐 · 도메인)는 같은 SPIR-V 경로로 특수화해 프로그램에 붙인다. 하나라도 실패하면 프로그램을 만들지 않는다.
-                const MonotonicNanoseconds buildStart = MonotonicClock::now();
-                GLuint                     shaders[5]{};
-                uint32                     shaderCount{ 0 };
-                const auto                 addStage = [&]( GLenum stage, const RHICompiledShaderStage& stageDesc, const utf8* pStageName, string_view path )
-                {
-                    const GLuint shader = OpenGLRHIDeviceResourcesInternal::compileSPIRVShader( stage, stageDesc, pStageName, path );
-                    if ( shader == 0 )
-                        return false;
-                    shaders[shaderCount++] = shader;
-                    return true;
-                };
-                bool bStagesReady = addStage( GL_VERTEX_SHADER, vsStage, "vertex", desc._vertexShaderPath );
-                if ( bStagesReady && bHasPixelShader )
-                    bStagesReady = addStage( GL_FRAGMENT_SHADER, psStage, "pixel", desc._pixelShaderPath );
-                if ( bStagesReady && stages._geometry.isPresent() )
-                    bStagesReady = addStage( GL_GEOMETRY_SHADER, stages._geometry, "geometry", desc._vertexShaderPath );
-                if ( bStagesReady && stages._hull.isPresent() )
-                {
-                    bStagesReady = addStage( GL_TESS_CONTROL_SHADER, stages._hull, "hull", desc._vertexShaderPath ) &&
-                                   addStage( GL_TESS_EVALUATION_SHADER, stages._domain, "domain", desc._vertexShaderPath );
-                }
-                if ( bStagesReady )
-                {
-                    GLuint program = glCreateProgram();
-                    for ( uint32 shaderIndex = 0; shaderIndex < shaderCount; ++shaderIndex )
-                    {
-                        glAttachShader( program, shaders[shaderIndex] );
-                    }
-                    StringBuilder<constant::buffer::kMax512> linkLabel;
-                    linkLabel.appendFormat( "Graphics (%# / %#)", desc._vertexShaderPath, desc._pixelShaderPath );
-                    if ( linkProgram( program, linkLabel.c_str() ) )
-                    {
-                        record._program = program;
-                        storeProgramBinary( cacheKey, program );
-                        ++_programBuiltCount;
-                        _programBuildTime += MonotonicClock::now() - buildStart;
-                    }
-                }
+                const GLuint shader = OpenGLRHIDeviceResourcesInternal::compileSPIRVShader( stage, stageDesc, pStageName, path );
+                if ( shader == 0 )
+                    return false;
+                shaders[shaderCount++] = shader;
+                return true;
+            };
+            bool bStagesReady = addStage( GL_VERTEX_SHADER, stages._vertex, "vertex", desc._vertexShaderPath );
+            if ( bStagesReady && stages._pixel.isPresent() )
+                bStagesReady = addStage( GL_FRAGMENT_SHADER, stages._pixel, "pixel", desc._pixelShaderPath );
+            if ( bStagesReady && stages._geometry.isPresent() )
+                bStagesReady = addStage( GL_GEOMETRY_SHADER, stages._geometry, "geometry", desc._vertexShaderPath );
+            if ( bStagesReady && stages._hull.isPresent() )
+            {
+                bStagesReady = addStage( GL_TESS_CONTROL_SHADER, stages._hull, "hull", desc._vertexShaderPath ) &&
+                               addStage( GL_TESS_EVALUATION_SHADER, stages._domain, "domain", desc._vertexShaderPath );
+            }
+            if ( bStagesReady )
+            {
+                GLuint program = glCreateProgram();
                 for ( uint32 shaderIndex = 0; shaderIndex < shaderCount; ++shaderIndex )
                 {
-                    glDeleteShader( shaders[shaderIndex] );
+                    glAttachShader( program, shaders[shaderIndex] );
                 }
+                StringBuilder<constant::buffer::kMax512> linkLabel;
+                linkLabel.appendFormat( "Graphics (%# / %#)", desc._vertexShaderPath, desc._pixelShaderPath );
+                if ( linkProgram( program, linkLabel.c_str() ) )
+                {
+                    record._program = program;
+                    storeProgramBinary( cacheKey, program );
+                    ++_programBuiltCount;
+                    _programBuildTime += MonotonicClock::now() - buildStart;
+                }
+            }
+            for ( uint32 shaderIndex = 0; shaderIndex < shaderCount; ++shaderIndex )
+            {
+                glDeleteShader( shaders[shaderIndex] );
             }
         }
 
@@ -923,31 +923,15 @@ namespace sw
 
     bool OpenGLRHIDevice::destroyPipelineStateNative( RHIPipelineStateHandle pso, RHIReleasedResource& outReleased )
     {
-        OpenGLRHIDevice::OpenGLPipelineStateRecord* pRecordPointer = _pipelineStates.find( pso );
-        if ( pRecordPointer == nullptr )
+        const OpenGLRHIDevice::OpenGLPipelineStateRecord* const pRecord = _pipelineStates.find( pso );
+        if ( pRecord == nullptr )
             return false;
 
-        OpenGLRHIDevice::OpenGLPipelineStateRecord& record  = *pRecordPointer;
-        const GLuint                                program = record._program;
-        const GLuint                                vao     = record._vao;
+        const GLuint program = pRecord->_program; // 0 이 아니다 — 프로그램이 선 레코드만 표에 든다
         _pipelineStates.erase( pso );
 
-        if ( program == 0 && vao == 0 )
-            return true;
-
-        auto releaseCb = [program, vao]
-        {
-            if ( program != 0 )
-            {
-                GLuint name = program;
-                glDeleteProgram( name );
-            }
-            if ( vao != 0 )
-            {
-                GLuint name = vao;
-                glDeleteVertexArrays( 1, &name );
-            }
-        };
+        auto releaseCb = [program]
+        { glDeleteProgram( program ); };
         outReleased._release = SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, releaseCb );
         return true;
     }
