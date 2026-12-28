@@ -90,7 +90,6 @@ namespace sw
         RHIPipelineStateHandle  _boundNativeGraphicsPSO{ 0 };  ///< 네이티브에 셰이더 · 렌더 상태를 건 그래픽스 PSO(0 이면 모름)
         RHIPipelineStateHandle  _boundNativeComputePSO{ 0 };   ///< 네이티브에 셰이더를 건 컴퓨트 PSO(0 이면 모름)
         RHINativeGeometryShadow _geometry;                     ///< 네이티브에 건 정점 · 인덱스 버퍼(상태가 지워지는 자리에서 `invalidate`)
-        RHIShaderSlots::Mask    _pixelSRVMask{};               ///< PS 에 무언가 걸린 t 슬롯 비트
         uint32                  _nativeContextSerialSeen{ 0 }; ///< 즉시 컨텍스트 상태가 마지막으로 본 `D3D11RHIDevice::_nativeContextSerial`(바깥 코드가 컨텍스트를 만지면 다시 건다)
         /**
          * @brief CS UAV 슬롯마다 지금 바인딩되어 있는 버퍼입니다(0이면 없음).
@@ -99,15 +98,19 @@ namespace sw
          *          어떤 버퍼가 바인딩되어 있는지 기록해 두고, transitionBuffer 가 읽기 상태로 돌릴 때 해제한다.
          */
         RHIBufferHandle _computeUAVBuffers[D3D11_PS_CS_UAV_REGISTER_COUNT]{};
+        /// @brief CS UAV 슬롯마다 지금 바인딩되어 있는 텍스처입니다(0이면 없음이거나 버퍼). 그 텍스처를 첨부로 걸기 전에 뗀다.
+        RHITextureHandle _computeUAVTextures[D3D11_PS_CS_UAV_REGISTER_COUNT]{};
         /// @brief 지금 건 렌더 타깃 수입니다(`beginRenderPass`). 픽셀 셰이더 UAV 는 렌더 타깃 칸 뒤에만 걸린다(셰이더 메시지 링 — UAVStartSlot >= 렌더 타깃 수).
         uint32 _boundRenderTargetCount{ 0 };
         /**
-         * @brief PS SRV 슬롯마다 지금 바인딩되어 있는 텍스처입니다(0이면 없음이거나 버퍼).
+         * @brief 바인드 포인트(그래픽스 · 컴퓨트) · SRV 슬롯마다 지금 바인딩되어 있는 텍스처입니다(0이면 없음이거나 버퍼).
          * @details 같은 리소스를 입력(SRV)과 출력(RTV, DSV)에 동시에 바인딩하면 `OMSetRenderTargets` 가 SRV 를 NULL 로 강제하고 경고만 낸다.
-         *          `transitionTextureToRenderTarget` 가 이 테이블을 보고 그 텍스처가 바인딩된 슬롯만 해제한다(언리얼 D3D11 RHI 의
+         *          `D3D11RHICommandContext::unbindForRenderTarget` 이 이 테이블을 보고 그 텍스처가 바인딩된 슬롯만 해제한다(언리얼 D3D11 RHI 의
          *          `ConditionalClearShaderResource` 에 해당한다).
          */
-        RHITextureHandle _pixelSRVTextures[RHIShaderSlots::kShaderResourceCount]{};
+        RHITextureHandle _srvTextures[RHIRecordingBindings::kBindPointCount][RHIShaderSlots::kShaderResourceCount]{};
+        /// @brief 바인드 포인트마다 무언가(텍스처 · 버퍼) 걸린 SRV 슬롯 비트입니다.
+        RHIShaderSlots::Mask _srvMasks[RHIRecordingBindings::kBindPointCount]{};
         /// @brief 스테이지 · 슬롯마다 건 상수 버퍼의 그림자입니다(`D3D11ConstantBufferBindings`).
         D3D11ConstantBufferBindings _constantBuffers;
     };
@@ -420,8 +423,8 @@ namespace sw
         /** @brief 앞에서부터 끝난 전송을 풀로 돌려주고 워터마크를 올립니다. `GetData`(플래그 0)가 GPU 에 내보내되 기다리지 않습니다. */
         void retireFinishedTransfers( const D3D11ImmediateContext::ScopedLock& context );
 
-        /** @brief 즉시 컨텍스트의 네이티브 상태가 지워졌습니다 — 프레임 스트림이 건 것을 다시 걸게 합니다. */
-        void invalidateFrameStreamState();
+        /** @brief 즉시 컨텍스트를 기본 상태로 되돌립니다. 프레임 스트림이 있으면 그림자도 함께 비웁니다. */
+        void clearImmediateState( const D3D11ImmediateContext::ScopedLock& context );
         /** @brief 이 기록 스트림 · 바인드 포인트의 루트 상수 CB 를 확보합니다(없으면 만듭니다). */
         [[nodiscard]] bool ensureRootConstantCb( D3D11RecordingState& state, RHIBindPoint point );
         /** @brief 불투명 버퍼 핸들로 ID3D11Buffer 를 찾습니다. */

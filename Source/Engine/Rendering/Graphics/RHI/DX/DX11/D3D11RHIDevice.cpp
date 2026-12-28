@@ -745,8 +745,7 @@ namespace sw
         if ( _immediateContext.isValid() )
         {
             const D3D11ImmediateContext::ScopedLock context = _immediateContext.lock();
-            context->ClearState();
-            invalidateFrameStreamState();
+            clearImmediateState( context );
         }
         _windowSwapChains.remove( static_cast<D3D11RHISwapChain&>( swapChain ) );
     }
@@ -794,9 +793,8 @@ namespace sw
         if ( _immediateContext.isValid() )
         {
             const D3D11ImmediateContext::ScopedLock context = _immediateContext.lock();
-            context->ClearState();
+            clearImmediateState( context );
             context->Flush();
-            invalidateFrameStreamState();
         }
     }
 
@@ -1019,7 +1017,7 @@ namespace sw
         // 백버퍼 뷰는 잡아 둔 것을 쓴다(없을 때만 만든다 — D3D11RHISwapChain.h 의 플립 모델 설명). 컨텍스트 바인딩은 패스가 열릴 때마다 다시 한다.
         _swapChain.ensureBackBufferRTV( _device.Get() );
         _frameStreamContext->beginRecording(); // 프레임 스트림은 프레임마다 새 기록이다(다른 백엔드의 새 커맨드 버퍼와 같다)
-        // 정적 샘플러 세트는 컨텍스트 상태라 ClearState 로 사라질 수 있다. 프레임마다 다시 건다(값싸다).
+        // 정적 샘플러 세트는 컨텍스트 상태라 위 `beginRecording` 의 ClearState 로 사라졌다. 프레임마다 다시 건다(값싸다).
         bindStaticSamplers( context.get() );
         if ( _swapChain.getBackBufferRTV() == nullptr )
             return;
@@ -1197,10 +1195,12 @@ namespace sw
         return list;
     }
 
-    void D3D11RHIDevice::invalidateFrameStreamState()
+    void D3D11RHIDevice::clearImmediateState( const D3D11ImmediateContext::ScopedLock& context )
     {
         if ( _frameStreamContext != nullptr )
-            _frameStreamContext->onNativeStateCleared();
+            _frameStreamContext->clearNativeState();
+        else
+            context->ClearState(); // 종료 중이라 프레임 스트림을 이미 놓았다 — 맞출 그림자가 없다
     }
 
     void D3D11RHIDevice::executeCommandListInternal( IRHICommandList* pCmdList )
@@ -1209,17 +1209,16 @@ namespace sw
             return;
         D3D11RHICommandContext* pNative = static_cast<D3D11RHICommandContext*>( pCmdList );
         ID3D11CommandList*      pList   = pNative->getNativeCommandList();
-        if ( _immediateContext.isValid() == false || pList == nullptr )
+        if ( _frameStreamContext == nullptr || pList == nullptr )
         {
-            reportCommandListDropped( _immediateContext.isValid() ? "the list holds no finished native command list" : "the device has no immediate context" );
+            reportCommandListDropped( _frameStreamContext != nullptr ? "the list holds no finished native command list" : "the device has no frame stream" );
             return;
         }
         // DX11 은 스트림을 자를 필요가 없다. 기록 대상(Deferred Context)과 제출 대상(Immediate
         // Context)이 처음부터 분리돼 있어서, 이 호출은 Immediate Context 스트림의 '지금 이 지점'에
         // 그대로 끼워진다. DX12/Vulkan 이 세그먼트를 잘라 얻는 순서 보장을 공짜로 갖는다.
         const D3D11ImmediateContext::ScopedLock context = _immediateContext.lock();
-        context->ExecuteCommandList( pList, FALSE );
-        invalidateFrameStreamState(); // RestoreContextState FALSE 가 즉시 컨텍스트 상태를 지웠다
+        _frameStreamContext->executeNativeCommandList( *pList );
 
         // 남은 차이는 제출 시점뿐이다. Immediate Context 는 커맨드를 모아뒀다가 드라이버가 정한
         // 때(보통 Present)에 GPU 로 보내므로, 오류가 나면 어느 리스트 때문인지 알 수 없다.

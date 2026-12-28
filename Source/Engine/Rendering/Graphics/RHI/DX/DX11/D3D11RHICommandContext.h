@@ -71,10 +71,12 @@ namespace sw
         void setViewportNative( const RHIViewport& viewport ) override;
         void setScissorRectNative( const RHIScissorRect& rect ) override;
 
-        /** @brief 새 기록 스트림입니다(리스트 시작) — 건 것이 없고 네이티브 컨텍스트도 기본 상태다. */
+        /** @brief 새 기록 스트림입니다(리스트 시작 · 프레임 스트림의 프레임 시작). 공용 바인딩과 네이티브 컨텍스트를 함께 기본 상태로 되돌립니다. */
         void beginRecording();
-        /** @brief 네이티브 컨텍스트 상태가 지워졌습니다(`ClearState` · `ExecuteCommandList( FALSE )` · 바깥 코드) — 걸린 것을 다음 드로우 · 디스패치가 다시 겁니다. */
-        void                     onNativeStateCleared();
+        /** @brief 네이티브 컨텍스트를 기본 상태로 되돌리고(`ClearState`) 그림자를 비웁니다. 걸린 것은 다음 드로우 · 디스패치가 다시 겁니다. */
+        void clearNativeState();
+        /** @brief 닫은 커맨드 리스트를 이 컨텍스트(프레임 스트림)의 지금 위치에서 실행하고, 실행이 지운 상태만큼 그림자를 비웁니다. */
+        void                     executeNativeCommandList( ID3D11CommandList& list );
         void                     drawIndirectNative( const RHICheckedIndirectArgs& args, bool bIndexed ) override;
         void                     drawIndexedInstancedNative( uint32 indexCount, uint32 instanceCount, uint32 startIndex, int32 baseVertex, uint32 startInstance ) override;
         void                     dispatchIndirectNative( const RHICheckedIndirectArgs& args ) override;
@@ -120,8 +122,11 @@ namespace sw
         void flushRootConstants( RHIBindPoint point );
         /** @brief 바뀐 셰이더 슬롯을 겁니다(뗀 칸은 뗀다). 등록되지 않은 번호는 알리고 칸을 비운다. */
         void flushShaderSlots( RHIBindPoint point );
-        /** @brief t 슬롯 하나를 그래픽스 스테이지에 겁니다(nullptr 이면 뗀다). 버퍼 칸은 VS · PS · HS · DS, 텍스처 칸은 PS 와 정점 쪽이 읽는 칸만 VS · HS · DS 다. */
-        void setGraphicsShaderResource( uint32 slot, ID3D11ShaderResourceView* pSRV );
+        /**
+         * @brief t 슬롯 하나를 @p point 의 스테이지에 걸고(nullptr 이면 뗀다) 그림자에 적습니다. 네이티브 SRV 칸과 그림자를 함께 바꾸는 유일한 자리입니다.
+         * @details 컴퓨트는 CS 하나, 그래픽스의 버퍼 칸은 VS · PS · HS · DS, 텍스처 칸은 PS 와 정점 쪽이 읽는 칸만 VS · HS · DS 다. @p texture 는 그 SRV 의 텍스처(버퍼면 0)다.
+         */
+        void setShaderResource( RHIBindPoint point, uint32 slot, ID3D11ShaderResourceView* pSRV, RHITextureHandle texture );
         /**
          * @brief u 슬롯 하나를 그래픽스 단계(OM)에 겁니다(nullptr 이면 뗀다). @p buffer 는 그 UAV 의 버퍼(텍스처 UAV 면 0)이고, CS 칸에 남아 있으면 먼저 뗀다.
          * @details 메시지 링은 기능 수준 11_1 이상이면 렌더 타깃 칸 뒤의 레지스터에 건다(`shaderslot::kGPUMessageUAVBehindTargets`).
@@ -130,19 +135,24 @@ namespace sw
         /** @brief @p buffer 가 걸린 CS UAV 칸을 모두 뗍니다. 걸린 채로 적힌 칸은 다음 디스패치가 다시 건다. */
         void releaseComputeUAV( RHIBufferHandle buffer );
         /**
-         * @brief u 슬롯 하나를 컴퓨트 단계에 겁니다(nullptr 이면 뗀다). @p buffer 는 그 UAV 의 버퍼(텍스처 UAV 면 0)입니다.
+         * @brief u 슬롯 하나를 컴퓨트 단계에 겁니다(nullptr 이면 뗀다). @p source 는 그 UAV 의 버퍼나 텍스처입니다.
          * @details 같은 버퍼가 다른 CS 칸에 남아 있으면 먼저 떼고 그림자를 맞춘다. @p pendingMask(이번 flush 가 낼 칸)에 든 칸이면 한 디스패치가 한 버퍼를 두 칸에 건 것이라 오류로 알린다.
          */
-        void setComputeUnorderedAccess( uint32 slot, ID3D11UnorderedAccessView* pUAV, RHIBufferHandle buffer, const RHIShaderSlots::Mask& pendingMask );
+        void setComputeUnorderedAccess( uint32 slot, ID3D11UnorderedAccessView* pUAV, const RHIBindlessResourceEntry& source, const RHIShaderSlots::Mask& pendingMask );
         /** @brief 디스패치 직전에 컴퓨트 PSO · 슬롯 · 루트 상수를 겁니다. 등록된 컴퓨트 PSO 가 없으면 오류로 멈춥니다(드로우의 그래픽스 PSO 와 같은 계약 — 다섯 백엔드가 같습니다). */
         void bindComputePipelineForDispatch();
-        /** @brief 즉시 컨텍스트를 바깥 코드가 만졌으면 그림자를 버립니다(`D3D11RHIDevice::_nativeContextSerial`). */
+        /** @brief 즉시 컨텍스트를 바깥 코드가 만졌으면 SRV · UAV 칸을 모두 떼고 그림자를 비웁니다(`D3D11RHIDevice::_nativeContextSerial`). 렌더 패스 · 드로우 · 디스패치가 먼저 부릅니다. */
         void syncNativeState();
+        /**
+         * @brief 그림자만 비웁니다. 네이티브 칸을 실제로 비운 `clearNativeState` · `executeNativeCommandList` · `syncNativeState` 만 부릅니다.
+         * @details 네이티브에 SRV 가 남은 채 그림자를 비우면 `unbindForRenderTarget` 이 그 칸을 찾지 못해 `OMSetRenderTargets` 가 해저드를 낸다. 그래서 바깥에 열지 않는다.
+         */
+        void invalidateNativeShadow();
         /** @brief 텍스처를 읽기로 넘기기 전에 픽셀 단계 SRV 와 컴퓨트 텍스처 UAV 슬롯을 비웁니다. 걸린 채인 칸은 다음 드로우 · 디스패치가 다시 겁니다. */
         void unbindForShaderRead();
         /**
-         * @brief 이 텍스처가 바인딩된 PS SRV 슬롯을 해제합니다.
-         * @details 그대로 두면 뒤따르는 `OMSetRenderTargets` 가 그 SRV 를 NULL 로 강제하고 디버그 레이어가 해저드를 냅니다
+         * @brief 이 텍스처가 바인딩된 그래픽스 · 컴퓨트 SRV 슬롯과 컴퓨트 UAV 슬롯을 해제합니다.
+         * @details 그대로 두면 뒤따르는 `OMSetRenderTargets` 가 그 칸을 NULL 로 강제하고 디버그 레이어가 해저드를 냅니다
          *          ("still bound on input"). 그래프가 첨부로 쓰기 전에 이것을 부르므로(레벨 프롤로그, 직렬 패스 앞) 패스의 바인딩을 지우지 않습니다.
          */
         void unbindForRenderTarget( RHITextureHandle texture );

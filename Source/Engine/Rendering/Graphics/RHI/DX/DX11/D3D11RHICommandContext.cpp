@@ -100,7 +100,6 @@ namespace sw
             return;
         _finishedList.Reset();
         beginRecording();
-        _deferredContext->ClearState();
     }
 
     void D3D11RHICommandContext::beginCommandList()
@@ -110,7 +109,7 @@ namespace sw
         // FinishCommandList(FALSE, ...) 가 이전 실행 직후 Deferred Context 를 이미 기본 상태로
         // 되돌려 놨다. 이전에 제출한 네이티브 리스트 참조를 정리하고, 그 기본 상태에 없는 정적 샘플러 세트를 다시 바인딩한다.
         _finishedList.Reset();
-        beginRecording(); // FinishCommandList( FALSE ) 가 지운 상태라 건 것이 없다
+        beginRecording();
         if ( _pDevice != nullptr )
             _pDevice->bindStaticSamplers( _deferredContext.Get() );
     }
@@ -165,19 +164,38 @@ namespace sw
     void D3D11RHICommandContext::beginRecording()
     {
         resetBindings();
-        onNativeStateCleared();
+        clearNativeState();
     }
 
-    void D3D11RHICommandContext::onNativeStateCleared()
+    void D3D11RHICommandContext::clearNativeState()
+    {
+        // https://learn.microsoft.com/en-us/windows/win32/api/d3d11/nf-d3d11-id3d11devicecontext-clearstate
+        _pContext->ClearState();
+        invalidateNativeShadow();
+    }
+
+    void D3D11RHICommandContext::executeNativeCommandList( ID3D11CommandList& list )
+    {
+        // RestoreContextState 가 FALSE 면 실행 뒤 컨텍스트가 기본 상태로 돌아간다.
+        // https://learn.microsoft.com/en-us/windows/win32/api/d3d11/nf-d3d11-id3d11devicecontext-executecommandlist
+        _pContext->ExecuteCommandList( &list, FALSE );
+        invalidateNativeShadow();
+    }
+
+    void D3D11RHICommandContext::invalidateNativeShadow()
     {
         markBindingsDirty();
         _pState->_constantBuffers.invalidate();
         _pState->_boundNativeGraphicsPSO = nullptr;
         _pState->_boundNativeComputePSO  = nullptr;
         _pState->_geometry.invalidate();
-        _pState->_pixelSRVMask = RHIShaderSlots::Mask{};
-        Memory::set( _pState->_pixelSRVTextures, 0, sizeof( _pState->_pixelSRVTextures ) );
+        for ( RHIShaderSlots::Mask& mask : _pState->_srvMasks )
+        {
+            mask = RHIShaderSlots::Mask{};
+        }
+        Memory::set( _pState->_srvTextures, 0, sizeof( _pState->_srvTextures ) );
         Memory::set( _pState->_computeUAVBuffers, 0, sizeof( _pState->_computeUAVBuffers ) );
+        Memory::set( _pState->_computeUAVTextures, 0, sizeof( _pState->_computeUAVTextures ) );
     }
 
     void D3D11RHICommandContext::syncNativeState()
@@ -187,10 +205,17 @@ namespace sw
         const uint32 serial = _pDevice->_nativeContextSerial.load();
         if ( serial == _pState->_nativeContextSerialSeen )
             return;
-        onNativeStateCleared();
-        // 바깥 코드가 건 SRV 는 그림자에 없다. 그대로 두면 다음 첨부(`unbindForRenderTarget`)가 그 칸을 찾지 못하니 모두 떼서 알려진 상태로 맞춘다. 떼기는 비트가 하나라도 서면 모든 칸을 지난다.
-        _pState->_pixelSRVMask.set( 0 );
-        unbindForShaderRead();
+        // 바깥 코드가 건 SRV · UAV 는 그림자에 없다. 그대로 두면 다음 첨부(`unbindForRenderTarget`)가 그 칸을 찾지 못하니 모두 떼고 잊는다. 열린 패스의 렌더 타깃은 남아야 해서 `ClearState` 는 쓰지 않는다.
+        static_assert( RHIShaderSlots::kShaderResourceCount <= D3D11_COMMONSHADER_INPUT_RESOURCE_SLOT_COUNT, "엔진 텍스처 칸이 DX11 의 단계 SRV 칸(t0..t127)을 넘는다" );
+        ID3D11ShaderResourceView*  nullSRVs[RHIShaderSlots::kShaderResourceCount]{};
+        ID3D11UnorderedAccessView* nullUAVs[D3D11_PS_CS_UAV_REGISTER_COUNT]{};
+        _pContext->PSSetShaderResources( 0, RHIShaderSlots::kShaderResourceCount, nullSRVs );
+        _pContext->VSSetShaderResources( 0, RHIShaderSlots::kShaderResourceCount, nullSRVs );
+        _pContext->HSSetShaderResources( 0, RHIShaderSlots::kShaderResourceCount, nullSRVs );
+        _pContext->DSSetShaderResources( 0, RHIShaderSlots::kShaderResourceCount, nullSRVs );
+        _pContext->CSSetShaderResources( 0, RHIShaderSlots::kShaderResourceCount, nullSRVs );
+        _pContext->CSSetUnorderedAccessViews( 0, D3D11_PS_CS_UAV_REGISTER_COUNT, nullUAVs, nullptr );
+        invalidateNativeShadow();
         _pState->_nativeContextSerialSeen = serial;
     }
 
@@ -211,6 +236,7 @@ namespace sw
 
     RHIRenderPassBeginResult D3D11RHICommandContext::beginRenderPassNative( const RHIRenderPassInfo& beginInfo, RHIPhysicalExtent& outTargetExtent )
     {
+        syncNativeState(); // 바깥 코드가 건 칸을 첨부보다 먼저 뗀다
         ID3D11RenderTargetView* rtvs[kMaxColorAttachments]{};
         uint32                  rtCount{ 0 };
         const bool              bBackBuffer = beginInfo._bBindColor != SW_FALSE && beginInfo._colorTargets[0] == kRHIBackBufferTexture;
@@ -238,7 +264,7 @@ namespace sw
                 // 렌더 타깃 용도가 없는 텍스처 · 1 번 칸 이후의 백버퍼는 공용 입구가 먼저 거절한다(`findUnusableTarget`). 여기 닿는 것은 서술이 없는 핸들(놓은 텍스처 · 백버퍼 없음)이다.
                 if ( pRTV == nullptr )
                     return colorHandle == kRHIBackBufferTexture && attachmentIndex == 0 ? RHIRenderPassBeginResult::NoBackBuffer : RHIRenderPassBeginResult::Failed;
-                // 언리얼 D3D11 RHI 의 SetRenderTargets 처럼 첨부를 걸 때마다 같은 텍스처의 SRV 칸을 뗀다. 전이(`transitionTexturesNative`)만 믿으면,
+                // 언리얼 D3D11 RHI 의 SetRenderTargets 처럼 첨부를 걸 때마다 같은 텍스처의 SRV · UAV 칸을 뗀다. 전이(`transitionTexturesNative`)만 믿으면,
                 // 전이 없이 그 텍스처를 읽은 쪽(에디터 UI 가 그린 뷰 타깃)이 남긴 칸 때문에 OMSetRenderTargets 가 해저드를 낸다.
                 unbindForRenderTarget( colorHandle );
                 rtvs[rtCount++] = pRTV;
@@ -420,12 +446,13 @@ namespace sw
         _bindings.getSlots( RHIBindPoint::Compute ).markDirty( RHIShaderSlotType::UnorderedAccess, slot ); // 텍스처 UAV 는 CS 기록이 없다. 런타임이 뗐을 수 있어 다음 디스패치가 다시 건다
     }
 
-    void D3D11RHICommandContext::setComputeUnorderedAccess( uint32 slot, ID3D11UnorderedAccessView* pUAV, RHIBufferHandle buffer, const RHIShaderSlots::Mask& pendingMask )
+    void D3D11RHICommandContext::setComputeUnorderedAccess( uint32 slot, ID3D11UnorderedAccessView* pUAV, const RHIBindlessResourceEntry& source, const RHIShaderSlots::Mask& pendingMask )
     {
         // 두 UAV 는 하위 리소스를 나누면 부딪친다. 버퍼는 하위 리소스가 하나라 같은 버퍼의 UAV 둘은 늘 부딪친다.
         // https://learn.microsoft.com/en-us/windows/win32/api/d3d11/nf-d3d11-id3d11devicecontext-omsetrendertargetsandunorderedaccessviews
         // 다른 CS 칸에 남은 같은 버퍼는 런타임이 오류(RHI.ValidationHazard)와 함께 NULL 로 떼고, 그림자는 그 칸이 걸린 줄 알아 다음 디스패치가 다시 걸지 않는다.
         // 그래서 여기서 먼저 떼고 그림자도 맞춘다(언리얼 D3D11 RHI 가 UAV 를 걸기 전에 겹친 바인딩을 푸는 자리).
+        const RHIBufferHandle      buffer = source._buffer;
         ID3D11UnorderedAccessView* pNull{ nullptr };
         RHIShaderSlots&            slots = _bindings.getSlots( RHIBindPoint::Compute );
         for ( uint32 other = 0; buffer != nullptr && other < D3D11_PS_CS_UAV_REGISTER_COUNT; ++other )
@@ -450,8 +477,9 @@ namespace sw
             slots.bind( RHIShaderSlotType::UnorderedAccess, other, kInvalidDescriptorIndex ); // 앞 디스패치가 남긴 칸이다. 뗀 것을 그림자에도 적는다
         }
         _pContext->CSSetUnorderedAccessViews( slot, 1, &pUAV, nullptr );
-        // transitionBuffer 가 이 기록을 보고 읽기 상태로 갈 때 뗀다.
-        _pState->_computeUAVBuffers[slot] = buffer;
+        // 버퍼는 transitionBuffer 가 읽기 상태로 갈 때, 텍스처는 렌더 패스가 첨부로 걸 때 이 기록을 보고 뗀다.
+        _pState->_computeUAVBuffers[slot]  = buffer;
+        _pState->_computeUAVTextures[slot] = source._texture;
     }
 
     void D3D11RHICommandContext::flushShaderSlots( RHIBindPoint point )
@@ -464,16 +492,17 @@ namespace sw
             slots.flush( RHIShaderSlotType::ConstantBuffer, [this, point]( uint32 slot, RHIDescriptorIndex index )
             { bindConstantBufferAt( index, slot, point ); } );
         }
+        // 컴퓨트는 렌더 패스 밖에서 돈다. 앞 패스의 렌더 타깃이나 픽셀 UAV 가 이 디스패치의 UAV(깊이 히스토리) · SRV(방금 그린 타깃) 자원이면 런타임이 한쪽을 강제로 떼며 오류를 낸다.
+        // RTV · DSV · UAV 를 한 호출로 모두 뗀다(OMSetRenderTargets 는 픽셀 UAV 를 남긴다). 그래픽스 슬롯은 다음 렌더 패스가 비우고 다시 건다(`resetGraphics`).
+        const bool bBindsResource = slots.isDirty( RHIShaderSlotType::UnorderedAccess ) || slots.isDirty( RHIShaderSlotType::ShaderResource );
+        if ( bCompute && bBindsResource )
+        {
+            _pContext->OMSetRenderTargetsAndUnorderedAccessViews( 0, nullptr, nullptr, 0, 0, nullptr, nullptr );
+            _pState->_boundRenderTargetCount = 0;
+        }
         // u 를 t 보다 먼저 낸다 — 앞 PSO 의 u 로 남은 버퍼를 이번 PSO 가 t 로 읽으면 런타임이 SRV 를 비운다.
         if ( slots.isDirty( RHIShaderSlotType::UnorderedAccess ) )
         {
-            // 컴퓨트는 렌더 패스 밖에서 돈다. 앞 패스의 렌더 타깃이나 픽셀 UAV 가 이 UAV 의 자원이면(깊이 히스토리) 런타임이 그쪽을 강제로 떼며 오류를 낸다.
-            // RTV · DSV · UAV 를 한 호출로 모두 뗀다(OMSetRenderTargets 는 픽셀 UAV 를 남긴다). 그래픽스 슬롯은 다음 렌더 패스가 비우고 다시 건다(`resetGraphics`).
-            if ( bCompute )
-            {
-                _pContext->OMSetRenderTargetsAndUnorderedAccessViews( 0, nullptr, nullptr, 0, 0, nullptr, nullptr );
-                _pState->_boundRenderTargetCount = 0;
-            }
             const RHIShaderSlots::Mask pendingUAVMask = slots._dirtyMasks[static_cast<uint32>( RHIShaderSlotType::UnorderedAccess )];
             slots.flush( RHIShaderSlotType::UnorderedAccess, [&]( uint32 slot, RHIDescriptorIndex index )
             {
@@ -481,12 +510,12 @@ namespace sw
                 const D3D11RHIDevice::UAVEntry entry = _pDevice->_bindless.findUAV( RHIUnorderedAccessIndex{ index } );
                 if ( index != kInvalidDescriptorIndex && entry._uav == nullptr )
                     diagnostics.reportDescriptorNotRegistered( "u", slot, index );
-                ID3D11UnorderedAccessView* pUAV   = entry._uav.Get();
-                const RHIBufferHandle      buffer = pUAV != nullptr ? entry._source._buffer : RHIBufferHandle{ 0 };
+                ID3D11UnorderedAccessView*     pUAV   = entry._uav.Get();
+                const RHIBindlessResourceEntry source = pUAV != nullptr ? entry._source : RHIBindlessResourceEntry{};
                 if ( bCompute )
-                    setComputeUnorderedAccess( slot, pUAV, buffer, pendingUAVMask );
+                    setComputeUnorderedAccess( slot, pUAV, source, pendingUAVMask );
                 else
-                    setGraphicsUnorderedAccess( slot, pUAV, buffer );
+                    setGraphicsUnorderedAccess( slot, pUAV, source._buffer );
             } );
         }
         if ( slots.isDirty( RHIShaderSlotType::ShaderResource ) == false )
@@ -510,24 +539,26 @@ namespace sw
                 if ( pSRV == nullptr )
                     diagnostics.reportDescriptorNotRegistered( "t", slot, index );
             }
-            if ( bCompute )
-            {
-                _pContext->CSSetShaderResources( slot, 1, &pSRV );
-                return;
-            }
-            setGraphicsShaderResource( slot, pSRV );
-            // NOLINTNEXTLINE(clang-analyzer-security.ArrayBound): `slot` 은 바뀐 칸 비트의 번호라 `kShaderResourceCount` 보다 작다(`RHISlotMask::set` 이 범위 밖 비트를 세우지 않는다)
-            _pState->_pixelSRVTextures[slot] = pSRV != nullptr ? texture : RHITextureHandle{ 0 };
+            setShaderResource( point, slot, pSRV, texture );
         } );
     }
 
-    void D3D11RHICommandContext::setGraphicsShaderResource( uint32 slot, ID3D11ShaderResourceView* pSRV )
+    void D3D11RHICommandContext::setShaderResource( RHIBindPoint point, uint32 slot, ID3D11ShaderResourceView* pSRV, RHITextureHandle texture )
     {
-        _pContext->PSSetShaderResources( slot, 1, &pSRV );
+        const uint32          pointIndex = static_cast<uint32>( point );
+        RHIShaderSlots::Mask& mask       = _pState->_srvMasks[pointIndex];
         if ( pSRV != nullptr )
-            _pState->_pixelSRVMask.set( slot );
+            mask.set( slot );
         else
-            _pState->_pixelSRVMask.reset( slot );
+            mask.reset( slot );
+        // NOLINTNEXTLINE(clang-analyzer-security.ArrayBound): `slot` 은 칸 비트의 번호라 `kShaderResourceCount` 보다 작다(`RHISlotMask::set` 이 범위 밖 비트를 세우지 않는다)
+        _pState->_srvTextures[pointIndex][slot] = pSRV != nullptr ? texture : RHITextureHandle{ 0 };
+        if ( point == RHIBindPoint::Compute )
+        {
+            _pContext->CSSetShaderResources( slot, 1, &pSRV );
+            return;
+        }
+        _pContext->PSSetShaderResources( slot, 1, &pSRV );
         // 구조 버퍼는 모든 스테이지가 읽는다(변위 머티리얼의 헐 · 도메인이 머티리얼 · 인스턴스 버퍼를 읽는다). 머티리얼 텍스처는 정점 셰이더도 읽고(툰 외곽선 두께 텍스처 —
         // MToon), 변위 머티리얼의 높이 맵은 도메인이 읽는다. 헐은 읽지 않지만 같은 자리를 함께 건다 — 스테이지마다 다른 표를 두지 않는다. 다른 세 백엔드는 모든 스테이지가 본다.
         const bool bBufferSlot   = slot < RHIShaderSlots::kBufferResourceCount;
@@ -869,34 +900,46 @@ namespace sw
         ID3D11UnorderedAccessView* nullUAVs[shaderslot::kComputeTextureUAVSlotCount] = {};
         _pContext->CSSetUnorderedAccessViews( shaderslot::kComputeTextureUAV0, shaderslot::kComputeTextureUAVSlotCount, nullUAVs, nullptr );
 
-        if ( _pState->_pixelSRVMask.any() == false )
-            return; // 픽셀 단계에 건 것이 없다(전이가 이어질 때 되풀이하지 않는다)
-        static_assert( RHIShaderSlots::kShaderResourceCount <= D3D11_COMMONSHADER_INPUT_RESOURCE_SLOT_COUNT, "엔진 텍스처 칸이 DX11 의 단계 SRV 칸(t0..t127)을 넘는다" );
-        ID3D11ShaderResourceView* nullSRVs[RHIShaderSlots::kShaderResourceCount] = {};
-        _pContext->PSSetShaderResources( 0, RHIShaderSlots::kShaderResourceCount, nullSRVs );
-        // 머티리얼 슬롯은 정점 셰이더에도 걸린다(setGraphicsShaderResource) — 같은 범위만 뗀다(정점 셰이더의 구조버퍼 t4..t11 은 그대로 둔다).
-        _pContext->VSSetShaderResources( shaderslot::kMaterialTexture0, shaderslot::kMaterialTextureCount, nullSRVs );
-        _pContext->HSSetShaderResources( shaderslot::kMaterialTexture0, shaderslot::kMaterialTextureCount, nullSRVs );
-        _pContext->DSSetShaderResources( shaderslot::kMaterialTexture0, shaderslot::kMaterialTextureCount, nullSRVs );
-        Memory::set( _pState->_pixelSRVTextures, 0, sizeof( _pState->_pixelSRVTextures ) );
-        _pState->_pixelSRVMask = RHIShaderSlots::Mask{};
+        for ( uint32 slot = shaderslot::kComputeTextureUAV0; slot < shaderslot::kComputeTextureUAV0 + shaderslot::kComputeTextureUAVSlotCount; ++slot )
+        {
+            _pState->_computeUAVTextures[slot] = nullptr;
+        }
+
+        const RHIShaderSlots::Mask boundMask = _pState->_srvMasks[static_cast<uint32>( RHIBindPoint::Graphics )]; // 떼면서 비트가 바뀌어 사본을 돈다
+        if ( boundMask.any() == false )
+            return; // 그래픽스 단계에 건 것이 없다(전이가 이어질 때 되풀이하지 않는다)
+        boundMask.forEachSet( [this]( uint32 slot )
+        { setShaderResource( RHIBindPoint::Graphics, slot, nullptr, RHITextureHandle{ 0 } ); } );
         _bindings.getSlots( RHIBindPoint::Graphics ).markAllDirty();
     }
 
     void D3D11RHICommandContext::unbindForRenderTarget( RHITextureHandle texture )
     {
-        // D3D11 은 상태를 전이하지 않는다. 대신 같은 리소스가 입력과 출력에 함께 걸리면 OMSetRenderTargets 가 SRV 쪽을 NULL 로
-        // 강제한다(해저드 경고). 첨부로 쓰기 전에 이 텍스처가 걸린 PS SRV 슬롯만 뗀다. 백버퍼는 SRV 로 걸리지 않는다.
-        const bool bNeverBoundAsSRV = _pContext == nullptr || texture == kRHIBackBufferTexture;
-        if ( bNeverBoundAsSRV || _pState->_pixelSRVMask.any() == false )
+        // D3D11 은 상태를 전이하지 않는다. 대신 첨부가 다른 단계의 읽기 · 쓰기 칸에도 걸려 있으면 OMSetRenderTargets 가 그 칸을 NULL 로 강제한다(해저드 메시지).
+        // 어느 단계든 같으므로 그래픽스 · 컴퓨트의 SRV 와 컴퓨트 UAV 를 모두 본다. 백버퍼는 그 칸들에 걸리지 않는다.
+        // https://learn.microsoft.com/en-us/windows/win32/api/d3d11/nf-d3d11-id3d11devicecontext-omsetrendertargets
+        if ( _pContext == nullptr || texture == kRHIBackBufferTexture )
             return;
-        for ( uint32 slot = 0; slot < RHIShaderSlots::kShaderResourceCount; ++slot )
+        for ( uint32 pointIndex = 0; pointIndex < RHIRecordingBindings::kBindPointCount; ++pointIndex )
         {
-            if ( _pState->_pixelSRVTextures[slot] != texture )
+            const RHIBindPoint         point     = static_cast<RHIBindPoint>( pointIndex );
+            const RHIShaderSlots::Mask boundMask = _pState->_srvMasks[pointIndex]; // 떼면서 비트가 바뀌어 사본을 돈다
+            boundMask.forEachSet( [this, point, pointIndex, texture]( uint32 slot )
+            {
+                if ( _pState->_srvTextures[pointIndex][slot] != texture )
+                    return;
+                setShaderResource( point, slot, nullptr, RHITextureHandle{ 0 } );
+                _bindings.getSlots( point ).markDirty( RHIShaderSlotType::ShaderResource, slot );
+            } );
+        }
+        ID3D11UnorderedAccessView* pNull{ nullptr };
+        for ( uint32 slot = 0; slot < RHIShaderSlots::kUnorderedAccessCount; ++slot )
+        {
+            if ( _pState->_computeUAVTextures[slot] != texture )
                 continue;
-            setGraphicsShaderResource( slot, nullptr );
-            _pState->_pixelSRVTextures[slot] = nullptr;
-            _bindings.getSlots( RHIBindPoint::Graphics ).markDirty( RHIShaderSlotType::ShaderResource, slot );
+            _pContext->CSSetUnorderedAccessViews( slot, 1, &pNull, nullptr );
+            _pState->_computeUAVTextures[slot] = nullptr;
+            _bindings.getSlots( RHIBindPoint::Compute ).markDirty( RHIShaderSlotType::UnorderedAccess, slot );
         }
     }
 

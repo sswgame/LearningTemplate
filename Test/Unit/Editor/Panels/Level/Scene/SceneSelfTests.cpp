@@ -8,6 +8,7 @@
 #include "Editor/Shell/GUI/EditorChrome.h"
 #include "Editor/Shell/GUI/Panel/EditorDockLayout.h"
 #include "Editor/Shell/GUI/Panel/EditorPanelCollectionSubsystem.h"
+#include "Editor/Shell/GUI/Panel/EditorViewSurface.h"
 #include "Editor/Shell/GUI/Panel/Model/EditorPanelTitles.h"
 #include "Editor/Shell/Widget/EditorWidgets.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
@@ -414,6 +415,44 @@ namespace sw::editor
             }
 
             // ------------------------------------------------------------------------------
+            // sceneView.lastSampledViewIsRenderTarget: UI 가 프레임의 마지막에 읽은 뷰 타깃을 다음 프레임이 맨 먼저 렌더 타깃으로 건다.
+            // 마지막 드로우의 SRV 칸이 프레임을 넘어 남으면 DX11 이 RHI.ValidationHazard("still bound on input")를 남기고, 시나리오 로그 게이트가 그 줄로 진다.
+            // 전경 그리기 목록은 모든 창 뒤에 그려진다. 창 순서와 글꼴 아틀라스에 따라 가끔만 생기던 순서를 매 프레임 만든다.
+            // ------------------------------------------------------------------------------
+            /** @brief 뷰 타깃을 마지막에 그린 프레임 수입니다. */
+            struct SampledViewTestState
+            {
+                uint32 _drawnFrameCount{ 0 };
+            };
+
+            static test::TestStep runLastSampledViewIsRenderTarget( test::TestStepContext& context )
+            {
+                constexpr uint32  kStepCount = 8;
+                constexpr float32 kImageSize = 64.0f;
+
+                SampledViewTestState& testState = context.getTestState<SampledViewTestState>();
+                const uint32          stepIndex = context.getStepIndex();
+                if ( stepIndex == kStepCount )
+                {
+                    (void)context.expect( testState._drawnFrameCount > 0, "no view target was drawn last in the UI frame" );
+                    return test::TestStep::Done;
+                }
+
+                // 두 뷰가 함께 그려지면 먼저 지우는 쪽이 어느 것인지 정하지 않고 번갈아 읽는다.
+                const EditorViewType preferred = stepIndex % 2u == 0 ? EditorViewType::Scene : EditorViewType::Game;
+                const EditorViewType other     = stepIndex % 2u == 0 ? EditorViewType::Game : EditorViewType::Scene;
+                const EditorViewType type      = EditorViewSurface::isViewRequested( preferred ) ? preferred : other;
+                void* const          pTexture  = EditorViewSurface::getTextureID( type );
+                if ( EditorViewSurface::isViewRequested( type ) && pTexture != nullptr )
+                {
+                    const ImVec2 position = ImGui::GetMainViewport()->Pos;
+                    ImGui::GetForegroundDrawList( ImGui::GetMainViewport() )->AddImage( reinterpret_cast<ImTextureID>( pTexture ), position, ImVec2{ position.x + kImageSize, position.y + kImageSize } );
+                    ++testState._drawnFrameCount;
+                }
+                return test::TestStep::Continue;
+            }
+
+            // ------------------------------------------------------------------------------
             // sceneView.overlaysStayInsideTheCanvas: 씬 뷰의 격자와 시각화 선은 캔버스(씬 뷰 이미지) 사각형으로 잘린다.
             // 창 그리기 목록에 자르지 않고 그리면 카메라 절두체 선이 탭과 툴바 위까지 뻗는다. 이미지 명령 뒤에 캔버스와 같은 ClipRect 의 명령이 있어야
             // 한다. 격자는 기본으로 켜져 있다.
@@ -504,6 +543,7 @@ namespace sw::editor
     SW_EDITOR_SELF_TEST( hierarchy, tagFilter, &SceneSelfTestsInternal::HierarchyTestState::runHierarchyTagFilter )
     SW_EDITOR_SELF_TEST( hierarchy, offscreenRootsKeepTheirPlace, &SceneSelfTestsInternal::OffscreenRowTestState::runHierarchyOffscreenRootsKeepTheirPlace )
     SW_EDITOR_SELF_TEST( sceneView, resizeEveryFrame, &SceneSelfTestsInternal::runSceneViewResizeEveryFrame )
+    SW_EDITOR_SELF_TEST( sceneView, lastSampledViewIsRenderTarget, &SceneSelfTestsInternal::runLastSampledViewIsRenderTarget )
     SW_EDITOR_SELF_TEST( sceneView, overlaysStayInsideTheCanvas, &SceneSelfTestsInternal::runOverlaysStayInsideTheCanvas )
 
     SW_TEST_FILE_END()
