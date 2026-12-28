@@ -122,5 +122,7 @@ namespace sw
          *          폴더 대상 · 권한 · 다른 파일 시스템(EISDIR · EACCES · EXDEV)은 다시 해도 같다.
          */
         [[nodiscard]] static bool isLastErrorTransientLock();
+        /** @brief 직전 실패가 그 이름의 항목이 없어서인지입니다. 실패한 뒤 있는지 다시 묻지 않고 이것으로 가른다 - 그 사이 다른 스레드 · 프로세스가 만든 항목을 "있는데 진 것" 으로 읽는다. */
+        [[nodiscard]] static bool isLastErrorMissing();
     };
 } // namespace sw

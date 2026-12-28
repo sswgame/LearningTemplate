@@ -1,8 +1,11 @@
 #include "pch.h"
 
+#include "Core/Base/atomic.h"
+#include "Core/Concurrency/thread.h"
 #include "Core/File/FileUtil.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/ThreadTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestFileSystem )
 
@@ -122,6 +125,47 @@ SW_TEST_CASE( FileSystemTest, OptionalReadTellsMissingFromFailed )
     SW_REQUIRE_TRUE( FileUtil::writeFile( file, "abc" ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::readOptionalTextFile( file, text ) == ReadResult::Read );
     SW_EXPECT_EQUAL( string( "abc" ), text );
+}
+
+/** @brief [FileSystemTest] 여는 순간 없던 파일을 그 사이 다른 스레드가 만들어도 "없음" 이다 — 오류로 읽지 않는다(쿠킹 워커 둘이 같은 기록을 찾는 경우) */
+SW_TEST_CASE( FileSystemTest, OptionalReadOfAFileAppearingMeanwhileIsNotAnError )
+{
+    constexpr uint32     kFileCount = 200;
+    vector<AbsolutePath> files;
+    for ( uint32 index = 0; index < kFileCount; ++index )
+    {
+        files.push_back( test::makeScratchPath( sw::to_string( index ) ) );
+    }
+    atomic<uint32> readingIndex{ 0 };
+    atomic<bool>   bWriteFailed{ false };
+    sw::thread     writer( ThreadTestAccess::getKey(), "TestWorker", [&files, &readingIndex, &bWriteFailed]()
+        {
+        for ( uint32 index = 0; index < kFileCount; ++index )
+        {
+            while ( readingIndex.load() < index )
+            {
+                ThreadUtil::yield();
+            }
+            if ( FileUtil::writeFile( files[index], "abc" ).has_value() == false )
+                bWriteFailed.store( true ); // 아래 읽기가 오지 않을 파일을 기다리지 않는다
+        }
+    } );
+    uint32 invalidCount = 0;
+    for ( uint32 index = 0; index < kFileCount; ++index )
+    {
+        readingIndex.store( index );
+        string     text;
+        ReadResult result = ReadResult::Missing;
+        while ( result == ReadResult::Missing && bWriteFailed.load() == false )
+        {
+            result = FileUtil::readOptionalTextFile( files[index], text );
+        }
+        if ( result == ReadResult::Invalid )
+            ++invalidCount;
+    }
+    writer.join();
+    SW_EXPECT_FALSE( bWriteFailed.load() );
+    SW_EXPECT_EQUAL( 0u, invalidCount );
 }
 
 /** @brief [FileSystemTest] 상한을 준 읽기는 상한까지 읽고, 넘는 파일은 할당하지 않고 진다 */

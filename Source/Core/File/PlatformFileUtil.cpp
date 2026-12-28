@@ -481,6 +481,7 @@ namespace sw
         if ( fstat( fileDescriptor, &fileStat ) != 0 || S_ISREG( fileStat.st_mode ) == 0 )
         {
             ::close( fileDescriptor );
+            errno = EISDIR; // 열기는 됐으므로 앞 호출의 오류가 남아 있다 — 부르는 쪽이 이유를 읽는다(`isLastErrorMissing`)
             return kInvalidNativeFileHandle;
         }
         return static_cast<NativeFileHandle>( fileDescriptor );

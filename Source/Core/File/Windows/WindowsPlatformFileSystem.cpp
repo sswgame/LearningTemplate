@@ -644,6 +644,12 @@ namespace sw
         return code == ERROR_SHARING_VIOLATION || code == ERROR_ACCESS_DENIED || code == ERROR_LOCK_VIOLATION;
     }
 
+    bool PlatformFileSystem::isLastErrorMissing()
+    {
+        const DWORD code = GetLastError();
+        return code == ERROR_FILE_NOT_FOUND || code == ERROR_PATH_NOT_FOUND;
+    }
+
     string PlatformFileSystem::describeLastError()
     {
         const DWORD code                                = GetLastError();

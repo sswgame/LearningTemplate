@@ -546,6 +546,11 @@ namespace sw
         return false; // 이름 바꾸기는 연 파일 때문에 지지 않는다 — 남은 실패(EISDIR · EACCES · EXDEV …)는 다시 해도 같다
     }
 
+    bool PlatformFileSystem::isLastErrorMissing()
+    {
+        return errno == ENOENT || errno == ENOTDIR;
+    }
+
     string PlatformFileSystem::describeLastError()
     {
         const int code = errno;
