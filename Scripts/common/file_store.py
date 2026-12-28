@@ -171,6 +171,11 @@ def _root_pattern(root: Path) -> str:
     return r"[/\\]".join(map(re.escape, root.as_posix().rstrip("/").split("/"))) + r'(?=[/\\"\s]|$)'
 
 
+def make_path_alternative(list_relative: Sequence[str]) -> str:
+    """저장소 기준 `/` 경로들 가운데 하나가 통째로(폴더면 그 아래 포함) 여기서 시작하는지 보는 앞보기 꼴. 구분자는 `/` · `\\` 둘 다다."""
+    return "(?=(?:" + "|".join(r"[/\\]".join(map(re.escape, relative.split("/"))) for relative in list_relative) + r")(?![\w.-]))"
+
+
 def to_cache_key(path: str) -> str:
     return os.path.normcase(os.path.normpath(path))
 
@@ -183,6 +188,7 @@ class ResultCache:
         self._tree_root = tree_root
         self._main_root = main_root
         self._map_root: dict[str, Path] = {}
+        self._carried_pattern = ""   # 이 트리에 사본을 둔 본 트리 빌드 입력(`set_carried`)
         self._map_digest: dict[str, str | None] = {}
         self._map_set_current: dict[str, bool] = {}
 
@@ -190,11 +196,17 @@ class ResultCache:
         """@p root(임시 작업 폴더 · 워크트리 가드 폴더처럼 실행마다 이름이 다른 곳)를 @p placeholder 로 바꿔 적는다. 트리 경로보다 먼저 바꾼다."""
         self._map_root[placeholder] = root
 
+    def set_carried(self, list_relative: Sequence[str]) -> None:
+        """@p list_relative(저장소 기준)는 본 트리 빌드 입력의 사본이 이 트리에 있는 곳이다(고정한 트리의 생성 헤더) — 본 트리 것과 같은 자리표시자로 적어 두 트리의 키가 같게 한다."""
+        self._carried_pattern = make_path_alternative(list_relative) if list_relative else ""
+
     def to_placeholder(self, text: str) -> str:
         """경로를 자리표시자로 바꾼다. 더한 폴더, 본 트리의 build · Tools(워크트리도 본 트리 것을 쓴다), 이 트리 경로 차례다."""
         for placeholder, root in self._map_root.items():
             text = re.sub(_root_pattern(root), lambda _, p=placeholder: p, text, flags=re.IGNORECASE)
         text = re.sub(_root_pattern(self._main_root) + r"(?=[/\\](?:build|tools)(?:[/\\]|$))", lambda _: MAIN_PLACEHOLDER, text, flags=re.IGNORECASE)
+        if self._carried_pattern:
+            text = re.sub(_root_pattern(self._tree_root) + rf"(?=[/\\]{self._carried_pattern})", lambda _: MAIN_PLACEHOLDER, text, flags=re.IGNORECASE)
         return re.sub(_root_pattern(self._tree_root), lambda _: TREE_PLACEHOLDER, text, flags=re.IGNORECASE)
 
     def from_placeholder(self, text: str) -> str:

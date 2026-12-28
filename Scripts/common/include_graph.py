@@ -20,8 +20,8 @@ from pathlib import Path
 from common.config_file import read_json
 from common.git import find_merge_base, list_changed_files, run_git
 from common.host_platform import is_windows_host, list_platform_folders
-from common.project_constants import DIR_CACHE, PUSHED_BASE
-from common.file_store import file_sha256, replace_text_atomically, to_cache_key
+from common.project_constants import DIR_BUILD, DIR_CACHE, PUSHED_BASE
+from common.file_store import file_sha256, make_path_alternative, replace_text_atomically, to_cache_key
 
 
 # ------------------------------------------------------------------------------
@@ -38,6 +38,8 @@ PARSER_FIXTURE_FOLDER = "test/integration/reflectionparser/fixtures/"
 TIDY_FOLDERS = ("Source",)
 SOURCE_EXTENSIONS = {".cpp", ".cc", ".cxx"}
 HEADER_EXTENSIONS = {".h", ".hpp"}
+#: 명령의 포함 폴더(-I · /I) — 붙여 쓴 꼴(`-ID:\…`)이다. 강제 포함은 `FORCED_INCLUDE_PATTERN`. /imsvc 시스템 폴더는 vcpkg 설치 상태 해시로 대신한다.
+INCLUDE_DIR_PATTERN = re.compile(r'(?:^|\s)[-/](?:external:)?I("[^"]+"|\S+)')
 #: PCH 를 쓰라는 clang-cl 플래그(/Yu<헤더> · /Fp<파일>) — 붙여 쓴 꼴이라 한 낱말이다.
 PCH_USE_PATTERN = re.compile(r'\s/(Yu|Fp)("[^"]*"|\S*)')
 #: 강제 포함 한 개(`/FI<경로>` · `-FI<경로>` · `/FI"<경로>"`, 붙여 쓴 꼴). 그룹은 따옴표째 경로라 `unquote_argument` 로 벗긴다. 앞 공백까지 먹어 `sub("")` 가 낱말째 지운다.
@@ -68,16 +70,20 @@ def expand_pch_headers(command: str) -> str:
     return FORCED_INCLUDE_PATTERN.sub(_expand_pch_header, command)
 
 
-def rewrite_command(command: str, main_root: Path, tree_root: Path) -> str:
-    """PCH 사용 플래그를 빼고, 워크트리면 본 트리 소스 경로(build · Tools 밖)를 이 트리로 바꾼다."""
+def rewrite_command(command: str, main_root: Path, tree_root: Path, list_carried: Sequence[str] = ()) -> str:
+    """PCH 사용 플래그를 빼고, 워크트리면 본 트리 소스 경로(build · Tools 밖)를 이 트리로 바꾼다.
+    @p list_carried(저장소 기준, `list_carried_inputs`)는 build 아래여도 이 트리에 사본이 있는 빌드 입력(생성 헤더)이라 함께 바꾼다."""
     command = PCH_USE_PATTERN.sub("", command)
     if main_root.resolve() == tree_root.resolve():
         return command
     command = expand_pch_headers(command)   # 담은 헤더를 직접 강제 포함해 아래에서 이 트리 것이 된다 — 그대로 두면 같은 헤더가 두 번 정의된다
+    moved = r"(?!build[/\\]|Tools[/\\])"
+    if list_carried:
+        moved = f"(?:{moved}|{make_path_alternative(list_carried)})"
     for separator in ("/", "\\"):
         main_text = str(main_root).replace("\\", "/").replace("/", separator) + separator
         tree_text = str(tree_root).replace("\\", "/").replace("/", separator) + separator
-        command = re.sub(re.escape(main_text) + r"(?!build[/\\]|Tools[/\\])", lambda _: tree_text, command, flags=re.IGNORECASE)
+        command = re.sub(re.escape(main_text) + moved, lambda _: tree_text, command, flags=re.IGNORECASE)
     return command
 
 
@@ -116,6 +122,37 @@ def read_database(main_root: Path, preset: str) -> list[dict]:
     if not database_path.is_file():
         raise RuntimeError(f"{database_path} 가 없다 — 본 트리를 `cmake --preset {preset}` 로 구성한 뒤 돌린다(이 명령은 빌드하지 않는다)")
     return read_json(database_path)
+
+
+def list_compile_inputs(main_root: Path, preset: str) -> list[str]:
+    """
+    @p preset 컴파일 DB 의 포함 폴더(-I)와 강제 포함(/FI, PCH 는 담은 헤더로 푼 것) 가운데 본 트리 아래 것(저장소 기준 `/` 경로, 정렬, 다른 것 안에 든 것은 뺀다).
+    TU 가 저장소 · 빌드 폴더의 어디를 읽는지는 이 DB 가 정본이라 고정한 트리에 풀 폴더와 사본을 둘 곳을 따로 적지 않는다.
+    """
+    prefix = main_root.resolve().as_posix().lower() + "/"
+    set_path: set[str] = set()
+    for entry in read_database(main_root, preset):
+        command = expand_pch_headers(entry["command"])
+        for found in (*INCLUDE_DIR_PATTERN.findall(command), *FORCED_INCLUDE_PATTERN.findall(command)):
+            path = Path(entry["directory"], unquote_argument(found)).as_posix()
+            if path.lower().startswith(prefix):
+                set_path.add(path[len(prefix):].rstrip("/"))
+    list_path: list[str] = []
+    for path in sorted(set_path):
+        if not any(path.startswith(f"{outer}/") for outer in list_path):
+            list_path.append(path)
+    return list_path
+
+
+def list_carried_inputs(main_root: Path, tree_root: Path, preset: str) -> list[str]:
+    """
+    `list_compile_inputs` 가운데 빌드 폴더(`build/<preset>/`)의 것인데 @p tree_root 에 사본이 있는 것. git 이 모르는 입력이라 고정한 트리(`pinned_tree`)만 사본을 둔다 —
+    빌드하지 않는 워크트리에는 없어 본 트리 것을 그대로 읽는다. 본 트리면 빈 목록이다.
+    """
+    if main_root.resolve() == tree_root.resolve():
+        return []
+    prefix = f"{DIR_BUILD}/{preset}/"
+    return [path for path in list_compile_inputs(main_root, preset) if path.startswith(prefix) and (tree_root / path).exists()]
 
 
 def _is_unity_entry(entry: dict) -> bool:

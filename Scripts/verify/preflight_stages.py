@@ -295,7 +295,7 @@ class TidyStage(BackgroundStage):
     """바뀐 파일 clang-tidy(tidy 가 마지막으로 통과한 커밋 기준, 기록이 없으면 origin/main. 통과한 TU 는 포함 닫힘 해시로 캐시 — build/Cache/TidyCache). 방금 지은 Release 의 컴파일 DB 를 쓴다(유니티 묶음은 tidy 가 원본 TU 로 펼친다).
     push 를 막는 단계가 모두 통과한 뒤 `preflight tidy --sha <sha>` 를 떼어 띄우고 기다리지 않는다(BackgroundStage). 끝 줄 · WINDOWS_OK · build/Verify/ok 에 들지 않고 묶음 검증이 끝나도 계속 돈다.
     소스는 메인 작업 폴더가 아니라 그 sha 에 고정한 트리(임시 폴더의 떼어 낸 워크트리, `pinned_tree.py`)에서 읽는다 — 도는 동안 메인 작업 폴더가 다음 묶음으로 옮겨 가도 결과는 그 커밋의 것이다.
-    빌드 폴더의 생성 헤더는 고정하지 못해, 도는 동안 빌드가 그것을 고쳤으면 결과를 버린다(TIDY_RESULT=STALE — 통과도 실패도 아니고 다음 tidy 가 다시 본다).
+    빌드 폴더의 생성 헤더는 그 트리에 사본을 둔다. 트리를 맞추는 사이 HEAD 가 옮겨 가면 사본이 다른 커밋의 것일 수 있어 돌지 않고 버린다(TIDY_RESULT=STALE — 통과도 실패도 아니고 다음 tidy 가 다시 본다).
     결과는 제 로그 끝 줄 TIDY_RESULT= 와 통과 기록 tidy 에만 남고, 다음 실행이 시작에서 그 줄과 남은 진단을 찍는다(다음 묶음에서 고친다). 그 sha 뒤 바뀐 파일의 진단은 낡은 것이라 가리고 수만 적는다.
     앞 tidy 가 아직 돌면 새 것은 잠금을 못 잡고 곧바로 물러난다(그 커밋은 다음 tidy 가 범위로 덮는다). --from changed|cpu|gpu-release 로도 건너뛰지 않는다."""
 
@@ -310,29 +310,26 @@ class TidyStage(BackgroundStage):
     lock = f"{LOG_FOLDER}/tidy.lock"
     diagnostics = f"{LOG_FOLDER}/tidy.diagnostics.json"   # {"sha", "diagnostics": [{path(저장소 기준) · line · check · message …}]} — 다음 실행의 시작 줄이 읽는다
 
+    _copy_drift = ""   # 트리를 맞춘 직후의 `find_head_drift` — 생성 헤더 사본이 이 커밋의 것인지
+
     def watch_inputs(self, shell: StageContext) -> Callable[[], str]:
-        """소스는 고정한 트리라 HEAD 를 보지 않는다. 고정하지 못한 생성 헤더(메인 작업 폴더의 빌드 폴더)가 도는 동안 그대로였는지 본다."""
-        before = shell.read_generated_digest(RELEASE.preset)
-
-        def find_moved() -> str:
-            try:
-                return "" if shell.read_generated_digest(RELEASE.preset) == before else f"도는 중에 빌드가 build/{RELEASE.preset} 의 생성 헤더를 고쳤다"
-            except (RuntimeError, OSError, ValueError) as error:   # 다시 구성하는 빌드가 컴파일 DB 를 쓰는 중이다
-                return f"도는 중에 빌드가 build/{RELEASE.preset} 의 컴파일 DB 를 고쳤다({make_one_line(str(error))})"
-
-        return find_moved
+        """읽는 것은 모두 고정한 트리라 도는 동안 HEAD 를 보지 않는다. 사본을 뜨는 사이에 옮겨 갔는지만 본다(`run_body`)."""
+        return lambda: self._copy_drift
 
     def run_body(self, shell: StageContext) -> tuple[int, str]:
         rerun = [*SCRIPTS, "tidy", "--changed", shell.find_scope_base(self.record, gates_push=False)]
         diagnostics = shell.root / self.diagnostics
         diagnostics.unlink(missing_ok=True)   # tidy 가 진단을 못 쓰고 죽으면 앞 실행의 것을 이 커밋의 것으로 읽지 않게
         try:
-            with shell.hold_pinned_tree(RELEASE.preset) as tree:
-                # 로그 · 진단은 메인 작업 폴더에 둔다(절대 경로 — `run` 은 로그를 작업 폴더 기준으로 푼다). 트리는 나갈 때 지워진다.
-                code = shell.run([*rerun, "--out", str(diagnostics)], str(shell.root / self.log), folder=str(tree))
-                self._write_diagnostics(diagnostics, tree, shell.sha)
-        except RuntimeError as error:
+            tree = shell.prepare_pinned_tree(RELEASE.preset)
+        except (RuntimeError, OSError, ValueError) as error:
             return ExitCode.FAILURE, f"{shell.sha[:10]} 에 고정한 트리를 만들지 못했다: {make_one_line(str(error))}"
+        self._copy_drift = shell.find_head_drift(self.record)
+        if self._copy_drift:
+            return ExitCode.PASSED, f"tidy 를 돌지 않았다 · 다시: {' '.join(rerun)}"
+        # 로그 · 진단은 메인 작업 폴더에 둔다(절대 경로 — `run` 은 로그를 작업 폴더 기준으로 푼다).
+        code = shell.run([*rerun, "--out", str(diagnostics)], str(shell.root / self.log), folder=str(tree))
+        self._write_diagnostics(diagnostics, tree, shell.sha)
         list_count = [match.group(1) for line in read_lines(shell.root / self.log) if (match := TIDY_SUMMARY.match(line))]
         return code, f"진단 {list_count[-1] if list_count else '?'} exit={code} · 다시: {' '.join(rerun)}"
 
