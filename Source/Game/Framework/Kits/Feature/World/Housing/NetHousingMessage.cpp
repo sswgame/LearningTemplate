@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Feature/World/Housing/NetHousingMessage.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 
@@ -60,7 +61,90 @@ namespace sw
             {
                 return lhs._partID == rhs._partID && lhs._partVersion == rhs._partVersion && lhs._transform == rhs._transform && lhs._bSwitchedOn == rhs._bSwitchedOn;
             }
+
+            // 편집 종류별 일. 닿을 자리(`collect*`)는 거리를 볼 자리를 모으고, 적용(`apply*`)은 부지 배치를 고친다.
+            static HousingPlaceResult collectNothing( const HousingEditBody&, HousingEditRequest&, HousingLayout&, vector<HousingTransform>& ) { return HousingPlaceResult::Ok; }
+            static HousingPlaceResult collectPlaceTarget( const HousingEditBody& edit, HousingEditRequest& inoutRequest, HousingLayout& layout, vector<HousingTransform>& outTransforms )
+            {
+                const HousingPartDef* pPart = findPart( *layout.getCatalog(), edit._partHash );
+                if ( pPart == nullptr )
+                    return HousingPlaceResult::UnknownPart;
+                inoutRequest._candidate._partID        = pPart->_id;
+                const HousingPlacementValidation check = layout.evaluate( inoutRequest._candidate );
+                if ( check._result != HousingPlaceResult::Ok )
+                    return check._result;
+                outTransforms.push_back( check._transform ); // 스냅한 자리
+                return HousingPlaceResult::Ok;
+            }
+            static HousingPlaceResult collectPlacement( const HousingEditBody& edit, HousingEditRequest&, HousingLayout& layout, vector<HousingTransform>& outTransforms )
+            {
+                const HousingPlacement* pPlacement = layout.findPlacement( edit._placementID );
+                if ( pPlacement == nullptr )
+                    return HousingPlaceResult::UnknownPlacement;
+                outTransforms.push_back( pPlacement->_transform );
+                return HousingPlaceResult::Ok;
+            }
+            static HousingPlaceResult collectMoveTargets( const HousingEditBody& edit, HousingEditRequest& inoutRequest, HousingLayout& layout, vector<HousingTransform>& outTransforms )
+            {
+                const HousingPlaceResult result = collectPlacement( edit, inoutRequest, layout, outTransforms );
+                if ( result == HousingPlaceResult::Ok )
+                    outTransforms.push_back( inoutRequest._candidate._transform );
+                return result;
+            }
+            static HousingPlaceResult collectUndoTargets( const HousingEditBody&, HousingEditRequest&, HousingLayout& layout, vector<HousingTransform>& outTransforms )
+            {
+                layout.collectHistoryTargets( false, outTransforms );
+                return HousingPlaceResult::Ok;
+            }
+            static HousingPlaceResult collectRedoTargets( const HousingEditBody&, HousingEditRequest&, HousingLayout& layout, vector<HousingTransform>& outTransforms )
+            {
+                layout.collectHistoryTargets( true, outTransforms );
+                return HousingPlaceResult::Ok;
+            }
+
+            static HousingPlaceResult applyNothing( const HousingEditRequest&, HousingLayout&, uint32& ) { return HousingPlaceResult::UnknownPlacement; }
+            static HousingPlaceResult applyPlace( const HousingEditRequest& request, HousingLayout& layout, uint32& outPlacementID ) { return layout.place( request._candidate, outPlacementID ); }
+            static HousingPlaceResult applyRemove( const HousingEditRequest& request, HousingLayout& layout, uint32& ) { return layout.remove( request._placementID ); }
+            static HousingPlaceResult applyMove( const HousingEditRequest& request, HousingLayout& layout, uint32& )
+            {
+                return layout.move( request._placementID, request._candidate._transform, request._candidate._mode );
+            }
+            static HousingPlaceResult applyUndo( const HousingEditRequest&, HousingLayout& layout, uint32& ) { return layout.undo(); }
+            static HousingPlaceResult applyRedo( const HousingEditRequest&, HousingLayout& layout, uint32& ) { return layout.redo(); }
+            static HousingPlaceResult applyExpand( const HousingEditRequest&, HousingLayout& layout, uint32& ) { return layout.expand(); }
+            static HousingPlaceResult applyOpenVisit( const HousingEditRequest&, HousingLayout& layout, uint32& )
+            {
+                layout.setOpenToVisitors( true );
+                return HousingPlaceResult::Ok;
+            }
+            static HousingPlaceResult applyCloseVisit( const HousingEditRequest&, HousingLayout& layout, uint32& )
+            {
+                layout.setOpenToVisitors( false );
+                return HousingPlaceResult::Ok;
+            }
         };
+
+        /** @brief 편집 종류 하나의 줄입니다. */
+        struct HousingEditOpInfo
+        {
+            HousingPlaceResult ( *_pCollectReach )( const HousingEditBody&, HousingEditRequest&, HousingLayout&, vector<HousingTransform>& );
+            HousingPlaceResult ( *_pApply )( const HousingEditRequest&, HousingLayout&, uint32& );
+        };
+
+        using Internal = NetHousingMessageInternal;
+        // `Claim` · `Visit` 은 주인이 아닌 연결의 일이라 `evaluateEdit` 이 표를 보기 전에 끝낸다.
+        constexpr auto kHousingEditOps = EnumArray<HousingEditOp, HousingEditOpInfo>::makeKeyed( {
+            {     HousingEditOp::Claim,    { &Internal::collectNothing, &Internal::applyNothing }},
+            {     HousingEditOp::Place,  { &Internal::collectPlaceTarget, &Internal::applyPlace }},
+            {    HousingEditOp::Remove,   { &Internal::collectPlacement, &Internal::applyRemove }},
+            {      HousingEditOp::Move,   { &Internal::collectMoveTargets, &Internal::applyMove }},
+            {      HousingEditOp::Undo,   { &Internal::collectUndoTargets, &Internal::applyUndo }},
+            {      HousingEditOp::Redo,   { &Internal::collectRedoTargets, &Internal::applyRedo }},
+            {    HousingEditOp::Expand,     { &Internal::collectNothing, &Internal::applyExpand }},
+            { HousingEditOp::OpenVisit,  { &Internal::collectNothing, &Internal::applyOpenVisit }},
+            {HousingEditOp::CloseVisit, { &Internal::collectNothing, &Internal::applyCloseVisit }},
+            {     HousingEditOp::Visit,    { &Internal::collectNothing, &Internal::applyNothing }},
+        } );
     } // namespace
 
     HousingReplicationServer::HousingReplicationServer()
@@ -427,51 +511,13 @@ namespace sw
         _reachTargets.clear();
         vector<HousingTransform> transforms;
         HousingEditRequest       request;
-        request._op                   = edit._op;
-        request._candidate._transform = Internal::makeTransform( edit._transform );
-        request._candidate._mode      = edit._mode;
-        request._placementID          = edit._placementID;
-        switch ( edit._op )
-        {
-            case HousingEditOp::Place:
-            {
-                const HousingPartDef* pPart = Internal::findPart( *layout.getCatalog(), edit._partHash );
-                if ( pPart == nullptr )
-                    return HousingPlaceResult::UnknownPart;
-                request._candidate._partID             = pPart->_id;
-                const HousingPlacementValidation check = layout.evaluate( request._candidate );
-                if ( check._result != HousingPlaceResult::Ok )
-                    return check._result;
-                transforms.push_back( check._transform );
-                break;
-            }
-            case HousingEditOp::Remove:
-            case HousingEditOp::Move:
-            {
-                const HousingPlacement* pPlacement = layout.findPlacement( edit._placementID );
-                if ( pPlacement == nullptr )
-                    return HousingPlaceResult::UnknownPlacement;
-                transforms.push_back( pPlacement->_transform );
-                if ( edit._op == HousingEditOp::Move )
-                    transforms.push_back( request._candidate._transform );
-                break;
-            }
-            case HousingEditOp::Undo:
-            case HousingEditOp::Redo:
-            {
-                layout.collectHistoryTargets( edit._op == HousingEditOp::Redo, transforms );
-                break;
-            }
-            case HousingEditOp::Claim:
-            case HousingEditOp::Expand:
-            case HousingEditOp::OpenVisit:
-            case HousingEditOp::CloseVisit:
-            case HousingEditOp::Visit:
-            case HousingEditOp::Count:
-            {
-                break;
-            }
-        }
+        request._op                        = edit._op;
+        request._candidate._transform      = Internal::makeTransform( edit._transform );
+        request._candidate._mode           = edit._mode;
+        request._placementID               = edit._placementID;
+        const HousingPlaceResult collected = kHousingEditOps[edit._op]._pCollectReach( edit, request, layout, transforms );
+        if ( collected != HousingPlaceResult::Ok )
+            return collected;
         for ( const HousingTransform& transform : transforms )
         {
             _reachTargets.push_back( layout.computeLocalPosition( transform ) );
@@ -483,46 +529,7 @@ namespace sw
 
     HousingPlaceResult HousingEditRequest::applyTo( HousingLayout& layout, uint32& outPlacementID ) const
     {
-        switch ( _op )
-        {
-            case HousingEditOp::Place:
-            {
-                return layout.place( _candidate, outPlacementID );
-            }
-            case HousingEditOp::Remove:
-            {
-                return layout.remove( _placementID );
-            }
-            case HousingEditOp::Move:
-            {
-                return layout.move( _placementID, _candidate._transform, _candidate._mode );
-            }
-            case HousingEditOp::Undo:
-            {
-                return layout.undo();
-            }
-            case HousingEditOp::Redo:
-            {
-                return layout.redo();
-            }
-            case HousingEditOp::Expand:
-            {
-                return layout.expand();
-            }
-            case HousingEditOp::OpenVisit:
-            case HousingEditOp::CloseVisit:
-            {
-                layout.setOpenToVisitors( _op == HousingEditOp::OpenVisit );
-                return HousingPlaceResult::Ok;
-            }
-            case HousingEditOp::Visit:
-            case HousingEditOp::Claim:
-            case HousingEditOp::Count:
-            {
-                break;
-            }
-        }
-        return HousingPlaceResult::UnknownPlacement;
+        return kHousingEditOps[_op]._pApply( *this, layout, outPlacementID );
     }
 
     bool HousingReplicationServer::isWithinReach( PlotEntry& entry, const HousingNetPlotRef& plot, int32 connectionID, const vector<float3>& localList ) const
