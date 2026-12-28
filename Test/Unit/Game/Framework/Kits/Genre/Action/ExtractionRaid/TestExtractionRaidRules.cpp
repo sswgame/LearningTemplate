@@ -1183,8 +1183,15 @@ SW_TEST_CASE( ExtractionRaidTest, CounterRefusesDataItCannotRun )
     {
         SW_EXPECT_LOG( "ExtractionRaidCatalog.UnknownShop" );
         ShopCatalog other;
-        SW_REQUIRE_TRUE( other.loadFromDetachedText( R"(<ShopCatalog><Shop id="elsewhere" currency="scrip"><Stock item="carbine" price="15"/></Shop></ShopCatalog>)", "ExtractionRaidTest" ) );
+        SW_REQUIRE_TRUE( other.loadFromDetachedText( R"(<ShopCatalog><Shop id="elsewhere" currency="scrip" buybackLimit="0"><Stock item="carbine" price="15"/></Shop></ShopCatalog>)", "ExtractionRaidTest" ) );
         SW_EXPECT_FALSE( counter._catalog.validateCounter( ExtractionRaidCounter{ &other, nullptr, nullptr }, counter._items ) );
+    }
+    {
+        SW_EXPECT_LOG( "ExtractionRaidCatalog.StockNotSupported" );
+        ShopCatalog limited;
+        SW_REQUIRE_TRUE( limited.loadFromDetachedText( R"(<ShopCatalog><Shop id="counter" currency="scrip" buybackLimit="0"><Stock item="carbine" price="15" count="1"/></Shop></ShopCatalog>)",
+                                                       "ExtractionRaidTest" ) );
+        SW_EXPECT_FALSE( counter._catalog.validateCounter( ExtractionRaidCounter{ &limited, nullptr, nullptr }, counter._items ) );
     }
     {
         SW_EXPECT_LOG( "ExtractionRaidCatalog.RecipeNotCraftable" );

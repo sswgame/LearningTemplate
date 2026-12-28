@@ -185,6 +185,12 @@ namespace sw
             for ( const ShopStockDef& stock : pShop->_stocks )
             {
                 bValid = validateItem( items, "Stock", pShop->_id, stock._itemID.key() ) && bValid;
+                // 가게의 재고는 판과 함께 사라져 다시 들어오면 채워지고, 잠금 조건은 볼 깃발이 없어 늘 잠긴다.
+                if ( stock.hasFiniteStock() || stock._requirement.empty() == false )
+                {
+                    SW_LOG_ERROR_ID( "ExtractionRaidCatalog.StockNotSupported", "ExtractionRaidCatalog: 창구의 <Stock> '%#' 은 count(재고) · requires(잠금)를 못 씁니다", stock._itemID.c_str() );
+                    bValid = false;
+                }
             }
         }
         if ( counter._pRecipes != nullptr )
@@ -196,9 +202,10 @@ namespace sw
             {
                 const CraftResult result      = crafter.evaluate( recipe._id, emptyBag, hashed_string{}, 0, 1 );
                 const bool        bNeedsBench = result == CraftResult::WrongStation || result == CraftResult::LevelTooLow;
-                if ( bNeedsBench || result == CraftResult::NotLearned )
+                const bool        bNeedsWait  = result == CraftResult::NotLearned || recipe._time > 0.0f; // 창구의 제작은 대기열이 없다
+                if ( bNeedsBench || bNeedsWait )
                 {
-                    SW_LOG_ERROR_ID( "ExtractionRaidCatalog.RecipeNotCraftable", "ExtractionRaidCatalog: 제작법 '%#' 은 창구에서 만들 수 없습니다(제작대 · 레벨 · 배워야 하는 제작법)", recipe._id.c_str() );
+                    SW_LOG_ERROR_ID( "ExtractionRaidCatalog.RecipeNotCraftable", "ExtractionRaidCatalog: 제작법 '%#' 은 창구에서 만들 수 없습니다(제작대 · 레벨 · 시간 · 배워야 하는 제작법)", recipe._id.c_str() );
                     bValid = false;
                 }
             }

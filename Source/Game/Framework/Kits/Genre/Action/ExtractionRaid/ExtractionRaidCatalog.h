@@ -325,7 +325,7 @@ namespace sw
         bool isBlocked( const float2& from, const float2& to ) const;
         /** @brief 탄 · 방어구 · 총 · 치료 · 보급 · 상자 · 봇 전리품이 가리키는 아이템이 @p items 에 있는지, 방어구 · 총을 장비 칸에 낄 수 있는지 봅니다. 어긋난 것마다 오류 로그를 남기고 false 입니다(판을 열지 않는다). */
         [[nodiscard]] bool validateItems( const ItemCatalog& items ) const;
-        /** @brief 창구 데이터 @p counter 가 이 판에서 되는 것인지 봅니다(가게 id, 만들 수 있는 제작법, 셀 수 있는 의뢰 목표와 줄 수 있는 보상). 어긋난 것마다 오류 로그를 남기고 false 입니다. */
+        /** @brief 창구 데이터 @p counter 가 이 판에서 되는 것인지 봅니다(가게 id, 재고 · 잠금이 없는 진열, 바로 만들 수 있는 제작법, 셀 수 있는 의뢰 목표와 줄 수 있는 보상). 어긋난 것마다 오류 로그를 남기고 false 입니다. */
         [[nodiscard]] bool validateCounter( const ExtractionRaidCounter& counter, const ItemCatalog& items ) const;
 
     private:
