@@ -55,30 +55,23 @@ namespace sw::editor
             /// @brief 바닥 바디의 반 크기(미터)입니다. 위 면이 y = 0 이다(보이는 바닥과 같은 높이).
             static constexpr float3 kFloorHalfExtents{ 4.0f, 0.5f, 4.0f };
 
-            /** @brief 절 하나의 편집 인스턴스 · 형식 · 원소 이름입니다(루트 절은 원소 이름이 없다 — 루트 원소 자신의 속성이다). */
-            struct SectionRef
+            /** @brief 편집 사본의 칸 @p kMember 하나를 절로 만듭니다(형식은 칸의 형식이다). */
+            template <auto kMember>
+            static constexpr DestructionProfileSection makeSection( const utf8* pEditLabel, const utf8* pElement, const utf8* ( *pGetTitle )() )
             {
-                void*           _pInstance{ nullptr };
-                const TypeInfo* _pType{ nullptr };
-                const utf8*     _pElement{ nullptr };
-            };
+                return DestructionProfileSection{ pGetTitle, pEditLabel, pElement, &getSectionType<kMember>, &getSectionInstance<kMember> };
+            }
 
-            static SectionRef findSection( DestructionProfile& profile, DestructionProfileSection section )
+            template <auto kMember>
+            static const TypeInfo* getSectionType()
             {
-                switch ( section )
-                {
-                    case DestructionProfileSection::Root:
-                        return SectionRef{ &profile._root, DestructionRootParams::StaticType(), nullptr };
-                    case DestructionProfileSection::Links:
-                        return SectionRef{ &profile._link, DestructionLinkParams::StaticType(), DestructionProfile::kLinksElement };
-                    case DestructionProfileSection::Impact:
-                        return SectionRef{ &profile._impact, DestructionImpactParams::StaticType(), DestructionProfile::kImpactElement };
-                    case DestructionProfileSection::Debris:
-                        return SectionRef{ &profile._debris, DestructionDebrisParams::StaticType(), DestructionProfile::kDebrisElement };
-                    case DestructionProfileSection::Network:
-                        return SectionRef{ &profile._network, DestructionNetworkParams::StaticType(), DestructionProfile::kNetworkElement };
-                }
-                return SectionRef{};
+                return std::remove_reference_t<decltype( std::declval<DestructionProfile&>().*kMember )>::StaticType();
+            }
+
+            template <auto kMember>
+            static void* getSectionInstance( DestructionProfile& profile )
+            {
+                return &( profile.*kMember );
             }
 
             /** @brief @p root 의 자식 원소 @p pName 입니다. 없으면 끝에 더합니다(적지 않은 절을 처음 고칠 때). */
@@ -216,14 +209,27 @@ namespace sw::editor
         return true;
     }
 
-    void* DestructionPreviewViewModel::editSection( DestructionProfileSection section )
+    span<const DestructionProfileSection> DestructionProfileSection::getAll()
     {
-        return DestructionPreviewViewModelInternal::findSection( *_pProfile, section )._pInstance;
+        using Internal                                         = DestructionPreviewViewModelInternal;
+        static constexpr DestructionProfileSection kSections[] = {
+            Internal::makeSection<&DestructionProfile::_root>( "Edit Destruction Profile", nullptr, []
+        { return SW_LOCTEXT( "EditorDestruction", "SectionMaterial", "Material" ); } ),
+            Internal::makeSection<&DestructionProfile::_link>( "Edit Destruction Links", DestructionProfile::kLinksElement, []
+        { return SW_LOCTEXT( "EditorDestruction", "SectionLinks", "Links" ); } ),
+            Internal::makeSection<&DestructionProfile::_impact>( "Edit Destruction Impact", DestructionProfile::kImpactElement, []
+        { return SW_LOCTEXT( "EditorDestruction", "SectionImpact", "Impact" ); } ),
+            Internal::makeSection<&DestructionProfile::_debris>( "Edit Destruction Debris", DestructionProfile::kDebrisElement, []
+        { return SW_LOCTEXT( "EditorDestruction", "SectionDebris", "Debris" ); } ),
+            Internal::makeSection<&DestructionProfile::_network>( "Edit Destruction Network", DestructionProfile::kNetworkElement, []
+        { return SW_LOCTEXT( "EditorDestruction", "SectionNetwork", "Network" ); } ),
+        };
+        return kSections;
     }
 
-    const TypeInfo* DestructionPreviewViewModel::getSectionType( DestructionProfileSection section ) const
+    void* DestructionPreviewViewModel::editSection( const DestructionProfileSection& section )
     {
-        return DestructionPreviewViewModelInternal::findSection( *_pProfile, section )._pType;
+        return section._pGetInstance( *_pProfile );
     }
 
     void DestructionPreviewViewModel::acceptEditedText( string text, const utf8* pLabel )
@@ -245,7 +251,7 @@ namespace sw::editor
             _pEditRecorder->notifyEdited( pLabel );
     }
 
-    void DestructionPreviewViewModel::commitSection( DestructionProfileSection section, const utf8* pLabel )
+    void DestructionPreviewViewModel::commitSection( const DestructionProfileSection& section )
     {
         using Internal = DestructionPreviewViewModelInternal;
         XMLDocument   document;
@@ -255,10 +261,9 @@ namespace sw::editor
             _status = SW_LOCKEY( "EdStatus", "FileNotWellFormedXML" );
             return;
         }
-        const Internal::SectionRef sectionRef = Internal::findSection( *_pProfile, section );
-        const XMLNode              element    = sectionRef._pElement != nullptr ? Internal::findOrAppendChild( root, sectionRef._pElement ) : root;
-        XMLFields::writeProperties( element, sectionRef._pInstance, nullptr, *sectionRef._pType ); // 기본값 없이 — 고친 절의 칸을 모두 적는다(기본값으로 되돌린 칸의 옛 글이 남지 않게)
-        acceptEditedText( document.saveToString(), pLabel );
+        const XMLNode element = section._pElement != nullptr ? Internal::findOrAppendChild( root, section._pElement ) : root;
+        XMLFields::writeProperties( element, editSection( section ), nullptr, *section._pGetType() ); // 기본값 없이 — 고친 절의 칸을 모두 적는다(기본값으로 되돌린 칸의 옛 글이 남지 않게)
+        acceptEditedText( document.saveToString(), section._pEditLabel );
     }
 
     void DestructionPreviewViewModel::commitStrainThresholdList( const utf8* pLabel )
@@ -275,31 +280,6 @@ namespace sw::editor
         const XMLNode                 strain = Internal::findOrAppendChild( root, DestructionProfile::kStrainElement );
         strain.setAttribute( XMLFields::getFieldAttributeName( strainShape, strainShape._thresholds ).c_str(), string_view{ Internal::makeThresholdText( _pProfile->_strainThresholds ) } );
         acceptEditedText( document.saveToString(), pLabel );
-    }
-
-    void DestructionPreviewViewModel::commitRootProperty( const PropertyInfo& /*property*/ )
-    {
-        commitSection( DestructionProfileSection::Root, "Edit Destruction Profile" );
-    }
-
-    void DestructionPreviewViewModel::commitLinksProperty( const PropertyInfo& /*property*/ )
-    {
-        commitSection( DestructionProfileSection::Links, "Edit Destruction Links" );
-    }
-
-    void DestructionPreviewViewModel::commitImpactProperty( const PropertyInfo& /*property*/ )
-    {
-        commitSection( DestructionProfileSection::Impact, "Edit Destruction Impact" );
-    }
-
-    void DestructionPreviewViewModel::commitDebrisProperty( const PropertyInfo& /*property*/ )
-    {
-        commitSection( DestructionProfileSection::Debris, "Edit Destruction Debris" );
-    }
-
-    void DestructionPreviewViewModel::commitNetworkProperty( const PropertyInfo& /*property*/ )
-    {
-        commitSection( DestructionProfileSection::Network, "Edit Destruction Network" );
     }
 
     const vector<float32>& DestructionPreviewViewModel::getStrainThresholdList() const

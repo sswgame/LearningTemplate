@@ -28,7 +28,6 @@ namespace sw
     struct DestructionProfile;
     struct FractureAsset;
     struct FractureSettings;
-    struct PropertyInfo;
     struct TypeInfo;
 
     class DestructionState;
@@ -41,14 +40,20 @@ namespace sw::editor
 {
     class AssetWriter;
 
-    /** @brief 프로필의 절입니다 — 파일의 원소 하나이고 속성 격자의 대상 하나다(깊이별 변형 임계값 `<Strain>` 은 목록이라 따로 고친다). */
-    enum class DestructionProfileSection : uint8
+    /**
+     * @brief 프로필의 절 하나입니다 — 파일의 원소 하나이고 속성 격자의 대상 하나다(깊이별 변형 임계값 `<Strain>` 은 목록이라 따로 고친다).
+     * @details 절을 더하면 `getAll` 표의 한 줄만 더한다 — 창은 표를 돌며 그리고, 쓰기도 그 줄을 받는다.
+     */
+    struct DestructionProfileSection
     {
-        Root = 0, ///< 루트 원소의 속성(밀도 · 물리 재질)
-        Links,    ///< `<Links>` — 연결 세기 · 지지 세기
-        Impact,   ///< `<Impact>` — 충격량에서 변형으로
-        Debris,   ///< `<Debris>` — 파편 수명 · 예산
-        Network,  ///< `<Network>` — 자세 복제 빈도
+        const utf8* ( *_pGetTitle )(); ///< 격자의 제목
+        const utf8* _pEditLabel;       ///< 되돌리기 단계의 이름
+        const utf8* _pElement;         ///< 원소 이름. 루트 원소 자신의 속성이면 nullptr
+        const TypeInfo* ( *_pGetType )();
+        void* ( *_pGetInstance )( DestructionProfile& profile ); ///< 편집 사본에서 그 절의 자리
+
+        /** @brief 창에 그리는 차례의 절 전부입니다. 첫 줄이 루트 절이다. */
+        static span<const DestructionProfileSection> getAll();
     };
 
     /** @brief 미리보기 대상의 지금 파괴 상태입니다. 포인터 · 참조를 두지 않는다(MVVM 계약 — 창은 이 값만 그린다). */
@@ -100,15 +105,13 @@ namespace sw::editor
         /** @brief 되돌리기 단계의 원문을 적용합니다. 읽히지 않으면 오류를 남기고 열린 원문 · 프로필을 그대로 두며 false 입니다. */
         [[nodiscard]] bool applyText( string_view text );
 
-        /** @brief 절 @p section 의 편집 인스턴스와 형식입니다(속성 격자의 대상). */
-        [[nodiscard]] void*           editSection( DestructionProfileSection section );
-        [[nodiscard]] const TypeInfo* getSectionType( DestructionProfileSection section ) const;
-        // 속성 격자가 절의 칸을 고친 뒤 부른다(`EditorPropertyGridTarget::_onEdited` — 절마다 하나). 그 절을 원문에 쓰고 되돌리기 이름으로 알린다. 규칙에 맞지 않으면 편집 사본을 원문으로 되돌린다.
-        void commitRootProperty( const PropertyInfo& property );
-        void commitLinksProperty( const PropertyInfo& property );
-        void commitImpactProperty( const PropertyInfo& property );
-        void commitDebrisProperty( const PropertyInfo& property );
-        void commitNetworkProperty( const PropertyInfo& property );
+        /** @brief 절 @p section 의 편집 인스턴스입니다(속성 격자의 대상). */
+        [[nodiscard]] void* editSection( const DestructionProfileSection& section );
+        /**
+         * @brief 편집 사본의 절 @p section 을 원문에 쓰고 그 절의 되돌리기 이름으로 알립니다. 속성 격자가 절의 칸을 고친 뒤 부른다(`EditorPropertyGridTarget::_onEdited`).
+         * @details 고친 원문이 프로필 규칙에 맞지 않으면 쓰지 않고 편집 사본을 원문으로 되돌린다.
+         */
+        void commitSection( const DestructionProfileSection& section );
 
         /** @brief 깊이별 변형 임계값입니다(깊이 0 = 루트 묶음). 더 깊은 묶음은 마지막 값을 쓴다. */
         const vector<float32>& getStrainThresholdList() const;
@@ -181,8 +184,6 @@ namespace sw::editor
     private:
         ToolAssetLoadResult readDocument( string_view path, string& outStaged, string& outStatus ) const override;
         void                applyDocument( string_view path, string&& staged, ToolAssetLoadResult result ) noexcept override;
-        /** @brief 편집 사본의 절 @p section 을 원문에 쓰고 @p pLabel 로 알립니다. 고친 원문이 프로필 규칙에 맞지 않으면 쓰지 않고 편집 사본을 원문으로 되돌린다. */
-        void commitSection( DestructionProfileSection section, const utf8* pLabel );
         /** @brief 편집 사본의 깊이별 임계값을 원문의 `<Strain>` 에 쓰고 @p pLabel 로 알립니다(`commitSection` 과 같은 검사). */
         void commitStrainThresholdList( const utf8* pLabel );
         /** @brief 고친 원문 @p text 가 프로필로 읽히면 원문으로 삼고 @p pLabel 로 알립니다. 아니면 편집 사본을 지금 원문으로 되돌리고 상태 줄에 남깁니다. */

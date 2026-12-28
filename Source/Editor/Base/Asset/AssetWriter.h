@@ -13,14 +13,6 @@
 
 namespace sw::editor
 {
-    /** @brief 확인을 거치는 동작입니다 — 알림 제목이 고른다. */
-    enum class AssetWriteType : uint8
-    {
-        Save,   ///< 씬 · 문서 · 명령의 저장
-        Move,   ///< 옮기기 · 이름 바꾸기(옮기는 파일과 고칠 참조 파일)
-        Delete, ///< 휴지통 · 삭제
-    };
-
     /**
      * @brief 쓰기 하나의 결과입니다. 거절(`Refused`)은 문이 이미 경고 로그와 알림으로 알렸으므로 부르는 쪽은 `Failed` 에서만 오류를 남긴다.
      * @details bool 하나로 돌려주던 때는 거절과 쓰기 실패를 가르지 못해 부르는 자리마다 거절에도 오류를 한 번 더 찍었다. 언리얼 `ESavePackageResult`(Success · Canceled · Error)와 같은 세 갈래다.
@@ -111,8 +103,9 @@ namespace sw::editor
         /**
          * @brief @p path 에 읽기 전용 파일이 있으면 알림 · 경고 로그를 남기고 true 입니다(부르는 쪽은 아무것도 쓰지 않고 실패한다).
          * @details 쓰기 실패 로그만으로는 "먼저 잠가야 한다" 는 사실이 드러나지 않는다 — 그래서 실패 대신 이유를 알린다.
+         * @param pRefusedTitle 알림 제목이다(저장 · 삭제처럼 막은 동작의 이름 — `SW_LOCKEY( "EdCommon", "SaveRefusedTitle" )`).
          */
-        [[nodiscard]] static bool warnIfReadOnly( const DiskPath& path, AssetWriteType type );
+        [[nodiscard]] static bool warnIfReadOnly( const DiskPath& path, const utf8* pRefusedTitle );
 
         /**
          * @brief 새 파일만 만드는 쓰기(다른 이름 저장)가 @p path 를 써도 되는지 봅니다. 그 자리에 파일이 있으면 알림 · 경고 로그를 남기고 false 입니다.

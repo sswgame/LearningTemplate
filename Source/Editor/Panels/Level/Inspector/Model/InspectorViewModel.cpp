@@ -554,25 +554,6 @@ namespace sw::editor
         } );
     }
 
-    const utf8* InspectorViewModel::getPrefabActionTooltipKey( InspectorPrefabAction action )
-    {
-        switch ( action )
-        {
-            case InspectorPrefabAction::Apply:
-                return SW_LOCKEYREF( "EditorInspector", "ApplyToPrefab" );
-            case InspectorPrefabAction::Revert:
-                return SW_LOCKEYREF( "EditorInspector", "RevertToPrefab" );
-            case InspectorPrefabAction::Unlink:
-                return SW_LOCKEYREF( "EditorInspector", "UnlinkPrefab" );
-            case InspectorPrefabAction::ApplyToOuter:
-                return SW_LOCKEYREF( "EditorInspector", "ApplyToOuterPrefab" );
-            case InspectorPrefabAction::Count:
-                break;
-        }
-        SW_ASSERT( false && "InspectorPrefabAction out of range" );
-        return "";
-    }
-
     void InspectorViewModel::applyInstanceOverrides()
     {
         // 인스턴스의 차이는 앵커의 `<Part>` 로 저장된다 — 내부 씬 파일은 그대로다.
