@@ -1,12 +1,13 @@
 /**
  * @file SceneMeasureDevCommands.cpp
- * @brief 씬 안의 거리 · 각 재기(`debug.measure`), 대상 보기 카메라(`debug.goto` 와 HUD 섹션 `debugcamera` 의 숫자패드 조작), 화면 가운데 오브젝트 고르기(`debug.pick`)입니다.
+ * @brief 씬 안의 거리 · 각 재기(`debug.measure`), 대상 보기 카메라(`debug.goto` 와 HUD 섹션 `debugcamera` 의 숫자패드 조작), 화면 가운데 · 마우스 자리 오브젝트 고르기(`debug.pick`), 대상만 보기 · 숨기기(`debug.isolate` · `debug.hide`)입니다.
  */
 #include "pch.h"
 
 #include "Core/Base/Duration.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/Ray.h"
 #include "Core/String/FormatString.h"
 #include "Core/String/fixed_string.h"
 
@@ -21,6 +22,7 @@
 #include "Engine/Base/Subsystem/GameTimeScaleSubsystem.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Rendering/Graphics/DebugDraw/IDebugDrawQueue.h"
+#include "Engine/Rendering/Graphics/View/SceneViewQuery.h"
 #include "Engine/World/Object/Component/CameraComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -137,8 +139,22 @@ namespace sw
                 return reply;
             }
 
-            /** @brief 지금 게임 카메라가 보는 방향에 가장 가까운 오브젝트를 디버그 대상으로 잡습니다(게임 화면에서 누르는 고르기 자리). */
-            static DevCommandResult runPick( const SceneIterationKey& key, const vector<string>& /*arguments*/ )
+            /** @brief 마우스 자리를 지나는 광선의 방향입니다. 게임 화면이 없으면 비어 있습니다. */
+            static optional<float3> findCursorDirection( const CameraComponent& camera )
+            {
+                const InputSubsystem* const pInput = engine::findSubsystem<InputSubsystem>();
+                if ( pInput == nullptr || pInput->getGameViewRect().isEmpty() )
+                    return nullopt;
+                const float32        aspect = static_cast<float32>( pInput->getGameViewRect()._size._x ) / static_cast<float32>( pInput->getGameViewRect()._size._y );
+                const SceneViewQuery query  = SceneViewQuery::make( camera.getViewProjectionMatrix( aspect ), camera.getCameraPosition() );
+                Ray                  ray;
+                if ( query.screenToWorldRay( pInput->getMousePositionNormalized(), float2{ 1.0f, 1.0f }, ray ) == false )
+                    return nullopt;
+                return ray._direction;
+            }
+
+            /** @brief 지금 게임 카메라가 보는 방향(`cursor` 면 마우스 자리)에 가장 가까운 오브젝트를 디버그 대상으로 잡습니다. */
+            static DevCommandResult runPick( const SceneIterationKey& key, const vector<string>& arguments )
             {
                 const GameObjectManager* const pManager = engine::ActiveSceneUtil::findActiveObjectManager();
                 if ( pManager == nullptr )
@@ -149,8 +165,15 @@ namespace sw
                 if ( pCamera == nullptr )
                     return DevCommandFailure::make( "debug.pick: no game camera" );
 
-                const float3      eye       = pCamera->getCameraPosition();
-                const float3      forward   = pCamera->getCameraForward();
+                const float3 eye     = pCamera->getCameraPosition();
+                float3       forward = pCamera->getCameraForward();
+                if ( arguments.empty() == false )
+                {
+                    const optional<float3> cursor = findCursorDirection( *pCamera );
+                    if ( arguments[0] != "cursor" || cursor.has_value() == false )
+                        return DevCommandFailure::make( "debug.pick: [cursor] needs a game view" );
+                    forward = *cursor;
+                }
                 const GameObject* pBest     = nullptr;
                 float32           bestAngle = kMaxPickDegrees;
                 pManager->forEachGameObject( key, [&]( const GameObject* pObject )
@@ -173,6 +196,73 @@ namespace sw
                 GameplayDebugTarget::setTarget( pBest->getHandle() );
                 SW_LOG_INFO_ID( "DebugPick.Result", "debug.pick: %# #%#", pBest->getName().c_str(), pBest->getObjectID() );
                 return DevCommandReply::okFormat( "debug.pick: %# #%#", pBest->getName().c_str(), pBest->getObjectID() );
+            }
+
+            /** @brief 그리기에서 빼고 적어 둡니다. 다른 규칙(시야 · 사진 모드)이 이미 숨긴 것은 적지 않아 되돌릴 때 건드리지 않습니다. */
+            static void hide( GameObject& object )
+            {
+                if ( object.isRenderHidden() )
+                    return;
+                object.setRenderHidden( true );
+                engine::getSubsystem<DebugHUDRegistrySubsystem>().addRenderHidden( object.getHandle() );
+            }
+
+            static void showAll( GameObjectManager& manager )
+            {
+                for ( const GameObjectHandle& handle : engine::getSubsystem<DebugHUDRegistrySubsystem>().takeRenderHidden() )
+                {
+                    GameObject* const pObject = manager.resolveGameObject( handle );
+                    if ( pObject != nullptr )
+                        pObject->setRenderHidden( false );
+                }
+            }
+
+            /** @brief `debug.hide <오브젝트>` 는 그 오브젝트를 그리지 않고, `debug.hide off` 는 뺀 것을 모두 다시 그립니다. 게임 판정은 그대로입니다. */
+            static DevCommandResult runHide( const vector<string>& arguments )
+            {
+                GameObjectManager* const pManager = engine::ActiveSceneUtil::findActiveObjectManager();
+                if ( pManager == nullptr )
+                    return DevCommandFailure::noActiveScene();
+                if ( arguments[0] == "off" )
+                {
+                    showAll( *pManager );
+                    return DevCommandReply::ok( "debug.hide: off" );
+                }
+                const expected<const SceneComponent*> root = findRoot( *pManager, arguments[0] );
+                if ( root.has_value() == false )
+                    return DevCommandFailure::make( root.error() );
+                GameObject* const pObject = pManager->resolveGameObject( ( *root )->getOwner().getHandle() );
+                if ( pObject != nullptr )
+                    hide( *pObject );
+                return DevCommandReply::okFormat( "debug.hide: %#", ( *root )->getOwner().getName().c_str() );
+            }
+
+            /** @brief `debug.isolate <오브젝트>` 는 그 오브젝트만 그리고, `debug.isolate off` 는 되돌립니다(언리얼 `Isolate Selected`). */
+            static DevCommandResult runIsolate( const SceneIterationKey& key, const vector<string>& arguments )
+            {
+                GameObjectManager* const pManager = engine::ActiveSceneUtil::findActiveObjectManager();
+                if ( pManager == nullptr )
+                    return DevCommandFailure::noActiveScene();
+                showAll( *pManager );
+                if ( arguments[0] == "off" )
+                    return DevCommandReply::ok( "debug.isolate: off" );
+                const expected<const SceneComponent*> root = findRoot( *pManager, arguments[0] );
+                if ( root.has_value() == false )
+                    return DevCommandFailure::make( root.error() );
+                const uint64             keptID = ( *root )->getOwner().getObjectID();
+                vector<GameObjectHandle> others;
+                pManager->forEachGameObject( key, [&others, keptID]( const GameObject* pObject )
+                {
+                    if ( pObject != nullptr && pObject->getObjectID() != keptID )
+                        others.push_back( pObject->getHandle() );
+                } );
+                for ( const GameObjectHandle& handle : others )
+                {
+                    GameObject* const pObject = pManager->resolveGameObject( handle );
+                    if ( pObject != nullptr )
+                        hide( *pObject );
+                }
+                return DevCommandReply::okFormat( "debug.isolate: %#", ( *root )->getOwner().getName().c_str() );
             }
 
             /** @brief `debug.select <섹션> <줄 이름>` — 개발 창에서 줄을 누른 것과 같다: 그 줄의 오브젝트를 대상으로 잡고 디버그 카메라를 옮깁니다. */
@@ -228,7 +318,10 @@ namespace sw
     SW_DEV_COMMAND( DebugMeasure, "debug.measure", "debug.measure <object|#id> <object|#id>", "Distance, heading and pitch between two objects (draws a line)",
                     &SceneMeasureDevCommandsInternal::runMeasure );
     SW_DEV_COMMAND( DebugGoto, "debug.goto", "debug.goto <object|#id|off>", "Look at an object with a debug camera while the game keeps running", &SceneMeasureDevCommandsInternal::runGoto );
-    SW_DEV_SCENE_COMMAND( DebugPick, "debug.pick", "debug.pick", "Make the object nearest to the view center the debug target", &SceneMeasureDevCommandsInternal::runPick );
+    SW_DEV_SCENE_COMMAND( DebugPick, "debug.pick", "debug.pick [cursor]", "Make the object nearest to the view center (or the mouse) the debug target",
+                          &SceneMeasureDevCommandsInternal::runPick );
+    SW_DEV_COMMAND( DebugHide, "debug.hide", "debug.hide <object|#id|off>", "Stop drawing an object (off draws everything again)", &SceneMeasureDevCommandsInternal::runHide );
+    SW_DEV_SCENE_COMMAND( DebugIsolate, "debug.isolate", "debug.isolate <object|#id|off>", "Draw only one object", &SceneMeasureDevCommandsInternal::runIsolate );
     SW_DEV_SCENE_COMMAND( DebugSelect, "debug.select", "debug.select <section> <line>", "Target the object of a debug HUD line and look at it with the debug camera",
                           &SceneMeasureDevCommandsInternal::runSelect );
     SW_DEBUG_HUD_CATEGORY( debugcamera, "debugcamera", "Debug camera (numpad fly)", SceneMeasureDevCommandsInternal::kCameraSectionOrder, DebugHUDSectionFlag::kDrawsWhileHidden,

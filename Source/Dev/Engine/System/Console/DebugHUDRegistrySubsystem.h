@@ -218,6 +218,11 @@ namespace sw
         /** @brief 지금 대상입니다(무효면 정하지 않았다 — 섹션마다 자기 컴포넌트를 가진 첫 오브젝트를 본다). 활성 씬의 매니저로 푼다. */
         GameObjectHandle getTarget() const;
 
+        /** @brief 디버그 명령(`debug.hide` · `debug.isolate`)이 그리기에서 뺀 오브젝트를 적어 둡니다. */
+        void addRenderHidden( GameObjectHandle object );
+        /** @brief 적어 둔 것을 넘기고 비웁니다(다시 그릴 때). */
+        vector<GameObjectHandle> takeRenderHidden();
+
         /**
          * @brief 섹션 @p section 의 줄 @p label 에 상한 @p maxValue 를 겁니다(같은 줄이면 바꾼다). 값이 넘으면 HUD 가 경고색으로 그립니다.
          * @details shortcut: 이번 실행에만 남는다. 팀이 함께 쓰는 예산이 필요해지면 `Config/Dev` 데이터로 올린다.
@@ -243,13 +248,14 @@ namespace sw
         void releaseEntry( const DebugHUDSectionRegistration* pRegistration ) SW_EXCLUDES_LOCK( _mutex );
 
     private:
-        mutable mutex                 _mutex; ///< 등록 목록 · 판 번호를 지킨다(본문 호출은 잠금 밖)
-        uint64 _revision              SW_GUARDED_BY( _mutex );
-        GameObjectHandle _target      SW_GUARDED_BY( _mutex ); ///< `setTarget` 이 정한 대상(무효면 없음)
-        vector<Budget> _budgets       SW_GUARDED_BY( _mutex );
-        vector<float32> _frameSeconds SW_GUARDED_BY( _mutex );
-        vector<FrameHitch> _hitches   SW_GUARDED_BY( _mutex );
-        uint64 _frameNumber           SW_GUARDED_BY( _mutex );
+        mutable mutex                              _mutex; ///< 등록 목록 · 판 번호를 지킨다(본문 호출은 잠금 밖)
+        uint64 _revision                           SW_GUARDED_BY( _mutex );
+        GameObjectHandle _target                   SW_GUARDED_BY( _mutex ); ///< `setTarget` 이 정한 대상(무효면 없음)
+        vector<GameObjectHandle> _renderHiddenList SW_GUARDED_BY( _mutex ); ///< `addRenderHidden`
+        vector<Budget> _budgets                    SW_GUARDED_BY( _mutex );
+        vector<float32> _frameSeconds              SW_GUARDED_BY( _mutex );
+        vector<FrameHitch> _hitches                SW_GUARDED_BY( _mutex );
+        uint64 _frameNumber                        SW_GUARDED_BY( _mutex );
         /** @brief (순서, 이름) 순 · 이름은 대소문자 무시. 해제가 `_mutex` · `_revision` 을 쓰므로 그 뒤에 두어 먼저 닫는다. */
         RegistrationList<const DebugHUDSectionRegistration> _registration SW_GUARDED_BY( _mutex );
 

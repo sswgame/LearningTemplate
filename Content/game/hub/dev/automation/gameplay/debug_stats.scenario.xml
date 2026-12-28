@@ -31,6 +31,11 @@
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[debugcamera] position: -2.00 " atLeast="2"/>
 	<DevCommand line="debug.goto off"/>
 	<DevCommand line="debug.target clear"/>
+	<!-- 그리기만 빼는 숨기기 · 하나만 보기 — 판정은 그대로다 -->
+	<DevCommand line="debug.isolate TorchA"/>
+	<DevCommand line="debug.isolate off"/>
+	<DevCommand line="debug.hide TorchA"/>
+	<DevCommand line="debug.hide off"/>
 	<!-- 감시 값 묶음을 그대로 보이는 섹션 -->
 	<DevCommand line="hud.print renderstats"/>
 	<DevCommand line="profile.trace on"/>

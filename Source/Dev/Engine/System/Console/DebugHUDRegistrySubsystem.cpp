@@ -118,6 +118,7 @@ namespace sw
         : _mutex{}
         , _revision{ 0 }
         , _target{}
+        , _renderHiddenList{}
         , _budgets{}
         , _frameSeconds{}
         , _hitches{}
@@ -207,6 +208,18 @@ namespace sw
     {
         ScopedLock<mutex> lock{ _mutex };
         return _target;
+    }
+
+    void DebugHUDRegistrySubsystem::addRenderHidden( GameObjectHandle object )
+    {
+        ScopedLock<mutex> lock{ _mutex };
+        _renderHiddenList.push_back( object );
+    }
+
+    vector<GameObjectHandle> DebugHUDRegistrySubsystem::takeRenderHidden()
+    {
+        ScopedLock<mutex> lock{ _mutex };
+        return std::exchange( _renderHiddenList, {} );
     }
 
     void DebugHUDRegistrySubsystem::recordFrameSeconds( float32 seconds )
