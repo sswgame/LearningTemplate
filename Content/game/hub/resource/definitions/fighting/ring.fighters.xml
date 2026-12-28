@@ -1,58 +1,36 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  격투 미니게임(maps/fighting)의 캐릭터 — 게임 기능 Fighting 이 미니게임 범위에 건다. 프레임 데이터는 definitions/fighting/ring.moves.xml.
+  격투 미니게임(maps/fighting)의 캐릭터 — 게임 기능 Fighting 이 미니게임 범위에 건다. 기술 한 줄이 커맨드와 프레임 데이터(60 Hz)를 다 갖는다. 단위 m — 판정 상자는 몸 앞 1.3 m 까지 닿는다.
+  모두가 쓰는 기술은 Wrestler 에 적고 나머지는 카탈로그 상속(_base)으로 받는다. 기술을 더하는 캐릭터의 것만 그 캐릭터에 적는다.
   버튼 이름 1, 2, 3, 4 가 비트 0 .. 3 이고 입력 액션(FightingViewComponent 의 _buttonActions)과 같은 순서다: 1 손, 2 발, 3 하단, 4 잡기.
-  Boxer · Kickboxer 는 장비 둘(fists · staff)을 바꿔 든다: 뒤+1 이 다른 장비의 진입 기술이고, 지르기가 맞은 캔슬 창에서도 나간다.
+  Boxer · Kickboxer 는 장비 둘(fists · staff)을 바꿔 든다: 뒤+1 이 다른 장비의 진입 기술이고, weapon 을 적은 기술은 그 장비를 들었을 때만 나간다.
+  캔슬은 기술 묶음(group)으로 잇는다: 지르기(Light)가 맞으면 큰 기술(Heavy)로, 어퍼컷이 맞으면 지르기로 이어진다.
   하단(3)은 서서 막지 못하고 잡기(4)는 앉아 피하거나 버튼 4 로 푼다.
   모두가 쓰는 셋: 아래+2 는 다운된 상대 밟기, 앞+4 는 레이지 아츠(체력 25% 아래에서 한 번), 앞+3 은 히트 발동(라운드마다 한 번, 5 초).
+  startSound · hitSound · blockSound 는 game/audio/hub/hub.audioevents.xml 의 이벤트다(잡기는 막히지 않아 blockSound 가 없다).
 -->
-<FighterCatalog moves="guid:bd7c9ebd094f49a69f17b16a1664225f" buttons="1,2,3,4">
-	<Fighter id="boxer" name="Boxer" health="120" walkSpeed="0.035" sidestep="u" sidestepDown="d,n" jump="u/f">
-		<Move id="straight" command="1"/>
-		<Move id="hook" command="2"/>
-		<Move id="low" command="3"/>
-		<Move id="clinch" command="4" breakButtons="4"/>
-		<Move id="uppercut" command="2"/>
-		<Move id="draw_staff" command="b+1"/>
-		<Move id="draw_fists" command="b+1"/>
-		<Move id="stomp" command="d+2" from="Standing,Crouching" groundHit="true"/>
-		<Move id="rage_art" command="f+4" rageArt="true"/>
-		<Move id="heat_burst" command="f+3" heatBurst="true"/>
-		<Weapon combo="fists"/>
-		<Weapon combo="staff"/>
+<FighterCatalog buttons="1,2,3,4">
+	<Fighter id="boxer" _base="wrestler" name="Boxer" health="120" walkSpeed="0.035">
+		<Move id="hook" group="Heavy" weapon="fists" command="2" startSound="FightingHook" hitSound="FightingHookHit" blockSound="FightingHeavyBlocked" startup="15" active="3" recovery="20" damage="22" chip="4" hitstun="26" blockstun="14" hitstop="6" height="Mid" wallSplat="true" _after="straight"><Hitbox x="0.6" y="0.9" w="1.4" h="1.4"/></Move>
+		<Move id="uppercut" weapon="staff" _after="clinch"/>
+		<!-- 장비 전환의 진입 기술 — 다른 장비를 들었을 때만 나간다. 지르기가 맞으면 전환으로 캔슬해 잇는다 -->
+		<Move id="draw_staff" group="Heavy" command="b+1" startSound="FightingUppercut" hitSound="FightingStraightHit" blockSound="FightingLightBlocked" startup="8" active="2" recovery="12" damage="10" chip="1" hitstun="24" blockstun="10" hitstop="4" height="Mid" _after="uppercut"><Hitbox x="0.6" y="0.9" w="1.5" h="1.4"/></Move>
+		<Move id="draw_fists" group="Heavy" command="b+1" startSound="FightingStraight" hitSound="FightingStraightHit" blockSound="FightingLightBlocked" startup="8" active="2" recovery="12" damage="10" chip="1" hitstun="24" blockstun="10" hitstop="4" height="Mid" _after="draw_staff"><Hitbox x="0.6" y="1.2" w="1.3" h="0.8"/></Move>
+		<Weapon id="fists" switchMove="draw_fists" switchCooldown="45"/>
+		<Weapon id="staff" switchMove="draw_staff" switchCooldown="45"/>
 	</Fighter>
 	<Fighter id="wrestler" name="Wrestler" health="150" walkSpeed="0.028" sidestep="u" sidestepDown="d,n" jump="u/f">
-		<Move id="straight" command="1"/>
-		<Move id="uppercut" command="2"/>
-		<Move id="low" command="3"/>
-		<Move id="clinch" command="4" breakButtons="4"/>
-		<Move id="stomp" command="d+2" from="Standing,Crouching" groundHit="true"/>
-		<Move id="rage_art" command="f+4" rageArt="true"/>
-		<Move id="heat_burst" command="f+3" heatBurst="true"/>
+		<Move id="straight" group="Light" command="1" startSound="FightingStraight" hitSound="FightingStraightHit" blockSound="FightingLightBlocked" startup="10" active="2" recovery="14" damage="14" chip="2" hitstun="20" blockstun="12" hitstop="4" height="High"><Hitbox x="0.6" y="1.4" w="1.4" h="0.5"/><Cancel groups="Heavy" from="12" to="22" onHit="true"/></Move>
+		<Move id="uppercut" group="Heavy" command="2" startSound="FightingUppercut" hitSound="FightingUppercutHit" blockSound="FightingHeavyBlocked" startup="16" active="3" recovery="24" damage="20" chip="3" hitstun="26" blockstun="12" hitstop="6" height="Mid" launcher="true"><Hitbox x="0.6" y="0.9" w="1.4" h="1.4"/><Cancel groups="Light" from="18" to="30" onHit="true"/></Move>
+		<Move id="low" command="3" startSound="FightingLow" hitSound="FightingLowHit" blockSound="FightingLightBlocked" startup="14" active="3" recovery="18" damage="12" chip="2" hitstun="18" blockstun="10" hitstop="4" height="Low"><Hitbox x="0.6" y="0.4" w="1.4" h="0.7"/></Move>
+		<Move id="clinch" command="4" breakButtons="4" startSound="FightingClinch" hitSound="FightingClinchHit" startup="12" active="2" recovery="26" damage="28" height="Throw"><Hitbox x="0.4" y="0.9" w="1.0" h="1.4"/></Move>
+		<!-- 다운된 상대에게만 나가는 밟기, 체력이 바닥일 때(레이지) 한 번 쓰는 큰 기술, 라운드마다 한 번 피해 배율을 올리는 히트 발동 -->
+		<Move id="stomp" command="d+2" from="Standing,Crouching" groundHit="true" startSound="FightingLow" hitSound="FightingLowHit" blockSound="FightingLightBlocked" startup="10" active="3" recovery="20" damage="8" chip="0" hitstun="18" blockstun="10" hitstop="4" height="Low"><Hitbox x="0.6" y="0.3" w="1.4" h="0.6"/></Move>
+		<Move id="rage_art" command="f+4" rageArt="true" startSound="FightingSpecial" hitSound="FightingHookHit" blockSound="FightingHeavyBlocked" startup="18" active="3" recovery="34" damage="50" chip="8" hitstun="40" blockstun="18" hitstop="10" height="Mid"><Hitbox x="0.6" y="0.9" w="1.4" h="1.4"/></Move>
+		<Move id="heat_burst" command="f+3" heatBurst="true" startSound="FightingSpecial" hitSound="FightingUppercutHit" blockSound="FightingHeavyBlocked" startup="16" active="3" recovery="20" damage="12" chip="4" hitstun="26" blockstun="16" hitstop="6" height="Mid"><Hitbox x="0.6" y="0.9" w="1.4" h="1.4"/></Move>
 	</Fighter>
-	<Fighter id="kickboxer" name="Kickboxer" health="110" walkSpeed="0.042" sidestep="u" sidestepDown="d,n" jump="u/f">
-		<Move id="straight" command="1"/>
-		<Move id="hook" command="2"/>
-		<Move id="low" command="3"/>
-		<Move id="clinch" command="4" breakButtons="4"/>
-		<Move id="uppercut" command="2"/>
-		<Move id="draw_staff" command="b+1"/>
-		<Move id="draw_fists" command="b+1"/>
-		<Move id="stomp" command="d+2" from="Standing,Crouching" groundHit="true"/>
-		<Move id="rage_art" command="f+4" rageArt="true"/>
-		<Move id="heat_burst" command="f+3" heatBurst="true"/>
-		<Weapon combo="fists"/>
-		<Weapon combo="staff"/>
-	</Fighter>
-	<Fighter id="judoka" name="Judoka" health="150" walkSpeed="0.03" sidestep="u" sidestepDown="d,n" jump="u/f">
-		<Move id="straight" command="1"/>
-		<Move id="uppercut" command="2"/>
-		<Move id="low" command="3"/>
-		<Move id="clinch" command="4" breakButtons="4"/>
-		<Move id="stomp" command="d+2" from="Standing,Crouching" groundHit="true"/>
-		<Move id="rage_art" command="f+4" rageArt="true"/>
-		<Move id="heat_burst" command="f+3" heatBurst="true"/>
-	</Fighter>
+	<Fighter id="kickboxer" _base="boxer" name="Kickboxer" health="110" walkSpeed="0.042"/>
+	<Fighter id="judoka" _base="wrestler" name="Judoka" walkSpeed="0.03"/>
 	<!-- 무대: 투표로 하나를 고른다(FightingMatchSetup). 네 개가 금지 2 · 투표 2 의 하한이다 -->
 	<Stage id="ring" name="Ring" halfSize="4" startDistance="2.4"/>
 	<Stage id="dojo" name="Dojo" halfSize="3" startDistance="2"/>

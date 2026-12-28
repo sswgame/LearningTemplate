@@ -10,7 +10,7 @@
   file="X" 면 target 을 이 파일이 아니라 루트의 X 속성이 적은 리소스(그 루트의 자식)에서 찾습니다. 루트가 X 를 적지 않았으면 그 줄은 보지 않습니다(필수인지는 읽는 코드가 안다).
   absent="true" 면 값이 가리키는 원소가 없어야 합니다(지운 항목의 id 를 이어받는 칸).
   <Catalog root="*"> 는 루트를 가리지 않습니다 — 여러 카탈로그가 같은 정의 원소를 받을 때 한 번만 적습니다. 그 정의만의 이름 공간을 보는 줄(inEntry)에 씁니다.
-  defaultAttribute="Y" 면 attribute 를 적지 않은 원소는 Y 의 값을 id 로 봅니다(기술의 frames 가 없으면 자기 id).
+  defaultAttribute="Y" 면 attribute 를 적지 않은 원소는 Y 의 값을 id 로 봅니다.
 
   카탈로그 밖의 칸(씬 · 프리팹의 컴포넌트 · 구조체 칸 `CatalogKey<Tag>`):
   <CatalogKey tag catalog entry [targetKey]> 는 항목 종류 Tag(C++ 형식 이름)가 가리키는 카탈로그 루트와 항목 원소, <Field owner field tag> 는 원소 owner 의 칸 field 가
@@ -167,10 +167,16 @@
 	<Catalog root="MonsterCatalog">
 		<Reference owner="Monster" attribute="pattern" target="Pattern"/>
 	</Catalog>
-	<!-- 격투 캐릭터의 기술은 루트 moves 가 가리키는 기술 카탈로그(MoveCatalog)의 프레임 데이터다 — frames 를 적지 않으면 자기 id. -->
+	<!-- 캔슬 창의 묶음(groups)은 기술의 group 이다 — 가리키는 묶음에 든 기술이 하나도 없으면 오타다. -->
+	<Catalog root="MoveCatalog">
+		<Reference owner="Move/Cancel" attribute="groups" target="Move" targetKey="group"/>
+	</Catalog>
+	<!-- 격투의 기술 · 장비는 캐릭터마다 자기 것이다. -->
 	<Catalog root="FighterCatalog">
-		<Reference owner="Fighter/Move" attribute="frames" defaultAttribute="id" target="Move" file="moves"/>
-		<Reference owner="Fighter/Weapon" attribute="combo" target="Combo" file="moves"/>
+		<Reference owner="Fighter/Move/Cancel" attribute="moves" target="Move" inEntry="true"/>
+		<Reference owner="Fighter/Move/Cancel" attribute="groups" target="Move" targetKey="group" inEntry="true"/>
+		<Reference owner="Fighter/Move" attribute="weapon" target="Weapon" inEntry="true"/>
+		<Reference owner="Fighter/Weapon" attribute="switchMove" target="Move" inEntry="true"/>
 	</Catalog>
 	<!-- 부수면 얻는 블록은 같은 카탈로그의 블록이다. -->
 	<Catalog root="VoxelBlockCatalog">
@@ -547,6 +553,5 @@
 	     configure 가 엔진에 굽습니다(sw/config/XMLCatalogRoots.gen.h). 프레임 루트를 여기 다시 적으면 겹친 줄이라 표가 읽히지 않습니다. -->
 	<Cooked root="Chart"/>
 	<Cooked root="ElementRules"/>
-	<Cooked root="FighterCatalog"/>
 	<Cooked root="ParkLayout"/>
 </DataCatalogReferenceTable>

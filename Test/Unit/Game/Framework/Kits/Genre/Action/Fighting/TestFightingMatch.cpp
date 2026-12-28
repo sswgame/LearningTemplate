@@ -30,98 +30,72 @@ namespace
     /** @brief 지금까지 지난 프레임 수입니다(`_frame` 은 `PROPERTY` 칸). */
     int32 getFrame( const FightingMatch& match ) { return test::ReflectedFieldRead::read<int32>( match, "_frame" ); }
 
-    constexpr const utf8* kFightingMoveXML = R"(<MoveCatalog>
-  <Move id="jab" startup="3" active="2" recovery="6" damage="10" chip="2" hitstun="12" blockstun="6" height="Mid"><Hitbox x="0.6" y="0.8" w="1.4" h="1.6"/><Cancel moves="jab2,draw" from="5" to="10"/></Move>
-  <Move id="jab2" startup="3" active="2" recovery="6" damage="10" hitstun="12" blockstun="6" height="Mid"><Hitbox x="0.6" y="0.8" w="1.4" h="1.6"/></Move>
-  <Move id="low" startup="3" active="2" recovery="6" damage="10" chip="1" hitstun="12" blockstun="6" height="Low"><Hitbox x="0.6" y="0.8" w="1.4" h="1.6"/></Move>
-  <Move id="high" startup="3" active="2" recovery="6" damage="10" hitstun="12" blockstun="6" height="High"><Hitbox x="0.6" y="1.6" w="1.4" h="0.2"/></Move>
-  <Move id="grab" startup="3" active="2" recovery="5" damage="30" height="Throw"><Hitbox x="0.6" y="0.8" w="1.4" h="1.6"/></Move>
-  <Move id="launch" startup="3" active="2" recovery="6" damage="20" hitstun="12" height="Low" launcher="true"><Hitbox x="0.6" y="0.8" w="1.4" h="1.6"/></Move>
-  <Move id="poke" startup="3" active="2" recovery="6" damage="10" hitstun="12" height="Low"><Hitbox x="0.6" y="0.8" w="1.4" h="1.6"/></Move>
-  <Move id="knock" startup="3" active="2" recovery="6" damage="10" height="Low" knockdown="true"><Hitbox x="0.6" y="0.8" w="1.4" h="1.6"/></Move>
-  <Move id="stomp" startup="3" active="2" recovery="6" damage="5" height="Low"><Hitbox x="0.6" y="0.8" w="1.4" h="1.6"/></Move>
-  <Move id="splat" startup="3" active="2" recovery="6" damage="10" hitstun="12" height="Low" wallSplat="true"><Hitbox x="0.6" y="0.8" w="1.4" h="1.6"/></Move>
-  <Move id="slow" startup="14" active="2" recovery="2" damage="10" hitstun="12" height="Mid"><Hitbox x="0.6" y="0.8" w="1.4" h="1.6"/></Move>
-  <Move id="burst" startup="3" active="2" recovery="6" damage="0" hitstun="12" height="Mid"><Hitbox x="0.6" y="0.8" w="1.4" h="1.6"/></Move>
-  <Move id="art" startup="3" active="2" recovery="6" damage="40" hitstun="12" height="Low"><Hitbox x="0.6" y="0.8" w="1.4" h="1.6"/></Move>
-  <Move id="draw" startup="3" active="2" recovery="6" damage="10" hitstun="12" height="Mid"><Hitbox x="0.6" y="0.8" w="1.4" h="1.6"/></Move>
-  <Move id="stow" startup="3" active="2" recovery="6" damage="10" hitstun="12" height="Mid"><Hitbox x="0.6" y="0.8" w="1.4" h="1.6"/></Move>
-  <Move id="guard" startup="2" active="10" recovery="6" height="Mid"><Cancel moves="jab" from="2" to="17" onHit="true"/></Move>
-  <Move id="bolt" startup="4" active="2" recovery="10" damage="8" chip="1" hitstun="12" blockstun="6" height="Mid"><Hitbox x="0.6" y="0.8" w="0.4" h="0.4"/></Move>
-  <Move id="beat" startup="3" active="2" recovery="6" damage="5" hitstun="12" height="Low"><Hitbox x="0.6" y="0.8" w="1.4" h="1.6"/><Cancel moves="beat,beat2" from="5" to="10"/></Move>
-  <Move id="beat2" startup="3" active="2" recovery="6" damage="5" hitstun="12" height="Low"><Hitbox x="0.6" y="0.8" w="1.4" h="1.6"/><Cancel moves="beat,beat2" from="5" to="10"/></Move>
-  <Combo id="fists" moves="low" switchMove="stow" switchCooldown="30"/>
-  <Combo id="blade" moves="high" switchMove="draw" switchCooldown="30"/>
-  <Combo id="style_low" moves="poke"/>
-  <Combo id="style_high" moves="high"/>
-</MoveCatalog>)";
-
     // 게이지 · 스타일: 하단(low)과 중단(jab, 선 상대는 막는다)이 게이지를 채우고 1+2(art)가 40 을 쓴다. 3 은 고른 스타일에 따라 poke 나 high 다.
     constexpr const utf8* kFightingMeterCatalogXML = R"(<FighterCatalog buttons="1,2,3,4">
   <Fighter id="charger" name="Charger" sidestep="u" sidestepDown="d,n" jump="u/f">
-    <Move id="jab" command="1" meterGain="20"/>
-    <Move id="low" command="2" meterGain="20"/>
-    <Move id="art" command="1+2" priority="1" meterCost="40"/>
-    <Move id="poke" command="3"/>
-    <Move id="high" command="3"/>
-    <Move id="grab" command="4" breakButtons="1" meterGain="30"/>
-    <Weapon combo="style_low"/>
-    <Weapon combo="style_high"/>
+    <Move id="jab" command="1" meterGain="20" startup="3" active="2" recovery="6" damage="10" chip="2" hitstun="12" blockstun="6" height="Mid"><Hitbox x="0.6" y="0.8" w="1.4" h="1.6"/></Move>
+    <Move id="low" command="2" meterGain="20" startup="3" active="2" recovery="6" damage="10" chip="1" hitstun="12" blockstun="6" height="Low"><Hitbox x="0.6" y="0.8" w="1.4" h="1.6"/></Move>
+    <Move id="art" command="1+2" priority="1" meterCost="40" startup="3" active="2" recovery="6" damage="40" hitstun="12" height="Low"><Hitbox x="0.6" y="0.8" w="1.4" h="1.6"/></Move>
+    <Move id="poke" weapon="style_low" command="3" startup="3" active="2" recovery="6" damage="10" hitstun="12" height="Low"><Hitbox x="0.6" y="0.8" w="1.4" h="1.6"/></Move>
+    <Move id="high" weapon="style_high" command="3" startup="3" active="2" recovery="6" damage="10" hitstun="12" blockstun="6" height="High"><Hitbox x="0.6" y="1.6" w="1.4" h="0.2"/></Move>
+    <Move id="grab" command="4" breakButtons="1" meterGain="30" startup="3" active="2" recovery="5" damage="30" height="Throw"><Hitbox x="0.6" y="0.8" w="1.4" h="1.6"/></Move>
+    <Weapon id="style_low"/>
+    <Weapon id="style_high"/>
   </Fighter>
 </FighterCatalog>)";
 
     // 버튼 이름 1, 2, 3, 4 가 비트 0 .. 3 이다.
     constexpr const utf8* kFightingCatalogXML = R"(<FighterCatalog buttons="1,2,3,4">
   <Fighter id="basic" name="Basic" sidestep="u" sidestepDown="d,n" jump="u/f">
-    <Move id="jab" command="1"/>
-    <Move id="jab2" command="2" stringOnly="true"/>
-    <Move id="low" command="3"/>
-    <Move id="grab" command="4" breakButtons="1"/>
+    <Move id="jab" command="1" startup="3" active="2" recovery="6" damage="10" chip="2" hitstun="12" blockstun="6" height="Mid"><Hitbox x="0.6" y="0.8" w="1.4" h="1.6"/><Cancel groups="Follow" from="5" to="10"/></Move>
+    <Move id="jab2" group="Follow" command="2" stringOnly="true" startup="3" active="2" recovery="6" damage="10" hitstun="12" blockstun="6" height="Mid"><Hitbox x="0.6" y="0.8" w="1.4" h="1.6"/></Move>
+    <Move id="low" command="3" startup="3" active="2" recovery="6" damage="10" chip="1" hitstun="12" blockstun="6" height="Low"><Hitbox x="0.6" y="0.8" w="1.4" h="1.6"/></Move>
+    <Move id="grab" command="4" breakButtons="1" startup="3" active="2" recovery="5" damage="30" height="Throw"><Hitbox x="0.6" y="0.8" w="1.4" h="1.6"/></Move>
   </Fighter>
   <Fighter id="combo" name="Combo" sidestep="u" sidestepDown="d,n" jump="u/f">
-    <Move id="launch" command="1"/>
-    <Move id="poke" command="2"/>
-    <Move id="spin" frames="poke" command="3" screw="true"/>
-    <Move id="bounce" frames="poke" command="4" bound="true"/>
+    <Move id="launch" command="1" startup="3" active="2" recovery="6" damage="20" hitstun="12" height="Low" launcher="true"><Hitbox x="0.6" y="0.8" w="1.4" h="1.6"/></Move>
+    <Move id="poke" command="2" startup="3" active="2" recovery="6" damage="10" hitstun="12" height="Low"><Hitbox x="0.6" y="0.8" w="1.4" h="1.6"/></Move>
+    <Move id="spin" command="3" screw="true" startup="3" active="2" recovery="6" damage="10" hitstun="12" height="Low"><Hitbox x="0.6" y="0.8" w="1.4" h="1.6"/></Move>
+    <Move id="bounce" command="4" bound="true" startup="3" active="2" recovery="6" damage="10" hitstun="12" height="Low"><Hitbox x="0.6" y="0.8" w="1.4" h="1.6"/></Move>
   </Fighter>
   <Fighter id="ender" name="Ender" sidestep="u" sidestepDown="d,n" jump="u/f">
-    <Move id="knock" command="1"/>
-    <Move id="stomp" command="2" groundHit="true"/>
-    <Move id="splat" command="3"/>
-    <Move id="slow" command="4"/>
+    <Move id="knock" command="1" startup="3" active="2" recovery="6" damage="10" height="Low" knockdown="true"><Hitbox x="0.6" y="0.8" w="1.4" h="1.6"/></Move>
+    <Move id="stomp" command="2" groundHit="true" startup="3" active="2" recovery="6" damage="5" height="Low"><Hitbox x="0.6" y="0.8" w="1.4" h="1.6"/></Move>
+    <Move id="splat" command="3" startup="3" active="2" recovery="6" damage="10" hitstun="12" height="Low" wallSplat="true"><Hitbox x="0.6" y="0.8" w="1.4" h="1.6"/></Move>
+    <Move id="slow" command="4" startup="14" active="2" recovery="2" damage="10" hitstun="12" height="Mid"><Hitbox x="0.6" y="0.8" w="1.4" h="1.6"/></Move>
   </Fighter>
   <Fighter id="special" name="Special" sidestep="u" sidestepDown="d,n" jump="u/f">
-    <Move id="art" command="1" rageArt="true"/>
-    <Move id="burst" command="2" heatBurst="true"/>
-    <Move id="track" frames="slow" command="3" tracking="true"/>
-    <Move id="high" command="4"/>
+    <Move id="art" command="1" rageArt="true" startup="3" active="2" recovery="6" damage="40" hitstun="12" height="Low"><Hitbox x="0.6" y="0.8" w="1.4" h="1.6"/></Move>
+    <Move id="burst" command="2" heatBurst="true" startup="3" active="2" recovery="6" damage="0" hitstun="12" height="Mid"><Hitbox x="0.6" y="0.8" w="1.4" h="1.6"/></Move>
+    <Move id="track" command="3" tracking="true" startup="14" active="2" recovery="2" damage="10" hitstun="12" height="Mid"><Hitbox x="0.6" y="0.8" w="1.4" h="1.6"/></Move>
+    <Move id="high" command="4" startup="3" active="2" recovery="6" damage="10" hitstun="12" blockstun="6" height="High"><Hitbox x="0.6" y="1.6" w="1.4" h="0.2"/></Move>
   </Fighter>
   <Fighter id="stancer" name="Stancer" sidestep="u" sidestepDown="d,n" jump="u/f">
-    <Move id="enter" frames="jab" command="1" enterStance="crane"/>
-    <Move id="crane" frames="low" command="2" stance="crane"/>
+    <Move id="enter" command="1" enterStance="crane" startup="3" active="2" recovery="6" damage="10" chip="2" hitstun="12" blockstun="6" height="Mid"><Hitbox x="0.6" y="0.8" w="1.4" h="1.6"/></Move>
+    <Move id="crane" command="2" stance="crane" startup="3" active="2" recovery="6" damage="10" chip="1" hitstun="12" blockstun="6" height="Low"><Hitbox x="0.6" y="0.8" w="1.4" h="1.6"/></Move>
   </Fighter>
   <Fighter id="armed" name="Armed" sidestep="u" sidestepDown="d,n" jump="u/f">
-    <Move id="jab" command="1"/>
-    <Move id="low" command="3"/>
-    <Move id="high" command="4"/>
-    <Move id="draw" command="b+2"/>
-    <Move id="stow" command="b+2"/>
-    <Weapon combo="fists"/>
-    <Weapon combo="blade"/>
+    <Move id="jab" command="1" startup="3" active="2" recovery="6" damage="10" chip="2" hitstun="12" blockstun="6" height="Mid"><Hitbox x="0.6" y="0.8" w="1.4" h="1.6"/><Cancel moves="draw" from="5" to="10"/></Move>
+    <Move id="low" weapon="fists" command="3" startup="3" active="2" recovery="6" damage="10" chip="1" hitstun="12" blockstun="6" height="Low"><Hitbox x="0.6" y="0.8" w="1.4" h="1.6"/></Move>
+    <Move id="high" weapon="blade" command="4" startup="3" active="2" recovery="6" damage="10" hitstun="12" blockstun="6" height="High"><Hitbox x="0.6" y="1.6" w="1.4" h="0.2"/></Move>
+    <Move id="draw" command="b+2" startup="3" active="2" recovery="6" damage="10" hitstun="12" height="Mid"><Hitbox x="0.6" y="0.8" w="1.4" h="1.6"/></Move>
+    <Move id="stow" command="b+2" startup="3" active="2" recovery="6" damage="10" hitstun="12" height="Mid"><Hitbox x="0.6" y="0.8" w="1.4" h="1.6"/></Move>
+    <Weapon id="fists" switchMove="stow" switchCooldown="30"/>
+    <Weapon id="blade" switchMove="draw" switchCooldown="30"/>
   </Fighter>
   <Fighter id="beater" name="Beater" sidestep="u" sidestepDown="d,n" jump="u/f">
-    <Move id="beat" command="1"/>
-    <Move id="beat2" command="2"/>
+    <Move id="beat" group="Beat" command="1" startup="3" active="2" recovery="6" damage="5" hitstun="12" height="Low"><Hitbox x="0.6" y="0.8" w="1.4" h="1.6"/><Cancel groups="Beat" from="5" to="10"/></Move>
+    <Move id="beat2" group="Beat" command="2" startup="3" active="2" recovery="6" damage="5" hitstun="12" height="Low"><Hitbox x="0.6" y="0.8" w="1.4" h="1.6"/><Cancel groups="Beat" from="5" to="10"/></Move>
   </Fighter>
 </FighterCatalog>)";
 
     // 평면 2D 카탈로그: 횡이동 · 점프 커맨드가 없다. 결투사는 공중 점프 하나 · 공중 대시 하나(6 프레임에 1.2), 투사체(프레임마다 0.2, 30 프레임), 실드를 쓴다.
     constexpr const utf8* kFightingPlanarCatalogXML = R"(<FighterCatalog buttons="1,2,3,4" planar="true">
   <Fighter id="duelist" name="Duelist" airJumps="1" airDashes="1" airDash="f,f" airDashFrames="6" airDashDistance="1.2">
-    <Move id="jab" command="1"/>
-    <Move id="low" command="2"/>
-    <Move id="bolt" command="3" projectileSpeed="0.2" projectileFrames="30"/>
-    <Move id="ward" frames="guard" command="4" shield="true"/>
+    <Move id="jab" command="1" startup="3" active="2" recovery="6" damage="10" chip="2" hitstun="12" blockstun="6" height="Mid"><Hitbox x="0.6" y="0.8" w="1.4" h="1.6"/></Move>
+    <Move id="low" command="2" startup="3" active="2" recovery="6" damage="10" chip="1" hitstun="12" blockstun="6" height="Low"><Hitbox x="0.6" y="0.8" w="1.4" h="1.6"/></Move>
+    <Move id="bolt" command="3" projectileSpeed="0.2" projectileFrames="30" startup="4" active="2" recovery="10" damage="8" chip="1" hitstun="12" blockstun="6" height="Mid"><Hitbox x="0.6" y="0.8" w="0.4" h="0.4"/></Move>
+    <Move id="ward" command="4" shield="true" startup="2" active="10" recovery="6" height="Mid"><Cancel moves="jab" from="2" to="17" onHit="true"/></Move>
   </Fighter>
 </FighterCatalog>)";
 
@@ -143,7 +117,6 @@ namespace
     /** @brief 카탈로그와 대전 하나입니다. 입력은 `_holds` 를 유지하고, 버튼은 `press` 가 한 프레임만 누릅니다. */
     struct FightingRulesTest
     {
-        MoveCatalog           _moves{};
         FighterCatalog        _fighters{};
         FighterCatalog        _planarFighters{};
         FighterCatalog        _meterFighters{};
@@ -154,10 +127,9 @@ namespace
 
         FightingRulesTest()
         {
-            SW_REQUIRE_TRUE( _moves.loadFromDetachedText( kFightingMoveXML, "FightingTest" ) );
-            SW_REQUIRE_TRUE( _fighters.loadFromDetachedText( kFightingCatalogXML, _moves, "FightingTest" ) );
-            SW_REQUIRE_TRUE( _planarFighters.loadFromDetachedText( kFightingPlanarCatalogXML, _moves, "FightingTest" ) );
-            SW_REQUIRE_TRUE( _meterFighters.loadFromDetachedText( kFightingMeterCatalogXML, _moves, "FightingTest" ) );
+            SW_REQUIRE_TRUE( _fighters.loadFromDetachedText( kFightingCatalogXML, "FightingTest" ) );
+            SW_REQUIRE_TRUE( _planarFighters.loadFromDetachedText( kFightingPlanarCatalogXML, "FightingTest" ) );
+            SW_REQUIRE_TRUE( _meterFighters.loadFromDetachedText( kFightingMeterCatalogXML, "FightingTest" ) );
         }
 
         /** @brief 세 카탈로그(3D · 평면 · 게이지)에서 찾습니다. id 는 겹치지 않습니다. */
@@ -978,21 +950,19 @@ SW_TEST_CASE_F( FightingRulesTest, ThrowInProgressSurvivesBothSaves )
 }
 
 /**
- * @brief [FightingTest] 카탈로그는 칸 · 커맨드 · 자세 · 다른 id 의 프레임 데이터를 읽고 고유 자세 목록을 모은다
+ * @brief [FightingTest] 카탈로그는 칸 · 커맨드 · 자세 · 프레임 데이터를 읽고 고유 자세 목록을 모은다
  */
 SW_TEST_CASE( FightingTest, CatalogReadsPropertiesAndCollectsStances )
 {
-    MoveCatalog moves;
-    SW_REQUIRE_TRUE( moves.loadFromDetachedText( kFightingMoveXML, "FightingTest" ) );
     FighterCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<FighterCatalog buttons="LP,RP">
   <Fighter id="kaz" name="Kaz" health="120" walkSpeed="0.05" hurtRadius="0.4" pushRadius="0.2" standHeight="2" crouchHeight="1" sidestepAngle="28.64789" sidestepFrames="8" sidestep="u" sidestepDown="d,n" jump="u/f" jumpFrames="20" jumpHeight="2" jumpDistance="1">
-    <Move id="one" frames="jab" command="LP" priority="3" maxGap="5" from="Standing,Crouching" pushback="0.5" tracking="true"/>
+    <Move id="one" startup="3" command="LP" priority="3" maxGap="5" from="Standing,Crouching" pushback="0.5" tracking="true"/>
     <Move id="grab" command="RP" breakButtons="LP+RP"/>
-    <Move id="pose" frames="jab" command="LP" stance="crane" enterStance="tiger"/>
+    <Move id="pose" command="LP" stance="crane" enterStance="tiger"/>
   </Fighter>
 </FighterCatalog>)",
-                                                   moves, "FightingTest" ) );
+                                                   "FightingTest" ) );
     const FighterDef* pDef = catalog.find( hashed_string( "kaz" ) );
     SW_REQUIRE_NOT_NULL( pDef );
     SW_EXPECT_EQUAL( 120, pDef->_health );
@@ -1001,8 +971,8 @@ SW_TEST_CASE( FightingTest, CatalogReadsPropertiesAndCollectsStances )
     SW_REQUIRE_EQUAL( size_t( 3 ), pDef->_moves.size() );
 
     const FighterMove& one = pDef->_moves[0];
-    SW_EXPECT_TRUE( one._frame._id == hashed_string( "one" ) ); // 기술 id 는 자기 이름이고 수치는 jab 의 것이다
-    SW_EXPECT_EQUAL( 3, one._frame._startup );
+    SW_EXPECT_TRUE( one._id == hashed_string( "one" ) );
+    SW_EXPECT_EQUAL( 3, one._startup );
     SW_EXPECT_EQUAL( 3, one._command._priority );
     SW_EXPECT_EQUAL( 5, one._command._maxGap );
     SW_EXPECT_TRUE( one.allowsPosture( FighterPosture::Standing ) );
@@ -1027,7 +997,7 @@ SW_TEST_CASE( FightingTest, CatalogReadsPropertiesAndCollectsStances )
  */
 SW_TEST_CASE( FightingTest, BrokenMoveFailsTheWholeCatalog )
 {
-    SW_EXPECT_LOG( "FighterCatalog.MoveNoFrameData" );
+    SW_EXPECT_LOG( "FrameData.MoveEmptyCancelWindow" );
     SW_EXPECT_LOG( "XMLFields.ValueUnreadable" ); // 모르는 자세 이름(`from` 은 `FighterPosture` 목록 칸이다)
     SW_EXPECT_LOG( "Serialization.UnknownEnumerator" );
     SW_EXPECT_LOG( "FighterCatalog.IdNeedsReadableCommand" );
@@ -1035,28 +1005,26 @@ SW_TEST_CASE( FightingTest, BrokenMoveFailsTheWholeCatalog )
     SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
     SW_EXPECT_LOG( "FighterCatalog.MoveUnreadableBreakButtonsOne" );
     SW_EXPECT_LOG( "FighterCatalog.FighterMoveNotRead" );
-    MoveCatalog moves;
-    SW_REQUIRE_TRUE( moves.loadFromDetachedText( kFightingMoveXML, "FightingTest" ) );
     FighterCatalog catalog;
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<FighterCatalog>
   <Fighter id="kaz" name="Kaz" sidestep="u" sidestepDown="d,n" jump="u/f">
-    <Move id="good" frames="jab" command="1"/>
-    <Move id="noframes" command="1"/>
-    <Move id="badposture" frames="jab" command="1" from="Flying"/>
-    <Move id="badcommand" frames="jab" command="zz"/>
-    <Move id="badpriority" frames="jab" command="1" priority="-1"/>
-    <Move id="badbreak" frames="jab" command="1" breakButtons="1,2"/>
+    <Move id="good" command="1"/>
+    <Move id="badcancel" command="1" recovery="5"><Cancel/></Move>
+    <Move id="badposture" command="1" from="Flying"/>
+    <Move id="badcommand" command="zz"/>
+    <Move id="badpriority" command="1" priority="-1"/>
+    <Move id="badbreak" command="1" breakButtons="1,2"/>
   </Fighter>
 </FighterCatalog>)",
-                                                   moves, "FightingTest" ) );
+                                                   "FightingTest" ) );
     SW_EXPECT_TRUE( catalog.isEmpty() );
 
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<FighterCatalog>
   <Fighter id="kaz" name="Kaz" sidestep="u" sidestepDown="d,n" jump="u/f">
-    <Move id="good" frames="jab" command="1"/>
+    <Move id="good" command="1"/>
   </Fighter>
 </FighterCatalog>)",
-                                                   moves, "FightingTest" ) );
+                                                   "FightingTest" ) );
     const FighterDef* pDef = catalog.find( hashed_string( "kaz" ) );
     SW_REQUIRE_NOT_NULL( pDef );
     SW_REQUIRE_EQUAL( size_t( 1 ), pDef->_moves.size() );
@@ -1064,25 +1032,28 @@ SW_TEST_CASE( FightingTest, BrokenMoveFailsTheWholeCatalog )
 }
 
 /**
- * @brief [FightingTest] 파일이 가리키는 기술 카탈로그(루트 `moves`)에 없는 기술은 참조 표가 알리고 캐릭터 카탈로그 전체를 읽지 않는다(쿠킹도 같은 표로 실패한다)
- * @details 표 줄은 `frames`, 적지 않았으면 기술 자기 id 를 그 파일의 `<Move>` 와 대조한다. 넘긴 기술 카탈로그(글 읽기)에 있어도 파일에 없으면 실패다 — 예전에는 그 기술만 버리고 통과했다.
+ * @brief [FightingTest] 캔슬 창의 기술 · 묶음, 기술의 장비, 장비의 진입 기술이 그 캐릭터에 없으면 참조 표가 알리고 카탈로그 전체를 읽지 않는다. 다른 캐릭터에 있는 것은 치지 않는다
  */
-SW_TEST_CASE( FightingTest, CatalogFailsWhenTheMovesFileLacksAMove )
+SW_TEST_CASE( FightingTest, CatalogFailsWhenAFighterLacksWhatItsLinesName )
 {
-    MoveCatalog moves;
-    SW_REQUIRE_TRUE( moves.loadFromDetachedText( kFightingMoveXML, "FightingTest" ) );
-    FighterCatalog clean;
-    SW_EXPECT_TRUE( clean.loadFromDetachedText( R"(<FighterCatalog moves="game/definitions/fighting/ring.moves.xml">
-  <Fighter id="kaz" name="Kaz" sidestep="u" sidestepDown="d,n" jump="u/f"><Move id="low" command="3"/><Move id="lowAgain" frames="low" command="2"/></Fighter>
-</FighterCatalog>)",
-                                                moves, "FightingTest" ) );
     SW_EXPECT_LOG( "XMLCatalog.UnknownReference" );
     SW_EXPECT_LOG( "XMLCatalog.UnknownReference" );
-    FighterCatalog broken;
-    SW_EXPECT_FALSE( broken.loadFromDetachedText( R"(<FighterCatalog moves="game/definitions/fighting/ring.moves.xml">
-  <Fighter id="kaz" name="Kaz" sidestep="u" sidestepDown="d,n" jump="u/f"><Move id="jab" command="1"/><Move id="jabby" frames="jab2" command="2"/></Fighter>
+    SW_EXPECT_LOG( "XMLCatalog.UnknownReference" );
+    SW_EXPECT_LOG( "XMLCatalog.UnknownReference" );
+    FighterCatalog catalog;
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<FighterCatalog>
+  <Fighter id="owner" name="Owner" sidestep="u" sidestepDown="d,n" jump="u/f">
+    <Move id="draw" group="EX" command="1"/>
+    <Weapon id="gale" switchMove="draw"/>
+  </Fighter>
+  <Fighter id="lacking" name="Lacking" sidestep="u" sidestepDown="d,n" jump="u/f">
+    <Move id="jab" command="1" recovery="5"><Cancel moves="draw"/><Cancel groups="EX"/></Move>
+    <Move id="kick" command="2" weapon="gale"/>
+    <Weapon id="thorn" switchMove="draw"/>
+  </Fighter>
 </FighterCatalog>)",
-                                                  moves, "FightingTest" ) );
+                                                   "FightingTest" ) );
+    SW_EXPECT_TRUE( catalog.isEmpty() );
 }
 
 /**
@@ -1095,19 +1066,16 @@ SW_TEST_CASE( FightingTest, CatalogRefusesBrokenFighters )
     SW_EXPECT_LOG( "XMLFields.ValueOutOfRange" );
     SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
     SW_EXPECT_LOG( "FighterCatalog.FighterNoUsableMove" );
-    MoveCatalog moves;
-    SW_REQUIRE_TRUE( moves.loadFromDetachedText( kFightingMoveXML, "FightingTest" ) );
-
     FighterCatalog noJump;
-    SW_EXPECT_FALSE( noJump.loadFromDetachedText( R"(<FighterCatalog><Fighter id="a" name="A" sidestep="u" sidestepDown="d,n"/></FighterCatalog>)", moves, "FightingTest" ) );
+    SW_EXPECT_FALSE( noJump.loadFromDetachedText( R"(<FighterCatalog><Fighter id="a" name="A" sidestep="u" sidestepDown="d,n"/></FighterCatalog>)", "FightingTest" ) );
     SW_EXPECT_TRUE( noJump.isEmpty() );
 
     FighterCatalog badHealth;
-    SW_EXPECT_FALSE( badHealth.loadFromDetachedText( R"(<FighterCatalog><Fighter id="a" name="A" health="0" sidestep="u" sidestepDown="d,n" jump="u/f"/></FighterCatalog>)", moves, "FightingTest" ) );
+    SW_EXPECT_FALSE( badHealth.loadFromDetachedText( R"(<FighterCatalog><Fighter id="a" name="A" health="0" sidestep="u" sidestepDown="d,n" jump="u/f"/></FighterCatalog>)", "FightingTest" ) );
     SW_EXPECT_TRUE( badHealth.isEmpty() );
 
     FighterCatalog noMoves;
-    SW_EXPECT_TRUE( noMoves.loadFromDetachedText( R"(<FighterCatalog><Fighter id="a" name="A" sidestep="u" sidestepDown="d,n" jump="u/f"/></FighterCatalog>)", moves, "FightingTest" ) );
+    SW_EXPECT_TRUE( noMoves.loadFromDetachedText( R"(<FighterCatalog><Fighter id="a" name="A" sidestep="u" sidestepDown="d,n" jump="u/f"/></FighterCatalog>)", "FightingTest" ) );
     SW_EXPECT_NOT_NULL( noMoves.find( hashed_string( "a" ) ) );
 }
 
@@ -1116,17 +1084,14 @@ SW_TEST_CASE( FightingTest, CatalogRefusesTooManyButtonNames )
 {
     SW_EXPECT_LOG( "FighterCatalog.ButtonNamesRefused" );
     SW_EXPECT_LOG( "FighterCatalog.ButtonNamesRefused" );
-    MoveCatalog moves;
-    SW_REQUIRE_TRUE( moves.loadFromDetachedText( kFightingMoveXML, "FightingTest" ) );
     FighterCatalog tooMany;
     SW_EXPECT_FALSE( tooMany.loadFromDetachedText( R"(<FighterCatalog buttons="a,c,e,g,h,i,j,k,l,m,o,p,q,r,s,t,v">
   <Fighter id="a" name="A" sidestep="u" sidestepDown="d,n" jump="u/f"><Move id="jab" command="v"/></Fighter>
 </FighterCatalog>)",
-                                                   moves, "FightingTest" ) );
+                                                   "FightingTest" ) );
     SW_EXPECT_TRUE( tooMany.isEmpty() );
     FighterCatalog repeated;
-    SW_EXPECT_FALSE( repeated.loadFromDetachedText( R"(<FighterCatalog buttons="LP,LP"><Fighter id="a" name="A" sidestep="u" sidestepDown="d,n" jump="u/f"/></FighterCatalog>)", moves,
-                                                    "FightingTest" ) );
+    SW_EXPECT_FALSE( repeated.loadFromDetachedText( R"(<FighterCatalog buttons="LP,LP"><Fighter id="a" name="A" sidestep="u" sidestepDown="d,n" jump="u/f"/></FighterCatalog>)", "FightingTest" ) );
 }
 
 /**
@@ -1135,14 +1100,12 @@ SW_TEST_CASE( FightingTest, CatalogRefusesTooManyButtonNames )
 SW_TEST_CASE( FightingTest, CatalogRefusesDuplicateFighterIDs )
 {
     SW_EXPECT_LOG( "GameDataXML.DuplicateID" );
-    MoveCatalog moves;
-    SW_REQUIRE_TRUE( moves.loadFromDetachedText( kFightingMoveXML, "FightingTest" ) );
     FighterCatalog catalog;
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<FighterCatalog>
   <Fighter id="a" name="First" health="100" sidestep="u" sidestepDown="d,n" jump="u/f"><Move id="jab" command="1"/></Fighter>
   <Fighter id="a" name="Second" health="50" sidestep="u" sidestepDown="d,n" jump="u/f"><Move id="jab" command="1"/></Fighter>
 </FighterCatalog>)",
-                                                   moves, "FightingTest" ) );
+                                                   "FightingTest" ) );
     SW_EXPECT_EQUAL( size_t( 0 ), catalog.getCount() );
 
     FighterDef fighter;
@@ -1172,7 +1135,6 @@ SW_TEST_CASE_F( FightingRulesTest, MatchDeterminism )
     };
     SW_EXPECT_TRUE( StateBytesTestUtil::isDeterministic<FightingMatch>( setup, step, 240 ) );
 }
-
 
 /**
  * @brief [FightingRulesTest] 장비는 진입 기술로 바꾸고, 든 장비의 기술만 나가며, 전환 쿨다운 동안은 다시 바꾸지 못한다
@@ -1324,8 +1286,8 @@ SW_TEST_CASE_F( FightingRulesTest, AirDashHoldsHeightAndCoversItsDistance )
  */
 SW_TEST_CASE_F( FightingRulesTest, ShieldCatchesWithoutDamageAndOpensTheCounter )
 {
-    const optional<int32> counterIndex  = def( "duelist" ).findMoveIndex( hashed_string( "jab" ) );
-    const optional<int32> wardIndex = def( "duelist" ).findMoveIndex( hashed_string( "ward" ) );
+    const optional<int32> counterIndex = def( "duelist" ).findMoveIndex( hashed_string( "jab" ) );
+    const optional<int32> wardIndex    = def( "duelist" ).findMoveIndex( hashed_string( "ward" ) );
     SW_REQUIRE_TRUE( counterIndex.has_value() && wardIndex.has_value() );
 
     SW_REQUIRE_TRUE( open( "duelist", "duelist" ) );
@@ -1418,7 +1380,7 @@ SW_TEST_CASE_F( FightingRulesTest, ProjectileFliesHitsAndVanishes )
     run( 2 );
     SW_EXPECT_FALSE( fighter( 0 )._projectile.isActive() ); // 발생 중
     run( 1 );
-    SW_REQUIRE_TRUE( fighter( 0 )._projectile.isActive() ); // 4 프레임째가 첫 지속 프레임
+    SW_REQUIRE_TRUE( fighter( 0 )._projectile.isActive() );                   // 4 프레임째가 첫 지속 프레임
     SW_EXPECT_NEAR( -1.4f, fighter( 0 )._projectile._x, kFightingTolerance ); // 몸(-2) 앞 0.6
     SW_EXPECT_NEAR( 0.8f, fighter( 0 )._projectile._y, kFightingTolerance );
     SW_EXPECT_EQUAL( 30, fighter( 0 )._projectile._framesLeft );
@@ -1587,30 +1549,26 @@ SW_TEST_CASE( FightingTest, CatalogRefusesBrokenPlanarAndProjectileData )
     SW_EXPECT_LOG( "FighterCatalog.MoveBadProjectile" );
     SW_EXPECT_LOG( "FighterCatalog.FighterMoveNotRead" );
     SW_EXPECT_LOG( "FightingMatch.PlanarMismatch" );
-    MoveCatalog moves;
-    SW_REQUIRE_TRUE( moves.loadFromDetachedText( kFightingMoveXML, "FightingTest" ) );
-
     FighterCatalog withSidestep;
-    SW_EXPECT_FALSE( withSidestep.loadFromDetachedText( R"(<FighterCatalog planar="true"><Fighter id="a" name="A" sidestep="u"/></FighterCatalog>)", moves, "FightingTest" ) );
+    SW_EXPECT_FALSE( withSidestep.loadFromDetachedText( R"(<FighterCatalog planar="true"><Fighter id="a" name="A" sidestep="u"/></FighterCatalog>)", "FightingTest" ) );
     SW_EXPECT_TRUE( withSidestep.isEmpty() );
 
     FighterCatalog noDashCommand;
-    SW_EXPECT_FALSE( noDashCommand.loadFromDetachedText( R"(<FighterCatalog planar="true"><Fighter id="a" name="A" airDashes="1"/></FighterCatalog>)", moves, "FightingTest" ) );
+    SW_EXPECT_FALSE( noDashCommand.loadFromDetachedText( R"(<FighterCatalog planar="true"><Fighter id="a" name="A" airDashes="1"/></FighterCatalog>)", "FightingTest" ) );
     SW_EXPECT_TRUE( noDashCommand.isEmpty() );
 
-    // 판정 상자가 없는 프레임 데이터(guard)는 쏠 것이 없고, 수명만 적은 기술은 반만 적은 것이다.
+    // 판정 상자가 없는 기술은 쏠 것이 없고, 수명만 적은 기술은 반만 적은 것이다.
     FighterCatalog noHitbox;
     SW_EXPECT_FALSE( noHitbox.loadFromDetachedText(
-        R"(<FighterCatalog planar="true"><Fighter id="a" name="A"><Move id="shot" frames="guard" command="1" projectileSpeed="0.2" projectileFrames="10"/></Fighter></FighterCatalog>)", moves,
-        "FightingTest" ) );
+        R"(<FighterCatalog planar="true"><Fighter id="a" name="A"><Move id="shot" startup="2" command="1" projectileSpeed="0.2" projectileFrames="10"/></Fighter></FighterCatalog>)", "FightingTest" ) );
     FighterCatalog halfWritten;
     SW_EXPECT_FALSE( halfWritten.loadFromDetachedText( R"(<FighterCatalog planar="true"><Fighter id="a" name="A"><Move id="bolt" command="1" projectileFrames="10"/></Fighter></FighterCatalog>)",
-                                                       moves, "FightingTest" ) );
+                                                       "FightingTest" ) );
 
     FighterCatalog planar;
-    SW_REQUIRE_TRUE( planar.loadFromDetachedText( kFightingPlanarCatalogXML, moves, "FightingTest" ) );
+    SW_REQUIRE_TRUE( planar.loadFromDetachedText( kFightingPlanarCatalogXML, "FightingTest" ) );
     FighterCatalog spatial;
-    SW_REQUIRE_TRUE( spatial.loadFromDetachedText( kFightingCatalogXML, moves, "FightingTest" ) );
+    SW_REQUIRE_TRUE( spatial.loadFromDetachedText( kFightingCatalogXML, "FightingTest" ) );
     const FighterDef* const pDuelist = planar.find( hashed_string( "duelist" ) );
     const FighterDef* const pBasic   = spatial.find( hashed_string( "basic" ) );
     SW_REQUIRE_TRUE( pDuelist != nullptr && pBasic != nullptr );
@@ -1623,20 +1581,85 @@ SW_TEST_CASE( FightingTest, CatalogRefusesBrokenPlanarAndProjectileData )
 }
 
 /**
- * @brief [FightingRulesTest] 캐릭터에게 없는 기술을 든 장비는 캐릭터를 넣지 않는 오류다
+ * @brief [FightingRulesTest] 기술 한 줄만 더하면 EX 기술이 하나 는다 — 보통기의 캔슬 창은 묶음으로 가리켜 고치지 않고, 줄에 적은 스타일에서만 나가며 게이지를 쓴다
  */
-SW_TEST_CASE_F( FightingRulesTest, WeaponNamingAMissingMoveRejectsTheFighter )
+SW_TEST_CASE_F( FightingRulesTest, OneMoveLineAddsAnExMove )
 {
-    SW_EXPECT_LOG( "FighterCatalog.WeaponMoveNotOwned" );
-    SW_EXPECT_LOG( "FighterCatalog.FighterWeaponNotRead" );
+    const string kLines( R"(<FighterCatalog buttons="1,2,3,4">
+  <Fighter id="stylist" name="Stylist" sidestep="u" sidestepDown="d,n" jump="u/f">
+    <Weapon id="gale"/>
+    <Weapon id="thorn"/>
+    <Move id="jab" group="Normal" command="1" meterGain="40" startup="3" active="2" recovery="6" damage="10" hitstun="12" blockstun="6"><Hitbox x="0.6" y="0.8" w="1.4" h="1.6"/><Cancel groups="Normal,EX" from="5" to="10" onHit="true"/></Move>
+    <Move id="low_ex" group="EX" weapon="gale" command="3" meterCost="40" startup="3" active="2" recovery="6"/>
+  </Fighter>
+</FighterCatalog>)" );
+    const string kNewLine( R"(    <Move id="jab_ex" group="EX" weapon="thorn" command="2" meterCost="40" startup="3" active="2" recovery="6"/>
+)" );
+    string       added = kLines;
+    added.insert( kLines.find( "  </Fighter>" ), kNewLine );
+    _settings._meterMax = 100;
+
+    // 지르기가 막힌 뒤 캔슬 창 안에서 2 를 누르면 지금 기술이 pExpected 다.
+    const auto expectCancel = [this]( const string& xmlText, const utf8* pStyle, const utf8* pExpected )
+    {
+        FighterCatalog catalog;
+        SW_REQUIRE_TRUE( catalog.loadFromDetachedText( xmlText, "FightingExTest" ) );
+        const FighterDef* const pFighter = catalog.find( hashed_string( "stylist" ) );
+        SW_REQUIRE_NOT_NULL( pFighter );
+        SW_REQUIRE_TRUE( _match.initialize( *pFighter, def( "basic" ), _settings ) );
+        SW_REQUIRE_TRUE( _match.selectStyle( 0, hashed_string( pStyle ) ) );
+        run( 1 );
+        placeApart( 0.6f );
+        press( 0, kFightingButton1 );
+        run( 4 );
+        SW_EXPECT_EQUAL( 40, fighter( 0 )._meter );
+        press( 0, kFightingButton2 );
+        const hashed_string moveID = pFighter->_moves[static_cast<size_t>( fighter( 0 )._moveIndex )]._id;
+        SW_EXPECT_TRUE( moveID == hashed_string( pExpected ) );
+        SW_EXPECT_EQUAL( moveID == hashed_string( "jab_ex" ) ? 0 : 40, fighter( 0 )._meter );
+    };
+    expectCancel( kLines, "thorn", "jab" );
+    expectCancel( added, "gale", "jab" ); // 다른 스타일이다
+    expectCancel( added, "thorn", "jab_ex" );
+}
+
+/**
+ * @brief [FightingTest] 다른 캐릭터를 물려받은 캐릭터는 그 기술을 받고, 적은 기술만 고치거나 더하며, 적은 차례에 놓는다
+ */
+SW_TEST_CASE( FightingTest, FighterInheritsMovesByID )
+{
     FighterCatalog catalog;
-    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<FighterCatalog buttons="1,2,3,4">
-  <Fighter id="broken" name="Broken" sidestep="u" sidestepDown="d,n" jump="u/f">
-    <Move id="draw" command="1"/>
-    <Weapon combo="blade"/>
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<FighterCatalog buttons="1,2,3,4">
+  <Fighter id="boxer" _base="wrestler" name="Boxer" health="90">
+    <Move id="hook" command="2" weapon="fists" _after="straight"/>
+    <Move id="uppercut" weapon="staff" _after="low"/>
+    <Weapon id="fists"/>
+    <Weapon id="staff"/>
+  </Fighter>
+  <Fighter id="wrestler" name="Wrestler" health="150" sidestep="u" sidestepDown="d,n" jump="u/f">
+    <Move id="straight" command="1" startup="10"/>
+    <Move id="uppercut" command="2" startup="16"><Hitbox x="0.6" y="0.9" w="1.4" h="1.4"/></Move>
+    <Move id="low" command="3"/>
   </Fighter>
 </FighterCatalog>)",
-                                                   _moves, "FightingWeaponTest" ) );
+                                                   "FightingTest" ) );
+    const FighterDef* const pChild    = catalog.find( hashed_string( "boxer" ) );
+    const FighterDef* const pParent = catalog.find( hashed_string( "wrestler" ) );
+    SW_REQUIRE_TRUE( pChild != nullptr && pParent != nullptr );
+    SW_EXPECT_EQUAL( 90, pChild->_health );
+    SW_REQUIRE_EQUAL( size_t( 4 ), pChild->_moves.size() );
+    SW_EXPECT_TRUE( pChild->_moves[0]._id == hashed_string( "straight" ) );
+    SW_EXPECT_EQUAL( 10, pChild->_moves[0]._startup );
+    SW_EXPECT_TRUE( pChild->_moves[1]._id == hashed_string( "hook" ) );
+    SW_EXPECT_TRUE( pChild->_moves[2]._id == hashed_string( "low" ) );
+    const FighterMove& changed = pChild->_moves[3];
+    SW_EXPECT_TRUE( changed._id == hashed_string( "uppercut" ) );
+    SW_EXPECT_TRUE( changed._weapon == hashed_string( "staff" ) );
+    SW_EXPECT_EQUAL( 16, changed._startup );
+    SW_EXPECT_EQUAL( size_t( 1 ), changed._hitboxes.size() );
+    SW_REQUIRE_EQUAL( size_t( 3 ), pParent->_moves.size() );
+    SW_EXPECT_TRUE( pParent->_moves[1]._weapon.empty() );
+    SW_EXPECT_TRUE( pParent->_weapons.empty() );
 }
 
 /**
@@ -1644,8 +1667,8 @@ SW_TEST_CASE_F( FightingRulesTest, WeaponNamingAMissingMoveRejectsTheFighter )
  */
 SW_TEST_CASE_F( FightingRulesTest, MeterFillsFromContactsAndPaysForTheExMove )
 {
-    _settings._meterMax          = 100;
-    _settings._meterTakenPercent = 50;
+    _settings._meterMax           = 100;
+    _settings._meterTakenPercent  = 50;
     const optional<int32> exIndex = def( "charger" ).findMoveIndex( hashed_string( "art" ) );
     SW_REQUIRE_TRUE( exIndex.has_value() );
     SW_REQUIRE_TRUE( open( "charger", "basic" ) );
@@ -1699,8 +1722,8 @@ SW_TEST_CASE_F( FightingRulesTest, MoveCostingMoreThanTheMeterRefusesTheMatch )
  */
 SW_TEST_CASE_F( FightingRulesTest, ChosenStyleGatesItsMovesAndStaysAcrossRounds )
 {
-    _settings._meterMax        = 100;
-    _settings._roundOverFrames = 10;
+    _settings._meterMax             = 100;
+    _settings._roundOverFrames      = 10;
     const optional<int32> highIndex = def( "charger" ).findMoveIndex( hashed_string( "high" ) );
     SW_REQUIRE_TRUE( highIndex.has_value() );
     SW_REQUIRE_TRUE( open( "charger", "basic" ) );
@@ -1732,19 +1755,18 @@ SW_TEST_CASE_F( FightingRulesTest, MixingStylesAndSwitchableWeaponsRejectsTheFig
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<FighterCatalog buttons="1,2,3,4">
   <Fighter id="mixed" name="Mixed" sidestep="u" sidestepDown="d,n" jump="u/f">
     <Move id="poke" command="1"/>
-    <Move id="high" command="2"/>
     <Move id="draw" command="3"/>
-    <Weapon combo="style_low"/>
-    <Weapon combo="blade"/>
+    <Weapon id="style_low"/>
+    <Weapon id="blade" switchMove="draw"/>
   </Fighter>
 </FighterCatalog>)",
-                                                   _moves, "FightingStyleTest" ) );
+                                                   "FightingStyleTest" ) );
 }
 
-/** @brief [FightingTest] 장비 줄(`<Weapon combo>`)은 읽고 쓰고 다시 읽어도 같다 */
+/** @brief [FightingTest] 장비 줄(`<Weapon>`)은 읽고 쓰고 다시 읽어도 같다 */
 SW_TEST_CASE( FightingTest, WeaponRowSurvivesRewrite )
 {
-    FormatRoundTripTestUtil::expectXMLSurvivesRewrite( "sw::FighterWeaponParams", R"(<Weapon combo="sword"/>)" );
+    FormatRoundTripTestUtil::expectXMLSurvivesRewrite( "sw::FighterWeaponDef", R"(<Weapon id="sword" name="Sword" switchMove="draw" switchCooldown="30"/>)" );
 }
 
 SW_TEST_FILE_END()

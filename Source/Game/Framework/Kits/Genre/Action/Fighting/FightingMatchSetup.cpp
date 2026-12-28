@@ -76,7 +76,7 @@ namespace sw
             const bool              bHasStyles = pFighter != nullptr && pFighter->isStyleFighter();
             if ( bHasStyles == false || pFighter->_weapons.size() < 2 )
                 continue;
-            for ( const MoveComboDef& style : pFighter->_weapons )
+            for ( const FighterWeaponDef& style : pFighter->_weapons )
             {
                 _styleIDs.push_back( style._id );
             }
@@ -158,10 +158,10 @@ namespace sw
         return _styleDraft.has_value() ? 3 * kPhaseStride + _styleTeam : 0;
     }
 
-    const MoveComboDef* FightingMatchSetup::findStyle( const hashed_string& id ) const
+    const FighterWeaponDef* FightingMatchSetup::findStyle( const hashed_string& id ) const
     {
         const FighterDef* const pFighter = _styleDraft.has_value() ? findFighter( _styleTeam ) : nullptr;
-        return pFighter != nullptr ? VectorUtil::findBy<&MoveComboDef::_id>( pFighter->_weapons, id ) : nullptr;
+        return pFighter != nullptr ? VectorUtil::findBy<&FighterWeaponDef::_id>( pFighter->_weapons, id ) : nullptr;
     }
 
     const vector<hashed_string>& FightingMatchSetup::getChoices() const

@@ -3,11 +3,11 @@
 
 #include "Core/Subsystem/SubsystemCollection.h"
 
+#include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
-#include "Engine/Data/Serialization/Serializer/Archive.h"
-#include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
 
 #include "Game/Framework/Kits/Genre/Action/Fighting/Component/FightingGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Minigame/IMinigameResultSource.h"
@@ -23,15 +23,9 @@ using namespace sw;
 
 namespace
 {
-    constexpr const utf8* kFightingDirectorMoveXML = R"(<MoveCatalog>
-  <Move id="low" startSound="LowStart" hitSound="LowHit" blockSound="LowBlocked" startup="3" active="2" recovery="6" damage="10" hitstun="12" blockstun="6" height="Low"><Hitbox x="0.6" y="0.8" w="1.4" h="1.6"/></Move>
-  <Combo id="open" moves="low"/>
-  <Combo id="closed" moves="low"/>
-</MoveCatalog>)";
-
     constexpr const utf8* kFightingDirectorCatalogXML = R"(<FighterCatalog buttons="1,2,3,4">
-  <Fighter id="basic" name="Basic" health="10" sidestep="u" sidestepDown="d,n" jump="u/f"><Move id="low" command="3"/></Fighter>
-  <Fighter id="other" name="Other" health="20" sidestep="u" sidestepDown="d,n" jump="u/f"><Move id="low" command="3"/></Fighter>
+  <Fighter id="basic" name="Basic" health="10" sidestep="u" sidestepDown="d,n" jump="u/f"><Move id="low" command="3" startSound="LowStart" hitSound="LowHit" blockSound="LowBlocked" startup="3" active="2" recovery="6" damage="10" hitstun="12" blockstun="6" height="Low"><Hitbox x="0.6" y="0.8" w="1.4" h="1.6"/></Move></Fighter>
+  <Fighter id="other" name="Other" health="20" sidestep="u" sidestepDown="d,n" jump="u/f"><Move id="low" command="3" startSound="LowStart" hitSound="LowHit" blockSound="LowBlocked" startup="3" active="2" recovery="6" damage="10" hitstun="12" blockstun="6" height="Low"><Hitbox x="0.6" y="0.8" w="1.4" h="1.6"/></Move></Fighter>
   <Stage id="small" name="Small" halfSize="3" startDistance="1.2"/>
   <Stage id="middle" name="Middle" halfSize="4" startDistance="1.2"/>
   <Stage id="wide" name="Wide" halfSize="6" startDistance="1.2"/>
@@ -71,7 +65,6 @@ namespace
     /** @brief 카탈로그를 건 게임 범위와 디렉터 하나입니다. */
     struct FightingDirectorTest
     {
-        MoveCatalog                _moves{};
         FighterCatalog             _fighters{};
         RecordingSoundPlayer       _soundPlayer{};
         SubsystemCollection        _scope{};
@@ -80,7 +73,7 @@ namespace
 
         [[nodiscard]] bool open( const utf8* pDirectorXML )
         {
-            if ( _moves.loadFromDetachedText( kFightingDirectorMoveXML, "FightingGameModeTest" ) == false || _fighters.loadFromDetachedText( kFightingDirectorCatalogXML, _moves, "FightingGameModeTest" ) == false )
+            if ( _fighters.loadFromDetachedText( kFightingDirectorCatalogXML, "FightingGameModeTest" ) == false )
                 return false;
             if ( _scope.registerBorrowed<const FighterCatalog>( &_fighters ) == false || _scope.registerBorrowed<ISoundPlayer>( &_soundPlayer ) == false )
                 return false;
@@ -246,15 +239,13 @@ SW_TEST_CASE( FightingGameModeTest, StageVoteSizesTheArena )
 /** @brief [FightingGameModeTest] 준비 상태의 사본으로 되돌려 같은 입력을 다시 넣으면 같은 무대 · 캐릭터가 정해진다(롤백 대전의 되감기) */
 SW_TEST_CASE( FightingGameModeTest, SetupRewindReproducesThePicks )
 {
-    MoveCatalog    moves;
     FighterCatalog fighters;
-    SW_REQUIRE_TRUE( moves.loadFromDetachedText( kFightingDirectorMoveXML, "FightingGameModeTest" ) );
-    SW_REQUIRE_TRUE( fighters.loadFromDetachedText( kFightingDirectorCatalogXML, moves, "FightingGameModeTest" ) );
+    SW_REQUIRE_TRUE( fighters.loadFromDetachedText( kFightingDirectorCatalogXML, "FightingGameModeTest" ) );
     FightingMatchSetup setup;
     SW_REQUIRE_TRUE( setup.start( fighters, FightingRules{}, "basic", "basic", "b0 b1 p0 p1", "p0 p1", Duration::fromSeconds( 1 ), 7 ) );
     SW_EXPECT_TRUE( setup.submit( 0, "small" ) == DraftResult::Ok );
     SW_EXPECT_TRUE( setup.submit( 1, "middle" ) == DraftResult::Ok );
-    const FightingMatchSetup saved = setup;
+    const FightingMatchSetup saved   = setup;
     const auto               runRest = []( FightingMatchSetup& target )
     {
         (void)target.submit( 0, "wide" );
@@ -278,12 +269,10 @@ SW_TEST_CASE( FightingGameModeTest, SetupRewindReproducesThePicks )
 /** @brief [FightingGameModeTest] 스타일이 둘 이상인 캐릭터는 플레이어부터 한 차례씩 고르고, 시간이 다 되면 대신 정하며, 고른 스타일로 대전이 열린다 */
 SW_TEST_CASE( FightingGameModeTest, StylePhaseAsksEachTeamInTurn )
 {
-    MoveCatalog    moves;
     FighterCatalog fighters;
-    SW_REQUIRE_TRUE( moves.loadFromDetachedText( kFightingDirectorMoveXML, "FightingGameModeTest" ) );
     SW_REQUIRE_TRUE( fighters.loadFromDetachedText( R"(<FighterCatalog buttons="1,2,3,4"><Fighter id="stylist" name="Stylist" sidestep="u" sidestepDown="d,n" jump="u/f">
-  <Move id="low" command="3"/><Weapon combo="open"/><Weapon combo="closed"/></Fighter></FighterCatalog>)",
-                                                    moves, "FightingGameModeTest" ) );
+  <Move id="low" command="3" startup="3" active="2" recovery="6"/><Weapon id="open"/><Weapon id="closed"/></Fighter></FighterCatalog>)",
+                                                    "FightingGameModeTest" ) );
     FightingMatchSetup setup;
     SW_REQUIRE_TRUE( setup.start( fighters, FightingRules{}, "stylist", "stylist", "", "", Duration::fromSeconds( 1 ), 7 ) );
     SW_REQUIRE_TRUE( setup.isStylePhase() );

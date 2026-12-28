@@ -8,7 +8,6 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/System/Module/ModuleSharedAssetCacheMacros.h"
 
@@ -42,28 +41,21 @@ namespace sw
                 (void)VectorUtil::addUnique( fighter._stances, stance );
             }
 
-            /** @brief `<Move>` 하나를 읽습니다. 오류면 false 이고 @p outMove 를 쓰지 않습니다. */
-            [[nodiscard]] static bool readMove( const XMLNode& node, const InputCommandParser& parser, const MoveCatalog& moveCatalog, ValidationContext& context,
-                                                FighterMove& outMove )
+            /** @brief `<Move>` 하나를 읽습니다. 틀린 칸은 @p context 의 오류이고 결과가 무효입니다. */
+            [[nodiscard]] static PropertyReadResult<FighterMove> readMove( const XMLNode& node, const InputCommandParser& parser, ValidationContext& context )
             {
-                auto [move, bValid] = XMLFields::readProperties<FighterMove>( node, context );
-                const bool bRead    = bValid; // 칸 읽기의 결과(모르는 자세 이름은 여기서 이미 오류다)
-                if ( move._moveID.empty() )
-                    return false;
-                const utf8* const               pMoveID = move._moveID.c_str();
-                const CatalogKey<MoveFrameData> frameKey{ move._framesID.empty() ? move._moveID : move._framesID };
-                const MoveFrameData*            pFrame = moveCatalog.find( frameKey );
-                if ( pFrame == nullptr )
-                {
-                    context.addError( "FighterCatalog.MoveNoFrameData", "move '%#' has no frame data in the MoveCatalog", pMoveID );
-                    return false;
-                }
-                move._frame             = *pFrame;
-                move._frame._id         = move._moveID;
-                bValid                  = readRequiredCommand( parser, node, move, move._moveID, move._commandNotation, context, move._command ) && bValid;
-                move._command._id       = move._frame._id;
-                move._command._priority = move._commandPriority;
-                move._command._maxGap   = move._commandMaxGap;
+                PropertyReadResult<FighterMove> result = XMLFields::readProperties<FighterMove>( node, context );
+                FighterMove&                    move   = result._value;
+                bool&                           bValid = result._bValid;
+                const bool                      bRead  = bValid; // 칸 읽기의 결과(모르는 자세 이름은 여기서 이미 오류다)
+                if ( move._id.empty() )
+                    return result; // 빈 id 는 필수 칸 읽기가 오류로 적었다
+                const utf8* const pMoveID = move._id.c_str();
+                bValid                    = move.readChildren( node, context ) && bValid;
+                bValid                    = readRequiredCommand( parser, node, move, move._id, move._commandNotation, context, move._command ) && bValid;
+                move._command._id         = move._id;
+                move._command._priority   = move._commandPriority;
+                move._command._maxGap     = move._commandMaxGap;
                 // 구분자만 적은 목록만 따로 거절한다. 읽지 못한 이름이 있으면 목록 칸 읽기가 비워 두고 그 이름으로 이미 알렸다.
                 if ( bRead && move._fromList.empty() )
                 {
@@ -73,12 +65,12 @@ namespace sw
                 if ( move._stance.empty() == false )
                     move._fromList = { FighterPosture::Stance };
                 // 투사체는 첫 판정 상자가 첫 지속 프레임에 몸을 떠난다 — 상자가 없거나, 첫 프레임이 곧 지속이거나(쏠 프레임이 없다), 잡기면 쏠 수 없다.
-                const bool bFires         = move._frame._hitboxes.empty() == false && move._frame._startup > 1 && move._frame._height != AttackHeight::Throw;
+                const bool bFires         = move._hitboxes.empty() == false && move._startup > 1 && move._height != AttackHeight::Throw;
                 const bool bHalfWritten   = move.isProjectile() != ( move._projectileFrames > 0 );
                 const bool bBadProjectile = bHalfWritten || ( move.isProjectile() && bFires == false );
                 if ( bBadProjectile )
                 {
-                    context.addError( "FighterCatalog.MoveBadProjectile", "기술 '%#' 은 투사체로 쓸 수 없다 - projectileSpeed 와 projectileFrames 를 함께 적고, 프레임 데이터는 판정 상자 하나 이상 · 발생 2 프레임 이상 · 잡기 아님이어야 한다", pMoveID );
+                    context.addError( "FighterCatalog.MoveBadProjectile", "기술 '%#' 은 투사체로 쓸 수 없다 - projectileSpeed 와 projectileFrames 를 함께 적고, 판정 상자 하나 이상 · 발생 2 프레임 이상 · 잡기 아님이어야 한다", pMoveID );
                     bValid = false;
                 }
                 const string& breakButtons = move._breakButtonsNotation;
@@ -95,48 +87,27 @@ namespace sw
                         bValid = false;
                     }
                 }
-                if ( bValid == false )
-                    return false;
-                outMove = move;
-                return true;
+                return result;
             }
 
-            /** @brief `<Weapon combo>` 하나를 읽어 @p fighter 에 더합니다. 기술을 다 읽은 뒤에 부릅니다. 오류면 false 이고 더하지 않습니다. */
-            [[nodiscard]] static bool readWeapon( const XMLNode& node, const MoveCatalog& moveCatalog, ValidationContext& context, FighterDef& fighter )
+            /** @brief `<Weapon>` 하나를 읽어 @p fighter 에 더합니다. 오류면 false 이고 더하지 않습니다. 진입 기술이 이 캐릭터의 것인지는 참조 표가 본다. */
+            [[nodiscard]] static bool readWeapon( const XMLNode& node, const XMLSourceText& source, ValidationContext& context, FighterDef& fighter )
             {
-                const auto [weapon, bWeaponRead] = XMLFields::readProperties<FighterWeaponParams>( node, context );
+                const auto [weapon, bWeaponRead] = GameDataXML::readLeafDef<FighterWeaponDef>( node, context );
                 if ( bWeaponRead == false )
                     return false;
-                const string_view         comboID = weapon._combo.view();
-                const MoveComboDef* const pCombo  = moveCatalog.findCombo( weapon._combo );
-                if ( pCombo == nullptr )
-                {
-                    context.addError( "FighterCatalog.WeaponUnknownCombo", "<Weapon combo=\"%#\"> names no <Combo> of the MoveCatalog", comboID );
-                    return false;
-                }
-                const bool bStyle = pCombo->_switchMove.empty(); // 진입 기술이 없는 콤보는 대전 앞에서 고르는 스타일이다
+                const bool bStyle = weapon._switchMove.empty(); // 진입 기술이 없는 장비는 대전 앞에서 고르는 스타일이다
                 if ( fighter._weapons.empty() == false && fighter.isStyleFighter() != bStyle )
                 {
-                    context.addError( "FighterCatalog.WeaponMixedStyle", "<Weapon combo=\"%#\"> mixes styles (no switchMove) and switchable weapons on one fighter", comboID );
+                    context.addError( "FighterCatalog.WeaponMixedStyle", "<Weapon id=\"%#\"> mixes styles (no switchMove) and switchable weapons on one fighter", weapon._id.c_str() );
                     return false;
                 }
-                vector<hashed_string> names = pCombo->_moves;
-                if ( bStyle == false )
-                    names.push_back( pCombo->_switchMove );
-                for ( const hashed_string& moveID : names )
+                if ( bStyle == false && fighter.findWeaponEnteredBy( weapon._switchMove ).has_value() )
                 {
-                    if ( fighter.findMoveIndex( moveID ).has_value() )
-                        continue;
-                    context.addError( "FighterCatalog.WeaponMoveNotOwned", "<Weapon combo=\"%#\"> names move '%#' that the fighter has no <Move> for", comboID, moveID.c_str() );
+                    context.addError( "FighterCatalog.WeaponRepeatedSwitchMove", "<Weapon id=\"%#\"> repeats the switchMove of another weapon", weapon._id.c_str() );
                     return false;
                 }
-                if ( bStyle == false && fighter.findWeaponEnteredBy( pCombo->_switchMove ).has_value() )
-                {
-                    context.addError( "FighterCatalog.WeaponRepeatedSwitchMove", "<Weapon combo=\"%#\"> repeats the switchMove of another weapon", comboID );
-                    return false;
-                }
-                fighter._weapons.push_back( *pCombo );
-                return true;
+                return GameDataXML::addUnique<&FighterWeaponDef::_id>( weapon, node, source, context, fighter._weapons, fighter._id.view() );
             }
         };
     } // namespace
@@ -148,7 +119,7 @@ namespace sw
     {
         for ( size_t index = 0; index < _moves.size(); ++index )
         {
-            if ( _moves[index]._frame._id == moveID )
+            if ( _moves[index]._id == moveID )
                 return static_cast<int32>( index );
         }
         return nullopt;
@@ -169,58 +140,21 @@ namespace sw
         return nullopt;
     }
 
-    bool FighterDef::allowsWeaponMove( int32 weaponIndex, const hashed_string& moveID, bool bSwitchReady ) const
+    bool FighterDef::allowsWeaponMove( int32 weaponIndex, const FighterMove& move, bool bSwitchReady ) const
     {
-        const optional<int32> entered = findWeaponEnteredBy( moveID );
+        const optional<int32> entered = findWeaponEnteredBy( move._id );
         if ( entered.has_value() )
             return *entered != weaponIndex && bSwitchReady;
-        bool bAnyWeaponOwns = false;
-        for ( size_t index = 0; index < _weapons.size(); ++index )
-        {
-            if ( VectorUtil::contains( _weapons[index]._moves, moveID ) == false )
-                continue;
-            if ( static_cast<int32>( index ) == weaponIndex )
-                return true;
-            bAnyWeaponOwns = true;
-        }
-        return bAnyWeaponOwns == false;
+        if ( move._weapon.empty() )
+            return true;
+        const FighterWeaponDef* const pWeapon = VectorUtil::findAt( _weapons, weaponIndex );
+        return pWeapon != nullptr && pWeapon->_id == move._weapon;
     }
 
     // ------------------------------------------------------------------------------
     // FighterCatalog
     // ------------------------------------------------------------------------------
     FighterCatalog::FighterCatalog() = default;
-
-    bool FighterCatalog::loadFromAsset( const AssetID& assetID )
-    {
-        return GameDataXML::loadFromAsset( *this, &FighterCatalog::loadFileRoot, assetID, "FighterCatalog" );
-    }
-
-    XMLElementReadResult FighterCatalog::loadFileRoot( const XMLCatalogRoot& root, ValidationContext& context )
-    {
-        // 기반 기술 카탈로그는 데이터가 정한다 — 공유 캐시는 경로만으로 나눠 주므로 호출하는 쪽의 문맥을 받을 수 없다(작물의 계절과 같은 규칙).
-        auto [params, bParamsRead] = root.readProperties<FighterCatalogRootParams>( context );
-        if ( bParamsRead == false )
-            return XMLElementReadResult::makeFailed();
-        const string& movesPath = params._moves.path();
-        if ( movesPath.empty() )
-        {
-            context.addError( "FighterCatalog.FileNeedsMoves", "<FighterCatalog> read from a file needs moves=\"<move catalog>\"" );
-            return XMLElementReadResult::makeFailed();
-        }
-        const shared_ptr<const MoveCatalog> pMoves = SharedAssetCache<MoveCatalog>::load( movesPath ).snapshot();
-        if ( pMoves == nullptr )
-        {
-            context.addError( "FighterCatalog.MovesCouldNot", "the move catalog '%#' could not be read", movesPath );
-            return XMLElementReadResult::makeFailed();
-        }
-        return loadRoot( root, *pMoves, context ); // 프레임 데이터는 기술마다 복사해 온다 — 기반을 쥐지 않는다
-    }
-
-    bool FighterCatalog::loadFromDetachedText( string_view xmlText, const MoveCatalog& moveCatalog, string_view sourceName )
-    {
-        return GameDataXML::loadFromDetachedText( *this, &FighterCatalog::loadRoot, moveCatalog, xmlText, sourceName, "FighterCatalog" );
-    }
 
     expected<int32> FighterCatalog::addFighter( const FighterDef& fighter )
     {
@@ -242,7 +176,7 @@ namespace sw
         { return stage._id == id; } );
     }
 
-    XMLElementReadResult FighterCatalog::loadRoot( const XMLCatalogRoot& root, const MoveCatalog& moveCatalog, ValidationContext& context )
+    XMLElementReadResult FighterCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         auto [params, bParamsRead] = root.readProperties<FighterCatalogRootParams>( context );
         if ( bParamsRead == false )
@@ -259,8 +193,8 @@ namespace sw
         struct FighterElementReader
         {
             FighterCatalog&           _catalog;
-            const MoveCatalog&        _moveCatalog;
             const InputCommandParser& _parser;
+            const XMLSourceText&      _source;
             bool                      _bPlanar{ false }; ///< 루트의 `planar`
 
             bool loadFighter( const XMLNode& node, ValidationContext& context )
@@ -296,11 +230,8 @@ namespace sw
                 bool bMovesRead = true;
                 for ( const XMLNode child : node.children( "Move" ) )
                 {
-                    FighterMove move;
-                    if ( Internal::readMove( child, _parser, _moveCatalog, context, move ) )
-                        fighter._moves.push_back( move );
-                    else
-                        bMovesRead = false;
+                    const auto [move, bMoveRead] = Internal::readMove( child, _parser, context );
+                    bMovesRead                   = bMoveRead && GameDataXML::addUnique<&FighterMove::_id>( move, child, _source, context, fighter._moves, fighter._id.view() ) && bMovesRead;
                 }
                 if ( bMovesRead == false )
                 {
@@ -310,7 +241,7 @@ namespace sw
                 bool bWeaponsRead = true;
                 for ( const XMLNode child : node.children( "Weapon" ) )
                 {
-                    bWeaponsRead = Internal::readWeapon( child, _moveCatalog, context, fighter ) && bWeaponsRead;
+                    bWeaponsRead = Internal::readWeapon( child, _source, context, fighter ) && bWeaponsRead;
                 }
                 if ( bWeaponsRead == false )
                 {
@@ -341,7 +272,7 @@ namespace sw
             Element::of<&FighterElementReader::loadFighter>( "Fighter" ),
             Element::of<&FighterElementReader::loadStage>( "Stage" ),
         };
-        FighterElementReader reader{ *this, moveCatalog, parser, params._bPlanar };
+        FighterElementReader reader{ *this, parser, root.getSource(), params._bPlanar };
         return XMLCatalogLoader::readInDocumentOrder( reader, root, context, kElements );
     }
 

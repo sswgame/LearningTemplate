@@ -90,7 +90,7 @@ namespace sw
         _pCombo                             = pNext;
         if ( _timeline.isPlaying() )
         {
-            const bool bCanEnter = pNext->_switchMove.empty() == false && _timeline.canCancelInto( pNext->_switchMove ) &&
+            const bool bCanEnter = pNext->_switchMove.empty() == false && _timeline.canCancelInto( *_pMoves->find( pNext->_switchMove ) ) &&
                                    playMove( pNext->_switchMove, constant::invalid_index::kInt32 );
             if ( bCanEnter == false )
             {
@@ -193,7 +193,7 @@ namespace sw
         if ( _switchCooldownFrames > 0 )
             --_switchCooldownFrames;
 
-        // 근접 공격이다. 쉬고 있으면 첫 기술을 내고, 기술 중이면 다음 기술의 캔슬 창이 열렸을 때 이어서 낸다.
+        // 근접 공격이다. 쉬고 있으면 첫 기술을 내고, 기술 중이면 다음 기술의 캔슬 창이 열렸을 때 이어서 낸다(콤보의 기술이 카탈로그에 있는 것은 그 읽기가 보았다).
         bool       bStarted        = false;
         const bool bCanStartAttack = _attackBufferFrames > 0 && _pCombo != nullptr;
         if ( bCanStartAttack )
@@ -201,7 +201,7 @@ namespace sw
             const int32 nextIndex = _comboIndex + 1;
             if ( _timeline.isPlaying() == false )
                 bStarted = startMove( 0 );
-            else if ( nextIndex < static_cast<int32>( _pCombo->_moves.size() ) && _timeline.canCancelInto( _pCombo->_moves[static_cast<size_t>( nextIndex )] ) )
+            else if ( nextIndex < static_cast<int32>( _pCombo->_moves.size() ) && _timeline.canCancelInto( *_pMoves->find( _pCombo->_moves[static_cast<size_t>( nextIndex )] ) ) )
                 bStarted = startMove( nextIndex );
             if ( bStarted )
                 _attackBufferFrames = 0;

@@ -27,7 +27,7 @@ namespace sw
 
         hashed_string _pickedStage{};              ///< 투표로 정한 무대. 비어 있으면 씬의 규칙
         hashed_string _pickedIDs[kTeamCount]{};    ///< 밴픽으로 고른 캐릭터. 비어 있으면 씬의 캐릭터
-        hashed_string _pickedStyles[kTeamCount]{}; ///< 고른 시작 스타일(장비 콤보 id). 비어 있으면 캐릭터의 첫 스타일
+        hashed_string _pickedStyles[kTeamCount]{}; ///< 고른 시작 스타일(장비 id). 비어 있으면 캐릭터의 첫 스타일
 
         /**
          * @brief 처음부터 엽니다. 차례 글이 비면 그 단계는 없고, 차례 글이 틀렸거나 후보가 모자라면 오류를 남기고 false 입니다.
@@ -53,7 +53,7 @@ namespace sw
         /** @brief 단계와 차례를 함께 가르는 번호입니다(넷 대전이 고른 때의 차례와 견준다). 준비가 끝났으면 0 입니다. */
         int32 computeTurnKey() const;
         /** @brief 스타일 고르기 차례의 캐릭터가 가진 스타일 @p id 입니다. 없으면 nullptr 입니다. */
-        const MoveComboDef* findStyle( const hashed_string& id ) const;
+        const FighterWeaponDef* findStyle( const hashed_string& id ) const;
         /** @brief 지금 단계의 후보 id 입니다. */
         const vector<hashed_string>& getChoices() const;
         /** @brief 지금 차례에 @p team 이 @p choice 를 금지하거나 고를 수 있으면 true 입니다. */

@@ -192,7 +192,7 @@ namespace sw
         }
         if ( _setup.isStylePhase() )
         {
-            const MoveComboDef* const pStyle = _setup.findStyle( id );
+            const FighterWeaponDef* const pStyle = _setup.findStyle( id );
             return pStyle != nullptr && pStyle->_name.empty() == false ? pStyle->_name.c_str() : id.c_str();
         }
         const FighterDef* const pFighter = _pCatalog->find( id );
@@ -304,7 +304,7 @@ namespace sw
         const optional<int32>   moveIndex    = pDef != nullptr ? pDef->findMoveIndex( event._moveID ) : nullopt;
         if ( moveIndex.has_value() == false )
             return;
-        const hashed_string sound = Internal::findMoveSound( event._type, pDef->_moves[static_cast<size_t>( *moveIndex )]._frame );
+        const hashed_string sound = Internal::findMoveSound( event._type, pDef->_moves[static_cast<size_t>( *moveIndex )] );
         getSoundQueue().queueEvent( sound );
     }
 

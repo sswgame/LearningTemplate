@@ -2122,7 +2122,7 @@ msgid "Gale Chase"
 msgstr "질풍 추격"
 
 #. Context: Style name
-#: game/definitions/moon_duel/moon_duel.moves.xml
+#: game/definitions/moon_duel/moon_duel.fighters.xml
 msgctxt "Gale Form"
 msgid "Gale Form"
 msgstr "질풍 자세"
@@ -3460,7 +3460,7 @@ msgid "Kills"
 msgstr "처치"
 
 #. Context: Style name
-#: game/definitions/moon_duel/moon_duel.moves.xml
+#: game/definitions/moon_duel/moon_duel.fighters.xml
 msgctxt "Kiln Form"
 msgid "Kiln Form"
 msgstr "가마 자세"
@@ -4482,7 +4482,7 @@ msgid "Pumpkin"
 msgstr "호박"
 
 #. Context: Style name
-#: game/definitions/moon_duel/moon_duel.moves.xml
+#: game/definitions/moon_duel/moon_duel.fighters.xml
 msgctxt "Quarry Form"
 msgid "Quarry Form"
 msgstr "채석장 자세"
@@ -6133,7 +6133,7 @@ msgid "Thorn Burst"
 msgstr "가시 폭발"
 
 #. Context: Style name
-#: game/definitions/moon_duel/moon_duel.moves.xml
+#: game/definitions/moon_duel/moon_duel.fighters.xml
 msgctxt "Thorn Form"
 msgid "Thorn Form"
 msgstr "가시 자세"

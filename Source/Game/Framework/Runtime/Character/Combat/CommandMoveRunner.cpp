@@ -93,11 +93,12 @@ namespace sw
         const InputCommand* pCommand = _buffer.findCompleted( _commands, facing );
         if ( pCommand != nullptr )
         {
-            const int32 index    = static_cast<int32>( pCommand - _commands.data() );
-            const bool  bIdle    = _playing == CommandMoveRunnerInternal::kIdle;
-            const bool  bCancels = bIdle == false && _timeline.canCancelInto( pCommand->_id );
-            const bool  bAllowed = bIdle || bCancels;
-            if ( bAllowed && _timeline.start( _frames[static_cast<size_t>( index )] ) )
+            const int32          index    = static_cast<int32>( pCommand - _commands.data() );
+            const MoveFrameData& move     = _frames[static_cast<size_t>( index )];
+            const bool           bIdle    = _playing == CommandMoveRunnerInternal::kIdle;
+            const bool           bCancels = bIdle == false && _timeline.canCancelInto( move );
+            const bool           bAllowed = bIdle || bCancels;
+            if ( bAllowed && _timeline.start( move ) )
             {
                 _playing = index;
                 _cancelCount += bCancels ? 1 : 0;
