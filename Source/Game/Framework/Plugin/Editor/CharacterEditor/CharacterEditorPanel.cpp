@@ -27,8 +27,10 @@
 
 #include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Data/Serialization/Reference/AssetRefBase.h"
+#include "Engine/Data/Serialization/XML/XMLFields.h"
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/Text/Localization/TextFormatter.h"
+#include "Engine/World/Character/Fit/BodyShapeSet.h"
 #include "Engine/World/Character/Socket/SocketSet.h"
 #include "Engine/World/Object/GameObject/Subsystem/ScenePreviewPolicy.h"
 
@@ -79,6 +81,13 @@ namespace sw::editor
                 const PropertyGridNumericRange range = PropertyGridLayout::getNumericRange( TDef::StaticType()->requireCodeProperty( hashed_string( pProperty ) ), ObjectAddress{ nullptr } );
                 SW_ASSERT( range._bHasClampMin && range._bHasClampMax );
                 return range;
+            }
+
+            /** @brief 데이터 형식 @p TDef 의 칸 @p pProperty(C++ 멤버 이름)의 속성 이름입니다. 이름표와 고치는 원문이 같은 철자를 쓴다. */
+            template <typename TDef>
+            static string getDataAttribute( const utf8* pProperty )
+            {
+                return XMLFields::getAttributeName( TDef::StaticType()->requireCodeProperty( hashed_string( pProperty ) ) );
             }
 
             /** @brief 데이터 속성 글의 수입니다. 읽지 못하면(빈 칸) 0 입니다 — 고치는 칸이 0 에서 시작한다. */
@@ -678,7 +687,7 @@ namespace sw::editor
                 {
                     const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( shapes.isOpen() == false );
                     const BodyDataElementKey axes[]        = {
-                        BodyDataElementKey{ "Axis", "name", string( row._channel.c_str() ) }
+                        BodyDataElementKey{ "Axis", XMLFields::getFieldAttributeName( &BodyShapeAxis::_name ), string( row._channel.c_str() ) }
                     };
                     if ( row._mapping == BodyChannelMapping::Missing )
                     {
@@ -691,11 +700,13 @@ namespace sw::editor
                     else if ( shapes.hasElement( axes ) )
                     {
                         // 축 범위 — 슬라이더 값이 [min, max] 안에서 본 · 모프로 옮겨진다. 끄는 동안 한 되돌리기 단계.
-                        float32 ranges[2] = { Internal::readFloat( shapes.readAttribute( axes, "min" ) ), Internal::readFloat( shapes.readAttribute( axes, "max" ) ) };
+                        const string minName   = XMLFields::getFieldAttributeName( &BodyShapeAxis::_min );
+                        const string maxName   = XMLFields::getFieldAttributeName( &BodyShapeAxis::_max );
+                        float32      ranges[2] = { Internal::readFloat( shapes.readAttribute( axes, minName.c_str() ) ), Internal::readFloat( shapes.readAttribute( axes, maxName.c_str() ) ) };
                         if ( EditorWidgets::dragFloat2( SW_WIDGET_ID( "##range" ), ranges, Internal::kDragSpeed ) )
                         {
-                            (void)BodyCustomizationViewModel::setAxisValue( shapes, row._channel, "min", ranges[0] );
-                            (void)BodyCustomizationViewModel::setAxisValue( shapes, row._channel, "max", ranges[1] );
+                            (void)BodyCustomizationViewModel::setAxisValue( shapes, row._channel, minName.c_str(), ranges[0] );
+                            (void)BodyCustomizationViewModel::setAxisValue( shapes, row._channel, maxName.c_str(), ranges[1] );
                         }
                     }
                 }
@@ -798,29 +809,29 @@ namespace sw::editor
                 ImGui::TextUnformatted( params._group.c_str() );
                 struct JiggleField
                 {
-                    const utf8* _pAttribute;
                     const utf8* _pProperty;
                     float32     _value;
                 };
                 const JiggleField fieldArray[] = {
-                    {      "stiffness",    "_stiffness",          params._stiffness},
-                    {        "damping",      "_damping",            params._damping},
-                    {   "gravityScale", "_gravityScale",       params._gravityScale},
-                    {"maxSwingDegrees",     "_maxSwing", params._maxSwing.degrees()},
-                    {   "impulseScale", "_impulseScale",       params._impulseScale}
+                    {SW_PROPERTY_NAME_TEXT( RigJiggleGroupParams,    _stiffness ),          params._stiffness},
+                    {SW_PROPERTY_NAME_TEXT( RigJiggleGroupParams,      _damping ),            params._damping},
+                    {SW_PROPERTY_NAME_TEXT( RigJiggleGroupParams, _gravityScale ),       params._gravityScale},
+                    {SW_PROPERTY_NAME_TEXT( RigJiggleGroupParams,     _maxSwing ), params._maxSwing.degrees()},
+                    {SW_PROPERTY_NAME_TEXT( RigJiggleGroupParams, _impulseScale ),       params._impulseScale}
                 };
                 for ( const JiggleField& field : fieldArray )
                 {
-                    const PropertyGridNumericRange range = Internal::getDataRange<RigJiggleGroupParams>( field._pProperty );
-                    float32                        value = field._value;
+                    const PropertyGridNumericRange range     = Internal::getDataRange<RigJiggleGroupParams>( field._pProperty );
+                    const string                   attribute = Internal::getDataAttribute<RigJiggleGroupParams>( field._pProperty );
+                    float32                        value     = field._value;
                     bool                           bChanged{};
                     {
-                        const ScopedEditorID idScope2( field._pAttribute );
-                        EditorWidgets::drawPropertyRowLabel( field._pAttribute ); // 이름은 데이터 칸 이름이다(파일과 같은 철자)
+                        const ScopedEditorID idScope2( attribute.c_str() );
+                        EditorWidgets::drawPropertyRowLabel( attribute.c_str() ); // 이름은 데이터 칸 이름이다(파일과 같은 철자)
                         bChanged = EditorWidgets::sliderFloat( SW_WIDGET_ID( "##value" ), &value, static_cast<float32>( range._clampMin ), static_cast<float32>( range._clampMax ) );
                     }
                     if ( bChanged )
-                        (void)BodyCustomizationViewModel::setJiggleValue( profiles, state._bodyProfile, params._group, field._pAttribute, value );
+                        (void)BodyCustomizationViewModel::setJiggleValue( profiles, state._bodyProfile, params._group, attribute.c_str(), value );
                 }
             }
             EditorAutomationTags::record( "charactereditor.body.jiggle" );
@@ -828,9 +839,10 @@ namespace sw::editor
 
             // 주름 — 표정이 주름 마스크 채널을 얼마나 켜는지.
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EdPlugin", "Wrinkles" ) );
-            const PropertyGridNumericRange intensityRange = Internal::getDataRange<CharacterBodyProfileDef>( "_wrinkleIntensity" );
-            const PropertyGridNumericRange maskRange      = Internal::getDataRange<WrinkleRegionDef>( "_mask" );
-            const PropertyGridNumericRange weightRange    = Internal::getDataRange<WrinkleSourceDef>( "_weight" );
+            const PropertyGridNumericRange intensityRange = Internal::getDataRange<CharacterBodyProfileDef>( SW_PROPERTY_NAME_TEXT( CharacterBodyProfileDef, _wrinkleIntensity ) );
+            const PropertyGridNumericRange maskRange      = Internal::getDataRange<WrinkleRegionDef>( SW_PROPERTY_NAME_TEXT( WrinkleRegionDef, _mask ) );
+            const PropertyGridNumericRange weightRange    = Internal::getDataRange<WrinkleSourceDef>( SW_PROPERTY_NAME_TEXT( WrinkleSourceDef, _weight ) );
+            const string                   maskName       = XMLFields::getFieldAttributeName( &WrinkleRegionDef::_mask );
             float32                        intensity      = state._wrinkleIntensity;
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdPlugin", "WrinkleIntensity" ) );
             if ( EditorWidgets::sliderFloat( SW_WIDGET_ID( "##wrinkleIntensity" ), &intensity, static_cast<float32>( intensityRange._clampMin ), static_cast<float32>( intensityRange._clampMax ) ) )
@@ -842,7 +854,7 @@ namespace sw::editor
                 ImGui::TextUnformatted( region._region.c_str() );
                 ImGui::SameLine();
                 int32 mask = static_cast<int32>( region._mask );
-                EditorWidgets::drawInlineLabel( "mask" ); // 데이터 칸 이름
+                EditorWidgets::drawInlineLabel( maskName.c_str() ); // 데이터 칸 이름
                 if ( EditorWidgets::sliderInt( SW_WIDGET_ID( "##mask" ), &mask, static_cast<int32>( maskRange._clampMin ), static_cast<int32>( maskRange._clampMax ) ) )
                     (void)BodyCustomizationViewModel::setWrinkleMask( profiles, state._bodyProfile, region._region, static_cast<uint32>( mask ) );
                 for ( const WrinkleSourceDef& source : region._sources )
@@ -891,28 +903,28 @@ namespace sw::editor
                 }
                 struct FluidField
                 {
-                    const utf8* _pAttribute;
                     const utf8* _pProperty;
                     float32     _value;
                     float32     _speed;
                 };
                 const FluidField fieldArray[] = {
-                    {"ratePerSecond", "_ratePerSecond", row._ratePerSecond,   Internal::kDragSpeed},
-                    {        "speed",         "_speed",         row._speed, Internal::kUVDragSpeed},
-                    {       "radius",        "_radius",        row._radius, Internal::kUVDragSpeed}
+                    {SW_PROPERTY_NAME_TEXT( BodyFluidDef, _ratePerSecond ), row._ratePerSecond,   Internal::kDragSpeed},
+                    {SW_PROPERTY_NAME_TEXT( BodyFluidDef,         _speed ),         row._speed, Internal::kUVDragSpeed},
+                    {SW_PROPERTY_NAME_TEXT( BodyFluidDef,        _radius ),        row._radius, Internal::kUVDragSpeed}
                 };
                 for ( const FluidField& field : fieldArray )
                 {
-                    const PropertyGridNumericRange range = Internal::getDataRange<BodyFluidDef>( field._pProperty );
-                    float32                        value = field._value;
+                    const PropertyGridNumericRange range     = Internal::getDataRange<BodyFluidDef>( field._pProperty );
+                    const string                   attribute = Internal::getDataAttribute<BodyFluidDef>( field._pProperty );
+                    float32                        value     = field._value;
                     bool                           bValueChanged{};
                     {
-                        const ScopedEditorID idScope2( field._pAttribute );
-                        EditorWidgets::drawPropertyRowLabel( field._pAttribute ); // 데이터 칸 이름
+                        const ScopedEditorID idScope2( attribute.c_str() );
+                        EditorWidgets::drawPropertyRowLabel( attribute.c_str() ); // 데이터 칸 이름
                         bValueChanged = EditorWidgets::dragFloat( SW_WIDGET_ID( "##value" ), &value, field._speed, static_cast<float32>( range._clampMin ), static_cast<float32>( range._clampMax ) );
                     }
                     if ( bValueChanged )
-                        (void)BodyCustomizationViewModel::setFluidValue( profiles, state._bodyProfile, row._name, field._pAttribute, value );
+                        (void)BodyCustomizationViewModel::setFluidValue( profiles, state._bodyProfile, row._name, attribute.c_str(), value );
                 }
             }
             EditorAutomationTags::record( "charactereditor.body.fluids" );

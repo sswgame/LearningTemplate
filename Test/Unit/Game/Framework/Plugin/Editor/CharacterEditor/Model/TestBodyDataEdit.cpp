@@ -225,6 +225,28 @@ SW_TEST_CASE( BodyDataEditTest, FluidPathAxisAndAliasEdits )
 }
 
 /**
+ * @brief [BodyDataEditTest] 주름 세기 · 마스크 · 표정 무게는 파일이 적는 속성 이름으로 그 원소를 짚는다
+ * @details 편집 모델은 속성 이름을 런타임 칸에서 얻는다. 여기는 파일 철자를 글자로 적어 견준다 — 칸 이름을 바꿔 파일 철자가 달라지면 진다.
+ */
+SW_TEST_CASE( BodyDataEditTest, WrinkleEditsUseTheFileAttributeNames )
+{
+    CommandStack      profilesStack{ kTestLimit };
+    BodyDataEditModel profiles{ profilesStack };
+    SW_REQUIRE_TRUE( profiles.openText( kProfilesText, {} ) );
+    SW_REQUIRE_TRUE( BodyCustomizationViewModel::setWrinkleIntensity( profiles, hashed_string( "Base" ), 0.5f ) );
+    SW_REQUIRE_TRUE( BodyCustomizationViewModel::setWrinkleMask( profiles, hashed_string( "Base" ), hashed_string( "Brow" ), 3 ) );
+    SW_REQUIRE_TRUE( BodyCustomizationViewModel::setWrinkleWeight( profiles, hashed_string( "Base" ), hashed_string( "Brow" ), hashed_string( "Smile" ), 0.25f ) );
+    const BodyDataElementKey sources[] = {
+        BodyDataElementKey{"BodyProfile",         "id",  "Base"},
+        BodyDataElementKey{    "Wrinkle",     "region",  "Brow"},
+        BodyDataElementKey{     "Source", "expression", "Smile"}
+    };
+    SW_EXPECT_NEAR( 0.5f, readNumber( profiles.readAttribute( vector_reference<const BodyDataElementKey>( sources, 1 ), "wrinkleIntensity" ) ), 1e-5f );
+    SW_EXPECT_EQUAL( string( "3" ), profiles.readAttribute( vector_reference<const BodyDataElementKey>( sources, 2 ), "mask" ) );
+    SW_EXPECT_NEAR( 0.25f, readNumber( profiles.readAttribute( sources, "weight" ) ), 1e-5f );
+}
+
+/**
  * @brief [BodyDataEditTest] 표면 집기는 가장 가까운 삼각형의 구간과 무게중심 UV 를 고르고, 비껴가면 false 다
  * @details 같은 xy 의 두 사각형(z = 0 구간 front, z = 1 구간 back)에 -z 쪽으로 쏜 광선은 z = 1 의 back 을 먼저 맞힌다.
  */

@@ -20,6 +20,7 @@
 #include "Editor/Shell/Input/EditorAutomationInput.h"
 #include "Editor/Shell/Widget/EditorWidgets.h"
 
+#include "Engine/Data/Serialization/XML/XMLFields.h"
 #include "Engine/Text/Localization/LocalizedText.h"
 
 #include "Game/Framework/Plugin/Editor/GameplayTools/Quest/Model/QuestFlowEditModel.h"
@@ -218,10 +219,10 @@ namespace sw::editor
 
     bool QuestFlowPanel::drawStageValues( uint32 quest, uint32 stage )
     {
-        // 이름표는 데이터 철자라 번역하지 않는다. 글 · 수는 Enter 로 확정한다.
+        // 이름표는 데이터의 속성 이름이라 번역하지 않는다. 글 · 수는 Enter 로 확정한다.
         const QuestStageRow& row  = *_model.findStage( quest, stage );
         string               text = row._text;
-        EditorWidgets::drawPropertyRowLabel( "text" );
+        EditorWidgets::drawPropertyRowLabel( XMLFields::getFieldAttributeName( &QuestStep::_text ).c_str() );
         EditorChrome::setNextItemWidthColumns( kTextColumns );
         if ( EditorWidgets::inputText( SW_WIDGET_ID( "##stageText" ), text, ImGuiInputTextFlags_EnterReturnsTrue ) && text != row._text )
         {
@@ -229,7 +230,7 @@ namespace sw::editor
             return false;
         }
         float32 timeLimit = row._timeLimit;
-        EditorWidgets::drawPropertyRowLabel( "time" );
+        EditorWidgets::drawPropertyRowLabel( XMLFields::getFieldAttributeName( &QuestStep::_timeLimit ).c_str() );
         EditorChrome::setNextItemWidthColumns( kTextColumns );
         const bool bTimeEntered = EditorWidgets::inputFloat( SW_WIDGET_ID( "##stageTime" ), &timeLimit, 0.0f, 0.0f, "%.1f", ImGuiInputTextFlags_EnterReturnsTrue );
         if ( bTimeEntered && QuestFlowEditModel::isNewEntry( timeLimit, row._timeLimit, kTimeDecimalCount ) )
@@ -238,21 +239,21 @@ namespace sw::editor
             return false;
         }
         bool bComplete = row._bComplete;
-        EditorWidgets::drawPropertyRowLabel( "complete" );
+        EditorWidgets::drawPropertyRowLabel( XMLFields::getFieldAttributeName( &QuestStep::_bComplete ).c_str() );
         if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, "##stageComplete", &bComplete } ) )
         {
             reportEdit( _model.setStageComplete( quest, stage, bComplete ) );
             return false;
         }
         bool bFail = row._bFail;
-        EditorWidgets::drawPropertyRowLabel( "fail" );
+        EditorWidgets::drawPropertyRowLabel( XMLFields::getFieldAttributeName( &QuestStep::_bFail ).c_str() );
         if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, "##stageFail", &bFail } ) )
         {
             reportEdit( _model.setStageFail( quest, stage, bFail ) );
             return false;
         }
         bool bCheckpoint = row._bCheckpoint;
-        EditorWidgets::drawPropertyRowLabel( "checkpoint" );
+        EditorWidgets::drawPropertyRowLabel( XMLFields::getFieldAttributeName( &QuestStep::_bCheckpoint ).c_str() );
         if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, "##stageCheckpoint", &bCheckpoint } ) )
         {
             reportEdit( _model.setStageCheckpoint( quest, stage, bCheckpoint ) );

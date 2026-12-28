@@ -21,6 +21,7 @@
 #include "Editor/Shell/Widget/EditorPlaneCanvas.h"
 #include "Editor/Shell/Widget/EditorWidgets.h"
 
+#include "Engine/Data/Serialization/XML/XMLFields.h"
 #include "Engine/Text/Localization/LocalizedText.h"
 
 #include "Game/Framework/Plugin/Editor/GameplayTools/Land/Model/AreaGraphEditModel.h"
@@ -287,9 +288,9 @@ namespace sw::editor
         if ( _bLinking == SW_TRUE )
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdAreaGraph", "LinkToHint" ) );
 
-        // 이름표는 데이터 철자(`name` · `region`)라 번역하지 않는다. Enter 로 확정한다.
+        // 이름표는 데이터의 속성 이름이라 번역하지 않는다. Enter 로 확정한다.
         string name = area._name;
-        EditorWidgets::drawPropertyRowLabel( "name" );
+        EditorWidgets::drawPropertyRowLabel( XMLFields::getFieldAttributeName( &AreaDef::_name ).c_str() );
         EditorChrome::setNextItemWidthColumns( kTextColumns );
         if ( EditorWidgets::inputText( SW_WIDGET_ID( "##areaName" ), name, ImGuiInputTextFlags_EnterReturnsTrue ) && name != area._name )
         {
@@ -297,7 +298,7 @@ namespace sw::editor
             return false;
         }
         string region = area._region;
-        EditorWidgets::drawPropertyRowLabel( "region" );
+        EditorWidgets::drawPropertyRowLabel( XMLFields::getFieldAttributeName( &AreaDef::_region ).c_str() );
         EditorChrome::setNextItemWidthColumns( kTextColumns );
         if ( EditorWidgets::inputText( SW_WIDGET_ID( "##areaRegion" ), region, ImGuiInputTextFlags_EnterReturnsTrue ) && region != area._region )
         {
@@ -332,7 +333,7 @@ namespace sw::editor
                 EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdAreaGraph", "NotTouchingHint" ) );
 
             string type = link._type;
-            EditorWidgets::drawPropertyRowLabel( "type" );
+            EditorWidgets::drawPropertyRowLabel( XMLFields::getFieldAttributeName( &AreaLinkParams::_type ).c_str() );
             EditorChrome::setNextItemWidthColumns( kTextColumns );
             if ( EditorWidgets::inputText( SW_WIDGET_ID( "##linkType" ), type, ImGuiInputTextFlags_EnterReturnsTrue ) && type != link._type )
             {
@@ -340,7 +341,7 @@ namespace sw::editor
                 return;
             }
             string condition = link._requires;
-            EditorWidgets::drawPropertyRowLabel( "requires" );
+            EditorWidgets::drawPropertyRowLabel( XMLFields::getFieldAttributeName( &AreaLinkParams::_requires ).c_str() );
             EditorChrome::setNextItemWidthColumns( kTextColumns );
             if ( EditorWidgets::inputText( SW_WIDGET_ID( "##linkRequires" ), condition, ImGuiInputTextFlags_EnterReturnsTrue ) && condition != link._requires )
             {
@@ -348,7 +349,7 @@ namespace sw::editor
                 return;
             }
             bool bOneWay = link._bOneWay;
-            EditorWidgets::drawPropertyRowLabel( "oneWay" );
+            EditorWidgets::drawPropertyRowLabel( XMLFields::getFieldAttributeName( &AreaLinkParams::_bOneWay ).c_str() );
             const bool bToggled = EditorWidgets::drawToggle( { EditorToggleType::Checkbox, "##linkOneWay", &bOneWay } );
             EditorAutomationTags::recordFormat( "areaGraph.oneWay.%#", index );
             if ( bToggled )

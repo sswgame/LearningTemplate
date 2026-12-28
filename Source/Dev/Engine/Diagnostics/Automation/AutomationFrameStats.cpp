@@ -18,7 +18,9 @@ namespace sw
     namespace
     {
         // 스코프 줄의 칸 이름(`FrameProfileScopeSummary`) — 프레임 하나의 값이라 시간 칸 다섯이 같은 값을 받는다.
-        constexpr const utf8* kScopeTimeKeys[] = { "_avgMicro", "_p50Micro", "_p99Micro", "_minMicro", "_maxMicro" };
+        constexpr const utf8* kScopeTimeKeys[] = { SW_PROPERTY_NAME_TEXT( FrameProfileScopeSummary, _avgMicro ), SW_PROPERTY_NAME_TEXT( FrameProfileScopeSummary, _p50Micro ),
+                                                   SW_PROPERTY_NAME_TEXT( FrameProfileScopeSummary, _p99Micro ), SW_PROPERTY_NAME_TEXT( FrameProfileScopeSummary, _minMicro ),
+                                                   SW_PROPERTY_NAME_TEXT( FrameProfileScopeSummary, _maxMicro ) };
         // `FrameProfileScopeSummary::_callsPerFrameX10` 의 배율
         constexpr uint64 kCallsPerFrameScale = 10;
     } // namespace
@@ -155,14 +157,14 @@ namespace sw
         {
             const int64 micro = static_cast<int64>( scope._nanos / constant::time::kNanosecondsPerMicrosecond );
             writer.beginObject();
-            writer.key( "_name" );
+            writer.key( SW_PROPERTY_NAME_TEXT( FrameProfileScopeSummary, _name ) );
             writer.valueString( scope._pName );
             for ( const utf8* const pKey : kScopeTimeKeys )
             {
                 writer.key( pKey );
                 writer.valueInt( micro );
             }
-            writer.key( "_callsPerFrameX10" );
+            writer.key( SW_PROPERTY_NAME_TEXT( FrameProfileScopeSummary, _callsPerFrameX10 ) );
             writer.valueInt( static_cast<int64>( scope._calls * kCallsPerFrameScale ) );
             writer.endObject();
         }

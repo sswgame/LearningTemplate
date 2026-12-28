@@ -35,5 +35,9 @@ namespace sw
     private:
         PROPERTY( DisplayName = "Document", Tooltip = "UI document inserted as this widget's content" )
         AssetRef<UIDocumentAsset> _document;
+
+    public:
+        /** @brief 조각 문서 칸의 원문 이름입니다. 위젯을 만들기 전에 조각 목록을 모으는 문서 읽기가 씁니다. */
+        static constexpr const utf8* kDocumentKey = SW_PROPERTY_NAME_TEXT( UserWidget, _document );
     };
 } // namespace sw

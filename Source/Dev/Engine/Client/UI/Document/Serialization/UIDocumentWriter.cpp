@@ -160,7 +160,7 @@ namespace sw
 
         if ( styleSheets.empty() == false )
         {
-            const XMLNode list = documentRoot.appendChild( "_styleSheets" );
+            const XMLNode list = documentRoot.appendChild( SW_PROPERTY_NAME_TEXT( UIDocumentAsset, _styleSheets ) );
             for ( const string& path : styleSheets )
             {
                 list.appendChild( kXMLItemTag ).setValue( string_view{ AssetIndex::makeIndexedReferenceText( path ) } );
@@ -175,7 +175,7 @@ namespace sw
             XMLDocument animationDocument;
             if ( animationDocument.parse( XMLSerializer::serialize( &holder, *UIAnimationList::StaticType() ) ) )
             {
-                const XMLNode list = animationDocument.getRoot().findChild( "_animations" );
+                const XMLNode list = animationDocument.getRoot().findChild( SW_PROPERTY_NAME_TEXT( UIAnimationList, _animations ) );
                 if ( list.isValid() )
                     Internal::copyWithoutEmptyElements( list, documentRoot );
             }

@@ -24,6 +24,7 @@
 #include "Engine/Data/Content/Pack/PackPatchManifest.h"
 #include "Engine/Data/Serialization/Inherit/AssetRedirect.h"
 #include "Engine/Data/Serialization/Inherit/DataCatalogReferenceRules.h"
+#include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Data/Serialization/Pack/ContentPackManifest.h"
 #include "Engine/Data/Serialization/Reference/AssetDatabase.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
@@ -43,8 +44,6 @@ namespace sw
     {
         struct PackDependencySetInternal
         {
-            /** @brief 항목 부모 칸입니다(`_base` — 같은 카탈로그의 id, 다른 파일이면 `파일#id` 로 참조 칸이 푼다). */
-            static constexpr const utf8* kEntryBaseAttribute = "_base";
             /** @brief 두 낱말의 열쇠(`<앞>\t<뒤>` — 불린 항목의 이름 공간 · id)입니다. */
             static string makeTabKey( string_view first, string_view second )
             {
@@ -891,7 +890,8 @@ namespace sw
             collectReferences( element, assetID, entry._text );
             collectNamedEntries( span._node, assetID, entry._text );
             appendUsesBefore( end, entry._text );
-            Internal::appendNamedKey( rule._type, span._node.getAttributeText( Internal::kEntryBaseAttribute ), entry._text );
+            // 항목의 부모 칸이다 — 같은 카탈로그의 id 이고, 다른 파일이면 `파일#id` 로 참조 칸이 푼다.
+            Internal::appendNamedKey( rule._type, span._node.getAttributeText( DataInheritance::kBaseAttribute ), entry._text );
         }
         for ( ; useCursor < uses.size(); ++useCursor )
         {

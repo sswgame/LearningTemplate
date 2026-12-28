@@ -30,9 +30,6 @@ namespace sw::editor
     {
         struct FacialEditModelInternal
         {
-            /// @brief 리그 문서의 포즈 목록 칸입니다. 비공개 칸이라 이름을 글로 적는다 — 틀리면 `requireCodeProperty` 가 치명 오류로 멈춘다.
-            static constexpr string_view kExpressionList = "_expressions";
-            static constexpr string_view kVisemeList     = "_visemes";
             /// @brief 포즈의 열쇠 칸입니다.
             static constexpr string_view kPoseKey = SW_PROPERTY_NAME_TEXT( FacialPose, _name );
             /// @brief 붙든 자세 트랙의 프레임 수와 프레임 속도(Hz)입니다 — 두 프레임이 같은 값이라 말하는 동안 자세가 변하지 않고, 이만큼 느려(두 프레임이 2 만 초) 미리보기 도중에 트랙이 끝나지 않는다.
@@ -41,7 +38,7 @@ namespace sw::editor
 
             static string_view getListName( FacialPoseType type )
             {
-                return type == FacialPoseType::Expression ? kExpressionList : kVisemeList;
+                return type == FacialPoseType::Expression ? FacialRig::kExpressionListKey : FacialRig::kVisemeListKey;
             }
 
             /** @brief 편집 사본 @p pRig 의 포즈 목록입니다(비공개 PROPERTY 를 도구가 읽고 쓰는 길 — `TypeInfo::requireCodeProperty`). */
