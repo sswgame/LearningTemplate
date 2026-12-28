@@ -295,7 +295,7 @@ namespace sw
         if ( pScreen != nullptr )
         {
             _shownSeconds += deltaSeconds;
-            _viewModel.setProgress( std::move( loadProgress ) );
+            _viewModel.setProgress( loadProgress );
             const bool bSkipMinimum    = DeterministicRunUtil::getRunPolicy().shouldSkipLoadingScreenMinimum();
             const bool bHoldForMinimum = bSkipMinimum == false && _shownSeconds < _settings._minimum.toSecondsFloat32();
             if ( bLoading || bHoldForMinimum )

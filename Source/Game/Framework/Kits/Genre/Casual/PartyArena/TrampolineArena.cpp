@@ -740,7 +740,7 @@ namespace sw
         TrampolineEvent event;
         event._type   = type;
         event._player = player;
-        event._other  = std::move( other );
+        event._other  = other;
         event._value  = value;
         _eventBuffer.push( event );
     }

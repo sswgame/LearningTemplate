@@ -11,8 +11,11 @@
 #include "Editor/Shell/Input/EditorAutomationInput.h"
 #include "Editor/Shell/Widget/EditorWidgets.h"
 
+#include "Engine/Gameplay/UserSettings/UserSettingsSchema.h"
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/Text/Localization/TextFormatter.h"
+
+#include "Foundation/Reflection/ReflectedValue.h"
 
 #include <imgui.h>
 
@@ -141,71 +144,57 @@ namespace sw::editor
         {
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( row._bEnabled == false );
             EditorWidth::fill().applyToNextItem();
-            switch ( row._type )
+            // 위젯은 설정 성질 표(`getTypeTraits`)가 고른다. 채우는 칸은 `UserSettingsViewModel` 이 같은 표로 가른다.
+            const UserSettingTypeTraits& traits  = UserSettingsSchema::getTypeTraits( row._type );
+            const bool                   bNumber = traits._valueType == ReflectBuiltinType::Number;
+            if ( traits._valueType == ReflectBuiltinType::Bool )
             {
-                case UserSettingType::Bool:
+                bool bValue = row._bBoolValue;
+                if ( row._bTypedValue && EditorWidgets::drawToggle( { EditorToggleType::Checkbox, "##value", &bValue } ) )
+                    _viewModel.setPendingBool( row._id, bValue );
+            }
+            else if ( bNumber && traits._bInteger )
+            {
+                int32 number = row._intValue;
+                if ( row._bTypedValue && EditorWidgets::sliderInt( SW_WIDGET_ID( "##value" ), &number, static_cast<int32>( row._minValue ), static_cast<int32>( row._maxValue ) ) )
+                    _viewModel.setPendingInt( row._id, number );
+            }
+            else if ( bNumber )
+            {
+                float32    number   = row._floatValue;
+                const bool bChanged = row._bTypedValue &&
+                                      EditorWidgets::sliderFloat( SW_WIDGET_ID( "##value" ), &number, static_cast<float32>( row._minValue ), static_cast<float32>( row._maxValue ), "%.2f" );
+                if ( bChanged )
+                    _viewModel.setPendingFloat( row._id, number );
+            }
+            else if ( traits._bChoices )
+            {
+                if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##value", row._valueLabel.c_str() ) )
                 {
-                    if ( row._bTypedValue == false )
-                        break;
-                    bool bValue = row._bBoolValue;
-                    if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, "##value", &bValue } ) )
-                        _viewModel.setPendingBool( row._id, bValue );
-                    break;
-                }
-                case UserSettingType::Int:
-                {
-                    if ( row._bTypedValue == false )
-                        break;
-                    int32 number = row._intValue;
-                    if ( EditorWidgets::sliderInt( SW_WIDGET_ID( "##value" ), &number, static_cast<int32>( row._minValue ), static_cast<int32>( row._maxValue ) ) )
-                        _viewModel.setPendingInt( row._id, number );
-                    break;
-                }
-                case UserSettingType::Float:
-                {
-                    if ( row._bTypedValue == false )
-                        break;
-                    float32 number = row._floatValue;
-                    if ( EditorWidgets::sliderFloat( SW_WIDGET_ID( "##value" ), &number, static_cast<float32>( row._minValue ), static_cast<float32>( row._maxValue ), "%.2f" ) )
-                        _viewModel.setPendingFloat( row._id, number );
-                    break;
-                }
-                case UserSettingType::Enum:
-                {
-                    if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##value", row._valueLabel.c_str() ) )
+                    if ( ImGui::IsWindowAppearing() )
+                        _viewModel.collectChoices( row._id, _choiceList );
+                    for ( const UserSettingsChoiceRow& choice : _choiceList )
                     {
-                        if ( ImGui::IsWindowAppearing() )
-                            _viewModel.collectChoices( row._id, _choiceList );
-                        for ( const UserSettingsChoiceRow& choice : _choiceList )
-                        {
-                            const ScopedEditorID choiceScope( choice._value.c_str() );
-                            if ( EditorWidgets::drawSelectable( { choice._label.c_str(), choice._value == row._value } ) )
-                                _viewModel.setPendingText( row._id, choice._value );
-                        }
+                        const ScopedEditorID choiceScope( choice._value.c_str() );
+                        if ( EditorWidgets::drawSelectable( { choice._label.c_str(), choice._value == row._value } ) )
+                            _viewModel.setPendingText( row._id, choice._value );
                     }
-                    break;
                 }
-                case UserSettingType::KeyBinding:
-                {
-                    // 키를 눌러 받는 창은 게임 메뉴의 일이다. 여기서는 슬롯 글(`Key.Space`)을 적고 겹치면 맞바꾼다.
-                    ImGui::TextUnformatted( row._glyph.c_str() );
-                    ImGui::SameLine();
-                    string text = row._value;
-                    if ( EditorWidgets::drawTextField( "##slot", text ) )
-                        _viewModel.setPendingBinding( row._id, text );
-                    break;
-                }
-                case UserSettingType::String:
-                {
-                    string text = row._value;
-                    if ( EditorWidgets::drawTextField( "##value", text ) )
-                        _viewModel.setPendingText( row._id, text );
-                    break;
-                }
-                case UserSettingType::Count:
-                {
-                    break;
-                }
+            }
+            else if ( row._type == UserSettingType::KeyBinding )
+            {
+                // 키를 눌러 받는 창은 게임 메뉴의 일이다. 여기서는 슬롯 글(`Key.Space`)을 적고 겹치면 맞바꾼다.
+                ImGui::TextUnformatted( row._glyph.c_str() );
+                ImGui::SameLine();
+                string text = row._value;
+                if ( EditorWidgets::drawTextField( "##slot", text ) )
+                    _viewModel.setPendingBinding( row._id, text );
+            }
+            else
+            {
+                string text = row._value;
+                if ( EditorWidgets::drawTextField( "##value", text ) )
+                    _viewModel.setPendingText( row._id, text );
             }
 
             EditorAutomationTags::recordFormat( "userSettings.value.%#", row._id.c_str() ); // 값 칸(종류별 위젯)의 자리

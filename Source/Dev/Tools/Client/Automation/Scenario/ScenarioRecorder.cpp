@@ -12,7 +12,6 @@
 #include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationScenario.h"
-#include "Dev/Engine/Diagnostics/Automation/AutomationStepParams.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
@@ -96,22 +95,6 @@ namespace sw
                 return nullptr;
             }
 
-            /** @brief 액션 단계의 `device` 값입니다. 재생이 읽는 `AutomationActionDevice` 의 열거자 이름을 쓴다. 액션 단계가 받지 않는 장치면 nullptr 입니다. */
-            static const utf8* toDeviceName( InputDeviceType type )
-            {
-                switch ( type )
-                {
-                    case InputDeviceType::Keyboard:
-                        return getEnumName( AutomationActionDevice::Keyboard );
-                    case InputDeviceType::Mouse:
-                        return getEnumName( AutomationActionDevice::Mouse );
-                    case InputDeviceType::Gamepad:
-                        return getEnumName( AutomationActionDevice::Gamepad );
-                    default:
-                        return nullptr;
-                }
-            }
-
             /**
              * @struct StickTrack
              * @brief 액션 스틱 하나(패드 · 왼쪽/오른쪽)의 녹화 상태입니다. 값이 바뀔 때마다 앞 구간을 `ActionAxis`(그 값으로 구간 길이만큼)로 닫는다.
@@ -191,7 +174,7 @@ namespace sw
                 writeFloatAttribute( writer, "x", inoutTrack._valueArray[0] );
                 writeFloatAttribute( writer, "y", inoutTrack._valueArray[1] );
                 writer.attributeInt( "frames", endFrame > inoutTrack._runStart ? endFrame - inoutTrack._runStart : 1u );
-                writer.attribute( "device", getEnumName( AutomationActionDevice::Gamepad ) );
+                writer.attribute( "device", getEnumName( InputDeviceType::Gamepad ) );
             }
 
             /**
@@ -226,13 +209,12 @@ namespace sw
             {
                 string slotText;
                 // 액션의 단추면 액션 단계로 쓴다 — 키 배치를 바꿔도 녹화가 산다.
-                const hashed_string* pAction     = settings._pInputMap != nullptr ? findActionOfKey( *settings._pInputMap, slot ) : nullptr;
-                const utf8*          pDeviceName = toDeviceName( slot._deviceType );
-                if ( pAction != nullptr && pDeviceName != nullptr )
+                const hashed_string* pAction = settings._pInputMap != nullptr ? findActionOfKey( *settings._pInputMap, slot ) : nullptr;
+                if ( pAction != nullptr )
                 {
                     const StepElement step{ writer, outResult, bPressed ? "ActionPress" : "ActionRelease" };
                     writer.attribute( "name", pAction->view() );
-                    writer.attribute( "device", pDeviceName );
+                    writer.attribute( "device", getEnumName( slot._deviceType ) );
                     return;
                 }
                 if ( tryMakeSlotText( slot, slotText ) == false )
@@ -258,21 +240,90 @@ namespace sw
                 bool    _bHasWheel{ false };
             };
 
-            /** @brief 액션 스틱이 아닌 패드 축 이벤트를 `GamepadAxis` 단계로 씁니다. */
-            static void writeGamepadAxisStep( XMLWriter& writer, const RawInputEvent& event, ScenarioRecordOutput& outResult )
+            /** @brief 프레임 하나의 이벤트를 단계로 옮기는 동안의 값입니다. */
+            struct FrameContext
             {
-                const StepElement step{ writer, outResult, "GamepadAxis" };
-                writer.attributeInt( "axis", event._payload._gamepadData._axisIndex );
-                writeFloatAttribute( writer, "value", event._payload._gamepadData._axisValue );
-                if ( event._deviceIndex != 0 )
-                    writer.attributeInt( "pad", event._deviceIndex );
+                XMLWriter&                  _writer;
+                const ScenarioRecordParams& _settings;
+                vector<StickTrack>&         _tracks;
+                ScenarioRecordOutput&       _result;
+                FrameAccumulator            _accumulator{};
+            };
+
+            /** @brief 이벤트 종류 하나를 단계로 옮기는 줄입니다. */
+            struct EventWriterRow
+            {
+                RawInputEventType _type;
+                void ( *_pWrite )( FrameContext& frame, const RawInputEvent& event );
+            };
+
+            template <bool bPressed>
+            static void writeKey( FrameContext& frame, const RawInputEvent& event )
+            {
+                const bool bAutoRepeat = bPressed && event._bRepeat != SW_FALSE;
+                if ( bAutoRepeat == false )
+                    writeSlotStep( frame._writer, frame._settings, frame._result, bPressed, InputKey::fromKey( event._payload._keyData._key ) );
             }
 
-            /** @brief 글자 입력 이벤트를 `Text` 단계로 씁니다. */
-            static void writeTextStep( XMLWriter& writer, const RawInputEvent& event, ScenarioRecordOutput& outResult )
+            template <bool bPressed>
+            static void writeMouseButton( FrameContext& frame, const RawInputEvent& event )
             {
-                const StepElement step{ writer, outResult, "Text" };
-                writer.attribute( "value", event.getText() );
+                writeSlotStep( frame._writer, frame._settings, frame._result, bPressed, InputKey::fromMouseButton( event._payload._mouseData._button ) );
+            }
+
+            template <bool bPressed>
+            static void writeGamepadButton( FrameContext& frame, const RawInputEvent& event )
+            {
+                writeSlotStep( frame._writer, frame._settings, frame._result, bPressed, InputKey::fromGamepadButton( event._payload._gamepadData._button, event._deviceIndex ) );
+            }
+
+            static void addMousePosition( FrameContext& frame, const RawInputEvent& event )
+            {
+                if ( frame._settings._clientWidth == 0 || frame._settings._clientHeight == 0 )
+                {
+                    ++frame._result._skippedEventCount;
+                    return;
+                }
+                frame._accumulator._bHasPosition = true;
+                frame._accumulator._positionX    = event._payload._mouseData._x;
+                frame._accumulator._positionY    = event._payload._mouseData._y;
+            }
+
+            static void addMouseDelta( FrameContext& frame, const RawInputEvent& event )
+            {
+                frame._accumulator._bHasDelta = true;
+                frame._accumulator._deltaX += event._payload._mouseData._rawDelta._x;
+                frame._accumulator._deltaY += event._payload._mouseData._rawDelta._y;
+            }
+
+            static void addWheel( FrameContext& frame, const RawInputEvent& event )
+            {
+                frame._accumulator._bHasWheel = true;
+                frame._accumulator._wheelY += event._payload._mouseData._wheelDelta;
+            }
+
+            static void addHorizontalWheel( FrameContext& frame, const RawInputEvent& event )
+            {
+                frame._accumulator._bHasWheel = true;
+                frame._accumulator._wheelX += event._payload._mouseData._wheelDelta;
+            }
+
+            /** @brief 액션의 스틱이면 값 구간을 `ActionAxis` 로 쓰고(`advanceStickRuns` — 스틱 배치를 바꿔도 녹화가 산다), 아니면 `GamepadAxis` 단계입니다. */
+            static void writeGamepadAxis( FrameContext& frame, const RawInputEvent& event )
+            {
+                if ( trackStickAxis( event, frame._settings, frame._tracks ) )
+                    return;
+                const StepElement step{ frame._writer, frame._result, "GamepadAxis" };
+                frame._writer.attributeInt( "axis", event._payload._gamepadData._axisIndex );
+                writeFloatAttribute( frame._writer, "value", event._payload._gamepadData._axisValue );
+                if ( event._deviceIndex != 0 )
+                    frame._writer.attributeInt( "pad", event._deviceIndex );
+            }
+
+            static void writeText( FrameContext& frame, const RawInputEvent& event )
+            {
+                const StepElement step{ frame._writer, frame._result, "Text" };
+                frame._writer.attribute( "value", event.getText() );
             }
 
             /** @brief 위치와 이동량은 프레임 끝의 값 하나로 씁니다. 눌림보다 뒤에 오지만 같은 프레임이라 실행기는 한 번에 적용한다. */
@@ -308,98 +359,41 @@ namespace sw
             static void writeFrameSteps( XMLWriter& writer, const ReplayRawInputFrame& frame, const ScenarioRecordParams& settings, vector<StickTrack>& inoutTracks,
                                          ScenarioRecordOutput& outResult )
             {
-                FrameAccumulator accumulator{};
+                // 시나리오 단계가 있는 종류만 적는다. 없는 종류는 못 쓴 이벤트로 센다: 조합 중 글자는 확정 뒤 TextInput 으로 다시 오고, 포커스 · 포인터 출입 · 패드 연결은
+                // 창과 장치의 상태라 단계로 낼 뜻이 없으며(실행기는 창을 가진 채 입력만 넣는다), 시나리오에 터치 단계가 없다.
+                static constexpr EventWriterRow kWriterRows[] = {
+                    {             RawInputEventType::KeyDown,            &writeKey<true>},
+                    {               RawInputEventType::KeyUp,           &writeKey<false>},
+                    {     RawInputEventType::MouseButtonDown,    &writeMouseButton<true>},
+                    {    RawInputEventType::MouseDoubleClick,    &writeMouseButton<true>},
+                    {       RawInputEventType::MouseButtonUp,   &writeMouseButton<false>},
+                    {   RawInputEventType::GamepadButtonDown,  &writeGamepadButton<true>},
+                    {     RawInputEventType::GamepadButtonUp, &writeGamepadButton<false>},
+                    {           RawInputEventType::MouseMove,          &addMousePosition},
+                    {       RawInputEventType::MouseRawDelta,             &addMouseDelta},
+                    {          RawInputEventType::MouseWheel,                  &addWheel},
+                    {RawInputEventType::MouseWheelHorizontal,        &addHorizontalWheel},
+                    {         RawInputEventType::GamepadAxis,          &writeGamepadAxis},
+                    {           RawInputEventType::TextInput,                 &writeText},
+                };
+
+                FrameContext context{ writer, settings, inoutTracks, outResult };
                 for ( const RawInputEvent& event : frame._rawEvents )
                 {
                     if ( event._bSynthetic != SW_FALSE && settings._bIncludeSynthetic == false )
                         continue; // 시나리오 재생이 낸 입력이다
-                    switch ( event._type )
+                    const EventWriterRow* pRow = nullptr;
+                    for ( const EventWriterRow& row : kWriterRows )
                     {
-                        case RawInputEventType::KeyDown:
-                        {
-                            if ( event._bRepeat == SW_FALSE )
-                                writeSlotStep( writer, settings, outResult, true, InputKey::fromKey( event._payload._keyData._key ) );
-                            break;
-                        }
-                        case RawInputEventType::KeyUp:
-                        {
-                            writeSlotStep( writer, settings, outResult, false, InputKey::fromKey( event._payload._keyData._key ) );
-                            break;
-                        }
-                        case RawInputEventType::MouseButtonDown:
-                        case RawInputEventType::MouseDoubleClick:
-                        {
-                            writeSlotStep( writer, settings, outResult, true, InputKey::fromMouseButton( event._payload._mouseData._button ) );
-                            break;
-                        }
-                        case RawInputEventType::MouseButtonUp:
-                        {
-                            writeSlotStep( writer, settings, outResult, false, InputKey::fromMouseButton( event._payload._mouseData._button ) );
-                            break;
-                        }
-                        case RawInputEventType::GamepadButtonDown:
-                        {
-                            writeSlotStep( writer, settings, outResult, true, InputKey::fromGamepadButton( event._payload._gamepadData._button, event._deviceIndex ) );
-                            break;
-                        }
-                        case RawInputEventType::GamepadButtonUp:
-                        {
-                            writeSlotStep( writer, settings, outResult, false, InputKey::fromGamepadButton( event._payload._gamepadData._button, event._deviceIndex ) );
-                            break;
-                        }
-                        case RawInputEventType::MouseMove:
-                        {
-                            if ( settings._clientWidth == 0 || settings._clientHeight == 0 )
-                            {
-                                ++outResult._skippedEventCount;
-                                break;
-                            }
-                            accumulator._bHasPosition = true;
-                            accumulator._positionX    = event._payload._mouseData._x;
-                            accumulator._positionY    = event._payload._mouseData._y;
-                            break;
-                        }
-                        case RawInputEventType::MouseRawDelta:
-                        {
-                            accumulator._bHasDelta = true;
-                            accumulator._deltaX += event._payload._mouseData._rawDelta._x;
-                            accumulator._deltaY += event._payload._mouseData._rawDelta._y;
-                            break;
-                        }
-                        case RawInputEventType::MouseWheel:
-                        {
-                            accumulator._bHasWheel = true;
-                            accumulator._wheelY += event._payload._mouseData._wheelDelta;
-                            break;
-                        }
-                        case RawInputEventType::MouseWheelHorizontal:
-                        {
-                            accumulator._bHasWheel = true;
-                            accumulator._wheelX += event._payload._mouseData._wheelDelta;
-                            break;
-                        }
-                        case RawInputEventType::GamepadAxis:
-                        {
-                            // 액션의 스틱이면 값 구간을 ActionAxis 로 쓴다(advanceStickRuns) — 스틱 배치를 바꿔도 녹화가 산다.
-                            if ( trackStickAxis( event, settings, inoutTracks ) == false )
-                                writeGamepadAxisStep( writer, event, outResult );
-                            break;
-                        }
-                        case RawInputEventType::TextInput:
-                        {
-                            writeTextStep( writer, event, outResult );
-                            break;
-                        }
-                        default:
-                        {
-                            // 시나리오 단계가 없는 종류는 못 쓴 이벤트로 센다. 조합 중 글자는 확정 뒤 TextInput 으로 다시 오고, 포커스 · 포인터 출입 · 패드 연결은
-                            // 창과 장치의 상태라 단계로 낼 뜻이 없으며(실행기는 창을 가진 채 입력만 넣는다), 시나리오에 터치 단계가 없다.
-                            ++outResult._skippedEventCount;
-                            break;
-                        }
+                        if ( row._type == event._type )
+                            pRow = &row;
                     }
+                    if ( pRow != nullptr )
+                        pRow->_pWrite( context, event );
+                    else
+                        ++outResult._skippedEventCount;
                 }
-                writeAccumulatedSteps( writer, accumulator, settings, outResult );
+                writeAccumulatedSteps( writer, context._accumulator, settings, outResult );
             }
         };
     } // namespace

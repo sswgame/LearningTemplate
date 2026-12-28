@@ -13,6 +13,8 @@
 #include "Engine/Platform/Input/IInputDevice.h"
 #include "Engine/Text/Localization/LocalizedText.h"
 
+#include "Foundation/Reflection/ReflectedValue.h"
+
 namespace sw::editor
 {
     namespace
@@ -59,55 +61,44 @@ namespace sw::editor
                 outRow._bTypedValue = false;
                 outRow._valueLabel.clear();
                 outRow._glyph.clear();
+                // 채우는 칸은 설정 성질 표(`getTypeTraits`)가 고른다. View(`drawUserSettingsRow`)도 같은 표로 가른다.
                 // 아래 세 칸의 핸들은 스키마에서 꺼낸 정의로 풀어 언제나 풀린다. 못 풀면 `resolveKey` 가 오류를 남기고 View 는 칸을 그리지 않는다.
-                switch ( def._type )
+                const UserSettingTypeTraits& traits = UserSettingsSchema::getTypeTraits( def._type );
+                if ( traits._valueType == ReflectBuiltinType::Bool )
                 {
-                    case UserSettingType::Bool:
+                    const optional<UserSettingKey<bool>> key = userSettings.resolveKey<bool>( def._id );
+                    outRow._bTypedValue                      = key.has_value();
+                    if ( key.has_value() )
+                        outRow._bBoolValue = userSettings.getBoolValue( *key );
+                }
+                else if ( traits._valueType == ReflectBuiltinType::Number && traits._bInteger )
+                {
+                    const optional<UserSettingKey<int32>> key = userSettings.resolveKey<int32>( def._id );
+                    outRow._bTypedValue                       = key.has_value();
+                    if ( key.has_value() )
+                        outRow._intValue = userSettings.getIntValue( *key );
+                }
+                else if ( traits._valueType == ReflectBuiltinType::Number )
+                {
+                    const optional<UserSettingKey<float32>> key = userSettings.resolveKey<float32>( def._id );
+                    outRow._bTypedValue                         = key.has_value();
+                    if ( key.has_value() )
+                        outRow._floatValue = userSettings.getFloatValue( *key );
+                }
+                else if ( traits._bChoices )
+                {
+                    // 선택지도 스키마의 현지화 이름(`Borderless`)으로 보인다. 저장 · 비교는 값으로 한다.
+                    userSettings.collectChoices( def._id, optionList );
+                    outRow._valueLabel = outRow._value.empty() ? "(default)" : outRow._value.c_str();
+                    for ( const UserSettingOption& option : optionList )
                     {
-                        const optional<UserSettingKey<bool>> key = userSettings.resolveKey<bool>( def._id );
-                        outRow._bTypedValue                      = key.has_value();
-                        if ( key.has_value() )
-                            outRow._bBoolValue = userSettings.getBoolValue( *key );
-                        break;
+                        if ( option._value == outRow._value )
+                            outRow._valueLabel = resolveText( option._textKey, option._value );
                     }
-                    case UserSettingType::Int:
-                    {
-                        const optional<UserSettingKey<int32>> key = userSettings.resolveKey<int32>( def._id );
-                        outRow._bTypedValue                       = key.has_value();
-                        if ( key.has_value() )
-                            outRow._intValue = userSettings.getIntValue( *key );
-                        break;
-                    }
-                    case UserSettingType::Float:
-                    {
-                        const optional<UserSettingKey<float32>> key = userSettings.resolveKey<float32>( def._id );
-                        outRow._bTypedValue                         = key.has_value();
-                        if ( key.has_value() )
-                            outRow._floatValue = userSettings.getFloatValue( *key );
-                        break;
-                    }
-                    case UserSettingType::Enum:
-                    {
-                        // 선택지도 스키마의 현지화 이름(`Borderless`)으로 보인다. 저장 · 비교는 값으로 한다.
-                        userSettings.collectChoices( def._id, optionList );
-                        outRow._valueLabel = outRow._value.empty() ? "(default)" : outRow._value.c_str();
-                        for ( const UserSettingOption& option : optionList )
-                        {
-                            if ( option._value == outRow._value )
-                                outRow._valueLabel = resolveText( option._textKey, option._value );
-                        }
-                        break;
-                    }
-                    case UserSettingType::KeyBinding:
-                    {
-                        outRow._glyph = userSettings.getBindingGlyph( def._id, InputGlyphStyle::KeyboardMouse );
-                        break;
-                    }
-                    case UserSettingType::String:
-                    case UserSettingType::Count:
-                    {
-                        break;
-                    }
+                }
+                else if ( def._type == UserSettingType::KeyBinding )
+                {
+                    outRow._glyph = userSettings.getBindingGlyph( def._id, InputGlyphStyle::KeyboardMouse );
                 }
             }
 

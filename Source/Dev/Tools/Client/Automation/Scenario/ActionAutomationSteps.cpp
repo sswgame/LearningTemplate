@@ -16,11 +16,9 @@
 #include "Dev/Engine/Diagnostics/Automation/AutomationStepRegistry.h"
 #include "Dev/Engine/Diagnostics/Automation/IAutomationStepContext.h"
 
-#include "Engine/Platform/Input/Device/GamepadDevice.h"
 #include "Engine/Platform/Input/IInputDevice.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Platform/Input/Map/InputMap.h"
-#include "Engine/Platform/Input/RawInputEvent.h"
 #include "Engine/Platform/Input/Virtual/VirtualInputScript.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
@@ -33,23 +31,6 @@ namespace sw
         {
             /** @brief 누르는 길이 · 축 값을 내는 길이를 적지 않았을 때의 프레임 수입니다. */
             static constexpr uint32 kDefaultHoldFrames = 1;
-            /** @brief `device` 속성이 고른 입력 장치입니다. `Any` 면 비어 아무 장치나 받습니다. */
-            static optional<InputDeviceType> toDeviceType( AutomationActionDevice device )
-            {
-                switch ( device )
-                {
-                    case AutomationActionDevice::Keyboard:
-                        return InputDeviceType::Keyboard;
-                    case AutomationActionDevice::Mouse:
-                        return InputDeviceType::Mouse;
-                    case AutomationActionDevice::Gamepad:
-                        return InputDeviceType::Gamepad;
-                    case AutomationActionDevice::Any:
-                        return nullopt;
-                }
-                return nullopt;
-            }
-
             /** @brief 프레임과 초를 함께 적었으면 두 속성 이름이 대상인 오류입니다. */
             [[nodiscard]] static expected<void> validateDurationChoice( const optional<uint32>& frames, const optional<Duration>& gameTime, const utf8* pFramesName, const utf8* pSecondsName )
             {
@@ -80,10 +61,10 @@ namespace sw
             }
 
             /**
-             * @brief 액션의 바인딩 중 @p pAccept 가 받고 @p deviceChoice 에 맞는 첫 것을 찾습니다(`InputMap::findFirstBinding`). 액션이 없거나 받을 바인딩이 없으면 그 이유입니다(값은 nullptr 이 아니다).
+             * @brief 액션의 바인딩 중 @p pAccept 가 받고 @p device(비면 아무 장치)에 맞는 첫 것을 찾습니다(`InputMap::findFirstBinding`). 액션이 없거나 받을 바인딩이 없으면 그 이유입니다(값은 nullptr 이 아니다).
              * @details 바인딩은 시작 프레임의 맵에서 찾는다. 게임이 맵을 다시 읽어도 단계가 이미 낸 이벤트는 그대로다.
              */
-            static expected<const ActionBinding*> findBinding( IAutomationStepContext& runner, const string& name, AutomationActionDevice deviceChoice, bool ( ActionBinding::*pAccept )() const,
+            static expected<const ActionBinding*> findBinding( IAutomationStepContext& runner, const string& name, optional<InputDeviceType> device, bool ( ActionBinding::*pAccept )() const,
                                                                const utf8* pWhat )
             {
                 const InputSubsystem* pInput = runner.findInputManager();
@@ -93,13 +74,13 @@ namespace sw
                 const hashed_string action( name );
                 if ( inputMap.hasAction( action ) == false )
                     return unexpected( Error{ ErrorType::NotFound, "the input map has no such action", name } );
-                const ActionBinding* const pBinding = inputMap.findFirstBinding( action, pAccept, toDeviceType( deviceChoice ) );
+                const ActionBinding* const pBinding = inputMap.findFirstBinding( action, pAccept, device );
                 if ( pBinding != nullptr )
                     return pBinding;
                 Error error{ ErrorType::NotFound, "the action has no binding of that kind", name };
                 error.appendDetail( ": " ).appendDetail( pWhat );
-                if ( deviceChoice != AutomationActionDevice::Any )
-                    error.appendDetail( " on " ).appendDetail( getEnumName( deviceChoice ) );
+                if ( device.has_value() )
+                    error.appendDetail( " on " ).appendDetail( getEnumName( *device ) );
                 return unexpected( error );
             }
 
@@ -157,73 +138,10 @@ namespace sw
                 if ( binding.has_value() == false )
                     return unexpected( binding.error() );
                 const ActionBinding* pBinding   = *binding;
-                const float32        valueX     = params._x;
-                const float32        valueY     = params._y;
                 const uint32         holdFrames = resolveDuration( runner, params._frames, params._holdTime, kDefaultHoldFrames );
-                VirtualInputScript&  script     = runner.getInputScript();
-                const uint32         first      = step._frameIndex;
-                bool                 bOk        = true;
-                switch ( pBinding->_type )
-                {
-                    case BindingType::GamepadStick2D:
-                    {
-                        const uint16 axisX = pBinding->_stick == GamepadStick::Left ? RawInputEvent::kLeftStickAxisX : RawInputEvent::kRightStickAxisX;
-                        // 한 성분 바인딩(`axis="Y"`, 1D 액션)은 x 값이 그 성분이다 — 액션 값과 같은 규칙(InputMapEvaluate).
-                        const bool    bYOnly = pBinding->_stickAxis == GamepadStickAxis::Y;
-                        const bool    bXOnly = pBinding->_stickAxis == GamepadStickAxis::X;
-                        const float32 stickX = bYOnly ? 0.0f : valueX;
-                        const float32 stickY = bYOnly ? valueX : ( bXOnly ? 0.0f : valueY );
-                        script.addGamepadConnection( first, pBinding->_deviceIndex );
-                        script.addGamepadAxisHold( first, holdFrames, axisX, stickX, pBinding->_deviceIndex );
-                        script.addGamepadAxisHold( first, holdFrames, static_cast<uint16>( axisX + 1 ), stickY, pBinding->_deviceIndex );
-                        break;
-                    }
-                    case BindingType::Vector2DComposite:
-                    {
-                        // 슬롯: 0 위 · 1 아래 · 2 왼쪽 · 3 오른쪽. 떼기는 구간의 끝이다(조건 대기가 시계를 멈춰도 제 프레임에 뗀다).
-                        if ( valueY > 0.0f )
-                            bOk = bOk && script.addTap( first, pBinding->_slots[0], holdFrames );
-                        if ( valueY < 0.0f )
-                            bOk = bOk && script.addTap( first, pBinding->_slots[1], holdFrames );
-                        if ( valueX < 0.0f )
-                            bOk = bOk && script.addTap( first, pBinding->_slots[2], holdFrames );
-                        if ( valueX > 0.0f )
-                            bOk = bOk && script.addTap( first, pBinding->_slots[3], holdFrames );
-                        break;
-                    }
-                    case BindingType::Axis1DComposite:
-                    {
-                        // 슬롯: 0 음 · 1 양
-                        if ( valueX != 0.0f )
-                            bOk = script.addTap( first, pBinding->_slots[valueX < 0.0f ? 0 : 1], holdFrames );
-                        break;
-                    }
-                    case BindingType::GamepadGyro2D:
-                    {
-                        // 값은 도/초이고 방향은 마우스와 같다(x 오른쪽, y 아래). 조준 액션이 걸린 바인딩은 그 액션의 패드 버튼을 함께 누른다.
-                        const uint8 pad = pBinding->_deviceIndex;
-                        script.addGamepadConnection( first, pad );
-                        script.addGamepadAxisHold( first, holdFrames, static_cast<uint16>( GamepadDevice::Axis::GyroYaw ), valueX, pad );
-                        script.addGamepadAxisHold( first, holdFrames, static_cast<uint16>( GamepadDevice::Axis::GyroPitch ), -valueY, pad );
-                        if ( pBinding->_holdAction.empty() == false )
-                        {
-                            // 바인딩을 찾은 맵이라 입력 관리자는 있다
-                            const InputMap&            inputMap = runner.findInputManager()->getInputMap();
-                            const ActionBinding* const pHold    = inputMap.findFirstBinding( pBinding->_holdAction, &ActionBinding::isButton, InputDeviceType::Gamepad );
-                            bOk                                 = pHold != nullptr && script.addTap( first, pHold->_slots[0], holdFrames );
-                        }
-                        break;
-                    }
-                    default:
-                    {
-                        for ( uint32 frame = 0; frame < holdFrames; ++frame )
-                        {
-                            script.addMouseDelta( first + frame, valueX, valueY );
-                        }
-                        break;
-                    }
-                }
-                if ( bOk == false )
+                // 바인딩을 찾은 맵이라 입력 관리자는 있다. `isAxis` 가 받은 종류라 넣는 함수도 있다.
+                const InputMap& inputMap = runner.findInputManager()->getInputMap();
+                if ( BindingTypes::find( pBinding->_type )->_pAddAxisValue( runner.getInputScript(), inputMap, *pBinding, step._frameIndex, holdFrames, float2{ params._x, params._y } ) == false )
                     return unexpected( Error{ ErrorType::Unsupported, "a key of the composite binding cannot be pressed" } );
                 return {};
             }

@@ -69,7 +69,7 @@ namespace sw
     {
         PartySeriesEvent event;
         event._type    = type;
-        event._player  = std::move( player );
+        event._player  = player;
         event._value   = value;
         event._points  = points;
         event._roundID = getCurrentRound()._id;

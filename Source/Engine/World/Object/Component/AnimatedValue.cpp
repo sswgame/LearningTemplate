@@ -109,14 +109,14 @@ namespace sw
             static constexpr ComponentOps kOps{ &findCount, &read, &write, false };
         };
 
-#define SW_ANIMATED_VALUE_LAYOUT_CHECK( id, spelling, componentCount, stateForm, bInterp, bMembers )          \
-    static_assert( ( LayoutComponentRule<ReflectBuiltinLayout::id>::kOps._pFindCount != nullptr ) == bInterp, \
+#define SW_ANIMATED_VALUE_LAYOUT_CHECK( id, spelling, componentCount, stateForm, bInterp, bMembers, rangeType ) \
+    static_assert( ( LayoutComponentRule<ReflectBuiltinLayout::id>::kOps._pFindCount != nullptr ) == bInterp,   \
                    "LayoutComponentRule must be specialized exactly for interp layouts: " #id );
         SW_REFLECT_BUILTIN_LAYOUT_LIST( SW_ANIMATED_VALUE_LAYOUT_CHECK )
 #undef SW_ANIMATED_VALUE_LAYOUT_CHECK
 
         /** @brief `ReflectBuiltinLayout` 순서의 성분 법 표입니다(열거와 같은 목록으로 펼칩니다). */
-#define SW_ANIMATED_VALUE_LAYOUT_ROW( id, spelling, componentCount, stateForm, bInterp, bMembers ) &LayoutComponentRule<ReflectBuiltinLayout::id>::kOps,
+#define SW_ANIMATED_VALUE_LAYOUT_ROW( id, spelling, componentCount, stateForm, bInterp, bMembers, rangeType ) &LayoutComponentRule<ReflectBuiltinLayout::id>::kOps,
         constexpr const ComponentOps* kLayoutComponentOps[] = { SW_REFLECT_BUILTIN_LAYOUT_LIST( SW_ANIMATED_VALUE_LAYOUT_ROW ) };
 #undef SW_ANIMATED_VALUE_LAYOUT_ROW
 

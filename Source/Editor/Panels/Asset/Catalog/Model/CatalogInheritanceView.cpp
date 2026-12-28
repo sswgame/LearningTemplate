@@ -46,7 +46,7 @@ namespace sw::editor
 
             static const CatalogXMLElement* findWritten( const CatalogXMLText& parsed, optional<int32> ownerIndex, const CatalogChildStep& step )
             {
-                const optional<int32> index = CatalogInheritanceView::findWrittenChild( parsed, std::move( ownerIndex ), step );
+                const optional<int32> index = CatalogInheritanceView::findWrittenChild( parsed, ownerIndex, step );
                 return index.has_value() ? &parsed.getElement( *index ) : nullptr;
             }
 

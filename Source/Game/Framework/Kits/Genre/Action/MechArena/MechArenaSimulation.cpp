@@ -747,7 +747,7 @@ namespace sw
     {
         MechArenaEvent event;
         event._type  = type;
-        event._pilot = std::move( pilot );
+        event._pilot = pilot;
         event._other = std::move( other );
         event._value = value;
         event._id    = id;

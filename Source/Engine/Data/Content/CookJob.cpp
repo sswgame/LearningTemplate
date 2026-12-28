@@ -57,7 +57,7 @@ namespace sw
                 CookInput input;
                 input._type        = type;
                 input._source      = std::move( source );
-                input._contentHash = std::move( contentHash );
+                input._contentHash = contentHash;
                 job.recordInput( input );
             }
 
@@ -307,7 +307,7 @@ namespace sw
 
     bool CookJob::recordDiskInput( const DiskPath& diskPath, optional<uint64> contentHash )
     {
-        const optional<CookInput> input = makeDiskInput( diskPath, std::move( contentHash ) );
+        const optional<CookInput> input = makeDiskInput( diskPath, contentHash );
         if ( input.has_value() )
             recordInput( *input );
         return input.has_value();

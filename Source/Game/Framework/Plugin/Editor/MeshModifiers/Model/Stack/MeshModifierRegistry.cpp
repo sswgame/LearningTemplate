@@ -56,7 +56,7 @@ namespace sw::editor
         , _pDisplayName{ pDisplayName }
         , _pCategory{ pCategory }
         , _pCreateFn{ pCreateFn }
-        , _gpuType{ std::move( gpuType ) }
+        , _gpuType{ gpuType }
         , _subscription{}
     {
     }

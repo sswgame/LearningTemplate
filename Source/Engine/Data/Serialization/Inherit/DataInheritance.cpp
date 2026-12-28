@@ -664,7 +664,7 @@ namespace sw
     }
 
     DataInheritanceDiskSource::DataInheritanceDiskSource( AbsolutePath contentRoot, optional<uint32> maxDepth )
-        : DataInheritanceSource{ std::move( maxDepth ) }
+        : DataInheritanceSource{ maxDepth }
         , _contentRoot{ std::move( contentRoot ) }
     {
     }

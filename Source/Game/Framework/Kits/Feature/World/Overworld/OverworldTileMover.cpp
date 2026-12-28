@@ -53,7 +53,7 @@ namespace sw
         if ( _loco.canAcceptMoveInput() == false )
             return;
 
-        if ( intent.wasTriggered( std::move( interactButton ) ) )
+        if ( intent.wasTriggered( interactButton ) )
         {
             _loco.beginInteract();
             _bInteractPending = SW_TRUE;

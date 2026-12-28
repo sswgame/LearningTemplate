@@ -305,7 +305,7 @@ namespace sw
     {
         MatchEvent event;
         event._type        = type;
-        event._participant = std::move( participant );
+        event._participant = participant;
         event._other       = std::move( other );
         event._team        = std::move( team );
         event._value       = value;

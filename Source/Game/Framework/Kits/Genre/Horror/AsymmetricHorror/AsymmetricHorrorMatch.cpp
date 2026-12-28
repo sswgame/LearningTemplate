@@ -335,7 +335,7 @@ namespace sw
     {
         AsymmetricHorrorEvent event;
         event._type     = type;
-        event._subject  = std::move( subject );
+        event._subject  = subject;
         event._target   = std::move( target );
         event._value    = value;
         event._position = position;

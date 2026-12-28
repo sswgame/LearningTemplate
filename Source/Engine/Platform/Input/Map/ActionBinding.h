@@ -25,6 +25,8 @@ namespace sw
 {
     struct ActionBinding;
     struct InputMapBindingReadContext; // InputRemapSerializer.cpp
+    class InputMap;
+    class VirtualInputScript;
     class XMLNode;
 
     // ------------------------------------------------------------------------------
@@ -75,7 +77,7 @@ namespace sw
         Count,             ///< 종류 개수. 저장하지 않는다.
     };
 
-    /** @brief `BindingType` 한 줄입니다 — 종류에 딸린 값과 종류마다의 표기 · XML 읽기 · 쓰기 함수. */
+    /** @brief `BindingType` 한 줄입니다 — 종류에 딸린 값과 종류마다의 가상 축 입력 · 표기 · XML 읽기 · 쓰기 함수. */
     struct BindingTypeInfo
     {
         /** @brief 바인딩 하나의 표기입니다. 그 장치로 보일 것이 없으면 빈 문자열입니다. */
@@ -83,6 +85,8 @@ namespace sw
         using XMLReader  = void ( * )( const XMLNode& element, const InputMapBindingReadContext& context );
         /** @brief 바인딩 하나를 `actionNode` 아래 원소로 씁니다. 형식이 이름 붙이지 못하면 false 입니다. */
         using XMLWriter = bool ( * )( const XMLNode& actionNode, const ActionBinding& binding );
+        /** @brief 바인딩이 축 값 @p value 를 읽게 가상 입력을 @p holdFrameCount 프레임 동안 냅니다. 누를 수 없는 키가 있으면 false 입니다. */
+        using AxisInjector = bool ( * )( VirtualInputScript& script, const InputMap& inputMap, const ActionBinding& binding, uint32 frameIndex, uint32 holdFrameCount, const float2& value );
 
         const utf8* _pXMLName;          ///< 입력 맵 XML 의 바인딩 원소 이름입니다. 단축키는 `<bind modifier=…>` 라 단일 슬롯과 같다.
         uint32      _conflictSlotCount; ///< 키 충돌 검사가 훑을 슬롯 수입니다(0 이면 특정 키를 점유하지 않음).
@@ -96,7 +100,7 @@ namespace sw
         InputDeviceType _readDevice;              ///< 바인딩이 읽는 장치입니다. `Count` 면 첫 슬롯의 장치다(`ActionBinding::getDeviceType`).
         bool            _bRelative;               ///< 이번 프레임의 이동량인지. 묶지 않고, 액션 값 단계에서 반전하지 않는다(`BindingTypes::isRelative`).
         bool            _bContinuous;             ///< 매 프레임 읽는 연속 값이라 trigger 를 쓰지 않는지
-        bool            _bAxis;                   ///< 축 값을 낼 수 있는지(`ActionBinding::isAxis`)
+        AxisInjector    _pAddAxisValue;           ///< nullptr 이면 축 값을 낼 수 없는 종류다(`ActionBinding::isAxis`)
         GlyphMaker      _pMakeKeyboardMouseGlyph; ///< nullptr 이면 키보드 · 마우스 표기가 없다
         GlyphMaker      _pMakeGamepadGlyph;       ///< nullptr 이면 게임패드 표기가 없다
         XMLReader       _pReadXML;

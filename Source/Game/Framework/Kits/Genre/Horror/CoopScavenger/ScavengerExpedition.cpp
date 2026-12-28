@@ -682,7 +682,7 @@ namespace sw
     {
         ScavengerEvent event;
         event._type   = type;
-        event._player = std::move( player );
+        event._player = player;
         event._value  = value;
         event._id     = id;
         _eventBuffer.push( event );
