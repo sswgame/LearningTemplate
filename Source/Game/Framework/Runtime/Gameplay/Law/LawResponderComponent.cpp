@@ -2,6 +2,8 @@
 
 #include "Game/Framework/Runtime/Gameplay/Law/LawResponderComponent.h"
 
+#include "Core/Math/OrientationUtil.h"
+
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -37,7 +39,7 @@ namespace sw
         if ( next._x == position._x && next._z == position._z )
             return;
         // 걷는 쪽을 본다 — 목격 판정(`LawWitnessComponent`)의 시야가 +Z 앞이다.
-        pScene->setLocalRotation( float3{ 0.0f, MathUtil::atan2( next._x - position._x, next._z - position._z ), 0.0f } );
+        pScene->setLocalRotation( float3{ 0.0f, OrientationUtil::computeYaw( next - position ), 0.0f } );
         pScene->setWorldPosition( next );
     }
 

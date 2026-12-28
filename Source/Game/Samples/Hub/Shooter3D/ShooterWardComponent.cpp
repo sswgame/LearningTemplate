@@ -5,6 +5,7 @@
 #include "Core/Container/EnumArray.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/OrientationUtil.h"
 
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -334,9 +335,9 @@ namespace sw
             return;
         const int32  segmentCount = static_cast<int32>( _spines.size() );
         const int32  lit          = ShooterWardRules::computeLitSegments( player.getHealth() / player.getMaxHealth(), segmentCount );
-        const float3 forward{ MathUtil::sin( player.getLookYaw() ), 0.0f, MathUtil::cos( player.getLookYaw() ) };
-        const float3 right{ forward._z, 0.0f, -forward._x };
-        const float3 base = player.getEyePosition() + forward * Internal::kGaugeForward + right * Internal::kGaugeSide - float3{ 0.0f, Internal::kGaugeDrop, 0.0f };
+        const float3 forward      = OrientationUtil::computeForward( player.getLookYaw() );
+        const float3 right        = OrientationUtil::computeRight( player.getLookYaw() );
+        const float3 base         = player.getEyePosition() + forward * Internal::kGaugeForward + right * Internal::kGaugeSide - float3{ 0.0f, Internal::kGaugeDrop, 0.0f };
         for ( int32 index = 0; index < segmentCount; ++index )
         {
             GameObject*     pObject = pManager->resolveGameObject( _spines[static_cast<size_t>( index )] );

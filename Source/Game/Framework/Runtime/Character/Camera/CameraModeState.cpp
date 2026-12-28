@@ -77,8 +77,7 @@ namespace sw
             {
                 const float3 boundsMin = origin.toLocal( confiner._boundsMin.value_or( float3{} ) );
                 const float3 boundsMax = origin.toLocal( confiner._boundsMax.value_or( float3{} ) );
-                return float3{ MathUtil::clamp( value._x, boundsMin._x, boundsMax._x ), MathUtil::clamp( value._y, boundsMin._y, boundsMax._y ),
-                               MathUtil::clamp( value._z, boundsMin._z, boundsMax._z ) };
+                return value.clamped( boundsMin, boundsMax );
             }
 
             /** @brief 축 하나의 조준을 데드존 · 소프트존으로 원하는 각 쪽으로 옮깁니다. */

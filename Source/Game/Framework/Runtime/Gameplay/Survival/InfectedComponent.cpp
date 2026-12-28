@@ -5,6 +5,7 @@
 #include "Core/Algorithm/CompareUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/OrientationUtil.h"
 
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Base/WorldOrigin.h"
@@ -277,7 +278,7 @@ namespace sw
         else if ( distance <= _chargeRange )
             speed *= _chargeSpeedScale;
         const float3 next = applySpacing( manager, eye + toGoal * ( MathUtil::min( distance, speed * _frameTime ) / distance ) );
-        pScene->setLocalRotation( float3{ 0.0f, MathUtil::atan2( toGoal._x, toGoal._z ), 0.0f } );
+        pScene->setLocalRotation( float3{ 0.0f, OrientationUtil::computeYaw( toGoal ), 0.0f } );
         if ( attackBarrier( manager, eye, next ) )
             return;
         pScene->setWorldPosition( next );
@@ -514,7 +515,7 @@ namespace sw
                                         ScenePhysicsRaycastQuery{ manager }.hasLineOfSight( eye, target._lastKnownPosition, getOwner().getObjectID(), pObject->getObjectID() );
             if ( bClear == false )
                 continue;
-            scene.setLocalRotation( float3{ 0.0f, MathUtil::atan2( toTarget._x, toTarget._z ), 0.0f } );
+            scene.setLocalRotation( float3{ 0.0f, OrientationUtil::computeYaw( toTarget ), 0.0f } );
             if ( _cooldownLeft <= 0.0f )
             {
                 _poolCenter    = target._lastKnownPosition;

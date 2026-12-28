@@ -522,11 +522,7 @@ namespace sw
                 if ( target == 0.0f )
                 {
                     if ( bEnabled )
-                    {
-                        angle = MathUtil::fmod( angle + speed * context._stepTime * ( context.isInput( 1 ) ? -1.0f : 1.0f ), kFullTurnDegrees );
-                        if ( angle < 0.0f )
-                            angle += kFullTurnDegrees;
-                    }
+                        angle = MathUtil::repeat( angle + speed * context._stepTime * ( context.isInput( 1 ) ? -1.0f : 1.0f ), kFullTurnDegrees );
                 }
                 else
                 {

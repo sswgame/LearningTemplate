@@ -255,7 +255,7 @@ namespace sw
 
     float3 FirstPersonLook::getFlatRight() const
     {
-        return float3{ MathUtil::cos( _yaw ), 0.0f, -MathUtil::sin( _yaw ) };
+        return OrientationUtil::computeRight( _yaw );
     }
 
     float3 FirstPersonLook::computeMoveDirection( float32 forwardAxis, float32 rightAxis ) const

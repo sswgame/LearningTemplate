@@ -4,6 +4,7 @@
 
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/OrientationUtil.h"
 
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
@@ -110,7 +111,7 @@ namespace sw
         }
         const float32    yaw      = pPlayer->getLookYaw();
         const float3     feet     = manager.getWorldOrigin().toLocal( pPlayer->getFeetPosition() );
-        float3           position = feet + float3{ MathUtil::sin( yaw ), 0.0f, MathUtil::cos( yaw ) } * ahead;
+        float3           position = feet + OrientationUtil::computeForward( yaw ) * ahead;
         ShooterPlacement placement;
         placement._object                   = pObject->getHandle();
         ShooterEnemyComponent* const pEnemy = findCorpse( manager, feet );

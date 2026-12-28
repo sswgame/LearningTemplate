@@ -7,6 +7,7 @@
 #include "Core/Container/EnumArray.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/OrientationUtil.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Game/Framework/Runtime/Gameplay/Inventory/Currency/Wallet.h"
@@ -28,18 +29,6 @@ namespace sw
             static constexpr int32 kStepXs[kNeighbourCount] = { 1, -1, 0, 0 };
             static constexpr int32 kStepZs[kNeighbourCount] = { 0, 0, 1, -1 };
 
-            /**
-             * @brief 요를 [0, 2π) 로 접습니다. 같은 각이 같은 바이트로 저장되게 한다.
-             * @details 나머지(fmod)는 요의 크기와 무관하게 정확하다. 몫을 floor 로 곱해 빼면 큰 날 요(1.5e7 라디안)에서 -1 같은 범위 밖 값이 나왔다. -0 도 0 으로 접는다.
-             */
-            static float32 wrapYaw( float32 yaw )
-            {
-                float32 wrapped = MathUtil::fmod( yaw, MathUtil::kTwoPi );
-                if ( wrapped < 0.0f )
-                    wrapped += MathUtil::kTwoPi;
-                return wrapped >= MathUtil::kTwoPi || wrapped == 0.0f ? 0.0f : wrapped;
-            }
-
             /** @brief 내린 칸 좌표를 정수로 바꿉니다. 날 자리(자유 배치 · 지면 투영 · 개발 명령)는 범위가 없어 int32 로 넘치지 않게 부지 한 칸 밖까지로 먼저 자른다(그래도 `OutOfPlot`). NaN 은 -1 이다. */
             static int32 toCellCoordinate( float32 cell, int32 cellCount )
             {
@@ -48,14 +37,13 @@ namespace sw
             }
 
             /**
-             * @brief 부품 기준 XZ 를 요 @p yaw 만큼 돌립니다. `SceneComponent` 의 요(Y 축, 왼손 좌표 — DirectX `RotationY`)와 같은 방향이다.
+             * @brief 부품 기준 소켓 자리를 요 @p yaw 만큼 돌린 지면(XZ) 좌표입니다. `SceneComponent` 의 요와 같은 방향이다.
              * @details 프리팹이 회전 0 으로 저작돼 뷰가 같은 요를 루트에 넣으므로, 소켓도 같은 방향으로 돌아야 그림과 스냅이 맞는다.
              */
-            static float2 rotate( const float2& local, float32 yaw )
+            static float2 rotateSocket( const float3& socketPosition, float32 yaw )
             {
-                const float32 c = MathUtil::cos( yaw );
-                const float32 s = MathUtil::sin( yaw );
-                return float2{ local._x * c + local._y * s, -local._x * s + local._y * c };
+                const float3 rotated = OrientationUtil::rotateByYaw( socketPosition, yaw );
+                return float2{ rotated._x, rotated._z };
             }
 
             /** @brief 받침을 잃는지 볼 상대가 놓인 층입니다. 바닥은 같은 층, 구조물은 위층을 받친다. 가구는 아무것도 받치지 않는다(없음). */
@@ -277,15 +265,15 @@ namespace sw
                 {
                     if ( targetSocket._type != part._snapType )
                         continue;
-                    const float2  socketPosition = target._transform._position + Internal::rotate( float2{ targetSocket._position._x, targetSocket._position._z }, target._transform._yaw );
-                    const float32 yaw            = Internal::wrapYaw( target._transform._yaw + static_cast<float32>( targetSocket._quarterTurns ) * MathUtil::kHalfPi );
+                    const float2  socketPosition = target._transform._position + Internal::rotateSocket( targetSocket._position, target._transform._yaw );
+                    const float32 yaw            = MathUtil::repeat( target._transform._yaw + static_cast<float32>( targetSocket._quarterTurns ) * MathUtil::kHalfPi, MathUtil::kTwoPi );
                     bool          bOwnSocket     = false;
                     for ( const HousingSocketDef& ownSocket : part._sockets )
                     {
                         if ( ownSocket._type != part._snapType )
                             continue;
                         bOwnSocket           = true;
-                        const float2  center = socketPosition - Internal::rotate( float2{ ownSocket._position._x, ownSocket._position._z }, yaw );
+                        const float2  center = socketPosition - Internal::rotateSocket( ownSocket._position, yaw );
                         const float2  offset = center - candidate._transform._position;
                         const float32 distSq = offset.getLengthSquared();
                         if ( distSq > bestDistanceSq )
@@ -308,11 +296,11 @@ namespace sw
         }
         if ( candidate._mode == HousingPlacementMode::Free )
         {
-            check._transform._yaw = Internal::wrapYaw( check._transform._yaw );
+            check._transform._yaw = MathUtil::repeat( check._transform._yaw, MathUtil::kTwoPi ); // 같은 각이 같은 바이트로 저장되게 한다
             return check;
         }
         // 격자: 90 도로 맞추고, 돌린 점유 칸의 왼쪽 아래 칸을 반올림해 가운데를 칸에 맞춘다.
-        const int32   quarterTurns = MathUtil::roundToInt<int32>( Internal::wrapYaw( check._transform._yaw ) / MathUtil::kHalfPi ) % 4; // 접은 요라 반올림이 int32 안이다
+        const int32   quarterTurns = MathUtil::roundToInt<int32>( MathUtil::repeat( check._transform._yaw, MathUtil::kTwoPi ) / MathUtil::kHalfPi ) % 4; // 접은 요라 반올림이 int32 안이다
         const bool    bSwapped     = ( quarterTurns % 2 ) == 1;
         const float32 sizeX        = static_cast<float32>( bSwapped ? part._sizeZ : part._sizeX );
         const float32 sizeZ        = static_cast<float32>( bSwapped ? part._sizeX : part._sizeZ );

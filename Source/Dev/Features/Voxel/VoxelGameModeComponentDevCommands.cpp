@@ -7,6 +7,7 @@
 #include "pch.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/OrientationUtil.h"
 #include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
@@ -162,7 +163,7 @@ namespace sw
                     return DevCommandFailure::make( "voxel: no player pawn in the active scene" );
                 const float3 center = computeFeet( cell ) + float3{ 0.0f, kCellCenter - kFeetOffset, 0.0f };
                 const float3 toCell = center - pPlayer->getBody().getEyePosition();
-                pPawn->requestControlRotation( MathUtil::atan2( toCell._x, toCell._z ), MathUtil::atan2( toCell._y, MathUtil::sqrt( toCell._x * toCell._x + toCell._z * toCell._z ) ) );
+                pPawn->requestControlRotation( OrientationUtil::computeYaw( toCell ), OrientationUtil::computePitch( toCell ) );
                 return DevCommandReply::ok( "voxel: the player looks at the cell" );
             }
 

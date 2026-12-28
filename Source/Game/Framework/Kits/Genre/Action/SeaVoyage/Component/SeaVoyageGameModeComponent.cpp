@@ -333,7 +333,7 @@ namespace sw
         if ( pose.has_value() )
         {
             shown._deck   = float2{ pose->_position._x, pose->_position._z };
-            shown._facing = float2{ MathUtil::sin( pose->_yaw ), MathUtil::cos( pose->_yaw ) };
+            shown._facing = OrientationUtil::computeForwardXZ( pose->_yaw );
         }
         return shown;
     }

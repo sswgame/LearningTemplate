@@ -25,12 +25,12 @@ SW_TEST_CASE( BattleRoyaleFieldTest, FragBurstsOnceAndBombingKeepsDropping )
     BattleRoyaleThrowableDef frag;
     frag._fuse   = Duration::fromSeconds( 1 );
     frag._damage = 40.0f;
-    vector<BattleRoyaleHazard> hazards{ BattleRoyaleField::makeThrown( frag, float2{ 5.0f, 5.0f }, 0 ) };
+    vector<BattleRoyaleHazard> hazards{ BattleRoyaleHazard::makeThrown( frag, float2{ 5.0f, 5.0f }, 0 ) };
     DeterministicRandom32      random( 7 );
     vector<BattleRoyaleBlast>  blasts;
-    BattleRoyaleField::step( hazards, 0.5f, random, blasts );
+    BattleRoyaleHazard::step( hazards, 0.5f, random, blasts );
     SW_EXPECT_TRUE( blasts.empty() );
-    BattleRoyaleField::step( hazards, 0.6f, random, blasts );
+    BattleRoyaleHazard::step( hazards, 0.6f, random, blasts );
     SW_EXPECT_EQUAL( 1u, static_cast<uint32>( blasts.size() ) );
     SW_EXPECT_TRUE( hazards.empty() );
 
@@ -38,11 +38,11 @@ SW_TEST_CASE( BattleRoyaleFieldTest, FragBurstsOnceAndBombingKeepsDropping )
     bombing._warning  = Duration::fromSeconds( 1 );
     bombing._duration = Duration::fromSeconds( 2 );
     bombing._interval = Duration::fromMilliseconds( 500 );
-    hazards.push_back( BattleRoyaleField::makeBombing( bombing, float2{ 0.0f, 0.0f } ) );
+    hazards.push_back( BattleRoyaleHazard::makeBombing( bombing, float2{ 0.0f, 0.0f } ) );
     blasts.clear();
     for ( int32 step = 0; step < 40; ++step )
     {
-        BattleRoyaleField::step( hazards, 0.1f, random, blasts );
+        BattleRoyaleHazard::step( hazards, 0.1f, random, blasts );
     }
     SW_EXPECT_TRUE( blasts.size() >= 3 );
     SW_EXPECT_TRUE( hazards.empty() );
@@ -59,13 +59,13 @@ SW_TEST_CASE( BattleRoyaleFieldTest, SmokeBlocksSightAfterTheFuse )
     smoke._type     = BattleRoyaleHazardType::Smoke;
     smoke._radius   = 2.0f;
     smoke._duration = Duration::fromSeconds( 10 );
-    vector<BattleRoyaleHazard> hazards{ BattleRoyaleField::makeThrown( smoke, float2{ 5.0f, 0.0f }, 0 ) };
+    vector<BattleRoyaleHazard> hazards{ BattleRoyaleHazard::makeThrown( smoke, float2{ 5.0f, 0.0f }, 0 ) };
     const float2               from{ 0.0f, 0.0f };
     const float2               to{ 10.0f, 0.0f };
-    SW_EXPECT_FALSE( BattleRoyaleField::isSightBlocked( hazards, from, to ) );
+    SW_EXPECT_FALSE( BattleRoyaleHazard::isSightBlocked( hazards, from, to ) );
     hazards.front()._delay = Duration::zero();
-    SW_EXPECT_TRUE( BattleRoyaleField::isSightBlocked( hazards, from, to ) );
-    SW_EXPECT_FALSE( BattleRoyaleField::isSightBlocked( hazards, from, float2{ 0.0f, 10.0f } ) );
+    SW_EXPECT_TRUE( BattleRoyaleHazard::isSightBlocked( hazards, from, to ) );
+    SW_EXPECT_FALSE( BattleRoyaleHazard::isSightBlocked( hazards, from, float2{ 0.0f, 10.0f } ) );
 }
 
 /** @brief [BattleRoyaleFieldTest] 히트스캔은 배율 1 이고, 낙차는 엎드린 표적 · 먼 거리에서 배율을 줄이며 영점이 되돌린다 */

@@ -111,9 +111,9 @@ namespace sw
                 const float32 baseYaw  = OrientationUtil::computeYaw( offset );
                 for ( int32 probeIndex = 1; probeIndex < kExitProbeCount; ++probeIndex )
                 {
-                    const float32 yaw = baseYaw + MathUtil::kTwoPi * static_cast<float32>( probeIndex ) / static_cast<float32>( kExitProbeCount );
-                    const float3  probe{ MathUtil::sin( yaw ) * distance, offset._y, MathUtil::cos( yaw ) * distance };
-                    const float3  spot = float3::transform( probe, vehicleWorld );
+                    const float32 yaw   = baseYaw + MathUtil::kTwoPi * static_cast<float32>( probeIndex ) / static_cast<float32>( kExitProbeCount );
+                    const float3  probe = OrientationUtil::computeForward( yaw ) * distance + float3{ 0.0f, offset._y, 0.0f };
+                    const float3  spot  = float3::transform( probe, vehicleWorld );
                     if ( isSpotFree( rider, spot ) )
                     {
                         result = spot;

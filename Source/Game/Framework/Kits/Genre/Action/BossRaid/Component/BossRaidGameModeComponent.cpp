@@ -594,7 +594,7 @@ namespace sw
     float2 BossRaidGameModeComponent::computeShownBossFacing() const
     {
         const optional<NetTrackPose> pose = _hostTrack.findPose( BossRaidGameModeComponentInternal::kBossSlot );
-        return pose.has_value() ? float2{ MathUtil::sin( pose->_yaw ), MathUtil::cos( pose->_yaw ) } : _encounter.getBossFacing();
+        return pose.has_value() ? OrientationUtil::computeForwardXZ( pose->_yaw ) : _encounter.getBossFacing();
     }
 
     void BossRaidGameModeComponent::applyMemberInput( int32 memberIndex, const BossRaidMemberInput& input )

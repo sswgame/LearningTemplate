@@ -175,9 +175,7 @@ namespace sw
     float3 ControlIntent::computeWorldMove() const
     {
         // 요 0 이면 앞 +Z · 오른쪽 +X, 요 90° 면 앞 +X · 오른쪽 −Z(`FirstPersonLook` 과 같다).
-        const float32 sinYaw = MathUtil::sin( _controlYaw );
-        const float32 cosYaw = MathUtil::cos( _controlYaw );
-        return float3{ _move._x * cosYaw + _move._y * sinYaw, _moveUp, -_move._x * sinYaw + _move._y * cosYaw };
+        return OrientationUtil::rotateByYaw( float3{ _move._x, _moveUp, _move._y }, _controlYaw );
     }
 
     float2 ControlIntent::computeLocalMove( const float3& worldForward ) const
@@ -193,9 +191,8 @@ namespace sw
 
     void ControlIntent::setWorldMove( const float3& worldDirection )
     {
-        const float32 sinYaw = MathUtil::sin( _controlYaw );
-        const float32 cosYaw = MathUtil::cos( _controlYaw );
-        _move                = float2{ worldDirection._x * cosYaw - worldDirection._z * sinYaw, worldDirection._x * sinYaw + worldDirection._z * cosYaw }.clampedToLength( 1.0f );
+        const float3 local = OrientationUtil::rotateByInverseYaw( worldDirection, _controlYaw );
+        _move              = float2{ local._x, local._z }.clampedToLength( 1.0f );
     }
 
     bool ControlIntent::write( BitWriter& writer ) const

@@ -4,6 +4,7 @@
 
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/OrientationUtil.h"
 
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
@@ -137,7 +138,7 @@ namespace sw
         for ( int32 attempt = 0; attempt < HordeSpawnerComponentInternal::kAttemptCount; ++attempt )
         {
             const float32 angle = static_cast<float32>( index + attempt ) * HordeSpawnerComponentInternal::kGoldenAngle;
-            const float3  point = center + float3{ MathUtil::sin( angle ), 0.0f, MathUtil::cos( angle ) } * _spawnRadius;
+            const float3  point = center + OrientationUtil::computeForward( angle ) * _spawnRadius;
             if ( HordeSpawnerComponentInternal::isSeen( manager, point, _viewHalfAngle ) == false )
                 return point;
         }

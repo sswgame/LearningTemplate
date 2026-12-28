@@ -3,29 +3,26 @@
 #include "Game/Framework/Runtime/Character/Movement/LocomotionMath.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/OrientationUtil.h"
 
 namespace sw
 {
     float2 LocomotionMath::computeLocalVelocity( const float3& velocity, float32 yaw )
     {
-        const float32 sinYaw = MathUtil::sin( yaw );
-        const float32 cosYaw = MathUtil::cos( yaw );
-        // 앞 = (sin, 0, cos), 오른쪽 = (cos, 0, -sin) — 왼손 좌표, +Y 위.
-        return float2{ velocity._x * sinYaw + velocity._z * cosYaw, velocity._x * cosYaw - velocity._z * sinYaw };
+        const float3 local = OrientationUtil::rotateByInverseYaw( velocity, yaw );
+        return float2{ local._z, local._x }; // (앞, 오른쪽)
     }
 
     float3 LocomotionMath::computeWorldVelocity( const float2& localVelocity, float32 yaw )
     {
-        const float32 sinYaw = MathUtil::sin( yaw );
-        const float32 cosYaw = MathUtil::cos( yaw );
-        return float3{ sinYaw * localVelocity._x + cosYaw * localVelocity._y, 0.0f, cosYaw * localVelocity._x - sinYaw * localVelocity._y };
+        return OrientationUtil::rotateByYaw( float3{ localVelocity._y, 0.0f, localVelocity._x }, yaw );
     }
 
     LocomotionDirection LocomotionMath::classify( const float3& velocity, float32 yaw, bool bOnGround, float32 idleSpeed, float32 sideBias )
     {
         if ( bOnGround == false )
             return LocomotionDirection::Airborne;
-        const float32 speed = float3{ velocity._x, 0.0f, velocity._z }.getLength();
+        const float32 speed = velocity.getHorizontal().getLength();
         if ( speed < idleSpeed )
             return LocomotionDirection::Idle;
         const float2  local   = computeLocalVelocity( velocity, yaw );

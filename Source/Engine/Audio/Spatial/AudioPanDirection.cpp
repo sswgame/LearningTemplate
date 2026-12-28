@@ -68,9 +68,7 @@ namespace sw
                         break;
                     }
                 }
-                float32 offset = azimuth - lower;
-                if ( offset < 0.0f )
-                    offset += MathUtil::kTwoPi;
+                const float32 offset                      = MathUtil::repeat( azimuth - lower, MathUtil::kTwoPi );
                 const float32 t                           = MathUtil::saturate( offset / span );
                 outGains[rings[lowerIndex]._channelIndex] = MathUtil::cos( t * MathUtil::kHalfPi );
                 outGains[rings[upperIndex]._channelIndex] = MathUtil::sin( t * MathUtil::kHalfPi );

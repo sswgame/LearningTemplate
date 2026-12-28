@@ -856,7 +856,7 @@ namespace sw
         const GameObjectManager* const pManager = findManager();
         // shortcut: 기울인 눈은 벽을 검사하지 않는다(0.35 m). 벽을 뚫어 보는 자리가 문제 되면 눈까지 `traceSolid` 로 막는다.
         const float32          side = _handling.getLeanBlend() * ShooterPlayerComponentInternal::kLeanOffset;
-        const AbsolutePosition eye  = feet + float3{ MathUtil::cos( _lookYaw ) * side, computeEyeHeight(), -MathUtil::sin( _lookYaw ) * side };
+        const AbsolutePosition eye  = feet + ( OrientationUtil::computeRight( _lookYaw ) * side + float3{ 0.0f, computeEyeHeight(), 0.0f } );
         return pManager != nullptr ? pManager->getWorldOrigin().toLocal( eye ) : eye._value;
     }
 

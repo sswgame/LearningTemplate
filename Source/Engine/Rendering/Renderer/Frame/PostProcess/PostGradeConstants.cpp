@@ -62,8 +62,6 @@ namespace sw
             /// @brief 틴트 1 이 옮기는 1960 UCS v 거리입니다(언리얼 WhiteBalance 의 Duv 배율과 같은 크기).
             static constexpr float32 kTintScale = 0.05f;
 
-            static float32 dot( const float3& a, const float3& b ) { return a._x * b._x + a._y * b._y + a._z * b._z; }
-
             static Basis makeBasis( const float32 ( &valueArray )[3][3] )
             {
                 Basis basis{};
@@ -74,7 +72,7 @@ namespace sw
                 return basis;
             }
 
-            static float3 transform( const Basis& m, const float3& v ) { return float3{ dot( m._rows[0], v ), dot( m._rows[1], v ), dot( m._rows[2], v ) }; }
+            static float3 transform( const Basis& m, const float3& v ) { return float3{ m._rows[0].dot( v ), m._rows[1].dot( v ), m._rows[2].dot( v ) }; }
 
             static Basis multiply( const Basis& a, const Basis& b )
             {
@@ -84,7 +82,7 @@ namespace sw
                 const float3 column2{ b._rows[0]._z, b._rows[1]._z, b._rows[2]._z };
                 for ( uint32 row = 0; row < 3; ++row )
                 {
-                    out._rows[row] = float3{ dot( a._rows[row], column0 ), dot( a._rows[row], column1 ), dot( a._rows[row], column2 ) };
+                    out._rows[row] = float3{ a._rows[row].dot( column0 ), a._rows[row].dot( column1 ), a._rows[row].dot( column2 ) };
                 }
                 return out;
             }

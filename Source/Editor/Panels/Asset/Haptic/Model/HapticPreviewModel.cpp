@@ -74,7 +74,6 @@ namespace sw::editor
             return MathUtil::min( cycle, 1.0f );
         if ( _pEffect->_loopMode == LoopMode::Loop )
             return MathUtil::fmod( cycle, 1.0f );
-        const float32 roundTrip = MathUtil::fmod( cycle, 2.0f );
-        return roundTrip > 1.0f ? 2.0f - roundTrip : roundTrip;
+        return MathUtil::pingPong( cycle, 1.0f );
     }
 } // namespace sw::editor

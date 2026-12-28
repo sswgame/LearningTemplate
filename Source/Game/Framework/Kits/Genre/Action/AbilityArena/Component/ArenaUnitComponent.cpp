@@ -120,7 +120,7 @@ namespace sw
         const ControlIntent& intent = pPawn->getIntent();
         const float3         move   = intent.computeWorldMove().getHorizontal().normalizedOr( float3{}, MathUtil::kLooseEpsilon );
         if ( _facingMode == PawnFacingMode::ControlYaw )
-            _facing = float3{ MathUtil::sin( intent._controlYaw ), 0.0f, MathUtil::cos( intent._controlYaw ) };
+            _facing = OrientationUtil::computeForward( intent._controlYaw );
         else if ( move.getLengthSquared() > 0.0f )
             _facing = move;
 

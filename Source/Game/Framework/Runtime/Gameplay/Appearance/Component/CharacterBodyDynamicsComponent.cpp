@@ -6,6 +6,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/OrientationUtil.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Animation/Component/FacialAnimationComponent.h"
@@ -138,9 +139,9 @@ namespace sw
             return false;
         const float32 yaw = yawDegrees * MathUtil::kDegreeToRadian;
         HitInfo       hit;
-        hit._direction = float3{ MathUtil::sin( yaw ), 0.0f, MathUtil::cos( yaw ) };
+        hit._direction = OrientationUtil::computeForward( yaw );
         hit._normal    = -hit._direction;
-        hit._point     = pScene->getWorldPosition() + float3{ hit._direction._z * side, height, -hit._direction._x * side };
+        hit._point     = pScene->getWorldPosition() + OrientationUtil::computeRight( yaw ) * side + float3{ 0.0f, height, 0.0f };
         hit._damage    = CharacterBodyDynamicsComponentInternal::kTestHitDamage;
         CharacterHitResult::deliverHit( owner, hit );
         return true;

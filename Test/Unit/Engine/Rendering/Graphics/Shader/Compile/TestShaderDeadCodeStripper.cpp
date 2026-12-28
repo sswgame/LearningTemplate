@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/String/StringUtil.h"
+
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderDeadCodeStripper.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -9,14 +11,6 @@ SW_TEST_FILE_BEGIN( TestShaderDeadCodeStripper )
 using namespace sw;
 
 // 진입점이 닿는 글(ShaderDeadCodeStripper) — 셰이더 DDC 의 바이트코드 키가 이것을 해시한다. 손으로 쓴 전처리 글로 본다. 컴파일러 없음.
-
-namespace
-{
-    struct ShaderReachableTextTestUtil
-    {
-        static bool contains( string_view text, string_view part ) { return text.find( part ) != string_view::npos; }
-    };
-} // namespace
 
 /**
  * @brief [ShaderReachableTextTest] `#line` 줄 · 빈칸의 크기 · 빈 줄은 글에 들지 않고, 낱말이 하나라도 다르면 다른 글이다
@@ -49,10 +43,10 @@ SW_TEST_CASE( ShaderReachableTextTest, UnreachableDeclarationsDoNotChangeTheText
     const string vertexText = ShaderDeadCodeStripper::make( first, "VSMain" );
     SW_EXPECT_EQUAL( vertexText, ShaderDeadCodeStripper::make( second, "VSMain" ) );
     SW_EXPECT_TRUE( ShaderDeadCodeStripper::make( first, "PSMain" ) != ShaderDeadCodeStripper::make( second, "PSMain" ) );
-    SW_EXPECT_TRUE( ShaderReachableTextTestUtil::contains( vertexText, "PassCB" ) );
-    SW_EXPECT_TRUE( ShaderReachableTextTestUtil::contains( vertexText, "transform" ) );
-    SW_EXPECT_FALSE( ShaderReachableTextTestUtil::contains( vertexText, "g_Albedo" ) );
-    SW_EXPECT_FALSE( ShaderReachableTextTestUtil::contains( vertexText, "PSMain" ) );
+    SW_EXPECT_TRUE( StringUtil::contains( vertexText, "PassCB" ) );
+    SW_EXPECT_TRUE( StringUtil::contains( vertexText, "transform" ) );
+    SW_EXPECT_FALSE( StringUtil::contains( vertexText, "g_Albedo" ) );
+    SW_EXPECT_FALSE( StringUtil::contains( vertexText, "PSMain" ) );
 
     string       third{ shared };
     const size_t at = third.find( "1.0f" );
@@ -71,13 +65,13 @@ SW_TEST_CASE( ShaderReachableTextTest, NamesReachOverloadsMembersAndStrings )
                                   "float Surface::outside( float x ) { return Math::square( x ); }\nstruct Never { float _value; };\n"
                                   "float PatchConstants() { return 3; }\n[patchconstantfunc( \"PatchConstants\" )] float HSMain( Surface s ) { return s.dotUp() + Surface::outside( 2 ); }\n";
     const string      reachable = ShaderDeadCodeStripper::make( text, "HSMain" );
-    SW_EXPECT_TRUE( ShaderReachableTextTestUtil::contains( reachable, "float2 square" ) );
-    SW_EXPECT_TRUE( ShaderReachableTextTestUtil::contains( reachable, "dotUp" ) );
-    SW_EXPECT_TRUE( ShaderReachableTextTestUtil::contains( reachable, "float PatchConstants" ) );
-    SW_EXPECT_TRUE( ShaderReachableTextTestUtil::contains( reachable, "Surface::outside( float x ) {" ) );
-    SW_EXPECT_FALSE( ShaderReachableTextTestUtil::contains( reachable, "cube" ) );
-    SW_EXPECT_FALSE( ShaderReachableTextTestUtil::contains( reachable, "unusedMember" ) );
-    SW_EXPECT_FALSE( ShaderReachableTextTestUtil::contains( reachable, "Never" ) );
+    SW_EXPECT_TRUE( StringUtil::contains( reachable, "float2 square" ) );
+    SW_EXPECT_TRUE( StringUtil::contains( reachable, "dotUp" ) );
+    SW_EXPECT_TRUE( StringUtil::contains( reachable, "float PatchConstants" ) );
+    SW_EXPECT_TRUE( StringUtil::contains( reachable, "Surface::outside( float x ) {" ) );
+    SW_EXPECT_FALSE( StringUtil::contains( reachable, "cube" ) );
+    SW_EXPECT_FALSE( StringUtil::contains( reachable, "unusedMember" ) );
+    SW_EXPECT_FALSE( StringUtil::contains( reachable, "Never" ) );
 }
 
 /**
@@ -86,8 +80,8 @@ SW_TEST_CASE( ShaderReachableTextTest, NamesReachOverloadsMembersAndStrings )
 SW_TEST_CASE( ShaderReachableTextTest, UnbalancedTextIsKeptWhole )
 {
     const string reachable = ShaderDeadCodeStripper::make( "float unused() { return 1; }\nfloat Main() { return 2;\n", "Main" );
-    SW_EXPECT_TRUE( ShaderReachableTextTestUtil::contains( reachable, "unused" ) );
-    SW_EXPECT_TRUE( ShaderReachableTextTestUtil::contains( ShaderDeadCodeStripper::make( "namespace X\nfloat unused()", "Main" ), "unused" ) );
+    SW_EXPECT_TRUE( StringUtil::contains( reachable, "unused" ) );
+    SW_EXPECT_TRUE( StringUtil::contains( ShaderDeadCodeStripper::make( "namespace X\nfloat unused()", "Main" ), "unused" ) );
     SW_EXPECT_TRUE( ShaderDeadCodeStripper::make( "", "Main" ).empty() );
 }
 

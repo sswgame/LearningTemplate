@@ -56,10 +56,8 @@ namespace sw
         if ( count <= 0 || lengthSquared <= deadZone * deadZone )
             return nullopt;
         // 위(+y)가 0 라디안이고 시계 방향이다. 칸의 가운데가 그 각이므로 반올림한다.
-        float32 angle = MathUtil::atan2( stick._x, stick._y );
-        if ( angle < 0.0f )
-            angle += MathUtil::kTwoPi;
-        const float32 step = MathUtil::kTwoPi / static_cast<float32>( count );
+        const float32 angle = MathUtil::repeat( MathUtil::atan2( stick._x, stick._y ), MathUtil::kTwoPi );
+        const float32 step  = MathUtil::kTwoPi / static_cast<float32>( count );
         return MathUtil::roundToInt<int32>( angle / step ) % count;
     }
 

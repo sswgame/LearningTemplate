@@ -3,6 +3,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/OrientationUtil.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringBuilder.h"
 
@@ -254,7 +255,7 @@ namespace sw
         placeRoot( manager, _previewObject, AbsolutePosition::fromGround( footprint._center, kPreviewHeight ), float3( 1.0f, 1.0f, 1.0f ) );
         SceneComponent* const pRoot = pObject->getPrimarySceneComponent();
         if ( pRoot != nullptr )
-            pRoot->setLocalRotation( float3( 0.0f, MathUtil::atan2( footprint._forward._x, footprint._forward._y ), 0.0f ) );
+            pRoot->setLocalRotation( float3( 0.0f, OrientationUtil::computeYaw( float3::fromHorizontal( footprint._forward ) ), 0.0f ) );
         pIndicator->showPreview( manager, footprint._shape );
         _bPreviewShown = 1;
     }

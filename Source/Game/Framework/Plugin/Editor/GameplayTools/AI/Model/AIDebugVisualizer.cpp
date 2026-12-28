@@ -7,6 +7,7 @@
 
 #include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/OrientationUtil.h"
 #include "Core/String/fixed_string.h"
 
 #include "Dev/Engine/World/Scene/DevSceneIterationAccess.h"
@@ -68,7 +69,7 @@ namespace sw::editor
                 line._from                           = eye;
                 for ( const float32 edge : { yaw - half, yaw + half } )
                 {
-                    line._to = eye + float3{ MathUtil::sin( edge ), 0.0f, MathUtil::cos( edge ) } * settings._sightRange;
+                    line._to = eye + OrientationUtil::computeForward( edge ) * settings._sightRange;
                     outDrawList.addLine( line );
                 }
                 EditorVisualizerGeometryUtil::appendArc( outDrawList._lines, eye, settings._sightRange, yaw - half, 2.0f * half, kArcSegmentCount, line );

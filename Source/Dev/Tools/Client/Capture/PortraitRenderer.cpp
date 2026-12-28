@@ -7,6 +7,7 @@
 #include "Core/File/ProcessRoots.h"
 #include "Core/Math/AABB.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/OrientationUtil.h"
 #include "Core/String/StringUtil.h"
 
 #include "Dev/Tools/DevToolsArguments.h"
@@ -163,10 +164,9 @@ namespace sw
         const float32 radius = MathUtil::max( PortraitRendererInternal::kMinSubjectRadius, bounds.getExtents().getLength() );
 
         // 카메라: 대상 정면(+Z) 쪽에서 요와 피치만큼 돌아 경계 구가 시야각 안에 들도록 물러난다.
-        const float32    fieldOfViewY = MathUtil::clamp( request._fieldOfViewY, PortraitRendererInternal::kMinFieldOfView, PortraitRendererInternal::kMaxFieldOfView );
-        const float32    distance     = radius * MathUtil::max( 1.0f, request._padding ) / MathUtil::sin( fieldOfViewY * 0.5f );
-        const float3     toCamera{ MathUtil::sin( request._yaw ) * MathUtil::cos( request._pitch ), MathUtil::sin( request._pitch ),
-                                   MathUtil::cos( request._yaw ) * MathUtil::cos( request._pitch ) };
+        const float32    fieldOfViewY  = MathUtil::clamp( request._fieldOfViewY, PortraitRendererInternal::kMinFieldOfView, PortraitRendererInternal::kMaxFieldOfView );
+        const float32    distance      = radius * MathUtil::max( 1.0f, request._padding ) / MathUtil::sin( fieldOfViewY * 0.5f );
+        const float3     toCamera      = OrientationUtil::computeLookDirection( request._yaw, request._pitch );
         GameObject*      pCameraObject = pManager->createGameObject( hashed_string( "PortraitCamera" ) );
         CameraComponent* pCamera       = pCameraObject != nullptr ? pCameraObject->addComponent<CameraComponent>() : nullptr;
         if ( pCamera == nullptr )

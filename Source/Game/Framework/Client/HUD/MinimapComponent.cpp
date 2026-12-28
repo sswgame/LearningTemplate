@@ -4,6 +4,7 @@
 
 #include "Core/Event/EventDispatcherSubsystem.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/OrientationUtil.h"
 
 #include "Engine/UI/Layout/CanvasPanel.h"
 #include "Engine/UI/Widget/BorderPanel.h"
@@ -105,12 +106,10 @@ namespace sw
 
     MinimapPlacement MinimapComponent::computePlacement( const float3& center, float32 yaw, float32 range, const float3& target )
     {
-        const float32 deltaX = target._x - center._x;
-        const float32 deltaZ = target._z - center._z;
-        const float32 sine   = MathUtil::sin( yaw );
-        const float32 cosine = MathUtil::cos( yaw );
-        // 보는 쪽 앞(sine, cosine)이 화면 위(-Y), 오른쪽(cosine, -sine)이 화면 오른쪽이다.
-        float2           unit{ ( deltaX * cosine - deltaZ * sine ) / range, -( deltaX * sine + deltaZ * cosine ) / range };
+        const float2 delta{ target._x - center._x, target._z - center._z };
+        const float2 forward = OrientationUtil::computeForwardXZ( yaw );
+        // 보는 쪽 앞이 화면 위(-Y), 오른쪽이 화면 오른쪽이다.
+        float2           unit{ delta.dot( forward.perpendicularRight() ) / range, -delta.dot( forward ) / range };
         const float32    length = unit.getLength();
         MinimapPlacement placement;
         placement._bInRange = length <= 1.0f ? SW_TRUE : SW_FALSE;

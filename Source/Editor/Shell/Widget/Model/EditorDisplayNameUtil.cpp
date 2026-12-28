@@ -64,14 +64,13 @@ namespace sw::editor
                     bool bSame = word.size() == acronym.size();
                     for ( size_t index = 0; bSame && index < word.size(); ++index )
                     {
-                        const utf8 ch = word[index];
-                        bSame         = ( CharUtil::isLower( ch ) ? static_cast<utf8>( ch - 'a' + 'A' ) : ch ) == acronym[index];
+                        bSame = CharUtil::toUpper( word[index] ) == acronym[index];
                     }
                     if ( bSame )
                     {
                         for ( size_t index = wordStart; index < inoutText.size(); ++index )
                         {
-                            inoutText[index] = CharUtil::isLower( inoutText[index] ) ? static_cast<utf8>( inoutText[index] - 'a' + 'A' ) : inoutText[index];
+                            inoutText[index] = CharUtil::toUpper( inoutText[index] );
                         }
                         return;
                     }
@@ -108,7 +107,7 @@ namespace sw::editor
                     result.push_back( ' ' );
                 wordStart = result.size();
             }
-            result.push_back( bWordStart && CharUtil::isLower( ch ) ? static_cast<utf8>( ch - 'a' + 'A' ) : ch );
+            result.push_back( bWordStart ? CharUtil::toUpper( ch ) : ch );
             bWordStart = false;
         }
         Internal::upperIfAcronym( result, wordStart );
