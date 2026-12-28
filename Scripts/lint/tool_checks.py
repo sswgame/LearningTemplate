@@ -23,8 +23,8 @@ from common.config_file import read_json, require_table, require_value
 from common.file_store import ResultCache, file_sha256, to_cache_key
 from common.git import list_changed_files, list_tracked_files
 from common.host_platform import executable_name, is_windows_host
-from common.include_graph import (FORCED_INCLUDE_PATTERN, HEADER_EXTENSIONS, INCLUDE_INDEX_FOLDER_NAME, IncludeClosure, IncludeIndex, SOURCE_EXTENSIONS, added_files,
-                                  changed_files, expand_pch_headers, find_change_base, lower_priority, read_database, read_other_platform_folders, require_current_build,
+from common.include_graph import (FORCED_INCLUDE_PATTERN, HEADER_EXTENSIONS, INCLUDE_DIR_PATTERN, INCLUDE_INDEX_FOLDER_NAME, IncludeClosure, IncludeIndex, SOURCE_EXTENSIONS, added_files,
+                                  changed_files, expand_pch_headers, find_change_base, list_carried_inputs, lower_priority, read_database, read_other_platform_folders, require_current_build,
                                   rewrite_command, split_unity_entry, unquote_argument, validate_skipped)
 from common.key_tables import DevConfigSection, ScriptMember, ShaderPlanKey
 from common.project_constants import DEV_CONFIG_FILE, DIR_CACHE, KEY_LLVM_TOOLS_SUBDIR, PUSHED_BASE, RELEASE_PRESET, SHADER_SOURCE_EXTENSIONS
@@ -47,8 +47,6 @@ from assets.asset_guid import CONTENT_FOLDER, make_source_disk_path
 DEFAULT_PRESET = RELEASE_PRESET
 #: `경로:줄:열: warning|error: 메시지 [검사,별칭]`
 DIAGNOSTIC_PATTERN = re.compile(r"^(?P<path>.+?):(?P<line>\d+):(?P<column>\d+): (?P<level>warning|error): (?P<message>.*?) \[(?P<check>[^\]]+)\]$")
-#: 명령의 포함 폴더(-I · /I) — 붙여 쓴 꼴(`-ID:\…`)이다. 강제 포함은 `FORCED_INCLUDE_PATTERN`. /imsvc 시스템 폴더는 vcpkg 설치 상태 해시로 대신한다.
-INCLUDE_DIR_PATTERN = re.compile(r'(?:^|\s)[-/](?:external:)?I("[^"]+"|\S+)')
 #: 결과 캐시 — 본 트리 기준(`common.file_store`).
 TIDY_CACHE_DIR = Path(DIR_CACHE) / "TidyCache"
 #: `-###` 이 찍는 cc1 인자에서 시스템 포함 폴더와 대상(MSVC 판이 든다).
@@ -65,6 +63,7 @@ def _clang_tidy_path(main_root: Path) -> Path:
 
 def load_database(main_root: Path, tree_root: Path, preset: str) -> list[dict]:
     """본 트리 컴파일 DB 의 Source TU 를 이 트리 경로로 바꿔 돌려준다(빌드가 만든 생성 소스는 뺀다)."""
+    list_carried = list_carried_inputs(main_root, tree_root, preset)
     source_root = (main_root / "Source").as_posix().lower() + "/"
     list_entry = []
     for entry in (split for unity in read_database(main_root, preset) for split in split_unity_entry(unity)):
@@ -76,7 +75,7 @@ def load_database(main_root: Path, tree_root: Path, preset: str) -> list[dict]:
         list_entry.append({
             "directory": entry["directory"],
             "file": (tree_root / relative).as_posix(),
-            "command": expand_pch_headers(rewrite_command(entry["command"], main_root, tree_root)),
+            "command": expand_pch_headers(rewrite_command(entry["command"], main_root, tree_root, list_carried)),
         })
     require_current_build([entry["command"] for entry in list_entry], main_root, tree_root, preset)
     return list_entry
@@ -249,6 +248,7 @@ class TidyCommand(Command):
             print(f"[tidy] TU {len(list_entry)} > {unit_limit}: clang-analyzer 를 빼고 돈다 — 전체 검사는 `py -3 -m Scripts tidy`", flush=True)
         started = time.monotonic()
         cache = ResultCache(main_root / TIDY_CACHE_DIR, tree_root, main_root)
+        cache.set_carried(list_carried_inputs(main_root, tree_root, DEFAULT_PRESET))
         base_digest = _make_base_digest(clang_tidy, compiler, tree_root, main_root, [*list_check, *list_extra]) if use_cache else ""
         closure = IncludeClosure()
         list_result: list[tuple[str, int, str]] = []

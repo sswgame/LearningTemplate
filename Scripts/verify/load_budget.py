@@ -120,9 +120,9 @@ class MemorySample:
 class LoadSample:
     """측정 창 하나, 또는 여럿의 칸마다 중앙값(`_make_median_sample`)."""
 
-    # (빌드, 플랫폼, RHI) — 예산을 잰 조건과 다르면 견주지 않는다.
+    # (빌드, 플랫폼, RHI, 계측 판 `FrameProfileReport::kInstrumentationVersion`) — 예산을 잰 조건과 다르면 견주지 않는다.
     # shortcut: 기계 · CPU 는 키에 없어 다른 기계도 같은 조건으로 본다, 두 번째 기계에서 묶음 검증을 돌리게 되면 호스트를 더한다
-    condition: tuple[str, str, str]
+    condition: tuple[str, str, str, str]
     frame_p50_ms: float
     p95_frame_ms: float
     frame_mean_ms: float
@@ -217,7 +217,7 @@ def _read_load_sample(path: Path) -> tuple[int, LoadSample]:
                                                      int(row[TagField._slopeBytesPerRound]), int(row[TagField._slopeBlocksPerRound]))
               for row in report[ReportField._memoryTags]}
     return int(report[ReportField._scale]), LoadSample(
-        condition=(str(report[ReportField._build]), str(report[ReportField._platform]), str(report[ReportField._rhiBackend])),
+        condition=(str(report[ReportField._build]), str(report[ReportField._platform]), str(report[ReportField._rhiBackend]), str(report[ReportField._instrumentationVersion])),
         frame_p50_ms=int(report[ReportField._pacingMedianMicro]) / MICROSECONDS_PER_MILLISECOND,
         p95_frame_ms=int(report[ReportField._p95FrameMicro]) / MICROSECONDS_PER_MILLISECOND,
         frame_mean_ms=int(report[ReportField._microPerFrame]) / MICROSECONDS_PER_MILLISECOND,
@@ -607,7 +607,9 @@ def _find_scenario_problems(table: Mapping[str, Any], scenario: LoadScenario, by
         if not _is_budget_row(row, scenario, tags):
             list_problem.append(Problem(subject, "예산이 비었거나 시나리오의 `scope` · 구간 · 엔진 설정의 태그와 다르다 - `load-budget fill` 로 채운다"))
         elif list(medians[scale].condition) != measured_on:
-            list_problem.append(Problem(subject, f"잰 조건 {medians[scale].condition} 이 예산의 조건 {measured_on} 과 다르다 - 같은 조건에서 `load-budget fill --all` 로 다시 채운다"))
+            # 시나리오 · 규모를 적지 않는다 — 조건(계측 판)이 바뀌면 모든 줄이 한 까닭이라 `find_budget_problems` 가 한 줄로 합친다.
+            list_problem.append(Problem("예산 조건", f"잰 조건(빌드 · 플랫폼 · RHI · 계측 판) {medians[scale].condition} 이 예산의 조건 {tuple(measured_on)} 과 다르다 - 예산 줄과 견주지 않았다. "
+                                                 "`load-budget fill --all` 로 다시 채운다"))
         else:
             list_problem += _find_row_problems(scenario, scale, medians[scale], row, limits)
     return list_problem + _find_sample_problems(scenario, medians, tags, limits)
@@ -646,7 +648,7 @@ def find_budget_problems(table: Mapping[str, Any], list_scenario: Sequence[LoadS
     list_problem = [Problem(name, "예산 표에 있는데 부하 시나리오가 없다 - 표에서 지운다") for name in sorted(table["_scenarios"]) if name not in names and not name.startswith(ONLINE_PREFIX)]
     for scenario in list_scenario:
         list_problem += _find_scenario_problems(table, scenario, measured.get(scenario.name, {}), tags)
-    return list_problem
+    return list(dict.fromkeys(list_problem))
 
 
 # ------------------------------------------------------------------------------

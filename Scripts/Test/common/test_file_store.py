@@ -136,6 +136,16 @@ class DependencyEntryTest(unittest.TestCase):
             write(tree_root / "Source/A.h", "worktree change")
             self.assertFalse(ResultCache(main_root / "cache", tree_root, main_root).is_passed(key(tree, tree_root)))
 
+    def test_carried_build_copy_hits_the_main_tree_entry(self) -> None:
+        """고정한 트리의 생성 헤더 사본(`set_carried`)은 본 트리 build 의 것과 같은 자리표시자다 — 고정한 트리와 본 트리의 tidy 가 결과를 나눈다."""
+        with tempfile.TemporaryDirectory() as temporary:
+            main_root, tree_root = Path(temporary).resolve() / "main", Path(temporary).resolve() / "tree"
+            main, tree = ResultCache(main_root / "cache", main_root, main_root), ResultCache(main_root / "cache", tree_root, main_root)
+            tree.set_carried(["build/X/Generated"])
+            key = lambda cache, root: cache.make_key(f"cl -I{root / 'Source'} -I{root / 'build/X/Generated'} /FI{(root / 'build/X/Generated/A.gen.h').as_posix()}")
+            self.assertEqual(key(tree, tree_root), key(main, main_root))
+            self.assertNotEqual(tree.make_key(f"-I{tree_root / 'build/X/Other'}"), main.make_key(f"-I{main_root / 'build/X/Other'}"), "사본이 아닌 곳은 그대로다")
+
     def test_run_specific_folder_is_written_as_its_placeholder(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary).resolve()

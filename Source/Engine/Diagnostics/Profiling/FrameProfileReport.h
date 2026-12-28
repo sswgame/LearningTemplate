@@ -82,11 +82,18 @@ namespace sw
 
         /** @brief 보고 판입니다. */
         static constexpr uint32 kSchemaVersion = 0;
+        /**
+         * @brief 계측 정의의 판입니다. 같은 실행의 값이 달라지게 재는 법을 바꾸면 올린다 — 할당이 붙는 메모리 태그, 세는 할당의 범위, 스코프 시간 · 호출을 세는 자리.
+         * @details 예산 표(`LoadBudgets.json` 의 `_measuredOn`)가 잰 판을 적어 두고, 판이 다른 보고는 `load-budget check` 가 줄마다 견주지 않고 한 줄로 알린다.
+         */
+        static constexpr uint32 kInstrumentationVersion = 0;
         /** @brief 기록 하나가 싣는 가장 긴 프레임 수입니다. 측정 창(`_worstFrameMicroList`)과 시나리오 구간 기록(`FrameStatsSummary::_worstMillisecondsList`)이 같은 수를 싣고, 읽는 쪽은 이보다 적은 끊김만 셀 수 있다. */
         static constexpr uint32 kWorstFrameCount = 5;
 
         PROPERTY()
         uint32 _schemaVersion{ kSchemaVersion };
+        PROPERTY()
+        uint32 _instrumentationVersion{ kInstrumentationVersion };
         PROPERTY()
         string _build; ///< `build::kConfigName`
         PROPERTY()

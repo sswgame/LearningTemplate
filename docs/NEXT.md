@@ -97,23 +97,20 @@
 - 깊이 프리패스 뒤의 불투명 슬롯(`ForwardOpaqueNoDepthWrite`)이 대신 그리는 패스의 `_permutations` 을 물려받게 한다.
 - 셰이더 편집 도우미(`shader-assist`): 변형을 켠 상태의 오진 수를 잰다(서버 확장에 변형을 켜는 명령이 없다 — `d83bed918d9` 본문의 남은 것).
 - clang-tidy 진단을 고친다: 지난 결과 `TIDY_RESULT=FAILED 진단 1000`(`c9407c2125e`)의 새 실행을 보고, 남긴 것(`App.cpp` 의 단계 표 함수 포인터 2 곳 · `ServerDebugControl.cpp` 1 곳 · 다시 돌리지 않은 TU 약 2770 · `NOLINT(bugprone-branch-clone)` 7 곳 · `const optional<기본형>&` 128 곳)을 고친다. 끈 검사 셋은 끈 채 둔다.
-- tidy 단계의 남은 것을 고친다(`reports/w-tidystage.md`): 생성 헤더를 사본으로 고정하지 않아 도는 중 빌드가 생성 헤더를 고치면 결과가 `STALE` 이다 · 고정 트리를 실행마다 새로 푼다(136 초) · `WINDOWS_OK` 뒤 linux 가 도는 동안 HEAD 가 옮겨 가도 안 걸린다(`_run_after_push` 가 단계마다 `find_head_drift`) · 묶음 검증이 도는 중 `merge-branch` 를 띄워도 막지 않는다(`build/Verify/lock`).
 - CMake 구성 시간을 재고 줄인다: `cmake --preset Ninja-Release` 다섯 번과 `--profiling-format=google-trace` 로 소스마다 도는 고리 10 곳 · `Generating done` 을 잰다.
 - 예산 50 ms 를 넘는 린트 규칙 넷(cpp-style · layers · feature-refs · naming-words)의 시간을 줄인다: 색인 하나를 여는 데 저장소 크기만큼 도는 일(트리 덩어리 약 15 ms × 색인 열 개 — `open_facts` 를 "지난 린트 뒤 바뀐 경로" 로 다시 짠다) · 파일마다의 inspect 와 naming-words 표 준비 약 45 ms. 조용한 기계에서 `ab.py` 로 다시 잰다(`reports/w-tools2.md`).
 - `Scripts/verify/changed_tests.py`(1,237 줄) · `load_budget.py`(877 줄)를 하는 일별로 나눌지 정한다.
-- 계측 정의(태그 귀속 · 세는 범위)가 바뀐 것을 `load-budget check` 가 줄마다 초과 대신 한 줄로 내게 한다(보고에 계측 판을 싣는다).
 - 새 워크트리의 첫 커밋에서 린트 모양 검사(`lint-shape`)가 assets 의 `assets-references` 읽기로 한 번 지고 다음 시도에 통과한 원인을 가린다(`w-layer1` 에서는 식은 색인에서 `cmake-path-case … 사실 저장의 2 줄을 읽는다` 로 같은 꼴이 났고 `lint --all` 한 번 뒤 통과했다).
 - codegraph 인덱스 반영 시간을 잰다.
 - 구간 기록의 남은 것을 채운다(`reports/w-framestats.md`): 구간 전체의 스코프 요약 · 창 전체 보고의 가장 긴 다섯 프레임의 스코프 표 · 구간이 많은 시나리오의 JSON 할당(`toJSON` 의 reserve).
-- 정전 뒤 린트 색인이 깨졌는지 가리는 길을 둔다(fsync 를 뺐다 — 지금은 의심되면 `build/Cache/Lint/<이름>` 을 지운다).
-- 범위 선택(`Scripts/verify/affected_tests.py`)이 못 닿는 길을 잇는다(`reports/w-affected.md` 남긴 것): Dev · Editor 의 등록 파일이 런타임 형식의 값을 읽어 내는 감시 값 709 개(시나리오가 쓰는 2446 개의 29 % — 그 런타임 형식의 `.cpp` 가 바뀌어도 시나리오를 고르지 못한다) · 코드가 붙이는 컴포넌트(씬 · 프리팹에 태그로 놓인 것은 닿는다) · 도우미를 거쳐 나가는 로그 id 9 개 · 이름이 다른 파일에 나눠 둔 몸통. 넓게 닿는 파일(40 개 초과)은 gpu-release 에서도 표본 3 개만 돈다.
+- 범위 선택(`Scripts/verify/affected_tests.py`)이 아직 못 닿는 두 길을 잇는다(`reports/w-scope.md` 남긴 것 3): 형식 이름을 적지 않고 읽는 등록 콜백(시나리오가 쓰는 등록 매크로 이름 1396 개 가운데 3 개 — `RenderQuality.ShadowLocalCullSlotLimit` · `ShadowLocalMinTileResolution` · `TexturePoolMegabytes`) · 두 번 건넌 컴포넌트 부착(붙이는 컴포넌트도 코드가 붙인 것 — 수를 먼저 센다). 넓게 닿는 파일(40 개 초과)은 gpu-release 에서도 표본 3 개만 돈다.
 - `editor.self_tests` 의 `sceneView.resizeEveryFrame` 이 dx11 에서 가끔 `RHI.ValidationHazard`(`OMSetRenderTargets: Resource being set to OM RenderTarget slot 0 is still bound on input`)로 진다(이력 11 실행 가운데 1 번) — 크기를 바꾼 프레임에 렌더 타깃으로 묶기 전에 입력 칸을 비우는지 본다.
 
 ## 0. 1 ms 측정(전후 값을 커밋에 적는다)
 
 보류: 사용자가 성능 최적화를 지시할 때(사용자 결정 2026-12-28 — 줄은 지우지 않는다).
 
-- load 초과를 가려 고치거나 예산을 다시 채운다(`bash Scripts/verify/preflight.sh --from load --until load` — 고르면 부하 항목 전부를 재고 초과는 실패로 끝난다. 검증 `0c5f0240298` 에서 초과 119 건 · 재지 않은 항목 37 — 거의 모든 시나리오에 `Audio 최고치 43.1 MB > 예산 0.8 MB` 가 있다. 원인은 보지 않았다. 계측 정의가 바뀐 것인지부터 가린다).
+- load 초과를 가려 고치거나 예산을 다시 채운다(`bash Scripts/verify/preflight.sh --from load --until load` — 고르면 부하 항목 전부를 재고 초과는 실패로 끝난다. 검증 `0c5f0240298` 에서 초과 119 건 · 재지 않은 항목 37 — 거의 모든 시나리오에 `Audio 최고치 43.1 MB > 예산 0.8 MB` 가 있다. 원인은 보지 않았다. 계측 정의가 바뀐 것인지부터 가린다: 바뀐 것이면 `FrameProfileReport::kInstrumentationVersion` 을 올리고 예산을 다시 채운다. 지금은 보고와 예산이 모두 판 0 이라 119 건이 그대로 나온다).
 - 끊김 · 증가율이 있어 `load-budget fill` 이 채우지 않는 시나리오 4 개를 고친다: kit_round_action(구간 안 kit_nightswarm 60.0 ms — p95 32.5 ms 로 고르게 느리다 · kit_ruintrial 62.0 ms. 빌드 뒤 구간 기록의 `worstFrameScopes` 로 스코프를 얻은 뒤 고친다 — 명령은 1 절의 구간 기록 줄) · fracture_warm(파괴 적용 29 ms — 안쪽 구간 넷 `fractureApply.solve` · `.renderUnits` · `.groupBodies` · `.staticBodies` 로 가른다) · cloth x16(`FrameEnd` 천 하나 0.3 ~ 0.4 ms 를 기대한다) · instance_churn(증가율). kit_round 의 kit_voxelcraft 는 구간 최대 32.7 ms 로 문턱까지 0.6 ms 다.
 - 새 끊김 판정으로 재지 못한 시나리오를 잰다: ui_screens(구간 없이 창 안에서 연다) · kit_round_story · kit_round_strategy.
 - UI 글 배치를 태스크로 나눈 뒤 2.15 → 3.41 ~ 4.19 ms 다: 본문의 잠금 한 곳(문화권 언어 조회)은 고쳤다. push 뒤 1 절의 UI 글 배치 줄 명령으로 재고 손해면 나눈 커밋 둘을 되돌린다. 남은 공유 자리 2(`TextLayoutEngine.cpp` 의 `shapeSegment` · `FontSubsystem.cpp` 의 면 조회).
@@ -175,6 +172,7 @@
 - 게임의 작은 다섯 줄(`w-gamesmall`)을 본다: `DialogueRunnerTest.RevealedTextFollowsProgressAndLanguage` · `FlagTableTest.PackTableIsDeclaredAtStartup` · `ActionPlatformerHUDViewModelTest.MaskLineCarriesNameAndRank` · `NetObjectTableTest.SharedSceneIDIsReportedAndGivenToNeither` · `HubReplyStateTest` 와 유령 사냥 · 서바이벌 호러 · 메트로배니아 규칙 테스트, 시나리오 `mask_relay_slice` · `court_persuade` · `court_trial`, 서버를 띄운 채널 창구의 거절 줄(`HubKiosk.ChannelRefused`).
 - 렌더의 다섯 줄(`w-rendersmall`)을 본다(`reports/w-rendersmall.md`): 2D 파이프라인(`forward_2d`)은 비 가림 맵 · 가상 그림자가 없어져 비가 오면 가려진 면도 젖는다 — 2D 시나리오 골든으로 화면을 확인한다. 시나리오 `occlusion_two_phase`(포워드로 바꾼 단계를 더했다) · `pso_fallback`(골든 `psofallback_end` 는 그대로여야 한다) · `rain_occlusion` · `virtual_shadow`, 단위 테스트 `LensFlare` · `FrameViewResources` · `GPUMaterialRegistryTest` · `RenderPassTypeInfoTest` · `FramePSOManagerTest` · `ShaderCookCoverageTest` · `MaterialRenderStateTest.RenamedTagNamesAreLoadErrors` · `RenderPipelineAssetTest.PassDescriptionOverridesTheMaterialFilter`.
 - 폴더 · 테스트 자리(`w-folders`)를 본다(`reports/w-folders.md`): configure 가 옮긴 툴체인 파일(`cmake/Toolchain/LoadCompileFlags.cmake`)을 읽는지와 쿠킹이 한 번 다시 도는 것, Windows Release 의 단위 테스트 수가 줄지 않는지(`TestOpenGLVertexAttribShadow` · `TestWebGPUConstantRingPolicy` 는 그 백엔드가 꺼진 구성에서 빠진다), 모듈이 바뀐 테스트(원격 Store 3 · OnlineCore 에서 온 4 · SQL 연결 풀 · Hub 시뮬레이션 컴포넌트)의 링크, 컴파일 DB 에 없어 이웃 파일의 명령으로만 구문을 본 `TestAdminToolSubsystem.cpp`, 옮긴 폴더를 본 적 없는 Linux · Android · 웹 구성.
+- 범위 선택 · tidy 고정 트리 · 계측 판(`w-scope`)을 본다(`reports/w-scope.md`): 고정 트리(`%TEMP%/sw-pinned-tree`)를 지우지 않고 남겨 두 번째 tidy 가 바뀐 파일만 옮기는지와 생성 헤더 사본(Ninja-Release 4955 파일 · 21 MB)으로 도는지(실제 tidy 는 돌리지 않았다), 처음 짓는 `FrameProfileReport.h`(`_instrumentationVersion`) · `MemoryTag.h`, 늘어난 시나리오 범위의 gpu-release 시간, 묶음 검증이 도는 중의 `merge-branch` 가 거절되는지.
 - 저장소 밖 서버 설정을 옮긴다: Trade 의 `_inviteTimeout` · `_idleTimeout` 이 `_session` 아래로, `admin` 이 `_roleLimit` 꼴로 갔다(`Hub.online.json` · `LoadBot.online.json` 은 옮겼다).
 - 게임 기능(`w-feat7`)의 남은 확인: 적 상태 바이트의 SENM 칸 셋(호환), 에디터 UI PSO 의 다시 만들기 · 되돌리기(`imgui.hlsl` 을 고쳐 Ctrl+F8 한 번).
 - 대시 · 자기 몸 예측 · `imported` 제거 재임포트를 확인한다(시나리오 이름으로 통과 줄을 찾지 못했다).

@@ -28,7 +28,7 @@ from common.git import list_tracked_files, run_git_or_raise  # noqa: E402
 from common.include_graph import make_include_index  # noqa: E402
 from common.project_constants import DEV_FOLDERS_FILE  # noqa: E402
 from common.project_paths import SCRIPT_TEST_ROOT, get_project_root  # noqa: E402
-from common.run_process import ProcessResult, run_process  # noqa: E402
+from common.run_process import ExitCode, ProcessResult, run_process  # noqa: E402
 from common.script_command import COMMANDS, CommandError, ScriptContext  # noqa: E402
 from common.verify_config import read_verify_list  # noqa: E402
 from environment_setup.commit_message import find_problems  # noqa: E402
@@ -384,6 +384,24 @@ class ChangedPathsTest(unittest.TestCase):
                 command = merge_branch.MergeBranchCommand()
                 command.run(ScriptContext(root), argparse.Namespace(refs=[f"@since:{first}"], jobs=1))
         self.assertEqual(sorted(seen[0]), ["Source/A B.h", "Source/한글.h"])
+
+
+class MergeBranchLockTest(unittest.TestCase):
+    def test_merge_waits_for_the_verify_lock(self) -> None:
+        """묶음 검증이 도는 작업 폴더에서는 합치지 않는다 — 검증 중인 HEAD 와 빌드 폴더가 바뀐다."""
+        from common.script_command import ScriptContext
+        from verify import merge_branch
+        from verify.preflight import hold_verify_lock
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            held = hold_verify_lock(root / "build/Verify/lock")
+            try:
+                with mock.patch.object(merge_branch, "run_git") as git, contextlib.redirect_stdout(io.StringIO()):
+                    code = merge_branch.MergeBranchCommand().run(ScriptContext(root), argparse.Namespace(refs=["w-a"], jobs=1))
+            finally:
+                held.close()
+        self.assertEqual(code, ExitCode.USAGE_ERROR)
+        git.assert_not_called()
 
 
 class SelectSuiteListTest(unittest.TestCase):

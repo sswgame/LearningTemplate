@@ -10,6 +10,7 @@ import collections
 import concurrent.futures
 import contextlib
 import hashlib
+import io
 import json
 import marshal
 import os
@@ -162,6 +163,35 @@ class IndexCacheTest(unittest.TestCase):
                     facts = _open_words(root, map_text, list_read, want)
                     self.assertEqual(facts.map_fact, {path: map_text[path].split() for path in want})
                     self.assertEqual(list_read, extracted)
+
+    def test_stale_summary_is_rebuilt_by_the_whole_run(self) -> None:
+        """정전 뒤 남은 옛 페이지 — sqlite 는 멀쩡하고 요약 · 지문만 틀리다. 커밋 훅의 길은 모르고, `validate_stored_summaries` 블록이 견주어 다시 짓는다."""
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            run_git(["init", "-q"], cwd=root)
+            map_text = {"a.txt": "x y", "b.txt": "x"}
+            right = _count_words(map_text)
+            digest = _open_words(root, map_text, []).digest
+            facts_path, = (root / CACHE_FOLDER / "probe").glob(f"*/{FACTS_FILE}")
+
+            def open_checked(*list_statement: str) -> tuple[Facts, str]:
+                with contextlib.closing(sqlite3.connect(facts_path, isolation_level=None)) as connection:
+                    for statement in list_statement:
+                        connection.execute(statement)
+                repo_index.get_facts_store.cache_clear()
+                with repo_index.validate_stored_summaries(True), contextlib.redirect_stdout(io.StringIO()) as output:
+                    facts = _open_words(root, map_text, [])
+                return facts, output.getvalue()
+
+            self.assertEqual(open_checked()[1], "", "멀쩡한 색인은 조용하다")
+            for damage in (("UPDATE summary SET count = count + 1 WHERE token = 'x'", "DELETE FROM snapshot"), ("UPDATE tree SET digest = '1'",)):
+                with self.subTest(damage=damage):
+                    facts, printed = open_checked(*damage)
+                    self.assertIn("[lint-index] probe", printed)
+                    self.assertEqual((facts.summary, facts.digest), (right, digest))
+                    repo_index.get_facts_store.cache_clear()
+                    stored = _open_words(root, map_text, [])
+                    self.assertEqual((stored.summary, stored.digest), (right, digest), "다시 쓴 것을 다음 실행이 읽는다")
 
     def test_damaged_result_store_is_dropped(self) -> None:
         """pickle 은 체크섬이 없어 글만 상한 파일도 풀린다 — 버리고 처음부터 짓는다."""

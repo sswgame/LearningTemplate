@@ -21,6 +21,8 @@ Scripts/verify/merge_branch.py
   py -3 -m Scripts merge-branch w-a w-b          # 차례로 합치고 멈춘 곳에서 끝난다
   py -3 -m Scripts merge-branch @last            # 이미 커밋한 병합(충돌을 손으로 푼 것)을 빌드 · 테스트만
   py -3 -m Scripts merge-branch @since:<커밋>    # 그 커밋 뒤 바뀐 것을 빌드 · 테스트만
+
+묶음 검증이 그 작업 폴더의 잠금(`build/Verify/lock`)을 쥐고 도는 동안은 합치지 않는다.
 """
 
 from __future__ import annotations
@@ -37,6 +39,7 @@ from common.project_constants import NEXT_DOCUMENT, PUSHED_BASE
 from common.app_run import flag, make_shader_warm_arguments, option
 from common.include_graph import IncludeIndex, make_include_index
 from common.key_tables import read_script_time_limit
+from verify.verify_record import VERIFY_FOLDER
 from verify.affected_tests import DEPENDENT_TEST_LIMIT, DependentSelection, find_dependent_tests, find_include_index_cache, select_nearest
 
 
@@ -210,11 +213,21 @@ class MergeBranchCommand(Command):
         parser.add_argument("--jobs", type=int, default=4, help="빌드 병렬 수")
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
-        root = context.root
+        from verify.preflight import hold_verify_lock   # 묶음 검증의 단계 표를 읽는다 — 이 명령을 고르기만 하는 실행(`--help`)이 import 하지 않게
+
+        # 묶음 검증과 같은 잠금이다 — 겹치면 검증 중인 폴더의 HEAD 를 옮기고 빌드 폴더를 다툰다.
+        lock = hold_verify_lock(context.root / VERIFY_FOLDER / "lock")
+        if lock is False:
+            print(f"묶음 검증이 이 작업 폴더에서 돌고 있다({VERIFY_FOLDER.as_posix()}/lock) — 그것이 끝난 뒤 합친다")
+            return ExitCode.USAGE_ERROR
+        with lock:
+            return self._merge_refs(context.root, args)
+
+    def _merge_refs(self, root: Path, args: argparse.Namespace) -> int:
         app = root / "build/Ninja-Release/Bin/App.exe"
         log_path = root / "build/Ninja-Release/Testing/Logs/merge-branch.log"
         log_path.parent.mkdir(parents=True, exist_ok=True)
-        from verify.preflight import stop_interruptible_stages   # 묶음 검증의 단계 표를 읽는다 — 이 명령을 고르기만 하는 실행(`--help`)이 import 하지 않게
+        from verify.preflight import stop_interruptible_stages
         list_stuck = stop_interruptible_stages(root)   # 주기 검증이 Bin 의 실행 파일을 쥐고 있으면 아래 빌드의 링크가 막힌다
         if list_stuck:
             print(f"떼어 띄운 {' · '.join(list_stuck)} 이 물러나지 않는다 — 그 프로세스를 확인한 뒤 돌린다(build/Verify/*.lock)")

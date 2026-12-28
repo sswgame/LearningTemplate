@@ -101,7 +101,7 @@ class BackgroundStage(Stage):
     먼저 띄우면 빌드 · 시나리오 · 부하 측정과 CPU · 컴파일 토큰을 다툰다. 진 실행은 곧 다시 돌리므로 띄우지 않는다(2026-12-27: 진 실행의 tidy 가 다음 실행과 2 시간 겹쳤다. 2026-12-27: tidy 1012 초가 build 단계 1135 초와 거의 다 겹쳤다). 합류하지 않으므로 끝 줄 · WINDOWS_OK · build/Verify/ok 어디에도 들지 않고, 이 실행이 끝나도 계속 돈다.
     결과는 그 프로세스가 제 로그 끝 줄과 단계 기록에만 남기고, 다음 실행이 시작에서 읽어 보고만 한다(사용자 결정 2026-11-30: tidy 를 기다리지 않는다).
     언리얼 Horde 의 정적 분석처럼 제출과 따로 도는 작업이다.
-    도는 동안 메인 작업 폴더는 다음 묶음으로 옮겨 간다. 단계는 읽는 것을 이 커밋에 고정하거나(`StageContext.hold_pinned_tree`), 끝에서 읽은 것이 바뀌었는지 보고(`watch_inputs`)
+    도는 동안 메인 작업 폴더는 다음 묶음으로 옮겨 간다. 단계는 읽는 것을 이 커밋에 고정하거나(`StageContext.prepare_pinned_tree`), 끝에서 읽은 것이 바뀌었는지 보고(`watch_inputs`)
     바뀌었으면 결과를 버린다(STALE). 섞인 트리의 결과를 이 커밋의 실패로 알리면 이미 고친 것을 다시 고치게 된다(2026-12-28 tidy).
     """
 
@@ -364,6 +364,9 @@ class PreflightRun:
             self._start_limit(stage)
             started = time.monotonic()
             try:
+                # 앞 단계가 도는 동안 HEAD 가 옮겨 갔으면 이 단계가 보는 것은 검증한 커밋이 아니다 — 돌기 전에 묻는다(linux 는 띄울 때의 작업 폴더를 WSL 에 옮긴다).
+                if not self._dry and stage.record is not None and (moved := self.shell.find_head_drift(stage.record)):
+                    raise StageFailedError(moved)
                 stage.run(self.shell)
             except StageFailedError as failed:
                 self._record_stage_failure(stage, str(failed))

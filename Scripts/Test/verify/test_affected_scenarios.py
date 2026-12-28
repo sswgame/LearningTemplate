@@ -59,6 +59,11 @@ REFERENCES = {path: resolve_references(path, extract_tokens(path, text), CONTENT
 
 
 class ScenarioReachTest(unittest.TestCase):
+    def setUp(self) -> None:
+        patcher = mock.patch.object(affected_tests, "get_main_working_tree", side_effect=lambda root: root)   # 임시 루트는 저장소가 아니다 — 캐시는 그 안에 둔다
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
     def test_imported_product_resolves_to_its_source(self) -> None:
         self.assertEqual(resolve_token("game/g/models/tree_leaf.mesh", CONTENT, IMPORTED), SOURCE)
         self.assertEqual(resolve_token("game/g/models/tree/materials/bark.mesh", CONTENT, IMPORTED), SOURCE)
@@ -130,9 +135,12 @@ class ScenarioReachTest(unittest.TestCase):
                         career: extract_tokens(career, '<Scenario><Expect watch="Career.Summary" is="YoungAdult G1  NO JOB"/></Scenario>').uses}
         commerce_body, career_body = "Source/Game/Samples/Hub/FeatureDemo/CommerceDemoComponent.cpp", "Source/Game/Framework/Runtime/Gameplay/Progression/Growth/LifeCareerComponent.cpp"
         other_body = "Source/Game/Samples/Hub/FeatureDemo/CommerceDemoRows.cpp"
+        include = f'#include "{commerce_body.removeprefix("Source/")[:-4]}.h"\n'
+        caller_body = "Source/Game/Samples/Hub/FeatureDemo/CommerceCaller.cpp"
         map_text = {commerce_body: "string CommerceDemoComponent::describePanelRow( int32 row ) const { return _listCounterRow[ row ]._label; }\n",
-                    other_body: "void CommerceDemoComponent::rebuildRows() {}\n",
-                    commerce_body[:-4] + ".h": 'FUNCTION( Watch = "Commerce.PanelLabel", Tooltip = "Text of the panel row index" )\nstring describePanelRow( int32 row ) const;\n',
+                    other_body: include + "void CommerceDemoComponent::rebuildRows() {}\n",
+                    caller_body: include + "void CommerceCaller::open( CommerceDemoComponent& demo ) { demo.rebuildRows(); }\n",
+                    commerce_body[:-4] + ".h": 'class CommerceDemoComponent : public Component\n{\n    FUNCTION( Watch = "Commerce.PanelLabel", Tooltip = "Text of the panel row index" )\n    string describePanelRow( int32 row ) const;\n};\n',
                     career_body: "string LifeCareerComponent::describeSummary() const { return makeSummary(); }\n",
                     career_body[:-4] + ".h": 'FUNCTION( Watch = "Career.Summary", Tooltip = "Stage, generation and job as one HUD line" )\nstring describeSummary() const;\n'}
         with tempfile.TemporaryDirectory() as folder:
@@ -141,10 +149,38 @@ class ScenarioReachTest(unittest.TestCase):
                 write_fixture_file(root / path, text)
             with mock.patch.object(affected_tests, "read_reference_map", return_value=(map_scenario, {})):
                 list_reach = affected_tests.read_reach(root, [career_body, commerce_body], [])
-                list_other = affected_tests.read_reach(root, [other_body], [])
+                list_split = affected_tests.read_reach(root, [other_body], [])
+                list_caller = affected_tests.read_reach(root, [caller_body], [])
         self.assertEqual([(reach.path, reach.list_scenario) for reach in list_reach], [(career_body, (career,)), (commerce_body, (commerce,))])
         self.assertEqual(sorted(select_reached(list_reach, set(), per_file=3, total=8)[0]), [commerce, career])
-        self.assertEqual(list_other, [], "이름이 다른 .cpp 는 그 헤더의 형식 파일이 아니다 — 포함 관계로 넓히지 않는다")
+        self.assertEqual([(reach.path, reach.list_scenario) for reach in list_split], [(other_body, (commerce,))], "몸통을 나눠 둔 .cpp 는 그 메서드의 형식을 선언한 헤더까지 읽는다")
+        self.assertEqual(list_caller, [], "포함해 부르기만 하는 .cpp 는 그 헤더의 형식 파일이 아니다 — 포함 관계로 넓히지 않는다")
+
+    def test_changed_type_reaches_its_reading_registrations_and_attached_components(self) -> None:
+        """감시 값 · 단계를 등록하는 Dev 파일이 런타임 형식의 값을 읽어 내거나, 코드가 컴포넌트를 붙이면 그 형식의 파일만 읽어서는 시나리오에 닿지 않는다.
+        로그 id 는 정의 매크로가 아니라 도우미(`reportSelfTest` · `addError`)를 거쳐 나가는 것도 있다."""
+        idle, ranch = "dev/game/automation/g/idle.scenario.xml", "dev/game/automation/g/ranch.scenario.xml"
+        scene = "game/g/maps/ranch.scene.xml"
+        map_use = {idle: extract_tokens(idle, TEXT[idle]).uses, scene: extract_tokens(scene, "<Scene><RanchViewComponent/></Scene>").uses}
+        type_body, part_body = "Source/Engine/Nav/NavSystem.cpp", "Source/Engine/Ranch/CowComponent.cpp"
+        unread_body, self_test = "Source/Engine/Nav/PathCache.cpp", "Test/Unit/Editor/Shell/PingSelfTests.cpp"
+        map_text = {
+            type_body: "void NavSystem::update() {}\n", type_body[:-4] + ".h": "class SW_API NavSystem\n{\n};\n",
+            unread_body: "void PathCache::clear() {}\n", unread_body[:-4] + ".h": "class PathCache\n{\n};\n",
+            part_body: "void CowComponent::onTick() {}\n", part_body[:-4] + ".h": "class CowComponent : public Component\n{\n};\n",
+            "Source/Engine/Ranch/RanchViewComponent.h": "class RanchViewComponent : public Component\n{\n};\n",
+            "Source/Engine/Ranch/RanchViewComponent.cpp": "void RanchViewComponent::spawn( GameObject& cow ) { cow.addComponent<CowComponent>(); }\n",
+            "Source/Dev/Nav/NavWatches.cpp": 'namespace\n{\nstruct NavWatchesInternal\n{\n    static int32 countAgents() { const NavSystem* nav = findNav(); return nav->count(); }\n'
+                                             '    static bool readAgents( WatchValue& out ) { out = countAgents(); return true; }\n};\n}\n'
+                                             'SW_AUTOMATION_WATCH( navAgents, "Nav.Agents", "x", &NavWatchesInternal::readAgents );\n',
+            self_test: 'void runPing() { reportSelfTest( "Nav.Lost" ); }\n'}
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            for path, text in map_text.items():
+                write_fixture_file(root / path, text)
+            with mock.patch.object(affected_tests, "read_reference_map", return_value=(map_use, {ranch: {scene}})):
+                list_reach = affected_tests.read_reach(root, [type_body, part_body, unread_body, self_test], [])
+        self.assertEqual({reach.path: reach.list_scenario for reach in list_reach}, {type_body: (idle,), part_body: (ranch,), self_test: (idle,)})
 
     def test_changed_kit_file_reaches_the_scenario_of_a_scene_with_its_components(self) -> None:
         """키트의 뷰 · 규칙 .cpp 만 바꾼 커밋은 이름(감시 값 · 로그 id)을 정의하지 않아 키트 시나리오를 하나도 뽑지 않았다(2026-12-28 HUD 현지화 결함이 gpu-release 끝에서야 나왔다).
@@ -216,10 +252,10 @@ class ScenarioReachTest(unittest.TestCase):
             code = Path(folder) / "asset_guid.py"
             code.write_text("a", encoding="utf-8")
             with mock.patch.object(affected_tests, "TOKEN_CODE_FILES", (code,)), mock.patch.object(affected_tests, "get_main_working_tree", return_value=Path(folder)):
-                before = affected_tests.find_token_cache(Path(folder))
-                self.assertEqual(affected_tests.find_token_cache(Path(folder)), before)
+                before = affected_tests.find_cache_file(Path(folder), "content-tokens")
+                self.assertEqual(affected_tests.find_cache_file(Path(folder), "content-tokens"), before)
                 code.write_text("b", encoding="utf-8")
-                self.assertNotEqual(affected_tests.find_token_cache(Path(folder)), before)
+                self.assertNotEqual(affected_tests.find_cache_file(Path(folder), "content-tokens"), before)
 
 
 # ------------------------------------------------------------------------------

@@ -642,6 +642,8 @@ class FactsStore:
     shortcut: 한 판 안에서 지난 내용의 사실 줄은 지우지 않는다. 판이 하루 넘게 살며 파일이 커져 느려지면 트리 줄들이 가리키지 않는 줄을 지운다.
     """
 
+    validates_summary = False   # `validate_stored_summaries` 블록 안에서만 참
+
     def __init__(self, path: Path) -> None:
         self.path = path
         self.map_unsaved: dict[tuple[str, str], str] = {}
@@ -864,6 +866,20 @@ class FactsStore:
                 os.unlink(f"{self.path}{suffix}")
 
 
+@contextlib.contextmanager
+def validate_stored_summaries(enabled: bool) -> Iterator[None]:
+    """
+    블록 안의 `open_facts` 는 저장한 요약을 믿지 않고 사실에서 다시 접어 견주고, 다르면 한 줄을 내고 다시 쓴다(`lint --all`). fsync 를 하지 않아
+    (`FactsStore._run_write`) 정전 뒤에는 sqlite 구조는 멀쩡한데 요약 · 트리 줄만 옛 판일 수 있고, 요약 줄에는 체크섬이 없어 읽기만으로는 모른다.
+    견주는 것은 이 작업 폴더의 트리 줄이다.
+    """
+    FactsStore.validates_summary = enabled
+    try:
+        yield
+    finally:
+        FactsStore.validates_summary = False
+
+
 @functools.cache
 def get_facts_store(path: Path) -> FactsStore:
     """프로세스에 저장 하나 — 쓰기를 건너뛴 사실을 같은 색인을 다시 여는 호출이 쓴다."""
@@ -1002,6 +1018,14 @@ def open_facts(project_root: Path, name: str, list_version_file: Sequence[str], 
                 summary = fold_all()
         if summary is not None:
             digest = _digest_tokens(summary)
+
+    if store.validates_summary and contribute is not None and summary is None:
+        summary = fold_all()
+        digest = _digest_tokens(summary)
+        found = store.read_summary(tree) if tree is not None else None   # 쓰지 못했거나 그 사이 줄이 바뀌었으면 견주지 않고 접은 것만 쓴다
+        if found is not None and (collections.Counter(found[0]) != summary or tree.digest != digest):
+            print(f"[lint-index] {name}: 저장한 요약이 사실에서 접은 것과 달라 다시 지었다(정전 뒤라면 옛 페이지가 남은 것이다)", flush=True)
+            store.write({}, wait_for_lock=True, change=_TreeChange(_get_tree_folder(project_root), tree, map_current, {}, summary))
 
     def read_summary() -> collections.Counter[str]:
         if contribute is None:

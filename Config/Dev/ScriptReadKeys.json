@@ -75,6 +75,7 @@
             "source": "Engine/Diagnostics/Profiling/FrameProfileReport.cpp",
             "types": {
                 "FrameProfileReport": [
+                    "_instrumentationVersion",
                     "_build",
                     "_platform",
                     "_rhiBackend",

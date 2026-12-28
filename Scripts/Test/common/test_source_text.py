@@ -189,6 +189,15 @@ class CommandTest(unittest.TestCase):
             command = rewrite_command(f"cl /Yucmake_pch.hxx /FI{pch.as_posix()} -c a.cpp", main_root, tree_root)
             self.assertEqual(command, f"cl /FI{(tree_root / 'Source/Engine/pch.h').as_posix()} -c a.cpp")
 
+    def test_carried_build_inputs_come_from_this_tree(self) -> None:
+        """고정한 트리에 사본을 둔 생성 헤더는 build 아래여도 이 트리 것을 읽는다 — 그 밖의 build(vcpkg · 앞머리만 같은 폴더)는 본 트리 것이다."""
+        with tempfile.TemporaryDirectory() as temporary:
+            main_root, tree_root = Path(temporary).resolve() / "main", Path(temporary).resolve() / "tree"
+            main, tree = main_root.as_posix(), tree_root.as_posix()
+            command = rewrite_command(f"cl -I{main}/build/X/Generated -I{main}/build/X/Generated2 -I{main}/build/vcpkg_installed/include /FI{main}/build/X/Generated/A.gen.h",
+                                      main_root, tree_root, ["build/X/Generated"])
+            self.assertEqual(command, f"cl -I{tree}/build/X/Generated -I{main}/build/X/Generated2 -I{main}/build/vcpkg_installed/include /FI{tree}/build/X/Generated/A.gen.h")
+
     def test_other_platform_folders_leave_out_the_host(self) -> None:
         self.assertNotIn("Windows", read_other_platform_folders(Path(__file__).resolve().parents[3]))
 

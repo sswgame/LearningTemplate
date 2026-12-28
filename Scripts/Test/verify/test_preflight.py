@@ -32,7 +32,8 @@ from common.host_platform import create_named_semaphore, is_process_alive, is_wi
 from common.project_paths import get_project_root  # noqa: E402
 from common.verify_config import read_verify_list, read_verify_list_table  # noqa: E402
 from verify import pinned_tree, preflight_stages, verify_record  # noqa: E402
-from verify.pinned_tree import find_head_drift, find_pinned_tree, hold_pinned_tree, list_include_folders  # noqa: E402
+from verify.pinned_tree import find_head_drift, find_pinned_tree, prepare_pinned_tree  # noqa: E402
+from common.include_graph import list_compile_inputs  # noqa: E402
 from verify.preflight_run import BackgroundStage, Job, PreflightRun, Stage, list_start_names  # noqa: E402
 from verify.stage_context import (  # noqa: E402
     NINJA_DENIED_TEXT, SCRIPTS, PreflightParams, StageContext, StageFailedError, TimeLimit, collect_results, count_out_of_memory, is_failed_ctest_type, list_failed_ctest,
@@ -84,8 +85,7 @@ class FakeShell(StageContext):
         self.after_output: Callable[[], None] = lambda: None    # 줄을 다 쓴 뒤 끝나기 전
         self.stage_records: dict[str, str] = {}                 # read_stage_record 가 돌려줄 통과 기록
         self.list_folder: list[Path] = []                       # 자식마다의 작업 폴더
-        self.pinned_error = ""                                   # 비지 않으면 hold_pinned_tree 가 이 글로 진다
-        self.generated_digest = "처음"                           # read_generated_digest 가 돌려줄 값(도는 중의 빌드는 on_spawn 에서 바꾼다)
+        self.pinned_error = ""                                   # 비지 않으면 prepare_pinned_tree 가 이 글로 진다
         self.head_drift = ""                                     # find_head_drift 가 돌려줄 까닭
         self.source_changed = False                              # has_source_change 가 돌려줄 값 — 참이면 build 가 유니티 묶음 안 빌드를 한 번 더 돈다
         self.use_time_limit(_make_limit(3600))                   # 단계 · 갈래를 실행기 없이 바로 부르는 테스트의 시한
@@ -128,14 +128,10 @@ class FakeShell(StageContext):
     def find_resume(self, record: str, scope_base: str) -> tuple[str, tuple[str, ...]] | None:
         return self.map_resume.get(record)   # 기록 파일 · git 없이 — 고르기는 test_verify_commands 가 본다
 
-    @contextlib.contextmanager
-    def hold_pinned_tree(self, preset: str) -> Iterator[Path]:
+    def prepare_pinned_tree(self, preset: str) -> Path:
         if self.pinned_error:
             raise RuntimeError(self.pinned_error)
-        yield self.root / "pinned"   # git 없이 — 실제 트리는 PinnedTreeTest 가 본다
-
-    def read_generated_digest(self, preset: str) -> str:
-        return self.generated_digest
+        return self.root / "pinned"   # git 없이 — 실제 트리는 PinnedTreeTest 가 본다
 
     def find_head_drift(self, record: str) -> str:
         return self.head_drift
@@ -397,7 +393,7 @@ class StageTest(PreflightTest):
                 reset_failures(self.root)
                 shell = self.shell(failing) if failing else self.shell()
                 shell.output = ["[tidy] 동시 4", "[tidy] TU 3, 진단 2(오류 0), 실패한 TU 0, 걸린 1 초"]
-                shell.head_drift = "HEAD 가 옮겨 갔다"   # tidy 는 고정한 트리를 읽어 메인 작업 폴더의 HEAD 를 보지 않는다
+                shell.on_spawn = lambda shell=shell: setattr(shell, "head_drift", "HEAD 가 옮겨 갔다")   # 트리를 맞춘 뒤 옮겨 간 HEAD 는 고정한 트리를 읽는 tidy 에 닿지 않는다
                 self.assertEqual(TidyStage().run_detached(shell), 1 if failing else 0)
                 self.assertEqual(shell.list_scope, [("tidy", "push 뒤")], "범위 기준은 tidy 의 통과 기록이고, push 된 커밋보다 앞서도 쓴다")
                 self.assertEqual(shell.list_call[0], f"py -3 -m Scripts tidy --changed origin/main --out {self.root / TidyStage.diagnostics}")
@@ -411,15 +407,15 @@ class StageTest(PreflightTest):
     def test_detached_stage_result_is_stale_when_its_inputs_move(self) -> None:
         """
         떼어 낸 단계가 도는 동안 읽는 것이 바뀌면 결과 줄은 STALE 이고 통과 기록 · 단계 시간을 적지 않는다. 두 커밋이 섞인 결과를 그 커밋의 통과 · 실패로 남기지 않는다.
-        tidy 가 보는 것은 고정하지 못한 생성 헤더, 메인 작업 폴더를 그대로 읽는 주기 검증이 보는 것은 HEAD 다.
+        tidy 는 고정 트리를 맞추는 사이 옮겨 간 HEAD(생성 헤더 사본이 다른 커밋의 것일 수 있어 돌지 않는다), 메인 작업 폴더를 그대로 읽는 주기 검증은 도는 동안의 HEAD 를 본다.
         """
         tidy = self.shell()
         tidy.output = ["[tidy] TU 3, 진단 2(오류 0), 실패한 TU 0, 걸린 1 초"]
-        tidy.on_spawn = lambda: setattr(tidy, "generated_digest", "도는 중에 빌드가 고쳤다")
+        tidy.head_drift = "도는 중에 HEAD 가 cccccccccc 로 옮겨 가 입력 1 개가 바뀌었다(예: Source/b.cpp)"
         periodic = self.shell("verify-history changed")
         periodic.output = [f"{FAILED_ROW_HEAD}p/a.scenario.xml GoldenMismatch - [백엔드 vk] differs"]
         periodic.head_drift = "도는 중에 HEAD 가 bbbbbbbbbb 로 옮겨 가 입력 1 개가 바뀌었다(예: Source/a.cpp)"
-        for stage, shell, want in ((TidyStage(), tidy, "도는 중에 빌드가 build/Ninja-Release 의 생성 헤더를 고쳤다 - 결과를 버린다 · 진단 2 exit=0"),
+        for stage, shell, want in ((TidyStage(), tidy, f"{tidy.head_drift} - 결과를 버린다 · tidy 를 돌지 않았다"),
                                    (PeriodicStage(), periodic, f"{periodic.head_drift} - 결과를 버린다 · 시나리오(build/Verify/periodic.log")):
             with self.subTest(stage=stage.name):
                 self.assertEqual(stage.run_detached(shell), 1, "통과로 끝나지 않는다")
@@ -427,6 +423,7 @@ class StageTest(PreflightTest):
                 self.assertTrue(last.startswith(f"{stage.result_prefix}STALE sha={SHA} {want}"), last)
                 self.assertTrue(stage.is_stale(last))
                 self.assertFalse(any(f"verify-history pass {stage.record}" in line or f"verify-history stage {stage.record}" in line for line in shell.list_call))
+        self.assertFalse(any("Scripts tidy" in line for line in tidy.list_call), "사본이 이 커밋의 것이 아닐 수 있으면 tidy 를 띄우지 않는다")
         # 다음 실행의 시작 줄: 버린 결과의 진 줄(섞인 트리의 골든 불일치)은 찍지 않는다
         from verify.preflight import report_last_background
         reporter = self.shell()
@@ -1112,6 +1109,15 @@ class RunTest(PreflightTest):
         self.assertIn(OK_LINE, shell.list_line)
         self.assertFalse(any("verify-history pass linux" in line for line in shell.list_call))
 
+    def test_after_push_stage_does_not_run_when_head_moved(self) -> None:
+        """WINDOWS_OK 뒤 linux 는 띄울 때의 작업 폴더를 WSL 에 옮긴다 — 앞 단계가 도는 동안 HEAD 가 옮겨 갔으면 검증한 커밋이 아닌 것을 본다."""
+        shell = self.shell()
+        shell.head_drift = "도는 중에 HEAD 가 bbbbbbbbbb 로 옮겨 가 입력 1 개가 바뀌었다(예: Source/a.cpp)"
+        self.assertEqual(self.run_all(shell), 1)
+        self.assertTrue(shell.list_line[-1].startswith(f"LINUX_FAILED sha={SHA}"), shell.list_line[-1])
+        self.assertFalse(any("linux-verify" in line for line in shell.list_call), "linux 를 띄우지 않았다")
+        self.assertFalse(any("verify-history pass linux" in line for line in shell.list_call))
+
     def test_golden_record_run_leaves_no_linux_record(self) -> None:
         shell = self.shell(record=True)
         self.assertEqual(self.run_all(shell), 0)
@@ -1491,34 +1497,49 @@ class PinnedTreeTest(unittest.TestCase):
         return self.commit("two")
 
     def test_tree_stays_at_the_commit_while_the_main_folder_moves(self) -> None:
-        self.assertEqual(list_include_folders(self.main, self.PRESET),
+        self.assertEqual(list_compile_inputs(self.main, self.PRESET),
                          ["Content/engine/shaders", "Source", f"build/{self.PRESET}/Intermediate/Generated", "build/vcpkg_installed/include"], "저장소 · 빌드 폴더 아래 포함 폴더만")
-        with self.shell.hold_pinned_tree(self.PRESET) as tree:
-            self.assertNotEqual(self.move_main_folder(), self.sha)
-            self.assertEqual((tree / "Source/a.cpp").read_text(encoding="utf-8"), "old\n", "고친 파일도 그 커밋의 글이다")
-            self.assertTrue((tree / "Source/gone.cpp").is_file(), "지운 파일도 있다(메인 작업 폴더를 읽던 tidy 는 여기서 no such file 로 졌다)")
-            self.assertEqual(read_head_commit(tree), self.sha)
-            self.assertFalse((tree / "Content/big/texture.bin").exists(), "컴파일이 읽지 않는 에셋은 풀지 않는다")
-            self.assertTrue((tree / "Content/engine/shaders/shared.hlsli").is_file(), "컴파일 DB 가 포함 폴더로 읽는 Content 폴더는 푼다")
-            self.assertEqual(list_tree_changes(tree), [], "풀지 않은 파일을 지운 것으로 보지 않는다")
-            self.assertEqual(list_changed_files(tree, self.sha), [], "tidy 가 범위를 고르는 git diff 도 그 커밋 그대로다")
-            self.assertEqual(get_main_working_tree(tree), self.main, "컴파일 DB · 캐시 · 기록은 메인 작업 폴더의 것을 쓴다")
-        self.assertFalse(tree.exists(), "나갈 때 지운다")
-        self.assertNotIn(tree.name, run_fixture_git(self.main, "worktree", "list"))
+        generated = write_fixture_file(self.main / f"build/{self.PRESET}/Intermediate/Generated/Reflection/A.gen.h", "one")
+        tree = self.shell.prepare_pinned_tree(self.PRESET)
+        self.assertNotEqual(self.move_main_folder(), self.sha)
+        self.assertEqual((tree / "Source/a.cpp").read_text(encoding="utf-8"), "old\n", "고친 파일도 그 커밋의 글이다")
+        self.assertTrue((tree / "Source/gone.cpp").is_file(), "지운 파일도 있다(메인 작업 폴더를 읽던 tidy 는 여기서 no such file 로 졌다)")
+        self.assertEqual(read_head_commit(tree), self.sha)
+        self.assertFalse((tree / "Content/big/texture.bin").exists(), "컴파일이 읽지 않는 에셋은 풀지 않는다")
+        self.assertTrue((tree / "Content/engine/shaders/shared.hlsli").is_file(), "컴파일 DB 가 포함 폴더로 읽는 Content 폴더는 푼다")
+        write_fixture_file(generated, "two, 다음 빌드")
+        self.assertEqual((tree / generated.relative_to(self.main)).read_text(encoding="utf-8"), "one", "생성 헤더는 사본이라 다음 빌드가 고쳐도 그대로다")
+        self.assertEqual(list_tree_changes(tree), [], "풀지 않은 파일을 지운 것으로 보지 않는다")
+        self.assertEqual(list_changed_files(tree, self.sha), [], "tidy 가 범위를 고르는 git diff 도 그 커밋 그대로다")
+        self.assertEqual(get_main_working_tree(tree), self.main, "컴파일 DB · 캐시 · 기록은 메인 작업 폴더의 것을 쓴다")
+
+    def test_kept_tree_moves_to_the_next_commit_and_mirrors_the_copies(self) -> None:
+        generated = self.main / f"build/{self.PRESET}/Intermediate/Generated"
+        write_fixture_file(generated / "A.gen.h", "one")
+        removed = write_fixture_file(generated / "Gone.gen.h", "gone")
+        tree = self.shell.prepare_pinned_tree(self.PRESET)
+        kept = write_fixture_file(tree / "Source/a.cpp", "앞 실행이 고친 글\n")
+        head = self.move_main_folder()
+        removed.unlink()
+        write_fixture_file(generated / "A.gen.h", "one more")
+        self.assertEqual(prepare_pinned_tree(self.main, head, ["/*"], [f"build/{self.PRESET}/Intermediate/Generated"]), tree, "트리를 남겨 다시 쓴다")
+        self.assertEqual(read_head_commit(tree), head)
+        self.assertEqual(kept.read_text(encoding="utf-8"), "new\n")
+        self.assertFalse((tree / "Source/gone.cpp").exists())
+        self.assertEqual(sorted(path.name for path in (tree / generated.relative_to(self.main)).iterdir()), ["A.gen.h"], "원본에서 없어진 사본은 지운다")
+        self.assertEqual((tree / generated.relative_to(self.main) / "A.gen.h").read_text(encoding="utf-8"), "one more")
 
     def test_leftover_tree_of_a_dead_run_is_replaced(self) -> None:
         tree = find_pinned_tree(self.main)
         write_fixture_file(tree / "junk.txt", "죽은 실행이 남긴 폴더(등록 없음)")
-        with hold_pinned_tree(self.main, self.sha, ["/*"]) as again:
-            self.assertEqual(again, tree)
-            self.assertFalse((tree / "junk.txt").exists())
-            self.assertTrue((tree / "Content/big/texture.bin").is_file(), "고르는 줄이 전부면 전부 푼다")
-        run_fixture_git(self.main, "worktree", "add", "-q", "--detach", str(tree), self.sha)
+        self.assertEqual(prepare_pinned_tree(self.main, self.sha, ["/*"], []), tree)
+        self.assertFalse((tree / "junk.txt").exists())
+        self.assertTrue((tree / "Content/big/texture.bin").is_file(), "고르는 줄이 전부면 전부 푼다")
         shutil.rmtree(tree)   # 폴더만 사라지고 등록이 남았다(임시 폴더 정리)
-        with hold_pinned_tree(self.main, self.sha, ["/*"]):
-            self.assertTrue((tree / "Source/a.cpp").is_file())
-        with self.assertRaises(RuntimeError, msg="없는 커밋으로는 만들지 못한다"), hold_pinned_tree(self.main, "0" * 40, ["/*"]):
-            self.fail("트리를 주었다")
+        prepare_pinned_tree(self.main, self.sha, ["/*"], [])
+        self.assertTrue((tree / "Source/a.cpp").is_file())
+        with self.assertRaises(RuntimeError, msg="없는 커밋으로는 만들지 못한다"):
+            prepare_pinned_tree(self.main, "0" * 40, ["/*"], [])
 
     def test_head_drift_counts_only_stage_inputs(self) -> None:
         """메인 작업 폴더를 그대로 읽는 단계가 끝에서 묻는다. 문서만 바뀐 커밋은 입력이 그대로라 결과가 유효하다."""
@@ -1528,19 +1549,6 @@ class PinnedTreeTest(unittest.TestCase):
         self.assertEqual(find_head_drift(self.main, "periodic", self.sha), "", "입력이 아닌 경로만 바뀌었다")
         head = self.move_main_folder()
         self.assertEqual(self.shell.find_head_drift("periodic"), f"도는 중에 HEAD 가 {head[:10]} 로 옮겨 가 입력 2 개가 바뀌었다(예: Source/a.cpp)")
-
-    def test_generated_digest_follows_content_under_the_preset_folder(self) -> None:
-        """고정하지 못한 생성 헤더가 도는 동안 그대로였나 — 내용이 바뀐 때만 다르다."""
-        generated = write_fixture_file(self.main / f"build/{self.PRESET}/Intermediate/Generated/Reflection/A.gen.h", "one")
-        before = self.shell.read_generated_digest(self.PRESET)
-        write_fixture_file(generated, "one")
-        write_fixture_file(self.main / "build/vcpkg_installed/include/zlib.h", "프리셋 폴더 밖")
-        self.assertEqual(self.shell.read_generated_digest(self.PRESET), before, "같은 내용을 다시 쓴 빌드와 프리셋 폴더 밖은 치지 않는다")
-        write_fixture_file(generated, "two")
-        self.assertNotEqual(self.shell.read_generated_digest(self.PRESET), before)
-        write_fixture_file(generated, "one")
-        write_fixture_file(generated.with_name("B.gen.h"), "")
-        self.assertNotEqual(self.shell.read_generated_digest(self.PRESET), before, "새 파일")
 
     def test_tidy_report_hides_diagnostics_of_files_changed_since(self) -> None:
         """다음 실행의 시작 줄은 지난 tidy 의 진단 가운데 그 커밋 뒤 바뀐 파일의 것을 가린다 — 이미 고친 진단을 다시 알리지 않는다."""

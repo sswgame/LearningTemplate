@@ -40,7 +40,7 @@ from verify.load_budget import (  # noqa: E402
 
 REPO_ROOT = get_project_root()
 TAGS = ["Mesh", "Texture"]
-CONDITION = ("Release", "Windows", "Direct3D 12")
+CONDITION = ("Release", "Windows", "Direct3D 12", "0")
 SCOPE = "GT.Animation.evaluate"
 SCENARIO = LoadScenario("game.testbed.load.characters", "Scenario.testbed.load.characters", (50, 200), (SCOPE,))
 SEGMENT = "kit_shooter"
@@ -63,7 +63,7 @@ HEADER = {
 
 
 def _make_sample(frame: float = 10.0, p95: float = 12.0, allocations: float = 100.0, scope: float = 1.0, calls: float = 50.0, mesh: float = 100.0, texture: float = 10.0,
-                 texture_budget: float = 0.0, slope_bytes: float = 0.0, slope_blocks: float = 0.0, baseline: bool = True, condition: tuple[str, str, str] = CONDITION,
+                 texture_budget: float = 0.0, slope_bytes: float = 0.0, slope_blocks: float = 0.0, baseline: bool = True, condition: tuple[str, str, str, str] = CONDITION,
                  segment: SegmentSample | None = None, mean: float = 10.0, worst: tuple[float, ...] = (14.0, 13.0, 12.0), resident: float = 500.0) -> LoadSample:
     """@p segment 를 주면 구간 `SEGMENT` 의 기록이 있는 표본이다."""
     return LoadSample(condition, frame, p95, mean, worst, resident, allocations, baseline, {SCOPE: ScopeSample(scope, calls)},
@@ -133,13 +133,18 @@ class BudgetRowTest(unittest.TestCase):
             ("스코프 선언이 바뀜", _make_table({SCENARIO.name: {"50": row, "200": {**row, "_scopes": {}}}}), _measure(), [("x200", "예산이", ())]),
             ("태그가 바뀜", _make_table({SCENARIO.name: {"50": row, "200": {**row, "_peakMegabytes": {"Mesh": 100.0}}}}), _measure(), [("x200", "예산이", ())]),
             ("보고 없음", _make_table(), {SCENARIO.name: {50: [_make_sample()]}}, [("x200", "이번", ())]),
-            ("조건 다름", _make_table(measured_on=["Release", "Linux", "Vulkan"]), _measure(), [("x50", "잰", ()), ("x200", "잰", ())]),
-            ("조건 섞임", _make_table(), {SCENARIO.name: {50: [_make_sample(), _make_sample(condition=("Release", "Linux", "Vulkan"))], 200: [_make_sample()]}}, [("x50", "잰", ())]),
+            ("조건 다름", _make_table(measured_on=["Release", "Linux", "Vulkan", "0"]), _measure(), [("예산 조건", "잰", ())]),
+            ("조건 섞임", _make_table(), {SCENARIO.name: {50: [_make_sample(), _make_sample(condition=("Release", "Linux", "Vulkan", "0"))], 200: [_make_sample()]}}, [("x50", "잰", ())]),
             ("선언에 없는 규모", _make_table(), {SCENARIO.name: {**_measure()[SCENARIO.name], 800: [_make_sample()]}}, [("x800", "선언하지", ())]),
         )
         for label, table, measured, want in cases:
             with self.subTest(label):
                 self.assertEqual(_summarize(find_budget_problems(table, [SCENARIO], measured, TAGS)), want)
+
+    def test_changed_instrumentation_is_one_line_not_one_per_row(self) -> None:
+        """계측 판이 다르면 모든 줄의 값이 함께 움직인다 — 줄마다의 초과가 아니라 한 줄이다. 층의 절대 상한은 그대로 본다."""
+        sample = _make_sample(frame=20.0, allocations=200.0, mesh=200.0, condition=(*CONDITION[:3], "1"))
+        self.assertEqual(self.find(_make_table(), sample, sample), [("예산 조건", "잰", ())])
 
     def test_stale_row_and_missing_report(self) -> None:
         table = _make_table()
@@ -433,11 +438,11 @@ class FillTest(unittest.TestCase):
     def test_fill_refuses_mixed_conditions(self) -> None:
         other = LoadScenario("game.testbed.load.other", "Scenario.testbed.load.other", (1,), (SCOPE,))
         table = _make_table({other.name: {"1": make_budget_row(other, _make_sample(), TAGS)}})
-        linux = {SCENARIO.name: {scale: [_make_sample(condition=("Release", "Linux", "Vulkan"))] * 3 for scale in SCENARIO.scales}}
+        linux = {SCENARIO.name: {scale: [_make_sample(condition=("Release", "Linux", "Vulkan", "0"))] * 3 for scale in SCENARIO.scales}}
         with self.assertRaisesRegex(CommandError, "조건이 섞였다"):
             make_filled_table(table, [SCENARIO, other], linux, {}, TAGS, 3)
         filled, _ = make_filled_table(table, [SCENARIO, other], linux, {}, TAGS, 3, remeasure=True)
-        self.assertEqual((filled["_measuredOn"], sorted(filled["_scenarios"])), (["Release", "Linux", "Vulkan"], [SCENARIO.name]), "--all 은 앞 줄 없이 새로 쓴다")
+        self.assertEqual((filled["_measuredOn"], sorted(filled["_scenarios"])), (["Release", "Linux", "Vulkan", "0"], [SCENARIO.name]), "--all 은 앞 줄 없이 새로 쓴다")
 
 
 def _make_report(scale: int, pacing_micro: int = 9000, mesh_bytes: int = 0, tracked: int = 1) -> dict:
@@ -446,7 +451,7 @@ def _make_report(scale: int, pacing_micro: int = 9000, mesh_bytes: int = 0, trac
             for tag, peak in (("Mesh", mesh_bytes), ("Texture", 1024 * 1024))]
     # 같은 이름이 두 줄이면(그룹이 다르다) 호출은 더하고 시간은 긴 쪽이다
     scopes = [{ScopeField._name: SCOPE, ScopeField._p50Micro: 1500, ScopeField._callsPerFrameX10: 10}, {ScopeField._name: SCOPE, ScopeField._p50Micro: 700, ScopeField._callsPerFrameX10: 25}]
-    return {ReportField._build: CONDITION[0], ReportField._platform: CONDITION[1], ReportField._rhiBackend: CONDITION[2], ReportField._scale: scale,
+    return {ReportField._build: CONDITION[0], ReportField._platform: CONDITION[1], ReportField._rhiBackend: CONDITION[2], ReportField._instrumentationVersion: int(CONDITION[3]), ReportField._scale: scale,
             ReportField._allocationTracked: tracked, ReportField._bMemoryBaseline: True, ReportField._pacingMedianMicro: pacing_micro, ReportField._p95FrameMicro: 16650,
             ReportField._microPerFrame: 9500, ReportField._worstFrameMicroList: [40000, 20000], ReportField._peakResidentBytes: 700 * 1024 * 1024,
             ReportField._allocationsPerFrameX10: 1234, ReportField._memoryTags: rows, ReportField._scopes: scopes}
@@ -624,7 +629,7 @@ class RepositoryTableTest(unittest.TestCase):
         self.assertEqual(table["_scenarios"][SCENARIO.name]["50"]["_segments"], {SEGMENT: 8.0})
         self.assertEqual(find_budget_problems(table, [SCENARIO_WITH_SEGMENT], measured, TAGS) + find_online_problems(table, online), [])
         self.assertTrue(make_report_lines(table, [SCENARIO_WITH_SEGMENT], measured))
-        self.assertEqual(len(header["_measuredOn"]), 3, "(빌드, 플랫폼, RHI)")
+        self.assertEqual(len(header["_measuredOn"]), 4, "(빌드, 플랫폼, RHI, 계측 판)")
 
 
 if __name__ == "__main__":
