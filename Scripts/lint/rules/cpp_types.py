@@ -10,7 +10,8 @@ import bisect
 import re
 from typing import Callable, Iterable, Iterator, Mapping
 
-from common.cpp_text import BODY_OPEN, CPP_IDENTIFIER, STATE_ONLY_PROPERTY, find_param_list_end, get_line_of, match_brace, match_paren, strip_code, strip_comments_and_strings
+from common.cpp_text import (BODY_OPEN, CPP_IDENTIFIER, STATE_ONLY_PROPERTY, find_param_list_end, get_line_of, iter_property_list_macros, match_brace, match_paren, strip_code,
+                             strip_comments_and_strings)
 from common.project_paths import is_test_path
 from lint.source_facts import ClassInfo, FunctionDeclaration, collect_classes, collect_free_functions, compute_closure, is_constructor_head
 from lint.lint_rule import get_table_path
@@ -220,14 +221,17 @@ def find_property_ctor_problems(list_constant: Iterable[CtorConstant], classes: 
     return problems
 
 
-def _find_property_defaults_by_class(code: str) -> dict[str, dict[str, str | None]]:
-    """이 파일의 클래스 → PROPERTY 칸의 선언 기본값."""
-    return {info.name: _find_property_defaults(info) for info in collect_classes(code) if info.name}
+def _find_property_defaults_by_class(text: str) -> dict[str, dict[str, str | None]]:
+    """이 파일의 클래스 → PROPERTY 칸의 선언 기본값. @p text 는 지우지 않은 글이다 — 목록 매크로가 낸 칸은 `#define` 을 읽어 편 뒤에 센다."""
+    if "#define" in text and "PROPERTY" in text:
+        for start, end, rows in reversed(list(iter_property_list_macros(text, strip_comments_and_strings(text), 0, len(text)))):
+            text = text[:start] + rows + text[end:]
+    return {info.name: _find_property_defaults(info) for info in collect_classes(strip_code(text)) if info.name}
 
 
-def inspect_property_ctor_constants(relative: str, code: str) -> tuple[list[tuple[int, str]], list[Finding]]:
-    """(이 파일만으로 난 판정, 짝 헤더를 봐야 하는 `.cpp` 의 자리 — `evaluate` 가 판정한다)."""
-    classes = _find_property_defaults_by_class(code)
+def inspect_property_ctor_constants(relative: str, code: str, text: str) -> tuple[list[tuple[int, str]], list[Finding]]:
+    """(이 파일만으로 난 판정, 짝 헤더를 봐야 하는 `.cpp` 의 자리 — `evaluate` 가 판정한다). @p code 는 @p text 의 주석 · 글 · 전처리 줄을 지운 글이다."""
+    classes = _find_property_defaults_by_class(text)
     list_constant = _find_ctor_constants(code, classes)
     list_pending = [(line, f"{name}|{field}|{expression}", PROPERTY_CTOR_PENDING, "") for line, name, field, expression in list_constant
                     if name not in classes and relative.endswith(".cpp")]
@@ -236,7 +240,7 @@ def inspect_property_ctor_constants(relative: str, code: str) -> tuple[list[tupl
 
 def extract_header_property_defaults(relative: str, text: str) -> dict[str, dict[str, str | None]]:
     """헤더 색인(`repo_index`)의 사실 — 클래스 → PROPERTY 칸의 선언 기본값(칸이 있는 클래스만)."""
-    return {name: fields for name, fields in _find_property_defaults_by_class(strip_code(text)).items() if fields}
+    return {name: fields for name, fields in _find_property_defaults_by_class(text).items() if fields}
 
 
 def _public_field_name(statement: str) -> str | None:

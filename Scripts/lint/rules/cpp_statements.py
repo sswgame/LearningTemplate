@@ -859,8 +859,8 @@ class CppStyleRule(LintRule):
         list_finding += [(line, name, DELEGATE_PENDING, "") for line, name in _find_delegate_create_candidates(code, file.path)]
         list_plain += _find_visible_type_auto_problems(code)
         list_plain += _find_not_operator_problems(code)
-        if "PROPERTY" in code or file.path.endswith(".cpp"):
-            list_local, list_pending = inspect_property_ctor_constants(file.path, code)
+        if "PROPERTY" in file.text or file.path.endswith(".cpp"):
+            list_local, list_pending = inspect_property_ctor_constants(file.path, code, file.text)
             list_plain += list_local
             list_finding += list_pending
         list_finding += _find_duration_float_problems(code, file.path, self.duration_float_names)
