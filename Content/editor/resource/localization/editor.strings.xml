@@ -955,7 +955,6 @@
 		</entry>
 		<entry key="EdCommon.DeleteRefusedTitle" source="Delete refused">
 			<origins>
-				<item>Source/Editor/Base/Asset/AssetWriter.cpp</item>
 				<item>Source/Editor/Base/Commands/Asset/EditorAssetFileCommands.cpp</item>
 			</origins>
 		</entry>
@@ -1163,11 +1162,6 @@
 		<entry key="EdCommon.LiveCodingSucceededTitle" source="Live Coding Succeeded">
 			<origins>
 				<item>Source/Editor/Shell/GUI/Model/EditorMenuBarViewModel.cpp</item>
-			</origins>
-		</entry>
-		<entry key="EdCommon.MoveRefusedTitle" source="Move refused">
-			<origins>
-				<item>Source/Editor/Base/Asset/AssetWriter.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.NetMode"
@@ -1671,6 +1665,7 @@
 		<entry key="EdCommon.SaveRefusedTitle" source="Save refused">
 			<origins>
 				<item>Source/Editor/Base/Asset/AssetWriter.cpp</item>
+				<item>Source/Editor/Base/Commands/Scene/EditorSceneFileCommands.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.ScaleSnap" source="Scale snap: scaling jumps in steps of the value on the right.">
@@ -7537,27 +7532,27 @@
 		</entry>
 		<entry key="EditorDestruction.SectionDebris" source="Debris">
 			<origins>
-				<item>Source/Editor/Panels/Asset/Physics/DestructionPreviewPanel.cpp</item>
+				<item>Source/Editor/Panels/Asset/Physics/Model/DestructionPreviewViewModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorDestruction.SectionImpact" source="Impact">
 			<origins>
-				<item>Source/Editor/Panels/Asset/Physics/DestructionPreviewPanel.cpp</item>
+				<item>Source/Editor/Panels/Asset/Physics/Model/DestructionPreviewViewModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorDestruction.SectionLinks" source="Links">
 			<origins>
-				<item>Source/Editor/Panels/Asset/Physics/DestructionPreviewPanel.cpp</item>
+				<item>Source/Editor/Panels/Asset/Physics/Model/DestructionPreviewViewModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorDestruction.SectionMaterial" source="Material">
 			<origins>
-				<item>Source/Editor/Panels/Asset/Physics/DestructionPreviewPanel.cpp</item>
+				<item>Source/Editor/Panels/Asset/Physics/Model/DestructionPreviewViewModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorDestruction.SectionNetwork" source="Network">
 			<origins>
-				<item>Source/Editor/Panels/Asset/Physics/DestructionPreviewPanel.cpp</item>
+				<item>Source/Editor/Panels/Asset/Physics/Model/DestructionPreviewViewModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorDestruction.SectionStrain" source="Strain thresholds">
@@ -8100,12 +8095,12 @@
 		</entry>
 		<entry key="EditorInspector.ApplyToOuterPrefab" source="Save this part's changes to the outer prefab file">
 			<origins>
-				<item>Source/Editor/Panels/Level/Inspector/Model/InspectorViewModel.cpp</item>
+				<item>Source/Editor/Panels/Level/Inspector/InspectorPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorInspector.ApplyToPrefab" source="Save this object's changes to the source prefab file">
 			<origins>
-				<item>Source/Editor/Panels/Level/Inspector/Model/InspectorViewModel.cpp</item>
+				<item>Source/Editor/Panels/Level/Inspector/InspectorPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorInspector.CallFailedArgumentMismatch"
@@ -8339,7 +8334,7 @@
 		</entry>
 		<entry key="EditorInspector.RevertToPrefab" source="Revert this object to the contents of the source prefab file">
 			<origins>
-				<item>Source/Editor/Panels/Level/Inspector/Model/InspectorViewModel.cpp</item>
+				<item>Source/Editor/Panels/Level/Inspector/InspectorPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorInspector.SceneInstance" source="This object is part of another scene placed in this one">
@@ -8392,7 +8387,7 @@
 		<entry key="EditorInspector.UnlinkPrefab"
 		       source="Break the link to the prefab and turn this into a standalone object">
 			<origins>
-				<item>Source/Editor/Panels/Level/Inspector/Model/InspectorViewModel.cpp</item>
+				<item>Source/Editor/Panels/Level/Inspector/InspectorPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorInspector.Unparent" source="Detach from the parent object and move to the scene root">

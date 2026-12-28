@@ -8,6 +8,7 @@
 #include "Editor/Base/Asset/AssetWriter.h"
 
 #include "Engine/Data/Content/ContentHash.h"
+#include "Engine/Text/Localization/LocalizedText.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -74,13 +75,13 @@ SW_TEST_CASE( AssetWriterTest, ReadOnlyFileIsRefusedAndKept )
     SW_REQUIRE_TRUE( FileUtil::setWritable( path, false ).has_value() );
 
     SW_EXPECT_LOG( "AssetWriter.ReadOnly" );
-    SW_EXPECT_TRUE( AssetWriter::warnIfReadOnly( path, "Not saved" ) );
+    SW_EXPECT_TRUE( AssetWriter::warnIfReadOnly( path, SW_LOCKEYREF( "EdCommon", "SaveRefusedTitle" ) ) );
     SW_EXPECT_TRUE( writer.writeText( path, "overwritten" ) == AssetWriteResult::Refused );
     SW_EXPECT_TRUE( FileUtil::isReadOnlyFile( path ) );
     SW_EXPECT_EQUAL( readText( path ), string( "kept" ) );
 
     SW_REQUIRE_TRUE( FileUtil::setWritable( path, true ).has_value() ); // 케이스 폴더 정리가 Windows 에서 읽기 전용 파일을 지우지 못한다
-    SW_EXPECT_FALSE( AssetWriter::warnIfReadOnly( path, "Not saved" ) );
+    SW_EXPECT_FALSE( AssetWriter::warnIfReadOnly( path, SW_LOCKEYREF( "EdCommon", "SaveRefusedTitle" ) ) );
     SW_EXPECT_TRUE( writer.writeText( path, "overwritten" ) == AssetWriteResult::Written );
 }
 

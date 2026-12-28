@@ -369,7 +369,6 @@
 		       text="{target} 을(를) {seconds}초 만에 컴파일하고 다시 불러왔습니다"
 		       sourceHash="46617b93d619f047" />
 		<entry key="EdCommon.LiveCodingSucceededTitle" text="라이브 코딩 성공" sourceHash="019da6611ce3355a" />
-		<entry key="EdCommon.MoveRefusedTitle" text="옮기기 거절" sourceHash="5a46e0768a89b884" />
 		<entry key="EdCommon.NetMode"
 		       text="Net Mode — Standalone 은 에디터 안에서 재생하고, 나머지는 서버와 클라이언트를 따로 띄운다 (Window > Multiplayer)"
 		       sourceHash="d4d5ffb9615b6ca5" />

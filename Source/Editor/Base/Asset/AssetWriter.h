@@ -106,9 +106,9 @@ namespace sw::editor
         /**
          * @brief @p path 에 읽기 전용 파일이 있으면 알림 · 경고 로그를 남기고 true 입니다(부르는 쪽은 아무것도 쓰지 않고 실패한다).
          * @details 쓰기 실패 로그만으로는 "먼저 잠가야 한다" 는 사실이 드러나지 않는다 — 그래서 실패 대신 이유를 알린다.
-         * @param pRefusedTitle 알림 제목이다(저장 · 삭제처럼 막은 동작의 이름 — `SW_LOCKEY( "EdCommon", "SaveRefusedTitle" )`).
+         * @param pRefusedTitleKey 알림 제목의 키다(저장 · 삭제처럼 막은 동작의 이름 — `SW_LOCKEYREF( "EdCommon", "SaveRefusedTitle" )`). 막을 때만 푼다. 명령줄 도구는 에디터 글 표를 읽지 않아, 쓸 때마다 풀면 없는 키 경고가 남는다.
          */
-        [[nodiscard]] static bool warnIfReadOnly( const DiskPath& path, const utf8* pRefusedTitle );
+        [[nodiscard]] static bool warnIfReadOnly( const DiskPath& path, const utf8* pRefusedTitleKey );
 
         /**
          * @brief 새 파일만 만드는 쓰기(다른 이름 저장)가 @p path 를 써도 되는지 봅니다. 그 자리에 파일이 있으면 알림 · 경고 로그를 남기고 false 입니다.
