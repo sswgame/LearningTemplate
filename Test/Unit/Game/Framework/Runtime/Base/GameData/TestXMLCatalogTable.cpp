@@ -410,7 +410,7 @@ SW_TEST_CASE( XMLCatalogTableTest, RelayReportsAFailureTheRowLeftUnreported )
 /**
  * @brief [XMLCatalogTableTest] 칸 선언 옆에 이름을 적은 칸은 표 없이 읽히고, 표 순서에서 손 읽기보다 먼저다. `add` 줄만 센다
  */
-SW_TEST_CASE( XMLCatalogTableTest, FieldsAreReadBeforeHandRows )
+SW_TEST_CASE( XMLCatalogTableTest, FieldRowsAreReadBeforeHandRows )
 {
     XMLDocument                          document;
     const XMLNode                        root = XMLCatalogTableTestUtil::parse( document, R"(<Root><Hand/><Unit/><Note/><Rules/><Section/><Unit/></Root>)" );
