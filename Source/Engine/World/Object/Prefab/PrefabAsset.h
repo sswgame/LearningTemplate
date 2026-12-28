@@ -85,8 +85,9 @@ namespace sw
         /**
          * @brief 쿠킹본의 머리 형식입니다. 상태 뒤에 중첩 인스턴스 노드(부품 경로 `_partPath` · 고정 지역 id `_localID` — 감사 A-2)가 붙는다.
          * @details 다른 판은 읽지 않는다(쿠킹본은 다시 쿠킹한다). 쿠킹 키(`CookReflectionDigest`)가 판을 읽으므로 배치를 바꾸고 판을 올리면 옛 쿠킹본을 다시 쓰지 않는다.
+         *          판 1: 상태의 컴포넌트 핸들이 키 해시 뒤에 지역 id 를 싣는다(`ObjectStateSerializer`).
          */
-        static constexpr FormatDesc kBinFormat{ "SWPF" };
+        static constexpr FormatDesc kBinFormat{ "SWPF", 1 };
 
         /** @brief 로드하지 않은 빈 프리팹으로 만듭니다. */
         PrefabAsset();

@@ -20,6 +20,7 @@
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Content/GlobalAssetPath.h"
 #include "Engine/Data/Serialization/Serializer/ObjectIDRemap.h"
+#include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Rendering/Graphics/Material/MaterialCache.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/World/Object/Component/CameraComponent.h"
@@ -200,8 +201,8 @@ namespace sw
                     if ( PrefabOverrides::collectPartOverrides( placed._loadedOverrideXML, loadedParts ) == false ||
                          prefabs.collectPartOverrides( *pInstance, *pPrefab, &savedIDMap, partOverrides, loadedParts ) == false )
                     {
-                        SW_LOG_ERROR_ID( "Scene.NestedPartOverridesCould", "Nested part overrides of '%#' could not be computed - its parts are saved as the prefab has them", pInstance->getName().c_str() );
-                        continue;
+                        SW_LOG_ERROR_ID( "Scene.NestedPartOverridesCould", "Nested part overrides of '%#' could not be computed - the ones it was loaded with are written back", pInstance->getName().c_str() );
+                        partOverrides = loadedParts;
                     }
                     if ( partOverrides.empty() == false )
                         inoutPartOverrideMap[objectID] = std::move( partOverrides );
@@ -442,8 +443,10 @@ namespace sw
                         SW_LOG_WARNING_ID( "Scene.PrefabInstanceSavedFull", "Prefab instance '%#' is saved with its full state because its overrides could not be computed: %#", outNode._name,
                                            overrides.error() );
                     }
-                    outNode._prefabOverrideXML.clear();
-                    outNode._embeddedXML = state;
+                    // 로드는 전체 상태를 기준으로 삼지만 읽은 덮어쓰기도 원문 그대로 남긴다 — 대상 없는 항목 · 부품 항목은 전체 상태에 없어, 버리면 프리팹이 돌아와도 되살릴 길이 없다
+                    // (유니티 Missing Prefab 도 수정 목록을 들고 있다). 프리팹이 돌아온 뒤의 저장이 살아 있는 값과의 차이로 다시 적는다.
+                    outNode._prefabOverrideXML = prefabIt != prefabSourceMap.end() ? prefabIt->second._loadedOverrideXML : string{};
+                    outNode._embeddedXML       = state;
                 }
                 // 대상 없는 덮어쓰기는 살아 있는 값과의 차이에 나오지 않는다 — 읽은 것에서 다시 얹는다(부품 안의 것은 `collectInstancePartOverrides`).
                 const bool bHasLoadedRecord = bOverridesMade && prefabIt != prefabSourceMap.end();
@@ -453,6 +456,48 @@ namespace sw
                 if ( partIt != inputs._partOverrideMap.end() && PrefabOverrides::appendPartOverrides( outNode._prefabOverrideXML, partIt->second ) == false )
                     SW_LOG_ERROR_ID( "Scene.NestedPartOverridesCould3", "Nested part overrides of '%#' could not be written - its parts are saved as the prefab has them", outNode._name );
                 return outNode._embeddedXML.empty() == false || outNode._prefab.empty() == false;
+            }
+
+            using NodeByFileIDMap = unordered_map<uint64, const SceneDocument::GameObjectNode*>;
+
+            /** @brief 문서의 노드를 파일 id 로 찾는 표입니다. 문서를 빌린다. */
+            static NodeByFileIDMap makeNodeByFileIDMap( const SceneDocument& doc )
+            {
+                NodeByFileIDMap nodeMap;
+                nodeMap.reserve( doc._gameObjectNodes.size() );
+                for ( const SceneDocument::GameObjectNode& node : doc._gameObjectNodes )
+                {
+                    nodeMap.emplace( node._fileID, &node );
+                }
+                return nodeMap;
+            }
+
+            /** @brief 상태를 자기 글로 든 씬 오브젝트(프리팹 · 씬 인스턴스가 아님)입니다. */
+            static bool isPlainStateNode( const SceneDocument::GameObjectNode& node ) { return node._prefab.empty() && node._sceneInstance.empty() && node._embeddedXML.empty() == false; }
+
+            /**
+             * @brief 씬 상속에서 물려받은 노드 @p inoutNode 의 전체 상태를 바탕 상태(@p foundationNode)와 그 위의 차이로 다시 적습니다(Godot 상속 씬이 바뀐 칸만 적는 것과 같다).
+             * @details 전체 상태로 두면 부모를 고쳐도 퍼지지 않고, 부모 파일의 덮어쓰기가 그 위에 한 번 더 얹힌다. @p loadedDeltaXML(읽은 덮어쓰기)의 대상 없는 항목은 살아 있는 값에 없으므로 다시 더한다.
+             *          차이가 말하지 못하는 바뀜(이름 · 빠진 칸)이 있으면 전체 상태로 둔다 — 바탕에 차이를 얹어 살아 있는 상태가 그대로 나올 때만 바꾼다. 읽은 원문 그대로인 노드는 건드리지 않는다.
+             */
+            static void rewriteAsStateDelta( const SceneDocument::GameObjectNode& foundationNode, string_view loadedDeltaXML, SceneDocument::GameObjectNode& inoutNode )
+            {
+                const bool bPlain = isPlainStateNode( foundationNode ) && isPlainStateNode( inoutNode );
+                if ( bPlain == false || inoutNode._instanceOverrideXMLs.empty() == false )
+                    return;
+                string      deltaXML;
+                string      composed;
+                XMLDocument liveDoc;
+                const bool  bExact = PrefabOverrides::computeOverrides( inoutNode._embeddedXML, foundationNode._embeddedXML, deltaXML ).has_value() &&
+                                     PrefabOverrides::makeInstanceState( foundationNode._embeddedXML, deltaXML, {}, composed ) && liveDoc.parse( inoutNode._embeddedXML ) && liveDoc.getRoot().toString() == composed;
+                if ( bExact )
+                    inoutNode._embeddedXML = foundationNode._embeddedXML;
+                else
+                    deltaXML.clear();
+                if ( PrefabOverrides::appendUnusedEntries( deltaXML, inoutNode._embeddedXML, loadedDeltaXML ) == false )
+                    SW_LOG_ERROR_ID( "Scene.UnusedOverridesNotKept", "'%#' 의 대상 없는 덮어쓰기를 다시 적지 못했다", inoutNode._name );
+                if ( deltaXML.empty() == false )
+                    inoutNode._instanceOverrideXMLs.push_back( std::move( deltaXML ) );
             }
 
             /** @brief @p fileID 에 @p mark 비트가 서 있으면 true 입니다. */
@@ -797,6 +842,11 @@ namespace sw
             const auto prefabIt = _prefabSourceMap.find( objectID );
             if ( prefabIt != _prefabSourceMap.end() && _services._pAssetManager != nullptr )
                 (void)SceneInternal::findPrefabBaseState( *_services._pAssetManager, inputs._prefabBaseStateMap, prefabIt->second._path ); // 캐시를 채운다 — 못 만든 원형은 쓰는 쪽이 전체 상태로 적는다
+            // 부품은 저마다 노드로 뜬다. 읽은 부품 덮어쓰기는 기록으로만 싣는다(떠 둔 노드는 부품을 다시 스폰하지 않는다) — 빠지면 다시 올린 뒤의 저장이 대상 없는 부품 항목을 잃는다.
+            vector<PrefabPartOverride> loadedParts;
+            const bool                 bPartsRead = prefabIt != _prefabSourceMap.end() && PrefabOverrides::collectPartOverrides( prefabIt->second._loadedOverrideXML, loadedParts );
+            if ( bPartsRead && loadedParts.empty() == false )
+                inputs._partOverrideMap[objectID] = std::move( loadedParts );
         }
         // 런타임 칸(`RuntimeState`: 볼륨 발동 수 · AI 블랙보드)까지 뜬다. 저작 목적이면 내렸다 올린 셀이 처음 상태로 돌아간다. 파생 칸(`Transient`)은 뜨지 않는다.
         ObjectSaveParams saveParams{ SerializePurpose::Snapshot };
@@ -985,6 +1035,10 @@ namespace sw
         }
         if ( gameObjectNode._fileID != 0 )
             _fileIDTable.set( pGo->getObjectID(), gameObjectNode._fileID );
+        // 떠 둔 노드는 덮어쓰기가 이미 얹힌 상태라 이 목록이 비어 있다 — 레이어를 다시 켜도 처음 읽은 기록이 남는다.
+        const bool bStateDelta = gameObjectNode._instanceAnchorFileID == 0 && gameObjectNode._fileID != 0 && gameObjectNode._instanceOverrideXMLs.empty() == false;
+        if ( bStateDelta && build != NodeBuild::Cell )
+            _loadedStateDeltaMap[gameObjectNode._fileID] = gameObjectNode._instanceOverrideXMLs.front();
         if ( gameObjectNode._sceneInstance.empty() == false )
             _sceneInstanceMap[pGo->getObjectID()] = SceneInstanceAnchor{ gameObjectNode._sceneInstance, gameObjectNode._prefabOverrideXML };
         if ( gameObjectNode._instanceAnchorFileID != 0 )
@@ -1168,6 +1222,90 @@ namespace sw
         return true;
     }
 
+    bool Scene::tryMakeInheritedDocuments( SceneDocument& inoutDoc, SceneDocument& outParent )
+    {
+        // 부모는 같은 직렬화기로 다시 쓴다. 손으로 쓴 부모 글과 비교하면 값이 같아도 모두 다르게 나온다.
+        SceneDocument parentSource{};
+        Scene         parentScene{ "SceneSave.Base", _services };
+        const bool    bParentMade = parentSource.load( AssetID{ inoutDoc._baseScenePath }, SerializeFormat::XML ) && parentScene.instantiateAllDataLayers( parentSource ) && parentScene.serializeToDocument( outParent );
+        if ( bParentMade == false )
+            return false;
+
+        // 바탕 — 부모 사슬에 적힌 상태에서 상태 위의 덮어쓰기를 뺀 것. 부모도 자식처럼 차이를 적은 노드일 수 있다(두 단 넘는 사슬).
+        SceneDocument foundationSource = parentSource;
+        bool          bParentHasDelta  = false;
+        for ( SceneDocument::GameObjectNode& node : foundationSource._gameObjectNodes )
+        {
+            if ( node._instanceAnchorFileID != 0 || node._instanceOverrideXMLs.empty() )
+                continue;
+            node._instanceOverrideXMLs.clear();
+            bParentHasDelta = true;
+        }
+        SceneDocument foundation = outParent;
+        if ( bParentHasDelta )
+        {
+            Scene foundationScene{ "SceneSave.Foundation", _services };
+            if ( foundationScene.instantiateAllDataLayers( foundationSource ) == false || foundationScene.serializeToDocument( foundation ) == false )
+                return false;
+        }
+
+        const SceneInternal::NodeByFileIDMap foundationMap = SceneInternal::makeNodeByFileIDMap( foundation );
+        const SceneInternal::NodeByFileIDMap sourceMap     = SceneInternal::makeNodeByFileIDMap( parentSource );
+        unordered_map<uint64, size_t>        parentIndexMap;
+        for ( size_t nodeIndex = 0; nodeIndex < outParent._gameObjectNodes.size(); ++nodeIndex )
+        {
+            SceneDocument::GameObjectNode& parentNode = outParent._gameObjectNodes[nodeIndex];
+            parentIndexMap.emplace( parentNode._fileID, nodeIndex );
+            const auto foundationIt = foundationMap.find( parentNode._fileID );
+            if ( foundationIt != foundationMap.end() )
+                SceneInternal::rewriteAsStateDelta( *foundationIt->second, parentScene.findLoadedStateDelta( parentNode._fileID ), parentNode );
+        }
+
+        vector<const SceneDocument::GameObjectNode*> documentOnlyList;
+        collectDocumentOnlyNodes( documentOnlyList );
+        unordered_set<uint64> documentOnlySet;
+        for ( const SceneDocument::GameObjectNode* pNode : documentOnlyList )
+        {
+            documentOnlySet.insert( pNode->_fileID );
+        }
+        for ( SceneDocument::GameObjectNode& node : inoutDoc._gameObjectNodes )
+        {
+            const auto foundationIt = foundationMap.find( node._fileID );
+            const auto sourceIt     = sourceMap.find( node._fileID );
+            const auto parentIt     = parentIndexMap.find( node._fileID );
+            const bool bInherited   = foundationIt != foundationMap.end() && sourceIt != sourceMap.end() && parentIt != parentIndexMap.end();
+            if ( bInherited == false )
+                continue; // 자식이 더한 씬 오브젝트다
+            SceneDocument::GameObjectNode&       parentNode = outParent._gameObjectNodes[parentIt->second];
+            const SceneDocument::GameObjectNode& sourceNode = *sourceIt->second;
+            if ( ContainerUtil::contains( documentOnlySet, node._fileID ) == false )
+            {
+                SceneInternal::rewriteAsStateDelta( *foundationIt->second, findLoadedStateDelta( node._fileID ), node );
+            }
+            else if ( node._embeddedXML == sourceNode._embeddedXML )
+            {
+                // 짓지 않아 읽은 원문 그대로인 노드는 부모의 원문과 견준다. 부모를 다시 쓴 글과 견주면 물려받기만 한 것도 달라 보인다.
+                const bool bSameOverrides = node._prefabOverrideXML == sourceNode._prefabOverrideXML && node._instanceOverrideXMLs == sourceNode._instanceOverrideXMLs;
+                node._embeddedXML         = parentNode._embeddedXML;
+                if ( bSameOverrides )
+                {
+                    node._prefabOverrideXML    = parentNode._prefabOverrideXML;
+                    node._instanceOverrideXMLs = parentNode._instanceOverrideXMLs;
+                }
+            }
+            // 상태가 갈린 노드는 부모 파일에 적힌 덮어쓰기 원문이 이 상태 위에 얹힌다 — 그 원문과 견줘야 물려받을지 · 비울지를 바르게 적는다.
+            if ( node._embeddedXML != parentNode._embeddedXML )
+                parentNode._instanceOverrideXMLs = sourceNode._instanceOverrideXMLs;
+        }
+        return true;
+    }
+
+    string_view Scene::findLoadedStateDelta( uint64 fileID ) const
+    {
+        const auto deltaIt = _loadedStateDeltaMap.find( fileID );
+        return deltaIt != _loadedStateDeltaMap.end() ? string_view{ deltaIt->second } : string_view{};
+    }
+
     void Scene::collectDocumentOnlyNodes( vector<const SceneDocument::GameObjectNode*>& outNodes ) const
     {
         outNodes.clear();
@@ -1321,7 +1459,7 @@ namespace sw
                 continue;
             InnerScene* const pInner = findInnerScene( instanceIt->second._scenePath );
             if ( pInner == nullptr )
-                continue; // 내부 씬을 읽지 못했다 — 로더가 알렸다. 비교할 기준이 없다
+                continue; // 내부 씬을 읽지 못했다 — 로더가 알렸다. 비교할 기준이 없어 앵커가 읽은 것을 아래에서 통째로 다시 적는다
             const auto innerNodeIt = ContainerUtil::find( pInner->_nodeByPath, relativePath );
             if ( innerNodeIt == pInner->_nodeByPath.end() )
                 continue; // 내부 씬에서 사라졌다 — 로드가 이미 경고했다
@@ -1329,7 +1467,10 @@ namespace sw
             const auto                           innerObjectIt = pInner->_objectIDByFileID.find( innerNode._fileID );
             const GameObject*                    pInnerObject  = innerObjectIt != pInner->_objectIDByFileID.end() ? pInner->_pScene->getObjectManager()->findGameObjectByID( innerObjectIt->second ) : nullptr;
             if ( pInnerObject == nullptr )
+            {
+                addPart( member._partPath, member._loadedOverrideXML ); // 내부 씬이 이 오브젝트를 짓지 못했다(프리팹 없음 — 짓기가 알렸다). 견줄 기준이 없으니 읽은 것을 지킨다
                 continue;
+            }
 
             // 멤버 이름의 앞머리(맨 위 앵커 이름)를 떼고, 앵커에 붙은 것은 적지 않는다 — 둘 다 내부 씬의 상태에 없는 것이다.
             const GameObject*                        pTopAnchor = _objectManager->findGameObjectByID( topAnchorIt->second );
@@ -1369,8 +1510,9 @@ namespace sw
                                                                                   : PrefabOverrides::computeOverrides( *memberState, *innerState, overrideXML );
             if ( overrides.has_value() == false )
             {
-                SW_LOG_WARNING_ID( "Scene.InstanceMemberNotDiffed", "Scene instance member '%#' could not be compared with its scene - its changes are not saved: %#", pMember->getName().c_str(),
-                                   overrides.error() );
+                SW_LOG_WARNING_ID( "Scene.InstanceMemberNotDiffed", "Scene instance member '%#' could not be compared with its scene - the overrides it was loaded with are written back, its later changes are not saved: %#",
+                                   pMember->getName().c_str(), overrides.error() );
+                addPart( member._partPath, member._loadedOverrideXML );
                 continue;
             }
             // 대상이 없는 항목은 살아 있는 값에 없다 — 읽은 것에서 다시 얹는다.
@@ -1399,8 +1541,13 @@ namespace sw
                 continue;
             const InnerScene* const    pInner = findInnerScene( instance._scenePath );
             vector<PrefabPartOverride> loadedParts;
-            if ( pInner == nullptr || PrefabOverrides::collectPartOverrides( instance._loadedOverrideXML, loadedParts ) == false )
-                continue; // 둘 다 로드가 알린 것이다
+            if ( PrefabOverrides::collectPartOverrides( instance._loadedOverrideXML, loadedParts ) == false )
+                continue; // 로드가 알린 것이다
+            if ( pInner == nullptr )
+            {
+                outAnchorPartMap[anchorFileIt->second] = std::move( loadedParts ); // 멤버마다의 차이를 만들지 못했다 — 읽은 것 전체가 이 앵커의 몫이다
+                continue;
+            }
             for ( PrefabPartOverride& loaded : loadedParts )
             {
                 if ( ContainerUtil::contains( pInner->_nodeByPath, loaded._partPath ) == false )
@@ -1634,6 +1781,7 @@ namespace sw
         _fileIDTable.clear();
         _unresolvedGameObjects.clear();
         _stateHeldNodeMap.clear();
+        _loadedStateDeltaMap.clear();
         vector<GameObject*> gameObjects;
         _objectManager->getAllGameObjects( SceneIterationKey{}, gameObjects );
         for ( GameObject* pGameObject : gameObjects )
@@ -1885,6 +2033,7 @@ namespace sw
         snapshot._fileIDTable           = _fileIDTable;
         snapshot._unresolvedGameObjects = _unresolvedGameObjects;
         snapshot._stateHeldNodeMap      = _stateHeldNodeMap;
+        snapshot._loadedStateDeltaMap   = _loadedStateDeltaMap;
         snapshot._dataLayers            = _objectManager->getSubsystem<SceneDataLayerSubsystem>().captureState();
         snapshot._subLevels             = _objectManager->getSubsystem<SceneSubLevelSubsystem>().captureState();
         snapshot._worldOrigin           = getWorldOrigin();
@@ -1901,6 +2050,7 @@ namespace sw
         _fileIDTable           = std::move( snapshot._fileIDTable );
         _unresolvedGameObjects = std::move( snapshot._unresolvedGameObjects );
         _stateHeldNodeMap      = std::move( snapshot._stateHeldNodeMap );
+        _loadedStateDeltaMap   = std::move( snapshot._loadedStateDeltaMap );
         restoreWorldOrigin( snapshot._worldOrigin ); // 오브젝트는 찍은 때의 자리(그 원점 기준)로 돌아온다
         _objectManager->getSubsystem<SceneDataLayerSubsystem>().restoreState( *this, _sceneSettings, std::move( snapshot._dataLayers ) );
         _objectManager->getSubsystem<SceneSubLevelSubsystem>().restoreState( *this, std::move( snapshot._subLevels ) );

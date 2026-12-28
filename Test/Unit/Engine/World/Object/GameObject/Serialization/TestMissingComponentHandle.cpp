@@ -1,6 +1,7 @@
 // ObjectStateSerializerTest — 모르는 타입(MissingComponent)을 가리키는 컴포넌트 핸들이 로드 · 저장 왕복에서 사라지지 않는다(nogpu).
 #include "pch.h"
 
+#include "Core/Log/Logger.h"
 #include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/String/StringUtil.h"
 
@@ -274,6 +275,76 @@ SW_TEST_CASE( ObjectStateSerializerTest, DuplicateComponentLocalIDIsRefused )
 
     // 같은 글에서 겹친 원소만 빼면 읽힌다 — 거절한 까닭이 겹친 id 하나다.
     SW_EXPECT_TRUE( ObjectStateSerializer::load( pLoaded, *savedState, SerializeFormat::XML, ObjectLoadContext{ SerializePurpose::Authoring } ) );
+}
+
+/**
+ * @brief [ObjectStateSerializerTest] 풀지 못한 핸들의 키 글이 바이너리(세이브)를 지나 다른 실행에서도 남는다 — 그 뒤의 글 저장이 해시의 숫자가 아니라 `#<16진>` 을 적는다
+ * @details 다른 `GameObjectManager` 가 다른 실행이다(키 글 기억은 매니저마다 따로다). 변이: 바이너리가 지역 id 를 싣지 않으면 `_target="0:<숫자>"` 가 되어 대상이 돌아와도 파일을 읽는 사람 · 린트가 키를 알 수 없다.
+ */
+SW_TEST_CASE( ObjectStateSerializerTest, UnresolvedHandleKeyTextSurvivesBinary )
+{
+    SW_EXPECT_LOG( "Object.HandleTargetGone" );
+    GameObjectManager manager;
+    GameObject*       pObject = createHolderObject( manager );
+    SW_REQUIRE_NOT_NULL( pObject );
+    ObjectSaveParams fileParams{ SerializePurpose::Authoring };
+    fileParams._bOmitExternalParent   = SW_TRUE;
+    const expected<string> savedState = ObjectStateSerializer::save( pObject, SerializeFormat::XML, fileParams );
+    SW_REQUIRE_TRUE( savedState.has_value() );
+    const uint64                             targetID = pObject->getComponent<HandleTargetTestComponent>()->getStoredLocalID();
+    StringBuilder<constant::buffer::kMax128> savedAttribute;
+    savedAttribute.appendFormat( "_localID=\"%#\"", targetID );
+    StringBuilder<constant::buffer::kMax128> changedAttribute;
+    changedAttribute.appendFormat( "_localID=\"%#\"", targetID + 1 );
+    const string changed = StringUtil::replace( *savedState, savedAttribute.view(), changedAttribute.view() );
+    SW_REQUIRE_TRUE( ObjectStateSerializer::load( pObject, changed, SerializeFormat::XML, ObjectLoadContext{ SerializePurpose::Authoring } ) );
+
+    vector<uint8> bytes;
+    SW_REQUIRE_TRUE( ObjectStateSerializer::save( pObject, bytes, ObjectSaveParams{ SerializePurpose::SaveGame } ) );
+    GameObjectManager otherManager;
+    GameObject*       pOther = otherManager.createGameObject( hashed_string( "Holder" ) );
+    SW_REQUIRE_NOT_NULL( pOther );
+    SW_REQUIRE_TRUE( ObjectStateSerializer::load( pOther, bytes.data(), bytes.size(), ObjectLoadContext{ SerializePurpose::SaveGame } ) != 0 );
+    const expected<string> resavedState = ObjectStateSerializer::save( pOther, SerializeFormat::XML, fileParams );
+    SW_REQUIRE_TRUE( resavedState.has_value() );
+    StringBuilder<constant::buffer::kMax128> keptHandle;
+    keptHandle.appendFormat( "_target=\"0:%#\"", ComponentStableKey::formatKey( targetID ) );
+    SW_EXPECT_TRUE( resavedState->find( keptHandle.c_str() ) != string::npos );
+}
+
+/** @brief [ObjectStateSerializerTest] 로드를 실패시키지 않는 상태 오류(모르는 타입 · 옛 순번 부착 키)도 어느 파일의 것인지 적는다 */
+SW_TEST_CASE( ObjectStateSerializerTest, NonFatalStateLogsNameTheFile )
+{
+    SW_EXPECT_LOG( "ObjectStateSerializer.ComponentUnknownTypeKept" );
+    SW_EXPECT_LOG( "ObjectStateSerializer.AttachKeyNotKeyed" );
+    constexpr const utf8* kSourceName = "broken.scene.xml";
+    mutex                 lineMutex;
+    vector<string>        lines;
+    Subscription          subscription = Logger::registerGlobalListener( SW_DELEGATE_LAMBDA( LogWrittenDelegate, [&lineMutex, &lines]( const LogEntry& entry )
+    {
+        if ( StringUtil::contains( entry._message, "(source: " ) == false )
+            return;
+        ScopedLock<mutex> lock{ lineMutex };
+        lines.push_back( entry._message );
+    } ) );
+
+    GameObjectManager manager;
+    GameObject*       pObject = manager.createGameObject( hashed_string( "Broken" ) );
+    SW_REQUIRE_NOT_NULL( pObject );
+    ObjectLoadContext context{ SerializePurpose::Authoring };
+    context._sourceName = kSourceName;
+    SW_EXPECT_TRUE( ObjectStateSerializer::load( pObject,
+                                                 "<GameObject _schemaVersion=\"0\" _name=\"Broken\" _bActive=\"true\"><_components><SceneComponent _localID=\"1\" /><SceneComponent _localID=\"2\" _attachComponent=\"SceneComponent#0\" />"
+                                                 "<GoneTypeComponent _localID=\"3\" /></_components></GameObject>",
+                                                 SerializeFormat::XML, context ) );
+    subscription.reset();
+
+    ScopedLock<mutex> lock{ lineMutex };
+    SW_EXPECT_EQUAL( size_t{ 2 }, lines.size() );
+    for ( const string& line : lines )
+    {
+        SW_EXPECT_TRUE_MSG( StringUtil::contains( line, kSourceName ), line.c_str() );
+    }
 }
 
 SW_TEST_FILE_END()

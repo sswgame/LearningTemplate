@@ -58,6 +58,7 @@ namespace sw
             // 셀 색인의 구간 뒤에 그 조각의 HLOD 대리 파일 id(`StreamingCell::_hlodFileID`, 0 이면 없음)가 온다.
             // 그 뒤에 조각 내용의 XZ 경계(`StreamingCell::_contentBounds`, 최소 x · z · 최대 x · z — 빈 경계면 최소가 최대보다 크다)가 온다.
             // 그 뒤에 조각 씬 오브젝트의 파일 id 목록(`StreamingCell::_fileIDs`, 수 · id 마다 8바이트)이 온다.
+            // 바이너리 상태의 컴포넌트 핸들은 키 해시 뒤에 지역 id 를 싣는다(판 2, `ObjectStateSerializer`).
             // 판은 `SceneDocument::kBinFormat` 이다(쿠킹 키가 판을 읽는다).
             // 고정 머리: 매직 · 판 · 머리 길이 · 내용 길이.
             static constexpr uint64 kFixedHeadBytes = 2u * sizeof( uint32 ) + 2u * sizeof( uint64 );
@@ -292,7 +293,7 @@ namespace sw
         };
     } // namespace
 
-    const FormatDesc SceneDocument::kBinFormat{ "SWSC", 1 };
+    const FormatDesc SceneDocument::kBinFormat{ "SWSC", 2 };
 
     SW_ASSET_TYPE( Scene, SceneDocument::kAssetType );
     SW_DATA_INHERITANCE_SCHEMA( Scene, &SceneDocumentInternal::makeInheritanceSchema );
@@ -657,10 +658,13 @@ namespace sw
             }
             XMLNode gameObjectElement = gameObjectElements.appendChild( SceneDocumentInternal::kNode );
             XMLFields::writeProperties( gameObjectElement, GameObjectParams{ gameObjectNode._fileID, gameObjectNode._name, AssetRef<PrefabAsset>{ gameObjectNode._prefab }, AssetRef<SceneDocument>{ gameObjectNode._sceneInstance }, StringUtil::join( gameObjectNode._dataLayers, "," ) } );
-            if ( gameObjectNode._prefabOverrideXML.empty() == false )
+            // 상태 위의 차이는 읽을 때 인스턴스 덮어쓰기 목록으로 옮겼다(`readGameObjectNode` 의 `bStateDelta`). 파일에서는 같은 원소다 — 빠지면 짓지 않은 레이어의 노드를 다시 쓸 때 차이가 사라진다.
+            const bool    bStateDelta = gameObjectNode._prefabOverrideXML.empty() && gameObjectNode._instanceOverrideXMLs.empty() == false;
+            const string& overrideXML = bStateDelta ? gameObjectNode._instanceOverrideXMLs.front() : gameObjectNode._prefabOverrideXML;
+            if ( overrideXML.empty() == false )
             {
                 XMLDocument overrideDoc;
-                if ( overrideDoc.parse( gameObjectNode._prefabOverrideXML ) )
+                if ( overrideDoc.parse( overrideXML ) )
                     gameObjectElement.appendClone( overrideDoc.getRoot() );
                 else
                     SW_LOG_ERROR_ID( "SceneDocument.GameObjectPrefabOverridesNot", "Entity '%#' has prefab overrides that are not XML - they are not written", gameObjectNode._name );

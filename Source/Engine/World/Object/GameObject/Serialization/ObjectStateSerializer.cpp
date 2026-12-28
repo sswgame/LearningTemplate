@@ -119,6 +119,9 @@ namespace sw
                 return bLoaded;
             }
 
+            /** @brief 로드를 멈추지 않는 로그에 적을 출처 글입니다. 파일에서 오지 않은 상태(되돌리기 · 복제 · 세이브)는 "memory" 입니다. */
+            static string_view getSourceLabel( string_view sourceName ) { return sourceName.empty() ? string_view{ "memory" } : sourceName; }
+
             /**
              * @brief 다시 읽기 전에 다른 오브젝트의 자식 연결을 기록합니다.
              * @details 제자리에서 다시 읽으면(되돌리기, 다시 하기, 프리팹으로 되돌리기, 플레이 종료 복원) 컴포넌트를 모두 지우고 새로
@@ -219,8 +222,9 @@ namespace sw
 
             /**
              * @brief 모르는 타입의 컴포넌트 원문을 `MissingComponent` 에 보관합니다. 건너뛰면 그대로 저장할 때 그 값이 영영 사라집니다.
+             * @param sourceName 상태가 온 파일(`ObjectLoadContext::_sourceName`)입니다. 이 오류는 로드를 멈추지 않아 `reportSourceOnFailure` 를 지나지 않는다 — 여기서 적는다.
              */
-            static bool keepMissingComponent( void* pOuter, const SerializeContext::OpaqueElementView& element )
+            static bool keepMissingComponent( void* pOuter, const SerializeContext::OpaqueElementView& element, string_view sourceName )
             {
                 GameObject* pGameObject = static_cast<GameObject*>( pOuter );
                 if ( pGameObject == nullptr )
@@ -236,12 +240,12 @@ namespace sw
                 const TypeInfo* pKnownType = engine::isEveryEngineSubsystemBound() ? engine::getSubsystem<TypeRegistry>().findType( hashed_string( element._typeName ) ) : nullptr;
                 if ( pKnownType != nullptr )
                 {
-                    SW_LOG_ERROR_ID( "ObjectStateSerializer.ComponentNotPlaceable", "'%#' has a component '%#' that data cannot place (not placeable or abstract - code spawns it) - not created, kept as MissingComponent",
-                                     pGameObject->getName().c_str(), element._typeName );
+                    SW_LOG_ERROR_ID( "ObjectStateSerializer.ComponentNotPlaceable", "'%#' has a component '%#' that data cannot place (not placeable or abstract - code spawns it) - not created, kept as MissingComponent (source: %#)",
+                                     pGameObject->getName().c_str(), element._typeName, getSourceLabel( sourceName ) );
                     return true;
                 }
-                SW_LOG_WARNING_ID( "ObjectStateSerializer.ComponentUnknownTypeKept", "'%#' has a component of unknown type '%#' - kept as MissingComponent, saving writes its data back unchanged",
-                                   pGameObject->getName().c_str(), element._typeName );
+                SW_LOG_WARNING_ID( "ObjectStateSerializer.ComponentUnknownTypeKept", "'%#' has a component of unknown type '%#' - kept as MissingComponent, saving writes its data back unchanged (source: %#)",
+                                   pGameObject->getName().c_str(), element._typeName, getSourceLabel( sourceName ) );
                 return true;
             }
 
@@ -272,28 +276,34 @@ namespace sw
             }
 
             /**
-             * @brief 오브젝트 상태를 읽고 쓰는 문맥입니다. 컴포넌트 핸들 텍스트 처리기는 여기서 한 번만 등록합니다.
-             * @details 읽기는 두 형태(숫자 · 키)를 읽는 처리기이고, 쓰기는 @p componentTextWriter 입니다. 읽기 경로는 런타임 글
-             *          (`ReferenceWriter::writeRuntimeComponentText`)을, 쓰기 경로는 `GameObjectWriteContext` 가 저장 형태를 고르는 쓰기를 넘깁니다.
-             * @param pOutKeyTexts 읽은 키 글을 해시와 함께 모을 표입니다(`readComponentHandleText`). 쓰기 경로는 읽지 않으므로 nullptr 입니다.
+             * @brief 오브젝트 상태를 읽고 쓰는 문맥입니다. 컴포넌트 핸들 처리기(텍스트 · 바이너리)는 여기서 한 번만 등록합니다.
+             * @details 읽기는 두 형태(런타임 id · 키)를 읽는 처리기이고, 쓰기는 @p componentTextWriter · @p componentBinaryWriter 입니다. 읽기 경로는 런타임 글
+             *          (`ReferenceWriter::writeRuntimeComponentText`)과 빈 바이너리 쓰기를, 쓰기 경로는 `GameObjectWriteContext` 가 저장 형태를 고르는 쓰기를 넘깁니다.
+             * @param pOutKeyTexts 읽은 키 글을 해시와 함께 모을 표입니다(`readComponentHandleText` · `readComponentHandleBinary`). 쓰기 경로는 읽지 않으므로 nullptr 입니다.
+             * @param sourceName 읽는 상태가 온 파일입니다(`keepMissingComponent`). 문맥보다 오래 살아야 합니다.
              */
             static SerializeContext makeGameObjectContext( GameObject* pGameObject, SerializePurpose purpose, const SerializeContext::TextWriteFunction& componentTextWriter,
-                                                           ObjectStateBatch::ComponentKeyTextMap* pOutKeyTexts )
+                                                           const SerializeContext::BinaryWriteFunction& componentBinaryWriter, ObjectStateBatch::ComponentKeyTextMap* pOutKeyTexts, string_view sourceName )
             {
                 SerializeContext serializeContext = SerializeContext::deriveFromDefault( purpose );
                 serializeContext.setOuterInstance( pGameObject );
                 serializeContext.setOwnedPointerFactory( &createOwnedComponent );
                 serializeContext.setRuntimeTypeInfoFn( &findSavedTypeInfo );
-                serializeContext.setOpaqueElementHandlers( &keepMissingComponent, &tryGetMissingComponentElement );
+                serializeContext.setOpaqueElementHandlers( SW_DELEGATE_LAMBDA( SerializeContext::OpaqueElementKeepFunction, [sourceName]( void* pOuter, const SerializeContext::OpaqueElementView& element )
+                { return keepMissingComponent( pOuter, element, sourceName ); } ),
+                                                           &tryGetMissingComponentElement );
                 // 현재 타입에 없는 필드는 건너뛰고 읽는다. 세 형식이 같은 규칙이다. 바이너리가 실패하면 컴포넌트 PROPERTY 하나를 지웠을 때 그
                 // 컴포넌트를 가진 모든 오브젝트의 세이브와 플레이 스냅샷(핫 리로드 뒤 Stop)을 읽지 못한다. 오브젝트 자기 필드도 같다. 바이너리의
                 // 버전 붙은 읽기가 이 값을 같은 버전의 orphan 정책으로 읽는다(`SchemaOrphanPolicy::Ignore`). 버전이 다른 상태는 그래도 거절한다.
                 // 버린 필드는 세 형식이 같이 지나는 `SchemaReadUtil::finishVersionedRead` 이 이름과 함께 로드마다 한 번 알린다. 텍스트 저작 로드(`load`)는 엄격 읽기라 모르는 칸이면 거절한다.
                 serializeContext.setAllowUnknownProperties( true );
-                // 컴포넌트 핸들 텍스트는 두 형태를 읽는다(숫자 런타임 id, 파일 형태의 키). 바이너리는 같은 16 바이트다.
+                // 컴포넌트 핸들은 두 형태를 읽는다(런타임 id, 파일 형태의 키). 바이너리 쓰기를 비우면 기본 처리기가 쓰인다.
                 serializeContext.registerTextHandler( getComponentHandleTypeName(), componentTextWriter,
                                                       SW_DELEGATE_LAMBDA( SerializeContext::TextReadFunction, [pOutKeyTexts]( void* pPointer, string_view text )
                 { return readComponentHandleText( pPointer, text, pOutKeyTexts ); } ) );
+                serializeContext.registerBinaryHandler( getComponentHandleTypeName(), componentBinaryWriter,
+                                                        SW_DELEGATE_LAMBDA( SerializeContext::BinaryReadFunction, [pOutKeyTexts]( void* pPointer, const uint8* pData, size_t size, size_t& offset )
+                { return readComponentHandleBinary( pPointer, pData, size, offset, pOutKeyTexts ); } ) );
                 return serializeContext;
             }
 
@@ -413,6 +423,32 @@ namespace sw
             }
 
             /**
+             * @brief 컴포넌트 핸들 바이너리(`ReferenceWriter::writeComponentBinary` 의 짝)를 읽습니다. 핸들 16 바이트이고, 컴포넌트 자리가 키 해시면 키의 지역 id 8 바이트가 뒤따릅니다.
+             * @details 키 글은 @p pOutKeyTexts 에 남긴다(글 읽기와 같은 몫). 해시만 실으면 다른 실행에서 읽어 풀지 못한 참조를 글로 저장할 때 `#<16진>` 을 되살릴 길이 없다.
+             */
+            [[nodiscard]] static bool readComponentHandleBinary( void* pPointer, const uint8* pData, size_t size, size_t& offset, ObjectStateBatch::ComponentKeyTextMap* pOutKeyTexts )
+            {
+                if ( offset > size )
+                    return false;
+                ByteReader            reader( pData + offset, size - offset );
+                const ComponentHandle handle  = reader.readPod<ComponentHandle>();
+                const uint64          localID = isComponentKeyHash( handle.getComponentID() ) ? reader.readPod<uint64>() : 0;
+                if ( reader.hasFailed() )
+                    return false;
+                if ( localID != 0 )
+                {
+                    string key = ComponentStableKey::formatKey( localID );
+                    if ( hashComponentKey( key ) != handle.getComponentID() )
+                        return false; // 해시와 지역 id 가 다른 컴포넌트를 말한다 — 깨진 바이트다
+                    if ( pOutKeyTexts != nullptr )
+                        pOutKeyTexts->emplace( handle.getComponentID(), std::move( key ) );
+                }
+                *static_cast<ComponentHandle*>( pPointer ) = handle;
+                offset += reader.getOffset();
+                return true;
+            }
+
+            /**
              * @brief 저장할 때 `GameObjectHandle` 값을 저장할 id 로 바꿔 쓰는 텍스트와 바이너리 처리기입니다. 부착과 같은 규칙입니다(`ObjectSaveParams::getSavedObjectID`).
              * @details 세 형식이 모두 이 처리기를 거친다. 런타임 id 를 그대로 적으면 씬 파일을 다시 열 때 같은 값을 받은 다른 오브젝트를 가리킬 수 있다.
              *          핸들은 내장 타입이라 기본 컨텍스트에 8 바이트 바이너리 처리기가 있다. 텍스트 처리기만 바꾸면 바이너리(쿠킹한 씬, 세이브)는 런타임
@@ -448,7 +484,7 @@ namespace sw
                 struct ComponentReference
                 {
                     uint64 _objectID{ 0 }; ///< 0 이면 이 오브젝트 자신(부착의 "소유자 필드가 비면 자기 자신" 과 같은 규칙)
-                    string _key{};         ///< 키 글이다. 풀지 못해 남긴 참조인데 글을 모르면(바이너리에서 읽음) 비어 있다
+                    string _key{};         ///< 키 글이다. 풀지 못해 남긴 참조인데 글을 모르면(숫자 글로만 적힌 옛 파일) 비어 있다
                     uint64 _keyHash{ 0 };  ///< `hashComponentKey( _key )` 다. 바이너리가 이 값을 적는다
                 };
 
@@ -456,7 +492,7 @@ namespace sw
                  * @brief @p pValue 의 컴포넌트 핸들이 가리키는 컴포넌트를 파일 형태로 바꿉니다.
                  * @details 대상이 없거나(사라졌거나 비었거나), 이 파일에 없는 다른 오브젝트의 컴포넌트면 "대상 없음" 입니다. 프리팹은 바깥 오브젝트를 적지 않습니다.
                  *          핸들이 키 해시를 그대로 들고 있으면 대상 오브젝트에 그 키의 컴포넌트가 없어 로드가 풀지 못하고 남긴 참조다(`ObjectStateBatch::resolveComponentReference`).
-                 *          키 글은 매니저가 기억한다(`GameObjectManager::rememberComponentKey`). 다른 실행의 바이트에서 읽었으면 대상의 `MissingComponent` 가 싣고 온 것을 쓴다.
+                 *          키 글은 글과 바이트가 모두 싣고 와 매니저가 기억한다(`GameObjectManager::rememberComponentKey`).
                  *          비우면 모듈이 안 뜨거나 대상의 지역 id 가 바뀐 채 저장할 때 참조가 사라진다.
                  */
                 ComponentReference computeComponentReference( const void* pValue ) const
@@ -473,9 +509,7 @@ namespace sw
                         pTargetObject = pManager->findGameObjectByID( handle.objectID() );
                         if ( pTargetObject == nullptr )
                             return reference;
-                        reference._key = string{ pManager->findComponentKey( handle.getComponentID() ) };
-                        if ( reference._key.empty() )
-                            reference._key = findKeptComponentKey( *pTargetObject, handle.getComponentID() );
+                        reference._key     = string{ pManager->findComponentKey( handle.getComponentID() ) };
                         reference._keyHash = handle.getComponentID();
                     }
                     else
@@ -499,21 +533,6 @@ namespace sw
                     return reference;
                 }
 
-                /** @brief @p targetObject 의 `MissingComponent` 가 맡은 참조 키 가운데 해시가 @p keyHash 인 글입니다. 없으면 빈 글입니다. */
-                static string findKeptComponentKey( const GameObject& targetObject, uint64 keyHash )
-                {
-                    string found;
-                    targetObject.forEachComponentOfType<MissingComponent>( [&]( const MissingComponent* pMissing )
-                    {
-                        for ( const string& key : pMissing->getReferencedKeys() )
-                        {
-                            if ( found.empty() && hashComponentKey( key ) == keyHash )
-                                found = key;
-                        }
-                    } );
-                    return found;
-                }
-
                 string writeComponent( const void* pValue ) const
                 {
                     if ( writesFileForm() == false )
@@ -521,7 +540,7 @@ namespace sw
                     const ComponentReference reference = computeComponentReference( pValue );
                     if ( reference._keyHash == 0 )
                         return string{ "0:0" };
-                    // 키 글을 모르는 남긴 참조(다른 실행의 바이너리에서만 읽음)는 해시를 숫자로 적는다. 읽기가 표지 비트로 키 해시임을 알아봐 같은 값으로 돌아온다 — 값을 잃지 않는다.
+                    // 키 글을 모르는 남긴 참조(예전 저장이 해시를 숫자로 적은 파일)는 해시를 숫자로 적는다. 읽기가 표지 비트로 키 해시임을 알아봐 같은 값으로 돌아온다 — 값을 잃지 않는다.
                     StringBuilder<constant::buffer::kMax128> builder;
                     if ( reference._key.empty() )
                         builder.appendFormat( "%#:%#", reference._objectID, reference._keyHash );
@@ -530,16 +549,28 @@ namespace sw
                     return builder.toString();
                 }
 
-                /** @brief 기본 바이너리 처리기와 같은 형태(핸들 하나, 16 바이트)로 씁니다. 파일 형태에서는 컴포넌트 자리에 키 해시가 들어갑니다. */
+                /**
+                 * @brief 핸들 하나(16 바이트)를 쓰고, 컴포넌트 자리가 키 해시면 키의 지역 id(8 바이트, 모르면 0)를 이어 씁니다. 읽기는 `readComponentHandleBinary` 입니다.
+                 * @details 런타임 형태로 쓰는 스냅샷도 풀지 못해 남긴 참조는 키 해시를 든다 — 표지 비트 하나로 갈리므로 같은 길이다.
+                 */
                 void writeComponentBinary( const void* pValue, vector<uint8>& outBuffers ) const
                 {
                     ComponentHandle written = *static_cast<const ComponentHandle*>( pValue );
+                    string          key;
                     if ( writesFileForm() )
                     {
-                        const ComponentReference reference = computeComponentReference( pValue );
-                        written                            = reference._keyHash == 0 ? ComponentHandle{} : ComponentHandle::makeOwned( reference._objectID, reference._keyHash );
+                        ComponentReference reference = computeComponentReference( pValue );
+                        written                      = reference._keyHash == 0 ? ComponentHandle{} : ComponentHandle::makeOwned( reference._objectID, reference._keyHash );
+                        key                          = std::move( reference._key );
                     }
-                    ByteWriter{ outBuffers }.writePod( written );
+                    else if ( isComponentKeyHash( written.getComponentID() ) && _pOuter->getManager() != nullptr )
+                    {
+                        key = string{ _pOuter->getManager()->findComponentKey( written.getComponentID() ) };
+                    }
+                    ByteWriter writer{ outBuffers };
+                    writer.writePod( written );
+                    if ( isComponentKeyHash( written.getComponentID() ) )
+                        writer.writePod( ComponentStableKey::parseKey( key ).value_or( uint64{ 0 } ) );
                 }
 
                 uint64 computeSavedID( const void* pValue ) const
@@ -569,16 +600,10 @@ namespace sw
                 GameObjectWriteContext( const GameObject* pGameObject, const ObjectSaveParams& params )
                     : _writer{ &params, pGameObject }
                     , _context{ makeGameObjectContext( const_cast<GameObject*>( pGameObject ), params.getPurpose(),
-                                                       SW_DELEGATE_METHOD( SerializeContext::TextWriteFunction, &ReferenceWriter::writeComponent, &_writer ), nullptr ) }
+                                                       SW_DELEGATE_METHOD( SerializeContext::TextWriteFunction, &ReferenceWriter::writeComponent, &_writer ),
+                                                       SW_DELEGATE_METHOD( SerializeContext::BinaryWriteFunction, &ReferenceWriter::writeComponentBinary, &_writer ), nullptr, {} ) }
                 {
                     _context.setSchemaLayout( params._bSchemaLayout == SW_TRUE );
-                    const SerializeContext::BinaryReadFunction* pComponentBinaryReader = _context.findBinaryReader( getComponentHandleTypeName() );
-                    if ( pComponentBinaryReader != nullptr )
-                    {
-                        _context.registerBinaryHandler( getComponentHandleTypeName(), SW_DELEGATE_METHOD( SerializeContext::BinaryWriteFunction, &ReferenceWriter::writeComponentBinary, &_writer ),
-                                                        *pComponentBinaryReader );
-                    }
-
                     const SerializeContext::TextReadFunction* pReader = _context.findTextReader( getObjectHandleTypeName() );
                     if ( pReader == nullptr )
                         return;
@@ -704,7 +729,7 @@ namespace sw
         ObjectStateBatch::ComponentKeyTextMap      keyTextMap; // 읽은 컴포넌트 핸들의 키 글이다. 배치가 풀지 못한 참조를 남길 때 쓴다
         SerializeContext                           serializeContext = ObjectStateSerializerInternal::makeGameObjectContext(
             pGameObject, context.getPurpose(), SW_DELEGATE_FUNCTION( SerializeContext::TextWriteFunction, &ObjectStateSerializerInternal::ReferenceWriter::writeRuntimeComponentText ),
-            &keyTextMap );
+            {}, &keyTextMap, context._sourceName );
         serializeContext.setSchemaLayout( context.getPurpose() == SerializePurpose::Authoring ); // 쿠킹 상태는 저작 목적으로만 쓴다 — 세이브 · 스냅샷 바이트는 배치 스트림을 받지 않는다
         bool bLoaded = deserializeState( serializeContext );
         // 같은 지역 id 가 둘이면 키(`#<16진>`)가 앞의 것만 가리킨다(`ComponentStableKey::findComponent`). 손 · 병합으로 겹친 상태는 세 형식 모두 여기서 거절하고,
@@ -728,14 +753,14 @@ namespace sw
             const uint64 savedID = ObjectStateSerializerInternal::resolveSavedID( context );
             if ( context._pBatch != nullptr )
             {
-                context._pBatch->addLoadedState( pGameObject, savedID, savedName, context.getPurpose(), context._bExternalParentAllowed, context._savedIDScope );
+                context._pBatch->addLoadedState( pGameObject, savedID, savedName, context );
                 context._pBatch->addComponentKeyTexts( std::move( keyTextMap ) );
             }
             else
             {
                 // 혼자 읽는 상태도 같은 규칙으로 연결한다. 같은 실행의 상태라 다른 오브젝트는 매니저의 런타임 id 로 찾는다.
                 ObjectStateBatch single( ObjectIDSpace::Live );
-                single.addLoadedState( pGameObject, savedID, savedName, context.getPurpose(), context._bExternalParentAllowed );
+                single.addLoadedState( pGameObject, savedID, savedName, context );
                 single.addComponentKeyTexts( std::move( keyTextMap ) );
                 single.finishLive();
             }
@@ -978,12 +1003,24 @@ namespace sw
 
     void ObjectStateBatch::addReferenceTarget( GameObject* pObject, uint64 savedID, const hashed_string& savedName )
     {
-        addEntry( pObject, savedID, savedName, true, nullopt, 0 );
+        Entry entry;
+        entry._pObject   = pObject;
+        entry._savedID   = savedID;
+        entry._savedName = savedName;
+        addEntry( std::move( entry ) );
     }
 
-    void ObjectStateBatch::addLoadedState( GameObject* pObject, uint64 savedID, const hashed_string& savedName, SerializePurpose purpose, bool bExternalParentAllowed, uint64 savedIDScope )
+    void ObjectStateBatch::addLoadedState( GameObject* pObject, uint64 savedID, const hashed_string& savedName, const ObjectLoadContext& context )
     {
-        addEntry( pObject, savedID, savedName, bExternalParentAllowed, purpose, savedIDScope );
+        Entry entry;
+        entry._pObject                = pObject;
+        entry._savedID                = savedID;
+        entry._savedName              = savedName;
+        entry._bExternalParentAllowed = context._bExternalParentAllowed;
+        entry._loadedPurpose          = context.getPurpose();
+        entry._savedIDScope           = context._savedIDScope;
+        entry._sourceName             = hashed_string( ObjectStateSerializerInternal::getSourceLabel( context._sourceName ) );
+        addEntry( std::move( entry ) );
     }
 
     void ObjectStateBatch::addComponentKeyTexts( ComponentKeyTextMap keyTextMap )
@@ -994,20 +1031,18 @@ namespace sw
         }
     }
 
-    void ObjectStateBatch::addEntry( GameObject* pObject, uint64 savedID, const hashed_string& savedName, bool bExternalParentAllowed,
-                                     optional<SerializePurpose> loadedPurpose, uint64 savedIDScope )
+    void ObjectStateBatch::addEntry( Entry entry )
     {
-        if ( pObject == nullptr )
+        if ( entry._pObject == nullptr )
             return;
         SW_ASSERT( _bFinished == false );
 
-        const uint32 entryIndex = static_cast<uint32>( _entries.size() );
-        _entries.push_back( Entry{ pObject, savedID, savedName, bExternalParentAllowed, loadedPurpose, savedIDScope } );
         // 같은 id 나 이름이 둘이면 먼저 기록된 것을 쓴다(문서에 이름이 겹친 씬 오브젝트가 있을 수 있다).
-        if ( savedID != 0 )
-            _savedIDToObject.emplace( savedID, pObject );
-        if ( savedName.empty() == false )
-            _savedNameToEntry.emplace( savedName, entryIndex );
+        if ( entry._savedID != 0 )
+            _savedIDToObject.emplace( entry._savedID, entry._pObject );
+        if ( entry._savedName.empty() == false )
+            _savedNameToEntry.emplace( entry._savedName, static_cast<uint32>( _entries.size() ) );
+        _entries.push_back( std::move( entry ) );
     }
 
     bool ObjectStateBatch::finish()
@@ -1136,26 +1171,23 @@ namespace sw
                 // 비우지 않고 키 해시 그대로 남긴다. 비우면 다음 저장이 `0:0` 을 적어 id 를 되돌려도 참조가 돌아오지 않는다(유니티 Missing 참조는 fileID 가 남고, 언리얼은
                 // placeholder 가 경로를 보존한다). 부착의 `keepUnresolvedAttach` 와 같은 규칙이다. 남긴 핸들은 런타임 id 가 아니라 찾으면 nullptr 이므로 다른 타입을 가리키는 일이
                 // 없고, 그 키의 컴포넌트가 돌아오면(id 를 되돌림 · 모듈이 돌아옴) 다음 로드가 푼다.
-                // 키 글은 매니저가 기억해 다음 저장이 같은 글로 쓴다. 모르는 타입의 자리가 있으면 그것도 맡는다(다른 실행이 읽는 바이트에 싣는다).
+                // 키 글은 매니저가 기억해 다음 저장이 같은 글(바이트는 같은 지역 id)로 쓴다.
                 const auto  keyIt    = _componentKeyTextMap.find( savedHandle.getComponentID() );
                 const bool  bKeyText = keyIt != _componentKeyTextMap.end();
                 const utf8* pKeyText = bKeyText ? keyIt->second.c_str() : "?";
                 if ( bKeyText && entry._pObject->getMutableManager() != nullptr )
                     entry._pObject->getMutableManager()->rememberComponentKey( savedHandle.getComponentID(), keyIt->second );
-                MissingComponent* pMissing = pTargetObject->getComponent<MissingComponent>();
-                if ( pMissing != nullptr )
+                if ( pTargetObject->getComponent<MissingComponent>() != nullptr )
                 {
-                    if ( bKeyText )
-                        pMissing->addReferencedKey( keyIt->second );
                     SW_LOG_WARNING_ID( "Object.HandleKeptForMissingComponent", "Handle '%#' of '%#' keeps its reference to '%#' of '%#' - that object has a component of unknown type, saving writes the "
-                                                                               "reference back unchanged",
-                                       leafProperty._name.c_str(), entry._pObject->getName().c_str(), pKeyText, pTargetObject->getName().c_str() );
+                                                                               "reference back unchanged (source: %#)",
+                                       leafProperty._name.c_str(), entry._pObject->getName().c_str(), pKeyText, pTargetObject->getName().c_str(), entry._sourceName.c_str() );
                 }
                 else
                 {
                     SW_LOG_WARNING_ID( "Object.HandleTargetGone", "'%#' 의 핸들 '%#' 가 가리키는 컴포넌트 '%#'(키 해시 %#)가 '%#' 에 없다 - 참조를 지우지 않고 남기며 저장이 그대로 다시 쓴다. "
-                                                                  "대상의 _localID 가 바뀌었는지 본다",
-                                       entry._pObject->getName().c_str(), leafProperty._name.c_str(), pKeyText, savedHandle.getComponentID(), pTargetObject->getName().c_str() );
+                                                                  "대상의 _localID 가 바뀌었는지 본다(출처: %#)",
+                                       entry._pObject->getName().c_str(), leafProperty._name.c_str(), pKeyText, savedHandle.getComponentID(), pTargetObject->getName().c_str(), entry._sourceName.c_str() );
                 }
                 return ComponentHandle::makeOwned( pTargetObject->getObjectID(), savedHandle.getComponentID() );
             }
@@ -1164,8 +1196,8 @@ namespace sw
         {
             // 런타임 id 를 파일 id 공간으로 읽을 수 없다. 이 실행의 컴포넌트 id 가 우연히 같은 값을 받은 다른 컴포넌트를 가리키므로 비우고 조용히 넘기지 않는다.
             SW_LOG_ERROR_ID( "Object.HandleHoldsRuntimeID", "Handle '%#' of '%#' holds a runtime component id but is read as a saved file - write it with a saved id table, as a prefab or as a save game "
-                                                            "(object %#, component %#) - the load fails",
-                             leafProperty._name.c_str(), entry._pObject->getName().c_str(), savedHandle.objectID(), savedHandle.getComponentID() );
+                                                            "(object %#, component %#) - the load fails (source: %#)",
+                             leafProperty._name.c_str(), entry._pObject->getName().c_str(), savedHandle.objectID(), savedHandle.getComponentID(), entry._sourceName.c_str() );
             bOutInvalid = true;
             return ComponentHandle{};
         }
@@ -1183,9 +1215,9 @@ namespace sw
         const bool      bTypesKnown = pTargetType != nullptr && pActualType != nullptr;
         if ( bTypesKnown == false || pActualType->isDerivedFrom( pTargetType ) == false )
         {
-            SW_LOG_ERROR_ID( "Object.HandleWrongTargetType", "Handle '%#' of '%#' must point at a '%#' but points at a '%#' (component '%#') - the load fails", leafProperty._name.c_str(),
+            SW_LOG_ERROR_ID( "Object.HandleWrongTargetType", "Handle '%#' of '%#' must point at a '%#' but points at a '%#' (component '%#') - the load fails (source: %#)", leafProperty._name.c_str(),
                              entry._pObject->getName().c_str(), leafProperty._handleTargetTypeName.empty() ? "?" : leafProperty._handleTargetTypeName.c_str(),
-                             pActualType != nullptr ? pActualType->_fullyQualifiedName.c_str() : "?", ComponentStableKey::makeKey( pTarget ).c_str() );
+                             pActualType != nullptr ? pActualType->_fullyQualifiedName.c_str() : "?", ComponentStableKey::makeKey( pTarget ).c_str(), entry._sourceName.c_str() );
             bOutInvalid = true;
             return ComponentHandle{};
         }
@@ -1263,8 +1295,8 @@ namespace sw
             if ( ComponentStableKey::parseKey( reference._componentKey.view() ).has_value() == false )
             {
                 // 옛 순번 키(`이름#n`)는 받지 않는다 — 앞 형제를 지우면 다른 컴포넌트에 붙는다. 저장소의 씬 · 프리팹은 id 키로 옮겼다.
-                SW_LOG_ERROR_ID( "ObjectStateSerializer.AttachKeyNotKeyed", "'%#' attaches to component '%#', which is not a component id key (#<16 hex>) - old index keys (Name#n) are no longer read",
-                                 pObject->getName().c_str(), reference._componentKey.c_str() );
+                SW_LOG_ERROR_ID( "ObjectStateSerializer.AttachKeyNotKeyed", "'%#' attaches to component '%#', which is not a component id key (#<16 hex>) - old index keys (Name#n) are no longer read (source: %#)",
+                                 pObject->getName().c_str(), reference._componentKey.c_str(), entry._sourceName.c_str() );
                 continue;
             }
             reference._idSpace = _idSpace;
@@ -1276,9 +1308,9 @@ namespace sw
             if ( bExternal && entry._bExternalParentAllowed == false )
             {
                 // 프리팹 루트에는 부모가 없다. 프리팹을 쓰는 쪽은 다른 오브젝트로의 부착을 싣지 않는다(`ObjectSaveParams::_bOmitExternalParent`).
-                SW_LOG_WARNING_ID( "ObjectStateSerializer.PrefabStateCarriesParent", "Prefab state of '%#' carries a parent reference to '%#' (id %#, %#) - a prefab root has no parent, the reference is dropped",
+                SW_LOG_WARNING_ID( "ObjectStateSerializer.PrefabStateCarriesParent", "Prefab state of '%#' carries a parent reference to '%#' (id %#, %#) - a prefab root has no parent, the reference is dropped (source: %#)",
                                    pObject->getName().c_str(), reference._ownerName.empty() ? "?" : reference._ownerName.c_str(), reference._ownerID,
-                                   reference._componentKey.c_str() );
+                                   reference._componentKey.c_str(), entry._sourceName.c_str() );
                 continue;
             }
 
@@ -1289,8 +1321,8 @@ namespace sw
                 continue;
 
             // 찾지 못했다. 지우지 않고 남긴다. 다음 저장이 그대로 다시 쓰고, 부모가 돌아오면(프리팹을 되찾은 경우) 다음 로드가 붙인다.
-            SW_LOG_WARNING_ID( "ObjectStateSerializer.KeepsParentReferenceId", "'%#' keeps its parent reference to '%#' (id %#, %#) - the parent is not loaded", pObject->getName().c_str(),
-                               reference._ownerName.empty() ? "self" : reference._ownerName.c_str(), reference._ownerID, reference._componentKey.c_str() );
+            SW_LOG_WARNING_ID( "ObjectStateSerializer.KeepsParentReferenceId", "'%#' keeps its parent reference to '%#' (id %#, %#) - the parent is not loaded (source: %#)", pObject->getName().c_str(),
+                               reference._ownerName.empty() ? "self" : reference._ownerName.c_str(), reference._ownerID, reference._componentKey.c_str(), entry._sourceName.c_str() );
             pScene->keepUnresolvedAttach( reference );
         }
     }

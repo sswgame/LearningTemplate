@@ -7,6 +7,7 @@
 #include "Engine/Data/Serialization/Serializer/ObjectIDRemap.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
+#include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -15,6 +16,7 @@
 #include "Engine/World/Object/GameObject/Serialization/ObjectStateSerializer.h"
 #include "Engine/World/Object/GameObject/Subsystem/NetObjectTableSubsystem.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
+#include "Engine/World/Object/Prefab/PrefabCache.h"
 #include "Engine/World/Object/Prefab/PrefabInstanceRegistrySubsystem.h"
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/Streaming/SceneCellSplitter.h"
@@ -128,6 +130,55 @@ namespace
             SW_EXPECT_TRUE( absPath.has_value() );
             return *absPath;
         }
+
+        static constexpr const utf8* kCratePrefab =
+            "<Prefab formatVersion=\"0\" name=\"Crate\"><GameObject _schemaVersion=\"0\" _name=\"Crate\" _bActive=\"true\"><_components><SceneComponent _localID=\"1\" /></_components></GameObject></Prefab>";
+
+        /** @brief `crate.prefab.xml` 의 인스턴스입니다. 위치를 `5,0,0` 으로 덮어쓰고, 대상 없는 컴포넌트(…ff) · 부품(…aa) 항목을 함께 가진다. */
+        static string makeCrateNode( const utf8* pExtraAttributes )
+        {
+            StringBuilder<constant::buffer::kMax1024> node;
+            node.appendFormat( "<node id=\"1\" name=\"Box\" prefab=\"%#\" %#><PrefabOverrides><Override key=\"#0000000000000001\"><SceneComponent _localPosition=\"5,0,0\" /></Override>"
+                               "<Override key=\"#00000000000000ff\"><SceneComponent _localPosition=\"9,9,9\" /></Override>"
+                               "<Part path=\"#00000000000000aa\"><PrefabOverrides><Remove key=\"#00000000000000bb\" /></PrefabOverrides></Part></PrefabOverrides></node>",
+                               test::ScopedScratchDomain::makeID( "crate.prefab.xml" ).str(), pExtraAttributes );
+            return node.toString();
+        }
+
+        /** @brief 씬 @p pBaseFile 을 물려받아 `Move`(3) 에 덮어쓰기 @p pEntries 만 얹는 씬입니다. */
+        static string makeDerivedScene( const utf8* pBaseFile, const utf8* pEntries )
+        {
+            StringBuilder<constant::buffer::kMax1024> text;
+            text.appendFormat( "<Scene _base=\"%#\" name=\"Derived\"><gameObjects><node id=\"3\" name=\"Move\"><PrefabOverrides>%#</PrefabOverrides></node></gameObjects></Scene>",
+                               test::ScopedScratchDomain::makeID( pBaseFile ).str(), pEntries );
+            return text.toString();
+        }
+
+        /** @brief 씬 상속의 자식 @p scene 을 에디터 저장과 같은 길로 @p pFile 에 적고 그 글을 돌려줍니다. */
+        static string saveInherited( const test::ScopedScratchDomain& domain, Scene& scene, const utf8* pFile )
+        {
+            SceneDocument written{};
+            SceneDocument parent{};
+            SW_EXPECT_TRUE( scene.serializeToDocument( written ) );
+            SW_EXPECT_TRUE( scene.tryMakeInheritedDocuments( written, parent ) );
+            const AbsolutePath path = domain.makeDiskPath( pFile );
+            SW_EXPECT_TRUE( written.saveDelta( makeAbsolute( path.str() ), parent ) );
+            string text;
+            SW_EXPECT_TRUE( FileUtil::readTextFile( path, text ).has_value() );
+            return text;
+        }
+
+        /** @brief 씬 파일 @p pFile 을 지어 `Move` 의 X 위치가 @p expected 인지 봅니다. */
+        static void expectMoveAt( const test::ScopedScratchDomain& domain, const utf8* pFile, float32 expected )
+        {
+            SceneDocument doc{};
+            SW_REQUIRE_TRUE( doc.loadFromFile( domain.makeDiskPath( pFile ) ) );
+            Scene scene{ "Again" };
+            SW_REQUIRE_TRUE( scene.instantiate( doc ) );
+            const GameObject* pMove = scene.getObjectManager()->findGameObjectByName( hashed_string( "Move" ) );
+            SW_REQUIRE_TRUE( pMove != nullptr && pMove->getPrimarySceneComponent() != nullptr );
+            SW_EXPECT_NEAR( expected, pMove->getPrimarySceneComponent()->getLocalPosition()._x, 1e-4f );
+        }
     };
     using Util = SceneAssemblyTestUtil;
 } // namespace
@@ -228,6 +279,91 @@ SW_TEST_CASE( SceneAssemblyTest, UnusedPrefabOverridesSurviveSaving )
     SW_EXPECT_TRUE( pBox->_prefabOverrideXML.find( "#00000000000000ff" ) != string::npos );
     SW_EXPECT_TRUE( pBox->_prefabOverrideXML.find( "#00000000000000aa" ) != string::npos );
     SW_EXPECT_TRUE( pBox->_prefabOverrideXML.find( "#00000000000000bb" ) != string::npos );
+}
+
+/**
+ * @brief [SceneAssemblyTest] 실행 중에 프리팹 파일을 읽을 수 없게 된 뒤의 저장은 전체 상태와 함께 읽은 덮어쓰기를 남기고, 프리팹이 돌아오면 다시 차이로 적는다(유니티 Missing Prefab)
+ * @details 변이: 전체 상태로 적을 때 읽은 덮어쓰기를 비우면 대상 없는 …ff · …aa · …bb 가 첫 저장에서 사라진다.
+ */
+SW_TEST_CASE( SceneAssemblyTest, UnusedOverridesSurviveSavingWithoutThePrefab )
+{
+    SW_EXPECT_LOG( "Prefab.OverrideComponentUnused" );
+    SW_EXPECT_LOG( "Prefab.NestedPartOverrideUnused" );
+    SW_EXPECT_LOG( "PrefabAsset.MissingPrefabRoot" );
+    SW_EXPECT_LOG( "PrefabAsset.PrefabSourceCouldNot" );
+    const test::ScopedScratchDomain domain;
+    Util::write( domain, "crate.prefab.xml", Util::kCratePrefab );
+    Util::write( domain, "outer.scene.xml", Util::makeScene( "Outer", { Util::makeCrateNode( "" ) } ) );
+    SceneDocument doc{};
+    SW_REQUIRE_TRUE( doc.loadFromFile( domain.makeDiskPath( "outer.scene.xml" ) ) );
+    Scene scene{ "Outer" };
+    SW_REQUIRE_TRUE( scene.instantiate( doc ) );
+
+    PrefabCache& prefabs = engine::getSubsystem<AssetManager>().getAssetCache<PrefabCache>();
+    Util::write( domain, "crate.prefab.xml", "<Broken />" );
+    (void)prefabs.evictDomain( test::ScopedScratchDomain::kDomain ); // 버린 수는 보지 않는다
+    SceneDocument withoutPrefab{};
+    SW_REQUIRE_TRUE( scene.serializeToDocument( withoutPrefab ) );
+    const SceneDocument::GameObjectNode* pFull = Util::findNode( withoutPrefab, "Box" );
+    SW_REQUIRE_TRUE( pFull != nullptr );
+    SW_EXPECT_TRUE( pFull->_embeddedXML.find( "_localPosition=\"5,0,0\"" ) != string::npos );
+    for ( const utf8* pKept : { "#00000000000000ff", "#00000000000000aa", "#00000000000000bb" } )
+    {
+        SW_EXPECT_TRUE( pFull->_prefabOverrideXML.find( pKept ) != string::npos );
+    }
+    const AbsolutePath savedPath = domain.makeDiskPath( "saved.scene.xml" );
+    SW_REQUIRE_TRUE( withoutPrefab.saveToFile( Util::makeAbsolute( savedPath.str() ) ) );
+
+    Util::write( domain, "crate.prefab.xml", Util::kCratePrefab );
+    (void)prefabs.evictDomain( test::ScopedScratchDomain::kDomain );
+    SceneDocument reread{};
+    SW_REQUIRE_TRUE( reread.loadFromFile( savedPath ) );
+    Scene again{ "Again" };
+    SW_REQUIRE_TRUE( again.instantiate( reread ) );
+    SceneDocument withPrefab{};
+    SW_REQUIRE_TRUE( again.serializeToDocument( withPrefab ) );
+    const SceneDocument::GameObjectNode* pDelta = Util::findNode( withPrefab, "Box" );
+    SW_REQUIRE_TRUE( pDelta != nullptr );
+    SW_EXPECT_TRUE( pDelta->_embeddedXML.empty() );
+    for ( const utf8* pKept : { "5,0,0", "#00000000000000ff", "#00000000000000aa", "#00000000000000bb" } )
+    {
+        SW_EXPECT_TRUE( pDelta->_prefabOverrideXML.find( pKept ) != string::npos );
+    }
+}
+
+/**
+ * @brief [SceneAssemblyTest] 레이어를 껐다 켠 프리팹 인스턴스의 저장에도 대상 없는 부품 덮어쓰기가 남는다
+ * @details 변이: 떠 둔 노드에 읽은 `<Part>` 를 싣지 않으면 다시 켠 뒤의 저장에서 …aa · …bb 가 사라진다.
+ */
+SW_TEST_CASE( SceneAssemblyTest, UnusedPartOverridesSurviveLayerToggle )
+{
+    SW_EXPECT_LOG( "Prefab.OverrideComponentUnused" );
+    SW_EXPECT_LOG( "Prefab.NestedPartOverrideUnused" );
+    const test::ScopedScratchDomain domain;
+    Util::write( domain, "crate.prefab.xml", Util::kCratePrefab );
+    Util::write( domain, "outer.scene.xml",
+                 Util::makeScene( "Outer", { Util::makeCrateNode( "layers=\"Winter\"" ) }, "<_dataLayers><SceneDataLayerDef _name=\"Winter\" _bInitiallyActive=\"true\" /></_dataLayers>" ) );
+    SceneDocument doc{};
+    SW_REQUIRE_TRUE( doc.loadFromFile( domain.makeDiskPath( "outer.scene.xml" ) ) );
+    Scene scene{ "Outer" };
+    SW_REQUIRE_TRUE( scene.instantiate( doc ) );
+    GameObjectManager&       objects = *scene.getObjectManager();
+    SceneDataLayerSubsystem& layers  = objects.getSubsystem<SceneDataLayerSubsystem>();
+    SW_REQUIRE_TRUE( layers.setLayerActive( "Winter", false ) );
+    layers.update( GameSeconds{ 0.0f } );
+    objects.processDeferredDestruction( ObjectDestructionTestAccess::getKey() );
+    SW_REQUIRE_TRUE( layers.setLayerActive( "Winter", true ) );
+    layers.update( GameSeconds{ 0.0f } );
+    SW_REQUIRE_TRUE( objects.findGameObjectByName( hashed_string( "Box" ) ) != nullptr );
+
+    SceneDocument written{};
+    SW_REQUIRE_TRUE( scene.serializeToDocument( written ) );
+    const SceneDocument::GameObjectNode* pBox = Util::findNode( written, "Box" );
+    SW_REQUIRE_TRUE( pBox != nullptr );
+    for ( const utf8* pKept : { "5,0,0", "#00000000000000ff", "#00000000000000aa", "#00000000000000bb" } )
+    {
+        SW_EXPECT_TRUE( pBox->_prefabOverrideXML.find( pKept ) != string::npos );
+    }
 }
 
 /**
@@ -449,6 +585,80 @@ SW_TEST_CASE( SceneAssemblyTest, BaseGameObjectTakesOverridesOnly )
     const GameObject* const pMove = scene.getObjectManager()->findGameObjectByName( hashed_string( "Move" ) );
     SW_REQUIRE_TRUE( pMove != nullptr && pMove->getPrimarySceneComponent() != nullptr );
     SW_EXPECT_NEAR( 9.0, pMove->getPrimarySceneComponent()->getWorldPosition()._x, 1e-4 );
+}
+
+/**
+ * @brief [SceneAssemblyTest] 씬 상속의 저장은 물려받은 씬 오브젝트를 덮어쓴 것으로만 적는다 — 대상 없는 항목이 남고, 부모 파일의 덮어쓰기가 저장한 값 위에 다시 얹히지 않는다
+ * @details 변이: 자식을 전체 상태로 적으면 …ee 가 사라지고, 다시 읽을 때 중간 씬의 `5,0,0` 이 저장한 값을 덮는다.
+ */
+SW_TEST_CASE( SceneAssemblyTest, InheritedGameObjectSavesAsOverrides )
+{
+    const test::ScopedScratchDomain domain;
+    Util::write( domain, "base.scene.xml", Util::makeScene( "Base", { Util::makeGameObject( "3", "Move", "3,0,0" ) } ) );
+    Util::write( domain, "middle.scene.xml", Util::makeDerivedScene( "base.scene.xml", "<Override key=\"#0000000000000001\"><SceneComponent _localPosition=\"5,0,0\" /></Override>" ) );
+    Util::write( domain, "child.scene.xml",
+                 Util::makeDerivedScene( "middle.scene.xml", "<Override key=\"#0000000000000001\"><SceneComponent _localPosition=\"9,0,0\" /></Override><Remove key=\"#00000000000000ee\" />" ) );
+    SceneDocument doc{};
+    SW_REQUIRE_TRUE( doc.load( test::ScopedScratchDomain::makeID( "child.scene.xml" ), SerializeFormat::XML ) );
+    Scene scene{ "Child" };
+    SW_REQUIRE_TRUE( scene.instantiate( doc ) );
+    const GameObject* pMove = scene.getObjectManager()->findGameObjectByName( hashed_string( "Move" ) );
+    SW_REQUIRE_TRUE( pMove != nullptr && pMove->getPrimarySceneComponent() != nullptr );
+
+    const string untouched = Util::saveInherited( domain, scene, "untouched.scene.xml" );
+    SW_EXPECT_TRUE( untouched.find( "<GameObject" ) == string::npos ); // 전체 상태로 적으면 부모를 고쳐도 퍼지지 않는다
+    SW_EXPECT_TRUE( untouched.find( "9,0,0" ) != string::npos );
+    SW_EXPECT_TRUE( untouched.find( "#00000000000000ee" ) != string::npos );
+    Util::expectMoveAt( domain, "untouched.scene.xml", 9.0f );
+
+    pMove->getPrimarySceneComponent()->setLocalPosition( float3{ 7.0f, 0.0f, 0.0f } );
+    const string edited = Util::saveInherited( domain, scene, "edited.scene.xml" );
+    SW_EXPECT_TRUE( edited.find( "<GameObject" ) == string::npos );
+    SW_EXPECT_TRUE( edited.find( "#00000000000000ee" ) != string::npos );
+    Util::expectMoveAt( domain, "edited.scene.xml", 7.0f );
+}
+
+/** @brief [SceneAssemblyTest] 씬 상속: 중간 씬이 덮어쓴 값을 맨 아래 바탕의 값으로 되돌려도 저장에 남는다 — 적을 차이가 없으면 물려받은 덮어쓰기를 비운다고 적는다 */
+SW_TEST_CASE( SceneAssemblyTest, InheritedOverrideCanBeRevertedToTheFoundation )
+{
+    const test::ScopedScratchDomain domain;
+    Util::write( domain, "base.scene.xml", Util::makeScene( "Base", { Util::makeGameObject( "3", "Move", "3,0,0" ) } ) );
+    Util::write( domain, "middle.scene.xml", Util::makeDerivedScene( "base.scene.xml", "<Override key=\"#0000000000000001\"><SceneComponent _localPosition=\"5,0,0\" /></Override>" ) );
+    Util::write( domain, "child.scene.xml", Util::makeDerivedScene( "middle.scene.xml", "<Override key=\"#0000000000000001\"><SceneComponent _localPosition=\"9,0,0\" /></Override>" ) );
+    SceneDocument doc{};
+    SW_REQUIRE_TRUE( doc.load( test::ScopedScratchDomain::makeID( "child.scene.xml" ), SerializeFormat::XML ) );
+    Scene scene{ "Child" };
+    SW_REQUIRE_TRUE( scene.instantiate( doc ) );
+    const GameObject* pMove = scene.getObjectManager()->findGameObjectByName( hashed_string( "Move" ) );
+    SW_REQUIRE_TRUE( pMove != nullptr && pMove->getPrimarySceneComponent() != nullptr );
+    pMove->getPrimarySceneComponent()->setLocalPosition( float3{ 3.0f, 0.0f, 0.0f } );
+    (void)Util::saveInherited( domain, scene, "reverted.scene.xml" ); // 글이 아니라 다시 읽은 값을 본다
+    Util::expectMoveAt( domain, "reverted.scene.xml", 3.0f );
+
+    pMove->getPrimarySceneComponent()->setLocalPosition( float3{ 5.0f, 0.0f, 0.0f } ); // 부모와 같으면 적을 것이 없다
+    const string same = Util::saveInherited( domain, scene, "same.scene.xml" );
+    SW_EXPECT_TRUE( same.find( "<PrefabOverrides" ) == string::npos );
+    Util::expectMoveAt( domain, "same.scene.xml", 5.0f );
+}
+
+/**
+ * @brief [SceneAssemblyTest] 씬 상속: 끈 레이어라 짓지 않은 물려받은 씬 오브젝트의 덮어쓰기도 저장에 남는다
+ * @details 변이: 문서 쓰기가 상태 위의 차이(`_instanceOverrideXMLs`)를 적지 않으면 레이어를 끈 채 저장한 파일에서 `9,0,0` 이 사라진다.
+ */
+SW_TEST_CASE( SceneAssemblyTest, InheritedOverrideOfAnInactiveLayerSurvivesSaving )
+{
+    const test::ScopedScratchDomain domain;
+    Util::write( domain, "base.scene.xml",
+                 Util::makeScene( "Base", { Util::makeGameObject( "3", "Move", "3,0,0", "layers=\"Winter\"" ) }, "<_dataLayers><SceneDataLayerDef _name=\"Winter\" _bInitiallyActive=\"false\" /></_dataLayers>" ) );
+    Util::write( domain, "child.scene.xml", Util::makeDerivedScene( "base.scene.xml", "<Override key=\"#0000000000000001\"><SceneComponent _localPosition=\"9,0,0\" /></Override>" ) );
+    SceneDocument doc{};
+    SW_REQUIRE_TRUE( doc.load( test::ScopedScratchDomain::makeID( "child.scene.xml" ), SerializeFormat::XML ) );
+    Scene scene{ "Child" };
+    SW_REQUIRE_TRUE( scene.instantiate( doc ) );
+    SW_REQUIRE_TRUE( scene.getObjectManager()->findGameObjectByName( hashed_string( "Move" ) ) == nullptr );
+    const string saved = Util::saveInherited( domain, scene, "saved.scene.xml" );
+    SW_EXPECT_TRUE( saved.find( "9,0,0" ) != string::npos );
+    SW_EXPECT_TRUE( saved.find( "<GameObject" ) == string::npos );
 }
 
 /** @brief [SceneAssemblyTest] 끈 레이어의 씬 오브젝트는 오르지 않고 저장에 그대로 남으며, 켜면 오르고 끄면 내린다 */

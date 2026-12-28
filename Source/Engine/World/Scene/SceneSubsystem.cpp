@@ -796,14 +796,12 @@ namespace sw
         }
         else
         {
-            // 씬 상속: 부모를 같은 길로 지어 다시 쓴 것과의 차이만 적는다 — 손으로 쓴 부모 글과 비교하면 값이 같아도 모두 다르게 나온다.
-            SceneDocument parentSource{};
+            // 씬 상속: 부모를 같은 길로 지어 다시 쓴 것과의 차이만 적는다.
             SceneDocument parent{};
             bool          bParentMade = false;
             {
                 ScopedTimer parentTimer{ "Scene.save.base" };
-                Scene       parentScene{ "SceneSave.Base", pScene->getSceneEngineSubsystems() };
-                bParentMade = parentSource.load( AssetID{ doc._baseScenePath }, SerializeFormat::XML ) && parentScene.instantiateAllDataLayers( parentSource ) && parentScene.serializeToDocument( parent );
+                bParentMade = pScene->tryMakeInheritedDocuments( doc, parent );
             }
             bool bWritten = false;
             if ( bParentMade )

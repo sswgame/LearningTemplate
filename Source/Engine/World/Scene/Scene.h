@@ -228,7 +228,7 @@ namespace sw
         /**
          * @brief 현재 씬의 오브젝트 상태를 씬 문서(SceneDocument)로 직렬화합니다. 부착은 부모의 파일 id 로 적습니다.
          * @details 프리팹 인스턴스는 프리팹 경로와 프리팹 원형과 다른 것만 적습니다(`PrefabOverrides` — 언리얼 · 유니티의 프리팹 인스턴스와 같다).
-         *          프리팹을 읽지 못하면 전체 상태를 적습니다(다음 로드가 그 상태로 짓는다).
+         *          프리팹을 읽지 못하면 전체 상태를 적고(다음 로드가 그 상태로 짓는다) 읽은 덮어쓰기도 원문 그대로 남깁니다.
          *          중첩 프리팹 부품(`PrefabInstanceRegistrySubsystem`)은 그것을 다시 스폰할 인스턴스 아래에 있으면 적지 않습니다. 인스턴스 밖으로 옮겼거나 인스턴스가
          *          프리팹 연결을 끊었으면 그 부품을 자기 프리팹의 인스턴스 씬 오브젝트로 적습니다(유니티의 Unpack 과 같다).
          *          주의: 씬에서 부품을 고친 것은 남지 않고(부품을 고치려면 바깥 프리팹에 적용한다), 부품에 붙인 다른 오브젝트는 다시 열면 루트로 떨어집니다.
@@ -237,6 +237,13 @@ namespace sw
          *          짓지 않은 레이어 묶음의 씬 오브젝트는 문서 그대로 다시 적습니다.
          */
         [[nodiscard]] bool serializeToDocument( SceneDocument& outDoc );
+        /**
+         * @brief 씬 상속 저장(`SceneDocument::saveDelta`)에 넘길 두 문서를 만듭니다. @p inoutDoc(`serializeToDocument` 가 쓴 이 씬)의 물려받은 씬 오브젝트를 바탕 상태 + 덮어쓴 것으로 바꾸고,
+         *        부모(`_baseScenePath`)를 지어 같은 꼴로 @p outParent 에 씁니다.
+         * @details 물려받은 씬 오브젝트를 전체 상태로 적으면 부모를 고쳐도 퍼지지 않고, 대상 없는 덮어쓰기를 잃으며, 부모 파일도 덮어쓰기를 적은 두 단 사슬에서는 그 덮어쓰기가 저장한 값 위에 다시 얹힌다.
+         * @return 부모를 읽거나 짓지 못하면 false 입니다(까닭은 로드가 남긴다). 그때 @p inoutDoc 은 그대로입니다.
+         */
+        [[nodiscard]] bool tryMakeInheritedDocuments( SceneDocument& inoutDoc, SceneDocument& outParent );
         /**
          * @brief 살아 있는 오브젝트마다의 파일 id 표(런타임 id → 파일 id)를 채웁니다. id 가 없는 오브젝트(새로 만든 것)에는 여기서 줍니다.
          * @details 파일 id 는 한 번 정하면 그 오브젝트가 사라져도 다시 쓰지 않습니다 — 남은 참조가 새 오브젝트를 가리키지 않게. 쿠커 · 저장이 씁니다.
@@ -440,6 +447,7 @@ namespace sw
             SceneFileIDTable                                     _fileIDTable;
             vector<SceneDocument::GameObjectNode>                _unresolvedGameObjects;
             unordered_map<uint64, SceneDocument::GameObjectNode> _stateHeldNodeMap;
+            unordered_map<uint64, string>                        _loadedStateDeltaMap;
             SceneDataLayerState                                  _dataLayers;
             SubLevelSnapshot                                     _subLevels;
             double3                                              _worldOrigin{};
@@ -475,6 +483,8 @@ namespace sw
         void collectSceneInstanceParts( unordered_map<uint64, vector<PrefabPartOverride>>& outAnchorPartMap );
         /** @brief 살아 있는 값이 없어 읽은 원문을 그대로 다시 쓸 씬 오브젝트를 모읍니다(비우고 채운다). 짓지 않은 레이어 묶음, 프리팹을 찾지 못한 것, 살아 있는 상태 보관 원문 순서입니다. */
         void collectDocumentOnlyNodes( vector<const SceneDocument::GameObjectNode*>& outNodes ) const;
+        /** @brief 파일 id 의 씬 오브젝트가 상태 위에 읽은 덮어쓰기(`_loadedStateDeltaMap`)입니다. 없으면 빈 글입니다. */
+        string_view findLoadedStateDelta( uint64 fileID ) const;
         /** @brief 상태를 얹지 못해 원문을 보관한 씬 오브젝트 중 그 파일 id 의 오브젝트가 지금 살아 있는 것을 파일 id 순서로 모읍니다(비우고 채웁니다). */
         void collectLiveStateHeldNodes( vector<const SceneDocument::GameObjectNode*>& outNodes ) const;
         /** @brief `instantiateNodes` 가 짓는 조각의 종류입니다. */
@@ -541,9 +551,14 @@ namespace sw
          *          세이브에는 싣지 않는다(언리얼 · 유니티 세이브도 레벨 에셋의 데이터는 싣지 않고 에셋에서 다시 읽는다).
          */
         unordered_map<uint64, SceneDocument::GameObjectNode> _stateHeldNodeMap;
-        uint8                                                _bRegistrationHeld   : 1; ///< `deferRegistration` 이 쥔 미루기가 남았다(`finishHeldRegistration` 이 놓는다)
-        uint8                                                _bBuildAllDataLayers : 1; ///< `instantiateAllDataLayers` — 쿠커의 씬
-        TComponentHandle<CameraComponent>                    _activeGameCamera;        ///< 마지막 `resolveActiveGameCamera` 가 고른 카메라(렌더 쪽이 O(1) 로 읽는다)
-        TComponentHandle<CameraComponent>                    _gameCameraOverride;      ///< `setActiveGameCamera` 로 직접 고른 카메라
+        /**
+         * @brief 프리팹이 아닌 씬 오브젝트의 파일 id → 상태 위에 얹은 `<PrefabOverrides>` 원문입니다(씬 상속의 자식이 적은 차이). 대상 없는 항목은 살아 있는 값에 없으므로 저장이 여기서 다시 더한다(`tryMakeInheritedDocuments`).
+         * @details 보관 원문처럼 씬 파일의 것이라 파일 id 로 든다.
+         */
+        unordered_map<uint64, string>     _loadedStateDeltaMap;
+        uint8                             _bRegistrationHeld   : 1; ///< `deferRegistration` 이 쥔 미루기가 남았다(`finishHeldRegistration` 이 놓는다)
+        uint8                             _bBuildAllDataLayers : 1; ///< `instantiateAllDataLayers` — 쿠커의 씬
+        TComponentHandle<CameraComponent> _activeGameCamera;        ///< 마지막 `resolveActiveGameCamera` 가 고른 카메라(렌더 쪽이 O(1) 로 읽는다)
+        TComponentHandle<CameraComponent> _gameCameraOverride;      ///< `setActiveGameCamera` 로 직접 고른 카메라
     };
 } // namespace sw
