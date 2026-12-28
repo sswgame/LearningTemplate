@@ -75,6 +75,13 @@ SW_TEST_CASE( FlagTableTest, PackTableIsDeclaredAtStartup )
     SW_EXPECT_TRUE( FlagRegistry::isDeclared( "door.parlor" ) );
     SW_EXPECT_TRUE( FlagRegistry::isDeclared( "scavenger.unlocked.room1" ) );
     SW_EXPECT_FALSE( FlagRegistry::isDeclared( "velmora.visited.tidecaves" ) ); // mods/velmora_tidecaves/definitions/velmora_tidecaves.flags.xml
+    // 디렉터가 새 판마다 통째로 비우는 플래그는 판 수명이다(유령 사냥 · 서바이벌 호러 · 메트로배니아)
+    for ( const utf8* pName : { "door.parlor", "lit.foyer", "lit.parlor", "bellsDone", "culpritFound", "gateOpen", "redDoorOpen", "ability_wings", "boss_warden" } )
+    {
+        const optional<FlagName> flag = FlagRegistry::find( pName );
+        SW_REQUIRE_TRUE( flag.has_value() );
+        SW_EXPECT_TRUE( FlagRegistry::findLifetime( *flag ) == FlagLifetime::Run );
+    }
 }
 
 /** @brief [FlagTableTest] 세션 중에 붙는 팩이 더한 플래그만 모아 뺀다. 다른 표가 이미 선언한 플래그는 남고, 선택기 목록(`collectAll`)은 이름순이다 */

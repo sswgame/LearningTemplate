@@ -67,7 +67,8 @@ namespace
     /** @brief `kGhostHuntXML` 을 읽습니다. 방의 불 · 문의 플래그 칸과 그래프 조건이 읽는 플래그를 먼저 선언한다. */
     bool loadGhostCatalog( GhostCatalog& catalog, const utf8* pSourceName )
     {
-        sw::test::declareTestFlags( { "lit.foyer", "lit.parlor", "lit.hall", "doorParlor", "doorOpen" } );
+        sw::test::declareTestFlags( { "lit.foyer", "lit.parlor" }, sw::FlagLifetime::Run ); // 팩 표와 같은 판 수명
+        sw::test::declareTestFlags( { "lit.hall", "doorParlor", "doorOpen" } );
         return catalog.loadFromDetachedText( kGhostHuntXML, pSourceName );
     }
 
@@ -837,7 +838,7 @@ SW_TEST_CASE_F( GhostHuntRulesTest, ClearingRoomLightsItAndGivesKey )
     _mansion->update( GameSeconds{ 0.01f } );
 
     SW_EXPECT_TRUE( _mansion->isRoomLit( "foyer" ) );
-    SW_EXPECT_TRUE( _flags.hasFlag( sw::test::declareTestFlag( "lit.foyer" ) ) );
+    SW_EXPECT_TRUE( _flags.hasFlag( sw::test::declareTestFlag( "lit.foyer", sw::FlagLifetime::Run ) ) );
     SW_EXPECT_EQUAL( 1, _bag.getItemCount( "parlorKey" ) );
     SW_EXPECT_EQUAL( int64{ 10 }, _wallet.getBalance( "Souls" ) );
     SW_EXPECT_EQUAL( 1, countEvents( GhostMansionEventType::RoomLit ) );
