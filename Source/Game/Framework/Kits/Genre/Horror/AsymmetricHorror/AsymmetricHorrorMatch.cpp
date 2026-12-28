@@ -1852,10 +1852,7 @@ namespace sw
                     bCompleted = true;
                     break;
                 }
-                case InteractionEvent::Type::Joined:
-                case InteractionEvent::Type::Left:
-                case InteractionEvent::Type::Interrupted:
-                case InteractionEvent::Type::RegressionStarted:
+                default: // 매치가 알리지 않는 상호작용
                 {
                     break;
                 }

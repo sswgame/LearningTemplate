@@ -659,13 +659,7 @@ namespace sw
                     (void)GameSound::postEvent( _blockedSound );
                     break;
                 }
-                case RTSEvent::Type::SuperweaponReady:
-                case RTSEvent::Type::SuperweaponLaunched:
-                case RTSEvent::Type::UnitCreated:
-                case RTSEvent::Type::UnitDied:
-                case RTSEvent::Type::ResourceDepleted:
-                case RTSEvent::Type::ResourcesDeposited:
-                case RTSEvent::Type::PlayerDefeated:
+                default: // 플레이어에게 소리 · 로그로 알리지 않는 사건
                 {
                     break;
                 }

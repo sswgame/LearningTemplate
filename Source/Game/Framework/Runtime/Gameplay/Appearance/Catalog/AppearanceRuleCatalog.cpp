@@ -23,7 +23,7 @@ namespace sw
         {
             [[nodiscard]] static bool readCondition( const XMLNode& node, AppearanceRuleCondition& outCondition, ValidationContext& context, const XMLSourceText& source, const hashed_string& ruleID )
             {
-                auto [params, bRead] = GameDataXML::readLeafDef<AppearanceRuleWhenParams>( node, source, context );
+                const auto [params, bRead] = GameDataXML::readLeafDef<AppearanceRuleWhenParams>( node, source, context );
                 if ( bRead == false )
                     return false; // 깨진 값 · 선언하지 않은 태그는 위 읽기가 보고서에 남겼다
                 outCondition._bNegate      = params._bNot ? SW_TRUE : SW_FALSE;
@@ -38,69 +38,44 @@ namespace sw
                     context.addError( "Appearance.RuleWhenShape", "%#: rule '%#' <When> needs exactly one of tag / characterTag / occupied / bodyShape / bodyType (target only with tag)", source._path, ruleID.c_str() );
                     return false;
                 }
+                // 속성은 공통 조건 · 동작의 줄임말이다.
+                StringBuilder<constant::buffer::kMax256> question;
                 if ( params._tag.has_value() || params._characterTag.has_value() )
                 {
-                    const bool bCharacter = params._characterTag.has_value();
-                    outCondition._tag     = bCharacter ? *params._characterTag : *params._tag;
-                    if ( outCondition._tag.empty() )
+                    const TagID& tag = params._characterTag.has_value() ? *params._characterTag : *params._tag;
+                    if ( tag.empty() )
                     {
                         context.addError( "Appearance.NameEmpty", "%#: rule '%#' <When> has an empty tag", source._path, ruleID.c_str() );
                         return false;
                     }
-                    outCondition._type = bCharacter ? AppearanceRuleConditionType::CharacterTag
-                                                    : ( outCondition._target.empty() ? AppearanceRuleConditionType::AnyTag : AppearanceRuleConditionType::TargetTag );
+                    if ( params._characterTag.has_value() )
+                        question.appendFormat( "tag(%#)", tag.c_str() );
+                    else if ( outCondition._target.empty() )
+                        question.appendFormat( "anyTag(%#)", tag.c_str() );
+                    else
+                        question.appendFormat( "targetTag(%#, %#)", outCondition._target.c_str(), tag.c_str() );
                 }
                 else if ( params._occupied.has_value() )
                 {
-                    outCondition._type   = AppearanceRuleConditionType::Occupied;
                     outCondition._target = *params._occupied;
                     if ( outCondition._target.empty() )
+                    {
                         context.addError( "Appearance.NameEmpty", "%#: rule '%#' <When occupied> needs a slot name", source._path, ruleID.c_str() );
+                        return false;
+                    }
+                    question.appendFormat( "occupied(%#)", outCondition._target.c_str() );
                 }
                 else
                 {
-                    outCondition._type  = bBodyShape ? AppearanceRuleConditionType::BodyShape : AppearanceRuleConditionType::BodyType;
-                    outCondition._names = std::move( bBodyShape ? params._bodyShapes : params._bodyTypes );
+                    question.append( bBodyShape ? "bodyShape(" : "bodyType(" );
+                    StringUtil::appendJoined( question, bBodyShape ? params._bodyShapes : params._bodyTypes, ", ", []( const hashed_string& name )
+                    { return name.c_str(); } );
+                    question.append( ')' );
                 }
-                // 속성은 공통 조건 · 동작의 줄임말이다.
-                StringBuilder<constant::buffer::kMax256> text;
-                if ( outCondition._bNegate == SW_TRUE )
-                    text.append( '!' );
-                switch ( outCondition._type )
-                {
-                    case AppearanceRuleConditionType::TargetTag:
-                    {
-                        text.appendFormat( "targetTag(%#, %#)", outCondition._target.c_str(), params._tag->c_str() );
-                        break;
-                    }
-                    case AppearanceRuleConditionType::AnyTag:
-                    {
-                        text.appendFormat( "anyTag(%#)", params._tag->c_str() );
-                        break;
-                    }
-                    case AppearanceRuleConditionType::CharacterTag:
-                    {
-                        text.appendFormat( "tag(%#)", params._characterTag->c_str() );
-                        break;
-                    }
-                    case AppearanceRuleConditionType::Occupied:
-                    {
-                        text.appendFormat( "occupied(%#)", outCondition._target.c_str() );
-                        break;
-                    }
-                    case AppearanceRuleConditionType::BodyShape:
-                    case AppearanceRuleConditionType::BodyType:
-                    {
-                        text.append( outCondition._type == AppearanceRuleConditionType::BodyShape ? "bodyShape(" : "bodyType(" );
-                        StringUtil::appendJoined( text, outCondition._names, ", ", []( const hashed_string& name )
-                        { return name.c_str(); } );
-                        text.append( ')' );
-                        break;
-                    }
-                }
-                if ( outCondition._type == AppearanceRuleConditionType::Occupied && outCondition._target.empty() )
-                    return false; // 빈 슬롯 이름은 위에서 알렸다
-                if ( ConditionExpr::compile( text.view(), source._path, outCondition._expr, GameFlags::makeNameResolver() ) == false )
+                outCondition._question = question.toString();
+                string text{ outCondition._bNegate == SW_TRUE ? "!" : "" };
+                text += outCondition._question;
+                if ( ConditionExpr::compile( text, source._path, outCondition._expr, GameFlags::makeNameResolver() ) == false )
                 {
                     context.addError( "Appearance.RuleConditionInvalid", "%#: rule '%#' <When> could not be read", source._path, ruleID.c_str() );
                     return false;
@@ -263,7 +238,7 @@ namespace sw
 
     bool AppearanceRuleCondition::isSameQuestion( const AppearanceRuleCondition& other ) const
     {
-        return _type == other._type && _target == other._target && _tag == other._tag && _names == other._names;
+        return _question == other._question;
     }
 
     bool AppearanceRuleAction::isHide() const

@@ -9,6 +9,8 @@
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Shop/GoodsDisplayComponent.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
+
 namespace sw
 {
     namespace
@@ -123,20 +125,8 @@ namespace sw
         const bool       bHasMemory = getMoodState() == SocialMood::Neutral && hasMemory();
         const SocialMood shownMood  = bHasMemory ? SocialMood::Annoyed : getMoodState();
         ItemStackList    shown;
-        switch ( shownMood )
-        {
-            case SocialMood::Friendly:
-                (void)shown.addItem( hashed_string( "friendly" ), 1 );
-                break;
-            case SocialMood::Neutral:
-                break;
-            case SocialMood::Annoyed:
-                (void)shown.addItem( hashed_string( "annoyed" ), 1 );
-                break;
-            case SocialMood::Angry:
-                (void)shown.addItem( hashed_string( "angry" ), 1 );
-                break;
-        }
+        if ( shownMood != SocialMood::Neutral )
+            (void)shown.addItem( hashed_string( getEnumText( shownMood ) ), 1 );
         pDisplay->setItems( shown );
     }
 } // namespace sw

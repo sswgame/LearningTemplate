@@ -35,10 +35,10 @@ namespace sw
     ENUM()
     enum class PublicEventPhase : uint8
     {
-        Idle = 0,
-        Running,
-        Succeeded,
-        Failed,
+        Idle      ENUMERATOR( Text = "idle" ) = 0,
+        Running   ENUMERATOR( Text = "running" ),
+        Succeeded ENUMERATOR( Text = "succeeded" ),
+        Failed    ENUMERATOR( Text = "failed" ),
     };
 
     /** @brief 참가자 한 명의 기여입니다. */

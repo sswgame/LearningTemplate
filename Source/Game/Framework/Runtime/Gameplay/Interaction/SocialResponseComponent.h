@@ -28,14 +28,14 @@ namespace sw
         Count,
     };
 
-    /** @brief 기분 값에서 나오는 반응 단계입니다. */
+    /** @brief 기분 값에서 나오는 반응 단계입니다. 글은 진열(`GoodsDisplayComponent`)이 보일 물건 id 다. */
     ENUM()
     enum class SocialMood : uint8
     {
-        Friendly = 0,
-        Neutral,
-        Annoyed,
-        Angry,
+        Friendly ENUMERATOR( Text = "friendly" ) = 0,
+        Neutral  ENUMERATOR( Text = "neutral" ), ///< 아무것도 진열하지 않는다
+        Annoyed  ENUMERATOR( Text = "annoyed" ),
+        Angry    ENUMERATOR( Text = "angry" ),
     };
 
     /**

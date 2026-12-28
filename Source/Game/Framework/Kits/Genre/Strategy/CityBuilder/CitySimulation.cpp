@@ -834,9 +834,7 @@ namespace sw
                         spawnRoamer( buildingIndex, CityWalkerType::Trader );
                     break;
                 }
-                case CityBuildingType::House:
-                case CityBuildingType::Storage:
-                case CityBuildingType::Decoration:
+                default: // 스스로 돌아가는 일이 없는 건물
                 {
                     break;
                 }

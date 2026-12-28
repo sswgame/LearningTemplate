@@ -11,6 +11,8 @@
 
 #include "Game/Framework/Runtime/Base/GameMode/GameSound.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
+
 namespace sw
 {
     namespace
@@ -27,50 +29,6 @@ namespace sw
             static constexpr const utf8* kExecutionSignal = "execution";
             static constexpr const utf8* kEventSignal     = "event";
             static constexpr const utf8* kDownedSignal    = "downed";
-
-            static const utf8* describeLife( LifeState state )
-            {
-                switch ( state )
-                {
-                    case LifeState::Downed:
-                    {
-                        return "downed";
-                    }
-                    case LifeState::Dead:
-                    {
-                        return "dead";
-                    }
-                    case LifeState::Alive:
-                    {
-                        break;
-                    }
-                }
-                return "alive";
-            }
-
-            static const utf8* describePhase( PublicEventPhase phase )
-            {
-                switch ( phase )
-                {
-                    case PublicEventPhase::Running:
-                    {
-                        return "running";
-                    }
-                    case PublicEventPhase::Succeeded:
-                    {
-                        return "succeeded";
-                    }
-                    case PublicEventPhase::Failed:
-                    {
-                        return "failed";
-                    }
-                    case PublicEventPhase::Idle:
-                    {
-                        break;
-                    }
-                }
-                return "idle";
-            }
         };
         using Internal = HeroShooterDemoComponentInternal;
     } // namespace
@@ -352,7 +310,7 @@ namespace sw
         _heroText = seats.toString();
 
         StringBuilder<constant::buffer::kMax128> text;
-        text.appendFormat( "%# %# tier %#", Internal::describePhase( _publicEvent.getPhase() ), _publicEvent.getProgress(),
+        text.appendFormat( "%# %# tier %#", getEnumText( _publicEvent.getPhase() ), _publicEvent.getProgress(),
                            _publicEvent.computeRewardTier( _eventRules, 0 ) );
         _eventText = text.toString();
 
@@ -384,7 +342,7 @@ namespace sw
         bool                                     bAnyDowned = false;
         for ( const HeroSeatLife& life : _seatLives )
         {
-            lives.appendFormat( "%#%#:%#", lives.size() > 0 ? " " : "", Internal::describeLife( life._health.getState() ), life._reviveCharge );
+            lives.appendFormat( "%#%#:%#", lives.size() > 0 ? " " : "", getEnumText( life._health.getState() ), life._reviveCharge );
             bAnyDowned = bAnyDowned || life._health.isDowned();
         }
         _lifeText = lives.toString();

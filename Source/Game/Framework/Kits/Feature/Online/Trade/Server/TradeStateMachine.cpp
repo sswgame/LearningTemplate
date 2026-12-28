@@ -105,13 +105,10 @@ namespace sw
                 inoutTrade._updated = now;
                 return TradeResult::Ok;
             }
-            case TradeCommandType::Accept:
-            case TradeCommandType::Decline:
-            case TradeCommandType::Cancel:
+            default: // 열린 거래에서 받지 않는 명령
             {
                 return TradeResult::WrongState;
             }
         }
-        return TradeResult::WrongState;
     }
 } // namespace sw
