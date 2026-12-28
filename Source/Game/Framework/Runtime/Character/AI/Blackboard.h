@@ -30,6 +30,7 @@ namespace sw
         Bool,
         Vector,
         Object, ///< 오브젝트나 유닛의 id. 핸들을 하나로 묶은 값이다(`SlotHandle::getPacked` 등)
+        Count,
     };
 
     /** @brief 값 하나입니다. 종류에 맞는 필드만 씁니다. */
@@ -48,7 +49,7 @@ namespace sw
         /** @brief 디버거가 보이는 글입니다(종류에 맞는 값 — `1.5` · `true` · `(1, 2, 3)` · `#id`). */
         fixed_string<constant::buffer::kMax128> formatText() const;
         /** @brief 수로 읽고 쓰는 종류(실수 · 정수 · 참거짓)이면 true 입니다(`Blackboard::setNumberByName` · 트리의 수 키 검사). */
-        static bool isNumberType( BlackboardValueType type ) { return type == BlackboardValueType::Float || type == BlackboardValueType::Int || type == BlackboardValueType::Bool; }
+        static bool isNumberType( BlackboardValueType type );
     };
 
     /** @brief 데이터(장면 · 프리팹의 조종자 칸)가 선언하는 키 하나입니다. 언리얼 `UBlackboardData` 의 키 항목(`FBlackboardEntry`) 자리다. */
