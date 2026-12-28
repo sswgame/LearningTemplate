@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractionSession.h"
 
+#include "Core/Container/EnumArray.h"
 #include "Core/Hash/RandomMix.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
@@ -14,6 +15,100 @@ namespace sw
     {
         constexpr float32 kMashCompleteEpsilon = 1.0e-5f;
     } // namespace
+
+    /** @brief 입력 방식마다의 단계 시작 · 갱신 · 진행도입니다. */
+    struct InteractionSession::ModeOps
+    {
+        struct Row
+        {
+            void ( *_begin )( InteractionSession& self, const InteractionStepDef& step );
+            void ( *_update )( InteractionSession& self, const InteractionStepDef& step, GameSeconds frameTime, bool bHeld, bool bPressed );
+            float32 ( *_getProgress )( const InteractionSession& self, const InteractionStepDef& step );
+        };
+
+        static void beginPress( InteractionSession& self, const InteractionStepDef& )
+        {
+            // 누름 단계는 그 단계를 시작한 누름으로 끝난다. 첫 단계는 시작한 누름으로, 다음 단계는 다음 누름으로 끝나며 이는 `update` 에서 처리한다.
+            if ( self._stepIndex == 0 )
+                self.completeStep();
+        }
+
+        static void beginHold( InteractionSession& self, const InteractionStepDef& step )
+        {
+            if ( self._holdProgress.initialize( makeHoldDesc( step ), nullptr, 1u ) == false )
+            {
+                self.cancel(); // 카탈로그가 단계의 시간과 인원을 범위 안으로만 읽으므로 닿지 않는다. 닿으면 이 상호작용을 취소한다(이유는 initialize 가 남겼다)
+                return;
+            }
+            (void)self._holdProgress.join( self._participantID );
+        }
+
+        static void beginMash( InteractionSession&, const InteractionStepDef& ) {}
+
+        static void beginReaction( InteractionSession& self, const InteractionStepDef& step )
+        {
+            DeterministicRandom32 random( RandomMix::hashCoord( static_cast<int32>( self._beginCount ), self._stepIndex, self._participantID ) );
+            self._reaction.start( Duration::fromSeconds( random.nextRange( step._delayMin.toSecondsFloat32(), step._delayMax.toSecondsFloat32() ) ) );
+        }
+
+        static void updatePress( InteractionSession& self, const InteractionStepDef&, GameSeconds, bool, bool bPressed )
+        {
+            if ( bPressed )
+                self.completeStep();
+        }
+
+        static void updateHold( InteractionSession& self, const InteractionStepDef&, GameSeconds frameTime, bool bHeld, bool )
+        {
+            if ( bHeld == false )
+            {
+                // 떼면 진행은 처음부터 다시 시작한다(InteractionProgress 의 끊김 규칙). 이 상호작용은 끝난다.
+                (void)self._holdProgress.leave( self._participantID );
+                self.cancel();
+                return;
+            }
+            self._holdProgress.update( frameTime );
+            self._holdProgress.discardEvents(); // 세션은 진행량 · 끝남만 읽는다(알림은 쌓이지 않게 버린다)
+            if ( self._holdProgress.isCompleted() )
+                self.completeStep();
+        }
+
+        static void updateMash( InteractionSession& self, const InteractionStepDef& step, GameSeconds frameTime, bool, bool bPressed )
+        {
+            if ( bPressed )
+                self._mashProgress += 1.0f / static_cast<float32>( MathUtil::max( 1, step._presses ) );
+            else
+                (void)DepletionUtil::take( self._mashProgress, step._decay * frameTime.count() ); // 쉬면 줄고 0 에서 멈춘다(음수 감쇠는 깎지 않는다) — 깎은 양은 쓰지 않는다
+            if ( self._mashProgress >= 1.0f - kMashCompleteEpsilon )
+                self.completeStep();
+        }
+
+        static void updateReaction( InteractionSession& self, const InteractionStepDef& step, GameSeconds frameTime, bool, bool bPressed )
+        {
+            if ( self._reaction.updateWithPress( frameTime, step._window, bPressed ) )
+                self.completeStep();
+            else if ( self._reaction.isActive() == false )
+                self.cancel(); // 먼저 눌렀거나 놓쳤다
+        }
+
+        static float32 getPressProgress( const InteractionSession&, const InteractionStepDef& ) { return 0.0f; }
+
+        static float32 getHoldProgress( const InteractionSession& self, const InteractionStepDef& ) { return self._holdProgress.getProgress(); }
+
+        static float32 getMashProgress( const InteractionSession& self, const InteractionStepDef& ) { return MathUtil::saturate( self._mashProgress ); }
+
+        static float32 getReactionProgress( const InteractionSession& self, const InteractionStepDef& step ) { return self._reaction.getOpenRatio( step._window ); }
+
+        static const Row& getRow( InteractionInputMode mode )
+        {
+            static constexpr EnumArray<InteractionInputMode, Row> kRows = EnumArray<InteractionInputMode, Row>::makeKeyed( {
+                {   InteractionInputMode::Press,          { &ModeOps::beginPress, &ModeOps::updatePress, &ModeOps::getPressProgress }},
+                {    InteractionInputMode::Hold,             { &ModeOps::beginHold, &ModeOps::updateHold, &ModeOps::getHoldProgress }},
+                {    InteractionInputMode::Mash,             { &ModeOps::beginMash, &ModeOps::updateMash, &ModeOps::getMashProgress }},
+                {InteractionInputMode::Reaction, { &ModeOps::beginReaction, &ModeOps::updateReaction, &ModeOps::getReactionProgress }},
+            } );
+            return kRows[mode];
+        }
+    };
 
     InteractionSession::InteractionSession()
         : _pDef{}
@@ -55,36 +150,7 @@ namespace sw
     {
         const InteractionStepDef& step = _pDef->_steps[static_cast<size_t>( _stepIndex )];
         _mashProgress                  = 0.0f;
-        switch ( step._mode )
-        {
-            case InteractionInputMode::Press:
-            {
-                // 누름 단계는 그 단계를 시작한 누름으로 끝난다. 첫 단계는 시작한 누름으로, 다음 단계는 다음 누름으로 끝나며 이는 `update` 에서 처리한다.
-                if ( _stepIndex == 0 )
-                    completeStep();
-                break;
-            }
-            case InteractionInputMode::Hold:
-            {
-                if ( _holdProgress.initialize( makeHoldDesc( step ), nullptr, 1u ) == false )
-                {
-                    cancel(); // 카탈로그가 단계의 시간과 인원을 범위 안으로만 읽으므로 닿지 않는다. 닿으면 이 상호작용을 취소한다(이유는 initialize 가 남겼다)
-                    break;
-                }
-                (void)_holdProgress.join( _participantID );
-                break;
-            }
-            case InteractionInputMode::Mash:
-            {
-                break;
-            }
-            case InteractionInputMode::Reaction:
-            {
-                DeterministicRandom32 random( RandomMix::hashCoord( static_cast<int32>( _beginCount ), _stepIndex, _participantID ) );
-                _reaction.start( Duration::fromSeconds( random.nextRange( step._delayMin.toSecondsFloat32(), step._delayMax.toSecondsFloat32() ) ) );
-                break;
-            }
-        }
+        ModeOps::getRow( step._mode )._begin( *this, step );
     }
 
     void InteractionSession::completeStep()
@@ -102,52 +168,10 @@ namespace sw
 
     void InteractionSession::update( GameSeconds frameTime, bool bHeld, bool bPressed )
     {
-        const float32 deltaTime = frameTime.count();
         if ( _state != InteractionSessionState::Active )
             return;
         const InteractionStepDef& step = _pDef->_steps[static_cast<size_t>( _stepIndex )];
-        switch ( step._mode )
-        {
-            case InteractionInputMode::Press:
-            {
-                if ( bPressed )
-                    completeStep();
-                break;
-            }
-            case InteractionInputMode::Hold:
-            {
-                if ( bHeld == false )
-                {
-                    // 떼면 진행은 처음부터 다시 시작한다(InteractionProgress 의 끊김 규칙). 이 상호작용은 끝난다.
-                    (void)_holdProgress.leave( _participantID );
-                    cancel();
-                    break;
-                }
-                _holdProgress.update( frameTime );
-                _holdProgress.discardEvents(); // 세션은 진행량 · 끝남만 읽는다(알림은 쌓이지 않게 버린다)
-                if ( _holdProgress.isCompleted() )
-                    completeStep();
-                break;
-            }
-            case InteractionInputMode::Mash:
-            {
-                if ( bPressed )
-                    _mashProgress += 1.0f / static_cast<float32>( MathUtil::max( 1, step._presses ) );
-                else
-                    (void)DepletionUtil::take( _mashProgress, step._decay * deltaTime ); // 쉬면 줄고 0 에서 멈춘다(음수 감쇠는 깎지 않는다) — 깎은 양은 쓰지 않는다
-                if ( _mashProgress >= 1.0f - kMashCompleteEpsilon )
-                    completeStep();
-                break;
-            }
-            case InteractionInputMode::Reaction:
-            {
-                if ( _reaction.updateWithPress( frameTime, step._window, bPressed ) )
-                    completeStep();
-                else if ( _reaction.isActive() == false )
-                    cancel(); // 먼저 눌렀거나 놓쳤다
-                break;
-            }
-        }
+        ModeOps::getRow( step._mode )._update( *this, step, frameTime, bHeld, bPressed );
     }
 
     void InteractionSession::cancel()
@@ -163,18 +187,7 @@ namespace sw
         const InteractionStepDef* pStep = getStep();
         if ( pStep == nullptr )
             return _state == InteractionSessionState::Completed ? 1.0f : 0.0f;
-        switch ( pStep->_mode )
-        {
-            case InteractionInputMode::Press:
-                return 0.0f;
-            case InteractionInputMode::Hold:
-                return _holdProgress.getProgress();
-            case InteractionInputMode::Mash:
-                return MathUtil::saturate( _mashProgress );
-            case InteractionInputMode::Reaction:
-                return _reaction.getOpenRatio( pStep->_window );
-        }
-        return 0.0f;
+        return ModeOps::getRow( pStep->_mode )._getProgress( *this, *pStep );
     }
 
     bool InteractionSession::isReactionOpen() const
