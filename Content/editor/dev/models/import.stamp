@@ -1,12 +1,12 @@
 SWMODELIMPORT 0
 < raw/dev/editor/models
-87b69cc1c612b0eb d1956f37c716960b avatar/avatar_sample_d.vrm
+87b69cc1c612b0eb 1c18307fe57d38d7 avatar/avatar_sample_d.vrm
 @ raw/dev/editor/models/avatar/avatar_sample_d.clips.json
-020957bfaa839804 484eb8d62f375aeb avatar/test_head.gltf
+7f04a08de5c9ae88 65cc856a780cadf5 avatar/test_head.gltf
 @ raw/dev/editor/models/avatar/test_head.clips.json
-2a9c8ddadfe4010d afdf31f75fc7269d fracture/barrel.gltf
+28f85d5ac449ac71 afdf31f75fc7269d fracture/barrel.gltf
 @ raw/dev/editor/models/fracture/barrel.clips.json
-054352863a8b4632 4c92fe518841d36f fracture/brick_wall.gltf
+0c5827698f1bcfd6 4c92fe518841d36f fracture/brick_wall.gltf
 @ raw/dev/editor/models/fracture/brick_wall.clips.json
-fcac8cb21066f548 87311e2e2f07b7e7 fracture/crate_medium.glb
+085f7748ad6a631c 87311e2e2f07b7e7 fracture/crate_medium.glb
 @ raw/dev/editor/models/fracture/crate_medium.clips.json

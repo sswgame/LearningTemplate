@@ -26,6 +26,9 @@
 	<Expect watch="Adventure.Health" equals="12"/>
 	<AdvanceSimulation frames="1"/>
 	<!-- 뒤 입력과 대시는 뒤로 공중제비다. 몸이 4 m/s 로 뒤로 밀려 앞으로 걸어도(6 m/s) 2 m/s 로만 다가간다. 무적 0.45 초 안에 도깨비 몸(x 31.2 부터, 플레이어 반경 0.28)에 들어갔다 나와도 다치지 않는다 -->
+	<ActionAxis name="Move" x="1" holdTime="0.0333"/>
+	<WaitUntil watch="Adventure.PlayerX" atLeast="30.65" timeoutFrames="5"/>
+	<AdvanceSimulation frames="2"/>
 	<ActionAxis name="Move" x="-1" holdTime="0.0167"/>
 	<Action name="Velmora.Dash"/>
 	<WaitUntil watch="Velmora.Targeting" is="Backflip" timeoutFrames="5"/>
