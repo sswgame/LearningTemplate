@@ -28,6 +28,8 @@ namespace sw
     class ValidationContext;
 
     class CommandLine;
+    class DataPath;
+    struct EngineDefaultAssets;
     class GlobalVariableManager;
     class UserSettingsHandlerRegistry;
     class XMLNode;
@@ -344,8 +346,8 @@ namespace sw
     };
 
     /**
-     * @brief 설정 종류 하나의 성질입니다. 종류마다 다른 데이터와 코드(값 정규화 · 값의 모양 · 전역 변수 대상)는 이 표의 한 줄에서 읽습니다.
-     * @details 표는 `UserSettingsSchema::getTypeTraits` 가 돌려줍니다. 옵션 메뉴의 행 문서 · 값 위젯 필드는 그것을 그리는 `OptionsMenuScreen` 이 갖습니다.
+     * @brief 설정 종류 하나의 성질입니다. 종류마다 다른 데이터와 코드(값 정규화 · 값의 모양 · 전역 변수 대상 · 옵션 메뉴의 행)는 이 표의 한 줄에서 읽습니다.
+     * @details 표는 `UserSettingsSchema::getTypeTraits` 가 돌려줍니다.
      */
     struct UserSettingTypeTraits
     {
@@ -355,6 +357,9 @@ namespace sw
         ReflectBuiltinType _valueType;              ///< 값의 모양(`Bool` · `Number` · `Text`) — 사용자 파일(JSON)과 UI 바인딩이 따른다. `Number` 는 min · max · step 이 있다
         bool               _bInteger;               ///< 값이 정수입니다.
         bool               _bChoices;               ///< 선택지(공급자나 `<Option>`) 가운데 하나를 고릅니다.
+        const utf8*        _pRowValueProperty;      ///< 옵션 메뉴 행의 값 위젯 필드(설정 바인딩 규약)입니다. 키 바인딩은 버튼이라 nullptr 입니다.
+        /** @brief 옵션 메뉴의 행 문서(엔진 기본 에셋 표의 칸)입니다. @p bNavigation 은 패드 탐색 모드의 행입니다. */
+        const DataPath& ( *_pGetRowDocument )( const EngineDefaultAssets& assets, bool bNavigation );
     };
 
     /** @brief 값 하나를 대상에 넣는 데 드는 것입니다. */

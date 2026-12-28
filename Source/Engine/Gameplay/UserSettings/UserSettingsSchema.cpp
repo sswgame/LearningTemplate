@@ -17,6 +17,7 @@
 #include "Engine/Gameplay/UserSettings/HardwareDetectionResult.h"
 #include "Engine/Gameplay/UserSettings/UserSettingsHandlerRegistry.h"
 #include "Engine/Platform/Input/IInputDevice.h"
+#include "Engine/System/Config/EngineDefaultAssets.h"
 
 #include "Foundation/Reflection/ReflectedValue.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
@@ -467,18 +468,25 @@ namespace sw
                 }
                 return bOk;
             }
+
+            /** @brief 옵션 메뉴 행 문서 칸을 고릅니다 — 마우스 · 키보드 행과 패드 탐색 행. */
+            template <DataPath EngineDefaultAssets::* kPointerRow, DataPath EngineDefaultAssets::* kNavigationRow>
+            static const DataPath& getRowDocument( const EngineDefaultAssets& assets, const bool bNavigation )
+            {
+                return assets.*( bNavigation ? kNavigationRow : kPointerRow );
+            }
         };
 
         using Internal = UserSettingsSchemaInternal;
 
         /** @brief 설정 종류의 성질 표입니다. 줄 순서가 열거자 순서입니다(순서 · 줄 수가 틀리면 컴파일되지 않는다). */
         constexpr EnumArray<UserSettingType, UserSettingTypeTraits> kTypeTraits = EnumArray<UserSettingType, UserSettingTypeTraits>::makeKeyed( {
-            {      UserSettingType::Bool,                                                                                 { &Internal::normalizeBool, Internal::kBooleanVariable, ReflectBuiltinType::Bool, false, false }},
-            {       UserSettingType::Int,                                                     { &Internal::normalizeInteger, Internal::kInt32Variable | Internal::kEnumVariable, ReflectBuiltinType::Number, true, false }},
-            {     UserSettingType::Float,                                                                                 { &Internal::normalizeReal, Internal::kFloatVariable, ReflectBuiltinType::Number, false, false }},
-            {      UserSettingType::Enum, { &Internal::normalizeChoice, Internal::kInt32Variable | Internal::kEnumVariable | Internal::kStringVariable | Internal::kFloatVariable, ReflectBuiltinType::Text, false, true }},
-            {UserSettingType::KeyBinding,                                                                                                    { &Internal::normalizeKeyBinding, 0, ReflectBuiltinType::Text, false, false }},
-            {    UserSettingType::String,                                                                                  { &Internal::normalizeText, Internal::kStringVariable, ReflectBuiltinType::Text, false, false }},
+            {      UserSettingType::Bool,                                                                                         { &Internal::normalizeBool, Internal::kBooleanVariable, ReflectBuiltinType::Bool, false, false, "_bChecked", &Internal::getRowDocument<&EngineDefaultAssets::_uiOptionsRowBool, &EngineDefaultAssets::_uiOptionsRowBool> }},
+            {       UserSettingType::Int,                                                                  { &Internal::normalizeInteger, Internal::kInt32Variable | Internal::kEnumVariable, ReflectBuiltinType::Number, true, false, "_value", &Internal::getRowDocument<&EngineDefaultAssets::_uiOptionsRowInt, &EngineDefaultAssets::_uiOptionsRowInt> }},
+            {     UserSettingType::Float,                                                                                          { &Internal::normalizeReal, Internal::kFloatVariable, ReflectBuiltinType::Number, false, false, "_value", &Internal::getRowDocument<&EngineDefaultAssets::_uiOptionsRowFloat, &EngineDefaultAssets::_uiOptionsRowFloat> }},
+            {      UserSettingType::Enum, { &Internal::normalizeChoice, Internal::kInt32Variable | Internal::kEnumVariable | Internal::kStringVariable | Internal::kFloatVariable, ReflectBuiltinType::Text, false, true, "_selectedIndex", &Internal::getRowDocument<&EngineDefaultAssets::_uiOptionsRowEnum, &EngineDefaultAssets::_uiOptionsRowEnumPad> }},
+            {UserSettingType::KeyBinding,                                                                                                    { &Internal::normalizeKeyBinding, 0, ReflectBuiltinType::Text, false, false, nullptr, &Internal::getRowDocument<&EngineDefaultAssets::_uiOptionsRowKeyBinding, &EngineDefaultAssets::_uiOptionsRowKeyBinding> }},
+            {    UserSettingType::String,                                                                                          { &Internal::normalizeText, Internal::kStringVariable, ReflectBuiltinType::Text, false, false, "_text", &Internal::getRowDocument<&EngineDefaultAssets::_uiOptionsRowString, &EngineDefaultAssets::_uiOptionsRowString> }},
         } );
 
         /** @brief 대상 종류의 성질 표입니다. 줄 순서가 열거자 순서입니다(순서 · 줄 수가 틀리면 컴파일되지 않는다). */
