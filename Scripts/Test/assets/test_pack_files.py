@@ -19,14 +19,16 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "Scripts"))   # Scripts
 
 from common.config_file import ConfigError  # noqa: E402
+from common.git import run_git  # noqa: E402
 from common.key_tables import ScriptMember  # noqa: E402
 from common.project_constants import DIR_RUNTIME_GAME_PRESET, GAME_NAME  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
+from common.repo_index import make_staged_scope  # noqa: E402
 from common.script_command import CommandError  # noqa: E402
 from assets.asset_guid import make_source_disk_path  # noqa: E402
 from assets.pack_files import (BUILD_RECORD_FILE_NAME, FLAG_ENCRYPTED, FLAG_HAS_STRING_POOL, HEADER, MAGIC, PackIndexError, PackageError, list_pack_name_of_game,
                                make_manifest_path, read_pack_list_manifests, read_pack_paths, select_staged_packs)  # noqa: E402
-from assets.rewrite_localization import compute_source_hash, find_changed_files, make_project_files, read_sources, read_translations  # noqa: E402
+from assets.rewrite_localization import compute_source_hash, find_changed_files, list_lint_problems, make_project_files, read_sources, read_translations  # noqa: E402
 from verify.shipping_check import find_missing_redirect_tables  # noqa: E402
 
 
@@ -157,12 +159,35 @@ class RewriteLocalizationTest(unittest.TestCase):
         self.assertGreater(compared, 1000)
 
     def test_committed_tables_are_unchanged(self) -> None:
-        """
-        커밋된 XML 표는 이미 수집 꼴이다. 다시 쓴 글이 바이트까지 같아야 한다(어긋나면 C++ 직렬화기와 이 명령이 갈라졌거나 표를 손으로 고쳤다).
-        PO 는 뺀다. `--gather-text` 는 PO 를 쓰지 않아(`--export-po` 만 쓴다) 수집 뒤 출처가 바뀌면 PO 만 뒤처지는 것이 정상 흐름이다.
-        """
+        """커밋된 표와 PO 는 이미 수집 꼴이다. 다시 쓴 글이 바이트까지 같아야 한다(어긋나면 C++ 직렬화기와 이 명령이 갈라졌거나 표만 고치고 PO 를 두었다)."""
         changed = find_changed_files(sorted(CONTENT.rglob("*.locproject.xml")))
-        self.assertEqual(sorted(path.relative_to(CONTENT).as_posix() for path in changed if path.suffix != ".po"), [])
+        self.assertEqual(sorted(path.relative_to(CONTENT).as_posix() for path in changed), [])
+
+    def test_lint_fails_a_table_only_commit(self) -> None:
+        """원문 표의 출처만 고친 커밋은 PO 를 다시 쓰고 git add 할 때까지 `lint` 의 현지화 단계에서 진다."""
+        with tempfile.TemporaryDirectory() as folder_text:
+            root = Path(folder_text).resolve()
+            project = root / "Content/game/hub/resource/localization/hub"
+            for name in HUB_FILES:
+                (project / name).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(HUB / name, project / name)
+            self.assertTrue(run_git(["init", "-q"], cwd=root).succeeded)
+            self.assertTrue(run_git(["add", "."], cwd=root).succeeded)
+            self.assertEqual(list_lint_problems(root, make_staged_scope(root)), [])
+
+            strings_path, po = project / "hub.strings.xml", "Content/game/hub/resource/localization/hub/po/ko.po"
+            strings = strings_path.read_bytes().decode("utf-8")
+            moved = re.sub(r"<item>[^<]+</item>", "<item>Source/Moved.cpp</item>", strings, count=1)
+            self.assertNotEqual(moved, strings)
+            strings_path.write_bytes(moved.encode("utf-8"))
+            self.assertTrue(run_git(["add", "."], cwd=root).succeeded)
+            self.assertEqual(list_lint_problems(root, make_staged_scope(root)), [f"{po}: 표에서 다시 쓴 글과 다르다"])
+
+            for path, text in find_changed_files([project / "hub.locproject.xml"]).items():
+                path.write_bytes(text.encode("utf-8"))
+            self.assertEqual(list_lint_problems(root, make_staged_scope(root)), [f"{po}: 스테이지 안 된 변경이 있다 — 표와 PO 를 함께 git add 한다"])
+            self.assertTrue(run_git(["add", "."], cwd=root).succeeded)
+            self.assertEqual(list_lint_problems(root, make_staged_scope(root)), [])
 
     def test_lone_quote_before_argument_is_rejected(self) -> None:
         """`'{path}'` 는 인자 대신 글자 "{path}" 를 보인다. 원문 · 번역 표 모두 읽을 때 멈추고, 겹따옴표 `''{path}''` 는 받는다."""

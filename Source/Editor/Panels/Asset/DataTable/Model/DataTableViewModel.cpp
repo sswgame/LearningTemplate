@@ -222,9 +222,9 @@ namespace sw::editor
             {
                 if ( cultureIndex >= _localizationSheet._cultures.size() )
                     return false;
-                // 내보내기가 쓰는 자리다(`LocalizationTools::exportProjectPo` — 프로젝트 곁의 `po/<문화권>.po`)
+                // 내보내기가 쓰는 자리다
                 StringBuilder<constant::buffer::kMax1024> argument;
-                argument.appendFormat( "--import-po=%#/po/%#.po", _localizationSheet._projectPath.getParent().str(), _localizationSheet._cultures[cultureIndex] );
+                argument.appendFormat( "--import-po=%#", LocalizationTools::makePortableObjectPath( _localizationSheet._projectPath, _localizationSheet._cultures[cultureIndex] ).str() );
                 arguments.push_back( argument.toString() );
                 break;
             }

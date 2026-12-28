@@ -488,6 +488,41 @@ namespace sw
                 return file;
             }
 
+            /**
+             * @brief 문화권 @p inoutResult._culture 의 PO 를 번역 표 · 메모리에서 만들어 @p inoutResult._path 와 견주고, 다르면 씁니다. CheckOnly 면 쓰지 않고 @p bOutDiffers 를 켭니다.
+             * @return 번역 표 · 메모리를 못 읽었거나 PO 를 못 썼으면 false 입니다(까닭은 로그).
+             */
+            [[nodiscard]] static bool writePortableObject( const LocalizationProject& project, const DiskPath& projectPath, const map<string, const SourceTextEntry*>& sourceMap,
+                                                           WriteMode mode, LocalizationExchangeResult& inoutResult, bool& bOutDiffers )
+            {
+                const string&        culture = inoutResult._culture;
+                TranslationTable     translation;
+                const expected<void> read = loadTranslation( LocalizationProject::makeTranslationPath( projectPath, culture ), culture, translation );
+                if ( read.has_value() == false )
+                {
+                    SW_LOG_ERROR_ID( "LocalizationTools.ExportPoFailed", "[ExportPo] %#", read.error() );
+                    return false;
+                }
+                // 번역 메모리가 깨졌으면 그 문화권은 내보내지 않는다. 번역 테이블과 같다. 빈 메모리로 내보내면 이전 원문과 제안이 조용히 빠진 PO 가 나간다.
+                TranslationMemory memory;
+                if ( loadMemoryOrLog( makeMemoryPath( projectPath, culture ), culture, "ExportPo", memory ) == false )
+                    return false;
+                const string text = makePortableObject( project, culture, sourceMap, translation, memory, inoutResult ).toText();
+                string       existing;
+                if ( FileUtil::readOptionalTextFile( inoutResult._path, existing ) == ReadResult::Read && existing == text )
+                    return true;
+                if ( mode == WriteMode::CheckOnly )
+                {
+                    bOutDiffers = true;
+                    return true;
+                }
+                editor::AssetWriter            writer{ editor::AssetWriteBaseline::None };
+                const editor::AssetWriteResult written = writer.writeText( inoutResult._path, text );
+                if ( written == editor::AssetWriteResult::Failed ) // 거절은 문이 이미 알렸다
+                    SW_LOG_ERROR_ID( "LocalizationTools.CouldNotWritten", "[ExportPo] '%#' could not be written", inoutResult._path.c_str() );
+                return written == editor::AssetWriteResult::Written;
+            }
+
             /** @brief 프로젝트와 원문 테이블들을 읽어 키에서 원문 테이블 행으로의 대응을 만듭니다. */
             [[nodiscard]] static bool loadProjectSources( string_view projectPath, LocalizationProject& outProject, vector<SourceStringTable>& outTables,
                                                           map<string, const SourceTextEntry*>& outSourceMap, DiskPath& outAbsolutePath )
@@ -852,6 +887,12 @@ namespace sw
             Internal::updateTranslation( absolute, culture, sourceMap, mode, outResult );
             outResult._cultures.back()._bStaged = project.isStagedCulture( culture );
         }
+
+        // 5) PO. 표만 새것이면 PO 의 출처 · 원문이 뒤처진다
+        bool bPoDiffers{ false };
+        if ( refreshProjectPo( projectPath, {}, mode, bPoDiffers ) == false )
+            outResult._report._issues.push_back( { absolute.str(), "PO 를 다시 쓰지 못했다(까닭은 위 로그)", LogLevel::Error } );
+        outResult._bOutOfDate = outResult._bOutOfDate || bPoDiffers;
         return true;
     }
 
@@ -897,7 +938,7 @@ namespace sw
         bool bClean{ true };
         if ( result._bOutOfDate )
         {
-            SW_LOG_ERROR_ID( "LocalizationTools.ProjectTablesTranslationMemory", "[CheckText] project '%#': tables or translation memory are out of date - run App --gather-text and commit the result", result._projectName.c_str() );
+            SW_LOG_ERROR_ID( "LocalizationTools.ProjectTablesTranslationMemory", "[CheckText] project '%#': tables, translation memory or PO files are out of date - run App --gather-text and commit the result", result._projectName.c_str() );
             bClean = false;
         }
         if ( result._report._issues.empty() == false )
@@ -956,40 +997,44 @@ namespace sw
             return false;
 
         bool bAllWritten{ true };
+        bool bDiffers{ false }; // Apply 는 쓰므로 켜지지 않는다
         for ( const string& culture : project._cultures )
         {
             LocalizationExchangeResult& result = outResults.emplace_back();
             result._culture                    = culture;
-            StringBuilder<constant::buffer::kMax256> fileNameBuilder;
-            fileNameBuilder.appendFormat( "%#/%#%#", PortableObjectFile::kFolderName, culture, PortableObjectFile::kExtension );
-            result._path                         = LocalizationProject::makeSiblingPath( absolute, fileNameBuilder.view() );
-            const DiskPath       translationPath = LocalizationProject::makeTranslationPath( absolute, culture );
-            TranslationTable     translation;
-            const expected<void> read = LocalizationToolsInternal::loadTranslation( translationPath, culture, translation );
-            if ( read.has_value() == false )
-            {
-                SW_LOG_ERROR_ID( "LocalizationTools.ExportPoFailed", "[ExportPo] %#", read.error() );
-                bAllWritten = false;
-                continue;
-            }
-            // 번역 메모리가 깨졌으면 그 문화권은 내보내지 않는다. 번역 테이블과 같다. 빈 메모리로 내보내면 이전 원문과 제안이 조용히 빠진 PO 가 나간다.
-            TranslationMemory memory;
-            if ( LocalizationToolsInternal::loadMemoryOrLog( LocalizationToolsInternal::makeMemoryPath( absolute, culture ), culture, "ExportPo", memory ) == false )
-            {
-                bAllWritten = false;
-                continue;
-            }
-            const PortableObjectFile file = LocalizationToolsInternal::makePortableObject( project, culture, sourceMap, translation, memory, result );
-            const string             text = file.toText();
-            string                   existing;
-            const bool               bSame = FileUtil::readOptionalTextFile( result._path, existing ) == ReadResult::Read && existing == text;
-            editor::AssetWriter      writer{ editor::AssetWriteBaseline::None };
-            if ( bSame )
-                continue;
-            const editor::AssetWriteResult written = writer.writeText( result._path, text );
-            if ( written == editor::AssetWriteResult::Failed ) // 거절은 문이 이미 알렸다
-                SW_LOG_ERROR_ID( "LocalizationTools.CouldNotWritten", "[ExportPo] '%#' could not be written", result._path.c_str() );
-            bAllWritten = bAllWritten && written == editor::AssetWriteResult::Written;
+            result._path                       = makePortableObjectPath( absolute, culture );
+            bAllWritten                        = LocalizationToolsInternal::writePortableObject( project, absolute, sourceMap, WriteMode::Apply, result, bDiffers ) && bAllWritten;
+        }
+        return bAllWritten;
+    }
+
+    DiskPath LocalizationTools::makePortableObjectPath( const DiskPath& projectPath, string_view culture )
+    {
+        StringBuilder<constant::buffer::kMax256> fileNameBuilder;
+        fileNameBuilder.appendFormat( "%#/%#%#", PortableObjectFile::kFolderName, culture, PortableObjectFile::kExtension );
+        return LocalizationProject::makeSiblingPath( projectPath, fileNameBuilder.view() );
+    }
+
+    bool LocalizationTools::refreshProjectPo( string_view projectPath, string_view culture, WriteMode mode, bool& bOutDiffers )
+    {
+        bOutDiffers = false;
+        LocalizationProject                 project;
+        vector<SourceStringTable>           tables;
+        map<string, const SourceTextEntry*> sourceMap;
+        DiskPath                            absolute;
+        if ( LocalizationToolsInternal::loadProjectSources( projectPath, project, tables, sourceMap, absolute ) == false )
+            return false;
+
+        bool bAllWritten{ true };
+        for ( const string& projectCulture : project._cultures )
+        {
+            LocalizationExchangeResult result;
+            result._culture    = projectCulture;
+            result._path       = makePortableObjectPath( absolute, projectCulture );
+            const bool bChosen = culture.empty() || culture == projectCulture;
+            if ( bChosen == false || FileUtil::exists( result._path ) == false )
+                continue; // PO 를 새로 만드는 것은 `--export-po` 뿐이다
+            bAllWritten = LocalizationToolsInternal::writePortableObject( project, absolute, sourceMap, mode, result, bOutDiffers ) && bAllWritten;
         }
         return bAllWritten;
     }
@@ -1062,7 +1107,11 @@ namespace sw
                 (void)memory.addPair( poEntry._source, poEntry._translation );
         }
         // 쓰지 못한 이유(거절 · 쓰기 실패)는 쓰기 문과 저널이 이미 알렸다.
-        return LocalizationToolsInternal::writeTranslation( writer, translationPath, translation, true, memoryPath, memory, true ).has_value() == false;
+        if ( LocalizationToolsInternal::writeTranslation( writer, translationPath, translation, true, memoryPath, memory, true ).has_value() )
+            return false;
+        // 들인 문화권만 다시 쓴다 — 아직 들이지 않은 다른 문화권 PO 의 번역을 덮지 않는다.
+        bool bDiffers{ false };
+        return refreshProjectPo( projectPath, culture, WriteMode::Apply, bDiffers );
     }
 
     bool LocalizationTools::runExportCommand( string_view projectArgument )

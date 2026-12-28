@@ -17,6 +17,7 @@ import time
 from pathlib import Path
 from typing import Any, IO, Sequence
 
+from assets.rewrite_localization import list_lint_problems as list_localization_problems
 from common.project_constants import CPP_ALL_EXTENSIONS, DIR_CACHE, DIR_STATE, LINT_TARGET_REL_DIRS, NOT_OUR_DIR_NAMES, SHADER_SOURCE_EXTENSIONS
 from common.project_paths import get_project_root
 from common.repo_index import (FactsStore, LintScope, validate_stored_summaries, clear_read_cache, list_imported_module_files, list_staged_with_unstaged_changes,
@@ -376,6 +377,14 @@ def _run_lint(project_root: Path, scope: LintScope) -> int:
     if run_vcpkg_manifest_format([project_root / path for path in _select_vcpkg_manifests(scope)], check_only=True) != 0:
         has_errors = True
         print("[format] FAIL — 'py -3 -m Scripts format --files <vcpkg.json>' 으로 고친 뒤 다시 git add 한다.")
+    # 표와 PO 를 함께 쓰지 않는 길은 손 편집뿐이다(`rewrite-localization` 의 `--check`).
+    localization_problems = list_localization_problems(project_root, scope)
+    if localization_problems:
+        has_errors = True
+        print(f"[localization] FAIL — 표와 어긋난 현지화 파일 {len(localization_problems)}건. 'py -3 -m Scripts rewrite-localization' 으로 다시 쓰고 함께 git add 한다"
+              "(PO 에 번역을 손으로 적었으면 먼저 'App --import-po' 로 들인다 — 다시 쓰기는 PO 를 표에서 만든다).")
+        for line in localization_problems:
+            print(f"  - {line}")
 
     time_line = format_rule_times([(value, rule_id) for rule_id, value in seconds.items()], scope.whole_repo, read_hook_budget_seconds(project_root))
     if time_line:
