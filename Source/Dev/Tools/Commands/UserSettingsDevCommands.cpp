@@ -29,8 +29,7 @@ namespace sw
                         return DevCommandFailure::invalidArguments();
                     const hashed_string        settingID( key );
                     const UserSettingSetResult result = pSettings->setPendingValue( settingID, value );
-                    const bool                 bTaken = result == UserSettingSetResult::Accepted || result == UserSettingSetResult::Clamped || result == UserSettingSetResult::Unchanged;
-                    if ( bTaken == false )
+                    if ( UserSettingsSchema::isTaken( result ) == false )
                     {
                         pSettings->revertPending();
                         return DevCommandFailure::makeFormat( "settings: '%#' was not taken (result %#) - nothing applied", argument, static_cast<uint32>( result ) );

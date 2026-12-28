@@ -332,6 +332,7 @@ namespace sw
     /**
      * @brief 설정 값 하나를 넣거나 정규화한 결과입니다.
      * @details 정규화(`UserSettingsSchema::normalizeValue`)는 값만 보므로 `Accepted` · `Clamped` · `Rejected` 만 낸다. 나머지는 보류 값을 넣는 쪽(`UserSettingsSubsystem`)이 설정 상태를 보고 낸다.
+     *          받은 결과를 앞에, 받지 못한 까닭을 `Rejected` 부터 뒤에 둔다 — `UserSettingsSchema::isTaken` 이 이 차례로 가른다.
      */
     ENUM()
     enum class UserSettingSetResult : uint8
@@ -419,6 +420,8 @@ namespace sw
          *          "기본 바인딩" 으로 받는다.
          */
         static UserSettingSetResult normalizeValue( const UserSettingDef& def, string_view text, string& outValue );
+        /** @brief 값을 받은 결과면 true 입니다(고쳐 받음 · 이미 그 값 포함). 받은 결과는 열거에서 `Rejected` 앞에 선다. */
+        static constexpr bool isTaken( UserSettingSetResult result ) { return result < UserSettingSetResult::Rejected; }
 
         /** @brief @p type 의 성질 표 한 줄입니다. */
         static const UserSettingTypeTraits& getTypeTraits( UserSettingType type );

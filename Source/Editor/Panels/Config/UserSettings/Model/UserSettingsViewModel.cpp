@@ -26,12 +26,8 @@ namespace sw::editor
             static const utf8* resolveText( const string& textKey, const hashed_string& id ) { return textKey.empty() ? id.c_str() : LocalizedText::find( textKey, textKey.c_str() ); }
             static const utf8* resolveText( const string& textKey, const string& value ) { return textKey.empty() ? value.c_str() : LocalizedText::find( textKey, textKey.c_str() ); }
 
-            /** @brief 보류를 받지 못한 까닭입니다. 받은 결과(Accepted · Clamped · Unchanged)는 nullptr 입니다. */
-            static const utf8* findFailureReason( UserSettingSetResult result )
-            {
-                const bool bTaken = result == UserSettingSetResult::Accepted || result == UserSettingSetResult::Clamped || result == UserSettingSetResult::Unchanged;
-                return bTaken ? nullptr : getEnumText( result );
-            }
+            /** @brief 보류를 받지 못한 까닭입니다. 받았으면 nullptr 입니다. */
+            static const utf8* findFailureReason( UserSettingSetResult result ) { return UserSettingsSchema::isTaken( result ) ? nullptr : getEnumText( result ); }
 
             /** @brief 설정 @p def 의 한 줄을 @p outRow 에 채웁니다. 줄은 프레임마다 다시 쓰므로 종류에 없는 칸도 비운다. */
             static void fillRow( const UserSettingsSubsystem& userSettings, const UserSettingDef& def, vector<UserSettingOption>& choices, UserSettingsRow& outRow )
