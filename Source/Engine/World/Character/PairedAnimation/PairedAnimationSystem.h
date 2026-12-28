@@ -3,7 +3,7 @@
  * @brief 씬의 페어드 애니메이션 세션을 들고 프레임마다 갱신하는 프레임 시스템입니다(`ISceneFrameSystem`, 키 `PairedAnimation`).
  * @details `FrameSystems` 단계(게임 스레드, 컴포넌트 틱 · 애니메이션 평가 앞)에서 돈다 — 세션은 다른 오브젝트의 애니메이터를 바꾸므로 틱 워커에서
  *          돌 수 없고, 평가보다 먼저 이번 프레임의 결정(진입 · 정렬 · 공유 알림)을 끝내야 한다. 참가자는 한 번에 한 세션에만 있다(`ParticipantBusy`).
- *          `PairedAnimationComponent` 가 플레이 시작에 붙이고(`getOrCreate` · `registerUser`), 마지막 컴포넌트가 끝나면 뗀다(엔진 모듈 타입이라 핫 리로드와 상관없다).
+ *          `PairedAnimationComponent` 가 플레이 시작에 `acquireFrameSystem` 으로 붙이며 세고 끝에 `releaseFrameSystem` 으로 내린다(마지막이 뗀다).
  *          끝난 세션(`Finished` · `Aborted`)은 그 프레임 동안 조회되고 다음 갱신 앞에서 빠진다.
  *          네트워크 클라이언트는 서버가 정한 id 와 상태(`PairedAnimationSessionSnapshot`)로 `restoreSession` 을 불러 세션을 이어 받는다.
  */
@@ -101,17 +101,11 @@ namespace sw
         /** @brief 목록의 @p index 번째 세션입니다(`index < getSessionCount()`). 네트워크 복제가 재생 중인 세션을 훑을 때 씁니다(틱 동안 목록은 바뀌지 않는다). */
         const PairedAnimationSession& getSessionAt( uint32 index ) const { return *_sessions[index]; }
 
-        /** @brief 시스템을 쓰는 컴포넌트 수를 하나 올립니다. */
-        void registerUser() { ++_userCount; }
-        /** @brief 하나 내립니다. 0 이 되면 true — 부르는 쪽이 매니저에서 뗀다. */
-        [[nodiscard]] bool unregisterUser();
-
     private:
         /** @brief 세트의 고르기 조건이 지금 바인딩의 자리에 맞으면 true 입니다. */
         static bool matchesSelect( GameObjectManager& manager, const PairedAnimationDef& def, const vector<PairedAnimationBinding>& bindings );
 
         vector<unique_ptr<PairedAnimationSession>> _sessions;
         IDAllocator<uint32>                        _sessionIDAllocator; ///< 세션 id(시작에 성공한 세션만 받는다. 스냅숏 id 를 되살리면 그 뒤로 민다)
-        uint32                                     _userCount;
     };
 } // namespace sw

@@ -285,7 +285,7 @@ namespace sw
         , _outstandingCount{ 0 }
         , _bStopping{ false }
         , _stopStatus{ AsyncIOStatus::ShutDown }
-        , _deliveryStage{ settings._pTaskManager != nullptr ? settings._pTaskManager->createTaskGroup( "AsyncIOComplete" ) : TaskGroupHandle{} }
+        , _deliveryTaskGroup{ settings._pTaskManager != nullptr ? settings._pTaskManager->createTaskGroup( "AsyncIOComplete" ) : TaskGroupHandle{} }
     {
     }
 
@@ -474,7 +474,7 @@ namespace sw
                 return;
             }
             handle.setPriority( AsyncFileIOSubsystem::toTaskPriority( pRequest->_priority ) );
-            _deliveryStage.addTask( handle ); // 제출 전에 넣는다(스테이지 계약). 스테이지는 생성자에서 만들어 두었다
+            _deliveryTaskGroup.addTask( handle ); // 제출 전에 넣는다(태스크 그룹 계약). 태스크 그룹은 생성자에서 만들어 두었다
             handle.submit();
             return;
         }
@@ -583,7 +583,7 @@ namespace sw
     void AsyncFileIOQueue::waitDeliveriesForShutdown() const
     {
         if ( _pTaskManager != nullptr )
-            _pTaskManager->waitTaskGroup( _deliveryStage, "AsyncFileIOSubsystem" );
+            _pTaskManager->waitTaskGroup( _deliveryTaskGroup, "AsyncFileIOSubsystem" );
         // 백엔드가 멈췄으니 남은 전달은 이미 끝났거나(그 자리 전달) 위에서 기다린 태스크다 — 여기서는 곧 돌아온다.
         waitIdle();
     }

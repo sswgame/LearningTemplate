@@ -201,9 +201,9 @@ namespace sw
         _pHierarchy->beginTickWrites();
         const ScopedStructuralFreeze freeze{ *_pStructuralChangeBuffer, StructuralFreezeType::ParallelTick };
         {
-            // 씬 틱은 자기가 낸 일만 기다린다. 틱의 병렬 일은 `parallelFor` 이 합류까지, Task 모드는 자기 스테이지(`waitTaskGroup`)를 기다린다.
+            // 씬 틱은 자기가 낸 일만 기다린다. 틱의 병렬 일은 `parallelFor` 이 합류까지, Task 모드는 자기 태스크 그룹(`waitTaskGroup`)를 기다린다.
             // 주의: `TaskSubsystem::waitAll()` 은 엔진 전체의 태스크(렌더 스레드의 패스 기록, 에셋 스트리밍, 비동기 씬 로드, 오디오 재생)가 빌 때까지
-            // 게임 스레드를 세운다. onTick 이 낸 태스크가 틱 뒤 단계 전에 끝나야 하면 자기 스테이지를 만들어 `waitTaskGroup` 로 기다린다.
+            // 게임 스레드를 세운다. onTick 이 낸 태스크가 틱 뒤 단계 전에 끝나야 하면 자기 태스크 그룹을 만들어 `waitTaskGroup` 로 기다린다.
             // 두 단계가 같은 구간에 쌓여 프레임 합이 된다 — 감시 값 `Scene.ComponentTickMs` 의 재료(`kComponentTickScopeName`).
             SW_PROFILE_SCOPE( kComponentTickScopeName );
             tickGroups( firstGroup, endGroup );

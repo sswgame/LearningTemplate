@@ -17,7 +17,6 @@ namespace sw
     PairedAnimationSystem::PairedAnimationSystem()
         : _sessions{}
         , _sessionIDAllocator{}
-        , _userCount{ 0 }
     {
     }
 
@@ -29,15 +28,6 @@ namespace sw
     PairedAnimationSystem& PairedAnimationSystem::getOrCreate( GameObjectManager& manager )
     {
         return manager.getOrCreateFrameSystem<PairedAnimationSystem>();
-    }
-
-    bool PairedAnimationSystem::unregisterUser()
-    {
-        // 배포에서도 막는다. 짝 없는 해제가 0 아래로 감기면 시스템이 다시는 내려가지 않는다.
-        if ( SW_ENSURE( _userCount > 0, "PairedAnimationSystem::unregisterUser without registerUser" ) == false )
-            return false;
-        --_userCount;
-        return _userCount == 0;
     }
 
     void PairedAnimationSystem::runMain( GameObjectManager& manager, GameSeconds deltaTime )

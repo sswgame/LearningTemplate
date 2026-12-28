@@ -126,7 +126,7 @@ namespace sw
          */
         uint32 dispatchBatchLists( const vector<TickBatchList>& batches, uint32 group );
         /**
-         * @brief 순서만 간선이 있는 스테이지를 항목마다 태스크로 돕니다 — 간선은 `runAfter`, 끝은 자기 태스크 스테이지만 기다린다. 작업 풀이 없으면 위상 순으로 차례로 돈다.
+         * @brief 순서만 간선이 있는 스테이지를 항목마다 태스크로 돕니다 — 간선은 `runAfter`, 끝은 자기 태스크 그룹만 기다린다. 작업 풀이 없으면 위상 순으로 차례로 돈다.
          * @details 디스패치 순번을 항목의 위상 순으로 하나씩 매긴다 — 남의 오브젝트 쓰기 · 미룬 일이 (순번, 쓴 오브젝트, 넣은 순서) 로 합쳐지므로 선행 항목의 쓰기가 늘 먼저다.
          */
         void dispatchStageGraph( const TickStage& stage );

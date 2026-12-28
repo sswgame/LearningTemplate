@@ -16,8 +16,8 @@ namespace sw::editor
     {
         struct EditorBackgroundJobInternal
         {
-            /** @brief 잡 하나를 (@p pAfter 가 있으면 그 뒤에) 내고 에디터 전체 스테이지(와 있으면 잡 객체의 스테이지)에 넣습니다. 작업 시스템이 없으면 이 스레드에서 바로 돌고 빈 핸들이다. */
-            static TaskHandle submitJob( string_view name, const TaskArgsDelegate& delegate, const TaskArgs& args, TaskGroupHandle* pJobStage, const TaskHandle* pAfter )
+            /** @brief 잡 하나를 (@p pAfter 가 있으면 그 뒤에) 내고 에디터 전체 태스크 그룹(와 있으면 잡 객체의 태스크 그룹)에 넣습니다. 작업 시스템이 없으면 이 스레드에서 바로 돌고 빈 핸들이다. */
+            static TaskHandle submitJob( string_view name, const TaskArgsDelegate& delegate, const TaskArgs& args, TaskGroupHandle* pJobGroup, const TaskHandle* pAfter )
             {
                 // 선택 조회(②): 작업 시스템 없이 도는 도구 · 테스트는 호출 스레드에서 바로 실행한다(결과는 같고 비동기만 빠진다).
                 TaskSubsystem* pTaskManager = editor::findSubsystem<TaskSubsystem>();
@@ -31,16 +31,16 @@ namespace sw::editor
                 // 앞 잡이 이미 끝났으면 간선이 바로 채워진다. 빈 핸들이면 걸 것이 없다(거절은 사이클뿐인데 방금 만든 잡은 후속이 없어 사이클이 될 수 없다).
                 if ( pAfter != nullptr && pAfter->isValid() )
                     (void)handle.runAfter( *pAfter );
-                // 스테이지는 에디터 범위의 서브시스템이 든다(게임 스레드에서만 낸다). 컨텍스트가 없으면(테스트) 종료에서 기다릴 주인도 없으므로 넣지 않는다.
+                // 태스크 그룹은 에디터 범위의 서브시스템이 든다(게임 스레드에서만 낸다). 컨텍스트가 없으면(테스트) 종료에서 기다릴 주인도 없으므로 넣지 않는다.
                 if ( EditorBackgroundJobSubsystem* pJobs = editor::findSubsystem<EditorBackgroundJobSubsystem>() )
-                    pTaskManager->addToTaskGroup( pJobs->getStage(), handle, "EditorBackgroundJobs" );
-                // 태스크는 스테이지 하나에만 완료를 알린다(`TaskGroupHandle::addTask`). 잡 객체의 스테이지에는 잡 뒤에 도는 빈 태스크를 넣는다.
-                if ( pJobStage != nullptr )
+                    pTaskManager->addToTaskGroup( pJobs->getTaskGroup(), handle, "EditorBackgroundJobs" );
+                // 태스크는 태스크 그룹 하나에만 완료를 알린다(`TaskGroupHandle::addTask`). 잡 객체의 태스크 그룹에는 잡 뒤에 도는 빈 태스크를 넣는다.
+                if ( pJobGroup != nullptr )
                 {
                     TaskHandle marker = pTaskManager->emplaceTask( name, TaskDelegate{} );
                     if ( marker.runAfter( handle ) )
                     {
-                        pTaskManager->addToTaskGroup( *pJobStage, marker, name ); // 제출 전에 넣는다
+                        pTaskManager->addToTaskGroup( *pJobGroup, marker, name ); // 제출 전에 넣는다
                         marker.submit();
                     }
                 }
@@ -59,11 +59,11 @@ namespace sw::editor
                 TaskSubsystem*                      pTaskManager = editor::findSubsystem<TaskSubsystem>();
                 if ( pJobs == nullptr || pTaskManager == nullptr )
                     return AutomationReadiness::notApplicable();
-                const TaskGroupHandle& stage = pJobs->getStage();
-                if ( pTaskManager->isTaskGroupComplete( stage ) )
+                const TaskGroupHandle& taskGroup = pJobs->getTaskGroup();
+                if ( pTaskManager->isTaskGroupComplete( taskGroup ) )
                     return AutomationReadiness::ready();
                 // 남은 잡 수가 진척이다(오래 기다리면 `AutomationBlocker::describeActiveBlockers` 가 그 수를 찍는다).
-                return AutomationReadiness::waiting( static_cast<uint64>( pTaskManager->getTaskGroupPendingCount( stage ) ), "editor background jobs (file scan, localization load, reference index) are running" );
+                return AutomationReadiness::waiting( static_cast<uint64>( pTaskManager->getTaskGroupPendingCount( taskGroup ) ), "editor background jobs (file scan, localization load, reference index) are running" );
             }
         };
     } // namespace
@@ -73,16 +73,16 @@ namespace sw::editor
         return EditorBackgroundJobInternal::submitJob( name, delegate, args, nullptr, &after );
     }
 
-    void EditorBackgroundJobSubsystem::submit( string_view name, const TaskArgsDelegate& delegate, const TaskArgs& args, TaskGroupHandle& inoutJobStage )
+    void EditorBackgroundJobSubsystem::submit( string_view name, const TaskArgsDelegate& delegate, const TaskArgs& args, TaskGroupHandle& inoutJobGroup )
     {
-        (void)EditorBackgroundJobInternal::submitJob( name, delegate, args, &inoutJobStage, nullptr );
+        (void)EditorBackgroundJobInternal::submitJob( name, delegate, args, &inoutJobGroup, nullptr );
     }
 
-    void EditorBackgroundJobSubsystem::wait( const TaskGroupHandle& jobStage, string_view owner )
+    void EditorBackgroundJobSubsystem::wait( const TaskGroupHandle& jobGroup, string_view owner )
     {
         TaskSubsystem* pTaskManager = editor::findSubsystem<TaskSubsystem>(); // 선택: 없으면 제출이 같은 자리에서 돌았다(위) — 기다릴 것이 없다
         if ( pTaskManager != nullptr )
-            pTaskManager->waitTaskGroup( jobStage, owner );
+            pTaskManager->waitTaskGroup( jobGroup, owner );
     }
 
     void EditorBackgroundJobSubsystem::requestStop()

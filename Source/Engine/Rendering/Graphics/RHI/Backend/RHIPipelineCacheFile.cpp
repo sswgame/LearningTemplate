@@ -38,7 +38,7 @@ namespace sw
         , _saveInterval{}
         , _lastSave{}
         , _lastSavedBytes{ 0 }
-        , _saveStage{}
+        , _saveTaskGroup{}
     {
     }
 
@@ -68,10 +68,10 @@ namespace sw
         if ( isPeriodicSaveDue( now, _lastSave, _saveInterval, cacheBytes, _lastSavedBytes ) )
         {
             TaskSubsystem& taskManager = engine::getSubsystem<TaskSubsystem>();
-            if ( taskManager.isTaskGroupComplete( _saveStage ) == false )
+            if ( taskManager.isTaskGroupComplete( _saveTaskGroup ) == false )
                 return; // 앞 저장이 아직 쓰는 중이다(느린 디스크) — 시각을 옮기지 않아 다음 프레임에 다시 본다
             TaskHandle saveTask = taskManager.emplaceTask( "RHIPipelineCacheSave", SW_DELEGATE_METHOD( TaskDelegate, &RHIPipelineCacheFile::write, this ) );
-            taskManager.addToTaskGroup( _saveStage, saveTask, "RHIPipelineCacheSave" );
+            taskManager.addToTaskGroup( _saveTaskGroup, saveTask, "RHIPipelineCacheSave" );
             saveTask.submit();
             _lastSavedBytes = cacheBytes;
         }
@@ -83,7 +83,7 @@ namespace sw
         if ( isOpen() == false )
             return;
         if ( engine::isEveryEngineSubsystemBound() )
-            engine::getSubsystem<TaskSubsystem>().waitTaskGroup( _saveStage, "RHIPipelineCacheFile::saveAndClose" );
+            engine::getSubsystem<TaskSubsystem>().waitTaskGroup( _saveTaskGroup, "RHIPipelineCacheFile::saveAndClose" );
         write();
         _serialize = RHIPipelineCacheSerializeDelegate{};
     }

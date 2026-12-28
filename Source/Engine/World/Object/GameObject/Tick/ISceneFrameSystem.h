@@ -80,7 +80,15 @@ namespace sw
         virtual void runMain( GameObjectManager& manager, GameSeconds deltaTime ) = 0;
 
     protected:
-        ISceneFrameSystem() = default;
+        ISceneFrameSystem()
+            : _userCount{ 0 }
+        {
+        }
+
+    private:
+        friend class GameObjectManager; // 사용자 수는 `acquireFrameSystem` · `releaseFrameSystem` 만 바꾼다
+
+        uint32 _userCount;
     };
 
     /** @class ISceneMainFrameSystem @brief 게임 스레드 시스템입니다 — `runMain` 을 구현합니다. */

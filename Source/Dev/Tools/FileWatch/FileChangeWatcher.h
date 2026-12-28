@@ -154,7 +154,7 @@ namespace sw
         vector<Root>              _roots;
         vector<WatchEntry>        _watches;
         IDAllocator<uint64>       _idAllocator;
-        TaskGroupHandle           _scanStage; ///< 이 창구가 낸 훑기 잡
+        TaskGroupHandle           _scanTaskGroup; ///< 이 창구가 낸 훑기 잡
         /** @brief 이 객체가 내준 구독입니다. 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다. */
         SubscriptionList<> _subscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &FileChangeWatcher::releaseWatch, this ) };
     };

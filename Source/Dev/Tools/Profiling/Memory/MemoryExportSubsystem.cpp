@@ -88,21 +88,21 @@ namespace sw
                          &MemoryExportSubsystemInternal::tryGetPendingWriteCount, Simulation );
 
     MemoryExportSubsystem::MemoryExportSubsystem()
-        : _writeStage{}
+        : _writeTaskGroup{}
     {
     }
 
     void MemoryExportSubsystem::shutdownSubsystem()
     {
-        if ( _writeStage.isValid() )
-            engine::getSubsystem<TaskSubsystem>().waitTaskGroup( _writeStage, "MemoryExportSubsystem::shutdown" );
+        if ( _writeTaskGroup.isValid() )
+            engine::getSubsystem<TaskSubsystem>().waitTaskGroup( _writeTaskGroup, "MemoryExportSubsystem::shutdown" );
     }
 
     uint32 MemoryExportSubsystem::getPendingWriteCount() const
     {
-        if ( _writeStage.isValid() == false )
+        if ( _writeTaskGroup.isValid() == false )
             return 0;
-        return engine::getSubsystem<TaskSubsystem>().getTaskGroupPendingCount( _writeStage );
+        return engine::getSubsystem<TaskSubsystem>().getTaskGroupPendingCount( _writeTaskGroup );
     }
 
     void MemoryExportSubsystem::writeAsync( const shared_ptr<const MemorySnapshot>& pSnapshot, const AbsolutePath& folder )
@@ -117,7 +117,7 @@ namespace sw
         TaskSubsystem& taskManager = engine::getSubsystem<TaskSubsystem>();
         TaskHandle     handle      = taskManager.emplaceTask( "MemoryExportWrite", SW_DELEGATE_LAMBDA( TaskDelegate, writeNow ) );
         handle.setPriority( Priority::Low );
-        taskManager.addToTaskGroup( _writeStage, handle, "MemoryExportWrite" ); // 제출 전에 넣는다
+        taskManager.addToTaskGroup( _writeTaskGroup, handle, "MemoryExportWrite" ); // 제출 전에 넣는다
         handle.submit();
     }
 

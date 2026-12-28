@@ -1,6 +1,6 @@
 /**
  * @file PathRequestQueue.h
- * @brief 비동기 경로 요청 줄입니다 — 요청(아무 스레드) → 줄 → 워커(`TaskSubsystem` 스테이지) → 정해진 자리의 수확(`complete`) → 요청자가 받기.
+ * @brief 비동기 경로 요청 줄입니다 — 요청(아무 스레드) → 줄 → 워커(`TaskSubsystem` 태스크 그룹) → 정해진 자리의 수확(`complete`) → 요청자가 받기.
  *        요청자는 이동 전용 표(`Handle`)를 쥔다 — 표를 놓으면(소멸 · `cancel`) 요청이 버려진다. 넘기기는 한 번에 상한(`launch` 의 `maxJobCount`)까지다.
  * @details 내비메시 경로(`SceneNavigationSubsystem::requestPath`)와 격자 A*(GameFramework `GridPathSolver` — RTS 유닛 경로)가 함께 쓰는 한 벌입니다. 바뀌는 것(무엇을 어떻게 구하는가)은
  *          풀이 타입 `TSolver` 하나가 갖습니다:
@@ -132,7 +132,7 @@ namespace sw
             , _inFlightJobs{}
             , _inFlightHandles{}
             , _chunks{}
-            , _stage{}
+            , _taskGroup{}
             , _pSolver{ &solver }
             , _completedCount{ 0 }
             , _ticketCount{ 0 }
@@ -253,7 +253,7 @@ namespace sw
             for ( ChunkTask& chunk : _chunks )
             {
                 TaskHandle task = taskManager.emplaceTask( taskName, SW_DELEGATE_METHOD( TaskDelegate, &ChunkTask::run, &chunk ) );
-                taskManager.addToTaskGroup( _stage, task, taskName );
+                taskManager.addToTaskGroup( _taskGroup, task, taskName );
                 batch.submit( task );
             }
             _pLaunchedTaskManager = pTaskManager;
@@ -343,7 +343,7 @@ namespace sw
         {
             if ( _pLaunchedTaskManager == nullptr )
                 return;
-            _pLaunchedTaskManager->joinTaskGroup( _stage, "PathRequestQueue" );
+            _pLaunchedTaskManager->joinTaskGroup( _taskGroup, "PathRequestQueue" );
             _pLaunchedTaskManager = nullptr;
         }
 
@@ -353,7 +353,7 @@ namespace sw
         vector<Job>                                               _inFlightJobs;          ///< 주인 스레드가 `launch` 에서 채우고 `complete` 에서 비운다. 그 사이 워커만 원소를 쓴다
         vector<PathRequestHandle>                                 _inFlightHandles;       ///< `_inFlightJobs` 과 같은 순서의 핸들
         vector<ChunkTask>                                         _chunks;
-        TaskGroupHandle                                           _stage; ///< 이 줄이 낸 태스크 전부(주인 하나가 묶는다 — `NavMeshState::_bakeStage` 와 같은 모양)
+        TaskGroupHandle                                           _taskGroup; ///< 이 줄이 낸 태스크 전부(주인 하나가 묶는다 — `NavMeshState::_bakeTaskGroup` 와 같은 모양)
         TSolver*                                                  _pSolver;
         uint64 _completedCount                                    SW_GUARDED_BY( _lock );
         uint64 _ticketCount                                       SW_GUARDED_BY( _lock ); ///< 쥐고 있는 표 수 — 줄이 사라질 때 0 이어야 한다

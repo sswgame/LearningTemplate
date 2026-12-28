@@ -252,8 +252,8 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 | 한 단계의 독립 항목 N 개 | `engine::parallelFor( count, ParallelSchedule::byCost(), body )`(항목 비용을 알면 `serialBelow( n )`). 본문은 `out[index]` 에만 쓰고 공유 쓰기는 끝난 뒤 목록 순서로 |
 | 항목마다 출력 슬롯 하나 이상 | `engine::parallelFor( span<T>( list ), schedule, body )` · `engine::parallelFor( count, schedule, body, span<T0>, … )`. 출력 컨테이너를 캡처하지 않는다 |
 | 합 · 최소 · 최대 · 개수 | `TaskSubsystem::parallelReduce`(작업자 수가 달라도 같은 비트, atomic 아님) |
-| 프레임을 넘는 일 | `emplaceTask` + `addToTaskGroup( ownerStage )`, 주인이 `waitStage`. `waitAll` 금지 |
-| 정해진 시점까지만 끝나면 되는 일(그사이 다른 일이 있다) | 스테이지 태스크로 일찍 내고 결과를 쓰는 곳 바로 앞에서 `waitStage`(`parallelFor` 는 부른 자리에서 기다려 겹치지 않는다). 스테이지 핸들은 결과를 가진 형식이 쥐고 읽는 접근자가 합류한다(호출처가 순서를 기억하지 않는다). 지금 게임의 개수로 "작다" 하지 않고 N 에 비례하면 대상이다(사용자 결정) |
+| 프레임을 넘는 일 | `emplaceTask` + `addToTaskGroup( ownerTaskGroup )`, 주인이 `waitTaskGroup`. `waitAll` 금지 |
+| 정해진 시점까지만 끝나면 되는 일(그사이 다른 일이 있다) | 태스크 그룹에 넣은 태스크로 일찍 내고 결과를 쓰는 곳 바로 앞에서 `waitTaskGroup`(`parallelFor` 는 부른 자리에서 기다려 겹치지 않는다). 태스크 그룹 핸들은 결과를 가진 형식이 쥐고 읽는 접근자가 합류한다(호출처가 순서를 기억하지 않는다). 지금 게임의 개수로 "작다" 하지 않고 N 에 비례하면 대상이다(사용자 결정) |
 | B 가 A 를 필요로 함 | `whenAll` / `then`. `isCompleted` 를 폴링하지 않고, 결과가 필요한 자리는 단계를 기다린다(`take` + sleep 금지) |
 | N ms 마다 | 프레임 루프가 간격이 지났고 앞 일이 끝났을 때 일 하나를 낸다 |
 | OS 를 기다림(소켓 · 파일 I/O · 자식 프로세스 · 렌더 스레드 …) | 제 스레드(`sw::thread` / `DedicatedWorker<T>`)에 `ThreadCreationKey` 로 주인을 적는다(`code-patterns` 강제) |

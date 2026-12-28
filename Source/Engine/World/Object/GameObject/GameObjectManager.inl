@@ -7,6 +7,8 @@
  *          포함을 잊으면 clang 은 컴파일에서(`-Werror=undefined-func-template`, `sw_enable_undefined_template_error`), MSVC 는 링크에서 정의 없는 템플릿 심볼로 멈춘다 — 그 이름(`GameObjectManager::forEach…`)이 이 파일을 가리킨다.
  */
 #pragma once
+#include "Core/Log/Logger.h"
+
 #include "Engine/Base/SceneIterationKey.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -104,6 +106,29 @@ namespace sw
         static_assert( sizeof...( TComponents ) != 0, "시스템을 쓰는 컴포넌트 형식을 모두 적는다" );
         const ComponentRegistry& registry = getComponentRegistry();
         if ( ( registry.getAll<TComponents>().empty() && ... ) )
+            removeFrameSystem<TSystem>();
+    }
+
+    template <typename TSystem>
+    TSystem& GameObjectManager::acquireFrameSystem()
+    {
+        TSystem&           system = getOrCreateFrameSystem<TSystem>();
+        ISceneFrameSystem& base   = system;
+        ++base._userCount;
+        return system;
+    }
+
+    template <typename TSystem>
+    void GameObjectManager::releaseFrameSystem()
+    {
+        ISceneFrameSystem* pSystem = findFrameSystem<TSystem>();
+        if ( pSystem == nullptr )
+            return;
+        // 배포에서도 막는다. 짝 없는 해제가 0 아래로 감기면 시스템이 다시는 떨어지지 않는다.
+        if ( SW_ENSURE( pSystem->_userCount > 0, "releaseFrameSystem without acquireFrameSystem" ) == false )
+            return;
+        --pSystem->_userCount;
+        if ( pSystem->_userCount == 0 )
             removeFrameSystem<TSystem>();
     }
 

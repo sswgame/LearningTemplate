@@ -13,6 +13,7 @@
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectEvents.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Object/GameObject/Tick/ComponentFrameSystem.h"
@@ -166,7 +167,7 @@ namespace sw
         Component::onRegister( manager );
         (void)VehicleSeatSystem::getOrCreate( manager );
         _indexSource = getOwner().getHandle();
-        (void)OccupantIndex::acquire( manager );
+        manager.acquireFrameSystem<OccupantIndex>();
         _unloadSubscription = GameObjectEvents::listen<&VehicleSeatComponent::handleUnloading>( *this, &GameObjectEvents::_unloading );
     }
 
@@ -200,7 +201,7 @@ namespace sw
         setOccupant( &manager, GameObjectHandle{} );
         _occupantController        = TComponentHandle<ControllerComponent>{};
         _previousVehicleController = TComponentHandle<ControllerComponent>{};
-        OccupantIndex::release( manager );
+        manager.releaseFrameSystem<OccupantIndex>();
         VehicleSeatSystem::releaseIfUnused( manager );
         Component::onUnregister( manager );
     }

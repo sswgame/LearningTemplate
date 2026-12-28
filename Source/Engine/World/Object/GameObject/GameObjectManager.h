@@ -402,6 +402,16 @@ namespace sw
          */
         template <typename TSystem, typename... TComponents>
         void removeFrameSystemIfUnused();
+        /**
+         * @brief `getOrCreateFrameSystem` 에 사용자 하나를 올립니다(게임 스레드, 틱 밖). 사용자는 끝에서 `releaseFrameSystem` 으로 짝을 맞춥니다(몸체는 `GameObjectManager.inl`).
+         * @details 쓰는 쪽이 정해진 컴포넌트 형식이면 `removeFrameSystemIfUnused` 를 쓴다. 여러 형식이 함께 쓰는 시스템(새 사용자가 형식 목록을 고치지 않게)과
+         *          조건에 따라서만 쓰는 사용자는 이것으로 센다.
+         */
+        template <typename TSystem>
+        TSystem& acquireFrameSystem();
+        /** @brief 사용자 하나를 내리고 마지막이면 뗍니다. 붙어 있지 않으면 할 일이 없다(매니저를 비울 때는 프레임 시스템이 컴포넌트보다 먼저 떨어진다). */
+        template <typename TSystem>
+        void releaseFrameSystem();
 
         /**
          * @brief 트랜스폼 계층입니다(루트 목록 · 더티 세대 · 플러시 알고리즘). 매니저는 소유하고 tick 의 단계만 정합니다.

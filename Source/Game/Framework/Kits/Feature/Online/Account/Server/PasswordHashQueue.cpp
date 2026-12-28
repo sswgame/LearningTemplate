@@ -17,7 +17,7 @@ namespace sw
     {
         struct PasswordHashQueueInternal
         {
-            static constexpr const utf8* kStageName = "PasswordHashQueue";
+            static constexpr const utf8* kTaskGroupName = "PasswordHashQueue";
         };
     } // namespace
 
@@ -65,7 +65,7 @@ namespace sw
         : _finishedQueue{}
         , _runningList{}
         , _waitingList{}
-        , _stage{}
+        , _taskGroup{}
         , _pTaskManager{ nullptr }
         , _pHasher{ nullptr }
         , _settings{}
@@ -122,8 +122,8 @@ namespace sw
         _runningList.push_back( std::move( pJob ) );
         ++_runningCount;
         TaskSubsystem& taskManager = *_pTaskManager;
-        TaskHandle     task        = taskManager.emplaceTask( PasswordHashQueueInternal::kStageName, SW_DELEGATE_METHOD( TaskDelegate, &HashJob::run, pRaw ) );
-        taskManager.addToTaskGroup( _stage, task, PasswordHashQueueInternal::kStageName );
+        TaskHandle     task        = taskManager.emplaceTask( PasswordHashQueueInternal::kTaskGroupName, SW_DELEGATE_METHOD( TaskDelegate, &HashJob::run, pRaw ) );
+        taskManager.addToTaskGroup( _taskGroup, task, PasswordHashQueueInternal::kTaskGroupName );
         taskManager.submit( task );
     }
 
@@ -142,7 +142,7 @@ namespace sw
     {
         // 고정 걸음 실행은 시뮬레이션 시각이 벽시계보다 앞서 간다. 도는 해시를 이 걸음에서 끝내지 않으면 로그인 하나에 드는 시뮬레이션 시간이 기계 속도에 달린다.
         if ( _runningCount > 0 && DeterministicRunUtil::getRunPolicy().getFixedFrameDelta() > Duration::zero() )
-            _pTaskManager->waitTaskGroup( _stage, "PasswordHashQueue::pollCompletions" );
+            _pTaskManager->waitTaskGroup( _taskGroup, "PasswordHashQueue::pollCompletions" );
         vector<HashJob*> finishedList;
         _finishedQueue.takeAll( finishedList );
         for ( HashJob* pFinished : finishedList )
@@ -170,8 +170,8 @@ namespace sw
 
     void PasswordHashQueue::shutdown( vector<PasswordHashCompletion>& outCompletions )
     {
-        if ( _pTaskManager != nullptr && _stage.isValid() )
-            _pTaskManager->waitTaskGroup( _stage, "PasswordHashQueue::shutdown" ); // 도는 해시는 끝까지 — 워커가 쓰는 칸을 먼저 놓지 않는다
+        if ( _pTaskManager != nullptr && _taskGroup.isValid() )
+            _pTaskManager->waitTaskGroup( _taskGroup, "PasswordHashQueue::shutdown" ); // 도는 해시는 끝까지 — 워커가 쓰는 칸을 먼저 놓지 않는다
         // 기다리던 일은 돌리지 않는다 — 취소 완료로 돌려준다(먼저 빼야 아래 거두기가 올리지 않는다).
         deque<unique_ptr<HashJob>> waitingList;
         waitingList.swap( _waitingList );

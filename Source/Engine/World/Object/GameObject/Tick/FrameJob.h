@@ -19,7 +19,7 @@ namespace sw
     class SW_API FrameJob
     {
     public:
-        /** @param pName 태스크 · 스테이지 이름(문자열 리터럴 — 포인터를 든다) */
+        /** @param pName 태스크 · 태스크 그룹 이름(문자열 리터럴 — 포인터를 든다) */
         explicit FrameJob( const utf8* pName );
         /** @brief 넘긴 일을 기다립니다. */
         ~FrameJob();
@@ -38,7 +38,7 @@ namespace sw
         bool isPending() const { return _bPending == SW_TRUE; }
 
     private:
-        struct State; ///< 스테이지 · 넘긴 본문의 사본. 정의는 FrameJob.cpp(헤더가 TaskHandle.h 를 끌지 않는다)
+        struct State; ///< 태스크 그룹 · 넘긴 본문의 사본. 정의는 FrameJob.cpp(헤더가 TaskHandle.h 를 끌지 않는다)
 
         unique_ptr<State> _state;
         const utf8*       _pName;
@@ -59,7 +59,7 @@ namespace sw
     public:
         using Body = void ( * )( const TInput&, TOutput& );
 
-        /** @param pName 태스크 · 스테이지 이름(문자열 리터럴) */
+        /** @param pName 태스크 · 태스크 그룹 이름(문자열 리터럴) */
         SnapshotFrameJob( const utf8* pName, Body pBody )
             : _input{}
             , _output{}

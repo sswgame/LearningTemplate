@@ -203,7 +203,7 @@ namespace sw
          *          - `parallelFor( pTasks, count, schedule, body, span<T0>, span<T1>, … )`: 본문은 `( start, end, span<T0>, … )` 이고 각 출력의 제 구간 조각만 받는다.
          *          - `parallelFor( pTasks, span<T>( list ), schedule, body )`: 본문은 `( uint32 index, T& slot )` 이고 제 칸 하나만 받는다.
          *          @p pTasks 가 nullptr(서비스가 없는 테스트 · 도구 · 작은 서버)이면 현재 스레드가 한 번에 돈다. 워커가 없거나 `serialBelow` 경계보다 일이 적어도 그렇다.
-         *          나누면 풀에서 꺼낸 그룹 하나와 티켓 몇 장만 큐에 넣는다(노드도 스테이지도 쓰지 않는다). 호출 스레드는 워커가 깨어나기를 기다리지 않고 바로 첫 청크를
+         *          나누면 풀에서 꺼낸 그룹 하나와 티켓 몇 장만 큐에 넣는다(노드도 태스크 그룹도 쓰지 않는다). 호출 스레드는 워커가 깨어나기를 기다리지 않고 바로 첫 청크를
          *          가져가고, 합류는 남이 돌고 있는 청크만 기다린다(아무도 집지 않은 티켓은 기다리지 않는다). 티켓은 지금 실행 중인 태스크의 우선순위 줄에 선다(태스크 밖이면 Normal).
          *          `byCost` 는 경과가 `kCostProbe` 를 넘으면 남은 일의 예상 직렬 시간을 `kSerialBudget`(디스패치 손익분기)와 견줘, 짧으면 이어서 직렬로 돌고
          *          아니면 남은 구간만 나눈다. 앞에서 직접 돈 일은 버리지 않는 실제 일이고, 저장하는 추정이 없어 낡을 일도 없다. 본문은 임의 구간 순서로 불려도 되어야 한다.
@@ -357,7 +357,7 @@ namespace sw
         {
             uint64 _joinWaitCount{ 0 }; ///< `parallelFor` 계열에서 호출 스레드가 제 청크를 다 돌고도 남의 청크를 기다린 횟수
             uint64 _joinWaitNanos{ 0 }; ///< 그 합류 대기 구간의 합(ns, 기다리며 도운 시간 포함)
-            uint64 _joinParkCount{ 0 }; ///< 합류 · 스테이지 대기 중 스핀으로 못 끝나 잠든(futex) 횟수
+            uint64 _joinParkCount{ 0 }; ///< 합류 · 태스크 그룹 대기 중 스핀으로 못 끝나 잠든(futex) 횟수
             uint64 _idleParkCount{ 0 }; ///< 할 일이 없어 워커가 잠든 횟수
         };
 
@@ -368,42 +368,42 @@ namespace sw
         [[nodiscard]] WaitStats takeWaitStats();
 
         /**
-         * @brief 스테이지를 만듭니다. 풀에서 꺼내므로 프레임이 안정된 상태에서는 힙을 건드리지 않습니다.
-         * @details 이름으로 찾는 스테이지는 두지 않습니다. 스테이지를 나눠 쓰려면 핸들을 복사해 건네십시오.
-         *          @p debugName 은 디버거 · 프로파일러(스테이지 대기 구간)가 봅니다(Shipping 에서는 버립니다).
+         * @brief 태스크 그룹을 만듭니다. 풀에서 꺼내므로 프레임이 안정된 상태에서는 힙을 건드리지 않습니다.
+         * @details 이름으로 찾는 태스크 그룹은 두지 않습니다. 태스크 그룹을 나눠 쓰려면 핸들을 복사해 건네십시오.
+         *          @p debugName 은 디버거 · 프로파일러(태스크 그룹 대기 구간)가 봅니다(Shipping 에서는 버립니다).
          */
         TaskGroupHandle createTaskGroup( string_view debugName = {} );
 
-        /** @brief 스테이지에 속한 모든 태스크가 끝날 때까지 호출 스레드를 막고 기다립니다(기다리는 동안 다른 일을 돕습니다). */
-        void waitTaskGroup( const TaskGroupHandle& stage );
+        /** @brief 태스크 그룹에 속한 모든 태스크가 끝날 때까지 호출 스레드를 막고 기다립니다(기다리는 동안 다른 일을 돕습니다). */
+        void waitTaskGroup( const TaskGroupHandle& taskGroup );
         /**
-         * @brief 스테이지가 끝날 때까지 기다립니다. 오래 걸리면 진행 정보를 남깁니다.
+         * @brief 태스크 그룹이 끝날 때까지 기다립니다. 오래 걸리면 진행 정보를 남깁니다.
          * @param owner 진단 로그에 표시할 작업 이름입니다.
          * @details
          *          - 종료·취소를 처리하는 주인이 자신이 제출한 태스크 집합을 기다릴 때 씁니다. 시간 초과로 반환하지 않습니다.
          *            태스크가 주인의 상태를 계속 사용할 수 있으므로, 오래 걸리는 작업은 먼저 `StopSource`로 중단을 요청해야 합니다.
-         *          - `kStageWaitReport` 간격의 기록은 진행 알림일 뿐 멈춤 판정이 아닙니다. 실제 멈춤은 프로세스의 행 감시가 판정합니다.
-         *          - 기다리는 동안에도 `addTask`로 스테이지에 일을 더할 수 있습니다. 오래 사는 주인은 스테이지를 재사용하십시오.
+         *          - `kTaskGroupWaitReport` 간격의 기록은 진행 알림일 뿐 멈춤 판정이 아닙니다. 실제 멈춤은 프로세스의 행 감시가 판정합니다.
+         *          - 기다리는 동안에도 `addTask`로 태스크 그룹에 일을 더할 수 있습니다. 오래 사는 주인은 태스크 그룹을 재사용하십시오.
          *          - `waitAll`은 다른 주인이 제출한 태스크까지 기다리므로 이 용도에 쓰지 않습니다.
          */
-        void waitTaskGroup( const TaskGroupHandle& stage, string_view owner );
+        void waitTaskGroup( const TaskGroupHandle& taskGroup, string_view owner );
         /**
-         * @brief `waitTaskGroup( stage, owner )` 와 같되 기다리며 Low 줄(백그라운드 I/O)은 돕지 않습니다(`parallelFor` 의 합류와 같다).
-         * @details 프레임 안에서 합류하는 쪽이 씁니다. @p stage 에는 Low 태스크를 넣지 않습니다 — 워커가 모두 여기서 기다리면 돌릴 스레드가 없습니다.
+         * @brief `waitTaskGroup( taskGroup, owner )` 와 같되 기다리며 Low 줄(백그라운드 I/O)은 돕지 않습니다(`parallelFor` 의 합류와 같다).
+         * @details 프레임 안에서 합류하는 쪽이 씁니다. @p taskGroup 에는 Low 태스크를 넣지 않습니다 — 워커가 모두 여기서 기다리면 돌릴 스레드가 없습니다.
          */
-        void joinTaskGroup( const TaskGroupHandle& stage, string_view owner );
-        /** @brief `waitTaskGroup( stage, owner )` 가 진단을 남기는 간격입니다. */
-        static constexpr Duration kStageWaitReport = Duration::fromSeconds( 10 );
+        void joinTaskGroup( const TaskGroupHandle& taskGroup, string_view owner );
+        /** @brief `waitTaskGroup( taskGroup, owner )` 가 진단을 남기는 간격입니다. */
+        static constexpr Duration kTaskGroupWaitReport = Duration::fromSeconds( 10 );
 
-        /** @brief 스테이지의 모든 작업이 끝났는지 확인합니다. */
-        bool isTaskGroupComplete( const TaskGroupHandle& stage ) const;
+        /** @brief 태스크 그룹의 모든 작업이 끝났는지 확인합니다. */
+        bool isTaskGroupComplete( const TaskGroupHandle& taskGroup ) const;
         /**
-         * @brief @p task 를 @p inoutStage 에 넣습니다(제출 전에 부른다). 스테이지가 아직 없으면 @p stageName 으로 만듭니다 — 오래 사는 주인이 처음 낼 때 만든다.
-         * @details @p inoutStage 를 쓰는 일은 부르는 쪽이 직렬로 한다(주인의 잠금 · 한 스레드). 만들어진 뒤의 `addTask` 는 원자 연산이라 어느 스레드든 된다.
+         * @brief @p task 를 @p inoutTaskGroup 에 넣습니다(제출 전에 부른다). 태스크 그룹이 아직 없으면 @p taskGroupName 으로 만듭니다 — 오래 사는 주인이 처음 낼 때 만든다.
+         * @details @p inoutTaskGroup 를 쓰는 일은 부르는 쪽이 직렬로 한다(주인의 잠금 · 한 스레드). 만들어진 뒤의 `addTask` 는 원자 연산이라 어느 스레드든 된다.
          */
-        void addToTaskGroup( TaskGroupHandle& inoutStage, const TaskHandle& task, string_view stageName );
-        /** @brief 스테이지에 아직 끝나지 않은 태스크 수입니다. */
-        uint32 getTaskGroupPendingCount( const TaskGroupHandle& stage ) const;
+        void addToTaskGroup( TaskGroupHandle& inoutTaskGroup, const TaskHandle& task, string_view taskGroupName );
+        /** @brief 태스크 그룹에 아직 끝나지 않은 태스크 수입니다. */
+        uint32 getTaskGroupPendingCount( const TaskGroupHandle& taskGroup ) const;
 
         /**
          * @brief 만들 때(빌더) 걸어 둔 임시 잠금 의존성을 해제하고 태스크를 스케줄러에 제출합니다.
@@ -456,9 +456,9 @@ namespace sw
         uint32 getActiveTaskCount() const { return _activeTaskCount.load( std::memory_order_acquire ); }
 
         /**
-         * @brief 만들어진 태스크가 모두 끝날 때까지 기다립니다(기다리는 동안 다른 일을 돕는다). 기한은 없다 — `kStageWaitReport` 마다 @p owner 와 남은 수 ·
+         * @brief 만들어진 태스크가 모두 끝날 때까지 기다립니다(기다리는 동안 다른 일을 돕는다). 기한은 없다 — `kTaskGroupWaitReport` 마다 @p owner 와 남은 수 ·
          *        남은 태스크 이름 하나를 정보로 남긴다(`waitTaskGroup` 와 같은 정책 — 시간으로 포기하면 해제된 코드 · 객체를 태스크가 만지게 된다).
-         * @details 남이 낸 일까지 기다리므로 주인이 자기 일만 기다릴 때는 스테이지를 쓴다. 엔진 종료 · 모듈 언로드처럼 "어떤 태스크도 남으면 안 되는" 자리만 쓴다.
+         * @details 남이 낸 일까지 기다리므로 주인이 자기 일만 기다릴 때는 태스크 그룹을 쓴다. 엔진 종료 · 모듈 언로드처럼 "어떤 태스크도 남으면 안 되는" 자리만 쓴다.
          */
         void waitAll( string_view owner );
         /**
@@ -471,7 +471,7 @@ namespace sw
         /** @brief 아직 끝나지 않은 태스크 하나의 이름입니다(없으면 빈 문자열, Shipping 은 이름이 없다). `waitAll` 이 시간 초과일 때 원인을 로그에 적는 진단용입니다. */
         [[nodiscard]] string describeUnfinishedTask();
 
-        /** @brief 내부 큐와 스테이지 상태를 강제로 정리합니다. 아무것도 돌고 있지 않을 때만 부르십시오. */
+        /** @brief 내부 큐와 태스크 그룹 상태를 강제로 정리합니다. 아무것도 돌고 있지 않을 때만 부르십시오. */
         void clear();
 
         /**
@@ -654,11 +654,11 @@ namespace sw
         void waitForJoin( JoinCounter& join, bool bHelpLowQueue );
         /** @brief 두 `waitAll` 의 몸통입니다. @p pDeadline 이 nullptr 면 끝없이 기다린다. */
         bool waitAllInternal( string_view owner, const Deadline* pDeadline );
-        /** @brief `waitTaskGroup( stage, owner )` · `joinTaskGroup` 의 몸통입니다. */
-        void waitStageReporting( const TaskGroupHandle& stage, string_view owner, bool bHelpLowQueue );
+        /** @brief `waitTaskGroup( taskGroup, owner )` · `joinTaskGroup` 의 몸통입니다. */
+        void waitTaskGroupReporting( const TaskGroupHandle& taskGroup, string_view owner, bool bHelpLowQueue );
         /**
-         * @brief @p pendingCount 가 0 이 될 때까지 돕다가 브로드캐스트에서 잠들며 기다립니다(`waitStageReporting` · 두 `waitAll` 의 몸통).
-         * @details `kStageWaitReport` 마다 @p owner · 남은 수 · @p describeUnfinished 가 준 이름을 정보로 남깁니다. @p bHelpLowQueue 가 false 면 Low 줄은 돕지 않습니다.
+         * @brief @p pendingCount 가 0 이 될 때까지 돕다가 브로드캐스트에서 잠들며 기다립니다(`waitTaskGroupReporting` · 두 `waitAll` 의 몸통).
+         * @details `kTaskGroupWaitReport` 마다 @p owner · 남은 수 · @p describeUnfinished 가 준 이름을 정보로 남깁니다. @p bHelpLowQueue 가 false 면 Low 줄은 돕지 않습니다.
          *          @p pDeadline 이 nullptr 면 끝없이 기다리고, 지나면 false 를 돌려줍니다. @p pendingCount 는 잠들기 직전 확인에도 쓰이므로 완료 쪽의 브로드캐스트와 짝이 맞는 순서로 읽어야 합니다.
          */
         template <typename FnPendingCount, typename FnDescribe>
@@ -668,7 +668,7 @@ namespace sw
         /**
          * @brief 완료 브로드캐스트에서 잠듭니다(`waitTaskGroup( owner )` · `waitAll` · 두 번째 대기자). 잠들기 직전 @p isPending 이 false 면 잠들지 않습니다.
          * @details 브로드캐스트로 잠드는 길은 모두 여기를 지난다. 워커면 잠들기 전에 `_broadcastParkedWorkerCount` 를 올리고 큐를 다시 본다. 일을 넣는 쪽
-         *          (`wakeSleepingWorkers`)은 이 수를 보고 브로드캐스트를 보낸다. 올리지 않으면 워커가 기다리는 스테이지의 일이 잠든 워커 뒤에 남는다(`parkOnJoin` 의 유휴 비트와 같은 자리).
+         *          (`wakeSleepingWorkers`)은 이 수를 보고 브로드캐스트를 보낸다. 올리지 않으면 워커가 기다리는 태스크 그룹의 일이 잠든 워커 뒤에 남는다(`parkOnJoin` 의 유휴 비트와 같은 자리).
          */
         template <typename FnPending>
         void parkOnBroadcast( FnPending&& isPending, uint32 timeoutMilli, bool bHelpLowQueue );
@@ -689,7 +689,7 @@ namespace sw
          */
         void executeTask( TaskNode* pNode, uint32 continuationBudget );
         /**
-         * @brief 본문과 자식이 모두 끝난 태스크의 완료를 처리합니다(활성 수 · 스테이지 · 부모 · 후속 태스크).
+         * @brief 본문과 자식이 모두 끝난 태스크의 완료를 처리합니다(활성 수 · 태스크 그룹 · 부모 · 후속 태스크).
          * @param ppContinuation null 이 아니면 준비된 후속 하나를 큐 대신 여기에 받습니다(`scheduleReadyTask`).
          */
         void completeTask( TaskNode* pNode, TaskNode** ppContinuation = nullptr );
@@ -747,17 +747,17 @@ namespace sw
          */
         alignas( constant::memory::kCacheLineBytes ) atomic<uint32> _jobEpoch;
         /**
-         * @brief 완료 브로드캐스트입니다(스테이지 완료 · 활성 수 0 · 메인 작업 · clear). `waitAll` 과 "두 번째 대기자" 가 잠듭니다.
-         * @details 스테이지 · 병렬 그룹은 대기자 하나를 자기 조인 카운터에 적어 두고, 마지막 태스크가 그 스레드만 깨웁니다. 같은
-         *          스테이지를 둘이 기다리거나 `waitAll` 처럼 대상이 전체인 대기만 여기서 잠듭니다.
+         * @brief 완료 브로드캐스트입니다(태스크 그룹 완료 · 활성 수 0 · 메인 작업 · clear). `waitAll` 과 "두 번째 대기자" 가 잠듭니다.
+         * @details 태스크 그룹 · 병렬 그룹은 대기자 하나를 자기 조인 카운터에 적어 두고, 마지막 태스크가 그 스레드만 깨웁니다. 같은
+         *          태스크 그룹을 둘이 기다리거나 `waitAll` 처럼 대상이 전체인 대기만 여기서 잠듭니다.
          */
         alignas( constant::memory::kCacheLineBytes ) EventCount _completionBroadcast;
         /// @brief 완료 브로드캐스트에서 잠든(또는 잠들려는) 워커 수입니다. 0 이 아니면 일을 넣는 쪽이 브로드캐스트로 깨운다(`parkOnBroadcast`).
         atomic<uint32> _broadcastParkedWorkerCount;
         /**
          * @brief 메인 스레드가 잠들어 있으면 그 대기자 슬롯이고, 아니면 -1 입니다.
-         * @details 메인 전용 작업(`MainThread` 지정)은 메인 스레드만 실행할 수 있습니다. 메인이 스테이지를 기다리다 잠든 사이에 그
-         *          스테이지의 태스크가 메인 작업을 만들면, 메인을 깨우지 않는 한 둘 다 영원히 기다립니다(아무나 하나 깨우면 엉뚱한
+         * @details 메인 전용 작업(`MainThread` 지정)은 메인 스레드만 실행할 수 있습니다. 메인이 태스크 그룹을 기다리다 잠든 사이에 그
+         *          태스크 그룹의 태스크가 메인 작업을 만들면, 메인을 깨우지 않는 한 둘 다 영원히 기다립니다(아무나 하나 깨우면 엉뚱한
          *          스레드가 깹니다). 메인은 어느 대기에서든 잠들기 전에 여기에 자기 슬롯을 적고, 메인 작업을 넣는 쪽은
          *          여기를 봅니다.
          */
@@ -770,7 +770,7 @@ namespace sw
         /**
          * @brief `Priority::High` 전용 전역 큐입니다. 모든 워커가 자기 데크보다 먼저 봅니다.
          * @details 게임 스레드의 대량 잡(트랜스폼 플러시 · 씬 수집)과 렌더 스레드의 병렬 패스 기록이 같은 풀을 씁니다. 우선순위 큐가 없으면
-         *          렌더 스레드가 방금 넣은 기록 태스크가 게임 스레드의 청크 수십 개 뒤에 줄을 서고, 렌더 스레드는 그 스테이지를 바로
+         *          렌더 스레드가 방금 넣은 기록 태스크가 게임 스레드의 청크 수십 개 뒤에 줄을 서고, 렌더 스레드는 그 태스크 그룹을 바로
          *          기다리므로 그 줄이 그대로 프레임 지연이 됩니다(큐브 8000개 벤치에서 렌더 스레드의 그래프 기록이 약 1.5 배로 늘어납니다).
          *          상용 엔진이 렌더 · 오디오 잡을 별도 큐에 두는 이유입니다.
          */
@@ -795,7 +795,7 @@ namespace sw
          * @details 그 전에 만든 노드가 나중에 버려져도 이미 0 으로 놓은 수를 한 번 더 내리지 않게 가립니다(내리면 0xFFFFFFFF 로 돌아 `waitAll` 이 멈춘다).
          */
         atomic<uint32>           _clearEpoch;
-        unique_ptr<TaskNodePool> _nodePool; ///< 태스크 노드 · 스테이지 · 병렬 그룹 풀
+        unique_ptr<TaskNodePool> _nodePool; ///< 태스크 노드 · 태스크 그룹 · 병렬 그룹 풀
 
         SW_SUBSYSTEM_SLOT( TaskSubsystem, Required, GameVisible );
     };

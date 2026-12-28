@@ -139,7 +139,7 @@ namespace sw
         , _deltas{}
         , _nextPollTime{}
         , _pClient{}
-        , _pollStage{}
+        , _pollTaskGroup{}
         , _bStarted{ SW_FALSE }
         , _reserved{ 0 }
         , _bReceived{ false }
@@ -284,7 +284,7 @@ namespace sw
         // 잠들며 도는 전용 스레드 대신 때가 된 읽기 하나를 태스크로 낸다(언리얼 HTTP 모듈이 틱에서 요청을 내고 완료를 받는 것과 같은 모양).
         // 읽기는 루프백 요청 하나라 워커를 길어야 요청 시한(`kRequestTimeout`)만 잡고, 낮은 우선순위라 프레임 일을 앞지르지 않는다.
         TaskSubsystem& taskManager = engine::getSubsystem<TaskSubsystem>();
-        if ( taskManager.isTaskGroupComplete( _pollStage ) == false )
+        if ( taskManager.isTaskGroupComplete( _pollTaskGroup ) == false )
             return; // 앞 읽기가 아직 돈다 — 겹쳐 내지 않는다(연결은 한 태스크만 만진다)
         {
             ScopedLock<mutex> lock{ _mutex };
@@ -293,7 +293,7 @@ namespace sw
         }
         TaskHandle handle = taskManager.emplaceTask( "ServerPosePoll", SW_DELEGATE_METHOD( TaskDelegate, &ServerPoseOverlaySubsystem::pollOnce, this ) );
         handle.setPriority( Priority::Low );
-        taskManager.addToTaskGroup( _pollStage, handle, "ServerPosePoll" ); // 제출 전에 넣는다
+        taskManager.addToTaskGroup( _pollTaskGroup, handle, "ServerPosePoll" ); // 제출 전에 넣는다
         handle.submit();
     }
 
@@ -321,8 +321,8 @@ namespace sw
     void ServerPoseOverlaySubsystem::shutdown()
     {
         // 도는 읽기는 이미지가 내려가기 전에 끝낸다 — 요청 시한이 있어 길어야 그만큼이다.
-        if ( _pollStage.isValid() )
-            engine::getSubsystem<TaskSubsystem>().waitTaskGroup( _pollStage, "ServerPoseOverlaySubsystem::shutdown" );
+        if ( _pollTaskGroup.isValid() )
+            engine::getSubsystem<TaskSubsystem>().waitTaskGroup( _pollTaskGroup, "ServerPoseOverlaySubsystem::shutdown" );
         if ( _pClient != nullptr )
             _pClient->disconnect();
         _pClient.reset();

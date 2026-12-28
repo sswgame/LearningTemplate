@@ -45,7 +45,7 @@ namespace sw
         if ( _refCount.fetch_sub( 1, std::memory_order_acq_rel ) != 1 )
             return;
         if ( _pPool != nullptr )
-            _pPool->freeStage( this );
+            _pPool->freeTaskGroup( this );
     }
 
     TaskNodePool::TaskNodePool( TaskSubsystem* pOwner )
@@ -54,9 +54,9 @@ namespace sw
         , _overflowFreeList{}
         , _slabs{}
         , _slabMutex{}
-        , _stageFreeList{}
-        , _stageAllList{}
-        , _stageMutex{}
+        , _taskGroupFreeList{}
+        , _taskGroupAllList{}
+        , _taskGroupMutex{}
         , _groupPool{}
         , _liveCount{ 0 }
         , _dependencyMutex{}
@@ -143,8 +143,8 @@ namespace sw
         TaskNode* const pParent = pNode->_pParent.exchange( nullptr, std::memory_order_acq_rel );
         if ( pParent != nullptr )
             pParent->release();
-        pNode->_callable     = std::monostate{};
-        pNode->_pParentStage = nullptr;
+        pNode->_callable         = std::monostate{};
+        pNode->_pParentTaskGroup = nullptr;
         pNode->_name.assign( {} );
         if ( _freeQueue.enqueue( pNode ) == false )
         {
@@ -154,7 +154,7 @@ namespace sw
         releaseLiveReference(); // 자유 목록에 넣은 뒤에 내린다. 이것이 마지막이면 풀이 지워져 그 뒤로는 풀을 만질 수 없다
     }
 
-    string TaskNodePool::describeFirstUnfinished( [[maybe_unused]] const TaskGroup* pStage )
+    string TaskNodePool::describeFirstUnfinished( [[maybe_unused]] const TaskGroup* pTaskGroup )
     {
 #if !defined( SW_SHIPPING )
         // 이름은 참조를 잡은 뒤에 읽는다. 참조가 있는 노드는 풀로 돌아가 이름을 지우거나 다시 쓰이지 않는다. 제출됐다(`_bScheduled`, 이름은 제출 전에 정해진다)는 것도
@@ -174,9 +174,9 @@ namespace sw
                         continue;
                     if ( node.tryRetain() == false )
                         continue;
-                    // 스테이지를 주면 그 스테이지에 든 태스크만 본다(주인의 기한 대기 진단 — `TaskSubsystem::waitTaskGroup`).
-                    const bool bInStage         = pStage == nullptr || node._pParentStage == pStage;
-                    const bool bStillUnfinished = bInStage && node._bScheduled.load( std::memory_order_acquire ) && node._pendingChildren.load( std::memory_order_acquire ) > 0;
+                    // 태스크 그룹을 주면 그 태스크 그룹에 든 태스크만 본다(주인의 기한 대기 진단 — `TaskSubsystem::waitTaskGroup`).
+                    const bool bInTaskGroup     = pTaskGroup == nullptr || node._pParentTaskGroup == pTaskGroup;
+                    const bool bStillUnfinished = bInTaskGroup && node._bScheduled.load( std::memory_order_acquire ) && node._pendingChildren.load( std::memory_order_acquire ) > 0;
                     if ( bStillUnfinished && node._name.c_str()[0] != '\0' )
                     {
                         name  = string( node._name.c_str() );
@@ -204,57 +204,57 @@ namespace sw
 #endif
     }
 
-    TaskGroup* TaskNodePool::allocateStage()
+    TaskGroup* TaskNodePool::allocateTaskGroup()
     {
-        TaskGroup* pStage{ nullptr };
+        TaskGroup* pTaskGroup{ nullptr };
         {
-            ScopedLock<mutex> lock{ _stageMutex };
-            if ( _stageFreeList.empty() == false )
+            ScopedLock<mutex> lock{ _taskGroupMutex };
+            if ( _taskGroupFreeList.empty() == false )
             {
-                pStage = _stageFreeList.back();
-                _stageFreeList.pop_back();
+                pTaskGroup = _taskGroupFreeList.back();
+                _taskGroupFreeList.pop_back();
             }
         }
-        if ( pStage == nullptr )
+        if ( pTaskGroup == nullptr )
         {
-            unique_ptr<TaskGroup> uniqueStage = make_unique<TaskGroup>();
-            pStage                            = uniqueStage.get();
-            ScopedLock<mutex> lock{ _stageMutex };
-            _stageAllList.push_back( std::move( uniqueStage ) );
+            unique_ptr<TaskGroup> uniqueTaskGroup = make_unique<TaskGroup>();
+            pTaskGroup                            = uniqueTaskGroup.get();
+            ScopedLock<mutex> lock{ _taskGroupMutex };
+            _taskGroupAllList.push_back( std::move( uniqueTaskGroup ) );
         }
-        pStage->_join.reset();
-        pStage->_refCount.store( 1, std::memory_order_relaxed );
-        pStage->_pPool = this;
+        pTaskGroup->_join.reset();
+        pTaskGroup->_refCount.store( 1, std::memory_order_relaxed );
+        pTaskGroup->_pPool = this;
         _liveCount.fetch_add( 1, std::memory_order_relaxed );
-        return pStage;
+        return pTaskGroup;
     }
 
-    void TaskNodePool::freeStage( TaskGroup* pStage )
+    void TaskNodePool::freeTaskGroup( TaskGroup* pTaskGroup )
     {
         {
-            ScopedLock<mutex> lock{ _stageMutex };
-            _stageFreeList.push_back( pStage );
+            ScopedLock<mutex> lock{ _taskGroupMutex };
+            _taskGroupFreeList.push_back( pTaskGroup );
         }
         releaseLiveReference();
     }
 
-    void TaskNodePool::resetAllStages()
+    void TaskNodePool::resetAllTaskGroups()
     {
-        // 남은 태스크가 있는 스테이지만 그 참조(스테이지가 스스로 잡은 참조 하나)을 놓는다. 핸들이 쥔 참조는 그대로 둔다 —
-        // 0 으로 덮으면 그 핸들이 나중에 놓을 때 이미 재사용된 스테이지의 수를 내린다.
+        // 남은 태스크가 있는 태스크 그룹만 그 참조(태스크 그룹이 스스로 잡은 참조 하나)을 놓는다. 핸들이 쥔 참조는 그대로 둔다 —
+        // 0 으로 덮으면 그 핸들이 나중에 놓을 때 이미 재사용된 태스크 그룹의 수를 내린다.
         vector<TaskGroup*> pendingList;
         {
-            ScopedLock<mutex> lock{ _stageMutex };
-            for ( const unique_ptr<TaskGroup>& uniqueStage : _stageAllList )
+            ScopedLock<mutex> lock{ _taskGroupMutex };
+            for ( const unique_ptr<TaskGroup>& uniqueTaskGroup : _taskGroupAllList )
             {
-                if ( uniqueStage != nullptr && uniqueStage->_join.getPending() > 0 )
-                    pendingList.push_back( uniqueStage.get() );
+                if ( uniqueTaskGroup != nullptr && uniqueTaskGroup->_join.getPending() > 0 )
+                    pendingList.push_back( uniqueTaskGroup.get() );
             }
         }
-        for ( TaskGroup* pStage : pendingList )
+        for ( TaskGroup* pTaskGroup : pendingList )
         {
-            pStage->_join.reset();
-            pStage->release();
+            pTaskGroup->_join.reset();
+            pTaskGroup->release();
         }
     }
 

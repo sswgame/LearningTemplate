@@ -32,34 +32,12 @@ namespace sw
 
     OccupantIndex::OccupantIndex()
         : _sourceMaps{}
-        , _userCount{ 0 }
     {
     }
 
     OccupantIndex* OccupantIndex::find( const GameObjectManager& manager )
     {
         return manager.findFrameSystem<OccupantIndex>();
-    }
-
-    OccupantIndex& OccupantIndex::acquire( GameObjectManager& manager )
-    {
-        OccupantIndex& index = manager.getOrCreateFrameSystem<OccupantIndex>();
-        ++index._userCount;
-        return index;
-    }
-
-    void OccupantIndex::release( GameObjectManager& manager )
-    {
-        // 매니저를 비울 때 프레임 시스템이 먼저 떨어지고 그 뒤에 컴포넌트가 해제된다(`GameObjectManager::clear`) — 색인이 없으면 뗄 것이 없다.
-        OccupantIndex* pIndex = manager.findFrameSystem<OccupantIndex>();
-        if ( pIndex == nullptr )
-            return;
-        SW_ASSERT( pIndex->_userCount > 0 );
-        if ( pIndex->_userCount == 0 )
-            return;
-        --pIndex->_userCount;
-        if ( pIndex->_userCount == 0 )
-            manager.removeFrameSystem<OccupantIndex>();
     }
 
     void OccupantIndex::runMain( GameObjectManager& /*manager*/, GameSeconds /*deltaTime*/ )

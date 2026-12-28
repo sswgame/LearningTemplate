@@ -12,6 +12,7 @@
 #include "Engine/World/Character/PairedAnimation/PairedAnimationSystem.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 
@@ -71,7 +72,7 @@ namespace sw
         GameObjectManager* pManager = findMutableManager();
         if ( pManager == nullptr )
             return;
-        PairedAnimationSystem::getOrCreate( *pManager ).registerUser();
+        pManager->acquireFrameSystem<PairedAnimationSystem>();
         _bSystemUser = SW_TRUE;
         // 복원한 세션은 스스로 시작하지 않고 실린 진행에서 잇는다. 참가자의 클립을 읽는 중이면 첫 틱부터 다시 시도한다(`onStateApplied`).
         _startRetryFrames = 0;
@@ -85,12 +86,10 @@ namespace sw
     {
         _restore.close();
         abortSession();
-        GameObjectManager*     pManager = findMutableManager();
-        PairedAnimationSystem* pSystem  = ( pManager != nullptr && _bSystemUser == SW_TRUE ) ? PairedAnimationSystem::find( *pManager ) : nullptr;
-        _bSystemUser                    = SW_FALSE;
-        // 마지막 사용자가 떠나면 시스템을 뗀다(모듈을 내리면 컴포넌트가 먼저 지워진다 — `ISceneFrameSystem` 의 약속).
-        if ( pSystem != nullptr && pSystem->unregisterUser() )
-            pManager->removeFrameSystem<PairedAnimationSystem>();
+        GameObjectManager* pManager = findMutableManager();
+        if ( pManager != nullptr && _bSystemUser == SW_TRUE )
+            pManager->releaseFrameSystem<PairedAnimationSystem>();
+        _bSystemUser = SW_FALSE;
         Component::onEndPlay();
     }
 

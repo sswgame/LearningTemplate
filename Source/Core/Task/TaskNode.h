@@ -1,6 +1,6 @@
 /**
  * @file TaskNode.h
- * @brief TaskSubsystem 의 내부 노드입니다(태스크 · 스테이지 · 병렬 그룹 · 조인 카운터 · 후속 목록).
+ * @brief TaskSubsystem 의 내부 노드입니다(태스크 · 태스크 그룹 · 병렬 그룹 · 조인 카운터 · 후속 목록).
  * @details 공개 API 가 아닙니다. `Core/Task` 안의 구현 파일만 include 합니다. 바깥에서는 `TaskHandle.h` 의 핸들과
  *          `TaskSubsystem.h` 만 봅니다. 스케줄러(`TaskSubsystem.cpp`) · 풀(`TaskNode.cpp`) · 핸들 구현(`TaskHandle.cpp`)이
  *          같은 노드와 그 풀(`TaskNodePool` — 프레임이 안정되면 힙을 건드리지 않는다)을 다루므로, 셋이 공유하는 정의를 여기 둡니다.
@@ -179,7 +179,7 @@ namespace sw
 
     /**
      * @class TaskDebugName
-     * @brief 태스크 · 스테이지의 디버그 · 프로파일 이름 칸입니다. 배포는 칸이 없고 빈 글을 돌려준다 — 두 노드가 `#if` 를 따로 두지 않게 한 곳에 모았다.
+     * @brief 태스크 · 태스크 그룹의 디버그 · 프로파일 이름 칸입니다. 배포는 칸이 없고 빈 글을 돌려준다 — 두 노드가 `#if` 를 따로 두지 않게 한 곳에 모았다.
      */
     class TaskDebugName
     {
@@ -208,13 +208,13 @@ namespace sw
     };
 
     /**
-     * @brief 스테이지입니다. 태스크 그룹의 완료를 기다리는 단위로, 매니저의 풀에서 오고 침입형 참조 계수로 수명을 관리합니다.
-     * @details 스테이지는 남은 수만 셉니다. 태스크를 붙들지 않습니다. 태스크의 수명은 핸들과 큐가 잡은 참조가 정하고,
-     *          스테이지는 완료 통지가 올 곳일 뿐입니다(태스크 목록을 들지 않으므로 `addTask` 마다 잠금 · 참조 계수 왕복이 없습니다).
+     * @brief 태스크 그룹입니다. 여러 태스크의 완료를 함께 기다리는 단위로, 매니저의 풀에서 오고 침입형 참조 계수로 수명을 관리합니다.
+     * @details 태스크 그룹은 남은 수만 셉니다. 태스크를 붙들지 않습니다. 태스크의 수명은 핸들과 큐가 잡은 참조가 정하고,
+     *          태스크 그룹은 완료 통지가 올 곳일 뿐입니다(태스크 목록을 들지 않으므로 `addTask` 마다 잠금 · 참조 계수 왕복이 없습니다).
      *
-     *          참조는 두 쪽이 잡습니다. 핸들 사본과, 남은 태스크가 있는 동안의 스테이지 자신입니다(0→1 에서 잡고 1→0 에서
-     *          놓습니다). 태스크 노드는 참조를 잡지 않습니다. 노드의 `_pParentStage` 는 남은 태스크가 있는 동안만 유효하고,
-     *          그동안은 스테이지가 스스로를 잡고 있으므로 안전합니다. 대기는 `_join` 에 적힌 대기자 하나를 마지막 태스크가 직접
+     *          참조는 두 쪽이 잡습니다. 핸들 사본과, 남은 태스크가 있는 동안의 태스크 그룹 자신입니다(0→1 에서 잡고 1→0 에서
+     *          놓습니다). 태스크 노드는 참조를 잡지 않습니다. 노드의 `_pParentTaskGroup` 는 남은 태스크가 있는 동안만 유효하고,
+     *          그동안은 태스크 그룹이 스스로를 잡고 있으므로 안전합니다. 대기는 `_join` 에 적힌 대기자 하나를 마지막 태스크가 직접
      *          깨웁니다. 뮤텍스도 조건 변수도 없습니다.
      */
     struct TaskGroup
@@ -301,7 +301,7 @@ namespace sw
 
     /**
      * @struct TaskNode
-     * @brief 사용자에게 보이는 태스크 하나입니다. 핸들 · 스테이지 · 후속 태스크 · 활성 수가 모두 여기에 연결됩니다.
+     * @brief 사용자에게 보이는 태스크 하나입니다. 핸들 · 태스크 그룹 · 후속 태스크 · 활성 수가 모두 여기에 연결됩니다.
      */
     struct TaskNode
     {
@@ -314,7 +314,7 @@ namespace sw
          */
         TaskNode*    _pAnyOfSuccessor{ nullptr };
         TaskCallable _callable;
-        TaskGroup*   _pParentStage{ nullptr }; ///< 남은 태스크가 있는 동안만 유효하다. 그동안 스테이지가 스스로를 잡고 있다
+        TaskGroup*   _pParentTaskGroup{ nullptr }; ///< 남은 태스크가 있는 동안만 유효하다. 그동안 태스크 그룹이 스스로를 잡고 있다
 
         atomic<int32> _unresolvedDependencies{ 1 }; ///< 1 = 빌더 의존성(`submit` 이 해제한다) + 선행 태스크 수 + 병렬 그룹 1
 
@@ -382,9 +382,9 @@ namespace sw
 
     /**
      * @class TaskNodePool
-     * @brief 태스크 노드는 64개 슬랩으로, 스테이지는 소유 목록 + 자유 목록으로, 병렬 그룹은 lock-free 풀로 재사용합니다.
-     * @details 매니저가 소유하지만, 매니저가 사라질 때 핸들이 쥔 노드 · 스테이지가 남아 있으면 그 핸들들의 책임이 됩니다(`detachOwner`).
-     *          나가 있는 노드 · 스테이지 수를 늘 세고(`_liveCount`), 떼어진 뒤 마지막으로 돌아온 것이 풀을 소멸시킵니다.
+     * @brief 태스크 노드는 64개 슬랩으로, 태스크 그룹은 소유 목록 + 자유 목록으로, 병렬 그룹은 lock-free 풀로 재사용합니다.
+     * @details 매니저가 소유하지만, 매니저가 사라질 때 핸들이 쥔 노드 · 태스크 그룹이 남아 있으면 그 핸들들의 책임이 됩니다(`detachOwner`).
+     *          나가 있는 노드 · 태스크 그룹 수를 늘 세고(`_liveCount`), 떼어진 뒤 마지막으로 돌아온 것이 풀을 소멸시킵니다.
      *          매니저가 사라질 때 슬랩을 훑어 세면 세는 도중 돌아온 노드가 셈과 떼기 표시 중 한쪽에만 걸려 풀이 새므로, 할당 · 반납마다 원자 연산 하나를 치르고 늘 센다.
      */
     class TaskNodePool
@@ -393,7 +393,7 @@ namespace sw
         /** @brief @p pOwner 가 소유하는 풀입니다. 노드는 매니저를 이 풀로 찾습니다(`getOwner`). */
         explicit TaskNodePool( TaskSubsystem* pOwner );
         /**
-         * @brief 태스크 슬랩을 돌려줍니다. 스테이지는 `_stageAllList` 이 소유하므로 여기서 할 일이 없습니다.
+         * @brief 태스크 슬랩을 돌려줍니다. 태스크 그룹은 `_taskGroupAllList` 이 소유하므로 여기서 할 일이 없습니다.
          * @details 슬랩은 `MemoryBlock` 하나에 원소 64개를 한 번에 잡고 placement new 로 만듭니다. 블록은 형식이 풀지만 원소의 소멸자는
          *          블록이 모르므로 여기서 먼저 부릅니다.
          */
@@ -407,12 +407,12 @@ namespace sw
         /** @brief 태스크 노드를 비우고 돌려줍니다(후속 태스크의 참조를 놓고 호출 대상을 파괴합니다). */
         void free( TaskNode* pNode );
 
-        /** @brief 스테이지 노드를 꺼냅니다. 풀에 남은 것이 없을 때만 새로 만듭니다(늘어난 용량은 그 뒤로도 남습니다). */
-        TaskGroup* allocateStage();
-        /** @brief 마지막 참조가 놓인 스테이지를 돌려줍니다. */
-        void freeStage( TaskGroup* pStage );
-        /** @brief 강제 정리(`clear`)용입니다. 남은 태스크가 있는 스테이지의 수를 비우고 그 참조를 놓습니다(핸들의 참조는 둔다). 아무것도 돌고 있지 않을 때만 부르십시오. */
-        void resetAllStages();
+        /** @brief 태스크 그룹 노드를 꺼냅니다. 풀에 남은 것이 없을 때만 새로 만듭니다(늘어난 용량은 그 뒤로도 남습니다). */
+        TaskGroup* allocateTaskGroup();
+        /** @brief 마지막 참조가 놓인 태스크 그룹을 돌려줍니다. */
+        void freeTaskGroup( TaskGroup* pTaskGroup );
+        /** @brief 강제 정리(`clear`)용입니다. 남은 태스크가 있는 태스크 그룹의 수를 비우고 그 참조를 놓습니다(핸들의 참조는 둔다). 아무것도 돌고 있지 않을 때만 부르십시오. */
+        void resetAllTaskGroups();
 
         /** @brief 병렬 그룹을 꺼냅니다. 풀이 비어 있으면 힙에서 만듭니다. */
         ParallelGroup* allocateGroup();
@@ -425,12 +425,12 @@ namespace sw
          *          이름은 노드의 참조를 하나 잡은 뒤(`TaskNode::tryRetain`)에 읽는다 — 참조가 있는 동안 노드는 풀로 돌아가 이름이 지워지거나 새 태스크로 쓰이지 않고,
          *          제출 뒤에는 이름이 바뀌지 않으므로 이름 읽기에 데이터 레이스가 없다. 오류 경로에서만 부른다.
          */
-        [[nodiscard]] string describeFirstUnfinished( const TaskGroup* pStage );
+        [[nodiscard]] string describeFirstUnfinished( const TaskGroup* pTaskGroup );
 
         /** @brief 노드를 낸 매니저입니다. 매니저가 사라졌으면(`detachOwner` 뒤) nullptr 입니다. */
         TaskSubsystem* getOwner() const { return _pOwner.load( std::memory_order_acquire ); }
         /**
-         * @brief 매니저가 사라질 때 부릅니다(`shutdown` 뒤, 아무것도 돌지 않을 때). 매니저를 잊고, 아직 나가 있는 노드 · 스테이지가 있는지 봅니다.
+         * @brief 매니저가 사라질 때 부릅니다(`shutdown` 뒤, 아무것도 돌지 않을 때). 매니저를 잊고, 아직 나가 있는 노드 · 태스크 그룹이 있는지 봅니다.
          * @return 남은 것이 없으면 true — 소유자가 지금 지웁니다. false 면 소유자는 풀을 놓고(지우지 않고), 마지막 참조가 풀을 소멸시킵니다.
          */
         [[nodiscard]] bool detachOwner();
@@ -445,7 +445,7 @@ namespace sw
         mutex& getDependencyMutex() { return _dependencyMutex; }
 
     private:
-        /** @brief 노드 · 스테이지 하나가 자유 목록으로 돌아온 뒤 나가 있는 수를 내립니다. 떼어진 풀의 마지막이면 풀을 소멸시킵니다. */
+        /** @brief 노드 · 태스크 그룹 하나가 자유 목록으로 돌아온 뒤 나가 있는 수를 내립니다. 떼어진 풀의 마지막이면 풀을 소멸시킵니다. */
         void releaseLiveReference();
 
     private:
@@ -458,16 +458,16 @@ namespace sw
         vector<TaskNode*> _overflowFreeList            SW_GUARDED_BY( _slabMutex );
         vector<MemoryBlock> _slabs                     SW_GUARDED_BY( _slabMutex ); ///< 64개 슬랩의 바이트 블록. 소유한다(노드의 소멸은 `~TaskNodePool`)
         mutex                                          _slabMutex;
-        vector<TaskGroup*> _stageFreeList              SW_GUARDED_BY( _stageMutex ); ///< 돌아온 스테이지. 다음 createTaskGroup 가 먼저 꺼내 쓴다. 빌려 쓰는 것이라 소유하지 않는다
+        vector<TaskGroup*> _taskGroupFreeList          SW_GUARDED_BY( _taskGroupMutex ); ///< 돌아온 태스크 그룹. 다음 createTaskGroup 가 먼저 꺼내 쓴다. 빌려 쓰는 것이라 소유하지 않는다
         /**
-         * @brief 지금까지 만든 스테이지 전부입니다. 소유합니다.
+         * @brief 지금까지 만든 태스크 그룹 전부입니다. 소유합니다.
          * @details 소유를 타입으로 적어 풀 소멸자에서 지우기를 빠뜨릴 수 없게 합니다(raw 포인터 목록이면 그 누락은 LeakSanitizer 만
-         *          잡습니다). 꺼내 쓰는 쪽(`_stageFreeList`)은 raw 포인터라 할당 경로에 간접 참조가 늘지 않습니다.
+         *          잡습니다). 꺼내 쓰는 쪽(`_taskGroupFreeList`)은 raw 포인터라 할당 경로에 간접 참조가 늘지 않습니다.
          */
-        vector<unique_ptr<TaskGroup>> _stageAllList SW_GUARDED_BY( _stageMutex );
-        mutex                                       _stageMutex;
-        ParallelGroupPool                           _groupPool;
-        atomic<uint32>                              _liveCount;       ///< 나가 있는 노드 · 스테이지 수 + 떼기 표시(`kDetachedBit`)
-        mutex                                       _dependencyMutex; ///< 의존 간선 검사 + 붙이기를 직렬화한다(`getDependencyMutex`)
+        vector<unique_ptr<TaskGroup>> _taskGroupAllList SW_GUARDED_BY( _taskGroupMutex );
+        mutex                                           _taskGroupMutex;
+        ParallelGroupPool                               _groupPool;
+        atomic<uint32>                                  _liveCount;       ///< 나가 있는 노드 · 태스크 그룹 수 + 떼기 표시(`kDetachedBit`)
+        mutex                                           _dependencyMutex; ///< 의존 간선 검사 + 붙이기를 직렬화한다(`getDependencyMutex`)
     };
 } // namespace sw

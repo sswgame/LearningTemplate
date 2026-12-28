@@ -60,7 +60,7 @@ namespace sw
 
     struct FrameJob::State
     {
-        TaskGroupHandle                  _stage{};
+        TaskGroupHandle                  _taskGroup{};
         vector<unique_ptr<LaunchedBody>> _bodies{};       ///< 본문 칸. 프레임마다 다시 쓴다(칸은 놓지 않는다)
         uint32                           _bodyCount{ 0 }; ///< 앞에서부터 쓰는 중인 칸 수
 
@@ -107,7 +107,7 @@ namespace sw
             TaskHandle     task        = taskManager.emplaceTask( _pName, SW_DELEGATE_METHOD( TaskDelegate, &LaunchedBody::run, &_state->addBody( launched ) ) );
             if ( task.isValid() )
             {
-                taskManager.addToTaskGroup( _state->_stage, task, _pName );
+                taskManager.addToTaskGroup( _state->_taskGroup, task, _pName );
                 _bOnWorkers = SW_TRUE;
                 task.submit();
                 return;
@@ -126,7 +126,7 @@ namespace sw
             TaskHandle     task        = taskManager.emplaceParallelBlock( 0, count, SW_DELEGATE_METHOD( ParallelBlockDelegate, &LaunchedBody::runBlock, &_state->addBody( launched ) ) );
             if ( task.isValid() )
             {
-                taskManager.addToTaskGroup( _state->_stage, task, _pName );
+                taskManager.addToTaskGroup( _state->_taskGroup, task, _pName );
                 _bOnWorkers = SW_TRUE;
                 task.submit();
                 return;
@@ -139,9 +139,9 @@ namespace sw
     {
         if ( _bOnWorkers == SW_FALSE )
             return;
-        // 기다리는 동안 메인 스레드 태스크가 돌아 다시 들어올 수 있다 — 스테이지 참조를 하나 들고 기다린다.
-        const TaskGroupHandle stage = _state->_stage;
-        engine::getSubsystem<TaskSubsystem>().joinTaskGroup( stage, _pName );
+        // 기다리는 동안 메인 스레드 태스크가 돌아 다시 들어올 수 있다 — 태스크 그룹 참조를 하나 들고 기다린다.
+        const TaskGroupHandle taskGroup = _state->_taskGroup;
+        engine::getSubsystem<TaskSubsystem>().joinTaskGroup( taskGroup, _pName );
         _bOnWorkers = SW_FALSE;
         _state->clearBodies();
     }

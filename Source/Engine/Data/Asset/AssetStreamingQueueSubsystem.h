@@ -44,7 +44,7 @@ namespace sw
         ~AssetStreamingQueueSubsystem() override;
 
         void shutdown();
-        /** @brief 이 큐가 낸 태스크(스테이지)가 끝나기를 기다립니다(종료 앞 · 결정적 실행의 프레임 경계 — `AssetManager::finishPendingAssetJobs`). @p owner 는 진단 이름입니다. */
+        /** @brief 이 큐가 낸 태스크(태스크 그룹)가 끝나기를 기다립니다(종료 앞 · 결정적 실행의 프레임 경계 — `AssetManager::finishPendingAssetJobs`). @p owner 는 진단 이름입니다. */
         void waitForOwnTasks( string_view owner );
         /** @brief 이 큐가 낸 태스크 중 끝나지 않은 수입니다. */
         [[nodiscard]] uint32 getOwnTaskPendingCount() const;
@@ -166,7 +166,7 @@ namespace sw
          */
         vector<AsyncReadHandle> _detachedIOs SW_GUARDED_BY( _mutex );
         /** @brief 이 큐가 낸 태스크(찾기)만 든다. `shutdown` 은 엔진 전체(`TaskSubsystem::waitAll`)가 아니라 이것만 기다린다 — 영구 태스크가 종료를 막지 않게. */
-        TaskGroupHandle _taskStage SW_GUARDED_BY( _mutex ); ///< 이 큐가 낸 태스크의 스테이지(처음 낼 때 만든다 — 종료가 이것만 기다린다)
+        TaskGroupHandle _taskGroup SW_GUARDED_BY( _mutex ); ///< 이 큐가 낸 태스크를 묶는 그룹(처음 낼 때 만든다 — 종료가 이것만 기다린다)
         /**
          * @brief `update` 가 부를 완료 목록입니다. 크기 상한이 없다. 고정 용량 큐는 같은 경로에 콜백이 몰리면(편승 1024 개 초과) 넘친 완료를
          *        말없이 버린다.

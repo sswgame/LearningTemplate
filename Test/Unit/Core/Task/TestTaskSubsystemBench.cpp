@@ -123,7 +123,7 @@ namespace
             {
                 TaskHandle outer = manager.emplaceTask( "BenchNestedOuter", SW_DELEGATE_LAMBDA( TaskDelegate, [pManager, pCounter]()
                 {
-                    TaskGroupHandle innerStage = pManager->createTaskGroup();
+                    TaskGroupHandle innerGroup = pManager->createTaskGroup();
                     for ( uint32 innerIndex = 0; innerIndex < kNestedInnerCount; ++innerIndex )
                     {
                         TaskHandle inner = pManager->emplaceTask( "BenchNestedInner", SW_DELEGATE_LAMBDA( TaskDelegate, [pManager, pCounter]()
@@ -131,10 +131,10 @@ namespace
                             spin( kLeafJob );
                             pCounter->record( *pManager );
                         } ) );
-                        innerStage.addTask( inner );
+                        innerGroup.addTask( inner );
                         inner.submit();
                     }
-                    pManager->waitTaskGroup( innerStage );
+                    pManager->waitTaskGroup( innerGroup );
                     pCounter->record( *pManager );
                 } ) );
                 outer.submit();

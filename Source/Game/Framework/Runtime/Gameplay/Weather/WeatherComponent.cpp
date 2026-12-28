@@ -12,6 +12,7 @@
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.inl"
 
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Weather/DecalRainWashSystem.h"
@@ -69,7 +70,7 @@ namespace sw
         // (날씨를 열지 못하면 강수가 0 이라 씻김은 아무 일도 하지 않는다).
         GameObjectManager* const pManager = findMutableManager();
         if ( pManager != nullptr )
-            (void)DecalRainWashSystem::acquire( *pManager );
+            pManager->acquireFrameSystem<DecalRainWashSystem>();
         const utf8* pOwnerName = getOwnerName().c_str();
         _pCatalog              = _weatherDataPath.load();
         if ( _pCatalog == nullptr ) // 읽기 실패 검사다(카탈로그가 선택 값인 것이 아니다 — 못 읽으면 판 상태를 열지 않고 멈춘다)
@@ -93,7 +94,7 @@ namespace sw
     {
         GameObjectManager* const pManager = findMutableManager();
         if ( pManager != nullptr )
-            DecalRainWashSystem::release( *pManager );
+            pManager->releaseFrameSystem<DecalRainWashSystem>();
         Component::onEndPlay();
     }
 } // namespace sw
