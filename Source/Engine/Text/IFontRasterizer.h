@@ -75,6 +75,23 @@ namespace sw
         [[nodiscard]] virtual optional<uint32> findGlyphIndex( FontFaceID face, uint32 codepoint ) const = 0;
         /** @brief 글리프 메트릭입니다. 없는 면이거나 없는 글리프면 false 입니다. */
         [[nodiscard]] virtual bool tryGetGlyphMetrics( FontFaceID face, uint32 glyphIndex, GlyphMetrics& outMetrics ) const = 0;
+        /**
+         * @brief 글리프의 윤곽 상자(거리 폭 · 여백 @p marginPx 포함)가 한 변 @p maxSidePx 래스터 픽셀을 넘으면 그 래스터 크기입니다. 들어가거나 메트릭을 못 읽으면 nullopt 입니다.
+         * @details 글꼴 파일은 바깥 입력(콘텐츠 · 모드 팩 · 시스템 글꼴)이라 윤곽 상자가 얼마든 클 수 있고, 굽기는 그 넓이만큼 메모리와 시간을 쓴다(MSDF 는 텍셀 × 곡선) — 굽기 전에 본다.
+         */
+        [[nodiscard]] optional<float2> findOversizedOutline( FontFaceID face, uint32 glyphIndex, uint32 pixelSize, uint32 marginPx, uint32 maxSidePx ) const
+        {
+            GlyphMetrics metrics{};
+            if ( tryGetGlyphMetrics( face, glyphIndex, metrics ) == false )
+                return nullopt; // 굽기가 실패를 낸다
+            const float2  size{ metrics._size._x * static_cast<float32>( pixelSize ) + static_cast<float32>( marginPx ),
+                                metrics._size._y * static_cast<float32>( pixelSize ) + static_cast<float32>( marginPx ) };
+            const float32 limit = static_cast<float32>( maxSidePx );
+            const bool    bFits = size._x <= limit && size._y <= limit; // NaN(em 이 0 인 깨진 글꼴)은 거짓이다
+            if ( bFits )
+                return nullopt;
+            return size;
+        }
         /** @brief 두 글리프 사이 커닝(em 비율, 보통 음수)입니다. 테이블이 없으면 0 입니다. */
         virtual float32 getKerning( FontFaceID face, uint32 leftGlyph, uint32 rightGlyph ) const = 0;
         /**
