@@ -344,8 +344,7 @@ namespace sw::editor
                 else
                 {
                     // 리맵은 GUID 참조다 — 풀린 경로를 보이고, 풀리지 않으면(지운 에셋) 참조 글 그대로 보인다.
-                    const expected<AssetReferenceTarget> target = AssetIndex::readReferenceText( slot._material );
-                    ImGui::TextUnformatted( target.has_value() ? target->_path.c_str() : slot._material.c_str() );
+                    ImGui::TextUnformatted( AssetIndex::toCurrentPath( slot._material ).c_str() );
                 }
                 EditorAutomationTags::recordFormat( "inspector.materials.%#", slot._slot.c_str() );
                 ImGui::TableNextColumn();

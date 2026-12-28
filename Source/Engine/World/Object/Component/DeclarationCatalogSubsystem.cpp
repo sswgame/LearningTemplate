@@ -61,7 +61,7 @@ namespace sw
                     {
                         if ( entry._type != file._pType )
                             continue;
-                        const expected<string> path = ContentPackManifest::makeEntryID( pack, entry, entry._guid.has_value() ? AssetIndex::resolve( *entry._guid ) : nullopt );
+                        const expected<string> path = ContentPackManifest::makeEntryID( pack, entry, entry._guid.and_then( AssetIndex::resolve ) );
                         if ( path.has_value() == false )
                         {
                             SW_LOG_ERROR_ID( "DeclarationTable.TableUnresolved", "pack '%#' table '%#': %#", pack, file._pType, path.error() );

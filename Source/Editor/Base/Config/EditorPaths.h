@@ -53,6 +53,11 @@ namespace sw::editor
          */
         static const AssetPaths& getAssetPaths();
         /**
+         * @brief 읽을 자리를 디스크 경로로 풉니다. 절대 경로는 그대로, 에셋 id 는 `AssetPaths::findLooseFile`(있는 것)로 푼다. 없으면 비어 있다.
+         * @details `resolveWritePath` 의 짝이다. 있는 파일에서 둘은 같은 자리를 낸다.
+         */
+        [[nodiscard]] static optional<DiskPath> resolveReadPath( string_view pathOrAssetID );
+        /**
          * @brief 쓸 자리를 디스크 경로로 풉니다. 파일 대화상자가 준 절대 경로는 그대로, 에셋 id 는 `AssetPaths::toDiskPath` 로 푼다. 풀지 못하면 비어 있다(이유는 `AssetPaths` 가 남긴다).
          * @details 엔진 `AssetPaths` 는 id 만 받고 디스크 경로인지 추측하지 않는다. 저장 대화상자 경로와 문서 id 가 함께 오는 에디터 쓰기 자리만 이 갈래를 지난다.
          */

@@ -64,9 +64,7 @@ namespace sw::editor
 
     string ContentBrowserCollection::getAssetID( size_t index ) const
     {
-        const string&                        reference = _assetReferences[index];
-        const expected<AssetReferenceTarget> target    = AssetIndex::readReferenceText( reference );
-        return target.has_value() ? target->_path : reference;
+        return AssetIndex::toCurrentPath( _assetReferences[index] );
     }
 
     bool ContentBrowserCollection::add( string_view assetID )
