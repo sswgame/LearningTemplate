@@ -39,10 +39,10 @@ SW_TEST_CASE( AreaSurvivalNetTest, CommandBodyRoundTripAndRejects )
     using Traits                        = sw::AreaSurvivalNetTraits;
     using Message                       = sw::AreaSurvivalNetSession::Message;
     const sw::SurvivalCommandBody body = Traits::makeBody( catalog, craft );
-    sw::test::NetBodyTestUtil::expectStrict<Message::Command>( body );
-    sw::test::NetBodyTestUtil::expectStrict<Message::Join>( sw::CommandLogJoinBody{} );
-    sw::test::NetBodyTestUtil::expectStrict<Message::Step>( sw::CommandLogStepBody{ 72000u } );
-    sw::test::NetBodyTestUtil::expectStrict<Message::Seat>( sw::CommandLogSeatBody{ 3u } );
+    sw::test::NetBodyTestUtil::expectStrict<Message::Table::MessageOf<sw::CommandLogNetCommandMessage>>( body );
+    sw::test::NetBodyTestUtil::expectStrict<Message::Table::MessageOf<sw::CommandLogNetJoinMessage>>( sw::CommandLogJoinBody{} );
+    sw::test::NetBodyTestUtil::expectStrict<Message::Table::MessageOf<sw::CommandLogNetStepMessage>>( sw::CommandLogStepBody{ 72000u } );
+    sw::test::NetBodyTestUtil::expectStrict<Message::Table::MessageOf<sw::CommandLogNetSeatMessage>>( sw::CommandLogSeatBody{ 3u } );
 
     sw::SurvivalCommand read;
     SW_EXPECT_TRUE( Traits::tryFromBody( catalog, body, read ) );
@@ -59,7 +59,7 @@ SW_TEST_CASE( AreaSurvivalNetTest, CommandBodyRoundTripAndRejects )
     {
         unknown.writeUint32( 0 );
     }
-    sw::test::NetBodyTestUtil::expectReadRefused<Message::Command>( unknown );
+    sw::test::NetBodyTestUtil::expectReadRefused<Message::Table::MessageOf<sw::CommandLogNetCommandMessage>>( unknown );
 
     // 목록 밖 장비 번호 · 번호가 빠진 장비 명령 · id 가 없어야 하는 명령(Move)에 실린 장비 번호
     sw::SurvivalCommandBody beyond = body;

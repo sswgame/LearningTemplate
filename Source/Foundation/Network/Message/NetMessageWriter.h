@@ -46,7 +46,7 @@ namespace sw
      *          - 채널을 받는 `sendRaw` 는 표 밖 종류(`begin( type )` — 라우터 판 알림, 채널 등록 메시지)만 보낸다. 표 메시지를 그쪽으로 보내려 하면
      *            오류 로그와 함께 보내지 않는다(서술자와 다른 채널로 나가던 스냅샷 확인 · 복제 입력 자리).
      * @code
-     *     if ( _messageWriter.writeMessage<NetLockstepMessage::Table, NetLockstepMessage::Input>( body ) )
+     *     if ( _messageWriter.writeMessage<NetLockstepMessage::Table, NetLockstepInputMessage>( body ) )
      *         (void)_messageWriter.send( *_pHost, NetSendTarget::connection( connectionID ) ); // 서술자의 채널
      * @endcode
      */
@@ -60,21 +60,22 @@ namespace sw
         /** @brief 비우고 표 밖 종류 바이트를 씁니다(라우터 판 알림 · 채널 등록 메시지 · 테스트). 채널을 받는 `sendRaw` 로만 보냅니다. 표 메시지는 `writeMessage` 입니다. */
         BitWriter& begin( uint8 type );
         /**
-         * @brief 비우고 표 @p TTable 의 메시지 @p TMessage 의 종류 바이트와 본문(스키마 결합형, `NetMessageBodyDesc`)을 씁니다.
+         * @brief 비우고 표 @p TTable 에서 이름표가 @p TKey 인 메시지의 종류 바이트와 본문(스키마 결합형, `NetMessageBodyDesc`)을 씁니다.
          * @return 범위 밖 값이 있으면 오류를 남기고 false 입니다 — 쓰다 만 바이트이므로 보내지 않는다.
          */
-        template <typename TTable, typename TMessage>
-        [[nodiscard]] bool writeMessage( const typename TMessage::Body& body )
+        template <typename TTable, typename TKey>
+        [[nodiscard]] bool writeMessage( const typename TTable::template MessageOf<TKey>::Body& body )
         {
-            static_assert( TMessage::kChannelPolicy == NetChannelPolicy::Descriptor, "the sender chooses this message's channel - pass it to writeMessage( body, channel )" );
-            return writeDescribed<TTable, TMessage>( body, TMessage::kChannel );
+            using Message = typename TTable::template MessageOf<TKey>;
+            static_assert( Message::kChannelPolicy == NetChannelPolicy::Descriptor, "the sender chooses this message's channel - pass it to writeMessage( body, channel )" );
+            return writeDescribed<TTable, TKey>( body, Message::kChannel );
         }
         /** @brief 보내는 쪽이 채널을 고르는 표 메시지(`NetChannelPolicy::SenderChooses`)를 @p channel 로 씁니다. 서술자가 허락하지 않으면 컴파일되지 않는다. */
-        template <typename TTable, typename TMessage>
-        [[nodiscard]] bool writeMessage( const typename TMessage::Body& body, NetChannelType channel )
+        template <typename TTable, typename TKey>
+        [[nodiscard]] bool writeMessage( const typename TTable::template MessageOf<TKey>::Body& body, NetChannelType channel )
         {
-            static_assert( TMessage::kChannelPolicy == NetChannelPolicy::SenderChooses, "this message travels on its descriptor channel - use writeMessage( body )" );
-            return writeDescribed<TTable, TMessage>( body, channel );
+            static_assert( TTable::template MessageOf<TKey>::kChannelPolicy == NetChannelPolicy::SenderChooses, "this message travels on its descriptor channel - use writeMessage( body )" );
+            return writeDescribed<TTable, TKey>( body, channel );
         }
         /** @brief 손으로 쓴 본문(`begin`)을 @p channel 로 @p target 에 보냅니다. `writeMessage` 로 쓴 메시지는 받지 않습니다(`send`). 반환값은 보낸 연결 수입니다. */
         [[nodiscard]] int32 sendRaw( INetPeers& peers, NetSendTarget target, NetChannelType channel ) const;
@@ -104,10 +105,10 @@ namespace sw
         [[nodiscard]] bool allowsCallerChannel() const;
         [[nodiscard]] bool allowsDescriptorChannel() const;
         BitWriter&         beginDescribed( uint8 type, NetChannelType channel, bool bWorldScoped );
-        template <typename TTable, typename TMessage>
-        [[nodiscard]] bool writeDescribed( const typename TMessage::Body& body, NetChannelType channel )
+        template <typename TTable, typename TKey>
+        [[nodiscard]] bool writeDescribed( const typename TTable::template MessageOf<TKey>::Body& body, NetChannelType channel )
         {
-            const bool bWritten = TMessage::writeBody( body, beginDescribed( TTable::template getTypeOf<TMessage>(), channel, TTable::kWorldScoped ) );
+            const bool bWritten = TTable::template MessageOf<TKey>::writeBody( body, beginDescribed( TTable::template getTypeOf<TKey>(), channel, TTable::kWorldScoped ) );
             _state              = bWritten ? State::Typed : State::Failed;
             return bWritten;
         }

@@ -69,9 +69,9 @@ namespace sw
     /** @brief 하위 레벨 미니게임 복제의 메시지 표입니다. */
     struct MinigameNetMessage
     {
-        using State = NetMessageBodyDesc<0, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, MinigameStateBody>;
-        using Ready = NetLimitedMessageDesc<NetMessageBodyDesc<1, NetMessageDirection::ToServer, NetChannelType::ReliableOrdered, MinigameReadyBody>, NetRequestLimit::kCommand>;
-        using Table = NetWorldMessageTable<NetMessageRange::kRuntime, State, Ready>;
+        using Table = NetWorldMessageTable<NetMessageRange::kRuntime,
+                                           NetMessageBodyDesc<struct MinigameNetStateMessage, 0, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, MinigameStateBody>,
+                                           NetLimitedMessageDesc<NetMessageBodyDesc<struct MinigameNetReadyMessage, 1, NetMessageDirection::ToServer, NetChannelType::ReliableOrdered, MinigameReadyBody>, NetRequestLimit::kCommand>>;
 
         static constexpr uint32 kMaxEntry      = 16; ///< 목록의 상한 — 쌓는 깊이 한도보다 넉넉하다
         static constexpr int32  kMaxNameLength = 64; ///< 미니게임 이름의 상한(바이트)
@@ -84,7 +84,7 @@ namespace sw
      * @class MinigameReplicationServer
      * @brief 서버 쪽 — 하위 레벨 목록을 보내고, 월드에 있는 연결의 준비를 모읍니다.
      */
-    class SW_GAME_API MinigameReplicationServer : public NetTableHandler<MinigameReplicationServer, MinigameNetMessage::Table, MinigameNetMessage::Ready>
+    class SW_GAME_API MinigameReplicationServer : public NetTableHandler<MinigameReplicationServer, MinigameNetMessage::Table, NetMessageDirection::ToServer>
     {
     public:
         MinigameReplicationServer();
@@ -105,7 +105,7 @@ namespace sw
         /** @brief 목록이 바뀌었으면 모두에게, 새로 들어온 연결에는 늘 보냅니다(게임 스레드). */
         void update();
 
-        NetHandleResult receive( MinigameNetMessage::Ready, const NetMessageContext& context, const MinigameReadyBody& body );
+        NetHandleResult receive( NetMessageKey<MinigameNetReadyMessage>, const NetMessageContext& context, const MinigameReadyBody& body );
         void            onPeerEnteredWorld( int32 connectionID ) override;
         void            onPeerLeftWorld( int32 connectionID ) override;
 

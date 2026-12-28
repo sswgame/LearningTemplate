@@ -125,17 +125,14 @@ namespace sw
     /** @brief 락스텝 키트의 메시지 표입니다. 종류 · 마스크 · 와이어 버전은 표에서 나온다(`NetMessageTable`). */
     struct NetLockstepMessage
     {
-        using Input         = NetLimitedMessageDesc<NetMessageBodyDesc<0, NetMessageDirection::Both, NetChannelType::ReliableOrdered, LockstepInputBody>, NetRequestLimit::kBurst>;
-        using Checksum      = NetLimitedMessageDesc<NetMessageBodyDesc<1, NetMessageDirection::Both, NetChannelType::ReliableOrdered, LockstepChecksumBody>, NetRequestLimit::kBurst>;
-        using RollbackInput = NetLimitedMessageDesc<NetMessageBodyDesc<2, NetMessageDirection::Both, NetChannelType::Unreliable, RollbackInputBody>, NetRequestLimit::kBurst>;
-        using Leave         = NetMessageBodyDesc<3, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, LockstepLeaveBody>; ///< 서버 → 모두
-        using RollbackState = NetMessageBodyDesc<4, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, RollbackStateBody>;
-        using Table         = NetMessageTable<NetKitMessageRange::kLockstep, Input, Checksum, RollbackInput, Leave, RollbackState>;
+        using Table = NetMessageTable<NetKitMessageRange::kLockstep,
+                                      NetHandledMessageDesc<NetLimitedMessageDesc<NetMessageBodyDesc<struct NetLockstepInputMessage, 0, NetMessageDirection::Both, NetChannelType::ReliableOrdered, LockstepInputBody>, NetRequestLimit::kBurst>, class LockstepSession>,
+                                      NetHandledMessageDesc<NetLimitedMessageDesc<NetMessageBodyDesc<struct NetLockstepChecksumMessage, 1, NetMessageDirection::Both, NetChannelType::ReliableOrdered, LockstepChecksumBody>, NetRequestLimit::kBurst>, class LockstepSession>,
+                                      NetHandledMessageDesc<NetLimitedMessageDesc<NetMessageBodyDesc<struct NetLockstepRollbackInputMessage, 2, NetMessageDirection::Both, NetChannelType::Unreliable, RollbackInputBody>, NetRequestLimit::kBurst>, class RollbackSession>,
+                                      // 서버 → 모두
+                                      NetHandledMessageDesc<NetMessageBodyDesc<struct NetLockstepLeaveMessage, 3, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, LockstepLeaveBody>, class LockstepSession>,
+                                      NetHandledMessageDesc<NetMessageBodyDesc<struct NetLockstepRollbackStateMessage, 4, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, RollbackStateBody>, class RollbackSession>>;
 
-        static constexpr uint8 kInput         = Table::getTypeOf<Input>();
-        static constexpr uint8 kChecksum      = Table::getTypeOf<Checksum>();
-        static constexpr uint8 kRollbackInput = Table::getTypeOf<RollbackInput>();
-        static constexpr uint8 kLeave         = Table::getTypeOf<Leave>();
         static constexpr int32 kMaxInputBytes = LockstepLimit::kMaxInputBytes; ///< 값은 `LockstepLimit` 한 곳(본문 형식의 MaxCount 와 같은 값)
 
         // 플레이어 번호 규칙은 락스텝 · 롤백 세션이 함께 쓴다: 서버가 플레이어 0, 연결 n 이 플레이어 n + 1 이다.

@@ -99,7 +99,7 @@ namespace sw
     };
 
     /**
-     * @brief 피해 이벤트(`NetDestructionMessage::Event`) 하나의 값입니다.
+     * @brief 피해 이벤트(`NetDestructionEventMessage`) 하나의 값입니다.
      * @details 실수는 범위만 적고 양자화하지 않는다(비트 그대로) — 같은 이벤트열이 같은 상태를 만들어야 한다(`DestructionState::computeStateHash`).
      *          범위는 NaN · 무한대를 거절하는 경계다.
      */
@@ -225,18 +225,15 @@ namespace sw
     /** @brief 파괴 키트의 메시지 표입니다. 종류 · 마스크 · 와이어 버전은 표에서 나온다(`NetMessageTable`). */
     struct NetDestructionMessage
     {
-        using Event           = NetMessageBodyDesc<0, NetMessageDirection::ToClient, NetChannelType::ReliableUnordered, DestructionEventBody>;  ///< 이벤트 하나. 받는 쪽이 번호로 순서를 맞춘다
-        using Snapshot        = NetMessageBodyDesc<1, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, DestructionSnapshotBody>; ///< 오브젝트 하나의 상태 스냅숏(64 KB 까지, 조각이 아니라 메시지 하나)
-        using Pose            = NetSenderChannelBodyDesc<2, NetMessageDirection::ToClient, NetChannelType::Unreliable, DestructionPoseBody>;    ///< 움직이는 중에는 비신뢰, 멈추면 신뢰 순서로 보낸다
-        using Hash            = NetMessageBodyDesc<3, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, DestructionHashBody>;
-        using SnapshotRequest = NetLimitedMessageDesc<NetMessageBodyDesc<4, NetMessageDirection::ToServer, NetChannelType::ReliableOrdered, DestructionSnapshotRequestBody>, NetRequestLimit::kBurst>;
-        using Table           = NetWorldMessageTable<NetKitMessageRange::kDestruction, Event, Snapshot, Pose, Hash, SnapshotRequest>;
-
-        static constexpr uint8 kEvent           = Table::getTypeOf<Event>();
-        static constexpr uint8 kSnapshot        = Table::getTypeOf<Snapshot>();
-        static constexpr uint8 kPose            = Table::getTypeOf<Pose>();
-        static constexpr uint8 kHash            = Table::getTypeOf<Hash>();
-        static constexpr uint8 kSnapshotRequest = Table::getTypeOf<SnapshotRequest>();
+        using Table = NetWorldMessageTable<NetKitMessageRange::kDestruction,
+                                           // 이벤트 하나. 받는 쪽이 번호로 순서를 맞춘다
+                                           NetMessageBodyDesc<struct NetDestructionEventMessage, 0, NetMessageDirection::ToClient, NetChannelType::ReliableUnordered, DestructionEventBody>,
+                                           // 오브젝트 하나의 상태 스냅숏(64 KB 까지, 조각이 아니라 메시지 하나)
+                                           NetMessageBodyDesc<struct NetDestructionSnapshotMessage, 1, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, DestructionSnapshotBody>,
+                                           // 움직이는 중에는 비신뢰, 멈추면 신뢰 순서로 보낸다
+                                           NetSenderChannelBodyDesc<struct NetDestructionPoseMessage, 2, NetMessageDirection::ToClient, NetChannelType::Unreliable, DestructionPoseBody>,
+                                           NetMessageBodyDesc<struct NetDestructionHashMessage, 3, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, DestructionHashBody>,
+                                           NetLimitedMessageDesc<NetMessageBodyDesc<struct NetDestructionSnapshotRequestMessage, 4, NetMessageDirection::ToServer, NetChannelType::ReliableOrdered, DestructionSnapshotRequestBody>, NetRequestLimit::kBurst>>;
     };
 
     /** @brief 파괴 복제 설정입니다. */
@@ -275,7 +272,7 @@ namespace sw
      *     server.update( serverTick );                          // 월드 틱 뒤에 부른다
      * @endcode
      */
-    class SW_KIT_API DestructionReplicationServer : public NetTableHandler<DestructionReplicationServer, NetDestructionMessage::Table, NetDestructionMessage::SnapshotRequest>
+    class SW_KIT_API DestructionReplicationServer : public NetTableHandler<DestructionReplicationServer, NetDestructionMessage::Table, NetMessageDirection::ToServer>
     {
     public:
         DestructionReplicationServer();
@@ -286,7 +283,7 @@ namespace sw
         /** @brief 월드 틱 뒤에 부릅니다. 새 이벤트, 스냅숏, 자세, 해시 순서로 보냅니다. @p serverTick 은 월드의 서버 시계입니다(`NetClock::getWholeTick`). */
         void update( uint32 serverTick );
 
-        NetHandleResult receive( NetDestructionMessage::SnapshotRequest, const NetMessageContext& context, const DestructionSnapshotRequestBody& body );
+        NetHandleResult receive( NetMessageKey<NetDestructionSnapshotRequestMessage>, const NetMessageContext& context, const DestructionSnapshotRequestBody& body );
         /** @brief 클라이언트가 월드에 들어오면 호출합니다. 이벤트가 있는 오브젝트마다 다음 `update` 에서 스냅숏을 보냅니다. */
         void onPeerEnteredWorld( int32 connectionID ) override;
         /** @brief 그 연결에 쌓인 스냅숏 요청을 지웁니다. */
@@ -378,7 +375,7 @@ namespace sw
      *     client.update();                                     // 월드 틱 앞에 부른다(받은 메시지를 분배한 뒤)
      * @endcode
      */
-    class SW_KIT_API DestructionReplicationClient : public NetTableHandler<DestructionReplicationClient, NetDestructionMessage::Table, NetDestructionMessage::Event, NetDestructionMessage::Snapshot, NetDestructionMessage::Pose, NetDestructionMessage::Hash>
+    class SW_KIT_API DestructionReplicationClient : public NetTableHandler<DestructionReplicationClient, NetDestructionMessage::Table, NetMessageDirection::ToClient>
     {
     public:
         // 서버가 보낸 값마다 쌓이는 목록의 상한이다. 손실 · 어긋남 · 조작된 서버에서 끝없이 늘지 않게 한다.
@@ -398,10 +395,10 @@ namespace sw
         void onWorldOpened( uint32 generation ) override;
 
         // 표의 메시지 — 이벤트, 스냅숏, 자세, 해시를 받는다. 같은 영역의 스냅숏 요청은 서버가 받는다
-        NetHandleResult receive( NetDestructionMessage::Event, const NetMessageContext& context, const DestructionEventBody& body );
-        NetHandleResult receive( NetDestructionMessage::Snapshot, const NetMessageContext& context, const DestructionSnapshotBody& body );
-        NetHandleResult receive( NetDestructionMessage::Pose, const NetMessageContext& context, const DestructionPoseBody& body );
-        NetHandleResult receive( NetDestructionMessage::Hash, const NetMessageContext& context, const DestructionHashBody& body );
+        NetHandleResult receive( NetMessageKey<NetDestructionEventMessage>, const NetMessageContext& context, const DestructionEventBody& body );
+        NetHandleResult receive( NetMessageKey<NetDestructionSnapshotMessage>, const NetMessageContext& context, const DestructionSnapshotBody& body );
+        NetHandleResult receive( NetMessageKey<NetDestructionPoseMessage>, const NetMessageContext& context, const DestructionPoseBody& body );
+        NetHandleResult receive( NetMessageKey<NetDestructionHashMessage>, const NetMessageContext& context, const DestructionHashBody& body );
 
         /** @brief 덩어리를 그리는 서버 틱입니다. 보간 지연만큼 과거이며 소수입니다. 자세를 하나도 받지 않았으면 음수입니다. */
         float64                            getRenderTick() const { return _renderClock.getRenderTick(); }

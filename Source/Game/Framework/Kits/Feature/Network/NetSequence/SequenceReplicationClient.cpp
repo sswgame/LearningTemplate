@@ -51,7 +51,7 @@ namespace sw
                 continue;
             SequenceNetSkipRequestBody body;
             body._playID     = play._playID;
-            const bool bSent = _writer.writeMessage<NetSequenceMessage::Table, NetSequenceMessage::SkipRequest>( body ) && _writer.send( *_pHost, NetSendTarget::connection( 0 ) );
+            const bool bSent = _writer.writeMessage<NetSequenceMessage::Table, NetSequenceSkipRequestMessage>( body ) && _writer.send( *_pHost, NetSendTarget::connection( 0 ) );
             if ( bSent == false )
                 continue; // 보내지 못한 요청은 표시하지 않는다 — 다시 누르면 다시 보낸다
             play._bSkipRequested = SW_TRUE;
@@ -63,7 +63,7 @@ namespace sw
         _plays.clear();
     }
 
-    NetHandleResult SequenceReplicationClient::receive( NetSequenceMessage::Start, const NetMessageContext& /*context*/, const SequenceNetStartBody& body )
+    NetHandleResult SequenceReplicationClient::receive( NetMessageKey<NetSequenceStartMessage>, const NetMessageContext& /*context*/, const SequenceNetStartBody& body )
     {
         if ( _pManager == nullptr )
             return NetHandleResult::Handled; // 시작하지 않은 클라이언트 — 받을 씬이 없다
@@ -100,7 +100,7 @@ namespace sw
         return NetHandleResult::Handled;
     }
 
-    NetHandleResult SequenceReplicationClient::receive( NetSequenceMessage::End, const NetMessageContext& /*context*/, const SequenceNetEndBody& body )
+    NetHandleResult SequenceReplicationClient::receive( NetMessageKey<NetSequenceEndMessage>, const NetMessageContext& /*context*/, const SequenceNetEndBody& body )
     {
         if ( _pManager == nullptr )
             return NetHandleResult::Handled;

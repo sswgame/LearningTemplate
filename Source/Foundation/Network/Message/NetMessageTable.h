@@ -1,14 +1,16 @@
 /**
  * @file NetMessageTable.h
- * @brief 게임 넷 메시지(종류 바이트 + 본문)의 서술자 표입니다. 메시지마다 (영역 안 번호, 방향, 기본 채널, 본문 형식)을 형식 하나에 적고,
+ * @brief 게임 넷 메시지(종류 바이트 + 본문)의 서술자 표입니다. 메시지마다 (이름표, 영역 안 번호, 방향, 기본 채널, 본문 형식)을 표의 줄 하나에 적고,
  *        받는 종류 마스크 · 종류별 디스패치 · 와이어 버전이 모두 표에서 나옵니다.
- * @details 예전에는 키트마다 종류 상수(`영역 + n`), 손으로 쓴 마스크(`1u << ( kX - kBase )` 16 곳), 손 `switch` · `if` 디스패치, 손으로 올리는 키트 와이어 버전
+ * @details 메시지를 더할 때 고치는 곳은 표의 줄 하나다. 이름표는 그 줄에서 처음 선언하는 빈 형식이고(`struct NetTurnRelayJoinMessage`) 정의는 없다. 네임스페이스 안에 서므로 표마다 다른 이름을 쓴다.
+ *          서술자는 표의 `MessageOf<이름표>`, 종류 바이트는 `getTypeOf<이름표>()` 가 준다(복제 타입 표 `NetIDTable` 과 같은 꼴이다).
+ *          예전에는 키트마다 종류 상수(`영역 + n`), 손으로 쓴 마스크(`1u << ( kX - kBase )` 16 곳), 손 `switch` · `if` 디스패치, 손으로 올리는 키트 와이어 버전
  *          (`NetKitWireVersion`)이 따로 놀았다. 마스크에서 종류 하나를 빠뜨리면 라우터가 그 메시지를 버렸고, 메시지를 더해도 버전을 올리지 않으면 다른 빌드와 갈리지 않았다.
- *          - 처리기는 `NetTableHandler<TDerived, TTable, TMessage...>` 로 서서 받는 메시지를 형식으로 적는다. 마스크와 디스패치는 그 목록에서 나오고,
- *            목록의 메시지마다 `receive( TMessage, const NetMessageContext&, const Body& )` 오버로드가 없으면 컴파일되지 않는다.
+ *          - 처리기는 `NetTableHandler<TDerived, TTable, 받는 방향>` 으로 선다. 받는 메시지는 줄의 방향(과 `NetHandledMessageDesc`)에서 나오므로 목록을 따로 적지 않고,
+ *            받는 메시지마다 `receive( NetMessageKey<이름표>, const NetMessageContext&, const Body& )` 오버로드가 없으면 컴파일되지 않는다.
  *          - 메시지는 모두 본문 형식(`Body`)을 가진다(Engine 의 `NetMessageBodyDesc`, 본문은 `REFLECT` 스키마 결합형). 처리기는 본문을 읽지 않는다 —
  *            표가 본문을 다 읽고(잘림 · 남는 비트 · 범위 밖 값 · 등록 밖 열거자는 Malformed) 넘긴다. 본문 형식이 없는 서술자는 컴파일되지 않는다.
- *            보내는 쪽은 `NetMessageWriter::writeMessage<TTable, TMessage>( body )` 하나다.
+ *            보내는 쪽은 `NetMessageWriter::writeMessage<TTable, 이름표>( body )` 하나다.
  *          - 와이어 버전(`computeWireVersion`)은 영역과 메시지마다 (번호, 방향, 채널, 본문 판)을 섞은 값이다. 메시지를 더하거나 빼거나 방향 · 채널을 바꾸면 저절로 바뀐다.
  *            본문 판은 그 형식의 스키마 해시다(`getBodyRevision`) — 필드 · 범위 · 순서를 바꾸면 저절로 바뀐다(GameServer PacketGenerator 의 자리).
  *          gRPC 서비스 서술자, 언리얼 `NetSerialize` 를 가진 RPC 표의 자리입니다(기억에 의존).
@@ -26,9 +28,25 @@
 
 namespace sw
 {
+    /** @brief 메시지 이름표 @p TKey 를 값으로 넘기는 빈 형식입니다. 이름표는 정의가 없어 값으로 만들 수 없다. 처리기의 `receive` · `getHoldKey` 오버로드를 고른다. */
+    template <typename TKey>
+    struct NetMessageKey
+    {
+    };
+
+    /**
+     * @brief 서술자 @p TMessage 를 처리기 @p THandler 만 받습니다. 한 영역을 여러 처리기가 나눠 받는 표(락스텝 · 롤백)의 줄에 적는다. void 이면 받는 처리기가 없다(라우터가 버린다).
+     * @details 나눠 받는 표의 줄에서 빠뜨리면 그 표의 모든 처리기가 받아야 하므로 `receive` 가 없는 쪽이 컴파일되지 않는다.
+     */
+    template <typename TMessage, typename THandler>
+    struct NetHandledMessageDesc : TMessage
+    {
+        using Handler = THandler;
+    };
+
     /**
      * @brief 서술자 @p TMessage 에 보류를 선언합니다 — 받는 쪽이 아직 처리할 수 없으면(`NetHandleResult::NotReady`) @p HoldMilliseconds 동안 들고 있다가 순서대로 다시 주고, 끝내 못 전하면 보낸 쪽에 알린다.
-     * @details 전달 약속은 채널 이름이 아니라 메시지 선언이 갖는다. 처리기에 `uint64 getHoldKey( TMessage, const Body& ) const`(같은 열쇠끼리 순서를 지킨다)가 없으면 컴파일되지 않는다.
+     * @details 전달 약속은 채널 이름이 아니라 메시지 선언이 갖는다. 처리기에 `uint64 getHoldKey( NetMessageKey<이름표>, const Body& ) const`(같은 열쇠끼리 순서를 지킨다)가 없으면 컴파일되지 않는다.
      */
     template <typename TMessage, uint32 HoldMilliseconds>
     struct NetHeldMessageDesc : TMessage
@@ -92,6 +110,31 @@ namespace sw
         struct HasBody<TMessage, std::void_t<typename TMessage::Body>> : std::true_type
         {
         };
+
+        template <typename TMessage, typename THandler, typename = void>
+        struct IsHandledBy : std::true_type
+        {
+        };
+        template <typename TMessage, typename THandler>
+        struct IsHandledBy<TMessage, THandler, std::void_t<typename TMessage::Handler>> : std::is_same<typename TMessage::Handler, THandler>
+        {
+        };
+
+        /** @brief 이름표가 @p TKey 인 첫 서술자(`Type`)입니다. */
+        template <typename TKey, typename... TMessage>
+        struct FindMessage
+        {
+            static_assert( sizeof( NetMessageKey<TKey> ) == 0, "the message is not in this table" );
+        };
+        template <typename TMessage>
+        struct FoundMessage
+        {
+            using Type = TMessage;
+        };
+        template <typename TKey, typename TFirst, typename... TRest>
+        struct FindMessage<TKey, TFirst, TRest...> : std::conditional_t<std::is_same_v<TKey, typename TFirst::Key>, FoundMessage<TFirst>, FindMessage<TKey, TRest...>>
+        {
+        };
     } // namespace internal
 
     /** @brief 메시지 서술자 @p TMessage 가 선언한 것을 컴파일 시간에 읽습니다(`std::iterator_traits` 꼴 — 술어마다 형식을 두지 않는다). */
@@ -104,11 +147,31 @@ namespace sw
         static constexpr bool kIsHeld = internal::IsHeld<TMessage>::value;
         /** @brief 서버 수신 상한입니다(`NetLimitedMessageDesc`). 선언하지 않았으면 0 입니다. */
         static constexpr uint32 kMaxPerPoll = internal::MaxPerPoll<TMessage>::value;
+
+        /** @brief 처리기 @p THandler 가 받을 수 있는 메시지이면 true 입니다(`NetHandledMessageDesc` — 적지 않은 줄은 누구나 받는다). 방향은 보지 않는다. */
+        template <typename THandler>
+        static constexpr bool isHandledBy()
+        {
+            return internal::IsHandledBy<TMessage, THandler>::value;
+        }
+        /** @brief 처리기 @p THandler 가 @p received 로 가는 메시지를 받을 때 이 메시지가 들면 true 입니다. 받는 종류를 정하는 규칙은 이 함수 하나다. */
+        template <typename THandler>
+        static constexpr bool isReceivedBy( NetMessageDirection received )
+        {
+            const bool bTravels = received == NetMessageDirection::Both || TMessage::kDirection == NetMessageDirection::Both || TMessage::kDirection == received;
+            return isHandledBy<THandler>() && bTravels;
+        }
     };
 
     /**
-     * @brief 영역 하나의 메시지 표입니다. 열거 순서는 상관없지만 번호는 겹치면 안 됩니다.
+     * @brief 영역 하나의 메시지 표입니다. 줄 순서는 와이어 버전에 섞이므로 새 줄은 끝에 더하고, 번호와 이름표는 겹치면 안 됩니다.
      * @tparam RangeBase 영역의 첫 값(`NetKitMessageRange::kLockstep` 등)
+     * @tparam TMessage 줄 — 서술자(`NetMessageBodyDesc`)와 그것을 감싸는 `NetLimitedMessageDesc` · `NetHeldMessageDesc` · `NetHandledMessageDesc`
+     * @code
+     *     using Table = NetMessageTable<NetKitMessageRange::kTurnRelay,
+     *                                   NetLimitedMessageDesc<NetMessageBodyDesc<struct NetTurnRelayJoinMessage, 0, NetMessageDirection::ToServer, NetChannelType::ReliableOrdered, TurnJoinBody>, NetRequestLimit::kCommand>,
+     *                                   NetMessageBodyDesc<struct NetTurnRelayJoinedMessage, 1, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, TurnJoinedBody>>;
+     * @endcode
      */
     template <uint8 RangeBase, typename... TMessage>
     struct NetMessageTable
@@ -116,40 +179,41 @@ namespace sw
         static constexpr uint8 kRangeBase   = RangeBase;
         static constexpr bool  kWorldScoped = false; ///< 종류 뒤에 월드 세대를 싣는 표인가(`NetWorldMessageTable`)
 
-        /** @brief 메시지 @p TOne 이 이 표에 있는지 봅니다. */
-        template <typename TOne>
-        static constexpr bool contains()
-        {
-            return ( std::is_same_v<TOne, TMessage> || ... );
-        }
+        /** @brief 이름표 @p TKey 줄의 서술자입니다. 표에 없으면 컴파일되지 않는다. */
+        template <typename TKey>
+        using MessageOf = typename internal::FindMessage<TKey, TMessage...>::Type;
 
-        /** @brief 메시지 @p TOne 의 종류 바이트입니다. */
-        template <typename TOne>
+        /** @brief 이름표 @p TKey 메시지의 종류 바이트입니다. */
+        template <typename TKey>
         static constexpr uint8 getTypeOf()
         {
-            static_assert( contains<TOne>(), "the message is not in this table" );
-            static_assert( hasUniqueOffsets(), "two messages of a table share a type" );
-            return static_cast<uint8>( RangeBase + TOne::kOffset );
+            static_assert( hasUniqueRows(), "two messages of a table share a type or a key" );
+            return static_cast<uint8>( RangeBase + MessageOf<TKey>::kOffset );
         }
 
-        /** @brief 메시지 @p TSubset 들의 종류 마스크입니다(비트 n 이 영역 + n). 모두 이 표의 메시지여야 합니다. */
-        template <typename... TSubset>
+        /** @brief 이름표 @p TKey 메시지들의 종류 마스크입니다(비트 n 이 영역 + n). 모두 이 표의 메시지여야 합니다. */
+        template <typename... TKey>
         static constexpr uint16 makeMask()
         {
-            static_assert( ( contains<TSubset>() && ... ), "every message of the mask must be in this table" ); // 두 팩을 한 접기에 넣으면 함께 펼쳐진다 — 안쪽을 함수로 뗀다
-            return static_cast<uint16>( ( 0u | ... | ( 1u << TSubset::kOffset ) ) );
+            return static_cast<uint16>( ( 0u | ... | ( 1u << MessageOf<TKey>::kOffset ) ) );
         }
 
-        /** @brief 메시지 @p TSubset 들의 방향 마스크입니다(`INetMessageHandler::getMessageDirectionMask`). 라우터가 받는 쪽 역할과 견준다. */
-        template <typename... TSubset>
-        static constexpr NetMessageDirectionMask makeDirectionMask()
+        /** @brief 처리기 @p THandler 가 @p received 로 가는 메시지를 받을 때의 종류 마스크입니다(`INetMessageHandler::getMessageTypeMask`). `Both` 는 양쪽 역할을 한 처리기가 맡는다는 뜻입니다. */
+        template <typename THandler>
+        static constexpr uint16 makeReceivedMask( NetMessageDirection received )
         {
-            static_assert( ( contains<TSubset>() && ... ), "every message of the mask must be in this table" );
-            static_assert( ( ( TSubset::kDirection == NetMessageDirection::ToClient || NetMessageTraits<TSubset>::kMaxPerPoll > 0 ) && ... ),
+            static_assert( hasUniqueRows(), "two messages of a table share a type or a key" );
+            static_assert( ( ( NetMessageTraits<TMessage>::template isHandledBy<THandler>() == false || TMessage::kDirection == NetMessageDirection::ToClient || NetMessageTraits<TMessage>::kMaxPerPoll > 0 ) && ... ),
                            "a message the server receives must declare its request limit (NetLimitedMessageDesc)" );
+            return static_cast<uint16>( ( 0u | ... | ( NetMessageTraits<TMessage>::template isReceivedBy<THandler>( received ) ? 1u << TMessage::kOffset : 0u ) ) );
+        }
+
+        /** @brief 종류 마스크 @p typeMask 안의 메시지가 갈 수 있는 방향입니다(`INetMessageHandler::getMessageDirectionMask`). 라우터가 받는 쪽 역할과 견준다. */
+        static constexpr NetMessageDirectionMask makeDirectionMask( uint16 typeMask )
+        {
             NetMessageDirectionMask mask{};
-            mask._toServerMask = static_cast<uint16>( ( 0u | ... | ( TSubset::kDirection != NetMessageDirection::ToClient ? 1u << TSubset::kOffset : 0u ) ) );
-            mask._toClientMask = static_cast<uint16>( ( 0u | ... | ( TSubset::kDirection != NetMessageDirection::ToServer ? 1u << TSubset::kOffset : 0u ) ) );
+            mask._toServerMask = static_cast<uint16>( typeMask & ( 0u | ... | ( TMessage::kDirection != NetMessageDirection::ToClient ? 1u << TMessage::kOffset : 0u ) ) );
+            mask._toClientMask = static_cast<uint16>( typeMask & ( 0u | ... | ( TMessage::kDirection != NetMessageDirection::ToServer ? 1u << TMessage::kOffset : 0u ) ) );
             return mask;
         }
 
@@ -166,7 +230,7 @@ namespace sw
         static TResult dispatch( uint8 type, TVisitor& visitor, TResult notFound )
         {
             TResult                     result = notFound;
-            [[maybe_unused]] const bool bHit   = ( ( type == getTypeOf<TMessage>() ? ( result = visitor.template visit<TMessage>(), true ) : false ) || ... );
+            [[maybe_unused]] const bool bHit   = ( ( type == getTypeOf<typename TMessage::Key>() ? ( result = visitor.template visit<TMessage>(), true ) : false ) || ... );
             return result;
         }
 
@@ -176,7 +240,7 @@ namespace sw
          */
         static uint32 computeWireVersion()
         {
-            static_assert( hasUniqueOffsets(), "two messages of a table share a type" );
+            static_assert( hasUniqueRows(), "two messages of a table share a type or a key" );
             Hasher hasher;
             hasher.add( static_cast<uint32>( RangeBase ) );
             ( hasher.add( static_cast<uint32>( TMessage::kOffset ) )
@@ -188,7 +252,14 @@ namespace sw
         }
 
     private:
-        static constexpr bool hasUniqueOffsets()
+        /** @brief 이름표가 @p TKey 인 줄의 수입니다. */
+        template <typename TKey>
+        static constexpr uint32 countRows()
+        {
+            return ( 0u + ... + ( std::is_same_v<TKey, typename TMessage::Key> ? 1u : 0u ) );
+        }
+        /** @brief 번호와 이름표가 줄마다 다르면 true 입니다. */
+        static constexpr bool hasUniqueRows()
         {
             constexpr uint8 offsets[] = { TMessage::kOffset... };
             for ( size_t first = 0; first < sizeof...( TMessage ); ++first )
@@ -199,7 +270,7 @@ namespace sw
                         return false;
                 }
             }
-            return true;
+            return ( ( countRows<typename TMessage::Key>() == 1 ) && ... ); // 두 팩을 한 접기에 넣으면 함께 펼쳐진다 — 안쪽을 함수로 뗀다
         }
 
         static_assert( sizeof...( TMessage ) > 0, "a message table needs at least one message" );
@@ -236,7 +307,7 @@ namespace sw
             typename TMessage::Body value{};
             if ( TMessage::readBody( body, value ) == false )
                 return NetHandleResult::Malformed;
-            return handler.receive( TMessage{}, context, static_cast<const typename TMessage::Body&>( value ) );
+            return handler.receive( NetMessageKey<typename TMessage::Key>{}, context, static_cast<const typename TMessage::Body&>( value ) );
         }
     };
 
@@ -257,19 +328,20 @@ namespace sw
 
     /**
      * @class NetTableHandler
-     * @brief 표 @p TTable 의 메시지 @p TReceived 들을 받는 처리기의 기반입니다. 영역 · 마스크 · 디스패치를 표가 맡습니다.
-     * @details 파생은 받는 메시지마다 `NetHandleResult receive( TMessage, const NetMessageContext&, const Body& )` 를 둡니다(public). 빠지면 컴파일되지 않는다.
-     *          한 영역을 둘이 나눠 받으면(락스텝 · 롤백) 각자 자기 메시지만 적는다 — 라우터가 겹침을 거절한다.
+     * @brief 표 @p TTable 에서 @p kReceived 로 가는 메시지를 받는 처리기의 기반입니다. 영역 · 마스크 · 디스패치를 표가 맡습니다.
+     * @details 파생은 받는 메시지마다 `NetHandleResult receive( NetMessageKey<이름표>, const NetMessageContext&, const Body& )` 를 둡니다(public). 빠지면 컴파일되지 않는다.
+     *          한 영역을 둘이 나눠 받으면(락스텝 · 롤백) 표의 줄이 받는 처리기를 적는다(`NetHandledMessageDesc`).
+     * @tparam kReceived 서버 쪽은 `ToServer`, 클라이언트 쪽은 `ToClient`, 한 처리기가 두 역할을 하면 `Both`. 양방향 메시지는 어느 쪽이나 받는다
      */
-    template <typename TDerived, typename TTable, typename... TReceived>
+    template <typename TDerived, typename TTable, NetMessageDirection kReceived>
     class NetTableHandler : public std::conditional_t<TTable::kWorldScoped, NetWorldMessageHandler, INetMessageHandler>
     {
     public:
-        static constexpr uint16 kReceivedMask = TTable::template makeMask<TReceived...>();
+        static constexpr uint16 kReceivedMask = TTable::template makeReceivedMask<TDerived>( kReceived );
 
         uint8                   getMessageRangeBase() const final { return TTable::kRangeBase; }
         uint16                  getMessageTypeMask() const final { return kReceivedMask; }
-        NetMessageDirectionMask getMessageDirectionMask() const final { return TTable::template makeDirectionMask<TReceived...>(); }
+        NetMessageDirectionMask getMessageDirectionMask() const final { return TTable::makeDirectionMask( kReceivedMask ); }
         uint32                  getMaxPerPoll( uint8 type ) const final { return TTable::getMaxPerPollOf( type ); }
         uint32                  getWireVersion() const final { return TTable::computeWireVersion(); }
 
@@ -313,12 +385,12 @@ namespace sw
             template <typename TMessage>
             uint64 visit()
             {
-                constexpr bool kIsReceived = ( std::is_same_v<TMessage, TReceived> || ... );
+                constexpr bool kIsReceived = NetMessageTraits<TMessage>::template isReceivedBy<TDerived>( kReceived );
                 if constexpr ( NetMessageTraits<TMessage>::kIsHeld && kIsReceived )
                 {
                     typename TMessage::Body value{};
                     // 깨진 본문은 줄에 세우지 않는다 — 열쇠 0 으로 넘어가 곧 `deliver` 가 Malformed 로 센다.
-                    return TMessage::readBody( _body, value ) ? _handler.getHoldKey( TMessage{}, static_cast<const typename TMessage::Body&>( value ) ) : uint64{ 0 };
+                    return TMessage::readBody( _body, value ) ? _handler.getHoldKey( NetMessageKey<typename TMessage::Key>{}, static_cast<const typename TMessage::Body&>( value ) ) : uint64{ 0 };
                 }
                 else
                 {
@@ -336,7 +408,7 @@ namespace sw
             template <typename TMessage>
             NetHandleResult visit()
             {
-                if constexpr ( ( std::is_same_v<TMessage, TReceived> || ... ) )
+                if constexpr ( NetMessageTraits<TMessage>::template isReceivedBy<TDerived>( kReceived ) )
                     return NetMessageDelivery::deliver<TMessage>( _handler, _context, _body );
                 else
                     return NetHandleResult::Handled; // 받지 않는 메시지이다(마스크 밖이라 오지 않는다)

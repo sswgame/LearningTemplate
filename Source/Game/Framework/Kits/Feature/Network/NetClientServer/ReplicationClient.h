@@ -64,7 +64,7 @@ namespace sw
      * @details 위치와 회전을 섞는 일은 게임이 한다(`NetSampleRatio` 의 규칙으로).
      */
     REFLECT( DevOnly )
-    class SW_KIT_API ReplicationClient : public NetTableHandler<ReplicationClient, NetClientServerMessage::Table, NetClientServerMessage::Snapshot>
+    class SW_KIT_API ReplicationClient : public NetTableHandler<ReplicationClient, NetClientServerMessage::Table, NetMessageDirection::ToClient>
     {
     public:
         REFLECT_BODY( DevOnly );
@@ -77,7 +77,7 @@ namespace sw
          * @details 거절된 클라이언트는 호스트가 없는 클라이언트와 같다. 입력을 보내지 않는다.
          */
         [[nodiscard]] bool initialize( INetPeers* pHost, NetClock& worldClock, const ReplicationClientDesc& settings );
-        NetHandleResult    receive( NetClientServerMessage::Snapshot, const NetMessageContext& context, const NetSnapshotBody& body );
+        NetHandleResult    receive( NetMessageKey<NetClientServerSnapshotMessage>, const NetMessageContext& context, const NetSnapshotBody& body );
         /** @brief 서버의 새 월드(새 연결 포함)에 들어왔습니다. 받은 스냅샷과 화면 시각을 처음부터 다시 합니다 — 새 월드의 틱은 앞 월드보다 작다. */
         void onWorldOpened( uint32 generation ) override;
         /**

@@ -263,7 +263,7 @@ namespace sw
                 if ( addArgument( body, function._parameters[index], arguments[index] ) == false )
                     return WriteResult::BadArgument;
             }
-            if ( messageWriter.writeMessage<NetRemoteCallMessage::Table, NetRemoteCallMessage::Call>( body, outChannel ) == false )
+            if ( messageWriter.writeMessage<NetRemoteCallMessage::Table, NetRemoteCallInvokeMessage>( body, outChannel ) == false )
                 return WriteResult::BadArgument;
             const int32 maxBytes = outChannel == NetChannelType::ReliableOrdered ? NetConnection::kMaxReliableMessageSize : NetConnection::kMaxSingleMessageSize;
             return messageWriter.getByteCount() <= maxBytes ? WriteResult::Ok : WriteResult::TooLarge;

@@ -42,7 +42,7 @@ SW_TEST_CASE( LaneBattleNetTest, CommandBodyRoundTripAndRejects )
     using Traits                    = sw::LaneBattleNetTraits;
     using Message                   = sw::LaneBattleNetSession::Message;
     const sw::LaneCommandBody body = Traits::makeBody( catalog, buy );
-    sw::test::NetBodyTestUtil::expectStrict<Message::Command>( body );
+    sw::test::NetBodyTestUtil::expectStrict<Message::Table::MessageOf<sw::CommandLogNetCommandMessage>>( body );
 
     sw::LaneCommand read;
     SW_EXPECT_TRUE( Traits::tryFromBody( catalog, body, read ) );
@@ -57,7 +57,7 @@ SW_TEST_CASE( LaneBattleNetTest, CommandBodyRoundTripAndRejects )
     {
         unknown.writeUint32( 0 );
     }
-    sw::test::NetBodyTestUtil::expectReadRefused<Message::Command>( unknown );
+    sw::test::NetBodyTestUtil::expectReadRefused<Message::Table::MessageOf<sw::CommandLogNetCommandMessage>>( unknown );
 
     // 목록 밖 아이템 번호 · id 를 쓰지 않는 명령(Move)에 실린 번호
     sw::LaneCommandBody beyond = body;

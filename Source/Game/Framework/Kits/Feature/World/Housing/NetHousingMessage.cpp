@@ -216,7 +216,7 @@ namespace sw
         return true;
     }
 
-    NetHandleResult HousingReplicationServer::receive( NetHousingMessage::Edit, const NetMessageContext& context, const HousingEditBody& body )
+    NetHandleResult HousingReplicationServer::receive( NetMessageKey<NetHousingEditMessage>, const NetMessageContext& context, const HousingEditBody& body )
     {
         ++_stats._editCount;
         if ( acceptRequest( context._connectionID ) == false )
@@ -228,7 +228,7 @@ namespace sw
         return NetHandleResult::Handled;
     }
 
-    NetHandleResult HousingReplicationServer::receive( NetHousingMessage::SnapshotRequest, const NetMessageContext& context, const HousingSnapshotRequestBody& body )
+    NetHandleResult HousingReplicationServer::receive( NetMessageKey<NetHousingSnapshotRequestMessage>, const NetMessageContext& context, const HousingSnapshotRequestBody& body )
     {
         const uint64 plotHash = body._plotHash;
         const bool   bQueued  = ContainerUtil::containsIf( _snapshotRequests, [&context, plotHash]( const SnapshotRequestEntry& entry )
@@ -387,7 +387,7 @@ namespace sw
                     continue;
                 }
                 body._owner = Internal::computeOwner( owner, findCallerOwner( connectionID ) );
-                if ( _writer.writeMessage<NetHousingMessage::Table, NetHousingMessage::PlotDelta>( body ) == false )
+                if ( _writer.writeMessage<NetHousingMessage::Table, NetHousingPlotDeltaMessage>( body ) == false )
                 {
                     // 서버 레이아웃이 받아 준 배치가 와이어 범위 밖이다 — 레이아웃과 와이어 선언의 어긋남(결함)이다. 상태 바이트(범위 없는 레이아웃 저장 꼴)로 보낸다.
                     SW_LOG_ERROR_ID( "HousingReplication.PlacementOutsideWireRange", "HousingReplication: a placement of plot %# is outside the wire transform range - sent as a full state", entry._plotHash );
@@ -464,7 +464,7 @@ namespace sw
                 body._totalSize       = totalSize;
                 body._offset          = transfer._offset;
                 body._chunk.assign( bytes.begin() + transfer._offset, bytes.begin() + transfer._offset + chunkSize );
-                if ( _writer.writeMessage<NetHousingMessage::Table, NetHousingMessage::PlotSnapshot>( body ) == false )
+                if ( _writer.writeMessage<NetHousingMessage::Table, NetHousingPlotSnapshotMessage>( body ) == false )
                     break; // 상태가 비었거나 주인 값이 틀렸다 — 오류 로그가 남았다
                 // 창이 차면 닫지 않고 다음 틱에 잇는다(조각 여럿을 한 틱에 밀어 넣으면 신뢰 창을 넘는다).
                 if ( _writer.send( *_pHost, NetSendTarget::connection( transfer._connectionID ), NetSendMode::failOnFull() ) == 0 )
@@ -568,7 +568,7 @@ namespace sw
         body._plotHash    = plotHash;
         body._result      = result;
         body._placementID = placementID;
-        const bool bSent  = _writer.writeMessage<NetHousingMessage::Table, NetHousingMessage::Reply>( body ) && _writer.send( *_pHost, NetSendTarget::connection( connectionID ) );
+        const bool bSent  = _writer.writeMessage<NetHousingMessage::Table, NetHousingReplyMessage>( body ) && _writer.send( *_pHost, NetSendTarget::connection( connectionID ) );
         if ( bSent == false )
             ++_stats._sendFailedCount;
     }
@@ -631,7 +631,7 @@ namespace sw
         body._placementID = request._placementID;
         body._transform   = Internal::makeNetState( request._candidate._transform );
         body._mode        = request._candidate._mode;
-        if ( _writer.writeMessage<NetHousingMessage::Table, NetHousingMessage::Edit>( body ) == false )
+        if ( _writer.writeMessage<NetHousingMessage::Table, NetHousingEditMessage>( body ) == false )
             return 0; // 서버가 깨진 메시지로 볼 범위 밖 변환은 보내지 않는다
         if ( _writer.send( *_pHost, NetSendTarget::connection( 0 ) ) == 0 )
         {
@@ -642,13 +642,13 @@ namespace sw
         return body._requestID;
     }
 
-    NetHandleResult HousingReplicationClient::receive( NetHousingMessage::Reply, const NetMessageContext& /*context*/, const HousingReplyBody& body )
+    NetHandleResult HousingReplicationClient::receive( NetMessageKey<NetHousingReplyMessage>, const NetMessageContext& /*context*/, const HousingReplyBody& body )
     {
         _replies.push_back( body ); // 등록 열거자 밖 결과 값은 본문 읽기가 거절했다
         return NetHandleResult::Handled;
     }
 
-    NetHandleResult HousingReplicationClient::receive( NetHousingMessage::PlotSnapshot, const NetMessageContext& /*context*/, const HousingPlotSnapshotBody& body )
+    NetHandleResult HousingReplicationClient::receive( NetMessageKey<NetHousingPlotSnapshotMessage>, const NetMessageContext& /*context*/, const HousingPlotSnapshotBody& body )
     {
         const uint64           plotHash  = body._plotHash;
         const HousingPlotOwner owner     = body._owner;
@@ -697,7 +697,7 @@ namespace sw
         return NetHandleResult::Handled;
     }
 
-    NetHandleResult HousingReplicationClient::receive( NetHousingMessage::PlotDelta, const NetMessageContext& /*context*/, const HousingPlotDeltaBody& body )
+    NetHandleResult HousingReplicationClient::receive( NetMessageKey<NetHousingPlotDeltaMessage>, const NetMessageContext& /*context*/, const HousingPlotDeltaBody& body )
     {
         PendingOp op;
         op._type            = OpType::Delta;
@@ -761,7 +761,7 @@ namespace sw
                 continue;
             HousingSnapshotRequestBody body;
             body._plotHash   = awaiting._plotHash;
-            const bool bSent = _writer.writeMessage<NetHousingMessage::Table, NetHousingMessage::SnapshotRequest>( body ) && _writer.send( *_pHost, NetSendTarget::connection( 0 ) );
+            const bool bSent = _writer.writeMessage<NetHousingMessage::Table, NetHousingSnapshotRequestMessage>( body ) && _writer.send( *_pHost, NetSendTarget::connection( 0 ) );
             if ( bSent == false )
             {
                 ++_stats._sendFailedCount; // 다음 갱신에 다시 보낸다

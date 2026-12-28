@@ -293,7 +293,7 @@ namespace sw
             else if ( scratch._currentList[index] == NetSnapshot::kNetObjectWritten )
                 prioritizer.markSentUnconfirmed( netObjectID, world._tick );
         }
-        if ( scratch._messageWriter.writeMessage<NetClientServerMessage::Table, NetClientServerMessage::Snapshot>( body ) )
+        if ( scratch._messageWriter.writeMessage<NetClientServerMessage::Table, NetClientServerSnapshotMessage>( body ) )
             (void)scratch._messageWriter.send( *_pHost, NetSendTarget::connection( connectionID ) ); // 여러 스레드가 동시에 호출해도 NetEndpoint 가 보호한다
     }
 
@@ -322,7 +322,7 @@ namespace sw
         }
     }
 
-    NetHandleResult ReplicationServer::receive( NetClientServerMessage::SnapshotAck, const NetMessageContext& context, const NetSnapshotAckBody& body )
+    NetHandleResult ReplicationServer::receive( NetMessageKey<NetClientServerSnapshotAckMessage>, const NetMessageContext& context, const NetSnapshotAckBody& body )
     {
         ClientState& client    = getOrCreateClient( context._connectionID );
         const uint32 tick      = body._tick;
@@ -335,7 +335,7 @@ namespace sw
         return NetHandleResult::Handled;
     }
 
-    NetHandleResult ReplicationServer::receive( NetClientServerMessage::Input, const NetMessageContext& context, const NetInputBody& body )
+    NetHandleResult ReplicationServer::receive( NetMessageKey<NetClientServerInputMessage>, const NetMessageContext& context, const NetInputBody& body )
     {
         ClientState& client = getOrCreateClient( context._connectionID );
         uint32       tick   = body._firstTick;

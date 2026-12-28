@@ -76,13 +76,13 @@ namespace
         }
 
         /** @brief 메시지 하나를 종류 바이트부터 씁니다(월드 세대 0). */
-        template <typename TMessage>
-        static vector<uint8> writeMessage( const typename TMessage::Body& body )
+        template <typename TKey>
+        static vector<uint8> writeMessage( const typename NetMMOMessage::Table::MessageOf<TKey>::Body& body )
         {
             BitWriter writer;
-            writer.writeBits( NetMMOMessage::Table::getTypeOf<TMessage>(), 8 );
+            writer.writeBits( NetMMOMessage::Table::getTypeOf<TKey>(), 8 );
             writer.writeBits( 0, 8 ); // 월드 세대
-            SW_EXPECT_TRUE( TMessage::writeBody( body, writer ) );
+            SW_EXPECT_TRUE( NetMMOMessage::Table::MessageOf<TKey>::writeBody( body, writer ) );
             return writer.getBytes();
         }
 
@@ -97,7 +97,7 @@ namespace
             MMOEnterBody body;
             body._tick = tick;
             body._netObjects.push_back( entry );
-            return writeMessage<NetMMOMessage::Enter>( body );
+            return writeMessage<NetMMOEnterMessage>( body );
         }
 
         /** @brief 갱신 하나(복제 객체 하나)입니다. */
@@ -109,14 +109,14 @@ namespace
             MMOUpdateBody body;
             body._tick = tick;
             body._netObjects.push_back( entry );
-            return writeMessage<NetMMOMessage::Update>( body );
+            return writeMessage<NetMMOUpdateMessage>( body );
         }
 
         static vector<uint8> writeLeave( uint32 netObjectID )
         {
             MMOLeaveBody body;
             body._netObjectIDs.push_back( netObjectID );
-            return writeMessage<NetMMOMessage::Leave>( body );
+            return writeMessage<NetMMOLeaveMessage>( body );
         }
 
         static int32 countEvents( const vector<MMOClientEvent>& events, MMOClientEvent::Type type, uint32 netObjectID )

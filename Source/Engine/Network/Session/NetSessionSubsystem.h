@@ -156,7 +156,7 @@ namespace sw
         ServerStopped,     ///< 운영자가 내렸다(콘솔 · 관리 채널)
     };
 
-    /** @brief 서버 종료 통지입니다. @p _graceSeconds 는 서버가 남은 접속을 기다려 주는 최대 시간으로 0 이면 바로 내려간다. 메시지 본문(`NetSessionMessage::ShutdownNotification`)이기도 하다. */
+    /** @brief 서버 종료 통지입니다. @p _graceSeconds 는 서버가 남은 접속을 기다려 주는 최대 시간으로 0 이면 바로 내려간다. 메시지 본문(`NetSessionShutdownNotificationMessage`)이기도 하다. */
     REFLECT()
     struct NetShutdownNotification
     {
@@ -222,25 +222,18 @@ namespace sw
     {
         static constexpr uint32 kMaxDigestPerPoll = 4096; ///< 한 연결이 `poll` 한 번에 보내는 합성 줄 상한 — 접속하자마자 모두 보내므로 연결의 총 상한(`AssetDigestComparer::kMaxLinesPerPeer`)과 같다
 
-        using ServerTick           = NetMessageBodyDesc<0x00, NetMessageDirection::ToClient, NetChannelType::UnreliableSequenced, NetServerTickBody>;   ///< 서버 → 모두. 방금 끝낸 서버 틱 번호
-        using ShutdownNotification = NetMessageBodyDesc<0x01, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, NetShutdownNotification>; ///< 서버 → 모두. 서버가 내려가기 시작한다 — 사유 + 기다려 주는 시간(초)
-        /**
-         * @brief 클라이언트 → 서버(신뢰 순서). 로드 축 조건 · 덮어쓰기 층에 기댄 합성 한 줄씩 — 에셋 GUID(varuint 둘) + 합성 결과 해시(varuint,`Hash::compute( 글, TextCase::Exact )`). 접속하자마자 모두 보내고, 붙은 뒤 새로 읽거나 바뀐 합성을 그때마다 보낸다.
-         * @details 서버가 같은 에셋을 다르게 합성했고 유예(`gv_netAssetDigestGraceSeconds`)가 지나도 다르면(품질 축이 시뮬레이션 값을 건드렸다 · 다른 모드 층) 그 연결을 끊는다. 일관성 검사이지 부정행위 방지가 아니다(클라이언트가 거짓을 보낼 수 있다).
-         */
-        using AssetDigest = NetLimitedMessageDesc<NetMessageBodyDesc<0x02, NetMessageDirection::ToServer, NetChannelType::ReliableOrdered, NetAssetDigestBody>, kMaxDigestPerPoll>;
-        /**
-         * @brief `net.traffic` 부하 메시지입니다. 처리기가 없어 받는 쪽 라우터가 버린다.
-         * @details 재전송 수치를 보려고 신뢰 메시지를 흘리는 용도다 — 키트가 없는 게임(Hub)의 세션은 연결 유지 패킷만 오가서 다시 보낼 것이 없다.
-         *          0x0F 는 라우터의 판 알림 종류다(`NetMessageRange::kRouterWireVersionType`) — 예전에 여기 있어 받는 라우터가 부하 메시지를 판 알림으로 읽었다(표가 이제 컴파일 오류로 막는다).
-         */
-        using Traffic = NetMessageBodyDesc<0x0E, NetMessageDirection::Both, NetChannelType::ReliableOrdered, NetTrafficBody>;
-        using Table   = NetMessageTable<NetMessageRange::kEngine, ServerTick, ShutdownNotification, AssetDigest, Traffic>;
-
-        static constexpr uint8 kServerTick           = Table::getTypeOf<ServerTick>();
-        static constexpr uint8 kShutdownNotification = Table::getTypeOf<ShutdownNotification>();
-        static constexpr uint8 kAssetDigest          = Table::getTypeOf<AssetDigest>();
-        static constexpr uint8 kTraffic              = Table::getTypeOf<Traffic>();
+        using Table = NetMessageTable<NetMessageRange::kEngine,
+                                      // 서버 → 모두. 방금 끝낸 서버 틱 번호
+                                      NetMessageBodyDesc<struct NetSessionServerTickMessage, 0x00, NetMessageDirection::ToClient, NetChannelType::UnreliableSequenced, NetServerTickBody>,
+                                      // 서버 → 모두. 서버가 내려가기 시작한다 — 사유 + 기다려 주는 시간(초)
+                                      NetMessageBodyDesc<struct NetSessionShutdownNotificationMessage, 0x01, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, NetShutdownNotification>,
+                                      // 클라이언트 → 서버(신뢰 순서). 로드 축 조건 · 덮어쓰기 층에 기댄 합성 한 줄씩 — 에셋 GUID(varuint 둘) + 합성 결과 해시(varuint,`Hash::compute( 글, TextCase::Exact )`). 접속하자마자 모두 보내고, 붙은 뒤 새로 읽거나 바뀐 합성을 그때마다 보낸다.
+                                      // 서버가 같은 에셋을 다르게 합성했고 유예(`gv_netAssetDigestGraceSeconds`)가 지나도 다르면(품질 축이 시뮬레이션 값을 건드렸다 · 다른 모드 층) 그 연결을 끊는다. 일관성 검사이지 부정행위 방지가 아니다(클라이언트가 거짓을 보낼 수 있다).
+                                      NetLimitedMessageDesc<NetMessageBodyDesc<struct NetSessionAssetDigestMessage, 0x02, NetMessageDirection::ToServer, NetChannelType::ReliableOrdered, NetAssetDigestBody>, kMaxDigestPerPoll>,
+                                      // `net.traffic` 부하 메시지입니다. 처리기가 없어 받는 쪽 라우터가 버린다.
+                                      // 재전송 수치를 보려고 신뢰 메시지를 흘리는 용도다 — 키트가 없는 게임(Hub)의 세션은 연결 유지 패킷만 오가서 다시 보낼 것이 없다.
+                                      // 0x0F 는 라우터의 판 알림 종류다(`NetMessageRange::kRouterWireVersionType`) — 예전에 여기 있어 받는 라우터가 부하 메시지를 판 알림으로 읽었다(표가 이제 컴파일 오류로 막는다).
+                                      NetHandledMessageDesc<NetMessageBodyDesc<struct NetSessionTrafficMessage, 0x0E, NetMessageDirection::Both, NetChannelType::ReliableOrdered, NetTrafficBody>, void>>;
     };
 
     /**
@@ -569,7 +562,10 @@ namespace sw
                 template <typename TMessage>
                 NetHandleResult visit()
                 {
-                    return NetMessageDelivery::deliver<TMessage>( _session, _context, _body );
+                    if constexpr ( NetMessageTraits<TMessage>::template isHandledBy<NetSessionSubsystem>() )
+                        return NetMessageDelivery::deliver<TMessage>( _session, _context, _body );
+                    else
+                        return NetHandleResult::Handled; // 마스크 밖이라 오지 않는다
                 }
             };
 
@@ -584,11 +580,10 @@ namespace sw
         /** @brief 상태 해시 이력이 켜져 있고 서버 틱을 알면 그 번호로 씬 해시를 남기고 true 입니다(같은 틱은 한 번만 남는다). */
         bool recordStateHashAtServerTick() const;
         friend struct NetMessageDelivery; // 표 처리기가 본문을 다 읽은 뒤 아래 receive 를 부른다
-        // 엔진 영역 메시지(`EngineMessageHandler::handleNetMessage` 가 표로 나눈다). 부하 메시지(`Traffic`)는 받는 처리기가 없다
-        NetHandleResult receive( NetSessionMessage::ServerTick, const NetMessageContext& context, const NetServerTickBody& body );
-        NetHandleResult receive( NetSessionMessage::ShutdownNotification, const NetMessageContext& context, const NetShutdownNotification& body );
-        NetHandleResult receive( NetSessionMessage::AssetDigest, const NetMessageContext& context, const NetAssetDigestBody& body );
-        NetHandleResult receive( NetSessionMessage::Traffic, const NetMessageContext& context, const NetTrafficBody& body );
+        // 엔진 영역 메시지(`EngineMessageHandler::handleNetMessage` 가 표로 나눈다). 부하 메시지(`NetSessionTrafficMessage`)는 받는 처리기가 없다
+        NetHandleResult receive( NetMessageKey<NetSessionServerTickMessage>, const NetMessageContext& context, const NetServerTickBody& body );
+        NetHandleResult receive( NetMessageKey<NetSessionShutdownNotificationMessage>, const NetMessageContext& context, const NetShutdownNotification& body );
+        NetHandleResult receive( NetMessageKey<NetSessionAssetDigestMessage>, const NetMessageContext& context, const NetAssetDigestBody& body );
         /** @brief 지난번 뒤에 바뀐 로드 축 조건 · 층 합성(`AssetComposition::collectTagDependentChanges`)을 한 줄씩 서버에 보냅니다(클라이언트). 접속 때는 번호를 0 으로 돌려 모두 보낸다. */
         void sendAssetDigest( int32 connectionID );
         /** @brief 합성 대조의 프레임 일입니다 — 클라이언트는 바뀐 줄을 보내고, 서버는 유예가 지나도 어긋난 연결을 끊는다. */

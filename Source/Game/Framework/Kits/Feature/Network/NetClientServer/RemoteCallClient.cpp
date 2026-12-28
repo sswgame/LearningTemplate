@@ -73,7 +73,7 @@ namespace sw
         return _messageWriter.send( *_pPeers, NetSendTarget::peers() ) > 0 ? sequence : 0; // 채널은 `writeCall` 이 시작에서 골랐다
     }
 
-    NetHandleResult RemoteCallClient::receive( NetRemoteCallMessage::Call, const NetMessageContext& context, const RemoteCallBody& call )
+    NetHandleResult RemoteCallClient::receive( NetMessageKey<NetRemoteCallInvokeMessage>, const NetMessageContext& context, const RemoteCallBody& call )
     {
         const bool                       bOtherWorld = RemoteCallCodec::isFromOtherWorld( call, RemoteCallCodec::getWorldGeneration( *_pRouter ) );
         const RemoteCallTargets::Target* pTarget     = bOtherWorld ? nullptr : _targets.findTarget( call._targetID );
@@ -98,7 +98,7 @@ namespace sw
         return NetHandleResult::Handled;
     }
 
-    NetHandleResult RemoteCallClient::receive( NetRemoteCallMessage::Rejected, const NetMessageContext& /*context*/, const RemoteCallRejectedBody& body )
+    NetHandleResult RemoteCallClient::receive( NetMessageKey<NetRemoteCallRejectedMessage>, const NetMessageContext& /*context*/, const RemoteCallRejectedBody& body )
     {
         _rejections.push( body ); // 등록 열거자 밖 까닭은 본문 읽기가 거절했다
         return NetHandleResult::Handled;

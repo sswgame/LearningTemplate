@@ -223,7 +223,7 @@ namespace sw
         _sentSnapshotTickMap[request._connectionID][request._netID] = serverTick;
     }
 
-    NetHandleResult DestructionReplicationServer::receive( NetDestructionMessage::SnapshotRequest, const NetMessageContext& context, const DestructionSnapshotRequestBody& body )
+    NetHandleResult DestructionReplicationServer::receive( NetMessageKey<NetDestructionSnapshotRequestMessage>, const NetMessageContext& context, const DestructionSnapshotRequestBody& body )
     {
         const NetObjectID netID = body._netID;
         if ( findEntry( netID ) != nullptr )
@@ -250,7 +250,7 @@ namespace sw
         DestructionSnapshotBody body;
         body._netID      = netID;
         body._eventCount = eventCount;
-        if ( _writer.writeMessage<NetDestructionMessage::Table, NetDestructionMessage::Snapshot>( body ) == false ||
+        if ( _writer.writeMessage<NetDestructionMessage::Table, NetDestructionSnapshotMessage>( body ) == false ||
              _writer.send( *_pHost, NetSendTarget::connection( connectionID ), NetSendMode::failOnFull() ) == 0 )
         {
             ++_stats._sendRejectedCount;
@@ -358,7 +358,7 @@ namespace sw
             if ( index < groupPoses.size() && groupPoses[index].has_value() )
                 body._groupPoses.push_back( DestructionExactPoseNetState{ groupPoses[index]->_position, groupPoses[index]->_rotation } );
             // 유한하지 않은 이벤트는 오류 로그를 남기고 보내지 않는다. 받는 쪽은 번호가 비어 해시 대조에서 어긋나고 스냅숏으로 바로잡는다.
-            if ( _writer.writeMessage<NetDestructionMessage::Table, NetDestructionMessage::Event>( body ) == false )
+            if ( _writer.writeMessage<NetDestructionMessage::Table, NetDestructionEventMessage>( body ) == false )
                 continue;
             (void)broadcastMessage(); // 서술자 채널(신뢰 순서 없음) — 받는 쪽이 번호로 순서를 맞춘다. 앞 이벤트를 잃어도 뒤 이벤트가 기다리지 않는다
             ++_stats._eventMessageCount;
@@ -389,7 +389,7 @@ namespace sw
         body._bytes = cached->second;
         // 상한은 본문 형식(`MaxCount`)이 아니라 머리까지 든 메시지 크기로 본다 — 바이트가 상한 근처면 머리가 넘긴다. 넘는 바이트는 쓰지 않는다(쓰기 실패 오류 대신 아래 오류 하나).
         const bool bFits = body._bytes.size() <= static_cast<size_t>( NetConnection::kMaxReliableMessageSize ) &&
-                           _writer.writeMessage<NetDestructionMessage::Table, NetDestructionMessage::Snapshot>( body ) && _writer.getByteCount() <= NetConnection::kMaxReliableMessageSize;
+                           _writer.writeMessage<NetDestructionMessage::Table, NetDestructionSnapshotMessage>( body ) && _writer.getByteCount() <= NetConnection::kMaxReliableMessageSize;
         if ( bFits == false )
         {
             // 다시 만들어도 같은 결과이므로 큐에 되돌려 놓지 않는다. 이 오브젝트는 늦은 참가와 복구를 받지 못하며, 해시 비교가 계속 어긋남을 알린다.
@@ -528,7 +528,7 @@ namespace sw
                     break;                     // 다음 메시지로 넘긴다
                 ++_stats._outOfRangePoseCount; // 빈 메시지에도 들지 않는다 — 유한하지 않은 자세이고 이 덩어리만 뺀다
             }
-            if ( count == 0 || _writer.writeMessage<NetDestructionMessage::Table, NetDestructionMessage::Pose>( body, channel ) == false )
+            if ( count == 0 || _writer.writeMessage<NetDestructionMessage::Table, NetDestructionPoseMessage>( body, channel ) == false )
                 return;
             (void)broadcastMessage();
             ++_stats._poseMessageCount;
@@ -546,7 +546,7 @@ namespace sw
         body._netID      = entry._netID;
         body._eventCount = eventCount;
         body._hash       = component.getState().computeStateHash();
-        if ( _writer.writeMessage<NetDestructionMessage::Table, NetDestructionMessage::Hash>( body ) == false )
+        if ( _writer.writeMessage<NetDestructionMessage::Table, NetDestructionHashMessage>( body ) == false )
             return;
         (void)broadcastMessage();
         ++_stats._hashMessageCount;
@@ -606,7 +606,7 @@ namespace sw
         return DestructionReplicationServerInternal::resolveFracture( _pManager, entry._component );
     }
 
-    NetHandleResult DestructionReplicationClient::receive( NetDestructionMessage::Pose, const NetMessageContext& /*context*/, const DestructionPoseBody& body )
+    NetHandleResult DestructionReplicationClient::receive( NetMessageKey<NetDestructionPoseMessage>, const NetMessageContext& /*context*/, const DestructionPoseBody& body )
     {
         // 깨진 자세가 하나라도 있으면 하나도 적용하지 않는다.
         for ( const DestructionRestPose& rest : body._rests )
@@ -631,7 +631,7 @@ namespace sw
         return NetHandleResult::Handled;
     }
 
-    NetHandleResult DestructionReplicationClient::receive( NetDestructionMessage::Event, const NetMessageContext& /*context*/, const DestructionEventBody& body )
+    NetHandleResult DestructionReplicationClient::receive( NetMessageKey<NetDestructionEventMessage>, const NetMessageContext& /*context*/, const DestructionEventBody& body )
     {
         BufferedEvent buffered;
         buffered._index = body._eventIndex;
@@ -654,7 +654,7 @@ namespace sw
         return NetHandleResult::Handled;
     }
 
-    NetHandleResult DestructionReplicationClient::receive( NetDestructionMessage::Snapshot, const NetMessageContext& /*context*/, const DestructionSnapshotBody& body )
+    NetHandleResult DestructionReplicationClient::receive( NetMessageKey<NetDestructionSnapshotMessage>, const NetMessageContext& /*context*/, const DestructionSnapshotBody& body )
     {
         Entry* pEntry = findEntry( body._netID );
         if ( pEntry != nullptr ) // 이 클라이언트에 없는 오브젝트이면 메시지를 소비하고 버린다
@@ -662,7 +662,7 @@ namespace sw
         return NetHandleResult::Handled;
     }
 
-    NetHandleResult DestructionReplicationClient::receive( NetDestructionMessage::Hash, const NetMessageContext& /*context*/, const DestructionHashBody& body )
+    NetHandleResult DestructionReplicationClient::receive( NetMessageKey<NetDestructionHashMessage>, const NetMessageContext& /*context*/, const DestructionHashBody& body )
     {
         Entry* pEntry = findEntry( body._netID );
         if ( pEntry == nullptr )
@@ -884,7 +884,7 @@ namespace sw
             return true;
         DestructionSnapshotRequestBody body;
         body._netID      = entry._netID;
-        const bool bSent = _writer.writeMessage<NetDestructionMessage::Table, NetDestructionMessage::SnapshotRequest>( body ) && _writer.send( *_pHost, NetSendTarget::connection( 0 ) ) > 0;
+        const bool bSent = _writer.writeMessage<NetDestructionMessage::Table, NetDestructionSnapshotRequestMessage>( body ) && _writer.send( *_pHost, NetSendTarget::connection( 0 ) ) > 0;
         if ( bSent )
             _stats._sentBytes += static_cast<uint64>( _writer.getByteCount() );
         return bSent;

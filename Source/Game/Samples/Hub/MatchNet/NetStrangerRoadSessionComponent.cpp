@@ -36,7 +36,7 @@ namespace sw
         _pPeers = pPeers;
     }
 
-    NetHandleResult NetStrangerRoadServer::receive( NetStrangerRoadMessage::Ping, const NetMessageContext& context, const StrangerPingBody& /*body*/ )
+    NetHandleResult NetStrangerRoadServer::receive( NetMessageKey<NetStrangerRoadPingMessage>, const NetMessageContext& context, const StrangerPingBody& /*body*/ )
     {
         VectorUtil::addUnique( _pings, context._connectionID ); // 한 갱신에 연결마다 한 번(연타 간격은 `StrangerPairSet` 이 본다)
         return NetHandleResult::Handled;
@@ -76,7 +76,7 @@ namespace sw
             Sent*                     pSent = VectorUtil::findBy<&Sent::_connectionID>( _sentList, connectionID );
             if ( view == ( pSent != nullptr ? pSent->_view : StrangerPartnerView{} ) )
                 continue;
-            const bool bWritten = _writer.writeMessage<NetStrangerRoadMessage::Table, NetStrangerRoadMessage::State>( view );
+            const bool bWritten = _writer.writeMessage<NetStrangerRoadMessage::Table, NetStrangerRoadStateMessage>( view );
             if ( bWritten == false || _writer.send( *_pPeers, NetSendTarget::connection( connectionID ) ) == 0 )
                 continue; // 못 보냈으면 다음 갱신에 다시 보낸다
             if ( pSent != nullptr )
@@ -103,10 +103,10 @@ namespace sw
     {
         if ( _pPeers == nullptr )
             return false;
-        return _writer.writeMessage<NetStrangerRoadMessage::Table, NetStrangerRoadMessage::Ping>( StrangerPingBody{} ) && _writer.send( *_pPeers, NetSendTarget::connection( 0 ) ) > 0;
+        return _writer.writeMessage<NetStrangerRoadMessage::Table, NetStrangerRoadPingMessage>( StrangerPingBody{} ) && _writer.send( *_pPeers, NetSendTarget::connection( 0 ) ) > 0;
     }
 
-    NetHandleResult NetStrangerRoadClient::receive( NetStrangerRoadMessage::State, const NetMessageContext& /*context*/, const StrangerPartnerView& body )
+    NetHandleResult NetStrangerRoadClient::receive( NetMessageKey<NetStrangerRoadStateMessage>, const NetMessageContext& /*context*/, const StrangerPartnerView& body )
     {
         _view = body;
         return NetHandleResult::Handled;

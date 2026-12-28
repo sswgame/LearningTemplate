@@ -87,7 +87,7 @@ namespace sw
             if ( peer._bNeedsWelcome == SW_FALSE )
                 continue;
             peer._bNeedsWelcome = SW_FALSE;
-            if ( _writer.writeMessage<SeatSessionMessage::Table, SeatSessionMessage::Welcome>( SeatWelcomeBody{ peer._seat } ) )
+            if ( _writer.writeMessage<SeatSessionMessage::Table, SeatSessionWelcomeMessage>( SeatWelcomeBody{ peer._seat } ) )
                 (void)_writer.send( *_pPeers, NetSendTarget::connection( peer._connectionID ) );
             for ( const SeatRecord& record : _records )
             {
@@ -96,7 +96,7 @@ namespace sw
         }
     }
 
-    NetHandleResult SeatSessionServer::receive( SeatSessionMessage::Input, const NetMessageContext& context, const SeatInput& body )
+    NetHandleResult SeatSessionServer::receive( NetMessageKey<SeatSessionInputMessage>, const NetMessageContext& context, const SeatInput& body )
     {
         SeatInput input = body;
         // 걸음은 규칙이 방향으로 곱하므로 서버가 길이 1 로 자른다(빠르게 걷는 조작을 막는다)
@@ -110,7 +110,7 @@ namespace sw
         return NetHandleResult::Handled;
     }
 
-    NetHandleResult SeatSessionServer::receive( SeatSessionMessage::Action, const NetMessageContext& context, const SeatActionBody& body )
+    NetHandleResult SeatSessionServer::receive( NetMessageKey<SeatSessionActionMessage>, const NetMessageContext& context, const SeatActionBody& body )
     {
         const Peer* pPeer   = findPeerByConnection( context._connectionID );
         const bool  bRoom   = _actions.size() < SeatSessionMessage::kMaxQueuedActions;
@@ -121,7 +121,7 @@ namespace sw
         return NetHandleResult::Handled;
     }
 
-    NetHandleResult SeatSessionServer::receive( SeatSessionMessage::Voice, const NetMessageContext& context, const SeatVoiceBody& body )
+    NetHandleResult SeatSessionServer::receive( NetMessageKey<SeatSessionVoiceMessage>, const NetMessageContext& context, const SeatVoiceBody& body )
     {
         if ( body._bytes.empty() )
             return NetHandleResult::Malformed;
@@ -190,7 +190,7 @@ namespace sw
             if ( peer._seat != seat )
                 continue;
             body._sequence = ++peer._stateSequence;
-            if ( _writer.writeMessage<SeatSessionMessage::Table, SeatSessionMessage::State>( body, channel ) )
+            if ( _writer.writeMessage<SeatSessionMessage::Table, SeatSessionStateMessage>( body, channel ) )
                 (void)_writer.send( *_pPeers, NetSendTarget::connection( peer._connectionID ) );
         }
         return true;
@@ -202,13 +202,13 @@ namespace sw
         if ( _pPeers == nullptr || pPeer == nullptr )
             return;
         const SeatHeardBody body{ block._seat, block._epoch, block._sequence, block._gain, block._bytes };
-        if ( _writer.writeMessage<SeatSessionMessage::Table, SeatSessionMessage::Heard>( body ) )
+        if ( _writer.writeMessage<SeatSessionMessage::Table, SeatSessionHeardMessage>( body ) )
             (void)_writer.send( *_pPeers, NetSendTarget::connection( pPeer->_connectionID ) );
     }
 
     void SeatSessionServer::sendRecord( int32 connectionID, const SeatRecord& record )
     {
-        if ( _writer.writeMessage<SeatSessionMessage::Table, SeatSessionMessage::Record>( record ) )
+        if ( _writer.writeMessage<SeatSessionMessage::Table, SeatSessionRecordMessage>( record ) )
             (void)_writer.send( *_pPeers, NetSendTarget::connection( connectionID ) );
     }
 
@@ -283,13 +283,13 @@ namespace sw
         reset();
     }
 
-    NetHandleResult SeatSessionClient::receive( SeatSessionMessage::Welcome, const NetMessageContext& /*context*/, const SeatWelcomeBody& body )
+    NetHandleResult SeatSessionClient::receive( NetMessageKey<SeatSessionWelcomeMessage>, const NetMessageContext& /*context*/, const SeatWelcomeBody& body )
     {
         _seat = body._seat;
         return NetHandleResult::Handled;
     }
 
-    NetHandleResult SeatSessionClient::receive( SeatSessionMessage::State, const NetMessageContext& /*context*/, const SeatStateBody& body )
+    NetHandleResult SeatSessionClient::receive( NetMessageKey<SeatSessionStateMessage>, const NetMessageContext& /*context*/, const SeatStateBody& body )
     {
         if ( body._sequence <= _stateSequence )
             return NetHandleResult::Handled; // 순서가 뒤바뀐 낡은 스냅샷
@@ -299,7 +299,7 @@ namespace sw
         return NetHandleResult::Handled;
     }
 
-    NetHandleResult SeatSessionClient::receive( SeatSessionMessage::Record, const NetMessageContext& /*context*/, const SeatRecord& body )
+    NetHandleResult SeatSessionClient::receive( NetMessageKey<SeatSessionRecordMessage>, const NetMessageContext& /*context*/, const SeatRecord& body )
     {
         SeatRecord* pRecord = VectorUtil::findBy<&SeatRecord::_key>( _records, body._key );
         if ( pRecord != nullptr )
@@ -309,7 +309,7 @@ namespace sw
         return NetHandleResult::Handled;
     }
 
-    NetHandleResult SeatSessionClient::receive( SeatSessionMessage::Heard, const NetMessageContext& /*context*/, const SeatHeardBody& body )
+    NetHandleResult SeatSessionClient::receive( NetMessageKey<SeatSessionHeardMessage>, const NetMessageContext& /*context*/, const SeatHeardBody& body )
     {
         if ( body._bytes.empty() )
             return NetHandleResult::Malformed;
@@ -324,7 +324,7 @@ namespace sw
             return 0;
         SeatInput body = input;
         body._sequence = ++_inputSequence;
-        if ( _writer.writeMessage<SeatSessionMessage::Table, SeatSessionMessage::Input>( body ) )
+        if ( _writer.writeMessage<SeatSessionMessage::Table, SeatSessionInputMessage>( body ) )
             (void)_writer.send( *_pPeers, NetSendTarget::connection( 0 ) ); // 비신뢰 최신 값 — 못 나가면 다음 틱 것이 덮는다
         return _inputSequence;
     }
@@ -333,7 +333,7 @@ namespace sw
     {
         if ( _pPeers == nullptr || _seat == SeatSessionMessage::kNoSeat )
             return;
-        if ( _writer.writeMessage<SeatSessionMessage::Table, SeatSessionMessage::Action>( SeatActionBody{ action, argument } ) )
+        if ( _writer.writeMessage<SeatSessionMessage::Table, SeatSessionActionMessage>( SeatActionBody{ action, argument } ) )
             (void)_writer.send( *_pPeers, NetSendTarget::connection( 0 ) ); // 끊겼으면 보낼 곳이 없다
     }
 
@@ -343,7 +343,7 @@ namespace sw
         const bool bSized  = bytes.empty() == false && bytes.size() <= VoiceChatFormat::kMaxPacketBytes;
         if ( bSeated == false || bSized == false )
             return;
-        if ( _writer.writeMessage<SeatSessionMessage::Table, SeatSessionMessage::Voice>( SeatVoiceBody{ ++_voiceSequence, bytes } ) )
+        if ( _writer.writeMessage<SeatSessionMessage::Table, SeatSessionVoiceMessage>( SeatVoiceBody{ ++_voiceSequence, bytes } ) )
             (void)_writer.send( *_pPeers, NetSendTarget::connection( 0 ) ); // 늦은 음성은 버리는 편이 낫다
     }
 

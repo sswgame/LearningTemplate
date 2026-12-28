@@ -887,7 +887,7 @@ namespace sw
             return;
         NetServerTickBody body;
         body._tick = tick;
-        if ( _tickWriter.writeMessage<NetSessionMessage::Table, NetSessionMessage::ServerTick>( body ) )
+        if ( _tickWriter.writeMessage<NetSessionMessage::Table, NetSessionServerTickMessage>( body ) )
             (void)_tickWriter.send( _peers, NetSendTarget::all() ); // 잃어도 다음 틱이 더 새 번호를 싣는다
     }
 
@@ -895,7 +895,7 @@ namespace sw
     {
         if ( _state._role != NetSessionRole::Server )
             return;
-        if ( _tickWriter.writeMessage<NetSessionMessage::Table, NetSessionMessage::ShutdownNotification>( notification ) == false )
+        if ( _tickWriter.writeMessage<NetSessionMessage::Table, NetSessionShutdownNotificationMessage>( notification ) == false )
             return;                                                               // 등록 열거자 밖 사유다 — 오류 로그가 남았다
         const int32 sentCount = _tickWriter.send( _peers, NetSendTarget::all() ); // 끊기 전에 사유가 닿아야 한다
         SW_LOG_INFO_ID( "NetSessionSubsystem.NetSessionNotifiedClients", "Net session told %# clients the server is shutting down (reason %#, grace %# s)", sentCount, static_cast<uint32>( notification._reason ), notification._graceSeconds );
@@ -955,18 +955,12 @@ namespace sw
 
     uint16 NetSessionSubsystem::EngineMessageHandler::getMessageTypeMask() const
     {
-        using Table = NetSessionMessage::Table;
-        if ( _role == NetSessionRole::Server )
-            return Table::makeMask<NetSessionMessage::AssetDigest>();
-        return Table::makeMask<NetSessionMessage::ServerTick, NetSessionMessage::ShutdownNotification>();
+        return NetSessionMessage::Table::makeReceivedMask<NetSessionSubsystem>( _role == NetSessionRole::Server ? NetMessageDirection::ToServer : NetMessageDirection::ToClient );
     }
 
     NetMessageDirectionMask NetSessionSubsystem::EngineMessageHandler::getMessageDirectionMask() const
     {
-        using Table = NetSessionMessage::Table;
-        if ( _role == NetSessionRole::Server )
-            return Table::makeDirectionMask<NetSessionMessage::AssetDigest>();
-        return Table::makeDirectionMask<NetSessionMessage::ServerTick, NetSessionMessage::ShutdownNotification>();
+        return NetSessionMessage::Table::makeDirectionMask( getMessageTypeMask() );
     }
 
     NetHandleResult NetSessionSubsystem::EngineMessageHandler::handleNetMessage( const NetMessageContext& context, BitReader& body )
@@ -1035,14 +1029,14 @@ namespace sw
             body._guidHigh = guid->getGUID().getHigh();
             body._guidLow  = guid->getGUID().getLow();
             body._hash     = entry._hash;
-            if ( _tickWriter.writeMessage<NetSessionMessage::Table, NetSessionMessage::AssetDigest>( body ) &&
+            if ( _tickWriter.writeMessage<NetSessionMessage::Table, NetSessionAssetDigestMessage>( body ) &&
                  _tickWriter.send( _peers, NetSendTarget::connection( connectionID ) ) )
                 ++sentCount;
         }
         SW_LOG_INFO_ID( "NetSessionSubsystem.DigestSent", "Net session sent %# asset composition digest(s) to the server", sentCount );
     }
 
-    NetHandleResult NetSessionSubsystem::receive( NetSessionMessage::AssetDigest, const NetMessageContext& context, const NetAssetDigestBody& body )
+    NetHandleResult NetSessionSubsystem::receive( NetMessageKey<NetSessionAssetDigestMessage>, const NetMessageContext& context, const NetAssetDigestBody& body )
     {
         static_assert( NetSessionMessage::kMaxDigestPerPoll == AssetDigestComparer::kMaxLinesPerPeer, "a client may send every line it has right after it connects" );
         const optional<AssetGUID> guid = AssetGUID::tryFromGUID( GUID{ body._guidHigh, body._guidLow } );
@@ -1069,7 +1063,7 @@ namespace sw
         return NetHandleResult::Handled;
     }
 
-    NetHandleResult NetSessionSubsystem::receive( NetSessionMessage::ShutdownNotification, const NetMessageContext& /*context*/, const NetShutdownNotification& body )
+    NetHandleResult NetSessionSubsystem::receive( NetMessageKey<NetSessionShutdownNotificationMessage>, const NetMessageContext& /*context*/, const NetShutdownNotification& body )
     {
         _state._shutdownNotification       = body; // 등록 열거자 밖 사유는 본문 읽기가 거절했다
         _state._bShutdownNotificationKnown = SW_TRUE;
@@ -1077,18 +1071,13 @@ namespace sw
         return NetHandleResult::Handled;
     }
 
-    NetHandleResult NetSessionSubsystem::receive( NetSessionMessage::ServerTick, const NetMessageContext& /*context*/, const NetServerTickBody& body )
+    NetHandleResult NetSessionSubsystem::receive( NetMessageKey<NetSessionServerTickMessage>, const NetMessageContext& /*context*/, const NetServerTickBody& body )
     {
         const uint64 tick = body._tick;
         // 순서 있는 비신뢰 채널이라 옛 번호는 이미 걸러졌다. 다시 띄운 서버의 작은 번호도 그대로 받는다(새 연결의 첫 번호다).
         _state._latestServerTick = tick;
         _state._bServerTickKnown = SW_TRUE;
         return NetHandleResult::Handled;
-    }
-
-    NetHandleResult NetSessionSubsystem::receive( NetSessionMessage::Traffic, const NetMessageContext& /*context*/, const NetTrafficBody& /*body*/ )
-    {
-        return NetHandleResult::Handled; // 마스크 밖이라 오지 않는다 — 부하 메시지는 받는 쪽 라우터가 버린다
     }
 
     void NetSessionSubsystem::disconnectPeers()

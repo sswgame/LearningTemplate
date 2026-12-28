@@ -146,14 +146,13 @@ namespace sw
      */
     struct NetClientServerMessage
     {
-        using Snapshot    = NetMessageBodyDesc<0, NetMessageDirection::ToClient, NetChannelType::UnreliableSequenced, NetSnapshotBody>;                                                      ///< 바뀐 복제 객체를 통째 또는 바뀐 조각(`NetSnapshot::kDeltaChunkBytes`)만 싣는다
-        using SnapshotAck = NetLimitedMessageDesc<NetMessageBodyDesc<1, NetMessageDirection::ToServer, NetChannelType::UnreliableSequenced, NetSnapshotAckBody>, NetRequestLimit::kPerTick>; ///< 옛 확인은 새 확인이 덮는다
-        using Input       = NetLimitedMessageDesc<NetMessageBodyDesc<2, NetMessageDirection::ToServer, NetChannelType::Unreliable, NetInputBody>, NetRequestLimit::kPerTick>;                ///< 비신뢰 — 입력 창을 겹쳐 보내고 서버가 틱 번호로 거르므로 순서 보장이 필요 없다(언리얼 이동 RPC 와 같다).
-        using Table       = NetWorldMessageTable<NetKitMessageRange::kClientServer, Snapshot, SnapshotAck, Input>;
-
-        static constexpr uint8 kSnapshot    = Table::getTypeOf<Snapshot>();
-        static constexpr uint8 kSnapshotAck = Table::getTypeOf<SnapshotAck>();
-        static constexpr uint8 kInput       = Table::getTypeOf<Input>();
+        using Table = NetWorldMessageTable<NetKitMessageRange::kClientServer,
+                                           // 바뀐 복제 객체를 통째 또는 바뀐 조각(`NetSnapshot::kDeltaChunkBytes`)만 싣는다
+                                           NetMessageBodyDesc<struct NetClientServerSnapshotMessage, 0, NetMessageDirection::ToClient, NetChannelType::UnreliableSequenced, NetSnapshotBody>,
+                                           // 옛 확인은 새 확인이 덮는다
+                                           NetLimitedMessageDesc<NetMessageBodyDesc<struct NetClientServerSnapshotAckMessage, 1, NetMessageDirection::ToServer, NetChannelType::UnreliableSequenced, NetSnapshotAckBody>, NetRequestLimit::kPerTick>,
+                                           // 비신뢰 — 입력 창을 겹쳐 보내고 서버가 틱 번호로 거르므로 순서 보장이 필요 없다(언리얼 이동 RPC 와 같다).
+                                           NetLimitedMessageDesc<NetMessageBodyDesc<struct NetClientServerInputMessage, 2, NetMessageDirection::ToServer, NetChannelType::Unreliable, NetInputBody>, NetRequestLimit::kPerTick>>;
 
         static constexpr int32 kMaxInputBytes      = NetSnapshotLimit::kMaxInputBytes; ///< 틱 하나의 입력 상한. 클라이언트는 넘는 입력을 보내지 않고, 서버는 넘는 길이를 손상된 메시지로 본다
         static constexpr int32 kMaxInputCount      = NetSnapshotLimit::kMaxInputCount; ///< 입력 메시지 하나에 싣는 입력 수의 상한이자, 클라이언트가 확인을 기다리며 보관하는 입력 수의 상한이다. 두 쪽이 같은 값을 쓴다

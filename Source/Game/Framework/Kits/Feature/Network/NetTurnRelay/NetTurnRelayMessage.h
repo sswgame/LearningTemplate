@@ -199,28 +199,18 @@ namespace sw
     /** @brief 턴 중계 키트의 메시지 표입니다. 종류 · 마스크 · 와이어 버전은 표에서 나오고, 본문은 스키마 결합형이라 판이 스키마 해시다(`NetMessageBodyDesc`). */
     struct NetTurnRelayMessage
     {
-        using Join     = NetLimitedMessageDesc<NetMessageBodyDesc<0, NetMessageDirection::ToServer, NetChannelType::ReliableOrdered, TurnJoinBody>, NetRequestLimit::kCommand>;
-        using Joined   = NetMessageBodyDesc<1, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, TurnJoinedBody>;
-        using Action   = NetLimitedMessageDesc<NetMessageBodyDesc<2, NetMessageDirection::ToServer, NetChannelType::ReliableOrdered, TurnActionBody>, NetRequestLimit::kCommand>;
-        using Applied  = NetMessageBodyDesc<3, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, TurnAppliedBody>;
-        using Rejected = NetMessageBodyDesc<4, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, TurnActionRejectedBody>;
-        using Started  = NetMessageBodyDesc<5, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, TurnStartedBody>;
-        using Denied   = NetMessageBodyDesc<6, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, TurnJoinRejectedBody>;
-        using View     = NetMessageBodyDesc<7, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, TurnViewBody>;
-        using Leave    = NetLimitedMessageDesc<NetMessageBodyDesc<8, NetMessageDirection::ToServer, NetChannelType::ReliableOrdered, TurnRoomBody>, NetRequestLimit::kCommand>;
-        using Closed   = NetMessageBodyDesc<9, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, TurnRoomBody>;
-        using Table    = NetMessageTable<NetKitMessageRange::kTurnRelay, Join, Joined, Action, Applied, Rejected, Started, Denied, View, Leave, Closed>;
+        using Table = NetMessageTable<NetKitMessageRange::kTurnRelay,
+                                      NetLimitedMessageDesc<NetMessageBodyDesc<struct NetTurnRelayJoinMessage, 0, NetMessageDirection::ToServer, NetChannelType::ReliableOrdered, TurnJoinBody>, NetRequestLimit::kCommand>,
+                                      NetMessageBodyDesc<struct NetTurnRelayJoinedMessage, 1, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, TurnJoinedBody>,
+                                      NetLimitedMessageDesc<NetMessageBodyDesc<struct NetTurnRelayActionMessage, 2, NetMessageDirection::ToServer, NetChannelType::ReliableOrdered, TurnActionBody>, NetRequestLimit::kCommand>,
+                                      NetMessageBodyDesc<struct NetTurnRelayAppliedMessage, 3, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, TurnAppliedBody>,
+                                      NetMessageBodyDesc<struct NetTurnRelayRejectedMessage, 4, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, TurnActionRejectedBody>,
+                                      NetMessageBodyDesc<struct NetTurnRelayStartedMessage, 5, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, TurnStartedBody>,
+                                      NetMessageBodyDesc<struct NetTurnRelayDeniedMessage, 6, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, TurnJoinRejectedBody>,
+                                      NetMessageBodyDesc<struct NetTurnRelayViewMessage, 7, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, TurnViewBody>,
+                                      NetLimitedMessageDesc<NetMessageBodyDesc<struct NetTurnRelayLeaveMessage, 8, NetMessageDirection::ToServer, NetChannelType::ReliableOrdered, TurnRoomBody>, NetRequestLimit::kCommand>,
+                                      NetMessageBodyDesc<struct NetTurnRelayClosedMessage, 9, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, TurnRoomBody>>;
 
-        static constexpr uint8 kJoin     = Table::getTypeOf<Join>();
-        static constexpr uint8 kJoined   = Table::getTypeOf<Joined>();
-        static constexpr uint8 kAction   = Table::getTypeOf<Action>();
-        static constexpr uint8 kApplied  = Table::getTypeOf<Applied>();
-        static constexpr uint8 kRejected = Table::getTypeOf<Rejected>();
-        static constexpr uint8 kStarted  = Table::getTypeOf<Started>();
-        static constexpr uint8 kDenied   = Table::getTypeOf<Denied>();
-        static constexpr uint8 kView     = Table::getTypeOf<View>();
-        static constexpr uint8 kLeave    = Table::getTypeOf<Leave>();
-        static constexpr uint8 kClosed   = Table::getTypeOf<Closed>();
         /**
          * @brief 행동 하나의 바이트 상한입니다. 클라이언트는 넘는 행동을 보내지 않고, 서버와 클라이언트는 넘는 길이를 손상된 메시지로 봅니다.
          * @details 큰 행동은 신뢰 순서 채널이 1 KB 조각으로 나눠 전송한다. 조각마다 신뢰 창 슬롯을 하나씩 쓰므로, 창이 차면 대기 큐와 `flushSeat` 가 기다린다.
@@ -362,7 +352,7 @@ namespace sw
     };
 
     /** @brief 서버 쪽 중계기입니다. 방은 처음 들어오는 클라이언트가 만들되, 정책이 허락한 주체만 만듭니다(`ITurnGame::canCreateRoom`). */
-    class SW_KIT_API TurnRelayServer : public NetTableHandler<TurnRelayServer, NetTurnRelayMessage::Table, NetTurnRelayMessage::Join, NetTurnRelayMessage::Action, NetTurnRelayMessage::Leave>
+    class SW_KIT_API TurnRelayServer : public NetTableHandler<TurnRelayServer, NetTurnRelayMessage::Table, NetMessageDirection::ToServer>
     {
     public:
         /** @brief 연결 하나에 큐에 쌓을 수 있는 알림 수입니다. 넘치면 그 연결이 알림을 받지 않는 것으로 보고 끊으며, 토큰으로 돌아오면 다시 받습니다. */
@@ -381,9 +371,9 @@ namespace sw
         /** @brief 매 틱 호스트 `update` 뒤에 부릅니다. 쓰임이 끝난 방을 되돌리고, 신뢰 창이 차서 못 보낸 행동과 알림을 이어서 보냅니다. @param now 단조 시계의 지금 시각입니다(게임은 `DeterministicRunSubsystem::getClock`). */
         void update( MonotonicNanoseconds now );
         // 표의 메시지 — 서버가 받는 메시지는 방 입장 · 행동 · 떠남이다
-        NetHandleResult receive( NetTurnRelayMessage::Join, const NetMessageContext& context, const TurnJoinBody& body );
-        NetHandleResult receive( NetTurnRelayMessage::Action, const NetMessageContext& context, const TurnActionBody& body );
-        NetHandleResult receive( NetTurnRelayMessage::Leave, const NetMessageContext& context, const TurnRoomBody& body );
+        NetHandleResult receive( NetMessageKey<NetTurnRelayJoinMessage>, const NetMessageContext& context, const TurnJoinBody& body );
+        NetHandleResult receive( NetMessageKey<NetTurnRelayActionMessage>, const NetMessageContext& context, const TurnActionBody& body );
+        NetHandleResult receive( NetMessageKey<NetTurnRelayLeaveMessage>, const NetMessageContext& context, const TurnRoomBody& body );
         /** @brief 끊긴 연결의 자리를 비웁니다. 자리와 토큰은 남으므로 같은 토큰으로 돌아올 수 있습니다. */
         void onConnectionClosed( int32 connectionID, NetDisconnectReason reason ) override;
         void pollEvents( vector<TurnRelayEvent>& outEvents );
@@ -442,7 +432,7 @@ namespace sw
 
     /** @brief 클라이언트 쪽 중계기입니다. 받은 행동을 번호 순서로 보관하고, 다시 들어올 때 놓친 행동을 받습니다. */
     REFLECT( DevOnly )
-    class SW_KIT_API TurnRelayClient : public NetTableHandler<TurnRelayClient, NetTurnRelayMessage::Table, NetTurnRelayMessage::Joined, NetTurnRelayMessage::Applied, NetTurnRelayMessage::Rejected, NetTurnRelayMessage::Started, NetTurnRelayMessage::Denied, NetTurnRelayMessage::View, NetTurnRelayMessage::Closed>
+    class SW_KIT_API TurnRelayClient : public NetTableHandler<TurnRelayClient, NetTurnRelayMessage::Table, NetMessageDirection::ToClient>
     {
     public:
         REFLECT_BODY( DevOnly );
@@ -459,13 +449,13 @@ namespace sw
         /** @brief 행동을 보내고 행동 번호를 반환합니다. 거절 알림에 이 번호가 붙습니다. 행동이 `NetTurnRelayMessage::kMaxActionBytes` 를 넘으면 보내지 않고 오류를 남긴 뒤 `IDAllocator<uint32>::kInvalid`(0)를 반환합니다. */
         uint32 submitAction( const vector<uint8>& buffer );
         // 표의 메시지 — 클라이언트가 받는 메시지는 입장, 적용, 거절, 시작, 거부, 모습, 되돌림이다. 모두 방 id 로 시작한다
-        NetHandleResult receive( NetTurnRelayMessage::Joined, const NetMessageContext& context, const TurnJoinedBody& body );
-        NetHandleResult receive( NetTurnRelayMessage::Applied, const NetMessageContext& context, const TurnAppliedBody& body );
-        NetHandleResult receive( NetTurnRelayMessage::Rejected, const NetMessageContext& context, const TurnActionRejectedBody& body );
-        NetHandleResult receive( NetTurnRelayMessage::Started, const NetMessageContext& context, const TurnStartedBody& body );
-        NetHandleResult receive( NetTurnRelayMessage::Denied, const NetMessageContext& context, const TurnJoinRejectedBody& body );
-        NetHandleResult receive( NetTurnRelayMessage::View, const NetMessageContext& context, const TurnViewBody& body );
-        NetHandleResult receive( NetTurnRelayMessage::Closed, const NetMessageContext& context, const TurnRoomBody& body );
+        NetHandleResult receive( NetMessageKey<NetTurnRelayJoinedMessage>, const NetMessageContext& context, const TurnJoinedBody& body );
+        NetHandleResult receive( NetMessageKey<NetTurnRelayAppliedMessage>, const NetMessageContext& context, const TurnAppliedBody& body );
+        NetHandleResult receive( NetMessageKey<NetTurnRelayRejectedMessage>, const NetMessageContext& context, const TurnActionRejectedBody& body );
+        NetHandleResult receive( NetMessageKey<NetTurnRelayStartedMessage>, const NetMessageContext& context, const TurnStartedBody& body );
+        NetHandleResult receive( NetMessageKey<NetTurnRelayDeniedMessage>, const NetMessageContext& context, const TurnJoinRejectedBody& body );
+        NetHandleResult receive( NetMessageKey<NetTurnRelayViewMessage>, const NetMessageContext& context, const TurnViewBody& body );
+        NetHandleResult receive( NetMessageKey<NetTurnRelayClosedMessage>, const NetMessageContext& context, const TurnRoomBody& body );
         void            pollEvents( vector<TurnRelayEvent>& outEvents );
 
         int32                     getSeat() const { return _seat; }

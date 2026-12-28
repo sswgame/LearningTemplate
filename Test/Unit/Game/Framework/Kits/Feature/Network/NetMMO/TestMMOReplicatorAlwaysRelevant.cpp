@@ -87,9 +87,9 @@ namespace
     /** @brief 새로 보임 메시지 하나(복제 객체 하나)를 종류 바이트부터 씁니다. */
     void writeMMOEnterForTest( BitWriter& writer, uint32 netObjectID, uint32 wireTypeID = test::kMMOAvatarType.getValue() )
     {
-        writer.writeBits( NetMMOMessage::kEnter, 8 );
+        writer.writeBits( NetMMOMessage::Table::getTypeOf<NetMMOEnterMessage>(), 8 );
         writer.writeBits( 0, 8 ); // 월드 세대
-        SW_EXPECT_TRUE( NetMMOMessage::Enter::writeBody( makeMMOEnterForTest( netObjectID, wireTypeID ), writer ) );
+        SW_EXPECT_TRUE( NetMMOMessage::Table::MessageOf<NetMMOEnterMessage>::writeBody( makeMMOEnterForTest( netObjectID, wireTypeID ), writer ) );
     }
 } // namespace
 
@@ -222,12 +222,12 @@ SW_TEST_CASE( MMOReplicatorTest, EnterIsABarrierAndUpdatesFollowIt )
     for ( const test::FakeNetPeers::Sent& sent : peers.takeSent() )
     {
         SW_REQUIRE_TRUE( sent._bytes.empty() == false );
-        if ( sent._bytes[0] == NetMMOMessage::kEnter )
+        if ( sent._bytes[0] == NetMMOMessage::Table::getTypeOf<NetMMOEnterMessage>() )
         {
             ++enterCount;
             SW_EXPECT_TRUE( sent._mode._order == NetReliableOrder::Barrier );
         }
-        else if ( sent._bytes[0] == NetMMOMessage::kUpdate )
+        else if ( sent._bytes[0] == NetMMOMessage::Table::getTypeOf<NetMMOUpdateMessage>() )
         {
             ++updateCount;
             SW_EXPECT_TRUE( sent._mode._order == NetReliableOrder::AfterReliable );
@@ -253,25 +253,25 @@ SW_TEST_CASE( MMOReplicatorTest, BodiesAreStrict )
     update._netObjects.push_back( MMONetObjectUpdateEntry{} );
     MMOLeaveBody leave;
     leave._netObjectIDs = vector<uint32>( NetMMOLimit::kMaxLeaveCount, 0xFFFFFFFFu );
-    Util::expectStrict<NetMMOMessage::Enter>( enter );
-    Util::expectStrict<NetMMOMessage::Update>( update );
-    Util::expectStrict<NetMMOMessage::Update>( MMOUpdateBody{} );
+    Util::expectStrict<NetMMOMessage::Table::MessageOf<NetMMOEnterMessage>>( enter );
+    Util::expectStrict<NetMMOMessage::Table::MessageOf<NetMMOUpdateMessage>>( update );
+    Util::expectStrict<NetMMOMessage::Table::MessageOf<NetMMOUpdateMessage>>( MMOUpdateBody{} );
     leave._netObjectIDs.resize( 3 );
-    Util::expectStrict<NetMMOMessage::Leave>( leave );
+    Util::expectStrict<NetMMOMessage::Table::MessageOf<NetMMOLeaveMessage>>( leave );
 
     SW_EXPECT_LOG( "Net.MessageBodyOutOfRange" );
     leave._netObjectIDs.resize( NetMMOLimit::kMaxLeaveCount + 1 );
-    Util::expectWriteRefused<NetMMOMessage::Leave>( leave );
+    Util::expectWriteRefused<NetMMOMessage::Table::MessageOf<NetMMOLeaveMessage>>( leave );
     MMOUpdateBody longState = update;
     longState._netObjects[0]._states.push_back( 0 );
-    Util::expectWriteRefused<NetMMOMessage::Update>( longState );
+    Util::expectWriteRefused<NetMMOMessage::Table::MessageOf<NetMMOUpdateMessage>>( longState );
     MMOUpdateBody crowded;
     crowded._netObjects.resize( NetMMOLimit::kMaxUpdateCount + 1 );
-    Util::expectWriteRefused<NetMMOMessage::Update>( crowded );
+    Util::expectWriteRefused<NetMMOMessage::Table::MessageOf<NetMMOUpdateMessage>>( crowded );
     MMOUpdateBody far;
     far._netObjects.resize( 1 );
     far._netObjects[0]._position._x = 2000000.0f; // 선언 범위(±1,000,000 m) 밖
-    Util::expectWriteRefused<NetMMOMessage::Update>( far );
+    Util::expectWriteRefused<NetMMOMessage::Table::MessageOf<NetMMOUpdateMessage>>( far );
 }
 
 /** @brief [MMOReplicatorTest] 갱신 자리에 NaN 비트를 실은 바이트는 읽기가 거절하고, 서버는 유한하지 않은 자리의 복제 객체를 받지 않는다 */
@@ -285,7 +285,7 @@ SW_TEST_CASE( MMOReplicatorTest, NonFinitePositionIsRejectedOnBothSides )
     corrupt.writeFloat( 0.0f );
     corrupt.writeFloat( 0.0f );
     corrupt.writeBits( 0, BitMath::computeBitsRequired( 0, NetMMOLimit::kMaxStateBytes ) );
-    test::NetBodyTestUtil::expectReadRefused<NetMMOMessage::Update>( corrupt );
+    test::NetBodyTestUtil::expectReadRefused<NetMMOMessage::Table::MessageOf<NetMMOUpdateMessage>>( corrupt );
 
     MMOReplicator replicator;
     MMONetObject  netObject{ test::kMMOAvatarType };
@@ -312,11 +312,11 @@ SW_TEST_CASE( MMOReplicatorTest, ClientViewRejectsTrailingBytesAndHugeCounts )
     SW_EXPECT_EQUAL( 1, view.getNetObjectCount() );
 
     writer.clear();
-    writer.writeBits( NetMMOMessage::kLeave, 8 );
+    writer.writeBits( NetMMOMessage::Table::getTypeOf<NetMMOLeaveMessage>(), 8 );
     writer.writeBits( 0, 8 );                                                                                                 // 월드 세대
     writer.writeBits( NetMMOLimit::kMaxLeaveCount + 1, BitMath::computeBitsRequired( 0, NetMMOLimit::kMaxLeaveCount ) ); // 조각 하나에 들 수 없는 수
     SW_EXPECT_TRUE( NetHandleResult::Malformed == view.handleMessage( 0, writer.getBytes() ) );
-    const uint8 truncatedEnters[] = { NetMMOMessage::kEnter, 0, 7, 0x80 };
+    const uint8 truncatedEnters[] = { NetMMOMessage::Table::getTypeOf<NetMMOEnterMessage>(), 0, 7, 0x80 };
     SW_EXPECT_TRUE( NetHandleResult::Malformed == view.handleMessage( 0, truncatedEnters, 4 ) );
     SW_EXPECT_EQUAL( 1, view.getNetObjectCount() );
 }

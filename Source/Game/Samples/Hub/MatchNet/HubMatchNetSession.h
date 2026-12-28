@@ -41,14 +41,14 @@ namespace sw
      */
     struct HubMatchNetMessage
     {
-        using Zone      = NetMessageBodyDesc<0, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, BattleRoyaleZoneState>;
-        using Mech      = NetMessageBodyDesc<1, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, MechArenaSnapshot>;
-        using Horror    = NetMessageBodyDesc<2, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, AsymmetricHorrorSnapshot>;
-        using Sea       = NetMessageBodyDesc<3, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, SeaVoyageSnapshot>;
-        using SeaInput  = NetLimitedMessageDesc<NetMessageBodyDesc<4, NetMessageDirection::ToServer, NetChannelType::ReliableOrdered, SeaCrewInput>, NetRequestLimit::kCommand>;
-        using Raid      = NetMessageBodyDesc<5, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, BossRaidSnapshot>;
-        using RaidInput = NetLimitedMessageDesc<NetMessageBodyDesc<6, NetMessageDirection::ToServer, NetChannelType::ReliableOrdered, BossRaidMemberInput>, NetRequestLimit::kCommand>;
-        using Table     = NetWorldMessageTable<HubNetMessageRange::kMatch, Zone, Mech, Horror, Sea, SeaInput, Raid, RaidInput>;
+        using Table = NetWorldMessageTable<HubNetMessageRange::kMatch,
+                                           NetMessageBodyDesc<struct HubMatchNetZoneMessage, 0, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, BattleRoyaleZoneState>,
+                                           NetMessageBodyDesc<struct HubMatchNetMechMessage, 1, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, MechArenaSnapshot>,
+                                           NetMessageBodyDesc<struct HubMatchNetHorrorMessage, 2, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, AsymmetricHorrorSnapshot>,
+                                           NetMessageBodyDesc<struct HubMatchNetSeaMessage, 3, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, SeaVoyageSnapshot>,
+                                           NetLimitedMessageDesc<NetMessageBodyDesc<struct HubMatchNetSeaInputMessage, 4, NetMessageDirection::ToServer, NetChannelType::ReliableOrdered, SeaCrewInput>, NetRequestLimit::kCommand>,
+                                           NetMessageBodyDesc<struct HubMatchNetRaidMessage, 5, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, BossRaidSnapshot>,
+                                           NetLimitedMessageDesc<NetMessageBodyDesc<struct HubMatchNetRaidInputMessage, 6, NetMessageDirection::ToServer, NetChannelType::ReliableOrdered, BossRaidMemberInput>, NetRequestLimit::kCommand>>;
     };
 
     /** @brief 서버가 받은 레이드 공격대원의 조작 하나입니다. 공격대원 번호는 보낸 연결의 자리다(메시지에 실리지 않는다). */
@@ -107,8 +107,7 @@ namespace sw
      * @brief 넷 세션에 처리기를 달고(`open`), 서버면 상태를 보내고 클라이언트면 받은 마지막 값을 듭니다. 게임 스레드에서 씁니다.
      */
     class HubMatchNetSession
-        : public NetTableHandler<HubMatchNetSession, HubMatchNetMessage::Table, HubMatchNetMessage::Zone, HubMatchNetMessage::Mech, HubMatchNetMessage::Horror, HubMatchNetMessage::Sea,
-                                 HubMatchNetMessage::SeaInput, HubMatchNetMessage::Raid, HubMatchNetMessage::RaidInput>
+        : public NetTableHandler<HubMatchNetSession, HubMatchNetMessage::Table, NetMessageDirection::Both>
     {
     public:
         HubMatchNetSession();
@@ -172,13 +171,13 @@ namespace sw
         const SeaVoyageSnapshot*        findRemoteSea() const { return _remoteSea.findValue(); }
         const BossRaidSnapshot*         findRemoteRaid() const { return _remoteRaid.findValue(); }
 
-        NetHandleResult receive( HubMatchNetMessage::Zone, const NetMessageContext& context, const BattleRoyaleZoneState& body );
-        NetHandleResult receive( HubMatchNetMessage::Mech, const NetMessageContext& context, const MechArenaSnapshot& body );
-        NetHandleResult receive( HubMatchNetMessage::Horror, const NetMessageContext& context, const AsymmetricHorrorSnapshot& body );
-        NetHandleResult receive( HubMatchNetMessage::Sea, const NetMessageContext& context, const SeaVoyageSnapshot& body );
-        NetHandleResult receive( HubMatchNetMessage::SeaInput, const NetMessageContext& context, const SeaCrewInput& body );
-        NetHandleResult receive( HubMatchNetMessage::Raid, const NetMessageContext& context, const BossRaidSnapshot& body );
-        NetHandleResult receive( HubMatchNetMessage::RaidInput, const NetMessageContext& context, const BossRaidMemberInput& body );
+        NetHandleResult receive( NetMessageKey<HubMatchNetZoneMessage>, const NetMessageContext& context, const BattleRoyaleZoneState& body );
+        NetHandleResult receive( NetMessageKey<HubMatchNetMechMessage>, const NetMessageContext& context, const MechArenaSnapshot& body );
+        NetHandleResult receive( NetMessageKey<HubMatchNetHorrorMessage>, const NetMessageContext& context, const AsymmetricHorrorSnapshot& body );
+        NetHandleResult receive( NetMessageKey<HubMatchNetSeaMessage>, const NetMessageContext& context, const SeaVoyageSnapshot& body );
+        NetHandleResult receive( NetMessageKey<HubMatchNetSeaInputMessage>, const NetMessageContext& context, const SeaCrewInput& body );
+        NetHandleResult receive( NetMessageKey<HubMatchNetRaidMessage>, const NetMessageContext& context, const BossRaidSnapshot& body );
+        NetHandleResult receive( NetMessageKey<HubMatchNetRaidInputMessage>, const NetMessageContext& context, const BossRaidMemberInput& body );
         /** @brief 새 월드입니다 — 앞 월드의 값을 잊습니다. */
         void onWorldOpened( uint32 generation ) override;
         /** @brief 서버 — 클라이언트가 이 월드를 떠났습니다(로그 하나를 남긴다. 두 프로세스 시나리오가 호스트를 끝내는 신호다). */

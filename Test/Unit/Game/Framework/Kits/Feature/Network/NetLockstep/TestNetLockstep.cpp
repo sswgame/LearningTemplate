@@ -166,15 +166,15 @@ namespace
             body._peers        = vector<RollbackPeerBody>( 2 );
             body._firstInputFrame = static_cast<uint32>( first );
             body._inputs       = inputs;
-            SW_EXPECT_TRUE( NetHandleResult::Handled == deliver<NetLockstepMessage::RollbackInput>( session, body ) );
+            SW_EXPECT_TRUE( NetHandleResult::Handled == deliver<NetLockstepRollbackInputMessage>( session, body ) );
         }
 
         /** @brief 본문 하나를 메시지로 써서 세션에 건넵니다. */
-        template <typename TMessage>
-        static NetHandleResult deliver( RollbackSession& session, const typename TMessage::Body& body )
+        template <typename TKey>
+        static NetHandleResult deliver( RollbackSession& session, const typename NetLockstepMessage::Table::MessageOf<TKey>::Body& body )
         {
             NetMessageWriter writer;
-            SW_EXPECT_TRUE( ( writer.writeMessage<NetLockstepMessage::Table, TMessage>( body ) ) );
+            SW_EXPECT_TRUE( ( writer.writeMessage<NetLockstepMessage::Table, TKey>( body ) ) );
             return session.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ) );
         }
     };
@@ -528,17 +528,17 @@ SW_TEST_CASE( NetLockstepTest, LateMessagesOfThePreviousMatchAreIgnored )
     input._matchID = 1;
     input._player  = 1;
     input._input   = vector<uint8>{ 0x77 };
-    SW_REQUIRE_TRUE( ( writer.writeMessage<NetLockstepMessage::Table, NetLockstepMessage::Input>( input ) ) );
+    SW_REQUIRE_TRUE( ( writer.writeMessage<NetLockstepMessage::Table, NetLockstepInputMessage>( input ) ) );
     SW_EXPECT_TRUE( NetHandleResult::Handled == session.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
     LockstepLeaveBody leave;
     leave._matchID = 1;
     leave._player  = 1;
-    SW_REQUIRE_TRUE( ( writer.writeMessage<NetLockstepMessage::Table, NetLockstepMessage::Leave>( leave ) ) );
+    SW_REQUIRE_TRUE( ( writer.writeMessage<NetLockstepMessage::Table, NetLockstepLeaveMessage>( leave ) ) );
     SW_EXPECT_TRUE( NetHandleResult::Handled == session.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
     LockstepChecksumBody checksum;
     checksum._matchID = 1;
     checksum._player  = 1;
-    SW_REQUIRE_TRUE( ( writer.writeMessage<NetLockstepMessage::Table, NetLockstepMessage::Checksum>( checksum ) ) );
+    SW_REQUIRE_TRUE( ( writer.writeMessage<NetLockstepMessage::Table, NetLockstepChecksumMessage>( checksum ) ) );
     SW_EXPECT_TRUE( NetHandleResult::Handled == session.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
     SW_EXPECT_EQUAL( 0, NetLockstepTestInternal::getQueuedTickCount( session ) );
     SW_EXPECT_EQUAL( 0, NetLockstepTestInternal::getPendingChecksumCount( session ) );
@@ -546,7 +546,7 @@ SW_TEST_CASE( NetLockstepTest, LateMessagesOfThePreviousMatchAreIgnored )
 
     input._matchID = 2;
     input._input   = vector<uint8>{ 0x11 };
-    SW_REQUIRE_TRUE( ( writer.writeMessage<NetLockstepMessage::Table, NetLockstepMessage::Input>( input ) ) );
+    SW_REQUIRE_TRUE( ( writer.writeMessage<NetLockstepMessage::Table, NetLockstepInputMessage>( input ) ) );
     SW_EXPECT_TRUE( NetHandleResult::Handled == session.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
     SW_REQUIRE_TRUE( session.submitLocalInput( vector<uint8>{ 0x22 } ) );
     vector<vector<uint8>> inputs;
@@ -709,7 +709,7 @@ SW_TEST_CASE( NetLockstepTest, FarFutureInputIsIgnored )
     for ( uint32 tick = 100; tick < 100000; tick += 997 )
     {
         input._tick = tick;
-        SW_REQUIRE_TRUE( ( writer.writeMessage<NetLockstepMessage::Table, NetLockstepMessage::Input>( input ) ) );
+        SW_REQUIRE_TRUE( ( writer.writeMessage<NetLockstepMessage::Table, NetLockstepInputMessage>( input ) ) );
         SW_EXPECT_TRUE( NetHandleResult::Handled == session.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
     }
     SW_EXPECT_EQUAL( queuedBefore, NetLockstepTestInternal::getQueuedTickCount( session ) );
@@ -717,14 +717,14 @@ SW_TEST_CASE( NetLockstepTest, FarFutureInputIsIgnored )
     checksum._player   = 1;
     checksum._tick     = 1000000;
     checksum._checksum = 7;
-    SW_REQUIRE_TRUE( ( writer.writeMessage<NetLockstepMessage::Table, NetLockstepMessage::Checksum>( checksum ) ) );
+    SW_REQUIRE_TRUE( ( writer.writeMessage<NetLockstepMessage::Table, NetLockstepChecksumMessage>( checksum ) ) );
     SW_EXPECT_TRUE( NetHandleResult::Handled == session.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
     SW_EXPECT_EQUAL( 0, NetLockstepTestInternal::getPendingChecksumCount( session ) );
 
     // 다음 틱(2)은 받는다 — 내 입력과 함께 세 틱을 진행한다.
     input._tick  = 2;
     input._input = vector<uint8>{ 0x11 };
-    SW_REQUIRE_TRUE( ( writer.writeMessage<NetLockstepMessage::Table, NetLockstepMessage::Input>( input ) ) );
+    SW_REQUIRE_TRUE( ( writer.writeMessage<NetLockstepMessage::Table, NetLockstepInputMessage>( input ) ) );
     SW_EXPECT_TRUE( NetHandleResult::Handled == session.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
     SW_EXPECT_TRUE( session.submitLocalInput( vector<uint8>{ 0x22 } ) );
     // 내 입력은 지금(0) + kMaxInputLead 까지만 예약된다.
@@ -763,11 +763,11 @@ SW_TEST_CASE( NetLockstepTest, OversizeInputIsRefusedOnBothEnds )
     input._input.assign( static_cast<size_t>( NetLockstepMessage::kMaxInputBytes ) + 1, uint8{ 0x5A } );
     NetMessageWriter refusedWriter;
     SW_EXPECT_LOG( "Net.MessageBodyOutOfRange" );
-    SW_EXPECT_FALSE( ( refusedWriter.writeMessage<NetLockstepMessage::Table, NetLockstepMessage::Input>( input ) ) );
+    SW_EXPECT_FALSE( ( refusedWriter.writeMessage<NetLockstepMessage::Table, NetLockstepInputMessage>( input ) ) );
     input._input.resize( static_cast<size_t>( NetLockstepMessage::kMaxInputBytes ) );
     BitWriter writer;
-    writer.writeBits( NetLockstepMessage::kInput, 8 );
-    SW_REQUIRE_TRUE( NetLockstepMessage::Input::writeBody( input, writer ) );
+    writer.writeBits( NetLockstepMessage::Table::getTypeOf<NetLockstepInputMessage>(), 8 );
+    SW_REQUIRE_TRUE( NetLockstepMessage::Table::MessageOf<NetLockstepInputMessage>::writeBody( input, writer ) );
     const vector<uint8> exactBytes = writer.getBytes();
     writer.writeBits( 0x5A, 8 );
     SW_EXPECT_TRUE( NetHandleResult::Malformed == session.handleMessage( 0, writer.getBytes() ) );
@@ -796,7 +796,7 @@ SW_TEST_CASE( NetLockstepTest, PendingChecksumsExpireOneTickAtATime )
     {
         SW_REQUIRE_TRUE( session.submitLocalInput( emptyList ) );
         input._tick = tick;
-        SW_REQUIRE_TRUE( ( writer.writeMessage<NetLockstepMessage::Table, NetLockstepMessage::Input>( input ) ) );
+        SW_REQUIRE_TRUE( ( writer.writeMessage<NetLockstepMessage::Table, NetLockstepInputMessage>( input ) ) );
         SW_REQUIRE_TRUE( NetHandleResult::Handled == session.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
         SW_REQUIRE_TRUE( session.tryAdvance( inputs ) );
         const uint32 currentTick = session.getCurrentTick();
@@ -811,7 +811,7 @@ SW_TEST_CASE( NetLockstepTest, PendingChecksumsExpireOneTickAtATime )
  */
 SW_TEST_CASE( NetLockstepTest, RollbackBodiesAreStrict )
 {
-    test::NetBodyTestUtil::expectStrict<NetLockstepMessage::RollbackInput>( RollbackInputBody{} );
+    test::NetBodyTestUtil::expectStrict<NetLockstepMessage::Table::MessageOf<NetLockstepRollbackInputMessage>>( RollbackInputBody{} );
     RollbackInputBody input;
     input._matchID         = 7;
     input._player          = 1;
@@ -819,13 +819,13 @@ SW_TEST_CASE( NetLockstepTest, RollbackBodiesAreStrict )
     input._firstInputFrame = 990;
     input._peers.assign( static_cast<size_t>( RollbackLimit::kMaxPlayers ), RollbackPeerBody{ 990, -3 } );
     input._inputs.assign( static_cast<size_t>( RollbackLimit::kFrameWindow ), uint8{ 0xA5 } );
-    test::NetBodyTestUtil::expectStrict<NetLockstepMessage::RollbackInput>( input );
-    test::NetBodyTestUtil::expectStrict<NetLockstepMessage::RollbackState>( RollbackStateBody{ 7, 60, vector<uint8>( 300, uint8{ 0x5A } ) } );
+    test::NetBodyTestUtil::expectStrict<NetLockstepMessage::Table::MessageOf<NetLockstepRollbackInputMessage>>( input );
+    test::NetBodyTestUtil::expectStrict<NetLockstepMessage::Table::MessageOf<NetLockstepRollbackStateMessage>>( RollbackStateBody{ 7, 60, vector<uint8>( 300, uint8{ 0x5A } ) } );
 
     SW_EXPECT_LOG( "Net.MessageBodyOutOfRange" );
     input._inputs.push_back( 0 );
-    test::NetBodyTestUtil::expectWriteRefused<NetLockstepMessage::RollbackInput>( input );
-    test::NetBodyTestUtil::expectWriteRefused<NetLockstepMessage::RollbackState>( RollbackStateBody{ 0, 0, vector<uint8>( static_cast<size_t>( RollbackLimit::kMaxStateBytes ) + 1, uint8{ 0 } ) } );
+    test::NetBodyTestUtil::expectWriteRefused<NetLockstepMessage::Table::MessageOf<NetLockstepRollbackInputMessage>>( input );
+    test::NetBodyTestUtil::expectWriteRefused<NetLockstepMessage::Table::MessageOf<NetLockstepRollbackStateMessage>>( RollbackStateBody{ 0, 0, vector<uint8>( static_cast<size_t>( RollbackLimit::kMaxStateBytes ) + 1, uint8{ 0 } ) } );
 }
 
 /**
@@ -841,16 +841,16 @@ SW_TEST_CASE( NetLockstepTest, RollbackInputWithAForeignShapeIsMalformed )
     body._firstInputFrame = 2;
     body._inputs       = vector<uint8>{ 0x11 };
     body._peers        = vector<RollbackPeerBody>( 3 );
-    SW_EXPECT_TRUE( NetHandleResult::Malformed == NetLockstepTestInternal::deliver<NetLockstepMessage::RollbackInput>( session, body ) );
+    SW_EXPECT_TRUE( NetHandleResult::Malformed == NetLockstepTestInternal::deliver<NetLockstepRollbackInputMessage>( session, body ) );
     body._peers                    = vector<RollbackPeerBody>( 2 );
     body._peers[0]._localAdvantage = RollbackSession::kFrameWindow + 1;
-    SW_EXPECT_TRUE( NetHandleResult::Malformed == NetLockstepTestInternal::deliver<NetLockstepMessage::RollbackInput>( session, body ) );
+    SW_EXPECT_TRUE( NetHandleResult::Malformed == NetLockstepTestInternal::deliver<NetLockstepRollbackInputMessage>( session, body ) );
     for ( int32 frame = 0; frame < 4; ++frame )
     {
         SW_EXPECT_TRUE( session.advanceFrame( 0 ) );
     }
     SW_EXPECT_EQUAL( RollbackDesc{}._inputDelay - 1, session.getConfirmedFrame() ); // 지연 프레임까지만 안다
-    SW_EXPECT_TRUE( NetHandleResult::Malformed == NetLockstepTestInternal::deliver<NetLockstepMessage::RollbackState>( session, RollbackStateBody{} ) ); // 빈 상태
+    SW_EXPECT_TRUE( NetHandleResult::Malformed == NetLockstepTestInternal::deliver<NetLockstepRollbackStateMessage>( session, RollbackStateBody{} ) ); // 빈 상태
 }
 
 SW_TEST_FILE_END()

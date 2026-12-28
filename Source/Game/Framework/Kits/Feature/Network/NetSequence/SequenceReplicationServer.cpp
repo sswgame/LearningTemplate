@@ -79,7 +79,7 @@ namespace sw
         _stats._sendRejectedCount += joined._rejectedCount;
     }
 
-    NetHandleResult SequenceReplicationServer::receive( NetSequenceMessage::SkipRequest, const NetMessageContext& context, const SequenceNetSkipRequestBody& body )
+    NetHandleResult SequenceReplicationServer::receive( NetMessageKey<NetSequenceSkipRequestMessage>, const NetMessageContext& context, const SequenceNetSkipRequestBody& body )
     {
         // 클라이언트가 보낸 값은 믿지 않는다: 살아 있는 재생 · 그 플레이어만의 재생 · 요청한 연결이 그 폰을 가진 연결일 때만 서버 재생을 끝낸다.
         // 위조 · 늦은 요청(이미 끝난 재생)은 셈만 한다 — 연결마다 로그를 남기면 요청으로 로그를 채울 수 있다.
@@ -152,7 +152,7 @@ namespace sw
         body._frame      = static_cast<uint32>( pPlayer->getCurrentFrame() > 0 ? pPlayer->getCurrentFrame() : 0 );
         body._audience   = static_cast<uint8>( play._audience );
         body._serverTick = _pManager->getSubsystem<SceneNetContextSubsystem>().getServerTick();
-        return _writer.writeMessage<NetSequenceMessage::Table, NetSequenceMessage::Start>( body );
+        return _writer.writeMessage<NetSequenceMessage::Table, NetSequenceStartMessage>( body );
     }
 
     uint32 SequenceReplicationServer::sendToAudience( const Play& play )
@@ -171,7 +171,7 @@ namespace sw
     {
         SequenceNetEndBody body;
         body._playID = play._playID;
-        if ( _writer.writeMessage<NetSequenceMessage::Table, NetSequenceMessage::End>( body ) )
+        if ( _writer.writeMessage<NetSequenceMessage::Table, NetSequenceEndMessage>( body ) )
             _stats._endSentCount += sendToAudience( play );
     }
 

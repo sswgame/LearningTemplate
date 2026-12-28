@@ -185,7 +185,7 @@ namespace sw
             body._index      = index;
             body._seat       = action._seat;
             body._action     = action._buffer;
-            if ( _messageWriter.writeMessage<NetTurnRelayMessage::Table, NetTurnRelayMessage::Applied>( body ) == false )
+            if ( _messageWriter.writeMessage<NetTurnRelayMessage::Table, NetTurnRelayAppliedMessage>( body ) == false )
                 return; // 받아들일 때 상한을 봤다 — 여기 오면 결함이고 오류 로그가 남았다
             if ( _messageWriter.send( *_pHost, NetSendTarget::connection( seat._connectionID ), NetSendMode::failOnFull() ) == 0 )
                 return; // 창이 찼으므로 `update` 가 이어서 보낸다
@@ -209,7 +209,7 @@ namespace sw
         body._roomID      = room._roomID;
         body._generation  = room._generation;
         body._actionCount = actionCount;
-        if ( _messageWriter.writeMessage<NetTurnRelayMessage::Table, NetTurnRelayMessage::View>( body ) == false )
+        if ( _messageWriter.writeMessage<NetTurnRelayMessage::Table, NetTurnRelayViewMessage>( body ) == false )
             return; // 정책이 상한을 넘겼다 — 오류 로그가 남았다
         if ( _messageWriter.send( *_pHost, NetSendTarget::connection( seat._connectionID ), NetSendMode::failOnFull() ) )
             seat._sentViewActionCount = actionCount; // 창이 찼으면 `update` 가 그때의 가장 새 모습을 보낸다
@@ -258,7 +258,7 @@ namespace sw
             body._generation = room._generation;
             for ( const TurnSeat& seat : room._seats )
             {
-                if ( seat._connectionID >= 0 && _messageWriter.writeMessage<NetTurnRelayMessage::Table, NetTurnRelayMessage::Closed>( body ) )
+                if ( seat._connectionID >= 0 && _messageWriter.writeMessage<NetTurnRelayMessage::Table, NetTurnRelayClosedMessage>( body ) )
                     sendOrQueue( seat._connectionID );
             }
             TurnRelayEvent event;
@@ -276,7 +276,7 @@ namespace sw
         body._generation = room._generation;
         body._seat       = seat;
         body._token      = room._seats[static_cast<size_t>( seat )]._token;
-        if ( _messageWriter.writeMessage<NetTurnRelayMessage::Table, NetTurnRelayMessage::Joined>( body ) )
+        if ( _messageWriter.writeMessage<NetTurnRelayMessage::Table, NetTurnRelayJoinedMessage>( body ) )
             sendOrQueue( connectionID );
     }
 
@@ -285,7 +285,7 @@ namespace sw
         TurnJoinRejectedBody body;
         body._roomID = roomID;
         body._reason = reason;
-        if ( _messageWriter.writeMessage<NetTurnRelayMessage::Table, NetTurnRelayMessage::Denied>( body ) )
+        if ( _messageWriter.writeMessage<NetTurnRelayMessage::Table, NetTurnRelayDeniedMessage>( body ) )
             sendOrQueue( connectionID );
     }
 
@@ -392,7 +392,7 @@ namespace sw
             body._roomID      = room._roomID;
             body._generation  = room._generation;
             body._currentSeat = room._currentSeat;
-            if ( _messageWriter.writeMessage<NetTurnRelayMessage::Table, NetTurnRelayMessage::Started>( body ) )
+            if ( _messageWriter.writeMessage<NetTurnRelayMessage::Table, NetTurnRelayStartedMessage>( body ) )
                 sendOrQueue( other._connectionID );
         }
         for ( TurnSeat& other : room._seats )
@@ -477,25 +477,25 @@ namespace sw
         rejected._generation = body._generation;
         rejected._submitID   = submitID;
         rejected._reason     = reason;
-        if ( _messageWriter.writeMessage<NetTurnRelayMessage::Table, NetTurnRelayMessage::Rejected>( rejected ) )
+        if ( _messageWriter.writeMessage<NetTurnRelayMessage::Table, NetTurnRelayRejectedMessage>( rejected ) )
             sendOrQueue( connectionID );
     }
 
-    NetHandleResult TurnRelayServer::receive( NetTurnRelayMessage::Join, const NetMessageContext& context, const TurnJoinBody& body )
+    NetHandleResult TurnRelayServer::receive( NetMessageKey<NetTurnRelayJoinMessage>, const NetMessageContext& context, const TurnJoinBody& body )
     {
         if ( _pHost != nullptr )
             handleJoin( context._connectionID, body );
         return NetHandleResult::Handled;
     }
 
-    NetHandleResult TurnRelayServer::receive( NetTurnRelayMessage::Action, const NetMessageContext& context, const TurnActionBody& body )
+    NetHandleResult TurnRelayServer::receive( NetMessageKey<NetTurnRelayActionMessage>, const NetMessageContext& context, const TurnActionBody& body )
     {
         if ( _pHost != nullptr )
             handleAction( context._connectionID, body );
         return NetHandleResult::Handled;
     }
 
-    NetHandleResult TurnRelayServer::receive( NetTurnRelayMessage::Leave, const NetMessageContext& context, const TurnRoomBody& body )
+    NetHandleResult TurnRelayServer::receive( NetMessageKey<NetTurnRelayLeaveMessage>, const NetMessageContext& context, const TurnRoomBody& body )
     {
         if ( _pHost != nullptr )
             handleLeave( context._connectionID, body );
@@ -596,7 +596,7 @@ namespace sw
         _eventBuffer.clear(); // 떠난 방의 일은 더 알리지 않는다
         _roomID       = 0;
         _bJoinPending = SW_FALSE;
-        if ( body._generation != 0 && _messageWriter.writeMessage<NetTurnRelayMessage::Table, NetTurnRelayMessage::Leave>( body ) )
+        if ( body._generation != 0 && _messageWriter.writeMessage<NetTurnRelayMessage::Table, NetTurnRelayLeaveMessage>( body ) )
             (void)_messageWriter.send( *_pHost, NetSendTarget::connection( 0 ) ); // 못 보내면 서버가 시간이 지난 뒤 방을 되돌린다
     }
 
@@ -623,7 +623,7 @@ namespace sw
         body._token            = _token;
         body._generation       = _generation;
         body._knownActionCount = static_cast<uint32>( _actions.size() );
-        return _messageWriter.writeMessage<NetTurnRelayMessage::Table, NetTurnRelayMessage::Join>( body ) && _messageWriter.send( *_pHost, NetSendTarget::connection( 0 ) ) != 0;
+        return _messageWriter.writeMessage<NetTurnRelayMessage::Table, NetTurnRelayJoinMessage>( body ) && _messageWriter.send( *_pHost, NetSendTarget::connection( 0 ) ) != 0;
     }
 
     uint32 TurnRelayClient::submitAction( const vector<uint8>& buffer )
@@ -639,12 +639,12 @@ namespace sw
         body._generation = _generation;
         body._submitID   = submitID;
         body._action     = buffer;
-        if ( _messageWriter.writeMessage<NetTurnRelayMessage::Table, NetTurnRelayMessage::Action>( body ) )
+        if ( _messageWriter.writeMessage<NetTurnRelayMessage::Table, NetTurnRelayActionMessage>( body ) )
             (void)_messageWriter.send( *_pHost, NetSendTarget::connection( 0 ) ); // 못 보낸 행동은 거절 알림도 오지 않는다 — 예전과 같다
         return submitID;
     }
 
-    NetHandleResult TurnRelayClient::receive( NetTurnRelayMessage::Joined, const NetMessageContext& /*context*/, const TurnJoinedBody& body )
+    NetHandleResult TurnRelayClient::receive( NetMessageKey<NetTurnRelayJoinedMessage>, const NetMessageContext& /*context*/, const TurnJoinedBody& body )
     {
         if ( body._roomID != _roomID )
             return NetHandleResult::Handled; // 다른 방의 알림이다
@@ -661,7 +661,7 @@ namespace sw
         return NetHandleResult::Handled;
     }
 
-    NetHandleResult TurnRelayClient::receive( NetTurnRelayMessage::Started, const NetMessageContext& /*context*/, const TurnStartedBody& body )
+    NetHandleResult TurnRelayClient::receive( NetMessageKey<NetTurnRelayStartedMessage>, const NetMessageContext& /*context*/, const TurnStartedBody& body )
     {
         if ( isCurrentRoom( body._roomID, body._generation ) == false )
             return NetHandleResult::Handled;
@@ -674,7 +674,7 @@ namespace sw
         return NetHandleResult::Handled;
     }
 
-    NetHandleResult TurnRelayClient::receive( NetTurnRelayMessage::Applied, const NetMessageContext& /*context*/, const TurnAppliedBody& body )
+    NetHandleResult TurnRelayClient::receive( NetMessageKey<NetTurnRelayAppliedMessage>, const NetMessageContext& /*context*/, const TurnAppliedBody& body )
     {
         if ( isCurrentRoom( body._roomID, body._generation ) == false )
             return NetHandleResult::Handled;
@@ -691,7 +691,7 @@ namespace sw
         return NetHandleResult::Handled;
     }
 
-    NetHandleResult TurnRelayClient::receive( NetTurnRelayMessage::Rejected, const NetMessageContext& /*context*/, const TurnActionRejectedBody& body )
+    NetHandleResult TurnRelayClient::receive( NetMessageKey<NetTurnRelayRejectedMessage>, const NetMessageContext& /*context*/, const TurnActionRejectedBody& body )
     {
         if ( isCurrentRoom( body._roomID, body._generation ) == false )
             return NetHandleResult::Handled;
@@ -704,7 +704,7 @@ namespace sw
         return NetHandleResult::Handled;
     }
 
-    NetHandleResult TurnRelayClient::receive( NetTurnRelayMessage::Denied, const NetMessageContext& /*context*/, const TurnJoinRejectedBody& body )
+    NetHandleResult TurnRelayClient::receive( NetMessageKey<NetTurnRelayDeniedMessage>, const NetMessageContext& /*context*/, const TurnJoinRejectedBody& body )
     {
         if ( body._roomID != _roomID )
             return NetHandleResult::Handled;
@@ -718,7 +718,7 @@ namespace sw
         return NetHandleResult::Handled;
     }
 
-    NetHandleResult TurnRelayClient::receive( NetTurnRelayMessage::View, const NetMessageContext& /*context*/, const TurnViewBody& body )
+    NetHandleResult TurnRelayClient::receive( NetMessageKey<NetTurnRelayViewMessage>, const NetMessageContext& /*context*/, const TurnViewBody& body )
     {
         if ( isCurrentRoom( body._roomID, body._generation ) == false )
             return NetHandleResult::Handled;
@@ -733,7 +733,7 @@ namespace sw
         return NetHandleResult::Handled;
     }
 
-    NetHandleResult TurnRelayClient::receive( NetTurnRelayMessage::Closed, const NetMessageContext& /*context*/, const TurnRoomBody& body )
+    NetHandleResult TurnRelayClient::receive( NetMessageKey<NetTurnRelayClosedMessage>, const NetMessageContext& /*context*/, const TurnRoomBody& body )
     {
         if ( isCurrentRoom( body._roomID, body._generation ) == false )
             return NetHandleResult::Handled;

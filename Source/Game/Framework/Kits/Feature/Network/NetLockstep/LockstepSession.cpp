@@ -185,7 +185,7 @@ namespace sw
             body._player  = player;
             body._tick    = tick;
             body._input   = pTickInput->_inputs[static_cast<size_t>( player )];
-            if ( _messageWriter.writeMessage<NetLockstepMessage::Table, NetLockstepMessage::Input>( body ) == false )
+            if ( _messageWriter.writeMessage<NetLockstepMessage::Table, NetLockstepInputMessage>( body ) == false )
                 continue; // 받을 때 길이를 봤다 — 여기서 넘치지 않는다
             if ( connectionID == constant::invalid_index::kInt32 )
                 (void)_messageWriter.send( *_pHost, NetSendTarget::peers() );
@@ -220,7 +220,7 @@ namespace sw
         body._player  = _localPlayer;
         body._tick    = tick;
         body._input   = inputs;
-        if ( _pHost != nullptr && _messageWriter.writeMessage<NetLockstepMessage::Table, NetLockstepMessage::Input>( body ) )
+        if ( _pHost != nullptr && _messageWriter.writeMessage<NetLockstepMessage::Table, NetLockstepInputMessage>( body ) )
             (void)_messageWriter.send( *_pHost, NetSendTarget::peers() );
         return true;
     }
@@ -301,7 +301,7 @@ namespace sw
         body._player   = _localPlayer;
         body._tick     = tick;
         body._checksum = checksum;
-        if ( _pHost != nullptr && _messageWriter.writeMessage<NetLockstepMessage::Table, NetLockstepMessage::Checksum>( body ) )
+        if ( _pHost != nullptr && _messageWriter.writeMessage<NetLockstepMessage::Table, NetLockstepChecksumMessage>( body ) )
             (void)_messageWriter.send( *_pHost, NetSendTarget::peers() );
     }
 
@@ -332,11 +332,11 @@ namespace sw
         body._matchID = _matchID;
         body._player  = player;
         body._tick    = tick;
-        if ( _messageWriter.writeMessage<NetLockstepMessage::Table, NetLockstepMessage::Leave>( body ) )
+        if ( _messageWriter.writeMessage<NetLockstepMessage::Table, NetLockstepLeaveMessage>( body ) )
             (void)_messageWriter.send( *_pHost, NetSendTarget::all() );
     }
 
-    NetHandleResult LockstepSession::receive( NetLockstepMessage::Leave, const NetMessageContext& /*context*/, const LockstepLeaveBody& body )
+    NetHandleResult LockstepSession::receive( NetMessageKey<NetLockstepLeaveMessage>, const NetMessageContext& /*context*/, const LockstepLeaveBody& body )
     {
         const int32  player = body._player;
         const uint32 tick   = body._tick;
@@ -348,7 +348,7 @@ namespace sw
         return NetHandleResult::Handled;
     }
 
-    NetHandleResult LockstepSession::receive( NetLockstepMessage::Input, const NetMessageContext& context, const LockstepInputBody& body )
+    NetHandleResult LockstepSession::receive( NetMessageKey<NetLockstepInputMessage>, const NetMessageContext& context, const LockstepInputBody& body )
     {
         const int32  player       = body._player;
         const uint32 tick         = body._tick;
@@ -372,7 +372,7 @@ namespace sw
         return NetHandleResult::Handled;
     }
 
-    NetHandleResult LockstepSession::receive( NetLockstepMessage::Checksum, const NetMessageContext& context, const LockstepChecksumBody& body )
+    NetHandleResult LockstepSession::receive( NetMessageKey<NetLockstepChecksumMessage>, const NetMessageContext& context, const LockstepChecksumBody& body )
     {
         const int32 player       = body._player;
         const bool  bServer      = _pHost != nullptr && _pHost->isServer();

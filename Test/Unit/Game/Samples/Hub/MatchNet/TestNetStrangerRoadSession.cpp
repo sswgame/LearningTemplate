@@ -14,18 +14,18 @@ using namespace sw;
 SW_TEST_CASE( NetStrangerRoadSessionTest, BodiesAreStrict )
 {
     SW_EXPECT_LOG( "Net.MessageBodyOutOfRange" );
-    test::NetBodyTestUtil::expectStrict<NetStrangerRoadMessage::Ping>( StrangerPingBody{} );
+    test::NetBodyTestUtil::expectStrict<NetStrangerRoadMessage::Table::MessageOf<NetStrangerRoadPingMessage>>( StrangerPingBody{} );
     StrangerPartnerView view;
     view._myEnergy      = 1000000;
     view._partnerEnergy = 40;
     view._pingCount     = 3;
     view._bPaired       = true;
-    test::NetBodyTestUtil::expectStrict<NetStrangerRoadMessage::State>( view );
+    test::NetBodyTestUtil::expectStrict<NetStrangerRoadMessage::Table::MessageOf<NetStrangerRoadStateMessage>>( view );
 
     view._myEnergy = 1000001;
-    test::NetBodyTestUtil::expectWriteRefused<NetStrangerRoadMessage::State>( view );
+    test::NetBodyTestUtil::expectWriteRefused<NetStrangerRoadMessage::Table::MessageOf<NetStrangerRoadStateMessage>>( view );
     view._myEnergy = -1;
-    test::NetBodyTestUtil::expectWriteRefused<NetStrangerRoadMessage::State>( view );
+    test::NetBodyTestUtil::expectWriteRefused<NetStrangerRoadMessage::Table::MessageOf<NetStrangerRoadStateMessage>>( view );
 }
 
 SW_TEST_FILE_END()

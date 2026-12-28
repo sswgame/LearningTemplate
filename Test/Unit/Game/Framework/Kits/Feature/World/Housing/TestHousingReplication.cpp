@@ -399,12 +399,12 @@ SW_TEST_CASE( HousingReplicationTest, ServerChecksReachRateAndRawValues )
         };
         BitWriter farPlace;
         writeEdit( farPlace, static_cast<uint32>( HousingEditOp::Place ), 1.0e9f );
-        test::NetBodyTestUtil::expectReadRefused<NetHousingMessage::Edit>( farPlace );
+        test::NetBodyTestUtil::expectReadRefused<NetHousingMessage::Table::MessageOf<NetHousingEditMessage>>( farPlace );
         BitWriter unknownOp;
         writeEdit( unknownOp, static_cast<uint32>( HousingEditOp::Count ), 0.5f );
-        test::NetBodyTestUtil::expectReadRefused<NetHousingMessage::Edit>( unknownOp );
+        test::NetBodyTestUtil::expectReadRefused<NetHousingMessage::Table::MessageOf<NetHousingEditMessage>>( unknownOp );
         NetMessageWriter writer;
-        BitWriter&       message = writer.begin( NetHousingMessage::kEdit );
+        BitWriter&       message = writer.begin( NetHousingMessage::Table::getTypeOf<NetHousingEditMessage>() );
         message.writeBits( 0, 8 ); // 월드 세대
         writeEdit( message, static_cast<uint32>( HousingEditOp::Place ), 1.0e9f );
         SW_EXPECT_TRUE( fixture._server.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ).data(), writer.getByteCount(), NetChannelType::ReliableOrdered ) == NetHandleResult::Malformed );
@@ -664,7 +664,7 @@ SW_TEST_CASE( HousingReplicationTest, BodyMessagesRejectUnknownValuesAndTruncati
     NetMessageWriter         writer;
 
     // 판정 — 결과 열거자 자리에 등록 밖 값을 꾸민다(요청 번호 · 부지 해시 뒤 8 비트 0xFF).
-    BitWriter& badReply = writer.begin( NetHousingMessage::kReply );
+    BitWriter& badReply = writer.begin( NetHousingMessage::Table::getTypeOf<NetHousingReplyMessage>() );
     badReply.writeBits( 0, 8 ); // 월드 세대
     badReply.writeVarUint( 1u );
     badReply.writeVarUint( 7u );
@@ -678,11 +678,11 @@ SW_TEST_CASE( HousingReplicationTest, BodyMessagesRejectUnknownValuesAndTruncati
     chunk._totalSize = 4;
     chunk._offset    = 2;
     chunk._chunk     = vector<uint8>{ 1, 2, 3 }; // 2 + 3 > 4 — 전체 밖이다
-    SW_REQUIRE_TRUE( ( writer.writeMessage<NetHousingMessage::Table, NetHousingMessage::PlotSnapshot>( chunk ) ) );
+    SW_REQUIRE_TRUE( ( writer.writeMessage<NetHousingMessage::Table, NetHousingPlotSnapshotMessage>( chunk ) ) );
     SW_EXPECT_TRUE( client.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ).data(), writer.getByteCount(), NetChannelType::ReliableOrdered ) == NetHandleResult::Malformed );
 
     chunk._offset = 0;
-    SW_REQUIRE_TRUE( ( writer.writeMessage<NetHousingMessage::Table, NetHousingMessage::PlotSnapshot>( chunk ) ) );
+    SW_REQUIRE_TRUE( ( writer.writeMessage<NetHousingMessage::Table, NetHousingPlotSnapshotMessage>( chunk ) ) );
     const vector<uint8> truncatedBytes( NetMessageWriterTestAccess::getBytes( writer ).begin(), NetMessageWriterTestAccess::getBytes( writer ).end() - 1 );
     SW_EXPECT_TRUE( client.handleMessage( 0, truncatedBytes.data(), static_cast<int32>( truncatedBytes.size() ), NetChannelType::ReliableOrdered ) == NetHandleResult::Malformed );
 }
@@ -695,18 +695,18 @@ SW_TEST_CASE( HousingReplicationTest, BodiesAreStrict )
     SW_EXPECT_LOG( "Net.MessageBodyOutOfRange" );
     using Bodies = test::NetBodyTestUtil;
     const HousingTransformNetState transform{ float2{ 1.5f, -2.0f }, 1, 0.5f };
-    Bodies::expectStrict<NetHousingMessage::Edit>( HousingEditBody{} );
-    Bodies::expectStrict<NetHousingMessage::Edit>( HousingEditBody{ 1u, 7u, HousingEditOp::Visit, 300u, 4u, transform, HousingPlacementMode::Free } );
-    Bodies::expectStrict<NetHousingMessage::PlotDelta>( HousingPlotDeltaBody{} );
-    Bodies::expectStrict<NetHousingMessage::PlotDelta>(
+    Bodies::expectStrict<NetHousingMessage::Table::MessageOf<NetHousingEditMessage>>( HousingEditBody{} );
+    Bodies::expectStrict<NetHousingMessage::Table::MessageOf<NetHousingEditMessage>>( HousingEditBody{ 1u, 7u, HousingEditOp::Visit, 300u, 4u, transform, HousingPlacementMode::Free } );
+    Bodies::expectStrict<NetHousingMessage::Table::MessageOf<NetHousingPlotDeltaMessage>>( HousingPlotDeltaBody{} );
+    Bodies::expectStrict<NetHousingMessage::Table::MessageOf<NetHousingPlotDeltaMessage>>(
         HousingPlotDeltaBody{ 7u, HousingPlotOwner::Other, -5, 9u, { 1u, 300u }, { HousingDeltaPlacement{ 2u, 300u, 1, true, transform }, HousingDeltaPlacement{ 3u, 1u, 0, false, transform } } } );
 
     HousingPlotDeltaBody tooMany;
     tooMany._removedIDs.resize( static_cast<size_t>( NetHousingMessage::kMaxDeltaEntries ) + 1u );
-    Bodies::expectWriteRefused<NetHousingMessage::PlotDelta>( tooMany );
+    Bodies::expectWriteRefused<NetHousingMessage::Table::MessageOf<NetHousingPlotDeltaMessage>>( tooMany );
     HousingEditBody farEdit;
     farEdit._transform._position = float2{ 0.0f, 100001.0f };
-    Bodies::expectWriteRefused<NetHousingMessage::Edit>( farEdit );
+    Bodies::expectWriteRefused<NetHousingMessage::Table::MessageOf<NetHousingEditMessage>>( farEdit );
 
     const auto writeDelta = []( BitWriter& delta, uint32 owner, uint32 removedCount )
     {
@@ -720,10 +720,10 @@ SW_TEST_CASE( HousingReplicationTest, BodiesAreStrict )
     };
     BitWriter unknownOwner;
     writeDelta( unknownOwner, static_cast<uint32>( HousingPlotOwner::Count ), 0u );
-    Bodies::expectReadRefused<NetHousingMessage::PlotDelta>( unknownOwner );
+    Bodies::expectReadRefused<NetHousingMessage::Table::MessageOf<NetHousingPlotDeltaMessage>>( unknownOwner );
     BitWriter hugeCount;
     writeDelta( hugeCount, static_cast<uint32>( HousingPlotOwner::Self ), static_cast<uint32>( NetHousingMessage::kMaxDeltaEntries ) + 1u );
-    Bodies::expectReadRefused<NetHousingMessage::PlotDelta>( hugeCount );
+    Bodies::expectReadRefused<NetHousingMessage::Table::MessageOf<NetHousingPlotDeltaMessage>>( hugeCount );
 }
 
 /**

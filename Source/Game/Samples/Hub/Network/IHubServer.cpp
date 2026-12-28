@@ -186,7 +186,7 @@ namespace sw
         return true;
     }
 
-    NetHandleResult HubClientLink::BagUpdates::receive( HubBagMessage::Update, const NetMessageContext& /*context*/, const HubBagBody& body )
+    NetHandleResult HubClientLink::BagUpdates::receive( NetMessageKey<HubBagUpdateMessage>, const NetMessageContext& /*context*/, const HubBagBody& body )
     {
         CharacterEquipmentComponent* const pBag = _owner._bag.get();
         if ( pBag == nullptr )

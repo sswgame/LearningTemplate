@@ -224,7 +224,7 @@ SW_TEST_CASE( DestructionReplicationTest, BodyMessagesRejectTruncatedAndTrailing
     hash._eventCount = 3;
     hash._hash       = 0x0123456789ABCDEFull;
     NetMessageWriter writer;
-    SW_REQUIRE_TRUE( ( writer.writeMessage<NetDestructionMessage::Table, NetDestructionMessage::Hash>( hash ) ) );
+    SW_REQUIRE_TRUE( ( writer.writeMessage<NetDestructionMessage::Table, NetDestructionHashMessage>( hash ) ) );
     const vector<uint8> exactBytes = NetMessageWriterTestAccess::getBytes( writer );
     SW_EXPECT_TRUE( NetHandleResult::Handled == client.handleMessage( 0, exactBytes ) );
 
@@ -236,13 +236,13 @@ SW_TEST_CASE( DestructionReplicationTest, BodyMessagesRejectTruncatedAndTrailing
 
     DestructionSnapshotBody snapshot; // 바이트가 없다 — 서버가 보낼 상태가 없다는 답이다
     snapshot._netID = 42;
-    SW_REQUIRE_TRUE( ( writer.writeMessage<NetDestructionMessage::Table, NetDestructionMessage::Snapshot>( snapshot ) ) );
+    SW_REQUIRE_TRUE( ( writer.writeMessage<NetDestructionMessage::Table, NetDestructionSnapshotMessage>( snapshot ) ) );
     SW_EXPECT_TRUE( NetHandleResult::Handled == client.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
 
     // 클라이언트는 스냅숏 요청(클라이언트 → 서버)을 맡지 않는다.
     DestructionSnapshotRequestBody request;
     request._netID = 42;
-    SW_REQUIRE_TRUE( ( writer.writeMessage<NetDestructionMessage::Table, NetDestructionMessage::SnapshotRequest>( request ) ) );
+    SW_REQUIRE_TRUE( ( writer.writeMessage<NetDestructionMessage::Table, NetDestructionSnapshotRequestMessage>( request ) ) );
     SW_EXPECT_TRUE( NetHandleResult::NotMine == client.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
 }
 
@@ -256,14 +256,14 @@ SW_TEST_CASE( DestructionReplicationTest, PoseMessagesRejectTrailingBytesAndNonU
     DestructionPoseBody          body;
     body._netID    = 42; // 등록 없음
     body._rests = { DestructionRestPose{ 5u, {} } };
-    SW_REQUIRE_TRUE( ( writer.writeMessage<NetDestructionMessage::Table, NetDestructionMessage::Pose>( body, NetChannelType::Unreliable ) ) );
+    SW_REQUIRE_TRUE( ( writer.writeMessage<NetDestructionMessage::Table, NetDestructionPoseMessage>( body, NetChannelType::Unreliable ) ) );
     SW_EXPECT_TRUE( NetHandleResult::Handled == client.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
     vector<uint8> trailingBytes = NetMessageWriterTestAccess::getBytes( writer );
     trailingBytes.push_back( 0xFF );
     SW_EXPECT_TRUE( NetHandleResult::Malformed == client.handleMessage( 0, trailingBytes ) );
 
     body._rests.push_back( DestructionRestPose{ 6u, { float3{}, quaternion{ 0.0f, 0.0f, 0.0f, 0.5f } } } );
-    SW_REQUIRE_TRUE( ( writer.writeMessage<NetDestructionMessage::Table, NetDestructionMessage::Pose>( body, NetChannelType::Unreliable ) ) );
+    SW_REQUIRE_TRUE( ( writer.writeMessage<NetDestructionMessage::Table, NetDestructionPoseMessage>( body, NetChannelType::Unreliable ) ) );
     SW_EXPECT_TRUE( NetHandleResult::Malformed == client.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
 }
 
@@ -283,7 +283,7 @@ SW_TEST_CASE( DestructionReplicationTest, ClientBuffersAreCapped )
     for ( uint32 index = 0; index < DestructionReplicationClient::kMaxHashCheckCount + 12; ++index )
     {
         hash._eventCount = index + 100; // 아직 오지 않은 사건 수 — 비교가 줄에서 기다린다
-        SW_REQUIRE_TRUE( ( writer.writeMessage<NetDestructionMessage::Table, NetDestructionMessage::Hash>( hash ) ) );
+        SW_REQUIRE_TRUE( ( writer.writeMessage<NetDestructionMessage::Table, NetDestructionHashMessage>( hash ) ) );
         SW_EXPECT_TRUE( NetHandleResult::Handled == client.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
     }
     SW_EXPECT_EQUAL( uint32{ 12 }, client.getStats()._overflowCount );
@@ -291,7 +291,7 @@ SW_TEST_CASE( DestructionReplicationTest, ClientBuffersAreCapped )
     // 0 번을 잃은 채 1 번부터 오는 사건은 앞선 사건으로 쌓인다 — 상한을 넘는 사건에서 다 버리고 스냅숏을 기다린다.
     for ( uint32 index = 1; index <= DestructionReplicationClient::kMaxFutureEventCount + 1; ++index )
     {
-        SW_REQUIRE_TRUE( ( writer.writeMessage<NetDestructionMessage::Table, NetDestructionMessage::Event>( DestructionEventBody{ 42u, 3u, index, {}, {} } ) ) );
+        SW_REQUIRE_TRUE( ( writer.writeMessage<NetDestructionMessage::Table, NetDestructionEventMessage>( DestructionEventBody{ 42u, 3u, index, {}, {} } ) ) );
         SW_EXPECT_TRUE( NetHandleResult::Handled == client.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
     }
     SW_EXPECT_EQUAL( uint32{ 12 } + static_cast<uint32>( DestructionReplicationClient::kMaxFutureEventCount ) + 1, client.getStats()._overflowCount );
@@ -349,7 +349,7 @@ SW_TEST_CASE( DestructionReplicationTest, RepeatedSnapshotRequestWaitsOutTheInte
     DestructionSnapshotRequestBody request;
     request._netID = kNetID;
     NetMessageWriter writer;
-    SW_REQUIRE_TRUE( ( writer.writeMessage<NetDestructionMessage::Table, NetDestructionMessage::SnapshotRequest>( request ) ) );
+    SW_REQUIRE_TRUE( ( writer.writeMessage<NetDestructionMessage::Table, NetDestructionSnapshotRequestMessage>( request ) ) );
     SW_EXPECT_TRUE( NetHandleResult::Handled == server.handleMessage( kConnectionID, NetMessageWriterTestAccess::getBytes( writer ) ) );
     step( firstTick + 1 );
     step( firstTick + intervalTicks - 1 );
@@ -378,7 +378,7 @@ SW_TEST_CASE( DestructionReplicationTest, UnservableSnapshotRequestIsAnswered )
         // 0 번을 잃은 채 1 번부터 오는 사건이 상한을 넘으면 스냅숏을 묻는다.
         for ( uint32 index = 1; index <= DestructionReplicationClient::kMaxFutureEventCount + 1; ++index )
         {
-            SW_REQUIRE_TRUE( ( writer.writeMessage<NetDestructionMessage::Table, NetDestructionMessage::Event>( DestructionEventBody{ 42u, 3u, index, {}, {} } ) ) );
+            SW_REQUIRE_TRUE( ( writer.writeMessage<NetDestructionMessage::Table, NetDestructionEventMessage>( DestructionEventBody{ 42u, 3u, index, {}, {} } ) ) );
             SW_EXPECT_TRUE( NetHandleResult::Handled == client.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
         }
     };
@@ -395,7 +395,7 @@ SW_TEST_CASE( DestructionReplicationTest, UnservableSnapshotRequestIsAnswered )
     server.initialize( &peers, &serverManager, DestructionReplicationDesc{} );
     DestructionSnapshotRequestBody request;
     request._netID = 42; // 서버에 등록하지 않은 오브젝트
-    SW_REQUIRE_TRUE( ( writer.writeMessage<NetDestructionMessage::Table, NetDestructionMessage::SnapshotRequest>( request ) ) );
+    SW_REQUIRE_TRUE( ( writer.writeMessage<NetDestructionMessage::Table, NetDestructionSnapshotRequestMessage>( request ) ) );
     SW_EXPECT_TRUE( NetHandleResult::Handled == server.handleMessage( kConnectionID, NetMessageWriterTestAccess::getBytes( writer ) ) );
     const vector<test::FakeNetPeers::Sent> sentList = peers.takeSent();
     SW_REQUIRE_EQUAL( size_t{ 1 }, sentList.size() );

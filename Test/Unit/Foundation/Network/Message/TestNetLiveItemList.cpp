@@ -17,9 +17,9 @@ namespace
 {
     struct LiveTestMessage
     {
-        using Start = test::NetNumberMessageDesc<0, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered>;
-        using End   = test::NetNumberMessageDesc<1, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered>;
-        using Table = NetWorldMessageTable<NetMessageRange::kGame, Start, End>;
+        using Table = NetWorldMessageTable<NetMessageRange::kGame,
+                                           test::NetNumberMessageDesc<struct LiveTestStartMessage, 0, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered>,
+                                           test::NetNumberMessageDesc<struct LiveTestEndMessage, 1, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered>>;
     };
 
     /** @brief 받은 메시지 하나입니다(시작이면 true, 항목 번호). */
@@ -47,20 +47,20 @@ namespace
             { return VectorUtil::contains( _playingList, item ); },
                 [this]( uint32 item )
             {
-                if ( _writer.writeMessage<LiveTestMessage::Table, LiveTestMessage::End>( test::NetNumberBody{ item } ) )
+                if ( _writer.writeMessage<LiveTestMessage::Table, LiveTestEndMessage>( test::NetNumberBody{ item } ) )
                     (void)_writer.send( _peers, NetSendTarget::all() );
             },
                 [this]( uint32 item )
             {
                 if ( item == _skipJoinItem )
                     return false;
-                return _writer.writeMessage<LiveTestMessage::Table, LiveTestMessage::Start>( test::NetNumberBody{ item } );
+                return _writer.writeMessage<LiveTestMessage::Table, LiveTestStartMessage>( test::NetNumberBody{ item } );
             },
                 [this]()
             {
                 for ( const uint32 item : _newList )
                 {
-                    if ( _writer.writeMessage<LiveTestMessage::Table, LiveTestMessage::Start>( test::NetNumberBody{ item } ) )
+                    if ( _writer.writeMessage<LiveTestMessage::Table, LiveTestStartMessage>( test::NetNumberBody{ item } ) )
                         (void)_writer.send( _peers, NetSendTarget::all() );
                     _live.add( item );
                     _playingList.push_back( item );
@@ -81,7 +81,7 @@ namespace
                 const uint32 type = reader.readBits( 8 );
                 (void)reader.readBits( 8 ); // 월드 세대
                 LiveTestReceived received;
-                received._bStart = type == LiveTestMessage::Table::getTypeOf<LiveTestMessage::Start>() ? SW_TRUE : SW_FALSE;
+                received._bStart = type == LiveTestMessage::Table::getTypeOf<LiveTestStartMessage>() ? SW_TRUE : SW_FALSE;
                 received._item   = reader.readVarUint();
                 receivedList.push_back( received );
             }

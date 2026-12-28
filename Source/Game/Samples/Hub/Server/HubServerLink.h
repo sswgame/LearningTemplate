@@ -141,7 +141,7 @@ namespace sw
         };
 
         /** @brief 허브 월드에 들어온 연결을 받는 처리기입니다. 월드 범위 표의 처리기는 연결 사건을 받지 못해 `NetEvents` 와 따로 둔다. 가방 메시지는 보내기만 한다. */
-        class BagEvents final : public NetTableHandler<BagEvents, HubBagMessage::Table>
+        class BagEvents final : public NetTableHandler<BagEvents, HubBagMessage::Table, NetMessageDirection::ToServer>
         {
         public:
             explicit BagEvents( HubServerLink& owner )

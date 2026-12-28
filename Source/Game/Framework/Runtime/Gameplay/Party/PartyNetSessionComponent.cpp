@@ -81,7 +81,7 @@ namespace sw
         _sentMarks.clear();
     }
 
-    NetHandleResult PartyReplicationServer::receive( PartyNetMessage::MarkRequest, const NetMessageContext& context, const PartyNetMark& body )
+    NetHandleResult PartyReplicationServer::receive( NetMessageKey<PartyNetMarkRequestMessage>, const NetMessageContext& context, const PartyNetMark& body )
     {
         Event event;
         event._mark         = body;
@@ -92,7 +92,7 @@ namespace sw
         return NetHandleResult::Handled;
     }
 
-    NetHandleResult PartyReplicationServer::receive( PartyNetMessage::Command, const NetMessageContext& context, const PartyNetCommand& body )
+    NetHandleResult PartyReplicationServer::receive( NetMessageKey<PartyNetCommandMessage>, const NetMessageContext& context, const PartyNetCommand& body )
     {
         Event event;
         event._command      = body;
@@ -201,7 +201,7 @@ namespace sw
         {
             if ( group.findSeatOf( connectionID ).has_value() == false )
                 continue;
-            if ( _writer.writeMessage<PartyNetMessage::Table, PartyNetMessage::MarkState>( markBody ) )
+            if ( _writer.writeMessage<PartyNetMessage::Table, PartyNetMarkStateMessage>( markBody ) )
                 (void)_writer.send( *_pPeers, NetSendTarget::connection( connectionID ) );
         }
         _sentMarks = std::move( marks );
@@ -219,7 +219,7 @@ namespace sw
         for ( const int32 connectionID : targets )
         {
             stateBody._ownSeat = group.findSeatOf( connectionID ).value_or( 0 );
-            if ( _writer.writeMessage<PartyNetMessage::Table, PartyNetMessage::State>( stateBody ) )
+            if ( _writer.writeMessage<PartyNetMessage::Table, PartyNetStateMessage>( stateBody ) )
                 (void)_writer.send( *_pPeers, NetSendTarget::connection( connectionID ) );
         }
         _sentList = std::move( stateBody._seats );
@@ -239,7 +239,7 @@ namespace sw
     {
     }
 
-    NetHandleResult PartyReplicationClient::receive( PartyNetMessage::MarkState, const NetMessageContext& /*context*/, const PartyMarkStateBody& body )
+    NetHandleResult PartyReplicationClient::receive( NetMessageKey<PartyNetMarkStateMessage>, const NetMessageContext& /*context*/, const PartyMarkStateBody& body )
     {
         _marks      = body._marks;
         _bFreshMark = SW_TRUE;
@@ -255,7 +255,7 @@ namespace sw
         _marks.clear();
     }
 
-    NetHandleResult PartyReplicationClient::receive( PartyNetMessage::State, const NetMessageContext& /*context*/, const PartyStateBody& body )
+    NetHandleResult PartyReplicationClient::receive( NetMessageKey<PartyNetStateMessage>, const NetMessageContext& /*context*/, const PartyStateBody& body )
     {
         if ( body._ownSeat >= CoopGroupComponent::kMaxSeat )
             return NetHandleResult::Malformed;
@@ -322,7 +322,7 @@ namespace sw
         group.takeOutgoingMarks( _outgoingMarks );
         for ( const CoopPing& mark : _outgoingMarks )
         {
-            if ( _writer.writeMessage<PartyNetMessage::Table, PartyNetMessage::MarkRequest>( PartyNetSessionComponentInternal::makeNetMark( mark, *pManager ) ) )
+            if ( _writer.writeMessage<PartyNetMessage::Table, PartyNetMarkRequestMessage>( PartyNetSessionComponentInternal::makeNetMark( mark, *pManager ) ) )
                 (void)_writer.send( *_pPeers, NetSendTarget::connection( 0 ) );
         }
         for ( const PartyCommand& command : _commands )
@@ -334,7 +334,7 @@ namespace sw
             body._bValue     = command._bValue;
             body._memberName = string( command._memberID.view() );
             body._point      = command._point;
-            if ( _writer.writeMessage<PartyNetMessage::Table, PartyNetMessage::Command>( body ) )
+            if ( _writer.writeMessage<PartyNetMessage::Table, PartyNetCommandMessage>( body ) )
                 (void)_writer.send( *_pPeers, NetSendTarget::connection( 0 ) ); // 끊겼으면 보낼 곳이 없다
         }
     }

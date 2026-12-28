@@ -103,7 +103,7 @@ namespace sw
         if ( _pPeers == nullptr || bNothingToSend )
             return;
         // 실을 수 없는 값(유한하지 않은 자리)이면 오류 로그가 남고 이번 목록은 나가지 않는다 — 매 갱신 되풀이하지 않고 목록이 바뀔 때 다시 쓴다
-        const bool bWritten = _writer.writeMessage<MinigameNetMessage::Table, MinigameNetMessage::State>( MinigameStateBody{ _entries } );
+        const bool bWritten = _writer.writeMessage<MinigameNetMessage::Table, MinigameNetStateMessage>( MinigameStateBody{ _entries } );
         if ( bWritten && _bChanged == SW_TRUE )
         {
             (void)_writer.send( *_pPeers, NetSendTarget::all() ); // 방금 들어온 연결도 월드 안이라 함께 받는다
@@ -119,7 +119,7 @@ namespace sw
         _joining.clear();
     }
 
-    NetHandleResult MinigameReplicationServer::receive( MinigameNetMessage::Ready, const NetMessageContext& context, const MinigameReadyBody& body )
+    NetHandleResult MinigameReplicationServer::receive( NetMessageKey<MinigameNetReadyMessage>, const NetMessageContext& context, const MinigameReadyBody& body )
     {
         // 기다리던 연결의 답만 센다 — 모르는 번호(이미 나온 하위 레벨) · 두 번째 답은 할 일이 없다.
         const optional<size_t> index = VectorUtil::findIndexBy<&MinigameNetEntry::_entryID>( _entries, body._entryID );

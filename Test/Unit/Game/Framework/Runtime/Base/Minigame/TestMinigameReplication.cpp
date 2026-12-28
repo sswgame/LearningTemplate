@@ -21,11 +21,11 @@ namespace
         static constexpr MonotonicNanoseconds kDeadline{ 1000 };
 
         /** @brief 본문 앞에 종류 · 월드 세대를 붙입니다. */
-        template <typename TMessage>
-        static vector<uint8> makeMessage( const typename TMessage::Body& body )
+        template <typename TKey>
+        static vector<uint8> makeMessage( const typename MinigameNetMessage::Table::MessageOf<TKey>::Body& body )
         {
-            vector<uint8>       bytes{ MinigameNetMessage::Table::getTypeOf<TMessage>(), uint8{ 0 } };
-            const vector<uint8> bodyBytes = test::NetBodyTestUtil::write<TMessage>( body );
+            vector<uint8>       bytes{ MinigameNetMessage::Table::getTypeOf<TKey>(), uint8{ 0 } };
+            const vector<uint8> bodyBytes = test::NetBodyTestUtil::write<MinigameNetMessage::Table::MessageOf<TKey>>( body );
             bytes.insert( bytes.end(), bodyBytes.begin(), bodyBytes.end() );
             return bytes;
         }
@@ -38,7 +38,7 @@ namespace
 
         static NetHandleResult sendReady( MinigameReplicationServer& server, int32 connectionID, uint32 entryID, bool bLoaded )
         {
-            return server.handleMessage( connectionID, makeMessage<MinigameNetMessage::Ready>( MinigameReadyBody{ entryID, bLoaded } ) );
+            return server.handleMessage( connectionID, makeMessage<MinigameNetReadyMessage>( MinigameReadyBody{ entryID, bLoaded } ) );
         }
 
         static MinigameNetEntry makeEntry( string_view name, uint32 entryID, float32 x )
@@ -49,7 +49,7 @@ namespace
         /** @brief 항목 하나짜리 목록을 받게 합니다. */
         static NetHandleResult receiveState( MinigameReplicationClient& client, string_view name, uint32 entryID )
         {
-            return client.handleMessage( 0, makeMessage<MinigameNetMessage::State>( MinigameStateBody{ { makeEntry( name, entryID, 4.0f ) } } ) );
+            return client.handleMessage( 0, makeMessage<MinigameNetStateMessage>( MinigameStateBody{ { makeEntry( name, entryID, 4.0f ) } } ) );
         }
     };
     using Util = MinigameReplicationTestUtil;
@@ -166,7 +166,7 @@ SW_TEST_CASE( MinigameReplicationTest, HostileListIsRefused )
     }
     SW_EXPECT_TRUE( Util::receiveState( client, "cardtable", 0 ) == NetHandleResult::Malformed );
     const MinigameStateBody twice{ { Util::makeEntry( "cardtable", 2, 0.0f ), Util::makeEntry( "themepark", 2, 0.0f ) } };
-    SW_EXPECT_TRUE( client.handleMessage( 0, Util::makeMessage<MinigameNetMessage::State>( twice ) ) == NetHandleResult::Malformed );
+    SW_EXPECT_TRUE( client.handleMessage( 0, Util::makeMessage<MinigameNetStateMessage>( twice ) ) == NetHandleResult::Malformed );
     SW_REQUIRE_EQUAL( size_t( 1 ), client.getEntries().size() );
     SW_EXPECT_EQUAL( 1u, client.getEntries()[0]._entryID );
 
@@ -181,15 +181,15 @@ SW_TEST_CASE( MinigameReplicationTest, BodiesAreStrict )
 {
     SW_EXPECT_LOG( "Net.MessageBodyOutOfRange" );
     using Bodies = test::NetBodyTestUtil;
-    Bodies::expectStrict<MinigameNetMessage::Ready>( MinigameReadyBody{ 300u, true } );
-    Bodies::expectStrict<MinigameNetMessage::State>( MinigameStateBody{} );
-    Bodies::expectStrict<MinigameNetMessage::State>( MinigameStateBody{ { Util::makeEntry( "cardtable", 1, 1.0f ), Util::makeEntry( "themepark", 2, -1.0f ) } } );
+    Bodies::expectStrict<MinigameNetMessage::Table::MessageOf<MinigameNetReadyMessage>>( MinigameReadyBody{ 300u, true } );
+    Bodies::expectStrict<MinigameNetMessage::Table::MessageOf<MinigameNetStateMessage>>( MinigameStateBody{} );
+    Bodies::expectStrict<MinigameNetMessage::Table::MessageOf<MinigameNetStateMessage>>( MinigameStateBody{ { Util::makeEntry( "cardtable", 1, 1.0f ), Util::makeEntry( "themepark", 2, -1.0f ) } } );
     MinigameStateBody tooMany;
     tooMany._entries.resize( MinigameNetMessage::kMaxEntry + 1u );
-    Bodies::expectWriteRefused<MinigameNetMessage::State>( tooMany );
+    Bodies::expectWriteRefused<MinigameNetMessage::Table::MessageOf<MinigameNetStateMessage>>( tooMany );
     const string longName( static_cast<size_t>( MinigameNetMessage::kMaxNameLength ) + 1u, 'a' );
-    Bodies::expectWriteRefused<MinigameNetMessage::State>( MinigameStateBody{ { Util::makeEntry( longName, 1, 0.0f ) } } );
-    Bodies::expectWriteRefused<MinigameNetMessage::State>( MinigameStateBody{ { Util::makeEntry( "cardtable", 1, std::numeric_limits<float32>::infinity() ) } } );
+    Bodies::expectWriteRefused<MinigameNetMessage::Table::MessageOf<MinigameNetStateMessage>>( MinigameStateBody{ { Util::makeEntry( longName, 1, 0.0f ) } } );
+    Bodies::expectWriteRefused<MinigameNetMessage::Table::MessageOf<MinigameNetStateMessage>>( MinigameStateBody{ { Util::makeEntry( "cardtable", 1, std::numeric_limits<float32>::infinity() ) } } );
 }
 
 SW_TEST_FILE_END()

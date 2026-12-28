@@ -32,7 +32,7 @@ namespace sw
     /** @brief 가방 메시지 표입니다. 월드 범위라 허브 씬에 들어온 연결에만 간다. */
     struct HubBagMessage
     {
-        using Update = NetMessageBodyDesc<0, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, HubBagBody>;
-        using Table  = NetWorldMessageTable<HubNetMessageRange::kHubBag, Update>;
+        using Table = NetWorldMessageTable<HubNetMessageRange::kHubBag,
+                                           NetMessageBodyDesc<struct HubBagUpdateMessage, 0, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, HubBagBody>>;
     };
 } // namespace sw

@@ -33,7 +33,7 @@ namespace
         context._connectionID = connectionID;
         BossRaidMemberInput input;
         input._skill = skill;
-        SW_EXPECT_TRUE( link.receive( HubMatchNetMessage::RaidInput{}, context, input ) == NetHandleResult::Handled );
+        SW_EXPECT_TRUE( link.receive( NetMessageKey<HubMatchNetRaidInputMessage>{}, context, input ) == NetHandleResult::Handled );
     }
 } // namespace
 
@@ -48,18 +48,18 @@ SW_TEST_CASE( HubMatchNetSessionTest, ZoneBodyIsStrict )
     state._center     = float2{ 450.0f, 512.5f };
     state._radius     = 100.0f;
     state._nextRadius = 50.0f;
-    Util::expectStrict<HubMatchNetMessage::Zone>( state );
+    Util::expectStrict<HubMatchNetMessage::Table::MessageOf<HubMatchNetZoneMessage>>( state );
 
     SW_EXPECT_LOG( "Net.MessageBodyOutOfRange" );
     BattleRoyaleZoneState negative = state;
     negative._radius               = -1.0f;
-    Util::expectWriteRefused<HubMatchNetMessage::Zone>( negative );
+    Util::expectWriteRefused<HubMatchNetMessage::Table::MessageOf<HubMatchNetZoneMessage>>( negative );
     BattleRoyaleZoneState late = state;
     late._phaseIndex           = 2000;
-    Util::expectWriteRefused<HubMatchNetMessage::Zone>( late );
+    Util::expectWriteRefused<HubMatchNetMessage::Table::MessageOf<HubMatchNetZoneMessage>>( late );
     BattleRoyaleZoneState nowhere = state;
     nowhere._center._x            = std::numeric_limits<float32>::infinity();
-    Util::expectWriteRefused<HubMatchNetMessage::Zone>( nowhere );
+    Util::expectWriteRefused<HubMatchNetMessage::Table::MessageOf<HubMatchNetZoneMessage>>( nowhere );
 }
 
 /** @brief [HubMatchNetSessionTest] 원격 연결은 호스트(0)를 뺀 빈 공격대원을 차례로 맡고, 조작은 보낸 연결의 공격대원에만 실린다. 자리가 없는 연결의 조작은 버린다 */
@@ -168,7 +168,7 @@ SW_TEST_CASE( HubMatchNetSessionTest, SeaInputKeepsItsConnection )
     for ( const int32 connectionID : { 0, 1 } )
     {
         context._connectionID = connectionID;
-        SW_EXPECT_TRUE( link.receive( HubMatchNetMessage::SeaInput{}, context, input ) == NetHandleResult::Handled );
+        SW_EXPECT_TRUE( link.receive( NetMessageKey<HubMatchNetSeaInputMessage>{}, context, input ) == NetHandleResult::Handled );
     }
     link.onPeerLeftWorld( 0 );
     vector<HubSeaCrewInput> inputs;
