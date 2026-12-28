@@ -1,7 +1,9 @@
 #include "pch.h"
 
+#include "Core/Event/EventDispatcherSubsystem.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/Name/TagID.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
 #include "Engine/Animation/Skeletal/Pose.h"
@@ -13,6 +15,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Serialization/ObjectStateSerializer.h"
 
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Base/Trigger/OccupantIndex.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/IntentTrackControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/RemoteControllerComponent.h"
@@ -80,6 +83,11 @@ namespace
 /** @brief [VehicleSeatTest] 탈것이 터지면 앉은 쪽이 내려지고 다시 탈 수 없습니다. */
 SW_TEST_CASE( VehicleSeatTest, DestroyedVehicleEjectsTheRiderAndRefusesMounting )
 {
+    EventDispatcherSubsystem dispatcher; // 틱 안의 폭발 신호는 큐에 쌓인다 — 이 사례의 디스패처에 받아 함께 버린다
+    SubsystemCollection      scope;
+    SW_REQUIRE_TRUE( scope.registerBorrowed<EventDispatcherSubsystem>( &dispatcher ) );
+    game::ScopedGameScope scopedScope( scope );
+
     VehicleFixture                  fixture;
     ExplosiveBarrelComponent* const pBarrel = fixture._pVehicle->addComponent<ExplosiveBarrelComponent>();
     test::ReflectedFieldRead::write( *pBarrel, "_fuseTime", Duration::fromMilliseconds( 1 ) );

@@ -8,7 +8,10 @@
 
 #include "Core/Container/vector.h"
 #include "Core/File/FileUtil.h"
+#include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/String/FormatString.h"
+#include "Core/String/fixed_string.h"
 
 #include "Engine/Data/Asset/Image/DDSFormat.h"
 #include "Engine/System/Config/EngineConfig.h"
@@ -24,6 +27,7 @@
 #include "Engine/Rendering/Graphics/Texture/Texture2D.h"
 #include "Engine/Rendering/Graphics/Texture/TextureCache.h"
 
+#include "Framework/ScopedGlobalVariableValue.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Asset/Image/DDSTestFormat.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
@@ -526,6 +530,66 @@ SW_TEST_CASE( Texture2DStableSRVTest, ReleasedTextureDoesNotStreamTopMips )
     {
         (void)cache.updateStreaming( &device, budget, FrameCountLimit::fromCount( 4 ) );
     }
+    load.reset();
+    cache.releasePlaceholderTextures();
+    cache.linkDevice( nullptr );
+}
+
+/**
+ * @brief [Texture2DStableSRVTest] 위쪽 밉을 올리는 도중 다른 요청이 항목을 넣어 캐시 표가 자라도, 올리기는 그 텍스처의 밉 구간을 본다
+ * @details 변이: `updateStreaming` 이 밉 구간을 복사하지 않고 표 안의 주소로 넘기면 표가 자라며 비운 자리를 읽는다 — 품질이 버린 밉 하나를 아직 올릴 밉으로 세어 `isFullyResident` 가 진다.
+ */
+SW_TEST_CASE( Texture2DStableSRVTest, StreamInSurvivesRequestsThatGrowTheCache )
+{
+    const EngineDefaultAssets& defaults = engine::getSubsystem<EngineDefaultAssets>();
+    if ( AssetIO::hasAsset( AssetID{ defaults._loadingTexture.get() } ) == false || AssetIO::hasAsset( AssetID{ defaults._missingTexture.get() } ) == false )
+        SW_TEST_SKIP( "engine stand-in textures are not imported in this configuration (server unit runs without Import.assets)" );
+    GlobalVariableInfo* const pMipDrop = engine::getSubsystem<GlobalVariableManager>().findVariable( "gv_textureMipDrop" );
+    SW_REQUIRE_NOT_NULL( pMipDrop );
+    const test::ScopedGlobalVariableValue mipDrop{ *pMipDrop, "1" }; // 캐시가 만들어질 때 뜬다
+
+    constexpr uint32                kMipCount = 11;
+    const test::ScopedScratchDomain domain;
+    const test::DDSTestFormat       bc1{ 71, 4, 8 };
+    uint64                          payloadBytes = 0;
+    const vector<uint8>             dds          = bc1.makeDDS( 1024, 1024, kMipCount, payloadBytes );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "streamed.dds" ), dds ).has_value() );
+
+    FakeBindlessFactory device;
+    TextureCache        cache;
+    cache.linkDevice( &device );
+    TextureHandle          load     = cache.request( test::ScopedScratchDomain::makeID( "streamed.dds" ).str(), TaskExecutionThread::Worker, TextureStreamingGroup::Streamable );
+    const Texture2D* const pTexture = load.wait().get(); // `load` 가 쥔다 — 여기서 함께 쥐면 캐시가 장치를 놓을 때 GPU 텍스처가 남는다
+    SW_REQUIRE_NOT_NULL( pTexture );
+    (void)cache.completePendingLoads( &device, FrameCountLimit::fromCount( 4 ) );
+    SW_REQUIRE_FALSE( pTexture->isFullyResident() );
+
+    const TextureStreamingSettings settings{};
+    const TextureStreamingBudget   budget{ 256u * 1024u * 1024u, 256u * 1024u * 1024u, 1080, settings };
+    (void)cache.updateStreaming( &device, budget, FrameCountLimit::fromCount( 4 ) );
+    SW_REQUIRE_EQUAL( 1u, cache.captureStreamingQueue()._readingCount );
+
+    constexpr uint32      kOtherCount = 256; // 표를 여러 번 다시 잡을 만큼
+    vector<TextureHandle> others;
+    device._onNextTextureCreate = [&cache, &others]()
+    {
+        for ( uint32 index = 0; index < kOtherCount; ++index )
+        {
+            fixed_string<constant::buffer::kMax64> otherID;
+            formatTruncated( otherID, "rendertarget/test_grow_%#", index );
+            others.push_back( cache.request( otherID.toString(), TaskExecutionThread::CallingThread, TextureStreamingGroup::NeverStream ) );
+        }
+    };
+    while ( cache.captureStreamingQueue()._readingCount + cache.captureStreamingQueue()._uploadingCount > 0 )
+    {
+        (void)cache.updateStreaming( &device, budget, FrameCountLimit::fromCount( 4 ) );
+    }
+    SW_REQUIRE_EQUAL( size_t( kOtherCount ), others.size() );
+    SW_EXPECT_EQUAL( kMipCount - 1u, pTexture->getMipCount() );
+    SW_EXPECT_TRUE( pTexture->isFullyResident() );
+
+    (void)cache.flushPendingLoads( &device );
+    others.clear();
     load.reset();
     cache.releasePlaceholderTextures();
     cache.linkDevice( nullptr );

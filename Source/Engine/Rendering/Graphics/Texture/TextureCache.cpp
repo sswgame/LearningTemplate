@@ -923,9 +923,9 @@ namespace sw
         uint32 submitCount = 0;
         for ( size_t index = 0; index < reads.size(); ++index )
         {
-            Impl::StreamingRead&    read     = reads[index];
-            Texture2D*              pTexture = nullptr;
-            const TextureMipLayout* pLayout  = nullptr;
+            Impl::StreamingRead& read     = reads[index];
+            Texture2D*           pTexture = nullptr;
+            TextureMipLayout     layout; // 사본이다. 다른 스레드의 요청이 항목을 넣으면 표가 값을 옮겨, 잠금 밖에서는 항목 안의 주소가 낡는다
             {
                 ScopedSharedLock<shared_mutex> lock{ _impl->_mutex };
                 const auto                     it = _impl->_entryTable.find( read._request._key );
@@ -933,7 +933,7 @@ namespace sw
                     continue;
                 // 올리는 중 표시가 항목을 지킨다. 그사이 마지막 참조가 놓였어도 올린다 — 유예 중에 다시 잡으면 낮은 밉에 남지 않게.
                 pTexture = it->second._texture.get();
-                pLayout  = &it->second._mipLayout;
+                layout   = it->second._mipLayout;
             }
             if ( read._pResult->getState() == AsyncLoadState::Failed )
             {
@@ -944,7 +944,7 @@ namespace sw
             }
             // 제출 수 상한과 프레임 업로드 바이트 예산(텍스처 · 버퍼 공용) 둘 다 본다. 결정적 실행은 예산을 풀고 수 상한만 따른다.
             const bool                bFrameFull = submitCount >= maxCount || ( bFinishThisFrame == false && pDevice->isUploadBudgetSpent() );
-            const Texture2DUploadStep step       = bFrameFull ? Texture2DUploadStep::Busy : pTexture->beginUploadMips( pDevice, *pLayout, read._request._firstMip, read._pResult->getValue(), _impl->_qualityMipDrop.load( std::memory_order_relaxed ), AsyncWait::Poll );
+            const Texture2DUploadStep step       = bFrameFull ? Texture2DUploadStep::Busy : pTexture->beginUploadMips( pDevice, layout, read._request._firstMip, read._pResult->getValue(), _impl->_qualityMipDrop.load( std::memory_order_relaxed ), AsyncWait::Poll );
             if ( step == Texture2DUploadStep::Submitted )
             {
                 ++submitCount;
@@ -1100,7 +1100,8 @@ namespace sw
         keys.clear();
         demotedList.clear();
         decisions.clear();
-        vector<TextureMipRequest> restores; ///< 내렸다가 `NeverStream` 이 된 텍스처의 되올리기
+        vector<TextureMipRequest> restores;     ///< 내렸다가 `NeverStream` 이 된 텍스처의 되올리기
+        vector<string>            decisionKeys; ///< `decisions` 와 같은 차례의 텍스처 키
         uint64                    residentBytes = 0;
         // 스트리밍 상태(HUD `streaming` · 렌더 디버거 창): 스트리밍하는 텍스처 수, 원하는 밉보다 거친 밉만 올라온 수와 그 밉 차의 합(요청 밉 대 올라온 밉).
         uint32      streamingTextureCount = 0;
@@ -1165,15 +1166,21 @@ namespace sw
                 const bool bWantsUpgrade = entry._bDemoted && bUsed;
                 demotedList.push_back( bWantsUpgrade ? SW_TRUE : SW_FALSE );
             }
+            TextureStreamingPolicy::decide( vector_reference<const TextureStreamingCandidate>{ candidates }, residentBytes, budget._poolBytes, budget._settings, decisions );
+            // 처음 올리기는 로드가 줄에 넣었다 — 정책이 다시 올리는 것은 예산 때문에 내린 텍스처뿐이다. 나머지 결정은 줄 표를 만들기 전에 뺀다.
+            VectorUtil::removeIf( decisions, [&candidates, &demotedList]( const TextureStreamingDecision& decision )
+            { return decision._targetFirstMip <= candidates[decision._candidateIndex]._residentFirstMip && demotedList[decision._candidateIndex] == SW_FALSE; } );
+            // 남은 결정의 키만 잠금 안에서 복사한다. 다른 스레드의 요청이 항목을 넣으면 표가 키를 옮겨, 잠금 밖에서는 `keys` 의 주소가 낡는다.
+            decisionKeys.reserve( decisions.size() );
+            for ( const TextureStreamingDecision& decision : decisions )
+            {
+                decisionKeys.push_back( *keys[decision._candidateIndex] );
+            }
         }
-        TextureStreamingPolicy::decide( vector_reference<const TextureStreamingCandidate>{ candidates }, residentBytes, budget._poolBytes, budget._settings, decisions );
         SW_PROFILE_COUNT( ProfileKey::kTextureStreamingResidentBytes.c_str(), residentBytes );
         SW_PROFILE_COUNT( ProfileKey::kTextureStreamingTextures.c_str(), streamingTextureCount );
         SW_PROFILE_COUNT( ProfileKey::kTextureStreamingBelowWanted.c_str(), belowWantedCount );
         SW_PROFILE_COUNT( ProfileKey::kTextureStreamingMissingMips.c_str(), missingMipCount );
-        // 처음 올리기는 로드가 줄에 넣었다 — 정책이 다시 올리는 것은 예산 때문에 내린 텍스처뿐이다. 나머지 결정은 줄 표를 만들기 전에 뺀다.
-        VectorUtil::removeIf( decisions, [&candidates, &demotedList]( const TextureStreamingDecision& decision )
-        { return decision._targetFirstMip <= candidates[decision._candidateIndex]._residentFirstMip && demotedList[decision._candidateIndex] == SW_FALSE; } );
         if ( decisions.empty() && restores.empty() )
             return;
 
@@ -1188,10 +1195,11 @@ namespace sw
             {
                 queuedMap[request._key] = SW_TRUE;
             }
-            for ( const TextureStreamingDecision& decision : decisions )
+            for ( size_t decisionIndex = 0; decisionIndex < decisions.size(); ++decisionIndex )
             {
+                const TextureStreamingDecision&  decision  = decisions[decisionIndex];
                 const TextureStreamingCandidate& candidate = candidates[decision._candidateIndex];
-                const string&                    key       = *keys[decision._candidateIndex];
+                const string&                    key       = decisionKeys[decisionIndex];
                 const bool                       bDemote   = decision._targetFirstMip > candidate._residentFirstMip;
                 if ( ContainerUtil::contains( queuedMap, key ) )
                     continue;

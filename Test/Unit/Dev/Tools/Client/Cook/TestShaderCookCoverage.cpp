@@ -332,8 +332,8 @@ SW_TEST_CASE( ShaderCookCoverageTest, MaterialRequestsCarryTextureCount )
  */
 SW_TEST_CASE( ShaderCookCoverageTest, DevelopmentRequestsAddWhatOnlyDevelopmentRuns )
 {
-    // 기본 셰이더(`forward_lit`)를 쓰지만 기본 머티리얼은 아닌 폴더다.
-    const AbsolutePath prototypeRoot = AssetPaths::joinContentPath( engine::getSubsystem<AssetPaths>().getRootFolderPath(), "engine/materials/prototype" );
+    // 메시 패스를 선언한 파이프라인과, 기본 셰이더(`forward_lit`)를 쓰지만 기본 머티리얼은 아닌 머티리얼이 함께 든 작은 도메인이다(메시 패스는 파이프라인 XML 에서만 온다).
+    const AbsolutePath developmentRoot = AssetPaths::joinContentPath( engine::getSubsystem<AssetPaths>().getRootFolderPath(), "dev/engine" );
     struct UseCount
     {
         uint32 _messageMaterial{ 0 };  ///< 머티리얼이 출처인 메시지 변형
@@ -345,7 +345,7 @@ SW_TEST_CASE( ShaderCookCoverageTest, DevelopmentRequestsAddWhatOnlyDevelopmentR
     const auto countUses = [&]( ShaderRequestUse use )
     {
         vector<ShaderCookRequest> requests;
-        SW_EXPECT_TRUE( ShaderCookRequestCollector::collectAllRequests( prototypeRoot, requests, use ) );
+        SW_EXPECT_TRUE( ShaderCookRequestCollector::collectAllRequests( developmentRoot, requests, use ) );
         UseCount count;
         for ( const ShaderCookRequest& request : requests )
         {
