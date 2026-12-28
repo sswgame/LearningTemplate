@@ -4,7 +4,7 @@
 
 ## 000. 차례
 
-- 남은 갈래를 모두 합친다 → `w-integ` 를 빌드 · 검증 · push 한다 → 이 문서가 빌 때까지 잇는다(사용자 지시 2026-12-28). 그 뒤의 차례: 테스트 틀 개편(5 절, 전체 검증 20 분 — 남은 몫은 5 절의 20 분 줄) · 1 ms 성능(0 절 — 이미 잰 값(`reports/perf-candidates.md` · load 결과)으로 지금 고치고, push 뒤 다시 잰다) → GameFramework 층 재정리(3 차, 차마다 빌드 · 검증 · push) → 폴더별 code-simplifier(2 절) → 검증 · push → 미니게임(3 절). code-simplifier 동안에는 기능 갈래를 띄우지 않는다.
+- 남은 갈래를 모두 합친다 → `w-integ` 를 빌드 · 검증 · push 한다 → 이 문서가 빌 때까지 잇는다(사용자 지시 2026-12-28). 그 뒤의 차례: 테스트 틀 개편(5 절, 전체 검증 20 분 — 남은 몫은 5 절의 20 분 줄) · 1 ms 성능(0 절 — 이미 잰 값(`reports/perf-candidates.md` · load 결과)으로 지금 고치고, push 뒤 다시 잰다) → GameFramework 층 재정리(3 차, 차마다 빌드 · 검증 · push) → 연관된 것끼리 묶은 code-simplifier(2 절) → 검증 · push → 미니게임(3 절). code-simplifier 동안에는 기능 갈래를 띄우지 않는다.
 - GameFramework 층 재정리: 모든 게임 공통은 올리고, 장르 공통 기능은 다시 만들고, 게임 고유만 하위에 남긴다. `Runtime` 의 Arcana · Taming · Population · Dispatch 는 남긴다. 조사는 세션 보고 `reports/gameframework-*.md` · `kit-rules-*.md`. 1 차(묶음 01 ~ 10)는 끝났다(판정과 함정은 `reports/w-layer2.md` · `w-layer3.md`).
 - 성능 작업(부하 측정 · load 예산 초과 119 건 · 0 절)은 사용자가 성능 최적화를 지시할 때만 한다. 묶음 검증의 load 단계 · 주기 검증의 부하 · `load-budget fill` 도 그때만 돈다(사용자 결정 2026-12-28).
 
@@ -31,7 +31,7 @@
 - 테스트 형식 이름에 남은 `Probe`(`ScopeProbeSubsystem` · `InstanceStateProbeSubsystem` · `CompanionSenseProbeComponent` 와 그 지역 변수 `probe`)를 `Fixture` · `TestState` 류로 바꿀지 정하고, 주석 · 문장 속의 줄임말 `FQN` 을 풀어 쓴다(`reports/w-anon.md` 남긴 것 5).
 - `NamingCpp.md` 의 상수 규칙 근거 "구글 `kName`" 을 게임 업계 기준으로 다시 정한다.
 - 가방 명령을 원격으로 열 때: 장비 컴포넌트를 원격 대상으로 등록하고, 함수별 호출률 상한(데이터)과 줍기의 거리 판정을 넣는다.
-- code-simplifier 의 범위: 폴더별로 `Source` 전체. 성능(1 ms 넘는 비용, 측정 먼저) · 과설계 · 과분할 · 단일화 / 공통화를 보고 `new-api-names` 이름 검토 · 컨벤션 위반 · 헤더와 cpp 합치기 · 에셋 참조 guid · `module.json` · `clangd` 잔여 · 어긋난 주석을 함께 끝낸다. 새 헤더 · 파일 분리는 하지 않는다.
+- code-simplifier 의 범위: `Source` 전체를 폴더가 아니라 연관된 것(같은 일 · 같은 사실이 닿는 모든 곳)끼리 묶어 나눈다(기준과 덮은 범위 확인은 Integration 의 묶음 끝 줄). 성능(1 ms 넘는 비용, 측정 먼저) · 과설계 · 과분할 · 단일화 / 공통화를 보고 `new-api-names` 이름 검토 · 컨벤션 위반 · 헤더와 cpp 합치기 · 에셋 참조 guid · `module.json` · `clangd` 잔여 · 어긋난 주석을 함께 끝낸다. 새 헤더 · 파일 분리는 하지 않는다.
 - 코딩 컨벤션 위반을 고치고 린트로 올린다: 해시된 이름을 값으로 받기 · `ENUM()` 빠진 열거 · 목록 접두사 · 복수형 이름 · 생성자 괄호 초기화 · Internal 이름 · 포인터 접두사 · 지역 epsilon · 소유자 도우미 풀어 쓰기 · bool 접두사 · 셰이더 낱말과 약어 · `Tools/DCC` 파이썬.
 - 하나를 더할 때 고치는 곳이 2 이상인 확장 지점을 1 로 줄인다(목록과 건별 까닭은 `reports/w-extpoints5.md` 「남긴 것」): 같은 모듈이 열거와 표를 따로 적은 39 곳(대부분 딸린 값이 구조체 · 함수 포인터 — 종류를 줄 주소로 드는 구조 변경이 자리마다 필요하다) · 다른 주인의 열거에 값을 주는 손 표 24 곳(위층이 아래층 결과를 옮기는 9 · 다른 모듈의 열거에 제 값 · 위젯 · 글을 주는 13 · 셰이더 컴파일러의 백엔드 줄 2) · CSS 커서 이름(`CursorShape`)과 `ImageUse` · 카탈로그 칸 줄 150(39 형식 — 생성기가 `PROPERTY( Element = … )` 에서 줄을 낸다. 형식 하나로 먼저 돌려 본다. 설계는 보고 3 번. 그 칸이 생기면 Game 편집 모델의 원소 이름 상수 33 개도 칸에서 얻는다 — 지금은 런타임 쪽이 `loadRoot` 안의 글자라 얻을 칸이 없다, `reports/w-names.md`) · `Test/` 의 손 표 3 곳. RHI 백엔드 · 플랫폼 OS · 서드파티 라이브러리 값 대응(ImGui 커서 · Box2D · Jolt)은 예외다(CommonStructures).
 - 우리 열거에 값을 더할 때 고쳐야 하는 switch · `== 열거자` 분기를 표 한 줄로 모은다(전수 `reports/w-switch-census.tsv`, 판정 `reports/w-switch2-verdicts.tsv`. push 뒤 새 작업자 여럿이 맡는다). Source 473 곳 가운데 Engine · Core 의 switch 309 · `==` 82 는 모두 판정했고 남은 몫은 아래다. 외부 API 94 곳은 예외다.
