@@ -270,7 +270,7 @@ namespace sw
             return RenderPSOCache::MaterialPSOEntry::makeFromPass( passPSO );
 
         // 셰이더 컴파일 · 드라이버 생성은 호출자가 desc 를 받아 빌더 줄에 넣는다(`Building` 으로 돌려준다). 합치는 쪽이 같은 규칙으로 `Ready` · `Failed` 를 정한다.
-        // 동기로 만드는 길은 빌더의 `buildOnCaller` 하나다.
+        // 동기로 만드는 길은 빌더의 `createOnCaller` 하나다.
         outDeferredDesc = std::move( desc );
         return RenderPSOCache::MaterialPSOEntry::makeBuilding();
     }

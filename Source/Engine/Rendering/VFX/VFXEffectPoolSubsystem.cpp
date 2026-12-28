@@ -50,7 +50,7 @@ namespace sw
     {
         const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag }; // 풀의 효과는 여러 호출자가 돌려 쓴다 — 처음 튼 쪽의 용도로 세지 않는다
         EffectPool&           pool    = _poolMap[effectPath];
-        VFXComponent*         pEffect = acquireEffect( pool, effectPath, poolLimit );
+        VFXComponent*         pEffect = allocateEffect( pool, effectPath, poolLimit );
         if ( pEffect == nullptr )
             return;
         pEffect->getOwner().setTimeClock( timeClock ); // 돌려 쓰는 칸이라 매번 다시 정한다
@@ -71,7 +71,7 @@ namespace sw
         return found != _poolMap.end() ? static_cast<uint32>( found->second._effects.size() ) : 0;
     }
 
-    VFXComponent* VFXEffectPoolSubsystem::acquireEffect( EffectPool& pool, const hashed_string& effectPath, uint32 poolLimit )
+    VFXComponent* VFXEffectPoolSubsystem::allocateEffect( EffectPool& pool, const hashed_string& effectPath, uint32 poolLimit )
     {
         for ( const TComponentHandle<VFXComponent>& handle : pool._effects )
         {

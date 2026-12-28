@@ -63,18 +63,18 @@ namespace sw
         AccountTicketSubsystem( const AccountTicketSubsystem& )            = delete;
         AccountTicketSubsystem& operator=( const AccountTicketSubsystem& ) = delete;
 
-        // Subsystem — 세울 것이 없다(연결은 `acquire` 가 연다). 종료가 연결을 닫는다.
+        // Subsystem — 세울 것이 없다(연결은 `requestTicket` 가 연다). 종료가 연결을 닫는다.
         void shutdownSubsystem() override { shutdown(); }
 
         /**
          * @brief 로그인해 티켓을 받습니다. 시한 안에 끝나지 않거나 서버가 거절하면 그 이유입니다(자격 없이 붙는 길로 대신하지 않는다).
          * @details 이미 연결이 있으면 먼저 닫는다. 성공하면 연결은 열린 채로 남는다(`shutdown` 으로 닫는다).
          */
-        [[nodiscard]] expected<void> acquire( AccountTicketParams request, NetConnectCredentials& outCredentials );
+        [[nodiscard]] expected<void> requestTicket( AccountTicketParams request, NetConnectCredentials& outCredentials );
         /**
          * @brief 막지 않는 길의 시작 — @p transport(빌린다, 객체보다 오래 산다)와 @p security 로 로그인 서버에 붙기 시작합니다. 시한은 @p now 부터 셉니다.
-         * @details `acquire` 가 플랫폼 전송 · TLS 로 이 길을 막고 돌린다. 테스트는 루프백 전송 · 평문과 수동 시각으로 돌린다(시한 · 재접속을 실제 시간 없이 잰다).
-         *          요청 검사는 `acquire` 와 같다. 이미 연결이 있으면 먼저 닫는다.
+         * @details `requestTicket` 가 플랫폼 전송 · TLS 로 이 길을 막고 돌린다. 테스트는 루프백 전송 · 평문과 수동 시각으로 돌린다(시한 · 재접속을 실제 시간 없이 잰다).
+         *          요청 검사는 `requestTicket` 와 같다. 이미 연결이 있으면 먼저 닫는다.
          */
         [[nodiscard]] expected<void> begin( AccountTicketParams request, IStreamTransport& transport, OnlineClientSecurity security, MonotonicMilliseconds now );
         /**

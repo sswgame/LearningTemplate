@@ -109,7 +109,7 @@ namespace sw
         return true;
     }
 
-    WaylandShmBuffer* WaylandShmBufferPool::acquire( wl_shm* pShm, uint32 width, uint32 height )
+    WaylandShmBuffer* WaylandShmBufferPool::allocate( wl_shm* pShm, uint32 width, uint32 height )
     {
         // 크기가 달라진 놀고 있는 버퍼는 버린다(쓰는 중인 것은 반납을 기다린다).
         VectorUtil::removeIf( _buffers, [width, height]( const unique_ptr<WaylandShmBuffer>& pBuffer )

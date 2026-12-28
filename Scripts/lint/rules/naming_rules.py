@@ -884,7 +884,7 @@ class NamingWordsRule(LintRule):
 # - failing-require: `expected` · bool 을 돌려주는 `require*`. `require` 는 멈추고, 오류를 돌려주는 것은 `validate` 다.
 # - format-tag — 저장 형식 둘이 같은 네 글자 표(`FormatDesc` · `StateFormatDesc`)를 쓴다. 표가 같으면 서로의 바이트를 거절하지 못한다. 선언이 모듈마다 흩어져
 #   컴파일러가 함께 보지 못하므로 저장소 전체 색인으로 본다. 기준선이 없다(0 곳이 아니면 멈춘다).
-# - get-or-create — 이름에 `OrAdd` · `AndCache` 가 있거나 `find…Or(Create|Make|Insert|Load)` 다. 조회 표의 낱말은 `getOrCreate` 와 `acquire` 다.
+# - get-or-create — 이름에 `OrAdd` · `AndCache` 가 있거나 `find…Or(Create|Make|Insert|Load|Build)` · `getOr(Load|Make|Insert|Build)…` 다. 동사 표의 낱말은 `getOrCreate`(메모리에서 만든다)와 `load`(원본에서 읽는다)다.
 #
 # 이름은 처음 선언한 자리가 정하므로 `override` · `final` 선언은 세지 않는다. 형식 밖 정의(`형식::함수`)도 선언이 따로 있어 세지 않는다.
 # `finish*` 의 `begin*` 짝은 보지 않는다. 짝이 있는 범위는 begin/end 이고 finish 는 start 의 정상 끝이라(NamingCpp 흐름 동사) 짝이 없는 것이 맞다.
@@ -898,15 +898,15 @@ class NamingWordsRule(LintRule):
 # ------------------------------------------------------------------------------
 ADVICE = {
     "try-out": "bool 과 출력 인자로 답하면 try* 로 시작하거나 optional 을 돌려준다",
-    "mutable-query": "묻는 이름인데 const 가 아니다. const 를 붙이거나 하는 일로 부른다(update · poll · record, 없으면 만들면 getOrCreate, 원본에서 읽어 나눠 주면 acquire)",
+    "mutable-query": "묻는 이름인데 const 가 아니다. const 를 붙이거나 하는 일로 부른다(update · poll · record, 없으면 만들면 getOrCreate, 원본에서 읽어 오면 load)",
     "failing-require": "require 는 멈춘다. 오류를 돌려주면 validate*, 묻는 bool 이면 is* · has*",
-    "get-or-create": "없으면 메모리에서 만드는 조회는 getOrCreate*, 원본에서 읽어 나눠 주면 acquire*(돌려줄 빌림은 release* 와 짝). 짝 없는 슬롯 · 블록 내주기는 allocate*",
+    "get-or-create": "없으면 메모리에서 만드는 조회는 getOrCreate*, 원본에서 읽어 오면 load*, 칸 · 블록을 내주면 allocate*. acquire* 는 release* 로 돌려주는 빌림뿐이다",
 }
 NAME_END = r"(?=[A-Z0-9]|$)"   # `getUp` 은 get 이고 `getaway` 는 아니다
 TRY_VERB = re.compile(rf"(?:get|find|make|compute|resolve|sample){NAME_END}")
 QUERY_VERB = re.compile(rf"(?:find|is|has|can|compute|count|get|peek){NAME_END}")
 REQUIRE_VERB = re.compile(rf"require{NAME_END}")
-GET_OR_CREATE_WORD = re.compile(rf"(?:OrAdd|AndCache|^find\w*?Or(?:Create|Make|Insert|Load)){NAME_END}")   # find 는 없을 수 있다는 약속이라 만드는 조회가 아니다
+GET_OR_CREATE_WORD = re.compile(rf"(?:OrAdd|AndCache|^find\w*?Or(?:Create|Make|Insert|Load|Build)|^getOr(?:Load|Make|Insert|Build)){NAME_END}")   # find 는 없을 수 있다는 약속이라 만드는 조회가 아니다
 OUTPUT_PARAMETER = re.compile(r"[&*]\s*(?:out[A-Z]\w*|bOut[A-Z]\w*|pp?Out\w*)")   # NamingCpp Parameters 의 출력 인자 이름
 MUTABLE_RESULT = re.compile(r"[iI]terator|_reference\b|\bspan\b|[a-z]View\b|^decltype|^auto\b")   # 값으로 돌려줘도 고칠 자리다(`AudioBlockView`). `string_view` 는 읽기만 한다
 GET_OR_NAME = re.compile(r"(?:get|find)Or[A-Z]")
@@ -1014,7 +1014,7 @@ class NamingContractsRule(LintRule):
                "bool findHit( const vector<pair<int32, int32>>& rows, Hit& outHit );\nbool getFlag( int32 id, bool& bOutSet );\nexpected<void, Error> requireWritable( const Path& path );\nshared_ptr<Foo> loadAndCache( string_view path );\n}\n")
         assert labels(bad) == {("try-out", "Foo::getValue"), ("try-out", "Foo::makeKey"), ("mutable-query", "Foo::isReady"), ("mutable-query", "Foo::getRows"), ("mutable-query", "Foo::countRows"),
                                ("get-or-create", "Foo::findOrAddSlot"), ("try-out", "findHit"), ("try-out", "getFlag"), ("failing-require", "requireWritable"), ("get-or-create", "loadAndCache")}, labels(bad)
-        assert labels("Foo* findOrCreateFoo( int32 id );\n") == {("get-or-create", "findOrCreateFoo")}
+        assert labels("Foo* findOrCreateFoo( int32 id );\nFoo* getOrLoadFoo( int32 id );\n") == {("get-or-create", "findOrCreateFoo"), ("get-or-create", "getOrLoadFoo")}
         assert labels("Foo* getOrCreateFoo( int32 id );\nbool isFindOrCreate();\nFoo* findOrNull( int32 id );\n") == set()
         clean = ("struct Foo : Base {\n    Foo() : _x{ 1 } { }\n    bool tryGetValue( float3& outValue ) const;\n    bool getValue( float3& outValue ) const override;\n    vector<int32>& getRows();\n    Foo* findFoo();\n"
                  "    iterator find( int32 key );\n    uint32 getOrCreateSlot( int32 id );\n    void computeNormals();\n    bool resolveHit( float3& inoutPosition ) const;\n    static int32 getCount();\n"

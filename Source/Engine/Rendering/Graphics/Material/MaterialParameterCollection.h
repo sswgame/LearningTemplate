@@ -81,9 +81,9 @@ namespace sw
     {
     public:
         /** @brief 같은 경로의 묶음을 나눠 받습니다(에셋 매니저의 `AssetCache<MaterialParameterCollectionCachePolicy>`). 처음이면 파일을 읽습니다. 읽지 못하면 오류를 남기고 nullptr 입니다. */
-        [[nodiscard]] static shared_ptr<MaterialParameterCollection> acquire( const AssetID& assetID );
+        [[nodiscard]] static shared_ptr<MaterialParameterCollection> load( const AssetID& assetID );
 
-        /** @brief @p desc 의 값으로 만듭니다(`acquire` · 테스트). */
+        /** @brief @p desc 의 값으로 만듭니다(`load` · 테스트). */
         explicit MaterialParameterCollection( const MaterialParameterCollectionDef& desc );
 
         /** @brief 파일을 읽어 검사한 묶음입니다(캐시 `AssetCache<MaterialParameterCollectionCachePolicy>` 의 읽기). 틀리면 오류를 남기고 nullptr 입니다. */

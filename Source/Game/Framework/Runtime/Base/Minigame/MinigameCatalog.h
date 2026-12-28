@@ -58,6 +58,6 @@ namespace sw
         GameCatalog<MinigameDef, GameCatalogNoBase, &MinigameDef::_name> _catalog;
     };
 
-    /** @brief 공유 캐시는 `MinigameCatalog.cpp` 가 인스턴스화합니다. 허브 입구 · 맵 주인 찾기가 활성화마다 XML 을 다시 읽지 않고 `SharedAssetCache<MinigameCatalog>::acquire` 로 한 벌을 받습니다. */
+    /** @brief 공유 캐시는 `MinigameCatalog.cpp` 가 인스턴스화합니다. 허브 입구 · 맵 주인 찾기가 활성화마다 XML 을 다시 읽지 않고 `SharedAssetCache<MinigameCatalog>::load` 로 한 벌을 받습니다. */
     SW_DECLARE_SHARED_ASSET_CACHE( SW_GAME_API_EXTERN_TEMPLATE, MinigameCatalog );
 } // namespace sw

@@ -59,7 +59,7 @@ namespace sw
         return true;
     }
 
-    shared_ptr<const ShaderReflectionData> CookedShaderBytecodeProvider::acquireReflection( ShaderCacheSubsystem& cache, const ShaderCompileDesc& desc ) const
+    shared_ptr<const ShaderReflectionData> CookedShaderBytecodeProvider::loadReflection( ShaderCacheSubsystem& cache, const ShaderCompileDesc& desc ) const
     {
         // 쿠킹 시점에 뽑아 둔 매니페스트만 읽는다. DXIL 리플렉션은 dxcompiler.dll 이 필요해서 실행 중에 하면 컴파일러를 같이 배포해야 한다.
         shared_ptr<const ShaderReflectionData> pReflection = cache.getReflectionManifests().tryGet( desc );
@@ -99,7 +99,7 @@ namespace sw
         return _pSession != nullptr && _sessionWriteSerial == writeSerial && _sessionAge.getElapsed() < _sessionSpan;
     }
 
-    shared_ptr<ShaderCompileSession> RuntimeShaderBytecodeProvider::acquireSession() const
+    shared_ptr<ShaderCompileSession> RuntimeShaderBytecodeProvider::getOrCreateSession() const
     {
         // 쓰기 횟수는 세션을 짓기 전에 읽는다 — 그 뒤의 쓰기는 다음 호출이 낡음으로 본다.
         const uint64 writeSerial = ContentHash::getWriteSerial();
@@ -121,24 +121,24 @@ namespace sw
 
     ShaderCompileResult RuntimeShaderBytecodeProvider::load( const ShaderCompileDesc& desc ) const
     {
-        const shared_ptr<ShaderCompileSession> pSession = acquireSession();
+        const shared_ptr<ShaderCompileSession> pSession = getOrCreateSession();
         return ShaderCompiler::loadCompiled( ShaderCacheSubsystem::makeLiveCompileDesc( desc, _bDebugCodegen != SW_FALSE ), *pSession );
     }
 
     ShaderCompileResult RuntimeShaderBytecodeProvider::compile( const ShaderCompileKey& key, const ShaderCompileDesc& desc ) const
     {
         // 컴파일러가 셰이더 DDC(`DerivedDataCache` 의 `Shader` 버킷)를 먼저 본다(언리얼 에디터의 DDC). 코드젠은 기동에서 뜬 진단 정책 사본이 정한다(makeLiveCompileDesc).
-        const shared_ptr<ShaderCompileSession> pSession = acquireSession();
+        const shared_ptr<ShaderCompileSession> pSession = getOrCreateSession();
         return ShaderCompiler::compileHLSL( key, ShaderCacheSubsystem::makeLiveCompileDesc( desc, _bDebugCodegen != SW_FALSE ), _pClaims.get(), pSession.get() );
     }
 
     bool RuntimeShaderBytecodeProvider::isCurrent( const ShaderCompileResult& result, const ShaderCompileDesc& desc ) const
     {
-        const shared_ptr<ShaderCompileSession> pSession = acquireSession();
+        const shared_ptr<ShaderCompileSession> pSession = getOrCreateSession();
         return ShaderCompiler::isResultCurrent( result, ShaderCacheSubsystem::makeLiveCompileDesc( desc, _bDebugCodegen != SW_FALSE ), *pSession );
     }
 
-    shared_ptr<const ShaderReflectionData> RuntimeShaderBytecodeProvider::acquireReflection( ShaderCacheSubsystem& cache, const ShaderCompileDesc& desc ) const
+    shared_ptr<const ShaderReflectionData> RuntimeShaderBytecodeProvider::loadReflection( ShaderCacheSubsystem& cache, const ShaderCompileDesc& desc ) const
     {
         // 쿠킹된 매니페스트는 읽지 않는다 - 바이트코드를 실행 중에 얻으므로 리플렉션도 그 바이트코드에서 만든다. 쿠킹본과 섞으면 레이아웃과 바이트코드가 어긋난다
         // (바인더가 슬롯을 빼먹어 DX12 가 빈 루트 디스크립터를 읽고 DEVICE_HUNG 으로 죽은 적이 있다).

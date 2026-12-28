@@ -204,7 +204,7 @@ namespace sw
         /** @brief @p type 의 계층에서 와이어 번호가 @p functionID 인 함수를 찾습니다(파생이 이긴다). 없으면 빈 값입니다. 값으로 받아 함수 몸이 대상을 더 등록해도 그대로다. */
         RemoteFunction findFunctionByID( const TypeInfo& type, uint32 functionID );
         /** @brief @p type 의 지금 세대 색인입니다. 없거나 낡았으면 짓습니다. */
-        FunctionTable& getOrBuildFunctionTable( const TypeInfo& type );
+        FunctionTable& getOrCreateFunctionTable( const TypeInfo& type );
     };
 
     /**

@@ -66,7 +66,7 @@ namespace sw
         SurfaceChannelDef();
     };
 
-    /** @brief 표면 채널 표입니다. 파일에서 읽는 길은 공유 캐시 하나다(`SharedAssetCache<SurfaceChannelTable>::acquire`). */
+    /** @brief 표면 채널 표입니다. 파일에서 읽는 길은 공유 캐시 하나다(`SharedAssetCache<SurfaceChannelTable>::load`). */
     class SW_API SurfaceChannelTable
     {
         friend struct AssetTypeLoader;

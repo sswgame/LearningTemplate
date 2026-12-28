@@ -68,7 +68,7 @@ SW_TEST_CASE( HubPixelFontsTest, MinigameThemesAreInTheCatalog )
     SW_EXPECT_TRUE( themes._defaultTheme == hashed_string( "default" ) );
     SW_EXPECT_NOT_NULL( themes.findTheme( hashed_string( "highcontrast" ) ) );
 
-    const shared_ptr<const MinigameCatalog> pCatalog = SharedAssetCache<MinigameCatalog>::acquire( "game/definitions/hub/hub.minigames.xml" ).snapshot();
+    const shared_ptr<const MinigameCatalog> pCatalog = SharedAssetCache<MinigameCatalog>::load( "game/definitions/hub/hub.minigames.xml" ).snapshot();
     SW_REQUIRE_TRUE( pCatalog != nullptr );
     const UIThemeDef* const pDefaultTheme = themes.findTheme( themes._defaultTheme );
     SW_REQUIRE_NOT_NULL( pDefaultTheme );
@@ -83,7 +83,7 @@ SW_TEST_CASE( HubPixelFontsTest, MinigameThemesAreInTheCatalog )
             continue;
         for ( size_t index = pDefaultTheme->_styleSheets.size(); index < pTheme->_styleSheets.size(); ++index )
         {
-            const expected<shared_ptr<const UIStyleSheetAsset>> sheet = styleSheets.acquireStyleSheet( pTheme->_styleSheets[index] );
+            const expected<shared_ptr<const UIStyleSheetAsset>> sheet = styleSheets.loadStyleSheet( pTheme->_styleSheets[index] );
             SW_REQUIRE_TRUE( sheet.has_value() );
             for ( const UIStyleRule& rule : ( *sheet )->_rules )
             {

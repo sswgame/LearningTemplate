@@ -68,7 +68,7 @@ namespace sw
         [[nodiscard]] bool loadFromFolder( string_view folder, const ItemCatalog& itemCatalog );
         /**
          * @brief `loadFromFolder` 와 같되 폴더를 읽은 결과(검사 전, `AppearanceFolderRead`)를 공유 캐시가 쥐어 둡니다 — 읽은 파일이 그대로면 다시 읽지 않고 베낍니다. 게임 스레드에서 부릅니다.
-         * @details 게임 인스턴스가 다시 설 때마다 같은 폴더(8 파일)를 읽던 자리다(`SharedAssetCache::acquireRetained`). 검사는 늘 지금 @p itemCatalog 와 피팅 표로 다시 한다 —
+         * @details 게임 인스턴스가 다시 설 때마다 같은 폴더(8 파일)를 읽던 자리다(`SharedAssetCache::loadRetained`). 검사는 늘 지금 @p itemCatalog 와 피팅 표로 다시 한다 —
          *          쥐어 두는 것은 파일에서 온 것뿐이라 아이템 · 피팅 표가 바뀌어도 낡지 않는다. 받은 데이터는 사본이라 이 객체를 고쳐도(프리셋 올리기 · 다시 읽기) 쥐어 둔 것은 읽은 그대로다.
          *          에디터 · 종류 검사 · 테스트는 `loadFromFolder` 로 늘 새로 읽는다.
          */

@@ -217,7 +217,7 @@ namespace sw::editor
         if ( desc._pBaseID[0] != '\0' )
         {
             const string_view baseID = desc._pBaseID;
-            ImGui::TextDisabled( "%s", _inheritsText.acquireByText( baseID, [baseID]
+            ImGui::TextDisabled( "%s", _inheritsText.getOrCreateByText( baseID, [baseID]
             {
                 return SW_LOCKEYFORMAT( "EdFormat", "InheritsFrom", TextArgumentList().addText( "base", baseID ) );
             } ).c_str() );
@@ -959,7 +959,7 @@ namespace sw::editor
         if ( result.hasFailure() == false )
         {
             // 반환값이 없으면(void) 빈 값 표시는 회색 대시다(앱 화면 규칙: 없는 값은 대시).
-            ImGui::TextDisabled( "%s", _invokeResultText.acquire( result._version, [&result]
+            ImGui::TextDisabled( "%s", _invokeResultText.getOrCreate( result._version, [&result]
             {
                 const string_view returnText = result._returnText.empty() ? string_view( "-" ) : string_view( result._returnText );
                 if ( result._targetCount > 1 )
@@ -995,7 +995,7 @@ namespace sw::editor
         }
         ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Error" ) ), "%s", SW_EDITOR_ICON( "Error" ) );
         ImGui::SameLine();
-        ImGui::TextWrapped( "%s", _invokeResultText.acquire( result._version, [&result, pReason]
+        ImGui::TextWrapped( "%s", _invokeResultText.getOrCreate( result._version, [&result, pReason]
         {
             return SW_LOCKEYFORMAT( "EdFormat", "CallFailed", TextArgumentList().addText( "method", result._methodName ).addInteger( "failureCount", static_cast<int64>( result._failureCount ) ).addInteger( "targetCount", static_cast<int64>( result._targetCount ) ).addText( "reason", pReason ) );
         } ).c_str() );
@@ -1027,7 +1027,7 @@ namespace sw::editor
                 const ScopedEditorID idScope( method._hashName.c_str() );
                 drawMethodFavoriteToggle( pTypeInfo, method );
                 const string_view labelView   = pLabelName;
-                const string&     buttonLabel = _runLabelMap[Hash::compute( labelView, TextCase::Exact )].acquireByText( labelView, [labelView]
+                const string&     buttonLabel = _runLabelMap[Hash::compute( labelView, TextCase::Exact )].getOrCreateByText( labelView, [labelView]
                 {
                     return SW_LOCKEYFORMAT( "EdFormat", "RunMethod", TextArgumentList().addText( "method", labelView ) );
                 } );

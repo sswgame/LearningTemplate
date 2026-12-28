@@ -104,8 +104,8 @@ namespace sw
 
     bool MechArenaGameModeComponent::startGame()
     {
-        const bool bCatalogsBound = acquireBoundCatalog( _pMechs ) && acquireBoundCatalog( _pWeapons ) && acquireBoundCatalog( _pProjectiles );
-        if ( bCatalogsBound == false || acquireRequired( _moveDataPath, _pMoves ) == false )
+        const bool bCatalogsBound = followBoundCatalog( _pMechs ) && followBoundCatalog( _pWeapons ) && followBoundCatalog( _pProjectiles );
+        if ( bCatalogsBound == false || loadRequired( _moveDataPath, _pMoves ) == false )
             return false;
         _simulation.reset(); // 못 연 판은 앞 판을 남기지 않는다
         if ( openHangar() == false )
@@ -128,7 +128,7 @@ namespace sw
         _pHangarCatalog.reset();
         if ( _hangarTreePath.path().empty() == false )
         {
-            if ( acquireRequiredSnapshot( _hangarTreePath.path(), _pHangarCatalog ) == false )
+            if ( loadRequiredSnapshot( _hangarTreePath.path(), _pHangarCatalog ) == false )
                 return false;
             const SkillTreeDef* const pTree = _pHangarCatalog->find( _hangarTreeID );
             if ( pTree == nullptr )

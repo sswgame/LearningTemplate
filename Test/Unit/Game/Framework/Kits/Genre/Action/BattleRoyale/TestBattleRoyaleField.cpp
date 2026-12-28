@@ -179,8 +179,8 @@ SW_TEST_CASE( BattleRoyaleFieldTest, SeasonStatNamesAreRequired )
 /** @brief [BattleRoyaleFieldTest] 출하 섬의 시즌 통계 다섯은 허브 통계 표의 행이다 — 표에서 이름을 바꾸면 여기서 진다 */
 SW_TEST_CASE( BattleRoyaleFieldTest, ShippedSeasonStatsAreRowsOfTheHubStatTable )
 {
-    const shared_ptr<const BattleRoyaleCatalog> pCatalog = SharedAssetCache<BattleRoyaleCatalog>::acquire( "game/definitions/battle_royale/island.battleroyale.xml" ).snapshot();
-    const shared_ptr<const StatCatalog>         pStats   = SharedAssetCache<StatCatalog>::acquire( "game/definitions/hub/hub.stats.xml" ).snapshot();
+    const shared_ptr<const BattleRoyaleCatalog> pCatalog = SharedAssetCache<BattleRoyaleCatalog>::load( "game/definitions/battle_royale/island.battleroyale.xml" ).snapshot();
+    const shared_ptr<const StatCatalog>         pStats   = SharedAssetCache<StatCatalog>::load( "game/definitions/hub/hub.stats.xml" ).snapshot();
     SW_REQUIRE_TRUE( pCatalog != nullptr );
     SW_REQUIRE_TRUE( pStats != nullptr );
     const BattleRoyaleSeasonDef& season = pCatalog->getSeasonSettings();

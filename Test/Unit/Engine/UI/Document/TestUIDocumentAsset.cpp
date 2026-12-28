@@ -408,12 +408,12 @@ SW_TEST_CASE( UIDocumentTest, TagOverrideVariantsAreCachedApart )
     const auto                                        readParseCount = [&cache]() // `PROPERTY( Transient )` 개발 구성 칸
     { return test::ReflectedFieldRead::readReference<UITextAssetCache>( cache, "_documents" ).getParseCount().get(); };
     const uint64                                      parseCount = readParseCount();
-    const expected<shared_ptr<const UIDocumentAsset>> engineDoc  = cache.acquireDocument( kPath );
-    const expected<shared_ptr<const UIDocumentAsset>> variantDoc = cache.acquireDocument( kPath, tagOverride );
+    const expected<shared_ptr<const UIDocumentAsset>> engineDoc  = cache.loadDocument( kPath );
+    const expected<shared_ptr<const UIDocumentAsset>> variantDoc = cache.loadDocument( kPath, tagOverride );
     SW_REQUIRE_TRUE( engineDoc.has_value() );
     SW_REQUIRE_TRUE( variantDoc.has_value() );
     SW_EXPECT_FALSE( engineDoc->get() == variantDoc->get() );
-    SW_EXPECT_TRUE( cache.acquireDocument( kPath, tagOverride )->get() == variantDoc->get() );
+    SW_EXPECT_TRUE( cache.loadDocument( kPath, tagOverride )->get() == variantDoc->get() );
     SW_EXPECT_EQUAL( parseCount + 2u, readParseCount() );
     SW_EXPECT_TRUE( engine::getSubsystem<AssetTags>().capture() == engineTags );
 

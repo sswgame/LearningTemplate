@@ -46,7 +46,7 @@ namespace sw
         TameableComponent* const      pTameable = hasAuthority() ? creature.getComponent<TameableComponent>() : nullptr;
         const bool                    bOwned    = pTameable != nullptr && pTameable->isTamed() && pTameable->getTamer() == getOwner().getHandle();
         const bool                    bMine     = bOwned && creature.isDestroyed() == false; // 되감기가 꺼 둔 생물을 다시 담지 않는다
-        const auto                    pCatalog  = _catalogPath.acquire();
+        const auto                    pCatalog  = _catalogPath.load();
         const TamingSpeciesDef* const pSpecies  = bMine && pCatalog != nullptr ? pCatalog->findSpecies( pTameable->getSpeciesID() ) : nullptr;
         const optional<float32>       ratio     = pSpecies != nullptr ? pTameable->findHealthRatio() : nullopt;
         const bool                    bDead     = ratio.has_value() == false || *ratio <= 0.0f;
@@ -103,7 +103,7 @@ namespace sw
         if ( hasAuthority() == false || bInRange == false )
             return false;
         const TamedCreatureRecord&    record   = _records[static_cast<size_t>( index )];
-        const auto                    pCatalog = _catalogPath.acquire();
+        const auto                    pCatalog = _catalogPath.load();
         const TamingSpeciesDef* const pSpecies = pCatalog != nullptr ? pCatalog->findSpecies( record._speciesID ) : nullptr;
         const SceneComponent* const   pOwner   = findOwnerScene();
         if ( pSpecies == nullptr || pOwner == nullptr )
@@ -122,7 +122,7 @@ namespace sw
         if ( hasAuthority() == false || bInRange == false )
             return false;
         TamedCreatureRecord&          record     = _records[static_cast<size_t>( index )];
-        const auto                    pCatalog   = _catalogPath.acquire();
+        const auto                    pCatalog   = _catalogPath.load();
         const TamingSpeciesDef* const pSpecies   = pCatalog != nullptr ? pCatalog->findSpecies( record._speciesID ) : nullptr;
         InventoryComponent* const     pBag       = InventoryComponent::findForUser( getOwner() );
         Inventory* const              pInventory = pBag != nullptr && pBag->isOpen() ? &pBag->requireInventory() : nullptr;

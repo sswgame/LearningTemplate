@@ -1880,13 +1880,13 @@ namespace sw
         VulkanRHISwapChain& window = static_cast<VulkanRHISwapChain&>( *pSwapChain ); // 이 디바이스가 만든 것만 들어온다(`createSwapChain`)
         if ( _windowSwapChains.isUsedThisFrame( window ) )
         {
-            prepareAcquiredImageForPresent( cmd, window ); // 획득(`acquireSwapChainImage`)이 기록 없이 잡은 이미지를 패스를 열기 전에 옮긴다
+            prepareAcquiredImageForPresent( cmd, window ); // 획득(`prepareSwapChainImage`)이 기록 없이 잡은 이미지를 패스를 열기 전에 옮긴다
             return &window;
         }
         if ( _bFrameStarted == SW_FALSE || isDeviceLost() )
             return nullptr;
 
-        VulkanSwapChainStatus status = window.isValid() ? window.acquireNextImage( _device.get(), getFrameSlot() ) : VulkanSwapChainStatus::OutOfDate;
+        VulkanSwapChainStatus status = window.isValid() ? window.waitForNextImage( _device.get(), getFrameSlot() ) : VulkanSwapChainStatus::OutOfDate;
         if ( status == VulkanSwapChainStatus::OutOfDate || status == VulkanSwapChainStatus::SurfaceLost )
         {
             // 창 크기가 바뀌었거나 표면이 낡았다 — 프레임 중간에 GPU 를 비우지 않고 이번 프레임은 이 창을 건너뛴다.
@@ -1899,7 +1899,7 @@ namespace sw
         if ( status != VulkanSwapChainStatus::Success && status != VulkanSwapChainStatus::Suboptimal )
             return nullptr;
 
-        const VkSemaphore acquireWait = window.takeAcquireWait();
+        const VkSemaphore acquireWait = window.takeImageWait();
         if ( acquireWait != VK_NULL_HANDLE )
             _pendingAcquireWaits.push_back( acquireWait );
         const VkFence imageFence = window.exchangeImageFence( _inFlightFences[getFrameSlot()].get() );
@@ -2542,10 +2542,10 @@ namespace sw
         // (리스트가 쓴 세트는 리스트 쌍의 풀 묶음에 있고, 쌍이 재사용 풀로 돌아온 뒤 beginCommandList 가 비운다.)
         resetDescriptorPoolSet( _frameDescriptorPoolSets[getFrameSlot()] );
 
-        // 앞 프레임이 present 하지 않았다면 그때 획득한 이미지를 스왑체인이 아직 쥐고 있고, acquireNextImage 는 그 이미지를 돌려준다(VulkanRHISwapChain 머리말).
+        // 앞 프레임이 present 하지 않았다면 그때 획득한 이미지를 스왑체인이 아직 쥐고 있고, waitForNextImage 는 그 이미지를 돌려준다(VulkanRHISwapChain 머리말).
         _pendingAcquireWaits.clear();
         {
-            VulkanSwapChainStatus status = _swapChain.acquireNextImage( _device.get(), getFrameSlot() ); // Timeout 은 아래에서 그 프레임만 건너뛴다
+            VulkanSwapChainStatus status = _swapChain.waitForNextImage( _device.get(), getFrameSlot() ); // Timeout 은 아래에서 그 프레임만 건너뛴다
             if ( status == VulkanSwapChainStatus::SurfaceLost )
             {
                 // 사양: 서피스를 잃으면 스왑체인만이 아니라 서피스부터 다시 만든다. 잃은 서피스로 다시 acquire 하면 계속 진다.
@@ -2555,7 +2555,7 @@ namespace sw
                     _bSurfaceLost = SW_TRUE;
                     return;
                 }
-                status = _swapChain.acquireNextImage( _device.get(), getFrameSlot() );
+                status = _swapChain.waitForNextImage( _device.get(), getFrameSlot() );
             }
             if ( status == VulkanSwapChainStatus::DeviceLost )
             {
@@ -2572,7 +2572,7 @@ namespace sw
                     return;
                 }
 
-                status = _swapChain.acquireNextImage( _device.get(), getFrameSlot() );
+                status = _swapChain.waitForNextImage( _device.get(), getFrameSlot() );
             }
 
             // Suboptimal 은 "창과 어긋났지만 이번 프레임은 그릴 수 있다" 는 뜻이다. 위에서 이미 한 번 다시
@@ -2583,7 +2583,7 @@ namespace sw
                 return;
         }
         // 방금 획득한 이미지의 가용 세마포어는 이 프레임의 첫 제출이 딱 한 번 기다린다(물려받은 이미지는 기다릴 신호가 없다).
-        const VkSemaphore mainAcquireWait = _swapChain.takeAcquireWait();
+        const VkSemaphore mainAcquireWait = _swapChain.takeImageWait();
         if ( mainAcquireWait != VK_NULL_HANDLE )
             _pendingAcquireWaits.push_back( mainAcquireWait );
 
@@ -2789,7 +2789,7 @@ namespace sw
         return entry;
     }
 
-    void VulkanRHIDevice::recycleCommandListEntryDeferred( VulkanCommandListEntry&& entry )
+    void VulkanRHIDevice::releaseCommandListEntryDeferred( VulkanCommandListEntry&& entry )
     {
         if ( entry._pool.isValid() == false || entry._buffer == VK_NULL_HANDLE )
             return;
@@ -3192,7 +3192,7 @@ namespace sw
         openNextFrameSegment();
     }
 
-    VkSemaphore VulkanRHIDevice::acquireAsyncSemaphore()
+    VkSemaphore VulkanRHIDevice::allocateAsyncSemaphore()
     {
         vector<VulkanOwned<VkSemaphore>>& pools = _objects._asyncSemaphorePools[getFrameSlot()];
         if ( _asyncSemaphoreCursor < pools.size() )
@@ -3226,8 +3226,8 @@ namespace sw
         // 포크: 지금까지의 그래픽스 일을 내며 신호하고, 두 번째 큐가 그 신호를 기다린 뒤 이 리스트를 실행하고 다른 세마포어를 신호한다.
         // 이 신호는 프레임 첫 버퍼의 타임스탬프 리셋(`vkCmdResetQueryPool`, beginFrame)까지 덮는다 — 컴퓨트 리스트의 `vkCmdWriteTimestamp` 는 리셋된(미가용) 쿼리에만 쓴다
         // (VUID-vkCmdWriteTimestamp-None-00830). 제출 순서는 큐마다라 큐 사이 순서는 이 세마포어가 준다. 읽기는 프레임 펜스 뒤다 — 마지막 그래픽스 제출이 남은 컴퓨트 신호를 기다린다.
-        const VkSemaphore graphicsDone = acquireAsyncSemaphore();
-        const VkSemaphore computeDone  = acquireAsyncSemaphore();
+        const VkSemaphore graphicsDone = allocateAsyncSemaphore();
+        const VkSemaphore computeDone  = allocateAsyncSemaphore();
         submitFrameJobNow( graphicsDone );
         const VkCommandBuffer      buffers   = pList->getNativeCommandBuffer();
         const VkPipelineStageFlags waitStage = VulkanRHIBarrier::kUnknownUse._stages; // 컴퓨트 리스트의 첫 명령이 무엇일지 모른다

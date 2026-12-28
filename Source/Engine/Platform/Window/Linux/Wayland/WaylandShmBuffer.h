@@ -57,7 +57,7 @@ namespace sw
          * @brief 놀고 있는 @p width × @p height 버퍼를 돌려줍니다. 크기가 다른 놀고 있는 버퍼는 버리고, 없으면 새로 만든다(`kMaxBuffers` 까지).
          * @return 전부 쓰는 중이거나 새로 만들지 못하면 nullptr 입니다(호출 쪽이 이번 그리기를 건너뛰고 다음에 다시 한다).
          */
-        [[nodiscard]] WaylandShmBuffer* acquire( wl_shm* pShm, uint32 width, uint32 height );
+        [[nodiscard]] WaylandShmBuffer* allocate( wl_shm* pShm, uint32 width, uint32 height );
 
     private:
         static constexpr size_t kMaxBuffers = 3;

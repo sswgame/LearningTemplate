@@ -301,7 +301,7 @@ namespace sw
         if ( pCatalog == nullptr || pCatalog->getMaterialBindings().empty() )
             return; // 강수를 칸으로 적지 않은 날씨 — 머티리얼은 파일 값 그대로다
         const vector<WeatherMaterialBinding>& bindings = pCatalog->getMaterialBindings();
-        _pCollection                                   = MaterialParameterCollection::acquire( AssetID{ pCatalog->getMaterialCollection() } ); // 읽지 못하면 받기가 오류를 남긴다
+        _pCollection                                   = MaterialParameterCollection::load( AssetID{ pCatalog->getMaterialCollection() } ); // 읽지 못하면 받기가 오류를 남긴다
         if ( _pCollection == nullptr )
             return;
         _pCatalog = pCatalog;

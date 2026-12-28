@@ -92,14 +92,14 @@ SW_TEST_CASE( AssetCacheReloadResultTest, BrokenCatalogFailsAndKeepsPreviousVers
     const test::ScopedScratchDomain domain;
     const AssetID                   id = test::ScopedScratchDomain::makeID( "probe.tileset.xml" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "probe.tileset.xml" ), kCatalogXML ).has_value() );
-    const shared_ptr<const TileSetAsset> pHeld = SharedAssetCache<TileSetAsset>::acquire( id.view() ).snapshot();
+    const shared_ptr<const TileSetAsset> pHeld = SharedAssetCache<TileSetAsset>::load( id.view() ).snapshot();
     SW_REQUIRE_NOT_NULL( pHeld );
 
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "probe.tileset.xml" ), kBrokenCatalogXML ).has_value() );
     SW_EXPECT_LOG( "TileSet.Invalid" );
     const ReloadResult broken = reloadThroughRegistry( SharedAssetCache<TileSetAsset>::kAssetTypeName, id );
     SW_EXPECT_TRUE( broken == ReloadResult::Failed );
-    const shared_ptr<const TileSetAsset> pAfter = SharedAssetCache<TileSetAsset>::acquire( id.view() ).snapshot();
+    const shared_ptr<const TileSetAsset> pAfter = SharedAssetCache<TileSetAsset>::load( id.view() ).snapshot();
     SW_EXPECT_TRUE( pAfter.get() == pHeld.get() ); // 새 판을 넣지 않았다
 
     HotReloadTrackerSubsystem tracker;

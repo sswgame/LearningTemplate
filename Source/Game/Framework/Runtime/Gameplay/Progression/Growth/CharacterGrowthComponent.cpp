@@ -229,7 +229,7 @@ namespace sw
 
     SkillResult CharacterGrowthComponent::changeSkillRank( const hashed_string& skillID, bool bUp )
     {
-        const optional<int32>    treeIndex = acquireSkillTreeIndex( skillID );
+        const optional<int32>    treeIndex = resolveSkillTreeIndex( skillID );
         optional<SkillTreeState> skills    = treeIndex.has_value() ? makeSkillState( _state, *treeIndex ) : nullopt;
         if ( skills.has_value() == false )
             return SkillResult::UnknownSkill;
@@ -353,16 +353,16 @@ namespace sw
         return true;
     }
 
-    const SkillDef* CharacterGrowthComponent::acquireSkillDef( const hashed_string& skillID )
+    const SkillDef* CharacterGrowthComponent::loadSkillDef( const hashed_string& skillID )
     {
-        const optional<int32> treeIndex = acquireSkillTreeIndex( skillID );
-        return treeIndex.has_value() ? acquireSkillTreeDef( *treeIndex )->findSkill( skillID ) : nullptr;
+        const optional<int32> treeIndex = resolveSkillTreeIndex( skillID );
+        return treeIndex.has_value() ? loadSkillTreeDef( *treeIndex )->findSkill( skillID ) : nullptr;
     }
 
     void CharacterGrowthComponent::collectSkillEvolveTargets( const hashed_string& skillID, vector<hashed_string>& outTargets )
     {
         outTargets.clear();
-        const SkillDef* const pSkill    = acquireSkillDef( skillID );
+        const SkillDef* const pSkill    = loadSkillDef( skillID );
         const bool            bBaseForm = VectorUtil::containsBy<&SkillForm::_skillID>( _state._skillForms, skillID ) == false;
         const bool            bReady    = pSkill != nullptr && bBaseForm;
         if ( bReady == false || findSkillRank( skillID ) == 0 )
@@ -378,7 +378,7 @@ namespace sw
         collectSkillEvolveTargets( skillID, targets );
         if ( VectorUtil::contains( targets, targetID ) == false )
             return false;
-        const SkillDef* const pSkill = acquireSkillDef( skillID );
+        const SkillDef* const pSkill = loadSkillDef( skillID );
         // 대상 어빌리티가 없으면 재료만 사라지고 앞 어빌리티를 잊는다 — 치르기 전에 본다.
         const AbilitySystemComponent* const pAbility = findAbilitySystem();
         const AbilityCatalog* const         pCatalog = pAbility != nullptr ? pAbility->findCatalog() : nullptr;
@@ -412,7 +412,7 @@ namespace sw
         if ( canDevolveSkill( skillID ) == false )
             return false;
         const hashed_string evolved = VectorUtil::findBy<&SkillForm::_skillID>( _state._skillForms, skillID )->_ability;
-        const SkillDef*     pSkill  = acquireSkillDef( skillID );
+        const SkillDef*     pSkill  = loadSkillDef( skillID );
         if ( pSkill == nullptr )
             return false;
         // 분기가 한 단계라 되돌린 형태는 정의의 어빌리티다 — 진화 기록을 통째로 지운다.
@@ -439,7 +439,7 @@ namespace sw
     hashed_string CharacterGrowthComponent::resolveBaseAbilityID( const hashed_string& abilityID )
     {
         const SkillForm* const pForm  = VectorUtil::findBy<&SkillForm::_ability>( _state._skillForms, abilityID );
-        const SkillDef* const  pSkill = pForm != nullptr ? acquireSkillDef( pForm->_skillID ) : nullptr;
+        const SkillDef* const  pSkill = pForm != nullptr ? loadSkillDef( pForm->_skillID ) : nullptr;
         return pSkill != nullptr ? pSkill->_ability : abilityID;
     }
 
@@ -453,7 +453,7 @@ namespace sw
     {
         for ( const SkillForm& form : forms )
         {
-            const SkillDef* const pSkill = acquireSkillDef( form._skillID );
+            const SkillDef* const pSkill = loadSkillDef( form._skillID );
             if ( pSkill == nullptr || VectorUtil::containsBy<&EvolutionDef::_targetID>( pSkill->_evolutions, form._ability ) == false )
                 return false;
             const vector<hashed_string>& pastList  = form._evolution._pastForms;
@@ -483,7 +483,7 @@ namespace sw
         return getOwner().getComponent<AbilitySystemComponent>();
     }
 
-    const SkillTreeDef* CharacterGrowthComponent::acquireSkillTreeDef( int32 treeIndex )
+    const SkillTreeDef* CharacterGrowthComponent::loadSkillTreeDef( int32 treeIndex )
     {
         if ( treeIndex < 0 || treeIndex >= getSkillTreeCount() )
             return nullptr;
@@ -491,7 +491,7 @@ namespace sw
         if ( pCatalog == nullptr )
         {
             if ( _pSkillTreeShared.get() == nullptr && _skillTreeCatalog.path().empty() == false )
-                _pSkillTreeShared = SharedAssetCache<SkillTreeCatalog>::acquire( _skillTreeCatalog.path() );
+                _pSkillTreeShared = SharedAssetCache<SkillTreeCatalog>::load( _skillTreeCatalog.path() );
             pCatalog = _pSkillTreeShared.get();
         }
         const CatalogKey<SkillTreeDef>& key = treeIndex == 0 ? _skillTree : _extraSkillTrees[static_cast<size_t>( treeIndex - 1 )];
@@ -500,7 +500,7 @@ namespace sw
 
     optional<SkillTreeState> CharacterGrowthComponent::makeSkillState( const CharacterGrowthState& state, int32 treeIndex )
     {
-        const SkillTreeDef* const pTree = acquireSkillTreeDef( treeIndex );
+        const SkillTreeDef* const pTree = loadSkillTreeDef( treeIndex );
         if ( pTree == nullptr )
             return nullopt;
         vector<SkillRank> ranks;
@@ -535,18 +535,18 @@ namespace sw
         ValidationContext context( _skillTreeCatalog.path() );
         for ( int32 treeIndex = 0; treeIndex < getSkillTreeCount(); ++treeIndex )
         {
-            const SkillTreeDef* const pTree = acquireSkillTreeDef( treeIndex );
+            const SkillTreeDef* const pTree = loadSkillTreeDef( treeIndex );
             if ( pTree != nullptr )
                 (void)pTree->validateStatNames( names, context ); // 틀린 이름을 모두 적고 끝에서 판정한다
         }
         return context.report();
     }
 
-    optional<int32> CharacterGrowthComponent::acquireSkillTreeIndex( const hashed_string& skillID )
+    optional<int32> CharacterGrowthComponent::resolveSkillTreeIndex( const hashed_string& skillID )
     {
         for ( int32 treeIndex = 0; treeIndex < getSkillTreeCount(); ++treeIndex )
         {
-            const SkillTreeDef* const pTree = acquireSkillTreeDef( treeIndex );
+            const SkillTreeDef* const pTree = loadSkillTreeDef( treeIndex );
             if ( pTree != nullptr && pTree->findSkill( skillID ) != nullptr )
                 return treeIndex;
         }
@@ -559,7 +559,7 @@ namespace sw
             return true;
         for ( const SkillRank& rank : state._skillRanks )
         {
-            if ( acquireSkillTreeIndex( rank._id ).has_value() == false )
+            if ( resolveSkillTreeIndex( rank._id ).has_value() == false )
                 return false;
         }
         for ( int32 treeIndex = 0; treeIndex < getSkillTreeCount(); ++treeIndex )
@@ -590,7 +590,7 @@ namespace sw
         int32 points = 0;
         for ( int32 treeIndex = 0; treeIndex < getSkillTreeCount(); ++treeIndex )
         {
-            const SkillTreeDef* const pTree = acquireSkillTreeDef( treeIndex );
+            const SkillTreeDef* const pTree = loadSkillTreeDef( treeIndex );
             if ( pTree == nullptr )
                 continue;
             for ( const SkillDef& skill : pTree->_skills )
@@ -659,7 +659,7 @@ namespace sw
             return false;
         for ( int32 treeIndex = 0; treeIndex < getSkillTreeCount(); ++treeIndex )
         {
-            const SkillTreeDef* const pTree  = acquireSkillTreeDef( treeIndex );
+            const SkillTreeDef* const pTree  = loadSkillTreeDef( treeIndex );
             const SkillDef* const     pSkill = pTree != nullptr ? pTree->findSkill( skillID ) : nullptr;
             if ( pSkill == nullptr )
                 continue;

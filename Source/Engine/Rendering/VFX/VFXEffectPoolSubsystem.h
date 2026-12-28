@@ -75,7 +75,7 @@ namespace sw
         };
 
         /** @brief 이번에 쓸 칸의 효과입니다. 만들지 못하면 nullptr 입니다. */
-        VFXComponent* acquireEffect( EffectPool& pool, const hashed_string& effectPath, uint32 poolLimit );
+        VFXComponent* allocateEffect( EffectPool& pool, const hashed_string& effectPath, uint32 poolLimit );
         /** @brief 풀 오브젝트 하나(효과 @p effectPath 를 읽은 `VFXComponent`)를 만듭니다. */
         VFXComponent* createEffect( const hashed_string& effectPath );
 

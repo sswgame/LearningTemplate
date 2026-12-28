@@ -49,7 +49,7 @@ namespace sw
      * @brief JSONDocument 안의 가벼운 핸들입니다. clear 나 destroy 이후에는 무효가 됩니다.
      * @warning 같은 부모에 항목을 추가하면 앞서 받은 핸들이 무효가 됩니다. 이 핸들은 문서 안의
      *          노드를 가리키는 빌린 포인터이고, 객체도 배열도 연속 저장(`std::vector`)이라
-     *          `set( 새 키 )` 나 `pushBack()` 이 재할당을 일으키면 그 부모에서 앞서 꺼낸 핸들이
+     *          `set( 새 키 )` 나 `appendElement()` 이 재할당을 일으키면 그 부모에서 앞서 꺼낸 핸들이
      *          해제된 메모리를 가리킵니다. 안전한 쓰기 순서는 **하나를 받아 다 채운 뒤 다음 것을
      *          받는 것**입니다. 형제 핸들을 여럿 보관해 번갈아 쓰지 마십시오. 읽기(`get`/`at`)만
      *          하는 동안에는 문서가 변하지 않으므로 여러 핸들을 보관해도 됩니다.
@@ -217,7 +217,7 @@ namespace sw
          */
         JSONValue set( string_view key ) const;
         /** @brief 배열 끝에 null 원소를 붙이고 반환합니다. */
-        JSONValue pushBack() const;
+        JSONValue appendElement() const;
         /** @brief 이 배열 끝에 @p value 의 숫자 셋을 붙입니다(`readFloat3` 의 짝). */
         void appendFloat3( const float3& value ) const;
 

@@ -2,7 +2,7 @@
  * @file DisplaceRenderTargetModifier.cpp
  * @brief 텍스처를 정점 UV 에서 표본해 그 높이만큼 법선 방향으로 옮기는 모디파이어입니다(렌더 타깃 변위의 베이크판).
  * @details 이름은 실시간 렌더 타깃 변위에서 왔지만, 에디터 베이크에는 매 프레임 그려지는 렌더 타깃이 없다 — 그래서 정적 텍스처 파일(`Texture`)로 대체한다.
- *          텍스처는 외부 입력 창구 `IMeshModifierInputs::acquireTexture` 로 적용마다 한 번 얻어 읽는다. 높이 = 고른 채널(R · G · B · A · 밝기) - `Mid Level`,
+ *          텍스처는 외부 입력 창구 `IMeshModifierInputs::loadTexture` 로 적용마다 한 번 얻어 읽는다. 높이 = 고른 채널(R · G · B · A · 밝기) - `Mid Level`,
  *          이동 = 법선 × `Amount` × 높이. UV 는 `Tiling` · `Offset` 으로 옮긴 뒤 표본한다.
  *          경로가 비었거나 양이 0 이거나 입력이 없거나 표본이 실패하면 항등이다. 웹캠 변위(`displacewebcam`)는 U 를 뒤집은 시작 값만 다른 같은 형식이다.
  */
@@ -99,7 +99,7 @@ namespace sw::editor
                 return;
             }
             MeshModifierContext textured = context;
-            textured._pTexture           = pInputs->acquireTexture( getText( _textureParam ) );
+            textured._pTexture           = pInputs->loadTexture( getText( _textureParam ) );
             MeshModifier::applyToMesh( inoutMesh, textured );
         }
 

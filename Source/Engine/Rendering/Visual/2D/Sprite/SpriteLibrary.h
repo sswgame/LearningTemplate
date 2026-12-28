@@ -91,7 +91,7 @@ namespace sw
         void clear();
 
     private:
-        /** @brief 에셋 경로의 파일을 읽습니다. 종류의 로더(공유 캐시)만 부른다. 쓰는 쪽은 `SharedAssetCache<SpriteLibrary>::acquire` 로 한 벌을 쥔다. */
+        /** @brief 에셋 경로의 파일을 읽습니다. 종류의 로더(공유 캐시)만 부른다. 쓰는 쪽은 `SharedAssetCache<SpriteLibrary>::load` 로 한 벌을 쥔다. */
         using ReflectedXMLAsset<SpriteLibrary>::loadFromAsset;
     };
 

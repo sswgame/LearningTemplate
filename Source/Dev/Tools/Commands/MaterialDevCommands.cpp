@@ -105,7 +105,7 @@ namespace sw
                 const expected<string, DevCommandFailure> collectionPath = DevCommandRegistrySubsystem::readAssetArgument( arguments[0] );
                 if ( collectionPath.has_value() == false )
                     return DevCommandFailure::make( collectionPath.error() );
-                const shared_ptr<MaterialParameterCollection> pCollection = MaterialParameterCollection::acquire( AssetID{ *collectionPath } );
+                const shared_ptr<MaterialParameterCollection> pCollection = MaterialParameterCollection::load( AssetID{ *collectionPath } );
                 if ( pCollection == nullptr || pCollection->setValue( hashed_string( string_view( arguments[1] ) ), value ) == false )
                     return DevCommandFailure::makeFormat( "could not set %# of %#", arguments[1], *collectionPath );
                 return DevCommandReply::okFormat( "set %#", arguments[1] );

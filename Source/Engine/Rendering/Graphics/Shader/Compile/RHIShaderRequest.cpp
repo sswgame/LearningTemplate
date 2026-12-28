@@ -210,7 +210,7 @@ namespace sw
             }
             // 정점 리플렉션이 실패하면 끊는다 — 빈 결과로 물러나면 속성 마스크가 0 이라 정점 입력 없는 PSO 가 조용히 선다.
             // 리플렉션의 출처는 바이트코드와 같다(쿠킹본 정책은 매니페스트 — 배포본에는 DXIL 리플렉터(`dxcompiler.dll`)가 없다).
-            const shared_ptr<const ShaderReflectionData> pReflected = engine::getSubsystem<ShaderCacheSubsystem>().acquireReflection( request._vertex );
+            const shared_ptr<const ShaderReflectionData> pReflected = engine::getSubsystem<ShaderCacheSubsystem>().loadReflection( request._vertex );
             if ( pReflected == nullptr )
             {
                 SW_LOG_ERROR_ID( "RHI.PipelineVertexReflectionFailed", "createPipelineState: vertex shader reflection failed '%#'", desc._vertexShaderPath );
@@ -246,7 +246,7 @@ namespace sw
             return false;
         }
         // 스레드 그룹 크기는 셰이더가 정본이다 — 공급자(쿠킹 매니페스트 · 실행 중 리플렉션)에서 받고, 못 읽으면 PSO 를 만들지 않는다(그룹 수를 짐작하지 않는다).
-        const shared_ptr<const ShaderReflectionData> pReflection = engine::getSubsystem<ShaderCacheSubsystem>().acquireReflection( csDesc );
+        const shared_ptr<const ShaderReflectionData> pReflection = engine::getSubsystem<ShaderCacheSubsystem>().loadReflection( csDesc );
         if ( pReflection == nullptr || pReflection->_groupSize.isValid() == false )
         {
             SW_LOG_ERROR_ID( "RHI.ComputeReflectionFailed", "createComputePipelineState: compute shader '%#' [%#] has no thread group size in its reflection", shaderPath, csDesc._entryPoint.c_str() );

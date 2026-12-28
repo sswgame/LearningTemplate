@@ -213,7 +213,7 @@ namespace sw
         static void computeAlignTarget( const float3& anchorPosition, float32 anchorYaw, const PairedAnimationRoleDef& role, float3& outPosition, float32& outYaw );
 
     private:
-        /** @brief 에셋 경로의 파일을 읽습니다. 종류의 로더(공유 캐시)만 부른다 — 쓰는 쪽은 `SharedAssetCache<PairedAnimationDef>::acquire` 로 한 벌을 쥔다. */
+        /** @brief 에셋 경로의 파일을 읽습니다. 종류의 로더(공유 캐시)만 부른다 — 쓰는 쪽은 `SharedAssetCache<PairedAnimationDef>::load` 로 한 벌을 쥔다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
         void               readRoot( const XMLNode& root, CharacterDataReader& reader );
         void               readRole( const XMLNode& node, CharacterDataReader& reader );
@@ -233,7 +233,7 @@ namespace sw
     /**
      * @brief 페어드 애니메이션 에셋을 나눠 줍니다("PairedAnimationDef").
      * @details 다시 읽기는 제자리에서 바꾸지 않고 새 판을 넣는다 — 돌고 있는 세션은 `shared_ptr` 스냅숏으로 쥐어 역할 인덱스로 옛 에셋을 읽으므로 끝까지
-     *          옛 객체를 쥔다. 쓰는 쪽(`PairedAnimationComponent`)은 다시 읽은 횟수가 바뀌면 다음 시작 전에 다시 `acquire` 한다.
+     *          옛 객체를 쥔다. 쓰는 쪽(`PairedAnimationComponent`)은 다시 읽은 횟수가 바뀌면 다음 시작 전에 다시 `load` 한다.
      */
     SW_DECLARE_SHARED_ASSET_CACHE( SW_API_EXTERN_TEMPLATE, PairedAnimationDef );
 } // namespace sw

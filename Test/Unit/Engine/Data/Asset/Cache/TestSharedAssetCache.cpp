@@ -126,9 +126,9 @@ SW_TEST_CASE( SharedAssetCacheTest, ModuleCacheSharesAndReloadReachesHolders )
         AssetCacheBase* const         pCache = engine::getSubsystem<AssetManager>().findAssetCache( Util::Cache::kAssetTypeName );
         SW_REQUIRE_TRUE( pCache != nullptr );
 
-        const shared_ptr<const SharedAssetCacheTestAsset> held  = Util::Cache::acquire( id ).snapshot();
-        const shared_ptr<const SharedAssetCacheTestAsset> again = Util::Cache::acquire( id ).snapshot();
-        const SharedAssetRef<SharedAssetCacheTestAsset>   ref   = Util::Cache::acquire( id ); // 멤버로 쥐는 쪽의 모양
+        const shared_ptr<const SharedAssetCacheTestAsset> held  = Util::Cache::load( id ).snapshot();
+        const shared_ptr<const SharedAssetCacheTestAsset> again = Util::Cache::load( id ).snapshot();
+        const SharedAssetRef<SharedAssetCacheTestAsset>   ref   = Util::Cache::load( id ); // 멤버로 쥐는 쪽의 모양
         SW_REQUIRE_TRUE( held != nullptr );
         SW_EXPECT_TRUE( held.get() == again.get() );
         SW_EXPECT_TRUE( pCache->isCached( id ) );
@@ -145,7 +145,7 @@ SW_TEST_CASE( SharedAssetCacheTest, ModuleCacheSharesAndReloadReachesHolders )
         SW_EXPECT_EQUAL( string( "second" ), ref->_text ); // 참조로 쥔 쪽은 다시 받지 않아도 새 내용을 본다
 
         // 쓰는 쪽은 횟수가 바뀐 것을 보고 다시 받는다 — 새 내용이다.
-        const shared_ptr<const SharedAssetCacheTestAsset> fresh = Util::Cache::acquire( id ).snapshot();
+        const shared_ptr<const SharedAssetCacheTestAsset> fresh = Util::Cache::load( id ).snapshot();
         SW_REQUIRE_TRUE( fresh != nullptr );
         SW_EXPECT_TRUE( fresh.get() != held.get() );
         SW_EXPECT_EQUAL( string( "second" ), fresh->_text );
@@ -169,8 +169,8 @@ SW_TEST_CASE( SharedAssetCacheTest, ModuleUnloadDropsEntriesAndReloadStartsFresh
     SharedAssetRef<SharedAssetCacheTestAsset>   ref;
     {
         const Util::ScopedModuleCache loaded;
-        held = Util::Cache::acquire( id ).snapshot();
-        ref  = Util::Cache::acquire( id );
+        held = Util::Cache::load( id ).snapshot();
+        ref  = Util::Cache::load( id );
         SW_REQUIRE_TRUE( held != nullptr );
         AssetCacheBase* const pCache = engine::getSubsystem<AssetManager>().findAssetCache( Util::Cache::kAssetTypeName );
         SW_REQUIRE_TRUE( pCache != nullptr );
@@ -189,7 +189,7 @@ SW_TEST_CASE( SharedAssetCacheTest, ModuleUnloadDropsEntriesAndReloadStartsFresh
         SW_EXPECT_FALSE( pCache->isCached( id ) ); // 앞 이미지의 항목을 이어 받지 않는다
         SW_EXPECT_EQUAL( size_t( 0 ), pCache->getCachedCount() );
 
-        const shared_ptr<const SharedAssetCacheTestAsset> fresh = Util::Cache::acquire( id ).snapshot();
+        const shared_ptr<const SharedAssetCacheTestAsset> fresh = Util::Cache::load( id ).snapshot();
         SW_REQUIRE_TRUE( fresh != nullptr );
         SW_EXPECT_TRUE( fresh.get() != held.get() );
         SW_EXPECT_EQUAL( string( "second" ), fresh->_text );
@@ -212,7 +212,7 @@ SW_TEST_CASE( SharedAssetCacheTest, ModuleUnloadLeavesOtherModuleCacheIntact )
 
     AssetManager&                                          assetManager = engine::getSubsystem<AssetManager>();
     const Util::ScopedOtherModuleCache                     otherModule;
-    const shared_ptr<const SharedAssetCacheOtherTestAsset> otherHeld = Util::OtherCache::acquire( otherID ).snapshot();
+    const shared_ptr<const SharedAssetCacheOtherTestAsset> otherHeld = Util::OtherCache::load( otherID ).snapshot();
     SW_REQUIRE_TRUE( otherHeld != nullptr );
     AssetCacheBase* const pOtherCache = assetManager.findAssetCache( Util::OtherCache::kAssetTypeName );
     SW_REQUIRE_TRUE( pOtherCache != nullptr );
@@ -220,7 +220,7 @@ SW_TEST_CASE( SharedAssetCacheTest, ModuleUnloadLeavesOtherModuleCacheIntact )
     shared_ptr<const SharedAssetCacheTestAsset> held;
     {
         const Util::ScopedModuleCache module;
-        held = Util::Cache::acquire( id ).snapshot();
+        held = Util::Cache::load( id ).snapshot();
         SW_REQUIRE_TRUE( held != nullptr );
     }
     // 내린 모듈만 빠지고 다른 모듈의 캐시는 같은 칸 · 같은 항목이다.
@@ -229,7 +229,7 @@ SW_TEST_CASE( SharedAssetCacheTest, ModuleUnloadLeavesOtherModuleCacheIntact )
     SW_EXPECT_TRUE( pOtherCache->isCached( otherID ) );
     SW_EXPECT_EQUAL( size_t( 1 ), pOtherCache->getCachedCount() );
     SW_EXPECT_TRUE( assetManager.findReloadFunction( pOtherCache ) != nullptr ); // 핫 리로드 칸도 남는다
-    SW_EXPECT_TRUE( Util::OtherCache::acquire( otherID ).snapshot().get() == otherHeld.get() );
+    SW_EXPECT_TRUE( Util::OtherCache::load( otherID ).snapshot().get() == otherHeld.get() );
 
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "mine.txt" ), "second" ).has_value() );
     {
@@ -237,10 +237,10 @@ SW_TEST_CASE( SharedAssetCacheTest, ModuleUnloadLeavesOtherModuleCacheIntact )
         AssetCacheBase* const         pCache = assetManager.findAssetCache( Util::Cache::kAssetTypeName );
         SW_REQUIRE_TRUE( pCache != nullptr );
         SW_EXPECT_FALSE( pCache->isCached( id ) );
-        const shared_ptr<const SharedAssetCacheTestAsset> fresh = Util::Cache::acquire( id ).snapshot();
+        const shared_ptr<const SharedAssetCacheTestAsset> fresh = Util::Cache::load( id ).snapshot();
         SW_REQUIRE_TRUE( fresh != nullptr );
         SW_EXPECT_EQUAL( string( "second" ), fresh->_text );
-        SW_EXPECT_TRUE( Util::OtherCache::acquire( otherID ).snapshot().get() == otherHeld.get() ); // 다시 올려도 다른 모듈 항목을 건드리지 않는다
+        SW_EXPECT_TRUE( Util::OtherCache::load( otherID ).snapshot().get() == otherHeld.get() ); // 다시 올려도 다른 모듈 항목을 건드리지 않는다
     }
     SW_EXPECT_TRUE( assetManager.findAssetCache( Util::OtherCache::kAssetTypeName ) == pOtherCache );
 }
@@ -255,7 +255,7 @@ SW_TEST_CASE( SharedAssetCacheTest, ReloadWatchReportsEachReloadOnce )
     const string                    id = test::ScopedScratchDomain::makeID( "watched.txt" ).str();
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "watched.txt" ), "first" ).has_value() );
     const Util::ScopedModuleCache                     scope;
-    const shared_ptr<const SharedAssetCacheTestAsset> held = Util::Cache::acquire( id ).snapshot();
+    const shared_ptr<const SharedAssetCacheTestAsset> held = Util::Cache::load( id ).snapshot();
     SW_REQUIRE_TRUE( held != nullptr );
 
     AssetReloadWatch<SharedAssetCacheTestAsset> watch;
@@ -274,7 +274,7 @@ SW_TEST_CASE( SharedAssetCacheTest, ReloadWatchReportsEachReloadOnce )
     const string otherID = test::ScopedScratchDomain::makeID( "unwatched.txt" ).str();
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "unwatched.txt" ), "other" ).has_value() );
     const Util::ScopedOtherModuleCache                     otherScope;
-    const shared_ptr<const SharedAssetCacheOtherTestAsset> otherHeld = Util::OtherCache::acquire( otherID ).snapshot();
+    const shared_ptr<const SharedAssetCacheOtherTestAsset> otherHeld = Util::OtherCache::load( otherID ).snapshot();
     SW_REQUIRE_TRUE( otherHeld != nullptr );
     SW_REQUIRE_TRUE( Util::OtherCache::reloadShared( otherID ) );
     SW_EXPECT_FALSE( watch.isStale() );
@@ -290,7 +290,7 @@ SW_TEST_CASE( SharedAssetRefTest, SharedLiveAssetOutlivesItsFirstHolder )
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "live.txt" ), "first" ).has_value() );
 
     const Util::ScopedModuleCache             scope;
-    SharedAssetRef<SharedAssetCacheTestAsset> bound = Util::Cache::acquire( id ); // 게임 범위가 쥔 쪽
+    SharedAssetRef<SharedAssetCacheTestAsset> bound = Util::Cache::load( id ); // 게임 범위가 쥔 쪽
     SW_REQUIRE_TRUE( bound != nullptr );
     const SharedAssetRef<SharedAssetCacheTestAsset> shared = SharedAssetRef<SharedAssetCacheTestAsset>::shareLive( bound.get() );
     bound.reset();
@@ -306,8 +306,8 @@ SW_TEST_CASE( SharedAssetRefTest, SharedLiveAssetOutlivesItsFirstHolder )
 }
 
 /**
- * @brief [SharedAssetCacheTest] 쥐어 두는 입구(`acquireRetained`)는 쥔 쪽이 모두 놓아도 값을 남겨 파일이 그대로면 다시 읽지 않고, 파일이 바뀌면 놓고 새로 읽는지 검증
- * @details 게임 인스턴스가 다시 설 때마다 같은 카탈로그를 읽고 검사하던 자리다(약한 입구 `acquire` 는 마지막 사용자가 놓으면 값을 버린다).
+ * @brief [SharedAssetCacheTest] 쥐어 두는 입구(`loadRetained`)는 쥔 쪽이 모두 놓아도 값을 남겨 파일이 그대로면 다시 읽지 않고, 파일이 바뀌면 놓고 새로 읽는지 검증
+ * @details 게임 인스턴스가 다시 설 때마다 같은 카탈로그를 읽고 검사하던 자리다(약한 입구 `load` 는 마지막 사용자가 놓으면 값을 버린다).
  *          "다시 읽지 않았다" 는 같은 객체와 실패(miss) 수로 본다.
  */
 SW_TEST_CASE( SharedAssetCacheTest, RetainedValueSurvivesReleaseUntilTheFileChanges )
@@ -326,7 +326,7 @@ SW_TEST_CASE( SharedAssetCacheTest, RetainedValueSurvivesReleaseUntilTheFileChan
     // 받았다 놓는다 — 게임 인스턴스 하나가 섰다 내려간 것과 같다.
     const SharedAssetCacheTestAsset* pFirst = nullptr;
     {
-        const SharedAssetRef<SharedAssetCacheTestAsset> ref = Util::Cache::acquireRetained( id );
+        const SharedAssetRef<SharedAssetCacheTestAsset> ref = Util::Cache::loadRetained( id );
         SW_REQUIRE_TRUE( ref != nullptr );
         SW_EXPECT_EQUAL( string( "first" ), ref->_text );
         pFirst = ref.get();
@@ -336,7 +336,7 @@ SW_TEST_CASE( SharedAssetCacheTest, RetainedValueSurvivesReleaseUntilTheFileChan
 
     // 파일이 그대로면 쥐어 둔 객체를 준다.
     {
-        const SharedAssetRef<SharedAssetCacheTestAsset> ref = Util::Cache::acquireRetained( id );
+        const SharedAssetRef<SharedAssetCacheTestAsset> ref = Util::Cache::loadRetained( id );
         SW_REQUIRE_TRUE( ref != nullptr );
         SW_EXPECT_TRUE( ref.get() == pFirst );
     }
@@ -345,7 +345,7 @@ SW_TEST_CASE( SharedAssetCacheTest, RetainedValueSurvivesReleaseUntilTheFileChan
     // 파일이 바뀌면 놓고 새로 읽는다.
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "retained.txt" ), "second" ).has_value() );
     {
-        const SharedAssetRef<SharedAssetCacheTestAsset> ref = Util::Cache::acquireRetained( id );
+        const SharedAssetRef<SharedAssetCacheTestAsset> ref = Util::Cache::loadRetained( id );
         SW_REQUIRE_TRUE( ref != nullptr );
         SW_EXPECT_EQUAL( string( "second" ), ref->_text );
     }

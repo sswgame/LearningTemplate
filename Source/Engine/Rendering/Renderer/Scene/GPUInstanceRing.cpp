@@ -58,7 +58,7 @@ namespace sw
         return static_cast<uint32>( _slots.size() );
     }
 
-    vector<GPUInstance>& GPUInstanceRing::acquireWrite()
+    vector<GPUInstance>& GPUInstanceRing::allocateWriteSlot()
     {
         if ( _pWrite != nullptr )
             return *_pWrite;
@@ -66,7 +66,7 @@ namespace sw
         _writeSlotIndex = findFreeSlot();
         if ( _writeSlotIndex == _slots.size() )
         {
-            // 모자라면 하나 더 만든다(패킷이 슬롯을 놓으면 그 슬롯이 다시 골라진다). 상한은 부르는 쪽이 `canAcquireWrite` 로 먼저 본다.
+            // 모자라면 하나 더 만든다(패킷이 슬롯을 놓으면 그 슬롯이 다시 골라진다). 상한은 부르는 쪽이 `canAllocateWriteSlot` 로 먼저 본다.
             SW_ASSERT( _slots.size() < kMaxSlotCount );
             _slots.push_back( Slot{ make_shared<vector<GPUInstance>>(), 0 } );
         }
@@ -74,7 +74,7 @@ namespace sw
         return *_pWrite;
     }
 
-    bool GPUInstanceRing::canAcquireWrite() const
+    bool GPUInstanceRing::canAllocateWriteSlot() const
     {
         return _pWrite != nullptr || _slots.size() < kMaxSlotCount || findFreeSlot() < _slots.size();
     }
@@ -106,7 +106,7 @@ namespace sw
         if ( _pPublished == nullptr )
             return;
         const vector<GPUInstance>& previousList = *_pPublished;
-        vector<GPUInstance>&       jobs         = acquireWrite();
+        vector<GPUInstance>&       jobs         = allocateWriteSlot();
 
         // 슬롯이 발행된 뒤 무엇이 바뀌었나. 이력에서 (슬롯의 발행 번호, 마지막 발행 번호] 를 모은다.
         // 길이가 바뀌었어도 이력은 쓸 수 있다 — 사이 발행 내내 있던 앞부분(가장 짧은 길이까지)은 구간만, 그 뒤는 통째로 맞춘다.

@@ -347,7 +347,7 @@ namespace sw
 
     void UIPaintContext::paintFocusRing( const Widget& widget, CanvasPainter& painter )
     {
-        const UIWidgetSkin::FocusRing& skin     = engine::getSubsystem<UIWidgetSkinSubsystem>().acquireSkin()._focusRing;
+        const UIWidgetSkin::FocusRing& skin     = engine::getSubsystem<UIWidgetSkinSubsystem>().loadSkin()._focusRing;
         const WidgetGeometry&          geometry = widget.getGeometry();
         CanvasBrush                    ring{};
         ring._color                   = float4{};

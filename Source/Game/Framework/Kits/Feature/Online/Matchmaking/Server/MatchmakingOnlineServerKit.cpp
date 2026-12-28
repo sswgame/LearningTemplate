@@ -114,7 +114,7 @@ namespace sw
                 const MatchmakingKitConfig& kitConfig = _settings;
                 if ( kitConfig._catalog.empty() == false )
                 {
-                    _pCatalog = kitConfig._catalog.acquire();
+                    _pCatalog = kitConfig._catalog.load();
                     if ( _pCatalog == nullptr )
                         return unexpected( Error{ ErrorType::NotFound, "the match mode catalog could not be read", kitConfig._catalog.path() } );
                     _modes = _pCatalog->getModes();

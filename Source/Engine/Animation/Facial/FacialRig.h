@@ -124,7 +124,7 @@ namespace sw
         [[nodiscard]] optional<uint32> findVisemeIndex( const hashed_string& name ) const;
 
     private:
-        /** @brief 에셋 경로의 리그를 읽습니다. 종류의 로더(공유 캐시)만 부른다. 쓰는 쪽은 `SharedAssetCache<FacialRig>::acquire` 로 한 벌을 쥔다. */
+        /** @brief 에셋 경로의 리그를 읽습니다. 종류의 로더(공유 캐시)만 부른다. 쓰는 쪽은 `SharedAssetCache<FacialRig>::load` 로 한 벌을 쥔다. */
         using ReflectedXMLAsset<FacialRig>::loadFromAsset;
         /** @brief 파일만으로 알 수 있는 의미를 봅니다(포즈 이름 · 깜빡임과 사카드 간격 · 앞 축). 어긋나면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool validateFile( string_view sourceLabel ) const;

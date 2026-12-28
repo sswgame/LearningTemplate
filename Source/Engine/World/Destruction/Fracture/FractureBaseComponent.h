@@ -249,7 +249,7 @@ namespace sw
         /** @brief 2D 물리(Box2D)를 쓰는지입니다. */
         virtual bool uses2DPhysics() const = 0;
         /** @brief 파쇄 데이터를 반환합니다(3D 는 `.fracture` 캐시, 2D 는 다각형을 그 자리에서 쪼갭니다). 없으면 nullptr 입니다. */
-        virtual shared_ptr<const FractureAsset> acquireFracture() = 0;
+        virtual shared_ptr<const FractureAsset> loadFracture() = 0;
         /** @brief 파쇄 데이터를 다시 받아야 하는지입니다(핫 리로드). 쪼갠 뒤에는 묻지 않습니다. */
         virtual bool isFractureStale() const { return false; }
         /** @brief 쥔 프로필을 받은 뒤 프로필 캐시가 다시 읽었는지 봅니다(제자리 다시 읽기 — 상태가 든 값을 새로 받아야 한다). */

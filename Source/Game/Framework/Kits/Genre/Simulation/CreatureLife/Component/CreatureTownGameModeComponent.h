@@ -145,7 +145,7 @@ namespace sw
         EnumArray<CreatureTownEventType, hashed_string> _eventSounds;
 
         BoundAssetRef<ItemCatalog>          _pItemCatalog;       ///< 플레이어 가방이 묶는 게임의 아이템 카탈로그(허브 데이터 `items`)
-        BoundAssetRef<CreatureLifeCatalog>  _pCatalog;           ///< 마을이 빌린다 — 다시 읽히면 베이스가 상태를 왕복시켜 새 판에 다시 묶는다(`acquireRequired`)
+        BoundAssetRef<CreatureLifeCatalog>  _pCatalog;           ///< 마을이 빌린다 — 다시 읽히면 베이스가 상태를 왕복시켜 새 판에 다시 묶는다(`loadRequired`)
         shared_ptr<const QuestCatalog>      _pQuestCatalog;      ///< 처음 연 때의 판 — 부탁 일지가 빌린다(일지는 첫 카탈로그만 쓴다)
         shared_ptr<const ReputationCatalog> _pFriendshipCatalog; ///< 처음 연 때의 판 — 평판이 빌린다(평판은 첫 카탈로그만 쓴다)
         PROPERTY( CustomState )

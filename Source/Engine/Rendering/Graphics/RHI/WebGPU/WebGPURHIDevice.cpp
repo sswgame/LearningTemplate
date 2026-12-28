@@ -1419,7 +1419,7 @@ namespace sw
         return &_swapChain;
     }
 
-    bool WebGPURHIDevice::acquireSwapChainImageInternal( IRHISwapChain& swapChain )
+    bool WebGPURHIDevice::prepareSwapChainImageInternal( IRHISwapChain& swapChain )
     {
         WebGPURHISwapChain& target = static_cast<WebGPURHISwapChain&>( swapChain );
         if ( target.acquire( _device.get() ) == false )

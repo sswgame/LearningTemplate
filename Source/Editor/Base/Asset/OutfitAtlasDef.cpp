@@ -192,7 +192,7 @@ namespace sw::editor
 
             /**
              * @brief 부품 메시를 모두 디스크에서 읽습니다(부품 순서). 읽지 못하면 까닭을 남기고 false 입니다.
-             * @details 메시 캐시(`MeshCache::acquire`)를 거치지 않는다 — 임포트 워커에서 돌고, 캐시의 살아 있는 메시는 같은 묶음에서 방금 다시 임포트한 부품보다 낡을 수 있어
+             * @details 메시 캐시(`MeshCache::load`)를 거치지 않는다 — 임포트 워커에서 돌고, 캐시의 살아 있는 메시는 같은 묶음에서 방금 다시 임포트한 부품보다 낡을 수 있어
              *          원본 해시(디스크 바이트)와 다른 기하로 구울 수 있다. 언리얼 DDC 빌드 · 유니티 ScriptedImporter 도 의존 에셋을 임포트 문맥에서 따로 읽는다.
              */
             [[nodiscard]] static bool loadPartMeshes( const OutfitAtlasDef& def, vector<shared_ptr<Mesh>>& outMeshes )

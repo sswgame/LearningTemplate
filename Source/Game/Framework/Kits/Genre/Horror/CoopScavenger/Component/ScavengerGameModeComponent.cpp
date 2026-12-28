@@ -108,8 +108,8 @@ namespace sw
 
     bool ScavengerGameModeComponent::startGame()
     {
-        const bool bCatalogs = acquireBoundCatalog( _pCatalog ) && acquireBoundCatalog( _pItemCatalog ) && acquireRequired( _threatTable, _pThreatTable ) && acquireRequired( _shopCatalog, _pShopCatalog ) &&
-                               acquireRequiredSnapshot( _weatherCatalog, _pWeatherCatalog );
+        const bool bCatalogs = followBoundCatalog( _pCatalog ) && followBoundCatalog( _pItemCatalog ) && loadRequired( _threatTable, _pThreatTable ) && loadRequired( _shopCatalog, _pShopCatalog ) &&
+                               loadRequiredSnapshot( _weatherCatalog, _pWeatherCatalog );
         if ( bCatalogs == false || validateKeys() == false )
             return false;
         const ScavengerDayDef& day = _pCatalog->getDaySettings();

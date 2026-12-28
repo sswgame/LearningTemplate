@@ -159,7 +159,7 @@ namespace sw
         SubsystemHostMask       getSubsystemHost() const override { return EngineSubsystemHost::kClient; }
 
         /** @brief 지금 겉모습입니다. 기동 단계보다 먼저 물으면(헤드리스 작업) 시트를 그 자리에서 읽습니다. 읽지 못하면 멈춥니다. */
-        const UIWidgetSkin& acquireSkin();
+        const UIWidgetSkin& loadSkin();
         /** @brief 시트를 다시 읽어 겉모습이 바뀌었다는 알림입니다. */
         MulticastDelegate<void()>& onSkinChanged() { return _onSkinChanged; }
 

@@ -154,7 +154,7 @@ namespace sw
 
     void UITooltipSubsystem::show( const Widget& owner )
     {
-        UIScreen* pScreen = _screen.acquire( *_pUI, _pUI->getEngineDefaultAssets()._uiTooltip.get() );
+        UIScreen* pScreen = _screen.getOrCreate( *_pUI, _pUI->getEngineDefaultAssets()._uiTooltip.get() );
         if ( pScreen == nullptr )
             return;
         const WidgetTree& tree  = pScreen->getTree();

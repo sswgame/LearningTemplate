@@ -496,7 +496,7 @@ namespace sw
             if ( binding._bFailed )
                 continue;
             if ( binding._collection == nullptr )
-                binding._collection = MaterialParameterCollection::acquire( AssetID{ binding._path } );
+                binding._collection = MaterialParameterCollection::load( AssetID{ binding._path } );
             binding._bFailed = binding._collection == nullptr ? SW_TRUE : SW_FALSE; // 이유는 읽기가 남겼다 — 프로퍼티는 파일의 값으로 그린다
             // 레이아웃 오류로 바이트를 비웠으면 쓰지 않는다 — 틀린 바이트가 GPU 에 올라가지 않게 한 상태를 되살리지 않는다.
             if ( binding._bFailed || _data._bytes.empty() )
@@ -628,7 +628,7 @@ namespace sw
         desc._targetFormat = targetFormat;
         ShaderMacroDefine::appendParsed( getShaderLayoutDefines(), desc._defines );
         ShaderCacheSubsystem&                  shaderCache = engine::getSubsystem<ShaderCacheSubsystem>();
-        shared_ptr<const ShaderReflectionData> pReflection = shaderCache.acquireReflection( desc );
+        shared_ptr<const ShaderReflectionData> pReflection = shaderCache.loadReflection( desc );
         if ( pReflection == nullptr )
             return nullptr;
         // 머티리얼을 정점 셰이더만 읽는 셰이더(바람에 흔드는 식생 · 파도를 옮기는 물)는 픽셀 스테이지에 스키마가 없다 — 정점 스테이지에서 찾는다.
@@ -638,7 +638,7 @@ namespace sw
             ShaderCompileDesc vertexDesc                             = desc;
             vertexDesc._entryPoint                                   = ShaderStageInfo::find( ShaderStage::Vertex )._pEntryPoint;
             vertexDesc._stage                                        = ShaderStage::Vertex;
-            shared_ptr<const ShaderReflectionData> pVertexReflection = shaderCache.acquireReflection( vertexDesc );
+            shared_ptr<const ShaderReflectionData> pVertexReflection = shaderCache.loadReflection( vertexDesc );
             if ( pVertexReflection != nullptr && hasMaterialSchema( *pVertexReflection ) )
                 return pVertexReflection;
         }

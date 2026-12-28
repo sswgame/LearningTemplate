@@ -45,7 +45,7 @@ namespace sw
     bool RuinTrialGameModeComponent::startGame()
     {
         _bReady = SW_FALSE;
-        if ( acquireBoundCatalog( _pCatalog ) == false )
+        if ( followBoundCatalog( _pCatalog ) == false )
             return false;
         _encounter  = RuinTrialEncounter{};
         _command    = RuinTrialCommand{};

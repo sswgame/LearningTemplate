@@ -108,7 +108,7 @@ namespace sw
         if ( pRoot == nullptr )
             return;
 
-        const shared_ptr<const KinematicVehicleSettings> pTuning = _tuning.acquire().snapshot();
+        const shared_ptr<const KinematicVehicleSettings> pTuning = _tuning.load().snapshot();
         if ( pTuning == nullptr )
         {
             SW_LOG_ERROR_ID( "KinematicVehicle.TuningMissing", "'%#': vehicle tuning '%#' did not load; the vehicle does not move", owner.getName().c_str(), _tuning.c_str() );

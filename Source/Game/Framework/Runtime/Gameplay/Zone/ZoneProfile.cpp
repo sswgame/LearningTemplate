@@ -98,7 +98,7 @@ namespace sw
             }
             if ( module._modulePath.isSet() )
             {
-                shared_ptr<const ZoneBehaviorDef> pAsset = SharedAssetCache<ZoneBehaviorDef>::acquire( module._modulePath.get() ).snapshot();
+                shared_ptr<const ZoneBehaviorDef> pAsset = SharedAssetCache<ZoneBehaviorDef>::load( module._modulePath.get() ).snapshot();
                 if ( pAsset == nullptr )
                 {
                     SW_LOG_ERROR_ID( "Zone.ModuleAssetMissing", "%#: module '%#' names '%#', which could not be read", path, module._name.c_str(), module._modulePath.c_str() );
@@ -200,7 +200,7 @@ namespace sw
             const bool      bNewFromAsset = bFound == false && assetPath.isSet();
             if ( over._modulePath.isSet() || bNewFromAsset )
             {
-                shared_ptr<const ZoneBehaviorDef> pAsset = SharedAssetCache<ZoneBehaviorDef>::acquire( assetPath.get() ).snapshot();
+                shared_ptr<const ZoneBehaviorDef> pAsset = SharedAssetCache<ZoneBehaviorDef>::load( assetPath.get() ).snapshot();
                 if ( pAsset == nullptr )
                 {
                     SW_LOG_ERROR_ID( "Zone.ModuleAssetMissing", "%#: module '%#' names '%#', which could not be read", sourceName, over._name.c_str(), assetPath.c_str() );

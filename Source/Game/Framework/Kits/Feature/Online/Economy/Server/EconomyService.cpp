@@ -185,7 +185,7 @@ namespace sw
         _settings       = settings;
         _pCheckedOffers = nullptr;
         _pRefusedOffers = nullptr;
-        if ( acquireCheckedOffers() == nullptr )
+        if ( refreshCheckedOffers() == nullptr )
         {
             _store.linkStore( nullptr );
             return false;
@@ -563,7 +563,7 @@ namespace sw
         const AccountID                      accountID   = call._accountID;
         const UnixMilliseconds               now         = call._now;
         const CurrencyCatalog*               pCurrencies = _settings._pCurrencyCatalog; // 저장소 스레드는 서비스 멤버를 만지지 않으므로 값을 잡는다
-        const shared_ptr<const OfferCatalog> pOffers     = acquireCheckedOffers();      // 저장소 일감이 끝날 때까지 그 판을 쥔다
+        const shared_ptr<const OfferCatalog> pOffers     = refreshCheckedOffers();      // 저장소 일감이 끝날 때까지 그 판을 쥔다
         switch ( methodIndex )
         {
             case EconomyServiceInternal::kWalletIndex:
@@ -843,7 +843,7 @@ namespace sw
             redeem._pItemCatalog                             = _settings._pItemCatalog;
             redeem._bRandomReady                             = EconomyServiceInternal::fillRoll( _settings._pRandomSource, redeem._randomRoll );
             const CurrencyCatalog*               pCurrencies = _settings._pCurrencyCatalog;
-            const shared_ptr<const OfferCatalog> pOffers     = acquireCheckedOffers(); // 저장소 일감이 끝날 때까지 그 판을 쥔다
+            const shared_ptr<const OfferCatalog> pOffers     = refreshCheckedOffers(); // 저장소 일감이 끝날 때까지 그 판을 쥔다
             ReceiptValidationResult              receipt     = redeem._receipt;        // 지급이 커밋되면 완료가 스토어에 알린다
             _store.submit( [pCurrencies, pOffers, redeem = std::move( redeem )]( IServiceStoreConnection& connection )
             {
@@ -1010,7 +1010,7 @@ namespace sw
         }
     }
 
-    shared_ptr<const OfferCatalog> EconomyService::acquireCheckedOffers()
+    shared_ptr<const OfferCatalog> EconomyService::refreshCheckedOffers()
     {
         const OfferCatalog* const pLatest         = _settings._pOfferCatalog.get();
         const bool                bAlreadyChecked = pLatest == _pCheckedOffers.get() || pLatest == _pRefusedOffers.get();

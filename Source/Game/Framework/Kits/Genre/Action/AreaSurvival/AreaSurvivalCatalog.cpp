@@ -50,6 +50,6 @@ namespace sw
         return result;
     }
 
-    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<AreaSurvivalCatalog>::acquire`). */
+    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<AreaSurvivalCatalog>::load`). */
     SW_MODULE_SHARED_ASSET_CACHE( AreaSurvivalCatalog, AreaSurvivalCatalog, SW_KIT_API, AreaSurvivalCatalog::kAssetType.withLoader( AssetTypeLoader::of<AreaSurvivalCatalog>( MemoryTag::Game ) ) );
 } // namespace sw

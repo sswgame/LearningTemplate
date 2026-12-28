@@ -72,7 +72,7 @@ namespace sw
         if ( _bCommandList == SW_FALSE || _pDevice == nullptr )
             return;
         _pDevice->_liveCommandLists.remove( this );
-        _pDevice->recycleCommandListEntryDeferred( std::move( _entry ) );
+        _pDevice->releaseCommandListEntryDeferred( std::move( _entry ) );
     }
 
     void VulkanRHICommandContext::detachFromDevice()
@@ -115,7 +115,7 @@ namespace sw
         // 빌린다. DX12 의 커맨드 얼로케이터와 같은 계약이다.
         if ( _bEntryDirty != SW_FALSE )
         {
-            _pDevice->recycleCommandListEntryDeferred( std::move( _entry ) );
+            _pDevice->releaseCommandListEntryDeferred( std::move( _entry ) );
             _entry              = _pDevice->acquireCommandListEntry();
             _targetBuffer       = _entry._buffer;
             _pDescriptorPoolSet = _entry._pDescriptorPoolSet;

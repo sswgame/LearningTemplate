@@ -570,7 +570,7 @@ SW_TEST_CASE( RemoteCallTest, FunctionTableIsBuiltOncePerTypeGeneration )
     SW_EXPECT_TRUE( targets.findFunctionByID( type, hashed_string::computeHash( "noSuchRemoteFunction" ) )._pFunction == nullptr );
 
     // 같은 세대면 지은 색인을 그대로 쓰고(비운 칸이 다시 차지 않는다), 세대가 다르면 다시 짓는다.
-    RemoteCallTargets::FunctionTable& table = targets.getOrBuildFunctionTable( type );
+    RemoteCallTargets::FunctionTable& table = targets.getOrCreateFunctionTable( type );
     SW_EXPECT_EQUAL( table._contractGeneration, table._typeTableGeneration );
     table._functionMap.clear();
     SW_EXPECT_TRUE( targets.findFunctionByID( type, functionID )._pFunction == nullptr );

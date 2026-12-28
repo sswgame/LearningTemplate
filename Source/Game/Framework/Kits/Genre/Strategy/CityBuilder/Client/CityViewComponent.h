@@ -90,7 +90,7 @@ namespace sw
         /** @brief 틱 뒤 게임 스레드: 처음이면 표를 읽고 땅을 세우고, 도시가 바뀌었으면 도로 · 건물을, 일꾼이 늘었으면 일꾼을 맞춥니다. */
         void updateView( GameObjectManager& manager, const CityBuilderGameModeComponent& director );
         /** @brief 모델 표를 받아 집 단계마다 줄이 있는지 보고 모델을 워커로 미리 읽게 합니다. 표를 적지 않았으면 그냥 true 입니다. 어긋나면 오류를 남기고 false 다 — 아무것도 세우지 않는다. */
-        [[nodiscard]] bool acquireBuildingViews( const CityCatalog& catalog );
+        [[nodiscard]] bool loadBuildingViews( const CityCatalog& catalog );
         /** @brief 지금 도시의 건물 · 도로와 세운 모습을 견줘 바뀐 슬롯만 다시 세웁니다. */
         void syncTiles( GameObjectManager& manager, const CitySimulation& city );
         /** @brief 줄마다 같은 땅이 이어지는 구간을 상자 하나로, 솟은 돌이 있는 땅은 타일마다 상자로 세웁니다(땅은 바뀌지 않는다). 색 · 높이는 땅의 행이 정한다. */

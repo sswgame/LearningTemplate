@@ -45,6 +45,6 @@ namespace sw
         return GameDataXML::addUnique( view, context, *this );
     }
 
-    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<RuleViewCatalog>::acquire`). */
+    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<RuleViewCatalog>::load`). */
     SW_MODULE_SHARED_ASSET_CACHE( RuleViews, RuleViewCatalog, SW_GAME_API, RuleViewCatalog::kAssetType.withSuffixPathRule().withLoader( AssetTypeLoader::of<RuleViewCatalog>( MemoryTag::Game ) ) );
 } // namespace sw

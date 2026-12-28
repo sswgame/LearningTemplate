@@ -143,7 +143,7 @@ namespace sw
     bool FrontierSkirmishGameModeComponent::startGame()
     {
         // 유닛 id 는 씬 데이터가 정본이다(C++ 에 기본값이 없다). 비었거나 카탈로그에 없으면 조용히 건너뛰지 않고 판을 열지 않는다.
-        if ( acquireCatalog() == false || hasUnits( { &_workerUnit, &_soldierUnit, &_barracksUnit } ) == false )
+        if ( loadGameCatalog() == false || hasUnits( { &_workerUnit, &_soldierUnit, &_barracksUnit } ) == false )
             return false;
         // 판 상태(땅 · 시계)는 앞에 붙은 도시 디렉터가 연다 — 열리지 않았으면 여기서 다른 설정으로 열지 않고 멈춘다.
         GameStateComponent* pState = GameStateComponent::findOnOwner( *this );

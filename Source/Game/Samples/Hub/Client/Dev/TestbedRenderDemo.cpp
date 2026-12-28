@@ -26,7 +26,7 @@ namespace sw
         ExtensionDrawElement makeCube( float32 x, float32 y, float32 z, const float4& color, uint32 instanceCount )
         {
             ExtensionDrawElement element;
-            element._mesh          = hashed_string( MeshAssetFormat::kBuiltinCube ); // 엔진 내장 큐브(`PrimitiveMeshBuilder::acquirePrimitive`)
+            element._mesh          = hashed_string( MeshAssetFormat::kBuiltinCube ); // 엔진 내장 큐브(`PrimitiveMeshBuilder::getOrCreatePrimitive`)
             element._world         = float4x4::makeTranslation( x, y, z );
             element._instanceCount = instanceCount;
             element._constants[0]  = Color::decodeSRGB( color ); // extension_draw_demo.hlsl 이 요소 상수 0 번을 색으로 읽는다

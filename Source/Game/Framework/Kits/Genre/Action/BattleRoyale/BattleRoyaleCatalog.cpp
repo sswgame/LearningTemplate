@@ -113,6 +113,6 @@ namespace sw
     SW_GAME_ITEM_FRAGMENT( BattleRoyaleArmor, BattleRoyaleArmorFragment );
     SW_GAME_ITEM_FRAGMENT( BattleRoyaleBackpack, BattleRoyaleBackpackFragment );
 
-    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<BattleRoyaleCatalog>::acquire`). */
+    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<BattleRoyaleCatalog>::load`). */
     SW_MODULE_SHARED_ASSET_CACHE( BattleRoyaleCatalog, BattleRoyaleCatalog, SW_KIT_API, BattleRoyaleCatalog::kAssetType.withLoader( AssetTypeLoader::of<BattleRoyaleCatalog>( MemoryTag::Game ) ) );
 } // namespace sw

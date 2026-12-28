@@ -26,7 +26,7 @@ namespace sw
             static bool reflectStage( const ShaderCompileDesc& compileDesc, ShaderReflectionData& outReflection )
             {
                 // 출처(쿠킹된 매니페스트 · 실행 중 바이트코드)는 셰이더 캐시가 기동 때 고른 공급자 하나가 정한다.
-                const shared_ptr<const ShaderReflectionData> pReflection = engine::getSubsystem<ShaderCacheSubsystem>().acquireReflection( compileDesc );
+                const shared_ptr<const ShaderReflectionData> pReflection = engine::getSubsystem<ShaderCacheSubsystem>().loadReflection( compileDesc );
                 if ( pReflection == nullptr )
                     return false;
                 outReflection = *pReflection; // 아래에서 레지스터 번호로 고쳐 쓰므로 여기서만 사본을 뜬다(레이아웃 키마다 한 번)

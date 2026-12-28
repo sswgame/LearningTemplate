@@ -134,7 +134,7 @@ namespace sw
 
     private:
         /** @brief 떠 있는 자막 화면입니다. 새로 열면 줄 슬롯을 확인하고 문서의 크기 · 바탕을 읽습니다. 열지 못했거나 슬롯이 모자라면 오류를 한 번 남기고 다시 시도하지 않으며 nullptr 입니다. */
-        UIScreen* acquireScreen();
+        UIScreen* getOrCreateScreen();
         /** @brief 줄 슬롯 @p slot 을 줄 @p pLine 으로 맞춥니다(nullptr 이면 접습니다). 바뀐 필드만 씁니다. */
         void applySlot( UIScreen& screen, uint32 slot, const UISubtitleLine* pLine, float32 sizeScale, float32 backgroundOpacity );
 

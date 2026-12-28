@@ -37,7 +37,7 @@ namespace sw
      * @note 감김은 바깥을 향합니다(이 엔진의 앞면 규약). 뒤집히면 후면 컬링에 화면에서 사라지므로
      *       `MeshPrimitiveTest.PrimitivesAreClosedAndOutwardFacing` 이 그것을 고정합니다.
      * @note `createBuiltinCube` · `createBuiltinPlane` 은 검증용 색(`PrimitiveVertexColor::Diagnostic`)으로 만듭니다. 게임과 씬이 쓰는 이름 기반 함수
-     *       (`createPrimitive`, `acquirePrimitive`)는 기본이 흰색입니다. 검증 색이 게임에 섞이면 회색으로 칠한 벽이 면마다 초록과 주황이 됩니다.
+     *       (`createPrimitive`, `getOrCreatePrimitive`)는 기본이 흰색입니다. 검증 색이 게임에 섞이면 회색으로 칠한 벽이 면마다 초록과 주황이 됩니다.
      * @note 나머지 도형(쿼드 · 스프라이트 · 구 · 실린더 · 캡슐 · 원뿔 · 풀 포기)은 이름으로만 짓는다. 분할 수는 고정이고, 이름과 생성 식은 `SW_BUILTIN_MESH_LIST` 가 함께 든다.
      */
     struct SW_API PrimitiveMeshBuilder
@@ -78,6 +78,6 @@ namespace sw
          *          캐시는 `weak_ptr` 이라 아무도 안 쓰면 알아서 사라집니다. 수명을 따로 관리하지
          *          않으므로 디바이스가 종료될 때 보관하고 있는 것이 없습니다. 정점 색은 흰색입니다(`PrimitiveVertexColor::White`).
          */
-        static shared_ptr<Mesh> acquirePrimitive( string_view meshID );
+        static shared_ptr<Mesh> getOrCreatePrimitive( string_view meshID );
     };
 } // namespace sw

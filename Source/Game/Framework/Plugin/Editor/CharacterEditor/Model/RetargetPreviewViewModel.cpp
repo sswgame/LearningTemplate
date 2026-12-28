@@ -64,8 +64,8 @@ namespace sw::editor
     void RetargetPreviewViewModel::reloadSkeletons( const RetargetProfile& profile )
     {
         // 스켈레톤은 런타임과 같은 공유 캐시의 한 벌을 읽는다(빈 경로는 읽지 않는다 — nullptr).
-        const shared_ptr<const Skeleton> pSource = SharedAssetCache<Skeleton>::acquire( profile.getSourceSkeletonPath() ).snapshot();
-        const shared_ptr<const Skeleton> pTarget = SharedAssetCache<Skeleton>::acquire( profile.getTargetSkeletonPath() ).snapshot();
+        const shared_ptr<const Skeleton> pSource = SharedAssetCache<Skeleton>::load( profile.getSourceSkeletonPath() ).snapshot();
+        const shared_ptr<const Skeleton> pTarget = SharedAssetCache<Skeleton>::load( profile.getTargetSkeletonPath() ).snapshot();
         applySkeletons( profile, pSource.get(), pTarget.get() );
     }
 

@@ -159,7 +159,7 @@ namespace sw
         [[nodiscard]] bool applyOverrides( const vector<ZoneBehaviorDef>& overrides, string_view sourceName );
     };
 
-    /** @brief 공유 캐시는 `ZoneProfile.cpp` 가 인스턴스화합니다. 쓰는 쪽은 `SharedAssetCache<ZoneProfile>::acquire` 로 한 벌을 받습니다. */
+    /** @brief 공유 캐시는 `ZoneProfile.cpp` 가 인스턴스화합니다. 쓰는 쪽은 `SharedAssetCache<ZoneProfile>::load` 로 한 벌을 받습니다. */
     SW_DECLARE_SHARED_ASSET_CACHE( SW_GAME_API_EXTERN_TEMPLATE, ZoneProfile );
     SW_DECLARE_SHARED_ASSET_CACHE( SW_GAME_API_EXTERN_TEMPLATE, ZoneBehaviorDef );
 } // namespace sw

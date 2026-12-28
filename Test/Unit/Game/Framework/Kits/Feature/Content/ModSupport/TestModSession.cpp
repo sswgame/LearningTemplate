@@ -448,7 +448,7 @@ SW_TEST_CASE( ModSessionTest, LayerModAddsEntriesAndReleases )
         vector<string> expectedList = layerBases;
         expectedList.push_back( "mods/tide/layer" );
         SW_EXPECT_TRUE( engine::getSubsystem<AssetComposition>().getLayers() == expectedList );
-        const shared_ptr<const QuestCatalog> pQuests = SharedAssetCache<QuestCatalog>::acquire( basePath ).snapshot();
+        const shared_ptr<const QuestCatalog> pQuests = SharedAssetCache<QuestCatalog>::load( basePath ).snapshot();
         SW_REQUIRE_TRUE( pQuests != nullptr );
         SW_EXPECT_TRUE( pQuests->find( hashed_string( "base_quest" ) ) != nullptr ); // 원본 항목은 그대로
         SW_EXPECT_TRUE( pQuests->find( hashed_string( "tide_quest" ) ) != nullptr ); // 층이 더한 항목

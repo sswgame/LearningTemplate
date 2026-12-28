@@ -57,8 +57,8 @@ namespace sw
     SubsystemInitResult ContentRatingSubsystem::initializeSubsystem()
     {
         if ( _settings._contentRating.isSet() == false )
-            return SubsystemInitResult::Succeeded;                                                           // 등급을 두지 않는 게임이다
-        _pCatalog = SharedAssetCache<ContentRuleCatalog>::acquireRetained( _settings._contentRating.get() ); // 인스턴스가 다시 설 때 파일이 그대로면 다시 읽지 않는다
+            return SubsystemInitResult::Succeeded;                                                        // 등급을 두지 않는 게임이다
+        _pCatalog = SharedAssetCache<ContentRuleCatalog>::loadRetained( _settings._contentRating.get() ); // 인스턴스가 다시 설 때 파일이 그대로면 다시 읽지 않는다
         if ( _pCatalog != nullptr )
             return SubsystemInitResult::Succeeded;
         // 제한 없이 돌면 등급이 조용히 꺼진다 — 기동을 멈춘다

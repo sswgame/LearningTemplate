@@ -142,12 +142,12 @@ namespace sw
 
     bool BattleRoyaleGameModeComponent::startGame()
     {
-        const bool bBound = acquireBoundCatalog( _pCatalog ) && acquireBoundCatalog( _pWeaponCatalog ) && acquireBoundCatalog( _pProjectileCatalog ) && acquireBoundCatalog( _pItemCatalog );
+        const bool bBound = followBoundCatalog( _pCatalog ) && followBoundCatalog( _pWeaponCatalog ) && followBoundCatalog( _pProjectileCatalog ) && followBoundCatalog( _pItemCatalog );
         if ( bBound == false || validateWeapons() == false )
             return false;
         const bool bNeedsLoot = _lootPositions.empty() == false || _pCatalog->getSupplyDropSettings()._times.empty() == false;
         _pLootCatalog.reset();
-        if ( bNeedsLoot && acquireRequired( _lootDataPath, _pLootCatalog ) == false )
+        if ( bNeedsLoot && loadRequired( _lootDataPath, _pLootCatalog ) == false )
             return false;
         if ( _lootPositions.empty() == false && _pCatalog->findLootSpot( _lootSpotType ) == nullptr )
         {

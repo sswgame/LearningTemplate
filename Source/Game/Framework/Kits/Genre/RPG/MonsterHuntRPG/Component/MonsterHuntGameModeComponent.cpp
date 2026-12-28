@@ -155,7 +155,7 @@ namespace sw
             _questLog.emplace( QuestCatalog::getEmpty() ); // 퀘스트를 적지 않은 계약도 조사가 빌릴 일지는 있다
             return true;
         }
-        if ( acquireRequired( _quests.path(), _pQuests ) == false )
+        if ( loadRequired( _quests.path(), _pQuests ) == false )
             return false;
         _questLog.emplace( *_pQuests );
         QuestLogComponent::bindActionContext( *_questLog, findManager(), findOnPlayerState<ReputationComponent>() );
@@ -191,7 +191,7 @@ namespace sw
         _skills.initialize( nullptr );
         if ( _skillTreeCatalog.empty() )
             return true;
-        if ( acquireRequired( _skillTreeCatalog.path(), _pSkillTreeCatalog ) == false || _pSkillTreeCatalog->validateStatNames( statNames ) == false )
+        if ( loadRequired( _skillTreeCatalog.path(), _pSkillTreeCatalog ) == false || _pSkillTreeCatalog->validateStatNames( statNames ) == false )
             return false;
         const SkillTreeDef* const pTree = _pSkillTreeCatalog->find( _skillTree.key() );
         if ( pTree == nullptr )
@@ -323,8 +323,8 @@ namespace sw
     {
         _run.reset();                  // 열지 못하면 열리지 않은 판으로 남는다
         _bonusLevel               = 0; // 변이원 슬롯이 사냥꾼 레벨로 열리므로 `makeRun` 앞에서 비운다
-        const bool bCatalogsBound = acquireBoundCatalog( _pCatalog ) && acquireBoundCatalog( _pRecipes ) && acquireBoundCatalog( _pItemCatalog );
-        const bool bQuestStarted  = bCatalogsBound && acquireRequired( _elementChart.path(), _pChart ) && validateSetup() && startQuest();
+        const bool bCatalogsBound = followBoundCatalog( _pCatalog ) && followBoundCatalog( _pRecipes ) && followBoundCatalog( _pItemCatalog );
+        const bool bQuestStarted  = bCatalogsBound && loadRequired( _elementChart.path(), _pChart ) && validateSetup() && startQuest();
         if ( bQuestStarted == false )
             return false;
         optional<MonsterHuntGameState> run       = makeRun();

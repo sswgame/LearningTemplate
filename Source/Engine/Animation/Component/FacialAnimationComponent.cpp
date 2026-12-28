@@ -250,7 +250,7 @@ namespace sw
     void FacialAnimationComponent::loadRig()
     {
         // 리그는 공유 캐시의 한 벌이다 — 다시 읽기 뒤 핫 리로드가 이 칸을 알리면 새 객체를 다시 받고 번호를 다시 짓는다.
-        shared_ptr<const FacialRig> pRig = _facialRigPath.acquire().snapshot();
+        shared_ptr<const FacialRig> pRig = _facialRigPath.load().snapshot();
         if ( _facialRigPath.empty() == false && pRig == nullptr )
             SW_LOG_ERROR_ID( "FacialAnimation.FacialRigCouldNot", "Facial rig '%#' could not be loaded", getFacialRigPath().c_str() );
         setFacialRig( std::move( pRig ) );
@@ -339,7 +339,7 @@ namespace sw
         if ( _bLipSyncSettingsReady == SW_FALSE )
         {
             const string& lipSyncPath = engine::getSubsystem<EngineDefaultAssets>()._lipSyncSettings.get();
-            _pLipSync                 = SharedAssetCache<LipSyncSettings>::acquire( lipSyncPath ); // 얼굴마다 다시 읽지 않는다 — 엔진 기본 표 한 벌
+            _pLipSync                 = SharedAssetCache<LipSyncSettings>::load( lipSyncPath ); // 얼굴마다 다시 읽지 않는다 — 엔진 기본 표 한 벌
             if ( _pLipSync == nullptr )
                 SW_LOG_ERROR_ID( "FacialAnimation.LipSyncSettingsCould", "Lip sync settings '%#' could not be loaded", lipSyncPath );
             _bLipSyncSettingsReady = SW_TRUE;

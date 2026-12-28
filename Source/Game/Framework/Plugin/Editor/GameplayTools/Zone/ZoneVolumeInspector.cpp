@@ -44,7 +44,7 @@ namespace sw::editor
                 if ( pVolume == nullptr )
                     return;
                 ImGui::SeparatorText( SW_LOCKEY( "EdSection", "ZoneBehaviors" ) );
-                const shared_ptr<const ZoneProfile> pPreset = pVolume->getProfileRef().acquire().snapshot();
+                const shared_ptr<const ZoneProfile> pPreset = pVolume->getProfileRef().load().snapshot();
                 if ( pPreset == nullptr )
                 {
                     EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorTip", "ZoneNoProfile" ) );

@@ -153,7 +153,7 @@ namespace sw
         void addRing( const FitRingDef& ring ) { _rings.push_back( ring ); }
 
     private:
-        /** @brief 에셋 경로의 파일을 읽습니다. 종류의 로더(공유 캐시)만 부른다 — 쓰는 쪽은 `SharedAssetCache<FitPartDef>::acquire` 로 한 벌을 쥔다. */
+        /** @brief 에셋 경로의 파일을 읽습니다. 종류의 로더(공유 캐시)만 부른다 — 쓰는 쪽은 `SharedAssetCache<FitPartDef>::load` 로 한 벌을 쥔다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
         void               readRoot( const XMLNode& root, CharacterDataReader& reader );
 

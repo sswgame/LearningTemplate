@@ -47,7 +47,7 @@ namespace sw
         }
     }
 
-    const EditorAPI* EditorModuleHeadlessSession::acquireEditorAPI( const utf8* pPurpose )
+    const EditorAPI* EditorModuleHeadlessSession::loadEditorAPI( const utf8* pPurpose )
     {
         if ( _bLoadAttempted == SW_FALSE )
         {
@@ -105,7 +105,7 @@ namespace sw
             template <typename TCall>
             [[nodiscard]] static bool callEditorModuleEntry( EditorModuleHeadlessSession& session, const utf8* pPurpose, TCall&& call )
             {
-                const EditorAPI* const pAPI = session.acquireEditorAPI( pPurpose );
+                const EditorAPI* const pAPI = session.loadEditorAPI( pPurpose );
                 if ( pAPI == nullptr )
                     return false;
                 SubsystemCollection service;
@@ -149,7 +149,7 @@ namespace sw
             SW_LOG_ERROR_ID( "EditorModuleCommandlets.EditorTestsNeedUnattended", "--test-editor needs -unattended - the editor instance would read and write the user's editor state" );
             return false;
         }
-        const EditorAPI* const pAPI = acquireEditorAPI( "Editor unit tests" );
+        const EditorAPI* const pAPI = loadEditorAPI( "Editor unit tests" );
         if ( pAPI == nullptr || loadExtensions() == false )
             return false;
         EditorAPI api = *pAPI; // 인스턴스를 내릴 때(`destroyInstance`) 표를 고쳐 쓸 수 있어 사본을 쥔다
@@ -178,7 +178,7 @@ namespace sw
     // 정적 모듈 구성 — 에디터 모듈이 없다. 작업 표가 세션을 쥐지만 작업은 모듈을 찾기 전에 실패로 답한다(`build::kStaticModules`).
     EditorModuleHeadlessSession::~EditorModuleHeadlessSession() = default;
 
-    const EditorAPI* EditorModuleHeadlessSession::acquireEditorAPI( const utf8* /*pPurpose*/ )
+    const EditorAPI* EditorModuleHeadlessSession::loadEditorAPI( const utf8* /*pPurpose*/ )
     {
         return nullptr;
     }

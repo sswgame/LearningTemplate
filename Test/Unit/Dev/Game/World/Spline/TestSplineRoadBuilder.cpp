@@ -354,7 +354,7 @@ SW_TEST_CASE( SplineRoadCookTest, TransformBakesRoadMeshAndCollision )
         Util::expectRoadBaked( *pReread, outputID, section );
 
         // 충돌 기하는 이 길 구간의 삼각형만이다(다른 길의 삼각형이 섞이지 않는다).
-        const PhysicsShapeGeometry geometry = PhysicsMeshShapeCache::acquireGeometry( pRoadObject->getComponent<RigidBodyComponent>()->getShapes()[0] );
+        const PhysicsShapeGeometry geometry = PhysicsMeshShapeCache::loadGeometry( pRoadObject->getComponent<RigidBodyComponent>()->getShapes()[0] );
         SW_REQUIRE_TRUE( geometry._indices.empty() == false );
         SW_EXPECT_TRUE( geometry._indices.size() <= static_cast<size_t>( Util::findSection( baked, section )->_indexCount ) );
     }

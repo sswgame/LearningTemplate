@@ -430,7 +430,7 @@ namespace sw
          *          같은 원본(내용 번호)의 유닛은 한 벌을 나눈다 — 스킨 결과는 칸마다라 원본은 하나면 되고, 유닛마다 사본이면 정점 풀 · 배치가 유닛마다 갈린다(docs/agents/Rendering.md 메시).
          *          약한 참조라 그리는 유닛이 없으면 사라지고, 핫 리로드한 원본은 내용 번호가 바뀌어 새 것을 받는다. 어느 스레드에서 불러도 된다.
          */
-        static shared_ptr<Mesh> acquireRigidSkinSource( const Mesh& source );
+        static shared_ptr<Mesh> getOrCreateRigidSkinSource( const Mesh& source );
 
         /**
          * @brief 고유 정점과 인덱스를 설정합니다. 탄젠트는 받은 값을 버리고 `computeTangents` 로 다시 구합니다.
@@ -689,7 +689,7 @@ namespace sw
         MeshRenderData& getRenderData() const { return *_renderData; }
 
     private:
-        /** @brief 강체 스킨 원본 한 벌을 새로 짓습니다(`acquireRigidSkinSource` 의 캐시가 없을 때 부른다). */
+        /** @brief 강체 스킨 원본 한 벌을 새로 짓습니다(`getOrCreateRigidSkinSource` 의 캐시가 없을 때 부른다). */
         static shared_ptr<Mesh> createRigidSkinSource( const Mesh& source );
         /** @brief 정점에서 경계 반지름을 다시 구합니다. */
         void refreshBoundingRadius();

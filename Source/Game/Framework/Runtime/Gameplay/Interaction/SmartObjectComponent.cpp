@@ -40,7 +40,7 @@ namespace sw
         }
         else if ( bLookUp )
         {
-            pCatalog = SharedAssetCache<InteractionCatalog>::acquire( _catalogPath ).snapshot();
+            pCatalog = SharedAssetCache<InteractionCatalog>::load( _catalogPath ).snapshot();
             pDef     = pCatalog != nullptr ? pCatalog->findSmartObject( _smartObjectID.key() ) : nullptr;
             if ( pDef == nullptr )
                 SW_LOG_ERROR_ID( "SmartObjectComponent.SmartObjectNot", "Smart object '%#' is not in %#", _smartObjectID.c_str(), _catalogPath.c_str() );

@@ -158,7 +158,7 @@ namespace sw::editor
     SW_AUTOMATION_WATCH( editorRigDebugWeightSum, "Editor.RigDebugWeightSum", "Sum of the node weights of the selected object's bound rig",
                          &RigDebugViewModelInternal::tryGetWeightSum, Simulation );
 
-    /** @brief 플레이 밖에서 보이려고 창이 묶어 둔 리그입니다(`RigDebugViewModel::acquireShownInstance`). */
+    /** @brief 플레이 밖에서 보이려고 창이 묶어 둔 리그입니다(`RigDebugViewModel::getOrCreateShownInstance`). */
     struct RigDebugEditRig
     {
         SharedAssetRef<RigAsset> _asset{};      ///< 리그 에셋(다시 읽힌 판을 따라간다)
@@ -185,7 +185,7 @@ namespace sw::editor
 
     RigDebugViewModel::~RigDebugViewModel() = default;
 
-    const RigInstance* RigDebugViewModel::acquireShownInstance( const PoseModifierComponent& modifier, bool& bOutLive )
+    const RigInstance* RigDebugViewModel::getOrCreateShownInstance( const PoseModifierComponent& modifier, bool& bOutLive )
     {
         bOutLive = modifier.getRigInstance().isInitialized();
         if ( bOutLive )
@@ -199,7 +199,7 @@ namespace sw::editor
         RigDebugEditRig& editRig = *_pEditRig;
         if ( editRig._path != rigPath )
         {
-            editRig._asset = SharedAssetCache<RigAsset>::acquire( rigPath ); // 읽지 못하면 빈 참조다(읽기가 까닭을 남긴다) — 같은 경로를 프레임마다 다시 읽지 않는다
+            editRig._asset = SharedAssetCache<RigAsset>::load( rigPath ); // 읽지 못하면 빈 참조다(읽기가 까닭을 남긴다) — 같은 경로를 프레임마다 다시 읽지 않는다
             editRig._path  = rigPath;
             editRig._contentID.reset();
         }
@@ -294,7 +294,7 @@ namespace sw::editor
         if ( pModifier == nullptr )
             return;
         bool                     bLive     = false;
-        const RigInstance* const pInstance = acquireShownInstance( *pModifier, bLive );
+        const RigInstance* const pInstance = getOrCreateShownInstance( *pModifier, bLive );
         if ( pInstance == nullptr )
         {
             outState._content = RigDebugContent::RigNotReady;

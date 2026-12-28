@@ -265,7 +265,7 @@ namespace sw
             return false;
 
         // 프레임 링 슬롯 하나를 재사용한다(매 호출마다 업로드 힙 · 얼로케이터 · 리스트를 새로 만들지 않는다).
-        // 이 슬롯을 다시 쓸 차례가 됐다는 것은 acquireRecordingSlot() 이 이미 constant::render::kMaxFrameCountInFlight 프레임 전 제출의
+        // 이 슬롯을 다시 쓸 차례가 됐다는 것은 prepareRecordingSlot() 이 이미 constant::render::kMaxFrameCountInFlight 프레임 전 제출의
         // GPU 완료를 보장했다는 뜻이라 별도 대기(waitForPreviousFrame) 없이 안전하다. 프레임 사이에는.
         // 같은 프레임 안의 두 번째 호출은 첫 번째 복사가 GPU 에서 아직 도는 중일 수 있으므로, 펜스 구간이
         // 바뀌었을 때만 얼로케이터를 Reset 하고 스테이징은 오프셋을 이어 쓴다.

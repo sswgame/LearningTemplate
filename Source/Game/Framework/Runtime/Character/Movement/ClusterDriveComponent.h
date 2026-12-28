@@ -40,7 +40,7 @@ namespace sw
         /** @brief 의도를 읽어 묶음의 동적 바디에 힘을 줍니다(게임 스레드, 틱 밖). */
         void drive();
         /** @brief 몸 하나를 @p move 쪽으로 밉니다. */
-        void push( RigidBodyComponent& body, const float3& move ) const;
+        void applyDrive( RigidBodyComponent& body, const float3& move ) const;
 
     private:
         PROPERTY( Category = "Move", DisplayName = "Acceleration", Min = 0.0, Units = "m/s2", Tooltip = "Acceleration given to every body of the bundle" )

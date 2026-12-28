@@ -672,7 +672,7 @@ namespace sw
                 pMount->setState( state, position );
                 continue;
             }
-            RemotePawn* const pRemote                 = &_remotePawnTable.acquire( netObjectID, [this, &manager, &position]( RemotePawn& added )
+            RemotePawn* const pRemote                 = &_remotePawnTable.getOrCreate( netObjectID, [this, &manager, &position]( RemotePawn& added )
             {
                 GameObject* pSpawned = spawnPawnObject( manager, HubPawnReplicationComponentInternal::kRemotePawnName, position );
                 added._object        = pSpawned != nullptr ? pSpawned->getHandle() : GameObjectHandle{};

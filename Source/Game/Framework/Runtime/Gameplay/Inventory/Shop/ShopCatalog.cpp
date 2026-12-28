@@ -706,6 +706,6 @@ namespace sw
         _eventBuffer.clear();
     }
 
-    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<ShopCatalog>::acquire`). */
+    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<ShopCatalog>::load`). */
     SW_MODULE_SHARED_ASSET_CACHE( ShopCatalog, ShopCatalog, SW_GAME_API, ShopCatalog::kAssetType.withSuffixPathRule().withLoader( AssetTypeLoader::of<ShopCatalog>( MemoryTag::Game ) ) );
 } // namespace sw

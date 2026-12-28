@@ -48,7 +48,7 @@ namespace sw
 
     bool MedievalDemoComponent::startGame()
     {
-        if ( acquireRequired( _recipePath, _pRecipes ) == false )
+        if ( loadRequired( _recipePath, _pRecipes ) == false )
             return false;
         const ItemCatalog* const pCatalog = game::findSubsystem<const ItemCatalog>();
         if ( pCatalog == nullptr )
@@ -69,7 +69,7 @@ namespace sw
             }
         }
         const bool bStamina = _stamina.initialize( _staminaRules );
-        if ( bStamina == false || acquireRequired( _moveDataPath, _pMoves ) == false )
+        if ( bStamina == false || loadRequired( _moveDataPath, _pMoves ) == false )
             return false;
         if ( _moveRunner.setMoves( _combos, *_pMoves ) == false )
             return false;

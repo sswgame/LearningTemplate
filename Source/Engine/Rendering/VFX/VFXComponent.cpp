@@ -551,7 +551,7 @@ namespace sw
     {
         // 효과는 공유 캐시의 한 벌이다 — 같은 효과를 쓰는 컴포넌트가 파일을 다시 읽지 않는다. 핫 리로드는 떼어 낸 새 객체를 이 자리에서 받는다(`onPropertyChanged`).
         // 효과는 별칭 포인터를 지어 둔다 — 받은 판을 쥐고 다시 읽기 횟수로 다시 받는다. 읽지 못하면 효과 데이터가 무엇이 틀렸는지 오류를 남겼다.
-        _pEffect = _effectPath.empty() ? nullptr : _effectPath.acquire().snapshot();
+        _pEffect = _effectPath.empty() ? nullptr : _effectPath.load().snapshot();
         rebuildSimulations();
     }
 

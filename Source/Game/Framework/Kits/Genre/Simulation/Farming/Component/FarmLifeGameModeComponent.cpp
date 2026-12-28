@@ -53,7 +53,7 @@ namespace sw
 
     bool FarmLifeGameModeComponent::startGame()
     {
-        if ( acquireRequired( _lifeDataPath, _pLife ) == false || acquireRequired( _recipeDataPath, _pRecipes ) == false )
+        if ( loadRequired( _lifeDataPath, _pLife ) == false || loadRequired( _recipeDataPath, _pRecipes ) == false )
             return false;
         const ReputationComponent* const pReputation = findOnPlayerState<ReputationComponent>();
         if ( pReputation != nullptr && pReputation->isOpen() )

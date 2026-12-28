@@ -359,7 +359,7 @@ namespace sw
                             widget = failInstantiate( document, node, chain.view() );
                             return widget;
                         }
-                        const expected<shared_ptr<const UIDocumentAsset>> loaded = _pCache->acquireDocument( node._fragment, *_pTagOverride );
+                        const expected<shared_ptr<const UIDocumentAsset>> loaded = _pCache->loadDocument( node._fragment, *_pTagOverride );
                         if ( loaded.has_value() == false )
                         {
                             widget = failInstantiateFormat( document, node, "fragment '%#' is not loaded: %#", node._fragment, loaded.error() );

@@ -999,7 +999,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, PipelineChoiceTakesTheFirstFamilyFileWith
     AssetTypeRegistry::collectPathMatches( "engine/pipelines/forward/forward_pipeline.xml", types );
     SW_REQUIRE_EQUAL( size_t( 1 ), types.size() );
     SW_EXPECT_EQUAL( RenderPipelineAsset::kAssetType._name, types[0]->_name );
-    const shared_ptr<const RenderPipelineAsset> pCached = SharedAssetCache<RenderPipelineAsset>::acquire( "engine/pipelines/forward/forward_pipeline.xml" ).snapshot();
+    const shared_ptr<const RenderPipelineAsset> pCached = SharedAssetCache<RenderPipelineAsset>::load( "engine/pipelines/forward/forward_pipeline.xml" ).snapshot();
     SW_REQUIRE_TRUE( pCached != nullptr );
     SW_EXPECT_EQUAL( string( "ForwardPipeline" ), pCached->getDesc()._name );
 }

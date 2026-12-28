@@ -163,7 +163,7 @@ namespace sw
 
     /**
      * @class InteractionCatalog
-     * @brief `<Interactions>` 의 상호작용과 스마트 오브젝트 정의입니다. `acquire` 는 경로마다 한 번 읽어서 공유하므로, 컴포넌트들이 같은 테이블을 봅니다.
+     * @brief `<Interactions>` 의 상호작용과 스마트 오브젝트 정의입니다. `load` 는 경로마다 한 번 읽어서 공유하므로, 컴포넌트들이 같은 테이블을 봅니다.
      */
     class SW_GAME_API InteractionCatalog : public XMLCatalog<InteractionCatalog>
     {

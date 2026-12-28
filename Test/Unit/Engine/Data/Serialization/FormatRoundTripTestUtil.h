@@ -191,7 +191,7 @@ namespace sw
                     outSlot.setObject();
                 for ( size_t index = 0; field.isArray() && index < field.size(); ++index )
                 {
-                    const JSONValue element = outSlot.pushBack();
+                    const JSONValue element = outSlot.appendElement();
                     element.setObject();
                     copyAsAuthored( field.at( index ), *pStruct, element );
                 }

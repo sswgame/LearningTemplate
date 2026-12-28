@@ -582,7 +582,7 @@ namespace sw::editor
         const Widget* pRoot = screen.getTree().getRoot();
         if ( pRoot == nullptr )
             return unexpected( Error{ ErrorType::NotFound, "the preview has no widget tree" } );
-        const expected<shared_ptr<const UIDocumentAsset>> document = documents.acquireDocument( documentPath, screen.getAssetTagOverride() );
+        const expected<shared_ptr<const UIDocumentAsset>> document = documents.loadDocument( documentPath, screen.getAssetTagOverride() );
         if ( document.has_value() == false )
             return unexpected( Error{ ErrorType::NotFound, "the document could not be loaded", document.error() } );
         return UIDocumentWriter::write( screen.getDesc(), ( *document )->_styleSheets, *pRoot, screen.getBindings(), screen.getAnimationPlayer().getAnimations(), fieldWrite );

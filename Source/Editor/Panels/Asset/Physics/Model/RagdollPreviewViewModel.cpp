@@ -210,7 +210,7 @@ namespace sw::editor
 
     ToolAssetLoadResult RagdollPreviewViewModel::readDocument( string_view path, RagdollPreviewDocument& outStaged, string& outStatus ) const
     {
-        outStaged._pAsset = SharedAssetCache<PhysicsAsset>::acquire( path ).snapshot();
+        outStaged._pAsset = SharedAssetCache<PhysicsAsset>::load( path ).snapshot();
         if ( outStaged._pAsset == nullptr )
         {
             outStatus = SW_LOCKEY( "EdStatus", "PhysicsAssetReadFailed" );

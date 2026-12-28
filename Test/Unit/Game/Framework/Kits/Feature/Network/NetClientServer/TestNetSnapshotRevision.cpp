@@ -144,7 +144,7 @@ namespace
             { ++_destroyedCount; } );
             for ( const uint32 netObjectID : visibleList )
             {
-                (void)_table.acquire( netObjectID, []( OutageRemote& added )
+                (void)_table.getOrCreate( netObjectID, []( OutageRemote& added )
                 { ++added._spawnCount; } );
             }
         }

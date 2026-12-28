@@ -73,7 +73,7 @@ namespace sw
         };
     } // namespace
 
-    shared_ptr<const PhysicsMeshShapeData> PhysicsMeshShapeCache::acquire( string_view path, const hashed_string& section )
+    shared_ptr<const PhysicsMeshShapeData> PhysicsMeshShapeCache::load( string_view path, const hashed_string& section )
     {
         if ( path.empty() )
             return nullptr;
@@ -81,10 +81,10 @@ namespace sw
         PhysicsMeshShapeCacheSubsystem* const pTable = engine::findSubsystem<PhysicsMeshShapeCacheSubsystem>();
         if ( pTable == nullptr )
             return nullptr;
-        return pTable->acquire( path, section );
+        return pTable->load( path, section );
     }
 
-    shared_ptr<const PhysicsMeshShapeData> PhysicsMeshShapeCacheSubsystem::acquire( string_view path, const hashed_string& section )
+    shared_ptr<const PhysicsMeshShapeData> PhysicsMeshShapeCacheSubsystem::load( string_view path, const hashed_string& section )
     {
         shared_ptr<const PhysicsMeshShapeData> result;
         const string                           key = PhysicsMeshShapeCacheInternal::makeKey( path, section );
@@ -143,7 +143,7 @@ namespace sw
         return result;
     }
 
-    PhysicsShapeGeometry PhysicsMeshShapeCache::acquireGeometry( const PhysicsShapeDesc3D& shape )
+    PhysicsShapeGeometry PhysicsMeshShapeCache::loadGeometry( const PhysicsShapeDesc3D& shape )
     {
         PhysicsShapeGeometry geometry;
         const bool           bFromMesh = shape._meshPath.empty() == false && shape._points.empty();
@@ -153,7 +153,7 @@ namespace sw
             geometry._indices = span<const uint32>{ shape._indices.data(), shape._indices.size() };
             return geometry;
         }
-        geometry._pMeshData = acquire( shape._meshPath, shape._meshSection );
+        geometry._pMeshData = load( shape._meshPath, shape._meshSection );
         if ( geometry._pMeshData == nullptr )
             return geometry;
         geometry._points  = span<const float3>{ geometry._pMeshData->_points.data(), geometry._pMeshData->_points.size() };

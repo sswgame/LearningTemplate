@@ -48,7 +48,7 @@ namespace sw
 
     bool StealthDemoComponent::startGame()
     {
-        if ( acquireRequired( _lawDataPath, _pLawCatalog ) == false )
+        if ( loadRequired( _lawDataPath, _pLawCatalog ) == false )
             return false;
         if ( _pLawCatalog->findRegion( _regionID ) == nullptr )
         {

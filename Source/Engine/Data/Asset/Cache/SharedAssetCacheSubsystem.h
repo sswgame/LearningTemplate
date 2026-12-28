@@ -53,7 +53,7 @@ namespace sw
 
     /**
      * @struct SharedAssetCache::RetainedTable
-     * @brief 캐시가 쥐어 둔 값(`acquireRetained`)과 그 값을 읽으며 기댄 파일입니다. 열쇠는 표의 열쇠다.
+     * @brief 캐시가 쥐어 둔 값(`loadRetained`)과 그 값을 읽으며 기댄 파일입니다. 열쇠는 표의 열쇠다.
      * @details 잠금은 잎이다 — 쥔 채로 읽거나(파일 대조 · 로드) 값을 놓지 않는다(마지막 참조면 소멸자가 값 표를 잠근다).
      */
     template <typename AssetType>
@@ -120,13 +120,13 @@ namespace sw
     }
 
     template <typename AssetType>
-    SharedAssetRef<AssetType> SharedAssetCache<AssetType>::acquire( string_view path )
+    SharedAssetRef<AssetType> SharedAssetCache<AssetType>::load( string_view path )
     {
         const bool                  bRecording = AssetReadTrace::isRecording();
         AssetReadDigest             readDigest;
         shared_ptr<const AssetType> pAsset;
         if ( bRecording )
-            pAsset = acquireRecorded( path, readDigest );
+            pAsset = loadRecorded( path, readDigest );
         else
             pAsset = requestWith( path, TaskExecutionThread::CallingThread ).wait();
         // 기록 중에 읽지 않고 받은 값(적중)은 기록에 남는 것이 없다. 쥐어 둔 값이면 그 값이 기댄 파일을 다시 적고, 아니면 이 기록은 대조할 수 없다.
@@ -145,7 +145,7 @@ namespace sw
     }
 
     template <typename AssetType>
-    SharedAssetRef<AssetType> SharedAssetCache<AssetType>::acquireRetained( string_view path )
+    SharedAssetRef<AssetType> SharedAssetCache<AssetType>::loadRetained( string_view path )
     {
         const ScopedMemoryTag memoryScope{ SharedAssetCacheType<AssetType>::kMemoryTag }; // 쥔 값의 칸 · 지문도 이 캐시의 용도로 센다
         SharedAssetCacheLookup::ensureMainThread();                                       // 아래 `take` → `assign` 사이가 원자적이지 않다
@@ -156,7 +156,7 @@ namespace sw
         if ( kept._pAsset != nullptr && kept._digest.isCurrent() == false )
             kept = typename RetainedTable::Entry{};
         AssetReadDigest             readDigest;
-        shared_ptr<const AssetType> pAsset = acquireRecorded( path, readDigest );
+        shared_ptr<const AssetType> pAsset = loadRecorded( path, readDigest );
         if ( pAsset != nullptr && readDigest.empty() == false )
         {
             // 이 자리에서 읽었다 — 읽은 파일은 바깥 기록에도 이미 적혔다.
@@ -176,7 +176,7 @@ namespace sw
     }
 
     template <typename AssetType>
-    shared_ptr<const AssetType> SharedAssetCache<AssetType>::acquireRecorded( string_view path, AssetReadDigest& outReadDigest )
+    shared_ptr<const AssetType> SharedAssetCache<AssetType>::loadRecorded( string_view path, AssetReadDigest& outReadDigest )
     {
         AssetReadTrace              trace;
         shared_ptr<const AssetType> pAsset = requestWith( path, TaskExecutionThread::CallingThread ).wait();
@@ -250,7 +250,7 @@ namespace sw
     template <typename AssetType>
     ReloadResult SharedAssetCache<AssetType>::reload( const AssetID& assetID )
     {
-        // 아무도 쥐지 않으면 다음 acquire 가 새로 읽는다. 읽지 못하면 읽는 함수가 오류를 남기고 옛 판을 지킨다(`AssetLoadTable::reloadShared` 는 새 판을 넣기 전에 멈춘다).
+        // 아무도 쥐지 않으면 다음 load 가 새로 읽는다. 읽지 못하면 읽는 함수가 오류를 남기고 옛 판을 지킨다(`AssetLoadTable::reloadShared` 는 새 판을 넣기 전에 멈춘다).
         if ( isCached( assetID.view() ) == false )
             return ReloadResult::NotTracked;
         if ( reloadIn( *_pTable, assetID.view() ) )

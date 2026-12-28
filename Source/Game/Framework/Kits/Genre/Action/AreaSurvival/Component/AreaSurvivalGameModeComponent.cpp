@@ -76,9 +76,9 @@ namespace sw
 
     bool AreaSurvivalGameModeComponent::startGame()
     {
-        if ( acquireRequired( _dataPath.path(), _pCatalog ) == false )
+        if ( loadRequired( _dataPath.path(), _pCatalog ) == false )
             return false;
-        if ( acquireRequired( _recipePath.path(), _pRecipes ) == false || acquireRequired( _lootPath.path(), _pLoot ) == false )
+        if ( loadRequired( _recipePath.path(), _pRecipes ) == false || loadRequired( _lootPath.path(), _pLoot ) == false )
             return false;
         if ( restartMatch() == false )
             return false;

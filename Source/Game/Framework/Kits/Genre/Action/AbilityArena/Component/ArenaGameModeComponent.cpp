@@ -159,7 +159,7 @@ namespace sw
         }
         if ( bSetsKnown == false )
             return false;
-        if ( acquireBoundCatalog( _monsters ) == false )
+        if ( followBoundCatalog( _monsters ) == false )
             return false; // 게임 기능 AbilityArena 가 걸고 미니게임 정의의 catalogs 가 선언한다 — 없으면 알렸다
         if ( _monsters->require( _gruntMonster ).has_value() == false || _monsters->require( _casterMonster ).has_value() == false )
         {

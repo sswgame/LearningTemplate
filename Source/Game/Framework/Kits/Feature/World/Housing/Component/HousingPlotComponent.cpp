@@ -85,7 +85,7 @@ namespace sw
             SW_LOG_ERROR_ID( "HousingPlot.ExpansionNotGrowing", "Housing plot '%#': every expansion step must be larger than the one before it", _settings._plotID.c_str() );
             return false;
         }
-        if ( acquireRequired( _partCatalog.path(), _pCatalog ) == false )
+        if ( loadRequired( _partCatalog.path(), _pCatalog ) == false )
             return false;
         // 네트워크 월드면 같은 씬의 세션이 요청 · 방송을 맡는다 — 없으면 클라이언트 편집이 어디에도 가지 않고 서버 편집이 방송되지 않는다(조용히 혼자 돌지 않는다).
         const SceneNetContext* pLink = SceneNetContextSubsystem::findBoundFor( *this );
@@ -104,7 +104,7 @@ namespace sw
         _outgoingEditBuffer.clear();
         _pendingRequestCount = 0;
         _replicatedOwner     = HousingPlotOwner::None;
-        if ( _recipeCatalog.empty() == false && acquireRequired( _recipeCatalog.path(), _pRecipes ) == false )
+        if ( _recipeCatalog.empty() == false && loadRequired( _recipeCatalog.path(), _pRecipes ) == false )
             return false;
         _layout.initialize( _settings, *_pCatalog, _wallet );
         _furnitureState.clear();
@@ -384,7 +384,7 @@ namespace sw
         if ( owner.getPrimarySceneComponent() == nullptr )
             return false;
         // 열기 전(에디터 그리기)에는 파일의 판이다.
-        const shared_ptr<const HousingPartCatalog> pCatalog = _pCatalog != nullptr || _partCatalog.empty() ? _pCatalog.snapshot() : _partCatalog.acquire().snapshot();
+        const shared_ptr<const HousingPartCatalog> pCatalog = _pCatalog != nullptr || _partCatalog.empty() ? _pCatalog.snapshot() : _partCatalog.load().snapshot();
         if ( pCatalog == nullptr )
             return false;
         outOrigin   = getPlotOrigin();

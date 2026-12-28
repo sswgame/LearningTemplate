@@ -1,7 +1,7 @@
 /**
  * @file SharedAssetLoadOperation.h
  * @brief 공유 에셋 로드 하나의 공유 상태(`SharedAssetCache<에셋>::request` 의 핸들이 가리킨다)입니다.
- * @details 캐시 템플릿(`SharedAssetCache.h`)과 나눴다 — 캐시를 선언만 하는 종류 헤더 · `acquire` 만 쓰는 TU 는 로드 핸들 정의(`AssetHandle.h`)를 끌지 않는다.
+ * @details 캐시 템플릿(`SharedAssetCache.h`)과 나눴다 — 캐시를 선언만 하는 종류 헤더 · `load` 만 쓰는 TU 는 로드 핸들 정의(`AssetHandle.h`)를 끌지 않는다.
  *          핸들(`SharedAssetHandle<에셋>`)을 값으로 들거나 `request` 를 부르는 쪽이 이 헤더를 포함한다.
  */
 #pragma once

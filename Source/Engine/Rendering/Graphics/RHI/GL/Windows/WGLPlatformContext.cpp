@@ -177,7 +177,7 @@ namespace sw
         // 로그를 남기지 않는다. 다른 스레드가 컨텍스트를 가지고 있는 것(ERROR_BUSY)은 정상
         // 경합이고, 기다릴지 포기할지는 부르는 쪽이 정한다. 실패를 알려야 하는 쪽은
         // `OpenGLRHIDevice::bindGraphicsContext` 가, 기다리는 쪽은
-        // `acquireGraphicsContextBlocking` 이 각자 로그를 남긴다.
+        // `bindGraphicsContextBlocking` 이 각자 로그를 남긴다.
         return wglMakeCurrent( static_cast<HDC>( _pDeviceContext ), static_cast<HGLRC>( _pRenderContext ) ) != FALSE;
     }
 
@@ -198,7 +198,7 @@ namespace sw
         wglMakeCurrent( nullptr, nullptr );
     }
 
-    void WGLPlatformContext::reacquireForFrame()
+    void WGLPlatformContext::rebindForFrame()
     {
         // 프레임을 넘어 다른 스레드가 문맥을 쥐었다 놓을 수 있어 프레임 시작에 한 번 다시 가져온다.
         if ( _pDeviceContext != nullptr && _pRenderContext != nullptr )

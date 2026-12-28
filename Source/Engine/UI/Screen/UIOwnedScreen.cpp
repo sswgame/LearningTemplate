@@ -66,7 +66,7 @@ namespace sw
     {
     }
 
-    UIScreen* UIOverlayScreen::acquire( UISubsystem& ui, string_view documentPath )
+    UIScreen* UIOverlayScreen::getOrCreate( UISubsystem& ui, string_view documentPath )
     {
         UIScreen* pScreen = _screen.find();
         if ( pScreen != nullptr || _bFailed )

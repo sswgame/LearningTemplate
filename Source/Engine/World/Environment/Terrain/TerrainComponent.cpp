@@ -439,7 +439,7 @@ namespace sw
             _heightfield.shutdown();
             return false;
         }
-        acquireMaterial();
+        createMaterial();
         createChunks();
         _chunkGenerations.assign( _layout.getChunkCount(), _heightfieldGeneration );
         _chunkSplatRevisions.assign( _layout.getChunkCount(), 0u );
@@ -905,7 +905,7 @@ namespace sw
         _heightfield.setLayerRules( rules );
     }
 
-    void TerrainComponent::acquireMaterial()
+    void TerrainComponent::createMaterial()
     {
         // 필수 칸이라 비면 읽기 · 플레이 시작이 이미 오류를 남겼다 - 엔진 기본 머티리얼로 대신하지 않는다.
         if ( _material.acquire( _materialPath.path() ) == false )

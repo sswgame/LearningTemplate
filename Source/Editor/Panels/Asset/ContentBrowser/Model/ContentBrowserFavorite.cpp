@@ -31,7 +31,7 @@ namespace sw::editor
         return {};
     }
 
-    const vector<ContentBrowserFavorite>& ContentBrowserFavoriteList::acquire()
+    const vector<ContentBrowserFavorite>& ContentBrowserFavoriteList::load()
     {
         const uint32 revision = EditorDataLocalization::getRevision();
         if ( _bLoaded == SW_TRUE && _revision == revision )

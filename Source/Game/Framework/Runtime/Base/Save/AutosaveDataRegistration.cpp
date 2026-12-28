@@ -10,6 +10,6 @@
 
 namespace sw
 {
-    /** 게임 인스턴스는 공유 캐시가 쥐어 둔 한 벌을 받는다(`SharedAssetCache<AutosaveRules>::acquireRetained`). */
+    /** 게임 인스턴스는 공유 캐시가 쥐어 둔 한 벌을 받는다(`SharedAssetCache<AutosaveRules>::loadRetained`). */
     SW_MODULE_SHARED_ASSET_CACHE( AutosaveRules, AutosaveRules, SW_GAME_API, AutosaveRules::kAssetType.withLoader( AssetTypeLoader::of<AutosaveRules>( MemoryTag::Game ) ) );
 } // namespace sw

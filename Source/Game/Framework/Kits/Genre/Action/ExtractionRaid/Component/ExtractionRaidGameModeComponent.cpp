@@ -44,7 +44,7 @@ namespace sw
     bool ExtractionRaidGameModeComponent::startGame()
     {
         _run.reset(); // 다시 여는 판이 앞 판의 상태를 쥐지 않게 먼저 비운다. 열지 못하면 열리지 않은 채로 남는다
-        if ( acquireBoundCatalog( _pCatalog ) == false || acquireRequired( _itemDataPath, _pItemCatalog ) == false )
+        if ( followBoundCatalog( _pCatalog ) == false || loadRequired( _itemDataPath, _pItemCatalog ) == false )
             return false;
         // 보관함은 판을 넘어 남는다. 읽은 보관함으로 판을 열고, 읽지 못한 파일이면 빈 보관함으로 연다.
         ExtractionRaidStash stash{ *_pItemCatalog, _pCatalog->getRules() };

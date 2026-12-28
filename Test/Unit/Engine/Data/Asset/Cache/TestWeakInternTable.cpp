@@ -60,7 +60,7 @@ SW_TEST_CASE( WeakInternTableTest, ChurningKeysLeaveNoSlots )
     FakeTable table{ sw::MemoryTag::Asset };
     for ( int32 key = 0; key < 1'000; ++key )
     {
-        const sw::shared_ptr<FakeValue> pValue = table.acquire( key, []( int32 k )
+        const sw::shared_ptr<FakeValue> pValue = table.getOrCreate( key, []( int32 k )
         { return sw::make_shared<FakeValue>( FakeValue{ k } ); } );
         SW_REQUIRE_TRUE( pValue != nullptr );
         SW_EXPECT_EQUAL( key, pValue->_id );

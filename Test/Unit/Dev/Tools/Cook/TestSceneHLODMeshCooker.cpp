@@ -42,7 +42,7 @@ namespace
         /** @brief 도형 @p pMesh 하나가 합친 메시에 더하는 인덱스 수입니다(가장 낮은 LOD). */
         static uint32 getMergedIndexCount( const utf8* pMesh )
         {
-            const shared_ptr<Mesh> mesh = PrimitiveMeshBuilder::acquirePrimitive( pMesh );
+            const shared_ptr<Mesh> mesh = PrimitiveMeshBuilder::getOrCreatePrimitive( pMesh );
             if ( mesh == nullptr )
                 return 0;
             return mesh->getLODs().empty() ? mesh->getIndexCount() : mesh->getLODs().back()._indexCount;
@@ -98,7 +98,7 @@ SW_TEST_CASE( SceneHLODMeshCookerTest, ProxiesDrawSectionsOfOneCookedMesh )
     meshIDBuilder.appendFormat( "%#/hlodmesh.hlod.mesh", test::ScopedScratchDomain::kDomain );
     const string meshID( meshIDBuilder.view() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "hlodmesh.hlod.mesh" ), bytes.data(), bytes.size() ).has_value() );
-    const shared_ptr<Mesh> mesh = MeshCache::acquire( meshID, MeshCPUAccess::Keep );
+    const shared_ptr<Mesh> mesh = MeshCache::load( meshID, MeshCPUAccess::Keep );
     SW_REQUIRE_TRUE( mesh != nullptr );
     const optional<uint32> replaced = SceneHLODMeshCooker::replaceMergedProxies( doc, meshID );
     SW_REQUIRE_TRUE( replaced.has_value() );

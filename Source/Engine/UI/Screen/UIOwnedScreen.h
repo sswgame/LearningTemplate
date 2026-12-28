@@ -50,7 +50,7 @@ namespace sw
 
     /**
      * @class UIOverlayScreen
-     * @brief 필요할 때 여는 엔진 화면 하나입니다(알림 · 자막 · 툴팁 오버레이). `acquire` 가 처음 열고, 남이 닫았으면 다시 엽니다.
+     * @brief 필요할 때 여는 엔진 화면 하나입니다(알림 · 자막 · 툴팁 오버레이). `getOrCreate` 가 처음 열고, 남이 닫았으면 다시 엽니다.
      * @details 열지 못했거나 문서에 필요한 위젯이 없어 부르는 쪽이 `markFailed` 하면 다시 열지 않는다 — 같은 오류를 매 프레임 내지 않는다.
      */
     class SW_API UIOverlayScreen
@@ -59,7 +59,7 @@ namespace sw
         UIOverlayScreen() noexcept;
 
         /** @brief 떠 있는 화면입니다. 없으면 @p ui 로 문서 @p documentPath 를 열어 소유합니다. 실패로 표시됐거나 열지 못하면 nullptr 이고, 열지 못하면 오류를 남기고 실패로 표시합니다. */
-        UIScreen* acquire( UISubsystem& ui, string_view documentPath );
+        UIScreen* getOrCreate( UISubsystem& ui, string_view documentPath );
         /** @brief 화면을 닫고 다시 열지 않게 합니다(문서가 모자라다는 오류는 부르는 쪽이 남긴다). */
         void markFailed() noexcept;
         /** @brief 화면을 닫습니다(실패 표시는 그대로다). */

@@ -184,7 +184,7 @@ namespace sw
         StringBuilder<constant::buffer::kMax256> sourceNameBuilder;
         sourceNameBuilder.appendFormat( "zone volume '%#'", getOwnerName().c_str() );
         const string                        sourceName = sourceNameBuilder.toString();
-        const shared_ptr<const ZoneProfile> pProfile   = _zoneProfile.acquire().snapshot();
+        const shared_ptr<const ZoneProfile> pProfile   = _zoneProfile.load().snapshot();
         if ( pProfile == nullptr )
         {
             SW_LOG_ERROR_ID( "Zone.ProfileMissing", "%#: zone profile '%#' could not be read", sourceName, _zoneProfile.empty() ? "(none)" : _zoneProfile.path().c_str() );

@@ -72,7 +72,7 @@ namespace sw
         // SDR 은 DXGI 의 기본 색 공간이라 알릴 것이 없다. HDR 로 만드는 창은 만들 때 알린다(마스터링 값은 기본 — 주 창은 `setColorSpace` 가 실제 값으로 다시 알린다).
         if ( getColorSpace() != RHIColorSpace::SRGBNonLinear && applyDXGIColorSpace( getNative(), getColorSpace(), RHIDisplayMetadata{}, isForcedHDROutput() ) == false )
             return false;
-        acquireNextImage();
+        selectNextImage();
         return true;
     }
 
@@ -151,7 +151,7 @@ namespace sw
         return bChanged;
     }
 
-    void D3D12RHISwapChain::acquireNextImage()
+    void D3D12RHISwapChain::selectNextImage()
     {
         _renderThread.assertHeld(); // 렌더 스레드의 프레임 진행(그 병렬 기록 태스크 포함)에서, 또는 렌더 스레드를 세운 뒤(초기화 · 종료 · resize) 불린다
         if ( isValid() == false )

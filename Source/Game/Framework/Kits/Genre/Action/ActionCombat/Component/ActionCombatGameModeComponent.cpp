@@ -80,7 +80,7 @@ namespace sw
         _moveRunner = CommandMoveRunner{};
         if ( _commandMoves.empty() )
             return true;
-        return acquireRequired( _moveDataPath, _pMoves ) && _moveRunner.setMoves( _commandMoves, *_pMoves );
+        return loadRequired( _moveDataPath, _pMoves ) && _moveRunner.setMoves( _commandMoves, *_pMoves );
     }
 
     void ActionCombatGameModeComponent::onGameStarted()

@@ -43,7 +43,7 @@ namespace sw
     bool FarmPlotGameModeComponent::startGame()
     {
         _field.reset(); // 시작이 실패하면 밭이 없는 채로 둔다
-        if ( acquireRequired( _cropDataPath, _pCropCatalog ) == false || _speed.initialize( _speedRange ) == false )
+        if ( loadRequired( _cropDataPath, _pCropCatalog ) == false || _speed.initialize( _speedRange ) == false )
             return false; // 까닭은 남았다
         if ( _pCropCatalog->findCrop( _crop.key() ) == nullptr )
         {

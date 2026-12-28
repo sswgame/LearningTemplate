@@ -220,7 +220,7 @@ namespace sw
             _screen.reset();
             return;
         }
-        UIScreen* pScreen = acquireScreen();
+        UIScreen* pScreen = getOrCreateScreen();
         if ( pScreen == nullptr )
             return;
         const float32 sizeScale         = computeSizeScale( gv_subtitleSize );
@@ -275,11 +275,11 @@ namespace sw
         return report;
     }
 
-    UIScreen* UISubtitleSubsystem::acquireScreen()
+    UIScreen* UISubtitleSubsystem::getOrCreateScreen()
     {
         using Internal                = UISubtitleSubsystemInternal;
         const UIScreenHandle previous = _screen.getHandle();
-        UIScreen*            pScreen  = _screen.acquire( *_pUI, _pUI->getEngineDefaultAssets()._uiSubtitles.get() );
+        UIScreen*            pScreen  = _screen.getOrCreate( *_pUI, _pUI->getEngineDefaultAssets()._uiSubtitles.get() );
         if ( pScreen == nullptr || pScreen->getHandle() == previous )
             return pScreen;
         // 새로 열었다 — 설정이 정한 줄 수만큼 자리(`Line<n>` · `Speaker<n>` · `Text<n>`)가 있어야 한다. 모자라면 쌓인 줄이 말없이 사라진다.

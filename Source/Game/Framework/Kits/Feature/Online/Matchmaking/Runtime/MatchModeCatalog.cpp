@@ -34,7 +34,7 @@ namespace sw
         }
         if ( mode._roomRules.empty() == false )
         {
-            const SharedAssetRef<ContentRuleCatalog> pRules = mode._roomRules.acquire();
+            const SharedAssetRef<ContentRuleCatalog> pRules = mode._roomRules.load();
             if ( pRules == nullptr )
             {
                 context.addError( "MatchModeCatalog.RoomRulesUnreadable", "mode '%#' cannot read its room rules", mode._modeID.c_str() );
@@ -45,6 +45,6 @@ namespace sw
         return GameDataXML::addUnique( mode, context, _modeCatalog );
     }
 
-    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<MatchModeCatalog>::acquire`). 경로 규칙 없이 접미사로 가르는 종류라 카탈로그 편집기에는 나오지 않는다. */
+    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<MatchModeCatalog>::load`). 경로 규칙 없이 접미사로 가르는 종류라 카탈로그 편집기에는 나오지 않는다. */
     SW_MODULE_SHARED_ASSET_CACHE( MatchModeCatalog, MatchModeCatalog, SW_KIT_API, MatchModeCatalog::kAssetType.withLoader( AssetTypeLoader::of<MatchModeCatalog>( MemoryTag::Game ) ) );
 } // namespace sw

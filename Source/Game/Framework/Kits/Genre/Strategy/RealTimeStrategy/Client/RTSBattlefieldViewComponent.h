@@ -85,7 +85,7 @@ namespace sw
         /** @brief 틱 뒤 게임 스레드: 보일 유닛과 세운 모습을 비교해 바뀐 슬롯만 다시 세웁니다. 처음이면 절벽도 놓습니다. */
         void updateViews( GameObjectManager& manager, const RTSGameModeComponent& director );
         /** @brief 모델 표를 받아 유닛 카탈로그와 서로 같은 id 를 가지는지 보고, 모델을 워커로 미리 읽게 합니다. 어긋난 것은 모두 오류로 남기고 false 입니다. */
-        [[nodiscard]] bool acquireUnitModels( const RTSGameModeComponent& director );
+        [[nodiscard]] bool loadUnitModels( const RTSGameModeComponent& director );
         /** @brief 막힌 지형 칸마다 절벽 프리팹 하나를 놓습니다 — 고르기 · 돌리기는 칸 자리의 해시라 판마다 같습니다. */
         void spawnCliffs( GameObjectManager& manager, const RTSSimulation& world );
         /** @brief 물 칸마다 납작한 상자 하나를 놓고 물 색을 입힙니다. */

@@ -26,12 +26,12 @@ namespace sw
 
         /**
          * @brief (머티리얼, 텍스처)의 인스턴스를 나눠 줍니다. 없으면 만듭니다. 여러 스레드에서 불러도 됩니다(잠급니다).
-         * @details 표는 약한 참조다(`PrimitiveMeshBuilder::acquirePrimitive` 와 같은 모양) — 소유는 스프라이트에 있고 마지막 스프라이트가 놓으면
+         * @details 표는 약한 참조다(`PrimitiveMeshBuilder::getOrCreatePrimitive` 와 같은 모양) — 소유는 스프라이트에 있고 마지막 스프라이트가 놓으면
          *          인스턴스도 사라진다. 사라진 칸은 새로 만들 때 걷는다. 인스턴스는 텍스처(`albedoMap`) 하나만 덮어쓴다 — 프레임 · 색은 인스턴스에
          *          싣지 않는다(`GPUSpriteInstanceData`). 그것까지 덮으면 스프라이트마다 인스턴스가 갈려 배치가 하나씩 생긴다.
          *          @p normalMap 이 있으면(빛 받는 스프라이트) `normalMap` 도 덮어쓰고 키에 든다.
          */
-        static shared_ptr<MaterialInstance> acquireTextureInstance( Material* pParent, hashed_string texture, hashed_string normalMap = {} );
+        static shared_ptr<MaterialInstance> getOrCreateTextureInstance( Material* pParent, hashed_string texture, hashed_string normalMap = {} );
 
         /**
          * @brief 정렬 레이어 이름 · 레이어 안 순서를 서비스 표의 2D 렌더 설정(`engine::getSubsystem<Render2DSettings>()`)으로 정렬 키로 풉니다.

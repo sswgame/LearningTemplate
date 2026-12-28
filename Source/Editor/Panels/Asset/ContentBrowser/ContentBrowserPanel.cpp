@@ -1092,7 +1092,7 @@ namespace sw::editor
         const ScopedEditorChild sources = EditorChrome::beginSection( sourcesDesc );
 
         EditorWidgets::drawSectionHeader( SW_LOCKEY( "EdWidget", "Favorites" ) );
-        const vector<ContentBrowserFavorite>& favorites       = _model.acquireFavorites();
+        const vector<ContentBrowserFavorite>& favorites       = _model.loadFavorites();
         const vector<AbsolutePath>&           favoriteFolders = _model.getFavoriteFolders(); // 루트를 읽을 때 한 번 푼다(그릴 때마다 디스크를 찾지 않는다)
         for ( size_t favoriteIndex = 0; favoriteIndex < favorites.size() && favoriteIndex < favoriteFolders.size(); ++favoriteIndex )
         {
@@ -1130,7 +1130,7 @@ namespace sw::editor
         const bool bDefaultOpen = depth == 0;
 
         // 하위 폴더는 처음 그릴 때 한 번만 디스크에서 읽는다. Refresh 와 파일 감시가 캐시를 비운다. 참조는 재귀 중에도 유효하다.
-        const vector<AbsolutePath>& children      = _model.acquireChildFolders( absPath );
+        const vector<AbsolutePath>& children      = _model.loadChildFolders( absPath );
         const bool                  bHasChildDirs = children.empty() == false;
 
         const ScopedEditorID idScope( absPath.c_str() );

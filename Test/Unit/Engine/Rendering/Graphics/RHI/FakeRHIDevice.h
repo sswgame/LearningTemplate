@@ -390,7 +390,7 @@ namespace sw::test
         IRHISwapChain* createSwapChainInternal( const RHISwapChainDesc& ) override { return nullptr; } // 창이 없다
         void           resizeSwapChainInternal( IRHISwapChain&, RHILogicalExtent ) override {}
         void           destroySwapChainInternal( IRHISwapChain& ) override {}
-        bool           acquireSwapChainImageInternal( IRHISwapChain& ) override { return false; }
+        bool           prepareSwapChainImageInternal( IRHISwapChain& ) override { return false; }
         void           beginFrameInternal() override {}
         void           endFrameInternal( bool, bool ) override {}
 

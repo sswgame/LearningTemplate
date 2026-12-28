@@ -158,26 +158,26 @@ SW_TEST_CASE( ContentBrowserFolderCacheTest, ScansOncePerFolderAndSortsChildren 
 {
     Util::s_scanCount = 0;
     ContentBrowserFolderCache   cache{ &Util::scanFolders };
-    const vector<AbsolutePath>& children = cache.acquireChildFolders( Util::makePath( "a" ) );
+    const vector<AbsolutePath>& children = cache.loadChildFolders( Util::makePath( "a" ) );
     SW_REQUIRE_EQUAL( size_t{ 2 }, children.size() );
     SW_EXPECT_TRUE( children[0] == Util::makePath( "alpha" ) );
     SW_EXPECT_EQUAL( 1u, Util::s_scanCount );
 
-    (void)cache.acquireChildFolders( Util::withTrailingSlash( Util::makePath( "a" ) ) ); // 같은 폴더다
+    (void)cache.loadChildFolders( Util::withTrailingSlash( Util::makePath( "a" ) ) ); // 같은 폴더다
     SW_EXPECT_EQUAL( 1u, Util::s_scanCount );
     SW_EXPECT_EQUAL( 1u, cache.getCachedFolderCount() );
 
-    const vector<AbsolutePath>& otherList = cache.acquireChildFolders( Util::makePath( "b" ) );
+    const vector<AbsolutePath>& otherList = cache.loadChildFolders( Util::makePath( "b" ) );
     SW_EXPECT_EQUAL( 2u, Util::s_scanCount );
     SW_EXPECT_EQUAL( size_t{ 2 }, children.size() ); // 표가 늘어도 앞서 받은 참조가 유효하다
     SW_EXPECT_EQUAL( size_t{ 2 }, otherList.size() );
 
     cache.clear();
-    (void)cache.acquireChildFolders( Util::makePath( "a" ) );
+    (void)cache.loadChildFolders( Util::makePath( "a" ) );
     SW_EXPECT_EQUAL( 3u, Util::s_scanCount );
 
     ContentBrowserFolderCache noScan{ nullptr };
-    SW_EXPECT_TRUE( noScan.acquireChildFolders( Util::makePath( "a" ) ).empty() );
+    SW_EXPECT_TRUE( noScan.loadChildFolders( Util::makePath( "a" ) ).empty() );
 }
 
 // 결함: 폴더 트리가 보이는 노드마다 프레임마다 묻는데 물을 때마다 키 글 셋(끝 구분자 떼기 · 접기 · 사본)을 새로 잡았다 - 읽어 둔 폴더를 다시 물으면 할당이 없다.
@@ -186,10 +186,10 @@ SW_TEST_CASE( ContentBrowserFolderCacheTest, CachedLookupDoesNotAllocate )
     Util::s_scanCount = 0;
     ContentBrowserFolderCache cache{ &Util::scanFolders };
     const AbsolutePath        folder = Util::makePath( "content/game/hub/resource/a_folder_name_longer_than_the_inline_string_buffer" );
-    (void)cache.acquireChildFolders( folder );
+    (void)cache.loadChildFolders( folder );
 
     const test::ScopedAllocationCount allocations;
-    const vector<AbsolutePath>&       children = cache.acquireChildFolders( folder );
+    const vector<AbsolutePath>&       children = cache.loadChildFolders( folder );
     const uint64                      allocated = allocations.getCount();
     SW_EXPECT_EQUAL( size_t{ 2 }, children.size() );
     SW_EXPECT_EQUAL( 1u, Util::s_scanCount );

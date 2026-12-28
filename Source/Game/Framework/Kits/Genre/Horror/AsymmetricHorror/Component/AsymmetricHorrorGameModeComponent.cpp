@@ -58,7 +58,7 @@ namespace sw
 
     bool AsymmetricHorrorGameModeComponent::startGame()
     {
-        if ( acquireBoundCatalog( _pCatalog ) == false )
+        if ( followBoundCatalog( _pCatalog ) == false )
             return false;
         if ( _stage._survivorStarts.size() > static_cast<size_t>( SeatMaskUtil::kMaxSeats ) ) // 사람 비트(`_humanMask`)에 들어가는 수
         {

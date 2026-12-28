@@ -376,7 +376,7 @@ namespace sw
         // 즉시 컨텍스트 큐에 순서대로 들어가므로 앞서 제출된 프레임 뒤, 뒤이은 드로우 앞에서 실행된다(계약 3).
         // 끝은 큐 뒤에 단 이벤트 쿼리가 알린다. 시리얼은 같은 락 안에서 매긴다(계약 5).
         const D3D11ImmediateContext::ScopedLock context = _immediateContext.lock();
-        Microsoft::WRL::ComPtr<ID3D11Query>     query   = acquireTransferQuery( context );
+        Microsoft::WRL::ComPtr<ID3D11Query>     query   = allocateTransferQuery( context );
         if ( query == nullptr )
             return RHITransferSubmit::makeRejected();
         for ( uint32 mip = 0; mip < mipCount; ++mip )
@@ -412,7 +412,7 @@ namespace sw
         // 즉시 컨텍스트 큐에 순서대로 들어가 앞서 제출된 프레임 뒤, 뒤이은 드로우 앞에서 실행된다.
         const D3D11_BOX                         box{ desc._x, desc._y, 0, desc._x + desc._width, desc._y + desc._height, 1 };
         const D3D11ImmediateContext::ScopedLock context = _immediateContext.lock();
-        Microsoft::WRL::ComPtr<ID3D11Query>     query   = acquireTransferQuery( context );
+        Microsoft::WRL::ComPtr<ID3D11Query>     query   = allocateTransferQuery( context );
         if ( query == nullptr )
             return RHITransferSubmit::makeRejected();
         context->UpdateSubresource( pRecord->_texture.Get(), subresource, &box, desc._pData, rowBytes, uploadBytes );
@@ -510,7 +510,7 @@ namespace sw
         readback._bDepth    = bDepth ? SW_TRUE : SW_FALSE;
 
         const D3D11ImmediateContext::ScopedLock context = _immediateContext.lock();
-        Microsoft::WRL::ComPtr<ID3D11Query>     query   = acquireTransferQuery( context );
+        Microsoft::WRL::ComPtr<ID3D11Query>     query   = allocateTransferQuery( context );
         if ( query == nullptr )
             return RHITransferSubmit::makeRejected();
         context->CopySubresourceRegion( readback._staging.Get(), 0, 0, 0, 0, pRecord->_texture.Get(), D3D11CalcSubresource( mip, arraySlice, textureDesc.MipLevels ), nullptr );

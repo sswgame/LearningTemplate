@@ -72,7 +72,7 @@ namespace sw
 
     bool SharedCityGameModeComponent::startGame()
     {
-        if ( acquireCatalog() == false )
+        if ( loadGameCatalog() == false )
             return false;
         // 이 오브젝트의 첫 디렉터가 판을 연다. 시작 돈은 새 판일 때만(복원한 판 위에 덧쌓이지 않게).
         GameStateDesc settings;

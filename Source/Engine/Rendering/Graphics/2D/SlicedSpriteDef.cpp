@@ -202,9 +202,9 @@ namespace sw
         }
     }
 
-    shared_ptr<Mesh> SlicedSpriteDef::acquireSlicedMesh( const SlicedSpriteDef& desc )
+    shared_ptr<Mesh> SlicedSpriteDef::getOrCreateSlicedMesh( const SlicedSpriteDef& desc )
     {
-        return SlicedSpriteDefInternal::getSlicedMeshCache().acquire( desc, &SlicedSpriteDefInternal::createSlicedMesh );
+        return SlicedSpriteDefInternal::getSlicedMeshCache().getOrCreate( desc, &SlicedSpriteDefInternal::createSlicedMesh );
     }
 
     SW_BUILT_IN_ASSET_CACHE( SlicedSpriteMeshCache, AssetCache<SlicedSpriteDefInternal::SlicedMeshCachePolicy> );

@@ -45,7 +45,7 @@ namespace sw
          * @brief 요청 @p desc 의 바인딩 리플렉션을 구합니다. 바이트코드와 같은 출처다(섞으면 레이아웃과 바이트코드가 어긋난다). 못 구하면 nullptr 입니다.
          * @details 공급자가 든 한 벌을 나눠 준다(조회마다 베끼지 않는다). 고쳐 써야 하는 쪽만 사본을 뜬다.
          */
-        [[nodiscard]] virtual shared_ptr<const ShaderReflectionData> acquireReflection( ShaderCacheSubsystem& cache, const ShaderCompileDesc& desc ) const = 0;
+        [[nodiscard]] virtual shared_ptr<const ShaderReflectionData> loadReflection( ShaderCacheSubsystem& cache, const ShaderCompileDesc& desc ) const = 0;
     };
 
     /**
@@ -58,7 +58,7 @@ namespace sw
     public:
         [[nodiscard]] ShaderCompileResult                    load( const ShaderCompileDesc& desc ) const override;
         [[nodiscard]] bool                                   isCurrent( const ShaderCompileResult& result, const ShaderCompileDesc& desc ) const override;
-        [[nodiscard]] shared_ptr<const ShaderReflectionData> acquireReflection( ShaderCacheSubsystem& cache, const ShaderCompileDesc& desc ) const override;
+        [[nodiscard]] shared_ptr<const ShaderReflectionData> loadReflection( ShaderCacheSubsystem& cache, const ShaderCompileDesc& desc ) const override;
     };
 
     /**
@@ -88,11 +88,11 @@ namespace sw
         [[nodiscard]] ShaderCompileResult                    load( const ShaderCompileDesc& desc ) const override;
         [[nodiscard]] ShaderCompileResult                    compile( const ShaderCompileKey& key, const ShaderCompileDesc& desc ) const override;
         [[nodiscard]] bool                                   isCurrent( const ShaderCompileResult& result, const ShaderCompileDesc& desc ) const override;
-        [[nodiscard]] shared_ptr<const ShaderReflectionData> acquireReflection( ShaderCacheSubsystem& cache, const ShaderCompileDesc& desc ) const override;
+        [[nodiscard]] shared_ptr<const ShaderReflectionData> loadReflection( ShaderCacheSubsystem& cache, const ShaderCompileDesc& desc ) const override;
 
     private:
         /** @brief 지금 쓸 세션입니다. 낡았으면 새로 짓는다(받은 쪽이 쥐는 동안 다른 스레드가 갈아도 안전하다). */
-        [[nodiscard]] shared_ptr<ShaderCompileSession> acquireSession() const SW_EXCLUDES_LOCK( _sessionMutex );
+        [[nodiscard]] shared_ptr<ShaderCompileSession> getOrCreateSession() const SW_EXCLUDES_LOCK( _sessionMutex );
         /** @brief 지금 든 세션이 @p writeSerial 시점 이후로 낡지 않았으면 true 입니다. */
         [[nodiscard]] bool isSessionUsable( uint64 writeSerial ) const SW_REQUIRES_LOCK( _sessionMutex );
 

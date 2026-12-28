@@ -131,10 +131,10 @@ namespace sw
                         static_cast<int32>( city.computeCultureCoverage() * kPercent ), static_cast<int32>( city.getFloodFertility() * kPercent ) );
     }
 
-    bool CityBuilderGameModeComponent::acquireCatalog()
+    bool CityBuilderGameModeComponent::loadGameCatalog()
     {
-        _city.reset();                                                                          // 다시 여는 판이 앞 판의 도시를 쥐지 않게 먼저 비운다. 열지 못하면 열리지 않은 채로 남는다
-        return acquireRequired( _cityDataPath, _pCatalog ) && _speed.initialize( _speedRange ); // 까닭은 남았다
+        _city.reset();                                                                       // 다시 여는 판이 앞 판의 도시를 쥐지 않게 먼저 비운다. 열지 못하면 열리지 않은 채로 남는다
+        return loadRequired( _cityDataPath, _pCatalog ) && _speed.initialize( _speedRange ); // 까닭은 남았다
     }
 
     bool CityBuilderGameModeComponent::beginCity( CitySimulation&& city )

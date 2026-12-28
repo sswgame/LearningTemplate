@@ -169,7 +169,7 @@ namespace sw
         /**
          * @brief 파일을 지금 읽어 이 객체를 채웁니다(공유 캐시를 거치지 않는 사본). 쿠킹 작업 · 임포트 굽기 전용이다.
          * @details 캐시가 쥔 한 벌은 방금 다시 쓴 파일보다 낡을 수 있다. 굽기는 스탬프가 디스크 바이트를 섞으므로 같은 디스크를 읽어야 한다(`Skeleton::loadCopyFromAsset` 과 같다).
-         *          런타임 · 에디터의 쓰는 쪽은 `SharedAssetCache<RetargetProfile>::acquire` 로 한 벌을 쥔다.
+         *          런타임 · 에디터의 쓰는 쪽은 `SharedAssetCache<RetargetProfile>::load` 로 한 벌을 쥔다.
          */
         [[nodiscard]] bool loadCopyFromAsset( const AssetID& assetID ) { return loadFromAsset( assetID ); }
         /** @brief 읽은 글이 가리킨 부모의 에셋 id 입니다. 부모 없이 읽었거나 비웠으면 비어 있습니다. */
@@ -215,7 +215,7 @@ namespace sw
     private:
         /** @brief 합성 문맥을 받는 읽기의 본문입니다. `loadFromAsset` 은 에셋 id 를 실은 문맥(`withAsset`)을, 글 입구는 id 없는 문맥을 넘깁니다(덮어쓰기 층 · 다시 읽기 기록 · 접속 대조는 id 로 읽을 때만 받는다). */
         [[nodiscard]] bool loadComposed( string_view xml, string_view sourceLabel, const AssetComposeContext& context );
-        /** @brief 에셋 경로의 파일을 읽습니다. 종류의 로더(공유 캐시)만 부른다 — 쓰는 쪽은 `SharedAssetCache<RetargetProfile>::acquire` 로 한 벌을 쥔다. */
+        /** @brief 에셋 경로의 파일을 읽습니다. 종류의 로더(공유 캐시)만 부른다 — 쓰는 쪽은 `SharedAssetCache<RetargetProfile>::load` 로 한 벌을 쥔다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
         [[nodiscard]] bool parseRoot( const XMLNode& root, ValidationContext& issues );
 

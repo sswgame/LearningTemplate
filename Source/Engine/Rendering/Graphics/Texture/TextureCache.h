@@ -529,7 +529,7 @@ namespace sw
     template <>
     struct SW_API AssetRefCache<Texture2D>
     {
-        static Texture2D*    acquire( string_view path );
+        static Texture2D*    load( string_view path );
         static TextureHandle request( string_view path );
     };
 } // namespace sw

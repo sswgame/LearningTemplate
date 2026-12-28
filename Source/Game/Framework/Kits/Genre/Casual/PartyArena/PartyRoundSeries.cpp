@@ -64,6 +64,6 @@ namespace sw
         return result;
     }
 
-    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<PartyRoundSeries>::acquire`). */
+    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<PartyRoundSeries>::load`). */
     SW_MODULE_SHARED_ASSET_CACHE( PartyRoundSeries, PartyRoundSeries, SW_KIT_API, PartyRoundSeries::kAssetType.withLoader( AssetTypeLoader::of<PartyRoundSeries>( MemoryTag::Game ) ) );
 } // namespace sw

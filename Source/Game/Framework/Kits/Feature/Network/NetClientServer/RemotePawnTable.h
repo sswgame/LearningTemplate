@@ -45,7 +45,7 @@ namespace sw
          * @details 세우지 못해도 항목은 남는다. 프레임마다 다시 세우려 하지 않는다(오류는 세우는 쪽이 한 번 알린다).
          */
         template <typename TSpawn>
-        TRemote& acquire( uint32 netObjectID, TSpawn&& spawn )
+        TRemote& getOrCreate( uint32 netObjectID, TSpawn&& spawn )
         {
             auto found = VectorUtil::lowerBoundBy<&TRemote::_netObjectID>( _remoteList, netObjectID );
             if ( found == _remoteList.end() || found->_netObjectID != netObjectID )

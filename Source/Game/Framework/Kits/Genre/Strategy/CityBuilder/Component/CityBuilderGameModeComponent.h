@@ -110,7 +110,7 @@ namespace sw
 
     protected:
         /** @brief 씬이 적은 도시 카탈로그를 받습니다. 비었거나 읽지 못하면 오류를 남기고 false 입니다(판을 열지 않는다). */
-        [[nodiscard]] bool acquireCatalog();
+        [[nodiscard]] bool loadGameCatalog();
         /** @brief 만든 도시 @p city 를 이 판의 도시로 들이고 알림 소비자 표를 얻고 센 수 · 알림을 비웁니다. `startGame` 의 끝에 부른다. */
         [[nodiscard]] bool beginCity( CitySimulation&& city );
         /** @brief 이번 걸음의 도시 알림을 꺼냅니다. 걸음마다(시간이 멈춘 프레임도) 한 번 부른다 — 부르지 않으면 지난 알림이 남는다. */

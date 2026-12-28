@@ -83,7 +83,7 @@ namespace sw
     {
         IPhysicsScene2D* pScene = _motion.stepKinematic( context );
         if ( pScene != nullptr )
-            _motion.pushDynamic( *pScene, nullptr );
+            _motion.applyDynamicForces( *pScene, nullptr );
     }
 
     SW_COMPONENT_STATE_CODEC( RigidBody2DComponent )

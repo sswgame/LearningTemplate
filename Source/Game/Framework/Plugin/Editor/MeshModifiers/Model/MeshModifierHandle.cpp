@@ -295,7 +295,7 @@ namespace sw::editor
             }
 
             /** @brief 양보는 매 프레임 다시 잡아야 유지된다 — 끄는 중에 시각화 토글을 끄면 도구가 안 불려 다음 프레임 시작에 뷰포트가 거둔다. */
-            void acquireClaim( EditorViewportMouseCapture& mouseCapture ) const { mouseCapture.acquire( this ); }
+            void renewClaim( EditorViewportMouseCapture& mouseCapture ) const { mouseCapture.acquire( this ); }
 
             /** @brief 끄는 중인 손잡이를 지금 레이로 옮깁니다. */
             void update( MeshModifierEditorSubsystem& session, const ModifierViewFrame& frame, ModifierPointSet& set, const Ray& ray )
@@ -534,7 +534,7 @@ namespace sw::editor
                     }
                     if ( command._type == MeshModifierHandleCommandType::Drag )
                     {
-                        _drag.acquireClaim( mouseCapture );
+                        _drag.renewClaim( mouseCapture );
                         if ( command._bHasRay )
                             _drag.update( *pSession, _frame, _pointSet, command._ray );
                         continue;

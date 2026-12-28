@@ -852,7 +852,7 @@ namespace sw
 
         // GL 자원을 지우기 전에 컨텍스트를 되찾는다 (플랫폼이 필요 없으면 아무것도 하지 않는다).
         if ( _platformContext != nullptr )
-            _platformContext->reacquireForFrame();
+            _platformContext->rebindForFrame();
         for ( const unique_ptr<OpenGLRHISwapChain>& pWindow : _windowSwapChains.getOwnedList() )
         {
             if ( _platformContext != nullptr )
@@ -1094,10 +1094,10 @@ namespace sw
     {
         // 렌더 워커 · 자원 생성 가드(ScopedOpenGLContext)는 프레임 끝 · 생성 끝에 놓는다. 한 번만 시도하면 그 짧은 사이에 진 쪽이 [Error] 를 남기고
         // 그 프레임의 GL 호출을 모두 잃는다 — 기다리는 쪽과 같은 시한으로 기다린다.
-        return acquireGraphicsContextBlocking( kContextAcquireTimeout );
+        return bindGraphicsContextBlocking( kContextAcquireTimeout );
     }
 
-    bool OpenGLRHIDevice::acquireGraphicsContextBlocking( Duration timeout )
+    bool OpenGLRHIDevice::bindGraphicsContextBlocking( Duration timeout )
     {
         if ( _bInitialized == SW_FALSE || _platformContext == nullptr )
             return false;
@@ -1300,9 +1300,9 @@ namespace sw
             return;
 
         if ( _platformContext != nullptr )
-            _platformContext->reacquireForFrame();
+            _platformContext->rebindForFrame();
         _frameStreamContext->beginRecording(); // 프레임 스트림은 프레임마다 새 기록이다(다른 백엔드의 새 커맨드 버퍼와 같다)
-        (void)bindSwapChain( _swapChain );     // 지난 프레임 끝에 메인 창으로 돌아오지 못했으면 다시 건다(`reacquireForFrame` 은 WGL 만 건다)
+        (void)bindSwapChain( _swapChain );     // 지난 프레임 끝에 메인 창으로 돌아오지 못했으면 다시 건다(`rebindForFrame` 은 WGL 만 건다)
 
         // 백버퍼(FBO 0) 바인딩과 클리어는 여기서 하지 않는다. beginFrame 은 프레임 수명주기(GL 은
         // 컨텍스트 확보)만 맡고, 백버퍼를 바인딩하고 클리어하는 것은 RenderThread 가 여는 명시적

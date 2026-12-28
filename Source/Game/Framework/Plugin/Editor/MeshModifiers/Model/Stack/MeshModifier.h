@@ -266,7 +266,7 @@ namespace sw::editor
          * @brief 텍스처 에셋의 표본 손잡이입니다(RGBA, [0,1]). 베이크에서는 정적 텍스처 파일만 됩니다. 못 읽으면 nullptr 입니다.
          * @details 캐시 잠금 · 경로 조회는 이 호출에 한 번 든다 — 정점마다 부르지 말고 적용 한 번에 얻어 `MeshModifierContext::_pTexture` 로 넘긴다.
          */
-        [[nodiscard]] virtual shared_ptr<const MeshModifierTexture> acquireTexture( string_view assetPath ) const = 0;
+        [[nodiscard]] virtual shared_ptr<const MeshModifierTexture> loadTexture( string_view assetPath ) const = 0;
     };
 
     /** @brief 스택 한 번 거는 동안 모든 모디파이어가 함께 보는 값입니다. */

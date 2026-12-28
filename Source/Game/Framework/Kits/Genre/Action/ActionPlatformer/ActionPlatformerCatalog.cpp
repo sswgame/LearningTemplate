@@ -556,6 +556,6 @@ namespace sw
         return bPatternRead && GameDataXML::addUnique( pattern, context, _patternCatalog );
     }
 
-    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<ActionPlatformerCatalog>::acquire`). */
+    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<ActionPlatformerCatalog>::load`). */
     SW_MODULE_SHARED_ASSET_CACHE( ActionPlatformerCatalog, ActionPlatformerCatalog, SW_KIT_API, ActionPlatformerCatalog::kAssetType.withLoader( AssetTypeLoader::of<ActionPlatformerCatalog>( MemoryTag::Game ) ) );
 } // namespace sw

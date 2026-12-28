@@ -49,7 +49,7 @@ namespace sw::editor
         newList.setArray();
         for ( const ModuleOverride& entry : overrides )
         {
-            JSONSerializer::writeObject( newList.pushBack(), &entry, overrideType );
+            JSONSerializer::writeObject( newList.appendElement(), &entry, overrideType );
         }
         const expected<string> manifestText = document.dump( 4 );
         if ( manifestText.has_value() == false )

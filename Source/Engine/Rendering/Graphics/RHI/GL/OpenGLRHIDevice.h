@@ -174,7 +174,7 @@ namespace sw
         [[nodiscard]] IRHISwapChain* createSwapChainInternal( const RHISwapChainDesc& desc ) override;
         void                         resizeSwapChainInternal( IRHISwapChain& swapChain, RHILogicalExtent extent ) override;
         void                         destroySwapChainInternal( IRHISwapChain& swapChain ) override;
-        [[nodiscard]] bool           acquireSwapChainImageInternal( IRHISwapChain& swapChain ) override { return useSwapChain( &swapChain ) != nullptr; }
+        [[nodiscard]] bool           prepareSwapChainImageInternal( IRHISwapChain& swapChain ) override { return useSwapChain( &swapChain ) != nullptr; }
         /**
          * @brief 렌더 패스가 고른 창(`RHIRenderPassInfo::_pSwapChain`)에 컨텍스트를 겁니다. nullptr 은 메인 창입니다. 걸지 못하면 nullptr 입니다.
          * @details 다른 창은 `endFrame` 의 표시 목록에 오른다. 프레임 끝에는 메인 창으로 돌아간다(다음 프레임 · 다른 스레드의 바인딩이 메인 창을 본다).
@@ -246,7 +246,7 @@ namespace sw
          * @param timeout 포기하기까지 기다리는 시간입니다.
          * @return 가져왔으면 true 입니다. 제한 시간을 넘기면 false 이며 그때만 로그를 남깁니다.
          */
-        bool acquireGraphicsContextBlocking( Duration timeout = kContextAcquireTimeout );
+        bool bindGraphicsContextBlocking( Duration timeout = kContextAcquireTimeout );
         /**
          * @brief 컨텍스트를 이 스레드에 바인딩합니다. 다른 스레드가 가지고 있으면 `kContextAcquireTimeout` 까지 기다립니다.
          * @details 렌더 워커와 자원 생성 가드(ScopedOpenGLContext)가 같은 규칙을 쓴다. 한 번만 시도하면 자원 생성 가드가 잡은 짧은 순간에 렌더 스레드가
@@ -578,7 +578,7 @@ namespace sw
         /// @brief 지금 컨텍스트를 가진 스레드(없으면 기본값)와 가진 시각입니다. 주인 칸을 비교 교환으로 잡은 스레드만 컨텍스트를 건다(`tryMakeCurrentAndRecordOwner`). 잡기에 실패한 로그가 주인 · 시각을 적는다.
         atomic<thread::id> _contextOwnerThread;
         atomic<uint64>     _contextOwnedStartNanos;
-        EventCount         _contextReleased; ///< 주인 칸이 비면 깨운다 — `acquireGraphicsContextBlocking` 이 잠드는 곳
+        EventCount         _contextReleased; ///< 주인 칸이 비면 깨운다 — `bindGraphicsContextBlocking` 이 잠드는 곳
 
         /// @brief GL 버퍼 하나입니다 — 이름과 `glBufferData` 에 준 크기(구간 등록이 버퍼 밖 구간을 거절하는 데 쓴다).
         struct OpenGLBufferRecord
@@ -683,7 +683,7 @@ namespace sw
                 return;
             }
             // 렌더 워커가 프레임 끝마다 놓으므로 한 번 시도하고 포기하지 않고 차례를 기다린다. 시한을 넘기면 장치가 오류를 남긴다.
-            _bNeedsUnbind = _pDevice->acquireGraphicsContextBlocking();
+            _bNeedsUnbind = _pDevice->bindGraphicsContextBlocking();
             _bHeld        = _bNeedsUnbind;
         }
 

@@ -221,7 +221,7 @@ namespace sw
                 { return entry.first == path; } );
                 if ( pCached == nullptr )
                 {
-                    _lensFlareAssets.emplace_back( path, SharedAssetCache<LensFlareAsset>::acquire( path ) );
+                    _lensFlareAssets.emplace_back( path, SharedAssetCache<LensFlareAsset>::load( path ) );
                     pCached = &_lensFlareAssets.back();
                 }
                 // 렌더 스레드는 이번 프레임의 판을 스냅숏으로 쥔다(다시 읽기가 그리는 도중의 내용을 바꾸지 않는다).

@@ -47,7 +47,7 @@ namespace sw
     bool BeastHuntGameModeComponent::startGame()
     {
         _bReady = SW_FALSE;
-        if ( acquireBoundCatalog( _pCatalog ) == false || acquireRequired( _lootPath.path(), _pLoot ) == false )
+        if ( followBoundCatalog( _pCatalog ) == false || loadRequired( _lootPath.path(), _pLoot ) == false )
             return false;
         const bool bComplete = _pCatalog->findMonster( _monster ) != nullptr && _pCatalog->getWeapons().empty() == false && _pCatalog->getLoadouts().empty() == false &&
                                _pCatalog->getMeals().empty() == false;

@@ -139,7 +139,7 @@ namespace sw
         if ( _bModelsChecked == SW_FALSE )
         {
             _bModelsChecked = SW_TRUE;
-            _bModelsValid   = acquireUnitModels( director ) && hasColorForEveryPlayer( director.getWorld().getPlayerCount() ) ? SW_TRUE : SW_FALSE;
+            _bModelsValid   = loadUnitModels( director ) && hasColorForEveryPlayer( director.getWorld().getPlayerCount() ) ? SW_TRUE : SW_FALSE;
         }
         if ( _bModelsValid == SW_FALSE )
             return;
@@ -177,10 +177,10 @@ namespace sw
         { return spawnUnit( manager, world, view._id ); } );
     }
 
-    bool RTSBattlefieldViewComponent::acquireUnitModels( const RTSGameModeComponent& director )
+    bool RTSBattlefieldViewComponent::loadUnitModels( const RTSGameModeComponent& director )
     {
         static constexpr const utf8* kOwner = "RTSBattlefieldViewComponent";
-        _pUnitModelCatalog                  = _unitModelPath.acquire();
+        _pUnitModelCatalog                  = _unitModelPath.load();
         if ( _pUnitModelCatalog == nullptr )
         {
             SW_LOG_ERROR_ID( "RTSBattlefieldView.UnitModelsMissing", "%#: the unit model table '%#' is not set or could not be read - nothing is drawn", kOwner, _unitModelPath.c_str() );
@@ -269,7 +269,7 @@ namespace sw
                 _cliffs.push_back( pWater->getHandle() );
                 MeshComponent* const pMesh = pWater->getComponent<MeshComponent>();
                 if ( pMesh != nullptr && pMesh->getMaterial() != nullptr )
-                    pMesh->setMaterialInstance( _tintCache.acquire( pMesh->getMaterial(), _waterColor ) );
+                    pMesh->setMaterialInstance( _tintCache.getOrCreateInstance( pMesh->getMaterial(), _waterColor ) );
                 SceneComponent* const pRoot = pWater->getComponent<SceneComponent>();
                 if ( pRoot == nullptr )
                     continue;
@@ -312,7 +312,7 @@ namespace sw
         {
             for ( int32 selected = 0; selected < 2; ++selected )
             {
-                _unitLooks[static_cast<size_t>( category ) * 2 + static_cast<size_t>( selected )] = _tintCache.acquire( pMaterial, computeCategoryTint( category, selected == 1 ) );
+                _unitLooks[static_cast<size_t>( category ) * 2 + static_cast<size_t>( selected )] = _tintCache.getOrCreateInstance( pMaterial, computeCategoryTint( category, selected == 1 ) );
             }
         }
     }

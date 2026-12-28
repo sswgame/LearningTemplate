@@ -147,14 +147,14 @@ SW_TEST_CASE( AnimationSetTest, LoopsStopWithAnError )
     xml.appendFormat( "<AnimationSet formatVersion=\"0\" _base=\"%#\"/>", self );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "loop.animset.xml" ), xml.view() ).has_value() );
     SW_EXPECT_LOG( "DataInheritance.Cycle" );
-    SW_EXPECT_TRUE( SharedAssetCache<AnimationSet>::acquire( test::ScopedScratchDomain::makeID( "loop.animset.xml" ).view() ).snapshot() == nullptr );
+    SW_EXPECT_TRUE( SharedAssetCache<AnimationSet>::load( test::ScopedScratchDomain::makeID( "loop.animset.xml" ).view() ).snapshot() == nullptr );
 
     const string                             selfSet = test::ScopedScratchDomain::makeID( "setloop.animset.xml" ).str();
     StringBuilder<constant::buffer::kMax256> setXML;
     setXML.appendFormat( "<AnimationSet formatVersion=\"0\"><clip name=\"a\" set=\"%#\"/></AnimationSet>", selfSet );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "setloop.animset.xml" ), setXML.view() ).has_value() );
     SW_EXPECT_LOG( "AnimationSet.ChainLoop" );
-    SW_EXPECT_TRUE( SharedAssetCache<AnimationSet>::acquire( test::ScopedScratchDomain::makeID( "setloop.animset.xml" ).view() ).snapshot() == nullptr );
+    SW_EXPECT_TRUE( SharedAssetCache<AnimationSet>::load( test::ScopedScratchDomain::makeID( "setloop.animset.xml" ).view() ).snapshot() == nullptr );
 }
 
 /**
@@ -191,7 +191,7 @@ SW_TEST_CASE( AnimationSetTest, WideSetChainReadsEachFileOnce )
         name.appendFormat( "layer%#.animset.xml", layer );
         SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( name.c_str() ), xml.view() ).has_value() );
     }
-    const SharedAssetRef<AnimationSet> root = SharedAssetCache<AnimationSet>::acquire( test::ScopedScratchDomain::makeID( "layer0.animset.xml" ).view() );
+    const SharedAssetRef<AnimationSet> root = SharedAssetCache<AnimationSet>::load( test::ScopedScratchDomain::makeID( "layer0.animset.xml" ).view() );
     const shared_ptr<const AnimationSet> pRoot = root.snapshot();
     SW_REQUIRE_TRUE( pRoot != nullptr );
     SW_EXPECT_EQUAL( size_t{ kLineCount }, pRoot->getEntries().size() );

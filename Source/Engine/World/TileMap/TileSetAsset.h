@@ -267,7 +267,7 @@ namespace sw
         const TileVisual* resolveVisual( const vector<uint16>& brushIndices, int32 width, int32 height, int32 x, int32 y ) const;
 
     private:
-        /** @brief 에셋 경로의 타일셋을 읽습니다. 실패하면 오류를 남기고 false 이며 내용은 바뀌지 않습니다. 종류의 로더(공유 캐시)만 부른다 — 쓰는 쪽은 `SharedAssetCache<TileSetAsset>::acquire` 로 한 벌을 쥔다. */
+        /** @brief 에셋 경로의 타일셋을 읽습니다. 실패하면 오류를 남기고 false 이며 내용은 바뀌지 않습니다. 종류의 로더(공유 캐시)만 부른다 — 쓰는 쪽은 `SharedAssetCache<TileSetAsset>::load` 로 한 벌을 쥔다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
         /** @brief 형식 뒤의 규칙(`validate`)을 보고 통과하면 내용을 들인다. 실패하면 오류를 남기고 내용은 바뀌지 않는다. */
         [[nodiscard]] bool applyContent( TileSetContent&& loaded, string_view sourceName );

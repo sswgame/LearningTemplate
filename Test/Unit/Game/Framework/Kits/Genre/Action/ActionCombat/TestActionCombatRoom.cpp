@@ -1046,11 +1046,11 @@ SW_TEST_CASE( MonsterCatalogTest, CombatantAbilitySetComesFromTheTable )
 /** @brief [MonsterCatalogTest] 게임 기능 ActionCombat 를 켜는 두 미니게임의 표는 `<Combatant>` 를 적었고, 그 세트는 공용 어빌리티 카탈로그에 있다 */
 SW_TEST_CASE( MonsterCatalogTest, ShippedTablesNameAnExistingCombatantSet )
 {
-    const sw::shared_ptr<const sw::AbilityCatalog> pAbilities = sw::SharedAssetCache<sw::AbilityCatalog>::acquire( "common/definitions/catalogs/common.abilities.xml" ).snapshot();
+    const sw::shared_ptr<const sw::AbilityCatalog> pAbilities = sw::SharedAssetCache<sw::AbilityCatalog>::load( "common/definitions/catalogs/common.abilities.xml" ).snapshot();
     SW_REQUIRE_TRUE( pAbilities != nullptr );
     for ( const utf8* const pPath : { "game/definitions/kit_demos/kit_demos.monsters.xml", "game/definitions/velmora/velmora.monsters.xml" } )
     {
-        const sw::shared_ptr<const sw::MonsterCatalog> pMonsters = sw::SharedAssetCache<sw::MonsterCatalog>::acquire( pPath ).snapshot();
+        const sw::shared_ptr<const sw::MonsterCatalog> pMonsters = sw::SharedAssetCache<sw::MonsterCatalog>::load( pPath ).snapshot();
         SW_REQUIRE_TRUE( pMonsters != nullptr );
         SW_REQUIRE_NOT_NULL( pMonsters->findCombatant() );
         SW_EXPECT_TRUE( pAbilities->findAbilitySet( pMonsters->findCombatant()->_abilitySet.key() ) != nullptr );

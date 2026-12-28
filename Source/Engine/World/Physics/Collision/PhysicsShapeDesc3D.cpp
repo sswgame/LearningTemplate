@@ -143,7 +143,7 @@ namespace sw
             static void drawHullWireframe( IPhysicsDebugRenderer& renderer, const PhysicsShapeDesc3D& shape, const RigidTransform& frame, const float4& color )
             {
                 // 껍질의 면은 백엔드가 만든다. 점 사이의 별 모양(중심에서 각 점)으로 부피만 보이게 한다.
-                const PhysicsShapeGeometry geometry = PhysicsMeshShapeCache::acquireGeometry( shape );
+                const PhysicsShapeGeometry geometry = PhysicsMeshShapeCache::loadGeometry( shape );
                 float3                     center{};
                 for ( const float3& point : geometry._points )
                 {
@@ -159,7 +159,7 @@ namespace sw
 
             static void drawMeshWireframe( IPhysicsDebugRenderer& renderer, const PhysicsShapeDesc3D& shape, const RigidTransform& frame, const float4& color )
             {
-                const PhysicsShapeGeometry geometry   = PhysicsMeshShapeCache::acquireGeometry( shape );
+                const PhysicsShapeGeometry geometry   = PhysicsMeshShapeCache::loadGeometry( shape );
                 const size_t               pointCount = geometry._points.size();
                 for ( size_t index = 0; index + 2 < geometry._indices.size(); index += 3 )
                 {

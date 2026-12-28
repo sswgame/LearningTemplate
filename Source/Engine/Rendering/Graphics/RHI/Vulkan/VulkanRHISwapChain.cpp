@@ -716,7 +716,7 @@ namespace sw
         _acquireWait = nullptr;
     }
 
-    VulkanSwapChainStatus VulkanRHISwapChain::acquireNextImage( VkDevice device, uint32 frameSlot )
+    VulkanSwapChainStatus VulkanRHISwapChain::waitForNextImage( VkDevice device, uint32 frameSlot )
     {
         if ( _swapChain.get() == nullptr || frameSlot >= _imageAvailableSemaphores.size() )
             return VulkanSwapChainStatus::OutOfDate;
@@ -740,7 +740,7 @@ namespace sw
         return status;
     }
 
-    VkSemaphore VulkanRHISwapChain::takeAcquireWait()
+    VkSemaphore VulkanRHISwapChain::takeImageWait()
     {
         const VkSemaphore wait = _acquireWait;
         _acquireWait           = nullptr;

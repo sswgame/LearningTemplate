@@ -144,7 +144,7 @@ namespace sw
     private:
         /**
          * @brief 에셋 경로의 `<Gimmick>` 를 읽습니다. 형식이 깨졌으면 false 입니다. 이름의 뜻은 `Gimmick::populate` 가 검사합니다.
-         * @details 종류의 로더(공유 캐시)만 부른다 — 쓰는 쪽은 `SharedAssetCache<GimmickDef>::acquire` 로 한 벌을 쥐고 회로 실행 상태(`Gimmick`)는 자기가 짓는다.
+         * @details 종류의 로더(공유 캐시)만 부른다 — 쓰는 쪽은 `SharedAssetCache<GimmickDef>::load` 로 한 벌을 쥐고 회로 실행 상태(`Gimmick`)는 자기가 짓는다.
          */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
         /** @brief 문서 하나의 루트를 읽고 출처 이름을 문맥의 것으로 둡니다(에셋 · 글 입구가 `XMLReadUtil` 의 읽기로 넘긴다). */

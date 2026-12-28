@@ -41,7 +41,7 @@ namespace sw
 
     protected:
         bool                            uses2DPhysics() const override { return true; }
-        shared_ptr<const FractureAsset> acquireFracture() override;
+        shared_ptr<const FractureAsset> loadFracture() override;
 
     private:
         /** @brief 설정대로 한 번 쪼갭니다. */
@@ -127,7 +127,7 @@ namespace sw
             pMesh->setMesh( std::move( intact ) );
     }
 
-    shared_ptr<const FractureAsset> Fracture2DComponent::acquireFracture()
+    shared_ptr<const FractureAsset> Fracture2DComponent::loadFracture()
     {
         ensureFracture();
         return _asset2D;

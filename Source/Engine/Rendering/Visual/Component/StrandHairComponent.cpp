@@ -20,7 +20,7 @@ namespace sw
         if ( _groomAssetPath != _groom.path() )
         {
             _groomAssetPath = string{ _groom.path() };
-            _groomAsset     = _groom.acquire(); // 읽지 못하면 비고, 같은 경로는 다시 시도하지 않는다(로더가 까닭을 남겼다)
+            _groomAsset     = _groom.load(); // 읽지 못하면 비고, 같은 경로는 다시 시도하지 않는다(로더가 까닭을 남겼다)
         }
         outData._pGroom = _groomAsset.snapshot();
         if ( outData._pGroom != nullptr )

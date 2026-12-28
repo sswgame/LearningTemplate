@@ -130,7 +130,7 @@ namespace sw
     void DispatchComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        _pCatalog = _dispatchDataPath.acquire();
+        _pCatalog = _dispatchDataPath.load();
         if ( _pCatalog == nullptr )
             SW_LOG_ERROR_ID( "Dispatch.CatalogMissing", "'%#': 출동 카탈로그 '%#' 를 읽지 못했다 - 신고를 받지 않는다", getOwnerName().c_str(), _dispatchDataPath.path().c_str() );
     }

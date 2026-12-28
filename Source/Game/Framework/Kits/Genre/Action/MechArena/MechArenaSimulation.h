@@ -362,7 +362,7 @@ namespace sw
         void   collectCandidates( int32 pilot, vector<LockOnCandidate>& outCandidates ) const;
         float3 computeCenter( const MechPilot& pilot ) const;
         /** @brief 록온 대상(없으면 앞쪽의 가장 좋은 대상을 잡는다)입니다. 맞힐 대상이 없으면 비어 있습니다. */
-        optional<int32> acquireLockOnTarget( int32 pilot );
+        optional<int32> selectLockOnTarget( int32 pilot );
         int32           countActiveSkills( const MechPilot& pilot ) const;
         bool            isTargetable( int32 pilot ) const;
         void            pushEvent( MechArenaEvent::Type type, optional<int32> pilot, optional<int32> other, float32 value, const hashed_string& id );

@@ -25,7 +25,7 @@ namespace sw
             static bool collect( string_view assetID, vector<RenderPipelineFeature>& outList )
             {
                 // 실행 때와 같은 입구(공유 캐시)로 읽는다 — 종류의 로더가 거는 스키마 검사도 같다.
-                const SharedAssetRef<CameraPresetCatalog> pCatalog = SharedAssetCache<CameraPresetCatalog>::acquire( assetID );
+                const SharedAssetRef<CameraPresetCatalog> pCatalog = SharedAssetCache<CameraPresetCatalog>::load( assetID );
                 if ( pCatalog == nullptr )
                     return false;
                 for ( size_t index = 0; index < pCatalog->getCount(); ++index )

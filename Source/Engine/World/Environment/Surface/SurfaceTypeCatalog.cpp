@@ -157,7 +157,7 @@ namespace sw
         if ( _bWetnessRequested == false )
         {
             _bWetnessRequested  = true;
-            _pWetnessCollection = MaterialParameterCollection::acquire( AssetID{ _wetnessCollection.get() } ); // 읽지 못하면 받기가 오류를 남긴다
+            _pWetnessCollection = MaterialParameterCollection::load( AssetID{ _wetnessCollection.get() } ); // 읽지 못하면 받기가 오류를 남긴다
         }
         const float4* pValue = _pWetnessCollection != nullptr ? _pWetnessCollection->findValue( _wetnessParameter ) : nullptr;
         if ( _pWetnessCollection != nullptr && pValue == nullptr )
@@ -171,7 +171,7 @@ namespace sw
     SharedAssetRef<SurfaceTypeCatalog> SurfaceTypeCatalog::findDefault()
     {
         const string&                      path   = engine::getSubsystem<EngineDefaultAssets>()._surfaceTypes.get();
-        SharedAssetRef<SurfaceTypeCatalog> pTable = SharedAssetCache<SurfaceTypeCatalog>::acquire( path );
+        SharedAssetRef<SurfaceTypeCatalog> pTable = SharedAssetCache<SurfaceTypeCatalog>::load( path );
         if ( pTable == nullptr )
             SW_LOG_ERROR_ID( "Surface.DefaultTypesCould", "Default surface types '%#' could not be loaded", path.c_str() );
         return pTable;

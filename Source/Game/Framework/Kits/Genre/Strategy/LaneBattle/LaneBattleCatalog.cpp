@@ -75,6 +75,6 @@ namespace sw
         return true;
     }
 
-    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<LaneBattleCatalog>::acquire`). */
+    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<LaneBattleCatalog>::load`). */
     SW_MODULE_SHARED_ASSET_CACHE( LaneBattleCatalog, LaneBattleCatalog, SW_KIT_API, LaneBattleCatalog::kAssetType.withLoader( AssetTypeLoader::of<LaneBattleCatalog>( MemoryTag::Game ) ) );
 } // namespace sw

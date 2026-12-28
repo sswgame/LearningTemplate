@@ -83,7 +83,7 @@ namespace sw
         _hostTrack.clear();
         _selfPose.reset();
         clearCrewRequests();
-        if ( acquireBoundCatalog( _pCatalog ) == false )
+        if ( followBoundCatalog( _pCatalog ) == false )
             return false;
         const SeaShipDef* pPlayer = _pCatalog->findShip( _playerShipType );
         const SeaShipDef* pEnemy  = _pCatalog->findShip( _enemyShipType );

@@ -337,9 +337,9 @@ namespace sw
 
     bool VoxelPlayerComponent::applyStartData( const VoxelBlockCatalog& catalog )
     {
-        _pItems             = _itemCatalog.acquire().snapshot();
-        _pRecipes           = _recipeCatalog.acquire().snapshot();
-        _pNeeds             = _needCatalog.acquire().snapshot();
+        _pItems             = _itemCatalog.load().snapshot();
+        _pRecipes           = _recipeCatalog.load().snapshot();
+        _pNeeds             = _needCatalog.load().snapshot();
         const bool bBagData = _pItems != nullptr && _pRecipes != nullptr;
         if ( bBagData == false || _pNeeds == nullptr )
         {

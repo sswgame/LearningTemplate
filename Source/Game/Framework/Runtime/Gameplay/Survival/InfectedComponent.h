@@ -96,7 +96,7 @@ namespace sw
         /** @brief 변할 몸이면 수치가 다 떨어졌는지 보고 자극 원천의 팀을 옮깁니다. 아직 사람이면 false 입니다. */
         bool updateTurn();
         /** @brief `_spacing` 안의 다른 감염체에게서 밀려난 @p next 입니다. */
-        float3 pushApart( const GameObjectManager& manager, const float3& next );
+        float3 applySpacing( const GameObjectManager& manager, const float3& next );
         /** @brief `_lightRange` 안에서 눈에 보이는 가장 가까운 켜진 점 · 원뿔 조명 자리입니다. */
         optional<float3> findLight( const GameObjectManager& manager, const float3& eye ) const;
         /** @brief 다음 걸음이 서 있는 바리케이드에 막히면 기어오르기 시작하거나 치고 true 를 반환합니다. */

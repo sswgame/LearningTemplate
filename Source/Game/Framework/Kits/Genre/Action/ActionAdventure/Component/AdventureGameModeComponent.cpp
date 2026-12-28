@@ -66,14 +66,14 @@ namespace sw
 
     bool AdventureGameModeComponent::startGame()
     {
-        const bool bWorldBound   = acquireBoundCatalog( _pRegions );
-        const bool bCookingBound = bWorldBound && acquireBoundCatalog( _pCooking ) && acquireBoundCatalog( _pRecipes );
+        const bool bWorldBound   = followBoundCatalog( _pRegions );
+        const bool bCookingBound = bWorldBound && followBoundCatalog( _pCooking ) && followBoundCatalog( _pRecipes );
         if ( bCookingBound == false )
             return false;
-        const bool bAreasBound = acquireRequired( _areaDataPath, _pAreas ) && acquireRequired( _worldMapPath, _pWorldMap );
-        if ( bAreasBound == false || acquireRequired( _dungeonPath, _pDungeonCatalog ) == false )
+        const bool bAreasBound = loadRequired( _areaDataPath, _pAreas ) && loadRequired( _worldMapPath, _pWorldMap );
+        if ( bAreasBound == false || loadRequired( _dungeonPath, _pDungeonCatalog ) == false )
             return false; // 까닭은 받기가 남겼다
-        if ( acquireRequired( _villagerSchedulePath, _pVillagerCatalog ) == false || acquireRequired( _elementTablePath, _pElementTable ) == false )
+        if ( loadRequired( _villagerSchedulePath, _pVillagerCatalog ) == false || loadRequired( _elementTablePath, _pElementTable ) == false )
             return false;
         _crafter.emplace( *_pRecipes );
         _elements = makeElementGrid();
@@ -91,7 +91,7 @@ namespace sw
         if ( _pQuests == nullptr )
         {
             BoundAssetRef<QuestCatalog> quests;
-            if ( acquireBoundCatalog( quests ) == false )
+            if ( followBoundCatalog( quests ) == false )
                 return false;
             _pQuests = quests.snapshot();
         }

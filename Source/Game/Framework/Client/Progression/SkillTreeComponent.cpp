@@ -164,7 +164,7 @@ namespace sw
         vector<hashed_string> metList;
         for ( int32 treeIndex = 0; treeIndex < treeCount; ++treeIndex )
         {
-            const SkillTreeDef* const pTree = pGrowth->acquireSkillTreeDef( treeIndex );
+            const SkillTreeDef* const pTree = pGrowth->loadSkillTreeDef( treeIndex );
             if ( pTree == nullptr )
                 continue;
             for ( const SkillDef& skill : pTree->_skills )
@@ -231,7 +231,7 @@ namespace sw
     bool SkillTreeComponent::evolve( const hashed_string& id, int32 argument )
     {
         CharacterGrowthComponent* const pGrowth = getOwner().getComponent<CharacterGrowthComponent>();
-        const SkillDef* const           pSkill  = pGrowth != nullptr ? pGrowth->acquireSkillDef( id ) : nullptr;
+        const SkillDef* const           pSkill  = pGrowth != nullptr ? pGrowth->loadSkillDef( id ) : nullptr;
         const bool                      bBranch = pSkill != nullptr && VectorUtil::isValidIndex( pSkill->_evolutions, argument );
         return bBranch && pGrowth->evolveSkill( id, pSkill->_evolutions[static_cast<size_t>( argument )]._targetID );
     }

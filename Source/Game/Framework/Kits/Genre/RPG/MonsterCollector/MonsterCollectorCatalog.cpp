@@ -328,6 +328,6 @@ namespace sw
         return bValid && GameDataXML::addUnique( def, context, _encounterCatalog );
     }
 
-    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<MonsterCollectorCatalog>::acquire`). */
+    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<MonsterCollectorCatalog>::load`). */
     SW_MODULE_SHARED_ASSET_CACHE( MonsterCollectorCatalog, MonsterCollectorCatalog, SW_KIT_API, MonsterCollectorCatalog::kAssetType.withLoader( AssetTypeLoader::of<MonsterCollectorCatalog>( MemoryTag::Game ) ) );
 } // namespace sw

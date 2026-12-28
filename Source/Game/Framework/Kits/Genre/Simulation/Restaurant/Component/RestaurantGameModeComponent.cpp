@@ -57,8 +57,8 @@ namespace sw
     bool RestaurantGameModeComponent::startGame()
     {
         _simulation.reset(); // 시작이 실패하면 식당이 없는 채로 둔다
-        const bool bCatalogsBound = acquireBoundCatalog( _pCatalog ) && acquireBoundCatalog( _pRecipes ) && acquireBoundCatalog( _pItemCatalog );
-        if ( bCatalogsBound == false || acquireRequired( _shops.path(), _pShops ) == false )
+        const bool bCatalogsBound = followBoundCatalog( _pCatalog ) && followBoundCatalog( _pRecipes ) && followBoundCatalog( _pItemCatalog );
+        if ( bCatalogsBound == false || loadRequired( _shops.path(), _pShops ) == false )
             return false;
         const ShopDef* const pShop    = _pShops->find( _shop );
         const bool           bHasMenu = _ingredients.empty() == false && _pCatalog->getDishes().empty() == false;
@@ -82,7 +82,7 @@ namespace sw
         _pantry.emplace( *_pItemCatalog, _pantrySlotCount ); // 식당은 위에서 비워 빌린 주소가 없다. 슬롯 수의 범위는 `PROPERTY( Min )` 가 거른다
         if ( _clock.initialize( clockSettings ) == false )
             return false;
-        if ( _reputationCatalog.empty() == false && acquireRequired( _reputationCatalog.path(), _pReputationCatalog ) == false )
+        if ( _reputationCatalog.empty() == false && loadRequired( _reputationCatalog.path(), _pReputationCatalog ) == false )
             return false;
         _reputation.emplace( RestaurantGameModeComponentInternal::getReputationCatalog( _pReputationCatalog.get() ) );
         RestaurantSimulation& simulation = _simulation.emplace( makeSimulation( pShop->_currency ) );

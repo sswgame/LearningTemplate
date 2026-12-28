@@ -84,8 +84,8 @@ namespace sw
     bool HarborRunnerGameModeComponent::startGame()
     {
         // 일지는 처음 열 때의 카탈로그를 계속 빌린다(`QuestLogComponent::initialize` 는 첫 호출만 듣는다) — 그 판을 쥔다.
-        const bool bQuestsLoaded = _pQuestCatalog != nullptr || acquireRequiredSnapshot( _questDataPath, _pQuestCatalog );
-        const bool bLawLoaded    = acquireRequired( _lawDataPath, _pLawCatalog );
+        const bool bQuestsLoaded = _pQuestCatalog != nullptr || loadRequiredSnapshot( _questDataPath, _pQuestCatalog );
+        const bool bLawLoaded    = loadRequired( _lawDataPath, _pLawCatalog );
         if ( bQuestsLoaded == false || bLawLoaded == false )
             return false; // 까닭은 받기가 남겼다
         const GameObject* const  pPlayerState = requirePlayerState();

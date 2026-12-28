@@ -142,8 +142,8 @@ namespace sw
 
     bool SurvivalHorrorGameModeComponent::startGame()
     {
-        const bool bCatalogsBound = acquireBoundCatalog( _pCatalog ) && acquireBoundCatalog( _pItemCatalog );
-        if ( bCatalogsBound == false || acquireRequired( _areaGraph, _pGraphAsset ) == false )
+        const bool bCatalogsBound = followBoundCatalog( _pCatalog ) && followBoundCatalog( _pItemCatalog );
+        if ( bCatalogsBound == false || loadRequired( _areaGraph, _pGraphAsset ) == false )
             return false;
         if ( _stage.validate( *_pCatalog, *_pItemCatalog, *_pGraphAsset, []( const SurvivalHorrorCatalog& catalog, const ItemCatalog& items, const SurvivalHorrorInteractionPoint& spot )
         { return SpotOps::get( spot._type )._pHasID( catalog, items, spot ); } ) == false ||

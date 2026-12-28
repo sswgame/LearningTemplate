@@ -315,7 +315,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     bool VoxelGameModeComponent::startGame()
     {
-        if ( acquireBoundCatalog( _pCatalog ) == false )
+        if ( followBoundCatalog( _pCatalog ) == false )
             return false;
         if ( _pCatalog->getBlocks().empty() )
         {
@@ -365,7 +365,7 @@ namespace sw
         _spawnPosition = searchSpawnPosition(); // 가운데 둘레가 올라와 있는 지금 찾아 둔다
         SW_LOG_INFO_ID( "VoxelGameMode.TerrainXXHeights", "[Voxel] terrain %# x %# x %# - %# chunks resident within %# of chunk (%#, %#)", _world.getSizeX(), _world.getSizeY(),
                         _world.getSizeZ(), _world.getResidentChunkCount(), _residentChunkRadius, _centerChunkX, _centerChunkZ );
-        _pSpawnTable = _mobSpawns.acquire().snapshot();
+        _pSpawnTable = _mobSpawns.load().snapshot();
         if ( _pSpawnTable == nullptr )
         {
             SW_LOG_ERROR_ID( "VoxelGameMode.MobSpawnTableNotLoaded", "[Voxel] mob spawn table '%#' did not load", _mobSpawns.path() );

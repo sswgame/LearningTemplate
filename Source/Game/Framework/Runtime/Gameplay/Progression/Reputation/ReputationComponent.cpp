@@ -67,7 +67,7 @@ namespace sw
         }
         else
         {
-            _catalog.bind( _catalogPath.acquire() );
+            _catalog.bind( _catalogPath.load() );
             const ReputationCatalog* const pCatalog = _catalog.findBound();
             if ( pCatalog == nullptr )
                 return; // 읽기 실패는 캐시가 알린다. 값만 세는 평판으로 바꿔 열지 않는다

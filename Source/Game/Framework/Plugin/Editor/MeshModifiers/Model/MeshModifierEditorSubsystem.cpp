@@ -934,7 +934,7 @@ namespace sw::editor
         if ( pMesh == nullptr || MeshAssetFormat::isMeshAssetPath( pMesh->getMeshID() ) == false )
             return false;
         // 평가마다 파일을 읽지 않고 엔진 메시 캐시의 공유 메시를 CPU 정점을 쥔 채로 받는다 - 처음 한 번만 파일을 다시 읽고, 파일이 바뀌면 핫 리로드가 같은 메시를 고친다
-        const shared_ptr<Mesh> pShared = MeshCache::acquire( pMesh->getMeshID(), MeshCPUAccess::Keep );
+        const shared_ptr<Mesh> pShared = MeshCache::load( pMesh->getMeshID(), MeshCPUAccess::Keep );
         if ( pShared == nullptr )
             return false;
         const vector<MeshVertex>& vertices = pShared->getCPUView().getVertices();

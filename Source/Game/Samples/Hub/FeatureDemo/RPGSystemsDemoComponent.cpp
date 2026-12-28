@@ -26,7 +26,7 @@ namespace sw
 
     bool RPGSystemsDemoComponent::startGame()
     {
-        if ( acquireRequired( _elementChart.path(), _pChart ) == false )
+        if ( loadRequired( _elementChart.path(), _pChart ) == false )
             return false;
         _draw.setSeed( _seed );
         _optionRandom.setSeed( _seed );

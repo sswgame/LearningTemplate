@@ -393,7 +393,7 @@ namespace sw::editor
     void CharacterEditorViewModel::loadSkeleton()
     {
         // 런타임과 같은 공유 캐시의 한 벌을 읽고 편집 문맥의 사본으로 받는다.
-        const shared_ptr<const Skeleton> pLoaded = SharedAssetCache<Skeleton>::acquire( string_view( _paths._skeletonPath.c_str() ) ).snapshot();
+        const shared_ptr<const Skeleton> pLoaded = SharedAssetCache<Skeleton>::load( string_view( _paths._skeletonPath.c_str() ) ).snapshot();
         if ( pLoaded == nullptr )
         {
             _status = SW_LOCKEY( "EdPlugin", "CharEdSkeletonUnreadable" );
@@ -446,7 +446,7 @@ namespace sw::editor
     void CharacterEditorViewModel::loadAppearanceData()
     {
         // 못 읽으면 앞에서 읽은 데이터 · 아이템 카탈로그를 그대로 둔다(데이터가 아이템을 가리키므로 아이템도 성공할 때만 바꾼다). 언리얼 재가져오기 실패가 옛 에셋을 남기는 것과 같다.
-        SharedAssetRef<ItemCatalog> pItems = SharedAssetCache<ItemCatalog>::acquire( string_view( _paths._itemsPath.c_str() ) );
+        SharedAssetRef<ItemCatalog> pItems = SharedAssetCache<ItemCatalog>::load( string_view( _paths._itemsPath.c_str() ) );
         if ( pItems == nullptr )
         {
             _status = SW_LOCKEY( "EdPlugin", "CharEdItemsUnreadable" );
@@ -753,7 +753,7 @@ namespace sw::editor
         if ( _paths._animationSet.empty() )
             return;
         // 런타임과 같은 공유 캐시의 한 벌을 읽는다(사본을 읽지 않는다).
-        const shared_ptr<const AnimationSet> pAnimationSet = SharedAssetCache<AnimationSet>::acquire( string_view( _paths._animationSet.c_str() ) ).snapshot();
+        const shared_ptr<const AnimationSet> pAnimationSet = SharedAssetCache<AnimationSet>::load( string_view( _paths._animationSet.c_str() ) ).snapshot();
         if ( pAnimationSet == nullptr )
             return;                                                          // 셋이 까닭을 남겼다
         for ( const AnimationSetEntry& entry : pAnimationSet->getEntries() ) // 표는 이름순이다

@@ -45,19 +45,19 @@ namespace
 SW_TEST_CASE( MeshPrimitiveTest, AcquireSharesOneMeshPerIDWhileCreateMakesNew )
 {
     // 1. 같은 id -> 같은 객체.
-    sw::shared_ptr<sw::Mesh> sharedA = sw::PrimitiveMeshBuilder::acquirePrimitive( "Cube" );
-    sw::shared_ptr<sw::Mesh> sharedB = sw::PrimitiveMeshBuilder::acquirePrimitive( "Cube" );
+    sw::shared_ptr<sw::Mesh> sharedA = sw::PrimitiveMeshBuilder::getOrCreatePrimitive( "Cube" );
+    sw::shared_ptr<sw::Mesh> sharedB = sw::PrimitiveMeshBuilder::getOrCreatePrimitive( "Cube" );
     SW_REQUIRE_TRUE( sharedA != nullptr );
     SW_EXPECT_TRUE( sharedA.get() == sharedB.get() );
 
     // 2. 다른 도형은 다른 자리다.
-    sw::shared_ptr<sw::Mesh> quad = sw::PrimitiveMeshBuilder::acquirePrimitive( "Quad" );
+    sw::shared_ptr<sw::Mesh> quad = sw::PrimitiveMeshBuilder::getOrCreatePrimitive( "Quad" );
     SW_REQUIRE_TRUE( quad != nullptr );
     SW_EXPECT_TRUE( quad.get() != sharedA.get() );
 
     // 3. 이름은 철자 그대로만 받는다 — 별칭(`Rect`)과 대소문자가 다른 이름(`cube`)은 모르는 id 다(같은 기하를 여러 철자로 적지 않게).
-    SW_EXPECT_TRUE( sw::PrimitiveMeshBuilder::acquirePrimitive( "Rect" ) == nullptr );
-    SW_EXPECT_TRUE( sw::PrimitiveMeshBuilder::acquirePrimitive( "cube" ) == nullptr );
+    SW_EXPECT_TRUE( sw::PrimitiveMeshBuilder::getOrCreatePrimitive( "Rect" ) == nullptr );
+    SW_EXPECT_TRUE( sw::PrimitiveMeshBuilder::getOrCreatePrimitive( "cube" ) == nullptr );
 
     // 4. create 는 매번 새로 만든다 — 벤치가 이 성질로 배치를 나눈다.
     sw::shared_ptr<sw::Mesh> freshA = sw::PrimitiveMeshBuilder::createPrimitive( "Cube" );
@@ -70,7 +70,7 @@ SW_TEST_CASE( MeshPrimitiveTest, AcquireSharesOneMeshPerIDWhileCreateMakesNew )
     SW_EXPECT_EQUAL( freshA->getCPUView().getVertices().size(), sharedA->getCPUView().getVertices().size() );
 
     // 6. 모르는 id 는 둘 다 nullptr.
-    SW_EXPECT_TRUE( sw::PrimitiveMeshBuilder::acquirePrimitive( "NoSuchShape" ) == nullptr );
+    SW_EXPECT_TRUE( sw::PrimitiveMeshBuilder::getOrCreatePrimitive( "NoSuchShape" ) == nullptr );
 }
 
 /**
@@ -82,7 +82,7 @@ SW_TEST_CASE( MeshPrimitiveTest, MeshBoundsCoverEveryVertexOfEveryPrimitive )
 {
     for ( const utf8* pMeshID : { "Cube", "Sphere", "Cylinder", "Capsule", "Plane", "PlaneDense", "Quad", "Cone" } )
     {
-        const sw::shared_ptr<sw::Mesh> mesh = sw::PrimitiveMeshBuilder::acquirePrimitive( pMeshID );
+        const sw::shared_ptr<sw::Mesh> mesh = sw::PrimitiveMeshBuilder::getOrCreatePrimitive( pMeshID );
         SW_REQUIRE_NOT_NULL( mesh );
         float32 farthest = 0.0f;
         for ( const sw::MeshVertex& vertex : mesh->getCPUView().getVertices() )
@@ -322,9 +322,9 @@ SW_TEST_CASE( MeshPrimitiveTest, SpriteQuadReadsTheSameFromBothSides )
 {
     sw::shared_ptr<sw::Mesh> sprite = sw::PrimitiveMeshBuilder::createPrimitive( "Sprite" );
     SW_REQUIRE_NOT_NULL( sprite.get() );
-    sw::shared_ptr<sw::Mesh> sharedSprite = sw::PrimitiveMeshBuilder::acquirePrimitive( "Sprite" );
-    SW_EXPECT_TRUE( sharedSprite != nullptr && sharedSprite == sw::PrimitiveMeshBuilder::acquirePrimitive( "Sprite" ) );
-    SW_EXPECT_TRUE( sw::PrimitiveMeshBuilder::acquirePrimitive( "sprite" ) == nullptr ); // 철자는 정확히 맞춘다 — 소문자는 다른 이름이다
+    sw::shared_ptr<sw::Mesh> sharedSprite = sw::PrimitiveMeshBuilder::getOrCreatePrimitive( "Sprite" );
+    SW_EXPECT_TRUE( sharedSprite != nullptr && sharedSprite == sw::PrimitiveMeshBuilder::getOrCreatePrimitive( "Sprite" ) );
+    SW_EXPECT_TRUE( sw::PrimitiveMeshBuilder::getOrCreatePrimitive( "sprite" ) == nullptr ); // 철자는 정확히 맞춘다 — 소문자는 다른 이름이다
     const sw::vector<sw::MeshVertex> vertices = makeCornerVertices( *sprite );
     SW_REQUIRE_EQUAL( 12u, static_cast<uint32>( vertices.size() ) );
 
@@ -369,7 +369,7 @@ SW_TEST_CASE( MeshPrimitiveTest, NamedPrimitivesAreWhiteUnlessDiagnosticIsAsked 
     const utf8* const ids[] = { "Cube", "Quad", "Sprite", "Plane", "PlaneDense", "Sphere", "Cylinder", "Capsule", "Cone" };
     for ( const utf8* pID : ids )
     {
-        const sw::shared_ptr<sw::Mesh> acquired = sw::PrimitiveMeshBuilder::acquirePrimitive( pID );
+        const sw::shared_ptr<sw::Mesh> acquired = sw::PrimitiveMeshBuilder::getOrCreatePrimitive( pID );
         const sw::shared_ptr<sw::Mesh> created  = sw::PrimitiveMeshBuilder::createPrimitive( pID );
         SW_REQUIRE_NOT_NULL( acquired.get() );
         SW_REQUIRE_NOT_NULL( created.get() );

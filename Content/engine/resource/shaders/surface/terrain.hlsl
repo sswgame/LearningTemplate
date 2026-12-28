@@ -42,7 +42,7 @@ static const float kDetailTriplanarSharpness = 4.0f;
 // 레이어의 늘 젖음이 웅덩이로 번지는 비율(진흙 1 이면 웅덩이 양 0.6).
 static const float kLayerWetnessToPuddle = 0.6f;
 
-// terrain._material 의 프로퍼티와 같은 이름 · 타입이다. 컴포넌트(TerrainComponent::acquireMaterial)가 레이어 데이터로 채운다.
+// terrain._material 의 프로퍼티와 같은 이름 · 타입이다. 컴포넌트(TerrainComponent::createMaterial)가 레이어 데이터로 채운다.
 SW_MATERIAL_BEGIN
 {
     float4 _layer0Color;

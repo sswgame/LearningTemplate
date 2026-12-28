@@ -250,7 +250,7 @@ SW_TEST_CASE( AccountTicketSubsystemLoopbackTest, RetryAfterALoginTimeoutIgnores
     SW_REQUIRE_TRUE( TicketConnectFixture::failedWith( fixture.runUntilSettled( Duration::fromMilliseconds( 10000 ) ), "timed out waiting for the login reply" ) );
 
     fixture._service._holdMethod = 0;
-    fixture._transport           = fixture._rig._network.createTransport(); // `acquire` 처럼 요청마다 새 전송이다
+    fixture._transport           = fixture._rig._network.createTransport(); // `requestTicket` 처럼 요청마다 새 전송이다
     SW_REQUIRE_TRUE( fixture.begin( Duration::fromMilliseconds( 5000 ) ).has_value() );
     const expected<AccountTicketStep> result = fixture.runUntilSettled( Duration::fromMilliseconds( 5000 ) );
     SW_REQUIRE_TRUE( result.has_value() );

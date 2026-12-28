@@ -261,8 +261,8 @@ namespace sw
         return maskSet;
     }
 
-    shared_ptr<const SkeletonBoneLODMaskSet> SkeletonBoneLODMaskCache::acquire( const Skeleton& skeleton, const SkeletonBoneLOD* pBoneLOD, const Mesh* pMesh,
-                                                                                const vector<hashed_string>& userBones, string_view sourceLabel )
+    shared_ptr<const SkeletonBoneLODMaskSet> SkeletonBoneLODMaskCache::getOrCreate( const Skeleton& skeleton, const SkeletonBoneLOD* pBoneLOD, const Mesh* pMesh,
+                                                                                    const vector<hashed_string>& userBones, string_view sourceLabel )
     {
         const bool bReadsMesh = ( pBoneLOD == nullptr || pBoneLOD->getLevelCount() == 0 ) && pMesh != nullptr && pMesh->hasSkin();
         Entry      key{};
@@ -271,26 +271,26 @@ namespace sw
         key._meshContentID   = bReadsMesh ? pMesh->getContentID() : IdentityToken{};
         {
             ScopedLock<mutex>                        lock{ _mutex };
-            shared_ptr<const SkeletonBoneLODMaskSet> found = acquireLocked( key, userBones );
+            shared_ptr<const SkeletonBoneLODMaskSet> found = findLocked( key, userBones );
             if ( found != nullptr )
                 return found;
         }
         // 잠금 밖에서 짓는다(오류 로그를 낸다). 같은 입력을 동시에 지은 워커가 있으면 먼저 넣은 벌을 쓴다.
         shared_ptr<const SkeletonBoneLODMaskSet> built = createMask( skeleton, pBoneLOD, pMesh, userBones, sourceLabel );
         ScopedLock<mutex>                        lock{ _mutex };
-        shared_ptr<const SkeletonBoneLODMaskSet> found = acquireLocked( key, userBones );
+        shared_ptr<const SkeletonBoneLODMaskSet> found = findLocked( key, userBones );
         if ( found != nullptr )
             return found;
+        VectorUtil::removeIf( _entries, []( const Entry& entry )
+        { return entry._maskSet.expired(); } );
         key._userBones = userBones; // 넣을 때만 베낀다 — 적중(같은 차림의 유닛 대부분)은 할당이 없다
         key._maskSet   = built;
         _entries.push_back( std::move( key ) );
         return built;
     }
 
-    shared_ptr<const SkeletonBoneLODMaskSet> SkeletonBoneLODMaskCache::acquireLocked( const Entry& key, const vector<hashed_string>& userBones )
+    shared_ptr<const SkeletonBoneLODMaskSet> SkeletonBoneLODMaskCache::findLocked( const Entry& key, const vector<hashed_string>& userBones ) const
     {
-        VectorUtil::removeIf( _entries, []( const Entry& entry )
-        { return entry._maskSet.expired(); } );
         for ( const Entry& entry : _entries )
         {
             const bool bSame = entry._skeletonID == key._skeletonID && entry._boneLODRevision == key._boneLODRevision && entry._meshContentID == key._meshContentID &&

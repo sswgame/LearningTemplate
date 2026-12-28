@@ -14,9 +14,9 @@ namespace sw
 
     RTSGameModeComponent::~RTSGameModeComponent() = default;
 
-    bool RTSGameModeComponent::acquireCatalog()
+    bool RTSGameModeComponent::loadGameCatalog()
     {
-        return acquireRequired( _unitDataPath, _pCatalog );
+        return loadRequired( _unitDataPath, _pCatalog );
     }
 
     bool RTSGameModeComponent::hasUnits( std::initializer_list<const CatalogKey<RTSUnitDef>*> unitIDs ) const

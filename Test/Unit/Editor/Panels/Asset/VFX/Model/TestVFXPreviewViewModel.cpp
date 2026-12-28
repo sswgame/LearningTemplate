@@ -38,7 +38,7 @@ SW_TEST_CASE( VFXPreviewViewModelTest, UnopenedEditCopyIsNeverSaved )
     const string                    assetID = test::EditorScratchDomain::makeID( "unopened.vfx.xml" ); // 공유 캐시는 OS 경로를 거절한다(`AssetIO.OSPathRejected`)
     SW_REQUIRE_TRUE( FileUtil::writeFile( path, kEffect ).has_value() );
     // 캐시가 앞 판을 쥐고 있으면 디스크의 글만 깨진다 — 표는 서지만 편집 사본은 열리지 않는다.
-    const shared_ptr<const VFXEffectDef> pHeld = SharedAssetCache<VFXEffectDef>::acquire( assetID ).snapshot();
+    const shared_ptr<const VFXEffectDef> pHeld = SharedAssetCache<VFXEffectDef>::load( assetID ).snapshot();
     SW_REQUIRE_TRUE( pHeld != nullptr );
 
     VFXPreviewViewModel model;

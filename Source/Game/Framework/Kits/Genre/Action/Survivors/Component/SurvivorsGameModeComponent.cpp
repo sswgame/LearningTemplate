@@ -41,7 +41,7 @@ namespace sw
     {
         _bReady = SW_FALSE;
         _move   = float2{};
-        if ( acquireBoundCatalog( _pCatalog ) == false )
+        if ( followBoundCatalog( _pCatalog ) == false )
             return false;
         if ( _run.initialize( *_pCatalog, _rules, getSeed() ) == false || openProgress() == false )
             return false;

@@ -173,7 +173,7 @@ namespace sw
             SW_LOG_ERROR_ID( "FarmVillageGameMode.NoOpenSessionStateComponentObject", "[Village] no open GameStateComponent on this object (put the village game mode after the farm game mode) - the villagers stay home" );
             return false;
         }
-        if ( acquireRequired( _scheduleDataPath, _pCatalog ) == false )
+        if ( loadRequired( _scheduleDataPath, _pCatalog ) == false )
             return false;
         if ( _pCatalog->getNPCs().empty() )
         {

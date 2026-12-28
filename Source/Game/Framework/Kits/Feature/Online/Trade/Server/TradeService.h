@@ -73,7 +73,7 @@ namespace sw
             AccountID     _peerID{ kInvalidAccountID }; ///< 찾은 상대(못 찾았으면 무효)
         };
 
-        void        pushSnapshot( OnlineServiceHost& host, const TradeSnapshot& snapshot );
+        void        sendSnapshot( OnlineServiceHost& host, const TradeSnapshot& snapshot );
         void        respondImmediately( uint64 callID, TradeServiceResult result );
         static void collectBalances( const LedgerTransferResult& ledger, AccountID accountID, vector<LedgerBalance>& outBalances );
         /** @brief 정산으로 바뀐 잔액을 계정마다 알립니다(경제 키트의 `BalanceChanged`). */

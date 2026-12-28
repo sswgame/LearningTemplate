@@ -1027,7 +1027,7 @@ namespace sw
         return string_view( outConverted );
     }
 
-    shared_ptr<const PrefabAsset> AssetRefCache<PrefabAsset>::acquire( string_view path )
+    shared_ptr<const PrefabAsset> AssetRefCache<PrefabAsset>::load( string_view path )
     {
         return engine::getSubsystem<AssetManager>().getAssetCache<PrefabCache>().loadPrefab( path );
     }

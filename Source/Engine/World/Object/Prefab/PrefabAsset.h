@@ -257,7 +257,7 @@ namespace sw
     template <>
     struct SW_API AssetRefCache<PrefabAsset>
     {
-        static shared_ptr<const PrefabAsset> acquire( string_view path );
+        static shared_ptr<const PrefabAsset> load( string_view path );
         static PrefabHandle                  request( string_view path );
     };
 

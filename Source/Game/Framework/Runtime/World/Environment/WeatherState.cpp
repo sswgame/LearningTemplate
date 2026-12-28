@@ -274,6 +274,6 @@ namespace sw
         io.validate( ( currentID.empty() || _pCurrent != nullptr ) && ( previousID.empty() || _pPrevious != nullptr ) );
     }
 
-    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<WeatherCatalog>::acquire`). */
+    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<WeatherCatalog>::load`). */
     SW_MODULE_SHARED_ASSET_CACHE( WeatherCatalog, WeatherCatalog, SW_GAME_API, WeatherCatalog::kAssetType.withSuffixPathRule().withLoader( AssetTypeLoader::of<WeatherCatalog>( MemoryTag::Game ) ) );
 } // namespace sw

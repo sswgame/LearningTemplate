@@ -219,6 +219,6 @@ namespace sw
         return chance;
     }
 
-    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<LootCatalog>::acquire`). */
+    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<LootCatalog>::load`). */
     SW_MODULE_SHARED_ASSET_CACHE( LootCatalog, LootCatalog, SW_GAME_API, LootCatalog::kAssetType.withSuffixPathRule().withLoader( AssetTypeLoader::of<LootCatalog>( MemoryTag::Game ) ) );
 } // namespace sw

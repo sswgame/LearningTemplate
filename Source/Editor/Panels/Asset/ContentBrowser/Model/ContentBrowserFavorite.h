@@ -56,7 +56,7 @@ namespace sw::editor
     {
     public:
         /** @brief 표를 보이는 순서로 돌려줍니다. `_label` 은 지금 언어로 푼 글이고 언어가 바뀌면 다시 푼다. 표를 읽지 못하면 오류를 남기고 빈 목록이다. */
-        const vector<ContentBrowserFavorite>& acquire();
+        const vector<ContentBrowserFavorite>& load();
 
     private:
         vector<ContentBrowserFavorite> _favorites{};

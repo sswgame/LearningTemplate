@@ -130,7 +130,7 @@ SW_TEST_CASE( AppearanceTickTest, FailedReassembleAfterSocketReloadRunsOnce )
 
     // 조립한 적 있는 컴포넌트로 만든다 — 몸이 없어 다시 조립은 일찍 돌아간다. 컴포넌트가 선 뒤에 다시 읽어야 소켓 캐시가 낡는다.
     test::ReflectedFieldRead::write( *pAppearance, kAppearanceAssembleCountField, uint32{ 1 } );
-    const SharedAssetRef<SocketSet> held = SharedAssetCache<SocketSet>::acquire( kAppearanceTickSocketSetPath );
+    const SharedAssetRef<SocketSet> held = SharedAssetCache<SocketSet>::load( kAppearanceTickSocketSetPath );
     SW_REQUIRE_TRUE( SharedAssetCache<SocketSet>::reloadShared( kAppearanceTickSocketSetPath ) );
 
     {

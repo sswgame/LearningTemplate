@@ -544,7 +544,7 @@ namespace sw
     {
         _animationSet.reset();
         if ( _animationSetPath.empty() == false )
-            _animationSet = SharedAssetCache<AnimationSet>::acquire( _animationSetPath ); // 못 읽으면 읽는 쪽이 오류를 남겼다 — 클립을 찾는 쪽도 이름마다 오류를 남긴다
+            _animationSet = SharedAssetCache<AnimationSet>::load( _animationSetPath ); // 못 읽으면 읽는 쪽이 오류를 남겼다 — 클립을 찾는 쪽도 이름마다 오류를 남긴다
     }
 
     void SkeletalAnimatorComponent::loadGraphAssets()
@@ -1042,7 +1042,7 @@ namespace sw
     {
         if ( clipName.empty() || clipAssetID.isEmpty() )
             return false;
-        SharedAssetRef<AnimationClip> clip = SharedAssetCache<AnimationClip>::acquire( clipAssetID.view() );
+        SharedAssetRef<AnimationClip> clip = SharedAssetCache<AnimationClip>::load( clipAssetID.view() );
         if ( clip == nullptr )
             return false;
         _clipMap.insert_or_assign( clipName, std::move( clip ) ); // 같은 이름으로 다른 파일을 고르면 바꾼다
@@ -1080,7 +1080,7 @@ namespace sw
         const string clipPath = makeClipPath( clipName );
         if ( clipPath.empty() )
             return false;
-        SharedAssetRef<AnimationClip> clip = SharedAssetCache<AnimationClip>::acquire( clipPath );
+        SharedAssetRef<AnimationClip> clip = SharedAssetCache<AnimationClip>::load( clipPath );
         if ( clip == nullptr )
             return false;
         _clipMap.emplace( clipName, std::move( clip ) );

@@ -66,7 +66,7 @@ namespace sw
                                                        vector<string>& outStyleSheets )
     {
         unique_ptr<Widget>                                root;
-        const expected<shared_ptr<const UIDocumentAsset>> loaded = _pDocumentCache->acquireDocument( documentPath, tagOverride );
+        const expected<shared_ptr<const UIDocumentAsset>> loaded = _pDocumentCache->loadDocument( documentPath, tagOverride );
         if ( loaded.has_value() == false )
         {
             SW_LOG_ERROR_ID( "UISubsystem.ScreenDocumentNotLoaded", "[UI] Screen document is not loaded: %#", loaded.error() );
@@ -96,7 +96,7 @@ namespace sw
         chain._documents.push_back( string( rootPath ) );
         for ( size_t index = 0; index < chain._documents.size(); ++index )
         {
-            const expected<shared_ptr<const UIDocumentAsset>> document = _pDocumentCache->acquireDocument( chain._documents[index], tagOverride );
+            const expected<shared_ptr<const UIDocumentAsset>> document = _pDocumentCache->loadDocument( chain._documents[index], tagOverride );
             if ( document.has_value() == false )
                 continue;
             for ( const string& sheet : ( *document )->_styleSheets )
@@ -138,7 +138,7 @@ namespace sw
     {
         // 애니메이션은 문서의 것을 쓴다(방금 만들었으므로 캐시에 이미 있다).
         screen._animationPlayer.stopAll();
-        const expected<shared_ptr<const UIDocumentAsset>> document = _pDocumentCache->acquireDocument( screen._documentPath, screen._assetTagOverride );
+        const expected<shared_ptr<const UIDocumentAsset>> document = _pDocumentCache->loadDocument( screen._documentPath, screen._assetTagOverride );
         screen._animationPlayer.setAnimations( document.has_value() ? ( *document )->_animations : vector<UIAnimation>{} );
     }
 

@@ -5,7 +5,7 @@
  *          만드는 함수를 올리고, `AssetManager` 는 생성자에서 표를 훑어 캐시를 만들고 소유합니다 — 의존은 기능 → Resource 한 방향입니다.
  *          언리얼 서브시스템(모듈이 자기 타입을 올리고 엔진이 인스턴스를 만든다) · 고도 `register_types` 의 `add_resource_format_loader` 와 같은 모양입니다.
  *
- *          캐시는 모두 매니저마다 하나씩 만들고 매니저가 지웁니다. 정적 창구(`MeshCache::acquire` 등)는 `engine::getSubsystem<AssetManager>().getAssetCache<T>()` 로
+ *          캐시는 모두 매니저마다 하나씩 만들고 매니저가 지웁니다. 정적 창구(`MeshCache::load` 등)는 `engine::getSubsystem<AssetManager>().getAssetCache<T>()` 로
  *          자기 캐시를 찾는다 — 예전의 "공유 캐시"(엔진 수명 범위가 소유한 객체를 빌려 올림)는 없다. 다시 읽을 파일이 없는 캐시(코드로 짓는 값 표)는
  *          `kReloadable` 을 거짓으로 가린다(`AssetCache` 의 `AssetCacheSource::Built`).
  *

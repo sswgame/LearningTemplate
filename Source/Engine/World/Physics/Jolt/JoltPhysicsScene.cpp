@@ -959,7 +959,7 @@ namespace sw
             }
             case PhysicsShapeType3D::ConvexHull:
             {
-                const PhysicsShapeGeometry geometry = PhysicsMeshShapeCache::acquireGeometry( shape );
+                const PhysicsShapeGeometry geometry = PhysicsMeshShapeCache::loadGeometry( shape );
                 JPH::Array<JPH::Vec3>      points;
                 points.reserve( geometry._points.size() );
                 for ( const float3& point : geometry._points )
@@ -974,7 +974,7 @@ namespace sw
             }
             case PhysicsShapeType3D::TriangleMesh:
             {
-                const PhysicsShapeGeometry geometry = PhysicsMeshShapeCache::acquireGeometry( shape );
+                const PhysicsShapeGeometry geometry = PhysicsMeshShapeCache::loadGeometry( shape );
                 JPH::VertexList            vertices;
                 vertices.reserve( geometry._points.size() );
                 for ( const float3& point : geometry._points )

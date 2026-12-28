@@ -109,32 +109,39 @@ RHI 자원을 소유하는 클래스는 `RHIRenderResource` 를 잇고 아래 �
 
 ### Function names
 
-금지 동사는 그 도메인의 고유 용어일 때만 쓴다(`SurfaceBVH::build`).
+동사 하나는 뜻 하나이고 표의 한 줄에만 있다. 표의 낱말을 그 줄의 뜻이 아닌 일에 쓰지 않는다(사용자 결정 2026-12-28). 게임 속 행동을 부르는 이름(놀이기구 건설 `buildRide`, 블록 밀기 `PushBlockComponent::push`)은 게임 낱말이라 이 표가 가르지 않는다.
 
 #### One verb per concept
 
 | 개념 | 동사 | 쓰지 않는 것 |
 | --- | --- | --- |
-| 살리기 / 내리기 | `initialize` / `shutdown` | `setup`, `startup`, `cleanup`, `teardown` |
-| 메모리 · 슬롯 내주기 / 돌려받기 | `allocate` / `free` | `alloc`, `dealloc`, `dispose` |
-| 새 값을 만들어 돌려주기 | `create`(소유) · `make`(단순 값) | `build`, `construct`, `generate` |
-| 기존 상태 다시 채우기 | `rebuild`(파생 데이터를 처음부터) · `populate` | `build` |
+| 살리기 / 내리기 | `initialize` / `shutdown` | `startup`, `cleanup`, `teardown` |
+| 개발 도구를 찾고 없으면 설치해 갖추기 | `setup` | |
+| 메모리 · 칸 · 블록 내주기 / 돌려받기 | `allocate` / `free` | `alloc`, `dealloc`, `dispose` |
+| 새 값을 만들어 돌려주기 | `create`(소유 · GPU 객체) · `make`(단순 값) | |
+| 받은 메모리 자리에 객체 생성(placement new) | `construct` | |
+| 규칙 · 씨앗에서 코드나 내용을 절차 생성 | `generate` | |
+| 원본에서 파생 데이터 짓기 / 처음부터 다시 짓기(BVH · 내비메시 · 메시렛 · 밉 · 팩) | `build` / `rebuild` | |
+| 이미 있는 그릇의 칸 채우기 | `populate` | |
 | 원본에서 다시 읽기 | `refresh`(원본 · 서버에서 다시 읽기, 토큰 갱신) | |
 | 두 사본 맞추기 | `sync`(복제 · 편집기 선택 · 시각 맞추기) | |
 | 조회 | `get`(늘 있다) · `find`(없을 수 있다) · `tryGet`(`bool` + out, "없음" 을 돌려줄 수 없을 때만) | `fetch`, `retrieve`, `lookup`, `obtain` |
-| 읽어 와 나눠 주기(없으면 읽고, 있으면 함께 쓴다) | `acquire( path )` | `getOrLoad` |
-| 빌렸다 돌려주기(풀 · 잠금 · 스왑체인 · 사용 수) | `acquire` / `release` | 돌려줄 짝이 없는 슬롯 · 블록 내주기에 `acquire`(→ `allocate`) |
-| 얻기, 없으면 메모리에서 만들기(지연 캐시 조회 포함) | `getOrCreate` | `findOrAdd`, 값을 돌려주는 `ensure`, `acquire` |
+| 원본(파일 · 에셋)에서 읽어 오기(이미 읽어 둔 것이면 그것) | `load` | `getOrLoad` |
+| 빌리기 / 돌려주기(늘 짝이 있다. 없을 때 읽거나 만드는 것은 구현이다) | `acquire` / `release` | |
+| 얻기, 없으면 메모리에서 만들기(지연 캐시 조회 포함) | `getOrCreate` | `findOrAdd`, 값을 돌려주는 `ensure` |
 | 있게 만들되 돌려주는 것 없음 | `ensure*` | |
 | 값 계산 | `compute`(다시 셀 때도) | `calculate`, `calc`, `recompute` |
-| 프레임 · 고정 스텝 진행 · 입력 모으기 | `update` · `step` · `poll` | `tick`(틱 시스템 밖) |
+| 프레임마다 진행 | `update` | |
+| 고정 스텝 하나 진행 | `step` | |
+| 쌓인 입력 · 끝난 일 꺼내 처리 | `poll` | |
+| 틱 시스템 · 행동 트리가 등록된 것을 부르기 | `tick` | |
 | 시계를 일정량 옮기기 | `advance( seconds )` | |
-| 소유 컨테이너에 넣기 / 빼기 | `add` / `remove` | 스택 · 큐 밖의 `push` |
+| 소유 컨테이너에 넣기 / 빼기 | `add` / `remove` | |
+| 스택 · 큐에 넣기 / 꺼내기(차례대로 꺼내거나 오래된 것부터 버리는 기록 포함) | `push` / `pop` | |
 | 나중에 불릴 것을 넘기기(짝으로 끝낸다) | `register` / `unregister` | `add*Handler`, `add*Observer`, `add*Listener` |
 | 순서 있는 열 끝에 잇기 | `append` | 글에 `add` |
 
-- 위 "쓰지 않는 것" 이 남는 자리는 업계 용어일 때뿐이다: `build`(BVH · 내비메시 · 메시렛 · 팩 · PSO · HLOD · 밉 짓기, 빌더 클래스, 게임 안 건설), `construct`(C++ 객체 생성 — placement new), `generate`(코드 생성 · 절차 생성), `push`(스택 · 큐 · 서버 push · 물리 밀기), `setup`(도구 설치 · 바깥 라이브러리의 재정의).
-- `tick` 은 틱 시스템과 행동 트리 노드 틱만 가리킨다. 개수 변수는 `xCount`, `countX()` 는 훑어서 세는 함수다.
+- 개수 변수는 `xCount`, `countX()` 는 훑어서 세는 함수다.
 - 꼬리 `…Locked` 는 호출자가 잠금을 쥔 채 부르는 함수이고 선언에 `SW_REQUIRES_LOCK` 를 단다. 같은 계약에 `…Unlocked` 는 쓰지 않는다.
 
 #### Acronyms
@@ -227,7 +234,7 @@ RHI 자원을 소유하는 클래스는 `RHIRenderResource` 를 잇고 아래 �
 | `Ledger` 는 온라인 재화 원장만(복식 부기의 업계 용어). `Footprint` 는 차지하는 영역 · 샘플 범위만이고 경로 키는 `…Key` · `…Stem` |
 | 함수 형식 별칭의 꼬리는 `…Function` 하나(`Fn` · `Func` 금지), 델리게이트는 `…Delegate` |
 | `Source/Game` 의 형식은 `…Stage` 로 끝나지 않는다(판 단계 `…Phase`, 차례 한 칸 `…Step`). 줄임 `Sim` 은 쓰지 않고 `Simulation` 으로 쓴다 |
-| 없으면 만드는 조회는 `getOrCreate`, 원본에서 읽어 와 나눠 주면 `acquire` 다. `find…OrCreate` · `OrMake` · `OrInsert` · `OrLoad` 는 쓰지 않는다 |
+| 없으면 만드는 조회는 `getOrCreate`, 원본에서 읽어 오면 `load` 다. `find…OrCreate` · `OrMake` · `OrInsert` · `OrLoad` 는 쓰지 않는다 |
 | 둔 것: `Editor*` · `Automation*` 접두어, App 폴더, `*Info` 정적 사실 표, 폴더 이름과 같은 접두어 묶음, `GlobalVariable`, `GameObjectManager` · `Kit` · `GameFeature`, Foundation/Reflection 평평한 폴더, Graphics/RHI 뿌리, Window/Windows, RHI/GL · DX, Graphics/DebugDraw, `Content/` 대 `Asset/` |
 
 ## Scripts and shaders

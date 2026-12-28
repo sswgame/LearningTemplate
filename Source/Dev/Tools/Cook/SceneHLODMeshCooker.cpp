@@ -50,7 +50,7 @@ namespace sw
                 for ( const HLODMeshPart& part : component.getParts() )
                 {
                     const string&          meshID = part._meshID.path();
-                    const shared_ptr<Mesh> mesh   = MeshCache::acquireAssetOrPrimitive( meshID, MeshCPUAccess::Keep );
+                    const shared_ptr<Mesh> mesh   = MeshCache::loadAssetOrPrimitive( meshID, MeshCPUAccess::Keep );
                     if ( mesh == nullptr || InstancedMeshComponent::appendPart( part, *mesh, inoutData._vertices, inoutData._indices ) == false )
                     {
                         SW_LOG_ERROR_ID( "SceneHLODMeshCooker.PartNotMerged", "Scene HLOD mesh cook: '%#' - part '%#' (section '%#') could not be merged", scenePath, meshID, part._sectionName.c_str() );

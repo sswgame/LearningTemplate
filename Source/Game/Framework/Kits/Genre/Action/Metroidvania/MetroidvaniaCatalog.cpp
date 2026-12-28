@@ -189,7 +189,7 @@ namespace sw
         return bValid && GameDataXML::addUnique( pattern, context, _patternCatalog );
     }
 
-    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<MetroidvaniaCatalog>::acquire`). */
+    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<MetroidvaniaCatalog>::load`). */
     SW_MODULE_SHARED_ASSET_CACHE( MetroidvaniaCatalog, MetroidvaniaCatalog, SW_KIT_API, MetroidvaniaCatalog::kAssetType.withLoader( AssetTypeLoader::of<MetroidvaniaCatalog>( MemoryTag::Game ) ) );
     SW_GAME_ITEM_FRAGMENT( MetroidvaniaCharm, MetroidvaniaCharmFragment );
 } // namespace sw

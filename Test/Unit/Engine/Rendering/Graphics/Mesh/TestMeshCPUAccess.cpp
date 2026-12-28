@@ -60,7 +60,7 @@ SW_TEST_CASE( MeshCPUAccessTest, ReleasesAfterUploadAndKeepRequestRestores )
     const string                    path = writeMesh( domain, "cpuaccessrelease.mesh", makeData() );
     test::FakeRHIDevice             device;
 
-    const shared_ptr<Mesh> mesh = MeshCache::acquire( path, MeshCPUAccess::ReleaseAfterUpload );
+    const shared_ptr<Mesh> mesh = MeshCache::load( path, MeshCPUAccess::ReleaseAfterUpload );
     SW_REQUIRE_NOT_NULL( mesh.get() );
     SW_EXPECT_TRUE( mesh->getCPUAccess() == MeshCPUAccess::ReleaseAfterUpload );
     SW_EXPECT_EQUAL( uint64{ 6u * sizeof( MeshVertex ) }, mesh->getCPUVertexBytes() );
@@ -72,7 +72,7 @@ SW_TEST_CASE( MeshCPUAccessTest, ReleasesAfterUploadAndKeepRequestRestores )
     SW_EXPECT_NEAR( boundsMax._x, mesh->getLocalBoundsMax()._x, 0.0f );
     SW_EXPECT_EQUAL( 3u, mesh->getIndexCount() ); // 인덱스는 놓지 않는다
 
-    const shared_ptr<Mesh> kept = MeshCache::acquire( path, MeshCPUAccess::Keep );
+    const shared_ptr<Mesh> kept = MeshCache::load( path, MeshCPUAccess::Keep );
     SW_REQUIRE_TRUE( kept == mesh ); // 같은 메시에 되돌린다 — 배치 · 정점 풀이 갈리지 않는다
     SW_EXPECT_TRUE( mesh->getCPUAccess() == MeshCPUAccess::Keep );
     SW_REQUIRE_EQUAL( size_t{ 3 }, mesh->getCPUView().getVertices().size() );
@@ -81,7 +81,7 @@ SW_TEST_CASE( MeshCPUAccessTest, ReleasesAfterUploadAndKeepRequestRestores )
     // 한 번 쥔 메시는 다시 올려도 놓지 않고, 그리기용 요청도 되돌리지 않는다.
     mesh->getRenderData().releaseRHI( &device );
     SW_REQUIRE_TRUE( mesh->getRenderData().initRHI( &device ) );
-    SW_EXPECT_TRUE( MeshCache::acquire( path, MeshCPUAccess::ReleaseAfterUpload ) == mesh );
+    SW_EXPECT_TRUE( MeshCache::load( path, MeshCPUAccess::ReleaseAfterUpload ) == mesh );
     SW_EXPECT_TRUE( mesh->getCPUAccess() == MeshCPUAccess::Keep );
     SW_EXPECT_EQUAL( uint64{ 6u * sizeof( MeshVertex ) }, mesh->getCPUVertexBytes() );
     mesh->getRenderData().releaseRHI( &device );
@@ -96,7 +96,7 @@ SW_TEST_CASE( MeshCPUAccessTest, DeviceSwapReadsTheFileAgain )
     const test::ScopedScratchDomain domain;
     const string                    path = writeMesh( domain, "cpuaccessswap.mesh", makeData() );
     test::FakeRHIDevice             device;
-    const shared_ptr<Mesh>          mesh = MeshCache::acquire( path, MeshCPUAccess::ReleaseAfterUpload );
+    const shared_ptr<Mesh>          mesh = MeshCache::load( path, MeshCPUAccess::ReleaseAfterUpload );
     SW_REQUIRE_NOT_NULL( mesh.get() );
     MeshRenderData& renderData = mesh->getRenderData();
     SW_REQUIRE_TRUE( renderData.initRHI( &device ) );
@@ -126,7 +126,7 @@ SW_TEST_CASE( MeshCPUAccessTest, ViewOfReleasingMeshIsEmptyEvenBeforeUpload )
 {
     const test::ScopedScratchDomain domain;
     const string                    path = writeMesh( domain, "cpuaccessview.mesh", makeData() );
-    const shared_ptr<Mesh>          mesh = MeshCache::acquire( path, MeshCPUAccess::ReleaseAfterUpload );
+    const shared_ptr<Mesh>          mesh = MeshCache::load( path, MeshCPUAccess::ReleaseAfterUpload );
     SW_REQUIRE_NOT_NULL( mesh.get() );
     SW_EXPECT_LOG( "Mesh.CPUVerticesReleased" );
     const MeshCPUView view = mesh->getCPUView();
@@ -152,7 +152,7 @@ SW_TEST_CASE( MeshCPUAccessTest, MorphMeshKeepsItsVertices )
     data._morphTargets.push_back( std::move( target ) );
     const string           path = writeMesh( domain, "cpuaccessmorph.mesh", data );
     test::FakeRHIDevice    device;
-    const shared_ptr<Mesh> mesh = MeshCache::acquire( path, MeshCPUAccess::ReleaseAfterUpload );
+    const shared_ptr<Mesh> mesh = MeshCache::load( path, MeshCPUAccess::ReleaseAfterUpload );
     SW_REQUIRE_NOT_NULL( mesh.get() );
     SW_REQUIRE_EQUAL( 1u, mesh->getMorphTargetCount() );
     SW_EXPECT_TRUE( mesh->getCPUAccess() == MeshCPUAccess::Keep );
@@ -168,7 +168,7 @@ SW_TEST_CASE( MeshCPUAccessTest, ReloadAdvancesTheReloadEpoch )
 {
     const test::ScopedScratchDomain domain;
     const string                    path = writeMesh( domain, "cpuaccessepoch.mesh", makeData() );
-    const shared_ptr<Mesh>          mesh = MeshCache::acquire( path, MeshCPUAccess::Keep );
+    const shared_ptr<Mesh>          mesh = MeshCache::load( path, MeshCPUAccess::Keep );
     SW_REQUIRE_NOT_NULL( mesh.get() );
 
     const uint32 epoch = SharedAssetCacheLookup::getReloadEpoch();

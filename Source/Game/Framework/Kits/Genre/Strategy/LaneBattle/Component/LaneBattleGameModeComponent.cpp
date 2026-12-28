@@ -184,7 +184,7 @@ namespace sw
 
     bool LaneBattleGameModeComponent::startGame()
     {
-        if ( acquireRequired( _dataPath.path(), _pCatalog ) == false )
+        if ( loadRequired( _dataPath.path(), _pCatalog ) == false )
             return false;
         if ( _match.initialize( *_pCatalog, getSeed() ) == false )
         {

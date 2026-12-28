@@ -355,7 +355,7 @@ namespace sw
         shared_ptr<const Skeleton> skeleton;
         if ( _skeletonPath.empty() == false )
         {
-            skeleton = SharedAssetCache<Skeleton>::acquire( _skeletonPath ).snapshot();
+            skeleton = SharedAssetCache<Skeleton>::load( _skeletonPath ).snapshot();
             if ( skeleton == nullptr )
                 SW_LOG_ERROR_ID( "SkeletalMeshComponent.SkeletonCouldNotLoaded", "Skeleton '%#' could not be loaded - using a one-bone implicit skeleton", _skeletonPath.c_str() );
         }
@@ -391,7 +391,7 @@ namespace sw
             setBoneLOD( nullptr ); // 없으면 조용히 본 LOD 없이 간다
             return;
         }
-        shared_ptr<const SkeletonBoneLOD> boneLOD = SharedAssetCache<SkeletonBoneLOD>::acquire( path ).snapshot();
+        shared_ptr<const SkeletonBoneLOD> boneLOD = SharedAssetCache<SkeletonBoneLOD>::load( path ).snapshot();
         if ( boneLOD.get() != _boneLOD.get() )
             setBoneLOD( std::move( boneLOD ) );
     }
@@ -399,7 +399,7 @@ namespace sw
     void SkeletalMeshComponent::resolveMirrorTable()
     {
         const string                          path  = findSidePath( &SkeletonMirrorTable::makePathForSkeleton );
-        shared_ptr<const SkeletonMirrorTable> table = path.empty() ? nullptr : SharedAssetCache<SkeletonMirrorTable>::acquire( path ).snapshot(); // 못 읽으면 읽는 쪽이 오류를 남겼다
+        shared_ptr<const SkeletonMirrorTable> table = path.empty() ? nullptr : SharedAssetCache<SkeletonMirrorTable>::load( path ).snapshot(); // 못 읽으면 읽는 쪽이 오류를 남겼다
         if ( table.get() != _mirrorBoneMap.findTable() )
             _mirrorBoneMap.setTable( std::move( table ) );
     }
@@ -442,7 +442,7 @@ namespace sw
             return;
         // 매니저에 붙기 전의 유닛은 시스템이 없어 혼자 짓는다.
         _boneLODMaskSet = _pAnimationSystem != nullptr
-                            ? _pAnimationSystem->getBoneLODMaskCache().acquire( *_skeleton, _boneLOD.get(), _skinSourceMesh.get(), _boneLODUserBones, _skeletonPath )
+                            ? _pAnimationSystem->getBoneLODMaskCache().getOrCreate( *_skeleton, _boneLOD.get(), _skinSourceMesh.get(), _boneLODUserBones, _skeletonPath )
                             : SkeletonBoneLODMaskCache::createMask( *_skeleton, _boneLOD.get(), _skinSourceMesh.get(), _boneLODUserBones, _skeletonPath );
     }
 
@@ -540,7 +540,7 @@ namespace sw
         }
         // 스킨 없는 모프 메시 — 본 하나의 스킨 원본으로 바꿔 GPU 스키닝 컴퓨트(모프 가중치를 거는 곳)에 들게 한다.
         if ( bVertexAnimationMesh == false && assigned->hasSkin() == false )
-            setMesh( Mesh::acquireRigidSkinSource( *assigned ) );
+            setMesh( Mesh::getOrCreateRigidSkinSource( *assigned ) );
         // 사본을 두지 않는다 — 스킨 결과는 칸마다라(AnimationSkinAllocation) 원본 메시를 그대로 그린다(군중 묶음도 원본을 그린다).
         // 지금 메시가 원본이거나 VAT 메시이고 원본이 그대로면 둔다. 원본이 바뀌었으면(핫 리로드 · 다른 id) 군중을 놓고 새 원본을 그린다 — 다음 평가가 다시 묶는다.
         const shared_ptr<Mesh>& current      = getMesh();

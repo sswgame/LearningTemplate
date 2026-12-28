@@ -33,12 +33,12 @@ SW_TEST_CASE( RemotePawnTableTest, SpawnsNewAndRemovesUnseen )
     { ++destroyedCount; };
 
     table.retainVisible( vector<uint32>{ 7, 9 }, destroy );
-    (void)table.acquire( 7, spawn );
-    (void)table.acquire( 9, spawn );
+    (void)table.getOrCreate( 7, spawn );
+    (void)table.getOrCreate( 9, spawn );
     SW_EXPECT_EQUAL( size_t( 2 ), table.getCount() );
 
     table.retainVisible( vector<uint32>{ 7 }, destroy ); // 9 는 이번 프레임에 보이지 않는다
-    const TestRemote& seven = table.acquire( 7, spawn );
+    const TestRemote& seven = table.getOrCreate( 7, spawn );
     SW_EXPECT_EQUAL( 1u, seven._spawnCount );
     SW_EXPECT_EQUAL( 1u, destroyedCount );
     SW_REQUIRE_EQUAL( size_t( 1 ), table.getCount() );
@@ -51,9 +51,9 @@ SW_TEST_CASE( RemotePawnTableTest, SpawnsNewAndRemovesUnseen )
 
 /**
  * @brief [RemotePawnTableTest] 복제 id 가 보이는 동안은 게임이 그 프레임에 자리를 정하지 않아도(표본 · 바닥 찾기 실패) 몸을 지우지 않는다
- * @details 그 프레임에 `acquire` 하지 않은 항목까지 거두면 자리 계산의 `continue` 하나(사격장의 바닥 틱 모름 · 허브의 씬에 없는 바닥)가 상대 폰을 한 프레임 지운다.
+ * @details 그 프레임에 `getOrCreate` 하지 않은 항목까지 거두면 자리 계산의 `continue` 하나(사격장의 바닥 틱 모름 · 허브의 씬에 없는 바닥)가 상대 폰을 한 프레임 지운다.
  *          두 클라이언트 시나리오의 끝 대기(`hub_walk_south` 의 `Object.Exists HubRemotePawn == 0`)는 그 한 프레임을 상대가 나간 것으로 읽을 수 있다.
- *          음성 대조: 거두는 조건을 "이번 프레임에 `acquire` 하지 않음" 으로 되돌리면 둘째 프레임에서 지운 수가 1 이 되고 다시 세운 수가 2 가 된다.
+ *          음성 대조: 거두는 조건을 "이번 프레임에 `getOrCreate` 하지 않음" 으로 되돌리면 둘째 프레임에서 지운 수가 1 이 되고 다시 세운 수가 2 가 된다.
  */
 SW_TEST_CASE( RemotePawnTableTest, KeepsVisibleEntryTheGameSkipped )
 {
@@ -66,21 +66,21 @@ SW_TEST_CASE( RemotePawnTableTest, KeepsVisibleEntryTheGameSkipped )
     const vector<uint32> visibleList{ 3, 7, 40 }; // 자기 폰(3) · 기믹(40) 같은 다른 id 가 섞인다
 
     table.retainVisible( visibleList, destroy );
-    (void)table.acquire( 7, spawn );
+    (void)table.getOrCreate( 7, spawn );
 
-    table.retainVisible( visibleList, destroy ); // 이 프레임은 표본을 읽지 못해 acquire 하지 않는다
+    table.retainVisible( visibleList, destroy ); // 이 프레임은 표본을 읽지 못해 getOrCreate 하지 않는다
     SW_EXPECT_EQUAL( 0u, destroyedCount );
     SW_REQUIRE_EQUAL( size_t( 1 ), table.getCount() );
 
     table.retainVisible( visibleList, destroy );
-    const TestRemote& seven = table.acquire( 7, spawn );
+    const TestRemote& seven = table.getOrCreate( 7, spawn );
     SW_EXPECT_EQUAL( 1u, seven._spawnCount );
     SW_EXPECT_EQUAL( 0u, destroyedCount );
 }
 
 /**
  * @brief [RemotePawnTableTest] 보인 차례가 뒤섞여도 항목은 id 오름차순이고, 같은 id 를 다시 세우지 않는다
- * @details `acquire` 가 이분 탐색이라 끝에 붙이는 구현으로 되돌리면 3 을 못 찾아 다시 세운다.
+ * @details `getOrCreate` 가 이분 탐색이라 끝에 붙이는 구현으로 되돌리면 3 을 못 찾아 다시 세운다.
  */
 SW_TEST_CASE( RemotePawnTableTest, KeepsEntriesSortedByNetObjectID )
 {
@@ -90,7 +90,7 @@ SW_TEST_CASE( RemotePawnTableTest, KeepsEntriesSortedByNetObjectID )
 
     for ( const uint32 netObjectID : { 9u, 3u, 40u, 3u, 9u } )
     {
-        (void)table.acquire( netObjectID, spawn );
+        (void)table.getOrCreate( netObjectID, spawn );
     }
 
     SW_REQUIRE_EQUAL( size_t( 3 ), table.getCount() );

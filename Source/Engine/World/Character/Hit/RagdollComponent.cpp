@@ -260,7 +260,7 @@ namespace sw
     void RagdollComponent::loadAsset()
     {
         _assetReload.markSeen();
-        _asset = _physicsAssetPath.acquire();
+        _asset = _physicsAssetPath.load();
         if ( _physicsAssetPath.empty() == false && _asset == nullptr )
             SW_LOG_ERROR_ID( "Ragdoll.PhysicsAssetCouldNot", "'%#': physics asset '%#' could not be loaded", getOwnerName().c_str(), _physicsAssetPath.c_str() );
         _bRebuild = true;

@@ -35,7 +35,7 @@ namespace
             sw::MeshComponent* pMesh = pObject->addComponent<sw::MeshComponent>();
             if ( pMesh == nullptr )
                 return nullptr;
-            pMesh->setMesh( sw::PrimitiveMeshBuilder::acquirePrimitive( pMeshID ) );
+            pMesh->setMesh( sw::PrimitiveMeshBuilder::getOrCreatePrimitive( pMeshID ) );
             pMesh->setWorldPosition( position );
             pMesh->setLocalScale( scale );
             return pObject;

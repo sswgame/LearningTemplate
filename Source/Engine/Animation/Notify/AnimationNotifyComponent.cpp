@@ -156,7 +156,7 @@ namespace sw
         if ( _notifyTablePath.empty() )
             return;
         closeAllStates();
-        _table = SharedAssetCache<AnimationNotifyCatalog>::acquire( _notifyTablePath );
+        _table = SharedAssetCache<AnimationNotifyCatalog>::load( _notifyTablePath );
         if ( _table == nullptr )
             SW_LOG_ERROR_ID( "AnimationNotify.NotifyTableCouldNot", "'%#': notify table '%#' could not be loaded", getOwnerName().c_str(), _notifyTablePath.c_str() );
         registerFootBones();

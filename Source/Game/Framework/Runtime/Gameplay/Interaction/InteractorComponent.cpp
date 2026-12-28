@@ -354,7 +354,7 @@ namespace sw
         defs.reserve( step._pairedAnimationPaths.size() );
         for ( const string& path : step._pairedAnimationPaths )
         {
-            shared_ptr<const PairedAnimationDef> def = SharedAssetCache<PairedAnimationDef>::acquire( path ).snapshot();
+            shared_ptr<const PairedAnimationDef> def = SharedAssetCache<PairedAnimationDef>::load( path ).snapshot();
             if ( def == nullptr )
             {
                 // 읽기 오류는 로더가 줄마다 남겼다. 남은 세트로 고르지 않는다.
@@ -668,7 +668,7 @@ namespace sw
     {
         if ( _pendingPairedBytes.empty() )
             return;
-        shared_ptr<const PairedAnimationDef> def       = _pairedAnimationPath.empty() ? nullptr : SharedAssetCache<PairedAnimationDef>::acquire( _pairedAnimationPath ).snapshot();
+        shared_ptr<const PairedAnimationDef> def       = _pairedAnimationPath.empty() ? nullptr : SharedAssetCache<PairedAnimationDef>::load( _pairedAnimationPath ).snapshot();
         uint32                               sessionID = 0;
         const PairedAnimationStartResult     result    = def != nullptr ? PairedAnimationSystem::getOrCreate( manager ).resumeSession( manager, std::move( def ), _pairedRoleObjects, _pendingPairedBytes, sessionID )
                                                                         : PairedAnimationStartResult::AssetNotLoaded;
