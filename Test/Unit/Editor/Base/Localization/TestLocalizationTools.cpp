@@ -4,6 +4,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/FileWritePolicy.h"
+#include "Core/File/ProcessRoots.h"
 #include "Core/String/StringUtil.h"
 
 #include "Editor/Base/Localization/LocalizationTools.h"
@@ -124,6 +125,26 @@ SW_TEST_CASE( LocalizationToolsTest, TextListRuleGathersEachItem )
         SW_EXPECT_TRUE_MSG( VectorUtil::contains( keys, string( pExpected ) ), pExpected );
     }
     SW_EXPECT_EQUAL( size_t( 4 ), keys.size() );
+}
+
+/** @brief [LocalizationToolsTest] 허브 프로젝트의 수집 규칙은 게임 규칙의 선택지 · 분류와 갈림길 판의 방 종류를 모은다 — 빠지면 화면에 영어 원문이 그대로 남는다 */
+SW_TEST_CASE( LocalizationToolsTest, HubProjectGathersRuleChoicesAndRoomKinds )
+{
+    LocalizationProject project;
+    SW_REQUIRE_TRUE( project.loadFromFile( ProcessRoots::get()._content.join( "game/hub/resource/localization/hub/hub.locproject.xml" ) ).has_value() );
+    TextGatherer gatherer;
+    LocalizationTools::gatherAssetFile( project, gatherer, "<ContentRuleCatalog><Rule id=\"a\" category=\"Play\" choiceList=\"Off, Reduced\"/></ContentRuleCatalog>", "game/test/t.contentrules.xml" );
+    LocalizationTools::gatherAssetFile( project, gatherer, "<ActionPlatformer><Room id=\"b\" type=\"Kitchen\"/></ActionPlatformer>", "game/test/t.actionplatformer.xml" );
+
+    vector<string> keys;
+    for ( const auto& text : gatherer.getTexts() )
+    {
+        keys.push_back( text._key );
+    }
+    for ( const utf8* const pExpected : { "Play", "Off", "Reduced", "Kitchen" } )
+    {
+        SW_EXPECT_TRUE_MSG( VectorUtil::contains( keys, string( pExpected ) ), pExpected );
+    }
 }
 
 SW_TEST_FILE_END()

@@ -96,7 +96,7 @@ namespace sw
             populateKeypadRows( outRows );
             return;
         }
-        // 글은 현지화 키 · 메시지로 넣고 글 위젯이 그릴 때 푼다. 분류와 고른 값은 데이터의 글 그대로다.
+        // 글은 현지화 키 · 메시지로 넣고 글 위젯이 그릴 때 푼다. 분류 · 이름 · 선택지는 데이터의 글이 원문이고 프로젝트의 수집 규칙(`assetRules`)이 모은다.
         const bool bCanEdit = pRules->hasWorldAuthority(); // 온라인 클라이언트의 줄은 눌리지 않는다
         for ( const ContentRuleDef& rule : pRules->getRules() )
         {
@@ -104,9 +104,9 @@ namespace sw
             const size_t     choice   = static_cast<size_t>( value - rule._minValue );
             const bool       bLimited = value != pRules->getChosenValue( rule );
             LocalizedMessage label    = bLimited ? SW_LOCALIZED_MESSAGE( "ContentRules", "RuleLimited" ) : SW_LOCALIZED_MESSAGE( "ContentRules", "Rule" );
-            label.addText( "category", rule._category.c_str() ).addKey( "name", rule._name.empty() ? rule._id.c_str() : rule._name.c_str() );
+            label.addKey( "category", rule._category.c_str() ).addKey( "name", rule._name.empty() ? rule._id.c_str() : rule._name.c_str() );
             if ( choice < rule._choiceList.size() )
-                label.addText( "value", string_view( rule._choiceList[choice] ) );
+                label.addKey( "value", rule._choiceList[choice] );
             else
                 label.addInteger( "value", value );
             if ( bLimited )

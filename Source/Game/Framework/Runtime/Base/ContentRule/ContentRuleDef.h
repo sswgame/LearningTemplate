@@ -38,8 +38,8 @@ namespace sw
         hashed_string _id{};
         PROPERTY( Meta = "Localizable" )
         string _name{}; ///< 화면 글(비면 id)
-        PROPERTY()
-        hashed_string _category{}; ///< 화면의 묶음 이름
+        PROPERTY( Meta = "Localizable" )
+        hashed_string _category{}; ///< 화면의 묶음 이름(화면 글)
         PROPERTY()
         int32 _minValue{ 0 };
         PROPERTY()

@@ -137,6 +137,22 @@
 				<item>Rule</item>
 			</elements>
 		</rule>
+		<rule files=".contentrules.xml" attribute="category" type="Text" context="Content rule category">
+			<elements>
+				<item>Rule</item>
+			</elements>
+		</rule>
+		<rule files=".contentrules.xml" attribute="choiceList" type="TextList" context="Content rule choice">
+			<elements>
+				<item>Rule</item>
+			</elements>
+		</rule>
+		<!-- 갈림길 판의 선택지는 방 종류다 — 종류 글이 곧 원문이다(`ActionRogueRun::describeChoices`) -->
+		<rule files=".actionplatformer.xml" attribute="type" type="Text" context="Room type">
+			<elements>
+				<item>Room</item>
+			</elements>
+		</rule>
 		<rule files=".creatures.xml" attribute="name" type="Text" context="Creature life name">
 			<elements>
 				<item>Habitat</item>
@@ -310,8 +326,7 @@
 				<item>Tier</item>
 			</elements>
 		</rule>
-		<!-- 번역하지 않는 값(조건식 · 이름 목록 · 고유 명사) — 글 추정 경고만 끈다.
-		     shortcut: contentrules 의 choiceList 는 쉼표로 이은 화면 글인데 규칙이 낱말로 나누지 못해 모으지 않는다, 규칙에 목록 나누기가 생기면 Text 로 옮긴다. -->
+		<!-- 번역하지 않는 값(조건식 · 이름 목록 · 고유 명사) — 글 추정 경고만 끈다. -->
 		<rule files=".bt.xml" attribute="test" type="NotText">
 			<elements>
 				<item>Condition</item>
@@ -320,11 +335,6 @@
 		<rule files=".chart.xml" attribute="artist" type="NotText">
 			<elements>
 				<item>Chart</item>
-			</elements>
-		</rule>
-		<rule files=".contentrules.xml" attribute="choiceList" type="NotText">
-			<elements>
-				<item>Rule</item>
 			</elements>
 		</rule>
 		<rule files=".mechs.xml" attribute="modifier" type="NotText">
