@@ -5,7 +5,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Dev/Game/Network/NetSimulation/NetSimulationHarness.h"
+#include "Dev/Game/Base/Network/NetSimulationHarness.h"
 
 #include "Engine/Gameplay/Time/RewindComponent.h"
 #include "Engine/Gameplay/Time/TimeClockComponent.h"

@@ -6,7 +6,7 @@
  */
 #include "pch.h"
 
-#include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Modifiers/LatticeModifier.h"
+#include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Modifier/LatticeModifier.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"

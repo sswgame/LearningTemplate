@@ -5,7 +5,7 @@
 #include "Engine/Data/Serialization/Layout/ReplicatedLayout.h"
 
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Movement/ScopedMovingPlatformPose.h"
-#include "Game/Samples/Hub/Net/HubPawnReplicationComponent.h"
+#include "Game/Samples/Hub/Network/HubPawnReplicationComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
 

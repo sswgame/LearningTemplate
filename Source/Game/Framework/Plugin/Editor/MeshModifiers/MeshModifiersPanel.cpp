@@ -25,8 +25,8 @@
 #include "Engine/Text/Localization/LocalizedText.h"
 
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/MeshModifierEditorSubsystem.h"
-#include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Modifiers/GroupModifier.h"
-#include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Modifiers/LatticeModifier.h"
+#include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Modifier/GroupModifier.h"
+#include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Modifier/LatticeModifier.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierParamUtil.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
 

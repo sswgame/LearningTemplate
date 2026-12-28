@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Game/Samples/Hub/Net/IHubServer.h"
+#include "Game/Samples/Hub/Network/IHubServer.h"
 
 #include "Core/Serialization/BitWriter.h"
 

@@ -18,7 +18,7 @@
 #include "Engine/Network/Session/NetMessageBodyCodec.h"
 
 #include "Game/Framework/Runtime/Online/Moderation/VoteKickState.h"
-#include "Game/Samples/Hub/Net/HubNetMessageRange.h"
+#include "Game/Samples/Hub/Network/HubNetMessageRange.h"
 
 #include "Foundation/Network/Message/NetMessageWriter.h"
 #include "Foundation/Reflection/ReflectionMacros.h"

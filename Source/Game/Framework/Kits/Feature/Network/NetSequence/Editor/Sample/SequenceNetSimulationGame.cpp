@@ -7,7 +7,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchValue.h"
-#include "Dev/Game/Network/NetSimulation/NetSimulationGameRegistry.h"
+#include "Dev/Game/Base/Network/NetSimulationGameRegistry.h"
 
 #include "Engine/Gameplay/Behavior/FlagRegistry.h"
 #include "Engine/Gameplay/Sequencer/SequenceAsset.h"

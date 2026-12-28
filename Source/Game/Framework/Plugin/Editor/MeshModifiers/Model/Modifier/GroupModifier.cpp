@@ -4,7 +4,7 @@
  */
 #include "pch.h"
 
-#include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Modifiers/GroupModifier.h"
+#include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Modifier/GroupModifier.h"
 
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
 #include "Engine/Data/Serialization/JSON/JSONFields.h"

@@ -38,9 +38,9 @@
 #include "Game/Framework/Runtime/Character/Movement/CharacterMovementComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Movement/ScopedMovingPlatformPose.h"
 #include "Game/Framework/Runtime/Gameplay/Vehicle/MountMovementComponent.h"
-#include "Game/Samples/Hub/Net/HubNetIDs.h"
-#include "Game/Samples/Hub/Net/HubPawnNetSession.h"
-#include "Game/Samples/Hub/Net/IHubServer.h"
+#include "Game/Samples/Hub/Network/HubNetIDs.h"
+#include "Game/Samples/Hub/Network/HubPawnNetSession.h"
+#include "Game/Samples/Hub/Network/IHubServer.h"
 
 #include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"

@@ -3,7 +3,7 @@
 
 #include "Core/String/Name/hashed_string.h"
 
-#include "Dev/Game/Network/NetSimulation/NetSimulationHarness.h"
+#include "Dev/Game/Base/Network/NetSimulationHarness.h"
 
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/Component/TagContainer.h"

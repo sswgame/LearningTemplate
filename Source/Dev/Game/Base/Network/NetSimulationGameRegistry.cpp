@@ -1,10 +1,10 @@
 #include "pch.h"
 
-#include "Dev/Game/Network/NetSimulation/NetSimulationGameRegistry.h"
+#include "Dev/Game/Base/Network/NetSimulationGameRegistry.h"
 
 #include "Core/Registry/RegistrationList.h"
 
-#include "Dev/Game/Network/NetSimulation/NetSimulationHarness.h"
+#include "Dev/Game/Base/Network/NetSimulationHarness.h"
 
 namespace sw
 {

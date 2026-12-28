@@ -4,7 +4,7 @@
  */
 #include "pch.h"
 
-#include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Modifiers/WorldWarpModifier.h"
+#include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Modifier/WorldWarpModifier.h"
 
 #include "Core/Log/Logger.h"
 #include "Core/Path/AbsolutePath.h"

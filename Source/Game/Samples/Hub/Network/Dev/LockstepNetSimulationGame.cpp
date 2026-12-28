@@ -15,8 +15,8 @@
 #include "Core/Memory/Memory.h"
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchValue.h"
-#include "Dev/Game/Network/NetSimulation/NetSimulationGameRegistry.h"
-#include "Dev/Game/Network/NetSimulation/NetSimulationHarness.h"
+#include "Dev/Game/Base/Network/NetSimulationGameRegistry.h"
+#include "Dev/Game/Base/Network/NetSimulationHarness.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetLockstep/LockstepSession.h"
 

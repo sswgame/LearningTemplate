@@ -18,13 +18,13 @@
 #include "Core/Memory/Memory.h"
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchValue.h"
-#include "Dev/Game/Network/NetSimulation/NetSimulationGameRegistry.h"
-#include "Dev/Game/Network/NetSimulation/NetSimulationHarness.h"
+#include "Dev/Game/Base/Network/NetSimulationGameRegistry.h"
+#include "Dev/Game/Base/Network/NetSimulationHarness.h"
 
 #include "Engine/World/Scene/Streaming/StreamingCellGrid.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetMMO/MMOReplicator.h"
-#include "Game/Samples/Hub/Net/HubNetIDs.h"
+#include "Game/Samples/Hub/Network/HubNetIDs.h"
 
 namespace sw
 {

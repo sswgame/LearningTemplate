@@ -5,7 +5,7 @@
 
 #include "Engine/Data/Serialization/Layout/ReplicatedLayout.h"
 
-#include "Game/Samples/Hub/Net/IHubServer.h"
+#include "Game/Samples/Hub/Network/IHubServer.h"
 
 #include "Framework/TestCaseRegistration.h"
 

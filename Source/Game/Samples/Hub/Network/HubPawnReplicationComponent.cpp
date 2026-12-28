@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Game/Samples/Hub/Net/HubPawnReplicationComponent.h"
+#include "Game/Samples/Hub/Network/HubPawnReplicationComponent.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
