@@ -278,7 +278,7 @@ SW_TEST_CASE( DataTableViewModelTest, LocalizationEditsUndoPerRecord )
     SW_EXPECT_TRUE( sheet._records[0]._translations[0] == "새 글" );
     vector<LocalizationCultureProgress> progressList;
     model.collectCultureProgress( progressList );
-    SW_EXPECT_EQUAL( 2u, progressList[0]._currentCount );
+    SW_EXPECT_EQUAL( 2u, progressList[0]._stateCounts[TranslationState::Current] );
 
     model.reloadLocalization(); // 다시 읽으면 단계가 가리키던 표가 없다
     SW_EXPECT_EQUAL( size_t{ 0 }, stack.getCommandCount() );
@@ -478,7 +478,7 @@ SW_TEST_CASE( DataTableViewModelTest, ConfirmOnlyTouchesStaleAndReview )
     SW_EXPECT_TRUE( sheet._records[0]._states[0] == TranslationState::Current );
     vector<LocalizationCultureProgress> progressList;
     model.collectCultureProgress( progressList );
-    SW_EXPECT_EQUAL( uint32{ 1 }, progressList[0]._currentCount );
+    SW_EXPECT_EQUAL( uint32{ 1 }, progressList[0]._stateCounts[TranslationState::Current] );
 }
 
 // 결함: 원문이 바뀐 뒤 번역이 그대로 맞아도 낡음 표시를 걷을 길이 없었다(글이 같으면 저장이 해시를 건드리지 않았다).

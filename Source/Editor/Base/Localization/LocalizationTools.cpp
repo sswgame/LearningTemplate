@@ -361,33 +361,7 @@ namespace sw
                     const TranslationEntry* pEntry = translation.findEntry( key );
                     if ( pEntry != nullptr )
                         validateTranslation( culture, key, *pSource, *pEntry, inoutReport );
-                    switch ( translation.computeState( key, pSource ) )
-                    {
-                        case TranslationState::Current:
-                        {
-                            ++inoutCultureReport._currentCount;
-                            break;
-                        }
-                        case TranslationState::Stale:
-                        {
-                            ++inoutCultureReport._staleCount;
-                            break;
-                        }
-                        case TranslationState::Review:
-                        {
-                            ++inoutCultureReport._reviewCount;
-                            break;
-                        }
-                        case TranslationState::Missing:
-                        {
-                            ++inoutCultureReport._missingCount;
-                            break;
-                        }
-                        case TranslationState::Orphan:
-                        {
-                            break;
-                        }
-                    }
+                    ++inoutCultureReport._stateCounts[translation.computeState( key, pSource )];
                 }
             }
 
@@ -503,7 +477,7 @@ namespace sw
                     entry._translatorComment = pTranslation->_translatorComment;
                     ++outResult._translatedCount;
                     const TranslationState state = translation.computeState( key, pSource );
-                    entry._bFuzzy                = state == TranslationState::Review || state == TranslationState::Stale;
+                    entry._bFuzzy                = TranslationTable::needsConfirmation( state );
                     outResult._fuzzyCount += entry._bFuzzy ? 1u : 0u;
                     if ( state == TranslationState::Stale )
                     {
@@ -904,7 +878,7 @@ namespace sw
         for ( const LocalizationCultureReport& culture : result._cultures )
         {
             details.appendFormat( "\n  %#: %# current, %# stale, %# review, %# missing, %# orphan removed, %# exact + %# fuzzy from translation memory", culture._culture,
-                                  culture._currentCount, culture._staleCount, culture._reviewCount, culture._missingCount, culture._orphanCount, culture._prefilledExact,
+                                  culture._stateCounts[TranslationState::Current], culture._stateCounts[TranslationState::Stale], culture._stateCounts[TranslationState::Review], culture._stateCounts[TranslationState::Missing], culture._orphanCount, culture._prefilledExact,
                                   culture._prefilledFuzzy );
         }
         if ( details.size() > 0 )
@@ -937,7 +911,7 @@ namespace sw
             if ( bIncompleteStaged == false )
                 continue;
             SW_LOG_ERROR_ID( "LocalizationTools.ProjectCultureMissingStale", "[CheckText] project '%#' culture '%#': %# missing, %# stale, %# review - translate them (or --export-po / --import-po)", result._projectName.c_str(),
-                             culture._culture.c_str(), culture._missingCount, culture._staleCount, culture._reviewCount );
+                             culture._culture.c_str(), culture._stateCounts[TranslationState::Missing], culture._stateCounts[TranslationState::Stale], culture._stateCounts[TranslationState::Review] );
             bClean = false;
         }
         return bClean;
