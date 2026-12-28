@@ -54,8 +54,7 @@ namespace sw
         , _bRealtime{ SW_FALSE }
         , _probeData{}
         , _pRealtimeVoxelScene{}
-        , _realtimeVoxelSetGeneration{ 0 }
-        , _realtimeVoxelChangeGeneration{ 0 }
+        , _realtimeVoxelVersion{}
         , _realtimeVoxelBounds{}
         , _realtimeVoxelCellSize{ 0.0f }
     {
@@ -73,24 +72,22 @@ namespace sw
         return AABB::fromCenterHalfSize( getWorldPosition(), _volume._halfExtents + float3{ margin, margin, margin } );
     }
 
-    shared_ptr<const SceneVoxelizeInput> LightProbeVolumeComponent::findRealtimeVoxelScene( uint64& outPrimitiveSetGeneration, uint64& outMeshChangeGeneration ) const
+    shared_ptr<const SceneVoxelizeInput> LightProbeVolumeComponent::findRealtimeVoxelScene( RealtimeVoxelSceneVersion& outVersion ) const
     {
         const AABB bounds = computeRealtimeVoxelBounds();
         // 상자(볼륨을 옮기거나 키웠다) · 칸 크기가 그대로여야 캐시를 쓸 수 있다. 프리미티브 집합은 부르는 쪽이 세대로 따진다(바뀐 칸만 다시 칠한다).
-        const bool bSameBounds    = _realtimeVoxelBounds._min == bounds._min && _realtimeVoxelBounds._max == bounds._max;
-        const bool bUsable        = _pRealtimeVoxelScene != nullptr && bSameBounds && MathUtil::isNearlyEqual( _realtimeVoxelCellSize, _voxelSize );
-        outPrimitiveSetGeneration = _realtimeVoxelSetGeneration;
-        outMeshChangeGeneration   = _realtimeVoxelChangeGeneration;
+        const bool bSameBounds = _realtimeVoxelBounds._min == bounds._min && _realtimeVoxelBounds._max == bounds._max;
+        const bool bUsable     = _pRealtimeVoxelScene != nullptr && bSameBounds && MathUtil::isNearlyEqual( _realtimeVoxelCellSize, _voxelSize );
+        outVersion             = _realtimeVoxelVersion;
         return bUsable ? _pRealtimeVoxelScene : nullptr;
     }
 
-    void LightProbeVolumeComponent::setRealtimeVoxelScene( shared_ptr<const SceneVoxelizeInput> scene, uint64 primitiveSetGeneration, uint64 meshChangeGeneration ) const
+    void LightProbeVolumeComponent::setRealtimeVoxelScene( shared_ptr<const SceneVoxelizeInput> scene, const RealtimeVoxelSceneVersion& version ) const
     {
-        _pRealtimeVoxelScene           = std::move( scene );
-        _realtimeVoxelSetGeneration    = primitiveSetGeneration;
-        _realtimeVoxelChangeGeneration = meshChangeGeneration;
-        _realtimeVoxelBounds           = computeRealtimeVoxelBounds();
-        _realtimeVoxelCellSize         = _voxelSize;
+        _pRealtimeVoxelScene   = std::move( scene );
+        _realtimeVoxelVersion  = version;
+        _realtimeVoxelBounds   = computeRealtimeVoxelBounds();
+        _realtimeVoxelCellSize = _voxelSize;
     }
 
     bool LightProbeVolumeComponent::tryComputeStreamingBounds( AABB& outBox ) const

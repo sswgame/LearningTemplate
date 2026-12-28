@@ -3045,7 +3045,7 @@
     "kMemorySheetCount": "kEnumCount<MemorySheetType> — 열거 개수는 끝 열거자 Count 하나로 센다",
     "RHIDeviceFeatureRule": "RHIDeviceFeatureTable::kRequiredMask · getEnumName — 기능 표 줄을 열거자 Count · 필수 마스크로 바꿨다",
     "RHIConstantBufferWriteLog": "RHIContractValidator::recordConstantBufferWrite — 주인 하나짜리 기록 형식을 검증기 멤버로 합쳤다",
-    "packRawDataIntoBuffer": "MaterialPacking::packValueIntoBuffer · Material::packTextureIntoBuffer — 부르는 곳 없는 날 바이트 쓰기를 지웠다",
+    "packRawDataIntoBuffer": "MaterialPacking::packValueIntoBuffer · packTextureIndexIntoBuffer — 부르는 곳 없는 날 바이트 쓰기를 지웠다",
     "validateParametersWithReflection": "MaterialInstance::dropShapeMismatchedOverrides — 부모 프로퍼티(리플렉션으로 맞춘 목록)로 덮어쓰기를 본다",
     "PropertyTypeDesc": "MaterialPackingInternal::kTypeRows · kPropertyTypeAliases — 종류 이름 · 크기는 종류 표 한 벌이다",
     "getMaterialCacheStats": "MaterialCache::getCacheStats — 캐시 통계는 멤버 창구 하나로 읽는다",
@@ -12422,6 +12422,9 @@
     "_taskStage": "_taskGroup — 태스크 그룹은 TaskGroup 이다 — Stage 는 틱 · 셰이더 · 기동 단계의 낱말(2026-12-29)",
     "_vertexAnimationStage": "_vertexAnimationTaskGroup — 태스크 그룹은 TaskGroup 이다 — Stage 는 틱 · 셰이더 · 기동 단계의 낱말(2026-12-29)",
     "_writeStage": "_writeTaskGroup — 태스크 그룹은 TaskGroup 이다 — Stage 는 틱 · 셰이더 · 기동 단계의 낱말(2026-12-29)",
+    "packTextureIntoBuffer": "MaterialPacking::packTextureIndexIntoBuffer — 텍스처 칸 쓰기를 패커로 옮기며 텍스처 칸이 아니면 쓰지 않는다",
+    "kNoWaveOperationsDefine": "shaderslot::kNoWaveOperationsMacro — 웨이브 없는 변형의 매크로 이름은 셰이더 컴파일러와 함께 쓰는 한 곳에 둔다",
+    "RenderStreamingCounters": "TextureStreamingCounters — 텍스처 스트리밍 카운터 읽기를 HUD 와 렌더 디버거가 함께 쓴다",
     "~": "끝 표지 —이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

@@ -30,6 +30,7 @@ namespace sw
         static const ProfileKey kGPUFrame;
         static const ProfileKey kDrawIndirectCalls;
         static const ProfileKey kDrawGPUBatchCount;
+        static const ProfileKey kGraphTransitions;
         static const ProfileKey kCanvasQuads;
         static const ProfileKey kTextureStreamingTextures;
         static const ProfileKey kTextureStreamingBelowWanted;
@@ -50,6 +51,7 @@ namespace sw
     inline constexpr ProfileKey ProfileKey::kGPUFrame{ "GPU.Frame" };
     inline constexpr ProfileKey ProfileKey::kDrawIndirectCalls{ "RT.Draw.indirectCalls" };
     inline constexpr ProfileKey ProfileKey::kDrawGPUBatchCount{ "RT.Draw.gpuBatchCount" };
+    inline constexpr ProfileKey ProfileKey::kGraphTransitions{ "RT.Graph.transitions" };
     inline constexpr ProfileKey ProfileKey::kCanvasQuads{ "UI.CanvasQuads" };
     inline constexpr ProfileKey ProfileKey::kTextureStreamingTextures{ "RT.TextureStreaming.textures" };
     inline constexpr ProfileKey ProfileKey::kTextureStreamingBelowWanted{ "RT.TextureStreaming.belowWanted" };

@@ -449,7 +449,7 @@ namespace sw
         // 다음 프레임의 깊이 히스토리가 이번 프레임의 장면 깊이와 짝이 되도록 뷰-투영을 적는다.
         _framePassRecorder.rememberDepthHistoryViews();
         // 그래프가 낸 전이 수 — 손 전이를 그래프로 옮기는 단계(렌더 그래프 접근 핸들 ②)마다 이 수가 늘지 않아야 한다.
-        SW_PROFILE_COUNT( "RT.Graph.transitions", _graphTransitionCount );
+        SW_PROFILE_COUNT( ProfileKey::kGraphTransitions.c_str(), _graphTransitionCount );
         return bOk;
     }
 

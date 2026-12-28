@@ -11,6 +11,8 @@
 #include "Engine/Rendering/Graphics/Material/Material.h"
 #include "Engine/Rendering/Graphics/Material/MaterialInstance.h"
 #include "Engine/Rendering/Graphics/Material/MaterialPacking.h"
+#include "Engine/Rendering/Graphics/Material/MaterialRenderProxy.h"
+#include "Engine/Rendering/Graphics/Material/MaterialRenderVersion.h"
 #include "Engine/Rendering/Graphics/Material/MaterialStandardProperty.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
@@ -43,24 +45,39 @@ namespace sw
              * @brief 메시 머티리얼의 자체 발광 복사휘도입니다 — 프로퍼티 `_emissiveColor`(rgb) × `_emissiveStrength`(있으면). `_emissiveColor` 가 없으면 발광하지 않는 머티리얼이다(0).
              * @details 머티리얼 셰이더의 발광 훅(`computeMaterialEmissive`)은 GPU 코드라 CPU 가 돌릴 수 없다 — 같은 이름의 프로퍼티를 읽는다(텍스처 발광은 색 값만 본다).
              *          글을 다시 읽지 않고 GPU 에 올리는 패킹 바이트를 읽는다(sRGB 풀기 · 알파 · Range 자르기가 화면과 같다). 읽지 못한 글은 패커가 오류로 남기고 0 이다.
+             *          인스턴스가 있으면 렌더러처럼 그 부모의 배치와 인스턴스의 사본을 읽는다. 발광을 덮어쓰지 않은 인스턴스는 부모 바이트와 같은 값이라 사본을 만들지 않는다.
              */
             static float3 computeEmission( const MeshComponent& component, Material* pSceneDefault )
             {
-                const Material* pMaterial = resolveMaterial( component, pSceneDefault );
-                if ( pMaterial == nullptr )
+                MaterialInstance* const pInstance    = component.getRawMaterialInstance();
+                const bool              bHasParent   = pInstance != nullptr && pInstance->getParent() != nullptr;
+                const Material* const   pMaterial    = bHasParent ? pInstance->getParent() : resolveMaterial( component, pSceneDefault );
+                const hashed_string     colorName    = kMaterialStandardProperties._emissiveColor.makeName();
+                const hashed_string     strengthName = kMaterialStandardProperties._emissiveStrength.makeName();
+                if ( pMaterial == nullptr || pMaterial->findProperty( colorName ) == nullptr )
                     return float3{};
-                const hashed_string     colorName = kMaterialStandardProperties._emissiveColor.makeName();
-                const MaterialProperty* pColor    = pMaterial->findProperty( colorName );
-                if ( pColor == nullptr || MaterialPacking::getFloatComponentCount( pColor->_type ) < 3 )
+                const bool                  bOverridden = bHasParent && ( pInstance->isParameterOverridden( colorName ) || pInstance->isParameterOverridden( strengthName ) );
+                const MaterialRenderBinding binding     = bOverridden ? pInstance->getRenderBinding( MaterialRenderInputs::capture() ) : MaterialRenderBinding{};
+                const vector<uint8>&        bytes       = binding._data != nullptr ? binding._data->_bytes : pMaterial->getBuffer();
+                float32                     colors[3]{};
+                float32                     strength = 1.0f; // 없는 칸이면 1 그대로다
+                if ( tryReadPackedFloats( *pMaterial, bytes, colorName, colors, 3u ) == false )
                     return float3{};
-                float32           colors[3]{};
-                const void* const pColorData = pMaterial->getParameterData( colorName, sizeof( colors ) );
-                if ( pColorData == nullptr )
-                    return float3{};
-                Memory::copy( colors, pColorData, sizeof( colors ) );
-                float32 strength = 1.0f;
-                pMaterial->getScalarParameter( kMaterialStandardProperties._emissiveStrength.makeName(), strength ); // 없는 칸이면 1 그대로다
+                (void)tryReadPackedFloats( *pMaterial, bytes, strengthName, &strength, 1u );
                 return float3{ colors[0], colors[1], colors[2] } * strength;
+            }
+
+            /** @brief @p material 의 배치로 패킹한 @p bytes 에서 실수 칸 @p name 의 앞 @p count 성분을 읽습니다. 칸이 없거나 성분이 모자라면 @p pOutValues 를 그대로 두고 false 입니다. */
+            [[nodiscard]] static bool tryReadPackedFloats( const Material& material, const vector<uint8>& bytes, const hashed_string& name, float32* pOutValues, uint32 count )
+            {
+                const MaterialProperty* const pProp    = material.findProperty( name );
+                const size_t                  byteSize = count * sizeof( float32 );
+                if ( pProp == nullptr || MaterialPacking::getFloatComponentCount( pProp->_type ) < count )
+                    return false;
+                if ( pProp->_offset + byteSize > bytes.size() )
+                    return false;
+                Memory::copy( pOutValues, bytes.data() + pProp->_offset, byteSize );
+                return true;
             }
 
             /** @brief 레지스트리 칸 하나를 지금 값으로 모읍니다. 격자에 칠할 가리개가 아니면(빈 칸 · 가리개 아님 · 격자 밖 · 그릴 구간 없음) 빈 원천입니다. */
@@ -243,6 +260,32 @@ namespace sw
         if ( bEmissionChanged )
             inoutScene.rebuildEmissionPalette();
         return bStaticChanged || bMovingChanged;
+    }
+
+    void SceneVoxelizer::appendMaterialChangeSlots( const PrimitiveRegistry& primitives, Material* pSceneDefault, const vector<const void*>* pChangedOwners, vector<uint32>& inoutSlots )
+    {
+        // shortcut: 메시 칸을 한 번 훑는다(포인터 비교 몇 번). 머티리얼 값이 프레임마다 바뀌는 큰 장면에서 드러나면 머티리얼 → 칸 역참조를 둔다.
+        const hashed_string           colorName     = kMaterialStandardProperties._emissiveColor.makeName();
+        const vector<MeshComponent*>& primitiveList = primitives.getAll();
+        const uint32                  slotCount     = static_cast<uint32>( primitiveList.size() );
+        const auto                    isChanged     = [pChangedOwners]( const void* pOwner )
+        { return pOwner != nullptr && std::binary_search( pChangedOwners->begin(), pChangedOwners->end(), pOwner ); };
+        for ( uint32 slot = 0; slot < slotCount; ++slot )
+        {
+            const MeshComponent* const pMesh = primitiveList[slot];
+            if ( pMesh == nullptr )
+                continue;
+            const MaterialInstance* const pInstance = pMesh->getRawMaterialInstance();
+            const Material* const         pParent   = pInstance != nullptr ? pInstance->getParent() : nullptr;
+            const Material* const         pMaterial = SceneVoxelizerInternal::resolveMaterial( *pMesh, pSceneDefault );
+            bool                          bAffected = false;
+            if ( pChangedOwners != nullptr )
+                bAffected = isChanged( pMaterial ) || isChanged( pInstance ) || isChanged( pParent );
+            else
+                bAffected = ( pMaterial != nullptr && pMaterial->findProperty( colorName ) != nullptr ) || ( pParent != nullptr && pParent->findProperty( colorName ) != nullptr );
+            if ( bAffected )
+                inoutSlots.push_back( slot );
+        }
     }
 
     void SceneVoxelizer::collectDirtyRanges( const SceneVoxelizeInput& painted, const SceneVoxelizeInput& scene, vector<SceneVoxelGrid::CellRange>& outRanges )

@@ -11,7 +11,11 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
+#include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
+#include "Engine/Rendering/Graphics/Material/MaterialCache.h"
+#include "Engine/Rendering/Graphics/Material/MaterialChangeLog.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Rendering/Graphics/RHI/Transfer/RHIUploadPhase.h"
 #include "Engine/Rendering/Renderer/Lighting/FrameShadowData.h"
@@ -111,27 +115,54 @@ namespace sw
                 return element;
             }
 
+            /** @brief 머티리얼 렌더 값의 변경 기록입니다. 엔진 서비스가 없으면 nullptr 입니다(그때는 값 변경을 적는 쪽도 없다). */
+            static const MaterialChangeLog* findMaterialValueLog()
+            {
+                MaterialCache* const pCache = AssetManager::findAssetCache<MaterialCache>( engine::findSubsystem<AssetManager>() );
+                return pCache != nullptr ? &pCache->getRenderValueLog() : nullptr;
+            }
+
+            /** @brief 복셀 장면이 따라야 할 지금 세대 묶음입니다. 모으기 전에 읽는다 — 모으는 중에 오른 값은 다음 프레임이 다시 본다. */
+            static RealtimeVoxelSceneVersion captureVoxelSceneVersion( const PrimitiveRegistry& primitives )
+            {
+                const MaterialChangeLog* const pValueLog = findMaterialValueLog();
+                return RealtimeVoxelSceneVersion{ primitives.getSetGeneration(), primitives.getMeshChangeGeneration(), pValueLog != nullptr ? pValueLog->getGeneration() : 0u };
+            }
+
             /**
-             * @brief 프리미티브가 드나들거나 움직인 뒤의 복셀 장면입니다 — 그 사이 바뀐 메시 칸만 다시 모으고(`SceneVoxelizer::updateScene`), 기록이 모자라면 다시 만듭니다.
+             * @brief 프리미티브가 드나들거나 움직이거나 발광 값이 바뀐 뒤의 복셀 장면입니다 — 그 사이 바뀐 메시 칸만 다시 모으고(`SceneVoxelizer::updateScene`), 기록이 모자라면 다시 만듭니다.
              * @details 움직인 칸은 GPUScene 빌더가 지난 프레임에 가져간 더티다(빛을 빌더보다 먼저 모은다). 격자는 한 프레임 늦게 따라간다. 가리개가 아니거나 격자 밖인 칸의 변화(움직이는 투사체 스폰 · 소멸, 반투명, 먼 곳)는 장면을 그대로 둔다 — 같은 포인터라 GPU 가 다시 칠하지도 않는다.
              *          모은 것이 바뀌면 사본을 고쳐 새 포인터로 넣는다(지난 장면은 렌더 스레드가 칠한 장면으로 들고 있다).
+             *          머티리얼 값은 메시 칸의 기록에 남지 않아 머티리얼 쪽 기록으로 칸을 찾는다. 발광 목록이 달라지면 GPU 가 격자 전체를 다시 칠한다.
              */
             static shared_ptr<const SceneVoxelizeInput> refreshVoxelScene( shared_ptr<const SceneVoxelizeInput> pCached, const PrimitiveRegistry& primitives, Material* pSceneDefault,
-                                                                           const LightProbeVolumeComponent& volume, uint64 cacheChangeGeneration, vector<uint32>& changedSlots )
+                                                                           const LightProbeVolumeComponent& volume, const RealtimeVoxelSceneVersion& cachedVersion,
+                                                                           const RealtimeVoxelSceneVersion& version, LightProbeElementBuilder& inoutProbeElement )
             {
-                const uint64 generation       = primitives.getSetGeneration();
-                const uint64 changeGeneration = primitives.getMeshChangeGeneration();
+                vector<uint32>& changedSlots = inoutProbeElement.getMutableMeshChangeScratch();
                 changedSlots.clear();
-                if ( primitives.collectMeshChanges( cacheChangeGeneration, changedSlots ) == false )
+                if ( primitives.collectMeshChanges( cachedVersion._meshChangeGeneration, changedSlots ) == false )
                 {
                     shared_ptr<const SceneVoxelizeInput> pRebuilt = make_shared<SceneVoxelizeInput>( SceneVoxelizer::makeScene( primitives, pSceneDefault, volume.computeRealtimeVoxelBounds(), volume.getVoxelSize() ) );
-                    volume.setRealtimeVoxelScene( pRebuilt, generation, changeGeneration );
+                    volume.setRealtimeVoxelScene( pRebuilt, version );
                     return pRebuilt;
+                }
+                if ( cachedVersion._materialValueGeneration != version._materialValueGeneration )
+                {
+                    const MaterialChangeLog* const pValueLog     = findMaterialValueLog();
+                    vector<const void*>&           changedOwners = inoutProbeElement.getMutableChangedOwnerScratch();
+                    const bool                     bOwnersKnown  = pValueLog != nullptr && pValueLog->collectChangedOwners( cachedVersion._materialValueGeneration, version._materialValueGeneration, changedOwners );
+                    SceneVoxelizer::appendMaterialChangeSlots( primitives, pSceneDefault, bOwnersKnown ? &changedOwners : nullptr, changedSlots );
+                }
+                if ( changedSlots.empty() )
+                {
+                    volume.setRealtimeVoxelScene( pCached, version );
+                    return pCached;
                 }
                 SceneVoxelizeInput updated = *pCached; // 정적 층은 나눠 든다 — 움직이는 목록만 베낀다
                 if ( SceneVoxelizer::updateScene( updated, primitives, pSceneDefault, changedSlots ) )
                     pCached = make_shared<SceneVoxelizeInput>( std::move( updated ) );
-                volume.setRealtimeVoxelScene( pCached, generation, changeGeneration );
+                volume.setRealtimeVoxelScene( pCached, version );
                 return pCached;
             }
 
@@ -141,18 +172,21 @@ namespace sw
             static void appendRealtimeVolume( const Scene& scene, const GameObjectManager& manager, const LightProbeVolumeComponent& volume, vector<GPULight>& inoutList, LightProbeElementBuilder& inoutProbeElement,
                                               vector<RealtimeProbeRequest>& inoutRequests )
             {
-                const PrimitiveRegistry&             primitives            = manager.getPrimitiveRegistry();
-                uint64                               cacheGeneration       = 0;
-                uint64                               cacheChangeGeneration = 0;
-                shared_ptr<const SceneVoxelizeInput> pVoxelScene           = volume.findRealtimeVoxelScene( cacheGeneration, cacheChangeGeneration );
+                const PrimitiveRegistry&             primitives = manager.getPrimitiveRegistry();
+                RealtimeVoxelSceneVersion            version    = captureVoxelSceneVersion( primitives );
+                RealtimeVoxelSceneVersion            cachedVersion{};
+                shared_ptr<const SceneVoxelizeInput> pVoxelScene = volume.findRealtimeVoxelScene( cachedVersion );
+                // 발광을 보지 않는 볼륨은 머티리얼 값을 따라가지 않는다. 세대를 옛것으로 두어, 배율을 켜면 그때 밀린 변경을 모두 본다.
+                if ( pVoxelScene != nullptr && volume.getRealtimeEmissiveIntensity() <= 0.0f )
+                    version._materialValueGeneration = cachedVersion._materialValueGeneration;
                 if ( pVoxelScene == nullptr )
                 {
                     pVoxelScene = make_shared<SceneVoxelizeInput>( SceneVoxelizer::makeScene( primitives, scene.getMaterial(), volume.computeRealtimeVoxelBounds(), volume.getVoxelSize() ) );
-                    volume.setRealtimeVoxelScene( pVoxelScene, primitives.getSetGeneration(), primitives.getMeshChangeGeneration() );
+                    volume.setRealtimeVoxelScene( pVoxelScene, version );
                 }
-                else if ( cacheGeneration != primitives.getSetGeneration() || cacheChangeGeneration != primitives.getMeshChangeGeneration() )
+                else if ( ( cachedVersion == version ) == false )
                 {
-                    pVoxelScene = refreshVoxelScene( std::move( pVoxelScene ), primitives, scene.getMaterial(), volume, cacheChangeGeneration, inoutProbeElement.getMutableMeshChangeScratch() );
+                    pVoxelScene = refreshVoxelScene( std::move( pVoxelScene ), primitives, scene.getMaterial(), volume, cachedVersion, version, inoutProbeElement );
                 }
                 if ( pVoxelScene->_grid.isEmpty() )
                     return; // 상자가 유효하지 않다 — 갱신할 장면이 없다

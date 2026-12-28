@@ -22,6 +22,20 @@ namespace sw
 {
     struct SceneVoxelizeInput;
 
+    /** @brief 실시간 볼륨의 복셀 장면을 모은 때의 세대 묶음입니다. 하나라도 지금과 다르면 그 사이 바뀐 메시 칸을 다시 모은다. */
+    struct RealtimeVoxelSceneVersion
+    {
+        uint64 _primitiveSetGeneration{ 0 };  ///< `PrimitiveRegistry::getSetGeneration`
+        uint64 _meshChangeGeneration{ 0 };    ///< `PrimitiveRegistry::getMeshChangeGeneration`
+        uint64 _materialValueGeneration{ 0 }; ///< `MaterialCache::getRenderValueLog` 의 세대(머티리얼 캐시가 없으면 0)
+
+        bool operator==( const RealtimeVoxelSceneVersion& other ) const
+        {
+            return _primitiveSetGeneration == other._primitiveSetGeneration && _meshChangeGeneration == other._meshChangeGeneration &&
+                   _materialValueGeneration == other._materialValueGeneration;
+        }
+    };
+
     /**
      * @class LightProbeVolumeComponent
      * @brief 축 정렬 상자(모양 `_volume`, 중심은 이 컴포넌트의 월드 위치) 안의 균일 프로브 격자입니다. 유니티 Adaptive Probe Volume, 언리얼 Volumetric Lightmap 의 자리입니다.
@@ -87,13 +101,13 @@ namespace sw
          */
         AABB computeRealtimeVoxelBounds() const;
         /**
-         * @brief 지금 상자 · 칸 크기에 맞는 복셀 격자 캐시와 그것을 만들 때의 프리미티브 집합 세대 · 메시 변경 세대를 돌려줍니다. 없거나 상자 · 칸 크기가 바뀌었으면 nullptr 입니다.
-         * @details 세대가 지금과 다르면 부르는 쪽이 그 사이 드나들거나 움직인 메시 칸만 다시 모으거나(`SceneVoxelizer::updateScene`) 다시 만들어 `setRealtimeVoxelScene` 로 넣는다.
+         * @brief 지금 상자 · 칸 크기에 맞는 복셀 격자 캐시와 그것을 만들 때의 세대 묶음을 돌려줍니다. 없거나 상자 · 칸 크기가 바뀌었으면 nullptr 입니다.
+         * @details 세대가 지금과 다르면 부르는 쪽이 그 사이 드나들거나 움직이거나 발광 값이 바뀐 메시 칸만 다시 모으거나(`SceneVoxelizer::updateScene`) 다시 만들어 `setRealtimeVoxelScene` 로 넣는다.
          *          수집 경로(`GPULightBuffer::collectSceneLights`, 게임 스레드)에서만 부른다 — 캐시는 const 수집 길에서 채우므로 mutable 이다.
          */
-        shared_ptr<const SceneVoxelizeInput> findRealtimeVoxelScene( uint64& outPrimitiveSetGeneration, uint64& outMeshChangeGeneration ) const;
-        /** @brief `findRealtimeVoxelScene` 의 캐시를 채웁니다. 세대 둘은 만들 때의 프리미티브 집합 세대 · 메시 변경 세대(`PrimitiveRegistry::getMeshChangeGeneration`)입니다. */
-        void setRealtimeVoxelScene( shared_ptr<const SceneVoxelizeInput> scene, uint64 primitiveSetGeneration, uint64 meshChangeGeneration ) const;
+        shared_ptr<const SceneVoxelizeInput> findRealtimeVoxelScene( RealtimeVoxelSceneVersion& outVersion ) const;
+        /** @brief `findRealtimeVoxelScene` 의 캐시를 채웁니다. @p version 은 장면을 모으기 전에 읽은 세대 묶음입니다. */
+        void setRealtimeVoxelScene( shared_ptr<const SceneVoxelizeInput> scene, const RealtimeVoxelSceneVersion& version ) const;
 
         /**
          * @brief 지금 트랜스폼과 칸으로 격자의 모양을 구합니다. 축마다 프로브 수는 floor(크기 / 간격) + 1 이고, 상자의 양 끝에 프로브가 놓입니다.
@@ -157,10 +171,7 @@ namespace sw
         BakedProbeData<LightProbeGrid> _probeData; ///< 읽은 베이크 데이터와 개정 번호(`getProbeDataRevision`)
         /// @brief 실시간 갱신의 복셀 장면 캐시입니다(`findRealtimeVoxelScene`). 게임 스레드의 수집 경로만 만진다.
         mutable shared_ptr<const SceneVoxelizeInput> _pRealtimeVoxelScene;
-        PROPERTY( Transient )
-        mutable uint64 _realtimeVoxelSetGeneration; ///< 캐시를 만들 때의 프리미티브 집합 세대
-        PROPERTY( Transient )
-        mutable uint64 _realtimeVoxelChangeGeneration; ///< 캐시를 만들 때의 메시 변경 세대
+        mutable RealtimeVoxelSceneVersion            _realtimeVoxelVersion; ///< 캐시를 만들 때의 세대 묶음
         PROPERTY( Transient )
         mutable AABB _realtimeVoxelBounds; ///< 캐시를 만들 때의 상자
         PROPERTY( Transient )

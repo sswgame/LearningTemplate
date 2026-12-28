@@ -142,7 +142,7 @@ namespace sw
                 writer.addLineFormat( "instances", "%#", pManager != nullptr ? pManager->getPrimitiveRegistry().getLiveSlotCount() : 0u );
                 writer.addLineFormat( "UI quads", "%#", profiler.getLastFrameCount( s_quadSlot ) );
                 // 렌더링 런타임 디버그 줄(언리얼 `stat rhi` · Godot Monitors 의 프리미티브 · VRAM): 삼각형은 주 시점 씬 드로우의 상한(GPU 컬링 전), 전이는 그래프가 낸 수.
-                static const uint32 s_transitionSlot = profiler.registerScope( "RT.Graph.transitions" );
+                static const uint32 s_transitionSlot = profiler.registerScope( ProfileKey::kGraphTransitions.c_str() );
                 writer.addLineFormat( "graph transitions", "%#", profiler.getLastFrameCount( s_transitionSlot ) );
                 if ( RenderDebugRegistrySubsystem* const pDebug = engine::findSubsystem<RenderDebugRegistrySubsystem>() )
                 {

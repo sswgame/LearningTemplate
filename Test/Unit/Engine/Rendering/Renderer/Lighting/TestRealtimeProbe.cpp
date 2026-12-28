@@ -9,9 +9,11 @@
 #include "Engine/World/Environment/Sky/SkyGradient.h"
 #include "Engine/Rendering/Graphics/Lighting/SceneVoxelizeInput.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
+#include "Engine/Rendering/Graphics/Material/MaterialInstance.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Graphics/Mesh/PrimitiveMeshBuilder.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
+#include "Engine/World/Object/Component/AnimatedValue.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Registry/PrimitiveRegistry.h"
@@ -103,6 +105,16 @@ namespace
     {
         sw::shared_ptr<sw::Material> material = sw::Material::create();
         SW_EXPECT_TRUE( material->loadFromDetachedText( "<MaterialDef formatVersion=\"0\" name=\"ProbeWall\" shaderPath=\"engine/shaders/surface/forward_lit.hlsl\" surfaceModel=\"Lit\"/>" ) );
+        return material;
+    }
+
+    /** @brief 발광 칸(검정, 세기 2)을 선언한 불투명 머티리얼입니다. */
+    sw::shared_ptr<sw::Material> makeEmissiveMaterial()
+    {
+        sw::shared_ptr<sw::Material> material = sw::Material::create();
+        SW_EXPECT_TRUE( material->loadFromDetachedText( "<MaterialDef formatVersion=\"0\" name=\"ProbeEmitter\" shaderPath=\"engine/shaders/surface/forward_lit.hlsl\" surfaceModel=\"Lit\"><_properties>"
+                                                        "<item name=\"_emissiveColor\" type=\"Color\" defaultValue=\"0 0 0 1\"/>"
+                                                        "<item name=\"_emissiveStrength\" type=\"Float\" defaultValue=\"2\"/></_properties></MaterialDef>" ) );
         return material;
     }
 
@@ -1126,6 +1138,71 @@ SW_TEST_CASE( RealtimeProbeTest, GIExtrasDefaultToOff )
     SW_EXPECT_NEAR( 0.0f, requests[0]._volumeElement._colorIntensity._w, 0.0f );
     SW_EXPECT_NEAR( 0.0f, requests[0]._emissiveIntensity, 0.0f );
     SW_EXPECT_TRUE( requests[0]._pVoxelScene->_emissionPalettes.empty() ); // 발광 머티리얼이 없다
+}
+
+/**
+ * @brief [RealtimeProbeTest] 복셀 장면의 발광은 렌더러가 올리는 값이다 — 머티리얼 인스턴스가 덮어쓴 색 · 세기를 따르고, 메시가 그대로여도 값이 바뀌면 다음 수집이 다시 모은다
+ * @details 변이: 부모 머티리얼만 읽으면 덮어쓴 뒤에도 목록이 비어 진다. 값 변경 기록을 보지 않으면 덮어쓴 뒤 캐시가 그대로라 진다. 배율 0 인 볼륨이 값을 따라가면 마지막 비교에서 진다.
+ */
+SW_TEST_CASE( RealtimeProbeTest, EmissionFollowsMaterialInstanceOverrides )
+{
+    const sw::shared_ptr<sw::Material> emissive = makeEmissiveMaterial();
+    sw::Scene                          scene( "RealtimeProbeEmission" );
+    sw::GameObjectManager*             pObjects = scene.getObjectManager();
+    SW_REQUIRE_NOT_NULL( pObjects );
+    sw::GameObject* pVolumeObject = pObjects->createGameObject( sw::hashed_string( "Volume" ) );
+    SW_REQUIRE_NOT_NULL( pVolumeObject );
+    sw::LightProbeVolumeComponent* pVolume = pVolumeObject->addComponent<sw::LightProbeVolumeComponent>();
+    SW_REQUIRE_NOT_NULL( pVolume );
+    pVolume->setVolume( sw::VolumeBox::make( sw::float3{ 2.0f, 1.0f, 2.0f } ) );
+    pVolume->setSpacing( 2.0f );
+    pVolume->setRealtime( true );
+    sw::AnimatedValue intensity{};
+    intensity._channelCount = 1;
+    intensity._channels[0]  = 1.0;
+    SW_REQUIRE_TRUE( pVolume->writeAnimatedValue( "_realtimeEmissiveIntensity", intensity ) );
+    sw::MeshComponent* pEmitter = addCube( pObjects, "Emitter", sw::float3{ 0.0f, 0.0f, 0.0f }, emissive.get(), true );
+    SW_REQUIRE_NOT_NULL( pEmitter );
+    sw::MaterialInstance* pInstance = pEmitter->getOrCreateMaterialInstance();
+    SW_REQUIRE_NOT_NULL( pInstance );
+
+    sw::vector<sw::GPULight>     lights;
+    sw::LightProbeElementBuilder probeElement;
+    const auto                   collectVoxelScene = [&]()
+    {
+        sw::vector<sw::RealtimeProbeRequest> requests;
+        sw::GPULightBuffer::collectSceneLights( &scene, lights, nullptr, &probeElement, nullptr, &requests );
+        return requests.size() == 1u ? requests[0]._pVoxelScene : nullptr;
+    };
+    const sw::shared_ptr<const sw::SceneVoxelizeInput> dark = collectVoxelScene();
+    SW_REQUIRE_NOT_NULL( dark.get() );
+    SW_EXPECT_TRUE( dark->_emissionPalettes.empty() ); // 색이 검정이다
+
+    // 색만 덮어쓴다 — 세기는 부모의 2 다.
+    pInstance->setLinearColorParameter( sw::hashed_string( "_emissiveColor" ), sw::float4{ 1.0f, 0.5f, 0.25f, 1.0f } );
+    const sw::shared_ptr<const sw::SceneVoxelizeInput> colored = collectVoxelScene();
+    SW_REQUIRE_NOT_NULL( colored.get() );
+    SW_REQUIRE_EQUAL( size_t( 1 ), colored->_emissionPalettes.size() );
+    SW_EXPECT_EQUAL( sw::PackUtil::packRGB9E5( sw::float3{ 2.0f, 1.0f, 0.5f } ), colored->_emissionPalettes[0] );
+    SW_EXPECT_TRUE( collectVoxelScene() == colored ); // 바뀐 것이 없으면 같은 장면이다
+
+    pInstance->setScalarParameter( sw::hashed_string( "_emissiveStrength" ), 4.0f );
+    const sw::shared_ptr<const sw::SceneVoxelizeInput> scaled = collectVoxelScene();
+    SW_REQUIRE_NOT_NULL( scaled.get() );
+    SW_REQUIRE_EQUAL( size_t( 1 ), scaled->_emissionPalettes.size() );
+    SW_EXPECT_EQUAL( sw::PackUtil::packRGB9E5( sw::float3{ 4.0f, 2.0f, 1.0f } ), scaled->_emissionPalettes[0] );
+
+    // 발광을 보지 않는 볼륨은 값이 바뀌어도 장면을 그대로 둔다(격자를 다시 칠하지 않는다). 배율을 다시 켜면 밀린 변경을 본다.
+    intensity._channels[0] = 0.0;
+    SW_REQUIRE_TRUE( pVolume->writeAnimatedValue( "_realtimeEmissiveIntensity", intensity ) );
+    pInstance->setScalarParameter( sw::hashed_string( "_emissiveStrength" ), 8.0f );
+    SW_EXPECT_TRUE( collectVoxelScene() == scaled );
+    intensity._channels[0] = 1.0;
+    SW_REQUIRE_TRUE( pVolume->writeAnimatedValue( "_realtimeEmissiveIntensity", intensity ) );
+    const sw::shared_ptr<const sw::SceneVoxelizeInput> latest = collectVoxelScene();
+    SW_REQUIRE_NOT_NULL( latest.get() );
+    SW_REQUIRE_EQUAL( size_t( 1 ), latest->_emissionPalettes.size() );
+    SW_EXPECT_EQUAL( sw::PackUtil::packRGB9E5( sw::float3{ 8.0f, 4.0f, 2.0f } ), latest->_emissionPalettes[0] );
 }
 
 /**

@@ -136,6 +136,11 @@ namespace sw
          */
         [[nodiscard]] static bool updateScene( SceneVoxelizeInput& inoutScene, const PrimitiveRegistry& primitives, Material* pSceneDefault, const vector<uint32>& changedSlots );
         /**
+         * @brief 머티리얼 값이 바뀌어 다시 모아야 할 메시 칸을 @p inoutSlots 뒤에 덧붙입니다(`updateScene` 의 입력). 값 변경은 메시 칸의 변경 기록에 남지 않는다.
+         * @param pChangedOwners 바뀐 머티리얼 · 인스턴스 주소(`MaterialChangeLog::collectChangedOwners` — 정렬된 목록). nullptr 이면 무엇이 바뀌었는지 모르는 것이라 발광 칸이 있는 머티리얼의 메시를 모두 붙인다
+         */
+        static void appendMaterialChangeSlots( const PrimitiveRegistry& primitives, Material* pSceneDefault, const vector<const void*>* pChangedOwners, vector<uint32>& inoutSlots );
+        /**
          * @brief 지난 장면 @p painted 를 칠한 격자를 @p scene 으로 바꾸려면 다시 칠할 정적 층의 칸 구간들을 @p outRanges 에 적습니다(바뀐 원천이 덮던 · 덮는 구간).
          * @details 격자 모양이나 발광 목록(순위)이 다르거나 구간들의 칸 합이 격자보다 많으면 격자 전체 하나다. 바뀐 것이 없으면 빈 목록이다.
          */
