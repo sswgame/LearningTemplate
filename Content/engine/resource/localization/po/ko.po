@@ -273,12 +273,12 @@ msgctxt "BossRaid.Enraged"
 msgid "Berserk"
 msgstr "광폭화"
 
-#: Source/Game/Framework/Kits/Genre/Action/BossRaid/Component/BossRaidGameModeComponent.cpp
+#: Source/Game/Framework/Kits/Genre/Action/BossRaid/BossRaidBuild.cpp
 msgctxt "BossRaid.GemCooldown"
 msgid "Crimson Flame (cooldown)"
 msgstr "홍염(재사용)"
 
-#: Source/Game/Framework/Kits/Genre/Action/BossRaid/Component/BossRaidGameModeComponent.cpp
+#: Source/Game/Framework/Kits/Genre/Action/BossRaid/BossRaidBuild.cpp
 msgctxt "BossRaid.GemDamage"
 msgid "Annihilation (damage)"
 msgstr "멸화(피해)"
@@ -328,6 +328,7 @@ msgctxt "BossRaid.MemberPlayer"
 msgid "Player"
 msgstr "플레이어"
 
+#: Source/Game/Framework/Kits/Genre/Action/BossRaid/BossRaidBuild.cpp
 #: Source/Game/Framework/Kits/Genre/Action/BossRaid/Component/BossRaidGameModeComponent.cpp
 msgctxt "BossRaid.None"
 msgid "None"
