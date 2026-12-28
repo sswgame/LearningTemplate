@@ -102,11 +102,11 @@ namespace sw
         void releaseRHI( IRHIDevice* pRHI );
         /** @brief (디바이스 통보 — `_renderResourceHook`) 디바이스가 이미 없을 때 부릅니다. 텍스처 참조만 놓습니다. */
         void clearRHI( IRHIDevice* pDevice );
-        /** @brief (디바이스 통보 — `_renderResourceHook`) 새 디바이스로 다시 초기화합니다(텍스처를 새로 빌린다). */
+        /** @brief (디바이스 통보 — `_renderResourceHook`) 읽어 둔 정의로 새 디바이스에 다시 올립니다(파일은 읽지 않고 텍스처만 새로 빌린다). */
         [[nodiscard]] bool initRHI( IRHIDevice* pDevice );
         /**
          * @brief 초기화(파일 읽기, 텍스처 요청, 셰이더 레이아웃 맞추기) 상태입니다(캐시의 줄이 잠금 아래에서 읽으므로 원자다). 그릴 수 있는 것은 `Ready` 뿐입니다.
-         * @details `Idle` → (`requestInitialize`) `Pending` → (게임 스레드의 `initializePending`) `Ready` | `Failed`. 디바이스가 사라지면 `Idle` 로 돌아갑니다.
+         * @details `Idle` → (`requestInitialize`) `Pending` → (게임 스레드의 `initializePending`) `Ready` | `Failed`. 디바이스가 사라지면 `Ready` · `Pending` 은 `Idle` 로 돌아가고 `Failed` 는 남습니다.
          *          패킷 빌더는 `Ready` 가 아닌 머티리얼의 배치를 만들지 않습니다.
          */
         AsyncLoadState getInitState() const { return _initState.load( std::memory_order_acquire ); }
@@ -386,6 +386,8 @@ namespace sw
         [[nodiscard]] bool loadComposed( string_view xmlText, string_view sourceLabel, const AssetComposeContext& context );
         /** @brief @p assetID 에서 읽은 글 @p assetText 를 그 id 를 실은 문맥으로 읽습니다(`loadFromAsset` · `initialize` 가 함께 쓴다). */
         [[nodiscard]] bool loadAssetText( string_view assetText, const AssetID& assetID );
+        /** @brief 읽어 둔 정의를 @p device 에 올립니다(텍스처 요청, 셰이더 레이아웃 맞추기). 첫 로드(`initialize`)와 장치 교체(`initRHI`)가 함께 쓰고, 결과를 초기화 상태로 남긴다. */
+        [[nodiscard]] bool bindToDevice( IRHIDevice& device );
 
         /** @brief 부모와 상관없이 모든 칸을 적은 XML 입니다 — `saveToString` 이 이것과 부모의 같은 글을 맞대 차이만 남긴다. */
         string saveFullToString() const;

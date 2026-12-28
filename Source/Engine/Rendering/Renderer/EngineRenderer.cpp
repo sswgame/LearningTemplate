@@ -250,7 +250,7 @@ namespace sw
         SceneRHISubsystem::linkAssetCaches( &_pRHI->getDevice() );
         const uint32 failedResourceCount = RHIRenderResource::initAllForDevice( &_pRHI->getDevice() );
         const uint64 initMicroseconds    = rebindWatch.getElapsed().toMicroseconds();
-        // 다시 못 올린 리소스가 있으면 그 자리가 빈 그림으로 돈다. 단계는 그대로 다시 세워 종료가 같은 길을 밟게 하고, 결과는 실패로 돌려 게임 호스트 루프가 끝내게 한다.
+        // 새 장치가 거절한 리소스가 있으면 그 자리가 빈 그림으로 돈다. 단계는 그대로 다시 세워 종료가 같은 길을 밟게 하고, 결과는 실패로 돌려 게임 호스트 루프가 끝내게 한다.
         if ( failedResourceCount != 0 )
             SW_LOG_ERROR_ID( "Engine.BackendChangeResourcesFailed", "Backend change: %# render resources could not be re-created on the new device", failedResourceCount );
 

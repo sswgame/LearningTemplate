@@ -164,6 +164,25 @@ SW_TEST_CASE( Texture2DStableSRVTest, DeviceChangeRestoresCPUTexture )
 }
 
 /**
+ * @brief [Texture2DStableSRVTest] 파일이 사라진 텍스처는 새 장치에 올리지 않을 뿐 장치 교체를 실패로 만들지 않는다
+ * @details 변이: 읽지 못한 것을 `initRHI` 의 실패로 돌리면(예전 길) 지워진 파일 하나 때문에 백엔드 교체가 앱을 끝낸다.
+ */
+SW_TEST_CASE( Texture2DStableSRVTest, DeviceChangeSurvivesDeletedFile )
+{
+    SW_EXPECT_LOG( "DDS.ReadFailed" );
+    SW_EXPECT_LOG( "Texture.LoadFailed" );
+    FakeBindlessFactory device;
+    FakeBindlessFactory newDevice;
+    Texture2D           texture;
+    SW_REQUIRE_TRUE( texture.loadFromImage( &device, "engine/test/device_change/deleted.dds", makeStreamedImage(), TextureResidency::Full, 0 ) );
+
+    texture.releaseRHI( &device ); // 장치가 내려간다
+    texture.prepareRHI();
+    SW_EXPECT_TRUE( texture.initRHI( &newDevice ) );
+    SW_EXPECT_FALSE( texture.isRHIValid() );
+}
+
+/**
  * @brief [Texture2DStableSRVTest] 올리는 사이 장치가 바뀌면 진행 중이던 로드는 실패하지 않고 새 장치에 다시 낸다
  * @details 변이: 낸 업로드가 없는 것을 실패로 치면(예전 길) 로딩 중 백엔드를 바꾼 장면의 텍스처가 누락 체커로 굳는다.
  */
