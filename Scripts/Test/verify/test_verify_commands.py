@@ -534,6 +534,12 @@ class VerifyRecordTest(unittest.TestCase):
         self.assertEqual(decide({"tidy": "b", "build": "h"}, "tidy")[0], "b", "다른 단계의 기록은 보지 않는다")
         self.assertIn("tidy 가 b", decide({"tidy": "b"}, "tidy")[1])
 
+        def decide_after_push(recorded: str) -> str:
+            return decide_scope_base({"tidy": recorded}, ["tidy"], "h", "h", lambda ancestor, descendant: ancestor in map_ancestor[descendant], gates_push=False)[0]
+
+        self.assertEqual(decide_after_push("a"), "a", "push 뒤에 도는 단계는 push 가 origin/main 을 HEAD 로 옮겨도 제 통과 기록 뒤를 본다(빈 범위로 통과하지 않는다)")
+        self.assertEqual(decide_after_push("x"), "h", "HEAD 의 조상이 아닌 기록은 여기서도 쓰지 않는다")
+
     def test_skip_and_push_checks(self) -> None:
         prefixes = ["docs/", ".claude/skills/", ".gitignore"]
         assert is_non_input("docs/NEXT.md", prefixes) and is_non_input(".gitignore", prefixes)

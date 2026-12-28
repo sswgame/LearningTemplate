@@ -608,15 +608,18 @@ def decide_skip(stage: str, sha: str, map_stage: dict[str, str], list_changed: S
     return True, f"{stage}: {recorded[:10]} 에서 통과했고 그 뒤 입력이 아닌 경로만 바뀌었다({len(list_changed)} 개)"
 
 
-def decide_scope_base(map_stage: dict[str, str], list_record: Sequence[str], fallback: str, sha: str, is_ancestor: Callable[[str, str], bool]) -> tuple[str, str]:
+def decide_scope_base(map_stage: dict[str, str], list_record: Sequence[str], fallback: str, sha: str, is_ancestor: Callable[[str, str], bool],
+                      gates_push: bool = True) -> tuple[str, str]:
     """
     (변경 범위의 기준, 까닭). @p list_record 단계가 통과한 커밋 가운데 @p fallback 의 자손이고 @p sha 의 조상인 것에서 가장 새것, 없으면 @p fallback 이다.
     통과한 커밋까지 바뀐 파일은 그 단계가 이미 봤다. origin/main 을 기준으로 두면 push 가 밀린 만큼 범위가 커져 본 파일을 다시 본다
     (2026-11-29 325 커밋이 밀려 tidy 1556 TU · 헤더 단독 820 TU · std 컨테이너 1331 TU). CI 의 마지막 통과 커밋(last known good) 자리다.
     `is_ancestor(a, b)` 는 a 가 b 의 조상(같은 커밋 포함)인가.
+    @p gates_push 가 거짓인 단계(push 뒤에 도는 tidy · periodic)는 push 된 커밋을 통과한 적이 없을 수 있다. @p fallback 보다 앞선 기록도 기준으로 쓴다 —
+    push 가 origin/main 을 HEAD 로 옮긴 뒤 기록을 버리면 범위가 비어, 아무 파일도 보지 않고 통과했다(2026-12-28 b613f3d585 의 tidy 가 TU 0).
     """
     list_valid = [recorded for recorded in dict.fromkeys(map_stage[record] for record in list_record if map_stage.get(record))
-                  if is_ancestor(fallback, recorded) and is_ancestor(recorded, sha)]
+                  if (not gates_push or is_ancestor(fallback, recorded)) and is_ancestor(recorded, sha)]
     newest = next((recorded for recorded in list_valid if not any(other != recorded and is_ancestor(recorded, other) for other in list_valid)), None)
     if newest is None:
         return fallback, f"{'·'.join(list_record)} 통과 기록이 {fallback} 뒤 · 이 커밋 앞에 없다 - {fallback} 뒤를 본다"
@@ -624,10 +627,10 @@ def decide_scope_base(map_stage: dict[str, str], list_record: Sequence[str], fal
     return newest, f"{record} 가 {newest[:10]} 에서 통과했다 - 그 뒤 바뀐 것만 본다"
 
 
-def find_scope_base(project_root: Path, sha: str, list_record: Sequence[str], fallback: str) -> tuple[str, str]:
+def find_scope_base(project_root: Path, sha: str, list_record: Sequence[str], fallback: str, gates_push: bool = True) -> tuple[str, str]:
     """`decide_scope_base` 를 기록 파일 · git 으로 부른다."""
     return decide_scope_base(read_stages(get_main_working_tree(project_root)), list_record, fallback, sha,
-                             lambda ancestor, descendant: run_git(["merge-base", "--is-ancestor", ancestor, descendant], cwd=project_root).return_code == 0)
+                             lambda ancestor, descendant: run_git(["merge-base", "--is-ancestor", ancestor, descendant], cwd=project_root).return_code == 0, gates_push)
 
 
 def read_failed_tests(main_tree: Path) -> dict[str, dict]:

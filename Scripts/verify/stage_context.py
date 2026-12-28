@@ -524,9 +524,9 @@ class StageContext:
         """통과 기록(build/Verify/stages.json)의 sha, 없으면 빈 글. 테스트는 이것만 갈아 끼운다."""
         return read_stages(get_main_working_tree(self.root)).get(record, "")
 
-    def find_scope_base(self, *records: str) -> str:
+    def find_scope_base(self, *records: str, gates_push: bool = True) -> str:
         """바뀐 파일만 보는 갈래의 기준 커밋(`verify_record.find_scope_base`, 없으면 `PUSHED_BASE`) — 고른 까닭을 한 줄 찍는다. 테스트는 이것만 갈아 끼운다."""
-        base, reason = find_scope_base(self.root, self.sha, records, PUSHED_BASE)
+        base, reason = find_scope_base(self.root, self.sha, records, PUSHED_BASE, gates_push)
         self.write_line(f"[범위] {reason}")
         return base
 
