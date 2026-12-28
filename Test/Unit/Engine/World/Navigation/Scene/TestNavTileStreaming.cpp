@@ -22,9 +22,12 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneDocument.h"
+#include "Engine/World/Scene/SceneSubLevelSubsystem.h"
 #include "Engine/World/Scene/Streaming/SceneStreamingSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Base/Subsystem/ScopedDeterministicRunPolicy.h"
+#include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/World/Navigation/NavTestSettings.h"
 #include "Unit/Engine/World/Scene/SceneTestNode.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
@@ -247,6 +250,60 @@ SW_TEST_CASE( NavTileStreamingTest, StreamedOutTilesFailPathsUntilStreamedIn )
     SW_REQUIRE_TRUE( navigation.findPath( agentName, start, end, restored ) == original._status );
     SW_EXPECT_EQUAL( original._pointList.size(), restored._pointList.size() );
     SW_EXPECT_NEAR( original.computeLength(), restored.computeLength(), 1.0e-4f );
+}
+
+/**
+ * @brief [NavTileStreamingTest] 결함: 올라 있는 쿠킹본 타일은 셀에 들지 않는 하위 레벨이 올린 벽을 몰랐다(하위 레벨은 셀 번호를 올리지 않는다)
+ *        — 그 벽이 닿은 타일을 다시 굽는다
+ */
+SW_TEST_CASE( NavTileStreamingTest, SubLevelGeometryRebakesResidentTiles )
+{
+    const test::ScopedScratchDomain          domain;
+    const test::ScopedDeterministicRunPolicy finishJobs{ true }; // 문서 읽기를 갱신이 기다린다
+    const NavMeshSettings                    settings  = Util::makeSettings();
+    const hashed_string                      agentName = settings._agentTypes[0]._name;
+    const vector<Box>                        grounds   = {
+        Box{ float3{ 0.0f, 0.0f, 0.0f }, float3{ 8.0f, 0.5f, 8.0f } }
+    };
+    uint32                   tileCount = 0;
+    shared_ptr<NavMeshAsset> pAsset    = Util::cook( settings, grounds, true, tileCount );
+    SceneDocument            shop{};
+    shop._name   = "Shop";
+    shop._bValid = true;
+    shop._gameObjectNodes.push_back( Util::makeNode( 1, "Wall", "0,0,0" ) );
+    SW_REQUIRE_TRUE( shop.save( domain.makeDiskPath( "shop.scene.bin" ), SerializeFormat::Binary ) );
+
+    Scene scene{ "NavStream" };
+    SW_REQUIRE_TRUE( scene.instantiate( Util::makeStreamingDocument() ) );
+    GameObjectManager&        objects    = *scene.getObjectManager();
+    SceneStreamingSubsystem&  streaming  = objects.getSubsystem<SceneStreamingSubsystem>();
+    SceneNavigationSubsystem& navigation = objects.getSubsystem<SceneNavigationSubsystem>();
+    SceneSubLevelSubsystem&   subLevels  = objects.getSubsystem<SceneSubLevelSubsystem>();
+    BoxGeometrySource         groundSource{ objects.findGameObjectByName( hashed_string{ "Ground" } ), grounds };
+    const Subscription        groundSubscription = navigation.registerGeometrySource( &groundSource );
+    navigation.setSettings( settings );
+    navigation.setCookedAsset( pAsset );
+    SW_REQUIRE_NOT_NULL( navigation.ensureNavMesh( agentName ) );
+    Util::setSource( streaming, float3{ 0.0f, 0.0f, 0.0f } );
+    navigation.update( GameSeconds{ 0.0f } );
+    navigation.flushTileBakes();
+    SW_EXPECT_EQUAL( uint64{ 0 }, navigation.getRebakedTileCount().get() );
+
+    SW_REQUIRE_TRUE( subLevels.addSubLevel( scene, "Shop", test::ScopedScratchDomain::makeID( "shop.scene.bin" ).str(), SceneSubLevelSubsystem::Placement{} ) );
+    subLevels.update( GameSeconds{ 0.0f } );
+    objects.mergePendingAdds();
+    GameObject* pWall = objects.findGameObjectByName( hashed_string{ "Shop/Wall" } );
+    SW_REQUIRE_NOT_NULL( pWall );
+    const vector<Box> walls = {
+        Box{ float3{ -2.0f, 2.0f, 0.0f }, float3{ 0.5f, 2.0f, 8.0f } }
+    };
+    BoxGeometrySource  wallSource{ pWall, walls };
+    const Subscription wallSubscription = navigation.registerGeometrySource( &wallSource );
+    navigation.update( GameSeconds{ 0.0f } );
+    navigation.flushTileBakes();
+    SW_EXPECT_TRUE( navigation.getRebakedTileCount().get() > 0 );
+    NavPath blocked;
+    SW_EXPECT_TRUE( navigation.findPath( agentName, float3{ -6.0f, 0.5f, 0.0f }, float3{ 6.0f, 0.5f, 0.0f }, blocked ) != NavPathStatus::Complete );
 }
 
 /**
