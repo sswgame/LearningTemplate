@@ -24,18 +24,6 @@
 
 namespace sw::editor
 {
-    namespace
-    {
-        struct RenderDebuggerViewModelInternal
-        {
-            /** @brief 프로파일러 카운터 @p key 의 마지막 프레임 값입니다. 프로파일러가 없으면 0 입니다. */
-            static uint64 getCounter( FrameProfilerSubsystem* pProfiler, ProfileKey key )
-            {
-                return pProfiler != nullptr ? pProfiler->getLastFrameCount( pProfiler->registerScope( key.c_str() ) ) : 0u;
-            }
-        };
-    } // namespace
-
     RenderDebuggerSources RenderDebuggerViewModel::findEditorSources()
     {
         RenderDebuggerSources sources{};
@@ -65,17 +53,9 @@ namespace sw::editor
             _state._pOcclusion = _sources._pOcclusion;
             _state._occlusion  = _state._pOcclusion != nullptr ? OcclusionTileStats::make( *_state._pOcclusion ) : OcclusionTileStats{};
         }
-        _state._cull                            = _sources._cull;
-        _state._cullViews                       = _sources._cullViews;
-        using Internal                          = RenderDebuggerViewModelInternal;
-        FrameProfilerSubsystem* const pProfiler = _sources._pProfiler;
-        _state._streaming._textureCount         = Internal::getCounter( pProfiler, ProfileKey::kTextureStreamingTextures );
-        _state._streaming._belowWantedCount     = Internal::getCounter( pProfiler, ProfileKey::kTextureStreamingBelowWanted );
-        _state._streaming._missingMipCount      = Internal::getCounter( pProfiler, ProfileKey::kTextureStreamingMissingMips );
-        _state._streaming._uploadsWaiting       = Internal::getCounter( pProfiler, ProfileKey::kTextureUploadWaiting );
-        _state._streaming._residentBytes        = Internal::getCounter( pProfiler, ProfileKey::kTextureStreamingResidentBytes );
-        _state._streaming._poolBytes            = Internal::getCounter( pProfiler, ProfileKey::kTextureStreamingPoolBytes );
-        _state._streaming._bytesInFlight        = Internal::getCounter( pProfiler, ProfileKey::kTextureStreamingBytesInFlight );
+        _state._cull      = _sources._cull;
+        _state._cullViews = _sources._cullViews;
+        _state._streaming = _sources._pProfiler != nullptr ? TextureStreamingCounters::read( *_sources._pProfiler ) : TextureStreamingCounters{};
         if ( _state._tab == RenderDebuggerTab::VisibleScene && _sources._pRegistry != nullptr )
         {
             _sources._pRegistry->requestStats(); // 이 탭을 보는 동안만 렌더러가 센다

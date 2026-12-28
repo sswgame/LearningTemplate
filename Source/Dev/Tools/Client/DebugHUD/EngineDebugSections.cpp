@@ -80,15 +80,6 @@ namespace sw
                 uint32 _componentCount{ 0 };
             };
 
-            /** @brief 프로파일러 구간 @p slot 의 마지막으로 접힌 프레임 시간(밀리초)입니다. */
-            static float64 readLastFrameMilliseconds( uint32 slot )
-            {
-                return static_cast<float64>( engine::getSubsystem<FrameProfilerSubsystem>().getLastFrameNanos( slot ) ) / constant::time::kNanosecondsPerMillisecond;
-            }
-
-            /** @brief 바이트 수를 메가바이트(HUD 줄 단위)로 바꿉니다. */
-            static float64 toMegabytes( uint64 bytes ) { return static_cast<float64>( bytes ) / static_cast<float64>( constant::memory::kBytesPerMegabyte ); }
-
             static const utf8* getKeyboardFocusName( InputKeyboardFocus focus )
             {
                 static constexpr auto kFocusNames = EnumArray<InputKeyboardFocus, const utf8*>::makeKeyed( {
@@ -134,9 +125,9 @@ namespace sw
                 static const uint32     s_gtSlot  = profiler.registerScope( ProfileKey::kGameFrame.c_str() );
                 static const uint32     s_rtSlot  = profiler.registerScope( ProfileKey::kRenderFrame.c_str() );
                 static const uint32     s_gpuSlot = profiler.registerScope( ProfileKey::kGPUFrame.c_str(), &ProfileStatGroup::kGPUFrame );
-                writer.addLineFormat( "game thread", "%.2f ms", readLastFrameMilliseconds( s_gtSlot ) );
-                writer.addLineFormat( "render thread", "%.2f ms", readLastFrameMilliseconds( s_rtSlot ) );
-                writer.addLineFormat( "GPU", "%.2f ms", readLastFrameMilliseconds( s_gpuSlot ) );
+                writer.addLineFormat( "game thread", "%.2f ms", profiler.getLastFrameMilliseconds( s_gtSlot ) );
+                writer.addLineFormat( "render thread", "%.2f ms", profiler.getLastFrameMilliseconds( s_rtSlot ) );
+                writer.addLineFormat( "GPU", "%.2f ms", profiler.getLastFrameMilliseconds( s_gpuSlot ) );
             }
 
             static void writeDraw( DebugHUDSectionWriter& writer )
@@ -163,7 +154,7 @@ namespace sw
                 const RHISubsystem* const pRHISubsystem = engine::findSubsystem<RHISubsystem>();
                 const RHI* const          pRHI          = pRHISubsystem != nullptr ? pRHISubsystem->findRHI() : nullptr;
                 if ( pRHI != nullptr && pRHI->hasDevice() )
-                    writer.addLineFormat( "GPU memory", "%.1f MB", toMegabytes( pRHI->getDevice().getMemoryTracker().getTrackedBytes() ) );
+                    writer.addLineFormat( "GPU memory", "%.1f MB", DebugHUDSectionWriter::toMegabytes( pRHI->getDevice().getMemoryTracker().getTrackedBytes() ) );
             }
 
             static void writeMemory( DebugHUDSectionWriter& writer )
@@ -172,17 +163,17 @@ namespace sw
                 if ( pProfiler == nullptr || pProfiler->isTrackingEnabled() == false )
                 {
                     // 태그 집계(Debug 의 MemoryProfiler)가 없는 구성이다. C 런타임 힙만 본다.
-                    writer.addLineFormat( "CRT heap", "%.1f MB", toMegabytes( MemoryProfiler::getPlatformHeapBytes() ) );
+                    writer.addLineFormat( "CRT heap", "%.1f MB", DebugHUDSectionWriter::toMegabytes( MemoryProfiler::getPlatformHeapBytes() ) );
                     return;
                 }
-                writer.addLineFormat( "live", "%.1f MB", toMegabytes( pProfiler->getLiveAllocatedBytes() ) );
+                writer.addLineFormat( "live", "%.1f MB", DebugHUDSectionWriter::toMegabytes( pProfiler->getLiveAllocatedBytes() ) );
                 const array<MemoryTag, kMemoryTagCount> tags = pProfiler->makeTagOrderByLiveBytes();
                 for ( uint32 index = 0; index < kMemoryTagLineCount; ++index )
                 {
                     const uint64 bytes = pProfiler->getStats( tags[index] )._currentAllocatedBytes;
                     if ( bytes == 0 )
                         break;
-                    writer.addLineFormat( getMemoryTagName( tags[index] ), "%.1f MB", toMegabytes( bytes ) );
+                    writer.addLineFormat( getMemoryTagName( tags[index] ), "%.1f MB", DebugHUDSectionWriter::toMegabytes( bytes ) );
                 }
             }
 

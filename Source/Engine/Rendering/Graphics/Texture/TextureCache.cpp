@@ -37,6 +37,7 @@
 #include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Serialization/Serializer/ReloadResult.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
+#include "Engine/Diagnostics/Profiling/ProfileKey.h"
 #include "Engine/Rendering/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Rendering/Graphics/RHI/RHIFormatInfo.h"
@@ -2158,6 +2159,22 @@ namespace sw
     TextureHandle AssetRefCache<Texture2D>::request( string_view path )
     {
         return engine::getSubsystem<AssetManager>().getAssetCache<TextureCache>().request( path, TaskExecutionThread::Worker, TextureStreamingGroup::NeverStream );
+    }
+
+    TextureStreamingCounters TextureStreamingCounters::read( FrameProfilerSubsystem& profiler )
+    {
+        const auto readCounter = [&profiler]( ProfileKey key )
+        { return profiler.getLastFrameCount( profiler.registerScope( key.c_str() ) ); };
+
+        TextureStreamingCounters counters;
+        counters._textureCount     = readCounter( ProfileKey::kTextureStreamingTextures );
+        counters._belowWantedCount = readCounter( ProfileKey::kTextureStreamingBelowWanted );
+        counters._missingMipCount  = readCounter( ProfileKey::kTextureStreamingMissingMips );
+        counters._uploadsWaiting   = readCounter( ProfileKey::kTextureUploadWaiting );
+        counters._residentBytes    = readCounter( ProfileKey::kTextureStreamingResidentBytes );
+        counters._poolBytes        = readCounter( ProfileKey::kTextureStreamingPoolBytes );
+        counters._bytesInFlight    = readCounter( ProfileKey::kTextureStreamingBytesInFlight );
+        return counters;
     }
 } // namespace sw
 

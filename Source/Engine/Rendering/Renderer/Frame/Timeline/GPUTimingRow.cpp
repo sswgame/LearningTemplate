@@ -4,7 +4,6 @@
 
 #include "Core/Algorithm/CompareUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Base/Constants.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
@@ -16,12 +15,6 @@ namespace sw
     {
         struct GPUTimingRowInternal
         {
-            /** @brief 슬롯 @p slot 의 마지막 프레임 시간(밀리초)을 @p outMilliseconds 에 적습니다. */
-            static void getLastMilliseconds( const FrameProfilerSubsystem& profiler, uint32 slot, float64& outMilliseconds )
-            {
-                outMilliseconds = static_cast<float64>( profiler.getLastFrameNanos( slot ) ) / static_cast<float64>( constant::time::kNanosecondsPerMillisecond );
-            }
-
             /** @brief 그룹 @p group 의 첫 슬롯(@p pScopeName 을 주면 그 이름인 슬롯)의 마지막 프레임 시간입니다. 없으면 false 입니다. */
             [[nodiscard]] static bool tryGetLastMilliseconds( const FrameProfilerSubsystem& profiler, const ProfileStatGroup& group, const utf8* pScopeName,
                                                               float64& outMilliseconds )
@@ -33,7 +26,7 @@ namespace sw
                         continue;
                     if ( pScopeName != nullptr && StringUtil::equals( profiler.findScopeName( slot ), pScopeName ) == false )
                         continue;
-                    getLastMilliseconds( profiler, slot, outMilliseconds );
+                    outMilliseconds = profiler.getLastFrameMilliseconds( slot );
                     return true;
                 }
                 return false;
@@ -59,7 +52,7 @@ namespace sw
                 continue;
             GPUTimingRow& row = rows.emplace_back();
             row._name         = profiler.findScopeName( slot );
-            GPUTimingRowInternal::getLastMilliseconds( profiler, slot, row._milliseconds );
+            row._milliseconds = profiler.getLastFrameMilliseconds( slot );
         }
         VectorUtil::sort( rows, Descending<&GPUTimingRow::_milliseconds>{} );
         return rows;

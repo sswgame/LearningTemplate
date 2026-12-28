@@ -15,6 +15,7 @@
 
 #include "Dev/Tools/Client/Render/OcclusionTileStats.h"
 
+#include "Engine/Diagnostics/Profiling/ProfileKey.h"
 #include "Engine/Rendering/Renderer/Diagnostics/FrameDebugDrawEvent.h"
 #include "Engine/Rendering/Renderer/Diagnostics/RenderBufferEntry.h"
 #include "Engine/Rendering/Renderer/Frame/View/OcclusionTileSnapshot.h"
@@ -152,18 +153,6 @@ namespace sw::editor
         uint32      _count{ 0 };
     };
 
-    /** @brief 텍스처 스트리밍 카운터(`RT.TextureStreaming.*` · `RT.TextureUpload.waiting`)의 마지막 프레임 값입니다. */
-    struct RenderStreamingCounters
-    {
-        uint64 _textureCount{ 0 };     ///< 스트리밍하는 텍스처
-        uint64 _belowWantedCount{ 0 }; ///< 원하는 밉보다 거친 밉만 올라온 텍스처
-        uint64 _missingMipCount{ 0 };  ///< 그 밉 차의 합
-        uint64 _uploadsWaiting{ 0 };   ///< 프레임 상한에 밀린 업로드
-        uint64 _residentBytes{ 0 };
-        uint64 _poolBytes{ 0 };
-        uint64 _bytesInFlight{ 0 };
-    };
-
     /** @brief 창이 한 프레임 그릴 값입니다. */
     struct RenderDebuggerState
     {
@@ -187,7 +176,7 @@ namespace sw::editor
         OcclusionTileStats                      _occlusion{};
         shared_ptr<const OcclusionTileSnapshot> _pOcclusion{};
         RenderCullStats                         _cull{};
-        RenderStreamingCounters                 _streaming{};
+        TextureStreamingCounters                _streaming{};
         // 보이는 것
         RenderFrameStats            _stats{}; ///< 주 시점이 낸 메시 · 머티리얼 합(그 탭을 보는 동안만 센다)
         vector<RenderViewCullStats> _cullViews{};

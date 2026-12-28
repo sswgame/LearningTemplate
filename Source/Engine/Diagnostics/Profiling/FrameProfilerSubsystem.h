@@ -209,6 +209,8 @@ namespace sw
         ProfileDevice getScopeDevice( uint32 slot ) const;
         /** @brief 마지막으로 접힌 프레임(`endFrame`)의 구간 시간(나노초)입니다. 그 프레임에 안 불렸으면 0 입니다. */
         uint64 getLastFrameNanos( uint32 slot ) const;
+        /** @brief `getLastFrameNanos` 의 밀리초 값입니다(HUD · GPU 시간표 · 감시 값이 보이는 단위). */
+        float64 getLastFrameMilliseconds( uint32 slot ) const;
         /** @brief 마지막으로 접힌 프레임의 호출 수 · 카운터 합입니다. */
         uint64 getLastFrameCount( uint32 slot ) const;
 

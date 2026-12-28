@@ -50,10 +50,8 @@ namespace sw
 
 #if SW_LOG_LEVEL_COMPILED( SW_LOG_VERBOSITY_INFO )
             // 보고(`report`)만 쓰는 도우미다. 보고는 Info 로그로만 나가므로 그것이 빠지는 구성(Shipping)에는 두지 않는다.
-            static constexpr uint64 kTenthScale = 10; ///< 소수 첫째 자리까지 정수로 든다(X10)
-
-            /** @brief 바이트를 MB 의 10 배로 바꿉니다(소수 한 자리를 정수로 찍기 위해). */
-            static constexpr uint64 toMegabytesX10( uint64 bytes ) { return ( bytes * kTenthScale ) / constant::memory::kBytesPerMegabyte; }
+            /** @brief 바이트를 보고 단위(MB)로 바꿉니다. */
+            static constexpr float64 toMegabytes( uint64 bytes ) { return static_cast<float64>( bytes ) / static_cast<float64>( constant::memory::kBytesPerMegabyte ); }
 
             /** @brief 아는 값은 "12.3 MB", 모르는 값은 "unknown" 으로 적습니다. */
             static void formatMegabytes( uint64 bytes, bool bKnown, utf8* pOut, uint32 capacity )
@@ -63,8 +61,7 @@ namespace sw
                     formatTruncated( pOut, capacity, "unknown" );
                     return;
                 }
-                const uint64 megabytesX10 = toMegabytesX10( bytes );
-                formatTruncated( pOut, capacity, "%#.%# MB", megabytesX10 / kTenthScale, megabytesX10 % kTenthScale );
+                formatTruncated( pOut, capacity, "%.1f MB", toMegabytes( bytes ) );
             }
 #endif
         };
@@ -315,18 +312,16 @@ namespace sw
 #if SW_LOG_LEVEL_COMPILED( SW_LOG_VERBOSITY_INFO )
         const RHIMemorySummary summary = makeSummary();
 
-        const uint64 trackedX10 = RHIMemoryTrackerInternal::toMegabytesX10( summary._trackedBytes );
-        SW_LOG_INFO_ID( "RHIMemoryTracker.GPUMemoryTypeLive", "[Profile] GPU memory by type (live, %# · %# size)  %#.%# MB in %# resources  + %# of unknown size", pBackendName,
-                        getEnumName( summary._sizeBasis ), trackedX10 / RHIMemoryTrackerInternal::kTenthScale, trackedX10 % RHIMemoryTrackerInternal::kTenthScale, summary._liveCount, summary._unknownSizeCount );
+        SW_LOG_INFO_ID( "RHIMemoryTracker.GPUMemoryTypeLive", "[Profile] GPU memory by type (live, %# · %# size)  %.1f MB in %# resources  + %# of unknown size", pBackendName,
+                        getEnumName( summary._sizeBasis ), RHIMemoryTrackerInternal::toMegabytes( summary._trackedBytes ), summary._liveCount, summary._unknownSizeCount );
         for ( const RHIMemoryType type : makeTypeOrderByLiveBytes() )
         {
             const RHIMemoryTypeStats stats = getStats( type );
             if ( stats._liveBytes == 0 && stats._unknownSizeCount == 0 )
                 continue;
-            const uint64 megabytesX10 = RHIMemoryTrackerInternal::toMegabytesX10( stats._liveBytes );
-            const uint64 sharePermill = summary._trackedBytes == 0 ? 0 : (stats._liveBytes * constant::ratio::kPermille<uint64>) / summary._trackedBytes;
-            SW_LOG_INFO_ID( "RHIMemoryTracker.MBResourcesUnknownSize", "[Profile]   %#  %#.%# MB  %#.%#%%  %# resources  + %# of unknown size", getEnumName( type ), megabytesX10 / RHIMemoryTrackerInternal::kTenthScale, megabytesX10 % RHIMemoryTrackerInternal::kTenthScale,
-                            sharePermill / RHIMemoryTrackerInternal::kTenthScale, sharePermill % RHIMemoryTrackerInternal::kTenthScale, stats._liveCount, stats._unknownSizeCount );
+            const float64 sharePercent = summary._trackedBytes == 0 ? 0.0 : static_cast<float64>( stats._liveBytes ) * constant::ratio::kPercent<float64> / static_cast<float64>( summary._trackedBytes );
+            SW_LOG_INFO_ID( "RHIMemoryTracker.MBResourcesUnknownSize", "[Profile]   %#  %.1f MB  %.1f%%  %# resources  + %# of unknown size", getEnumName( type ), RHIMemoryTrackerInternal::toMegabytes( stats._liveBytes ),
+                            sharePercent, stats._liveCount, stats._unknownSizeCount );
         }
 
         const RHIMemoryBudget& budget = summary._budget;
@@ -345,10 +340,9 @@ namespace sw
             SW_LOG_INFO_ID( "RHIMemoryTracker.OutsideTrackerSwapChain", "[Profile]   (outside the tracker - swap chain, driver internals, device resources not in the tracker)  unknown - no driver usage for this process" );
             return;
         }
-        const bool   bNegative  = summary._outsideBytes < 0;
-        const uint64 outsideX10 = RHIMemoryTrackerInternal::toMegabytesX10( static_cast<uint64>( bNegative ? -summary._outsideBytes : summary._outsideBytes ) );
-        SW_LOG_INFO_ID( "RHIMemoryTracker.OutsideTrackerSwapChain2", "[Profile]   (outside the tracker - swap chain, driver internals, device resources not in the tracker)  %#%#.%# MB", bNegative ? "-" : "", outsideX10 / RHIMemoryTrackerInternal::kTenthScale,
-                        outsideX10 % RHIMemoryTrackerInternal::kTenthScale );
+        // 음수가 나온다(할당자가 잡은 값보다 리소스 크기 합이 크다) — `toMegabytes` 는 부호 없는 값을 받는다
+        SW_LOG_INFO_ID( "RHIMemoryTracker.OutsideTrackerSwapChain2", "[Profile]   (outside the tracker - swap chain, driver internals, device resources not in the tracker)  %.1f MB",
+                        static_cast<float64>( summary._outsideBytes ) / static_cast<float64>( constant::memory::kBytesPerMegabyte ) );
 #endif
     }
 

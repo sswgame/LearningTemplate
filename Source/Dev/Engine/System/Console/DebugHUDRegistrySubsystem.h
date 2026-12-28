@@ -67,6 +67,12 @@ namespace sw
         void showAllLines() { _bShowAllLines = SW_TRUE; }
         /** @brief 항목 @p count 개 가운데 적을 수입니다. HUD 면 @p hudLimit 까지, `showAllLines` 면 모두입니다. */
         size_t getShownCount( size_t count, size_t hudLimit ) const { return _bShowAllLines != SW_FALSE || count < hudLimit ? count : hudLimit; }
+        /** @brief 바이트를 HUD 줄의 단위 MB 로 바꿉니다. 단위를 고정한다 — 예산(`hud.budget`)이 값 앞의 수를 읽는다(`StringUtil::formatByteSize` 는 단위가 바뀐다). */
+        template <typename TBytes>
+        static float64 toMegabytes( TBytes bytes )
+        {
+            return static_cast<float64>( bytes ) / static_cast<float64>( constant::memory::kBytesPerMegabyte );
+        }
         /**
          * @brief 지금부터 줄을 @p maxLines 개까지만 받습니다(`showAllLines` 면 상한을 두지 않는다). 넘친 줄은 세어 마지막 한 줄(`... N more`)로 적는다. `reset` 이 푼다.
          * @details 섹션마다 줄 수와 남은 수를 손으로 세면 상한 · 표시가 자리마다 갈려 글쓴이가 맡는다(고정 용량 HUD).

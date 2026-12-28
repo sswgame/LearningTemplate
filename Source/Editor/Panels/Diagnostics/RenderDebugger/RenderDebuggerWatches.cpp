@@ -13,30 +13,21 @@
 
 namespace sw::editor
 {
-    namespace
-    {
-        /** @brief 렌더 스레드가 공개하는 값의 활동 수 — 그린 프레임 수입니다. */
-        [[nodiscard]] uint64 getRenderDebuggerActivity( const GameObjectManager* /*pManager*/ )
-        {
-            return RenderPresentCounter::read();
-        }
-    } // namespace
-
     SW_AUTOMATION_PANEL_WATCH( editorRenderDebuggerTab, "Editor.RenderDebuggerTab", "RenderDebuggerTab name of the tab the Render Debugger panel shows",
                                RenderDebuggerPanel, &RenderDebuggerPanel::getTab, Render );
     SW_AUTOMATION_WALL_WATCH( editorRenderDebuggerEvents, "Editor.RenderDebuggerEvents", "Main-view scene draws the frame debugger recorded in the last published frame",
-                              (&EditorPanelWatch::readGetter<RenderDebuggerPanel, &RenderDebuggerPanel::getEventCount>), &getRenderDebuggerActivity, Render );
+                              (&EditorPanelWatch::readGetter<RenderDebuggerPanel, &RenderDebuggerPanel::getEventCount>), &AutomationWatchUtil::readCounterActivity<RenderPresentCounter>, Render );
     SW_AUTOMATION_WALL_WATCH( editorRenderDebuggerStopEvent, "Editor.RenderDebuggerStopEvent",
                               "Recorded draw the frame debugger stops at (0 = first); -1 while it records the whole frame or is off", (&EditorPanelWatch::readGetter<RenderDebuggerPanel, &RenderDebuggerPanel::getStopEventIndex>),
-                              &getRenderDebuggerActivity, Render );
+                              &AutomationWatchUtil::readCounterActivity<RenderPresentCounter>, Render );
     SW_AUTOMATION_WALL_WATCH( editorRenderDebuggerGraphPasses, "Editor.RenderDebuggerGraphPasses", "Passes of the render graph capture the Render Debugger panel shows",
-                              (&EditorPanelWatch::readGetter<RenderDebuggerPanel, &RenderDebuggerPanel::getGraphPassCount>), &getRenderDebuggerActivity, Render );
+                              (&EditorPanelWatch::readGetter<RenderDebuggerPanel, &RenderDebuggerPanel::getGraphPassCount>), &AutomationWatchUtil::readCounterActivity<RenderPresentCounter>, Render );
     SW_AUTOMATION_WALL_WATCH( editorRenderDebuggerGraphNodes, "Editor.RenderDebuggerGraphNodes", "Pass nodes the Render Debugger graph canvas drew last frame (must equal the passes)",
-                              (&EditorPanelWatch::readGetter<RenderDebuggerPanel, &RenderDebuggerPanel::getDrawnGraphNodeCount>), &getRenderDebuggerActivity, Render );
+                              (&EditorPanelWatch::readGetter<RenderDebuggerPanel, &RenderDebuggerPanel::getDrawnGraphNodeCount>), &AutomationWatchUtil::readCounterActivity<RenderPresentCounter>, Render );
     SW_AUTOMATION_WALL_WATCH( editorRenderDebuggerBuffers, "Editor.RenderDebuggerBuffers", "Frame graph buffers (RenderGraphImportedResourceTable) the Render Debugger panel lists",
-                              (&EditorPanelWatch::readGetter<RenderDebuggerPanel, &RenderDebuggerPanel::getBufferCount>), &getRenderDebuggerActivity, Render );
+                              (&EditorPanelWatch::readGetter<RenderDebuggerPanel, &RenderDebuggerPanel::getBufferCount>), &AutomationWatchUtil::readCounterActivity<RenderPresentCounter>, Render );
     SW_AUTOMATION_WALL_WATCH( editorRenderDebuggerBufferRows, "Editor.RenderDebuggerBufferRows", "Rows of the buffer the Render Debugger panel read back (0 before the read arrives)",
-                              (&EditorPanelWatch::readGetter<RenderDebuggerPanel, &RenderDebuggerPanel::getBufferRowCount>), &getRenderDebuggerActivity, Render );
+                              (&EditorPanelWatch::readGetter<RenderDebuggerPanel, &RenderDebuggerPanel::getBufferRowCount>), &AutomationWatchUtil::readCounterActivity<RenderPresentCounter>, Render );
     SW_AUTOMATION_WALL_WATCH( editorRenderDebuggerVisibleBatches, "Editor.RenderDebuggerVisibleBatches", "Mesh and material rows of the main view the Render Debugger panel lists",
-                              (&EditorPanelWatch::readGetter<RenderDebuggerPanel, &RenderDebuggerPanel::getVisibleBatchCount>), &getRenderDebuggerActivity, Render );
+                              (&EditorPanelWatch::readGetter<RenderDebuggerPanel, &RenderDebuggerPanel::getVisibleBatchCount>), &AutomationWatchUtil::readCounterActivity<RenderPresentCounter>, Render );
 } // namespace sw::editor

@@ -10,7 +10,6 @@
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Base/Subsystem/GameTimeScaleSubsystem.h"
-#include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/World/Object/GameObject/Tick/SceneTickScheduler.h"
 
 namespace sw
@@ -22,25 +21,10 @@ namespace sw
             /** @brief 비를 백분율로 바꾸는 배수입니다. */
             static constexpr float64 kPercentScale = 100.0;
 
-            /** @brief 마지막으로 접힌 프레임의 컴포넌트 틱 시간(초, 두 단계의 그룹 디스패치 합)입니다. 프로파일러가 없거나 꺼져 있으면 false 입니다. */
-            [[nodiscard]] static bool tryGetTickSeconds( float64& outSeconds )
-            {
-                FrameProfilerSubsystem* const pProfiler = engine::findSubsystem<FrameProfilerSubsystem>();
-                if ( pProfiler == nullptr || pProfiler->isEnabled() == false )
-                    return false;
-                const uint64 nanos = pProfiler->getLastFrameNanos( pProfiler->registerScope( SceneTickScheduler::kComponentTickScopeName ) );
-                outSeconds         = static_cast<float64>( nanos ) / static_cast<float64>( constant::time::kNanosecondsPerSecond );
-                return true;
-            }
-
             /** @brief 감시 값 `Scene.ComponentTickMs` 입니다. 마지막으로 끝난 프레임의 컴포넌트 틱 시간(ms, 두 단계의 그룹 디스패치 합)입니다. */
             [[nodiscard]] static bool tryGetComponentTickMilliseconds( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                float64 tickSeconds{ 0 };
-                if ( tryGetTickSeconds( tickSeconds ) == false )
-                    return false;
-                outValue = tickSeconds * static_cast<float64>( constant::time::kMillisecondsPerSecond );
-                return true;
+                return AutomationWatchUtil::tryGetScopeMilliseconds( SceneTickScheduler::kComponentTickScopeName, false, outValue );
             }
 
             /**
@@ -52,11 +36,11 @@ namespace sw
                 const GameTimeScaleSubsystem* pTimeScale = engine::findSubsystem<GameTimeScaleSubsystem>();
                 if ( pTimeScale == nullptr )
                     return false;
-                const float64 frameSeconds = static_cast<float64>( pTimeScale->getUnscaledDeltaTime().count() );
-                float64       tickSeconds{ 0 };
-                if ( frameSeconds <= 0.0 || tryGetTickSeconds( tickSeconds ) == false )
+                const float64 frameMilliseconds = static_cast<float64>( pTimeScale->getUnscaledDeltaTime().count() ) * static_cast<float64>( constant::time::kMillisecondsPerSecond );
+                float64       tickMilliseconds{ 0 };
+                if ( frameMilliseconds <= 0.0 || AutomationWatchUtil::tryGetScopeMilliseconds( SceneTickScheduler::kComponentTickScopeName, false, tickMilliseconds ) == false )
                     return false;
-                outValue = tickSeconds / frameSeconds * kPercentScale;
+                outValue = tickMilliseconds / frameMilliseconds * kPercentScale;
                 return true;
             }
         };

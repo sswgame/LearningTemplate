@@ -5,6 +5,7 @@
 #include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/String/StringUtil.h"
 
 #include "Editor/Shell/GUI/EditorChrome.h"
 #include "Editor/Shell/GUI/Panel/EditorPanelCollectionSubsystem.h"
@@ -38,7 +39,6 @@ namespace sw::editor
             static constexpr float32         kBufferListColumns = 36.0f;                                    ///< 버퍼 목록 폭(글자 칸 수)
             static constexpr float32         kTileCellMax       = 12.0f;                                    ///< 가림 타일 칸 한 변의 위 한계(px)
             static constexpr int32           kTableFlags        = ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_ScrollY | ImGuiTableFlags_SizingFixedFit;
-            static constexpr float64         kBytesPerMegabyte  = static_cast<float64>( constant::memory::kBytesPerMegabyte );
             static constexpr int32           kDepthDecimals     = 4;  ///< 깊이 값의 소수 자리(가림 타일 요약)
             static constexpr int32           kStepForward       = 1;  ///< 다음 단추 — 기록 한 칸 앞
             static constexpr int32           kStepBackward      = -1; ///< 이전 단추 — 기록 한 칸 뒤
@@ -409,7 +409,7 @@ namespace sw::editor
         using Internal                   = RenderDebuggerPanelInternal;
 
         EditorWidgets::drawSectionHeader( SW_LOCKEY( "EditorRenderDebug", "StreamingHeader" ) );
-        const RenderStreamingCounters& streaming = state._streaming;
+        const TextureStreamingCounters& streaming = state._streaming;
         ImGui::Text( "%s", SW_LOCKEYFORMAT( "EditorRenderDebug", "StreamingSummary",
                                             TextArgumentList()
                                                 .addInteger( "textureCount", static_cast<int64>( streaming._textureCount ) )
@@ -417,8 +417,8 @@ namespace sw::editor
                                                 .addInteger( "missingMipCount", static_cast<int64>( streaming._missingMipCount ) )
                                                 .addInteger( "uploadsWaiting", static_cast<int64>( streaming._uploadsWaiting ) ) )
                                .c_str() );
-        ImGui::TextDisabled( "resident %.1f MB  pool %.1f MB  in flight %.1f MB", static_cast<float64>( streaming._residentBytes ) / Internal::kBytesPerMegabyte,
-                             static_cast<float64>( streaming._poolBytes ) / Internal::kBytesPerMegabyte, static_cast<float64>( streaming._bytesInFlight ) / Internal::kBytesPerMegabyte );
+        ImGui::TextDisabled( "resident %s  pool %s  in flight %s", StringUtil::formatByteSize( streaming._residentBytes ).c_str(), StringUtil::formatByteSize( streaming._poolBytes ).c_str(),
+                             StringUtil::formatByteSize( streaming._bytesInFlight ).c_str() );
 
         EditorWidgets::drawSectionHeader( SW_LOCKEY( "EditorRenderDebug", "OcclusionHeader" ) );
         // 주 시점 GPU 컬링 — 몇 프레임 늦게 되읽은 배치마다의 그린 수(PassVisibilityReadback). 후보와 그린 수의 차이가 절두체 밖 · 가림 · LOD 로 빠진 인스턴스다.

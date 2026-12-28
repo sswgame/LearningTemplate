@@ -20,9 +20,6 @@ namespace sw::editor
     {
         struct ProfilerScopeHistoryInternal
         {
-            static constexpr int32 kMedianPercentile = 50;
-            static constexpr int32 kTailPercentile   = 99;
-
             /** @brief 안 불린 프레임 표시입니다. */
             static constexpr float32 kNoSample = -1.0f;
             /** @brief 캡처 파일의 첫 줄입니다(형식 버전). */
@@ -290,8 +287,8 @@ namespace sw::editor
             return;
         VectorUtil::sort( sortedList );
         outRow._average = sum / static_cast<float64>( sortedList.size() );
-        outRow._p50     = ProfilerScopeHistoryInternal::pickPercentile( sortedList, ProfilerScopeHistoryInternal::kMedianPercentile );
-        outRow._p99     = ProfilerScopeHistoryInternal::pickPercentile( sortedList, ProfilerScopeHistoryInternal::kTailPercentile );
+        outRow._p50     = ProfilerScopeHistoryInternal::pickPercentile( sortedList, SampleStats::kPercentMedian );
+        outRow._p99     = ProfilerScopeHistoryInternal::pickPercentile( sortedList, SampleStats::kPercentTail );
         outRow._max     = static_cast<float64>( sortedList.back() );
     }
 } // namespace sw::editor
