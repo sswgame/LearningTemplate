@@ -41,7 +41,8 @@ namespace sw
     {
         Shedding = 0,
         Matgo,
-        Poker
+        Poker,
+        Count
     };
 
     /**
@@ -94,7 +95,7 @@ namespace sw
         static constexpr int32  kDrawSeat     = kSeatCount; ///< `HubCardSeatView::_winner` 가 승자 없이 끝난 판을 가리키는 값
         static constexpr uint32 kRoomsPerType = 16;
         static constexpr uint32 kFirstRoomID  = 1;
-        static constexpr uint32 kMaxRoomID    = kFirstRoomID + kRoomsPerType * 3 - 1; ///< 세 종류의 방이 모두 들어가는 끝 번호
+        static constexpr uint32 kMaxRoomID    = kFirstRoomID + kRoomsPerType * static_cast<uint32>( HubCardGameType::Count ) - 1; ///< 모든 종류의 방이 들어가는 끝 번호
 
         static constexpr uint32 getFirstRoomID( HubCardGameType type ) { return kFirstRoomID + static_cast<uint32>( type ) * kRoomsPerType; }
         static constexpr uint32 getLastRoomID( HubCardGameType type ) { return getFirstRoomID( type ) + kRoomsPerType - 1; }
@@ -125,10 +126,6 @@ namespace sw
          *          다른 길(@p bAlternate): 셰딩 카드 게임은 뽑기, 맞고는 스톱, 포커는 폴드. 내 차례가 아니어도 행동을 만든다 — 거절은 서버가 한다.
          */
         [[nodiscard]] static CardAction chooseAction( const HubCardSeatView& view, bool bAlternate );
-
-    private:
-        template <typename TFunction>
-        [[nodiscard]] bool visitReplay( const TurnRoom& room, TFunction&& visit ) const;
 
     private:
         SipHashKey _shuffleKey;
