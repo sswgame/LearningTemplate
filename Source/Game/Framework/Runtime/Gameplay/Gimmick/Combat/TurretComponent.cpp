@@ -124,7 +124,7 @@ namespace sw
             return false;
         float32                         height{ 0.0f };
         float3                          flowVelocity{};
-        const WaterBodyComponent* const pWater   = WaterBodyComponent::findSurfaceAt( *_pManager, to._x, to._z, height, flowVelocity );
+        const WaterBodyComponent* const pWater   = WaterBodyComponent::findSurfaceAt( *_pManager, to, height, flowVelocity );
         const bool                      bCrosses = pWater != nullptr && from._y > height && to._y <= height;
         if ( bCrosses == false )
             return false;

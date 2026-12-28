@@ -218,7 +218,7 @@ namespace sw
         // 물에 대한 상대 속도 — 흐르는 물에서는 흐름을 탄다(해류에 밀린다).
         float32 surfaceHeight{ 0.0f };
         float3  flowVelocity{}; // 덮는 물이 없으면 0 으로 남는다
-        (void)WaterBodyComponent::findSurfaceAt( *pManager, bodyPosition._x, bodyPosition._z, surfaceHeight, flowVelocity );
+        (void)WaterBodyComponent::findSurfaceAt( *pManager, bodyPosition, surfaceHeight, flowVelocity );
         const float3  waterVelocity = linearVelocity - flowVelocity;
         const float32 sideSpeed     = waterVelocity.dot( right );
         const float32 upSpeed       = waterVelocity.dot( up );

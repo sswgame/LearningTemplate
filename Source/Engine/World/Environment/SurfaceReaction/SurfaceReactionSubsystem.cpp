@@ -223,7 +223,7 @@ namespace sw
                 continue; // 멈춘 바디는 수면을 지나지 않는다 — 깨어난 프레임에 다시 기억한다
             float32                         surfaceHeight{ 0.0f };
             float3                          flowVelocity{};
-            const WaterBodyComponent* const pWater = WaterBodyComponent::findSurfaceAt( manager, position._x, position._z, surfaceHeight, flowVelocity );
+            const WaterBodyComponent* const pWater = WaterBodyComponent::findSurfaceAt( manager, position, surfaceHeight, flowVelocity );
             if ( pWater == nullptr )
                 continue;
             if ( position._y > surfaceHeight )

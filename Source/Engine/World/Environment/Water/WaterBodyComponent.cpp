@@ -90,7 +90,7 @@ namespace sw
                     const float3 center = step._bodyPosition + float3::transform( pontoon._localPosition, step._bodyRotation );
                     float32      surfaceHeight{ 0.0f };
                     float3       flowVelocity{};
-                    if ( WaterBodyComponent::findSurfaceAt( *step._pManager, center._x, center._z, surfaceHeight, flowVelocity ) == nullptr )
+                    if ( WaterBodyComponent::findSurfaceAt( *step._pManager, center, surfaceHeight, flowVelocity ) == nullptr )
                         return false;
                     if ( surfaceHeight - center._y < pontoon._radius )
                         return false;
@@ -111,7 +111,7 @@ namespace sw
                     return;
                 float32 surfaceHeight{ 0.0f };
                 float3  flowVelocity{};
-                if ( WaterBodyComponent::findSurfaceAt( manager, bodyPosition._x, bodyPosition._z, surfaceHeight, flowVelocity ) == nullptr )
+                if ( WaterBodyComponent::findSurfaceAt( manager, bodyPosition, surfaceHeight, flowVelocity ) == nullptr )
                     return;
                 const GameObject& owner     = rigid.getOwner();
                 const bool        bOwnFloat = owner.getComponent<BuoyancyComponent>() != nullptr || owner.getComponent<WheeledVehicleComponent>() != nullptr;
@@ -802,7 +802,7 @@ namespace sw
     {
         float32                         surfaceHeight{ 0.0f };
         float3                          flowVelocity{};
-        const WaterBodyComponent* const pWater = findSurfaceAt( manager, worldPosition._x, worldPosition._z, surfaceHeight, flowVelocity );
+        const WaterBodyComponent* const pWater = findSurfaceAt( manager, worldPosition, surfaceHeight, flowVelocity );
         if ( pWater == nullptr )
             return nullptr;
         outDepth = surfaceHeight - worldPosition._y;
@@ -888,24 +888,39 @@ namespace sw
         pOcean->_batch->setWorld( 0, float4x4::makeTranslation( center ) );
     }
 
-    const WaterBodyComponent* WaterBodyComponent::findSurfaceAt( const GameObjectManager& manager, float32 worldX, float32 worldZ, float32& outHeight, float3& outFlowVelocity )
+    const WaterBodyComponent* WaterBodyComponent::findSurfaceAt( const GameObjectManager& manager, const float3& point, float32& outHeight, float3& outFlowVelocity )
     {
-        WaterFlowSample           sample{};
-        const WaterBodyComponent* pWater = manager.getSubsystem<SceneSpatialGridSubsystem>().findFirstAt<WaterBodyComponent>(
-            WaterBodyComponentInternal::kSpatialLayer, worldX, worldZ, manager.getComponentRegistry().getAll<WaterBodyComponent>(),
-            [worldX, worldZ, &sample]( const WaterBodyComponent& water )
-        { return water._shape != WaterBodyShape::Ocean && water.findFlow( worldX, worldZ, sample ); } );
-        if ( pWater == nullptr )
+        const WaterBodyComponent* pWater = nullptr;
+        // 겹친 물(폭포 위 강 · 아래 웅덩이)은 점 위에 있는 수면 가운데 가장 낮은 것, 모두 아래면 가장 높은 것이다.
+        // shortcut: 물에는 바닥이 없어 위 강 밑의 허공은 위 강으로 본다. 그런 지형이 생기면 물에 깊이 칸을 둔다.
+        const auto consider = [&point, &pWater, &outHeight, &outFlowVelocity]( const WaterBodyComponent& water )
         {
-            const WaterBodyComponent* const pOcean = findOcean( manager );
-            if ( pOcean != nullptr && pOcean->findFlow( worldX, worldZ, sample ) )
-                pWater = pOcean;
-        }
-        if ( pWater != nullptr )
-        {
-            outHeight       = sample._baseHeight + pWater->computeWaveHeight( worldX, worldZ, -1.0f );
+            WaterFlowSample sample{};
+            if ( water.findFlow( point._x, point._z, sample ) == false )
+                return;
+            const float32 height = sample._baseHeight + water.computeWaveHeight( point._x, point._z, -1.0f );
+            if ( pWater != nullptr )
+            {
+                const bool bAbove  = height >= point._y;
+                const bool bCloser = bAbove ? height < outHeight : height > outHeight;
+                const bool bBetter = bAbove == ( outHeight >= point._y ) ? bCloser : bAbove;
+                if ( bBetter == false )
+                    return;
+            }
+            pWater          = &water;
+            outHeight       = height;
             outFlowVelocity = sample._velocity;
-        }
+        };
+        (void)manager.getSubsystem<SceneSpatialGridSubsystem>().findFirstAt<WaterBodyComponent>(
+            WaterBodyComponentInternal::kSpatialLayer, point._x, point._z, manager.getComponentRegistry().getAll<WaterBodyComponent>(), [&consider]( const WaterBodyComponent& water )
+        {
+            if ( water._shape != WaterBodyShape::Ocean )
+                consider( water );
+            return false; // 덮는 물을 모두 본다
+        } );
+        const WaterBodyComponent* const pOcean = pWater == nullptr ? findOcean( manager ) : nullptr;
+        if ( pOcean != nullptr )
+            consider( *pOcean );
         return pWater;
     }
 } // namespace sw
