@@ -170,7 +170,7 @@ namespace sw
         AutomationReadSource         _source;
         AutomationBoundWatchFunction _pBoundFunction{ nullptr }; ///< 항목 자신을 받는 감시 값(실행 중에 지은 항목)
         const void*                  _pContext{ nullptr };       ///< `_pBoundFunction` 이 읽는 문맥(지은 쪽이 소유한다)
-        /// 사진 앞 렌더 정착을 이루는 값이다(`SW_AUTOMATION_RENDER_STABLE_WALL_WATCH`, 예 `Assets.Pending`). 이 값을 기다리는 단계를 시작 검사가 정착 차례에 세고, 실행기는 그 대기에서 등장 디더를 끝낸다(`AutomationRunner::finishAppearDither`)
+        /// 사진 앞 렌더 정착을 이루는 값이다(`SW_AUTOMATION_RENDER_STABLE_WALL_WATCH`, 예 `Assets.Pending`). 이 값을 기다리는 단계를 시작 검사가 정착 차례에 세고, 실행기는 그 대기에서 등장 디더를 끝내고(`AutomationRunner::finishAppearDither`) 게임 시간을 멈춘다(`holdGameTimeUntilAssetsReady`)
         bool _bRenderStableOrder{ false };
 
         static constexpr const utf8* kEntryType = "Automation watch";

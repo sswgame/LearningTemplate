@@ -673,7 +673,10 @@ namespace sw
         static AutomationStepReadiness holdWaitUntil( IAutomationStepContext& context, const AutomationStep& step, InputSubsystem& input )
         {
             AutomationRunner& runner = asRunner( context );
-            return runner.shouldHoldForCondition( step, input ) ? AutomationStepReadiness::Wait : AutomationStepReadiness::Run;
+            if ( runner.shouldHoldForCondition( step, input ) )
+                return AutomationStepReadiness::Wait;
+            runner._assetWaitPause.reset();
+            return AutomationStepReadiness::Run;
         }
 
         /**
@@ -707,24 +710,27 @@ namespace sw
          *          움직임 자체(모션 벡터 · 잔상)를 찍는 사진은 `stability="Assets"` 로 찍는다. `<Screenshot stability="Render">` 와 `<WaitRenderStable/>` 가 같이 쓴다. 덮인 화면에서 값을 단언하거나
          *          `stability="None"` 사진 앞 자리를 잡으면 그 장면의 상태가 아니어서, 사진이 아닌 대기도 덮개를 기다린다.
          *          덮개가 걷히고 에셋 일이 처음 0 이 된 프레임에 뷰 기록을 새로 시작한다(`restartViewHistory`). 그래서 정착 조건이 세는 기록에는 다 그린 프레임만 든다.
+         *          게임 시간은 정지를 건 다음 프레임부터 선다. 첫 프레임에 이미 에셋 일이 0 이어도 한 프레임 뒤에 새로 시작해, 새 기록의 첫 프레임은 늘 멈춘 장면이다.
          */
         static AutomationStepReadiness holdForRenderStable( AutomationRunner& runner, const AutomationStep& step, InputSubsystem& input )
         {
             const AutomationRunPolicy* pPolicy = runner.loadRunPolicy( step );
             if ( pPolicy == nullptr )
                 return AutomationStepReadiness::Skip;
-            runner.holdGameTimeUntilRenderStable(); // 기다리는 동안 장면은 단계를 적은 순간에 서고 렌더만 돈다 — 놓는 쪽은 `holdWaitRenderStable` · 사진 전달
-            runner.finishAppearDither();            // 멈춘 게임 시간(경과 0 인 도착 단계)으로는 등장 디더가 끝나지 않아 에셋 일이 0 이 되지 않는다
+            const bool bGameTimeStopped = runner._renderStablePause.isActive(); // 앞 프레임에 건 정지만 이 프레임에 듣는다
+            runner.holdGameTimeUntilRenderStable();                             // 기다리는 동안 장면은 단계를 적은 순간에 서고 렌더만 돈다 — 놓는 쪽은 `holdWaitRenderStable` · 사진 전달
+            runner.finishAppearDither();                                        // 멈춘 게임 시간(경과 0 인 도착 단계)으로는 등장 디더가 끝나지 않아 에셋 일이 0 이 되지 않는다
             GameObjectManager* const         pManager        = runner.findActiveObjectManager();
             AutomationStepTimeline&          run             = runner._run;
             const uint32                     pendingJobCount = AutomationBlocker::countPendingCaptureJobs( pManager );
             const AutomationWaitingCondition cover           = AutomationBlocker::findWaiting( AutomationBlockScope::Capture );
             const bool                       bNothingPending = pendingJobCount == 0 && cover.isWaiting() == false;
-            if ( bNothingPending && run._historyRestartPresentedFrames.has_value() == false )
+            const bool                       bCanRestart     = bNothingPending && bGameTimeStopped;
+            if ( bCanRestart && run._historyRestartPresentedFrames.has_value() == false )
                 restartViewHistory( run );
             const uint64 presentedFrames = RenderPresentCounter::read();
             // 새 기록의 첫 프레임을 그리기 전에는 정착 값이 버리기 전 기록의 것이다 — 그 값으로 놓지 않는다.
-            const bool                       bRestartPending = run._historyRestartPresentedFrames.has_value() && presentedFrames < *run._historyRestartPresentedFrames;
+            const bool                       bRestartPending = run._historyRestartPresentedFrames.has_value() ? presentedFrames < *run._historyRestartPresentedFrames : bNothingPending;
             const AutomationWaitingCondition condition       = cover.isWaiting() ? cover : AutomationBlocker::findWaiting( AutomationBlockScope::RenderStable );
             const bool                       bStable         = pendingJobCount == 0 && bRestartPending == false && condition.isWaiting() == false;
             if ( bStable )
