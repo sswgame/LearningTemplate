@@ -2,8 +2,6 @@
 
 #include "Engine/World/Object/Component/MissingComponent.h"
 
-#include "Core/Algorithm/VectorUtil.h"
-
 namespace sw
 {
     MissingComponent::MissingComponent( GameObject& owner )
@@ -20,11 +18,6 @@ namespace sw
         _originalBytes.clear();
         if ( element._pBytes != nullptr && element._byteCount > 0 )
             _originalBytes.assign( element._pBytes, element._pBytes + element._byteCount );
-    }
-
-    void MissingComponent::addReferencedKey( string_view key )
-    {
-        VectorUtil::addUnique( _referencedKeys, key );
     }
 
     bool MissingComponent::tryGetOriginalElement( SerializeContext::OpaqueElementView& outElement ) const

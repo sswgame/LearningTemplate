@@ -47,8 +47,8 @@ namespace sw
             const uint8*    _pBytes{ nullptr }; ///< 바이너리 본문(이름 · 크기 머리 뒤)
             size_t          _byteCount{ 0 };
         };
-        /** @brief 모르는 원소를 맡습니다. 맡았으면 true 입니다. */
-        using OpaqueElementKeepFunction = bool ( * )( void* pOuter, const OpaqueElementView& element );
+        /** @brief 모르는 원소를 맡습니다. 맡았으면 true 입니다. 상태가 온 파일 이름처럼 읽기마다 다른 값을 들 수 있게 델리게이트입니다. */
+        using OpaqueElementKeepFunction = Delegate<bool( void* pOuter, const OpaqueElementView& element )>;
         /** @brief 이 원소가 맡아 둔 원소인지 묻습니다. 그렇다면 원문을 채우고 true 입니다. */
         using OpaqueElementTryGetFunction = bool ( * )( const void* pElement, OpaqueElementView& outElement );
 
@@ -63,7 +63,7 @@ namespace sw
             , _pOuterInstance{ nullptr }
             , _pOwnedPointerCreateFn{ nullptr }
             , _pRuntimeTypeInfoFn{ nullptr }
-            , _pOpaqueKeepFn{ nullptr }
+            , _opaqueKeepFn{}
             , _pOpaqueTryGetFn{ nullptr }
             , _purpose{ purpose }
             , _bSkipUnknownProperties{ SW_FALSE }
@@ -255,7 +255,7 @@ namespace sw
         /** @brief 모르는 다형 원소를 맡고(읽기) 다시 쓰는(쓰기) 함수 쌍을 설정합니다(`OpaqueElementView`). */
         SerializeContext& setOpaqueElementHandlers( OpaqueElementKeepFunction keepFn, OpaqueElementTryGetFunction tryGetFn )
         {
-            _pOpaqueKeepFn   = keepFn;
+            _opaqueKeepFn    = std::move( keepFn );
             _pOpaqueTryGetFn = tryGetFn;
             return *this;
         }
@@ -263,7 +263,7 @@ namespace sw
         /** @brief 모르는 원소를 맡깁니다. 맡을 곳이 없거나 거절하면 false — 부르는 쪽은 건너뜁니다. */
         bool keepOpaqueElement( const OpaqueElementView& element ) const
         {
-            return _pOpaqueKeepFn != nullptr && _pOpaqueKeepFn( _pOuterInstance, element );
+            return _opaqueKeepFn.isBound() && _opaqueKeepFn( _pOuterInstance, element );
         }
 
         /** @brief @p pElement 가 맡아 둔 원소면 원문을 채우고 true 입니다. */
@@ -324,7 +324,7 @@ namespace sw
         void*                       _pOuterInstance;
         OwnedPointerCreateFunction  _pOwnedPointerCreateFn;
         RuntimeTypeInfoFunction     _pRuntimeTypeInfoFn;
-        OpaqueElementKeepFunction   _pOpaqueKeepFn;
+        OpaqueElementKeepFunction   _opaqueKeepFn;
         OpaqueElementTryGetFunction _pOpaqueTryGetFn;
         SerializePurpose            _purpose;
         uint8                       _bSkipUnknownProperties    : 1;

@@ -1,7 +1,9 @@
 #include "pch.h"
 
 #include "Core/Base/Constants.h"
+#include "Core/Log/Logger.h"
 #include "Core/Serialization/BitWriter.h"
+#include "Core/String/StringUtil.h"
 
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -192,7 +194,18 @@ SW_TEST_CASE( RemoteControllerTest, DataCannotPlaceIt )
     GameObjectManager placed;
     GameObject*       pPlaced = placed.createGameObject( hashed_string( "Placed" ) );
     SW_REQUIRE_NOT_NULL( pPlaced );
-    SW_EXPECT_TRUE( ObjectStateSerializer::load( pPlaced, *saved, SerializeFormat::XML, ObjectLoadContext{ SerializePurpose::Authoring } ) );
+    // 이 오류는 로드를 멈추지 않으므로 오류 줄 하나가 고칠 파일을 말해야 한다.
+    bool               bFileNamed   = false;
+    const Subscription subscription = Logger::registerGlobalListener( SW_DELEGATE_LAMBDA( LogWrittenDelegate, [&bFileNamed]( const LogEntry& entry )
+    {
+        const bool bNotPlaceable = entry._pID != nullptr && StringUtil::equals( entry._pID, "ObjectStateSerializer.ComponentNotPlaceable" );
+        if ( bNotPlaceable )
+            bFileNamed = StringUtil::contains( entry._message, "placed.scene.xml" );
+    } ) );
+    ObjectLoadContext  context{ SerializePurpose::Authoring };
+    context._sourceName = "placed.scene.xml";
+    SW_EXPECT_TRUE( ObjectStateSerializer::load( pPlaced, *saved, SerializeFormat::XML, context ) );
+    SW_EXPECT_TRUE( bFileNamed );
     SW_EXPECT_NULL( pPlaced->getComponent<RemoteControllerComponent>() );
 }
 

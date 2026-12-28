@@ -603,7 +603,7 @@ namespace sw
         /**
          * @brief 풀지 못하고 남긴 컴포넌트 참조의 키 글을 기억합니다(`ObjectStateBatch::resolveComponentReference`).
          * @details 남긴 핸들은 키의 해시만 들어, 이것이 없으면 다음 글 저장이 `#<16진>` 대신 숫자를 적는다. 해시와 글의 짝은 바뀌지 않아 비우지 않는다.
-         *          다른 실행이 읽는 바이트(세이브)를 넘는 글은 모르는 타입의 자리(`MissingComponent`)가 싣는다.
+         *          바이트(세이브 · 스냅샷 · 쿠킹본)는 핸들마다 키의 지역 id 를 함께 싣는다 — 다른 실행이 읽어도 이 표가 다시 찬다.
          */
         void rememberComponentKey( uint64 keyHash, string_view key );
         /** @brief `rememberComponentKey` 로 기억한 키 글입니다. 없으면 빈 글입니다. */

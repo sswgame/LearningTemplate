@@ -61,13 +61,6 @@
 - 빌드 폴더의 옛 산출물(`ImportLibraryStage`, 옛 `generated` · `Lib` · `Bin/Packs` · `LocalState` · `DerivedData`, `CookedPacks.txt`)을 지우고 다시 쿠킹한다.
 - `REFLECT_CONTAINER` 삭제 여부(보류).
 - 허브 현지화 키 101 개의 ja 번역 여부와 데이터의 한글 원문 157 줄(`Content/game/hub/resource`)의 원문 언어를 함께 정한다(영어 원문 + ko 번역으로 바꿀지. 허브 프로젝트의 문화권이 ko 뿐이다).
-- 씬 · 프리팹 저장과 로드 오류의 남은 몫(`reports/w-localid2.md` 남긴 것):
-  - 로드를 실패시키지 않는 상태 오류 둘(`ObjectStateSerializer.ComponentNotPlaceable` · `ObjectStateBatch` 의 `AttachKeyNotKeyed`)에 파일 이름을 싣는다(`SerializeContext` · `ObjectStateBatch` 에 출처 칸이 필요하다).
-  - 저장 때 프리팹 기준 상태를 만들지 못해 전체 상태로 적으면(실행 중에 프리팹 파일이 사라진 때) 대상 없는 덮어쓰기가 버려진다 — 남긴다.
-  - 프리팹이 아닌 기반 씬(`_base`) 노드의 상태 차이는 저장에서 전체 상태가 돼 대상 없는 항목이 빠진다 — 남긴다(콘텐츠의 이런 키는 `lint assets` 가 오류로 낸다).
-  - 다른 실행의 바이너리 상태에서 온 핸들 키는 `MissingComponent` 가 들지 않으면 숫자 글로 저장된다 — 키 글을 싣는다.
-  - 린트 `assets` 가 프리팹 부품 `<Part path="#…">` 안쪽의 키를 보게 한다(지금 콘텐츠에는 0 곳).
-  - `SceneCellSplitter` 의 메시 칸 이름 16 개(`SceneMeshKeys`)와 진단 로그의 칸 이름을 칸에서 얻게 할지 정한다. 앞의 것은 층(`World/Scene` 이 메시 형식을 include 할 수 없다)이 막고 지금은 `StreamingHLODCookTest.CookKeysArePropertiesOfTheMeshTypes` 가 지킨다.
 - 인스펙터의 Unparent 단추를 누르는 회귀 테스트를 만든다(`reports/w-simpleditor.md`): 돌리고 옮긴 부모 아래의 오브젝트를 떼도 월드 위치가 그대로이고, 플레이 중에는 거절하고, 되돌리기 하나로 돌아온다. `EditorSceneCommands::unparent` 를 부르는 테스트가 지금 없다.
 - 저장 코드에서 같은 것을 여러 번 적는 자리 셋을 고친다(`reports/w-simplsave.md` 남긴 것 3 · 9 · 10): (1) `uint8` 깃발을 `StateIO::value` 로 읽으면 0 · 1 밖의 바이트를 받아들이는데 형식이 막지 못한다 — 저장되는 `uint8` 깃발 칸을 `bool` 이나 깃발 형식으로 바꿔 `value` 하나로 거절되게 한다. (2) 새 에셋 글의 `formatVersion="0"` 4 곳(머티리얼 그래프 · 프리팹 · 씬 템플릿, `MaterialGraphCompileResult.cpp`)을 그 종류의 지금 판에서 만들어, 판을 올릴 때 고칠 곳을 하나로 줄인다. (3) 바이트를 글 뷰로 보는 `reinterpret_cast<const utf8*>( x.data() ), x.size()` 45 줄(40 파일)을 `StringUtil` 의 뷰 함수 하나로 모은다.
 - 기술 데이터의 남은 몫(`reports/w-onesource.md` 「남긴 것」. 격투 기술과 출격의 총 · 탄 · 방어구 · 치료는 한 줄로 모았다):
@@ -187,6 +180,7 @@
 - 온라인 서버 정리와 고친 결함 7 곳을 본다(`reports/w-simplserver.md`): 버린 로그인 요청의 태그가 쌓이던 것(1) · 세션 연결을 읽지 못해도 계정을 지우던 것(1) · 금칙어 파일의 UTF-8 이 아닌 줄을 조용히 버리던 것(1) · 처음 부른 스레드를 소유자로 보던 코드와 주석(4, `AudioEngine::releaseAudioThread` 를 지웠다). `UnitTests.OnlineKits` 의 새 테스트 `LoginStoreLogicTest.DeletionWaitsWhileTheSessionLinkCannotBeRead` · `ChatModerationTest.BannedWordFileRejectsBadEncoding`, 로그인 · 거래 · 우편 · 길드 · 순위표 테스트, `AudioRenderThreadTest`, Debug 에서 렌더 스레드를 세우고 풀 때 `ThreadRole` 단언이 나지 않는지. 배포한 금칙어 파일이 CP949 면 이제 채팅 서버가 서지 않는다.
 - JSON 읽기 · 감시 값 · Scripts 의 손 사본 정리를 본다(`reports/w-simpldata.md`): `Test/Integration/Fuzz/FuzzJSONDocument.cpp` 는 Ninja-Debug 빌드 표에 없어 작업자가 구문 검사를 하지 못했다 — 퍼즈 타깃을 한 번 짓는다. 단위 테스트 `JSONDocument` · `JSONSerializer` · 프로젝트 설정 JSON 문서, 온라인 채널 · 거래 감시 값을 읽는 시나리오, 캐시 적중률 로그(끝 자리가 버림에서 반올림으로 바뀌었다). 도구 설치(JDK · Android · RenderDoc · Ninja · LLDB)의 압축 풀기가 `extracted_archive` 하나로 모였으니 새 장비나 빈 `Tools` 에서 `setup --install` 을 돌릴 때 본다.
 - 열거 5 종을 한 곳만 고치게 바꾼 것을 본다(`reports/w-enums.md`): 새 생성기가 낸 `.gen.cpp` 의 글 칸(`&PropertyMetadata::_x`)은 아직 컴파일된 적이 없다 — 리플렉션 파서 픽스처 `CatalogKeyParams.h` 와 `ReflectionTypeInfo` 테스트를 먼저 본다. 모양이 바뀐 것(배포 전이라 이전 코드 없음): GM 롤백 응답(`AdminRollbackStatus::Blocked` + `_blockReason`, 스키마 해시), 괴물 사냥 스킬 효과 상태 칸, `PawnAutoPossess` 의 값 번호(쿠킹본을 다시 굽는다). 클래식 JRPG 는 적지 않은 능력치가 0 이다. 새 테스트: 폰 자동 빙의의 플레이어 번호, 막힌 롤백의 까닭, 모르는 성장치 이름 거절, 적지 않은 능력치 0.
+- 씬 · 프리팹 저장이 읽은 덮어쓰기를 잃지 않게 한 것을 본다(`reports/w-prefaberr.md`): 단위 테스트 `SceneAssemblyTest.*`(새로 둔 것 다섯) · `ObjectStateSerializerTest.*`(새로 둔 것 둘) · `RemoteControllerTest.DataCannotPlaceIt` 와 씬 · 프리팹 쿠킹 테스트. 새 테스트 7 개는 아직 돌린 적이 없다. 바이너리 형식 판이 올라(`SWPF` 1 · `SWSC` 2) 로컬 쿠킹본과 캐시를 다시 굽는다. 물려받은 씬(`_base`)을 에디터에서 다시 저장하면 전체 상태이던 노드가 `<PrefabOverrides>` 로 바뀌어 차이가 크게 보이는 것이 맞는 결과다.
 - 폰 없이 입력을 읽는 5 곳(주문서 · 윈치 갈고리 · 직업 · 표식 · 동행 신호)이 UI 가 입력을 먹었을 때 · 모달 화면이 열렸을 때 · 리플레이를 트는 동안 나가지 않는 것을 `ControlSystem::wasLiveActionTriggered` 의 단위 테스트로 단언한다(`reports/w-simplui.md`). 나가야 할 때 나가는 쪽은 시나리오가 통과했다(`66713151bc2`).
 - 가라앉은 사원의 늑대 몸을 화면으로 본다(`reports/w-temple.md`): 방향(+Z 를 앞으로 보았다) · 크기 · 걷기 섞임. `sunken_shrine_slice` 에는 사진 단계가 없다.
 - Blender 애드온을 Blender 안에서 한 번 돌린다(`reports/w-convention.md`): 모듈 파일과 이름이 snake_case 로 바뀐 뒤 bpy 를 쓰지 않는 모듈만 불러 봤다.

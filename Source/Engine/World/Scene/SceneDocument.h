@@ -132,7 +132,8 @@ namespace sw
             /**
              * @brief 프리팹 인스턴스가 프리팹과 다른 점입니다(`<PrefabOverrides>` — `PrefabOverrides`). 비어 있으면 프리팹 그대로입니다.
              * @details 프리팹 씬 오브젝트는 이것만 싣고 상태(`_embeddedXML` · `_embeddedStateBytes`)는 비웁니다 — 로드가 프리팹을 지은 뒤 이것을 얹으므로
-             *          프리팹을 고치면 놓인 인스턴스에 퍼집니다. 상태가 실린 프리팹 씬 오브젝트(프리팹을 읽지 못한 채 저장한 것)는 그 상태가 그대로 기준입니다.
+             *          프리팹을 고치면 놓인 인스턴스에 퍼집니다. 상태가 실린 프리팹 씬 오브젝트(프리팹을 읽지 못한 채 저장한 것)는 그 상태가 그대로 기준이고,
+             *          이것은 부품을 스폰할 때(`<Part>`)와 다음 저장이 대상 없는 항목을 되살릴 때만 읽습니다.
              *          씬 인스턴스 앵커에서는 멤버에 덮어쓴 것(`<Part path>`)만 담습니다.
              */
             string _prefabOverrideXML;
@@ -167,7 +168,10 @@ namespace sw
              *          목록이 섞여도(셀에 들어온 씬 오브젝트) 씬 오브젝트마다 맞는다. 세이브에 싣는다(`writeSavedNodes`).
              */
             double3 _worldOrigin{};
-            /** @brief 멤버가 위에서부터 차례로 받은 덮어쓰기(`<PrefabOverrides>`)입니다. 안쪽 인스턴스의 것이 먼저입니다. 프리팹 상태 · 글 상태 위에 차례로 얹습니다. */
+            /**
+             * @brief 멤버가 위에서부터 차례로 받은 덮어쓰기(`<PrefabOverrides>`)입니다. 안쪽 인스턴스의 것이 먼저입니다. 프리팹 상태 · 글 상태 위에 차례로 얹습니다.
+             * @details 멤버가 아닌 노드(프리팹도 아님)에서는 씬 상속의 자식이 물려받은 상태 위에 적은 차이 하나입니다. XML 쓰기가 같은 원소로 되돌려 적습니다.
+             */
             vector<string> _instanceOverrideXMLs;
             /** @brief 저작 칸. 문서 뿌리에서 멤버까지의 경로입니다(`5/7/3` — 앵커 파일 id 들 / 내부 파일 id). 앞 칸이 이 문서의 앵커이고 나머지가 그 앵커의 `<Part path>` 입니다. */
             string _instancePartPath;
@@ -272,7 +276,7 @@ namespace sw
         [[nodiscard]] SW_API bool save( const AbsolutePath& absPath, SerializeFormat format ) const;
         /**
          * @brief 씬 상속 문서를 부모 @p parent 와의 차이로 저장합니다(`_baseScenePath` 가 차 있어야 합니다).
-         * @param parent 같은 직렬화기로 쓴 부모입니다(부모를 지어 `Scene::serializeToDocument` 로 쓴 것). 손으로 쓴 글과 비교하면 값이 같아도 모두 다르게 나온다(`DataInheritance::makeDelta`).
+         * @param parent 같은 직렬화기로 쓴 부모입니다(`Scene::tryMakeInheritedDocuments` 가 이 문서와 짝으로 만든 것). 손으로 쓴 글과 비교하면 값이 같아도 모두 다르게 나온다(`DataInheritance::makeDelta`).
          */
         [[nodiscard]] SW_API bool saveDelta( const AbsolutePath& absPath, const SceneDocument& parent ) const;
         /** @brief 쿠킹본에 실을 필요가 없는 저작 칸(앵커의 씬 경로 · `<Part>`, 멤버의 경로)을 비웁니다. 쿠커가 부릅니다. */

@@ -141,7 +141,7 @@ namespace sw
         uint64 _savedIDScope{ 0 };
         /** @brief false 이면 다른 오브젝트로의 부착을 읽지 않습니다. 프리팹은 루트에 부모가 없으므로 false 입니다. 오브젝트 안의 부착은 그대로 연결합니다. */
         bool _bExternalParentAllowed{ true }; ///< NOLINT(sw-bool-flag): 집합체다(중괄호 · 지정 초기화로 만든다) — C++17 비트필드는 기본값을 둘 수 없어 `T x;` 가 값을 남기지 않는다
-        /** @brief 상태가 온 파일(씬 경로 · 프리팹 이름)입니다. 읽기에 실패하면 로그에 적습니다. 메모리에 떠 둔 상태(되돌리기 · 복제 · 세이브)는 비워 둡니다. 읽는 동안만 살아 있으면 됩니다. */
+        /** @brief 상태가 온 파일(씬 경로 · 프리팹 이름)입니다. 읽기 · 연결의 오류와 경고에 적습니다. 메모리에 떠 둔 상태(되돌리기 · 복제 · 세이브)는 비워 둡니다. 읽는 동안만 살아 있으면 됩니다. */
         string_view _sourceName{};
         /**
          * @brief 읽기에 실패하면 오브젝트를 읽기 전 상태로 되돌립니다(기본). 되돌리기 로드만 끕니다.
@@ -235,8 +235,8 @@ namespace sw
      *          타입 핸들(`TComponentHandle<T>`) PROPERTY 도 옮긴다(값 하나, 또는 시퀀스 원소 — 파서가 그 밖의 모양을 막는다). 파일 형태는 `{대상 오브젝트의 저장 id, 컴포넌트 안정 키}` 이고
      *          오브젝트 자리가 0 이면 이 오브젝트 자신이다. 읽은 값의 컴포넌트 자리는 키의 해시이며, 대상 오브젝트의 컴포넌트 키 해시와 맞춰 찾는다.
      *          오브젝트를 찾지 못하면 핸들은 비운다(약한 참조라서 사라진 대상은 정상 값이다). 오브젝트는 있는데 그 키의 컴포넌트가 없으면(대상의 지역 id 가 바뀜 · 모르는 타입 ·
-     *          원형에서 지워짐) 경고와 함께 키 해시 그대로 남겨 다음 저장이 다시 쓴다(부착의 `keepUnresolvedAttach` 와 같은 규칙). 키 글은 매니저가 기억하고 모르는 타입의 자리(`MissingComponent`)도
-     *          싣고 있어 같은 글로 쓰인다(다른 실행의 바이너리에서만 읽었고 그 자리가 없으면 키 해시가 숫자로 쓰인다). 대상이 있는데 대상 타입이 아니면 로드 오류다(`finish` 가 false).
+     *          원형에서 지워짐) 경고와 함께 키 해시 그대로 남겨 다음 저장이 다시 쓴다(부착의 `keepUnresolvedAttach` 와 같은 규칙). 키 글은 매니저가 기억하고
+     *          바이너리도 키의 지역 id 를 해시 뒤에 실어, 어느 형식 · 어느 실행을 지나도 같은 글로 쓰인다. 대상이 있는데 대상 타입이 아니면 로드 오류다(`finish` 가 false).
      *          `Live` 면 런타임 id 를 그대로 두되 같은 타입 확인을 한다. 타입 없는 `ComponentHandle` 은 PROPERTY 에 둘 수 없다(리플렉션 파서 생성 오류).
      */
     class SW_API ObjectStateBatch
@@ -264,11 +264,12 @@ namespace sw
         /**
          * @brief 상태를 읽은 오브젝트 하나를 기록합니다. `finish` 가 부착 · 핸들을 잇고 이 오브젝트의 컴포넌트에 `onPostLoad` 를 부릅니다. 로더가 부릅니다.
          * @details `onPostLoad` 는 부착과 핸들 PROPERTY 가 해석된 뒤에 온다. 읽는 시점에 부르면 다른 오브젝트를 가리키는 필드가 아직 저장된 id 다.
+         * @param context 그 상태를 읽은 문맥입니다. 목적 · 바깥 부착 허용 · 참조 id 의 XOR 값 · 출처를 옮겨 적고 붙들지 않습니다.
          */
-        void addLoadedState( GameObject* pObject, uint64 savedID, const hashed_string& savedName, SerializePurpose purpose, bool bExternalParentAllowed = true, uint64 savedIDScope = 0 );
+        void addLoadedState( GameObject* pObject, uint64 savedID, const hashed_string& savedName, const ObjectLoadContext& context );
         /**
          * @brief 상태를 읽으며 모은 컴포넌트 핸들의 키 글을 더합니다. 로더가 `addLoadedState` 와 함께 부릅니다.
-         * @details 핸들은 키의 해시만 든다. 대상이 모르는 타입이라 풀지 못한 참조를 남길 때 그 글을 `MissingComponent` 에 맡겨야 다음 글 저장이 참조를 그대로 쓴다.
+         * @details 핸들은 키의 해시만 든다. 풀지 못한 참조를 남길 때 그 글을 매니저가 기억해야(`GameObjectManager::rememberComponentKey`) 다음 저장이 참조를 그대로 쓴다.
          */
         void addComponentKeyTexts( ComponentKeyTextMap keyTextMap );
 
@@ -309,10 +310,11 @@ namespace sw
             bool                       _bExternalParentAllowed{ true };
             optional<SerializePurpose> _loadedPurpose{};   ///< 상태를 읽었으면 그 읽기의 목적이다. `finish` 가 `onPostLoad` 를 부르고 이 목적이 다룬 필드의 핸들을 옮긴다
             uint64                     _savedIDScope{ 0 }; ///< 상태 안의 참조 id 에 XOR 해 이 배치의 id 로 옮긴다(`ObjectLoadContext::_savedIDScope`)
+            hashed_string              _sourceName{};      ///< 상태가 온 파일(없으면 "memory")이다. 연결은 읽기가 끝난 한참 뒤(프레임을 나눈 셀 짓기)라 뷰로 들지 않는다
         };
 
         /** @brief `addReferenceTarget` 와 `addLoadedState` 의 본체입니다. */
-        void addEntry( GameObject* pObject, uint64 savedID, const hashed_string& savedName, bool bExternalParentAllowed, optional<SerializePurpose> loadedPurpose, uint64 savedIDScope );
+        void addEntry( Entry entry );
 
         /** @brief 항목 하나의 씬 컴포넌트마다 부모를 찾아 붙이고, 못 찾으면 참조를 남깁니다. */
         void resolveEntry( const Entry& entry ) const;
