@@ -943,7 +943,7 @@ namespace sw
             return; // 이 서버에 붙어 있다
         // 서버가 하나면 찾지 않는다 — 붙어 있지 않으니 다음 로그인이 지갑을 읽는다.
         // 찾기 실패(접속 여부를 모름)도 보내지 않는다. 잔액 알림은 최대 한 번이고 지갑은 다음 읽기가 맞춘다
-        (void)_presenceFinds.findByAccount( accountID, accountID, [this, accountID, changed = std::move( changed )]( const AccountPresenceResult& result )
+        (void)_presenceFinds.submitFindByAccount( accountID, accountID, [this, accountID, changed = std::move( changed )]( const AccountPresenceResult& result )
         {
             if ( result.isOnline() && _presenceFinds.hasPresence() )
                 (void)_presenceFinds.getPresence()->sendRemotePush( accountID, EconomyPushID::BalanceChanged, changed ); // 붙어 있지 않으면 보내지 않는다

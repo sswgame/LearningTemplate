@@ -78,7 +78,7 @@ namespace sw
     {
         const AsyncFileHandle handle = open( path );
         uint64                size   = 0;
-        if ( handle.isValid() == false || range.resolveSize( handle.getSize(), size ) == false )
+        if ( handle.isValid() == false || range.tryResolveSize( handle.getSize(), size ) == false )
             return false;
         // 곧 전부 읽어 덮으니 0 으로 채우지 않는다. 다 읽지 못하면 초기화하지 않은 바이트를 남기지 않게 비운다.
         VectorUtil::resizeForOverwrite( outBytes, static_cast<size_t>( size ) );

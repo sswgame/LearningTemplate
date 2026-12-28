@@ -133,7 +133,7 @@ namespace sw
              * @brief 수치 글(공백 · 쉼표로 나눈다)을 HLSL 상수로 읽습니다. @p type 이 `Any` 면 수의 개수가 형식이고, 벡터인데 수가 하나면 모든 칸에 씁니다.
              * @return 수가 아니거나 개수가 맞지 않으면 false 입니다.
              */
-            [[nodiscard]] static bool makeLiteral( string_view text, MaterialGraphValueType type, Value& outValue )
+            [[nodiscard]] static bool tryMakeLiteral( string_view text, MaterialGraphValueType type, Value& outValue )
             {
                 float32 valueArray[4]{};
                 uint32  count = 0;
@@ -168,12 +168,12 @@ namespace sw
             }
 
             /** @brief 등록의 기본값 글입니다 — 수로 시작하면 상수이고, 아니면 선언한 형식의 HLSL 식입니다. */
-            [[nodiscard]] static bool makeDefault( string_view text, MaterialGraphValueType type, Value& outValue )
+            [[nodiscard]] static bool tryMakeDefault( string_view text, MaterialGraphValueType type, Value& outValue )
             {
                 const utf8 first    = text.empty() ? '\0' : text.front();
                 const bool bNumeric = CharUtil::isDigit( first ) || first == '-' || first == '.';
                 if ( bNumeric )
-                    return makeLiteral( text, type, outValue );
+                    return tryMakeLiteral( text, type, outValue );
                 if ( text.empty() || type == MaterialGraphValueType::Any )
                     return false;
                 outValue._expression = string{ text };
@@ -558,14 +558,14 @@ namespace sw
                     const MaterialGraphValue* pValue = node.findValue( pin );
                     if ( pValue != nullptr )
                     {
-                        if ( makeLiteral( pValue->_value, type, value ) )
+                        if ( tryMakeLiteral( pValue->_value, type, value ) )
                             return value;
                         reportFormat( scope, node._name, "BadValue", "value '%#' of input '%#' is not %#", pValue->_value, pin, MaterialGraphNodeRegistry::getHLSLTypeName( type ) );
                         return Value{};
                     }
                     if ( defaultText.empty() == false )
                     {
-                        if ( makeDefault( defaultText, type, value ) == false )
+                        if ( tryMakeDefault( defaultText, type, value ) == false )
                             report( scope, node._name, "BadDefault", "the type's default value cannot be read" );
                         return value;
                     }
@@ -696,7 +696,7 @@ namespace sw
                             continue;
                         Value        value;
                         const string text = readSettingText( nodeType, node, setting._name );
-                        if ( makeLiteral( text, setting._type, value ) )
+                        if ( tryMakeLiteral( text, setting._type, value ) )
                             continue;
                         reportFormat( scope, node._name, "BadValue", "setting '%#' value '%#' is not %#", setting._name, text, MaterialGraphNodeRegistry::getHLSLTypeName( setting._type ) );
                     }
@@ -747,7 +747,7 @@ namespace sw
                         else if ( nodeType.findSetting( token ) != nullptr )
                         {
                             Value value;
-                            bFound = makeLiteral( readSettingText( nodeType, node, token ), nodeType.findSetting( token )->_type, value );
+                            bFound = tryMakeLiteral( readSettingText( nodeType, node, token ), nodeType.findSetting( token )->_type, value );
                             text.append( value._expression );
                         }
                         if ( bFound == false )

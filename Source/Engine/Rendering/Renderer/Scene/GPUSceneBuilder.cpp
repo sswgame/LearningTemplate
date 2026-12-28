@@ -742,10 +742,10 @@ namespace sw
         if ( pMeshComp->isVisibleInCurrentPerson() == false )
             return CandidateFillResult::Excluded;
         // 그릴 구간 — 구간 이름이 메시에 없으면 그리지 않는다(컴포넌트가 오류를 남긴다). 이름이 없으면 메시 전체(수 0).
-        if ( pMeshComp->findDrawSection( candidate._sectionFirstIndex, candidate._sectionIndexCount ) == false )
+        if ( pMeshComp->tryGetDrawSection( candidate._sectionFirstIndex, candidate._sectionIndexCount ) == false )
             return CandidateFillResult::Excluded;
 
-        // 경계는 컴포넌트와 같은 규칙이다(`MeshComponent::getWorldBounds`). 메시 반지름에 월드의 최대 축 스케일을 곱한다. 반지름을
+        // 경계는 컴포넌트와 같은 규칙이다(`MeshComponent::tryGetWorldBounds`). 메시 반지름에 월드의 최대 축 스케일을 곱한다. 반지름을
         // 그대로 싣으면 부모나 자기 스케일로 키운 메시가 화면에 있는데도 절두체 컬링에 잘린다.
         const float4x4 world             = pMeshComp->getWorldMatrix();
         candidate._world                 = world;
@@ -808,7 +808,7 @@ namespace sw
         Mesh* pMesh = pBatch->getRawMesh();
         if ( pMesh == nullptr || pMesh->getVertexCount() == 0 )
             return CandidateFillResult::Excluded;
-        // 그릴 구간 — 이름이 메시에 없으면 그리지 않는다(메시 컴포넌트의 `findDrawSection` 과 같은 규칙). 이름이 없으면 메시 전체(수 0).
+        // 그릴 구간 — 이름이 메시에 없으면 그리지 않는다(메시 컴포넌트의 `tryGetDrawSection` 과 같은 규칙). 이름이 없으면 메시 전체(수 0).
         // 후보 배열은 지난 프레임 값 위에 덮어쓰므로 늘 기록한다.
         candidate._sectionFirstIndex = 0;
         candidate._sectionIndexCount = 0;
@@ -1114,7 +1114,7 @@ namespace sw
             invalidateBuildCache();
         }
 
-        // 셰이더 레이아웃과 다시 올린 텍스처의 SRV 는 머티리얼이 사본을 만들 때 맞춘다(`Material::getRenderBinding` — 매 빌드 `refreshMaterialBindings`).
+        // 셰이더 레이아웃과 다시 올린 텍스처의 SRV 는 머티리얼이 사본을 만들 때 맞춘다(`Material::updateRenderBinding` — 매 빌드 `refreshMaterialBindings`).
         _skinPaletteCollector.collect( pObjects->getSubsystem<AnimationSubsystem>(), _snapshot );
 
         const PrimitiveRegistry& primitives       = pObjects->getPrimitiveRegistry();
@@ -2102,13 +2102,13 @@ namespace sw
                 continue;
             }
             // 이 뷰의 시점으로 꼬리 키를 채운다. 후보 인덱스 칸에는 꼬리 번호를 넣는다(같은 깊이는 주 순서로 가른다).
-            // 정렬과 순번 테이블은 `GPUTransparentSorter::computeViewOrder` 가 만든다.
+            // 정렬과 순번 테이블은 `GPUTransparentSorter::updateViewOrder` 가 만든다.
             vector<GPUTransparentSortKey>& viewSortKeys = _transparentSorter.resizeViewKeys( tailCount );
             for ( uint32 tailIndex = 0; tailIndex < tailCount; ++tailIndex )
             {
                 viewSortKeys[tailIndex] = makeTailSortKey( tailBase, tailIndex, *pInstances, view._position, view._transparentSortAxis, defaultSortKey, tailIndex );
             }
-            _snapshot._viewTransparentOrders.push_back( _transparentSorter.computeViewOrder( view._viewID, tailBase, batches, particleKeys ) );
+            _snapshot._viewTransparentOrders.push_back( _transparentSorter.updateViewOrder( view._viewID, tailBase, batches, particleKeys ) );
             assignParticleOrders( _snapshot._viewTransparentOrders.back()._particleSlots, view._position, view._transparentSortAxis );
         }
     }
@@ -2540,7 +2540,7 @@ namespace sw
         // 퍼뮤테이션은 배치에 실제로 들어 있는 후보에서 뽑는다. 합치기가 켜지면 키의 인스턴스는 nullptr 이라,
         // 키로 물으면 대표 머티리얼의 define 만 나오고 인스턴스가 켠 키워드가 통째로 빠진다. 그 배치는
         // 잘못된 셰이더로 그려진다. 한 배치의 구성원은 모두 같은 퍼뮤테이션 해시를 가지므로 아무 구성원이나 맞다.
-        batch._shaderPermutation = _materialRegistry.getShaderPermutationFor( headCandidate._material.get(), headCandidate._instance.get(), headCandidate.usesFadeDither(), _snapshot );
+        batch._shaderPermutation = _materialRegistry.getOrCreateShaderPermutation( headCandidate._material.get(), headCandidate._instance.get(), headCandidate.usesFadeDither(), _snapshot );
         batch._materialIndex     = 0;
         return batch;
     }

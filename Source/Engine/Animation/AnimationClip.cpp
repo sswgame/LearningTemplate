@@ -147,15 +147,15 @@ namespace sw
         return true;
     }
 
-    bool AnimationClip::sampleTracks( float32 time, Pose& outTrackPose, const uint8* pTrackMask ) const
+    bool AnimationClip::trySampleTracks( float32 time, Pose& outTrackPose, const uint8* pTrackMask ) const
     {
         const IAnimationCodec* pCodec = AnimationCodecRegistry::findCodec( _codecID );
         if ( pCodec == nullptr || _codecByteCount == 0 )
             return false;
-        return pCodec->sample( getCodecData(), _codecByteCount, MathUtil::clamp( time, 0.0f, getPlayLength() ), outTrackPose, pTrackMask );
+        return pCodec->decompressPose( getCodecData(), _codecByteCount, MathUtil::clamp( time, 0.0f, getPlayLength() ), outTrackPose, pTrackMask );
     }
 
-    bool AnimationClip::makeTrackToBoneMap( const Skeleton& skeleton, vector<optional<uint32>>& outBones ) const
+    bool AnimationClip::tryMakeTrackToBoneMap( const Skeleton& skeleton, vector<optional<uint32>>& outBones ) const
     {
         outBones.resize( _trackNames.size() );
         uint32               missingCount  = 0;
@@ -180,7 +180,7 @@ namespace sw
     bool AnimationClip::samplePose( const Skeleton& skeleton, float32 time, const vector<optional<uint32>>& trackToBone, Pose& inoutPose, Pose& scratchTrackPose, bool bAnchorRootMotion,
                                     const uint8* pTrackMask ) const
     {
-        if ( sampleTracks( time, scratchTrackPose, pTrackMask ) == false )
+        if ( trySampleTracks( time, scratchTrackPose, pTrackMask ) == false )
             return false;
         copyTracksToPose( skeleton, scratchTrackPose, trackToBone, inoutPose, pTrackMask );
         // 루트 모션을 추출하면 그 본은 클립 시작 위치에 고정한다. 움직임은 오브젝트가 맡는다.
@@ -234,7 +234,7 @@ namespace sw
     BoneTransform AnimationClip::sampleRootMotionTrack( float32 time, Pose& scratchTrackPose ) const
     {
         const bool bTrackInRange = 0 <= _rootMotionTrack && static_cast<size_t>( _rootMotionTrack ) < _trackNames.size();
-        if ( bTrackInRange == false || sampleTracks( time, scratchTrackPose ) == false )
+        if ( bTrackInRange == false || trySampleTracks( time, scratchTrackPose ) == false )
             return BoneTransform{};
         return scratchTrackPose.getBoneTransform( static_cast<uint32>( _rootMotionTrack ) );
     }
@@ -352,7 +352,7 @@ namespace sw
                 staged.assignCodecBytes( pCodecBytes, codecByteSize );
             const uint32 notifyCount        = reader.readUint32();
             bool         bValidNotifyLength = true;
-            if ( reader.canHold( notifyCount, sizeof( uint32 ) * 3 ) )
+            if ( reader.validateElementCount( notifyCount, sizeof( uint32 ) * 3 ) )
             {
                 for ( uint32 notifyIndex = 0; notifyIndex < notifyCount && reader.hasFailed() == false; ++notifyIndex )
                 {

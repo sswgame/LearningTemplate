@@ -154,7 +154,7 @@ namespace sw::editor
         /** @brief 기본 맵을 다시 읽고, 같은 레이어 겹침을 검사하고, 사용자 재배치를 입힙니다. 실패하면 false 입니다. */
         [[nodiscard]] bool rebuildMap();
         /** @brief 액션의 첫 키보드 바인딩 번호를 찾습니다. 없으면 false 입니다. */
-        [[nodiscard]] bool findKeyboardBinding( const hashed_string& action, uint32& outBindIndex ) const;
+        [[nodiscard]] bool tryGetKeyboardBinding( const hashed_string& action, uint32& outBindIndex ) const;
         /** @brief 사용자 재배치 파일을 씁니다. 실패는 경고로 남깁니다. */
         void saveUserBindings() const;
 

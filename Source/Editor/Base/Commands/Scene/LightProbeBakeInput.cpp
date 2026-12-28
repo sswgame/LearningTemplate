@@ -65,8 +65,8 @@ namespace sw
         if ( pObjects == nullptr || outOccluders == nullptr )
             return unexpected( Error{ ErrorType::Unsupported, "the physics service is not running - light probes are not baked without occlusion" } );
         outInput._pPhysics = outOccluders.get();
-        // 하늘이 없으면 findSky 가 세기 0 으로 비운다 — 빈 방향은 0 이다(폴백 없음).
-        (void)SkyComponent::findSky( *pObjects, outInput._sky );
+        // 하늘이 없으면 tryGetSky 가 세기 0 으로 비운다 — 빈 방향은 0 이다(폴백 없음).
+        (void)SkyComponent::tryGetSky( *pObjects, outInput._sky );
         // 표본 수는 베이크만 읽는 칸이라 볼륨에 getter 를 두지 않고 PROPERTY 를 읽는다.
         outInput._sampleCount  = LightProbeVolumeComponent::StaticType()->requireCodeProperty( hashed_string( "_bakeSampleCount" ) ).getValue<uint32>( &volume );
         outInput._bounceAlbedo = volume.getBounceAlbedo();
@@ -148,7 +148,7 @@ namespace sw
             float3  toLight{};
             float32 attenuation = 0.0f;
             float32 distance    = 0.0f;
-            if ( computeLightIncidence( light, position, toLight, attenuation, distance ) == false )
+            if ( tryComputeLightIncidence( light, position, toLight, attenuation, distance ) == false )
                 continue;
             const float32 normalDotLight = MathUtil::max( normal.dot( toLight ), 0.0f );
             const float32 strength       = normalDotLight * attenuation * light._colorIntensity._w;
@@ -161,7 +161,7 @@ namespace sw
         return result;
     }
 
-    bool LightProbeBakeInput::computeLightIncidence( const GPULight& light, const float3& position, float3& outToLight, float32& outAttenuation, float32& outDistance )
+    bool LightProbeBakeInput::tryComputeLightIncidence( const GPULight& light, const float3& position, float3& outToLight, float32& outAttenuation, float32& outDistance )
     {
         const uint32 lightType = light.getLightType();
         outToLight             = float3{ -light._directionType._x, -light._directionType._y, -light._directionType._z };

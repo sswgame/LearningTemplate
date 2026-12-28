@@ -34,7 +34,7 @@ namespace sw
         return _state;
     }
 
-    bool WheeledVehicleComponent::getVehicleWheelPose( uint32 wheelIndex, RigidTransform& outPose ) const
+    bool WheeledVehicleComponent::tryGetVehicleWheelPose( uint32 wheelIndex, RigidTransform& outPose ) const
     {
         if ( wheelIndex >= _state._wheelCount )
             return false;
@@ -132,7 +132,7 @@ namespace sw
         ScenePhysicsSubsystem& physics = context.getPhysics();
         const IPhysicsScene3D* pScene  = physics.findScene3D();
         if ( pScene != nullptr && _vehicle.isValid() )
-            (void)pScene->getVehicleState( _vehicle, _state );
+            (void)pScene->tryGetVehicleState( _vehicle, _state );
     }
 
     void WheeledVehicleComponent::releasePhysics( ScenePhysicsSubsystem& physics )

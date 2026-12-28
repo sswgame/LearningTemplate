@@ -260,7 +260,7 @@ namespace sw
             }
 
             /** @brief 거래의 지급 분개 키입니다. 환불 표시의 키이기도 하다. */
-            [[nodiscard]] static bool makeRedeemKey( string_view storeName, string_view transactionID, string& outKey )
+            [[nodiscard]] static bool tryMakeRedeemKey( string_view storeName, string_view transactionID, string& outKey )
             {
                 return tryMakeScopedKey( EconomyJournalScope::Receipt, storeName, transactionID, outKey );
             }
@@ -1174,7 +1174,7 @@ namespace sw
 
         const EconomyLedgerPolicy issuer{ currencies.getLedgerPolicy(), input._pItemCatalog };
         LedgerTransferRequest     request{ issuer };
-        if ( EconomyStoreLogicInternal::makeRedeemKey( receipt._storeName, receipt._transactionID, request._journalKey ) == false )
+        if ( EconomyStoreLogicInternal::tryMakeRedeemKey( receipt._storeName, receipt._transactionID, request._journalKey ) == false )
             return EconomyStoreLogicInternal::finish( outReply, EconomyResult::ReceiptInvalid );
         request._reason = "iap.redeem";
         request.setPlayerInstigator( input._accountID, input._now );
@@ -1201,7 +1201,7 @@ namespace sw
 
     bool EconomyStoreLogic::tryMakeDeliveryTask( const ReceiptValidationResult& receipt, ReceiptDeliveryTask& outTask )
     {
-        if ( receipt._deliveryKey.empty() || EconomyStoreLogicInternal::makeRedeemKey( receipt._storeName, receipt._transactionID, outTask._recordKey ) == false )
+        if ( receipt._deliveryKey.empty() || EconomyStoreLogicInternal::tryMakeRedeemKey( receipt._storeName, receipt._transactionID, outTask._recordKey ) == false )
             return false;
         outTask._storeName   = receipt._storeName;
         outTask._deliveryKey = receipt._deliveryKey;
@@ -1281,7 +1281,7 @@ namespace sw
         if ( recovery >= EconomyRefundRecoveryMode::Count )
             return EconomyServiceResult::fail( OnlineError::kInvalidRequest ); // 서비스가 기동 때 거절한다 — 바로 부른 쪽의 실수이므로 회수하지 않는다
         string redeemKey;
-        if ( notification.isValid() == false || Internal::makeRedeemKey( notification._storeName, notification._transactionID, redeemKey ) == false )
+        if ( notification.isValid() == false || Internal::tryMakeRedeemKey( notification._storeName, notification._transactionID, redeemKey ) == false )
             return EconomyServiceResult::fail( OnlineError::kInvalidRequest );
         return ServiceCommitRunner::run<EconomyServiceResult>( connection, "Economy.RevokeRefund", [&]( ServiceCommitAttempt& attempt ) -> optional<EconomyServiceResult>
         {
@@ -1442,7 +1442,7 @@ namespace sw
         using Internal = EconomyStoreLogicInternal;
         outReply       = EconomyWithdrawReply{};
         string redeemKey;
-        if ( input._accountID == 0 || Internal::makeRedeemKey( input._storeName, input._transactionID, redeemKey ) == false )
+        if ( input._accountID == 0 || Internal::tryMakeRedeemKey( input._storeName, input._transactionID, redeemKey ) == false )
             return Internal::finish( outReply, EconomyServiceResult::fail( OnlineError::kInvalidRequest ) );
         const LedgerHolder account = LedgerHolder::makeAccount( input._accountID );
         return Internal::finish( outReply, ServiceCommitRunner::run<EconomyServiceResult>( connection, "Economy.Withdraw", [&]( ServiceCommitAttempt& attempt ) -> optional<EconomyServiceResult>

@@ -41,7 +41,7 @@ namespace sw
                 return DevCommandReply::ok( reply );
             }
 
-            /** @brief `state.objects` — 이름 있는 오브젝트마다 해시(`<16자리 16진 해시> <이름>`)를 답합니다. 어긋난 틱 근처에서 두 프로세스의 답을 견주면 어느 오브젝트가 다른지 나옵니다(`GameObjectHash::findDifferingObjects`). */
+            /** @brief `state.objects` — 이름 있는 오브젝트마다 해시(`<16자리 16진 해시> <이름>`)를 답합니다. 어긋난 틱 근처에서 두 프로세스의 답을 견주면 어느 오브젝트가 다른지 나옵니다(`GameObjectHash::tryGetDifferingObjects`). */
             static DevCommandResult runStateObjects( const SceneIterationKey& key, const vector<string>& /*arguments*/ )
             {
                 string                 reply;

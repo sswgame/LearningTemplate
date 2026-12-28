@@ -84,7 +84,7 @@ namespace sw::editor
         /** @brief 주어진 이름의 노드를 추가하고 그 id 를 반환합니다. */
         uint32 addNamedNode( const utf8* pName );
         /**
-         * @brief 포즈 노드 종류 @p typeName 의 상태를 더하고 그 id 를 반환합니다. 정의는 종류의 첫 값(`AnimationPoseNodeRegistrySubsystem::makeDefaultDef`)이라 저장 · 되돌리기 글이 계약을 지킨다.
+         * @brief 포즈 노드 종류 @p typeName 의 상태를 더하고 그 id 를 반환합니다. 정의는 종류의 첫 값(`AnimationPoseNodeRegistrySubsystem::tryMakeDefaultDef`)이라 저장 · 되돌리기 글이 계약을 지킨다.
          * @return 모르는 종류면 더하지 않고 0 입니다.
          */
         uint32 addPoseNode( const hashed_string& typeName );

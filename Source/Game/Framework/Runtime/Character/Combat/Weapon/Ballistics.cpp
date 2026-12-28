@@ -8,7 +8,7 @@
 
 namespace sw
 {
-    bool Ballistics::computeLaunchDirection( const float3& from, const float3& to, float32 speed, float32 gravityScale, bool bHighArc, float3& outDirection )
+    bool Ballistics::tryComputeLaunchDirection( const float3& from, const float3& to, float32 speed, float32 gravityScale, bool bHighArc, float3& outDirection )
     {
         const float3  delta      = to - from;
         const float32 horizontal = delta.getHorizontal().getLength();
@@ -37,7 +37,7 @@ namespace sw
         return true;
     }
 
-    bool Ballistics::computeInterceptPoint( const float3& shooter, const float3& target, const float3& targetVelocity, float32 speed, float3& outPoint )
+    bool Ballistics::tryComputeInterceptPoint( const float3& shooter, const float3& target, const float3& targetVelocity, float32 speed, float3& outPoint )
     {
         const float3  offset = target - shooter;
         const float32 a      = targetVelocity.getLengthSquared() - speed * speed;

@@ -174,7 +174,7 @@ namespace sw
             ClientState& client       = _clientTable.getSlots()[static_cast<size_t>( connectionID )]; // 바로 위에서 켰다
             // 이번 틱의 예산은 설정값과 그 연결의 지금 송신 속도(`NetSendThrottle` 이 조절한다)에서 나온 할당량 중 작은 값이다. 호스트 락은 나눠 돌기 전에 여기서만 잡는다.
             NetConnectionStats stats;
-            const int32        bytesPerSecond = _pHost->getConnectionStats( connectionID, stats ) ? static_cast<int32>( stats._sendBytesPerSecond ) : 0;
+            const int32        bytesPerSecond = _pHost->tryGetConnectionStats( connectionID, stats ) ? static_cast<int32>( stats._sendBytesPerSecond ) : 0;
             client._snapshotBudgetBytes       = NetSendBudget::computeTickBudget( _settings._snapshotBudgetBytes, bytesPerSecond, _settings._netTickInterval );
             _clientScratchList[index]         = &client;
         }
@@ -307,7 +307,7 @@ namespace sw
         {
             const uint32 netObjectID = _world._netObjects[worldIndex]._netObjectID;
             uint32       sentTick    = 0;
-            if ( prioritizer.findUnconfirmedSendTick( netObjectID, sentTick ) == false )
+            if ( prioritizer.tryGetUnconfirmedSendTick( netObjectID, sentTick ) == false )
                 continue;
             const bool bAckedPast = client._bHasAck == SW_TRUE && client._ackedTick >= sentTick;
             const bool bExpired   = _world._tick - sentTick >= capacity; // 보낸 기록이 링 버퍼에서 밀려났으므로 더 기다리지 않는다

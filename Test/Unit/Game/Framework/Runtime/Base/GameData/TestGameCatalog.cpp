@@ -26,14 +26,14 @@ SW_TEST_CASE( GameCatalogTest, KeyLookupAndRequire )
     const CatalogKey<GameCatalogTestDef> fire( hashed_string( "fire" ) );
     SW_REQUIRE_TRUE( catalog.find( fire ) != nullptr );
     SW_EXPECT_EQUAL( 3, catalog.find( fire )->_value );
-    const expected<const GameCatalogTestDef*> found = catalog.require( fire );
+    const expected<const GameCatalogTestDef*> found = catalog.validateKey( fire );
     SW_REQUIRE_TRUE( found.has_value() );
     SW_EXPECT_TRUE( *found == catalog.find( fire ) );
 
-    const expected<const GameCatalogTestDef*> missing = catalog.require( CatalogKey<GameCatalogTestDef>( hashed_string( "ice" ) ) );
+    const expected<const GameCatalogTestDef*> missing = catalog.validateKey( CatalogKey<GameCatalogTestDef>( hashed_string( "ice" ) ) );
     SW_REQUIRE_FALSE( missing.has_value() );
     SW_EXPECT_TRUE( missing.error().type() == ErrorType::NotFound );
-    SW_EXPECT_FALSE( catalog.require( CatalogKey<GameCatalogTestDef>{} ).has_value() );
+    SW_EXPECT_FALSE( catalog.validateKey( CatalogKey<GameCatalogTestDef>{} ).has_value() );
 }
 
 /** @brief [GameCatalogTest] `tryAdd` 는 빈 id 를 `InvalidArgument`, 겹친 id 를 `AlreadyExists` 로 돌려주고 앞 정의를 바꾸지 않는다 */

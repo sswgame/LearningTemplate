@@ -575,7 +575,7 @@ namespace sw
          * @brief 반경 안의 가장 먼저 칠 목표입니다. 후보는 `_queryScratchList` 에 모은다(프레임마다 유닛마다 불려 지역 목록이면 그만큼 할당한다).
          * @details 이 유닛이 찾을 걸음이 아니면(`RTSRules::_autoTargetInterval`) 무효 id 입니다. 부르는 쪽은 목표가 없는 것과 똑같이 다룬다.
          */
-        RTSUnitID findAutoTarget( const RTSUnit& unit, float32 radius );
+        RTSUnitID selectAutoTarget( const RTSUnit& unit, float32 radius );
         /** @brief `queryUnits` 의 몸통입니다. @p maxExtent 는 찾을 상대의 몸 크기 상한이라 그만큼 떨어진 버킷까지 봅니다(더 큰 상대는 빠질 수 있다). */
         void collectUnitsNear( const float3& center, float32 radius, float32 maxExtent, vector<RTSUnitID>& outUnits ) const;
         void dealDamage( RTSUnit& attacker, RTSUnit& target );

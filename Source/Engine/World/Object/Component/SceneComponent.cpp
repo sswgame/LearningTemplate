@@ -521,12 +521,12 @@ namespace sw
         { ( static_cast<SceneComponent&>( self ).*pMethod )(); } );
     }
 
-    bool SceneComponent::getWorldBounds( float3& /*outCenter*/, float32& /*outRadius*/ ) const
+    bool SceneComponent::tryGetWorldBounds( float3& /*outCenter*/, float32& /*outRadius*/ ) const
     {
         return false;
     }
 
-    bool SceneComponent::getWorldBox( AABB& /*outBox*/ ) const
+    bool SceneComponent::tryGetWorldBox( AABB& /*outBox*/ ) const
     {
         return false;
     }

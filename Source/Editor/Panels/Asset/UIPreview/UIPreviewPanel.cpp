@@ -121,7 +121,7 @@ namespace sw::editor
         {
             EditorDragPayload payload{};
             return EditorInputGUI::peekPayload( EditorPayloadTypeSet{ EditorPayloadType::WidgetType }, payload ) &&
-                   EditorDragPayload::findName( EditorPayloadType::WidgetType, payload._id, outTypeName );
+                   EditorDragPayload::tryGetName( EditorPayloadType::WidgetType, payload._id, outTypeName );
         }
 
     public:
@@ -370,7 +370,7 @@ namespace sw::editor
         // 도구 줄이 패널보다 길면 오른쪽 콤보(언어)가 패널 밖에 놓여 누를 수 없다 — 들어가지 않으면 줄을 바꾼다.
         EditorChrome::sameLineIfFits( EditorChrome::measureColumns( kResolutionComboColumns ) );
         EditorChrome::setNextItemWidthColumns( kResolutionComboColumns );
-        const UIResolutionPreset* pSelectedResolution = _model.findSelectedResolution();
+        const UIResolutionPreset* pSelectedResolution = _model.loadSelectedResolution();
         {
             const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##uipreviewres", pSelectedResolution != nullptr ? pSelectedResolution->_name.c_str() : "-" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorUIPreview", "ResolutionTip" ) );
@@ -865,7 +865,7 @@ namespace sw::editor
 
     void UIPreviewPanel::drawWidgetList( UIScreen& screen )
     {
-        const vector<UIPreviewWidgetRow>& rows = _model.getWidgetRows( screen.getTree() );
+        const vector<UIPreviewWidgetRow>& rows = _model.updateWidgetRows( screen.getTree() );
         const EditorListFilter            filter{ _treeFilter.c_str() };
         UIPreviewLogic::filterWidgetRows( rows, filter, _treeRows );
         (void)EditorWidgets::drawFilterBar( "##uipreviewtreefilter", _treeFilter, nullptr, static_cast<uint32>( _treeRows.size() ), static_cast<uint32>( rows.size() ), nullptr, "uipreview.tree.filter" );
@@ -1003,7 +1003,7 @@ namespace sw::editor
         if ( pSelected != nullptr )
             drawBox( UIPreviewLogic::mapUIToImage( pSelected->getGeometry().computeScreenBounds(), drawSize, viewport ), EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "Highlight" ) ), 2.0f );
         UIRect safeZone{};
-        if ( UIPreviewLogic::findSafeZoneRect( viewport, safeZone ) )
+        if ( UIPreviewLogic::tryGetSafeZoneRect( viewport, safeZone ) )
             drawBox( UIPreviewLogic::mapUIToImage( safeZone, drawSize, viewport ), EditorColorUtil::toImU32( getSafeZoneColor() ), 1.0f );
         // 끄는 도중 선택이 바뀌거나(Undo · 핫 리로드) 입력 흉내를 켜면 손잡이가 그려지지 않아 끝을 알 수 없다 — 깃발이 남으면 이미지 클릭 고르기가 영영 꺼진다. 아무것도 잡고 있지 않으면 내린다.
         if ( ImGui::IsAnyItemActive() == false )

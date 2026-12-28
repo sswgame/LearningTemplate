@@ -165,7 +165,7 @@ SW_TEST_CASE( SceneSubLevelTest, AnchorBelongsToTheSubLevelWhileBuilding )
     SW_REQUIRE_TRUE( test::waitUntil( [&]()
     {
         subLevels.update( GameSeconds{ 0.0f } ); // 문서 읽기가 끝난 갱신이 첫 씬 오브젝트까지 짓는다
-        return subLevels.findSubLevelState( "Shop", state ) && state != SubLevelState::Loading;
+        return subLevels.tryGetSubLevelState( "Shop", state ) && state != SubLevelState::Loading;
     } ) );
     SW_REQUIRE_TRUE( state == SubLevelState::Building );
 
@@ -191,7 +191,7 @@ SW_TEST_CASE( SceneSubLevelTest, AddBuildsUnderAnchorAndRemoveUnloads )
                                                                          float3{}
     } ) );
     SubLevelState state{ SubLevelState::Queued };
-    SW_REQUIRE_TRUE( subLevels.findSubLevelState( "Shop", state ) );
+    SW_REQUIRE_TRUE( subLevels.tryGetSubLevelState( "Shop", state ) );
     SW_EXPECT_TRUE( state == SubLevelState::Loading );              // 문서는 워커가 읽는다 — 게임 스레드는 기다리지 않는다
     SW_EXPECT_EQUAL( 0u, Util::countNamed( objects, "Shop/Box" ) ); // 받기만 한다 — 짓는 것은 갱신이다
     subLevels.update( GameSeconds{ 0.0f } );
@@ -304,7 +304,7 @@ SW_TEST_CASE( SceneSubLevelTest, SameSceneTwiceDoesNotShareIds )
     objects.mergePendingAdds();
     SW_REQUIRE_EQUAL( 2u, subLevels.getLoadedSubLevelCount() );
     SubLevelState nowhere{ SubLevelState::Queued };
-    SW_REQUIRE_TRUE( subLevels.findSubLevelState( "Nowhere", nowhere ) );
+    SW_REQUIRE_TRUE( subLevels.tryGetSubLevelState( "Nowhere", nowhere ) );
     SW_EXPECT_TRUE( nowhere == SubLevelState::Failed );
 
     const GameObject* pEastLid = objects.findGameObjectByName( hashed_string( "East/Lid" ) );
@@ -503,7 +503,7 @@ SW_TEST_CASE( SceneSubLevelTest, HeldSubLevelBuildsOnlyAfterRelease )
         subLevels.update( GameSeconds{ 0.0f } );
     }
     SubLevelState state{ SubLevelState::Loading };
-    SW_REQUIRE_TRUE( subLevels.findSubLevelState( "Shop", state ) );
+    SW_REQUIRE_TRUE( subLevels.tryGetSubLevelState( "Shop", state ) );
     SW_EXPECT_TRUE( state == SubLevelState::Queued );
     SW_EXPECT_TRUE( objects.findGameObjectByName( hashed_string( "Shop" ) ) == nullptr );
     SW_REQUIRE_TRUE( subLevels.findPlacement( "Shop" ).has_value() );
@@ -513,7 +513,7 @@ SW_TEST_CASE( SceneSubLevelTest, HeldSubLevelBuildsOnlyAfterRelease )
     subLevels.releaseBuild( "Shop" );
     SW_EXPECT_FALSE( subLevels.isBuildHeld( "Shop" ) );
     subLevels.update( GameSeconds{ 0.0f } );
-    SW_REQUIRE_TRUE( subLevels.findSubLevelState( "Shop", state ) );
+    SW_REQUIRE_TRUE( subLevels.tryGetSubLevelState( "Shop", state ) );
     SW_EXPECT_TRUE( state == SubLevelState::Loaded );
 }
 
@@ -544,7 +544,7 @@ SW_TEST_CASE( SceneSubLevelTest, RemoveThenAddSameNameRebuilds )
                                                                          float3{}
     } ) );
     SubLevelState state{ SubLevelState::Queued };
-    SW_REQUIRE_TRUE( subLevels.findSubLevelState( "Shop", state ) );
+    SW_REQUIRE_TRUE( subLevels.tryGetSubLevelState( "Shop", state ) );
     SW_EXPECT_TRUE( state == SubLevelState::Loading ); // 이름으로 찾으면 새것이다
     SW_EXPECT_EQUAL( 2u, subLevels.getSubLevelCount() );
 

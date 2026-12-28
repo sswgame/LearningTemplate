@@ -42,11 +42,11 @@ namespace sw
         void onPropertyChanged( PropertyName propertyName ) override;
 
         /** @brief 지금 오브젝트 자세의 뚫는 부피입니다(로컬 월드). 오브젝트가 없으면 false 입니다. */
-        [[nodiscard]] bool makeVolume( NavConvexVolume& outVolume ) const;
+        [[nodiscard]] bool tryMakeVolume( NavConvexVolume& outVolume ) const;
         /** @brief 지금 오브젝트 자세의 장애물 캐시 장애물입니다(내비메시와 같은 절대 자리, `NavObstacleMode::TileCache`). 오브젝트가 없으면 false 입니다. */
-        [[nodiscard]] bool makeCacheObstacle( NavCacheObstacleDesc& outDesc ) const;
+        [[nodiscard]] bool tryMakeCacheObstacle( NavCacheObstacleDesc& outDesc ) const;
         /** @brief 지금 자세의 월드 경계입니다. */
-        [[nodiscard]] bool computeWorldBounds( AABB& outBounds ) const;
+        [[nodiscard]] bool tryComputeWorldBounds( AABB& outBounds ) const;
         /**
          * @brief 월드 행렬 @p world 의 +X 축이 XZ 평면에서 향하는 각입니다 — 장애물 캐시 상자의 요(`NavCacheObstacleDesc::_yaw`, Detour `addBoxObstacle` 의 yRadians).
          * @details Detour 는 요 a 인 상자의 +X 축을 월드 (cos a, -sin a) 에 둔다. 그래서 축 (x, z) 의 요는 atan2( -z, x ) 다.

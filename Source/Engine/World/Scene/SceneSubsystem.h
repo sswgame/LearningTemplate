@@ -333,7 +333,7 @@ namespace sw
         /**
          * @brief 올라와 있는 모든 씬(로드된 씬, 미리보기 씬 차례)을 @p outScenes 에 모읍니다(비우고 채운다).
          * @details "어느 씬을 훑을 것인가" 를 한 곳에서 정한다 — 모듈 경계(언로드 전에 그 모듈의 컴포넌트를 지우기 · 틱 단계 다시 짓기)와 씬 사이 참조 검사
-         *          (`GameObjectReference::findReferenceTo`)는 모든 씬이 대상이다. 미리보기 씬을 빠뜨리면 열린 편집기가 사라진 코드의 컴포넌트를 틱한다.
+         *          (`GameObjectReference::tryGetReferenceTo`)는 모든 씬이 대상이다. 미리보기 씬을 빠뜨리면 열린 편집기가 사라진 코드의 컴포넌트를 틱한다.
          */
         void collectAllScenes( vector<Scene*>& outScenes ) const;
         /** @brief 이 매니저와 그 씬이 쓰는 엔진 서비스 묶음입니다. */

@@ -54,7 +54,7 @@ SW_TEST_CASE( TileNavCostTest, NavCostsDriveTheGridPathfinder )
     query._goal    = sw::int2{ 4, 1 };
     query._bSmooth = SW_FALSE;
     sw::vector<sw::int2> cells;
-    SW_REQUIRE_TRUE( pathfinder.findPath( grid, query, cells ) == sw::GridPathResult::Found );
+    SW_REQUIRE_TRUE( pathfinder.buildPath( grid, query, cells ) == sw::GridPathResult::Found );
     bool bCrossesWall   = false;
     bool bUsesBottomRow = false;
     for ( const sw::int2& cell : cells )

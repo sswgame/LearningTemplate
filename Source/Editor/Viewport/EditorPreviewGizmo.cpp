@@ -61,7 +61,7 @@ namespace sw::editor
             return;
         const float4x4 invViewProj = ( view * projection ).inverse();
         Ray            ray{};
-        if ( EditorViewportProjectionUtil::makeMouseRay( invViewProj, imagePosition, imageSize, ray ) )
+        if ( EditorViewportProjectionUtil::tryMakeMouseRay( invViewProj, imagePosition, imageSize, ray ) )
             EditorGizmoViewModel::pickIntoPreviewSelection( panel.getPreviewSelection(), ray, SelectionModeInfo::fromModifiers( pointer._modifierMask ) ); // 빈 곳이면 비운다 — 결과는 선택에 남는다
     }
 } // namespace sw::editor

@@ -30,7 +30,7 @@ namespace sw
      * @note 값 · 텍스처 · 런타임 스위치만 덮는다. 렌더 상태 · `alphaMode` · `renderQueue` · 양면 조명은 부모의 것이다 — 드로우마다 PSO 를 가르면 인스턴스의 값이 머티리얼 원소 하나로 합쳐지는 이득을 잃는다
      *       (언리얼 Dynamic Instance · 유니티 MaterialPropertyBlock 도 상태를 바꾸지 못한다, 기억에 의존한 비교). 다른 렌더 상태 · 정적 스위치 · 멀티 컴파일 · 품질이 필요하면 `_base` 로 자식 머티리얼을 만든다.
      *       문턱값은 프로퍼티(`_alphaCutoff`)라 덮을 수 있다.
-     * @details 게임 스레드 객체다(`Material` 과 같은 규칙). 덮어쓴 텍스처 요청과 바이트 패킹도 게임 스레드가 하고, 렌더 스레드는 `getRenderBinding` 의
+     * @details 게임 스레드 객체다(`Material` 과 같은 규칙). 덮어쓴 텍스처 요청과 바이트 패킹도 게임 스레드가 하고, 렌더 스레드는 `updateRenderBinding` 의
      *          불변 사본과 프록시만 받는다. 예전에는 렌더 스레드의 `updateRHI` 가 이 객체를 잠금 아래에서 함께 고쳤다.
      */
     class SW_API MaterialInstance final
@@ -71,7 +71,7 @@ namespace sw
          * @brief 렌더 스레드에 건널 (프록시, 부모 바이트에 덮어쓰기를 더한 불변 사본)입니다(게임 스레드). 덮어쓰기 · 부모 값 · 텍스처가 바뀐 뒤 처음 부를 때만 사본을 새로 만든다.
          * @details 덮어쓴 텍스처의 요청 · 반환도 여기서 맞춘다(`syncTextureOverrides`). 부모가 없으면 빈 쌍이고, 부모 바이트가 비면(레이아웃 오류) 사본의 바이트도 비어 렌더 스레드가 건너뛴다.
          */
-        MaterialRenderBinding getRenderBinding( const MaterialRenderInputs& inputs );
+        MaterialRenderBinding updateRenderBinding( const MaterialRenderInputs& inputs );
         /** @brief 오버라이드를 모두 지웁니다. */
         void clearOverrides();
         /**
@@ -103,7 +103,7 @@ namespace sw
         /**
          * @brief 텍스처 파라미터를 텍스처 에셋으로 덮어씁니다(에셋 경로, 예: `engine/textures/noise/perlin.dds`). 빈 경로면 덮어쓰기를 지웁니다.
          * @details 언리얼 MIC 의 `SetTextureParameterValue( UTexture* )`, 유니티 `MaterialPropertyBlock.SetTexture( Texture )` 처럼 디스크립터
-         *          인덱스가 아니라 텍스처 자체를 가리킨다. 경로만 적고, 다음 `getRenderBinding` 이 TextureCache 로 요청하고 반환한다.
+         *          인덱스가 아니라 텍스처 자체를 가리킨다. 경로만 적고, 다음 `updateRenderBinding` 이 TextureCache 로 요청하고 반환한다.
          *          셰이더에 넣는 값(네이티브 bindless 의 SRV 인덱스, DX11 과 GL 의 슬롯 서수)은 그때마다 지금 텍스처에서 읽으므로 텍스처를 다시
          *          올려도(핫 리로드) 따라간다.
          *          주의: 디스크립터 인덱스를 직접 가지고 있으면 다시 올린 뒤 반환한 슬롯을 읽고, DX11 과 GL 에서는 그 인덱스가 슬롯 서수로 읽혀 엉뚱한
@@ -125,7 +125,7 @@ namespace sw
         /** @brief 부모 머티리얼을 반환합니다. */
         Material* getParent() const { return _pParentMaterial; }
         /** @brief 이름으로 찾은 파라미터 텍스트를 읽습니다. */
-        bool getParameter( const hashed_string& name, string& outValue ) const;
+        bool tryGetParameter( const hashed_string& name, string& outValue ) const;
         /** @brief 캐시된 셰이더 define 을 반환합니다. */
         const vector<string>& getCachedShaderDefines() const;
         /** @brief 셰이더 키워드 @p keyword 가 이 인스턴스의 변형(부모 define + 런타임 스위치 덮어쓰기)에 켜져 있으면 true 입니다(유니티 `Material.IsKeywordEnabled`). 규칙은 `Material::isKeywordEnabled` 와 같다. */
@@ -197,11 +197,11 @@ namespace sw
         ValueOverride* findValueOverride( const hashed_string& name );
         /** @brief float 덮어쓰기를 씁니다. 같은 모양의 같은 값(비트)이면 사본을 낡게 하지 않는다 — 틱마다 값을 쓰는 물 · 식생이 값이 그대로일 때 사본을 다시 만들지 않는다. */
         void assignFloats( const hashed_string& name, ValueType type, const float32* pValue, uint32 count );
-        /** @brief 덮어쓰기가 바뀌었다 — 다음 `getRenderBinding` 이 사본을 다시 만들고, 렌더 값의 전역 번호가 오른다(`MaterialRenderVersion`). */
+        /** @brief 덮어쓰기가 바뀌었다 — 다음 `updateRenderBinding` 이 사본을 다시 만들고, 렌더 값의 전역 번호가 오른다(`MaterialRenderVersion`). */
         void markRenderDirty() { _overrideRevision.bump( this ); }
-        /** @brief 부모 바이트에 모든 덮어쓰기를 패킹하고 텍스처 슬롯을 채운 새 사본을 만듭니다(`getRenderBinding` — 부모 값 · 배치 · 텍스처 · 덮어쓰기 목록이 바뀌었을 때). */
+        /** @brief 부모 바이트에 모든 덮어쓰기를 패킹하고 텍스처 슬롯을 채운 새 사본을 만듭니다(`updateRenderBinding` — 부모 값 · 배치 · 텍스처 · 덮어쓰기 목록이 바뀌었을 때). */
         void rebuildRenderData( IRHIDevice* pDevice );
-        /** @brief 앞 사본을 베껴 바뀐 값 덮어쓰기의 칸만 다시 쓴 새 사본을 만듭니다(`getRenderBinding` — 값만 바뀐 프레임). 바뀐 칸이 없으면 앞 사본 그대로입니다. */
+        /** @brief 앞 사본을 베껴 바뀐 값 덮어쓰기의 칸만 다시 쓴 새 사본을 만듭니다(`updateRenderBinding` — 값만 바뀐 프레임). 바뀐 칸이 없으면 앞 사본 그대로입니다. */
         void patchRenderData();
         /** @brief 덮어쓰기 하나를 @p inoutBytes 의 제 칸에 씁니다. 부모에 없는 이름이면 아무것도 하지 않습니다. */
         void packValueOverride( ValueOverride& inoutOverride, vector<uint8>& inoutBytes ) const;
@@ -213,7 +213,7 @@ namespace sw
          */
         void fillTextureSlots( RHITextureSRVIndex* pOutSlot, uint32 slotCount ) const;
         /**
-         * @brief 텍스처 덮어쓰기를 원하는 상태로 맞춥니다(`getRenderBinding`). 바뀐 경로는 반환하고 새로 빌리며, 지운 것은 뺍니다.
+         * @brief 텍스처 덮어쓰기를 원하는 상태로 맞춥니다(`updateRenderBinding`). 바뀐 경로는 반환하고 새로 빌리며, 지운 것은 뺍니다.
          * @return 다시 패킹해야 하면 true 입니다(빌린 것이 바뀌었거나 텍스처가 다시 올라왔습니다).
          */
         bool syncTextureOverrides( IRHIDevice* pRHI );
@@ -251,7 +251,7 @@ namespace sw
 
         /** @brief 렌더 스레드 쪽 객체(인스턴스 상수 버퍼)입니다. 렌더 스레드만 고친다. */
         shared_ptr<MaterialRenderProxy> _renderProxy;
-        /** @brief 마지막으로 만든 불변 사본입니다(`getRenderBinding`). */
+        /** @brief 마지막으로 만든 불변 사본입니다(`updateRenderBinding`). */
         shared_ptr<const MaterialRenderSnapshot> _renderData;
         /** @brief 사본을 만들 때의 부모 `getBufferGeneration()` 입니다. 다르면 부모 값이나 레이아웃이 바뀐 것이라 다시 만듭니다. */
         uint32 _parentBufferGeneration;

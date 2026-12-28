@@ -314,7 +314,7 @@ namespace sw
      * @details 문서마다 `addDocument` 로 넘기면 카탈로그 루트면 항목 id 를 모으고, 칸 주인 원소(어느 깊이든)면 칸 값을 모은다. 다 넘긴 뒤 `validate` 가 대조한다 —
      *          글의 차례(씬이 카탈로그보다 먼저)와 팩 경계(게임 씬이 `common` 카탈로그를 가리킴)에 기대지 않는다. 카탈로그는 펼친(`_base`) 글을 넘긴다 — 물려받은 항목도 항목이다.
      *          대조는 "그 종류의 어느 카탈로그 파일에든 있다" 이다(칸은 id 만 들고 어느 파일인지 모른다). 쓰는 쪽이 고른 한 벌에 없는 것은 시작할 때 형식 있는 조회
-     *          (`GameCatalog::require`)가 오류로 멈춘다.
+     *          (`GameCatalog::validateKey`)가 오류로 멈춘다.
      */
     class SW_API DataCatalogKeyCheck
     {

@@ -51,7 +51,7 @@ namespace sw
             {
                 const uint64 lookupTag = _nextTag++;
                 _tagToAsk[lookupTag]   = Ask{ onFound, tag };
-                _pPartyLobby->findPartyOfAccount( accountID, lookupTag, SW_DELEGATE_METHOD( PartyLobbyLogic::PartyFoundDelegate, &PartyLobbyQuery::onPartyFound, this ) );
+                _pPartyLobby->submitFindPartyOfAccount( accountID, lookupTag, SW_DELEGATE_METHOD( PartyLobbyLogic::PartyFoundDelegate, &PartyLobbyQuery::onPartyFound, this ) );
             }
 
         private:

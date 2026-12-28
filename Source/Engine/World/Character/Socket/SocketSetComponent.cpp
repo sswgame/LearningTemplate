@@ -84,7 +84,7 @@ namespace sw
         }
     }
 
-    bool SocketSetComponent::computeSocketUnitTransform( const hashed_string& socketName, const SkeletalMeshComponent* pUnit, float4x4& outUnitTransform ) const
+    bool SocketSetComponent::tryComputeSocketUnitTransform( const hashed_string& socketName, const SkeletalMeshComponent* pUnit, float4x4& outUnitTransform ) const
     {
         if ( _socketSet == nullptr )
             return false;
@@ -104,7 +104,7 @@ namespace sw
         const auto findBoneModel = [pUnit]( const hashed_string& name ) -> optional<float4x4>
         {
             float4x4 model;
-            if ( pUnit == nullptr || pUnit->findBoneModelTransform( name, model ) == false )
+            if ( pUnit == nullptr || pUnit->tryGetBoneModelTransform( name, model ) == false )
                 return nullopt; // 유닛이 없거나 본이 없다
             return model;
         };
@@ -122,15 +122,15 @@ namespace sw
             return false;
         const SocketSetComponent* pSockets = object.getComponent<SocketSetComponent>();
         float4x4                  unitTransform;
-        const bool                bFound = ( pSockets != nullptr && pSockets->computeSocketUnitTransform( name, pUnit, unitTransform ) ) ||
-                                           ( pUnit != nullptr && ( pUnit->findSkeletonSocketTransform( name, unitTransform ) || pUnit->findBoneModelTransform( name, unitTransform ) ) );
+        const bool                bFound = ( pSockets != nullptr && pSockets->tryComputeSocketUnitTransform( name, pUnit, unitTransform ) ) ||
+                                           ( pUnit != nullptr && ( pUnit->tryGetSkeletonSocketTransform( name, unitTransform ) || pUnit->tryGetBoneModelTransform( name, unitTransform ) ) );
         if ( bFound == false )
             return false;
         outWorldTransform = unitTransform * pFrame->getWorldMatrix();
         return true;
     }
 
-    bool SocketSetComponent::findSocketWorldPosition( const GameObject& object, const hashed_string& name, float3& outPosition )
+    bool SocketSetComponent::tryGetSocketWorldPosition( const GameObject& object, const hashed_string& name, float3& outPosition )
     {
         float4x4 world;
         if ( tryGetSocketWorldTransform( object, name, world ) )

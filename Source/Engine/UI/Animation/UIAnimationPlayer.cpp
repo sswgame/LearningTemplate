@@ -117,7 +117,7 @@ namespace sw
         for ( const UIAnimationTrack& track : animation._tracks )
         {
             ResolvedTrack resolved{};
-            if ( resolveTrack( animation, track, resolved ) )
+            if ( tryResolveTrack( animation, track, resolved ) )
                 active._tracks.push_back( std::move( resolved ) );
         }
         return active;
@@ -147,7 +147,7 @@ namespace sw
             pActive->_bPaused = bPaused;
     }
 
-    bool UIAnimationPlayer::getPlaybackTime( const hashed_string& name, float32& outTime, float32& outDuration ) const
+    bool UIAnimationPlayer::tryGetPlaybackTime( const hashed_string& name, float32& outTime, float32& outDuration ) const
     {
         const ActiveAnimation* const pActive = VectorUtil::findBy<&ActiveAnimation::_name>( _activeList, name );
         if ( pActive == nullptr )
@@ -157,7 +157,7 @@ namespace sw
         return true;
     }
 
-    bool UIAnimationPlayer::resolveTrack( const UIAnimation& animation, const UIAnimationTrack& track, ResolvedTrack& outTrack ) const
+    bool UIAnimationPlayer::tryResolveTrack( const UIAnimation& animation, const UIAnimationTrack& track, ResolvedTrack& outTrack ) const
     {
         Widget* pWidget = _pTree->findWidgetByName( track._widget );
         if ( pWidget == nullptr )

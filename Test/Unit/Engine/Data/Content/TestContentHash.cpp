@@ -85,13 +85,13 @@ SW_TEST_CASE( ContentHashCacheTest, SecondProcessReadsNoBytes )
     {
         ContentHashCacheSubsystem first;
         SW_REQUIRE_TRUE( first.load( cachePath ).has_value() ); // 파일이 아직 없다 — 빈 캐시로 성공
-        SW_EXPECT_EQUAL( first.computeFile( path ).value(), expected );
+        SW_EXPECT_EQUAL( first.loadFileHash( path ).value(), expected );
         SW_EXPECT_NOT_EQUAL( first.getHashedByteCount(), uint64( 0 ) );
         SW_REQUIRE_TRUE( first.save().has_value() );
     }
     ContentHashCacheSubsystem second;
     SW_REQUIRE_TRUE( second.load( cachePath ).has_value() );
-    SW_EXPECT_EQUAL( second.computeFile( path ).value(), expected );
+    SW_EXPECT_EQUAL( second.loadFileHash( path ).value(), expected );
     SW_EXPECT_EQUAL( second.getHashedByteCount(), uint64( 0 ) );
 }
 
@@ -105,13 +105,13 @@ SW_TEST_CASE( ContentHashCacheTest, StampInsideTheWriteWindowIsHashedAgain )
     const AbsolutePath cachePath = makeCachePath();
     SW_REQUIRE_TRUE( FileUtil::writeFile( path, "aaaa" ).has_value() );
     FileStat writtenStat{};
-    SW_REQUIRE_TRUE( FileUtil::getFileStat( path, writtenStat ) );
+    SW_REQUIRE_TRUE( FileUtil::tryGetFileStat( path, writtenStat ) );
     const int64 writeTicks = static_cast<int64>( writtenStat._writeTime );
     {
         ContentHashCacheSubsystem first;
         SW_REQUIRE_TRUE( first.load( cachePath ).has_value() );
         first.recordOwnWrite( path );
-        SW_EXPECT_EQUAL( first.computeFile( path ).value(), ContentHash::computeBytesHash( makeBytes( "aaaa" ) ) );
+        SW_EXPECT_EQUAL( first.loadFileHash( path ).value(), ContentHash::computeBytesHash( makeBytes( "aaaa" ) ) );
         SW_REQUIRE_TRUE( first.save().has_value() );
     }
     // 바깥 도구가 같은 틱에 같은 크기로 다시 썼다 — 도장이 같다.
@@ -119,7 +119,7 @@ SW_TEST_CASE( ContentHashCacheTest, StampInsideTheWriteWindowIsHashedAgain )
     SW_REQUIRE_TRUE( FileUtil::setFileWriteTime( path, writeTicks ).has_value() );
     ContentHashCacheSubsystem second;
     SW_REQUIRE_TRUE( second.load( cachePath ).has_value() );
-    SW_EXPECT_EQUAL( second.computeFile( path ).value(), ContentHash::computeBytesHash( makeBytes( "bbbb" ) ) );
+    SW_EXPECT_EQUAL( second.loadFileHash( path ).value(), ContentHash::computeBytesHash( makeBytes( "bbbb" ) ) );
     SW_EXPECT_EQUAL( second.getHashedByteCount(), uint64( 4 ) );
 }
 
@@ -129,15 +129,15 @@ SW_TEST_CASE( ContentHashCacheTest, ExternalRewriteInTheOwnWriteTickIsSeen )
     const AbsolutePath path = test::makeScratchPath( "ownrace.txt" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( path, "aaaa" ).has_value() );
     FileStat writtenStat{};
-    SW_REQUIRE_TRUE( FileUtil::getFileStat( path, writtenStat ) );
+    SW_REQUIRE_TRUE( FileUtil::tryGetFileStat( path, writtenStat ) );
     const int64               writeTicks = static_cast<int64>( writtenStat._writeTime );
     ContentHashCacheSubsystem cache;
     cache.recordOwnWrite( path );
-    SW_EXPECT_EQUAL( cache.computeFile( path ).value(), ContentHash::computeBytesHash( makeBytes( "aaaa" ) ) );
+    SW_EXPECT_EQUAL( cache.loadFileHash( path ).value(), ContentHash::computeBytesHash( makeBytes( "aaaa" ) ) );
     // 바깥 도구가 같은 틱에 같은 크기로 다시 썼다 — 도장이 같고 이 캐시에는 알림이 없다.
     SW_REQUIRE_TRUE( FileUtil::writeFile( path, "bbbb" ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::setFileWriteTime( path, writeTicks ).has_value() );
-    SW_EXPECT_EQUAL( cache.computeFile( path ).value(), ContentHash::computeBytesHash( makeBytes( "bbbb" ) ) );
+    SW_EXPECT_EQUAL( cache.loadFileHash( path ).value(), ContentHash::computeBytesHash( makeBytes( "bbbb" ) ) );
 }
 
 /** @brief [ContentHashCacheTest] 다른 판의 캐시 파일은 빈 캐시로 읽는다 — 항목을 믿지 않고 다시 해시한다(오류가 아니다). */
@@ -149,7 +149,7 @@ SW_TEST_CASE( ContentHashCacheTest, CacheFromAnotherVersionIsDropped )
     {
         ContentHashCacheSubsystem first;
         SW_REQUIRE_TRUE( first.load( cachePath ).has_value() );
-        SW_EXPECT_TRUE( first.computeFile( path ).has_value() );
+        SW_EXPECT_TRUE( first.loadFileHash( path ).has_value() );
         SW_REQUIRE_TRUE( first.save().has_value() );
     }
     vector<uint8> bytes;
@@ -163,7 +163,7 @@ SW_TEST_CASE( ContentHashCacheTest, CacheFromAnotherVersionIsDropped )
     SW_REQUIRE_TRUE( FileUtil::writeFile( cachePath, bytes.data(), bytes.size() ).has_value() );
     ContentHashCacheSubsystem second;
     SW_REQUIRE_TRUE( second.load( cachePath ).has_value() );
-    SW_EXPECT_EQUAL( second.computeFile( path ).value(), ContentHash::computeBytesHash( makeBytes( "versioned" ) ) );
+    SW_EXPECT_EQUAL( second.loadFileHash( path ).value(), ContentHash::computeBytesHash( makeBytes( "versioned" ) ) );
     SW_EXPECT_EQUAL( second.getHashedByteCount(), uint64( 9 ) );
 }
 
@@ -183,7 +183,7 @@ SW_TEST_CASE( ContentHashTest, OwnRewriteOfTheSameSizeIsSeenAtOnce )
         SW_EXPECT_EQUAL( ContentHash::computeFile( path ).value(), expected ); // 두 번째는 캐시에서 — 같은 값이어야 한다
     }
     SW_REQUIRE_TRUE( FileUtil::removeFile( path ).has_value() );
-    // 지운 파일은 값이 아니라 오류다(0 으로 접으면 "없던 입력" 기록과 같아진다). 스트림 해시는 크기를 조용히 묻고(getFileStat) 없음을 오류(NotFound)로 돌려주므로 로그는 없다 — 판단은 부른 쪽 몫이다.
+    // 지운 파일은 값이 아니라 오류다(0 으로 접으면 "없던 입력" 기록과 같아진다). 스트림 해시는 크기를 조용히 묻고(tryGetFileStat) 없음을 오류(NotFound)로 돌려주므로 로그는 없다 — 판단은 부른 쪽 몫이다.
     SW_EXPECT_FALSE( ContentHash::computeFile( path ).has_value() );
 }
 

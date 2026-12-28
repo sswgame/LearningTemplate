@@ -1525,7 +1525,7 @@ namespace sw
         }
     }
 
-    const vector<optional<uint32>>& SkeletalAnimatorComponent::getTrackMap( const AnimationClip& clip, const Skeleton& skeleton )
+    const vector<optional<uint32>>& SkeletalAnimatorComponent::getOrCreateTrackMap( const AnimationClip& clip, const Skeleton& skeleton )
     {
         if ( _trackMapSkeletonID != skeleton.getContentID() )
         {
@@ -1542,13 +1542,13 @@ namespace sw
         }
         vector<optional<uint32>>& bones = _trackToBone[&clip];
         if ( bones.size() != clip.getTrackCount() )
-            (void)clip.makeTrackToBoneMap( skeleton, bones ); // 오류는 함수가 남겼고(짝마다 한 번) 있는 본은 재생한다
+            (void)clip.tryMakeTrackToBoneMap( skeleton, bones ); // 오류는 함수가 남겼고(짝마다 한 번) 있는 본은 재생한다
         return bones;
     }
 
     void SkeletalAnimatorComponent::sampleClipIntoPose( const AnimationClip& clip, float32 time, const Skeleton& skeleton, Pose& inoutPose, const uint8* pBoneMask )
     {
-        const vector<optional<uint32>>& trackToBone = getTrackMap( clip, skeleton );
+        const vector<optional<uint32>>& trackToBone = getOrCreateTrackMap( clip, skeleton );
         // 본 LOD — 빠진 본의 트랙은 코덱이 풀지 않고(ACL 트랙 건너뛰기) 포즈에도 옮기지 않는다(레퍼런스로 부모를 따른다).
         const uint8* pTrackMask = nullptr;
         if ( pBoneMask != nullptr )
@@ -1576,7 +1576,7 @@ namespace sw
         if ( layer._pBoneMask != nullptr )
         {
             // 데이터 마스크(roots 퍼뜨림 + bones 예외)다. 스켈레톤에 없는 본을 가리키면 모두 0 이라 이 레이어는 아무것도 바꾸지 않는다.
-            if ( layer._pBoneMask->computeBoneWeights( skeleton, layer._boneWeights ) == false )
+            if ( layer._pBoneMask->tryComputeBoneWeights( skeleton, layer._boneWeights ) == false )
                 SW_LOG_ERROR_ID( "SkeletalAnimator.AnimationGraphLayerOff", "Animation graph layer '%#' is off: bone mask '%#' does not fit the skeleton", layer._pGraphLayer->_name.c_str(), layer._pBoneMask->_name.c_str() );
         }
         else

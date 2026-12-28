@@ -45,7 +45,7 @@ namespace sw
     /// @brief 셰이더 퍼뮤테이션과 패킹한 머티리얼 바이트를 가진 머티리얼 에셋입니다. 게임 스레드 객체입니다.
     /*
      * 스레드 규칙(언리얼 `UMaterial` / `FMaterialRenderProxy` 분리): 이 객체는 게임 스레드만 고치고 읽는다. 렌더 스레드는 이 객체를 보지 않고,
-     * 값이 바뀔 때마다 만드는 불변 사본(`MaterialRenderSnapshot`)과 렌더 쪽 객체(`MaterialRenderProxy`)만 스냅샷으로 받는다(`getRenderBinding`).
+     * 값이 바뀔 때마다 만드는 불변 사본(`MaterialRenderSnapshot`)과 렌더 쪽 객체(`MaterialRenderProxy`)만 스냅샷으로 받는다(`updateRenderBinding`).
      * 예전에는 한 객체가 속성 목록과 상수 버퍼를 함께 가져, 렌더 스레드의 초기화가 게임 스레드가 읽는 속성 목록을 고쳤다(데이터 경합).
      *
      * enable_shared_from_this 인 이유는 렌더 패킷(GPUScene 스냅샷)이 이 객체의 소유권을 함께 싣기 위해서다.
@@ -117,10 +117,10 @@ namespace sw
          * @details 장면 빌더가 프레임마다 배치 · 원소에 싣는다(`GPUMaterialRegistry::refreshMaterialBindings`). 사본은 불변이라 렌더 스레드가 잠금 없이 읽는다.
          *          머티리얼 밖 입력은 @p inputs 에서만 읽는다(`MaterialRenderInputs` — 장면 빌더가 건너뛸지 비교한 같은 값).
          */
-        MaterialRenderBinding getRenderBinding( const MaterialRenderInputs& inputs );
+        MaterialRenderBinding updateRenderBinding( const MaterialRenderInputs& inputs );
         /**
          * @brief 그리기 전 동기화입니다. 레이아웃을 셰이더에 맞추고(`ensureShaderLayout`) 묶음 값을 다시 패킹한다. 텍스처 번호는 받을 일이 없다(R-6, 캐시가 같은 번호를 다시 묶는다).
-         * @details 이 머티리얼을 직접 그리는 `getRenderBinding` 과, 부모 바이트를 복사하는 `MaterialInstance::getRenderBinding` 이 함께 부른다. 예전에는 직접 그릴 때만 불러,
+         * @details 이 머티리얼을 직접 그리는 `updateRenderBinding` 과, 부모 바이트를 복사하는 `MaterialInstance::updateRenderBinding` 이 함께 부른다. 예전에는 직접 그릴 때만 불러,
          *          인스턴스로만 그리는 머티리얼(색만 바꾼 식생 구간)은 로드 중 텍스처(회색) 번호를 끝까지 쥐었다. 바뀐 것이 없으면 비교만 해 매 프레임 불러도 싸다.
          */
         void syncRenderState( const MaterialRenderInputs& inputs );
@@ -153,7 +153,7 @@ namespace sw
         /**
          * @brief @p backend 의 셰이더 리플렉션(g_SwMaterials 원소 레이아웃)으로 프로퍼티 오프셋과 원소 stride 를 맞춥니다.
          * @details 이미 맞춰져 있으면(`isShaderLayoutSynced`) 아무것도 하지 않는다. 게임 스레드만 부른다 — 초기화(`initialize`)와 렌더 사본을 만들기 직전
-         *          (`getRenderBinding`, 다시 로드 · 셰이더 핫 리로드 뒤). 렌더 스레드는 맞춘 결과를 사본(`MaterialRenderSnapshot`)으로만 받는다.
+         *          (`updateRenderBinding`, 다시 로드 · 셰이더 핫 리로드 뒤). 렌더 스레드는 맞춘 결과를 사본(`MaterialRenderSnapshot`)으로만 받는다.
          *          셰이더 리플렉션 세대는 @p inputs 에서 읽는다(`MaterialRenderInputs`).
          * @return 원소 stride 를 얻었고 동기화가 성공했으면(`syncPropertiesFromReflection`) true 입니다.
          */
@@ -263,7 +263,7 @@ namespace sw
         const vector<uint8>& getBuffer() const { return _data._bytes; }
         /**
          * @brief 렌더 값이 바뀔 때마다 오르는 세대입니다(바이트의 값 · 레이아웃 · 크기, 텍스처 슬롯).
-         * @details 인스턴스는 부모 바이트의 복사본을 가지고 있어, 이 값이 바뀌면 다시 복사한다(`MaterialInstance::getRenderBinding`). 렌더 사본도 이 값으로 낡았는지 본다.
+         * @details 인스턴스는 부모 바이트의 복사본을 가지고 있어, 이 값이 바뀌면 다시 복사한다(`MaterialInstance::updateRenderBinding`). 렌더 사본도 이 값으로 낡았는지 본다.
          */
         uint32 getBufferGeneration() const { return _bufferGeneration.get(); }
         /**
@@ -379,7 +379,7 @@ namespace sw
         /** @brief 패스의 렌더 상태 위에 덮는 칸입니다. */
         const RenderStateOverride& getRenderStateOverride() const { return _desc._renderStateOverride; }
         /** @brief float32 파라미터를 읽습니다. */
-        bool getScalarParameter( const hashed_string& name, float32& outValue ) const;
+        bool tryGetScalarParameter( const hashed_string& name, float32& outValue ) const;
 
     private:
         /** @brief 합성 문맥을 받는 읽기의 본문입니다. `loadFromAsset` 은 에셋 id 를 실은 문맥(`withAsset`)을, 글 입구는 id 없는 문맥을 넘깁니다. */
@@ -449,7 +449,7 @@ namespace sw
         MaterialData                             _data;
         atomic<AsyncLoadState>                   _initState{ AsyncLoadState::Idle }; /**< 캐시의 줄이 잠금 아래에서 읽는다. */
         shared_ptr<MaterialRenderProxy>          _renderProxy;                       /**< 렌더 스레드 쪽 객체(상수 버퍼). 렌더 스레드만 고친다. */
-        shared_ptr<const MaterialRenderSnapshot> _renderData;                        /**< 마지막으로 만든 불변 사본(`getRenderBinding`). */
+        shared_ptr<const MaterialRenderSnapshot> _renderData;                        /**< 마지막으로 만든 불변 사본(`updateRenderBinding`). */
         uint32                                   _renderDataGeneration;              /**< `_renderData` 를 만들 때의 `_bufferGeneration`. */
         uint32                                   _elementStride;                     /**< g_SwMaterials 원소 stride(리플렉션). 0이면 구조 버퍼 머티리얼이 아니다. */
         MaterialRenderVersion                    _bufferGeneration;                  /**< 렌더 값(바이트, stride, 텍스처 슬롯)이 바뀔 때마다 오른다(`bump` — 전역 번호도 오른다, `MaterialRenderVersion`). 인스턴스 복사본과 렌더 사본이 낡았는지 확인한다. */

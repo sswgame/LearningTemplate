@@ -26,7 +26,7 @@ SW_TEST_CASE( SkirmishLockstepSessionTest, PeerLeavingTheWorldReleasesTheLockste
     session.setRunWireContent( NetSessionWireContent{} );
     ServerConfig config = test::LoopbackServerConfig::make();
     NetSessionParams params;
-    SW_REQUIRE_TRUE( session.makeServerParams( config, params ) );
+    SW_REQUIRE_TRUE( session.tryMakeServerParams( config, params ) );
     SW_REQUIRE_TRUE( session.initialize( params ) );
     SW_REQUIRE_TRUE( session.startListening() ); // 연결 자리는 받기 시작할 때 선다
     SubsystemCollection scope;
@@ -52,7 +52,7 @@ SW_TEST_CASE( SkirmishLockstepSessionTest, ClosedSessionReleasesTheLockstep )
     session.setRunWireContent( NetSessionWireContent{} );
     ServerConfig config = test::LoopbackServerConfig::make();
     NetSessionParams params;
-    SW_REQUIRE_TRUE( session.makeServerParams( config, params ) );
+    SW_REQUIRE_TRUE( session.tryMakeServerParams( config, params ) );
     SW_REQUIRE_TRUE( session.initialize( params ) );
     SubsystemCollection scope;
     SW_REQUIRE_TRUE( scope.registerBorrowed<NetSessionSubsystem>( &session ) );

@@ -390,8 +390,8 @@ namespace sw::editor
 
         SW_EDITOR_PROFILE_SCOPE( "renderTargets.previewImage" );
         RenderTargetPreviewImage image{};
-        if ( RenderTargetViewParams::makePreviewImage( _pSnapshot->_bytes, _pSnapshot->_layout, pSelected->_format, pSelected->_bDepth != SW_FALSE, _viewParams,
-                                                       image ) == false )
+        if ( RenderTargetViewParams::tryMakePreviewImage( _pSnapshot->_bytes, _pSnapshot->_layout, pSelected->_format, pSelected->_bDepth != SW_FALSE, _viewParams,
+                                                          image ) == false )
             return;
         _snapshotDepthRange = float2{ image._depthLow, image._depthHigh };
         _snapshotImage.setImage( image._width, image._height, std::move( image._bytes ) );

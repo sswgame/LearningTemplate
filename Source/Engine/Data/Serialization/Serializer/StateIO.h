@@ -502,9 +502,9 @@ namespace sw
         void rejectUndeclaredName( const hashed_string& name );
 
         /** @brief 개수 하나입니다. 읽을 때 원소마다 적어도 @p minBytesPerElement 바이트라 남은 바이트로 담을 수 없는 개수를 거절합니다. @p inoutCount 는 쓸 값을 넣어 부릅니다. */
-        void count( uint32 minBytesPerElement, uint32& inoutCount );
+        void serializeCount( uint32 minBytesPerElement, uint32& inoutCount );
         /**
-         * @brief 목록의 개수입니다. 쓸 때는 @p writtenCount(목록 크기)를 uint32 로 좁혀 쓰고, 담기지 않으면 쓰지 않고 실패로 남깁니다. 읽을 때는 `count` 와 같이 거릅니다.
+         * @brief 목록의 개수입니다. 쓸 때는 @p writtenCount(목록 크기)를 uint32 로 좁혀 쓰고, 담기지 않으면 쓰지 않고 실패로 남깁니다. 읽을 때는 `serializeCount` 와 같이 거릅니다.
          * @return 쓴 · 읽은 개수입니다. 실패면 0 입니다.
          */
         [[nodiscard]] uint32 listCount( uint32 minBytesPerElement, size_t writtenCount );

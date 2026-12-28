@@ -32,7 +32,7 @@ namespace sw::editor
             static bool isTouchedByRect( const GameObject& object, const SceneComponent& root, const EditorViewportPickInput& input, const float2& minPosition, const float2& maxPosition )
             {
                 AABB box{};
-                if ( object.getWorldBox( box ) == false )
+                if ( object.tryGetWorldBox( box ) == false )
                 {
                     float2 screen{};
                     if ( EditorViewportProjection::projectPoint( input._viewProj, root.getWorldPosition(), input._canvasPosition, input._canvasSize, screen ) == false )
@@ -65,7 +65,7 @@ namespace sw::editor
         return bestIndex;
     }
 
-    bool EditorViewportPickViewModel::findUnderMouse( const EditorViewportPickInput& input, const float2& mouse, const Ray* pRay, EditorViewportPickHit& outHit )
+    bool EditorViewportPickViewModel::tryGetUnderMouse( const EditorViewportPickInput& input, const float2& mouse, const Ray* pRay, EditorViewportPickHit& outHit )
     {
         SW_EDITOR_PROFILE_SCOPE( "GT.Editor.viewportPick" );
         outHit                      = EditorViewportPickHit{};

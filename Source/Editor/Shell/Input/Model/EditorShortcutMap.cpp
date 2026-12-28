@@ -72,7 +72,7 @@ namespace sw::editor
             for ( uint32 bindIndex = 0; bindIndex < _map.getBindingCount( action ); ++bindIndex )
             {
                 hashed_string other{};
-                if ( _map.findSameLayerInputConflict( action, bindIndex, other ) == false )
+                if ( _map.tryGetSameLayerInputConflict( action, bindIndex, other ) == false )
                     continue;
                 SW_LOG_ERROR_ID( "Editor.EditorInputActionsShareInputLayer", "EditorInputActionSubsystem: '%#' and '%#' share an input in layer '%#' - fix %#", action.c_str(), other.c_str(),
                                  _map.findBindingLayer( action, bindIndex ).c_str(), basePath.c_str() );
@@ -217,7 +217,7 @@ namespace sw::editor
         }
     }
 
-    bool EditorShortcutMap::findKeyboardBinding( const hashed_string& action, uint32& outBindIndex ) const
+    bool EditorShortcutMap::tryGetKeyboardBinding( const hashed_string& action, uint32& outBindIndex ) const
     {
         for ( uint32 bindIndex = 0; bindIndex < _map.getBindingCount( action ); ++bindIndex )
         {
@@ -235,12 +235,12 @@ namespace sw::editor
     {
         const hashed_string actionName( string( action ).c_str() );
         uint32              bindIndex = 0;
-        if ( findKeyboardBinding( actionName, bindIndex ) == false )
+        if ( tryGetKeyboardBinding( actionName, bindIndex ) == false )
             return false;
         const ActionBinding before = *_map.getBinding( actionName, bindIndex );
         if ( _map.rebindKeyShortcut( actionName, bindIndex, key, modifierMask ) == false )
             return false;
-        if ( _map.findSameLayerInputConflict( actionName, bindIndex, outConflictAction ) )
+        if ( _map.tryGetSameLayerInputConflict( actionName, bindIndex, outConflictAction ) )
         {
             // 겹치면 바꾸지 않는다 — 창이 바꾸기 · 취소를 묻는다.
             (void)_map.rebindKeyShortcut( actionName, bindIndex, static_cast<Key>( before._slots[0]._controlIndex ), before._modifierMask ); // 방금 있던 조합이라 늘 된다
@@ -255,7 +255,7 @@ namespace sw::editor
         const hashed_string actionName( string( action ).c_str() );
         const hashed_string otherName( string( otherAction ).c_str() );
         uint32              bindIndex = 0;
-        if ( findKeyboardBinding( actionName, bindIndex ) == false || _map.swapKeyShortcut( actionName, bindIndex, otherName, key, modifierMask ) == false )
+        if ( tryGetKeyboardBinding( actionName, bindIndex ) == false || _map.swapKeyShortcut( actionName, bindIndex, otherName, key, modifierMask ) == false )
             return false;
         saveUserBindings();
         return true;
@@ -270,7 +270,7 @@ namespace sw::editor
         for ( uint32 bindIndex = 0; bindIndex < _map.getBindingCount( actionName ); ++bindIndex )
         {
             hashed_string conflictAction;
-            if ( _map.findSameLayerInputConflict( actionName, bindIndex, conflictAction ) )
+            if ( _map.tryGetSameLayerInputConflict( actionName, bindIndex, conflictAction ) )
                 SW_LOG_WARNING_ID( "EditorInputActionSubsystem.ResetShortcutConflict", "The default shortcut of '%#' is also bound to '%#' - both fire on one press", actionName.c_str(), conflictAction.c_str() );
         }
     }

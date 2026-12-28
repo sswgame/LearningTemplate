@@ -40,13 +40,13 @@ namespace sw
     bool VirtualInputScript::addSlot( uint32 frameIndex, const InputKey& slot, bool bDown )
     {
         RawInputEvent rawEvent{};
-        if ( makeSlotEvent( frameIndex, slot, bDown, rawEvent ) == false )
+        if ( tryMakeSlotEvent( frameIndex, slot, bDown, rawEvent ) == false )
             return false;
         addEvent( frameIndex, rawEvent );
         return true;
     }
 
-    bool VirtualInputScript::makeSlotEvent( uint32 frameIndex, const InputKey& slot, bool bDown, RawInputEvent& outEvent ) const
+    bool VirtualInputScript::tryMakeSlotEvent( uint32 frameIndex, const InputKey& slot, bool bDown, RawInputEvent& outEvent ) const
     {
         const InputDeviceTypeInfo* pInfo = InputDeviceTypeInfo::find( slot._deviceType );
         if ( pInfo == nullptr || pInfo->_pTryMakeSlotEvent == nullptr )
@@ -59,7 +59,7 @@ namespace sw
     {
         RawInputEvent pressEvent{};
         RawInputEvent releaseEvent{};
-        if ( makeSlotEvent( frameIndex, slot, true, pressEvent ) == false || makeSlotEvent( frameIndex + holdFrameCount, slot, false, releaseEvent ) == false )
+        if ( tryMakeSlotEvent( frameIndex, slot, true, pressEvent ) == false || tryMakeSlotEvent( frameIndex + holdFrameCount, slot, false, releaseEvent ) == false )
             return false;
         addEvent( frameIndex, pressEvent );
         addSpanEnd( frameIndex + holdFrameCount, releaseEvent, frameIndex );
@@ -73,7 +73,7 @@ namespace sw
             const uint32  pressFrame = frameIndex + pressIndex * intervalFrameCount;
             RawInputEvent pressEvent{};
             RawInputEvent releaseEvent{};
-            if ( makeSlotEvent( pressFrame, slot, true, pressEvent ) == false || makeSlotEvent( pressFrame + holdFrameCount, slot, false, releaseEvent ) == false )
+            if ( tryMakeSlotEvent( pressFrame, slot, true, pressEvent ) == false || tryMakeSlotEvent( pressFrame + holdFrameCount, slot, false, releaseEvent ) == false )
                 return false;
             const size_t pressAt               = insertEvent( pressFrame, pressEvent );
             _entries[pressAt]._firstFrameIndex = frameIndex;

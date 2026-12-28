@@ -107,7 +107,7 @@ namespace sw
             return Internal::fail( "malformed URL (http:// only, printable ASCII, no userinfo or fragment)" );
         const Deadline deadline = Deadline::after( ClockReference::realTime(), _settings._requestTimeout );
         NetAddress     address{};
-        if ( PlatformSocketUtil::resolveAddress( hostAndPort, Internal::kDefaultPort, address ) == false )
+        if ( PlatformSocketUtil::tryResolveAddress( hostAndPort, Internal::kDefaultPort, address ) == false )
             return Internal::fail( "could not resolve the host" );
         const uint64 socketHandle = PlatformSocketUtil::connectTCPSocket( address, Internal::toRemainingWaitMilliseconds( deadline ) );
         if ( socketHandle == PlatformSocketUtil::kInvalidSocket )

@@ -308,7 +308,7 @@ namespace sw
          * @brief 원소 @p declaredCount 개(하나가 적어도 @p minElementBytes 바이트)가 남은 바이트로 담길 수 있는지 봅니다. 없으면 넘침으로 표시하고 false 입니다.
          * @details 목록 읽기가 맞지 않는 자리(맵 · 글 묶음에 넣기)의 문지기입니다. 할당은 이 답을 본 뒤에만 합니다.
          */
-        [[nodiscard]] bool canHold( uint64 declaredCount, size_t minElementBytes )
+        [[nodiscard]] bool validateElementCount( uint64 declaredCount, size_t minElementBytes )
         {
             return recordReadResult( hasFailed() == false && ReadLimits::canHoldCount( declaredCount, minElementBytes, getRemainingByteCount() ) );
         }
@@ -319,7 +319,7 @@ namespace sw
         [[nodiscard]] uint32 readCount( size_t minElementBytes )
         {
             const uint32 declaredCount = readUint32();
-            return canHold( declaredCount, minElementBytes ) ? declaredCount : 0u;
+            return validateElementCount( declaredCount, minElementBytes ) ? declaredCount : 0u;
         }
         /**
          * @brief 파일이 적은 개수만큼 목록을 읽습니다. 개수를 남은 바이트로 먼저 거른 뒤에 자리를 잡고, 원소마다 @p readElement 를 부릅니다.
@@ -331,7 +331,7 @@ namespace sw
         [[nodiscard]] bool readList( TList& outList, uint64 declaredCount, size_t minElementBytes, TReadElement&& readElement )
         {
             outList.clear();
-            if ( canHold( declaredCount, minElementBytes ) == false )
+            if ( validateElementCount( declaredCount, minElementBytes ) == false )
                 return false;
             outList.resize( static_cast<size_t>( declaredCount ) );
             for ( typename TList::value_type& element : outList )
@@ -368,7 +368,7 @@ namespace sw
             using TElement = typename TList::value_type;
             static_assert( std::is_trivially_copyable_v<TElement>, "readPodList copies bytes - the element must be trivially copyable" );
             outList.clear();
-            if ( canHold( declaredCount, sizeof( TElement ) ) == false )
+            if ( validateElementCount( declaredCount, sizeof( TElement ) ) == false )
                 return false;
             outList.resize( static_cast<size_t>( declaredCount ) );
             return readBytes( reinterpret_cast<uint8*>( outList.data() ), static_cast<size_t>( declaredCount ) * sizeof( TElement ) );

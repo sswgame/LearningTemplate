@@ -301,11 +301,11 @@ namespace sw
         /** @brief 연결을 닫습니다. @p linger 만큼 확인되지 않은 신뢰 메시지를 비운 뒤 닫힘 사건이 나고, 그동안의 상태는 Disconnecting 입니다. 이미 닫는 중이면 짧은 쪽이 남습니다. */
         virtual void disconnect( int32 connectionID, NetLinger linger ) = 0;
         /** @brief 쌓인 연결 사건과 받은 메시지를 모두 꺼냅니다(`NetEndpoint::pollInbound` 와 같은 약속 — 사건이 메시지보다 앞에 온다). */
-        virtual void               pollInbound( NetInbound& outInbound )                                        = 0;
-        virtual bool               isServer() const                                                             = 0;
-        virtual NetConnectionState getConnectionState( int32 connectionID ) const                               = 0;
-        [[nodiscard]] virtual bool getConnectionStats( int32 connectionID, NetConnectionStats& outStats ) const = 0;
-        virtual NetAddress         getConnectionAddress( int32 connectionID ) const                             = 0;
+        virtual void               pollInbound( NetInbound& outInbound )                                           = 0;
+        virtual bool               isServer() const                                                                = 0;
+        virtual NetConnectionState getConnectionState( int32 connectionID ) const                                  = 0;
+        [[nodiscard]] virtual bool tryGetConnectionStats( int32 connectionID, NetConnectionStats& outStats ) const = 0;
+        virtual NetAddress         getConnectionAddress( int32 connectionID ) const                                = 0;
         /**
          * @brief 서버에서 접속 인증기가 이 연결에 지정한 주체(로그인 계정, `INetConnectAuthenticator::tryGetSessionSecret`)입니다. 자격 없이 붙은 연결 · 클라이언트는 0 입니다.
          *        끊긴 연결도 끊김 사건을 꺼낼 때까지 그대로 답합니다(남은 메시지와 미뤄 둔 요청은 보낸 사람의 것이다). 살아 있는지는 `getConnectionState` 로 봅니다.
@@ -456,7 +456,7 @@ namespace sw
         bool               isServer() const SW_EXCLUDES_LOCK( _mutex ) override;
         NetConnectionState getConnectionState( int32 connectionID ) const SW_EXCLUDES_LOCK( _mutex ) override;
         /** @brief 연결 통계의 사본입니다. 연결돼 있지 않으면 false 를 반환합니다. 다른 스레드가 `update` 하는 중에도 안전합니다. */
-        [[nodiscard]] bool getConnectionStats( int32 connectionID, NetConnectionStats& outStats ) const SW_EXCLUDES_LOCK( _mutex ) override;
+        [[nodiscard]] bool tryGetConnectionStats( int32 connectionID, NetConnectionStats& outStats ) const SW_EXCLUDES_LOCK( _mutex ) override;
         NetAddress         getConnectionAddress( int32 connectionID ) const SW_EXCLUDES_LOCK( _mutex ) override;
         int32              getConnectedCount() const SW_EXCLUDES_LOCK( _mutex ) override;
         /** @brief 클라이언트에서 서버가 준 자기 번호(서버 쪽 연결 ID)를 반환합니다. 연결 전이면 비어 있습니다. */

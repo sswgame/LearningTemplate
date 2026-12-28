@@ -22,7 +22,7 @@ namespace
         {
             LogClock   clock      = LogClock::Tick;
             uint64     readNumber = 0;
-            const bool bHasClock  = Logger::getClockNumber( clock, readNumber );
+            const bool bHasClock  = Logger::tryGetClockNumber( clock, readNumber );
             return bHasClock && clock == LogClock::Frame && readNumber == number;
         }
 
@@ -30,7 +30,7 @@ namespace
         {
             LogClock clock  = LogClock::Tick;
             uint64   number = 0;
-            return Logger::getClockNumber( clock, number );
+            return Logger::tryGetClockNumber( clock, number );
         }
     };
 } // namespace

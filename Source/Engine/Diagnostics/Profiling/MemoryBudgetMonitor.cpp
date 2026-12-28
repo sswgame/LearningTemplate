@@ -136,7 +136,7 @@ namespace sw
 
         uint64 platformTotalBytes{ 0 };
         uint64 platformRequestCount{ 0 };
-        if ( MemoryProfiler::getPlatformHeapTotals( platformTotalBytes, platformRequestCount ) )
+        if ( MemoryProfiler::tryGetPlatformHeapTotals( platformTotalBytes, platformRequestCount ) )
         {
             // 힙 백엔드가 crt 면 sw 블록도 CRT 에서 온다(헤더 포함). 그때 추적을 켜기 전(기동 맨 앞)의 sw 할당은 밖 몫으로 세인다 — 근사다.
             const uint64 swCount      = Memory::isInCRTHeap() ? profiler.getTotalAllocationCount() : 0;

@@ -942,7 +942,7 @@ namespace sw
         pRecord->_bEnabled = bEnabled;
     }
 
-    bool Box2DPhysicsScene::getBodyTransform( PhysicsBodyHandle body, float2& outPosition, float32& outRotation ) const
+    bool Box2DPhysicsScene::tryGetBodyTransform( PhysicsBodyHandle body, float2& outPosition, float32& outRotation ) const
     {
         const BodyRecord* pRecord = findBody( body );
         if ( pRecord == nullptr )

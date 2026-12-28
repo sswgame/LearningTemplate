@@ -1362,7 +1362,7 @@ namespace sw
         for ( const PhysicsBodyHandle body : pRagdoll->getRagdoll()._bodies )
         {
             RigidTransform& pose = outBodies.emplace_back();
-            if ( pScene->getBodyTransform( body, pose._position, pose._rotation ) == false )
+            if ( pScene->tryGetBodyTransform( body, pose._position, pose._rotation ) == false )
             {
                 outBodies.clear();
                 return; // 바디가 막 사라졌다 — 일부만으로 판정하지 않는다

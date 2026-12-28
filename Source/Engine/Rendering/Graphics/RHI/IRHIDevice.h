@@ -731,7 +731,7 @@ namespace sw
          * @brief @p desc 텍스처를 힙에 놓을 때의 크기 · 정렬입니다(DX12 `GetResourceAllocationInfo`). 능력 `_bPlacedTextures` 가 없으면 {0, 0} 이다.
          * @details 트랜지언트 풀이 수명이 겹치지 않는 첨부를 힙의 같은 바이트에 놓는 계획(`RenderGraphMemoryPlan`)에 쓴다.
          */
-        RHITextureAllocationInfo getTextureAllocationInfo( const RHITextureDesc& desc );
+        RHITextureAllocationInfo getTextureAllocationInfo( const RHITextureDesc& desc ) const;
         /** @brief 렌더 타깃 · 깊이 텍스처를 겹쳐 놓을 힙을 만듭니다. 능력이 없거나 못 만들면 0 입니다(오류는 백엔드가 남긴다). */
         [[nodiscard]] RHITransientHeapHandle createTransientHeap( const RHIResourceCreateKey&, uint64 sizeBytes );
 
@@ -960,7 +960,7 @@ namespace sw
         virtual RHITextureHandle createTextureNative( const RHITextureDesc& desc ) = 0;
         /** @brief 네이티브 객체에 디버그 이름을 붙입니다. 진단용이라 수단이 없는 백엔드는 할 일이 없다. */
         virtual void                                   setTextureDebugNameNative( RHITextureHandle /*texture*/, const utf8* /*pName*/ ) {}
-        [[nodiscard]] virtual RHITextureAllocationInfo getTextureAllocationInfoNative( const RHITextureDesc& /*desc*/ ) { return {}; }
+        [[nodiscard]] virtual RHITextureAllocationInfo getTextureAllocationInfoNative( const RHITextureDesc& /*desc*/ ) const { return {}; }
         [[nodiscard]] virtual RHITransientHeapHandle   createTransientHeapNative( uint64 /*sizeBytes*/ ) { return nullptr; }
 
         // ------------------------------------------------------------------------------
@@ -1539,7 +1539,7 @@ namespace sw
          */
         [[nodiscard]] uint32 findConstantPageBytes( RHIBufferHandle buffer ) const;
         /** @brief 버퍼를 만든 입구의 종류입니다. 모르는(놓은) 핸들이면 false 입니다. */
-        [[nodiscard]] bool findBufferType( RHIBufferHandle buffer, RHIBufferType& outType ) const;
+        [[nodiscard]] bool tryGetBufferType( RHIBufferHandle buffer, RHIBufferType& outType ) const;
 
         /** @brief 버퍼 갱신 입구(`updateBufferRegions` · `fillBuffer`)가 함께 지나는 문입니다. 갈 길(`routeBufferUpload`)을 정하고, 받는 버퍼 종류가 아니면 `Reject` 입니다. */
         [[nodiscard]] BufferUploadRoute acceptBufferUpload( RHIBufferHandle buffer, const utf8* pWhat );
@@ -1730,7 +1730,7 @@ namespace sw
         unordered_set<RHITextureHandle>              _uploadedTextureSet;                ///< 받아들인 전송이 있는 산 텍스처(배포 구성에서도 다시 쓰기를 가린다)
         mutable shared_mutex                         _pipelineShaderInfoMutex;           ///< 만드는 스레드(PSO 워커)와 기록 스레드들이 함께 본다(기록은 읽기만 한다)
         unordered_map<uint64, RHIPipelineShaderInfo> _pipelineShaderInfoMap;             ///< PSO 핸들(packed) → 셰이더 사실
-        PagedArray<atomic<uint64>>                   _listBufferType;                    ///< 버퍼 핸들의 칸 번호 → (세대, 만든 입구의 종류). 만드는 스레드가 쓰고 기록 워커(복사 · 간접 인자 입구)가 잠금 없이 읽는다(`findBufferType`)
+        PagedArray<atomic<uint64>>                   _listBufferType;                    ///< 버퍼 핸들의 칸 번호 → (세대, 만든 입구의 종류). 만드는 스레드가 쓰고 기록 워커(복사 · 간접 인자 입구)가 잠금 없이 읽는다(`tryGetBufferType`)
         RHIBackend                                   _shaderTargetFormat{};              ///< 기동 때 묶은 셰이더 형식(`bindResourceFront`)
     };
 } // namespace sw

@@ -23,14 +23,14 @@ namespace sw
         setTransformPrimitiveIndex( index == kInvalidPrimitiveIndex ? SceneTransformPage::kNoPrimitive : index );
     }
 
-    bool PrimitiveComponent::computeObjectRenderBounds( const GameObject& object, float3& outCenter, float32& outRadius )
+    bool PrimitiveComponent::tryComputeObjectRenderBounds( const GameObject& object, float3& outCenter, float32& outRadius )
     {
         bool bFound = false;
         object.forEachComponentOfType<PrimitiveComponent>( [&]( const PrimitiveComponent* pPrimitive )
         {
             float3  center{};
             float32 radius = 0.0f;
-            if ( pPrimitive->isActiveInHierarchy() == false || pPrimitive->getWorldBounds( center, radius ) == false )
+            if ( pPrimitive->isActiveInHierarchy() == false || pPrimitive->tryGetWorldBounds( center, radius ) == false )
                 return;
             if ( bFound == false )
             {

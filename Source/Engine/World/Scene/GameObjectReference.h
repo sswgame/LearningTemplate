@@ -63,7 +63,7 @@ namespace sw
          * @brief @p scene 의 오브젝트 @p objectID 를 가리키는 참조를 만듭니다. 오브젝트에 파일 id 가 없으면 지금 줍니다(다음 저장이 그 id 를 씁니다).
          * @return 씬에 원본 경로가 없거나(저장한 적 없는 씬) 오브젝트가 없으면 false 이고 @p outReference 는 비웁니다.
          */
-        [[nodiscard]] static bool makeReference( Scene& scene, uint64 objectID, GameObjectReference& outReference );
+        [[nodiscard]] static bool tryMakeReference( Scene& scene, uint64 objectID, GameObjectReference& outReference );
         /**
          * @brief @p scene 의 파일 id @p fileID 를 가리키는 참조를 만듭니다. 그 씬 오브젝트가 내려가 있어도(스트리밍 셀 · 데이터 레이어) 됩니다 — 파일 id 는 오브젝트 없이도 정체다.
          * @return 씬에 원본 경로가 없거나 @p fileID 가 0 이면 없음입니다.
@@ -75,7 +75,7 @@ namespace sw
          *          @p typeRegistry 는 구조체 안의 칸을 보려고 필수로 받는다(없을 때 구조체 안을 건너뛰고 통과시키는 길을 두지 않는다).
          *          파일 id 를 준 적 없는 오브젝트는 참조가 있을 수 없어 false 이고, 이 함수는 파일 id 를 새로 주지 않는다.
          */
-        [[nodiscard]] static bool findReferenceTo( const SceneSubsystem& sceneManager, const TypeRegistry& typeRegistry, const Scene& targetScene, uint64 objectID, string& outHolder );
+        [[nodiscard]] static bool tryGetReferenceTo( const SceneSubsystem& sceneManager, const TypeRegistry& typeRegistry, const Scene& targetScene, uint64 objectID, string& outHolder );
         /** @brief 리플렉션 타입 이름이 `GameObjectReference` 인지 봅니다(이 타입 이름 비교는 여기 한 곳이다). */
         [[nodiscard]] static bool isReferenceTypeName( const hashed_string& typeName );
         /** @brief 올라와 있는 씬들(`SceneSubsystem::getLoadedScenes`)에서 참조를 해석합니다. 찾으면 @p outObjectID 를 채웁니다. */

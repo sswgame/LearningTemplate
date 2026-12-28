@@ -41,16 +41,16 @@ namespace sw::editor
         uint64            _id{ 0 };
 
         // 페이로드 이름 표(종류마다 id → 이름). 끌기는 문자열 대신 id 를 싣고 받는 쪽이 이 표로 이름을 되찾는다. ImGui 가 없어 Model(명령)도 대상 id 를 푼다.
-        /** @brief 이름(에셋 id · 위젯 타입 이름)을 페이로드 id 로 바꿉니다. 같은 이름은 같은 id 이고 `findName` 으로 되돌린다. */
+        /** @brief 이름(에셋 id · 위젯 타입 이름)을 페이로드 id 로 바꿉니다. 같은 이름은 같은 id 이고 `tryGetName` 으로 되돌린다. */
         SW_EDITOR_API static uint64 registerName( EditorPayloadType type, string_view name );
         /** @brief `registerName` 이 만든 id 의 이름입니다. 모르는 id 면 false 입니다. */
-        [[nodiscard]] SW_EDITOR_API static bool findName( EditorPayloadType type, uint64 id, string& outName );
+        [[nodiscard]] SW_EDITOR_API static bool tryGetName( EditorPayloadType type, uint64 id, string& outName );
         /** @brief 에셋 id 를 에셋 페이로드 id 로 올립니다. 디스크 경로(절대)를 넘기면 멈춘다(한 에셋은 한 id). */
         SW_EDITOR_API static uint64 registerAssetID( string_view assetID );
         /** @brief 에셋 페이로드 id 의 에셋 id 입니다. 디스크 자리가 필요한 쪽은 받은 에셋 id 를 `AssetPaths::findLooseFile` 로 푼다. */
-        [[nodiscard]] SW_EDITOR_API static bool findAssetID( uint64 id, string& outAssetID );
+        [[nodiscard]] SW_EDITOR_API static bool tryGetAssetID( uint64 id, string& outAssetID );
         /**
-         * @brief `findAssetID` 와 같되 글을 복사하지 않고 표 안의 글을 가리킵니다(놓을 자리가 끌기 중 프레임마다 거르는 길). 모르는 id 면 빈 값입니다.
+         * @brief `tryGetAssetID` 와 같되 글을 복사하지 않고 표 안의 글을 가리킵니다(놓을 자리가 끌기 중 프레임마다 거르는 길). 모르는 id 면 빈 값입니다.
          * @details 돌려준 글은 다음 `registerName` 까지만 유효하다(한도를 넘으면 표를 비운다). 받은 자리에서 바로 쓰고 담아 두지 않는다.
          */
         [[nodiscard]] SW_EDITOR_API static optional<string_view> findAssetIDView( uint64 id );

@@ -229,9 +229,9 @@ namespace sw
         void setSiblingOrder( uint32 siblingOrder );
         /**
          * @brief 이 오브젝트(자식 오브젝트는 제외)의 켜진 씬 컴포넌트들이 그리거나 부딪히는 것을 덮는 월드 상자입니다. 크기가 있는 것이 없으면 false 를 반환합니다.
-         * @details 에디터의 바닥과 표면 붙이기, 프레이밍이 크기를 이 함수 하나로 측정한다(`SceneComponent::getWorldBox`).
+         * @details 에디터의 바닥과 표면 붙이기, 프레이밍이 크기를 이 함수 하나로 측정한다(`SceneComponent::tryGetWorldBox`).
          */
-        bool getWorldBox( AABB& outBox ) const;
+        bool tryGetWorldBox( AABB& outBox ) const;
 
         /**
          * @brief 자식 GameObject 를 `outChildren` 에 채웁니다(비우고 채웁니다). 이 오브젝트의 씬 컴포넌트(소켓 포함)에 primary 가 붙은 오브젝트들입니다.

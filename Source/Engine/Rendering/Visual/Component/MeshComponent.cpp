@@ -324,7 +324,7 @@ namespace sw
         markRenderStateDirty();
     }
 
-    bool MeshComponent::findDrawSection( uint32& outFirstIndex, uint32& outIndexCount ) const
+    bool MeshComponent::tryGetDrawSection( uint32& outFirstIndex, uint32& outIndexCount ) const
     {
         outFirstIndex         = 0;
         outIndexCount         = 0;
@@ -688,7 +688,7 @@ namespace sw
             _pPrimitiveRegistry->markSetDirty();
     }
 
-    bool MeshComponent::getWorldBounds( float3& outCenter, float32& outRadius ) const
+    bool MeshComponent::tryGetWorldBounds( float3& outCenter, float32& outRadius ) const
     {
         const float4x4 world = getWorldMatrix();
         outCenter            = float3::transform( getLocalBoundsCenter(), world ); // 구의 중심은 메시 상자 중심이다(`Mesh::getBoundingRadius`)
@@ -696,7 +696,7 @@ namespace sw
         return true;
     }
 
-    bool MeshComponent::getWorldBox( AABB& outBox ) const
+    bool MeshComponent::tryGetWorldBox( AABB& outBox ) const
     {
         const AABB local = ( _mesh != nullptr && _mesh->getVertexCount() > 0 ) ? AABB{
                                                                                      _mesh->getLocalBoundsMin(), _mesh->getLocalBoundsMax()
@@ -716,7 +716,7 @@ namespace sw
             if ( bShown == false )
                 continue;
             AABB box;
-            if ( pMesh->getRawMesh() != nullptr && pMesh->getWorldBox( box ) ) // 메시가 없으면 단위 상자를 돌려준다
+            if ( pMesh->getRawMesh() != nullptr && pMesh->tryGetWorldBox( box ) ) // 메시가 없으면 단위 상자를 돌려준다
                 outBounds = outBounds.unionWith( box );
         }
         return outBounds.isValid();

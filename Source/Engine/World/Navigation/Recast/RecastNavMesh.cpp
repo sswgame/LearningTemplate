@@ -126,7 +126,7 @@ namespace sw
             /** @brief @p reader 에서 좌표 @p count 개를 읽어 넘깁니다. 모자라거나 좌표가 아닌 값(`RecastUtil::isCoordinate`)이 있으면 false 입니다. */
             [[nodiscard]] static bool readCoordinateList( ByteReader& reader, uint64 count )
             {
-                if ( reader.canHold( count, sizeof( float32 ) ) == false )
+                if ( reader.validateElementCount( count, sizeof( float32 ) ) == false )
                     return false;
                 for ( uint64 index = 0; index < count; ++index )
                 {
@@ -189,11 +189,11 @@ namespace sw
                 const uint64                triangleCount    = static_cast<uint64>( header.detailTriCount );
                 if ( readCoordinateList( reader, vertexFloatCount ) == false || reader.readPodList( polys, static_cast<uint64>( header.polyCount ) ) == false )
                     return false;
-                if ( reader.canHold( linkCount, sizeof( dtLink ) ) == false || reader.skipBytes( static_cast<size_t>( linkCount ) * sizeof( dtLink ) ) == false )
+                if ( reader.validateElementCount( linkCount, sizeof( dtLink ) ) == false || reader.skipBytes( static_cast<size_t>( linkCount ) * sizeof( dtLink ) ) == false )
                     return false;
                 if ( reader.readPodList( details, static_cast<uint64>( header.detailMeshCount ) ) == false || readCoordinateList( reader, detailFloatCount ) == false )
                     return false;
-                if ( reader.canHold( triangleCount, kDetailTriangleBytes ) == false )
+                if ( reader.validateElementCount( triangleCount, kDetailTriangleBytes ) == false )
                     return false;
                 const uint8* const pDetailTriangle = reader.readView( static_cast<size_t>( triangleCount ) * kDetailTriangleBytes );
                 const bool         bTablesRead     = reader.readPodList( nodes, static_cast<uint64>( header.bvNodeCount ) ) && reader.readPodList( links, static_cast<uint64>( header.offMeshConCount ) );
@@ -710,7 +710,7 @@ namespace sw
 
         // 장애물 캐시 — 여기까지(복셀화 · 깎기 · 정적 부피 칠하기)가 층에 남는 정적 몫이다. 층으로 나눠 묶음으로 낸다. 폴리곤은 끼울 때 · 장애물이 바뀔 때 캐시가 짓는다.
         if ( _pTileCache != nullptr )
-            return RecastTileCache::makeLayerPack( context, scratch.getCompact(), config, tileX, tileZ, Internal::collectLinksInTile( geometry, tileBounds ), outTile._bytes );
+            return RecastTileCache::tryMakeLayerPack( context, scratch.getCompact(), config, tileX, tileZ, Internal::collectLinksInTile( geometry, tileBounds ), outTile._bytes );
 
         return scratch.buildTileData( context, geometry, _agentType, config, tileBounds, tileX, tileZ, outTile );
     }

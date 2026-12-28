@@ -410,7 +410,7 @@ namespace sw
                     }
                     string_view first;
                     string_view second;
-                    if ( hashed_string::findCaseVariantPair( childNames.data(), childNames.size(), first, second ) )
+                    if ( hashed_string::tryGetCaseVariantPair( childNames.data(), childNames.size(), first, second ) )
                     {
                         outFirst      = string( first );
                         outSecond     = string( second );

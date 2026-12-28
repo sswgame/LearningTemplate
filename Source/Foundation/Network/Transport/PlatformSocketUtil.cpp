@@ -443,7 +443,7 @@ namespace sw
         return PlatformSocketUtilInternal::waitOne( socketHandle, PlatformSocketUtilInternal::kWritableEvent, timeoutMilli );
     }
 
-    bool PlatformSocketUtil::resolveAddress( string_view hostAndPort, uint16 defaultPort, NetAddress& outAddress )
+    bool PlatformSocketUtil::tryResolveAddress( string_view hostAndPort, uint16 defaultPort, NetAddress& outAddress )
     {
         if ( NetAddress::parse( hostAndPort, defaultPort, outAddress ) )
             return true;

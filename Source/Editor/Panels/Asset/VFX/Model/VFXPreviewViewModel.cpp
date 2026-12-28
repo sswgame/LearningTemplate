@@ -310,7 +310,7 @@ namespace sw::editor
         return pSubject != nullptr ? pSubject->getComponent<VFXComponent>() : nullptr;
     }
 
-    bool VFXPreviewViewModel::findSubjectStats( Scene* pScene, VFXPreviewSubjectStats& outStats ) const
+    bool VFXPreviewViewModel::tryGetSubjectStats( Scene* pScene, VFXPreviewSubjectStats& outStats ) const
     {
         const VFXComponent* pSubject = findSubject( pScene );
         if ( pSubject == nullptr )

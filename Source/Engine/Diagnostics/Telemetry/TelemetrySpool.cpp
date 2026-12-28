@@ -92,7 +92,7 @@ namespace sw
                 if ( Internal::isSpoolFile( path.str() ) == false || FileUtil::isPathUnderFolder( folderPath, path ) == false )
                     continue;
                 FileStat     stat{};
-                const uint64 writeSeconds = FileUtil::getFileStat( path, stat, FileStatTarget::FileOrFolder ) ? stat._writeTime / static_cast<uint64>( FileUtil::kFileTimeTicksPerSecond ) : 0;
+                const uint64 writeSeconds = FileUtil::tryGetFileStat( path, stat, FileStatTarget::FileOrFolder ) ? stat._writeTime / static_cast<uint64>( FileUtil::kFileTimeTicksPerSecond ) : 0;
                 sortedList.push_back( Internal::LeftoverFile{ writeSeconds, path } );
             }
             VectorUtil::sort( sortedList, &Internal::LeftoverFile::less );
@@ -297,7 +297,7 @@ namespace sw
         {
             uint64   byteCount = 0;
             FileStat pathStat{};
-            if ( FileUtil::getFileStat( path, pathStat ) ) // 그 사이 지워진 파일은 차지하는 바이트가 없다
+            if ( FileUtil::tryGetFileStat( path, pathStat ) ) // 그 사이 지워진 파일은 차지하는 바이트가 없다
                 byteCount = pathStat._sizeBytes;
             totalBytes += byteCount;
         }
@@ -312,7 +312,7 @@ namespace sw
                 break;
             uint64   oldestBytes = 0;
             FileStat oldestStat{};
-            if ( FileUtil::getFileStat( _closedFiles[dropCount], oldestStat ) ) // 그 사이 지워졌으면 뺄 것이 없다
+            if ( FileUtil::tryGetFileStat( _closedFiles[dropCount], oldestStat ) ) // 그 사이 지워졌으면 뺄 것이 없다
                 oldestBytes = oldestStat._sizeBytes;
             totalBytes -= MathUtil::min( totalBytes, oldestBytes );
             ++dropCount;

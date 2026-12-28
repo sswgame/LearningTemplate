@@ -47,7 +47,7 @@ namespace sw
          */
         static bool hitTestTouch( const WidgetTree& tree, const float2& screenPoint, float32 minTargetSize, UIWidgetPath& outPath );
         /** @brief @p widget 까지의 조상 경로(루트에서 @p widget)를 만듭니다. 트리에 없으면 false 이고 경로는 비어 있습니다. */
-        static bool makePathTo( const WidgetTree& tree, const WidgetID& widget, UIWidgetPath& outPath );
+        static bool tryMakePathTo( const WidgetTree& tree, const WidgetID& widget, UIWidgetPath& outPath );
         /**
          * @brief 경로로 포인터 이벤트를 보냅니다. 터널링(앞에서부터) 뒤 버블링(뒤에서부터) 순서이며, 처리한 위젯이 나오면 멈춥니다.
          *        보내는 동안 트리는 전달 중(`WidgetTree::ScopedEventDispatch`)이라 핸들러가 떼어 낸 위젯은 끝난 뒤 지워집니다.

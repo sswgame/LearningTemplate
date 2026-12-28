@@ -78,7 +78,7 @@ namespace sw
                 outText.append( value._x ).append( ' ' ).append( value._y ).append( ' ' ).append( value._z );
             }
 
-            /** @brief 루트 씬 컴포넌트의 절대 자리(@p origin 을 더한다) · 회전 · 히트박스(`getWorldBox`, 있으면)를 @p outPose 에 씁니다. */
+            /** @brief 루트 씬 컴포넌트의 절대 자리(@p origin 을 더한다) · 회전 · 히트박스(`tryGetWorldBox`, 있으면)를 @p outPose 에 씁니다. */
             static void readPoseValues( const SceneComponent& root, const WorldOrigin& origin, AuthorityPose& outPose )
             {
                 outPose._position = AbsolutePosition{ origin.toAbsolute( root.getWorldPosition() ) };
@@ -89,7 +89,7 @@ namespace sw
                 outPose._rotation     = float4{ rot._x, rot._y, rot._z, rot._w };
                 outPose._bHasRotation = true;
                 AABB box;
-                outPose._bHasBox = root.getWorldBox( box ) && box.isValid();
+                outPose._bHasBox = root.tryGetWorldBox( box ) && box.isValid();
                 if ( outPose._bHasBox )
                 {
                     const float3 localCenter{ ( box._min._x + box._max._x ) * 0.5f, ( box._min._y + box._max._y ) * 0.5f, ( box._min._z + box._max._z ) * 0.5f };

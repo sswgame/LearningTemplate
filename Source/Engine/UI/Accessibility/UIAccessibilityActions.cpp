@@ -61,7 +61,7 @@ namespace sw
             return false;
         WidgetTree&  tree = *pWidget->getTree();
         UIWidgetPath path{};
-        if ( UIWidgetPath::makePathTo( tree, widget, path ) == false )
+        if ( UIWidgetPath::tryMakePathTo( tree, widget, path ) == false )
             return false;
         UIActionEvent event{};
         event._action = hashed_string( UIActionName::kAccept );

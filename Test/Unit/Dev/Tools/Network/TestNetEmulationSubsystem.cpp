@@ -28,7 +28,7 @@ namespace
         ServerConfig config        = test::LoopbackServerConfig::make();
         config._bGameConnectTicket = false;
         NetSessionParams params;
-        return session.makeServerParams( config, params ) && session.initialize( params );
+        return session.tryMakeServerParams( config, params ) && session.initialize( params );
     }
 } // namespace
 

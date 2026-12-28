@@ -36,7 +36,7 @@ namespace sw
                                                    outSize );
     }
 
-    bool NetSecurityPasswordHasher::isPasswordHashSupported( const NetPasswordHashParams& params )
+    bool NetSecurityPasswordHasher::tryProbePasswordHash( const NetPasswordHashParams& params )
     {
         const uint8 salts[LoginConstant::kSaltSize]{};
         uint8       hashes[LoginConstant::kPasswordHashSize];

@@ -34,7 +34,7 @@ namespace sw
         IInteractionAuthority& operator=( const IInteractionAuthority& ) = default;
 
         /** @brief 시작해도 되면 true 를 반환합니다. 서버 검증과, 이미 다른 사람이 쓰는 중인지 확인합니다. */
-        virtual bool canBeginInteraction( const InteractionRequest& request ) = 0;
+        virtual bool canBeginInteraction( const InteractionRequest& request ) const = 0;
         /** @brief 상호작용이 끝났음을 알립니다. 서버가 결과를 적용하고 복제합니다. */
         virtual void notifyInteractionCompleted( const InteractionRequest& request ) = 0;
     };

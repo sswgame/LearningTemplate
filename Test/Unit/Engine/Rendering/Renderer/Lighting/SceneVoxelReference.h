@@ -94,7 +94,7 @@ namespace sw::test
         {
             const AABB                box{ float3::min( a, float3::min( b, c ) ), float3::max( a, float3::max( b, c ) ) };
             SceneVoxelGrid::CellRange range{};
-            if ( _grid.findCellRange( box, range ) == false )
+            if ( _grid.tryGetCellRange( box, range ) == false )
                 return;
             const float32 half = _grid._cellSize * 0.5f * ( 1.0f + kOverlapSlack );
             forEachCell( range, [this, half, &a, &b, &c]( uint32 cellX, uint32 cellY, uint32 cellZ )
@@ -354,7 +354,7 @@ namespace sw::test
         {
             const AABB                box{ float3::min( cornerA, float3::min( cornerB, cornerC ) ) + job._grid._origin, float3::max( cornerA, float3::max( cornerB, cornerC ) ) + job._grid._origin };
             SceneVoxelGrid::CellRange range{};
-            if ( job._grid.findCellRange( box, range ) == false )
+            if ( job._grid.tryGetCellRange( box, range ) == false )
                 return;
             float3 low{};
             float3 high{};

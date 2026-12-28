@@ -136,7 +136,7 @@ namespace sw
                 logFailureOnce( "pass", params._name, "pass has no name" );
                 continue;
             }
-            const PassDeclarationCheck& check = findPassCheck( entryIndex, params );
+            const PassDeclarationCheck& check = updatePassCheck( entryIndex, params );
             if ( ContainerUtil::containsIf( acceptedList, [&]( const AcceptedPass& existing )
             { return existing._pass._graphName == check._graphName; } ) )
             {
@@ -222,7 +222,7 @@ namespace sw
         _checkedTextures    = textures;
     }
 
-    const FrameExtensionPasses::PassDeclarationCheck& FrameExtensionPasses::findPassCheck( size_t entryIndex, const ExtensionPassParams& params )
+    const FrameExtensionPasses::PassDeclarationCheck& FrameExtensionPasses::updatePassCheck( size_t entryIndex, const ExtensionPassParams& params )
     {
         // 선언은 보통 프레임마다 같은 차례로 온다 — 같은 자리의 지난 결과와 선언이 같으면 그것을 쓴다.
         if ( entryIndex < _passChecks.size() && FrameExtensionPassesInternal::isSameDeclaration( _passChecks[entryIndex]._params, params ) )
@@ -233,7 +233,7 @@ namespace sw
         return check;
     }
 
-    bool FrameExtensionPasses::findAttachmentFormat( const hashed_string& name, RHIFormat& outFormat ) const
+    bool FrameExtensionPasses::tryGetAttachmentFormat( const hashed_string& name, RHIFormat& outFormat ) const
     {
         // 파이프라인 XML 의 첨부를 먼저 보고, 없으면 이번 프레임의 임시 텍스처 요청을 본다.
         if ( name.empty() )
@@ -300,7 +300,7 @@ namespace sw
         {
             const ExtensionPassRead& read = params._reads[readIndex];
             RHIFormat                readFormat{ RHIFormat::Unknown };
-            if ( findAttachmentFormat( read._attachment, readFormat ) == false || VectorUtil::contains( params._writes, read._attachment ) )
+            if ( tryGetAttachmentFormat( read._attachment, readFormat ) == false || VectorUtil::contains( params._writes, read._attachment ) )
             {
                 check._pFailure = "pass reads an unknown attachment, or reads and writes the same one";
                 return check;
@@ -319,7 +319,7 @@ namespace sw
         for ( const hashed_string& write : params._writes )
         {
             RHIFormat writeFormat{ RHIFormat::Unknown };
-            if ( findAttachmentFormat( write, writeFormat ) == false )
+            if ( tryGetAttachmentFormat( write, writeFormat ) == false )
             {
                 check._pFailure = "pass writes an unknown attachment (the swapchain cannot be written)";
                 return check;
@@ -339,7 +339,7 @@ namespace sw
         if ( params._depthAttachment.empty() == false )
         {
             RHIFormat depthFormat{ RHIFormat::Unknown };
-            if ( findAttachmentFormat( params._depthAttachment, depthFormat ) == false || RHIFormatInfo::isDepth( depthFormat ) == false )
+            if ( tryGetAttachmentFormat( params._depthAttachment, depthFormat ) == false || RHIFormatInfo::isDepth( depthFormat ) == false )
             {
                 check._pFailure = "pass depth attachment is unknown or not a depth format";
                 return check;

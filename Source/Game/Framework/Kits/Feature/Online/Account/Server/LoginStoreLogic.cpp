@@ -250,14 +250,14 @@ namespace sw
                 return LoginConstant::kMinPasswordSize <= size && size <= LoginConstant::kMaxPasswordSize;
             }
 
-            [[nodiscard]] static bool computeTokenDigest( ILoginCrypto& crypto, const uint8 ( &secrets )[LoginConstant::kTokenSecretSize],
-                                                          uint8 ( &outDigest )[LoginConstant::kDigestSize] )
+            [[nodiscard]] static bool tryComputeTokenDigest( ILoginCrypto& crypto, const uint8 ( &secrets )[LoginConstant::kTokenSecretSize],
+                                                             uint8 ( &outDigest )[LoginConstant::kDigestSize] )
             {
                 return crypto.tryComputeKeyedHash( secrets, LoginConstant::kTokenSecretSize, reinterpret_cast<const uint8*>( kDigestLabel ),
                                                    static_cast<int32>( sizeof( kDigestLabel ) - 1 ), outDigest, LoginConstant::kDigestSize );
             }
 
-            [[nodiscard]] static bool computeGuestDigestHex( ILoginCrypto& crypto, const uint8 ( &deviceSecrets )[LoginConstant::kDeviceSecretSize], string& outHex )
+            [[nodiscard]] static bool tryComputeGuestDigestHex( ILoginCrypto& crypto, const uint8 ( &deviceSecrets )[LoginConstant::kDeviceSecretSize], string& outHex )
             {
                 uint8 digests[LoginConstant::kDigestSize];
                 if ( crypto.tryComputeKeyedHash( deviceSecrets, LoginConstant::kDeviceSecretSize, reinterpret_cast<const uint8*>( kGuestLabel ),
@@ -792,7 +792,7 @@ namespace sw
         using Internal = LoginStoreLogicInternal;
         outGrant       = LoginGrant{};
         string digestHex;
-        if ( Internal::computeGuestDigestHex( _crypto, deviceSecrets, digestHex ) == false )
+        if ( Internal::tryComputeGuestDigestHex( _crypto, deviceSecrets, digestHex ) == false )
             return LoginServiceResult::fail( OnlineError::kUnavailable );
 
         IdentityLogin identity;
@@ -884,7 +884,7 @@ namespace sw
         const LoginSessionKey sessionKeyOwner{ token._sessionID };
         const string_view     sessionKey = sessionKeyOwner.view();
         uint8                 digests[LoginConstant::kDigestSize];
-        if ( Internal::computeTokenDigest( _crypto, token._secret.reveal(), digests ) == false )
+        if ( Internal::tryComputeTokenDigest( _crypto, token._secret.reveal(), digests ) == false )
             return LoginServiceResult::fail( OnlineError::kUnavailable );
 
         return ServiceCommitRunner::run<LoginServiceResult>( _connection, "Account.ResumeSession", [&]( ServiceCommitAttempt& attempt ) -> optional<LoginServiceResult>
@@ -912,7 +912,7 @@ namespace sw
             LoginSessionToken rotated;
             rotated._sessionID     = token._sessionID;
             const bool bSecretMade = _crypto.fillRandom( rotated._secret.reveal(), LoginConstant::kTokenSecretSize );
-            if ( bSecretMade == false || Internal::computeTokenDigest( _crypto, rotated._secret.reveal(), session._tokenDigest.reveal() ) == false )
+            if ( bSecretMade == false || Internal::tryComputeTokenDigest( _crypto, rotated._secret.reveal(), session._tokenDigest.reveal() ) == false )
                 return LoginServiceResult::fail( OnlineError::kUnavailable );
             session._resumeDeadline = UnixMilliseconds{};
             ++session._rotation;
@@ -936,7 +936,7 @@ namespace sw
     {
         using Internal = LoginStoreLogicInternal;
         uint8 digests[LoginConstant::kDigestSize];
-        if ( Internal::computeTokenDigest( _crypto, token._secret.reveal(), digests ) == false )
+        if ( Internal::tryComputeTokenDigest( _crypto, token._secret.reveal(), digests ) == false )
             return LoginServiceResult::fail( OnlineError::kUnavailable );
         ServiceRecord            sessionRaw;
         Internal::SessionRecord  session;
@@ -1665,7 +1665,7 @@ namespace sw
         session._accountID = accountID;
         session._issuedAt  = now;
         session._expiresAt = now + _settings._sessionLifetime;
-        if ( Internal::computeTokenDigest( _crypto, outToken._secret.reveal(), session._tokenDigest.reveal() ) == false )
+        if ( Internal::tryComputeTokenDigest( _crypto, outToken._secret.reveal(), session._tokenDigest.reveal() ) == false )
             return LoginServiceResult::fail( OnlineError::kUnavailable );
         Internal::stageSession( inoutTransaction, LoginSessionKey{ outToken._sessionID }.view(), session, ServiceRecord::kAbsentVersion );
         inoutTransaction.put( Internal::getAccountSessionTable(), accountKey, outToken._sessionID, linkVersion );

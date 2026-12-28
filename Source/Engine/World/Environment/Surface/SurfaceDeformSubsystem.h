@@ -115,7 +115,7 @@ namespace sw
         /** @brief 찍을 수 있는지 보고, 격자가 없으면 표면 종류 표의 크기로 만듭니다(창은 카메라 앞, 카메라가 없으면 @p point). 찍을 수 없으면 false 입니다. */
         [[nodiscard]] bool ensureGrid( const float3& point );
         /** @brief 너비 @p extent 인 창이 따라갈 자리(카메라 앞, 월드 x · z)입니다. 카메라가 없으면 false 입니다. */
-        [[nodiscard]] bool computeWindowCenter( float32 extent, float2& outFocus ) const;
+        [[nodiscard]] bool tryComputeWindowCenter( float32 extent, float2& outFocus ) const;
         /** @brief 텍스처를 만들거나 바뀐 칸만 보냅니다. 에셋 서비스가 없으면(CPU 테스트) 격자만 남는다. */
         void uploadTexture();
         /** @brief 텍스처를 놓습니다. */

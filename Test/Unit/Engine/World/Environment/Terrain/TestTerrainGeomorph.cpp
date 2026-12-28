@@ -84,7 +84,7 @@ SW_TEST_CASE( TerrainGeomorphTest, BakedDeltaMovesVerticesOntoTheCoarserMesh )
 {
     const TerrainHeightfield field = TerrainGeomorphTestUtil::makeField( 33 );
     TerrainChunkLayout       layout;
-    SW_REQUIRE_TRUE( TerrainMeshBuilder::makeLayout( 33, 16, layout ) );
+    SW_REQUIRE_TRUE( TerrainMeshBuilder::tryMakeLayout( 33, 16, layout ) );
     const uint32       neighbors[4]       = { 0, 0, 0, 0 };
     const uint32       coarseNeighbors[4] = { 1, 1, 1, 1 };
     vector<MeshVertex> fineList;
@@ -137,7 +137,7 @@ SW_TEST_CASE( TerrainGeomorphTest, MorphRangeFollowsTheLODAndTheCoarsestLODNever
 {
     const TerrainHeightfield field = TerrainGeomorphTestUtil::makeField( 33 );
     TerrainChunkLayout       layout;
-    SW_REQUIRE_TRUE( TerrainMeshBuilder::makeLayout( 33, 16, layout ) );
+    SW_REQUIRE_TRUE( TerrainMeshBuilder::tryMakeLayout( 33, 16, layout ) );
     const uint32 neighbors[4] = { 0, 0, 0, 0 };
 
     vector<MeshVertex> lod2List;

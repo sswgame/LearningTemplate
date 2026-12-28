@@ -38,7 +38,7 @@ namespace sw
             FramePassContext&    context = input._context;
             const hashed_string& target  = input._declaredColors[0]._attachment;
             recorder.registerDeclaredInputs( context, input._passDesc );
-            if ( recorder.beginColorPass( context, target, hashed_string{}, recorder.getColorLoadFor( target ), RHIRenderPassLoadOp::Load ) == false )
+            if ( recorder.beginColorPass( context, target, hashed_string{}, recorder.claimColorLoad( target ), RHIRenderPassLoadOp::Load ) == false )
                 return;
             // drawFullscreen 과 같은 순서다. 스프라이트 버퍼는 PSO 와 공통 바인딩(bindForDraw) 뒤에 건다 — setPipelineState 가 슬롯 상태를 비운다(안개 패스와 같다).
             // 구간마다 그리기 하나 — Image 구간은 텍스처를 머티리얼 칸 0 으로 빌려 건다(데칼과 같다). 아직 읽는 중인 텍스처의 구간은 이번 프레임에 뺀다(흰 사각형으로 대신하지 않는다).

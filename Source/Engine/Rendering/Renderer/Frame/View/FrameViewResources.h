@@ -60,7 +60,7 @@ namespace sw
             uint8 _bOutlineBatches{ SW_FALSE };   ///< 외곽선 머티리얼 배치가 있다(`GPUScene::hasOutlineBatches`). 없으면 덧그리는 메시 외곽선 패스(색 · 깊이)가 빠진다
             uint8 _bMainView{ SW_FALSE };         ///< 주 시점이다. 추가 뷰에서는 주 시점만 도는 패스(2 단계 가림의 뒤 단계 · 렌즈 플레어)가 빠진다
             uint8 _highlightStyleMask{ 0 };       ///< 불투명 배치에 있는 강조 방식 비트의 합(`GPUScene::getHighlightStyleMask`). 제 방식의 비트가 없는 강조 패스가 빠진다
-            /// @brief 씬에 있지만 이 뷰 화면에 유지 프레임 동안 보이지 않은 배치 종류의 비트(`RenderPassVisibility`)입니다. 주 시점만 채운다(`PassVisibilityReadback::computeHiddenMask`).
+            /// @brief 씬에 있지만 이 뷰 화면에 유지 프레임 동안 보이지 않은 배치 종류의 비트(`RenderPassVisibility`)입니다. 주 시점만 채운다(`PassVisibilityReadback::updateHiddenMask`).
             ///        종류가 표의 칸(`RenderPassTypeInfo::getRequiredVisibleBatches`)인 패스가 빠지고, 굴절이 숨으면 반투명 패스가 장면 사본을 읽지 않는다.
             uint8 _hiddenBatchMask{ 0 };
             /// @brief 대기 LUT 가 읽는 이번 프레임 값입니다(`_bSkyAtmosphere` 일 때만 뜻이 있다). 뷰가 지난번 구운 값과 같으면 그 LUT 패스를 기록하지 않고 남은 내용을 읽는다.

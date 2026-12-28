@@ -236,7 +236,7 @@ namespace sw
             // 바이트가 같으면 "갱신" 으로 세지 않는다. 세면 재컴파일 콜백이 불리고, 바뀌지 않은
             // 셰이더의 PSO 까지 다시 만들게 된다. 견줄 바이트는 이 실행이 쓰는 메모리 캐시 항목이다.
             vector<uint8> previousBytecode;
-            const bool    bBytesChanged = shaderCache.findCachedBytecode( desc, previousBytecode ) == false || previousBytecode != newResult._bytecode;
+            const bool    bBytesChanged = shaderCache.tryGetCachedBytecode( desc, previousBytecode ) == false || previousBytecode != newResult._bytecode;
             if ( bBytesChanged == false )
             {
                 reloadResults.push_back( ReloadBatchResult{ desc._source.str(), {}, ReloadBatchResultType::Unchanged } );

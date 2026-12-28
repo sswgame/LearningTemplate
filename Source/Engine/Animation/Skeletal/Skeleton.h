@@ -114,7 +114,7 @@ namespace sw
         RetargetTranslationMode _translationMode{ RetargetTranslationMode::None };
     };
 
-    /** @brief 스켈레톤이 정한 소켓 하나입니다. 변형이 무기 자리 같은 것을 뼈 추가 없이 더합니다(`SkeletalMeshComponent::findSkeletonSocketTransform`). */
+    /** @brief 스켈레톤이 정한 소켓 하나입니다. 변형이 무기 자리 같은 것을 뼈 추가 없이 더합니다(`SkeletalMeshComponent::tryGetSkeletonSocketTransform`). */
     REFLECT()
     struct SW_API SkeletonSocket
     {

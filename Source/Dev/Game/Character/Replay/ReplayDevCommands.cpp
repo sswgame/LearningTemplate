@@ -199,7 +199,7 @@ namespace sw
                 if ( rightList.has_value() == false )
                     return DevCommandFailure::make( rightList.error() );
                 vector<string> names;
-                (void)GameObjectHash::findDifferingObjects( *leftList, *rightList, names );
+                (void)GameObjectHash::tryGetDifferingObjects( *leftList, *rightList, names );
                 DevCommandReply reply = DevCommandReply::ok();
                 reply.appendFormat( "replay: the records first differ at tick %#; ", tick );
                 if ( names.empty() )

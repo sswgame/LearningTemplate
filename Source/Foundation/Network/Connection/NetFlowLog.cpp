@@ -19,6 +19,7 @@ namespace sw
         /**
          * @brief 프로세스에 하나인 흐름 링입니다. 연결(`NetConnection`)이 보낼 때마다 잠금 없이 기록하는 핫 경로라 서비스 범위를 찾지 않는다(Core 의 아래 층이기도 하다).
          * @details 원자 변수뿐이라 상수 초기화되므로 지연 생성하는 접근자를 두지 않고 이 변수 하나가 소유한다. 기록 중인 타임라인이 없으면(`ProfilerTimeline::isAnyTimelineRecording`) 쓰지 않는다.
+         *          Dev 모듈로 옮기지 않는다: 연결이 보내기 · 받기 핫 경로에서 부르고 Foundation 은 Dev 를 모른다. 프로파일 구간과 같은 부류라 배포는 빌드 스위치로 뺀다(언리얼 Net Trace 도 런타임 모듈에 둔다).
          */
         RingBuffer<NetFlowEvent, NetFlowLog::kCapacity, RingThreading::SeqlockMultipleWriters> s_ring;
     } // namespace

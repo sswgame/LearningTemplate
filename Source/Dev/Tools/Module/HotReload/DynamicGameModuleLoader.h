@@ -88,7 +88,7 @@ namespace sw
             void                         onBeforeReload() override { _owner._loop.suspendModules( ModuleScope::Game, true, FlushReason::Reload ); }
             [[nodiscard]] expected<void> onAfterReload( DynamicLibraryView library ) override { return _owner._loop.onAfterGameReload( library ); }
             void                         onReloadFault( uint32 faultCode ) override { _owner._loop.onGameReloadFault( faultCode ); }
-            [[nodiscard]] bool           isLibraryUsable( DynamicLibraryView library ) override { return _owner.isGameLibraryUsable( library ); }
+            [[nodiscard]] bool           isLibraryUsable( DynamicLibraryView library ) const override { return _owner.isGameLibraryUsable( library ); }
 
         private:
             DynamicGameModuleLoader& _owner;
@@ -106,7 +106,7 @@ namespace sw
             void                         onBeforeReload() override { _owner._loop.suspendModules( ModuleScope::Game, true, FlushReason::Reload ); }
             [[nodiscard]] expected<void> onAfterReload( DynamicLibraryView library ) override;
             void                         onReloadFault( uint32 faultCode ) override;
-            [[nodiscard]] bool           isLibraryUsable( DynamicLibraryView /*library*/ ) override { return true; } // 대조할 API 표가 없다 — 리로드 매니저의 prepare 가 이미 본다
+            [[nodiscard]] bool           isLibraryUsable( DynamicLibraryView /*library*/ ) const override { return true; } // 대조할 API 표가 없다 — 리로드 매니저의 prepare 가 이미 본다
 
         private:
             DynamicGameModuleLoader& _owner;

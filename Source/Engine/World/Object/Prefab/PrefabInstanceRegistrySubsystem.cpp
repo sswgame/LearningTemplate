@@ -80,7 +80,7 @@ namespace sw
         _nextRegistration = MathUtil::max( _nextRegistration, part._registrationOrder + 1 );
     }
 
-    bool PrefabInstanceRegistrySubsystem::makePartPath( uint64 objectID, uint64 rootObjectID, string& outPath ) const
+    bool PrefabInstanceRegistrySubsystem::tryMakePartPath( uint64 objectID, uint64 rootObjectID, string& outPath ) const
     {
         outPath.clear();
         vector<const string*> keys;

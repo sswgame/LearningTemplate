@@ -2469,7 +2469,7 @@ namespace sw
             ticks[index] = results[static_cast<size_t>( index ) * 2];
             readyMask.set( index );
         }
-        RHITimestampFrame::resolve( ticks, readyMask, _timestampRing.getComputeQueueMask( getFrameSlot() ), static_cast<float64>( _timestampPeriod ), _timestampFrame );
+        RHITimestampFrame::tryResolve( ticks, readyMask, _timestampRing.getComputeQueueMask( getFrameSlot() ), static_cast<float64>( _timestampPeriod ), _timestampFrame );
     }
 
     void VulkanRHIDevice::collectBindlessOccupancy( RHIBindlessSpaceOccupancy& outValue ) const
@@ -4061,7 +4061,7 @@ namespace sw
         vkUpdateDescriptorSets( _device.get(), 1, &write, 0, nullptr );
     }
 
-    bool VulkanRHIDevice::findBindlessSampleView( RHITextureHandle texture, VkImageView& outView, uint32& outLayout )
+    bool VulkanRHIDevice::tryGetBindlessSampleView( RHITextureHandle texture, VkImageView& outView, uint32& outLayout )
     {
         VulkanTextureRecord* const pResolved = texture != nullptr ? resolveTexture( texture ) : nullptr;
         const bool                 bNoView   = pResolved == nullptr || pResolved->_views._imageView.get() == VK_NULL_HANDLE;
@@ -4082,7 +4082,7 @@ namespace sw
             // 산 번호는 등록표의 지금 값으로, 그 사이 놓인 번호는 더미로 쓴다(지금 슬롯만 바로 쓰는 장치는 놓인 번호의 다른 세트가 옛 뷰를 든다).
             VkImageView view{ _objects._bindlessDummyView.get() };
             uint32      layout{ static_cast<uint32>( VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL ) };
-            if ( _bindless._texture.isLive( index ) && findBindlessSampleView( _bindless._texture.get( index ), view, layout ) == false )
+            if ( _bindless._texture.isLive( index ) && tryGetBindlessSampleView( _bindless._texture.get( index ), view, layout ) == false )
                 return;
             writeBindlessTextureSlotAt( slot, index, view, layout );
             SW_PROFILE_COUNT( "RT.Bindless.mirrorWrites", 1 );

@@ -368,14 +368,14 @@ namespace sw
         return true;
     }
 
-    string_view AsyncLogBackend::getLogFolderPath()
+    string_view AsyncLogBackend::getLogFolderPath() const
     {
         if ( _pFileOutput == nullptr )
             return {};
         return _pFileOutput->getLogFolderPath().str();
     }
 
-    string AsyncLogBackend::getLogFilePath()
+    string AsyncLogBackend::getLogFilePath() const
     {
         if ( _pFileOutput == nullptr )
             return {};

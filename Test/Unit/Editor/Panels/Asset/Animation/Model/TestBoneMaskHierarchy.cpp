@@ -71,7 +71,7 @@ SW_TEST_CASE( BoneMaskHierarchyTest, RowsShowRuntimeWeightsAndSources )
     SW_EXPECT_TRUE( missingList.empty() );
 
     vector<float32> runtimes;
-    SW_REQUIRE_TRUE( mask.computeBoneWeights( skeleton, runtimes ) );
+    SW_REQUIRE_TRUE( mask.tryComputeBoneWeights( skeleton, runtimes ) );
     for ( uint32 boneIndex = 0; boneIndex < 5; ++boneIndex )
     {
         SW_EXPECT_EQUAL( runtimes[boneIndex], rows[boneIndex]._weight );
@@ -154,8 +154,8 @@ SW_TEST_CASE( BoneMaskHierarchyTest, PaintedMaskRoundTripsThroughXML )
 
     vector<float32> beforeList;
     vector<float32> afterList;
-    SW_REQUIRE_TRUE( mask.computeBoneWeights( skeleton, beforeList ) );
-    SW_REQUIRE_TRUE( loaded.computeBoneWeights( skeleton, afterList ) );
+    SW_REQUIRE_TRUE( mask.tryComputeBoneWeights( skeleton, beforeList ) );
+    SW_REQUIRE_TRUE( loaded.tryComputeBoneWeights( skeleton, afterList ) );
     SW_EXPECT_TRUE( beforeList == afterList );
 }
 

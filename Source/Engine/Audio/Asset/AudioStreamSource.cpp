@@ -194,8 +194,8 @@ namespace sw
             if ( bNeedsDownmix )
             {
                 uint32     speakerBits[AudioDownmix::kMaxSourceChannelCount]{};
-                const bool bDownmixReady = AudioDownmix::getVorbisSpeakers( info._channelCount, speakerBits ) &&
-                                           AudioDownmix::makeForSpeakers( speakerBits, info._channelCount, pSource->_downmix );
+                const bool bDownmixReady = AudioDownmix::tryGetVorbisSpeakers( info._channelCount, speakerBits ) &&
+                                           AudioDownmix::tryMakeForSpeakers( speakerBits, info._channelCount, pSource->_downmix );
                 if ( bDownmixReady == false )
                     return nullptr;
             }
@@ -214,7 +214,7 @@ namespace sw
             if ( bUnsupportedStreamFormat )
                 return nullptr;
             const bool bNeedsDownmix = format._channelCount > 2;
-            if ( bNeedsDownmix && AudioDownmix::makeForWaveMask( format._channelCount, format._channelMask, pSource->_downmix ) == false )
+            if ( bNeedsDownmix && AudioDownmix::tryMakeForWaveMask( format._channelCount, format._channelMask, pSource->_downmix ) == false )
                 return nullptr;
             pSource->_info._sampleRate   = format._sampleRate;
             pSource->_info._channelCount = format._channelCount;

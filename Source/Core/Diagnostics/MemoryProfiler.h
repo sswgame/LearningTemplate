@@ -347,7 +347,7 @@ namespace sw
          *          Windows Debug CRT 에서만 측정할 수 있습니다.
          * @return 측정할 수 없는 구성이면 false 이고 두 값은 0 입니다.
          */
-        [[nodiscard]] static bool getPlatformHeapTotals( uint64& outTotalBytes, uint64& outRequestCount );
+        [[nodiscard]] static bool tryGetPlatformHeapTotals( uint64& outTotalBytes, uint64& outRequestCount );
         // ------------------------------------------------------------------------------
         // 2) 플랫폼 누수 검사 — CRT(Windows) / LSan(그 밖)
         //    enable → (수명 할당) → captureMemoryLeakBaseline(= 태그 합계 누수 창 열기, `MemoryLeakSpan`) → shutdown 뒤 report

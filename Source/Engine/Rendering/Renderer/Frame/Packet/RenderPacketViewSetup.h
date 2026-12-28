@@ -125,7 +125,7 @@ namespace sw
          */
         float32 updateDynamicResolution( const FrameRenderer* pFrameRenderer );
         /** @brief 조정기 경로(`gv_autoRenderScale`)의 배율입니다. 고정 값(`setForcedDynamicResolutionScale`)이 없을 때 `updateDynamicResolution` 이 부른다. */
-        float32 computeDynamicResolutionScale( const FrameRenderer* pFrameRenderer );
+        float32 updateDynamicResolutionScale( const FrameRenderer* pFrameRenderer );
         /** @brief 조정기에 넣을 열 상태입니다. 고정 값이 있으면 그것, 아니면 `kThermalQueryFrameInterval` 프레임마다 플랫폼에 묻고 그 사이는 지난 답입니다. */
         ThermalStatus pollThermalStatus();
         /** @brief 켠 실시간 반사 프로브가 있으면 이번 프레임에 찍을 면을 @p outRequest 에 채우고 true 입니다. */

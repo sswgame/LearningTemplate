@@ -17,7 +17,7 @@
 namespace sw
 {
     /**
-     * @brief 안개 한 벌입니다. 물속 안개(`WaterBodyComponent::findUnderwaterFog`)도 같은 형식으로 덮는다 — 높이 감쇠 0 의 균일한 안개다.
+     * @brief 안개 한 벌입니다. 물속 안개(`WaterBodyComponent::tryGetUnderwaterFog`)도 같은 형식으로 덮는다 — 높이 감쇠 0 의 균일한 안개다.
      * @details `FogComponent` 가 이 값을 칸 하나로 들고 저장한다(언리얼 `FExponentialHeightFogData` 꼴). 색 둘은 적는 꼴(sRGB)과 렌더 꼴(선형)이 달라
      *          컴포넌트가 sRGB 로 들고, 여기의 선형 색은 `FogComponent::makeSettings` 가 렌더 설정으로 넘기는 경계에서 채운다(저장하지 않는다).
      */

@@ -30,9 +30,9 @@ namespace sw
         FlowField();
 
         /** @brief 거리장과 방향장을 구합니다. 닿은 셀 수를 돌려줍니다. */
-        int32 compute( const NavGrid& grid, const vector<int2>& goals );
+        int32 build( const NavGrid& grid, const vector<int2>& goals );
         /** @brief 목적지 하나로 구합니다. 막혀 있으면 가장 가까운 걸을 수 있는 셀로 옮겨 구합니다. */
-        int32 computeToCell( const NavGrid& grid, const int2& goal );
+        int32 buildToCell( const NavGrid& grid, const int2& goal );
 
         bool isReachable( const int2& cell ) const;
         /** @brief 목적지까지의 거리(셀 값 가중)입니다. 닿지 못하면 음수입니다. */

@@ -371,7 +371,7 @@ namespace sw
     {
         io.header( kStateFormat );
         uint32 count = static_cast<uint32>( _cells.size() );
-        io.count( VoxelSignalInternal::kCellBytes, count );
+        io.serializeCount( VoxelSignalInternal::kCellBytes, count );
         if ( io.isOk() == false )
             return;
         if ( io.isReading() )

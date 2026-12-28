@@ -260,7 +260,7 @@ namespace sw
 
     /**
      * @struct PackFileEntry
-     * @brief 항목 하나의 조회 결과(`PackReader::getFileEntry`)입니다. 리더는 디스크 FAT 을 그대로 들고, 경로는 조회할 때 스트링 풀에서 복사합니다.
+     * @brief 항목 하나의 조회 결과(`PackReader::tryGetFileEntry`)입니다. 리더는 디스크 FAT 을 그대로 들고, 경로는 조회할 때 스트링 풀에서 복사합니다.
      */
     struct PackFileEntry
     {

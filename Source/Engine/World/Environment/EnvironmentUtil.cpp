@@ -6,13 +6,13 @@
 
 namespace sw
 {
-    bool EnvironmentUtil::findViewPosition( const GameObjectManager& manager, float3& outPosition )
+    bool EnvironmentUtil::tryGetViewPosition( const GameObjectManager& manager, float3& outPosition )
     {
         float3 forward{};
-        return findView( manager, outPosition, forward );
+        return tryGetView( manager, outPosition, forward );
     }
 
-    bool EnvironmentUtil::findView( const GameObjectManager& manager, float3& outPosition, float3& outForward )
+    bool EnvironmentUtil::tryGetView( const GameObjectManager& manager, float3& outPosition, float3& outForward )
     {
         return manager.tryGetViewPose( outPosition, outForward );
     }

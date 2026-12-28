@@ -53,7 +53,7 @@ namespace sw
         /** @brief 격자 전체 구간입니다. 빈 격자에는 부르지 않는다. */
         CellRange getFullRange() const;
         /** @brief 월드 상자 @p box 가 덮는 칸 구간을 @p outRange 에 적습니다. 상자가 격자 밖이거나 유효하지 않으면 false 입니다. */
-        [[nodiscard]] bool findCellRange( const AABB& box, CellRange& outRange ) const;
+        [[nodiscard]] bool tryGetCellRange( const AABB& box, CellRange& outRange ) const;
         /** @brief 칸 구간 @p range 가 덮는 월드 상자입니다. */
         AABB computeRangeBounds( const CellRange& range ) const;
         /** @brief 칸이 하나도 없으면 true 입니다. */

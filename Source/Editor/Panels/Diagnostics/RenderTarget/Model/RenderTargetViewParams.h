@@ -78,8 +78,8 @@ namespace sw::editor
          * @details 자동 범위는 지운 값(깊이 1 이 배경)을 빼고 잡는다. 배경까지 넣으면 하늘이 범위를 차지해 장면이 한 색으로 뭉개진다. 배경은 흰색이다.
          * @return 포맷을 풀 수 없거나 바이트가 모자라면 false 입니다.
          */
-        [[nodiscard]] static bool makePreviewImage( const vector<uint8>& bytes, const RHITextureMipSpan& layout, RHIFormat format, bool bDepth,
-                                                    const RenderTargetViewParams& viewParams, RenderTargetPreviewImage& outImage );
+        [[nodiscard]] static bool tryMakePreviewImage( const vector<uint8>& bytes, const RHITextureMipSpan& layout, RHIFormat format, bool bDepth,
+                                                       const RenderTargetViewParams& viewParams, RenderTargetPreviewImage& outImage );
 
         /**
          * @brief 미리보기 안의 점이 가리키는 텍셀을 구합니다. @p localPosition 는 그려진 이미지의 왼쪽 위를 기준으로 한 화면 픽셀입니다.

@@ -120,7 +120,7 @@ namespace sw::editor
         outSaved._themeTabRounding    = EditorThemeConfigInternal::getSavedRadius( theme, EditorThemeConfigInternal::kRadiusTabKey.getInterned() );
     }
 
-    const Color& EditorThemeSubsystem::findColor( const hashed_string& key )
+    const Color& EditorThemeSubsystem::findColor( const hashed_string& key ) const
     {
         static constexpr Color kMissingColor{ 1.0f, 0.0f, 1.0f, 1.0f };
         const Color*           pColor = _config.findColor( key );
@@ -131,7 +131,7 @@ namespace sw::editor
         return kMissingColor;
     }
 
-    float32 EditorThemeSubsystem::findMetric( const hashed_string& key )
+    float32 EditorThemeSubsystem::findMetric( const hashed_string& key ) const
     {
         const float32* pValue = _config.findMetric( key );
         if ( pValue != nullptr )

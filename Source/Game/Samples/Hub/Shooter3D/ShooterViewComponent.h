@@ -128,7 +128,7 @@ namespace sw
         /** @brief 몸 리그의 시선 원천(`_lookSourceObject` — 리그 대상의 `object`)에 @p pObject 를 겁니다. 리그가 없으면 걸지 않는다(시선 없이 몸만 따른다). */
         void linkLookSource( GameObject* pObject );
         /** @brief 지금 상태 클립의 발 속도(m/s)입니다. 서 있거나 공중이거나 이동 클립이 아니면 0 입니다(재생 속도 · 보폭을 바꾸지 않는다). */
-        float32 computeLocomotionFootSpeed( const SkeletalAnimatorComponent& animator, LocomotionDirection direction );
+        float32 getOrCreateLocomotionFootSpeed( const SkeletalAnimatorComponent& animator, LocomotionDirection direction );
         /** @brief 보폭 워핑 노드에 배율과 모델 공간 이동 방향(+Z 앞, +X 오른쪽)을 넣습니다. */
         void applyStrideWarping( float32 strideScale, const float2& localVelocity );
         /** @brief 지난 프레임에 그려진 몸 무기 위치(몸 공간)입니다. 몸 자리를 이번 프레임 값으로 옮기기 전에 불러야 둘이 같은 프레임이다. 든 무기가 없거나 아직 조립 전이면 없다. */

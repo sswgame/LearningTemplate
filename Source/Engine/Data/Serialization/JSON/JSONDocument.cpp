@@ -176,7 +176,7 @@ namespace sw
                                     }
                                     string_view first;
                                     string_view second;
-                                    if ( hashed_string::findCaseVariantPair( keyNames.data(), keyNames.size(), first, second ) )
+                                    if ( hashed_string::tryGetCaseVariantPair( keyNames.data(), keyNames.size(), first, second ) )
                                     {
                                         StringBuilder<constant::buffer::kMax1024> message;
                                         message.appendFormat( "an object has keys '%#' and '%#' that differ only in case (keys ignore case, so both name one field)", first, second );
@@ -557,7 +557,7 @@ namespace sw
         return get( key ).isValid();
     }
 
-    bool JSONValue::findPathText( string_view dottedPath, string& outText ) const
+    bool JSONValue::tryGetPathText( string_view dottedPath, string& outText ) const
     {
         JSONValue current = *this;
         while ( dottedPath.empty() == false )

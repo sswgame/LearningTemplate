@@ -16,7 +16,7 @@
 
 namespace sw::editor
 {
-    bool EditorViewportProjectionUtil::makeMouseRay( const float4x4& invViewProj, const float2& canvasPosition, const float2& canvasSize, Ray& outRay )
+    bool EditorViewportProjectionUtil::tryMakeMouseRay( const float4x4& invViewProj, const float2& canvasPosition, const float2& canvasSize, Ray& outRay )
     {
         if ( canvasSize._x <= 1.0f || canvasSize._y <= 1.0f )
             return false;
@@ -27,7 +27,7 @@ namespace sw::editor
         const bool    bMouseOutsideCanvas = u < 0.0f || 1.0f < u || v < 0.0f || 1.0f < v;
         if ( bMouseOutsideCanvas )
             return false;
-        return EditorViewportRayPick::makeRay( invViewProj, u, v, outRay );
+        return EditorViewportRayPick::tryMakeRay( invViewProj, u, v, outRay );
     }
 
     bool EditorViewportProjectionUtil::projectPoint( const float4x4& viewProj, const float3& worldPt, const float2& canvasPosition, const float2& canvasSize, ImVec2& outScreenPt )

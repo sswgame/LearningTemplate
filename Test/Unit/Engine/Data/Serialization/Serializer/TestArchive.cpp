@@ -66,7 +66,7 @@ SW_TEST_CASE( ArchiveTest, ReleaseBytesHandsOverTheBufferAndEmptiesTheArchive )
 }
 
 /**
- * @brief [ArchiveTest] 잘린 아카이브의 값 읽기는 빈 값 · 0 을 돌려주고 실패가 끈적하게 남으며, 읽은 뒤에만 옮기는 자리(`StateIO::count`)는 대상을 건드리지 않는다
+ * @brief [ArchiveTest] 잘린 아카이브의 값 읽기는 빈 값 · 0 을 돌려주고 실패가 끈적하게 남으며, 읽은 뒤에만 옮기는 자리(`StateIO::serializeCount`)는 대상을 건드리지 않는다
  */
 SW_TEST_CASE( ArchiveTest, TruncatedValueReadsLeaveTargetsUntouched )
 {
@@ -84,7 +84,7 @@ SW_TEST_CASE( ArchiveTest, TruncatedValueReadsLeaveTargetsUntouched )
         sw::Archive reader( writer.getData(), 2 ); // 개수(uint32)마저 잘렸다
         sw::StateIO io( reader );
         uint32      count = 77;
-        io.count( sizeof( uint32 ), count );
+        io.serializeCount( sizeof( uint32 ), count );
         SW_EXPECT_EQUAL( 77u, count );
         SW_EXPECT_TRUE( reader.isError() );
     }

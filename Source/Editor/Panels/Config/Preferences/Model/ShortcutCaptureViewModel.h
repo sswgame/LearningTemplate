@@ -1,7 +1,7 @@
 /**
  * @file ShortcutCaptureViewModel.h
  * @brief 단축키 창이 조합을 받는 상태입니다 — 받기 시작 · 받은 조합 적용 · 겹침을 물을 조합 · 바꾸기 · 취소 · 되돌리기(ImGui 없음).
- * @details 눌린 조합을 읽는 일(`ImGuiKeyForward::findPressedChord`)과 그리기는 패널(`ShortcutsPanel`)이 한다. 겹침 규칙 · 저장 형식은 입력 맵의 것이라 여기 없고,
+ * @details 눌린 조합을 읽는 일(`ImGuiKeyForward::tryGetPressedChord`)과 그리기는 패널(`ShortcutsPanel`)이 한다. 겹침 규칙 · 저장 형식은 입력 맵의 것이라 여기 없고,
  *          바꾸는 일은 `IShortcutBindings` 로 받아 에디터 서비스 없이 시험한다(언리얼 Keyboard Shortcuts 의 `FUICommandInfo` 재배치와 Slate 행이 나뉜 것과 같다).
  */
 #pragma once

@@ -502,7 +502,7 @@ namespace sw::editor
             {
                 vector<uint8> payload;
                 const uint64  key = Hash::compute( keyDescription.c_str(), keyDescription.size(), TextCase::Exact );
-                if ( derivedDataCache.find( key, keyDescription, payload ) == false )
+                if ( derivedDataCache.tryGet( key, keyDescription, payload ) == false )
                     return false;
                 if ( unpackImportedFiles( importer, file, payload ) == false )
                 {
@@ -1517,7 +1517,7 @@ namespace sw::editor
     expected<uint64> AssetImportPipeline::computeFileHash( const DiskPath& path )
     {
         FileStat   fileStat{};
-        const bool bMissingOrEmpty = FileUtil::getFileStat( path, fileStat ) == false || fileStat._sizeBytes == 0;
+        const bool bMissingOrEmpty = FileUtil::tryGetFileStat( path, fileStat ) == false || fileStat._sizeBytes == 0;
         if ( bMissingOrEmpty )
             return uint64{ 0 };
         return ContentHash::computeFile( path );

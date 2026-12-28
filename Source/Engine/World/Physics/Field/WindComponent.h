@@ -52,7 +52,7 @@ namespace sw
 
     /**
      * @class WindComponent
-     * @brief 전역 바람 하나입니다(유니티 WindZone 의 방향성 바람, 언리얼 WindDirectionalSource). 켜진 것이 둘 이상이면 오류이고 바람을 쓰지 않습니다(`findWind`).
+     * @brief 전역 바람 하나입니다(유니티 WindZone 의 방향성 바람, 언리얼 WindDirectionalSource). 켜진 것이 둘 이상이면 오류이고 바람을 쓰지 않습니다(`tryGetWind`).
      */
     REFLECT( Category = "Environment", DisplayName = "Wind", Tooltip = "Global directional wind read by foliage", Meta = "Icon=Wind, IconColor=Environment, Billboard" )
     class SW_API WindComponent : public Component
@@ -77,7 +77,7 @@ namespace sw
         void setBodyPushScale( float32 scale ) { _bodyPushScale = scale > 0.0f ? scale : 0.0f; }
 
         /** @brief @p manager 의 켜진 바람(씬에 하나)입니다. 없거나 둘 이상이면(오류) 기본값을 채우고 false 입니다. 병렬 틱 안에서 불러도 됩니다(읽기만 합니다). */
-        [[nodiscard]] static bool findWind( const GameObjectManager& manager, WindSettings& outSettings );
+        [[nodiscard]] static bool tryGetWind( const GameObjectManager& manager, WindSettings& outSettings );
 
     private:
         PROPERTY( Category = "Wind", DisplayName = "Direction", Tooltip = "Blowing towards, from +x towards +z" )

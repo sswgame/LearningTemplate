@@ -26,7 +26,6 @@
   - NEXT 가 적지 않았던 나머지 `…Type` 열거를 Type(무엇인지) · Mode(어떻게 도는지)로 다시 판정한다(기준은 NamingCpp, `reports/w-verbs.md` 남긴 것 2).
   - 금지 동사 가운데 업계 용어 자리가 있어 린트가 막지 못하는 것(`setup` · `startup` · `build` · `construct` · `generate` · `tick` · `push`)을 린트로 볼지 정한다. `startup` 은 생성자 초기화 목록의 `_startupExtension( … )` 을 함수로 읽는 오탐부터 고친다(`reports/w-verbs.md` 남긴 것 1).
   - 앞 낱말이 명사인데 `…List` · `…Array` 로 끝나는 이름 376 개(그 가운데 `…ScratchList` 165, 목록 `w-integ/namesleft_list_nouns.txt`)를 복수 명사로 바꾼다. NamingCpp 는 명사로 끝나지 않거나(`_pendingList`) 복수가 같은 범위의 다른 이름과 겹칠 때만 이 꼬리를 허용하므로, 하나씩 겹치는지 보고 겹치면 둔다(`reports/w-namesleft.md` 남긴 것 1).
-  - 이름 계약(`NamingContractsBaseline` — try-out · mutable-query · failing-require, 목록 `reports/w-baseline-naming-contracts.tsv`)을 0 으로 줄인다. `DevMacrosBaseline`(허용 꼴 등록부) · `HeaderIncludeLimitsBaseline`(상한 표)은 줄이는 대상이 아니다. `NetFlowLog.cpp` 를 Dev 모듈로 옮길지 본다.
 - `NamingCpp.md` 의 상수 규칙 근거 "구글 `kName`" 을 게임 업계 기준으로 다시 정한다.
 - code-simplifier 의 남은 몫. 연관된 것끼리 나눈 열셋 묶음은 끝나 합쳤다. 새 헤더 · 파일 분리는 하지 않는다. 묶음마다 덮은 범위와 두기로 한 까닭은 `git log -S'덮은 묶음' -- docs/NEXT.md` 와 묶음의 병합 커밋에서 찾는다.
   - 데이터 · XML 읽기(`reports/w-simplread.md`): (1) 읽기 실패를 따로 남기는 14 곳과 형식별 손 루트 판정 18 형식(목록은 보고 「남긴 것」 1 · 2)을 하나씩 보고 `readTextAssetOrLog` · `loadAssetDocument` 로 옮길 수 있는 것을 옮긴다. (2) `AnimationSet::parseChained` 가 손으로 합치고 파싱하는 곳을 문서 입구로 옮긴다(재귀와 판 올리기가 있다). (3) SRPG 의 모르는 기본 지형은 오류를 남기고도 막힌 칸으로 계속 간다 — 설정 함수가 실패를 돌려주게 한다. (4) 상속 로더 셋(`RigAsset` · `RetargetProfile` · `AnimationGraphAsset`)이 합친 글을 `parseData` 로 한 번 더 합치는 비용을 잰다.
@@ -231,6 +230,7 @@
 - Linux · Android clang 빌드에서 `-Wthread-safety` 경고가 없는지 본다(`SW_GUARDED_BY` 를 붙인 `LoopbackNetworkState` · `StreamMessageEndpoint::Connection` · 스트림 전송). `EpollStreamTransport.cpp` 는 잠금 계약을 붙인 뒤(`w-contracts`) 처음 컴파일된다.
 - `RHI/GL/Linux/GLXPlatformContext.cpp` 가 컴파일되는지 본다: 매크로 상수를 `constexpr` 로, 함수 형식을 `using` 으로 바꾸고 실패한 컨텍스트의 해제 조건을 한 겹으로 줄였다(Windows 에서는 검사할 수 없다).
 - UI · 입력 정리(`w-simplwidget`)가 고친 Linux 전용 파일 넷이 컴파일되는지 본다: `InputSubsystemX11.cpp` · `LinuxGamepadBackend.cpp`(진동 지우기를 `stopVibration` 하나로) · `X11PlatformClipboard.cpp` · `ATSPIAccessibilityBridge.cpp`(`-DSW_ENABLE_ATSPI=ON`). `PlatformInputSubsystem.cpp` 와 `MicrophoneDevice.cpp` 의 Linux 구간도 함께 보고, 두 파일의 웹 · Android 구간은 8 절의 웹 · Android 빌드에서 본다. 넷에 남긴 `EngineSubsystems.h` include 가 아직 쓰이는지도 본다.
+- 이름 계약을 맞추며 고친 Linux · 웹 전용 파일 다섯이 컴파일되는지 본다(`reports/w-contracts.md` 남긴 것 2, Windows 에서는 검사할 수 없다): `PosixPlatformFileSystem` · `ImGuiX11PlatformBackend` · `WaylandTextPainter` · `ATSPIAccessibilityBridge` · `WebSocketStreamTransport`(이것만 웹 빌드).
 - 스킬 `linux-verify` 의 "머리 상수" 자리가 지금 파일과 맞는지 본다.
 
 ## 8. 플랫폼 · 실기기

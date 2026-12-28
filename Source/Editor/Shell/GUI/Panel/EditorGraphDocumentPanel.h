@@ -205,7 +205,7 @@ namespace sw::editor
             for ( NodeType& node : _graph._nodes )
             {
                 float2 position{};
-                if ( _nodeGraph.findDrawnNodePosition( node._id, position ) == false )
+                if ( _nodeGraph.tryGetDrawnNodePosition( node._id, position ) == false )
                     continue; // 이 프레임에 더한 노드(검색 · 붙여 넣기 · 되돌리기) — 캔버스가 아직 모른다
                 const bool bChanged = EditorSessionPolicy::hasNodeMoved( node._position._x, node._position._y, position._x, position._y );
                 if ( EditorSessionPolicy::shouldMarkDocumentDirtyOnNodeMove( _bGraphLayoutReady == SW_TRUE, bChanged ) )

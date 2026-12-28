@@ -101,7 +101,7 @@ namespace sw::editor
         return false;
     }
 
-    bool EditorSourceLocation::findLogEntryLocation( string_view message, string_view entryFile, int32 entryLine, EditorSourceLocation& outLocation )
+    bool EditorSourceLocation::tryGetLogEntryLocation( string_view message, string_view entryFile, int32 entryLine, EditorSourceLocation& outLocation )
     {
         if ( parseSourceLocation( message, outLocation ) )
             return true;

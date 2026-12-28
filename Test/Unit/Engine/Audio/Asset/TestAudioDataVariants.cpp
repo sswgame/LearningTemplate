@@ -127,7 +127,7 @@ SW_TEST_CASE( AudioDataVariantTest, DeltaRoundTrips )
 
     const DataInheritanceSchema schema = DataInheritanceSchema::makeFromType( *AudioEventLibrary::StaticType() );
     string                      delta;
-    SW_REQUIRE_TRUE( DataInheritance::makeDelta( edited.saveToString(), parent.saveToString(), schema, "parent.audioevents.xml", delta ) );
+    SW_REQUIRE_TRUE( DataInheritance::tryMakeDelta( edited.saveToString(), parent.saveToString(), schema, "parent.audioevents.xml", delta ) );
     SW_EXPECT_TRUE( delta.find( "_base=\"parent.audioevents.xml\"" ) != string::npos );
     SW_EXPECT_TRUE( delta.find( "Fire" ) == string::npos );
 

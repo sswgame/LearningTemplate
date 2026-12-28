@@ -319,7 +319,7 @@ namespace sw::editor
 
     void CharacterEditorPanel::drawAnimationControls()
     {
-        const vector<hashed_string>& clipNames = _document.getClipNames();
+        const vector<hashed_string>& clipNames = _document.getOrCreateClipNames();
         if ( clipNames.empty() )
         {
             ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdPluginFormat", "NoAnimationClipsIn", TextArgumentList().addText( "clipFolder", _document.getPaths()._animationSet.c_str() ) ).c_str() );
@@ -967,7 +967,7 @@ namespace sw::editor
             return;
         }
         Ray ray{};
-        if ( EditorViewportProjectionUtil::makeMouseRay( viewProjection.inverse(), position, size, ray ) == false )
+        if ( EditorViewportProjectionUtil::tryMakeMouseRay( viewProjection.inverse(), position, size, ray ) == false )
             return;
         _preview.pickBodySurface( getPreviewScene(), ray );
         _published._bodyPickCount = _preview.getPickCount();

@@ -48,7 +48,7 @@ namespace
             string         outText;
             bool           bChanged = false;
             vector<string> loadTags;
-            SW_EXPECT_TRUE( AssetComposer::resolveConditions( text, "test", AssetTagTiming::Load, makeLow(), outText, bChanged, loadTags ) );
+            SW_EXPECT_TRUE( AssetComposer::tryResolveConditions( text, "test", AssetTagTiming::Load, makeLow(), outText, bChanged, loadTags ) );
             return bChanged ? outText : string( text );
         }
     };

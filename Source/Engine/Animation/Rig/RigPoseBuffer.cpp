@@ -96,7 +96,7 @@ namespace sw
         _firstDirty           = MathUtil::min( boneIndex, _firstDirty );
     }
 
-    void RigPoseBuffer::refreshModel()
+    void RigPoseBuffer::refreshModel() const
     {
         const uint32 boneCount = getBoneCount();
         if ( _firstDirty >= boneCount )
@@ -129,25 +129,25 @@ namespace sw
         _firstDirty = boneCount;
     }
 
-    float3 RigPoseBuffer::getModelPosition( uint32 boneIndex )
+    float3 RigPoseBuffer::getModelPosition( uint32 boneIndex ) const
     {
         refreshModel();
         return _modelPositions[boneIndex];
     }
 
-    quaternion RigPoseBuffer::getModelRotation( uint32 boneIndex )
+    quaternion RigPoseBuffer::getModelRotation( uint32 boneIndex ) const
     {
         refreshModel();
         return _modelRotations[boneIndex];
     }
 
-    float3 RigPoseBuffer::getModelScale( uint32 boneIndex )
+    float3 RigPoseBuffer::getModelScale( uint32 boneIndex ) const
     {
         refreshModel();
         return computeSegmentScaled( boneIndex );
     }
 
-    float4x4 RigPoseBuffer::getModelMatrix( uint32 boneIndex )
+    float4x4 RigPoseBuffer::getModelMatrix( uint32 boneIndex ) const
     {
         refreshModel();
         return float4x4::makeTrs( _modelPositions[boneIndex], _modelRotations[boneIndex], computeSegmentScaled( boneIndex ) );

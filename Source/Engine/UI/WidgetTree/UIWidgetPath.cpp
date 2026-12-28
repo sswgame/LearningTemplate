@@ -160,10 +160,10 @@ namespace sw
         UIWidgetPathInternal::findNearestTouchTarget( *pRoot, screenPoint, minTargetSize, pBest, bestDistance );
         if ( pBest == nullptr )
             return bHit;
-        return makePathTo( tree, pBest->getID(), outPath );
+        return tryMakePathTo( tree, pBest->getID(), outPath );
     }
 
-    bool UIWidgetPath::makePathTo( const WidgetTree& tree, const WidgetID& widget, UIWidgetPath& outPath )
+    bool UIWidgetPath::tryMakePathTo( const WidgetTree& tree, const WidgetID& widget, UIWidgetPath& outPath )
     {
         outPath._widgets.clear();
         const Widget* pWidget = tree.findWidgetByID( widget );

@@ -14,7 +14,7 @@
  *       프로브 버퍼는 CPU 가 프레임마다 0 으로 올리므로 갱신하지 않는 프레임에도 모든 프로브를 쓴다.
  *
  * 광선은 점유 복셀(scene_voxelize.hlsl 이 칠한다 — traceVoxelRay 가 CPU 기준 구현 SceneVoxelReference::traceRay 와 같은 식)을 걷는다. 닿으면 그 면이 받는 직접광(방향광 · 점광 · 스폿 — 라이트 버퍼의 앞 몇 개,
- * 감쇠는 LightProbeBaker::computeLightIncidence 와 같다, 가림은 같은 복셀로 본다) × 볼륨의 반사율이 그 방향의 복사휘도다. 닿지 않으면 하늘 SH 를 읽는다 — 베이커와 같은 규칙(한 번 튐 + 하늘).
+ * 감쇠는 LightProbeBaker::tryComputeLightIncidence 와 같다, 가림은 같은 복셀로 본다) × 볼륨의 반사율이 그 방향의 복사휘도다. 닿지 않으면 하늘 SH 를 읽는다 — 베이커와 같은 규칙(한 번 튐 + 하늘).
  * 방향은 프로브 · 프레임마다 회전한 피보나치 구라서 갱신마다 달라 기록과 섞이며 잡음이 평균된다.
  * 닿은 칸이 발광 칸(발광 순위 — SceneVoxelizeInput::_emissionPalettes)이면 그 순위의 빛(입력 행 끝의 RGB9E5 목록) × 볼륨의 발광 배율을 더한다(배율 0 이면 읽지 않는다 — 이전 그림).
  * 하늘로 나간 광선의 몫(하늘 보임)을 기록의 남는 칸(원시 계수 뒤 28 번째)에 함께 섞고 프로브 원소 6 의 w 에 싣는다 — 소비 셰이더가 볼륨의 하늘 가림 세기로 반사 앰비언트를 가린다.
@@ -238,7 +238,7 @@ float3 evaluateSkyRadiance( float3 direction )
 }
 
 /**
- * @brief 라이트 하나가 이 위치에 닿는 방향 · 감쇠 · 거리입니다(LightProbeBaker::computeLightIncidence 와 같다). 처리 마스크 RealtimeProbe 밖의 종류면 false 입니다. 방향광의 거리는 음수(끝이 없다)입니다.
+ * @brief 라이트 하나가 이 위치에 닿는 방향 · 감쇠 · 거리입니다(LightProbeBaker::tryComputeLightIncidence 와 같다). 처리 마스크 RealtimeProbe 밖의 종류면 false 입니다. 방향광의 거리는 음수(끝이 없다)입니다.
  */
 bool computeIncidence( LightData light, float3 position, out float3 outToLight, out float outAttenuation, out float outDistance )
 {

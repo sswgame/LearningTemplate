@@ -203,7 +203,7 @@ namespace sw
         return _pLocalization != nullptr ? _pLocalization->getCurrentLanguage() : string{};
     }
 
-    FontFallbackChain FontSubsystem::getFallbackChain( const FontDesc& desc )
+    FontFallbackChain FontSubsystem::getOrCreateFallbackChain( const FontDesc& desc )
     {
         FontFallbackChain chain{};
         if ( _bInitialized == false )
@@ -261,7 +261,7 @@ namespace sw
         return chain;
     }
 
-    FontFaceID FontSubsystem::findFaceForCodepoint( const FontFallbackChain& chain, uint32 codepoint, uint32& outGlyphIndex )
+    FontFaceID FontSubsystem::findFaceForCodepoint( const FontFallbackChain& chain, uint32 codepoint, uint32& outGlyphIndex ) const
     {
         outGlyphIndex = IFontRasterizer::kNotdefGlyphIndex;
         if ( chain._faceCount == 0 )
@@ -415,7 +415,7 @@ namespace sw
         return face;
     }
 
-    bool FontSubsystem::tryClaimWarning( const string& key )
+    bool FontSubsystem::tryClaimWarning( const string& key ) const
     {
         return _warnedOnce.tryClaim( Hash::compute( key, TextCase::Exact ) ); // 이름 표에 넣지 않는다(경고 키는 이름이 아니다)
     }

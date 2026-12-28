@@ -264,7 +264,7 @@ namespace sw::editor
         handleCanvasInteractions();
         // 선택 노드 추적
         uint32 selectedNodeID{ 0 };
-        if ( _nodeGraph.findSelectedNode( selectedNodeID ) && EditorNodeGraph::isCommentNode( selectedNodeID ) == false ) // 주석 상자는 인스펙터가 없다
+        if ( _nodeGraph.tryGetSelectedNode( selectedNodeID ) && EditorNodeGraph::isCommentNode( selectedNodeID ) == false ) // 주석 상자는 인스펙터가 없다
             _selectedNodeID = selectedNodeID;
 
         _nodeGraph.applyContentFitIfNeeded();

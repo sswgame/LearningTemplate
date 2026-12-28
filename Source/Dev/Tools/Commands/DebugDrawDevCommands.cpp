@@ -96,7 +96,7 @@ namespace sw
                 VisualLoggerSubsystem* const pLogger    = *logger;
                 uint64                       firstFrame = 0;
                 uint64                       lastFrame  = 0;
-                const bool                   bHasRange  = pLogger->findFrameRange( firstFrame, lastFrame );
+                const bool                   bHasRange  = pLogger->tryGetFrameRange( firstFrame, lastFrame );
                 return DevCommandReply::okFormat( "vlog: %#, %# entries, frames %#..%#, now frame %#", pLogger->isEnabled() ? "recording" : "stopped",
                                                   static_cast<uint64>( pLogger->getEntryCount() ), bHasRange ? firstFrame : uint64{ 0 }, bHasRange ? lastFrame : uint64{ 0 }, pLogger->getFrame() );
             }

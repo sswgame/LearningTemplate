@@ -373,7 +373,7 @@ namespace sw
         const uint64   restoredHash = GameObjectHash::fold( restoredList );
         const uint64   deathHash    = GameObjectHash::fold( recording._killcamObjects );
         vector<string> differingList;
-        if ( GameObjectHash::findDifferingObjects( recording._killcamObjects, restoredList, differingList ) )
+        if ( GameObjectHash::tryGetDifferingObjects( recording._killcamObjects, restoredList, differingList ) )
         {
             const string differing = StringUtil::join( differingList, ", " );
             SW_LOG_ERROR_ID( "ReplaySubsystem.KillcamStateDiffers", "Replay killcam: the state restored at death tick %# hashes %# but was %# before the killcam, differing objects: %# - the key snapshot loses state",

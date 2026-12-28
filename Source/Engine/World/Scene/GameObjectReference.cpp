@@ -19,7 +19,7 @@
 
 namespace sw
 {
-    bool GameObjectReference::makeReference( Scene& scene, uint64 objectID, GameObjectReference& outReference )
+    bool GameObjectReference::tryMakeReference( Scene& scene, uint64 objectID, GameObjectReference& outReference )
     {
         outReference = GameObjectReference{};
         if ( scene.getSourcePath().empty() )
@@ -48,7 +48,7 @@ namespace sw
         return typeName == s_referenceType;
     }
 
-    bool GameObjectReference::findReferenceTo( const SceneSubsystem& sceneManager, const TypeRegistry& typeRegistry, const Scene& targetScene, uint64 objectID, string& outHolder )
+    bool GameObjectReference::tryGetReferenceTo( const SceneSubsystem& sceneManager, const TypeRegistry& typeRegistry, const Scene& targetScene, uint64 objectID, string& outHolder )
     {
         outHolder.clear();
         const uint64 fileID = targetScene.findFileID( objectID );

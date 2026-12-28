@@ -81,7 +81,7 @@ namespace sw
         for ( const string_view obstacleName : obstacleNames )
         {
             // 장애물 이름이거나 저장소가 번호를 붙인 같은 이름(`Tree_3`)인 오브젝트 — 밑 이름 색인이라 씬을 돌지 않는다.
-            pManager->findGameObjectsByBaseName( obstacleName, obstacles );
+            pManager->collectGameObjectsByBaseName( obstacleName, obstacles );
             for ( const GameObject* pObject : obstacles )
             {
                 const RigidBodyComponent* const pBody   = pObject->getComponent<RigidBodyComponent>();

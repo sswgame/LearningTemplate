@@ -299,7 +299,7 @@ namespace sw
          * @brief 처리 순서(보내는 버스가 받는 버스보다 앞)를 만듭니다. 부모와 센드를 간선으로 본 위상 정렬입니다.
          * @return 고리가 있으면 false 를 반환합니다.
          */
-        [[nodiscard]] bool makeProcessingOrder( vector<uint32>& outBusIndices ) const;
+        [[nodiscard]] bool tryMakeProcessingOrder( vector<uint32>& outBusIndices ) const;
 
         /** @brief 감쇠 프리셋 목록을 검사합니다(이름, 거리, 곡선 키 순서). 이벤트 라이브러리도 같은 검사를 씁니다. */
         static void validateAttenuations( const vector<AudioAttenuationDef>& attenuations, ValidationContext& context );

@@ -322,7 +322,7 @@ SW_TEST_CASE( FileChangeWatcherTest, RescanAfterOverflowMatchesDisk )
         const AbsolutePath source = root.join( makeFileName( number ) );
         const AbsolutePath target = root.join( "copy" ).join( makeFileName( number ) );
         FileStat           sourceStat{};
-        SW_REQUIRE_TRUE( FileUtil::getFileStat( source, sourceStat ) );
+        SW_REQUIRE_TRUE( FileUtil::tryGetFileStat( source, sourceStat ) );
         const int64 writeTime = static_cast<int64>( sourceStat._writeTime );
         SW_REQUIRE_TRUE( FileUtil::copyFile( source, target ).has_value() );
         SW_REQUIRE_TRUE( FileUtil::setFileWriteTime( target, writeTime - 3600 * FileUtil::kFileTimeTicksPerSecond ).has_value() );

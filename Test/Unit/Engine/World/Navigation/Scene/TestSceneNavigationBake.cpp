@@ -374,7 +374,7 @@ SW_TEST_CASE( SceneNavigationBakeTest, CookedNavMeshWithOtherLayersRebakesOnlyTh
         const Subscription        floorSubscription = navigation.registerGeometrySource( &floor );
         navigation.setSettings( settings );
         NavMeshAssetEntry entry;
-        SW_REQUIRE_TRUE( navigation.makeCookedEntry( agentName, entry ) );
+        SW_REQUIRE_TRUE( navigation.tryMakeCookedEntry( agentName, entry ) );
         pCooked->setEntry( entry );
     }
 
@@ -607,8 +607,8 @@ SW_TEST_CASE( SceneNavigationBakeTest, ModifierOnParentRebakesTheChildTiles )
     navigation.setSettings( settings );
     SW_REQUIRE_NOT_NULL( navigation.ensureNavMesh( agentName ) );
     AABB box{};
-    SW_REQUIRE_FALSE( pParent->getWorldBox( box ) ); // 부모에 상자가 있으면 이 테스트는 결함 자리를 지나지 않는다
-    SW_REQUIRE_TRUE( pChild->getWorldBox( box ) );
+    SW_REQUIRE_FALSE( pParent->tryGetWorldBox( box ) ); // 부모에 상자가 있으면 이 테스트는 결함 자리를 지나지 않는다
+    SW_REQUIRE_TRUE( pChild->tryGetWorldBox( box ) );
     const float3 onChild{ 30.0f, 0.5f, 0.0f };
     NavLocation  location;
     SW_REQUIRE_TRUE( navigation.tryGetNearestPoint( agentName, onChild, location ) );

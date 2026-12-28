@@ -566,7 +566,7 @@ namespace sw
         return count;
     }
 
-    bool SceneSubLevelSubsystem::findSubLevelState( string_view name, SubLevelState& outState ) const
+    bool SceneSubLevelSubsystem::tryGetSubLevelState( string_view name, SubLevelState& outState ) const
     {
         const SubLevel* const pSubLevel = findSubLevel( name );
         if ( pSubLevel == nullptr )

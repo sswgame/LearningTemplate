@@ -134,9 +134,9 @@ namespace sw::editor
                             SW_LOG_ERROR_ID( "AssetImportEntry.CannotCookVariantsWithout", "Cannot cook texture variants without the import config: %#", configPath.c_str() );
                             return nullptr;
                         }
-                        // 모든 배포 대상의 변형을 한 번에 굽는다 — 팩은 대상마다 같고 실행이 장치에 맞는 변형을 고른다(`TextureFormatFamily::resolveCookFamilies`).
+                        // 모든 배포 대상의 변형을 한 번에 굽는다 — 팩은 대상마다 같고 실행이 장치에 맞는 변형을 고른다(`TextureFormatFamily::tryResolveCookFamilies`).
                         vector<TextureFormatFamily> families;
-                        if ( TextureFormatFamily::resolveEngineCookFamilies( families ) == false )
+                        if ( TextureFormatFamily::tryResolveEngineCookFamilies( families ) == false )
                             return nullptr; // 까닭은 표를 푸는 쪽이 남겼다
                         for ( const TextureFormatFamily& family : families )
                         {

@@ -77,8 +77,8 @@ namespace sw
         _hitSubscription = GameObjectEvents::listen<&HitDecalComponent::handleHit>( *this, &GameObjectEvents::_hitReceived );
     }
 
-    bool HitDecalComponent::findSurface( const GameObjectManager& manager, const HitInfo& hit, float32 reach, uint64 ignoreObjectID, vector<PhysicsCastHit3D>& inoutScratchList,
-                                         CharacterHitResult& outSurface )
+    bool HitDecalComponent::tryGetSurface( const GameObjectManager& manager, const HitInfo& hit, float32 reach, uint64 ignoreObjectID, vector<PhysicsCastHit3D>& inoutScratchList,
+                                           CharacterHitResult& outSurface )
     {
         if ( hit._bIs2D )
             return false;
@@ -98,7 +98,7 @@ namespace sw
         GameObjectManager* const pManager = findMutableManager();
         CharacterHitResult       surface;
         const bool               bCanShow = pManager != nullptr && ContentRulesComponent::isBloodShown( pManager );
-        if ( bCanShow == false || findSurface( *pManager, hit, _reach, owner.getObjectID(), _castScratchList, surface ) == false )
+        if ( bCanShow == false || tryGetSurface( *pManager, hit, _reach, owner.getObjectID(), _castScratchList, surface ) == false )
             return; // 튈 면이 닿지 않는다(허공 · 움직이는 것)
         const float32 angle = _random.nextRange( 0.0f, MathUtil::kTwoPi );
         const float32 size  = _random.nextRange( _sizeMin, MathUtil::max( _sizeMin, _sizeMax ) );

@@ -55,7 +55,7 @@ namespace sw
             floor._body   = pBody != nullptr ? pBody->getBodyHandle() : PhysicsBodyHandle{};
             // 키네마틱이 아닌 바닥은 물리가 움직인다 — 이 장치가 놓지 않는다.
             const bool bHeld = floor._body.isValid() && _pScene->getBodyType( floor._body ) == PhysicsBodyType::Kinematic &&
-                               _pScene->getBodyTransform( floor._body, floor._savedPosition, floor._savedRotation );
+                               _pScene->tryGetBodyTransform( floor._body, floor._savedPosition, floor._savedRotation );
             if ( bHeld == false )
                 continue;
             floor._savedLinearVelocity  = _pScene->getLinearVelocity( floor._body );

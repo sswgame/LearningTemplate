@@ -47,7 +47,7 @@ namespace sw
             }
 
             // 낱말 사이의 공백은 문법이 아무 데나 받는다
-            bool isAtEnd()
+            bool tryConsumeEnd()
             {
                 _cursor.skipSpace();
                 return _cursor.isAtEnd();
@@ -392,10 +392,10 @@ namespace sw
         parser._pInstructions      = &built._instructions;
         parser._pArgsList          = &built._argsList;
         parser._registryGeneration = built._registryGeneration.load();
-        if ( parser.isAtEnd() )
+        if ( parser.tryConsumeEnd() )
             return {}; // 조건 없음
         parser.parseOr();
-        if ( parser.hasError() == false && parser.isAtEnd() == false )
+        if ( parser.hasError() == false && parser.tryConsumeEnd() == false )
             parser.fail( "unexpected text after the expression" );
         if ( parser.hasError() == false && ConditionExprInternal::canFitStack( built._instructions ) == false )
             parser.fail( "the expression is too large" );

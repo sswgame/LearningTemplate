@@ -53,7 +53,7 @@ namespace sw::editor
 
     protected:
         [[nodiscard]] expected<string> makeFileText( const DiskPath& /*absolutePath*/ ) const override { return GlobalVariablesViewModel::makeSessionText(); } // 저장할 파일은 세션 문서 하나다
-        [[nodiscard]] bool             isEditingFile( const DiskPath& absolutePath ) override { return GlobalVariablesViewModel::isSessionFile( absolutePath ); }
+        [[nodiscard]] bool             prepareFileRestore( const DiskPath& absolutePath ) override { return GlobalVariablesViewModel::isSessionFile( absolutePath ); }
         [[nodiscard]] bool             applyFileText( const DiskPath& /*absolutePath*/, const string& text ) override { return _model.applySessionText( text ); }
 
         /** @brief 전역 변수 UI를 그립니다. */

@@ -1861,7 +1861,7 @@ SW_TEST_CASE( TaskManagerTest, HelperSlotIsRecycledWhenThreadEnds )
         uint32     slot = ~0u;
         sw::thread helper( sw::ThreadTestAccess::getKey(), "TestWorker", [&manager, &slot]()
         {
-            slot = manager.getCurrentThreadScratchSlot();
+            slot = manager.getOrCreateCurrentThreadScratchSlot();
             manager.releaseCurrentThreadHelperSlot();
         } );
         helper.join();
@@ -2674,12 +2674,12 @@ SW_TEST_CASE( TaskManagerTest, OtherWorkersStealEveryItemFromABusyWorkerDeque )
     sw::atomic<int32> ranOnProducerCount{ 0 };
     sw::TaskHandle    producer = manager.emplaceTask( "StealProducer", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&manager, &ranCount, &ranOnProducerCount]()
        {
-        const uint32 producerSlot = manager.getCurrentThreadScratchSlot();
+        const uint32 producerSlot = manager.getOrCreateCurrentThreadScratchSlot();
         for ( int32 index = 0; index < kItemCount; ++index )
         {
             sw::TaskHandle item = manager.emplaceTask( "StealItem", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&manager, &ranCount, &ranOnProducerCount, producerSlot]()
                {
-                if ( manager.getCurrentThreadScratchSlot() == producerSlot )
+                if ( manager.getOrCreateCurrentThreadScratchSlot() == producerSlot )
                     ranOnProducerCount.fetch_add( 1, std::memory_order_relaxed );
                 ranCount.fetch_add( 1, std::memory_order_release );
             } ) );

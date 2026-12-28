@@ -58,13 +58,13 @@ namespace sw::editor
          * @brief 미리보기 효과가 이번 재생에서 만든 입자 수입니다(일정에서 오므로 CPU · GPU 방출기가 같다). 미리보기 씬이 없으면 false 입니다(감시 값 `Editor.VFXPreviewParticleCount`).
          * @details GPU 방출기의 살아 있는 수는 GPU 버퍼에만 있어 게임 스레드가 모른다 — 그린 것은 감시 값 `Editor.VFXPreviewSceneFrames` 와 캡처로 본다.
          */
-        [[nodiscard]] bool findPreviewSpawnedParticleCount( uint64& outCount ) const;
+        [[nodiscard]] bool tryGetPreviewSpawnedParticleCount( uint64& outCount ) const;
         /** @brief 효과 파일이 바뀌어 스스로 다시 읽은 횟수입니다(감시 값 `Editor.VFXPreviewAutoReloadCount`). */
         uint32 getAutoReloadCount() const { return _autoReloadCount; }
         /** @brief 격리한 방출기 번호입니다(`VFXPreviewViewModel::kNoSolo` 면 없음 — 감시 값 `Editor.VFXPreviewSoloEmitter`). */
         int32 getSoloEmitter() const { return _model.getSoloEmitter(); }
         /** @brief 미리보기 효과에서 켜진 방출기 수입니다. 미리보기 씬이 없으면 false 입니다(감시 값 `Editor.VFXPreviewEnabledEmitterCount`). */
-        [[nodiscard]] bool findEnabledEmitterCount( uint32& outCount ) const;
+        [[nodiscard]] bool tryGetEnabledEmitterCount( uint32& outCount ) const;
         /** @brief 캐릭터 타깃 몸이 미리보기 씬에 있으면 true 입니다(감시 값 `Editor.VFXPreviewHasTarget`). */
         [[nodiscard]] bool hasPreviewTarget() const { return _model.hasTarget( getPreviewScene() ); }
 
@@ -100,7 +100,7 @@ namespace sw::editor
     SW_EDITOR_PANEL( VFXPreviewPanel, VFXPreviewPanel::kPanelID, EditorPanelCategory::Tool, VFXPreview );
     SW_AUTOMATION_PANEL_WATCH( editorVFXPreviewParticleCount, "Editor.VFXPreviewParticleCount",
                                "Particles the effect in the VFX Preview panel spawned this run, CPU and GPU emitters alike (fails while the panel is closed or has no preview scene)",
-                               VFXPreviewPanel, &VFXPreviewPanel::findPreviewSpawnedParticleCount, Render );
+                               VFXPreviewPanel, &VFXPreviewPanel::tryGetPreviewSpawnedParticleCount, Render );
     SW_AUTOMATION_PANEL_WATCH( editorVFXPreviewDocumentIsWatchAsset, "Editor.VFXPreviewDocumentIsWatchAsset",
                                "1 when the effect open in the VFX Preview panel is gv_editorWatchAsset and it loaded", VFXPreviewPanel, &EditorPreviewPanel::tryGetDocumentIsWatchAsset, Simulation );
     SW_AUTOMATION_PANEL_WATCH( editorVFXPreviewAutoReloadCount, "Editor.VFXPreviewAutoReloadCount", "Times the VFX Preview panel re-read its effect because the file changed on disk",
@@ -112,7 +112,7 @@ namespace sw::editor
     SW_AUTOMATION_PANEL_WATCH( editorVFXSelectedEmitter, "Editor.VFXSelectedEmitter", "Emitter the VFX Preview panel edits (-1: none)", VFXPreviewPanel, &VFXPreviewPanel::getSelectedEmitter, Simulation );
     SW_AUTOMATION_PANEL_WATCH( editorVFXPreviewSoloEmitter, "Editor.VFXPreviewSoloEmitter", "Emitter the VFX Preview panel isolates (-1: none)", VFXPreviewPanel, &VFXPreviewPanel::getSoloEmitter, Simulation );
     SW_AUTOMATION_PANEL_WATCH( editorVFXPreviewEnabledEmitterCount, "Editor.VFXPreviewEnabledEmitterCount", "Emitters of the VFX Preview effect that are enabled (isolation turns the others off)",
-                               VFXPreviewPanel, &VFXPreviewPanel::findEnabledEmitterCount, Simulation );
+                               VFXPreviewPanel, &VFXPreviewPanel::tryGetEnabledEmitterCount, Simulation );
     SW_AUTOMATION_PANEL_WATCH( editorVFXPreviewHasTarget, "Editor.VFXPreviewHasTarget", "1 when the VFX Preview scene has a character target the effect rides on",
                                VFXPreviewPanel, &VFXPreviewPanel::hasPreviewTarget, Simulation );
 
@@ -199,7 +199,7 @@ namespace sw::editor
         ImGui::SameLine();
         // GPU 방출기의 살아 있는 입자는 GPU 버퍼에만 있다 — 이번 재생에서 만든 수(일정)와 CPU 방출기의 살아 있는 수를 따로 보인다.
         VFXPreviewSubjectStats stats;
-        (void)_model.findSubjectStats( getPreviewScene(), stats );              // 효과가 없으면 0 으로 보인다
+        (void)_model.tryGetSubjectStats( getPreviewScene(), stats );            // 효과가 없으면 0 으로 보인다
         const uint32 spawnedCount = static_cast<uint32>( stats._spawnedCount ); // 표시용 — 한 재생에 40 억을 넘지 않는다
         ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "SpawnedCPUAlive", TextArgumentList().addInteger( "spawnedCount", static_cast<int64>( spawnedCount ) ).addInteger( "subject", static_cast<int64>( stats._cpuAliveCount ) ) ).c_str() );
 
@@ -267,19 +267,19 @@ namespace sw::editor
         EditorWidgets::drawPanelStatus( _model.getStatus().c_str() );
     }
 
-    bool VFXPreviewPanel::findPreviewSpawnedParticleCount( uint64& outCount ) const
+    bool VFXPreviewPanel::tryGetPreviewSpawnedParticleCount( uint64& outCount ) const
     {
         VFXPreviewSubjectStats stats;
-        if ( _model.findSubjectStats( getPreviewScene(), stats ) == false )
+        if ( _model.tryGetSubjectStats( getPreviewScene(), stats ) == false )
             return false;
         outCount = stats._spawnedCount;
         return true;
     }
 
-    bool VFXPreviewPanel::findEnabledEmitterCount( uint32& outCount ) const
+    bool VFXPreviewPanel::tryGetEnabledEmitterCount( uint32& outCount ) const
     {
         VFXPreviewSubjectStats stats;
-        if ( _model.findSubjectStats( getPreviewScene(), stats ) == false )
+        if ( _model.tryGetSubjectStats( getPreviewScene(), stats ) == false )
             return false;
         outCount = stats._enabledEmitterCount;
         return true;

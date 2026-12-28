@@ -48,7 +48,7 @@ namespace sw
         for ( const hashed_string& agentType : agentTypes )
         {
             NavMeshAssetEntry entry;
-            if ( navigation.makeCookedEntry( agentType, entry ) == false )
+            if ( navigation.tryMakeCookedEntry( agentType, entry ) == false )
             {
                 SW_LOG_ERROR_ID( "SceneNavigationCooker.NavmeshCookCouldNot3", "Navmesh cook could not bake agent type '%#' of scene '%#'", agentType.c_str(), sceneAssetPath );
                 bAll = false;

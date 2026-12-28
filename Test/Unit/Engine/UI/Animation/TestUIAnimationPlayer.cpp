@@ -108,7 +108,7 @@ SW_TEST_CASE( UIAnimationPlayerTest, PlaysAndFinishes )
     SW_EXPECT_NEAR( 0.25f, fixture.opacity(), kTolerance );
     float32 time     = 0.0f;
     float32 duration = 0.0f;
-    SW_REQUIRE_TRUE( fixture.player().getPlaybackTime( "fade", time, duration ) );
+    SW_REQUIRE_TRUE( fixture.player().tryGetPlaybackTime( "fade", time, duration ) );
     SW_EXPECT_NEAR( 0.25f, time, kTolerance );
     SW_EXPECT_NEAR( 1.0f, duration, kTolerance );
 

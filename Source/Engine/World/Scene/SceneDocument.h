@@ -276,7 +276,7 @@ namespace sw
         [[nodiscard]] SW_API bool save( const AbsolutePath& absPath, SerializeFormat format ) const;
         /**
          * @brief 씬 상속 문서를 부모 @p parent 와의 차이로 저장합니다(`_baseScenePath` 가 차 있어야 합니다).
-         * @param parent 같은 직렬화기로 쓴 부모입니다(`Scene::tryMakeInheritedDocuments` 가 이 문서와 짝으로 만든 것). 손으로 쓴 글과 비교하면 값이 같아도 모두 다르게 나온다(`DataInheritance::makeDelta`).
+         * @param parent 같은 직렬화기로 쓴 부모입니다(`Scene::tryMakeInheritedDocuments` 가 이 문서와 짝으로 만든 것). 손으로 쓴 글과 비교하면 값이 같아도 모두 다르게 나온다(`DataInheritance::tryMakeDelta`).
          */
         [[nodiscard]] SW_API bool saveDelta( const AbsolutePath& absPath, const SceneDocument& parent ) const;
         /** @brief 쿠킹본에 실을 필요가 없는 저작 칸(앵커의 씬 경로 · `<Part>`, 멤버의 경로)을 비웁니다. 쿠커가 부릅니다. */

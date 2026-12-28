@@ -39,7 +39,7 @@ namespace sw
         // 이름은 공백으로 나눈 한 칸이다 — 명령줄 값이라 여기서 거른다
         const bool bBadName = name.empty() || name.size() > FrameBarrierClientInternal::kMaxNameLength || name.find_first_of( " \n" ) != string_view::npos;
         NetAddress to;
-        if ( bBadName || PlatformSocketUtil::resolveAddress( address, 0, to ) == false )
+        if ( bBadName || PlatformSocketUtil::tryResolveAddress( address, 0, to ) == false )
             return false;
         _name   = name;
         _socket = PlatformSocketUtil::connectTCPSocket( to, FrameBarrierClientInternal::kConnectTimeoutMilli );

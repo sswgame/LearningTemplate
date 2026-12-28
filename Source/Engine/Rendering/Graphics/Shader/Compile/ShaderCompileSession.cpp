@@ -52,19 +52,19 @@ namespace sw
         return _shadowedHeadersMap.emplace( shadersFolder.str(), std::move( headers ) ).first->second._bClean;
     }
 
-    bool ShaderCompileSession::isRecordFresh( const CookRecord& record, const CookJobDesc& desc )
+    bool ShaderCompileSession::isRecordFresh( const CookRecord& record, const CookJobDesc& desc ) const
     {
         return isEveryInputFresh( record._inputs ) && record.isKeyCurrent( desc );
     }
 
-    bool ShaderCompileSession::isEveryInputFresh( const vector<CookInput>& inputs )
+    bool ShaderCompileSession::isEveryInputFresh( const vector<CookInput>& inputs ) const
     {
         const CookInput* const pChanged = VectorUtil::findIf( inputs, [this]( const CookInput& input )
         { return input.isChangedFrom( computeInputHash( input ) ); } );
         return pChanged == nullptr;
     }
 
-    expected<optional<uint64>> ShaderCompileSession::computeInputHash( const CookInput& input )
+    expected<optional<uint64>> ShaderCompileSession::computeInputHash( const CookInput& input ) const
     {
         string key = input.makeSourceKey();
         {

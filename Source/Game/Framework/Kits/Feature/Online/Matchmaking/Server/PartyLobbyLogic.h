@@ -199,7 +199,7 @@ namespace sw
          */
         void clearPartyTicket( uint64 partyID, uint64 ticketID );
         /** @brief 계정의 파티를 찾습니다. 결과는 나중에 @p onFound( @p lookupTag, Ok 나 NotInParty 나 Unavailable, 파티 )로 한 번 전달합니다. */
-        void findPartyOfAccount( AccountID accountID, uint64 lookupTag, const PartyFoundDelegate& onFound );
+        void submitFindPartyOfAccount( AccountID accountID, uint64 lookupTag, const PartyFoundDelegate& onFound );
 
         // 로비
         /** @brief @p request 의 이름, 모드, 정원, 설정으로 로비를 만듭니다. 만든 사람이 방장입니다. */

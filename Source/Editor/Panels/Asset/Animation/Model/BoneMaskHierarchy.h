@@ -1,7 +1,7 @@
 /**
  * @file BoneMaskHierarchy.h
  * @brief 본 마스크를 스켈레톤 계층 위에 펼친 보기와 칠하기 명령입니다 — 본마다 최종 가중치 · 그 값의 출처(이 본의 항목 · 조상이 퍼뜨린 값 · 없음), 스켈레톤에 없는 본 이름. ImGui 를 모릅니다.
- * @details 최종 가중치는 런타임의 규칙(`AnimationBoneMaskDef::computeBoneWeights`)으로 구한다 — 보기가 따로 셈하면 미리보기와 실제 적용이 갈린다. 스켈레톤은 검증 문맥일 뿐 마스크에 저장하지 않는다
+ * @details 최종 가중치는 런타임의 규칙(`AnimationBoneMaskDef::tryComputeBoneWeights`)으로 구한다 — 보기가 따로 셈하면 미리보기와 실제 적용이 갈린다. 스켈레톤은 검증 문맥일 뿐 마스크에 저장하지 않는다
  *          (언리얼 Blend Profile · 유니티 Avatar Mask 의 Transform 트리가 스켈레톤을 골라 보이되 마스크에는 본 이름만 남는 것과 같다). 칠하기는 마스크 항목을 바로 고친다 —
  *          자손까지는 "roots" 항목, 이 본 하나는 "bones" 항목이다(`AnimationBoneMaskDef.h` 의 형식).
  */

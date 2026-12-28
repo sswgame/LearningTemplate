@@ -73,8 +73,8 @@ namespace sw
          *          고른 파일이 뺐다고 적었으면(`RenderPipelineAsset::isDeclaredUnsupported`) 자리가 아니다. 대상 기능은 `SceneCooker::collectRenderFeatures` 가 내는 것이다.
          * @return 계열 파이프라인을 읽지 못했거나 팩 요구를 모두 받는 파일이 계열에 없으면(기동 오류 `FrameRenderer.NoPipelineSupportsFeatures` 와 같은 자리) 오류를 남기고 false 입니다.
          */
-        [[nodiscard]] virtual bool findMissingRenderFeatures( const vector<ShippedRenderLayer>& layers, span<const RenderPipelineFeature> requiredList,
-                                                              vector<SceneRenderFeatureGap>& outGaps ) = 0;
+        [[nodiscard]] virtual bool tryGetMissingRenderFeatures( const vector<ShippedRenderLayer>& layers, span<const RenderPipelineFeature> requiredList,
+                                                                vector<SceneRenderFeatureGap>& outGaps ) = 0;
 
         /** @brief 등록된 창구입니다. 렌더러를 짓지 않는 구성(전용 서버)은 nullptr 입니다. */
         [[nodiscard]] static IShaderCookProvider* find();

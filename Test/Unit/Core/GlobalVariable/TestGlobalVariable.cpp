@@ -215,7 +215,7 @@ SW_TEST_CASE( GlobalVariableTest, CommandLineIntegration )
 {
     GlobalVariableFixture fixture;
     // 부분 CommandLine 에서 GlobalVariableManager::updateFromCommandLine 을 쓰지 않는다.
-    // CLI 맵에 GV 이름이 없으면 getArgument 가 assert 한다.
+    // CLI 맵에 GV 이름이 없으면 tryGetArgument 가 assert 한다.
     // 테스트 대상 변수만 파싱한 뒤 setValueFromString 으로 적용한다.
     sw::CommandLine cmd;
     cmd.initialize();
@@ -229,11 +229,11 @@ SW_TEST_CASE( GlobalVariableTest, CommandLineIntegration )
     cmd.parse( 3, argv, sw::test::makeScratchPath( "base" ) );
 
     int32 parsedInt{ 0 };
-    SW_EXPECT_TRUE( cmd.getArgument( "gv_testInt", parsedInt ) );
+    SW_EXPECT_TRUE( cmd.tryGetArgument( "gv_testInt", parsedInt ) );
     SW_EXPECT_EQUAL( 777, parsedInt );
 
     sw::string parsedString;
-    SW_EXPECT_TRUE( cmd.getArgument( "gv_testString", parsedString ) );
+    SW_EXPECT_TRUE( cmd.tryGetArgument( "gv_testString", parsedString ) );
     SW_EXPECT_EQUAL( sw::string( "FromCLI" ), parsedString );
 
     SW_EXPECT_TRUE( cmd.getParseErrors().empty() );

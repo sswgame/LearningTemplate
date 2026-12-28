@@ -123,7 +123,7 @@ namespace sw
      *          지형을 고치면(`writeHeights` · `writeLayerWeights` · `reloadTerrain`) 높이장 · 스플랫 세대가 오른다. 씬 서브시스템(`FoliageTerrainFollowerSubsystem`)이 프레임마다
      *          그 변화를 보고, 세대가 `kTerrainStabilityFrames` 프레임 그대로이면(브러시 드래그가 끝나면) 배치를 다시 계산한다 — 칠하는 프레임마다 숲 전체를 다시 뿌리지 않는다.
      *          프레임으로 세는 것은 편집 모드의 씬 프레임에 흐르는 시간이 없어서다(시간으로 세면 편집 모드에서 영영 가라앉지 않았다).
-     *          다시 계산은 바뀐 곳만 한다. 레이어마다 후보의 표면 판정(`PlacementCandidate`)을 들고 있다가 지형이 알려 준 편집 사각형(`TerrainComponent::findEditedArea`)
+     *          다시 계산은 바뀐 곳만 한다. 레이어마다 후보의 표면 판정(`PlacementCandidate`)을 들고 있다가 지형이 알려 준 편집 사각형(`TerrainComponent::tryGetEditedArea`)
      *          안의 후보만 다시 판정하고, 최소 거리부터는 전부 다시 풀어(앞 번호가 이기는 순서 규칙이라 연쇄로 바뀔 수 있다) 처음부터 계산한 것과 비트까지 같은 배치를 얻는다.
      *          그다음 셀마다 내용 해시를 비교해 바뀐 셀의 배치만 다시 만든다 — 나머지 셀 배치는 레지스트리에 그대로 남는다. 영역 · 규칙이 바뀌었거나 지형을 다시 읽었으면 통째로 다시 계산한다.
      *          스레드: 배치 다시 만들기(`rebuildFoliage`)는 틱 밖에서만 호출한다. 틱은 자기 배치와 자기 머티리얼 인스턴스만 쓴다.
@@ -163,7 +163,7 @@ namespace sw
          * @brief 레이어 @p layerIndex 의 배치를 계산합니다(그리지는 않으며 테스트와 도구용입니다). 표면은 오너 아래 지형입니다.
          * @return 레이어가 없으면 false 를 반환합니다.
          */
-        bool computeLayerPlacements( uint32 layerIndex, vector<PlacementInstance>& outInstances ) const;
+        bool tryComputeLayerPlacements( uint32 layerIndex, vector<PlacementInstance>& outInstances ) const;
         /**
          * @brief 지형 위에 지었는데 지형이 그 뒤에 바뀌어 아직 다시 계산하지 않았으면 true 입니다(편집이 가라앉기를 기다리는 동안 포함).
          * @details 런타임 상태 질의다(바뀐 지형 위의 배치가 아직 옛것이다). 캡처 차단 조건 `FoliageFollowingTerrain`(`FoliageTerrainFollowerSubsystem.cpp`)이 이것으로 화면 캡처를 미룬다.
@@ -282,7 +282,7 @@ namespace sw
         /** @brief 벤 자리의 시간을 흘리고, 다시 자란 자리가 있으면 셀 보이기를 맞춥니다. 자기 배치만 쓰므로 틱에서 부른다. */
         void updateRegrow( float32 deltaTime );
         /** @brief 셀들에서 숨은 항목을 다시 셉니다. */
-        void countCutInstances();
+        void updateCutInstanceCount();
 
         /** @brief 배치를 계산할 평면 사각형을 반환합니다. 크기가 0 이면 아래 지형 전체이고, 지형도 없으면 빈 사각형입니다. */
         AABB2D computeRegion() const;

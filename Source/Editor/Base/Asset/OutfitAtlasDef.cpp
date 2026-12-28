@@ -532,7 +532,7 @@ namespace sw::editor
     {
         TextureImportConfig         textureConfig{};
         vector<TextureFormatFamily> cookFamilies;
-        if ( OutfitAtlasDefInternal::loadTextureConfig( textureConfig ) == false || TextureFormatFamily::resolveEngineCookFamilies( cookFamilies ) == false )
+        if ( OutfitAtlasDefInternal::loadTextureConfig( textureConfig ) == false || TextureFormatFamily::tryResolveEngineCookFamilies( cookFamilies ) == false )
             return AssetImportSummary::makeFailed( "OutfitAtlasDef: the texture import rules or the texture format table could not be read (see the log)" );
         const OutfitAtlasDefInternal::OutfitAtlasSourceImporter importer{ assetPaths, textureConfig, cookFamilies };
         return AssetImportPipeline::importAll( assetPaths.getRootFolderPath(), importer, mode, nullptr );
@@ -544,7 +544,7 @@ namespace sw::editor
         TextureImportConfig                 textureConfig{};
         vector<TextureFormatFamily>         cookFamilies;
         // 엔진 설정은 프로세스 전역 칸이라 워커에서 읽는다. 없으면 굽지 않는다 — BC 본만 구우면 Android 가 말없이 BC 를 읽는다.
-        const bool bConfigRead = entries.empty() == false && OutfitAtlasDefInternal::loadTextureConfig( textureConfig ) && TextureFormatFamily::resolveEngineCookFamilies( cookFamilies );
+        const bool bConfigRead = entries.empty() == false && OutfitAtlasDefInternal::loadTextureConfig( textureConfig ) && TextureFormatFamily::tryResolveEngineCookFamilies( cookFamilies );
         if ( bConfigRead == false )
             return;
         const OutfitAtlasDefInternal::OutfitAtlasSourceImporter importer{ batch._assetPaths, textureConfig, cookFamilies };

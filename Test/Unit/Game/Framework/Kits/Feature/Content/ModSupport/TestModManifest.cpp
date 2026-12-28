@@ -69,7 +69,7 @@ namespace
         static string resolveIDs( const vector<ModManifest>& manifests )
         {
             vector<size_t> orders;
-            if ( ModResolver::resolveOrder( manifests, makeSettings(), orders ) == false )
+            if ( ModResolver::tryResolveOrder( manifests, makeSettings(), orders ) == false )
                 return "<rejected>";
             StringBuilder<constant::buffer::kMax256> text;
             for ( const size_t index : orders )

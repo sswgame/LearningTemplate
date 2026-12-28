@@ -237,8 +237,8 @@ namespace sw
         return false;
     }
 
-    bool JWTUtil::makeSigned( INetSecurityProvider& provider, NetSignatureAlgorithm algorithm, string_view keyID, const JSONText& payload,
-                              string_view privateKeyPEM, string& outCompact )
+    bool JWTUtil::tryMakeSigned( INetSecurityProvider& provider, NetSignatureAlgorithm algorithm, string_view keyID, const JSONText& payload,
+                                 string_view privateKeyPEM, string& outCompact )
     {
         using Internal = UnverifiedJWTInternal;
         string     header;
@@ -289,7 +289,7 @@ namespace sw
         }
         writer.endObject();
         const optional<JSONText> payload = writer.finish();
-        return payload.has_value() && JWTUtil::makeSigned( provider, algorithm, keyID, *payload, privateKeyPEM, outCompact );
+        return payload.has_value() && JWTUtil::tryMakeSigned( provider, algorithm, keyID, *payload, privateKeyPEM, outCompact );
     }
 
     string JWKSKeyCache::writeJWK( const NetPublicKey& publicKey, string_view keyID )

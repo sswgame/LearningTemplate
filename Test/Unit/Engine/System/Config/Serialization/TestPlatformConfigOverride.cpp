@@ -19,7 +19,7 @@ SW_TEST_CASE( RenderQualityOverrideTest, TierNamesComeFromTheTable )
     for ( const string& tierName : *tierNames )
     {
         string overrideJSON;
-        SW_EXPECT_TRUE( RenderQualityOverride::makeOverrideJSON( kTiers, tierName, "tiers", overrideJSON ) );
+        SW_EXPECT_TRUE( RenderQualityOverride::tryMakeOverrideJSON( kTiers, tierName, "tiers", overrideJSON ) );
         SW_EXPECT_FALSE( overrideJSON.empty() );
     }
 

@@ -151,7 +151,7 @@ namespace sw
             _bHasSubRect       = SW_FALSE;
         }
         bool hasClipSubRect() const { return _bHasSubRect == SW_TRUE; }
-        bool getClipSubRect( int32& outLeft, int32& outTop, int32& outRight, int32& outBottom ) const
+        bool tryGetClipSubRect( int32& outLeft, int32& outTop, int32& outRight, int32& outBottom ) const
         {
             outLeft   = _clipSubRectLeft;
             outTop    = _clipSubRectTop;

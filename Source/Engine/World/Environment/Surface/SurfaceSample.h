@@ -57,13 +57,13 @@ namespace sw
          * @brief @p from → @p to 로 땅 광선을 쏘아(오브젝트 @p ignoreObjectID 의 바디는 건너뜀, 층은 `_groundQueryLayers`) 맞은 표면을 고릅니다.
          * @return 맞은 것이 없거나 맞은 재질의 종류가 표에 없으면 false 입니다(후자는 이름마다 한 번 오류를 남긴다 — 다른 종류로 대신하지 않는다).
          */
-        [[nodiscard]] static bool sampleBelow( GameObjectManager& manager, const SurfaceTypeCatalog& table, const float3& from, const float3& to, uint64 ignoreObjectID, bool bIs2D,
-                                               SurfaceSample& outSample );
-        /** @brief 이미 맞은 것(@p hit)의 표면을 고릅니다. 실패 규칙은 `sampleBelow` 와 같습니다. */
-        [[nodiscard]] static bool resolveHit( GameObjectManager& manager, const SurfaceTypeCatalog& table, const CharacterHitResult& hit, SurfaceSample& outSample );
+        [[nodiscard]] static bool trySampleBelow( GameObjectManager& manager, const SurfaceTypeCatalog& table, const float3& from, const float3& to, uint64 ignoreObjectID, bool bIs2D,
+                                                  SurfaceSample& outSample );
+        /** @brief 이미 맞은 것(@p hit)의 표면을 고릅니다. 실패 규칙은 `trySampleBelow` 와 같습니다. */
+        [[nodiscard]] static bool tryResolveHit( GameObjectManager& manager, const SurfaceTypeCatalog& table, const CharacterHitResult& hit, SurfaceSample& outSample );
         /**
          * @brief 셰이프의 물리 재질 이름 @p material 을 표면 종류 이름으로 바꿉니다. 셰이프가 이름을 적지 않았으면(비면) 물리 설정의 `_defaultMaterial` 이다(물리 씬이 셰이프를 만드는 규칙).
-         * @details 광선(`resolveHit`)과 접촉 사건(지역 접촉 · 강체 반응)이 이 한 규칙으로 표면을 고른다. 설정이 없으면 빈 이름이다.
+         * @details 광선(`tryResolveHit`)과 접촉 사건(지역 접촉 · 강체 반응)이 이 한 규칙으로 표면을 고른다. 설정이 없으면 빈 이름이다.
          */
         [[nodiscard]] static hashed_string resolveMaterialName( const GameObjectManager& manager, const hashed_string& material );
     };

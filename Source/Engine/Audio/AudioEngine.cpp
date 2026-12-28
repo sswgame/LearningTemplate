@@ -357,8 +357,8 @@ namespace sw
         }
     }
 
-    bool AudioEngine::findEventDesc( const hashed_string& eventName, AudioEventDef& outDesc, hashed_string& outLibraryName,
-                                     AudioAttenuationDef* pOutAttenuation ) const
+    bool AudioEngine::tryGetEventDesc( const hashed_string& eventName, AudioEventDef& outDesc, hashed_string& outLibraryName,
+                                       AudioAttenuationDef* pOutAttenuation ) const
     {
         ScopedLock<mutex> lock{ _libraryMutex };
         const auto* const pEntry = AudioEngineInternal::findEventEntry( _gameLibraryMap, eventName );
@@ -396,7 +396,7 @@ namespace sw
         return AudioEngineInternal::findEventEntry( _gameLibraryMap, eventName ) != nullptr;
     }
 
-    bool AudioEngine::findEventLibraryName( string_view libraryName, hashed_string& outLibraryName ) const
+    bool AudioEngine::tryGetEventLibraryName( string_view libraryName, hashed_string& outLibraryName ) const
     {
         ScopedLock<mutex> lock{ _libraryMutex };
         for ( const auto& entry : _gameLibraryMap )

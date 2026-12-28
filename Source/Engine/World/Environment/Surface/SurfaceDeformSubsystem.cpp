@@ -54,7 +54,7 @@ namespace sw
         if ( _grid.isReady() == false )
             return;
         float2 focus;
-        if ( computeWindowCenter( _grid.getExtent(), focus ) )
+        if ( tryComputeWindowCenter( _grid.getExtent(), focus ) )
         {
             const float32 halfExtent = _grid.getExtent() * 0.5f;
             const float2  origin     = _grid.getOrigin();
@@ -196,7 +196,7 @@ namespace sw
             return false; // 표를 읽지 못한 까닭은 findDefault 가 남겼다
         // 창은 카메라 앞이다. 카메라가 없는 씬(헤드리스 테스트)은 처음 찍은 자리를 창 가운데에 둔다 — 그 뒤로 카메라가 생기면 따라간다.
         float2 focus;
-        if ( computeWindowCenter( pTable->_deformExtent, focus ) == false )
+        if ( tryComputeWindowCenter( pTable->_deformExtent, focus ) == false )
             focus = float2{ point._x, point._z };
         _grid.reset( pTable->_deformResolution, pTable->_deformExtent, focus._x, focus._y );
         _grid.setStoreByteBudget( pTable->_deformStoreByteCount );
@@ -205,11 +205,11 @@ namespace sw
         return true;
     }
 
-    bool SurfaceDeformSubsystem::computeWindowCenter( float32 extent, float2& outFocus ) const
+    bool SurfaceDeformSubsystem::tryComputeWindowCenter( float32 extent, float2& outFocus ) const
     {
         float3 position;
         float3 forward;
-        if ( EnvironmentUtil::findView( *_pManager, position, forward ) == false )
+        if ( EnvironmentUtil::tryGetView( *_pManager, position, forward ) == false )
             return false;
         // 땅을 내려다보는 카메라는 앞의 수평 성분이 작다 — 수평 방향만 쓰고 길이는 창 너비로 정한다.
         const float32 flatLength = float3::getHorizontalDistance( float3{}, forward );

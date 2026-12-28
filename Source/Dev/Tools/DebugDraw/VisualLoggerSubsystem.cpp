@@ -211,7 +211,7 @@ namespace sw
         }
     }
 
-    bool VisualLoggerSubsystem::findFrameRange( uint64& outFirstFrame, uint64& outLastFrame ) const
+    bool VisualLoggerSubsystem::tryGetFrameRange( uint64& outFirstFrame, uint64& outLastFrame ) const
     {
         ScopedLock<mutex> lock{ _mutex };
         if ( _entries.empty() )
@@ -302,7 +302,7 @@ namespace sw
         deque<VisualLogEntry> loadedList;
         for ( const VisualLogFileEntry& entry : file._entries )
         {
-            // 질의(`collect` 의 lower_bound · `findFrameRange`)는 기록이 프레임 순이고 다음에 적을 프레임(`frame`)을 넘지 않는다고 본다. 손으로 고친 파일은 그 순서를 지키지 않을 수 있다.
+            // 질의(`collect` 의 lower_bound · `tryGetFrameRange`)는 기록이 프레임 순이고 다음에 적을 프레임(`frame`)을 넘지 않는다고 본다. 손으로 고친 파일은 그 순서를 지키지 않을 수 있다.
             const bool bOutOfOrder = loadedList.empty() == false && loadedList.back()._frame > entry._frame;
             if ( bOutOfOrder || entry._frame > file._frame )
             {

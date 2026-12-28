@@ -647,7 +647,7 @@ namespace sw
         startPartyMutation( request );
     }
 
-    void PartyLobbyLogic::findPartyOfAccount( AccountID accountID, uint64 lookupTag, const PartyFoundDelegate& onFound )
+    void PartyLobbyLogic::submitFindPartyOfAccount( AccountID accountID, uint64 lookupTag, const PartyFoundDelegate& onFound )
     {
         Request request       = PartyLobbyLogicInternal::makeRequest( PartyLobbyOperation::PartyFind, accountID, lookupTag );
         request._onPartyFound = onFound;

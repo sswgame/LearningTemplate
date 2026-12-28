@@ -113,8 +113,8 @@ namespace sw
         bool hasFile( string_view relativePath ) const;
 
         /** @brief 파일 항목의 메타데이터를 찾습니다(경로는 스트링 풀에서 복사한다). */
-        bool getFileEntry( uint64 pathHash, PackFileEntry& outEntry ) const;
-        bool getFileEntry( string_view relativePath, PackFileEntry& outEntry ) const;
+        bool tryGetFileEntry( uint64 pathHash, PackFileEntry& outEntry ) const;
+        bool tryGetFileEntry( string_view relativePath, PackFileEntry& outEntry ) const;
 
         /**
          * @brief @p folder 바로 아래 항목(하위 폴더 안은 빼고)의 팩 안 경로를 @p outPaths 뒤에 덧붙입니다. 폴더 비교는 대소문자를 가리지 않습니다.
@@ -212,7 +212,7 @@ namespace sw
         /** @brief 항목 @p entryIndex 의 경로(스트링 풀 안)입니다. 열 때 풀 안의 종결자를 확인했다. */
         string_view getEntryPath( EntryIndex entryIndex ) const SW_REQUIRES_LOCK( _fileMutex );
         /**
-         * @brief @p pathHash 항목의 원본 @p range 읽기 계획과 파일 핸들 사본을 잠금 안에서 찍습니다. 구간 판정은 `ByteRange::resolveSize` 하나다.
+         * @brief @p pathHash 항목의 원본 @p range 읽기 계획과 파일 핸들 사본을 잠금 안에서 찍습니다. 구간 판정은 `ByteRange::tryResolveSize` 하나다.
          * @return 항목이 없거나 닫혔으면 `Missing`, 구간이 항목 밖이면 `Invalid` 입니다. 잠금 안이라 로그는 부른 쪽이 남긴다.
          */
         ReadResult makeReadPlan( uint64 pathHash, ByteRange range, PackReadPlan& outPlan, AsyncFileHandle& outFile ) const;

@@ -20,7 +20,7 @@ namespace
     public:
         AnalyticSlopeSurface() = default;
 
-        bool sampleSurface( const float2& planePosition, PlacementSurfaceSample& outSample ) const override
+        bool trySampleSurface( const float2& planePosition, PlacementSurfaceSample& outSample ) const override
         {
             outSample                    = PlacementSurfaceSample{};
             const bool bSloped           = planePosition._x < 50.0f;
@@ -177,7 +177,7 @@ SW_TEST_CASE( PlacementRuleTest, SurfaceWithoutANormalPlacesNothing )
     class NormalLessSurface final : public IPlacementSurface
     {
     public:
-        bool sampleSurface( const float2& /*planePosition*/, PlacementSurfaceSample& outSample ) const override
+        bool trySampleSurface( const float2& /*planePosition*/, PlacementSurfaceSample& outSample ) const override
         {
             outSample         = PlacementSurfaceSample{};
             outSample._height = 1.0f;

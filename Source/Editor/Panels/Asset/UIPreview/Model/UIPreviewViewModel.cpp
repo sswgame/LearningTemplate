@@ -131,7 +131,7 @@ namespace sw::editor
         _error.clear();
     }
 
-    const UIResolutionPreset* UIPreviewViewModel::findSelectedResolution()
+    const UIResolutionPreset* UIPreviewViewModel::loadSelectedResolution()
     {
         if ( _bResolutionTableAttempted == false )
         {
@@ -198,7 +198,7 @@ namespace sw::editor
             return; // 창이 `isUIRunning` 을 먼저 본다
         UIOffscreenScreensSubsystem& offscreen   = getOffscreenScreens();
         const UISubsystem&           ui          = *pUI;
-        const UIResolutionPreset*    pResolution = findSelectedResolution();
+        const UIResolutionPreset*    pResolution = loadSelectedResolution();
         if ( pResolution == nullptr )
         {
             _error = "UI preview resolutions could not be read (EditorDefaultAssets _uiResolutionPresets - see the log)";
@@ -377,7 +377,7 @@ namespace sw::editor
         _selectedOrdinal = _selected != kInvalidWidgetID ? UIPreviewLogic::findWidgetOrdinal( tree, _selected ) : nullopt;
     }
 
-    const vector<UIPreviewWidgetRow>& UIPreviewViewModel::getWidgetRows( const WidgetTree& tree )
+    const vector<UIPreviewWidgetRow>& UIPreviewViewModel::updateWidgetRows( const WidgetTree& tree )
     {
         // 행은 위젯 번호 · 깊이 · 타입 · 이름이라 구조(붙기 · 떨어지기 · 이름)가 바뀔 때만 다시 짓는다.
         const bool bRowsStale = _pRowTree != &tree || _rowTreeGeneration != tree.getStructureGeneration();
@@ -633,7 +633,7 @@ namespace sw::editor
         const Widget* pWidget = tree.findWidgetByID( _selected );
         uint32        fromIndex{ 0 };
         uint32        toIndex{ 0 };
-        return pWidget != nullptr && UIPreviewLogic::findSiblingMove( *pWidget, delta, fromIndex, toIndex );
+        return pWidget != nullptr && UIPreviewLogic::tryGetSiblingMove( *pWidget, delta, fromIndex, toIndex );
     }
 
     void UIPreviewViewModel::moveSelected( WidgetTree& tree, int32 delta )
@@ -641,7 +641,7 @@ namespace sw::editor
         const Widget* pWidget = tree.findWidgetByID( _selected );
         uint32        fromIndex{ 0 };
         uint32        toIndex{ 0 };
-        if ( pWidget == nullptr || UIPreviewLogic::findSiblingMove( *pWidget, delta, fromIndex, toIndex ) == false )
+        if ( pWidget == nullptr || UIPreviewLogic::tryGetSiblingMove( *pWidget, delta, fromIndex, toIndex ) == false )
             return;
         reorderChild( UIPreviewLogic::findWidgetOrdinal( tree, pWidget->getParent()->getID() ).value(), fromIndex, toIndex ); // 트리 안 위젯의 부모라 늘 있다
     }
@@ -654,7 +654,7 @@ namespace sw::editor
             // 상자: 분리해 다시 끼운다 — 구조 편집이라 부모 번호와 자식 번호로 되돌린다.
             uint32 fromIndex{ 0 };
             uint32 toIndex{ 0 };
-            if ( UIPreviewLogic::findBoxReorder( *pBox, widget, point, fromIndex, toIndex ) )
+            if ( UIPreviewLogic::tryGetBoxReorder( *pBox, widget, point, fromIndex, toIndex ) )
                 reorderChild( UIPreviewLogic::findWidgetOrdinal( tree, pParent->getID() ).value(), fromIndex, toIndex ); // 트리 안 위젯의 부모라 늘 있다
             return;
         }
@@ -845,7 +845,7 @@ namespace sw::editor
     {
         float32 time{ 0.0f };
         float32 duration{ 0.0f };
-        return player.getPlaybackTime( _animation, time, duration );
+        return player.tryGetPlaybackTime( _animation, time, duration );
     }
 
     void UIPreviewViewModel::togglePauseAnimation( UIAnimationPlayer& player )
@@ -866,7 +866,7 @@ namespace sw::editor
     {
         outTime            = 0.0f;
         outDuration        = 0.0f;
-        const bool bActive = player.getPlaybackTime( _animation, outTime, outDuration );
+        const bool bActive = player.tryGetPlaybackTime( _animation, outTime, outDuration );
         if ( bActive )
         {
             _animationScrub = outTime;
@@ -939,7 +939,7 @@ namespace sw::editor
         _watchValues._slotEditCount = _slotEditCount;
         float32 time{ 0.0f };
         float32 duration{ 0.0f };
-        if ( pScreen->getAnimationPlayer().getPlaybackTime( _animation, time, duration ) )
+        if ( pScreen->getAnimationPlayer().tryGetPlaybackTime( _animation, time, duration ) )
         {
             _watchValues._animationTime     = time;
             _watchValues._bAnimationPlaying = _bAnimationPaused == false;

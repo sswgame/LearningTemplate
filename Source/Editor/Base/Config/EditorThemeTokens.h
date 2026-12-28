@@ -74,6 +74,6 @@ namespace sw::editor
         /** @brief 읽은 토큰을 실행 값으로 해석합니다. 키가 `Namespace.Key` 모양이 아니거나 색 글자가 형식에 맞지 않거나 필수 수치가 양수가 아니면 그 키가 대상인 오류입니다. */
         [[nodiscard]] static expected<EditorThemeConfig> resolve( const EditorThemeDef& def );
         /** @brief 두 벌의 키 묶음이 다르면 true 와 한쪽에만 있는 키 하나입니다(모든 벌은 같은 키를 가져야 한다). */
-        [[nodiscard]] static bool findKeyMismatch( const EditorThemeConfig& reference, const EditorThemeConfig& other, string& outKey );
+        [[nodiscard]] static bool tryGetKeyMismatch( const EditorThemeConfig& reference, const EditorThemeConfig& other, string& outKey );
     };
 } // namespace sw::editor

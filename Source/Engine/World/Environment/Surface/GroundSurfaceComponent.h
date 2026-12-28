@@ -50,7 +50,7 @@ namespace sw
          * @brief @p object 의 발(주 씬 컴포넌트 자리) 아래 @p probeLength 까지의 표면을 표 @p table 로 읽습니다 — 이 컴포넌트의 틱과 개발 명령 `surface.probe` 가 같은 규칙으로 본다.
          *        씬 · 맞은 것이 없으면 false 입니다. 표본의 `_pType` 는 @p table 안을 가리키므로 부르는 쪽이 표를 쥔 동안만 쓴다.
          */
-        [[nodiscard]] static bool sampleUnder( GameObject& object, float32 probeLength, const SurfaceTypeCatalog& table, SurfaceSample& outSample );
+        [[nodiscard]] static bool trySampleUnder( GameObject& object, float32 probeLength, const SurfaceTypeCatalog& table, SurfaceSample& outSample );
 
     private:
         /** @brief 발 아래를 읽고 이동 계수를 넘깁니다(틱 뒤 게임 스레드). */

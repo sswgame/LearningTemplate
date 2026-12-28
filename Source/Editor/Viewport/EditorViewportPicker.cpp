@@ -51,7 +51,7 @@ namespace sw::editor
         // 씬 오브젝트는 순서가 없어 Shift(범위)는 더하기다(언리얼 뷰포트의 Shift 클릭).
         const SelectionMode   mode = SelectionModeInfo::fromModifiers( EditorInputGUI::getModifierMask() );
         EditorViewportPickHit hit{};
-        const bool            bHit = findObjectUnderMouse( input, hit );
+        const bool            bHit = tryGetObjectUnderMouse( input, hit );
         EditorViewportPickViewModel::applyClick( hit, mode );
         if ( bHit )
             return;
@@ -109,7 +109,7 @@ namespace sw::editor
         _hoverMousePosition              = mouse;
         const MonotonicNanoseconds start = MonotonicClock::now();
         EditorViewportPickHit      hit{};
-        _hoveredObjectID = findObjectUnderMouse( input, hit ) ? hit._objectID : 0;
+        _hoveredObjectID = tryGetObjectUnderMouse( input, hit ) ? hit._objectID : 0;
         // 이미 선택한 오브젝트는 호버로 취급하지 않는다. 선택 상자와 기즈모가 이미 있다. 그 위의 기즈모 핸들과 겹치는 판정도 여기서 없어진다.
         if ( _hoveredObjectID != 0 && EditorViewportPickViewModel::isSelected( _hoveredObjectID ) )
             _hoveredObjectID = 0;
@@ -117,11 +117,11 @@ namespace sw::editor
         _lastHoverPickTime = now;
     }
 
-    bool EditorViewportPicker::findObjectUnderMouse( const EditorViewportPickInput& input, EditorViewportPickHit& outHit )
+    bool EditorViewportPicker::tryGetObjectUnderMouse( const EditorViewportPickInput& input, EditorViewportPickHit& outHit )
     {
         Ray          pickRay{};
-        const bool   bRay  = EditorViewportProjectionUtil::makeMouseRay( input._viewProj.inverse(), input._canvasPosition, input._canvasSize, pickRay );
+        const bool   bRay  = EditorViewportProjectionUtil::tryMakeMouseRay( input._viewProj.inverse(), input._canvasPosition, input._canvasSize, pickRay );
         const ImVec2 mouse = ImGui::GetMousePos();
-        return EditorViewportPickViewModel::findUnderMouse( input, float2{ mouse.x, mouse.y }, bRay ? &pickRay : nullptr, outHit );
+        return EditorViewportPickViewModel::tryGetUnderMouse( input, float2{ mouse.x, mouse.y }, bRay ? &pickRay : nullptr, outHit );
     }
 } // namespace sw::editor

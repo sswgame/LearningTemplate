@@ -105,7 +105,7 @@ namespace sw
         };
     } // namespace
 
-    bool TerrainMeshBuilder::makeLayout( uint32 resolution, uint32 chunkCells, TerrainChunkLayout& outLayout )
+    bool TerrainMeshBuilder::tryMakeLayout( uint32 resolution, uint32 chunkCells, TerrainChunkLayout& outLayout )
     {
         outLayout                      = TerrainChunkLayout{};
         const bool bInvalidChunkLayout = resolution < 2 || chunkCells == 0 || MathUtil::isPowerOfTwo( chunkCells ) == false || ( resolution - 1 ) % chunkCells != 0;

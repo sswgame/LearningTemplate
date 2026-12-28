@@ -30,7 +30,7 @@ namespace sw::editor
 
     /**
      * @class EditorViewportRayPick
-     * @brief 뷰포트 피킹 로직입니다. 경계는 컴포넌트가 선언하고(`SceneComponent::getWorldBounds`), 같은 거리에서 어느 종류가 이기는지는 이 클래스 안의 테이블이 정합니다.
+     * @brief 뷰포트 피킹 로직입니다. 경계는 컴포넌트가 선언하고(`SceneComponent::tryGetWorldBounds`), 같은 거리에서 어느 종류가 이기는지는 이 클래스 안의 테이블이 정합니다.
      * @details 경계 구는 거르기만 하고 답은 더 좁은 모양이 낸다 — 메시는 메시 공간 상자(OBB) 뒤에 화면과 같은 자세(스킨 · 모프 · VAT)의 삼각형,
      *          그 밖은 선언한 월드 상자다(Godot 4 의 에디터 피킹 · 언리얼 스켈레탈 메시 라인 트레이스와 같은 단계). 경계가 없는 SceneComponent(빈 트랜스폼 · 빛 ·
      *          게임이 만든 컴포넌트)는 기본 반지름으로 검사한다. 주 컴포넌트(`getPrimarySceneComponent()`)만 보면 게임이 만든 컴포넌트를 클릭으로 집을 수 없다.
@@ -55,7 +55,7 @@ namespace sw::editor
          *          피킹, 자, 애셋 드롭이 같은 레이를 쓴다.
          * @return 역행렬이 퇴화했으면 false 입니다.
          */
-        static bool makeRay( const float4x4& invViewProj, float32 u, float32 v, Ray& outRay );
+        static bool tryMakeRay( const float4x4& invViewProj, float32 u, float32 v, Ray& outRay );
 
         /**
          * @brief 레이와 축 평면(axisIndex 0, 1, 2 는 각각 X, Y, Z = 0)의 교점을 구합니다. 평행하면 false 입니다.

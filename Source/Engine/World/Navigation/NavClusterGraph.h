@@ -65,7 +65,7 @@ namespace sw
          * @brief @p start 에서 @p goal 까지 지나는 클러스터 열(두 끝 포함)을 A* 로 찾습니다. 휴리스틱은 중심 사이 거리라 비용(같은 거리)을 넘지 않는다.
          * @return 이어지지 않았거나 자리가 틀리면 false 이고 @p outRoutes 는 빈다.
          */
-        [[nodiscard]] bool findRoute( uint32 start, uint32 goal, vector<uint32>& outRoutes ) const;
+        [[nodiscard]] bool tryGetRoute( uint32 start, uint32 goal, vector<uint32>& outRoutes ) const;
 
         const vector<NavCluster>&     getClusterList() const { return _clusters; }
         const vector<NavClusterEdge>& getEdges() const { return _edges; }

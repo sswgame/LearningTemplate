@@ -94,7 +94,7 @@ namespace sw
          * @brief @p axis 의 스크롤 막대 사각형을 계산합니다(지난 배치 기준). 그 축으로 스크롤하지 않거나 넘치지 않으면 막대가 없으므로 false 입니다.
          * @details 엄지 길이는 트랙 × 보이는 크기 / 내용 크기(최소 `_minThumbLength`)이고, 위치는 (트랙 − 엄지) × 오프셋 / 최대 오프셋이다.
          */
-        [[nodiscard]] bool computeScrollBar( UIOrientation axis, ScrollBarLayout& outLayout ) const;
+        [[nodiscard]] bool tryComputeScrollBar( UIOrientation axis, ScrollBarLayout& outLayout ) const;
 
         UIReply onPointerEvent( const UIPointerEvent& event, UIRoutePhase phase ) override;
         UIReply onActionEvent( const UIActionEvent& event, UIRoutePhase phase ) override;

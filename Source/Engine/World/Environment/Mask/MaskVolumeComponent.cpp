@@ -12,7 +12,7 @@
 
 namespace sw
 {
-    bool MaskVolumeComponent::computePlacedShape( PlacedVolumeShape& outShape ) const
+    bool MaskVolumeComponent::tryComputePlacedShape( PlacedVolumeShape& outShape ) const
     {
         outShape          = PlacedVolumeShape{};
         outShape._bSphere = _volume._type == VolumeShapeType::Sphere ? SW_TRUE : SW_FALSE;
@@ -34,13 +34,13 @@ namespace sw
     bool MaskVolumeComponent::containsPoint( const float3& worldPosition ) const
     {
         PlacedVolumeShape shape;
-        return computePlacedShape( shape ) && shape.contains( worldPosition );
+        return tryComputePlacedShape( shape ) && shape.contains( worldPosition );
     }
 
     bool MaskVolumeComponent::writeGPUElement( GPULight& outElement ) const
     {
         PlacedVolumeShape placed;
-        if ( computePlacedShape( placed ) == false )
+        if ( tryComputePlacedShape( placed ) == false )
             return false;
         const uint32 shape         = placed._bSphere == SW_TRUE ? SW_MASK_SHAPE_SPHERE : SW_MASK_SHAPE_BOX; // 무한 모양은 0 행 상자다(어디서나 원점)
         outElement._positionRadius = placed._rows[0];
@@ -72,7 +72,7 @@ namespace sw
             if ( bAlive == false || ( pVolume->_channels & channel ) == MaskChannel::None )
                 continue;
             PlacedVolumeShape shape;
-            if ( pVolume->computePlacedShape( shape ) )
+            if ( pVolume->tryComputePlacedShape( shape ) )
                 outList.push_back( shape );
         }
     }

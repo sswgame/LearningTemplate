@@ -49,7 +49,7 @@ namespace sw
             /**
              * @brief 프로퍼티 하나를 파일 칸으로 옮깁니다. 종류가 읽지 않는 칸은 기본값으로 둔다.
              * @param outOmitted 이 값과 같은 칸은 쓰지 않는다(`XMLFields::writeProperties` 의 기본값 자리). 종류가 읽는 범위 · 색 칸은 다른 값을 넣어 기본값이어도 쓰게 한다 —
-             *                   적지 않은 칸을 부모 값으로 읽는 차이 저장(`DataInheritance::makeDelta`)이 자식의 기본값을 잃지 않게.
+             *                   적지 않은 칸을 부모 값으로 읽는 차이 저장(`DataInheritance::tryMakeDelta`)이 자식의 기본값을 잃지 않게.
              */
             [[nodiscard]] static MaterialPropertyParams makePropertyParams( const MaterialProperty& prop, MaterialPropertyParams& outOmitted )
             {
@@ -208,7 +208,7 @@ namespace sw
         const XMLNode                   node = XMLFields::appendFieldChild( root, rootShape, rootShape._permutations );
         const MaterialPermutationParams params{ permutationDesc._quality, permutationDesc._shaderLOD, permutationDesc._usage, permutationDesc._alwaysDefines, permutationDesc._staticSwitches,
                                                 permutationDesc._multiCompiles };
-        // 속성 칸은 기본값도 모두 쓴다 — 차이(`DataInheritance::makeDelta`)가 적지 않은 칸을 부모 값으로 읽는다(부모가 켠 스위치를 끈 자식의 `bEnabled="0"`).
+        // 속성 칸은 기본값도 모두 쓴다 — 차이(`DataInheritance::tryMakeDelta`)가 적지 않은 칸을 부모 값으로 읽는다(부모가 켠 스위치를 끈 자식의 `bEnabled="0"`).
         // 목록은 아래가 쓴다(빈 목록은 쓰지 않는다).
         XMLFields::writeEveryAttribute( node, params );
         MaterialXMLInternal::appendStringListItems( node, params, params._alwaysDefines );

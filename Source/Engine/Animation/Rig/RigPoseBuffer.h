@@ -47,13 +47,13 @@ namespace sw
         const float3&     getLocalTranslation( uint32 boneIndex ) const { return _localTranslations[boneIndex]; }
 
         /** @brief 모델 공간 위치입니다. */
-        float3 getModelPosition( uint32 boneIndex );
+        float3 getModelPosition( uint32 boneIndex ) const;
         /** @brief 모델 공간 회전입니다. */
-        quaternion getModelRotation( uint32 boneIndex );
+        quaternion getModelRotation( uint32 boneIndex ) const;
         /** @brief 모델 공간 스케일입니다. */
-        float3 getModelScale( uint32 boneIndex );
+        float3 getModelScale( uint32 boneIndex ) const;
         /** @brief 모델 공간 행렬입니다(`makeTrs`). */
-        float4x4 getModelMatrix( uint32 boneIndex );
+        float4x4 getModelMatrix( uint32 boneIndex ) const;
 
         /** @brief 모델 공간 회전을 정합니다(로컬 회전 = 부모 모델 회전의 역 * 회전). */
         void setModelRotation( uint32 boneIndex, const quaternion& rotation );
@@ -69,21 +69,21 @@ namespace sw
 
     private:
         /** @brief 더러운 본부터 모델 공간을 다시 구합니다. */
-        void refreshModel();
+        void refreshModel() const;
         void markDirty( uint32 boneIndex );
         /** @brief 본의 계층 스케일(`_modelScales`)에 그 본의 마디 비율을 곱한 값입니다 — 본 자기 모델 스케일이자 자식 자리에 곱하는 값입니다. */
         float3 computeSegmentScaled( uint32 boneIndex ) const;
 
     private:
-        vector<int32>      _parents;
-        vector<float3>     _localTranslations;
-        vector<quaternion> _localRotations;
-        vector<float3>     _localScales;
-        vector<float3>     _segmentScales; ///< 마디 비율(비어 있으면 없다)
-        vector<float3>     _modelPositions;
-        vector<quaternion> _modelRotations;
-        vector<float3>     _modelScales; ///< 계층 스케일(마디 비율 뺌)
-        vector<uint8>      _dirtyList;
-        uint32             _firstDirty; ///< 더러운 첫 본(없으면 본 수)
+        vector<int32>              _parents;
+        vector<float3>             _localTranslations;
+        vector<quaternion>         _localRotations;
+        vector<float3>             _localScales;
+        vector<float3>             _segmentScales; ///< 마디 비율(비어 있으면 없다)
+        mutable vector<float3>     _modelPositions;
+        mutable vector<quaternion> _modelRotations;
+        mutable vector<float3>     _modelScales; ///< 계층 스케일(마디 비율 뺌)
+        mutable vector<uint8>      _dirtyList;
+        mutable uint32             _firstDirty; ///< 더러운 첫 본(없으면 본 수)
     };
 } // namespace sw

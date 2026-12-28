@@ -305,7 +305,7 @@ namespace sw
                     ( *pListWriter )( out, XMLNode{} );
             }
 
-            /** @brief `makeInstanceState` 가 컴포넌트 목록을 쓰는 단계입니다 — 지운 것을 빼고, 덮어쓴 것을 얹고, 더한 것을 `after` 자리에 넣습니다. */
+            /** @brief `tryMakeInstanceState` 가 컴포넌트 목록을 쓰는 단계입니다 — 지운 것을 빼고, 덮어쓴 것을 얹고, 더한 것을 `after` 자리에 넣습니다. */
             struct ComponentListWriter
             {
                 XMLNode     _overrideRoot;
@@ -524,7 +524,7 @@ namespace sw
             PrefabOverridesInternal::appendContent( entry.appendChild( instanceComponent._node.getName() ), attributes, childList );
             bAny = true;
         }
-        // 더한 컴포넌트는 바로 앞의 물려받은 컴포넌트 키를 `after` 로 적는다(`makeInstanceState` 가 그 뒤에 넣는다). 앞에 물려받은 것이 없으면 적지 않는다(맨 앞).
+        // 더한 컴포넌트는 바로 앞의 물려받은 컴포넌트 키를 `after` 로 적는다(`tryMakeInstanceState` 가 그 뒤에 넣는다). 앞에 물려받은 것이 없으면 적지 않는다(맨 앞).
         const string* pLastInheritedKey = nullptr;
         for ( const PrefabOverridesInternal::KeyedComponentNode& instanceComponent : instances )
         {
@@ -576,7 +576,7 @@ namespace sw
         return true;
     }
 
-    bool PrefabOverrides::makeInstanceState( string_view baseStateXML, string_view overrideXML, string_view instanceName, string& outStateXML )
+    bool PrefabOverrides::tryMakeInstanceState( string_view baseStateXML, string_view overrideXML, string_view instanceName, string& outStateXML )
     {
         outStateXML.clear();
         XMLDocument baseDoc;

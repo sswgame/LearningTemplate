@@ -158,7 +158,7 @@ namespace sw
             return offset;
         }
         /** @brief 가운데 @p center 의 모양을 @p margin(블렌드 반경)만큼 넓혀 덮는 월드 상자입니다. 무한 모양은 덮는 자리가 없어 false 입니다(셀 나누기 · 스트리밍). */
-        [[nodiscard]] bool computeBounds( const float3& center, float32 margin, AABB& outBox ) const
+        [[nodiscard]] bool tryComputeBounds( const float3& center, float32 margin, AABB& outBox ) const
         {
             if ( _type == VolumeShapeType::Unbound )
                 return false;

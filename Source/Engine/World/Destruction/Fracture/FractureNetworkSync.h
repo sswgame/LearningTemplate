@@ -62,7 +62,7 @@ namespace sw
         /** @brief 사건 수 @p eventCount 에 이르렀을 때의 상태 해시를 기록합니다. 처음 기록할 때 `kRecentHashCount` 슬롯을 잡습니다. */
         void recordStateHash( uint32 eventCount, uint64 hash );
         /** @brief 기록한 최근 해시 중 사건 수 @p eventCount 의 것을 찾습니다. 없으면 false 입니다. */
-        [[nodiscard]] bool findStateHash( uint32 eventCount, uint64& outHash ) const;
+        [[nodiscard]] bool tryGetStateHash( uint32 eventCount, uint64& outHash ) const;
 
         /**
          * @brief 그룹 하나의 자세 목표를 쌓습니다. 같은 그룹의 목표가 이미 있으면 새 것으로 바꿉니다. 어느 스레드에서든 부를 수 있습니다.

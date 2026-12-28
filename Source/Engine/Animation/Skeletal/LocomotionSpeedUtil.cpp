@@ -30,7 +30,7 @@ namespace sw
             return 0.0f;
 
         vector<optional<uint32>> trackToBone;
-        (void)clip.makeTrackToBoneMap( skeleton, trackToBone ); // 오류는 함수가 남겼고 있는 본은 쓴다
+        (void)clip.tryMakeTrackToBoneMap( skeleton, trackToBone ); // 오류는 함수가 남겼고 있는 본은 쓴다
         Pose             pose;
         Pose             scratchTrackPose;
         vector<float4x4> models;

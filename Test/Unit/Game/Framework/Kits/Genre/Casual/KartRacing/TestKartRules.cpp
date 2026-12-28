@@ -934,31 +934,31 @@ SW_TEST_CASE( KartAITest, SteeringAndDrift )
     settings._driftStartAngle = 3.0f; // 드리프트 없이 조향만 본다
     driver.setSettings( settings );
     motor.reset( start, yaw + 1.2f ); // 길보다 오른쪽을 본다
-    SW_EXPECT_NEAR( -1.0f, driver.computeInput( track, motor, 0.0f )._steer, kKartTolerance );
+    SW_EXPECT_NEAR( -1.0f, driver.updateInput( track, motor, 0.0f )._steer, kKartTolerance );
     motor.reset( start, yaw - 1.2f );
-    SW_EXPECT_NEAR( 1.0f, driver.computeInput( track, motor, 0.0f )._steer, kKartTolerance );
-    SW_EXPECT_NEAR( 1.0f, driver.computeInput( track, motor, 0.0f )._throttle, kKartTolerance );
+    SW_EXPECT_NEAR( 1.0f, driver.updateInput( track, motor, 0.0f )._steer, kKartTolerance );
+    SW_EXPECT_NEAR( 1.0f, driver.updateInput( track, motor, 0.0f )._throttle, kKartTolerance );
 
     settings._brakeAngle = 0.1f;
     driver.setSettings( settings );
-    SW_EXPECT_NEAR( 0.4f, driver.computeInput( track, motor, 0.0f )._throttle, kKartTolerance );
+    SW_EXPECT_NEAR( 0.4f, driver.updateInput( track, motor, 0.0f )._throttle, kKartTolerance );
 
     settings._brakeAngle      = 2.2f;
     settings._driftStartAngle = 0.1f;
     settings._driftEndAngle   = 0.01f;
     driver.setSettings( settings );
-    const sw::KinematicVehicleInput drifting = driver.computeInput( track, motor, 0.0f );
+    const sw::KinematicVehicleInput drifting = driver.updateInput( track, motor, 0.0f );
     SW_EXPECT_EQUAL( -1, driver.getDriftSide() ); // 왼쪽 곡선
     SW_EXPECT_TRUE( drifting._bDriftHeld != SW_FALSE );
     SW_EXPECT_NEAR( -1.0f, drifting._steer, kKartTolerance ); // 걸 때는 그쪽으로 꺾는다
 
     settings._driftEndAngle = 1.0f;
     driver.setSettings( settings );
-    SW_EXPECT_TRUE( driver.computeInput( track, motor, 0.0f )._bDriftHeld == SW_FALSE );
+    SW_EXPECT_TRUE( driver.updateInput( track, motor, 0.0f )._bDriftHeld == SW_FALSE );
     SW_EXPECT_EQUAL( 0, driver.getDriftSide() );
 
     sw::KartTrack empty;
-    SW_EXPECT_NEAR( 0.0f, driver.computeInput( empty, motor, 0.0f )._throttle, kKartTolerance );
+    SW_EXPECT_NEAR( 0.0f, driver.updateInput( empty, motor, 0.0f )._throttle, kKartTolerance );
 }
 
 /**

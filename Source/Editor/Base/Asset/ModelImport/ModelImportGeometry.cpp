@@ -58,7 +58,7 @@ namespace sw::editor
             };
 
             /** @brief JSON 자리를 찾습니다. GLB 인데 첫 청크가 JSON 이 아니거나 범위를 벗어나면 false 입니다(고치지 않고 cgltf 가 알리게 한다). */
-            [[nodiscard]] static bool findJSONSpan( const vector<uint8>& bytes, GltfJSONSpan& outSpan )
+            [[nodiscard]] static bool tryGetJSONSpan( const vector<uint8>& bytes, GltfJSONSpan& outSpan )
             {
                 // GLB 머리(마법 수 · 판 · 길이) 뒤 첫 청크 머리(길이 · 종류)다. 모자란 파일은 0 을 읽어 GLB 가 아니다.
                 ByteReader   reader( bytes.data(), bytes.size() );
@@ -160,7 +160,7 @@ namespace sw::editor
                 const size_t totalSize      = span._jsonOffset + paddedJSONSize + ( bytes.size() - tailOffset );
                 rewrittenBytes.reserve( totalSize );
                 ByteReader   header( bytes.data(), bytes.size() );
-                const uint32 version = header.skipBytes( sizeof( uint32 ) ) ? header.readUint32() : 0u; // GLB 머리의 판 — 길이는 findJSONSpan 이 맞췄다
+                const uint32 version = header.skipBytes( sizeof( uint32 ) ) ? header.readUint32() : 0u; // GLB 머리의 판 — 길이는 tryGetJSONSpan 이 맞췄다
                 ByteOrderCodec::appendUint32( rewrittenBytes, ModelImportGeometry::kGlbMagic );
                 ByteOrderCodec::appendUint32( rewrittenBytes, version );
                 ByteOrderCodec::appendUint32( rewrittenBytes, static_cast<uint32>( totalSize ) );
@@ -497,7 +497,7 @@ namespace sw::editor
     {
         using Internal = ModelImportGeometryInternal;
         Internal::GltfJSONSpan span{};
-        if ( Internal::findJSONSpan( inoutBytes, span ) == false )
+        if ( Internal::tryGetJSONSpan( inoutBytes, span ) == false )
             return 0;
 
         // 읽지 못하는 JSON 은 그대로 두고 cgltf 가 알리게 한다.
@@ -527,7 +527,7 @@ namespace sw::editor
     {
         pOutData = nullptr;
         ModelImportGeometryInternal::GltfJSONSpan span{};
-        if ( ModelImportGeometryInternal::findJSONSpan( bytes, span ) )
+        if ( ModelImportGeometryInternal::tryGetJSONSpan( bytes, span ) )
         {
             constexpr ReadLimits kLimits      = ReadLimits::forDocument();
             const bool           bBytesWithin = kLimits.allowsByteCount( span._jsonSize );
@@ -713,7 +713,7 @@ namespace sw::editor
         }
     }
 
-    bool ModelImportGeometry::makeLODLevels( const BakeStepKey<MeshLODLevel>& /*key*/, const ModelImportUtil::ImportMesh& mesh, const ModelImportRule& rule, string_view sourcePath, uint32 skinBoneCount, vector<MeshLODLevel>& outLevels )
+    bool ModelImportGeometry::tryMakeLODLevels( const BakeStepKey<MeshLODLevel>& /*key*/, const ModelImportUtil::ImportMesh& mesh, const ModelImportRule& rule, string_view sourcePath, uint32 skinBoneCount, vector<MeshLODLevel>& outLevels )
     {
         outLevels.clear();
         if ( rule._lods.empty() )

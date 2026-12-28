@@ -36,7 +36,7 @@ namespace sw
             static expected<ShaderReflectionData> reflectWebGPU( const vector<uint8>& bytecode )
             {
                 vector_reference<const uint8> spirv;
-                if ( WebGPUShaderContainer::findSPIRV( bytecode, spirv ) == false )
+                if ( WebGPUShaderContainer::tryGetSPIRV( bytecode, spirv ) == false )
                     return unexpected( Error{ ErrorType::InvalidArgument, "the WebGPU bytecode is not a WebGPU shader container" } );
                 expected<ShaderReflectionData> reflected = ShaderReflectionUtil::reflectSPIRV( vector<uint8>( spirv.begin(), spirv.end() ) );
                 if ( reflected.has_value() == false )

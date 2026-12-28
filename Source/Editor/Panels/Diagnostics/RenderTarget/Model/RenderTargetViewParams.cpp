@@ -232,8 +232,8 @@ namespace sw::editor
         return nearPlane * farPlane / denominator;
     }
 
-    bool RenderTargetViewParams::makePreviewImage( const vector<uint8>& bytes, const RHITextureMipSpan& layout, RHIFormat format, bool bDepth,
-                                                   const RenderTargetViewParams& viewParams, RenderTargetPreviewImage& outImage )
+    bool RenderTargetViewParams::tryMakePreviewImage( const vector<uint8>& bytes, const RHITextureMipSpan& layout, RHIFormat format, bool bDepth,
+                                                      const RenderTargetViewParams& viewParams, RenderTargetPreviewImage& outImage )
     {
         outImage._bytes.clear();
         outImage._width              = 0;

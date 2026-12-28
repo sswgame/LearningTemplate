@@ -27,7 +27,7 @@ namespace sw
 
     /**
      * @class SkyComponent
-     * @brief 전역 하늘 하나입니다. 켜진 것이 둘이면 오류로 쓰지 않습니다(`findSky`). 없으면 배경은 파이프라인의 SceneColor 클리어 색입니다.
+     * @brief 전역 하늘 하나입니다. 켜진 것이 둘이면 오류로 쓰지 않습니다(`tryGetSky`). 없으면 배경은 파이프라인의 SceneColor 클리어 색입니다.
      */
     REFLECT( Category = "Environment", DisplayName = "Sky", Tooltip = "Global sky gradient drawn behind the scene", Meta = "Icon=LightGlobal, IconColor=Environment" )
     class SW_API SkyComponent : public Component
@@ -61,7 +61,7 @@ namespace sw
         void         setHdriAmbient( const SH9Color& ambient ) { _hdriAmbientList.assign( ambient._coefficients, ambient._coefficients + SH9Color::kCoefficientCount ); }
 
         /** @brief @p manager 의 켜진 하늘(씬에 하나)입니다. 없거나 둘 이상이면(오류) @p outGradient 를 비우고(세기 0) false 입니다. 읽기만 합니다. */
-        [[nodiscard]] static bool findSky( const GameObjectManager& manager, SkyGradient& outGradient );
+        [[nodiscard]] static bool tryGetSky( const GameObjectManager& manager, SkyGradient& outGradient );
 
     private:
         PROPERTY( Category = "Sky", DisplayName = "Zenith Color", Tooltip = "Color straight up (alpha unused)" )

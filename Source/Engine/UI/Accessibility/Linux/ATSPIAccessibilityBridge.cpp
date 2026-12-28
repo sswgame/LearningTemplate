@@ -452,7 +452,7 @@ namespace sw
             }
 
             /** @brief 객체 경로가 가리키는 대상입니다. 루트나 지금 있는 노드가 아니면 false(사라진 위젯). */
-            [[nodiscard]] bool resolve( const utf8* pPath, Target& outTarget )
+            [[nodiscard]] bool tryResolve( const utf8* pPath, Target& outTarget )
             {
                 if ( string( pPath ) == kRootPath )
                 {
@@ -496,7 +496,7 @@ namespace sw
                     appendNodeRef( pIter, *parent );
             }
 
-            const AccessibleNode& getNodeOf( const Target& target ) { return getSnapshot()._nodes[target._node]; }
+            const AccessibleNode& getNodeOf( const Target& target ) const { return getSnapshot()._nodes[target._node]; }
 
             /** @brief 속성 @p pName 의 값을 변이로 덧붙입니다. 모르는 속성이면 false. */
             bool appendProperty( DBusMessageIter* pIter, const utf8* pIface, const utf8* pName, const Target& target )
@@ -796,7 +796,7 @@ namespace sw
                 if ( bNamedCall == false )
                     return DBUS_HANDLER_RESULT_NOT_YET_HANDLED;
                 Target target;
-                if ( resolve( pPath, target ) == false )
+                if ( tryResolve( pPath, target ) == false )
                     return replyError( pMessage, DBUS_ERROR_UNKNOWN_OBJECT, "the widget is gone" );
                 const string iface( pIface );
                 const string member( pMember );

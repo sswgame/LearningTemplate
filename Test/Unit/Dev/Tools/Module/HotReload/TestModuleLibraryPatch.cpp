@@ -367,7 +367,7 @@ SW_TEST_CASE( ModuleLibraryPatchTest, EngineABIDigestSkipsMarkersWithoutDigits )
     appendText( bytes, "tail" );
 
     string digest;
-    SW_REQUIRE_TRUE( ModuleLibraryPatch::findEngineABIDigest( bytes, digest ) );
+    SW_REQUIRE_TRUE( ModuleLibraryPatch::tryGetEngineABIDigest( bytes, digest ) );
     SW_EXPECT_EQUAL( marker.size() + ModuleLibraryPatch::kEngineABIDigestDigits, digest.size() );
     SW_EXPECT_TRUE( StringUtil::startsWith( digest, marker ) );
     SW_EXPECT_TRUE( StringUtil::endsWith( digest, kDigestDigits ) );
@@ -375,13 +375,13 @@ SW_TEST_CASE( ModuleLibraryPatchTest, EngineABIDigestSkipsMarkersWithoutDigits )
     vector<uint8> shortDigits;
     appendText( shortDigits, marker );
     appendText( shortDigits, string_view{ kDigestDigits }.substr( 0, ModuleLibraryPatch::kEngineABIDigestDigits - 1 ) );
-    SW_EXPECT_FALSE( ModuleLibraryPatch::findEngineABIDigest( shortDigits, digest ) );
+    SW_EXPECT_FALSE( ModuleLibraryPatch::tryGetEngineABIDigest( shortDigits, digest ) );
 
     vector<uint8> upperDigits;
     appendText( upperDigits, marker );
     appendText( upperDigits, "0123456789ABCDEF0123456789ABCDEF01234567" );
-    SW_EXPECT_FALSE( ModuleLibraryPatch::findEngineABIDigest( upperDigits, digest ) );
-    SW_EXPECT_FALSE( ModuleLibraryPatch::findEngineABIDigest( vector<uint8>{}, digest ) );
+    SW_EXPECT_FALSE( ModuleLibraryPatch::tryGetEngineABIDigest( upperDigits, digest ) );
+    SW_EXPECT_FALSE( ModuleLibraryPatch::tryGetEngineABIDigest( vector<uint8>{}, digest ) );
 }
 
 SW_TEST_FILE_END()

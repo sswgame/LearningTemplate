@@ -136,7 +136,7 @@ namespace sw
         return forceRate * forwardWaterSpeed * MathUtil::sin( rudderAngle );
     }
 
-    bool BoatComponent::computeSailAngle( const float3& boatForward, const float3& apparentWind, float32& outAngle )
+    bool BoatComponent::tryComputeSailAngle( const float3& boatForward, const float3& apparentWind, float32& outAngle )
     {
         const float2  wind{ apparentWind._x, apparentWind._z };
         const float2  forward{ boatForward._x, boatForward._z };
@@ -240,7 +240,7 @@ namespace sw
             const float3 windVelocity = pManager->getSubsystem<ForceFieldSubsystem>().computeWindVelocity( bodyPosition );
             const float3 apparentWind = windVelocity - linearVelocity;
             float32      sailAngle    = 0.0f;
-            if ( computeSailAngle( forward, apparentWind, sailAngle ) )
+            if ( tryComputeSailAngle( forward, apparentWind, sailAngle ) )
             {
                 const optional<float32> efficiency = _sailEfficiency.evaluate( sailAngle ); // 키가 있는 곡선만 여기에 온다
                 if ( efficiency.has_value() )

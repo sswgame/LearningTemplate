@@ -92,10 +92,10 @@ namespace sw
         [[nodiscard]] static bool flattenIfListed( string_view text, string_view sourceName, DataInheritanceSource& source, bool& bOutFlattened, string& outText );
 
         /**
-         * @brief 펼친 카탈로그 @p fullText 를 부모 @p parentFullText 와의 차이(루트 `_base` = @p baseID)로 씁니다. 파일 상속의 저장 쪽입니다(`DataInheritance::makeDelta` 의 카탈로그 판).
+         * @brief 펼친 카탈로그 @p fullText 를 부모 @p parentFullText 와의 차이(루트 `_base` = @p baseID)로 씁니다. 파일 상속의 저장 쪽입니다(`DataInheritance::tryMakeDelta` 의 카탈로그 판).
          * @details 두 글을 `flatten` 과 같은 래퍼 꼴로 묶어 차이를 만든 뒤 다시 풉니다. 부모에 있고 자식에 없는 항목은 `_op="Remove"` 줄이 됩니다. 두 글은 같은 직렬화기가 쓴 것이어야 합니다.
          * @return 어느 글이 XML 이 아니거나 규칙에 맞지 않으면 오류를 남기고 false 입니다.
          */
-        [[nodiscard]] static bool makeFileDelta( string_view fullText, string_view parentFullText, const DataInheritanceSchema& schema, string_view baseID, string& outText );
+        [[nodiscard]] static bool tryMakeFileDelta( string_view fullText, string_view parentFullText, const DataInheritanceSchema& schema, string_view baseID, string& outText );
     };
 } // namespace sw

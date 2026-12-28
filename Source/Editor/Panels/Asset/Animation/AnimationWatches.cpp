@@ -71,5 +71,5 @@ namespace sw::editor
     SW_AUTOMATION_WATCH( editorObjectPositionX, "Editor.ObjectPositionX", "Local position X of the object named by gv_editorWatchObject",
                          &tryGetObjectPositionX, Simulation );
     SW_AUTOMATION_PANEL_WATCH( editorSequencerKeyFrameCount, "Editor.SequencerKeyFrameCount", "Key frames of the key track selected in the Sequencer panel",
-                               SequencerPanel, &SequencerPanel::findSelectedTrackKeyFrameCount, Simulation );
+                               SequencerPanel, &SequencerPanel::tryGetSelectedTrackKeyFrameCount, Simulation );
 } // namespace sw::editor

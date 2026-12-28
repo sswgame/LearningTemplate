@@ -23,7 +23,7 @@ namespace sw
             static constexpr float32 kMinHorizontalLength = MathUtil::kLooseEpsilon;
 
             /** @brief 동작이 쓸 조종자 · 블랙보드입니다. 둘 중 하나라도 없으면(조종자가 아닌 실행기) false 입니다. 중단 호출도 false 입니다(뒷정리할 것이 없다). */
-            [[nodiscard]] static bool resolve( ActionContext& context, AIControllerComponent*& pOutController, const Blackboard*& pOutBlackboard )
+            [[nodiscard]] static bool tryResolve( ActionContext& context, AIControllerComponent*& pOutController, const Blackboard*& pOutBlackboard )
             {
                 pOutController = context._world.find<AIControllerSlot>();
                 pOutBlackboard = context._world.find<BlackboardContextKey>();
@@ -34,7 +34,7 @@ namespace sw
             {
                 AIControllerComponent* pController = nullptr;
                 const Blackboard*      pBlackboard = nullptr;
-                if ( resolve( context, pController, pBlackboard ) == false )
+                if ( tryResolve( context, pController, pBlackboard ) == false )
                     return ActionResult::Failed;
                 const optional<float3> destination = pBlackboard->findPositionByName( params._key );
                 if ( destination.has_value() == false )
@@ -51,7 +51,7 @@ namespace sw
             {
                 AIControllerComponent* pController = nullptr;
                 const Blackboard*      pBlackboard = nullptr;
-                if ( resolve( context, pController, pBlackboard ) == false )
+                if ( tryResolve( context, pController, pBlackboard ) == false )
                     return ActionResult::Failed;
                 const optional<float3> from = pBlackboard->findPositionByName( params._from );
                 const optional<float3> away = pBlackboard->findPositionByName( params._away );
@@ -69,7 +69,7 @@ namespace sw
             {
                 AIControllerComponent* pController = nullptr;
                 const Blackboard*      pBlackboard = nullptr;
-                if ( resolve( context, pController, pBlackboard ) == false )
+                if ( tryResolve( context, pController, pBlackboard ) == false )
                     return ActionResult::Failed;
                 const optional<float3> spot = pBlackboard->findPositionByName( params._key );
                 const optional<float3> self = pBlackboard->findPositionByName( params._self );
@@ -88,7 +88,7 @@ namespace sw
             {
                 AIControllerComponent* pController = nullptr;
                 const Blackboard*      pBlackboard = nullptr;
-                if ( resolve( context, pController, pBlackboard ) == false )
+                if ( tryResolve( context, pController, pBlackboard ) == false )
                     return ActionResult::Failed;
                 pController->stopMoving();
                 return ActionResult::Succeeded;
@@ -98,7 +98,7 @@ namespace sw
             {
                 AIControllerComponent* pController = nullptr;
                 const Blackboard*      pBlackboard = nullptr;
-                if ( resolve( context, pController, pBlackboard ) == false )
+                if ( tryResolve( context, pController, pBlackboard ) == false )
                     return ActionResult::Failed;
                 const optional<float3> point = pBlackboard->findPositionByName( params._key );
                 if ( point.has_value() == false )
@@ -111,7 +111,7 @@ namespace sw
             {
                 AIControllerComponent* pController = nullptr;
                 const Blackboard*      pBlackboard = nullptr;
-                if ( resolve( context, pController, pBlackboard ) == false )
+                if ( tryResolve( context, pController, pBlackboard ) == false )
                     return ActionResult::Failed;
                 pController->clearFocus();
                 return ActionResult::Succeeded;
@@ -121,7 +121,7 @@ namespace sw
             {
                 AIControllerComponent* pController = nullptr;
                 const Blackboard*      pBlackboard = nullptr;
-                if ( resolve( context, pController, pBlackboard ) == false )
+                if ( tryResolve( context, pController, pBlackboard ) == false )
                     return ActionResult::Failed;
                 pController->pressButton( params._button );
                 return ActionResult::Succeeded;
@@ -131,7 +131,7 @@ namespace sw
             {
                 AIControllerComponent* pController = nullptr;
                 const Blackboard*      pBlackboard = nullptr;
-                if ( resolve( context, pController, pBlackboard ) == false )
+                if ( tryResolve( context, pController, pBlackboard ) == false )
                     return ActionResult::Failed;
                 pController->holdButton( params._button, params._bHeld );
                 return ActionResult::Succeeded;
@@ -141,7 +141,7 @@ namespace sw
             {
                 AIControllerComponent* pController = nullptr;
                 const Blackboard*      pBlackboard = nullptr;
-                if ( resolve( context, pController, pBlackboard ) == false )
+                if ( tryResolve( context, pController, pBlackboard ) == false )
                     return ActionResult::Failed;
                 pController->setStateName( params._state );
                 return ActionResult::Succeeded;

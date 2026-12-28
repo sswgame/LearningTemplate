@@ -43,7 +43,7 @@ namespace sw
          */
         void markSentUnconfirmed( uint32 netObjectID, uint32 sentTick );
         /** @brief 확인을 기다리는 전송이 있으면 그 틱을 @p outSentTick 에 채웁니다. */
-        [[nodiscard]] bool findUnconfirmedSendTick( uint32 netObjectID, uint32& outSentTick ) const;
+        [[nodiscard]] bool tryGetUnconfirmedSendTick( uint32 netObjectID, uint32& outSentTick ) const;
         /** @brief 확인을 기다리는 전송의 결과를 판정합니다. 받았으면(@p bDelivered) 기억만 지우고, 잃었으면 기억한 값을 쌓인 값에 되돌립니다. */
         void resolveSend( uint32 netObjectID, bool bDelivered );
         void remove( uint32 netObjectID );

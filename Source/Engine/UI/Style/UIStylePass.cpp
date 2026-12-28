@@ -66,7 +66,7 @@ namespace sw
         // 부모는 목표(공유하는) 스타일로 쓴다. 전환 중인 보간 값을 물려받으면 공유 키가 프레임마다 바뀐다.
         const UIComputedStyle*                  pParentStyle = widget.getParent() != nullptr ? widget.getParent()->_computedStyle.get() : nullptr;
         uint64                                  ancestorKey{ 0 };
-        const shared_ptr<const UIComputedStyle> style             = styleResolver.computeStyle( widget, pParentStyle, bNavigationMode, ancestorKey );
+        const shared_ptr<const UIComputedStyle> style             = styleResolver.getOrCreateStyle( widget, pParentStyle, bNavigationMode, ancestorKey );
         const uint32                            changedProperties = UIComputedStyle::computeChangedProperties( widget._computedStyle.get(), style.get() );
         const bool                              bPropagate        = style != widget._computedStyle || ancestorKey != widget._styleAncestorKey;
         const UIStyleState                      styleStates       = widget.computeStyleStates();

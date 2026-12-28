@@ -215,11 +215,11 @@ namespace sw
         string_view     _label{};
 
         /** @brief 본 번호입니다. 없으면 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool findBone( const hashed_string& name, uint32& outBone ) const;
+        [[nodiscard]] bool tryGetBone( const hashed_string& name, uint32& outBone ) const;
         /** @brief 대상 번호입니다. 없으면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool tryGetTarget( const hashed_string& name, uint32& outTarget ) const;
         /** @brief 본 목록을 번호로 바꿉니다. @p bChain 이면 사슬의 각 본이 다음 본의 조상인지 검사합니다. */
-        [[nodiscard]] bool findBones( const vector<hashed_string>& names, vector<uint32>& outBones, bool bChain ) const;
+        [[nodiscard]] bool tryGetBones( const vector<hashed_string>& names, vector<uint32>& outBones, bool bChain ) const;
     };
 
     /** @brief 출력 이름을 푼 자리입니다(`RigOutputPin::find`). */
@@ -286,7 +286,7 @@ namespace sw
          * @details 시나리오 감시 · 진단이 게임 스레드에서 읽는다. 평가는 워커에서 돌므로 노드는 출력 값을 게임 스레드 준비 단계(`prepare`)에서 지난 평가의 상태로부터
          *          옮겨 두고 그 사본만 돌려준다 — 워커가 쓰는 칸을 게임 스레드가 직접 읽지 않는다. 이름은 노드의 핀 표(`getOutputPins`)로 푼다.
          */
-        [[nodiscard]] bool getOutputValue( const hashed_string& output, float32& outValue ) const;
+        [[nodiscard]] bool tryGetOutputValue( const hashed_string& output, float32& outValue ) const;
 
         const hashed_string& getName() const { return _common._name; }
         float32              getWeight() const { return _common._weight; }

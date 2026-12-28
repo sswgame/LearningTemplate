@@ -143,7 +143,7 @@ SW_TEST_CASE( TileMapCollisionTest, BodiesFollowOwnerTransform )
     SW_EXPECT_TRUE( body == fixture._pTiles->getChunkBodies()[0] ); // 옮기기만 한다 — 다시 만들지 않는다
     float2  position{};
     float32 rotation{ 0.0f };
-    SW_REQUIRE_TRUE( fixture._pScene->getBodyTransform( body, position, rotation ) );
+    SW_REQUIRE_TRUE( fixture._pScene->tryGetBodyTransform( body, position, rotation ) );
     SW_EXPECT_NEAR( 10.0f, position._x, 1e-4f );
     SW_EXPECT_NEAR( 5.0f, position._y, 1e-4f );
     SW_EXPECT_NEAR( MathUtil::kPi * 0.25f, MathUtil::abs( rotation ), 1e-4f );

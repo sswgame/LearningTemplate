@@ -157,7 +157,7 @@ namespace sw
         return true;
     }
 
-    bool LocalizationSubsystem::findTimeZone( string_view zoneName, TimeZoneInfo& outZone ) const
+    bool LocalizationSubsystem::tryGetTimeZone( string_view zoneName, TimeZoneInfo& outZone ) const
     {
         ScopedSharedLock<shared_mutex> lock{ _mutex };
         const TimeZoneInfo*            pZone = _timeZoneTable.findZone( zoneName );

@@ -26,7 +26,7 @@ namespace sw
 
     enum class RenderPipelineFeature : uint8;
 
-    /** @brief 씬 컴포넌트 기능 하나를 배포 계열 파이프라인 하나가 그리지 못하는 자리입니다(`IShaderCookProvider::findMissingRenderFeatures`). */
+    /** @brief 씬 컴포넌트 기능 하나를 배포 계열 파이프라인 하나가 그리지 못하는 자리입니다(`IShaderCookProvider::tryGetMissingRenderFeatures`). */
     struct SceneRenderFeatureGap
     {
         RenderPipelineFeature _feature{};
@@ -48,7 +48,7 @@ namespace sw
         ShippedRenderFeatureCheck( vector<SceneRenderFeatureGap> gaps, const unordered_set<string>* pReachedAsset );
 
         /**
-         * @brief 배포 설정 층(`ShippedRenderLayer::collect`)과 활성 팩의 요구(`PackEngineSettings::_requiredRenderFeatures`)로 렌더러 창구의 `IShaderCookProvider::findMissingRenderFeatures` 를 구해
+         * @brief 배포 설정 층(`ShippedRenderLayer::collect`)과 활성 팩의 요구(`PackEngineSettings::_requiredRenderFeatures`)로 렌더러 창구의 `IShaderCookProvider::tryGetMissingRenderFeatures` 를 구해
          *        범위 @p pReachedAsset 와 함께 둡니다. 렌더러를 짓지 않는 구성(전용 서버)은 자리가 없다. 쿠킹 세션 밖에서 부릅니다.
          */
         [[nodiscard]] bool collectShipped( const unordered_set<string>* pReachedAsset );

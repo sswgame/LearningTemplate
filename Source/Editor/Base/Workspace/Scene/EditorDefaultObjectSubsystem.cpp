@@ -50,7 +50,7 @@ namespace sw::editor
         clear();
     }
 
-    const Component* EditorDefaultObjectSubsystem::findDefault( const TypeInfo& type )
+    const Component* EditorDefaultObjectSubsystem::getOrCreateDefault( const TypeInfo& type )
     {
         for ( size_t index = 0; index < _types.size(); ++index )
         {
@@ -68,14 +68,14 @@ namespace sw::editor
         return pComponent;
     }
 
-    const Component* EditorDefaultObjectSubsystem::findPrefabDefault( const Component& component, string_view prefabPath )
+    const Component* EditorDefaultObjectSubsystem::loadPrefabDefault( const Component& component, string_view prefabPath )
     {
-        const GameObject* pRoot  = findPrefabDefaultObject( prefabPath );
+        const GameObject* pRoot  = loadPrefabDefaultObject( prefabPath );
         const Component*  pMatch = pRoot != nullptr ? ComponentStableKey::findComponent( pRoot, ComponentStableKey::makeKey( &component ) ) : nullptr;
         return pMatch != nullptr && pMatch->getTypeInfo() == component.getTypeInfo() ? pMatch : nullptr;
     }
 
-    const GameObject* EditorDefaultObjectSubsystem::findPrefabDefaultObject( string_view prefabPath )
+    const GameObject* EditorDefaultObjectSubsystem::loadPrefabDefaultObject( string_view prefabPath )
     {
         if ( prefabPath.empty() )
             return nullptr;

@@ -544,7 +544,7 @@ namespace sw
         return nullopt;
     }
 
-    bool ShaderCacheSubsystem::findCachedBytecode( const ShaderCompileDesc& desc, vector<uint8>& outBytecode ) const
+    bool ShaderCacheSubsystem::tryGetCachedBytecode( const ShaderCompileDesc& desc, vector<uint8>& outBytecode ) const
     {
         outBytecode.clear();
         const string                          cacheKey = makeCacheKey( desc );

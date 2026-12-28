@@ -231,7 +231,7 @@ namespace sw
             bAnySound       = bAnySound || ( bSound && binding._opennessParameter.empty() == false );
         }
         float3 listener{};
-        if ( bAnySound == false || EnvironmentUtil::findViewPosition( manager, listener ) == false )
+        if ( bAnySound == false || EnvironmentUtil::tryGetViewPosition( manager, listener ) == false )
             return;
         const float32 openness = WeatherShelter::computeSkyOpenness( manager, listener, WeatherShelter::kShelterDistance );
         _skyOpenness           = openness;

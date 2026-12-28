@@ -245,7 +245,7 @@ namespace sw
          *          그 세대들 뒤로 그대로다. `reloadTerrain` 은 모든 청크의 높이 세대를 올리고 스플랫 세대를 0 으로 돌린다 — 스플랫 세대가 줄었으면 쓰는 쪽이 통째로 다시 계산한다.
          * @return 그 뒤에 바뀐 청크가 있으면 true 입니다.
          */
-        [[nodiscard]] bool findEditedArea( uint32 sinceGeneration, uint32 sinceSplatRevision, float2& outMin, float2& outMax ) const;
+        [[nodiscard]] bool tryGetEditedArea( uint32 sinceGeneration, uint32 sinceSplatRevision, float2& outMin, float2& outMax ) const;
 
         /**
          * @brief 상태 스냅샷 계약(`ComponentStateCodec`) — 마지막 `reloadTerrain` 뒤에 쓴 높이 · 구멍 · 스플랫을 씁니다(`writeState`). 쓴 것이 없으면 버전과 빈 표시만 씁니다.
@@ -431,7 +431,7 @@ namespace sw
         PROPERTY( Transient )
         vector<uint32> _chunkGenerations; ///< 청크마다 높이를 마지막으로 바꾼 세대(`getChunkGenerations`)
         PROPERTY( Transient )
-        vector<uint32> _chunkSplatRevisions; ///< 청크마다 가중치를 마지막으로 바꾼 스플랫 세대(`findEditedArea`)
+        vector<uint32> _chunkSplatRevisions; ///< 청크마다 가중치를 마지막으로 바꾼 스플랫 세대(`tryGetEditedArea`)
         PROPERTY( Transient )
         vector<uint32> _staleChunks; ///< 메시를 다시 만들 청크(쓴 순서, `rebuildStaleChunkMeshes`)
         PROPERTY( Transient )

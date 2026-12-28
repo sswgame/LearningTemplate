@@ -611,7 +611,7 @@ namespace sw
         return radius;
     }
 
-    bool WaterBodyComponent::findRiverFlow( float32 localX, float32 localZ, WaterFlowSample& outSample ) const
+    bool WaterBodyComponent::tryGetRiverFlow( float32 localX, float32 localZ, WaterFlowSample& outSample ) const
     {
         if ( _shape != WaterBodyShape::River )
             return false;
@@ -679,12 +679,12 @@ namespace sw
         return float3{ MathUtil::cos( _flowDirection.radians() ), 0.0f, MathUtil::sin( _flowDirection.radians() ) } * _flowSpeed;
     }
 
-    bool WaterBodyComponent::findBaseHeight( float32 worldX, float32 worldZ, float32& outBaseHeight ) const
+    bool WaterBodyComponent::tryGetBaseHeight( float32 worldX, float32 worldZ, float32& outBaseHeight ) const
     {
         if ( _shape == WaterBodyShape::River )
         {
             WaterFlowSample sample{};
-            if ( findRiverFlow( worldX - _surfaceOrigin._x, worldZ - _surfaceOrigin._z, sample ) == false )
+            if ( tryGetRiverFlow( worldX - _surfaceOrigin._x, worldZ - _surfaceOrigin._z, sample ) == false )
                 return false;
             outBaseHeight = _surfaceOrigin._y + sample._baseHeight;
             return true;
@@ -702,13 +702,13 @@ namespace sw
     bool WaterBodyComponent::containsPosition( float32 worldX, float32 worldZ ) const
     {
         float32 baseHeight{ 0.0f };
-        return findBaseHeight( worldX, worldZ, baseHeight );
+        return tryGetBaseHeight( worldX, worldZ, baseHeight );
     }
 
-    bool WaterBodyComponent::computeSurfaceHeight( float32 worldX, float32 worldZ, float32& outHeight, float32 time ) const
+    bool WaterBodyComponent::tryComputeSurfaceHeight( float32 worldX, float32 worldZ, float32& outHeight, float32 time ) const
     {
         float32 baseHeight{ 0.0f };
-        if ( findBaseHeight( worldX, worldZ, baseHeight ) == false )
+        if ( tryGetBaseHeight( worldX, worldZ, baseHeight ) == false )
             return false;
         outHeight = baseHeight + computeWaveHeight( worldX, worldZ, time );
         return true;
@@ -724,7 +724,7 @@ namespace sw
     optional<float3> WaterBodyComponent::computeSurfaceNormal( float32 worldX, float32 worldZ, float32 time ) const
     {
         float32 baseHeight{ 0.0f };
-        if ( findBaseHeight( worldX, worldZ, baseHeight ) == false )
+        if ( tryGetBaseHeight( worldX, worldZ, baseHeight ) == false )
             return nullopt;
         float4 waves[WaterWaveMath::kMaxWaveCount];
         getWaveVectors( waves );
@@ -735,10 +735,10 @@ namespace sw
         return WaterWaveMath::computeNormal( origin, waveTime, gravity, waves );
     }
 
-    bool WaterBodyComponent::computeFlowVelocity( float32 worldX, float32 worldZ, float3& outVelocity ) const
+    bool WaterBodyComponent::tryComputeFlowVelocity( float32 worldX, float32 worldZ, float3& outVelocity ) const
     {
         WaterFlowSample sample{};
-        if ( findFlow( worldX, worldZ, sample ) == false )
+        if ( tryGetFlow( worldX, worldZ, sample ) == false )
             return false;
         outVelocity = sample._velocity;
         return true;
@@ -747,21 +747,21 @@ namespace sw
     optional<float32> WaterBodyComponent::computeTurbulence( float32 worldX, float32 worldZ ) const
     {
         WaterFlowSample sample{};
-        if ( findFlow( worldX, worldZ, sample ) == false )
+        if ( tryGetFlow( worldX, worldZ, sample ) == false )
             return nullopt;
         return sample._turbulence;
     }
 
-    bool WaterBodyComponent::findFlow( float32 worldX, float32 worldZ, WaterFlowSample& outSample ) const
+    bool WaterBodyComponent::tryGetFlow( float32 worldX, float32 worldZ, WaterFlowSample& outSample ) const
     {
         if ( _shape == WaterBodyShape::River )
         {
-            if ( findRiverFlow( worldX - _surfaceOrigin._x, worldZ - _surfaceOrigin._z, outSample ) == false )
+            if ( tryGetRiverFlow( worldX - _surfaceOrigin._x, worldZ - _surfaceOrigin._z, outSample ) == false )
                 return false;
             outSample._baseHeight += _surfaceOrigin._y;
             return true;
         }
-        if ( findBaseHeight( worldX, worldZ, outSample._baseHeight ) == false )
+        if ( tryGetBaseHeight( worldX, worldZ, outSample._baseHeight ) == false )
             return false;
         outSample._velocity   = computeLakeFlowVelocity();
         outSample._turbulence = 0.0f;
@@ -788,7 +788,7 @@ namespace sw
     bool WaterBodyComponent::isUnderwater( const float3& worldPosition, float32& outDepth ) const
     {
         float32 surfaceHeight{ 0.0f };
-        if ( computeSurfaceHeight( worldPosition._x, worldPosition._z, surfaceHeight ) == false )
+        if ( tryComputeSurfaceHeight( worldPosition._x, worldPosition._z, surfaceHeight ) == false )
             return false;
         outDepth = surfaceHeight - worldPosition._y;
         if ( outDepth <= 0.0f )
@@ -811,7 +811,7 @@ namespace sw
         return pWater;
     }
 
-    bool WaterBodyComponent::findUnderwaterFog( const GameObjectManager& manager, const float3& viewPosition, FogSettings& outSettings )
+    bool WaterBodyComponent::tryGetUnderwaterFog( const GameObjectManager& manager, const float3& viewPosition, FogSettings& outSettings )
     {
         const WaterBodyComponent* pWater = manager.getSubsystem<SceneSpatialGridSubsystem>().findFirstAt<WaterBodyComponent>(
             WaterBodyComponentInternal::kSpatialLayer, viewPosition._x, viewPosition._z, manager.getComponentRegistry().getAll<WaterBodyComponent>(), [&viewPosition]( const WaterBodyComponent& water )
@@ -896,7 +896,7 @@ namespace sw
         const auto consider = [&point, &pWater, &outHeight, &outFlowVelocity]( const WaterBodyComponent& water )
         {
             WaterFlowSample sample{};
-            if ( water.findFlow( point._x, point._z, sample ) == false )
+            if ( water.tryGetFlow( point._x, point._z, sample ) == false )
                 return;
             const float32 height = sample._baseHeight + water.computeWaveHeight( point._x, point._z, -1.0f );
             if ( pWater != nullptr )

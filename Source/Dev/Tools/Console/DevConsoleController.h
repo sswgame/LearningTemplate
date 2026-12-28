@@ -84,7 +84,7 @@ namespace sw
         /** @brief Tab 입력을 처리합니다. 입력 줄을 완성하고, 후보가 여럿이면 출력 줄에 나열합니다. */
         void completeInputLine();
         /** @brief 디버그 키 맵에 콘솔 레이어와 액션이 모두 있으면 true 입니다. 처음 한 번만 검사하고, 빠졌으면 오류를 남깁니다. */
-        bool hasConsoleActions( const InputMap& shellMap );
+        bool validateConsoleActions( const InputMap& shellMap );
 
     private:
         DevConsole                  _console;
@@ -95,7 +95,7 @@ namespace sw
         Subscription                _textInputSubscription; ///< 입력 관리자의 콘솔 포커스 글자 칸 구독
         Subscription                _keyboardFocus;         ///< 열려 있는 동안 쥔 키보드(`InputSubsystem::claimKeyboardFocus`)
         uint64                      _shownOutputRevision;   ///< 마지막으로 그리는 쪽에 넘긴 출력 줄의 판(`DevConsole::getOutputRevision`)
-        vector<hashed_string>       _actionNames;           ///< 콘솔 액션 이름. 자리는 cpp 의 `DevConsoleActions` 줄 번호다(`hasConsoleActions` 의 첫 검사가 채운다 — 프레임마다 intern 하지 않는다)
+        vector<hashed_string>       _actionNames;           ///< 콘솔 액션 이름. 자리는 cpp 의 `DevConsoleActions` 줄 번호다(`validateConsoleActions` 의 첫 검사가 채운다 — 프레임마다 intern 하지 않는다)
         hashed_string               _layerName;             ///< 콘솔 레이어 이름(같은 때 채운다)
         uint8                       _bOpen             : 1;
         uint8                       _bShellMapChecked  : 1; /**< 디버그 키 맵을 한 번 검사했는지 나타냅니다. */

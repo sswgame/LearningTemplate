@@ -339,7 +339,7 @@ SW_TEST_CASE_F( CrashReportTest, FilterEndsAReportedCrashWithoutPassingItOn )
     utf8 dumpPaths[constant::buffer::kMax1024]{};
     _handler.makeReportPath( dumpPaths, constant::buffer::kMax1024, "dmp" );
     FileStat dumpStat{};
-    SW_EXPECT_TRUE( FileUtil::getFileStat( FileUtil::toDiskPath( dumpPaths ), dumpStat ) && dumpStat._sizeBytes > 0 );
+    SW_EXPECT_TRUE( FileUtil::tryGetFileStat( FileUtil::toDiskPath( dumpPaths ), dumpStat ) && dumpStat._sizeBytes > 0 );
 }
 #endif
 

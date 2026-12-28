@@ -290,9 +290,9 @@ namespace sw::editor
         getAudioSubsystem().getEngine().getInstanceStatuses( outStatuses );
     }
 
-    bool AudioEventEditModel::findEventDesc( const hashed_string& eventName, AudioEventDef& outEventDesc, hashed_string& outLibrary, AudioAttenuationDef& outAttenuation )
+    bool AudioEventEditModel::tryGetEventDesc( const hashed_string& eventName, AudioEventDef& outEventDesc, hashed_string& outLibrary, AudioAttenuationDef& outAttenuation )
     {
-        return getAudioSubsystem().getEngine().findEventDesc( eventName, outEventDesc, outLibrary, &outAttenuation );
+        return getAudioSubsystem().getEngine().tryGetEventDesc( eventName, outEventDesc, outLibrary, &outAttenuation );
     }
 
     void AudioEventEditModel::postEvent( const hashed_string& eventName )

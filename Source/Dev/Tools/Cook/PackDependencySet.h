@@ -146,7 +146,7 @@ namespace sw
         PackDependencyGraph& operator=( const PackDependencyGraph& ) = delete;
 
         /** @brief 담을 수 있는 파일 @p assetID 의 사실입니다. 처음이면 읽어 뽑는다. 돌려준 참조는 그래프가 사는 동안 그대로다. */
-        const PackDependencyFile& getFile( const string& assetID );
+        const PackDependencyFile& loadFile( const string& assetID );
         /** @brief 폴더 @p path 아래 담을 수 있는 파일입니다. 없으면 nullptr 입니다. */
         const vector<string>* findPackableUnder( const string& path ) const;
         /** @brief 있는 파일이 아래에 있는 폴더면 true 입니다. */

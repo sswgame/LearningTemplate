@@ -235,7 +235,7 @@ namespace sw
                     const Source& source = *pSource;
                     vector<uint8> bytes;
                     PackFileEntry sourceEntry;
-                    if ( readers[source._packIndex].getFileEntry( source._pathInPack, sourceEntry ) == false || readers[source._packIndex].readFile( source._pathInPack, ByteRange::whole(), bytes ) == false )
+                    if ( readers[source._packIndex].tryGetFileEntry( source._pathInPack, sourceEntry ) == false || readers[source._packIndex].readFile( source._pathInPack, ByteRange::whole(), bytes ) == false )
                     {
                         SW_LOG_ERROR_ID( "PackPatchBuilder.PackCouldNotRead", "Pack '%#' could not read '%#'", packPaths[source._packIndex].str(), source._pathInPack );
                         return false;
@@ -366,7 +366,7 @@ namespace sw
         current._build   = params._newBuild;
         current._entries = Internal::makeEntries( sources );
         PackDelta delta;
-        if ( PackDelta::compute( previous._entries, current._entries, delta ) == false )
+        if ( PackDelta::tryCompute( previous._entries, current._entries, delta ) == false )
             return false;
         if ( delta._changedPaths.empty() && delta._removedPaths.empty() )
         {

@@ -67,14 +67,14 @@ SW_TEST_CASE( StateHashReportLineTest, DifferingObjectsAreNamed )
     SW_EXPECT_EQUAL( uint64( 0x3333ull ), parsedList[2]._hash );
 
     vector<string> names;
-    SW_EXPECT_FALSE( GameObjectHash::findDifferingObjects( leftList, parsedList, names ) );
+    SW_EXPECT_FALSE( GameObjectHash::tryGetDifferingObjects( leftList, parsedList, names ) );
     SW_EXPECT_TRUE( names.empty() );
 
     // Hero 의 해시가 다르고, Door 는 한쪽에만 있다.
     vector<GameObjectHash> rightList = leftList;
     rightList[1]._hash                = 0x9999ull;
     rightList.erase( rightList.begin() );
-    SW_EXPECT_TRUE( GameObjectHash::findDifferingObjects( leftList, rightList, names ) );
+    SW_EXPECT_TRUE( GameObjectHash::tryGetDifferingObjects( leftList, rightList, names ) );
     SW_REQUIRE_EQUAL( size_t( 2 ), names.size() );
     SW_EXPECT_TRUE( names[0] == "Door" );
     SW_EXPECT_TRUE( names[1] == "Hero" );
@@ -99,7 +99,7 @@ SW_TEST_CASE( StateHashReportLineTest, ADigestNamesTheObjectsThatDiffer )
     SW_REQUIRE_EQUAL( recordedList.size() * GameObjectHash::kDigestEntryBytes, digest.size() );
 
     vector<string> names;
-    SW_EXPECT_TRUE( GameObjectHash::findDifferingFromDigest( digest, recordedList, names ) );
+    SW_EXPECT_TRUE( GameObjectHash::tryGetDifferingFromDigest( digest, recordedList, names ) );
     SW_EXPECT_TRUE( names.empty() );
 
     // Hero 의 해시가 다르고, Door 는 기록에만, Turret 은 재생에만 있다.
@@ -107,14 +107,14 @@ SW_TEST_CASE( StateHashReportLineTest, ADigestNamesTheObjectsThatDiffer )
     replayedList[1]._hash                = 0x9999ull;
     replayedList.erase( replayedList.begin() );
     replayedList.push_back( GameObjectHash{ "Turret", 0x4444ull } );
-    SW_EXPECT_TRUE( GameObjectHash::findDifferingFromDigest( digest, replayedList, names ) );
+    SW_EXPECT_TRUE( GameObjectHash::tryGetDifferingFromDigest( digest, replayedList, names ) );
     SW_REQUIRE_EQUAL( size_t( 3 ), names.size() );
     SW_EXPECT_TRUE( names[0].size() == 9 && names[0][0] == '#' ); // 기록에만 있는 Door 는 이름을 모른다
     SW_EXPECT_TRUE( names[1] == "Hero" );
     SW_EXPECT_TRUE( names[2] == "Turret" );
 
     digest.pop_back();
-    SW_EXPECT_FALSE( GameObjectHash::findDifferingFromDigest( digest, recordedList, names ) );
+    SW_EXPECT_FALSE( GameObjectHash::tryGetDifferingFromDigest( digest, recordedList, names ) );
     SW_EXPECT_TRUE( names.empty() );
 }
 

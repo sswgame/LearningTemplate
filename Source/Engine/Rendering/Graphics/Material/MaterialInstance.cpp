@@ -142,7 +142,7 @@ namespace sw
             releaseTextureOverrides();
     }
 
-    MaterialRenderBinding MaterialInstance::getRenderBinding( const MaterialRenderInputs& inputs )
+    MaterialRenderBinding MaterialInstance::updateRenderBinding( const MaterialRenderInputs& inputs )
     {
         if ( _pParentMaterial == nullptr )
             return MaterialRenderBinding{};
@@ -305,7 +305,7 @@ namespace sw
     bool MaterialInstance::syncTextureOverrides( IRHIDevice* pRHI )
     {
         if ( _textureOverrides.empty() )
-            return false; // 인스턴스마다 getRenderBinding 이 부르므로 비었으면 캐시 조회 전에 나간다
+            return false; // 인스턴스마다 updateRenderBinding 이 부르므로 비었으면 캐시 조회 전에 나간다
         TextureCache* const pTextures = AssetManager::findAssetCache<TextureCache>( engine::findSubsystem<AssetManager>() );
         if ( pTextures == nullptr )
             return false;
@@ -506,7 +506,7 @@ namespace sw
     {
         const ScopedMaterialChange change( MaterialChangeType::Texture, this, getParentName(), name, [this, name]
         { return describeValue( MaterialChangeType::Texture, name ); } );
-        // 원하는 경로만 적는다. 빌리고 돌려주는 것은 다음 getRenderBinding 이다(syncTextureOverrides).
+        // 원하는 경로만 적는다. 빌리고 돌려주는 것은 다음 updateRenderBinding 이다(syncTextureOverrides).
         _bRebuildAll = SW_TRUE;
         markRenderDirty();
         for ( TextureOverride& texture : _textureOverrides )
@@ -606,7 +606,7 @@ namespace sw
         markRenderDirty();
     }
 
-    bool MaterialInstance::getParameter( const hashed_string& name, string& outValue ) const
+    bool MaterialInstance::tryGetParameter( const hashed_string& name, string& outValue ) const
     {
         const ValueOverride* pOverride = findValueOverride( name );
         if ( pOverride != nullptr )
@@ -643,7 +643,7 @@ namespace sw
             if ( pTexture != nullptr && pTexture->_assetPath.empty() == false )
                 return pTexture->_assetPath;
         }
-        (void)getParameter( name, text ); // 없는 이름(다른 변형이 쓰는 칸)이면 빈 글이다
+        (void)tryGetParameter( name, text ); // 없는 이름(다른 변형이 쓰는 칸)이면 빈 글이다
         return text;
     }
 

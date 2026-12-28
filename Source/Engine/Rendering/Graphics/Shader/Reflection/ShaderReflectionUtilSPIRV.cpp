@@ -300,7 +300,7 @@ namespace sw
                  * @brief 푸시 상수 블록(PushConstant 저장 클래스)에서 마지막 멤버가 끝나는 바이트입니다. 없으면 0 입니다.
                  * @details Vulkan 의 루트 상수 블록(`SW_ROOT_CONSTANTS_END` 의 `[[vk::push_constant]] ConstantBuffer<...>`)이다. 바인딩 자리가 없어 CB 목록에 넣지 않는다.
                  */
-                uint32 computePushConstantBytes()
+                uint32 measurePushConstantBytes()
                 {
                     uint32 endBytes = 0;
                     for ( const auto& [id, var] : _variableMap )
@@ -748,7 +748,7 @@ namespace sw
             module.appendVertexInputs( data );
         data._groupSize         = module._groupSize;
         data._groupSharedBytes  = module.computeGroupSharedBytes();
-        data._pushConstantBytes = module.computePushConstantBytes();
+        data._pushConstantBytes = module.measurePushConstantBytes();
 
         SW_LOG_TRACE_ID( "ShaderReflection.ConstantBuffersBoundResourcesVertexInputs", "ConstantBuffers: %# BoundResources: %# VertexInputs: %#",
                          data._constantBuffers.size(), data._resources.size(), data._vertexInputs.size() );

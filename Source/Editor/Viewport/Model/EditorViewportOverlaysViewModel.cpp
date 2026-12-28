@@ -25,7 +25,7 @@ namespace sw::editor
         outBars.resize( count );
     }
 
-    bool EditorViewportOverlaysViewModel::findBar( string_view barID, EditorOverlayBarState& outState )
+    bool EditorViewportOverlaysViewModel::tryGetBar( string_view barID, EditorOverlayBarState& outState )
     {
         const SceneViewOverlayLayoutSubsystem* pStore = editor::findSubsystem<SceneViewOverlayLayoutSubsystem>(); // 감시 값은 에디터 범위 없이도 불린다
         const EditorOverlayBarState*           pState = pStore != nullptr ? pStore->getLayout().findBar( barID ) : nullptr;

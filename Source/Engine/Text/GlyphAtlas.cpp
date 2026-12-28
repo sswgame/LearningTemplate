@@ -60,7 +60,7 @@ namespace sw
         return false;
     }
 
-    bool GlyphAtlas::findFitHeight( const Page& page, uint32 pageSize, size_t nodeIndex, uint32 width, uint32 height, uint32& outY )
+    bool GlyphAtlas::tryGetFitHeight( const Page& page, uint32 pageSize, size_t nodeIndex, uint32 width, uint32 height, uint32& outY )
     {
         const SkylineNode& first = page._skylines[nodeIndex];
         if ( static_cast<uint32>( first._x ) + width > pageSize )
@@ -94,7 +94,7 @@ namespace sw
         for ( size_t index = 0; index < page._skylines.size(); ++index )
         {
             uint32 y = 0;
-            if ( findFitHeight( page, pageSize, index, width, height, y ) == false )
+            if ( tryGetFitHeight( page, pageSize, index, width, height, y ) == false )
                 continue;
             const uint32 top       = y + height;
             const uint32 nodeWidth = page._skylines[index]._width;

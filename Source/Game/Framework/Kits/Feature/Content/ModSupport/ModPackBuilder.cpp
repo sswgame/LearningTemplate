@@ -128,7 +128,7 @@ namespace sw
         {
             // 묶은 팩은 남에게 건네지므로 링크를 푼 자리로 가둔다. 폴더 안의 파일 링크가 밖(사용자 폴더의 비밀)을 가리키면 글 판정만으로는 팩에 든다.
             string relativePath;
-            if ( FileUtil::isPathUnderFolder( contentFolder, filePath ) == false || FileUtil::makeRelativePath( contentFolder, filePath, relativePath ) == false )
+            if ( FileUtil::isPathUnderFolder( contentFolder, filePath ) == false || FileUtil::tryMakeRelativePath( contentFolder, filePath, relativePath ) == false )
             {
                 SW_LOG_ERROR_ID( "ModPackBuilder.OutsideFolder", "Mod source file '%#' is not under '%#'", filePath.str(), contentFolder.str() );
                 return false;
@@ -143,7 +143,7 @@ namespace sw
             if ( AssetMeta::isSidecarPath( relativePath ) && AssetPaths::isUnderDomain( relativePath, ModManifest::kModDomainRoot ) == false )
                 continue;
             FileStat entryStat{};
-            if ( FileUtil::getFileStat( filePath, entryStat ) == false || entryStat._sizeBytes > settings._maxEntryBytes )
+            if ( FileUtil::tryGetFileStat( filePath, entryStat ) == false || entryStat._sizeBytes > settings._maxEntryBytes )
             {
                 SW_LOG_ERROR_ID( "ModPackBuilder.FileTooLarge", "Mod source file '%#' is unreadable or larger than %# bytes", relativePath, settings._maxEntryBytes );
                 return false;

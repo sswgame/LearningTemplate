@@ -346,7 +346,7 @@ namespace sw
             ContentHashCacheSubsystem* const pHashCache = engine::findSubsystem<ContentHashCacheSubsystem>();
             if ( pHashCache != nullptr )
             {
-                const expected<uint64> cachedHash = pHashCache->computeFile( absPath );
+                const expected<uint64> cachedHash = pHashCache->loadFileHash( absPath );
                 if ( cachedHash.has_value() )
                 {
                     contentHash = *cachedHash;

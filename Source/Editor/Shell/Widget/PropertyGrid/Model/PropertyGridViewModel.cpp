@@ -136,7 +136,7 @@ namespace sw::editor
             };
 
             /** @brief @p scope 씬의 오브젝트 @p objectID 의 컴포넌트 @p componentID(0 이면 오브젝트 자신)를 찾습니다. 그 사이 사라졌거나 지우는 중이면 false 입니다. */
-            static bool resolveSceneTarget( EditorPropertyGridScope scope, uint64 objectID, uint64 componentID, SceneTarget& outTarget )
+            static bool tryResolveSceneTarget( EditorPropertyGridScope scope, uint64 objectID, uint64 componentID, SceneTarget& outTarget )
             {
                 GameObject* pObject = editor::EditorSceneUtil::findObjectInScene( findScene( scope ), objectID );
                 if ( pObject == nullptr )
@@ -172,7 +172,7 @@ namespace sw::editor
                 if ( EditorPlaySessionSubsystem::routeSceneEdit( "Edit property" ) == EditorSceneEditRoute::Refused )
                     return;
                 SceneTarget target;
-                if ( resolveSceneTarget( scope, objectID, componentID, target ) == false )
+                if ( tryResolveSceneTarget( scope, objectID, componentID, target ) == false )
                     return;
                 GameObject* const        pObject    = target._pObject;
                 Component* const         pComponent = target._pComponent;
@@ -255,7 +255,7 @@ namespace sw::editor
                     const vector<ReflectedValue>& arguments  = invoke._arguments;
                     invoke._pResult->begin( methodName.c_str() );
                     SceneTarget target;
-                    if ( resolveSceneTarget( invoke._scope, invoke._objectID, invoke._componentID, target ) == false )
+                    if ( tryResolveSceneTarget( invoke._scope, invoke._objectID, invoke._componentID, target ) == false )
                         return;
                     invokeOn( transaction, target._pObject, *target._pType, target._pInstance, methodName, label, arguments, *invoke._pResult );
                     // 다중 선택의 나머지 — 한 거래라 되돌리기는 한 단계다. 그 사이 사라진 대상은 건너뛴다(세지 않는다).
@@ -295,7 +295,7 @@ namespace sw::editor
                     if ( EditorPlaySessionSubsystem::routeSceneEdit( "Broadcast event" ) == EditorSceneEditRoute::Refused )
                         return;
                     SceneTarget target;
-                    if ( resolveSceneTarget( scope, objectID, componentID, target ) == false )
+                    if ( tryResolveSceneTarget( scope, objectID, componentID, target ) == false )
                         return;
                     const EventInfo* pEvent = target._pType->findEvent( eventName );
                     if ( pEvent != nullptr )
@@ -456,7 +456,7 @@ namespace sw::editor
         else
         {
             PropertyGridViewModelInternal::SceneTarget sceneTarget;
-            if ( PropertyGridViewModelInternal::resolveSceneTarget( target._scope, target._objectID, target._componentID, sceneTarget ) == false )
+            if ( PropertyGridViewModelInternal::tryResolveSceneTarget( target._scope, target._objectID, target._componentID, sceneTarget ) == false )
                 return false;
             _pObject    = sceneTarget._pObject;
             _pComponent = sceneTarget._pComponent;
@@ -515,8 +515,8 @@ namespace sw::editor
             return ObjectAddress{ nullptr };
         EditorDefaultObjectSubsystem& defaultObjects = editor::getSubsystem<EditorDefaultObjectSubsystem>();
         const string_view             prefabPath     = editor::getSubsystem<EditorWorkspaceSubsystem>().findPrefabPath( &_pComponent->getOwner() );
-        const Component*              pPrefabDefault = defaultObjects.findPrefabDefault( *_pComponent, prefabPath );
-        return ObjectAddress{ pPrefabDefault != nullptr ? pPrefabDefault : defaultObjects.findDefault( type ) };
+        const Component*              pPrefabDefault = defaultObjects.loadPrefabDefault( *_pComponent, prefabPath );
+        return ObjectAddress{ pPrefabDefault != nullptr ? pPrefabDefault : defaultObjects.getOrCreateDefault( type ) };
     }
 
     // ------------------------------------------------------------------------------
@@ -963,7 +963,7 @@ namespace sw::editor
             PropertyGridViewModelInternal::formatReadOnlyBuiltin( builtin, pValue, row._scale, row._valueText );
     }
 
-    bool PropertyGridViewModel::findRowValue( uint32 rowID, MutableObjectAddress& outInstance, const PropertyInfo*& pOutProp ) const
+    bool PropertyGridViewModel::tryGetRowValue( uint32 rowID, MutableObjectAddress& outInstance, const PropertyInfo*& pOutProp ) const
     {
         const RowBinding* pBinding = findValueBinding( rowID );
         if ( pBinding == nullptr )
@@ -984,7 +984,7 @@ namespace sw::editor
         return ( pBinding != nullptr && pBinding->_pProp != nullptr && pBinding->_instance.get() != nullptr ) ? pBinding : nullptr;
     }
 
-    const utf8* PropertyGridViewModel::getUnitNumberFormat( uint32 rowID, const utf8* pNumberFormat )
+    const utf8* PropertyGridViewModel::getOrCreateUnitNumberFormat( uint32 rowID, const utf8* pNumberFormat )
     {
         const RowBinding* pBinding = findValueBinding( rowID );
         if ( pBinding == nullptr )
@@ -1172,7 +1172,7 @@ namespace sw::editor
         return pValue != nullptr && ValueSerializer::parseTextValue( MutableValueAddress{ pValue }, prop._typeName, text, context );
     }
 
-    bool PropertyGridViewModel::findObjectComponent( const hashed_string& targetTypeName, uint64 objectID, ComponentHandle& outHandle ) const
+    bool PropertyGridViewModel::tryGetObjectComponent( const hashed_string& targetTypeName, uint64 objectID, ComponentHandle& outHandle ) const
     {
         const TypeInfo*          pTargetType = PropertyGridComponentChoice::findTargetType( getTypeRegistry(), targetTypeName );
         const GameObjectManager* pManager    = findEditOwnerManager();

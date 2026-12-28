@@ -128,7 +128,7 @@ namespace sw
         for ( const NavMeshObstacleComponent* pObstacle : obstacles )
         {
             NavCacheObstacleDesc desc;
-            if ( pObstacle->_bCarved == SW_FALSE || pObstacle->makeCacheObstacle( desc ) == false )
+            if ( pObstacle->_bCarved == SW_FALSE || pObstacle->tryMakeCacheObstacle( desc ) == false )
                 continue;
             runtime.addCacheObstacle( pObstacle, desc );
         }
@@ -173,7 +173,7 @@ namespace sw
             _bObstacleVolumeDirty      = SW_TRUE;
             // 캐시 종류 — 옛 장애물을 빼고 새 자세로 넣는다(타일은 다음 `updateObstacleCaches` 가 층에서 다시 짓는다).
             NavCacheObstacleDesc desc;
-            const bool           bHasDesc = pObstacle->makeCacheObstacle( desc );
+            const bool           bHasDesc = pObstacle->tryMakeCacheObstacle( desc );
             for ( const unique_ptr<NavMeshState>& pRuntime : runtimes )
             {
                 if ( pRuntime->usesObstacleCache() == false )

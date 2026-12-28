@@ -248,7 +248,7 @@ namespace sw::editor
             _excludedTextures.push_back( id );
     }
 
-    bool EditorUICaptureSubsystem::findResult( uint32 ticket, EditorUICaptureResult& outResult ) const
+    bool EditorUICaptureSubsystem::tryGetResult( uint32 ticket, EditorUICaptureResult& outResult ) const
     {
         const ScopedLock<mutex> lock{ _resultMutex };
         for ( const EditorUICaptureResult& result : _results )

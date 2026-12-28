@@ -144,7 +144,7 @@ namespace sw
          * @brief 그 이름(보통 에셋 경로)으로 로드한 라이브러리를 찾아 로드할 때의 이름을 @p outLibraryName 에 돌려줍니다. 구분자와 대소문자를 무시하고, 이름을 intern 하지 않습니다.
          * @details 핫 리로드가 바뀐 파일마다 묻는 길이라 모르는 경로로 `hashed_string` 을 만들지 않는다. 돌려준 이름으로 다시 로드해야 같은 라이브러리를 바꾼다.
          */
-        [[nodiscard]] bool findEventLibraryName( string_view libraryName, hashed_string& outLibraryName ) const;
+        [[nodiscard]] bool tryGetEventLibraryName( string_view libraryName, hashed_string& outLibraryName ) const;
         /** @brief 클립 캐시입니다. */
         AudioClipCache& getClipStore() { return _clipStore; }
         /** @brief 클립 캐시입니다(읽기 전용 — 감시 값). */
@@ -261,8 +261,8 @@ namespace sw
          * @details 에디터의 오디오 이벤트 창이 읽습니다. @p pOutAttenuation 이 있으면 이벤트의 감쇠 프리셋(라이브러리 것을 먼저, 없으면 믹서 그래프 것)을 담고, 감쇠가 없으면 기본값으로 둡니다.
          * @return 이벤트가 없으면 false 입니다.
          */
-        [[nodiscard]] bool findEventDesc( const hashed_string& eventName, AudioEventDef& outDesc, hashed_string& outLibraryName,
-                                          AudioAttenuationDef* pOutAttenuation = nullptr ) const;
+        [[nodiscard]] bool tryGetEventDesc( const hashed_string& eventName, AudioEventDef& outDesc, hashed_string& outLibraryName,
+                                            AudioAttenuationDef* pOutAttenuation = nullptr ) const;
         /** @brief 살아 있는 이벤트 인스턴스마다 마지막 블록의 상태(이벤트 · 버스 · 남은 시간 · 가상 보이스 수)를 @p outStatuses 에 담습니다(비우고 채웁니다). */
         void getInstanceStatuses( vector<AudioInstanceStatus>& outStatuses ) const;
         /**

@@ -227,7 +227,7 @@ namespace sw::editor
         /** @brief 보이는 위젯의 화면 사각형(UI 단위, 문서 순서)을 모읍니다 — 레이아웃 사각형 겹쳐 그리기입니다. */
         static void collectVisibleBounds( const WidgetTree& tree, vector<UIRect>& outBoundsList );
         /** @brief 안전 영역 사각형(UI 단위)입니다. 여백이 없으면 false 입니다. */
-        [[nodiscard]] static bool findSafeZoneRect( const UIViewport& viewport, UIRect& outRect );
+        [[nodiscard]] static bool tryGetSafeZoneRect( const UIViewport& viewport, UIRect& outRect );
         /** @brief 미리보기 렌더 텍스처 경로를 @p outPath 에 씁니다 — 크기마다 다르다(렌더 텍스처 크기는 처음 만들 때 정해진다). 프레임마다 부르므로 칸을 다시 쓴다. */
         static void makeTargetPath( const UIViewport& viewport, string& outPath );
 
@@ -338,21 +338,21 @@ namespace sw::editor
          * @brief 화면 점 @p screenPoint(UI 단위)가 놓인 격자 @p grid 의 칸입니다. 격자 로컬로 되돌리고 RTL 거울이면 x 를 뒤집어 배치의 줄과 비교합니다.
          * @return 렌더 변환이 퇴화해 로컬로 되돌릴 수 없으면 false 입니다.
          */
-        [[nodiscard]] static bool findGridCell( const GridPanel& grid, const float2& screenPoint, uint32& outRow, uint32& outColumn );
+        [[nodiscard]] static bool tryGetGridCell( const GridPanel& grid, const float2& screenPoint, uint32& outRow, uint32& outColumn );
         /** @brief 위젯의 부모가 상자나 격자라 옮기기 손잡이(끌어 놓기로 순서 · 칸을 바꾼다)를 띄울 수 있으면 true 입니다. */
         static bool canEditLayoutByHandle( const Widget& widget );
         /**
          * @brief 상자 @p box 의 자식 @p child 를 점 @p point(화면 UI 단위)에 놓을 때의 번호입니다. 자식 사각형의 상자 축 가운데와 비교합니다.
          * @return 순서가 바뀌면 true 입니다. 자식이 아니거나 제자리면 false 입니다.
          */
-        [[nodiscard]] static bool findBoxReorder( const BoxPanel& box, const Widget& child, const float2& point, uint32& outFromIndex, uint32& outToIndex );
+        [[nodiscard]] static bool tryGetBoxReorder( const BoxPanel& box, const Widget& child, const float2& point, uint32& outFromIndex, uint32& outToIndex );
         /** @brief 점 @p point(화면 UI 단위)가 놓인 격자 칸을 슬롯에 씁니다. 슬롯이 바뀌면 true 입니다. */
         [[nodiscard]] static bool applyGridDrop( const GridPanel& grid, WidgetLayoutSlot& inoutSlot, const float2& point );
         /**
          * @brief 위젯을 형제 사이에서 @p delta 칸 옮길 번호입니다(계층 창의 위 · 아래 옮기기).
          * @return 옮길 수 있으면 true 입니다. 루트이거나 형제 끝을 넘으면 false 입니다.
          */
-        [[nodiscard]] static bool findSiblingMove( const Widget& widget, int32 delta, uint32& outFromIndex, uint32& outToIndex );
+        [[nodiscard]] static bool tryGetSiblingMove( const Widget& widget, int32 delta, uint32& outFromIndex, uint32& outToIndex );
         /** @brief 시간 막대 줄입니다 — "0.25 / 1.00 s". */
         static string makeTimeLabel( float32 time, Duration duration );
     };

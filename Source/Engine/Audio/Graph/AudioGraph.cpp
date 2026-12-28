@@ -180,7 +180,7 @@ namespace sw
     shared_ptr<const AudioGraph> AudioGraph::create( const AudioGraphDef& def, const vector<shared_ptr<const AudioClipData>>& nodeClips, string_view sourceName )
     {
         vector<uint32> orders;
-        const bool     bReady = ValidationContext::validateAndReport( def, sourceName ) && nodeClips.size() == def._nodes.size() && def.makeProcessingOrder( orders );
+        const bool     bReady = ValidationContext::validateAndReport( def, sourceName ) && nodeClips.size() == def._nodes.size() && def.tryMakeProcessingOrder( orders );
         if ( bReady == false )
         {
             SW_LOG_ERROR_ID( "AudioGraph.AudioGraphCannotBuilt", "%#: audio graph cannot be built", sourceName );
@@ -212,7 +212,7 @@ namespace sw
             }
             for ( const hashed_string& input : desc._inputs )
             {
-                node._inputs.push_back( dataToOrder[def.findNodeIndex( input ).value()] ); // makeProcessingOrder 가 없는 입력을 거절했다
+                node._inputs.push_back( dataToOrder[def.findNodeIndex( input ).value()] ); // tryMakeProcessingOrder 가 없는 입력을 거절했다
             }
             for ( const AudioGraphParameterDef& parameterDesc : desc._parameters )
             {

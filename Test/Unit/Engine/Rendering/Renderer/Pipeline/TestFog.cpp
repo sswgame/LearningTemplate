@@ -130,7 +130,7 @@ SW_TEST_CASE( FogTest, ComponentAndUnderwaterOverride )
 {
     GameObjectManager manager;
     FogSettings       settings;
-    SW_EXPECT_FALSE( FogComponent::findFog( manager, float3{ 0.0f, 5.0f, 0.0f }, settings ) );
+    SW_EXPECT_FALSE( FogComponent::tryGetFog( manager, float3{ 0.0f, 5.0f, 0.0f }, settings ) );
 
     GameObject* pFogObject = manager.createGameObject( hashed_string( "Fog" ) );
     SW_REQUIRE_NOT_NULL( pFogObject );
@@ -139,7 +139,7 @@ SW_TEST_CASE( FogTest, ComponentAndUnderwaterOverride )
     pFog->setDensity( 0.07f );
     pFog->setHeightFalloff( 0.3f );
     pFog->setVolumetric( true );
-    SW_REQUIRE_TRUE( FogComponent::findFog( manager, float3{ 0.0f, 5.0f, 0.0f }, settings ) );
+    SW_REQUIRE_TRUE( FogComponent::tryGetFog( manager, float3{ 0.0f, 5.0f, 0.0f }, settings ) );
     SW_EXPECT_NEAR( 0.07f, settings._density, 1.0e-6f );
     SW_EXPECT_NEAR( 0.3f, settings._heightFalloff, 1.0e-6f );
     SW_EXPECT_TRUE( settings._bVolumetric );
@@ -154,12 +154,12 @@ SW_TEST_CASE( FogTest, ComponentAndUnderwaterOverride )
     pWater->setSize( float2{ 40.0f, 40.0f } );
     pWater->setMaterialPath( "guid:1546675df109d0a941207e13ed3a21b6" );
     pWater->rebuildSurface();
-    SW_REQUIRE_TRUE( FogComponent::findFog( manager, float3{ 1.0f, 0.0f, 1.0f }, settings ) );
+    SW_REQUIRE_TRUE( FogComponent::tryGetFog( manager, float3{ 1.0f, 0.0f, 1.0f }, settings ) );
     SW_EXPECT_TRUE( settings._bUnderwater );
     SW_EXPECT_NEAR( 0.0f, settings._heightFalloff, 1.0e-7f ); // 균일
     SW_EXPECT_FALSE( settings._bVolumetric );                 // 물속은 볼륨이 없다
     // 수면 위는 컴포넌트의 값이다.
-    SW_REQUIRE_TRUE( FogComponent::findFog( manager, float3{ 1.0f, 10.0f, 1.0f }, settings ) );
+    SW_REQUIRE_TRUE( FogComponent::tryGetFog( manager, float3{ 1.0f, 10.0f, 1.0f }, settings ) );
     SW_EXPECT_FALSE( settings._bUnderwater );
     SW_EXPECT_NEAR( 0.07f, settings._density, 1.0e-6f );
 }
@@ -273,11 +273,11 @@ SW_TEST_CASE( FogTest, SecondActiveFogIsAnError )
     pFirst->setDensity( 0.07f );
     pSecond->setActive( false );
     FogSettings settings;
-    SW_REQUIRE_TRUE( FogComponent::findFog( manager, float3{ 0.0f, 5.0f, 0.0f }, settings ) );
+    SW_REQUIRE_TRUE( FogComponent::tryGetFog( manager, float3{ 0.0f, 5.0f, 0.0f }, settings ) );
     SW_EXPECT_NEAR( 0.07f, settings._density, 1.0e-6f );
 
     pSecond->setActive( true );
-    SW_EXPECT_FALSE( FogComponent::findFog( manager, float3{ 0.0f, 5.0f, 0.0f }, settings ) );
+    SW_EXPECT_FALSE( FogComponent::tryGetFog( manager, float3{ 0.0f, 5.0f, 0.0f }, settings ) );
 }
 
 SW_TEST_FILE_END()

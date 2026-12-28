@@ -81,8 +81,8 @@ namespace sw
             SW_LOG_ERROR_ID( "Scavenger.NoTerminal", "Scavenger game mode: '%#' has no shop '%#' - the expedition does not open", _shopCatalog.c_str(), _pCatalog->getTerminalShopID().c_str() );
             return false;
         }
-        const expected<const ItemDef*> unlockItem = _pItemCatalog->require( _unlockItem );
-        const expected<const ItemDef*> speedItem  = _pItemCatalog->require( _speedItem );
+        const expected<const ItemDef*> unlockItem = _pItemCatalog->validateKey( _unlockItem );
+        const expected<const ItemDef*> speedItem  = _pItemCatalog->validateKey( _speedItem );
         if ( unlockItem.has_value() == false || speedItem.has_value() == false )
         {
             SW_LOG_ERROR_ID( "Scavenger.UnknownItem", "Scavenger game mode: the item catalog lacks the unlock item '%#' or the speed item '%#' - the expedition does not open", _unlockItem.c_str(), _speedItem.c_str() );
@@ -90,7 +90,7 @@ namespace sw
         }
         for ( const CatalogKey<ItemDef>* pItem : { &_lightItem, &_weaponItem, &_radioItem } )
         {
-            if ( _pItemCatalog->require( *pItem ).has_value() )
+            if ( _pItemCatalog->validateKey( *pItem ).has_value() )
                 continue;
             SW_LOG_ERROR_ID( "Scavenger.UnknownGear", "Scavenger game mode: the item catalog lacks the crew gear '%#' - the expedition does not open", pItem->c_str() );
             return false;

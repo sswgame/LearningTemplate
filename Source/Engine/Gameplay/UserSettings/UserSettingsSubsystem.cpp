@@ -528,7 +528,7 @@ namespace sw
         if ( def._type == UserSettingType::KeyBinding )
         {
             UserSettingBindingConflict conflict;
-            if ( findBindingConflict( def._id, outNormalized, conflict ) )
+            if ( tryGetBindingConflict( def._id, outNormalized, conflict ) )
                 return UserSettingSetResult::Conflict;
         }
         return normalizeResult; // Rejected 는 위에서 돌아갔다 — Accepted 나 Clamped 다
@@ -800,7 +800,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     // 6) 키 바인딩
     // ------------------------------------------------------------------------------
-    bool UserSettingsSubsystem::findBindingConflict( const hashed_string& settingID, string_view slotText, UserSettingBindingConflict& outConflict ) const
+    bool UserSettingsSubsystem::tryGetBindingConflict( const hashed_string& settingID, string_view slotText, UserSettingBindingConflict& outConflict ) const
     {
         const optional<uint32> settingFound = findIndex( settingID );
         if ( settingFound.has_value() == false )
@@ -813,7 +813,7 @@ namespace sw
 
         InputKey   slot;
         InputMap*  pInputMap = _engineHandlers.findBindingInputMap( def._action );
-        const bool bHasSlot  = slotText.empty() ? ( pInputMap != nullptr && pInputMap->findDefaultRebindSlot( def._action, def._bindIndex, slot ) )
+        const bool bHasSlot  = slotText.empty() ? ( pInputMap != nullptr && pInputMap->tryGetDefaultRebindSlot( def._action, def._bindIndex, slot ) )
                                                 : InputKey::tryParse( slotText, slot );
         if ( bHasSlot == false )
             return false;
@@ -825,7 +825,7 @@ namespace sw
             if ( otherIndex == settingIndex || other._type != UserSettingType::KeyBinding )
                 continue;
             InputKey otherSlot;
-            if ( isSameBindingContext( settingIndex, otherIndex ) == false || findEffectiveSlot( otherIndex, otherSlot ) == false )
+            if ( isSameBindingContext( settingIndex, otherIndex ) == false || tryGetEffectiveSlot( otherIndex, otherSlot ) == false )
                 continue;
             if ( otherSlot == slot )
             {
@@ -862,7 +862,7 @@ namespace sw
             return UserSettingSetResult::Rejected;
 
         UserSettingBindingConflict conflict;
-        if ( findBindingConflict( settingID, slotText, conflict ) == false )
+        if ( tryGetBindingConflict( settingID, slotText, conflict ) == false )
             return setPendingValue( settingID, slotText );
         if ( policy == UserSettingBindingPolicy::Reject || conflict._settingID.empty() )
             return UserSettingSetResult::Conflict;
@@ -870,12 +870,12 @@ namespace sw
         // 맞바꾸기: 겹친 설정이 이 설정의 지금 키를 받는다. 기본 키(빈 값)면 입력 맵에서 실제 키를 읽어 적는다.
         InputKey currentSlot;
         string   currentText;
-        if ( findEffectiveSlot( settingIndex, currentSlot ) )
+        if ( tryGetEffectiveSlot( settingIndex, currentSlot ) )
             currentText = InputKey::toText( currentSlot );
         string normalized;
         if ( UserSettingsSchema::normalizeValue( _schema.getSettings()[settingIndex], slotText, normalized ) == UserSettingSetResult::Rejected )
             return UserSettingSetResult::Rejected;
-        (void)setPendingAt( findIndex( conflict._settingID ).value(), currentText, UserSettingSetResult::Accepted ); // findBindingConflict 가 스키마에서 찾은 설정이다
+        (void)setPendingAt( findIndex( conflict._settingID ).value(), currentText, UserSettingSetResult::Accepted ); // tryGetBindingConflict 가 스키마에서 찾은 설정이다
         return setPendingAt( settingIndex, normalized, UserSettingSetResult::Accepted );
     }
 
@@ -883,7 +883,7 @@ namespace sw
     {
         const optional<uint32> settingIndex = findIndex( settingID );
         InputKey               slot;
-        if ( settingIndex.has_value() == false || findEffectiveSlot( *settingIndex, slot ) == false )
+        if ( settingIndex.has_value() == false || tryGetEffectiveSlot( *settingIndex, slot ) == false )
             return "[ ? ]";
         return InputGlyphResolver::makeSlotGlyph( slot, style );
     }
@@ -1049,14 +1049,14 @@ namespace sw
         } );
     }
 
-    bool UserSettingsSubsystem::findEffectiveSlot( uint32 settingIndex, InputKey& outSlot ) const
+    bool UserSettingsSubsystem::tryGetEffectiveSlot( uint32 settingIndex, InputKey& outSlot ) const
     {
         const UserSettingDef& def   = _schema.getSettings()[settingIndex];
         const string&         value = getEffectiveValue( settingIndex );
         if ( value.empty() == false )
             return InputKey::tryParse( value, outSlot );
         const InputMap* pInputMap = _engineHandlers.findBindingInputMap( def._action );
-        return pInputMap != nullptr && pInputMap->findDefaultRebindSlot( def._action, def._bindIndex, outSlot );
+        return pInputMap != nullptr && pInputMap->tryGetDefaultRebindSlot( def._action, def._bindIndex, outSlot );
     }
 
     hashed_string UserSettingsSubsystem::findBindingContext( uint32 settingIndex ) const

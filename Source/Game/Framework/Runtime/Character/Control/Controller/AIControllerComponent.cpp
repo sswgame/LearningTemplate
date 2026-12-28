@@ -189,7 +189,7 @@ namespace sw
         if ( pScene == nullptr )
             return;
         const float3  position      = pScene->getWorldPosition();
-        const float3  moveDirection = computeMoveDirection( pawn, position );
+        const float3  moveDirection = updateMoveDirection( pawn, position );
         const float32 moveLength    = float3::getHorizontalDistance( float3::Zero, moveDirection );
 
         // 바라보기 — 초점이 있으면 그쪽(요 · 피치), 없으면 움직이는 쪽(요만, 피치는 0 으로).
@@ -217,7 +217,7 @@ namespace sw
         inoutIntent.setWorldMove( moveDirection );
     }
 
-    float3 AIControllerComponent::computeMoveDirection( const PawnComponent& pawn, const float3& pawnPosition )
+    float3 AIControllerComponent::updateMoveDirection( const PawnComponent& pawn, const float3& pawnPosition )
     {
         NavMeshAgentComponent* pAgent = pawn.getOwner().getComponent<NavMeshAgentComponent>();
         if ( pAgent != nullptr )

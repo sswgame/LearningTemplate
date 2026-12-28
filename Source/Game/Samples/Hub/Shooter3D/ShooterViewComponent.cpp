@@ -239,7 +239,7 @@ namespace sw
         return pManager->resolveGameObject( pAppearance->findSlotPartObject( _weaponSlot ) );
     }
 
-    float32 ShooterViewComponent::computeLocomotionFootSpeed( const SkeletalAnimatorComponent& animator, LocomotionDirection direction )
+    float32 ShooterViewComponent::getOrCreateLocomotionFootSpeed( const SkeletalAnimatorComponent& animator, LocomotionDirection direction )
     {
         const bool bLocomotion = direction != LocomotionDirection::Idle && direction != LocomotionDirection::Airborne;
         if ( bLocomotion == false )
@@ -370,7 +370,7 @@ namespace sw
         // 발 미끄러짐 — 이동 클립의 발 속도에 실제 수평 속도를 맞추고(언리얼 재생 속도 매칭), 범위에 막힌 몫은 보폭 워핑이 맡는다. 쓰러지면 클립 그대로.
         const float3& velocity    = pose._velocity;
         const float32 moveSpeed   = velocity.getHorizontal().getLength();
-        const float32 footSpeed   = bAlive ? computeLocomotionFootSpeed( *pAnimator, direction ) : 0.0f;
+        const float32 footSpeed   = bAlive ? getOrCreateLocomotionFootSpeed( *pAnimator, direction ) : 0.0f;
         const float32 playRate    = LocomotionSpeedUtil::computePlayRate( moveSpeed, footSpeed, _minPlayRate, _maxPlayRate );
         const float32 strideScale = LocomotionSpeedUtil::computeStrideScale( moveSpeed, footSpeed, playRate );
         pAnimator->setPlayRate( playRate );

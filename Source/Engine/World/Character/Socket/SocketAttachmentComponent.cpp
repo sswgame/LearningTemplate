@@ -80,7 +80,7 @@ namespace sw
         if ( _state != SocketBindingState::Returning )
             return;
         float4x4 target;
-        if ( computeSocketWorld( target ) == false )
+        if ( tryComputeSocketWorld( target ) == false )
         {
             // holder 가 사라졌다. 현재 위치에 남는다.
             enterState( SocketBindingState::ReleasedAnimated );
@@ -151,7 +151,7 @@ namespace sw
         return pManager != nullptr && pManager->resolveComponent( _physicsBodyComponent ) != nullptr ? _pPhysicsBody : nullptr;
     }
 
-    bool SocketAttachmentComponent::computeSocketWorld( float4x4& outWorldTransform ) const
+    bool SocketAttachmentComponent::tryComputeSocketWorld( float4x4& outWorldTransform ) const
     {
         // 본 포즈를 읽지 않는다 — 소켓 자리(`_socketInHolder`)는 고정 오프셋이고 holder 의 월드 변환만 곱한다. 게임 스레드 틱에서 불리므로 애니메이션 단계 순서와 무관하다.
         const GameObject* pHolder = resolveHolder();
@@ -259,7 +259,7 @@ namespace sw
     {
         SceneComponent* pScene = findOwnerScene();
         float4x4        target;
-        if ( pScene == nullptr || computeSocketWorld( target ) == false )
+        if ( pScene == nullptr || tryComputeSocketWorld( target ) == false )
             return false;
         if ( _state == SocketBindingState::Attached )
             return true;

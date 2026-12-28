@@ -457,7 +457,7 @@ namespace sw::editor
     bool CharacterPreviewViewModel::tryGetSocketGizmoFrame( const GameObject& body, float4x4& outWorld, float4x4& outParentWorld ) const
     {
         // 편집 중(저장 전) 소켓 정의를 몸의 지금 포즈에 얹는다 — 소켓 축(`gatherSocketAxes`)과 같은 뼈 배열이다(이 프레임의 `gatherPreview` 가 `_socketFrame` 에 옮겨 둔 것).
-        // 부모 해석은 런타임의 것(`SocketSet::computeParentTransform`)이다.
+        // 부모 해석은 런타임의 것(`SocketSet::tryComputeParentTransform`)이다.
         const SkeletalMeshComponent* pUnit      = body.getComponent<SkeletalMeshComponent>();
         const SceneComponent*        pBodyScene = body.getPrimarySceneComponent();
         const SocketSet&             sockets    = _document.getSocketModel().getSockets();
@@ -466,7 +466,7 @@ namespace sw::editor
         if ( bBodyReady == false || pSocket == nullptr )
             return false;
         float4x4 parentUnit{};
-        if ( sockets.computeParentTransform( *pSocket, _socketFrame->getPoseBones(), parentUnit ) == false )
+        if ( sockets.tryComputeParentTransform( *pSocket, _socketFrame->getPoseBones(), parentUnit ) == false )
             return false; // 모르는 부모 본 — 소켓 축이 상태 줄에 이유를 남긴다
         outParentWorld = parentUnit * pBodyScene->getWorldMatrix();
         outWorld       = pSocket->makeLocalTransform() * outParentWorld;
@@ -527,7 +527,7 @@ namespace sw::editor
         {
             const SocketID socketID = table.findSocket( socket._name );
             float4x4       unitTransform{};
-            if ( socketID == kInvalidSocketID || table.computeUnitTransform( socketID, poseBones, unitTransform ) == false )
+            if ( socketID == kInvalidSocketID || table.tryComputeUnitTransform( socketID, poseBones, unitTransform ) == false )
                 continue;
             const float4x4       world     = unitTransform * bodyWorld;
             const bool           bSelected = socket._name == selectedSocket;

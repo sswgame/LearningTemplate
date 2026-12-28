@@ -115,7 +115,7 @@ namespace
             return {};
         }
         void               onReloadFault( uint32 /*faultCode*/ ) override { record( ".fault" ); }
-        [[nodiscard]] bool isLibraryUsable( DynamicLibraryView /*library*/ ) override { return true; }
+        [[nodiscard]] bool isLibraryUsable( DynamicLibraryView /*library*/ ) const override { return true; }
 
     private:
         /** @brief 이름 뒤에 @p event 를 붙여 적습니다. */

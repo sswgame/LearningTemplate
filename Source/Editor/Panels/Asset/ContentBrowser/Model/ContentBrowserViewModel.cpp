@@ -535,7 +535,7 @@ namespace sw::editor
     AbsolutePath ContentBrowserViewModel::findPayloadAssetFile( uint64 payloadID )
     {
         string assetID;
-        if ( EditorDragPayload::findAssetID( payloadID, assetID ) == false )
+        if ( EditorDragPayload::tryGetAssetID( payloadID, assetID ) == false )
             return {};
         return findAssetFile( assetID );
     }

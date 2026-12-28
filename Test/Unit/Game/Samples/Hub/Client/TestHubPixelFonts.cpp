@@ -38,13 +38,13 @@ SW_TEST_CASE( HubPixelFontsTest, PixelFamiliesDrawHangul )
     SW_REQUIRE_TRUE( fontService.initialize( AssetID{ engine::getSubsystem<EngineDefaultAssets>()._fontCatalog.get() } ) );
     SW_EXPECT_NOT_NULL( fontService.getCatalog().findFamily( "Pretendard" ) );
 
-    const FontFallbackChain defaultChain = fontService.getFallbackChain( FontDesc{} );
+    const FontFallbackChain defaultChain = fontService.getOrCreateFallbackChain( FontDesc{} );
     for ( const utf8* const pFamily : { "Galmuri11", "NeoDunggeunmo" } )
     {
         SW_EXPECT_NOT_NULL( fontService.getCatalog().findFamily( pFamily ) );
         FontDesc desc{};
         desc._family                  = pFamily;
-        const FontFallbackChain chain = fontService.getFallbackChain( desc );
+        const FontFallbackChain chain = fontService.getOrCreateFallbackChain( desc );
         SW_REQUIRE_TRUE( chain._faceCount >= 2 );
         SW_EXPECT_NOT_EQUAL( defaultChain._faces[0], chain._faces[0] );
         for ( const uint32 codepoint : { 0xAC00u, 0xD7A3u, static_cast<uint32>( 'A' ) } )

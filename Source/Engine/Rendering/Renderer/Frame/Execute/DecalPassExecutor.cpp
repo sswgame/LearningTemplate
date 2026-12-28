@@ -47,7 +47,7 @@ namespace sw
             for ( uint32 colorIndex = 0; colorIndex < colorCount; ++colorIndex )
             {
                 colors[colorIndex] = input._declaredColors[colorIndex]._attachment;
-                loads[colorIndex]  = recorder.getColorLoadFor( colors[colorIndex] );
+                loads[colorIndex]  = recorder.claimColorLoad( colors[colorIndex] );
             }
             if ( recorder.beginColorPassMrt( context, colors, loads, colorCount, hashed_string{}, RHIRenderPassLoadOp::Load ) == false )
                 return;

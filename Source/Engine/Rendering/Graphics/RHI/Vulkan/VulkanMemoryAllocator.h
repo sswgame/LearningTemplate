@@ -151,7 +151,7 @@ namespace sw
          * @brief @p info 로 만들 이미지의 메모리 요구를 묻습니다(임시 이미지를 만들고 놓는다). 만들지 못하면 @p pWhere 와 함께 오류를 남기고 비어 있다.
          * @details 메모리를 묶지 않은 이미지라 `destroyImage` 에 빈 할당으로 놓는다 — 장치 쪽이 손으로 `vkDestroyImage` 를 부르지 않게 이 자리에 둔다.
          */
-        [[nodiscard]] optional<VkMemoryRequirements> queryImageRequirements( const VkImageCreateInfo& info, const utf8* pWhere );
+        [[nodiscard]] optional<VkMemoryRequirements> queryImageRequirements( const VkImageCreateInfo& info, const utf8* pWhere ) const;
 
         /** @brief 이미지를 겹쳐 놓을 기기 로컬 메모리를 전용 블록으로 받습니다(트랜지언트 힙). */
         [[nodiscard]] bool allocateHeap( const VkMemoryRequirements& requirements, const utf8* pName, VulkanAllocation& outAllocation );

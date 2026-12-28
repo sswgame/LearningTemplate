@@ -240,7 +240,7 @@ namespace sw
                     const FoliageLayer& layer = foliage.getLayer( layerIndex );
                     if ( layer._navBlockRadius <= 0.0f )
                         continue;
-                    if ( foliage.computeLayerPlacements( layerIndex, instances ) == false )
+                    if ( foliage.tryComputeLayerPlacements( layerIndex, instances ) == false )
                         continue;
                     const float3 halfExtents{ layer._navBlockRadius, layer._navBlockHeight * 0.5f, layer._navBlockRadius };
                     for ( const PlacementInstance& instance : instances )
@@ -481,7 +481,7 @@ namespace sw
         SceneComponent::onTick( context );
         updateRegrow( context.getDeltaTime().count() );
         float3     viewPosition{};
-        const bool bCanUpdateView = _cells.empty() == false && EnvironmentUtil::findViewPosition( context.getManager(), viewPosition );
+        const bool bCanUpdateView = _cells.empty() == false && EnvironmentUtil::tryGetViewPosition( context.getManager(), viewPosition );
         if ( bCanUpdateView )
             updateView( viewPosition );
     }
@@ -537,7 +537,7 @@ namespace sw
             return;
         }
         AABB2D     dirtyArea{};
-        const bool bEdited      = pTerrain->findEditedArea( _builtTerrainGeneration, _builtSplatRevision, dirtyArea._min, dirtyArea._max );
+        const bool bEdited      = pTerrain->tryGetEditedArea( _builtTerrainGeneration, _builtSplatRevision, dirtyArea._min, dirtyArea._max );
         _builtTerrainGeneration = pTerrain->getHeightfieldGeneration();
         _builtSplatRevision     = pTerrain->getSplatRevision();
         _seenTerrainGeneration  = _builtTerrainGeneration;
@@ -588,7 +588,7 @@ namespace sw
         return region;
     }
 
-    bool FoliageComponent::computeLayerPlacements( uint32 layerIndex, vector<PlacementInstance>& outInstances ) const
+    bool FoliageComponent::tryComputeLayerPlacements( uint32 layerIndex, vector<PlacementInstance>& outInstances ) const
     {
         outInstances.clear();
         if ( layerIndex >= _layers.size() )
@@ -792,7 +792,7 @@ namespace sw
     {
         if ( pTerrain == nullptr )
         {
-            (void)computeLayerPlacements( layerIndex, outInstances ); // 부르는 쪽이 레이어 번호를 범위 안에서 돈다
+            (void)tryComputeLayerPlacements( layerIndex, outInstances ); // 부르는 쪽이 레이어 번호를 범위 안에서 돈다
             return;
         }
         const FoliageLayer&   layer       = _layers[layerIndex];
@@ -874,7 +874,7 @@ namespace sw
         {
             _instanceCount += cell._instanceCount;
         }
-        countCutInstances();
+        updateCutInstanceCount();
     }
 
     bool FoliageComponent::isTouchedByCut( const float3& root, float32 height, const float3& center, float32 radius )
@@ -918,7 +918,7 @@ namespace sw
         }
     }
 
-    void FoliageComponent::countCutInstances()
+    void FoliageComponent::updateCutInstanceCount()
     {
         _cutInstanceCount = 0;
         for ( const Cell& cell : _cells )
@@ -980,7 +980,7 @@ namespace sw
         {
             applyCuts( cell );
         }
-        countCutInstances();
+        updateCutInstanceCount();
     }
 
     uint32 FoliageComponent::cutAll( GameObjectManager& manager, const float3& center, float32 radius )
@@ -1020,7 +1020,7 @@ namespace sw
             if ( bReached )
                 applyCuts( cell );
         }
-        countCutInstances();
+        updateCutInstanceCount();
     }
 
     FoliageComponent::Cell FoliageComponent::makeCell( uint32 layerIndex, const FoliageCellKey& key, uint64 contentHash, const vector<PlacementInstance>& instances,
@@ -1145,7 +1145,7 @@ namespace sw
         const GameObjectManager* pManager = findManager();
         WindSettings             wind;
         if ( pManager != nullptr )
-            (void)WindComponent::findWind( *pManager, wind ); // 없으면 기본 바람
+            (void)WindComponent::tryGetWind( *pManager, wind ); // 없으면 기본 바람
         for ( uint32 layerIndex = 0; layerIndex < _layerMaterials.size() && layerIndex < _layers.size(); ++layerIndex )
         {
             const Internal::ViewMaterialNames& names          = Internal::getViewMaterialNames();

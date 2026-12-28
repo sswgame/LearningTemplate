@@ -44,7 +44,7 @@ namespace sw
          */
         [[nodiscard]] static bool tryGetSocketWorldTransform( const GameObject& object, const hashed_string& name, float4x4& outWorldTransform );
         /** @brief 소켓의 월드 위치를 반환합니다. 찾지 못하면 오브젝트 루트 위치를 반환하고 false 를 반환합니다. */
-        [[nodiscard]] static bool findSocketWorldPosition( const GameObject& object, const hashed_string& name, float3& outPosition );
+        [[nodiscard]] static bool tryGetSocketWorldPosition( const GameObject& object, const hashed_string& name, float3& outPosition );
 
         REFLECT_BODY();
 
@@ -63,7 +63,7 @@ namespace sw
          * @brief 소켓의 유닛 공간 변환을 구합니다(부모 본, 가상 본, 루트). @p pUnit 이 없으면 본을 부모로 둔 소켓은 구하지 못합니다.
          * @return 테이블에 없는 이름이거나 부모를 찾지 못하면 false 를 반환합니다.
          */
-        bool computeSocketUnitTransform( const hashed_string& socketName, const SkeletalMeshComponent* pUnit, float4x4& outUnitTransform ) const;
+        bool tryComputeSocketUnitTransform( const hashed_string& socketName, const SkeletalMeshComponent* pUnit, float4x4& outUnitTransform ) const;
         /** @brief 위와 같되 표 @p sockets 의 항목 @p socket 을 풉니다. 플레이 전이라 컴포넌트가 표를 읽지 않은 자리(씬 뷰 디버그 그림)에서 씁니다. */
         static optional<float4x4> computeUnitTransform( const SocketSet& sockets, const SocketDef& socket, const SkeletalMeshComponent* pUnit );
 

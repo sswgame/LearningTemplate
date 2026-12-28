@@ -57,7 +57,7 @@ namespace sw
          * @return 접속 상태가 없거나 맡지 못했으면 false 이고 @p complete 는 불리지 않습니다.
          */
         template <typename TComplete>
-        bool findByAccount( AccountID accountID, uint64 ownerTag, TComplete&& complete )
+        bool submitFindByAccount( AccountID accountID, uint64 ownerTag, TComplete&& complete )
         {
             if ( _pPresence == nullptr )
                 return false;
@@ -65,9 +65,9 @@ namespace sw
                           std::forward<TComplete>( complete ) );
         }
 
-        /** @brief 접속한 계정을 표시 이름으로 찾습니다. 나머지는 `findByAccount` 와 같습니다. */
+        /** @brief 접속한 계정을 표시 이름으로 찾습니다. 나머지는 `submitFindByAccount` 와 같습니다. */
         template <typename TComplete>
-        bool findByDisplayName( string_view displayName, uint64 ownerTag, TComplete&& complete )
+        bool submitFindByDisplayName( string_view displayName, uint64 ownerTag, TComplete&& complete )
         {
             if ( _pPresence == nullptr )
                 return false;

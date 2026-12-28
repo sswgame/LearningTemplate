@@ -228,14 +228,14 @@ namespace sw
 
         /** @brief 바운드 반지름(메시 공간)의 최솟값을 설정합니다. 메시가 아는 경계보다 작으면 메시의 값이 쓰이므로 키우기만 합니다. */
         void setBoundsRadius( float32 radius );
-        /** @brief 바운드 반지름(메시 공간)입니다. 설정한 값과 메시의 경계(`Mesh::getBoundingRadius`) 중 큰 쪽입니다. 월드 반지름은 `getWorldBounds` 가 반환합니다. */
+        /** @brief 바운드 반지름(메시 공간)입니다. 설정한 값과 메시의 경계(`Mesh::getBoundingRadius`) 중 큰 쪽입니다. 월드 반지름은 `tryGetWorldBounds` 가 반환합니다. */
         virtual float32 getBoundsRadius() const;
         /** @brief 경계 구의 중심(메시 공간 — 메시 경계 상자의 중심, 메시가 없으면 원점)입니다. */
         float3 getLocalBoundsCenter() const;
         /** @brief 메시 상자 중심을 월드로 옮긴 점을 중심으로, 반지름(`getBoundsRadius`)에 월드 행렬의 최대 축 스케일을 곱한 구를 반환합니다. GPU 컬링도 같은 값을 씁니다. */
-        bool getWorldBounds( float3& outCenter, float32& outRadius ) const override;
+        bool tryGetWorldBounds( float3& outCenter, float32& outRadius ) const override;
         /** @brief 메시 공간의 경계(`Mesh::getLocalBoundsMin/Max`, 메시가 없으면 단위 상자)를 월드로 옮긴 상자를 반환합니다. */
-        bool getWorldBox( AABB& outBox ) const override;
+        bool tryGetWorldBox( AABB& outBox ) const override;
         /** @brief 씬 @p manager 의 보이는 메시를 모두 덮는 월드 상자를 @p outBounds 에 담습니다(초상화 · 썸네일의 카메라 맞춤). 메시가 읽힌 것이 하나도 없으면 false 입니다. 게임 스레드에서 부릅니다. */
         [[nodiscard]] static bool tryComputeVisibleBounds( const GameObjectManager& manager, AABB& outBounds );
         /** @brief 메시가 아직 없으면 그 자리에서 읽어 잽니다. 읽지 못하면 크기가 없다(false). */
@@ -259,7 +259,7 @@ namespace sw
          *        LOD 단계(`setLODIndex`)가 1 이상이면 그 단계의 범위(`Mesh::getLODs`, 그릴 인덱스 흐름 기준)입니다.
          * @details 렌더 수집(`GPUSceneBuilder::fillCandidateFromPrimitive`)이 워커에서 부르므로 로그를 남기지 않는다 — 오류는 `resolveRenderAssets` 가 남긴다.
          */
-        [[nodiscard]] bool findDrawSection( uint32& outFirstIndex, uint32& outIndexCount ) const;
+        [[nodiscard]] bool tryGetDrawSection( uint32& outFirstIndex, uint32& outIndexCount ) const;
         /**
          * @brief 그릴 LOD 단계를 정합니다(0 = 원본). 메시의 단계 수를 넘으면 가장 낮은 단계입니다. 바뀌면 렌더 상태를 더티로 표시합니다(저장하지 않는 런타임 값).
          * @details 단계는 메시 LOD 고르기(`MeshLODSubsystem`)가 화면 크기로 정한다. 단계가 하나뿐인 메시에는 뜻이 없다.
@@ -363,7 +363,7 @@ namespace sw
          * @details 픽셀 스냅 단위는 그대로 둔다(픽셀 퍼펙트 카메라가 `setPixelSnapUnit` 으로 정한다).
          */
         void setSpriteFrame( const float4& uvRect, const float4& tint );
-        /** @brief 구간 이름이 지금 메시에 있는지 보고, 없으면 오류를 남깁니다(그리지 않는다 — `findDrawSection`). 메시가 바뀌거나 이름이 바뀔 때 부릅니다. */
+        /** @brief 구간 이름이 지금 메시에 있는지 보고, 없으면 오류를 남깁니다(그리지 않는다 — `tryGetDrawSection`). 메시가 바뀌거나 이름이 바뀔 때 부릅니다. */
         void validateSectionName() const;
         /** @brief 이 컴포넌트의 메시를 따라 그리는 구간 컴포넌트(`MeshSectionComponent`)에 메시가 바뀌었다고 알립니다. */
         void notifyMeshFollowers();

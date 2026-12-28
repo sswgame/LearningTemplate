@@ -71,7 +71,7 @@ namespace sw::editor
          *          타입마다 한 번 모아 두고 확장 목록이 바뀌거나(`resetTypeCache`) 타입 레지스트리 세대가 바뀔 때만 다시 모은다 — 인스펙터가 매 프레임 컴포넌트마다 부른다.
          *          돌려준 목록은 다음 확장 목록 변경(프레임 앞의 `syncWithRegistry`, 모듈 언로드)까지 유효하다.
          */
-        const ComponentInspectorSet& getInspectorsForType( const TypeInfo& type );
+        const ComponentInspectorSet& getOrCreateInspectorsForType( const TypeInfo& type );
         /** @brief `SW_EDITOR_INSPECTOR` 로 등록된 확장을 모두 만들어 둡니다. */
         void registerDefaults();
         /** @brief 등록 목록과 맞춥니다. 새 항목은 만들고 사라진 항목의 확장은 지웁니다. 세대가 같으면 바로 반환합니다. */
@@ -85,7 +85,7 @@ namespace sw::editor
 
     private:
         vector<ComponentInspectorEntry>                       _entries;             ///< 확장은 열 개 안팎이므로 선형 탐색으로 충분하다
-        unordered_map<const TypeInfo*, ComponentInspectorSet> _typeInspectorMap;    ///< 타입 → 걸리는 확장과 그 확장이 그리는 칸(`getInspectorsForType`)
+        unordered_map<const TypeInfo*, ComponentInspectorSet> _typeInspectorMap;    ///< 타입 → 걸리는 확장과 그 확장이 그리는 칸(`getOrCreateInspectorsForType`)
         uint32                                                _syncedGeneration;    ///< 마지막으로 맞춘 등록 세대
         uint32                                                _cacheTypeGeneration; ///< `_typeInspectorMap` 를 모은 타입 레지스트리 세대
     };

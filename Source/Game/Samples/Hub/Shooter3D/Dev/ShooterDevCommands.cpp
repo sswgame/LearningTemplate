@@ -335,7 +335,7 @@ namespace sw
                 for ( uint32 nodeIndex = 0; nodeIndex < instance.getNodeCount(); ++nodeIndex )
                 {
                     float32 reachError = 0.0f;
-                    if ( instance.computeNodeWeight( nodeIndex ) > 0.0f && instance.getNode( nodeIndex ).getOutputValue( hashed_string( "reach_error" ), reachError ) )
+                    if ( instance.computeNodeWeight( nodeIndex ) > 0.0f && instance.getNode( nodeIndex ).tryGetOutputValue( hashed_string( "reach_error" ), reachError ) )
                         largest = MathUtil::max( largest, reachError );
                 }
                 outValue = static_cast<float64>( largest );

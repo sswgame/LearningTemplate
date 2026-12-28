@@ -59,7 +59,7 @@ namespace sw
         const bool bUseFoundPath = bHasFoundPath && event._touchTargetSize <= 0.0f;
         if ( bCapturedHere )
         {
-            (void)UIWidgetPath::makePathTo( tree, _captured, _scratchPath );
+            (void)UIWidgetPath::tryMakePathTo( tree, _captured, _scratchPath );
             result._bHitWidget = SW_TRUE;
         }
         else if ( bUseFoundPath )

@@ -185,7 +185,7 @@ namespace sw::editor
         /** @brief 편집 중인 인스턴스에서 바디 표를 다시 채웁니다(고칠 수 없는 에셋은 공유 캐시의 표 그대로다). */
         void refreshBodyRows();
         /** @brief 고른 바디의 본이 지금 놓인 월드 자세입니다. 몸 · 본이 없으면 false 입니다. */
-        [[nodiscard]] bool findSelectedBodyPose( Scene* pScene, float3& outPosition, quaternion& outRotation );
+        [[nodiscard]] bool tryGetSelectedBodyPose( Scene* pScene, float3& outPosition, quaternion& outRotation );
 
     private:
         DiskPath                      _loadedDiskPath; ///< 읽은 에셋의 디스크 경로. 풀지 못했으면 비어 있다

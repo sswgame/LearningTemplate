@@ -128,7 +128,7 @@ namespace sw
         const GameObject*   resolveHolder() const;
         ISocketPhysicsBody* resolvePhysicsBody() const;
         void                linkOwnerRigidBody();
-        bool                computeSocketWorld( float4x4& outWorldTransform ) const;
+        bool                tryComputeSocketWorld( float4x4& outWorldTransform ) const;
         [[nodiscard]] bool  attachToHolder();
         void                endPhysicsIfRunning();
         void                enterState( SocketBindingState state );

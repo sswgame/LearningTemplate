@@ -8,8 +8,8 @@
 
 namespace sw
 {
-    bool RHITimestampFrame::resolve( const uint64* pTick, const GPUTimestampSlotMask& readyMask, const GPUTimestampSlotMask& computeQueueMask, float64 nanosPerTick,
-                                     RHITimestampFrame& outFrame )
+    bool RHITimestampFrame::tryResolve( const uint64* pTick, const GPUTimestampSlotMask& readyMask, const GPUTimestampSlotMask& computeQueueMask, float64 nanosPerTick,
+                                        RHITimestampFrame& outFrame )
     {
         outFrame._micros.clear();
         outFrame._originNanos      = 0;

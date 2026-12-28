@@ -115,7 +115,7 @@ SW_TEST_CASE( PackWriterTest, EqualPayloadsShareOnePlace )
         PackFileEntry fileEntry;
         SW_REQUIRE_TRUE( reader.readFile( entry.first, ByteRange::whole(), bytes ) );
         SW_EXPECT_TRUE( bytes == entry.second );
-        SW_REQUIRE_TRUE( reader.getFileEntry( entry.first, fileEntry ) );
+        SW_REQUIRE_TRUE( reader.tryGetFileEntry( entry.first, fileEntry ) );
         offsetSet.insert( fileEntry._dataOffset );
     }
     SW_EXPECT_EQUAL( size_t( 2 ), offsetSet.size() );
@@ -216,7 +216,7 @@ SW_TEST_CASE( PackWriterTest, SlotLayoutRepacksWhenThisBuildLeavesTooManyHoles )
     {
         PackReader    reader;
         PackFileEntry entry;
-        const bool    bFound = reader.open( DiskContentFileSource{}, packPath ) && reader.getFileEntry( path, entry );
+        const bool    bFound = reader.open( DiskContentFileSource{}, packPath ) && reader.tryGetFileEntry( path, entry );
         outOffset            = entry._dataOffset;
         return bFound;
     };

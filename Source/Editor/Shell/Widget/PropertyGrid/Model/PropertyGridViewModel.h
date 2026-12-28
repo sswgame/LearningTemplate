@@ -179,9 +179,9 @@ namespace sw::editor
          * @brief 행 @p rowID 의 값 자리와 프로퍼티를 찾습니다. 값이 없는 행(카테고리 머리 · 화면 밖)이거나 없는 번호면 false 입니다.
          * @details Model 층의 값 모음(`GameObjectReferencePickerState`)이 행 하나의 값을 읽는 길이다. View 는 부르지 않는다(값은 행에 있다).
          */
-        [[nodiscard]] bool findRowValue( uint32 rowID, MutableObjectAddress& outInstance, const PropertyInfo*& pOutProp ) const;
+        [[nodiscard]] bool tryGetRowValue( uint32 rowID, MutableObjectAddress& outInstance, const PropertyInfo*& pOutProp ) const;
         /** @brief 숫자 행 @p rowID 의 printf 서식입니다 — @p pNumberFormat 에 단위를 붙인다(`PropertyGridLayout::appendUnitSuffix`). 묶음에 든 프로퍼티는 처음 한 번만 짓습니다. */
-        const utf8* getUnitNumberFormat( uint32 rowID, const utf8* pNumberFormat );
+        const utf8* getOrCreateUnitNumberFormat( uint32 rowID, const utf8* pNumberFormat );
         /** @brief 배치 묶음을 새로 지은 횟수입니다(감시 값 `Editor.InspectorLayoutRebuildCount`). */
         uint32 getLayoutRebuildCount() const { return _layoutCache.getRebuildCount(); }
 
@@ -249,7 +249,7 @@ namespace sw::editor
          * @brief 편집 대상의 씬에서 오브젝트 @p objectID 의 컴포넌트 가운데 @p targetTypeName(이나 그 파생)인 첫 컴포넌트의 핸들을 @p outHandle 에 담습니다.
          * @details 계층 행을 타입 핸들 칸에 끌어 놓을 때 쓴다(언리얼 액터 칸 · 유니티 컴포넌트 칸에 오브젝트를 놓으면 그 컴포넌트가 들어가는 것). 없으면 false 이고 값은 그대로다.
          */
-        [[nodiscard]] bool findObjectComponent( const hashed_string& targetTypeName, uint64 objectID, ComponentHandle& outHandle ) const;
+        [[nodiscard]] bool tryGetObjectComponent( const hashed_string& targetTypeName, uint64 objectID, ComponentHandle& outHandle ) const;
         /** @brief 열거형 행 @p rowID 를 @p value 로 씁니다. 고르는 순간 바뀌는 콤보라 한 번 쓰기 구간이다(다음 마감에 오른다). */
         void setEnumValue( uint32 rowID, int64 value );
         /** @brief 시퀀스 행 @p rowID 끝에 기본값 원소를 하나 더합니다. */

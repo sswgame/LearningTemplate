@@ -148,7 +148,7 @@ SW_TEST_CASE( ModelImportOutputsTest, MaterialKeepsOnlyDifferences )
     using Util          = ModelImportOutputsTestUtil;
     const string parent = "engine/materials/default/pbr_material.material";
     string       text;
-    SW_REQUIRE_TRUE( ModelImportMaterial::makeMaterialDeltaText( Util::makeFull( "mi_trim", "0.5", "common/textures/a.dds" ), Util::kTemplate, parent, "mi_trim", text ) );
+    SW_REQUIRE_TRUE( ModelImportMaterial::tryMakeMaterialDeltaText( Util::makeFull( "mi_trim", "0.5", "common/textures/a.dds" ), Util::kTemplate, parent, "mi_trim", text ) );
     SW_EXPECT_TRUE( StringUtil::contains( text, "name=\"mi_trim\"" ) );
     SW_EXPECT_TRUE( StringUtil::contains( text, "defaultValue=\"0.5\"" ) );
     SW_EXPECT_TRUE( StringUtil::contains( text, "assetPath=\"common/textures/a.dds\"" ) );
@@ -169,7 +169,7 @@ SW_TEST_CASE( ModelImportOutputsTest, SlotRoundTripsAndInstanceValuesDoNotMix )
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "template.material" ), Util::kTemplate ).has_value() );
     const string templateID = test::EditorScratchDomain::makeID( "template.material" );
     string       slotText;
-    SW_REQUIRE_TRUE( ModelImportMaterial::makeMaterialDeltaText( Util::makeFull( "slot_a", "0.5", "common/textures/a.dds" ), Util::kTemplate, templateID, "slot_a", slotText ) );
+    SW_REQUIRE_TRUE( ModelImportMaterial::tryMakeMaterialDeltaText( Util::makeFull( "slot_a", "0.5", "common/textures/a.dds" ), Util::kTemplate, templateID, "slot_a", slotText ) );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "slot_a.material" ), slotText ).has_value() );
 
     shared_ptr<Material> material = Material::create();
@@ -191,8 +191,8 @@ SW_TEST_CASE( ModelImportOutputsTest, SlotRoundTripsAndInstanceValuesDoNotMix )
     SW_EXPECT_EQUAL( string( "0.5" ), material->findProperty( hashed_string( "_roughness" ) )->_defaultValue );
     string firstValue;
     string secondValue;
-    SW_REQUIRE_TRUE( first->getParameter( hashed_string( "_roughness" ), firstValue ) );
-    SW_REQUIRE_TRUE( second->getParameter( hashed_string( "_roughness" ), secondValue ) );
+    SW_REQUIRE_TRUE( first->tryGetParameter( hashed_string( "_roughness" ), firstValue ) );
+    SW_REQUIRE_TRUE( second->tryGetParameter( hashed_string( "_roughness" ), secondValue ) );
     SW_EXPECT_EQUAL( string( "0.125" ), firstValue );
     SW_EXPECT_EQUAL( string( "0.5" ), secondValue );
 }

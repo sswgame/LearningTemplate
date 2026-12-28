@@ -185,7 +185,7 @@ namespace sw::editor
         /** @brief 이번에 그리는 공통 컴포넌트의 오브젝트마다의 컴포넌트(주 선택 먼저)를 @p outComponents 에 더합니다 — 편집 구간이 되돌리기 대상으로 찍는다. */
         void collectMultiEditTargets( vector<Component*>& outComponents );
         /** @brief 그 프로퍼티 값이 오브젝트마다 다르면 true 입니다. */
-        bool                    isMultiEditMixed( const PropertyInfo& prop );
+        bool                    updateMultiEditMixed( const PropertyInfo& prop );
         static constexpr uint32 kNoMultiComponent = 0xFFFFFFFFu;
 
         // ------------------------------------------------------------------------------

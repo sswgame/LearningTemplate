@@ -27,7 +27,7 @@ namespace sw::editor
         }
         VectorUtil::removeRepeated<unordered_set<hashed_string>>( outMissingBones );
         vector<float32> weights;
-        (void)known.computeBoneWeights( skeleton, weights ); // 없는 본을 뺐으므로 실패하지 않는다
+        (void)known.tryComputeBoneWeights( skeleton, weights ); // 없는 본을 뺐으므로 실패하지 않는다
 
         // 출처는 런타임의 덮는 순서를 따른다 — "bones" 가 "roots" 를 덮고, "roots" 가 없으면 가까운 조상의 "roots" 값을 물려받는다("bones" 는 퍼지지 않는다).
         const uint32  boneCount = skeleton.getBoneCount();

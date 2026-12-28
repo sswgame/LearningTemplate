@@ -930,7 +930,7 @@ namespace sw
             uint32        ammoCount = static_cast<uint32>( unit._ammoList.size() );
             io.value( unitID );
             io.value( pilotID );
-            io.count( 4, ammoCount );
+            io.serializeCount( 4, ammoCount );
             if ( io.isReading() )
             {
                 unit._pDef   = _pCatalog->findUnit( unitID );

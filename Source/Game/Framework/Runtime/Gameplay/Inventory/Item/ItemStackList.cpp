@@ -40,7 +40,7 @@ namespace sw
         getItemIDs( items );
         VectorUtil::sort( items, HashedStringLexicalLess{} );
         uint32 itemCount = static_cast<uint32>( items.size() );
-        io.count( sizeof( uint32 ) + sizeof( int32 ), itemCount );
+        io.serializeCount( sizeof( uint32 ) + sizeof( int32 ), itemCount );
         if ( io.isOk() == false )
             return;
         ItemStackList restored;

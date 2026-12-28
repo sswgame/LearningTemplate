@@ -769,7 +769,7 @@ namespace sw
     static_assert( NetRequestLimit::kCommand >= static_cast<uint32>( NetConnection::kReliableWindow ) && NetRequestLimit::kPerTick >= NetRequestLimit::kCommand &&
                    NetRequestLimit::kBurst >= NetRequestLimit::kPerTick && NetMessageRouter::kMissingHandlerMaxPerPoll == NetRequestLimit::kCommand );
 
-    bool NetMessageRouter::countOverLimit( int32 connectionID, uint8 type, NetChannelType channel )
+    bool NetMessageRouter::recordOverLimit( int32 connectionID, uint8 type, NetChannelType channel )
     {
         const bool bReliable = isReliable( channel );
         // 처리기 없는 종류도 서버는 거절하지 않고 미룬다(유니티 NGO 의 DeferredMessageManager 처럼). 서버도 씬을 다시 여는 동안 처리기가 빈다.
@@ -914,7 +914,7 @@ namespace sw
             // 라우터가 스스로 읽는 종류도 poll 당 상한 안에서만 읽는다(아래 처리기 종류의 상한보다 먼저 처리되므로 따로 센다).
             const bool bRouterType  = message._size > 0 && NetMessageRange::isRouterType( pData[0] );
             const bool bCountRouter = bRouterType && role == NetPeerRole::Server;
-            if ( bCountRouter && countOverLimit( message._connectionID, pData[0], message._channel ) )
+            if ( bCountRouter && recordOverLimit( message._connectionID, pData[0], message._channel ) )
             {
                 rejectOverLimit( peers, message._connectionID, pData[0], message._channel );
                 continue;
@@ -950,7 +950,7 @@ namespace sw
                 rejectWrongDirection( peers, message._connectionID, pData[0], role );
                 continue;
             }
-            const bool bOverLimit = role == NetPeerRole::Server && message._size > 0 && countOverLimit( message._connectionID, pData[0], message._channel );
+            const bool bOverLimit = role == NetPeerRole::Server && message._size > 0 && recordOverLimit( message._connectionID, pData[0], message._channel );
             if ( bOverLimit )
             {
                 rejectOverLimit( peers, message._connectionID, pData[0], message._channel );

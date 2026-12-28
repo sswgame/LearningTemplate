@@ -128,7 +128,7 @@ namespace sw
                     if ( part._partPath != partPath )
                         continue;
                     string merged;
-                    if ( PrefabOverrides::makeInstanceState( inoutStateXML, part._overrideXML, {}, merged ) == false )
+                    if ( PrefabOverrides::tryMakeInstanceState( inoutStateXML, part._overrideXML, {}, merged ) == false )
                         return false;
                     inoutStateXML = std::move( merged );
                 }
@@ -499,7 +499,7 @@ namespace sw
         return nested;
     }
 
-    bool PrefabCache::makeNestedInstanceState( const PrefabInstanceNode& node, string& outStateXML, shared_ptr<const PrefabAsset>& outSource )
+    bool PrefabCache::tryMakeNestedInstanceState( const PrefabInstanceNode& node, string& outStateXML, shared_ptr<const PrefabAsset>& outSource )
     {
         outSource.reset();
         outStateXML.clear();
@@ -522,7 +522,7 @@ namespace sw
             SW_LOG_WARNING_ID( "PrefabAsset.NestedPrefabCouldNot4", "Nested prefab '%#' could not be built as a base state - instance '%#' is skipped", node._prefabPath, node._name );
             return false;
         }
-        if ( PrefabOverrides::makeInstanceState( *baseState, node._overrideXML, node._name, outStateXML ) == false )
+        if ( PrefabOverrides::tryMakeInstanceState( *baseState, node._overrideXML, node._name, outStateXML ) == false )
         {
             SW_LOG_WARNING_ID( "PrefabAsset.OverridesNestedPrefabInstance2", "Overrides of nested prefab instance '%#' (%#) could not be applied - it is skipped", node._name, node._prefabPath );
             return false;
@@ -617,7 +617,7 @@ namespace sw
             shared_ptr<const PrefabAsset> pSource;
             if ( bUseTemplate == false )
             {
-                if ( makeNestedInstanceState( node, state, pSource ) == false )
+                if ( tryMakeNestedInstanceState( node, state, pSource ) == false )
                     continue;
                 if ( PrefabCacheInternal::applyPartOverrides( partOverrides, partPath, state ) == false )
                 {
@@ -719,7 +719,7 @@ namespace sw
         {
             string            partPath;
             const GameObject* pBasePart = pBaseManager->findGameObjectByID( basePartID );
-            if ( pBasePart == nullptr || baseRegistry.makePartPath( basePartID, baseRoot.getObjectID(), partPath ) == false )
+            if ( pBasePart == nullptr || baseRegistry.tryMakePartPath( basePartID, baseRoot.getObjectID(), partPath ) == false )
                 continue;
             ObjectSaveParams params = baseParams;
             if ( params._pSavedIDMap != nullptr && pBasePart->getParent() != nullptr )
@@ -738,7 +738,7 @@ namespace sw
             const GameObject* pPart       = pManager->findGameObjectByID( partID );
             const bool        bLivingPart = pPart != nullptr && pPart->isPendingDestroy() == false && registry.isAttachedNestedPart( pPart );
             string            partPath;
-            if ( bLivingPart == false || registry.makePartPath( partID, root.getObjectID(), partPath ) == false )
+            if ( bLivingPart == false || registry.tryMakePartPath( partID, root.getObjectID(), partPath ) == false )
                 continue; // 지운 · 옮긴 부품, 키 없이 들인 부품은 이 인스턴스의 덮어쓴 것이 아니다
             const auto baseIt = baseStateMap.find( partPath );
             if ( baseIt == baseStateMap.end() )
@@ -818,7 +818,7 @@ namespace sw
                 return false;
             }
             string baseState;
-            if ( pSource->makeBaseState( baseState ) == false )
+            if ( pSource->tryMakeBaseState( baseState ) == false )
             {
                 SW_LOG_ERROR_ID( "PrefabAsset.NestedPrefabCouldNot6", "Nested prefab '%#' could not be built as a base state - '%#' is not flattened", sourcePath, asset.getName() );
                 return false;
@@ -831,7 +831,7 @@ namespace sw
             flat._parentIndex = flatParent;
             // 노드가 부품 아래에 덮어쓴 것(`<Part>`)은 스폰과 같은 규칙(`composeInnerParts`)으로 아래 노드의 펼친 상태에 베이크한다.
             vector<PrefabPartOverride> innerParts;
-            const bool                 bStateMade = PrefabOverrides::makeInstanceState( baseState, node._overrideXML, flat._name, flat._resolvedStateXML ) &&
+            const bool                 bStateMade = PrefabOverrides::tryMakeInstanceState( baseState, node._overrideXML, flat._name, flat._resolvedStateXML ) &&
                                                     PrefabCacheInternal::applyPartOverrides( partOverrides, partPath, flat._resolvedStateXML ) &&
                                                     PrefabCacheInternal::composeInnerParts( node, *pSource, partPath, partOverrides, innerParts );
             if ( bStateMade == false || flat.isResolved() == false )
@@ -849,7 +849,7 @@ namespace sw
         return true;
     }
 
-    string PrefabCache::findFieldOrigin( string_view assetRelativePath, string_view componentKey, string_view fieldName )
+    string PrefabCache::loadFieldOrigin( string_view assetRelativePath, string_view componentKey, string_view fieldName )
     {
         const optional<uint32> maxDepth = engine::getSubsystem<AssetComposition>().findInheritanceMaxDepth();
         if ( maxDepth.has_value() == false )

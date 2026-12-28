@@ -29,7 +29,7 @@ namespace sw
          * @details 동기 · 비동기 읽기 입구가 모두 이 판정 하나를 쓴다. `_offset + _size` 는 넘칠 수 있어 뺄셈으로 잰다.
          *          읽기 버퍼는 `size_t` 로 잡으므로 wasm32 에서 4 GiB 넘는 구간은 여기서 진다(잘린 크기로 읽고 성공하지 않게).
          */
-        [[nodiscard]] constexpr bool resolveSize( const uint64 fileSize, uint64& outSize ) const
+        [[nodiscard]] constexpr bool tryResolveSize( const uint64 fileSize, uint64& outSize ) const
         {
             const bool bSizePastEnd = _size != kToEnd && _size > fileSize - _offset;
             if ( _offset > fileSize || bSizePastEnd )

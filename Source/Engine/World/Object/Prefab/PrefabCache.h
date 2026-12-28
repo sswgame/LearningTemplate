@@ -179,7 +179,7 @@ namespace sw
          * @param componentKey 컴포넌트 지역 id 키(`#<16진>`)입니다. 비면 오브젝트 자기 칸입니다.
          * @return 그 칸을 마지막으로 적은 프리팹 경로입니다(변형이 아니거나 어느 변형도 적지 않았으면 사슬 맨 위 프리팹). 읽지 못하면 빈 글입니다.
          */
-        [[nodiscard]] string findFieldOrigin( string_view assetRelativePath, string_view componentKey, string_view fieldName );
+        [[nodiscard]] string loadFieldOrigin( string_view assetRelativePath, string_view componentKey, string_view fieldName );
         /** @brief 이 캐시가 다루는 에셋 종류의 이름입니다. */
         const utf8* getAssetTypeName() const override { return kAssetTypeName; }
         /** @brief 그 프리팹을 캐시가 지금 가지고 있으면 true 입니다. */
@@ -224,7 +224,7 @@ namespace sw
          */
         [[nodiscard]] bool validateNestedInstances( const PrefabAsset& asset, const string& cacheKey );
         /** @brief 노드 하나의 오브젝트 상태(원본 + 오버라이드, 또는 펼친 상태)를 만듭니다. 원본 노드면 @p outSource 에 원본 프리팹을 줍니다. 실패하면 false 입니다. */
-        [[nodiscard]] bool makeNestedInstanceState( const PrefabInstanceNode& node, string& outStateXML, shared_ptr<const PrefabAsset>& outSource );
+        [[nodiscard]] bool tryMakeNestedInstanceState( const PrefabInstanceNode& node, string& outStateXML, shared_ptr<const PrefabAsset>& outSource );
         /**
          * @brief `flattenNestedInstances` 의 재귀 단계입니다 — @p asset 의 노드를 펼쳐 @p inoutNodes 끝에 더합니다. 루트 노드의 부모는 @p parentIndex 입니다.
          * @param parentPath 부모 노드의 부품 경로입니다(맨 바깥은 빈 글). 펼친 노드의 `_partPath` 가 이 아래에 붙습니다.

@@ -48,12 +48,12 @@ SW_TEST_CASE( PrefabRequiredPropertiesTest, RequiredPropertiesAreCheckedOnTheMer
     SW_REQUIRE_NOT_NULL( pObject );
 
     string merged;
-    SW_REQUIRE_TRUE( PrefabOverrides::makeInstanceState( kWritten, overrides, "Walker", merged ) );
+    SW_REQUIRE_TRUE( PrefabOverrides::tryMakeInstanceState( kWritten, overrides, "Walker", merged ) );
     SW_EXPECT_TRUE( ObjectStateSerializer::load( pObject, merged, SerializeFormat::XML, ObjectLoadContext{ SerializePurpose::Authoring } ) );
     SW_EXPECT_NOT_NULL( pObject->getComponent<LocomotionWarpingComponent>() );
 
     SW_EXPECT_LOG( "Serialization.RequiredMissing" );
-    SW_REQUIRE_TRUE( PrefabOverrides::makeInstanceState( kMissing, overrides, "Walker", merged ) );
+    SW_REQUIRE_TRUE( PrefabOverrides::tryMakeInstanceState( kMissing, overrides, "Walker", merged ) );
     SW_EXPECT_FALSE( ObjectStateSerializer::load( pObject, merged, SerializeFormat::XML, ObjectLoadContext{ SerializePurpose::Authoring } ) );
 
     // 적혀 있어도 빈 이름은 빠진 것이다(에디터가 빈 칸을 속성으로 적는 길) — XML · JSON 이 같은 판정을 지난다.

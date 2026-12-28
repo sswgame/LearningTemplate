@@ -110,7 +110,7 @@ namespace sw::editor
             /** @brief 레이블 @p mark 를 찾아 @p outFound 에 담습니다. 없으면 실패를 남기고 false 입니다. */
             [[nodiscard]] static bool tryGetTag( IAutomationStepContext& runner, const AutomationStep& step, const string& mark, EditorAutomationTag& outFound )
             {
-                if ( EditorAutomationTags::find( mark, outFound ) )
+                if ( EditorAutomationTags::tryGet( mark, outFound ) )
                     return true;
                 recordMissingTag( runner, step, mark );
                 return false;
@@ -123,7 +123,7 @@ namespace sw::editor
             static bool reportClippedMark( IAutomationStepContext& runner, const AutomationStep& step, const string& mark )
             {
                 EditorAutomationTag found{};
-                if ( EditorAutomationTags::find( mark, found ) == false || found._bClipped == false )
+                if ( EditorAutomationTags::tryGet( mark, found ) == false || found._bClipped == false )
                     return false;
                 runner.recordFailureFormat( step, "editor widget '%#' is still outside the visible area of its window after scrolling it into view (a collapsed header or a non-scrolling window hides it)", mark );
                 return true;
@@ -186,7 +186,7 @@ namespace sw::editor
                 if ( mark.empty() )
                     return;
                 EditorAutomationTag found{};
-                const bool          bDrawn = EditorAutomationTags::find( mark, found );
+                const bool          bDrawn = EditorAutomationTags::tryGet( mark, found );
                 if ( bDrawn && found._bClipped )
                     EditorAutomationTags::requestScrollIntoView( mark );
                 bInOutDrawn  = bInOutDrawn && bDrawn;
@@ -465,7 +465,7 @@ namespace sw::editor
                 for ( const string_view token : tokens )
                 {
                     int32 key = 0;
-                    if ( EditorAutomationInput::findKeyByName( token, key ) == false )
+                    if ( EditorAutomationInput::tryGetKeyByName( token, key ) == false )
                         return false;
                     outKeys.push_back( key );
                 }

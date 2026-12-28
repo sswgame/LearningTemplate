@@ -131,7 +131,7 @@ namespace sw::editor
         return &_inputOverlayState;
     }
 
-    bool GameViewModel::findCameraPosition( float3& outPosition )
+    bool GameViewModel::tryGetCameraPosition( float3& outPosition )
     {
         const Scene*           pScene  = editor::EditorSceneUtil::getActiveScene();
         const CameraComponent* pCamera = pScene != nullptr ? pScene->getActiveGameCamera() : nullptr;

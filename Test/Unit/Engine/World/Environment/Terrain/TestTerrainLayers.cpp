@@ -75,8 +75,8 @@ SW_TEST_CASE( TerrainLayersTest, SplatPlanesSplitLayersIntoTwoRGBATextures )
 
     vector<uint8> low;
     vector<uint8> high;
-    SW_REQUIRE_TRUE( field.makeFullSplatPlane( 0, low ) );
-    SW_REQUIRE_TRUE( field.makeFullSplatPlane( 1, high ) );
+    SW_REQUIRE_TRUE( field.tryMakeFullSplatPlane( 0, low ) );
+    SW_REQUIRE_TRUE( field.tryMakeFullSplatPlane( 1, high ) );
     const vector<uint8> expectedLow  = { 0, 1, 2, 3, 10, 11, 12, 13, 20, 21, 22, 23 };
     const vector<uint8> expectedHigh = { 4, 5, 6, 7, 14, 15, 16, 17, 24, 25, 26, 27 };
     SW_EXPECT_TRUE( low == expectedLow );
@@ -86,20 +86,20 @@ SW_TEST_CASE( TerrainLayersTest, SplatPlanesSplitLayersIntoTwoRGBATextures )
     TerrainSampleRect middle;
     middle.include( 1, 0 );
     vector<uint8> middleHigh;
-    SW_REQUIRE_TRUE( field.makeSplatPlane( 1, middle, middleHigh ) );
+    SW_REQUIRE_TRUE( field.tryMakeSplatPlane( 1, middle, middleHigh ) );
     const vector<uint8> expectedMiddle = { 14, 15, 16, 17 };
     SW_EXPECT_TRUE( middleHigh == expectedMiddle );
 
     // 모르는 평면 · 스플랫 밖 사각형은 로그 없이 거절한다.
     vector<uint8> rejected;
-    SW_EXPECT_FALSE( field.makeFullSplatPlane( SurfaceLayerWeights::kPlaneCount, rejected ) );
+    SW_EXPECT_FALSE( field.tryMakeFullSplatPlane( SurfaceLayerWeights::kPlaneCount, rejected ) );
     SW_EXPECT_TRUE( rejected.empty() );
     TerrainSampleRect outside;
     outside.include( 2, 0 );
     outside.include( 3, 0 );
-    SW_EXPECT_FALSE( field.makeSplatPlane( 0, outside, rejected ) );
+    SW_EXPECT_FALSE( field.tryMakeSplatPlane( 0, outside, rejected ) );
     TerrainHeightfield noSplat;
-    SW_EXPECT_FALSE( noSplat.makeFullSplatPlane( 0, rejected ) );
+    SW_EXPECT_FALSE( noSplat.tryMakeFullSplatPlane( 0, rejected ) );
 }
 
 /**

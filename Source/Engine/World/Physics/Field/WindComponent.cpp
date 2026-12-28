@@ -37,7 +37,7 @@ namespace sw
         return float3{ _direction._x * speed, 0.0f, _direction._y * speed };
     }
 
-    bool WindComponent::findWind( const GameObjectManager& manager, WindSettings& outSettings )
+    bool WindComponent::tryGetWind( const GameObjectManager& manager, WindSettings& outSettings )
     {
         outSettings = WindSettings{};
         // 바람은 씬에 하나다(씬 전체의 풀 · 천 바람) — 켜진 것이 둘이면 오류로 쓰지 않는다(등록 순서로 고르지 않는다).

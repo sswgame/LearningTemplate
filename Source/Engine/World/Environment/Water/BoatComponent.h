@@ -43,7 +43,7 @@ namespace sw
      * @class BoatComponent
      * @brief 같은 오브젝트의 동적 강체(선체)에 키 · 추진 · 방향별 물 저항을 줍니다. 뜨기와 파도 피칭 · 롤링은 같은 오브젝트의 `BuoyancyComponent`(폰툰 여럿)가 맡습니다.
      * @details 새 물리 없이 조합한다(언리얼 Water 플러그인 예제 배 · 유니티 부력 + 힘 스크립트의 자리). 물리 고정 스텝마다(`onPrePhysicsStep`):
-     *          - 물 저항: 물에 대한 상대 속도(바디 속도 − 물 흐름 `WaterBodyComponent::computeFlowVelocity`)를 선체 축(옆 · 위 · 앞)으로 나눠 축마다 다른 계수를 곱한다
+     *          - 물 저항: 물에 대한 상대 속도(바디 속도 − 물 흐름 `WaterBodyComponent::tryComputeFlowVelocity`)를 선체 축(옆 · 위 · 앞)으로 나눠 축마다 다른 계수를 곱한다
      *            — 앞은 작고 옆은 크다(용골). 잠긴 비율을 곱하고, 흐르는 물에서는 흐름을 탄다(해류에 밀린다).
      *          - 키: 조타 각(`_rudder × _maxRudderAngle`)과 물에 대한 앞 속도에 비례한 옆 힘을 선미의 키 자리에 준다 — 속도가 없으면 돌지 않고, 뒤로 가면 반대로 돈다.
      *            위 축 회전 저항(`_yawDrag`)이 선회를 멈춘다(선회 반경 = 속도 / 회전 속도).
@@ -91,7 +91,7 @@ namespace sw
         /** @brief 접은 돛의 비율(0 = 다 편다, 1 = 모두 접는다). 폭풍에 기울기를 줄입니다. */
         void    setSailReef( float32 reef );
         float32 getSailReef() const { return _sailReef; }
-        /** @brief 겉보기 바람 각 @p sailAngle(`computeSailAngle`)에서 활대를 @p trim 만큼 푼 돛의 효율 배율(0..1)입니다. 알맞은 각에서 45 도 어긋나면 0 입니다. */
+        /** @brief 겉보기 바람 각 @p sailAngle(`tryComputeSailAngle`)에서 활대를 @p trim 만큼 푼 돛의 효율 배율(0..1)입니다. 알맞은 각에서 45 도 어긋나면 0 입니다. */
         static float32 computeTrimEfficiency( float32 sailAngle, float32 trim );
 
         void setEngineThrust( float32 thrust ) { _engineThrust = thrust; }
@@ -112,7 +112,7 @@ namespace sw
          * @brief 겉보기 바람 @p apparentWind(수평 성분만 본다)이 선수 @p boatForward 와 이루는 각(0..π)입니다. 0 이면 바람이 뒤에서 앞으로 분다(순풍), π 면 정면이다(역풍).
          * @return 바람이 없으면 false 입니다.
          */
-        [[nodiscard]] static bool computeSailAngle( const float3& boatForward, const float3& apparentWind, float32& outAngle );
+        [[nodiscard]] static bool tryComputeSailAngle( const float3& boatForward, const float3& apparentWind, float32& outAngle );
         /** @brief 돛의 앞 힘(N) = ½ρ × 겉보기 풍속² × 돛 넓이 × 효율입니다. */
         static float32 computeSailForce( float32 sailArea, float32 apparentWindSpeed, float32 efficiency );
 

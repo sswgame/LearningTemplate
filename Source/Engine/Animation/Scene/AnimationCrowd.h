@@ -6,7 +6,7 @@
  *          묶음은 스킨 원본 메시와 스킨 칸(`AnimationSkinAllocation`) 하나를 가지고, 멤버는 그 칸을 그려 한 결과 구간, 한 팔레트가 됩니다(배치는 같은 메시의 모든 캐릭터와 하나다).
  *          반복 클립 둘 사이를 섞는 중인 유닛은 섞기 묶음(언리얼 Animation Sharing 의 블렌드 액터)을 나눈다 — 같은 출발 묶음에서 같은 프레임에 같은 전이를
  *          시작한 유닛들이 한 묶음이다(`joinBlendBucket`). 레이어, 시퀀서 덮어쓰기, 반복하지 않는 클립처럼 나눌 수 없는 프레임의 유닛은 원본을 자기 칸으로
- *          혼자 평가합니다. LOD 가 아주 멀다고 판단한 유닛은 정점 애니메이션(VAT) 메시로 넘어가 CPU 포즈도 GPU 스키닝도 없습니다(`findVertexAnimationMesh`).
+ *          혼자 평가합니다. LOD 가 아주 멀다고 판단한 유닛은 정점 애니메이션(VAT) 메시로 넘어가 CPU 포즈도 GPU 스키닝도 없습니다(`getOrCreateVertexAnimationMesh`).
  */
 #pragma once
 #include "Core/Base/Duration.h"
@@ -276,8 +276,8 @@ namespace sw
          * @param skinningMethod 유닛의 스키닝 방식입니다. VAT 는 선형으로 굽으므로 `DualQuaternion` 이면 늘 nullptr 이다(넘어가면 관절 모양이 바뀐다).
          * @param meshPath 스킨 원본의 메시 경로(`.mesh`)입니다. 쿠킹본 이름을 만드는 데 씁니다. 비었으면 베이크만 합니다.
          */
-        shared_ptr<Mesh> findVertexAnimationMesh( const shared_ptr<Mesh>& sourceMesh, const shared_ptr<const Skeleton>& skeleton, const shared_ptr<const AnimationClip>& clip,
-                                                  bool bAnchorRootMotion, SkinningMethod skinningMethod, string_view meshPath );
+        shared_ptr<Mesh> getOrCreateVertexAnimationMesh( const shared_ptr<Mesh>& sourceMesh, const shared_ptr<const Skeleton>& skeleton, const shared_ptr<const AnimationClip>& clip,
+                                                         bool bAnchorRootMotion, SkinningMethod skinningMethod, string_view meshPath );
 
         /** @brief 군중 시계(초)입니다. 셰이더로는 접어 보낸다(`getShaderClock`). */
         float64 getClock() const { return _clock; }

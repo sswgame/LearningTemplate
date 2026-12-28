@@ -110,7 +110,7 @@ SW_TEST_CASE( ScenePersistentObjectsTest, MarkedObjectStaysWhenItsCellUnloads )
     // 다시 오른 셀이 같은 씬 오브젝트를 또 세우지 않는다.
     Util::streamAround( *pScene, float3{ 2.0f, 0.0f, 5.0f } );
     vector<GameObject*> musicList;
-    pScene->getObjectManager()->findGameObjectsByBaseName( "Music", musicList );
+    pScene->getObjectManager()->collectGameObjectsByBaseName( "Music", musicList );
     SW_EXPECT_EQUAL( size_t{ 1 }, musicList.size() );
     sceneManager.setScenePlaying( false );
 }

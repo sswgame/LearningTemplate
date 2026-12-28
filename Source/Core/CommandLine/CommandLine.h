@@ -212,7 +212,7 @@ namespace sw
     };
 
     // ------------------------------------------------------------------------------
-    // 2) CommandLine — initialize(등록) → parse → getArgument
+    // 2) CommandLine — initialize(등록) → parse → tryGetArgument
     // ------------------------------------------------------------------------------
     /**
      * @class CommandLine
@@ -354,7 +354,7 @@ namespace sw
          * @return 키가 있고 타입 변환에 성공하면 true. 정수 값이 @p T 의 범위 밖이면 false 이고 @p outValue 는 그대로다
          */
         template <typename T>
-        bool getArgument( string_view key, T& outValue ) const;
+        bool tryGetArgument( string_view key, T& outValue ) const;
 
         /**
          * @brief 미리 정의된 열거값으로 파싱된 인자 값을 빠르게 찾습니다.
@@ -364,10 +364,10 @@ namespace sw
          * @return 키가 있고 타입 변환에 성공하면 true
          */
         template <typename T>
-        bool getArgument( CommandLineArgument argument, T& outValue ) const;
+        bool tryGetArgument( CommandLineArgument argument, T& outValue ) const;
 
         /** @brief 글 인자 @p argument 를 읽어 @p outValue 에 둡니다. 적지 않았거나 빈 글(`-key=`)이면 false 다 — 빈 경로 · 이름을 "주지 않음" 으로 치는 읽기 하나. */
-        [[nodiscard]] bool readText( CommandLineArgument argument, string& outValue ) const { return getArgument( argument, outValue ) && outValue.empty() == false; }
+        [[nodiscard]] bool readText( CommandLineArgument argument, string& outValue ) const { return tryGetArgument( argument, outValue ) && outValue.empty() == false; }
 
         /** @brief 글 인자 @p argument 가 비지 않게 적혔으면 true 입니다(`readText` 의 값을 버리는 판). */
         [[nodiscard]] bool isTextGiven( CommandLineArgument argument ) const
@@ -383,19 +383,19 @@ namespace sw
         template <typename TKey, typename T>
         void overrideIfGiven( const TKey& key, T& inoutValue ) const
         {
-            (void)getArgument( key, inoutValue ); // 안 적었으면 false 이고 값은 그대로다
+            (void)tryGetArgument( key, inoutValue ); // 안 적었으면 false 이고 값은 그대로다
         }
 
         /** @brief 철자 @p key 로 찾는 `isFlagGiven` 입니다(`addArgument` 로 더한 인자, 언리얼 `FParse::Param`). */
         [[nodiscard]] bool isFlagGiven( string_view key ) const
         {
             bool bGiven = false;
-            return getArgument( key, bGiven ) && bGiven;
+            return tryGetArgument( key, bGiven ) && bGiven;
         }
 
         /**
          * @brief 그 인자가 커맨드라인에 실제로 적혔는지 반환합니다.
-         * @details `getArgument` 로는 알 수 없습니다. 기본값이 있는 인자는 적지 않아도 true 를 반환하기 때문입니다. "설정 파일
+         * @details `tryGetArgument` 로는 알 수 없습니다. 기본값이 있는 인자는 적지 않아도 true 를 반환하기 때문입니다. "설정 파일
          *          기본값보다 커맨드라인이 우선" 같은 판단에는 이 함수가 필요합니다(안 그러면 `EngineConfig` 의 백엔드 기본값이
          *          `-gv_rhiBackend` 를 조용히 덮어씁니다).
          */
@@ -408,20 +408,20 @@ namespace sw
         [[nodiscard]] bool isFlagGiven( CommandLineArgument argument ) const
         {
             bool bGiven = false;
-            return getArgument( argument, bGiven ) && bGiven;
+            return tryGetArgument( argument, bGiven ) && bGiven;
         }
 
         // 층이 선언한 인자(`CommandLineOption`)로 읽는 짝입니다 — 철자로 찾는다. 이 구성이 등록하지 않은 인자(배포의 개발 인자)는 "주지 않음" 이다.
 
-        /** @brief 층이 선언한 인자 @p option 의 값을 읽습니다(`getArgument( string_view, T& )` 와 같다). */
+        /** @brief 층이 선언한 인자 @p option 의 값을 읽습니다(`tryGetArgument( string_view, T& )` 와 같다). */
         template <typename T>
-        bool getArgument( const CommandLineOption& option, T& outValue ) const
+        bool tryGetArgument( const CommandLineOption& option, T& outValue ) const
         {
-            return getArgument( string_view{ option._pSpelling }, outValue );
+            return tryGetArgument( string_view{ option._pSpelling }, outValue );
         }
 
         /** @brief 글 인자 @p option 을 읽어 @p outValue 에 둡니다. 적지 않았거나 빈 글이면 false 다. */
-        [[nodiscard]] bool readText( const CommandLineOption& option, string& outValue ) const { return getArgument( option, outValue ) && outValue.empty() == false; }
+        [[nodiscard]] bool readText( const CommandLineOption& option, string& outValue ) const { return tryGetArgument( option, outValue ) && outValue.empty() == false; }
 
         /** @brief 글 인자 @p option 이 비지 않게 적혔으면 true 입니다. */
         [[nodiscard]] bool isTextGiven( const CommandLineOption& option ) const
@@ -456,7 +456,7 @@ namespace sw
          * @tparam T 저장 타입. 값을 반드시 적어야 하는지도 이것으로 정해집니다. `bool` 이면 `-key` 만 적을 수 있고(그때
          *         true), 나머지는 `-key=value` 를 요구합니다(`ArgumentRecord::isFlagArgument`).
          * @param aliases 이 인자를 부르는 이름들. 하나라도 이미 쓰이고 있으면 아무것도 넣지 않습니다.
-         * @param valueSample 저장 타입을 정하는 견본 값(값 자체는 쓰이지 않는다 — 주지 않은 인자는 `getArgument` 가 false). 목록 타입이면 되풀이한 값을 모은다.
+         * @param valueSample 저장 타입을 정하는 견본 값(값 자체는 쓰이지 않는다 — 주지 않은 인자는 `tryGetArgument` 가 false). 목록 타입이면 되풀이한 값을 모은다.
          * @param valueForm 값을 다음 인자로도 받는지입니다. bool 인자는 다음 인자를 값으로 가져가지 않는다.
          * @return 넣었으면 true 이고 그 항목은 `_arguments` 의 끝이다
          */
@@ -471,11 +471,11 @@ namespace sw
          *          값은 파싱 시점에 갈 곳이 없습니다. 버리는 대신 여기에 남겨 두고, 모듈이 나중에 등록할 때
          *          `GlobalVariableManager` 가 꺼내 씁니다.
          */
-        [[nodiscard]] bool findPendingGlobalValue( string_view name, string& outValue ) const;
+        [[nodiscard]] bool tryGetPendingGlobalValue( string_view name, string& outValue ) const;
 
         /**
          * @brief 그 전역 변수를 명령줄이 실제로 줬는지 반환합니다.
-         * @details 등록된 변수(Engine 전역 변수)와 보류된 변수(모듈 것)를 둘 다 묻는다. `findPendingGlobalValue` 는 보류표만 보므로
+         * @details 등록된 변수(Engine 전역 변수)와 보류된 변수(모듈 것)를 둘 다 묻는다. `tryGetPendingGlobalValue` 는 보류표만 보므로
          *          Engine 변수를 놓친다 — "명령줄 값이 저장된 값을 이긴다" 같은 판단은 이 함수로 한다.
          */
         bool isGlobalVariableProvided( string_view name ) const;
@@ -646,7 +646,7 @@ namespace sw
     }
 
     template <typename T>
-    bool CommandLine::getArgument( string_view key, T& outValue ) const
+    bool CommandLine::tryGetArgument( string_view key, T& outValue ) const
     {
         const ArgumentRecord* pArgument = findArgument( key );
         if ( pArgument == nullptr )
@@ -656,7 +656,7 @@ namespace sw
     }
 
     template <typename T>
-    bool CommandLine::getArgument( const CommandLineArgument argument, T& outValue ) const
+    bool CommandLine::tryGetArgument( const CommandLineArgument argument, T& outValue ) const
     {
         const ArgumentRecord* pArgument = findArgument( argument );
         if ( pArgument == nullptr )

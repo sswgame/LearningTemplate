@@ -215,7 +215,7 @@ namespace sw
             [[nodiscard]] static expected<bool, string> readCommandLineArgument( const CommandLine& commandLine, GlobalVariableInfo& info )
             {
                 T value{};
-                if ( commandLine.getArgument( info._name, value ) == false )
+                if ( commandLine.tryGetArgument( info._name, value ) == false )
                     return false;
                 if ( isOutOfRange( info, value ) )
                 {
@@ -307,7 +307,7 @@ namespace sw
             [[nodiscard]] static expected<bool, string> readCommandLineArgument( const CommandLine& commandLine, GlobalVariableInfo& info )
             {
                 string value;
-                if ( commandLine.getArgument( info._name, value ) == false )
+                if ( commandLine.tryGetArgument( info._name, value ) == false )
                     return false;
                 static_cast<GlobalString*>( info._pData )->set( value );
                 StringUtil::wipeSecret( value ); // 명령줄에서 꺼낸 사본이다 — 비밀 변수(`GlobalVariableSecretOps`)도 이 길을 쓴다
@@ -427,7 +427,7 @@ namespace sw
                 // 이름은 파서가 있으면 바로 적용하고, 아직 없으면 `applyPendingEnumText` 까지 받아 둔다. 숫자는 적용하지 않고 같은 길로 보내
                 // `setValueFromCommandLine` 이 거절 이유와 함께 알린다(명령줄은 열거자 이름만 받는다).
                 string text;
-                if ( commandLine.getArgument( info._name, text ) == false || text.empty() )
+                if ( commandLine.tryGetArgument( info._name, text ) == false || text.empty() )
                     return false;
                 int32 number{ 0 };
                 if ( StringUtil::parseInt( text, number ) == false && parseValue( info, text ) )
@@ -815,7 +815,7 @@ namespace sw
         if ( pCommandLine == nullptr )
             return true;
         string pendingValue;
-        if ( pCommandLine->findPendingGlobalValue( stringName, pendingValue ) == false )
+        if ( pCommandLine->tryGetPendingGlobalValue( stringName, pendingValue ) == false )
             return true;
         // 타입에 맞지 않는 값은 경고한다. 값을 빠뜨린 `-gv_editorPanelDump`(보류표에 "true")가 int 변수에서 조용히 실패하지 않게.
         // 변경 알림은 setValueFromCommandLine 이 부른다.

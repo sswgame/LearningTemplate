@@ -162,7 +162,7 @@ SW_TEST_CASE( WaterTest, LakeQueriesAndUnderwater )
     SW_EXPECT_TRUE( pWater->containsPosition( 19.0f, -1.0f ) );
     SW_EXPECT_FALSE( pWater->containsPosition( 21.0f, -1.0f ) );
     float32 height{ 0.0f };
-    SW_REQUIRE_TRUE( pWater->computeSurfaceHeight( 12.0f, -4.0f, height ) );
+    SW_REQUIRE_TRUE( pWater->tryComputeSurfaceHeight( 12.0f, -4.0f, height ) );
     float4 waves[WaterWaveMath::kMaxWaveCount];
     pWater->getWaveVectors( waves );
     SW_EXPECT_NEAR( 3.0f + WaterWaveMath::computeSurfaceHeight( float2{ 12.0f, -4.0f }, 1.5f, WaterTestUtil::kGravity, waves ), height, 1.0e-5f );
@@ -172,11 +172,11 @@ SW_TEST_CASE( WaterTest, LakeQueriesAndUnderwater )
     SW_EXPECT_NEAR( height - 1.0f, depth, 1.0e-5f );
     SW_EXPECT_FALSE( pWater->isUnderwater( float3{ 12.0f, 4.0f, -4.0f }, depth ) );
     FogSettings fog;
-    SW_EXPECT_TRUE( WaterBodyComponent::findUnderwaterFog( manager, float3{ 12.0f, 1.0f, -4.0f }, fog ) );
+    SW_EXPECT_TRUE( WaterBodyComponent::tryGetUnderwaterFog( manager, float3{ 12.0f, 1.0f, -4.0f }, fog ) );
     SW_EXPECT_NEAR( 0.0331f, fog._color._y, 1.0e-4f ); // 적은 sRGB 0.2 가 선형으로 풀려 안개 패스로 간다
     SW_EXPECT_NEAR( 0.0f, fog._heightFalloff, 1.0e-6f );
     SW_EXPECT_TRUE( fog._bUnderwater );
-    SW_EXPECT_FALSE( WaterBodyComponent::findUnderwaterFog( manager, float3{ 50.0f, 1.0f, -4.0f }, fog ) );
+    SW_EXPECT_FALSE( WaterBodyComponent::tryGetUnderwaterFog( manager, float3{ 50.0f, 1.0f, -4.0f }, fog ) );
     SW_EXPECT_TRUE( WaterBodyComponent::findWaterAt( manager, 12.0f, -4.0f ) == pWater );
 }
 
@@ -258,11 +258,11 @@ SW_TEST_CASE( WaterTest, RiverFollowsItsPath )
     SW_EXPECT_TRUE( WaterTestUtil::hasSurface( *pWater ) );
 
     float32 height{ 0.0f };
-    SW_REQUIRE_TRUE( pWater->computeSurfaceHeight( 10.0f, 1.5f, height ) );
+    SW_REQUIRE_TRUE( pWater->tryComputeSurfaceHeight( 10.0f, 1.5f, height ) );
     SW_EXPECT_NEAR( 3.0f, height, 1.0e-5f );
-    SW_REQUIRE_TRUE( pWater->computeSurfaceHeight( 21.0f, 10.0f, height ) );
+    SW_REQUIRE_TRUE( pWater->tryComputeSurfaceHeight( 21.0f, 10.0f, height ) );
     SW_EXPECT_NEAR( 1.0f, height, 1.0e-5f );
-    SW_EXPECT_FALSE( pWater->computeSurfaceHeight( 10.0f, 3.0f, height ) ); // 반폭 2 밖
+    SW_EXPECT_FALSE( pWater->tryComputeSurfaceHeight( 10.0f, 3.0f, height ) ); // 반폭 2 밖
     SW_EXPECT_FALSE( pWater->containsPosition( 10.0f, 10.0f ) );
 }
 
@@ -297,26 +297,26 @@ SW_TEST_CASE( WaterTest, FlowFollowsRiverPathAndLakeDirection )
     pLake->rebuildSurface();
 
     float3 flow{};
-    SW_REQUIRE_TRUE( pRiver->computeFlowVelocity( 10.0f, 1.0f, flow ) );
+    SW_REQUIRE_TRUE( pRiver->tryComputeFlowVelocity( 10.0f, 1.0f, flow ) );
     SW_EXPECT_NEAR( 1.5f, flow._x, 1.0e-5f );
     SW_EXPECT_NEAR( 0.0f, flow._z, 1.0e-5f );
-    SW_REQUIRE_TRUE( pRiver->computeFlowVelocity( 21.0f, 12.0f, flow ) );
+    SW_REQUIRE_TRUE( pRiver->tryComputeFlowVelocity( 21.0f, 12.0f, flow ) );
     SW_EXPECT_NEAR( 0.0f, flow._x, 1.0e-5f );
     SW_EXPECT_NEAR( 1.5f, flow._z, 1.0e-5f );
     // 꺾인 점 바깥은 두 구간이 같은 거리다 — 평균 방향이라야 상류 방향(+x)만 남아 물체가 강 밖으로 밀리지 않는다.
-    SW_REQUIRE_TRUE( pRiver->computeFlowVelocity( 20.5f, -0.5f, flow ) );
+    SW_REQUIRE_TRUE( pRiver->tryComputeFlowVelocity( 20.5f, -0.5f, flow ) );
     SW_EXPECT_NEAR( 1.5f * 0.7071068f, flow._x, 1.0e-4f );
     SW_EXPECT_NEAR( 1.5f * 0.7071068f, flow._z, 1.0e-4f );
-    SW_EXPECT_FALSE( pRiver->computeFlowVelocity( 10.0f, 10.0f, flow ) );
+    SW_EXPECT_FALSE( pRiver->tryComputeFlowVelocity( 10.0f, 10.0f, flow ) );
     // 띠는 양 끝에서 끝난다 — 끝 너머는 물이 아니다(폭포 아래 웅덩이를 위쪽 강이 덮지 않는다).
-    SW_EXPECT_FALSE( pRiver->computeFlowVelocity( -0.5f, 0.0f, flow ) );
-    SW_EXPECT_FALSE( pRiver->computeFlowVelocity( 20.0f, 20.5f, flow ) );
+    SW_EXPECT_FALSE( pRiver->tryComputeFlowVelocity( -0.5f, 0.0f, flow ) );
+    SW_EXPECT_FALSE( pRiver->tryComputeFlowVelocity( 20.0f, 20.5f, flow ) );
 
-    SW_REQUIRE_TRUE( pLake->computeFlowVelocity( 102.0f, 3.0f, flow ) );
+    SW_REQUIRE_TRUE( pLake->tryComputeFlowVelocity( 102.0f, 3.0f, flow ) );
     SW_EXPECT_NEAR( 0.0f, flow._x, 1.0e-5f );
     SW_EXPECT_NEAR( 0.0f, flow._y, 1.0e-5f );
     SW_EXPECT_NEAR( 2.0f, flow._z, 1.0e-5f );
-    SW_EXPECT_FALSE( pLake->computeFlowVelocity( 120.0f, 0.0f, flow ) );
+    SW_EXPECT_FALSE( pLake->tryComputeFlowVelocity( 120.0f, 0.0f, flow ) );
 }
 
 /**
@@ -349,11 +349,11 @@ SW_TEST_CASE( WaterTest, WaveAmplitudeScaleReachesShaderValuesAndQueries )
     }
     expectedArray[0] = GerstnerWave{ Radians::fromRadians( 0.3f ), 10.0f, 0.6f, 0.4f }.toVector();
     float32 height{ 0.0f };
-    SW_REQUIRE_TRUE( pWater->computeSurfaceHeight( 3.0f, -2.0f, height ) );
+    SW_REQUIRE_TRUE( pWater->tryComputeSurfaceHeight( 3.0f, -2.0f, height ) );
     SW_EXPECT_NEAR( WaterWaveMath::computeSurfaceHeight( float2{ 3.0f, -2.0f }, 0.7f, WaterTestUtil::kGravity, expectedArray ), height, 1.0e-5f );
 
     pWater->setWaveAmplitudeScale( -1.0f );
-    SW_REQUIRE_TRUE( pWater->computeSurfaceHeight( 3.0f, -2.0f, height ) );
+    SW_REQUIRE_TRUE( pWater->tryComputeSurfaceHeight( 3.0f, -2.0f, height ) );
     SW_EXPECT_NEAR( 0.0f, height, 1.0e-6f );
 }
 
@@ -377,11 +377,11 @@ SW_TEST_CASE( WaterTest, SetFlowReachesShaderValuesImmediately )
     string              before;
     string              afterSetFlow;
     string              afterFullWrite;
-    SW_REQUIRE_TRUE( instance->getParameter( name, before ) );
+    SW_REQUIRE_TRUE( instance->tryGetParameter( name, before ) );
     pWater->setFlow( 2.0f, 0.5f * MathUtil::kPi );
-    SW_REQUIRE_TRUE( instance->getParameter( name, afterSetFlow ) );
+    SW_REQUIRE_TRUE( instance->tryGetParameter( name, afterSetFlow ) );
     pWater->setWaveTime( pWater->getWaveTime() ); // 모든 값을 다시 싣는 길
-    SW_REQUIRE_TRUE( instance->getParameter( name, afterFullWrite ) );
+    SW_REQUIRE_TRUE( instance->tryGetParameter( name, afterFullWrite ) );
     SW_EXPECT_TRUE( before != afterSetFlow );
     SW_EXPECT_TRUE( afterFullWrite == afterSetFlow );
 }
@@ -406,16 +406,16 @@ SW_TEST_CASE( WaterTest, ShoreCirclesReachShaderValues )
     string              placed;
     string              shifted;
     string              cleared;
-    SW_REQUIRE_TRUE( instance->getParameter( name, empty ) );
+    SW_REQUIRE_TRUE( instance->tryGetParameter( name, empty ) );
     pWater->setShoreCircle( {
         float4{ -30.0f, 0.0f, 14.0f, 0.5f }
     } );
     SW_EXPECT_TRUE( test::ReflectedFieldRead::read<uint32>( *pWater, "_shoreCircleCount" ) == 1 );
-    SW_REQUIRE_TRUE( instance->getParameter( name, placed ) );
+    SW_REQUIRE_TRUE( instance->tryGetParameter( name, placed ) );
     pWater->onWorldOriginShifted( float3{ 100.0f, 0.0f, 0.0f } );
-    SW_REQUIRE_TRUE( instance->getParameter( name, shifted ) );
+    SW_REQUIRE_TRUE( instance->tryGetParameter( name, shifted ) );
     pWater->setShoreCircle( {} );
-    SW_REQUIRE_TRUE( instance->getParameter( name, cleared ) );
+    SW_REQUIRE_TRUE( instance->tryGetParameter( name, cleared ) );
     SW_EXPECT_TRUE( placed != empty );
     SW_EXPECT_TRUE( shifted != placed );
     SW_EXPECT_TRUE( cleared == empty );
@@ -439,14 +439,14 @@ SW_TEST_CASE( WaterTest, IndexedLookupMatchesEachLake )
         SW_REQUIRE_TRUE( WaterBodyComponent::findSurfaceAt( manager, float3{ x, 0.0f, z }, height, flow ) == waterList[index] );
         float32 expectedHeight{ 0.0f };
         float3  expectedFlow{};
-        SW_REQUIRE_TRUE( waterList[index]->computeSurfaceHeight( x, z, expectedHeight ) );
-        SW_REQUIRE_TRUE( waterList[index]->computeFlowVelocity( x, z, expectedFlow ) );
+        SW_REQUIRE_TRUE( waterList[index]->tryComputeSurfaceHeight( x, z, expectedHeight ) );
+        SW_REQUIRE_TRUE( waterList[index]->tryComputeFlowVelocity( x, z, expectedFlow ) );
         SW_EXPECT_NEAR( expectedHeight, height, 1.0e-6f );
         SW_EXPECT_NEAR( 0.0f, ( expectedFlow - flow ).getLength(), 1.0e-6f );
     }
     SW_EXPECT_TRUE( WaterBodyComponent::findWaterAt( manager, 10.0f, 10.0f ) == nullptr ); // 호수 사이
     FogSettings fog;
-    SW_EXPECT_TRUE( WaterBodyComponent::findUnderwaterFog( manager, float3{ 40.0f, 0.0f, 40.0f }, fog ) );
+    SW_EXPECT_TRUE( WaterBodyComponent::tryGetUnderwaterFog( manager, float3{ 40.0f, 0.0f, 40.0f }, fog ) );
 
     // 꺼진 물은 질의에 들지 않는다(꺼진 액터처럼 판정에서 빠진다).
     waterList[4]->getOwner().setActive( false );

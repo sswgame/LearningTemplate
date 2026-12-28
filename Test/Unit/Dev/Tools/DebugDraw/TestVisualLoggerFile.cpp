@@ -14,7 +14,7 @@ using namespace sw;
 
 /**
  * @brief [VisualLoggerFileTest] 기록 프레임이 줄거나 파일의 다음 프레임을 넘으면 거절하고 지금 기록을 그대로 둔다. 순서가 맞으면 읽는다
- * @details 변이: 읽기가 순서를 보지 않으면 `collect` 의 lower_bound 가 정렬되지 않은 범위를 받아 기록을 빠뜨리고, `findFrameRange` 가 앞뒤 프레임을 거꾸로 낸다.
+ * @details 변이: 읽기가 순서를 보지 않으면 `collect` 의 lower_bound 가 정렬되지 않은 범위를 받아 기록을 빠뜨리고, `tryGetFrameRange` 가 앞뒤 프레임을 거꾸로 낸다.
  */
 SW_TEST_CASE( VisualLoggerFileTest, OutOfOrderFramesAreRefused )
 {
@@ -33,7 +33,7 @@ SW_TEST_CASE( VisualLoggerFileTest, OutOfOrderFramesAreRefused )
     SW_REQUIRE_TRUE( logger.loadFromFile( writeLog( "ordered.vlog.json", 5, 2, 4 ) ) );
     uint64 firstFrame = 0;
     uint64 lastFrame  = 0;
-    SW_REQUIRE_TRUE( logger.findFrameRange( firstFrame, lastFrame ) );
+    SW_REQUIRE_TRUE( logger.tryGetFrameRange( firstFrame, lastFrame ) );
     SW_EXPECT_EQUAL( uint64( 2 ), firstFrame );
     SW_EXPECT_EQUAL( uint64( 4 ), lastFrame );
 
@@ -41,7 +41,7 @@ SW_TEST_CASE( VisualLoggerFileTest, OutOfOrderFramesAreRefused )
     SW_EXPECT_FALSE( logger.loadFromFile( writeLog( "reversed.vlog.json", 5, 4, 2 ) ) );
     SW_EXPECT_FALSE( logger.loadFromFile( writeLog( "ahead.vlog.json", 3, 2, 4 ) ) ); // 다음에 적을 프레임보다 뒤다
     SW_EXPECT_EQUAL( size_t( 2 ), logger.getEntryCount() );
-    SW_REQUIRE_TRUE( logger.findFrameRange( firstFrame, lastFrame ) );
+    SW_REQUIRE_TRUE( logger.tryGetFrameRange( firstFrame, lastFrame ) );
     SW_EXPECT_EQUAL( uint64( 2 ), firstFrame );
 }
 

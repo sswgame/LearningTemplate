@@ -70,7 +70,7 @@ namespace sw
         return gradient;
     }
 
-    bool SkyComponent::findSky( const GameObjectManager& manager, SkyGradient& outGradient )
+    bool SkyComponent::tryGetSky( const GameObjectManager& manager, SkyGradient& outGradient )
     {
         outGradient = SkyGradient{};
         // 하늘은 씬에 하나다(언리얼 Sky Atmosphere 와 같다) — 켜진 것이 둘이면 오류로 쓰지 않는다(등록 순서로 고르지 않는다).

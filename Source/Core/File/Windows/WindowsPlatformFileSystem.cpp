@@ -170,7 +170,7 @@ namespace sw
 
             static HANDLE toHandle( const int64 handle ) { return reinterpret_cast<HANDLE>( static_cast<intptr_t>( handle ) ); }
 
-            /** @brief 연 핸들 @p handle 의 실제 자리입니다(확장 경로 접두는 `toUTF8` 이 뗀다 — `makeCanonical` 과 같은 꼴이라 둘을 견줄 수 있다). */
+            /** @brief 연 핸들 @p handle 의 실제 자리입니다(확장 경로 접두는 `toUTF8` 이 뗀다 — `tryMakeCanonical` 과 같은 꼴이라 둘을 견줄 수 있다). */
             static bool queryHandlePath( const HANDLE handle, string& outResult )
             {
                 return queryPath( [handle]( wchar_t* pBuffer, const DWORD capacity )
@@ -543,7 +543,7 @@ namespace sw
         return WindowsPlatformFileSystemInternal::toTicks( fileTime );
     }
 
-    bool PlatformFileSystem::makeAbsolute( string_view path, string& outResult )
+    bool PlatformFileSystem::tryMakeAbsolute( string_view path, string& outResult )
     {
         const wstring wide = WindowsPlatformFileSystemInternal::toWide( path );
         if ( wide.empty() )
@@ -553,7 +553,7 @@ namespace sw
                                                              outResult );
     }
 
-    bool PlatformFileSystem::makeCanonical( string_view path, string& outResult )
+    bool PlatformFileSystem::tryMakeCanonical( string_view path, string& outResult )
     {
         const wstring wide = WindowsPlatformFileSystemInternal::toWide( path );
         if ( wide.empty() )
@@ -563,7 +563,7 @@ namespace sw
         return handle.isValid() && WindowsPlatformFileSystemInternal::queryHandlePath( handle.get(), outResult );
     }
 
-    bool PlatformFileSystem::getCurrentFolder( string& outResult )
+    bool PlatformFileSystem::tryGetCurrentFolder( string& outResult )
     {
         return WindowsPlatformFileSystemInternal::queryPath( []( wchar_t* pBuffer, const DWORD capacity )
         { return GetCurrentDirectoryW( capacity, pBuffer ); }, outResult );
@@ -575,7 +575,7 @@ namespace sw
         return wide.empty() == false && SetCurrentDirectoryW( wide.c_str() ) != FALSE;
     }
 
-    bool PlatformFileSystem::getExecutablePath( string& outResult )
+    bool PlatformFileSystem::tryGetExecutablePath( string& outResult )
     {
         // 잘린 경로를 쓰면 exe 위치를 기준으로 찾는 모듈 DLL · RHI 백엔드 · 셰이더가 모두 "없다" 가 되고 원인은 남지 않는다(`tryGetModuleFilePath` 가 다 담길 때까지 읽는다).
         wstring buffer;
@@ -585,7 +585,7 @@ namespace sw
         return true;
     }
 
-    bool PlatformFileSystem::getTempFolder( string& outResult )
+    bool PlatformFileSystem::tryGetTempFolder( string& outResult )
     {
         return WindowsPlatformFileSystemInternal::queryPath( []( wchar_t* pBuffer, const DWORD capacity )
         { return GetTempPathW( capacity, pBuffer ); }, outResult );

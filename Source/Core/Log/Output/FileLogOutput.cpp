@@ -187,7 +187,7 @@ namespace sw
         return string( filePath.str() );
     }
 
-    string FileLogOutput::getCurrentLogFilePath()
+    string FileLogOutput::getCurrentLogFilePath() const
     {
         ScopedLock<mutex> lock{ _mutex };
         if ( _pFile == nullptr )

@@ -96,7 +96,7 @@ namespace sw
 
     private:
         /** @brief 슬롯 하나의 누르기 · 떼기 이벤트를 만듭니다. 이벤트로 만들 수 없는 슬롯이면 false 입니다. */
-        [[nodiscard]] bool makeSlotEvent( uint32 frameIndex, const InputKey& slot, bool bDown, RawInputEvent& outEvent ) const;
+        [[nodiscard]] bool tryMakeSlotEvent( uint32 frameIndex, const InputKey& slot, bool bDown, RawInputEvent& outEvent ) const;
         /** @brief 이벤트를 프레임 순서 자리에 넣고 그 위치를 돌려줍니다. */
         size_t insertEvent( uint32 frameIndex, const RawInputEvent& rawEvent );
         /** @brief 구간의 끝 @p endIndex 를 낼 때, 같은 키 · 버튼 · 축을 쥔 다른 구간이 아직 끝나지 않았는지입니다. 그러면 이 끝을 내지 않습니다. */

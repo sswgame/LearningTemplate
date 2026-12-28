@@ -26,7 +26,7 @@ namespace sw
         _recentHashes.claim( eventCount ) = hash;
     }
 
-    bool FractureNetworkSync::findStateHash( uint32 eventCount, uint64& outHash ) const
+    bool FractureNetworkSync::tryGetStateHash( uint32 eventCount, uint64& outHash ) const
     {
         const uint64* pHash = _recentHashes.find( eventCount );
         if ( pHash == nullptr )

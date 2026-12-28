@@ -74,7 +74,7 @@ namespace sw
                 static constexpr char kLabel[] = "sw.net.connect-proof.v2";
                 uint8                 proofKeys[NetSecurityConstant::kAEADKeySize]{};
                 uint8                 infos[sizeof( kLabel ) + NetPacketSealer::kMaxProofAadSize]{};
-                bool                  bComputed = NetSessionKeys::computeProofKey( provider, secret, proofKeys );
+                bool                  bComputed = NetSessionKeys::tryComputeProofKey( provider, secret, proofKeys );
                 if ( bComputed )
                 {
                     Memory::copy( infos, kLabel, sizeof( kLabel ) );
@@ -161,7 +161,7 @@ namespace sw
         uint8      sharedArray[NetSecurityConstant::kX25519KeySize]{};
         const bool bKeys = provider.tryMakeX25519KeyPair( outSecurity._keyPair ) &&
                            provider.tryComputeX25519SharedSecret( outSecurity._keyPair._privateKeys, pClientPublicKey, sharedArray ) &&
-                           NetSessionKeys::computeSessionKeys( provider, sharedArray, pSecret, clientSalt, serverSalt, protocolID, outSecurity._keys );
+                           NetSessionKeys::tryComputeSessionKeys( provider, sharedArray, pSecret, clientSalt, serverSalt, protocolID, outSecurity._keys );
         Memory::secureZero( sharedArray, sizeof( sharedArray ) );
         outSecurity._keyPair.secureZero(); // 서버는 수락을 다시 보낼 때 쓰도록 공개 키만 남긴다.
         if ( bKeys == false )
@@ -174,7 +174,7 @@ namespace sw
     {
         uint8      sharedArray[NetSecurityConstant::kX25519KeySize]{};
         const bool bKeys = provider.tryComputeX25519SharedSecret( inoutSecurity._keyPair._privateKeys, pServerPublicKey, sharedArray ) &&
-                           NetSessionKeys::computeSessionKeys( provider, sharedArray, pSecret, clientSalt, serverSalt, protocolID, inoutSecurity._keys );
+                           NetSessionKeys::tryComputeSessionKeys( provider, sharedArray, pSecret, clientSalt, serverSalt, protocolID, inoutSecurity._keys );
         Memory::secureZero( sharedArray, sizeof( sharedArray ) );
         if ( bKeys == false )
             return false;
@@ -199,8 +199,8 @@ namespace sw
         return security._receive._aead != nullptr && security._receive._aead->open( nonces, aads, kKeyConfirmAadSize, pTag, NetSecurityConstant::kAEADTagSize, nullptr );
     }
 
-    bool NetPacketSealer::computeProofTag( INetSecurityProvider& provider, const NetSessionSecret& secret, uint64 clientSalt, uint64 serverSalt, const uint8* pPublicKey,
-                                           const uint8* pToken, int32 tokenSize, uint8* pOutTag )
+    bool NetPacketSealer::tryComputeProofTag( INetSecurityProvider& provider, const NetSessionSecret& secret, uint64 clientSalt, uint64 serverSalt, const uint8* pPublicKey,
+                                              const uint8* pToken, int32 tokenSize, uint8* pOutTag )
     {
         uint8                 aads[kMaxProofAadSize]{};
         const optional<int32> aadSize = NetPacketSealerInternal::makeProofAad( clientSalt, serverSalt, pPublicKey, pToken, tokenSize, aads );
@@ -211,7 +211,7 @@ namespace sw
                                            const uint8* pToken, int32 tokenSize, const uint8* pTag )
     {
         uint8 expectedArray[NetSecurityConstant::kAEADTagSize]{};
-        if ( computeProofTag( provider, secret, clientSalt, serverSalt, pPublicKey, pToken, tokenSize, expectedArray ) == false )
+        if ( tryComputeProofTag( provider, secret, clientSalt, serverSalt, pPublicKey, pToken, tokenSize, expectedArray ) == false )
             return false;
         return SecureUtil::equalsConstantTime( expectedArray, pTag, NetSecurityConstant::kAEADTagSize );
     }
@@ -289,8 +289,8 @@ namespace sw
         Memory::secureZero( this, sizeof( NetSessionKeys ) );
     }
 
-    bool NetSessionKeys::computeSessionKeys( INetSecurityProvider& provider, const uint8* pSharedSecret, const NetSessionSecret* pSessionSecret, uint64 clientSalt,
-                                             uint64 serverSalt, uint32 protocolID, NetSessionKeys& outKeys )
+    bool NetSessionKeys::tryComputeSessionKeys( INetSecurityProvider& provider, const uint8* pSharedSecret, const NetSessionSecret* pSessionSecret, uint64 clientSalt,
+                                                uint64 serverSalt, uint32 protocolID, NetSessionKeys& outKeys )
     {
         using Internal             = NetPacketSealerInternal;
         constexpr int32 kLabelSize = static_cast<int32>( sizeof( Internal::kSessionLabel ) - 1 );
@@ -318,7 +318,7 @@ namespace sw
         return true;
     }
 
-    bool NetSessionKeys::computeProofKey( INetSecurityProvider& provider, const NetSessionSecret& secret, uint8* pOutKey )
+    bool NetSessionKeys::tryComputeProofKey( INetSecurityProvider& provider, const NetSessionSecret& secret, uint8* pOutKey )
     {
         using Internal = NetPacketSealerInternal;
         return provider.tryComputeHKDFSHA256( secret._byteArray, NetSecurityConstant::kSHA256Size, nullptr, 0, reinterpret_cast<const uint8*>( Internal::kProofLabel ),

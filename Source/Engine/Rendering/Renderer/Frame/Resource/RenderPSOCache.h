@@ -87,7 +87,7 @@ namespace sw
 
         /**
          * @struct PassPSOEntry
-         * @brief 엔진 패스 · 파이프라인 컴퓨트 패스의 PSO 하나와, 컴퓨트면 그 PSO 에서 풀어 둔 매개변수 표입니다(`ComputeShaderBindings::resolve` — 기록은 이름을 찾지 않는다).
+         * @brief 엔진 패스 · 파이프라인 컴퓨트 패스의 PSO 하나와, 컴퓨트면 그 PSO 에서 풀어 둔 매개변수 표입니다(`ComputeShaderBindings::tryResolve` — 기록은 이름을 찾지 않는다).
          */
         struct PassPSOEntry
         {
@@ -118,7 +118,7 @@ namespace sw
          * @details 어떤 퍼뮤테이션이 실제로 걸렸는지 밖에서 볼 수 있는 유일한 방법입니다. 픽셀로는 안 보이는
          *          차이(알파 경로가 컴파일됐는가 같은)를 테스트가 여기서 확인합니다.
          */
-        [[nodiscard]] bool findDesc( RHIPipelineStateHandle pso, RHIPipelineStateDesc& outDesc ) const;
+        [[nodiscard]] bool tryGetDesc( RHIPipelineStateHandle pso, RHIPipelineStateDesc& outDesc ) const;
         /** @brief PSO 의 깊이 형식만 돌려줍니다(모르는 PSO · 깊이 없는 PSO 는 `Unknown`). 프레임마다 묻는 자리가 서술 전체(글 여럿)를 복사하지 않게 한다. */
         RHIFormat findDepthStencilFormat( RHIPipelineStateHandle pso ) const;
         /** @brief 레이아웃 없이 desc 만 핸들에 적습니다 — 어느 셰이더로 만들었는지 `invalidatePSOsUsingShader` 가 알게 한다(레이아웃이 필요 없는 테스트 장치). 0 핸들은 무시합니다. */
@@ -148,12 +148,12 @@ namespace sw
          */
         void setPipelinePassPSO( IRHIDevice* pDevice, const hashed_string& passName, RHIPipelineState&& pso );
         /** @brief 그 패스의 PSO 가 등록돼 있으면 true 와 함께 반환합니다(값이 0 이어도 등록된 것입니다). */
-        [[nodiscard]] bool findPipelinePassPSO( const hashed_string& passName, RHIPipelineStateHandle& outPipelineState ) const;
+        [[nodiscard]] bool tryGetPipelinePassPSO( const hashed_string& passName, RHIPipelineStateHandle& outPipelineState ) const;
 
         /** @brief 주 출력에 그리는 패스(Present, Canvas)의 대상 포맷별 PSO 를 둡니다. 실패(0)도 기록합니다. 부르는 쪽이 폴백으로 갑니다. 덮어쓴 옛 핸들은 `setEnginePSO` 와 같이 해제한다. */
         void setOutputPSO( IRHIDevice* pDevice, const hashed_string& passType, RHIFormat targetFormat, RHIPipelineState&& pso );
         /** @brief 그 패스와 대상 포맷의 PSO 가 등록돼 있으면 true 와 함께 반환합니다(값이 0 이어도 등록된 것입니다). */
-        [[nodiscard]] bool findOutputPSO( const hashed_string& passType, RHIFormat targetFormat, RHIPipelineStateHandle& outPipelineState ) const;
+        [[nodiscard]] bool tryGetOutputPSO( const hashed_string& passType, RHIFormat targetFormat, RHIPipelineStateHandle& outPipelineState ) const;
 
         /**
          * @brief 코드가 짓는 PSO(모듈 확장 프로그램 · 쿠키 아틀라스 · 층 굽기 · 디퍼드 타일 · 입자) 하나를 서술체 지문(`RHIPipelineStateDesc::computeHash`)으로 둡니다. 실패(0)도 기록합니다(만들기를 되풀이하지 않는다).
@@ -161,11 +161,11 @@ namespace sw
          */
         void setGlobalPSO( IRHIDevice* pDevice, uint64 descHash, RHIPipelineState&& pso );
         /** @brief 그 지문의 PSO 가 등록돼 있으면 true 와 함께 반환합니다(값이 0 이어도 등록된 것입니다). */
-        [[nodiscard]] bool findGlobalPSO( uint64 descHash, RHIPipelineStateHandle& outPipelineState ) const;
+        [[nodiscard]] bool tryGetGlobalPSO( uint64 descHash, RHIPipelineStateHandle& outPipelineState ) const;
         /** @brief 렌더 파이프라인의 컴퓨트 패스 PSO 와 그 PSO 에서 푼 매개변수 표를 패스 이름으로 둡니다(XML 패스 하나에 PSO 하나). 실패(0)도 기록합니다. */
         void setPipelineComputePSO( IRHIDevice* pDevice, const hashed_string& passName, RHIPipelineState&& pso, const ComputeShaderBindings& computeBindings );
         /** @brief 그 컴퓨트 패스의 PSO 가 등록돼 있으면 true 와 함께 반환합니다(값이 0 이어도 등록된 것입니다). */
-        [[nodiscard]] bool findPipelineComputePSO( const hashed_string& passName, ComputePipeline& outPipeline ) const;
+        [[nodiscard]] bool tryGetPipelineComputePSO( const hashed_string& passName, ComputePipeline& outPipeline ) const;
 
         /**
          * @brief 셰이더 핫 리로드가 맡아 둔 옛 PSO 를 그 칸에 되돌립니다(`invalidatePSOsUsingShader` 뒤에 새 PSO 를 만들지 못한 쪽이 부른다). 맡아 둔 것이 없으면 0 입니다. 아래 `restore*PSO` 다섯에 공통입니다.

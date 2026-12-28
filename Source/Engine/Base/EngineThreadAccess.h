@@ -87,7 +87,7 @@ namespace sw
         {
             if ( isEveryEngineSubsystemBound() == false )
                 return 0;
-            return getSubsystem<TaskSubsystem>().getCurrentThreadScratchSlot();
+            return getSubsystem<TaskSubsystem>().getOrCreateCurrentThreadScratchSlot();
         }
     } // namespace engine
 } // namespace sw

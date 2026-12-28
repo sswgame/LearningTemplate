@@ -45,7 +45,7 @@ namespace sw
     {
         _busStates.clear();
         _orders.clear();
-        if ( ValidationContext::validateAndReport( desc, "mixer" ) == false || desc.makeProcessingOrder( _orders ) == false )
+        if ( ValidationContext::validateAndReport( desc, "mixer" ) == false || desc.tryMakeProcessingOrder( _orders ) == false )
             return false;
 
         _desc   = desc;
@@ -71,7 +71,7 @@ namespace sw
             // 넓은 버스가 두 채널 버스(부모 · 센드)로 갈 때 쓰는 BS.775 행렬이다. 레이아웃의 마스크는 늘 아는 스피커라 실패하지 않는다.
             const uint32 busChannelCount = AudioChannelLayoutInfo::getChannelCount( bus._layout );
             const bool   bWideBus        = busChannelCount > AudioChannelLayoutInfo::kStereoChannelCount;
-            if ( bWideBus && AudioDownmix::makeForWaveMask( busChannelCount, AudioChannelLayoutInfo::getChannelMask( bus._layout ), bus._downmix ) == false )
+            if ( bWideBus && AudioDownmix::tryMakeForWaveMask( busChannelCount, AudioChannelLayoutInfo::getChannelMask( bus._layout ), bus._downmix ) == false )
             {
                 SW_LOG_ERROR_ID( "AudioMixer.BusNoDownmixChannels", "Bus '%#' has no downmix for %# channels", busDesc._name.c_str(), busChannelCount );
                 _busStates.clear();

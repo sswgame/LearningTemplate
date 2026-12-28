@@ -204,12 +204,12 @@ namespace sw
         if ( folderStat._bExists == false )
             return folderStat;
         FileStat rootStat{};
-        folderStat._latestWriteTicks = FileUtil::getFileStat( folder, rootStat, FileStatTarget::FileOrFolder ) ? static_cast<int64>( rootStat._writeTime ) : 0; // 못 읽으면 0 — 항목 시각이 채운다
+        folderStat._latestWriteTicks = FileUtil::tryGetFileStat( folder, rootStat, FileStatTarget::FileOrFolder ) ? static_cast<int64>( rootStat._writeTime ) : 0; // 못 읽으면 0 — 항목 시각이 채운다
         (void)FileUtil::forEachFolderEntry( folder, ScanDepth::Recursive, [&folderStat]( const FolderEntry& entry )
         {
             ++folderStat._entryCount;
             FileStat entryStat{};
-            if ( FileUtil::getFileStat( entry.makePath(), entryStat, FileStatTarget::FileOrFolder ) && static_cast<int64>( entryStat._writeTime ) > folderStat._latestWriteTicks )
+            if ( FileUtil::tryGetFileStat( entry.makePath(), entryStat, FileStatTarget::FileOrFolder ) && static_cast<int64>( entryStat._writeTime ) > folderStat._latestWriteTicks )
                 folderStat._latestWriteTicks = static_cast<int64>( entryStat._writeTime );
             return true;
         } ); // 훑다 멈추면 그때까지의 수 — 다음에 찍을 때 달라져 바뀐 것으로 보인다(거짓 통과가 아니다)

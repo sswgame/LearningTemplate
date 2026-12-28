@@ -913,7 +913,7 @@ namespace sw
         if ( pScene == nullptr || pScene->getSourcePath() != pSubLevel->_scenePath )
             return;
         SubLevelState state{ SubLevelState::Loading };
-        const bool    bFailed = pScene->getObjectManager()->getSubsystem<SceneSubLevelSubsystem>().findSubLevelState( pSubLevel->_subLevelName.view(), state ) && state == SubLevelState::Failed;
+        const bool    bFailed = pScene->getObjectManager()->getSubsystem<SceneSubLevelSubsystem>().tryGetSubLevelState( pSubLevel->_subLevelName.view(), state ) && state == SubLevelState::Failed;
         if ( bFailed == false )
             return;
         SW_LOG_ERROR_ID( "MinigameSubsystem.SubLevelFailed", "Minigame '%#': its map could not be loaded as a sub-level (see the messages above) - the entry is undone", pTop->_definition._name.c_str() );
@@ -929,7 +929,7 @@ namespace sw
             return;
         SceneSubLevelSubsystem& subLevels = pScene->getObjectManager()->getSubsystem<SceneSubLevelSubsystem>();
         SubLevelState           state{ SubLevelState::Queued };
-        if ( subLevels.findSubLevelState( returnPoint._subLevelName.view(), state ) && state != SubLevelState::Removing )
+        if ( subLevels.tryGetSubLevelState( returnPoint._subLevelName.view(), state ) && state != SubLevelState::Removing )
             (void)subLevels.removeSubLevel( returnPoint._subLevelName.view() ); // 방금 찾은 이름이다
     }
 
@@ -1199,7 +1199,7 @@ namespace sw
             const optional<SubLevelPlacement> placement = subLevels.findPlacement( name );
             const bool                        bHeld     = subLevels.isBuildHeld( name );
             SubLevelState                     state{ SubLevelState::Loading };
-            if ( placement.has_value() == false || subLevels.findSubLevelState( name, state ) == false )
+            if ( placement.has_value() == false || subLevels.tryGetSubLevelState( name, state ) == false )
                 continue; // 짓지 못해 곧 되돌린다(`discardTopIfSubLevelFailed`)
             if ( pEntry == nullptr && _replicationServer.addEntry( name, *placement, bHeld == false, readyDeadline ) == false )
             {
@@ -1235,7 +1235,7 @@ namespace sw
         for ( size_t index = _observedList.size(); index < entries.size(); ++index )
         {
             SubLevelState state{ SubLevelState::Loading };
-            if ( subLevels.findSubLevelState( entries[index]._name, state ) )
+            if ( subLevels.tryGetSubLevelState( entries[index]._name, state ) )
                 break; // 같은 이름의 앞 것을 내리는 중이다 — 다음 갱신에 세운다
             enterObserved( scene, entries[index] );
         }
@@ -1245,7 +1245,7 @@ namespace sw
             SubLevelState     state{ SubLevelState::Failed };
             if ( observed._bFailed == SW_FALSE )
             {
-                const bool bFound = subLevels.findSubLevelState( entries[index]._name, state );
+                const bool bFound = subLevels.tryGetSubLevelState( entries[index]._name, state );
                 observed._bFailed = bFound == false || state == SubLevelState::Failed ? SW_TRUE : SW_FALSE;
                 if ( bFound && state == SubLevelState::Failed )
                     (void)subLevels.removeSubLevel( entries[index]._name ); // 방금 찾은 이름이다
@@ -1333,7 +1333,7 @@ namespace sw
             if ( bListed == false )
                 return false;
             SubLevelState state{ SubLevelState::Loading };
-            const bool    bStillLoading = _observedList[index]._bFailed == SW_FALSE && ( subLevels.findSubLevelState( entries[index]._name, state ) == false || state != SubLevelState::Loaded );
+            const bool    bStillLoading = _observedList[index]._bFailed == SW_FALSE && ( subLevels.tryGetSubLevelState( entries[index]._name, state ) == false || state != SubLevelState::Loaded );
             if ( bStillLoading )
                 return false;
         }

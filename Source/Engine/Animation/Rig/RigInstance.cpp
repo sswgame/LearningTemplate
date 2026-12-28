@@ -351,7 +351,7 @@ namespace sw
     bool RigInstance::tryGetNodeOutputValue( const hashed_string& nodeName, const hashed_string& output, float32& outValue ) const
     {
         const RigNode* pNode = findNode( nodeName );
-        return pNode != nullptr && pNode->getOutputValue( output, outValue );
+        return pNode != nullptr && pNode->tryGetOutputValue( output, outValue );
     }
 
     void RigInstance::addMorphWeight( const hashed_string& name, float32 weight )

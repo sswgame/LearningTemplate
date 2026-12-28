@@ -225,7 +225,7 @@ namespace sw
 #endif
     }
 
-    bool MemoryProfiler::getPlatformHeapTotals( uint64& outTotalBytes, uint64& outRequestCount )
+    bool MemoryProfiler::tryGetPlatformHeapTotals( uint64& outTotalBytes, uint64& outRequestCount )
     {
         outTotalBytes   = 0;
         outRequestCount = 0;

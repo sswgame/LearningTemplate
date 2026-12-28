@@ -49,7 +49,7 @@ namespace sw::editor
     protected:
         [[nodiscard]] expected<string> makeFileText( const DiskPath& absolutePath ) const override;
         /** @brief 지금 고른 메시의 사이드카면 true 입니다 — 다른 메시의 사본은 그 메시를 고를 때까지 기다립니다. */
-        [[nodiscard]] bool isEditingFile( const DiskPath& absolutePath ) override;
+        [[nodiscard]] bool prepareFileRestore( const DiskPath& absolutePath ) override;
         [[nodiscard]] bool applyFileText( const DiskPath& absolutePath, const string& text ) override;
 
         /** @brief 스택 목록 · 기즈모 · 매개변수 · 하위 스택이 세로로 길다 - 기본(640 x 420)이면 매개변수가 첫 화면 밖으로 밀린다. */

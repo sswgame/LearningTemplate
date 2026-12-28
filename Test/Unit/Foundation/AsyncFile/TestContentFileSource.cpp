@@ -41,7 +41,7 @@ namespace
             tooFar.wait();
             SW_EXPECT_TRUE( tooFar.getStatus() == AsyncIOStatus::OutOfRange ); // 끝을 넘으면 짧게 읽지 않는다
 
-            // 동기 읽기도 같은 구간 판정이다(`ByteRange::resolveSize`).
+            // 동기 읽기도 같은 구간 판정이다(`ByteRange::tryResolveSize`).
             vector<uint8> syncRange;
             SW_REQUIRE_TRUE( source.readFile( path, ByteRange{ offset, size }, syncRange ) );
             SW_EXPECT_TRUE( syncRange == range );

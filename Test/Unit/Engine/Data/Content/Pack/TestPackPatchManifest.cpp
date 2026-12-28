@@ -133,7 +133,7 @@ SW_TEST_CASE( PackPatchTest, TamperedPayloadBlockFailsAtRead )
     PackFileEntry entry;
     for ( const string& path : { string( "game/data/test/a.xml" ), string( "game/data/test/b.xml" ) } )
     {
-        SW_REQUIRE_TRUE( reader.getFileEntry( path, entry ) );
+        SW_REQUIRE_TRUE( reader.tryGetFileEntry( path, entry ) );
         ( entry._dataOffset == 0 ? tamperedPath : intactPath ) = path;
     }
     vector<uint8> bytes;
@@ -416,12 +416,12 @@ SW_TEST_CASE( PackPatchTest, PatchOverTwoGiBIsAccepted )
 SW_TEST_CASE( PackPatchTest, DeltaFoldsPathCase )
 {
     PackDelta delta;
-    SW_REQUIRE_TRUE( PackDelta::compute( { { "game/Data/A.xml", 1 } }, { { "game/data/a.xml", 1 }, { "game/data/b.xml", 2 } }, delta ) );
+    SW_REQUIRE_TRUE( PackDelta::tryCompute( { { "game/Data/A.xml", 1 } }, { { "game/data/a.xml", 1 }, { "game/data/b.xml", 2 } }, delta ) );
     SW_EXPECT_TRUE( delta._changedPaths == ( vector<string>{ "game/data/b.xml" } ) );
     SW_EXPECT_TRUE( delta._removedPaths.empty() );
 
     SW_EXPECT_LOG( "PackPatch.PackBuildRecordLists" );
-    SW_EXPECT_FALSE( PackDelta::compute( {}, { { "game/data/A.xml", 1 }, { "game/data/a.xml", 2 } }, delta ) );
+    SW_EXPECT_FALSE( PackDelta::tryCompute( {}, { { "game/data/A.xml", 1 }, { "game/data/a.xml", 2 } }, delta ) );
 }
 
 // 서명이 지면 목록은 그대로다. 요약만 있고 서명 없는 꼴(읽기가 거절하는 모양)로 바뀌지 않는다.

@@ -1237,7 +1237,7 @@ namespace sw
             readyMask.set( slotIndex );
         }
         // GL 타임스탬프는 나노초다.
-        RHITimestampFrame::resolve( ticks, readyMask, _timestampRing.getComputeQueueMask( ringSlot ), 1.0, _timestampFrame );
+        RHITimestampFrame::tryResolve( ticks, readyMask, _timestampRing.getComputeQueueMask( ringSlot ), 1.0, _timestampFrame );
     }
 
     IRHISwapChain* OpenGLRHIDevice::createSwapChainInternal( const RHISwapChainDesc& desc )

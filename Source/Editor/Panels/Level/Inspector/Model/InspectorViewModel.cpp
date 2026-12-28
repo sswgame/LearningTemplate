@@ -571,7 +571,7 @@ namespace sw::editor
         }
     }
 
-    bool InspectorViewModel::isMultiEditMixed( const PropertyInfo& prop )
+    bool InspectorViewModel::updateMultiEditMixed( const PropertyInfo& prop )
     {
         return _pMultiEdit->_bShown == SW_TRUE && _currentMultiComponent < _pMultiEdit->_commonList.size() && _pMultiEdit->updateMixed( _currentMultiComponent, prop );
     }
@@ -629,7 +629,7 @@ namespace sw::editor
         const TypeInfo*                    pType = editor::getSubsystem<TypeRegistry>().findType( typeName );
         if ( pType == nullptr )
             return kEmpty;
-        return editor::getSubsystem<ComponentInspectorSubsystem>().getInspectorsForType( *pType );
+        return editor::getSubsystem<ComponentInspectorSubsystem>().getOrCreateInspectorsForType( *pType );
     }
 
     bool InspectorViewModel::addComponent( const hashed_string& typeName )

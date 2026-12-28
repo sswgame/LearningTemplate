@@ -41,7 +41,7 @@ namespace sw
         if ( bStopping )
             return; // 남은 이름은 주인의 shutdown 이 끝낸다
         NetAddress address   = NetAddress::makeAnyInterface( job._port );
-        const bool bResolved = PlatformSocketUtil::resolveAddress( job._host, job._port, address );
+        const bool bResolved = PlatformSocketUtil::tryResolveAddress( job._host, job._port, address );
         _onResolved( job._ticket, address, bResolved );
     }
 } // namespace sw

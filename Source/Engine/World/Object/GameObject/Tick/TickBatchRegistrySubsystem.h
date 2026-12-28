@@ -97,7 +97,7 @@ namespace sw
          * @brief @p pType 컴포넌트의 모드과 일괄 함수입니다. 나중에 오른 줄이 먼저다(테스트의 지역 줄이 정적 등록을 덮는다).
          * @details 함수는 정확히 @p pType 의 줄에서만 온다. 모드는 @p pType 부터 조상으로 올라가 처음 등록된 타입의 것이고, 아무도 없으면 Batch 다.
          */
-        TickTypeDispatch findDispatch( const TypeInfo* pType ) SW_EXCLUDES_LOCK( _mutex );
+        TickTypeDispatch findDispatch( const TypeInfo* pType ) const SW_EXCLUDES_LOCK( _mutex );
         /** @brief 등록 · 해제마다 오르는 세대입니다. `TickRegistry` 가 바뀐 것을 보고 항목을 다시 짓습니다. */
         uint32 getGeneration() const { return _generation.load( std::memory_order_acquire ); }
 
@@ -107,7 +107,7 @@ namespace sw
 
     private:
         PROPERTY( Transient )
-        mutex          _mutex;
+        mutable mutex  _mutex;
         atomic<uint32> _generation{ 0 };
         /** @brief 등록 줄입니다. 해제가 `_mutex` · `_generation` 을 쓰므로 그 둘보다 뒤에 두어 먼저 닫는다. */
         PROPERTY( Transient )

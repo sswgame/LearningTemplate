@@ -108,7 +108,7 @@ namespace sw
                 object.forEachComponentOfType<NavMeshLinkComponent>( pLinkType, [&]( NavMeshLinkComponent* pLink )
                 {
                     NavOffMeshLink link;
-                    if ( pLink->isActiveInHierarchy() == false || pLink->makeLink( settings, area, link ) == false )
+                    if ( pLink->isActiveInHierarchy() == false || pLink->tryMakeLink( settings, area, link ) == false )
                         return;
                     if ( pSurfaceBox != nullptr && link.computeBounds().intersects( *pSurfaceBox ) == false )
                         return;
@@ -214,7 +214,7 @@ namespace sw
             AABB objectBox{};
             // 그릴 상자가 없는 오브젝트(메시 없이 물리 바디만 있는 정적 단 · 벽)는 밖이라고 단정하지 않는다. 베이크 경계가 표면 상자로 자르므로 넣어도 상자 밖 기하는 버려진다.
             // 상자 없음을 밖으로 보면 그런 바디가 내비메시에서 빠져 경로가 바디를 뚫고 지나고, 그 위의 링크 끝이 붙을 폴리곤이 없다.
-            const bool bOutsideSurface = bSurfaceBox && pObject->getWorldBox( objectBox ) && objectBox.intersects( surfaceBox ) == false;
+            const bool bOutsideSurface = bSurfaceBox && pObject->tryGetWorldBox( objectBox ) && objectBox.intersects( surfaceBox ) == false;
             // 등록된 종류(지형)도 그릴 상자가 없을 수 있다 — 베이크 경계가 표면 상자로 자르므로 상자 밖이어도 넣는다.
             const bool bHasLink          = pObject->getComponent<NavMeshLinkComponent>() != nullptr;
             const bool bHasContribution  = Internal::hasContribution( *pObject );

@@ -102,7 +102,7 @@ namespace sw
             return;
         }
         InputKey slot{};
-        if ( pInput->findFirstPressedSlot( slot ) == false )
+        if ( pInput->tryGetFirstPressedSlot( slot ) == false )
         {
             if ( _listenTimeout.update( RealSeconds{ deltaSeconds } ) )
                 close(); // 받은 것이 없으니 보류 값은 그대로다
@@ -126,7 +126,7 @@ namespace sw
         _capturedSlotText = InputKey::toText( slot );
         _bListening       = SW_FALSE;
         UserSettingBindingConflict conflict{};
-        if ( _pSettings->findBindingConflict( _settingID, _capturedSlotText, conflict ) )
+        if ( _pSettings->tryGetBindingConflict( _settingID, _capturedSlotText, conflict ) )
         {
             showConflict( conflict._settingID, conflict._action );
             return;

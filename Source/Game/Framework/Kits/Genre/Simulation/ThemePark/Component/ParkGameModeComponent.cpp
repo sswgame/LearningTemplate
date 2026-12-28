@@ -433,7 +433,7 @@ namespace sw
         } ) == false )
             return;
         uint32 placementCount = static_cast<uint32>( _placements.size() );
-        io.count( sizeof( int32 ), placementCount );
+        io.serializeCount( sizeof( int32 ), placementCount );
         // 배치 데이터가 바뀌었으면 건설한 것을 맞출 수 없다.
         if ( io.validate( placementCount == _placements.size() ) == false )
             return;
@@ -447,7 +447,7 @@ namespace sw
                 placement._ride = _simulation.getRides()[static_cast<size_t>( placement._rideIndex )];
         }
         uint32 coasterCount = static_cast<uint32>( _coasters.size() );
-        io.count( sizeof( int32 ) + sizeof( float32 ) * 2, coasterCount );
+        io.serializeCount( sizeof( int32 ) + sizeof( float32 ) * 2, coasterCount );
         if ( io.isOk() == false )
             return;
         vector<unique_ptr<CoasterState>> coasters;

@@ -1,7 +1,7 @@
 /**
  * @file BakeStepList.h
  * @brief 임포트 안 오프라인 굽기 단계의 목록입니다. 단계 판을 원본 해시에 섞은 결과가 그 단계를 부를 자격(`BakeStepKey`)을 냅니다.
- * @details 단계 함수(`MeshImpostor::bake` · `MeshFractureUtil::fracture` · `ModelImportGeometry::makeLODLevels` · `BodySurfaceTransfer::transfer`)는 첫 인자로
+ * @details 단계 함수(`MeshImpostor::bake` · `MeshFractureUtil::fracture` · `ModelImportGeometry::tryMakeLODLevels` · `BodySurfaceTransfer::transfer`)는 첫 인자로
  *          `BakeStepKey<단계>` 를 받는다. 키는 `mixVersions` 가 돌려준 목록 값의 `makeKey` 에서만 나오고, `mixVersions` 는 단계마다 규칙 글 하나를 받아야 컴파일된다.
  *          그래서 단계를 부르려면 판과 규칙 글을 섞는 호출을 거쳐야 한다. 판(`static constexpr uint32 kBakeVersion`)이 없는 단계도 컴파일되지 않는다.
  *          임포트 실행 쪽은 스탬프 계산과 다른 때에 돌아 해시를 한 번 더 섞는다(규칙 글 몇 개 — 원본 바이트는 섞지 않는다). 섞는 글은 임포터의 함수 하나가 두 쪽에 같이 낸다.

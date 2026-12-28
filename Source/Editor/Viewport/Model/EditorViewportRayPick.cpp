@@ -50,12 +50,12 @@ namespace sw::editor
             ENUM()
             enum class PickShape : uint8
             {
-                Box,       ///< 선언한 월드 상자(`SceneComponent::getWorldBox`)까지 — 얇은 2D 경계는 여유를 더한 상자가 답이다
+                Box,       ///< 선언한 월드 상자(`SceneComponent::tryGetWorldBox`)까지 — 얇은 2D 경계는 여유를 더한 상자가 답이다
                 Triangles, ///< 메시 공간 상자(OBB) 뒤에 CPU 삼각형까지 — 실루엣 밖은 빗나간다
             };
 
             /**
-             * @brief 같은 거리일 때 어느 종류가 이기는지와 얼마나 좁혀 판정하는지 정하는 테이블의 한 줄입니다. 경계는 테이블이 아니라 컴포넌트가 선언합니다(`SceneComponent::getWorldBounds` · `getWorldBox`).
+             * @brief 같은 거리일 때 어느 종류가 이기는지와 얼마나 좁혀 판정하는지 정하는 테이블의 한 줄입니다. 경계는 테이블이 아니라 컴포넌트가 선언합니다(`SceneComponent::tryGetWorldBounds` · `tryGetWorldBox`).
              * @details 테이블은 순서 · 편집 여유 · 판정 모양만 정한다 — 경계를 테이블이 계산하면(로컬 스케일) 부모가 키운 물체는 클릭이 빗나가고, 게임이
              *          만든 컴포넌트는 경계가 있어도 기본 반지름으로만 집힌다.
              *          `_order3D`/`_order2D` 는 낮은 값이 먼저 보이고 같은 거리에서는 먼저 본 쪽이 남는다(2D 모드에서는 스프라이트가 메시보다 앞선다).
@@ -83,7 +83,7 @@ namespace sw::editor
 
             /** @brief 이보다 짧은 로컬 걸음은 퇴화한 월드 행렬(스케일 0)로 보고 판정하지 않습니다. */
             static constexpr float32 kMinLocalStep = 1.0e-12f;
-            /** @brief 메시가 없을 때의 메시 공간 반 크기입니다 — `MeshComponent::getWorldBox` 의 단위 상자와 같습니다. */
+            /** @brief 메시가 없을 때의 메시 공간 반 크기입니다 — `MeshComponent::tryGetWorldBox` 의 단위 상자와 같습니다. */
             static constexpr float32 kUnitBoxHalf = 0.5f;
 
             /** @brief 컴포넌트에 맞는 테이블 줄입니다. 타입 사슬을 파생에서 기반으로 오르며 가장 가까운 줄을 고릅니다(스프라이트는 메시이기도 하다). */
@@ -227,7 +227,7 @@ namespace sw::editor
                 const bool       bHasMesh = pMesh != nullptr && pMesh->getVertexCount() > 0 && pMesh->getIndexCount() > 0;
                 if ( bHasMesh == false )
                 {
-                    // 메시를 읽는 중이면 그리는 것이 없다 — 상자는 `MeshComponent::getWorldBox` 의 단위 상자다(선택 · 프레이밍이 같은 크기를 본다).
+                    // 메시를 읽는 중이면 그리는 것이 없다 — 상자는 `MeshComponent::tryGetWorldBox` 의 단위 상자다(선택 · 프레이밍이 같은 크기를 본다).
                     float32      boxLocalT = 0.0f;
                     const float3 unitMin{ -kUnitBoxHalf, -kUnitBoxHalf, -kUnitBoxHalf };
                     const float3 unitMax{ kUnitBoxHalf, kUnitBoxHalf, kUnitBoxHalf };
@@ -305,8 +305,8 @@ namespace sw::editor
                 }
 
                 AABB       box{};
-                const bool bHasBox = scene.getWorldBox( box );
-                SW_ASSERT( bHasBox ); // 경계 구를 선언한 컴포넌트는 상자도 선언한다(`SceneComponent::getWorldBox`)
+                const bool bHasBox = scene.tryGetWorldBox( box );
+                SW_ASSERT( bHasBox ); // 경계 구를 선언한 컴포넌트는 상자도 선언한다(`SceneComponent::tryGetWorldBox`)
                 if ( bHasBox == false )
                     return false;
                 const float3 pad{ padding, padding, padding };
@@ -337,7 +337,7 @@ namespace sw::editor
                     float3  center{};
                     float32 radius{ 0.0f };
                     float32 hitT{ 0.0f };
-                    if ( pScene->getWorldBounds( center, radius ) == false )
+                    if ( pScene->tryGetWorldBounds( center, radius ) == false )
                     {
                         // 카메라가 구 안이면 거리 0 이다(정본 `Ray::intersectSphere`) — 그 컴포넌트가 가장 가깝다.
                         const bool bCloser = Ray::intersectSphere( ray, pScene->getWorldPosition(), EditorViewportRayPick::kFallbackRadius, fallbackT, hitT ) && hitT < fallbackT;
@@ -404,7 +404,7 @@ namespace sw::editor
         return true;
     }
 
-    bool EditorViewportRayPick::makeRay( const float4x4& invViewProj, float32 u, float32 v, Ray& outRay )
+    bool EditorViewportRayPick::tryMakeRay( const float4x4& invViewProj, float32 u, float32 v, Ray& outRay )
     {
         // u · v 는 0..1 화면 비율이라 화면 크기 (1, 1) 로 정본 역투영을 쓴다.
         return SceneViewQuery::unprojectScreenToRay( invViewProj, float2{ u, v }, float2{ 1.0f, 1.0f }, outRay );

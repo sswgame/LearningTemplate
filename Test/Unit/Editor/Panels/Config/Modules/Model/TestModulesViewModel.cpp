@@ -113,16 +113,16 @@ SW_TEST_CASE_F( ModulesViewModelTest, ShownRowsRebuildOnlyWhenFiltersOrRowsChang
 SW_TEST_CASE_F( ModulesViewModelTest, SelectedDetailListsDependentsAndDropsGoneModule )
 {
     EditorModuleDetail detail;
-    SW_EXPECT_FALSE( _model.makeSelectedDetail( detail ) ); // 고른 것이 없다
+    SW_EXPECT_FALSE( _model.tryMakeSelectedDetail( detail ) ); // 고른 것이 없다
 
     _model.selectModule( "Game_Base" );
-    SW_REQUIRE_TRUE( _model.makeSelectedDetail( detail ) );
+    SW_REQUIRE_TRUE( _model.tryMakeSelectedDetail( detail ) );
     SW_EXPECT_TRUE( detail._name == "Game_Base" );
     SW_REQUIRE_EQUAL( size_t{ 1 }, detail._dependentList.size() );
     SW_EXPECT_TRUE( detail._dependentList[0] == "Game_Child" );
 
     _model.selectModule( "NoSuchModule" );
-    SW_EXPECT_FALSE( _model.makeSelectedDetail( detail ) );
+    SW_EXPECT_FALSE( _model.tryMakeSelectedDetail( detail ) );
     SW_EXPECT_TRUE( _model.getSelectedModule().empty() );
 }
 

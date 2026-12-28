@@ -68,7 +68,7 @@ namespace sw
         { return UIStyleResolverInternal::isAppliedBefore( lhs._pRule, lhs._order, rhs._pRule, rhs._order ); } );
     }
 
-    shared_ptr<const UIComputedStyle> UIStyleResolver::computeStyle( const Widget& widget, const UIComputedStyle* pParentStyle, bool bNavigationMode, uint64& outAncestorKey )
+    shared_ptr<const UIComputedStyle> UIStyleResolver::getOrCreateStyle( const Widget& widget, const UIComputedStyle* pParentStyle, bool bNavigationMode, uint64& outAncestorKey )
     {
         // 맞는 규칙(적용 순서)과 조상 쪽 조각 열쇠.
         _matchScratchList.clear();

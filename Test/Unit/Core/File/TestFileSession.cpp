@@ -131,10 +131,10 @@ SW_TEST_CASE( FileSessionTest, JournalEmptiesWhenNoTempIsOpen )
     const AbsolutePath journalPath = session.getFolder().join( FileSession::kWriteJournalFileName );
     session.endTemp( *first );
     FileStat stat{};
-    SW_REQUIRE_TRUE( FileUtil::getFileStat( journalPath, stat ) );
+    SW_REQUIRE_TRUE( FileUtil::tryGetFileStat( journalPath, stat ) );
     SW_EXPECT_TRUE( stat._sizeBytes > 0 );
     session.endTemp( *second );
-    SW_REQUIRE_TRUE( FileUtil::getFileStat( journalPath, stat ) );
+    SW_REQUIRE_TRUE( FileUtil::tryGetFileStat( journalPath, stat ) );
     SW_EXPECT_EQUAL( uint64{ 0 }, stat._sizeBytes );
 }
 

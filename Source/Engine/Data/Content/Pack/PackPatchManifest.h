@@ -65,7 +65,7 @@ namespace sw
          * @brief 기본 빌드 @p bases 에서 목표 빌드 @p targets 로 가는 차이를 셉니다.
          * @details 한 목록 안에 같은 경로가 두 번 있으면 오류를 남기고 false 다(어느 쪽이 맞는지 정할 수 없다). 결과는 경로 사전순이다(같은 입력이면 같은 패치).
          */
-        [[nodiscard]] static bool compute( const vector<PackContentEntry>& bases, const vector<PackContentEntry>& targets, PackDelta& outDelta );
+        [[nodiscard]] static bool tryCompute( const vector<PackContentEntry>& bases, const vector<PackContentEntry>& targets, PackDelta& outDelta );
     };
 
     /**

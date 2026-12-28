@@ -83,7 +83,7 @@ namespace sw
         outPath._widgets.clear();
         if ( _pFocusedTree != &tree || tree._focusedWidget == kInvalidWidgetID )
             return;
-        (void)UIWidgetPath::makePathTo( tree, tree._focusedWidget, outPath );
+        (void)UIWidgetPath::tryMakePathTo( tree, tree._focusedWidget, outPath );
     }
 
     void UIFocusManager::removeTree( const WidgetTree& tree )

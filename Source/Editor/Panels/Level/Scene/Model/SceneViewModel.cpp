@@ -88,7 +88,7 @@ namespace sw::editor
         return editor::getSubsystem<SceneViewSubsystem>().popRequest( outRequest );
     }
 
-    bool SceneViewModel::findCameraPosition( float3& outPosition )
+    bool SceneViewModel::tryGetCameraPosition( float3& outPosition )
     {
         const CameraComponent* pCamera = EditorCamera::find( editor::EditorSceneUtil::getActiveScene() );
         if ( pCamera == nullptr )
@@ -97,7 +97,7 @@ namespace sw::editor
         return true;
     }
 
-    bool SceneViewModel::findViewMode( EditorViewType type, RenderViewMode& outMode )
+    bool SceneViewModel::tryGetViewMode( EditorViewType type, RenderViewMode& outMode )
     {
         const FrameRenderer* pRenderer = editor::findSubsystem<FrameRenderer>();
         if ( pRenderer == nullptr ) // 필수 서비스: 없으면 버그

@@ -82,7 +82,7 @@ namespace sw
         /** @brief 쌍을 넣습니다(같은 원문이면 번역을 바꿉니다). 바뀌었으면 true 입니다. */
         bool addPair( string_view source, string_view text );
         /** @brief 가장 비슷한 쌍을 찾습니다. @p minScore 미만이면 false 입니다. */
-        [[nodiscard]] bool findBestMatch( string_view source, TranslationMemoryMatch& outMatch, float32 minScore = kFuzzyThreshold ) const;
+        [[nodiscard]] bool tryGetBestMatch( string_view source, TranslationMemoryMatch& outMatch, float32 minScore = kFuzzyThreshold ) const;
         /** @brief 번역이 @p text 인 쌍의 원문을 찾습니다(낡은 번역의 이전 원문이며, PO `#| msgid` 에 씁니다). 없으면 빈 값입니다. */
         string findSourceOfText( string_view text ) const;
 

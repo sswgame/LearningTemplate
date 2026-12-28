@@ -3,7 +3,7 @@
  * @brief `GameObjectReference` 프로퍼티 선택기(그리기 확장 `GameObjectReferencePropertyDrawer`)가 그리는 값입니다 — 지금 값의 미리보기와, 올라와 있는 씬마다 고를 수 있는 오브젝트 줄.
  *        ImGui 를 모릅니다(`docs/agents/EditorUI.md` MVVM 절). 씬 매니저 · 씬 오브젝트를 읽는 일은 여기서 하고, 그리기 확장은 값 글만 받아 `PropertyGridViewModel::setPropertyText` 로 쓴다.
  * @details 값은 (씬 경로, 파일 id) 다. 파일 id 를 주는 일(`GameObjectReference::makeReference` — 다음 저장이 그 id 를 쓴다)은 씬을 바꾸므로
- *          고른 · 놓은 오브젝트 하나에만 한다(`makeObjectValueText`). 줄은 이름과 런타임 id 만 모은다.
+ *          고른 · 놓은 오브젝트 하나에만 한다(`tryMakeObjectValueText`). 줄은 이름과 런타임 id 만 모은다.
  *          저장한 적 없는 씬(경로 없음)의 오브젝트는 참조를 만들 수 없어 씬 줄만 남는다.
  */
 #pragma once
@@ -25,7 +25,7 @@ namespace sw::editor
     struct GameObjectReferenceChoice
     {
         string _label;         ///< 오브젝트 이름
-        uint64 _objectID{ 0 }; ///< 런타임 id — 고르면 이 오브젝트의 값 글을 그때 만든다(`makeObjectValueText`). 줄 id(ImGui)이기도 하다
+        uint64 _objectID{ 0 }; ///< 런타임 id — 고르면 이 오브젝트의 값 글을 그때 만든다(`tryMakeObjectValueText`). 줄 id(ImGui)이기도 하다
     };
 
     /** @brief 올라와 있는 씬 하나의 줄입니다. */
@@ -64,6 +64,6 @@ namespace sw::editor
          * @brief 값 행 @p rowID 에 오브젝트 @p objectID 를 가리키는 참조의 값 글을 @p outValueText 에 담습니다(끌어 놓은 계층 행). 만들 수 없으면 false 입니다.
          * @details 그 오브젝트에 파일 id 를 준다(`GameObjectReference::makeReference`) — 콤보에서 고르거나 놓은 순간에만 부른다.
          */
-        [[nodiscard]] static bool makeObjectValueText( const PropertyGridViewModel& model, uint32 rowID, uint64 objectID, string& outValueText );
+        [[nodiscard]] static bool tryMakeObjectValueText( const PropertyGridViewModel& model, uint32 rowID, uint64 objectID, string& outValueText );
     };
 } // namespace sw::editor

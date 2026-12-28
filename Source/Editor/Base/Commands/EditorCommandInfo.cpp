@@ -73,7 +73,7 @@ namespace sw::editor
         return true;
     }
 
-    bool EditorCommandInfoSet::findMenuLabel( string_view menuPath, string& outLabel ) const
+    bool EditorCommandInfoSet::tryGetMenuLabel( string_view menuPath, string& outLabel ) const
     {
         const auto itMenu = ContainerUtil::find( _menuIndexMap, menuPath );
         if ( itMenu == _menuIndexMap.end() )

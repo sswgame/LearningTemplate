@@ -162,7 +162,7 @@ SW_TEST_CASE( WaterSurfaceCookTest, RiverVertexFlowMatchesFlowQuery )
         const bool    bFirstLeg  = 2.0f < x && x < 8.0f && z < 2.0f;
         const bool    bSecondLeg = 2.0f < z && z < 8.0f && x > 8.0f;
         const bool bInsideLeg = bFirstLeg || bSecondLeg;
-        if ( bInsideLeg == false || water.computeFlowVelocity( x, z, flow ) == false )
+        if ( bInsideLeg == false || water.tryComputeFlowVelocity( x, z, flow ) == false )
             continue;
         SW_EXPECT_NEAR( flow._x, vertex._colors[0], 1.0e-4f );
         SW_EXPECT_NEAR( flow._z, vertex._colors[1], 1.0e-4f );
@@ -196,8 +196,8 @@ SW_TEST_CASE( WaterSurfaceCookTest, DuplicateRiverPointsAreIgnored )
     {
         float3 expected{};
         float3 actual{};
-        SW_REQUIRE_TRUE( clean.computeFlowVelocity( point._x, point._y, expected ) );
-        SW_REQUIRE_TRUE( doubled.computeFlowVelocity( point._x, point._y, actual ) );
+        SW_REQUIRE_TRUE( clean.tryComputeFlowVelocity( point._x, point._y, expected ) );
+        SW_REQUIRE_TRUE( doubled.tryComputeFlowVelocity( point._x, point._y, actual ) );
         SW_EXPECT_NEAR( expected._x, actual._x, 1.0e-4f );
         SW_EXPECT_NEAR( expected._z, actual._z, 1.0e-4f );
     }

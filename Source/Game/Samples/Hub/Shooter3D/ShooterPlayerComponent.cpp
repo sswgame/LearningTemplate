@@ -109,7 +109,7 @@ namespace sw
                 for ( uint32 nodeIndex = 0; nodeIndex < instance.getNodeCount(); ++nodeIndex )
                 {
                     float32 lift = 0.0f;
-                    if ( instance.getNode( nodeIndex ).getOutputValue( hashed_string( "rest_leg_lift" ), lift ) )
+                    if ( instance.getNode( nodeIndex ).tryGetOutputValue( hashed_string( "rest_leg_lift" ), lift ) )
                         return lift;
                 }
                 return 0.0f;
@@ -195,7 +195,7 @@ namespace sw
 
             /**
              * @brief 탄 맞음 줄 @p reaction 의 데칼을 세웁니다. 상자 · 바닥은 맞은 면(밖 법선 @p normal)에 붙이고, 몸(@p bodyID 가 0 이 아님)은 탄 방향 @p direction 뒤,
-             *        없으면 아래의 @p reach 안 움직이지 않는 면에 튄다(데칼은 투영이라 움직이는 몸 위에서 미끄러진다 — `HitDecalComponent::findSurface` 와 같은 면 찾기).
+             *        없으면 아래의 @p reach 안 움직이지 않는 면에 튄다(데칼은 투영이라 움직이는 몸 위에서 미끄러진다 — `HitDecalComponent::tryGetSurface` 와 같은 면 찾기).
              *        면 법선이 없으면 오류를 한 번 남기고 세우지 않는다(폴백 없음). 몸 뒤 · 아래에 면이 없으면(허공) 조용히 세우지 않는다.
              */
             static void placeHitDecal( GameObjectManager& manager, const SurfaceReactionDef& reaction, const float3& point, const float3& normal, uint64 bodyID, const float3& direction,
@@ -209,7 +209,7 @@ namespace sw
                     hit._point     = point;
                     hit._direction = direction;
                     CharacterHitResult surface;
-                    if ( HitDecalComponent::findSurface( manager, hit, reach, bodyID, inoutCastScratchList, surface ) == false )
+                    if ( HitDecalComponent::tryGetSurface( manager, hit, reach, bodyID, inoutCastScratchList, surface ) == false )
                         return;
                     surfacePoint  = surface._point;
                     surfaceNormal = surface._normal;
@@ -1124,7 +1124,7 @@ namespace sw
         float3              launch{};
         // 영점: 그 거리에서 같은 높이에 맞도록 총구를 든다(광선 탄은 떨어지지 않아 올릴 것이 없다)
         const bool bZeroed = shot._speed > 0.0f && zero > 0.0f &&
-                             Ballistics::computeLaunchDirection( float3{}, float3{ 0.0f, 0.0f, zero }, shot._speed, shot._gravityScale, false, launch );
+                             Ballistics::tryComputeLaunchDirection( float3{}, float3{ 0.0f, 0.0f, zero }, shot._speed, shot._gravityScale, false, launch );
         if ( bZeroed )
             lift = MathUtil::atan2( launch._y, launch._z );
         return OrientationUtil::computeLookDirection( yaw + sway._x, pitch + sway._y + lift );
@@ -1202,7 +1202,7 @@ namespace sw
     float3 ShooterPlayerComponent::computeBulletWind( GameObjectManager& manager, Duration sinceShot ) const
     {
         WindSettings settings;
-        if ( WindComponent::findWind( manager, settings ) == false )
+        if ( WindComponent::tryGetWind( manager, settings ) == false )
             return float3{};
         return settings.computeVelocity( getEyePosition(), sinceShot.toSecondsFloat32() ) * _windInfluence;
     }
@@ -1896,7 +1896,7 @@ namespace sw
         const MeshComponent*      pViewWeapon = owner.findComponentByName<MeshComponent>( hashed_string( Internal::kViewWeaponName ) );
         const AppearanceDatabase* pDatabase   = game::findSubsystem<AppearanceDatabase>();
         const hashed_string       socketPath  = pDatabase != nullptr ? Internal::findItemSocketSet( *pDatabase, getWeaponItem( _weaponIndex ) ) : hashed_string{};
-        const SocketSet*          pSockets    = socketPath.empty() ? nullptr : _weaponSockets.findSocketSet( socketPath );
+        const SocketSet*          pSockets    = socketPath.empty() ? nullptr : _weaponSockets.loadSocketSet( socketPath );
         const SocketDef*          pMuzzle     = pSockets != nullptr ? pSockets->findSocket( _muzzleSocket ) : nullptr;
         if ( pViewWeapon == nullptr || pMuzzle == nullptr )
         {
@@ -2290,7 +2290,7 @@ namespace sw
         const hashed_string       socketSet = pDatabase != nullptr ? Internal::findItemSocketSet( *pDatabase, getWeaponItem( _weaponIndex ) ) : hashed_string{};
         PoseModifierComponent*    pRig      = pBody->getComponent<PoseModifierComponent>();
         if ( pRig != nullptr && socketSet.empty() == false )
-            pRig->linkRigidComponentUnit( hashed_string( Internal::kViewWeaponName ), pView, _weaponSockets.findSharedSocketSet( socketSet ) );
+            pRig->linkRigidComponentUnit( hashed_string( Internal::kViewWeaponName ), pView, _weaponSockets.loadSharedSocketSet( socketSet ) );
         _bViewWeaponSynced = SW_TRUE;
     }
 

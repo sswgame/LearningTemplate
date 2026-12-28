@@ -411,7 +411,7 @@ namespace sw
         vector<string>             names;
         if ( pReplayedList == nullptr || pRecorded == nullptr )
             _divergedObjects = "unknown (the record has no object hashes - a shipping record - or the world has no objects)";
-        else if ( GameObjectHash::findDifferingFromDigest( pRecorded->_bytes, *pReplayedList, names ) == false )
+        else if ( GameObjectHash::tryGetDifferingFromDigest( pRecorded->_bytes, *pReplayedList, names ) == false )
             _divergedObjects = "unknown (the object hash chunk is malformed)";
         else if ( names.empty() )
             _divergedObjects = "none (the objects match in their low 32 hash bits)";

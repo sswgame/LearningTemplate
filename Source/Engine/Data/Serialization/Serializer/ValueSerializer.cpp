@@ -146,7 +146,7 @@ namespace sw
                 bOutKnown = true;
                 if ( nameHash == 0 )
                     return readInt64( pData, dataSize, inoutOffset, outValue );
-                bOutKnown = enumInfo.findValueByNameHash( nameHash, outValue );
+                bOutKnown = enumInfo.tryGetValueByNameHash( nameHash, outValue );
                 if ( bOutKnown == false )
                     warnUnknownEnumeratorOnce( enumInfo, nameHash );
                 return true;

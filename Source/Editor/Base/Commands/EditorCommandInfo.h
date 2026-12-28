@@ -106,7 +106,7 @@ namespace sw::editor
         /** @brief 어느 코드 명령도 쓰지 않은 줄을 오류로 알립니다(지운 명령의 남은 줄 · id 오타). */
         void reportUnused() const;
         /** @brief 메뉴 @p menuPath 의 보이는 이름(지금 언어)을 @p outLabel 에 담습니다. 이름 줄이 없으면 false 입니다. */
-        [[nodiscard]] bool findMenuLabel( string_view menuPath, string& outLabel ) const;
+        [[nodiscard]] bool tryGetMenuLabel( string_view menuPath, string& outLabel ) const;
 
     private:
         vector<EditorCommandInfo>     _rows;

@@ -58,7 +58,7 @@ namespace sw
 
         AssetRemapTableSubsystem()
             : _state{}
-            , _readRemapHook{ &AssetRemap::resolve }
+            , _readRemapHook{ &AssetRemap::tryResolve }
         {
         }
 
@@ -173,7 +173,7 @@ namespace sw
         replaceRemapTable( {} );
     }
 
-    bool AssetRemap::resolve( string_view assetID, string& outAssetID )
+    bool AssetRemap::tryResolve( string_view assetID, string& outAssetID )
     {
         // 모든 파일 읽기가 지난다 — 엔진이 서기 전(설정 · 기동 파일)에는 교체 표도 없다(표는 엔진의 팩 설정이 읽는다).
         AssetRemapTableSubsystem* const pTable = engine::findSubsystem<AssetRemapTableSubsystem>();

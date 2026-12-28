@@ -490,7 +490,7 @@ namespace sw::editor
         if ( _bSubgraph != SW_FALSE || bCompiled == false )
             return;
         MaterialGraphCooker paths;
-        if ( MaterialGraphCooker::makeGeneratedPaths( documentPath, paths ) == false )
+        if ( MaterialGraphCooker::tryMakeGeneratedPaths( documentPath, paths ) == false )
             return;
         const MaterialGraphCooker previewPaths = MaterialGraphCooker::makePreviewPaths( paths );
         const AssetPaths&         assetPaths   = editor::getSubsystem<AssetPaths>();

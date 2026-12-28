@@ -32,7 +32,7 @@ namespace sw
         [[nodiscard]] uint32 getElementCount() const { return static_cast<uint32>( _parents.size() ); }
 
         /** @brief @p element 의 루트를 찾고, 가는 경로의 원소를 루트에 바로 잇습니다(경로 압축). 범위 밖이면 단언합니다. */
-        [[nodiscard]] uint32 findRoot( uint32 element )
+        [[nodiscard]] uint32 findRoot( uint32 element ) const
         {
             SW_ASSERT( element < getElementCount() && "UnionFind element out of range" );
             uint32 root = element;
@@ -63,6 +63,6 @@ namespace sw
         }
 
     private:
-        vector<uint32> _parents; ///< 원소 → 부모(루트는 자기 자신)
+        mutable vector<uint32> _parents; ///< 원소 → 부모(루트는 자기 자신). 찾기가 경로를 압축해 const 조회도 쓴다 — 여러 스레드가 함께 부르지 않는다
     };
 } // namespace sw

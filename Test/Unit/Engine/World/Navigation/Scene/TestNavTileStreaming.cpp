@@ -153,7 +153,7 @@ namespace
             entry._settingsHash = NavMeshSettings::computeAgentTypeHash( agentType );
             entry._bounds       = bounds;
             pBaked->collectTiles( entry._tiles );
-            SW_EXPECT_TRUE( pBaked->collectClusterGraph( entry._clusterGraph ) ); // 쿠커(`SceneNavigationSubsystem::makeCookedEntry`)와 같다
+            SW_EXPECT_TRUE( pBaked->collectClusterGraph( entry._clusterGraph ) ); // 쿠커(`SceneNavigationSubsystem::tryMakeCookedEntry`)와 같다
             for ( const NavTileData& tile : entry._tiles )
             {
                 entry._tileInputHashes.push_back( bTileHashes ? geometry.computeRegionHash( pBaked->computeTileBakeRegion( tile._tileX, tile._tileZ ) ) : uint64{ 0 } );

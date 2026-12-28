@@ -68,7 +68,7 @@ namespace sw
         /** @brief 재생 중인 애니메이션 @p name 을 멈추거나(@p bPaused) 이어 재생합니다. 멈춘 동안은 시간이 가지 않고 값만 유지합니다. 재생 중이 아니면 아무것도 하지 않습니다. */
         void setPaused( const hashed_string& name, bool bPaused );
         /** @brief 재생 중인(멈춘 것 포함) 애니메이션 @p name 의 지금 시각과 길이(초)입니다. 재생 중이 아니면 false 입니다. */
-        bool getPlaybackTime( const hashed_string& name, float32& outTime, float32& outDuration ) const;
+        bool tryGetPlaybackTime( const hashed_string& name, float32& outTime, float32& outDuration ) const;
         /** @brief 재생 중인 애니메이션이나 트윈이 있으면 true 입니다. */
         bool isAnyPlaying() const { return _activeList.empty() == false || _tweens.empty() == false; }
 
@@ -136,7 +136,7 @@ namespace sw
         /** @brief 애니메이션 @p animation 의 재생 상태를 만듭니다(트랙을 해석한다). 시작 시각은 방향의 처음입니다. */
         ActiveAnimation makeActive( const UIAnimation& animation, float32 speed, uint32 loopCount, PlayDirection direction ) const;
         /** @brief 트랙을 위젯과 경로로 해석합니다(해석하지 못하면 경고하고 false). */
-        [[nodiscard]] bool resolveTrack( const UIAnimation& animation, const UIAnimationTrack& track, ResolvedTrack& outTrack ) const;
+        [[nodiscard]] bool tryResolveTrack( const UIAnimation& animation, const UIAnimationTrack& track, ResolvedTrack& outTrack ) const;
         /** @brief 재생 하나를 @p deltaSeconds 만큼 진행합니다(이벤트 포함). 끝났으면 true 입니다. */
         bool advance( ActiveAnimation& active, float32 deltaSeconds );
         /** @brief 남은 반복을 건너뛰고 지금 방향의 끝 시각으로 옮기며 지나는 이벤트를 모읍니다(움직임 줄이기 · 길이 0). */

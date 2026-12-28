@@ -290,7 +290,7 @@ namespace sw
         return true;
     }
 
-    bool hashed_string::findCaseVariantPair( string_view* pName, size_t count, string_view& outFirst, string_view& outSecond )
+    bool hashed_string::tryGetCaseVariantPair( string_view* pName, size_t count, string_view& outFirst, string_view& outSecond )
     {
         // 대소문자를 무시한 사전순, 같으면 철자순으로 늘어놓으면 같은 이름끼리 붙고 그 안에서 철자가 바뀌는 자리가 대소문자만 다른 짝이다.
         VectorUtil::sortRange( pName, pName + count, []( string_view lhs, string_view rhs )

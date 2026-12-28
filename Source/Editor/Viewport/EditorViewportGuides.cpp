@@ -299,7 +299,7 @@ namespace sw::editor
         // 마우스 아래 바닥(3D 는 Y = 0, 2D 는 Z = 0 — 격자 · 애셋 드롭과 같은 바닥)의 점이 자의 엔드포인트다. 2D 직교 카메라는 Y = 0 과 나란해 맞지 않았다.
         Ray    mouseRay{};
         float3 groundPt{};
-        if ( EditorViewportProjectionUtil::makeMouseRay( viewProj.inverse(), canvasPosition, canvasSize, mouseRay ) &&
+        if ( EditorViewportProjectionUtil::tryMakeMouseRay( viewProj.inverse(), canvasPosition, canvasSize, mouseRay ) &&
              EditorViewportRayPick::rayHitsGround( mouseRay, dimension, groundPt ) )
         {
             if ( EditorInputGUI::getPointerState().wasPressed( EditorMouseButton::Left ) )

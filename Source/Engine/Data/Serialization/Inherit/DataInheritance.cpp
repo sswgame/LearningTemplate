@@ -894,7 +894,7 @@ namespace sw
     SW_DEFINE_LOCKED_REGISTRATION_LIST( DataInheritanceSchemaEntry::getEntries, const DataInheritanceSchemaEntry, "DataInheritanceSchemaRegistry", RegistrationOrder::Insertion,
                                         TextCase::IgnoreCase )
 
-    bool DataInheritance::makeDelta( string_view fullText, string_view parentFullText, const DataInheritanceSchema& schema, string_view baseID, string& outText )
+    bool DataInheritance::tryMakeDelta( string_view fullText, string_view parentFullText, const DataInheritanceSchema& schema, string_view baseID, string& outText )
     {
         XMLDocument fullDoc;
         XMLDocument parentDoc;

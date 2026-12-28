@@ -56,7 +56,7 @@ namespace sw
         _bVisualizing.store( attachment.empty() ? SW_FALSE : SW_TRUE );
     }
 
-    bool GPUPixelInspectorSubsystem::findVisualizedAttachment( string& outAttachment ) const
+    bool GPUPixelInspectorSubsystem::tryGetVisualizedAttachment( string& outAttachment ) const
     {
         if ( _bVisualizing.load() == SW_FALSE )
             return false;

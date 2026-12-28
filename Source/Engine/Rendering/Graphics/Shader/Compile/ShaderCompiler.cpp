@@ -300,7 +300,7 @@ namespace sw
             {
                 const string description = makeBytecodeDescription( bytecodeHash );
                 const uint64 key         = Hash::compute( description, TextCase::Exact );
-                const bool   bFound      = cache.find( key, description, outBytecode ) && outBytecode.empty() == false && ContentHash::computeBytesHash( outBytecode ) == bytecodeHash;
+                const bool   bFound      = cache.tryGet( key, description, outBytecode ) && outBytecode.empty() == false && ContentHash::computeBytesHash( outBytecode ) == bytecodeHash;
                 if ( bFound == false )
                     outBytecode.clear();
                 return bFound;
@@ -310,7 +310,7 @@ namespace sw
             [[nodiscard]] static bool tryLoadBytecodeByText( const DerivedDataCache& cache, const SourceKey& sourceKey, vector<uint8>& outBytecode )
             {
                 vector<uint8> bytes;
-                if ( cache.find( sourceKey._key, sourceKey._description, bytes ) == false )
+                if ( cache.tryGet( sourceKey._key, sourceKey._description, bytes ) == false )
                     return false;
                 ByteReader   reader{ bytes.data(), bytes.size() };
                 const uint64 bytecodeHash = reader.readUint64();
@@ -444,7 +444,7 @@ namespace sw
                     const string                      description = ShaderMessageText::makeCacheDescription( message._id );
                     const uint64                      key         = Hash::compute( description, TextCase::Exact );
                     vector<uint8>                     bytes;
-                    const bool                        bFound = cache.find( key, description, bytes );
+                    const bool                        bFound = cache.tryGet( key, description, bytes );
                     const optional<ShaderMessageText> old    = bFound ? ShaderMessageText::decode( message._id, bytes ) : nullopt;
                     const bool                        bSame  = old.has_value() && old->_source == message._source && old->_format == message._format;
                     if ( bSame )
@@ -653,7 +653,7 @@ namespace sw
                 LoadedRecord source;
                 source._description = ShaderSourceRecord::makeKeyDescription( desc._source.str(), action._jobDesc._target, action._jobDesc.getCodeDigest(), action._sourceHash );
                 vector<uint8> bytes;
-                if ( cache.find( source.getKey(), source._description, bytes ) == false || source._record.read( bytes ) == false )
+                if ( cache.tryGet( source.getKey(), source._description, bytes ) == false || source._record.read( bytes ) == false )
                     source._record = ShaderSourceRecord{};
                 for ( const vector<CookInput>& inputs : source._record.getInputLists() )
                 {
@@ -750,7 +750,7 @@ namespace sw
                     bindSlots();
                     runStage( _requests.size(), SW_DELEGATE_METHOD( ParallelBlockDelegate, &BatchChunk::resolveRange, this ) );
                     if ( _recordScope == ShaderRecordScope::Source )
-                        findSourceRecords();
+                        collectSourceRecords();
                     bindSlots();
                     runStage( _requests.size(), SW_DELEGATE_METHOD( ParallelBlockDelegate, &BatchChunk::prepareRange, this ) );
                     splitPending();
@@ -821,7 +821,7 @@ namespace sw
                     }
                 }
 
-                void findSourceRecords()
+                void collectSourceRecords()
                 {
                     for ( size_t begin = 0; begin < _requests.size(); begin = findGroupEnd( _descs, _requests, begin ) )
                     {
@@ -1097,7 +1097,7 @@ namespace sw
             return nullopt;
         const string  description = ShaderMessageText::makeCacheDescription( id );
         vector<uint8> bytes;
-        if ( cache->find( Hash::compute( description, TextCase::Exact ), description, bytes ) == false )
+        if ( cache->tryGet( Hash::compute( description, TextCase::Exact ), description, bytes ) == false )
             return nullopt;
         return ShaderMessageText::decode( id, bytes );
     }

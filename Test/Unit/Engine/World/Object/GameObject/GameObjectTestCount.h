@@ -17,7 +17,7 @@ namespace sw::test
         {
             objects.processDeferredDestruction( ObjectDestructionTestAccess::getKey() );
             vector<GameObject*> objectList;
-            objects.findGameObjectsByBaseName( pName, objectList );
+            objects.collectGameObjectsByBaseName( pName, objectList );
             uint32 count = 0;
             for ( const GameObject* pObject : objectList )
             {

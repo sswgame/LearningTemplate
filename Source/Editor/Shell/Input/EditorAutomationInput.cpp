@@ -455,7 +455,7 @@ namespace sw::editor
             pState->_scrollIntoViewKey = string( key );
     }
 
-    bool EditorAutomationTags::find( string_view key, EditorAutomationTag& outMark )
+    bool EditorAutomationTags::tryGet( string_view key, EditorAutomationTag& outMark )
     {
         const EditorAutomationInputInternal::State* pState = EditorAutomationInputInternal::findState();
         if ( pState == nullptr )
@@ -563,7 +563,7 @@ namespace sw::editor
         }
     }
 
-    bool EditorAutomationInput::findKeyByName( string_view name, int32& outImguiKey )
+    bool EditorAutomationInput::tryGetKeyByName( string_view name, int32& outImguiKey )
     {
         struct ModifierName
         {
@@ -599,7 +599,7 @@ namespace sw::editor
         using Internal = EditorAutomationInputInternal;
         EditorAutomationTag mark;
         Internal::State*    pState = Internal::findState();
-        if ( pState == nullptr || EditorAutomationTags::find( key, mark ) == false )
+        if ( pState == nullptr || EditorAutomationTags::tryGet( key, mark ) == false )
             return EditorTagHit::Missing;
         pState->_heldMousePosition   = Internal::computeHoverPoint( mark, anchor );
         pState->_heldMouseViewportID = mark._viewportID;
@@ -616,7 +616,7 @@ namespace sw::editor
         using Internal = EditorAutomationInputInternal;
         EditorAutomationTag mark;
         Internal::State*    pState = Internal::findState();
-        if ( pState == nullptr || EditorAutomationTags::find( key, mark ) == false )
+        if ( pState == nullptr || EditorAutomationTags::tryGet( key, mark ) == false )
             return EditorTagHit::Missing;
         const EditorTagHit hit = Internal::evaluateTagHit( *pState, mark, anchor, outCoverName );
         if ( hit != EditorTagHit::Reachable )
@@ -630,7 +630,7 @@ namespace sw::editor
     bool EditorAutomationInput::releaseTag( string_view key, const float2& anchor, int32 button )
     {
         EditorAutomationTag mark;
-        const bool          bDrawn = EditorAutomationTags::find( key, mark );
+        const bool          bDrawn = EditorAutomationTags::tryGet( key, mark );
         if ( bDrawn )
             moveMouse( EditorAutomationInputInternal::computeHoverPoint( mark, anchor ), mark._viewportID );
         setMouseButton( button, false );

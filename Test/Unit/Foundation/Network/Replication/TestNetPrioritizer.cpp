@@ -76,7 +76,7 @@ SW_TEST_CASE( NetPrioritizerTest, PrioritizerRestoresAnUnconfirmedSendThatWasLos
     prioritizer.markSentUnconfirmed( 1, 10 );
     prioritizer.markSentUnconfirmed( 2, 10 );
     uint32 sentTick = 0;
-    SW_REQUIRE_TRUE( prioritizer.findUnconfirmedSendTick( 1, sentTick ) );
+    SW_REQUIRE_TRUE( prioritizer.tryGetUnconfirmedSendTick( 1, sentTick ) );
     SW_EXPECT_EQUAL( 10u, sentTick );
     SW_EXPECT_NEAR( 0.0f, prioritizer.getAccumulated( 1 ), 1.0e-6f );
 
@@ -86,21 +86,21 @@ SW_TEST_CASE( NetPrioritizerTest, PrioritizerRestoresAnUnconfirmedSendThatWasLos
     prioritizer.accumulate( 2, 5.0f, 1.0f );
     prioritizer.removeUntouched();
     prioritizer.markSentUnconfirmed( 1, 11 );
-    SW_REQUIRE_TRUE( prioritizer.findUnconfirmedSendTick( 1, sentTick ) );
+    SW_REQUIRE_TRUE( prioritizer.tryGetUnconfirmedSendTick( 1, sentTick ) );
     SW_EXPECT_EQUAL( 11u, sentTick );
 
     prioritizer.resolveSend( 1, false ); // 잃었다 — 3 + 3 이 돌아온다
     prioritizer.resolveSend( 2, true );  // 받았다 — 이번 틱에 쌓인 5 만
     SW_EXPECT_NEAR( 6.0f, prioritizer.getAccumulated( 1 ), 1.0e-6f );
     SW_EXPECT_NEAR( 5.0f, prioritizer.getAccumulated( 2 ), 1.0e-6f );
-    SW_EXPECT_FALSE( prioritizer.findUnconfirmedSendTick( 1, sentTick ) );
+    SW_EXPECT_FALSE( prioritizer.tryGetUnconfirmedSendTick( 1, sentTick ) );
     prioritizer.resolveSend( 1, false ); // 기다리는 것이 없으면 아무것도 하지 않는다
     SW_EXPECT_NEAR( 6.0f, prioritizer.getAccumulated( 1 ), 1.0e-6f );
 
     // 받는 쪽이 이미 지금 상태 — 기억도 지운다.
     prioritizer.markSentUnconfirmed( 2, 12 );
     prioritizer.markSent( 2 );
-    SW_EXPECT_FALSE( prioritizer.findUnconfirmedSendTick( 2, sentTick ) );
+    SW_EXPECT_FALSE( prioritizer.tryGetUnconfirmedSendTick( 2, sentTick ) );
 }
 
 /**

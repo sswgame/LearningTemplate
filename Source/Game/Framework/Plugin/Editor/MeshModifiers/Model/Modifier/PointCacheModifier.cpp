@@ -100,7 +100,7 @@ namespace sw::editor
         void applyToMesh( MeshModifierMesh& inoutMesh, const MeshModifierContext& context ) const override
         {
             vector<float3> targets;
-            if ( computeTargets( context, static_cast<uint32>( inoutMesh.getVertexCount() ), targets ) == false )
+            if ( tryComputeTargets( context, static_cast<uint32>( inoutMesh.getVertexCount() ), targets ) == false )
                 return;
             for ( size_t index = 0; index < targets.size(); ++index )
             {
@@ -119,7 +119,7 @@ namespace sw::editor
         bool packGPUInputs( const MeshModifierContext& context, vector<float4>& outValues ) const override
         {
             vector<float3> targets;
-            const bool     bGot = computeTargets( context, context._vertexCount, targets );
+            const bool     bGot = tryComputeTargets( context, context._vertexCount, targets );
             outValues.push_back( float4{ bGot ? 1.0f : 0.0f, 0.0f, 0.0f, 0.0f } );
             for ( const float3& target : targets )
             {
@@ -136,7 +136,7 @@ namespace sw::editor
 
     private:
         /** @brief 이 시각의 보간 프레임을 모디파이어 공간으로 옮겨 정점마다 하나씩 @p outTargets 에 채웁니다. 캐시를 못 읽었거나 정점 수가 다르면 false 입니다. */
-        bool computeTargets( const MeshModifierContext& context, uint32 vertexCount, vector<float3>& outTargets ) const
+        bool tryComputeTargets( const MeshModifierContext& context, uint32 vertexCount, vector<float3>& outTargets ) const
         {
             outTargets.clear();
             const string& path = getText( _fileParam );

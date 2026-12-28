@@ -191,7 +191,7 @@ namespace sw::editor
          * @details 고른 것이 없거나 첫 모디파이어면, 또는 결과가 무효면 원본 상자입니다. 스택이나 고른 번호가 바뀔 때만 다시 계산하고,
          *          단계 미리보기 캐시가 바로 앞까지의 결과면 그것을 재사용한다.
          */
-        const AABB& getSelectedModifierInputBounds();
+        const AABB& updateSelectedModifierInputBounds();
 
         /**
          * @brief 뷰포트와 패널이 함께 보는 격자 제어점 번호입니다. 고른 점이 없으면 -1 입니다(패널은 읽기만 하고 범위는 그리는 쪽이 자릅니다).
@@ -300,7 +300,7 @@ namespace sw::editor
         ModifierInputs              _modifierInputs; ///< 모디파이어 평가에 넘기는 바깥 입력 창구(`getModifierInputs`)
         float32                     _previewTime;
         ListSelection               _selectedIndex;
-        AABB                        _inputBounds;       ///< 고른 모디파이어의 입력 상자 캐시(`getSelectedModifierInputBounds`, 앞부분 캐시에서 센다)
+        AABB                        _inputBounds;       ///< 고른 모디파이어의 입력 상자 캐시(`updateSelectedModifierInputBounds`, 앞부분 캐시에서 센다)
         int32                       _stagePreviewIndex; ///< `_stagePreviewMesh` 를 만든 고른 번호(-1 이면 없음)
         ListSelection               _selectedControlPoint;
         IdentityToken               _pointOwnerID; ///< `_selectedControlPoint` 를 고를 때 고른 모디파이어의 인스턴스 토큰. 지운 뒤 같은 주소에 새 모디파이어가 나도, 다시 지은 스택이어도 갈린다

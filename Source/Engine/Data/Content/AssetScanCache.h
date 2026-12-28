@@ -39,7 +39,7 @@ namespace sw
         [[nodiscard]] expected<void> save( const AbsolutePath& cachePath ) const;
 
         /** @brief @p key(에셋 id)의 줄이 있고 도장이 @p fileStat 와 같으면 뽑은 바이트, 아니면 nullptr 입니다. 다음 `record` 까지 유효합니다. */
-        [[nodiscard]] const vector<uint8>* find( const string& key, const FileStat& fileStat );
+        [[nodiscard]] const vector<uint8>* find( const string& key, const FileStat& fileStat ) const;
         /** @brief 읽은 파일의 줄을 적습니다. 막 쓴 파일(`ContentHash::isStatStable` 가 아닌 것)은 적지 않습니다. */
         void record( const string& key, const FileStat& fileStat, vector<uint8> payload );
         /** @brief 실은 줄마다(쓰임과 무관) @p function( key, fileStat, payload ) 을 부릅니다. 같은 파일 틀을 빌려 쓰는 다른 캐시(`ContentHashCacheSubsystem::load`)가 줄을 옮겨 담는다. */
@@ -62,9 +62,9 @@ namespace sw
         };
 
     private:
-        unordered_map<string, Entry> _entryMap;
-        uint32                       _payloadVersion;
-        uint32                       _usedCount;    ///< `_bUsed` 인 줄 수
-        uint8                        _bChanged : 1; ///< 이번 훑기가 줄을 새로 적었다
+        mutable unordered_map<string, Entry> _entryMap;
+        uint32                               _payloadVersion;
+        mutable uint32                       _usedCount;    ///< `_bUsed` 인 줄 수
+        uint8                                _bChanged : 1; ///< 이번 훑기가 줄을 새로 적었다
     };
 } // namespace sw

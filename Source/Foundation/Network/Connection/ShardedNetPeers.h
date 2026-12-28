@@ -57,7 +57,7 @@ namespace sw
         void               pollInbound( NetInbound& outInbound ) override;
         bool               isServer() const override;
         NetConnectionState getConnectionState( int32 connectionID ) const override;
-        [[nodiscard]] bool getConnectionStats( int32 connectionID, NetConnectionStats& outStats ) const override;
+        [[nodiscard]] bool tryGetConnectionStats( int32 connectionID, NetConnectionStats& outStats ) const override;
         NetAddress         getConnectionAddress( int32 connectionID ) const override;
         uint64             getConnectionPrincipal( int32 connectionID ) const override;
         int32              getConnectedCount() const override;

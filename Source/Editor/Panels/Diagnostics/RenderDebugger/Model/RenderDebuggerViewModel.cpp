@@ -178,7 +178,7 @@ namespace sw::editor
         for ( const RenderGraphSnapshotPass& pass : graph._passes )
         {
             float64    milliseconds = -1.0;
-            const bool bTimeFound   = pProfiler != nullptr && GPUTimingRow::findMilliseconds( *pProfiler, pass._name.c_str(), milliseconds );
+            const bool bTimeFound   = pProfiler != nullptr && GPUTimingRow::tryGetMilliseconds( *pProfiler, pass._name.c_str(), milliseconds );
             if ( bTimeFound == false || milliseconds <= 0.0 )
                 milliseconds = -1.0;
             _state._passMillisecondsList.push_back( static_cast<float32>( milliseconds ) );

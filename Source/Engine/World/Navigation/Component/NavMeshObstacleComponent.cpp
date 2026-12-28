@@ -94,7 +94,7 @@ namespace sw
         _bShapeDirty = SW_TRUE;
     }
 
-    bool NavMeshObstacleComponent::makeVolume( NavConvexVolume& outVolume ) const
+    bool NavMeshObstacleComponent::tryMakeVolume( NavConvexVolume& outVolume ) const
     {
         outVolume._points.clear();
         const SceneComponent* pScene = findOwnerScene();
@@ -149,7 +149,7 @@ namespace sw
             return false;
         _pSeenScene           = pScene;
         _seenTransformVersion = version;
-        if ( makeVolume( _volume ) == false )
+        if ( tryMakeVolume( _volume ) == false )
             return false;
         // 든 부피는 내비메시와 같은 절대 자리다 — 원점을 옮겨도(루트가 옮겨져 변경 번호가 바뀐다) 같은 값이라 다시 뚫지 않는다.
         const WorldOrigin& origin = owner.getManager()->getWorldOrigin();
@@ -162,13 +162,13 @@ namespace sw
         return true;
     }
 
-    bool NavMeshObstacleComponent::makeCacheObstacle( NavCacheObstacleDesc& outDesc ) const
+    bool NavMeshObstacleComponent::tryMakeCacheObstacle( NavCacheObstacleDesc& outDesc ) const
     {
         const GameObject&     owner  = getOwner();
         const SceneComponent* pScene = findOwnerScene();
         if ( pScene == nullptr )
             return false;
-        // 뚫는 부피(`makeVolume`)와 같은 자세 규칙이다 — 상자는 오브젝트의 요만 따른다(장애물 캐시의 상자는 Y 축으로만 돈다).
+        // 뚫는 부피(`tryMakeVolume`)와 같은 자세 규칙이다 — 상자는 오브젝트의 요만 따른다(장애물 캐시의 상자는 Y 축으로만 돈다).
         const float4x4 world = pScene->getWorldMatrix();
         outDesc._center      = owner.getManager()->getWorldOrigin().toAbsolute( float3::transform( _center, world ) ); // 캐시는 내비메시처럼 절대 자리다
         outDesc._bCylinder   = _shape == NavObstacleShape::Cylinder;
@@ -184,10 +184,10 @@ namespace sw
         return MathUtil::atan2( -axisX._z, axisX._x );
     }
 
-    bool NavMeshObstacleComponent::computeWorldBounds( AABB& outBounds ) const
+    bool NavMeshObstacleComponent::tryComputeWorldBounds( AABB& outBounds ) const
     {
         NavConvexVolume volume;
-        if ( makeVolume( volume ) == false )
+        if ( tryMakeVolume( volume ) == false )
             return false;
         outBounds = volume.computeBounds();
         return outBounds.isValid();

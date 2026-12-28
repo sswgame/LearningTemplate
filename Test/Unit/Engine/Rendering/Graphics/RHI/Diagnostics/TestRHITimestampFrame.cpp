@@ -33,7 +33,7 @@ SW_TEST_CASE( RHITimestampTest, OriginIsEarliestTickAndUnwrittenSlotsAreNegative
     readyMask.set( kLastSlot ); // 64 를 넘는 칸 — 둘째 단어의 비트다
 
     RHITimestampFrame frame;
-    SW_REQUIRE_TRUE( RHITimestampFrame::resolve( ticks, readyMask, GPUTimestampSlotMask{}, 500.0, frame ) ); // 틱 하나 = 500 ns = 0.5 us
+    SW_REQUIRE_TRUE( RHITimestampFrame::tryResolve( ticks, readyMask, GPUTimestampSlotMask{}, 500.0, frame ) ); // 틱 하나 = 500 ns = 0.5 us
     const vector<float32>& micros = frame._micros;
     SW_REQUIRE_EQUAL( size_t( constant::render::kMaxGPUTimestampSlot ), micros.size() );
     SW_EXPECT_EQUAL( int64( 400 * 500 ), frame._originNanos );
@@ -44,7 +44,7 @@ SW_TEST_CASE( RHITimestampTest, OriginIsEarliestTickAndUnwrittenSlotsAreNegative
     SW_EXPECT_TRUE( micros[1] < 0.0f && micros[kLastSlot - 1u] < 0.0f );
 
     // 준비된 칸이 없으면 비운다 — 호출자는 빈 목록을 "이번 프레임 없음" 으로 읽는다.
-    SW_EXPECT_FALSE( RHITimestampFrame::resolve( ticks, GPUTimestampSlotMask{}, GPUTimestampSlotMask{}, 500.0, frame ) );
+    SW_EXPECT_FALSE( RHITimestampFrame::tryResolve( ticks, GPUTimestampSlotMask{}, GPUTimestampSlotMask{}, 500.0, frame ) );
     SW_EXPECT_TRUE( frame._micros.empty() );
 }
 

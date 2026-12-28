@@ -26,7 +26,7 @@ namespace sw
     } // namespace
 
 #if defined( SW_PLATFORM_LINUX )
-    AbsolutePath SystemFontLocator::findInRecursiveIndex( string_view fileName )
+    AbsolutePath SystemFontLocator::findInRecursiveIndex( string_view fileName ) const
     {
         ScopedLock<mutex> lock{ _mutex };
         if ( _bIndexBuilt == false )
@@ -87,7 +87,7 @@ namespace sw
         return folders;
     }
 
-    AbsolutePath SystemFontLocator::findSystemFontFile( string_view fileName )
+    AbsolutePath SystemFontLocator::findSystemFontFile( string_view fileName ) const
     {
         if ( fileName.empty() )
             return {};

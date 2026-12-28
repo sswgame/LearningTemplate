@@ -1244,7 +1244,7 @@ namespace sw
 
         uint32 survivorCount = static_cast<uint32>( _survivors.size() );
         // 생존자마다 최소한 위치(12) + 실수, 타이머, 정수 필드(60) + 체력, 치료, 점수
-        io.count( AsymmetricHorrorMatchInternal::kMinSurvivorStateBytes, survivorCount );
+        io.serializeCount( AsymmetricHorrorMatchInternal::kMinSurvivorStateBytes, survivorCount );
         for ( uint32 index = 0; index < survivorCount && io.isOk(); ++index )
         {
             float3 position = io.isWriting() ? _survivors[index]._position : float3{};
@@ -1475,7 +1475,7 @@ namespace sw
     void AsymmetricHorrorMatch::serializeStage( StateIO& io, uint32& inoutPalletCount )
     {
         uint32 hookCount = static_cast<uint32>( _hooks.size() );
-        io.count( AsymmetricHorrorMatchInternal::kMinHookStateBytes, hookCount );
+        io.serializeCount( AsymmetricHorrorMatchInternal::kMinHookStateBytes, hookCount );
         for ( uint32 index = 0; index < hookCount && io.isOk(); ++index )
         {
             float3 position = io.isWriting() ? _hooks[index] : float3{};
@@ -1484,7 +1484,7 @@ namespace sw
                 (void)addHook( position );
         }
         inoutPalletCount = static_cast<uint32>( _pallets.size() );
-        io.count( AsymmetricHorrorMatchInternal::kMinPalletStateBytes, inoutPalletCount );
+        io.serializeCount( AsymmetricHorrorMatchInternal::kMinPalletStateBytes, inoutPalletCount );
         for ( uint32 index = 0; index < inoutPalletCount && io.isOk(); ++index )
         {
             float3      position = io.isWriting() ? _pallets[index]._position : float3{};
@@ -1497,7 +1497,7 @@ namespace sw
                 _pallets[static_cast<size_t>( addPallet( position ) )]._state = state;
         }
         uint32 lockerCount = static_cast<uint32>( _lockers.size() );
-        io.count( AsymmetricHorrorMatchInternal::kMinLockerStateBytes, lockerCount );
+        io.serializeCount( AsymmetricHorrorMatchInternal::kMinLockerStateBytes, lockerCount );
         for ( uint32 index = 0; index < lockerCount && io.isOk(); ++index )
         {
             float3 position = io.isWriting() ? _lockers[index]._position : float3{};
@@ -1508,7 +1508,7 @@ namespace sw
                 _lockers[static_cast<size_t>( addLocker( position ) )]._occupant = occupant;
         }
         uint32 windowCount = static_cast<uint32>( _windows.size() );
-        io.count( AsymmetricHorrorMatchInternal::kMinWindowStateBytes, windowCount );
+        io.serializeCount( AsymmetricHorrorMatchInternal::kMinWindowStateBytes, windowCount );
         for ( uint32 index = 0; index < windowCount && io.isOk(); ++index )
         {
             float3 position = io.isWriting() ? _windows[index]._position : float3{};
@@ -1518,7 +1518,7 @@ namespace sw
             io.value( window._chaseVaultCount );
         }
         uint32 generatorCount = static_cast<uint32>( _generators.size() );
-        io.count( AsymmetricHorrorMatchInternal::kMinGeneratorStateBytes, generatorCount );
+        io.serializeCount( AsymmetricHorrorMatchInternal::kMinGeneratorStateBytes, generatorCount );
         for ( uint32 index = 0; index < generatorCount && io.isOk(); ++index )
         {
             float3 position = io.isWriting() ? _generators[index]._position : float3{};
@@ -1541,7 +1541,7 @@ namespace sw
             io.value( _generators[static_cast<size_t>( generator )]._progress );
         }
         uint32 gateCount = static_cast<uint32>( _gates.size() );
-        io.count( AsymmetricHorrorMatchInternal::kMinGateStateBytes, gateCount );
+        io.serializeCount( AsymmetricHorrorMatchInternal::kMinGateStateBytes, gateCount );
         for ( uint32 index = 0; index < gateCount && io.isOk(); ++index )
         {
             float3 position = io.isWriting() ? _gates[index]._position : float3{};

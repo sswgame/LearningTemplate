@@ -55,7 +55,7 @@ namespace sw
 
             bool writeCompilePlan( const AbsolutePath& planFile ) override { return ShaderBatchCooker::writeCompilePlan( planFile ); }
 
-            bool findMissingRenderFeatures( const vector<ShippedRenderLayer>& layers, span<const RenderPipelineFeature> requiredList, vector<SceneRenderFeatureGap>& outGaps ) override
+            bool tryGetMissingRenderFeatures( const vector<ShippedRenderLayer>& layers, span<const RenderPipelineFeature> requiredList, vector<SceneRenderFeatureGap>& outGaps ) override
             {
                 /** @brief 씬 기능 하나와, 그것이 화면 효과라 파일의 `_unsupportedFeatures` 선언만으로 자리에서 빠지는지입니다. */
                 struct SceneFeatureRow

@@ -13,7 +13,7 @@
 
 namespace sw::editor
 {
-    bool EditorAssetPlacement::findSurface( const EditorPlacementQuery& query, const Ray& ray, EditorPlacementHit& outHit )
+    bool EditorAssetPlacement::tryGetSurface( const EditorPlacementQuery& query, const Ray& ray, EditorPlacementHit& outHit )
     {
         outHit                 = EditorPlacementHit{};
         const bool    b2D      = query._viewDimension == ViewDimension::Flat2D;

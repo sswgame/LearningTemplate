@@ -244,7 +244,7 @@ SW_TEST_CASE( SurfaceReactionTest, UnnamedSurfaceIsTheDefaultMaterial )
 }
 
 /**
- * @brief [SurfaceReactionTest] 발밑 표면 질의(`SurfaceSample::sampleBelow`)는 배포 설정의 땅 층만 본다 — 위의 캐릭터를 지나 아래 땅을 고른다
+ * @brief [SurfaceReactionTest] 발밑 표면 질의(`SurfaceSample::trySampleBelow`)는 배포 설정의 땅 층만 본다 — 위의 캐릭터를 지나 아래 땅을 고른다
  * @details 변이: 모든 층을 보면 지나가는 몸이 발소리 · 탈것의 표면이 되어 맞은 점이 캐릭터 윗면이라 진다.
  */
 SW_TEST_CASE( SurfaceReactionTest, SurfaceBelowSkipsCharacters )
@@ -263,7 +263,7 @@ SW_TEST_CASE( SurfaceReactionTest, SurfaceBelowSkipsCharacters )
     const SharedAssetRef<SurfaceTypeCatalog> pTable = SurfaceTypeCatalog::findDefault();
     SW_REQUIRE_NOT_NULL( pTable );
     SurfaceSample sample;
-    SW_REQUIRE_TRUE( SurfaceSample::sampleBelow( manager, *pTable, float3{ 0.0f, 5.0f, 0.0f }, float3{ 0.0f, -5.0f, 0.0f }, 0, false, sample ) );
+    SW_REQUIRE_TRUE( SurfaceSample::trySampleBelow( manager, *pTable, float3{ 0.0f, 5.0f, 0.0f }, float3{ 0.0f, -5.0f, 0.0f }, 0, false, sample ) );
     SW_EXPECT_NEAR( 0.0f, sample._point._y, 0.01f );
 }
 

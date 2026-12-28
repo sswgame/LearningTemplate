@@ -122,16 +122,16 @@ namespace sw
          * @brief @p time 초의 트랙 포즈(트랙 순서)를 @p outTrackPose 에 씁니다. 코덱이 없거나 블롭이 깨졌으면 false 입니다.
          * @param pTrackMask 트랙마다 0 이면 풀지 않습니다(본 LOD). nullptr 이면 모든 트랙입니다.
          */
-        [[nodiscard]] bool sampleTracks( float32 time, Pose& outTrackPose, const uint8* pTrackMask = nullptr ) const;
+        [[nodiscard]] bool trySampleTracks( float32 time, Pose& outTrackPose, const uint8* pTrackMask = nullptr ) const;
         /**
          * @brief 트랙에서 스켈레톤 본 인덱스로 가는 테이블을 만듭니다(없는 본은 비어 있다). 클립과 스켈레톤 쌍마다 한 번 만들어 둡니다.
          * @return 스켈레톤에 없는 본의 트랙이 있으면 오류를 남기고 false 입니다(테이블은 그래도 채워 있는 본은 재생한다). 부품 스켈레톤(`Skeleton::isPartial`)은 일부 트랙이 없는 것이 정상이라 true 입니다.
          */
-        [[nodiscard]] bool makeTrackToBoneMap( const Skeleton& skeleton, vector<optional<uint32>>& outBones ) const;
+        [[nodiscard]] bool tryMakeTrackToBoneMap( const Skeleton& skeleton, vector<optional<uint32>>& outBones ) const;
         /**
          * @brief 클립을 @p time 에 샘플해 본 포즈(레퍼런스나 리더 포즈로 채워 둔 @p inoutPose)에 씁니다. 애니메이터, 군중 공유, VAT 베이크가 함께 쓰는 하나의 경로입니다.
          * @param skeleton          @p trackToBone 을 만든 스켈레톤입니다. 변형이면 재생 규칙을 겁니다(`Skeleton::applyClipRule`).
-         * @param trackToBone   `makeTrackToBoneMap` 의 테이블입니다.
+         * @param trackToBone   `tryMakeTrackToBoneMap` 의 테이블입니다.
          * @param scratchTrackPose  트랙 순서 포즈를 담을 재사용 버퍼입니다.
          * @param bAnchorRootMotion 루트 모션 트랙의 본을 클립 시작 위치에 고정합니다(움직임은 오브젝트가 맡습니다).
          * @param pTrackMask        트랙마다 0 이면 디코드도 이동도 하지 않습니다(본 LOD).

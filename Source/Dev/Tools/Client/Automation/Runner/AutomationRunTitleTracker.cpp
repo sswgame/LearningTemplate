@@ -241,7 +241,7 @@ namespace sw
                 for ( const string& name : pCommandLine->collectPendingGlobalNames() )
                 {
                     string value;
-                    if ( pCommandLine->findPendingGlobalValue( name, value ) == false )
+                    if ( pCommandLine->tryGetPendingGlobalValue( name, value ) == false )
                         continue;
                     StringBuilder<constant::buffer::kMax256>::emplaceFormatTo( pairs, "%#=%#", name, value );
                 }

@@ -108,7 +108,7 @@ namespace sw
             static string computeConfigHash()
             {
                 uint64 hash = 0;
-                if ( BugReport::computeFolderHash( ProcessRoots::get()._project.join( config::kDirConfig ), hash ) == false )
+                if ( BugReport::tryComputeFolderHash( ProcessRoots::get()._project.join( config::kDirConfig ), hash ) == false )
                     return string{};
                 return HexUtil::encodeUint64( hash );
             }
@@ -318,7 +318,7 @@ namespace sw
         return float3{ MathUtil::toDegree( pitch ), MathUtil::toDegree( yaw ), 0.0f };
     }
 
-    bool BugReport::computeFolderHash( const AbsolutePath& folder, uint64& outHash )
+    bool BugReport::tryComputeFolderHash( const AbsolutePath& folder, uint64& outHash )
     {
         vector<AbsolutePath> files;
         if ( FileUtil::collectFiles( folder, {}, files, ScanDepth::Recursive ) == false )

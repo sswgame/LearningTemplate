@@ -33,7 +33,7 @@ namespace sw
             static constexpr Duration kStabilityTimeout = Duration::fromSeconds( TimeLimitConfig::kStartupCaptureStabilitySeconds );
 
             /** @brief 렌더 타깃 목록에서 @p name 인 첨부를 찾습니다. 없으면 false 입니다. */
-            static bool findAttachment( string_view name, RenderTargetInfo& outInfo )
+            static bool tryGetAttachment( string_view name, RenderTargetInfo& outInfo )
             {
                 const RenderTargetRegistrySubsystem* const pRegistry = engine::findSubsystem<RenderTargetRegistrySubsystem>();
                 if ( pRegistry == nullptr )
@@ -219,7 +219,7 @@ namespace sw
         // 중간 단계를 보고 싶다고 첨부 이름을 지정했으면 그 렌더 타깃을, 아니면 화면에 나간 이미지를 읽는다.
         const string     attachment = gv_screenshotAttachment.get();
         RenderTargetInfo target{};
-        if ( attachment.empty() == false && StartupCaptureSubsystemInternal::findAttachment( attachment, target ) == false )
+        if ( attachment.empty() == false && StartupCaptureSubsystemInternal::tryGetAttachment( attachment, target ) == false )
         {
             SW_LOG_ERROR_ID( "StartupCapture.AttachmentNotFound", "Screenshot '%#' was not taken: render target '%#' is not in the published render target list", path.c_str(), attachment.c_str() );
             _bGameViewFailed = SW_TRUE;

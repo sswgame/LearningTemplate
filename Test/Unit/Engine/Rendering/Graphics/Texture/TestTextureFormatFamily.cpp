@@ -130,7 +130,7 @@ SW_TEST_CASE( TextureFormatSelectionTest, CookFamiliesAreTheUnionOfSuffixedFamil
     mobile._platforms                  = { "Android" };
     mobile._families                    = { "ASTC" };
     vector<TextureFormatFamily> families;
-    SW_REQUIRE_TRUE( TextureFormatFamily::resolveCookFamilies( settings, families ) );
+    SW_REQUIRE_TRUE( TextureFormatFamily::tryResolveCookFamilies( settings, families ) );
     SW_REQUIRE_EQUAL( size_t( 1 ), families.size() );
     SW_EXPECT_EQUAL( string( ".astc" ), families[0]._suffix );
 }
@@ -170,7 +170,7 @@ SW_TEST_CASE( TextureFormatSelectionTest, CompanionsCoverEveryFamilySuffix )
     EngineConfig config;
     SW_REQUIRE_TRUE( ConfigSubsystem::readConfigJSON( config, text, "EngineConfig.json" ) );
     vector<TextureFormatFamily> families;
-    SW_REQUIRE_TRUE( TextureFormatFamily::resolveCookFamilies( config._textureFormats, families ) );
+    SW_REQUIRE_TRUE( TextureFormatFamily::tryResolveCookFamilies( config._textureFormats, families ) );
     SW_REQUIRE_TRUE( families.empty() == false );
 
     vector<string> companions;

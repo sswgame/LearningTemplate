@@ -164,9 +164,9 @@ namespace sw
     private:
         /** @brief @p component 와 같은 오브젝트의 상호작용입니다. 없으면 nullptr 입니다. */
         static InteractableComponent* findOnOwner( const Component& component );
-        /** @brief 정의를 다시 찾고(`findDefinition`) 공간 색인 항목의 반 크기를 맞춥니다. */
+        /** @brief 정의를 다시 찾고(`loadDefinition`) 공간 색인 항목의 반 크기를 맞춥니다. */
         void resolveDefinition();
-        void findDefinition();
+        void loadDefinition();
         /** @brief 공간 색인 항목의 반 크기를 지금 정의의 최대 도달 거리로 맞춥니다. 틱 안이면 틱 뒤로 미룬다(색인은 게임 스레드에서만 고친다). */
         void    syncSpatialExtent();
         float32 getSpatialExtent() const;

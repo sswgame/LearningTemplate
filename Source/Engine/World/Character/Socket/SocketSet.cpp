@@ -151,7 +151,7 @@ namespace sw
                 return false;
             }
             const bool bSchemaListed = DataCatalogInheritance::loadRule( DataInheritanceRuleType::Catalog, "SocketSet", schema, bListed ) && bListed;
-            if ( bSchemaListed == false || DataCatalogInheritance::makeFileDelta( fullText, parent.saveToString(), schema, _baseID, text ) == false )
+            if ( bSchemaListed == false || DataCatalogInheritance::tryMakeFileDelta( fullText, parent.saveToString(), schema, _baseID, text ) == false )
             {
                 SW_LOG_ERROR_ID( "SocketSet.DeltaNotMade", "Socket set '%#': the difference from base '%#' could not be made (rule <SocketSet> in %#)", absPath.str(), _baseID, DataCatalogInheritance::kTableAssetID );
                 return false;
@@ -366,16 +366,16 @@ namespace sw
         return bValid;
     }
 
-    bool SocketSet::computeSocketTransform( const SocketDef& socket, const CharacterBoneArray& bones, float4x4& outUnitTransform ) const
+    bool SocketSet::tryComputeSocketTransform( const SocketDef& socket, const CharacterBoneArray& bones, float4x4& outUnitTransform ) const
     {
         float4x4 parentTransform;
-        if ( computeParentTransform( socket, bones, parentTransform ) == false )
+        if ( tryComputeParentTransform( socket, bones, parentTransform ) == false )
             return false;
         outUnitTransform = socket.makeLocalTransform() * parentTransform;
         return true;
     }
 
-    bool SocketSet::computeParentTransform( const SocketDef& socket, const CharacterBoneArray& bones, float4x4& outUnitTransform ) const
+    bool SocketSet::tryComputeParentTransform( const SocketDef& socket, const CharacterBoneArray& bones, float4x4& outUnitTransform ) const
     {
         const optional<float4x4> parent = findParentTransform( socket, [&bones]( const hashed_string& name )
         { return bones.findModelTransform( name ); } );

@@ -66,7 +66,7 @@ namespace sw
         }
         const float32 intensity = MathUtil::saturate( GameStateComponent::readWeather( context.getManager(), _weatherValue ) ); // 날씨가 없는 씬은 강수가 없다(0)
         float3        view{};
-        const bool    bActive = intensity > 0.0f && EnvironmentUtil::findViewPosition( context.getManager(), view );
+        const bool    bActive = intensity > 0.0f && EnvironmentUtil::tryGetViewPosition( context.getManager(), view );
         if ( bActive == false )
         {
             if ( pEffect->isPlaying() )

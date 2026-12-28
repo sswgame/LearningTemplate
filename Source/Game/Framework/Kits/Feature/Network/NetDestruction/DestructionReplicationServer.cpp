@@ -845,7 +845,7 @@ namespace sw
             // 그 이벤트 수에 이르렀을 때의 해시와 비교한다. 해시는 이벤트마다 적어 둔 값이다.
             // 이벤트를 모두 넘겨받고 쌓인 것까지 적용했는데도 상태가 그 이벤트 수에 이르지 못했다면 이벤트가 빠진 것이다.
             uint64     localHash = 0;
-            const bool bFound    = component.findRecentStateHash( check._eventCount, localHash );
+            const bool bFound    = component.tryGetRecentStateHash( check._eventCount, localHash );
             if ( bFound == false && bPending )
             {
                 ++index; // 넘겨받은 이벤트가 다음 물리 프레임에 적용된다

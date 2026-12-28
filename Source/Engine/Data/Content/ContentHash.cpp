@@ -70,7 +70,7 @@ namespace sw
     expected<uint64> ContentHash::computeFileStream( const DiskPath& absPath, uint64* pOutByteCount )
     {
         FileStat fileStat{};
-        if ( FileUtil::getFileStat( absPath, fileStat ) == false )
+        if ( FileUtil::tryGetFileStat( absPath, fileStat ) == false )
             return unexpected( Error{ ErrorType::NotFound, "file cannot be sized for its content hash", absPath.str() } );
         const uint64  fileSize = fileStat._sizeBytes;
         uint64        state    = kInitialState;
@@ -88,7 +88,7 @@ namespace sw
 
     expected<uint64> ContentHash::computeFile( const DiskPath& absPath )
     {
-        return engine::getSubsystem<ContentHashCacheSubsystem>().computeFile( absPath );
+        return engine::getSubsystem<ContentHashCacheSubsystem>().loadFileHash( absPath );
     }
 
     void ContentHash::clearCache()
@@ -134,11 +134,11 @@ namespace sw
         return PathUtil::makeComparableDiskPath( path ).str();
     }
 
-    expected<uint64> ContentHashCacheSubsystem::computeFile( const DiskPath& absPath )
+    expected<uint64> ContentHashCacheSubsystem::loadFileHash( const DiskPath& absPath )
     {
         const string key = makeKey( absPath.str() );
         FileStat     fileStat{};
-        const bool   bHasFileStat = FileUtil::getFileStat( absPath, fileStat );
+        const bool   bHasFileStat = FileUtil::tryGetFileStat( absPath, fileStat );
         uint64       serialSeen   = 0;
         bool         bHadEntry    = false;
         if ( bHasFileStat )
@@ -178,7 +178,7 @@ namespace sw
     {
         const string      key = makeKey( filePath.str() );
         FileStat          fileStat{};
-        const bool        bFile = FileUtil::getFileStat( filePath, fileStat );
+        const bool        bFile = FileUtil::tryGetFileStat( filePath, fileStat );
         ScopedLock<mutex> lock{ _mutex };
         ++_writeSerial;
         if ( bFile )

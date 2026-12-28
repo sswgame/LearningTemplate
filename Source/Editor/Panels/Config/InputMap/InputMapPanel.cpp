@@ -311,7 +311,7 @@ namespace sw::editor
         const float32   rightEdgeX = ImGui::GetCursorScreenPos().x + ImGui::GetContentRegionAvail().x; // 이 줄이 그릴 수 있는 오른쪽 끝(화면 좌표)
         InputKey        slot{};
         const InputMap& inputMap    = _document.getInputMap();
-        const bool      bRebindable = inputMap.findRebindSlot( action, bindIndex, slot );
+        const bool      bRebindable = inputMap.tryGetRebindSlot( action, bindIndex, slot );
         ImGui::Text( "%u  %s", bindIndex, _document.describeBinding( action, bindIndex ).c_str() );
         ImGui::SameLine( EditorChrome::measureEm( SW_THEME_METRIC( "Layout", "InputMapLayerColumnEm" ) ) );
         if ( const optional<hashed_string> picked = drawLayerCombo( "##layer", inputMap.findBindingLayer( action, bindIndex ) ) )
@@ -578,7 +578,7 @@ namespace sw::editor
             // 에디터는 그 키를 게임 입력으로 넘기지 않는다(`ImGuiEditor::processEvent`). 그래서 키는 창이 받은 곳(ImGui)에서 읽는다.
             // 판단(조합 · Esc · 수식 키 하나)은 문서가 한다. 패드 버튼은 게임 입력에 그대로 닿는다.
             InputMapCaptureFrame captureFrame{};
-            (void)ImGuiKeyForward::findPressedChord( captureFrame._chordKey, captureFrame._modifierMask ); // 없으면 칸이 비어 있다
+            (void)ImGuiKeyForward::tryGetPressedChord( captureFrame._chordKey, captureFrame._modifierMask ); // 없으면 칸이 비어 있다
             captureFrame._pressedKey           = ImGuiKeyForward::findPressedKey();
             captureFrame._bPendingModifierDown = ImGuiKeyForward::isKeyDown( _document.getPendingCaptureModifier() );
             _document.advanceKeyCapture( captureFrame );

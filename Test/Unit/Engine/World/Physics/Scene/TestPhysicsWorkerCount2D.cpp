@@ -88,7 +88,7 @@ namespace
             {
                 float2  position{};
                 float32 rotation = 0.0f;
-                SW_EXPECT_TRUE( pScene->getBodyTransform( body, position, rotation ) );
+                SW_EXPECT_TRUE( pScene->tryGetBodyTransform( body, position, rotation ) );
                 results.push_back( position._x );
                 results.push_back( position._y );
                 results.push_back( rotation );

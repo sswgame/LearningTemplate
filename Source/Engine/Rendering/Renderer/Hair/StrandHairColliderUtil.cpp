@@ -35,7 +35,7 @@ namespace sw
                 {
                     float3     position;
                     quaternion rotation;
-                    if ( physics.getBodyTransform( ids[bodyIndex], position, rotation ) == false )
+                    if ( physics.tryGetBodyTransform( ids[bodyIndex], position, rotation ) == false )
                         continue;
                     for ( const PhysicsShapeDesc3D& shape : bodies[bodyIndex]._shapes )
                     {

@@ -98,7 +98,7 @@ namespace sw::editor
          */
         void syncEffect( Scene* pScene, string_view assetPath, EditInteraction interaction, bool bUnsaved );
         /** @brief @p pScene 의 효과가 있으면 그 재생 수를 @p outStats 에 담고 true 를 돌려줍니다. */
-        [[nodiscard]] bool findSubjectStats( Scene* pScene, VFXPreviewSubjectStats& outStats ) const;
+        [[nodiscard]] bool tryGetSubjectStats( Scene* pScene, VFXPreviewSubjectStats& outStats ) const;
         /** @brief @p pScene 의 효과를 처음부터 다시 재생합니다(효과가 없으면 아무것도 하지 않는다). */
         void restartSubject( Scene* pScene ) const;
         /** @brief @p pScene 의 효과를 멈추고 입자를 비웁니다(효과가 없으면 아무것도 하지 않는다). */

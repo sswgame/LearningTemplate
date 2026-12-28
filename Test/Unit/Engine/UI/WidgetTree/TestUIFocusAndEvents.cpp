@@ -572,11 +572,11 @@ SW_TEST_CASE( UIEventRouterTest, PathToAWidgetGoesRootFirst )
 {
     UIEventScene scene;
     UIWidgetPath path;
-    SW_REQUIRE_TRUE( UIWidgetPath::makePathTo( scene._tree, scene._pLeaf->getID(), path ) );
+    SW_REQUIRE_TRUE( UIWidgetPath::tryMakePathTo( scene._tree, scene._pLeaf->getID(), path ) );
     SW_REQUIRE_EQUAL( size_t{ 2 }, path._widgets.size() );
     SW_EXPECT_TRUE( path._widgets[0] == scene._pRoot->getID() );
     SW_EXPECT_TRUE( path._widgets[1] == scene._pLeaf->getID() );
-    SW_EXPECT_FALSE( UIWidgetPath::makePathTo( scene._tree, kInvalidWidgetID, path ) );
+    SW_EXPECT_FALSE( UIWidgetPath::tryMakePathTo( scene._tree, kInvalidWidgetID, path ) );
 }
 
 // ---------------------------------------------------------------------- 포인터 상태

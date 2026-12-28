@@ -211,7 +211,7 @@ namespace sw
             }
         }
         uint32 count = static_cast<uint32>( keys.size() );
-        io.count( kEntryBytes, count );
+        io.serializeCount( kEntryBytes, count );
         unordered_map<uint64, uint8> readMap;
         for ( uint32 index = 0; index < count && io.isOk(); ++index )
         {
@@ -223,7 +223,7 @@ namespace sw
                 readMap[key] = level;
         }
         uint32 dirtyCount = static_cast<uint32>( dirtyList.size() );
-        io.count( sizeof( uint64 ), dirtyCount );
+        io.serializeCount( sizeof( uint64 ), dirtyCount );
         set<uint64> readSet;
         for ( uint32 index = 0; index < dirtyCount && io.isOk(); ++index )
         {

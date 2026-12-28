@@ -94,7 +94,7 @@ namespace sw
          * @brief 반드시 있어야 하는 카탈로그 키의 정의입니다. 시작할 때 칸을 푸는 쪽이 부른다. 비었거나 없으면 오류(`NotFound`, 상세는 id)입니다.
          * @details 쿠커는 "그 종류의 어느 카탈로그에든 있다" 만 본다(`DataCatalogKeyCheck`). 쓰는 쪽이 고른 이 한 벌에 없는 키는 여기서 멈춘다(다른 항목으로 대신하지 않는다).
          */
-        [[nodiscard]] expected<const TDef*> require( const CatalogKey<TDef>& key ) const
+        [[nodiscard]] expected<const TDef*> validateKey( const CatalogKey<TDef>& key ) const
         {
             const TDef* pDef = key.empty() ? nullptr : find( key.key() );
             if ( pDef == nullptr )

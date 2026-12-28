@@ -346,9 +346,9 @@ SW_TEST_CASE( ShaderCacheTest, BrokenEditKeepsLastGoodVersion )
     recompiled._bSuccess = true;
     SW_REQUIRE_TRUE( cache.replaceCompiled( second, recompiled ) );
     vector<uint8> bytes;
-    SW_REQUIRE_TRUE( cache.findCachedBytecode( second, bytes ) );
+    SW_REQUIRE_TRUE( cache.tryGetCachedBytecode( second, bytes ) );
     SW_EXPECT_TRUE( bytes == vector<uint8>{ 2 } );
-    SW_REQUIRE_TRUE( cache.findCachedBytecode( first, bytes ) );
+    SW_REQUIRE_TRUE( cache.tryGetCachedBytecode( first, bytes ) );
     SW_EXPECT_TRUE( bytes == vector<uint8>{ 1 } );
 
     // 실패한 결과로는 항목을 바꾸지 않는다.
@@ -442,7 +442,7 @@ SW_TEST_CASE( ShaderCacheTest, LoadInFlightDoesNotOverwriteReplacedEntry )
     SW_REQUIRE_TRUE( result._bSuccess );
     SW_EXPECT_TRUE( result._bytecode == vector<uint8>{ 2 } );
     vector<uint8> cachedBytecode;
-    SW_REQUIRE_TRUE( cache.findCachedBytecode( desc, cachedBytecode ) );
+    SW_REQUIRE_TRUE( cache.tryGetCachedBytecode( desc, cachedBytecode ) );
     SW_EXPECT_TRUE( cachedBytecode == vector<uint8>{ 2 } );
 }
 

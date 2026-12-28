@@ -132,7 +132,7 @@ namespace sw::editor
 
         // --- 보기 설정 ---------------------------------------------------------------
         /** @brief 고른 해상도 견본입니다. 테이블을 처음 쓸 때 읽고, 읽지 못했으면 nullptr 입니다. */
-        const UIResolutionPreset*      findSelectedResolution();
+        const UIResolutionPreset*      loadSelectedResolution();
         const UIResolutionPresetTable& getResolutionTable() const { return _resolutionTable; }
         uint32                         getResolutionIndex() const { return _resolutionIndex; }
         void                           setResolutionIndex( uint32 index ) { _resolutionIndex = index; }
@@ -159,7 +159,7 @@ namespace sw::editor
         /** @brief UI 점 @p point 아래의 맨 위 위젯을 고릅니다(없으면 고름을 비운다). */
         void selectAt( const WidgetTree& tree, const float2& point );
         /** @brief 위젯 목록 행입니다. 트리나 그 구조 세대가 바뀔 때만 다시 짓는다. */
-        const vector<UIPreviewWidgetRow>& getWidgetRows( const WidgetTree& tree );
+        const vector<UIPreviewWidgetRow>& updateWidgetRows( const WidgetTree& tree );
 
         // --- 프로퍼티 편집 ---------------------------------------------------------------
         /** @brief 고른 위젯 @p widget 의 프로퍼티 기준 값이 그 위젯 것이 아니면 다시 잡습니다 — 그리드가 값을 바꿨을 때 이전 값을 알기 위해서입니다. */

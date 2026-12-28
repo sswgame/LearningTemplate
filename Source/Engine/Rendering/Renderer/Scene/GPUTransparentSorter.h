@@ -160,8 +160,8 @@ namespace sw
          *          컬링이 없는 백엔드는 RT 가 `computeViewTailSlots` 로 만든다(같은 일을 두 번 하지 않는다).
          *          @p particleKeys(이 뷰의 시점으로 정렬한 입자 키)는 배치마다 가장 먼저 그릴 인스턴스의 키와 비교해 자리를 받습니다(`placeParticles`).
          */
-        GPUViewTransparentOrder computeViewOrder( uint64 viewID, uint32 tailBase, vector_reference<const GPUMeshBatch> batches,
-                                                  vector_reference<const GPUTransparentSortKey> particleKeys );
+        GPUViewTransparentOrder updateViewOrder( uint64 viewID, uint32 tailBase, vector_reference<const GPUMeshBatch> batches,
+                                                 vector_reference<const GPUTransparentSortKey> particleKeys );
 
         /**
          * @brief 순번 표로 배치 안을 다시 놓은 꼬리 인스턴스 번호(전역)를 만듭니다 — 컬링이 없는 백엔드의 인스턴스 슬롯 스트림 꼬리입니다.
@@ -183,7 +183,7 @@ namespace sw
         vector<GPUTransparentSortKey> _viewKeys;
         /// @brief 추가 뷰의 배치 순서마다 가장 먼저 그리는 인스턴스의 키입니다(입자 자리 정하기). 뷰마다 다시 씁니다.
         vector<GPUTransparentSortKey> _viewBatchHeadKeys;
-        /// @brief 추가 뷰의 배치마다 가장 먼저 그릴 인스턴스의 순번입니다(`computeViewOrder`). 뷰마다 다시 씁니다.
+        /// @brief 추가 뷰의 배치마다 가장 먼저 그릴 인스턴스의 순번입니다(`updateViewOrder`). 뷰마다 다시 씁니다.
         vector<uint32> _viewBatchFirstRanks;
         /// @brief 추가 뷰의 꼬리 순번 배열(`GPUViewTransparentOrder::_pRanks`)의 풀입니다. 스냅샷이 놓은 배열만 다시 쓴다.
         SharedVectorPool<uint32> _rankPool;

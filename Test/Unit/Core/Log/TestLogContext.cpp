@@ -133,12 +133,12 @@ SW_TEST_CASE( LogContextTest, TickTagAppearsOnlyWhileTheTickNumberIsSet )
 
     LogClock clock      = LogClock::Frame;
     uint64   tickNumber = 1;
-    SW_EXPECT_FALSE( Logger::getClockNumber( clock, tickNumber ) );
+    SW_EXPECT_FALSE( Logger::tryGetClockNumber( clock, tickNumber ) );
     SW_EXPECT_EQUAL( tickNumber, uint64( 0 ) );
     Logger::setClockNumber( LogClock::Tick, 0 ); // 0 도 꼬리표가 붙는다 — 첫 틱
     logger.writeEvent( LogEvent{ LogLevel::Info, "Test", "first tick", source_location::current() } );
     Logger::setClockNumber( LogClock::Tick, 1234 );
-    SW_EXPECT_TRUE( Logger::getClockNumber( clock, tickNumber ) );
+    SW_EXPECT_TRUE( Logger::tryGetClockNumber( clock, tickNumber ) );
     SW_EXPECT_TRUE( clock == LogClock::Tick );
     SW_EXPECT_EQUAL( tickNumber, uint64( 1234 ) );
     LogContext context;
@@ -149,7 +149,7 @@ SW_TEST_CASE( LogContextTest, TickTagAppearsOnlyWhileTheTickNumberIsSet )
     }
     // 리슨 호스트(App)는 고정 틱이 없어 프레임 번호를 "frame" 으로 적는다(결정 기록 5-12 `D7-3.6`).
     Logger::setClockNumber( LogClock::Frame, 77 );
-    SW_EXPECT_TRUE( Logger::getClockNumber( clock, tickNumber ) );
+    SW_EXPECT_TRUE( Logger::tryGetClockNumber( clock, tickNumber ) );
     SW_EXPECT_TRUE( clock == LogClock::Frame );
     SW_EXPECT_EQUAL( tickNumber, uint64( 77 ) );
     logger.writeEvent( LogEvent{ LogLevel::Info, "Test", "listen frame", source_location::current() } );

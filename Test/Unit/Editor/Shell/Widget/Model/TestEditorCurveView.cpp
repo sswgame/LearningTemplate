@@ -33,11 +33,11 @@ SW_TEST_CASE( EditorCurveViewTest, ValueRangeIncludesOvershoot )
     curve._keys[0]._leaveTangent = 20.0f; // 처음에 가파르게 올라 끝 값을 넘는다
     float32 minValue{ 0.0f };
     float32 maxValue{ 0.0f };
-    SW_REQUIRE_TRUE( EditorCurveView::computeValueRange( curve, minValue, maxValue ) );
+    SW_REQUIRE_TRUE( EditorCurveView::tryComputeValueRange( curve, minValue, maxValue ) );
     SW_EXPECT_NEAR( 0.0f, minValue, EditorCurveViewTestInternal::kTolerance );
     SW_EXPECT_TRUE( maxValue > 4.0f );
     FloatCurve empty;
-    SW_EXPECT_FALSE( EditorCurveView::computeValueRange( empty, minValue, maxValue ) );
+    SW_EXPECT_FALSE( EditorCurveView::tryComputeValueRange( empty, minValue, maxValue ) );
 }
 
 /** @brief [EditorCurveViewTest] 이징 미리보기는 (0,0)→(1,1) 이고 사이 모양은 그 곡선이며, 넘치는 곡선은 화면 범위에 담긴다 */
@@ -50,7 +50,7 @@ SW_TEST_CASE( EditorCurveViewTest, EasingPreviewFollowsTheCurve )
 
     float32 minValue{ 0.0f };
     float32 maxValue{ 0.0f };
-    SW_REQUIRE_TRUE( EditorCurveView::computeValueRange( EditorCurveView::makeEasingPreview( BlendCurve::BackOut ), minValue, maxValue ) );
+    SW_REQUIRE_TRUE( EditorCurveView::tryComputeValueRange( EditorCurveView::makeEasingPreview( BlendCurve::BackOut ), minValue, maxValue ) );
     SW_EXPECT_TRUE( maxValue > 1.0f ); // BackOut 은 목표를 지나쳤다 돌아온다
 }
 

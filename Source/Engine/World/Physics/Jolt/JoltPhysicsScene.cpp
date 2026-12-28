@@ -1400,7 +1400,7 @@ namespace sw
         pRecord->_bEnabled = bEnabled;
     }
 
-    bool JoltPhysicsScene::getBodyTransform( PhysicsBodyHandle body, float3& outPosition, quaternion& outRotation ) const
+    bool JoltPhysicsScene::tryGetBodyTransform( PhysicsBodyHandle body, float3& outPosition, quaternion& outRotation ) const
     {
         const BodyRecord* pRecord = findBody( body );
         if ( pRecord == nullptr )
@@ -2116,9 +2116,9 @@ namespace sw
         wakeBody( _vehicles.setInput( vehicle, forward, right, brake, handBrake ) ); // 입력이 있으면 자는 차체를 깨운다
     }
 
-    bool JoltPhysicsScene::getVehicleState( PhysicsVehicleHandle vehicle, PhysicsVehicleState& outState ) const
+    bool JoltPhysicsScene::tryGetVehicleState( PhysicsVehicleHandle vehicle, PhysicsVehicleState& outState ) const
     {
-        return _vehicles.getState( vehicle, outState );
+        return _vehicles.tryGetState( vehicle, outState );
     }
 
     PhysicsSoftBodyHandle JoltPhysicsScene::createSoftBodyImpl( const PhysicsSoftBodyDesc& desc )
@@ -2933,7 +2933,7 @@ namespace sw
 
     bool JoltPhysicsScene::tryGetSoftBodyVertices( PhysicsSoftBodyHandle softBody, vector<float3>& outPositions ) const
     {
-        return _softBodies.getVertices( softBody, outPositions );
+        return _softBodies.tryGetVertices( softBody, outPositions );
     }
 
     void JoltPhysicsScene::setSoftBodyPinnedTransform( PhysicsSoftBodyHandle softBody, const float3& position, const quaternion& rotation )
@@ -3002,12 +3002,12 @@ namespace sw
             // 현재 길이를 측정하려고 두 점을 각 바디의 로컬로 적어 둔다. 짐이 하나인 로프의 B 쪽 점은 바퀴 점(월드)이다.
             float3     positionA{};
             quaternion rotationA{};
-            (void)getBodyTransform( desc._bodyA, positionA, rotationA );
+            (void)tryGetBodyTransform( desc._bodyA, positionA, rotationA );
             record._anchorA = float3::transform( desc._anchor - positionA, rotationA.inverse() );
             float3     positionB{};
             quaternion rotationB{};
             record._anchorB = bSingleLoadRope ? desc._fixedPointA : desc._anchorB;
-            if ( getBodyTransform( desc._bodyB, positionB, rotationB ) )
+            if ( tryGetBodyTransform( desc._bodyB, positionB, rotationB ) )
                 record._anchorB = float3::transform( desc._anchorB - positionB, rotationB.inverse() );
         }
         JoltPhysicsSceneInternal::applyMotor( *pConstraint, desc._type, desc._motor );
@@ -3115,12 +3115,12 @@ namespace sw
     {
         float3     positionA{};
         quaternion rotationA{};
-        (void)getBodyTransform( record._bodyA, positionA, rotationA );
+        (void)tryGetBodyTransform( record._bodyA, positionA, rotationA );
         const float3 pointA = positionA + float3::transform( record._anchorA, rotationA );
         float3       pointB = record._anchorB;
         float3       positionB{};
         quaternion   rotationB{};
-        if ( getBodyTransform( record._bodyB, positionB, rotationB ) )
+        if ( tryGetBodyTransform( record._bodyB, positionB, rotationB ) )
             pointB = positionB + float3::transform( record._anchorB, rotationB );
         return float3::getDistance( pointA, pointB );
     }

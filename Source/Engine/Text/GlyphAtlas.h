@@ -138,7 +138,7 @@ namespace sw
         /** @brief 페이지 하나에서 영역을 찾고 스카이라인을 고칩니다. */
         [[nodiscard]] static bool allocateInPage( Page& page, uint32 pageSize, uint32 width, uint32 height, uint16& outX, uint16& outY );
         /** @brief 마디 @p nodeIndex 에서 시작해 너비 @p width 가 들어가면 그 위치의 바닥 높이를 반환합니다. */
-        [[nodiscard]] static bool findFitHeight( const Page& page, uint32 pageSize, size_t nodeIndex, uint32 width, uint32 height, uint32& outY );
+        [[nodiscard]] static bool tryGetFitHeight( const Page& page, uint32 pageSize, size_t nodeIndex, uint32 width, uint32 height, uint32& outY );
 
     private:
         vector<Page>     _pages;

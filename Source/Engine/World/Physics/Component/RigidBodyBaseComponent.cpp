@@ -574,7 +574,7 @@ namespace sw
             return;
         Vector   position{};
         Rotation rotation{};
-        if ( scene.getBodyTransform( body, position, rotation ) == false )
+        if ( scene.tryGetBodyTransform( body, position, rotation ) == false )
             return;
         // 강체 칸은 바디를 지은 자리(파생이면 주인이 세운 자리)를 든다. 키의 자세 · 속도로 맞추지 않으면 첫 스텝의 보간 · 잠든 바디의 자세 쓰기가 그 자리에서 출발한다.
         _pPosePage->resetPose( index, position, rotation );

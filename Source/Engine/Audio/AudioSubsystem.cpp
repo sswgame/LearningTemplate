@@ -226,7 +226,7 @@ namespace sw
         if ( _bDeviceOpen == false )
             _device = AudioOutputDeviceInfo{};
         AudioChannelLayout layout{ AudioChannelLayout::Stereo };
-        if ( resolveLayout( _speakerMode, _device, layout ) == false )
+        if ( tryResolveLayout( _speakerMode, _device, layout ) == false )
         {
             SW_LOG_ERROR_ID( "AudioSubsystem.OutputDeviceChannelsMask", "The output device has %# channels (mask 0x%#), fewer than the requested speaker mode needs", _device._channelCount,
                              Fmt( _device._channelMask, Format().hex() ) );
@@ -254,10 +254,10 @@ namespace sw
 
     bool AudioSubsystem::tryParseSpeakerMode( string_view text, AudioSpeakerMode& outMode )
     {
-        return NamedValue<AudioSpeakerMode>::find( AudioSubsystemInternal::kSpeakerModes, text, outMode );
+        return NamedValue<AudioSpeakerMode>::tryGet( AudioSubsystemInternal::kSpeakerModes, text, outMode );
     }
 
-    bool AudioSubsystem::resolveLayout( AudioSpeakerMode mode, const AudioOutputDeviceInfo& device, AudioChannelLayout& outLayout )
+    bool AudioSubsystem::tryResolveLayout( AudioSpeakerMode mode, const AudioOutputDeviceInfo& device, AudioChannelLayout& outLayout )
     {
         const bool         bHasDevice  = device._channelCount > 0;
         constexpr uint32   k71Mask     = AudioChannelLayoutInfo::getChannelMask( AudioChannelLayout::Surround71 );
@@ -317,7 +317,7 @@ namespace sw
             return true;
         }
         AudioChannelLayout layout{ AudioChannelLayout::Stereo };
-        if ( resolveLayout( mode, _device, layout ) == false )
+        if ( tryResolveLayout( mode, _device, layout ) == false )
         {
             SW_LOG_ERROR_ID( "AudioSubsystem.OutputDeviceChannelsFewer", "The output device has %# channels, fewer than the requested speaker mode needs - keeping the current mode", _device._channelCount );
             return false;
@@ -432,10 +432,10 @@ namespace sw
         AudioOutputDeviceInfo device{};
         if ( openDevice( device ) == false )
             return;
-        // 처음 열 때와 같은 규칙(`resolveLayout`)으로 새 장치에 맞춘다 — 자동이면 5.1 로 돌다 꽂은 스테레오 헤드폰으로 내려가고, 명시한 모드를 못 받는 장치면 열지 않고 다시 시도한다
+        // 처음 열 때와 같은 규칙(`tryResolveLayout`)으로 새 장치에 맞춘다 — 자동이면 5.1 로 돌다 꽂은 스테레오 헤드폰으로 내려가고, 명시한 모드를 못 받는 장치면 열지 않고 다시 시도한다
         // (언리얼 오디오 믹서의 장치 바꾸기도 새 장치의 채널 수로 다시 선다). 예전에는 지금 레이아웃보다 채널이 적은 장치를 끝없이 거절해 소리가 돌아오지 않았다.
         AudioChannelLayout layout{ AudioChannelLayout::Stereo };
-        const bool         bResolved = resolveLayout( _speakerMode, device, layout );
+        const bool         bResolved = tryResolveLayout( _speakerMode, device, layout );
         if ( bResolved )
             (void)applyChannelLayout( layout ); // 그래프가 거절하면 지금 레이아웃으로 이어 연다(이유는 엔진이 남긴다)
         layout = _pEngine->getChannelLayout();
@@ -689,15 +689,15 @@ namespace sw
         const bool    bMixer = _mixerPath.empty() == false && PathUtil::isSameAssetID( _mixerPath, assetPath );
         hashed_string libraryName;
         hashed_string graphPath;
-        const bool    bLibrary = _pEngine->findEventLibraryName( assetPath, libraryName );
-        const bool    bGraph   = findLoadedGraphPath( assetPath, graphPath );
+        const bool    bLibrary = _pEngine->tryGetEventLibraryName( assetPath, libraryName );
+        const bool    bGraph   = tryGetLoadedGraphPath( assetPath, graphPath );
         return bMixer || bLibrary || bGraph;
     }
 
-    bool AudioSubsystem::findLoadedGraphPath( string_view assetPath, hashed_string& outGraphPath ) const
+    bool AudioSubsystem::tryGetLoadedGraphPath( string_view assetPath, hashed_string& outGraphPath ) const
     {
         // 소리 그래프는 이벤트가 클립처럼 고르므로 클립 캐시가 읽어 둔 것만 다시 읽는다(아직 재생하지 않은 그래프는 처음 재생할 때 새로 읽힌다).
-        return StringUtil::endsWith( assetPath, AudioGraphDef::kExtension, TextCase::IgnoreCase ) && _pEngine->getClipStore().findReadyPath( assetPath, outGraphPath );
+        return StringUtil::endsWith( assetPath, AudioGraphDef::kExtension, TextCase::IgnoreCase ) && _pEngine->getClipStore().tryGetReadyPath( assetPath, outGraphPath );
     }
 
     bool AudioSubsystem::reloadDataFile( const AssetID& assetID )
@@ -708,7 +708,7 @@ namespace sw
             return false;
         const bool    bMixer = _mixerPath.empty() == false && PathUtil::isSameAssetID( _mixerPath, assetPath );
         hashed_string graphPath;
-        if ( findLoadedGraphPath( assetPath, graphPath ) )
+        if ( tryGetLoadedGraphPath( assetPath, graphPath ) )
         {
             const bool bReloaded = _pEngine->getClipStore().reloadClip( graphPath );
             if ( bReloaded )
@@ -716,7 +716,7 @@ namespace sw
             return bReloaded;
         }
         hashed_string libraryName;
-        if ( bMixer == false && _pEngine->findEventLibraryName( assetPath, libraryName ) == false )
+        if ( bMixer == false && _pEngine->tryGetEventLibraryName( assetPath, libraryName ) == false )
             return false;
         if ( bMixer )
         {

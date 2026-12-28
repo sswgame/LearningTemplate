@@ -197,7 +197,7 @@ namespace sw
         /** @brief 설정 표를 덮습니다(테스트 · 게임). 정하지 않으면 처음 쓸 때 엔진 기본 표(`NavMeshSettings::getLoaded`)를 복사합니다. 이미 베이크한 내비메시는 버린다. */
         void setSettings( const NavMeshSettings& settings );
         /** @brief 설정 표입니다(덮지 않았으면 엔진 기본 표). */
-        const NavMeshSettings& getSettings();
+        const NavMeshSettings& getSettings() const;
 
         /** @brief 갱신 한 번 — 파일 머리말의 순서(⓪ ~ ⑤)입니다. 게임 스레드에서 매니저가 부릅니다. */
         void update( GameSeconds deltaTime ) override;
@@ -250,7 +250,7 @@ namespace sw
         /**
          * @brief 마련한 내비메시를 모두 버리고, 표면이 맡은 에이전트 종류(이미 마련했던 종류 포함)를 지금 다시 베이크합니다. 쿠킹본은 쓰지 않습니다. 게임 스레드에서만 부릅니다.
          * @details 편집기의 베이크 버튼(`navigation.bake`)이 레벨을 고친 뒤 부르는 함수입니다 — 플레이 전에도 됩니다. 군중에 있던 에이전트는 다음 갱신에 다시 들어갑니다.
-         *          보기는 `updateDebugView` · `drawDebug`, 쿠킹본으로 쓰기는 `makeCookedEntry` 입니다.
+         *          보기는 `updateDebugView` · `drawDebug`, 쿠킹본으로 쓰기는 `tryMakeCookedEntry` 입니다.
          * @return 다시 마련한 내비메시 수입니다.
          */
         uint32 rebakeAllNavMeshes();
@@ -269,7 +269,7 @@ namespace sw
          * @brief 에이전트 종류의 내비메시를 마련하고(`ensureNavMesh`) 쿠킹본 항목(해시 · 경계 · 타일)을 채웁니다. 게임 스레드에서만 — 쿠킹(`SceneNavigationCooker`)이 씁니다.
          * @return 마련하지 못했으면 false 입니다.
          */
-        [[nodiscard]] bool makeCookedEntry( const hashed_string& agentType, NavMeshAssetEntry& outEntry );
+        [[nodiscard]] bool tryMakeCookedEntry( const hashed_string& agentType, NavMeshAssetEntry& outEntry );
         /** @brief 쿠킹본에서 읽었으면 true 입니다. */
         bool isLoadedFromCooked( const hashed_string& agentType ) const;
 
@@ -313,7 +313,7 @@ namespace sw
          */
         [[nodiscard]] bool setAgentAreaCost( const hashed_string& agentType, const hashed_string& areaName, float32 cost, bool bAllowed );
         /** @brief 에이전트 종류의 영역 비용 · 통행입니다(`setAgentAreaCost` 를 반영한 값, 진단 · 감시 값). 설정을 아직 읽지 않았거나 모르는 종류 · 영역이면 false 입니다. */
-        [[nodiscard]] bool findAgentAreaCost( const hashed_string& agentType, const hashed_string& areaName, float32& outCost, bool& bOutAllowed ) const;
+        [[nodiscard]] bool tryGetAgentAreaCost( const hashed_string& agentType, const hashed_string& areaName, float32& outCost, bool& bOutAllowed ) const;
 
         /** @brief 베이크하는 중이거나 줄에 선 타일 수입니다. */
         uint32 getPendingTileCount() const;
@@ -352,7 +352,7 @@ namespace sw
         /** @brief 덮어쓰기를 거름 @p inoutFilter 에 얹습니다(종류 @p agentType 의 것만). */
         void applyAreaCostOverrides( const hashed_string& agentType, NavQueryFilter& inoutFilter ) const;
         /** @brief 매니저에 놓인 표면 중 @p agentType 을 맡는 첫 표면입니다. */
-        const NavMeshSurfaceComponent* findSurface( const hashed_string& agentType );
+        const NavMeshSurfaceComponent* findSurface( const hashed_string& agentType ) const;
         /** @brief 경로의 점을 절대에서 로컬로 옮깁니다(질의 결과를 돌려주기 직전). */
         void makePathLocal( NavPath& inoutPath ) const;
         /** @brief 모든 군중이 다음 갱신에 경로 탐색을 빈 줄에서 다시 세우게 합니다(`INavCrowd::restartPathSearches`). 리플레이 키를 뜨고 입힐 때 부른다. */
@@ -425,7 +425,7 @@ namespace sw
         void        unregisterLink( NavMeshLinkComponent* pLink );
 
     private:
-        NavMeshSettings                   _settings;
+        mutable NavMeshSettings           _settings;
         string                            _sourcePath;
         shared_ptr<const NavMeshAsset>    _pCookedAsset;
         vector<unique_ptr<NavMeshState>>  _runtimes;
@@ -451,7 +451,7 @@ namespace sw
         GameObjectManager*                   _pManager;
         uint32                               _waitingMeshCount; ///< 이번 갱신에 마련을 미룬(`NavPendingMeshPolicy::Defer`) 모으기들이 센, 아직 읽는 중인 메시 수. 갱신 첫머리에 0 으로 돌린다
         float32                              _crowdDeltaTime;   ///< ⑤ 에서 넘긴 진행의 시간 — ⑥ 의 몸 돌리기가 같은 값을 쓴다
-        uint8                                _bSettingsLoaded : 1;
+        mutable uint8                        _bSettingsLoaded : 1;
         uint8                                _bIgnoreCooked   : 1; ///< 다시 베이크하는 동안 쿠킹본 · 앞서 구운 타일을 읽지 않는다(`rebakeAllNavMeshes`)
         uint8                                _bHasRestoreSlot : 1; ///< 키 복원 슬롯(`_pendingCrowdSlot`)을 기다리는 에이전트가 있을 수 있다
         /// 다음 갱신이 재베이크 줄과 장애물 캐시 줄을 그 자리에서 비운다(`finishTileJobs`). 두 줄의 진행(워커 베이크 · Detour 의 다시 지을 타일)은 키에 실을 수 없어,

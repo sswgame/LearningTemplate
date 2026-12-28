@@ -129,7 +129,7 @@ namespace sw
         io.value( _day );
         io.value( _nextID );
         uint32 listingCount = static_cast<uint32>( _listings.size() );
-        io.count( PlayerStallInternal::kListingMinBytes, listingCount );
+        io.serializeCount( PlayerStallInternal::kListingMinBytes, listingCount );
         const bool bCountsValid = 0 <= _soldCount && 0 <= _day;
         const bool bMoneyValid  = 0 <= _earnings && 0 < _nextID;
         const bool bHeaderValid = bCountsValid && bMoneyValid;
@@ -150,7 +150,7 @@ namespace sw
                 return;
         }
         uint32 expiredCount = static_cast<uint32>( _expiredList.size() );
-        io.count( Inventory::kSlotStateMinBytes, expiredCount );
+        io.serializeCount( Inventory::kSlotStateMinBytes, expiredCount );
         if ( io.isOk() == false )
             return;
         if ( io.isReading() )

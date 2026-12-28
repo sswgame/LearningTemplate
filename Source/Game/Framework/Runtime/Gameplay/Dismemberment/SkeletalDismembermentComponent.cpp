@@ -55,8 +55,8 @@ namespace sw
              *        삼각형마다 잘렸는지와 두 캡을 냅니다. 삼각형 i 는 메시의 삼각형 i 이고, 남은 메시는 원래 정점을 쓴다.
              * @details 영역 매기기는 스켈레톤의 레퍼런스 포즈로 한다.
              */
-            [[nodiscard]] static bool computeSeveredTriangles( const Mesh& mesh, const Skeleton& skeleton, const FitTables& regionTable, uint32 regionIndex,
-                                                               DismemberResult& outResult )
+            [[nodiscard]] static bool tryComputeSeveredTriangles( const Mesh& mesh, const Skeleton& skeleton, const FitTables& regionTable, uint32 regionIndex,
+                                                                  DismemberResult& outResult )
             {
                 AppearanceGeometry welded;
                 CharacterMeshUtil::makeWeldedGeometry( mesh, welded );
@@ -131,7 +131,7 @@ namespace sw
                 {
                     const shared_ptr<Mesh> source = extractLODLevel( mesh, lodIndex );
                     DismemberResult        result;
-                    if ( source == nullptr || computeSeveredTriangles( *source, skeleton, regionTable, regionIndex, result ) == false )
+                    if ( source == nullptr || tryComputeSeveredTriangles( *source, skeleton, regionTable, regionIndex, result ) == false )
                         break;
                     vector<MeshVertex>     keptVertices;
                     vector<MeshSkinVertex> keptSkins;
@@ -164,7 +164,7 @@ namespace sw
             static shared_ptr<Mesh> severMesh( const shared_ptr<Mesh>& mesh, const Skeleton& skeleton, const FitTables& regionTable, uint32 regionIndex, SeverPieces& outPieces )
             {
                 DismemberResult result;
-                if ( computeSeveredTriangles( *mesh, skeleton, regionTable, regionIndex, result ) == false )
+                if ( tryComputeSeveredTriangles( *mesh, skeleton, regionTable, regionIndex, result ) == false )
                     return mesh;
                 vector<MeshVertex>     keptVertices;
                 vector<MeshSkinVertex> keptSkins;

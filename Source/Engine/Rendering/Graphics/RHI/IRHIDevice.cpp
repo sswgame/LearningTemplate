@@ -983,7 +983,7 @@ namespace sw
         {
             const CommandLine& commandLine = engine::getSubsystem<CommandLine>();
             bool               bCLIVSync{ false };
-            if ( commandLine.getArgument( CommandLineArgument::VSYNC, bCLIVSync ) )
+            if ( commandLine.tryGetArgument( CommandLineArgument::VSYNC, bCLIVSync ) )
                 swapChainDesc._bVSync = bCLIVSync;
             // 시나리오 재생은 시간을 프레임마다 고정해 흘리므로 모니터 주사율에 묶을 까닭이 없다 — 지켜보는 실행도 기계가 내는 만큼 빨리 돈다(언리얼 `-benchmark` · 유니티 배치 실행과 같다).
             // `-vsync` 를 적으면 그 값이 이긴다. 녹화(`-scenario-record`)는 사람이 실시간으로 하므로 그대로다.
@@ -1337,7 +1337,7 @@ namespace sw
     {
         constexpr uint32 kUnknownType = 0xFF;
         RHIBufferType    type         = RHIBufferType::Constant;
-        const bool       bKnown       = findBufferType( buffer, type );
+        const bool       bKnown       = tryGetBufferType( buffer, type );
         if ( bKnown && allowed.contains( type ) )
             return true;
         SW_LOG_ERROR_ID( "RHI.BufferTypeRejected", "%#: buffer %# (type %#, %# = unknown or released) is not a type this call takes; skipped", pCaller, buffer.getPacked(),
@@ -1345,7 +1345,7 @@ namespace sw
         return false;
     }
 
-    bool IRHIDevice::findBufferType( RHIBufferHandle buffer, RHIBufferType& outType ) const
+    bool IRHIDevice::tryGetBufferType( RHIBufferHandle buffer, RHIBufferType& outType ) const
     {
         // 기록 명령마다 불리는 길이라 잠금이 없다 — 칸 하나를 acquire 로 한 번 읽는다(핸들 표의 `find` 와 같은 계약).
         using Internal                     = IRHIDeviceInternal;
@@ -1363,7 +1363,7 @@ namespace sw
     uint32 IRHIDevice::findConstantPageBytes( RHIBufferHandle buffer ) const
     {
         RHIBufferType type = RHIBufferType::Structured;
-        if ( findBufferType( buffer, type ) == false || type != RHIBufferType::Constant )
+        if ( tryGetBufferType( buffer, type ) == false || type != RHIBufferType::Constant )
             return 0;
         return static_cast<uint32>( findBufferAccessBytesNative( buffer ) ); // 상수 버퍼는 32 비트 크기로 만든다(createBuffer(Constant))
     }
@@ -1469,7 +1469,7 @@ namespace sw
         return validateTextureDesc( desc, "createTexture" ) ? trackCreated( createTextureNative( desc ), desc ) : RHITextureHandle{ 0 };
     }
 
-    RHITextureAllocationInfo IRHIDevice::getTextureAllocationInfo( const RHITextureDesc& desc )
+    RHITextureAllocationInfo IRHIDevice::getTextureAllocationInfo( const RHITextureDesc& desc ) const
     {
         return validateTextureDesc( desc, "getTextureAllocationInfo" ) ? getTextureAllocationInfoNative( desc ) : RHITextureAllocationInfo{};
     }

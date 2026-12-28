@@ -119,7 +119,7 @@ namespace sw
 
     /**
      * @class ComputeShaderBindings
-     * @brief 컴퓨트 PSO 하나에서 풀어 둔 매개변수 서수 → 레지스터 표입니다. PSO 를 만들 때 `resolve` 가 한 번 채우고 PSO 옆에 둡니다.
+     * @brief 컴퓨트 PSO 하나에서 풀어 둔 매개변수 서수 → 레지스터 표입니다. PSO 를 만들 때 `tryResolve` 가 한 번 채우고 PSO 옆에 둡니다.
      * @details 패스 명령 면의 번호 걸기(`bindCompute*`)를 부를 수 있는 유일한 자리다(`IRHIPassCommandList` 의 벗).
      */
     class SW_API ComputeShaderBindings
@@ -136,7 +136,7 @@ namespace sw
          *          부르는 쪽은 그 PSO 를 쓰지 않는다(걸지 않은 칸을 셰이더가 읽는 모양을 만들 수 없다).
          * @param label 오류에 남길 셰이더 경로입니다.
          */
-        [[nodiscard]] static bool resolve( const ShaderBindingLayout& layout, const ComputeShaderParameterTable& table, string_view label, ComputeShaderBindings& outBindings );
+        [[nodiscard]] static bool tryResolve( const ShaderBindingLayout& layout, const ComputeShaderParameterTable& table, string_view label, ComputeShaderBindings& outBindings );
 
     private:
         /**

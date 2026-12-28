@@ -50,7 +50,7 @@ namespace sw
             static constexpr const utf8* kRoot           = "Prefab";
             static constexpr const utf8* kGameObject     = "GameObject";
             static constexpr const utf8* kNestedInstance = "PrefabInstance";
-            static constexpr const utf8* kBaseName       = "PrefabBase"; ///< 이름 없는 프리팹의 원형 오브젝트 이름입니다(`makeBaseState`).
+            static constexpr const utf8* kBaseName       = "PrefabBase"; ///< 이름 없는 프리팹의 원형 오브젝트 이름입니다(`tryMakeBaseState`).
 
             /**
              * @brief 노드의 지역 id 키 글 @p text 를 @p outNode 에 읽습니다. 비었거나 꼴이 틀리면 오류로 false 입니다(다른 노드로 대신하지 않는다).
@@ -197,7 +197,7 @@ namespace sw
                 PrefabAsset trimmedAsset;
                 string      fullState;
                 string      trimmedState;
-                const bool  bBothStates = trimmedAsset.setNameAndState( asset.getName(), trimmedBody, SerializeFormat::XML ) && asset.makeBaseState( fullState ) && trimmedAsset.makeBaseState( trimmedState );
+                const bool  bBothStates = trimmedAsset.setNameAndState( asset.getName(), trimmedBody, SerializeFormat::XML ) && asset.tryMakeBaseState( fullState ) && trimmedAsset.tryMakeBaseState( trimmedState );
                 if ( bBothStates && fullState == trimmedState )
                     return trimmedBody;
                 SW_LOG_WARNING_ID( "PrefabAsset.DefaultOmitMismatch", "Prefab '%#' reads differently without its default values - all fields are written", asset.getName() );
@@ -237,9 +237,9 @@ namespace sw
                     expected<void>                      overrides{};
                     PrefabPartOverride                  part{ to_string( static_cast<uint64>( index ) ), {} };
                     vector<PrefabPartOverride>          deepParts;
-                    const bool                          bMade = pSource != nullptr && pSource->makeBaseState( sourceState ) &&
-                                                                PrefabOverrides::makeInstanceState( sourceState, baseNode._overrideXML, node._name, baseNodeState ) &&
-                                                                PrefabOverrides::makeInstanceState( sourceState, node._overrideXML, node._name, nodeState ) &&
+                    const bool                          bMade = pSource != nullptr && pSource->tryMakeBaseState( sourceState ) &&
+                                                                PrefabOverrides::tryMakeInstanceState( sourceState, baseNode._overrideXML, node._name, baseNodeState ) &&
+                                                                PrefabOverrides::tryMakeInstanceState( sourceState, node._overrideXML, node._name, nodeState ) &&
                                                                 ( overrides = PrefabOverrides::computeOverrides( nodeState, baseNodeState, part._overrideXML ) ).has_value() &&
                                                                 PrefabOverrides::collectPartOverrides( node._overrideXML, deepParts );
                     if ( bMade == false )
@@ -341,7 +341,7 @@ namespace sw
 
                     const shared_ptr<const PrefabAsset> pSource = pPrefabs->loadPrefab( node._prefabPath );
                     string                              baseState;
-                    if ( pSource == nullptr || pSource->makeBaseState( baseState ) == false )
+                    if ( pSource == nullptr || pSource->tryMakeBaseState( baseState ) == false )
                     {
                         SW_LOG_WARNING_ID( "PrefabAsset.NestedPrefabCouldNot", "Nested prefab '%#' of '%#' could not be read - instance '%#' is not written to the prefab", node._prefabPath, root.getName().c_str(),
                                            node._name );
@@ -570,7 +570,7 @@ namespace sw
         vector<PrefabPartOverride> ownParts;
         if ( PrefabOverrides::validateOverrideTargets( baseState, overrideXML, sourceName ) == false || PrefabOverrides::collectPartOverrides( overrideXML, ownParts ) == false )
             return false;
-        if ( PrefabOverrides::makeInstanceState( baseState, overrideXML, _name, _stateData ) == false )
+        if ( PrefabOverrides::tryMakeInstanceState( baseState, overrideXML, _name, _stateData ) == false )
         {
             SW_LOG_ERROR_ID( "PrefabAsset.VariantStateFailed", "Prefab variant '%#': its differences could not be applied to '%#'", sourceName, basePath );
             return false;
@@ -592,7 +592,7 @@ namespace sw
         return true;
     }
 
-    bool PrefabAsset::makeVariantFileProperties( string& outOverrideXML, vector<PrefabInstanceNode>& outOwnNodes ) const
+    bool PrefabAsset::tryMakeVariantFileProperties( string& outOverrideXML, vector<PrefabInstanceNode>& outOwnNodes ) const
     {
         outOverrideXML.clear();
         PrefabAsset base;
@@ -605,7 +605,7 @@ namespace sw
         // 두 쪽 모두 같은 직렬화기로 쓴 글을 맞댄다 — 손으로 쓴 원문과 맞대면 같은 값도 글자가 달라 다른 칸으로 남는다.
         string               selfState;
         string               baseState;
-        const bool           bBothStates = this->makeBaseState( selfState ) && base.makeBaseState( baseState );
+        const bool           bBothStates = this->tryMakeBaseState( selfState ) && base.tryMakeBaseState( baseState );
         const expected<void> overrides   = bBothStates ? PrefabOverrides::computeOverrides( selfState, baseState, outOverrideXML ) : expected<void>{};
         if ( bBothStates == false || overrides.has_value() == false )
         {
@@ -722,7 +722,7 @@ namespace sw
             string                     overrideXML;
             vector<PrefabInstanceNode> ownNodes;
             XMLDocument                overrideDoc;
-            const bool                 bProperties   = makeVariantFileProperties( overrideXML, ownNodes );
+            const bool                 bProperties   = tryMakeVariantFileProperties( overrideXML, ownNodes );
             const bool                 bHasOverrides = bProperties && overrideXML.empty() == false;
             if ( bHasOverrides && overrideDoc.parse( overrideXML ) )
                 (void)root.appendClone( overrideDoc.getRoot() );
@@ -858,7 +858,7 @@ namespace sw
         PrefabAssetInternal::captureNestedParts( *pGameObject, pPrefabs, _nestedInstances );
     }
 
-    bool PrefabAsset::makeBaseState( string& outStateXML ) const
+    bool PrefabAsset::tryMakeBaseState( string& outStateXML ) const
     {
         outStateXML.clear();
         if ( isValid() == false )
@@ -925,7 +925,7 @@ namespace sw
         if ( bHasState == false && hasResolvedNestedInstances() == false )
             return true;
 
-        // 원형은 씬 밖에서 짓는다(`PrefabAsset::makeBaseState` 와 같은 방법, 언리얼 CDO 처럼 월드에 들지 않는다). 매니저 하나를 상태마다 비워 쓴다.
+        // 원형은 씬 밖에서 짓는다(`PrefabAsset::tryMakeBaseState` 와 같은 방법, 언리얼 CDO 처럼 월드에 들지 않는다). 매니저 하나를 상태마다 비워 쓴다.
         // 캐시는 워커에서도 로드한다 — 씬 밖 매니저(TransientTag)는 훅을 부르지 않아 공유 에셋을 만지지 않는다(감사 A-15). 스폰 때 산 오브젝트에서 훅이 돈다.
         GameObjectManager scratch( GameObjectManager::TransientTag{} );
         if ( bHasState && PrefabAssetInternal::bakeSpawnTemplate( scratch, _name, [&]( GameObject* pTemp )
@@ -1010,7 +1010,7 @@ namespace sw
     {
         if ( _stateFormat == SerializeFormat::XML )
             return string_view( _stateData );
-        if ( makeBaseState( outConverted ) == false )
+        if ( tryMakeBaseState( outConverted ) == false )
             return nullopt;
         return string_view( outConverted );
     }

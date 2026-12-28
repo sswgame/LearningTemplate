@@ -87,6 +87,6 @@ namespace sw
          * @brief 스켈레톤의 본마다 가중치를 구해 @p outWeights(본 수 크기)에 씁니다.
          * @return 스켈레톤에 없는 본을 가리키면 오류를 남기고 false 입니다. 그때 @p outWeights 는 모두 0 입니다.
          */
-        [[nodiscard]] bool computeBoneWeights( const Skeleton& skeleton, vector<float32>& outWeights ) const;
+        [[nodiscard]] bool tryComputeBoneWeights( const Skeleton& skeleton, vector<float32>& outWeights ) const;
     };
 } // namespace sw

@@ -59,7 +59,7 @@ namespace sw::editor
             return;
         Key         pressedKey      = Key::Unknown;
         ModifierKey pressedModifier = ModifierKey::None;
-        if ( ImGuiKeyForward::findPressedChord( pressedKey, pressedModifier ) )
+        if ( ImGuiKeyForward::tryGetPressedChord( pressedKey, pressedModifier ) )
             _capture.submitChord( bindings, pressedKey, pressedModifier );
     }
 

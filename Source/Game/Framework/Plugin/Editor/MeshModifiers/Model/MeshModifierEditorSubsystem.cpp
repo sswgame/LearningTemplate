@@ -729,7 +729,7 @@ namespace sw::editor
         return _stageSegments;
     }
 
-    const AABB& MeshModifierEditorSubsystem::getSelectedModifierInputBounds()
+    const AABB& MeshModifierEditorSubsystem::updateSelectedModifierInputBounds()
     {
         refreshPreview();
         const int32 selectedIndex       = _selectedIndex.get();

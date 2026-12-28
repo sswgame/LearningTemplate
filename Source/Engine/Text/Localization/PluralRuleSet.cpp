@@ -40,7 +40,7 @@ namespace sw
             {
                 TextCursor _cursor{};
 
-                bool isAtEnd()
+                bool tryConsumeEnd()
                 {
                     _cursor.skipSpace();
                     return _cursor.isAtEnd();
@@ -103,7 +103,7 @@ namespace sw
             {
                 const size_t sampleStart = text.find( '@' );
                 RuleReader   cursor{ TextCursor{ StringUtil::trim( text.substr( 0, sampleStart ) ) } };
-                if ( cursor.isAtEnd() )
+                if ( cursor.tryConsumeEnd() )
                     return unexpected( Error{ ErrorType::InvalidArgument, "rule is empty" } );
                 do
                 {
@@ -118,7 +118,7 @@ namespace sw
                     } while ( cursor.accept( "and" ) );
                     outRule.push_back( std::move( condition ) );
                 } while ( cursor.accept( "or" ) );
-                if ( cursor.isAtEnd() == false )
+                if ( cursor.tryConsumeEnd() == false )
                     return unexpected( Error{ ErrorType::InvalidArgument, "unexpected text after the rule", cursor._cursor.getRest() } );
                 return {};
             }

@@ -1140,7 +1140,7 @@ namespace sw::editor
     {
         EditorDragPayload payload{};
         return EditorInputGUI::peekPayload( EditorPayloadTypeSet{ EditorPayloadType::Asset }, payload ) &&
-               EditorDragPayload::findAssetID( payload._id, outPath );
+               EditorDragPayload::tryGetAssetID( payload._id, outPath );
     }
 
     ScopedEditorChrome EditorWidgets::beginResetToDefaultGroup()

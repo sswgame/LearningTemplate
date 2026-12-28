@@ -336,7 +336,7 @@ namespace sw
             }
         }
         uint32 count = static_cast<uint32>( outWornList.size() );
-        io.count( EquipmentInternal::kWornMinBytes, count ); // 읽다 깨지면 개수는 0 그대로다
+        io.serializeCount( EquipmentInternal::kWornMinBytes, count ); // 읽다 깨지면 개수는 0 그대로다
         if ( io.isReading() )
             outWornList.resize( count );
         for ( EquipmentSlot& slot : outWornList )

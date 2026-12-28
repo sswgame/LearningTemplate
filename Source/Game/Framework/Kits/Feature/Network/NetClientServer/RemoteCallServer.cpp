@@ -58,14 +58,14 @@ namespace sw
         return function._hashName.getHash();
     }
 
-    RemoteCallTargets::RemoteFunction RemoteCallTargets::findFunctionByID( const TypeInfo& type, uint32 functionID )
+    RemoteCallTargets::RemoteFunction RemoteCallTargets::findFunctionByID( const TypeInfo& type, uint32 functionID ) const
     {
         const FunctionTable& table = getOrCreateFunctionTable( type );
         const auto           iter  = table._functionMap.find( functionID );
         return iter != table._functionMap.end() ? iter->second : RemoteFunction{};
     }
 
-    RemoteCallTargets::FunctionTable& RemoteCallTargets::getOrCreateFunctionTable( const TypeInfo& type )
+    RemoteCallTargets::FunctionTable& RemoteCallTargets::getOrCreateFunctionTable( const TypeInfo& type ) const
     {
         const uint32   generation = TypeTableGeneration::getCurrent(); // 짓기 앞에서 읽는다 — 짓는 사이 바뀌면 다음 조회가 다시 짓는다
         FunctionTable& table      = _functionTable[&type];

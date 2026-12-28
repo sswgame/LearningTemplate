@@ -48,12 +48,12 @@ SW_TEST_CASE( NetSessionTicketLinkTest, LinkFollowsTheServerConfig )
 
     NetSessionParams params;
     config._bGameConnectTicket = true;
-    SW_REQUIRE_TRUE( session.makeServerParams( config, params ) );
+    SW_REQUIRE_TRUE( session.tryMakeServerParams( config, params ) );
     SW_REQUIRE_TRUE( session.initialize( params ) );
     SW_EXPECT_TRUE( session.makeNetLink()._bTicketRequired == SW_TRUE );
 
     config._bGameConnectTicket = false;
-    SW_REQUIRE_TRUE( session.makeServerParams( config, params ) );
+    SW_REQUIRE_TRUE( session.tryMakeServerParams( config, params ) );
     SW_REQUIRE_TRUE( session.initialize( params ) );
     SW_EXPECT_TRUE( session.makeNetLink()._bTicketRequired == SW_FALSE );
     session.shutdown();
@@ -68,11 +68,11 @@ SW_TEST_CASE( NetSessionTicketLinkTest, ServerConfigDecidesTheConnectionLimit )
     ServerConfig        config         = test::LoopbackServerConfig::make();
     config._maxGameConnectionsPerShard = 100;
     NetSessionParams params;
-    SW_REQUIRE_TRUE( session.makeServerParams( config, params ) );
+    SW_REQUIRE_TRUE( session.tryMakeServerParams( config, params ) );
     SW_EXPECT_EQUAL( 100, params._hostSettings._maxConnections );
 
     config._maxGameConnectionsPerShard = 0;
-    SW_EXPECT_FALSE( session.makeServerParams( config, params ) );
+    SW_EXPECT_FALSE( session.tryMakeServerParams( config, params ) );
 }
 
 /** @brief [NetSessionTicketLinkTest] 링크는 이 프로세스에서 플레이하는 사람이 있는 서버(리슨 호스트)를 알린다 — 서버 설정으로 연 전용 서버와 클라이언트는 아니다 */
@@ -82,7 +82,7 @@ SW_TEST_CASE( NetSessionTicketLinkTest, LinkTellsAListenHostFromADedicatedServer
     session.setRunWireContent( NetSessionWireContent{} );
     const ServerConfig config = test::LoopbackServerConfig::make();
     NetSessionParams params;
-    SW_REQUIRE_TRUE( session.makeServerParams( config, params ) );
+    SW_REQUIRE_TRUE( session.tryMakeServerParams( config, params ) );
     SW_REQUIRE_TRUE( session.initialize( params ) );
     SW_EXPECT_TRUE( session.makeNetLink()._bLocalPlayer == SW_FALSE );
 
@@ -109,7 +109,7 @@ SW_TEST_CASE( NetSessionTicketLinkTest, EncryptedSessionClosesBeforeModulesUnloa
     ServerConfig config = test::LoopbackServerConfig::make();
     config._bGameConnectTicket = true;
     NetSessionParams params;
-    SW_REQUIRE_TRUE( session.makeServerParams( config, params ) );
+    SW_REQUIRE_TRUE( session.tryMakeServerParams( config, params ) );
     SW_REQUIRE_TRUE( session.initialize( params ) );
     session.stopSubsystem();
     SW_EXPECT_FALSE( session.isActive() );
@@ -128,7 +128,7 @@ SW_TEST_CASE( NetSessionTicketLinkTest, RetiringProviderClosesTheSession )
         ServerConfig config = test::LoopbackServerConfig::make();
         config._bGameConnectTicket = true;
         NetSessionParams params;
-        SW_REQUIRE_TRUE( session.makeServerParams( config, params ) );
+        SW_REQUIRE_TRUE( session.tryMakeServerParams( config, params ) );
         SW_REQUIRE_TRUE( session.initialize( params ) );
         provider.retire();
         SW_EXPECT_FALSE( session.isActive() );
@@ -136,7 +136,7 @@ SW_TEST_CASE( NetSessionTicketLinkTest, RetiringProviderClosesTheSession )
         // 평문 세션은 제공자와 무관하다.
         session.getConnectSecurity().setProvider( &provider );
         config._bGameConnectTicket = false;
-        SW_REQUIRE_TRUE( session.makeServerParams( config, params ) );
+        SW_REQUIRE_TRUE( session.tryMakeServerParams( config, params ) );
         SW_REQUIRE_TRUE( session.initialize( params ) );
     }
     SW_EXPECT_TRUE( session.isActive() );
@@ -151,7 +151,7 @@ SW_TEST_CASE( NetSessionTicketLinkTest, ClosedSessionLinkStaysEmpty )
     session.setRunWireContent( NetSessionWireContent{} );
     ServerConfig config = test::LoopbackServerConfig::make();
     NetSessionParams params;
-    SW_REQUIRE_TRUE( session.makeServerParams( config, params ) );
+    SW_REQUIRE_TRUE( session.tryMakeServerParams( config, params ) );
     SW_REQUIRE_TRUE( session.initialize( params ) );
     const SceneNetContext link = session.makeNetLink();
     SW_EXPECT_TRUE( link.isComplete() );
@@ -174,7 +174,7 @@ SW_TEST_CASE( NetSessionTicketLinkTest, LostServerLeavesItsReason, ._timeout = D
     client.setRunWireContent( NetSessionWireContent{} );
     ServerConfig config = test::LoopbackServerConfig::make();
     NetSessionParams serverParams;
-    SW_REQUIRE_TRUE( server.makeServerParams( config, serverParams ) );
+    SW_REQUIRE_TRUE( server.tryMakeServerParams( config, serverParams ) );
     SW_REQUIRE_TRUE( server.initialize( serverParams ) );
     SW_REQUIRE_TRUE( server.startListening() );
     NetSessionParams clientParams;
@@ -210,7 +210,7 @@ SW_TEST_CASE( NetSessionTicketLinkTest, ServerWorldOutlivesTheSession )
     client.setRunWireContent( NetSessionWireContent{} );
     ServerConfig config = test::LoopbackServerConfig::make();
     NetSessionParams serverParams;
-    SW_REQUIRE_TRUE( server.makeServerParams( config, serverParams ) );
+    SW_REQUIRE_TRUE( server.tryMakeServerParams( config, serverParams ) );
     SW_REQUIRE_TRUE( server.initialize( serverParams ) );
     SW_REQUIRE_TRUE( server.startListening() );
     uint32             openingCount = 0;
@@ -286,7 +286,7 @@ SW_TEST_CASE( NetSessionTicketLinkTest, TicketPortListensOnlyAfterTheAuthenticat
     ServerConfig config = test::LoopbackServerConfig::make();
     config._bGameConnectTicket = true;
     NetSessionParams params;
-    SW_REQUIRE_TRUE( session.makeServerParams( config, params ) );
+    SW_REQUIRE_TRUE( session.tryMakeServerParams( config, params ) );
     SW_REQUIRE_TRUE( session.initialize( params ) );
     SW_EXPECT_TRUE( session.isListenPending() );
     SW_EXPECT_TRUE( session.getListenPort() != 0 ); // 소켓은 이미 묶였다(포트 충돌은 키트를 세우기 전에 드러난다)
@@ -313,7 +313,7 @@ SW_TEST_CASE( NetSessionTicketLinkTest, ClientWaitsUntilTheServerStartsListening
     client.setRunWireContent( NetSessionWireContent{} );
     ServerConfig config = test::LoopbackServerConfig::make();
     NetSessionParams serverParams;
-    SW_REQUIRE_TRUE( server.makeServerParams( config, serverParams ) );
+    SW_REQUIRE_TRUE( server.tryMakeServerParams( config, serverParams ) );
     SW_REQUIRE_TRUE( server.initialize( serverParams ) );
     NetSessionParams clientParams;
     clientParams._role          = NetSessionRole::Client;

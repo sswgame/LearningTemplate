@@ -629,7 +629,7 @@ namespace sw
     float32 SurfaceDeformGrid::getRippleHeightAt( float32 x, float32 z ) const
     {
         uint32 index = 0;
-        return findIndexAt( x, z, index ) ? _ripple.getHeight( index ) : 0.0f;
+        return tryGetIndexAt( x, z, index ) ? _ripple.getHeight( index ) : 0.0f;
     }
 
     void SurfaceDeformGrid::applyStamp( const SurfaceStampDef& def, float32 centerX, float32 centerZ, float32 yaw, float32 length, float32 phase )
@@ -881,7 +881,7 @@ namespace sw
         _dirtyTiles.assign( _dirtyTiles.size(), SW_FALSE );
     }
 
-    bool SurfaceDeformGrid::findIndexAt( float32 x, float32 z, uint32& outIndex ) const
+    bool SurfaceDeformGrid::tryGetIndexAt( float32 x, float32 z, uint32& outIndex ) const
     {
         if ( isReady() == false )
             return false;
@@ -905,13 +905,13 @@ namespace sw
     float32 SurfaceDeformGrid::getHeightAt( float32 x, float32 z ) const
     {
         uint32 index = 0;
-        return findIndexAt( x, z, index ) ? _texels[index]._height : 0.0f;
+        return tryGetIndexAt( x, z, index ) ? _texels[index]._height : 0.0f;
     }
 
     float32 SurfaceDeformGrid::getWetnessAt( float32 x, float32 z ) const
     {
         uint32 index = 0;
-        return findIndexAt( x, z, index ) ? _texels[index]._wet : 0.0f;
+        return tryGetIndexAt( x, z, index ) ? _texels[index]._wet : 0.0f;
     }
 
     uint32 SurfaceDeformGrid::countWetTexels() const

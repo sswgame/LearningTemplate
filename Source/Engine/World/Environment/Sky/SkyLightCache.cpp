@@ -76,7 +76,7 @@ namespace sw
         return {};
     }
 
-    const OctahedralRadianceMap* SkyLightCache::findHdriRadiance( const SkyGradient& sky )
+    const OctahedralRadianceMap* SkyLightCache::loadHdriRadiance( const SkyGradient& sky )
     {
         if ( sky._mode != SkyMode::Hdri )
             return nullptr;
@@ -127,7 +127,7 @@ namespace sw
                 _bCaptured = SW_FALSE;
                 return nullptr;
             }
-            const expected<void> made = SkyLightData::make( *pSky, findHdriRadiance( *pSky ), config, _data );
+            const expected<void> made = SkyLightData::make( *pSky, loadHdriRadiance( *pSky ), config, _data );
             if ( made.has_value() == false )
             {
                 SW_LOG_ERROR_ONCE_ID( "SkyLight.FilterFailed", "Sky light could not be filtered (%#) - the scene gets no sky light. Check EngineConfig _render._skyLight", made.error() );

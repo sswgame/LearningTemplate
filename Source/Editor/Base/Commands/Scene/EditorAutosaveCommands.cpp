@@ -360,7 +360,7 @@ namespace sw::editor
                 const string snapshotID = state._requestedSnapshotID;
                 state._requestedSnapshotID.clear();
                 uint32 index = 0;
-                if ( EditorAutosaveCommands::findRecoverableIndex( state._recoverableList, snapshotID, index ) == false )
+                if ( EditorAutosaveCommands::tryGetRecoverableIndex( state._recoverableList, snapshotID, index ) == false )
                 {
                     SW_LOG_WARNING_ID( "EditorAutosaveCommands.RestoreGone", "Autosave: the copy '%#' is no longer offered - nothing was restored", snapshotID );
                     return;
@@ -644,7 +644,7 @@ namespace sw::editor
         return true;
     }
 
-    bool EditorAutosaveCommands::findRecoverableIndex( const vector<EditorAutosaveEntry>& entries, string_view snapshotID, uint32& outIndex )
+    bool EditorAutosaveCommands::tryGetRecoverableIndex( const vector<EditorAutosaveEntry>& entries, string_view snapshotID, uint32& outIndex )
     {
         for ( uint32 index = 0; index < static_cast<uint32>( entries.size() ); ++index )
         {
@@ -661,7 +661,7 @@ namespace sw::editor
     {
         vector<EditorAutosaveEntry>& entries = EditorAutosaveCommandsInternal::getState()._recoverableList;
         uint32                       index{ 0 };
-        if ( findRecoverableIndex( entries, AssetPaths::normalizeAssetID( snapshotID ), index ) == false )
+        if ( tryGetRecoverableIndex( entries, AssetPaths::normalizeAssetID( snapshotID ), index ) == false )
             return false;
         const AbsolutePath              slotFolder = entries[index]._snapshotAbs.getParent();
         const expected<FileWriteTarget> target     = FileWriteTarget::open( slotFolder );

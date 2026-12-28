@@ -55,7 +55,7 @@ namespace sw
      *        `_wheelMountHeight`). 승용차(차축 2), 트럭 · 버스(3 이상), 이륜차(외바퀴 차축 2 + `_maxLeanAngle`), 트레일러(구동 차축 없음)가 같은 컴포넌트입니다.
      *        트레일러는 이 컴포넌트를 단 동적 강체를 `JointComponent` 로 견인차에 잇고, 관절을 끄면 떨어집니다.
      * @details 차체 바디가 생긴 뒤 첫 물리 프레임에 차를 만들고, 바디가 다시 지어지면 차도 다시 짓습니다. 운전 입력(`setDriverInput`)은 어느 틱에서든
-     *          불러도 되고(`PhysicsPoseStorageSubsystem` 의 입력 칸에 잠금 아래 적어 둔다) 물리 프레임 시작에 백엔드로 넘어갑니다. 2D 물리에는 없습니다. 바퀴 메시를 바퀴 자세로 옮기는 쪽은 `getVehicleWheelPose` 를 읽어 직접 옮긴다.
+     *          불러도 되고(`PhysicsPoseStorageSubsystem` 의 입력 칸에 잠금 아래 적어 둔다) 물리 프레임 시작에 백엔드로 넘어갑니다. 2D 물리에는 없습니다. 바퀴 메시를 바퀴 자세로 옮기는 쪽은 `tryGetVehicleWheelPose` 를 읽어 직접 옮긴다.
      */
     REFLECT( Category = "Physics", DisplayName = "Wheeled Vehicle", Tooltip = "Wheel axles, suspension, engine and gearbox on this object's dynamic rigid body", Meta = "Icon=Vehicle" )
     class SW_API WheeledVehicleComponent : public PhysicsComponent
@@ -85,7 +85,7 @@ namespace sw
          * @details 바퀴 메시를 바퀴 자세로 옮기는 쪽(차 모델의 바퀴 자식 오브젝트)이 읽는다. 차가 없거나 번호가 범위 밖이면 false 이고 @p outPose 는 그대로다.
          *          언리얼 Chaos Vehicle 의 `GetWheelState` · 유니티 `WheelCollider.GetWorldPose` 가 같은 자리다.
          */
-        [[nodiscard]] bool getVehicleWheelPose( uint32 wheelIndex, RigidTransform& outPose ) const;
+        [[nodiscard]] bool tryGetVehicleWheelPose( uint32 wheelIndex, RigidTransform& outPose ) const;
         /** @brief 이 컴포넌트의 수치로 만든 바퀴 차 서술자입니다(테스트 · 도구가 본다). */
         PhysicsWheeledVehicleDesc makeVehicleDesc() const;
 

@@ -33,9 +33,9 @@ namespace sw::editor
         return getSubsystem<AnimationPoseNodeRegistrySubsystem>().getTypeNames();
     }
 
-    bool AnimationGraphEditModel::makeDefaultPoseNode( const hashed_string& typeName, AnimationGraphPoseNodeDef& outDef )
+    bool AnimationGraphEditModel::tryMakeDefaultPoseNode( const hashed_string& typeName, AnimationGraphPoseNodeDef& outDef )
     {
-        return getSubsystem<AnimationPoseNodeRegistrySubsystem>().makeDefaultDef( typeName, outDef );
+        return getSubsystem<AnimationPoseNodeRegistrySubsystem>().tryMakeDefaultDef( typeName, outDef );
     }
 
     const AnimationPoseNodeType* AnimationGraphEditModel::findPoseNodeType( const hashed_string& typeName )

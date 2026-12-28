@@ -42,12 +42,12 @@ namespace
     /** @brief 스레드 슬롯 칸 수입니다. 워커 상한(64) + 도우미 상한(`kMaxHelperThreadCount`)을 담는다. */
     constexpr uint32 kMaxSlotCount = 64 + TaskSubsystem::kMaxHelperThreadCount;
 
-    /** @brief 실행 수를 스레드 슬롯(`getCurrentThreadScratchSlot`)마다 센다. */
+    /** @brief 실행 수를 스레드 슬롯(`getOrCreateCurrentThreadScratchSlot`)마다 센다. */
     struct ExecutionCounter
     {
         atomic<uint32> _counts[kMaxSlotCount]{}; ///< 여러 스레드가 쓴다 — 레이스 탐지기가 붙은 sw::array 대신 C 배열(Core/Container/array.h 머리말)
 
-        void record( TaskSubsystem& manager ) { _counts[manager.getCurrentThreadScratchSlot()].fetch_add( 1, std::memory_order_relaxed ); }
+        void record( TaskSubsystem& manager ) { _counts[manager.getOrCreateCurrentThreadScratchSlot()].fetch_add( 1, std::memory_order_relaxed ); }
     };
 
     struct TaskSubsystemBenchInternal

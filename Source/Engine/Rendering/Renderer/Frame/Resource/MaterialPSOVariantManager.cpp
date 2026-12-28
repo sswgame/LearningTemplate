@@ -174,7 +174,7 @@ namespace sw
             if ( ( _passPSOOwners[passIndex] == pass._name ) == false || RenderPassTypeInfo::find( pass._type ).shouldDrawSceneMeshes() == false )
                 continue;
             RHIPipelineStateHandle pso{ 0 };
-            if ( _pCache->findPipelinePassPSO( pass._name, pso ) && pso != nullptr )
+            if ( _pCache->tryGetPipelinePassPSO( pass._name, pso ) && pso != nullptr )
                 fn( pso, pass._type, pass._resolvedMaterialFilter );
         }
     }
@@ -188,7 +188,7 @@ namespace sw
 
         // 패스가 정한 렌더 상태를 통째로 물려받는다. 블렌드, 뎁스, RT 포맷은 패스의 사실이지 머티리얼의 것이 아니다.
         RHIPipelineStateDesc desc{};
-        if ( _pCache->findDesc( passPSO, desc ) == false )
+        if ( _pCache->tryGetDesc( passPSO, desc ) == false )
         {
             // desc 를 모르는 PSO 다 — 변형을 만들 근거가 없다. 패스 PSO 로 다른 그림을 그리지 않고 이 조합은 그리지 않는다.
             SW_LOG_ERROR_ID( "FramePSOManager.MaterialPSOVariantPass", "Material PSO variant: pass PSO of pass type %# has no recorded desc - these batches are not drawn", passType.c_str() );
@@ -619,8 +619,8 @@ namespace sw
         appendRequests( _transparentPSORequestScratchList );
     }
 
-    bool MaterialPSOVariantManager::findBatchPSORow( RHIPipelineStateHandle passPSO, bool bTransparentBatch, RenderViewMode viewMode, const GPUMeshBatchPSO*& pOutPSO,
-                                                     span<const uint32>& outVariants ) const
+    bool MaterialPSOVariantManager::tryGetBatchPSORow( RHIPipelineStateHandle passPSO, bool bTransparentBatch, RenderViewMode viewMode, const GPUMeshBatchPSO*& pOutPSO,
+                                                       span<const uint32>& outVariants ) const
     {
         const RenderViewMode pipelineMode = RenderViewModeInfo::getPipelineMode( viewMode ); // Lit 과 같은 PSO 인 모드(MarkerSlots)는 Lit 변형을 그대로 쓴다
         for ( const BatchPSORowRange& row : _batchPSORows )

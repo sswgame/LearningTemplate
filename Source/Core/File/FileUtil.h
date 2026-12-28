@@ -48,7 +48,7 @@ namespace sw
     struct FolderEntry
     {
         string_view _path;               ///< 순회 루트로 시작하는 `/` 구분 UTF-8 경로(대소문자는 디스크 그대로)
-        FileStat    _fileStat{};         ///< 파일의 크기 · 쓰기 시각 — 나열이 함께 준 값이라 파일마다 `getFileStat` 를 묻지 않아도 된다. 폴더 · 파일이 아닌 것은 0 이다
+        FileStat    _fileStat{};         ///< 파일의 크기 · 쓰기 시각 — 나열이 함께 준 값이라 파일마다 `tryGetFileStat` 를 묻지 않아도 된다. 폴더 · 파일이 아닌 것은 0 이다
         bool        _bFolder{ false };   ///< 디렉터리면 true(링크는 가리키는 쪽 기준)
         bool        _bReadOnly{ false }; ///< 쓰기 권한 없는 파일이면 true(나열이 준 값 — 폴더 지우기 검사가 파일마다 다시 묻지 않는다). 폴더는 false 다
 
@@ -126,7 +126,7 @@ namespace sw
         FileFailureLog   _failureLog{ FileFailureLog::Log };
     };
 
-    /** @brief `FileUtil::getFileStat` 이 무엇을 받는지입니다. */
+    /** @brief `FileUtil::tryGetFileStat` 이 무엇을 받는지입니다. */
     enum class FileStatTarget : uint8
     {
         FileOnly,     ///< 일반 파일만(폴더는 false). 크기를 묻는 곳 대부분
@@ -160,7 +160,7 @@ namespace sw
         static constexpr uint32 kDefaultUniquePathAttempts = 1000; ///< `reserveUniquePath` 가 번호를 붙여 보는 횟수의 기본값
 
         /** @brief rootDir 기준 상대 경로를 만듭니다. */
-        [[nodiscard]] static bool makeRelativePath( const DiskPath& rootDir, const DiskPath& path, string& outResult );
+        [[nodiscard]] static bool tryMakeRelativePath( const DiskPath& rootDir, const DiskPath& path, string& outResult );
 
         /** @brief 비교 · 맵 키가 아니라 실제 경로를 만듭니다(링크 · `.` · `..` · 8.3 짧은 이름을 풀어서). 경로가 없으면 false 입니다. 구분자는 `/` 입니다. */
         [[nodiscard]] static optional<AbsolutePath> makeCanonicalPath( const AbsolutePath& path );
@@ -257,7 +257,7 @@ namespace sw
          * @details 실패를 0 크기 · 0 시각으로 돌려주지 않는다(빈 파일과 구별된다). 시각은 같은 기계 · 같은 플랫폼 안에서만 비교합니다. 파일을 여는 것보다
          *          쌉니다(이 PC 에서 열기는 ~200 us, 이 조회는 ~75 us 입니다. 둘 다 필터 드라이버를 거칩니다). 언리얼 `IFileManager::GetStatData` 자리.
          */
-        [[nodiscard]] static bool getFileStat( const DiskPath& fileName, FileStat& outStat, FileStatTarget target = FileStatTarget::FileOnly );
+        [[nodiscard]] static bool tryGetFileStat( const DiskPath& fileName, FileStat& outStat, FileStatTarget target = FileStatTarget::FileOnly );
         /**
          * @brief 이 프로세스가 파일 · 폴더를 만들었거나 바꿔 끼운 횟수입니다(`writeFile` · `copyFile` 이 성공할 때, `ensureFolderExists` 가 폴더를 만들 때마다 오릅니다).
          * @details "없는 파일" 을 기억하는 캐시(`AssetPaths`)가 이 값이 바뀌면 기억을 버립니다. 파일이 생겼는데 옛 "없음" 을 돌려주지 않게 한다. 이 값을 보는 쪽은
@@ -334,7 +334,7 @@ namespace sw
         [[nodiscard]] static expected<void> writeFile( const AbsolutePath& fileName, string_view text, FileWriteParams params = FileWriteParams{} );
         /**
          * @brief 파일의 @p range 를 outBytes 에 담습니다(기본은 파일 전체).
-         * @details 구간이 파일 끝을 넘거나(`ByteRange::resolveSize`) 잰 크기만큼 읽지 못하면(읽기 오류 · 읽는 도중 파일이 줄어듦) 실패입니다. 끝까지 조각으로 읽는 쪽은 파일 크기로 마지막 조각을 줄인다.
+         * @details 구간이 파일 끝을 넘거나(`ByteRange::tryResolveSize`) 잰 크기만큼 읽지 못하면(읽기 오류 · 읽는 도중 파일이 줄어듦) 실패입니다. 끝까지 조각으로 읽는 쪽은 파일 크기로 마지막 조각을 줄인다.
          *          구간이 맨 뒤 기본 인자인 것은 부르는 곳 대부분이 전체 읽기여서다. 구간 읽기 입구를 따로 두지 않는다(비동기 `AsyncFileIOSubsystem::read` 와 같은 판정).
          *          읽을 바이트가 @p maxBytes 를 넘으면 할당하지 않고 실패다. 다른 프로세스 · 지난 실행이 쓴 파일(크래시 묶음 등)은 상한을 준다.
          */

@@ -188,7 +188,7 @@ SW_TEST_CASE( GPUTransparentSorterTest, ViewOrderRanksTailAndBatches )
     };
 
     const sw::GPUViewTransparentOrder order =
-        sorter.computeViewOrder( 77u, kTailBase, batches, sw::vector_reference<const sw::GPUTransparentSortKey>( particleKeys ) );
+        sorter.updateViewOrder( 77u, kTailBase, batches, sw::vector_reference<const sw::GPUTransparentSortKey>( particleKeys ) );
     SW_EXPECT_EQUAL( order._viewID, static_cast<uint64>( 77u ) );
     SW_EXPECT_EQUAL( order._tailBase, kTailBase );
 

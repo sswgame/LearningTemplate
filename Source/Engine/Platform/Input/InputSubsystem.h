@@ -285,7 +285,7 @@ namespace sw
          * @brief 이번 프레임에 새로 눌린 키보드, 마우스, 게임패드 슬롯 하나를 찾습니다(키 바인딩 창이 받을 키). 순서는 키보드, 마우스, 패드이고, 한 장치 안에서는 열거 순서입니다.
          * @details 장치 상태를 바로 본다. 키보드 포커스가 `UI` 여도 키를 받는다(바인딩 창). 개발 콘솔이 키보드를 가졌으면 키보드는 보지 않는다.
          */
-        [[nodiscard]] bool findFirstPressedSlot( InputKey& outSlot ) const;
+        [[nodiscard]] bool tryGetFirstPressedSlot( InputKey& outSlot ) const;
         void               onTextInput( string_view text );
         void               onTextComposition( string_view text );
         /**

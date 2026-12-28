@@ -52,7 +52,7 @@ SW_TEST_CASE( DerivedDataCacheTest, SharedHitFillsLocal )
     SW_EXPECT_TRUE( cache.makePath( 1, kKey ).getParent().getParent() == fixture._sharedRoot );
     SW_EXPECT_FALSE( FileUtil::exists( cache.makePath( 0, kKey ) ) );
     vector<uint8> bytes;
-    SW_REQUIRE_TRUE( cache.find( kKey, "job-a", bytes ) );
+    SW_REQUIRE_TRUE( cache.tryGet( kKey, "job-a", bytes ) );
     SW_EXPECT_TRUE( bytes == kPayload );
     SW_EXPECT_TRUE( FileUtil::exists( cache.makePath( 0, kKey ) ) );
 
@@ -61,7 +61,7 @@ SW_TEST_CASE( DerivedDataCacheTest, SharedHitFillsLocal )
         DerivedDataLayer{ fixture._localRoot, DerivedDataAccess::ReadWrite }
     } );
     vector<uint8>          localBytes;
-    SW_REQUIRE_TRUE( localOnly.find( kKey, "job-a", localBytes ) );
+    SW_REQUIRE_TRUE( localOnly.tryGet( kKey, "job-a", localBytes ) );
     SW_EXPECT_TRUE( localBytes == kPayload );
 }
 
@@ -76,9 +76,9 @@ SW_TEST_CASE( DerivedDataCacheTest, KeyCollisionIsAMiss )
     SW_REQUIRE_TRUE( cache.store( kKey, "job-a", kPayload ) );
 
     vector<uint8> bytes;
-    SW_EXPECT_FALSE( cache.find( kKey, "job-b", bytes ) );
+    SW_EXPECT_FALSE( cache.tryGet( kKey, "job-b", bytes ) );
     SW_EXPECT_TRUE( bytes.empty() );
-    SW_EXPECT_TRUE( cache.find( kKey, "job-a", bytes ) );
+    SW_EXPECT_TRUE( cache.tryGet( kKey, "job-a", bytes ) );
 }
 
 /**
@@ -98,11 +98,11 @@ SW_TEST_CASE( DerivedDataCacheTest, CorruptPayloadIsAMiss )
     SW_REQUIRE_TRUE( FileUtil::writeFile( path, entry.data(), entry.size() ).has_value() );
 
     vector<uint8> bytes;
-    SW_EXPECT_FALSE( cache.find( kKey, "job-a", bytes ) );
+    SW_EXPECT_FALSE( cache.tryGet( kKey, "job-a", bytes ) );
 
     // 머리가 잘린 항목도 미스다.
     SW_REQUIRE_TRUE( FileUtil::writeFile( path, entry.data(), 5 ).has_value() );
-    SW_EXPECT_FALSE( cache.find( kKey, "job-a", bytes ) );
+    SW_EXPECT_FALSE( cache.tryGet( kKey, "job-a", bytes ) );
 }
 
 /**
@@ -136,13 +136,13 @@ SW_TEST_CASE( DerivedDataCacheTest, ExistingSameEntryIsKept )
 
     SW_REQUIRE_TRUE( cache.store( kKey, "job-a", kPayload ) );
     FileStat entryStat{};
-    SW_REQUIRE_TRUE( FileUtil::getFileStat( path, entryStat ) );
+    SW_REQUIRE_TRUE( FileUtil::tryGetFileStat( path, entryStat ) );
     SW_EXPECT_EQUAL( oldTicks, static_cast<int64>( entryStat._writeTime ) );
 
     const vector<uint8> changed{ 9, 9, 9 };
     SW_REQUIRE_TRUE( cache.store( kKey, "job-a", changed ) );
     vector<uint8> bytes;
-    SW_REQUIRE_TRUE( cache.find( kKey, "job-a", bytes ) );
+    SW_REQUIRE_TRUE( cache.tryGet( kKey, "job-a", bytes ) );
     SW_EXPECT_TRUE( bytes == changed );
     uint64 payloadHash = 0;
     SW_EXPECT_TRUE( DerivedDataCache::validateEntry( path, "job-a", bytes, payloadHash ) == DerivedDataEntryState::Valid );
@@ -167,17 +167,17 @@ SW_TEST_CASE( DerivedDataCacheTest, HitTouchesWritableEntry )
     }
 
     vector<uint8> bytes;
-    SW_REQUIRE_TRUE( cache.find( kKey, "job", bytes ) ); // 앞(로컬) 층 히트
+    SW_REQUIRE_TRUE( cache.tryGet( kKey, "job", bytes ) ); // 앞(로컬) 층 히트
     FileStat localStat{};
-    SW_REQUIRE_TRUE( FileUtil::getFileStat( cache.makePath( 0, kKey ), localStat ) );
+    SW_REQUIRE_TRUE( FileUtil::tryGetFileStat( cache.makePath( 0, kKey ), localStat ) );
     SW_EXPECT_TRUE( static_cast<int64>( localStat._writeTime ) > oldTicks + kDayTicks );
 
     const DerivedDataCache sharedOnly = DerivedDataCacheTestAccess::make( vector<DerivedDataLayer>{
         DerivedDataLayer{ fixture._sharedRoot, DerivedDataAccess::ReadOnly }
     } );
-    SW_REQUIRE_TRUE( sharedOnly.find( kKey, "job", bytes ) );
+    SW_REQUIRE_TRUE( sharedOnly.tryGet( kKey, "job", bytes ) );
     FileStat sharedStat{};
-    SW_REQUIRE_TRUE( FileUtil::getFileStat( sharedOnly.makePath( 0, kKey ), sharedStat ) );
+    SW_REQUIRE_TRUE( FileUtil::tryGetFileStat( sharedOnly.makePath( 0, kKey ), sharedStat ) );
     SW_EXPECT_EQUAL( oldTicks, static_cast<int64>( sharedStat._writeTime ) );
 }
 

@@ -261,7 +261,7 @@ namespace sw
         return true;
     }
 
-    bool GameObjectHash::findDifferingObjects( const vector<GameObjectHash>& leftList, const vector<GameObjectHash>& rightList, vector<string>& outNames )
+    bool GameObjectHash::tryGetDifferingObjects( const vector<GameObjectHash>& leftList, const vector<GameObjectHash>& rightList, vector<string>& outNames )
     {
         outNames.clear();
         const auto less = []( const GameObjectHash& first, const GameObjectHash& second )
@@ -305,12 +305,12 @@ namespace sw
         }
     }
 
-    bool GameObjectHash::findDifferingFromDigest( const vector<uint8>& digest, const vector<GameObjectHash>& objects, vector<string>& outNames )
+    bool GameObjectHash::tryGetDifferingFromDigest( const vector<uint8>& digest, const vector<GameObjectHash>& objects, vector<string>& outNames )
     {
         outNames.clear();
         if ( digest.size() % kDigestEntryBytes != 0 )
             return false;
-        // 두 쪽을 (이름, 해시 아래 32 비트) 목록으로 맞춘 뒤 `findDifferingObjects` 로 견준다. 기록 쪽 이름은 재생 쪽에서 이름 해시가 같은 오브젝트의 이름이다.
+        // 두 쪽을 (이름, 해시 아래 32 비트) 목록으로 맞춘 뒤 `tryGetDifferingObjects` 로 견준다. 기록 쪽 이름은 재생 쪽에서 이름 해시가 같은 오브젝트의 이름이다.
         vector<GameObjectHash>        replayedList;
         unordered_map<uint32, size_t> nameHashToIndex; // 이름 해시가 겹치면 먼저 나온 것을 쓴다(`emplace` 가 뒤의 것을 버린다)
         replayedList.reserve( objects.size() );
@@ -342,7 +342,7 @@ namespace sw
             }
         }
         // 반환 값은 요약을 읽었는지다. 다른 것이 있는지는 부르는 쪽이 @p outNames 으로 본다.
-        (void)findDifferingObjects( recordedList, replayedList, outNames );
+        (void)tryGetDifferingObjects( recordedList, replayedList, outNames );
         return true;
     }
 
@@ -592,7 +592,7 @@ namespace sw
         return true;
     }
 
-    bool StateHashHistorySubsystem::findFirstDivergence( const vector<StateHashSample>& leftList, const vector<StateHashSample>& rightList, uint64& outTick )
+    bool StateHashHistorySubsystem::tryGetFirstDivergence( const vector<StateHashSample>& leftList, const vector<StateHashSample>& rightList, uint64& outTick )
     {
         bool bFound = false;
         for ( const StateHashSample& left : leftList )

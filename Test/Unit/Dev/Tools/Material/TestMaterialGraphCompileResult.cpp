@@ -421,7 +421,7 @@ SW_TEST_CASE( MaterialGraphCompilerTest, ParameterBecomesMaterialField )
     SW_REQUIRE_TRUE( pTint != nullptr );
     SW_EXPECT_TRUE( pTint->_type == MaterialPropertyType::Color );
     float32 rough = 0.0f;
-    SW_EXPECT_TRUE( material->getScalarParameter( hashed_string( "_rough" ), rough ) );
+    SW_EXPECT_TRUE( material->tryGetScalarParameter( hashed_string( "_rough" ), rough ) );
     SW_EXPECT_NEAR( 0.25f, rough, 1e-5f );
 }
 
@@ -793,12 +793,12 @@ SW_TEST_CASE( MaterialGraphCompilerTest, BaseGraphIsInherited )
 SW_TEST_CASE( MaterialGraphCompilerTest, GeneratedPathsFollowGraphPath )
 {
     MaterialGraphCooker paths;
-    SW_REQUIRE_TRUE( MaterialGraphCooker::makeGeneratedPaths( "game/x/materials/a/b.matgraph.xml", paths ) );
+    SW_REQUIRE_TRUE( MaterialGraphCooker::tryMakeGeneratedPaths( "game/x/materials/a/b.matgraph.xml", paths ) );
     SW_EXPECT_EQUAL( string( "game/x/shaders/matgraph" ), paths._shadersFolder );
     SW_EXPECT_EQUAL( string( "a_b" ), paths._stem );
     SW_EXPECT_EQUAL( string( "game/x/materials/a/b.gen.material" ), paths._materialPath );
     SW_EXPECT_LOG( "MaterialGraph.PathNotInMaterials" );
-    SW_EXPECT_FALSE( MaterialGraphCooker::makeGeneratedPaths( "game/x/maps/b.matgraph.xml", paths ) );
+    SW_EXPECT_FALSE( MaterialGraphCooker::tryMakeGeneratedPaths( "game/x/maps/b.matgraph.xml", paths ) );
 }
 
 /**
@@ -810,8 +810,8 @@ SW_TEST_CASE( MaterialGraphCompilerTest, OverlappingStemsAreRejected )
     SW_EXPECT_LOG( "MaterialGraph.GeneratedStemCollision" );
     MaterialGraphCooker nested;
     MaterialGraphCooker flat;
-    SW_REQUIRE_TRUE( MaterialGraphCooker::makeGeneratedPaths( "game/x/materials/a/b.matgraph.xml", nested ) );
-    SW_REQUIRE_TRUE( MaterialGraphCooker::makeGeneratedPaths( "game/x/materials/a_b.matgraph.xml", flat ) );
+    SW_REQUIRE_TRUE( MaterialGraphCooker::tryMakeGeneratedPaths( "game/x/materials/a/b.matgraph.xml", nested ) );
+    SW_REQUIRE_TRUE( MaterialGraphCooker::tryMakeGeneratedPaths( "game/x/materials/a_b.matgraph.xml", flat ) );
     unordered_map<string, string> stemOwnerMap;
     SW_EXPECT_TRUE( MaterialGraphCooker::claimStem( stemOwnerMap, nested, "game/x/materials/a/b.matgraph.xml" ) );
     SW_EXPECT_TRUE( MaterialGraphCooker::claimStem( stemOwnerMap, nested, "game/x/materials/a/b.matgraph.xml" ) );
@@ -824,9 +824,9 @@ SW_TEST_CASE( MaterialGraphCompilerTest, PreviewStemsDifferPerGraph )
     MaterialGraphCooker first;
     MaterialGraphCooker second;
     MaterialGraphCooker flat;
-    SW_REQUIRE_TRUE( MaterialGraphCooker::makeGeneratedPaths( "game/x/materials/a/b.matgraph.xml", first ) );
-    SW_REQUIRE_TRUE( MaterialGraphCooker::makeGeneratedPaths( "game/y/materials/a/b.matgraph.xml", second ) );
-    SW_REQUIRE_TRUE( MaterialGraphCooker::makeGeneratedPaths( "game/x/materials/a_b.matgraph.xml", flat ) );
+    SW_REQUIRE_TRUE( MaterialGraphCooker::tryMakeGeneratedPaths( "game/x/materials/a/b.matgraph.xml", first ) );
+    SW_REQUIRE_TRUE( MaterialGraphCooker::tryMakeGeneratedPaths( "game/y/materials/a/b.matgraph.xml", second ) );
+    SW_REQUIRE_TRUE( MaterialGraphCooker::tryMakeGeneratedPaths( "game/x/materials/a_b.matgraph.xml", flat ) );
     const MaterialGraphCooker firstPreview  = MaterialGraphCooker::makePreviewPaths( first );
     const MaterialGraphCooker secondPreview = MaterialGraphCooker::makePreviewPaths( second );
     const MaterialGraphCooker flatPreview   = MaterialGraphCooker::makePreviewPaths( flat );
@@ -850,7 +850,7 @@ SW_TEST_CASE( MaterialGraphCompilerTest, SampleGeneratedAssetsAreCurrent )
         MaterialGraphCompileResult result;
         SW_REQUIRE_TRUE( MaterialGraphCompileResult::compile( graph, pGraphID, result ) );
         MaterialGraphCooker paths;
-        SW_REQUIRE_TRUE( MaterialGraphCooker::makeGeneratedPaths( pGraphID, paths ) );
+        SW_REQUIRE_TRUE( MaterialGraphCooker::tryMakeGeneratedPaths( pGraphID, paths ) );
         const string shaderPath = MaterialGraphCooker::makeShaderPath( paths, result );
         string       shaderText;
         string       materialText;
@@ -891,7 +891,7 @@ SW_TEST_CASE( MaterialGraphCompilerTest, LayerBlendsOverOutput )
     const shared_ptr<Material> material = Material::create();
     SW_REQUIRE_TRUE( material->loadFromDetachedText( text ) );
     float32 weight = 0.0f;
-    SW_EXPECT_TRUE( material->getScalarParameter( hashed_string( "_DirtWeight" ), weight ) );
+    SW_EXPECT_TRUE( material->tryGetScalarParameter( hashed_string( "_DirtWeight" ), weight ) );
     SW_EXPECT_NEAR( 0.75f, weight, 1e-5f );
 }
 
@@ -1215,7 +1215,7 @@ SW_TEST_CASE( MaterialGraphCompilerTest, SavedBodyEditRegeneratesTheShader )
     const string      graphID    = test::ScopedScratchDomain::makeID( "materials/authored.matgraph.xml" ).str();
 
     MaterialGraphCooker paths;
-    SW_REQUIRE_TRUE( MaterialGraphCooker::makeGeneratedPaths( graphID, paths ) );
+    SW_REQUIRE_TRUE( MaterialGraphCooker::tryMakeGeneratedPaths( graphID, paths ) );
 
     // 저장 → 생성 한 번: 생성 셰이더의 id 를 돌려줍니다(실패하면 빈 글).
     const auto saveAndRefresh = [&]( string_view body ) -> string

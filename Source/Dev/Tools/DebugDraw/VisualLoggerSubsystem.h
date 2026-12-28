@@ -119,7 +119,7 @@ namespace sw
          */
         void collect( uint64 firstFrame, uint64 lastFrame, uint64 objectID, const hashed_string& category, vector<VisualLogEntry>& outEntries ) const;
         /** @brief 기록이 든 가장 이른 · 늦은 프레임입니다. 기록이 없으면 false 입니다. */
-        [[nodiscard]] bool findFrameRange( uint64& outFirstFrame, uint64& outLastFrame ) const;
+        [[nodiscard]] bool tryGetFrameRange( uint64& outFirstFrame, uint64& outLastFrame ) const;
 
         /**
          * @brief 프레임 @p frame 의 기록(필터 같음)을 지금 원점 @p origin 으로 옮겨 한 프레임짜리 디버그 드로우로 넣습니다. 넣은 수를 반환합니다.

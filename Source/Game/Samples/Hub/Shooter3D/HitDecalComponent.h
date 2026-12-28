@@ -47,8 +47,8 @@ namespace sw
          * @param inoutScratchList 광선 질의(`raycastAll`)의 결과를 받는 그릇입니다. 호출자가 멤버로 쥐고 넘기며 안에서 지운다.
          * @return 움직이지 않는 면을 찾았으면 true 입니다.
          */
-        [[nodiscard]] static bool findSurface( const GameObjectManager& manager, const HitInfo& hit, float32 reach, uint64 ignoreObjectID, vector<PhysicsCastHit3D>& inoutScratchList,
-                                               CharacterHitResult& outSurface );
+        [[nodiscard]] static bool tryGetSurface( const GameObjectManager& manager, const HitInfo& hit, float32 reach, uint64 ignoreObjectID, vector<PhysicsCastHit3D>& inoutScratchList,
+                                                 CharacterHitResult& outSurface );
 
     protected:
         /** @brief 맞음 사건을 구독하고 난수를 씨앗에서 다시 시작합니다. */
@@ -76,7 +76,7 @@ namespace sw
         PROPERTY( Transient )
         DeterministicRandom32 _random;
         PROPERTY( Transient )
-        vector<PhysicsCastHit3D> _castScratchList; ///< `findSurface` 의 광선 질의 그릇 — 맞음마다 할당하지 않는다
+        vector<PhysicsCastHit3D> _castScratchList; ///< `tryGetSurface` 의 광선 질의 그릇 — 맞음마다 할당하지 않는다
         PROPERTY( Transient )
         uint32       _spawnedCount;    ///< 지금까지 세운 데칼 수(지워진 것 포함). 런타임은 읽지 않아 getter 가 없고 감시 값 `Hit.DecalCount` 는 반사 칸으로 읽는다
         Subscription _hitSubscription; ///< 맞음 사건 구독(`handleHit`)

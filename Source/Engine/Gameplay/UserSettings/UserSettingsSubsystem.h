@@ -304,7 +304,7 @@ namespace sw
         // 6) 키 바인딩과 글리프
         // ------------------------------------------------------------------------------
         /** @brief @p slotText 를 이 설정에 줄 때 겹치는 것을 찾습니다. 같은 범위(`context` 와 입력 맵 레이어)의 다른 키 바인딩 설정을 먼저 보고, 그다음 스키마 밖 액션을 봅니다. */
-        [[nodiscard]] bool findBindingConflict( const hashed_string& settingID, string_view slotText, UserSettingBindingConflict& outConflict ) const;
+        [[nodiscard]] bool tryGetBindingConflict( const hashed_string& settingID, string_view slotText, UserSettingBindingConflict& outConflict ) const;
         /** @brief 키를 보류합니다. 겹치면 @p policy 대로 거절하거나 맞바꿉니다(겹친 설정에 이 설정의 지금 키). */
         UserSettingSetResult setPendingBinding( const hashed_string& settingID, string_view slotText, UserSettingBindingPolicy policy );
         /** @brief 메뉴가 보일 키 표기(보류 값 기준, 빈 값이면 입력 맵의 기본 키)입니다. 모르면 `[ ? ]` 입니다. */
@@ -372,7 +372,7 @@ namespace sw
         void applyPresetDefaults( const ScalabilityGroupDef& group, const hashed_string& presetName );
         /** @brief 파일에 없던(@p inFileBytes 이 0) 묶인 설정의 확정 값을 프리셋 @p presetName 의 값으로 둡니다(옛 파일 — `loadUserFromDetachedText`). 프리셋이 아니면(custom) 그대로다. */
         void               fillMissingFromPreset( const ScalabilityGroupDef& group, const hashed_string& presetName, const vector<uint8>& inFileBytes );
-        [[nodiscard]] bool findEffectiveSlot( uint32 settingIndex, InputKey& outSlot ) const;
+        [[nodiscard]] bool tryGetEffectiveSlot( uint32 settingIndex, InputKey& outSlot ) const;
         hashed_string      findBindingContext( uint32 settingIndex ) const;
         /** @brief 두 키 바인딩 설정이 한 번의 누름에 함께 발화할 수 있으면(같은 문맥이거나 함께 켜진 레이어) true 입니다. 재배치 겹침이 이것으로 본다. */
         [[nodiscard]] bool isSameBindingContext( uint32 settingIndexA, uint32 settingIndexB ) const;

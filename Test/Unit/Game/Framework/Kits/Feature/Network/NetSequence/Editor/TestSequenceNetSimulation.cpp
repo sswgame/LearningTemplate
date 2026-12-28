@@ -89,7 +89,7 @@ namespace
             if ( pWorld == nullptr )
                 return false;
             const SceneNetContextSubsystem& link = pWorld->getObjectManager().getSubsystem<SceneNetContextSubsystem>();
-            return link.isBound() && link.get()._pPeers->getConnectionStats( 0, stats ) && stats._rtt >= query._minRtt;
+            return link.isBound() && link.get()._pPeers->tryGetConnectionStats( 0, stats ) && stats._rtt >= query._minRtt;
         }
 
         /** @brief 서버 월드의 감시 값(`INetSimulationSession::readValue`)입니다. 없으면 −1 입니다. */

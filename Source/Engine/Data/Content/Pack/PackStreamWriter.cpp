@@ -189,7 +189,7 @@ namespace sw
             for ( const string& path : paths )
             {
                 PackFileEntry entry;
-                if ( reader.getFileEntry( path, entry ) && entry._compressedSize != 0 )                    // 빈 항목은 자리를 차지하지 않는다
+                if ( reader.tryGetFileEntry( path, entry ) && entry._compressedSize != 0 )                 // 빈 항목은 자리를 차지하지 않는다
                     placedList.push_back( { entry._pathHash, entry._dataOffset, entry._compressedSize } ); // 조회 결과(`PackFileEntry`)의 오프셋이다
             }
         }

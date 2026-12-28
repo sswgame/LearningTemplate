@@ -45,9 +45,9 @@ namespace sw
          * @brief 지금 오브젝트 자세의 링크(월드)를 채웁니다. 영역 이름은 @p settings 의 번호로 바꾸고, 비었으면 @p fallbackArea 입니다.
          * @return 오브젝트에 씬 컴포넌트가 없거나 영역 이름이 표에 없으면 false 입니다(뒤의 것은 오류를 남긴다).
          */
-        [[nodiscard]] bool makeLink( const NavMeshSettings& settings, uint8 fallbackArea, NavOffMeshLink& outLink ) const;
+        [[nodiscard]] bool tryMakeLink( const NavMeshSettings& settings, uint8 fallbackArea, NavOffMeshLink& outLink ) const;
         /** @brief 두 끝의 월드 위치입니다. 오브젝트에 씬 컴포넌트가 없으면 false 입니다. */
-        [[nodiscard]] bool computeWorldEndpoints( float3& outStart, float3& outEnd ) const;
+        [[nodiscard]] bool tryComputeWorldEndpoints( float3& outStart, float3& outEnd ) const;
         /** @brief 지금 자세의 링크 번호입니다(씬 컴포넌트가 없으면 0). 절대 자리로 정한다 — 쿠킹본의 번호와 같고 원점을 옮겨도 바뀌지 않는다. */
         uint32 computeCurrentLinkID() const;
         /** @brief 두 끝(절대 자리, 센티미터로 자름)과 종류 이름으로 정한 링크 번호입니다. 0 이 아닙니다. */

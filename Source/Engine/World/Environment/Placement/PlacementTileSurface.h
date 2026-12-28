@@ -32,7 +32,7 @@ namespace sw
          */
         [[nodiscard]] bool setTiles( uint32 width, uint32 height, float32 tileSize, const vector<uint8>& tiles );
 
-        [[nodiscard]] bool sampleSurface( const float2& planePosition, PlacementSurfaceSample& outSample ) const override;
+        [[nodiscard]] bool trySampleSurface( const float2& planePosition, PlacementSurfaceSample& outSample ) const override;
 
         /** @brief 평면 좌표의 타일 값입니다. 맵 밖이면 `kBlockedTile` 입니다. */
         uint8 getTileAt( const float2& planePosition ) const;

@@ -106,7 +106,7 @@ namespace sw
         pEntry->_source   = source;
         pEntry->_descHash = 0;
         RHIPipelineStateDesc passDesc{};
-        if ( source == nullptr || psoManager.getCache().findDesc( source, passDesc ) == false )
+        if ( source == nullptr || psoManager.getCache().tryGetDesc( source, passDesc ) == false )
             return;
         const RHIPipelineStateDesc desc = makeDepthPSODesc( passDesc, engine::getSubsystem<EngineDefaultAssets>()._shaderStrandHairDepth.get() );
         pEntry->_descHash               = desc.computeHash();
@@ -142,7 +142,7 @@ namespace sw
         _psoSource   = opaquePSO;
         _psoDescHash = 0;
         RHIPipelineStateDesc opaqueDesc{};
-        if ( psoManager.getCache().findDesc( opaquePSO, opaqueDesc ) == false )
+        if ( psoManager.getCache().tryGetDesc( opaquePSO, opaqueDesc ) == false )
         {
             SW_LOG_ERROR_ID( "StrandHairRenderer.OpaquePSODesc", "불투명 패스 PSO 의 서술이 없어 가닥 머리카락을 그리지 않는다" );
             return;

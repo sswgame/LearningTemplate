@@ -160,7 +160,7 @@ namespace sw
     bool ModuleShadowCopy::validateModuleBytes( string_view moduleName, string_view modulePath, const vector<uint8>& bytes, const utf8* pMismatchHint )
     {
         string moduleDigest;
-        if ( ModuleLibraryPatch::findEngineABIDigest( bytes, moduleDigest ) == false || moduleDigest != engine::EngineABIUtil::getDigest() )
+        if ( ModuleLibraryPatch::tryGetEngineABIDigest( bytes, moduleDigest ) == false || moduleDigest != engine::EngineABIUtil::getDigest() )
         {
             SW_LOG_ERROR_ID( "ModuleHotReloadManager.ModuleBuiltAgainstDifferent", "Module %# was built against different Core/Engine headers than the running engine (module %#, engine %#) — %#",
                              moduleName, moduleDigest, engine::EngineABIUtil::getDigest(), pMismatchHint );

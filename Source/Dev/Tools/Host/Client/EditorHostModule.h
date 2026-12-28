@@ -162,7 +162,7 @@ namespace sw
             void                         onBeforeReload() override { _owner._loop.suspendModules( ModuleScope::Host, true, FlushReason::Reload ); }
             [[nodiscard]] expected<void> onAfterReload( DynamicLibraryView library ) override { return _owner.onAfterEditorReload( library ); }
             void                         onReloadFault( uint32 faultCode ) override { _owner.onEditorReloadFault( faultCode ); }
-            [[nodiscard]] bool           isLibraryUsable( DynamicLibraryView library ) override { return _owner.isEditorLibraryUsable( library ); }
+            [[nodiscard]] bool           isLibraryUsable( DynamicLibraryView library ) const override { return _owner.isEditorLibraryUsable( library ); }
 
         private:
             EditorHostModule& _owner;

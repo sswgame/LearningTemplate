@@ -294,11 +294,11 @@ SW_TEST_CASE( CollisionProfileTest, BlockOverlapIgnore3D )
     }
     float3     position{};
     quaternion rotation{};
-    SW_REQUIRE_TRUE( pScene->getBodyTransform( solid, position, rotation ) );
+    SW_REQUIRE_TRUE( pScene->tryGetBodyTransform( solid, position, rotation ) );
     SW_EXPECT_NEAR( 0.5f, position._y, 0.05f ); // 바닥에 섰다
-    SW_REQUIRE_TRUE( pScene->getBodyTransform( ghost, position, rotation ) );
+    SW_REQUIRE_TRUE( pScene->tryGetBodyTransform( ghost, position, rotation ) );
     SW_EXPECT_TRUE( position._y < -1.0f ); // 밀리지 않고 지나갔다
-    SW_REQUIRE_TRUE( pScene->getBodyTransform( ignored, position, rotation ) );
+    SW_REQUIRE_TRUE( pScene->tryGetBodyTransform( ignored, position, rotation ) );
     SW_EXPECT_TRUE( position._y < -1.0f );
     SW_EXPECT_EQUAL( 1u, solidBlock );
     SW_EXPECT_EQUAL( 1u, ghostOverlap );
@@ -337,11 +337,11 @@ SW_TEST_CASE( CollisionProfileTest, BlockOverlapIgnore2D )
     }
     float2  position{};
     float32 rotation = 0.0f;
-    SW_REQUIRE_TRUE( pScene->getBodyTransform( solid, position, rotation ) );
+    SW_REQUIRE_TRUE( pScene->tryGetBodyTransform( solid, position, rotation ) );
     SW_EXPECT_NEAR( 0.5f, position._y, 0.05f );
-    SW_REQUIRE_TRUE( pScene->getBodyTransform( ghost, position, rotation ) );
+    SW_REQUIRE_TRUE( pScene->tryGetBodyTransform( ghost, position, rotation ) );
     SW_EXPECT_TRUE( position._y < -1.0f );
-    SW_REQUIRE_TRUE( pScene->getBodyTransform( ignored, position, rotation ) );
+    SW_REQUIRE_TRUE( pScene->tryGetBodyTransform( ignored, position, rotation ) );
     SW_EXPECT_TRUE( position._y < -1.0f );
     SW_EXPECT_EQUAL( 1u, ghostSensor );   // 트리거는 겹침 응답 상대를 본다
     SW_EXPECT_EQUAL( 0u, ignoredSensor ); // 무시 응답 상대는 보지 않는다

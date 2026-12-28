@@ -106,7 +106,7 @@ namespace sw
         static bool runCrashReporter( const CommandLine& commandLine )
         {
             AbsolutePath reporterFolder;
-            if ( commandLine.getArgument( CommandLineArgument::CRASH_REPORTER, reporterFolder ) == false || reporterFolder.empty() )
+            if ( commandLine.tryGetArgument( CommandLineArgument::CRASH_REPORTER, reporterFolder ) == false || reporterFolder.empty() )
                 return false;
             NullCrashReportUploader uploader;
             const uint32            sentCount = CrashReportSubsystem::runReporter( reporterFolder, uploader );

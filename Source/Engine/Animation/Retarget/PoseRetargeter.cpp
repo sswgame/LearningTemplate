@@ -25,7 +25,7 @@ namespace sw
             /** @brief 파일 베이크의 샘플율(Hz)입니다. 임포트 규칙의 기본과 같습니다. */
             static constexpr float32 kBakeSampleRate = 30.0f;
 
-            [[nodiscard]] static bool findBone( const Skeleton& skeleton, const hashed_string& name, const utf8* pSide, uint32& outBone )
+            [[nodiscard]] static bool tryGetBone( const Skeleton& skeleton, const hashed_string& name, const utf8* pSide, uint32& outBone )
             {
                 const optional<uint32> boneIndex = skeleton.findBoneIndex( name );
                 if ( boneIndex.has_value() == false )
@@ -78,10 +78,10 @@ namespace sw
             return false;
         _translationMode = profile.getTranslationMode();
 
-        const bool bOk = PoseRetargeterInternal::findBone( sourceSkeleton, profile.getSourceRoot(), "source", _sourceRoot ) &&
-                         PoseRetargeterInternal::findBone( targetSkeleton, profile.getTargetRoot(), "target", _targetRoot ) &&
-                         PoseRetargeterInternal::findBone( sourceSkeleton, profile.getSourcePelvis(), "source", _sourcePelvis ) &&
-                         PoseRetargeterInternal::findBone( targetSkeleton, profile.getTargetPelvis(), "target", _targetPelvis );
+        const bool bOk = PoseRetargeterInternal::tryGetBone( sourceSkeleton, profile.getSourceRoot(), "source", _sourceRoot ) &&
+                         PoseRetargeterInternal::tryGetBone( targetSkeleton, profile.getTargetRoot(), "target", _targetRoot ) &&
+                         PoseRetargeterInternal::tryGetBone( sourceSkeleton, profile.getSourcePelvis(), "source", _sourcePelvis ) &&
+                         PoseRetargeterInternal::tryGetBone( targetSkeleton, profile.getTargetPelvis(), "target", _targetPelvis );
         if ( bOk == false )
             return false;
 
@@ -126,13 +126,13 @@ namespace sw
             for ( const hashed_string& name : chain._sourceBones )
             {
                 uint32 bone = 0;
-                bOk         = bOk && PoseRetargeterInternal::findBone( sourceSkeleton, name, "source", bone );
+                bOk         = bOk && PoseRetargeterInternal::tryGetBone( sourceSkeleton, name, "source", bone );
                 chainSources.push_back( bone );
             }
             for ( const hashed_string& name : chain._targetBones )
             {
                 uint32 bone = 0;
-                bOk         = bOk && PoseRetargeterInternal::findBone( targetSkeleton, name, "target", bone );
+                bOk         = bOk && PoseRetargeterInternal::tryGetBone( targetSkeleton, name, "target", bone );
                 chainTargets.push_back( bone );
             }
             const bool bInvalidBoneChains = bOk == false || chainSources.empty() || chainTargets.empty();
@@ -196,8 +196,8 @@ namespace sw
         {
             uint32     sourceBone = 0;
             uint32     targetBone = 0;
-            const bool bOk        = PoseRetargeterInternal::findBone( sourceSkeleton, namePair._source, "source", sourceBone ) &&
-                                    PoseRetargeterInternal::findBone( targetSkeleton, namePair._target, "target", targetBone );
+            const bool bOk        = PoseRetargeterInternal::tryGetBone( sourceSkeleton, namePair._source, "source", sourceBone ) &&
+                                    PoseRetargeterInternal::tryGetBone( targetSkeleton, namePair._target, "target", targetBone );
             if ( bOk == false )
                 return false;
             inoutSourceBones.push_back( sourceBone );
@@ -249,7 +249,7 @@ namespace sw
         for ( const RetargetPoseBone& poseBone : profile.getTargetPose() )
         {
             uint32 bone = 0;
-            if ( PoseRetargeterInternal::findBone( targetSkeleton, poseBone._bone, "target", bone ) == false )
+            if ( PoseRetargeterInternal::tryGetBone( targetSkeleton, poseBone._bone, "target", bone ) == false )
                 return false;
             bones.push_back( bone );
         }
@@ -354,7 +354,7 @@ namespace sw
         raw._samples.reserve( static_cast<size_t>( sampleCount ) * targetSkeleton.getBoneCount() );
 
         vector<optional<uint32>> trackToBone;
-        if ( sourceClip.makeTrackToBoneMap( sourceSkeleton, trackToBone ) == false )
+        if ( sourceClip.tryMakeTrackToBoneMap( sourceSkeleton, trackToBone ) == false )
             return false; // 틀린 원본으로 파일을 굽지 않는다 — 까닭은 함수가 남겼다
         Pose trackPose;
         Pose sourcePose;
@@ -363,7 +363,7 @@ namespace sw
         {
             const float32 time = MathUtil::min( static_cast<float32>( sampleIndex ) / raw._sampleRate, duration );
             sourcePose.setToReference( sourceSkeleton );
-            if ( sourceClip.sampleTracks( time, trackPose ) == false )
+            if ( sourceClip.trySampleTracks( time, trackPose ) == false )
             {
                 SW_LOG_ERROR_ID( "PoseRetargeter.RetargetBakeClipCould", "Retarget bake: clip '%#' could not be sampled", sourceClip.getName().c_str() );
                 return false;

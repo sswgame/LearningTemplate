@@ -112,7 +112,7 @@ namespace sw
         [[nodiscard]] bool registerCatalog()
         {
             string path;
-            if ( resolveCatalogPath( TCatalog::kDataType, path ) == false )
+            if ( tryResolveCatalogPath( TCatalog::kDataType, path ) == false )
                 return false;
             // 참조는 범위가 쥔 블록에 둔다 — 따라가기 일이 그 주소를 쥐고, 블록은 `deactivate` 가 따라가기를 지운 뒤에 놓는다.
             // 값은 공유 캐시가 쥐어 둔다 — 게임 인스턴스가 다시 서거나 미니게임에 다시 들어갈 때 파일이 그대로면 다시 읽지 않는다.
@@ -211,7 +211,7 @@ namespace sw
         /** @brief `addComponent` 의 몸통입니다. */
         [[nodiscard]] bool addComponentRule( const hashed_string& receiver, const hashed_string& componentType, void ( *pConfigure )( Component& ) );
         /** @brief `registerCatalog` 의 경로입니다 — 경로를 못 만들면 알리고 false 입니다. */
-        [[nodiscard]] bool resolveCatalogPath( const utf8* pType, string& outPath ) const;
+        [[nodiscard]] bool tryResolveCatalogPath( const utf8* pType, string& outPath ) const;
         /** @brief 같은 타입이 이미 걸려 있음을 알립니다. */
         void reportServiceConflict( uint64 typeHash ) const;
         /** @brief 카탈로그를 읽지 못했음을 알립니다. */

@@ -157,7 +157,7 @@ namespace sw
         return _softBodies.find( softBody.getSlot() ) != nullptr;
     }
 
-    bool JoltSoftBodyManager::getVertices( PhysicsSoftBodyHandle softBody, vector<float3>& outPositions ) const
+    bool JoltSoftBodyManager::tryGetVertices( PhysicsSoftBodyHandle softBody, vector<float3>& outPositions ) const
     {
         outPositions.clear();
         const Record* pRecord = _softBodies.find( softBody.getSlot() );

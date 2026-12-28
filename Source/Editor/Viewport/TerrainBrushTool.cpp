@@ -174,7 +174,7 @@ namespace sw::editor
         TerrainBrushViewState       state{};
         const bool                  bUsable = args._pObjectManager != nullptr && args._pViewProj != nullptr && args._cameraDimension == ViewDimension::Scene3D;
         Ray                         ray{};
-        const bool                  bRay = bUsable && EditorViewportProjectionUtil::makeMouseRay( args._pViewProj->inverse(), args._canvasPosition, args._canvasSize, ray );
+        const bool                  bRay = bUsable && EditorViewportProjectionUtil::tryMakeMouseRay( args._pViewProj->inverse(), args._canvasPosition, args._canvasSize, ray );
         viewModel.gather( bRay ? &ray : nullptr, state );
 
         TerrainBrushStrokeInput input{};

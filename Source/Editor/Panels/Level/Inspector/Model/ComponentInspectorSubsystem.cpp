@@ -28,7 +28,7 @@ namespace sw::editor
         return pEntry != nullptr ? pEntry->_pInstance.get() : nullptr;
     }
 
-    const ComponentInspectorSet& ComponentInspectorSubsystem::getInspectorsForType( const TypeInfo& type )
+    const ComponentInspectorSet& ComponentInspectorSubsystem::getOrCreateInspectorsForType( const TypeInfo& type )
     {
         // 모듈 리로드는 TypeInfo 주소를 바꾼다 — 레지스트리 세대가 바뀌면 타입별 목록을 버린다. 확장 목록이 바뀌면 `resetTypeCache` 가 버린다.
         const uint32 typeGeneration = TypeRegistry::getGeneration();

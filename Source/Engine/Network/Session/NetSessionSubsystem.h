@@ -17,9 +17,9 @@
  *            이 길뿐이고, 전용 서버에서는 설정보다 우선한다. 배포에는 개발 도구가 없어 이 길도 없다 — 평문 리슨은 루프백 · 개발 빌드로만 남긴다(U4).
  *          - 브라우저 클라이언트: UDP 소켓이 없어 스트림(WebSocket)으로 붙는다(`NetSessionParams::_bStreamLink` — UDP 없는 플랫폼의 기본값). 서버는 `ServerConfig::_gameStreamPort` 를
  *            켜면 UDP 샤드 뒤에 스트림 샤드(`StreamNetTransport`)를 더 세운다 — 엔드포인트 · 키트 · 접속 티켓은 UDP 와 같은 길이다. WebTransport 는 서버에 HTTP/3 가 없어 두지 않는다.
- *          - 클라이언트: `-gv_netConnectAddress=<호스트:포트>` 로 붙는다(Shipping 에도 있다). 호스트는 이름이어도 된다(`PlatformSocketUtil::resolveAddress` — HTTP 클라이언트와 같은 해석기,
+ *          - 클라이언트: `-gv_netConnectAddress=<호스트:포트>` 로 붙는다(Shipping 에도 있다). 호스트는 이름이어도 된다(`PlatformSocketUtil::tryResolveAddress` — HTTP 클라이언트와 같은 해석기,
  *            기동 때 한 번 막고 푼다). 포트를 빼면 `kDefaultPort` 를 쓴다. 풀리지 않으면 기동 오류다. 이 길은 자격 없이 붙는다 — 접속 티켓을 요구하는 서버
- *            (`ServerConfig::_bGameConnectTicket`)는 거절한다. 그 서버에는 로그인 뒤 `makeTicketClientParams` 의 인자로 `initialize` 해 붙는다.
+ *            (`ServerConfig::_bGameConnectTicket`)는 거절한다. 그 서버에는 로그인 뒤 `tryMakeTicketClientParams` 의 인자로 `initialize` 해 붙는다.
  *          - 전용 서버가 아니고 인자도 없으면 세션을 열지 않는다. 혼자 하는 게임은 이전과 같이 동작한다.
  *          - 인자 · 설정이 틀렸거나 고른 역할을 열지 못하면 게임 인스턴스가 기동을 멈춘다(`NetSessionLaunch::Invalid`) — 혼자 하는 게임으로 대신 뜨지 않는다.
  *
@@ -129,7 +129,7 @@ namespace sw
         bool             _bLocalPlayer{ false };                               ///< 서버 — 이 프로세스에서 플레이하는 사람이 있다(리슨 호스트). 전용 서버가 아닌 프로세스의 기동 덮어쓰기만 켠다(`makeLaunchParams`)
         bool             _bStreamLink{ PlatformSocketUtil::kHasUDP == false }; ///< 클라이언트 — UDP 대신 스트림(TCP · WebSocket)으로 붙는다. 기본은 UDP 가 없는 플랫폼(웹)만
         /**
-         * @brief 클라이언트 — 연결 때 내미는 접속 티켓입니다. 비어 있지 않으면 `_hostSettings._security` 가 암호화여야 합니다(`NetSessionSubsystem::makeTicketClientParams` 가 둘을 함께 채운다).
+         * @brief 클라이언트 — 연결 때 내미는 접속 티켓입니다. 비어 있지 않으면 `_hostSettings._security` 가 암호화여야 합니다(`NetSessionSubsystem::tryMakeTicketClientParams` 가 둘을 함께 채운다).
          * @details 티켓을 내미는 클라이언트와 받는 서버는 프로토콜 id 의 기능 비트가 같아야 붙는다 — 자격 없이 붙는 클라이언트는 티켓 서버에 `SecurityMismatch` 로 거절된다.
          */
         NetConnectCredentials _credentials{};
@@ -310,7 +310,7 @@ namespace sw
 
         /**
          * @brief 이 프로세스의 기동 상태에서 세션 인자를 만듭니다. 기동 덮어쓰기(`setLaunchOverride`)와 실행 인자(`-gv_netConnectAddress`)가 먼저이고, 없으면 전용 서버의
-         *        서버 설정(`makeServerParams`)입니다. 어느 것도 없으면 `None` 이며 세션을 열지 않습니다.
+         *        서버 설정(`tryMakeServerParams`)입니다. 어느 것도 없으면 `None` 이며 세션을 열지 않습니다.
          * @details 덮어쓰기와 실행 인자가 둘 다 있거나, 덮어쓰기가 틀렸거나, 주소를 풀지 못하거나, 서버 설정이 틀리면 오류 로그와 `Invalid` 다 — 한쪽을 골라 대신 열지 않는다.
          */
         [[nodiscard]] NetSessionLaunch makeLaunchParams( NetSessionParams& outParams );
@@ -319,14 +319,14 @@ namespace sw
          * @details 다른 주소, 포트 범위 밖, 샤드 여럿에 포트 0, 샤드 여럿의 마지막 포트가 범위 밖, 리눅스가 아닌데 `_bGamePortReuse` 는 오류 로그와 false 입니다 —
          *          다른 값으로 대신 열지 않는다. 이 인자로 연 세션은 소켓만 묶고, 접속은 호스트가 `startListening` 을 부른 뒤에 받는다(`_bDeferListen`).
          */
-        [[nodiscard]] bool makeServerParams( const ServerConfig& config, NetSessionParams& outParams );
+        [[nodiscard]] bool tryMakeServerParams( const ServerConfig& config, NetSessionParams& outParams );
         /**
          * @brief 접속 티켓을 내밀어 @p serverAddress 에 붙는 클라이언트 세션 인자를 만듭니다(OnlineKits F5 의 클라이언트 쪽).
          * @details 연결을 암호화하고 티켓의 세션 비밀에 묶는다. 주소는 서버 배정(`ServerDescriptor::pickPort`)이 정하고 티켓은 계정 키트의 `AccountClient::makeConnectCredentials` 가 만든다.
          *          그래서 실행 인자(`-gv_netConnectAddress`, 자격 없이 붙는 길)가 아니라 로그인 뒤 게임 코드가 이 인자로 `initialize` 한다.
          *          티켓이 비었거나 암호 제공자가 없으면(`getConnectSecurity().setProvider` 로 넣지 않았다) 오류 로그와 false 다 — 자격 없이 붙는 클라이언트로 대신 만들지 않는다.
          */
-        [[nodiscard]] bool makeTicketClientParams( const NetAddress& serverAddress, const NetConnectCredentials& credentials, NetSessionParams& outParams ) const;
+        [[nodiscard]] bool tryMakeTicketClientParams( const NetAddress& serverAddress, const NetConnectCredentials& credentials, NetSessionParams& outParams ) const;
         /**
          * @brief 클라이언트 세션을 여는 앞머리(`initialize`)의 알림입니다 — 앞 세션은 아직 닫히지 않았고 월드는 서버와 섞이기 전이다.
          * @details 게임 인스턴스가 혼자 하던 자리를 여기서 찍어 둔다 — 여는 길(온라인 흐름 · 개발 명령)마다 적지 않는다(언리얼 `UGameInstance::NotifyPreClientTravel`).
@@ -334,7 +334,7 @@ namespace sw
         MulticastDelegate<void()>& onClientOpening() { return _onClientOpening; }
         /**
          * @brief 이 세션의 접속 보안 자리입니다 — 암호 제공자(게임 인스턴스가 넣는다)와 접속 인증기(서버 조립의 계정 키트가 묶는다).
-         * @details 서버 설정 `_bGameConnectTicket` 이 켜졌을 때 `makeServerParams` 가 이 자리를 세션의 인증기로 끼운다.
+         * @details 서버 설정 `_bGameConnectTicket` 이 켜졌을 때 `tryMakeServerParams` 가 이 자리를 세션의 인증기로 끼운다.
          */
         NetConnectSecurity& getConnectSecurity() { return _connectSecurity; }
 
@@ -455,7 +455,7 @@ namespace sw
         NetEmulationReport makeConnectionReport() const;
         /**
          * @brief 연결 통계와 라우터의 종류별 셈을 한 보고로 모읍니다(`net.stats` 의 답 — 에디터 Profiler 탭이 묻는다).
-         * @details 이미 세고 있는 값을 읽는다(연결마다 `getConnectionStats` 사본 하나). 복제 셈은 보고마다 "지난 보고 때 값"을 앞으로 옮기므로 const 가 아니다(묻는 쪽은 Profiler 탭 하나). 세션을 열지 않았으면 빈 보고입니다.
+         * @details 이미 세고 있는 값을 읽는다(연결마다 `tryGetConnectionStats` 사본 하나). 복제 셈은 보고마다 "지난 보고 때 값"을 앞으로 옮기므로 const 가 아니다(묻는 쪽은 Profiler 탭 하나). 세션을 열지 않았으면 빈 보고입니다.
          */
         NetStatsReport makeStatsReport();
         /**

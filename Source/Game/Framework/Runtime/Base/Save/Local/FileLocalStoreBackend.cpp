@@ -22,7 +22,7 @@ namespace sw
                 if ( FileUtil::isRegularFile( path ) == false )
                     return LocalStoreResult::NotFound;
                 FileStat stat{};
-                if ( FileUtil::getFileStat( path, stat ) && stat._sizeBytes > LocalSealContext::kMaxEnvelopeSize )
+                if ( FileUtil::tryGetFileStat( path, stat ) && stat._sizeBytes > LocalSealContext::kMaxEnvelopeSize )
                     return LocalStoreResult::Corrupt;
                 return FileUtil::readFile( path, outEnvelopeBytes ).has_value() ? LocalStoreResult::Ok : LocalStoreResult::IOError;
             }
@@ -84,7 +84,7 @@ namespace sw
             LocalSlotEntry& slotInfo = slotInfos.emplace_back();
             slotInfo._slot           = string( slot );
             FileStat slotStat{};
-            if ( FileUtil::getFileStat( entry.makePath(), slotStat ) )
+            if ( FileUtil::tryGetFileStat( entry.makePath(), slotStat ) )
             {
                 slotInfo._byteCount = static_cast<int64>( slotStat._sizeBytes );
                 slotInfo._writtenAt = FileUtil::toFileTimeMilliseconds( static_cast<int64>( slotStat._writeTime ) );

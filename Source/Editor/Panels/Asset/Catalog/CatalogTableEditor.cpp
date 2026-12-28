@@ -557,7 +557,7 @@ namespace sw::editor
         EditorWidgets::dummy( EditorSize::measured( width, height ) );
         ImDrawList* pDrawList  = ImGui::GetWindowDrawList();
         const ImU32 frameColor = ImGui::ColorConvertFloat4ToU32( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Base", "Border" ) ) );
-        if ( CatalogCurve::sampleGradient( _curves, gradient, kSegmentCount + 1, _gradientColors ) == false )
+        if ( CatalogCurve::trySampleGradient( _curves, gradient, kSegmentCount + 1, _gradientColors ) == false )
         {
             pDrawList->AddRect( origin, ImVec2{ origin.x + width, origin.y + height }, frameColor ); // 네 채널 중 키가 없는 것이 있다 - 띠 대신 빈 틀만 보인다
             return;

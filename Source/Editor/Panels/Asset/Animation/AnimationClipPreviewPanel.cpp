@@ -74,7 +74,7 @@ namespace sw::editor
         void collectFilesToSave( vector<DiskPath>& outPaths ) const override;
 
         /** @brief 몸이 지금 재생하는 클립의 길이(초)입니다. 몸이 없거나 클립을 읽지 못했으면 false 입니다(감시 값 `Editor.ClipPreviewDuration`). */
-        [[nodiscard]] bool findPreviewClipDuration( float32& outSeconds ) const;
+        [[nodiscard]] bool tryGetPreviewClipDuration( float32& outSeconds ) const;
         // 감시 값 읽기: 원본을 찾지 못해 고칠 수 없는 클립이면 false 입니다.
         /** @brief 곁 데이터를 고칠 수 있으면 1 입니다(감시 값 `Editor.ClipTrackEditable`). */
         bool isTrackEditable() const { return _tracks.isEditable(); }
@@ -146,7 +146,7 @@ namespace sw::editor
 
     SW_EDITOR_PANEL( AnimationClipPreviewPanel, AnimationClipPreviewPanel::kPanelID, EditorPanelCategory::Tool, AnimationClipPreview );
     SW_AUTOMATION_PANEL_WATCH( editorClipPreviewDuration, "Editor.ClipPreviewDuration", "Seconds of the clip the Clip Preview panel body plays (fails while the panel is closed, has no body or the clip is not read)",
-                               AnimationClipPreviewPanel, &AnimationClipPreviewPanel::findPreviewClipDuration, Simulation );
+                               AnimationClipPreviewPanel, &AnimationClipPreviewPanel::tryGetPreviewClipDuration, Simulation );
     SW_AUTOMATION_PANEL_WATCH( editorClipPreviewSceneFrames, "Editor.ClipPreviewSceneFrames", "Frames the Clip Preview panel asked the renderer to draw its preview scene",
                                AnimationClipPreviewPanel, &EditorPreviewPanel::getPreviewSceneFrameCount, Render );
     // 원본 찾기는 참조 색인(파일 감시 + 워커 읽기)을, 구워진 알림 수는 원본 임포트(워커)를 따른다 — 바깥 일이라 벽시계로 기다린다.
@@ -651,7 +651,7 @@ namespace sw::editor
         return saved.has_value();
     }
 
-    bool AnimationClipPreviewPanel::findPreviewClipDuration( float32& outSeconds ) const
+    bool AnimationClipPreviewPanel::tryGetPreviewClipDuration( float32& outSeconds ) const
     {
         if ( _model.getClipLength() <= Duration::zero() || _model.hasBody( getPreviewScene() ) == false )
             return false;

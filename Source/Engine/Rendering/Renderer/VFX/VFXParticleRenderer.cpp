@@ -283,7 +283,7 @@ namespace sw
         _psoSource   = transparentPSO;
         _psoDescHash = 0;
         RHIPipelineStateDesc transparentDesc{};
-        if ( psoManager.getCache().findDesc( transparentPSO, transparentDesc ) == false )
+        if ( psoManager.getCache().tryGetDesc( transparentPSO, transparentDesc ) == false )
         {
             SW_LOG_ERROR_ID( "FramePSOManager.TransparentPassPSONo", "Transparent pass PSO has no recorded desc - particles are not drawn" );
             return;

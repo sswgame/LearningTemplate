@@ -70,8 +70,8 @@ namespace sw
         }
     } // namespace
 
-    bool TerrainColliderComponent::makeChunkCollisionMesh( const TerrainHeightfield& heightfield, const TerrainChunkLayout& layout, uint32 chunkX, uint32 chunkZ,
-                                                           PhysicsShapeDesc3D& outShape )
+    bool TerrainColliderComponent::tryMakeChunkCollisionMesh( const TerrainHeightfield& heightfield, const TerrainChunkLayout& layout, uint32 chunkX, uint32 chunkZ,
+                                                              PhysicsShapeDesc3D& outShape )
     {
         const bool bInside = chunkX < layout._chunkCountX && chunkZ < layout._chunkCountZ;
         if ( bInside == false )
@@ -174,7 +174,7 @@ namespace sw
             _builtGenerations[chunkIndex] = generations[chunkIndex];
             _chunkBuildCount.add();
             // 모두 구멍인 청크는 바디가 없다(무효 핸들로 남는다).
-            const bool bSolid = TerrainColliderComponent::makeChunkCollisionMesh( heightfield, layout, layout.getChunkX( chunkIndex ), layout.getChunkZ( chunkIndex ), desc._shapes[0] );
+            const bool bSolid = TerrainColliderComponent::tryMakeChunkCollisionMesh( heightfield, layout, layout.getChunkX( chunkIndex ), layout.getChunkZ( chunkIndex ), desc._shapes[0] );
             // 높이를 고친 청크는 바디를 두고 셰이프만 간다 — 다시 만들면 그 청크에 서 있던 쌍마다 끝 → 시작이 난다(감사 S-4). 레이어 · 재질이 바뀌면
             // 속성 변경(`consumeRebuild`)이 바디를 먼저 놓아 이 길에 오지 않는다.
             const bool bReshaped = bSolid && body.isValid() && pScene->isBodyValid( body ) &&
@@ -234,7 +234,7 @@ namespace sw
         PhysicsBodyDesc3D desc = makeChunkBodyDesc( *layer, heightfield.getOrigin() );
         for ( uint32 chunkIndex = 0; chunkIndex < chunkCount; ++chunkIndex )
         {
-            if ( TerrainColliderComponent::makeChunkCollisionMesh( heightfield, layout, layout.getChunkX( chunkIndex ), layout.getChunkZ( chunkIndex ), desc._shapes[0] ) )
+            if ( TerrainColliderComponent::tryMakeChunkCollisionMesh( heightfield, layout, layout.getChunkX( chunkIndex ), layout.getChunkZ( chunkIndex ), desc._shapes[0] ) )
                 outBodies.push_back( desc );
         }
     }

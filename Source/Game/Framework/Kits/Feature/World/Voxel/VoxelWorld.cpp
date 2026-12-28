@@ -353,7 +353,7 @@ namespace sw
             }
             VectorUtil::sort( keys );
             uint32 chunkCount = static_cast<uint32>( keys.size() );
-            io.count( kMinChunkBytes, chunkCount );
+            io.serializeCount( kMinChunkBytes, chunkCount );
             vector<VoxelBlockRun> scratchRuns;
             for ( const uint64 key : keys )
             {
@@ -383,7 +383,7 @@ namespace sw
             remaps.push_back( pCatalog->findBlockIndex( blockID ).value() ); // 위 nameList 가 모르는 id 를 거절했다 — 없으면 멈춘다
         }
         uint32 chunkCount = 0;
-        io.count( kMinChunkBytes, chunkCount ); // 남은 바이트로 담을 수 없는 청크 수를 거절한다
+        io.serializeCount( kMinChunkBytes, chunkCount ); // 남은 바이트로 담을 수 없는 청크 수를 거절한다
         if ( io.isOk() == false )
             return;
         unordered_map<uint64, vector<VoxelBlockRun>> storedMap; // 지역 사본에 읽는다 — 거절하면 상태는 그대로다

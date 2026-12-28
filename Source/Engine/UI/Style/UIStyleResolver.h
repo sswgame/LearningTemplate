@@ -42,7 +42,7 @@ namespace sw
          * @param bNavigationMode 입력 방식이 탐색이면 포커스 위젯이 `:focus-visible` 입니다.
          * @param outAncestorKey 이 위젯이 맞는 "조상 쪽 선택자 조각" 의 해시입니다. 바뀌면 자손의 맞춤이 바뀔 수 있습니다.
          */
-        shared_ptr<const UIComputedStyle> computeStyle( const Widget& widget, const UIComputedStyle* pParentStyle, bool bNavigationMode, uint64& outAncestorKey );
+        shared_ptr<const UIComputedStyle> getOrCreateStyle( const Widget& widget, const UIComputedStyle* pParentStyle, bool bNavigationMode, uint64& outAncestorKey );
 
     private:
         struct RuleRef

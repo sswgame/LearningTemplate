@@ -162,7 +162,7 @@ namespace sw
         /** @brief 같은 형식의 XML 로 씁니다(`loadFromDetachedText` 이 그대로 다시 읽는다 — 에디터 리타깃 창이 저장한다). 기본값인 선택 키는 쓰지 않습니다. */
         string toXML() const;
         /**
-         * @brief @p absPath 에 씁니다. 부모(`_base`)를 가리키던 글에서 읽었으면 부모와의 차이로 씁니다(`DataInheritance::makeDelta`) — 에디터 리타깃 창이 저장한다.
+         * @brief @p absPath 에 씁니다. 부모(`_base`)를 가리키던 글에서 읽었으면 부모와의 차이로 씁니다(`DataInheritance::tryMakeDelta`) — 에디터 리타깃 창이 저장한다.
          * @details 차이를 다시 읽어 같은 프로필이 나올 때만 씁니다. 기본값인 선택 키는 적지 않으므로, 부모가 적은 값을 자식이 기본값으로 되돌린 편집은 차이로 적을 수 없어 쓰지 않고 오류다(부모를 끊지 않는다).
          */
         [[nodiscard]] bool saveToFile( const AbsolutePath& absPath ) const;

@@ -154,7 +154,7 @@ namespace sw
         return true;
     }
 
-    bool SpriteClipFrame::makeBorderFractions( const float4& uvRect, const float4& borderPixels, const float2& atlasPixelSize, float4& outBorder )
+    bool SpriteClipFrame::tryMakeBorderFractions( const float4& uvRect, const float4& borderPixels, const float2& atlasPixelSize, float4& outBorder )
     {
         outBorder = float4{ 0.0f, 0.0f, 0.0f, 0.0f };
         if ( hasPositiveComponent( borderPixels ) == false )
@@ -176,7 +176,7 @@ namespace sw
         uint32 droppedCount{ 0 };
         for ( SpriteClipFrame& frame : _frames )
         {
-            if ( SpriteClipFrame::makeBorderFractions( frame._uvRect, frame._borderPixels, _atlasPixelSize, frame._border ) == false )
+            if ( SpriteClipFrame::tryMakeBorderFractions( frame._uvRect, frame._borderPixels, _atlasPixelSize, frame._border ) == false )
                 ++droppedCount;
         }
         return droppedCount;
@@ -213,7 +213,7 @@ namespace sw
         return VectorUtil::findBy<&SpriteClipAnimation::_name>( _animations, name );
     }
 
-    bool SpriteClipAsset::findFrameRange( string_view name, SpriteClipAnimation& outRange ) const
+    bool SpriteClipAsset::tryGetFrameRange( string_view name, SpriteClipAnimation& outRange ) const
     {
         if ( _animations.empty() )
         {
@@ -244,7 +244,7 @@ namespace sw
         return startTime;
     }
 
-    bool SpriteClipAsset::sampleTransformKey( float32 clipTime, SpriteClipKey& outKey ) const
+    bool SpriteClipAsset::trySampleTransformKey( float32 clipTime, SpriteClipKey& outKey ) const
     {
         // 앞 키 = 시각이 clipTime 이하인 것 중 가장 늦은 것, 뒤 키 = clipTime 보다 늦은 것 중 가장 이른 것. 순서가 없는 목록이라 한 번 훑는다.
         const SpriteClipKey* pBefore = nullptr;

@@ -192,8 +192,8 @@ namespace sw
             uint32                                _contractGeneration{ 0 }; ///< 원격 호출 계약을 확인한 세대. 같은 타입의 대상이 많아도 세대마다 한 번이다(0 = 아직)
         };
 
-        unordered_map<uint32, Target>                 _targetMap{};
-        unordered_map<const TypeInfo*, FunctionTable> _functionTable{}; ///< 등록했거나 호출을 받은 타입마다 하나
+        unordered_map<uint32, Target>                         _targetMap{};
+        mutable unordered_map<const TypeInfo*, FunctionTable> _functionTable{}; ///< 등록했거나 호출을 받은 타입마다 하나
 
         const Target* findTarget( uint32 targetID ) const;
         /**
@@ -204,9 +204,9 @@ namespace sw
         /** @brief 함수의 와이어 번호입니다(이름 해시). */
         static uint32 getFunctionID( const FunctionInfo& function );
         /** @brief @p type 의 계층에서 와이어 번호가 @p functionID 인 함수를 찾습니다(파생이 이긴다). 없으면 빈 값입니다. 값으로 받아 함수 몸이 대상을 더 등록해도 그대로다. */
-        RemoteFunction findFunctionByID( const TypeInfo& type, uint32 functionID );
+        RemoteFunction findFunctionByID( const TypeInfo& type, uint32 functionID ) const;
         /** @brief @p type 의 지금 세대 색인입니다. 없거나 낡았으면 짓습니다. */
-        FunctionTable& getOrCreateFunctionTable( const TypeInfo& type );
+        FunctionTable& getOrCreateFunctionTable( const TypeInfo& type ) const;
     };
 
     /**

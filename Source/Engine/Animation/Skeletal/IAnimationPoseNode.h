@@ -302,7 +302,7 @@ namespace sw
          * @brief 종류 @p typeName 의 새 노드 정의를 만듭니다 — 입력은 `Input1` … 의 자리 이름(클립 이름으로 바꿔 쓴다), 나머지 칸은 종류의 `_fillDefault`. 만든 정의는 계약을 지킨다.
          * @return 모르는 종류면 오류를 남기고 false 입니다.
          */
-        [[nodiscard]] bool makeDefaultDef( const hashed_string& typeName, AnimationGraphPoseNodeDef& outDef ) const;
+        [[nodiscard]] bool tryMakeDefaultDef( const hashed_string& typeName, AnimationGraphPoseNodeDef& outDef ) const;
 
     private:
         RegistrationList<AnimationPoseNodeType> _registry;               ///< 종류 이름 → 계약(등록 순서, 목록이 소유)

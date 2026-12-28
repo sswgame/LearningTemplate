@@ -199,7 +199,7 @@ namespace sw
 
     SW_COMMANDLET( materialGraphs, "MaterialGraphs", CommandletPriority::kMaterialGraphs, EngineSubsystemHost::kClient, Direct, Source, &MaterialGraphCookerInternal::isCommandletRequested, &MaterialGraphCookerInternal::runCommandlet );
 
-    bool MaterialGraphCooker::makeGeneratedPaths( string_view graphID, MaterialGraphCooker& outPaths )
+    bool MaterialGraphCooker::tryMakeGeneratedPaths( string_view graphID, MaterialGraphCooker& outPaths )
     {
         using Internal          = MaterialGraphCookerInternal;
         const size_t segment    = graphID.find( Internal::kMaterialsSegment );
@@ -311,7 +311,7 @@ namespace sw
         if ( MaterialGraphCompileResult::isSubgraph( graph ) )
             return true; // 쓰는 그래프를 컴파일할 때 함께 검사된다
         MaterialGraphCooker paths;
-        if ( makeGeneratedPaths( graphID, paths ) == false || claimStem( inoutStemOwnerMap, paths, graphID ) == false )
+        if ( tryMakeGeneratedPaths( graphID, paths ) == false || claimStem( inoutStemOwnerMap, paths, graphID ) == false )
             return false;
         MaterialGraphCompileResult result;
         if ( MaterialGraphCompileResult::compile( graph, graphID, result ) == false )

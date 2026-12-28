@@ -313,7 +313,7 @@ SW_TEST_CASE( GameInstanceTest, NetSessionRefusesLocalRestoreAndClientSaves )
     NetSessionSubsystem session{ engine::getSubsystem<AssetComposition>() };
     const ServerConfig  config = test::LoopbackServerConfig::make();
     NetSessionParams    serverParams;
-    SW_REQUIRE_TRUE( server.makeServerParams( config, serverParams ) );
+    SW_REQUIRE_TRUE( server.tryMakeServerParams( config, serverParams ) );
     SW_EXPECT_LOG( "NetSessionSubsystem.WireContentNotSet" );
     SW_EXPECT_FALSE( server.initialize( serverParams ) ); // 와이어 내용을 정하기 전에는 열리지 않는다
     server.setRunWireContent( NetSessionWireContent{} );

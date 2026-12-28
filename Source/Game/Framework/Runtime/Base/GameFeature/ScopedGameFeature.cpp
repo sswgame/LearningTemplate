@@ -232,7 +232,7 @@ namespace sw
         return leakCount;
     }
 
-    bool ScopedGameFeature::resolveCatalogPath( const utf8* pType, string& outPath ) const
+    bool ScopedGameFeature::tryResolveCatalogPath( const utf8* pType, string& outPath ) const
     {
         // 매니페스트에 줄이 있으면 선언된 것이다. 미니게임 범위는 그 미니게임 전용 줄(owner)을 먼저 본다.
         const string_view    owner = _catalogRule == CatalogRule::OwnedData ? _name.view() : string_view{};

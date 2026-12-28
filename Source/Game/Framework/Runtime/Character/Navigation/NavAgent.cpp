@@ -95,7 +95,7 @@ namespace sw
         query._start = grid.computeCell( from );
         query._goal  = grid.computeCell( target );
         vector<int2>         cells;
-        const GridPathResult result = pathfinder.findPath( grid, query, cells );
+        const GridPathResult result = pathfinder.buildPath( grid, query, cells );
         if ( result != GridPathResult::Found && result != GridPathResult::Partial )
             return result;
         GridPathfinder::makeWorldPath( grid, cells, outPoints );

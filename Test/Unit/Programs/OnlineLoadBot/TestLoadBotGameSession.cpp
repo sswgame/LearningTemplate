@@ -77,7 +77,7 @@ namespace
             ServerConfig config        = test::LoopbackServerConfig::make();
             config._bGameConnectTicket = true;
             NetSessionParams params;
-            if ( _session.makeServerParams( config, params ) == false || _session.initialize( params ) == false )
+            if ( _session.tryMakeServerParams( config, params ) == false || _session.initialize( params ) == false )
                 return false;
             if ( _session.getConnectSecurity().registerAuthenticator( &_authenticator ) == false )
                 return false;
@@ -95,7 +95,7 @@ namespace
             {
                 byte = kSecretByte;
             }
-            if ( _session.makeTicketClientParams( NetAddress::makeLoopback( _session.getListenPort() ), credentials, outParams ) == false )
+            if ( _session.tryMakeTicketClientParams( NetAddress::makeLoopback( _session.getListenPort() ), credentials, outParams ) == false )
                 return false;
             outParams._hostSettings._wireVersion = wireVersion;
             return true;

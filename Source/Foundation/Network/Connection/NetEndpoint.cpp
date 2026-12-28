@@ -518,9 +518,9 @@ namespace sw
             {
                 writer.writeBlob( _credentials._tokens, _credentials._tokenSize );
                 // 증명은 세션 비밀로 유도한 키로 빈 데이터를 봉인한 태그다. AAD가 이 응답의 솔트, 챌린지 값, 공개 키, 토큰이라 다른 응답에 옮겨 붙일 수 없다.
-                (void)NetPacketSealer::computeProofTag( *_settings._security._pProvider, _credentials._secret, slot._clientSalt,
-                                                        slot._serverSalt, slot._security->_keyPair._publicKeys, _credentials._tokens, _credentials._tokenSize,
-                                                        tags ); // 실패하면 0 태그가 나가고, 서버가 증명 실패로 거절한다.
+                (void)NetPacketSealer::tryComputeProofTag( *_settings._security._pProvider, _credentials._secret, slot._clientSalt,
+                                                           slot._serverSalt, slot._security->_keyPair._publicKeys, _credentials._tokens, _credentials._tokenSize,
+                                                           tags ); // 실패하면 0 태그가 나가고, 서버가 증명 실패로 거절한다.
             }
             writer.writeBytes( tags, NetSecurityConstant::kAEADTagSize );
         }
@@ -1903,7 +1903,7 @@ namespace sw
         return pSlot->_sendCredit <= 0.0 || pSlot->_connection->getQueuedUnreliableCount() > 0;
     }
 
-    bool NetEndpoint::getConnectionStats( int32 connectionID, NetConnectionStats& outStats ) const
+    bool NetEndpoint::tryGetConnectionStats( int32 connectionID, NetConnectionStats& outStats ) const
     {
         ScopedLock<mutex>      lock{ _mutex };
         const NetEndpointSlot* pSlot = _slotTable.findConnected( connectionID );

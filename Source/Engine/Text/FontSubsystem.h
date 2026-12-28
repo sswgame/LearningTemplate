@@ -120,7 +120,7 @@ namespace sw
         /** @brief 연 면, 연쇄, 경고 기록을 모두 해제합니다. 다시 `initialize` 할 수 있습니다. */
         void shutdown();
         /** @brief 파일 이름으로 시스템 글꼴을 찾습니다(`SystemFontLocator::findSystemFontFile`). 없으면 빈 경로입니다. 에디터 ImGui 글꼴이 같은 색인을 쓴다. */
-        [[nodiscard]] AbsolutePath findSystemFontFile( string_view fileName ) { return _systemFontLocator.findSystemFontFile( fileName ); }
+        [[nodiscard]] AbsolutePath findSystemFontFile( string_view fileName ) const { return _systemFontLocator.findSystemFontFile( fileName ); }
 
         SubsystemInitResult initializeSubsystem() override;
         void                shutdownSubsystem() override { shutdown(); }
@@ -135,14 +135,14 @@ namespace sw
         void registerMemoryFontFile( string_view path, vector<uint8> bytes );
 
         /** @brief 그 폰트로 코드 포인트를 그릴 면 연쇄입니다. 지금 문화권의 대체 목록을 씁니다. 시작 전이면 빈 연쇄입니다. */
-        FontFallbackChain getFallbackChain( const FontDesc& desc );
+        FontFallbackChain getOrCreateFallbackChain( const FontDesc& desc );
         /** @brief 지금 문화권의 언어 꼬리표(BCP 47)입니다. 문화권 출처가 없으면 빈 글입니다. 문화권 잠금을 잡으므로 배치는 이것 대신 사슬에 실린 값(`FontFallbackChain::_language`)을 읽습니다. */
         string getCurrentLanguage() const;
         /**
          * @brief 사슬에서 코드 포인트의 글리프를 가진 첫 면입니다.
          * @details 어디에도 없으면 사슬 첫 면 + 글리프 0(두부)이고, 코드 포인트마다 처음 한 번 경고합니다. 빈 사슬이면 kInvalidFontFaceID.
          */
-        FontFaceID findFaceForCodepoint( const FontFallbackChain& chain, uint32 codepoint, uint32& outGlyphIndex );
+        FontFaceID findFaceForCodepoint( const FontFallbackChain& chain, uint32 codepoint, uint32& outGlyphIndex ) const;
         /** @brief 문화권이 바뀌면 연쇄 캐시를 비웁니다(UI 가 텍스트 버전 변경에서 부릅니다). 연 면은 그대로 둡니다. */
         void invalidateFallbackChains();
 
@@ -168,7 +168,7 @@ namespace sw
         /** @brief 폰트 파일 하나를 엽니다. 등록한 메모리 파일, 에셋, 절대 경로 순서로 찾습니다. 같은 (경로, 면 번호)는 한 번만 엽니다. */
         FontFaceID openFontFile( const AssetID& assetID, uint32 faceIndex, bool bAssetPath );
         /** @brief 처음이면 경고를 남기고 true 입니다(키 하나에 한 번). */
-        [[nodiscard]] bool tryClaimWarning( const string& key );
+        [[nodiscard]] bool tryClaimWarning( const string& key ) const;
 
     private:
         unique_ptr<IFontRasterizer> _rasterizer;
@@ -180,7 +180,7 @@ namespace sw
         unordered_map<string, FontFallbackChain> _chainMap;            ///< (FontDesc, 문화권)에서 연쇄를 찾는 맵입니다.
         unordered_map<string, vector<uint8>>     _memoryFileMap;       ///< 등록한 메모리 폰트입니다(소문자 경로에서 바이트를 찾습니다).
         PROPERTY( Transient )
-        OnceKeySet                   _warnedOnce;        ///< 한 번 경고한 항목입니다(패밀리, 코드 포인트 — 원문 키의 해시).
+        mutable OnceKeySet           _warnedOnce;        ///< 한 번 경고한 항목입니다(패밀리, 코드 포인트 — 원문 키의 해시).
         SystemFontLocator            _systemFontLocator; ///< 시스템 패밀리의 파일 찾기(리눅스는 하위 폴더 색인을 든다)
         const LocalizationSubsystem* _pLocalization;     ///< 문화권 출처(생성자 주입, 엔진 서브시스템은 `initializeSubsystem` 이 한 번 받음. nullptr = 대체 없음)
         uint8                        _bInitialized : 1;  ///< 기본 패밀리를 열었는지 나타냅니다.

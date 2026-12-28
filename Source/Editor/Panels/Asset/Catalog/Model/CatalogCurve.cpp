@@ -314,7 +314,7 @@ namespace sw::editor
         return true;
     }
 
-    bool CatalogCurve::sampleGradient( const vector<CatalogCurve>& curves, const CatalogGradient& gradient, uint32 sampleCount, vector<float4>& outColors )
+    bool CatalogCurve::trySampleGradient( const vector<CatalogCurve>& curves, const CatalogGradient& gradient, uint32 sampleCount, vector<float4>& outColors )
     {
         outColors.clear();
         const CatalogCurve& red     = curves[static_cast<size_t>( gradient._red )];

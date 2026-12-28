@@ -425,7 +425,7 @@ namespace sw
         return PosixPlatformFileSystemInternal::toTicks( now );
     }
 
-    bool PlatformFileSystem::makeAbsolute( string_view path, string& outResult )
+    bool PlatformFileSystem::tryMakeAbsolute( string_view path, string& outResult )
     {
         if ( path.empty() )
             return false;
@@ -435,7 +435,7 @@ namespace sw
         if ( native[0] != '/' )
         {
             string current;
-            if ( getCurrentFolder( current ) == false )
+            if ( tryGetCurrentFolder( current ) == false )
                 return false;
             current.push_back( '/' );
             current.append( native );
@@ -462,7 +462,7 @@ namespace sw
         return true;
     }
 
-    bool PlatformFileSystem::makeCanonical( string_view path, string& outResult )
+    bool PlatformFileSystem::tryMakeCanonical( string_view path, string& outResult )
     {
         if ( path.empty() )
             return false;
@@ -475,7 +475,7 @@ namespace sw
         return true;
     }
 
-    bool PlatformFileSystem::getCurrentFolder( string& outResult )
+    bool PlatformFileSystem::tryGetCurrentFolder( string& outResult )
     {
         // PATH_MAX 보다 깊은 작업 폴더도 있다 - ERANGE 면 버퍼를 키워 다시 묻는다.
         string buffer( PATH_MAX, '\0' );
@@ -495,15 +495,15 @@ namespace sw
         return path.empty() == false && chdir( PosixPlatformFileSystemInternal::toNative( path ).c_str() ) == 0;
     }
 
-    bool PlatformFileSystem::getExecutablePath( string& outResult )
+    bool PlatformFileSystem::tryGetExecutablePath( string& outResult )
     {
     #if defined( SW_PLATFORM_LINUX )
         // `/proc/self/exe` 는 실행 파일을 가리키는 링크다 - 풀어 둔 실제 경로가 답이다.
-        return makeCanonical( "/proc/self/exe", outResult );
+        return tryMakeCanonical( "/proc/self/exe", outResult );
     #elif defined( SW_PLATFORM_ANDROID )
         // 실행 파일은 zygote(app_process)다 — 앱의 코드는 이 함수가 든 공유 라이브러리(lib<앱>.so)이므로 그 경로가 답이다.
         Dl_info info{};
-        if ( dladdr( reinterpret_cast<const void*>( &PlatformFileSystem::getExecutablePath ), &info ) == 0 || info.dli_fname == nullptr )
+        if ( dladdr( reinterpret_cast<const void*>( &PlatformFileSystem::tryGetExecutablePath ), &info ) == 0 || info.dli_fname == nullptr )
             return false;
         outResult = info.dli_fname;
         return true;
@@ -516,7 +516,7 @@ namespace sw
     #endif
     }
 
-    bool PlatformFileSystem::getTempFolder( string& outResult )
+    bool PlatformFileSystem::tryGetTempFolder( string& outResult )
     {
         // 표준 라이브러리 `temp_directory_path` 와 같은 순서로 찾고, 모두 없으면 `/tmp` 다.
         for ( const utf8* pName : { "TMPDIR", "TMP", "TEMP", "TEMPDIR" } )

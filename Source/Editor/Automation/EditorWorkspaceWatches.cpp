@@ -177,7 +177,7 @@ namespace sw::editor
         }
 
         /** @brief 고른 오브젝트 이름(이름 순, 쉼표로 이음). 아무것도 고르지 않았으면 `(none)` 입니다. */
-        bool makeSelectedNames( string& outText )
+        bool tryMakeSelectedNames( string& outText )
         {
             const EditorSelectionSubsystem* const pSelection = editor::EditorFocusUtil::findMainSceneSelection();
             if ( pSelection == nullptr )
@@ -198,7 +198,7 @@ namespace sw::editor
         }
 
         /** @brief Ctrl+Z 가 가는 스택을 `<위치>/<수>:<레이블>|<레이블>…` 로 씁니다(아래에서 위로). */
-        bool makeUndoState( string& outText )
+        bool tryMakeUndoState( string& outText )
         {
             const CommandStack* pStack = editor::EditorFocusUtil::getFocusedCommandStack();
             if ( pStack == nullptr )
@@ -230,7 +230,7 @@ namespace sw::editor
         [[nodiscard]] bool tryGetSelectedNames( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
         {
             string text;
-            if ( makeSelectedNames( text ) == false )
+            if ( tryMakeSelectedNames( text ) == false )
             {
                 outValue.setText( "no editor context" );
                 return false;
@@ -242,7 +242,7 @@ namespace sw::editor
         [[nodiscard]] bool tryGetUndoState( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
         {
             string text;
-            if ( makeUndoState( text ) == false )
+            if ( tryMakeUndoState( text ) == false )
             {
                 outValue.setText( "no undo stack" );
                 return false;
@@ -258,7 +258,7 @@ namespace sw::editor
             string                                selected;
             string                                undoState;
             const EditorWorkspaceSubsystem* const pWorkspace = editor::findSubsystem<EditorWorkspaceSubsystem>();
-            const bool                            bReadable  = pWorkspace != nullptr && sceneHash.has_value() && makeSelectedNames( selected ) && makeUndoState( undoState );
+            const bool                            bReadable  = pWorkspace != nullptr && sceneHash.has_value() && tryMakeSelectedNames( selected ) && tryMakeUndoState( undoState );
             if ( bReadable == false )
             {
                 outValue.setText( "no editor state" );

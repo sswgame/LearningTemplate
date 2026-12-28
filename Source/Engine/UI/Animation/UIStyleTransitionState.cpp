@@ -161,7 +161,7 @@ namespace sw
         return UIStyleFieldTable::getComponentCount( field ) > 0;
     }
 
-    bool UIStyleTransitionState::findParentChannel( const Widget& widget, UIStyleField field, const float32 ( &newArr )[WidgetStyle::kComponentCount], UIStyleTransitionState::Channel& outChannel )
+    bool UIStyleTransitionState::tryGetParentChannel( const Widget& widget, UIStyleField field, const float32 ( &newArr )[WidgetStyle::kComponentCount], UIStyleTransitionState::Channel& outChannel )
     {
         const PanelWidget* pParent = widget.getParent();
         if ( pParent == nullptr || pParent->_styleTransition == nullptr )
@@ -190,8 +190,8 @@ namespace sw
             pTree->_styleTransitionSet.insert( widget.getID() ); // 이미 있으면 넣지 않는다 — 같은 위젯이 두 번 들어오지 않는다
     }
 
-    bool UIStyleTransitionState::makeChannel( Widget& widget, const UIComputedStyle& oldStyle, const UIComputedStyle& newStyle, UIStyleField field, const UIStyleTransition& styleTransition,
-                                              UIStyleState oldStates, UIStyleState newStates, bool bHaveFrom, float32 ( &inoutFrom )[WidgetStyle::kComponentCount], UIStyleTransitionState::Channel& outChannel )
+    bool UIStyleTransitionState::tryMakeChannel( Widget& widget, const UIComputedStyle& oldStyle, const UIComputedStyle& newStyle, UIStyleField field, const UIStyleTransition& styleTransition,
+                                                 UIStyleState oldStates, UIStyleState newStates, bool bHaveFrom, float32 ( &inoutFrom )[WidgetStyle::kComponentCount], UIStyleTransitionState::Channel& outChannel )
     {
         const UIStyleTransition::Entry* pEntry         = styleTransition.findEntry( field );
         const bool                      bOwnTransition = pEntry != nullptr && pEntry->_duration > Duration::zero();
@@ -203,7 +203,7 @@ namespace sw
             return false;
         UIStyleTransitionState::Channel mirrored{};
         const bool                      bMirror = bOwnTransition == false && newStyle.has( field ) && EnumUtil::hasAnyFlag( UIStyleFieldTable::getFlags( field ), UIStyleFieldFlag::Inherited ) &&
-                                                  findParentChannel( widget, field, channel._toArray, mirrored );
+                                                  tryGetParentChannel( widget, field, channel._toArray, mirrored );
         if ( bOwnTransition == false && bMirror == false )
             return false; // 적지 않은 필드는 바로 바꾼다
         if ( bMirror )
@@ -255,7 +255,7 @@ namespace sw
             float32                         fromArray[WidgetStyle::kComponentCount]{};
             const bool                      bHaveFrom = Internal::takeRunningValue( state.get(), field, fromArray );
             UIStyleTransitionState::Channel channel{};
-            if ( makeChannel( widget, *pOld, *pNew, field, styleTransition, oldStates, newStates, bHaveFrom, fromArray, channel ) == false )
+            if ( tryMakeChannel( widget, *pOld, *pNew, field, styleTransition, oldStates, newStates, bHaveFrom, fromArray, channel ) == false )
                 continue;
             if ( state == nullptr )
                 state = make_unique<UIStyleTransitionState>();

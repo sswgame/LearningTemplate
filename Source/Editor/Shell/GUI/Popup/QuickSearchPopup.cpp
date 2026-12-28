@@ -293,11 +293,11 @@ namespace sw::editor
         vector<EditorAssetIndexEntry> fileEntries;
         if ( _fileIndexJob.take( fileEntries ) != EditorJobPoll::Ready )
             return;
-        EditorSearchItem::appendAssets( fileEntries, _items ); // 배지 폭은 그대로다 — 에셋 종류는 미리 다 쟀다(`getWidestBadgeWidth`)
+        EditorSearchItem::appendAssets( fileEntries, _items ); // 배지 폭은 그대로다 — 에셋 종류는 미리 다 쟀다(`updateWidestBadgeWidth`)
         ++_itemGeneration;                                     // 더하며 옮긴 항목을 가리키던 거르기 결과는 낡았다
     }
 
-    float32 QuickSearchPopup::getWidestBadgeWidth()
+    float32 QuickSearchPopup::updateWidestBadgeWidth()
     {
         const float32 fontSize = ImGui::GetFontSize();
         if ( _badgeFontSize == fontSize )
@@ -327,7 +327,7 @@ namespace sw::editor
         {
             // 열 위치는 후보 전체의 가장 넓은 종류 표시와 글자 크기에서 정한다 — 걸러 낸 결과로 재면 칠 때마다 이름 열이 좌우로 움직인다
             // (VS Code Quick Open · 언리얼 팔레트도 열을 입력과 무관하게 고정). 고정 x 는 배율 · 글꼴이 바뀌면 겹친다.
-            return Internal::makeRowLayout( ImGui::GetContentRegionAvail().x, getWidestBadgeWidth(), ImGui::GetFrameHeight(), ImGui::GetTextLineHeight(), ImGui::GetStyle().ItemSpacing.x );
+            return Internal::makeRowLayout( ImGui::GetContentRegionAvail().x, updateWidestBadgeWidth(), ImGui::GetFrameHeight(), ImGui::GetTextLineHeight(), ImGui::GetStyle().ItemSpacing.x );
         },
             []( const EditorSearchItem& item, bool bSelected, const QuickSearchRowLayout& layout )
         { return Internal::drawRow( item, bSelected, layout ); } );

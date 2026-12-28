@@ -257,7 +257,7 @@ namespace sw
         return true;
     }
 
-    optional<VkMemoryRequirements> VulkanMemoryAllocator::queryImageRequirements( const VkImageCreateInfo& info, const utf8* pWhere )
+    optional<VkMemoryRequirements> VulkanMemoryAllocator::queryImageRequirements( const VkImageCreateInfo& info, const utf8* pWhere ) const
     {
         if ( _allocator == nullptr )
             return nullopt;
@@ -267,7 +267,7 @@ namespace sw
             return nullopt;
         VkMemoryRequirements requirements{};
         vkGetImageMemoryRequirements( _device, probe, &requirements );
-        destroyImage( probe, VulkanAllocation{} );
+        vkDestroyImage( _device, probe, VulkanAllocatorMemory::getCallbacks() ); // 메모리를 잡지 않은 임시 이미지다
         return requirements;
     }
 

@@ -53,7 +53,7 @@ namespace
         string         resolvedText;
         bool           bChanged = false;
         vector<string> loadTags;
-        if ( AssetComposer::resolveConditions( text, "engine.settings.xml", AssetTagTiming::Load, tags, resolvedText, bChanged, loadTags ) == false )
+        if ( AssetComposer::tryResolveConditions( text, "engine.settings.xml", AssetTagTiming::Load, tags, resolvedText, bChanged, loadTags ) == false )
             return {};
         return bChanged ? resolvedText : text;
     }

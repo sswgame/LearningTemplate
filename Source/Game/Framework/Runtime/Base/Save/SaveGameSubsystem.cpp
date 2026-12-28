@@ -129,7 +129,7 @@ namespace sw
         SW_LOG_INFO_ID( "SaveGameSubsystem.BrokenSceneReopened", "The broken scene '%#' was reopened - saving is allowed again", pScene->getSourcePath().c_str() );
     }
 
-    bool SaveGameSubsystem::resolveSlot( string_view slot, string& outSlot ) const
+    bool SaveGameSubsystem::tryResolveSlot( string_view slot, string& outSlot ) const
     {
         const string& defaultSaveSlot = _settings._defaultSaveSlot;
         if ( slot.empty() && defaultSaveSlot.empty() )
@@ -158,7 +158,7 @@ namespace sw
     bool SaveGameSubsystem::save( string_view slot )
     {
         string slotName;
-        if ( resolveSlot( slot, slotName ) == false )
+        if ( tryResolveSlot( slot, slotName ) == false )
             return false;
         vector<uint8> snapshotBytes;
         if ( _owner.captureSnapshot( SerializePurpose::SaveGame, snapshotBytes ) == false )
@@ -192,7 +192,7 @@ namespace sw
     bool SaveGameSubsystem::load( string_view slot, const AppliedFunction& onApplied )
     {
         string slotName;
-        if ( resolveSlot( slot, slotName ) == false || SaveGameSubsystemInternal::isRestoreRefused( slotName ) )
+        if ( tryResolveSlot( slot, slotName ) == false || SaveGameSubsystemInternal::isRestoreRefused( slotName ) )
             return false;
         const uint32 sessionTravel = _gameScope.get<GameSceneSubsystem>().beginSessionTravel();
         // 델리게이트를 값으로 캡처하면 인라인 버퍼(40 B)를 넘어 한 묶음을 공유한다.

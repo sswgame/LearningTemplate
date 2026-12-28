@@ -543,7 +543,7 @@ namespace sw
          *          넘으면 치명 오류로 멈춥니다(슬롯을 나눠 쓰면 스크래치가 겹친다 — 엔진에서 태스크를 기다리는 스레드는 메인 · 렌더 ·
          *          로더 · 업로드 정도라 넘지 않습니다). 대기자 슬롯(잠드는 워드)도 같은 번호를 씁니다.
          */
-        uint32 getCurrentThreadScratchSlot();
+        uint32 getOrCreateCurrentThreadScratchSlot();
         /**
          * @brief 이 스레드가 받은 도우미 슬롯을 지금 돌려줍니다. 스레드가 끝나면 저절로 돌려주므로, 스레드가 살아 있는 채 이 매니저를 그만 도울 때만 부릅니다.
          * @details 돌려받지 않으면 백엔드 교체 · `gv_useRenderThread` 토글로 렌더 스레드를 새로 만들 때마다 새 슬롯을 받아, 상한(8)을 넘을 때
@@ -676,7 +676,7 @@ namespace sw
         void wakeParkedMainThread();
         /** @brief 대기자 슬롯 @p slotIndex 의 스레드를 깨웁니다. 할 일 없는 워커(슬롯 = 워커 번호)와 기다리는 스레드 모두 이 함수 하나로 깨웁니다. */
         void unparkSlot( uint32 slotIndex );
-        /** @brief 대기자 슬롯 @p slotIndex 의 워드입니다. 번호는 `getCurrentThreadScratchSlot` 과 같습니다. */
+        /** @brief 대기자 슬롯 @p slotIndex 의 워드입니다. 번호는 `getOrCreateCurrentThreadScratchSlot` 과 같습니다. */
         atomic<uint32>& getWaiterWord( uint32 slotIndex );
 
         // --- 실행 ---
@@ -780,7 +780,7 @@ namespace sw
         ConcurrentQueue<uintptr_t, kLowQueueCapacity, QueueMode::MultiProducerMultiConsumer, QueueFullPolicy::Overflow> _globalLowQueue;
         /** @brief 메인 스레드 전용 태스크 큐입니다. 평소에는 잠금 없는 링이고, 차면 넘침 목록이 받아 넣는 쪽이 메인을 기다리지 않는다. */
         ConcurrentQueue<TaskNode*, kMainThreadQueueCapacity, QueueMode::MultiProducerMultiConsumer, QueueFullPolicy::Overflow> _queueMainThread;
-        /** @brief 워커가 아닌 스레드(메인 · 렌더 · 로더 …)의 대기자 슬롯입니다. 번호는 `getCurrentThreadScratchSlot` 의 도우미 칸과 같습니다. */
+        /** @brief 워커가 아닌 스레드(메인 · 렌더 · 로더 …)의 대기자 슬롯입니다. 번호는 `getOrCreateCurrentThreadScratchSlot` 의 도우미 칸과 같습니다. */
         WaiterSlot _helperWaiters[kMaxHelperThreadCount];
 
         alignas( constant::memory::kCacheLineBytes ) atomic<uint32> _activeTaskCount; ///< 지금 실행 중이거나 대기 중인 활성 태스크의 총 수

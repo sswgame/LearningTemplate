@@ -244,7 +244,7 @@ namespace sw
     {
         using Internal = WebGPURHIDeviceResourcesInternal;
         string_view wgsl;
-        if ( WebGPUShaderContainer::findWgsl( bytecode, wgsl ) == false )
+        if ( WebGPUShaderContainer::tryGetWgsl( bytecode, wgsl ) == false )
         {
             SW_LOG_ERROR_ID( "WebGPU.NotShaderContainer", "WebGPU: '%#' is not a WebGPU shader container (cook the shaders for the WebGPU backend)", pLabel );
             return {};

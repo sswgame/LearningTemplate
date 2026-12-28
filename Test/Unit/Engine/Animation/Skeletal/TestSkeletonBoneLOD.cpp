@@ -96,7 +96,7 @@ SW_TEST_CASE( SkeletonBoneLODTest, MeshMasksDropBonesTheLevelDoesNotWeight )
     const Skeleton         skeleton = Util::makeSkeleton();
     const shared_ptr<Mesh> mesh     = Util::makeMesh();
     vector<uint8>          requiredMask;
-    SW_REQUIRE_TRUE( SkeletonBoneLOD::computeRequiredMask( skeleton, nullptr, {}, requiredMask, "test" ) );
+    SW_REQUIRE_TRUE( SkeletonBoneLOD::tryComputeRequiredMask( skeleton, nullptr, {}, requiredMask, "test" ) );
     vector<vector<uint8>> masks;
     SkeletonBoneLOD::computeMeshMasks( skeleton, *mesh, requiredMask, masks );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( masks.size() ) );
@@ -144,7 +144,7 @@ SW_TEST_CASE( SkeletonBoneLODTest, CoreBonesSocketsAndTheirParentsAreKept )
     SW_REQUIRE_TRUE( boneLOD.loadFromDetachedText( R"(<SkeletonBoneLOD><coreBones><bone name="kneeIK"/></coreBones></SkeletonBoneLOD>)", "test" ) );
     SW_EXPECT_EQUAL( 0u, boneLOD.getLevelCount() ); // 단계가 없으면 메시 LOD 에서 짓는다
     vector<uint8> requiredMask;
-    SW_REQUIRE_TRUE( SkeletonBoneLOD::computeRequiredMask( skeleton, &boneLOD, {}, requiredMask, "test" ) );
+    SW_REQUIRE_TRUE( SkeletonBoneLOD::tryComputeRequiredMask( skeleton, &boneLOD, {}, requiredMask, "test" ) );
     SW_EXPECT_TRUE( requiredMask[Util::kKneeIK] == SW_TRUE );
     SW_EXPECT_TRUE( requiredMask[Util::kFinger] == SW_TRUE ); // 소켓 부모
     SW_EXPECT_TRUE( requiredMask[Util::kHand] == SW_TRUE );   // 그 부모 사슬
@@ -157,7 +157,7 @@ SW_TEST_CASE( SkeletonBoneLODTest, CoreBonesSocketsAndTheirParentsAreKept )
     SW_EXPECT_TRUE( masks[0][Util::kKneeIK] == SW_TRUE );
 
     // 사용처가 알린 본(`SkeletalMeshComponent::requireBones` — 리그 · 래그돌 · 알림)도 같은 길이다.
-    SW_REQUIRE_TRUE( SkeletonBoneLOD::computeRequiredMask( base, nullptr, { hashed_string( "finger" ), hashed_string( "notInSkeleton" ) }, requiredMask, "test" ) );
+    SW_REQUIRE_TRUE( SkeletonBoneLOD::tryComputeRequiredMask( base, nullptr, { hashed_string( "finger" ), hashed_string( "notInSkeleton" ) }, requiredMask, "test" ) );
     SW_EXPECT_TRUE( requiredMask[Util::kFinger] == SW_TRUE );
     SW_EXPECT_TRUE( requiredMask[Util::kSpine] == SW_TRUE );
 }
@@ -181,14 +181,14 @@ SW_TEST_CASE( SkeletonBoneLODTest, HandWrittenLevelsMustNotRemoveCoreBones )
     vector<uint8>         requiredMask;
     vector<vector<uint8>> masks;
     // 핵심 본이 없으면 손 표 그대로다.
-    SW_REQUIRE_TRUE( SkeletonBoneLOD::computeRequiredMask( skeleton, &boneLOD, {}, requiredMask, "test" ) );
-    SW_REQUIRE_TRUE( boneLOD.computeMasks( skeleton, requiredMask, masks, "test" ) );
+    SW_REQUIRE_TRUE( SkeletonBoneLOD::tryComputeRequiredMask( skeleton, &boneLOD, {}, requiredMask, "test" ) );
+    SW_REQUIRE_TRUE( boneLOD.tryComputeMasks( skeleton, requiredMask, masks, "test" ) );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( masks.size() ) );
     SW_EXPECT_TRUE( masks[0][Util::kFinger] == SW_FALSE );
     // 사용처가 손가락을 쓰면(소켓) 손을 빼는 표는 오류다 — 조용히 손가락을 굳히지 않는다.
     SW_EXPECT_LOG( "SkeletonBoneLOD.CoreBoneRemoved" );
-    SW_REQUIRE_TRUE( SkeletonBoneLOD::computeRequiredMask( skeleton, &boneLOD, { hashed_string( "finger" ) }, requiredMask, "test" ) );
-    SW_EXPECT_FALSE( boneLOD.computeMasks( skeleton, requiredMask, masks, "test" ) );
+    SW_REQUIRE_TRUE( SkeletonBoneLOD::tryComputeRequiredMask( skeleton, &boneLOD, { hashed_string( "finger" ) }, requiredMask, "test" ) );
+    SW_EXPECT_FALSE( boneLOD.tryComputeMasks( skeleton, requiredMask, masks, "test" ) );
     SW_EXPECT_TRUE( masks.empty() );
 }
 
@@ -247,7 +247,7 @@ SW_TEST_CASE( SkeletonBoneLODTest, VariantInheritsParentCoreBones )
     Skeleton skeleton;
     SW_REQUIRE_TRUE( skeleton.applyVariant( variant, base, "test" ) );
     vector<uint8> requiredMask;
-    SW_REQUIRE_TRUE( SkeletonBoneLOD::computeRequiredMask( skeleton, &boneLOD, {}, requiredMask, "test" ) );
+    SW_REQUIRE_TRUE( SkeletonBoneLOD::tryComputeRequiredMask( skeleton, &boneLOD, {}, requiredMask, "test" ) );
     const optional<uint32> capeBone = skeleton.findBoneIndex( hashed_string( "cape" ) );
     SW_REQUIRE_TRUE( capeBone.has_value() );
     SW_EXPECT_TRUE( requiredMask[*capeBone] == SW_TRUE );

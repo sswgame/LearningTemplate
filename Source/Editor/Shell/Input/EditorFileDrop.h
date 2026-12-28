@@ -27,7 +27,7 @@ namespace sw::editor
         /** @brief ImGui 화면 좌표 @p screenPosition 의 사건을 넣습니다(자체 시험 입력 — 레이블 자리에 놓는다). */
         static void postAtScreenPosition( WindowFileDropPhase phase, const vector<string>& paths, const float2& screenPosition );
         /** @brief 파일을 끈 포인터가 에디터 창 위에 있으면 그 화면 좌표를 @p outPosition 에 담고 true 입니다(놓을 자리 미리보기 — R11). */
-        [[nodiscard]] static bool findHover( float2& outPosition );
+        [[nodiscard]] static bool tryGetHover( float2& outPosition );
         /** @brief 놓인 것이 있으면 그 자리를 @p outPosition 에 담고 true 입니다(꺼내지 않는다 — 받는 창이 자기 위인지 본다). */
         [[nodiscard]] static bool peekDrop( float2& outPosition );
         /** @brief 놓인 것을 꺼냅니다. 없으면 false 이고 @p outPaths 는 빈다. 꺼낸 것은 다시 오지 않는다. */

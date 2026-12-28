@@ -86,12 +86,12 @@ SW_TEST_CASE( PackEngineSettingsTest, PlatformRemapAppliesOverThePackValue )
     android.add( "platform.android" );
     const sw::AssetTagSet previous = tags.exchange( android );
     sw::string            remapped;
-    const bool            bAndroidRemapped = sw::AssetRemap::resolve( chosen, remapped );
+    const bool            bAndroidRemapped = sw::AssetRemap::tryResolve( chosen, remapped );
     sw::AssetTagSet       windows;
     windows.add( "platform.windows" );
     (void)tags.exchange( windows );
     sw::string ignored;
-    const bool bWindowsRemapped = sw::AssetRemap::resolve( chosen, ignored );
+    const bool bWindowsRemapped = sw::AssetRemap::tryResolve( chosen, ignored );
     (void)tags.exchange( previous );
     sw::AssetRemap::clear();
 

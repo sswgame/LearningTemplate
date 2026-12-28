@@ -132,7 +132,7 @@ SW_TEST_CASE( MaterialLateColorSpaceTest, LateDeclarationRetagsParentAndInstance
         SW_REQUIRE_TRUE( plainIndex != static_cast<uint32>( kInvalidDescriptorIndex ) );
         SW_EXPECT_EQUAL( 0u, plainIndex & shaderslot::kMaterialTextureDisplaySignalBit );
         SW_EXPECT_TRUE( material->hasTextureAwaitingColorSpace() );
-        const MaterialRenderBinding before = instance->getRenderBinding( MaterialRenderInputs::capture() );
+        const MaterialRenderBinding before = instance->updateRenderBinding( MaterialRenderInputs::capture() );
         SW_REQUIRE_TRUE( before._data != nullptr );
 
         // 알리기 전에는 감시가 기다린다.
@@ -148,7 +148,7 @@ SW_TEST_CASE( MaterialLateColorSpaceTest, LateDeclarationRetagsParentAndInstance
         SW_EXPECT_TRUE( Util::wasRecordedSince( log, declaredSince, material.get() ) ); // 장면 빌더가 이 부모와 그 인스턴스 원소를 다시 맞춘다
 
         const uint32                taggedIndex = plainIndex | shaderslot::kMaterialTextureDisplaySignalBit;
-        const MaterialRenderBinding after       = instance->getRenderBinding( MaterialRenderInputs::capture() );
+        const MaterialRenderBinding after       = instance->updateRenderBinding( MaterialRenderInputs::capture() );
         SW_REQUIRE_TRUE( after._data != nullptr );
         SW_EXPECT_EQUAL( taggedIndex, material->findProperty( albedoName )->_textureIndex );
         SW_EXPECT_TRUE( before._data != after._data );

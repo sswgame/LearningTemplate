@@ -104,7 +104,7 @@ namespace sw
     {
         const auto it   = _fileMap.find( path );
         uint64     size = 0;
-        if ( it == _fileMap.end() || range.resolveSize( it->second->size(), size ) == false )
+        if ( it == _fileMap.end() || range.tryResolveSize( it->second->size(), size ) == false )
             return false;
         const uint8* pBegin = it->second->data() + range._offset;
         outBytes.assign( pBegin, pBegin + size );

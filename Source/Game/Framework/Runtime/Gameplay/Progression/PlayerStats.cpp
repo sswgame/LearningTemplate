@@ -203,7 +203,7 @@ namespace sw
                 statCount += hasValue( def._id ) ? 1u : 0u;
             }
         }
-        io.count( sizeof( uint32 ) + sizeof( float64 ), statCount );
+        io.serializeCount( sizeof( uint32 ) + sizeof( float64 ), statCount );
         if ( io.isOk() == false )
             return;
         if ( io.isWriting() )

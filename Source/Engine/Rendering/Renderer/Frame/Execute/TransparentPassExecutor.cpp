@@ -45,7 +45,7 @@ namespace sw
             recorder.registerDeclaredInputs( context, input._passDesc );
 
             // 깊이는 보통 앞 패스가 썼다(Load). 불투명을 멀티샘플 깊이에 그리는 파이프라인의 와이어프레임 보기는 프리패스가 빠져 아무도 쓰지 않았다 — 그때는 지운다.
-            if ( recorder.beginColorPass( context, colorTarget, input._passDepth, RHIRenderPassLoadOp::Load, recorder.getColorLoadFor( input._passDepth ) ) == false )
+            if ( recorder.beginColorPass( context, colorTarget, input._passDepth, RHIRenderPassLoadOp::Load, recorder.claimColorLoad( input._passDepth ) ) == false )
                 return;
             // 메시 투명 배치와 입자(방출기 하나 = 후보 하나)를 그 뷰의 한 순서로 섞어 그린다(GPUSceneBuilder::populateParticleBatches · computeViewTransparentOrders).
             SW_ASSERT( input._bTransparentBatch );

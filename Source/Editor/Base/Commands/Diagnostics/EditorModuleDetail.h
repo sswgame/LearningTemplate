@@ -48,6 +48,6 @@ namespace sw::editor
          * @details 역의존(이 모듈에 직접 의존하는 모듈)은 이름 순입니다. 현재 덮어쓰기는 모듈 표가 적어 둔 프로젝트 매니페스트의 값입니다.
          * @return 그 모듈이 카탈로그에 없으면 false 입니다.
          */
-        [[nodiscard]] static bool makeDetail( const ModuleCatalog& catalog, string_view moduleName, EditorModuleDetail& outDetail );
+        [[nodiscard]] static bool tryMakeDetail( const ModuleCatalog& catalog, string_view moduleName, EditorModuleDetail& outDetail );
     };
 } // namespace sw::editor

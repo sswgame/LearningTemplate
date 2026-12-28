@@ -132,9 +132,9 @@ SW_TEST_CASE( NetEndpointThreadTest, ThreadedHostsConnectAsyncAndExchangeWithout
 
     // 통계는 사본으로 — 스레드가 도는 중에도 안전하다.
     NetConnectionStats stats;
-    SW_REQUIRE_TRUE( client.getConnectionStats( 0, stats ) );
+    SW_REQUIRE_TRUE( client.tryGetConnectionStats( 0, stats ) );
     SW_EXPECT_TRUE( stats._sentPacketCount > 0 && stats._receivedPacketCount > 0 );
-    SW_EXPECT_FALSE( client.getConnectionStats( 3, stats ) );
+    SW_EXPECT_FALSE( client.tryGetConnectionStats( 3, stats ) );
 }
 
 SW_TEST_CASE( NetEndpointThreadTest, GameThreadsSendAndReceiveConcurrently )
@@ -376,10 +376,10 @@ SW_TEST_CASE( NetEndpointThreadTest, ConnectionsSurviveStalledGameThread )
     // 그 사이 (stallPacketCount - 1) × `_sendInterval` ≥ 타임아웃 두 배가 지났고 그동안 유지 패킷이 오갔다. 통계는 사본이라 읽어도 네트워크 일을 돌리지 않는다.
     const uint64       stallPacketCount = static_cast<uint64>( ( 2 * settings._timeout.toMilliseconds() ) / settings._sendInterval.toMilliseconds() ) + 2;
     NetConnectionStats stallStats;
-    SW_REQUIRE_TRUE( cluster.getClient( 0 ).getConnectionStats( 0, stallStats ) );
+    SW_REQUIRE_TRUE( cluster.getClient( 0 ).tryGetConnectionStats( 0, stallStats ) );
     const uint64 receivedBeforeStall = stallStats._receivedPacketCount;
     SW_REQUIRE_TRUE( test::waitUntil( [&]()
-    { return cluster.getClient( 0 ).getConnectionStats( 0, stallStats ) && stallStats._receivedPacketCount >= receivedBeforeStall + stallPacketCount; } ) );
+    { return cluster.getClient( 0 ).tryGetConnectionStats( 0, stallStats ) && stallStats._receivedPacketCount >= receivedBeforeStall + stallPacketCount; } ) );
     SW_EXPECT_EQUAL( 1, cluster.getServer().getConnectedCount() );
     SW_EXPECT_TRUE( cluster.getClient( 0 ).getConnectionState( 0 ) == NetConnectionState::Connected );
     vector<NetEndpointEvent> events;
@@ -387,7 +387,7 @@ SW_TEST_CASE( NetEndpointThreadTest, ConnectionsSurviveStalledGameThread )
     SW_REQUIRE_EQUAL( 1, static_cast<int32>( events.size() ) ); // Connected 하나뿐 — 끊김이 없었다
     SW_EXPECT_TRUE( events[0]._type == NetEndpointEvent::Type::Connected );
     NetConnectionStats stats;
-    SW_REQUIRE_TRUE( cluster.getClient( 0 ).getConnectionStats( 0, stats ) );
+    SW_REQUIRE_TRUE( cluster.getClient( 0 ).tryGetConnectionStats( 0, stats ) );
     // 확인이 게임 프레임을 기다리지 않는다 — 기다렸다면 왕복 시간이 멈춘 길이(1 초)에 닿는다. 상한은 절대 지연이 아니라 멈춤과 가르는 선이라
     // 부하 아래의 루프백 지연(수십 ms)에 넉넉하게 연결 타임아웃(0.5 초)으로 둔다.
     SW_EXPECT_TRUE( 0.0f < stats._rtt && stats._rtt < settings._timeout.toSecondsFloat32() );

@@ -739,7 +739,7 @@ namespace sw::editor
         _bHasFit = SW_TRUE;
     }
 
-    const vector<hashed_string>& CharacterEditorViewModel::getClipNames()
+    const vector<hashed_string>& CharacterEditorViewModel::getOrCreateClipNames()
     {
         if ( _bClipNamesLoaded == false )
             loadClipNames();

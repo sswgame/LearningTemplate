@@ -31,7 +31,7 @@ namespace sw
         float3       wind{};
         WindSettings settings{};
         // 결정적 사진은 바람을 멈춘다(환경 시간과 같은 규칙).
-        if ( SceneEnvironmentSubsystem::isEnvironmentTimeFrozen() == false && WindComponent::findWind( _manager, settings ) )
+        if ( SceneEnvironmentSubsystem::isEnvironmentTimeFrozen() == false && WindComponent::tryGetWind( _manager, settings ) )
             wind = settings.computeVelocity( float3{}, 0.0f );
         for ( SmokeCloudComponent* pCloud : view )
         {

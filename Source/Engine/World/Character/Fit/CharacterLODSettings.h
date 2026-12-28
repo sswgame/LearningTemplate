@@ -74,7 +74,7 @@ namespace sw
          * @brief @p inoutMesh 에 표의 단계를 만들어 겁니다(`Mesh::setLODs`). 구간이 없으면 메시 전체가 구간 하나인 것처럼 단순화합니다.
          * @details 단계는 LOD 0 에서 따로 단순화한다(앞 단계에서 이어 줄이지 않는다). 구간 경계 · 열린 가장자리는 잠근다(`meshopt_SimplifyLockBorder`) — 옷과 몸 사이 틈이 벌어지지 않게.
          *          단계 정점은 LOD 0 정점의 부분 집합이고(단순화는 정점을 옮기지 않고 고른다) 처음 쓰인 순서로 모으며 스킨이 따라온다. 모프 차이는 싣지 않는다(`Mesh::setLODs`).
-         *          @p rules 은 구간 이름으로 찾는다 — 뺀 구간은 그 단계 범위가 비어 그리지 않는다(`MeshComponent::findDrawSection`).
+         *          @p rules 은 구간 이름으로 찾는다 — 뺀 구간은 그 단계 범위가 비어 그리지 않는다(`MeshComponent::tryGetDrawSection`).
          *          단계 오차는 목표 삼각형 수에 닿은 구간들의 가장 큰 오차다. 허용 오차에 막혀 목표에 못 닿은 구간은 그 오차로 다시 줄여 삼각형을 더 남긴다(구간 하나가 단계 오차를 끌어올리지 않게).
          * @return 표가 비었으면 아무것도 하지 않고 true 입니다. 어느 단계가 삼각형을 줄이지 못하거나 `setLODs` 가 거절하면 오류를 남기고 LOD 없이 false 입니다.
          */

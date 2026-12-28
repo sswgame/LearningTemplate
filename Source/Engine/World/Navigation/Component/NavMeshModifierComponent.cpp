@@ -40,7 +40,7 @@ namespace sw
             const GameObject* pObject = pendingList.back();
             pendingList.pop_back();
             AABB box{};
-            if ( pObject->getWorldBox( box ) )
+            if ( pObject->tryGetWorldBox( box ) )
                 navigation.invalidateArea( box, true );
             pObject->getChildren( children );
             pendingList.insert( pendingList.end(), children.begin(), children.end() );

@@ -1376,7 +1376,7 @@ namespace sw
             for ( uint32 mip = 0; mip < texture.getMipCount(); ++mip )
             {
                 RHITextureMipSpan span{};
-                if ( RHITextureMipSpan::computeLayout( texture.getFormat(), texture.getWidth(), texture.getHeight(), mip, span ) )
+                if ( RHITextureMipSpan::tryComputeLayout( texture.getFormat(), texture.getWidth(), texture.getHeight(), mip, span ) )
                     byteCount += span._sizeBytes;
             }
         }

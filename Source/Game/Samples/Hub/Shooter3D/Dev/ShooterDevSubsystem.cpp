@@ -139,7 +139,7 @@ namespace sw
                         for ( uint32 boneIndex = 0; boneIndex < 4; ++boneIndex )
                         {
                             float4x4 bone;
-                            if ( pUnit->findBoneModelTransform( hashed_string( kBones[boneIndex] ), bone ) )
+                            if ( pUnit->tryGetBoneModelTransform( hashed_string( kBones[boneIndex] ), bone ) )
                             {
                                 bones[boneIndex] = float3::transform( bone.getTranslation(), world );
                             }

@@ -68,7 +68,7 @@ namespace sw::editor
         }
     }
 
-    bool EditorFileDrop::findHover( float2& outPosition )
+    bool EditorFileDrop::tryGetHover( float2& outPosition )
     {
         const EditorFileDropState& state = getInEditorScope<EditorInputActionSubsystem>().getFileDropState();
         outPosition                      = state._hoverPosition;

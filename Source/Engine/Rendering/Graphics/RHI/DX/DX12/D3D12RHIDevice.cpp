@@ -287,7 +287,7 @@ namespace sw
         pRecord->_state.forEachState( emit );
     }
 
-    bool D3D12RHIDevice::findOffscreenTargetView( RHITextureHandle texture, uint32 slice, uint32 mip, OffscreenTargetView& outView )
+    bool D3D12RHIDevice::tryGetOffscreenTargetView( RHITextureHandle texture, uint32 slice, uint32 mip, OffscreenTargetView& outView )
     {
         const TextureRecord* const pTextureRecord = _gpuTextures.find( texture );
         if ( pTextureRecord == nullptr )
@@ -2165,8 +2165,8 @@ namespace sw
             }
         }
         // 그래서 writtenMask 가 곧 준비 비트다. 이 슬롯은 방금 펜스를 통과했다.
-        RHITimestampFrame::resolve( ticks, writtenMask, computeQueueMask, constant::time::kNanosecondsPerSecond / static_cast<float64>( _timestampFrequency ),
-                                    _timestampFrame );
+        RHITimestampFrame::tryResolve( ticks, writtenMask, computeQueueMask, constant::time::kNanosecondsPerSecond / static_cast<float64>( _timestampFrequency ),
+                                       _timestampFrame );
 
         const D3D12_RANGE emptyRange{ 0, 0 };
         _timestampReadback->Unmap( 0, &emptyRange );

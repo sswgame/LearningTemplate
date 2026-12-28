@@ -141,7 +141,7 @@ namespace sw
         _processingList.clear();
     }
 
-    bool DeferredDelegateQueue::isEmpty()
+    bool DeferredDelegateQueue::isEmpty() const
     {
         for ( const unique_ptr<LockedSwapQueue<KeyedCallback>>& pSlot : _slots )
         {

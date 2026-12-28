@@ -80,10 +80,10 @@ namespace sw
         static constexpr uint64 kKeyConfirmPacketNumber = ~0ull;
 
         /** @brief 공유 비밀(kX25519KeySize 바이트) → 방향별 키 · IV 입니다. @p pSessionSecret 이 없으면 소금은 0 32 바이트. */
-        [[nodiscard]] static bool computeSessionKeys( INetSecurityProvider& provider, const uint8* pSharedSecret, const NetSessionSecret* pSessionSecret, uint64 clientSalt,
-                                                      uint64 serverSalt, uint32 protocolID, NetSessionKeys& outKeys );
+        [[nodiscard]] static bool tryComputeSessionKeys( INetSecurityProvider& provider, const uint8* pSharedSecret, const NetSessionSecret* pSessionSecret, uint64 clientSalt,
+                                                         uint64 serverSalt, uint32 protocolID, NetSessionKeys& outKeys );
         /** @brief 세션 비밀을 가졌음을 증명하는 키(연결 응답의 증명 태그)입니다 — HKDF( 비밀, 소금 없음, "sw-net-proof-v1" ) → kAEADKeySize 바이트. */
-        [[nodiscard]] static bool computeProofKey( INetSecurityProvider& provider, const NetSessionSecret& secret, uint8* pOutKey );
+        [[nodiscard]] static bool tryComputeProofKey( INetSecurityProvider& provider, const NetSessionSecret& secret, uint8* pOutKey );
         /** @brief nonce = IV XOR (패킷 번호를 빅엔디언 8 바이트로 IV 뒤 8 바이트에)입니다. */
         static void makeNonce( const uint8* pIv, uint64 packetNumber, uint8* pOutNonce );
     };
@@ -179,8 +179,8 @@ namespace sw
          * @brief 토큰 결속의 증명 태그를 @p pOutTag 에 만듭니다. 세션 비밀로 유도한 키의 HKDF-SHA256 출력(PRF)이고, 전사가 두 솔트,
          *        클라이언트 공개 키, 토큰이라 다른 응답에 옮겨 붙일 수 없습니다. AEAD 가 아니라 세션 알고리즘을 받지 않는다. 실패하면 @p pOutTag 를 건드리지 않습니다.
          */
-        [[nodiscard]] static bool computeProofTag( INetSecurityProvider& provider, const NetSessionSecret& secret, uint64 clientSalt, uint64 serverSalt, const uint8* pPublicKey,
-                                                   const uint8* pToken, int32 tokenSize, uint8* pOutTag );
+        [[nodiscard]] static bool tryComputeProofTag( INetSecurityProvider& provider, const NetSessionSecret& secret, uint64 clientSalt, uint64 serverSalt, const uint8* pPublicKey,
+                                                      const uint8* pToken, int32 tokenSize, uint8* pOutTag );
         /** @brief 증명 태그를 검사합니다(상수 시간 비교). */
         [[nodiscard]] static bool isProofTagValid( INetSecurityProvider& provider, const NetSessionSecret& secret, uint64 clientSalt, uint64 serverSalt, const uint8* pPublicKey,
                                                    const uint8* pToken, int32 tokenSize, const uint8* pTag );

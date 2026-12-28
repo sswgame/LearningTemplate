@@ -219,7 +219,7 @@ SW_TEST_CASE( SkeletonVariantTest, BaseClipPlaysOnVariant )
     SW_REQUIRE_TRUE( merged.applyVariant( variant, base, "test" ) );
 
     vector<optional<uint32>> trackToBone;
-    SW_REQUIRE_TRUE( clip.makeTrackToBoneMap( merged, trackToBone ) );
+    SW_REQUIRE_TRUE( clip.tryMakeTrackToBoneMap( merged, trackToBone ) );
     Pose pose;
     Pose scratchTrackPose;
     pose.setToReference( merged );
@@ -252,13 +252,13 @@ SW_TEST_CASE( SkeletonVariantTest, ClipTracksMissingFromSkeletonAreReported )
     Skeleton                 shorter = test::PlayableTestUtil::makeChainSkeleton( 2u );
     vector<optional<uint32>> trackToBone;
     SW_EXPECT_LOG( "AnimationClip.TracksNotInSkeleton" );
-    SW_EXPECT_FALSE( clip.makeTrackToBoneMap( shorter, trackToBone ) );
+    SW_EXPECT_FALSE( clip.tryMakeTrackToBoneMap( shorter, trackToBone ) );
     SW_REQUIRE_EQUAL( size_t{ 3 }, trackToBone.size() );
     SW_EXPECT_TRUE( trackToBone[1] == 1u );
     SW_EXPECT_FALSE( trackToBone[2].has_value() );
 
     shorter.setPartial( true );
-    SW_EXPECT_TRUE( clip.makeTrackToBoneMap( shorter, trackToBone ) );
+    SW_EXPECT_TRUE( clip.tryMakeTrackToBoneMap( shorter, trackToBone ) );
     SW_EXPECT_FALSE( trackToBone[2].has_value() );
 }
 

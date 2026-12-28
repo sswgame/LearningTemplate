@@ -15,7 +15,7 @@ namespace sw::editor
 {
     /**
      * @class EditorViewportPicker
-     * @brief 씬 뷰 캔버스의 피킹입니다. 이번 프레임에 그은 아이콘 배지를 먼저 보고 레이 피킹을 한다(`EditorViewportPickViewModel::findUnderMouse`).
+     * @brief 씬 뷰 캔버스의 피킹입니다. 이번 프레임에 그은 아이콘 배지를 먼저 보고 레이 피킹을 한다(`EditorViewportPickViewModel::tryGetUnderMouse`).
      * @details `EditorViewportClient` 가 값 멤버로 들고 시각화 그리기 뒤에 부릅니다(배지 화면 자리가 이번 프레임 값이다). 입력은 값(`EditorViewportPickInput`)만 받는다.
      */
     class EditorViewportPicker
@@ -44,7 +44,7 @@ namespace sw::editor
         uint64 getHoveredObjectID() const { return _hoveredObjectID; }
 
         /** @brief 마우스 아래 오브젝트를 찾습니다. 클릭 선택 · 호버 · 우클릭 메뉴가 함께 씁니다. 마우스가 캔버스 밖이면 false 입니다. */
-        [[nodiscard]] static bool findObjectUnderMouse( const EditorViewportPickInput& input, EditorViewportPickHit& outHit );
+        [[nodiscard]] static bool tryGetObjectUnderMouse( const EditorViewportPickInput& input, EditorViewportPickHit& outHit );
 
     private:
         uint64        _hoveredObjectID;    ///< 마우스 아래 오브젝트. 0 이면 없다

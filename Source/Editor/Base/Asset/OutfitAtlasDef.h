@@ -128,7 +128,7 @@ namespace sw::editor
          * @brief 정의대로 굽습니다 — 메시와 이미지를 읽고, 배치하고, 병합 메시를 @p meshFile 에, 맵마다 아틀라스를 맵 규칙의 DDS 와 @p cookFamilies 의 곁 변형으로 옆 폴더(`makeMapTexturePath`)에 씁니다.
          * @details 옆 폴더의 앞 판은 먼저 지운다 — 정의에서 빠진 맵의 DDS 가 남지 않게.
          * @param key 임포터가 판을 섞은 값에서만 나온다(`OutfitAtlasDef::importAllAtlases`).
-         * @param cookFamilies 쿠킹 묶음(`TextureFormatFamily::resolveCookFamilies`)입니다.
+         * @param cookFamilies 쿠킹 묶음(`TextureFormatFamily::tryResolveCookFamilies`)입니다.
          * @return 읽을 수 없거나, 아틀라스에 다 앉지 않거나, 이미지 크기가 맞지 않거나, 0..1 밖 UV 가 있거나, 맵 규칙이 없거나, 쓸 수 없으면 오류를 남기고 false 입니다.
          */
         [[nodiscard]] static bool bake( const BakeStepKey<OutfitAtlasDef>& key, const AssetPaths& assetPaths, const TextureImportConfig& textureConfig, const vector<TextureFormatFamily>& cookFamilies,

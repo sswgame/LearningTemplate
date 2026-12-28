@@ -41,7 +41,7 @@ SW_TEST_CASE( PhysicsOriginShiftTest, BodiesWithoutComponentsMoveWithTheOrigin )
     SW_REQUIRE_TRUE( scene.shiftWorldOrigin( double3{ 100.0, 0.0, 40.0 } ) );
     float3     position{};
     quaternion rotation{};
-    SW_REQUIRE_TRUE( pScene->getBodyTransform( body, position, rotation ) );
+    SW_REQUIRE_TRUE( pScene->tryGetBodyTransform( body, position, rotation ) );
     SW_EXPECT_NEAR( -90.0f, position._x, 1e-4f );
     SW_EXPECT_NEAR( 5.0f, position._y, 1e-4f );
     SW_EXPECT_NEAR( -37.0f, position._z, 1e-4f );
@@ -165,7 +165,7 @@ SW_TEST_CASE( PhysicsOriginShiftTest, CharactersMoveWithTheOrigin )
     SW_REQUIRE_TRUE( character3D.isValid() );
     pScene3D->applyWorldOffset( float3{ -100.0f, 0.0f, -40.0f } );
     PhysicsCharacterState3D state3D;
-    SW_REQUIRE_TRUE( pScene3D->getCharacterState( character3D, state3D ) );
+    SW_REQUIRE_TRUE( pScene3D->tryGetCharacterState( character3D, state3D ) );
     SW_EXPECT_NEAR( -90.0f, state3D._position._x, 1e-4f );
     SW_EXPECT_NEAR( -37.0f, state3D._position._z, 1e-4f );
     // 다음 이동이 가상 캐릭터의 자리에서 시작한다 — 옮기지 않았으면 옛 자리로 되돌아간다
@@ -180,7 +180,7 @@ SW_TEST_CASE( PhysicsOriginShiftTest, CharactersMoveWithTheOrigin )
     SW_REQUIRE_TRUE( character2D.isValid() );
     pScene2D->applyWorldOffset( float2{ -100.0f, 0.0f } );
     PhysicsCharacterState2D state2D;
-    SW_REQUIRE_TRUE( pScene2D->getCharacterState( character2D, state2D ) );
+    SW_REQUIRE_TRUE( pScene2D->tryGetCharacterState( character2D, state2D ) );
     SW_EXPECT_NEAR( -90.0f, state2D._position._x, 1e-4f );
 }
 
@@ -251,16 +251,16 @@ SW_TEST_CASE( PhysicsOriginShiftTest, WorldJointPointsMoveWithTheOrigin )
 
     float3     position{};
     quaternion rotation{};
-    SW_REQUIRE_TRUE( pScene3D->getBodyTransform( weight, position, rotation ) );
+    SW_REQUIRE_TRUE( pScene3D->tryGetBodyTransform( weight, position, rotation ) );
     SW_EXPECT_NEAR( -90.0f, position._x, 1.0e-2f );
     SW_EXPECT_NEAR( 5.0f, position._y, 1.0e-2f );
     SW_EXPECT_NEAR( 3.0f, pScene3D->getJointPosition( hang ), 1.0e-2f );
-    SW_REQUIRE_TRUE( pScene3D->getBodyTransform( loadA, position, rotation ) );
+    SW_REQUIRE_TRUE( pScene3D->tryGetBodyTransform( loadA, position, rotation ) );
     SW_EXPECT_NEAR( -80.0f, position._x, 1.0e-2f );
     SW_EXPECT_NEAR( 8.0f, pScene3D->getJointPosition( wheels ), 5.0e-2f );
     float2  position2D{};
     float32 rotation2D = 0.0f;
-    SW_REQUIRE_TRUE( pScene2D->getBodyTransform( planar, position2D, rotation2D ) );
+    SW_REQUIRE_TRUE( pScene2D->tryGetBodyTransform( planar, position2D, rotation2D ) );
     SW_EXPECT_NEAR( -90.0f, position2D._x, 1.0e-2f );
     SW_EXPECT_NEAR( 3.0f, pScene2D->getJointPosition( hang2D ), 1.0e-2f );
 }

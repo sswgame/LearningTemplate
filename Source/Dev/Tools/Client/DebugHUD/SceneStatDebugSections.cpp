@@ -174,7 +174,7 @@ namespace sw
                 for ( const LevelCount& level : count._levels )
                 {
                     SubLevelState state{};
-                    if ( subLevels.findSubLevelState( level._name, state ) == false )
+                    if ( subLevels.tryGetSubLevelState( level._name, state ) == false )
                         continue;
                     const DebugHUDLineStyle style = state == SubLevelState::Failed ? DebugHUDLineStyle::Warning : DebugHUDLineStyle::Neutral;
                     writer.addLine( level._name, getEnumName( state ), style );

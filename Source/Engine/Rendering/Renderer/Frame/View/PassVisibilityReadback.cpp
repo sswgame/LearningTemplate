@@ -202,7 +202,7 @@ namespace sw
         publishViewStats( {} );
     }
 
-    uint8 PassVisibilityReadback::computeHiddenMask( const GPUScene& gpuScene, const Frustum& frustum, uint64 frameNumber, uint32 holdFrames )
+    uint8 PassVisibilityReadback::updateHiddenMask( const GPUScene& gpuScene, const Frustum& frustum, uint64 frameNumber, uint32 holdFrames )
     {
         using Internal   = PassVisibilityReadbackInternal;
         uint8 hiddenMask = 0;

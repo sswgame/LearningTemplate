@@ -36,7 +36,7 @@ SW_TEST_CASE( GameObjectReferencePickerTest, CollectingChoicesAssignsNoFileID )
     const uint64         pickedID = scene.getObjectManager()->createGameObject( hashed_string( "Beta" ) )->getObjectID();
     const uint64         otherID  = scene.getObjectManager()->createGameObject( hashed_string( "Alpha" ) )->getObjectID();
     GameObjectReference current;
-    SW_REQUIRE_TRUE( GameObjectReference::makeReference( scene, pickedID, current ) ); // 앞서 고른 값
+    SW_REQUIRE_TRUE( GameObjectReference::tryMakeReference( scene, pickedID, current ) ); // 앞서 고른 값
 
     editor::GameObjectReferenceScene row;
     editor::GameObjectReferencePickerState::collectSceneChoices( scene, current, row );

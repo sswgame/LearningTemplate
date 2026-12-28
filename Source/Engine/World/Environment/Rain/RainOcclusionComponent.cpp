@@ -13,7 +13,7 @@ namespace sw
     {
     }
 
-    bool RainOcclusionComponent::findRainOcclusion( const GameObjectManager& manager, RainOcclusionSettings& outSettings )
+    bool RainOcclusionComponent::tryGetRainOcclusion( const GameObjectManager& manager, RainOcclusionSettings& outSettings )
     {
         outSettings                          = RainOcclusionSettings{};
         const RainOcclusionComponent* pFound = manager.getComponentRegistry().findUniqueActive<RainOcclusionComponent>();

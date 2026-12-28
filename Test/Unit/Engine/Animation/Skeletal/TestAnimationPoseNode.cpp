@@ -382,7 +382,7 @@ SW_TEST_CASE( AnimationPoseNodeTest, MirrorBoneMapRebuildsForAReplacedSkeletonAt
     SkeletonMirrorBoneMap boneMap;
     boneMap.setTable( table );
     Skeleton              skeleton = Util::makeArmSkeleton();
-    const vector<uint32>* pFirst   = boneMap.find( skeleton, "arms" );
+    const vector<uint32>* pFirst   = boneMap.getOrCreateBoneMap( skeleton, "arms" );
     SW_REQUIRE_NOT_NULL( pFirst );
     SW_EXPECT_EQUAL( 2u, ( *pFirst )[1] );
 
@@ -393,7 +393,7 @@ SW_TEST_CASE( AnimationPoseNodeTest, MirrorBoneMapRebuildsForAReplacedSkeletonAt
     (void)reordered.addBone( hashed_string( "arm_l" ), 0, test::PlayableTestUtil::makeBoneTransform( float3{ 1.0f, 0.0f, 0.0f } ) );
     (void)reordered.addBone( hashed_string( "arm_r" ), 0, test::PlayableTestUtil::makeBoneTransform( float3{ -1.0f, 0.0f, 0.0f } ) );
     skeleton                     = reordered;
-    const vector<uint32>* pAgain = boneMap.find( skeleton, "arms" );
+    const vector<uint32>* pAgain = boneMap.getOrCreateBoneMap( skeleton, "arms" );
     SW_REQUIRE_NOT_NULL( pAgain );
     SW_EXPECT_EQUAL( 1u, ( *pAgain )[1] ); // 척추는 자기 자신
     SW_EXPECT_EQUAL( 3u, ( *pAgain )[2] );
@@ -487,7 +487,7 @@ SW_TEST_CASE( AnimationPoseNodeTest, GraphMirrorStateEvaluatesThroughTheNodeSet 
     SW_REQUIRE_TRUE( table->loadFromDetachedText( Util::kArmMirrorTable, "arms" ) );
     SkeletonMirrorBoneMap boneMap;
     boneMap.setTable( table );
-    const vector<uint32>* pMirrored = boneMap.find( skeleton, "arms" );
+    const vector<uint32>* pMirrored = boneMap.getOrCreateBoneMap( skeleton, "arms" );
     SW_REQUIRE_NOT_NULL( pMirrored );
 
     Util::RecordingSampler sampler;
@@ -523,7 +523,7 @@ SW_TEST_CASE( AnimationPoseNodeTest, GraphMirrorStateEvaluatesThroughTheNodeSet 
 
     // 표를 다시 읽으면(내용 토큰이 바뀐다) 짝 번호 표를 다시 만든다 — 짝이 없어진 표는 모든 본이 자기 자신이다.
     SW_REQUIRE_TRUE( table->loadFromDetachedText( "<SkeletonMirrorTable><_pairs></_pairs></SkeletonMirrorTable>", "arms" ) );
-    pMirrored = boneMap.find( skeleton, "arms" );
+    pMirrored = boneMap.getOrCreateBoneMap( skeleton, "arms" );
     SW_REQUIRE_NOT_NULL( pMirrored );
     SW_EXPECT_EQUAL( 1u, ( *pMirrored )[1] );
 }
@@ -639,7 +639,7 @@ SW_TEST_CASE( AnimationPoseNodeTest, DefaultDefsSatisfyTheirContract )
     for ( const hashed_string& typeName : registry.getTypeNames() )
     {
         AnimationGraphPoseNodeDef def;
-        SW_REQUIRE_TRUE( registry.makeDefaultDef( typeName, def ) );
+        SW_REQUIRE_TRUE( registry.tryMakeDefaultDef( typeName, def ) );
         SW_EXPECT_TRUE( def._type == typeName );
         SW_EXPECT_TRUE( AnimationPoseNodeRegistrySubsystem::isSatisfiedBy( *registry.findType( typeName ), def, typeName.c_str() ) );
 
@@ -659,7 +659,7 @@ SW_TEST_CASE( AnimationPoseNodeTest, DefaultDefsSatisfyTheirContract )
     }
     AnimationGraphPoseNodeDef unknown;
     SW_EXPECT_LOG( "AnimationPoseNode.PoseNodeTypeUnknown" );
-    SW_EXPECT_FALSE( registry.makeDefaultDef( hashed_string( "Mystery" ), unknown ) );
+    SW_EXPECT_FALSE( registry.tryMakeDefaultDef( hashed_string( "Mystery" ), unknown ) );
 }
 
 /**

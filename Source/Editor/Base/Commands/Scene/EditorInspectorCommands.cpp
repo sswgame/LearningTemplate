@@ -119,7 +119,7 @@ namespace sw::editor
                     return false;
                 const shared_ptr<const PrefabAsset> pAsset = prefabCache.loadPrefab( assetRelativePath );
                 string                              newBaseState;
-                const bool                          bNoNewBase = pAsset == nullptr || pAsset->isValid() == false || pAsset->makeBaseState( newBaseState ) == false;
+                const bool                          bNoNewBase = pAsset == nullptr || pAsset->isValid() == false || pAsset->tryMakeBaseState( newBaseState ) == false;
                 if ( bNoNewBase )
                     return false;
                 // 덮어쓴 것은 옛 원형과 비교해 뽑는다. 새 원형과 비교하면 프리팹에서 바뀐 칸이 모두 "인스턴스가 덮어쓴 값" 으로 보여 퍼지지 않는다.
@@ -132,7 +132,7 @@ namespace sw::editor
                     SW_LOG_WARNING_ID( "EditorInspectorCommands.PrefabInstanceCouldNot", "Prefab instance '%#' could not be refreshed: %#", pInstance->getName().c_str(), overrides.error() );
                     return false;
                 }
-                if ( PrefabOverrides::makeInstanceState( newBaseState, overrideXML, pInstance->getName().c_str(), newInstanceState ) == false )
+                if ( PrefabOverrides::tryMakeInstanceState( newBaseState, overrideXML, pInstance->getName().c_str(), newInstanceState ) == false )
                     return false;
                 const ObjectIdentity identity = ObjectStateSerializer::captureIdentity( pInstance );
                 ObjectLoadContext    context{ SerializePurpose::Authoring };
@@ -197,7 +197,7 @@ namespace sw::editor
         }
         const string                        oldFileText{ reinterpret_cast<const utf8*>( oldFileBytes.data() ), oldFileBytes.size() };
         const shared_ptr<const PrefabAsset> pOldPrefab = ( bHadFile && pPrefabCache != nullptr ) ? pPrefabCache->loadPrefab( prefabPath ) : nullptr;
-        if ( pOldPrefab == nullptr || pOldPrefab->makeBaseState( oldBaseState ) == false )
+        if ( pOldPrefab == nullptr || pOldPrefab->tryMakeBaseState( oldBaseState ) == false )
             oldBaseState.clear();
 
         // 프리팹 원본 경로(`.prefab.xml`)가 아니면 쓰지 않는다.
@@ -406,7 +406,7 @@ namespace sw::editor
         for ( const GameObject* pChild : attaches )
         {
             string holder;
-            if ( GameObjectReference::findReferenceTo( sceneManager, editor::getSubsystem<TypeRegistry>(), *pScene, pChild->getObjectID(), holder ) == false )
+            if ( GameObjectReference::tryGetReferenceTo( sceneManager, editor::getSubsystem<TypeRegistry>(), *pScene, pChild->getObjectID(), holder ) == false )
                 continue;
             StringBuilder<constant::buffer::kMax512> reasonBuilder;
             reasonBuilder.appendFormat( "'%#' is referenced by %# - a scene object reference cannot follow an object the prefab respawns; clear the reference first", pChild->getName().c_str(), holder );

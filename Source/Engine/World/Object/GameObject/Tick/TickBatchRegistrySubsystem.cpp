@@ -48,7 +48,7 @@ namespace sw
             _generation.fetch_add( 1, std::memory_order_acq_rel );
     }
 
-    TickTypeDispatch TickBatchRegistrySubsystem::findDispatch( const TypeInfo* pType )
+    TickTypeDispatch TickBatchRegistrySubsystem::findDispatch( const TypeInfo* pType ) const
     {
         TickTypeDispatch      dispatch{};
         ScopedLock<mutex>     lock{ _mutex };

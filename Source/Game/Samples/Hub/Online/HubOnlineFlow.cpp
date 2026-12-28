@@ -684,7 +684,7 @@ namespace sw
         NetConnectCredentials credentials;
         NetSessionParams      params;
         AccountClient::makeConnectCredentials( ticket, credentials );
-        const bool bOpened = netSession.makeTicketClientParams( address, credentials, params ) && netSession.initialize( params );
+        const bool bOpened = netSession.tryMakeTicketClientParams( address, credentials, params ) && netSession.initialize( params );
         if ( bOpened == false )
             SW_LOG_ERROR_ID( "Hub.SessionNotOpened", "[Hub] the session with %# could not be opened (see the messages above)", address.toString() );
         if ( bMatch )

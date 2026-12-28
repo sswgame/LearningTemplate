@@ -41,12 +41,12 @@ namespace sw
 
     AppearanceSocketSetCache::~AppearanceSocketSetCache() = default;
 
-    const SocketSet* AppearanceSocketSetCache::findSocketSet( const hashed_string& path )
+    const SocketSet* AppearanceSocketSetCache::loadSocketSet( const hashed_string& path )
     {
-        return findSharedSocketSet( path ).get();
+        return loadSharedSocketSet( path ).get();
     }
 
-    shared_ptr<const SocketSet> AppearanceSocketSetCache::findSharedSocketSet( const hashed_string& path )
+    shared_ptr<const SocketSet> AppearanceSocketSetCache::loadSharedSocketSet( const hashed_string& path )
     {
         if ( path.empty() )
             return nullptr;
@@ -92,7 +92,7 @@ namespace sw
         if ( bodyPart.has_value() )
         {
             const hashed_string& bodySocketPath = resolved._parts[*bodyPart]._socketSet;
-            const SocketSet*     pBodySockets   = bodySocketPath.empty() ? nullptr : source.findSocketSet( bodySocketPath );
+            const SocketSet*     pBodySockets   = bodySocketPath.empty() ? nullptr : source.loadSocketSet( bodySocketPath );
             if ( pBodySockets != nullptr )
                 bodySockets = *pBodySockets;
             else if ( bodySocketPath.empty() == false )
@@ -110,7 +110,7 @@ namespace sw
             const ResolvedPart& part = resolved._parts[partIndex];
             if ( bodyPart == static_cast<uint32>( partIndex ) || part._socketSet.empty() )
                 continue;
-            const SocketSet* pSockets = source.findSocketSet( part._socketSet );
+            const SocketSet* pSockets = source.loadSocketSet( part._socketSet );
             if ( pSockets == nullptr )
             {
                 bSucceeded = false;
@@ -164,7 +164,7 @@ namespace sw
         const uint32              unitIndex = _table.getSocketUnit( target );
         const CharacterBoneArray& unitBones = unitIndex == kBodyUnit ? bodyBones : _rigidBones;
         float4x4                  socketInUnit;
-        if ( _table.computeUnitTransform( target, unitBones, socketInUnit ) == false )
+        if ( _table.tryComputeUnitTransform( target, unitBones, socketInUnit ) == false )
             return false;
         outInUnit    = socketInUnit;
         outUnitIndex = unitIndex;

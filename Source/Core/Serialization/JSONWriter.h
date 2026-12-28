@@ -17,7 +17,7 @@ namespace sw
     /**
      * @class JSONText
      * @brief `JSONWriter::finish` 가 돌려주는 다 쓴 JSON 글입니다. 쓰기기만 만들 수 있다.
-     * @details JSON 을 받아 서명하거나 보내는 API(`JWTUtil::makeSigned`)가 `string_view` 대신 이것을 받으면 이어 붙인 글이 들어올 자리가 없다.
+     * @details JSON 을 받아 서명하거나 보내는 API(`JWTUtil::tryMakeSigned`)가 `string_view` 대신 이것을 받으면 이어 붙인 글이 들어올 자리가 없다.
      */
     class JSONText
     {

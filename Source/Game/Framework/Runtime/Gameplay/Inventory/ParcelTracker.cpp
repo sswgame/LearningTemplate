@@ -123,7 +123,7 @@ namespace sw
         io.header( kStateFormat );
         io.value( _nextID );
         uint32 parcelCount = static_cast<uint32>( _parcels.size() );
-        io.count( ParcelTrackerInternal::kParcelMinBytes, parcelCount );
+        io.serializeCount( ParcelTrackerInternal::kParcelMinBytes, parcelCount );
         if ( io.isOk() == false )
             return;
         if ( io.isReading() )
@@ -139,7 +139,7 @@ namespace sw
             io.value( parcel._daysWaiting );
             io.flag( parcel._bReturned );
             uint32 pieceCount = static_cast<uint32>( parcel._pieces.size() );
-            io.count( Inventory::kSlotStateMinBytes, pieceCount );
+            io.serializeCount( Inventory::kSlotStateMinBytes, pieceCount );
             const bool bParcelValid = 0 <= parcel._feeDue && 0 < parcel._id && parcel._id < _nextID && 0 <= parcel._daysLeft && 0 <= parcel._daysWaiting && 0 < pieceCount;
             if ( io.validate( bParcelValid ) == false )
                 return;

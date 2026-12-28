@@ -3,7 +3,7 @@
  * @brief 씬의 안개입니다. 높이 · 거리 지수 안개(색, 밀도, 높이 감쇠, 기준 높이, 시작 거리, 최대 불투명도)와 방향광 쪽 산란, 선택으로 라이트 산란을 넣는 볼륨 안개를 정합니다.
  * @details 렌더러는 이 값을 패킷으로 받아 안개 패스(`Fog`, fog.hlsl)가 불투명 · 반투명을 그린 뒤 장면 색에 섞는다(`FogSettings` 머리 주석의 식).
  *          언리얼 ExponentialHeightFog(+ Volumetric Fog), 유니티 HDRP Fog 자리다.
- *          카메라가 물속이면(`WaterBodyComponent::findUnderwaterFog`) 물의 안개 값이 이 컴포넌트의 값을 덮는다 — 균일한 안개이고 안개 컴포넌트가 없는 씬도 물속은 안개가 낀다(`findFog`).
+ *          카메라가 물속이면(`WaterBodyComponent::tryGetUnderwaterFog`) 물의 안개 값이 이 컴포넌트의 값을 덮는다 — 균일한 안개이고 안개 컴포넌트가 없는 씬도 물속은 안개가 낀다(`tryGetFog`).
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
@@ -21,7 +21,7 @@ namespace sw
 
     /**
      * @class FogComponent
-     * @brief 전역 안개 하나입니다. 켜진 것이 둘이면 오류로 쓰지 않습니다(`findFog`, `SkyComponent` 와 같은 규칙). 없으면 안개 패스가 돌지 않습니다(물속만 예외).
+     * @brief 전역 안개 하나입니다. 켜진 것이 둘이면 오류로 쓰지 않습니다(`tryGetFog`, `SkyComponent` 와 같은 규칙). 없으면 안개 패스가 돌지 않습니다(물속만 예외).
      */
     REFLECT( Category = "Environment", DisplayName = "Fog", Tooltip = "Global exponential height fog with optional light-scattering volume", Meta = "Icon=LightGlobal, IconColor=Environment" )
     class SW_API FogComponent : public Component
@@ -51,7 +51,7 @@ namespace sw
          * @brief @p manager 의 안개를 @p outSettings 에 구합니다. @p viewPosition(주 시점의 눈)이 어떤 물의 물속이면 그 물의 안개가 컴포넌트의 값을 덮습니다.
          * @return 안개가 있으면(컴포넌트 또는 물속) true, 없거나 켜진 안개 컴포넌트가 둘 이상이면(씬에 하나 — 오류) false 이고 @p outSettings 는 기본값입니다. 읽기만 합니다.
          */
-        [[nodiscard]] static bool findFog( const GameObjectManager& manager, const float3& viewPosition, FogSettings& outSettings );
+        [[nodiscard]] static bool tryGetFog( const GameObjectManager& manager, const float3& viewPosition, FogSettings& outSettings );
 
     private:
         // 색 둘은 sRGB 로 적어 여기 둔다. `FogSettings` 의 색은 선형이라 `makeSettings` 가 풀어 채운다.

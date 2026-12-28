@@ -100,7 +100,7 @@ namespace sw
                 const string_view header    = body.substr( 0, headerEnd == string_view::npos ? body.size() : headerEnd );
                 // 시트 서술이 있으면 머리말이 첫 칸 이름으로 시작해야 한다(Summary 는 서술이 없어 비지 않았는지만 본다).
                 MemorySheetType sheetType      = MemorySheetType::Tags;
-                const bool      bHeaderMatches = MemorySheetSchema::findType( sheetName, sheetType )
+                const bool      bHeaderMatches = MemorySheetSchema::tryGetType( sheetName, sheetType )
                                                    ? StringUtil::startsWith( header, MemorySheetSchema::find( sheetType )._pColumn[0]._pName )
                                                    : header.empty() == false;
                 const bool      bTagsComplete  = bTagSheet == false || rowCount == kMemoryTagCount;

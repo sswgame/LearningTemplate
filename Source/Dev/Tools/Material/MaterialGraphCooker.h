@@ -31,7 +31,7 @@ namespace sw
         static constexpr string_view kGeneratedMaterialSuffix = ".gen.material";
 
         /** @brief 그래프 @p graphID 의 생성물 자리를 정합니다. 경로에 `/materials/` 칸이 없으면 오류를 남기고 false 입니다. */
-        [[nodiscard]] static bool makeGeneratedPaths( string_view graphID, MaterialGraphCooker& outPaths );
+        [[nodiscard]] static bool tryMakeGeneratedPaths( string_view graphID, MaterialGraphCooker& outPaths );
         /**
          * @brief 이 갱신에서 @p paths 의 셰이더 줄기(폴더 + 줄기)를 @p graphID 몫으로 잡습니다. 다른 그래프가 이미 잡았으면 두 그래프를 오류로 남기고 false 입니다.
          * @details 줄기가 같은 두 그래프는 같은 `<줄기>_<해시>.hlsl` 이름 자리를 써서, 쓸 때마다 서로의 셰이더를 옛 것으로 지우고 서술(GUID)을 옮겨 붙인다.

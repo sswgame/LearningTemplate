@@ -122,8 +122,8 @@ SW_TEST_CASE( PrefabVariantTest, SaveKeepsVariantAndRoundTrips )
     SW_REQUIRE_TRUE( reread.loadFromFile( savedPath ) );
     string before;
     string after;
-    SW_REQUIRE_TRUE( asset.makeBaseState( before ) );
-    SW_REQUIRE_TRUE( reread.makeBaseState( after ) );
+    SW_REQUIRE_TRUE( asset.tryMakeBaseState( before ) );
+    SW_REQUIRE_TRUE( reread.tryMakeBaseState( after ) );
     SW_EXPECT_EQUAL( before, after );
 }
 
@@ -146,8 +146,8 @@ SW_TEST_CASE( PrefabVariantTest, SaveOmitsDefaultValues )
     SW_REQUIRE_TRUE( reread.loadFromFile( savedPath ) );
     string before;
     string after;
-    SW_REQUIRE_TRUE( asset.makeBaseState( before ) );
-    SW_REQUIRE_TRUE( reread.makeBaseState( after ) );
+    SW_REQUIRE_TRUE( asset.tryMakeBaseState( before ) );
+    SW_REQUIRE_TRUE( reread.tryMakeBaseState( after ) );
     SW_EXPECT_EQUAL( before, after );
 }
 
@@ -274,9 +274,9 @@ SW_TEST_CASE( PrefabVariantTest, FieldOriginFollowsTheChain )
     const string baseID  = test::ScopedScratchDomain::makeID( "base.prefab.xml" ).str();
     const string childID = test::ScopedScratchDomain::makeID( "child.prefab.xml" ).str();
     PrefabCache  cache;
-    SW_EXPECT_EQUAL( childID, cache.findFieldOrigin( childID, "#0000000000000001", "_localPosition" ) );
-    SW_EXPECT_EQUAL( baseID, cache.findFieldOrigin( childID, "#0000000000000001", "_localScale" ) );
-    SW_EXPECT_EQUAL( baseID, cache.findFieldOrigin( childID, "", "_bActive" ) );
+    SW_EXPECT_EQUAL( childID, cache.loadFieldOrigin( childID, "#0000000000000001", "_localPosition" ) );
+    SW_EXPECT_EQUAL( baseID, cache.loadFieldOrigin( childID, "#0000000000000001", "_localScale" ) );
+    SW_EXPECT_EQUAL( baseID, cache.loadFieldOrigin( childID, "", "_bActive" ) );
 }
 
 /** @brief [PrefabVariantTest] 변형은 부모의 중첩 인스턴스를 물려받고 자기 노드를 뒤에 더한다 — 저장은 자기 노드만 적는다 */

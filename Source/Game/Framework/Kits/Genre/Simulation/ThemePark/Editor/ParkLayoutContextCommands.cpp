@@ -39,7 +39,7 @@ namespace sw::editor
             }
 
             /** @brief 메뉴 대상의 월드 위치를 구합니다. 오브젝트 메뉴면 누른 오브젝트(없으면 주 선택)의 주 SceneComponent, 뷰포트 메뉴면 바닥 교점입니다. */
-            [[nodiscard]] static bool findTargetPosition( const EditorCommandTarget& target, float3& outPosition )
+            [[nodiscard]] static bool tryGetTargetPosition( const EditorCommandTarget& target, float3& outPosition )
             {
                 if ( target._type == EditorCommandTargetType::GameObject )
                 {
@@ -59,7 +59,7 @@ namespace sw::editor
             static bool isNearestRideEnabled( const EditorCommandTarget& target )
             {
                 float3 position{};
-                return findLoadedPreview() != nullptr && findTargetPosition( target, position );
+                return findLoadedPreview() != nullptr && tryGetTargetPosition( target, position );
             }
 
             /** @brief 대상 위치에서 가장 가까운 놀이기구(바닥 평면 거리)를 로그로 알립니다. */
@@ -67,7 +67,7 @@ namespace sw::editor
             {
                 const ParkLayoutPreviewSubsystem* pPreview = findLoadedPreview();
                 float3                            position{};
-                if ( pPreview == nullptr || findTargetPosition( target, position ) == false )
+                if ( pPreview == nullptr || tryGetTargetPosition( target, position ) == false )
                     return;
 
                 float32      distance{ 0.0f };

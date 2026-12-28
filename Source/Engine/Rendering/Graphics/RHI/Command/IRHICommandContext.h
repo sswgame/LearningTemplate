@@ -328,7 +328,7 @@ namespace sw
         void recordComputeBindings();
 
         /** @brief 장치가 네이티브 bindless 인지입니다. 스트림마다 처음 한 번만 장치에 묻는다. */
-        bool isNativeBindless();
+        bool isNativeBindless() const;
         /** @brief `bindTextureParameter` · `bindComputeTextureParameter` 의 몸통입니다(단계 @p point 만 다르다). */
         RHIShaderTextureRef bindTextureAt( RHIBindPoint point, RHITextureParameter parameter, RHITextureSRVIndex srv, const utf8* pOperation );
 
@@ -347,7 +347,7 @@ namespace sw
         uint8              _bRenderPassNoBackBuffer : 1;
         uint8              _bRenderPassSuspended    : 1; ///< 논리 패스는 닫혔고 네이티브 패스는 열려 있다(`suspendRenderPass`)
         // 텍스처를 걸 때마다 장치의 가상 두 번(`getContextDevice` · `supportsNativeBindlessSampling`)을 부르지 않게 스트림마다 처음 한 번만 묻는다(`resetBindings` 가 지운다).
-        uint8 _bNativeBindlessKnown : 1;
-        uint8 _bNativeBindless      : 1;
+        mutable uint8 _bNativeBindlessKnown : 1;
+        mutable uint8 _bNativeBindless      : 1;
     };
 } // namespace sw

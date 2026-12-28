@@ -143,7 +143,7 @@ namespace sw
         return true;
     }
 
-    bool AudioGraphDef::makeProcessingOrder( vector<uint32>& outNodeIndices ) const
+    bool AudioGraphDef::tryMakeProcessingOrder( vector<uint32>& outNodeIndices ) const
     {
         outNodeIndices.clear();
         for ( const AudioGraphNodeDef& node : _nodes )

@@ -66,13 +66,13 @@ namespace sw
                 io.reference( unit._pDef, [pCatalog]( const hashed_string& defID )
                 { return pCatalog->find( defID ); } );
                 uint32 orderCount = static_cast<uint32>( unit._orders.size() );
-                io.count( kMinOrderStateBytes, orderCount );
+                io.serializeCount( kMinOrderStateBytes, orderCount );
                 for ( uint32 orderIndex = 0; orderIndex < orderCount && io.isOk(); ++orderIndex )
                 {
                     serializeOrder( io, pCatalog, io.isWriting() ? unit._orders[orderIndex] : unit._orders.emplace_back(), outFlowFieldOrders );
                 }
                 uint32 productionCount = static_cast<uint32>( unit._productions.size() );
-                io.count( sizeof( uint32 ), productionCount );
+                io.serializeCount( sizeof( uint32 ), productionCount );
                 if ( io.validate( productionCount <= static_cast<uint32>( settings._productionQueueMax ) ) == false )
                     return;
                 for ( uint32 productionIndex = 0; productionIndex < productionCount; ++productionIndex )
@@ -859,7 +859,7 @@ namespace sw
         return computeEdgeDistance( unit, target ) <= reach;
     }
 
-    RTSUnitID RTSSimulation::findAutoTarget( const RTSUnit& unit, float32 radius )
+    RTSUnitID RTSSimulation::selectAutoTarget( const RTSUnit& unit, float32 radius )
     {
         // 저장되는 걸음 수와 슬롯 번호로 차례를 정해, 이어 읽은 판과 락스텝 상대도 같은 걸음에 찾는다.
         const uint64 intervalSteps = static_cast<uint64>( MathUtil::max( 1.0f, _settings._autoTargetInterval.toSecondsFloat32() / _settings._fixedStep + 0.5f ) );
@@ -1353,7 +1353,7 @@ namespace sw
             return;
         const RTSUnit* pTarget = findUnit( unit._attackTarget );
         if ( pTarget == nullptr || computeEdgeDistance( unit, *pTarget ) > computeRange( unit ) )
-            unit._attackTarget = findAutoTarget( unit, computeRange( unit ) );
+            unit._attackTarget = selectAutoTarget( unit, computeRange( unit ) );
         RTSUnit*   pVictim = findUnitMutable( unit._attackTarget );
         const bool bNoShot = pVictim == nullptr || canAttack( unit, *pVictim ) == false;
         if ( bNoShot || unit._cooldown.isActive() )
@@ -2098,7 +2098,7 @@ namespace sw
             if ( unit._pDef->canAttack() && isPowered( unit ) )
             {
                 if ( findUnit( unit._attackTarget ) == nullptr )
-                    unit._attackTarget = findAutoTarget( unit, computeRange( unit ) );
+                    unit._attackTarget = selectAutoTarget( unit, computeRange( unit ) );
                 updateCombat( unit );
             }
             return;
@@ -2237,7 +2237,7 @@ namespace sw
         if ( unit._orders.empty() )
         {
             if ( bAutoAcquire && findUnit( unit._attackTarget ) == nullptr )
-                unit._attackTarget = findAutoTarget( unit, acquireRadius );
+                unit._attackTarget = selectAutoTarget( unit, acquireRadius );
             return;
         }
         RTSOrder& order = unit._orders.front();
@@ -2251,7 +2251,7 @@ namespace sw
                 if ( bFights )
                 {
                     if ( findUnit( unit._attackTarget ) == nullptr )
-                        unit._attackTarget = findAutoTarget( unit, acquireRadius );
+                        unit._attackTarget = selectAutoTarget( unit, acquireRadius );
                     if ( unit._attackTarget.isValid() )
                     {
                         unit._bOrderStarted = SW_FALSE; // 싸운 뒤에는 경로를 다시 구한다
@@ -2303,7 +2303,7 @@ namespace sw
                 if ( unit._pDef->canAttack() == false || unit._stance == RTSStance::Passive )
                     return;
                 if ( pTarget == nullptr || computeEdgeDistance( unit, *pTarget ) > computeRange( unit ) )
-                    unit._attackTarget = findAutoTarget( unit, computeRange( unit ) );
+                    unit._attackTarget = selectAutoTarget( unit, computeRange( unit ) );
                 return;
             }
             case RTSOrderType::Enter:
@@ -2524,7 +2524,7 @@ namespace sw
         }
 
         uint32 unitCount = static_cast<uint32>( _units.size() );
-        io.count( Internal::kMinUnitStateBytes, unitCount );
+        io.serializeCount( Internal::kMinUnitStateBytes, unitCount );
         if ( io.isOk() == false )
             return;
         PagedArray<RTSUnit, PagedArraySequence> restoredUnit;
@@ -2559,7 +2559,7 @@ namespace sw
             io.validate( slot < unitCount );
         } );
         uint32 playerCount = static_cast<uint32>( _players.size() );
-        io.count( Internal::kMinPlayerStateBytes, playerCount );
+        io.serializeCount( Internal::kMinPlayerStateBytes, playerCount );
         // 지갑은 플레이어를 추가한 쪽이 빌려 준 것이라 싣지 않는다. 같은 수의 플레이어를 먼저 추가한 월드에만 읽어야 한다.
         if ( io.validate( playerCount == _players.size() ) == false )
             return;

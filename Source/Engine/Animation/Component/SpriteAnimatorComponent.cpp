@@ -39,7 +39,7 @@ namespace sw
     bool SpriteAnimatorLODClient::tryGetAnimationLODBounds( float3& outCenter, float32& outRadius ) const
     {
         const SpriteComponent* pSprite = _owner.findSprite();
-        return pSprite != nullptr && pSprite->getWorldBounds( outCenter, outRadius );
+        return pSprite != nullptr && pSprite->tryGetWorldBounds( outCenter, outRadius );
     }
 
     bool SpriteAnimatorLODClient::isRendered() const
@@ -417,7 +417,7 @@ namespace sw
         SpriteClipAnimation range{};
         if ( pClip != nullptr )
         {
-            if ( pClip->findFrameRange( animationName, range ) )
+            if ( pClip->tryGetFrameRange( animationName, range ) )
             {
                 _firstClipFrame = range._firstFrame;
                 _totalFrames    = MathUtil::max( range._frameCount, 1 );
@@ -467,7 +467,7 @@ namespace sw
         }
 
         SpriteClipKey key{};
-        if ( pClip->sampleTransformKey( computeClipTime(), key ) == false )
+        if ( pClip->trySampleTransformKey( computeClipTime(), key ) == false )
             return;
         const float3 localPosition = pSprite->getLocalPosition();
         float3       localRotation = pSprite->getLocalRotation();

@@ -73,7 +73,7 @@ namespace sw
                 vector<hashed_string> names( nameSet.begin(), nameSet.end() );
                 VectorUtil::sort( names, HashedStringLexicalLess{} );
                 uint32 nameCount = static_cast<uint32>( names.size() );
-                io.count( 4, nameCount );
+                io.serializeCount( 4, nameCount );
                 if ( io.isOk() == false )
                     return;
                 if ( io.isReading() )
@@ -100,7 +100,7 @@ namespace sw
                 VectorUtil::sort( names, HashedStringLexicalLess{} );
                 uint32 nameCount = static_cast<uint32>( names.size() );
                 // 이름(4) + 수(4)
-                io.count( 8, nameCount );
+                io.serializeCount( 8, nameCount );
                 if ( io.isOk() == false )
                     return;
                 if ( io.isReading() )
@@ -501,7 +501,7 @@ namespace sw
     void SurvivalHorrorSession::serializeSequenceStates( StateIO& io )
     {
         uint32 sequenceCount = static_cast<uint32>( _sequences.size() );
-        io.count( SurvivalHorrorSessionInternal::kSequenceStateMinBytes, sequenceCount );
+        io.serializeCount( SurvivalHorrorSessionInternal::kSequenceStateMinBytes, sequenceCount );
         if ( io.isOk() == false )
             return;
         vector<uint8> reads;

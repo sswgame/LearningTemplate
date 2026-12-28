@@ -61,7 +61,7 @@ namespace sw
                 for ( const AbsolutePath& sourceFile : sourceFiles )
                 {
                     string relative;
-                    if ( FileUtil::makeRelativePath( sourceDir, sourceFile, relative ) == false )
+                    if ( FileUtil::tryMakeRelativePath( sourceDir, sourceFile, relative ) == false )
                         continue; // 복사가 그 파일에서 오류로 멈춘다
                     const string              sourceID = PathUtil::joinPath( folder._sourceID, PathUtil::normalizeSeparators( relative ) );
                     const optional<AssetGUID> guid     = rules.readIdentity( sourceFile, sourceID );
@@ -223,7 +223,7 @@ namespace sw
         for ( const AbsolutePath& sourceFile : sourceFiles )
         {
             string relative;
-            if ( FileUtil::makeRelativePath( sourceDir, sourceFile, relative ) == false )
+            if ( FileUtil::tryMakeRelativePath( sourceDir, sourceFile, relative ) == false )
                 return unexpected( Error{ ErrorType::ExternalFailure, "could not place a source file under the scratch source folder", sourceFile.str() } );
             const AbsolutePath targetFile = scratchDir.join( relative );
             vector<uint8>      bytes;

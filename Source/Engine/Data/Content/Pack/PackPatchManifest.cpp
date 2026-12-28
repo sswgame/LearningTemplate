@@ -80,7 +80,7 @@ namespace sw
         return PathUtil::normalizePath( path );
     }
 
-    bool PackDelta::compute( const vector<PackContentEntry>& bases, const vector<PackContentEntry>& targets, PackDelta& outDelta )
+    bool PackDelta::tryCompute( const vector<PackContentEntry>& bases, const vector<PackContentEntry>& targets, PackDelta& outDelta )
     {
         outDelta = PackDelta{};
         unordered_map<PathKey, uint64> baseMap;
