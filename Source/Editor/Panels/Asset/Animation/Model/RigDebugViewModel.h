@@ -40,9 +40,9 @@ namespace sw::editor
     {
         string         _name{};
         string         _typeName{};
-        string         _bones{};           ///< 쓰는 본을 "첫 본 (+n)" 으로 줄인 글
+        string         _bonesText{};       ///< 쓰는 본을 "첫 본 (+n)" 으로 줄인 글
         string         _weightSlot{};      ///< 가중치 슬롯 이름(없으면 빈 글)
-        vector<uint32> _boneList{};        ///< 쓰는 본 번호
+        vector<uint32> _boneIndices{};     ///< 쓰는 본 번호
         float32        _weight{ 0.0f };    ///< 노드 가중치
         float32        _effective{ 0.0f }; ///< 커브 · 슬롯 · LOD 를 모두 곱한 이번 프레임 값
         uint8          _bEnabled{ SW_FALSE };

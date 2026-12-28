@@ -135,9 +135,9 @@ namespace sw::editor
     bool RigDebugPanel::tryGetSelectedNodeBone( uint32& outBone ) const
     {
         const bool bNoNode = _viewState._selectedNode.has_value() == false || *_viewState._selectedNode >= _viewState._nodes.size();
-        if ( bNoNode || _viewState._nodes[*_viewState._selectedNode]._bones.empty() )
+        if ( bNoNode || _viewState._nodes[*_viewState._selectedNode]._boneIndices.empty() )
             return false;
-        outBone = _viewState._nodes[*_viewState._selectedNode]._bones[0];
+        outBone = _viewState._nodes[*_viewState._selectedNode]._boneIndices[0];
         return true;
     }
 
@@ -162,7 +162,7 @@ namespace sw::editor
             ImGui::TextUnformatted( node._typeName.c_str() );
 
             ImGui::TableNextColumn();
-            ImGui::TextUnformatted( node._bones.c_str() );
+            ImGui::TextUnformatted( node._bonesText.c_str() );
 
             // 가중치 · 켜짐은 실행 중인 인스턴스의 값이다 — 플레이 밖(창이 리그 파일을 묶어 본 줄)에서는 고칠 인스턴스가 없어 막는다.
             const ScopedEditorChrome liveScope = EditorChrome::beginDisabled( _viewState._bLive == SW_FALSE );

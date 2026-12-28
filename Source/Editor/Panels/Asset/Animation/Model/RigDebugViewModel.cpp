@@ -316,11 +316,11 @@ namespace sw::editor
         {
             const RigNode&   node = instance.getNode( nodeIndex );
             RigDebugNodeRow& row  = outState._nodes[nodeIndex];
-            row._boneList.clear();
-            node.collectWrittenBones( row._boneList );
+            row._boneIndices.clear();
+            node.collectWrittenBones( row._boneIndices );
             row._name       = node.getName().empty() ? "(unnamed)" : node.getName().c_str();
             row._typeName   = node.getTypeName().c_str();
-            row._bones      = pUnit != nullptr ? Internal::describeBones( pUnit->getSkeleton(), row._boneList ) : string{ "?" };
+            row._bonesText  = pUnit != nullptr ? Internal::describeBones( pUnit->getSkeleton(), row._boneIndices ) : string{ "?" };
             row._weightSlot = node.getWeightSlot().empty() ? "" : node.getWeightSlot().c_str();
             row._weight     = node.getWeight();
             // 커브 · 슬롯 · LOD 를 모두 곱한 이번 프레임 값 — 시퀀서 리그 슬롯 트랙이 움직이는 것이 여기 보인다. 플레이 밖의 편집용 인스턴스는 평가하지 않으니 파일 값 그대로다.
