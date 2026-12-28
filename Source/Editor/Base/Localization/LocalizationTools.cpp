@@ -51,10 +51,7 @@ namespace sw
              */
             static DiskPath resolveAbsolutePath( string_view path )
             {
-                if ( AbsolutePath::isStrictAbsolute( path ) )
-                    return FileUtil::toDiskPath( PathUtil::normalizeSeparators( path ) );
-                const optional<DiskPath> diskPath = editor::getSubsystem<AssetPaths>().findLooseFile( path );
-                return diskPath.has_value() ? *diskPath : DiskPath{};
+                return editor::EditorPaths::resolveReadPath( path ).value_or( DiskPath{} );
             }
 
             /** @brief @p folder 아래(하위 폴더 포함)의 프로젝트 파일을 이름 차례로 @p inoutProjectPaths 뒤에 더합니다. 이미 있는 것과 없는 폴더는 건너뛴다. */

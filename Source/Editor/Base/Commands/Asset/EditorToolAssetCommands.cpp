@@ -22,7 +22,6 @@
 #include "Engine/Animation/Graph/AnimationGraphAsset.h"
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Content/AssetIO.h"
-#include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/Gameplay/Dialogue/DialogueGraphAsset.h"
 #include "Engine/Gameplay/Sequencer/SequenceAsset.h"
@@ -82,19 +81,13 @@ namespace sw::editor
                 Write,
             };
 
-            /**
-             * @brief 도구 문서 경로를 디스크 경로로 풉니다 - 절대 경로면 그대로, 아니면 에셋 id 다(읽기는 `findLooseFile` - 없으면 빈 글, 쓰기는 `toDiskPath`).
-             * @details 절대 경로가 아니면 에셋 id 로 해석한다. 읽기는 존재하는 파일을 찾고, 쓰기는 아직 없는 새 문서의 저장 위치도 계산한다.
-             */
+            /** @brief 도구 문서 경로(절대 경로 또는 에셋 id)를 디스크 경로로 풉니다. 비었거나 못 풀면 빈 경로입니다. */
             static DiskPath resolveToolDocumentPath( string_view path, const DocumentUse use )
             {
                 if ( path.empty() )
                     return {};
-                if ( AbsolutePath::isStrictAbsolute( path ) )
-                    return FileUtil::toDiskPath( PathUtil::normalizeSeparators( path ) );
-                const AssetPaths&        paths    = editor::getSubsystem<AssetPaths>();
-                const optional<DiskPath> diskPath = use == DocumentUse::Read ? paths.findLooseFile( path ) : paths.toDiskPath( path );
-                return diskPath.has_value() ? *diskPath : DiskPath{};
+                const optional<DiskPath> diskPath = use == DocumentUse::Read ? EditorPaths::resolveReadPath( path ) : EditorPaths::resolveWritePath( path );
+                return diskPath.value_or( DiskPath{} );
             }
 
             /**

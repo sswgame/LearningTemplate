@@ -198,6 +198,8 @@ SW_TEST_CASE( AssetIndexTest, ReferenceTextReadsAndWritesOneWay )
     SW_EXPECT_TRUE( empty->_path.empty() && empty->_guid.has_value() == false );
     SW_EXPECT_EQUAL( string( "guid:0000000000000000000000000000f00d" ), AssetIndex::makeReferenceText( byPath->_path, byPath->_guid ) );
     SW_EXPECT_EQUAL( string( "game/hub" ), AssetIndex::makeReferenceText( unindexed->_path, unindexed->_guid ) );
+    SW_EXPECT_EQUAL( string( "engine/shaders/surface/toon.hlsl" ), AssetIndex::toCurrentPath( "guid:0000000000000000000000000000f00d" ) );
+    SW_EXPECT_EQUAL( string( "guid:0000000000000000000000000000dead" ), AssetIndex::toCurrentPath( "guid:0000000000000000000000000000dead" ) ); // 풀 수 없으면 글 그대로
 }
 
 /**

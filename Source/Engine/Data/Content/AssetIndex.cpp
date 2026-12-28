@@ -302,6 +302,12 @@ namespace sw
         return target;
     }
 
+    string AssetIndex::toCurrentPath( string_view text )
+    {
+        expected<AssetReferenceTarget> target = readReferenceText( text );
+        return target.has_value() ? std::move( target->_path ) : string{ text };
+    }
+
     string_view AssetIndex::takeReferenceToken( string_view text )
     {
         size_t end = kReferencePrefix.size();
@@ -346,8 +352,7 @@ namespace sw
     {
         if ( isReferenceText( path ) == false )
             return PathUtil::normalizePath( path ).str();
-        const expected<AssetReferenceTarget> target = readReferenceText( path );
-        return PathUtil::normalizePath( target.has_value() ? string_view{ target->_path } : path ).str(); // 풀리지 않는 글은 그 글의 칸이다 — 읽기가 "없음" 을 낸다
+        return PathUtil::normalizePath( toCurrentPath( path ) ).str(); // 풀리지 않는 글은 그 글의 칸이다 — 읽기가 "없음" 을 낸다
     }
 
     // GUID ↔ 에셋 id 색인 — 에셋 매니저가 마운트 때 채우고(`AssetManager::mountContent`) 참조 읽기(`AssetRefBase`)가 묻는다.

@@ -311,10 +311,8 @@ namespace sw::editor
 
             if ( isAssetReferenceType( prop._typeName ) )
             {
-                row._type                                      = CatalogFieldType::Asset;
-                const expected<AssetReferenceTarget> reference = AssetIndex::readReferenceText( row._text );
-                if ( reference.has_value() )
-                    row._text = reference->_path;
+                row._type = CatalogFieldType::Asset;
+                row._text = AssetIndex::toCurrentPath( row._text );
             }
             else if ( valueType._pEnum != nullptr )
             {

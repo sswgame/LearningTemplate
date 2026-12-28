@@ -103,6 +103,13 @@ namespace sw::editor
         return editor::getSubsystem<AssetPaths>();
     }
 
+    optional<DiskPath> EditorPaths::resolveReadPath( string_view pathOrAssetID )
+    {
+        if ( AbsolutePath::isStrictAbsolute( pathOrAssetID ) )
+            return FileUtil::toDiskPath( pathOrAssetID );
+        return getAssetPaths().findLooseFile( pathOrAssetID );
+    }
+
     optional<DiskPath> EditorPaths::resolveWritePath( string_view pathOrAssetID )
     {
         if ( AbsolutePath::isStrictAbsolute( pathOrAssetID ) )

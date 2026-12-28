@@ -116,6 +116,11 @@ namespace sw
          */
         [[nodiscard]] static expected<AssetReferenceTarget> readReferenceText( string_view text );
         /**
+         * @brief 참조 글 · 경로 글 @p text 가 지금 가리키는 경로입니다. 풀 수 없으면 글 그대로다.
+         * @details 화면에 보이기 · 캐시 키 · 상속 대상처럼 풀리지 않아도 이어 가는 곳이 쓴다. 실패 까닭이 필요하면 `readReferenceText` 다.
+         */
+        [[nodiscard]] static string toCurrentPath( string_view text );
+        /**
          * @brief @p text 머리의 참조 토큰 — `guid:` 와 그 뒤에 이어지는 에셋 id 글자 전부입니다. @p text 는 `guid:` 로 시작해야 합니다.
          * @details 글 안에서 참조를 찾는 쪽은 32 자만 잘라 읽지 않고 이 토큰을 읽는다. 33 자 글의 앞 32 자를 참조로 받았다.
          */

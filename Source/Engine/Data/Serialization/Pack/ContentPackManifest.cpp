@@ -48,7 +48,7 @@ namespace sw
             /** @brief 팩 @p packRoot 의 줄 @p entry 의 에셋 id 입니다. GUID 는 에셋 색인으로 푼다. */
             static expected<string> resolveEntry( string_view packRoot, const ContentPackEntry& entry )
             {
-                return ContentPackManifest::makeEntryID( packRoot, entry, entry._guid.has_value() ? AssetIndex::resolve( *entry._guid ) : nullopt );
+                return ContentPackManifest::makeEntryID( packRoot, entry, entry._guid.and_then( AssetIndex::resolve ) );
             }
         };
 

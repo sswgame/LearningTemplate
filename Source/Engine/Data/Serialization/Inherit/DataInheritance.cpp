@@ -787,14 +787,11 @@ namespace sw
     {
         if ( AssetIndex::isReferenceText( baseText ) == false )
             return string{ baseText };
-        const size_t              separator = baseText.find( DataCatalogInheritance::kFileSeparator );
-        const optional<AssetGUID> guid      = AssetIndex::parseReferenceText( baseText.substr( 0, separator ) );
-        optional<string>          path      = guid.and_then( AssetIndex::resolve );
-        if ( path.has_value() == false )
-            return string{ baseText };
+        const size_t separator = baseText.find( DataCatalogInheritance::kFileSeparator );
+        string       path      = AssetIndex::toCurrentPath( baseText.substr( 0, separator ) ); // 풀리지 않으면 글 그대로다
         if ( separator != string_view::npos )
-            path->append( baseText.substr( separator ) );
-        return std::move( *path );
+            path.append( baseText.substr( separator ) );
+        return path;
     }
 
     string DataInheritance::makeBaseText( string_view baseID )

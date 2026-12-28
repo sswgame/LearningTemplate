@@ -4,7 +4,6 @@
 #include "Editor/Shell/GUI/Panel/EditorDocumentPanel.h"
 
 #include "Core/Base/Constants.h"
-#include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/FormatString.h"
 #include "Core/String/StringBuilder.h"
@@ -14,6 +13,7 @@
 #include "Editor/Base/Commands/Asset/EditorDocumentAutosaveWriteJob.h"
 #include "Editor/Base/Commands/Scene/EditorAutosaveCommands.h"
 #include "Editor/Base/Config/EditorIconGlyphTable.h"
+#include "Editor/Base/Config/EditorPaths.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Base/Workspace/HotReload/AssetHotReloadSubsystem.h"
@@ -288,12 +288,7 @@ namespace sw::editor
     {
         if ( path.empty() )
             return;
-        if ( AbsolutePath::isStrictAbsolute( path ) )
-        {
-            outPaths.push_back( FileUtil::toDiskPath( path ) );
-            return;
-        }
-        const optional<DiskPath> diskPath = editor::getSubsystem<AssetPaths>().toDiskPath( path );
+        const optional<DiskPath> diskPath = EditorPaths::resolveWritePath( path );
         if ( diskPath.has_value() )
             outPaths.push_back( *diskPath );
     }

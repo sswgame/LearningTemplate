@@ -272,11 +272,11 @@ SW_TEST_CASE( EditorAssetIndexTest, ScratchCopiesAreReferenceDomains )
     SW_EXPECT_TRUE( links[1]._bInlined );
 }
 
-/** @brief [EditorAssetIndexTest] 32 자보다 긴 `guid:` 글은 참조가 아니다 — 앞 32 자만 참조로 세지 않는다 */
+/** @brief [EditorAssetIndexTest] 32 자보다 긴 `guid:` 글과 머리를 대문자로 쓴 글은 참조가 아니다(엔진의 `parseReferenceText` 와 같은 판정) — 앞 32 자만 참조로 세지 않는다 */
 SW_TEST_CASE( EditorAssetIndexTest, OverlongGUIDTextIsNotAReference )
 {
     vector<EditorAssetLink> links;
-    EditorAssetIndex::extractLinks( "<A _a=\"guid:0000000000000000000000000000f00e0\" _b=\"guid:0000000000000000000000000000f00e\"/>", links );
+    EditorAssetIndex::extractLinks( "<A _a=\"guid:0000000000000000000000000000f00e0\" _b=\"guid:0000000000000000000000000000f00e\" _c=\"GUID:0000000000000000000000000000f00e\"/>", links );
     SW_REQUIRE_EQUAL( size_t{ 1 }, links.size() );
     SW_EXPECT_EQUAL( string( "guid:0000000000000000000000000000f00e" ), links[0]._target );
 }

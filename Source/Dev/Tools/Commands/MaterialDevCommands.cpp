@@ -56,10 +56,8 @@ namespace sw
                 for ( size_t foundIndex = 0; foundIndex < foundList.size(); ++foundIndex )
                 {
                     // GUID 참조는 지금 경로로 적는다(색인에 없으면 참조 글 그대로).
-                    const optional<AssetGUID> guid = AssetIndex::parseReferenceText( foundList[foundIndex] );
-                    const optional<string>    path = guid.and_then( AssetIndex::resolve );
-                    const string_view         name = path.has_value() ? string_view{ *path } : string_view{ foundList[foundIndex] };
-                    bExpectedFound                 = bExpectedFound || name == *expectedPath;
+                    const string name = AssetIndex::toCurrentPath( foundList[foundIndex] );
+                    bExpectedFound    = bExpectedFound || name == *expectedPath;
                     if ( foundIndex < kMaxListedMaterial )
                         reply.appendFormat( " %#", name );
                 }
