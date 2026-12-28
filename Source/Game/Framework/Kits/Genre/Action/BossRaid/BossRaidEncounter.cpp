@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Genre/Action/BossRaid/BossRaidEncounter.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Game/Framework/Kits/Genre/Action/BossRaid/BossRaidBuild.h"
@@ -37,6 +38,111 @@ namespace sw
             static float2 clampToRadius( const float2& point, float32 radius ) { return point.clampedToLength( radius ); }
         };
     } // namespace
+
+    struct BossRaidEncounter::GimmickOps
+    {
+        struct Row
+        {
+            void ( *_start )( BossRaidEncounter& self );
+            /** @brief 봇의 이동 목표입니다. 기믹이 자리를 정하지 않으면 @p goal 그대로입니다. */
+            float2 ( *_chooseGoal )( const BossRaidEncounter& self, const BossRaidMember& member, bool bLeader, const float2& goal );
+            /** @brief 시간이 다 되기 전의 판정입니다. 아직 모르면 비었습니다. */
+            optional<bool> ( *_computeEarlyResult )( BossRaidEncounter& self );
+            /** @brief 제한 시간이 끝났을 때 통과했는지입니다. */
+            bool ( *_isPassedAtTimeout )( const BossRaidEncounter& self, const BossRaidMechanicDef& gimmick );
+        };
+
+        static void startPosition( BossRaidEncounter& self ) { self._safeSpot = computePillarPosition( self._random.nextInt( 0, kPillarCount - 1 ) ); }
+        static void startColor( BossRaidEncounter& self )
+        {
+            for ( BossRaidMember& member : self._members )
+            {
+                member._color = self._random.nextInt( 0, kColorCount - 1 );
+            }
+        }
+        static void startOrder( BossRaidEncounter& self )
+        {
+            vector<int32> pillars{ 0, 1, 2, 3 };
+            for ( int32 step = 0; step < kOrderLength; ++step )
+            {
+                const int32 pick = self._random.nextInt( 0, static_cast<int32>( pillars.size() ) - 1 );
+                self._orders.push_back( pillars[static_cast<size_t>( pick )] );
+                pillars.erase( pillars.begin() + pick );
+            }
+            // 열릴 때 밟고 있던 기둥은 밟은 것으로 치지 않는다(첫 차례 기둥이면 바로 인정한다)
+            const int32 current = self.findPillar( self._members.front()._position );
+            self._lastPillar    = current == self._orders.front() ? kNoIndex : current;
+        }
+        static void startNothing( BossRaidEncounter& ) {}
+
+        static float2 chooseSafeSpot( const BossRaidEncounter& self, const BossRaidMember&, bool, const float2& ) { return self._safeSpot; }
+        static float2 chooseColorPillar( const BossRaidEncounter&, const BossRaidMember& member, bool, const float2& ) { return computePillarPosition( member._color ); }
+        static float2 chooseNextPillar( const BossRaidEncounter& self, const BossRaidMember& member, bool bLeader, const float2& )
+        {
+            const bool bStep = bLeader && self._orderStep < static_cast<int32>( self._orders.size() );
+            return bStep ? computePillarPosition( self._orders[static_cast<size_t>( self._orderStep )] ) : member._position;
+        }
+        static float2 keepGoal( const BossRaidEncounter&, const BossRaidMember&, bool, const float2& goal ) { return goal; }
+
+        static optional<bool> computeNoResult( BossRaidEncounter& ) { return nullopt; }
+        static optional<bool> computeOrderResult( BossRaidEncounter& self )
+        {
+            if ( self._members.front()._health.isAlive() == false )
+                return nullopt;
+            const int32 pillar  = self.findPillar( self._members.front()._position );
+            const bool  bStepOn = pillar != self._lastPillar && pillar >= 0;
+            self._lastPillar    = pillar;
+            if ( bStepOn == false )
+                return nullopt;
+            if ( pillar != self._orders[static_cast<size_t>( self._orderStep )] )
+                return false;
+            ++self._orderStep;
+            if ( self._orderStep == static_cast<int32>( self._orders.size() ) )
+                return true;
+            return nullopt;
+        }
+        static optional<bool> computePoiseResult( BossRaidEncounter& self )
+        {
+            if ( self._bossHealth.isPoiseBroken() )
+                return true;
+            return nullopt;
+        }
+
+        /** @brief 살아 있는 대원이 모두 @p computeSpot 이 정한 제 자리 안에 있으면 true 입니다. */
+        template <typename TFunction>
+        static bool isEveryoneOnSpot( const BossRaidEncounter& self, const BossRaidMechanicDef& gimmick, TFunction&& computeSpot )
+        {
+            bool bPassed = true;
+            for ( const BossRaidMember& member : self._members )
+            {
+                if ( member._health.isAlive() )
+                    bPassed = bPassed && float2::getDistance( member._position, computeSpot( member ) ) <= gimmick._radius;
+            }
+            return bPassed;
+        }
+        static bool isEveryoneSafe( const BossRaidEncounter& self, const BossRaidMechanicDef& gimmick )
+        {
+            return isEveryoneOnSpot( self, gimmick, [&self]( const BossRaidMember& )
+            { return self._safeSpot; } );
+        }
+        static bool isEveryoneOnColor( const BossRaidEncounter& self, const BossRaidMechanicDef& gimmick )
+        {
+            return isEveryoneOnSpot( self, gimmick, []( const BossRaidMember& member )
+            { return computePillarPosition( member._color ); } );
+        }
+        static bool isNeverPassed( const BossRaidEncounter&, const BossRaidMechanicDef& ) { return false; }
+
+        static const Row& find( BossRaidMechanicType type )
+        {
+            static constexpr EnumArray<BossRaidMechanicType, Row> kRows = EnumArray<BossRaidMechanicType, Row>::makeKeyed( {
+                {BossRaidMechanicType::Position,    { &startPosition, &chooseSafeSpot, &computeNoResult, &isEveryoneSafe }},
+                {   BossRaidMechanicType::Order,   { &startOrder, &chooseNextPillar, &computeOrderResult, &isNeverPassed }},
+                {   BossRaidMechanicType::Color, { &startColor, &chooseColorPillar, &computeNoResult, &isEveryoneOnColor }},
+                { BossRaidMechanicType::Stagger,         { &startNothing, &keepGoal, &computePoiseResult, &isNeverPassed }},
+            } );
+            return kRows[type];
+        }
+    };
 
     float2 BossRaidEncounter::computePillarPosition( int32 index )
     {
@@ -377,31 +483,7 @@ namespace sw
         }
 
         if ( pGimmick != nullptr )
-        {
-            switch ( pGimmick->_type )
-            {
-                case BossRaidMechanicType::Position:
-                {
-                    goal = _safeSpot;
-                    break;
-                }
-                case BossRaidMechanicType::Color:
-                {
-                    goal = computePillarPosition( member._color );
-                    break;
-                }
-                case BossRaidMechanicType::Order:
-                {
-                    const bool bStep = bLeader && _orderStep < static_cast<int32>( _orders.size() );
-                    goal             = bStep ? computePillarPosition( _orders[static_cast<size_t>( _orderStep )] ) : member._position;
-                    break;
-                }
-                case BossRaidMechanicType::Stagger:
-                {
-                    break;
-                }
-            }
-        }
+            goal = GimmickOps::find( pGimmick->_type )._chooseGoal( *this, member, bLeader, goal );
         command._move      = ( goal - member._position ).normalizedOr( float2::Zero, Internal::kArriveDistance );
         command._bIdentity = member._identity.isReady( classDef._identity );
         if ( bLeader )
@@ -733,82 +815,22 @@ namespace sw
         _orders.clear();
         _orderStep = 0;
 
-        switch ( gimmick._type )
-        {
-            case BossRaidMechanicType::Position:
-            {
-                _safeSpot = computePillarPosition( _random.nextInt( 0, kPillarCount - 1 ) );
-                break;
-            }
-            case BossRaidMechanicType::Color:
-            {
-                for ( BossRaidMember& member : _members )
-                {
-                    member._color = _random.nextInt( 0, kColorCount - 1 );
-                }
-                break;
-            }
-            case BossRaidMechanicType::Order:
-            {
-                vector<int32> pillars{ 0, 1, 2, 3 };
-                for ( int32 step = 0; step < kOrderLength; ++step )
-                {
-                    const int32 pick = _random.nextInt( 0, static_cast<int32>( pillars.size() ) - 1 );
-                    _orders.push_back( pillars[static_cast<size_t>( pick )] );
-                    pillars.erase( pillars.begin() + pick );
-                }
-                // 열릴 때 밟고 있던 기둥은 밟은 것으로 치지 않는다(첫 차례 기둥이면 바로 인정한다)
-                const int32 current = findPillar( _members.front()._position );
-                _lastPillar         = current == _orders.front() ? kNoIndex : current;
-                break;
-            }
-            case BossRaidMechanicType::Stagger:
-            {
-                break;
-            }
-        }
+        GimmickOps::find( gimmick._type )._start( *this );
     }
 
     void BossRaidEncounter::updateGimmick( float32 deltaTime )
     {
         const BossRaidMechanicDef& gimmick = *findGimmick();
-        if ( gimmick._type == BossRaidMechanicType::Stagger && _bossHealth.isPoiseBroken() )
+        const GimmickOps::Row&     ops     = GimmickOps::find( gimmick._type );
+        const optional<bool>       early   = ops._computeEarlyResult( *this );
+        if ( early.has_value() )
         {
-            finishGimmick( true );
+            finishGimmick( *early );
             return;
-        }
-        if ( gimmick._type == BossRaidMechanicType::Order && _members.front()._health.isAlive() )
-        {
-            const int32 pillar  = findPillar( _members.front()._position );
-            const bool  bStepOn = pillar != _lastPillar && pillar >= 0;
-            _lastPillar         = pillar;
-            if ( bStepOn )
-            {
-                if ( pillar != _orders[static_cast<size_t>( _orderStep )] )
-                {
-                    finishGimmick( false );
-                    return;
-                }
-                ++_orderStep;
-                if ( _orderStep == static_cast<int32>( _orders.size() ) )
-                {
-                    finishGimmick( true );
-                    return;
-                }
-            }
         }
         if ( _gimmickTimer.update( GameSeconds{ deltaTime } ) == false )
             return;
-
-        bool bPassed = gimmick._type == BossRaidMechanicType::Position || gimmick._type == BossRaidMechanicType::Color;
-        for ( const BossRaidMember& member : _members )
-        {
-            if ( member._health.isAlive() == false )
-                continue;
-            const float2 spot = gimmick._type == BossRaidMechanicType::Color ? computePillarPosition( member._color ) : _safeSpot;
-            bPassed           = bPassed && float2::getDistance( member._position, spot ) <= gimmick._radius;
-        }
-        finishGimmick( bPassed );
+        finishGimmick( ops._isPassedAtTimeout( *this, gimmick ) );
     }
 
     void BossRaidEncounter::finishGimmick( bool bPassed )

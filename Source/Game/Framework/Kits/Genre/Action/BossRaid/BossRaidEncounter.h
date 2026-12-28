@@ -231,6 +231,9 @@ namespace sw
         [[nodiscard]] bool openGimmick( const hashed_string& gimmickID );
 
     private:
+        /** @brief 기믹 종류마다의 열기 · 봇의 목표 · 판정입니다(.cpp 의 줄 표). 종류를 더할 때는 `BossRaidMechanicType` 의 열거 줄과 그 표의 줄 하나를 더합니다(HUD 문구는 뷰가 적는다). */
+        struct GimmickOps;
+
         void            damageMember( BossRaidMember& member, float32 damage );
         void            updateMembers( float32 deltaTime, const BossRaidCommand& command, bool bAutoPlay );
         BossRaidCommand makeBotCommand( int32 index ) const;

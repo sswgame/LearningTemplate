@@ -344,6 +344,10 @@ namespace sw
                     gimmick = SW_LOCKEYREF( "BossRaid", "GimmickStagger" );
                     break;
                 }
+                case BossRaidMechanicType::Count:
+                {
+                    break;
+                }
             }
             prompt = SW_LOCALIZED_MESSAGE( "BossRaid", "GimmickTimed" ).addKey( "prompt", gimmick ).addInteger( "seconds", static_cast<int32>( encounter.getGimmickRemaining() ) + 1 ).str();
         }
