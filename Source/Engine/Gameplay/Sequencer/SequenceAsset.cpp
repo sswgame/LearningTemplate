@@ -361,13 +361,13 @@ namespace sw
                 }
                 case SequenceItemFieldIssue::UnknownType:
                 {
-                    context.addError( "SequenceAsset.SequenceItemNoItem", "item '%#' has no item kind", item._name );
+                    context.addError( "SequenceAsset.SequenceItemNoItem", "item '%#' has no item type", item._name );
                     break;
                 }
                 case SequenceItemFieldIssue::MissingField:
                 case SequenceItemFieldIssue::FieldNotAllowed:
                 {
-                    context.addError( "SequenceAsset.SequenceItemField", "item '%#' - %# is %# for its kind", item._name, SequenceTrackItem::getFieldPropertyName( field ), issue == SequenceItemFieldIssue::MissingField ? "required" : "not allowed" );
+                    context.addError( "SequenceAsset.SequenceItemField", "item '%#' - %# is %# for its type", item._name, SequenceTrackItem::getFieldPropertyName( field ), issue == SequenceItemFieldIssue::MissingField ? "required" : "not allowed" );
                     break;
                 }
             }
@@ -389,7 +389,7 @@ namespace sw
         {
             const uint32 channelCount = SequenceKeyTrack::getChannelCount( track._type );
             if ( SequenceKeyTrack::supportsChannelCount( track._type, track._channelList.size() ) == false )
-                context.addError( "SequenceAsset.SequenceTrackNeedsChannel", "track '%#' needs %# channel(s) for its kind, has %#", track._name, channelCount, track._channelList.size() );
+                context.addError( "SequenceAsset.SequenceTrackNeedsChannel", "track '%#' needs %# channel(s) for its type, has %#", track._name, channelCount, track._channelList.size() );
             if ( track._binding == kSequenceNoBinding || isKnownBinding( track._binding ) == false )
                 context.addError( "SequenceAsset.TrackBindingUnknown", "track '%#' refers to binding %# that the sequence does not have", track._name, track._binding );
             for ( const FloatCurve& channel : track._channelList )

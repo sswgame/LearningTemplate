@@ -147,7 +147,7 @@ namespace sw
     private:
         PROPERTY( Category = "UI", DisplayName = "Panel Document", Tooltip = "RowPanelScreen document of the counter screen" )
         AssetRef<UIDocumentAsset> _panelDocument{};
-        PROPERTY( Category = "Counter", DisplayName = "Kind", Tooltip = "Post, Stash, Guild or Channel" )
+        PROPERTY( Category = "Counter", DisplayName = "Type", Tooltip = "Post, Stash, Guild or Channel" )
         hashed_string _type{};
         PROPERTY( Category = "Counter", DisplayName = "Guild Name", Tooltip = "Name of the guild the Guild counter creates" )
         string _guildName{};

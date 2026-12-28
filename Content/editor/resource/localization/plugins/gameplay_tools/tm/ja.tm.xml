@@ -213,7 +213,7 @@
 		<entry source="Total" text="全体" />
 		<entry source="Travel" text="移動" />
 		<entry source="Undo" text="元に戻す" />
-		<entry source="Unknown node kind" text="不明なノードの種類" />
+		<entry source="Unknown node type" text="不明なノードの種類" />
 		<entry source="Up" text="上" />
 		<entry source="Use selected object" text="選択中のオブジェクトを使う" />
 		<entry source="Use the preset's value for this parameter again."
@@ -236,13 +236,13 @@
 		<entry source="replaced here" text="ここで置換" />
 		<entry source="unreachable" text="到達不可" />
 		<entry source="{issueCount, plural, one {# problem} other {# problems}}" text="問題 {issueCount} 個" />
-		<entry source="{kind} ''{id}'' is listed twice" text="{kind} ''{id}'' が二度あります" />
-		<entry source="{kind} ''{id}'' {label} ''{target}'' is not an {targetType} in this file"
-		       text="{kind} ''{id}'' の {label} ''{target}'' はこのファイルの {targetType} ではありません" />
-		<entry source="{kind} has no {attribute}" text="{kind} に {attribute} がありません" />
 		<entry source="{name} - {nodesCount, plural, one {# node} other {# nodes}}, {wiresCount, plural, one {# wire} other {# wires}}, {issueCount, plural, one {# problem} other {# problems}}"
 		       text="{name} - ノード {nodesCount} 個、ワイヤー {wiresCount} 本、問題 {issueCount} 個" />
 		<entry source="{nodeCount, plural, one {# node} other {# nodes}} | {issueCount, plural, one {# problem} other {# problems}}"
 		       text="ノード {nodeCount} 個 | 問題 {issueCount} 個" />
+		<entry source="{type} ''{id}'' is listed twice" text="{type} ''{id}'' が二度あります" />
+		<entry source="{type} ''{id}'' {label} ''{target}'' is not an {targetType} in this file"
+		       text="{type} ''{id}'' の {label} ''{target}'' はこのファイルの {targetType} ではありません" />
+		<entry source="{type} has no {attribute}" text="{type} に {attribute} がありません" />
 	</entries>
 </TranslationMemory>

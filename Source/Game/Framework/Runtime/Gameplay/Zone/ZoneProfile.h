@@ -65,7 +65,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required, InheritKey, Tooltip = "Parameter name the module kind declares" )
+        PROPERTY( Required, InheritKey, Tooltip = "Parameter name the module type declares" )
         hashed_string _name{};
         PROPERTY( Meta = "NotLocalizable", Tooltip = "Value: a number or an expression (numeric fields), or text (names, action lists)" )
         string _value{};
@@ -98,7 +98,7 @@ namespace sw
 
         PROPERTY( Required, InheritKey, Tooltip = "Module name in the profile (key for variants and placement overrides)" )
         hashed_string _name{};
-        PROPERTY( Tooltip = "Module kind (processor): Action, PhysicsField, Blackboard, NavArea, SurfaceChannel ... (empty: from the module asset)" )
+        PROPERTY( Tooltip = "Module type (processor): Action, PhysicsField, Blackboard, NavArea, SurfaceChannel ... (empty: from the module asset)" )
         hashed_string _type{};
         PROPERTY( Tooltip = "Reusable module asset (*.zonebehavior.xml); the fields written here override it" )
         DataPath _modulePath;

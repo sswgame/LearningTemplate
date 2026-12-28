@@ -97,7 +97,7 @@ namespace sw
                 }
                 if ( need != BlackboardValueType::None && type != need )
                 {
-                    SW_LOG_ERROR_ID( "BehaviorTree.BlackboardKeyType", "behavior tree '%#' needs blackboard key '%#' of kind %# but it is declared as %#", treeName, name.c_str(),
+                    SW_LOG_ERROR_ID( "BehaviorTree.BlackboardKeyType", "behavior tree '%#' needs blackboard key '%#' of type %# but it is declared as %#", treeName, name.c_str(),
                                      static_cast<uint32>( need ), static_cast<uint32>( type ) );
                     return false;
                 }
@@ -244,7 +244,7 @@ namespace sw
     expected<int32> BehaviorTree::addTimedNode( optional<int32> parent, BehaviorNodeType type, Duration duration )
     {
         if ( BehaviorTreeInternal::isTimedType( type ) == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the node kind has no duration" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the node type has no duration" } );
         const expected<int32> index = addNode( std::move( parent ), type, getEnumName( type ) );
         if ( index.has_value() )
             _nodes[static_cast<size_t>( *index )]._duration = duration > Duration::zero() ? duration : Duration::zero();

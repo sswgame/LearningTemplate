@@ -16,8 +16,8 @@
 		<entry key="Case.Examine" text="調べる  {name}" sourceHash="598d9eca01a32fcd" />
 		<entry key="Case.ExamineDone" text="調べる (済)  {name}" sourceHash="66f0d8964ecc3602" />
 		<entry key="Case.ExamineIn3D" text="3Dで調べる" sourceHash="d8a60c30fdb5abc2" />
-		<entry key="Case.ForensicCell" text="{kind} {x},{y}" sourceHash="6dc23d6fa4ee5c92" />
-		<entry key="Case.ForensicCellShown" text="{kind} {x},{y}  *" sourceHash="7fa407c01771f598" />
+		<entry key="Case.ForensicCell" text="{type} {x},{y}" sourceHash="0c5847b9a8da71f4" />
+		<entry key="Case.ForensicCellShown" text="{type} {x},{y}  *" sourceHash="2e852b708cca42da" />
 		<entry key="Case.GoTo" text="移動  {name}" sourceHash="859c940e3f7cc295" />
 		<entry key="Case.HoldForComparison" text="比較用に保持" sourceHash="d9b17ddccdd72fb4" />
 		<entry key="Case.Log" text="ログ" sourceHash="24f39319b8853791" />

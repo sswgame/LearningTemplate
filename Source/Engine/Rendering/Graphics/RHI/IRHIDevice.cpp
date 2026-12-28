@@ -1167,7 +1167,7 @@ namespace sw
         const bool bOtherType = EnumUtil::hasAnyFlag( desc._usage, RHIBufferUsage::Vertex | RHIBufferUsage::Index | RHIBufferUsage::Constant );
         if ( bOtherType )
         {
-            SW_LOG_ERROR_ID( "RHI.BufferDescOtherType", "%#: vertex, index and constant buffers have their own buffer kinds (RHIBufferDesc::_type, usage %#)", pCaller, static_cast<uint32>( desc._usage ) );
+            SW_LOG_ERROR_ID( "RHI.BufferDescOtherType", "%#: vertex, index and constant buffers have their own buffer types (RHIBufferDesc::_type, usage %#)", pCaller, static_cast<uint32>( desc._usage ) );
             return false;
         }
         // 간접 인자 버퍼는 모든 백엔드에서 원시 버퍼 하나의 꼴이다. D3D11 은 DRAWINDIRECT_ARGS 버퍼에 BUFFER_STRUCTURED 를 줄 수 없고 ALLOW_RAW_VIEWS 는 준다
@@ -1296,7 +1296,7 @@ namespace sw
                 return trackCreated( createBufferNative( Internal::withContent( desc, nullptr, readbackBytes ) ), RHIBufferType::Readback );
             }
         }
-        SW_LOG_ERROR_ID( "RHI.BufferDescUnknownType", "createBuffer: unknown buffer kind %#", static_cast<uint32>( desc._type ) );
+        SW_LOG_ERROR_ID( "RHI.BufferDescUnknownType", "createBuffer: unknown buffer type %#", static_cast<uint32>( desc._type ) );
         return RHIBufferHandle{ 0 };
     }
 
@@ -1307,7 +1307,7 @@ namespace sw
         const bool       bKnown       = findBufferType( buffer, type );
         if ( bKnown && allowed.contains( type ) )
             return true;
-        SW_LOG_ERROR_ID( "RHI.BufferTypeRejected", "%#: buffer %# (kind %#, %# = unknown or released) is not a kind this call takes; skipped", pCaller, buffer.getPacked(),
+        SW_LOG_ERROR_ID( "RHI.BufferTypeRejected", "%#: buffer %# (type %#, %# = unknown or released) is not a type this call takes; skipped", pCaller, buffer.getPacked(),
                          bKnown ? static_cast<uint32>( type ) : kUnknownType, kUnknownType );
         return false;
     }
@@ -1345,7 +1345,7 @@ namespace sw
         if ( pEntry == nullptr )
         {
             // 백엔드 핸들 표와 같은 칸 수(`PagedArray` 기본)라 표가 낸 핸들은 늘 들어간다. 못 담으면 그 버퍼는 종류를 모르는 핸들로 거절된다.
-            SW_LOG_ERROR_ID( "RHI.BufferTypeTableFull", "recordBufferType: slot %# of buffer %# is outside the kind table - the buffer is rejected by every kind check", slot.index(), buffer.getPacked() );
+            SW_LOG_ERROR_ID( "RHI.BufferTypeTableFull", "recordBufferType: slot %# of buffer %# is outside the type table - the buffer is rejected by every type check", slot.index(), buffer.getPacked() );
             return;
         }
         pEntry->store( Internal::makeTypeEntry( slot.generation(), type ), std::memory_order_release );

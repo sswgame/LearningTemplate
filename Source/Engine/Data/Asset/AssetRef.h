@@ -61,13 +61,13 @@ namespace sw
         AssetRef()
             : AssetRefBase{ AssetTypeOf<T>::get() }
         {
-            static_assert( AssetTypeOf<T>::get().canIdentifyPath(), "AssetRef<T> needs a kind that tells its paths: a suffix, a path rule (catalog) or built-in names" );
+            static_assert( AssetTypeOf<T>::get().canIdentifyPath(), "AssetRef<T> needs a type that tells its paths: a suffix, a path rule (catalog) or built-in names" );
         }
         /** @brief 코드에서 경로를 줍니다. 종류가 다르면 오류를 남기고 빈 참조입니다. */
         explicit AssetRef( string_view path )
             : AssetRefBase{ AssetTypeOf<T>::get() }
         {
-            static_assert( AssetTypeOf<T>::get().canIdentifyPath(), "AssetRef<T> needs a kind that tells its paths: a suffix, a path rule (catalog) or built-in names" );
+            static_assert( AssetTypeOf<T>::get().canIdentifyPath(), "AssetRef<T> needs a type that tells its paths: a suffix, a path rule (catalog) or built-in names" );
             (void)assign( path );
         }
         AssetRef( const AssetRef& )                = default;

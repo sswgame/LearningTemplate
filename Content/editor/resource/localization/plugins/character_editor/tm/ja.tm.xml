@@ -83,7 +83,6 @@
 		       text="アイテムファイルを読み込めませんでした(ログを参照)" />
 		<entry source="Jiggle" text="揺れ" />
 		<entry source="Jiggle (m)" text="揺れ(m)" />
-		<entry source="Kind" text="種類" />
 		<entry source="Light at the eye" text="目に届く光" />
 		<entry source="Load" text="読み込み" />
 		<entry source="Load a skeleton to see its bones."

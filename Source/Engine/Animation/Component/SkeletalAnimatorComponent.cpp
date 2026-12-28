@@ -663,7 +663,7 @@ namespace sw
             }
         }
         if ( _parameters.declare( declaredList ) == false )
-            SW_LOG_ERROR_ID( "SkeletalAnimator.ParameterTypeConflict", "'%#': graph '%#' and its linked layer graphs declare a parameter with two kinds (errors above)", getOwnerName().c_str(), _animationGraphPath.c_str() );
+            SW_LOG_ERROR_ID( "SkeletalAnimator.ParameterTypeConflict", "'%#': graph '%#' and its linked layer graphs declare a parameter with two types (errors above)", getOwnerName().c_str(), _animationGraphPath.c_str() );
     }
 
     bool SkeletalAnimatorComponent::finishClipLoadsIfComplete()

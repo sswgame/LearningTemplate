@@ -200,7 +200,7 @@ namespace sw::editor
                         const float2 position = _model.computeNewNodePosition();
                         editAddNode( type._name, &position );
                     }
-                    EditorAutomationTags::recordFormat( "gimmick.kind.%#", type._name.c_str() );
+                    EditorAutomationTags::recordFormat( "gimmick.type.%#", type._name.c_str() );
                 }
             }
         }

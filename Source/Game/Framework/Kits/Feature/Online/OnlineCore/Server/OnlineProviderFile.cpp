@@ -34,7 +34,7 @@ namespace sw
     {
         if ( entry._settingList.empty() )
             return {};
-        return unexpected( Error{ ErrorType::InvalidArgument, "the development provider kind takes no keys besides 'kind'", entry._type } );
+        return unexpected( Error{ ErrorType::InvalidArgument, "the development provider type takes no keys besides 'type'", entry._type } );
     }
 
     expected<vector<OnlineProviderEntry>> OnlineProviderFile::readEntries( const optional<AbsolutePath>& providersFile, const optional<AbsolutePath>& trustFile, const utf8* pProvidersOption,

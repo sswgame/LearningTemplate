@@ -266,19 +266,19 @@ namespace sw::editor
         EditorWidgets::drawSectionHeader( SW_LOCKEY( "EdPluginWidget", "Sanction" ) );
 
         EditorChrome::setNextItemWidthColumns( AdminToolPanelInternal::kNumberFieldColumns );
-        if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "Kind" ), "Kind" ), getEnumName( _sanctionType ) ) )
+        if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "Type" ), "Type" ), getEnumName( _sanctionType ) ) )
         {
             for ( const ServiceSanctionType type : EnumRange<ServiceSanctionType>{} )
             {
                 if ( EditorWidgets::drawSelectable( { getEnumName( type ), type == _sanctionType } ) )
                     _sanctionType = type;
                 if ( type == ServiceSanctionType::MatchBan )
-                    EditorAutomationTags::record( "admin.sanction.kind.matchBan" );
+                    EditorAutomationTags::record( "admin.sanction.type.matchBan" );
             }
         }
         else
         {
-            EditorAutomationTags::record( "admin.sanction.kind" ); // 닫혀 있을 때의 마지막 항목이 콤보 칸이다
+            EditorAutomationTags::record( "admin.sanction.type" ); // 닫혀 있을 때의 마지막 항목이 콤보 칸이다
         }
         // 범위를 적으면 위의 전체 제재 종류 대신 범위 제재 종류로 건다
         EditorWidgets::drawTextField( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "SanctionScope" ), "SanctionScope" ), _sanctionScopeText,
@@ -438,7 +438,7 @@ namespace sw::editor
     {
         EditorWidgets::drawSectionHeader( SW_LOCKEY( "EdPluginWidget", "MaintenanceAnnouncement" ) );
 
-        EditorWidgets::drawTextField( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "ScopeAllOrServerType" ), "Scope (all or server kind)" ), _scopeText, EditorWidth::columns( AdminToolPanelInternal::kShortFieldColumns ) );
+        EditorWidgets::drawTextField( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "ScopeAllOrServerType" ), "Scope (all or server type)" ), _scopeText, EditorWidth::columns( AdminToolPanelInternal::kShortFieldColumns ) );
         EditorWidgets::drawTextField( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "MessageKey" ), "Message key" ), _maintenanceKeyText, EditorWidth::columns( AdminToolPanelInternal::kMediumFieldColumns ) );
         EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdPluginField", "MaintenanceSeconds0UntilCleared" ) );
         EditorChrome::setNextItemWidthColumns( AdminToolPanelInternal::kNumberFieldColumns );

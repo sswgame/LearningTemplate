@@ -161,7 +161,7 @@ namespace sw::editor
                 {
                     if ( pOutStatus != nullptr )
                     {
-                        *pOutStatus = resolved.empty() ? SW_LOCKEYFORMAT( "EdStatus", "ToolDocumentNoFile", TextArgumentList().addText( "kind", desc._pLabel ) )
+                        *pOutStatus = resolved.empty() ? SW_LOCKEYFORMAT( "EdStatus", "ToolDocumentNoFile", TextArgumentList().addText( "type", desc._pLabel ) )
                                                        : SW_LOCKEYFORMAT( "EdStatus", "ToolDocumentNoFileAt", TextArgumentList().addText( "path", makeShownPath( path, resolved.str() ) ) );
                     }
                     return ToolAssetLoadResult::Missing;

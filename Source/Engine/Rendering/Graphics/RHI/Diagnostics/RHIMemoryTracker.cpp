@@ -316,7 +316,7 @@ namespace sw
         const RHIMemorySummary summary = makeSummary();
 
         const uint64 trackedX10 = RHIMemoryTrackerInternal::toMegabytesX10( summary._trackedBytes );
-        SW_LOG_INFO_ID( "RHIMemoryTracker.GPUMemoryTypeLive", "[Profile] GPU memory by kind (live, %# · %# size)  %#.%# MB in %# resources  + %# of unknown size", pBackendName,
+        SW_LOG_INFO_ID( "RHIMemoryTracker.GPUMemoryTypeLive", "[Profile] GPU memory by type (live, %# · %# size)  %#.%# MB in %# resources  + %# of unknown size", pBackendName,
                         getEnumName( summary._sizeBasis ), trackedX10 / RHIMemoryTrackerInternal::kTenthScale, trackedX10 % RHIMemoryTrackerInternal::kTenthScale, summary._liveCount, summary._unknownSizeCount );
         for ( const RHIMemoryType type : makeTypeOrderByLiveBytes() )
         {

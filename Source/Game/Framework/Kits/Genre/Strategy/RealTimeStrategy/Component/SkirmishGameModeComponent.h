@@ -112,16 +112,16 @@ namespace sw
         FUNCTION( Watch = "Skirmish.VisibleEnemyCount", Tooltip = "Enemy units and buildings the local player sees through the fog of war" )
         optional<uint32> findVisibleEnemyCount() const;
         /** @brief 이 화면 플레이어의 적이 가진 살아 있는 @p defID 유닛 수입니다(짓는 중인 것 포함, 보이는지와 무관). */
-        FUNCTION( Watch = "Skirmish.EnemyUnitCount", Tooltip = "Living units of the kind key (unit id) the local player's enemies own, seen or not" )
+        FUNCTION( Watch = "Skirmish.EnemyUnitCount", Tooltip = "Living units of the type key (unit id) the local player's enemies own, seen or not" )
         optional<uint32> findEnemyUnitCount( const hashed_string& defID ) const;
         /** @brief 이 화면 플레이어의 적이 가진 살아 있는 @p defID 유닛의 체력 합입니다. */
-        FUNCTION( Watch = "Skirmish.EnemyHealth", Tooltip = "Summed health of the living units of the kind key (unit id) the local player's enemies own" )
+        FUNCTION( Watch = "Skirmish.EnemyHealth", Tooltip = "Summed health of the living units of the type key (unit id) the local player's enemies own" )
         optional<float32> findEnemyHealth( const hashed_string& defID ) const;
         /** @brief 이 화면 플레이어의 @p defID 유닛 중 가장 큰 X 입니다. 그 유닛이 없으면 값이 없다. */
-        FUNCTION( Watch = "Skirmish.OwnUnitX", Tooltip = "Largest X of the local player's living units of the kind key (unit id)" )
+        FUNCTION( Watch = "Skirmish.OwnUnitX", Tooltip = "Largest X of the local player's living units of the type key (unit id)" )
         optional<float32> findOwnUnitX( const hashed_string& defID ) const;
         /** @brief 적의 @p defID 유닛 중 가장 큰 X 입니다. 그 유닛이 없으면 값이 없다. */
-        FUNCTION( Watch = "Skirmish.EnemyUnitX", Tooltip = "Largest X of the living units of the kind key (unit id) the local player's enemies own" )
+        FUNCTION( Watch = "Skirmish.EnemyUnitX", Tooltip = "Largest X of the living units of the type key (unit id) the local player's enemies own" )
         optional<float32> findEnemyUnitX( const hashed_string& defID ) const;
         /** @brief 이 화면 플레이어의 유닛 중 지금 명령이 이동이나 공격 이동인 수입니다(고르기 상한과 무관). */
         FUNCTION( Watch = "Skirmish.MovingCount", Tooltip = "Local player units whose current order is a move or an attack-move" )

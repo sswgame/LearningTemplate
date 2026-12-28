@@ -216,7 +216,7 @@ SW_TEST_CASE( ConfigFileSchemaTest, EveryConfigFileLoadsStrictly )
         }
         const ConfigFileSchemaTestInternal::ConfigType*     pType = ConfigFileSchemaTestInternal::findType( relative );
         sw::fixed_string<sw::constant::buffer::kMax512> typeMessage;
-        formatTruncated( typeMessage, "the config file is not in the kind table: %#", relative );
+        formatTruncated( typeMessage, "the config file is not in the type table: %#", relative );
         SW_EXPECT_TRUE_MSG( pType != nullptr, typeMessage );
         if ( pType == nullptr || pType->_pLoad == nullptr )
             continue;

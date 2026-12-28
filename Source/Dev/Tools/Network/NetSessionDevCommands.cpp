@@ -114,6 +114,6 @@ namespace sw
     SW_DEV_COMMAND( NetReconnect, "net.reconnect", "net.reconnect", "Connect a disconnected client to its server again", &NetSessionDevCommandsInternal::runReconnect );
     SW_DEV_COMMAND( NetTraffic, "net.traffic", "net.traffic <messages> [<bytes>]", "Send that many reliable messages (1 to 1000 padding bytes) to every peer (load to watch resends)",
                     &NetSessionDevCommandsInternal::runTraffic );
-    SW_DEV_COMMAND( NetStats, "net.stats", "net.stats", "Show the net session's connection and traffic numbers in one line (packets, bytes per second, RTT, loss, message kinds)",
+    SW_DEV_COMMAND( NetStats, "net.stats", "net.stats", "Show the net session's connection and traffic numbers in one line (packets, bytes per second, RTT, loss, message types)",
                     &NetSessionDevCommandsInternal::runStats );
 } // namespace sw

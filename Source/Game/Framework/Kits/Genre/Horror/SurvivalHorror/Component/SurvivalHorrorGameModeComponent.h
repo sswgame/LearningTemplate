@@ -178,7 +178,7 @@ namespace sw
         void settle();
 
     private:
-        PROPERTY( Required, Category = "House", DisplayName = "Area Graph", Tooltip = "Rooms (rectangles in metres) and links; the kind of a locked link is the key lock id of the catalog" )
+        PROPERTY( Required, Category = "House", DisplayName = "Area Graph", Tooltip = "Rooms (rectangles in metres) and links; the type of a locked link is the key lock id of the catalog" )
         AssetRef<AreaGraph> _areaGraph;
         PROPERTY( Category = "House", DisplayName = "Stage" )
         SurvivalHorrorMapLayout _stage{};

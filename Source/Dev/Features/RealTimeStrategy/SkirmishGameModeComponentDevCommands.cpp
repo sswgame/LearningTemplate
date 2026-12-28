@@ -208,9 +208,9 @@ namespace sw
                     &SkirmishGameModeComponentDevCommandsInternal::runSpawn<SkirmishSpawnSide::Own> );
     SW_DEV_COMMAND( SkirmishSpawnEnemy, "skirmish.spawnEnemy", "skirmish.spawnEnemy <unit> <x> <z>", "Place a finished unit or building for the opponent (single screen only)",
                     &SkirmishGameModeComponentDevCommandsInternal::runSpawn<SkirmishSpawnSide::Enemy> );
-    SW_DEV_COMMAND( SkirmishCommand, "skirmish.command", "skirmish.command <smart|unload|gate|trade> <unit> <x> <z>", "Order every unit of one kind of this screen's player; the target is the unit at the point",
+    SW_DEV_COMMAND( SkirmishCommand, "skirmish.command", "skirmish.command <smart|unload|gate|trade> <unit> <x> <z>", "Order every unit of one type of this screen's player; the target is the unit at the point",
                     &SkirmishGameModeComponentDevCommandsInternal::runUnitCommand<SkirmishSpawnSide::Own> );
-    SW_DEV_COMMAND( SkirmishCommandEnemy, "skirmish.commandEnemy", "skirmish.commandEnemy <smart|unload|gate|trade> <unit> <x> <z>", "Order every unit of one kind of the opponent (single screen only)",
+    SW_DEV_COMMAND( SkirmishCommandEnemy, "skirmish.commandEnemy", "skirmish.commandEnemy <smart|unload|gate|trade> <unit> <x> <z>", "Order every unit of one type of the opponent (single screen only)",
                     &SkirmishGameModeComponentDevCommandsInternal::runUnitCommand<SkirmishSpawnSide::Enemy> );
     SW_DEV_COMMAND( SkirmishGrant, "skirmish.grant", "skirmish.grant <resource> <amount>", "Add a resource to this screen's player (single screen only)",
                     &SkirmishGameModeComponentDevCommandsInternal::runGrant );

@@ -73,7 +73,7 @@ namespace sw
         AssetRef<PrefabAsset> _projectilePrefab{};
         PROPERTY( Required, Category = "Prefabs", DisplayName = "Projectile Pool Size", Tooltip = "Finished projectile views kept switched off for reuse instead of being destroyed", Min = 1 )
         uint32 _projectilePoolSize{ 0 };
-        PROPERTY( Required, Category = "Look", DisplayName = "Unit Tints", Tooltip = "Multiplies the palette texture of each unit kind's model (every key must be written)" )
+        PROPERTY( Required, Category = "Look", DisplayName = "Unit Tints", Tooltip = "Multiplies the palette texture of each unit type's model (every key must be written)" )
         EnumArray<ArenaUnitType, SRGBColor> _unitTints{};
         PROPERTY( Required, Category = "Look", DisplayName = "Projectile Color", Tooltip = "Colour of the projectile sphere" )
         SRGBColor _projectileTint{};

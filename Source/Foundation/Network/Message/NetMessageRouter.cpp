@@ -72,7 +72,7 @@ namespace sw
         const uint16 missingDirectionMask = static_cast<uint16>( typeMask & ~pHandler->getMessageDirectionMask().getDeclaredMask() );
         if ( missingDirectionMask != 0 )
         {
-            SW_LOG_ERROR_ID( "Net.RouterTypeWithoutDirection", "NetMessageRouter: range 0x%02x kinds (mask 0x%04x) have no declared direction - the handler is refused (declare each message ToServer, ToClient or Both)",
+            SW_LOG_ERROR_ID( "Net.RouterTypeWithoutDirection", "NetMessageRouter: range 0x%02x types (mask 0x%04x) have no declared direction - the handler is refused (declare each message ToServer, ToClient or Both)",
                              static_cast<int32>( rangeBase ), static_cast<int32>( missingDirectionMask ) );
             return Subscription{};
         }
@@ -82,7 +82,7 @@ namespace sw
         {
             if ( ( ( toServerMask >> offset ) & 1u ) == 0 || pHandler->getMaxPerPoll( static_cast<uint8>( rangeBase + offset ) ) != 0 )
                 continue;
-            SW_LOG_ERROR_ID( "Net.RouterTypeWithoutLimit", "NetMessageRouter: message kind 0x%02x travels to the server without a request limit - the handler is refused (declare it with NetLimitedMessageDesc)",
+            SW_LOG_ERROR_ID( "Net.RouterTypeWithoutLimit", "NetMessageRouter: message type 0x%02x travels to the server without a request limit - the handler is refused (declare it with NetLimitedMessageDesc)",
                              static_cast<int32>( rangeBase ) + offset );
             return Subscription{};
         }
@@ -102,19 +102,19 @@ namespace sw
             const bool  bRouterType = NetMessageRange::isRouterType( type ) && ( ( ( typeMask | notifiedMask ) >> offset ) & 1u ) != 0;
             if ( bRouterType )
             {
-                SW_LOG_ERROR_ID( "Net.RouterTypeReserved", "NetMessageRouter: message kind 0x%02x belongs to the router - the new handler is refused", type );
+                SW_LOG_ERROR_ID( "Net.RouterTypeReserved", "NetMessageRouter: message type 0x%02x belongs to the router - the new handler is refused", type );
                 return Subscription{};
             }
             const bool bClaimed = ( ( typeMask >> offset ) & 1u ) != 0 && type < kTypeCount && _types[type]._pHandler != nullptr;
             if ( bClaimed )
             {
-                SW_LOG_ERROR_ID( "Net.RouterTypeClaimed", "NetMessageRouter: message kind 0x%02x is already claimed - the new handler is refused (give it its own range or a disjoint kind mask)", type );
+                SW_LOG_ERROR_ID( "Net.RouterTypeClaimed", "NetMessageRouter: message type 0x%02x is already claimed - the new handler is refused (give it its own range or a disjoint type mask)", type );
                 return Subscription{};
             }
             const bool bNotificationClaimed = ( ( notifiedMask >> offset ) & 1u ) != 0 && type < kTypeCount && _types[type]._pNotificationHandler != nullptr;
             if ( bNotificationClaimed )
             {
-                SW_LOG_ERROR_ID( "Net.RouterNotificationTypeClaimed", "NetMessageRouter: delivery notices of message kind 0x%02x are already claimed - the new handler is refused", type );
+                SW_LOG_ERROR_ID( "Net.RouterNotificationTypeClaimed", "NetMessageRouter: delivery notices of message type 0x%02x are already claimed - the new handler is refused", type );
                 return Subscription{};
             }
         }
@@ -426,7 +426,7 @@ namespace sw
     void NetMessageRouter::rejectMalformed( INetPeers& peers, int32 connectionID, uint8 type )
     {
         _malformedCount.add();
-        SW_LOG_WARNING_ONCE_ID( "Net.RouterMessageMalformed", "NetMessageRouter: connection %# sent a broken router message of kind 0x%02x - disconnecting it", connectionID, static_cast<int32>( type ) );
+        SW_LOG_WARNING_ONCE_ID( "Net.RouterMessageMalformed", "NetMessageRouter: connection %# sent a broken router message of type 0x%02x - disconnecting it", connectionID, static_cast<int32>( type ) );
         peers.disconnect( connectionID, NetLinger::none() );
         _rejectedConnections.push_back( connectionID );
     }
@@ -529,11 +529,11 @@ namespace sw
         _deliveryFailedCount.add();
         if ( held._reason == HoldReason::MissingHandler )
         {
-            SW_LOG_WARNING_ONCE_ID( "Net.RouterNoHandlerInTime", "NetMessageRouter: a reliable message of kind 0x%02x from connection %# found no handler in time - dropped (further ones are only counted)",
+            SW_LOG_WARNING_ONCE_ID( "Net.RouterNoHandlerInTime", "NetMessageRouter: a reliable message of type 0x%02x from connection %# found no handler in time - dropped (further ones are only counted)",
                                     static_cast<int32>( held._buffer.data()[0] ), held._connectionID );
             return; // 처리기를 달지 않는 쪽(키트가 없는 씬)일 수 있다 — 보류를 선언했는지 모른다
         }
-        SW_LOG_WARNING_ONCE_ID( "Net.RouterDeliveryFailed", "NetMessageRouter: a held message of kind 0x%02x (key %#) from connection %# was not delivered (reason %#)", static_cast<int32>( held._buffer.data()[0] ), held._key,
+        SW_LOG_WARNING_ONCE_ID( "Net.RouterDeliveryFailed", "NetMessageRouter: a held message of type 0x%02x (key %#) from connection %# was not delivered (reason %#)", static_cast<int32>( held._buffer.data()[0] ), held._key,
                                 held._connectionID, static_cast<int32>( reason ) );
         NetMessageWriter messageWriter;
         BitWriter&       writer = messageWriter.begin( NetMessageRange::kRouterDeliveryFailedType );
@@ -602,7 +602,7 @@ namespace sw
         if ( holdMilliseconds != 0u )
             deferMessage( peers, message, pData, key, Duration::fromMilliseconds( holdMilliseconds ), HoldReason::HoldKey );
         else if ( bReliable )
-            SW_LOG_ERROR_ID( "Net.RouterHoldNotDeclared", "NetMessageRouter: the handler of kind 0x%02x is not ready but its message does not declare a hold (NetHeldMessageDesc) - dropped", static_cast<int32>( pData[0] ) );
+            SW_LOG_ERROR_ID( "Net.RouterHoldNotDeclared", "NetMessageRouter: the handler of type 0x%02x is not ready but its message does not declare a hold (NetHeldMessageDesc) - dropped", static_cast<int32>( pData[0] ) );
         return result;
     }
 
@@ -719,7 +719,7 @@ namespace sw
                     continue;
                 if ( entry._pHandler != nullptr )
                 {
-                    SW_LOG_ERROR_ID( "Net.RouterTypeClaimedTwice", "NetMessageRouter: message kind 0x%02x is claimed by two handlers - the first one keeps it", type );
+                    SW_LOG_ERROR_ID( "Net.RouterTypeClaimedTwice", "NetMessageRouter: message type 0x%02x is claimed by two handlers - the first one keeps it", type );
                     continue;
                 }
                 entry._pHandler         = pHandler;
@@ -744,7 +744,7 @@ namespace sw
         }
         if ( _unclaimedNotificationCount == 0 )
         {
-            SW_LOG_ERROR_ID( "Net.RouterUnclaimedNotification", "NetMessageRouter: a delivery notice of message kind 0x%02x has no handler - the sender did not register (getNotifiedTypeMask); further ones are only counted",
+            SW_LOG_ERROR_ID( "Net.RouterUnclaimedNotification", "NetMessageRouter: a delivery notice of message type 0x%02x has no handler - the sender did not register (getNotifiedTypeMask); further ones are only counted",
                              static_cast<int32>( notification._type ) );
         }
         ++_unclaimedNotificationCount;
@@ -759,7 +759,7 @@ namespace sw
     void NetMessageRouter::rejectWrongDirection( INetPeers& peers, int32 connectionID, uint8 type, NetPeerRole role )
     {
         _malformedCount.add();
-        SW_LOG_WARNING_ONCE_ID( "Net.RouterWrongDirection", "NetMessageRouter: connection %# sent message kind 0x%02x that does not travel toward the %# - disconnecting it", connectionID,
+        SW_LOG_WARNING_ONCE_ID( "Net.RouterWrongDirection", "NetMessageRouter: connection %# sent message type 0x%02x that does not travel toward the %# - disconnecting it", connectionID,
                                 static_cast<int32>( type ), role == NetPeerRole::Server ? "server" : "client" );
         peers.disconnect( connectionID, NetLinger::none() );
         _rejectedConnections.push_back( connectionID );
@@ -802,7 +802,7 @@ namespace sw
         if ( bReliable == false )
             return; // 잃어도 되는 것이다 — 로그도 남기지 않는다(요청으로 로그를 채울 수 있다)
         const uint32 maxPerPoll = _types[type]._pHandler == nullptr ? kMissingHandlerMaxPerPoll : static_cast<uint32>( _types[type]._maxPerPoll );
-        SW_LOG_WARNING_ID( "Net.RouterRequestLimit", "NetMessageRouter: connection %# sent more than %# reliable messages of kind 0x%02x in one poll - disconnecting it", connectionID,
+        SW_LOG_WARNING_ID( "Net.RouterRequestLimit", "NetMessageRouter: connection %# sent more than %# reliable messages of type 0x%02x in one poll - disconnecting it", connectionID,
                            static_cast<int32>( maxPerPoll ), static_cast<int32>( type ) );
         peers.disconnect( connectionID, NetLinger::none() );
         _rejectedConnections.push_back( connectionID );

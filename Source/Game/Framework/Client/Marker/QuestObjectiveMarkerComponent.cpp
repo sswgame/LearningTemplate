@@ -30,7 +30,7 @@ namespace sw
      *          일지는 씬의 플레이어 퀘스트 일지(`QuestLogComponent`)에 있다. 열린 것이 없거나 둘 이상이면(어느 플레이어의 일지인지 모른다) 오류를 한 번 남기고 숨는다.
      *          퀘스트와 무관한 웨이포인트는 기반 `ObjectiveMarkerComponent` 를 쓴다(늘 보인다).
      */
-    REFLECT( Category = "Gameplay", DisplayName = "Quest Objective Marker", Tooltip = "Objective marker shown while one quest objective (kind and target as in the quest catalog) is open" )
+    REFLECT( Category = "Gameplay", DisplayName = "Quest Objective Marker", Tooltip = "Objective marker shown while one quest objective (type and target as in the quest catalog) is open" )
     class QuestObjectiveMarkerComponent : public ObjectiveMarkerComponent
     {
     public:
@@ -62,7 +62,7 @@ namespace sw
     private:
         PROPERTY( Category = "Quest", DisplayName = "Quest", Tooltip = "Quest id in the quest catalog" )
         CatalogKey<QuestDef> _quest{};
-        PROPERTY( Category = "Quest", DisplayName = "Kind", Tooltip = "Objective kind as notified to the quest log (Kill, Collect, Talk, Reach)" )
+        PROPERTY( Category = "Quest", DisplayName = "Type", Tooltip = "Objective type as notified to the quest log (Kill, Collect, Talk, Reach)" )
         hashed_string _type{};
         PROPERTY( Category = "Quest", DisplayName = "Target", Tooltip = "Objective name target as notified to the quest log (elder, gate); leave empty for a tag target" )
         hashed_string _target{};
@@ -84,7 +84,7 @@ namespace sw
     {
         if ( isConfigured() == false )
         {
-            SW_LOG_ERROR_ID( "QuestObjectiveMarkerComponent.QuestObjectiveMarkerNeeds", "Quest objective marker needs a quest, a kind and one target - a name or a tag (quest '%#', kind '%#', target '%#', tag '%#') - hidden",
+            SW_LOG_ERROR_ID( "QuestObjectiveMarkerComponent.QuestObjectiveMarkerNeeds", "Quest objective marker needs a quest, a type and one target - a name or a tag (quest '%#', type '%#', target '%#', tag '%#') - hidden",
                              _quest.c_str(), _type.c_str(), _target.c_str(), _tag.isValid() ? _tag.getString() : "" );
         }
         ObjectiveMarkerComponent::onBeginPlay();

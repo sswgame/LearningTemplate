@@ -842,7 +842,7 @@ namespace sw::editor
                     addKeyTrack( type );
                 EditorAutomationTags::recordFormat( "sequencer.addTrack.%#", getEnumName( type ) );
                 if ( EditorWidgets::isTooltipHovered() )
-                    EditorWidgets::showTooltip( SW_LOCKEYFORMAT( "EditorSequencer", "AddTrackTipFormat", TextArgumentList().addText( "kind", pInfo->_pNamePrefix ) ).c_str() );
+                    EditorWidgets::showTooltip( SW_LOCKEYFORMAT( "EditorSequencer", "AddTrackTipFormat", TextArgumentList().addText( "type", pInfo->_pNamePrefix ) ).c_str() );
             }
         }
         {

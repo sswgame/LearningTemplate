@@ -49,7 +49,7 @@ namespace sw
         if ( _state == State::Raw )
             return true;
         // 서술자가 있는 메시지를 다른 채널로 보내려 했다(또는 쓰다 만 바이트) — 호출부 결함이다.
-        SW_LOG_ERROR_ID( "Net.MessageChannelChosenByCaller", "NetMessageWriter: message kind 0x%02x has a descriptor channel - send it with send, not with a caller-chosen channel",
+        SW_LOG_ERROR_ID( "Net.MessageChannelChosenByCaller", "NetMessageWriter: message type 0x%02x has a descriptor channel - send it with send, not with a caller-chosen channel",
                          NetMessageWriterInternal::findTypeForLog( _writer ) );
         return false;
     }
@@ -58,7 +58,7 @@ namespace sw
     {
         if ( _state == State::Typed )
             return true;
-        SW_LOG_ERROR_ID( "Net.MessageNotTyped", "NetMessageWriter: message kind 0x%02x was not written by writeMessage (hand body or failed write) - it is not sent",
+        SW_LOG_ERROR_ID( "Net.MessageNotTyped", "NetMessageWriter: message type 0x%02x was not written by writeMessage (hand body or failed write) - it is not sent",
                          NetMessageWriterInternal::findTypeForLog( _writer ) );
         return false;
     }
@@ -106,7 +106,7 @@ namespace sw
             return nullopt;
         if ( _bWorldScoped == SW_TRUE )
         {
-            SW_LOG_ERROR_ID( "Net.MessageWorldScopedQueued", "NetMessageWriter: message kind 0x%02x belongs to a world and cannot be queued for later - it is not sent", static_cast<int32>( _writer.getBytes()[0] ) );
+            SW_LOG_ERROR_ID( "Net.MessageWorldScopedQueued", "NetMessageWriter: message type 0x%02x belongs to a world and cannot be queued for later - it is not sent", static_cast<int32>( _writer.getBytes()[0] ) );
             return nullopt;
         }
         optional<NetQueuedMessage> queued{ NetQueuedMessage{} };

@@ -134,7 +134,7 @@ namespace sw
             static constexpr uint8  kCallTypeBits           = static_cast<uint8>( kFlagBits & kOnlineMethodCallTypeMask );
 
             static_assert( kCallTypeBits != 0 && ( kCallTypeBits & ( kCallTypeBits - 1 ) ) == 0,
-                           "an online method states exactly one call kind: ReadOnly, RequiresIdempotencyKey, IdempotentSet, IdempotentRemove or IdempotentIssue" );
+                           "an online method states exactly one call type: ReadOnly, RequiresIdempotencyKey, IdempotentSet, IdempotentRemove or IdempotentIssue" );
         };
 
         /** @brief 알림 서술자입니다. 알림과 본문 타입의 짝을 적습니다. 키트는 `using NewMail = Push<PushID::NewMail, XBody>;` 로 씁니다. 다른 서버로 중계하는 알림은 서버 `.cpp` 의 `OnlinePushRelayEntry` 가 이 서술자를 받습니다. */

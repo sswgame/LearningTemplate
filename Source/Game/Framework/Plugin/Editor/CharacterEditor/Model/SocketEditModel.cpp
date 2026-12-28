@@ -137,7 +137,7 @@ namespace sw::editor
         if ( isParentAllowed( parent ) == false )
             return unexpected( Error{ ErrorType::NotFound, "Parent is not a bone of this skeleton", parent.view() } );
         if ( isTypeAllowed( type ) == false )
-            return unexpected( Error{ ErrorType::NotFound, "Kind is not in the kind table", type.view() } );
+            return unexpected( Error{ ErrorType::NotFound, "Type is not in the type table", type.view() } );
 
         SocketDef socket;
         socket._name      = name;
@@ -210,8 +210,8 @@ namespace sw::editor
     expected<void> SocketEditModel::setType( const hashed_string& name, const hashed_string& type )
     {
         if ( isTypeAllowed( type ) == false )
-            return unexpected( Error{ ErrorType::NotFound, "Kind is not in the kind table", type.view() } );
-        return editField( name, "Set Socket Kind", SocketFieldBit::kType, [&]( SocketDef& socket )
+            return unexpected( Error{ ErrorType::NotFound, "Type is not in the type table", type.view() } );
+        return editField( name, "Set Socket Type", SocketFieldBit::kType, [&]( SocketDef& socket )
         { socket._type = type; } );
     }
 

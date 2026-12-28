@@ -197,7 +197,7 @@ SW_TEST_CASE( UserContentStoreLogicTest, MalformedKeysNeverReachTheStore )
     }
 
     UserContentListRequest foreignCursor;
-    foreignCursor._type   = "other_kind";
+    foreignCursor._type   = "other_type";
     foreignCursor._cursor = contentKey;
     UserContentListReply listed;
     SW_EXPECT_TRUE( UserContentStoreLogic::list( database, foreignCursor, makeInput( kStranger, 0 ), listed ).hasError( OnlineError::kInvalidRequest ) );

@@ -2092,7 +2092,7 @@ namespace sw
         SocketTypeTable       types;
         shared_ptr<SocketSet> weaponSockets = make_shared<SocketSet>();
         if ( types.loadDefault() == false )
-            SW_LOG_ERROR_ID( "StressTestScene.FailedReadDefaultSocket", "[Bench] Failed to read the default socket kind table the crossbow sockets need." );
+            SW_LOG_ERROR_ID( "StressTestScene.FailedReadDefaultSocket", "[Bench] Failed to read the default socket type table the crossbow sockets need." );
         else if ( weaponSockets->loadFromAsset( _settings._rigWeaponSockets.getAssetID(), types ) == false )
             SW_LOG_ERROR_ID( "StressTestScene.FailedReadCrossbowSockets", "[Bench] Failed to read the crossbow sockets '%#'.", _settings._rigWeaponSockets.c_str() );
 

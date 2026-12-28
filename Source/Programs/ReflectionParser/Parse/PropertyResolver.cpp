@@ -435,7 +435,7 @@ namespace sw
         if ( prop._bAssetPath == SW_TRUE || prop._assetType.empty() == false )
         {
             SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYWritesAssetPath", site,
-                                    "PROPERTY() '%#' (%#) writes AssetPath or AssetType by hand. Point at an asset with AssetRef<T>, and at a file without a kind or a folder with "
+                                    "PROPERTY() '%#' (%#) writes AssetPath or AssetType by hand. Point at an asset with AssetRef<T>, and at a file without a type or a folder with "
                                     "DataPath - the parser marks those fields itself.",
                                     owner, prop._typeName );
             return false;

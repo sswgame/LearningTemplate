@@ -189,7 +189,7 @@ namespace sw
                 outModule._target       = def._target == ZoneTargetRole::Inherit ? ZoneTargetRole::Occupant : def._target;
                 if ( outModule._pProcessor == nullptr )
                 {
-                    SW_LOG_ERROR_ID( "Zone.ModuleTypeUnknown", "%#: kind '%#' has no processor (known: %#)", sourceName, def._type.c_str(), ZoneBehaviorRegistry::joinNames() );
+                    SW_LOG_ERROR_ID( "Zone.ModuleTypeUnknown", "%#: type '%#' has no processor (known: %#)", sourceName, def._type.c_str(), ZoneBehaviorRegistry::joinNames() );
                     return false;
                 }
                 bool bOk = compileExpr( def._condition, sourceName, outModule._condition );
@@ -206,7 +206,7 @@ namespace sw
                     param._type              = info._type;
                     if ( pDef == nullptr && info._pDefault == nullptr )
                     {
-                        SW_LOG_ERROR_ID( "Zone.ParamMissing", "%#: kind '%#' needs parameter '%#'", sourceName, def._type.c_str(), info._pName );
+                        SW_LOG_ERROR_ID( "Zone.ParamMissing", "%#: type '%#' needs parameter '%#'", sourceName, def._type.c_str(), info._pName );
                         bOk = false;
                     }
                     else
@@ -228,7 +228,7 @@ namespace sw
                         continue;
                     if ( outModule._pProcessor->supportsActionParams() == false )
                     {
-                        SW_LOG_ERROR_ID( "Zone.ParamUnknown", "%#: kind '%#' has no parameter '%#'", sourceName, def._type.c_str(), paramDef._name.c_str() );
+                        SW_LOG_ERROR_ID( "Zone.ParamUnknown", "%#: type '%#' has no parameter '%#'", sourceName, def._type.c_str(), paramDef._name.c_str() );
                         bOk = false;
                         continue;
                     }
@@ -248,7 +248,7 @@ namespace sw
                 }
                 if ( def._cases.empty() == false && outModule._pProcessor->supportsCaseList() == false )
                 {
-                    SW_LOG_ERROR_ID( "Zone.CasesNotAccepted", "%#: kind '%#' does not take cases", sourceName, def._type.c_str() );
+                    SW_LOG_ERROR_ID( "Zone.CasesNotAccepted", "%#: type '%#' does not take cases", sourceName, def._type.c_str() );
                     bOk = false;
                 }
                 for ( const ZoneCaseDef& caseDef : def._cases )

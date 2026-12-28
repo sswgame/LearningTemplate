@@ -128,7 +128,7 @@ namespace sw
         static constexpr uint8 getTypeOf()
         {
             static_assert( contains<TOne>(), "the message is not in this table" );
-            static_assert( hasUniqueOffsets(), "two messages of a table share a kind" );
+            static_assert( hasUniqueOffsets(), "two messages of a table share a type" );
             return static_cast<uint8>( RangeBase + TOne::kOffset );
         }
 
@@ -176,7 +176,7 @@ namespace sw
          */
         static uint32 computeWireVersion()
         {
-            static_assert( hasUniqueOffsets(), "two messages of a table share a kind" );
+            static_assert( hasUniqueOffsets(), "two messages of a table share a type" );
             Hasher hasher;
             hasher.add( static_cast<uint32>( RangeBase ) );
             ( hasher.add( static_cast<uint32>( TMessage::kOffset ) )
@@ -204,7 +204,7 @@ namespace sw
 
         static_assert( sizeof...( TMessage ) > 0, "a message table needs at least one message" );
         // 라우터의 판 알림 종류(엔진 영역 0x0F)를 표 메시지가 쓰면 받는 라우터가 그 메시지를 판 알림으로 읽는다(상대 판을 빈 목록으로 덮어 판 맞춤이 꺼진다).
-        static_assert( ( ( NetMessageRange::isRouterType( RangeBase + TMessage::kOffset ) == false ) && ... ), "the router owns the table version and world generation kinds" );
+        static_assert( ( ( NetMessageRange::isRouterType( RangeBase + TMessage::kOffset ) == false ) && ... ), "the router owns the table version and world generation types" );
     };
 
     /**

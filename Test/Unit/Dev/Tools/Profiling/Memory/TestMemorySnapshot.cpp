@@ -222,7 +222,7 @@ SW_TEST_CASE( MemorySnapshotTest, SheetTableSplitsBytesAndWritesUnderKoreanFolde
     SW_REQUIRE_TRUE( FileUtil::readTextFile( folder.join( "Assets.csv" ), text ).has_value() );
     const vector<string> lines = splitCSVLines( text );
     SW_REQUIRE_EQUAL( size_t{ 3 }, lines.size() );
-    SW_EXPECT_EQUAL( string( "Kind,Path,Total (bytes),Total (MB),CPU (bytes),CPU (MB),GPU (bytes),GPU (MB),References" ), lines[0] );
+    SW_EXPECT_EQUAL( string( "Type,Path,Total (bytes),Total (MB),CPU (bytes),CPU (MB),GPU (bytes),GPU (MB),References" ), lines[0] );
     SW_EXPECT_TRUE( StringUtil::contains( lines[2], "\"game/b, \"\"quoted\"\".mesh\"" ) );
 
     vector<uint8> byteList;

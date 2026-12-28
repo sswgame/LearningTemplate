@@ -93,7 +93,7 @@ namespace sw::editor
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EditorMultiplayer", "ProfilerNoTypes" ) );
             return;
         }
-        if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##ProfilerTypes", { { "Kind" }, { "Messages" }, { "Bytes" }, { "Share" } }, ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp ) )
+        if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##ProfilerTypes", { { "Type" }, { "Messages" }, { "Bytes" }, { "Share" } }, ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp ) )
         {
             utf8 numbers[constant::buffer::kMax32];
             for ( const EditorNetTypeShare& share : _viewState._typeShares )

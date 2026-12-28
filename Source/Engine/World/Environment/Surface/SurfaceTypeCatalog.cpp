@@ -25,7 +25,7 @@ namespace sw
         bool bOk = true;
         if ( _types.empty() )
         {
-            SW_LOG_ERROR_ID( "Surface.TypeTableEmpty", "%#: no surface kinds in <_types>", path );
+            SW_LOG_ERROR_ID( "Surface.TypeTableEmpty", "%#: no surface types in <_types>", path );
             bOk = false;
         }
         // 칸 · 범위(이동 계수 0..1, 도장 칸 >= 0, 변형 격자 크기)는 PROPERTY 가 정본이고 `loadDesc` 가 본다. 여기서는 칸 사이의 규칙만 본다.
@@ -36,7 +36,7 @@ namespace sw
             const SurfaceTypeDef& type = _types[typeIndex];
             if ( _typeIndexMap.emplace( type._name, static_cast<uint32>( typeIndex ) ).second == false )
             {
-                SW_LOG_ERROR_ID( "Surface.TypeDuplicate", "%#: surface kind '%#' appears twice", path, type._name.c_str() );
+                SW_LOG_ERROR_ID( "Surface.TypeDuplicate", "%#: surface type '%#' appears twice", path, type._name.c_str() );
                 bOk = false;
             }
             for ( const SurfaceReactionDef& reaction : type._reactions )
@@ -47,7 +47,7 @@ namespace sw
                 const bool bHasFootField = reaction._footprint.isSet() || reaction._feetWetness > 0.0f;
                 if ( reaction._event != SurfaceEvent::Footstep && bHasFootField )
                 {
-                    SW_LOG_ERROR_ID( "Surface.ReactionFootOnlyField", "%#: surface kind '%#' reaction '%#' sets _footprint or _feetWetness, which only footstep rows use", path, type._name.c_str(),
+                    SW_LOG_ERROR_ID( "Surface.ReactionFootOnlyField", "%#: surface type '%#' reaction '%#' sets _footprint or _feetWetness, which only footstep rows use", path, type._name.c_str(),
                                      reaction._name.c_str() );
                     bOk = false;
                 }
@@ -64,7 +64,7 @@ namespace sw
                 const bool bDecalEvent = reaction._event == SurfaceEvent::ProjectileHit || reaction._event == SurfaceEvent::Impact;
                 if ( reaction._decal.empty() == false && bDecalEvent == false )
                 {
-                    SW_LOG_ERROR_ID( "Surface.ReactionDecalField", "%#: surface kind '%#' reaction '%#' sets _decal, which only ProjectileHit and Impact rows use", path, type._name.c_str(),
+                    SW_LOG_ERROR_ID( "Surface.ReactionDecalField", "%#: surface type '%#' reaction '%#' sets _decal, which only ProjectileHit and Impact rows use", path, type._name.c_str(),
                                      reaction._name.c_str() );
                     bOk = false;
                 }
@@ -96,7 +96,7 @@ namespace sw
         }
         if ( bOk && findType( _waterType ) == nullptr )
         {
-            SW_LOG_ERROR_ID( "Surface.WaterTypeUnknown", "%#: _waterType '%#' is not a surface kind of the table", path, _waterType.c_str() );
+            SW_LOG_ERROR_ID( "Surface.WaterTypeUnknown", "%#: _waterType '%#' is not a surface type of the table", path, _waterType.c_str() );
             bOk = false;
         }
         return bOk;
@@ -148,7 +148,7 @@ namespace sw
     const SurfaceTypeDef& SurfaceTypeCatalog::getWaterType() const
     {
         const SurfaceTypeDef* pWater = findType( _waterType );
-        SW_LOG_ASSERT( pWater != nullptr, "The surface kind table was read without its water kind '%#'", _waterType.c_str() );
+        SW_LOG_ASSERT( pWater != nullptr, "The surface type table was read without its water type '%#'", _waterType.c_str() );
         return *pWater;
     }
 
@@ -162,7 +162,7 @@ namespace sw
         const float4* pValue = _pWetnessCollection != nullptr ? _pWetnessCollection->findValue( _wetnessParameter ) : nullptr;
         if ( _pWetnessCollection != nullptr && pValue == nullptr )
         {
-            SW_LOG_ERROR_ONCE_ID( "Surface.WetnessParameterMissing", "Surface kinds: parameter '%#' is not in '%#' - footsteps treat the ground as dry", _wetnessParameter.c_str(),
+            SW_LOG_ERROR_ONCE_ID( "Surface.WetnessParameterMissing", "Surface types: parameter '%#' is not in '%#' - footsteps treat the ground as dry", _wetnessParameter.c_str(),
                                   _wetnessCollection.c_str() );
         }
         return pValue != nullptr ? MathUtil::clamp( pValue->_x, 0.0f, 1.0f ) : 0.0f;
@@ -173,7 +173,7 @@ namespace sw
         const string&                      path   = engine::getSubsystem<EngineDefaultAssets>()._surfaceTypes.get();
         SharedAssetRef<SurfaceTypeCatalog> pTable = SharedAssetCache<SurfaceTypeCatalog>::acquire( path );
         if ( pTable == nullptr )
-            SW_LOG_ERROR_ID( "Surface.DefaultTypesCould", "Default surface kinds '%#' could not be loaded", path.c_str() );
+            SW_LOG_ERROR_ID( "Surface.DefaultTypesCould", "Default surface types '%#' could not be loaded", path.c_str() );
         return pTable;
     }
 

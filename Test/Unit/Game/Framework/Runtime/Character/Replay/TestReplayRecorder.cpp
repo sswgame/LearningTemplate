@@ -307,7 +307,7 @@ SW_TEST_CASE( ReplayRecorderTest, BrokenIntentChunksAreRefusedWithAReason )
     unknownType.writeVarUint( 0u );
     const expected<void> typeRead = history.readChunks( makeFile( unknownType ), "test" );
     SW_REQUIRE_FALSE( typeRead.has_value() );
-    SW_EXPECT_TRUE( typeRead.error().message().find( "track kind" ) != string_view::npos );
+    SW_EXPECT_TRUE( typeRead.error().message().find( "track type" ) != string_view::npos );
     SW_EXPECT_EQUAL( 0, history.getTrackCount() );
 }
 

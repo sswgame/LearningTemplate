@@ -62,7 +62,7 @@ SW_TEST_CASE( NetStatsReportTest, RejectsOtherLinesAndBrokenProperties )
     NetStatsReport untouched;
     untouched._resentMessageCount = 7;
     SW_EXPECT_FALSE( NetStatsReport::tryParseLine( "Net emulation stats connections=1 sent=3 dropped=0 resent=0 lossPercent=0 rttMs=0", untouched ) );
-    constexpr const utf8* kBrokenTails[] = { " resent=many", " kinds=15:3", " kinds=300:1:1", " replicas=Bad Name:1:2", " replicas=entities:1" };
+    constexpr const utf8* kBrokenTails[] = { " resent=many", " types=15:3", " types=300:1:1", " replicas=Bad Name:1:2", " replicas=entities:1" };
     for ( const utf8* pBrokenTail : kBrokenTails )
     {
         fixed_string<constant::buffer::kMax128> brokenLine;

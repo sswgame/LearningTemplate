@@ -27,7 +27,7 @@ namespace sw
      * @details 자리는 색인이 월드 변경 번호로 따라간다(`SceneSpatialGridSubsystem` — 원천은 틱하지 않는다). 감각은 자기 팀이 아닌 층만 묻는다.
      *          소리는 `reportNoise` 가 반경을 걸고 `clearNoise` 가 거둔다(틱 안이면 색인 고치기를 틱 뒤로 미룬다).
      */
-    REFLECT( Category = "AI", DisplayName = "AI Stimulus Source", Tooltip = "Registers this object in the AI perception index (by team and stimulus kind) so AI senses find it without a candidate list" )
+    REFLECT( Category = "AI", DisplayName = "AI Stimulus Source", Tooltip = "Registers this object in the AI perception index (by team and stimulus type) so AI senses find it without a candidate list" )
     class SW_GAME_API AIStimulusSourceComponent : public Component
     {
     public:

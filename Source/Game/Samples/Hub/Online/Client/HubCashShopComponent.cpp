@@ -129,7 +129,7 @@ namespace sw
         _usedSubscription     = InteractableComponent::registerCompleted<&HubCashShopComponent::handleUsed>( *this );
         const bool bKnownType = isMarket() || _type == hashed_string( HubCashShopComponentInternal::kShopType );
         if ( bKnownType == false )
-            SW_LOG_ERROR_ID( "HubCashShop.UnknownType", "Cash shop counter '%#' has the unknown kind '%#' (Shop or Market)", getOwnerName().c_str(), _type.c_str() );
+            SW_LOG_ERROR_ID( "HubCashShop.UnknownType", "Cash shop counter '%#' has the unknown type '%#' (Shop or Market)", getOwnerName().c_str(), _type.c_str() );
     }
 
     void HubCashShopComponent::onEndPlay()

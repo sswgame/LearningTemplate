@@ -127,7 +127,7 @@ namespace sw::editor
         for ( const CatalogFileGroup& group : groups )
         {
             StringBuilder<constant::buffer::kMax128> header;
-            header.appendFormat( "%# (%#)###kind_%#", group._typeLabel, group._rows.size(), group._typeLabel );
+            header.appendFormat( "%# (%#)###type_%#", group._typeLabel, group._rows.size(), group._typeLabel );
             // 종류는 트리 노드(띠 없는 머리)로, 줄은 파일 이름 + 회색 폴더 — 좁은 왼쪽 칸에서 전체 경로가 잘려 같은 종류의 파일이 구분되지 않았다(ui_audit 24).
             const ScopedEditorTreeNode typeNode = EditorWidgets::drawTreeNode( { EditorTreeNodeType::Node, header.c_str(), EditorTreeNodeFlags::DefaultOpen | EditorTreeNodeFlags::SpanAvailWidth | EditorTreeNodeFlags::NoPushOnOpen } );
             if ( typeNode.isOpen() == false )

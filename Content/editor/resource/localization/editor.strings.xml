@@ -1211,7 +1211,7 @@
 				<item>Source/Editor/Panels/Level/Scene/StreamingCellsPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EdCommon.NoAssetsOfType" source="No assets of this kind under Content/.">
+		<entry key="EdCommon.NoAssetsOfType" source="No assets of this type under Content/.">
 			<origins>
 				<item>Source/Editor/Shell/GUI/Panel/EditorDocumentPanel.cpp</item>
 			</origins>
@@ -3384,7 +3384,7 @@
 				<item>Source/Editor/Panels/Config/InputMap/InputMapPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EdSection.AssetTypeSummary" source="Asset Kind Summary">
+		<entry key="EdSection.AssetTypeSummary" source="Asset Type Summary">
 			<origins>
 				<item>Source/Editor/Panels/Diagnostics/Profiler/ProfilerPanel.cpp</item>
 			</origins>
@@ -3646,7 +3646,7 @@
 				<item>Source/Editor/Panels/Diagnostics/Profiler/ProfilerPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EdSection.TrackedMemoryByType" source="Tracked Memory By Kind">
+		<entry key="EdSection.TrackedMemoryByType" source="Tracked Memory By Type">
 			<origins>
 				<item>Source/Editor/Panels/Diagnostics/Profiler/ProfilerPanel.cpp</item>
 			</origins>
@@ -3787,7 +3787,7 @@
 				<item>Source/Editor/Panels/Asset/Catalog/CatalogPanelBase.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EdStatus.CatalogTypeNotRegistered" source="No registered kind - nothing to validate with">
+		<entry key="EdStatus.CatalogTypeNotRegistered" source="No registered type - nothing to validate with">
 			<origins>
 				<item>Source/Editor/Panels/Asset/Catalog/Model/CatalogFileSession.cpp</item>
 			</origins>
@@ -4053,7 +4053,7 @@
 				<item>Source/Editor/Panels/Asset/Texture/Model/TexturePreviewViewModel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EdStatus.ToolDocumentNoFile" source="No {kind} file yet">
+		<entry key="EdStatus.ToolDocumentNoFile" source="No {type} file yet">
 			<origins>
 				<item>Source/Editor/Base/Commands/Asset/EditorToolAssetCommands.cpp</item>
 			</origins>
@@ -6791,7 +6791,7 @@
 				<item>Source/Editor/Panels/Asset/Catalog/CatalogTableEditor.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorCatalog.NoTypes" source="No catalog kinds are registered">
+		<entry key="EditorCatalog.NoTypes" source="No catalog types are registered">
 			<origins>
 				<item>Source/Editor/Panels/Asset/Catalog/CatalogPanel.cpp</item>
 			</origins>
@@ -7870,7 +7870,7 @@
 			</origins>
 		</entry>
 		<entry key="EditorInputMap.NotRebindableTip"
-		       source="This binding kind (axis, stick, mouse delta ...) is not one key - edit the XML">
+		       source="This binding type (axis, stick, mouse delta ...) is not one key - edit the XML">
 			<origins>
 				<item>Source/Editor/Panels/Config/InputMap/InputMapPanel.cpp</item>
 			</origins>
@@ -8887,24 +8887,24 @@
 			</origins>
 		</entry>
 		<entry key="EditorMultiplayer.ProfilerSource"
-		       source="Numbers the process already counts (connection stats, message kinds), asked with net.stats every 0.5 s while this tab is shown">
+		       source="Numbers the process already counts (connection stats, message types), asked with net.stats every 0.5 s while this tab is shown">
 			<origins>
 				<item>Source/Editor/Panels/Session/Multiplayer/MultiplayerProfilerTab.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorMultiplayer.ProfilerTypes" source="Received messages by kind">
+		<entry key="EditorMultiplayer.ProfilerTypes" source="Received messages by type">
 			<origins>
 				<item>Source/Editor/Panels/Session/Multiplayer/MultiplayerProfilerTab.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorMultiplayer.ProfilerTypesAllProcesses"
-		       source="Add up the message kinds every process received instead of only the selected one">
+		       source="Add up the message types every process received instead of only the selected one">
 			<origins>
 				<item>Source/Editor/Panels/Session/Multiplayer/MultiplayerProfilerTab.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorMultiplayer.ProfilerTypesSent"
-		       source="Show the message kinds the process queued to send instead of the ones it received (one process shows both directions)">
+		       source="Show the message types the process queued to send instead of the ones it received (one process shows both directions)">
 			<origins>
 				<item>Source/Editor/Panels/Session/Multiplayer/MultiplayerProfilerTab.cpp</item>
 			</origins>
@@ -9255,7 +9255,7 @@
 				<item>Source/Editor/Panels/Diagnostics/RenderDebugger/RenderDebuggerPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorRenderDebug.ColumnType" source="Kind">
+		<entry key="EditorRenderDebug.ColumnType" source="Type">
 			<origins>
 				<item>Source/Editor/Panels/Diagnostics/RenderDebugger/RenderDebuggerPanel.cpp</item>
 			</origins>
@@ -9993,7 +9993,7 @@
 				<item>Source/Editor/Panels/Asset/Animation/SequencerPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorSequencer.AddTrackTipFormat" source="Add a {kind} track for the selected binding.">
+		<entry key="EditorSequencer.AddTrackTipFormat" source="Add a {type} track for the selected binding.">
 			<origins>
 				<item>Source/Editor/Panels/Asset/Animation/SequencerPanel.cpp</item>
 			</origins>
@@ -11924,7 +11924,7 @@
 			</origins>
 		</entry>
 		<entry key="Enum.SequenceTrackIssue.ChannelCount"
-		       source="Wrong channel count for the kind. The file will not load; delete and add the track again.">
+		       source="Wrong channel count for the type. The file will not load; delete and add the track again.">
 			<origins>
 				<item>Source/Editor/Panels/Asset/Animation/Model/SequenceEditModel.h</item>
 			</origins>
@@ -11948,7 +11948,7 @@
 			</origins>
 		</entry>
 		<entry key="Enum.SequenceTrackIssue.UnknownType"
-		       source="Unknown track kind. The file will not load; delete the track.">
+		       source="Unknown track type. The file will not load; delete the track.">
 			<origins>
 				<item>Source/Editor/Panels/Asset/Animation/Model/SequenceEditModel.h</item>
 			</origins>

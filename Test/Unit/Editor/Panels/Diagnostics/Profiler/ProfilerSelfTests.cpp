@@ -39,7 +39,7 @@ namespace sw::editor
                 }
 
                 // 탭은 선택한 다음 프레임에 그려진다. 테이블이 이 프레임에 그려졌으면 확인하고, 아니면 GPU Memory 탭을 다시 선택한다.
-                const ImGuiTable* pTable = EditorSelfTestUtil::findActiveTable( "Kind", "Unknown Size", 5 );
+                const ImGuiTable* pTable = EditorSelfTestUtil::findActiveTable( "Type", "Unknown Size", 5 );
                 if ( pTable == nullptr && stepIndex < kMaxStepCount )
                 {
                     (void)EditorSelfTestUtil::queueTabFocus( SW_LOCKEY( "EdSection", "GPUMemory" ) ); // 탭 글과 같은 키(문화권이 바뀌어도 같은 탭)

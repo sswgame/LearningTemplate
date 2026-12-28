@@ -121,7 +121,7 @@ namespace sw
         const bool bUnnamed  = params._id.empty() || params._type.empty();
         if ( bRead == false || bUnnamed )
         {
-            context.addWarning( "GimmickDef.NodeNeedsBothId", "<Node> needs both id and kind" );
+            context.addWarning( "GimmickDef.NodeNeedsBothId", "<Node> needs both id and type" );
             return false;
         }
         addNode( params._id, params._type )._paramList = std::move( params._paramList );

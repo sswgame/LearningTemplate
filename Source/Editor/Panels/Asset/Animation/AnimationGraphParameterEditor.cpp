@@ -70,7 +70,7 @@ namespace sw::editor
         if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##parameters",
                                                                               {
                                                                                   EditorTableColumn::stretch( "Name", AnimationGraphParameterEditorInternal::kNameColumnWeight ),
-                                                                                  {    "Kind", ImGuiTableColumnFlags_WidthFixed},
+                                                                                  {    "Type", ImGuiTableColumnFlags_WidthFixed},
                                                                                   EditorTableColumn::stretch( "Default", AnimationGraphParameterEditorInternal::kDefaultColumnWeight ),
                                                                                   {    "Uses", ImGuiTableColumnFlags_WidthFixed},
                                                                                   {"##remove", ImGuiTableColumnFlags_WidthFixed},
@@ -95,7 +95,7 @@ namespace sw::editor
                 EditorAutomationTags::recordFormat( "animationGraph.parameter.%#.name", static_cast<uint64>( index ) );
 
                 ImGui::TableNextColumn();
-                if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##kind", getEnumName( entry._type ) ) )
+                if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##type", getEnumName( entry._type ) ) )
                 {
                     for ( const AnimationParameterType type : AnimationGraphParameterEditorInternal::kTypes )
                     {
@@ -104,10 +104,10 @@ namespace sw::editor
                             AnimationGraphEditModel::setParameterType( inoutGraph, recorder, entry._name, type );
                             bEdited = true;
                         }
-                        EditorAutomationTags::recordFormat( "animationGraph.parameter.%#.kind.%#", static_cast<uint64>( index ), getEnumName( type ) );
+                        EditorAutomationTags::recordFormat( "animationGraph.parameter.%#.type.%#", static_cast<uint64>( index ), getEnumName( type ) );
                     }
                 }
-                EditorAutomationTags::recordFormat( "animationGraph.parameter.%#.kind", static_cast<uint64>( index ) );
+                EditorAutomationTags::recordFormat( "animationGraph.parameter.%#.type", static_cast<uint64>( index ) );
 
                 // 기본값: 실수는 끄는 동안 칸에 바로 쓰고 놓을 때 한 번 알린다(전이 비교값 칸과 같은 꼴). 트리거는 늘 꺼진 채 시작한다.
                 ImGui::TableNextColumn();

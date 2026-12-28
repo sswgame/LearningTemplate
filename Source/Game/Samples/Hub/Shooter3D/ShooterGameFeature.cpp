@@ -49,7 +49,7 @@ namespace sw
                         const bool                  bHasReaction = bLoaded && pType != nullptr && pType->findReaction( SurfaceEvent::ProjectileHit, false, projectile._tags, SurfaceContact{} ) != nullptr;
                         if ( bLoaded == false || bHasReaction )
                             continue;
-                        SW_LOG_ERROR_ID( "Shooter.ProjectileNoImpact", "[Shooter] projectile '%#' has no ProjectileHit reaction on surface kind '%#' (surface kinds layer layers/shooter_3d/surface_reactions)",
+                        SW_LOG_ERROR_ID( "Shooter.ProjectileNoImpact", "[Shooter] projectile '%#' has no ProjectileHit reaction on surface type '%#' (surface types layer layers/shooter_3d/surface_reactions)",
                                          projectile._id.c_str(), surface.c_str() );
                         bComplete = false;
                     }

@@ -69,7 +69,7 @@ namespace sw
             {
                 if ( StringUtil::equals( _types[typeIndex]._name, _types[otherIndex]._name, TextCase::IgnoreCase ) )
                 {
-                    context.addError( "MaterialGraph.TypeRepeated", "node kind '%#' is declared twice", _types[typeIndex]._name );
+                    context.addError( "MaterialGraph.TypeRepeated", "node type '%#' is declared twice", _types[typeIndex]._name );
                     break;
                 }
             }
@@ -122,14 +122,14 @@ namespace sw
                                                                                          MaterialGraphNodeRole::Snippet, stored._include.isSet() ? stored._include.c_str() : "", pEntry->_source.c_str() );
             const utf8* pProblem                   = pEntry->_pType->findProblem();
             if ( pProblem == nullptr && StringUtil::isIdentifier( decl._name ) == false )
-                pProblem = "the kind name is not an identifier";
+                pProblem = "the type name is not an identifier";
             if ( pProblem == nullptr && pEntry->_pType->getOutputCount() == 0 )
-                pProblem = "the kind has no output";
+                pProblem = "the type has no output";
             if ( pProblem == nullptr && Internal::hasUnsafeExpression( *pEntry->_pType ) )
                 pProblem = "an expression or default holds ';', '{', '}', '#', a comment or a line break - put helper functions in the _include file";
             if ( pProblem != nullptr )
             {
-                SW_LOG_ERROR_ID( "MaterialGraph.PackTypeRejected", "%#: node kind '%#' is rejected: %#", sourceID, decl._name, pProblem );
+                SW_LOG_ERROR_ID( "MaterialGraph.PackTypeRejected", "%#: node type '%#' is rejected: %#", sourceID, decl._name, pProblem );
                 bAllAdded = false;
                 continue; // 지우면 등록에서도 내려간다
             }

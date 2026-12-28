@@ -77,7 +77,7 @@ namespace sw
                 const ActionBinding* const pBinding = inputMap.findFirstBinding( action, pAccept, device );
                 if ( pBinding != nullptr )
                     return pBinding;
-                Error error{ ErrorType::NotFound, "the action has no binding of that kind", name };
+                Error error{ ErrorType::NotFound, "the action has no binding of that type", name };
                 error.appendDetail( ": " ).appendDetail( pWhat );
                 if ( device.has_value() )
                     error.appendDetail( " on " ).appendDetail( getEnumName( *device ) );

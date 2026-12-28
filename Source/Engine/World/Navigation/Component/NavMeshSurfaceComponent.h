@@ -64,7 +64,7 @@ namespace sw
         void onUnregister( GameObjectManager& manager ) override;
 
     private:
-        PROPERTY( Category = "Surface", DisplayName = "Agent Types", Tooltip = "Agent kinds baked by this surface (empty = the default kind)" )
+        PROPERTY( Category = "Surface", DisplayName = "Agent Types", Tooltip = "Agent types baked by this surface (empty = the default type)" )
         vector<hashed_string> _agentTypes{};
         PROPERTY( Category = "Surface", DisplayName = "Geometry", Tooltip = "Collect render meshes, static physics colliders or both" )
         NavGeometrySource _geometrySource{ NavGeometrySource::RenderMeshes };

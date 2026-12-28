@@ -177,7 +177,7 @@ namespace sw::editor
             return;
         }
         {
-            const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##sequence_history", { { "Frame" }, { "Kind" }, { "What" } }, ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_ScrollY,
+            const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##sequence_history", { { "Frame" }, { "Type" }, { "What" } }, ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_ScrollY,
                                                                              EditorSize{ EditorWidth::inherit(), EditorHeight::lines( kHistoryTableLines ) } );
             if ( table.isOpen() == false )
                 return;

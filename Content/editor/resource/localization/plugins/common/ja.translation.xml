@@ -3,6 +3,6 @@
 		<entry key="EdPlugin.Connect" text="接続" sourceHash="7a4f059aaa029719" />
 		<entry key="EdPlugin.Name" text="名前" sourceHash="ef49aec68fd1dc66" />
 		<entry key="EdPlugin.Remove" text="削除" sourceHash="ea4f08110bb8f15d" />
-		<entry key="EdPluginWidget.Kind" text="種類" sourceHash="70af97de3ad8fb23" />
+		<entry key="EdPluginWidget.Type" text="種類" sourceHash="d2223afb7d6b100d" />
 	</entries>
 </TranslationTable>

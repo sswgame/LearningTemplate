@@ -79,7 +79,7 @@ namespace sw
             const uint32 acceptedMask = getParameterTypeInfo( table._pParameter[found]._type )._bindingTypeMask;
             if ( ( acceptedMask & EnumUtil::bit<uint32>( slot._type ) ) == 0 || slot._registerIndex >= kAbsentSlot )
             {
-                SW_LOG_ERROR_ID( "ComputeShaderBindings.ParameterTypeMismatch", "Compute shader '%#' declares '%#' as kind %# register %# - the C++ parameter table disagrees, the PSO is not used",
+                SW_LOG_ERROR_ID( "ComputeShaderBindings.ParameterTypeMismatch", "Compute shader '%#' declares '%#' as type %# register %# - the C++ parameter table disagrees, the PSO is not used",
                                  label, slot._name.c_str(), static_cast<uint32>( slot._type ), slot._registerIndex );
                 bResolved = false;
                 continue;

@@ -66,7 +66,7 @@ namespace sw::editor
     SW_AUTOMATION_ANY_PANEL_WATCH( editorAnimationGraphParameterCount, "Editor.AnimationGraphParameterCount", "Parameters the open animation graph document declares",
                                    AnimationGraphPanel, &AnimationGraphPanel::getParameterCount, Simulation );
     SW_AUTOMATION_ANY_PANEL_WATCH( editorAnimationGraphUndeclaredParameterUses, "Editor.AnimationGraphUndeclaredParameterUses",
-                                   "Fields in the open animation graph document that name a parameter the declarations lack or declare with another kind (the saved file would not load)",
+                                   "Fields in the open animation graph document that name a parameter the declarations lack or declare with another type (the saved file would not load)",
                                    AnimationGraphPanel, &AnimationGraphPanel::countUndeclaredParameterUses, Simulation );
     SW_AUTOMATION_WATCH( editorObjectPositionX, "Editor.ObjectPositionX", "Local position X of the object named by gv_editorWatchObject",
                          &tryGetObjectPositionX, Simulation );

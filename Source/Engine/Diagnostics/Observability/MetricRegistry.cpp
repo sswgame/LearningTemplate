@@ -308,7 +308,7 @@ namespace sw
             bSameShape = pFamily->_upperBounds == *pUpperBound;
         if ( bSameShape == false )
         {
-            SW_LOG_ERROR_ID( "Metric.ShapeMismatch", "Metric '%#' was registered before with another kind, label names or buckets", name );
+            SW_LOG_ERROR_ID( "Metric.ShapeMismatch", "Metric '%#' was registered before with another type, label names or buckets", name );
             return nullptr;
         }
         for ( unique_ptr<Series>& series : pFamily->_seriesList )

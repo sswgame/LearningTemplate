@@ -121,7 +121,7 @@ namespace sw
         {
             if ( def.isBattleType( type ) == false || VectorUtil::findBy<&CardRunEncounterDef::_type>( def._encounters, type ) != nullptr )
                 return;
-            context.addError( "CardRun.NodeWithoutEncounter", "run '%#' has a node kind '%#' without an <Encounter>", def._id.c_str(), type.c_str() );
+            context.addError( "CardRun.NodeWithoutEncounter", "run '%#' has a node type '%#' without an <Encounter>", def._id.c_str(), type.c_str() );
             bValid = false;
         };
         for ( const RunNodeRule& rule : def._nodeRules )

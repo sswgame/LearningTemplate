@@ -251,7 +251,7 @@ namespace sw::editor
     expected<uint32> GimmickGraphEditModel::addNode( const hashed_string& type )
     {
         if ( _pRegistry->findType( type ) == nullptr )
-            return unexpected( Error{ ErrorType::NotFound, "unknown gimmick node kind", type.c_str() } );
+            return unexpected( Error{ ErrorType::NotFound, "unknown gimmick node type", type.c_str() } );
         GimmickGraphNode node;
         node._id      = makeUniqueID( type, collectNodeIDs() );
         node._type    = type;
@@ -378,7 +378,7 @@ namespace sw::editor
         const GimmickNodeType* pFromType = findType( _nodes[fromIndex] );
         const GimmickNodeType* pToType   = findType( _nodes[toIndex] );
         if ( pFromType == nullptr || pToType == nullptr )
-            return unexpected( Error{ ErrorType::NotFound, "The node kind is unknown" } );
+            return unexpected( Error{ ErrorType::NotFound, "The node type is unknown" } );
         if ( pFromType->findOutput( hashed_string( fromPort ) ).has_value() == false )
             return unexpected( Error{ ErrorType::InvalidArgument, "The first end is not an output port of its node", fromPort } );
         if ( pToType->findInput( hashed_string( toPort ) ).has_value() == false )

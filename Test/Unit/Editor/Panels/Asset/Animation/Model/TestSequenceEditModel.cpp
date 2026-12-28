@@ -173,7 +173,7 @@ SW_TEST_CASE( SequenceEditModelTest, EveryTypeCanBeCreatedAndSurvivesSaveAndLoad
     for ( uint32 typeIndex = 0; typeIndex < SequenceAsset::getItemTypeCount(); ++typeIndex )
     {
         const SequenceItemType type = static_cast<SequenceItemType>( typeIndex );
-        if ( document.addItem( type, "Kind" ).has_value() )
+        if ( document.addItem( type, "Type" ).has_value() )
             continue;
         SW_REQUIRE_TRUE( document.isDraftingItem() );
         SequenceEditModelTestUtil::fillRequiredProperties( document._itemEdit, spawnBinding );
@@ -194,7 +194,7 @@ SW_TEST_CASE( SequenceEditModelTest, TypesThatNeedPropertiesOpenADraftInsteadOfA
     SequenceEditModel document = SequenceEditModelTestUtil::makeDocument();
     for ( const SequenceItemType type : { SequenceItemType::Spawn, SequenceItemType::Appearance, SequenceItemType::Audio } )
     {
-        SW_EXPECT_FALSE( document.addItem( type, "Kind" ).has_value() );
+        SW_EXPECT_FALSE( document.addItem( type, "Type" ).has_value() );
         SW_EXPECT_TRUE( document.isDraftingItem() );
         SW_EXPECT_TRUE( document._itemEdit._type == type );
     }

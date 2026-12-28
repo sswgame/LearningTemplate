@@ -90,7 +90,7 @@ namespace sw
             { return VectorUtil::containsBy<&HousingSocketDef::_type>( other._sockets, part._snapType ); } );
             if ( bKnownType == false )
             {
-                context.addError( "HousingPartCatalog.PartInvalid", "part '%#' snaps to socket kind '%#', which no part of this catalog has", part._id.c_str(), part._snapType.c_str() );
+                context.addError( "HousingPartCatalog.PartInvalid", "part '%#' snaps to socket type '%#', which no part of this catalog has", part._id.c_str(), part._snapType.c_str() );
                 bValid = false;
             }
         }

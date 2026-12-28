@@ -373,7 +373,6 @@
 		       text="이 설정을 유지할까요? {seconds}초 뒤에 되돌립니다." />
 		<entry source="Kept {kept}  Lost {lost}" text="보관 {kept}개  잃음 {lost}개" />
 		<entry source="Keyboard &amp; Mouse" text="키보드와 마우스" />
-		<entry source="Kind" text="종류" />
 		<entry source="Kits" text="키트" />
 		<entry source="LIGHTS OUT" text="정전" />
 		<entry source="LOD Fade Code" text="LOD 페이드 코드" />
@@ -684,7 +683,6 @@
 		<entry source="Save thumbnail" text="썸네일 저장" />
 		<entry source="Scale" text="크기" />
 		<entry source="Schedule system" text="일정 시스템" />
-		<entry source="Scope (all or server kind)" text="범위(all 또는 서버 종류)" />
 		<entry source="Seconds" text="초" />
 		<entry source="Section" text="구간" />
 		<entry source="Sections" text="섹션" />

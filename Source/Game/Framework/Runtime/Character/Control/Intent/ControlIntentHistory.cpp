@@ -123,7 +123,7 @@ namespace sw
                     return Internal::reject( label, "intent chunk has a broken pawn name", chunk._tick );
                 const uint64 type = reader.readVarUint();
                 if ( reader.hasFailed() || type >= static_cast<uint64>( ControlIntentTrackType::Count ) )
-                    return Internal::reject( label, "intent chunk has an unknown track kind", chunk._tick );
+                    return Internal::reject( label, "intent chunk has an unknown track type", chunk._tick );
                 Internal::LoadingTrack& loading = loadingList.emplace_back();
                 loading._pawnName               = hashed_string( string_view( reinterpret_cast<const utf8*>( nameBytes.data() ), nameBytes.size() ) );
                 loading._type                   = static_cast<ControlIntentTrackType>( type );

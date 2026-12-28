@@ -74,7 +74,7 @@ namespace sw
             const Entry& existing = _entryList[slotEntries.back()];
             if ( existing._initialAccess != entry._initialAccess || existing._viewable != entry._viewable )
             {
-                SW_LOG_ERROR_ID( "RenderGraphImportedResourceTable.SlotMismatch", "Frame resource '%#' slot %# differs from slot %# in kind or initial access - the registration is ignored", entry._name.c_str(),
+                SW_LOG_ERROR_ID( "RenderGraphImportedResourceTable.SlotMismatch", "Frame resource '%#' slot %# differs from slot %# in type or initial access - the registration is ignored", entry._name.c_str(),
                                  entry._slot, existing._slot );
                 return;
             }

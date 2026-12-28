@@ -254,7 +254,7 @@ SW_TEST_CASE( RHIMemoryTrackerTest, ReportPrintsUsedTypesAndUnknownDriverValues 
         joined += '\n';
     }
     const string_view text{ joined.c_str(), joined.size() };
-    SW_EXPECT_TRUE_MSG( text.find( "GPU memory by kind (live, FakeBackend · Allocation size)  3.0 MB in 1 resources  + 1 of unknown size" ) != string_view::npos, joined.c_str() );
+    SW_EXPECT_TRUE_MSG( text.find( "GPU memory by type (live, FakeBackend · Allocation size)  3.0 MB in 1 resources  + 1 of unknown size" ) != string_view::npos, joined.c_str() );
     SW_EXPECT_TRUE_MSG( text.find( "TransientPool  3.0 MB  100.0%  1 resources" ) != string_view::npos, joined.c_str() );
     SW_EXPECT_TRUE_MSG( text.find( "Descriptor  0.0 MB  0.0%  0 resources  + 1 of unknown size" ) != string_view::npos, joined.c_str() );
     SW_EXPECT_TRUE_MSG( text.find( "Buffer" ) == string_view::npos, joined.c_str() );

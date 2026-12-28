@@ -197,7 +197,7 @@ namespace sw
             if ( node._pType == nullptr )
             {
                 StringBuilder<constant::buffer::kMax512> message;
-                message.appendFormat( "%#: unknown node kind", def.describeNode( nodeDef ) );
+                message.appendFormat( "%#: unknown node type", def.describeNode( nodeDef ) );
                 Internal::addError( context, nodeDef._id, message.view() );
                 continue;
             }
@@ -761,7 +761,7 @@ namespace sw
             if ( flag.has_value() == false )
             {
                 StringBuilder<constant::buffer::kMax256> message;
-                message.appendFormat( "Logic circuit node '%#': its kind does not declare the world flag parameter '%#'", circuit.getNodeID( node ).c_str(), pFlagParam );
+                message.appendFormat( "Logic circuit node '%#': its type does not declare the world flag parameter '%#'", circuit.getNodeID( node ).c_str(), pFlagParam );
                 GimmickInternal::addError( context, circuit.getNodeID( node ), message.view() );
                 bAllBound = false;
                 continue;

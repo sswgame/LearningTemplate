@@ -615,7 +615,7 @@ namespace sw
             return; // 사람끼리만 두는 맵이다(씬 데이터)
         if ( pAppearance == nullptr || bEnemiesSet == false )
         {
-            SW_LOG_ERROR_ID( "ShooterGameMode.EnemyPresetsNotSet", "[Shooter] enemy kinds are not set (or no appearance database) - no enemies will come" );
+            SW_LOG_ERROR_ID( "ShooterGameMode.EnemyPresetsNotSet", "[Shooter] enemy types are not set (or no appearance database) - no enemies will come" );
             return;
         }
         if ( ConfigRangeUtil::validateRanges( _enemyGrowth, "ShooterGameMode enemy growth" ) == false )
@@ -674,7 +674,7 @@ namespace sw
         {
             if ( table.findEntry( type._spawnEntryID ) != nullptr )
                 continue;
-            SW_LOG_ERROR_ID( "ShooterGameMode.SpawnEntryUnknown", "[Shooter] enemy kind '%#' stands for spawn entry '%#', which spawn table '%#' does not have - no enemies will come", type._preset.c_str(),
+            SW_LOG_ERROR_ID( "ShooterGameMode.SpawnEntryUnknown", "[Shooter] enemy type '%#' stands for spawn entry '%#', which spawn table '%#' does not have - no enemies will come", type._preset.c_str(),
                              type._spawnEntryID.c_str(), tableName );
             bMatches = false;
         }
@@ -682,7 +682,7 @@ namespace sw
         {
             if ( VectorUtil::findIndexBy<&ShooterEnemyType::_spawnEntryID>( types, entry._id ).has_value() )
                 continue;
-            SW_LOG_ERROR_ID( "ShooterGameMode.SpawnEntryUnknown", "[Shooter] spawn table '%#' has entry '%#', but no enemy kind stands for it - no enemies will come", tableName, entry._id.c_str() );
+            SW_LOG_ERROR_ID( "ShooterGameMode.SpawnEntryUnknown", "[Shooter] spawn table '%#' has entry '%#', but no enemy type stands for it - no enemies will come", tableName, entry._id.c_str() );
             bMatches = false;
         }
         return bMatches;
@@ -1082,7 +1082,7 @@ namespace sw
         const bool bKnownType = isKnownType( replica._typeIndex );
         if ( bKnownType == false )
         {
-            SW_LOG_ERROR_ID( "ShooterGameMode.ReplicaEnemyTypeUnknown", "[Shooter] the server sent enemy kind %# but this scene has %# kinds - the enemy is not drawn", static_cast<int32>( replica._typeIndex ),
+            SW_LOG_ERROR_ID( "ShooterGameMode.ReplicaEnemyTypeUnknown", "[Shooter] the server sent enemy type %# but this scene has %# types - the enemy is not drawn", static_cast<int32>( replica._typeIndex ),
                              static_cast<int32>( _enemyTypes.size() ) );
             return;
         }

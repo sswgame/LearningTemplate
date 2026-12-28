@@ -51,7 +51,7 @@ namespace sw::editor
         string _menuPath{};
         PROPERTY( Required, Tooltip = "Order inside the menu; a new hundred starts a separator group" )
         int32 _menuOrder{ 0 };
-        PROPERTY( Required, Tooltip = "Context menu kind it sits in (None = none)" )
+        PROPERTY( Required, Tooltip = "Context menu type it sits in (None = none)" )
         EditorCommandTargetType _contextMenu{ EditorCommandTargetType::None };
         PROPERTY( Required, Tooltip = "Order inside the context menu" )
         int32 _contextMenuOrder{ 0 };

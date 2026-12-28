@@ -21,7 +21,7 @@ namespace sw
 
         PROPERTY( Tooltip = "Node id, unique in this circuit" )
         hashed_string _id{};
-        PROPERTY( Tooltip = "Node kind name (GimmickNodeRegistry)" )
+        PROPERTY( Tooltip = "Node type name (GimmickNodeRegistry)" )
         hashed_string _type{};
         PROPERTY( Meta = "NotLocalizable", Tooltip = "Parameters as name=value pairs separated by ';'" )
         string _params{};

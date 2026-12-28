@@ -35,6 +35,6 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_QUERY_WATCH( contentGameDataReadable, "Content.GameDataReadable", "1 while the game's packs (mounted DLC included) list data kind target for owner key and its asset can be read",
+    SW_AUTOMATION_QUERY_WATCH( contentGameDataReadable, "Content.GameDataReadable", "1 while the game's packs (mounted DLC included) list data type target for owner key and its asset can be read",
                                &ContentWatchesInternal::tryGetGameDataReadable, true, true, Simulation );
 } // namespace sw

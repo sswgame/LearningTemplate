@@ -62,7 +62,7 @@ namespace sw
      *          완료(`completeInteraction`)는 쿨다운을 걸고, 완료 수를 늘리고(같은 오브젝트의 기믹 트리거가 읽어 가며, 상호작용은 장치를 모른다),
      *          `InteractionCompletedEvent` 를 내고, 권한 훅에 알린다. 게임 스레드에서 부르며, 하는 쪽이 호출을 틱 뒤로 미룬다.
      */
-    REFLECT( Category = "Interaction", DisplayName = "Interactable", Tooltip = "Something an interactor can use: data-defined kind, alignment point, cooldown, highlight" )
+    REFLECT( Category = "Interaction", DisplayName = "Interactable", Tooltip = "Something an interactor can use: data-defined type, alignment point, cooldown, highlight" )
     class SW_GAME_API InteractableComponent : public Component
     {
     public:
@@ -177,7 +177,7 @@ namespace sw
         void applyHighlightToMeshes();
 
     private:
-        PROPERTY( Category = "Interaction", DisplayName = "Interaction", Tooltip = "Interaction kind id in the catalog" )
+        PROPERTY( Category = "Interaction", DisplayName = "Interaction", Tooltip = "Interaction type id in the catalog" )
         CatalogKey<InteractionDef> _interactionID{};
         PROPERTY( Category = "Interaction", DisplayName = "Catalog", Tooltip = "Interaction table (required)" )
         AssetRef<InteractionCatalog> _catalogPath;

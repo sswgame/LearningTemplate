@@ -250,8 +250,6 @@
 		       text="{indent}{skill}   {rank}/{max}   コスト {cost}{detail}" />
 		<entry source="{item}  {price} {currency}" text="{item}  {price} {currency}" />
 		<entry source="{item} x{count}" text="{item} x{count}" />
-		<entry source="{kind} {x},{y}" text="{kind} {x},{y}" />
-		<entry source="{kind} {x},{y}  *" text="{kind} {x},{y}  *" />
 		<entry source="{marker} {index}. {entry}   delay {delay} s" text="{marker} {index}. {entry}   遅延 {delay}秒" />
 		<entry source="{name}   {percent}/100   {description}" text="{name}   {percent}/100   {description}" />
 		<entry source="{name} ({channel})" text="{name}（{channel}）" />
@@ -263,5 +261,7 @@
 		<entry source="{stage} G{generation}  {career} Lv{level} {performance}/{full}"
 		       text="{stage} {generation}代目  {career} Lv{level} {performance}/{full}" />
 		<entry source="{stat} {value}" text="{stat} {value}" />
+		<entry source="{type} {x},{y}" text="{type} {x},{y}" />
+		<entry source="{type} {x},{y}  *" text="{type} {x},{y}  *" />
 	</entries>
 </TranslationMemory>

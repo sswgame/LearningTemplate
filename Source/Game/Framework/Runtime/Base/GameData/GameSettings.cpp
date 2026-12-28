@@ -89,7 +89,7 @@ namespace sw
             return false;
         if ( line._type.empty() || line._pack.empty() )
         {
-            issues.addError( "GameSettings.GameSettingsRequiredDataNeedsBoth", "<RequiredData> needs both kind and pack (type='%#' pack='%#')", line._type.c_str(), line._pack.c_str() );
+            issues.addError( "GameSettings.GameSettingsRequiredDataNeedsBoth", "<RequiredData> needs both type and pack (type='%#' pack='%#')", line._type.c_str(), line._pack.c_str() );
             return false;
         }
         if ( _requiredDataPackMap.emplace( line._type, line._pack ).second )
@@ -114,7 +114,7 @@ namespace sw
             return unexpected( packs.error() );
         if ( ( *packs )->contains( itShared->second ) == false )
         {
-            Error error{ ErrorType::InvalidArgument, "<RequiredData pack> names a pack that is not in the game's pack list (game pack and its <Depends>) (pack, kind)", itShared->second };
+            Error error{ ErrorType::InvalidArgument, "<RequiredData pack> names a pack that is not in the game's pack list (game pack and its <Depends>) (pack, type)", itShared->second };
             error.appendDetail( ", " ).appendDetail( typeLabel );
             return unexpected( error );
         }

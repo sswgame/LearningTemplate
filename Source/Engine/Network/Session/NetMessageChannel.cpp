@@ -28,7 +28,7 @@ namespace sw
     {
         if ( _bSealed == SW_TRUE )
         {
-            SW_LOG_ERROR_ID( "NetMessageChannel.MessageTypeXRegistered", "message kind 0x%02x is registered after the channel was sealed - the handshake version would not cover it", type );
+            SW_LOG_ERROR_ID( "NetMessageChannel.MessageTypeXRegistered", "message type 0x%02x is registered after the channel was sealed - the handshake version would not cover it", type );
             return false;
         }
         for ( const Entry& entry : _entryList )
@@ -38,7 +38,7 @@ namespace sw
                 // 두 처리기가 한 번호를 쥐면 양 끝이 같은 바이트를 다른 형식으로 읽는다. 언리얼의 겹친 네트 메시지 번호처럼 멈춘다.
                 StringBuilder<constant::buffer::kMax32> typeText;
                 typeText.appendFormat( "0x%02x", type );
-                RegistrationUtil::reportRejected( RegistrationResult::DuplicateName, role == EntryRole::Message ? "Net message kind" : "Net replicated type", typeText.view(), nullptr,
+                RegistrationUtil::reportRejected( RegistrationResult::DuplicateName, role == EntryRole::Message ? "Net message type" : "Net replicated type", typeText.view(), nullptr,
                                                   DuplicateNamePolicy::Fatal );
                 return false;
             }
@@ -91,7 +91,7 @@ namespace sw
     {
         if ( _bSealed == SW_FALSE )
         {
-            SW_LOG_ERROR_ID( "NetMessageChannel.MessageTypeXUsed", "message kind 0x%02x is used before the channel was sealed - the peer has not confirmed the schema", type );
+            SW_LOG_ERROR_ID( "NetMessageChannel.MessageTypeXUsed", "message type 0x%02x is used before the channel was sealed - the peer has not confirmed the schema", type );
             return false;
         }
         for ( const Entry& entry : _entryList )
@@ -100,7 +100,7 @@ namespace sw
             if ( bSameEntry )
                 return true;
         }
-        SW_LOG_ERROR_ID( "NetMessageChannel.MessageTypeXNot", "message kind 0x%02x is not registered with this type on the channel", type );
+        SW_LOG_ERROR_ID( "NetMessageChannel.MessageTypeXNot", "message type 0x%02x is not registered with this type on the channel", type );
         return false;
     }
 
@@ -109,12 +109,12 @@ namespace sw
         const uint32 wireType = inoutReader.readBits( 8 );
         if ( inoutReader.hasFailed() )
         {
-            SW_LOG_ERROR_ID( "NetMessageChannel.MessageTypeTruncated", "a received message has no kind byte - the message is dropped" );
+            SW_LOG_ERROR_ID( "NetMessageChannel.MessageTypeTruncated", "a received message has no type byte - the message is dropped" );
             return nullopt;
         }
         const optional<NetMessageTypeID> type = types.tryFromWire( wireType );
         if ( type.has_value() == false )
-            SW_LOG_ERROR_ID( "NetMessageChannel.UnknownMessageType", "message kind 0x%02x is not one this receiver accepts - the message is dropped", wireType );
+            SW_LOG_ERROR_ID( "NetMessageChannel.UnknownMessageType", "message type 0x%02x is not one this receiver accepts - the message is dropped", wireType );
         return type;
     }
 

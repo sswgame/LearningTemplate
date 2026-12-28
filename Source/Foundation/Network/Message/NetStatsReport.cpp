@@ -160,7 +160,7 @@ namespace sw
             {                        "receivedBps", &DebugReplyLine::appendNumberField<&NetStatsReport::_receivedBytesPerSecond>, &DebugReplyLine::parseNumberField<&NetStatsReport::_receivedBytesPerSecond>},
             {                              "rttMs",        &DebugReplyLine::appendNumberField<&NetStatsReport::_rttMilliseconds>,        &DebugReplyLine::parseNumberField<&NetStatsReport::_rttMilliseconds>},
             {                        "lossPercent",            &DebugReplyLine::appendNumberField<&NetStatsReport::_lossPercent>,            &DebugReplyLine::parseNumberField<&NetStatsReport::_lossPercent>},
-            {                              "kinds",          &NetStatsReportInternal::appendTypes<&NetStatsReport::_typeEntries>,          &NetStatsReportInternal::parseTypes<&NetStatsReport::_typeEntries>},
+            {                              "types",          &NetStatsReportInternal::appendTypes<&NetStatsReport::_typeEntries>,          &NetStatsReportInternal::parseTypes<&NetStatsReport::_typeEntries>},
             {                          "sentTypes",      &NetStatsReportInternal::appendTypes<&NetStatsReport::_sentTypeEntries>,      &NetStatsReportInternal::parseTypes<&NetStatsReport::_sentTypeEntries>},
             { NetStatsReportInternal::kReplicasKey,                                                                      nullptr,                                      &NetStatsReportInternal::parseReplicas},
             {NetStatsReportInternal::kTruncatedKey,                                                                      nullptr,     &DebugReplyLine::parseNumberField<&NetStatsReport::_truncatedLineBytes>},

@@ -59,7 +59,7 @@ namespace sw
 
         PROPERTY( Required, Tooltip = "Blackboard key name" )
         hashed_string _name{};
-        PROPERTY( Required, Tooltip = "Kind of value the key holds" )
+        PROPERTY( Required, Tooltip = "Type of value the key holds" )
         BlackboardValueType _type{ BlackboardValueType::None };
     };
 

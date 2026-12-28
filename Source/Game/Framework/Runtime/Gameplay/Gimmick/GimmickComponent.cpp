@@ -779,7 +779,7 @@ namespace sw
             const utf8* pNode = loaded._changedNode.has_value() ? _circuit.getNodeID( *loaded._changedNode ).c_str() : "(duplicate node id in the saved state)";
             utf8        buffers[constant::buffer::kMax512]{};
             formatTruncated( buffers, constant::buffer::kMax512,
-                             "Saved gimmick state of '%#' does not fit node '%#' (its kind or state version changed, or a slot value is out of range) - the circuit does not run until the saved state is cleared",
+                             "Saved gimmick state of '%#' does not fit node '%#' (its type or state version changed, or a slot value is out of range) - the circuit does not run until the saved state is cleared",
                              pName, pNode );
             SW_LOG_ERROR_ID( "GimmickComponent.SavedStateMismatch", "%#", buffers );
             _issues.addError( "GimmickComponent.SavedStateMismatch", "%#", buffers );

@@ -81,7 +81,6 @@
 		       text="아이템 파일을 읽지 못했습니다(로그를 보세요)" />
 		<entry source="Jiggle" text="지글" />
 		<entry source="Jiggle (m)" text="흔들림(m)" />
-		<entry source="Kind" text="종류" />
 		<entry source="Light at the eye" text="눈에 닿는 빛" />
 		<entry source="Load" text="불러오기" />
 		<entry source="Load a skeleton to see its bones." text="스켈레톤을 불러오면 뼈가 보입니다." />

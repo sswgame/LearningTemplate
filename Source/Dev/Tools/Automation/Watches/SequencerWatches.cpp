@@ -65,7 +65,7 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_QUERY_WATCH( sequenceHistory, "Sequence.History", "Lines of one kind (key: Started, Finished, Stopped, Event, CameraSignal, UnboundBinding, Span) in the target's recent sequence history",
+    SW_AUTOMATION_QUERY_WATCH( sequenceHistory, "Sequence.History", "Lines of one type (key: Started, Finished, Stopped, Event, CameraSignal, UnboundBinding, Span) in the target's recent sequence history",
                                &SequencerWatchesInternal::tryGetHistory, true, true, Simulation );
     SW_AUTOMATION_QUERY_WATCH( sequenceBoundObject, "Sequence.BoundObject", "Name of the object the target's sequence player binds to binding id key; none when unbound",
                                &SequencerWatchesInternal::tryGetBoundObject, true, true, Simulation );

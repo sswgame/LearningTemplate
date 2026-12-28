@@ -107,7 +107,7 @@ namespace sw
         void separateFromEnemies( const ArenaGameModeComponent& gameMode, float3& inoutPosition ) const;
 
     private:
-        PROPERTY( Category = "Arena", DisplayName = "Kind", Tooltip = "Player units are not pushed apart; enemies are" )
+        PROPERTY( Category = "Arena", DisplayName = "Type", Tooltip = "Player units are not pushed apart; enemies are" )
         ArenaUnitType _type{ ArenaUnitType::Grunt };
         PROPERTY( Category = "Arena", DisplayName = "Facing", Tooltip = "Face the move direction (player) or the control yaw the AI turns to its focus (enemies)" )
         PawnFacingMode _facingMode{ PawnFacingMode::ControlYaw };

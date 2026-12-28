@@ -84,8 +84,8 @@
 		<entry key="EdPluginWidget.SanctionScope" text="제재 범위(비면 전체)" sourceHash="67ab4c9d7ecfb5b8" />
 		<entry key="EdPluginWidget.ScopeAllOrServerType"
 		       text="범위(all 또는 서버 종류)"
-		       sourceHash="b549f10e94463f43" />
-		<entry key="EdPluginWidget.ScopedType" text="범위 제재 종류" sourceHash="5949195e2ca216ad" />
+		       sourceHash="5e5a0e144b2ad2bd" />
+		<entry key="EdPluginWidget.ScopedType" text="범위 제재 종류" sourceHash="d1f32c99b8173b1f" />
 		<entry key="EdPluginWidget.SubjectPrefix" text="주체 접두어" sourceHash="f5ff56bd51df1f21" />
 	</entries>
 </TranslationTable>

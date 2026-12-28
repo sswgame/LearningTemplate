@@ -210,7 +210,7 @@
 		<entry source="Total" text="전체" />
 		<entry source="Travel" text="이동" />
 		<entry source="Undo" text="실행 취소" />
-		<entry source="Unknown node kind" text="알 수 없는 노드 종류" />
+		<entry source="Unknown node type" text="알 수 없는 노드 종류" />
 		<entry source="Up" text="위" />
 		<entry source="Use selected object" text="고른 오브젝트 쓰기" />
 		<entry source="Use the preset's value for this parameter again."
@@ -233,13 +233,13 @@
 		<entry source="replaced here" text="여기서 갈아끼움" />
 		<entry source="unreachable" text="닿지 못함" />
 		<entry source="{issueCount, plural, one {# problem} other {# problems}}" text="문제 {issueCount}개" />
-		<entry source="{kind} ''{id}'' is listed twice" text="{kind} ''{id}'' 가 두 번 있습니다" />
-		<entry source="{kind} ''{id}'' {label} ''{target}'' is not an {targetType} in this file"
-		       text="{kind} ''{id}'' 의 {label} ''{target}'' 는 이 파일의 {targetType} 가 아닙니다" />
-		<entry source="{kind} has no {attribute}" text="{kind} 에 {attribute} 가 없습니다" />
 		<entry source="{name} - {nodesCount, plural, one {# node} other {# nodes}}, {wiresCount, plural, one {# wire} other {# wires}}, {issueCount, plural, one {# problem} other {# problems}}"
 		       text="{name} - 노드 {nodesCount}개, 선 {wiresCount}개, 문제 {issueCount}개" />
 		<entry source="{nodeCount, plural, one {# node} other {# nodes}} | {issueCount, plural, one {# problem} other {# problems}}"
 		       text="노드 {nodeCount}개 | 문제 {issueCount}개" />
+		<entry source="{type} ''{id}'' is listed twice" text="{type} ''{id}'' 가 두 번 있습니다" />
+		<entry source="{type} ''{id}'' {label} ''{target}'' is not an {targetType} in this file"
+		       text="{type} ''{id}'' 의 {label} ''{target}'' 는 이 파일의 {targetType} 가 아닙니다" />
+		<entry source="{type} has no {attribute}" text="{type} 에 {attribute} 가 없습니다" />
 	</entries>
 </TranslationMemory>

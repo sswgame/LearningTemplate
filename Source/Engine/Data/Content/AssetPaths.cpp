@@ -688,7 +688,7 @@ namespace sw
         static_assert( AssetPathsInternal::isOrderedByType(), "SW_CONTENT_TYPE_TABLE needs one row per ContentRootType in enum order (ContentFolders.json _typeFolders)" );
         static_assert( AssetPathsInternal::isOrderedByRole(), "SW_ASSET_DOMAIN_ROLE_TABLE needs one row per AssetDomainRole in enum order (ContentFolders.json _domainRoles)" );
         static_assert( AssetPathsInternal::kRoleRows[static_cast<size_t>( AssetDomainRole::ImportSource )]._name == AssetPathsInternal::getTypeRow( ContentRootType::Source )._prefix,
-                       "the ImportSource role must name the source kind of ContentFolders.json _typeFolders" );
+                       "the ImportSource role must name the source type of ContentFolders.json _typeFolders" );
         // Core 는 엔진 표를 읽기 전에 이 폴더로 빌드에 적힌 소스 트리 루트를 확인하고 콘텐츠 뿌리를 정한다(`ProcessRoots::findSourceTreeRoot` · `ProcessRoots::_content`).
         static_assert( string_view{ SW_CONTENT_FOLDER } == string_view{ constant::path::kContentFolder }, "Core's kContentFolder must match _contentFolder of ContentFolders.json" );
 

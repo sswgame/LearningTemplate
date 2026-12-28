@@ -276,7 +276,7 @@ namespace sw::editor
                 continue; // 받는 창이 없는 데이터 파일이다. 고른 것만 남는다
             if ( pPanel == nullptr )
             {
-                SW_LOG_ERROR_ID( "Editor.OpenPanelRequestFound", "Open panel request found no panel (id '%#', document kind '%#')", request._panelID.c_str(), request._documentType.getID() );
+                SW_LOG_ERROR_ID( "Editor.OpenPanelRequestFound", "Open panel request found no panel (id '%#', document type '%#')", request._panelID.c_str(), request._documentType.getID() );
                 continue;
             }
             pPanel->setOpen( true );

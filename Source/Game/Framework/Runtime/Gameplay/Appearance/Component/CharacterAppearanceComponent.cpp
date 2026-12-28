@@ -701,7 +701,7 @@ namespace sw
         const bool bApplied = bType && ( bOption == false || pParam->findOption( value._option ) != nullptr ) && pSchema->applyValue( value, true, selection._customization );
         if ( bApplied == false )
         {
-            SW_LOG_WARNING_ID( "CharacterAppearance.ValueRejected", "Appearance of '%#': schema '%#' takes no such value for '%#' (unknown parameter, another kind or an unknown option)", pOwnerName,
+            SW_LOG_WARNING_ID( "CharacterAppearance.ValueRejected", "Appearance of '%#': schema '%#' takes no such value for '%#' (unknown parameter, another type or an unknown option)", pOwnerName,
                                selection._schema.c_str(), value._parameter.c_str() );
             return false;
         }

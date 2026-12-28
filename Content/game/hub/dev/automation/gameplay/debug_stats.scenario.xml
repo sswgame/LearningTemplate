@@ -129,7 +129,7 @@
 	<DevCommand line="hud.print gameplay"/>
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[gameplay] gimmicks: " atLeast="1"/>
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[gameplay] gimmicks: 0" count="0"/>
-	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[gameplay] gimmick kind " atLeast="1"/>
+	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[gameplay] gimmick type " atLeast="1"/>
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[gameplay] gimmick state " atLeast="1"/>
 	<!-- 개발 창과 같은 정렬 · 거르기, 줄을 누른 것과 같은 고르기(대상 지정 + 디버그 카메라) -->
 	<DevCommand line="hud.sort gameplay label asc Platform"/>

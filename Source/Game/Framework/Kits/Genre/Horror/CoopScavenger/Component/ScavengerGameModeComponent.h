@@ -224,7 +224,7 @@ namespace sw
         int32 getFine() const { return _fine; }
         FUNCTION( Watch = "Scavenger.ThreatKills", Tooltip = "Threats the crew killed this match" )
         int32 getThreatKillCount() const { return _threatKillCount; }
-        FUNCTION( Watch = "Scavenger.ThreatFrozen", Tooltip = "1 while the first threat of the kind (key) stands still because someone watches it; no value without such a threat" )
+        FUNCTION( Watch = "Scavenger.ThreatFrozen", Tooltip = "1 while the first threat of the type (key) stands still because someone watches it; no value without such a threat" )
         optional<bool> findThreatFrozen( const hashed_string& typeID ) const;
 
         // ---- 개발 명령 ----

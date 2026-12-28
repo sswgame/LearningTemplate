@@ -96,7 +96,7 @@ namespace sw
         void markUsed();
 
     private:
-        PROPERTY( Category = "Deed", DisplayName = "Kind", Tooltip = "What the player does here" )
+        PROPERTY( Category = "Deed", DisplayName = "Type", Tooltip = "What the player does here" )
         WesternInteractionType _type{ WesternInteractionType::HonorAction };
         PROPERTY( Category = "Deed", DisplayName = "Crime", Tooltip = "Crime: <Crime id> in the western catalog", EditCondition = "_type == Crime", EditConditionHides )
         CatalogKey<LawCrimeDef> _crime{};

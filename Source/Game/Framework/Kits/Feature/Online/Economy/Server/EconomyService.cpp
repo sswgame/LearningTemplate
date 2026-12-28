@@ -116,7 +116,7 @@ namespace sw
         };
     } // namespace
 
-    SW_DEFINE_DEV_ONLINE_EXTENSION( EconomyDevExtension, "the development receipt provider kind (DevFeature_Server_Economy)" )
+    SW_DEFINE_DEV_ONLINE_EXTENSION( EconomyDevExtension, "the development receipt provider type (DevFeature_Server_Economy)" )
 
     EconomyService::EconomyService( MetricRegistry& metricRegistry )
         : _localCalls{}

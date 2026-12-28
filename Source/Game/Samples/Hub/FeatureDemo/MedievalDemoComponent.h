@@ -100,7 +100,7 @@ namespace sw
         float32 _playerDamage{ 10.0f };
         PROPERTY( Category = "Fight", DisplayName = "Foe Damage", Min = 0.0 )
         float32 _foeDamage{ 20.0f };
-        PROPERTY( Category = "Fight", DisplayName = "Foe Strike Kind" )
+        PROPERTY( Category = "Fight", DisplayName = "Foe Strike Type" )
         StrikeType _foeType{ StrikeType::Slash };
         PROPERTY( Category = "Fight", DisplayName = "Foe Guard", Tooltip = "Side the foe always guards" )
         AttackDirection _foeGuard{ AttackDirection::Right };

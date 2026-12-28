@@ -92,7 +92,7 @@ namespace sw
     struct SW_KIT_API SRPGMissionLayout
     {
         REFLECT_BODY();
-        PROPERTY( Required, Tooltip = "Run map node kind that opens this battle" )
+        PROPERTY( Required, Tooltip = "Run map node type that opens this battle" )
         hashed_string _type{};
         PROPERTY( Min = 1 )
         int32 _width{ 6 };
@@ -259,11 +259,11 @@ namespace sw
     private:
         PROPERTY( Category = "Campaign", DisplayName = "Floors", Min = 2, Tooltip = "Missions in the campaign (the run map is one column wide)" )
         int32 _floorCount{ 2 };
-        PROPERTY( Category = "Campaign", DisplayName = "Node Types", Tooltip = "Run map node kinds with the floors they can appear on (minFloor / maxFloor); at least one" )
+        PROPERTY( Category = "Campaign", DisplayName = "Node Types", Tooltip = "Run map node types with the floors they can appear on (minFloor / maxFloor); at least one" )
         vector<RunNodeRule> _nodeRules{};
         PROPERTY( Category = "Campaign", DisplayName = "Roster", Tooltip = "Units the campaign starts with; at least one" )
         vector<SRPGRosterStart> _rosterStarts{};
-        PROPERTY( Category = "Campaign", DisplayName = "Missions", Tooltip = "Battle of each run map node kind; every node kind needs one" )
+        PROPERTY( Category = "Campaign", DisplayName = "Missions", Tooltip = "Battle of each run map node type; every node type needs one" )
         vector<SRPGMissionLayout> _missions{};
         PROPERTY( Category = "Campaign", DisplayName = "Pilot", Tooltip = "Pilot id (catalog) every unit flies with" )
         CatalogKey<SRPGPilotDef> _pilot{};

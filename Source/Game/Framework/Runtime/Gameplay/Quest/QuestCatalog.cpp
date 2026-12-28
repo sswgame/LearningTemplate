@@ -122,7 +122,7 @@ namespace sw
                 const bool bTargetBroken = bTagTarget == bNameTarget || bTagTarget != bTagType || bBothNames;
                 if ( bObjectiveRead && bTargetBroken )
                 {
-                    context.addError( "QuestCatalog.ObjectiveTargetInvalid", "quest '%#' stage '%#': objective '%#' needs exactly one of item=\"id\", target=\"name\" or tag=\"Tag\" (Defeat counts tags, other kinds count names)",
+                    context.addError( "QuestCatalog.ObjectiveTargetInvalid", "quest '%#' stage '%#': objective '%#' needs exactly one of item=\"id\", target=\"name\" or tag=\"Tag\" (Defeat counts tags, other types count names)",
                                       pID, stage._id.c_str(), objective._type.c_str() );
                     bValid = false;
                 }

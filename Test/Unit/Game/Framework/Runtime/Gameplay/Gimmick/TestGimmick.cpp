@@ -372,7 +372,7 @@ SW_TEST_CASE( GimmickTest, BrokenDefinitionsNameTheProblem )
     {
         GimmickFixture fixture;
         (void)fixture._def.addNode( hashed_string( "x" ), hashed_string( "NoSuchType" ) );
-        fixture.expectRefused( "unknown node kind" );
+        fixture.expectRefused( "unknown node type" );
     }
     {
         GimmickFixture fixture;

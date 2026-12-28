@@ -170,7 +170,7 @@ namespace sw
         CatalogKey<CameraPresetDef> _watchCameraPreset{};
         PROPERTY( Category = "Input", DisplayName = "Click Slop", Tooltip = "A drag shorter than this counts as a click", Min = 0.0, Units = m )
         float32 _clickDragThreshold{ 0.6f };
-        PROPERTY( Category = "Input", DisplayName = "Same Type Range", Tooltip = "Group Modifier + click on an own unit selects the same kind within this distance of it (about one screen)", Min = 1.0, Units = m )
+        PROPERTY( Category = "Input", DisplayName = "Same Type Range", Tooltip = "Group Modifier + click on an own unit selects the same type within this distance of it (about one screen)", Min = 1.0, Units = m )
         float32 _sameTypeRange{ 16.0f };
         PROPERTY( Category = "Input", DisplayName = "Max Selection", Tooltip = "Most units one selection holds", Min = 1 )
         int32 _maxSelectionCount{ 12 };

@@ -664,7 +664,7 @@ namespace sw
             }
             else
             {
-                static_assert( std::is_same_v<T, MinigameSubLevelReturn>, "every return point kind has a way back" );
+                static_assert( std::is_same_v<T, MinigameSubLevelReturn>, "every return point type has a way back" );
                 return returnPoint._scenePath; // 바탕 씬에 얹혀 있다
             }
         },

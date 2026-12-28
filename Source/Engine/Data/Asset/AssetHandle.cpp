@@ -128,7 +128,7 @@ namespace sw
 
     expected<AssetCompletionStep> AssetLoadOperation::beginCompletion( AsyncWait /*asyncWait*/ )
     {
-        return unexpected( Error{ ErrorType::Unsupported, "the asset kind has no completion step", _pTypeName }.appendDetail( " " ).appendDetail( _path ) );
+        return unexpected( Error{ ErrorType::Unsupported, "the asset type has no completion step", _pTypeName }.appendDetail( " " ).appendDetail( _path ) );
     }
 
     expected<AssetCompletionStep> AssetLoadOperation::pollCompletion( AsyncWait /*asyncWait*/ )

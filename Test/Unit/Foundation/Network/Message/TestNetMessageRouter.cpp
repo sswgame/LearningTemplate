@@ -734,7 +734,7 @@ SW_TEST_CASE( NetMessageRouterTest, TableBuildsDirectionMaskFromMessageDescs )
     constexpr NetMessageDirectionMask kMask = Table::makeDirectionMask<Up, Down, Both>();
     static_assert( kMask._toServerMask == 0x5u, "ToServer and Both travel to the server" );
     static_assert( kMask._toClientMask == 0x6u, "ToClient and Both travel to the client" );
-    static_assert( Table::makeDirectionMask<Down>().getDeclaredMask() == 0x2u, "a subset declares only its own kinds" );
+    static_assert( Table::makeDirectionMask<Down>().getDeclaredMask() == 0x2u, "a subset declares only its own types" );
     SW_EXPECT_EQUAL( 0x5, static_cast<int32>( kMask._toServerMask ) );
 }
 

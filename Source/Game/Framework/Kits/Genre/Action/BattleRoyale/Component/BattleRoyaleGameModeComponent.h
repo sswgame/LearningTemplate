@@ -416,7 +416,7 @@ namespace sw
         float32 _botLootRange{ 40.0f };
         PROPERTY( Category = "Loot", DisplayName = "Loot Data", Tooltip = "Loot catalog of the loot spots and supply drops (required when any is placed)" )
         AssetRef<LootCatalog> _lootDataPath;
-        PROPERTY( Category = "Loot", DisplayName = "Loot Spot Kind", Tooltip = "LootSpot id (catalog) of every loot position" )
+        PROPERTY( Category = "Loot", DisplayName = "Loot Spot Type", Tooltip = "LootSpot id (catalog) of every loot position" )
         hashed_string _lootSpotType{};
         PROPERTY( Category = "Loot", DisplayName = "Loot Positions", Tooltip = "Map positions of the loot spots", Units = m )
         vector<float2> _lootPositions{};

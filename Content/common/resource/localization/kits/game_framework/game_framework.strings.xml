@@ -80,12 +80,12 @@
 				<item>Source/Game/Framework/Client/Dialogue/CaseViewComponent.cpp</item>
 			</origins>
 		</entry>
-		<entry key="Case.ForensicCell" source="{kind} {x},{y}">
+		<entry key="Case.ForensicCell" source="{type} {x},{y}">
 			<origins>
 				<item>Source/Game/Framework/Client/Dialogue/CaseViewComponent.cpp</item>
 			</origins>
 		</entry>
-		<entry key="Case.ForensicCellShown" source="{kind} {x},{y}  *">
+		<entry key="Case.ForensicCellShown" source="{type} {x},{y}  *">
 			<origins>
 				<item>Source/Game/Framework/Client/Dialogue/CaseViewComponent.cpp</item>
 			</origins>

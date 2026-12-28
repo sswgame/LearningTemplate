@@ -49,10 +49,10 @@ namespace sw
             if ( range.empty() == false )
                 RespawnRulesInternal::appendError( errors, range );
             if ( entry._type >= RespawnPolicyType::Count )
-                RespawnRulesInternal::appendError( errors, "unknown policy kind" );
+                RespawnRulesInternal::appendError( errors, "unknown policy type" );
             // 요청은 정책 종류로 항목을 찾는다 — 같은 종류가 둘이면 뒤의 것의 횟수 · 비용에 영영 닿지 않는다.
             if ( findPolicyIndex( entry._type ) != static_cast<int32>( index ) )
-                RespawnRulesInternal::appendError( errors, "a policy kind is listed twice" );
+                RespawnRulesInternal::appendError( errors, "a policy type is listed twice" );
             if ( entry._costAmount > 0 && entry._costCurrency.empty() )
                 RespawnRulesInternal::appendError( errors, "a policy has costAmount without costCurrency" );
             if ( entry._bRequestOnly && entry._type == RespawnPolicyType::PlayerChoice )

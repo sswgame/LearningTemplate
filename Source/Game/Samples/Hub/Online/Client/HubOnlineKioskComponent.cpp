@@ -91,7 +91,7 @@ namespace sw
         const bool bAccountType = _type == hashed_string( HubOnlineKioskComponentInternal::kStashType ) || _type == hashed_string( HubOnlineKioskComponentInternal::kGuildType );
         const bool bSingleType  = isPost() || isChannelKiosk();
         if ( bSingleType == false && bAccountType == false )
-            SW_LOG_ERROR_ID( "HubOnlineCounter.UnknownType", "Online counter '%#' has the unknown kind '%#' (Post, Stash, Guild or Channel)", getOwnerName().c_str(), _type.c_str() );
+            SW_LOG_ERROR_ID( "HubOnlineCounter.UnknownType", "Online counter '%#' has the unknown type '%#' (Post, Stash, Guild or Channel)", getOwnerName().c_str(), _type.c_str() );
     }
 
     void HubOnlineKioskComponent::onEndPlay()

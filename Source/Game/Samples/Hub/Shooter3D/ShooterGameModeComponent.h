@@ -101,9 +101,9 @@ namespace sw
         AssetRef<PrefabAsset> _prefab;
         PROPERTY( Required, Tooltip = "Appearance preset of the body (*.characterpresets.xml)" )
         CatalogKey<CharacterAppearanceDef> _preset{};
-        PROPERTY( Tooltip = "Entry id of the spawn table this kind stands for (several kinds may share one; the elite kind is called by the director's effect and names none)" )
+        PROPERTY( Tooltip = "Entry id of the spawn table this type stands for (several types may share one; the elite type is called by the director's effect and names none)" )
         hashed_string _spawnEntryID{};
-        PROPERTY( Tooltip = "Pool of this kind's prefab (kinds sharing a prefab share its pool; 0 spawns every time)" )
+        PROPERTY( Tooltip = "Pool of this type's prefab (types sharing a prefab share its pool; 0 spawns every time)" )
         PrefabPoolPolicy _pool{};
     };
 
@@ -252,7 +252,7 @@ namespace sw
         FUNCTION( Watch = "Shooter.EffectCreatedCount", Tooltip = "Instances the effect pools of the shooter game mode created so far (reuse does not count)" )
         uint64 getEffectCreatedCount() const { return _effectPool.getCreatedCount().get() + _tracerPool.getCreatedCount().get(); } ///< 감시 값만 읽는다(개발 전용 칸의 합, 배포는 0)
         /** @brief 적 종류의 풀들이 지금까지 새로 만든 적 수입니다(쉬던 적을 다시 꺼내면 늘지 않는다). */
-        FUNCTION( Watch = "Shooter.EnemyCreatedCount", Tooltip = "Enemies the pools of the enemy kinds created so far (an enemy taken from rest does not count)" )
+        FUNCTION( Watch = "Shooter.EnemyCreatedCount", Tooltip = "Enemies the pools of the enemy types created so far (an enemy taken from rest does not count)" )
         uint64 getEnemyCreatedCount() const { return getPooledCreatedCount(); }
         FUNCTION( Watch = "Shooter.EliteCount", Tooltip = "Living elite enemies" )
         uint32 getEliteCount() const;
@@ -261,7 +261,7 @@ namespace sw
          * @param type 적 종류의 외형 프리셋 이름, 또는 정예를 부르는 `elite`.
          * @return 네트 클라이언트의 월드이거나 모르는 종류면 false 입니다.
          */
-        [[nodiscard]] FUNCTION( DevCommand = "shooter.spawn", Tooltip = "Stand one enemy of the kind (appearance preset name, or elite) at x z" )
+        [[nodiscard]] FUNCTION( DevCommand = "shooter.spawn", Tooltip = "Stand one enemy of the type (appearance preset name, or elite) at x z" )
         bool spawnTypeAt( const hashed_string& type, float32 x, float32 z );
         /** @brief 매치 결과로 낼 처치 수(`kills`)입니다 — 매치를 끝낼 때만 모은다. */
         void collectExtraResult( vector<MinigameResultValue>& outValues ) const override;
@@ -394,13 +394,13 @@ namespace sw
         AssetRef<PrefabAsset> _tracerPrefab;
         PROPERTY( Required, Category = "Prefabs", DisplayName = "Auto Play Controller", Tooltip = "AI controller (with its behavior tree) that takes the player pawn while auto play is on" )
         AssetRef<PrefabAsset> _autoPlayPrefab;
-        PROPERTY( Category = "Enemies", DisplayName = "Enemies", Tooltip = "Enemy kinds the regular spawns cycle through (seeded by the spawn order)" )
+        PROPERTY( Category = "Enemies", DisplayName = "Enemies", Tooltip = "Enemy types the regular spawns cycle through (seeded by the spawn order)" )
         vector<ShooterEnemyType> _enemyTypes{};
-        PROPERTY( Category = "Enemies", DisplayName = "Elite Enemy", Tooltip = "Enemy kind of the elite encounter" )
+        PROPERTY( Category = "Enemies", DisplayName = "Elite Enemy", Tooltip = "Enemy type of the elite encounter" )
         ShooterEnemyType _eliteEnemyType{};
-        PROPERTY( Category = "Enemies", DisplayName = "Invading Sniper", Tooltip = "Enemy kind of the sniper that invades the round" )
+        PROPERTY( Category = "Enemies", DisplayName = "Invading Sniper", Tooltip = "Enemy type of the sniper that invades the round" )
         ShooterEnemyType _invaderType{};
-        PROPERTY( Category = "Enemies", DisplayName = "Boss", Tooltip = "Enemy kind of the boss that stands when the round starts (empty: no boss)" )
+        PROPERTY( Category = "Enemies", DisplayName = "Boss", Tooltip = "Enemy type of the boss that stands when the round starts (empty: no boss)" )
         ShooterEnemyType _bossType{};
         PROPERTY( Category = "Enemies", DisplayName = "Boss Health", Tooltip = "Health of the boss (waves do not change it)", Min = 1.0, Max = 100000.0 )
         float32 _bossHealth{ 1000.0f };
@@ -434,7 +434,7 @@ namespace sw
         hashed_string _enemyDownSound{};
         PROPERTY( DefaultName, Category = "Stats", DisplayName = "Enemies Killed Stat", Tooltip = "Player stat (*.stats.xml) raised by one for every enemy that falls" )
         hashed_string _enemiesKilledStat{ "enemies_killed" };
-        PROPERTY( DefaultName, Category = "Stats", DisplayName = "Best Wave Stat", Tooltip = "Player stat (*.stats.xml, kind Max) given the wave number at each new wave" )
+        PROPERTY( DefaultName, Category = "Stats", DisplayName = "Best Wave Stat", Tooltip = "Player stat (*.stats.xml, type Max) given the wave number at each new wave" )
         hashed_string _bestWaveStat{ "best_wave" };
 
         PROPERTY( Transient )

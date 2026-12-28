@@ -470,7 +470,7 @@ namespace sw::editor
             _document.reportEdit( sockets.setParent( name, CharacterEditorPanelInternal::makeName( parent.c_str() ) ) );
 
         hashed_string pickedType;
-        if ( CharacterEditorPanelInternal::drawNameCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "Kind" ), "Kind" ), socket._type, [&sockets]( vector<hashed_string>& outNames )
+        if ( CharacterEditorPanelInternal::drawNameCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "Type" ), "Type" ), socket._type, [&sockets]( vector<hashed_string>& outNames )
         { outNames = sockets.getTypeTable().getTypes(); }, pickedType ) )
             _document.reportEdit( sockets.setType( name, pickedType ) );
 

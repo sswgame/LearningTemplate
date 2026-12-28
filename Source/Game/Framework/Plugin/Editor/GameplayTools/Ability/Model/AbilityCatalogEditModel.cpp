@@ -251,7 +251,7 @@ namespace sw::editor
                 continue;
             // 원소 · 칸 이름(type · label)은 데이터 철자라 번역하지 않는다.
             const AbilityCatalogEntry& from = _entryList[static_cast<size_t>( reference._from )];
-            _issues.push_back( AbilityCatalogIssue{ SW_LOCKEYFORMAT( "EdPlugin", "AbilityCatalogMissingTarget", TextArgumentList().addText( "kind", getElementName( from._type ) ).addText( "id", from._id ).addText( "label", reference._label ).addText( "target", reference._targetID ).addText( "targetType", getElementName( reference._targetType ) ) ),
+            _issues.push_back( AbilityCatalogIssue{ SW_LOCKEYFORMAT( "EdPlugin", "AbilityCatalogMissingTarget", TextArgumentList().addText( "type", getElementName( from._type ) ).addText( "id", from._id ).addText( "label", reference._label ).addText( "target", reference._targetID ).addText( "targetType", getElementName( reference._targetType ) ) ),
                                                     reference._from } );
         }
         // 같은 종류의 id 가 둘이면 뒤의 것이 앞의 것을 덮는다 — 실수로 보이게 둘째부터 알린다.
@@ -261,11 +261,11 @@ namespace sw::editor
             if ( entry._id.empty() )
             {
                 const string nameAttribute = AbilityCatalogEditModelInternal::kNameAttributes[entry._type]();
-                _issues.push_back( AbilityCatalogIssue{ SW_LOCKEYFORMAT( "EdPlugin", "AbilityCatalogEntryHasNoName", TextArgumentList().addText( "kind", getElementName( entry._type ) ).addText( "attribute", nameAttribute ) ), entryIndex } );
+                _issues.push_back( AbilityCatalogIssue{ SW_LOCKEYFORMAT( "EdPlugin", "AbilityCatalogEntryHasNoName", TextArgumentList().addText( "type", getElementName( entry._type ) ).addText( "attribute", nameAttribute ) ), entryIndex } );
                 continue;
             }
             if ( findEntry( entry._type, entry._id ) != entryIndex )
-                _issues.push_back( AbilityCatalogIssue{ SW_LOCKEYFORMAT( "EdPlugin", "AbilityCatalogEntryListedTwice", TextArgumentList().addText( "kind", getElementName( entry._type ) ).addText( "id", entry._id ) ), entryIndex } );
+                _issues.push_back( AbilityCatalogIssue{ SW_LOCKEYFORMAT( "EdPlugin", "AbilityCatalogEntryListedTwice", TextArgumentList().addText( "type", getElementName( entry._type ) ).addText( "id", entry._id ) ), entryIndex } );
         }
         for ( const AbilityCatalogIssue& issue : _issues )
         {

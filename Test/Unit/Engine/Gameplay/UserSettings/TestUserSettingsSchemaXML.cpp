@@ -91,7 +91,7 @@ SW_TEST_CASE( UserSettingsSchemaXMLTest, RejectsEndMarkerAsSettingType )
     SW_EXPECT_LOG( "XMLFields.ValueUnreadable" );
     SW_EXPECT_LOG( "Serialization.UnknownEnumerator" );
     sw::UserSettingsSchema schema;
-    SW_EXPECT_FALSE( schema.loadFromDetachedText( "<UserSettingsSchema owner=\"engine\"><Category id=\"a\"/><Setting id=\"a.kind\" category=\"a\" type=\"Count\" default=\"1\" min=\"0\" max=\"1\"/></UserSettingsSchema>", "test" ) );
+    SW_EXPECT_FALSE( schema.loadFromDetachedText( "<UserSettingsSchema owner=\"engine\"><Category id=\"a\"/><Setting id=\"a.type\" category=\"a\" type=\"Count\" default=\"1\" min=\"0\" max=\"1\"/></UserSettingsSchema>", "test" ) );
 }
 
 /**

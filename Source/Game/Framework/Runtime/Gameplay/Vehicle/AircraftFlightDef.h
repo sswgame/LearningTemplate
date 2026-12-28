@@ -57,7 +57,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( DisplayName = "Kind" )
+        PROPERTY( DisplayName = "Type" )
         AircraftType _type{ AircraftType::FixedWing };
         PROPERTY( DisplayName = "Aerodynamics" )
         AeroDef _aero{}; ///< 고정익의 양력 · 항력 · 실속 · 방향타 빠르기. 회전익은 항력과 `turnRate`(꼬리 로터)만 쓴다

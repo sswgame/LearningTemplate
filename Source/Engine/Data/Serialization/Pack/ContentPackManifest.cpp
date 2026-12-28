@@ -203,7 +203,7 @@ namespace sw
                 _folders.clear();
                 vector<string> packRoots;
                 if ( ContentPackManifest::collectContentPackRoots( packRoots ) == false )
-                    SW_LOG_ERROR_ID( "ContentPackTypeSource.PacksUnlisted", "The content packs could not all be listed - their declared kinds are unknown" );
+                    SW_LOG_ERROR_ID( "ContentPackTypeSource.PacksUnlisted", "The content packs could not all be listed - their declared types are unknown" );
                 packRoots.insert( packRoots.end(), diskDomains.begin(), diskDomains.end() );
                 packRoots.insert( packRoots.end(), _addedPackRoots.begin(), _addedPackRoots.end() );
                 for ( const string& packRoot : packRoots )
@@ -227,7 +227,7 @@ namespace sw
                         const optional<string> assetID = AssetIndex::resolve( *entry._guid );
                         if ( assetID.has_value() && ContentPackManifest::isInPack( packRoot, *assetID ) == false )
                         {
-                            SW_LOG_ERROR_ID( "ContentPackTypeSource.AssetOutsidePack", "Pack '%#' lists asset '%#' (kind '%#') that lies outside the pack - the line is ignored", packRoot, *assetID, entry._type );
+                            SW_LOG_ERROR_ID( "ContentPackTypeSource.AssetOutsidePack", "Pack '%#' lists asset '%#' (type '%#') that lies outside the pack - the line is ignored", packRoot, *assetID, entry._type );
                             continue;
                         }
                         if ( _guidMap.emplace( *entry._guid, std::move( declaration ) ).second == false )
@@ -302,7 +302,7 @@ namespace sw
                 return unexpected( Error{ ErrorType::InvalidArgument, "a <Data> line of the pack manifest needs type=\"...\" and exactly one of asset=\"<guid>\" or folder=\"...\"", line._type } );
             if ( manifest.findEntry( line._type, line._owner ) != nullptr )
             {
-                Error error{ ErrorType::AlreadyExists, "the pack manifest lists one kind twice for the same owner (kind, owner)", line._type };
+                Error error{ ErrorType::AlreadyExists, "the pack manifest lists one type twice for the same owner (type, owner)", line._type };
                 error.appendDetail( ", " ).appendDetail( line._owner );
                 return unexpected( error );
             }
@@ -363,13 +363,13 @@ namespace sw
             return PathUtil::joinPath( PathUtil::trimTrailingSlashes( packRoot ), entry._folder );
         if ( guidAssetID.has_value() == false )
         {
-            Error error{ ErrorType::NotFound, "the asset of the pack manifest is not in the asset index (pack, kind, guid)", packRoot };
+            Error error{ ErrorType::NotFound, "the asset of the pack manifest is not in the asset index (pack, type, guid)", packRoot };
             error.appendDetail( ", " ).appendDetail( entry._type ).appendDetail( ", " ).appendDetail( entry._guid->toString() );
             return unexpected( error );
         }
         if ( isInPack( packRoot, *guidAssetID ) == false )
         {
-            Error error{ ErrorType::InvalidArgument, "a <Data> line of the pack manifest names an asset outside its pack - move the asset into the pack or the line to its pack (pack, kind, asset)", packRoot };
+            Error error{ ErrorType::InvalidArgument, "a <Data> line of the pack manifest names an asset outside its pack - move the asset into the pack or the line to its pack (pack, type, asset)", packRoot };
             error.appendDetail( ", " ).appendDetail( entry._type ).appendDetail( ", " ).appendDetail( *guidAssetID );
             return unexpected( error );
         }
@@ -537,7 +537,7 @@ namespace sw
             const bool                    bSharedTwice = pShared != nullptr && shared.has_value();
             const bool                    bOwnedTwice  = pOwned != nullptr && owned.has_value();
             if ( bSharedTwice || bOwnedTwice )
-                return makeError( ErrorType::AlreadyExists, "two packs of the game list the same kind for the same owner - keep one (game pack, kind, owner)" );
+                return makeError( ErrorType::AlreadyExists, "two packs of the game list the same type for the same owner - keep one (game pack, type, owner)" );
             if ( pShared != nullptr )
                 (void)shared.emplace( ContentPackTypeMatch{ &pack._packRoot, pShared } );
             if ( pOwned != nullptr )
@@ -547,7 +547,7 @@ namespace sw
             return *owned;
         if ( shared.has_value() )
             return *shared;
-        return makeError( ErrorType::NotFound, "no pack manifest of the game lists the kind (game pack, kind, owner)" );
+        return makeError( ErrorType::NotFound, "no pack manifest of the game lists the type (game pack, type, owner)" );
     }
 
     expected<string> ContentPackList::resolveType( string_view type, string_view owner ) const
@@ -569,7 +569,7 @@ namespace sw
                     continue;
                 if ( entry._owner.empty() == false )
                 {
-                    Error error{ ErrorType::InvalidArgument, "the kind is one file per pack - its <Data> line takes no owner (pack, kind, owner)", pack._packRoot };
+                    Error error{ ErrorType::InvalidArgument, "the type is one file per pack - its <Data> line takes no owner (pack, type, owner)", pack._packRoot };
                     error.appendDetail( ", " ).appendDetail( type ).appendDetail( ", " ).appendDetail( entry._owner );
                     return unexpected( error );
                 }

@@ -81,7 +81,7 @@ namespace sw
         {
             const Entry& entry = _entryList[*index];
             if ( entry._type != type )
-                SW_LOG_ERROR_ID( "Blackboard.KeyTypeConflict", "blackboard key '%#' is declared twice with different kinds (%# and %#)", name.c_str(), static_cast<uint32>( entry._type ), static_cast<uint32>( type ) );
+                SW_LOG_ERROR_ID( "Blackboard.KeyTypeConflict", "blackboard key '%#' is declared twice with different types (%# and %#)", name.c_str(), static_cast<uint32>( entry._type ), static_cast<uint32>( type ) );
             SW_ASSERT( entry._type == type );
             return;
         }
@@ -96,7 +96,7 @@ namespace sw
     {
         if ( name.empty() || type == BlackboardValueType::None )
         {
-            SW_LOG_ERROR_ID( "Blackboard.KeyDeclarationIncomplete", "blackboard key '%#' needs a name and a kind other than None - it is not declared", name.c_str() );
+            SW_LOG_ERROR_ID( "Blackboard.KeyDeclarationIncomplete", "blackboard key '%#' needs a name and a type other than None - it is not declared", name.c_str() );
             return;
         }
         declareKey( name, name.getHash(), type );
@@ -289,7 +289,7 @@ namespace sw
         const bool        bOutOfRange = pEntry->_type == BlackboardValueType::Int && ( value < -kInt32Bound || value >= kInt32Bound );
         if ( MathUtil::isFinite( value ) == false || bOutOfRange )
         {
-            SW_LOG_ERROR_ID( "Blackboard.NumberOutOfRange", "blackboard key '%#' refused %# - the value must be finite and fit the key kind", name.c_str(), value );
+            SW_LOG_ERROR_ID( "Blackboard.NumberOutOfRange", "blackboard key '%#' refused %# - the value must be finite and fit the key type", name.c_str(), value );
             return false;
         }
         pEntry->_value._type = pEntry->_type;
@@ -310,7 +310,7 @@ namespace sw
         const bool             bBothDeclared = fromIndex.has_value() && toIndex.has_value();
         if ( bBothDeclared == false || _entryList[*fromIndex]._type != _entryList[*toIndex]._type )
         {
-            SW_LOG_ERROR_ID( "Blackboard.CopyTypeMismatch", "blackboard copy '%#' -> '%#' needs two declared keys of the same kind", from.c_str(), to.c_str() );
+            SW_LOG_ERROR_ID( "Blackboard.CopyTypeMismatch", "blackboard copy '%#' -> '%#' needs two declared keys of the same type", from.c_str(), to.c_str() );
             return false;
         }
         const BlackboardValue& source = _entryList[*fromIndex]._value;

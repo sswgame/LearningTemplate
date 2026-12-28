@@ -26,7 +26,7 @@ namespace sw
                 SocketTypeTable types;
                 if ( types.loadDefault() == false )
                 {
-                    SW_LOG_ERROR_ONCE_ID( "CharacterDataCache.DefaultSocketTypesCould", "Default socket kinds could not be loaded - no socket asset is handed out" );
+                    SW_LOG_ERROR_ONCE_ID( "CharacterDataCache.DefaultSocketTypesCould", "Default socket types could not be loaded - no socket asset is handed out" );
                     return false;
                 }
                 return outSocketSet.loadFromAsset( assetID, types );

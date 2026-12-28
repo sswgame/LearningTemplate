@@ -847,10 +847,10 @@ namespace sw
         const expected<void> assigned = _typeHashIndex.assign( type._name.view(), type._name.getHash() );
         if ( assigned.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "Gimmick.NodeTypeHashClash", "Logic circuit node kind names '%#' share a 32-bit name hash - circuit states record the kind by that hash; rename one", assigned.error().detail() );
+            SW_LOG_ERROR_ID( "Gimmick.NodeTypeHashClash", "Logic circuit node type names '%#' share a 32-bit name hash - circuit states record the type by that hash; rename one", assigned.error().detail() );
             return false;
         }
-        return _registry.addOwnedLogged( make_unique<GimmickNodeType>( type ), "Logic circuit node kind", type._name.view() ) == RegistrationResult::Added;
+        return _registry.addOwnedLogged( make_unique<GimmickNodeType>( type ), "Logic circuit node type", type._name.view() ) == RegistrationResult::Added;
     }
 
     const GimmickNodeType* GimmickNodeRegistry::findType( const hashed_string& name ) const

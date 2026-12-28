@@ -60,8 +60,8 @@
 		<entry source="Revoke" text="회수" />
 		<entry source="Sanction" text="제재" />
 		<entry source="Sanction scope (empty = global)" text="제재 범위(비면 전체)" />
-		<entry source="Scope (all or server kind)" text="범위(all 또는 서버 종류)" />
-		<entry source="Scoped kind" text="범위 제재 종류" />
+		<entry source="Scope (all or server type)" text="범위(all 또는 서버 종류)" />
+		<entry source="Scoped type" text="범위 제재 종류" />
 		<entry source="Seconds" text="초" />
 		<entry source="Start maintenance" text="점검 시작" />
 		<entry source="Subject prefix" text="주체 접두어" />

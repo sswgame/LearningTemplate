@@ -51,7 +51,7 @@ namespace sw
 
         PROPERTY( Required )
         SRPGChallengeType _type{ SRPGChallengeType::WithinTurns };
-        PROPERTY( Min = 0, Tooltip = "Turn count of WithinTurns; the other kinds ignore it" )
+        PROPERTY( Min = 0, Tooltip = "Turn count of WithinTurns; the other types ignore it" )
         int32 _value{ 0 };
         PROPERTY( Min = 0, Tooltip = "Funds paid when the mission is won with the condition met" )
         int32 _reward{ 0 };

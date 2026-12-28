@@ -105,7 +105,7 @@ namespace sw
                     else
                         tableState.add( pGimmick->canEverTick() ? "on" : "sleeping" );
                 } );
-                tableType.write( writer, "gimmick kind" );
+                tableType.write( writer, "gimmick type" );
                 tableState.write( writer, "gimmick state" );
             }
 

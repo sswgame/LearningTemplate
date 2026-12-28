@@ -108,7 +108,7 @@ namespace sw
     } // namespace
 
     SW_DEV_COMMAND( LiveOpsOpenEvent, "liveops.openevent", "liveops.openevent <event id> <minutes>", "Open a live event in the dedicated server's store (development)", &LiveOpsEventDevCommandsInternal::runOpenEvent );
-    SW_DEV_COMMAND( LiveOpsMaintenance, "liveops.maintenance", "liveops.maintenance on <all|server kind|channel-number> <minutes> | off <scope>",
+    SW_DEV_COMMAND( LiveOpsMaintenance, "liveops.maintenance", "liveops.maintenance on <all|server type|channel-number> <minutes> | off <scope>",
                     "Start or end a maintenance window in the dedicated server's store (development)", &LiveOpsEventDevCommandsInternal::runMaintenance );
     SW_DEV_COMMAND( LiveOpsAnnounce, "liveops.announce", "liveops.announce <text> | off", "Post or remove the development announcement in the dedicated server's store",
                     &LiveOpsEventDevCommandsInternal::runAnnounce );
