@@ -466,6 +466,11 @@
 				<item>Source/Game/Framework/Runtime/Gameplay/Inventory/InventoryCommand.h</item>
 			</origins>
 		</entry>
+		<entry key="Enum.InventoryCommandResult.OutOfReach" source="That is too far away.">
+			<origins>
+				<item>Source/Game/Framework/Runtime/Gameplay/Inventory/InventoryCommand.h</item>
+			</origins>
+		</entry>
 		<entry key="Enum.InventoryCommandResult.Refused" source="You cannot equip this there.">
 			<origins>
 				<item>Source/Game/Framework/Runtime/Gameplay/Inventory/InventoryCommand.h</item>

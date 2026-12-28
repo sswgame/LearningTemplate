@@ -4,6 +4,8 @@
 
 #include "Core/Serialization/BitWriter.h"
 
+#include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterEquipmentComponent.h"
+
 #include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 
@@ -149,5 +151,12 @@ namespace sw
         if ( _bActive == SW_FALSE )
             return 0;
         return _remoteCalls.callServer( RemoteCallTargets::kSessionTargetID, *HubPlayerController::StaticType(), functionName, arguments );
+    }
+
+    uint32 HubClientLink::callEquipmentFunction( string_view functionName, const vector<ReflectedValue>& arguments )
+    {
+        if ( _bActive == SW_FALSE || _agent._avatarID == 0 )
+            return 0;
+        return _remoteCalls.callServer( _agent._avatarID, *CharacterEquipmentComponent::StaticType(), functionName, arguments );
     }
 } // namespace sw

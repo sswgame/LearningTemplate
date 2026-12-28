@@ -257,7 +257,7 @@ namespace
     }
 
     /** @brief 테스트가 넘기지 않는 한 상한에 닿지 않는 호출률이다(한 테스트의 호출이 수십 개 안이다). */
-    constexpr RemoteCallServerDesc kRoomyCallLimit{ 1000, Duration::fromSeconds( 1 ) };
+    const RemoteCallServerDesc kRoomyCallLimit{ 1000, Duration::fromSeconds( 1 ) };
 
     /** @brief 서버 하나와 클라이언트 하나를 루프백으로 잇고, 받은 메시지를 받은 채널 그대로 넘깁니다. */
     struct RemoteCallTestFixture
@@ -533,8 +533,8 @@ SW_TEST_CASE( RemoteCallTest, RegistrationChecksTheContract )
 }
 
 /**
- * @brief [RemoteCallTest] 장비 컴포넌트의 가방 명령은 원격 호출 계약을 지키고(인자가 있는 서버 함수마다 검증 짝 · 이름은 글 인자), 주기 · 줍기는 서버 함수가 아니다
- * @details 주기(`giveItem`)가 서버 함수면 클라이언트가 아이템을 만들어 내고, 줍기(`pickUpItem`)는 거리 판정 없이 어느 픽업이든 줍는다 — 둘은 서버 · 개발 명령만 부른다.
+ * @brief [RemoteCallTest] 장비 컴포넌트의 가방 명령은 원격 호출 계약을 지키고(인자가 있는 서버 함수마다 검증 짝 · 이름은 글 인자), 주기는 서버 함수가 아니다
+ * @details 주기(`giveItem`)가 서버 함수면 클라이언트가 아이템을 만들어 낸다 — 서버 · 개발 명령만 부른다.
  */
 SW_TEST_CASE( RemoteCallTest, InventoryCommandsKeepTheContract )
 {
@@ -542,16 +542,16 @@ SW_TEST_CASE( RemoteCallTest, InventoryCommandsKeepTheContract )
     const TypeInfo&   type = *CharacterEquipmentComponent::StaticType();
     SW_REQUIRE_TRUE( targets.validateRemoteCallContract( type, FunctionNetRole::Server ) );
 
-    const FunctionInfo* const pMove = type.findMethod( hashed_string( "moveItem" ) );
-    SW_REQUIRE_NOT_NULL( pMove );
-    SW_EXPECT_TRUE( pMove->_metadata->_netRole == FunctionNetRole::Server );
-    SW_EXPECT_NOT_NULL( targets.findFunctionByID( type, hashed_string::computeHash( "moveItem" ) )._pValidator );
-    for ( const utf8* pLocalOnly : { "giveItem", "pickUpItem" } )
+    for ( const utf8* pRemote : { "moveItem", "pickUpItem" } )
     {
-        const FunctionInfo* const pFunction = type.findMethod( hashed_string( pLocalOnly ) );
+        const FunctionInfo* const pFunction = type.findMethod( hashed_string( pRemote ) );
         SW_REQUIRE_NOT_NULL( pFunction );
-        SW_EXPECT_TRUE( pFunction->_metadata->_netRole != FunctionNetRole::Server );
+        SW_EXPECT_TRUE( pFunction->_metadata->_netRole == FunctionNetRole::Server );
+        SW_EXPECT_NOT_NULL( targets.findFunctionByID( type, hashed_string::computeHash( pRemote ) )._pValidator );
     }
+    const FunctionInfo* const pGive = type.findMethod( hashed_string( "giveItem" ) );
+    SW_REQUIRE_NOT_NULL( pGive );
+    SW_EXPECT_TRUE( pGive->_metadata->_netRole != FunctionNetRole::Server );
 }
 
 /** @brief [RemoteCallTest] 와이어 번호는 타입마다 한 번 지은 색인으로 찾는다 — 검증 짝이 함께 들고, 타입 테이블 세대가 바뀌면 다시 짓는다. */
@@ -690,6 +690,46 @@ SW_TEST_CASE( RemoteCallTest, PerFunctionRateLimitRejectsOnlyThatFunction )
     SW_EXPECT_EQUAL( uint64{ 2 }, readServerStats( fixture._server )._rateLimitedCount ); // placeMarker 넷 가운데 둘(한꺼번에 2)
     SW_EXPECT_EQUAL( uint64{ 6 }, readServerStats( fixture._server )._invokedCount );     // placeMarker 둘 + moveStep 넷
     SW_EXPECT_NEAR( 4.0, fixture._serverAvatar._movedDistance, 1e-4 );
+}
+
+/** @brief [RemoteCallTest] 데이터에 적은 함수별 상한은 그 함수만 거절한다 — 같은 연결의 다른 함수는 연결 상한만 받고, 넘쳐도 끊지 않는다. */
+SW_TEST_CASE( RemoteCallTest, DataFunctionRateRejectsOnlyThatFunction )
+{
+    RemoteCallServerDesc callLimit = kRoomyCallLimit;
+    callLimit._functionRates.push_back( RemoteCallFunctionRate{ "RemoteCallTestAvatar", "moveStep", 2 } );
+    RemoteCallTestFixture fixture( callLimit );
+    SW_REQUIRE_TRUE( fixture.hold( fixture._server.registerTarget( kAvatarID, *RemoteCallTestAvatar::StaticType(), &fixture._serverAvatar, fixture._connectionID ) ) );
+    for ( int32 index = 0; index < 4; ++index )
+    {
+        SW_EXPECT_TRUE( fixture.craftFloatCall( kAvatarID, "moveStep", 1.0f, NetChannelType::Unreliable ) == NetHandleResult::Handled );
+        SW_EXPECT_TRUE( fixture.craftCall( kAvatarID, "attackTarget", { 7, 10 }, NetChannelType::ReliableOrdered ) == NetHandleResult::Handled );
+    }
+    SW_EXPECT_NEAR( 2.0, fixture._serverAvatar._movedDistance, 1e-4 );
+    SW_EXPECT_EQUAL( 40, fixture._serverAvatar._totalPower );
+    SW_EXPECT_EQUAL( uint64{ 2 }, readServerStats( fixture._server )._rateLimitedCount );
+    SW_EXPECT_TRUE( fixture._cluster.getServer().getConnectionState( fixture._connectionID ) == NetConnectionState::Connected );
+}
+
+/** @brief [RemoteCallTest] 데이터의 함수별 상한이 아무것도 막지 못하는 줄(없는 형식 · 없는 함수 · 로컬 함수 · 0)이거나 원천이 둘(같은 함수 두 줄 · `MaxCallsPerSecond` 가 있는 함수)이면 서버가 서지 않는다. */
+SW_TEST_CASE( RemoteCallTest, BadDataFunctionRateRefusesTheServer )
+{
+    const vector<vector<RemoteCallFunctionRate>> badLists{
+        { RemoteCallFunctionRate{ "RemoteCallTestNoSuchType", "moveStep", 2 } },
+        { RemoteCallFunctionRate{ "RemoteCallTestAvatar", "noSuchRemoteFunction", 2 } },
+        { RemoteCallFunctionRate{ "RemoteCallTestAvatar", "applyLocal", 2 } },
+        { RemoteCallFunctionRate{ "RemoteCallTestAvatar", "moveStep", 0 } },
+        { RemoteCallFunctionRate{ "RemoteCallTestAvatar", "placeMarker", 2 } },
+        { RemoteCallFunctionRate{ "RemoteCallTestAvatar", "moveStep", 2 }, RemoteCallFunctionRate{ "RemoteCallTestAvatar", "moveStep", 3 } },
+    };
+    NetMessageRouter router;
+    for ( const vector<RemoteCallFunctionRate>& badList : badLists )
+    {
+        RemoteCallServer     server;
+        RemoteCallServerDesc callLimit = kRoomyCallLimit;
+        callLimit._functionRates       = badList;
+        SW_EXPECT_LOG( "RemoteCall.FunctionRateRefused" );
+        SW_EXPECT_FALSE( server.initialize( nullptr, router, callLimit ) );
+    }
 }
 
 /**

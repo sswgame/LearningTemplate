@@ -34,6 +34,7 @@ namespace
         void            shutdown() override { ++_shutdownCount; }
         void            collectAvatars( vector<HubAvatarSession>& outSessions ) const override { outSessions.clear(); }
         HubActionResult moveAvatar( uint32, const AbsolutePosition&, StepSeconds, bool ) override { return HubActionResult::Ok; }
+        Subscription    registerEquipment( uint32, int32, CharacterEquipmentComponent& ) override { return Subscription{}; }
 
     private:
         int32& _shutdownCount;
@@ -62,6 +63,7 @@ namespace
         rules._avatarStarts.push_back( RespawnSpawnPoint{} );
         rules._remoteCallBurstCount = 20;
         rules._remoteCallRefill     = Duration::fromMilliseconds( 50 );
+        rules._remoteCallRates.push_back( RemoteCallFunctionRate{ "CharacterEquipmentComponent", "sortItems", 2 } );
         rules._placements.push_back( HubPlacement{} );
 
         SubsystemCollection scope;

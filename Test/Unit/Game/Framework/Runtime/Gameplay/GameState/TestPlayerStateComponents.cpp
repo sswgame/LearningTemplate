@@ -206,6 +206,33 @@ SW_TEST_CASE( PlayerStateComponentsTest, FoundFromThePawn )
     SW_EXPECT_TRUE( pFound->getComponent<WalletComponent>() == pWallet );
 }
 
+/** @brief [PlayerStateComponentsTest] 결함: 강화 비용이 씬의 하나뿐인 지갑에서 나가 접속한 플레이어가 남의 돈을 썼다. 값을 치르는 지갑은 조종자의 것, 없으면 자기 것이고 남의 것은 아니다 */
+SW_TEST_CASE( PlayerStateComponentsTest, PayingWalletIsNeverSomeoneElses )
+{
+    SW_EXPECT_LOG( "Control.AxisActionNotInInputMap" ); // 기본 폰의 Look 축이 빈 입력 맵에 없다
+    GameObjectManager manager;
+    GameObject*       pStranger   = manager.createGameObject( hashed_string( "Stranger" ) );
+    GameObject*       pPawnObject = manager.createGameObject( hashed_string( "Pawn" ) );
+    GameObject*       pController = manager.createGameObject( hashed_string( "Controller" ) );
+    const auto        addWallet   = []( GameObject& object )
+    {
+        WalletComponent* const pWallet                                        = object.addComponent<WalletComponent>();
+        test::ReflectedFieldRead::edit<hashed_string>( *pWallet, "_currency" ) = hashed_string( "Gold" );
+        return pWallet;
+    };
+    (void)addWallet( *pStranger );
+    PawnComponent*             pPawn   = pPawnObject->addComponent<PawnComponent>();
+    PlayerControllerComponent* pPlayer = pController->addComponent<PlayerControllerComponent>();
+    manager.beginPlay();
+    pPlayer->possess( *pPawn );
+
+    SW_EXPECT_NULL( WalletComponent::findForObject( &manager, *pPawnObject ) );
+    WalletComponent* const pOwn = addWallet( *pPawnObject );
+    SW_EXPECT_TRUE( WalletComponent::findForObject( &manager, *pPawnObject ) == pOwn );
+    WalletComponent* const pControllers = addWallet( *pController );
+    SW_EXPECT_TRUE( WalletComponent::findForObject( &manager, *pPawnObject ) == pControllers );
+}
+
 /** @brief [PlayerStateComponentsTest] 씬 하나를 읽는 쪽(`findOpen`: 감시 값 · 치트 · 목표 표시)은 열린 것만 보고, 둘이면 오류로 멈춘다. 어느 플레이어인지 등록 순서로 고르지 않는다 */
 SW_TEST_CASE( PlayerStateComponentsTest, SecondOpenComponentStopsTheSingleReader )
 {

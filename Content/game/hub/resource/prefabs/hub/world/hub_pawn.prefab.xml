@@ -70,6 +70,11 @@
 			<MountInteractionComponent _localID="2913885659885966394" _componentName="MountInteractionComponent"
 			                           _bActive="true"
 			                           _interactButton="Interact" />
+			<!-- 서버 폰의 가방 — 접속한 플레이어의 가방 명령(원격 호출)이 여기 닿는다(HubPawnReplicationComponent 가 등록한다). -->
+			<CharacterEquipmentComponent _localID="14928403153068946980" _componentName="CharacterEquipmentComponent"
+			                             _bActive="true"
+			                             _bagSlotCount="16"
+			                             _pickupReach="3" />
 			<!-- 벽 · 기둥에 가린 몸만 반투명 단색으로 비친다(렌더러 실루엣 패스). 남의 폰(동료)도 같은 프리팹이라 함께 보인다. -->
 			<OcclusionSilhouetteComponent _localID="7301845190553412000" _componentName="OcclusionSilhouetteComponent"
 			                              _bActive="true"

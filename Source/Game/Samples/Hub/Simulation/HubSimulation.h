@@ -21,6 +21,7 @@
 #include "Core/Time/Countdown.h"
 #include "Core/Time/TimeSeconds.h"
 
+#include "Game/Framework/Kits/Feature/Network/NetClientServer/RemoteCallFunctionRate.h"
 #include "Game/Framework/Runtime/Gameplay/Respawn/RespawnFlow.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceRecordUnknownFields.h"
 #include "Game/Samples/Hub/Network/HubNetIDs.h"
@@ -107,6 +108,9 @@ namespace sw
         int32 _remoteCallBurstCount{ 0 };
         PROPERTY( Required, Min = 1, Tooltip = "Time for one more remote call to be allowed - the steady limit is 1000 / this per second", Units = ms )
         Duration _remoteCallRefill{};
+        /** @brief 연결 상한 위에 함수마다 더 거는 상한입니다. 여기 없는 함수는 연결 상한만 받는다. */
+        PROPERTY( Required, Tooltip = "Calls per second one connection may make to a single Server function, on top of the connection limit" )
+        vector<RemoteCallFunctionRate> _remoteCallRates{};
         PROPERTY( Min = 1.0, Units = m, Tooltip = "The hub spans -extent..extent on X and Z - pawns and horses are kept inside" )
         float32 _worldHalfExtent{ 64.0f };
         PROPERTY( Min = 2, Max = 8 )

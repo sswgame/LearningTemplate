@@ -97,6 +97,8 @@ namespace sw
                     return unexpected( result.error() );
                 if ( *result == InventoryCommandResult::InvalidSlot )
                     return DevCommandFailure::makeFormat( "no object named '%#' with a PickupComponent", arguments[1] );
+                if ( *result == InventoryCommandResult::OutOfReach )
+                    return DevCommandFailure::makeFormat( "'%#' 은 '%#' 의 손이 닿지 않는 곳에 있다", arguments[1], arguments[0] );
                 if ( *result != InventoryCommandResult::Ok )
                 {
                     SW_LOG_INFO_ID( "Pickup.PickUpRefused", "The bag of %# has no room for %# - it stays on the ground", arguments[0].c_str(), arguments[1].c_str() );

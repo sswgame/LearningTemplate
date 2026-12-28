@@ -32,6 +32,7 @@ namespace sw
         NoRoom       ENUMERATOR( DisplayName = "Your bag is full." ),            ///< 빈 칸 · 무게가 모자라다
         Refused      ENUMERATOR( DisplayName = "You cannot equip this there." ), ///< 장비 조건 · 종류가 맞지 않는다
         NotUsable    ENUMERATOR( DisplayName = "This cannot be used." ),         ///< 쓰임이 없는 아이템이다
+        OutOfReach   ENUMERATOR( DisplayName = "That is too far away." ),        ///< 주울 것이 손 닿는 거리(`CharacterEquipmentComponent::_pickupReach`) 밖이다
     };
 
     /**

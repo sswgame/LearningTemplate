@@ -29,6 +29,7 @@
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/RemoteControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterEquipmentComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Movement/InterpToMovementComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Movement/ScopedMovingPlatformPose.h"
 #include "Game/Framework/Runtime/Gameplay/Vehicle/VehicleSeatComponent.h"
@@ -303,6 +304,11 @@ namespace sw
                 pawn._acceptedPosition = AbsolutePosition{ origin.toAbsolute( *spot ) };
                 pObject->getPrimarySceneComponent()->teleportTo( *spot );
             }
+            CharacterEquipmentComponent* const pEquipment = pObject->getComponent<CharacterEquipmentComponent>();
+            if ( pEquipment != nullptr )
+                pEquipment->holdRemoteTarget( hub.findServer()->registerEquipment( session._avatarID, session._connectionID, *pEquipment ) );
+            else
+                SW_LOG_ERROR_ID( "Hub.PawnHasNoEquipment", "[Hub] 폰 프리팹 '%#' 에 CharacterEquipmentComponent 가 없다 — 접속한 플레이어가 가방 명령을 부를 수 없다", _pawnPrefab.path().c_str() );
         }
         // 세우지 못한 접속도 목록에 둔다 — 프레임마다 다시 시도해 같은 오류를 되풀이하지 않는다(오류는 위에서 알렸다). 그 접속은 나는 자리에 서 있기만 한다.
         _serverPawns.push_back( pawn );
@@ -316,6 +322,9 @@ namespace sw
         PawnComponent* pPawn   = pObject != nullptr ? pObject->getComponent<PawnComponent>() : nullptr;
         if ( pPawn != nullptr )
             (void)VehicleSeatComponent::dismount( *pPawn, false ); // 타고 있지 않으면 할 일이 없다 — 말은 말 AI 에게 돌아간다
+        CharacterEquipmentComponent* const pEquipment = pObject != nullptr ? pObject->getComponent<CharacterEquipmentComponent>() : nullptr;
+        if ( pEquipment != nullptr )
+            pEquipment->holdRemoteTarget( Subscription{} ); // 같은 계정이 다시 붙으면 이번 프레임에 새 폰이 같은 번호를 쓸 수 있다
         pawn.destroyObjects( manager );
     }
 

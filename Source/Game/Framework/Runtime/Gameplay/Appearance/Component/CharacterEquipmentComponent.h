@@ -93,7 +93,7 @@ namespace sw
         //   클라이언트가 보낸 글을 이름 표에 넣지 않는다. 대상은 장비 칸 이름 `equipSlot` 이고, 비우면 가방 칸 `targetSlot` 이다.
         // - 검증 짝(`validate<이름>`): 정상 클라이언트가 보낼 수 없는 꼴(음수 칸 · 0 이하 수량 · 상한을 넘는 이름)이면 거짓이고 호출 층이 그 연결을 끊는다.
         //   게임 규칙의 거절(빈 칸 · 가진 것보다 많은 수량 · 조건 · 돈)은 함수 몸이 서버의 가방 · 장비로 판정해 결과 값으로 돌려준다. 로컬 호출은 검증 짝 없이 몸의 판정만 거친다.
-        // - `giveItem` · `pickUpItem` 은 `Server` 가 아니다: 주기는 서버 · 개발 명령만 하고(클라이언트가 부르면 아이템을 만들어 낸다), 줍기는 거리 판정을 상호작용(`PickupComponent`)이 한다.
+        // - `giveItem` 은 `Server` 가 아니다: 주기는 서버 · 개발 명령만 한다(클라이언트가 부르면 아이템을 만들어 낸다).
         /** @brief 가방 칸 @p fromSlot 의 것을 칸 @p toSlot 으로 옮깁니다. 같은 아이템이면 합치고(넘치면 남김) 다르면 바꿉니다. */
         [[nodiscard]] FUNCTION( Command, Server, Reliable, Validate )
         optional<InventoryCommandResult> moveItem( int32 fromSlot, int32 toSlot );
@@ -139,9 +139,15 @@ namespace sw
                                                   float32 alpha );
         FUNCTION()
         bool validateDyeItem( string_view equipSlot, string_view parameter, string_view option, float32 red, float32 green, float32 blue, float32 alpha ) const;
-        /** @brief 이 캐릭터의 오브젝트 관리자에서 이름이 @p pickupName 인 `PickupComponent` 를 통째로 줍습니다. 없으면 `InvalidSlot`, 다 들어가지 않으면 `NoRoom` 입니다. */
-        [[nodiscard]] FUNCTION( Command )
+        /**
+         * @brief 이 캐릭터의 오브젝트 관리자에서 이름이 @p pickupName 인 `PickupComponent` 를 통째로 줍습니다. 없으면 `InvalidSlot`, 손 닿는 거리(`_pickupReach`) 밖이면 `OutOfReach`,
+         *        다 들어가지 않으면 `NoRoom` 입니다.
+         * @details 거리는 이 월드(서버)의 캐릭터 자리와 픽업 자리로 잰다 — 클라이언트는 이름만 보낸다.
+         */
+        [[nodiscard]] FUNCTION( Command, Server, Reliable, Validate )
         optional<InventoryCommandResult> pickUpItem( string_view pickupName );
+        FUNCTION()
+        bool validatePickUpItem( string_view pickupName ) const;
         /** @brief 가방 칸 @p gemSlot 의 아이템을 대상의 어빌리티 칸 @p socket 번에 끼웁니다. */
         [[nodiscard]] FUNCTION( Command, Server, Reliable, Validate )
         optional<InventoryCommandResult> socketItem( string_view equipSlot, int32 targetSlot, int32 gemSlot, int32 socket );
@@ -271,6 +277,8 @@ namespace sw
         void receiveCommand( BitReader& reader, const AcceptedGameCommand& accepted );
         /** @brief 화면(엔진 UI 소유 — 컴포넌트보다 오래 살 수 있다)이 이 컴포넌트를 약하게 빌리는 출처입니다(`WeakRef`). */
         WeakRefSource& getWeakRefSource() { return _weakRefSource; }
+        /** @brief 이 컴포넌트를 원격 대상으로 올린 등록(`RemoteCallServer::registerTarget`)을 맡습니다. 플레이가 끝나면 내려, 서버가 사라진 컴포넌트를 부르지 않습니다. 빈 구독이면 지금 내립니다. */
+        void holdRemoteTarget( Subscription registration ) { _remoteTarget = std::move( registration ); }
 
         /** @brief `ComponentStateCodec` 계약 — 장비 칸(칸 이름 + 인스턴스)과 가방입니다. 읽기는 아이템 카탈로그가 선 뒤(`onBeginPlay`)에만 된다. */
         SW_DECLARE_STATE_IO_IN_PLACE();
@@ -297,7 +305,7 @@ namespace sw
         void handleRatingChanged();
         /** @brief 연령 규칙(`ItemDef::_contentRule`)이 꺼진 낀 장비를 벗겨 가방에 넣습니다. */
         void unequipRestrictedItems();
-        /** @brief 플레이어 지갑의 통화로 @p gold 를 냅니다(0 이하면 늘 true). 지갑이 없거나 모자라면 false 입니다. */
+        /** @brief 이 캐릭터가 값을 치르는 지갑(`WalletComponent::findForObject`)의 통화로 @p gold 를 냅니다(0 이하면 늘 true). 지갑이 없거나 모자라면 false 입니다. */
         [[nodiscard]] bool trySpendGold( int32 gold );
         /** @brief 오브젝트의 태그가 바뀌었습니다(`GameObjectEvents::_tagsChanged`). */
         void handleTagsChanged( const TagContainer& tags );
@@ -337,6 +345,8 @@ namespace sw
         hashed_string _statEffectID{ "GE_EquipmentStats" }; ///< 저장한 이펙트는 카탈로그 id 로만 되살아나므로 코드에서 만든 정의를 쓰지 않는다
         PROPERTY( Category = "Equipment", DisplayName = "Pickup Prefab", Tooltip = "Prefab a dropped item is spawned as (needs a PickupComponent; give it an interaction so it can be picked up again)" )
         AssetRef<PrefabAsset> _pickupPrefab;
+        PROPERTY( Category = "Equipment", DisplayName = "Pickup Reach", Min = 0.0, Units = m, Tooltip = "Farthest world item the pick up command takes (keep it above the PickUpItem interaction distance)" )
+        float32 _pickupReach{ 3.0f }; ///< 상호작용 `PickUpItem` 의 2.5 m 에, 요청이 오는 동안 걸은 몫 0.5 m 를 더한 값이다
         PROPERTY( Transient )
         uint8 _bStarted;
         PROPERTY( Transient )
@@ -345,6 +355,7 @@ namespace sw
         uint8        _bApplyingCommand; ///< 입구를 지난 명령의 함수를 부르는 중이다(`runRecordedCommand`) — 명령 함수가 넣기와 적용을 가른다
         Subscription _effectRemovedSubscription;
         Subscription _ratingSubscription;
+        Subscription _remoteTarget; ///< 서버의 원격 대상 등록(`holdRemoteTarget`)
         PROPERTY( CustomState )
         DeterministicRandom32 _enhanceRandom{}; ///< 강화 · 부옵션 재설정 굴림. 상태째 저장해 불러오기로 다시 굴리지 못한다
         PROPERTY( Category = "Equipment", DisplayName = "Enhance Seed", Min = 1, Tooltip = "Seed of the enhancement rolls (a server world draws its own)" )

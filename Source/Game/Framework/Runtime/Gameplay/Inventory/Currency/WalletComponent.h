@@ -56,7 +56,7 @@ namespace sw
         /** @brief 이 지갑이 있는 씬의 하나뿐인 열린 지갑(`PlayerComponentUtil::findOpen`)이 쓰는 통화(`getCurrency`)의 잔액입니다. 없거나 둘 이상이면(오류) 값이 없다. */
         FUNCTION( Watch = "Session.Money", Tooltip = "Balance in the wallet's own currency of the active scene's player wallet (WalletComponent)" )
         optional<int64> findSoleDefaultBalance() const;
-        /** @brief @p object 가 값을 치를 지갑입니다. 폰을 쥔 조종자 오브젝트의 것이고, 조종자가 없으면(NPC · 무대) 자기 것입니다. 없으면 nullptr 입니다. */
+        /** @brief @p object 가 값을 치를 지갑입니다. 폰을 쥔 조종자 오브젝트의 것이고, 조종자가 없거나(NPC · 무대) 조종자에 지갑이 없으면 자기 것입니다. 없으면 nullptr 입니다. */
         [[nodiscard]] static WalletComponent* findForObject( const GameObjectManager* pManager, GameObject& object );
 
     private:

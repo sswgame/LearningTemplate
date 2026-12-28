@@ -38,7 +38,6 @@
 #include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/CustomizationSchemaDef.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/ItemVisualCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterAppearanceComponent.h"
-#include "Game/Framework/Runtime/Gameplay/GameState/PlayerComponentUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Currency/Wallet.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Currency/WalletComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
@@ -290,6 +289,7 @@ namespace sw
         _bStarted = SW_FALSE;
         _effectRemovedSubscription.reset();
         _ratingSubscription.reset();
+        _remoteTarget.reset();
         setCanEverTick( false );
         handleEquipmentChanged(); // 시작하지 않은 상태는 장비를 nullptr 로 빌려 주고 걸어 둔 효과를 거둔다
         Component::onEndPlay();
@@ -498,7 +498,8 @@ namespace sw
         if ( gold <= 0 )
             return true;
         // 강화 · 재설정 비용은 게임 안 돈(지갑의 통화)만 받는다 — 유료 화폐와 잇지 않는다.
-        WalletComponent* const pWallet = PlayerComponentUtil::findOpen<WalletComponent>( getOwner().getMutableManager() );
+        // 씬의 지갑을 찾으면(`PlayerComponentUtil::findOpen`) 서버에서 접속한 플레이어의 강화가 남의 돈을 쓴다.
+        WalletComponent* const pWallet = WalletComponent::findForObject( getOwner().getManager(), getOwner() );
         return pWallet != nullptr && pWallet->getWallet().trySpend( pWallet->getCurrency(), gold );
     }
 
@@ -743,7 +744,18 @@ namespace sw
         PickupComponent* const   pPickup  = pObject != nullptr ? pObject->getComponent<PickupComponent>() : nullptr;
         if ( pPickup == nullptr )
             return InventoryCommandResult::InvalidSlot;
+        const SceneComponent* const pBody        = getOwner().getPrimarySceneComponent();
+        const SceneComponent* const pPickupPlace = pObject->getPrimarySceneComponent();
+        const bool                  bPlaced      = pBody != nullptr && pPickupPlace != nullptr;
+        const bool                  bInReach     = bPlaced && float3::getDistance( pBody->getWorldPosition(), pPickupPlace->getWorldPosition() ) <= _pickupReach;
+        if ( bInReach == false )
+            return InventoryCommandResult::OutOfReach;
         return pPickup->pickUp( *_bag, getOwner() );
+    }
+
+    bool CharacterEquipmentComponent::validatePickUpItem( string_view pickupName ) const
+    {
+        return pickupName.empty() == false && isCommandName( pickupName );
     }
 
     optional<InventoryCommandResult> CharacterEquipmentComponent::socketItem( string_view equipSlot, int32 targetSlot, int32 gemSlot, int32 socket )
