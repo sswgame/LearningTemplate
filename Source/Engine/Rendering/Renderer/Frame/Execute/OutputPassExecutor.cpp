@@ -179,12 +179,9 @@ namespace sw
             }
             recorder.copyCaptureAndDrawDevOverlay( context, input._passDesc, target );
         }
-    };
 
-    namespace
-    {
-        const ViewPassExecutorRegistration s_tonemapExecutor{ "Tonemap", &PassExecutorBody<OutputPassExecutor>::executeTonemapPass };
-        const ViewPassExecutorRegistration s_presentExecutor{ "Present", &PassExecutorBody<OutputPassExecutor>::executePresentPass };
-        const ViewPassExecutorRegistration s_canvasExecutor{ "Canvas", &PassExecutorBody<OutputPassExecutor>::executeCanvasPass };
-    } // namespace
+        static inline const ViewPassExecutorRegistration s_tonemapExecutor{ "Tonemap", &PassExecutorBody<OutputPassExecutor>::executeTonemapPass };
+        static inline const ViewPassExecutorRegistration s_presentExecutor{ "Present", &PassExecutorBody<OutputPassExecutor>::executePresentPass };
+        static inline const ViewPassExecutorRegistration s_canvasExecutor{ "Canvas", &PassExecutorBody<OutputPassExecutor>::executeCanvasPass };
+    };
 } // namespace sw

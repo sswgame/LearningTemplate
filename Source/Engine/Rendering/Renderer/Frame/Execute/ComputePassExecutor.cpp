@@ -131,10 +131,7 @@ namespace sw
             cmd.dispatchThreads( width, height, 1 );
             (void)recorder.markAttachmentCleared( target._attachment ); // 컴퓨트가 칠했으니 이번 프레임 첫 렌더 패스가 지우면 안 된다
         }
-    };
 
-    namespace
-    {
-        const ViewPassExecutorRegistration s_computeExecutor{ "Compute", &PassExecutorBody<ComputePassExecutor>::executeComputePass };
-    } // namespace
+        static inline const ViewPassExecutorRegistration s_computeExecutor{ "Compute", &PassExecutorBody<ComputePassExecutor>::executeComputePass };
+    };
 } // namespace sw

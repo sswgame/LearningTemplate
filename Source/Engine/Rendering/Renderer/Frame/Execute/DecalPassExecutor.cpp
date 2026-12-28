@@ -84,10 +84,7 @@ namespace sw
             }
             context.endRenderPass();
         }
-    };
 
-    namespace
-    {
-        const ViewPassExecutorRegistration s_decalExecutor{ "Decal", &PassExecutorBody<DecalPassExecutor>::executeDecalPass };
-    } // namespace
+        static inline const ViewPassExecutorRegistration s_decalExecutor{ "Decal", &PassExecutorBody<DecalPassExecutor>::executeDecalPass };
+    };
 } // namespace sw

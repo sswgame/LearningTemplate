@@ -66,10 +66,7 @@ namespace sw
             }
             context.endRenderPass();
         }
-    };
 
-    namespace
-    {
-        const ViewPassExecutorRegistration s_lensFlareExecutor{ "LensFlare", &PassExecutorBody<LensFlarePassExecutor>::executeLensFlarePass };
-    } // namespace
+        static inline const ViewPassExecutorRegistration s_lensFlareExecutor{ "LensFlare", &PassExecutorBody<LensFlarePassExecutor>::executeLensFlarePass };
+    };
 } // namespace sw

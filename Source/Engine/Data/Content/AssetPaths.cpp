@@ -32,7 +32,12 @@
 
 namespace sw
 {
-    namespace
+    /**
+     * @brief 객체 하나의 경로 상태 전부(경로 표 · 붙인 디스크 도메인 · 푼 경로 캐시)입니다 — 예전에는 이 파일의 프로세스 정적이었다.
+     * @details 정적이던 때는 서비스가 서기 전(콘텐츠 루트 단계 · `setHostTarget` · `AssetManager::initialize`)과 엔진 없는 도구가 같은 한 벌을 나눠 썼고,
+     *          캐시만 떼어 서비스로 보내면 한 상태가 두 주인으로 갈렸다. 이제 주인은 이 객체를 가진 쪽(`ContentRootSubsystem` · 도구) 하나다.
+     */
+    struct AssetPaths::State
     {
         /**
          * @brief 경로 표 하나(프로젝트 · 콘텐츠 루트, 검색 우선순위 · 검색 루트, 호스트가 읽지 않는 에셋 묶음)입니다. 만든 뒤 바꾸지 않는다.
@@ -87,15 +92,7 @@ namespace sw
             /** @brief 가리키는 디스크 경로입니다. */
             AbsolutePath makePath() const { return _root.join( _key ); }
         };
-    } // namespace
 
-    /**
-     * @brief 객체 하나의 경로 상태 전부(경로 표 · 붙인 디스크 도메인 · 푼 경로 캐시)입니다 — 예전에는 이 파일의 프로세스 정적이었다.
-     * @details 정적이던 때는 서비스가 서기 전(콘텐츠 루트 단계 · `setHostTarget` · `AssetManager::initialize`)과 엔진 없는 도구가 같은 한 벌을 나눠 썼고,
-     *          캐시만 떼어 서비스로 보내면 한 상태가 두 주인으로 갈렸다. 이제 주인은 이 객체를 가진 쪽(`ContentRootSubsystem` · 도구) 하나다.
-     */
-    struct AssetPaths::State
-    {
         // --- 푼 경로 캐시 ---
         mutex                                                 _cacheMutex{};
         uint64 _layoutGeneration                              SW_GUARDED_BY( _cacheMutex ){ 0 }; ///< 검색 목록 · 루트 · 마운트가 바뀔 때마다 오른다(`clearPathCache`)
@@ -142,6 +139,12 @@ namespace sw
         /** @brief 콘텐츠 배치 표(생성 헤더 `ContentRoots.gen.h` — `ContentFolders.json`)와, 에셋 id ↔ 콘텐츠 뿌리 기준 경로를 바꾸는 규칙입니다. 파이썬 짝은 `Scripts/common/content_layout.py` 의 `ContentLayout` 이다. */
         struct AssetPathsInternal
         {
+            using State               = AssetPaths::State;
+            using AssetPathTable      = State::AssetPathTable;
+            using PathCacheGeneration = State::PathCacheGeneration;
+            using MountedDiskDomain   = State::MountedDiskDomain;
+            using DomainLocation      = State::DomainLocation;
+
             struct TypeRow
             {
                 ContentRootType _type;
@@ -320,8 +323,6 @@ namespace sw
                 }
                 return names;
             }
-
-            using State = AssetPaths::State;
 
             /** @brief 경로 캐시의 할당 태그입니다 — 캐시는 에셋 색인의 몫이라 부르는 쪽(스플래시 · 모듈 · 워커)의 태그가 아니다(재해시가 어디서 일어나든). */
             static constexpr MemoryTag kCacheMemoryTag = MemoryTag::Asset;
@@ -730,7 +731,7 @@ namespace sw
             _pState->_cookSessionDepth.fetch_add( 1, std::memory_order_acq_rel );
             return true;
         }
-        (void)AssetPathsInternal::publishTable( *_pState, [&folder]( AssetPathTable& table )
+        (void)AssetPathsInternal::publishTable( *_pState, [&folder]( State::AssetPathTable& table )
         { table._cookedOverlayFolder = folder; } );
         clearPathCache();
         _pState->_cookSessionDepth.fetch_add( 1, std::memory_order_acq_rel );
@@ -747,7 +748,7 @@ namespace sw
         }
         if ( _pState->_cookSessionDepth.fetch_sub( 1, std::memory_order_acq_rel ) != 1 )
             return;
-        (void)AssetPathsInternal::publishTable( *_pState, []( AssetPathTable& table )
+        (void)AssetPathsInternal::publishTable( *_pState, []( State::AssetPathTable& table )
         { table._cookedOverlayFolder = AbsolutePath{}; } );
         clearPathCache();
     }
@@ -977,7 +978,7 @@ namespace sw
 
         // 루트 · 우선순위 · 검색 루트를 한 표로 한 번에 갈아 끼운다(읽는 쪽이 새 루트와 옛 검색 루트를 섞어 보지 않는다). 기동 때는 게임 프리셋 전이라 활성 팩이 없다.
         vector<AbsolutePath> assetFolders = AssetPathsInternal::makeAssetFolders( contentRootFolderPath, searchPriorities );
-        (void)AssetPathsInternal::publishTable( *_pState, [&]( AssetPathTable& table )
+        (void)AssetPathsInternal::publishTable( *_pState, [&]( State::AssetPathTable& table )
         {
             table._contentRootFolderPath = contentRootFolderPath;
             table._searchPriorities      = std::move( searchPriorities );
@@ -1008,7 +1009,7 @@ namespace sw
         string cacheKey( assetID );
 
         // 세대는 찾기 전에 잡는다 — 찾는 동안 검색 목록이 바뀌었거나 파일이 만들어졌으면 이 결과는 낡은 채로 저장되지 못하거나(목록) 다음 조회에서 버려진다(음성).
-        const PathCacheGeneration generation = AssetPathsInternal::captureGeneration( state );
+        const State::PathCacheGeneration generation = AssetPathsInternal::captureGeneration( state );
         {
             AbsolutePath cached;
             if ( AssetPathsInternal::tryGetResolved( state, cacheKey, cached ) )
@@ -1121,7 +1122,7 @@ namespace sw
         }
         if ( existing.has_value() )
             return existing;
-        const optional<DomainLocation> location = AssetPathsInternal::mapGlobalIDToRoot( *_pState, id );
+        const optional<State::DomainLocation> location = AssetPathsInternal::mapGlobalIDToRoot( *_pState, id );
         if ( location.has_value() == false )
         {
             SW_LOG_ERROR_ID( "AssetPaths.WriteRelativeKeyMissing", "'%#' is a relative key with no file yet - give the domain (e.g. game/%#) to create it", assetID, id );
@@ -1132,7 +1133,7 @@ namespace sw
         // 있는 성분은 디스크 표기를 쓰고 없는 성분부터는 id 의 표기를 쓴다. 콘텐츠 트리의 도메인은 소문자 규칙이라 훑지 않고 새 성분도 소문자다(Windows 도 그대로 소문자로 잇는다).
         if constexpr ( AssetPathsInternal::kCaseSensitiveFileSystem )
         {
-            const optional<DomainLocation> mounted = AssetPathsInternal::findMountedDiskDomain( *_pState, id );
+            const optional<State::DomainLocation> mounted = AssetPathsInternal::findMountedDiskDomain( *_pState, id );
             if ( mounted.has_value() )
                 result = FileUtil::makePathIgnoringCase( mounted->_root, mounted->_key );
         }
@@ -1172,7 +1173,7 @@ namespace sw
         bool         bConflict{ false };
         {
             ScopedLock<mutex> lock{ state._diskDomainMutex };
-            for ( const MountedDiskDomain& mounted : state._diskDomains )
+            for ( const State::MountedDiskDomain& mounted : state._diskDomains )
             {
                 if ( mounted._domain != domain )
                     continue;
@@ -1184,7 +1185,7 @@ namespace sw
             }
             if ( bConflict == false )
             {
-                state._diskDomains.push_back( MountedDiskDomain{ domain, folder } );
+                state._diskDomains.push_back( State::MountedDiskDomain{ domain, folder } );
                 state._diskDomainCount.store( static_cast<uint32>( state._diskDomains.size() ), std::memory_order_release );
                 state._diskDomainGeneration.fetch_add( 1, std::memory_order_release );
             }
@@ -1270,7 +1271,7 @@ namespace sw
     {
         outDomains.clear();
         ScopedLock<mutex> lock{ _pState->_diskDomainMutex };
-        for ( const MountedDiskDomain& mounted : _pState->_diskDomains )
+        for ( const State::MountedDiskDomain& mounted : _pState->_diskDomains )
         {
             outDomains.push_back( mounted._domain );
         }
@@ -1304,7 +1305,7 @@ namespace sw
 
         // 검색 루트는 디스크를 보고 짓는다 — 잠금 밖에서 지은 뒤 우선순위와 함께 한 표로 갈아 끼운다.
         vector<AbsolutePath> assetFolders = AssetPathsInternal::makeAssetFolders( AssetPathsInternal::getTable( *_pState )._contentRootFolderPath, priorities );
-        (void)AssetPathsInternal::publishTable( *_pState, [&]( AssetPathTable& table )
+        (void)AssetPathsInternal::publishTable( *_pState, [&]( State::AssetPathTable& table )
         {
             table._searchPriorities = priorities;
             if ( table._contentRootFolderPath.empty() == false )
@@ -1329,7 +1330,7 @@ namespace sw
         ++state._layoutGeneration;
         stats.addItemCount( -static_cast<int64>( state._resolvedPathMap.size() ) );
         stats.recordClear();
-        state._resolvedPathMap   = unordered_map<string, ResolvedEntry>{};
+        state._resolvedPathMap   = unordered_map<string, State::ResolvedEntry>{};
         state._missingEntryCount = 0;
     }
 
@@ -1341,7 +1342,7 @@ namespace sw
         SW_TARGET_EXCLUDED_GROUP_TABLE( SW_COUNT_HOST_EXCLUDED_GROUP )
 #undef SW_COUNT_HOST_EXCLUDED_GROUP
         const optional<BuildTarget> excludingTarget = excludedCount > 0 ? optional<BuildTarget>{ target } : nullopt;
-        (void)AssetPathsInternal::publishTable( *_pState, [&excludingTarget]( AssetPathTable& table )
+        (void)AssetPathsInternal::publishTable( *_pState, [&excludingTarget]( State::AssetPathTable& table )
         { table._excludingHostTarget = excludingTarget; } );
         if ( excludedCount > 0 )
             SW_LOG_INFO_ID( "AssetPaths.HostTargetDoesNot", "Host target %# does not read %# asset groups", BuildTargetInfo::getName( target ), excludedCount );

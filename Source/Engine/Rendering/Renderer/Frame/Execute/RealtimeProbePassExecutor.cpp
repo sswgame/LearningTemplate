@@ -63,11 +63,8 @@ namespace sw
             SW_PROFILE_SCOPE( "RT.Probe.Update" );
             recorder._state._probeUpdater.dispatch( cmd, recorder._psoManager.getComputePSO( "ProbeUpdate" ), recorder._state._lightBuffer, recorder._transparentRankPlaceholder._srv );
         }
-    };
 
-    namespace
-    {
-        const FramePassExecutorRegistration s_sceneVoxelizeExecutor{ "SceneVoxelize", &PassExecutorBody<RealtimeProbePassExecutor>::dispatchSceneVoxelize };
-        const FramePassExecutorRegistration s_probeUpdateExecutor{ "ProbeUpdate", &PassExecutorBody<RealtimeProbePassExecutor>::dispatchRealtimeProbes };
-    } // namespace
+        static inline const FramePassExecutorRegistration s_sceneVoxelizeExecutor{ "SceneVoxelize", &PassExecutorBody<RealtimeProbePassExecutor>::dispatchSceneVoxelize };
+        static inline const FramePassExecutorRegistration s_probeUpdateExecutor{ "ProbeUpdate", &PassExecutorBody<RealtimeProbePassExecutor>::dispatchRealtimeProbes };
+    };
 } // namespace sw

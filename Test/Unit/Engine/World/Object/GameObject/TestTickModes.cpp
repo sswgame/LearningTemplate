@@ -32,7 +32,7 @@ using namespace sw;
 /** @brief 일괄 틱 레지스트리의 등록 수를 보는 테스트 창구입니다(`PROPERTY( Transient )` 칸을 읽는다). */
 struct TickBatchRegistryTestAccess
 {
-    static constexpr const utf8* kMutexField     = "_mutex";
+    static constexpr const utf8* kMutexField   = "_mutex";
     static constexpr const utf8* kEntryMembers = "_entries";
 
     static uint32 getRegisteredCount( TickBatchRegistrySubsystem& registry )
@@ -386,6 +386,68 @@ namespace
             _manager.beginPlay();
         }
     };
+
+    /**
+     * @brief 병렬 for 본문이 미룬 일의 번호를 도는 차례대로 적습니다.
+     * @details 첫 항목은 다른 스레드가 먼저 넣기를 잠깐 기다린다. 넣은 시간 순으로 도는 큐라면 차례가 뒤집혀 드러난다. 기다림이 헛되어도(워커가 바쁘거나 없다) 기대값은 같다.
+     */
+    struct ParallelOrderTestState
+    {
+        static constexpr uint32 kItemCount    = 64;
+        static constexpr uint32 kMaxYieldLoop = 20000;
+
+        vector<uint32> _runs{};
+        atomic<uint32> _pushedCount{ 0 };
+
+        void waitForOtherThread( uint32 index ) const
+        {
+            for ( uint32 loop = 0; index == 0 && loop < kMaxYieldLoop && _pushedCount.load( std::memory_order_relaxed ) == 0; ++loop )
+            {
+                ThreadUtil::yield();
+            }
+        }
+
+        DeferredDelegateQueue::Callback makeRecord( uint32 tag )
+        {
+            return SW_DELEGATE_LAMBDA( DeferredDelegateQueue::Callback, [this, tag]()
+            { _runs.push_back( tag ); } );
+        }
+
+        /** @brief @p first 부터 하나씩 커지는 번호 @p count 개만 적혔는지입니다. */
+        bool isAscending( uint32 first, uint32 count ) const
+        {
+            bool bAscending = _runs.size() == count;
+            for ( uint32 index = 0; bAscending && index < count; ++index )
+            {
+                bAscending = _runs[index] == first + index;
+            }
+            return bAscending;
+        }
+    };
+
+    /** @brief 제 번호를 미루는 병렬 시스템입니다. */
+    class ParallelOrderTestSystem final : public ISceneParallelFrameSystem
+    {
+    public:
+        ParallelOrderTestSystem( ParallelOrderTestState& testState, uint32 index )
+            : _pTestState{ &testState }
+            , _index{ index }
+        {
+        }
+
+        void runOnAnyThread( SceneJobContext& context ) override
+        {
+            _pTestState->waitForOtherThread( _index );
+            context.deferPostTick( _pTestState->makeRecord( _index ) );
+            _pTestState->_pushedCount.fetch_add( 1, std::memory_order_relaxed );
+        }
+
+        SceneFrameAccess getFrameAccess() const override { return SceneFrameAccess{}; }
+
+    private:
+        ParallelOrderTestState* _pTestState;
+        uint32                  _index;
+    };
 } // namespace
 
 /**
@@ -394,8 +456,8 @@ namespace
 SW_TEST_CASE( TickModesTest, WavePathMatchesObjectEntryPath )
 {
     const SceneEngineSubsystems services = SceneEngineSubsystems::makeFromBoundEngine();
-    TickModeFixture                 batched{ services, true };
-    TickModeFixture                 reference{ services, false };
+    TickModeFixture             batched{ services, true };
+    TickModeFixture             reference{ services, false };
     batched.run( 12 );
     reference.run( 12 );
     SW_EXPECT_EQUAL( reference.computeHash(), batched.computeHash() );
@@ -414,8 +476,8 @@ SW_TEST_CASE( TickModesTest, WavePathMatchesObjectEntryPath )
 SW_TEST_CASE( TickModesTest, BatchListsStayInPoolOrder )
 {
     const SceneEngineSubsystems services = SceneEngineSubsystems::makeFromBoundEngine();
-    TickModeFixture                 first{ services, true };
-    TickModeFixture                 second{ services, true };
+    TickModeFixture             first{ services, true };
+    TickModeFixture             second{ services, true };
     const uint32                group = static_cast<uint32>( TickGroup::DuringPhysics );
     for ( TickModeFixture* pRig : { &first, &second } )
     {
@@ -445,11 +507,11 @@ SW_TEST_CASE( TickModesTest, BatchListsStayInPoolOrder )
  */
 SW_TEST_CASE( TickModesTest, SlotRefWritesLikeTheSetterAndDropsDestroyedTarget )
 {
-    GameObjectManager     manager{ SceneEngineSubsystems::makeFromBoundEngine() };
-    GameObject*           pOwnObject   = manager.createGameObject( hashed_string( "Own" ) );
-    SceneComponent* const pOwnRoot     = pOwnObject->addComponent<SceneComponent>();
-    GameObject*           pTarget      = manager.createGameObject( hashed_string( "Target" ) );
-    SceneComponent* const pTargetRoot  = pTarget->addComponent<SceneComponent>();
+    GameObjectManager           manager{ SceneEngineSubsystems::makeFromBoundEngine() };
+    GameObject*                 pOwnObject   = manager.createGameObject( hashed_string( "Own" ) );
+    SceneComponent* const       pOwnRoot     = pOwnObject->addComponent<SceneComponent>();
+    GameObject*                 pTarget      = manager.createGameObject( hashed_string( "Target" ) );
+    SceneComponent* const       pTargetRoot  = pTarget->addComponent<SceneComponent>();
     TickSlotWriteTestComponent* pOwnWriter   = pOwnObject->addComponent<TickSlotWriteTestComponent>();
     TickSlotWriteTestComponent* pOtherWriter = manager.createGameObject( hashed_string( "Other" ) )->addComponent<TickSlotWriteTestComponent>();
     pOwnWriter->_target.link( *pOwnRoot );
@@ -494,7 +556,7 @@ SW_TEST_CASE( TickModesTest, DeclaredModesRunWhereDeclared )
     SceneEngineSubsystems services = SceneEngineSubsystems::makeFromBoundEngine();
     services._pTickBatchRegistry   = &tickBatchRegistry;
     {
-        TickModeFixture                       batched{ services, true };
+        TickModeFixture                   batched{ services, true };
         TickModeMainTestComponent*        pMain    = batched._manager.createGameObject( hashed_string( "Main" ) )->addComponent<TickModeMainTestComponent>();
         TickModeMainDerivedTestComponent* pDerived = batched._manager.createGameObject( hashed_string( "Derived" ) )->addComponent<TickModeMainDerivedTestComponent>();
         batched.run( 6 );
@@ -672,71 +734,6 @@ SW_TEST_CASE( TickModesTest, ParallelFrameSystemRunsThroughJobContext )
     SW_EXPECT_EQUAL( uint32{ 1 }, pSystem->_deferredCount ); // 같은 프레임의 `ApplyPrePhysics` 가 돌렸다
 }
 
-namespace
-{
-    /**
-     * @brief 병렬 for 본문이 미룬 일의 번호를 도는 차례대로 적습니다.
-     * @details 첫 항목은 다른 스레드가 먼저 넣기를 잠깐 기다린다. 넣은 시간 순으로 도는 큐라면 차례가 뒤집혀 드러난다. 기다림이 헛되어도(워커가 바쁘거나 없다) 기대값은 같다.
-     */
-    struct ParallelOrderTestState
-    {
-        static constexpr uint32 kItemCount    = 64;
-        static constexpr uint32 kMaxYieldLoop = 20000;
-
-        vector<uint32> _runs{};
-        atomic<uint32> _pushedCount{ 0 };
-
-        void waitForOtherThread( uint32 index ) const
-        {
-            for ( uint32 loop = 0; index == 0 && loop < kMaxYieldLoop && _pushedCount.load( std::memory_order_relaxed ) == 0; ++loop )
-            {
-                ThreadUtil::yield();
-            }
-        }
-
-        DeferredDelegateQueue::Callback makeRecord( uint32 tag )
-        {
-            return SW_DELEGATE_LAMBDA( DeferredDelegateQueue::Callback, [this, tag]()
-            { _runs.push_back( tag ); } );
-        }
-
-        /** @brief @p first 부터 하나씩 커지는 번호 @p count 개만 적혔는지입니다. */
-        bool isAscending( uint32 first, uint32 count ) const
-        {
-            bool bAscending = _runs.size() == count;
-            for ( uint32 index = 0; bAscending && index < count; ++index )
-            {
-                bAscending = _runs[index] == first + index;
-            }
-            return bAscending;
-        }
-    };
-
-    /** @brief 제 번호를 미루는 병렬 시스템입니다. */
-    class ParallelOrderTestSystem final : public ISceneParallelFrameSystem
-    {
-    public:
-        ParallelOrderTestSystem( ParallelOrderTestState& testState, uint32 index )
-            : _pTestState{ &testState }
-            , _index{ index }
-        {
-        }
-
-        void runOnAnyThread( SceneJobContext& context ) override
-        {
-            _pTestState->waitForOtherThread( _index );
-            context.deferPostTick( _pTestState->makeRecord( _index ) );
-            _pTestState->_pushedCount.fetch_add( 1, std::memory_order_relaxed );
-        }
-
-        SceneFrameAccess getFrameAccess() const override { return SceneFrameAccess{}; }
-
-    private:
-        ParallelOrderTestState* _pTestState;
-        uint32                  _index;
-    };
-} // namespace
-
 /**
  * @brief [TickModesTest] 한 파도의 병렬 프레임 시스템이 미룬 일은 어느 스레드가 먼저 넣었든 붙인 차례로 돈다
  */
@@ -783,10 +780,10 @@ SW_TEST_CASE( TickModesTest, NestedParallelForInTickDefersInItemOrder )
         }
     };
     TickBody body;
-    body._pShared                            = body._manager.createGameObject( hashed_string( "Shared" ) )->addComponent<SceneComponent>();
-    GameObject*                       pOwner = body._manager.createGameObject( hashed_string( "Owner" ) );
+    body._pShared                        = body._manager.createGameObject( hashed_string( "Shared" ) )->addComponent<SceneComponent>();
+    GameObject*                  pOwner  = body._manager.createGameObject( hashed_string( "Owner" ) );
     DeferredSetterTestComponent* pSetter = pOwner->addComponent<DeferredSetterTestComponent>();
-    body._pOwner                             = pOwner;
+    body._pOwner                         = pOwner;
     SW_REQUIRE_TRUE( body._pShared != nullptr && pSetter != nullptr );
     body._manager.beginPlay();
     pSetter->_onFirstTick = Delegate<void( Component& )>( [&body]( Component& /*self*/ )
@@ -854,7 +851,7 @@ SW_TEST_CASE( TickModesTest, FrameSystemPlanFollowsAttachAndRemoveBetweenFrames 
     SW_REQUIRE_TRUE( manager.addFrameSystem( hashed_string( "TestSecond" ), make_unique<ParallelTestSystem>( false ) ) );
     (void)manager.createGameObject( hashed_string( "Anchor" ) );
     manager.beginPlay();
-    const GameSeconds          deltaTime{ 1.0f / 60.0f };
+    const GameSeconds         deltaTime{ 1.0f / 60.0f };
     const ParallelTestSystem* pSecond = static_cast<const ParallelTestSystem*>( manager.findFrameSystem( hashed_string( "TestSecond" ) ) );
     SW_REQUIRE_TRUE( pSecond != nullptr );
     manager.update( deltaTime );
@@ -901,8 +898,8 @@ SW_TEST_CASE( TickModesTest, MainFrameSystemDefersComponentRemoval )
 SW_TEST_CASE( TickModesTest, StageNeighborBatchesMatchOldOrder )
 {
     const SceneEngineSubsystems services = SceneEngineSubsystems::makeFromBoundEngine();
-    TickModeFixture                 batched{ services, true };
-    TickModeFixture                 reference{ services, false };
+    TickModeFixture             batched{ services, true };
+    TickModeFixture             reference{ services, false };
     batched.run( 4 );
     reference.run( 4 );
     SW_EXPECT_EQUAL( reference.computeHash(), batched.computeHash() );
@@ -992,8 +989,8 @@ SW_TEST_CASE( TickModesTest, StageSlotsFollowComponentOrder )
 SW_TEST_CASE( TickModesTest, OrderOnlyPrerequisitesBecomeTaskEdges )
 {
     const SceneEngineSubsystems services = SceneEngineSubsystems::makeFromBoundEngine();
-    TickChainFixture                batched{ services, true };
-    TickChainFixture                reference{ services, false };
+    TickChainFixture            batched{ services, true };
+    TickChainFixture            reference{ services, false };
     batched.run( 6 );
     reference.run( 6 );
     batched.expectChainValues();
@@ -1030,7 +1027,7 @@ SW_TEST_CASE( TickModesTest, OrderOnlyPrerequisitesBecomeTaskEdges )
     for ( uint32 index = 1; index < TickChainFixture::kLinkCount; ++index )
     {
         SW_REQUIRE_TRUE( batched._links[index]->addTickPrerequisite( TickModeChainTestComponent::kChainSubTick, batched._links[index - 1]->_chainHandle,
-                                                                        TickPrerequisiteType::ReadsWrites ) );
+                                                                     TickPrerequisiteType::ReadsWrites ) );
     }
     SW_REQUIRE_TRUE( batched._pSecond->addTickPrerequisite( TickModeChainTestComponent::kChainSubTick, batched._links[3]->_chainHandle, TickPrerequisiteType::ReadsWrites ) );
     batched.run( 2 );
@@ -1053,8 +1050,8 @@ SW_TEST_CASE( TickModesTest, OrderOnlyPrerequisitesBecomeTaskEdges )
 SW_TEST_CASE( TickModesTest, MainTickPrerequisitesOrderTheMainTick )
 {
     const SceneEngineSubsystems services = SceneEngineSubsystems::makeFromBoundEngine();
-    MainTickChainFixture            batched{ services, true };
-    MainTickChainFixture            reference{ services, false };
+    MainTickChainFixture        batched{ services, true };
+    MainTickChainFixture        reference{ services, false };
     batched.run( 6 );
     reference.run( 6 );
     batched.expectChainValues();
@@ -1084,7 +1081,7 @@ SW_TEST_CASE( TickModesTest, MainTickPrerequisitesOrderTheMainTick )
 SW_TEST_CASE( TickModesTest, MainTickPrerequisiteRaisesGroupAndIsRemoved )
 {
     const SceneEngineSubsystems     services = SceneEngineSubsystems::makeFromBoundEngine();
-    MainTickLeaderFixture               fixture{ services, TickPrerequisiteType::OrderOnly };
+    MainTickLeaderFixture           fixture{ services, TickPrerequisiteType::OrderOnly };
     TickModeMainChainTestComponent* pFollower = fixture._pFollower;
     SW_EXPECT_FALSE( pFollower->addTickPrerequisite( Component::kMainTickID, pFollower->getTickHandle(), TickPrerequisiteType::OrderOnly ) );
     SW_EXPECT_FALSE( ComponentTestAccess::unregisterSubTick( *pFollower, 0 ) );
@@ -1114,7 +1111,7 @@ SW_TEST_CASE( TickModesTest, MainTickPrerequisiteRaisesGroupAndIsRemoved )
 SW_TEST_CASE( TickModesTest, MainTickPrerequisiteOnDestroyedTargetKeepsTicking )
 {
     const SceneEngineSubsystems services = SceneEngineSubsystems::makeFromBoundEngine();
-    MainTickLeaderFixture           fixture{ services, TickPrerequisiteType::ReadsWrites };
+    MainTickLeaderFixture       fixture{ services, TickPrerequisiteType::ReadsWrites };
     fixture._manager.update( GameSeconds{ kMainChainDeltaTime } );
     const TickRegistry& registry = fixture._manager.getTickRegistry();
     const TickStage*    pStage   = findMainTickStage( registry, fixture._pFollower );
@@ -1140,12 +1137,12 @@ SW_TEST_CASE( TickModesTest, MainTickPrerequisiteAddedDuringTickIsDeferred )
     const SceneEngineSubsystems           services = SceneEngineSubsystems::makeFromBoundEngine();
     GameObjectManager                     manager{ services };
     const TickModeMainChainTestComponent* pLeader = manager.createGameObject( hashed_string( "Leader" ) )->addComponent<TickModeMainChainTestComponent>();
-    DeferredSetterTestComponent*     pSetter  = manager.createGameObject( hashed_string( "Probe" ) )->addComponent<DeferredSetterTestComponent>();
+    DeferredSetterTestComponent*          pSetter = manager.createGameObject( hashed_string( "Probe" ) )->addComponent<DeferredSetterTestComponent>();
     SW_REQUIRE_TRUE( pLeader != nullptr && pSetter != nullptr );
     const SubTickHandle leaderHandle    = pLeader->getTickHandle();
     bool                bAccepted       = false;
     bool                bListDuringTick = true;
-    pSetter->_onFirstTick                = Delegate<void( Component& )>( [&]( Component& self )
+    pSetter->_onFirstTick               = Delegate<void( Component& )>( [&]( Component& self )
     {
         bAccepted       = self.addTickPrerequisite( Component::kMainTickID, leaderHandle, TickPrerequisiteType::OrderOnly );
         bListDuringTick = ComponentTestAccess::findTickPrerequisites( self, 0 ) != nullptr;
@@ -1254,15 +1251,15 @@ SW_TEST_CASE( TickModesTest, PostTickConsumeWinnerIgnoresPushOrder )
  */
 SW_TEST_CASE( TickModesTest, DestroyInParallelTickMarksAfterTheTick )
 {
-    GameObjectManager      manager{ SceneEngineSubsystems::makeFromBoundEngine() };
-    GameObject*            pTicking     = manager.createGameObject( hashed_string( "Ticking" ) );
-    GameObject*            pOther       = manager.createGameObject( hashed_string( "Other" ) );
-    GameObject*            pKeeper      = manager.createGameObject( hashed_string( "Keeper" ) );
-    GameObject*            pOffTick     = manager.createGameObject( hashed_string( "OffTick" ) );
-    GameObject*            pVictim      = manager.createGameObject( hashed_string( "Victim" ) );
-    const GameObjectHandle systemVictim = manager.createGameObject( hashed_string( "SystemVictim" ) )->getHandle();
-    Component*             pOwnScene    = pKeeper->addComponent<SceneComponent>();
-    DeferredSetterTestComponent* pSetter = manager.createGameObject( hashed_string( "Probe" ) )->addComponent<DeferredSetterTestComponent>();
+    GameObjectManager            manager{ SceneEngineSubsystems::makeFromBoundEngine() };
+    GameObject*                  pTicking     = manager.createGameObject( hashed_string( "Ticking" ) );
+    GameObject*                  pOther       = manager.createGameObject( hashed_string( "Other" ) );
+    GameObject*                  pKeeper      = manager.createGameObject( hashed_string( "Keeper" ) );
+    GameObject*                  pOffTick     = manager.createGameObject( hashed_string( "OffTick" ) );
+    GameObject*                  pVictim      = manager.createGameObject( hashed_string( "Victim" ) );
+    const GameObjectHandle       systemVictim = manager.createGameObject( hashed_string( "SystemVictim" ) )->getHandle();
+    Component*                   pOwnScene    = pKeeper->addComponent<SceneComponent>();
+    DeferredSetterTestComponent* pSetter      = manager.createGameObject( hashed_string( "Probe" ) )->addComponent<DeferredSetterTestComponent>();
     SW_REQUIRE_TRUE( pOwnScene != nullptr && pSetter != nullptr );
     manager.beginPlay();
     const GameObjectHandle ticking   = pTicking->getHandle();
@@ -1286,7 +1283,7 @@ SW_TEST_CASE( TickModesTest, DestroyInParallelTickMarksAfterTheTick )
         SW_EXPECT_FALSE( pOther->isPendingDestroy() );
         SW_EXPECT_FALSE( pTicking->isPendingDestroy() );
         SW_EXPECT_FALSE( pOwnScene->isPendingDestroy() );
-        SW_EXPECT_TRUE( manager.resolveGameObject( other ) == pOther ); // 남의 조회도 바뀌지 않는다
+        SW_EXPECT_TRUE( manager.resolveGameObject( other ) == pOther );    // 남의 조회도 바뀌지 않는다
         threadState._parallelTickGroup = TickThreadState::kNoParallelTick; // Main 모드 · 틱 뒤 큐 · 틱 밖
         manager.destroyGameObject( pOffTick );
         SW_EXPECT_TRUE( pOffTick->isPendingDestroy() );
@@ -1297,8 +1294,8 @@ SW_TEST_CASE( TickModesTest, DestroyInParallelTickMarksAfterTheTick )
     SW_EXPECT_NULL( manager.resolveComponent( ownScene ) );
 
     // 실제 디스패치 — 멤버 · 캡처로 든 쓰기 가능한 매니저로 지워도 디스패치가 세운 표지로 기록만 된다.
-    bool bMarkedAtOnce = false;
-    bool bTicked       = false;
+    bool bMarkedAtOnce    = false;
+    bool bTicked          = false;
     pSetter->_onFirstTick = Delegate<void( Component& )>( [pVictim, &manager, &bMarkedAtOnce, &bTicked]( Component& /*self*/ )
     {
         manager.destroyGameObject( pVictim );
@@ -1358,7 +1355,7 @@ SW_TEST_CASE( TickModesTest, DestroyInFrameJobMarksAtTheNextFlush )
 
     GameObjectManager manager{ SceneEngineSubsystems::makeFromBoundEngine() };
     DestroyingBody    body{ manager, manager.createGameObject( hashed_string( "Single" ) )->getHandle(), manager.createGameObject( hashed_string( "Nested" ) )->getHandle(),
-                         manager.createGameObject( hashed_string( "Block" ) )->getHandle() };
+                            manager.createGameObject( hashed_string( "Block" ) )->getHandle() };
     manager.beginPlay();
 
     FrameJob job{ "DestroyingFrameJob" };

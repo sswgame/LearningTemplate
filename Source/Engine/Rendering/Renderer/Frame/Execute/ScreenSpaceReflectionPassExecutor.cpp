@@ -47,10 +47,7 @@ namespace sw
                                                                                                                                  static_cast<float32>( view._hzbLayout._mipCount ), 0.0f } );
             recorder.executeFullscreenOverOutput( input, pso, view._hzb._srv );
         }
-    };
 
-    namespace
-    {
-        const ViewPassExecutorRegistration s_screenSpaceReflectionExecutor{ "ScreenSpaceReflection", &PassExecutorBody<ScreenSpaceReflectionPassExecutor>::executeScreenSpaceReflectionPass };
-    } // namespace
+        static inline const ViewPassExecutorRegistration s_screenSpaceReflectionExecutor{ "ScreenSpaceReflection", &PassExecutorBody<ScreenSpaceReflectionPassExecutor>::executeScreenSpaceReflectionPass };
+    };
 } // namespace sw

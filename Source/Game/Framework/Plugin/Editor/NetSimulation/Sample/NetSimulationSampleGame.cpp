@@ -439,6 +439,17 @@ namespace sw
             MessageHandler                         _messageHandler;     ///< 라우터에 거는 처리기. 등록(`_routerSubscription`)보다 앞에 두어 등록이 먼저 떨어진다
             Subscription                           _routerSubscription; ///< 월드 라우터에 단 이 세션의 등록. 세션이 사라지면 뗀다
         };
+
+        /** @brief 아레나 전체가 보이는 위에서 내려다보는 카메라입니다(등록하는 기본 조정 값의 아레나 크기). */
+        const NetSimulationSampleSettings kSampleSettings{};
+        const NetSimulationPreviewFraming kSampleFraming{
+            float3{ 0.0f, 0.0f, 0.0f },
+            kSampleSettings._arenaHalfSize * 3.0f, 0.0f, 1.0f,
+            kSampleSettings._arenaHalfSize * 2.0f + NetSimulationSampleGameInternal::kFloorMargin
+        };
+
+        /** @brief 이 확장 모듈이 로드된 동안 본보기 게임을 한 프로세스 재생의 게임 목록에 등록합니다. 실제 게임은 자기 모듈에서 같은 줄로 등록한다. */
+        const NetSimulationGameAutoRegister s_netSimulationSampleAutoRegister{ NetSimulationSampleGame::kName, &NetSimulationSampleGame::create, kSampleFraming };
     } // namespace
 
     NetSimulationSampleGame::NetSimulationSampleGame( const NetSimulationSampleSettings& settings )
@@ -480,20 +491,3 @@ namespace sw
         return world.getObjectManager().findGameObjectByName( NetSimulationSampleGameInternal::makeAvatarName( netObjectID ) );
     }
 } // namespace sw
-
-namespace sw::editor
-{
-    namespace
-    {
-        /** @brief 아레나 전체가 보이는 위에서 내려다보는 카메라입니다(등록하는 기본 조정 값의 아레나 크기). */
-        const NetSimulationSampleSettings kSampleSettings{};
-        const NetSimulationPreviewFraming kSampleFraming{
-            float3{ 0.0f, 0.0f, 0.0f },
-            kSampleSettings._arenaHalfSize * 3.0f, 0.0f, 1.0f,
-            kSampleSettings._arenaHalfSize * 2.0f + NetSimulationSampleGameInternal::kFloorMargin
-        };
-
-        /** @brief 이 확장 모듈이 로드된 동안 본보기 게임을 한 프로세스 재생의 게임 목록에 등록합니다. 실제 게임은 자기 모듈에서 같은 줄로 등록한다. */
-        const NetSimulationGameAutoRegister s_netSimulationSampleAutoRegister{ NetSimulationSampleGame::kName, &NetSimulationSampleGame::create, kSampleFraming };
-    } // namespace
-} // namespace sw::editor

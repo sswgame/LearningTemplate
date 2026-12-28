@@ -67,26 +67,16 @@ namespace sw
         /** @brief 에셋 입구가 찾는 교체 함수입니다(공장이 칸에 건다). */
         AssetReadRemapHook& getReadRemapHook() { return _readRemapHook; }
 
-    private:
-        AssetRemapInternal::State _state;
-        AssetReadRemapHook        _readRemapHook;
-
-        SW_SUBSYSTEM_SLOT( AssetRemapTableSubsystem, Required, HostOnly );
-    };
-
-    namespace
-    {
         /**
          * @brief 표를 @p entries 로 바꾸고, 옛 표와 새 표에 줄이 있는 id 를 다시 읽기 기록에 알립니다.
          * @details 이미 읽은 에셋은 옛 표로 고른 파일을 쥐고 있다. 알리지 않으면 표를 바꿔도 캐시가 옛 파일을 든다(층 · 태그 변경과 같은 길).
          */
-        void replaceRemapTable( vector<AssetRemapInternal::Entry> entries )
+        void replaceEntries( vector<AssetRemapInternal::Entry> entries )
         {
             vector<string> changedIDs;
             {
-                AssetRemapInternal::State& state = engine::getSubsystem<AssetRemapTableSubsystem>().getState();
-                ScopedLock<mutex>          lock{ state._mutex };
-                for ( const AssetRemapInternal::Entry& entry : state._entries )
+                ScopedLock<mutex> lock{ _state._mutex };
+                for ( const AssetRemapInternal::Entry& entry : _state._entries )
                 {
                     VectorUtil::addUnique( changedIDs, entry._assetID );
                 }
@@ -94,13 +84,19 @@ namespace sw
                 {
                     VectorUtil::addUnique( changedIDs, entry._assetID );
                 }
-                state._entries = std::move( entries );
-                state._entryCount.store( static_cast<uint32>( state._entries.size() ) );
+                _state._entries = std::move( entries );
+                _state._entryCount.store( static_cast<uint32>( _state._entries.size() ) );
             }
             if ( changedIDs.empty() == false )
                 engine::getSubsystem<AssetComposition>().notifyRemapChanged( changedIDs );
         }
-    } // namespace
+
+    private:
+        AssetRemapInternal::State _state;
+        AssetReadRemapHook        _readRemapHook;
+
+        SW_SUBSYSTEM_SLOT( AssetRemapTableSubsystem, Required, HostOnly );
+    };
 
     bool AssetRemap::loadFromDetachedText( string_view text, string_view sourceName )
     {
@@ -156,7 +152,7 @@ namespace sw
                 return false;
             }
         }
-        replaceRemapTable( std::move( entries ) );
+        engine::getSubsystem<AssetRemapTableSubsystem>().replaceEntries( std::move( entries ) );
         return true;
     }
 
@@ -170,7 +166,7 @@ namespace sw
 
     void AssetRemap::clear()
     {
-        replaceRemapTable( {} );
+        engine::getSubsystem<AssetRemapTableSubsystem>().replaceEntries( {} );
     }
 
     bool AssetRemap::resolve( string_view assetID, string& outAssetID )

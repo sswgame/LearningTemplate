@@ -31,10 +31,7 @@ namespace sw
             // PSO 가 0 이어도 첫 사용의 Clear 로 출력을 연다. 클리어 색은 타깃 첨부의 선언이다(SSAO 의 흰색 = 가림 없음도 AOColor 선언에 있다).
             recorder.executeFullscreenInto( input._context, recorder._psoManager.getPassPSO( input._passDesc ), input._declaredColors[0]._attachment );
         }
-    };
 
-    namespace
-    {
-        const ViewPassExecutorRegistration s_genericFullscreenExecutor{ ViewPassExecuteContext::kGenericFullscreenExecutor._pName, &PassExecutorBody<GenericFullscreenPassExecutor>::executeGenericFullscreenPass };
-    } // namespace
+        static inline const ViewPassExecutorRegistration s_genericFullscreenExecutor{ ViewPassExecuteContext::kGenericFullscreenExecutor._pName, &PassExecutorBody<GenericFullscreenPassExecutor>::executeGenericFullscreenPass };
+    };
 } // namespace sw

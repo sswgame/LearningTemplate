@@ -52,10 +52,7 @@ namespace sw
             recorder.drawTransparentQueue( context, recorder._psoManager.getPassPSO( input._passDesc ) );
             context.endRenderPass();
         }
-    };
 
-    namespace
-    {
-        const ViewPassExecutorRegistration s_transparentExecutor{ "Transparent", &PassExecutorBody<TransparentPassExecutor>::executeTransparentPass };
-    } // namespace
+        static inline const ViewPassExecutorRegistration s_transparentExecutor{ "Transparent", &PassExecutorBody<TransparentPassExecutor>::executeTransparentPass };
+    };
 } // namespace sw

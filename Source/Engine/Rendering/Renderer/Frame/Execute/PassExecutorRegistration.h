@@ -2,15 +2,16 @@
  * @file PassExecutorRegistration.h
  * @brief 실행 원형의 등록 줄(원형 이름 → 기록 함수)과 원형이 받는 문맥 둘(뷰 패스 · 프레임 패스)입니다.
  * @details 패스 종류 표(`RenderPassTypeInfo`)는 파이프라인 층의 데이터라 실행기를 모른다. 그래서 종류의 줄은 원형 이름만 적고(`RenderPassTypeInfo::getExecutorName`),
- *          이름과 함수의 짝은 원형의 .cpp 가 파일 범위 정적 객체 하나로 올린다. 실행기의 기록 면(private)을 쓰는 원형은 몸통을 `PassExecutorBody` 의 특수화에 둔다:
+ *          이름과 함수의 짝은 원형의 .cpp 가 정적 객체 하나로 올린다. 실행기의 기록 면(private)을 쓰는 원형은 몸통을 `PassExecutorBody` 의 특수화에 둔다:
  * @code
  *     namespace { struct SepiaPassExecutor; } // 이 파일의 열쇠 형식
  *     template <> struct PassExecutorBody<SepiaPassExecutor>
  *     {
  *         static void executeSepiaPass( const ViewPassExecuteContext& input ) { FrameRecorder& recorder = input._recorder; ... }
+ *         static inline const ViewPassExecutorRegistration s_sepiaExecutor{ "Sepia", &PassExecutorBody<SepiaPassExecutor>::executeSepiaPass };
  *     };
- *     namespace { const ViewPassExecutorRegistration s_sepiaExecutor{ "Sepia", &PassExecutorBody<SepiaPassExecutor>::executeSepiaPass }; }
  * @endcode
+ *          등록 줄을 특수화의 정적 멤버로 두면 익명 네임스페이스가 열쇠 형식 하나로 끝나고, 열쇠가 파일 안에 남아 원형 파일을 복사해도 특수화가 겹치지 않는다.
  *          새 원형은 새 .cpp 하나이고 실행기(`FrameRecorder` · `FramePassRecorder`)의 헤더 · 표를 고치지 않는다. 실행기에 원형의 선언도 표도 없다.
  *          프레임 데이터와 PSO 만으로 기록하는 원형은 특수화 없이 평범한 함수를 올린다(VFXPassExecutor.cpp). 겹친 이름(대소문자 무시)은 등록 때 멈춘다(뒤 원형을 조용히 가리지 않는다).
  *          조회는 종류의 줄이 적은 이름의 해시를 원형 수만큼 견주고, 해시가 맞은 줄에서 글을 한 번 확인한다. 등록부는 정적 초기화에서만 바뀌고 기록 스레드는 읽기만 한다.
@@ -40,7 +41,7 @@ namespace sw
 
     /**
      * @class PassExecutorRegistration
-     * @brief 실행 원형 하나의 등록 줄입니다. 파일 범위 정적 객체로 두면 등록부에 오르고 사라질 때 내린다(`OnlineProtocolEntry` 와 같은 꼴). 파일 머리말 참고.
+     * @brief 실행 원형 하나의 등록 줄입니다. 정적 객체(특수화의 정적 멤버 · 파일 범위)로 두면 등록부에 오르고 사라질 때 내린다(`OnlineProtocolEntry` 와 같은 꼴). 파일 머리말 참고.
      * @tparam TContext 원형이 받는 문맥입니다(`ViewPassExecuteContext` · `FramePassExecuteContext`). 등록부는 문맥마다 하나다(`TContext::getPassExecutorEntries`).
      */
     template <typename TContext>

@@ -49,10 +49,7 @@ namespace sw
             if ( parameters.apply( cmd, recorder._psoManager.getComputePSO( "LightGrid" ) ) )
                 cmd.dispatchCompute( viewCount, 1, 1 );
         }
-    };
 
-    namespace
-    {
-        const FramePassExecutorRegistration s_lightGridExecutor{ "LightGrid", &PassExecutorBody<LightGridPassExecutor>::dispatchLightGrid };
-    } // namespace
+        static inline const FramePassExecutorRegistration s_lightGridExecutor{ "LightGrid", &PassExecutorBody<LightGridPassExecutor>::dispatchLightGrid };
+    };
 } // namespace sw
