@@ -581,7 +581,7 @@ namespace sw
         }
         _pContext->PSSetShaderResources( slot, 1, &pSRV );
         // 구조 버퍼는 모든 스테이지가 읽는다(변위 머티리얼의 헐 · 도메인이 머티리얼 · 인스턴스 버퍼를 읽는다). 머티리얼 텍스처는 정점 셰이더도 읽고(툰 외곽선 두께 텍스처 —
-        // MToon), 변위 머티리얼의 높이 맵은 도메인이 읽는다. 헐은 읽지 않지만 같은 자리를 함께 건다 — 스테이지마다 다른 표를 두지 않는다. 다른 세 백엔드는 모든 스테이지가 본다.
+        // MToon), 변위 머티리얼의 높이 맵은 도메인이 읽는다. 헐은 읽지 않지만 같은 자리를 함께 건다 — 스테이지마다 다른 표를 두지 않는다. 다른 백엔드는 모든 스테이지가 본다.
         const bool bBufferSlot   = slot < RHIShaderSlots::kBufferResourceCount;
         const bool bMaterialSlot = shaderslot::kMaterialTexture0 <= slot && slot < shaderslot::kMaterialTexture0 + shaderslot::kMaterialTextureCount;
         if ( bBufferSlot || bMaterialSlot )

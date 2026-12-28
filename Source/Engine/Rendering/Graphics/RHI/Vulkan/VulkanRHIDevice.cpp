@@ -1023,10 +1023,6 @@ namespace sw
             createInfo.enabledLayerCount   = static_cast<uint32>( SW_COUNT_OF( VulkanRHIDeviceInternal::kValidationLayers ) );
             createInfo.ppEnabledLayerNames = VulkanRHIDeviceInternal::kValidationLayers;
         }
-        else
-        {
-            createInfo.enabledLayerCount = 0;
-        }
 
         VkInstance instance{ VK_NULL_HANDLE };
         VkResult   result = vkCreateInstance( &createInfo, nullptr, &instance );
@@ -1212,13 +1208,13 @@ namespace sw
             if ( ( props.optimalTilingFeatures & VK_FORMAT_FEATURE_DEPTH_STENCIL_ATTACHMENT_BIT ) == 0 )
                 continue;
             _depthFormat      = static_cast<uint32>( format );
-            _bDepthHasStencil = ( format == VK_FORMAT_D32_SFLOAT ) ? 0 : 1;
+            _bDepthHasStencil = ( format == VK_FORMAT_D32_SFLOAT ) ? SW_FALSE : SW_TRUE;
             SW_LOG_TRACE_ID( "Vulkan.SelectedDepthFormatStencil", "Selected depth format %# (stencil=%#)", static_cast<uint32>( format ),
                              static_cast<uint32>( _bDepthHasStencil ) );
             return true;
         }
         _depthFormat      = 0;
-        _bDepthHasStencil = 0;
+        _bDepthHasStencil = SW_FALSE;
         return false;
     }
 
@@ -1355,7 +1351,7 @@ namespace sw
         }, _deviceFeatures );
         if ( bRequiredFeatures == false )
             return false;
-        _bIndependentBlend = deviceFeatures.independentBlend ? 1 : 0;
+        _bIndependentBlend = deviceFeatures.independentBlend ? SW_TRUE : SW_FALSE;
         // 선택 스테이지(파이프라인 XML)와 픽셀 단계 쓰기(셰이더 메시지 채널 `SW_GPU_PRINT_TEXT`)는 표가 켰다. 없는 장치에서 그런 PSO 는 오류로 만들어지지 않는다.
         _bGeometryShader     = deviceFeatures.geometryShader;
         _bTessellationShader = deviceFeatures.tessellationShader;
@@ -1365,11 +1361,11 @@ namespace sw
         deviceFeatures.shaderUniformBufferArrayDynamicIndexing = availableFeatures.shaderUniformBufferArrayDynamicIndexing;
         deviceFeatures.shaderStorageBufferArrayDynamicIndexing = availableFeatures.shaderStorageBufferArrayDynamicIndexing;
         deviceFeatures.shaderSampledImageArrayDynamicIndexing  = availableFeatures.shaderSampledImageArrayDynamicIndexing;
-        _bMultiDrawIndirect                                    = availableFeatures.multiDrawIndirect ? 1 : 0;
-        _bSamplerAnisotropy                                    = availableFeatures.samplerAnisotropy ? 1 : 0;
-        _bFillModeNonSolid                                     = availableFeatures.fillModeNonSolid ? 1 : 0;
-        _bDepthClamp                                           = availableFeatures.depthClamp ? 1 : 0;
-        _bFragmentStores                                       = availableFeatures.fragmentStoresAndAtomics ? 1 : 0;
+        _bMultiDrawIndirect                                    = availableFeatures.multiDrawIndirect ? SW_TRUE : SW_FALSE;
+        _bSamplerAnisotropy                                    = availableFeatures.samplerAnisotropy ? SW_TRUE : SW_FALSE;
+        _bFillModeNonSolid                                     = availableFeatures.fillModeNonSolid ? SW_TRUE : SW_FALSE;
+        _bDepthClamp                                           = availableFeatures.depthClamp ? SW_TRUE : SW_FALSE;
+        _bFragmentStores                                       = availableFeatures.fragmentStoresAndAtomics ? SW_TRUE : SW_FALSE;
         {
             const VulkanPhysicalDeviceCapabilities probe = VulkanRHIDeviceInternal::queryCapabilities( _physicalDevice );
 #if defined( SW_PLATFORM_ANDROID )
@@ -1379,10 +1375,10 @@ namespace sw
 #else
     #error "Unsupported platform"
 #endif
-            _bFastIndirectDraw      = probe.isFastIndirectDraw() ? 1 : 0;
-            _bTileBasedRenderer     = probe.isTileBasedRenderer( kMobilePlatform ) ? 1 : 0;
+            _bFastIndirectDraw      = probe.isFastIndirectDraw() ? SW_TRUE : SW_FALSE;
+            _bTileBasedRenderer     = probe.isTileBasedRenderer( kMobilePlatform ) ? SW_TRUE : SW_FALSE;
             _bLazilyAllocatedMemory = probe._bLazilyAllocatedMemory;
-            _bWaveOperations        = probe.hasWaveOperations() ? 1 : 0;
+            _bWaveOperations        = probe.hasWaveOperations() ? SW_TRUE : SW_FALSE;
             _deviceLimits           = probe._limits;
         }
         // 채널 순서만 다른 블릿(계약 형식 RGBA8 캡처 → BGRA8 스왑체인)은 vkCmdBlitImage 의 형식 변환이다. 두 형식의 BLIT_SRC · BLIT_DST 를 물어 없으면 캡처를 스왑체인 형식으로 만든다
@@ -1413,7 +1409,7 @@ namespace sw
         // 셰이더는 DX 패킹(-fvk-use-dx-layout)으로 쿠킹한다. relaxed block layout(1.1 코어)으로 대부분 충분하지만
         // 스칼라 정렬까지 허용해 두면 어떤 구조체든 DX 와 같은 오프셋을 쓸 수 있다.
         vulkan12Features.scalarBlockLayout = available12.scalarBlockLayout;
-        _bDrawIndirectCount                = available12.drawIndirectCount ? 1 : 0;
+        _bDrawIndirectCount                = available12.drawIndirectCount ? SW_TRUE : SW_FALSE;
 
         // 셰이더는 -fspv-target-env=vulkan1.2 로 쿠킹하고, 그 타깃에서 DXC 는 HLSL `discard` 를 OpKill 로 낸다 — 기능을 켤 것이 없다.
         // 셰이더가 미분 읽기를 다 마친 뒤 버리므로(binding.hlsli 8-1 절) 1.3 의 shaderDemoteToHelperInvocation 없이 그림이 같다.
@@ -1493,9 +1489,11 @@ namespace sw
         // ARM 판은 EXT 판과 같은 기능 구조체를 쓴다(VK_STRUCTURE_TYPE_..._FEATURES_ARM 이 EXT 의 별칭). Mali 드라이버는 ARM 판만 알리기도 한다.
         VkPhysicalDeviceRasterizationOrderAttachmentAccessFeaturesEXT rasterOrderFeatures{};
         rasterOrderFeatures.sType         = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_RASTERIZATION_ORDER_ATTACHMENT_ACCESS_FEATURES_EXT;
-        const utf8* pRasterOrderExtension = VulkanRHIUtil::hasExtension( availableExts, VK_EXT_RASTERIZATION_ORDER_ATTACHMENT_ACCESS_EXTENSION_NAME ) ? VK_EXT_RASTERIZATION_ORDER_ATTACHMENT_ACCESS_EXTENSION_NAME
-                                          : VulkanRHIUtil::hasExtension( availableExts, VK_ARM_RASTERIZATION_ORDER_ATTACHMENT_ACCESS_EXTENSION_NAME ) ? VK_ARM_RASTERIZATION_ORDER_ATTACHMENT_ACCESS_EXTENSION_NAME
-                                                                                                                                                      : nullptr;
+        const utf8* pRasterOrderExtension = nullptr;
+        if ( VulkanRHIUtil::hasExtension( availableExts, VK_EXT_RASTERIZATION_ORDER_ATTACHMENT_ACCESS_EXTENSION_NAME ) )
+            pRasterOrderExtension = VK_EXT_RASTERIZATION_ORDER_ATTACHMENT_ACCESS_EXTENSION_NAME;
+        else if ( VulkanRHIUtil::hasExtension( availableExts, VK_ARM_RASTERIZATION_ORDER_ATTACHMENT_ACCESS_EXTENSION_NAME ) )
+            pRasterOrderExtension = VK_ARM_RASTERIZATION_ORDER_ATTACHMENT_ACCESS_EXTENSION_NAME;
         if ( pRasterOrderExtension != nullptr )
         {
             VkPhysicalDeviceFeatures2 rasterOrderQuery{};
@@ -1514,8 +1512,7 @@ namespace sw
         // 그래픽스 큐 패밀리가 체크포인트를 지원하는 단계(checkpointExecutionStageMask)가 있어야 쓴다. 없으면 켜지 않는다 - 이 능력이 없는 드라이버는 CPU 가 마지막으로 기록한 패스만 보고한다.
         if ( isGPUBreadcrumbsEnabled() && VulkanRHIUtil::hasExtension( availableExts, VK_NV_DEVICE_DIAGNOSTIC_CHECKPOINTS_EXTENSION_NAME ) )
         {
-            uint32 familyCount = 0;
-            vkGetPhysicalDeviceQueueFamilyProperties2( _physicalDevice, &familyCount, nullptr );
+            uint32                                      propertyCount = familyCount;
             vector<VkQueueFamilyCheckpointPropertiesNV> checkpointProperties( familyCount );
             vector<VkQueueFamilyProperties2>            familyProperties( familyCount );
             for ( uint32 familyIndex = 0; familyIndex < familyCount; ++familyIndex )
@@ -1524,7 +1521,7 @@ namespace sw
                 familyProperties[familyIndex].sType     = VK_STRUCTURE_TYPE_QUEUE_FAMILY_PROPERTIES_2;
                 familyProperties[familyIndex].pNext     = &checkpointProperties[familyIndex];
             }
-            vkGetPhysicalDeviceQueueFamilyProperties2( _physicalDevice, &familyCount, familyProperties.data() );
+            vkGetPhysicalDeviceQueueFamilyProperties2( _physicalDevice, &propertyCount, familyProperties.data() );
             const bool bFamilySupports = _graphicsQueueFamilyIndex < familyCount && checkpointProperties[_graphicsQueueFamilyIndex].checkpointExecutionStageMask != 0;
             if ( bFamilySupports )
             {
@@ -1562,7 +1559,7 @@ namespace sw
             if ( _pCmdDrawIndirectCount == nullptr || _pCmdDrawIndexedIndirectCount == nullptr )
             {
                 SW_LOG_WARNING_ID( "Vulkan.DrawIndirectCountUnavailable", "drawIndirectCount is reported but the device gives no vkCmdDraw*IndirectCount - GPU draw counts are off" );
-                _bDrawIndirectCount = 0;
+                _bDrawIndirectCount = SW_FALSE;
             }
         }
         _asyncComputeQueue = VK_NULL_HANDLE;
@@ -1740,7 +1737,7 @@ namespace sw
 
         // 아무 스레드에서나 재생성하지 않고 beginFrame 까지 미룬다. 재생성 실패는 그 자리가 알린다.
         if ( extent.isEmpty() == false )
-            _bSwapChainDirty = 1;
+            _bSwapChainDirty = SW_TRUE;
         return true;
     }
 
@@ -1914,7 +1911,7 @@ namespace sw
     {
         // present 모드는 다음 `create` 가 `isVSyncEnabled` 로 고른다.
         if ( _requestedExtent.isEmpty() == false )
-            _bSwapChainDirty = 1;
+            _bSwapChainDirty = SW_TRUE;
     }
 
     void VulkanRHIDevice::releaseSurfaceInternal()
@@ -1937,7 +1934,7 @@ namespace sw
         if ( _swapChain.createSurface( _instance.get(), _pHWnd, _pDisplayHandle, _wsiType ) == false )
             return false;
         // 큐 패밀리는 그대로 쓴다 — 같은 장치의 새 창이라 표시 지원이 같다(Android 는 그래픽 큐가 늘 표시한다, 기억). 스왑체인은 다음 프레임이 다시 짓는다.
-        _bSwapChainDirty = 1;
+        _bSwapChainDirty = SW_TRUE;
         return true;
     }
 
@@ -2503,16 +2500,16 @@ namespace sw
             if ( recreateSurfaceAndSwapChain() == false )
                 return;
             _bSurfaceLost    = SW_FALSE;
-            _bSwapChainDirty = 0;
+            _bSwapChainDirty = SW_FALSE;
         }
         if ( _bSwapChainDirty && recreateSwapChain() )
-            _bSwapChainDirty = 0;
+            _bSwapChainDirty = SW_FALSE;
         rebuildPendingWindowSwapChains();
 
         // 재생성이 실패하면 스왑체인 · 동기화 객체가 없는 상태이므로 프레임을 건너뛰고 다음 프레임에 다시 시도한다.
         if ( _swapChain.isValid() == false || _inFlightFences.empty() )
         {
-            _bSwapChainDirty = 1;
+            _bSwapChainDirty = SW_TRUE;
             return;
         }
 
@@ -2567,7 +2564,7 @@ namespace sw
             {
                 if ( recreateSwapChain() == false || _swapChain.isValid() == false )
                 {
-                    _bSwapChainDirty = 1;
+                    _bSwapChainDirty = SW_TRUE;
                     return;
                 }
 
@@ -2709,7 +2706,7 @@ namespace sw
             else if ( presentStatus == VulkanSwapChainStatus::OutOfDate || bSuboptimalSurfaceChanged )
             {
                 // 다음 beginFrame 에서 스왑체인을 다시 만든다.
-                _bSwapChainDirty = 1;
+                _bSwapChainDirty = SW_TRUE;
             }
             else if ( presentStatus == VulkanSwapChainStatus::SurfaceLost )
             {
@@ -3406,11 +3403,11 @@ namespace sw
         destroyStagingRing( _readbackRing );
     }
 
-    bool VulkanRHIDevice::createStagingRing( VulkanStagingRing& ring, uint64 capacityBytes, uint64 soloMaxBytes, uint32 usageFlags, const utf8* pName )
+    bool VulkanRHIDevice::createStagingRing( VulkanStagingRing& ring, uint64 capacityBytes, uint64 dedicatedMaxBytes, uint32 usageFlags, const utf8* pName )
     {
         // 구간 시작 정렬. 복사 오프셋 규칙(텍셀 블록 바이트와 4 의 배수)은 제출 함수가 구간 안에서 맞추고, 여기서는 캐시 줄 경계에서 시작하도록 넉넉히 둔다(GL 링과 같다).
         constexpr uint64 kSpanAlignmentBytes = 256;
-        return ring.initialize( capacityBytes, kSpanAlignmentBytes, soloMaxBytes, [this, usageFlags, pName]( uint64 sizeBytes, VulkanStagingBuffer& outBuffer )
+        return ring.initialize( capacityBytes, kSpanAlignmentBytes, dedicatedMaxBytes, [this, usageFlags, pName]( uint64 sizeBytes, VulkanStagingBuffer& outBuffer )
         { return createMappedStagingBuffer( sizeBytes, usageFlags, pName, outBuffer ); } );
     }
 
@@ -3461,13 +3458,13 @@ namespace sw
         return ring.allocate(
             sizeBytes, _transferSerials, "Vulkan", pCaller, [this]
         { retireFinishedTransfers(); },
-            [this, usageFlags]( uint64 soloBytes, VulkanStagingBuffer& outBuffer )
-        { return createMappedStagingBuffer( soloBytes, usageFlags, "single transfer", outBuffer ); },
+            [this, usageFlags]( uint64 dedicatedBytes, VulkanStagingBuffer& outBuffer )
+        { return createMappedStagingBuffer( dedicatedBytes, usageFlags, "single transfer", outBuffer ); },
             [this]( VulkanStagingBuffer& rBuffer )
         { destroyMappedStagingBuffer( rBuffer ); }, outSpan );
     }
 
-    void VulkanRHIDevice::destroyIdleSoloBuffer( VulkanStagingRing& ring )
+    void VulkanRHIDevice::destroyIdleDedicatedBuffer( VulkanStagingRing& ring )
     {
         ring.destroyIdleDedicated( _transferSerials, [this]( VulkanStagingBuffer& rBuffer )
         { destroyMappedStagingBuffer( rBuffer ); } );
@@ -3649,8 +3646,8 @@ namespace sw
         // 워터마크가 지난 전송을 기다리던 텍스처 해제를 프레임 해제 큐로 넘긴다(그 다음 프레임 펜스 뒤에 놓인다).
         releaseCompletedTransfers();
         // 할당기가 단독 구간을 돌려받았으면 그 일회성 버퍼를 지운다(GL 과 같은 규칙, 호스트 가시 메모리를 링 하나 크기 넘게 쥐고 있지 않는다).
-        destroyIdleSoloBuffer( _uploadRing );
-        destroyIdleSoloBuffer( _readbackRing );
+        destroyIdleDedicatedBuffer( _uploadRing );
+        destroyIdleDedicatedBuffer( _readbackRing );
     }
 
     RHIBufferSlice VulkanRHIDevice::bindlessSourceSliceAt( RHIDescriptorIndex index ) const
@@ -3867,7 +3864,7 @@ namespace sw
             poolInfo.sType         = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
             poolInfo.flags         = VK_DESCRIPTOR_POOL_CREATE_UPDATE_AFTER_BIND_BIT;
             poolInfo.maxSets       = constant::render::kMaxFrameCountInFlight; // 텍스처 세트를 링 슬롯마다 한 벌(R-6)
-            poolInfo.poolSizeCount = static_cast<uint32>( sizeof( poolSizes ) / sizeof( poolSizes[0] ) );
+            poolInfo.poolSizeCount = static_cast<uint32>( SW_COUNT_OF( poolSizes ) );
             poolInfo.pPoolSizes    = poolSizes;
             VkDescriptorPool descriptorPool{ VK_NULL_HANDLE };
             if ( isVkSuccess( vkCreateDescriptorPool( _device.get(), &poolInfo, nullptr, &descriptorPool ), "vkCreateDescriptorPool" ) == false )
@@ -4110,7 +4107,7 @@ namespace sw
         VkDescriptorPoolCreateInfo poolInfo{};
         poolInfo.sType         = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
         poolInfo.maxSets       = kSlotSetsPerPool;
-        poolInfo.poolSizeCount = static_cast<uint32>( sizeof( poolSizes ) / sizeof( poolSizes[0] ) );
+        poolInfo.poolSizeCount = static_cast<uint32>( SW_COUNT_OF( poolSizes ) );
         poolInfo.pPoolSizes    = poolSizes;
         VkDescriptorPool pool{ VK_NULL_HANDLE };
         if ( isVkSuccess( vkCreateDescriptorPool( _device.get(), &poolInfo, nullptr, &pool ), "vkCreateDescriptorPool" ) == false )
@@ -4451,7 +4448,7 @@ namespace sw
         {
             // FrameRenderer 는 RHI D24 를 요청하지만 GPU 가 지원하지 않을 수 있다 → 디바이스가 고른 포맷을 쓴다.
             VkFormat   depthFormat           = VulkanRHIUtil::toVulkanTextureFormat( desc._depthStencilFormat );
-            const bool bUseDeviceDepthFormat = desc._depthStencilFormat == sw::RHIFormat::D24_UNORM_S8_UINT ||
+            const bool bUseDeviceDepthFormat = desc._depthStencilFormat == RHIFormat::D24_UNORM_S8_UINT ||
                                                depthFormat == VK_FORMAT_D24_UNORM_S8_UINT || depthFormat == VK_FORMAT_UNDEFINED;
             if ( bUseDeviceDepthFormat )
                 depthFormat = static_cast<VkFormat>( _depthFormat );

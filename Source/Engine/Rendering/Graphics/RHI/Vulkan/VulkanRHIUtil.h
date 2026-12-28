@@ -101,6 +101,11 @@ namespace sw
             { StencilOp::IncrementWrap,  VK_STENCIL_OP_INCREMENT_AND_WRAP},
             { StencilOp::DecrementWrap,  VK_STENCIL_OP_DECREMENT_AND_WRAP},
         } );
+        static constexpr auto kCullModes    = EnumArray<CullMode, VkCullModeFlagBits>::makeKeyed( {
+            { CullMode::None,      VK_CULL_MODE_NONE},
+            {CullMode::Front, VK_CULL_MODE_FRONT_BIT},
+            { CullMode::Back,  VK_CULL_MODE_BACK_BIT},
+        } );
         static constexpr auto kLoadOps      = EnumArray<RHIRenderPassLoadOp, VkAttachmentLoadOp>::makeKeyed( {
             {   RHIRenderPassLoadOp::Clear,     VK_ATTACHMENT_LOAD_OP_CLEAR},
             {    RHIRenderPassLoadOp::Load,      VK_ATTACHMENT_LOAD_OP_LOAD},
@@ -115,8 +120,19 @@ namespace sw
         static VkBlendOp           toVulkanBlendOp( BlendOp op ) { return kBlendOps[op]; }
         static VkCompareOp         toVulkanCompareOp( CompareOp func ) { return kCompareOps[func]; }
         static VkStencilOp         toVulkanStencilOp( StencilOp op ) { return kStencilOps[op]; }
+        static VkCullModeFlagBits  toVulkanCullMode( CullMode mode ) { return kCullModes[mode]; }
         static VkAttachmentLoadOp  toVulkanLoadOp( RHIRenderPassLoadOp loadOp ) { return kLoadOps[loadOp]; }
         static VkAttachmentStoreOp toVulkanStoreOp( RHIRenderPassStoreOp storeOp ) { return kStoreOps[storeOp]; }
+
+        /** @brief 셰이더가 텍스처 전체(모든 면)를 읽는 뷰의 종류입니다. */
+        static VkImageViewType toVulkanSampleViewType( RHITextureDimension dimension )
+        {
+            if ( dimension == RHITextureDimension::TextureCube )
+                return VK_IMAGE_VIEW_TYPE_CUBE;
+            if ( dimension == RHITextureDimension::Texture2DArray )
+                return VK_IMAGE_VIEW_TYPE_2D_ARRAY;
+            return VK_IMAGE_VIEW_TYPE_2D;
+        }
 
         static bool hasExtension( const vector<VkExtensionProperties>& availableExts, const utf8* pName )
         {

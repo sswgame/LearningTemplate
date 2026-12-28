@@ -82,18 +82,18 @@ namespace sw
 
         /**
          * @brief 컴퓨트 셰이더 하나의 컴파일 요청을 짓습니다(진입점이 비면 CSMain, define 은 `ShaderMacroDefine::appendParsed`).
-         * @details 네 백엔드의 컴퓨트 PSO 생성과 셋업의 셰이더 데우기(`FramePSOManager::createPassPSOs`)가 같은 함수로 지어 셰이더 캐시 키가 같다 — 데운 것을 생성이 적중한다.
+         * @details 컴퓨트 PSO 앞단(`populateComputeStage`)과 셋업의 셰이더 데우기(`FramePSOManager::createPassPSOs`)가 같은 함수로 지어 셰이더 캐시 키가 같다 — 데운 것을 생성이 적중한다.
          */
         static ShaderCompileDesc resolveCompute( string_view shaderPath, string_view entryPoint, const vector<string>& defines, RHIBackend targetFormat );
         /**
          * @brief 그래픽스 서술 @p desc 의 붙는 스테이지 요청(`RHIGraphicsShaderRequest::collectStages`)을 @p inoutShaders 뒤에 더합니다. 셰이더 데우기 · 미리 요청이 쓴다.
-         * @details 백엔드 팩토리와 같은 해석(`resolveGraphics`)이라 캐시 키가 같아 뒤의 PSO 생성이 적중한다. @p capabilities 도 그 장치의 것이어야 한다.
+         * @details PSO 앞단과 같은 해석(`resolveGraphics`)이라 캐시 키가 같아 뒤의 PSO 생성이 적중한다. @p capabilities 도 그 장치의 것이어야 한다.
          */
         static void appendGraphicsStages( RHIBackend targetFormat, const RHICapabilities& capabilities, const RHIPipelineStateDesc& desc, vector<ShaderCompileDesc>& inoutShaders );
 
         /**
-         * @brief PSO 앞단의 본문입니다 — 서술체를 해석하고, 기동 능력(@p capabilities)에 없는 선택 스테이지면 거절하고, 모든 스테이지를 컴파일하고, 정점 리플렉션으로 속성 마스크를 채웁니다.
-         * @return 하나라도 실패하면(능력 없음 · 컴파일 · 리플렉션) 오류 로그를 남기고 false 입니다. 백엔드는 이 결과만 받는다(`IRHIDevice::createPipelineStateNative`).
+         * @brief PSO 앞단의 본문입니다 — 서술체를 해석하고, 정점 셰이더가 없거나 기동 능력(@p capabilities)에 없는 선택 스테이지면 거절하고, 모든 스테이지를 컴파일하고, 정점 리플렉션으로 속성 마스크를 채웁니다.
+         * @return 하나라도 실패하면(정점 셰이더 없음 · 능력 없음 · 컴파일 · 리플렉션) 오류 로그를 남기고 false 입니다. 백엔드는 이 결과만 받는다(`IRHIDevice::createPipelineStateNative`).
          */
         [[nodiscard]] static bool populateGraphicsStages( const RHIPipelineStateDesc& desc, RHIBackend targetFormat, const RHICapabilities& capabilities, RHICompiledGraphicsStages& outStages );
         /** @brief 컴퓨트 PSO 앞단의 본문입니다(`resolveCompute` → 컴파일). 실패면 오류 로그와 false 입니다. */

@@ -10,12 +10,12 @@
 
 namespace sw
 {
-    RHIStagingSpan::RHIStagingSpan( RHIStagingAllocator& allocator, uint32 generation, uint64 offsetBytes, uint64 sizeBytes, bool bSolo )
+    RHIStagingSpan::RHIStagingSpan( RHIStagingAllocator& allocator, uint32 generation, uint64 offsetBytes, uint64 sizeBytes, bool bDedicated )
         : _pAllocator{ &allocator }
         , _offsetBytes{ offsetBytes }
         , _sizeBytes{ sizeBytes }
         , _generation{ generation }
-        , _bSolo{ bSolo ? SW_TRUE : SW_FALSE }
+        , _bDedicated{ bDedicated ? SW_TRUE : SW_FALSE }
     {
     }
 
@@ -30,7 +30,7 @@ namespace sw
         , _offsetBytes{ other._offsetBytes }
         , _sizeBytes{ other._sizeBytes }
         , _generation{ other._generation }
-        , _bSolo{ other._bSolo }
+        , _bDedicated{ other._bDedicated }
     {
         other.release();
     }
@@ -45,7 +45,7 @@ namespace sw
         _offsetBytes = other._offsetBytes;
         _sizeBytes   = other._sizeBytes;
         _generation  = other._generation;
-        _bSolo       = other._bSolo;
+        _bDedicated  = other._bDedicated;
         other.release();
         return *this;
     }
@@ -56,7 +56,7 @@ namespace sw
         _offsetBytes = 0;
         _sizeBytes   = 0;
         _generation  = 0;
-        _bSolo       = SW_FALSE;
+        _bDedicated  = SW_FALSE;
     }
 
     RHIStagingAllocator::RHIStagingAllocator()
@@ -65,27 +65,27 @@ namespace sw
         , _capacityBytes{ 0 }
         , _alignmentBytes{ 1 }
         , _dedicatedMaxBytes{ 0 }
-        , _soloSizeBytes{ 0 }
-        , _soloSerial{ 0 }
+        , _dedicatedSizeBytes{ 0 }
+        , _dedicatedSerial{ 0 }
         , _reservation{}
         , _liveCount{ 0 }
         , _generation{ 1 }
     {
     }
 
-    void RHIStagingAllocator::initialize( uint64 capacityBytes, uint64 alignmentBytes, uint64 soloMaxBytes, Duration soloReservation )
+    void RHIStagingAllocator::initialize( uint64 capacityBytes, uint64 alignmentBytes, uint64 dedicatedMaxBytes, Duration dedicatedReservation )
     {
         SW_ASSERT( MathUtil::isPowerOfTwo( alignmentBytes ) );
         const uint64 slotCount = capacityBytes / alignmentBytes;
         SW_ASSERT( slotCount < SpanAllocator::kInvalidOffset );
         ScopedLock<mutex> lock{ _mutex };
         _slots.reset( static_cast<uint32>( slotCount ) );
-        _capacityBytes     = slotCount * alignmentBytes;
-        _alignmentBytes    = alignmentBytes;
-        _dedicatedMaxBytes = soloMaxBytes;
-        _soloSizeBytes     = 0;
-        _soloSerial        = 0;
-        _reservation.initialize( soloReservation );
+        _capacityBytes      = slotCount * alignmentBytes;
+        _alignmentBytes     = alignmentBytes;
+        _dedicatedMaxBytes  = dedicatedMaxBytes;
+        _dedicatedSizeBytes = 0;
+        _dedicatedSerial    = 0;
+        _reservation.initialize( dedicatedReservation );
         _liveCount = 0;
         ++_generation;
     }
@@ -94,10 +94,10 @@ namespace sw
     {
         ScopedLock<mutex> lock{ _mutex };
         _slots.reset( 0 );
-        _capacityBytes     = 0;
-        _dedicatedMaxBytes = 0;
-        _soloSizeBytes     = 0;
-        _soloSerial        = 0;
+        _capacityBytes      = 0;
+        _dedicatedMaxBytes  = 0;
+        _dedicatedSizeBytes = 0;
+        _dedicatedSerial    = 0;
         _reservation.clear();
         _liveCount = 0;
         ++_generation;
@@ -107,16 +107,16 @@ namespace sw
     {
         outSpan = RHIStagingSpan{};
         ScopedLock<mutex> lock{ _mutex };
-        const bool        bSolo     = sizeBytes > _capacityBytes;
-        const bool        bTooLarge = sizeBytes == 0 || ( bSolo && sizeBytes > _dedicatedMaxBytes );
+        const bool        bDedicated = sizeBytes > _capacityBytes;
+        const bool        bTooLarge  = sizeBytes == 0 || ( bDedicated && sizeBytes > _dedicatedMaxBytes );
         if ( bTooLarge )
             return RHIStagingAllocateResult::TooLarge;
 
         freeCompletedLocked( completedSerial );
-        if ( _soloSizeBytes != 0 )
+        if ( _dedicatedSizeBytes != 0 )
             return RHIStagingAllocateResult::Full; // 단독 구간이 살아 있는 동안은 아무것도 받지 않는다 — 메모리 최고점이 max(링, 한 장)이다
 
-        if ( bSolo )
+        if ( bDedicated )
         {
             if ( _liveCount != 0 )
             {
@@ -124,8 +124,8 @@ namespace sw
                 _reservation.arm( MonotonicClock::now() );
                 return RHIStagingAllocateResult::Full;
             }
-            _soloSizeBytes = sizeBytes;
-            _soloSerial    = 0;
+            _dedicatedSizeBytes = sizeBytes;
+            _dedicatedSerial    = 0;
             _reservation.clear();
             ++_liveCount;
             outSpan = RHIStagingSpan{ *this, _generation, 0, sizeBytes, true };
@@ -158,10 +158,10 @@ namespace sw
             span.release();
             return;
         }
-        if ( span._bSolo != SW_FALSE )
+        if ( span._bDedicated != SW_FALSE )
         {
-            SW_ASSERT( _soloSizeBytes == span._sizeBytes && _soloSerial == 0 );
-            _soloSerial = serial;
+            SW_ASSERT( _dedicatedSizeBytes == span._sizeBytes && _dedicatedSerial == 0 );
+            _dedicatedSerial = serial;
         }
         else
         {
@@ -180,10 +180,10 @@ namespace sw
             span.release();
             return;
         }
-        if ( span._bSolo != SW_FALSE )
+        if ( span._bDedicated != SW_FALSE )
         {
-            SW_ASSERT( _soloSizeBytes == span._sizeBytes && _soloSerial == 0 );
-            if ( _soloSizeBytes != 0 )
+            SW_ASSERT( _dedicatedSizeBytes == span._sizeBytes && _dedicatedSerial == 0 );
+            if ( _dedicatedSizeBytes != 0 )
                 releaseDedicatedLocked();
             span.release();
             return;
@@ -217,7 +217,7 @@ namespace sw
     bool RHIStagingAllocator::hasLiveDedicated() const
     {
         ScopedLock<mutex> lock{ _mutex };
-        return _soloSizeBytes != 0;
+        return _dedicatedSizeBytes != 0;
     }
 
     uint32 RHIStagingAllocator::toSlotCount( uint64 sizeBytes ) const
@@ -230,8 +230,8 @@ namespace sw
         const uint32 deferredBefore = _slots.getDeferredSpanCount();
         _slots.retireDeferred( completedSerial );
         _liveCount -= deferredBefore - _slots.getDeferredSpanCount();
-        const bool bSoloCompleted = _soloSerial != 0 && _soloSerial <= completedSerial;
-        if ( bSoloCompleted )
+        const bool bDedicatedCompleted = _dedicatedSerial != 0 && _dedicatedSerial <= completedSerial;
+        if ( bDedicatedCompleted )
             releaseDedicatedLocked();
     }
 
@@ -242,8 +242,8 @@ namespace sw
 
     void RHIStagingAllocator::releaseDedicatedLocked()
     {
-        _soloSizeBytes = 0;
-        _soloSerial    = 0;
+        _dedicatedSizeBytes = 0;
+        _dedicatedSerial    = 0;
         --_liveCount;
     }
 

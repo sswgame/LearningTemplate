@@ -459,13 +459,13 @@ namespace sw
             pBufferRecord->_state.store( readState );
     }
 
-    // 길이를 나누지 않는다: 서브리소스 · 풋프린트 · 스테이징 복사 · 상태 전이의 순서가 곧 뜻이다.
     bool D3D12RHIDevice::pollTextureTransferReadyNative()
     {
         // 잃었으면 Rejected 다. Accepted 를 주고 폴링에서야 Failed 가 되면 호출자가 잃은 장치에 올린 줄 알고 기다린다.
         return _device != nullptr && _commandQueue != nullptr && pollDeviceLost() == false;
     }
 
+    // 길이를 나누지 않는다: 서브리소스 · 풋프린트 · 스테이징 복사 · 상태 전이의 순서가 곧 뜻이다.
     RHITransferSubmit D3D12RHIDevice::submitTextureUploadNative( const RHICheckedTextureUpload& upload )
     {
         const RHITextureHandle texture  = upload.getTexture();
@@ -807,7 +807,6 @@ namespace sw
         D3D12RHIDevice::setResourceName( pResource, wideName.c_str() );
     }
 
-    // 길이 유지(긴 함수 정리 기준): 서술 채우기 · 리소스 생성 · 뷰 · 초기 데이터 업로드의 순서가 곧 의미라 나누지 않는다.
     RHITextureHandle D3D12RHIDevice::createTextureNative( const RHITextureDesc& desc )
     {
         if ( desc._placement._heap == nullptr )
@@ -854,6 +853,7 @@ namespace sw
         return _transientHeaps.erase( heap );
     }
 
+    // 길이 유지(긴 함수 정리 기준): 서술 채우기 · 리소스 생성 · 뷰의 순서가 곧 의미라 나누지 않는다.
     RHITextureHandle D3D12RHIDevice::createTextureResource( const RHITextureDesc& desc, D3D12MA::Allocation* pHeap, uint64 offsetBytes )
     {
         const bool                bDepth       = desc._bIsDepthStencil != SW_FALSE;
@@ -1251,17 +1251,19 @@ namespace sw
     void D3D12RHIDevice::writeBindlessRecord( RHIBindlessReadRegistry registry, RHIDescriptorIndex index, ID3D12Resource* pResource,
                                               const BindlessHandleSet& handle, RHIBufferHandle buffer, RHITextureHandle texture, RHIBindlessLink link, uint32 sliceOffset )
     {
-        RHIBindlessRegistry<D3D12RHIDevice::BindlessResourceRecord>& target =
-            registry == RHIBindlessReadRegistry::UnorderedAccess ? _bindless._uav : ( texture != nullptr ? _bindless._texture : _bindless._buffer );
+        RHIBindlessRegistry<D3D12RHIDevice::BindlessResourceRecord>* pTarget = &_bindless._buffer;
+        if ( registry == RHIBindlessReadRegistry::UnorderedAccess )
+            pTarget = &_bindless._uav;
+        else if ( texture != nullptr )
+            pTarget = &_bindless._texture;
         D3D12RHIDevice::BindlessResourceRecord record{ pResource, handle._cpu, handle._offline };
         record._entry._buffer      = buffer;
         record._entry._texture     = texture;
         record._entry._sliceOffset = sliceOffset;
         // 번호는 `allocateBindlessIndex` 가 발급기에서 받았다 — 산 칸이면 발급기를 거치지 않은 번호라 멈춘다.
-        if ( target.assign( index, record, link ) == false )
+        if ( pTarget->assign( index, record, link ) == false )
             reportFatalError( "D3D12: bindless index %# was written twice without a release", index.getValue() );
-        publishBindlessReadSlot( index, registry,
-                                 record );
+        publishBindlessReadSlot( index, registry, record );
         // 새 번호는 모든 링 사본에 바로 쓴다 — 펜스 뒤에야 다시 나간 번호라 진행 중 프레임이 읽지 않는다(R-6).
         copyBindlessDescriptorToAllRingSlots( index );
     }
@@ -1354,85 +1356,77 @@ namespace sw
 
     RHIPipelineStateHandle D3D12RHIDevice::createPipelineStateNative( const RHIPipelineStateDesc& desc, const RHICompiledGraphicsStages& stages )
     {
-        Microsoft::WRL::ComPtr<ID3D12PipelineState> pso;
-        const uint32                                vertexSlotMask = stages._vertexSlotMask;
+        // 셰이더 컴파일 · 정점 리플렉션은 앞단(`IRHIDevice::compilePipelineStages`)이 끝냈다. 여기서는 바이트코드로 PSO 서술만 채운다.
+        // 입력 레이아웃은 메시 정점 형식의 공용 테이블에서 셰이더가 읽는 속성만 골라 만든다(`fillDXGIInputElements` — DX11 과 같은 함수, Vulkan · GL 도 같은 규칙).
+        // 정점 입력이 없는 셰이더(SV_VertexID 로 정점을 만든다)는 빈 레이아웃이라 정점 버퍼 없이 그린다.
+        D3D12_INPUT_ELEMENT_DESC inputElements[constant::render::kVertexAttributeCount]{};
+        const uint32             elementCount = fillDXGIInputElements<D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, D3D12_INPUT_CLASSIFICATION_PER_INSTANCE_DATA>( desc._meshVertexFormat, stages._consumedAttributeMask, inputElements );
 
-        // 셰이더 컴파일 · 정점 리플렉션은 앞단(`IRHIDevice::createPipelineState`)이 끝냈다. 여기서는 바이트코드로 PSO 서술만 채운다.
-        const bool bHasPixelShader = stages._pixel.isPresent();
-        if ( stages._vertex.isPresent() )
+        D3D12_GRAPHICS_PIPELINE_STATE_DESC psoDesc{};
+        psoDesc.InputLayout    = { elementCount > 0 ? inputElements : nullptr, elementCount };
+        psoDesc.pRootSignature = _rootSignature.Get();
+        psoDesc.VS             = { stages._vertex._bytecode.data(), stages._vertex._bytecode.size() };
+        if ( stages._geometry.isPresent() )
+            psoDesc.GS = { stages._geometry._bytecode.data(), stages._geometry._bytecode.size() };
+        if ( stages._hull.isPresent() )
         {
-            // 입력 레이아웃은 메시 정점 형식의 공용 테이블에서 셰이더가 읽는 속성만 골라 만든다(`fillDXGIInputElements` — DX11 과 같은 함수, Vulkan · GL 도 같은 규칙).
-            // 정점 입력이 없는 셰이더(SV_VertexID 로 정점을 만든다)는 빈 레이아웃이라 정점 버퍼 없이 그린다.
-            D3D12_INPUT_ELEMENT_DESC inputElements[constant::render::kVertexAttributeCount]{};
-            const uint32             elementCount = fillDXGIInputElements<D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, D3D12_INPUT_CLASSIFICATION_PER_INSTANCE_DATA>( desc._meshVertexFormat, stages._consumedAttributeMask, inputElements );
-
-            D3D12_GRAPHICS_PIPELINE_STATE_DESC psoDesc{};
-            psoDesc.InputLayout    = { elementCount > 0 ? inputElements : nullptr, elementCount };
-            psoDesc.pRootSignature = _rootSignature.Get();
-            psoDesc.VS             = { stages._vertex._bytecode.data(), stages._vertex._bytecode.size() };
-            if ( stages._geometry.isPresent() )
-                psoDesc.GS = { stages._geometry._bytecode.data(), stages._geometry._bytecode.size() };
-            if ( stages._hull.isPresent() )
-            {
-                psoDesc.HS = { stages._hull._bytecode.data(), stages._hull._bytecode.size() };
-                psoDesc.DS = { stages._domain._bytecode.data(), stages._domain._bytecode.size() };
-            }
-            if ( bHasPixelShader )
-                psoDesc.PS = { stages._pixel._bytecode.data(), stages._pixel._bytecode.size() };
-            const RenderState& renderState = desc._renderState;
-            // 채우기 · 컬 · 깊이 자르기는 DX11 과 같은 함수로 옮긴다. psoDesc{} 의 0 기본값(깊이 자르기 끔)이 남으면 DX12 만 먼 평면 밖 기하를 깊이 1 로 눌러 그렸다.
-            RHIDxRenderState::fillRasterizer( renderState, psoDesc.RasterizerState );
-            psoDesc.SampleMask            = MathUtil::kMaxUInt32;
-            psoDesc.PrimitiveTopologyType = stages._hull.isPresent() ? D3D12_PRIMITIVE_TOPOLOGY_TYPE_PATCH : D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
-            // 뎁스 전용은 RT 가 0 개다. 1 로 두고 R8G8B8A8 을 선언하면 실제로는 DSV 만 바인딩되는 것과 어긋난다.
-            psoDesc.NumRenderTargets = stages._renderTargetCount;
-            if ( psoDesc.NumRenderTargets > D3D12_SIMULTANEOUS_RENDER_TARGET_COUNT )
-                psoDesc.NumRenderTargets = D3D12_SIMULTANEOUS_RENDER_TARGET_COUNT;
-            psoDesc.BlendState.IndependentBlendEnable = TRUE; // 꺼 두면 0 번 값이 모든 타깃에 간다
-            // 쓰지 않는 칸도 기본 상태로 채운다(0 은 D3D12_BLEND 값이 아니다). 쓰기 마스크는 0 이다 — 타깃이 없다.
-            const BlendTargetState unusedTarget{};
-            for ( UINT targetIndex = 0; targetIndex < D3D12_SIMULTANEOUS_RENDER_TARGET_COUNT; ++targetIndex )
-            {
-                D3D12_RENDER_TARGET_BLEND_DESC& target = psoDesc.BlendState.RenderTarget[targetIndex];
-                const bool                      bUsed  = targetIndex < psoDesc.NumRenderTargets;
-                RHIDxRenderState::fillBlendTarget( bUsed ? renderState._blendTargets[targetIndex < kMaxColorAttachments ? targetIndex : 0u] : unusedTarget, target );
-                target.LogicOp = D3D12_LOGIC_OP_NOOP;
-                if ( bUsed )
-                    psoDesc.RTVFormats[targetIndex] = DXGIFormatRow::toNative( desc._rtvFormats[targetIndex] );
-                else
-                    target.RenderTargetWriteMask = 0;
-            }
-            // 스텐실 참조 값은 PSO 밖의 상태다 — 레코드에 두고 PSO 를 걸 때 함께 건다.
-            RHIDxRenderState::fillDepthStencil( renderState, psoDesc.DepthStencilState );
-            if ( renderState._bEnableDepthTest != SW_FALSE )
-            {
-                psoDesc.DSVFormat = DXGIFormatRow::toNative( desc._depthStencilFormat );
-            }
-            else
-            {
-                // 깊이 타깃이 없는 패스다. DSV 형식이 없으니 깊이 쓰기 · 스텐실도 끈다.
-                psoDesc.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ZERO;
-                psoDesc.DepthStencilState.StencilEnable  = FALSE;
-                psoDesc.DSVFormat                        = DXGI_FORMAT_UNKNOWN;
-            }
-            psoDesc.SampleDesc.Count = desc._sampleCount;
-
-            // 실패를 조용히 삼키지 않는다. PSO 가 null 이면 드로우가 아무 흔적 없이 사라진다. 루트 시그니처와 셰이더가 맞지 않으면
-            // 그렇게 숨는다. 디버그 레이어 메시지를 바로 비워 원인이 같은 줄에 나오게 한다.
-            const HRESULT hrPSO = createGraphicsPipeline( psoDesc, pso );
-            if ( FAILED( hrPSO ) )
-            {
-                SW_LOG_ERROR_ID( "D3D12RHIDevice.CreateGraphicsPipelineStateFailedHrVS", "CreateGraphicsPipelineState failed (hr=%#): VS '%#' PS '%#'", static_cast<uint32>( hrPSO ), desc._vertexShaderPath.c_str(), desc._pixelShaderPath.c_str() );
-                flushDebugMessages( "CreateGraphicsPipelineState" );
-            }
+            psoDesc.HS = { stages._hull._bytecode.data(), stages._hull._bytecode.size() };
+            psoDesc.DS = { stages._domain._bytecode.data(), stages._domain._bytecode.size() };
         }
+        if ( stages._pixel.isPresent() )
+            psoDesc.PS = { stages._pixel._bytecode.data(), stages._pixel._bytecode.size() };
+        const RenderState& renderState = desc._renderState;
+        // 채우기 · 컬 · 깊이 자르기는 DX11 과 같은 함수로 옮긴다. psoDesc{} 의 0 기본값(깊이 자르기 끔)이 남으면 DX12 만 먼 평면 밖 기하를 깊이 1 로 눌러 그렸다.
+        RHIDxRenderState::fillRasterizer( renderState, psoDesc.RasterizerState );
+        psoDesc.SampleMask            = MathUtil::kMaxUInt32;
+        psoDesc.PrimitiveTopologyType = stages._hull.isPresent() ? D3D12_PRIMITIVE_TOPOLOGY_TYPE_PATCH : D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
+        // 뎁스 전용은 RT 가 0 개다. 1 로 두고 R8G8B8A8 을 선언하면 실제로는 DSV 만 바인딩되는 것과 어긋난다.
+        psoDesc.NumRenderTargets = stages._renderTargetCount;
+        if ( psoDesc.NumRenderTargets > D3D12_SIMULTANEOUS_RENDER_TARGET_COUNT )
+            psoDesc.NumRenderTargets = D3D12_SIMULTANEOUS_RENDER_TARGET_COUNT;
+        psoDesc.BlendState.IndependentBlendEnable = TRUE; // 꺼 두면 0 번 값이 모든 타깃에 간다
+        // 쓰지 않는 칸도 기본 상태로 채운다(0 은 D3D12_BLEND 값이 아니다). 쓰기 마스크는 0 이다 — 타깃이 없다.
+        const BlendTargetState unusedTarget{};
+        for ( UINT targetIndex = 0; targetIndex < D3D12_SIMULTANEOUS_RENDER_TARGET_COUNT; ++targetIndex )
+        {
+            D3D12_RENDER_TARGET_BLEND_DESC& target = psoDesc.BlendState.RenderTarget[targetIndex];
+            const bool                      bUsed  = targetIndex < psoDesc.NumRenderTargets;
+            RHIDxRenderState::fillBlendTarget( bUsed ? renderState._blendTargets[targetIndex < kMaxColorAttachments ? targetIndex : 0u] : unusedTarget, target );
+            target.LogicOp = D3D12_LOGIC_OP_NOOP;
+            if ( bUsed )
+                psoDesc.RTVFormats[targetIndex] = DXGIFormatRow::toNative( desc._rtvFormats[targetIndex] );
+            else
+                target.RenderTargetWriteMask = 0;
+        }
+        // 스텐실 참조 값은 PSO 밖의 상태다 — 레코드에 두고 PSO 를 걸 때 함께 건다.
+        RHIDxRenderState::fillDepthStencil( renderState, psoDesc.DepthStencilState );
+        if ( renderState._bEnableDepthTest != SW_FALSE )
+        {
+            psoDesc.DSVFormat = DXGIFormatRow::toNative( desc._depthStencilFormat );
+        }
+        else
+        {
+            // 깊이 타깃이 없는 패스다. DSV 형식이 없으니 깊이 쓰기 · 스텐실도 끈다.
+            psoDesc.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ZERO;
+            psoDesc.DepthStencilState.StencilEnable  = FALSE;
+            psoDesc.DSVFormat                        = DXGI_FORMAT_UNKNOWN;
+        }
+        psoDesc.SampleDesc.Count = desc._sampleCount;
 
-        // 컴파일 · 생성에 실패하면 PSO 를 만들지 않는다(핸들 0, 다른 세 백엔드와 같은 규칙). 빈 레코드를 등록하면 부르는 쪽은 PSO 가
-        // 있는 줄 알고 그리다가 드로우 계약(PSO 없는 드로우는 멈춤)에 걸린다 — 0 이면 렌더러가 그 패스를 건너뛴다.
-        if ( pso == nullptr )
+        // 실패를 조용히 삼키지 않는다. PSO 가 null 이면 드로우가 아무 흔적 없이 사라진다. 루트 시그니처와 셰이더가 맞지 않으면
+        // 그렇게 숨는다. 디버그 레이어 메시지를 바로 비워 원인이 같은 줄에 나오게 한다.
+        // 생성에 실패하면 PSO 를 만들지 않는다(핸들 0, 다른 백엔드와 같은 규칙). 빈 레코드를 등록하면 부르는 쪽은 PSO 가 있는 줄 알고
+        // 그리다가 드로우 계약(PSO 없는 드로우는 멈춤)에 걸린다 — 0 이면 렌더러가 그 패스를 건너뛴다.
+        Microsoft::WRL::ComPtr<ID3D12PipelineState> pso;
+        const HRESULT                               hrPSO = createGraphicsPipeline( psoDesc, pso );
+        if ( FAILED( hrPSO ) )
+        {
+            SW_LOG_ERROR_ID( "D3D12RHIDevice.CreateGraphicsPipelineStateFailedHrVS", "CreateGraphicsPipelineState failed (hr=%#): VS '%#' PS '%#'", static_cast<uint32>( hrPSO ), desc._vertexShaderPath.c_str(), desc._pixelShaderPath.c_str() );
+            flushDebugMessages( "CreateGraphicsPipelineState" );
             return nullptr;
+        }
         return _pipelineStates.insert( {
-            pso, RHIVertexLayout{ vertexSlotMask, desc._meshVertexFormat },
+            pso, RHIVertexLayout{ stages._vertexSlotMask, desc._meshVertexFormat },
             stages._hull.isPresent() ? D3D_PRIMITIVE_TOPOLOGY_3_CONTROL_POINT_PATCHLIST : D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST,
             desc._renderState._stencilRef
         } );
@@ -1440,22 +1434,18 @@ namespace sw
 
     RHIPipelineStateHandle D3D12RHIDevice::createComputePipelineStateNative( const RHICompiledShaderStage& computeStage, string_view label )
     {
-        Microsoft::WRL::ComPtr<ID3D12PipelineState> pso;
-        {
-            D3D12_COMPUTE_PIPELINE_STATE_DESC psoDesc{};
-            psoDesc.pRootSignature = _rootSignature.Get();
-            psoDesc.CS             = { computeStage._bytecode.data(), computeStage._bytecode.size() };
+        D3D12_COMPUTE_PIPELINE_STATE_DESC psoDesc{};
+        psoDesc.pRootSignature = _rootSignature.Get();
+        psoDesc.CS             = { computeStage._bytecode.data(), computeStage._bytecode.size() };
 
-            const HRESULT hr = createComputePipeline( psoDesc, pso );
-            if ( FAILED( hr ) )
-            {
-                SW_LOG_ERROR_ID( "D3D12RHIDevice.CreateComputePipelineStateFailedHrX", "CreateComputePipelineState failed hr=0x%# '%#'", static_cast<uint32>( hr ), label );
-                flushDebugMessages( "CreateComputePipelineState" );
-                return nullptr;
-            }
-        }
-        if ( pso == nullptr )
+        Microsoft::WRL::ComPtr<ID3D12PipelineState> pso;
+        const HRESULT                               hr = createComputePipeline( psoDesc, pso );
+        if ( FAILED( hr ) )
+        {
+            SW_LOG_ERROR_ID( "D3D12RHIDevice.CreateComputePipelineStateFailedHrX", "CreateComputePipelineState failed hr=0x%# '%#'", static_cast<uint32>( hr ), label );
+            flushDebugMessages( "CreateComputePipelineState" );
             return nullptr;
+        }
         return _pipelineStates.insert( { pso, RHIVertexLayout{} } ); // 컴퓨트는 정점 입력이 없다
     }
 

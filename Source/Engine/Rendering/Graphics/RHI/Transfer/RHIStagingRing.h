@@ -27,11 +27,11 @@ namespace sw
     public:
         /** @brief @p createFunction( 바이트, 버퍼& ) 로 링 버퍼를 만들고 할당기를 세웁니다. 만들지 못하면 false 입니다(이유는 만드는 쪽이 남긴다). */
         template <typename FnCreate>
-        [[nodiscard]] bool initialize( uint64 capacityBytes, uint64 alignmentBytes, uint64 soloMaxBytes, FnCreate&& createFunction )
+        [[nodiscard]] bool initialize( uint64 capacityBytes, uint64 alignmentBytes, uint64 dedicatedMaxBytes, FnCreate&& createFunction )
         {
             if ( createFunction( capacityBytes, _buffer ) == false )
                 return false;
-            _allocator.initialize( capacityBytes, alignmentBytes, soloMaxBytes );
+            _allocator.initialize( capacityBytes, alignmentBytes, dedicatedMaxBytes );
             return true;
         }
 
@@ -40,8 +40,8 @@ namespace sw
         void shutdown( FnDestroy&& destroyFunction )
         {
             {
-                ScopedLock<mutex> soloLock{ _soloMutex };
-                destroyFunction( _soloBuffer );
+                ScopedLock<mutex> dedicatedLock{ _dedicatedMutex };
+                destroyFunction( _dedicatedBuffer );
             }
             destroyFunction( _buffer );
             _allocator.shutdown();
@@ -64,9 +64,9 @@ namespace sw
                 return submitResult;
             // 할당기가 단독 구간을 내줬다면 앞선 단독 구간은 이미 돌아왔다 — 남은 버퍼(아직 회수가 지우지 않은 것)를 GPU 가 더 쓰지 않는다.
             const ScopedDeferredLog deferredLog;
-            ScopedLock<mutex>       soloLock{ _soloMutex };
-            destroyFunction( _soloBuffer );
-            if ( createFunction( outSpan.getSizeBytes(), _soloBuffer ) )
+            ScopedLock<mutex>       dedicatedLock{ _dedicatedMutex };
+            destroyFunction( _dedicatedBuffer );
+            if ( createFunction( outSpan.getSizeBytes(), _dedicatedBuffer ) )
                 return RHISubmitResult::Accepted;
             return RHIStagingAllocator::rejectDedicatedBufferFailure( _allocator, outSpan, pBackend, pCaller );
         }
@@ -76,22 +76,22 @@ namespace sw
         void destroyIdleDedicated( const RHITransferSerials& serials, FnDestroy&& destroyFunction )
         {
             // 판정은 락 안에서 한다 — 밖에서 보면 그 사이 다른 스레드가 새 단독 구간을 받아 버퍼를 만들 수 있다.
-            ScopedLock<mutex> soloLock{ _soloMutex };
-            if ( _soloBuffer.isValid() == false )
+            ScopedLock<mutex> dedicatedLock{ _dedicatedMutex };
+            if ( _dedicatedBuffer.isValid() == false )
                 return;
             _allocator.freeCompleted( serials.getWatermark() );
             if ( _allocator.hasLiveDedicated() == false )
-                destroyFunction( _soloBuffer );
+                destroyFunction( _dedicatedBuffer );
         }
 
         RHIStagingAllocator& getAllocator() { return _allocator; }
         /** @brief @p span 을 담은 버퍼입니다(단독 구간이면 단독 버퍼). 구간 안의 오프셋은 `span.getOffsetBytes()` 에서 센다. 구간을 쥔 동안 바뀌지 않는다. */
-        [[nodiscard]] const TBuffer& getSpanBuffer( const RHIStagingSpan& span ) const { return span.isDedicated() ? _soloBuffer : _buffer; }
+        [[nodiscard]] const TBuffer& getSpanBuffer( const RHIStagingSpan& span ) const { return span.isDedicated() ? _dedicatedBuffer : _buffer; }
 
     private:
         RHIStagingAllocator _allocator;
         TBuffer             _buffer{};
-        mutex               _soloMutex; ///< 단독 버퍼 칸을 지키는 잎 락. 만드는 쪽(제출 스레드)과 지우는 쪽(아무 스레드의 회수)이 다르다
-        TBuffer             _soloBuffer{};
+        mutex               _dedicatedMutex; ///< 단독 버퍼 칸을 지키는 잎 락. 만드는 쪽(제출 스레드)과 지우는 쪽(아무 스레드의 회수)이 다르다
+        TBuffer             _dedicatedBuffer{};
     };
 } // namespace sw

@@ -88,6 +88,18 @@ SW_TEST_CASE( RHIPipelineFrontTest, OptionalStageOutsideTheCapabilitiesIsRejecte
 }
 
 /**
+ * @brief [RHIPipelineFrontTest] 정점 셰이더가 없는 그래픽스 서술은 앞단이 거절한다 — 백엔드 생성은 정점 스테이지가 늘 있다고 본다
+ * @details 변이: 검사를 빼면 빈 정점 스테이지가 성공으로 나가 단언이 지고 기대한 로그가 없다.
+ */
+SW_TEST_CASE( RHIPipelineFrontTest, GraphicsDescWithoutVertexShaderIsRejected )
+{
+    SW_EXPECT_LOG( "RHI.PipelineNoVertexShader" );
+    const RHIPipelineStateDesc desc;
+    RHICompiledGraphicsStages  stages;
+    SW_EXPECT_FALSE( RHIShaderRequest::populateGraphicsStages( desc, RHIBackend::Vulkan, RHICapabilities{}, stages ) );
+}
+
+/**
  * @brief [RHIPipelineFrontTest] 정점 리플렉션은 셰이더 캐시의 공급자에게서 받는다 — 바이트코드를 직접 읽으면 리플렉터가 없는 배포본에서 PSO 가 서지 않는다
  * @details 변이: 앞단이 `ShaderReflectionData::reflect` 로 바이트코드를 읽으면 가짜의 빈 SPIR-V 에는 입력이 없어 마스크가 0 이다.
  */

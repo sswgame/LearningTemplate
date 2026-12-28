@@ -183,8 +183,12 @@ namespace sw
         VulkanRHIDevice::VulkanTextureRecord* pSourceRecord    = bSourceBack ? nullptr : _pDevice->resolveTexture( blit.getSource() );
         VulkanRHIDevice::VulkanTextureRecord* pDestination     = bDestinationBack ? nullptr : _pDevice->resolveTexture( blit.getDestination() );
         const VkImage                         backImage        = _pDevice->_swapChain.getCurrentImage();
-        const VkImage                         sourceImage      = bSourceBack ? backImage : ( pSourceRecord != nullptr ? pSourceRecord->_image : VK_NULL_HANDLE );
-        const VkImage                         destinationImage = bDestinationBack ? backImage : ( pDestination != nullptr ? pDestination->_image : VK_NULL_HANDLE );
+        VkImage                               sourceImage      = bSourceBack ? backImage : VK_NULL_HANDLE;
+        VkImage                               destinationImage = bDestinationBack ? backImage : VK_NULL_HANDLE;
+        if ( pSourceRecord != nullptr )
+            sourceImage = pSourceRecord->_image;
+        if ( pDestination != nullptr )
+            destinationImage = pDestination->_image;
         if ( sourceImage == VK_NULL_HANDLE || destinationImage == VK_NULL_HANDLE )
             return;
 
@@ -542,9 +546,20 @@ namespace sw
     void VulkanRHICommandContext::resolveSlot( VulkanSlotState& state, RHIShaderSlotType type, uint32 slot, RHIDescriptorIndex index ) const
     {
         namespace vk              = shaderslot::vk;
-        const bool   bUAV         = type == RHIShaderSlotType::UnorderedAccess;
-        const bool   bConstant    = type == RHIShaderSlotType::ConstantBuffer;
-        const uint32 bindingIndex = slot + ( bConstant ? vk::kBShift : ( bUAV ? vk::kUShift : vk::kTShift ) );
+        const bool  bUAV          = type == RHIShaderSlotType::UnorderedAccess;
+        const bool  bConstant     = type == RHIShaderSlotType::ConstantBuffer;
+        uint32      bindingIndex  = slot + vk::kTShift;
+        const utf8* pRegisterName = "t";
+        if ( bConstant )
+        {
+            bindingIndex  = slot + vk::kBShift;
+            pRegisterName = "b";
+        }
+        else if ( bUAV )
+        {
+            bindingIndex  = slot + vk::kUShift;
+            pRegisterName = "u";
+        }
         // 텍스처 칸(t16..)과 RW 텍스처 칸(u4..u6)은 에뮬 백엔드의 것이다 — 여기서는 네이티브 bindless 세트(set 1)를 셰이더가 번호로 읽는다.
         const bool bUAVOutside = bUAV && shaderslot::UAVSlotUtil::isBufferSlot( slot ) == false;
         const bool bSRVOutside = bConstant == false && bUAV == false && slot >= shaderslot::kSRVSlotCount;
@@ -558,7 +573,7 @@ namespace sw
             const VulkanRHIDevice::VulkanBufferRecord* pRecord = _pDevice->resolveAllocatedBuffer( source._buffer );
             if ( pRecord == nullptr || pRecord->_buffer == VK_NULL_HANDLE )
             {
-                _pDevice->getDrawDiagnostics().reportDescriptorNotRegistered( bConstant ? "b" : ( bUAV ? "u" : "t" ), slot, index );
+                _pDevice->getDrawDiagnostics().reportDescriptorNotRegistered( pRegisterName, slot, index );
             }
             else
             {

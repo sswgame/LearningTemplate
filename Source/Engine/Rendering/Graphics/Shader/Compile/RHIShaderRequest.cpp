@@ -31,18 +31,17 @@ namespace sw
                         return outStages._vertex;
                     case ShaderStage::Pixel:
                         return outStages._pixel;
-                    case ShaderStage::Compute:
-                        return outStages._compute;
                     case ShaderStage::Geometry:
                         return outStages._geometry;
                     case ShaderStage::Hull:
                         return outStages._hull;
                     case ShaderStage::Domain:
                         return outStages._domain;
+                    case ShaderStage::Compute: // 그래픽스 요청(`collectStages`)에는 없는 스테이지다
                     case ShaderStage::Count:
                         break;
                 }
-                SW_ASSERT( stage != ShaderStage::Count );
+                SW_ASSERT( stage != ShaderStage::Compute && stage != ShaderStage::Count );
                 return outStages._vertex;
             }
 
@@ -182,56 +181,53 @@ namespace sw
         RHIGraphicsShaderRequest request = resolveGraphics( desc, targetFormat, capabilities );
         outStages                        = RHICompiledGraphicsStages{};
         outStages._renderTargetCount     = request._renderTargetCount;
-        if ( desc._vertexShaderPath.empty() == false )
+        if ( desc._vertexShaderPath.empty() )
         {
-            // 장치에 없는 선택 스테이지는 컴파일하기 전에 거절한다(WebGPU 는 단계 자체가 없고, Vulkan 은 장치 기능이 없을 수 있다 — 기동 때 채운 능력).
-            const bool bOptionalUnsupported = ( request._bHasGeometryShader != SW_FALSE && capabilities._bGeometryStage == SW_FALSE ) ||
-                                              ( request._bHasTessellation != SW_FALSE && capabilities._bTessellationStages == SW_FALSE );
-            if ( bOptionalUnsupported )
-            {
-                SW_LOG_ERROR_ID( "RHI.PipelineOptionalStageUnsupported", "createPipelineState: the device has no geometry or tessellation stage - PSO '%#' is not created", desc._vertexShaderPath );
-                return false;
-            }
-            // 붙는 스테이지는 collectStages 하나가 정하고, 컴파일 결과는 같은 스테이지의 칸에 싣는다.
-            for ( ShaderCompileDesc* pStage : request.collectStages() )
-            {
-                const shared_ptr<const ShaderCompileResult> pResult = engine::getSubsystem<ShaderCacheSubsystem>().getOrCompile( *pStage );
-                if ( pResult->_bSuccess == false || pResult->_bytecode.empty() ) // 빈 바이트코드는 실패다 — 스테이지가 있는지는 `isPresent` 하나가 답한다
-                {
-                    const utf8* const pStageTag  = ShaderStageInfo::find( pStage->_stage )._pTag;
-                    const bool        bMainStage = pStage->_stage == ShaderStage::Vertex || pStage->_stage == ShaderStage::Pixel;
-                    if ( bMainStage )
-                        SW_LOG_WARNING_ID( "RHI.PipelineShaderCompileFailed", "createPipelineState: %# shader compile failed '%#'", pStageTag, desc._vertexShaderPath );
-                    else
-                        SW_LOG_ERROR_ID( "RHI.PipelineOptionalStageCompileFailed", "createPipelineState: optional stage %# compile failed '%#'", pStageTag, desc._vertexShaderPath );
-                    return false;
-                }
-                RHIShaderRequestInternal::getOutputStage( outStages, pStage->_stage ) = RHICompiledShaderStage{ pResult->_bytecode, pStage->_entryPoint }; // 스테이지가 바이트를 가져간다 — 캐시의 한 벌에서 한 번만 베낀다
-            }
-            // 정점 리플렉션이 실패하면 끊는다 — 빈 결과로 물러나면 속성 마스크가 0 이라 정점 입력 없는 PSO 가 조용히 선다.
-            // 리플렉션의 출처는 바이트코드와 같다(쿠킹본 정책은 매니페스트 — 배포본에는 DXIL 리플렉터(`dxcompiler.dll`)가 없다).
-            const shared_ptr<const ShaderReflectionData> pReflected = engine::getSubsystem<ShaderCacheSubsystem>().loadReflection( request._vertex );
-            if ( pReflected == nullptr )
-            {
-                SW_LOG_ERROR_ID( "RHI.PipelineVertexReflectionFailed", "createPipelineState: vertex shader reflection failed '%#'", desc._vertexShaderPath );
-                return false;
-            }
-            outStages._consumedAttributeMask     = computeConsumedVertexAttributeMask( *pReflected );
-            outStages._vertexSlotMask            = toVertexSlotMask( outStages._consumedAttributeMask );
-            outStages._vertex._rootConstantBytes = pReflected->findRootConstantBytes();
-            for ( RHICompiledShaderStage* pStage : { &outStages._vertex, &outStages._pixel, &outStages._geometry, &outStages._hull, &outStages._domain } )
-            {
-                RHIShaderRequestInternal::recordRequiredFeatures( *pStage, targetFormat );
-            }
-            for ( RHICompiledShaderStage* pStage : { &outStages._pixel, &outStages._geometry, &outStages._hull, &outStages._domain } )
-            {
-                RHIShaderRequestInternal::recordRootConstantBytes( *pStage, targetFormat );
-            }
+            SW_LOG_ERROR_ID( "RHI.PipelineNoVertexShader", "createPipelineState: 그래픽스 PSO 에는 정점 셰이더가 있어야 합니다" );
+            return false;
         }
-        if ( desc._computeShaderPath.empty() == false )
+        // 장치에 없는 선택 스테이지는 컴파일하기 전에 거절한다(WebGPU 는 단계 자체가 없고, Vulkan 은 장치 기능이 없을 수 있다 — 기동 때 채운 능력).
+        const bool bOptionalUnsupported = ( request._bHasGeometryShader != SW_FALSE && capabilities._bGeometryStage == SW_FALSE ) ||
+                                          ( request._bHasTessellation != SW_FALSE && capabilities._bTessellationStages == SW_FALSE );
+        if ( bOptionalUnsupported )
         {
-            if ( populateComputeStage( desc._computeShaderPath, desc._computeEntryPoint, desc._shaderDefines, targetFormat, outStages._compute ) == false )
+            SW_LOG_ERROR_ID( "RHI.PipelineOptionalStageUnsupported", "createPipelineState: the device has no geometry or tessellation stage - PSO '%#' is not created", desc._vertexShaderPath );
+            return false;
+        }
+        // 붙는 스테이지는 collectStages 하나가 정하고, 컴파일 결과는 같은 스테이지의 칸에 싣는다.
+        for ( ShaderCompileDesc* pStage : request.collectStages() )
+        {
+            const shared_ptr<const ShaderCompileResult> pResult = engine::getSubsystem<ShaderCacheSubsystem>().getOrCompile( *pStage );
+            if ( pResult->_bSuccess == false || pResult->_bytecode.empty() ) // 빈 바이트코드는 실패다 — 스테이지가 있는지는 `isPresent` 하나가 답한다
+            {
+                const utf8* const pStageTag  = ShaderStageInfo::find( pStage->_stage )._pTag;
+                const bool        bMainStage = pStage->_stage == ShaderStage::Vertex || pStage->_stage == ShaderStage::Pixel;
+                if ( bMainStage )
+                    SW_LOG_WARNING_ID( "RHI.PipelineShaderCompileFailed", "createPipelineState: %# shader compile failed '%#'", pStageTag, desc._vertexShaderPath );
+                else
+                    SW_LOG_ERROR_ID( "RHI.PipelineOptionalStageCompileFailed", "createPipelineState: optional stage %# compile failed '%#'", pStageTag, desc._vertexShaderPath );
                 return false;
+            }
+            RHIShaderRequestInternal::getOutputStage( outStages, pStage->_stage ) = RHICompiledShaderStage{ pResult->_bytecode, pStage->_entryPoint }; // 스테이지가 바이트를 가져간다 — 캐시의 한 벌에서 한 번만 베낀다
+        }
+        // 정점 리플렉션이 실패하면 끊는다 — 빈 결과로 물러나면 속성 마스크가 0 이라 정점 입력 없는 PSO 가 조용히 선다.
+        // 리플렉션의 출처는 바이트코드와 같다(쿠킹본 정책은 매니페스트 — 배포본에는 DXIL 리플렉터(`dxcompiler.dll`)가 없다).
+        const shared_ptr<const ShaderReflectionData> pReflected = engine::getSubsystem<ShaderCacheSubsystem>().loadReflection( request._vertex );
+        if ( pReflected == nullptr )
+        {
+            SW_LOG_ERROR_ID( "RHI.PipelineVertexReflectionFailed", "createPipelineState: vertex shader reflection failed '%#'", desc._vertexShaderPath );
+            return false;
+        }
+        outStages._consumedAttributeMask     = computeConsumedVertexAttributeMask( *pReflected );
+        outStages._vertexSlotMask            = toVertexSlotMask( outStages._consumedAttributeMask );
+        outStages._vertex._rootConstantBytes = pReflected->findRootConstantBytes();
+        for ( RHICompiledShaderStage* pStage : { &outStages._vertex, &outStages._pixel, &outStages._geometry, &outStages._hull, &outStages._domain } )
+        {
+            RHIShaderRequestInternal::recordRequiredFeatures( *pStage, targetFormat );
+        }
+        for ( RHICompiledShaderStage* pStage : { &outStages._pixel, &outStages._geometry, &outStages._hull, &outStages._domain } )
+        {
+            RHIShaderRequestInternal::recordRootConstantBytes( *pStage, targetFormat );
         }
         return true;
     }

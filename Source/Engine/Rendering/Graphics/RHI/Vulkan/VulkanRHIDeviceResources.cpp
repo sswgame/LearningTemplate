@@ -411,7 +411,6 @@ namespace sw
         (void)pfnSetName( _device.get(), &nameInfo ); // 진단 이름이다 — 실패해도 그리기는 그대로다
     }
 
-    // 길이 유지(긴 함수 정리 기준): 서술 채우기 · 이미지 생성 · 메모리 · 뷰 · 초기 데이터 업로드의 순서가 곧 의미라 나누지 않는다.
     bool VulkanRHIDevice::populateImageCreateInfo( const RHITextureDesc& desc, VkImageCreateInfo& outInfo ) const
     {
         // 메모리 없는 첨부는 첨부 용도만 받는다(TRANSIENT_ATTACHMENT 와 함께 쓸 수 있는 용도는 컬러 · 깊이 · 입력 첨부뿐,
@@ -433,7 +432,7 @@ namespace sw
             usage |= VK_IMAGE_USAGE_STORAGE_BIT;
 
         VkFormat format = VulkanRHIUtil::toVulkanTextureFormat( desc._format );
-        if ( desc._bIsDepthStencil != SW_FALSE || desc._format == sw::RHIFormat::D24_UNORM_S8_UINT )
+        if ( desc._bIsDepthStencil != SW_FALSE || desc._format == RHIFormat::D24_UNORM_S8_UINT )
         {
             if ( _depthFormat == 0 )
             {
@@ -514,6 +513,7 @@ namespace sw
         return createTextureResource( desc, *pHeap, desc._placement._offsetBytes );
     }
 
+    // 길이 유지(긴 함수 정리 기준): 이미지 생성 · 메모리 · 뷰의 순서가 곧 의미라 나누지 않는다.
     RHITextureHandle VulkanRHIDevice::createTextureResource( const RHITextureDesc& desc, const shared_ptr<VulkanRHIDevice::VulkanHeapMemory>& pHeap, uint64 offsetBytes )
     {
         VkImageCreateInfo imageInfo{};
@@ -532,8 +532,8 @@ namespace sw
         record._arrayLayers = desc._arraySize;
         record._dimension   = desc._dimension;
         record._layout.initialize( static_cast<uint16>( imageInfo.mipLevels ), static_cast<uint16>( desc._arraySize ), static_cast<uint32>( VK_IMAGE_LAYOUT_UNDEFINED ) );
-        record._bRenderTarget = desc._bIsRenderTarget ? 1 : 0;
-        record._bDepthStencil = desc._bIsDepthStencil ? 1 : 0;
+        record._bRenderTarget = desc._bIsRenderTarget ? SW_TRUE : SW_FALSE;
+        record._bDepthStencil = desc._bIsDepthStencil ? SW_TRUE : SW_FALSE;
 
         uint64 allocationBytes{ 0 };
         if ( pHeap != nullptr )
@@ -563,9 +563,7 @@ namespace sw
         VkImageViewCreateInfo viewInfo{};
         viewInfo.sType                           = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
         viewInfo.image                           = record._image;
-        viewInfo.viewType                        = ( desc._dimension == RHITextureDimension::TextureCube )    ? VK_IMAGE_VIEW_TYPE_CUBE
-                                                 : ( desc._dimension == RHITextureDimension::Texture2DArray ) ? VK_IMAGE_VIEW_TYPE_2D_ARRAY
-                                                                                                              : VK_IMAGE_VIEW_TYPE_2D;
+        viewInfo.viewType                        = VulkanRHIUtil::toVulkanSampleViewType( desc._dimension );
         viewInfo.format                          = format;
         viewInfo.subresourceRange.aspectMask     = aspect;
         viewInfo.subresourceRange.baseMipLevel   = 0;
@@ -805,7 +803,6 @@ namespace sw
         { RHITextureTransferUtil::releaseDiscardedReadback( _readbackRing.getAllocator(), std::move( pending._span ), _transferSerials, ticket._serial ); } );
     }
 
-    // 길이 유지(긴 함수 정리 기준): 스테이징 생성 · 전이 · 복사 · 대기 · 매핑의 순서가 곧 의미라 나누지 않는다.
     bool VulkanRHIDevice::readReadbackBufferNative( RHIBufferHandle readback, uint32 sizeBytes, void* pDestination )
     {
         VulkanRHIDevice::VulkanBufferRecord* pRecord     = resolveAllocatedBuffer( readback );
@@ -1156,16 +1153,7 @@ namespace sw
             SW_LOG_ERROR_ID( "VulkanRHIDevice.CreatePipelineStateDepthClampNeeds", "createPipelineState: turning depth clip off needs the depthClamp device feature ('%#')", desc._vertexShaderPath );
             return nullptr;
         }
-        // 서술체 해석 · 컴파일 · 정점 리플렉션 · 선택 스테이지 능력 거절은 앞단(`IRHIDevice::createPipelineState`)이 끝냈다. 여기서는 모듈과 파이프라인만 만든다.
-        const RHICompiledShaderStage& vsStage         = stages._vertex;
-        const RHICompiledShaderStage& psStage         = stages._pixel;
-        const bool                    bHasPixelShader = stages._pixel.isPresent();
-        if ( stages._vertex.isPresent() == false )
-        {
-            SW_LOG_ERROR_ID( "VulkanRHIDevice.CreatePipelineStateNoVertexShader", "createPipelineState: a graphics PSO needs a vertex shader" );
-            return nullptr;
-        }
-
+        // 서술체 해석 · 컴파일 · 정점 리플렉션 · 선택 스테이지 능력 거절은 앞단(`IRHIDevice::compilePipelineStages`)이 끝냈다. 여기서는 모듈과 파이프라인만 만든다.
         if ( _objects._pipelineLayout.get() == VK_NULL_HANDLE )
         {
             SW_LOG_ERROR_ID( "VulkanRHIDevice.CreatePipelineStatePipelineLayoutNull", "createPipelineState: pipeline layout is null" );
@@ -1184,9 +1172,9 @@ namespace sw
             shaderStageCount += bCreated ? 1u : 0u;
             return bCreated;
         };
-        bool bStagesReady = addStage( VK_SHADER_STAGE_VERTEX_BIT, vsStage, "vertex", desc._vertexShaderPath );
-        if ( bStagesReady && bHasPixelShader )
-            bStagesReady = addStage( VK_SHADER_STAGE_FRAGMENT_BIT, psStage, "pixel", desc._pixelShaderPath );
+        bool bStagesReady = addStage( VK_SHADER_STAGE_VERTEX_BIT, stages._vertex, "vertex", desc._vertexShaderPath );
+        if ( bStagesReady && stages._pixel.isPresent() )
+            bStagesReady = addStage( VK_SHADER_STAGE_FRAGMENT_BIT, stages._pixel, "pixel", desc._pixelShaderPath );
         if ( bStagesReady && stages._geometry.isPresent() )
             bStagesReady = addStage( VK_SHADER_STAGE_GEOMETRY_BIT, stages._geometry, "geometry", desc._vertexShaderPath );
         if ( bStagesReady && stages._hull.isPresent() )
@@ -1253,7 +1241,7 @@ namespace sw
         const bool bUseWireframe = renderState._fillMode == FillMode::Wireframe;
         rasterizer.polygonMode   = bUseWireframe ? VK_POLYGON_MODE_LINE : VK_POLYGON_MODE_FILL;
         rasterizer.lineWidth     = 1.0f;
-        rasterizer.cullMode      = ( renderState._cullMode == CullMode::Front ) ? VK_CULL_MODE_FRONT_BIT : ( ( renderState._cullMode == CullMode::Back ) ? VK_CULL_MODE_BACK_BIT : VK_CULL_MODE_NONE );
+        rasterizer.cullMode      = VulkanRHIUtil::toVulkanCullMode( renderState._cullMode );
         rasterizer.frontFace     = renderState._frontFace == FrontFace::CounterClockwise ? VK_FRONT_FACE_COUNTER_CLOCKWISE : VK_FRONT_FACE_CLOCKWISE;
         // 깊이 바이어스 — 다른 백엔드와 같은 상수 · 기울기 두 칸이다(FixedRenderState::_depthBias). LINE 다각형 모드에도 걸린다.
         rasterizer.depthBiasEnable         = ( renderState._depthBias != 0 || renderState._slopeScaledDepthBias != 0.0f ) ? VK_TRUE : VK_FALSE;
@@ -1356,7 +1344,7 @@ namespace sw
         VkPipeline     newPipeline{ VK_NULL_HANDLE };
         const VkResult createResult = vkCreateGraphicsPipelines( _device.get(), _objects._pipelineCache.get(), 1, &pipelineInfo, nullptr, &newPipeline );
 
-        // 실패하면 PSO 를 만들지 않는다(핸들 0, 다른 세 백엔드와 같은 규칙). 빈 파이프라인을 등록해 두면 드로우가 다른 것으로 대신 그려진다.
+        // 실패하면 PSO 를 만들지 않는다(핸들 0, 다른 백엔드와 같은 규칙). 빈 파이프라인을 등록해 두면 드로우가 다른 것으로 대신 그려진다.
         if ( createResult != VK_SUCCESS || newPipeline == VK_NULL_HANDLE )
         {
             SW_LOG_ERROR_ID( "VulkanRHIDevice.CreatePipelineStateVkCreateGraphicsPipelinesFailed", "createPipelineState: vkCreateGraphicsPipelines failed (%#) '%#'", static_cast<int32>( createResult ), desc._vertexShaderPath );
@@ -1371,11 +1359,10 @@ namespace sw
 
     RHIPipelineStateHandle VulkanRHIDevice::createComputePipelineStateNative( const RHICompiledShaderStage& computeStage, string_view label )
     {
-        const string_view shaderPath = label;
         // 모듈은 파이프라인을 만든 뒤 이 함수가 끝날 때 놓인다.
         VulkanOwned<VkShaderModule>     ownedShaderModule;
         VkPipelineShaderStageCreateInfo compShaderStageInfo{};
-        if ( VulkanRHIDeviceResourcesInternal::createShaderStage( _device.get(), VK_SHADER_STAGE_COMPUTE_BIT, computeStage, "compute", string{ shaderPath }.c_str(), ownedShaderModule, compShaderStageInfo ) == false )
+        if ( VulkanRHIDeviceResourcesInternal::createShaderStage( _device.get(), VK_SHADER_STAGE_COMPUTE_BIT, computeStage, "compute", string{ label }.c_str(), ownedShaderModule, compShaderStageInfo ) == false )
             return nullptr;
 
         VkComputePipelineCreateInfo pipelineInfo{};
@@ -1384,12 +1371,10 @@ namespace sw
         pipelineInfo.stage  = compShaderStageInfo;
 
         VkPipeline newPipeline{ VK_NULL_HANDLE };
-        if ( isVkSuccess( vkCreateComputePipelines( _device.get(), _objects._pipelineCache.get(), 1, &pipelineInfo, nullptr, &newPipeline ), "vkCreateComputePipelines" ) == false )
-            newPipeline = VK_NULL_HANDLE;
-
-        if ( newPipeline == VK_NULL_HANDLE )
+        const bool bCreated = isVkSuccess( vkCreateComputePipelines( _device.get(), _objects._pipelineCache.get(), 1, &pipelineInfo, nullptr, &newPipeline ), "vkCreateComputePipelines" );
+        if ( bCreated == false || newPipeline == VK_NULL_HANDLE )
         {
-            SW_LOG_ERROR_ID( "VulkanRHIDevice.CreateComputePipelineStateVkCreateComputePipelinesFailed", "createComputePipelineState: vkCreateComputePipelines failed '%#'", shaderPath );
+            SW_LOG_ERROR_ID( "VulkanRHIDevice.CreateComputePipelineStateVkCreateComputePipelinesFailed", "createComputePipelineState: vkCreateComputePipelines failed '%#'", label );
             return nullptr;
         }
 

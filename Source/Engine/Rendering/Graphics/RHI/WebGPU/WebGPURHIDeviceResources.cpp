@@ -340,12 +340,6 @@ namespace sw
         if ( _bInitialized == SW_FALSE )
             return nullptr;
         // 컴파일 · 정점 리플렉션은 앞단이 끝냈고, 지오메트리 · 테셀레이션 요청은 앞단이 기동 능력(WebGPU 는 그 단계가 없다)으로 거절했다.
-        if ( stages._vertex.isPresent() == false )
-        {
-            SW_LOG_ERROR_ID( "WebGPU.PipelineNoVertexShader", "WebGPU: a graphics PSO needs a vertex shader" );
-            return nullptr;
-        }
-
         WebGPUPipelineRecord                record{};
         vector<WGPUBindGroupLayoutEntry>    layoutEntries;
         const WebGPUOwned<WGPUShaderModule> vsModule = createShaderModule( stages._vertex._bytecode, desc._vertexShaderPath.c_str(), WGPUShaderStage_Vertex, layoutEntries );
@@ -382,8 +376,7 @@ namespace sw
                 layout.stepMode = WGPUVertexStepMode_Undefined; // 안 쓰는 자리 = Undefined + 속성 0 개(webgpu-headers #439 — 옛 VertexBufferNotUsed). 뒤 슬롯이 쓰면 앞 자리를 비워 둔다
                 continue;
             }
-            const bool bInstance  = pAttribute[0]._inputSlot == slot ? false : constant::render::kInstanceSlotStreamSlot == slot;
-            layout.stepMode       = bInstance ? WGPUVertexStepMode_Instance : WGPUVertexStepMode_Vertex;
+            layout.stepMode       = slot == constant::render::kInstanceSlotStreamSlot ? WGPUVertexStepMode_Instance : WGPUVertexStepMode_Vertex;
             layout.arrayStride    = constant::render::MeshVertexTable::getVertexSlotStride( desc._meshVertexFormat, slot );
             layout.attributeCount = attributeCounts[slot];
             layout.attributes     = attributeArray[slot];

@@ -958,14 +958,14 @@ namespace sw
         SW_LOG_TRACE_ID( "D3D12.DeviceSupportsResourceBinding", "Device supports Resource Binding Tier %#.", static_cast<uint32>( featureData.ResourceBindingTier ) );
         // SM6.0 은 웨이브 연산을 보장하지 않는다 — 드라이버가 OPTIONS1 로 알린다(https://learn.microsoft.com/en-us/windows/win32/api/d3d12/ns-d3d12-d3d12_feature_data_d3d12_options1).
         D3D12_FEATURE_DATA_D3D12_OPTIONS1 options1{};
-        _bWaveOperations = SUCCEEDED( _device->CheckFeatureSupport( D3D12_FEATURE_D3D12_OPTIONS1, &options1, sizeof( options1 ) ) ) && options1.WaveOps != FALSE ? 1 : 0;
+        _bWaveOperations = SUCCEEDED( _device->CheckFeatureSupport( D3D12_FEATURE_D3D12_OPTIONS1, &options1, sizeof( options1 ) ) ) && options1.WaveOps != FALSE ? SW_TRUE : SW_FALSE;
         // 정점 ~ 지오메트리 단계의 UAV 는 기능 수준 11_1 부터다(https://learn.microsoft.com/en-us/windows/win32/direct3d11/overviews-direct3d-11-devices-downlevel-intro "UAVs at every stage"). 장치를 11_0 으로 만들어도 어댑터가 가진 수준을 묻는다.
         constexpr D3D_FEATURE_LEVEL       featureLevelArray[] = { D3D_FEATURE_LEVEL_11_0, D3D_FEATURE_LEVEL_11_1 };
         D3D12_FEATURE_DATA_FEATURE_LEVELS featureLevels{};
         featureLevels.NumFeatureLevels        = SW_COUNT_OF( featureLevelArray );
         featureLevels.pFeatureLevelsRequested = featureLevelArray;
         const bool bFeatureLevelKnown         = SUCCEEDED( _device->CheckFeatureSupport( D3D12_FEATURE_FEATURE_LEVELS, &featureLevels, sizeof( featureLevels ) ) );
-        _bVertexPipelineShaderWrites          = bFeatureLevelKnown && featureLevels.MaxSupportedFeatureLevel >= D3D_FEATURE_LEVEL_11_1 ? 1 : 0;
+        _bVertexPipelineShaderWrites          = bFeatureLevelKnown && featureLevels.MaxSupportedFeatureLevel >= D3D_FEATURE_LEVEL_11_1 ? SW_TRUE : SW_FALSE;
 
     #if defined( SW_DO_CHECKS )
         if ( _bValidationLayer != SW_FALSE )
@@ -1905,14 +1905,13 @@ namespace sw
             return pollDeviceRemoved() == false && fence.GetCompletedValue() >= fenceValue;
         // 장치가 제거되면 모든 펜스가 UINT64_MAX 로 신호돼 이벤트도 깨어난다(ID3D12Device::GetDeviceRemovedReason 문서). 그래서 깨어난 뒤에도 제거 사유를 묻는다 —
         // 제거된 장치의 펜스 값은 GPU 가 그 지점을 지났다는 뜻이 아니다.
-        const bool bReached = waitForGPU( pWhat, [this, &fence, fenceValue, fenceEvent]( Duration slice )
+        return waitForGPU( pWhat, [this, &fence, fenceValue, fenceEvent]( Duration slice )
         {
             const bool bDone = WaitForSingleObject( fenceEvent, static_cast<DWORD>( slice.toMilliseconds() ) ) == WAIT_OBJECT_0 || fence.GetCompletedValue() >= fenceValue;
             if ( pollDeviceRemoved() )
                 return RHIFenceWaitStep::DeviceLost;
             return bDone ? RHIFenceWaitStep::Reached : RHIFenceWaitStep::Pending;
         } );
-        return bReached;
     }
 
     void D3D12RHIDevice::signalCurrentFrame()
@@ -1990,14 +1989,14 @@ namespace sw
             entry = D3D12CommandListEntry{};
             return entry;
         }
-        const HRESULT hrs = _device->CreateCommandList( 0, type, entry._allocator.Get(), nullptr,
-                                                        IID_PPV_ARGS( entry._list.GetAddressOf() ) );
-        if ( FAILED( hrs ) )
+        const HRESULT listHr = _device->CreateCommandList( 0, type, entry._allocator.Get(), nullptr,
+                                                           IID_PPV_ARGS( entry._list.GetAddressOf() ) );
+        if ( FAILED( listHr ) )
         {
             if ( pollDeviceLost() == false )
             {
                 SW_LOG_ERROR_ONCE_ID( "D3D12.AcquireCommandListEntryCreateCommandListFailedHr", "acquireCommandListEntry: CreateCommandList failed hr=0x%# removed=0x%# pooled=%#",
-                                      static_cast<uint32>( hrs ),
+                                      static_cast<uint32>( listHr ),
                                       static_cast<uint32>( _device->GetDeviceRemovedReason() ),
                                       static_cast<uint32>( _commandListEntryCreated ) );
             }
@@ -2641,10 +2640,10 @@ namespace sw
         destroyStagingRing( _readbackRing );
     }
 
-    bool D3D12RHIDevice::createStagingRing( D3D12StagingRing& ring, D3D12_HEAP_TYPE heapType, uint64 capacityBytes, uint64 soloMaxBytes )
+    bool D3D12RHIDevice::createStagingRing( D3D12StagingRing& ring, D3D12_HEAP_TYPE heapType, uint64 capacityBytes, uint64 dedicatedMaxBytes )
     {
         // 구간 시작 정렬은 텍스처 복사의 배치 오프셋 규칙(512)이다 — 구간 안에서 다시 맞추지 않아도 된다.
-        return ring.initialize( capacityBytes, static_cast<uint64>( D3D12_TEXTURE_DATA_PLACEMENT_ALIGNMENT ), soloMaxBytes, [this, heapType]( uint64 sizeBytes, D3D12StagingBuffer& outBuffer )
+        return ring.initialize( capacityBytes, static_cast<uint64>( D3D12_TEXTURE_DATA_PLACEMENT_ALIGNMENT ), dedicatedMaxBytes, [this, heapType]( uint64 sizeBytes, D3D12StagingBuffer& outBuffer )
         { return createMappedStagingBuffer( heapType, sizeBytes, outBuffer ); } );
     }
 
@@ -2684,13 +2683,13 @@ namespace sw
         return ring.allocate(
             sizeBytes, _transferSerials, "D3D12", pCaller, [this]
         { retireCompletedTransfers(); },
-            [this, heapType]( uint64 soloBytes, D3D12StagingBuffer& outBuffer )
-        { return createMappedStagingBuffer( heapType, soloBytes, outBuffer ); },
+            [this, heapType]( uint64 dedicatedBytes, D3D12StagingBuffer& outBuffer )
+        { return createMappedStagingBuffer( heapType, dedicatedBytes, outBuffer ); },
             [this]( D3D12StagingBuffer& rBuffer )
         { destroyMappedStagingBuffer( rBuffer ); }, outSpan );
     }
 
-    void D3D12RHIDevice::destroyIdleSoloBuffer( D3D12StagingRing& ring )
+    void D3D12RHIDevice::destroyIdleDedicatedBuffer( D3D12StagingRing& ring )
     {
         ring.destroyIdleDedicated( _transferSerials, [this]( D3D12StagingBuffer& rBuffer )
         { destroyMappedStagingBuffer( rBuffer ); } );
@@ -2704,11 +2703,11 @@ namespace sw
             // 새 리스트는 열린 채로 만들어진다 — 바로 기록한다.
             outJob._type              = type;
             const HRESULT allocatorHr = _device->CreateCommandAllocator( type, IID_PPV_ARGS( outJob._allocator.GetAddressOf() ) );
-            const HRESULT hrs         = SUCCEEDED( allocatorHr ) ? _device->CreateCommandList( 0, type, outJob._allocator.Get(), nullptr, IID_PPV_ARGS( outJob._list.GetAddressOf() ) )
+            const HRESULT listHr      = SUCCEEDED( allocatorHr ) ? _device->CreateCommandList( 0, type, outJob._allocator.Get(), nullptr, IID_PPV_ARGS( outJob._list.GetAddressOf() ) )
                                                                  : allocatorHr;
-            if ( FAILED( hrs ) )
+            if ( FAILED( listHr ) )
             {
-                SW_LOG_ERROR_ID( "D3D12.FailedCreateD3D12Transfer", "Failed to create a D3D12 transfer command allocator or list hr=0x%# (DeviceRemoved=0x%#)", static_cast<uint32>( hrs ),
+                SW_LOG_ERROR_ID( "D3D12.FailedCreateD3D12Transfer", "Failed to create a D3D12 transfer command allocator or list hr=0x%# (DeviceRemoved=0x%#)", static_cast<uint32>( listHr ),
                                  static_cast<uint32>( _device->GetDeviceRemovedReason() ) );
                 outJob = D3D12TransferJob{};
                 return false;
@@ -2833,8 +2832,8 @@ namespace sw
         // 워터마크가 지난 전송을 기다리던 해제를 프레임 해제 큐로 넘긴다(그 프레임 펜스 뒤에 놓인다).
         releaseCompletedTransfers();
         // 할당기가 단독 구간을 돌려받았으면 그 일회성 버퍼를 지운다(업로드 힙 메모리를 링 하나 크기 넘게 쥐고 있지 않는다).
-        destroyIdleSoloBuffer( _uploadRing );
-        destroyIdleSoloBuffer( _readbackRing );
+        destroyIdleDedicatedBuffer( _uploadRing );
+        destroyIdleDedicatedBuffer( _readbackRing );
     }
 
     void D3D12RHIDevice::recordTextureTransfer( RHITextureHandle texture, uint64 serial )

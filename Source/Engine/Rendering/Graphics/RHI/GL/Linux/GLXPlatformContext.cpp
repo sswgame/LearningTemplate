@@ -14,18 +14,19 @@
 // GLX 헤더가 더한 X11 매크로를 지운다. 주석 줄이 include 묶음을 끊어 clang-format 이 이 줄을 glx.h 앞으로 옮기지 않는다.
 #include "Core/Base/X11MacroUndef.h"
 
-#define GLX_CONTEXT_MAJOR_VERSION_ARB    0x2091
-#define GLX_CONTEXT_MINOR_VERSION_ARB    0x2092
-#define GLX_CONTEXT_PROFILE_MASK_ARB     0x9126
-#define GLX_CONTEXT_CORE_PROFILE_BIT_ARB 0x00000001
-#define GLX_CONTEXT_FLAGS_ARB            0x2094
-#define GLX_CONTEXT_DEBUG_BIT_ARB        0x00000001 // KHR_debug 메시지를 드라이버가 만들 의무가 생기는 비트 (비-Shipping 전용)
-typedef GLXContext ( *PFNGLXCREATECONTEXTATTRIBSARBPROC )( Display*, GLXFBConfig, GLXContext, int32, const int32* );
-
 namespace sw
 {
     namespace
     {
+        // GLX_ARB_create_context · GLX_ARB_create_context_profile 의 속성 토큰. `GLX_GLXEXT_LEGACY` 라 glxext.h 를 읽지 않아 레지스트리 값을 직접 둔다.
+        constexpr int32 kGLXContextMajorVersion   = 0x2091; ///< GLX_CONTEXT_MAJOR_VERSION_ARB
+        constexpr int32 kGLXContextMinorVersion   = 0x2092; ///< GLX_CONTEXT_MINOR_VERSION_ARB
+        constexpr int32 kGLXContextFlags          = 0x2094; ///< GLX_CONTEXT_FLAGS_ARB
+        constexpr int32 kGLXContextProfileMask    = 0x9126; ///< GLX_CONTEXT_PROFILE_MASK_ARB
+        constexpr int32 kGLXContextCoreProfileBit = 0x0001; ///< GLX_CONTEXT_CORE_PROFILE_BIT_ARB
+        constexpr int32 kGLXContextDebugBit       = 0x0001; ///< GLX_CONTEXT_DEBUG_BIT_ARB — KHR_debug 메시지를 드라이버가 만들 의무가 생기는 비트(비-Shipping 전용)
+        using CreateContextAttribsFunction        = GLXContext ( * )( Display*, GLXFBConfig, GLXContext, int32, const int32* );
+
         /** @brief GLX 컨텍스트를 만드는 동안 X 오류를 가로채는 도우미입니다. */
         struct GLXPlatformContextInternal
         {
@@ -144,8 +145,8 @@ namespace sw
             return false;
         }
 
-        PFNGLXCREATECONTEXTATTRIBSARBPROC glXCreateContextAttribsARB =
-            (PFNGLXCREATECONTEXTATTRIBSARBPROC)glXGetProcAddressARB( (const GLubyte*)"glXCreateContextAttribsARB" );
+        CreateContextAttribsFunction glXCreateContextAttribsARB =
+            reinterpret_cast<CreateContextAttribsFunction>( glXGetProcAddressARB( reinterpret_cast<const GLubyte*>( "glXCreateContextAttribsARB" ) ) );
 
         GLXContext context{ nullptr };
         {
@@ -155,12 +156,12 @@ namespace sw
                 for ( const int32( &ver )[2] : kContextVersions )
                 {
                     int32 contextAttribs[] = {
-                        GLX_CONTEXT_MAJOR_VERSION_ARB, ver[0],
-                        GLX_CONTEXT_MINOR_VERSION_ARB, ver[1],
-                        GLX_CONTEXT_PROFILE_MASK_ARB, GLX_CONTEXT_CORE_PROFILE_BIT_ARB,
+                        kGLXContextMajorVersion, ver[0],
+                        kGLXContextMinorVersion, ver[1],
+                        kGLXContextProfileMask, kGLXContextCoreProfileBit,
                         // 디버그 컨텍스트는 진단을 켜는 빌드에서만 켠다(WGL 과 같다). KHR_debug 메시지는 이 비트가 있어야
                         // 드라이버가 만들 의무가 있다(`OpenGLRHIDevice::initializeInternal` 이 콜백을 건다).
-                        GLX_CONTEXT_FLAGS_ARB, kDebugContext ? GLX_CONTEXT_DEBUG_BIT_ARB : 0,
+                        kGLXContextFlags, kDebugContext ? kGLXContextDebugBit : 0,
                         0 };
                     context = glXCreateContextAttribsARB( pDpy, chosen, nullptr, 1, contextAttribs );
                     if ( context != nullptr && trap.failed() == false )
@@ -179,13 +180,10 @@ namespace sw
             if ( context == nullptr )
             {
                 context = glXCreateNewContext( pDpy, chosen, GLX_RGBA_TYPE, nullptr, 1 );
-                if ( context == nullptr || trap.failed() )
+                if ( context != nullptr && trap.failed() )
                 {
-                    if ( context != nullptr )
-                    {
-                        glXDestroyContext( pDpy, context );
-                        context = nullptr;
-                    }
+                    glXDestroyContext( pDpy, context );
+                    context = nullptr;
                 }
             }
         }

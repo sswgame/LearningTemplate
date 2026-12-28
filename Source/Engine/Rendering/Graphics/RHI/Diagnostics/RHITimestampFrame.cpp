@@ -34,7 +34,7 @@ namespace sw
                 outFrame._micros[slotIndex] = -1.0f;
                 continue;
             }
-            const uint64 ticks          = ( pTick[slotIndex] >= origin ) ? ( pTick[slotIndex] - origin ) : 0;
+            const uint64 ticks          = pTick[slotIndex] - origin; // 기준점은 준비된 틱 가운데 가장 작다
             outFrame._micros[slotIndex] = static_cast<float32>( static_cast<float64>( ticks ) * microPerTick );
         }
         return true;

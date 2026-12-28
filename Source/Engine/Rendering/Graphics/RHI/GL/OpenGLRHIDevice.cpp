@@ -216,7 +216,7 @@ namespace sw
                                                    uint32 depthSlice, uint32 depthMip )
     {
         CompositeFboKey key{};
-        key._colorCount = colorCount > kMaxColorAttachments ? kMaxColorAttachments : colorCount;
+        key._colorCount = MathUtil::min( colorCount, kMaxColorAttachments );
         for ( uint32 colorIndex = 0; colorIndex < key._colorCount; ++colorIndex )
         {
             key._colors[colorIndex]      = pColor[colorIndex];
@@ -409,176 +409,174 @@ namespace sw
         _pHRC = contextHandles._pRenderContext;
         markInitPhase( "context" );
 
-        if ( gladLoaderLoadGL() != 0 ) // opengl32 · libGL 을 직접 열어 함수를 읽는다. 실패하면 0 이다.
-        {
-            markInitPhase( "glad" );
-            SW_LOG_INFO_ID( "OpenGL.OpenGLGladLoadedSuccessfully", "OpenGL glad Loaded Successfully." );
-
-            // 쿠킹 변형을 고를 때 묻는 값이다(`supportsTextureFormat` — 아무 스레드에서나 불리므로 컨텍스트가 있는 지금 물어 둔다).
-            if ( glad_glGetInternalformativ != nullptr )
-            {
-                const auto isFormatSupported = []( GLenum internalFormat )
-                {
-                    GLint supported{ GL_FALSE };
-                    glGetInternalformativ( GL_TEXTURE_2D, internalFormat, GL_INTERNALFORMAT_SUPPORTED, 1, &supported );
-                    return supported == GL_TRUE;
-                };
-                _bTextureASTC = isFormatSupported( OpenGLRHIDeviceFormat::kCompressedRGBAASTC4x4 ) ? SW_TRUE : SW_FALSE;
-                _bTextureETC2 = isFormatSupported( OpenGLRHIDeviceFormat::kCompressedRGBA8ETC2EAC ) ? SW_TRUE : SW_FALSE;
-            }
-
-            // ZERO_TO_ONE = Direct3D 의 깊이 NDC [0,1]. 클립 원점은 대상마다 달라야 해서 여기서 고정하지 않는다.
-            // 오프스크린 FBO 는 UPPER_LEFT(행 순서를 DX 와 맞춤), 기본 프레임버퍼는 LOWER_LEFT(창 표시가 아래에서 위)로
-            // OpenGLRHICommandContext::beginRenderPass 가 매 패스 정한다. 여기서는 가능 여부만 확인하고 기본값을 깐다.
-            // 이 호출은 선택이 아니다. 빠지면 GL 만 프레임버퍼 원점이 좌하단이라 SceneColor 의 행 순서가 다른 세
-            // 백엔드와 반대로 쌓인다. 풀스크린 블릿은 DX 규약(NDC 위쪽 = uv.y 0)을 백엔드 분기 없이 쓰므로 화면과
-            // 스크린샷이 통째로 상하 반전된다. 깊이도 [-1,1] 로 남아 [0,1] 을 내보내는 투영이 버퍼의 절반만 쓴다.
-            // 가능 여부는 함수 포인터로 본다(`GL_CLIP_CONTROL` 이라는 토큰은 없어 `#ifdef` 로 가리면 블록이 통째로 빠진다). 걸렸는지는 GL 에 되물어 확인한다.
-            // 필수 기능이 없으면 정책은 하나다: 경고를 남기고 `DriverUnsupported` 로 물러나 다른 백엔드로 넘어간다(아래 한도 · 유닛 · SPIR-V 와 같다).
-            // 로그만 남기고 이어 가면 뒤집힌 화면 · 다른 flat 값 · 틀린 SSBO 읽기를 정상 실행으로 낸다.
-            // 같은 자리에서 GL 4.5 직접 상태 접근(DSA) 함수도 확인한다. 이 뒤의 버퍼 · 텍스처 코드는 DSA 를 폴백 없이 쓴다(ARB_clip_control 만 내놓는 4.4 드라이버는 받지 않는다).
-            const bool bHasGL45Functions = glad_glClipControl != nullptr && glad_glCreateBuffers != nullptr && glad_glNamedBufferSubData != nullptr && glad_glCopyNamedBufferSubData != nullptr &&
-                                           glad_glGetNamedBufferSubData != nullptr && glad_glBindTextureUnit != nullptr && glad_glTextureSubImage3D != nullptr && glad_glDispatchComputeIndirect != nullptr;
-            if ( bHasGL45Functions == false )
-            {
-                SW_LOG_WARNING_ID( "OpenGL.GlClipControlUnavailableNeedsGL", "The OpenGL backend is unusable - GL 4.5 functions (glClipControl, direct state access, glDispatchComputeIndirect) are unavailable (needs GL 4.5)." );
-                _initResult = RHIInitResult::DriverUnsupported;
-                return false;
-            }
-            glClipControl( GL_UPPER_LEFT, GL_ZERO_TO_ONE );
-            GLint clipOrigin{ 0 };
-            GLint clipDepth{ 0 };
-            glGetIntegerv( GL_CLIP_ORIGIN, &clipOrigin );
-            glGetIntegerv( GL_CLIP_DEPTH_MODE, &clipDepth );
-            if ( clipOrigin != GL_UPPER_LEFT || clipDepth != GL_ZERO_TO_ONE )
-            {
-                SW_LOG_WARNING_ID( "OpenGL.GlClipControlNotAppliedOrigin", "The OpenGL backend is unusable - glClipControl was not applied (origin %#, depth %#).",
-                                   static_cast<uint32>( clipOrigin ), static_cast<uint32>( clipDepth ) );
-                _initResult = RHIInitResult::DriverUnsupported;
-                return false;
-            }
-            SW_LOG_INFO_ID( "OpenGL.OpenGLGlClipControlAvailableDepth", "OpenGL glClipControl available - depth fixed to [0,1]. The clip origin is chosen per target (offscreen UPPER_LEFT / default framebuffer LOWER_LEFT)." );
-
-            // GL 오류를 로그로. 드라이버는 디버그 컨텍스트(WGL_CONTEXT_DEBUG_BIT_ARB)에서만 메시지를 만들 의무가 있다.
-            // 그 비트는 플랫폼 컨텍스트(WGL · GLX · EGL)가 켠다(`IOpenGLPlatformContext::kDebugContext`). SYNCHRONOUS 라 메시지가 원인 호출 안에서 나온다.
-            const bool bDebugOutput = IOpenGLPlatformContext::kDebugContext; // 배포본은 디버그 컨텍스트가 없어 메시지도 없다
-            const bool bHasDebugAPI = glad_glDebugMessageCallback != nullptr && glad_glDebugMessageControl != nullptr;
-            if ( bDebugOutput && bHasDebugAPI )
-            {
-                glEnable( GL_DEBUG_OUTPUT );
-                glEnable( GL_DEBUG_OUTPUT_SYNCHRONOUS );
-                glDebugMessageCallback( &onOpenGLDebugMessage, nullptr );
-                glDebugMessageControl( GL_DONT_CARE, GL_DONT_CARE, GL_DEBUG_SEVERITY_NOTIFICATION, 0, nullptr, GL_FALSE );
-                SW_LOG_INFO_ID( "OpenGL.OpenGLKHRDebugOutput", "OpenGL KHR_debug output enabled - GL errors appear as error logs (counted in the smoke error count)." );
-            }
-            else if ( bDebugOutput )
-            {
-                SW_LOG_WARNING_ID( "OpenGL.GlDebugMessageCallbackUnavailableNeedsGL", "glDebugMessageCallback is unavailable (needs GL 4.3 / KHR_debug) - GL errors will not appear in the log." );
-            }
-
-            // 프로보킹 정점은 FIRST 다. GL 기본은 LAST 인데 DirectX · Vulkan 은 FIRST 라, `nointerpolation`
-            // 값이 삼각형의 다른 정점에서 온다. 정점마다 다른 flat 값을 넘기면 GL 만 다른 그림을 낸다.
-            if ( glad_glProvokingVertex == nullptr )
-            {
-                SW_LOG_WARNING_ID( "OpenGL.GlProvokingVertexUnavailableNointerpolationValues", "The OpenGL backend is unusable - glProvokingVertex is unavailable (needs GL 3.2)." );
-                _initResult = RHIInitResult::DriverUnsupported;
-                return false;
-            }
-            glProvokingVertex( GL_FIRST_VERTEX_CONVENTION );
-
-            // GPU 메모리 총량 · 남은 양은 벤더 확장에만 있다. 없으면 드라이버 값은 "모름" 이다(queryGPUMemoryBudgetInternal).
-            _bNvxMemoryInfo = OpenGLRHIUtil::hasGlExtension( "GL_NVX_gpu_memory_info" ) ? SW_TRUE : SW_FALSE;
-            _bAtiMemoryInfo = OpenGLRHIUtil::hasGlExtension( "GL_ATI_meminfo" ) ? SW_TRUE : SW_FALSE;
-
-            // 정점 스테이지의 SSBO 한도를 실제로 물어본다. GL 4.3 스펙이 요구하는 최소값은 0 이다.
-            // 정점 셰이더에서 구조버퍼를 읽는 것이 보장된 기능이 아니다. 이 엔진은 정점 셰이더에서
-            // 인스턴스(t4) · 가시 목록(t6) · 모프 정점(t7)을 읽으므로, 한도가 그보다 작으면 링크는
-            // 통과해도 읽기가 어긋난다. 화면으로는 "기하가 무너진다" 로만 보여서 원인을 짚기 어렵다.
-            GLint maxVertexSsbo{ 0 };
-            GLint maxComputeSsbo{ 0 };
-            GLint maxFragmentSsbo{ 0 };
-            GLint maxHullSsbo{ 0 };
-            GLint maxDomainSsbo{ 0 };
-            GLint maxGeometrySsbo{ 0 };
-            glGetIntegerv( GL_MAX_VERTEX_SHADER_STORAGE_BLOCKS, &maxVertexSsbo );
-            glGetIntegerv( GL_MAX_COMPUTE_SHADER_STORAGE_BLOCKS, &maxComputeSsbo );
-            glGetIntegerv( GL_MAX_FRAGMENT_SHADER_STORAGE_BLOCKS, &maxFragmentSsbo );
-            glGetIntegerv( GL_MAX_TESS_CONTROL_SHADER_STORAGE_BLOCKS, &maxHullSsbo );
-            glGetIntegerv( GL_MAX_TESS_EVALUATION_SHADER_STORAGE_BLOCKS, &maxDomainSsbo );
-            glGetIntegerv( GL_MAX_GEOMETRY_SHADER_STORAGE_BLOCKS, &maxGeometrySsbo );
-            SW_LOG_INFO_ID( "OpenGL.OpenGLSSBOLimitsVertex", "OpenGL SSBO limits: vertex %#, hull %#, domain %#, geometry %#, fragment %#, compute %#", static_cast<int32>( maxVertexSsbo ),
-                            static_cast<int32>( maxHullSsbo ), static_cast<int32>( maxDomainSsbo ), static_cast<int32>( maxGeometrySsbo ), static_cast<int32>( maxFragmentSsbo ),
-                            static_cast<int32>( maxComputeSsbo ) );
-            // 네 단계가 셰이더 메시지 링을 쓸 수 있는지다. 한도는 한 단계가 실제로 쓰는 블록 수에 걸린다(https://registry.khronos.org/OpenGL-Refpages/gl4/html/glGet.xhtml) — 정점 단계와 같은 기준을 쓴다.
-            const GLint minStageSsbo     = MathUtil::min( MathUtil::min( maxVertexSsbo, maxHullSsbo ), MathUtil::min( maxDomainSsbo, maxGeometrySsbo ) );
-            _bVertexPipelineShaderWrites = minStageSsbo >= static_cast<GLint>( shaderslot::kSRVSlotCount ) ? SW_TRUE : SW_FALSE;
-            if ( maxVertexSsbo < static_cast<GLint>( shaderslot::kSRVSlotCount ) )
-            {
-                SW_LOG_WARNING_ID( "OpenGL.VertexStageSSBOLimit", "The OpenGL backend is unusable - the vertex stage SSBO limit (%#) is smaller than the SRV slot count (%#).",
-                                   static_cast<int32>( maxVertexSsbo ), shaderslot::kSRVSlotCount );
-                _initResult = RHIInitResult::DriverUnsupported;
-                return false;
-            }
-            // 결합 유닛은 엔진 칸 끝(머티리얼 t16..t31 위 엔진 t32..)까지, 프래그먼트 유닛은 한 셰이더의 샘플러 예산(머티리얼 + 쓰는 엔진 칸)만큼 있어야 한다.
-            // 유닛이 모자라면 큰 번호의 텍스처가 조용히 흰색이 되거나 링크가 지므로 이 백엔드를 쓰지 않는다(판정은 shaderslot::gl::validateTextureUnits 하나).
-            // 상수 버퍼 페이지 구간(256 B 배수 — 감사 R-4)을 glBindBufferRange 로 건다. 정렬이 그보다 크면 머티리얼을 걸 수 없어 이 백엔드를 쓰지 않는다.
-            GLint uniformOffsetAlignment{ 0 };
-            glGetIntegerv( GL_UNIFORM_BUFFER_OFFSET_ALIGNMENT, &uniformOffsetAlignment );
-            if ( uniformOffsetAlignment <= 0 || constant::render::kConstantBufferAlignment % static_cast<uint32>( uniformOffsetAlignment ) != 0 )
-            {
-                SW_LOG_WARNING_ID( "OpenGL.UniformOffsetAlignmentUnsupported", "The OpenGL backend is unusable - GL_UNIFORM_BUFFER_OFFSET_ALIGNMENT %# does not divide %#.",
-                                   static_cast<int32>( uniformOffsetAlignment ), constant::render::kConstantBufferAlignment );
-                _initResult = RHIInitResult::DriverUnsupported;
-                return false;
-            }
-            // 팩터리 입구가 견주는 한도(`RHIDeviceLimits`)다. 블록 크기는 GLint64 질의다(https://registry.khronos.org/OpenGL-Refpages/gl4/html/glGet.xhtml).
-            GLint64 maxUniformBlockBytes{ 0 };
-            GLint64 maxStorageBlockBytes{ 0 };
-            GLint   maxComputeSharedBytes{ 0 };
-            GLint   maxTextureSize{ 0 };
-            GLint   maxCubeTextureSize{ 0 };
-            GLint   maxArrayLayers{ 0 };
-            glGetInteger64v( GL_MAX_UNIFORM_BLOCK_SIZE, &maxUniformBlockBytes );
-            glGetInteger64v( GL_MAX_SHADER_STORAGE_BLOCK_SIZE, &maxStorageBlockBytes );
-            glGetIntegerv( GL_MAX_COMPUTE_SHARED_MEMORY_SIZE, &maxComputeSharedBytes );
-            glGetIntegerv( GL_MAX_TEXTURE_SIZE, &maxTextureSize );
-            glGetIntegerv( GL_MAX_CUBE_MAP_TEXTURE_SIZE, &maxCubeTextureSize );
-            glGetIntegerv( GL_MAX_ARRAY_TEXTURE_LAYERS, &maxArrayLayers );
-            constexpr GLint64 kUInt32Max               = static_cast<GLint64>( std::numeric_limits<uint32>::max() );
-            _deviceLimits._maxConstantBufferBytes      = static_cast<uint32>( MathUtil::clamp( maxUniformBlockBytes, GLint64{ 0 }, kUInt32Max ) );
-            _deviceLimits._maxStorageBufferBytes       = static_cast<uint32>( MathUtil::clamp( maxStorageBlockBytes, GLint64{ 0 }, kUInt32Max ) );
-            _deviceLimits._maxComputeSharedMemoryBytes = static_cast<uint32>( MathUtil::max( maxComputeSharedBytes, 0 ) );
-            _deviceLimits._maxTextureDimension2D       = static_cast<uint32>( MathUtil::max( MathUtil::min( maxTextureSize, maxCubeTextureSize ), 0 ) );
-            _deviceLimits._maxTextureArrayLayers       = static_cast<uint32>( MathUtil::max( maxArrayLayers, 0 ) );
-            if ( const utf8* const pBelowFloor = _deviceLimits.findBelowFloor() )
-            {
-                SW_LOG_WARNING_ID( "OpenGL.DeviceLimitBelowFloor", "The OpenGL backend is unusable - %# is below the renderer's floor (RHIDeviceLimits)", pBelowFloor );
-                _initResult = RHIInitResult::DriverUnsupported;
-                return false;
-            }
-            GLint maxFragmentTextureUnit{ 0 };
-            GLint maxCombinedTextureUnit{ 0 };
-            glGetIntegerv( GL_MAX_TEXTURE_IMAGE_UNITS, &maxFragmentTextureUnit );
-            glGetIntegerv( GL_MAX_COMBINED_TEXTURE_IMAGE_UNITS, &maxCombinedTextureUnit );
-            const shaderslot::gl::TextureUnitCheck unitCheck = shaderslot::gl::validateTextureUnits( maxFragmentTextureUnit, maxCombinedTextureUnit );
-            if ( unitCheck == shaderslot::gl::TextureUnitCheck::Combined )
-            {
-                SW_LOG_WARNING_ID( "OpenGL.OpenGLBackendUnusableCombined", "The OpenGL backend is unusable - %# combined texture units, but engine texture slots need %#.",
-                                   static_cast<int32>( maxCombinedTextureUnit ), shaderslot::gl::kCombinedTextureUnitCount );
-                _initResult = RHIInitResult::DriverUnsupported;
-                return false;
-            }
-            if ( unitCheck == shaderslot::gl::TextureUnitCheck::Fragment )
-            {
-                SW_LOG_WARNING_ID( "OpenGL.OpenGLBackendUnusableFragment", "The OpenGL backend is unusable - %# fragment texture units, but a fragment shader may use %# (material + engine texture slots).",
-                                   static_cast<int32>( maxFragmentTextureUnit ), shaderslot::gl::kFragmentTextureUnitBudget );
-                _initResult = RHIInitResult::DriverUnsupported;
-                return false;
-            }
-        }
-        else
+        // opengl32 · libGL 을 직접 열어 함수를 읽는다. 실패하면 0 이다.
+        if ( gladLoaderLoadGL() == 0 )
         {
             SW_LOG_WARNING_ID( "OpenGL.GladLoadGLReturnedOpenGLDevice", "gladLoaderLoadGL returned 0, OpenGL device initialization failed" );
+            return false;
+        }
+        markInitPhase( "glad" );
+        SW_LOG_INFO_ID( "OpenGL.OpenGLGladLoadedSuccessfully", "OpenGL glad Loaded Successfully." );
+
+        // 쿠킹 변형을 고를 때 묻는 값이다(`supportsTextureFormat` — 아무 스레드에서나 불리므로 컨텍스트가 있는 지금 물어 둔다).
+        if ( glad_glGetInternalformativ != nullptr )
+        {
+            const auto isFormatSupported = []( GLenum internalFormat )
+            {
+                GLint supported{ GL_FALSE };
+                glGetInternalformativ( GL_TEXTURE_2D, internalFormat, GL_INTERNALFORMAT_SUPPORTED, 1, &supported );
+                return supported == GL_TRUE;
+            };
+            _bTextureASTC = isFormatSupported( OpenGLRHIDeviceFormat::kCompressedRGBAASTC4x4 ) ? SW_TRUE : SW_FALSE;
+            _bTextureETC2 = isFormatSupported( OpenGLRHIDeviceFormat::kCompressedRGBA8ETC2EAC ) ? SW_TRUE : SW_FALSE;
+        }
+
+        // ZERO_TO_ONE = Direct3D 의 깊이 NDC [0,1]. 클립 원점은 대상마다 달라야 해서 여기서 고정하지 않는다.
+        // 오프스크린 FBO 는 UPPER_LEFT(행 순서를 DX 와 맞춤), 기본 프레임버퍼는 LOWER_LEFT(창 표시가 아래에서 위)로
+        // OpenGLRHICommandContext::beginRenderPass 가 매 패스 정한다. 여기서는 가능 여부만 확인하고 기본값을 깐다.
+        // 이 호출은 선택이 아니다. 빠지면 GL 만 프레임버퍼 원점이 좌하단이라 SceneColor 의 행 순서가 다른 세
+        // 백엔드와 반대로 쌓인다. 풀스크린 블릿은 DX 규약(NDC 위쪽 = uv.y 0)을 백엔드 분기 없이 쓰므로 화면과
+        // 스크린샷이 통째로 상하 반전된다. 깊이도 [-1,1] 로 남아 [0,1] 을 내보내는 투영이 버퍼의 절반만 쓴다.
+        // 가능 여부는 함수 포인터로 본다(`GL_CLIP_CONTROL` 이라는 토큰은 없어 `#ifdef` 로 가리면 블록이 통째로 빠진다). 걸렸는지는 GL 에 되물어 확인한다.
+        // 필수 기능이 없으면 정책은 하나다: 경고를 남기고 `DriverUnsupported` 로 물러나 다른 백엔드로 넘어간다(아래 한도 · 유닛 · SPIR-V 와 같다).
+        // 로그만 남기고 이어 가면 뒤집힌 화면 · 다른 flat 값 · 틀린 SSBO 읽기를 정상 실행으로 낸다.
+        // 같은 자리에서 GL 4.5 직접 상태 접근(DSA) 함수도 확인한다. 이 뒤의 버퍼 · 텍스처 코드는 DSA 를 폴백 없이 쓴다(ARB_clip_control 만 내놓는 4.4 드라이버는 받지 않는다).
+        const bool bHasGL45Functions = glad_glClipControl != nullptr && glad_glCreateBuffers != nullptr && glad_glNamedBufferSubData != nullptr && glad_glCopyNamedBufferSubData != nullptr &&
+                                       glad_glGetNamedBufferSubData != nullptr && glad_glBindTextureUnit != nullptr && glad_glTextureSubImage3D != nullptr && glad_glDispatchComputeIndirect != nullptr;
+        if ( bHasGL45Functions == false )
+        {
+            SW_LOG_WARNING_ID( "OpenGL.GlClipControlUnavailableNeedsGL", "The OpenGL backend is unusable - GL 4.5 functions (glClipControl, direct state access, glDispatchComputeIndirect) are unavailable (needs GL 4.5)." );
+            _initResult = RHIInitResult::DriverUnsupported;
+            return false;
+        }
+        glClipControl( GL_UPPER_LEFT, GL_ZERO_TO_ONE );
+        GLint clipOrigin{ 0 };
+        GLint clipDepth{ 0 };
+        glGetIntegerv( GL_CLIP_ORIGIN, &clipOrigin );
+        glGetIntegerv( GL_CLIP_DEPTH_MODE, &clipDepth );
+        if ( clipOrigin != GL_UPPER_LEFT || clipDepth != GL_ZERO_TO_ONE )
+        {
+            SW_LOG_WARNING_ID( "OpenGL.GlClipControlNotAppliedOrigin", "The OpenGL backend is unusable - glClipControl was not applied (origin %#, depth %#).",
+                               static_cast<uint32>( clipOrigin ), static_cast<uint32>( clipDepth ) );
+            _initResult = RHIInitResult::DriverUnsupported;
+            return false;
+        }
+        SW_LOG_INFO_ID( "OpenGL.OpenGLGlClipControlAvailableDepth", "OpenGL glClipControl available - depth fixed to [0,1]. The clip origin is chosen per target (offscreen UPPER_LEFT / default framebuffer LOWER_LEFT)." );
+
+        // GL 오류를 로그로. 드라이버는 디버그 컨텍스트(WGL_CONTEXT_DEBUG_BIT_ARB)에서만 메시지를 만들 의무가 있다.
+        // 그 비트는 플랫폼 컨텍스트(WGL · GLX · EGL)가 켠다(`IOpenGLPlatformContext::kDebugContext`). SYNCHRONOUS 라 메시지가 원인 호출 안에서 나온다.
+        const bool bDebugOutput = IOpenGLPlatformContext::kDebugContext; // 배포본은 디버그 컨텍스트가 없어 메시지도 없다
+        const bool bHasDebugAPI = glad_glDebugMessageCallback != nullptr && glad_glDebugMessageControl != nullptr;
+        if ( bDebugOutput && bHasDebugAPI )
+        {
+            glEnable( GL_DEBUG_OUTPUT );
+            glEnable( GL_DEBUG_OUTPUT_SYNCHRONOUS );
+            glDebugMessageCallback( &onOpenGLDebugMessage, nullptr );
+            glDebugMessageControl( GL_DONT_CARE, GL_DONT_CARE, GL_DEBUG_SEVERITY_NOTIFICATION, 0, nullptr, GL_FALSE );
+            SW_LOG_INFO_ID( "OpenGL.OpenGLKHRDebugOutput", "OpenGL KHR_debug output enabled - GL errors appear as error logs (counted in the smoke error count)." );
+        }
+        else if ( bDebugOutput )
+        {
+            SW_LOG_WARNING_ID( "OpenGL.GlDebugMessageCallbackUnavailableNeedsGL", "glDebugMessageCallback is unavailable (needs GL 4.3 / KHR_debug) - GL errors will not appear in the log." );
+        }
+
+        // 프로보킹 정점은 FIRST 다. GL 기본은 LAST 인데 DirectX · Vulkan 은 FIRST 라, `nointerpolation`
+        // 값이 삼각형의 다른 정점에서 온다. 정점마다 다른 flat 값을 넘기면 GL 만 다른 그림을 낸다.
+        if ( glad_glProvokingVertex == nullptr )
+        {
+            SW_LOG_WARNING_ID( "OpenGL.GlProvokingVertexUnavailableNointerpolationValues", "The OpenGL backend is unusable - glProvokingVertex is unavailable (needs GL 3.2)." );
+            _initResult = RHIInitResult::DriverUnsupported;
+            return false;
+        }
+        glProvokingVertex( GL_FIRST_VERTEX_CONVENTION );
+
+        // GPU 메모리 총량 · 남은 양은 벤더 확장에만 있다. 없으면 드라이버 값은 "모름" 이다(queryGPUMemoryBudgetInternal).
+        _bNvxMemoryInfo = OpenGLRHIUtil::hasGlExtension( "GL_NVX_gpu_memory_info" ) ? SW_TRUE : SW_FALSE;
+        _bAtiMemoryInfo = OpenGLRHIUtil::hasGlExtension( "GL_ATI_meminfo" ) ? SW_TRUE : SW_FALSE;
+
+        // 정점 스테이지의 SSBO 한도를 실제로 물어본다. GL 4.3 스펙이 요구하는 최소값은 0 이다.
+        // 정점 셰이더에서 구조버퍼를 읽는 것이 보장된 기능이 아니다. 이 엔진은 정점 셰이더에서
+        // 인스턴스(t4) · 가시 목록(t6) · 모프 정점(t7)을 읽으므로, 한도가 그보다 작으면 링크는
+        // 통과해도 읽기가 어긋난다. 화면으로는 "기하가 무너진다" 로만 보여서 원인을 짚기 어렵다.
+        GLint maxVertexSsbo{ 0 };
+        GLint maxComputeSsbo{ 0 };
+        GLint maxFragmentSsbo{ 0 };
+        GLint maxHullSsbo{ 0 };
+        GLint maxDomainSsbo{ 0 };
+        GLint maxGeometrySsbo{ 0 };
+        glGetIntegerv( GL_MAX_VERTEX_SHADER_STORAGE_BLOCKS, &maxVertexSsbo );
+        glGetIntegerv( GL_MAX_COMPUTE_SHADER_STORAGE_BLOCKS, &maxComputeSsbo );
+        glGetIntegerv( GL_MAX_FRAGMENT_SHADER_STORAGE_BLOCKS, &maxFragmentSsbo );
+        glGetIntegerv( GL_MAX_TESS_CONTROL_SHADER_STORAGE_BLOCKS, &maxHullSsbo );
+        glGetIntegerv( GL_MAX_TESS_EVALUATION_SHADER_STORAGE_BLOCKS, &maxDomainSsbo );
+        glGetIntegerv( GL_MAX_GEOMETRY_SHADER_STORAGE_BLOCKS, &maxGeometrySsbo );
+        SW_LOG_INFO_ID( "OpenGL.OpenGLSSBOLimitsVertex", "OpenGL SSBO limits: vertex %#, hull %#, domain %#, geometry %#, fragment %#, compute %#", static_cast<int32>( maxVertexSsbo ),
+                        static_cast<int32>( maxHullSsbo ), static_cast<int32>( maxDomainSsbo ), static_cast<int32>( maxGeometrySsbo ), static_cast<int32>( maxFragmentSsbo ),
+                        static_cast<int32>( maxComputeSsbo ) );
+        // 네 단계가 셰이더 메시지 링을 쓸 수 있는지다. 한도는 한 단계가 실제로 쓰는 블록 수에 걸린다(https://registry.khronos.org/OpenGL-Refpages/gl4/html/glGet.xhtml) — 정점 단계와 같은 기준을 쓴다.
+        const GLint minStageSsbo     = MathUtil::min( MathUtil::min( maxVertexSsbo, maxHullSsbo ), MathUtil::min( maxDomainSsbo, maxGeometrySsbo ) );
+        _bVertexPipelineShaderWrites = minStageSsbo >= static_cast<GLint>( shaderslot::kSRVSlotCount ) ? SW_TRUE : SW_FALSE;
+        if ( maxVertexSsbo < static_cast<GLint>( shaderslot::kSRVSlotCount ) )
+        {
+            SW_LOG_WARNING_ID( "OpenGL.VertexStageSSBOLimit", "The OpenGL backend is unusable - the vertex stage SSBO limit (%#) is smaller than the SRV slot count (%#).",
+                               static_cast<int32>( maxVertexSsbo ), shaderslot::kSRVSlotCount );
+            _initResult = RHIInitResult::DriverUnsupported;
+            return false;
+        }
+        // 결합 유닛은 엔진 칸 끝(머티리얼 t16..t31 위 엔진 t32..)까지, 프래그먼트 유닛은 한 셰이더의 샘플러 예산(머티리얼 + 쓰는 엔진 칸)만큼 있어야 한다.
+        // 유닛이 모자라면 큰 번호의 텍스처가 조용히 흰색이 되거나 링크가 지므로 이 백엔드를 쓰지 않는다(판정은 shaderslot::gl::validateTextureUnits 하나).
+        // 상수 버퍼 페이지 구간(256 B 배수 — 감사 R-4)을 glBindBufferRange 로 건다. 정렬이 그보다 크면 머티리얼을 걸 수 없어 이 백엔드를 쓰지 않는다.
+        GLint uniformOffsetAlignment{ 0 };
+        glGetIntegerv( GL_UNIFORM_BUFFER_OFFSET_ALIGNMENT, &uniformOffsetAlignment );
+        if ( uniformOffsetAlignment <= 0 || constant::render::kConstantBufferAlignment % static_cast<uint32>( uniformOffsetAlignment ) != 0 )
+        {
+            SW_LOG_WARNING_ID( "OpenGL.UniformOffsetAlignmentUnsupported", "The OpenGL backend is unusable - GL_UNIFORM_BUFFER_OFFSET_ALIGNMENT %# does not divide %#.",
+                               static_cast<int32>( uniformOffsetAlignment ), constant::render::kConstantBufferAlignment );
+            _initResult = RHIInitResult::DriverUnsupported;
+            return false;
+        }
+        // 팩터리 입구가 견주는 한도(`RHIDeviceLimits`)다. 블록 크기는 GLint64 질의다(https://registry.khronos.org/OpenGL-Refpages/gl4/html/glGet.xhtml).
+        GLint64 maxUniformBlockBytes{ 0 };
+        GLint64 maxStorageBlockBytes{ 0 };
+        GLint   maxComputeSharedBytes{ 0 };
+        GLint   maxTextureSize{ 0 };
+        GLint   maxCubeTextureSize{ 0 };
+        GLint   maxArrayLayers{ 0 };
+        glGetInteger64v( GL_MAX_UNIFORM_BLOCK_SIZE, &maxUniformBlockBytes );
+        glGetInteger64v( GL_MAX_SHADER_STORAGE_BLOCK_SIZE, &maxStorageBlockBytes );
+        glGetIntegerv( GL_MAX_COMPUTE_SHARED_MEMORY_SIZE, &maxComputeSharedBytes );
+        glGetIntegerv( GL_MAX_TEXTURE_SIZE, &maxTextureSize );
+        glGetIntegerv( GL_MAX_CUBE_MAP_TEXTURE_SIZE, &maxCubeTextureSize );
+        glGetIntegerv( GL_MAX_ARRAY_TEXTURE_LAYERS, &maxArrayLayers );
+        constexpr GLint64 kUInt32Max               = static_cast<GLint64>( std::numeric_limits<uint32>::max() );
+        _deviceLimits._maxConstantBufferBytes      = static_cast<uint32>( MathUtil::clamp( maxUniformBlockBytes, GLint64{ 0 }, kUInt32Max ) );
+        _deviceLimits._maxStorageBufferBytes       = static_cast<uint32>( MathUtil::clamp( maxStorageBlockBytes, GLint64{ 0 }, kUInt32Max ) );
+        _deviceLimits._maxComputeSharedMemoryBytes = static_cast<uint32>( MathUtil::max( maxComputeSharedBytes, 0 ) );
+        _deviceLimits._maxTextureDimension2D       = static_cast<uint32>( MathUtil::max( MathUtil::min( maxTextureSize, maxCubeTextureSize ), 0 ) );
+        _deviceLimits._maxTextureArrayLayers       = static_cast<uint32>( MathUtil::max( maxArrayLayers, 0 ) );
+        if ( const utf8* const pBelowFloor = _deviceLimits.findBelowFloor() )
+        {
+            SW_LOG_WARNING_ID( "OpenGL.DeviceLimitBelowFloor", "The OpenGL backend is unusable - %# is below the renderer's floor (RHIDeviceLimits)", pBelowFloor );
+            _initResult = RHIInitResult::DriverUnsupported;
+            return false;
+        }
+        GLint maxFragmentTextureUnit{ 0 };
+        GLint maxCombinedTextureUnit{ 0 };
+        glGetIntegerv( GL_MAX_TEXTURE_IMAGE_UNITS, &maxFragmentTextureUnit );
+        glGetIntegerv( GL_MAX_COMBINED_TEXTURE_IMAGE_UNITS, &maxCombinedTextureUnit );
+        const shaderslot::gl::TextureUnitCheck unitCheck = shaderslot::gl::validateTextureUnits( maxFragmentTextureUnit, maxCombinedTextureUnit );
+        if ( unitCheck == shaderslot::gl::TextureUnitCheck::Combined )
+        {
+            SW_LOG_WARNING_ID( "OpenGL.OpenGLBackendUnusableCombined", "The OpenGL backend is unusable - %# combined texture units, but engine texture slots need %#.",
+                               static_cast<int32>( maxCombinedTextureUnit ), shaderslot::gl::kCombinedTextureUnitCount );
+            _initResult = RHIInitResult::DriverUnsupported;
+            return false;
+        }
+        if ( unitCheck == shaderslot::gl::TextureUnitCheck::Fragment )
+        {
+            SW_LOG_WARNING_ID( "OpenGL.OpenGLBackendUnusableFragment", "The OpenGL backend is unusable - %# fragment texture units, but a fragment shader may use %# (material + engine texture slots).",
+                               static_cast<int32>( maxFragmentTextureUnit ), shaderslot::gl::kFragmentTextureUnitBudget );
+            _initResult = RHIInitResult::DriverUnsupported;
             return false;
         }
 
@@ -641,14 +639,14 @@ namespace sw
                 {RHISamplerAddress::Mirror, GL_MIRRORED_REPEAT},
                 {RHISamplerAddress::Border, GL_CLAMP_TO_BORDER},
             } );
-            const auto     createSampler  = [&]( const RHIStaticSamplerDesc& desc, bool bMipFilter )
+            const auto     createSampler  = [&]( const RHIStaticSamplerDesc& samplerDesc, bool bMipFilter )
             {
                 GLuint sampler{ 0 };
                 glGenSamplers( 1, &sampler );
-                glSamplerParameteri( sampler, GL_TEXTURE_MIN_FILTER, bMipFilter ? kMipMinFilters[desc._filter] : kMagFilters[desc._filter] );
-                glSamplerParameteri( sampler, GL_TEXTURE_MAG_FILTER, kMagFilters[desc._filter] );
-                glSamplerParameteri( sampler, GL_TEXTURE_WRAP_S, kAddresses[desc._address] );
-                glSamplerParameteri( sampler, GL_TEXTURE_WRAP_T, kAddresses[desc._address] );
+                glSamplerParameteri( sampler, GL_TEXTURE_MIN_FILTER, bMipFilter ? kMipMinFilters[samplerDesc._filter] : kMagFilters[samplerDesc._filter] );
+                glSamplerParameteri( sampler, GL_TEXTURE_MAG_FILTER, kMagFilters[samplerDesc._filter] );
+                glSamplerParameteri( sampler, GL_TEXTURE_WRAP_S, kAddresses[samplerDesc._address] );
+                glSamplerParameteri( sampler, GL_TEXTURE_WRAP_T, kAddresses[samplerDesc._address] );
                 glSamplerParameteri( sampler, GL_TEXTURE_COMPARE_MODE, GL_NONE );
                 return sampler;
             };
@@ -660,7 +658,7 @@ namespace sw
                            "GL 유닛 샘플러는 이방성 · 비교 칸을 받지 않는다" );
             // 기본 유닛(엔진 · 머티리얼 칸 밖)은 최근접 · 클램프다.
             const GLuint defaultSampler = createSampler( kStaticSamplerDescs[StaticSampler::PointClamp], false );
-            // 머티리얼 텍스처 유닛(t16..t31)은 다른 세 백엔드와 같은 머티리얼 샘플러로 읽는다(DX12 · Vulkan 정적 샘플러, DX11 슬롯 결합 샘플러).
+            // 머티리얼 텍스처 유닛(t16..t31)은 다른 백엔드와 같은 머티리얼 샘플러로 읽는다(DX12 · Vulkan 정적 샘플러, DX11 슬롯 결합 샘플러).
             // 기본 샘플러로 두면 확대한 텍스처가 계단이 된다. 밉은 섞는다(glTexStorage2D 가 할당한 밉 수까지라 완전한 텍스처다).
             const GLuint materialSampler = createSampler( kMaterialSamplerDesc, true );
             // 엔진 텍스처 유닛(풀스크린 입력 · G버퍼 · 깊이 · 그림자 맵 · 쿠키 · 노출)은 네이티브 bindless 의 Bindless::sampleIndex 가 고르는 샘플러와 같아야
@@ -777,7 +775,7 @@ namespace sw
         return caps;
     }
 
-    bool OpenGLRHIDevice::initializeTransferRing( OpenGLTransferRing& ring, uint64 capacityBytes, uint64 soloMaxBytes, uint32 mapFlags, const utf8* pSettingName )
+    bool OpenGLRHIDevice::initializeTransferRing( OpenGLTransferRing& ring, uint64 capacityBytes, uint64 dedicatedMaxBytes, uint32 mapFlags, const utf8* pSettingName )
     {
         if ( capacityBytes == 0 )
         {
@@ -799,7 +797,7 @@ namespace sw
             return false;
         }
         ring._mapFlags = mapFlags;
-        ring._allocator.initialize( capacityBytes, kTransferRingAlignmentBytes, soloMaxBytes );
+        ring._allocator.initialize( capacityBytes, kTransferRingAlignmentBytes, dedicatedMaxBytes );
         getMemoryTracker().recordAllocation( RHIMemoryKey::makeDeviceObject( &ring ), RHIMemoryType::Staging, capacityBytes );
         return true;
     }
@@ -830,7 +828,7 @@ namespace sw
         if ( ring._buffer == 0 )
             return;
         // 매핑된 버퍼를 지우면 매핑도 풀린다. 전송은 waitIdle(종료 2단계)이 모두 끝냈다.
-        deleteDedicatedBuffer( ring._solo );
+        deleteDedicatedBuffer( ring._dedicated );
         GLuint name = ring._buffer;
         glDeleteBuffers( 1, &name );
         getMemoryTracker().recordFree( RHIMemoryKey::makeDeviceObject( &ring ) );
@@ -864,7 +862,7 @@ namespace sw
         // 프레임 펜스는 `waitIdleInternal`(종료 2단계)이 이미 놓았다. 다시 세우는 디바이스가 이어받지 않도록 번호만 처음으로 돌린다.
         _frameFenceRing.reset();
 
-        if ( _defaultSampler )
+        if ( _defaultSampler != 0 )
         {
             for ( uint32 unit = 0; unit < shaderslot::gl::kCombinedTextureUnitCount; ++unit )
             {
@@ -880,17 +878,17 @@ namespace sw
                 *pSampler = 0;
             }
         }
-        if ( _defaultTexture )
+        if ( _defaultTexture != 0 )
         {
             glDeleteTextures( 1, &_defaultTexture );
             _defaultTexture = 0;
         }
-        if ( _vao )
+        if ( _vao != 0 )
         {
             glDeleteVertexArrays( 1, &_vao );
             _vao = 0;
         }
-        if ( _meshVao )
+        if ( _meshVao != 0 )
         {
             glDeleteVertexArrays( 1, &_meshVao );
             _meshVaoAttribShadow.reset();
@@ -1436,28 +1434,28 @@ namespace sw
         } );
         // 할당기가 단독 구간을 돌려받았으면 그 일회성 버퍼를 지운다. 버퍼는 컨텍스트가 있어야 지우므로 컨텍스트를 쥔 이곳(프레임 끝 · 제출 · 폴링)에서만 한다.
         const uint64 watermark = _transferSerials.getWatermark();
-        deleteIdleSoloBuffer( _stagingRing, watermark );
-        deleteIdleSoloBuffer( _readbackRing, watermark );
+        deleteIdleDedicatedBuffer( _stagingRing, watermark );
+        deleteIdleDedicatedBuffer( _readbackRing, watermark );
     }
 
-    void OpenGLRHIDevice::deleteIdleSoloBuffer( OpenGLTransferRing& ring, uint64 completedSerial )
+    void OpenGLRHIDevice::deleteIdleDedicatedBuffer( OpenGLTransferRing& ring, uint64 completedSerial )
     {
-        if ( ring._solo._buffer == 0 )
+        if ( ring._dedicated._buffer == 0 )
             return;
         ring._allocator.freeCompleted( completedSerial );
         if ( ring._allocator.hasLiveDedicated() )
             return;
-        deleteDedicatedBuffer( ring._solo );
+        deleteDedicatedBuffer( ring._dedicated );
     }
 
-    void OpenGLRHIDevice::deleteDedicatedBuffer( OpenGLDedicatedTransferBuffer& rSolo )
+    void OpenGLRHIDevice::deleteDedicatedBuffer( OpenGLDedicatedTransferBuffer& rDedicated )
     {
-        if ( rSolo._buffer == 0 )
+        if ( rDedicated._buffer == 0 )
             return;
-        GLuint name = rSolo._buffer;
+        GLuint name = rDedicated._buffer;
         glDeleteBuffers( 1, &name ); // 매핑된 버퍼를 지우면 매핑도 풀린다
-        getMemoryTracker().recordFree( RHIMemoryKey::makeDeviceObject( &rSolo ) );
-        rSolo = OpenGLDedicatedTransferBuffer{};
+        getMemoryTracker().recordFree( RHIMemoryKey::makeDeviceObject( &rDedicated ) );
+        rDedicated = OpenGLDedicatedTransferBuffer{};
     }
 
     RHISubmitResult OpenGLRHIDevice::attachDedicatedBuffer( OpenGLTransferRing& ring, RHIStagingSpan& span, const utf8* pCaller )
@@ -1471,16 +1469,16 @@ namespace sw
             SW_LOG_ERROR_ID( "OpenGL.GLContextCouldNot", "%#: the GL context could not be acquired to create a %#-byte single transfer buffer; submit again later", pCaller, sizeBytes );
             return RHISubmitResult::Busy;
         }
-        OpenGLDedicatedTransferBuffer& rSolo = ring._solo;
-        deleteDedicatedBuffer( rSolo ); // 할당기가 이미 돌려받았지만 아직 지우지 못한 앞 단독 버퍼
-        rSolo._pMapped = createPersistentRingBuffer( sizeBytes, ring._mapFlags, rSolo._buffer );
-        if ( rSolo._pMapped == nullptr )
+        OpenGLDedicatedTransferBuffer& rDedicated = ring._dedicated;
+        deleteDedicatedBuffer( rDedicated ); // 할당기가 이미 돌려받았지만 아직 지우지 못한 앞 단독 버퍼
+        rDedicated._pMapped = createPersistentRingBuffer( sizeBytes, ring._mapFlags, rDedicated._buffer );
+        if ( rDedicated._pMapped == nullptr )
         {
             ring._allocator.free( std::move( span ) );
             SW_LOG_ERROR_ID( "OpenGL.ByteSingleTransferBuffer", "%#: a %#-byte single transfer buffer could not be created or mapped; the transfer is rejected", pCaller, sizeBytes );
             return RHISubmitResult::Rejected;
         }
-        getMemoryTracker().recordAllocation( RHIMemoryKey::makeDeviceObject( &rSolo ), RHIMemoryType::Staging, sizeBytes );
+        getMemoryTracker().recordAllocation( RHIMemoryKey::makeDeviceObject( &rDedicated ), RHIMemoryType::Staging, sizeBytes );
         return RHISubmitResult::Accepted;
     }
 
