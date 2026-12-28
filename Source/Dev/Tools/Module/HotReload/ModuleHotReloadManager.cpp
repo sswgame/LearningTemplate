@@ -293,9 +293,24 @@ namespace sw
         if ( _openMode == ModuleOpenMode::ShadowCopy && _buildWatch.isWatching() == false )
             _buildWatch.watchModuleFolder( moduleDir );
 
+        // 의존의 의존도 제 의존이다 — 바탕 키트를 상속한 규칙 키트의 헤더를 쓰면 링커가 바탕 키트까지 import 에 적는데, 매니페스트는 직접 의존만 적는다.
+        // 의존은 먼저 등록되므로 그 기록의 목록은 이미 전이까지 펼친 것이다.
+        vector<string> allDependsOnList;
+        for ( const string& dependencyName : dependsOnList )
+        {
+            VectorUtil::addUnique( allDependsOnList, dependencyName );
+            const ModuleRecord* const pDependency = findRecord( dependencyName );
+            if ( pDependency == nullptr )
+                continue; // 이 매니저가 올리지 않은 의존(공용 GameFramework · Engine)
+            for ( const string& indirectName : pDependency->_dependsOnList )
+            {
+                VectorUtil::addUnique( allDependsOnList, indirectName );
+            }
+        }
+
         // 의존 목록은 로드 전에 둔다 — 섀도 복사본이 의존 모듈의 import 를 그 의존의 지금 이름으로 바꿀 때 읽는다.
         ModuleRecord& moduleRecord       = getOrCreateRecord( moduleName );
-        moduleRecord._dependsOnList      = dependsOnList;
+        moduleRecord._dependsOnList      = std::move( allDependsOnList );
         moduleRecord._moduleName         = moduleName;
         moduleRecord._tempModulePath     = {};
         moduleRecord._originalModulePath = _pImageSource->findModulePath( moduleName );
