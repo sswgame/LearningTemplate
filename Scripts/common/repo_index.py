@@ -989,7 +989,10 @@ def open_facts(project_root: Path, name: str, list_version_file: Sequence[str], 
 
     def write() -> _Tree | None:
         """사실 · 요약의 차이 · 트리 줄을 쓴 뒤의 이 트리 줄(바뀐 것이 없으면 견준 줄). 다른 프로세스가 쓰는 중이라 건너뛰었으면 None."""
-        change = _TreeChange(_get_tree_folder(project_root), base, map_current, map_change, summary) if map_current != base.map_key or summary is not None else None
+        # 견준 줄이 남의 것이면 트리가 같아도 제 줄을 쓴다. 쓰지 않으면 시작점("가장 최근에 쓴 다른 줄")이 다른 워크트리의 다음 쓰기로 바뀌어, 데운 뒤에도 차이를 다시 읽는다
+        # (갓 합친 main 의 `lint --all` 이 lint-shape 의 사실 78 줄로 졌다, 2026-12-28).
+        needs_write = map_current != base.map_key or summary is not None or not base.is_own
+        change = _TreeChange(_get_tree_folder(project_root), base, map_current, map_change, summary) if needs_write else None
         if not store.write({(path, map_current[path]): fact for path, fact in map_extracted.items()}, wait_for_lock=is_new_version, change=change):
             return None
         return base if change is None else change.tree
