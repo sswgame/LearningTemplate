@@ -100,7 +100,7 @@ namespace sw::editor
             template <typename TCreate>
             static GameObject* spawnRecorded( const utf8* pAction, const utf8* pUndoLabel, TCreate&& create )
             {
-                EditorTransaction transaction; // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
+                EditorTransaction transaction;
                 if ( EditorPlaySessionSubsystem::validateSceneEdit( pAction ) == false )
                     return nullptr;
                 GameObject* pSpawned = create();

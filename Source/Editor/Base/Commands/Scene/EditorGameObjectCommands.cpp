@@ -221,7 +221,7 @@ namespace sw::editor
 
             static void runMoveComponent( const EditorCommandTarget& target, int32 direction )
             {
-                EditorTransaction transaction; // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
+                EditorTransaction transaction;
                 GameObject*       pOwner     = nullptr;
                 Component*        pComponent = EditorGameObjectCommands::findTargetComponent( target, pOwner );
                 if ( pComponent == nullptr )
@@ -247,9 +247,8 @@ namespace sw::editor
 
             static DevCommandResult runSelectType( const vector<string>& arguments )
             {
-                GameObjectManager* pManager               = editor::EditorSceneUtil::getActiveObjectManager();
-                const bool         bInvalidSpawnArguments = pManager == nullptr;
-                if ( bInvalidSpawnArguments )
+                GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
+                if ( pManager == nullptr )
                     return DevCommandFailure::invalidArguments();
                 const TypeInfo* pType = editor::getSubsystem<TypeRegistry>().findType( hashed_string( arguments[0] ) );
                 if ( pType == nullptr )
@@ -301,10 +300,9 @@ namespace sw::editor
                 // 선언되지 않은 태그는 어느 오브젝트에도 붙을 수 없다 — 아무것도 고르지 않고(고른 것을 비운다) 답에 그 까닭을 적는다.
                 const optional<TagID> tag = TagRegistry::find( arguments[0] );
                 vector<GameObject*>   objects;
-                if ( tag.has_value() )
-                    EditorSceneCommands::collectObjectsWithTag( *pManager, *tag, objects );
                 if ( tag.has_value() == false )
                     return DevCommandReply::okFormat( "selected %# (tag '%#' is not declared in the tag table)", EditorSceneCommands::selectObjects( objects ), arguments[0] );
+                EditorSceneCommands::collectObjectsWithTag( *pManager, *tag, objects );
                 return DevCommandReply::okFormat( "selected %#", EditorSceneCommands::selectObjects( objects ) );
             }
         };
@@ -385,7 +383,7 @@ namespace sw::editor
 
     void EditorGameObjectCommands::removeComponent( GameObject* pOwner, Component* pComponent )
     {
-        EditorTransaction  transaction; // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
+        EditorTransaction  transaction;
         GameObjectManager* pManager = pOwner->getMutableManager();
         if ( pManager == nullptr )
         {

@@ -114,11 +114,6 @@ namespace sw::editor
                 (void)EditorSceneCommands::selectObjects( objects ); // 고른 수는 쓰지 않는다 — 사라진 오브젝트는 위에서 걸렀다
             }
 
-            static bool isSkipped( const vector<string>& skips, const string& commandID )
-            {
-                return VectorUtil::contains( skips, commandID );
-            }
-
             /**
              * @brief 명령 하나를 실행하고 되돌린 뒤 해시를 맞댑니다. 맞으면 true 입니다(씬을 바꾸지 않은 실행도 true).
              * @details 실패 셋을 가른다: 씬을 바꾸고 기록이 없음(`Unrecorded`), 한 번 실행이 두 단계 이상(`Steps` — 거래가 하나로 묶지 못했다), 되돌려도 해시가 다름(`Mismatch`).
@@ -190,7 +185,7 @@ namespace sw::editor
                     if ( pDesc == nullptr )
                         continue; // 앞 명령이 레지스트리를 다시 지어 빠졌다
                     const EditorCommandDesc& desc = *pDesc;
-                    if ( isSkipped( arguments, desc._id ) )
+                    if ( VectorUtil::contains( arguments, desc._id ) )
                     {
                         ++skipped;
                         SW_LOG_INFO_ID( "Editor.UndoCoverageSkipped", "Undo coverage: '%#' skipped (listed)", desc._id.c_str() );
@@ -345,7 +340,7 @@ namespace sw::editor
             }
 
             /** @brief `editor.undoCoverageProperties` — 고른 오브젝트와 그 컴포넌트의 깊이 0 프로퍼티마다 `validatePropertyRow`. 실패가 하나라도 있거나 본 것이 없으면 실패입니다. */
-            static DevCommandResult runProperties( [[maybe_unused]] const vector<string>& /*arguments*/ )
+            static DevCommandResult runProperties( const vector<string>& /*arguments*/ )
             {
                 if ( editor::EditorSceneUtil::getActiveObjectManager() == nullptr )
                     return DevCommandFailure::make( "no edited scene" );

@@ -2,6 +2,8 @@
 
 #include "Editor/Base/Commands/Scene/EditorMultiEditGroup.h"
 
+#include "Core/Algorithm/VectorUtil.h"
+
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 
@@ -18,17 +20,8 @@ namespace sw::editor
         {
             if ( pPrimary == nullptr || pPrimary->getTypeInfo() == nullptr )
                 continue;
-            const TypeInfo* pType          = pPrimary->getTypeInfo();
-            bool            bDuplicateType = false;
-            for ( const EditorMultiEditGroup& common : outCommonList )
-            {
-                if ( common._pType == pType )
-                {
-                    bDuplicateType = true;
-                    break;
-                }
-            }
-            if ( bDuplicateType )
+            const TypeInfo* pType = pPrimary->getTypeInfo();
+            if ( VectorUtil::findBy<&EditorMultiEditGroup::_pType>( outCommonList, pType ) != nullptr )
                 continue; // 같은 타입이 둘이면 첫 것만 — 짝을 고를 근거가 없다
             EditorMultiEditGroup common{};
             common._pType = pType;

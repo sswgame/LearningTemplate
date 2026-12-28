@@ -438,7 +438,7 @@ namespace sw::editor
             bool bKept = pObject == pEditorCamera || pObject->isRenderHidden();
             for ( const GameObject* pAncestor = pObject; pAncestor != nullptr && bKept == false; pAncestor = pAncestor->getParent() )
             {
-                bKept = VectorUtil::findIndex( selectedIDs, pAncestor->getObjectID() ).has_value();
+                bKept = VectorUtil::contains( selectedIDs, pAncestor->getObjectID() );
             }
             if ( bKept )
                 continue;
@@ -463,7 +463,11 @@ namespace sw::editor
         if ( SelectionModeInfo::isRange( mode ) == false || _anchorObjectID == 0 )
         {
             // 기준 행이 없으면 범위도 없다 — Extend 는 그 행만, ExtendAdd 는 더하기다.
-            const SelectionMode singleMode = mode == SelectionMode::Extend ? SelectionMode::Replace : ( mode == SelectionMode::ExtendAdd ? SelectionMode::Add : mode );
+            SelectionMode singleMode = mode;
+            if ( mode == SelectionMode::Extend )
+                singleMode = SelectionMode::Replace;
+            else if ( mode == SelectionMode::ExtendAdd )
+                singleMode = SelectionMode::Add;
             workspace.selectGameObject( pFound, singleMode );
             _anchorObjectID = objectID;
             return;
@@ -522,8 +526,12 @@ namespace sw::editor
             return;
         const uint64 primaryID = editor::EditorFocusUtil::getMainSceneSelection().getPrimaryObjectID();
         const size_t current   = primaryID != 0 ? VectorUtil::findIndex( rows, primaryID ).value_or( rows.size() ) : rows.size();
-        const size_t next      = current >= rows.size() ? 0 : ( direction == StepDirection::Previous ? ( current > 0 ? current - 1 : 0 ) : MathUtil::min( current + 1, rows.size() - 1 ) );
-        GameObject*  pNext     = pManager->findGameObjectByID( rows[next] );
+        size_t       next      = 0; // 주 선택이 행에 없으면 첫 행
+        if ( current < rows.size() && direction == StepDirection::Next )
+            next = MathUtil::min( current + 1, rows.size() - 1 );
+        else if ( current < rows.size() && current > 0 )
+            next = current - 1;
+        GameObject* pNext = pManager->findGameObjectByID( rows[next] );
         if ( pNext == nullptr )
             return;
         editor::getSubsystem<EditorWorkspaceSubsystem>().selectGameObject( pNext, SelectionMode::Replace );

@@ -475,7 +475,7 @@ namespace sw::editor
         const bool bEditsNodes = params._addedNodes.empty() == false || params._removedNodes.empty() == false || params._nodeAttributes.empty() == false;
         if ( bEditsNodes && EditorPlaySessionSubsystem::validateSceneEdit( "Edit rig nodes" ) == false )
             return string( "The rig was not changed - stop play (or wait for the bake) to add, remove or edit nodes" );
-        EditorTransaction        transaction; // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
+        EditorTransaction        transaction;
         const string_view        rigPath  = modifier.getRigPath();
         const optional<DiskPath> readPath = EditorPaths::getAssetPaths().findLooseFile( rigPath );
         AssetWriter              writer{ AssetWriteBaseline::Captured };

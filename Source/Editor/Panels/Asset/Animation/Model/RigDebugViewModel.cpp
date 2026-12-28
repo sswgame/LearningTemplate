@@ -358,7 +358,7 @@ namespace sw::editor
 
     void RigDebugViewModel::commitNodeWeight( uint32 nodeIndex, float32 weightBefore ) const
     {
-        EditorTransaction transaction; // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
+        EditorTransaction transaction;
         using Internal       = RigDebugViewModelInternal;
         const RigNode* pNode = Internal::findNode( _selectedObjectID, nodeIndex );
         if ( pNode == nullptr )
@@ -369,7 +369,7 @@ namespace sw::editor
 
     void RigDebugViewModel::setNodeEnabled( uint32 nodeIndex, bool bEnabled ) const
     {
-        EditorTransaction transaction; // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
+        EditorTransaction transaction;
         using Internal = RigDebugViewModelInternal;
         if ( Internal::findNode( _selectedObjectID, nodeIndex ) == nullptr )
             return;

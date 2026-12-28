@@ -127,10 +127,8 @@ namespace sw::editor
 
     ToolAssetLoadResult AudioGraphPanel::loadDocument( string_view path )
     {
-        if ( path.empty() )
-            return ToolAssetLoadResult::Missing;
         // 새 그래프(없는 파일)를 만드는 길은 없다. 고를 수 있는 것은 있는 파일뿐이라 읽지 못하면 망가진 파일이다(저장을 막는다).
-        const ToolAssetLoadResult result = _model.loadDocument( path );
+        const ToolAssetLoadResult result = loadModelDocument( _model, path );
         if ( result == ToolAssetLoadResult::Loaded )
             _nodeGraph.requestContentFit();
         return result;

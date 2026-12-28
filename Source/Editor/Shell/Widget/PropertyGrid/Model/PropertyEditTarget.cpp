@@ -297,13 +297,17 @@ namespace sw::editor
                                object.getName().c_str() );
             return false;
         }
-        // 모델의 쓰기 길과 같은 알림(`PropertyGridViewModel::notifyPropertyEdited`) — 빠뜨리면 값에 반응하는 상태(트랜스폼 캐시 · 렌더 상태)가 어긋난다.
-        if ( slot._pComponent != nullptr )
-            slot._pComponent->onPropertyChanged( slot._pProp->getPropertyName() );
-        else
-            object.onPropertyChanged( slot._pProp->getPropertyName() );
-        (void)ObjectValidation::reportGameObject( object, false );
+        notifyEdited( object, slot._pComponent, slot._pProp->getPropertyName() );
         return true;
+    }
+
+    void PropertyEditTarget::notifyEdited( GameObject& object, Component* pComponent, PropertyName propertyName )
+    {
+        if ( pComponent != nullptr )
+            pComponent->onPropertyChanged( propertyName );
+        else
+            object.onPropertyChanged( propertyName );
+        (void)ObjectValidation::reportGameObject( object, false );
     }
 
     bool PropertyEditTarget::tryGetValueText( GameObject& object, string_view propertyPath, string& outText ) const

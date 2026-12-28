@@ -1,9 +1,9 @@
 /**
  * @file EditorScenarioAutomationSteps.cpp
- * @brief 자동화 시나리오의 에디터 단계를 구현합니다. 단계는 `EditorClick`, `EditorText`, `EditorKey`, `EditorExpectObject`, `EditorExpectDockLayout` 입니다. 에디터 프로브(`Editor.*`)는 각 패널 · 기능 폴더의 `*Probes.cpp` 가 등록합니다.
+ * @brief 자동화 시나리오의 에디터 단계를 구현합니다. 단계는 `EditorClick`, `EditorText`, `EditorKey`, `EditorExpectObject`, `EditorExpectDockLayout` 입니다. 에디터 감시 값(`Editor.*`)은 각 패널 · 기능 폴더의 `*Watches.cpp` 가 등록합니다.
  * @details 에디터 패널 입력은 엔진 입력 레이어가 아니라 ImGui 가 받으므로 ImGui 이벤트로 넣는다. 게임 뷰 입력은 가상 입력 장치(`<Tap>` 등)로,
  *          에디터 패널 입력은 이 단계로 넣으며, 두 방식을 한 시나리오 파일에서 함께 쓸 수 있다. 에디터 모듈이 로드된 실행(`-EnableEditor`)에서만 등록되므로,
- *          에디터 없이 이 단계나 프로브를 쓰면 시작할 때 읽기 오류가 난다. 플레이, 저장, 열기 같은 에디터 명령은 엔진 `DevCommand` 단계로 호출한다(`play`, `stop`, `editor <커맨드 id>`, `scene.saveAs`).
+ *          에디터 없이 이 단계나 감시 값을 쓰면 시작할 때 읽기 오류가 난다. 플레이, 저장, 열기 같은 에디터 명령은 엔진 `DevCommand` 단계로 호출한다(`play`, `stop`, `editor <커맨드 id>`, `scene.saveAs`).
  */
 #include "pch.h"
 

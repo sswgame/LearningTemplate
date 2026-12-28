@@ -47,7 +47,6 @@
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
-#include "Engine/World/Object/GameObject/Serialization/ObjectValidation.h"
 #include "Engine/World/Scene/Scene.h"
 
 #include "Foundation/Base/ComponentHandle.h"
@@ -187,12 +186,7 @@ namespace sw::editor
                 }
                 if ( result != PropertyEditResult::Applied )
                     return;
-                // 이 알림을 빠뜨리면 값에 반응하는 상태(트랜스폼 캐시 · 렌더 상태)가 어긋난다. 검증은 로그 없이 맵 검사 결과만 바꾼다(끄는 동안 프레임마다 온다).
-                if ( pComponent != nullptr )
-                    pComponent->onPropertyChanged( PropertyName::fromData( request._path._root ) );
-                else
-                    pObject->onPropertyChanged( PropertyName::fromData( request._path._root ) );
-                (void)ObjectValidation::reportGameObject( *pObject, false );
+                PropertyEditTarget::notifyEdited( *pObject, pComponent, PropertyName::fromData( request._path._root ) );
                 if ( otherList.empty() )
                     return;
                 const PropertyInfo* pRootProp = pType->findProperty( request._path._root );
@@ -1110,33 +1104,6 @@ namespace sw::editor
     // ------------------------------------------------------------------------------
     // 명령
     // ------------------------------------------------------------------------------
-    void PropertyGridViewModel::notifyRowEdited( uint32 rowID )
-    {
-        const RowBinding* pBinding = findBinding( rowID );
-        if ( pBinding == nullptr )
-            return;
-        // 중첩 필드 · 원소의 편집도 대상에는 깊이 0 프로퍼티의 편집이다(다중 선택의 `_onEdited` 는 그 프로퍼티를 통째로 나머지에 입힌다).
-        const RowBinding* pRoot = findValueBinding( pBinding->_rootRowID );
-        if ( pRoot != nullptr )
-            notifyPropertyEdited( *pRoot->_pProp );
-    }
-
-    void PropertyGridViewModel::notifyPropertyEdited( const PropertyInfo& prop )
-    {
-        if ( _pComponent != nullptr )
-            _pComponent->onPropertyChanged( prop.getPropertyName() );
-        else if ( _pObject != nullptr )
-            _pObject->onPropertyChanged( prop.getPropertyName() );
-
-        // 씬 밖 객체(환경설정, 문서)는 대상이 지정한 곳으로 알린다.
-        if ( _onEdited.isBound() )
-            _onEdited( prop );
-
-        // 고친 값을 검증해 맵 검사 결과를 바꾼다. 로그는 남기지 않는다. 끄는 동안 프레임마다 호출되기 때문이다.
-        if ( _pObject != nullptr )
-            (void)ObjectValidation::reportGameObject( *_pObject, false );
-    }
-
     void PropertyGridViewModel::setRowValue( uint32 rowID, const TaskValue& value )
     {
         PropertyEditRequest request;
@@ -1371,10 +1338,13 @@ namespace sw::editor
             // 주인이 쓰기를 감싸면(`_applyEdit`) 그 안에서 쓴다. 쓰고 알리면 주인이 전 값을 잡지 못한다.
             const auto apply = [this, &request]
             { return request.applyTo( MutableObjectAddress{ _pInstance }, *_pType, getTypeRegistry() ) == PropertyEditResult::Applied; };
-            const RowBinding* pRoot    = _applyEdit.isBound() ? findValueBinding( pBinding->_rootRowID ) : nullptr;
-            const bool        bApplied = pRoot != nullptr ? _applyEdit( *pRoot->_pProp, SW_DELEGATE_LAMBDA( Delegate<bool()>, apply ) ) : apply();
-            if ( bApplied )
-                notifyRowEdited( rowID );
+            // 중첩 필드 · 원소의 편집도 주인에게는 깊이 0 프로퍼티의 편집이다.
+            const RowBinding* const   pRoot     = findValueBinding( pBinding->_rootRowID );
+            const PropertyInfo* const pRootProp = pRoot != nullptr ? pRoot->_pProp : nullptr; // 적용이 행 표를 바꿔도 프로퍼티는 남는다
+            const bool                bApplied  = _applyEdit.isBound() && pRootProp != nullptr ? _applyEdit( *pRootProp, SW_DELEGATE_LAMBDA( Delegate<bool()>, apply ) ) : apply();
+            const bool                bNotifies = bApplied && pRootProp != nullptr;
+            if ( bNotifies && _onEdited.isBound() )
+                _onEdited( *pRootProp );
             return;
         }
         // 씬 대상: UI 프레임은 씬 메모리에 쓰지 않는다. 편집 구간은 지금 연다(쓰기 전 값. 앞 요청은 지난 게임 단계가 이미 적용했다).
@@ -1404,7 +1374,7 @@ namespace sw::editor
     {
         if ( _pObject == nullptr || EditorPlaySessionSubsystem::getUIState().allowsSceneEdits() == false )
             return;
-        // 구간 단위는 깊이 0 프로퍼티다 — 중첩 필드 · 원소 편집도 다중 선택은 그 프로퍼티를 통째로 입힌다(`notifyRowEdited`).
+        // 구간 단위는 깊이 0 프로퍼티다 — 중첩 필드 · 원소 편집도 다중 선택은 그 프로퍼티를 통째로 입힌다(`PropertyGridViewModelInternal::requestSceneEdit`).
         const RowBinding* pRoot = findValueBinding( binding._rootRowID );
         if ( pRoot == nullptr )
             return;

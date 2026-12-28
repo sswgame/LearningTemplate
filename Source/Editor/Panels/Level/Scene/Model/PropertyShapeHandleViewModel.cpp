@@ -22,6 +22,7 @@
 #include "Editor/Base/Workspace/Undo/ObjectSnapshot.h"
 #include "Editor/Panels/Level/Scene/Model/SceneViewSubsystem.h"
 #include "Editor/Shell/Widget/PropertyGrid/Model/PropertyEditRequest.h"
+#include "Editor/Shell/Widget/PropertyGrid/Model/PropertyEditTarget.h"
 #include "Editor/Shell/Widget/PropertyGrid/Model/PropertyGridLayout.h"
 #include "Editor/Viewport/EditorViewportVisualizer.h"
 #include "Editor/Viewport/Model/Visualizer/EditorVisualizerDrawList.h"
@@ -30,7 +31,6 @@
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
-#include "Engine/World/Object/GameObject/Serialization/ObjectValidation.h"
 #include "Engine/World/Physics/Component/PhysicsComponent.h"
 
 #include "Foundation/Reflection/EnumInfo.h"
@@ -710,9 +710,7 @@ namespace sw::editor
         const TypeInfo* pType = component.getTypeInfo();
         if ( pType == nullptr || applyDragTo( MutableObjectAddress{ &component }, *pType, handle, ray, registry ) == false )
             return false;
-        // 인스펙터의 쓰기 길(`PropertyGridViewModel` 의 씬 편집 적용)과 같다 — 알림을 빠뜨리면 값에 반응하는 상태(렌더 · 물리)가 어긋난다.
-        component.onPropertyChanged( PropertyName::fromData( handle.getRootProperty() ) );
-        (void)ObjectValidation::reportGameObject( component.getOwner(), false );
+        PropertyEditTarget::notifyEdited( component.getOwner(), &component, PropertyName::fromData( handle.getRootProperty() ) ); // 인스펙터의 쓰기 길과 같은 알림
         return true;
     }
 

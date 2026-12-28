@@ -370,7 +370,7 @@ namespace sw::editor
 
     bool EditorToolAssetCommands::revertComponentOverride( GameObject* pInstance, const GameObject* pCdo, PrefabOverrideItem& item )
     {
-        EditorTransaction transaction; // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
+        EditorTransaction transaction;
         if ( pInstance == nullptr || pCdo == nullptr )
             return false;
         Component*       pInstanceComponent   = ComponentStableKey::findComponent( pInstance, item._componentKey );

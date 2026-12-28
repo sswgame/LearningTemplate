@@ -127,18 +127,13 @@ namespace sw::editor
                 return EditorGameObjectCommands::findTargetComponent( target, pOwner );
             }
 
-            static GameObject* findMainObject( uint64 objectID )
-            {
-                return objectID != 0 ? PropertyGridViewModel::findGameObject( EditorPropertyGridScope::MainScene, objectID ) : nullptr;
-            }
-
-            /** @brief 본 씬의 오브젝트 @p objectID 를 게임 단계에서 다시 찾아 @p edit 를 부릅니다. 그 사이 사라졌으면 아무것도 하지 않습니다. */
+            /** @brief @p scope 씬(기본은 본 씬)의 오브젝트 @p objectID 를 게임 단계에서 다시 찾아 @p edit 를 부릅니다. 그 사이 사라졌으면 아무것도 하지 않습니다. */
             template <typename TEdit>
-            static void requestObjectEdit( uint64 objectID, const TEdit& edit )
+            static void requestObjectEdit( uint64 objectID, const TEdit& edit, EditorPropertyGridScope scope = EditorPropertyGridScope::MainScene )
             {
-                getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( [objectID, edit]( EditorTransaction& transaction )
+                getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( [objectID, edit, scope]( EditorTransaction& transaction )
                 {
-                    GameObject* pObject = findMainObject( objectID );
+                    GameObject* pObject = PropertyGridViewModel::findGameObject( scope, objectID );
                     if ( pObject != nullptr )
                         edit( transaction, *pObject );
                 } );
@@ -410,7 +405,7 @@ namespace sw::editor
         }
 
         // 즐겨찾기 구역 — 그릴 것이 있는 대상만 모은다(주 선택 오브젝트 기준).
-        GameObject* pShown = Internal::findMainObject( _shownObjectID );
+        GameObject* pShown = PropertyGridViewModel::findGameObject( EditorPropertyGridScope::MainScene, _shownObjectID );
         if ( pShown == nullptr || _favorites.isEmpty() )
             return;
         if ( pShown->getTypeInfo() != nullptr && _favorites.hasAnyForTypeOrBase( *pShown->getTypeInfo() ) )
@@ -462,36 +457,31 @@ namespace sw::editor
     {
         InspectorViewModelInternal::requestObjectEdit( objectID, []( EditorTransaction& transaction, GameObject& object )
         {
-            PropertyGridObjectEdit::applyObjectEdit( transaction, &object, "Unparent GameObject", [&object]
-            { object.detachFromParent(); } );
+            (void)EditorSceneCommands::unparent( transaction, &object, "Unparent GameObject" ); // 계층 창과 같이 월드 위치를 지킨다. 거절 이유는 명령이 알린다
         } );
     }
 
     void InspectorViewModel::setComponentActive( uint64 objectID, uint64 componentID, bool bActive )
     {
-        const EditorPropertyGridScope scope = _shownScope;
-        getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( [scope, objectID, componentID, bActive]( EditorTransaction& transaction )
+        InspectorViewModelInternal::requestObjectEdit( objectID, [componentID, bActive]( EditorTransaction& transaction, GameObject& object )
         {
-            GameObject* pObject = PropertyGridViewModel::findGameObject( scope, objectID );
-            Component*  pComp   = pObject != nullptr ? pObject->findComponentByID( componentID ) : nullptr;
+            Component* pComp = object.findComponentByID( componentID );
             if ( pComp != nullptr )
             {
-                PropertyGridObjectEdit::applyObjectEdit( transaction, pObject, "Toggle Component Active", [pComp, bActive]
+                PropertyGridObjectEdit::applyObjectEdit( transaction, &object, "Toggle Component Active", [pComp, bActive]
                 { pComp->setActive( bActive ); } );
             }
-        } );
+        }, _shownScope );
     }
 
     void InspectorViewModel::removeComponent( uint64 objectID, uint64 componentID )
     {
-        const EditorPropertyGridScope scope = _shownScope;
-        getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( [scope, objectID, componentID]( EditorTransaction& /*transaction*/ )
+        InspectorViewModelInternal::requestObjectEdit( objectID, [componentID]( EditorTransaction& /*transaction*/, GameObject& object )
         {
-            GameObject* pObject = PropertyGridViewModel::findGameObject( scope, objectID );
-            Component*  pComp   = pObject != nullptr ? pObject->findComponentByID( componentID ) : nullptr;
+            Component* pComp = object.findComponentByID( componentID );
             if ( pComp != nullptr )
-                EditorGameObjectCommands::removeComponent( pObject, pComp ); // 메뉴의 Remove Component 와 같은 한 곳
-        } );
+                EditorGameObjectCommands::removeComponent( &object, pComp ); // 메뉴의 Remove Component 와 같은 한 곳
+        }, _shownScope );
     }
 
     void InspectorViewModel::setMultiActive( bool bActive )
@@ -505,13 +495,11 @@ namespace sw::editor
         }
         getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( [objectIDs, bActive]( EditorTransaction& /*transaction*/ )
         {
+            GameObjectManager* pManager = EditorSceneUtil::getActiveObjectManager();
+            if ( pManager == nullptr )
+                return;
             vector<GameObject*> objects;
-            for ( const uint64 objectID : objectIDs )
-            {
-                GameObject* pObject = InspectorViewModelInternal::findMainObject( objectID );
-                if ( pObject != nullptr )
-                    objects.push_back( pObject );
-            }
+            EditorSceneUtil::collectObjectsByID( *pManager, objectIDs, objects );
             InspectorMultiSelection::applyActive( objects, bActive ); // 안쪽 거래는 바깥 거래에 합쳐지고 이름을 단다
         } );
     }
@@ -564,16 +552,9 @@ namespace sw::editor
             Scene* pScene = editor::EditorSceneUtil::getActiveScene();
             if ( pScene == nullptr )
                 return;
-            vector<string>        layers;
             const vector<string>* pGameObjectLayer = pScene->findGameObjectDataLayers( objectID );
-            if ( pGameObjectLayer != nullptr )
-            {
-                for ( const string& gameObjectLayer : *pGameObjectLayer )
-                {
-                    if ( gameObjectLayer != name )
-                        layers.push_back( gameObjectLayer );
-                }
-            }
+            vector<string>        layers           = pGameObjectLayer != nullptr ? *pGameObjectLayer : vector<string>{};
+            (void)VectorUtil::removeValue( layers, name ); // 켤 때도 지우고 끝에 다시 넣는다
             if ( bOn )
                 layers.push_back( name );
             (void)pScene->setGameObjectDataLayers( objectID, layers ); // 앵커 멤버는 gather 가 줄을 비워 여기 오지 않는다
@@ -656,14 +637,10 @@ namespace sw::editor
         if ( PropertyGridViewModel::findGameObject( _shownScope, _shownObjectID ) == nullptr )
             return false;
         // 더하기는 게임 스레드가 한다 — 여기서는 요청만 남긴다. 더하지 못한 이유는 그때 명령이 알린다.
-        const EditorPropertyGridScope scope    = _shownScope;
-        const uint64                  objectID = _shownObjectID;
-        getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( [scope, objectID, typeName]( EditorTransaction& transaction )
+        InspectorViewModelInternal::requestObjectEdit( _shownObjectID, [typeName]( EditorTransaction& transaction, GameObject& object )
         {
-            GameObject* pObject = PropertyGridViewModel::findGameObject( scope, objectID );
-            if ( pObject != nullptr )
-                (void)EditorSceneCommands::addComponent( transaction, pObject, typeName );
-        } );
+            (void)EditorSceneCommands::addComponent( transaction, &object, typeName );
+        }, _shownScope );
         return true;
     }
 } // namespace sw::editor

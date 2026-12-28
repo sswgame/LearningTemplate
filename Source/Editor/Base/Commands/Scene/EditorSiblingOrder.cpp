@@ -58,10 +58,7 @@ namespace sw::editor
     {
         struct EditorSiblingOrderInternal
         {
-            static const utf8* getUndoLabel()
-            {
-                return "Reorder GameObject";
-            }
+            static constexpr const utf8* kUndoLabel = "Reorder GameObject";
 
             /** @brief @p pParent 아래 형제를 표시 순서로 모읍니다. 부모가 없으면 씬의 루트입니다. */
             static void collectSiblings( GameObjectManager& manager, const GameObject* pParent, vector<GameObject*>& outSiblings )
@@ -79,7 +76,7 @@ namespace sw::editor
                 {
                     const uint32 beforeKey = edit._pObject->getSiblingOrder();
                     edit._pObject->setSiblingOrder( edit._key );
-                    transaction.recordSiblingOrder( edit._pObject, beforeKey, edit._key, getUndoLabel() );
+                    transaction.recordSiblingOrder( edit._pObject, beforeKey, edit._key, kUndoLabel );
                 }
             }
         };
@@ -134,7 +131,7 @@ namespace sw::editor
     bool EditorSiblingOrder::moveBeside( GameObjectManager& manager, GameObject* pDragged, GameObject* pTarget, StepDirection side, const GameObject* pSkip )
     {
         using Internal = EditorSiblingOrderInternal;
-        EditorTransaction transaction{ Internal::getUndoLabel() }; // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
+        EditorTransaction transaction{ Internal::kUndoLabel };
         if ( EditorPlaySessionSubsystem::validateSceneEdit( "Move beside" ) == false )
             return false;
         const bool bInvalidDragTarget = pDragged == nullptr || pTarget == nullptr || pDragged == pTarget;
@@ -146,8 +143,8 @@ namespace sw::editor
 
         if ( pDragged->getParent() != pNewParent )
         {
-            const bool bMoved = pNewParent != nullptr ? EditorSceneCommands::reparent( transaction, pDragged, pNewParent, Internal::getUndoLabel() )
-                                                      : EditorSceneCommands::unparent( transaction, pDragged, Internal::getUndoLabel() );
+            const bool bMoved = pNewParent != nullptr ? EditorSceneCommands::reparent( transaction, pDragged, pNewParent, Internal::kUndoLabel )
+                                                      : EditorSceneCommands::unparent( transaction, pDragged, Internal::kUndoLabel );
             if ( bMoved == false )
             {
                 transaction.cancel();

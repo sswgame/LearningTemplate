@@ -86,8 +86,6 @@ namespace sw::editor
 
         /** @brief @p assetID 의 원본 종류입니다(원본 폴더 마디로 가른다). */
         static SourceType findSourceType( string_view assetID );
-        /** @brief 지금 서술 글과 예외 목록으로 규칙을 해석해 행을 다시 짓습니다. */
-        void rebuild( const vector<AssetImportOverride>& overrides );
         /** @brief 규칙 값 @p pRule(타입 @p ruleType)의 칸마다 행을 더합니다. 예외 칸은 서술의 글을 보인다. */
         void appendRows( const TypeInfo& ruleType, const void* pRule, const vector<AssetImportOverride>& overrides );
         /** @brief 예외 목록 @p overrides 를 해석해 보고, 맞으면 서술을 그것으로 써 되돌리기에 남깁니다. */
@@ -98,7 +96,7 @@ namespace sw::editor
         void rebuildMaterialSlots();
         /**
          * @brief 규칙 파일을 읽고 예외 목록 @p overrides 로 규칙을 해석합니다. 해석 오류를 돌려주고, 없으면 빈 글입니다.
-         * @param bFillRows true 면 맞은 규칙 이름과 칸 행을 채운다(`rebuild`). 쓰기 앞 검사는 false 로 오류만 본다.
+         * @param bFillRows true 면 맞은 규칙 이름과 칸 행을 채운다(`refresh`). 쓰기 앞 검사는 false 로 오류만 본다.
          */
         string resolve( const vector<AssetImportOverride>& overrides, bool bFillRows );
         /** @brief 지금 서술 글을 @p outMeta 에 읽습니다. 원본이 아니거나 읽지 못하면 false 입니다. */

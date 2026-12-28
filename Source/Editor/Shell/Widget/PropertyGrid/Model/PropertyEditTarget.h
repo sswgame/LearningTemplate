@@ -16,6 +16,8 @@
 
 #include "Engine/Base/SceneKey.h"
 
+#include "Foundation/Reflection/ReflectionFwd.h"
+
 // 인스펙터 프로퍼티 편집의 되돌리기 단위입니다: (오브젝트 id, 컴포넌트 지역 id, 프로퍼티 경로, 값 글). 되돌리기 · 다시 하기가 같은 데이터 단계(`PropertyEditTarget::applyPropertyText`)를 탄다. 유니티 `Undo.RecordObject` 의 `PropertyModification`(대상 · `propertyPath` · 값), Godot `add_do_property` / `add_undo_property` 와 같은 단위다. 예전에는 위젯이 활성화되면 선택 전체를 직렬화했다(8000 선택에서 숫자 한 칸이 XML 16000 개, 감사 E-7). 컴포넌트는 영속 지역 id(`ComponentStableKey::getLocalID` — 프리팹 오버라이드 키 `#<16진>` 의 값)이고 0 이면 오브젝트 자신이다(지역 id 는 0 이 아니다). 프로퍼티 경로는 깊이 0 프로퍼티 이름이다 — 중첩 필드 · 원소 편집도 다중 선택은 그 프로퍼티를 통째로 입히므로(`PropertyGridViewModel` 의 편집 요청 적용) 단위가 같다. 값 글은 `PropertySerializer::formatPropertyText` 꼴이다(`PropertyGridViewModel::setPropertyText` 와 같다). 단계 하나는 경로 하나와 대상 목록이고 값 글은 겹치지 않게 한 벌만 든다 — 다중 선택은 대개 값이 하나라 8000 선택의 거래도 대상 수 × 20 바이트 남짓이다.
 namespace sw
 {
@@ -54,6 +56,11 @@ namespace sw::editor
 
         /** @brief 오브젝트 @p object 에서 이 대상의 인스턴스(지역 id 의 컴포넌트, 0 이면 오브젝트 자신)와 그 타입입니다. 컴포넌트가 없으면 nullptr 입니다. */
         [[nodiscard]] void* findInstance( GameObject& object, Component*& pOutComponent, const TypeInfo*& pOutType ) const;
+        /**
+         * @brief 컴포넌트 @p pComponent(nullptr 이면 @p object 자신)에 프로퍼티 @p propertyName 이 바뀌었다고 알리고 맵 검사 결과를 바꿉니다. 씬 대상의 편집과 되돌리기가 함께 쓴다.
+         * @details 빠뜨리면 값에 반응하는 상태(트랜스폼 캐시 · 렌더 상태)가 어긋난다. 검증은 로그를 남기지 않는다(끄는 동안 프레임마다 온다).
+         */
+        static void notifyEdited( GameObject& object, Component* pComponent, PropertyName propertyName );
         /** @brief 오브젝트 @p object 의 이 대상의 프로퍼티 @p propertyPath 에 값 글 @p valueText 를 쓰고 알립니다. 컴포넌트 · 프로퍼티가 없거나 글을 읽지 못하면 false 입니다. */
         [[nodiscard]] bool applyTo( GameObject& object, string_view propertyPath, string_view valueText ) const;
         /** @brief 오브젝트 @p object 의 이 대상의 프로퍼티 @p propertyPath 의 지금 값 글입니다. 컴포넌트 · 프로퍼티가 없으면 false 입니다. */
