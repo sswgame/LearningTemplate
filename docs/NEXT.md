@@ -97,8 +97,7 @@
 - `Source/Foundation/Reflection/PropertyMetadata.h` 의 `PropertyMetadataFlag` 를 `ENUM( Flags )` enum class 로 바꾼다(tidy 진단 1 건): `_flags` 의 형식 · `CodeGenerator.cpp` 의 `0u` 기본값 · `PropertyRoleMask` · 테스트를 함께 옮긴다.
 - 구간 기록의 남은 것을 채운다(`reports/w-framestats.md`): 구간 전체의 스코프 요약 · 창 전체 보고의 가장 긴 다섯 프레임의 스코프 표 · 구간이 많은 시나리오의 JSON 할당(`toJSON` 의 reserve).
 - `editor.self_tests` 의 `sceneView.resizeEveryFrame` 이 dx11 에서 가끔 `RHI.ValidationHazard`(`OMSetRenderTargets: Resource being set to OM RenderTarget slot 0 is still bound on input`)로 진다(이력 11 실행 가운데 1 번) — 크기를 바꾼 프레임에 렌더 타깃으로 묶기 전에 입력 칸을 비우는지 본다.
-- 여러 GPU 프로세스가 겹칠 때 RHI 종료가 길어지는 원인을 가려 고친다(`reports/w-netexit.md`): 주기 검증의 `net_conditions` 에서 DX12 클라이언트의 RHI 종료가 약 13 초 걸려 15 초 시한에 강제로 끝났다(`NetPlay.DidNotExitWithin`). 같은 때 DX12 에디터 20.8 초 · GL 에디터 54.2 초였고, 겹치지 않으면 0.25 ~ 0.75 초다. 다시 지면 경고의 `last line` 과 자식 로그의 `RHI.ShutdownPhase` 시각 차이로 단계(`gpuIdle` · `releases` · `resources` 등)를 고른다. 시한은 늘리지 않는다.
-- 다 끝난 뒤에만 적는 종료 요약 셋(`ImGuiEditor.EditorScopeShutdownMs` · `ImGuiEditor.ShutdownMs` · `ModuleHotReloadManager.ShutdownPhases`)도 단계가 끝날 때마다 적게 한다 — 도중에 강제로 끝난 프로세스에는 요약이 남지 않는다.
+- 여러 GPU 프로세스가 겹칠 때 RHI 종료가 길어지는 원인을 가려 고친다(`reports/w-netexit.md`): 주기 검증의 `net_conditions` 에서 DX12 클라이언트의 RHI 종료가 약 13 초 걸려 15 초 시한에 강제로 끝났다(`NetPlay.DidNotExitWithin`). 같은 때 DX12 에디터 20.8 초 · GL 에디터 54.2 초였고, 겹치지 않으면 0.25 ~ 0.75 초다. 다시 지면 경고의 `last line` 과 자식 로그의 `Shutdown.PhaseEnded`(주인 `RHI <백엔드>`) 시각 차이로 단계(`gpuIdle` · `releases` · `resources` 등)를 고른다. 시한은 늘리지 않는다.
 
 ## 0. 1 ms 측정(전후 값을 커밋에 적는다)
 

@@ -173,7 +173,7 @@ SW_TEST_CASE( ModuleHotReloadLogicTest, ShadowCopyNames )
 
 /**
  * @brief [ModuleHotReloadLogicTest] 종료의 마지막 한 번 훑기가 남은 사본(Windows 의 복사본 폴더와 심볼 · 리눅스의 파일)과 사본 폴더를 모두 지우고, 종료를 두 번 불러도 안전하다
- * @details 모듈마다 지우던 것을 끝 한 번으로 모은 고침은 끝 상태가 같아 이 테스트로 가를 수 없다. 그 회귀 신호는 로그 `ModuleHotReloadManager.ShutdownPhases` 의 단계 시간이다.
+ * @details 모듈마다 지우던 것을 끝 한 번으로 모은 고침은 끝 상태가 같아 이 테스트로 가를 수 없다. 그 회귀 신호는 종료 단계 줄(`Shutdown.PhaseEnded`, `removeCopies` 와 앞 줄의 시각 차이)이다.
  */
 SW_TEST_CASE( ModuleHotReloadLogicTest, ShutdownSweepRemovesEveryCopyAndRepeatsSafely )
 {

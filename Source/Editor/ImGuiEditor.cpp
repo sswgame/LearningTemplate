@@ -5,13 +5,13 @@
 #include "Core/Base/Constants.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Diagnostics/ShutdownPhaseLog.h"
 #include "Core/Diagnostics/SubsystemTimingReport.h"
 #include "Core/File/FileUtil.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Subsystem/DelegateSubsystem.h"
 #include "Core/Task/TaskSubsystem.h"
-#include "Core/Time/MonotonicClock.h"
 
 #include "Editor/Base/Commands/Play/EditorPlayCommands.h"
 #include "Editor/Base/Commands/Scene/EditorAutosaveCommands.h"
@@ -486,7 +486,7 @@ namespace sw::editor
             _startup.add( make_unique<DelegateSubsystem>( Internal::kWindowCloseQueryStage, MemoryTag::Editor, Internal::kWindowCloseQueryDependencies, SW_DELEGATE_METHOD( Start, &ImGuiEditor::initializeWindowCloseQuery, this ),
                                                           SW_DELEGATE_METHOD( Stop, &ImGuiEditor::shutdownWindowCloseQuery, this ) ) );
         }
-        SubsystemTimingReport::enableTiming( _startup ); // 종료 요약 줄(`ImGuiEditor.ShutdownMs`) — 백엔드 교체 · 리로드의 에디터 몫
+        SubsystemTimingReport::enableTiming( _startup, "ImGuiEditor" ); // 종료 단계 줄 — 백엔드 교체 · 리로드의 에디터 몫
         if ( _startup.initializeAll( EngineSubsystemHost::kClient ) == false )
         {
             SW_LOG_ERROR_ID( "ImGuiEditor.EditorStartupFailed", "Editor startup failed: %#", _startup.getError().c_str() );
@@ -661,8 +661,8 @@ namespace sw::editor
             SW_LOG_WARNING_ID( "ImGuiEditor.EditorLocalizationProjectNot", "Editor localization project '%#' is not (fully) loaded", _defaultAssets->_localizationProject.get() );
         if ( pLocalization != nullptr && pLocalization->syncModuleProjects() == false )
             SW_LOG_ERROR_ID( "ImGuiEditor.ModuleLocalizationProjectsNot", "Localization projects of the loaded editor modules are not all loaded - their text shows its keys" );
-        // 종료 시간을 서브시스템마다 잰다. 백엔드 교체 · 리로드가 에디터를 내리고 다시 세우므로 그 몫이 어디서 드는지 줄 하나로 보인다.
-        SubsystemTimingReport::enableTiming( *_editorScope );
+        // 종료 단계마다 한 줄을 남긴다. 백엔드 교체 · 리로드가 에디터를 내리고 다시 세우므로 그 몫이 어디서 드는지 줄의 시각 차이로 보인다.
+        SubsystemTimingReport::enableTiming( *_editorScope, "EditorScope" );
         if ( _editorScope->initializeAll( EngineSubsystemHost::kClient ) == false )
         {
             // 필수 서브시스템이 빠진 채로 패널을 세우지 않는다. 패널 · UI 캡처 · 세션은 아직 서지 않아 `shutdownEditorScope` 가 아니라 선 것만 내린다.
@@ -743,11 +743,10 @@ namespace sw::editor
 
         // 범위를 허물기 전에 진행 중인 워커 일(임포트 · 색인 스캔 · 백그라운드 잡)이 끝나기를 기다린다. 워커가 제출 때 값으로 받은 서비스 포인터는 이 범위가 소유한다.
         // 엔진 전체(`TaskSubsystem::waitAll`)가 아니라 에디터가 낸 잡만 기다린다. 엔진의 영구 태스크는 끝나지 않는다.
-        const Stopwatch      waitWatch;
         TaskSubsystem* const pTaskManager = editor::findSubsystem<TaskSubsystem>();
         if ( pTaskManager != nullptr )
             pTaskManager->waitTaskGroup( _editorScope->get<EditorBackgroundJobSubsystem>().getStage(), "ImGuiEditor::shutdownEditorScope" ); // 중단은 앞서 올렸다(`requestBackgroundStop`) — 오래 걸리면 남은 태스크가 주기적으로 오류로 남는다
-        const int64 waitMilliseconds = waitWatch.getElapsed().toMilliseconds();
+        ShutdownPhaseLog::write( "EditorScope", "backgroundWork" );
 
         LocalizationSubsystem* const pLocalization = editor::findSubsystem<LocalizationSubsystem>(); // 엔진 서비스 — 탑재와 같은 진입점
         if ( pLocalization != nullptr )
@@ -760,8 +759,6 @@ namespace sw::editor
         if ( EditorExtensionHostSubsystem* pExtensions = _editorScope->find<EditorExtensionHostSubsystem>() )
             pExtensions->releaseAll();
         _editorScope->shutdownAll();
-        SW_LOG_INFO_ID( "ImGuiEditor.EditorScopeShutdownMs", "Editor scope shutdown (ms): background work %#, subsystems: %#", waitMilliseconds,
-                        SubsystemTimingReport::describe( _editorScope->getShutdownTimings() ).c_str() );
         _editorScope.reset(); // 빌려 건 셸 데이터 · 도킹 레이아웃 칸은 범위와 함께 사라진다(뷰 렌더 타깃은 EditorRenderViewSubsystem 의 종료가 놓았다)
     }
 
@@ -811,7 +808,6 @@ namespace sw::editor
 
         // 기동 단계를 초기화의 역순으로 종료하고 목록을 비운다(다시 initialize 할 수 있다).
         _startup.shutdownAll();
-        SW_LOG_INFO_ID( "ImGuiEditor.ShutdownMs", "Editor shutdown stages (ms): %#", SubsystemTimingReport::describe( _startup.getShutdownTimings() ).c_str() );
         _startup.destroyAll();
         _pWindow      = nullptr;
         _pRHIDevice   = nullptr;

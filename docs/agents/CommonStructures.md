@@ -96,6 +96,7 @@
 | 읽을 시계를 받아 든다(테스트 `ManualClock`, 운영 단조 시계) | `ClockReference`(`ClockReference::realTime()`), 시한 `Deadline::after` | Core/Time/IClock.h | 운영 시계 정적 접근자, `const IClock*` + nullptr 갈래 |
 | 초당 분수 비율 → 정수 발생, 단위 길이로 센 걸음 | `RateAccumulator`(`add` · `takeWhole`) | Core/Time/Countdown.h | 손 누적기, `while ( x >= 단위 )` |
 | 경과 시간 재기 · 단조 시각 | `Stopwatch`(`getElapsed` · `lap` · `restart`) · `MonotonicClock::now`(게임 코드는 주입받은 `IClock`). 끝에 로그 한 줄은 `ScopedTimer`, 한 번 도는 단계표는 `PhaseTimings` · `ScopedPhaseTiming` | Core/Time/MonotonicClock.h · Core/Diagnostics/ScopedTimer.h · PhaseTimings.h | `std::chrono::steady_clock::now()`, 손 시작 시각 빼기 |
+| 종료 단계가 어디서 멈췄는지 남기기 | `ShutdownPhaseLog::write( 주인, 단계 )`(단계가 끝날 때마다 `Shutdown.PhaseEnded` 한 줄). 서브시스템 목록은 `SubsystemTimingReport::enableTiming` 이 건다 | Core/Diagnostics/ShutdownPhaseLog.h | 단계 시간을 모아 끝에 한 줄(강제로 끝난 프로세스에 남지 않는다) |
 | 재시도 · 재접속 간격 | `ExponentialBackoff`(`takeDelay`, 성공하면 `reset`. 지터 포함) | Core/Time/ExponentialBackoff.h | 손 두 배 늘리기(지터가 없어 한꺼번에 몰린다) |
 | 날짜 ↔ 유닉스 일 수 | `CalendarDate::toUnixDays` · `fromUnixDays` | Core/Time/CalendarDate.h | 손 윤년 셈 |
 | 재생 커서가 이번 갱신에 문턱을 지났나 | `PlaybackSegment<T>::hasCrossed` | Core/Time/PlaybackSegment.h | 손 범위 비교(역재생 · 끝점 열림이 갈린다) |

@@ -57,7 +57,7 @@ namespace sw::editor
             initialize();
             return SubsystemInitResult::Succeeded;
         }
-        /** @brief 도는 도구(`git` 과 그 손자)를 끝내고 기다립니다 — 종료 시간(`ImGuiEditor.EditorScopeShutdownMs`)에 잡히도록 소멸자가 아니라 여기서 한다. */
+        /** @brief 도는 도구(`git` 과 그 손자)를 끝내고 기다립니다 — 종료 단계 줄(`Shutdown.PhaseEnded`)의 시간에 잡히도록 소멸자가 아니라 여기서 한다. */
         void shutdownSubsystem() override;
         void resetToFreshEditor() override;
 

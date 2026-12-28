@@ -1490,7 +1490,7 @@ namespace sw
          */
         void markInitPhase( const utf8* pPhaseName ) { _initPhaseTimings.mark( pPhaseName ); }
         /**
-         * @brief 종료 단계 하나가 끝났음을 바로 한 줄(`RHI.ShutdownPhase`)로 남깁니다. 단계의 시간은 앞 줄과의 시각 차이다.
+         * @brief 종료 단계 하나가 끝났음을 바로 한 줄(`ShutdownPhaseLog`, 주인 `RHI <백엔드>`)로 남깁니다. 단계의 시간은 앞 줄과의 시각 차이다.
          * @details 초기화처럼 모아서 끝에 적지 않는다 — 종료가 늦은 프로세스는 부모가 시한에 강제로 끝내므로(`NetPlay.DidNotExitWithin`) 끝에 적는 요약은 남지 않는다.
          *          이미 끝난 장치의 두 번째 `shutdown`(백엔드 소멸자)은 적지 않는다.
          */

@@ -400,21 +400,27 @@ namespace sw
         const vector<uint32>& getInitializeOrder() const { return _orders; }
         /** @brief 지금 초기화돼 있는 서브시스템(자리, 초기화한 순서)입니다. */
         const vector<uint32>& getInitializedIndices() const { return _initializedList; }
-        /** @brief 서브시스템 하나의 기동 또는 종료 시간입니다(시동 · 종료 요약 로그의 재료). */
+        /** @brief 서브시스템 하나의 기동 시간입니다(시동 요약 로그의 재료). */
         struct SubsystemTiming
         {
             const utf8* _pName;  ///< `getSubsystemName()`. 서브시스템이 사는 동안 유효한 상수 글
-            int64       _micros; ///< 벽시계 마이크로초(기동: `initializeSubsystem`, 종료: `stopSubsystem` + `shutdownSubsystem`)
+            int64       _micros; ///< `initializeSubsystem` 의 벽시계 마이크로초
         };
         /** @brief 마지막 `initializeAll` 에서 초기화를 부른 서브시스템의 시간입니다(위상 순서). 건너뛴 것은 없습니다. */
         const vector<SubsystemTiming>& getInitTimings() const { return _initTimings; }
-        /** @brief 마지막 `shutdownAll` 에서 내린 서브시스템의 시간입니다(내린 순서). `destroyAll` 이 비우므로 그 전에 읽는다. */
-        const vector<SubsystemTiming>& getShutdownTimings() const { return _shutdownTimings; }
-        /**
-         * @brief 기동 · 종료 시간을 잴지 정합니다(기본은 재지 않음). 단조 시계(`MonotonicClock`)를 직접 읽는다.
-         * @details 종료도 잰다. 로그 없이 오래 걸린 종료(Debug 의 자식 클라이언트가 15 초 시한에 걸렸다)가 어느 서브시스템인지 줄 하나로 보인다.
-         */
+        /** @brief 기동 시간을 잴지 정합니다(기본은 재지 않음). 단조 시계(`MonotonicClock`)를 직접 읽는다. */
         void setTimingEnabled( bool bEnabled ) { _bTimingEnabled = bEnabled ? SW_TRUE : SW_FALSE; }
+        /** @brief 종료 단계 하나가 끝날 때마다 부르는 함수입니다. @p pStepName 은 부르는 동안만 유효합니다. */
+        using ShutdownStepFunction = void ( * )( const utf8* pOwnerName, const utf8* pStepName );
+        /**
+         * @brief `shutdownAll` · `destroyAll` 이 서브시스템을 멈출(`<이름> stop`) 때와 내릴(`<이름>`) 때마다 @p pfnStepEnded 를 바로 부르게 합니다.
+         * @details 끝에 모아 알리면 도중에 강제로 끝난 프로세스에 남지 않는다. 걸지 않은 목록(코어)은 알리지 않는다. @p pOwnerName 은 목록이 사는 동안 유효해야 한다.
+         */
+        void setShutdownStepListener( const utf8* pOwnerName, ShutdownStepFunction pfnStepEnded )
+        {
+            _pShutdownOwnerName = pOwnerName;
+            _pfnShutdownStep    = pfnStepEnded;
+        }
         /** @brief 정렬 오류 · 초기화 실패입니다. 없으면 빈 글입니다. */
         const string& getError() const { return _error; }
 
@@ -552,7 +558,6 @@ namespace sw
         vector<uint32>          _initializedList;       ///< 초기화한 자리(종료가 역순으로 돈다)
         vector<uint32>          _stoppedList;           ///< `shutdownDependents` 가 내린 자리(초기화 순서)
         vector<SubsystemTiming> _initTimings;           ///< `initializeAll` 이 잰 초기화 시간(`getInitTimings`)
-        vector<SubsystemTiming> _shutdownTimings;       ///< `shutdownAll` 이 잰 종료 시간(`getShutdownTimings`)
         string                  _error;                 ///< 정렬 오류 · 초기화 실패
         static constexpr uint32 kInlineEntryCount = 16; ///< 힙 없이 드는 조회 칸 수
         /// @brief 조회 칸(소유 · 빌림)입니다. 범위 대부분(호스트 · 모듈 · 키트)은 칸이 열 몇 개라 인라인에 든다(언리얼 `TInlineAllocator` 자리). 기동 뒤에 칸을 빌려 걸고
@@ -560,8 +565,10 @@ namespace sw
         small_vector<Entry, kInlineEntryCount> _entries;
         vector<ScopedMount>                    _mountedList;        ///< 매단 자식 컬렉션(매단 순서)
         const ISubsystemLocator*               _pParent;            ///< 상위 범위(없으면 nullptr)
+        const utf8*                            _pShutdownOwnerName; ///< `_pfnShutdownStep` 에 넘기는 목록 이름
+        ShutdownStepFunction                   _pfnShutdownStep;    ///< 종료 단계를 듣는 함수(`setShutdownStepListener`, 없으면 nullptr)
         uint8                                  _bSorted        : 1; ///< 마지막 추가 뒤에 정렬했는가
-        uint8                                  _bTimingEnabled : 1; ///< 기동 · 종료 시간을 재는가(`setTimingEnabled`)
+        uint8                                  _bTimingEnabled : 1; ///< 기동 시간을 재는가(`setTimingEnabled`)
     };
 
     /**

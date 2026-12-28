@@ -341,7 +341,7 @@ SW_TEST_CASE( RHIDeviceShutdownTest, EachPhaseIsLoggedWhenItEnds )
     vector<string> phaseLines;
     for ( const string& line : pCapture->_formattedList )
     {
-        if ( StringUtil::contains( line, "RHI.ShutdownPhase" ) )
+        if ( StringUtil::contains( line, "Shutdown.PhaseEnded" ) )
             phaseLines.push_back( line );
     }
     const utf8* const expectedArray[] = { "renderThread", "gpuIdle", "releases", "resourceOwners", "gpuIdle", "releases", "commandRecording", "nativeDevice" };
