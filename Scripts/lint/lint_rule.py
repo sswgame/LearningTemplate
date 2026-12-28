@@ -64,9 +64,9 @@ def get_banned_new_name(advice: str) -> str | None:
 TABLE_FOLDER = "Scripts/lint/tables/"
 
 
-def get_table_path(rule_id: str, kind: str = "") -> str:
-    """규칙 @p rule_id 의 표 경로(저장소 기준) — @p kind 는 같은 규칙의 기계가 쓰는 표(`Baseline` · `BannedNames`)."""
-    return TABLE_FOLDER + "".join(part.capitalize() for part in rule_id.split("-")) + kind + ".json"
+def get_table_path(rule_id: str, category: str = "") -> str:
+    """규칙 @p rule_id 의 표 경로(저장소 기준) — @p type 는 같은 규칙의 기계가 쓰는 표(`Baseline` · `BannedNames`)."""
+    return TABLE_FOLDER + "".join(part.capitalize() for part in rule_id.split("-")) + category + ".json"
 
 
 def read_table(project_root: Path, path: str) -> dict:
@@ -74,8 +74,8 @@ def read_table(project_root: Path, path: str) -> dict:
     return require_table(project_root / path)
 
 
-def read_rule_table(project_root: Path, rule_id: str, kind: str = "") -> dict:
-    return read_table(project_root, get_table_path(rule_id, kind))
+def read_rule_table(project_root: Path, rule_id: str, category: str = "") -> dict:
+    return read_table(project_root, get_table_path(rule_id, category))
 
 
 def _get_reason(value: object) -> str:
@@ -180,28 +180,28 @@ class Baseline:
         return self.files.get(path, self.files.get(map_old.get(path, ""), {}))
 
     def find_changes(self, actual: Mapping[str, Mapping[str, int]], list_path: Iterable[str], map_old: Mapping[str, str],
-                     kinds: Sequence[str] | None = None) -> list[tuple[str, str, int, int]]:
-        """@p list_path 파일마다 지금 수(@p actual)가 기준선과 다른 (파일, 종류, 기준선, 지금 수). 옮긴 파일(@p map_old 새 → 옛)은 옛 경로의 기준선을 이어받는다. @p kinds 가 없으면 양쪽에 있는 종류 모두."""
+                     categories: Sequence[str] | None = None) -> list[tuple[str, str, int, int]]:
+        """@p list_path 파일마다 지금 수(@p actual)가 기준선과 다른 (파일, 종류, 기준선, 지금 수). 옮긴 파일(@p map_old 새 → 옛)은 옛 경로의 기준선을 이어받는다. @p types 가 없으면 양쪽에 있는 종류 모두."""
         list_change: list[tuple[str, str, int, int]] = []
         for path in sorted(set(list_path)):
             allowed = self.get_limits(path, map_old)
             have = actual.get(path, {})
-            for kind in sorted({*have, *allowed}) if kinds is None else kinds:
-                count, limit = have.get(kind, 0), allowed.get(kind, 0)
+            for category in sorted({*have, *allowed}) if categories is None else categories:
+                count, limit = have.get(category, 0), allowed.get(category, 0)
                 if count != limit:
-                    list_change.append((path, kind, limit, count))
+                    list_change.append((path, category, limit, count))
         return list_change
 
     @staticmethod
-    def describe_lowered(path: str, kind: str, limit: int, count: int, rule_id: str) -> str:
+    def describe_lowered(path: str, category: str, limit: int, count: int, rule_id: str) -> str:
         """줄어든 줄의 안내 — 래칫 명령은 규칙 id 하나로 짓는다(규칙마다 명령 글을 따로 적으면 id 를 바꿀 때 안내만 낡는다)."""
-        return f"{path}: {kind} {limit} -> {count} — 줄었다: `py -3 -m Scripts lint {rule_id} --ratchet` 로 기준선을 낮추고 함께 커밋한다"
+        return f"{path}: {category} {limit} -> {count} — 줄었다: `py -3 -m Scripts lint {rule_id} --ratchet` 로 기준선을 낮추고 함께 커밋한다"
 
-    def compare(self, actual: Mapping[str, Mapping[str, int]], list_path: Iterable[str], map_old: Mapping[str, str], kinds: Sequence[str],
+    def compare(self, actual: Mapping[str, Mapping[str, int]], list_path: Iterable[str], map_old: Mapping[str, str], categories: Sequence[str],
                 advise: Callable[[str], str], rule_id: str) -> list[str]:
         """@p list_path 파일마다 지금 수(@p actual)를 기준선과 견준다 — 늘면 `advise` 의 안내, 줄면 래칫 안내."""
-        return [f"{path}: {kind} {limit} -> {count} — 늘었다: {advise(kind)}" if count > limit else self.describe_lowered(path, kind, limit, count, rule_id)
-                for path, kind, limit, count in self.find_changes(actual, list_path, map_old, kinds)]
+        return [f"{path}: {category} {limit} -> {count} — 늘었다: {advise(category)}" if count > limit else self.describe_lowered(path, category, limit, count, rule_id)
+                for path, category, limit, count in self.find_changes(actual, list_path, map_old, categories)]
 
     def list_missing(self, set_existing: set[str]) -> list[str]:
         return [f"{path}: 없는 파일의 기준선 — `--ratchet` 으로 지운다" for path in sorted(self.files) if path not in set_existing]
@@ -213,7 +213,7 @@ class Baseline:
             if path not in set_existing:
                 continue
             have = actual.get(path, {})
-            lowered[path] = {kind: min(limit, have.get(kind, 0)) for kind, limit in allowed.items() if min(limit, have.get(kind, 0)) > 0}
+            lowered[path] = {category: min(limit, have.get(category, 0)) for category, limit in allowed.items() if min(limit, have.get(category, 0)) > 0}
         self.files = lowered
 
     def accept(self, path: str, counts: Mapping[str, int]) -> None:
@@ -328,8 +328,8 @@ class RulePart:
         """이 갈래의 판정을 입력 지문으로 기억한다(`LintRule.remember`)."""
         return self.rule.remember(scope, self.key, list_input, evaluate)
 
-    def read_table(self, kind: str = "") -> dict:
-        return self.rule.read_table(kind)
+    def read_table(self, category: str = "") -> dict:
+        return self.rule.read_table(category)
 
 
 class LintRule(abc.ABC):
@@ -405,11 +405,11 @@ class LintRule(abc.ABC):
     def load_exceptions(self, *sections: str) -> ExceptionTable:
         return ExceptionTable.load(self.root, self.id, sections)
 
-    def read_table(self, kind: str = "") -> dict:
-        return read_rule_table(self.root, self.id, kind)
+    def read_table(self, category: str = "") -> dict:
+        return read_rule_table(self.root, self.id, category)
 
-    def get_table(self, kind: str = "") -> str:
-        return get_table_path(self.id, kind)
+    def get_table(self, category: str = "") -> str:
+        return get_table_path(self.id, category)
 
     def remember(self, scope: LintScope, part: str, list_input: Sequence[object], evaluate: Callable[[], list[Any]]) -> list[Any]:
         """
@@ -429,11 +429,11 @@ class LintRule(abc.ABC):
 
     def describe_tables(self) -> str:
         """`--list` · 실패 줄이 찍는 표."""
-        return " · ".join([*(self.get_table(kind) for kind in self.tables), *([self.exceptions] if self.exceptions else [])])
+        return " · ".join([*(self.get_table(category) for category in self.tables), *([self.exceptions] if self.exceptions else [])])
 
     def list_tables(self) -> list[str]:
         """규칙이 읽는 표 — 린트 표, 예외 파일과 입력 표(파일 · 폴더)."""
-        return [*(self.get_table(kind) for kind in self.tables), *([self.exceptions.split()[0]] if self.exceptions else []), *self.inputs]
+        return [*(self.get_table(category) for category in self.tables), *([self.exceptions.split()[0]] if self.exceptions else []), *self.inputs]
 
     @functools.cached_property
     def result_version(self) -> str:

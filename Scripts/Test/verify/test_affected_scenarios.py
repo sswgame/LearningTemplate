@@ -23,10 +23,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "Scripts"))   # Scr
 
 from common.app_run import AppExitLabel, StageRun, make_stage_report_path  # noqa: E402
 from common.content_layout import GOLDEN_ROOT, LAYOUT  # noqa: E402
-from common.cpp_text import DEV_REGISTRATION_KINDS  # noqa: E402
+from common.cpp_text import DEV_REGISTRATION_TYPES  # noqa: E402
 from common.fixture_files import run_fixture_git, write_fixture_file  # noqa: E402
 from common.git import move_tracked_file, read_head_commit  # noqa: E402
-from common.key_tables import ReportKey, ReportKind, make_scenario_report, make_test_report  # noqa: E402
+from common.key_tables import ReportKey, ReportType, make_scenario_report, make_test_report  # noqa: E402
 from common.project_paths import SCRIPT_TEST_ROOT, get_project_root  # noqa: E402
 from assets.asset_guid import ImportedFolder, find_asset_id, make_meta_text  # noqa: E402
 from verify import affected_tests  # noqa: E402
@@ -108,7 +108,7 @@ class ScenarioReachTest(unittest.TestCase):
         for source in ('SW_DEV_COMMAND( close, "shop.close", "shop.close", "x", &run );', 'FUNCTION( Tooltip = "Exec" ) bool pickRow( int32 row );',
                        'FUNCTION( Category = "Demo", Exec ) bool pick( int32 row );'):
             self.assertEqual(find_source_reach({"Source/a.cpp": source}, map_scenario, {}, {}), [], source)
-        self.assertEqual(set(affected_tests.REGISTRATION_USES), set(DEV_REGISTRATION_KINDS), "등록 종류를 더하면 시나리오가 그 이름을 쓰는 꼴도 정한다")
+        self.assertEqual(set(affected_tests.REGISTRATION_USES), set(DEV_REGISTRATION_TYPES), "등록 종류를 더하면 시나리오가 그 이름을 쓰는 꼴도 정한다")
 
     def test_changed_header_with_watch_reaches_the_scenario(self) -> None:
         """반사 감시 값은 헤더에 있다 — 바뀐 헤더도 소스로 읽는다(.cpp 만 읽으면 그 시나리오를 고르지 않았다)."""
@@ -285,7 +285,7 @@ def _write_chain_report(automation: Path, folder: str, map_backend: dict[str, tu
         list_entry.append({ReportKey.name: backend, ReportKey.result: label, ReportKey.exitCode: 0, ReportKey.log: "", ReportKey.report: report.as_posix(),
                            ReportKey.startedAtUnixMs: 1, ReportKey.stages: [{ReportKey.path: path, ReportKey.name: path} for path, _ in list_stage]})
     parent = run_folder / PARENT_REPORT_NAME
-    parent.write_text(json.dumps(make_test_report(ReportKind.ScenarioParent, {}, list_entry)), encoding="utf-8")
+    parent.write_text(json.dumps(make_test_report(ReportType.ScenarioParent, {}, list_entry)), encoding="utf-8")
     return parent
 
 

@@ -27,7 +27,7 @@ from common.script_command import Command, ScriptContext  # noqa: E402
 from common.key_tables import COOK_CONTRACT_CONFIG_RELATIVE, CookContractConfig  # noqa: E402
 from common.run_process import ExitCode  # noqa: E402
 from common.config_file import describe_path  # noqa: E402
-from common.module_manifest import FOLLOWER_KINDS, GAME_DEPENDENCY_KEY, ModuleManifest, collect_dependency_closure, is_game_kit, read_module_manifests  # noqa: E402
+from common.module_manifest import FOLLOWER_TYPES, GAME_DEPENDENCY_KEY, ModuleManifest, collect_dependency_closure, is_game_kit, read_module_manifests  # noqa: E402
 from common.project_constants import GAME_NAME  # noqa: E402
 from generators.generator_output import GeneratorError, record_read_files, require_build_output_dir, to_cmake_value, write_generated_file, write_input_list  # noqa: E402
 
@@ -61,7 +61,7 @@ class BuildModuleResolution:
     list_unused: list[str] = field(default_factory=list)
     list_load_order: list[str] = field(default_factory=list)
     list_catalog: list[str] = field(default_factory=list)   # 모듈 표에 둘 모듈(정적 구성은 비어 있다)
-    map_kind_order: dict[str, list[str]] = field(default_factory=dict)   # 종류마다 꺼진 것까지 의존 순서로
+    map_type_order: dict[str, list[str]] = field(default_factory=dict)   # 종류마다 꺼진 것까지 의존 순서로
 
 
 def resolve_static_rhi_backend(platform: str, requested: str, contract: CookContractConfig) -> tuple[str, str]:
@@ -125,7 +125,7 @@ def _decide_activation(list_manifest: list[ModuleManifest], context: BuildModule
             resolution.map_reason[name] = f"not built for {context.configuration}"
         elif not set(manifest.list_target).intersection(context.build_targets):
             resolution.map_reason[name] = f"not built for the {context.target_type} target"
-        elif context.static_rhi_module and manifest.kind == "RHI" and name != context.static_rhi_module:
+        elif context.static_rhi_module and manifest.category == "RHI" and name != context.static_rhi_module:
             resolution.map_reason[name] = f"not the linked RHI backend (SW_SHIPPING_RHI_BACKEND={context.static_rhi_backend})"
         else:
             resolution.list_active.append(name)
@@ -133,22 +133,22 @@ def _decide_activation(list_manifest: list[ModuleManifest], context: BuildModule
 
 def _collect_unused_kits(list_active: list[str], map_by_name: dict[str, ModuleManifest]) -> list[str]:
     """켜진 키트 가운데 쓰는 모듈(키트가 아닌 켜진 모듈 · 프로젝트가 켠 키트)에서 의존과 키트 짝(공유 키트를 쓰면 `Game_Server_<X>` · `Game_Client_<X>` 도)으로 닿지 않는 것(이름 순).
-    에디터 확장 · 개발 기능(FOLLOWER_KINDS)은 쓰는 쪽이 아니다. 키트가 쓰이지 않으면 따라 꺼진다(`_deactivate_extensions`)."""
+    에디터 확장 · 개발 기능(FOLLOWER_TYPES)은 쓰는 쪽이 아니다. 키트가 쓰이지 않으면 따라 꺼진다(`_deactivate_extensions`)."""
     map_override = dict(map_by_name[PROJECT_MODULE].list_override) if PROJECT_MODULE in map_by_name else {}
     list_seed = [name for name in list_active
-                 if map_by_name[name].kind not in ("Kit", *FOLLOWER_KINDS) or (map_by_name[name].kind == "Kit" and map_override.get(name, False))]
+                 if map_by_name[name].category not in ("Kit", *FOLLOWER_TYPES) or (map_by_name[name].category == "Kit" and map_override.get(name, False))]
     set_reached = collect_dependency_closure(list_seed, map_by_name, include_kit_pairs=True)
-    return sorted(name for name in list_active if map_by_name[name].kind == "Kit" and name not in set_reached)
+    return sorted(name for name in list_active if map_by_name[name].category == "Kit" and name not in set_reached)
 
 
 def _deactivate_extensions(map_by_name: dict[str, ModuleManifest], resolution: BuildModuleResolution) -> None:
-    """의존(EditorModule · 키트)이 꺼진 에디터 확장 · 개발 기능(FOLLOWER_KINDS)을 끈다(오류가 아니다). 의존이 쓰지 않아 뺀 키트면
+    """의존(EditorModule · 키트)이 꺼진 에디터 확장 · 개발 기능(FOLLOWER_TYPES)을 끈다(오류가 아니다). 의존이 쓰지 않아 뺀 키트면
     확장도 뺀 목록에 든다. 확장이 확장에 의존할 수 있어 바뀌는 것이 없을 때까지 돈다."""
     changed = True
     while changed:
         changed = False
         for name in list(resolution.list_active):
-            if map_by_name[name].kind not in FOLLOWER_KINDS:
+            if map_by_name[name].category not in FOLLOWER_TYPES:
                 continue
             for dependency in map_by_name[name].list_dependency:
                 if dependency not in map_by_name:
@@ -172,7 +172,7 @@ def _require_active_dependencies(map_by_name: dict[str, ModuleManifest], resolut
             if dependency in resolution.map_reason:
                 # 게임 매니페스트에 적지 않은 키트도 게임 의존이다 — 고칠 곳은 게임이 아니라 그 키트의 매니페스트다.
                 hint = (f" — 키트는 적지 않아도 게임 의존이다. 게임이 늘 싣지 못하는 키트는 {describe_path(map_by_name[dependency].path)} 에 `{GAME_DEPENDENCY_KEY}: false` 를 적는다"
-                        if manifest.kind == "Game" and is_game_kit(dependency, map_by_name[dependency].kind) else "")
+                        if manifest.category == "Game" and is_game_kit(dependency, map_by_name[dependency].category) else "")
                 raise GeneratorError(manifest.path, f"Module '{name}' depends on '{dependency}', which is {resolution.map_reason[dependency]}{hint}")
             if _parse_version(map_by_name[dependency].version) < _parse_version(min_version):
                 raise GeneratorError(manifest.path, f"Module '{name}' needs '{dependency}' {min_version} or later, but {map_by_name[dependency].version} is present")
@@ -210,14 +210,14 @@ def resolve_build_modules(list_manifest: list[ModuleManifest], context: BuildMod
     resolution.list_load_order = _sort_by_dependency(resolution.list_active, map_by_name)
     if not context.static_rhi_module:   # 실행이 매니페스트를 읽어 모듈을 올리는 구성만(정적 구성은 링크가 정했다)
         resolution.list_catalog = _collect_catalog(map_by_name, resolution)
-    for kind in sorted({manifest.kind for manifest in list_manifest}):
-        resolution.map_kind_order[kind] = _sort_by_dependency([manifest.name for manifest in list_manifest if manifest.kind == kind], map_by_name)
+    for category in sorted({manifest.category for manifest in list_manifest}):
+        resolution.map_type_order[category] = _sort_by_dependency([manifest.name for manifest in list_manifest if manifest.category == category], map_by_name)
     return resolution
 
 
 def make_cmake_text(list_manifest: list[ModuleManifest], context: BuildModuleContext, resolution: BuildModuleResolution) -> str:
     """
-    CMake 가 include 하는 전역 속성 줄. 쓰는 곳: `ModuleManifest.cmake` · `ModuleLibrary.cmake` · `ModuleKinds.cmake` · `ModuleRegistry.cmake` · `RHIBackends.cmake` 의 `SW_MODULE_<이름>_*`.
+    CMake 가 include 하는 전역 속성 줄. 쓰는 곳: `ModuleManifest.cmake` · `ModuleLibrary.cmake` · `ModuleTypes.cmake` · `ModuleRegistry.cmake` · `RHIBackends.cmake` 의 `SW_MODULE_<이름>_*`.
 
     `SW_SHIPPING_RHI_BACKEND` 는 캐시의 `auto` 를 푼 이름이다(같은 이름의 보통 변수로 캐시를 가린다 — AutoOption.cmake 와 같은 방식). 동적 구성은 빈 글이다.
     """
@@ -232,14 +232,14 @@ def make_cmake_text(list_manifest: list[ModuleManifest], context: BuildModuleCon
         prefix = f"SW_MODULE_{manifest.name}"
         # 폴더는 CMake 의 루트 글로 적는다 — 파이썬이 푼 절대 경로는 드라이브 글자의 대소문자가 `CMAKE_SOURCE_DIR` 과 다를 수 있고, 소스 훑기(`SourceTree.cmake`)는 앞머리 글로 견준다.
         lines.append(f'set_property(GLOBAL PROPERTY {prefix}_DIR "${{CMAKE_SOURCE_DIR}}/Source/{to_cmake_value(manifest.folder)}")')
-        add(f"{prefix}_KIND", manifest.kind)
+        add(f"{prefix}_TYPE", manifest.category)
         add(f"{prefix}_TARGETS", manifest.list_target)
         add(f"{prefix}_DEPENDENCIES", manifest.list_dependency)
         add(f"{prefix}_ACTIVE", "OFF" if manifest.name in resolution.map_reason else "ON")
         add(f"{prefix}_REASON", resolution.map_reason.get(manifest.name, ""))
     add("SW_MODULE_LOAD_ORDER", resolution.list_load_order)
-    for kind, list_name in resolution.map_kind_order.items():
-        add(f"SW_MODULE_ORDER_{kind}", list_name)
+    for category, list_name in resolution.map_type_order.items():
+        add(f"SW_MODULE_ORDER_{category}", list_name)
     return "\n".join(lines) + "\n"
 
 
@@ -257,7 +257,7 @@ def _make_module_lines(list_manifest: list[ModuleManifest], context: BuildModule
     for name in list_name:
         manifest = map_by_name[name]
         override = "-" if name not in map_override else str(int(map_override[name]))
-        lines.append("\t".join(("module", name, manifest.kind, manifest.version, str(int(manifest.enabled_by_default)), override, ",".join(manifest.list_dependency),
+        lines.append("\t".join(("module", name, manifest.category, manifest.version, str(int(manifest.enabled_by_default)), override, ",".join(manifest.list_dependency),
                                 resolution.map_reason.get(name, ""), server_reason.get(name, ""), " ".join(manifest.description.split()))))
     return lines
 

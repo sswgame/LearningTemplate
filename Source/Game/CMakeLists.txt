@@ -8,4 +8,4 @@ add_subdirectory(Framework)
 add_subdirectory(Samples)
 
 # 에디터 확장(매니페스트 종류 EditorExtension) — GameFramework · 키트 폴더의 `Editor/` 와 여러 키트를 잇는 `Framework/Plugin/Editor/<이름>/` 모두. 링크하는 키트가 선 뒤다.
-sw_add_modules_of_kind(EditorExtension)
+sw_add_modules_of_type(EditorExtension)

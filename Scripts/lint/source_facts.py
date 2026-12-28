@@ -203,9 +203,9 @@ def _parse_class(code: str, start: int, end: int, info: ClassInfo, out_classes: 
                 continue
             close = match_brace(code, index)  # 함수 본문
             info.body_lines.add(get_line_of(code, index))
-            kind = _classify_statement(head, info.name)
-            if kind:
-                info.items.append((kind, access, get_line_of(code, index), head))
+            category = _classify_statement(head, info.name)
+            if category:
+                info.items.append((category, access, get_line_of(code, index), head))
             else:
                 info.static_statements.append((get_line_of(code, index), head))
             index = close + 1
@@ -217,9 +217,9 @@ def _parse_class(code: str, start: int, end: int, info: ClassInfo, out_classes: 
             statement_start = index
             continue
         if char == ";":
-            kind = _classify_statement(code[statement_start:index], info.name)
-            if kind:
-                info.items.append((kind, access, get_line_of(code, index), code[statement_start:index]))
+            category = _classify_statement(code[statement_start:index], info.name)
+            if category:
+                info.items.append((category, access, get_line_of(code, index), code[statement_start:index]))
             elif re.match(r"\s*friend\b", code[statement_start:index]):
                 info.has_friend = True
             else:
@@ -325,7 +325,7 @@ def collect_functions(code: str) -> list[FunctionDeclaration]:
     """@p code 의 함수 선언 — 클래스 멤버(정적 포함)와 이름공간 범위의 자유 함수."""
     classes, _ = _collect_members(code)
     list_found = [_parse_function(statement, info.name, line) for info in classes
-                  for line, statement in [*((line, statement) for kind, _, line, statement in info.items if kind == "func"), *info.static_statements]]
+                  for line, statement in [*((line, statement) for category, _, line, statement in info.items if category == "func"), *info.static_statements]]
     return [function for function in list_found if function is not None] + collect_free_functions(code)
 
 
@@ -428,7 +428,7 @@ LETTERS = re.compile(r"[A-Za-z]+")
 NOT_BEFORE_FUNCTION = NOT_NAME - {"const", "constexpr", "static", "inline", "virtual", "explicit", "friend", "auto", "void", "extern"}
 NOT_BEFORE_VARIABLE = NOT_NAME - {"const", "constexpr", "static", "inline", "auto", "mutable", "volatile", "extern"}
 PARAMETER_PREFIXES = ("out", "inout")   # `bOutChanged` · `pOutBuffer` 는 `split_words` 가 `b` · `p` 를 뗀 뒤 여기서 `Out` 을 뗀다
-DECLARATION_KINDS = ("type", "enumerator", "alias", "function", "member", "constant", "variable", "macro", "command", "file", "folder")
+DECLARATION_TYPES = ("type", "enumerator", "alias", "function", "member", "constant", "variable", "macro", "command", "file", "folder")
 
 
 def _classify_variable(name: str) -> str:
@@ -521,12 +521,12 @@ def is_cmake_path(path: str) -> bool:
     return path.endswith((".cmake", "CMakeLists.txt"))
 
 
-def split_lower_words(name: str, kind: str) -> list[str]:
+def split_lower_words(name: str, category: str) -> list[str]:
     """낱말 표의 열쇠 — `split_words` 의 낱말을 숫자에서 다시 가르고(`Vector3D` → vector · d) 소문자로, 숫자만인 마디와 한 글자는 뺀다."""
     words: list[str] = []
-    for word in split_words(name, function=kind == "function"):
+    for word in split_words(name, function=category == "function"):
         words.extend(piece.lower() for piece in LETTERS.findall(word) if len(piece) > 1)
-    while kind != "function" and len(words) > 1 and words[0] in PARAMETER_PREFIXES:   # 출력 인자 머리(`bOutChanged` · `inoutCrumbs`)
+    while category != "function" and len(words) > 1 and words[0] in PARAMETER_PREFIXES:   # 출력 인자 머리(`bOutChanged` · `inoutCrumbs`)
         words = words[1:]
     return words
 
@@ -559,7 +559,7 @@ def list_path_names(path: str) -> list[tuple[str, str]]:
     if path.startswith(CODE_ROOTS):
         return collect_path_names(path)
     if _is_script(path):
-        return [(kind, name) for kind, name in collect_path_names(path, 2 if path.startswith((".claude/", SCRIPT_TEST_ROOT)) else 1) if name != "CMakeLists"]
+        return [(category, name) for category, name in collect_path_names(path, 2 if path.startswith((".claude/", SCRIPT_TEST_ROOT)) else 1) if name != "CMakeLists"]
     return []
 
 
@@ -567,8 +567,8 @@ def iterate_names(project_root: Path, scope: LintScope) -> Iterator[tuple[str, s
     """범위 안의 (종류, 이름, 파일) — 선언과 경로 이름."""
     for path, text in read_texts(project_root, [path for path in scope.list_file if declares_names(path)]):
         code = strip_comments_and_strings(text) if path.endswith(ENGINE_CPP_SUFFIXES) else text
-        for kind, name in list_file_names(path, code):
-            yield kind, name, path
+        for category, name in list_file_names(path, code):
+            yield category, name, path
     for path in scope.list_file:
-        for kind, name in list_path_names(path):
-            yield kind, name, path
+        for category, name in list_path_names(path):
+            yield category, name, path

@@ -9,26 +9,26 @@
  *          (`Extension.js` 가 package.json 의 명령을 같은 이름 메서드에 건다). vscode 를 모릅니다.
  */
 
-const { ValueKind, kGeneralGroup } = require('./CatalogScanner');
+const { ValueType, kGeneralGroup } = require('./CatalogScanner');
 const LaunchArgumentUtil = require('./LaunchArgumentUtil');
 const PickModel = require('./PickModel');
 const RecentValue = require('./RecentValue');
 const ValueSource = require('./ValueSource');
 
-const { EntryKind } = LaunchArgumentUtil;
+const { EntryType } = LaunchArgumentUtil;
 const kDeleteActionLabel = '지우기';
 
 /** @brief 카탈로그에서 항목을 찾습니다. 없으면 null 입니다. */
-function findEntryInternal(pickContext, entryKind, name) {
-    if (entryKind === EntryKind.GlobalVariable)
+function findEntryInternal(pickContext, entryType, name) {
+    if (entryType === EntryType.GlobalVariable)
         return LaunchArgumentUtil.findGlobalVariable(pickContext.catalog, name, pickContext.options.mapCacheValue);
     const argument = pickContext.catalog.listArgument.find((item) => item.name === name && item.group === kGeneralGroup);
     return argument === undefined ? null : argument;
 }
 
 /** @brief 항목의 명령줄 글(`-gv_x` · `-scenario`)입니다. */
-function makeEntryFlagTextInternal(pickContext, entryKind, entry) {
-    const key = entryKind === EntryKind.GlobalVariable ? entry.name : entry.listSpelling[0];
+function makeEntryFlagTextInternal(pickContext, entryType, entry) {
+    const key = entryType === EntryType.GlobalVariable ? entry.name : entry.listSpelling[0];
     return LaunchArgumentUtil.makeFlagText(key, pickContext.options.commandLine);
 }
 
@@ -66,39 +66,39 @@ class LaunchArgumentPicker {
 
     /** @brief `pickEntry` 에서 고른 항목 하나를 고칩니다. */
     async _editPickedEntry(pickContext, picked) {
-        if (picked.entryKind === EntryKind.ExclusiveGroup) {
+        if (picked.entryType === EntryType.ExclusiveGroup) {
             const choice = await this._prompt.pickOne(PickModel.makeExclusiveChoicePickList(pickContext, picked.name), { title: `${picked.text} 고르기`, placeholder: '' });
             if (choice !== undefined)
                 await this._controller.handleMessage({ type: 'setExclusiveChoice', groupId: picked.name, name: choice.name });
             return;
         }
-        const entry = findEntryInternal(pickContext, picked.entryKind, picked.name);
+        const entry = findEntryInternal(pickContext, picked.entryType, picked.name);
         if (entry === null)
             return;
-        if (picked.entryKind === EntryKind.Argument && entry.valueKind === ValueKind.Boolean) {
+        if (picked.entryType === EntryType.Argument && entry.valueType === ValueType.Boolean) {
             await this._controller.handleMessage({ type: 'setArgument', name: entry.name, bEnabled: picked.bEnabled === false });
             return;
         }
-        await this._pickValueOf(pickContext, picked.entryKind, entry);
+        await this._pickValueOf(pickContext, picked.entryType, entry);
     }
 
     /**
      * @brief 항목의 값을 고릅니다 — 값 출처(프로필 `value_sources`)가 있으면 그 파일들에서, 없으면 열거자 · 기본값에서.
      * @details 인자 없이 부르면(명령 팔레트) 값 출처가 있는 항목 가운데 무엇을 고를지 먼저 묻습니다.
-     * @param entryKind `EntryKind` 입니다(웹뷰 행의 "고르기" 단추가 준다).
+     * @param entryType `EntryType` 입니다(웹뷰 행의 "고르기" 단추가 준다).
      * @param name 카탈로그 항목 이름입니다.
      */
-    async pickValue(entryKind, name) {
+    async pickValue(entryType, name) {
         const pickContext = this._controller.getPickContext();
-        const target = typeof entryKind === 'string' && typeof name === 'string' ? { entryKind, name } : await this._askValueSourceTarget(pickContext);
+        const target = typeof entryType === 'string' && typeof name === 'string' ? { entryType, name } : await this._askValueSourceTarget(pickContext);
         if (target === undefined)
             return;
-        const entry = findEntryInternal(pickContext, target.entryKind, target.name);
+        const entry = findEntryInternal(pickContext, target.entryType, target.name);
         if (entry === null) {
             this._prompt.showInformation(`Launch Args: ${target.name} 는 카탈로그에 없습니다.`);
             return;
         }
-        await this._pickValueOf(pickContext, target.entryKind, entry);
+        await this._pickValueOf(pickContext, target.entryType, entry);
     }
 
     /**
@@ -151,16 +151,16 @@ class LaunchArgumentPicker {
             await this._controller.deletePresetByName(presetName);
     }
 
-    /** @brief 값 출처가 있는 항목 가운데 하나를 묻습니다. 하나뿐이면 묻지 않습니다. @return `{ entryKind, name }`, 없거나 취소하면 undefined 입니다. */
+    /** @brief 값 출처가 있는 항목 가운데 하나를 묻습니다. 하나뿐이면 묻지 않습니다. @return `{ entryType, name }`, 없거나 취소하면 undefined 입니다. */
     async _askValueSourceTarget(pickContext) {
         const listTarget = [];
         for (const valueSource of pickContext.profile.listValueSource) {
-            const listNamed = valueSource.listArgument.map((name) => ({ entryKind: EntryKind.Argument, name }))
-                .concat(valueSource.listGlobalVariable.map((name) => ({ entryKind: EntryKind.GlobalVariable, name })));
+            const listNamed = valueSource.listArgument.map((name) => ({ entryType: EntryType.Argument, name }))
+                .concat(valueSource.listGlobalVariable.map((name) => ({ entryType: EntryType.GlobalVariable, name })));
             for (const named of listNamed) {
-                const entry = findEntryInternal(pickContext, named.entryKind, named.name);
+                const entry = findEntryInternal(pickContext, named.entryType, named.name);
                 if (entry !== null)
-                    listTarget.push({ ...named, label: makeEntryFlagTextInternal(pickContext, named.entryKind, entry), description: valueSource.label, detail: entry.description });
+                    listTarget.push({ ...named, label: makeEntryFlagTextInternal(pickContext, named.entryType, entry), description: valueSource.label, detail: entry.description });
             }
         }
         if (listTarget.length === 0) {
@@ -173,11 +173,11 @@ class LaunchArgumentPicker {
     }
 
     /** @brief 항목 하나의 값을 묻고 선택에 넣습니다. */
-    async _pickValueOf(pickContext, entryKind, entry) {
-        const valueSource = ValueSource.findValueSource(pickContext.profile, entryKind, entry.name);
-        const selectionMap = entryKind === EntryKind.GlobalVariable ? pickContext.selection.mapGlobalVariable : pickContext.selection.mapArgument;
+    async _pickValueOf(pickContext, entryType, entry) {
+        const valueSource = ValueSource.findValueSource(pickContext.profile, entryType, entry.name);
+        const selectionMap = entryType === EntryType.GlobalVariable ? pickContext.selection.mapGlobalVariable : pickContext.selection.mapArgument;
         const state = selectionMap.get(entry.name);
-        const flagText = makeEntryFlagTextInternal(pickContext, entryKind, entry);
+        const flagText = makeEntryFlagTextInternal(pickContext, entryType, entry);
         const candidates = valueSource === null ? Promise.resolve([]) : ValueSource.collectValueCandidates(pickContext.workspaceRoot, valueSource);
         const sourceText = valueSource === null || valueSource.label === '' ? '' : `${valueSource.label} — `;
 
@@ -193,7 +193,7 @@ class LaunchArgumentPicker {
             pick = listPicked.length === 0 ? { action: PickModel.PickAction.Disable, value: '' }
                 : { action: PickModel.PickAction.Set, value: ValueSource.joinValueList(valueSource, listPicked.map((item) => item.value)) };
         } else {
-            const listRecentValue = RecentValue.findRecentValues(pickContext.mapRecentValue, entryKind, entry.name);
+            const listRecentValue = RecentValue.findRecentValues(pickContext.mapRecentValue, entryType, entry.name);
             const picked = await this._prompt.pickOne(candidates.then((listCandidate) => PickModel.makeValuePickList(entry, state, listRecentValue, listCandidate)), {
                 title: `${flagText} 값 고르기`,
                 placeholder: `${sourceText}${PickModel.canTypeValue(entry) ? '고르거나, 목록에 없는 값을 적고 Enter' : '고르기'}`,
@@ -204,7 +204,7 @@ class LaunchArgumentPicker {
                 return;
             pick = picked.bTyped === true ? { action: PickModel.PickAction.Set, value: picked.value } : picked;
         }
-        await this._controller.handleMessage(PickModel.makeEntryEdit(entryKind, entry.name, pick));
+        await this._controller.handleMessage(PickModel.makeEntryEdit(entryType, entry.name, pick));
     }
 }
 

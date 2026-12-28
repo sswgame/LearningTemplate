@@ -8,7 +8,7 @@ Scripts/verify/verify_history.py
 여러 묶음 검증을 모아야 보인다 — 언리얼 Gauntlet · Horde 의 테스트 이력, 크로미움 Flakiness Dashboard 와 같은 자리를 저장소 안 sqlite 하나로 둔다.
 흔들림 지수 = 연속 두 실행의 결과가 바뀐 횟수 / (실행 수 - 1). 0 은 늘 같음, 1 은 매번 바뀜.
 
-  py -3 -m Scripts verify-history ingest <보고 폴더…> [--commit <sha>] [--kind verify|manual|rerun] [--since <표지 파일>]   # DB: build/State/TestHistory/history.sqlite
+  py -3 -m Scripts verify-history ingest <보고 폴더…> [--commit <sha>] [--type verify|manual|rerun] [--since <표지 파일>]   # DB: build/State/TestHistory/history.sqlite
   py -3 -m Scripts verify-history flaky                                    # 최근 검증 커밋의 흔들림 — 끝 줄 FLAKY=<수>, 문턱을 넘으면 진다
   py -3 -m Scripts verify-history stage <단계> --commit <sha> --result passed|failed|skipped --seconds <초>   # 묶음 검증 단계 시간
   py -3 -m Scripts verify-history report [--min-runs 3] [--top 30]        # 묶음 검증 실행만, 옛 시나리오 이름은 git 이력으로 지금 이름에, 추세는 통과한 실행의 p95
@@ -24,9 +24,9 @@ Scripts/verify/verify_history.py
 
 묶음 검증(`Scripts/verify/preflight.sh`)이 ctest 마다 보고 폴더를 ingest 하고, ctest 에 격리 표를 `-E` 로 넘긴다.
 
-실행 종류(`runKind`). 보고 폴더(`build/<프리셋>/Bin/Automation`)는 손으로 돌린 실행 · 다시 돌리기 도구(`scenario_bisect.py`)도 함께 쓴다. 예전에는 다음 묶음
+실행 종류(`runType`). 보고 폴더(`build/<프리셋>/Bin/Automation`)는 손으로 돌린 실행 · 다시 돌리기 도구(`scenario_bisect.py`)도 함께 쓴다. 예전에는 다음 묶음
 검증의 ingest 가 그 보고를 그때의 sha 로 넣어, 다른 코드로 돈 실행이 같은 커밋으로 적혔다(흔들림 상한값이 부풀었다). 그래서 ingest 는 `--since <표지 파일>`(단계가 시작할 때
-만드는 `verify.ctest.<이름>.log.start`) 뒤에 시작한 보고에만 `--commit` 과 `--kind` 를 붙이고, 그 앞 보고는 sha 없이 `manual` 로 넣는다. 흔들림 판정(`flaky`)은 `verify` 만 본다.
+만드는 `verify.ctest.<이름>.log.start`) 뒤에 시작한 보고에만 `--commit` 과 `--type` 를 붙이고, 그 앞 보고는 sha 없이 `manual` 로 넣는다. 흔들림 판정(`flaky`)은 `verify` 만 본다.
 실행기에 표지 인자를 주는 길도 있지만 그러면 손 실행도 같은 값을 줄 수 있다 — 시각 표지는 검증 스크립트만 만든다.
 
 흔들림 판정(`flaky`). 최근 검증 커밋 `_flakyCommitWindow` 개에서 같은 (테스트, 백엔드, 커밋)에 통과와 실패가 함께 있는 묶음을 센다. 격리 표에 없는 것의 비율이
@@ -46,7 +46,7 @@ from common.script_command import Command, ScriptContext  # noqa: E402
 from common.run_process import ExitCode  # noqa: E402
 from common.project_constants import PUSHED_BASE  # noqa: E402
 from verify.changed_tests import run_changed  # noqa: E402
-from verify.verify_record import DEFAULT_DATABASE, RUN_KINDS, STAGE_RESULTS, compute_costs, compute_stats, decide_flaky, find_flaky, format_costs, ingest, open_database, read_marker_time, read_quarantine, read_reports, read_scenario_renames, record_stage  # noqa: E402
+from verify.verify_record import DEFAULT_DATABASE, RUN_TYPES, STAGE_RESULTS, compute_costs, compute_stats, decide_flaky, find_flaky, format_costs, ingest, open_database, read_marker_time, read_quarantine, read_reports, read_scenario_renames, record_stage  # noqa: E402
 from common.verify_config import read_verify_number  # noqa: E402
 from verify.verify_record import clear_stage, run_failures, run_pre_push, run_skip, write_failed_tests, write_ok, write_stage  # noqa: E402
 
@@ -59,8 +59,8 @@ class VerifyHistoryCommand(Command):
         ingest_parser = sub.add_parser("ingest")
         ingest_parser.add_argument("roots", nargs="+", type=Path)
         ingest_parser.add_argument("--commit", default="", help="보고를 낸 커밋(비우면 빈 글)")
-        ingest_parser.add_argument("--kind", choices=RUN_KINDS, default="manual", help="실행 종류 — 묶음 검증은 verify, 다시 돌리기 도구는 rerun")
-        ingest_parser.add_argument("--since", type=Path, default=None, help="이 파일의 수정 시각 뒤에 시작한 보고만 --commit · --kind 로(그 앞은 sha 없이 manual)")
+        ingest_parser.add_argument("--type", choices=RUN_TYPES, default="manual", help="실행 종류 — 묶음 검증은 verify, 다시 돌리기 도구는 rerun")
+        ingest_parser.add_argument("--since", type=Path, default=None, help="이 파일의 수정 시각 뒤에 시작한 보고만 --commit · --type 로(그 앞은 sha 없이 manual)")
         sub.add_parser("flaky", help="최근 검증 커밋의 흔들림 — 끝 줄 FLAKY=, 격리 표에 없는 것이 문턱을 넘으면 진다")
         stage_parser = sub.add_parser("stage", help="묶음 검증 단계 시간을 쌓는다(느려지면 경고)")
         stage_parser.add_argument("name")
@@ -115,7 +115,7 @@ class VerifyHistoryCommand(Command):
         if args.command == "ingest":
             list_report = read_reports(args.roots)
             since_unix_ms = int(read_marker_time(args.since) * 1000) if args.since is not None else None
-            added = ingest(connection, list_report, args.commit, args.kind, since_unix_ms)
+            added = ingest(connection, list_report, args.commit, args.type, since_unix_ms)
             print(f"[TestHistory] {added} 보고를 더했다")
             return ExitCode.PASSED
         if args.command == "flaky":

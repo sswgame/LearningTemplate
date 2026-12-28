@@ -25,7 +25,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "Scripts"))
 from common.app_run import read_value  # noqa: E402
 from common.content_layout import GOLDEN_ROOT, LAYOUT  # noqa: E402
 from common.fixture_files import run_fixture_git, write_fixture_file, write_fixture_json  # noqa: E402
-from common.key_tables import ReportKey, ReportKind, make_scenario_report, make_test_report  # noqa: E402
+from common.key_tables import ReportKey, ReportType, make_scenario_report, make_test_report  # noqa: E402
 from common.project_constants import DIR_AUTOMATION  # noqa: E402
 from common.run_process import ExitCode, ProcessResult  # noqa: E402
 from verify import changed_tests, scenario_bisect  # noqa: E402
@@ -141,7 +141,7 @@ class ItemInputsTest(unittest.TestCase):
         listed = read_value(command, "scenario")
         if listed is None:
             self.launched.append("UnitTests")
-            write_fixture_json(Path(read_value(command, "test-report") or ""), make_test_report(ReportKind.UnitTest, {ReportKey.runCount: 1}, []))
+            write_fixture_json(Path(read_value(command, "test-report") or ""), make_test_report(ReportType.UnitTest, {ReportKey.runCount: 1}, []))
             return ProcessResult(return_code=0)
         if self.interrupt_before in listed.split(","):
             raise InterruptedRunError
@@ -401,7 +401,7 @@ class ItemInputsTest(unittest.TestCase):
     def read_history(self) -> set[tuple[str, str, str]]:
         """이력에 쌓인 (이름, 실행 종류, 커밋)."""
         with contextlib.closing(open_database(self.root / DEFAULT_DATABASE)) as connection:
-            return set(connection.execute("SELECT name, runKind, commitSha FROM run"))
+            return set(connection.execute("SELECT name, runType, commitSha FROM run"))
 
     def test_runs_enter_the_history_as_verify_and_determinism_as_rerun(self) -> None:
         """묶음의 보고는 이 커밋의 `verify` 로 쌓여 흔들림 판정의 묶음 수에 든다. 결정성 실행은 같은 시나리오를 되풀이한 것이라 `rerun` 이고 판정에 들지 않는다."""

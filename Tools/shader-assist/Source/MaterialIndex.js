@@ -18,15 +18,15 @@ class MaterialIndex {
         this._listMaterial = listMaterial;
         this._listProblem = [];
         /** @brief 이름의 종류 → 이름 → 그 이름을 선언한 줄들입니다. */
-        this._mapKind = new Map();
+        this._mapType = new Map();
         for (const material of listMaterial) {
             const listLayer = this._collectLayers(material.path, mapRoot, findBasePath);
             if (listLayer === null)
                 continue;
             for (const entry of computeDefines(resolveMaterial(listLayer, this._listProblem), listLayer)) {
-                if (!this._mapKind.has(entry.kind))
-                    this._mapKind.set(entry.kind, new Map());
-                const mapName = this._mapKind.get(entry.kind);
+                if (!this._mapType.has(entry.type))
+                    this._mapType.set(entry.type, new Map());
+                const mapName = this._mapType.get(entry.type);
                 if (!mapName.has(entry.name))
                     mapName.set(entry.name, []);
                 mapName.get(entry.name).push({ ...entry, material, bDirect: entry.source !== null && entry.source.path === material.path });
@@ -79,17 +79,17 @@ class MaterialIndex {
         return Array.from(new Set(this._listProblem));
     }
 
-    /** @brief 머티리얼이 켜거나 선언한 이름 `[{ kind, name }]` 입니다. */
+    /** @brief 머티리얼이 켜거나 선언한 이름 `[{ type, name }]` 입니다. */
     getNames() {
-        return Array.from(this._mapKind).flatMap(([kind, mapName]) => Array.from(mapName.keys(), (name) => ({ kind, name })));
+        return Array.from(this._mapType).flatMap(([type, mapName]) => Array.from(mapName.keys(), (name) => ({ type, name })));
     }
 
     /**
      * @brief 이름을 선언한 머티리얼들입니다(켠 것 먼저, id 순).
      * @return `[{ material, define, bOn, bRuntime, bDirect, field, source, … }]` — `computeDefines` 의 줄에 머티리얼과 직접 적었는지(`bDirect`)를 더한 것입니다.
      */
-    find(kind, name) {
-        const listEntry = (this._mapKind.get(kind) || new Map()).get(name) || [];
+    find(type, name) {
+        const listEntry = (this._mapType.get(type) || new Map()).get(name) || [];
         return [...listEntry.filter(({ bOn }) => bOn), ...listEntry.filter(({ bOn }) => !bOn)];
     }
 

@@ -85,7 +85,7 @@
       "inherits": "Linux-Debug",
       "cacheVariables": {
         "SW_ENABLE_SANITIZER": "ON",
-        "SW_SANITIZER_KIND": "address"
+        "SW_SANITIZER_TYPE": "address"
       }
     },
     {
@@ -104,7 +104,7 @@
       "inherits": "Linux-Debug",
       "cacheVariables": {
         "SW_ENABLE_SANITIZER": "ON",
-        "SW_SANITIZER_KIND": "thread",
+        "SW_SANITIZER_TYPE": "thread",
         "VCPKG_TARGET_TRIPLET": "x64-linux-tsan"
       }
     },
@@ -165,7 +165,7 @@
       "cacheVariables": {
         "SW_BUILD_UNUSED_KITS": "OFF",
         "SW_ENABLE_SANITIZER": "ON",
-        "SW_SANITIZER_KIND": "address"
+        "SW_SANITIZER_TYPE": "address"
       }
     },
     {

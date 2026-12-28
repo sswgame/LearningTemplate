@@ -31,7 +31,7 @@ class ScriptedPrompt {
     constructor() {
         /** @brief 남은 답입니다. */
         this._listAnswer = [];
-        /** @brief 지금까지 뜬 창입니다: `[{ kind, title, listLabel }]`. */
+        /** @brief 지금까지 뜬 창입니다: `[{ type, title, listLabel }]`. */
         this.listAsked = [];
         /** @brief 지금까지 뜬 알림입니다. */
         this.listInformation = [];
@@ -41,10 +41,10 @@ class ScriptedPrompt {
         this._listAnswer.push(answer);
     }
 
-    async _answer(kind, listItem, params) {
+    async _answer(type, listItem, params) {
         const listResolved = await listItem;
-        this.listAsked.push({ kind, title: params.title, listLabel: listResolved.map((item) => item.label) });
-        assert.ok(this._listAnswer.length > 0, `unexpected ${kind} prompt: ${params.title}`);
+        this.listAsked.push({ type, title: params.title, listLabel: listResolved.map((item) => item.label) });
+        assert.ok(this._listAnswer.length > 0, `unexpected ${type} prompt: ${params.title}`);
         return this._listAnswer.shift()(listResolved, params);
     }
 
@@ -269,7 +269,7 @@ async function runChecks() {
     prompt.queue(() => true);
     await picker.deletePreset();
     assert.deepEqual(controller.getPresetList().map((preset) => preset.name), ['wide', 'vulkan wide']);
-    assert.equal(prompt.listAsked[prompt.listAsked.length - 1].kind, 'confirm', 'deleting asks first');
+    assert.equal(prompt.listAsked[prompt.listAsked.length - 1].type, 'confirm', 'deleting asks first');
 
     // 9) 진짜 묻는 창(QuickPickPrompt): 뜨고, 받아들이면 그 원소를 돌려주고, 닫으면 undefined 다
     const realPrompt = new QuickPickPrompt();

@@ -19,7 +19,7 @@ from common.config_file import require_config, require_value
 from common.cpp_text import get_line_of, strip_code
 from common.git import run_git
 from common.include_graph import QUOTED_INCLUDE
-from common.layer_rules import (EDITOR_ROOT_LAYER, GRID_FILE, LayerGrid, MODULE_KINDS, TARGET_FOLDER_FILE, TARGET_LAYERS_FILE, collect_header_owners, extract_includes,
+from common.layer_rules import (EDITOR_ROOT_LAYER, GRID_FILE, LayerGrid, MODULE_TYPES, TARGET_FOLDER_FILE, TARGET_LAYERS_FILE, collect_header_owners, extract_includes,
                                 extract_manifest, find_layer_key, find_runtime_dev_roots, find_target_problems, get_layer_table_path, make_grid, make_manifest,
                                 read_layer_boundary_rules, read_layer_table, read_target_rules)
 from common.module_manifest import MANIFEST_SUFFIX, ModuleManifest, add_game_kit_dependencies
@@ -176,7 +176,7 @@ class TargetIncludePart(RulePart):
 
         def find_problems() -> list[str]:
             list_module = add_game_kit_dependencies([make_manifest(path, *fact) for path, fact in expand_facts(manifests.summary).items()])
-            layers = read_layer_boundary_rules(self.root, list_path, [module.folder for module in list_module if module.kind == "EditorExtension"])
+            layers = read_layer_boundary_rules(self.root, list_path, [module.folder for module in list_module if module.category == "EditorExtension"])
             return find_target_problems(expand_facts(includes.summary), read_target_rules(self.root, list_file, list_module), layers)
 
         # include 글 · 매니페스트 · 파일 목록 · 표(규칙의 판)가 그대로면 그래프를 다시 걷지 않는다. 본문만 고친 커밋이 이 갈래에 약 3 초를 썼다.
@@ -334,7 +334,7 @@ class LayerGridPart(RulePart):
         return list_problem + list_uncovered + (baseline.list_missing(set(scope.list_file)) if scope.whole_repo else [])
 
     def self_check(self) -> None:
-        table = {"heights": ["Core", "Engine", "Game"], "kinds": ["Runtime", "Dev", "Editor"],
+        table = {"heights": ["Core", "Engine", "Game"], "types": ["Runtime", "Dev", "Editor"],
                  "cell": {"Core": ["Core", "Runtime"], "Core/Up.h": ["Engine", "Runtime"], "Engine": ["Engine", "Runtime"], "Dev/Engine": ["Engine", "Dev"],
                           "Editor": ["Engine", "Editor"], "Kits": ["Game", "Runtime"], "Engine/World/Scene": ["Engine", "Runtime"]}}
         dev_folders = {"_devFolderAllowed": {"Source/Kits/": "", "Source/Engine/World/Scene/Dev/": ""}, "_editorFolderAllowed": {"Source/Kits/": ""},
@@ -406,9 +406,9 @@ def find_includes(text: str) -> list[list]:
 
 def find_dependency_problems(map_include: Mapping[str, Sequence[Sequence]], list_module: list[ModuleManifest]) -> list[str]:
     """@p map_include(경로 → `[줄, include]`)에서 모듈 밖 헤더를 `_dependencies` 에 적지 않고 include 한 줄. 전이 의존은 인정하지 않는다(머리 글)."""
-    map_folder_of_name = {module.name: module.folder for module in list_module if module.kind != "Game"}
+    map_folder_of_name = {module.name: module.folder for module in list_module if module.category != "Game"}
     map_visible = {module.folder: {module.folder, *(map_folder_of_name[name] for name in module.list_dependency if name in map_folder_of_name)}
-                   for module in list_module if module.kind in MODULE_KINDS}
+                   for module in list_module if module.category in MODULE_TYPES}
     map_name = {module.folder: module.name for module in list_module}
     list_header = sorted({path[len(SOURCE_ROOT):] for path in map_include} | {include for list_row in map_include.values() for _, include in list_row})
     map_owner = collect_header_owners(list_header, list_module)
@@ -470,7 +470,7 @@ class ModuleDependencyRule(LintRule):
 #     py -3 -m Scripts lint header-include-limits [--self-check | --ratchet]
 # ------------------------------------------------------------------------------
 _PCH_HEADERS = ("Engine/pch.h", "Core/pch.h")
-KIND = "non-pch"
+TYPE = "non-pch"
 _BRACKET_NAME = re.compile(r"\(([A-Za-z_]\w*(?:\.h)?)\)")
 GROWN_ADVICE = "전방 선언(`ObjectFwd.h` · `ReflectionFwd.h`) · `.inl` · .cpp 로 옮긴다"
 
@@ -492,7 +492,7 @@ def _measure_non_pch(edges: dict[str, list[str]], list_path: Iterable[str]) -> d
         header = path[len(SOURCE_ROOT):]
         if path.startswith(SOURCE_ROOT) and header in edges:
             count = len(compute_closure(edges, header) - pch_closure)
-            result[path] = {KIND: count} if count else {}
+            result[path] = {TYPE: count} if count else {}
     return result
 
 
@@ -502,7 +502,7 @@ def _find_raised(head: Baseline | None, now: Baseline) -> list[str]:
         return []
     list_problem = []
     for path in sorted(head.files.keys() & now.files.keys()):
-        old, new = head.files[path].get(KIND, 0), now.files[path].get(KIND, 0)
+        old, new = head.files[path].get(TYPE, 0), now.files[path].get(TYPE, 0)
         if new > old:
             list_problem.append(f"{now.path}: `{path}` 상한 {old} -> {new} — 상한은 올리지 않는다. 표가 아니라 헤더 구조를 고친다({GROWN_ADVICE})")
     return list_problem
@@ -519,7 +519,7 @@ def _find_problems(actual: Mapping[str, Mapping[str, int]], baseline: Baseline) 
     list_problem = [f"{baseline.path}: `{path}` 의 `_reason` 이 비었다 — 그 헤더를 다이어트한 까닭을 적는다"
                     for path in sorted(baseline.files) if not baseline.reasons.get(path, "").strip()]
     list_problem += baseline.list_missing(set(actual))
-    return list_problem + baseline.compare(actual, [path for path in baseline.files if path in actual], {}, (KIND,), lambda _: GROWN_ADVICE, HeaderIncludeLimitsRule.id)
+    return list_problem + baseline.compare(actual, [path for path in baseline.files if path in actual], {}, (TYPE,), lambda _: GROWN_ADVICE, HeaderIncludeLimitsRule.id)
 
 
 def _drop_missing_parts(reason: str, set_existing: set[str]) -> str:
@@ -572,14 +572,14 @@ class HeaderIncludeLimitsRule(LintRule):
         baseline.update(self.root, _measure_non_pch(read_edges(self.root), baseline.files), None)
 
     def self_check(self) -> None:
-        baseline = Baseline("T.json", {"_comment": "테스트", "_files": {"Source/A.h": {KIND: 3, "_reason": "까닭"}, "Source/Z.h": {"_reason": "상한 0"}}})
-        assert _find_problems({"Source/A.h": {KIND: 3}, "Source/Z.h": {}}, baseline) == [], "상한과 같으면 통과해야 한다"
-        assert "늘었다" in _find_problems({"Source/A.h": {KIND: 4}, "Source/Z.h": {}}, baseline)[0], "상한보다 늘면 져야 한다"
-        assert "늘었다" in _find_problems({"Source/A.h": {KIND: 3}, "Source/Z.h": {KIND: 1}}, baseline)[0], "상한 0 인 헤더도 늘면 져야 한다"
-        assert "--ratchet" in _find_problems({"Source/A.h": {KIND: 2}, "Source/Z.h": {}}, baseline)[0], "줄면 기준선을 낮추게 해야 한다(래칫)"
+        baseline = Baseline("T.json", {"_comment": "테스트", "_files": {"Source/A.h": {TYPE: 3, "_reason": "까닭"}, "Source/Z.h": {"_reason": "상한 0"}}})
+        assert _find_problems({"Source/A.h": {TYPE: 3}, "Source/Z.h": {}}, baseline) == [], "상한과 같으면 통과해야 한다"
+        assert "늘었다" in _find_problems({"Source/A.h": {TYPE: 4}, "Source/Z.h": {}}, baseline)[0], "상한보다 늘면 져야 한다"
+        assert "늘었다" in _find_problems({"Source/A.h": {TYPE: 3}, "Source/Z.h": {TYPE: 1}}, baseline)[0], "상한 0 인 헤더도 늘면 져야 한다"
+        assert "--ratchet" in _find_problems({"Source/A.h": {TYPE: 2}, "Source/Z.h": {}}, baseline)[0], "줄면 기준선을 낮추게 해야 한다(래칫)"
         assert "없는 파일" in _find_problems({"Source/Z.h": {}}, baseline)[0], "없는 헤더의 줄은 낡은 줄이다"
-        assert "비었다" in _find_problems({"Source/A.h": {KIND: 3}, "Source/Z.h": {}}, Baseline("T.json", {"_comment": "테스트", "_files": {"Source/A.h": {KIND: 3}, "Source/Z.h": {"_reason": "r"}}}))[0], "까닭 없는 줄은 진다"
-        raised = Baseline("T.json", {"_comment": "테스트", "_files": {"Source/A.h": {KIND: 4, "_reason": "r"}}})
+        assert "비었다" in _find_problems({"Source/A.h": {TYPE: 3}, "Source/Z.h": {}}, Baseline("T.json", {"_comment": "테스트", "_files": {"Source/A.h": {TYPE: 3}, "Source/Z.h": {"_reason": "r"}}}))[0], "까닭 없는 줄은 진다"
+        raised = Baseline("T.json", {"_comment": "테스트", "_files": {"Source/A.h": {TYPE: 4, "_reason": "r"}}})
         assert "올리지 않는다" in _find_raised(baseline, raised)[0], "기준선의 상한을 올리면 져야 한다"
         assert _find_raised(raised, baseline) == [], "낮추기 · 새 줄은 받는다"
         assert _drop_missing_parts("가(A.h)를 뺐고, 나(IGone)는 선언만 쓴다", {"A.h"}) == "가(A.h)를 뺐고 쓴다", "없는 이름의 마디를 빼고 서술어를 남긴다"

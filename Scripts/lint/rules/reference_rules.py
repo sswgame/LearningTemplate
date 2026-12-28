@@ -138,9 +138,9 @@ class IdentityPart(RulePart):
         assert listed.contains("common/materials/a/mi_eyes.material") and listed.contains("common/materials/a")
         assert not listed.contains("common/materials/a/typo.material") and not listed.contains("common/models/a/a.skeleton.xml")
         list_issue, _ = collect_issues({glb: "", glb + ".meta": make_meta_text(glb, sample, outputs=((".mesh", sample),))}, rules)
-        assert [issue.kind for issue in list_issue] == ["duplicate"], list_issue   # 표의 줄도 정체성이다 — 원본 GUID 와 겹치면 결함
+        assert [issue.category for issue in list_issue] == ["duplicate"], list_issue   # 표의 줄도 정체성이다 — 원본 GUID 와 겹치면 결함
         list_issue, _ = collect_issues({"a/w.ogg": "", "a/w.ogg.meta": make_meta_text("a/w.ogg", sample, outputs=((".mesh", other),))}, rules)
-        assert [issue.kind for issue in list_issue] == ["invalid-meta"], list_issue   # 임포트하지 않는 자리의 원본에 산출물 표
+        assert [issue.category for issue in list_issue] == ["invalid-meta"], list_issue   # 임포트하지 않는 자리의 원본에 산출물 표
         table = add_identity_redirect('<Redirects>\n</Redirects>\n', sample, other)
         assert table == f'<Redirects>\n\t<IdentityRedirect from="{sample}" to="{other}" />\n</Redirects>\n', table
         assert add_identity_redirect(table, sample, "0" * 31 + "1").count("IdentityRedirect") == 1   # 같은 옛 GUID 의 줄은 바꾼다
@@ -150,15 +150,15 @@ class IdentityPart(RulePart):
         # 곁 .meta 없는 콘텐츠 파일은 원본 서술이 있으면 산출물이고(표에 없으면 원본 GUID + 이름), 없으면 .meta 가 빠진 결함이다. 곁 .meta 가 있으면 손 에셋이다
         outputs, map_output = collect_issues({glb: "", glb + ".meta": make_meta_text(glb, sample), "common/models/a/a.prefab.xml": "", "common/models/b/b.prefab.xml": "",
                                               "common/models/a/a.mirrortable.xml": "", "common/models/a/a.mirrortable.xml.meta": make_meta_text("a.mirrortable.xml", other)}, rules)
-        assert [(issue.kind, issue.asset_id) for issue in outputs] == [("missing-meta", "common/models/b/b.prefab.xml")], outputs
+        assert [(issue.category, issue.asset_id) for issue in outputs] == [("missing-meta", "common/models/b/b.prefab.xml")], outputs
         assert map_output == {sample: glb, make_output_guid(sample, "/a.prefab.xml"): "common/models/a/a.prefab.xml", other: "common/models/a/a.mirrortable.xml"}, map_output
-        assert [(issue.kind, issue.asset_id) for issue in list_issue] == [("orphan-meta", "a/w.ogg.meta"), ("duplicate", "a/y.prefab.xml"), ("missing-meta", "a/z.ogg")], list_issue
+        assert [(issue.category, issue.asset_id) for issue in list_issue] == [("orphan-meta", "a/w.ogg.meta"), ("duplicate", "a/y.prefab.xml"), ("missing-meta", "a/z.ogg")], list_issue
         list_issue, map_guid = collect_issues({"a/horse.glb.meta": stored}, rules)   # 원본이 저장소 밖에 있다 — 짝 잃은 서술이 아니다
         assert not list_issue and map_guid == {sample: "a/horse.glb"}, list_issue
         list_issue, _ = collect_issues({"a/horse.glb.meta": stored, "a/horse.glb": ""}, rules)   # 곁에도 있으면 어느 쪽이 원본인지 둘이다
-        assert [issue.kind for issue in list_issue] == ["invalid-meta"], list_issue
+        assert [issue.category for issue in list_issue] == ["invalid-meta"], list_issue
         list_issue, _ = collect_issues({"a/B/hit.ogg": "", "a/B/hit.ogg.meta": make_meta_text("a/B/hit.ogg", sample), "a/b/retargeted/Q.animclip": ""}, rules)   # 건너뛰는 파일도 이름 규칙은 본다
-        assert [(issue.kind, issue.asset_id) for issue in list_issue] == [("uppercase-name", "a/B/hit.ogg"), ("uppercase-name", "a/B/hit.ogg.meta"), ("uppercase-name", "a/b/retargeted/Q.animclip")], list_issue
+        assert [(issue.category, issue.asset_id) for issue in list_issue] == [("uppercase-name", "a/B/hit.ogg"), ("uppercase-name", "a/B/hit.ogg.meta"), ("uppercase-name", "a/b/retargeted/Q.animclip")], list_issue
 
 
 SCENARIO_STEP = re.compile(r"<!--.*?-->|<(\w+)\b([^>]*)>", re.DOTALL)
@@ -302,9 +302,9 @@ def _find_placement_problem(path: str, table: Mapping[str, Any], list_layout: tu
     parts = found[0].split_asset_id(found[1]) if found is not None else None
     if parts is None:
         list_domain_folder = dict.fromkeys(domain.folder for layout in list_layout for domain in layout.domains)
-        return (f"{path}: 콘텐츠 자리가 아니다 — {CONTENT_FOLDER}/<도메인>/ 의 첫 층은 {' · '.join(kind.folder for kind in LAYOUT.kinds)} 뿐이다"
+        return (f"{path}: 콘텐츠 자리가 아니다 — {CONTENT_FOLDER}/<도메인>/ 의 첫 층은 {' · '.join(category.folder for category in LAYOUT.categories)} 뿐이다"
                 f"(도메인 폴더 {' · '.join(list_domain_folder)}, DLC 는 <게임 폴더>/{LAYOUT.dlc_folder}/<이름>)")
-    is_raw = parts.kind == SOURCE   # 원본 폴더에는 임포트 종류 폴더(`_rawFolders`)만 둔다
+    is_raw = parts.category == SOURCE   # 원본 폴더에는 임포트 종류 폴더(`_rawFolders`)만 둔다
     rest = parts.relative.split("/")
     if len(rest) < 2:
         return None   # 도메인 뿌리 파일(credits.md · *.pack.xml)은 형식 폴더 밖이다
@@ -313,7 +313,7 @@ def _find_placement_problem(path: str, table: Mapping[str, Any], list_layout: tu
     folder = rest[0]
     if folder not in set_folder:
         return f"{path}: '{folder}' 는 형식 폴더가 아니다 — {parts.domain} 의 첫 층은 {CONTENT_FOLDERS_FILE} 의 형식 폴더다"
-    if folder == AUTOMATION_FOLDER and parts.kind != DEVELOPMENT:
+    if folder == AUTOMATION_FOLDER and parts.category != DEVELOPMENT:
         return f"{path}: 시나리오와 테스트 자료는 개발 전용 폴더 {LAYOUT.development_domain}/<도메인>/{AUTOMATION_FOLDER}/ 에 둔다 — 배포 콘텐츠에 섞지 않는다"
     if is_raw or folder in table["_exemptFolders"]:
         return None
@@ -361,8 +361,8 @@ class PlacementPart(RulePart):
         map_old = read_staged_renames(self.root, scope) if list_path else {}
         list_change = baseline.find_changes({path: {PLACEMENT: 1} for path in map_problem}, list_path, map_old, (PLACEMENT,))
         # 기준선 밖의 새 자리는 자리 문제를, 옮겨서 규칙 안에 든 옛 자리는 기준선 낮추기를 낸다.
-        list_problem = [map_problem[path] if count > limit else Baseline.describe_lowered(path, kind, limit, count, self.id)
-                        for path, kind, limit, count in list_change]
+        list_problem = [map_problem[path] if count > limit else Baseline.describe_lowered(path, category, limit, count, self.id)
+                        for path, category, limit, count in list_change]
         if scope.whole_repo or scope.touches((CONTENT_FOLDERS_FILE,)):
             list_problem += _find_default_row_problems(read_table(self.root, CONTENT_FOLDERS_FILE))
         if scope.whole_repo:
@@ -471,11 +471,11 @@ GUID_TOKEN = re.compile(r"(?<![0-9a-fA-F])[0-9a-f]{32}(?![0-9a-fA-F])")
 
 def _find_layer_problem(source: AssetIDParts, target: AssetIDParts, table: Mapping[str, Any]) -> str | None:
     """도메인 @p source 의 파일이 도메인 @p target 의 에셋을 가리켜도 되는지(안 되면 까닭). 방향은 @p table(`_layerReferences`)이 도메인마다 적는다."""
-    if target.kind == SOURCE:
+    if target.category == SOURCE:
         return None
-    if source.kind == AUTHORED and target.kind == DEVELOPMENT:
+    if source.category == AUTHORED and target.category == DEVELOPMENT:
         return f"{source.domain} 은 개발 전용 {target.domain} 을 가리키지 않는다 — 배포 콘텐츠에 없다"
-    list_lower = table["_development" if source.kind == DEVELOPMENT else "_authored"][source.layer.split("/", 1)[0]]
+    list_lower = table["_development" if source.category == DEVELOPMENT else "_authored"][source.layer.split("/", 1)[0]]
     if target.layer == source.layer or target.layer.split("/", 1)[0] in list_lower:
         return None
     return f"{source.domain} 은 {target.domain} 을 가리키지 않는다(자기와 {' · '.join(list_lower) or '없음'} 만) — 가리키는 쪽을 높은 도메인으로 옮기거나 가리키는 것을 {source.domain} 로 옮긴다"
@@ -634,7 +634,7 @@ def _list_map_tokens(path: str, text: str, list_layout: tuple[ContentLayout, ...
         return re.findall(r'<Minigame\b[^>]*\smap="guid:([0-9a-f]{32})"', re.sub(r"<!--.*?-->", "", text, flags=re.S))
     found = find_layout_of(path, list_layout)
     parts = found[0].split_asset_id(found[1]) if found is not None else None
-    if found is None or parts is None or parts.kind != AUTHORED or not _is_game_layer(parts, found[0]) or (meta := parse_meta(text)) is None:
+    if found is None or parts is None or parts.category != AUTHORED or not _is_game_layer(parts, found[0]) or (meta := parse_meta(text)) is None:
         return []   # 깨진 .meta 는 정체성 검사가 알린다
     rest = parts.relative.split("/")
     return [f"{meta[0]} {found[0].game.folder} {rest[1]}"] if rest[0] == MAP_FOLDER and len(rest) > 2 else []
@@ -678,13 +678,13 @@ def _find_structure_problems(set_index: AbstractSet[str], set_minigame_folder: A
             list_reason.append(f"'{name}' 는 `<배포처>/<팩>` 두 단으로 나눈다")
         if folder in layout["_packFolders"] and parts.domain == "common" and len(list_middle) < 2:
             list_reason.append(f"{folder}/ 아래는 `<배포처>/<팩>/` 두 단이다")
-        if parts.kind == AUTHORED and (name := next((name for name in list_middle if name in layout["_testFolders"]), None)) is not None:
+        if parts.category == AUTHORED and (name := next((name for name in list_middle if name in layout["_testFolders"]), None)) is not None:
             list_reason.append(f"배포 도메인에 시험 자료 폴더 '{name}' 를 두지 않는다 — {LAYOUT.development_domain}/<도메인>/ 으로 옮긴다")
-        is_shipped_root = parts.kind == AUTHORED or (parts.kind == SOURCE and not parts.is_development)   # 개발 전용과 그 원본은 주제 · 기능 폴더를 쓴다
+        is_shipped_root = parts.category == AUTHORED or (parts.category == SOURCE and not parts.is_development)   # 개발 전용과 그 원본은 주제 · 기능 폴더를 쓴다
         if is_shipped_root and _is_game_layer(parts, game_layout) and list_middle and list_middle[0] not in set_bundle and list_middle[0] != parts.layer.partition("/")[2]:
             list_reason.append(f"'{list_middle[0]}' 는 미니게임 묶음(*.minigames.xml 의 맵이 든 maps/ 폴더)이 아니다 — 여럿이 쓰는 묶음이면 {CONTENT_FOLDERS_FILE} 의 _layout._gameFolders 에 적는다"
                                "(DLC 는 자기 이름의 폴더도 쓴다)")
-        if parts.kind == DEVELOPMENT and folder == MAP_FOLDER and (len(list_middle) != 1 or list_middle[0] not in layout["_topics"]):
+        if parts.category == DEVELOPMENT and folder == MAP_FOLDER and (len(list_middle) != 1 or list_middle[0] not in layout["_topics"]):
             list_reason.append(f"개발 전용 맵은 `maps/<주제>/` 바로 아래에 둔다(주제: {' · '.join(layout['_topics'])})")
         if folder == AUTOMATION_FOLDER and path.endswith(".scenario.xml"):
             group = list_middle[0] if list_middle else ""
@@ -711,23 +711,23 @@ class PackManifestPart(RulePart):
         if not scope.whole_repo:
             return list_problem   # shortcut: GUID 를 파일로 풀려면 저장소 전체 지도가 필요해 커밋 훅에서는 차례만 본다. 묶음 검증의 `lint --all` 이 본다.
         map_guid = {guid: asset_id for list_row in open_index_guid_rows(self.root, load_rules(self.root)).map_fact.values() for guid, asset_id in list_row}
-        return list_problem + [problem for path, fact in found.items() for problem in _find_kind_problems(path, fact["rows"], map_guid)]
+        return list_problem + [problem for path, fact in found.items() for problem in _find_type_problems(path, fact["rows"], map_guid)]
 
     def self_check(self) -> None:
         text = '<ContentPack>\n  <Depends pack="b"/>\n  <Data type="z" owner="a" asset="1"/>\n  <Data type="b" owner="a" asset="2"/>\n  <Data type="y" asset="3"/>\n</ContentPack>\n'
         assert sort_data_lines(text) == '<ContentPack>\n  <Depends pack="b"/>\n  <Data type="y" asset="3"/>\n  <Data type="b" owner="a" asset="2"/>\n  <Data type="z" owner="a" asset="1"/>\n</ContentPack>\n'
         map_guid = {"1": "game/definitions/a/a.monsters.xml", "2": "game/definitions/flags.xml"}
-        assert _find_kind_problems("p", [("monsters", "1"), ("flags", "2"), ("appearance", "")], map_guid) == []
-        assert len(_find_kind_problems("p", [("MonsterCatalog", "1")], map_guid)) == 1
+        assert _find_type_problems("p", [("monsters", "1"), ("flags", "2"), ("appearance", "")], map_guid) == []
+        assert len(_find_type_problems("p", [("MonsterCatalog", "1")], map_guid)) == 1
 
 
-def _find_kind_problems(path: str, list_row: Iterable[tuple[str, str]], map_guid: Mapping[str, str]) -> list[str]:
+def _find_type_problems(path: str, list_row: Iterable[tuple[str, str]], map_guid: Mapping[str, str]) -> list[str]:
     """`type` 는 가리키는 파일의 접미사(`a.monsters.xml` → `monsters`)다. 폴더 줄 · 끊어진 GUID 는 다른 검사가 본다."""
     list_problem = []
-    for kind, guid in list_row:
+    for category, guid in list_row:
         name = map_guid.get(guid, "").rsplit("/", 1)[-1]
-        if name and kind != name.split(".")[-2]:
-            list_problem.append(f"{path}: type '{kind}' 가 파일 접미사 '{name.split('.')[-2]}'({name})와 다르다 — 종류 이름은 접미사 하나로 쓴다(코드의 kDataType 도 함께)")
+        if name and category != name.split(".")[-2]:
+            list_problem.append(f"{path}: type '{category}' 가 파일 접미사 '{name.split('.')[-2]}'({name})와 다르다 — 종류 이름은 접미사 하나로 쓴다(코드의 kDataType 도 함께)")
     return list_problem
 
 
@@ -1016,10 +1016,10 @@ def _extract_facts(bucket: str, path: str, text: str) -> dict[str, list[str]]:
             facts["component"] = [match.group(1) for match in CLASS_PATTERN.finditer(text)
                                   if any("REFLECT(" in line for line in text[:match.start()].splitlines()[-REFLECT_LOOK_BACK_LINES:])]
         if not (path.endswith("AutomationWatchRegistration.h") or path.endswith("AutomationComponentWatch.h")):   # 매크로 정의 자체
-            facts["watch"] = [registration.name for registration in list_registration if registration.kind == DEV_WATCH] + find_reflected_dev_entries(text, "Watch")
-            facts["command"] = [registration.name for registration in list_registration if registration.kind == DEV_COMMAND] + find_reflected_dev_entries(text, "DevCommand")
-            facts["step"] = [registration.name for registration in list_registration if registration.kind == DEV_STEP]
-            facts["hud"] = [registration.name for registration in list_registration if registration.kind == DEV_HUD]
+            facts["watch"] = [registration.name for registration in list_registration if registration.category == DEV_WATCH] + find_reflected_dev_entries(text, "Watch")
+            facts["command"] = [registration.name for registration in list_registration if registration.category == DEV_COMMAND] + find_reflected_dev_entries(text, "DevCommand")
+            facts["step"] = [registration.name for registration in list_registration if registration.category == DEV_STEP]
+            facts["hud"] = [registration.name for registration in list_registration if registration.category == DEV_HUD]
         facts["componentReference"] = ADD_COMPONENT_PATTERN.findall(text) + BASE_PATTERN.findall(text)
         facts["lostRunner"] = [match.group(1) for match in COMMAND_RUNNER_PATTERN.finditer(text) if len(re.findall(rf"\b{match.group(1)}\b", text)) < 2]
         facts["logID"] = sorted({body for match in CPP_TOKEN.finditer(EXPECT_LOG_PATTERN.sub("", text))

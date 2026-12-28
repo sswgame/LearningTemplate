@@ -9,12 +9,12 @@ const symbol = (name: string, kind: number, from: number, to: number, children: 
     selectionRange: { start: { line: from, character: 8 }, end: { line: from, character: 8 + name.length } },
 });
 
-// namespace geo { struct Box { Box(); int area(); int _width; enum Kind {}; }; int pick() {...} }
+// namespace geo { struct Box { Box(); int area(); int _width; enum Type {}; }; int pick() {...} }
 const SYMBOLS = [
     symbol('geo', SymbolKind.Namespace, 0, 30, [
         symbol('Box', SymbolKind.Struct, 2, 10, [
             symbol('Box', SymbolKind.Constructor, 4, 4), symbol('area', SymbolKind.Method, 5, 5), symbol('_width', SymbolKind.Field, 6, 6),
-            symbol('Kind', SymbolKind.Enum, 7, 8),
+            symbol('Type', SymbolKind.Enum, 7, 8),
         ]),
         symbol('pick', SymbolKind.Function, 12, 20),
     ]),

@@ -15,7 +15,7 @@ from typing import Mapping
 from common.project_constants import DEV_FOLDERS_FILE, ENGINE_CPP_SUFFIXES
 from common.project_paths import CODE_ROOTS, SKIP_THIRD_PARTY, SOURCE_ROOT, is_test_path
 from common.repo_index import LintScope, read_staged_renames
-from generators.config_headers import is_dev_kind_path, load_tables
+from generators.config_headers import is_dev_type_path, load_tables
 from lint.lint_rule import Baseline, LintRule, SourceFile
 
 
@@ -96,7 +96,7 @@ class LiteralRow:
     """리터럴 하나입니다."""
 
     line: int      # 1 부터 세는 줄 번호
-    kind: str      # minus-one · float · hex · integer
+    category: str      # minus-one · float · hex · integer
     value: str
     place: str     # generated · test · reflection-meta · static-assert · named-definition · registration · format · table-row · field-default · code
     common: bool   # 흔한 수학 값 · 모든 비트 마스크 · 비트 이동 폭 · 산술 `-1` — 세지 않는다
@@ -105,7 +105,7 @@ class LiteralRow:
     def counted(self) -> bool:
         if self.common:
             return False
-        return self.place == COUNTED_PLACE or (self.place == "field-default" and self.kind == "minus-one")
+        return self.place == COUNTED_PLACE or (self.place == "field-default" and self.category == "minus-one")
 
 
 def _find_statement_place(line: str, b_namespace_scope: bool = False) -> str | None:
@@ -192,8 +192,8 @@ def _find_literals(file: SourceFile) -> list[LiteralRow]:
             continue
         place = _classify_place(file.path, line, in_call, statement_place)
 
-        def add_row(kind: str, value: str, common: bool) -> None:
-            list_row.append(LiteralRow(index + 1, kind, value, place, common))
+        def add_row(category: str, value: str, common: bool) -> None:
+            list_row.append(LiteralRow(index + 1, category, value, place, common))
 
         for _ in MINUS_ONE.finditer(line):
             add_row("minus-one", "-1", _is_arithmetic_minus_one(file.lines[index]))   # 뜻은 주석까지 본다(`// 무제한`)
@@ -213,7 +213,7 @@ def _find_literals(file: SourceFile) -> list[LiteralRow]:
 
 def _list_magic_literals(file: SourceFile) -> list[list[object]]:
     """이름 없이 일반 코드에 놓인 리터럴의 `[줄 번호, 종류, 값]` 입니다(inspect 캐시가 JSON 으로 든다)."""
-    return [[row.line, row.kind, row.value] for row in _find_literals(file) if row.counted]
+    return [[row.line, row.category, row.value] for row in _find_literals(file) if row.counted]
 
 
 class MagicLiteralsRule(LintRule):
@@ -232,8 +232,8 @@ class MagicLiteralsRule(LintRule):
 
     def evaluate(self, scope: LintScope, found: Mapping[str, list[list[object]]]) -> list[str]:
         """리터럴마다 한 줄이다. 허용 수가 없어 하나도 통과하지 못한다."""
-        return [f"{path}:{line}: [{kind}] {value} — {MAGIC_LITERAL_ADVICE}"
-                for path in scope.list_file if self.selects(path) for line, kind, value in found.get(path, ())]
+        return [f"{path}:{line}: [{category}] {value} — {MAGIC_LITERAL_ADVICE}"
+                for path in scope.list_file if self.selects(path) for line, category, value in found.get(path, ())]
 
     def self_check(self) -> None:
         arr_case: tuple[tuple[str, bool], ...] = (
@@ -246,13 +246,13 @@ class MagicLiteralsRule(LintRule):
             ("int32 fileDescriptor{ -1 };", True),
             ("int32 _lastLogHour{ -1 };", False),
             ("return found ? index : -1;", False),
-            ("pushEvent( Kind::Sidestep, player, -1 );", False),
+            ("pushEvent( Type::Sidestep, player, -1 );", False),
             ("foo( a, -1 );", False),
         )
         for line, expected in arr_case:
             assert _is_arithmetic_minus_one(line) == expected, f"'{line}' -> arithmetic should be {expected}"
         list_row = _find_literals(SourceFile("Source/Sample.cpp", "int32 last = size - 1;\nint32 none = -1; // -1 in a comment\nfloat32 half = 0.5f;\nuint32 mask = 0xFF;\n"))
-        assert [row.kind for row in list_row] == ["minus-one", "float", "hex"], "subtraction and comments are not literals"
+        assert [row.category for row in list_row] == ["minus-one", "float", "hex"], "subtraction and comments are not literals"
         assert _classify_place("Test/Unit/Engine/Foo/TestFoo.cpp", "x = 42;") == "test", "tests are their own place"
         assert _classify_place("Source/Game/Kits/Admin/Editor/AdminToolSelfTests.cpp", "x = 42;") == "test", "an editor self test is a test wherever it lives"
         assert _classify_place("Source/Game/Kits/Admin/Editor/AdminToolPanel.cpp", "x = 42;") == "code", "only the self-test file name is a test"
@@ -281,7 +281,7 @@ class MagicLiteralsRule(LintRule):
         assert counted_values("static constexpr Row kRows[] = {\n    { 3.5f, 12 },\n};") == [], "a row of a named table is not counted"
         assert counted_values("beginTable( \"##t\",\n    { { \"Weight\", 0, 0.6f },\n      { \"Name\" } },\n    flags );") == ["0.6f"], "a braced list passed to a call is code"
         assert counted_values("foo( a );\n    { 3.5f, 12 },") == [], "a closed call does not leak into the next line"
-        assert counted_values("constexpr auto kRows = EnumArray<Kind, Row>::makeKeyed( {\n    { Kind::A, 3.5f },\n} );") == [], "a row of a named table built by a call is not counted"
+        assert counted_values("constexpr auto kRows = EnumArray<Type, Row>::makeKeyed( {\n    { Type::A, 3.5f },\n} );") == [], "a row of a named table built by a call is not counted"
         assert counted_values("int32 _target = -1;") == ["-1"], "an index sentinel -1 is counted"
         assert counted_values("io.check( 0 <= a && -1 <= b );") == ["-1"], "-1 after a logical operator is unary"
         assert counted_values("        float32 _walkSpeed{ 3.5f }; ///< 걷기 속도") == [], "a field default is the tuning value's home"
@@ -303,7 +303,7 @@ class MagicLiteralsRule(LintRule):
         assert counted_values("    PROPERTY( Min = 0.0,\n              Max = 32767.0 )\n    float32 _order{ 3.5f };") == [], "a wrapped PROPERTY is reflection metadata"
         assert counted_values("static_assert( sizeof( PackHeader ) == 96, \"text\" );") == [], "a static_assert pins a layout value"
         assert counted_values("static_assert( kSlotA == kSlot0 + 10 &&\n               kSlotB == kSlot0 + 11,\n               \"text\" );\nx = 11;") == ["11"], "a wrapped static_assert ends at its parenthesis"
-        assert counted_values("using ServerTick = NetMessageBodyDesc<0x0E, NetChannelKind::Unreliable, Body>;") == [], "a type alias names its template arguments"
+        assert counted_values("using ServerTick = NetMessageBodyDesc<0x0E, NetChannelType::Unreliable, Body>;") == [], "a type alias names its template arguments"
         assert counted_values("namespace sw\n{\n    namespace\n    {\n        SW_EDITOR_SUBSYSTEM( EditorFocusSubsystem, 9500 );\n    }\n}") == [], "a namespace-scope macro statement is a registration"
         assert counted_values("SW_GLOBAL_VARIABLE_RANGE( int32, gv_holdFrames, 120,\n                          \"text\", 0, 100 );\nvoid f()\n{\n    g( 120 );\n}") == ["120"], \
             "a global variable macro names its default, and the registration ends at its parenthesis"
@@ -332,19 +332,19 @@ class MagicLiteralsRule(LintRule):
 #     py -3 -m Scripts lint dev-macros --self-check
 # ------------------------------------------------------------------------------
 DEV_MACRO_GROWN_ADVICE = "개발 기능은 Dev 모듈(EngineDev · DevTools · GameFrameworkDev)이나 DevFolders.json 의 `Dev/` 폴더로 옮긴다. 핫 경로 검사는 SW_DO_CHECKS 로 둔다"
-DEV_MACRO_KINDS = ("if-shipping", "k-shipping", "dev-only-function")
+DEV_MACRO_TYPES = ("if-shipping", "k-shipping", "dev-only-function")
 
 IF_SHIPPING = re.compile(r"^[ \t]*#[ \t]*(?:if|ifdef|ifndef|elif)\b[^\n]*\bSW_SHIPPING\b", re.M)
 CODE_PATTERNS = (("k-shipping", re.compile(r"\bkShipping\b")), ("dev-only-function", re.compile(r"\bSW_DEV_ONLY_FUNCTION\b")))
 
 
-def _count_dev_macro_kinds(file: SourceFile) -> dict[str, int]:
+def _count_dev_macro_types(file: SourceFile) -> dict[str, int]:
     """세는 종류별 수(0 인 종류는 적지 않는다)."""
     counter: collections.Counter[str] = collections.Counter()
     counter["if-shipping"] = len(IF_SHIPPING.findall(file.code_with_macros))
-    for kind, pattern in CODE_PATTERNS:
-        counter[kind] = len(pattern.findall(file.code))
-    return {kind: counter[kind] for kind in DEV_MACRO_KINDS if counter[kind] > 0}
+    for category, pattern in CODE_PATTERNS:
+        counter[category] = len(pattern.findall(file.code))
+    return {category: counter[category] for category in DEV_MACRO_TYPES if counter[category] > 0}
 
 
 class DevMacrosRule(LintRule):
@@ -368,16 +368,16 @@ class DevMacrosRule(LintRule):
         return load_tables(self.root)
 
     def selects(self, path: str) -> bool:
-        return super().selects(path) and not is_dev_kind_path(path, self.dev_tables)
+        return super().selects(path) and not is_dev_type_path(path, self.dev_tables)
 
     def inspect(self, file: SourceFile) -> dict[str, int]:
-        return _count_dev_macro_kinds(file)
+        return _count_dev_macro_types(file)
 
     def evaluate(self, scope: LintScope, found: Mapping[str, dict[str, int]]) -> list[str]:
         """늘면 옮기기를, 줄면 기준선 낮추기를 요구한다. 저장소 전체일 때는 고르지 않는 파일(지웠거나 Dev 로 옮긴 파일)의 기준선 줄도 낸다."""
         baseline = Baseline.load(self.root, self.id)
         list_path = [path for path in scope.list_file if self.selects(path)]
-        list_problem = baseline.compare(found, list_path, read_staged_renames(self.root, scope), DEV_MACRO_KINDS, lambda _: DEV_MACRO_GROWN_ADVICE, self.id) if list_path else []
+        list_problem = baseline.compare(found, list_path, read_staged_renames(self.root, scope), DEV_MACRO_TYPES, lambda _: DEV_MACRO_GROWN_ADVICE, self.id) if list_path else []
         return list_problem + (baseline.list_missing(set(list_path)) if scope.whole_repo else [])
 
     def self_check(self) -> None:
@@ -387,9 +387,9 @@ class DevMacrosRule(LintRule):
                                ("Source/Engine/World/Scene/Scene.cpp", False), ("Source/Game/Samples/Hub/Client/Dev/D.cpp", True), ("Source/Game/Samples/Hub/E.cpp", False),
                                ("Source/Game/Framework/Kits/Feature/X/Editor/F.cpp", True), ("Source/Game/Framework/Kits/Feature/X/G.cpp", False),
                                ("Source/Game/Framework/Runtime/Editor/H.cpp", False), ("Source/Engine/DevToolsLike.cpp", False)):
-            assert is_dev_kind_path(path, tables) == expected, f"{path}: dev kind should be {expected}"
+            assert is_dev_type_path(path, tables) == expected, f"{path}: dev type should be {expected}"
         text = ("#if !defined( SW_SHIPPING )\n#  ifdef SW_SHIPPING\n#elif defined( SW_DEBUG ) && !defined( SW_SHIPPING )\n#if defined( SW_SHIPPING_BUILD )\n"
                 "#if SW_DO_CHECKS\n// #if defined( SW_SHIPPING )\nif constexpr ( build::kShipping ) {}\nconst char* p = \"kShipping\";\n"
                 "#define SW_DEV_ONLY_FUNCTION [[maybe_unused]]\nSW_DEV_ONLY_FUNCTION void f();\n")
-        assert _count_dev_macro_kinds(SourceFile("Source/Engine/A.cpp", text)) == {"if-shipping": 3, "k-shipping": 1, "dev-only-function": 1}, \
+        assert _count_dev_macro_types(SourceFile("Source/Engine/A.cpp", text)) == {"if-shipping": 3, "k-shipping": 1, "dev-only-function": 1}, \
             "only shipping conditions and code uses count (not comments, strings, other macros or the #define)"

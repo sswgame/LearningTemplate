@@ -10,7 +10,7 @@ import { Edits } from './inline';
 import { deepestBlock, isInlineNamespace, namespaceBlocks } from './namespaces';
 import { counterparts } from './navigate';
 import {
-    contains, Document, DocumentSymbol, emptyResult, FeatureResult, Host, isClassKind, isFunctionKind, isHeader, Session, SymbolKind, symbolPath,
+    contains, Document, DocumentSymbol, emptyResult, FeatureResult, Host, isClassType, isFunctionType, isHeader, Session, SymbolKind, symbolPath,
 } from './host';
 
 const ANONYMOUS = '(anonymous namespace)';
@@ -156,11 +156,11 @@ export async function generateDeclaration(host: Host, uri: string, position: Pos
     const session = new Session(host);
     const document = await session.document(uri);
     const chain = symbolPath(document.symbols, s => contains(s.range, position)) ?? [];
-    const symbol = [...chain].reverse().find(s => isFunctionKind(s.kind));
+    const symbol = [...chain].reverse().find(s => isFunctionType(s.kind));
     const masked = maskCode(document.text);
     const declarator = symbol && parseDeclarator(document.text, document.lines.offsetAt(symbol.selectionRange.start));
     if (!symbol || !declarator || !/^[^;{]*\{/.test(masked.slice(declarator.close + 1))) return emptyResult('함수 정의에 커서를 두세요');
-    if (chain.some(s => isClassKind(s.kind))) return emptyResult('클래스 안에 정의한 함수는 선언이 따로 필요 없습니다');
+    if (chain.some(s => isClassType(s.kind))) return emptyResult('클래스 안에 정의한 함수는 선언이 따로 필요 없습니다');
     if ((await counterparts(session, document.uri, symbol.selectionRange.start)).length > 0) {
         return emptyResult('이미 선언이 있습니다. 시그니처가 다르면 "선언 · 정의를 이 시그니처에 맞추기" 를 쓰세요');
     }
@@ -189,7 +189,7 @@ export async function generateDeclaration(host: Host, uri: string, position: Pos
             const model = await classAt(session, found.uri, found.range.start);
             if (!model || model.name !== owner[1]) continue;
             if (!matchesClassTemplate(masked, nameStart, qualifier, model)) return emptyResult('멤버 템플릿 · 템플릿 특수화의 선언은 만들지 않습니다');
-            // 정의의 반환 형식에 적은 `Foo::Kind` 는 클래스 안에서 `Kind` 다
+            // 정의의 반환 형식에 적은 `Foo::Type` 는 클래스 안에서 `Type` 다
             const outer = partsOf(container).slice(0, -1).reduce((pattern, name) => `(?:${pattern}${name}::)?`, '');
             const line = written.text.replace(new RegExp(`(?<![\\w:])(?:::)?${outer}${owner[1]}::(?=\\w)`, 'g'), '');
             const target = model.document;
@@ -198,7 +198,7 @@ export async function generateDeclaration(host: Host, uri: string, position: Pos
             if (unseen.refused) return emptyResult(unseen.refused);
             for (const reason of unseen.doubtful) edits.report(target, edit.start, reason);
             edits.insert(target, edit);
-            const same = (model.symbol.children ?? []).find(s => isFunctionKind(s.kind) && s.name === declarator.name);
+            const same = (model.symbol.children ?? []).find(s => isFunctionType(s.kind) && s.name === declarator.name);
             if (same) {
                 edits.report(target, target.lines.offsetAt(same.selectionRange.start),
                     '같은 이름의 선언이 있습니다. 오버로드가 아니라 시그니처를 고친 것이면 새 선언을 지우고 "선언 · 정의를 이 시그니처에 맞추기" 를 쓰세요');
@@ -256,7 +256,7 @@ function isExternC(document: Document, declStart: number): boolean {
     });
 }
 
-/** 형식의 전방 선언 글(`class Foo` · `enum class Kind : uint8`). 만들 수 없으면 까닭을 던진다. */
+/** 형식의 전방 선언 글(`class Foo` · `enum class Type : uint8`). 만들 수 없으면 까닭을 던진다. */
 function forwardText(owner: Document, target: DocumentSymbol): string {
     const masked = maskCode(owner.text);
     const start = owner.lines.offsetAt(target.range.start);
@@ -301,7 +301,7 @@ export async function addForwardDeclaration(host: Host, uri: string, position: P
     ];
     for (const location of found) {
         const owner = await session.document(location.uri);
-        const path = symbolPath(owner.symbols, s => (isClassKind(s.kind) || s.kind === SymbolKind.Enum) && contains(s.selectionRange, location.range.start));
+        const path = symbolPath(owner.symbols, s => (isClassType(s.kind) || s.kind === SymbolKind.Enum) && contains(s.selectionRange, location.range.start));
         if (!path) continue;
         const target = path[path.length - 1];
         const outer = path.slice(0, -1);

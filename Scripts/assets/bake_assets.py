@@ -63,12 +63,12 @@ def _read_triangles(np: ModuleType, gltf: Path, material_word: str) -> Iterator[
     def read(index: int) -> np.ndarray:
         accessor = document["accessors"][index]
         view = document["bufferViews"][accessor["bufferView"]]
-        kind = {5126: np.float32, 5123: np.uint16, 5125: np.uint32, 5121: np.uint8}[accessor["componentType"]]
-        width = {"SCALAR": 1, "VEC2": 2}[accessor["type"]] * kind().itemsize
+        category = {5126: np.float32, 5123: np.uint16, 5125: np.uint32, 5121: np.uint8}[accessor["componentType"]]
+        width = {"SCALAR": 1, "VEC2": 2}[accessor["type"]] * category().itemsize
         start = view.get("byteOffset", 0) + accessor.get("byteOffset", 0)
         stride = view.get("byteStride") or width
         rows = b"".join(data[start + i * stride:start + i * stride + width] for i in range(accessor["count"]))
-        return np.frombuffer(rows, kind).reshape(accessor["count"], -1)
+        return np.frombuffer(rows, category).reshape(accessor["count"], -1)
 
     for mesh in document["meshes"]:
         for primitive in mesh["primitives"]:
@@ -260,7 +260,7 @@ class BakeFaceMasksCommand(Command):
 # e = 1 은 무한대 장면 값이다 — 마지막 텍셀은 이 값으로 풀어 곡선의 어깨 끝을 담는다(두 곡선 모두 이미 1 에 닿았다).
 _MAX_STIMULUS = 1.0e4
 
-# 톤 LUT 원본이 .meta 에 선언하는 임포트 예외 — 쓰임 LUT(Config/Editor/TextureImportConfig.json 의 kinds)에 sRGB 를 켠다.
+# 톤 LUT 원본이 .meta 에 선언하는 임포트 예외 — 쓰임 LUT(Config/Editor/TextureImportConfig.json 의 types)에 sRGB 를 켠다.
 # 값은 서술에 적히는 글 그대로다(JSON 글 값은 C++ 글 칸 쓰기처럼 따옴표를 한 겹 더 두른다).
 _TONE_LUT_OVERRIDES = (("type", '""LUT""'), ("sRGB", "true"))
 
@@ -432,7 +432,7 @@ class BakeToneLutCommand(Command):
             self.parser.error(str(error))
         write_rgb_png(args.out, size * size, list_row)
         meta_path.write_bytes(meta_text.encode("utf-8"))
-        print(f"{args.out} ({size * size}x{size}, {label}) · {meta_path.name}(kind LUT, sRGB)")
+        print(f"{args.out} ({size * size}x{size}, {label}) · {meta_path.name}(type LUT, sRGB)")
         return ExitCode.PASSED
 
 

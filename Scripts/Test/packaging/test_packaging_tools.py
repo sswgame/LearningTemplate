@@ -161,8 +161,8 @@ class FileServerTest(unittest.TestCase):
 
     def test_stat_list_and_range(self) -> None:
         self.assertEqual("folder", describe(self.root, ""))
-        kind, size, mtime = describe(self.root, "a.pack").split(" ")
-        self.assertEqual(("file", "1024"), (kind, size))
+        category, size, mtime = describe(self.root, "a.pack").split(" ")
+        self.assertEqual(("file", "1024"), (category, size))
         self.assertTrue(mtime.isdigit())
         self.assertEqual("a.pack\nb.pack\n", list_files(self.root, ""))   # 폴더 `sub` 는 들지 않는다
         self.assertEqual(bytes(range(10, 20)), read_range(self.root, "a.pack", 10, 10))
@@ -246,7 +246,7 @@ class CompareTest(unittest.TestCase):
                         '<Schema id="Cloak" version="1">')
         self.assertEqual([], self.issues(text))
 
-    def test_kind_change_needs_step(self) -> None:
+    def test_type_change_needs_step(self) -> None:
         changed = TINT + SHINE + '    <Color name="Clasp" default="1 1 1 1"/>\n'
         issues = self.issues(_catalog(changed))
         self.assertEqual(1, len(issues))

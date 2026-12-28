@@ -16,11 +16,11 @@ const path = require('path');
 const test = require('node:test');
 
 const CatalogProfile = require('../Source/CatalogProfile');
-const { CatalogScanner, parseSourceText, parseArgumentText, ValueKind, kGeneralGroup } = require('../Source/CatalogScanner');
+const { CatalogScanner, parseSourceText, parseArgumentText, ValueType, kGeneralGroup } = require('../Source/CatalogScanner');
 const LaunchArgumentUtil = require('../Source/LaunchArgumentUtil');
 const ValueSource = require('../Source/ValueSource');
 
-const { EntryKind } = LaunchArgumentUtil;
+const { EntryType } = LaunchArgumentUtil;
 
 const kRepositoryRoot = path.resolve(__dirname, '..', '..', '..');
 const kSwProfilePath = path.resolve(__dirname, '..', 'Profiles', 'SwEngine.json');
@@ -48,15 +48,15 @@ function makeForeignProfile() {
 test('a foreign profile reads its own macros, argument order and exclusive group', () => {
     const profile = makeForeignProfile();
     const source = parseSourceText('src/plugins/Fog/Fog.cc', 'DEFINE_DEV_CVAR( fog_density, float, 0.25, "Fog" );\nenum class Mode { A, B };\nDEFINE_CVAR( fog_mode, Mode, Mode::B, "M" );', profile);
-    assert.deepEqual(source.listGlobalVariable.map((variable) => [variable.name, variable.valueKind, variable.tag, variable.moduleName, variable.variantName, variable.variantCacheVariable]), [
-        ['fog_density', ValueKind.Float, 'dev', 'plugins', 'Fog', 'APP_PLUGIN'],
-        ['fog_mode', ValueKind.Enum, '', 'plugins', 'Fog', 'APP_PLUGIN'],
+    assert.deepEqual(source.listGlobalVariable.map((variable) => [variable.name, variable.valueType, variable.tag, variable.moduleName, variable.variantName, variable.variantCacheVariable]), [
+        ['fog_density', ValueType.Float, 'dev', 'plugins', 'Fog', 'APP_PLUGIN'],
+        ['fog_mode', ValueType.Enum, '', 'plugins', 'Fog', 'APP_PLUGIN'],
     ]);
     const argument = parseArgumentText('src/flags.inc', 'FLAG( USE_GL, "gl", false )\nFLAG( USE_VK, "vk", false )\nFLAG( WIDTH, "width", 640 )', profile, new Map());
-    assert.deepEqual(argument.listArgument.map((item) => [item.name, item.listSpelling[0], item.valueKind]), [
-        ['USE_GL', 'gl', ValueKind.Boolean],
-        ['USE_VK', 'vk', ValueKind.Boolean],
-        ['WIDTH', 'width', ValueKind.Integer],
+    assert.deepEqual(argument.listArgument.map((item) => [item.name, item.listSpelling[0], item.valueType]), [
+        ['USE_GL', 'gl', ValueType.Boolean],
+        ['USE_VK', 'vk', ValueType.Boolean],
+        ['WIDTH', 'width', ValueType.Integer],
     ]);
 });
 
@@ -65,12 +65,12 @@ test('a type written without its namespace maps through type_map, and an ambiguo
         global_variable: { files: ['src/**/*.cc'], macros: ['CVAR'], type_map: { 'app::Text': 'string', 'a::Size': 'int', 'b::Size': 'float' } },
     });
     const source = parseSourceText('src/A.cc', 'CVAR( Text, title, "", "t" );\nCVAR( app::Text, name, "", "n" );\nCVAR( Size, size, 0, "s" );', profile);
-    assert.deepEqual(source.listGlobalVariable.map((variable) => [variable.name, variable.valueKind]), [
-        ['title', ValueKind.String],
-        ['name', ValueKind.String],
-        ['size', ValueKind.Enum],
+    assert.deepEqual(source.listGlobalVariable.map((variable) => [variable.name, variable.valueType]), [
+        ['title', ValueType.String],
+        ['name', ValueType.String],
+        ['size', ValueType.Enum],
     ]);
-    assert.equal(CatalogProfile.findValueKind(profile.globalVariable.mapType, 'Unknown'), null);
+    assert.equal(CatalogProfile.findValueType(profile.globalVariable.mapType, 'Unknown'), null);
 });
 
 test('an argument sample that constructs a listed string type is a string argument', () => {
@@ -84,10 +84,10 @@ test('an argument sample that constructs a listed string type is a string argume
         'FLAG( OTHER, Other{}, "other" )',
     ].join('\n');
     const argument = parseArgumentText('flags.inc', text, profile, new Map());
-    assert.deepEqual(argument.listArgument.map((item) => [item.name, item.valueKind, item.defaultText]), [
-        ['IN_FILE', ValueKind.String, ''],
-        ['OUT_DIR', ValueKind.String, ''],
-        ['QUALIFIED', ValueKind.String, ''],
+    assert.deepEqual(argument.listArgument.map((item) => [item.name, item.valueType, item.defaultText]), [
+        ['IN_FILE', ValueType.String, ''],
+        ['OUT_DIR', ValueType.String, ''],
+        ['QUALIFIED', ValueType.String, ''],
     ]);
     assert.deepEqual(argument.listProblem, ['flags.inc:4: cannot read OTHER (spelling or default value)']);
 });
@@ -102,7 +102,7 @@ test('an enum variable written with its namespace finds the enum definition', as
         await scanner.scanAll();
         const catalog = scanner.makeCatalog();
         assert.deepEqual(catalog.listProblem, []);
-        assert.deepEqual([catalog.listGlobalVariable[0].valueKind, catalog.listGlobalVariable[0].listEnumerator, catalog.listGlobalVariable[0].defaultText], [ValueKind.Enum, ['A', 'B'], 'B']);
+        assert.deepEqual([catalog.listGlobalVariable[0].valueType, catalog.listGlobalVariable[0].listEnumerator, catalog.listGlobalVariable[0].defaultText], [ValueType.Enum, ['A', 'B'], 'B']);
     } finally {
         fs.rmSync(root, { recursive: true, force: true });
     }
@@ -206,9 +206,9 @@ test('the SW profile on this repository: every macro call under Source is in the
     // `_RANGE` 매크로는 설명 뒤에 최솟값 · 최댓값이 더 온다. 설명 칸 하나만 읽어야 따옴표 글이 그대로 남지 않는다.
     assert.deepEqual(catalog.listGlobalVariable.filter((variable) => variable.description.startsWith('"')).map((variable) => variable.name), []);
     const findVariable = (name) => catalog.listGlobalVariable.find((variable) => variable.name === name);
-    assert.equal(findVariable('gv_stressTestMeshes').valueKind, ValueKind.Integer);
+    assert.equal(findVariable('gv_stressTestMeshes').valueType, ValueType.Integer);
     const viewMode = findVariable('gv_viewMode');
-    assert.equal(viewMode.valueKind, ValueKind.Enum, 'the view mode is an enum variable, picked by enumerator name');
+    assert.equal(viewMode.valueType, ValueType.Enum, 'the view mode is an enum variable, picked by enumerator name');
     assert.equal(viewMode.moduleName, 'Engine');
     assert.equal(viewMode.listEnumerator[0], 'Lit');
     assert.ok(viewMode.listEnumerator.includes('Wireframe'));
@@ -216,12 +216,12 @@ test('the SW profile on this repository: every macro call under Source is in the
     const listBackendRow = JSON.parse(fs.readFileSync(path.join(kRepositoryRoot, 'Config/Build/CookContract.json'), 'utf8')).rhi_backends;
     assert.ok(listBackendRow.length > 0);
     const rhiBackend = findVariable('gv_rhiBackend');
-    assert.equal(rhiBackend.valueKind, ValueKind.Enum);
+    assert.equal(rhiBackend.valueType, ValueType.Enum);
     assert.deepEqual(rhiBackend.listEnumerator, listBackendRow.map((row) => row.name), 'the enumerators read from C++ are the table rows in order, without the trailing Count');
     assert.equal(rhiBackend.defaultText, catalog.listExclusiveGroup[0].defaultLabel, 'SW_RHI_BACKEND_DEFAULT resolves through the JSON table');
-    assert.equal(findVariable('gv_rhiImmediateSubmit').valueKind, ValueKind.Boolean, 'a call split over several lines is read');
+    assert.equal(findVariable('gv_rhiImmediateSubmit').valueType, ValueType.Boolean, 'a call split over several lines is read');
     assert.equal(findVariable('gv_profileFrames').tag, 'test');
-    assert.equal(findVariable('gv_tracyViewerPath').valueKind, ValueKind.String, 'sw::GlobalString maps through the profile type_map');
+    assert.equal(findVariable('gv_tracyViewerPath').valueType, ValueType.String, 'sw::GlobalString maps through the profile type_map');
     assert.equal(findVariable('gv_stressTestMeshes').variantName, '', 'the game folder is not a variant - the repository builds one game');
 
     const listMacro = loaded.profile.globalVariable.listMacro;
@@ -249,17 +249,17 @@ test('the SW profile on this repository: every macro call under Source is in the
     // 값 출처(시나리오 · 씬): 가리키는 항목이 카탈로그의 글 항목이고, 후보 값이 실제 파일을 가리킨다.
     for (const valueSource of loaded.profile.listValueSource) {
         for (const name of valueSource.listGlobalVariable)
-            assert.equal(findVariable(name) === undefined ? 'missing' : findVariable(name).valueKind, ValueKind.String, `value source variable ${name}`);
+            assert.equal(findVariable(name) === undefined ? 'missing' : findVariable(name).valueType, ValueType.String, `value source variable ${name}`);
         for (const name of valueSource.listArgument)
-            assert.ok(catalog.listArgument.some((argument) => argument.name === name && argument.valueKind === ValueKind.String), `value source argument ${name}`);
+            assert.ok(catalog.listArgument.some((argument) => argument.name === name && argument.valueType === ValueType.String), `value source argument ${name}`);
     }
-    const scenarioSource = ValueSource.findValueSource(loaded.profile, EntryKind.Argument, 'Scenario');
+    const scenarioSource = ValueSource.findValueSource(loaded.profile, EntryType.Argument, 'Scenario');
     const listScenario = await ValueSource.collectValueCandidates(kRepositoryRoot, scenarioSource);
     assert.ok(listScenario.length > 100, `${listScenario.length} scenarios`);
     assert.ok(listScenario.every((value) => /^dev\/(engine|editor|game)\/automation\/.+\.scenario\.xml$/.test(value)), 'a scenario value is its asset path');
     assert.ok(fs.existsSync(path.join(kRepositoryRoot, 'Content/editor/dev', listScenario.find((value) => value.startsWith('dev/editor/')).slice('dev/editor/'.length))));
     assert.equal(scenarioSource.separator, ',', '-scenario takes several paths joined by a comma');
-    const listScene = await ValueSource.collectValueCandidates(kRepositoryRoot, ValueSource.findValueSource(loaded.profile, EntryKind.GlobalVariable, 'gv_firstScene'));
+    const listScene = await ValueSource.collectValueCandidates(kRepositoryRoot, ValueSource.findValueSource(loaded.profile, EntryType.GlobalVariable, 'gv_firstScene'));
     assert.ok(listScene.includes('dev/engine/maps/world/editor_test.scene.xml'), 'a development scene carries the dev/ domain');
     assert.ok(listScene.some((value) => value.startsWith('game/maps/')), 'a content scene has no root folder in its asset path');
 });
@@ -273,7 +273,7 @@ test('an enum defined after the variable was first read is resolved on the next 
         const scanner = new CatalogScanner(root, makeForeignProfile());
         await scanner.scanAll();
         const before = scanner.makeCatalog();
-        assert.equal(before.listGlobalVariable[0].valueKind, ValueKind.String, 'no enum definition yet - edited as text');
+        assert.equal(before.listGlobalVariable[0].valueType, ValueType.String, 'no enum definition yet - edited as text');
         assert.equal(before.listProblem.length, 1);
 
         const enumPath = path.join(root, 'src', 'Mode.cc');
@@ -281,7 +281,7 @@ test('an enum defined after the variable was first read is resolved on the next 
         assert.equal(await scanner.rescanFile(enumPath), true);
         const after = scanner.makeCatalog();
         assert.deepEqual(after.listProblem, []);
-        assert.deepEqual([after.listGlobalVariable[0].valueKind, after.listGlobalVariable[0].listEnumerator, after.listGlobalVariable[0].defaultText], [ValueKind.Enum, ['A', 'B'], 'B']);
+        assert.deepEqual([after.listGlobalVariable[0].valueType, after.listGlobalVariable[0].listEnumerator, after.listGlobalVariable[0].defaultText], [ValueType.Enum, ['A', 'B'], 'B']);
     } finally {
         fs.rmSync(root, { recursive: true, force: true });
     }

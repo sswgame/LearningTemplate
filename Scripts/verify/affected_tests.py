@@ -113,7 +113,7 @@ def extract_tokens(path: str, text: str) -> FileTokens:
         return FileTokens((), () if meta is None else (meta[0], *(output_guid for _, output_guid in meta[3])), (), ())
     plain = _strip_comments(text)
     if path.endswith(SCENARIO_SUFFIX):
-        list_use = [(kind, name) for kind, pattern in USE_PATTERNS for found in pattern.findall(plain) for name in found.split()]
+        list_use = [(category, name) for category, pattern in USE_PATTERNS for found in pattern.findall(plain) for name in found.split()]
     else:
         list_use = [(COMPONENT, name) for name in COMPONENT_TAG.findall(plain)] if path.endswith(".xml") else []
     return FileTokens(tuple(dict.fromkeys(PATH_TOKEN.findall(plain))), tuple(dict.fromkeys(GUID_TOKEN.findall(plain))),
@@ -232,7 +232,7 @@ def find_source_reach(map_source: Mapping[str, str], map_file_use: Mapping[str, 
     for path, text in map_source.items():
         set_user: set[str] = set()
         # 등록 줄은 린트 feature-refs 와 같은 읽기다(`common.cpp_text`). 반사 감시 값 · 개발 명령 · Exec 메서드는 런타임 헤더의 `PROPERTY | FUNCTION( … )` 메타데이터다.
-        list_name = [(REGISTRATION_USES[registration.kind], registration.name) for registration in find_dev_registrations(text)]
+        list_name = [(REGISTRATION_USES[registration.category], registration.name) for registration in find_dev_registrations(text)]
         list_name += [(DEV_WATCH, name) for name in find_reflected_dev_entries(text, "Watch")]
         list_name += [(DEV_COMMAND, name) for name in (*find_reflected_dev_entries(text, "DevCommand"), *EXEC_FUNCTION.findall(text))]
         list_name += [(LOG, name) for name in LOG_DEFINITION.findall(text)]
@@ -355,7 +355,7 @@ def read_file_tokens(project_root: Path, list_id: Sequence[str], cache_file: Pat
     if cache_file is not None and map_entry != map_cached:
         cache_file.parent.mkdir(parents=True, exist_ok=True)
         replace_text_atomically(cache_file, json.dumps(map_entry))
-    return {asset_id: FileTokens(tuple(paths), tuple(guids), tuple(includes), tuple((kind, name) for kind, name in uses))
+    return {asset_id: FileTokens(tuple(paths), tuple(guids), tuple(includes), tuple((category, name) for category, name in uses))
             for asset_id, (_, _, paths, guids, includes, uses) in map_entry.items()}
 
 

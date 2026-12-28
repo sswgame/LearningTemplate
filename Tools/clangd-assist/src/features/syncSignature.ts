@@ -5,7 +5,7 @@ import {
 } from '../core/signature';
 import { Edits } from './inline';
 import {
-    contains, Document, DocumentSymbol, emptyResult, FeatureResult, Host, isClassKind, isFunctionKind, Session, SymbolKind, symbolPath,
+    contains, Document, DocumentSymbol, emptyResult, FeatureResult, Host, isClassType, isFunctionType, Session, SymbolKind, symbolPath,
 } from './host';
 
 interface Site {
@@ -33,7 +33,7 @@ async function siteOf(session: Session, document: Document, symbol: DocumentSymb
 
 function* functions(symbols: DocumentSymbol[]): Generator<DocumentSymbol> {
     for (const symbol of symbols) {
-        if (isFunctionKind(symbol.kind)) yield symbol;
+        if (isFunctionType(symbol.kind)) yield symbol;
         else yield* functions(symbol.children ?? []);
     }
 }
@@ -52,7 +52,7 @@ async function unlinked(session: Session, site: Site): Promise<boolean> {
 export async function syncSignature(host: Host, uri: string, position: Position): Promise<FeatureResult> {
     const session = new Session(host);
     const document = await session.document(uri);
-    const symbol = symbolPath(document.symbols, s => isFunctionKind(s.kind) && contains(s.range, position))?.pop();
+    const symbol = symbolPath(document.symbols, s => isFunctionType(s.kind) && contains(s.range, position))?.pop();
     const source = symbol && await siteOf(session, document, symbol);
     if (!source) return emptyResult('함수 선언 · 정의에 커서를 두세요');
 
@@ -61,7 +61,7 @@ export async function syncSignature(host: Host, uri: string, position: Position)
         for (const found of await session.locations(method, document.uri, source.symbol.selectionRange.start)) {
             const other = await session.document(found.uri);
             if (other === document && found.range.start.line === source.symbol.selectionRange.start.line) continue;
-            const match = symbolPath(other.symbols, s => isFunctionKind(s.kind) && contains(s.selectionRange, found.range.start))?.pop();
+            const match = symbolPath(other.symbols, s => isFunctionType(s.kind) && contains(s.selectionRange, found.range.start))?.pop();
             if (match) target ??= await siteOf(session, other, match);
         }
     }
@@ -88,8 +88,8 @@ export async function syncSignature(host: Host, uri: string, position: Position)
     const edits = new Edits();
     const { text } = target.document;
     const masked = maskCode(text);
-    const classSymbol = symbolPath(document.symbols, s => isClassKind(s.kind) && contains(s.range, source.symbol.selectionRange.start))?.pop();
-    const nested = new Set((classSymbol?.children ?? []).filter(s => isClassKind(s.kind) || s.kind === SymbolKind.Enum).map(s => s.name));
+    const classSymbol = symbolPath(document.symbols, s => isClassType(s.kind) && contains(s.range, source.symbol.selectionRange.start))?.pop();
+    const nested = new Set((classSymbol?.children ?? []).filter(s => isClassType(s.kind) || s.kind === SymbolKind.Enum).map(s => s.name));
     const qualifier = text.slice(qualifierStart(masked, target.declarator.nameStart), target.declarator.nameStart);
     const sourceQualifier = document.text.slice(qualifierStart(maskCode(document.text), source.declarator.nameStart), source.declarator.nameStart);
     const spell = (type: string): string => (qualifier && !sourceQualifier ? qualifyNested(type, qualifier, nested) : type);

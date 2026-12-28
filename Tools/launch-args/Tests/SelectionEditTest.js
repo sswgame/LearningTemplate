@@ -8,20 +8,20 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
 
-const { ValueKind, kGeneralGroup } = require('../Source/CatalogScanner');
+const { ValueType, kGeneralGroup } = require('../Source/CatalogScanner');
 const LaunchArgumentUtil = require('../Source/LaunchArgumentUtil');
 const { findSelectionEdit } = require('../Source/SelectionEdit');
 
 const kOptions = Object.freeze({ commandLine: { prefix: '-', separator: '=' }, namePrefix: 'gv_', mapCacheValue: {} });
 const kCatalog = Object.freeze({
     listGlobalVariable: [
-        { name: 'gv_flag', valueKind: ValueKind.Boolean, defaultText: 'false', variantName: '', variantCacheVariable: '', listEnumerator: [] },
-        { name: 'gv_mode', valueKind: ValueKind.Integer, defaultText: '3', variantName: '', variantCacheVariable: '', listEnumerator: [] },
+        { name: 'gv_flag', valueType: ValueType.Boolean, defaultText: 'false', variantName: '', variantCacheVariable: '', listEnumerator: [] },
+        { name: 'gv_mode', valueType: ValueType.Integer, defaultText: '3', variantName: '', variantCacheVariable: '', listEnumerator: [] },
     ],
     listArgument: [
-        { name: 'WIDTH', listSpelling: ['W', 'width'], valueKind: ValueKind.Integer, defaultText: '1280', group: kGeneralGroup },
-        { name: 'EDITOR', listSpelling: ['EnableEditor'], valueKind: ValueKind.Boolean, defaultText: 'false', group: kGeneralGroup },
-        { name: 'DX12', listSpelling: ['dx12'], valueKind: ValueKind.Boolean, defaultText: 'false', group: 'rhi' },
+        { name: 'WIDTH', listSpelling: ['W', 'width'], valueType: ValueType.Integer, defaultText: '1280', group: kGeneralGroup },
+        { name: 'EDITOR', listSpelling: ['EnableEditor'], valueType: ValueType.Boolean, defaultText: 'false', group: kGeneralGroup },
+        { name: 'DX12', listSpelling: ['dx12'], valueType: ValueType.Boolean, defaultText: 'false', group: 'rhi' },
     ],
     listExclusiveGroup: [{ id: 'rhi', label: 'RHI', defaultLabel: '' }],
     listProblem: [],

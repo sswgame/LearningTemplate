@@ -16,7 +16,7 @@ const { AssetIndex } = require('vscode-shared/Source/AssetIndex');
 const { kIdentityTablePath, kLayoutTablePath } = require('vscode-shared/Source/ContentLayout');
 
 const { kArrSourceFolder } = require('./MacroSource');
-const { NameKind } = require('./MaterialDefine');
+const { NameType } = require('./MaterialDefine');
 const { kOutsideTitle, MaterialReport } = require('./MaterialReport');
 const { kMessageHeaderSpec, makeMessageSnippets } = require('./MessageSnippet');
 const { makeServerConfig, makeSourceMap, writeServerConfig } = require('./ServerConfig');
@@ -320,7 +320,7 @@ class ShaderAssistController {
         }
         if (!report.hasMacro(name.name, index))
             return null;
-        const { summary, listSection } = report.describe(NameKind.Macro, name.name, index);
+        const { summary, listSection } = report.describe(NameType.Macro, name.name, index);
         const markdown = new vscode.MarkdownString().appendText(summary);
         markdown.isTrusted = { enabledCommands: [kShowMaterialsCommand] };
         const outside = listSection.find(({ title }) => title === kOutsideTitle);
@@ -334,14 +334,14 @@ class ShaderAssistController {
             if (listRow.length > 1)
                 markdown.appendText(` and ${listRow.length - 1} more`);
         }
-        const query = encodeURIComponent(JSON.stringify([{ folder: project.folder.uri.toString(), kind: NameKind.Macro, name: name.name }]));
+        const query = encodeURIComponent(JSON.stringify([{ folder: project.folder.uri.toString(), type: NameType.Macro, name: name.name }]));
         markdown.appendMarkdown(` - [Show list](command:${kShowMaterialsCommand}?${query})`);
         return new vscode.Hover(markdown, range);
     }
 
     /**
      * @brief 이름을 켜는 머티리얼 목록을 보이고 고른 것을 엽니다.
-     * @param target 호버의 링크가 주는 `{ folder, kind, name }` 입니다. 명령 팔레트에서 부르면 없고, 이름부터 고릅니다.
+     * @param target 호버의 링크가 주는 `{ folder, type, name }` 입니다. 명령 팔레트에서 부르면 없고, 이름부터 고릅니다.
      */
     async showMaterials(target) {
         const project = this._findOpenProject(target === undefined ? undefined : target.folder);
@@ -354,7 +354,7 @@ class ShaderAssistController {
         const makeSeparator = (label) => ({ label, kind: vscode.QuickPickItemKind.Separator });
         let query = target;
         if (query === undefined) {
-            const listName = report.listNames(index).map((row) => ({ label: row.name, description: row.kind === NameKind.Macro ? row.summary : `${row.kind} - ${row.summary}`, bMaterial: row.bMaterial, query: { kind: row.kind, name: row.name } }));
+            const listName = report.listNames(index).map((row) => ({ label: row.name, description: row.type === NameType.Macro ? row.summary : `${row.type} - ${row.summary}`, bMaterial: row.bMaterial, query: { type: row.type, name: row.name } }));
             const picked = await vscode.window.showQuickPick([
                 makeSeparator('Declared by materials'), ...listName.filter(({ bMaterial }) => bMaterial),
                 makeSeparator('Not set by a material'), ...listName.filter(({ bMaterial }) => !bMaterial),
@@ -364,7 +364,7 @@ class ShaderAssistController {
             query = picked.query;
         }
 
-        const { summary, listSection } = report.describe(query.kind, query.name, index);
+        const { summary, listSection } = report.describe(query.type, query.name, index);
         const listItem = listSection.flatMap(({ title, listRow }) => [makeSeparator(`${title} (${listRow.length})`), ...listRow.map(({ label, description, detail, path: filePath, line }) => ({ label, description, detail, filePath, line }))]);
         const picked = await vscode.window.showQuickPick(listItem, { title: query.name, placeHolder: summary, matchOnDescription: true, matchOnDetail: true });
         if (picked === undefined || picked.filePath === null)

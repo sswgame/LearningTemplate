@@ -52,17 +52,17 @@ function valueFor(model: ClassModel, ctor: Constructor, member: Member): { value
     const isSelf = first && required <= 1 && new RegExp(`(?<!\\w)${model.name}(?:<[^&]*>)?\\s*(?:const\\s*)?&`).test(first.type);
     if (isSelf) {
         if (!first.name) return { reason: `복사 · 이동 생성자의 인자에 이름이 없어 '${member.name}' 을 정할 수 없습니다` };
-        if (member.typeKind === 'ConstantArray') return { reason: `배열 '${member.name}' 은 초기화 목록에서 복사할 수 없습니다` };
+        if (member.typeCategory === 'ConstantArray') return { reason: `배열 '${member.name}' 은 초기화 목록에서 복사할 수 없습니다` };
         const source = `${first.name}.${member.name}`;
         // 비트 필드는 rvalue 참조에 묶이지 않는다
-        const moves = first.type.includes('&&') && !member.typeKind.endsWith('Reference') && !member.isBitField;
+        const moves = first.type.includes('&&') && !member.typeCategory.endsWith('Reference') && !member.isBitField;
         return { value: moves ? `std::move( ${source} )` : source };
     }
     // clangd 의 형식 글은 `unsigned int` 처럼, 선언 글은 `ns::Tag` 처럼 적힌다 — 둘 중 하나와 같으면 맞다
     const memberTypes = [bareType(member.type), bareType(member.writtenType)];
     const match = params.find(p => p.name && stem(p.name) === stem(member.name) && memberTypes.includes(bareType(p.type)));
     if (match) return { value: match.name };
-    if (member.typeKind.endsWith('Reference')) return { reason: `참조 멤버 '${member.name}' 에 묶을 값이 없습니다` };
+    if (member.typeCategory.endsWith('Reference')) return { reason: `참조 멤버 '${member.name}' 에 묶을 값이 없습니다` };
     return { value: '' };
 }
 

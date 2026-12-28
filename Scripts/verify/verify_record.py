@@ -44,7 +44,7 @@ import threading
 import time
 from typing import Iterable, Mapping, Sequence, Callable
 
-from common.key_tables import ReportKey, ReportKind, StaleReportError, require_test_report
+from common.key_tables import ReportKey, ReportType, StaleReportError, require_test_report
 from common.config_file import require_table, require_value, read_json
 from common.git import run_git_or_raise, get_main_working_tree, list_changed_files, read_blobs, run_git
 from common.content_layout import SCENARIO_NAME
@@ -62,7 +62,7 @@ from common.verify_config import read_verify_list, read_verify_list_table
 # ------------------------------------------------------------------------------
 DEFAULT_DATABASE = Path(DIR_STATE) / "TestHistory" / "history.sqlite"   # 지우면 잃는 이력이라 파생물 폴더가 아니다
 QUARANTINE_PATH = Path("Scripts/verify/Quarantine.json")
-RUN_KINDS = ("verify", "manual", "rerun")
+RUN_TYPES = ("verify", "manual", "rerun")
 STAGE_RESULTS = ("passed", "failed", "skipped")
 PARENT_REPORT_NAME = "parent.json"   # `-scenario-report` 없이 돈 per-backend 실행의 부모 보고(기본 폴더 안)
 SCHEMA = """
@@ -75,7 +75,7 @@ CREATE TABLE IF NOT EXISTS run (
     wallMilliseconds INTEGER NOT NULL,
     startedAtUnixMs INTEGER NOT NULL,
     commitSha TEXT NOT NULL,
-    runKind TEXT NOT NULL DEFAULT '',
+    runType TEXT NOT NULL DEFAULT '',
     PRIMARY KEY (name, backend, startedAtUnixMs)
 );
 CREATE TABLE IF NOT EXISTS stage (
@@ -137,7 +137,7 @@ class BackendRun:
 
 def _is_parent_report(document: dict) -> bool:
     """부모 보고(종류 ScenarioParent)인지. 머리 없이 `backends[]` 를 둔 옛 부모 보고는 StaleReportError(다시 돌려야 읽는다)."""
-    if document.get(ReportKey.type) == ReportKind.ScenarioParent:
+    if document.get(ReportKey.type) == ReportType.ScenarioParent:
         return True
     if ReportKey.type not in document and "backends" in document and ReportKey.scenario in document:
         raise StaleReportError("옛 앱이 쓴 부모 보고다(테스트 보고 공통 형식이 아니다). 체인을 지금 앱으로 다시 돌린다")
@@ -153,7 +153,7 @@ def read_parent_report(parent_path: Path) -> list[BackendRun]:
     parent = read_json_object(parent_path)
     if parent is None:
         raise ValueError(f"{parent_path}: 부모 보고가 없다. 체인을 지금 앱으로 다시 돌린다")
-    require_test_report(parent, ReportKind.ScenarioParent, parent_path)
+    require_test_report(parent, ReportType.ScenarioParent, parent_path)
     list_run: list[BackendRun] = []
     for entry in parent[ReportKey.items]:
         if ReportKey.stages not in entry or ReportKey.startedAtUnixMs not in entry:
@@ -207,10 +207,13 @@ def open_database(path: Path) -> sqlite3.Connection:
     path.parent.mkdir(parents=True, exist_ok=True)
     connection = sqlite3.connect(path)
     connection.executescript(SCHEMA)
+    # 이력은 지우면 잃는다 — 옛 열 이름(runKind)으로 만든 DB 는 열 이름만 바꾼다.
+    if any(column[1] == "runKind" for column in connection.execute("PRAGMA table_info(run)")):
+        connection.execute("ALTER TABLE run RENAME COLUMN runKind TO runType")
     return connection
 
 
-def ingest(connection: sqlite3.Connection, list_report: Iterable[dict], commit_sha: str, run_kind: str = "manual", since_unix_ms: int | None = None) -> int:
+def ingest(connection: sqlite3.Connection, list_report: Iterable[dict], commit_sha: str, run_type: str = "manual", since_unix_ms: int | None = None) -> int:
     """
     보고를 쌓는다. 같은 (이름, 백엔드, 시작 시각)은 한 번만 — 같은 폴더를 두 번 넣어도 늘지 않는다. 새로 넣은 수를 돌려준다.
     `since_unix_ms` 가 있으면 그 앞에 시작한 보고는 이 실행의 것이 아니다 — sha 없이 `manual` 로 넣는다.
@@ -221,8 +224,8 @@ def ingest(connection: sqlite3.Connection, list_report: Iterable[dict], commit_s
         started = int(report[ReportKey.startedAtUnixMs])
         is_this_run = since_unix_ms is None or started >= since_unix_ms
         rows.append((report[ReportKey.name], report.get(ReportKey.backend, ""), report.get(ReportKey.game, ""), report[ReportKey.result], int(report.get(ReportKey.exitCode, 0)),
-                     int(report.get(ReportKey.milliseconds, 0)), started, commit_sha if is_this_run else "", run_kind if is_this_run else "manual"))
-    connection.executemany("INSERT OR IGNORE INTO run (name, backend, game, result, exitCode, wallMilliseconds, startedAtUnixMs, commitSha, runKind) "
+                     int(report.get(ReportKey.milliseconds, 0)), started, commit_sha if is_this_run else "", run_type if is_this_run else "manual"))
+    connection.executemany("INSERT OR IGNORE INTO run (name, backend, game, result, exitCode, wallMilliseconds, startedAtUnixMs, commitSha, runType) "
                            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", rows)
     connection.commit()
     return connection.total_changes - before
@@ -255,10 +258,10 @@ def find_flaky(connection: sqlite3.Connection, commit_window: int, set_excluded:
     `set_excluded`(격리 표의 이름)는 목록에서 뺀다 — 묶음 수에는 남긴다(분모는 그 창에서 돈 것 전부).
     """
     list_commit = [row[0] for row in connection.execute(
-        "SELECT commitSha FROM run WHERE runKind = 'verify' AND commitSha != '' GROUP BY commitSha ORDER BY MAX(startedAtUnixMs) DESC LIMIT ?", (commit_window,))]
+        "SELECT commitSha FROM run WHERE runType = 'verify' AND commitSha != '' GROUP BY commitSha ORDER BY MAX(startedAtUnixMs) DESC LIMIT ?", (commit_window,))]
     groups: dict[tuple[str, str, str], set[bool]] = {}
     for name, backend, sha, result in connection.execute(
-            f"SELECT name, backend, commitSha, result FROM run WHERE runKind = 'verify' AND commitSha IN ({','.join('?' * len(list_commit))})", list_commit):
+            f"SELECT name, backend, commitSha, result FROM run WHERE runType = 'verify' AND commitSha IN ({','.join('?' * len(list_commit))})", list_commit):
         groups.setdefault((name, backend, sha), set()).add(result in PASSED_RESULTS)
     return sorted(key for key, outcomes in groups.items() if len(outcomes) == 2 and key[0] not in set_excluded), len(groups)
 
@@ -310,11 +313,11 @@ def resolve_name(map_rename: Mapping[str, str], name: str) -> str:
 
 def compute_stats(connection: sqlite3.Connection, min_runs: int, map_rename: Mapping[str, str] | None = None) -> list[TestStats]:
     """
-    (지금 이름, 백엔드)마다 흔들림 · 걸린 시간 p95 추세. 묶음 검증의 실행(`runKind = 'verify'`)만 본다 — 손 · 다시 돌리기 실행은 다른 코드 · 다른 부하에서 돌아
+    (지금 이름, 백엔드)마다 흔들림 · 걸린 시간 p95 추세. 묶음 검증의 실행(`runType = 'verify'`)만 본다 — 손 · 다시 돌리기 실행은 다른 코드 · 다른 부하에서 돌아
     흔들림 판정(`find_flaky`)과 같은 까닭으로 뺀다. 옛 이름의 실행은 @p map_rename(`read_scenario_renames`)으로 지금 이름에 모은다.
     """
     list_stats: list[TestStats] = []
-    rows = connection.execute("SELECT name, backend, result, wallMilliseconds FROM run WHERE runKind = 'verify' ORDER BY startedAtUnixMs").fetchall()
+    rows = connection.execute("SELECT name, backend, result, wallMilliseconds FROM run WHERE runType = 'verify' ORDER BY startedAtUnixMs").fetchall()
     groups: dict[tuple[str, str], list[tuple[str, int]]] = {}
     for name, backend, result, wall in rows:
         groups.setdefault((resolve_name(map_rename or {}, name), backend), []).append((result, wall))
@@ -346,10 +349,10 @@ def compute_costs(connection: sqlite3.Connection, commit_window: int, map_rename
     백엔드 수가 1 보다 크면 판정이 백엔드에 달린 시나리오다(`-scenario-backend-split=independent`) — 긴 시나리오가 그 줄에 있으면 렌더 판정을 작은 시나리오로 뗀다.
     """
     list_commit = [row[0] for row in connection.execute(
-        "SELECT commitSha FROM run WHERE runKind = 'verify' AND commitSha != '' GROUP BY commitSha ORDER BY MAX(startedAtUnixMs) DESC LIMIT ?", (commit_window,))]
+        "SELECT commitSha FROM run WHERE runType = 'verify' AND commitSha != '' GROUP BY commitSha ORDER BY MAX(startedAtUnixMs) DESC LIMIT ?", (commit_window,))]
     groups: dict[str, dict[str, list[float]]] = {}
     for name, backend, wall in connection.execute(
-            f"SELECT name, backend, wallMilliseconds FROM run WHERE runKind = 'verify' AND result = ? AND commitSha IN ({','.join('?' * len(list_commit))})", (PASSED_RESULT, *list_commit)):
+            f"SELECT name, backend, wallMilliseconds FROM run WHERE runType = 'verify' AND result = ? AND commitSha IN ({','.join('?' * len(list_commit))})", (PASSED_RESULT, *list_commit)):
         groups.setdefault(resolve_name(map_rename or {}, name), {}).setdefault(backend, []).append(float(wall))
     list_cost = [ScenarioCost(name, len(map_backend), sum(compute_percentile(list_wall, 0.5) for list_wall in map_backend.values())) for name, map_backend in groups.items()]
     return sorted(list_cost, key=lambda cost: (-cost.milliseconds, cost.name))
@@ -434,7 +437,7 @@ class VerifyFailure:
 
     stage: str
     item: str         # 시나리오 · ctest 항목 · 단위 케이스 · 갈래
-    kind: str
+    category: str
     reason: str
     backend: str = ""
     log: str = ""
@@ -461,7 +464,7 @@ class VerifyFailure:
                 for problem in list_problem]
 
     def format_row(self) -> str:
-        cells = (self.time, self.stage, self.item, self.backend or "-", self.kind, make_one_line(self.reason), self.log or "-", self.dump or "-", self.rerun or "-")
+        cells = (self.time, self.stage, self.item, self.backend or "-", self.category, make_one_line(self.reason), self.log or "-", self.dump or "-", self.rerun or "-")
         return "| " + " | ".join(_make_table_cell(cell) for cell in cells) + " |"
 
 

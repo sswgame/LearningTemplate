@@ -860,7 +860,7 @@ class PackageCommand(Command):
     | 타깃 | 프리셋 | 실행 파일 | 쿠킹에서 빠지는 것 |
     | --- | --- | --- | --- |
     | `Client` | `Ninja-Shipping`(Linux 호스트는 `Linux-Shipping`) | `App.exe` | 없음 |
-    | `Server` | `Ninja-Shipping-Server`(Linux 호스트는 `Linux-Shipping-Server`) | `Server.exe` | `CookContract.json` 의 `target_excluded_asset_kinds`(텍스처 · 셰이더 바이너리 · 오디오) |
+    | `Server` | `Ninja-Shipping-Server`(Linux 호스트는 `Linux-Shipping-Server`) | `Server.exe` | `CookContract.json` 의 `target_excluded_asset_types`(텍스처 · 셰이더 바이너리 · 오디오) |
 
     | 플랫폼 | 프리셋 | 묶는 도구 | 패키지 |
     | --- | --- | --- | --- |

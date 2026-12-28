@@ -425,7 +425,7 @@ class FacilityBanTest(unittest.TestCase):
 
 
 CATALOG = "#pragma once\n#include \"Core/Entry.h\"\nnamespace sw\n{\nclass ModuleCatalog\n{\npublic:\n    int32 getCount() const;\n};\n} // namespace sw\n"
-ENTRY = "#pragma once\nnamespace sw\n{\nstruct ModuleEntry\n{\n    int32 _id;\n};\nenum class EModuleKind : uint8 { kGame };\n} // namespace sw\n"
+ENTRY = "#pragma once\nnamespace sw\n{\nstruct ModuleEntry\n{\n    int32 _id;\n};\nenum class EModuleType : uint8 { kGame };\n} // namespace sw\n"
 
 
 def _forward_candidates(header: str, catalog: str = CATALOG) -> list[str]:
@@ -468,7 +468,7 @@ class ForwardDeclarationTest(unittest.TestCase):
             self.assertEqual(_forward_candidates(header), [], f"상속은 정의가 필요하다: {head.strip()}")
 
     def test_other_names_from_the_include_drop_the_candidate(self) -> None:
-        self.assertEqual(self.loader("    void load( const ModuleCatalog& catalog, EModuleKind kind );"), [], "include 로만 닿는 열거")
+        self.assertEqual(self.loader("    void load( const ModuleCatalog& catalog, EModuleType type );"), [], "include 로만 닿는 열거")
         self.assertEqual(self.loader("    void load( const ModuleCatalog& catalog );\n    ModuleEntry _entry;"), [], "헤더가 기대는 전이 include 의 이름")
         self.assertEqual(self.loader("    void load( const ModuleCatalog& catalog );\n    ModuleEntry* _pEntry = nullptr;\n    friend class ModuleEntry;"), [],
                          "friend 선언은 이름 찾기에 이름을 내지 않아 헤더가 여전히 include 에 기댄다")

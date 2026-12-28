@@ -14,7 +14,7 @@
 
 namespace sw
 {
-    /** @brief 빌드 타깃입니다. Game 은 클라이언트 · 서버 코드를 함께 담고 에셋 묶음을 빼지 않는다. 타깃이 빼는 묶음은 쿠킹 표 `target_excluded_asset_kinds` 에 있다. */
+    /** @brief 빌드 타깃입니다. Game 은 클라이언트 · 서버 코드를 함께 담고 에셋 묶음을 빼지 않는다. 타깃이 빼는 묶음은 쿠킹 표 `target_excluded_asset_types` 에 있다. */
     enum class BuildTarget : uint8
     {
 #define SW_BUILD_TARGET_ENUMERATOR( Target ) Target,

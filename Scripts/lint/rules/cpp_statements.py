@@ -681,15 +681,15 @@ DURATION_FLOAT = re.compile(r"(?:(?P<field>\bPROPERTY\s*\((?:[^()]|\([^()]*\))*\
                             r"|(?P<line>^[ \t]*(?:\[\[nodiscard\]\]\s*)?(?:(?:static|virtual|inline|mutable|friend)\s+)*(?:const\s+)?))"
                             r"(?:sw::)?(?:float32|float64|float|double)\s+(?:(?P<owner>\w+::)+)?(?P<name>" + DURATION_FLOAT_SUFFIX + r")\b"
                             r"(?=\s*(?P<next>[,)=;{\[(]))", re.MULTILINE)
-DURATION_FLOAT_KIND = {"field": "PROPERTY 칸", "constant": "상수", "param": "인자"}
+DURATION_FLOAT_TYPE = {"field": "PROPERTY 칸", "constant": "상수", "param": "인자"}
 
 
-def _get_duration_float_kind(match: re.Match[str]) -> str | None:
+def _get_duration_float_type(match: re.Match[str]) -> str | None:
     """@p match 가 짚을 선언 종류. 줄 머리 지역 변수 · 함수 호출처럼 보이는 꼴이면 None."""
     if match.group("line") is None:
         if match.group("next") == "(":
             return "반환형" if match.group("constant") is not None else None   # constexpr 함수
-        return None if match.group("owner") else next(text for kind, text in DURATION_FLOAT_KIND.items() if match.group(kind))
+        return None if match.group("owner") else next(text for category, text in DURATION_FLOAT_TYPE.items() if match.group(category))
     if match.group("next") == "(":
         return "반환형"
     return "멤버 칸" if match.group("owner") is None and match.group("name").startswith("_") and match.group("next") in "=;{[" else None
@@ -701,10 +701,10 @@ def _find_duration_float_problems(code: str, relative: str, allowed_names: re.Pa
     if "float" not in code and "double" not in code:
         return list_finding   # 실수 형 글자가 없으면 맞을 수 없다. 머리 갈래가 자리마다 도는 정규식을 파일마다 돌리지 않는다(--all 에서 파일당 약 1.5 ms)
     for match in DURATION_FLOAT.finditer(code):
-        kind = _get_duration_float_kind(match)
-        if kind is None or allowed_names.search(match.group("name")):
+        category = _get_duration_float_type(match)
+        if category is None or allowed_names.search(match.group("name")):
             continue
-        list_finding.append((get_line_of(code, match.start("name")), f"`{match.group('name')}` 는 시간 길이다. 실수 {kind} 대신 `Duration` 으로 둔다"
+        list_finding.append((get_line_of(code, match.start("name")), f"`{match.group('name')}` 는 시간 길이다. 실수 {category} 대신 `Duration` 으로 둔다"
                                                                      f"(deltaTime 누적과 견줄 때만 `toSecondsFloat32()`, CppStyle.md Constants)", "", ""))
     return list_finding
 

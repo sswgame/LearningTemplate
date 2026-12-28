@@ -121,12 +121,12 @@ def read_xml_catalog_roots(text: str) -> list[str] | None:
     return list_name if len(list_name) == len(XML_CATALOG_ROOT_LINE.findall(text)) else None
 
 
-#: 개발 등록 줄의 종류(`DevRegistration.kind`) — 감시 값 · 개발 명령 · 자동화 단계 · 디버그 HUD 섹션과 분류.
+#: 개발 등록 줄의 종류(`DevRegistration.type`) — 감시 값 · 개발 명령 · 자동화 단계 · 디버그 HUD 섹션과 분류.
 DEV_WATCH = "watch"
 DEV_COMMAND = "command"
 DEV_STEP = "step"
 DEV_HUD = "hud"
-DEV_REGISTRATION_KINDS = (DEV_WATCH, DEV_COMMAND, DEV_STEP, DEV_HUD)
+DEV_REGISTRATION_TYPES = (DEV_WATCH, DEV_COMMAND, DEV_STEP, DEV_HUD)
 #: 등록 줄의 머리. 매크로 이름은 접두로 받아 종류가 늘어도 따라온다(`SW_DEV_SCENE_COMMAND` · `SW_AUTOMATION_PANEL_FIELD_WATCH`).
 #: 둘째 인자(이름)가 문자열 하나인 줄만 읽는다 — 이어 붙인 글 · 상수는 이름이 정해지지 않고, 매크로 정의(`#define SW_DEV_COMMAND( varName, pName, …)`)는 맞지 않는다.
 DEV_REGISTRATION_HEAD = re.compile(r'\b(?:(?P<watch>SW_AUTOMATION_\w*WATCH)|(?P<command>SW_DEV_\w*COMMAND)|(?P<step>SW_AUTOMATION_STEP)|(?P<hud>SW_DEBUG_HUD_(?:CATEGORY|SECTION)))'
@@ -143,7 +143,7 @@ REFLECTED_DEV_KEY = re.compile(r'\b(Watch|DevCommand)\s*=\s*"([A-Za-z][\w.]*)"')
 class DevRegistration:
     """개발 등록 줄 하나 — 종류, 등록 이름, 글 안의 자리(매크로 이름부터 닫는 괄호와 뒤의 `;` 까지)."""
 
-    kind: str
+    category: str
     name: str
     start: int
     end: int
@@ -167,8 +167,8 @@ def find_dev_registrations(text: str) -> list[DevRegistration]:
                 depth -= 1
                 if depth == 0:
                     tail = DEV_REGISTRATION_TAIL.match(text, token.end())
-                    kind = next(kind for kind in DEV_REGISTRATION_KINDS if match.group(kind))
-                    list_registration.append(DevRegistration(kind, match.group("name"), match.start(), tail.end() if tail else token.end()))
+                    category = next(category for category in DEV_REGISTRATION_TYPES if match.group(category))
+                    list_registration.append(DevRegistration(category, match.group("name"), match.start(), tail.end() if tail else token.end()))
                     break
     return list_registration
 

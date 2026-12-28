@@ -65,10 +65,10 @@ _RAID_COOP_SCENARIOS = tuple(f"{PAIR_SCENARIO_FOLDER}/raid_coop_{role}.scenario.
 _RAID_BOSS, _RAID_BOSS_HIT = "Trilobite", 1000  # boss_arena.scene.xml 의 `_bossType` 프리셋과 실행기가 깎는 체력(남는 200 은 시나리오가 본다)
 _RAID_ADD = "QuadShell"
 _RAID_MINIGAME = "shooter3d_raid"
-_RAID_SERVER_KIND = "raid"
+_RAID_SERVER_TYPE = "raid"
 _STRANGER_SCENARIOS = tuple(f"{PAIR_SCENARIO_FOLDER}/stranger_{role}.scenario.xml" for role in ("first", "second"))
 _STRANGER_MINIGAME = "shooter3d_stranger_road"
-_STRANGER_SERVER_KIND = "road"
+_STRANGER_SERVER_TYPE = "road"
 _WORLD_BOSS_SCENARIO = f"{PAIR_SCENARIO_FOLDER}/world_boss_schedule.scenario.xml"
 # 채널 운영자와 추방 대상(비밀번호는 `<계정>_pw_1`) — 로비 계정과 같이 서버 설정 사본에만 더한다.
 _CHANNEL_ACCOUNTS = ("hub_chan1", "hub_chan2")
@@ -114,10 +114,10 @@ _SERVER_EXIT_ITEM = CtestItem(("online-service-session", "drain"), 900, (_SERVER
 CTEST_ITEMS = (_ADMIN_ITEM, _DUPLICATE_LOGIN_ITEM, _RESUME_ITEM, _CHANNEL_QUEUE_ITEM, _MAINTENANCE_ITEM, _SERVER_EXIT_ITEM, _CHAT_ITEM, _FRIENDS_ITEM, _PARTY_ITEM, _RUN_ITEM, _EXTERNAL_STORE_ITEM, _PEOPLE_ITEM, _LOBBY_ITEM, _APPEAL_ITEM, _ROOM_ITEM, _CHANNEL_ITEM, _CHANNEL_KICK_ITEM, _RAID_ITEM, _RAID_COOP_ITEM, _STRANGER_ITEM, _WORLD_BOSS_ITEM)
 
 
-def write_server_config(out_dir: Path, server_config: Path, extra_accounts: tuple[str, ...] = (), request_burst: int = 0, server_kind: str = "",
+def write_server_config(out_dir: Path, server_config: Path, extra_accounts: tuple[str, ...] = (), request_burst: int = 0, server_type: str = "",
                         store: dict | None = None, cache: dict | None = None,
                         server_fields: Mapping[str, object] | None = None, edit_kits: Callable[[dict], None] | None = None) -> tuple[Path, int]:
-    """@p server_config 와 옆 `.online.json` 을 @p out_dir 에 베끼며 게임 · 서비스 · GM 포트를 빈 것으로 바꾸고 사본의 개발 계정 시드에 @p extra_accounts 를 더한다. @p request_burst 가 0 이 아니면 사본의 로그인 전 요청 · 로그인 시도 버스트를 그 값으로 올린다. @p server_kind 가 비지 않으면 사본의 서버 종류를 바꾼다(전용 인스턴스). @p store · @p cache 를 주면 사본의 저장소 · 캐시 줄을 모두 그것으로 바꾼다. @p server_fields 는 서버 설정 사본에 덮는 칸이고 @p edit_kits 는 키트 설정(`_kitMap`) 사본을 고친다. (사본 경로, 서비스 포트)."""
+    """@p server_config 와 옆 `.online.json` 을 @p out_dir 에 베끼며 게임 · 서비스 · GM 포트를 빈 것으로 바꾸고 사본의 개발 계정 시드에 @p extra_accounts 를 더한다. @p request_burst 가 0 이 아니면 사본의 로그인 전 요청 · 로그인 시도 버스트를 그 값으로 올린다. @p server_type 가 비지 않으면 사본의 서버 종류를 바꾼다(전용 인스턴스). @p store · @p cache 를 주면 사본의 저장소 · 캐시 줄을 모두 그것으로 바꾼다. @p server_fields 는 서버 설정 사본에 덮는 칸이고 @p edit_kits 는 키트 설정(`_kitMap`) 사본을 고친다. (사본 경로, 서비스 포트)."""
     field, online_field, account_field, seed_field = ScriptMember.ServerConfig, ScriptMember.OnlineServerConfig, ScriptMember.AccountKitConfig, ScriptMember.AccountSeedEntry
     config = require_config_copy(server_config)
     config[field._gamePort] = free_port(socket.SOCK_DGRAM)
@@ -131,8 +131,8 @@ def write_server_config(out_dir: Path, server_config: Path, extra_accounts: tupl
     copied.write_text(json.dumps(config, indent=4), encoding="utf-8")
     online = server_config.with_suffix(".online.json")
     kits = require_config_copy(online)
-    if server_kind:
-        kits[online_field._serverType] = server_kind
+    if server_type:
+        kits[online_field._serverType] = server_type
     if extra_accounts:
         kits[online_field._kitMap]["account"][account_field._seedTestAccounts].extend({seed_field._loginName: name, seed_field._password: f"{name}_pw_1"} for name in extra_accounts)
     if request_burst:
@@ -145,10 +145,10 @@ def write_server_config(out_dir: Path, server_config: Path, extra_accounts: tupl
 
 
 def _make_server_launch(group: MultiProcessSession, server_exe: Path, server_config: str, *extra: str, extra_accounts: tuple[str, ...] = (),
-                        request_burst: int = 0, server_kind: str = "", store: dict | None = None, cache: dict | None = None,
+                        request_burst: int = 0, server_type: str = "", store: dict | None = None, cache: dict | None = None,
                         server_fields: Mapping[str, object] | None = None, environment: Mapping[str, str] | None = None, edit_kits: Callable[[dict], None] | None = None) -> tuple[Launch, dict[str, str]]:
     """설정 사본을 쓰고 (띄울 서버, 클라이언트에 줄 주소 변수)를 돌려준다. 서비스 포트를 연 줄이 준비 줄이다 — 클라이언트와 함께 띄운다(`start_together`)."""
-    copied, service_port = write_server_config(group.out_dir, (get_project_root() / server_config).resolve(), extra_accounts, request_burst, server_kind,
+    copied, service_port = write_server_config(group.out_dir, (get_project_root() / server_config).resolve(), extra_accounts, request_burst, server_type,
                                                store, cache, server_fields, edit_kits)
     launch = Launch("server", [server_exe, app_run.option("server-config", copied), *extra], environment, ready_log_id="OnlineServerRuntime.OnlineServicesListeningPort")
     return launch, {"gv_onlineServerAddress": f"127.0.0.1:{service_port}"}
@@ -373,7 +373,7 @@ def _run_raid_pair(argument: argparse.Namespace, item: CtestItem, scenarios: tup
         list_exe = group.require("Server", "App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
-        server_launch, variables = _make_server_launch(group, list_exe[0], argument.server_config, app_run.variable("gv_firstMinigame", _RAID_MINIGAME), *server_arguments, server_kind=_RAID_SERVER_KIND)
+        server_launch, variables = _make_server_launch(group, list_exe[0], argument.server_config, app_run.variable("gv_firstMinigame", _RAID_MINIGAME), *server_arguments, server_type=_RAID_SERVER_TYPE)
         server, *list_client = group.start_together(server_launch, *(group.make_scenario_launch(f"client{index + 1}", list_exe[1], scenario, variables)
                                                                      for index, scenario in enumerate(scenarios)))
         problems = relay(server, list_client)
@@ -389,7 +389,7 @@ def _run_stranger_road(argument: argparse.Namespace) -> int:
         list_exe = group.require("Server", "App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
-        server_launch, variables = _make_server_launch(group, list_exe[0], argument.server_config, app_run.variable("gv_firstMinigame", _STRANGER_MINIGAME), server_kind=_STRANGER_SERVER_KIND)
+        server_launch, variables = _make_server_launch(group, list_exe[0], argument.server_config, app_run.variable("gv_firstMinigame", _STRANGER_MINIGAME), server_type=_STRANGER_SERVER_TYPE)
         server, *list_client = group.start_together(server_launch, *(group.make_scenario_launch(f"client{index + 1}", list_exe[1], scenario, variables)
                                                                      for index, scenario in enumerate(_STRANGER_SCENARIOS)))
         for client in list_client:

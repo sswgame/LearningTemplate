@@ -6,7 +6,7 @@ import { ancestor, bareTypeName, isExpression, isFunctionNode, nodeAt, Tree, tre
 import { classAt, ClassModel } from './classModel';
 import { publicEdit } from './generate';
 import { Edits } from './inline';
-import { contains, Document, emptyResult, FeatureResult, Host, isFunctionKind, Session, symbolPath } from './host';
+import { contains, Document, emptyResult, FeatureResult, Host, isFunctionType, Session, symbolPath } from './host';
 
 /** 클래스 안에서 아직 재정의하지 않은 가상 함수(clangd 의 코드 완성이 준다). */
 export async function overridable(host: Host, uri: string, position: Position): Promise<string[]> {
@@ -92,7 +92,7 @@ export async function generateMock(host: Host, uri: string, position: Position, 
 export async function generateDocComment(host: Host, uri: string, position: Position): Promise<FeatureResult> {
     const session = new Session(host);
     const document = await session.document(uri);
-    const symbol = symbolPath(document.symbols, s => isFunctionKind(s.kind) && contains(s.range, position))?.pop();
+    const symbol = symbolPath(document.symbols, s => isFunctionType(s.kind) && contains(s.range, position))?.pop();
     const declarator = symbol && parseDeclarator(document.text, document.lines.offsetAt(symbol.selectionRange.start));
     if (!symbol || !declarator) return emptyResult('함수에 커서를 두세요');
     const start = document.lines.offsetAt(symbol.range.start);

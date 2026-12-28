@@ -359,12 +359,12 @@ SOURCE_REFLECTION = """diff --git a/Source/Engine/World/Physics/LaunchVelocity.c
 
 
 class ApiDiffTest(unittest.TestCase):
-    def test_collect_each_kind(self) -> None:
-        names = {(n._kind, n._name) for n in parse_new_names(BRANCH_A)}
+    def test_collect_each_type(self) -> None:
+        names = {(n._category, n._name) for n in parse_new_names(BRANCH_A)}
         self.assertEqual(names, {("function", "countSettledFrames"), ("member", "_settledFrameCount"), ("registration", "Render.Settled"), ("config", "_renderStability")})
 
     def test_reflected_names_in_source(self) -> None:
-        names = {(n._kind, n._name) for n in parse_new_names(SOURCE_REFLECTION)}
+        names = {(n._category, n._name) for n in parse_new_names(SOURCE_REFLECTION)}
         self.assertEqual(names, {("member", "_launchSpeed"), ("function", "launchNow")})
 
     def test_name_on_removed_line_is_not_new(self) -> None:

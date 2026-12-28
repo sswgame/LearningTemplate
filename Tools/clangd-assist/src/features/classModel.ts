@@ -1,12 +1,12 @@
 import { findClose, maskCode, Position, skipSpace } from '../core/text';
 import { simpleName } from '../core/initializerList';
-import { AstNode, contains, Document, DocumentSymbol, isClassKind, Session, SymbolKind, symbolPath } from './host';
+import { AstNode, contains, Document, DocumentSymbol, isClassType, Session, SymbolKind, symbolPath } from './host';
 
 export interface Member {
     name: string;
     /** documentSymbol 의 형식 글(`const Other &`) */
     type: string;
-    typeKind: string;
+    typeCategory: string;
     hasDefault: boolean;
     isBitField: boolean;
     /** 선언에 적힌 형식 글(한 줄에 선언자 여럿이면 앞 선언자가 섞인다) */
@@ -28,7 +28,7 @@ export interface ClassModel {
 export async function classAt(session: Session, uri: string, position: Position): Promise<ClassModel | undefined> {
     let document = await session.document(uri);
     const found = symbolPath(document.symbols, s => contains(s.range, position))?.reverse() ?? [];
-    let symbol = found.find(s => isClassKind(s.kind));
+    let symbol = found.find(s => isClassType(s.kind));
     if (!symbol) {
         // 클래스 밖 정의(`Foo::Foo`) — 선언이 있는 클래스로 간다
         const method = found.find(s => s.name.includes('::'));
@@ -36,7 +36,7 @@ export async function classAt(session: Session, uri: string, position: Position)
         const [target] = await session.locations('textDocument/declaration', document.uri, method.selectionRange.start);
         if (!target) return undefined;
         document = await session.document(target.uri);
-        symbol = symbolPath(document.symbols, s => contains(s.range, target.range.start))?.reverse().find(s => isClassKind(s.kind));
+        symbol = symbolPath(document.symbols, s => contains(s.range, target.range.start))?.reverse().find(s => isClassType(s.kind));
         if (!symbol) return undefined;
     }
     return buildClass(session, document, symbol);
@@ -60,7 +60,7 @@ async function buildClass(session: Session, document: Document, symbol: Document
         members.push({
             name: field.name,
             type: field.detail ?? '',
-            typeKind: node.children?.find(c => c.role === 'type')?.kind ?? '',
+            typeCategory: node.children?.find(c => c.role === 'type')?.kind ?? '',
             hasDefault: hasDefaultInitializer(document.text, document.lines.offsetAt(field.selectionRange.end)),
             isBitField: /^\s*:(?!:)/.test(maskCode(document.text).slice(document.lines.offsetAt(field.selectionRange.end))),
             writtenType: document.text.slice(document.lines.offsetAt(field.range.start), document.lines.offsetAt(field.selectionRange.start))

@@ -7,11 +7,11 @@ import { publicEdit } from './generate';
 import { Edits } from './inline';
 import { emptyResult, FeatureResult, Host, Session } from './host';
 
-export type OperatorKind = 'equality' | 'relational' | 'stream' | 'hash' | 'swap';
+export type OperatorType = 'equality' | 'relational' | 'stream' | 'hash' | 'swap';
 
-const isArray = (member: Member): boolean => member.typeKind === 'ConstantArray';
+const isArray = (member: Member): boolean => member.typeCategory === 'ConstantArray';
 
-export async function generateOperators(host: Host, uri: string, position: Position, kind: OperatorKind, indentUnit: string): Promise<FeatureResult> {
+export async function generateOperators(host: Host, uri: string, position: Position, kind: OperatorType, indentUnit: string): Promise<FeatureResult> {
     const session = new Session(host);
     const model = await classAt(session, uri, position);
     if (!model) return emptyResult('커서 위치에서 클래스를 찾지 못했습니다');
@@ -25,7 +25,7 @@ export async function generateOperators(host: Host, uri: string, position: Posit
     const report = (reason: string): void => edits.report(document, document.lines.offsetAt(model.symbol.selectionRange.start), reason);
     const skipped = members.filter(m => isArray(m) && (kind === 'relational' || kind === 'stream'));
     if (kind === 'relational' && skipped.length) return emptyResult(`배열 멤버(${skipped[0].name})의 순서 비교는 직접 정하세요`);
-    if (kind === 'swap' && members.some(m => /^const\b|\bconst$/.test(m.type) || m.typeKind.endsWith('Reference'))) {
+    if (kind === 'swap' && members.some(m => /^const\b|\bconst$/.test(m.type) || m.typeCategory.endsWith('Reference'))) {
         return emptyResult('const · 참조 멤버는 바꿀 수 없습니다');
     }
     const info = await session.symbolInfo(document.uri, model.symbol.selectionRange.start);

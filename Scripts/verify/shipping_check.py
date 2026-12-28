@@ -89,7 +89,7 @@ from common.cpp_text import DEV_COMMAND, DEV_HUD, DEV_WATCH, find_dev_registrati
 from common.host_platform import executable_name, is_windows_host
 from common.project_constants import HOST_SHIPPING_CLIENT_PRESET, SHIPPING_PRESETS, ENV_SW_USER_DATA_ROOT, GAME_NAME, HOST_SHIPPING_SERVER_PRESET, RELEASE_PRESET, WINDOWS_SHIPPING_SERVER_PRESET, WEB_RELEASE_PRESET
 from common.project_paths import get_bin_dir, is_test_path, get_build_dir
-from generators.config_headers import is_dev_kind_path, load_tables
+from generators.config_headers import is_dev_type_path, load_tables
 from common import app_run
 from common.key_tables import AppExitCode, ScriptMember, read_script_time_limit
 from common.run_process import ExitCode, run_process, spawn_process, wait_until, kill_process_tree
@@ -169,7 +169,7 @@ def report_log_lines(result: SmokeResult) -> None:
 TEST_VARIABLE_PATTERN = re.compile(r"SW_TEST_GLOBAL_VARIABLE(?:_RANGE)?\(\s*[^,]+?,\s*(gv_\w+)")
 #: 배포 실행 파일에 이름이 남으면 안 되는 개발 등록의 종류(개발 명령 · 감시 값 · 디버그 HUD) — 등록 줄 읽기는 린트 feature-refs 와 같은 `common.cpp_text.find_dev_registrations` 다.
 #: 자동화 단계는 뺀다: 이름이 흔한 낱말(`Press` · `Fail`)이라 런타임 글과 겹쳐도 등록이 남은 것이 아니다.
-ABSENT_DEV_REGISTRATION_KINDS = (DEV_COMMAND, DEV_WATCH, DEV_HUD)
+ABSENT_DEV_REGISTRATION_TYPES = (DEV_COMMAND, DEV_WATCH, DEV_HUD)
 #: 런타임 소스의 문자열 글 — 개발 등록 이름과 같은 글이면 실행 파일에 있어도 등록이 남은 것으로 보지 않는다.
 STRING_LITERAL_PATTERN = re.compile(r'"((?:[^"\\\n]|\\.)*)"')   # 빈 글 `""` 도 먹어야 다음 글의 여는 따옴표를 닫는 따옴표로 읽지 않는다
 #: 번역 키(`SW_LOCALIZED_MESSAGE( "Western", "Money" )` 는 `"Western" "." "Money"` 로 이어 붙인 글 `Western.Money` 다) — 감시 값 이름과 같은 꼴이라 런타임 글로 센다.
@@ -208,8 +208,8 @@ def collect_absent_names(project_root: Path) -> AbsentNames:
         text = path.read_text(encoding="utf-8", errors="replace")
         if path.suffix == ".cpp":
             set_test.update(TEST_VARIABLE_PATTERN.findall(text))
-        set_dev.update(registration.name for registration in find_dev_registrations(text) if registration.kind in ABSENT_DEV_REGISTRATION_KINDS)
-        if not is_dev_kind_path(path.relative_to(project_root).as_posix(), tables):
+        set_dev.update(registration.name for registration in find_dev_registrations(text) if registration.category in ABSENT_DEV_REGISTRATION_TYPES)
+        if not is_dev_type_path(path.relative_to(project_root).as_posix(), tables):
             set_runtime_literal.update(STRING_LITERAL_PATTERN.findall(text))
             set_runtime_literal.update(f"{namespace}.{key}" for namespace, key in LOCALIZATION_KEY_PATTERN.findall(text))
     return AbsentNames(sorted(set_test), sorted(set_dev - set_runtime_literal - NAMES_FROM_OTHER_TABLES.keys()))
@@ -785,7 +785,7 @@ SCENARIO_SECONDS = read_script_time_limit("_webScenarioSeconds")
 REPORTER_SCRIPT = """<script>
 (() => {{
     const probe = new URLSearchParams(location.search).get("probe");
-    const post = (kind, body) => fetch("{prefix}" + kind, {{ method: "POST", body: body }});
+    const post = (type, body) => fetch("{prefix}" + type, {{ method: "POST", body: body }});
     const print = Module.print;
     const printErr = Module.printErr;
     let checked = false;
@@ -822,7 +822,7 @@ REPORTER_SCRIPT = """<script>
 #: 시나리오 확인 페이지의 보고 스크립트 — 앱 인자를 넘기고, 앱이 끝나면(종료 코드) 보고를 마친다.
 SCENARIO_REPORTER_SCRIPT = """<script>
 (() => {{
-    const post = (kind, body) => fetch("{prefix}" + kind, {{ method: "POST", body: body }});
+    const post = (type, body) => fetch("{prefix}" + type, {{ method: "POST", body: body }});
     const print = Module.print;
     const printErr = Module.printErr;
     Module.arguments = {arguments};
@@ -875,22 +875,22 @@ class CheckRequestHandler(IsolatedRequestHandler):
         body = read_request_body(self)
         if body is None:
             return   # 400 · 413 을 보냈다
-        kind =self.path.removeprefix(REPORT_PREFIX) if self.path.startswith(REPORT_PREFIX) else ""
+        category =self.path.removeprefix(REPORT_PREFIX) if self.path.startswith(REPORT_PREFIX) else ""
         report = CheckRequestHandler.report
         text = body.decode("utf-8", errors="replace")
-        if kind == "log":
+        if category == "log":
             report.list_line.append(text)
-        elif kind == "gpu":
+        elif category == "gpu":
             report.gpu = text
-        elif kind == "adapter":
+        elif category == "adapter":
             report.adapter = text
-        elif kind == "exit":
+        elif category == "exit":
             report.exit = text
-        elif kind == "probe":
+        elif category == "probe":
             report.probe = text
-        elif kind == "screen":
+        elif category == "screen":
             report.screen = body
-        elif kind == "done":
+        elif category == "done":
             report.done.set()
         else:
             self.send_error(404)

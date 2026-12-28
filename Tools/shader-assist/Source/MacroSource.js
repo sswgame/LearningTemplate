@@ -11,11 +11,11 @@
 const { collectFiles, readFiles } = require('vscode-shared/Source/FileScan');
 const { parseXML } = require('vscode-shared/Source/XMLText');
 
-const { maskComments, SymbolKind } = require('./ShaderText');
+const { maskComments, SymbolType } = require('./ShaderText');
 
 /** @brief define 을 조립하는 C++ 폴더입니다. 셰이더의 조건 이름이 여기서 다 풀리는지 테스트가 봅니다. */
 const kArrSourceFolder = Object.freeze(['Source/Engine/Rendering', 'Source/Dev/Tools/Material']);
-const SourceKind = Object.freeze({ Pipeline: 'render pipeline', PassKind: 'render pass kind', Code: 'C++', Shader: 'shader', Compiler: 'shader compiler' });
+const SourceType = Object.freeze({ Pipeline: 'render pipeline', PassType: 'render pass type', Code: 'C++', Shader: 'shader', Compiler: 'shader compiler' });
 
 function appendRowInternal(mapRow, name, row) {
     if (mapRow.has(name))
@@ -66,7 +66,7 @@ function findCodeMacros(text) {
 
 class MacroSourceIndex {
     constructor() {
-        /** @brief 이름 → `[{ kind, path, line }]` 입니다. */
+        /** @brief 이름 → `[{ type, path, line }]` 입니다. */
         this._mapExact = new Map();
         this._mapPrefix = new Map();
     }
@@ -81,13 +81,13 @@ class MacroSourceIndex {
             throw new Error(`C++ 폴더가 비었다: ${kArrSourceFolder.join(', ')}`);
         await readFiles(root, listDataPath, (filePath, text) => {
             if (text !== null && text.includes('<_permutations'))
-                readPermutationsInternal(parseXML(text), (name, line) => appendRowInternal(index._mapExact, name, { kind: SourceKind.Pipeline, path: filePath, line }));
+                readPermutationsInternal(parseXML(text), (name, line) => appendRowInternal(index._mapExact, name, { type: SourceType.Pipeline, path: filePath, line }));
             if (text !== null && text.includes('_passDefine='))
-                readPassDefinesInternal(parseXML(text), (name, line) => appendRowInternal(index._mapExact, name, { kind: SourceKind.PassKind, path: filePath, line }));
+                readPassDefinesInternal(parseXML(text), (name, line) => appendRowInternal(index._mapExact, name, { type: SourceType.PassType, path: filePath, line }));
         });
         await readFiles(root, listCodePath.flat(), (filePath, text) => {
             for (const { name, line, bPrefix } of text === null ? [] : findCodeMacros(text))
-                appendRowInternal(bPrefix ? index._mapPrefix : index._mapExact, name, { kind: SourceKind.Code, path: filePath, line });
+                appendRowInternal(bPrefix ? index._mapPrefix : index._mapExact, name, { type: SourceType.Code, path: filePath, line });
         });
         return index;
     }
@@ -95,25 +95,25 @@ class MacroSourceIndex {
     /**
      * @brief @p name 을 정하는 곳들입니다. 저장소의 어느 곳도 정하지 않으면 빈 배열입니다.
      * @param shaderIndex 셰이더의 `#define` 을 찾는 `ShaderIndex` 입니다.
-     * @return `[{ kind, path, line }]` — 셰이더 컴파일러가 스스로 정하는 이름(`__` 로 시작)은 `path` 가 null 입니다.
+     * @return `[{ type, path, line }]` — 셰이더 컴파일러가 스스로 정하는 이름(`__` 로 시작)은 `path` 가 null 입니다.
      */
     find(name, shaderIndex) {
         const listShader = shaderIndex.getFiles().flatMap((filePath) => shaderIndex.getFile(filePath).listSymbol
-            .filter((symbol) => symbol.kind === SymbolKind.Macro && symbol.name === name).map((symbol) => ({ kind: SourceKind.Shader, path: filePath, line: symbol.line + 1 })));
+            .filter((symbol) => symbol.type === SymbolType.Macro && symbol.name === name).map((symbol) => ({ type: SourceType.Shader, path: filePath, line: symbol.line + 1 })));
         let listOutside = this._mapExact.get(name) || [];
         if (listOutside.length === 0 && listShader.length === 0) {
             const prefix = Array.from(this._mapPrefix.keys()).filter((candidate) => name.startsWith(candidate)).sort((left, right) => right.length - left.length)[0];
             listOutside = prefix === undefined ? [] : this._mapPrefix.get(prefix);
         }
-        const rank = (row) => Object.values(SourceKind).indexOf(row.kind);
+        const rank = (row) => Object.values(SourceType).indexOf(row.type);
         const listFound = [...listOutside, ...listShader].sort((left, right) => rank(left) - rank(right) || (left.path < right.path ? -1 : Number(left.path > right.path)) || left.line - right.line);
-        return listFound.length === 0 && name.startsWith('__') ? [{ kind: SourceKind.Compiler, path: null, line: 0 }] : listFound;
+        return listFound.length === 0 && name.startsWith('__') ? [{ type: SourceType.Compiler, path: null, line: 0 }] : listFound;
     }
 }
 
 module.exports = {
     kArrSourceFolder,
-    SourceKind,
+    SourceType,
     findCodeMacros,
     MacroSourceIndex,
 };

@@ -57,8 +57,8 @@ class BakeDyeMasksTest(unittest.TestCase):
         # 2x3 RGB, 줄 필터 Sub(1) · Up(2) · Paeth(4)
         raw = bytes((1, 10, 20, 30, 1, 1, 1, 2, 1, 1, 1, 2, 2, 2, 4, 1, 1, 1, 1, 1, 1))
 
-        def chunk(kind: bytes, data: bytes) -> bytes:
-            return struct.pack(">I", len(data)) + kind + data + bytes(4)
+        def chunk(category: bytes, data: bytes) -> bytes:
+            return struct.pack(">I", len(data)) + category + data + bytes(4)
 
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "a.png"

@@ -7,7 +7,7 @@
  *          매크로가 만드는 이름(`##`)은 글에 없어 찾지 못합니다.
  */
 
-const SymbolKind = Object.freeze({ Macro: 'macro', Function: 'function' });
+const SymbolType = Object.freeze({ Macro: 'macro', Function: 'function' });
 
 const kIdentifier = '[A-Za-z_]\\w*';
 
@@ -128,7 +128,7 @@ function scanFunctionsInternal(code, listConditional) {
 
 /**
  * @brief HLSL 글 하나를 읽습니다.
- * @return `{ listInclude: [{ spec, line, start, end }], listConditionName: [이름], listSymbol: [{ kind, name, qualifier, bDefinition, line, character, listParameter, source, comment }] }`.
+ * @return `{ listInclude: [{ spec, line, start, end }], listConditionName: [이름], listSymbol: [{ type, name, qualifier, bDefinition, line, character, listParameter, source, comment }] }`.
  *         `start` · `end` 는 따옴표를 뺀 경로의 글자 자리, `qualifier` 는 멤버 함수의 구조체 이름(없으면 빈 글), `source` 는 선언의 원문, `listParameter` 는 인자 있는 매크로의 인자 이름(그 밖은 null)입니다.
  *         `listConditionName` 은 `#if` · `#ifdef` · `#ifndef` · `#elif` 가 묻는 이름입니다(파일 머리의 include 가드는 뺀다).
  */
@@ -139,9 +139,9 @@ function parseShader(text) {
     const listSymbol = [];
     const listConditional = [];
     const uniqueConditionName = new Set();
-    const addSymbol = (kind, name, qualifier, bDefinition, nameOffset, start, end, listParameter) => {
+    const addSymbol = (type, name, qualifier, bDefinition, nameOffset, start, end, listParameter) => {
         listSymbol.push({
-            kind, name, qualifier, bDefinition, listParameter, ...findPosition(nameOffset), source: text.slice(start, end).trim(), comment: readCommentAboveInternal(listLine, findPosition(start).line),
+            type, name, qualifier, bDefinition, listParameter, ...findPosition(nameOffset), source: text.slice(start, end).trim(), comment: readCommentAboveInternal(listLine, findPosition(start).line),
         });
     };
 
@@ -158,7 +158,7 @@ function parseShader(text) {
             const match = new RegExp(`^([ \\t]*#[ \\t]*define[ \\t]+)(${kIdentifier})(?:\\(([^)]*)\\))?`).exec(directive);
             if (match !== null) {
                 const listParameter = match[3] === undefined ? null : match[3].split(',').map((parameter) => parameter.trim()).filter((parameter) => parameter !== '');
-                addSymbol(SymbolKind.Macro, match[2], '', true, offset + match[1].length, offset, end, listParameter);
+                addSymbol(SymbolType.Macro, match[2], '', true, offset + match[1].length, offset, end, listParameter);
             }
         } else if (/^(?:if|ifdef|ifndef|elif|else|endif)$/.test(keyword)) {
             const bGuard = keyword === 'ifndef' && listConditional.length === 0 && new RegExp(`^\\s*#\\s*ifndef\\s+(${kIdentifier})\\s*#\\s*define\\s+\\1\\b`).test(maskedText.slice(offset));
@@ -170,7 +170,7 @@ function parseShader(text) {
     }).replace(/"(?:[^"\\\r\n]|\\.)*"/g, blankInternal);
 
     for (const { name, nameOffset, qualifier, bDefinition, start, end } of scanFunctionsInternal(code, listConditional))
-        addSymbol(SymbolKind.Function, name, qualifier, bDefinition, nameOffset, start, end, null);
+        addSymbol(SymbolType.Function, name, qualifier, bDefinition, nameOffset, start, end, null);
     return { listInclude, listConditionName: Array.from(uniqueConditionName), listSymbol };
 }
 
@@ -188,7 +188,7 @@ function findNameAt(lineText, character) {
 }
 
 module.exports = {
-    SymbolKind,
+    SymbolType,
     maskComments,
     parseShader,
     findNameAt,

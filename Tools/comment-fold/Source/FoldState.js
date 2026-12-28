@@ -8,10 +8,10 @@
  *          vscode 를 모르는 순수 모듈입니다(`Tests/FoldStateTest.js`).
  */
 
-const { FoldKind } = require('./CommentScanner');
+const { FoldType } = require('./CommentScanner');
 
 /** @brief 접는 종류 전부입니다(상태 표시 · 기억의 순서). */
-const kListFoldKind = Object.freeze([FoldKind.Header, FoldKind.Doc, FoldKind.Plain]);
+const kListFoldType = Object.freeze([FoldType.Header, FoldType.Doc, FoldType.Plain]);
 /** @brief 기억하는 파일 수입니다. 넘으면 가장 오래 건드리지 않은 파일부터 잊습니다. */
 const kMaxRememberedFileCount = 500;
 
@@ -25,23 +25,23 @@ function isLineVisibleInternal(listVisibleRange, line) {
  * @details 화면 안에 있는 범위만 판정합니다: 시작 줄이 보이는데 그다음 줄이 안 보이면 접힌 것, 둘 다 보이면 펴진 것입니다.
  *          한 종류에서 화면에 있는 범위가 모두 접혀 있으면 "접힘" 으로, 모두 펴져 있으면 "펴짐" 으로 고칩니다.
  *          섞여 있거나 화면에 그 종류가 없으면 기억대로 둡니다.
- * @param listRange 접는 범위 `[{ start, end, kind }]` 입니다.
- * @param uniqueFoldedKind 기억한 접힌 종류(`Set`)입니다. 바꾸지 않습니다.
+ * @param listRange 접는 범위 `[{ start, end, type }]` 입니다.
+ * @param uniqueFoldedType 기억한 접힌 종류(`Set`)입니다. 바꾸지 않습니다.
  * @param listVisibleRange 보이는 줄 범위 `[{ start, end }]`(양 끝 포함, 위에서 아래 순)입니다.
  * @return 바로잡은 접힌 종류(새 `Set`)입니다.
  */
-function reconcileFoldedKinds(listRange, uniqueFoldedKind, listVisibleRange) {
-    const uniqueResult = new Set(uniqueFoldedKind);
+function reconcileFoldedTypes(listRange, uniqueFoldedType, listVisibleRange) {
+    const uniqueResult = new Set(uniqueFoldedType);
     if (listVisibleRange.length === 0)
         return uniqueResult;
     const viewTop = listVisibleRange[0].start;
     const viewBottom = listVisibleRange[listVisibleRange.length - 1].end;
-    for (const kind of kListFoldKind) {
+    for (const type of kListFoldType) {
         let foldedCount = 0;
         let expandedCount = 0;
         for (const range of listRange) {
             // 다음 줄이 화면 아래로 벗어난 범위는 "안 보임" 이 접힘인지 알 수 없어 세지 않는다. 시작 줄이 숨은 범위(접힌 코드 블록 안)도 같다.
-            if (range.kind !== kind || range.start < viewTop || viewBottom < range.start + 1 || isLineVisibleInternal(listVisibleRange, range.start) === false)
+            if (range.type !== type || range.start < viewTop || viewBottom < range.start + 1 || isLineVisibleInternal(listVisibleRange, range.start) === false)
                 continue;
             if (isLineVisibleInternal(listVisibleRange, range.start + 1))
                 expandedCount += 1;
@@ -49,9 +49,9 @@ function reconcileFoldedKinds(listRange, uniqueFoldedKind, listVisibleRange) {
                 foldedCount += 1;
         }
         if (foldedCount > 0 && expandedCount === 0)
-            uniqueResult.add(kind);
+            uniqueResult.add(type);
         else if (expandedCount > 0 && foldedCount === 0)
-            uniqueResult.delete(kind);
+            uniqueResult.delete(type);
     }
     return uniqueResult;
 }
@@ -60,8 +60,8 @@ function reconcileFoldedKinds(listRange, uniqueFoldedKind, listVisibleRange) {
  * @brief 토글이 접을지(true) 펼지(false) 정합니다.
  * @details 대상 종류 가운데 하나라도 접혀 있으면 폅니다(Visual Studio "Toggle All Outlining" — 섞여 있으면 편다). 모두 펴져 있을 때만 접습니다.
  */
-function shouldFoldOnToggle(listTargetKind, uniqueFoldedKind) {
-    return listTargetKind.some((kind) => uniqueFoldedKind.has(kind)) === false;
+function shouldFoldOnToggle(listTargetType, uniqueFoldedType) {
+    return listTargetType.some((type) => uniqueFoldedType.has(type)) === false;
 }
 
 /**
@@ -75,20 +75,20 @@ class FoldMemory {
         this._mapFile = new Map();
         for (const item of Array.isArray(json) ? json : []) {
             if (Array.isArray(item) && typeof item[0] === 'string' && Array.isArray(item[1]))
-                this._mapFile.set(item[0], kListFoldKind.filter((kind) => item[1].includes(kind)));
+                this._mapFile.set(item[0], kListFoldType.filter((type) => item[1].includes(type)));
         }
     }
 
     /** @brief 그 파일의 접힌 종류(`Set`, 비어 있으면 모두 펴짐)입니다. 기억이 없으면 undefined 입니다. */
     find(uriText) {
-        const listKind = this._mapFile.get(uriText);
-        return listKind === undefined ? undefined : new Set(listKind);
+        const listType = this._mapFile.get(uriText);
+        return listType === undefined ? undefined : new Set(listType);
     }
 
     /** @brief 그 파일의 접힌 종류를 적습니다. 가장 최근에 적은 파일이 맨 뒤로 가고, 상한을 넘으면 맨 앞(가장 오래된 것)을 잊습니다. */
-    remember(uriText, uniqueFoldedKind) {
+    remember(uriText, uniqueFoldedType) {
         this._mapFile.delete(uriText);
-        this._mapFile.set(uriText, kListFoldKind.filter((kind) => uniqueFoldedKind.has(kind)));
+        this._mapFile.set(uriText, kListFoldType.filter((type) => uniqueFoldedType.has(type)));
         while (kMaxRememberedFileCount < this._mapFile.size)
             this._mapFile.delete(this._mapFile.keys().next().value);
     }
@@ -100,9 +100,9 @@ class FoldMemory {
 }
 
 module.exports = {
-    kListFoldKind,
+    kListFoldType,
     kMaxRememberedFileCount,
-    reconcileFoldedKinds,
+    reconcileFoldedTypes,
     shouldFoldOnToggle,
     FoldMemory,
 };

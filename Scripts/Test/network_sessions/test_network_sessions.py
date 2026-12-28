@@ -399,16 +399,16 @@ class MultiProcessSessionTest(unittest.TestCase):
             self.assertEqual(child.scenario_problems(), [])
 
     def test_free_port_can_be_bound(self) -> None:
-        for kind in (socket.SOCK_DGRAM, socket.SOCK_STREAM):
-            with self.subTest(kind=kind), socket.socket(socket.AF_INET, kind) as probe:
-                probe.bind(("127.0.0.1", free_port(kind)))
+        for category in (socket.SOCK_DGRAM, socket.SOCK_STREAM):
+            with self.subTest(category=category), socket.socket(socket.AF_INET, category) as probe:
+                probe.bind(("127.0.0.1", free_port(category)))
 
     def test_free_port_is_not_given_to_another_process(self) -> None:
         """서버가 아직 묶지 않은 번호도 나란히 도는 세션이 받지 않는다 — 두 프로세스에게 번호 하나만 고르게 해 본다."""
         port = free_port(socket.SOCK_STREAM)
-        for kind in ("SOCK_STREAM", "SOCK_DGRAM"):
+        for category in ("SOCK_STREAM", "SOCK_DGRAM"):
             other = ("import socket, sys\nsys.path.insert(0, sys.argv[1])\nfrom common import app_run\n"
-                     f"app_run._LAUNCH_PORTS = range({port}, {port + 1})\ntry:\n    print(app_run.free_port(socket.{kind}))\nexcept OSError:\n    print('taken')")
+                     f"app_run._LAUNCH_PORTS = range({port}, {port + 1})\ntry:\n    print(app_run.free_port(socket.{category}))\nexcept OSError:\n    print('taken')")
             result = run_process([sys.executable, "-X", "utf8", "-c", other, str(Path(__file__).resolve().parents[3] / "Scripts")], timeout_seconds=60)
             self.assertEqual(result.stdout.strip(), "taken", result.stderr)
 

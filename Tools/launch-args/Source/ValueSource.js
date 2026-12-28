@@ -11,12 +11,12 @@
 const fs = require('fs');
 
 const FileGlob = require('./FileGlob');
-const { EntryKind } = require('./LaunchArgumentUtil');
+const { EntryType } = require('./LaunchArgumentUtil');
 
 /** @brief 항목(종류 · 이름)의 값 출처입니다. 프로필에 없으면 null 입니다. */
-function findValueSource(profile, entryKind, name) {
+function findValueSource(profile, entryType, name) {
     for (const valueSource of profile.listValueSource) {
-        const listName = entryKind === EntryKind.GlobalVariable ? valueSource.listGlobalVariable : valueSource.listArgument;
+        const listName = entryType === EntryType.GlobalVariable ? valueSource.listGlobalVariable : valueSource.listArgument;
         if (listName.includes(name))
             return valueSource;
     }

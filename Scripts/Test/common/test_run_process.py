@@ -233,8 +233,8 @@ class StageReportTest(unittest.TestCase):
                     self.assertIsNone(read_json_object(path))
                     self.assertIsNone(read_stage_report(path))
             self.assertIsNone(read_json_object(Path(folder) / "none.json"))
-            path.write_text('{"kind": "Other"}', encoding="utf-8")
-            self.assertEqual(read_json_object(path), {"kind": "Other"})
+            path.write_text('{"type": "Other"}', encoding="utf-8")
+            self.assertEqual(read_json_object(path), {"type": "Other"})
 
 
 # http_server 의 회귀 검사: 본문 읽기가 `Content-Length` 를 10 진 숫자 · 상한 안으로만 받는다. 음수(`-1` 은 연결이 닫힐 때까지 읽기) · 숫자 아닌 값 · 상한 넘는 값은

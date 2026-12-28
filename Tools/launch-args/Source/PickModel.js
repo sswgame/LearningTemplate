@@ -8,8 +8,8 @@
  *          vscode 를 모르는 순수 모듈입니다(`Tests/PickModelTest.js`).
  */
 
-const { ValueKind, kGeneralGroup } = require('./CatalogScanner');
-const { EntryKind, validateValue, makeFlagText, computeGlobalVariableNote } = require('./LaunchArgumentUtil');
+const { ValueType, kGeneralGroup } = require('./CatalogScanner');
+const { EntryType, validateValue, makeFlagText, computeGlobalVariableNote } = require('./LaunchArgumentUtil');
 
 /** @brief 값 고르기 항목을 골랐을 때 하는 일입니다. */
 const PickAction = Object.freeze({
@@ -33,7 +33,7 @@ function makeOffDescriptionInternal(typeText, entry) {
 /**
  * @brief 고를 수 있는 항목(배타 묶음 · 인자 · 전역 변수)의 목록을 만듭니다. 켜진 것이 먼저이고, 그 뒤는 묶음 → 인자 → 전역 변수 순입니다.
  * @param pickContext `LaunchArgumentController.getPickContext` 의 결과입니다.
- * @return `[{ entryKind, name, text, label, description, detail, bEnabled }]` — `name` 은 카탈로그 이름(묶음은 묶음 id), `text` 는 명령줄 글(묶음은 묶음 이름),
+ * @return `[{ entryType, name, text, label, description, detail, bEnabled }]` — `name` 은 카탈로그 이름(묶음은 묶음 id), `text` 는 명령줄 글(묶음은 묶음 이름),
  *         `label` 은 켜진 항목에 체크 표시를 붙인 `text` 입니다.
  *         지금 빌드에 없는 변형(다른 게임 · 플러그인)의 변수는 켜져 있을 때만 넣습니다. 카탈로그에 없는 선택 항목은 넣지 않습니다(뷰에서 지운다).
  */
@@ -48,7 +48,7 @@ function makeEntryPickList(pickContext) {
         const chosen = chosenName === undefined ? undefined : catalog.listArgument.find((argument) => argument.name === chosenName && argument.group === group.id);
         const offText = group.defaultLabel === '' ? '지정 안 함' : `지정 안 함 · ${kDefaultText} ${group.defaultLabel}`;
         appendPick({
-            entryKind: EntryKind.ExclusiveGroup, name: group.id, label: group.label, bEnabled: chosen !== undefined,
+            entryType: EntryType.ExclusiveGroup, name: group.id, label: group.label, bEnabled: chosen !== undefined,
             description: chosen === undefined ? offText : makeFlagText(chosen.listSpelling[0], options.commandLine), detail: '',
         });
     }
@@ -57,11 +57,11 @@ function makeEntryPickList(pickContext) {
             continue;
         const state = selection.mapArgument.get(argument.name);
         const bEnabled = state !== undefined && state.bEnabled;
-        const bFlag = argument.valueKind === ValueKind.Boolean;
-        let description = bFlag ? '플래그' : makeOffDescriptionInternal(argument.valueKind, argument);
+        const bFlag = argument.valueType === ValueType.Boolean;
+        let description = bFlag ? '플래그' : makeOffDescriptionInternal(argument.valueType, argument);
         if (bEnabled)
             description = bFlag ? '' : `= ${state.value}`;
-        appendPick({ entryKind: EntryKind.Argument, name: argument.name, label: makeFlagText(argument.listSpelling[0], options.commandLine), bEnabled, description, detail: argument.description });
+        appendPick({ entryType: EntryType.Argument, name: argument.name, label: makeFlagText(argument.listSpelling[0], options.commandLine), bEnabled, description, detail: argument.description });
     }
     const uniqueVariableName = new Set();
     for (const variable of catalog.listGlobalVariable) {
@@ -72,7 +72,7 @@ function makeEntryPickList(pickContext) {
             continue;
         uniqueVariableName.add(variable.name);
         appendPick({
-            entryKind: EntryKind.GlobalVariable, name: variable.name, label: makeFlagText(variable.name, options.commandLine), bEnabled,
+            entryType: EntryType.GlobalVariable, name: variable.name, label: makeFlagText(variable.name, options.commandLine), bEnabled,
             description: bEnabled ? `= ${state.value}` : makeOffDescriptionInternal(variable.typeName, variable),
             detail: note === null ? variable.description : `${variable.description} — ${note.text}`,
         });
@@ -107,9 +107,9 @@ function makeExclusiveChoicePickList(pickContext, groupId) {
 function makeValuePickList(entry, state, listRecentValue, listCandidate) {
     const currentValue = state === undefined ? '' : state.value;
     let listValue = listCandidate;
-    if (entry.valueKind === ValueKind.Boolean)
+    if (entry.valueType === ValueType.Boolean)
         listValue = ['true', 'false'];
-    else if (entry.valueKind === ValueKind.Enum && entry.listEnumerator.length > 0)
+    else if (entry.valueType === ValueType.Enum && entry.listEnumerator.length > 0)
         listValue = entry.listEnumerator;
     const uniqueValue = new Set();
     const uniqueRecentValue = new Set(listRecentValue);
@@ -153,7 +153,7 @@ function makeMultiValuePickList(listCandidate, listCurrentValue) {
 
 /** @brief 목록에 없는 값을 손으로 쳐서 쓸 수 있는 항목인지 묻습니다. bool 은 둘 중에서만 고릅니다. */
 function canTypeValue(entry) {
-    return entry.valueKind !== ValueKind.Boolean;
+    return entry.valueType !== ValueType.Boolean;
 }
 
 /**
@@ -162,7 +162,7 @@ function canTypeValue(entry) {
  * @param bHasValueSource 값 출처(프로필 `value_sources`)가 있는 항목인지입니다.
  */
 function isTypedValueFirst(entry, bHasValueSource) {
-    return bHasValueSource === false && entry.valueKind !== ValueKind.Enum;
+    return bHasValueSource === false && entry.valueType !== ValueType.Enum;
 }
 
 /**
@@ -170,7 +170,7 @@ function isTypedValueFirst(entry, bHasValueSource) {
  * @return 문제 글, 쓸 수 있으면 빈 글입니다.
  */
 function validateTypedValue(entry, text) {
-    const checked = validateValue(entry.valueKind, text, entry.listEnumerator);
+    const checked = validateValue(entry.valueType, text, entry.listEnumerator);
     return checked.bValid ? '' : checked.message;
 }
 
@@ -193,8 +193,8 @@ function makePresetPickList(listPreset) {
  * @brief 고른 것을 선택에 옮길 의도(`SelectionEdit`)로 바꿉니다.
  * @param pick `{ action, value }` 입니다.
  */
-function makeEntryEdit(entryKind, name, pick) {
-    const type = entryKind === EntryKind.GlobalVariable ? 'setGlobalVariable' : 'setArgument';
+function makeEntryEdit(entryType, name, pick) {
+    const type = entryType === EntryType.GlobalVariable ? 'setGlobalVariable' : 'setArgument';
     return pick.action === PickAction.Disable ? { type, name, bEnabled: false } : { type, name, value: pick.value, bEnabled: true };
 }
 

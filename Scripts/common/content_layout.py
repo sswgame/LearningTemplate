@@ -34,7 +34,7 @@ from common.key_tables import GoldenMetaKey
 # C++ `AssetPaths`(생성 헤더 `ContentRoots.gen.h`, `generators/config_headers.py`)와 같은 표 · 같은 규칙이다.
 # ------------------------------------------------------------------------------
 AUTHORED, SOURCE, DEVELOPMENT = "authored", "source", "development"
-KINDS = (AUTHORED, SOURCE, DEVELOPMENT)   # 줄 순서 = C++ `ContentRootType` 열거 값
+TYPES = (AUTHORED, SOURCE, DEVELOPMENT)   # 줄 순서 = C++ `ContentRootType` 열거 값
 # 도메인 역할 = C++ `AssetDomainRole` 열거자 철자, 순서 = 열거 값. ImportSource 는 `_typeFolders` 의 source 줄 도메인이라 `_domainRoles` 에 적지 않는다.
 SCRATCH, IMPORT_SOURCE, IMPORT_SCRATCH, AUTOMATION, AUTOSAVE = "Scratch", "ImportSource", "ImportScratch", "Automation", "Autosave"
 SCENARIO_FIXTURE = "ScenarioFixture"
@@ -44,8 +44,8 @@ _DOMAIN_SHAPE = re.compile(r"[a-z]+")
 
 
 @dataclass(frozen=True)
-class ContentKind:
-    kind: str     # KINDS 가운데 하나
+class ContentType:
+    category: str     # TYPES 가운데 하나
     folder: str   # 도메인 폴더 아래 폴더(`resource` · `raw` · `dev`)
     domain: str   # id 앞에 붙는 마디(`raw` · `dev`). 사람이 적는 종류만 빈 글이다(맨 id)
 
@@ -60,7 +60,7 @@ class ContentDomain:
 class AssetIDParts:
     """에셋 id 하나를 가른 것(C++ `AssetPaths` 의 `ContentIDParts`)."""
 
-    kind: str            # KINDS 가운데 하나
+    category: str            # TYPES 가운데 하나
     is_development: bool  # `dev/…` 이거나 그 원본(`raw/dev/…`)인가
     layer: str           # 도메인 이름. DLC 는 `dlc/<이름>`
     domain: str          # 종류 마디까지 붙은 앞부분(`engine` · `dev/engine` · `raw/dev/engine`)
@@ -72,7 +72,7 @@ class ContentLayout:
     """콘텐츠 배치 표 하나. 에셋 id ↔ 저장소 경로를 바꾸는 곳은 이 형식뿐이다."""
 
     root_folder: str                       # `Content`
-    kinds: tuple[ContentKind, ...]         # KINDS 순서
+    categories: tuple[ContentType, ...]         # TYPES 순서
     domains: tuple[ContentDomain, ...]
     game: ContentDomain                    # `domains` 가운데 게임마다 폴더가 나뉘는 줄(`_bPerGame`) — 이 배치의 게임 폴더(`game/hub`)
     dlc_folder: str                        # 게임 폴더 아래 DLC 의 부모 폴더 이름이자 id 첫 마디(`dlc`)
@@ -80,11 +80,11 @@ class ContentLayout:
 
     @property
     def source_domain(self) -> str:
-        return self.kinds[KINDS.index(SOURCE)].domain
+        return self.categories[TYPES.index(SOURCE)].domain
 
     @property
     def development_domain(self) -> str:
-        return self.kinds[KINDS.index(DEVELOPMENT)].domain
+        return self.categories[TYPES.index(DEVELOPMENT)].domain
 
     @property
     def reference_domains(self) -> tuple[str, ...]:
@@ -112,8 +112,8 @@ class ContentLayout:
         layer = "/".join(lowered[position:position + count])
         if count == 0 or len(segments) < position + count or not lowered[position + count - 1]:
             return None
-        kind = SOURCE if is_source else DEVELOPMENT if is_development else AUTHORED
-        return AssetIDParts(kind, is_development, layer, "/".join(lowered[:position + count]), "/".join(segments[position + count:]))
+        category = SOURCE if is_source else DEVELOPMENT if is_development else AUTHORED
+        return AssetIDParts(category, is_development, layer, "/".join(lowered[:position + count]), "/".join(segments[position + count:]))
 
     def _find_layer_folder(self, layer: str) -> str:
         head, _, name = layer.partition("/")
@@ -124,8 +124,8 @@ class ContentLayout:
         parts = self.split_asset_id(asset_id)
         if parts is None:
             raise ValueError(f"'{asset_id}' 는 콘텐츠 도메인({' · '.join(domain.name for domain in self.domains)} · {self.dlc_folder}/<이름>, 앞에 {self.source_domain}/ · {self.development_domain}/)의 에셋 id 가 아니다")
-        folder = [self.root_folder, self._find_layer_folder(parts.layer), self.kinds[KINDS.index(parts.kind)].folder]
-        if parts.kind == SOURCE and parts.is_development:
+        folder = [self.root_folder, self._find_layer_folder(parts.layer), self.categories[TYPES.index(parts.category)].folder]
+        if parts.category == SOURCE and parts.is_development:
             folder.append(self.development_domain)
         return "/".join([*folder, parts.relative] if parts.relative else folder)
 
@@ -145,25 +145,25 @@ class ContentLayout:
             if found is None:
                 return None
             layer, position = found.name, 2 + found.folder.count("/")
-        kind = next((kind for kind in self.kinds if lowered[position:position + 1] == [kind.folder]), None)
-        if kind is None:
+        category = next((category for category in self.categories if lowered[position:position + 1] == [category.folder]), None)
+        if category is None:
             return None
         position += 1
-        head = [kind.domain] if kind.domain else []
-        if kind.kind == SOURCE and lowered[position:position + 1] == [self.development_domain]:
+        head = [category.domain] if category.domain else []
+        if category.category == SOURCE and lowered[position:position + 1] == [self.development_domain]:
             head.append(self.development_domain)
             position += 1
         return "/".join([*head, layer, *segments[position:]])
 
-    def find_path_kind(self, path: str) -> str | None:
-        """저장소 기준 경로의 종류(KINDS). 종류 폴더 밖이면 None."""
+    def find_path_type(self, path: str) -> str | None:
+        """저장소 기준 경로의 종류(TYPES). 종류 폴더 밖이면 None."""
         asset_id = self.find_asset_id(path)
         parts = self.split_asset_id(asset_id) if asset_id is not None else None
-        return parts.kind if parts is not None else None
+        return parts.category if parts is not None else None
 
     def is_asset_path(self, path: str) -> bool:
         """임포트 원본이 아닌 콘텐츠(배포 · 개발 전용) 파일의 저장소 기준 경로인가."""
-        return self.find_path_kind(path) in (AUTHORED, DEVELOPMENT)
+        return self.find_path_type(path) in (AUTHORED, DEVELOPMENT)
 
     def list_layers(self, project_root: Path) -> list[str]:
         """id 의 도메인 이름 — 표의 도메인과 디스크에 있는 DLC(`dlc/<이름>`, 이름 차례)."""
@@ -171,10 +171,10 @@ class ContentLayout:
         list_dlc = sorted(folder.name for folder in dlc_root.iterdir() if folder.is_dir()) if dlc_root.is_dir() else []
         return [domain.name for domain in self.domains] + [f"{self.dlc_folder}/{name}" for name in list_dlc]
 
-    def list_kind_folders(self, project_root: Path, *kinds: str) -> list[str]:
-        """디스크에 있는 @p kinds 종류의 폴더(저장소 기준)를 도메인 차례로 낸다."""
-        prefix = {content_kind.kind: content_kind.domain + "/" if content_kind.domain else "" for content_kind in self.kinds}
-        list_folder = [self.make_content_path(prefix[kind] + layer) for layer in self.list_layers(project_root) for kind in kinds]
+    def list_type_folders(self, project_root: Path, *categories: str) -> list[str]:
+        """디스크에 있는 @p types 종류의 폴더(저장소 기준)를 도메인 차례로 낸다."""
+        prefix = {content_type.category: content_type.domain + "/" if content_type.domain else "" for content_type in self.categories}
+        list_folder = [self.make_content_path(prefix[category] + layer) for layer in self.list_layers(project_root) for category in categories]
         return [folder for folder in list_folder if (project_root / folder).is_dir()]
 
 
@@ -193,16 +193,16 @@ def load_content_layout(root: Path, game: str = GAME_NAME) -> ContentLayout:
     root_folder = table.get("_contentFolder")
     if not isinstance(root_folder, str) or _FOLDER_SHAPE.fullmatch(root_folder) is None:
         raise ConfigError(path, f"_contentFolder '{root_folder}' 는 영문 폴더 이름 한 마디다")
-    by_kind: dict[str, ContentKind] = {}
+    by_type: dict[str, ContentType] = {}
     for row in _require_rows(path, table, "_typeFolders", {"_folder": str, "_type": str, "_domain": str}):
-        kind = ContentKind(row["_type"], row["_folder"], row["_domain"])
-        if kind.kind not in KINDS or kind.kind in by_kind:
-            raise ConfigError(path, f"_typeFolders 의 _type '{kind.kind}' 는 {'/'.join(KINDS)} 가운데 하나이고 한 번씩이다")
-        if (kind.kind == AUTHORED) != (kind.domain == "") or (kind.domain and _DOMAIN_SHAPE.fullmatch(kind.domain) is None):
-            raise ConfigError(path, f"_typeFolders 의 _domain '{kind.domain}' — authored 만 비고 나머지는 소문자 한 마디다")
-        by_kind[kind.kind] = kind
-    if set(by_kind) != set(KINDS):
-        raise ConfigError(path, f"_typeFolders 에 {'/'.join(KINDS)} 가 하나씩 있어야 한다")
+        category = ContentType(row["_type"], row["_folder"], row["_domain"])
+        if category.category not in TYPES or category.category in by_type:
+            raise ConfigError(path, f"_typeFolders 의 _type '{category.category}' 는 {'/'.join(TYPES)} 가운데 하나이고 한 번씩이다")
+        if (category.category == AUTHORED) != (category.domain == "") or (category.domain and _DOMAIN_SHAPE.fullmatch(category.domain) is None):
+            raise ConfigError(path, f"_typeFolders 의 _domain '{category.domain}' — authored 만 비고 나머지는 소문자 한 마디다")
+        by_type[category.category] = category
+    if set(by_type) != set(TYPES):
+        raise ConfigError(path, f"_typeFolders 에 {'/'.join(TYPES)} 가 하나씩 있어야 한다")
     domains: list[ContentDomain] = []
     game_domain: ContentDomain | None = None
     dlc_folder = ""
@@ -216,11 +216,11 @@ def load_content_layout(root: Path, game: str = GAME_NAME) -> ContentLayout:
             game_domain = domains[-1]
     if game_domain is None:
         raise ConfigError(path, "_domains 에 _bPerGame 줄이 없다")
-    names = [kind.folder for kind in by_kind.values()] + [domain.name for domain in domains] + [dlc_folder]
-    marks = [kind.domain for kind in by_kind.values() if kind.domain] + [domain.name for domain in domains] + [dlc_folder]
+    names = [category.folder for category in by_type.values()] + [domain.name for domain in domains] + [dlc_folder]
+    marks = [category.domain for category in by_type.values() if category.domain] + [domain.name for domain in domains] + [dlc_folder]
     if any(_DOMAIN_SHAPE.fullmatch(name) is None for name in names) or len(set(names)) != len(names) or len(set(marks)) != len(marks):
         raise ConfigError(path, f"종류 폴더 · 도메인 · DLC 이름은 서로 겹치지 않는 소문자 한 마디다: {names}")
-    return ContentLayout(root_folder, tuple(by_kind[kind] for kind in KINDS), tuple(domains), game_domain, dlc_folder, path)
+    return ContentLayout(root_folder, tuple(by_type[category] for category in TYPES), tuple(domains), game_domain, dlc_folder, path)
 
 
 @functools.lru_cache(maxsize=None)
@@ -372,7 +372,7 @@ def make_scenario_path(scenario_id: str) -> str:
 
 def find_editor_stage_id(root: Path, stage: str) -> str:
     """편집기 단계 이름의 시나리오 에셋 id. 편집기 묶음은 닿는 에셋에 따라 여러 도메인에 나뉘어 있어 디스크에서 찾는다. 하나로 정해지지 않으면 ValueError."""
-    list_path = [f"{folder}/automation/engine/editor/{stage}{SCENARIO_SUFFIX}" for folder in LAYOUT.list_kind_folders(root, DEVELOPMENT)]
+    list_path = [f"{folder}/automation/engine/editor/{stage}{SCENARIO_SUFFIX}" for folder in LAYOUT.list_type_folders(root, DEVELOPMENT)]
     list_found = [path for path in list_path if (root / path).is_file()]
     if len(list_found) != 1:
         raise ValueError(f"편집기 단계 '{stage}' 의 시나리오가 하나가 아니다: {list_found or list_path}")

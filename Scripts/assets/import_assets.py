@@ -38,7 +38,7 @@ def _ask(question: str) -> bool:
 # App 으로 원본을 임포트한다(`ImportAssetsCommand`)
 # ------------------------------------------------------------------------------
 OVERWRITE_TARGET_ID = "AssetImportEntry.OverwriteTarget"
-KINDS = ("textures", "models", "heightfields")
+TYPES = ("textures", "models", "heightfields")
 
 
 def read_overwrite_targets(log_text: str) -> list[str]:
@@ -112,8 +112,8 @@ class ImportAssetsCommand(Command):
     name = "import-assets"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
-        for kind in KINDS:
-            parser.add_argument(f"--{kind}", action="store_true", help=f"--import-{kind} 만 돈다(아무것도 고르지 않으면 세 종류 모두)")
+        for category in TYPES:
+            parser.add_argument(f"--{category}", action="store_true", help=f"--import-{category} 만 돈다(아무것도 고르지 않으면 세 종류 모두)")
         parser.add_argument("--preset", default=RELEASE_PRESET, help=f"App 을 찾을 빌드 프리셋(기본 {RELEASE_PRESET})")
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
@@ -122,7 +122,7 @@ class ImportAssetsCommand(Command):
         if not app.is_file():
             print(f"[import-assets] {app} 가 없다 — 빌드한 뒤 돌린다(이 명령은 빌드하지 않는다)")
             return ExitCode.USAGE_ERROR
-        list_argument = [flag(f"import-{kind}", "--") for kind in KINDS if getattr(args, kind)] or [flag(f"import-{kind}", "--") for kind in KINDS]
+        list_argument = [flag(f"import-{category}", "--") for category in TYPES if getattr(args, category)] or [flag(f"import-{category}", "--") for category in TYPES]
         log_path = bin_dir.parent / "Testing" / "Logs" / "ImportAssets.log"
         log_path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -134,7 +134,7 @@ class ImportAssetsCommand(Command):
             return (ExitCode.PASSED if result.succeeded else ExitCode.FAILURE), read_overwrite_targets(read_log(log_path) if log_path.is_file() else "")
 
         # 임포트 산출물과 그것이 덮는 손 에셋은 배포 · 개발 전용 폴더에 있다(원본 폴더 `raw` 는 임포트가 쓰지 않는다)
-        list_allowed_root = [context.root / folder for folder in LAYOUT.list_kind_folders(context.root, AUTHORED, DEVELOPMENT)]
+        list_allowed_root = [context.root / folder for folder in LAYOUT.list_type_folders(context.root, AUTHORED, DEVELOPMENT)]
         return import_with_question(run_import, sys.stdin.isatty(), list_allowed_root)
 
 

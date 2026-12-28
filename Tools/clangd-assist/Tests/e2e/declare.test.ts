@@ -67,7 +67,7 @@ namespace geo
     {
         int _id{ 0 };
     };
-    enum class Kind : unsigned char { Round };
+    enum class Type : unsigned char { Round };
     enum Loose { First };
     template <typename T> struct Box { T _value; };
 }
@@ -81,7 +81,7 @@ namespace geo
     struct View
     {
         const Shape* _shape{ nullptr };
-        Kind _kind{};
+        Type _type{};
         Loose _loose{};
         Box<int>* _box{ nullptr };
     };
@@ -105,8 +105,8 @@ struct Tool
         await check(['use.cpp']);
     });
     await withProject(files, async ({ host, uri, read }) => {
-        write(await addForwardDeclaration(host, uri('view.h'), at(view, 'Kind _kind'), '    '));
-        assert.ok(read('view.h').includes('    class Brush;\n    enum class Kind : unsigned char;\n\n    struct View'), read('view.h'));
+        write(await addForwardDeclaration(host, uri('view.h'), at(view, 'Type _type'), '    '));
+        assert.ok(read('view.h').includes('    class Brush;\n    enum class Type : unsigned char;\n\n    struct View'), read('view.h'));
     });
     await withProject(files, async ({ host, uri }) => {
         const refused = async (needle: string): Promise<string> => {

@@ -63,7 +63,7 @@ include(cmake/Modules/Build/ModuleManifest.cmake)
 include(cmake/Modules/Build/ModuleRegistry.cmake)
 include(cmake/Modules/Build/EngineABIDigest.cmake)
 include(cmake/Modules/Build/ModuleLibrary.cmake)
-include(cmake/Modules/Build/ModuleKinds.cmake)
+include(cmake/Modules/Build/ModuleTypes.cmake)
 include(cmake/Modules/Build/RHIBackends.cmake)
 # 리플렉션 코드젠
 include(cmake/Modules/Build/ReflectionCodeGen.cmake)

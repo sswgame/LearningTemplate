@@ -266,7 +266,7 @@ class RewriteLocalizationCommand(Command):
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
         """바뀔 파일을 대고 `--check` 가 아니면 쓴다."""
         list_project = [path if path.is_absolute() else context.root / path for path in args.projects] or sorted(
-            path for folder in LAYOUT.list_kind_folders(context.root, AUTHORED, DEVELOPMENT) for path in (context.root / folder).rglob("*.locproject.xml"))
+            path for folder in LAYOUT.list_type_folders(context.root, AUTHORED, DEVELOPMENT) for path in (context.root / folder).rglob("*.locproject.xml"))
         map_changed = find_changed_files(list_project)
         for path in sorted(map_changed):
             print(f"{'다름' if args.check else '씀'}: {path.relative_to(context.root).as_posix()}")

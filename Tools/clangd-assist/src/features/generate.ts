@@ -6,7 +6,7 @@ import { findReturnType, parseDeclarator, qualifyNested, templateHeads } from '.
 import { classAt, ClassModel, Member } from './classModel';
 import { deepestBlock } from './namespaces';
 import {
-    contains, Document, DocumentSymbol, emptyResult, FeatureResult, Host, isClassKind, isFunctionKind, isHeader, Session, SymbolKind, symbolPath,
+    contains, Document, DocumentSymbol, emptyResult, FeatureResult, Host, isClassType, isFunctionType, isHeader, Session, SymbolKind, symbolPath,
 } from './host';
 
 export interface AccessorStyle { getterPrefix: string; setterPrefix: string; indentUnit: string }
@@ -16,9 +16,9 @@ export async function generateDefinitions(host: Host, uri: string, position: Pos
     const session = new Session(host);
     const header = await session.document(uri);
     const chain = symbolPath(header.symbols, s => contains(s.range, position)) ?? [];
-    const functionSymbol = [...chain].reverse().find(s => isFunctionKind(s.kind));
-    const owner = [...chain].reverse().find(s => isClassKind(s.kind));
-    const candidates: DocumentSymbol[] = functionSymbol ? [functionSymbol] : (owner?.children ?? []).filter(s => isFunctionKind(s.kind));
+    const functionSymbol = [...chain].reverse().find(s => isFunctionType(s.kind));
+    const owner = [...chain].reverse().find(s => isClassType(s.kind));
+    const candidates: DocumentSymbol[] = functionSymbol ? [functionSymbol] : (owner?.children ?? []).filter(s => isFunctionType(s.kind));
     if (candidates.length === 0) return emptyResult('커서 위치에 함수 선언이나 클래스가 없습니다');
     const masked = maskCode(header.text);
     const isTemplate = (s: DocumentSymbol): boolean => templateHeads(masked, header.lines.offsetAt(s.selectionRange.start)).length > 0;
@@ -45,7 +45,7 @@ export async function generateDefinitions(host: Host, uri: string, position: Pos
         namespaces = inside.names;
         const qualifier = container.slice(inside.names.map(n => `${n}::`).join('').length);
         const classChildren = owner?.children ?? [];
-        const nested = new Set(classChildren.filter(s => isClassKind(s.kind) || s.kind === SymbolKind.Enum).map(s => s.name));
+        const nested = new Set(classChildren.filter(s => isClassType(s.kind) || s.kind === SymbolKind.Enum).map(s => s.name));
         const span = findReturnType(header.text, header.lines.offsetAt(symbol.range.start), declarator);
         const trailing = span !== undefined && span[0] > declarator.close;
         const returnType = span && !trailing ? `${qualifyNested(header.text.slice(...span), qualifier, nested)} ` : '';
@@ -84,8 +84,8 @@ export function accessorText(member: Member, style: AccessorStyle, indent: strin
     const stem = stemOf(member.name).replace(/^b(?=[A-Z])/, '');
     const title = stem.charAt(0).toUpperCase() + stem.slice(1);
     const nameWith = (prefix: string): string => (prefix === '' ? stem : prefix.endsWith('_') ? `${prefix}${stem}` : `${prefix}${title}`);
-    const byReference = member.typeKind === 'Record' || member.typeKind === 'TemplateSpecialization';
-    const isReference = member.typeKind.endsWith('Reference');
+    const byReference = member.typeCategory === 'Record' || member.typeCategory === 'TemplateSpecialization';
+    const isReference = member.typeCategory.endsWith('Reference');
     const isConst = /^const\b/.test(member.type) || /\bconst$/.test(member.type);
     const valueType = byReference ? `const ${member.type.replace(/^const\s+/, '')}&` : member.type;
     const body = (statement: string): string => `${indent}{${eol}${indent}    ${statement}${eol}${indent}}${eol}`;
@@ -106,7 +106,7 @@ export async function generateAccessors(host: Host, uri: string, position: Posit
     const model = await classAt(session, uri, position);
     if (!model) return emptyResult('커서 위치에서 클래스를 찾지 못했습니다');
     const picked = model.members.filter(m => contains(m.symbol.range, position));
-    const members = (picked.length ? picked : model.members).filter(m => m.typeKind !== 'ConstantArray');
+    const members = (picked.length ? picked : model.members).filter(m => m.typeCategory !== 'ConstantArray');
     const { document } = model;
     const eol = eolOf(document.text);
     const indent = document.lines.indentAt(document.lines.offsetAt(model.symbol.range.start)) + style.indentUnit;

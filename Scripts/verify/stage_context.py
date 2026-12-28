@@ -79,14 +79,14 @@ def read_ctest_seconds(list_line: Iterable[str]) -> dict[str, float]:
     return {match.group(3): float(match.group(5)) for line in list_line if (match := CTEST_DONE_LINE.match(line)) and match.group(4) is None}
 
 
-def is_failed_ctest_kind(kind: str | None, has_skipped_stages: bool) -> bool:
+def is_failed_ctest_type(category: str | None, has_skipped_stages: bool) -> bool:
     """
-    ctest 의 끝난 항목 줄(`CTEST_DONE_LINE`)의 종류 @p kind 가 진 것인가. 통과 줄은 종류가 없다(None).
+    ctest 의 끝난 항목 줄(`CTEST_DONE_LINE`)의 종류 @p type 가 진 것인가. 통과 줄은 종류가 없다(None).
     범위가 체인의 단계를 뺀 실행(@p has_skipped_stages)에서 `Skipped`(App 종료 13)는 그 항목에 돌 단계가 남지 않았다는 뜻이라 진 것이 아니다 —
     진 체인의 진 단계를 같은 커밋의 changed 가 통과시키면 그 체인은 돌 것 없이 끝난다. 진 것으로 적으면 다음 실행도 같은 항목을 돌 것 없이 다시 띄워 끝나지 않는다.
     범위 없이 도는 실행의 `Skipped` 는 그대로 진 것이다(전제를 못 맞춰 아무 단계도 돌지 못했다).
     """
-    return kind is not None and not (has_skipped_stages and kind.strip() == "Skipped")
+    return category is not None and not (has_skipped_stages and category.strip() == "Skipped")
 
 
 def list_failed_ctest(list_line: Iterable[str]) -> list[str]:
@@ -234,8 +234,8 @@ class StageContext:
     def announce(self, title: str) -> None:
         self.write_line(f"== {title}")
 
-    def record_failure(self, item: str, kind: str, reason: str, *, log: str = "", backend: str = "", dump: str = "", rerun: str = "") -> None:
-        self.record_failures([VerifyFailure(self.stage_scope[0], item, kind, reason, backend, log, dump, rerun=rerun)])
+    def record_failure(self, item: str, category: str, reason: str, *, log: str = "", backend: str = "", dump: str = "", rerun: str = "") -> None:
+        self.record_failures([VerifyFailure(self.stage_scope[0], item, category, reason, backend, log, dump, rerun=rerun)])
 
     def record_failures(self, list_failure: Sequence[VerifyFailure]) -> None:
         """실패 요약(build/Verify/failures.*)에 곧바로 덧붙이고 한 줄씩 찍는다. 다시 돌릴 명령이 빈 줄은 단계 재실행 명령을 적는다. --dry-run 은 적지 않고, 떼어 낸 단계는 찍기만 한다."""
@@ -246,7 +246,7 @@ class StageContext:
             append_failures(self.root, list_failure)
             self._local.recorded = self.recorded_count + len(list_failure)
         for failure in list_failure:
-            self.write_line(f"실패: {failure.item}{f' [{failure.backend}]' if failure.backend else ''} {failure.kind} - {make_one_line(failure.reason)}"
+            self.write_line(f"실패: {failure.item}{f' [{failure.backend}]' if failure.backend else ''} {failure.category} - {make_one_line(failure.reason)}"
                             f"{f' · 다시: {failure.rerun}' if failure.rerun else ''}")
 
     def run(self, command: Sequence[str], log: str, *, folder: str = "", utf8: bool = False, on_line: Callable[[str], None] | None = None,
@@ -435,16 +435,16 @@ class StageContext:
             match = CTEST_DONE_LINE.match(line)
             if match is None:
                 return
-            if not is_failed_ctest_kind(match.group(4), bool(skip_scenarios)):
+            if not is_failed_ctest_type(match.group(4), bool(skip_scenarios)):
                 if on_passed is not None:
                     on_passed(match.group(3))
                 return
-            done, total, test, kind = int(match.group(1)), int(match.group(2)), match.group(3), match.group(4).strip()
+            done, total, test, category = int(match.group(1)), int(match.group(2)), match.group(3), match.group(4).strip()
             remaining = format_remaining(done, total, time.monotonic() - started_at)
-            self.write_line(f"{preset} ctest {done}/{total} 졌다 {test} ({kind}){f' · 남은 {remaining}' if remaining else ''}")
+            self.write_line(f"{preset} ctest {done}/{total} 졌다 {test} ({category}){f' · 남은 {remaining}' if remaining else ''}")
             item_log = f"{folder}/Testing/Logs/{test}.log"
             self.record_failures([*self._read_failed_reports(folder, marker, set_seen),
-                                  VerifyFailure(self.stage_scope[0], test, kind, f"ctest {kind}", log=item_log if (self.root / item_log).is_file() else f"{folder}/{log}",
+                                  VerifyFailure(self.stage_scope[0], test, category, f"ctest {category}", log=item_log if (self.root / item_log).is_file() else f"{folder}/{log}",
                                                 rerun=f'ctest --test-dir {folder} -R "^{re.escape(test)}$" --output-on-failure')])
 
         code = self.run(["ctest", f"-j{self.count_ctest_jobs(preset)}", "--output-on-failure", *exclude_option, *filters], log, folder=folder, on_line=read_line,
@@ -461,7 +461,7 @@ class StageContext:
                 self.record_failure(f"{preset} ctest {name}", "ctest", f"exit={code}", log=f"{folder}/{log}")
             if out_of_memory := count_out_of_memory(list_log):
                 self.write_line(f"{preset} ctest {name}: 메모리 부족 {out_of_memory} 줄 - 코드 결함이 아니라 겹친 일 탓일 수 있다(진 테스트만 혼자 다시 돌려 가른다)")
-        ingest = ["verify-history", "ingest", f"{folder}/Bin/{DIR_AUTOMATION}", "--commit", self.sha, "--kind", "verify", "--since", marker]
+        ingest = ["verify-history", "ingest", f"{folder}/Bin/{DIR_AUTOMATION}", "--commit", self.sha, "--type", "verify", "--since", marker]
         if self.options.dry_run:
             self.write_line(f"[dry] {' '.join([*SCRIPTS, *ingest])}")
         elif self.run_script(ingest) != 0:

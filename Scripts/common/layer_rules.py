@@ -105,11 +105,11 @@ FOLDER_SECTIONS = (("_devFolderAllowed", "Dev"), ("_editorFolderAllowed", "Edito
 
 
 @dataclass(frozen=True)
-class FolderKind:
-    """`_head` 아래 `_folder/` 안 파일은 종류 `_kind` 이상이다. `_b_exact` 면 `_head` 가 그 폴더 자체다(DevFolders 값이 `Dev/` 로 끝남)."""
+class FolderType:
+    """`_head` 아래 `_folder/` 안 파일은 종류 `_type` 이상이다. `_b_exact` 면 `_head` 가 그 폴더 자체다(DevFolders 값이 `Dev/` 로 끝남)."""
     _head: str
     _folder: str
-    _kind: int
+    _category: int
     _b_exact: bool
 
     def matches(self, relative: str) -> bool:
@@ -121,26 +121,26 @@ class FolderKind:
 @dataclass(frozen=True)
 class LayerGrid:
     _list_height: tuple[str, ...]
-    _list_kind: tuple[str, ...]
+    _list_type: tuple[str, ...]
     _map_cell: dict[str, tuple[int, int]]   # `Source/` 기준 접두 → (높이, 종류)
-    _list_folder: tuple[FolderKind, ...]
+    _list_folder: tuple[FolderType, ...]
 
     def find_cell(self, relative: str) -> tuple[int, int] | None:
         """`Source/` 기준 경로의 칸. 표에 없으면 None."""
         key = find_layer_key(self._map_cell, relative)
         if key is None:
             return None
-        height, kind = self._map_cell[key]
-        return height, max([kind, *(folder._kind for folder in self._list_folder if folder.matches(relative))])
+        height, category = self._map_cell[key]
+        return height, max([category, *(folder._category for folder in self._list_folder if folder.matches(relative))])
 
     def describe(self, cell: tuple[int, int]) -> str:
-        return f"{self._list_height[cell[0]]}.{self._list_kind[cell[1]]}"
+        return f"{self._list_height[cell[0]]}.{self._list_type[cell[1]]}"
 
 
 def make_grid(table: Mapping, dev_folders: Mapping, path: Path) -> LayerGrid:
     """격자 표와 개발 폴더 표로 격자를 짓는다. 높이 · 종류 이름이 차례 목록에 없으면 멈춘다."""
     list_height = tuple(require_value(table, "heights", list, path))
-    list_kind = tuple(require_value(table, "kinds", list, path))
+    list_type = tuple(require_value(table, "types", list, path))
 
     def find_index(names: tuple[str, ...], name: object, key: str) -> int:
         if name not in names:
@@ -151,10 +151,10 @@ def make_grid(table: Mapping, dev_folders: Mapping, path: Path) -> LayerGrid:
     for key, value in require_value(table, "cell", dict, path).items():
         if not isinstance(value, list) or len(value) != 2:
             raise ConfigError(path, f"[cell] '{key}' 는 [높이, 종류] 여야 한다")
-        map_cell[key] = (find_index(list_height, value[0], key), find_index(list_kind, value[1], key))
-    list_folder = tuple(FolderKind(value[len(SOURCE_ROOT):], folder, find_index(list_kind, folder, section), value.endswith(f"/{folder}/"))
+        map_cell[key] = (find_index(list_height, value[0], key), find_index(list_type, value[1], key))
+    list_folder = tuple(FolderType(value[len(SOURCE_ROOT):], folder, find_index(list_type, folder, section), value.endswith(f"/{folder}/"))
                         for section, folder in FOLDER_SECTIONS for value in dev_folders.get(section, {}))
-    return LayerGrid(list_height, list_kind, map_cell, list_folder)
+    return LayerGrid(list_height, list_type, map_cell, list_folder)
 
 
 def find_runtime_dev_roots(grid: LayerGrid, dev_folders: Mapping) -> list[str]:
@@ -332,7 +332,7 @@ def read_layer_boundary_rules(project_root: Path, list_path: Sequence[str], list
 # ------------------------------------------------------------------------------
 TARGET_LAYERS_FILE = "Config/Build/Layers/TargetLayers.toml"
 TARGET_FOLDER_FILE = "Config/Build/TargetFolders.json"
-MODULE_KINDS = {"Kit", "EditorExtension", "Game", "DevFeature"}   # 모듈별 가드를 받는 종류
+MODULE_TYPES = {"Kit", "EditorExtension", "Game", "DevFeature"}   # 모듈별 가드를 받는 종류
 CONFIG_GUARD_TARGET = {"serverbuild": "Server", "clientbuild": "Client"}   # 구성 가드 → 매니페스트 `_targets` 낱말
 NO_GUARD_NAME = "none"
 MODULE_GUARD_GROUP = "module"
@@ -387,16 +387,16 @@ def extract_manifest(path: str, text: str) -> list | None:
         return None
 
 
-def make_manifest(path: str, name: str, kind: str, list_dependency: Sequence[str], list_target: Sequence[str] = (), game_dependency: bool = True) -> ModuleManifest:
+def make_manifest(path: str, name: str, category: str, list_dependency: Sequence[str], list_target: Sequence[str] = (), game_dependency: bool = True) -> ModuleManifest:
     """include 경계가 쓰는 칸(이름 · 종류 · 폴더 · 의존 · 대상 · 게임 의존)만 채운 매니페스트 — 형식 검사 · 기본값은 configure(`read_module_manifests`)의 몫이다.
     목록으로 모은 뒤 `add_game_kit_dependencies` 를 지나야 게임 모듈이 키트를 본다."""
-    return ModuleManifest(Path(path), name, kind, Path(path).parent.relative_to(SOURCE_ROOT.rstrip("/")).as_posix(), "", (), (), tuple(list_target), True,
+    return ModuleManifest(Path(path), name, category, Path(path).parent.relative_to(SOURCE_ROOT.rstrip("/")).as_posix(), "", (), (), tuple(list_target), True,
                           tuple(list_dependency), (), (), game_dependency=game_dependency)
 
 
 def _get_guard_name(module: ModuleManifest) -> str:
     """모듈별 가드 이름 — 게임은 이름이 모두 SWGame 이라 `Game/Samples/<폴더>` 의 폴더 이름으로 가른다."""
-    return f"SWGame_{module.folder.rsplit('/', 1)[-1]}" if module.kind == "Game" else module.name
+    return f"SWGame_{module.folder.rsplit('/', 1)[-1]}" if module.category == "Game" else module.name
 
 
 def _compute_closure(module: ModuleManifest, map_by_name: dict[str, ModuleManifest]) -> set[str]:
@@ -407,14 +407,14 @@ def _compute_closure(module: ModuleManifest, map_by_name: dict[str, ModuleManife
 
 def collect_header_owners(list_header: Sequence[str], list_module: list[ModuleManifest]) -> dict[str, str]:
     """헤더 → 그것을 가진 모듈별 가드 대상 모듈의 폴더. 그런 모듈 밖 헤더는 없다."""
-    list_folder = sorted((module.folder for module in list_module if module.kind in MODULE_KINDS), key=len, reverse=True)
+    list_folder = sorted((module.folder for module in list_module if module.category in MODULE_TYPES), key=len, reverse=True)
     return {header: owner for header in list_header if (owner := _find_owner(header, list_folder)) is not None}
 
 
 def _collect_module_closures(list_module: list[ModuleManifest]) -> dict[str, set[str]]:
     """모듈별 가드 이름(`module/<이름>`) → 그 모듈이 보는 모듈 폴더."""
-    map_by_name = {module.name: module for module in list_module if module.kind != "Game"}
-    return {f"{MODULE_GUARD_GROUP}/{_get_guard_name(module)}": _compute_closure(module, map_by_name) for module in list_module if module.kind in MODULE_KINDS}
+    map_by_name = {module.name: module for module in list_module if module.category != "Game"}
+    return {f"{MODULE_GUARD_GROUP}/{_get_guard_name(module)}": _compute_closure(module, map_by_name) for module in list_module if module.category in MODULE_TYPES}
 
 
 def collect_guards(list_source_file: Sequence[str], map_rule: dict[str, list[str]], map_allow: dict[str, list[str]], map_folder: dict[str, list[str]],
@@ -478,8 +478,8 @@ class TargetRules:
         if path.startswith(TEST_FRAMEWORK_ROOT):
             relative = f"{TEST_FRAMEWORK_FOLDER}/{path.removeprefix(TEST_FRAMEWORK_ROOT)}"
         module = next((module for module in self.list_module if relative.startswith(module.folder + "/")), None)
-        if module is not None and module.kind in MODULE_KINDS:
-            list_guard = [module.kind.lower(), f"{MODULE_GUARD_GROUP}/{_get_guard_name(module)}"]
+        if module is not None and module.category in MODULE_TYPES:
+            list_guard = [module.category.lower(), f"{MODULE_GUARD_GROUP}/{_get_guard_name(module)}"]
         else:
             guard_name = next((guard for folder, guard in self.list_target_folder if relative.startswith(folder + "/")), None)
             if guard_name is None:

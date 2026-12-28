@@ -8,10 +8,10 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
 
-const { SymbolKind, parseShader, findNameAt } = require('../Source/ShaderText');
+const { SymbolType, parseShader, findNameAt } = require('../Source/ShaderText');
 
 function listNames(text) {
-    return parseShader(text).listSymbol.map(({ kind, qualifier, name, bDefinition, line }) => `${kind === SymbolKind.Macro ? '#' : ''}${qualifier === '' ? '' : `${qualifier}::`}${name}${bDefinition ? '' : ';'}@${line}`);
+    return parseShader(text).listSymbol.map(({ type, qualifier, name, bDefinition, line }) => `${type === SymbolType.Macro ? '#' : ''}${qualifier === '' ? '' : `${qualifier}::`}${name}${bDefinition ? '' : ';'}@${line}`);
 }
 
 test('includes keep the position of the path, and commented ones are not includes', () => {

@@ -27,7 +27,7 @@ from verify.verify_record import VERIFY_FOLDER, VERIFY_TEST_FOLDER, make_one_lin
 from common.app_run import LINUX_FAILED_TESTS, LINUX_ONLY_OPTION, LINUX_STAGE, OVER_BUDGET_LINE, flag, make_shader_warm_arguments, option, read_json_object
 from common.config_file import read_json
 from common.file_store import replace_text_atomically
-from common.key_tables import ReportKey, ReportKind, read_test_report
+from common.key_tables import ReportKey, ReportType, read_test_report
 from common.git import list_changed_files, list_tree_changes, read_head_commit
 from common.run_process import ExitCode
 from common.verify_config import get_machine_slots
@@ -251,7 +251,7 @@ class ServerUnitJob(CpuFailedTestsJob):
     def list_failed_cases(report: Path) -> list[str]:
         """보고의 진 케이스 이름. 보고가 없거나 읽지 못하면(크래시 · 새니타이저 중단) 빈 것이라 칸을 지워 다음 실행이 전체를 돈다."""
         try:
-            list_item = read_test_report(report, ReportKind.UnitTest)[ReportKey.items]
+            list_item = read_test_report(report, ReportType.UnitTest)[ReportKey.items]
         except (OSError, ValueError, KeyError):
             return []
         return [str(item[ReportKey.name]) for item in list_item if item.get(ReportKey.result) == "Failed" and item.get(ReportKey.name)]

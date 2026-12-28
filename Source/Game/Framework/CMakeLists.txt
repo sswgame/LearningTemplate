@@ -59,4 +59,4 @@ sw_add_layer_parts(GameFramework)
 # ------------------------------------------------------------------------------
 # 3) 장르 키트(매니페스트 종류 Kit) — 목록이 없다. 폴더와 매니페스트를 놓으면 짓는다(뼈대 `py -3 -m Scripts create-kit`, 폴더 규칙 docs/agents/FolderLayout.md).
 # ------------------------------------------------------------------------------
-sw_add_modules_of_kind(Kit)
+sw_add_modules_of_type(Kit)

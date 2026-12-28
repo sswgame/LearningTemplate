@@ -650,7 +650,7 @@ _CRASH_SENT_ID = "TelemetryUploadSubsystem.CrashReportsSent"  # 본문 JSON(Cras
 _MAIN_LOOP_ID = "App.EnteringAppMainLoop"  # 기동을 마치고 프레임 루프에 들었다(`DevToolsModule::onMainLoopEntered`) — 무인 실행은 주 창을 띄우지 않아 창 줄이 없다
 _CONSENT_GIVEN_ID = "Telemetry.TelemetryConsentGivenSession"
 _FAKE_SESSION = "telemetrylocalrun"
-_CRASH_KIND_ACCESS_VIOLATION = "1"  # C++ `CrashInjectionType::AccessViolation`
+_CRASH_TYPE_ACCESS_VIOLATION = "1"  # C++ `CrashInjectionType::AccessViolation`
 _REFUSED_STATUS = 503
 
 
@@ -756,7 +756,7 @@ def _make_app_command(group: MultiProcessSession, app_exe: Path, port: int, name
 
 def _run_until_crash(group: MultiProcessSession, app_exe: Path, port: int, environment: dict[str, str], problems: list[str]) -> Path:
     """게임을 띄워 일부러 죽인다. 죽지 않으면 @p problems 에 더한다."""
-    client = group.start("crash", [*_make_app_command(group, app_exe, port, "crash"), app_run.variable("gv_crashTest", _CRASH_KIND_ACCESS_VIOLATION)], environment=environment)
+    client = group.start("crash", [*_make_app_command(group, app_exe, port, "crash"), app_run.variable("gv_crashTest", _CRASH_TYPE_ACCESS_VIOLATION)], environment=environment)
     client.stop_requested = True  # 죽는 것이 이 실행의 할 일이다 — 뒤 실행의 기다림이 이 끝남을 잃은 상대로 보고 그치지 않게 한다
     if not client.wait(SESSION_EVENT_SECONDS):
         problems.append(f"the crash run did not end within {SESSION_EVENT_SECONDS}s (log: {client.log})")

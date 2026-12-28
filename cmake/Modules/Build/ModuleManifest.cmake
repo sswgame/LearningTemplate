@@ -39,18 +39,18 @@ function(sw_skip_inactive_module NAME OUT_VAR)
 	set(${OUT_VAR} ON PARENT_SCOPE)
 endfunction()
 
-# 모듈 NAME 의 매니페스트 의존 가운데 종류가 KIND(목록 — `Kit` 하나 또는 `"Kit;GameFramework"`)에 드는 것을 OUT_VAR 에(선언 순서 그대로).
-function(sw_get_module_dependencies_of_kind NAME KIND OUT_VAR)
+# 모듈 NAME 의 매니페스트 의존 가운데 종류가 TYPE(목록 — `Kit` 하나 또는 `"Kit;GameFramework"`)에 드는 것을 OUT_VAR 에(선언 순서 그대로).
+function(sw_get_module_dependencies_of_type NAME TYPE OUT_VAR)
 	get_property(list_dependency GLOBAL PROPERTY SW_MODULE_${NAME}_DEPENDENCIES)
-	set(list_of_kind "")
+	set(list_of_type "")
 
 	foreach(dependency IN LISTS list_dependency)
-		get_property(dependency_kind GLOBAL PROPERTY SW_MODULE_${dependency}_KIND)
+		get_property(dependency_type GLOBAL PROPERTY SW_MODULE_${dependency}_TYPE)
 
-		if(dependency_kind IN_LIST KIND)
-			list(APPEND list_of_kind ${dependency})
+		if(dependency_type IN_LIST TYPE)
+			list(APPEND list_of_type ${dependency})
 		endif()
 	endforeach()
 
-	set(${OUT_VAR} ${list_of_kind} PARENT_SCOPE)
+	set(${OUT_VAR} ${list_of_type} PARENT_SCOPE)
 endfunction()

@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { generateAccessors } from '../../src/features/generate';
 import { introduceField, introduceNamespaceAlias, introduceTypedef } from '../../src/features/introduce';
 import { moveToFolder } from '../../src/features/moveFile';
-import { generateOperators, OperatorKind } from '../../src/features/operators';
+import { generateOperators, OperatorType } from '../../src/features/operators';
 import { rewrite, Rewrite } from '../../src/features/rewrite';
 import { safeDelete } from '../../src/features/safeDelete';
 import {
@@ -91,14 +91,14 @@ namespace game
 `;
     const source = `#include "score.h"
 `;
-    const use: Record<OperatorKind, string> = {
+    const use: Record<OperatorType, string> = {
         equality: 'bool f( game::Score a ) { return a == a && !( a != a ); }',
         relational: 'bool f( game::Score a ) { return a < a || a >= a; }',
         stream: 'void f( std::ostream& out, game::Score a ) { out << a; }',
         hash: 'size_t f( game::Score a ) { return std::hash<game::Score>{}( a ); }',
         swap: 'void f( game::Score a, game::Score b ) { swap( a, b ); }',
     };
-    for (const kind of Object.keys(use) as OperatorKind[]) {
+    for (const kind of Object.keys(use) as OperatorType[]) {
         await withProject({ 'score.h': header, 'score.cpp': source + use[kind] + '\n' }, async ({ host, uri, read, check }) => {
             write(await generateOperators(host, uri('score.h'), at(header, 'class Score', 7), kind, '    '));
             assert.notEqual(read('score.h'), header, kind);

@@ -69,7 +69,7 @@ function(sw_write_vcpkg_overlay_triplets OUT_DIR)
 			"set(VCPKG_CXX_FLAGS \"-fmacro-prefix-map=\${VCPKG_ROOT_DIR}/=${linux_contract_flag}\")"
 		)
 		sw_write_lines_if_changed("${dir}/${linux_arch}-linux.cmake" ${linux_common})
-		# ThreadSanitizer 구성(SW_SANITIZER_KIND=thread, x64 만): 원자 연산으로 스스로 동기화하는 포트만 계측한다(계측 없이 링크하면 그 동기화가 안 보여 거짓 경쟁이 난다).
+		# ThreadSanitizer 구성(SW_SANITIZER_TYPE=thread, x64 만): 원자 연산으로 스스로 동기화하는 포트만 계측한다(계측 없이 링크하면 그 동기화가 안 보여 거짓 경쟁이 난다).
 		# joltphysics — 잡 의존 · 장벽 · 잡 풀 · 임시 할당자, 접촉 콜백이 그 잡 스레드에서 불린다. box2d — 엔진 스레드끼리 월드를 만지는 경쟁이 라이브러리 안 접근이다.
 		# 나머지는 스레드를 만들지 않고, 셰이더 컴파일러 · 압축을 계측하면 TSan 감속이 테스트 시한에 닿는다. 새로 들인 포트가 원자 연산으로 동기화하면 목록에 더한다.
 		if(linux_arch STREQUAL "x64")

@@ -167,7 +167,7 @@ def _list_load_scenarios(project_root: Path) -> list[LoadScenario]:
     list_scenario: list[LoadScenario] = []
     list_error: list[str] = []
     automation_folder = load_domain_roles(project_root)[AUTOMATION]
-    for folder, pattern in itertools.product(get_content_layout(project_root).list_kind_folders(project_root, DEVELOPMENT), LOAD_SCENARIO_GLOBS):
+    for folder, pattern in itertools.product(get_content_layout(project_root).list_type_folders(project_root, DEVELOPMENT), LOAD_SCENARIO_GLOBS):
         for path in sorted((project_root / folder / automation_folder).glob(pattern)):
             try:
                 list_scenario.append(read_load_scenario(path, automation_folder))
@@ -756,10 +756,10 @@ def make_preset_user_settings(schema: ElementTree.Element, preset: str) -> dict[
     values: dict[str, Any] = {QUALITY_SETTING: preset}
     for value in list_value:
         name, text = value.attrib["setting"], value.attrib["value"]
-        kind = map_type.get(name)
-        if kind not in ("Enum", "Float", "Int"):
-            raise ConfigError(SETTINGS_SCHEMA_PATH, f"프리셋 {preset} 의 {name} 은 형식 {kind} 라 사용자 설정 파일에 적을 줄 모른다")
-        values[name] = text if kind == "Enum" else float(text)
+        category = map_type.get(name)
+        if category not in ("Enum", "Float", "Int"):
+            raise ConfigError(SETTINGS_SCHEMA_PATH, f"프리셋 {preset} 의 {name} 은 형식 {category} 라 사용자 설정 파일에 적을 줄 모른다")
+        values[name] = text if category == "Enum" else float(text)
     return {"versions": {}, "values": values}
 
 

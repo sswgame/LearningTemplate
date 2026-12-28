@@ -138,21 +138,21 @@ class RenameRuleTest(unittest.TestCase):
         assert make_field_rename(schema, "_clipNames", "_listClipTitle") is None and make_field_rename(schema, "_plainField", "_simpleField") is None
 
     def test_schema_reads_list_macro_enumerators(self) -> None:
-        """실제 사례(w-enumtables · w-expansion 병합): 열거자를 목록 매크로로 내자 `ArenaUnitKind` · `WesternInteractionKind` 의 데이터 값 39 곳이 "값이 아니다" 로 걸렸다."""
-        schema = read_schema({"Source/Kind.h": (
-            "#define SW_UNIT_KIND_LIST( X ) \\\n"
+        """실제 사례(w-enumtables · w-expansion 병합): 열거자를 목록 매크로로 내자 `ArenaUnitType` · `WesternInteractionType` 의 데이터 값 39 곳이 "값이 아니다" 로 걸렸다."""
+        schema = read_schema({"Source/Type.h": (
+            "#define SW_UNIT_TYPE_LIST( X ) \\\n"
             "    X( Player, 1, makeColor( 1, 2 ) ) /* 조종자 */ \\\n"
             "    X( Grunt, 2, makeColor( 3, 4 ) )\n"
-            "#define SW_UNIT_KIND_ENUMERATOR( id, cost, color ) id,\n"
-            "ENUM()\nenum class UnitKind : uint8\n{\n"
-            "    SW_UNIT_KIND_LIST( SW_UNIT_KIND_ENUMERATOR )\n"
-            "#undef SW_UNIT_KIND_ENUMERATOR\n"
+            "#define SW_UNIT_TYPE_ENUMERATOR( id, cost, color ) id,\n"
+            "ENUM()\nenum class UnitType : uint8\n{\n"
+            "    SW_UNIT_TYPE_LIST( SW_UNIT_TYPE_ENUMERATOR )\n"
+            "#undef SW_UNIT_TYPE_ENUMERATOR\n"
             "    Count\n};\n"
             "ENUM()\nenum class Slot : uint8\n{\n"
             "#define SW_SLOT_ENUMERATOR( type, name ) name,\n"
             "    SW_SLOT_LIST( SW_SLOT_ENUMERATOR )\n"   # 목록이 다른 파일에 있다 — 펴지 않아 그 열거형을 적은 데이터는 검사에 걸린다(조용히 지나가지 않는다)
             "};\n")})
-        assert schema.enums["UnitKind"].values == ["Player", "Grunt", "Count"], schema.enums["UnitKind"]
+        assert schema.enums["UnitType"].values == ["Player", "Grunt", "Count"], schema.enums["UnitType"]
         assert schema.enums["Slot"].values == ["SW_SLOT_LIST"], schema.enums["Slot"]
         # 실제 사례(패스 종류 표의 XML 이전): 표가 적는 `EngineConstant` · `EngineTextureRole` 의 목록은 셰이더와 함께 읽는 .hlsli 에 있다
         shared = {"Content/shared/slots.hlsli": "// 칸 목록\n#define SW_SLOT_LIST( X ) \\\n    X( float4, BloomParams ) \\\n    X( float4x4, ViewProjection )\n"}
@@ -411,25 +411,25 @@ class RenameSymbolTest(unittest.TestCase):
     def test_enum_value_rename_reaches_its_list_macro(self) -> None:
         """열거자를 목록 매크로로 내는 열거형의 값 개명은 목록 줄의 열거자 칸을 고친다(몸통에는 열거자 글자가 없다). 같은 낱말을 적은 다른 칸 · 주석 · 다른 열거형은 그대로다.
         목록이 셰이더와 함께 읽는 .hlsli 에 있어도 같다."""
-        self.write("Source/Engine/Kind.h", "#define SW_UNIT_KIND_LIST( X ) \\\n"
+        self.write("Source/Engine/Type.h", "#define SW_UNIT_TYPE_LIST( X ) \\\n"
                                            "    X( Grunt, Tier::Grunt, makeColor( 1, 2 ) ) /* Grunt 설명 */ \\\n"
                                            "    X( Boss, Tier::Boss, makeColor( 3, 4 ) )\n"
-                                           "#define SW_UNIT_KIND_ENUMERATOR( id, tier, color ) id,\n"
-                                           "ENUM()\nenum class UnitKind : uint8\n{\n    SW_UNIT_KIND_LIST( SW_UNIT_KIND_ENUMERATOR )\n#undef SW_UNIT_KIND_ENUMERATOR\n    Count\n};\n"
+                                           "#define SW_UNIT_TYPE_ENUMERATOR( id, tier, color ) id,\n"
+                                           "ENUM()\nenum class UnitType : uint8\n{\n    SW_UNIT_TYPE_LIST( SW_UNIT_TYPE_ENUMERATOR )\n#undef SW_UNIT_TYPE_ENUMERATOR\n    Count\n};\n"
                                            "ENUM()\nenum class Tier : uint8\n{\n    Grunt,\n    Boss,\n};\n"
                                            "#define SW_SLOT_ENUMERATOR( type, name ) name,\n"
                                            "ENUM()\nenum class Slot : uint8\n{\n    SW_SLOT_LIST( SW_SLOT_ENUMERATOR )\n    Count\n};\n"
-                                           "REFLECT()\nclass UnitComponent : public Component\n{\n    PROPERTY()\n    UnitKind _kind{};\n    PROPERTY()\n    Slot _slot{};\n};\n")
+                                           "REFLECT()\nclass UnitComponent : public Component\n{\n    PROPERTY()\n    UnitType _type{};\n    PROPERTY()\n    Slot _slot{};\n};\n")
         self.write("Content/shared/slots.hlsli", "// 칸 목록\n#define SW_SLOT_LIST( X ) \\\n    X( float4, BloomParams ) \\\n    X( float4x4, ViewProjection )\n")
-        self.write("Content/a.scene.xml", '<Scene>\n  <UnitComponent _kind="Grunt" _slot="BloomParams"/>\n</Scene>\n')
+        self.write("Content/a.scene.xml", '<Scene>\n  <UnitComponent _type="Grunt" _slot="BloomParams"/>\n</Scene>\n')
         run_git_or_raise(["add", "-A"], cwd=self.root)
-        self.assertEqual(_run_rename(self.root, ["UnitKind.Grunt=Minion"]), 0)
-        header = self.read("Source/Engine/Kind.h")
+        self.assertEqual(_run_rename(self.root, ["UnitType.Grunt=Minion"]), 0)
+        header = self.read("Source/Engine/Type.h")
         self.assertIn("X( Minion, Tier::Grunt, makeColor( 1, 2 ) ) /* Grunt 설명 */", header)
         self.assertIn("enum class Tier : uint8\n{\n    Grunt,", header)
         self.assertEqual(_run_rename(self.root, ["Slot.BloomParams=BloomLevels"]), 0)
         self.assertIn("X( float4, BloomLevels )", self.read("Content/shared/slots.hlsli"))
-        self.assertEqual(self.read("Content/a.scene.xml"), '<Scene>\n  <UnitComponent _kind="Minion" _slot="BloomLevels"/>\n</Scene>\n')
+        self.assertEqual(self.read("Content/a.scene.xml"), '<Scene>\n  <UnitComponent _type="Minion" _slot="BloomLevels"/>\n</Scene>\n')
         self.assertEqual(_run_rename(self.root, ["--verify"]), 0)
 
     def test_unresolved_element_changes_nothing_until_bound(self) -> None:

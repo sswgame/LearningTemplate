@@ -48,12 +48,12 @@ SNAPSHOT_PATH = Path("Scripts/packaging/FormatSnapshot.json")
 #: 꾸미기 스키마가 있는 외형 데이터 폴더(`<게임>/definitions/appearance/*.xml`).
 CONTENT_GLOB = "**/definitions/appearance/*.xml"
 CATALOG_TAG = "CustomizationSchemaCatalog"
-PARAMETER_KINDS = ("Slider", "Color", "Choice", "Attachment")
+PARAMETER_TYPES = ("Slider", "Color", "Choice", "Attachment")
 
 
 @dataclass
 class MigrationOp:
-    kind: str
+    category: str
     source: str
     targets: list[str] = field(default_factory=list)
 
@@ -83,7 +83,7 @@ def parse_catalog(text: str) -> dict[str, SchemaInfo]:
         return {}
     schemas: dict[str, SchemaInfo] = {}
     for node in root.findall("Schema"):
-        parameters = {child.get("name", ""): child.tag for child in node if child.tag in PARAMETER_KINDS}
+        parameters = {child.get("name", ""): child.tag for child in node if child.tag in PARAMETER_TYPES}
         migrations = []
         for migration in node.findall("Migration"):
             ops = []
@@ -104,13 +104,13 @@ def _expected_parameters(released: SchemaInfo, current: SchemaInfo) -> dict[str,
         if to_version <= released.version:
             continue
         for op in ops:
-            if op.kind == "Remove":
+            if op.category == "Remove":
                 names.pop(op.source, None)
-            elif op.kind in ("Rename", "Split") and op.source in names:
-                kind = names.pop(op.source)
+            elif op.category in ("Rename", "Split") and op.source in names:
+                category = names.pop(op.source)
                 for target in op.targets:
-                    names[target] = kind
-            elif op.kind == "PaletteIndexToColor" and op.source in names:
+                    names[target] = category
+            elif op.category == "PaletteIndexToColor" and op.source in names:
                 names[op.source] = "Color"
     return names
 
@@ -126,18 +126,18 @@ def compare(released: dict[str, SchemaInfo], current: dict[str, SchemaInfo]) -> 
             issues.append(Issue(schema_id, f"schema '{schema_id}' version {after.version} is lower than the released {before.version}"))
             continue
         expected = _expected_parameters(before, after)
-        added = {name: kind for name, kind in after.parameters.items() if name not in expected}
-        for name, kind in sorted(expected.items()):
+        added = {name: category for name, category in after.parameters.items() if name not in expected}
+        for name, category in sorted(expected.items()):
             if name not in after.parameters:
-                twins = sorted(new for new, new_kind in added.items() if new_kind == kind)
+                twins = sorted(new for new, new_type in added.items() if new_type == category)
                 if twins:
-                    issues.append(Issue(schema_id, f"schema '{schema_id}': {kind} '{name}' is gone and {kind} {', '.join(repr(t) for t in twins)} is new - "
+                    issues.append(Issue(schema_id, f"schema '{schema_id}': {category} '{name}' is gone and {category} {', '.join(repr(t) for t in twins)} is new - "
                                                        f"a rename cannot be inferred: write <Rename from=\"{name}\" to=\"{twins[0]}\"/> (or <Remove parameter=\"{name}\"/> if it was removed) "
                                                        f"in <Migration toVersion=\"{max(after.version, before.version + 1)}\">"))
                 else:
-                    issues.append(Issue(schema_id, f"schema '{schema_id}': {kind} '{name}' was removed without a step - --fix writes <Remove parameter=\"{name}\"/>", removable=name))
-            elif after.parameters[name] != kind:
-                issues.append(Issue(schema_id, f"schema '{schema_id}': '{name}' changed kind {kind} -> {after.parameters[name]} - a kind change cannot be inferred: write "
+                    issues.append(Issue(schema_id, f"schema '{schema_id}': {category} '{name}' was removed without a step - --fix writes <Remove parameter=\"{name}\"/>", removable=name))
+            elif after.parameters[name] != category:
+                issues.append(Issue(schema_id, f"schema '{schema_id}': '{name}' changed type {category} -> {after.parameters[name]} - a type change cannot be inferred: write "
                                                    f"<PaletteIndexToColor parameter=\"{name}\" palette=\"…\"/> (palette index slider -> color) or <Remove parameter=\"{name}\"/> "
                                                    f"in <Migration toVersion=\"{max(after.version, before.version + 1)}\">"))
     return issues
@@ -241,8 +241,8 @@ def _split_layout(layout: str) -> dict[str, str]:
         elif ch == "}":
             depth -= 1
         elif ch == ";" and depth == 0:
-            name, _, kind = layout[start:index].partition(":")
-            fields[name] = kind
+            name, _, category = layout[start:index].partition(":")
+            fields[name] = category
             start = index + 1
     return fields
 
@@ -262,7 +262,7 @@ def compare_records(released: dict[str, dict], current: dict[str, dict]) -> list
             continue
         old_fields = _split_layout(before[StateLayoutKey.layout])
         new_fields = _split_layout(after[StateLayoutKey.layout])
-        changed = [field for field, kind in old_fields.items() if field in new_fields and new_fields[field] != kind]
+        changed = [field for field, category in old_fields.items() if field in new_fields and new_fields[field] != category]
         if changed:
             issues.append(f"record '{name}' changed the type of {', '.join(changed)} without raising REFLECT( Version ) - raise it and add SW_TYPE_VERSION_PATCH (ServiceRecordUtil::upgradeRecordBody)")
     return issues

@@ -18,7 +18,7 @@ from common.git import run_git_or_raise, search_tracked_files
 from common.repo_index import make_whole_scope
 from common.run_process import ExitCode
 from common.script_command import Command, ScriptContext
-from lint.source_facts import DECLARATION_KINDS, is_external_name, iterate_names, split_lower_words, split_words
+from lint.source_facts import DECLARATION_TYPES, is_external_name, iterate_names, split_lower_words, split_words
 from lint.lint_rule import read_rule_table
 
 
@@ -32,9 +32,9 @@ from lint.lint_rule import read_rule_table
 def build_census(list_name: Iterable[tuple[str, str, str]]) -> dict[str, dict[str, tuple[str, str]]]:
     """(종류, 이름, 파일) → 낱말 → 이름 → (종류, 첫 파일)."""
     census: dict[str, dict[str, tuple[str, str]]] = defaultdict(dict)
-    for kind, name, path in list_name:
-        for word in split_lower_words(name, kind):
-            census[word].setdefault(name, (kind, path))
+    for category, name, path in list_name:
+        for word in split_lower_words(name, category):
+            census[word].setdefault(name, (category, path))
     return census
 
 
@@ -60,15 +60,15 @@ def _write_census(out_dir: Path, census: dict[str, dict[str, tuple[str, str]]], 
     word_class = {word: "a" for word in table["_words"]["a"]} | {word: "b" for word in table["_words"]["b"]} | {word: "scoped" for word in table["_scopedWords"]}
     externals = [re.compile(pattern) for pattern in table["_externalPatterns"]]
     out_dir.mkdir(parents=True, exist_ok=True)
-    lines = ["word\tclass\tnames\t" + "\t".join(DECLARATION_KINDS) + "\texternal\tsamples\tsampleFile"]
+    lines = ["word\tclass\tnames\t" + "\t".join(DECLARATION_TYPES) + "\texternal\tsamples\tsampleFile"]
     for word in sorted(census, key=lambda key: (-len(census[key]), key)):
         names = census[word]
-        per_kind = {kind: 0 for kind in DECLARATION_KINDS}
-        for kind, _ in names.values():
-            per_kind[kind] += 1
+        per_type = {category: 0 for category in DECLARATION_TYPES}
+        for category, _ in names.values():
+            per_type[category] += 1
         external = sum(1 for name in names if is_external_name(name, externals))
         samples = sorted(names, key=len)[:4]
-        lines.append(f"{word}\t{word_class.get(word, 'c')}\t{len(names)}\t" + "\t".join(str(per_kind[kind]) for kind in DECLARATION_KINDS)
+        lines.append(f"{word}\t{word_class.get(word, 'c')}\t{len(names)}\t" + "\t".join(str(per_type[category]) for category in DECLARATION_TYPES)
                      + f"\t{external}\t{' '.join(samples)}\t{names[samples[0]][1]}")
     (out_dir / "words.tsv").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
     data = {word: {name: list(where) for name, where in sorted(names.items())} for word, names in sorted(census.items())}
@@ -121,18 +121,18 @@ REFLECTED_MARK = re.compile(r"^\+\s*(PROPERTY|FUNCTION)\s*\((?!\s*(?:Transient|C
 CALL_LIKE = re.compile(r"\b([a-z][A-Za-z0-9]*)\s*\(")
 REMOVED_WORD = re.compile(r'\b_?[A-Za-z]\w*|"[^"]+"')
 KEYWORDS = {"if", "for", "while", "switch", "return", "sizeof", "static_cast", "decltype", "alignof", "catch"}
-PER_FILE_KIND = {"member", "config"}   # 같은 파일 안에서만 겹친다(다른 형식의 `_count` 는 겹침이 아니다)
+PER_FILE_TYPE = {"member", "config"}   # 같은 파일 안에서만 겹친다(다른 형식의 `_count` 는 겹침이 아니다)
 
 
 @dataclass(frozen=True)
 class NewName:
     """diff 가 새로 더한 이름 하나 — 종류(function · member · registration · config), 이름, 처음 보인 파일."""
-    _kind: str
+    _category: str
     _name: str
     _path: str
 
     def get_overlap_key(self) -> tuple[str, str, str]:
-        return (self._kind, self._name, self._path if self._kind in PER_FILE_KIND else "")
+        return (self._category, self._name, self._path if self._category in PER_FILE_TYPE else "")
 
 
 def parse_new_names(diff: str) -> list[NewName]:
@@ -182,10 +182,10 @@ def parse_new_names(diff: str) -> list[NewName]:
                     list_found.append(("function", declaration.group(1)))
                 if member:
                     list_found.append(("member", member.group(1)))
-        for kind, name in list_found:
-            new_name = NewName(kind, name, path)
+        for category, name in list_found:
+            new_name = NewName(category, name, path)
             added.setdefault(new_name.get_overlap_key(), new_name)
-    return [new_name for new_name in added.values() if new_name._name not in (list_removed_function if new_name._kind == "function" else list_removed)]
+    return [new_name for new_name in added.values() if new_name._name not in (list_removed_function if new_name._category == "function" else list_removed)]
 
 
 def _collect_new_names(project_root: Path, base: str, ref: str | None) -> list[NewName]:
@@ -235,13 +235,13 @@ class ApiDiffCommand(Command):
         existing = _collect_existing_names(project_root, args.base)
         map_ref_names = {ref or "(작업 트리)": _collect_new_names(project_root, args.base, ref) for ref in args.refs or [None]}
         list_row = sorted({(ref, new_name._path, new_name._name) for ref, list_name in map_ref_names.items() for new_name in list_name
-                           if new_name._kind == "function" and new_name._name not in existing})
+                           if new_name._category == "function" and new_name._name not in existing})
         for ref, where, name in list_row:
             print(f"{ref}  {where}  {name}")
         print(f"[new-api-names] 새 함수 이름 {len({row[2] for row in list_row})}개 — 업계 이름과 대조해 검토한다")
         overlaps = find_overlaps(map_ref_names)
-        for (kind, name, _), owners in sorted(overlaps.items()):
-            print(f"[new-api-names] 겹침 {kind} '{name}': " + ", ".join(f"{ref} ({where})" for ref, where in owners))
+        for (category, name, _), owners in sorted(overlaps.items()):
+            print(f"[new-api-names] 겹침 {category} '{name}': " + ", ".join(f"{ref} ({where})" for ref, where in owners))
         if overlaps:
             print(f"[new-api-names] 갈래 사이 같은 새 이름 {len(overlaps)}개 — 병합 전에 한 갈래로 모은다")
             return ExitCode.FAILURE
