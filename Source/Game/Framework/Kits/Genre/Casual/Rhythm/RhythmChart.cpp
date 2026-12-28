@@ -201,22 +201,21 @@ namespace sw
         /** 빠르기와 멈춤은 다 읽은 뒤 박자표로 바뀌므로 칸으로 두지 않는다. 함수 안의 형식이라 이 클래스의 비공개를 볼 수 있다. */
         struct RhythmElementReader
         {
-            RhythmChart&            _chart;
-            vector<RhythmBpmChange> _bpmChanges;
-            vector<RhythmStop>      _stops;
+            RhythmChart&                             _chart;
+            XMLCatalogFieldList<RhythmElementReader> _fields{};
+            vector<RhythmBpmChange>                  _bpmChanges{ _fields.addUncounted<&RhythmElementReader::_bpmChanges>( "Bpm" ) };
+            vector<RhythmStop>                       _stops{ _fields.addUncounted<&RhythmElementReader::_stops>( "Stop" ) };
 
             bool loadMeasure( const XMLNode& node, ValidationContext& context ) { return GameDataXML::readInto( node, context, _chart._measureChanges ); }
             bool loadNote( const XMLNode& node, ValidationContext& context ) { return RhythmChartInternal::readNote( node, context, _chart._laneCount, _chart._notes ); }
         };
         using Element                        = XMLCatalogElement<RhythmElementReader>;
         static constexpr Element kElements[] = {
-            Element::of<&RhythmElementReader::_bpmChanges>( "Bpm" ).uncounted(),
-            Element::of<&RhythmElementReader::_stops>( "Stop" ).uncounted(),
             Element::of<&RhythmElementReader::loadMeasure>( "Measure" ).uncounted(),
             Element::of<&RhythmElementReader::loadNote>( "Note" ).uncounted(),
         };
-        RhythmElementReader reader{ *this, {}, {} };
-        bValid                               = XMLCatalogLoader::readInDocumentOrder( reader, root, context, kElements ).isClean() && bValid;
+        RhythmElementReader reader{ *this };
+        bValid                               = XMLCatalogLoader::readInDocumentOrder( reader, root, context, reader._fields.with( kElements ) ).isClean() && bValid;
         vector<RhythmBpmChange>&  bpmChanges = reader._bpmChanges;
         const vector<RhythmStop>& stops      = reader._stops;
         // `<Bpm>` 이 없으면 루트의 bpm 하나가 처음부터 끝까지의 빠르기다.

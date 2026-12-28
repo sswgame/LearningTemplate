@@ -429,18 +429,19 @@ namespace sw
         [[nodiscard]] bool           loadSeason( const XMLNode& node, ValidationContext& context );
 
     private:
-        GameCatalog<BattleRoyaleThrowableDef>      _throwableCatalog;
-        GameCatalog<BattleRoyaleConsumableDef>     _consumableCatalog;
-        BattleRoyaleStanceDef                      _stance;
-        BattleRoyaleSenseDef                       _sense;
+        XMLCatalogFieldList<BattleRoyaleCatalog>   _fields{};
+        GameCatalog<BattleRoyaleThrowableDef>      _throwableCatalog{ _fields.add<&BattleRoyaleCatalog::_throwableCatalog>( "Throwable" ) };
+        GameCatalog<BattleRoyaleConsumableDef>     _consumableCatalog{ _fields.add<&BattleRoyaleCatalog::_consumableCatalog>( "Consumable" ) };
+        BattleRoyaleStanceDef                      _stance{ _fields.add<&BattleRoyaleCatalog::_stance>( "Stance" ) };
+        BattleRoyaleSenseDef                       _sense{ _fields.add<&BattleRoyaleCatalog::_sense>( "Sense" ) };
         BattleRoyaleBombingDef                     _bombing;
-        BattleRoyaleVehicleDef                     _vehicle;
+        BattleRoyaleVehicleDef                     _vehicle{ _fields.add<&BattleRoyaleCatalog::_vehicle>( "Vehicle" ) };
         BattleRoyaleSeasonDef                      _season;
-        GameCatalog<BattleRoyaleLootSpawnPointDef> _lootSpotCatalog;
+        GameCatalog<BattleRoyaleLootSpawnPointDef> _lootSpotCatalog{ _fields.add<&BattleRoyaleCatalog::_lootSpotCatalog>( "LootSpot" ) };
         BattleRoyaleZoneDef                        _zone;
-        BattleRoyaleFlightDef                      _flight;
-        SkydiveDef                                 _fall;
-        BattleRoyalePlayerDef                      _player;
+        BattleRoyaleFlightDef                      _flight{ _fields.add<&BattleRoyaleCatalog::_flight>( "Flight" ) };
+        SkydiveDef                                 _fall{ _fields.add<&BattleRoyaleCatalog::_fall>( "Fall" ) };
+        BattleRoyalePlayerDef                      _player{ _fields.add<&BattleRoyaleCatalog::_player>( "Player" ) };
         BattleRoyaleSupplyDropDef                  _supplyDrop;
         float32                                    _mapSize;
     };

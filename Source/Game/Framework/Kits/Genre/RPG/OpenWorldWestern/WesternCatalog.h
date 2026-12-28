@@ -520,26 +520,27 @@ namespace sw
         [[nodiscard]] bool loadPursuit( const XMLNode& node, ValidationContext& context ) { return _law.loadPursuit( node, context ); }
 
     private:
-        GameCatalog<WesternHorseDef>       _horseCatalog;
-        GameCatalog<WesternAnimalDef>      _animalCatalog;
-        GameCatalog<WesternHitZoneDef>     _hitZoneCatalog;
-        GameCatalog<WesternHonorActionDef> _honorActionCatalog;
-        GameCatalog<WesternBusinessDef>    _businessCatalog;
-        GameCatalog<WesternRaiderDef>      _raiderCatalog;
-        vector<WesternHonorTierDef>        _honorTiers;    ///< 낮은 값부터
-        vector<WesternBondLevelDef>        _bondLevels;    ///< 낮은 단계부터
-        vector<WesternSlowAimLevelDef>     _slowAimLevels; ///< 낮은 단계부터
-        vector<float32>                    _gradeScales;   ///< 등급 0..3
-        ReputationCatalog                  _honorReputation;
-        WesternBondExperience              _bondExperience;
-        WesternBreedingDef                 _breeding;
-        ExperienceCurve                    _bondCurve; ///< 단계 사이 경험치(정렬한 `_bondLevels` 의 임계값 차이)
-        WesternSurvivalDef                 _survival;
-        WesternWeaponCareDef               _weaponCare;
-        WesternStoreDef                    _store;
-        WesternHaulDef                     _haul;
-        LawCatalog                         _law;
-        int32                              _extraHitPenalty; ///< 첫 발 뒤 한 발마다 떨어지는 등급
+        XMLCatalogFieldList<WesternCatalog> _fields{};
+        GameCatalog<WesternHorseDef>        _horseCatalog{ _fields.add<&WesternCatalog::_horseCatalog>( "Horse" ) };
+        GameCatalog<WesternAnimalDef>       _animalCatalog{ _fields.add<&WesternCatalog::_animalCatalog>( "Animal" ) };
+        GameCatalog<WesternHitZoneDef>      _hitZoneCatalog{ _fields.add<&WesternCatalog::_hitZoneCatalog>( "HitZone" ) };
+        GameCatalog<WesternHonorActionDef>  _honorActionCatalog;
+        GameCatalog<WesternBusinessDef>     _businessCatalog{ _fields.add<&WesternCatalog::_businessCatalog>( "Business" ) };
+        GameCatalog<WesternRaiderDef>       _raiderCatalog{ _fields.add<&WesternCatalog::_raiderCatalog>( "Raider" ) };
+        vector<WesternHonorTierDef>         _honorTiers;                                                                 ///< 낮은 값부터
+        vector<WesternBondLevelDef>         _bondLevels{ _fields.add<&WesternCatalog::_bondLevels>( "Bond" ) };          ///< 낮은 단계부터
+        vector<WesternSlowAimLevelDef>      _slowAimLevels{ _fields.add<&WesternCatalog::_slowAimLevels>( "SlowAim" ) }; ///< 낮은 단계부터
+        vector<float32>                     _gradeScales;                                                                ///< 등급 0..3
+        ReputationCatalog                   _honorReputation;
+        WesternBondExperience               _bondExperience{ _fields.add<&WesternCatalog::_bondExperience>( "BondExperience" ) };
+        WesternBreedingDef                  _breeding{ _fields.add<&WesternCatalog::_breeding>( "Breeding" ) };
+        ExperienceCurve                     _bondCurve; ///< 단계 사이 경험치(정렬한 `_bondLevels` 의 임계값 차이)
+        WesternSurvivalDef                  _survival{ _fields.add<&WesternCatalog::_survival>( "Survival" ) };
+        WesternWeaponCareDef                _weaponCare{ _fields.add<&WesternCatalog::_weaponCare>( "WeaponCare" ) };
+        WesternStoreDef                     _store{ _fields.add<&WesternCatalog::_store>( "Store" ) };
+        WesternHaulDef                      _haul{ _fields.add<&WesternCatalog::_haul>( "Haul" ) };
+        LawCatalog                          _law;
+        int32                               _extraHitPenalty; ///< 첫 발 뒤 한 발마다 떨어지는 등급
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<WesternCatalog>::acquire` 로 한 벌을 받습니다. */

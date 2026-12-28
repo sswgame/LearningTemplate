@@ -284,19 +284,20 @@ namespace sw
         XMLElementReadResult         loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
 
     private:
-        GameCatalog<ScavengerMoonDef>   _moonCatalog;
-        GameCatalog<ScavengerScrapDef>  _scrapCatalog;
-        GameCatalog<ScavengerThreatDef> _threatCatalog;
-        vector<ScavengerBuyRatePoint>   _buyRates; ///< 남은 날 오름차순이다
-        ScavengerQuotaDef               _quota;
-        ScavengerDayDef                 _day;
-        ScavengerInventoryDef           _carry;
-        ScavengerPenaltyDef             _penalty;
-        ScavengerFacilityDef            _facility;
-        ScavengerSensesDef              _senses;
-        hashed_string                   _terminalShopID;
-        hashed_string                   _currency;
-        float32                         _crewHealth; ///< 사람 하나의 체력
+        XMLCatalogFieldList<ScavengerCatalog> _fields{};
+        GameCatalog<ScavengerMoonDef>         _moonCatalog{ _fields.add<&ScavengerCatalog::_moonCatalog>( "Moon" ) };
+        GameCatalog<ScavengerScrapDef>        _scrapCatalog{ _fields.add<&ScavengerCatalog::_scrapCatalog>( "Scrap" ) };
+        GameCatalog<ScavengerThreatDef>       _threatCatalog{ _fields.add<&ScavengerCatalog::_threatCatalog>( "Threat" ) };
+        vector<ScavengerBuyRatePoint>         _buyRates{ _fields.add<&ScavengerCatalog::_buyRates>( "BuyRate" ) }; ///< 남은 날 오름차순이다
+        ScavengerQuotaDef                     _quota{ _fields.add<&ScavengerCatalog::_quota>( "Quota" ) };
+        ScavengerDayDef                       _day{ _fields.add<&ScavengerCatalog::_day>( "Day" ) };
+        ScavengerInventoryDef                 _carry{ _fields.add<&ScavengerCatalog::_carry>( "Carry" ) };
+        ScavengerPenaltyDef                   _penalty{ _fields.add<&ScavengerCatalog::_penalty>( "Penalty" ) };
+        ScavengerFacilityDef                  _facility{ _fields.add<&ScavengerCatalog::_facility>( "Facility" ) };
+        ScavengerSensesDef                    _senses{ _fields.add<&ScavengerCatalog::_senses>( "Senses" ) };
+        hashed_string                         _terminalShopID;
+        hashed_string                         _currency;
+        float32                               _crewHealth; ///< 사람 하나의 체력
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<ScavengerCatalog>::acquire` 로 한 벌을 받습니다. */

@@ -29,7 +29,6 @@ namespace sw
     RestaurantCatalog::RestaurantCatalog()
         : _dishCatalog{}
         , _customerCatalog{}
-        , _weatherCatalog{}
         , _staffCurve{}
         , _arrivalRates{}
         , _openHour{ RestaurantCatalogRootDef{}._openHour }
@@ -71,10 +70,9 @@ namespace sw
             Element::of<&RestaurantCatalog::loadDish>( "Dish" ),
             Element::of<&RestaurantCatalog::loadCustomer>( "Customer" ),
             Element::of<&RestaurantCatalog::loadArrival>( "Arrival" ).uncounted(),
-            Element::of<&RestaurantCatalog::_weatherCatalog>( "Weather" ).uncounted(),
             Element::of<&RestaurantCatalog::loadStaffCurve>( "ExperienceCurve" ).uncounted(),
         };
-        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kElements );
+        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, _fields.with( kElements ) );
     }
 
     bool RestaurantCatalog::loadArrival( const XMLNode& node, ValidationContext& context )

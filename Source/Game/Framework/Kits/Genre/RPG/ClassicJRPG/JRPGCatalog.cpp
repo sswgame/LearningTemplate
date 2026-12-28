@@ -56,12 +56,10 @@ namespace sw
 
     JRPGCatalog::JRPGCatalog()
         : _classCatalog{}
-        , _spellCatalog{}
         , _comboCatalog{}
         , _manualCatalog{}
         , _enemyCatalog{}
         , _areaCatalog{}
-        , _curve{}
         , _passiveCatalog{}
         , _passiveRules{}
         , _currency{}
@@ -91,16 +89,14 @@ namespace sw
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
         using Element                        = XMLCatalogElement<JRPGCatalog>;
         static constexpr Element kElements[] = {
-            Element::of<&JRPGCatalog::_curve>( "ExperienceCurve" ),
             Element::of<&JRPGCatalog::loadClass>( "Class" ),
-            Element::of<&JRPGCatalog::_spellCatalog>( "Spell" ),
             Element::of<&JRPGCatalog::loadCombo>( "Combo" ),
             Element::of<&JRPGCatalog::loadSkillBook>( "Manual" ),
             Element::of<&JRPGCatalog::loadEnemy>( "Enemy" ),
             Element::of<&JRPGCatalog::loadArea>( "Area" ),
             Element::of<&JRPGCatalog::loadPassive>( "Passive" ),
         };
-        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kElements );
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, _fields.with( kElements ) );
 
         // 전투는 모르는 주문을 위력 0 으로 터뜨린다 — 오타가 말없이 시전만 하는 적이 되지 않게 참조 표(`engine/settings/data_catalog_references.xml`)가 로드를 멈춘다.
         return result;

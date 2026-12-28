@@ -12,6 +12,8 @@
 
 namespace sw
 {
+    EstateCatalog::EstateCatalog() = default;
+
     XMLElementReadResult EstateCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         auto [rootDef, bRootRead] = root.readProperties<EstateRootDef>( context );
@@ -20,16 +22,9 @@ namespace sw
         _rootDef                             = rootDef;
         using Element                        = XMLCatalogElement<EstateCatalog>;
         static constexpr Element kElements[] = {
-            Element::of<&EstateCatalog::_nodeCatalog>( "Node" ),
-            Element::of<&EstateCatalog::_links>( "Link" ),
-            Element::of<&EstateCatalog::_workerCatalog>( "Worker" ),
-            Element::of<&EstateCatalog::_foods>( "Food" ),
-            Element::of<&EstateCatalog::_goodList>( "Good" ),
             Element::of<&EstateCatalog::loadJob>( "Job" ),
-            Element::of<&EstateCatalog::_topicCatalog>( "Topic" ),
-            Element::of<&EstateCatalog::_personCatalog>( "Person" ),
         };
-        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kElements );
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, _fields.with( kElements ) );
         bool                       bValid = true;
         for ( const EstateLinkDef& link : _links )
         {

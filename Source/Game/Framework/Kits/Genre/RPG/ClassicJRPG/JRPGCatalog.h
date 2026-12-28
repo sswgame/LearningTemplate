@@ -402,16 +402,17 @@ namespace sw
         [[nodiscard]] bool           loadPassive( const XMLNode& node, ValidationContext& context );
 
     private:
-        GameCatalog<JRPGClassDef>     _classCatalog;
-        GameCatalog<JRPGSpellDef>     _spellCatalog;
-        GameCatalog<JRPGComboDef>     _comboCatalog;
-        GameCatalog<JRPGSkillBookDef> _manualCatalog;
-        GameCatalog<JRPGEnemyDef>     _enemyCatalog;
-        GameCatalog<JRPGAreaDef>      _areaCatalog;
-        ExperienceCurve               _curve;
-        GameCatalog<JRPGPassiveDef>   _passiveCatalog;
-        PassiveRules                  _passiveRules;
-        hashed_string                 _currency;
+        XMLCatalogFieldList<JRPGCatalog> _fields{};
+        GameCatalog<JRPGClassDef>        _classCatalog;
+        GameCatalog<JRPGSpellDef>        _spellCatalog{ _fields.add<&JRPGCatalog::_spellCatalog>( "Spell" ) };
+        GameCatalog<JRPGComboDef>        _comboCatalog;
+        GameCatalog<JRPGSkillBookDef>    _manualCatalog;
+        GameCatalog<JRPGEnemyDef>        _enemyCatalog;
+        GameCatalog<JRPGAreaDef>         _areaCatalog;
+        ExperienceCurve                  _curve{ _fields.add<&JRPGCatalog::_curve>( "ExperienceCurve" ) };
+        GameCatalog<JRPGPassiveDef>      _passiveCatalog;
+        PassiveRules                     _passiveRules;
+        hashed_string                    _currency;
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<JRPGCatalog>::acquire` 로 한 벌을 받습니다. */

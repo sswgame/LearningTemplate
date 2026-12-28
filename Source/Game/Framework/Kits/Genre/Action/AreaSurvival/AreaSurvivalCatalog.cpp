@@ -12,10 +12,6 @@ namespace sw
 {
     AreaSurvivalCatalog::AreaSurvivalCatalog()
         : _rules{}
-        , _areaCatalog{}
-        , _wildCatalog{}
-        , _gearCatalog{}
-        , _restrictCatalog{}
     {
     }
 
@@ -26,14 +22,7 @@ namespace sw
             return XMLElementReadResult::makeFailed();
         _rules = rules;
 
-        using Element                        = XMLCatalogElement<AreaSurvivalCatalog>;
-        static constexpr Element kElements[] = {
-            Element::of<&AreaSurvivalCatalog::_areaCatalog>( "Area" ),
-            Element::of<&AreaSurvivalCatalog::_wildCatalog>( "Wild" ),
-            Element::of<&AreaSurvivalCatalog::_gearCatalog>( "Gear" ),
-            Element::of<&AreaSurvivalCatalog::_restrictCatalog>( "Restrict" ),
-        };
-        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kElements );
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, _fields );
 
         if ( _areaCatalog.getAll().empty() )
             context.addError( "AreaSurvivalCatalog.NoArea", "at least one <Area> is required" );

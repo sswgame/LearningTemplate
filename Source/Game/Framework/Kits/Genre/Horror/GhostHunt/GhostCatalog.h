@@ -210,14 +210,15 @@ namespace sw
         [[nodiscard]] bool           loadFurniture( const XMLNode& node, ValidationContext& context );
 
     private:
-        GhostFlashlightDef             _flashlight;
-        GhostVacuumDef                 _vacuum;
-        GameCatalog<GhostDef>          _ghostCatalog;
-        GameCatalog<GhostRoomDef>      _roomCatalog;
-        GameCatalog<LockDef>           _doorCatalog;
-        GameCatalog<GhostFurnitureDef> _furnitureCatalog;
-        GameCatalog<HidingGhostDef>    _booCatalog;
-        hashed_string                  _currency;
+        XMLCatalogFieldList<GhostCatalog> _fields{};
+        GhostFlashlightDef                _flashlight{ _fields.add<&GhostCatalog::_flashlight>( "Flashlight" ) };
+        GhostVacuumDef                    _vacuum;
+        GameCatalog<GhostDef>             _ghostCatalog{ _fields.add<&GhostCatalog::_ghostCatalog>( "Ghost" ) };
+        GameCatalog<GhostRoomDef>         _roomCatalog{ _fields.add<&GhostCatalog::_roomCatalog>( "Room" ) };
+        GameCatalog<LockDef>              _doorCatalog{ _fields.add<&GhostCatalog::_doorCatalog>( "Lock" ) };
+        GameCatalog<GhostFurnitureDef>    _furnitureCatalog;
+        GameCatalog<HidingGhostDef>       _booCatalog{ _fields.add<&GhostCatalog::_booCatalog>( "Boo" ) };
+        hashed_string                     _currency;
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<GhostCatalog>::acquire` 로 한 벌을 받습니다. */

@@ -15,17 +15,12 @@
 namespace sw
 {
     CityCatalog::CityCatalog()
-        : _terrainCatalog{}
-        , _serviceCatalog{}
-        , _buildingCatalog{}
-        , _goodCatalog{}
+        : _buildingCatalog{}
         , _tradeCatalog{}
         , _zoneCatalog{}
-        , _utilityCatalog{}
         , _disasterCatalog{}
         , _houseLevels{}
         , _roadCost{ CityCatalogRootDef{}._roadCost }
-        , _rules{}
     {
     }
 
@@ -49,18 +44,13 @@ namespace sw
         _houseLevels.clear();
         using Element                        = XMLCatalogElement<CityCatalog>;
         static constexpr Element kElements[] = {
-            Element::of<&CityCatalog::_terrainCatalog>( "Terrain" ).uncounted(),
-            Element::of<&CityCatalog::_serviceCatalog>( "Service" ).uncounted(),
-            Element::of<&CityCatalog::_goodCatalog>( "Good" ).uncounted(),
             Element::of<&CityCatalog::loadTrade>( "Trade" ).uncounted(),
-            Element::of<&CityCatalog::_utilityCatalog>( "Utility" ).uncounted(),
             Element::of<&CityCatalog::loadDisaster>( "Disaster" ).uncounted(),
             Element::of<&CityCatalog::loadBuilding>( "Building" ),
             Element::of<&CityCatalog::loadZone>( "Zone" ).uncounted(),
             Element::of<&CityCatalog::loadHouseLevel>( "HouseLevel" ).uncounted(),
-            Element::of<&CityCatalog::_rules>( "Rules" ).uncounted().required(), // 덧씌우는 파일(합치기)은 규칙 전체를 바꾼다
         };
-        const XMLElementReadResult result = XMLCatalogLoader::readInTableOrder( *this, root, context, kElements ); // 건물 · 집 단계가 땅 · 서비스의 행을 찾는다
+        const XMLElementReadResult result = XMLCatalogLoader::readInTableOrder( *this, root, context, _fields.with( kElements ) ); // 건물 · 집 단계가 땅 · 서비스의 행을 찾는다
 
         // 땅이 없으면 칸이 무엇인지 모른다 — 기본 땅을 지어내지 않고 로드 실패로 본다(첫 행이 새 도시의 땅이다).
         const size_t terrainCount = _terrainCatalog.getCount();

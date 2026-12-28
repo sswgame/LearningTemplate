@@ -17,18 +17,9 @@
 namespace sw
 {
     BattleRoyaleCatalog::BattleRoyaleCatalog()
-        : _throwableCatalog{}
-        , _consumableCatalog{}
-        , _stance{}
-        , _sense{}
-        , _bombing{}
-        , _vehicle{}
+        : _bombing{}
         , _season{}
-        , _lootSpotCatalog{}
         , _zone{}
-        , _flight{}
-        , _fall{}
-        , _player{}
         , _supplyDrop{}
         , _mapSize{ 1000.0f }
     {
@@ -45,21 +36,12 @@ namespace sw
 
         using Element                        = XMLCatalogElement<BattleRoyaleCatalog>;
         static constexpr Element kElements[] = {
-            Element::of<&BattleRoyaleCatalog::_lootSpotCatalog>( "LootSpot" ),
-            Element::of<&BattleRoyaleCatalog::_player>( "Player" ),
-            Element::of<&BattleRoyaleCatalog::_flight>( "Flight" ),
-            Element::of<&BattleRoyaleCatalog::_fall>( "Fall" ),
             Element::of<&BattleRoyaleCatalog::loadZone>( "Zone" ),
             Element::of<&BattleRoyaleCatalog::loadSupplyDrop>( "SupplyDrop" ),
-            Element::of<&BattleRoyaleCatalog::_throwableCatalog>( "Throwable" ),
-            Element::of<&BattleRoyaleCatalog::_consumableCatalog>( "Consumable" ),
-            Element::of<&BattleRoyaleCatalog::_stance>( "Stance" ),
-            Element::of<&BattleRoyaleCatalog::_sense>( "Sense" ),
             Element::of<&BattleRoyaleCatalog::loadBombing>( "Bombing" ),
-            Element::of<&BattleRoyaleCatalog::_vehicle>( "Vehicle" ),
             Element::of<&BattleRoyaleCatalog::loadSeason>( "Season" ),
         };
-        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kElements );
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, _fields.with( kElements ) );
         if ( _zone._phases.empty() )
             context.addWarning( "BattleRoyaleCatalog.NoZonePhasesZone", "no zone phases - the zone never shrinks" );
         return result;

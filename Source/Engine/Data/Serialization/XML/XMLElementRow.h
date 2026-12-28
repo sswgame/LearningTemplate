@@ -1,68 +1,20 @@
 /**
  * @file XMLElementRow.h
- * @brief 원소 아래 자식 원소를 "원소 이름 → 읽기" 표 한 벌로 읽는 표의 줄(`XMLElementRow`)과 표 읽기(`XMLElementReadResult::readChildren` 들)의 몸통입니다. 읽는 쪽의 `.cpp` 만 include 합니다.
- * @details 유니티 `[XmlElement]` · 언리얼 `UPROPERTY` 처럼 자식 이름을 칸이나 읽기 함수에 붙인다(`if ( isNamed ) … else if` 사슬을 손으로 적지 않는다).
- *          순회 · 모르는 원소 오류(`Xml.UnknownElement`) · 되풀이 오류(`Xml.RepeatedElement`) · 빠진 필수 원소 오류(`Xml.RequiredElementMissing`) · 읽은 수 세기는 여기 한 곳이다.
- *          게임 카탈로그는 `XMLCatalogElement`(칸 읽기에 `GameCatalog` 를 더한 줄)와 루트 읽기(`XMLCatalogLoader::readInDocumentOrder`)를 이 위에 둔다.
- * @code
- *     using Element = XMLElementRow<StyleReader>;
- *     static constexpr Element kElements[] = {
- *         Element::of<&StyleReader::_theme>( "Theme" ).once(), // 설정 하나: 리플렉션 칸으로 읽는다
- *         Element::of<&StyleReader::readRule>( "Rule" ),       // 손 읽기 멤버 함수
- *     };
- *     return XMLElementReadResult::readChildren( reader, node, context, kElements, XMLSourceText::make( document ) ).isClean();
- * @endcode
+ * @brief 원소 표의 줄(`XMLElementRow`)과, 칸 선언 옆에 원소 이름을 적는 줄 목록(`XMLElementFieldList`)의 선언입니다.
+ * @details 카탈로그 헤더가 칸 옆에 원소 이름을 적으므로 XML 헤더를 끌어오지 않는다. 몸통은 `XMLElementValueRead.h` 에 있고, 표를 읽는 `.cpp` 가 그쪽을 include 한다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-
-#include "Engine/Data/Serialization/XML/XMLDocument.h"
-#include "Engine/Data/Serialization/XML/XMLElementReadResult.h"
-#include "Engine/Data/Serialization/XML/XMLFields.h"
-
-#include "Foundation/Reflection/ReflectionValidation.h"
+#include "Core/Container/vector.h"
 
 #include <type_traits>
-#include <utility>
 
 namespace sw
 {
-    /**
-     * @struct XMLElementValueRead
-     * @brief 표의 칸 줄이 값 하나를 읽는 기본 방법입니다. 스스로 읽는 값(`load( node, context )` 멤버)은 그 읽기를, 아니면 리플렉션 칸 읽기를 부릅니다.
-     * @details 다른 칸 형식(게임 카탈로그 · 목록)을 더하는 층은 이 이름의 `read` 오버로드를 가진 형식을 `XMLElementRow` 의 둘째 인자로 넘긴다.
-     */
-    struct XMLElementValueRead
-    {
-        /** @brief 스스로 읽는 값(`load` 멤버, 예: 판정 창 · 경험치 곡선)을 가립니다. 스키마만으로 읽으면 손 읽기 칸이 빈 채로 들어간다. */
-        template <typename TValue, typename = void>
-        struct HasOwnRead : std::false_type
-        {
-        };
-        template <typename TValue>
-        struct HasOwnRead<TValue, std::void_t<decltype( std::declval<TValue&>().load( std::declval<const XMLNode&>(), std::declval<ValidationContext&>() ) )>> : std::true_type
-        {
-        };
-
-        template <typename TValue>
-        [[nodiscard]] static bool read( TValue& outValue, const XMLNode& node, ValidationContext& context )
-        {
-            // 스스로 읽는 값은 틀리면 값을 그대로 두고, 파일이 정하지 않는 칸(판정 배율)도 지킨다.
-            if constexpr ( HasOwnRead<TValue>::value )
-            {
-                return outValue.load( node, context );
-            }
-            else
-            {
-                // 다시 적으면 앞의 값을 잇지 않고 바꾼다. 틀리면 앞의 값을 그대로 둔다.
-                auto [value, bRead] = XMLFields::readProperties<TValue>( node, context );
-                if ( bRead )
-                    outValue = std::move( value );
-                return bRead;
-            }
-        }
-    };
+    class ValidationContext;
+    class XMLNode;
+    struct XMLElementValueRead;
 
     /**
      * @struct XMLElementRow
@@ -74,15 +26,16 @@ namespace sw
     template <typename TReader, typename TValueRead = XMLElementValueRead>
     struct XMLElementRow
     {
-        using ReadFunction = bool ( * )( TReader&, const XMLNode&, ValidationContext& );
+        using ReadFunction       = bool ( * )( TReader&, const XMLNode&, ValidationContext& );
+        using AcceptNameFunction = bool ( * )( const utf8* pName ); ///< `XMLNode::AcceptNameFunction` 과 같은 모양이다(이 헤더는 XML 헤더를 끌어오지 않는다)
 
-        const utf8*                 _pName;     ///< 원소 이름. 받는 함수 줄이면 nullptr
-        XMLNode::AcceptNameFunction _pfnAccept; ///< 이름 대신 원소를 고르는 함수. 이름 줄이면 nullptr
-        ReadFunction                _pRead;
-        uint8                       _bCounted  : 1;
-        uint8                       _bOnce     : 1;
-        uint8                       _bRequired : 1;
-        [[maybe_unused]] uint8      _reserved  : 5;
+        const utf8*            _pName;     ///< 원소 이름. 받는 함수 줄이면 nullptr
+        AcceptNameFunction     _pfnAccept; ///< 이름 대신 원소를 고르는 함수. 이름 줄이면 nullptr
+        ReadFunction           _pRead;
+        uint8                  _bCounted  : 1;
+        uint8                  _bOnce     : 1;
+        uint8                  _bRequired : 1;
+        [[maybe_unused]] uint8 _reserved  : 5;
 
         /** @brief 칸(또는 칸 안의 칸을 따라간 경로)이나 손 읽기 함수를 읽는 줄입니다. */
         template <auto pFirst, auto... rests>
@@ -92,7 +45,7 @@ namespace sw
         }
         /** @brief 이름이 @p pfnAccept 를 지나는 원소를 손 읽기 함수 @p pRead 로 읽는 줄입니다. 이름 줄을 먼저 보므로 표 끝에 둔다. */
         template <auto pRead>
-        [[nodiscard]] static constexpr XMLElementRow accepting( XMLNode::AcceptNameFunction pfnAccept )
+        [[nodiscard]] static constexpr XMLElementRow accepting( AcceptNameFunction pfnAccept )
         {
             return XMLElementRow{ nullptr, pfnAccept, &readThrough<pRead>, SW_TRUE, SW_FALSE, SW_FALSE, 0 };
         }
@@ -112,140 +65,75 @@ namespace sw
         [[nodiscard]] constexpr XMLElementRow required() const { return XMLElementRow{ _pName, _pfnAccept, _pRead, _bCounted, SW_TRUE, SW_TRUE, 0 }; }
 
         /** @brief 이름 @p pName 의 원소가 이 줄의 것이면 true 입니다. 이름 줄은 `XMLNode::isSameName` 으로 비교한다. */
-        [[nodiscard]] bool isRowElement( const utf8* pName ) const { return _pName != nullptr ? XMLNode::isSameName( pName, _pName ) : _pfnAccept( pName ); }
+        [[nodiscard]] bool isRowElement( const utf8* pName ) const;
         /** @brief @p node 와 그 뒤 형제 가운데 이 줄의 첫 원소입니다. 없으면 빈 노드입니다. */
-        [[nodiscard]] XMLNode findFrom( XMLNode node ) const
-        {
-            while ( node && isRowElement( node.getName() ) == false )
-            {
-                node = node.findNextSibling();
-            }
-            return node;
-        }
+        [[nodiscard]] XMLNode findFrom( XMLNode node ) const;
 
     private:
         [[nodiscard]] static bool readNothing( TReader&, const XMLNode&, ValidationContext& ) { return true; }
         template <auto pFirst, auto... rests>
-        [[nodiscard]] static bool readThrough( TReader& reader, const XMLNode& node, ValidationContext& context )
-        {
-            if constexpr ( std::is_member_function_pointer_v<decltype( pFirst )> )
-            {
-                static_assert( sizeof...( rests ) == 0, "a read function is the whole row" );
-                return ( reader.*pFirst )( node, context );
-            }
-            else if constexpr ( std::is_member_object_pointer_v<decltype( pFirst )> == false )
-            {
-                static_assert( sizeof...( rests ) == 0, "a read function is the whole row" );
-                return pFirst( reader, node, context );
-            }
-            else
-            {
-                return TValueRead::read( findMember<pFirst, rests...>( reader ), node, context );
-            }
-        }
+        [[nodiscard]] static bool readThrough( TReader& reader, const XMLNode& node, ValidationContext& context );
         template <auto pFirst, auto... rests, typename TObject>
-        [[nodiscard]] static auto& findMember( TObject& object )
-        {
-            if constexpr ( sizeof...( rests ) == 0 )
-                return object.*pFirst;
-            else
-                return findMember<rests...>( object.*pFirst );
-        }
+        [[nodiscard]] static auto& findMember( TObject& object );
     };
 
-    template <typename TReader, typename TValueRead, size_t Count>
-    XMLElementReadResult XMLElementReadResult::readChildren( TReader& reader, const XMLNode& parent, ValidationContext& context, const XMLElementRow<TReader, TValueRead> ( &elements )[Count],
-                                                             const XMLSourceText& source )
-    {
-        XMLElementReadResult result = validateNames( parent, context, elements, source );
-        for ( const XMLNode node : parent.children() )
-        {
-            for ( const XMLElementRow<TReader, TValueRead>& element : elements )
-            {
-                if ( element.isRowElement( node.getName() ) )
-                {
-                    addResult( result, element, element._pRead( reader, node, context ) );
-                    break;
-                }
-            }
-        }
-        return result;
-    }
+    template <typename TField>
+    struct XMLElementFieldTraits;
 
-    template <typename TReader, typename TValueRead, size_t Count>
-    XMLElementReadResult XMLElementReadResult::readChildrenInTableOrder( TReader& reader, const XMLNode& parent, ValidationContext& context,
-                                                                         const XMLElementRow<TReader, TValueRead> ( &elements )[Count], const XMLSourceText& source )
+    template <typename TValue, typename TOwner>
+    struct XMLElementFieldTraits<TValue TOwner::*>
     {
-        XMLElementReadResult result = validateNames( parent, context, elements, source );
-        for ( const XMLElementRow<TReader, TValueRead>& element : elements )
-        {
-            for ( XMLNode node = element.findFrom( parent.findChild() ); node; node = element.findFrom( node.findNextSibling() ) )
-            {
-                addResult( result, element, element._pRead( reader, node, context ) );
-            }
-        }
-        return result;
-    }
+        using ValueType = TValue;
+    };
 
-    template <typename TReader, typename TValueRead, size_t Count>
-    XMLElementReadResult XMLElementReadResult::readElement( TReader& reader, const XMLNode& node, ValidationContext& context, const XMLElementRow<TReader, TValueRead> ( &elements )[Count],
-                                                            const XMLSourceText& source )
-    {
-        XMLElementReadResult result = makeStarted( context );
-        for ( const XMLElementRow<TReader, TValueRead>& element : elements )
-        {
-            if ( element.isRowElement( node.getName() ) )
-            {
-                addResult( result, element, element._pRead( reader, node, context ) );
-                return result;
-            }
-        }
-        reportUnknownRoot( context, source, node );
-        ++result._failedCount;
-        return result;
-    }
+    /** @brief 멤버 포인터 @p pField 가 가리키는 칸의 형식입니다. */
+    template <auto pField>
+    using XMLElementFieldValue = typename XMLElementFieldTraits<decltype( pField )>::ValueType;
 
-    template <typename TReader, typename TValueRead, size_t Count>
-    XMLElementReadResult XMLElementReadResult::validateNames( const XMLNode& parent, ValidationContext& context, const XMLElementRow<TReader, TValueRead> ( &elements )[Count],
-                                                              const XMLSourceText& source )
+    /**
+     * @class XMLElementFieldList
+     * @brief 읽는 형식(카탈로그 · 읽기 구조체)이 칸을 선언하는 줄에 그 칸의 원소 이름을 함께 적는 목록입니다. 칸을 더할 때 고치는 곳은 선언 한 줄이다(표 · 생성자에 다시 적지 않는다).
+     * @details `add` 들은 칸의 줄을 목록에 올리고 그 칸의 빈 값을 돌려준다. 그래서 칸의 초기값 자리에 적고, 이 목록 멤버는 그 칸들보다 앞에 선언한다.
+     *          칸이 아니라 함수가 읽는 원소(손 읽기)만 `with( 표 )` 로 잇는다. 표 순서로 읽으면 칸이 손 읽기보다 먼저다(손 읽기가 읽은 칸을 찾아본다).
+     *          C# `[XmlElement( "Ghost" )]` · 언리얼 `UPROPERTY` 처럼 이름이 칸 옆에 있다.
+     *          `add` 들의 몸통은 `XMLElementValueRead.h` 에 있어, 이 목록을 든 형식의 생성자는 그 헤더를 보는 `.cpp` 에 둔다(`X::X() = default;`).
+     * @code
+     *     XMLCatalogFieldList<GhostCatalog> _fields{};
+     *     GhostFlashlightDef             _flashlight{ _fields.add<&GhostCatalog::_flashlight>( "Flashlight" ) };
+     *     GameCatalog<GhostDef>          _ghostCatalog{ _fields.add<&GhostCatalog::_ghostCatalog>( "Ghost" ) };
+     * @endcode
+     */
+    template <typename TReader, typename TValueRead = XMLElementValueRead>
+    class XMLElementFieldList
     {
-        XMLElementReadResult result = makeStarted( context );
-        for ( const XMLNode node : parent.children() )
-        {
-            bool bKnown = false;
-            for ( const XMLElementRow<TReader, TValueRead>& element : elements )
-            {
-                bKnown = bKnown || element.isRowElement( node.getName() );
-            }
-            if ( bKnown )
-                continue;
-            reportUnknown( context, source, parent, node );
-            ++result._failedCount;
-        }
-        for ( const XMLElementRow<TReader, TValueRead>& element : elements )
-        {
-            const XMLNode first = element._bOnce == SW_TRUE ? element.findFrom( parent.findChild() ) : XMLNode{}; // `required` 줄은 `once` 이기도 하다
-            if ( element._bRequired == SW_TRUE && first.isValid() == false )
-            {
-                reportMissing( context, source, parent, element._pName );
-                ++result._failedCount;
-            }
-            const XMLNode second = first ? element.findFrom( first.findNextSibling() ) : XMLNode{};
-            if ( second )
-            {
-                reportRepeated( context, source, parent, first, second );
-                ++result._failedCount;
-            }
-        }
-        return result;
-    }
+    public:
+        using Row = XMLElementRow<TReader, TValueRead>;
 
-    template <typename TReader, typename TValueRead>
-    void XMLElementReadResult::addResult( XMLElementReadResult& inoutResult, const XMLElementRow<TReader, TValueRead>& element, bool bRead )
-    {
-        if ( bRead == false )
-            ++inoutResult._failedCount;
-        else if ( element._bCounted == SW_TRUE )
-            ++inoutResult._loadedCount;
-    }
+        /** @brief 칸 @p pField 를 원소 @p pName 으로 읽습니다. 읽은 수에 든다. */
+        template <auto pField>
+        [[nodiscard]] XMLElementFieldValue<pField> add( const utf8* pName );
+        /** @brief `add` 와 같고 읽은 수에 들지 않습니다(`XMLElementRow::uncounted`). */
+        template <auto pField>
+        [[nodiscard]] XMLElementFieldValue<pField> addUncounted( const utf8* pName );
+        /** @brief 읽은 수에 들지 않고 한 번만 적는 원소입니다(`XMLElementRow::once`). */
+        template <auto pField>
+        [[nodiscard]] XMLElementFieldValue<pField> addOnce( const utf8* pName );
+        /** @brief 읽은 수에 들지 않고 반드시 한 번 적는 원소입니다(`XMLElementRow::required`). */
+        template <auto pField>
+        [[nodiscard]] XMLElementFieldValue<pField> addRequired( const utf8* pName );
+
+        /** @brief 칸 줄 뒤에 손 읽기 표 @p readRows 를 이은 목록입니다. */
+        template <size_t Count>
+        [[nodiscard]] XMLElementFieldList with( const Row ( &readRows )[Count] ) const;
+
+        [[nodiscard]] const Row* begin() const { return _rows.data(); }
+        [[nodiscard]] const Row* end() const { return _rows.data() + _rows.size(); }
+
+    private:
+        template <auto pField>
+        [[nodiscard]] XMLElementFieldValue<pField> addRow( const Row& row );
+
+    private:
+        vector<Row> _rows{};
+    };
 } // namespace sw

@@ -21,7 +21,11 @@ namespace sw
     class XMLElementReadResult;
     struct GameDataValueReader;
     template <typename TReader, typename TValueRead>
-    struct XMLElementRow;
+    class XMLElementFieldList;
+
+    /** @brief 카탈로그가 칸의 선언 옆에 원소 이름을 적는 목록입니다(`XMLElementFieldList`). 쓰는 카탈로그 헤더가 `XMLElementReadResult.h` 를 포함한다. */
+    template <typename TCatalog>
+    using XMLCatalogFieldList = XMLElementFieldList<TCatalog, GameDataValueReader>;
 
     /**
      * @struct XMLCatalogLoader
@@ -57,13 +61,11 @@ namespace sw
 
         // 문서 순서는 원소끼리 서로 보지 않는 카탈로그, 표 순서는 뒤 줄이 앞 줄을 읽는 동안 찾아보는 카탈로그(줍는 것 → 능력)가 쓴다.
         /** @brief 루트의 자식 원소를 적힌 순서대로 표로 읽습니다. 세는 원소를 하나도 읽지 못했으면 빈 파일 경고(`XMLCatalog.NoEntries`)를 적습니다. */
-        template <typename TCatalog, size_t Count>
-        [[nodiscard]] static XMLElementReadResult readInDocumentOrder( TCatalog& catalog, const XMLCatalogRoot& root, ValidationContext& context,
-                                                                       const XMLElementRow<TCatalog, GameDataValueReader> ( &elements )[Count] );
+        template <typename TCatalog, typename TRows>
+        [[nodiscard]] static XMLElementReadResult readInDocumentOrder( TCatalog& catalog, const XMLCatalogRoot& root, ValidationContext& context, const TRows& elements );
         /** @brief 표의 줄 순서대로, 같은 줄의 원소는 적힌 순서대로 읽습니다. 파일 안의 순서와 상관없이 앞 줄이 먼저 다 읽힙니다. */
-        template <typename TCatalog, size_t Count>
-        [[nodiscard]] static XMLElementReadResult readInTableOrder( TCatalog& catalog, const XMLCatalogRoot& root, ValidationContext& context,
-                                                                    const XMLElementRow<TCatalog, GameDataValueReader> ( &elements )[Count] );
+        template <typename TCatalog, typename TRows>
+        [[nodiscard]] static XMLElementReadResult readInTableOrder( TCatalog& catalog, const XMLCatalogRoot& root, ValidationContext& context, const TRows& elements );
 
         /**
          * @brief 표로 읽은 루트의 결과를 성공 여부로 바꿉니다. 틀린 원소가 하나라도 있거나 읽은 것이 없으면 실패입니다.
@@ -80,9 +82,8 @@ namespace sw
          */
         [[nodiscard]] static bool readAndValidate( void* pCatalog, ReadRootFunction pReadRoot, const XMLDocument& doc, const XMLNode& root, const utf8* pRootName, CookedRowCheck cookedRowCheck,
                                                    ValidationContext& context );
-        template <typename TCatalog, size_t Count>
-        [[nodiscard]] static XMLElementReadResult finishRoot( const XMLNode& root, ValidationContext& context, XMLElementReadResult result,
-                                                              const XMLElementRow<TCatalog, GameDataValueReader> ( &elements )[Count] );
+        template <typename TRows>
+        [[nodiscard]] static XMLElementReadResult finishRoot( const XMLNode& root, ValidationContext& context, XMLElementReadResult result, const TRows& elements );
         /** @brief 세는 원소를 하나도 읽지 못한 파일을 @p context 에 경고로 적습니다(`XMLCatalog.NoEntries`). 결과는 읽은 것이 없어 실패입니다. */
         static void reportNoEntries( ValidationContext& context, const utf8* pRootName );
     };
@@ -90,7 +91,7 @@ namespace sw
     /**
      * @class XMLCatalog
      * @brief 카탈로그가 물려받으면 종류의 로더가 부르는 `loadFromAsset( path )` 와 공개 `loadFromDetachedText( xmlText, sourceName )` 가 생깁니다.
-     * @details 카탈로그는 루트 원소 이름 `kXMLRootName` 과 루트 읽기 `loadRoot( const XMLCatalogRoot&, ValidationContext& context )` 만 두면 된다(결과는 문맥에 적는다). 루트 읽기는 원소를 손으로 고르지 않고 `XMLCatalogElement` 표로 돌린다(`XMLCatalogElement.h`).
+     * @details 카탈로그는 루트 원소 이름 `kXMLRootName` 과 루트 읽기 `loadRoot( const XMLCatalogRoot&, ValidationContext& context )` 만 두면 된다(결과는 문맥에 적는다). 루트 읽기는 원소를 손으로 고르지 않는다 — 칸이 받는 원소는 칸의 선언에(`XMLCatalogFieldList`), 함수가 읽는 원소는 `XMLCatalogElement` 표에 적는다(`XMLCatalogElement.h`).
      *          항목을 읽는 루트 읽기는 `XMLElementReadResult` 를 돌려준다. 항목을 세지 않는 설정 루트만 성공 여부(`bool`)를 돌려준다.
      *          둘 다 비공개로 두고 베이스를 friend 로 연다.
      *          루트 이름은 아래 예처럼 `static constexpr const utf8* kXMLRootName = "…";` 한 줄로 적는다 — configure 가 이 줄을 읽어 팩 쿠커의 이진 쿠킹 루트 표로 굽는다

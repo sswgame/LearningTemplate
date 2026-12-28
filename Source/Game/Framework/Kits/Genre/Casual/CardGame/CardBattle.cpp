@@ -47,9 +47,7 @@ namespace sw
     } // namespace
 
     CardBattleCatalog::CardBattleCatalog()
-        : _deckCatalog{}
-        , _enemyCatalog{}
-        , _runCatalog{}
+        : _runCatalog{}
     {
     }
 
@@ -64,11 +62,9 @@ namespace sw
         using Element                        = XMLCatalogElement<CardBattleCatalog>;
         static constexpr Element kElements[] = {
             Element::of<&CardBattleCatalog::loadCard>( "Card" ),
-            Element::of<&CardBattleCatalog::_deckCatalog>( "Deck" ).uncounted(),
-            Element::of<&CardBattleCatalog::_enemyCatalog>( "Enemy" ).uncounted(),
             Element::of<&CardBattleCatalog::loadRun>( "Run" ).uncounted(),
         };
-        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kElements );
+        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, _fields.with( kElements ) );
     }
 
     bool CardBattleCatalog::loadCard( const XMLNode& node, ValidationContext& context )

@@ -135,7 +135,6 @@ namespace sw
         , _abilityCatalog{}
         , _habitatOrders{}
         , _appeal{}
-        , _rules{}
     {
     }
 
@@ -170,13 +169,12 @@ namespace sw
         // 종은 능력 · 서식지를 가리키므로 표의 순서대로 읽고, 가리키는 id 는 모두 읽은 뒤 확인한다.
         using Element                        = XMLCatalogElement<CreatureLifeCatalog>;
         static constexpr Element kElements[] = {
-            Element::of<&CreatureLifeCatalog::_rules>( "Rules" ).uncounted().required(), // 규칙만 적은 파일은 서식지 · 종이 없어 읽기 실패다. 덧씌우는 파일(합치기)은 규칙 전체를 바꾼다
             Element::of<&CreatureLifeCatalog::loadHabitat>( "Habitat" ),
             Element::of<&CreatureLifeCatalog::loadAbility>( "Ability" ),
             Element::of<&CreatureLifeCatalog::loadSpecies>( "Species" ),
             Element::of<&CreatureLifeCatalog::loadAppeal>( "Appeal" ).uncounted(), // 틀리면 앞의 단계를 그대로 둔다
         };
-        const XMLElementReadResult result = XMLCatalogLoader::readInTableOrder( *this, root, context, kElements );
+        const XMLElementReadResult result = XMLCatalogLoader::readInTableOrder( *this, root, context, _fields.with( kElements ) );
         rebuildHabitatOrder();
         return result;
     }

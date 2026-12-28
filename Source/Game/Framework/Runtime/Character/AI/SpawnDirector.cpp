@@ -34,8 +34,7 @@ namespace sw
     }
 
     SpawnTable::SpawnTable()
-        : _catalog{}
-        , _curve{}
+        : _curve{}
         , _params{}
     {
     }
@@ -64,10 +63,9 @@ namespace sw
         // 키가 없으면 곡선이 대체값을 쓴다(곡선의 계약). 모르는 이름 · 깨진 키는 오류다.
         using Element                        = XMLCatalogElement<SpawnTable>;
         static constexpr Element kElements[] = {
-            Element::of<&SpawnTable::_catalog>( "Entry" ),
             Element::of<&SpawnTable::loadCurve>( "Curve" ).uncounted(),
         };
-        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kElements );
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, _fields.with( kElements ) );
         if ( bValid == false || result.isClean() == false )
         {
             context.addError( "SpawnDirector.SpawnTableInvalidParams", "spawn table has invalid fields - not loaded" );

@@ -49,19 +49,7 @@ namespace sw
         inoutCorners.push_back( float2{ _x - halfX, _z + halfZ } );
     }
 
-    ExtractionRaidCatalog::ExtractionRaidCatalog()
-        : _rules{}
-        , _base{}
-        , _ammoCatalog{}
-        , _armorCatalog{}
-        , _healCatalog{}
-        , _supplies{}
-        , _exitCatalog{}
-        , _walls{}
-        , _crateCatalog{}
-        , _botCatalog{}
-    {
-    }
+    ExtractionRaidCatalog::ExtractionRaidCatalog() = default;
 
     bool ExtractionRaidCatalog::isBlocked( const float2& from, const float2& to ) const
     {
@@ -85,20 +73,7 @@ namespace sw
     XMLElementReadResult ExtractionRaidCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다.
-        using Element                        = XMLCatalogElement<ExtractionRaidCatalog>;
-        static constexpr Element kElements[] = {
-            Element::of<&ExtractionRaidCatalog::_rules>( "Rules" ).uncounted().required(),
-            Element::of<&ExtractionRaidCatalog::_base>( "Base" ).uncounted().required(),
-            Element::of<&ExtractionRaidCatalog::_ammoCatalog>( "Ammo" ),
-            Element::of<&ExtractionRaidCatalog::_armorCatalog>( "Armor" ),
-            Element::of<&ExtractionRaidCatalog::_healCatalog>( "Heal" ),
-            Element::of<&ExtractionRaidCatalog::_supplies>( "Supply" ),
-            Element::of<&ExtractionRaidCatalog::_exitCatalog>( "Exit" ),
-            Element::of<&ExtractionRaidCatalog::_walls>( "Wall" ),
-            Element::of<&ExtractionRaidCatalog::_crateCatalog>( "Crate" ),
-            Element::of<&ExtractionRaidCatalog::_botCatalog>( "Bot" ),
-        };
-        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kElements );
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, _fields );
 
         bool bValid = true;
         if ( _ammoCatalog.isEmpty() || _exitCatalog.isEmpty() )

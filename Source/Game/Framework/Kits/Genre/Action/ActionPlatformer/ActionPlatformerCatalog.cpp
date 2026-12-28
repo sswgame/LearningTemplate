@@ -175,7 +175,6 @@ namespace sw
         , _cutsceneCatalog{}
         , _rogueCatalog{}
         , _grading{}
-        , _actionMotorSettings{}
         , _hook{}
         , _defense{}
         , _motorSettings{}
@@ -191,7 +190,6 @@ namespace sw
             Element::of<&ActionPlatformerCatalog::loadStage>( "Stage" ),
             Element::of<&ActionPlatformerCatalog::loadPattern>( "Pattern" ),
             Element::of<&ActionPlatformerCatalog::loadGrading>( "Grading" ),
-            Element::of<&ActionPlatformerCatalog::_actionMotorSettings>( "Body" ),
             Element::of<&ActionPlatformerCatalog::loadDefense>( "Defense" ),
             Element::of<&ActionPlatformerCatalog::loadMotor>( "Motor" ),
             Element::of<&ActionPlatformerCatalog::loadHook>( "Hook" ),
@@ -202,7 +200,7 @@ namespace sw
             Element::of<&ActionPlatformerCatalog::loadCutscene>( "Cutscene" ),
             Element::of<&ActionPlatformerCatalog::loadRogue>( "Rogue" ),
         };
-        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kElements );
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, _fields.with( kElements ) );
         // 등급표는 점수를 등급으로 바꾸는 유일한 근거다 — 코드가 대신 정한 표를 쓰지 않는다.
         if ( _grading._grades.empty() )
         {

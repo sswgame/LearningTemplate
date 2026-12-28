@@ -477,20 +477,21 @@ namespace sw
         [[nodiscard]] bool loadMotor( const XMLNode& node, ValidationContext& context );
 
     private:
-        GameCatalog<ActionStageDef>     _stageCatalog;
-        GameCatalog<AIPatternDef>       _patternCatalog;
-        GameCatalog<ActionRoomDef>      _roomCatalog;
-        GameCatalog<ActionRoomPieceDef> _roomPieceCatalog;
-        GameCatalog<ActionFoodDef>      _foodCatalog;
-        GameCatalog<ActionSpellDef>     _spellCatalog;
-        GameCatalog<ActionCutsceneDef>  _cutsceneCatalog;
-        GameCatalog<ActionRogueDef>     _rogueCatalog;
-        ActionGradingRules              _grading;
-        ActionMotorDef                  _actionMotorSettings;
-        ActionGrapplingHookDef          _hook;
-        DefenseRules                    _defense;
-        PlatformerSettings              _motorSettings;
-        int32                           _motorCount; ///< 읽은 `<Motor>` 줄 수(1 이상이어야 로드가 성공한다)
+        XMLCatalogFieldList<ActionPlatformerCatalog> _fields{};
+        GameCatalog<ActionStageDef>                  _stageCatalog;
+        GameCatalog<AIPatternDef>                    _patternCatalog;
+        GameCatalog<ActionRoomDef>                   _roomCatalog;
+        GameCatalog<ActionRoomPieceDef>              _roomPieceCatalog;
+        GameCatalog<ActionFoodDef>                   _foodCatalog;
+        GameCatalog<ActionSpellDef>                  _spellCatalog;
+        GameCatalog<ActionCutsceneDef>               _cutsceneCatalog;
+        GameCatalog<ActionRogueDef>                  _rogueCatalog;
+        ActionGradingRules                           _grading;
+        ActionMotorDef                               _actionMotorSettings{ _fields.add<&ActionPlatformerCatalog::_actionMotorSettings>( "Body" ) };
+        ActionGrapplingHookDef                       _hook;
+        DefenseRules                                 _defense;
+        PlatformerSettings                           _motorSettings;
+        int32                                        _motorCount; ///< 읽은 `<Motor>` 줄 수(1 이상이어야 로드가 성공한다)
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<ActionPlatformerCatalog>::acquire` 로 한 벌을 받습니다. */

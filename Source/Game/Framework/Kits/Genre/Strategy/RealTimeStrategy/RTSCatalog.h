@@ -310,8 +310,9 @@ namespace sw
         [[nodiscard]] bool loadUnit( const XMLNode& node, ValidationContext& context );
 
     private:
-        RTSRules _rules;
-        int32    _supplyMax;
+        XMLCatalogFieldList<RTSCatalog> _fields{};
+        RTSRules                        _rules{ _fields.addRequired<&RTSCatalog::_rules>( "Rules" ) }; ///< 규칙만 적은 파일은 유닛이 없어 읽기 실패다. 덧씌우는 파일(합치기)은 규칙 전체를 바꾼다
+        int32                           _supplyMax;
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<RTSCatalog>::acquire` 로 한 벌을 받습니다. */

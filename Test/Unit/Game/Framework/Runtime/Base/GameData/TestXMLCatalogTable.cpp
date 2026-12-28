@@ -63,6 +63,42 @@ namespace
             Element::of<&Catalog::readNote>( "Note" ),
         };
 
+        /** @brief 읽은 원소 수를 세는 값입니다(제 읽기 `load` 를 가진 칸). */
+        struct CountedValue
+        {
+            uint32 _loadCount{ 0 };
+
+            bool load( const XMLNode& node, ValidationContext& context )
+            {
+                (void)node;
+                (void)context;
+                ++_loadCount;
+                return true;
+            }
+        };
+
+        /** @brief 칸 선언 옆에 원소 이름을 적은 읽는 형식입니다. 손 읽기는 그때까지 읽은 칸을 적어 둔다. */
+        struct FieldReader
+        {
+            XMLCatalogFieldList<FieldReader> _fields{};
+            CountedValue                  _unit{ _fields.add<&FieldReader::_unit>( "Unit" ) };
+            CountedValue                  _note{ _fields.addUncounted<&FieldReader::_note>( "Note" ) };
+            CountedValue                  _section{ _fields.addOnce<&FieldReader::_section>( "Section" ) };
+            CountedValue                  _rules{ _fields.addRequired<&FieldReader::_rules>( "Rules" ) };
+            uint32                        _unitCountAtHand{ 0 };
+
+            bool readHand( const XMLNode& node, ValidationContext& context )
+            {
+                (void)node;
+                (void)context;
+                _unitCountAtHand = _unit._loadCount;
+                return true;
+            }
+        };
+        static constexpr XMLCatalogElement<FieldReader> kHandArray[] = {
+            XMLCatalogElement<FieldReader>::of<&FieldReader::readHand>( "Hand" ).uncounted(),
+        };
+
         static XMLNode parse( XMLDocument& outDocument, string_view xmlText )
         {
             SW_EXPECT_TRUE( outDocument.parse( xmlText ) );
@@ -369,6 +405,44 @@ SW_TEST_CASE( XMLCatalogTableTest, RelayReportsAFailureTheRowLeftUnreported )
     // 문맥에 앞 읽기의 오류가 있어도 다음 읽기의 말없는 실패는 묻히지 않는다(읽기 앞의 오류 수와 견준다)
     XMLElementReadResult::readChildren( catalog, root.findChild( "Silent" ), context, XMLCatalogTableTestUtil::kElements, XMLSourceText{} ).relayTo( context );
     SW_EXPECT_EQUAL( 2u, ValidationContextTestAccess::countWithLogID( context, "Xml.ElementReadFailed" ) );
+}
+
+/**
+ * @brief [XMLCatalogTableTest] 칸 선언 옆에 이름을 적은 칸은 표 없이 읽히고, 표 순서에서 손 읽기보다 먼저다. `add` 줄만 센다
+ */
+SW_TEST_CASE( XMLCatalogTableTest, FieldsAreReadBeforeHandRows )
+{
+    XMLDocument                          document;
+    const XMLNode                        root = XMLCatalogTableTestUtil::parse( document, R"(<Root><Hand/><Unit/><Note/><Rules/><Section/><Unit/></Root>)" );
+    XMLCatalogTableTestUtil::FieldReader reader;
+
+    sw::ValidationContext      context( "test" );
+    const XMLElementReadResult result = XMLCatalogLoader::readInTableOrder( reader, XMLCatalogRoot{ document, root }, context, reader._fields.with( XMLCatalogTableTestUtil::kHandArray ) );
+    SW_EXPECT_FALSE( context.hasError() );
+    SW_EXPECT_TRUE( result.isClean() );
+    SW_EXPECT_EQUAL( 2u, result.getLoadedCount() );
+    SW_EXPECT_EQUAL( 2u, reader._unit._loadCount );
+    SW_EXPECT_EQUAL( 1u, reader._note._loadCount );
+    SW_EXPECT_EQUAL( 1u, reader._section._loadCount );
+    SW_EXPECT_EQUAL( 1u, reader._rules._loadCount );
+    SW_EXPECT_EQUAL( 2u, reader._unitCountAtHand );
+}
+
+/**
+ * @brief [XMLCatalogTableTest] 칸 목록의 `addOnce` 는 되풀이를, `addRequired` 는 빠짐을, 목록에 없는 이름은 모르는 원소를 오류로 센다
+ */
+SW_TEST_CASE( XMLCatalogTableTest, FieldRowsKeepTheRowRules )
+{
+    XMLDocument                          document;
+    const XMLNode                        root = XMLCatalogTableTestUtil::parse( document, R"(<Root><Unit/><Section/><Section/><Hand/></Root>)" );
+    XMLCatalogTableTestUtil::FieldReader reader;
+
+    sw::ValidationContext      context;
+    const XMLElementReadResult result = XMLElementReadResult::readChildren( reader, root, context, reader._fields, XMLSourceText{} );
+    SW_EXPECT_EQUAL( 3u, result.getFailedCount() );
+    SW_EXPECT_EQUAL( 1u, ValidationContextTestAccess::countWithLogID( context, "Xml.RepeatedElement" ) );
+    SW_EXPECT_EQUAL( 1u, ValidationContextTestAccess::countWithLogID( context, "Xml.RequiredElementMissing" ) );
+    SW_EXPECT_EQUAL( 1u, ValidationContextTestAccess::countWithLogID( context, "Xml.UnknownElement" ) );
 }
 
 SW_TEST_FILE_END()

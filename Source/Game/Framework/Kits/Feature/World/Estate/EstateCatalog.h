@@ -202,6 +202,8 @@ namespace sw
         friend class XMLCatalog<EstateCatalog>;
 
     public:
+        EstateCatalog();
+
         static constexpr const utf8*   kDataType  = "estate";
         static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makePackData( kDataType, {} );
 
@@ -228,15 +230,16 @@ namespace sw
         [[nodiscard]] bool           loadJob( const XMLNode& node, ValidationContext& context );
 
     private:
-        GameCatalog<EstateNodeDef>   _nodeCatalog;
-        GameCatalog<EstateWorkerDef> _workerCatalog;
-        GameCatalog<EstateTopicDef>  _topicCatalog;
-        GameCatalog<EstatePersonDef> _personCatalog;
-        vector<EstateLinkDef>        _links;
-        vector<EstateFoodDef>        _foods;
-        vector<EstateGoodDef>        _goodList;
-        vector<EstateJobDef>         _jobs;
-        EstateRootDef                _rootDef;
+        XMLCatalogFieldList<EstateCatalog> _fields{};
+        GameCatalog<EstateNodeDef>         _nodeCatalog{ _fields.add<&EstateCatalog::_nodeCatalog>( "Node" ) };
+        GameCatalog<EstateWorkerDef>       _workerCatalog{ _fields.add<&EstateCatalog::_workerCatalog>( "Worker" ) };
+        GameCatalog<EstateTopicDef>        _topicCatalog{ _fields.add<&EstateCatalog::_topicCatalog>( "Topic" ) };
+        GameCatalog<EstatePersonDef>       _personCatalog{ _fields.add<&EstateCatalog::_personCatalog>( "Person" ) };
+        vector<EstateLinkDef>              _links{ _fields.add<&EstateCatalog::_links>( "Link" ) };
+        vector<EstateFoodDef>              _foods{ _fields.add<&EstateCatalog::_foods>( "Food" ) };
+        vector<EstateGoodDef>              _goodList{ _fields.add<&EstateCatalog::_goodList>( "Good" ) };
+        vector<EstateJobDef>               _jobs;
+        EstateRootDef                      _rootDef;
     };
 
     SW_DECLARE_SHARED_ASSET_CACHE( SW_KIT_API_EXTERN_TEMPLATE, EstateCatalog );

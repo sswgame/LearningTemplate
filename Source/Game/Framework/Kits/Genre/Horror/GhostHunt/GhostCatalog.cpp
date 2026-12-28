@@ -11,13 +11,8 @@
 namespace sw
 {
     GhostCatalog::GhostCatalog()
-        : _flashlight{}
-        , _vacuum{}
-        , _ghostCatalog{}
-        , _roomCatalog{}
-        , _doorCatalog{}
+        : _vacuum{}
         , _furnitureCatalog{}
-        , _booCatalog{}
         , _currency{ GhostHuntRootDef{}._currency }
     {
     }
@@ -30,15 +25,10 @@ namespace sw
             _currency = rootDef._currency;
         using Element                        = XMLCatalogElement<GhostCatalog>;
         static constexpr Element kElements[] = {
-            Element::of<&GhostCatalog::_flashlight>( "Flashlight" ),
             Element::of<&GhostCatalog::loadVacuum>( "Vacuum" ),
-            Element::of<&GhostCatalog::_ghostCatalog>( "Ghost" ),
-            Element::of<&GhostCatalog::_roomCatalog>( "Room" ),
-            Element::of<&GhostCatalog::_doorCatalog>( "Lock" ),
             Element::of<&GhostCatalog::loadFurniture>( "Furniture" ),
-            Element::of<&GhostCatalog::_booCatalog>( "Boo" ),
         };
-        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kElements );
+        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, _fields.with( kElements ) );
     }
 
     bool GhostCatalog::loadVacuum( const XMLNode& node, ValidationContext& context )

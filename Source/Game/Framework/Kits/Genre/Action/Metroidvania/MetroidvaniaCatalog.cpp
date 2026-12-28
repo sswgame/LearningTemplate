@@ -30,14 +30,7 @@ namespace sw
 
     MetroidvaniaCatalog::MetroidvaniaCatalog()
         : _abilityCatalog{}
-        , _mapCatalog{}
-        , _siteCatalog{}
-        , _pickupCatalog{}
         , _enemyCatalog{}
-        , _crestCatalog{}
-        , _toolCatalog{}
-        , _synergyCatalog{}
-        , _questCatalog{}
         , _rushCatalog{}
         , _patternCatalog{}
         , _rules{}
@@ -105,21 +98,14 @@ namespace sw
             Element::known( "Defense" ),
             Element::known( "BaseMotor" ),
             Element::of<&MetroidvaniaCatalog::loadAbility>( "Ability" ),
-            Element::of<&MetroidvaniaCatalog::_mapCatalog>( "Map" ),
-            Element::of<&MetroidvaniaCatalog::_siteCatalog>( "Site" ),
             // 주는 능력은 같은 파일의 id 라 깨지면 참조 표(`engine/settings/data_catalog_references.xml`)가 로드 · 쿠킹을 실패시킨다. 부적은 아이템 카탈로그의 id 라 판을 열 때 본다.
-            Element::of<&MetroidvaniaCatalog::_pickupCatalog>( "Pickup" ),
             Element::of<&MetroidvaniaCatalog::loadEnemy>( "Enemy" ),
             // 문장 → 도구, 지점 → 의뢰 · 도전, 의뢰 · 도전 → 적 연결은 판을 열 때 `validatePlacement` 가 본다.
-            Element::of<&MetroidvaniaCatalog::_crestCatalog>( "Crest" ),
-            Element::of<&MetroidvaniaCatalog::_toolCatalog>( "Tool" ),
-            Element::of<&MetroidvaniaCatalog::_synergyCatalog>( "Synergy" ),
-            Element::of<&MetroidvaniaCatalog::_questCatalog>( "Quest" ),
             Element::of<&MetroidvaniaCatalog::loadRush>( "Rush" ),
             // 적 → 패턴 연결과 패턴 안의 상태 이름은 참조 표가 본다.
             Element::of<&MetroidvaniaCatalog::loadPattern>( "Pattern" ),
         };
-        return XMLCatalogLoader::readInTableOrder( *this, root, context, kElements );
+        return XMLCatalogLoader::readInTableOrder( *this, root, context, _fields.with( kElements ) );
     }
 
     bool MetroidvaniaCatalog::loadAbility( const XMLNode& node, ValidationContext& context )

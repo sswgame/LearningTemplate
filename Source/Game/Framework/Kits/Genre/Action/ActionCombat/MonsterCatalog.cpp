@@ -37,18 +37,19 @@ namespace sw
         return abilities.giveAbilitySet( setID, row );
     }
 
+    MonsterCatalog::MonsterCatalog() = default;
+
     XMLElementReadResult MonsterCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 각 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 몬스터를 넣지 않고 오류다(readProperties 가 남긴다).
         using Element                        = XMLCatalogElement<MonsterCatalog>;
         static constexpr Element kElements[] = {
-            Element::of<&MonsterCatalog::_combatant>( "Combatant" ).uncounted().once(),
             Element::of<&MonsterCatalog::loadMonster>( "Monster" ),
             Element::of<&MonsterCatalog::loadPattern>( "Pattern" ).uncounted(),
         };
         // 읽었는데 하나도 없으면 실패로 본다. 성공으로 넘기면 `<Monster>` 를 `<monster>` 로 잘못 적은 오타 하나가
         // 텅 빈 카탈로그가 되고, 모든 `find` 가 nullptr 을 반환해서 그 널을 다루는 쪽이 조용히 아무것도 하지 않는다.
-        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kElements );
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, _fields.with( kElements ) );
         if ( validatePatternShots( context ) == false )
             return XMLElementReadResult::makeFailed();
         if ( result.isLoaded() )

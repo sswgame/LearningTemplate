@@ -14,8 +14,7 @@
 namespace sw
 {
     RTSCatalog::RTSCatalog()
-        : _rules{}
-        , _supplyMax{ RTSCatalogRootDef{}._supplyMax }
+        : _supplyMax{ RTSCatalogRootDef{}._supplyMax }
     {
     }
 
@@ -37,10 +36,9 @@ namespace sw
             _supplyMax = rootDef._supplyMax;
         using Element                        = XMLCatalogElement<RTSCatalog>;
         static constexpr Element kElements[] = {
-            Element::of<&RTSCatalog::_rules>( "Rules" ).uncounted().required(), // 규칙만 적은 파일은 유닛이 없어 읽기 실패다. 덧씌우는 파일(합치기)은 규칙 전체를 바꾼다
             Element::of<&RTSCatalog::loadUnit>( "Unit" ),
         };
-        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kElements );
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, _fields.with( kElements ) );
         // 생산자 · 선행 유닛은 참조 표(`engine/settings/data_catalog_references.xml`)가 보고 없으면 로드를 멈춘다(예전에는 오류만 남기고 로드가 성공했다).
         return result;
     }
