@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   엔진 시나리오 — HDR 디스플레이 출력의 SDR 떨어짐: HDR10 을 요청하고(-gv_displayOutput=HDR10ST2084 — 옵션 메뉴 display.hdr 와 같은 변수),
-  백엔드 · 모니터가 받지 않는 기계에서 정보 로그 한 줄(Display.OutputUnsupported)과 함께 SDR 로 그려 그림이 SDR 과 같은지 본다. 골든은 SDR 그림이다(통합이 HDR 없는 기계의 첫 실행에서 기록한다).
+  백엔드 · 모니터가 받지 않는 기계에서 SDR 로 떨어져(감시 값 Display.SDRFallback) 그려 그림이 SDR 과 같은지 본다. 골든은 SDR 그림이다(통합이 HDR 없는 기계의 첫 실행에서 기록한다).
   HDR 을 받는 모니터에서는 떨어지지 않으므로 건너뛴다 — 그 기계의 검사(되읽은 백버퍼를 decodePQ 로 풀어 장면 RT 와 견주기)는 이 시나리오의 몫이 아니다.
+  떨어질 때의 로그(Display.OutputUnsupported)는 요청이 바뀐 때만 남아 앞 단계가 같은 요청이면 없다 — 로그는 단위 테스트(TestDisplayOutputDesc)가 보고 여기서는 상태를 본다.
   실행: App -scenario=dev/engine/automation/engine/render/hdr_output.scenario.xml -unattended (ctest 는 게임 체인에 엔진 render 폴더를 함께 싣는다)
 -->
 <Scenario name="engine.render.hdr_output" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
@@ -12,7 +13,7 @@
 	<Screenshot file="sdr.ppm"/>
 	<!-- SDR 로 떨어진 그림은 SDR 출력과 같다 — 톤 곡선 어깨 1 · 인코딩 패스 없음(SDR 골든 불변) -->
 	<ExpectImage file="sdr.ppm" golden="sdr"/>
-	<ExpectLog id="Display.OutputUnsupported" atLeast="1"/>
+	<Expect watch="Display.SDRFallback" equals="1"/> <!-- 찍은 뒤에도 떨어진 채다 -->
 	<ExpectLog id="RHI.ColorSpaceChangeFailed" count="0"/>
 	<ExpectLog id="App.QuitRequested" count="0"/>
 	<Pass/>
