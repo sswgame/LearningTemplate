@@ -85,19 +85,37 @@ namespace sw
         {
             sendWorkersToMinerals( player ); // AI 쪽 일꾼은 AI 가 다시 정한다
         }
+        assignCommanders( pCommanderTree );
+        SW_LOG_INFO_ID( "SkirmishMatch.MatchStart", "[Skirmish] match start - %# players, human mask %#", getPlayerCount(), static_cast<uint32>( _humanMask ) );
+        return true;
+    }
+
+    void SkirmishMatch::assignCommanders( const BehaviorTreeAsset* pCommanderTree )
+    {
         for ( int32 player = 0; player < getPlayerCount(); ++player )
         {
+            Player& state = _players[static_cast<size_t>( player )];
+            state._pAI.reset();
             if ( isHumanPlayer( player ) )
                 continue;
-            Player&                    state = _players[static_cast<size_t>( player )];
             const RTSCommanderAIRules& style = hasHumanPlayer() ? _settings._opponentAI : state._start._aiRole == SkirmishAIRole::Rush ? _settings._rushAI
                                                                                                                                        : _settings._macroAI;
             SW_ASSERT( pCommanderTree != nullptr && "the game mode must read the commander behavior tree before starting a match with a computer opponent" );
             state._pAI = make_unique<RTSCommanderAI>();
             state._pAI->initialize( &getWorld(), player, style, _settings.findUnitsOf( state._start._faction ), pCommanderTree->getTree() );
         }
-        SW_LOG_INFO_ID( "SkirmishMatch.MatchStart", "[Skirmish] match start - %# players, human mask %#", getPlayerCount(), static_cast<uint32>( _humanMask ) );
-        return true;
+    }
+
+    void SkirmishMatch::setHumanMask( uint8 humanMask, const BehaviorTreeAsset* pCommanderTree )
+    {
+        const uint8 mask = static_cast<uint8>( humanMask & ( ( 1u << _players.size() ) - 1u ) );
+        if ( mask == _humanMask )
+            return;
+        _humanMask = mask;
+        assignCommanders( pCommanderTree );
+        if ( _stepIndex > 0 )
+            _bLogComplete = SW_FALSE;
+        SW_LOG_INFO_ID( "SkirmishMatch.HumanMaskChanged", "[Skirmish] 판 중에 사람이 맡는 자리가 바뀌었다 - 사람 깃발 %#", static_cast<uint32>( _humanMask ) );
     }
 
     bool SkirmishMatch::validateMap( const RTSCatalog& catalog, const SkirmishMap& map, const TileMapData& tileMap ) const

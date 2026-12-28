@@ -280,6 +280,20 @@ namespace sw
             _racers[static_cast<size_t>( racer )]._ai.setSettings( settings );
     }
 
+    void KartRace::setRacerAIControlled( int32 racer, bool bAI )
+    {
+        if ( VectorUtil::isValidIndex( _racers, racer ) == false )
+            return;
+        KartRacer& kart = _racers[static_cast<size_t>( racer )];
+        if ( ( kart._bAI != SW_FALSE ) == bAI )
+            return;
+        kart._bAI = bAI ? SW_TRUE : SW_FALSE;
+        if ( bAI )
+            kart._input = KartRacerInput{}; // 사람이 누르던 값이 남으면 손에 돌려줬을 때 그대로 밟힌다
+        else
+            kart._ai.reset();
+    }
+
     void KartRace::start()
     {
         const bool bCannotStartRace = _phase != MatchPhase::Waiting || _racers.empty() || _pTrack == nullptr;

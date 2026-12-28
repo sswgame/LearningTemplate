@@ -55,15 +55,22 @@ namespace sw
         [[nodiscard]] optional<uint8> openPlayers( bool bAutoPlay ) override;
         bool                          isReplayAllowed() const override { return _lockstep.isActive() == false; }
         void                          stepMatch( GameSeconds frameTime ) override;
+        /** @brief 2 인 대전 중에는 자리를 바꾸지 않고 알립니다 — 한 프로세스만 바꾸면 두 판이 갈라진다. */
+        void applyAutoPlay( bool bAutoPlay ) override;
 
     private:
         PROPERTY( Transient )
         SkirmishLockstepSession _lockstep; ///< 2 인 대전(넷 세션이 열렸을 때)의 락스텝. 판 상태가 아니라 세이브에 싣지 않는다
+        PROPERTY( Transient )
+        uint8                  _bAutoPlayRefusalReported : 1; ///< 2 인 대전에서 자동 플레이를 바꾼 것을 한 번 알렸다
+        [[maybe_unused]] uint8 _reserved                 : 7;
     };
 
     LockstepSkirmishGameModeComponent::LockstepSkirmishGameModeComponent( GameObject& owner )
         : SkirmishGameModeComponent{ owner }
         , _lockstep{}
+        , _bAutoPlayRefusalReported{ SW_FALSE }
+        , _reserved{ 0 }
     {
     }
 
@@ -87,6 +94,21 @@ namespace sw
         if ( bAutoPlay == false && _lockstep.isActive() )
             return static_cast<uint8>( SkirmishMatch::kHumanPlayer0 | SkirmishMatch::kHumanPlayer1 );
         return SkirmishGameModeComponent::openPlayers( bAutoPlay );
+    }
+
+    void LockstepSkirmishGameModeComponent::applyAutoPlay( bool bAutoPlay )
+    {
+        if ( _lockstep.isActive() == false )
+        {
+            SkirmishGameModeComponent::applyAutoPlay( bAutoPlay );
+            return;
+        }
+        const bool bChanged = bAutoPlay == getMutableMatch().hasHumanPlayer();
+        if ( bChanged && _bAutoPlayRefusalReported == SW_FALSE )
+        {
+            SW_LOG_ERROR_ID( "LockstepSkirmish.AutoPlayChangeRefused", "[Skirmish] 2 인 대전은 판을 열 때의 사람 자리를 지킨다 - 두 프로세스 모두 실행할 때 자동 플레이 변수를 정한다" );
+            _bAutoPlayRefusalReported = SW_TRUE;
+        }
     }
 
     void LockstepSkirmishGameModeComponent::stepMatch( GameSeconds frameTime )

@@ -181,6 +181,8 @@ namespace sw
         [[nodiscard]] bool startGame() override;
         /** @brief 지난 걸음의 알림을 비우고 베이스 흐름(도는 판이면 `updateMatch`)을 탑니다. 시간이 멈춘 걸음 · 끝난 판도 비워 클라이언트가 같은 알림을 두 번 받지 않는다. */
         void updateGame( GameSeconds frameTime ) override;
+        /** @brief 이 화면의 자리를 사람 ↔ 컴퓨터로 바꿉니다(`SkirmishMatch::setHumanMask`). 리플레이 중에는 적은 판의 자리를 둡니다. */
+        void applyAutoPlay( bool bAutoPlay ) override;
         /** @brief 판을 한 걸음 진행하고, 이긴 팀이 나오면 이 화면의 플레이어 쪽에서 본 결과로 `finishMatch` 를 부릅니다. */
         void updateMatch( GameSeconds frameTime ) override;
 
@@ -225,8 +227,5 @@ namespace sw
         GameSpeedControl _speed{}; ///< 배속 · 일시정지(2 인 대전에서는 쓰지 않는다). 읽은 배속의 범위는 그 형식의 읽기 검사가 본다
         PROPERTY( RuntimeState )
         uint64 _matchID{ 0 }; ///< `getMatchID`. 0 은 판이 없다는 뜻이라 읽기가 거절한다
-        PROPERTY( Transient )
-        uint8                  _bAutoPlayChangeReported : 1; ///< 판이 열린 뒤 자동 플레이가 바뀐 것을 한 번 알렸다
-        [[maybe_unused]] uint8 _reserved                : 7;
     };
 } // namespace sw

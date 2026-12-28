@@ -258,6 +258,14 @@ namespace sw
         const RTSSimulation& getWorld() const { return _world.value( SW_FUNCTION_SIGNATURE ); }
         /** @brief `initialize` 가 월드를 열었는지입니다. */
         bool isOpen() const { return _world.has_value(); }
+        /** @brief 지금 사람이 맡은 플레이어 깃발입니다. */
+        uint8 getHumanMask() const { return _humanMask; }
+        /**
+         * @brief 사람이 맡는 자리를 열린 판에서 바꿉니다(자동 플레이를 켜고 끌 때). 컴퓨터 상대를 바뀐 깃발로 다시 세웁니다. 같으면 아무것도 하지 않습니다.
+         * @details 걸음이 돈 뒤에 바꾼 판은 처음 자리로 다시 돌려 같은 결과를 낼 수 없어 리플레이하지 않습니다(`canReplay`).
+         * @param pCommanderTree 컴퓨터 상대가 생기면 쓰는 행동 트리입니다. 모두 사람이면 nullptr 입니다.
+         */
+        void setHumanMask( uint8 humanMask, const BehaviorTreeAsset* pCommanderTree );
         bool hasHumanPlayer() const { return _humanMask != 0; }
         bool isHumanPlayer( int32 player ) const { return 0 <= player && player < getPlayerCount() && ( _humanMask & ( 1u << player ) ) != 0; }
         /** @brief 이번 판에 터진 임무 트리거 수입니다. */
@@ -299,6 +307,8 @@ namespace sw
         [[nodiscard]] bool validateMap( const RTSCatalog& catalog, const SkirmishMap& map, const TileMapData& tileMap ) const;
         /** @brief 배치를 목록 순서대로 놓습니다. 놓지 못한 것이 있으면 까닭을 남기고 false 입니다. */
         [[nodiscard]] bool placeUnits( const SkirmishMap& map );
+        /** @brief 사람이 맡지 않은 자리마다 컴퓨터 상대를 새로 세웁니다(성향은 지금 사람 깃발이 정한다). 사람 자리에는 두지 않습니다. */
+        void assignCommanders( const BehaviorTreeAsset* pCommanderTree );
         /** @brief 플레이어 @p player 의 일꾼을 시작 지점에서 가까운 광물로 보냅니다(사람 쪽 일꾼도 처음에는 놀지 않는다). */
         void sendWorkersToMinerals( int32 player );
         /** @brief 적 @p enemy 의 시작 지점에 닿아 놀고 있는 @p player 의 병력을 그 적의 가장 가까운 남은 건물로 보냅니다(멀리 지은 보급고가 남아 판이 끝나지 않는 일을 막는다). */

@@ -257,6 +257,27 @@ SW_TEST_CASE_F( KartGameModeTest, AutoPlayedRaceEndsWithPlacesAndReward )
     _manager.endPlay();
 }
 
+/** @brief [KartGameModeTest] 경주를 지은 뒤에 켠 자동 플레이가 사람 차를 몰고, 끄면 다시 손에 돌아온다 */
+SW_TEST_CASE_F( KartGameModeTest, AutoPlayTurnedOnMidRaceDrivesThePlayerKart )
+{
+    _manager.beginPlay();
+    SW_REQUIRE_TRUE( _pGameMode->isStarted() );
+    advance( 10 );
+    const float3 idlePosition = _pGameMode->getRacerPosition( KartGameModeComponent::kPlayerRacer )._value;
+
+    SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *_pGameMode, "_bAutoPlay", "true" ) );
+    SW_EXPECT_FALSE( _pGameMode->isAcceptingInput() );
+    SW_EXPECT_FALSE( _pGameMode->submitDriverInput( 0, KartRacerInput{} ) );
+    advance( 120 );
+    SW_EXPECT_TRUE( float3::getDistance( idlePosition, _pGameMode->getRacerPosition( KartGameModeComponent::kPlayerRacer )._value ) > 2.0f );
+
+    SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *_pGameMode, "_bAutoPlay", "false" ) );
+    advance( 1 );
+    SW_EXPECT_TRUE( _pGameMode->submitDriverInput( 0, KartRacerInput{} ) );
+    SW_EXPECT_EQUAL( uint8{ SW_FALSE }, _pGameMode->getRace().findRacer( KartGameModeComponent::kPlayerRacer )->_bAI );
+    _manager.endPlay();
+}
+
 /** @brief [KartGameModeTest] 끝까지 달린 판의 기록은 트랙 슬롯에 남고, 다음 판은 그 기록을 고스트로 달린다(처음 달리는 트랙에는 고스트가 없다) */
 SW_TEST_CASE_F( KartGameModeTest, FinishedRaceKeepsTheGhostAndTheNextRaceRacesIt )
 {

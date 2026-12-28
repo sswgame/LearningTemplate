@@ -125,8 +125,10 @@ namespace sw
          * @brief 판을 처음부터 시작합니다. 채보의 레인 수만큼 대기열을 만듭니다.
          * @return 판정 창이 없거나, 최대 라이프가 1 보다 작거나, 처음 라이프가 0..최대 밖이거나, 콤보 보너스 상한이 음수이면 오류를 남기고 false 입니다(맞춰 받지 않는다). 그러면 판은 그대로입니다.
          */
-        [[nodiscard]] bool initialize( const RhythmChart& chart, const RhythmPlayRules& settings, bool bAutoPlay );
+        [[nodiscard]] bool initialize( const RhythmChart& chart, const RhythmPlayRules& settings );
 
+        /** @brief 자동 플레이를 켜거나 끕니다(곡 중에도). 켜면 다음 `update` 부터 노트를 판정 시각에 누르고 그 누름도 입력 기록에 남으며, 손의 `press` · `release` 는 무시합니다. */
+        void setAutoPlay( bool bAutoPlay ) { _bAutoPlay = bAutoPlay ? SW_TRUE : SW_FALSE; }
         /** @brief @p now 까지 지난 일(놓침, 롱노트를 끝까지 누름, 오토플레이 누름)을 시각 순으로 처리합니다. */
         void update( float32 now );
         /** @brief 레인을 누릅니다. 먼저 `update( time )` 을 호출한 뒤 처리합니다. 오토플레이에서는 무시합니다. */
@@ -179,6 +181,8 @@ namespace sw
         float32 computeTargetEndTime( const RhythmNote& note ) const { return note._endTime + _settings._globalOffset.toSecondsFloat32(); }
         /** @brief 누름 · 뗌의 공통 머리입니다. 받을 입력이면 기록하고 @p time 까지 진행한 뒤, 판이 아직 이어지면 true 입니다. */
         bool recordInputAndUpdate( int32 lane, float32 time, bool bPress );
+        /** @brief 입력 기록에 누름 · 뗌 한 줄을 남깁니다(손과 자동 플레이 공통 — 다시 돌리면 같은 판이 된다). */
+        void recordInput( int32 lane, float32 time, bool bPress );
         void pressInternal( int32 lane, float32 time );
         void applyJudgment( int32 noteIndex, const TimingWindow* pWindow, float32 offset, bool bTail );
         void finishIfDone();

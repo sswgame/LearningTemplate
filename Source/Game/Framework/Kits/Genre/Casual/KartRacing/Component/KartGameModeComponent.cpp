@@ -135,10 +135,9 @@ namespace sw
             return false; // 까닭은 경기가 남겼다
         if ( pDef->_bCheckpointKnockout && outRace.setKnockoutPerCut( _knockoutCount ) == false )
             return false; // 녹아웃 투어 코스는 고르지 않아도 탈락 경주다
-        const bool bAutoPlay = isAutoPlayOn();
         for ( int32 racer = 0; racer <= _botCount; ++racer )
         {
-            const expected<int32> added = outRace.addRacer( *_pVehicle, racer >= _playerCount || bAutoPlay );
+            const expected<int32> added = outRace.addRacer( *_pVehicle, racer >= _playerCount ); // 자동 플레이는 걸음마다 `applyAutoPlay` 가 적는다
             if ( added.has_value() == false )
             {
                 SW_LOG_ERROR_ID( "KartRacing.RacerRefused", "Kart race game mode: kart %# could not enter the race - %#", racer, added.error() );
@@ -245,7 +244,7 @@ namespace sw
     bool KartGameModeComponent::isDriving( int32 player ) const
     {
         const KartRacer* const pPlayer = player < _playerCount ? _race.findRacer( player ) : nullptr;
-        return isStarted() && pPlayer != nullptr && pPlayer->_bAI == SW_FALSE && pPlayer->_finishPlace == 0;
+        return isStarted() && isAutoPlayOn() == false && pPlayer != nullptr && pPlayer->_finishPlace == 0;
     }
 
     bool KartGameModeComponent::isAcceptingInput() const
@@ -444,6 +443,14 @@ namespace sw
             {
                 SW_LOG_INFO_ID( "KartRacing.Ended", "[KartRacing] race over - the player took place %#", getPlayerFinishPlace() );
             }
+        }
+    }
+
+    void KartGameModeComponent::applyAutoPlay( bool bAutoPlay )
+    {
+        for ( int32 player = 0; player < _playerCount; ++player )
+        {
+            _race.setRacerAIControlled( player, bAutoPlay );
         }
     }
 

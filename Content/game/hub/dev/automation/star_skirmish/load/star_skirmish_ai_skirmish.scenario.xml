@@ -5,7 +5,7 @@
   실행: ctest -L ^load$ -R testbed.load.star_skirmish_ai_skirmish · App -scenario=dev/game/automation/star_skirmish/load/star_skirmish_ai_skirmish.scenario.xml -memory-tracking -unattended
 -->
 <Scenario name="game.star_skirmish.load.star_skirmish_ai_skirmish" fixedDelta="0.0166667" startAfter="ScenePlaying" startTimeoutFrames="1800" input="exclusive">
-	<!-- 자동 플레이는 판을 열 때 한 번 읽는다 — 시나리오 중간의 <Variable> 은 이미 열린 사람 대 컴퓨터 판을 바꾸지 못했다. 기동 값으로 건다. -->
+	<!-- 판을 처음부터 컴퓨터 대 컴퓨터로 연다 — 중간의 <Variable> 은 그때까지 사람 대 컴퓨터로 돈 판을 넘겨받는다. -->
 	<Launch variable="gv_firstMinigame" value="starskirmish"/>
 	<Launch variable="gv_hubAutoPlay" value="1"/>
 	<!-- 유닛 · 건물이 계속 늘어나는 것이 내용이다 -->
