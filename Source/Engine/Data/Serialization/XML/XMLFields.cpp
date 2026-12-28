@@ -528,7 +528,7 @@ namespace sw
 
     string XMLFields::getAttributeName( const PropertyInfo& prop )
     {
-        return prop._bExternalKey == SW_TRUE ? string( prop._name.view() ) : ReflectionNameUtil::makePropertyAttributeName( prop._name.view() );
+        return prop.getAttributeName();
     }
 
     bool XMLFields::appendExtraAttribute( const PropertyInfo& prop, void* pInstance, size_t elementIndex, string_view name, string_view value )

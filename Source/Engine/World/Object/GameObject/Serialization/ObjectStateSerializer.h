@@ -141,6 +141,8 @@ namespace sw
         uint64 _savedIDScope{ 0 };
         /** @brief false 이면 다른 오브젝트로의 부착을 읽지 않습니다. 프리팹은 루트에 부모가 없으므로 false 입니다. 오브젝트 안의 부착은 그대로 연결합니다. */
         bool _bExternalParentAllowed{ true }; ///< NOLINT(sw-bool-flag): 집합체다(중괄호 · 지정 초기화로 만든다) — C++17 비트필드는 기본값을 둘 수 없어 `T x;` 가 값을 남기지 않는다
+        /** @brief 상태가 온 파일(씬 경로 · 프리팹 이름)입니다. 읽기에 실패하면 로그에 적습니다. 메모리에 떠 둔 상태(되돌리기 · 복제 · 세이브)는 비워 둡니다. 읽는 동안만 살아 있으면 됩니다. */
+        string_view _sourceName{};
         /**
          * @brief 읽기에 실패하면 오브젝트를 읽기 전 상태로 되돌립니다(기본). 되돌리기 로드만 끕니다.
          * @details 제자리 로드는 컴포넌트를 먼저 비우므로, 되돌리지 않으면 읽기가 실패할 때 빈 오브젝트가 남는다. 되돌리기, 복제, 프리팹
@@ -156,6 +158,7 @@ namespace sw
             , _pBatch{ pBatch }
             , _savedID{ savedID }
             , _savedIDScope{ 0 }
+            , _sourceName{}
             , _bRestorePreviousOnFailure{ SW_TRUE }
             , _purpose{ purpose }
         {
@@ -232,8 +235,8 @@ namespace sw
      *          타입 핸들(`TComponentHandle<T>`) PROPERTY 도 옮긴다(값 하나, 또는 시퀀스 원소 — 파서가 그 밖의 모양을 막는다). 파일 형태는 `{대상 오브젝트의 저장 id, 컴포넌트 안정 키}` 이고
      *          오브젝트 자리가 0 이면 이 오브젝트 자신이다. 읽은 값의 컴포넌트 자리는 키의 해시이며, 대상 오브젝트의 컴포넌트 키 해시와 맞춰 찾는다.
      *          오브젝트를 찾지 못하면 핸들은 비운다(약한 참조라서 사라진 대상은 정상 값이다). 오브젝트는 있는데 그 키의 컴포넌트가 없으면(대상의 지역 id 가 바뀜 · 모르는 타입 ·
-     *          원형에서 지워짐) 경고와 함께 키 해시 그대로 남겨 다음 저장이 다시 쓴다(부착의 `keepUnresolvedAttach` 와 같은 규칙). 키 글은 모르는 타입의 자리(`MissingComponent`)가
-     *          있으면 그것이 맡아 같은 글로 쓰이고, 없으면 키 해시가 숫자로 쓰인다. 대상이 있는데 대상 타입이 아니면 로드 오류다(`finish` 가 false).
+     *          원형에서 지워짐) 경고와 함께 키 해시 그대로 남겨 다음 저장이 다시 쓴다(부착의 `keepUnresolvedAttach` 와 같은 규칙). 키 글은 매니저가 기억하고 모르는 타입의 자리(`MissingComponent`)도
+     *          싣고 있어 같은 글로 쓰인다(다른 실행의 바이너리에서만 읽었고 그 자리가 없으면 키 해시가 숫자로 쓰인다). 대상이 있는데 대상 타입이 아니면 로드 오류다(`finish` 가 false).
      *          `Live` 면 런타임 id 를 그대로 두되 같은 타입 확인을 한다. 타입 없는 `ComponentHandle` 은 PROPERTY 에 둘 수 없다(리플렉션 파서 생성 오류).
      */
     class SW_API ObjectStateBatch

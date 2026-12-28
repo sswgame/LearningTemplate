@@ -904,6 +904,7 @@ namespace sw
         // 프리팹 본문에 남은 다른 오브젝트로의 부착은 읽지 않는다(위 `setFromGameObject`). 오브젝트 안의 부착은 그대로 잇는다.
         ObjectLoadContext context = ObjectLoadContext::makePrefabSpawn();
         context._pIdentity        = pIdentity;
+        context._sourceName       = _name;
         return ObjectStateSerializer::load( pTarget, _stateData, _stateFormat, context );
     }
 
@@ -951,7 +952,11 @@ namespace sw
             if ( node.isResolved() == false )
                 continue;
             const auto readNodeState = [&]( GameObject* pTemp )
-            { return ObjectStateSerializer::load( pTemp, node._resolvedStateXML, SerializeFormat::XML, ObjectLoadContext::makePrefabSpawn() ); };
+            {
+                ObjectLoadContext context = ObjectLoadContext::makePrefabSpawn();
+                context._sourceName       = _name;
+                return ObjectStateSerializer::load( pTemp, node._resolvedStateXML, SerializeFormat::XML, context );
+            };
             if ( PrefabAssetInternal::bakeSpawnTemplate( scratch, node._name, readNodeState, _nestedSpawnTemplates[index] ) == false )
             {
                 SW_LOG_ERROR_ID( "PrefabAsset.NestedSpawnTemplateNotBuilt", "Nested instance '%#' of prefab '%#' could not be read into a spawn template - the prefab is not loaded", node._name, _name );

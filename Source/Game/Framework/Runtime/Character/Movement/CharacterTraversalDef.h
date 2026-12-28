@@ -161,7 +161,7 @@ namespace sw
         PROPERTY( DisplayName = "Skydive" )
         SkydiveDef _skydive{};
         PROPERTY( DisplayName = "Glide Aerodynamics" )
-        AeroDef _glide{};
+        AeroDef _glideAero{};
         PROPERTY( DisplayName = "Free Fall Enter Speed", Min = 0.0, Units = "m/s" )
         float32 _freeFallEnterSpeed{ 18.0f }; ///< 낙하 속도가 이보다 빠르면(활강 · 낙하산이 있을 때) 자유 낙하 자세
 

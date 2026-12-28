@@ -36,11 +36,10 @@ namespace sw
     {
         struct UIDocumentAssetInternal
         {
-            static constexpr utf8       kScreenDescElement[]     = "UIScreenDef";
-            static constexpr utf8       kStyleSheetListElement[] = "_styleSheets";
-            static constexpr utf8       kAnimationListElement[]  = "_animations";
-            static constexpr utf8       kFragmentProperty[]      = "_document";                 ///< `UserWidget::_document` 의 이름이다. 값은 리플렉션이 읽고, 여기는 위젯을 만들기 전에 조각 목록을 모으려고 글만 미리 본다
-            static constexpr ReadLimits kFragmentLimits          = ReadLimits::depthOnly( 16 ); ///< 조각 안의 조각 깊이 상한입니다(자기를 다시 부르는 연쇄는 그 전에 잡으므로 이것은 안전망입니다).
+            static constexpr utf8        kScreenDescElement[]   = "UIScreenDef";
+            static constexpr const utf8* kStyleSheetListElement = SW_PROPERTY_NAME_TEXT( UIDocumentAsset, _styleSheets );
+            static constexpr const utf8* kAnimationListElement  = SW_PROPERTY_NAME_TEXT( UIAnimationList, _animations );
+            static constexpr ReadLimits  kFragmentLimits        = ReadLimits::depthOnly( 16 ); ///< 조각 안의 조각 깊이 상한입니다(자기를 다시 부르는 연쇄는 그 전에 잡으므로 이것은 안전망입니다).
             /**
              * 문서 한 장의 상한입니다. 개수는 위젯 수(노드마다 속성 XML 사본을 만든다), 바이트는 펼친 글(가장 큰 엔진 문서는 8 KB), 깊이는 요소 중첩(루트 위젯이 1)이다.
              * 파서 · 스타일 · 레이아웃 · 그리기가 중첩 깊이만큼 재귀하므로 모드 · 외부 팩 문서는 스택을 다 쓰기 전에 읽기 오류로 멈춘다.
@@ -126,7 +125,7 @@ namespace sw
                         const utf8* pName = attribute._name.c_str();
                         if ( isKnownProperty( *pType, pName ) == false )
                             return failFormat( context, element, "'%#' has unknown attribute '%#'", pTag, pName );
-                        if ( XMLNode::isSameName( pName, kFragmentProperty ) )
+                        if ( XMLNode::isSameName( pName, UserWidget::kDocumentKey ) )
                             fragment = attribute._value;
                         if ( isBindingValue( attribute._value.c_str() ) )
                         {
@@ -230,7 +229,7 @@ namespace sw
                     StringBuilder<constant::buffer::kMax4096> text;
                     text.appendFormat( "<UIAnimationList>%#</UIAnimationList>", element.toString() );
                     const SerializeReadResult result = XMLSerializer::deserialize( &list, *UIAnimationList::StaticType(), text.view(), SerializeReadParams::soft( orphans ) )._result;
-                    if ( validateSoftRead( element, "_animations", result, orphans, context ) == false )
+                    if ( validateSoftRead( element, kAnimationListElement, result, orphans, context ) == false )
                         return false;
                     vector<UIAnimation>& animations = _pAsset->_animations;
                     for ( UIAnimation& animation : list._animations )

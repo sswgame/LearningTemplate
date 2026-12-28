@@ -34,7 +34,7 @@ namespace sw
         FUNCTION( DevCommand = "hands.swap", Tooltip = "Swap between flashlight and weapon" )
         void swap();
         FUNCTION( Watch = "Hands.Flashlight", Tooltip = "1 while the target holds the flashlight, 0 while it holds the weapon" )
-        bool isHoldingFlashlight() const { return _bFlashlight; }
+        bool isHoldingFlashlight() const { return _bHoldingFlashlight; }
 
     private:
         /** @brief 든 쪽만 켭니다. */
@@ -48,6 +48,6 @@ namespace sw
         PROPERTY( Category = "Input", DisplayName = "Swap Button" )
         hashed_string _swapButton{};
         PROPERTY( RuntimeState, Category = "Hand Slot", DisplayName = "Holding Flashlight", Tooltip = "Runtime" )
-        bool _bFlashlight{ false }; // NOLINT(sw-bool-flag): 리플렉션 칸이라 주소를 쓴다
+        bool _bHoldingFlashlight{ false }; // NOLINT(sw-bool-flag): 리플렉션 칸이라 주소를 쓴다
     };
 } // namespace sw

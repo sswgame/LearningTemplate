@@ -24,6 +24,12 @@ namespace sw::editor
     {
         struct CollisionResponseEditModelInternal
         {
+            // 물리 설정 파일의 칸 이름(반사 에셋이라 멤버 이름을 적는다).
+            static constexpr const utf8* kProfileName     = SW_PROPERTY_NAME_TEXT( CollisionProfileDef, _name );
+            static constexpr const utf8* kResponseList    = SW_PROPERTY_NAME_TEXT( CollisionProfileDef, _responses );
+            static constexpr const utf8* kResponseChannel = SW_PROPERTY_NAME_TEXT( CollisionResponseDef, _channel );
+            static constexpr const utf8* kResponseValue   = SW_PROPERTY_NAME_TEXT( CollisionResponseDef, _response );
+
             /** @brief 이름이 @p elementName 이고 속성 @p attribute 가 @p value 인 원소 번호입니다. @p parent 가 있으면 그 자식만 봅니다. 없으면 비어 있습니다. */
             static optional<int32> findElement( const CatalogXMLText& xml, const optional<int32>& parent, string_view elementName, string_view attribute, string_view value )
             {
@@ -159,39 +165,39 @@ namespace sw::editor
             _status = SW_LOCKEY( "EdStatus", "FileNotWellFormedXML" );
             return false;
         }
-        const optional<int32> profileElement = Internal::findElement( xml, nullopt, "CollisionProfileDef", "_name", profile._name.view() );
+        const optional<int32> profileElement = Internal::findElement( xml, nullopt, "CollisionProfileDef", Internal::kProfileName, profile._name.view() );
         if ( profileElement.has_value() == false )
         {
             _status = SW_LOCKEY( "EdStatus", "CollisionProfileNotInFile" );
             return false;
         }
-        optional<int32>  elements    = Internal::findElement( xml, profileElement, "_responses", {}, {} );
-        optional<int32>  lineElement = elements.has_value() ? Internal::findElement( xml, elements, "CollisionResponseDef", "_channel", channel._name.view() ) : nullopt;
+        optional<int32>  elements    = Internal::findElement( xml, profileElement, Internal::kResponseList, {}, {} );
+        optional<int32>  lineElement = elements.has_value() ? Internal::findElement( xml, elements, "CollisionResponseDef", Internal::kResponseChannel, channel._name.view() ) : nullopt;
         expected<string> edited      = string{};
         const string     value       = string( getEnumName( response ) ); // 파일에 적는 철자는 반사 열거 이름이다
         if ( lineElement.has_value() )
         {
-            edited = bWritten ? CatalogXMLText::setAttributeValue( _text, xml.getElement( *lineElement ), "_response", value ) : CatalogXMLText::removeElement( _text, xml.getElement( *lineElement ) );
+            edited = bWritten ? CatalogXMLText::setAttributeValue( _text, xml.getElement( *lineElement ), Internal::kResponseValue, value ) : CatalogXMLText::removeElement( _text, xml.getElement( *lineElement ) );
         }
         else
         {
             string text = _text;
             if ( elements.has_value() == false )
             {
-                const expected<string> withList = CatalogXMLText::appendChildElement( text, xml.getElement( *profileElement ), xml.getElements(), "_responses", {} );
+                const expected<string> withList = CatalogXMLText::appendChildElement( text, xml.getElement( *profileElement ), xml.getElements(), Internal::kResponseList, {} );
                 if ( withList.has_value() == false || xml.parse( *withList ).has_value() == false )
                 {
                     _status = SW_LOCKEY( "EdStatus", "CollisionResponseListNotAdded" );
                     return false;
                 }
                 text     = *withList;
-                elements = Internal::findElement( xml, Internal::findElement( xml, nullopt, "CollisionProfileDef", "_name", profile._name.view() ), "_responses", {}, {} );
+                elements = Internal::findElement( xml, Internal::findElement( xml, nullopt, "CollisionProfileDef", Internal::kProfileName, profile._name.view() ), Internal::kResponseList, {}, {} );
                 if ( elements.has_value() == false )
                     return false;
             }
             const vector<CatalogXMLNewAttribute> attributes = {
-                CatalogXMLNewAttribute{ "_channel", string( channel._name.view() )},
-                CatalogXMLNewAttribute{"_response",                          value}
+                CatalogXMLNewAttribute{Internal::kResponseChannel, string( channel._name.view() )},
+                CatalogXMLNewAttribute{  Internal::kResponseValue,                          value}
             };
             edited = CatalogXMLText::appendChildElement( text, xml.getElement( *elements ), xml.getElements(), "CollisionResponseDef", attributes );
         }

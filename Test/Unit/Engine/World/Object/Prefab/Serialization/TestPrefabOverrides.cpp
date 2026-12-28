@@ -194,20 +194,47 @@ SW_TEST_CASE( PrefabOverridesTest, AddedComponentKeepsItsPlace )
 
 // ---------------------------------------------------------------------- 프리팹이 바뀐 뒤
 
-// 프리팹에서 사라진 컴포넌트의 덮어쓰기는 알리고 버린다.
-SW_TEST_CASE( PrefabOverridesTest, OverrideOfAGoneComponentIsWarnedAndDropped )
+// 프리팹에서 사라진 컴포넌트의 덮어쓰기는 알리고 얹지 않는다.
+SW_TEST_CASE( PrefabOverridesTest, OverrideOfAGoneComponentIsNotApplied )
 {
-    SW_EXPECT_LOG( "Prefab.OverrideComponentDropped" );
+    SW_EXPECT_LOG( "Prefab.OverrideComponentUnused" );
     const string overrides = R"(<PrefabOverrides><Override key="#00000000000000ff"><MeshComponent _mesh="x"/></Override></PrefabOverrides>)";
     XMLDocument  doc;
     Util::build( doc, overrides );
     SW_EXPECT_EQUAL( 3u, Util::countComponents( doc ) );
 }
 
-// 타입이 바뀐 컴포넌트에 옛 값을 얹지 않는다.
-SW_TEST_CASE( PrefabOverridesTest, OverrideOfAnotherTypeIsDropped )
+// 얹지 못한 덮어쓰기는 저장이 남긴다: 대상 없는 것만 새 차이에 다시 더한다.
+SW_TEST_CASE( PrefabOverridesTest, UnusedEntriesAreKeptForTheNextSave )
 {
-    SW_EXPECT_LOG( "Prefab.OverrideComponentDropped" );
+    StringBuilder<constant::buffer::kMax1024> loaded;
+    loaded.appendFormat( "<PrefabOverrides>"
+                         "<Override key=\"#00000000000000ff\"><MeshComponent _mesh=\"gone.mesh\"/></Override>"
+                         "<Override key=\"%#\"><LightComponent _mesh=\"retyped.mesh\"/></Override>"
+                         "<Override key=\"%#\"><MeshComponent _mesh=\"used.mesh\"/></Override>"
+                         "<Remove key=\"#00000000000000fe\"/>"
+                         "<Remove key=\"%#\"/>"
+                         "</PrefabOverrides>",
+                         Util::keyOfBase( 0 ), Util::keyOfBase( 1 ), Util::keyOfBase( 2 ) );
+
+    string overrides;
+    SW_REQUIRE_TRUE( PrefabOverrides::appendUnusedEntries( overrides, Util::kBase, loaded.view() ) );
+    SW_EXPECT_TRUE( overrides.find( "gone.mesh" ) != string::npos );
+    SW_EXPECT_TRUE( overrides.find( "retyped.mesh" ) != string::npos );
+    SW_EXPECT_TRUE( overrides.find( "#00000000000000fe" ) != string::npos );
+    SW_EXPECT_TRUE( overrides.find( "used.mesh" ) == string::npos ); // 대상이 있는 것은 살아 있는 값과의 차이가 적는다
+    SW_EXPECT_TRUE( overrides.find( Util::keyOfBase( 2 ) ) == string::npos );
+
+    // 다시 읽고 다시 저장해도 늘지 않는다.
+    string again;
+    SW_REQUIRE_TRUE( PrefabOverrides::appendUnusedEntries( again, Util::kBase, overrides ) );
+    SW_EXPECT_TRUE( again == overrides );
+}
+
+// 타입이 바뀐 컴포넌트에 옛 값을 얹지 않는다.
+SW_TEST_CASE( PrefabOverridesTest, OverrideOfAnotherTypeIsNotApplied )
+{
+    SW_EXPECT_LOG( "Prefab.OverrideComponentUnused" );
     StringBuilder<constant::buffer::kMax256> overrides;
     overrides.appendFormat( "<PrefabOverrides><Override key=\"%#\"><LightComponent _mesh=\"x\"/></Override></PrefabOverrides>", Util::keyOfBase( 0 ) );
     XMLDocument doc;
@@ -240,7 +267,7 @@ SW_TEST_CASE( PrefabOverridesTest, RemovingAGoneComponentIsHarmless )
 SW_TEST_CASE( PrefabOverridesTest, LegacyIndexKeyIsAnError )
 {
     SW_EXPECT_LOG( "PrefabOverrides.LegacyComponentKey" );
-    SW_EXPECT_LOG( "Prefab.OverrideComponentDropped" );
+    SW_EXPECT_LOG( "Prefab.OverrideComponentUnused" );
     const string overrides = R"(<PrefabOverrides><Override key="Body#0"><MeshComponent _mesh="x"/></Override></PrefabOverrides>)";
     XMLDocument  doc;
     Util::build( doc, overrides );

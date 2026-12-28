@@ -534,11 +534,14 @@ namespace sw
                 VectorUtil::sortUnique( member._dataLayerList );
                 expandedList.push_back( std::move( member ) );
             }
-            // 프리팹에서 사라진 대상의 덮어쓴 값과 같다 — 내부 씬을 고쳤다고 바깥 씬이 읽히지 않으면 안 된다. 경고하고 다음 저장에서 빠진다.
+            // 프리팹에서 사라진 대상의 덮어쓴 값과 같다 — 내부 씬을 고쳤다고 바깥 씬이 읽히지 않으면 안 된다. 경고하고 얹지 않으며, 저장은 앵커가 읽은 것을 다시 적는다(`Scene::collectSceneInstanceParts`).
             for ( size_t partIndex = 0; partIndex < parts.size(); ++partIndex )
             {
                 if ( partUsedList[partIndex] == SW_FALSE )
-                    SW_LOG_WARNING_ID( "SceneDocument.InstancePartGone", "Scene instance '%#' overrides entity '%#' that '%#' no longer has - the override is dropped", anchor._name, parts[partIndex]._partPath, anchor._sceneInstance );
+                {
+                    SW_LOG_WARNING_ID( "SceneDocument.InstancePartUnused", "씬 인스턴스 '%#' 의 덮어쓰기가 가리키는 오브젝트 '%#' 가 '%#' 에 없다 - 얹지 않고 남긴다", anchor._name, parts[partIndex]._partPath,
+                                       anchor._sceneInstance );
+                }
             }
         }
         inoutChains.pop_back();

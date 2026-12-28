@@ -49,11 +49,13 @@
 - 값이 안 풀리는 탈퇴 줄을 건너뛰는 귓속말 정리의 속도(`_deleteCount` 32)를 감사 표 크기에 맞춰 설정으로 올릴지 본다.
 - 태그가 바뀔 때마다 조건 · 층을 푼 지문이 모두 낡는 것을 지문이 기댄 태그를 적어 좁힌다(`AssetComposition` 의 에셋별 태그 목록을 쓴다). 언어 바꿈도 같은 읽기 문맥 번호를 올려, 언어를 바꾼 뒤의 첫 게임 재시작이 게임 현지화 프로젝트와 쥐어 둔 것을 한 번 다시 읽는다(`LocalizationManagerEngineTest.InitializeKeepsAnUnchangedGameProject`).
 - 틱이 멤버나 람다 캡처로 든 쓰기 가능한 `GameObjectManager` 로 지우는 우회를 형식으로 막을지 정한다(지금은 단언 `assertDestroyOutsideParallelTick` 이 검사 구성에서만 잡는다 — `reports/w-selfstate.md` 남긴 것).
-- 런타임 칸 이름을 글자로 다시 적은 남은 곳을 `SW_PROPERTY_NAME_TEXT` · `XMLFields::getFieldAttributeName` 으로 옮긴다(`reports/w-names.md` 남긴 것): 런타임의 멤버 이름 상수 24(`SceneCellSplitter.h` 16 · `UIDocumentAsset.cpp` 3 · `AudioEventPresetText.cpp` 3 · `MaterialGraphCompileResult.cpp` · `LoadBotScenario.cpp`) · 창의 이름표 13(AreaGraphPanel 5 · QuestFlowPanel 5 · ScheduleCatalogPanel 3) · CharacterEditor 의 `BodyData` 속성 글자(수를 세지 않았다).
-- 컴포넌트 지역 id 의 남은 몫(`reports/w-localid.md` 남긴 것):
-  - 프리팹 덮어쓰기 가운데 대상이 없는 것을 버리지 않고 남긴다(결정: 유니티처럼 보존 — 인스턴스마다 쓰이지 않은 덮어쓰기 원문을 들었다가 `Scene.cpp` 의 인스턴스 저장이 다시 얹는다).
-  - 남긴 핸들의 키 글이 숫자 꼴로 적히는 것 · 로드 오류에 파일 이름이 없는 것(`ObjectLoadContext` 에 출처 칸) · 린트가 건너뛰는 덮어쓰기 키 15 개(`_base` 씬의 오브젝트에 얹는 14 · `<Part>` 안 1)를 고친다.
-- 속성으로 읽는 문서(`XMLFields`)에서 칸 이름끼리 속성 이름이 겹치는 것(`_glide` 와 `_bGlide` 가 한 카탈로그 형식에 있을 때)을 리플렉션 파서가 보게 한다(지금은 직접 적은 `Name` 이 낀 겹침만 본다 — 문서 꼴을 파서가 모른다).
+- 씬 · 프리팹 저장과 로드 오류의 남은 몫(`reports/w-localid2.md` 남긴 것):
+  - 로드를 실패시키지 않는 상태 오류 둘(`ObjectStateSerializer.ComponentNotPlaceable` · `ObjectStateBatch` 의 `AttachKeyNotKeyed`)에 파일 이름을 싣는다(`SerializeContext` · `ObjectStateBatch` 에 출처 칸이 필요하다).
+  - 저장 때 프리팹 기준 상태를 만들지 못해 전체 상태로 적으면(실행 중에 프리팹 파일이 사라진 때) 대상 없는 덮어쓰기가 버려진다 — 남긴다.
+  - 프리팹이 아닌 기반 씬(`_base`) 노드의 상태 차이는 저장에서 전체 상태가 돼 대상 없는 항목이 빠진다 — 남긴다(콘텐츠의 이런 키는 `lint assets` 가 오류로 낸다).
+  - 다른 실행의 바이너리 상태에서 온 핸들 키는 `MissingComponent` 가 들지 않으면 숫자 글로 저장된다 — 키 글을 싣는다.
+  - 린트 `assets` 가 프리팹 부품 `<Part path="#…">` 안쪽의 키를 보게 한다(지금 콘텐츠에는 0 곳).
+  - `SceneCellSplitter` 의 메시 칸 이름 16 개(`SceneMeshKeys`)와 진단 로그의 칸 이름을 칸에서 얻게 할지 정한다. 앞의 것은 층(`World/Scene` 이 메시 형식을 include 할 수 없다)이 막고 지금은 `StreamingHLODCookTest.CookKeysArePropertiesOfTheMeshTypes` 가 지킨다.
 
 ## 3. 게임
 
@@ -178,6 +180,7 @@
 - RHI 종료 단계 로그(`w-netexit`)를 본다: 새 테스트 `RHIDeviceShutdownTest.EachPhaseIsLoggedWhenItEnds`, 네 백엔드의 종료 로그에 `RHI.ShutdownPhase` 가 `nativeDevice` 까지 남는지, `net_conditions` 시나리오.
 - Engine · Core 밖의 열거 줄 표(`w-switch5`)를 본다(`reports/w-switch5.md`): 리플렉션 생성(끝 표식 `Count` 를 더한 `ENUM()` 열거와 새 `ENUMERATOR( Text )` — `DispatchRadioEvent` · `ServiceSanctionType`, 지운 `HousingLayout::EditType`)이 처음 돈다, 제재 조회 글이 `mute=` · `match=` 에서 `chat_mute=` · `match_ban=` 으로 바뀌었다(저장소 안에서 옛 글을 읽는 곳 0 — 저장소 밖 운영 도구가 읽으면 맞춘다). 먼저 볼 단위 테스트: 상호작용 세션 · 몬스터 전투 · 코스터 트랙 · UI 미리보기 슬롯 끌기 · 집 꾸미기 되돌리기 · 지형 브러시 · 지역 볼륨 · 블랙보드 저장 · 원장 키와 감사 · 영수증 · 로컬 저장 · 예약 일정 · 보스 레이드.
 - 그다음 열거 21 개의 줄 표(`w-switch6`)를 본다(`reports/w-switch6.md`): 리플렉션 생성(`Count` 를 더한 열거)이 처음 돈다. 동작이 달라진 곳 — 크기 0 인 나누기 모디파이어를 스택 2 이상 걸면 `-base` 대신 `base`(`EvaluatedModifier::applyToBase`), 종류가 `Count` 이상인 라인 배틀 명령 본문은 거절. 시나리오의 전역 변수 감시 비교(`Expect` · `WaitUntil`)는 9 칸 목록에서 나온다. 먼저 볼 단위 테스트: 능력 이펙트 · 외형 꾸미기 저장과 공유 코드 · 전역 변수 감시 · 자동화 비교 · 일정 · 카메라 포털 연결 · 보스 레이드 · 농장 · 서바이벌 호러 · 라인 배틀 · 하우징 · 허브 카드 · 모디파이어 스택 문서와 GPU 싣기 · 프로퍼티 모양 손잡이 · 타일맵 칠하기 · 번역 진행 · 버전 관리 · 에디터 단추.
+- 칸 이름 · 지역 id · 속성 이름 겹침(`w-localid2`)을 본다(`reports/w-localid2.md`): 리플렉션 생성 전체(파서가 한 형식 안의 속성 이름 겹침을 모두 거절한다 — 남은 겹침이 있으면 여기서 멈춘다)와 기동 로그의 `Reflection.PropertySharesDataName` 0 건, 파서 픽스처 `PropertyMemberKeyTwice.h`, 단위 테스트 `ReflectionTypeInfoTest.DerivedPropertySharingBaseAttributeNameIsReported` · `SceneAssemblyTest`(새 케이스 3 개 — `InstanceMemberPartsAreComparedWithTheInnerScene` 는 저장한 것을 다시 읽는 확인까지) · `PrefabOverridesTest` · `ObjectStateSerializerTest` · `BodyDataEditTest` · `PackEntryIDPropertiesTest` · `StreamingHLODCookTest`, 되돌리기 · 붙여 넣기 · 플레이 복원(스냅숏과 클립보드에 덮어쓰기 원문 칸이 늘었다), 로드봇 시나리오 읽기.
 - 저장소 밖 서버 설정을 옮긴다: Trade 의 `_inviteTimeout` · `_idleTimeout` 이 `_session` 아래로, `admin` 이 `_roleLimit` 꼴로 갔다(`Hub.online.json` · `LoadBot.online.json` 은 옮겼다).
 - 게임 기능(`w-feat7`)의 남은 확인: 적 상태 바이트의 SENM 칸 셋(호환), 에디터 UI PSO 의 다시 만들기 · 되돌리기(`imgui.hlsl` 을 고쳐 Ctrl+F8 한 번).
 - 대시 · 자기 몸 예측 · `imported` 제거 재임포트를 확인한다(시나리오 이름으로 통과 줄을 찾지 못했다).

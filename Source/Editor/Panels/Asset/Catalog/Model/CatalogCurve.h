@@ -53,6 +53,10 @@ namespace sw::editor
         static constexpr const utf8* kKeyElementName = "FloatCurveKey";
         /** @brief 키 목록 원소의 이름입니다(곡선 원소의 자식, `FloatCurve` 의 칸). */
         static constexpr const utf8* kKeyListName = SW_PROPERTY_NAME_TEXT( FloatCurve, _keys );
+        // 키 원소의 속성 이름입니다(`FloatCurveKey` 의 칸). 곡선 창의 값 칸도 이 이름으로 고친다.
+        static constexpr const utf8* kKeyTimeName          = SW_PROPERTY_NAME_TEXT( FloatCurveKey, _time );
+        static constexpr const utf8* kKeyValueName         = SW_PROPERTY_NAME_TEXT( FloatCurveKey, _value );
+        static constexpr const utf8* kKeyInterpolationName = SW_PROPERTY_NAME_TEXT( FloatCurveKey, _interpolation );
 
         /** @brief @p ownerElement 아래(자기 포함 안 함)의 곡선을 문서 순서로 모읍니다. 먼저 출력 목록을 비웁니다. */
         static void collectCurves( const CatalogXMLText& parsed, int32 ownerElement, vector<CatalogCurve>& outCurves );

@@ -24,6 +24,7 @@
 #include "Editor/Shell/Widget/EditorTimeline.h"
 #include "Editor/Shell/Widget/EditorWidgets.h"
 
+#include "Engine/Data/Serialization/XML/XMLFields.h"
 #include "Engine/Text/Localization/LocalizedText.h"
 
 #include "Game/Framework/Plugin/Editor/GameplayTools/Schedule/Model/ScheduleDebugViewModel.h"
@@ -403,9 +404,9 @@ namespace sw::editor
         EditorAutomationTags::record( "scheduleCatalog.removeBlock" );
         ImGui::Text( "%s - %s", ScheduleTimelineRows::formatClock( pBlock->_startMinute ).c_str(), ScheduleTimelineRows::formatClock( pBlock->_endMinute ).c_str() );
 
-        // 이름표는 데이터 철자(`activity` · `place`)라 번역하지 않는다. 활동은 Enter 로 확정한다 — 치는 동안의 이름을 로더에 넘기지 않는다.
+        // 이름표는 데이터의 속성 이름이라 번역하지 않는다. 활동은 Enter 로 확정한다 — 치는 동안의 이름을 로더에 넘기지 않는다.
         string activity = pBlock->_activity;
-        EditorWidgets::drawPropertyRowLabel( "activity" );
+        EditorWidgets::drawPropertyRowLabel( XMLFields::getFieldAttributeName( &ScheduleBlockDef::_activity ).c_str() );
         EditorChrome::setNextItemWidthColumns( kPlaceTextWidth );
         const bool bActivityEntered = EditorWidgets::inputText( SW_WIDGET_ID( "##scheduleActivity" ), activity, ImGuiInputTextFlags_EnterReturnsTrue );
         EditorAutomationTags::record( "scheduleCatalog.activity" );
@@ -416,7 +417,7 @@ namespace sw::editor
         }
 
         const utf8* pNoPlace = SW_LOCKEY( "EdScheduleCatalog", "NoPlace" );
-        EditorWidgets::drawPropertyRowLabel( "place" );
+        EditorWidgets::drawPropertyRowLabel( XMLFields::getFieldAttributeName( &ScheduleBlockDef::_place ).c_str() );
         EditorChrome::setNextItemWidthColumns( kPlaceTextWidth );
         if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##schedulePlace", pBlock->_place.empty() ? pNoPlace : pBlock->_place.c_str() ) )
         {
@@ -492,7 +493,7 @@ namespace sw::editor
         const SchedulePlaceRow& selected = places[_selectedPlace];
         ImGui::Text( "%s  (%.2f, %.2f)", selected._id.c_str(), static_cast<float64>( selected._position._x ), static_cast<float64>( selected._position._z ) );
         float32 radius = selected._radius;
-        EditorWidgets::drawPropertyRowLabel( "radius" );
+        EditorWidgets::drawPropertyRowLabel( XMLFields::getFieldAttributeName( &SchedulePlaceDef::_radius ).c_str() );
         EditorChrome::setNextItemWidthColumns( kPlaceTextWidth );
         const bool bRadiusEntered = EditorWidgets::inputFloat( SW_WIDGET_ID( "##schedulePlaceRadius" ), &radius, 0.0f, 0.0f, "%.2f", ImGuiInputTextFlags_EnterReturnsTrue );
         if ( bRadiusEntered && ScheduleEditModel::isNewEntry( radius, selected._radius, kRadiusDecimalCount ) )

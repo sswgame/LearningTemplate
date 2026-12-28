@@ -105,9 +105,9 @@ namespace sw::editor
             [[nodiscard]] static bool appendKey( CatalogChildDraft& draft, int32 listKeyIndex, float32 time, float32 value, const string& interpolation )
             {
                 vector<CatalogXMLNewAttribute> attributes;
-                attributes.push_back( CatalogXMLNewAttribute{ "_time", writeNumber( time ) } );
-                attributes.push_back( CatalogXMLNewAttribute{ "_value", writeNumber( value ) } );
-                attributes.push_back( CatalogXMLNewAttribute{ "_interpolation", interpolation } );
+                attributes.push_back( CatalogXMLNewAttribute{ CatalogCurve::kKeyTimeName, writeNumber( time ) } );
+                attributes.push_back( CatalogXMLNewAttribute{ CatalogCurve::kKeyValueName, writeNumber( value ) } );
+                attributes.push_back( CatalogXMLNewAttribute{ CatalogCurve::kKeyInterpolationName, interpolation } );
                 return draft.appendChild( listKeyIndex, CatalogCurve::kKeyElementName, attributes );
             }
 
@@ -167,9 +167,9 @@ namespace sw::editor
                         continue;
                     CatalogCurveKey key;
                     key._elementIndex                         = keyIndex;
-                    const bool             bTime              = readFloat( keyElement, "_time", key._time );
-                    const bool             bValue             = readFloat( keyElement, "_value", key._value );
-                    const optional<uint32> interpolationIndex = keyElement.findAttribute( "_interpolation" );
+                    const bool             bTime              = readFloat( keyElement, CatalogCurve::kKeyTimeName, key._time );
+                    const bool             bValue             = readFloat( keyElement, CatalogCurve::kKeyValueName, key._value );
+                    const optional<uint32> interpolationIndex = keyElement.findAttribute( CatalogCurve::kKeyInterpolationName );
                     if ( interpolationIndex.has_value() )
                         key._interpolation = keyElement._attributes[*interpolationIndex]._value;
                     // 빈 칸만 키의 기본 보간이다. 모르는 이름(오타)은 기본 보간으로 읽지 않고 틀린 키로 둔다.
@@ -359,7 +359,7 @@ namespace sw::editor
             const CatalogXMLElement& keyElement = draft.get( keyIndex );
             float32                  keyTime    = 0.0f;
             float32                  keyValue   = 0.0f;
-            const bool               bRead      = Internal::readFloat( keyElement, "_time", keyTime ) && Internal::readFloat( keyElement, "_value", keyValue );
+            const bool               bRead      = Internal::readFloat( keyElement, kKeyTimeName, keyTime ) && Internal::readFloat( keyElement, kKeyValueName, keyValue );
             if ( bRead && keyTime + Internal::kNewKeyTimeStep > time )
             {
                 time  = keyTime + Internal::kNewKeyTimeStep;
@@ -414,8 +414,8 @@ namespace sw::editor
             // 칸 값만 고치므로 원소 번호는 그대로다.
             const FloatCurveKey& key     = edited._keys[keyIndex];
             const int32          element = readKeyList[keyIndex]->_elementIndex;
-            const bool           bSet    = draft.setAttribute( element, "_time", Internal::writeNumber( key._time ) ) && draft.setAttribute( element, "_value", Internal::writeNumber( key._value ) ) &&
-                                           draft.setAttribute( element, "_interpolation", Internal::getInterpolationName( key._interpolation ) );
+            const bool           bSet    = draft.setAttribute( element, kKeyTimeName, Internal::writeNumber( key._time ) ) && draft.setAttribute( element, kKeyValueName, Internal::writeNumber( key._value ) ) &&
+                                           draft.setAttribute( element, kKeyInterpolationName, Internal::getInterpolationName( key._interpolation ) );
             if ( bSet == false )
                 return false;
         }

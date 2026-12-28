@@ -578,6 +578,15 @@ namespace sw
         const Component* resolveComponent( ComponentHandle handle ) const;
 
         /**
+         * @brief 풀지 못하고 남긴 컴포넌트 참조의 키 글을 기억합니다(`ObjectStateBatch::resolveComponentReference`).
+         * @details 남긴 핸들은 키의 해시만 들어, 이것이 없으면 다음 글 저장이 `#<16진>` 대신 숫자를 적는다. 해시와 글의 짝은 바뀌지 않아 비우지 않는다.
+         *          다른 실행이 읽는 바이트(세이브)를 넘는 글은 모르는 타입의 자리(`MissingComponent`)가 싣는다.
+         */
+        void rememberComponentKey( uint64 keyHash, string_view key );
+        /** @brief `rememberComponentKey` 로 기억한 키 글입니다. 없으면 빈 글입니다. */
+        string_view findComponentKey( uint64 keyHash ) const;
+
+        /**
          * @brief 컴포넌트 레지스트리에 타입 T 로 오른 것 중 켜진 것(`Component::isActiveInHierarchy`, 삭제 대기 아님)마다 @p func( T& ) 를 등록 순서로 부릅니다.
          * @details 틱 대신 씬 서브시스템 · 프레임 시스템이 자기 타입을 한 곳에서 한 번에 도는 길이다(언리얼 WorldSubsystem 이 등록받은 목록을 돌고 Mass 처리기가 한 종류를 한 번에 도는 자리 —
          *          매 틱 자기 일을 통째로 틱 뒤 큐로 미루던 컴포넌트가 여기로 온다, `Gameplay.md`). 핸들 사본(@p inoutScratchList, 부르는 쪽의 재사용 버퍼)을 돌고 하나씩 다시 찾으므로

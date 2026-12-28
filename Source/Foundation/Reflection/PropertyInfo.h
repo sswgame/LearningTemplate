@@ -163,6 +163,12 @@ namespace sw
         PropertyName getPropertyName() const;
 
         /**
+         * @brief 속성으로 읽는 문서(`XMLFields` · JSON 키)에서 이 칸의 이름입니다. 직접 적은 `ExternalKey` 는 그대로, C++ 이름은 앞의 `_` · 불리언 `b` 를 뗍니다.
+         * @details 대소문자를 가리지 않고 맞추므로 두 칸의 이 이름이 겹치면 안 됩니다(한 타입 안은 파서가, 기반 칸과는 등록이 막는다).
+         */
+        string getAttributeName() const;
+
+        /**
          * @brief 옛 이름(`PROPERTY( Alias = … )`) 중 하나의 해시와 일치하면 true 입니다. 지금 이름은 보지 않습니다.
          * @details 태그 스트림 읽기는 모든 프로퍼티의 지금 이름을 먼저 보고, 없을 때만 이것을 봅니다(`PropertySerializer::findPropertyIndexByNameHash`).
          */

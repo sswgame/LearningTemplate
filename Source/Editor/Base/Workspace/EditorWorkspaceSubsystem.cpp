@@ -358,7 +358,7 @@ namespace sw::editor
         _pendingSceneActionPath.clear();
     }
 
-    void EditorWorkspaceSubsystem::setPlacedPrefabPath( const GameObject& object, string_view prefabPath, uint64 sourceHash )
+    void EditorWorkspaceSubsystem::setPlacedPrefabPath( const GameObject& object, string_view prefabPath, uint64 sourceHash, string_view loadedOverrideXML )
     {
         Scene* pScene = editor::EditorSceneUtil::findSceneOf( object.getMutableManager() );
         if ( pScene == nullptr )
@@ -366,7 +366,7 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "EditorWorkspaceSubsystem.PrefabPathNotRecorded", "Prefab path of '%#' is not recorded: its scene is neither the active scene nor an open preview scene", object.getName().c_str() );
             return;
         }
-        pScene->setGameObjectPrefabPath( object.getObjectID(), prefabPath, sourceHash );
+        pScene->setGameObjectPrefab( object.getObjectID(), Scene::PlacedPrefab{ string{ prefabPath }, sourceHash, string{ loadedOverrideXML } } );
     }
 
     string_view EditorWorkspaceSubsystem::getPlacedPrefabPath( const GameObject& object ) const
@@ -375,6 +375,13 @@ namespace sw::editor
         if ( pScene == nullptr )
             return {};
         return pScene->getGameObjectPrefabPath( object.getObjectID() );
+    }
+
+    string_view EditorWorkspaceSubsystem::getPlacedPrefabOverrideXML( const GameObject& object ) const
+    {
+        const Scene*                     pScene  = editor::EditorSceneUtil::findSceneOf( object.getMutableManager() );
+        const Scene::PlacedPrefab* const pPlaced = pScene != nullptr ? pScene->findGameObjectPrefab( object.getObjectID() ) : nullptr;
+        return pPlaced != nullptr ? string_view{ pPlaced->_loadedOverrideXML } : string_view{};
     }
 
     string_view EditorWorkspaceSubsystem::findPrefabPath( const GameObject* pObject ) const
@@ -422,7 +429,11 @@ namespace sw::editor
         Scene* const                     pScene  = editor::EditorSceneUtil::findSceneOf( pManager );
         const Scene::PlacedPrefab* const pPlaced = pScene != nullptr ? pScene->findGameObjectPrefab( objectID ) : nullptr;
         if ( pPlaced != nullptr )
-            pScene->setGameObjectPrefabPath( objectID, string{ pPlaced->_path }, sourceHash );
+        {
+            Scene::PlacedPrefab placed = *pPlaced;
+            placed._sourceHash         = sourceHash;
+            pScene->setGameObjectPrefab( objectID, std::move( placed ) );
+        }
     }
 
     void EditorWorkspaceSubsystem::setCameraBookmark( uint32 slot, const CameraBookmark& bookmark )

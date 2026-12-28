@@ -50,12 +50,12 @@ namespace sw
 
         /** @brief 칸 표입니다. 칸마다 한 줄이라 글 칸을 더할 때 고치는 곳은 열거자와 이 줄이다. */
         constexpr auto kSequenceItemFieldList = EnumArray<SequenceItemField, SequenceItemFieldRow>::makeKeyed( {
-            {SequenceItemField::Binding,                    { "_binding", nullptr }},
-            { SequenceItemField::Prefab,                { "_spawnPrefab", nullptr }},
-            { SequenceItemField::Preset, { "_preset", &SequenceTrackItem::_preset }},
-            {   SequenceItemField::Clip,     { "_clip", &SequenceTrackItem::_clip }},
-            {  SequenceItemField::Sound,   { "_sound", &SequenceTrackItem::_sound }},
-            {   SequenceItemField::Text,     { "_text", &SequenceTrackItem::_text }},
+            {SequenceItemField::Binding,                    { SW_PROPERTY_NAME_TEXT( SequenceTrackItem, _binding ), nullptr }},
+            { SequenceItemField::Prefab,                { SW_PROPERTY_NAME_TEXT( SequenceTrackItem, _spawnPrefab ), nullptr }},
+            { SequenceItemField::Preset, { SW_PROPERTY_NAME_TEXT( SequenceTrackItem, _preset ), &SequenceTrackItem::_preset }},
+            {   SequenceItemField::Clip,     { SW_PROPERTY_NAME_TEXT( SequenceTrackItem, _clip ), &SequenceTrackItem::_clip }},
+            {  SequenceItemField::Sound,   { SW_PROPERTY_NAME_TEXT( SequenceTrackItem, _sound ), &SequenceTrackItem::_sound }},
+            {   SequenceItemField::Text,     { SW_PROPERTY_NAME_TEXT( SequenceTrackItem, _text ), &SequenceTrackItem::_text }},
         } );
 
         /**

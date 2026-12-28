@@ -27,6 +27,7 @@ namespace sw
         vector<uint8> _stateBytes;            ///< `ObjectStateSerializer::save` 결과
         string        _prefabPath;            ///< 프리팹 인스턴스였으면 그 경로
         uint64        _prefabSourceHash{ 0 }; ///< 복사한 인스턴스가 나온 프리팹의 판. 사본도 그 판에서 나온 내용이다
+        string        _prefabOverrideXML;     ///< 원본이 읽은 덮어쓰기 — 사본도 대상 없는 항목을 남긴다(유니티의 복제)
         bool          _bRoot{ SW_FALSE };     ///< 복사한 루트(붙여 넣을 때 씬의 루트로 둔다)
     };
 } // namespace sw

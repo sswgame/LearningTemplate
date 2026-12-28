@@ -15,6 +15,7 @@
 #include "Engine/System/Config/GameConfig.h"
 #include "Engine/System/Config/Pack/PackConfig.h"
 #include "Engine/Data/Serialization/Inherit/DataCatalogReferenceRules.h"
+#include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Data/Serialization/Pack/ContentPackManifest.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLReadUtil.h"
@@ -256,7 +257,7 @@ SW_TEST_CASE( PackEntryIDPropertiesTest, EveryFieldHoldingAnEntryIDIsListed )
     }
 
     Util::Scan scan{ rules, idSet, catalogKeys, {}, {}, {}, nullptr };
-    scan._allowedSet.insert( "_base" ); // 항목 부모 칸은 고르기가 따로 따라간다(`kEntryBaseAttribute`)
+    scan._allowedSet.insert( DataInheritance::kBaseAttribute ); // 항목 부모 칸은 고르기가 따로 따라간다
     for ( const PackEntryIDField& field : rules._entryIDFieldList )
     {
         scan._allowedSet.insert( field._field );

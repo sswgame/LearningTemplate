@@ -650,18 +650,39 @@ namespace sw
     {
         // 상속 목록은 같은 이름의 기반 칸을 파생 칸으로 바꾼다(`TypeInfo::rebuildDerivedCaches`). 기반 칸은 저장되지 않고 파일의 그 값은 파생 칸으로 읽힌다 —
         // `AreaIndicatorComponent` 의 옛 `_bActive` 가 컴포넌트 활성 칸을 가려 프리팹이 통째로 거절됐다. 언리얼 UHT 도 기반 UPROPERTY 와 같은 이름을 오류로 막는다.
+        // C++ 이름이 달라도 속성 이름이 같으면(`_active` 와 기반 `_bActive`) 속성으로 읽는 문서에서 기반 칸이 읽히지 않는다(한 타입 안의 겹침은 파서가 막는다).
         for ( const TypeInfo* pType : types )
         {
             const TypeChain chain = pType->getTypeChain();
             if ( chain.isLoop() || chain.size() < 2 )
                 continue;
             const TypeInfo* const pParent = chain[1];
+            if ( pType->_propertyList.empty() )
+                continue;
+            // 기동 때 모든 형식이 지난다 — 기반 칸의 속성 이름은 형식마다 한 번만 짓는다.
+            const PropertyListView baseProperties = pParent->getProperties();
+            vector<string>         baseAttributes;
+            baseAttributes.reserve( baseProperties.size() );
+            for ( const PropertyInfo& baseProp : baseProperties )
+            {
+                baseAttributes.push_back( baseProp.getAttributeName() );
+            }
             for ( const PropertyInfo& prop : pType->_propertyList )
             {
-                if ( pParent->findProperty( prop._name ) == nullptr )
+                if ( pParent->findProperty( prop._name ) != nullptr )
+                {
+                    SW_LOG_ERROR_ID( "Reflection.PropertyHidesBase", "%#::%# hides a property of base type %# - the base value is neither saved nor read; rename the derived property",
+                                     pType->_fullyQualifiedName.c_str(), prop._name.c_str(), pParent->_fullyQualifiedName.c_str() );
                     continue;
-                SW_LOG_ERROR_ID( "Reflection.PropertyHidesBase", "%#::%# hides a property of base type %# - the base value is neither saved nor read; rename the derived property",
-                                 pType->_fullyQualifiedName.c_str(), prop._name.c_str(), pParent->_fullyQualifiedName.c_str() );
+                }
+                const string attribute = prop.getAttributeName();
+                for ( size_t baseIndex = 0; baseIndex < baseAttributes.size(); ++baseIndex )
+                {
+                    if ( StringUtil::equals( attribute, baseAttributes[baseIndex], TextCase::IgnoreCase ) == false )
+                        continue;
+                    SW_LOG_ERROR_ID( "Reflection.PropertySharesDataName", "%#::%# 와 기반 형식 %# 의 %# 는 속성 이름이 `%#` 로 같습니다 - 속성으로 읽는 문서에서 기반 칸을 읽지 못합니다. 파생 칸의 이름을 바꾸세요",
+                                     pType->_fullyQualifiedName.c_str(), prop._name.c_str(), pParent->_fullyQualifiedName.c_str(), baseProperties[baseIndex]._name.c_str(), attribute.c_str() );
+                }
             }
         }
     }

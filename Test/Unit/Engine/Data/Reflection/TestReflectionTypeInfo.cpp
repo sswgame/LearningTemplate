@@ -1418,6 +1418,35 @@ SW_TEST_CASE( ReflectionTypeInfoTest, FindPropertyInHierarchyUsesMergedMapWhenLa
 }
 
 /**
+ * @brief [ReflectionTypeInfoTest] C++ 이름이 달라도 속성 이름이 기반 칸과 같으면 등록이 오류를 남긴다(`_glide` 와 기반 `_bGlide` → `glide`)
+ * @details 속성으로 읽는 문서(`XMLFields`)에서 `glide="..."` 하나가 두 칸에 걸려 기반 칸이 읽히지 않는다. 한 형식 안의 겹침은 파서 픽스처 `PropertyMemberKeyTwice.h` 가 본다.
+ */
+SW_TEST_CASE( ReflectionTypeInfoTest, DerivedPropertySharingBaseAttributeNameIsReported )
+{
+    const sw::test::ScopedTestModule scopedModule( "TestSharedDataName" );
+    sw::TypeRegistry&                registry = sw::engine::getSubsystem<sw::TypeRegistry>();
+
+    sw::TypeInfo typeBase;
+    typeBase._name               = sw::hashed_string( "SharedNameBase" );
+    typeBase._fullyQualifiedName = sw::hashed_string( "swtest::SharedNameBase" );
+    typeBase._moduleName         = sw::hashed_string( "TestSharedDataName" );
+    typeBase._propertyList.emplace_back( sw::hashed_string( "_bGlide" ), sw::hashed_string( "bool" ), size_t{ 0 } );
+
+    sw::TypeInfo typeDerived;
+    typeDerived._name                      = sw::hashed_string( "SharedNameDerived" );
+    typeDerived._fullyQualifiedName        = sw::hashed_string( "swtest::SharedNameDerived" );
+    typeDerived._parentFullyQualifiedName  = sw::hashed_string( "swtest::SharedNameBase" );
+    typeDerived._moduleName                = sw::hashed_string( "TestSharedDataName" );
+    typeDerived._propertyList.emplace_back( sw::hashed_string( "_glide" ), sw::hashed_string( "float32" ), size_t{ 4 } );
+
+    registry.registerClass( typeBase );
+    SW_EXPECT_LOG( "Reflection.PropertySharesDataName" );
+    registry.registerClass( typeDerived );
+
+    registry.unregisterTypesByModule( "TestSharedDataName" );
+}
+
+/**
  * @brief [ReflectionTypeRegistryTest] `TypeLookupCache` 가 레지스트리 세대를 따라 답을 갱신하는지
  * @details 코드젠의 `StaticType()` 과 `Component::getTypeInfo()` 가 이 칸을 쓴다. 세대가 같으면 지난 답,
  *          등록·해제로 세대가 오르면 다시 찾는다 — 미등록 → 등록 → 해제 세 단계에서 답이 따라와야 한다.

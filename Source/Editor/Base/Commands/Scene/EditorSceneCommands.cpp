@@ -72,8 +72,9 @@ namespace sw::editor
                         return false;
                     if ( pWorkspace != nullptr )
                     {
-                        entry._prefabPath       = pWorkspace->getPlacedPrefabPath( *pObject );
-                        entry._prefabSourceHash = EditorWorkspaceSubsystem::findPrefabSourceHash( *pObject );
+                        entry._prefabPath        = pWorkspace->getPlacedPrefabPath( *pObject );
+                        entry._prefabSourceHash  = EditorWorkspaceSubsystem::findPrefabSourceHash( *pObject );
+                        entry._prefabOverrideXML = pWorkspace->getPlacedPrefabOverrideXML( *pObject );
                     }
                     inoutEntries.push_back( std::move( entry ) );
                 }
@@ -127,7 +128,7 @@ namespace sw::editor
                 {
                     const bool bPrefab = pWorkspace != nullptr && entries[copyIndex]._prefabPath.empty() == false;
                     if ( bPrefab )
-                        pWorkspace->setPlacedPrefabPath( *copies[copyIndex], entries[copyIndex]._prefabPath, entries[copyIndex]._prefabSourceHash );
+                        pWorkspace->setPlacedPrefabPath( *copies[copyIndex], entries[copyIndex]._prefabPath, entries[copyIndex]._prefabSourceHash, entries[copyIndex]._prefabOverrideXML );
                     transaction.recordCreation( copies[copyIndex], label );
                 }
             }

@@ -13,6 +13,7 @@
 
 #include "Engine/Data/Serialization/JSON/JSONFields.h"
 #include "Engine/Data/Serialization/XML/NamedText.h"
+#include "Engine/Data/Serialization/XML/XMLFields.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -97,8 +98,8 @@ namespace sw
         struct LoadBotScenarioInternal
         {
             using ReadParamsFunction = bool ( * )( const vector<NamedText>& arguments, string_view actionName, LoadBotStep& outStep );
-            /** @brief 품은 단계 목록의 키입니다(`repeat` · `pick`). */
-            static constexpr string_view kChildListKey = "_steps";
+            /** @brief 품은 단계 목록의 키입니다(`repeat` · `pick`) — 시나리오 뿌리의 단계 칸과 같은 키다. */
+            [[nodiscard]] static string getChildListKey() { return XMLFields::getFieldAttributeName( &LoadBotScenarioRoot::_steps ); }
 
             /** @brief 동작 표 한 줄 — 시나리오 `_action` 이름 · 보고의 동작 이름, 칸 읽기(nullptr 면 `_action` · `_weight` 밖의 칸이 없다), 첫 칸이 받는 값(비면 아무 값). */
             struct ActionRow
@@ -244,10 +245,11 @@ namespace sw
         const bool        bParent = bRepeat || bPick;
         const ActionRow&  row     = getRow( outStep._action );
         vector<NamedText> paramList;
-        const NamedText*  pChildList = nullptr;
+        const NamedText*  pChildList   = nullptr;
+        const string      childListKey = getChildListKey();
         for ( const NamedText& argument : header._arguments )
         {
-            if ( bParent && hashed_string::matchesWrittenName( argument._name, kChildListKey ) )
+            if ( bParent && hashed_string::matchesWrittenName( argument._name, childListKey ) )
                 pChildList = &argument;
             else
                 paramList.push_back( argument );
@@ -268,7 +270,7 @@ namespace sw
             return {};
         // 품은 단계 목록은 배열 글이다 — 같은 머리 형식으로 다시 읽는다. 없거나 배열이 아니면 빈 목록이라 아래에서 멈춘다.
         vector<LoadBotStepHeader> children;
-        if ( pChildList != nullptr && JSONFields::readListText( pChildList->_value, kChildListKey, children ) == false )
+        if ( pChildList != nullptr && JSONFields::readListText( pChildList->_value, childListKey, children ) == false )
             return unexpected( Error{ ErrorType::InvalidArgument, "_steps has an unknown, missing or unreadable key (the log names it)", actionName } );
         return readStepList( children, outStep._steps, depth + 1, bPick );
     }

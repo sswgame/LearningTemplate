@@ -75,7 +75,7 @@ namespace sw
         , _bHitPending{ SW_FALSE }
         , _bAttackLanded{ SW_FALSE }
         , _bAttackStarting{ SW_FALSE }
-        , _bAttackHitEvent{ SW_FALSE }
+        , _bAttackHitReceived{ SW_FALSE }
         , _bHitEventMissingReported{ SW_FALSE }
         , _bReplica{ SW_FALSE }
         , _bBurst{ SW_FALSE }
@@ -221,7 +221,7 @@ namespace sw
         _bHitPending              = SW_FALSE;
         _bAttackLanded            = SW_FALSE;
         _bAttackStarting          = SW_FALSE;
-        _bAttackHitEvent          = SW_FALSE;
+        _bAttackHitReceived       = SW_FALSE;
         _bHitEventMissingReported = SW_FALSE;
         _bReplica                 = SW_FALSE;
         _bodySuspension.reset();
@@ -435,9 +435,9 @@ namespace sw
         _bBurst    = SW_FALSE; // 연사는 시작하는 쪽이 이 뒤에 켠다
         if ( phase == ShooterEnemyPhase::Attacking )
         {
-            _bAttackLanded   = SW_FALSE;
-            _bAttackStarting = SW_TRUE;
-            _bAttackHitEvent = SW_FALSE;
+            _bAttackLanded      = SW_FALSE;
+            _bAttackStarting    = SW_TRUE;
+            _bAttackHitReceived = SW_FALSE;
         }
     }
 
@@ -445,7 +445,7 @@ namespace sw
     {
         const bool bSwingLands = _phase == ShooterEnemyPhase::Attacking && _attackHitEvent.empty() == false && notify._event == _attackHitEvent;
         if ( bSwingLands )
-            _bAttackHitEvent = SW_TRUE;
+            _bAttackHitReceived = SW_TRUE;
     }
 
     void ShooterEnemyComponent::onTick( TickContext& context )
@@ -521,7 +521,7 @@ namespace sw
                     break;
                 }
                 // 클립의 맞는 알림이 왔고 손이 닿는 거리면 한 번 맞힌다 — 시각의 기준은 클립 데이터다.
-                if ( _bAttackLanded == SW_FALSE && _bAttackHitEvent == SW_TRUE )
+                if ( _bAttackLanded == SW_FALSE && _bAttackHitReceived == SW_TRUE )
                 {
                     _bAttackLanded = SW_TRUE;
                     if ( pTarget != nullptr && distance < _reach * ShooterEnemyComponentInternal::kAttackReachSlack )

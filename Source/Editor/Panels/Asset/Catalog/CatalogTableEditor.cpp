@@ -605,11 +605,11 @@ namespace sw::editor
             const ScopedEditorID idScope2( key._elementIndex );
             // 폭을 칸마다 넘긴다 — 남은 폭 전부를 쓰면 첫 칸이 줄을 다 차지해 값 · 보간 칸이 창 밖으로 밀렸다.
             const EditorWidth fieldWidth = EditorWidth::columns( CatalogTableEditorInternal::kCurveKeyFieldColumns );
-            drawCell( document, key._elementIndex, "_time", false, fieldWidth );
+            drawCell( document, key._elementIndex, CatalogCurve::kKeyTimeName, false, fieldWidth );
             ImGui::SameLine();
-            drawCell( document, key._elementIndex, "_value", false, fieldWidth );
+            drawCell( document, key._elementIndex, CatalogCurve::kKeyValueName, false, fieldWidth );
             ImGui::SameLine();
-            drawCell( document, key._elementIndex, "_interpolation", false, fieldWidth );
+            drawCell( document, key._elementIndex, CatalogCurve::kKeyInterpolationName, false, fieldWidth );
             if ( EditorWidgets::drawInlineButton( { EditorButtonType::SmallText, SW_LOCKEY( "EdVerb", "Remove" ) } ) )
                 _pending = CatalogTableEditModel{ CatalogTableEditModel::Type::RemoveRow, key._elementIndex, string(), string() };
             if ( key._bValid == false )
