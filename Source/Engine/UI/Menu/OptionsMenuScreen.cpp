@@ -2,7 +2,6 @@
 
 #include "Engine/UI/Menu/OptionsMenuScreen.h"
 
-#include "Core/Container/EnumArray.h"
 #include "Core/Container/string.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
@@ -40,26 +39,6 @@ namespace sw
             static constexpr utf8 kGlyphName[]               = "Glyph";
             static constexpr utf8 kTabClass[]                = "tab";
             static constexpr utf8 kSelectedTabClass[]        = "tab selected";
-
-            /** @brief 설정 종류 하나의 행 UI — 행 문서(엔진 기본 에셋 표의 칸)와 값 위젯에 연결하는 필드(설정 바인딩 규약)입니다. */
-            struct RowWidgetDesc
-            {
-                const utf8* _pValueProperty;                             ///< 키 바인딩은 버튼이라 nullptr 입니다.
-                DataPath EngineDefaultAssets::* _pRowDocument;           ///< 마우스 · 키보드 모드의 행 문서 칸입니다.
-                DataPath EngineDefaultAssets::* _pNavigationRowDocument; ///< 패드 탐색 모드(`UIInputMode::Navigation`)의 행 문서 칸입니다.
-            };
-
-            /** @brief 종류마다 한 줄, 열거자 순서입니다(순서 · 줄 수가 틀리면 컴파일되지 않는다). 경로 값은 엔진 기본 에셋 표에 있다. */
-            static constexpr EnumArray<UserSettingType, RowWidgetDesc> kRowWidgets = EnumArray<UserSettingType, RowWidgetDesc>::makeKeyed( {
-                {      UserSettingType::Bool,         { "_bChecked", &EngineDefaultAssets::_uiOptionsRowBool, &EngineDefaultAssets::_uiOptionsRowBool }},
-                {       UserSettingType::Int,              { "_value", &EngineDefaultAssets::_uiOptionsRowInt, &EngineDefaultAssets::_uiOptionsRowInt }},
-                {     UserSettingType::Float,          { "_value", &EngineDefaultAssets::_uiOptionsRowFloat, &EngineDefaultAssets::_uiOptionsRowFloat }},
-                {      UserSettingType::Enum, { "_selectedIndex", &EngineDefaultAssets::_uiOptionsRowEnum, &EngineDefaultAssets::_uiOptionsRowEnumPad }},
-                {UserSettingType::KeyBinding, { nullptr, &EngineDefaultAssets::_uiOptionsRowKeyBinding, &EngineDefaultAssets::_uiOptionsRowKeyBinding }},
-                {    UserSettingType::String,         { "_text", &EngineDefaultAssets::_uiOptionsRowString, &EngineDefaultAssets::_uiOptionsRowString }},
-            } );
-
-            static const RowWidgetDesc& getRowWidget( UserSettingType type ) { return kRowWidgets[type]; }
         };
     } // namespace
 
@@ -100,8 +79,7 @@ namespace sw
 
     const string& OptionsMenuScreen::findRowDocument( const EngineDefaultAssets& documents, const UserSettingDef& setting, UIInputMode mode )
     {
-        const OptionsMenuScreenInternal::RowWidgetDesc& rowWidget = OptionsMenuScreenInternal::getRowWidget( setting._type );
-        return ( documents.*( mode == UIInputMode::Navigation ? rowWidget._pNavigationRowDocument : rowWidget._pRowDocument ) ).get();
+        return UserSettingsSchema::getTypeTraits( setting._type )._pGetRowDocument( documents, mode == UIInputMode::Navigation ).get();
     }
 
     void OptionsMenuScreen::revert()
@@ -327,7 +305,7 @@ namespace sw
             pValue->setAccessibleLabelledBy( pLabel->getName() ); // 스크린 리더가 슬라이더 · 콤보를 옆 레이블의 글로 읽는다
         StringBuilder<constant::buffer::kMax256> expression;
         expression.appendFormat( "{setting:%#}", prefix );
-        const utf8* pProperty = Internal::getRowWidget( setting._type )._pValueProperty;
+        const utf8* pProperty = UserSettingsSchema::getTypeTraits( setting._type )._pRowValueProperty;
         if ( pProperty != nullptr )
             addBinding( UIBindingDef{ pProperty, expression.toString(), pValue->getID(), 0 } );
         Widget* pValueText = tree.findWidgetByName( hashed_string( UIDocumentCacheSubsystem::makePrefixedName( prefix, Internal::kValueTextName ) ) );

@@ -18,6 +18,9 @@
 
 namespace sw
 {
+    struct RawInputEvent;
+    enum class InputBindSource : uint8; // Map/InputMapParams.h
+
     /** @brief 지금 활성인 입력 장치 타입입니다(UI 글리프 자동 전환용). 입력 매니저를 쥐지 않는 쪽(에디터 View · 글리프 표)도 이 헤더로 읽는다. */
     ENUM()
     enum class InputGlyphStyle : uint8
@@ -28,7 +31,7 @@ namespace sw
         GamepadSwitch      ENUMERATOR( DisplayName = "Nintendo Switch Gamepad" ),
     };
 
-    /** @brief 입력 장치 종류입니다. */
+    /** @brief 입력 장치 종류입니다. 장치를 더하면 여기 열거자와 `IInputDevice.cpp` 의 줄(`InputDeviceTypeInfo`)을 더한다 — 줄이 빠지면 컴파일이 멈춘다. */
     ENUM()
     enum class InputDeviceType : uint8
     {
@@ -97,8 +100,30 @@ namespace sw
 
         /** @brief @p text 를 슬롯으로 읽습니다. 형식이 틀리거나 모르는 이름이면 false 를 반환하고 @p outSlot 은 그대로 둡니다. */
         [[nodiscard]] static bool tryParse( string_view text, InputKey& outSlot );
-        /** @brief 슬롯의 문자열 표기를 반환합니다. 키보드, 마우스, 게임패드가 아닌 슬롯이면 빈 문자열입니다. */
+        /** @brief 슬롯의 문자열 표기를 반환합니다. 글로 적지 않는 장치의 슬롯이면 빈 문자열입니다. */
         static string toText( const InputKey& slot );
+        /** @brief 화면에 보일 컨트롤 표기("E", PlayStation 이면 "Circle")입니다. 보일 것이 없으면 "?" 입니다. */
+        static string toGlyphText( const InputKey& slot, InputGlyphStyle style );
+    };
+
+    /** @brief `InputDeviceType` 한 줄입니다 — 슬롯의 글 표기 · 파일 철자 · 컨트롤 이름 · 글리프 · 가상 이벤트. */
+    struct InputDeviceTypeInfo
+    {
+        const utf8*     _pTextPrefix; ///< 슬롯 글 `<접두사>.<컨트롤>` 의 접두사. nullptr 이면 글로 적지 않는 장치
+        InputBindSource _bindSource;  ///< `<bind source=…>` 철자(`_bBindable` 일 때만)
+        bool            _bBindable;
+        bool            _bPadIndex; ///< 접두사 뒤에 패드 번호를 붙이고 그 번호가 슬롯의 장치 번호인지
+        /** @brief 컨트롤 번호의 이름입니다. 접두사가 있는 장치는 모두 든다. */
+        string ( *_pMakeControlName )( uint16 controlIndex );
+        /** @brief 컨트롤 이름을 슬롯으로 읽습니다. 모르는 이름이면 비어 있습니다. */
+        optional<InputKey> ( *_pFindControl )( string_view name, uint8 padIndex );
+        /** @brief 화면 표기입니다. 보일 것이 없으면 "?" 이고, nullptr 이면 늘 "?" 입니다. */
+        string ( *_pMakeControlGlyph )( uint16 controlIndex, InputGlyphStyle style );
+        /** @brief 슬롯의 누름 · 뗌 원시 이벤트를 만듭니다. 범위 밖 컨트롤이면 false, nullptr 이면 이 장치는 이벤트를 만들지 않습니다. */
+        bool ( *_pTryMakeSlotEvent )( const InputKey& slot, int32 pointerX, int32 pointerY, bool bDown, RawInputEvent& outEvent );
+
+        /** @brief 장치 종류의 줄입니다. 범위 밖(`Count`)이면 nullptr 입니다. */
+        [[nodiscard]] static const InputDeviceTypeInfo* find( InputDeviceType type );
     };
 
     /**

@@ -20,8 +20,117 @@ namespace sw
 {
     namespace
     {
+        /** @brief 섞는 모양 하나가 성분을 세고 · 읽고 · 쓰는 법입니다. 읽기 · 쓰기는 `_pFindCount` 가 0 이 아닌 타입만 받습니다. */
+        struct ComponentOps
+        {
+            uint32 ( *_pFindCount )( ReflectBuiltinIndex builtinIndex );
+            void ( *_pRead )( ReflectBuiltinIndex builtinIndex, uint32 count, const void* pValue, float32* pOutComponents );
+            bool ( *_pWrite )( ReflectBuiltinIndex builtinIndex, uint32 count, void* pValue, const float32* pComponents );
+            bool _bComponentsWhenSingle; ///< 성분이 하나여도 수 길(float64)이 아니라 성분 길로 읽고 씁니다.
+        };
+
+        /** @brief 모양별 성분 법입니다. 특수화가 없는 모양은 섞지 않습니다. */
+        template <ReflectBuiltinLayout kLayout>
+        struct LayoutComponentRule
+        {
+            static constexpr ComponentOps kOps{ nullptr, nullptr, nullptr, false };
+        };
+
+        template <>
+        struct LayoutComponentRule<ReflectBuiltinLayout::Number>
+        {
+            /** @brief 정수 칸은 성분으로 섞지 않는다 — int64 · uint64 는 float32 성분을 거치면 2^24 넘는 값이 깨진다. */
+            static uint32 findCount( const ReflectBuiltinIndex builtinIndex ) { return ReflectBuiltinInfo::isBuiltinInteger( builtinIndex ) ? 0 : 1; }
+
+            static void read( const ReflectBuiltinIndex builtinIndex, const uint32 /*count*/, const void* pValue, float32* pOutComponents )
+            {
+                float64 number = 0.0;
+                if ( ReflectBuiltinInfo::readNumber( builtinIndex, pValue, number ) )
+                    pOutComponents[0] = static_cast<float32>( number );
+            }
+
+            static bool write( const ReflectBuiltinIndex builtinIndex, const uint32 /*count*/, void* pValue, const float32* pComponents )
+            {
+                return ReflectBuiltinInfo::writeNumber( builtinIndex, pValue, static_cast<float64>( pComponents[0] ) );
+            }
+
+            static constexpr ComponentOps kOps{ &findCount, &read, &write, false };
+        };
+
+        /** @brief 성분은 라디안으로 섞는다(키 글은 도로 읽힌다). */
+        template <>
+        struct LayoutComponentRule<ReflectBuiltinLayout::Angle>
+        {
+            static uint32 findCount( const ReflectBuiltinIndex /*builtinIndex*/ ) { return 1; }
+
+            static void read( const ReflectBuiltinIndex /*builtinIndex*/, const uint32 /*count*/, const void* pValue, float32* pOutComponents )
+            {
+                pOutComponents[0] = static_cast<const Radians*>( pValue )->radians();
+            }
+
+            static bool write( const ReflectBuiltinIndex /*builtinIndex*/, const uint32 /*count*/, void* pValue, const float32* pComponents )
+            {
+                *static_cast<Radians*>( pValue ) = Radians::fromRadians( pComponents[0] );
+                return true;
+            }
+
+            static constexpr ComponentOps kOps{ &findCount, &read, &write, true };
+        };
+
+        /** @brief f32 Layout 은 빈틈 없는 float32 성분이다(`ReflectedValue.cpp` 가 컴파일 때 본다). */
+        template <>
+        struct LayoutComponentRule<ReflectBuiltinLayout::Float32>
+        {
+            static uint32 findCount( const ReflectBuiltinIndex builtinIndex )
+            {
+                const uint32 count = ReflectBuiltinInfo::getBuiltinComponentCount( builtinIndex );
+                return count <= AnimatedValue::kMaxChannelCount ? count : 0;
+            }
+
+            static void read( const ReflectBuiltinIndex /*builtinIndex*/, const uint32 count, const void* pValue, float32* pOutComponents )
+            {
+                const float32* pComponent = static_cast<const float32*>( pValue );
+                for ( uint32 index = 0; index < count; ++index )
+                {
+                    pOutComponents[index] = pComponent[index];
+                }
+            }
+
+            static bool write( const ReflectBuiltinIndex /*builtinIndex*/, const uint32 count, void* pValue, const float32* pComponents )
+            {
+                float32* pComponent = static_cast<float32*>( pValue );
+                for ( uint32 index = 0; index < count; ++index )
+                {
+                    pComponent[index] = pComponents[index];
+                }
+                return true;
+            }
+
+            static constexpr ComponentOps kOps{ &findCount, &read, &write, false };
+        };
+
+#define SW_ANIMATED_VALUE_LAYOUT_CHECK( id, spelling, componentCount, stateForm, bInterp, bMembers )          \
+    static_assert( ( LayoutComponentRule<ReflectBuiltinLayout::id>::kOps._pFindCount != nullptr ) == bInterp, \
+                   "LayoutComponentRule must be specialized exactly for interp layouts: " #id );
+        SW_REFLECT_BUILTIN_LAYOUT_LIST( SW_ANIMATED_VALUE_LAYOUT_CHECK )
+#undef SW_ANIMATED_VALUE_LAYOUT_CHECK
+
+        /** @brief `ReflectBuiltinLayout` 순서의 성분 법 표입니다(열거와 같은 목록으로 펼칩니다). */
+#define SW_ANIMATED_VALUE_LAYOUT_ROW( id, spelling, componentCount, stateForm, bInterp, bMembers ) &LayoutComponentRule<ReflectBuiltinLayout::id>::kOps,
+        constexpr const ComponentOps* kLayoutComponentOps[] = { SW_REFLECT_BUILTIN_LAYOUT_LIST( SW_ANIMATED_VALUE_LAYOUT_ROW ) };
+#undef SW_ANIMATED_VALUE_LAYOUT_ROW
+
+        /** @brief 모양 @p layout 을 섞는 법입니다. 섞지 않는 모양(성분 규칙 없음 · int32 성분 · 틱)은 nullptr 입니다. */
+        const ComponentOps* findComponentOps( const ReflectBuiltinLayout layout )
+        {
+            const ComponentOps* pOps = kLayoutComponentOps[static_cast<size_t>( layout )];
+            return pOps->_pFindCount != nullptr ? pOps : nullptr;
+        }
+
         struct AnimatedValueInternal
         {
+            static const ComponentOps* findOps( const ReflectBuiltinIndex builtinIndex ) { return findComponentOps( ReflectBuiltinTraitTable::get( builtinIndex )._layout ); }
+
             /** @brief 경로가 닿은 잎 칸과 그 칸을 가진 객체입니다. */
             struct Leaf
             {
@@ -64,11 +173,6 @@ namespace sw
                 return false;
             }
 
-            static bool isAngle( const ReflectBuiltinIndex builtinIndex )
-            {
-                return ReflectBuiltinTraitTable::get( builtinIndex )._layout == ReflectBuiltinLayout::Angle;
-            }
-
             [[nodiscard]] static bool readLeaf( const Leaf& leaf, AnimatedValue& outValue )
             {
                 outValue                     = AnimatedValue{};
@@ -80,9 +184,9 @@ namespace sw
                     outValue._bStep           = true;
                     return true;
                 }
-                const uint32 count        = property._bIsBitField == SW_TRUE ? 0 : AnimatedPropertyUtil::findInterpolatedCount( leaf._builtinIndex );
-                const bool   bSingleAngle = count == 1 && isAngle( leaf._builtinIndex );
-                if ( count > 1 || bSingleAngle )
+                const uint32 count            = property._bIsBitField == SW_TRUE ? 0 : AnimatedPropertyUtil::findInterpolatedCount( leaf._builtinIndex );
+                const bool   bSingleComponent = count == 1 && findOps( leaf._builtinIndex )->_bComponentsWhenSingle;
+                if ( count > 1 || bSingleComponent )
                 {
                     float32 components[AnimatedValue::kMaxChannelCount]{};
                     AnimatedPropertyUtil::readComponents( leaf._builtinIndex, count, property.getRawPointer( leaf._pOwner ), components );
@@ -124,8 +228,9 @@ namespace sw
                     leaf._pEnum->writeValueToMemory( property.getRawPointer( leaf._pOwner ), raw );
                     return true;
                 }
-                const bool bAngle = property._bIsBitField == SW_FALSE && isAngle( leaf._builtinIndex );
-                if ( current._channelCount > 1 || bAngle )
+                const ComponentOps* pOps             = property._bIsBitField == SW_FALSE ? findOps( leaf._builtinIndex ) : nullptr;
+                const bool          bSingleComponent = pOps != nullptr && pOps->_bComponentsWhenSingle;
+                if ( current._channelCount > 1 || bSingleComponent )
                 {
                     float32 components[AnimatedValue::kMaxChannelCount]{};
                     for ( uint32 index = 0; index < current._channelCount; ++index )
@@ -167,60 +272,15 @@ namespace sw
         // 쿼터니언은 성분 직선 보간이 회전 보간이 아니라 뺀다.
         if ( traits.hasRole( ReflectBuiltinRole::Interp ) == false || builtinIndex == ReflectBuiltinIndex::kquaternion )
             return 0;
-        switch ( traits._layout )
-        {
-            case ReflectBuiltinLayout::Number:
-            {
-                // 정수 칸은 성분으로 섞지 않는다 — int64 · uint64 는 float32 성분을 거치면 2^24 넘는 값이 깨진다.
-                return ReflectBuiltinInfo::isBuiltinInteger( builtinIndex ) ? 0 : 1;
-            }
-            case ReflectBuiltinLayout::Angle:
-            {
-                return 1;
-            }
-            case ReflectBuiltinLayout::Float32:
-            {
-                const uint32 count = ReflectBuiltinInfo::getBuiltinComponentCount( builtinIndex );
-                return count <= AnimatedValue::kMaxChannelCount ? count : 0;
-            }
-            default: // 나머지 모양(성분 규칙 없음 · int32 성분 · 틱)은 섞지 않는다
-            {
-                break;
-            }
-        }
-        return 0;
+        const ComponentOps* pOps = findComponentOps( traits._layout );
+        return pOps != nullptr ? pOps->_pFindCount( builtinIndex ) : 0;
     }
 
     void AnimatedPropertyUtil::readComponents( const ReflectBuiltinIndex builtinIndex, const uint32 count, const void* pValue, float32* pOutComponents )
     {
-        switch ( ReflectBuiltinTraitTable::get( builtinIndex )._layout )
-        {
-            case ReflectBuiltinLayout::Number:
-            {
-                float64 number = 0.0;
-                if ( ReflectBuiltinInfo::readNumber( builtinIndex, pValue, number ) )
-                    pOutComponents[0] = static_cast<float32>( number );
-                return;
-            }
-            case ReflectBuiltinLayout::Angle:
-            {
-                pOutComponents[0] = static_cast<const Radians*>( pValue )->radians(); // 성분은 라디안으로 섞는다(키 글은 도로 읽힌다)
-                return;
-            }
-            case ReflectBuiltinLayout::Float32:
-            {
-                const float32* pComponent = static_cast<const float32*>( pValue ); // f32 Layout 은 빈틈 없는 float32 성분이다(`ReflectedValue.cpp` 가 컴파일 때 본다)
-                for ( uint32 index = 0; index < count; ++index )
-                {
-                    pOutComponents[index] = pComponent[index];
-                }
-                return;
-            }
-            default: // 섞지 않는 모양(`findInterpolatedCount` 가 0 을 답한다)
-            {
-                return;
-            }
-        }
+        const ComponentOps* pOps = AnimatedValueInternal::findOps( builtinIndex );
+        if ( pOps != nullptr )
+            pOps->_pRead( builtinIndex, count, pValue, pOutComponents );
     }
 
     bool AnimatedPropertyUtil::writeComponents( const ReflectBuiltinIndex builtinIndex, const uint32 count, void* pValue, const float32* pComponents )
@@ -234,32 +294,8 @@ namespace sw
         }
         if ( bSame )
             return false;
-        switch ( ReflectBuiltinTraitTable::get( builtinIndex )._layout )
-        {
-            case ReflectBuiltinLayout::Number:
-            {
-                return ReflectBuiltinInfo::writeNumber( builtinIndex, pValue, static_cast<float64>( pComponents[0] ) );
-            }
-            case ReflectBuiltinLayout::Angle:
-            {
-                *static_cast<Radians*>( pValue ) = Radians::fromRadians( pComponents[0] );
-                return true;
-            }
-            case ReflectBuiltinLayout::Float32:
-            {
-                float32* pComponent = static_cast<float32*>( pValue );
-                for ( uint32 index = 0; index < count; ++index )
-                {
-                    pComponent[index] = pComponents[index];
-                }
-                return true;
-            }
-            default: // 섞지 않는 모양(`findInterpolatedCount` 가 0 을 답한다)
-            {
-                break;
-            }
-        }
-        return false;
+        const ComponentOps* pOps = AnimatedValueInternal::findOps( builtinIndex );
+        return pOps != nullptr && pOps->_pWrite( builtinIndex, count, pValue, pComponents );
     }
 
     bool AnimatedPropertyUtil::read( const TypeInfo& type, const void* pRoot, const string_view path, AnimatedValue& outValue )

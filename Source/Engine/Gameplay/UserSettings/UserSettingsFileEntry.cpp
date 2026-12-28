@@ -9,6 +9,8 @@
 #include "Engine/Data/Serialization/JSON/JSONFields.h"
 #include "Engine/Gameplay/UserSettings/UserSettingsSchema.h"
 
+#include "Foundation/Reflection/ReflectedValue.h"
+
 namespace sw
 {
     namespace
@@ -178,33 +180,16 @@ namespace sw
 
         for ( const UserSettingsWriteEntry& entry : entries )
         {
-            const JSONValue field = values.set( entry._def._id.c_str() );
-            switch ( UserSettingsSchema::getTypeTraits( entry._def._type )._storageType )
-            {
-                case UserSettingStorageType::Bool:
-                {
-                    bool bValue{ false };
-                    if ( StringUtil::tryParseBool( entry._value, bValue ) )
-                        field.setBool( bValue );
-                    else
-                        field.setString( entry._value ); // 읽지 못한 글을 false 로 바꿔 저장하지 않는다 — 다음 읽기가 거절하고 알린다
-                    break;
-                }
-                case UserSettingStorageType::Number:
-                {
-                    float64 number{ 0.0 };
-                    if ( StringUtil::parseDouble( entry._value, number ) )
-                        field.setFloat( number );
-                    else
-                        field.setString( entry._value );
-                    break;
-                }
-                case UserSettingStorageType::Text:
-                {
-                    field.setString( entry._value );
-                    break;
-                }
-            }
+            const JSONValue          field     = values.set( entry._def._id.c_str() );
+            const ReflectBuiltinType valueType = UserSettingsSchema::getTypeTraits( entry._def._type )._valueType;
+            bool                     bValue{ false };
+            float64                  number{ 0.0 };
+            if ( valueType == ReflectBuiltinType::Bool && StringUtil::tryParseBool( entry._value, bValue ) )
+                field.setBool( bValue );
+            else if ( valueType == ReflectBuiltinType::Number && StringUtil::parseDouble( entry._value, number ) )
+                field.setFloat( number );
+            else
+                field.setString( entry._value ); // 읽지 못한 글을 false · 0 으로 바꿔 저장하지 않는다 — 다음 읽기가 거절하고 알린다
         }
         return doc.dump( 4 );
     }

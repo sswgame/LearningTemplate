@@ -3,6 +3,7 @@
 #include "Engine/Rendering/Renderer/Lighting/GPULightBuffer.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Log/Logger.h"
@@ -497,9 +498,23 @@ namespace sw
 
     uint32 GPULightBuffer::selectGPULightSlotCount( LightGridProducer producer, uint32 requestedSlotCount )
     {
-        if ( producer != LightGridProducer::GPU )
+        if ( isComputeProducer( producer ) == false )
             return 0;
         return MathUtil::min( requestedSlotCount, kMaxGPULight );
+    }
+
+    bool GPULightBuffer::isComputeProducer( LightGridProducer producer )
+    { return getProducerInfo( producer )._bCompute; }
+
+    const GPULightBuffer::ProducerInfo& GPULightBuffer::getProducerInfo( LightGridProducer producer )
+    {
+        // 줄 순서가 열거자 순서다(순서 · 줄 수가 틀리면 컴파일되지 않는다). 비공개 멤버를 가리켜 표가 이 클래스의 멤버 안에 있다.
+        static constexpr EnumArray<LightGridProducer, ProducerInfo> kProducers = EnumArray<LightGridProducer, ProducerInfo>::makeKeyed( {
+            {LightGridProducer::None,                                                { nullptr, nullptr, false }},
+            { LightGridProducer::CPU, { &GPULightBuffer::updateCPUGrid, &GPULightBuffer::_cpuGridBuffer, false }},
+            { LightGridProducer::GPU,  { &GPULightBuffer::updateGPUGrid, &GPULightBuffer::_gpuGridBuffer, true }},
+        } );
+        return kProducers[producer];
     }
 
     void GPULightBuffer::populate( const vector<GPULight>& lights, const vector<GPULight>& shadowTileElements, const vector<GPULight>& maskVolumeElements,
@@ -549,23 +564,9 @@ namespace sw
         // 빛 없이 마스크 볼륨만 있는 프레임은 그리드가 할 일이 없다.
         if ( _count == 0 || gridViewProjs.empty() )
             return;
-        switch ( producer )
-        {
-            case LightGridProducer::None:
-            {
-                break;
-            }
-            case LightGridProducer::CPU:
-            {
-                updateCPUGrid( phase, gridViewProjs );
-                break;
-            }
-            case LightGridProducer::GPU:
-            {
-                updateGPUGrid( phase, gridViewProjs );
-                break;
-            }
-        }
+        const ProducerInfo& info = getProducerInfo( producer );
+        if ( info._pUpdateGrid != nullptr )
+            ( this->*info._pUpdateGrid )( phase, gridViewProjs );
     }
 
     uint32 GPULightBuffer::limitCPULightCount( const vector<float4x4>& viewProjs )
@@ -905,16 +906,8 @@ namespace sw
 
     const RHIStructuredBuffer* GPULightBuffer::findGridBuffer() const
     {
-        switch ( _gridProducer )
-        {
-            case LightGridProducer::None:
-                return nullptr;
-            case LightGridProducer::CPU:
-                return &_cpuGridBuffer;
-            case LightGridProducer::GPU:
-                return &_gpuGridBuffer;
-        }
-        return nullptr;
+        const ProducerInfo& info = getProducerInfo( _gridProducer );
+        return info._pGridBuffer != nullptr ? &( this->*info._pGridBuffer ) : nullptr;
     }
 
     void GPULightBuffer::release( IRHIDevice* pDevice )

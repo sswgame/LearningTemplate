@@ -26,9 +26,45 @@ namespace sw
             /** @brief 종류 하나의 경로 필드 읽기 · 쓰기입니다(종류 이름은 `getEnumName`). @p owner 는 잎 프로퍼티를 가진 객체, @p value 는 잎 필드 주소, @p builtinIndex 는 잎의 내장 타입 자리입니다. */
             struct TypeOps
             {
+                bool _bScalar;  ///< 수 · 불리언으로 읽는 값(수 칸에 쓸 수 있다)
+                bool _bTextual; ///< 글로 든 값(Other 칸에 글로 쓸 수 있다)
+                bool ( *_pToBool )( const UIBindingValue& value );
+                float64 ( *_pToNumber )( const UIBindingValue& value );
+                bool ( *_pIsSameValue )( const UIBindingValue& value, const UIBindingValue& other ); ///< 같은 종류끼리만 부른다
+                string ( *_pToText )( const UIBindingValue& value );
                 UIBindingValue ( *pRead )( const PropertyInfo& leaf, ObjectAddress owner, ValueAddress value, ReflectBuiltinIndex builtinIndex );
                 bool ( *pWrite )( const PropertyInfo& leaf, MutableObjectAddress owner, MutableValueAddress value, ReflectBuiltinIndex builtinIndex, const UIBindingValue& newValue ); ///< 바뀌었으면 true 입니다.
             };
+
+            static bool    returnFalse( const UIBindingValue& ) { return false; }
+            static float64 returnZero( const UIBindingValue& ) { return 0.0; }
+            static string  returnEmptyText( const UIBindingValue& ) { return {}; }
+            static bool    returnSame( const UIBindingValue&, const UIBindingValue& ) { return true; }
+
+            static bool    boolToBool( const UIBindingValue& value ) { return value._bValue; }
+            static float64 boolToNumber( const UIBindingValue& value ) { return value._bValue ? 1.0 : 0.0; }
+            static bool    isSameBool( const UIBindingValue& value, const UIBindingValue& other ) { return value._bValue == other._bValue; }
+            static string  boolToText( const UIBindingValue& value ) { return value._bValue ? "true" : "false"; }
+
+            static bool    numberToBool( const UIBindingValue& value ) { return value._number != 0.0; }
+            static float64 numberToNumber( const UIBindingValue& value ) { return value._number; }
+            static bool    isSameNumber( const UIBindingValue& value, const UIBindingValue& other )
+            {
+                return value._bInteger == other._bInteger && Memory::compare( &value._number, &other._number, sizeof( value._number ) ) == 0;
+            }
+            static string numberToText( const UIBindingValue& value )
+            {
+                utf8 buffers[constant::buffer::kMax64];
+                if ( value._bInteger )
+                    StringUtil::formatNumber( buffers, sizeof( buffers ), MathUtil::roundToInt<int64>( value._number ) );
+                else
+                    StringUtil::formatNumber( buffers, sizeof( buffers ), value._number );
+                return buffers;
+            }
+
+            static bool   textToBool( const UIBindingValue& value ) { return value._text.empty() == false; }
+            static bool   isSameText( const UIBindingValue& value, const UIBindingValue& other ) { return value._text == other._text; }
+            static string textToText( const UIBindingValue& value ) { return value._text; }
 
             static UIBindingValue     readNone( const PropertyInfo&, ObjectAddress, ValueAddress, ReflectBuiltinIndex ) { return {}; }
             [[nodiscard]] static bool writeNone( const PropertyInfo&, MutableObjectAddress, MutableValueAddress, ReflectBuiltinIndex, const UIBindingValue& ) { return false; }
@@ -39,7 +75,7 @@ namespace sw
             }
             [[nodiscard]] static bool writeBool( const PropertyInfo&, MutableObjectAddress, const MutableValueAddress target, ReflectBuiltinIndex, const UIBindingValue& value )
             {
-                if ( value._type != ReflectBuiltinType::Bool && value._type != ReflectBuiltinType::Number )
+                if ( getTypeOps( value._type )._bScalar == false )
                     return false;
                 bool&      bField = *static_cast<bool*>( target.get() );
                 const bool bValue = value.toBool();
@@ -57,7 +93,7 @@ namespace sw
             }
             [[nodiscard]] static bool writeNumber( const PropertyInfo& leaf, MutableObjectAddress, const MutableValueAddress target, ReflectBuiltinIndex builtinIndex, const UIBindingValue& value )
             {
-                if ( value._type != ReflectBuiltinType::Bool && value._type != ReflectBuiltinType::Number )
+                if ( getTypeOps( value._type )._bScalar == false )
                     return false;
                 const float64 number  = value.toNumber();
                 float64       current = 0.0;
@@ -104,7 +140,7 @@ namespace sw
             }
             [[nodiscard]] static bool writeOther( const PropertyInfo& leaf, const MutableObjectAddress owner, MutableValueAddress, ReflectBuiltinIndex, const UIBindingValue& value )
             {
-                if ( value._type != ReflectBuiltinType::Other && value._type != ReflectBuiltinType::Text )
+                if ( getTypeOps( value._type )._bTextual == false )
                     return false;
                 const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring );
                 if ( PropertySerializer::formatPropertyText( leaf, owner, context ) == value._text )
@@ -112,25 +148,27 @@ namespace sw
                 return PropertySerializer::applyPropertyText( leaf, owner, value._text, context );
             }
 
-            /** @brief 종류(`ReflectBuiltinType`)의 수입니다. 값 변환(`toBool` · `toNumber` · `toText`)은 switch 라 새 종류가 빠지면 -Werror=switch 가 알린다. */
-            static constexpr uint32 kTypeCount = static_cast<uint32>( kEnumCount<ReflectBuiltinType> );
-
-            /** @brief 종류 표입니다. 줄은 열거자와 같은 목록(`SW_REFLECT_BUILTIN_TYPE_LIST`)에서 나온다 — 종류 `X` 의 줄은 위의 `readX` · `writeX` 이고, 없으면 컴파일이 멈춘다. */
-            static const TypeOps kTypeOps[];
-
             /** @brief 종류의 줄입니다. 범위 밖 값(깨진 메모리 · 캐스트)은 'none' 줄로 떨어진다(이름 "none", 읽기 {}, 쓰기 false). */
-            [[nodiscard]] static const TypeOps& getTypeOps( ReflectBuiltinType type )
-            {
-                const uint32 index = static_cast<uint32>( type );
-                return index < UIBindingValueInternal::kTypeCount ? kTypeOps[index] : kTypeOps[static_cast<uint32>( ReflectBuiltinType::None )];
-            }
+            [[nodiscard]] static const TypeOps& getTypeOps( ReflectBuiltinType type );
         };
 
-        constexpr UIBindingValueInternal::TypeOps UIBindingValueInternal::kTypeOps[] = {
-#define SW_UI_BINDING_TYPE_OPS( id ) { &UIBindingValueInternal::read##id, &UIBindingValueInternal::write##id },
-            SW_REFLECT_BUILTIN_TYPE_LIST( SW_UI_BINDING_TYPE_OPS )
-#undef SW_UI_BINDING_TYPE_OPS
-        };
+        using Ops = UIBindingValueInternal;
+
+        // 칸 차례는 `TypeOps` 선언 차례다: 수로 읽나, 글인가, toBool, toNumber, 같은 값, toText, 읽기, 쓰기
+        // clang-format off
+        constexpr auto kTypeOps = EnumArray<ReflectBuiltinType, UIBindingValueInternal::TypeOps>::makeKeyed( {
+            { ReflectBuiltinType::None,   { false, false, &Ops::returnFalse,  &Ops::returnZero,     &Ops::returnSame,   &Ops::returnEmptyText, &Ops::readNone,   &Ops::writeNone } },
+            { ReflectBuiltinType::Bool,   { true,  false, &Ops::boolToBool,   &Ops::boolToNumber,   &Ops::isSameBool,   &Ops::boolToText,      &Ops::readBool,   &Ops::writeBool } },
+            { ReflectBuiltinType::Number, { true,  false, &Ops::numberToBool, &Ops::numberToNumber, &Ops::isSameNumber, &Ops::numberToText,    &Ops::readNumber, &Ops::writeNumber } },
+            { ReflectBuiltinType::Text,   { false, true,  &Ops::textToBool,   &Ops::returnZero,     &Ops::isSameText,   &Ops::textToText,      &Ops::readText,   &Ops::writeText } },
+            { ReflectBuiltinType::Other,  { false, true,  &Ops::textToBool,   &Ops::returnZero,     &Ops::isSameText,   &Ops::textToText,      &Ops::readOther,  &Ops::writeOther } },
+        } );
+        // clang-format on
+
+        const UIBindingValueInternal::TypeOps& UIBindingValueInternal::getTypeOps( ReflectBuiltinType type )
+        {
+            return type < ReflectBuiltinType::Count ? kTypeOps[type] : kTypeOps[ReflectBuiltinType::None];
+        }
     } // namespace
 
     UIBindingValue UIBindingValue::makeBool( bool bValue )
@@ -160,88 +198,22 @@ namespace sw
 
     bool UIBindingValue::toBool() const
     {
-        switch ( _type )
-        {
-            case ReflectBuiltinType::Bool:
-                return _bValue;
-            case ReflectBuiltinType::Number:
-                return _number != 0.0;
-            case ReflectBuiltinType::Text:
-            case ReflectBuiltinType::Other:
-                return _text.empty() == false;
-            case ReflectBuiltinType::None:
-            case ReflectBuiltinType::Count:
-                return false;
-        }
-        return false;
+        return UIBindingValueInternal::getTypeOps( _type )._pToBool( *this );
     }
 
     float64 UIBindingValue::toNumber() const
     {
-        switch ( _type )
-        {
-            case ReflectBuiltinType::Bool:
-                return _bValue ? 1.0 : 0.0;
-            case ReflectBuiltinType::Number:
-                return _number;
-            case ReflectBuiltinType::Text:
-            case ReflectBuiltinType::Other:
-            case ReflectBuiltinType::None:
-            case ReflectBuiltinType::Count:
-                return 0.0;
-        }
-        return 0.0;
+        return UIBindingValueInternal::getTypeOps( _type )._pToNumber( *this );
     }
 
     bool UIBindingValue::isSameValue( const UIBindingValue& other ) const
     {
-        if ( _type != other._type )
-            return false;
-        switch ( _type )
-        {
-            case ReflectBuiltinType::Bool:
-                return _bValue == other._bValue;
-            case ReflectBuiltinType::Number:
-                return _bInteger == other._bInteger && Memory::compare( &_number, &other._number, sizeof( _number ) ) == 0;
-            case ReflectBuiltinType::Text:
-            case ReflectBuiltinType::Other:
-                return _text == other._text;
-            case ReflectBuiltinType::None:
-            case ReflectBuiltinType::Count:
-                return true;
-        }
-        return false;
+        return _type == other._type && UIBindingValueInternal::getTypeOps( _type )._pIsSameValue( *this, other );
     }
 
     string UIBindingValue::toText() const
     {
-        switch ( _type )
-        {
-            case ReflectBuiltinType::Bool:
-            {
-                return _bValue ? "true" : "false";
-            }
-            case ReflectBuiltinType::Number:
-            {
-                utf8 buffers[constant::buffer::kMax64];
-                if ( _bInteger )
-                    StringUtil::formatNumber( buffers, sizeof( buffers ), MathUtil::roundToInt<int64>( _number ) );
-                else
-                    StringUtil::formatNumber( buffers, sizeof( buffers ), _number );
-                return buffers;
-            }
-            case ReflectBuiltinType::Text:
-            case ReflectBuiltinType::Other:
-            {
-                return _text;
-            }
-            case ReflectBuiltinType::None:
-            case ReflectBuiltinType::Count:
-            {
-                return {};
-            }
-        }
-        return {};
+        return UIBindingValueInternal::getTypeOps( _type )._pToText( *this );
     }
 
     bool UIPropertyPath::isValid() const
@@ -282,9 +254,7 @@ namespace sw
             return false;
         if ( to == ReflectBuiltinType::Text )
             return true;
-        const bool bFromScalar = from == ReflectBuiltinType::Bool || from == ReflectBuiltinType::Number;
-        const bool bToScalar   = to == ReflectBuiltinType::Bool || to == ReflectBuiltinType::Number;
-        return bFromScalar && bToScalar;
+        return UIBindingValueInternal::getTypeOps( from )._bScalar && UIBindingValueInternal::getTypeOps( to )._bScalar;
     }
 
     expected<void> UIBindingValue::resolvePath( const TypeInfo& type, string_view path, UIPropertyPath& outPath )
