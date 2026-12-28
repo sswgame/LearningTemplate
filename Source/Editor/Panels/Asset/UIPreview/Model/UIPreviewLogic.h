@@ -41,11 +41,11 @@ namespace sw::editor
     /** @brief 캔버스 자식의 슬롯 손잡이 하나입니다(디자이너). */
     struct UIPreviewSlotHandle
     {
-        const utf8* _pName;             ///< 자동화 태그 · 위젯 id
-        float2      _anchor;            ///< 선택 상자 안의 자리(0 = 왼 · 위, 1 = 오른 · 아래)
-        float2      _minMask;           ///< 끈 거리를 `_offsetMin` 에 더하는 축(1 · 0)
-        float2      _maxMask;           ///< 끈 거리를 `_offsetMax` 에 더하는 축
-        bool        _bLockedByAutoSize; ///< 크기를 내용이 정하는 슬롯에서는 끌 수 없다
+        const utf8* _pName{ nullptr };           ///< 자동화 태그 · 위젯 id
+        float2      _anchor{};                   ///< 선택 상자 안의 자리(0 = 왼 · 위, 1 = 오른 · 아래)
+        float2      _minMask{};                  ///< 끈 거리를 `_offsetMin` 에 더하는 축(1 · 0)
+        float2      _maxMask{};                  ///< 끈 거리를 `_offsetMax` 에 더하는 축
+        bool        _bLockedByAutoSize{ false }; ///< 크기를 내용이 정하는 슬롯에서는 끌 수 없다
     };
 
     /** @brief 슬롯 손잡이들입니다. 가운데는 옮기기, 나머지는 그 변만 옮깁니다. 손잡이를 더하면 멤버 한 줄입니다(`StructRows` 로 돈다). */
