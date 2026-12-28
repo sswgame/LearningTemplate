@@ -161,7 +161,7 @@
 	<!-- ⑦ 시간 초과: 체력 비율이 높은 쪽이 라운드를 얻고, 두 라운드째라 대전도 이긴다 -->
 	<DevCommand line="fighting.health FightingGameMode 0 110"/>
 	<DevCommand line="fighting.health FightingGameMode 1 50"/>
-	<WaitUntil watch="Match.Result" is="Win" timeoutFrames="1300"/>
+	<WaitUntil watch="Match.Result" is="Win" failIs="Lose" timeoutFrames="1300"/>
 	<ExpectLog id="Fighting.Event" contains="TimeOut - fighter 0" count="1"/>
 	<Expect watch="Fighting.PlayerRounds" equals="2"/>
 	<Pass/>

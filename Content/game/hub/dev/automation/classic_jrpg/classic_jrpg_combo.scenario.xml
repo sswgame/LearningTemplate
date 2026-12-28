@@ -41,7 +41,7 @@
 	<Expect watch="JRPG.EnemiesAlive" equals="1"/>
 	<WaitUntil watch="JRPG.CommandMember" equals="0" timeoutFrames="30"/>
 	<Action name="JRPG.Combo"/>
-	<WaitUntil watch="Match.Result" is="Win" timeoutFrames="300"/>
+	<WaitUntil watch="Match.Result" is="Win" failIs="Lose" timeoutFrames="300"/>
 	<Expect watch="JRPG.ComboPoints" equals="0"/>
 	<Expect watch="JRPG.EnemiesAlive" equals="0"/>
 	<Expect watch="JRPG.BattleRound" equals="2"/>

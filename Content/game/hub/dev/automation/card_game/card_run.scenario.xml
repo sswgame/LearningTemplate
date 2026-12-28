@@ -43,7 +43,7 @@
 	<Action name="Card.Confirm"/>
 	<AdvanceSimulation frames="10"/>
 	<Action name="Card.Confirm"/>
-	<WaitUntil watch="Match.Result" is="Win" timeoutFrames="60"/>
+	<WaitUntil watch="Match.Result" is="Win" failIs="Lose" timeoutFrames="60"/>
 	<ExpectLog id="CardRun.Finished" count="1"/>
 	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="600"/>
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
@@ -88,7 +88,7 @@
 	<Action name="Card.EndTurn"/>
 	<AdvanceSimulation frames="10"/> <!-- 임프가 막는 턴(값이 바뀌지 않는다) — 연달아 누른 넘기기가 한 입력이 되지 않게 -->
 	<Action name="Card.EndTurn"/>
-	<WaitUntil watch="Match.Result" is="Lose" timeoutFrames="60"/>
+	<WaitUntil watch="Match.Result" is="Lose" failIs="Win" timeoutFrames="60"/>
 	<Expect watch="CardRun.Step" is="Finished"/>
 	<ExpectLog id="CardRun.Finished" contains="defeat on floor 0 with 0 HP" count="1"/>
 	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="600"/>

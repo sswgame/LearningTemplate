@@ -32,7 +32,7 @@
 	<ExpectLog id="Restaurant.IngredientSpoiled" count="1"/>
 	<Action name="Restaurant.Open"/>
 	<WaitUntil watch="Restaurant.Phase" is="Open" timeoutFrames="30"/>
-	<WaitUntil watch="Match.Result" is="Lose" timeoutFrames="1500"/>
+	<WaitUntil watch="Match.Result" is="Lose" failIs="Win" timeoutFrames="1500"/>
 	<ExpectLog id="Restaurant.Defeat" count="1"/>
 	<ExpectLog id="Restaurant.Victory" count="0"/>
 	<Expect watch="Restaurant.TotalProfit" equals="-170"/>

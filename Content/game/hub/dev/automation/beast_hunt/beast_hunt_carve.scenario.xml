@@ -63,7 +63,7 @@
 	<WaitUntil watch="BeastHunt.Stage" is="Slain" timeoutFrames="30"/>
 	<Expect watch="BeastHunt.Haul" equals="3"/>
 	<Expect watch="BeastHunt.Faints" equals="0"/>
-	<WaitUntil watch="Match.Result" is="Win" timeoutFrames="30"/>
+	<WaitUntil watch="Match.Result" is="Win" failIs="Lose" timeoutFrames="30"/>
 	<ExpectLog id="BeastHunt.Result" count="1"/>
 	<Pass/>
 </Scenario>

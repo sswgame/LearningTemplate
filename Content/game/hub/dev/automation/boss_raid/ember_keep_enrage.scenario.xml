@@ -29,7 +29,7 @@
 	<Expect watch="BossRaid.Enraged" equals="1"/>
 	<WaitUntil watch="BossRaid.PlayerHealth" atMost="0.99" timeoutFrames="240"/>
 	<Expect watch="BossRaid.PlayerHealth" near="0.176" tolerance="0.01"/>
-	<WaitUntil watch="Match.Result" is="Lose" timeoutFrames="400"/>
+	<WaitUntil watch="Match.Result" is="Lose" failIs="Win" timeoutFrames="400"/>
 	<Expect watch="BossRaid.Gimmicks" equals="0"/>
 	<Expect watch="BossRaid.BossHealth" atLeast="0.7"/>
 	<Pass/>

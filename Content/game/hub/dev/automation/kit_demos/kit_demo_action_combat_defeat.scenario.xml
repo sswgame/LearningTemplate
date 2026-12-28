@@ -22,7 +22,7 @@
 	<Expect watch="ActionCombat.PlayerHP" equals="82"/>
 	<Expect watch="Match.Result" is="Ongoing"/>
 	<!-- 가만히 있으면 다섯 발에 쓰러진다 -->
-	<WaitUntil watch="Match.Result" is="Lose" timeoutFrames="900"/>
+	<WaitUntil watch="Match.Result" is="Lose" failIs="Win" timeoutFrames="900"/>
 	<Expect watch="ActionCombat.PlayerHP" equals="0"/>
 	<Expect watch="ActionCombat.PlayerHits" equals="6"/>
 	<Expect watch="ActionCombat.Alive" equals="0"/> <!-- 쓰러지면 룸을 비운다 -->

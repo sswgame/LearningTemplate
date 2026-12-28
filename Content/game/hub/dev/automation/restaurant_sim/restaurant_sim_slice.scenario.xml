@@ -77,7 +77,7 @@
 	<Action name="Restaurant.Open"/>
 	<WaitUntil watch="Restaurant.Phase" is="Open" timeoutFrames="30"/>
 	<Action name="Restaurant.Reserve"/> <!-- 예약 손님 하나를 바로 들인다 -->
-	<WaitUntil watch="Match.Result" is="Win" timeoutFrames="1500"/>
+	<WaitUntil watch="Match.Result" is="Win" failIs="Lose" timeoutFrames="1500"/>
 	<ExpectLog id="Restaurant.Reserved" count="1"/>
 	<Expect watch="Restaurant.TotalProfit" atLeast="150"/>
 	<ExpectLog id="Restaurant.Victory" count="1"/>

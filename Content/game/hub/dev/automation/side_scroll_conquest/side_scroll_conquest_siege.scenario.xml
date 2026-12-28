@@ -37,6 +37,6 @@
 	<WaitUntil watch="Conquest.Territory" equals="2" timeoutFrames="600"/>
 	<ExpectLog id="Conquest.GateBroken" count="0"/>
 	<Expect watch="Conquest.WallHP" key="keep" equals="60"/>
-	<WaitUntil watch="Match.Result" is="Win" timeoutFrames="10"/>
+	<WaitUntil watch="Match.Result" is="Win" failIs="Lose" timeoutFrames="10"/>
 	<Pass/>
 </Scenario>

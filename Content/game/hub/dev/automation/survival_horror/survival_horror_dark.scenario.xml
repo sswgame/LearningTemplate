@@ -36,7 +36,7 @@
 	<ActionAxis name="Move" x="1" holdTime="1"/>
 	<WaitUntil watch="SurvivalHorror.PlayerX" near="12" tolerance="0.4" timeout="3"/>
 	<AdvanceSimulation frames="14"/> <!-- 축이 놓인 뒤에 다시 누른다(프레임 경계) -->
-	<WaitUntil watch="Match.Result" is="Lose" timeout="15"/>
+	<WaitUntil watch="Match.Result" is="Lose" failIs="Win" timeout="15"/>
 	<Expect watch="SurvivalHorror.Health" equals="100"/>
 	<ExpectLog id="SurvivalHorror.Ended" contains="lost" count="1"/>
 	<WaitUntil watch="Minigame.LastResult" is="lose" timeoutWall="60"/>

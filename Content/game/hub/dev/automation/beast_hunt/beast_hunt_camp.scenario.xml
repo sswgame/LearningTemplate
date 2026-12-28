@@ -32,7 +32,7 @@
 	<Action name="BeastHunt.Tranq"/>
 	<AdvanceSimulation frames="10"/> <!-- 누름 사이(시간이 내용) -->
 	<Action name="BeastHunt.Tranq"/>
-	<WaitUntil watch="Match.Result" is="Win" timeoutFrames="30"/>
+	<WaitUntil watch="Match.Result" is="Win" failIs="Lose" timeoutFrames="30"/>
 	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="900"/>
 	<AdvanceSimulation frames="2"/>
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>

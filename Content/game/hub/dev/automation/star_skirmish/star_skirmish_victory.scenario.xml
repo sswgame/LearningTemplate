@@ -23,7 +23,7 @@
 	<!-- 사령부 1500, 탱크 피해 30 에서 방어 1 을 뺀 29 를 2.2 초마다 → 여덟이면 15 초쯤. 일꾼을 먼저 치는 몫을 더해 60 초를 준다. -->
 	<DevCommand line="skirmish.order 50 50"/>
 	<WaitUntil watch="Skirmish.EnemyUnitCount" key="command_center" equals="0" timeoutFrames="3600"/>
-	<WaitUntil watch="Match.Result" is="Win" timeoutFrames="30"/>
+	<WaitUntil watch="Match.Result" is="Win" failIs="Lose" timeoutFrames="30"/>
 	<Expect watch="Skirmish.TriggerCount" equals="3"/>
 	<Expect watch="Skirmish.EnemyUnitCount" key="supply_depot" atLeast="1"/>
 	<Pass/>

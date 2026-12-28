@@ -87,7 +87,7 @@
 	<WaitUntil watch="Western.Bounty" target="Ranch" equals="0" timeoutFrames="30"/>
 	<Expect watch="Western.Wanted" target="Ranch" equals="0"/>
 	<Expect watch="Western.Money" target="Ranch" equals="50"/>
-	<WaitUntil watch="Match.Result" is="Win" timeoutFrames="10"/>
+	<WaitUntil watch="Match.Result" is="Win" failIs="Lose" timeoutFrames="10"/>
 	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="600"/>
 	<WaitUntil watch="Minigame.LastResult" is="win" timeoutWall="60"/>
 	<!-- 허브 시작 돈 20 + 승리 보상 40 -->
@@ -105,7 +105,7 @@
 	<Expect watch="Clock.Day" equals="2"/>
 	<Expect watch="Match.Result" is="Ongoing"/>
 	<AdvanceGameTime hours="24"/>
-	<WaitUntil watch="Match.Result" is="Lose" timeoutFrames="10"/>
+	<WaitUntil watch="Match.Result" is="Lose" failIs="Win" timeoutFrames="10"/>
 	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="600"/>
 	<WaitUntil watch="Minigame.LastResult" is="lose" timeoutWall="60"/>
 	<Pass/>

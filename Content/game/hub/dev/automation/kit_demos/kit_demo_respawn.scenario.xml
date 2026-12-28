@@ -100,7 +100,7 @@
 	<Press slot="Key.Space"/>
 	<AdvanceSimulation frames="21"/> <!-- 점프 키를 누른 채인 0.35 초(시간이 내용) -->
 	<Release slot="Key.Space"/>
-	<WaitUntil watch="Match.Result" is="Win" timeoutFrames="300"/>
+	<WaitUntil watch="Match.Result" is="Win" failIs="Lose" timeoutFrames="300"/>
 	<Release slot="Key.D"/>
 	<Expect watch="ActionPlatformer.State" is="Finished"/>
 	<Expect watch="ActionPlatformer.Lives" equals="5"/>
@@ -141,7 +141,7 @@
 	<WaitUntil watch="ActionPlatformer.Lives" equals="1" timeoutFrames="30"/>
 	<WaitUntil watch="ActionPlatformer.RespawnPhase" is="Alive" timeoutFrames="120"/>
 	<DevCommand line="actionplatformer.kill"/>
-	<WaitUntil watch="Match.Result" is="Lose" timeoutFrames="30"/>
+	<WaitUntil watch="Match.Result" is="Lose" failIs="Win" timeoutFrames="30"/>
 	<Expect watch="ActionPlatformer.Lives" equals="0"/>
 	<Expect watch="ActionPlatformer.State" is="Finished"/>
 	<ExpectLog id="ActionPlatformer.GameOver" count="1"/>

@@ -40,7 +40,7 @@
 	<DevCommand line="lanebattle.damage LaneBattleGameMode 6 2000 2" expect="Failed"/>
 	<DevCommand line="lanebattle.damage LaneBattleGameMode 4 1500 2"/>
 	<DevCommand line="lanebattle.damage LaneBattleGameMode 6 2000 2"/>
-	<WaitUntil watch="Match.Result" is="Lose" timeoutFrames="30"/>
+	<WaitUntil watch="Match.Result" is="Lose" failIs="Win" timeoutFrames="30"/>
 	<ExpectLog id="LaneBattle.Ended" count="1"/>
 	<Pass/>
 </Scenario>

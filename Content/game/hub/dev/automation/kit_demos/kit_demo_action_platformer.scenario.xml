@@ -41,7 +41,7 @@
 	<WaitUntil watch="ActionPlatformer.Checkpoint" equals="0" timeoutFrames="180"/>
 	<Expect watch="ActionPlatformer.Lives" equals="3"/>
 	<!-- 골 -->
-	<WaitUntil watch="Match.Result" is="Win" timeoutFrames="300"/>
+	<WaitUntil watch="Match.Result" is="Win" failIs="Lose" timeoutFrames="300"/>
 	<Expect watch="ActionPlatformer.State" is="Finished"/>
 	<Release slot="Key.D"/>
 	<Expect watch="ActionPlatformer.Lives" equals="3"/>

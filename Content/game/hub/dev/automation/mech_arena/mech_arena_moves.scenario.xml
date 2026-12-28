@@ -125,7 +125,7 @@
 	<Expect watch="MechArena.Ended" equals="0"/>
 	<DevCommand line="mecharena.hurt MechArenaGameMode 0 100000"/>
 	<WaitUntil watch="MechArena.Ended" equals="1" timeoutFrames="10"/>
-	<WaitUntil watch="Match.Result" is="Lose" timeoutFrames="10"/>
+	<WaitUntil watch="Match.Result" is="Lose" failIs="Win" timeoutFrames="10"/>
 	<ExpectLog id="MechArena.Destroyed" contains="pilot 1 destroyed, gauge 300 against" count="1"/>
 	<ExpectLog id="MechArena.Destroyed" contains="pilot 0 destroyed, gauge -100 against" count="1"/>
 	<ExpectLog id="MechArena.MatchEnd" contains="winning team 1" count="1"/>

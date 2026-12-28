@@ -9,6 +9,6 @@
 	<WaitUntil watch="SeaVoyage.Charted" atLeast="1" timeoutFrames="120"/>
 	<Action name="SeaVoyage.Anchor"/>
 	<WaitUntil watch="SeaVoyage.Boarding" atLeast="1" timeoutFrames="7200"/>
-	<WaitUntil watch="Match.Result" is="Win" timeoutFrames="2400"/>
+	<WaitUntil watch="Match.Result" is="Win" failIs="Lose" timeoutFrames="2400"/>
 	<Pass/>
 </Scenario>

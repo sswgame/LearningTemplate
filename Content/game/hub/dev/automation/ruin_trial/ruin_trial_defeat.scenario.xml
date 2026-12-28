@@ -66,7 +66,7 @@
 	<DevCommand line="ruintrial.hurt Director 500"/>
 	<WaitUntil watch="RuinTrial.Deaths" equals="4" timeoutFrames="30"/>
 	<WaitUntil watch="RuinTrial.Phase" is="Failed" timeoutFrames="30"/>
-	<WaitUntil watch="Match.Result" is="Lose" timeoutFrames="30"/>
+	<WaitUntil watch="Match.Result" is="Lose" failIs="Win" timeoutFrames="30"/>
 	<ExpectLog id="RuinTrial.Result" count="1"/>
 	<Pass/>
 </Scenario>

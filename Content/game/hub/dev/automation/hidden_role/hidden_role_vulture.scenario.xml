@@ -39,6 +39,6 @@
 	<Expect watch="HiddenRole.Alive" equals="4"/>
 	<DevCommand line="hiddenrole.gotobody Director"/>
 	<Action name="Role.Use"/>
-	<WaitUntil watch="Match.Result" is="Win" timeoutFrames="60"/>
+	<WaitUntil watch="Match.Result" is="Win" failIs="Lose" timeoutFrames="60"/>
 	<Pass/>
 </Scenario>

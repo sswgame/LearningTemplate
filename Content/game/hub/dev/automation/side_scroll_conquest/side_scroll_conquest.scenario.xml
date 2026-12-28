@@ -34,7 +34,7 @@
 	<WaitUntil watch="Conquest.Buildings" equals="2" timeoutFrames="10"/>
 	<ExpectLog id="Conquest.Built" count="1"/>
 	<ExpectLog id="Conquest.BuildRefused" count="0"/>
-	<WaitUntil watch="Match.Result" is="Win" timeoutFrames="7200"/>
+	<WaitUntil watch="Match.Result" is="Win" failIs="Lose" timeoutFrames="7200"/>
 	<Release slot="Key.D"/>
 	<Expect watch="Conquest.Territory" equals="3"/>
 	<ExpectLog id="Conquest.GateBroken" count="1"/>

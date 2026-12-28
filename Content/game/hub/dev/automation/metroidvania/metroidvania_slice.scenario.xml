@@ -89,7 +89,7 @@
 	<Action name="Metroidvania.Attack"/>
 	<AdvanceSimulation frames="30"/>
 	<Action name="Metroidvania.Attack"/>
-	<WaitUntil watch="Match.Result" is="Win" timeoutFrames="60"/>
+	<WaitUntil watch="Match.Result" is="Win" failIs="Lose" timeoutFrames="60"/>
 	<Expect watch="Metroidvania.Currency" equals="65"/>
 	<ExpectLog id="Metroidvania.Won" count="1"/>
 	<!-- 결과를 3 초 보인 뒤 스스로 끝나 허브(입구 씬)로 간다 -->

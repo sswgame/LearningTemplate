@@ -1,7 +1,7 @@
 /**
  * @file ActionAutomationSteps.cpp
  * @brief 자동화 시나리오의 입력 맵 액션 단계(`Action`, `ActionPress`, `ActionRelease`, `ActionAxis`)를 정의합니다. 단계는 이 .cpp 의 정적 등록자가 등록합니다(Shipping 은 Engine 을 통째로 링크한다 — `sw_link_whole_archive_internal`).
- * @details 액션 이름을 시작 프레임의 통합 입력 맵(`InputSubsystem::getInputMap`)에서 바인딩으로 풀어 그 키 · 버튼 · 스틱을 가상 입력으로 낸다.
+ * @details 액션 이름을 시작 프레임의 통합 입력 맵(`InputSubsystem::getInputMap`), 거기 없으면 UI 액션 맵(`UI.Accept` 등)에서 바인딩으로 풀어 그 키 · 버튼 · 스틱을 가상 입력으로 낸다.
  *          그래서 트리거(Hold · DoubleTap · Tap), 레이어, UI 입력 소비가 사람의 입력과 같은 길을 지난다. 키 배치를 바꿔도 시나리오는 그대로다.
  *          언리얼 Enhanced Input 의 `InjectInputForAction` 이 값을 바로 넣는 것과 달리 장치 층에서 내므로 트리거 결함까지 잡는다.
  */
@@ -16,10 +16,14 @@
 #include "Dev/Engine/Diagnostics/Automation/AutomationStepRegistry.h"
 #include "Dev/Engine/Diagnostics/Automation/IAutomationStepContext.h"
 
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Platform/Input/IInputDevice.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Platform/Input/Map/InputMap.h"
 #include "Engine/Platform/Input/Virtual/VirtualInputScript.h"
+#include "Engine/UI/Input/UIActionGlyphSource.h"
+#include "Engine/UI/Input/UIInputRouter.h"
+#include "Engine/UI/UISubsystem.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 
@@ -60,6 +64,14 @@ namespace sw
                 { return validateDurationChoice( params._frames, params._holdTime, "frames", "holdTime" ); } );
             }
 
+            /** @brief 액션을 가진 입력 맵입니다(게임 맵, 없으면 UI 맵 — 글리프와 같은 차례). 어디에도 없으면 nullptr 입니다. */
+            static const InputMap* findActionMap( const IAutomationStepContext& runner, const hashed_string& action )
+            {
+                const UISubsystem* const  pUI = engine::findSubsystem<UISubsystem>();
+                const UIActionGlyphSource maps{ runner.findInputManager(), pUI != nullptr ? pUI->getInputRouter().getUIInputMap() : nullptr };
+                return maps.findActionMap( action );
+            }
+
             /**
              * @brief 액션의 바인딩 중 @p pAccept 가 받고 @p device(비면 아무 장치)에 맞는 첫 것을 찾습니다(`InputMap::findFirstBinding`). 액션이 없거나 받을 바인딩이 없으면 그 이유입니다(값은 nullptr 이 아니다).
              * @details 바인딩은 시작 프레임의 맵에서 찾는다. 게임이 맵을 다시 읽어도 단계가 이미 낸 이벤트는 그대로다.
@@ -67,14 +79,13 @@ namespace sw
             static expected<const ActionBinding*> findBinding( IAutomationStepContext& runner, const string& name, optional<InputDeviceType> device, bool ( ActionBinding::*pAccept )() const,
                                                                const utf8* pWhat )
             {
-                const InputSubsystem* pInput = runner.findInputManager();
-                if ( pInput == nullptr )
+                if ( runner.findInputManager() == nullptr )
                     return unexpected( Error{ ErrorType::Unsupported, "there is no input manager" } );
-                const InputMap&     inputMap = pInput->getInputMap();
-                const hashed_string action( name );
-                if ( inputMap.hasAction( action ) == false )
-                    return unexpected( Error{ ErrorType::NotFound, "the input map has no such action", name } );
-                const ActionBinding* const pBinding = inputMap.findFirstBinding( action, pAccept, device );
+                const hashed_string   action( name );
+                const InputMap* const pMap = findActionMap( runner, action );
+                if ( pMap == nullptr )
+                    return unexpected( Error{ ErrorType::NotFound, "no input map has such action", name } );
+                const ActionBinding* const pBinding = pMap->findFirstBinding( action, pAccept, device );
                 if ( pBinding != nullptr )
                     return pBinding;
                 Error error{ ErrorType::NotFound, "the action has no binding of that kind", name };
@@ -139,8 +150,8 @@ namespace sw
                     return unexpected( binding.error() );
                 const ActionBinding* pBinding   = *binding;
                 const uint32         holdFrames = resolveDuration( runner, params._frames, params._holdTime, kDefaultHoldFrames );
-                // 바인딩을 찾은 맵이라 입력 관리자는 있다. `isAxis` 가 받은 종류라 넣는 함수도 있다.
-                const InputMap& inputMap = runner.findInputManager()->getInputMap();
+                // 바인딩을 찾은 뒤라 맵은 있다. `isAxis` 가 받은 종류라 넣는 함수도 있다.
+                const InputMap& inputMap = *findActionMap( runner, hashed_string( params._name ) );
                 if ( BindingTypes::find( pBinding->_type )->_pAddAxisValue( runner.getInputScript(), inputMap, *pBinding, step._frameIndex, holdFrames, float2{ params._x, params._y } ) == false )
                     return unexpected( Error{ ErrorType::Unsupported, "a key of the composite binding cannot be pressed" } );
                 return {};

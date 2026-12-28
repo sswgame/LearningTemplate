@@ -14,7 +14,7 @@
 	<AdvanceSimulation frames="5"/>
 	<Expect watch="Match.Result" is="Ongoing"/>
 	<DevCommand line="cheat.money 1"/>
-	<WaitUntil watch="Match.Result" is="Win" timeoutFrames="10"/>
+	<WaitUntil watch="Match.Result" is="Win" failIs="Lose" timeoutFrames="10"/>
 	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="600"/>
 	<WaitUntil watch="Minigame.LastResult" is="win" timeoutWall="60"/>
 	<!-- 허브 시작 돈 20 + 승리 보상 5 + 밭 디렉터의 결과 50. 끝낸 디렉터의 값만 실으면 25 다 -->
@@ -32,7 +32,7 @@
 	<Expect watch="Clock.Day" equals="1"/>
 	<Expect watch="Match.Result" is="Ongoing"/>
 	<AdvanceGameTime hours="24"/>
-	<WaitUntil watch="Match.Result" is="Lose" timeoutFrames="10"/>
+	<WaitUntil watch="Match.Result" is="Lose" failIs="Win" timeoutFrames="10"/>
 	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="600"/>
 	<WaitUntil watch="Minigame.LastResult" is="lose" timeoutWall="60"/>
 	<Pass/>

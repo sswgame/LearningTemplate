@@ -25,7 +25,7 @@
 	<!-- 지는 판: 되돌려 처음 그대로인 판을 자동 플레이에 맡긴다. 59 수(23.6 초) 만에 놓을 데가 없어 막힌다 -->
 	<Expect watch="Match.Result" is="Ongoing"/>
 	<Variable name="gv_hubAutoPlay" value="1"/>
-	<WaitUntil watch="Match.Result" is="Lose" timeoutFrames="2400"/>
+	<WaitUntil watch="Match.Result" is="Lose" failIs="Win" timeoutFrames="2400"/>
 	<Variable name="gv_hubAutoPlay" value="0"/>
 	<Expect watch="Klondike.Foundation" equals="6"/>
 	<ExpectLog id="Klondike.Stuck" count="1"/>
@@ -46,7 +46,7 @@
 	<WaitUntil watch="Klondike.Stock" equals="22" timeoutFrames="30"/>
 	<Expect watch="Klondike.Waste" equals="2"/>
 	<Variable name="gv_hubAutoPlay" value="1"/>
-	<WaitUntil watch="Match.Result" is="Win" timeoutFrames="3600"/>
+	<WaitUntil watch="Match.Result" is="Win" failIs="Lose" timeoutFrames="3600"/>
 	<Variable name="gv_hubAutoPlay" value="0"/>
 	<Expect watch="Klondike.Foundation" equals="52"/>
 	<ExpectLog id="Klondike.Finished" count="1"/>

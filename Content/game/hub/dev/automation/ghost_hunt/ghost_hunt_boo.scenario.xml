@@ -30,7 +30,7 @@
 	<WaitUntil watch="GhostHunt.Health" atMost="92" timeout="8"/>
 	<Expect watch="Match.Result" is="Ongoing"/>
 	<DevCommand line="ghosthunt.hurt Mansion 1000"/>
-	<WaitUntil watch="Match.Result" is="Lose" timeoutFrames="10"/>
+	<WaitUntil watch="Match.Result" is="Lose" failIs="Win" timeoutFrames="10"/>
 	<ExpectLog id="GhostHunt.Ended" contains="the hunter fell" count="1"/>
 	<WaitUntil watch="Minigame.LastResult" is="lose" timeoutWall="60"/>
 	<Expect watch="Minigame.LeakCount" equals="0"/>

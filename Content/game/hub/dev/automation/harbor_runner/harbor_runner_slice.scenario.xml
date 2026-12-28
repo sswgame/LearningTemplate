@@ -61,7 +61,7 @@
 	<Press slot="Key.S"/>
 	<WaitUntil watch="Object.Z" target="Runner" atMost="51" timeoutFrames="900"/>
 	<Release slot="Key.S"/>
-	<WaitUntil watch="Match.Result" is="Win" timeoutFrames="900"/>
+	<WaitUntil watch="Match.Result" is="Win" failIs="Lose" timeoutFrames="900"/>
 	<Expect watch="Quest.Status" target="harbor_errands" is="Completed"/>
 	<Expect watch="HarborRunner.Wanted" target="HarborErrands" equals="0"/>
 	<Expect watch="HarborRunner.Retries" target="HarborErrands" equals="0"/>
@@ -94,7 +94,7 @@
 	<WaitUntil watch="WalkTalk.Distance" target="Courier" atMost="1" timeoutFrames="30"/>
 	<Expect watch="Object.Z" target="Runner" near="57" tolerance="2"/> <!-- 차(z 60 쯤)가 아니라 시장에 닿은 자리다 -->
 	<!-- 또 놓치면 한도(1 번)를 넘어 퀘스트가 실패하고 판을 진다 -->
-	<WaitUntil watch="Match.Result" is="Lose" timeoutFrames="900"/>
+	<WaitUntil watch="Match.Result" is="Lose" failIs="Win" timeoutFrames="900"/>
 	<Expect watch="Quest.Status" target="harbor_errands" is="Failed"/>
 	<Expect watch="HarborRunner.Retries" target="HarborErrands" equals="1"/>
 	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="600"/>

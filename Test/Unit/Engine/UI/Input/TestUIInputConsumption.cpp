@@ -8,6 +8,7 @@
 #include "Engine/Platform/Input/Map/InputMap.h"
 #include "Engine/Platform/Input/Map/InputTriggerEvaluator.h"
 #include "Engine/Platform/Input/RawInputEvent.h"
+#include "Engine/UI/Input/UIActionGlyphSource.h"
 #include "Engine/UI/Input/UIInputConsumption.h"
 #include "Engine/UI/Input/UIInputRouter.h"
 #include "Engine/UI/WidgetTree/UIReply.h"
@@ -216,6 +217,24 @@ SW_TEST_CASE( UIInputRouterTest, PollFollowsTheLastDeviceAndIgnoresStillCursor )
 
     router.shutdown();
     input.shutdown();
+}
+
+/**
+ * @brief [UIInputRouterTest] 액션을 가진 맵은 게임 맵이 먼저이고, 게임 맵에 없는 액션은 UI 맵에서 찾는다 — 글리프 태그와 자동화 `Action` 단계가 같이 쓴다
+ * @details 변이: `findActionMap` 이 게임 맵만 보면 `UI.Accept` 가 nullptr 이라 진다.
+ */
+SW_TEST_CASE( UIInputRouterTest, ActionLookupPrefersGameMapThenUIMap )
+{
+    UIConsumptionScene scene;
+    scene._input.getInputMap().bind( "Interact", Key::E, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
+    InputMap uiMap;
+    uiMap.bind( "Interact", Key::Enter, ActionTrigger::Pressed, hashed_string( "UI" ) );
+    uiMap.bind( "UI.Accept", Key::Enter, ActionTrigger::Pressed, hashed_string( "UI" ) );
+
+    const UIActionGlyphSource maps{ &scene._input, &uiMap };
+    SW_EXPECT_TRUE( maps.findActionMap( "Interact" ) == &scene._input.getInputMap() );
+    SW_EXPECT_TRUE( maps.findActionMap( "UI.Accept" ) == &uiMap );
+    SW_EXPECT_TRUE( maps.findActionMap( "Jump" ) == nullptr );
 }
 
 SW_TEST_FILE_END()

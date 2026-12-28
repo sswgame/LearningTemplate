@@ -125,7 +125,7 @@
 	<Action name="MonsterCollector.Attack"/>
 	<WaitUntil watch="MonsterCollector.CommandSlot" equals="1" timeoutFrames="30"/>
 	<Action name="MonsterCollector.Attack"/>
-	<WaitUntil watch="Match.Result" is="Lose" timeoutFrames="30"/>
+	<WaitUntil watch="Match.Result" is="Lose" failIs="Win" timeoutFrames="30"/>
 	<ExpectLog id="MonsterCollector.Defeat" count="1"/>
 	<Pass/>
 </Scenario>

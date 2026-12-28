@@ -54,7 +54,7 @@
 	<Action name="KitDemo.Attack"/>
 	<AdvanceSimulation frames="24"/>
 	<Action name="KitDemo.Attack"/>
-	<WaitUntil watch="Match.Result" is="Win" timeoutFrames="60"/>
+	<WaitUntil watch="Match.Result" is="Win" failIs="Lose" timeoutFrames="60"/>
 	<Expect watch="ActionCombat.Alive" equals="0"/>
 	<Expect watch="ActionCombat.PlayerHP" equals="100"/>
 	<ExpectLog id="ActionCombat.Victory" count="1"/>
