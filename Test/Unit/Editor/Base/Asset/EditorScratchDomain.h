@@ -45,7 +45,7 @@ namespace sw::test
         {
             StringBuilder<constant::buffer::kMax256> idBuilder;
             idBuilder.appendFormat( "%#/%#", kDomain, relativePath );
-            return string( idBuilder.view() );
+            return idBuilder.toString();
         }
 
     private:

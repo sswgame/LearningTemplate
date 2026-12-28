@@ -127,7 +127,7 @@ namespace
     {
         fixed_string<constant::buffer::kMax32> name;
         formatstring( name, "file%#.txt", number );
-        return string{ name.view() };
+        return name.toString();
     }
 
     FileWatchPolicy makePolicy( uint32 quietMilliseconds, uint32 maxHoldMilliseconds )

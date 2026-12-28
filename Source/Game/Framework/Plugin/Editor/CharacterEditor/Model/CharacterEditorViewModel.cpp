@@ -355,7 +355,7 @@ namespace sw::editor
     void CharacterEditorViewModel::collectFilesToSave( vector<string>& outAssetIDs ) const
     {
         if ( _sockets.isUnsaved() )
-            outAssetIDs.push_back( string( _paths._socketPath.c_str() ) );
+            outAssetIDs.push_back( _paths._socketPath );
         for ( const BodyDataEditModel* pModel : _bodyDataModels )
         {
             if ( pModel->isUnsaved() && pModel->getDiskPath().empty() == false )

@@ -188,7 +188,7 @@ namespace sw
     {
         StringBuilder<constant::buffer::kMax128> text;
         text.appendFormat( "wall:%# portal:%# lamp:%#", _shownWallCount, _shownPortalCount, _shownLampCount );
-        return string( text.view() );
+        return text.toString();
     }
 
     void AdventureViewComponent::destroyViews( GameObjectManager& /*manager*/ )

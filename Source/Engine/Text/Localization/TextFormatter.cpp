@@ -102,7 +102,7 @@ namespace sw
                     return;
                 fixed_string<constant::buffer::kMax256> reason;
                 formatTruncated( reason, format, std::forward<Args>( args )... );
-                _error = string( reason.c_str() );
+                _error = reason.toString();
             }
 
             static bool isNameCharacter( utf8 character )

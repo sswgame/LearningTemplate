@@ -34,7 +34,7 @@ namespace
         {
             StringBuilder<constant::buffer::kMax128> builder;
             builder.appendFormat( "%#/%#", domain, kRelative );
-            return string( builder.view() );
+            return builder.toString();
         }
 
         static string readDisk( const string& domain )
@@ -123,7 +123,7 @@ SW_TEST_CASE( DomainRoundTripTest, OnlyTheOpenedDomainFileChanges )
         const string                            before = Internal::readDisk( other );
         StringBuilder<constant::buffer::kMax64> editedBuilder;
         editedBuilder.appendFormat( "edited-%#", domain );
-        const string edited = string( editedBuilder.view() );
+        const string edited = editedBuilder.toString();
         SW_REQUIRE_TRUE( FileUtil::writeFile( FileUtil::toDiskPath( target->str() ), edited ).has_value() );
         SW_EXPECT_EQUAL( edited, Internal::readDisk( domain ) );
         SW_EXPECT_EQUAL( before, Internal::readDisk( other ) );

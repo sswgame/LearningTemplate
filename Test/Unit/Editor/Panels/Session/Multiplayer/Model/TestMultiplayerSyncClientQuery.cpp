@@ -106,7 +106,7 @@ SW_TEST_CASE_F( MultiplayerSyncClientQueryTest, HistoryWaitsForANewAnswer )
     SW_REQUIRE_EQUAL( _processes._commands.size(), size_t{ 1 } );
     StringBuilder<constant::buffer::kMax256> textBuilder;
     textBuilder.appendFormat( "state.hashline %#", MultiplayerSyncClientQuery::kClientHistoryTicks );
-    SW_EXPECT_EQUAL( _processes._commands[0], string( textBuilder.view() ) );
+    SW_EXPECT_EQUAL( _processes._commands[0], textBuilder.toString() );
     SW_EXPECT_TRUE( _model.isWaitingForHistory( 0, 1 ) );
     SW_EXPECT_FALSE( _model.isWaitingForHistory( 1, 1 ) );
 
@@ -129,7 +129,7 @@ SW_TEST_CASE_F( MultiplayerSyncClientQueryTest, HistoryAsksForTheChosenChannel )
     SW_REQUIRE_TRUE( _model.requestClientHistory( _processes, _compare, 0, 1 ) );
     StringBuilder<constant::buffer::kMax256> textBuilder;
     textBuilder.appendFormat( "state.hashline %# destruction", MultiplayerSyncClientQuery::kClientHistoryTicks );
-    SW_EXPECT_EQUAL( _processes._commands[0], string( textBuilder.view() ) );
+    SW_EXPECT_EQUAL( _processes._commands[0], textBuilder.toString() );
 }
 
 // 끝난 프로세스에는 묻지 못한다. 대기 상태가 되지 않는다.

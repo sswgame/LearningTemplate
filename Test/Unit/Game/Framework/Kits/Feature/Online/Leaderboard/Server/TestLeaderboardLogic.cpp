@@ -1219,7 +1219,7 @@ SW_TEST_CASE( LeaderboardLogicTest, StatsPageWithACursorToTheEnd )
     {
         fixed_string<constant::buffer::kMax16> statName;
         formatstring( statName, "s%#", 1000 + index );
-        SW_EXPECT_EQUAL( string( statName.view() ), allList[static_cast<size_t>( index )]._name );
+        SW_EXPECT_EQUAL( statName.toString(), allList[static_cast<size_t>( index )]._name );
         SW_EXPECT_EQUAL( int64( index ), allList[static_cast<size_t>( index )]._value );
     }
 

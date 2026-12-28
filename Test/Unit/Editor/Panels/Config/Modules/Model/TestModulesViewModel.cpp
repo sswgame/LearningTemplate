@@ -44,7 +44,7 @@ namespace
             table.appendFormat( "module\tGame_Base\tKit\t1.0.0\t1\t-\t\t\t\t\n" );
             table.appendFormat( "module\tGame_Child\tKit\t1.0.0\t1\t-\tGame_Base\t%#\t%#\t\n", pChildReason, pChildReason );
             table.appendFormat( "module\tGame_Off\tKit\t1.0.0\t0\t-\t\t%#\t%#\t\n", pOffReason, pOffReason );
-            return string( table.view() );
+            return table.toString();
         }
 
         void preview( const string& moduleName, bool bEnabled )

@@ -79,7 +79,7 @@ namespace
         {
             StringBuilder<constant::buffer::kMax64> eventBuilder;
             eventBuilder.appendFormat( "%#:%#", phase, _pName );
-            _recorder._events.push_back( string( eventBuilder.view() ) );
+            _recorder._events.push_back( eventBuilder.toString() );
         }
 
     private:

@@ -176,7 +176,7 @@ SW_TEST_CASE( LoopbackPKCELoginClientTest, OpensTheAuthorizationURL )
     SW_EXPECT_EQUAL( string( "desktop-client" ), PKCETestUtil::find( queries, "client_id" ) );
     StringBuilder<constant::buffer::kMax64> redirectURI;
     redirectURI.appendFormat( "http://127.0.0.1:%#/callback", static_cast<int32>( PKCETestUtil::getRedirectPort( rig._login ) ) );
-    SW_EXPECT_EQUAL( string( redirectURI.view() ), PKCETestUtil::find( queries, "redirect_uri" ) );
+    SW_EXPECT_EQUAL( redirectURI.toString(), PKCETestUtil::find( queries, "redirect_uri" ) );
     SW_EXPECT_EQUAL( string( "openid profile" ), PKCETestUtil::find( queries, "scope" ) );
     SW_EXPECT_EQUAL( string( "S256" ), PKCETestUtil::find( queries, "code_challenge_method" ) );
     SW_EXPECT_FALSE( PKCETestUtil::find( queries, "state" ).empty() );
@@ -234,7 +234,7 @@ SW_TEST_CASE( LoopbackPKCELoginClientTest, ExchangesTheCodeWithTheVerifier )
     const string                             ticket( reinterpret_cast<const utf8*>( results[0]._ticket.data() ), results[0]._ticket.size() );
     StringBuilder<constant::buffer::kMax256> expectedTicket;
     expectedTicket.appendFormat( "ID-TOKEN|%#", PKCETestUtil::kServerNonceText );
-    SW_EXPECT_EQUAL( string( expectedTicket.view() ), ticket );
+    SW_EXPECT_EQUAL( expectedTicket.toString(), ticket );
 }
 
 /** @brief [LoopbackPKCELoginClientTest] 서버 nonce 는 서버가 낸 모양(소문자 16진 32 자)만 만들어진다 — 클라이언트가 지은 글 · 대문자 · 길이가 다른 글은 실을 수 없다 */

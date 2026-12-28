@@ -47,7 +47,7 @@ namespace
             {
                 StringBuilder<constant::buffer::kMax64> name;
                 name.appendFormat( "%#%#", pPrefix, index );
-                names.push_back( string{ name.view() } );
+                names.push_back( name.toString() );
             }
             return names;
         }

@@ -49,7 +49,7 @@ namespace sw::test
                 return {};
             StringBuilder<constant::buffer::kMax8192> compact;
             compact.appendFormat( "%#.%#", signingInput.view(), Base64Util::encode( signature.data(), signature.size(), Base64Alphabet::URLSafe ) );
-            return string( compact.view() );
+            return compact.toString();
         }
 
         /** @brief PEM 의 머리 · 꼬리 줄을 뗀 본문(표준 Base64 글)입니다. JWS 의 `x5c` 원소가 이 모양이다. */

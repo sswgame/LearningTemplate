@@ -370,7 +370,7 @@ SW_TEST_CASE( LoginLogicTest, SeedAccountsAreNotLimited )
         const uint64                            tag = static_cast<uint64>( index ) + 1;
         StringBuilder<constant::buffer::kMax32> loginName;
         loginName.appendFormat( "seed%#", index );
-        rig._service.seedAccount( LoginCredential{ string( loginName.view() ), "password123" }, kNow, tag );
+        rig._service.seedAccount( LoginCredential{ loginName.toString(), "password123" }, kNow, tag );
         SW_EXPECT_TRUE( rig.take( tag )._result == LoginResult::Ok );
     }
 }
@@ -879,7 +879,7 @@ SW_TEST_CASE( LoginLogicTest, GuestLinksCannotFillTheHashQueueForOthers )
     {
         StringBuilder<constant::buffer::kMax32> loginName;
         loginName.appendFormat( "linkname%#", index );
-        rig._service.linkCredential( guestTokens[static_cast<size_t>( index )], LoginCredential{ string( loginName.view() ), "password123" }, kAttackerKey,
+        rig._service.linkCredential( guestTokens[static_cast<size_t>( index )], LoginCredential{ loginName.toString(), "password123" }, kAttackerKey,
                                      kNow, 300 + static_cast<uint64>( index ) );
     }
     constexpr uint64 kVictimTag = 400;

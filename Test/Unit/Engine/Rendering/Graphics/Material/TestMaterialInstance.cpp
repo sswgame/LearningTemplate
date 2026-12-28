@@ -493,7 +493,7 @@ namespace
 </MaterialDef>
 )",
                                pColor, pKeyword );
-            return string( text.view() );
+            return text.toString();
         }
     };
 } // namespace

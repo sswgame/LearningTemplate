@@ -27,16 +27,16 @@ SW_TEST_CASE( ShaderBinaryLocationTest, BinFolderSitsUnderTheFirstShadersCompone
     const string                             rhi = string( ShaderCooker::getSubfolderForFormat( RHIBackend::DirectX12 ) );
     StringBuilder<constant::buffer::kMax128> expected;
     expected.appendFormat( "engine/shaders/bin/%#", rhi );
-    SW_EXPECT_EQUAL( makeDX12BinFolder( "engine/shaders/surface/forward_lit.hlsl" ), string( expected.view() ) );
+    SW_EXPECT_EQUAL( makeDX12BinFolder( "engine/shaders/surface/forward_lit.hlsl" ), expected.toString() );
     expected.clear();
     expected.appendFormat( "engine/shaders/bin/%#", rhi );
-    SW_EXPECT_EQUAL( makeDX12BinFolder( "engine/shaders/sub/x.hlsl" ), string( expected.view() ) );
+    SW_EXPECT_EQUAL( makeDX12BinFolder( "engine/shaders/sub/x.hlsl" ), expected.toString() );
     expected.clear();
     expected.appendFormat( "game/shaders/bin/%#", rhi );
-    SW_EXPECT_EQUAL( makeDX12BinFolder( "game/shaders/hub/x.hlsl" ), string( expected.view() ) );
+    SW_EXPECT_EQUAL( makeDX12BinFolder( "game/shaders/hub/x.hlsl" ), expected.toString() );
     expected.clear();
     expected.appendFormat( "mounted/myshaders/shaders/bin/%#", rhi );
-    SW_EXPECT_EQUAL( makeDX12BinFolder( "mounted/myshaders/shaders/x.hlsl" ), string( expected.view() ) ); // `myshaders` 는 shaders 칸이 아니다
+    SW_EXPECT_EQUAL( makeDX12BinFolder( "mounted/myshaders/shaders/x.hlsl" ), expected.toString() ); // `myshaders` 는 shaders 칸이 아니다
 }
 
 SW_TEST_CASE( ShaderBinaryLocationTest, IDWithoutADomainShadersFolderHasNoLocation )

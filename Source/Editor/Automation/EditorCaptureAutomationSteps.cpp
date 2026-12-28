@@ -160,7 +160,7 @@ namespace sw::editor
             {
                 StringBuilder<constant::buffer::kMax256> text;
                 text.appendFormat( "CaptureEditorUI %# %#", attributeName, limit );
-                return string( text.view() );
+                return text.toString();
             }
 
             /** @brief @p value 가 상한 @p limit 을 넘으면 실패를 남깁니다. 적지 않은 상한(`kEditorCaptureNoLimit`)은 보지 않습니다. */

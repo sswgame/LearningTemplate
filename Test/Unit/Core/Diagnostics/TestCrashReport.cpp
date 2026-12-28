@@ -160,7 +160,7 @@ SW_TEST_CASE_F( CrashReportTest, ContextStoreOverwritesAKey )
     store.forEach( [&value]( const CrashContextTable::Entry& entry )
     {
         SW_EXPECT_TRUE( StringUtil::equals( entry._pKey, "RHI" ) );
-        value = string( entry._value.view() );
+        value = entry._value.toString();
     } );
     SW_EXPECT_EQUAL( string( "DX11" ), value );
 }

@@ -35,7 +35,7 @@ SW_TEST_CASE( ContentScenesTest, EngineAndActiveGameScenesLoad )
             StringBuilder<constant::buffer::kMax512> failure;
             if ( bLoaded == false )
                 failure.appendFormat( "%#: could not be loaded (see the log)", path.str() );
-            SW_EXPECT_EQUAL( string(), string( failure.view() ) );
+            SW_EXPECT_EQUAL( string(), failure.toString() );
             ++sceneCount;
         }
     }

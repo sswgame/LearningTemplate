@@ -138,7 +138,7 @@ SW_TEST_CASE( TradeStateMachineTest, OfferRulesRejectBadLegs )
     {
         StringBuilder<constant::buffer::kMax64> assetID;
         assetID.appendFormat( "item.gem%#", index );
-        tooManyList.push_back( makeLeg( string( assetID.view() ), 1 ) );
+        tooManyList.push_back( makeLeg( assetID.toString(), 1 ) );
     }
     SW_EXPECT_TRUE( TradeStateMachine::validateOffer( tooManyList, getPolicy() ) == TradeResult::TooManyLegs );
     SW_EXPECT_TRUE( TradeStateMachine::validateOffer( { makeLeg( "cur.gold", 0 ) }, getPolicy() ).hasError( OnlineError::kInvalidRequest ) );

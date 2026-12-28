@@ -36,7 +36,7 @@ namespace
             builder.appendFormat( "<node id=\"%#\" name=\"M%#\"><GameObject _schemaVersion=\"0\" _name=\"M%#\" _bActive=\"true\"><_components><MeshComponent _localPosition=\"%#\" _localRotation=\"0,0,0\" "
                                   "_localScale=\"1,1,1\" _attachOwner=\"None\" _attachComponent=\"None\" _meshID=\"%#\" _bStatic=\"true\" _bVisible=\"true\" /></_components></GameObject></node>",
                                   pID, pID, pID, pPosition, pMesh );
-            return string( builder.view() );
+            return builder.toString();
         }
 
         /** @brief 도형 @p pMesh 하나가 합친 메시에 더하는 인덱스 수입니다(가장 낮은 LOD). */

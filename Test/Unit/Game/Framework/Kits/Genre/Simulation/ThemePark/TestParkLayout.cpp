@@ -38,7 +38,7 @@ namespace
                                "<Coaster layout=\"family\" x=\"90\" z=\"0\" heading=\"0\" color=\"0.3,0.75,0.4,1\" capacity=\"16\" loadTime=\"15\" cost=\"4000\"/>"
                                "</ParkLayout>",
                                pEntryFee, kParkRules );
-            return string( text.view() );
+            return text.toString();
         }
     };
     using Util = ParkLayoutTestUtil;

@@ -336,7 +336,7 @@ SW_TEST_CASE( ModSessionTest, RejectsUntrustedFolders )
     {
         StringBuilder<constant::buffer::kMax256> textBuilder;
         textBuilder.appendFormat( "mods/crowd/data/%#.txt", index );
-        manyList.emplace_back( string( textBuilder.view() ), "x" );
+        manyList.emplace_back( textBuilder.toString(), "x" );
     }
     SW_REQUIRE_TRUE( writePack( "crowd", manyList ) );
     SW_EXPECT_LOG( "ModSession.TooManyEntries" );

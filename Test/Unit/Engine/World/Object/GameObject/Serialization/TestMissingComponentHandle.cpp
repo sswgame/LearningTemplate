@@ -68,7 +68,7 @@ SW_TEST_CASE( ObjectStateSerializerTest, HandleToMissingComponentSurvivesSaveRou
     const string                             saved = *savedState;
     StringBuilder<constant::buffer::kMax128> keyBuilder;
     keyBuilder.appendFormat( "0:%#", ComponentStableKey::makeKey( pObject->getComponent<HandleTargetTestComponent>() ) );
-    const string key = string( keyBuilder.view() );
+    const string key = keyBuilder.toString();
     SW_REQUIRE_TRUE( saved.find( key ) != string::npos );
 
     // 대상 타입을 모르는 것으로 만든다(모듈이 안 뜬 것과 같다) — 원소 태그 이름만 바꾸고 핸들 글은 그대로 둔다.

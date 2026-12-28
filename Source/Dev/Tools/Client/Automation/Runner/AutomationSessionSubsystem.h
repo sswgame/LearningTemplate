@@ -71,6 +71,15 @@ namespace sw
         /** @brief 지금 시나리오가 그린 프레임을 화면에 내보낼지 정합니다 — 무인 실행은 시나리오가 `present="true"` 일 때만 내보낸다. 렌더 스레드가 없으면(헤드리스) 할 일이 없다. */
         void applyPresentPolicy();
         /**
+         * @brief 이번 단계의 프레임을 화면에 내보내지 않아도 되면 true 입니다(`applyPresentPolicy` 의 판정).
+         * @details 무인 실행이고 시나리오가 표시 경로를 보지 않으며(`present="true"` 아님) 프레임 캡처 도구가 붙지 않았을 때다. RenderDoc 은 Present 사이를
+         *          한 프레임으로 캡처해, 붙었는데 내보내지 않으면 `renderdoc.capture` 가 영영 뜨지 않는다.
+         */
+        static bool isPresentSkippable( bool bUnattended, bool bPresents, bool bFrameCaptureAttached )
+        {
+            return bUnattended && bPresents == false && bFrameCaptureAttached == false;
+        }
+        /**
          * @brief 플레이를 시나리오로 녹화합니다(`-scenario-record=<Automation/...scenario.xml>`). 활성 씬이 플레이를 시작한 첫 프레임부터 입력을 적고,
          *        시나리오가 끝나거나 창이 닫힐 때 파일을 씁니다.
          * @param watchList `-scenario-record-watches=` 값 — 쉼표로 가른 검사점(`감시 값`, `감시 값@대상`, `감시 값@대상@키`). 끝 프레임의 값이 `<Expect>` 로 실려 녹화가 스스로를 검증한다.

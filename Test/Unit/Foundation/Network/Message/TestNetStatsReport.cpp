@@ -111,7 +111,7 @@ SW_TEST_CASE( NetStatsReportTest, OverlongLineIsCappedAndMarkedTruncated )
     {
         StringBuilder<constant::buffer::kMax512> nameBuilder;
         nameBuilder.appendFormat( "%#%#", longName, index );
-        report._replicaEntries.push_back( NetStatsReplicaEntry{ string( nameBuilder.view() ), 1, 1 } );
+        report._replicaEntries.push_back( NetStatsReplicaEntry{ nameBuilder.toString(), 1, 1 } );
     }
     const string line = report.makeLine();
     SW_EXPECT_TRUE( line.size() <= DebugReplyLine::kMaxBytes );

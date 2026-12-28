@@ -57,7 +57,7 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax512> builder;
                 builder.appendFormat( "%#  %#", head, tail );
-                return string( builder.view() );
+                return builder.toString();
             }
 
             /** @brief 증거 줄 아래에 들여 쓴 줄의 글입니다(@p pLabelKey 는 현지화 키). 들여쓰기는 표의 글이 정한다. */
@@ -343,11 +343,11 @@ namespace sw
         set( "Shout", CaseViewComponentInternal::resolve( runner.getShoutText() ) );
         StringBuilder<constant::buffer::kMax64> builder;
         builder.appendFormat( "%#", runner.getTrust() );
-        set( "Trust", string( builder.view() ) );
+        set( "Trust", builder.toString() );
         builder.clear();
         if ( runner.countLocks() > 0 )
             builder.appendFormat( "%#", runner.countLocks() );
-        set( "Locks", string( builder.view() ) );
+        set( "Locks", builder.toString() );
     }
 
     void CaseViewComponent::updateStage( GameObjectManager& manager, const DialogueRunnerComponent& runner )

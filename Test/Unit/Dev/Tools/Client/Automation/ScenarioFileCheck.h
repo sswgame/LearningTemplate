@@ -50,7 +50,7 @@ namespace sw::test
                 return string();
             StringBuilder<constant::buffer::kMax256> text;
             text.appendFormat( "%#: %#", prefix, error );
-            return string( text.view() );
+            return text.toString();
         }
 
         /** @brief `ScenarioFileCheck::makeFailureText` 의 결과 형식 판입니다. */

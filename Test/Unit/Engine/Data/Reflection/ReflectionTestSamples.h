@@ -193,7 +193,7 @@ namespace sw
         {
             StringBuilder<constant::buffer::kMax64> text;
             text.appendFormat( "%#:%#", prefix, _hp );
-            return string( text.view() );
+            return text.toString();
         }
 
         /** @brief 이벤트에 묶이는 받는 쪽입니다. */
@@ -206,7 +206,7 @@ namespace sw
         {
             StringBuilder<constant::buffer::kMax64> text;
             text.appendFormat( "hi:%#", name );
-            return string( text.view() );
+            return text.toString();
         }
 
         /** @brief 회복 끝을 받습니다. 반사 인자로 만들 수 없어 기본값이 있으면 반사 호출에서 빠진다. */

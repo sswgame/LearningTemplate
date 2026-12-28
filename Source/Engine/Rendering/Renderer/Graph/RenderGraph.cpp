@@ -1528,7 +1528,7 @@ namespace sw
                 out.append( "]\n" );
             }
         }
-        return string( out.c_str() );
+        return out.toString();
     }
 
     void RenderGraph::appendPassBarriers( RenderGraphExecutionContext& context, const vector<RenderGraphResourceAccess>& accesses )

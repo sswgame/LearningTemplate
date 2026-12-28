@@ -93,7 +93,7 @@ SW_TEST_CASE( EditorIconNames, BrokenTablesAreNotRead )
     {
         StringBuilder<constant::buffer::kMax512> tableText;
         tableText.appendFormat( "<EditorIconGlyphTable><_icons>%#%#</_icons></EditorIconGlyphTable>", firstRow, secondRow );
-        return string( tableText.view() );
+        return tableText.toString();
     };
     const string missingRow = R"(<EditorIconGlyph _name="Missing" _codepoint="U+E060" />)";
 

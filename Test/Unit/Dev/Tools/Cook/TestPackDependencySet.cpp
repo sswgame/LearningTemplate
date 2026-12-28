@@ -120,13 +120,13 @@ namespace
             inoutFiles._gameDomains.push_back( "game/x" );
             StringBuilder<constant::buffer::kMax512> text;
             text.appendFormat( "<GameSettings startMap=\"game/x/maps/a.scene.xml\">%#</GameSettings>", requiredData );
-            addText( inoutFiles, inoutSource, "game/x/data/gamesettings.xml", string( text.view() ) );
+            addText( inoutFiles, inoutSource, "game/x/data/gamesettings.xml", text.toString() );
             StringBuilder<constant::buffer::kMax512> gameManifest;
             gameManifest.appendFormat( R"(<ContentPack><Depends pack="common"/><Data type="gamesettings" asset="%#"/></ContentPack>)", kSettingsGUID );
-            addText( inoutFiles, inoutSource, "game/x/x.pack.xml", string( gameManifest.view() ) );
+            addText( inoutFiles, inoutSource, "game/x/x.pack.xml", gameManifest.toString() );
             StringBuilder<constant::buffer::kMax512> commonManifest;
             commonManifest.appendFormat( R"(<ContentPack><Data type="items" asset="%#"/><Data type="appearance" folder="definitions/appearance"/></ContentPack>)", kItemsGUID );
-            addText( inoutFiles, inoutSource, "common/common.pack.xml", string( commonManifest.view() ) );
+            addText( inoutFiles, inoutSource, "common/common.pack.xml", commonManifest.toString() );
             inoutSource._guidMap.try_emplace( kSettingsGUID, "game/x/data/gamesettings.xml" );
             inoutSource._guidMap.try_emplace( kItemsGUID, "common/definitions/catalogs/common.items.xml" );
         }
@@ -140,7 +140,7 @@ namespace
             addText( inoutFiles, inoutSource, "game/y/data/gamesettings.xml", "<GameSettings startMap=\"game/y/maps/b.scene.xml\" />" );
             StringBuilder<constant::buffer::kMax512> manifest;
             manifest.appendFormat( R"(<ContentPack><Data type="gamesettings" asset="%#"/></ContentPack>)", kOtherSettingsGUID );
-            addText( inoutFiles, inoutSource, "game/y/y.pack.xml", string( manifest.view() ) );
+            addText( inoutFiles, inoutSource, "game/y/y.pack.xml", manifest.toString() );
             inoutSource._guidMap.try_emplace( kOtherSettingsGUID, "game/y/data/gamesettings.xml" );
         }
     };

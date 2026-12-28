@@ -76,7 +76,7 @@ namespace
             {
                 text.appendFormat( "%#%#", text.size() == 0 ? "" : ",", manifests[index]._id );
             }
-            return string( text.view() );
+            return text.toString();
         }
 
         static bool parseOverride( string_view path )

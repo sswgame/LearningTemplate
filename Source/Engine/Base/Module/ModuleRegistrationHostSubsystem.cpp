@@ -87,7 +87,7 @@ namespace sw
             return string{};
         StringBuilder<constant::buffer::kMax32> text;
         text.appendFormat( "%#", Fmt( *buildID, Format().hex().width( kBuildIDHexDigits ).zeroPad() ) );
-        return string{ text.c_str() };
+        return text.toString();
     }
 
     Subscription ModuleRegistrationHostSubsystem::subscribeModulePhase( ModulePhase phase, const ModulePhaseDelegate& delegate )

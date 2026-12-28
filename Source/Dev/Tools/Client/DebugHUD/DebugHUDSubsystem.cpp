@@ -149,7 +149,7 @@ namespace sw
             {
                 fixed_string<constant::buffer::kMax32> text;
                 formatstring( text, "%.2f", value );
-                return string( text.c_str() );
+                return text.toString();
             }
 
             /** @brief 사용자가 켜고 끄는 섹션과 그 상태를 `fps on, memory off` 꼴로 늘어놓습니다. */

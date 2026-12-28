@@ -40,7 +40,7 @@ namespace
             StringBuilder<constant::buffer::kMax1024> builder;
             builder.appendFormat( "<node id=\"%#\" name=\"%#\"><GameObject _schemaVersion=\"0\" _name=\"%#\" _bActive=\"%#\"><_components>%#</_components></GameObject></node>",
                                   pID, pName, pName, pActive, components );
-            return string( builder.view() );
+            return builder.toString();
         }
 
         /** @brief 바탕(문 · 보는 자 · `Home` · 해) → 별관(배속 0.5, 제 해, 더 깊은 문) → 깊은 곳(별관의 `Exit` 로 돌아가는 문). */

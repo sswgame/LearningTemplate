@@ -524,7 +524,7 @@ SW_TEST_CASE( AssetDigestComparerTest, LinesPerPeerAreBounded )
     {
         StringBuilder<constant::buffer::kMax64> floodID;
         floodID.appendFormat( "testproject/flood/%#", index );
-        SW_REQUIRE_TRUE( comparer.addPeerLine( 1, AssetDigestEntry{ string( floodID.view() ), 1u }, MonotonicNanoseconds{ 0 } ) );
+        SW_REQUIRE_TRUE( comparer.addPeerLine( 1, AssetDigestEntry{ floodID.toString(), 1u }, MonotonicNanoseconds{ 0 } ) );
     }
     SW_EXPECT_TRUE( comparer.addPeerLine( 1, AssetDigestEntry{ "testproject/flood/0", 2u }, MonotonicNanoseconds{ 0 } ) );
     SW_EXPECT_FALSE( comparer.addPeerLine( 1, AssetDigestEntry{ "testproject/flood/over", 1u }, MonotonicNanoseconds{ 0 } ) );

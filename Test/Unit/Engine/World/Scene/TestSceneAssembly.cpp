@@ -44,7 +44,7 @@ namespace
             builder.appendFormat( "<node id=\"%#\" name=\"%#\" %#>%#", pID, pName, pExtraAttributes, pExtraChildren );
             builder.appendFormat( "<GameObject _schemaVersion=\"0\" _name=\"%#\" _bActive=\"true\"><_components><SceneComponent _localID=\"1\" _localPosition=\"%#\" %# /></_components></GameObject></node>", pName,
                                   pPosition, pAttach );
-            return string( builder.view() );
+            return builder.toString();
         }
 
         /** @brief 씬 오브젝트 글 @p gameObjects 를 차례로 담은 씬입니다. */
@@ -108,7 +108,7 @@ namespace
         {
             StringBuilder<constant::buffer::kMax512> builder;
             builder.appendFormat( "scene=\"%#\"", test::ScopedScratchDomain::makeID( pFile ).str() );
-            return string( builder.view() );
+            return builder.toString();
         }
 
         static const SceneDocument::GameObjectNode* findNode( const SceneDocument& doc, string_view name )
@@ -237,7 +237,7 @@ SW_TEST_CASE( SceneAssemblyTest, BaseSceneMergesAndSavesAsDelta )
     StringBuilder<constant::buffer::kMax2048> childScene;
     childScene.appendFormat( "<Scene _base=\"%#\" name=\"Child\"><gameObjects><node id=\"2\" _op=\"Remove\" />%#%#</gameObjects></Scene>", test::ScopedScratchDomain::makeID( "base.scene.xml" ).str(),
                              Util::makeGameObject( "3", "Move", "9,0,0" ), Util::makeGameObject( "4", "New", "4,0,0" ) );
-    Util::write( domain, "child.scene.xml", string( childScene.view() ) );
+    Util::write( domain, "child.scene.xml", childScene.toString() );
 
     SceneDocument doc{};
     SW_REQUIRE_TRUE( doc.load( test::ScopedScratchDomain::makeID( "child.scene.xml" ), SerializeFormat::XML ) );
@@ -282,7 +282,7 @@ SW_TEST_CASE( SceneAssemblyTest, BaseGameObjectTakesOverridesOnly )
     StringBuilder<constant::buffer::kMax1024> childScene;
     childScene.appendFormat( "<Scene _base=\"%#\" name=\"Child\"><gameObjects><node id=\"3\" name=\"Move\"><PrefabOverrides><Override key=\"#0000000000000001\"><SceneComponent _localPosition=\"9,0,0\" /></Override></PrefabOverrides></node></gameObjects></Scene>",
                              test::ScopedScratchDomain::makeID( "base.scene.xml" ).str() );
-    Util::write( domain, "child.scene.xml", string( childScene.view() ) );
+    Util::write( domain, "child.scene.xml", childScene.toString() );
 
     SceneDocument doc{};
     SW_REQUIRE_TRUE( doc.load( test::ScopedScratchDomain::makeID( "child.scene.xml" ), SerializeFormat::XML ) );
@@ -974,7 +974,7 @@ SW_TEST_CASE( SceneAssemblyTest, StateHeldOriginalsSurviveGameSaveRestore )
         StringBuilder<constant::buffer::kMax1024> builder;
         builder.appendFormat( "<node id=\"%#\" name=\"%#\"%#><GameObject _schemaVersion=\"0\" _name=\"%#\" _bActive=\"true\" _retiredField=\"1\">", pID, pName, pLayers, pName );
         builder.append( "<_components><SceneComponent _localID=\"1\" _localPosition=\"3,0,0\" /></_components></GameObject></node>" );
-        return string( builder.view() );
+        return builder.toString();
     };
     Util::write( domain, "heldsave.scene.xml",
                  Util::makeScene( "HeldSave", { makeBroken( "1", "BrokenAlways", "" ), makeBroken( "2", "BrokenLayer", " layers=\"Winter\"" ) },

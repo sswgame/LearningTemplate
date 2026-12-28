@@ -33,7 +33,7 @@ SW_TEST_CASE( RichTextActionTagTest, ActionTagUsesCurrentInputGlyph )
     SW_EXPECT_TRUE( text.find( "[ E ]" ) == sw::string::npos );
     sw::StringBuilder<sw::constant::buffer::kMax128> expected;
     expected.appendFormat( "%# [b]open[/b] [[x]", sw::InputGlyphResolver::findActionGlyph( inputMap, "Interact", style ) );
-    SW_EXPECT_EQUAL( sw::string( expected.view() ), text );
+    SW_EXPECT_EQUAL( expected.toString(), text );
 
     SW_EXPECT_EQUAL( 0u, sw::RichTextParser::expandActionTags( "no tags [[action=Interact]", resolver, text ) );
     SW_EXPECT_EQUAL( sw::string( "no tags [[action=Interact]" ), text );

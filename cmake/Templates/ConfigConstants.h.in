@@ -16,6 +16,8 @@ namespace sw::config
     inline constexpr const utf8* kDirEditorState  = "@SW_DIR_EDITOR_STATE@";  ///< 에디터 상태 폴더 이름(`ProcessRoots::_state` 아래)
     inline constexpr const utf8* kDirStateEditor = "@SW_DIR_STATE_EDITOR@"; ///< 사용자에게 보이는 글에 쓰는 상대 경로(`build/State/Editor`)
     inline constexpr const utf8* kDirConfigEnv    = "@SW_DIR_CONFIG_ENV@";
+    /** @brief `setup --install` 이 RenderDoc 을 받는 폴더(프로젝트 루트 기준 — `SearchPaths.defaults.json` 의 `renderdoc_tools_subdir`)입니다. */
+    inline constexpr const utf8* kDirToolsRenderDoc = "@SW_DIR_TOOLS_RENDERDOC@";
 
     // -------------------------------------------------------------------------
     // 2) 설정 및 리플렉션 도구 파일 경로

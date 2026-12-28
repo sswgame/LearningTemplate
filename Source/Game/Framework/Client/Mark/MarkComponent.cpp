@@ -361,7 +361,7 @@ namespace sw
         {
             builder.appendFormat( "%#%#", builder.view().empty() ? "" : ",", getEnumName( mark._type ) );
         }
-        return builder.view().empty() ? string( "-" ) : string( builder.view() );
+        return builder.view().empty() ? string( "-" ) : builder.toString();
     }
 
     void MarkComponent::syncMarkers()

@@ -1608,7 +1608,7 @@ SW_TEST_CASE( ReflectionTypeInfoTest, EveryBitFieldLiesBetweenItsNeighbours )
                 {
                     sw::StringBuilder<sw::constant::buffer::kMax256> violation;
                     violation.appendFormat( "%# is not after %# @%#", where.view(), properties[previous]._name.c_str(), static_cast<uint64>( properties[previous].getOffset() ) );
-                    violations.push_back( sw::string( violation.view() ) );
+                    violations.push_back( violation.toString() );
                 }
                 break;
             }
@@ -1620,7 +1620,7 @@ SW_TEST_CASE( ReflectionTypeInfoTest, EveryBitFieldLiesBetweenItsNeighbours )
                 {
                     sw::StringBuilder<sw::constant::buffer::kMax256> violation;
                     violation.appendFormat( "%# is not before %# @%#", where.view(), properties[next]._name.c_str(), static_cast<uint64>( properties[next].getOffset() ) );
-                    violations.push_back( sw::string( violation.view() ) );
+                    violations.push_back( violation.toString() );
                 }
                 break;
             }

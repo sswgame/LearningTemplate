@@ -40,7 +40,7 @@ namespace
             text.appendFormat( "<FlatRide id=\"%#\" name=\"%#\" excitement=\"2\" intensity=\"1\" nausea=\"1\" cycleTime=\"40\" capacity=\"16\" price=\"3\" runningCost=\"3\" cost=\"%#\" "
                                "x=\"%#\" z=\"0\" entranceX=\"%#\" entranceZ=\"%#\" shape=\"Cylinder\" sizeX=\"6\" sizeY=\"2\" sizeZ=\"6\" color=\"1,1,1,1\"/>",
                                pID, pName, pCost, pX, pX, pEntranceZ );
-            return string( text.view() );
+            return text.toString();
         }
 
         static string makeLayout( std::initializer_list<string_view> bodies )
@@ -52,7 +52,7 @@ namespace
                 text.append( body );
             }
             text.append( "</ParkLayout>" );
-            return string( text.view() );
+            return text.toString();
         }
 
         /** @brief 평지 둘(서로 먼 자리, 입구는 영역 밖)과 코스터 하나입니다. */

@@ -53,7 +53,7 @@ namespace
         argument.appendFormat( "%#|%#", static_cast<int32>( type ), folder );
         if ( deadlineSeconds > 0 )
             argument.appendFormat( "|%#", deadlineSeconds );
-        return string( argument.view() );
+        return argument.toString();
     }
 
     /** @brief 자식이 죽은 뒤 보고 폴더에 스택 파일(과 Windows 는 비지 않은 미니덤프)이 있어야 합니다. */

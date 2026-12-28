@@ -529,7 +529,7 @@ namespace sw
                     static_assert( std::is_same_v<T, float4x4>, "ReflectedValue: 이 내장 타입의 글 서식이 없다 - formatBuiltin 에 분기를 더한다" );
                     formatstring( textBuffer, "<%#>", "float4x4" );
                 }
-                return string( textBuffer.c_str() );
+                return textBuffer.toString();
             }
 
             /** @brief Number 갈래 값 하나를 float64 로 읽습니다. 갈래는 `getReflectBuiltinType` 하나가 정하므로 숫자 목록을 따로 두지 않습니다. */

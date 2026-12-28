@@ -150,7 +150,7 @@ SW_TEST_CASE( BodyDataEditBench, HeldDragCost, ._tags = "bench", ._disabledReaso
     {
         StringBuilder<constant::buffer::kMax256> line;
         line.appendFormat( "  <BodyProfile id=\"P%#\"><Jiggle group=\"Torso\" stiffness=\"0.35\" damping=\"0.2\"/><Jiggle group=\"Hair\" stiffness=\"0.1\"/></BodyProfile>\n", index );
-        text += string( line.view() );
+        text += line.toString();
     }
     text += "</BodyProfileCatalog>";
 

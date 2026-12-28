@@ -406,8 +406,8 @@ SW_TEST_CASE( EditorAssetIndexTest, FolderMoveByFileEventsMatchesDisk )
         StringBuilder<constant::buffer::kMax128> after;
         after.appendFormat( "game/after/%#", name.view() );
         Internal::write( root, before.view(), "png" );
-        changedIDs.push_back( string( before.view() ) );
-        changedIDs.push_back( string( after.view() ) );
+        changedIDs.push_back( before.toString() );
+        changedIDs.push_back( after.toString() );
     }
     Internal::write( root, "game/level.scene.xml", "<Scene>\n  <Sprite _texture=\"game/after/item0.png\"/>\n</Scene>\n" );
     EditorAssetIndex index = Internal::scan( root );
@@ -438,7 +438,7 @@ SW_TEST_CASE( EditorAssetIndexTest, BatchIsReadOffTheEditorThread )
     {
         StringBuilder<constant::buffer::kMax64> assetID;
         assetID.appendFormat( "game/burst/p%#.prefab.xml", number );
-        return string( assetID.view() );
+        return assetID.toString();
     };
     for ( uint32 number = 0; number < kCount; ++number )
     {
@@ -491,7 +491,7 @@ namespace
         {
             StringBuilder<constant::buffer::kMax256> builder;
             builder.appendFormat( "game/bench/d%#/f%#.prefab.xml", fileIndex / kFilePerFolder, fileIndex );
-            return string( builder.view() );
+            return builder.toString();
         }
 
         /** @brief 파일 @p fileIndex 의 글입니다 — 앞 파일 넷을 경로로 적는다(맨 앞 파일들은 뒤를 감아 적는다). */
@@ -505,7 +505,7 @@ namespace
                 text.appendFormat( "  <Child _prefab=\"%#\"/>\n", makeAssetID( target ) );
             }
             text.append( "</Prefab>\n" );
-            return string( text.view() );
+            return text.toString();
         }
 
         /** @brief @p root 아래 @p fileCount 개의 합성 트리를 씁니다. */

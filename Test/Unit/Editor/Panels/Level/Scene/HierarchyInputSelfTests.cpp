@@ -184,7 +184,7 @@ namespace sw::editor
                               static_cast<uint32>( imguiContext.ActiveId ), bHasMark ? mark._itemID : 0u, static_cast<uint32>( imguiContext.HoveredId ),
                               pHoveredWindow != nullptr && pHoveredWindow->Name != nullptr ? pHoveredWindow->Name : "(none)",
                               ImGui::GetIO().WantTextInput ? 1 : 0 );
-                return string{ text.c_str() };
+                return text.toString();
             }
 
             // --------------------------------------------------------------------------------------------------

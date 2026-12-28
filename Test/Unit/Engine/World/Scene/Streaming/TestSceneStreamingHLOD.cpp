@@ -53,10 +53,10 @@ namespace
                     proxy._fileID = kProxyFileIDBase + static_cast<uint64>( x );
                     text.clear();
                     text.appendFormat( "HLOD_%#_0", static_cast<int64>( x ) );
-                    proxy._name = string( text.view() );
+                    proxy._name = text.toString();
                     text.clear();
                     text.appendFormat( "<GameObject _schemaVersion=\"0\" _name=\"%#\" _bActive=\"true\" _bAlwaysLoaded=\"true\"><_components><SceneComponent /></_components></GameObject>", proxy._name );
-                    proxy._embeddedXML = string( text.view() );
+                    proxy._embeddedXML = text.toString();
                     cell._hlodFileID   = proxy._fileID;
                     doc._gameObjectNodes.push_back( std::move( proxy ) );
                 }

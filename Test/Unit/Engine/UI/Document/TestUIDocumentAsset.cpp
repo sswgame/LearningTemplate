@@ -55,7 +55,7 @@ namespace
             return string();
         StringBuilder<constant::buffer::kMax256> text;
         text.appendFormat( "%#", result.error() );
-        return string( text.view() );
+        return text.toString();
     }
 
     /** @brief 문서 @p pXML 이 @p pExpected 를 담은 오류로 거절되는지 봅니다. */
@@ -71,7 +71,7 @@ namespace
     {
         StringBuilder<constant::buffer::kMax1024> document;
         document.appendFormat( "<UIDocument _schemaVersion=\"0\">%#</UIDocument>", pBody );
-        return string( document.view() );
+        return document.toString();
     }
 
     /** @brief 세로 상자 안의 위젯들 @p pWidgets 를 문서로 읽어 트리에 붙인 것입니다. */

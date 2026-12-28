@@ -203,7 +203,7 @@ namespace
     {
         StringBuilder<constant::buffer::kMax512> builder;
         builder.appendFormat( R"(<item type="FootPlacement" name="Feet" pelvis="pelvis" trace_up="0.5" trace_down="0.5" max_pelvis_drop="0.3" max_raise="0.2" %#>%#</item>)", pExtra, kLegs );
-        return string( builder.view() );
+        return builder.toString();
     }
 
     /** @brief 보폭 워핑 노드 한 줄입니다(배율 0.5 ~ 1.5, 골반 내림 0.3). */
@@ -211,7 +211,7 @@ namespace
     {
         StringBuilder<constant::buffer::kMax512> builder;
         builder.appendFormat( R"(<item type="StrideWarping" name="Stride" pelvis="pelvis" min_scale="0.5" max_scale="1.5" max_pelvis_drop="0.3">%#</item>)", kLegs );
-        return string( builder.view() );
+        return builder.toString();
     }
 
     /** @brief 팔 사슬 하나의 전신 IK 노드 한 줄입니다(팔 뒤에 @p pExtraChain 을 잇습니다). */
@@ -219,7 +219,7 @@ namespace
     {
         StringBuilder<constant::buffer::kMax512> builder;
         builder.appendFormat( R"(<item type="FullBodyIK" name="Body" pelvis="pelvis" pelvis_iterations="8" max_pelvis_offset="0.5" iterations="32" tolerance="0.0005"><chains><item target="Goal">%#</item>%#</chains></item>)", kArmBones, pExtraChain );
-        return string( builder.view() );
+        return builder.toString();
     }
 } // namespace
 

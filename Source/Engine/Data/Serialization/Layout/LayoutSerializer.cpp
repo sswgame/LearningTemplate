@@ -1015,7 +1015,7 @@ namespace sw
 
     string LayoutSchemaMigration::getEntryName() const
     {
-        return string( LayoutSchemaMigrationInternal::makeName( _pTypeFqn, _fromSchemaHash ).view() );
+        return LayoutSchemaMigrationInternal::makeName( _pTypeFqn, _fromSchemaHash ).toString();
     }
 
     const LayoutSchemaMigration* LayoutSchemaMigration::find( const hashed_string& typeFqn, const uint64 fromSchemaHash )

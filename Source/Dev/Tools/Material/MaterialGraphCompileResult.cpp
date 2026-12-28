@@ -90,7 +90,7 @@ namespace sw
             {
                 fixed_string<constant::buffer::kMax64> buffer;
                 formatstring( buffer, "%g", value );
-                return string{ buffer.c_str() };
+                return buffer.toString();
             }
 
             /** @brief HLSL float 상수 글(`1.0f` · `0.5f`)입니다. */
@@ -958,7 +958,7 @@ namespace sw
                     getEmitTarget().append( "    const " ).append( pOutputType ).append( " " ).append( variableName.c_str() ).append( " = " ).append( call ).append( ";\n" );
                     outResult._outputs.push_back( NamedValue{
                         string{ "Out" },
-                        Value{ string{ variableName.c_str() }, outputType }
+                        Value{ variableName.toString(), outputType }
                     } );
                 }
 

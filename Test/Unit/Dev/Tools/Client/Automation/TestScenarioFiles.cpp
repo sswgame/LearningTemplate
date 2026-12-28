@@ -64,7 +64,7 @@ SW_TEST_CASE( ScenarioFilesTest, DevCommandLineTakesGlobalVariables )
     wanted.appendFormat( "a%#b c", engine::getSubsystem<GlobalVariableManager>().findVariable( "gv_standardInputCommands" )->getValueAsString() );
     const expected<string> expanded = AutomationEnvironmentSteps::expandVariables( "a{gv_standardInputCommands}b c" );
     SW_REQUIRE_TRUE( expanded.has_value() );
-    SW_EXPECT_EQUAL( string( wanted.view() ), *expanded );
+    SW_EXPECT_EQUAL( wanted.toString(), *expanded );
     SW_EXPECT_FALSE( AutomationEnvironmentSteps::expandVariables( "a {gv_noSuchVariable}" ).has_value() );
     SW_EXPECT_FALSE( AutomationEnvironmentSteps::expandVariables( "a {gv_standardInputCommands" ).has_value() );
 }

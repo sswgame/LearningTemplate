@@ -141,7 +141,7 @@ namespace
             StringBuilder<constant::buffer::kMax256> body;
             body.appendFormat( R"({"response":{"result":"OK","params":{"orderid":"%#","status":"%#","time":"2023-11-14T22:13:20Z","items":[{"itemid":"100","qty":1},{"itemid":"200","qty":3}]}}})",
                                pOrderID, pStatus );
-            return string( body.view() );
+            return body.toString();
         }
 
         /** @brief 상한만큼 찬 환불 보고입니다. @p pExtraField 를 줄마다 덧붙입니다. */
@@ -154,7 +154,7 @@ namespace
                 body.appendFormat( R"(%#{"orderid":"%#","status":"Refunded"%#})", index == 0 ? "" : ",", index + 1, pExtraField );
             }
             body.append( "]}}}" );
-            return string( body.view() );
+            return body.toString();
         }
     };
 } // namespace

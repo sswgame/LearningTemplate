@@ -48,7 +48,7 @@ SW_TEST_CASE( ActionTraceSubsystemTest, InvokeReachesTheRegisteredTrace )
     pTrace->collect( entries );
     pTrace->clear();
     SW_REQUIRE_EQUAL( size_t( 1 ), entries.size() );
-    SW_EXPECT_EQUAL( string( "test.traceProbe" ), string( entries.front()._name.c_str() ) );
+    SW_EXPECT_EQUAL( string( "test.traceProbe" ), entries.front()._name.toString() );
 }
 
 /**
@@ -81,7 +81,7 @@ SW_TEST_CASE( ActionTraceSubsystemTest, RecordsCallsWhileEnabled )
     trace.setEnabled( false );
     trace.collect( entries );
     SW_REQUIRE_EQUAL( size_t( ActionTraceSubsystem::kCapacity ), entries.size() );
-    SW_EXPECT_EQUAL( string( "test.count" ), string( entries.back()._name.c_str() ) );
+    SW_EXPECT_EQUAL( string( "test.count" ), entries.back()._name.toString() );
     SW_EXPECT_TRUE( entries.back()._result == ActionResult::Succeeded );
     SW_EXPECT_TRUE( entries.back()._bJustStarted == SW_TRUE );
     SW_EXPECT_EQUAL( uint64( ActionTraceSubsystem::kCapacity + 3 ), entries.back()._sequence );

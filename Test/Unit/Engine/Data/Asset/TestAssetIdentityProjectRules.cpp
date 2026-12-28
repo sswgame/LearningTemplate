@@ -46,7 +46,7 @@ namespace
         {
             StringBuilder<constant::buffer::kMax512> builder;
             builder.appendFormat( "%#\t%#\t%#", type, assetID, otherAssetID );
-            return string( builder.view() );
+            return builder.toString();
         }
     };
 } // namespace

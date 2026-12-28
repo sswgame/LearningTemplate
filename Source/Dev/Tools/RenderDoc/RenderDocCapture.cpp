@@ -11,6 +11,8 @@
 
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
+#include "sw/config/ConfigConstants.h"
+
 #include <renderdoc_app.h>
 
 namespace sw
@@ -32,11 +34,9 @@ namespace sw
             static DynamicLibraryView loadInstalledLibrary( const string& libraryName )
             {
 #if defined( SW_PLATFORM_WINDOWS )
-                // 프로젝트가 받아 두는 RenderDoc 폴더(프로젝트 루트 기준)다. `py -3 -m Scripts setup --install` 이 판을 고정해 받는 자리와 같다
-                // (`Config/Environment/SearchPaths.defaults.json` 의 `renderdoc_tools_subdir`). 판을 저장소가 정해 기계마다 같은 RenderDoc 을 쓴다.
-                static constexpr const utf8* kToolsFolder = "Tools/RenderDoc";
-                vector<AbsolutePath>         folders{ ProcessRoots::get()._project.join( kToolsFolder ) };
-                string                       programFiles;
+                // 프로젝트 폴더가 먼저다 — `setup --install` 이 판을 고정해 받는 자리라 기계마다 같은 RenderDoc 을 쓴다.
+                vector<AbsolutePath> folders{ ProcessRoots::get()._project.join( config::kDirToolsRenderDoc ) };
+                string               programFiles;
                 if ( Process::tryReadEnvironmentNonEmpty( "ProgramFiles", programFiles ) )
                 {
                     const optional<AbsolutePath> programFilesPath = AbsolutePath::tryMake( programFiles );

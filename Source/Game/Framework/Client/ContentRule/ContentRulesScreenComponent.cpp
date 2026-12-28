@@ -154,7 +154,7 @@ namespace sw
         {
             builder.clear();
             builder.append( digit );
-            outRows.push_back( PanelRow{ string( builder.view() ), hashed_string{}, hashed_string( "pressDigit" ), digit } );
+            outRows.push_back( PanelRow{ builder.toString(), hashed_string{}, hashed_string( "pressDigit" ), digit } );
         }
         outRows.push_back( PanelRow{ string( SW_LOCKEYREF( "ContentRules", "Erase" ) ), hashed_string{}, hashed_string( "clearDigits" ) } );
         outRows.push_back( PanelRow{ string( SW_LOCKEYREF( "ContentRules", "Confirm" ) ), hashed_string{}, hashed_string( "confirmEntry" ) } );

@@ -301,7 +301,7 @@ namespace
         {
             StringBuilder<constant::buffer::kMax4096> body;
             body.appendFormat( R"({"signedTransactionInfo":"%#"})", makeJWS( payload ) );
-            _transactionBody = string( body.view() );
+            _transactionBody = body.toString();
         }
 
         /** @brief 거래 @p pTransactionID 의 환불 알림 항목(JSON)을 만듭니다. 알림과 그 안의 거래를 모두 지금의 서명자로 서명한다. */
@@ -315,7 +315,7 @@ namespace
             const string                              notification = makeJWS( notificationBody.view() );
             StringBuilder<constant::buffer::kMax8192> item;
             item.appendFormat( R"({"signedPayload":"%#"})", notification );
-            return string( item.view() );
+            return item.toString();
         }
 
         /** @brief 루트가 다른 테스트 사슬입니다. 그 리프 키로 서명하면 우리 리프의 공개 키와 맞지 않는다. */
@@ -336,7 +336,7 @@ namespace
                 history.appendFormat( R"({"hasMore":true,"paginationToken":"%#","notificationHistory":[%#]})", pNextToken, items );
             else
                 history.appendFormat( R"({"hasMore":false,"notificationHistory":[%#]})", items );
-            return string( history.view() );
+            return history.toString();
         }
 
         static constexpr const utf8* kGoodTransaction = R"({"transactionId":"1234","bundleId":"com.x.game","environment":"Production","productId":"gem100","quantity":2,"purchaseDate":1700000000000,"appAccountToken":"tok"})";
@@ -939,7 +939,7 @@ SW_TEST_CASE( AppleReceiptValidatorTest, RefundHistoryFilters )
     StringBuilder<constant::buffer::kMax8192> items;
     items.appendFormat( "%#,%#,%#,%#,%#,%#", rig.makeRefundItem( "1" ), rig.makeRefundItem( "2", "Sandbox" ), rig.makeRefundItem( "3", "Production", "com.other" ),
                         rig.makeRefundItem( "4", "Production", kAppID, "com.other" ), rig.makeRefundItem( "x5" ), rig.makeRefundItem( "1" ) );
-    rig._historyBodies.push_back( AppleBodyTestUtil::makeHistory( string( items.view() ) ) );
+    rig._historyBodies.push_back( AppleBodyTestUtil::makeHistory( items.toString() ) );
     rig.poll();
     const vector<ReceiptRefundNotification> notifications = rig.takeRefunds();
     SW_REQUIRE_EQUAL( size_t( 1 ), notifications.size() );

@@ -556,7 +556,7 @@ SW_TEST_CASE( DataCatalogReferencesTest, FieldTableMatchesReflection )
             else if ( pRow->_tag != record._tag )
                 problem.appendFormat( "%#::%# is CatalogKey<%#> but its row says %#", record._owner, record._field, record._tag, pRow->_tag );
             if ( problem.size() > 0 )
-                problems.push_back( string( problem.view() ) );
+                problems.push_back( problem.toString() );
             continue;
         }
         if ( record._bContainer == false && ContainerUtil::contains( keyHolderSet, record._typeName ) )
@@ -568,7 +568,7 @@ SW_TEST_CASE( DataCatalogReferencesTest, FieldTableMatchesReflection )
             else if ( pRow->_type != record._typeName )
                 problem.appendFormat( "%#::%# is %# but its <Struct> row says %#", record._owner, record._field, record._typeName, pRow->_type );
             if ( problem.size() > 0 )
-                problems.push_back( string( problem.view() ) );
+                problems.push_back( problem.toString() );
         }
     }
     for ( const DataCatalogKeyField& row : rules.getFieldRows() )
@@ -580,7 +580,7 @@ SW_TEST_CASE( DataCatalogReferencesTest, FieldTableMatchesReflection )
         {
             problem.clear();
             problem.appendFormat( "%#::%# row names no CatalogKey field", row._owner, row._field );
-            problems.push_back( string( problem.view() ) );
+            problems.push_back( problem.toString() );
             continue;
         }
         const bool                   bStructType = ContainerUtil::containsIf( rules.getStructRows(), [&row]( const DataCatalogKeyStruct& structRow )
@@ -591,14 +591,14 @@ SW_TEST_CASE( DataCatalogReferencesTest, FieldTableMatchesReflection )
         {
             problem.clear();
             problem.appendFormat( "%# (field %#) is not a component, a list element, a <Struct> type or an <Element> type - the cook cannot find it", row._owner, row._field );
-            problems.push_back( string( problem.view() ) );
+            problems.push_back( problem.toString() );
         }
         if ( pElement != nullptr && DataCatalogReferenceRules::findElementAttribute( row ) != pRecord->_attribute )
         {
             problem.clear();
             problem.appendFormat( "%#::%# is written as '%#' in the catalog but the row reads '%#'", row._owner, row._field, pRecord->_attribute,
                                   DataCatalogReferenceRules::findElementAttribute( row ) );
-            problems.push_back( string( problem.view() ) );
+            problems.push_back( problem.toString() );
         }
     }
     for ( const DataCatalogKeyDerived& row : rules.getDerivedRows() )
@@ -609,7 +609,7 @@ SW_TEST_CASE( DataCatalogReferencesTest, FieldTableMatchesReflection )
         {
             problem.clear();
             problem.appendFormat( "<Derived type=\"%#\" base=\"%#\"> row does not match the reflected base type", row._type, row._base );
-            problems.push_back( string( problem.view() ) );
+            problems.push_back( problem.toString() );
         }
     }
     for ( const DataCatalogKeyStruct& row : rules.getStructRows() )
@@ -622,7 +622,7 @@ SW_TEST_CASE( DataCatalogReferencesTest, FieldTableMatchesReflection )
         {
             problem.clear();
             problem.appendFormat( "%#::%# <Struct> row names no %# field", row._owner, row._field, row._type );
-            problems.push_back( string( problem.view() ) );
+            problems.push_back( problem.toString() );
         }
     }
     for ( const string& problem : problems )

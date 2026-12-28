@@ -43,7 +43,7 @@ namespace
                            R"( "UI": { "format": "B8G8R8A8", "generateMips": false, "sRGB": false, "swizzle": "BGRA" }, "LUT": { "format": "R8G8B8A8", "generateMips": false, "sRGB": false },)"
                            R"( "PixelArt": { "format": "R8G8B8A8", "generateMips": false }, "Data": { "format": "R8G8B8A8", "sRGB": false }%#%# } })",
                            colorEntry, extraEntry.empty() ? "" : ", ", extraEntry );
-        return sw::string( text.view() );
+        return text.toString();
     }
 
     /** @brief 임포트 규칙 칸 하나가 임포트 스탬프의 어디에 드는지 적은 줄입니다(리플렉션 칸 이름, 섞는 함수 또는 빼는 이유). */

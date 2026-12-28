@@ -69,7 +69,7 @@ namespace sw
         {
             fixed_string<constant::buffer::kMax32> text;
             formatTruncated( text, "%.2f", value );
-            outRows.push_back( DebugOverlayRow{ string( key.c_str() ), string( text.c_str() ) } );
+            outRows.push_back( DebugOverlayRow{ string( key.c_str() ), text.toString() } );
         }
         for ( const auto& [key, value] : _stringMap )
         {

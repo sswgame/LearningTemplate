@@ -412,7 +412,7 @@ SW_TEST_CASE( GlobalVariableTest, MultithreadedStringReadWriteThreadSafety, ._ta
             break;
         sw::StringBuilder<sw::constant::buffer::kMax256> textBuilder;
         textBuilder.appendFormat( "Value_%#", iter );
-        (void)fixture._manager.setValueFromString( "gv_testString", sw::string( textBuilder.view() ) );
+        (void)fixture._manager.setValueFromString( "gv_testString", textBuilder.toString() );
         sw::ThreadUtil::yield();
     }
     const uint32 overlappedRead = readCount.load() - readBeforeWrite;

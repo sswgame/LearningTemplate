@@ -33,7 +33,7 @@ namespace
         {
             StringBuilder<constant::buffer::kMax512> builder;
             builder.appendFormat( "<AssetMeta _guid=\"%#\" _source=\"store:%#/%#\" />", AssetGUID::create().toString(), kHash, name );
-            return string( builder.view() );
+            return builder.toString();
         }
     };
 } // namespace

@@ -1572,7 +1572,7 @@ namespace sw::editor
 
     string CharacterEditorPanel::getSaveAssetPath() const
     {
-        return _document.isSocketsUnsaved() ? string{ _document.getPaths()._socketPath.c_str() } : string{ getLoadedAssetPath() };
+        return _document.isSocketsUnsaved() ? _document.getPaths()._socketPath : string{ getLoadedAssetPath() };
     }
 
     void CharacterEditorPanel::onAssetMoved( string_view oldPath, string_view newPath )
@@ -1588,7 +1588,7 @@ namespace sw::editor
 
     string CharacterEditorPanel::getDefaultDocumentPath() const
     {
-        return string{ _document.getPaths()._socketPath.c_str() }; // 처음 여는 문서는 팩 데이터가 채운 경로 칸의 소켓 파일이다
+        return _document.getPaths()._socketPath; // 처음 여는 문서는 팩 데이터가 채운 경로 칸의 소켓 파일이다
     }
 
     ScenePreviewPolicy CharacterEditorPanel::getPreviewPolicy() const

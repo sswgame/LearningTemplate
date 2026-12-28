@@ -66,7 +66,7 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax128> key;
                 key.appendFormat( "%#%#", pPrefix, name.c_str() );
-                return string( key.view() );
+                return key.toString();
             }
 
             static float32* findChannel( float4& color, int32 channel )
@@ -201,7 +201,7 @@ namespace sw
             StringBuilder<constant::buffer::kMax128> name;
             name.appendFormat( "%#%#", param._name.c_str(), bFreeColor ? Internal::kChannelSuffixes[channel] : "" );
             const string rowLabel = bFreeColor ? SW_LOCALIZED_MESSAGE( "Customization", "Channel" ).addKey( "name", label ).addText( "channel", Internal::kChannelLabels[channel] ).str() : label;
-            addRow( panel, rowLabel, string( name.view() ), std::move( slider ), Row{ nullptr, param._name, bFreeColor ? channel : kNoChannel } );
+            addRow( panel, rowLabel, name.toString(), std::move( slider ), Row{ nullptr, param._name, bFreeColor ? channel : kNoChannel } );
         }
     }
 
@@ -240,7 +240,7 @@ namespace sw
                 { onMarkSliderChanged( sliderRow, newValue ); } ) ) );
                 StringBuilder<constant::buffer::kMax128> name;
                 name.appendFormat( "%#%#", rowName.c_str(), Internal::kMarkSuffixes[field] );
-                addRow( panel, string( Internal::kMarkLabels[field] ), string( name.view() ), std::move( slider ), Row{ nullptr, layer._id, field, SW_TRUE } );
+                addRow( panel, string( Internal::kMarkLabels[field] ), name.toString(), std::move( slider ), Row{ nullptr, layer._id, field, SW_TRUE } );
             }
         }
     }

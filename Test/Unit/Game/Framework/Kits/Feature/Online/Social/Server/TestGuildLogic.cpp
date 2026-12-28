@@ -959,7 +959,7 @@ SW_TEST_CASE( GuildLogicTest, SocialKitWithoutEconomyKitStopsStartup )
     SW_REQUIRE_FALSE( failed.has_value() );
     StringBuilder<constant::buffer::kMax512> errorBuilder;
     errorBuilder.appendFormat( "%#", failed.error() );
-    SW_EXPECT_TRUE( string( errorBuilder.view() ).find( "needs economy" ) != string::npos );
+    SW_EXPECT_TRUE( errorBuilder.toString().find( "needs economy" ) != string::npos );
 }
 
 /** @brief [GuildLogicTest] 맡긴 몫이 남은 길드는 해산하지 못하고, 몫의 주인이 꺼내면 해산된다 — 공용 창고만 보던 해산 확인이 맡긴 사람별 몫까지 본다 */
@@ -1315,7 +1315,7 @@ SW_TEST_CASE( GuildLogicTest, StoragePagesReachEveryItem )
         request.addPosting( LedgerHolder::makeMint(), LedgerHolder::makeEscrow( "guild", ServiceKeyUtil::makeHex64( guildID ) ), LedgerAssetID::parseOrEmpty( assetID ), 1 + index );
         StringBuilder<constant::buffer::kMax64> journalKey;
         journalKey.appendFormat( "test/storage/%#", assetID );
-        request._journalKey = string( journalKey.view() );
+        request._journalKey = journalKey.toString();
         request._reason     = "test.grant";
         LedgerTransferResult result;
         SW_REQUIRE_TRUE( LedgerStore::executeTransfer( rig._database, request, result ) == LedgerResult::Ok );
@@ -1381,7 +1381,7 @@ SW_TEST_CASE( GuildLogicTest, StoragePageSizeIsCappedByTheServer )
         request.addPosting( LedgerHolder::makeMint(), LedgerHolder::makeEscrow( "guild", ServiceKeyUtil::makeHex64( guildID ) ), LedgerAssetID::parseOrEmpty( assetID ), 1 );
         StringBuilder<constant::buffer::kMax64> journalKey;
         journalKey.appendFormat( "test/storage/%#", assetID );
-        request._journalKey = string( journalKey.view() );
+        request._journalKey = journalKey.toString();
         request._reason     = "test.grant";
         LedgerTransferResult result;
         SW_REQUIRE_TRUE( LedgerStore::executeTransfer( rig._database, request, result ) == LedgerResult::Ok );
@@ -1410,7 +1410,7 @@ namespace
         {
             StringBuilder<constant::buffer::kMax64> key;
             key.appendFormat( "%#/%#", ServiceKeyUtil::makeHex64( first ), ServiceKeyUtil::makeHex64( second ) );
-            return string( key.view() );
+            return key.toString();
         }
 
         static void commit( MemoryServiceDatabase& database, const ServiceTransaction& transaction ) { SW_REQUIRE_TRUE( database.commit( transaction ) == ServiceStoreResult::Ok ); }
@@ -1451,7 +1451,7 @@ namespace
             {
                 StringBuilder<constant::buffer::kMax128> keyBuilder;
                 keyBuilder.appendFormat( "%#cur.g%#", prefix, 100 + index );
-                putGrant( database, string( keyBuilder.view() ), 1 );
+                putGrant( database, keyBuilder.toString(), 1 );
             }
             return prefix;
         }

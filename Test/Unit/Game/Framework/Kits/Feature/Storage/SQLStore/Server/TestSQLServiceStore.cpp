@@ -157,7 +157,7 @@ namespace
         {
             StringBuilder<constant::buffer::kMax256> textBuilder;
             textBuilder.appendFormat( "%#: %# %#", step, static_cast<int32>( result ), detail );
-            inoutLines.push_back( string( textBuilder.view() ) );
+            inoutLines.push_back( textBuilder.toString() );
         }
 
         /** @brief 커밋하고 결과와 어긋난 쓰기 번호를 적습니다. 커밋 정보는 @p outInfo 에 남습니다. */
@@ -298,7 +298,7 @@ namespace
                 lineBuilder.appendFormat( " %#=", record._key );
                 lineBuilder.append( string_view( reinterpret_cast<const utf8*>( ServiceStoreTestAccess::getBytes( record ).data() ), ServiceStoreTestAccess::getBytes( record ).size() ) );
             }
-            inoutLines.push_back( string( lineBuilder.view() ) );
+            inoutLines.push_back( lineBuilder.toString() );
         }
     };
 } // namespace

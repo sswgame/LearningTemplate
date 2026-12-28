@@ -268,7 +268,7 @@ namespace
         {
             StringBuilder<constant::buffer::kMax64> url;
             url.appendFormat( "http://127.0.0.1:%#", static_cast<int32>( _server.getListenPort() ) );
-            return string( url.view() );
+            return url.toString();
         }
 
         void onRequest( const HTTPServerRequest& request, HTTPServerResponse& outResponse )
@@ -455,7 +455,7 @@ SW_TEST_CASE_F( PushEndToEndTest, ProvidersReachTheirEndpoints )
     const APNSRequestRecord&               request = _apns._requests[0];
     fixed_string<constant::buffer::kMax64> expectedPath;
     formatTruncated( expectedPath, "/3/device/%#", kAPNSToken );
-    SW_EXPECT_EQUAL( string( expectedPath.view() ), request._path );
+    SW_EXPECT_EQUAL( expectedPath.toString(), request._path );
     SW_EXPECT_EQUAL( string( kTopic ), request._topic );
     SW_EXPECT_EQUAL( string( "alert" ), request._pushType );
     SW_EXPECT_TRUE( StringUtil::startsWith( request._authorization, "Bearer " ) ); // 방식 이름은 대소문자를 가리지 않는다(RFC 9110 11.1)
@@ -563,7 +563,7 @@ SW_TEST_CASE( PushKitAssemblyTest, KitParamsSelectTheProviders )
     const test::ScopedEnvironmentVariable    apnsEnv{ kAPNSEnv, apnsKey };
     StringBuilder<constant::buffer::kMax256> textBuilder2;
     textBuilder2.appendFormat( R"({"providers":[{"type":"apns","keyEnvironment":"%#","keyId":"key","teamId":"team","topic":"%#","tokenRefreshMin":1200,"sendUrl":"https://localhost:%#"}]})", kAPNSEnv, kTopic, apns.getPort() );
-    const string providersFile = test::ProviderEndpointTestUtil::writeScratchText( "kit-push.json", string( textBuilder2.view() ) );
+    const string providersFile = test::ProviderEndpointTestUtil::writeScratchText( "kit-push.json", textBuilder2.toString() );
 
     constexpr const utf8* kServerJSON    = R"({ "_storeMap": { "local": { "_driver": "memory" } }, "_cacheMap": { "local": { "_driver": "memory" } } })";
     const auto            makeOnlineJSON = [&providersFile]( string_view trustOption )
@@ -588,7 +588,7 @@ SW_TEST_CASE( PushKitAssemblyTest, KitParamsSelectTheProviders )
     StringBuilder<constant::buffer::kMax256> textBuilder;
     textBuilder.appendFormat( R"(, "_pushTrustFile": "%#")", apns.getTrustFile() );
     {
-        const expected<void> started = rig.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( kServerJSON ), makeOnlineJSON( string( textBuilder.view() ) ), now );
+        const expected<void> started = rig.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( kServerJSON ), makeOnlineJSON( textBuilder.toString() ), now );
         SW_REQUIRE_TRUE_MSG( started.has_value(), started.has_value() ? string_view{} : started.error().message() );
     }
     SW_EXPECT_TRUE( rig._runtime.getKitScope().find<IOfflinePushSink>() != nullptr );

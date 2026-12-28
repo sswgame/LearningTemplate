@@ -58,7 +58,7 @@ namespace
                                   "<RigidBodyComponent _localID=\"7001\" _mass=\"2\"><_shapeList><PhysicsShapeDesc3D _type=\"Box\" _halfExtents=\"%#\"/></_shapeList></RigidBodyComponent>"
                                   "</_components></GameObject></Prefab>",
                                   pName, pName, pHalfExtents );
-            return string( builder.view() );
+            return builder.toString();
         }
 
         /** @brief 칼(MainHand · 부품 Blade)과 방패(OffHand · 부품 Board)를 든 프리셋 Knight 를 싣습니다. @p pBladeAttributes 는 Blade 부품에 더할 속성 글, @p pPresetChildren 은 프리셋에 더할 원소 글입니다. */

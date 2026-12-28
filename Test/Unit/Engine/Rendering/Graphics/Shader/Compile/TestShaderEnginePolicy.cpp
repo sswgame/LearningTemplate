@@ -141,7 +141,7 @@ SW_TEST_CASE( ShaderEngineDefinesTest, LightTypeMasksComeFromTheTypeTable )
         SW_EXPECT_EQUAL( 1u, ShaderEngineDefinesTestUtil::countDefine( defines, getEnumText( ability ), value ) );
         StringBuilder<constant::buffer::kMax32> expected;
         expected.appendFormat( "%#u", LightTypeTable::computeTypeMask( ability ) );
-        SW_EXPECT_EQUAL( string( expected.view() ), value );
+        SW_EXPECT_EQUAL( expected.toString(), value );
     }
 }
 

@@ -852,7 +852,7 @@ SW_TEST_CASE( TaskManagerTest, DestroyedManagerReturnsItsStageNodes )
     sw::StringBuilder<sw::constant::buffer::kMax256> textBuilder;
     textBuilder.appendFormat( "%# live allocations remain after the manager is destroyed - %# stages were not returned", leaked, kLeakProbeStageCount );
     SW_EXPECT_TRUE_MSG( leaked < kLeakProbeStageCount,
-                        sw::string( textBuilder.view() ) );
+                        textBuilder.toString() );
 }
 
 /**
@@ -896,7 +896,7 @@ SW_TEST_CASE( TaskManagerTest, HandlesOutlivingTheManagerKeepTheirNodes )
     sw::StringBuilder<sw::constant::buffer::kMax256> textBuilder;
     textBuilder.appendFormat( "only %# allocations were returned with the last handle - the pool went away with the manager", returnedCount );
     SW_EXPECT_TRUE_MSG( returnedCount >= 3,
-                        sw::string( textBuilder.view() ) );
+                        textBuilder.toString() );
 }
 
 /**
@@ -1171,7 +1171,7 @@ SW_TEST_CASE( TaskManagerTest, WakeAllDoesNotChaseWorkersThatSleepAgain )
     sw::StringBuilder<sw::constant::buffer::kMax256> textBuilder;
     textBuilder.appendFormat( "%# wake-all calls took %# ms - it chases workers that went back to sleep", callCount, elapsedMilli );
     SW_EXPECT_TRUE_MSG( elapsedMilli < kWakeProbeLimitMilli,
-                        sw::string( textBuilder.view() ) );
+                        textBuilder.toString() );
 
     manager.shutdown();
 }

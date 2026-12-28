@@ -304,7 +304,7 @@ namespace sw
                 continue;
             builder.appendFormat( "%#%# %#%#", builder.view().empty() ? "" : ", ", delta._name.c_str(), delta._value > 0.0f ? "+" : "", delta._value );
         }
-        return string( builder.view() );
+        return builder.toString();
     }
 
     bool ItemDef::canSocket( int32 socket, const ItemDef& socketed ) const
