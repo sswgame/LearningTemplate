@@ -33,6 +33,14 @@ namespace sw
         int32 _wantedLevel{ 0 };
         PROPERTY( DisplayName = "Retries Left" )
         int32 _retriesLeft{ 0 };
+        PROPERTY( DisplayName = "Money" )
+        int32 _money{ 0 };
+        PROPERTY( DisplayName = "Health", Tooltip = "Health of the runner in percent" )
+        int32 _healthPercent{ 0 };
+        PROPERTY( DisplayName = "Ammo" )
+        int32 _ammo{ 0 };
+        PROPERTY( DisplayName = "Free Visibility" )
+        WidgetVisibility _freeVisibility{ WidgetVisibility::Collapsed }; ///< 맡은 심부름이 없을 때의 안내
         PROPERTY( DisplayName = "Too Close Visibility" )
         WidgetVisibility _tooCloseVisibility{ WidgetVisibility::Collapsed }; ///< 미행 경고(너무 붙음)
         PROPERTY( DisplayName = "Too Far Visibility" )

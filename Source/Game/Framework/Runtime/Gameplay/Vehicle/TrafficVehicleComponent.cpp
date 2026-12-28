@@ -17,6 +17,7 @@
 #include "Game/Framework/Runtime/Gameplay/Vehicle/KinematicVehicleComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Vehicle/TrafficLaneComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Vehicle/TrafficLaneSpot.h"
+#include "Game/Framework/Runtime/Gameplay/Vehicle/VehicleSeatComponent.h"
 #include "Game/Framework/Runtime/World/Query/SpatialLayerUtil.h"
 #include "Game/Framework/Runtime/World/Spline/SplineComponent.h"
 
@@ -42,6 +43,7 @@ namespace sw
         : Component{ owner }
         , _bFar{ SW_FALSE }
         , _bStopped{ SW_FALSE }
+        , _bTaken{ SW_FALSE }
         , _reserved{ 0 }
     {
     }
@@ -84,6 +86,7 @@ namespace sw
         _tickDistance      = _distance;
         _speed             = 0.0f;
         _finishedLaneCount = 0;
+        _bTaken            = SW_FALSE;
         _seed              = seed;
         _random.setSeed( seed );
 
@@ -147,7 +150,9 @@ namespace sw
         for ( const Component* pKey : nearList )
         {
             const TrafficVehicleComponent* pOther = static_cast<const TrafficVehicleComponent*>( pKey );
-            if ( pOther == this || pOther->isPendingDestroy() )
+            // shortcut: 통행을 떠난 차는 차로 위 거리가 없어 앞차로 보지 않는다(뒤차가 지나간다), 통행 차에 충돌 몸을 줄 때 자리로 본다
+            const bool bOffLane = pOther->isPendingDestroy() || pOther->isTaken();
+            if ( pOther == this || bOffLane )
                 continue;
             float32 ahead = TrafficRules::kNoLimit;
             // 같은 거리면 id 가 큰 쪽이 앞차다 — 둘 다 서로를 기다리면 멈춘다
@@ -192,8 +197,36 @@ namespace sw
         motor.setVelocity( sample._tangent * _speed );
     }
 
+    void TrafficVehicleComponent::leaveLane()
+    {
+        KinematicVehicleComponent* pVehicle  = getOwner().getComponent<KinematicVehicleComponent>();
+        const SceneComponent*      pRoot     = findOwnerScene();
+        const bool                 bDetailed = pVehicle != nullptr && pRoot != nullptr;
+        if ( pVehicle != nullptr )
+            pVehicle->clearAutoInput();
+        if ( bDetailed && _bFar == SW_TRUE )
+        {
+            pVehicle->setActive( true );
+            pVehicle->getMotor().reset( pRoot->getWorldPosition(), pRoot->getLocalRotation()._y );
+        }
+        _lane     = GameObjectHandle{};
+        _nextLane = GameObjectHandle{};
+        _speed    = 0.0f;
+        _bFar     = SW_FALSE;
+        _bTaken   = SW_TRUE;
+    }
+
     void TrafficVehicleComponent::drive( GameObjectManager& manager, float32 deltaSeconds )
     {
+        if ( _bTaken == SW_TRUE )
+            return;
+        const VehicleSeatComponent* pDriverSeat = VehicleSeatComponent::findDriverSeat( &getOwner() );
+        if ( pDriverSeat != nullptr && pDriverSeat->isFree() == false )
+        {
+            leaveLane();
+            return;
+        }
+
         using Internal                     = TrafficVehicleComponentInternal;
         const GameObject*           pLane  = manager.resolveGameObject( _lane );
         const TrafficLaneComponent* pRule  = pLane != nullptr ? pLane->getComponent<TrafficLaneComponent>() : nullptr;

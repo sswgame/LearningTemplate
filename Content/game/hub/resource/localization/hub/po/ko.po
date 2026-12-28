@@ -1414,9 +1414,21 @@ msgstr "유목"
 
 #. Context: Quest objective
 #: game/definitions/harbor_runner/harbor.quests.xml
+msgctxt "Drive any car to the brine market and load the fish"
+msgid "Drive any car to the brine market and load the fish"
+msgstr "아무 차나 몰고 소금시장에 가서 생선을 싣는다"
+
+#. Context: Quest objective
+#: game/definitions/harbor_runner/harbor.quests.xml
 msgctxt "Drive the trike to pier 3 and load the crate"
 msgid "Drive the trike to pier 3 and load the crate"
 msgstr "삼륜차를 몰아 3번 잔교에서 상자를 싣습니다"
+
+#. Context: Quest objective
+#: game/definitions/harbor_runner/harbor.quests.xml
+msgctxt "Drop the three smugglers at the rope walk - hold F to shoot"
+msgid "Drop the three smugglers at the rope walk - hold F to shoot"
+msgstr "밧줄 작업장의 밀수꾼 셋을 쓰러뜨린다 - F 를 누르고 있으면 쏜다"
 
 #. Context: RTS unit name
 #: game/definitions/star_skirmish/star_skirmish.rtsunits.xml
@@ -2410,6 +2422,7 @@ msgstr "치유 물약"
 #. Context: TextWidget._text
 #: game/definitions/nile_city/nile_city.city.xml
 #: game/ui/belfry_run/hud.ui.xml
+#: game/ui/harbor_runner/hud.ui.xml
 #: game/ui/mask_relay/hud.ui.xml
 #: game/ui/survival_horde/hud.ui.xml
 msgctxt "Health"
@@ -3981,6 +3994,12 @@ msgid "Modest Homestead"
 msgstr "수수한 농가"
 
 #. Context: TextWidget._text
+#: game/ui/harbor_runner/hud.ui.xml
+msgctxt "Money"
+msgid "Money"
+msgstr "돈"
+
+#. Context: TextWidget._text
 #: game/ui/monster_hunt_rpg/hud.ui.xml
 msgctxt "Monster"
 msgid "Monster"
@@ -4837,6 +4856,12 @@ msgctxt "Round score"
 msgid "Round score"
 msgstr "라운드 점수"
 
+#. Context: TextWidget._text
+#: game/ui/harbor_runner/hud.ui.xml
+msgctxt "Rounds left"
+msgid "Rounds left"
+msgstr "남은 탄"
+
 #. Context: Stat or achievement name
 #: game/definitions/hub/hub.stats.xml
 msgctxt "Royale Kills"
@@ -4866,6 +4891,12 @@ msgstr "잔해"
 msgctxt "Runed Blade"
 msgid "Runed Blade"
 msgstr "룬 검"
+
+#. Context: Quest objective
+#: game/definitions/harbor_runner/harbor.quests.xml
+msgctxt "Rush the fish to the net loft"
+msgid "Rush the fish to the net loft"
+msgstr "생선이 상하기 전에 그물 다락에 나른다"
 
 #. Context: Moon name
 #: game/definitions/coop_scavenger/coop_scavenger.scavenger.xml
@@ -6432,6 +6463,12 @@ msgstr "벌처"
 msgctxt "Walk east into Fernwood"
 msgid "Walk east into Fernwood"
 msgstr "동쪽으로 걸어 펀우드에 들어간다"
+
+#. Context: TextWidget._text
+#: game/ui/harbor_runner/hud.ui.xml
+msgctxt "Walk onto a marker to take an errand - E takes a car"
+msgid "Walk onto a marker to take an errand - E takes a car"
+msgstr "표식에 올라서면 심부름을 받는다 - E 로 차를 빼앗는다"
 
 #. Context: TextWidget._text
 #: game/ui/monster_collector/hud.ui.xml

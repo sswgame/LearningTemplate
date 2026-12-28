@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 항구 심부름꾼(maps/harbor_runner)의 심부름 한 줄 — 단계가 심부름이고 time(초)이 그 단계의 제한 시간이다. 넘기면 퀘스트가 실패해 판을 진다.
+<!-- 항구 심부름꾼(maps/harbor_runner)의 심부름 — 퀘스트 id 와 같은 이름의 씬 오브젝트가 그 심부름을 받는 표식이다. 단계의 time(초)은 제한 시간이고 넘기면 그 퀘스트가 실패한다.
+     본 심부름 harbor_errands 를 끝내면 판을 이기고 실패하면 진다. 나머지는 돈벌이라 실패해도 표식에서 다시 받는다. 보상의 money 가 지갑에 들어온다.
      목표 종류는 디렉터(HarborRunnerGameModeComponent)가 판정한다: Drive(운전석에 앉아 target 오브젝트에 닿는다) · Reach(걸어서든 타고든 닿는다) ·
-     Tail(target 의 걷는 이를 들키지도 놓치지도 않고 길 끝까지 따라간다) · Evade(target 법 지역에 신고가 들어가고, 수배가 풀릴 때까지 붙잡히지 않는다).
-     배달 = load → deliver, 미행 = tail, 도주 = evade → hide. text 는 HUD 가 보이는 글이고 현지화 키다(localization/hub). 다시 받을 판이 없어 재도전은 Never 다. -->
+     Tail(target 의 걷는 이를 들키지도 놓치지도 않고 길 끝까지 따라간다) · Evade(target 법 지역에 신고가 들어가고, 수배가 풀릴 때까지 붙잡히지 않는다) ·
+     Defeat(tag 의 사람들을 켜고, 쓰러뜨린 수를 일지가 센다).
+     배달 = load → deliver, 미행 = tail, 도주 = evade → hide. text 는 HUD 가 보이는 글이고 현지화 키다(localization/hub). 본 심부름은 다시 받을 판이 없어 재도전이 Never 다. -->
 <QuestCatalog>
 	<Quest id="harbor_errands" retry="Never">
 		<Stage id="load" next="deliver" time="40" text="Drive the trike to pier 3 and load the crate"><Objective type="Drive" target="Pier3"/></Stage>
@@ -11,5 +13,14 @@
 		<Stage id="evade" next="hide" time="45" text="The quay watch is after you - shake them off"><Objective type="Evade" target="quay"/></Stage>
 		<Stage id="hide" next="done" time="40" text="Lie low at the net loft"><Objective type="Reach" target="NetLoft"/></Stage>
 		<Stage id="done" complete="true"/>
+	</Quest>
+	<Quest id="salt_debt">
+		<Stage id="clear" next="done" time="90" text="Drop the three smugglers at the rope walk - hold F to shoot"><Objective type="Defeat" tag="Team.Enemy" count="3"/></Stage>
+		<Stage id="done" complete="true"><Reward money="200"/></Stage>
+	</Quest>
+	<Quest id="fish_run" repeatable="true">
+		<Stage id="load" next="deliver" time="60" text="Drive any car to the brine market and load the fish"><Objective type="Drive" target="BrineMarket"/></Stage>
+		<Stage id="deliver" next="done" time="30" text="Rush the fish to the net loft"><Objective type="Drive" target="NetLoft"/></Stage>
+		<Stage id="done" complete="true"><Reward money="60"/></Stage>
 	</Quest>
 </QuestCatalog>

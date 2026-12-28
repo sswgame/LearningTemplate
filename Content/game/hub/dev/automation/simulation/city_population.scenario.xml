@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  플레이어 주변 인구(PopulationComponent) — 무대 maps/simulation/city_life, 데이터 definitions/gameplay/city.population.xml. 값으로 판정한다(골든 없음).
+  플레이어 주변 인구(PopulationComponent) — 무대 maps/simulation/city_life, 데이터 definitions/city/city.population.xml. 값으로 판정한다(골든 없음).
   ① 낮의 목표 수까지 찬다 ② 밤이 되면 보이지 않는 것부터 줄어든다 ③ 광장으로 옮기면 두고 온 것은 거두고 광장의 밀도(보행자 넷 · 차 없음)로 다시 찬다.
   실행: App -scenario=dev/game/automation/simulation/city_population.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->

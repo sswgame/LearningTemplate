@@ -56,4 +56,8 @@
   <Weapon id="br_shotgun" fireSound="WeaponShotgunFire" reloadSound="WeaponShotgunReload" emptySound="WeaponEmpty" item="scifi_shotgun" ammo="ammo_shell" projectile="br_shell" accepts="tag(Ammo.RoyaleShell)" fireInterval="0.9" reloadTime="2.2" minSpread="5" maxSpread="6.5" spreadPerShot="1.5" spreadRecovery="4" adsSpreadScale="0.8" magazineSize="5" maxReserveAmmo="25" pelletCount="5" automatic="false" twoHanded="true"/>
   <Weapon id="br_rifle" fireSound="WeaponRifleFire" reloadSound="WeaponRifleReload" emptySound="WeaponEmpty" item="scifi_rifle" ammo="ammo_rifle" projectile="br_rifle_round" accepts="tag(Ammo.RoyaleRifle)" zeroStep="5" zeroMax="25" fireInterval="0.2"
  reloadTime="1.9" minSpread="1.5" maxSpread="3" spreadPerShot="0.4" spreadRecovery="7" adsTime="0.25" adsSpreadScale="0.4" swayAngle="0.3" magazineSize="24" maxReserveAmmo="120" pelletCount="1" automatic="true" twoHanded="true"/>
+
+  <!-- 항구 심부름꾼 미니게임(maps/harbor_runner)의 총 — 자동 조준이라 누르고 있으면 이어 쏜다. 밀수꾼의 것은 느리고 약하다(셋이 함께 쏘아도 8 초를 버틴다). -->
+  <Weapon id="harbor_pistol" _base="pistol" fireInterval="0.35" automatic="true"/>
+  <Weapon id="harbor_smuggler_pistol" _base="harbor_pistol" projectile="harbor_smuggler_round" fireInterval="1.4"/>
 </WeaponCatalog>

@@ -40,4 +40,7 @@
   <Projectile id="kart_banana" tags="Ammo.Kart" speed="0" lifetime="0" range="0" radius="1.2" gravityScale="0"/>
   <Projectile id="kart_green" tags="Ammo.Kart" speed="45" lifetime="2" range="0" radius="1.2" gravityScale="0"/>
   <Projectile id="kart_red" _base="kart_green" lifetime="4" homingRate="400"/>
+
+  <!-- 항구 심부름꾼 미니게임(maps/harbor_runner)의 밀수꾼 탄 — 심부름꾼은 pistol_round 를 쏜다. -->
+  <Projectile id="harbor_smuggler_round" _base="pistol_round" damage="6"/>
 </ProjectileCatalog>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 거리의 통행 차(prefabs/city/traffic_car) — 카트(common/vehicles/kart.vehicle.xml)의 달리기 그대로이고 버튼으로 쓰는 모듈(드리프트 · 니트로 · 점프)만 끈다.
+     빼앗아 모는 사람에게도 이동 축과 하차 버튼만 있으면 된다. -->
+<KinematicVehicleSettings _base="guid:ac43c1f814fc7ab0ced13bbe596abca2">
+	<_drift _bEnabled="false" />
+	<_boost _bEnabled="false" />
+	<_airControl _bEnabled="false" />
+</KinematicVehicleSettings>

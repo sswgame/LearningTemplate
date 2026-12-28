@@ -1,5 +1,5 @@
 <UIDocument _schemaVersion="0">
-	<!-- 항구 심부름꾼 HUD(HarborRunnerHUDViewModel) — 위 가운데에 지금 심부름(퀘스트 단계의 글 — 현지화 키), 왼쪽에 남은 시간 · 수배 · 남은 다시 하기, 가운데에 미행 경고 · 다시 하기 알림 · 승패. -->
+	<!-- 항구 심부름꾼 HUD(HarborRunnerHUDViewModel) — 위 가운데에 지금 심부름(퀘스트 단계의 글 — 현지화 키), 왼쪽에 남은 시간 · 수배 · 남은 다시 하기 · 돈 · 체력 · 남은 탄, 가운데에 미행 경고 · 다시 하기 알림 · 승패. -->
 	<UIScreenDef _layer="HUD" _bTakesFocus="false" _bShowCursor="false" />
 	<SafeZonePanel _visibility="SelfHitTestInvisible">
 		<CanvasPanel _visibility="SelfHitTestInvisible">
@@ -24,6 +24,28 @@
 			</TextWidget>
 			<TextWidget _name="Retries" _text="{bind:_retriesLeft}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
 				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="216,120" _offsetMax="296,156" />
+			</TextWidget>
+			<TextWidget _name="MoneyLabel" _text="Money" _styleClass="hud" _visibility="HitTestInvisible">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="48,160" _offsetMax="208,196" />
+			</TextWidget>
+			<TextWidget _name="Money" _text="{bind:_money}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="216,160" _offsetMax="296,196" />
+			</TextWidget>
+			<TextWidget _name="HealthLabel" _text="Health" _styleClass="hud" _visibility="HitTestInvisible">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="48,200" _offsetMax="208,236" />
+			</TextWidget>
+			<TextWidget _name="Health" _text="{bind:_healthPercent}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="216,200" _offsetMax="296,236" />
+			</TextWidget>
+			<TextWidget _name="AmmoLabel" _text="Rounds left" _styleClass="hud" _visibility="HitTestInvisible">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="48,240" _offsetMax="208,276" />
+			</TextWidget>
+			<TextWidget _name="Ammo" _text="{bind:_ammo}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="216,240" _offsetMax="296,276" />
+			</TextWidget>
+			<TextWidget _name="FreeText" _text="Walk onto a marker to take an errand - E takes a car" _styleClass="hud" _visibility="{bind:_freeVisibility}">
+				<_slot _anchorMin="0.5,0" _anchorMax="0.5,0" _offsetMin="-480,32" _offsetMax="480,68" />
+				<_style _alignment="Center" />
 			</TextWidget>
 			<TextWidget _name="TooCloseText" _text="Too close - he will notice you" _styleClass="hud" _visibility="{bind:_tooCloseVisibility}">
 				<_slot _anchorMin="0.5,1" _anchorMax="0.5,1" _offsetMin="-400,-140" _offsetMax="400,-104" />

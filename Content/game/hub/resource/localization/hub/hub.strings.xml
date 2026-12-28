@@ -1246,8 +1246,22 @@
 				<item>common/definitions/catalogs/common.items.xml</item>
 			</origins>
 		</entry>
+		<entry key="Drive any car to the brine market and load the fish"
+		       source="Drive any car to the brine market and load the fish"
+		       context="Quest objective">
+			<origins>
+				<item>game/definitions/harbor_runner/harbor.quests.xml</item>
+			</origins>
+		</entry>
 		<entry key="Drive the trike to pier 3 and load the crate"
 		       source="Drive the trike to pier 3 and load the crate"
+		       context="Quest objective">
+			<origins>
+				<item>game/definitions/harbor_runner/harbor.quests.xml</item>
+			</origins>
+		</entry>
+		<entry key="Drop the three smugglers at the rope walk - hold F to shoot"
+		       source="Drop the three smugglers at the rope walk - hold F to shoot"
 		       context="Quest objective">
 			<origins>
 				<item>game/definitions/harbor_runner/harbor.quests.xml</item>
@@ -2119,6 +2133,7 @@
 			<origins>
 				<item>game/definitions/nile_city/nile_city.city.xml</item>
 				<item>game/ui/belfry_run/hud.ui.xml</item>
+				<item>game/ui/harbor_runner/hud.ui.xml</item>
 				<item>game/ui/mask_relay/hud.ui.xml</item>
 				<item>game/ui/survival_horde/hud.ui.xml</item>
 			</origins>
@@ -3566,6 +3581,11 @@
 				<item>game/definitions/nile_city/nile_city.city.xml</item>
 			</origins>
 		</entry>
+		<entry key="Money" source="Money" context="TextWidget._text">
+			<origins>
+				<item>game/ui/harbor_runner/hud.ui.xml</item>
+			</origins>
+		</entry>
 		<entry key="Monster" source="Monster" context="TextWidget._text">
 			<origins>
 				<item>game/ui/monster_hunt_rpg/hud.ui.xml</item>
@@ -4302,6 +4322,11 @@
 				<item>game/ui/party_arena/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Rounds left" source="Rounds left" context="TextWidget._text">
+			<origins>
+				<item>game/ui/harbor_runner/hud.ui.xml</item>
+			</origins>
+		</entry>
 		<entry key="Royale Kills" source="Royale Kills" context="Stat or achievement name">
 			<origins>
 				<item>game/definitions/hub/hub.stats.xml</item>
@@ -4325,6 +4350,11 @@
 		<entry key="Runed Blade" source="Runed Blade" context="Item name">
 			<origins>
 				<item>common/definitions/catalogs/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Rush the fish to the net loft" source="Rush the fish to the net loft" context="Quest objective">
+			<origins>
+				<item>game/definitions/harbor_runner/harbor.quests.xml</item>
 			</origins>
 		</entry>
 		<entry key="Rust" source="Rust" context="Moon name">
@@ -5700,6 +5730,13 @@
 		<entry key="Walk east into Fernwood" source="Walk east into Fernwood" context="Quest objective">
 			<origins>
 				<item>game/definitions/velmora/velmora.quests.xml</item>
+			</origins>
+		</entry>
+		<entry key="Walk onto a marker to take an errand - E takes a car"
+		       source="Walk onto a marker to take an errand - E takes a car"
+		       context="TextWidget._text">
+			<origins>
+				<item>game/ui/harbor_runner/hud.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Walk the glade to meet wild monsters"
