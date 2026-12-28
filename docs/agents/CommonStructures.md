@@ -37,6 +37,7 @@
 | 2D 값을 Z 0 인 3D 로 | `float3::fromPlanar( xy )`(3D 값은 그대로). Z 가 0 이 아니면 `float3( xy, z )` | Core/Math/VectorMath.h | `float3( xy, 0.0f )` |
 | 컨테이너의 조건 삭제 | `ContainerUtil::removeIf`(벡터는 `VectorUtil::removeIf`). 지우기 전에 값 옮김 · 구독 해제가 있는 반복은 그대로 | Core/Algorithm/ContainerUtil.h | 손 `it = c.erase( it )` |
 | 방향 · 회전 · 월드 행렬에서 요 | `OrientationUtil::computeYaw` · `computeYawFromRotation` · `computeYawFromWorld` | Core/Math/OrientationUtil.h | 손 `atan2( x, z )` |
+| 요에서 앞 · 오른쪽 방향, 몸 기준 ↔ 월드 돌리기 | `OrientationUtil::computeForward` · `computeRight` · `computeForwardXZ`(지면 `float2`), 피치까지면 `computeLookDirection`, 돌리기는 `rotateByYaw` · `rotateByInverseYaw` | Core/Math/OrientationUtil.h | 손 `{ sin( yaw ), 0, cos( yaw ) }`, 키트마다 `makeForward` · `rotate` |
 | 소문자 16 진 글 검사 | `CharUtil::isLowerHexText` | Core/Base/CharUtil.h | 손 글자 반복 |
 | 비지 않고 상한 안이며 허용 글자만 든 글(id · 키 · 토큰) | `CharUtil::isBoundedText( 글, 상한, 판정 )` | Core/Base/CharUtil.h | 형식마다 검사 사본 |
 | 최근 N 개만 두는 목록 | `VectorUtil::pushKeepingLast`, 자르기만은 `keepLast` | Core/Algorithm/VectorUtil.h | `erase( begin() )` 뒤 `push_back` |
@@ -50,6 +51,7 @@
 | 가방에 모두 들어갈 때만 넣기 | `Inventory::tryAddItem`(여러 조각은 `addStacks`). 자리 보기와 넣기 사이에 되돌릴 수 없는 일(값 치르기 · 꺼내기 · 상태 바꾸기)이 있을 때만 `hasRoomFor` 를 먼저 부른다 | Game/Framework/Runtime/Gameplay/Inventory/Inventory.h | `hasRoomFor` 뒤 `(void)addItem` 두 줄 |
 | 재료 묶음을 모두 있을 때만 모두 빼기 | `ItemStackList::tryRemoveAll`(가방 `Inventory` 의 제작은 `Crafter::craft` + `ScopedRollback`) | Game/Framework/Runtime/Gameplay/Inventory/Item/ItemStackList.h | 있나 보는 반복문 뒤 빼는 반복문 |
 | id 마다 한 줄인 목록에서 줄을 찾고 없으면 더하기 | `VectorUtil::getOrCreateBy<&T::_id>`(수 하나짜리 줄은 `NamedCount::edit`, 덮어쓰기는 `upsertBy`) | Core/Algorithm/VectorUtil.h | `findBy` 뒤 `push_back` · `back()` |
+| 0 과 최대 사이의 수치(체력 · 마나 · 연료 · 내구도) 깎기 · 채우기 · 최대치 바꾸기 · 비율 | `DepletionUtil::take` · `restore` · `setMaximum` · `ratio`. 0 에서 쌓는 게이지(콤보 · 집중)는 아니다 | Game/Framework/Runtime/Base/GameData/DepletionUtil.h | 손 `max( 0, 값 - 양 )` · `min( 최대, 값 + 양 )` |
 | 최대 체력만 든 체력 설정 | `HealthRules::fromMaxHealth` | Game/Framework/Runtime/Character/Combat/Health/HealthStateMachine.h | `HealthRules r; r._maxHealth = …;` 두 줄, 키트 안 `makeHealthRules` |
 | 시간축 구간의 시작 · 끝 · 통째 끌기(편집 모델) | `CatalogDomainEditModel::dragSpan`(`EditorTimelineDragTarget` 을 그대로 받는다), 값 하나는 `clampDrag` | Editor/Panels/Asset/Catalog/Model/CatalogDomainEditModel.h | 모델마다 `Start` · `End` · `Span` 열거와 같은 switch |
 | 카탈로그 편집 모델의 런타임 사본과 읽기 | `CatalogRuntimeEditModel<런타임 형식>`(사본 `_runtime`, `loadRuntime` 을 닫는다) | Editor/Panels/Asset/Catalog/Model/CatalogDomainEditModel.h | 모델마다 사본 멤버 · `loadRuntime` 선언 · 한 줄 정의 |
@@ -263,6 +265,7 @@
 | `IItemCollector` 가 가방에 전부 아니면 없음 | `IItemCollector::addItemToBag` · `addStackToBag`(가방 없으면 `NoRoom`) | Game/Framework/Runtime/Gameplay/Inventory/Item/IItemCollector.h | 포트마다 자리 검사 + 넣기 |
 | 절대 자리(월드 원점 0 기준)에 씬 컴포넌트 놓기 | `SceneComponent::setZeroOriginPosition`(부모 있으면 로컬) | Engine/World/Object/Component/SceneComponent.h | 손 `getWorldOrigin().toLocal`, `setLocalPosition` 에 손 변환 |
 | 판 끝 승패 소리 · 승리 보상 | `MatchGameModeComponent` 의 `_wonSound` · `_lostSound` · `_winReward`. 결과를 더 내면 `collectExtraResult`(값 `MinigameResultValue::addMoney`). 포트 `IMinigameResultSource` 는 결과를 내는 디렉터가 갖는다: 판 끝이 있는 디렉터는 `MatchGameModeComponent` 가 내보내고, 끝이 없는 판(마을 · 도시 · 공원)의 디렉터는 `MinigameResultPort` 멤버 하나로 내보낸다 | Game/Framework/Runtime/Base/GameMode/MatchGameModeComponent.h | 디렉터마다 소리 · 보상 칸 · 승패 분기(`finishMatch` 뒤) |
+| 이긴 팀 → 이 화면의 승 · 패 · 무 | `MatchGameModeComponent::computeTeamResult`(이긴 팀이 없으면 무승부. 아직 안 끝난 판은 부르기 전에 거른다) | Game/Framework/Runtime/Base/GameMode/MatchGameModeComponent.h | 디렉터마다 `Win` · `Lose` · `Draw` 분기 |
 | 판 디렉터가 입력을 받는 조건 | 기본은 도는 판(`MatchGameModeComponent::isAcceptingInput` = `isMatchInProgress`). 자동 플레이가 사람을 대신하는 디렉터는 명령 입구와 재정의에서 `isAwaitingPlayerCommand()`. 차례 · 연출을 더 가르는 디렉터만 제 조건을 덧붙인다 | Game/Framework/Runtime/Base/GameMode/MatchGameModeComponent.h | 디렉터마다 `isStarted() && isMatchEnded() == false && isAutoPlayOn() == false` 다시 적기, 키트 `isAwaitingCommand` 가 같은 세 조건일 때 |
 | 판 객체가 누가 모는지(사람 · AI) 들고 있을 때 자동 플레이를 적는 일 | `MatchGameModeComponent::applyAutoPlay` 를 덮는다(도는 판의 걸음 앞마다 지금 값). 걸음에서 값만 읽으면 되는 디렉터는 `isAutoPlayOn()` 그대로 | Game/Framework/Runtime/Base/GameMode/MatchGameModeComponent.h | `startGame` · 판 객체 `initialize( …, isAutoPlayOn() )` 로 한 번 넘기기(실행 중에 바꾼 값이 닿지 않는다) |
 | 자동 플레이가 한 수씩 두는 간격 | 씬 칸 `GameModeComponent::_autoPlayInterval` 과 `consumeAutoPlayStep( frameTime )`(걸음마다 한 번. 판을 열 때 베이스가 한 간격을 건다) | Game/Framework/Runtime/Base/GameMode/GameModeComponent.h | 디렉터마다 간격 칸 · `Countdown` 상태 칸 · `startGame` 의 거는 줄 |

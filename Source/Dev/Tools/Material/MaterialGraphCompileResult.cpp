@@ -1001,7 +1001,7 @@ namespace sw
                         if ( readInput( graph, results, node, pin._name, pin._type, pin._default, scope, expression ) == false )
                             continue;
                         string field{ pin._name };
-                        field[0] = static_cast<utf8>( field[0] - 'A' + 'a' );
+                        field[0] = CharUtil::toLower( field[0] );
                         _outputLines.append( "    output._" ).append( field ).append( " = " ).append( expression ).append( ";\n" );
                     }
                     // 후처리 출력(Color · Opacity)은 빛을 받지 않는다 — 발광 · 셰이딩 모델이 없다.
@@ -1147,7 +1147,7 @@ namespace sw
                         _bLayerMaskSampled = true;
                     }
                     string expression{ "layerMask." };
-                    expression.push_back( static_cast<utf8>( channel.front() - 'A' + 'a' ) );
+                    expression.push_back( CharUtil::toLower( channel.front() ) );
                     return expression;
                 }
 
