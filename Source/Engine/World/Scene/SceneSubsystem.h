@@ -97,9 +97,9 @@ namespace sw
     ENUM()
     enum class ScenePreloadResult : uint8
     {
-        Reading, ///< 미리 읽는 중
-        NoList,  ///< 목록이 없거나(쿠킹 전 Dev 실행) 비었거나 프리로드를 껐다 — 열 때 읽는다
-        NoSlot,  ///< 상한만큼의 씬을 다른 쪽이 계속 청하고 있다 — 다시 청하면 자리가 날 때 읽는다
+        Reading ENUMERATOR( Text = "reading its map files ahead" ),                                    ///< 미리 읽는 중
+        NoList  ENUMERATOR( Text = "its map has no preload list (not cooked) - it is read on entry" ), ///< 목록이 없거나(쿠킹 전 Dev 실행) 비었거나 프리로드를 껐다 — 열 때 읽는다
+        NoSlot  ENUMERATOR( Text = "other scenes hold every preload slot - it is read on entry" ),     ///< 상한만큼의 씬을 다른 쪽이 계속 청하고 있다 — 다시 청하면 자리가 날 때 읽는다
     };
 
     /** @brief 매니저가 받아들인 씬의 자리입니다(`SceneSubsystem::applyScene`). */

@@ -3,33 +3,33 @@
 		<layer name="Battlefield" enabled="0" blockLower="0"/>
 	</layers>
 	<action name="BattleOrder" layer="Battlefield" trigger="Pressed">
-		<bind source="Key" code="G"/>
+		<bind source="Keyboard" code="G"/>
 	</action>
 	<action name="BattleNextSquad" layer="Battlefield" trigger="Pressed">
-		<bind source="Key" code="H"/>
+		<bind source="Keyboard" code="H"/>
 	</action>
 	<action name="BattleNextTarget" layer="Battlefield" trigger="Pressed">
-		<bind source="Key" code="J"/>
+		<bind source="Keyboard" code="J"/>
 	</action>
 	<action name="BattleSupport" layer="Battlefield" trigger="Pressed">
-		<bind source="Key" code="F"/>
+		<bind source="Keyboard" code="F"/>
 	</action>
 	<action name="BattleRescue" layer="Battlefield" trigger="Pressed">
-		<bind source="Key" code="R"/>
+		<bind source="Keyboard" code="R"/>
 	</action>
 	<action name="BattleSpot" layer="Battlefield" trigger="Pressed">
-		<bind source="Key" code="V"/>
+		<bind source="Keyboard" code="V"/>
 	</action>
 	<action name="BladeSwing" layer="Battlefield" trigger="Pressed">
-		<bind source="Key" code="B"/>
+		<bind source="Keyboard" code="B"/>
 	</action>
 	<action name="ForcePush" layer="Battlefield" trigger="Pressed">
-		<bind source="Key" code="Z"/>
+		<bind source="Keyboard" code="Z"/>
 	</action>
 	<action name="ForcePull" layer="Battlefield" trigger="Pressed">
-		<bind source="Key" code="X"/>
+		<bind source="Keyboard" code="X"/>
 	</action>
 	<action name="BladeGuard" layer="Battlefield" trigger="Down">
-		<bind source="Key" code="N"/>
+		<bind source="Keyboard" code="N"/>
 	</action>
 </InputMap>

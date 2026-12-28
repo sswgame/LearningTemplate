@@ -24,7 +24,12 @@
 
 namespace sw
 {
+    class GameObject;
+    class GimmickComponent;
+    class GimmickTriggerComponent;
     struct AssetTypeDesc;
+    struct GimmickActuatorContext; // `GimmickSceneOps.h`
+    struct GimmickTriggerContext;
 
     /** @brief 노드가 회로에서 맡는 역할입니다. 트리거는 바깥(씬이나 테스트)이 값을 넣고, 액추에이터는 바깥이 상태를 읽어서 오브젝트에 적용합니다. */
     ENUM()
@@ -100,6 +105,43 @@ namespace sw
         void setOutput( uint32 port, bool bValue );
     };
 
+    /**
+     * @struct GimmickSceneBinding
+     * @brief 노드 종류가 씬에서 하는 일입니다. 트리거로서 대상에서 무엇을 읽고 액추에이터로서 무엇을 적용하는지 적습니다. 논리 노드는 모두 비어 있습니다.
+     * @details 종류 정의(`GimmickNodeType::_scene`)가 갖는다 — 종류 이름을 두 곳에 적지 않는다. 내장 종류의 함수는 `GimmickSceneOps` 다. 함수는 `GimmickComponent` 가 부른다.
+     */
+    struct GimmickSceneBinding
+    {
+        /** @brief 바인딩 하나가 읽는 매개변수 수의 상한입니다. */
+        static constexpr uint32 kMaxParam = 2;
+
+        /** @brief 노드의 대상에 있어야 하는 것입니다. 뒤 값은 앞 값을 포함한다. */
+        enum class TargetNeed : uint8
+        {
+            Nothing = 0,
+            Trigger,       ///< `GimmickTriggerComponent`
+            OverlapSensor, ///< 트리거와 겹침 감지체(겹친 것을 읽는다)
+        };
+
+        using BindFunction          = bool ( * )( GimmickComponent& self, int32 node, const GameObject* pTarget );
+        using ReadFunction          = void ( * )( GimmickComponent& self, const GimmickTriggerContext& context );
+        using ApplyFunction         = void ( * )( GimmickComponent& self, const GimmickActuatorContext& context );
+        using OffTickSampleFunction = float32 ( * )( const GimmickTriggerComponent& trigger );
+
+        const utf8*           _paramNames[kMaxParam]{}; ///< 함수가 읽는 매개변수 이름(빈 칸은 nullptr). 함수의 칸 순서다. 종류가 선언하지 않은 이름이면 `linkParams` 가 회로를 멈춘다
+        const utf8*           _pOutput{ nullptr };      ///< 작동기가 읽는 출력 이름(없으면 nullptr)
+        bool                  _bPulse{ false };         ///< 출력이 켜진 스텝마다 한 번씩 도는 펄스 작동기(`recordPulse`). 아니면 틱의 마지막 값만 적용한다
+        TargetNeed            _targetNeed{ TargetNeed::Nothing };
+        BindFunction          _pBind{ nullptr };           ///< 노드를 묶을 때 한 번 부른다(대상이 없으면 nullptr 을 받는다). false 면 그 노드를 묶지 않는다
+        OffTickSampleFunction _pSampleOffTick{ nullptr };  ///< 틱 밖에서 받아 두는 값(`_plateWeights`). 남의 컴포넌트를 읽어 틱의 스텝이 바로 부를 수 없는 것
+        ReadFunction          _pRead{ nullptr };           ///< 트리거: 스텝마다 대상에서 읽어 회로에 넣는다
+        ApplyFunction         _pApply{ nullptr };          ///< 액추에이터: 회로 값을 대상에 적용한다
+        const utf8*           _pWorldFlagParam{ nullptr }; ///< 출력 0 을 월드 플래그에 쓰는 종류의 플래그 매개변수 이름(`GimmickFlagBinding::collect`)
+
+        /** @brief 컴포넌트가 부를 함수가 하나도 없으면 true 입니다(월드 플래그는 `GimmickFlagBinding` 이 따로 묶는다). */
+        bool isEmpty() const { return _pBind == nullptr && _pRead == nullptr && _pApply == nullptr; }
+    };
+
     /** @brief 노드 종류 하나입니다. */
     struct SW_GAME_API GimmickNodeType
     {
@@ -132,6 +174,10 @@ namespace sw
          */
         uint16              _stateVersion{ 0 };
         GimmickNodeCategory _category{ GimmickNodeCategory::Operator };
+        GimmickSceneBinding _scene{};
+
+        /** @brief 컴포넌트가 씬에서 할 일이 있으면 그 바인딩이고, 없으면 nullptr 입니다. */
+        const GimmickSceneBinding* findScene() const { return _scene.isEmpty() ? nullptr : &_scene; }
 
         /** @brief 이름의 입력 포트 번호입니다. 없으면 비어 있습니다. */
         optional<uint32> findInput( const hashed_string& name ) const;

@@ -13,6 +13,7 @@
 #include "Core/Math/PackedValues.h"
 
 #include "Foundation/Reflection/ReflectMetadataBox.h"
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw
 {
@@ -65,22 +66,24 @@ namespace sw
     /**
      * @brief 런타임 프로퍼티 메타데이터의 플래그 비트입니다(`PropertyMetadata::_flags` · `PropertyMetadataDesc::_flags`).
      * @details 이름은 생성기 표(`PredefinedAnnotationField.xxx`)의 멤버 `_b<X>` 의 X 다 — 생성기가 그 이름으로 `PropertyMetadataFlag::k<X>` 를 낸다.
+     *          진단(`TypeRegistry::describeType`)은 열거자 이름을 그대로 찍는다(`ENUM()` — 이름 표를 따로 두지 않는다). 비트를 OR 한 값은 `uint32` 다.
      */
-    struct PropertyMetadataFlag
+    ENUM()
+    enum PropertyMetadataFlag : uint32
     {
         /**
          * @brief 아래 경계와 위 경계를 각각 적었는지입니다(`PROPERTY( Min = … )`, `Max = …`). 적은 쪽만 막습니다.
          * @details 경계 표시를 하나로 합치면 `Min = 0` 만 적은 프로퍼티의 위 경계가 기본값 1 로 남아, 인스펙터가 그 값을 1 에서 막는다.
          *          슬라이더는 두 경계가 모두 있을 때만 그린다(`PropertyEditorMetadata::hasFullUIRange`).
          */
-        static constexpr uint32 kHasMinRange = 1u << 0;
-        static constexpr uint32 kHasMaxRange = 1u << 1;
-        static constexpr uint32 kReadOnly    = 1u << 2;
+        kHasMinRange = 1u << 0,
+        kHasMaxRange = 1u << 1,
+        kReadOnly    = 1u << 2,
         /** @brief 부모 엘리먼트의 XML attribute 로 직렬화합니다(`PROPERTY( XMLAttribute )`). */
-        static constexpr uint32 kXMLAttribute = 1u << 3;
-        static constexpr uint32 kAssetPath    = 1u << 4;
+        kXMLAttribute = 1u << 3,
+        kAssetPath    = 1u << 4,
         /** @brief 직렬화(JSON, XML, 바이너리, Diff)의 저장과 로드 대상에서 뺍니다(`Transient`, `NonSerialized`). */
-        static constexpr uint32 kTransient = 1u << 5;
+        kTransient = 1u << 5,
         /**
          * @brief 값이 비어 있으면 쓸 때 생략합니다(`PROPERTY( SkipIfEmpty )`).
          * @details 리플렉션 직렬화는 기본적으로 모든 PROPERTY 를 쓴다. 그래야 "파일에 없음"과 "명시적으로 비어 있음"을 구분할 수 있기 때문이다.
@@ -88,73 +91,67 @@ namespace sw
          *          이 플래그를 쓰면 스키마가 생략 여부를 직접 선언한다. 생략해도 된다고 선언한 필드만 생략하므로 모호함이 생기지 않는다.
          * @note 읽기에는 영향이 없다. 파일에 없으면 멤버 초기값이 그대로 남는다.
          */
-        static constexpr uint32 kSkipIfEmpty = 1u << 6;
+        kSkipIfEmpty = 1u << 6,
         /** @brief 네트워크 복제 대상입니다(`Replicated`, `RepNotify`). 네트워크 계층이 `PropertyRoleUtil::collectReplicatedProperties` 로 모읍니다. */
-        static constexpr uint32 kReplicated = 1u << 7;
+        kReplicated = 1u << 7,
         /**
          * @brief 데이터 파일이 반드시 적어야 하는 칸입니다(`PROPERTY( Required )`). 빠지면 엄격한 읽기(`XMLFields::readProperties`)가 이름과 함께 오류를 냅니다.
          * @details 초기값은 형식일 뿐 기본값이 아니라는 표시다. 표시가 없는 칸은 초기값이 스키마 기본값이다.
          */
-        static constexpr uint32 kRequired = 1u << 8;
+        kRequired = 1u << 8,
         /**
          * @brief 이 칸이 목록 원소의 열쇠입니다(`PROPERTY( InheritKey )`). 부모를 가리키는 데이터(`_base`)가 이 원소의 목록을 이 칸의 값으로 합칩니다(`DataInheritance`).
          * @details 열쇠가 없는 목록은 합치지 않고 자식이 적으면 통째로 바뀝니다. 언리얼은 배열 원소에 열쇠가 없어 통째로 델타를 쓰고, 유니티는 인덱스로 짚어 끼워 넣으면 어긋납니다 — 이름으로 짚으면 둘 다 없습니다.
          */
-        static constexpr uint32 kInheritKey = 1u << 9;
+        kInheritKey = 1u << 9,
         /**
          * @brief 세이브 대상입니다(`SaveGame`).
          * @details 타입(기반 포함)에 `SaveGame` 프로퍼티가 하나라도 있으면 세이브 직렬화(`SerializePurpose::SaveGame`)는 그 프로퍼티만 쓴다.
          *          하나도 없는 타입은 모든 프로퍼티를 쓴다(`TypeInfo::hasSaveGameProperty`).
          */
-        static constexpr uint32 kSaveGame = 1u << 10;
+        kSaveGame = 1u << 10,
         /** @brief 시퀀서 값 트랙이 섞을 수 있는 프로퍼티입니다(`Interp`). 숫자, float2, float3, float4, quaternion 만 허용하며 파서가 나머지를 막습니다. */
-        static constexpr uint32 kInterp = 1u << 11;
+        kInterp = 1u << 11,
         /**
          * @brief 플레이 중에만 의미가 있는 상태입니다(`RuntimeState`). 저작 저장(`SerializePurpose::Authoring`)은 쓰지 않고, 스냅샷과 세이브는 씁니다.
          * @details 판정 표는 `PropertySerializer::shouldSerializeProperty` 한 곳이다. 저작 파일을 읽을 때 이 칸이 있으면 로드 오류다(옛 데이터를 다시 쓴다).
          *          `Transient` · `Required` 와 함께 붙이면 파서가 멈춘다.
          */
-        static constexpr uint32 kRuntimeState = 1u << 12;
+        kRuntimeState = 1u << 12,
         /**
          * @brief 부모가 없는 원소만 반드시 적는 칸입니다(`PROPERTY( RequiredAtRoot )`). 부모를 가리키는 칸(`kInheritParent`)이 적힌 원소는 물려받은 값을 쓴다.
          * @details 판정은 `PropertyConstraints::isRequiredValueMissing` 한 곳이다 — 손 읽기가 "부모가 없으면 이 칸 필수" 를 따로 적지 않는다(문화권 표의 `digits`).
          */
-        static constexpr uint32 kRequiredAtRoot = 1u << 13;
+        kRequiredAtRoot = 1u << 13,
         /** @brief 이 칸이 같은 표의 부모 원소를 가리킵니다(`PROPERTY( InheritParent )`). 비어 있지 않게 적히면 그 원소는 상속한다. */
-        static constexpr uint32 kInheritParent = 1u << 14;
+        kInheritParent = 1u << 14,
         /**
          * @brief 바깥 문서(`JSONFields::readExternal` · `overlayExternal`)가 글 칸에 정수를, 수 칸에 숫자 글을 적어도 받습니다(`PROPERTY( LooseNumber )`).
          * @details 바깥 문서는 칸 형식과 JSON 형식이 맞아야 읽는다(글 칸은 글, 정수 칸은 정수, 불리언 칸은 true · false). 같은 키를 숫자로도 글로도 보내는 공급자(스팀 주문 번호 · 구글 int64)만 그 칸에 단다.
          *          설정 파일 읽기(`readProperties`)는 이 표시와 상관없다.
          */
-        static constexpr uint32 kLooseNumber = 1u << 15;
+        kLooseNumber = 1u << 15,
         /** @brief 선언하지 않은 이름의 속성 · 키를 모두 받는 목록 칸입니다(`PROPERTY( ExtraAttributes )`). 원소 구조체의 첫 칸이 이름, 둘째 칸이 값이다(`XMLFields::readProperties` · `JSONFields`). */
-        static constexpr uint32 kExtraAttributes = 1u << 16;
+        kExtraAttributes = 1u << 16,
         /**
          * @brief XML 에서 자식 원소로 적는 칸입니다(`PROPERTY( ChildElement )`). 구조체는 원소 하나, 목록은 감싼 원소 안의 줄(`PropertyMetadata::_itemElement`)이다.
          * @details 표시가 없는 칸은 속성 하나다. JSON · 바이너리는 이 표시와 상관없이 값 그대로 싣는다.
          */
-        static constexpr uint32 kChildElement = 1u << 17;
+        kChildElement = 1u << 17,
         /** @brief XML 에서 부모 바로 아래 되풀이하는 자식 원소의 목록입니다(`PROPERTY( RepeatedElement )`). 원소 이름은 칸 이름이다. */
-        static constexpr uint32 kRepeatedElement = 1u << 18;
+        kRepeatedElement = 1u << 18,
         /** @brief 적었으면 원소가 하나 이상이어야 하는 목록입니다(`PROPERTY( NonEmpty )`). 글 형식의 칸 읽기(`XMLFields` · `JSONFields`)가 본다. */
-        static constexpr uint32 kNonEmpty = 1u << 19;
+        kNonEmpty = 1u << 19,
         /**
          * @brief XML 원소의 본문 글이 값인 칸입니다(`PROPERTY( ElementText )`, `<layer name="cost">1 2 3</layer>`). 형식마다 하나다.
          * @details 빈 본문은 적지 않은 것이다. 목록 칸은 속성 글 목록과 같은 구분자로 낱말을 잇는다. JSON · 바이너리는 이 표시와 상관없이 값 그대로 싣는다.
          */
-        static constexpr uint32 kElementText = 1u << 20;
+        kElementText = 1u << 20,
         /**
          * @brief 글 칸이 JSON 값의 원문(한 줄)입니다(`PROPERTY( RawJSON )`). `"글"` 의 따옴표 · `true` · `[1,2]` 가 그대로 남아 다시 쓰면 같은 값이다.
          * @details 빈 글은 적지 않은 것이다. 열린 이름 목록(`kExtraAttributes`)의 값 칸에 달면 목록이 받는 값도 원문이다. XML · 바이너리는 이 표시와 상관없이 글로 싣는다.
          */
-        static constexpr uint32 kRawJSON = 1u << 21;
-
-        /** @brief 비트 자리(`1u << 자리`)마다 플래그 이름입니다. 진단 · 문서가 이 표 하나를 읽는다. */
-        static constexpr const utf8* kNames[] = { "HasMinRange", "HasMaxRange", "ReadOnly", "XMLAttribute", "AssetPath", "Transient", "SkipIfEmpty", "Replicated", "Required",
-                                                  "InheritKey", "SaveGame", "Interp", "RuntimeState", "RequiredAtRoot", "InheritParent", "LooseNumber", "ExtraAttributes",
-                                                  "ChildElement", "RepeatedElement", "NonEmpty", "ElementText", "RawJSON" };
-        static_assert( ( kRawJSON << 1 ) == ( 1u << SW_COUNT_OF( kNames ) ), "kNames must have one name per flag bit" );
+        kRawJSON = 1u << 21,
     };
 
     /// @brief `PROPERTY()` 에 적은 런타임 메타데이터입니다. 기본값, 범위, 직렬화 · 복제 · 세이브 플래그를 담습니다.

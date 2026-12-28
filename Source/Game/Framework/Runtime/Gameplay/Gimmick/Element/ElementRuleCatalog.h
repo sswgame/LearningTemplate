@@ -52,7 +52,8 @@ namespace sw
         Countdown, ///< 남은 스텝 수. 붙을 때 `_steps` 로 시작하고 0 이면 사라진다. 대전 상태에 쓴다
     };
 
-    /** @brief 스텝 규칙의 종류입니다. 테이블에 적힌 순서대로 같은 스텝 시작 상태를 보고 모은 뒤, 같은 순서로 적용합니다. */
+    /** @brief 스텝 규칙의 종류입니다. 열거자 이름이 `<Step>` 의 원소 이름입니다. 테이블에 적힌 순서대로 같은 스텝 시작 상태를 보고 모은 뒤, 같은 순서로 적용합니다. */
+    ENUM()
     enum class ElementStepRuleType : uint8
     {
         Expire = 0, ///< 상태가 재질 수치(`stepsParam`)만큼 오래되면 셀을 비우고 재질을 바꾼다(다 타서 맨땅이 됨)
@@ -286,8 +287,7 @@ namespace sw
         [[nodiscard]] bool loadMaterial( const XMLNode& child, ValidationContext& context );
         [[nodiscard]] bool loadStimulus( const XMLNode& child, ValidationContext& context );
         [[nodiscard]] bool loadStep( const XMLNode& node, ValidationContext& context );
-        /** @brief `<Step>` 의 규칙 원소 하나를 읽어 더합니다. 종류는 원소 이름이 정한다(원소 표의 줄, 몸통은 .cpp). */
-        template <ElementStepRuleType Type>
+        /** @brief `<Step>` 의 규칙 원소 하나를 읽어 더합니다. 종류는 원소 이름(`ElementStepRuleType` 의 열거자 이름)이 정한다. */
         [[nodiscard]] bool loadStepRule( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool readStimulusRule( const XMLNode& node, ElementStimulusRule& outRule, ValidationContext& context ) const;
         [[nodiscard]] bool readStepRule( const XMLNode& node, ElementStepRule& outRule, ValidationContext& context ) const;

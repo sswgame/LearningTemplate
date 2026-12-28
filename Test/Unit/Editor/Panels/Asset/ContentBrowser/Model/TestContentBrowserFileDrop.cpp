@@ -94,7 +94,6 @@ SW_TEST_CASE( ContentBrowserFileDropTest, CountLimitRejectsTheRest )
     SW_EXPECT_EQUAL( size_t{ 2 }, plan._imports.size() );
     SW_REQUIRE_EQUAL( size_t{ 1 }, plan._rejectedList.size() );
     SW_EXPECT_TRUE( plan._rejectedList[0]._reason == ContentBrowserFileDropRejection::TooMany );
-    SW_EXPECT_TRUE( string_view{ ContentBrowserFileDropPlan::describeRejection( ContentBrowserFileDropRejection::TooMany ) }.empty() == false );
 }
 
 SW_TEST_FILE_END()

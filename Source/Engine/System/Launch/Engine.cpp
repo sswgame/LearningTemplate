@@ -309,7 +309,6 @@ namespace sw
         BLOCK( "기동 단계 구성" )
         {
             _startup.setParentScope( &_sharedScope );
-            // 외부 라이브러리 코덱은 목록이 있는 자리에서 붙인다(CompressionCodecInfo). 레지스트리는 만들 때 내장 코덱을 갖추므로 기동 전에 붙여도 된다.
             // 전용 서버 역할은 창 · RHI · 렌더러를 두지 않는다(그 구성은 렌더러를 짓지도 않는다) — 호스트 마스크(`hostMask`)와 겹치지 않는 등록은 목록이 공장을 부르지 않는다.
             engine::EngineStartupContext          startupContext{ _headlessState, CommandletRegistration::isAnyRequested( commandLine.getCommandLine() ), commandLine.getCommandLine().isArgumentProvided( EngineDevArguments::kScenario ) };
             engine::EngineSubsystemFactoryContext startupBuild{ hostMask };

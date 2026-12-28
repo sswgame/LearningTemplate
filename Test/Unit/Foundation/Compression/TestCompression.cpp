@@ -226,14 +226,14 @@ SW_TEST_CASE( CompressionTest, CompressionStreamRoundtrip )
 SW_TEST_CASE( CompressionTest, UnavailableCodecFailsInsteadOfSwappingForNull )
 {
     SW_EXPECT_LOG( "Compression.CodecNotRegistered" ); // 거절 · 실패 로그가 이 테스트가 보려는 동작이다
-    // Zstd 코덱은 Engine 쪽에 있고 빈 레지스트리에는 없으므로 "등록 안 된 코덱" 의 실물이다.
+    // Custom 은 사용자 코덱 자리라 생성자가 넣지 않는다 — "등록 안 된 코덱" 의 실물이다.
     sw::CompressionCodecRegistrySubsystem registry;
-    SW_EXPECT_TRUE( registry.getCodec( sw::CompressionCodecType::Zstd ) == nullptr );
+    SW_EXPECT_TRUE( registry.getCodec( sw::CompressionCodecType::Custom ) == nullptr );
 
     const sw::string  source( 512, 'Q' );
     sw::vector<uint8> compressedStream;
     const bool        bCompressed = sw::CompressionStream::compressBuffer(
-        source.data(), source.size(), compressedStream, sw::CompressionCodecType::Zstd, 0, &registry );
+        source.data(), source.size(), compressedStream, sw::CompressionCodecType::Custom, 0, &registry );
 
     SW_EXPECT_FALSE_MSG( bCompressed, "an unavailable codec was requested and it succeeded - another codec was swapped in" );
     SW_EXPECT_TRUE( compressedStream.empty() );
@@ -255,9 +255,9 @@ SW_TEST_CASE( CompressionTest, StreamWithUnknownCodecFailsToDecompress )
         source.data(), source.size(), compressedStream, sw::CompressionCodecType::RLE, 0, &registry ) );
     SW_REQUIRE_TRUE( compressedStream.size() > sizeof( sw::CompressionHeader ) );
 
-    // 헤더의 코덱 종류만 이 빌드에 없는 것으로 바꾼다 — 페이로드는 여전히 RLE 다.
+    // 헤더의 코덱 종류만 이 레지스트리에 없는 것으로 바꾼다 — 페이로드는 여전히 RLE 다.
     sw::CompressionHeader* const pHeader = reinterpret_cast<sw::CompressionHeader*>( compressedStream.data() );
-    pHeader->_codecType                  = sw::CompressionCodecType::LZ4;
+    pHeader->_codecType                  = sw::CompressionCodecType::Custom;
 
     SW_EXPECT_LOG( "Compression.UnsupportedCodec" ); // 거절 · 실패 로그가 이 구간이 보려는 동작이다
     sw::vector<uint8> restored( source.size(), 0 );

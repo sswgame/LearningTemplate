@@ -8,59 +8,59 @@
 		<layer name="Metroidvania" enabled="0" blockLower="0"/>
 	</layers>
 	<action name="Metroidvania.Jump" layer="Metroidvania" trigger="Down">
-		<bind source="Key" code="Space"/>
+		<bind source="Keyboard" code="Space"/>
 		<bind source="Gamepad" code="A"/>
 	</action>
 	<action name="Metroidvania.Attack" layer="Metroidvania" trigger="Pressed">
-		<bind source="Key" code="J"/>
+		<bind source="Keyboard" code="J"/>
 		<bind source="Gamepad" code="X"/>
 	</action>
 	<action name="Metroidvania.HeavyAttack" layer="Metroidvania" trigger="Down">
-		<bind source="Key" code="L"/>
+		<bind source="Keyboard" code="L"/>
 		<bind source="Gamepad" code="RightThumb"/>
 	</action>
 	<action name="Metroidvania.Guard" layer="Metroidvania" trigger="Down">
-		<bind source="Key" code="K"/>
+		<bind source="Keyboard" code="K"/>
 		<bind source="Gamepad" code="LeftShoulder"/>
 	</action>
 	<action name="Metroidvania.Dash" layer="Metroidvania" trigger="Pressed">
-		<bind source="Key" code="LeftShift"/>
+		<bind source="Keyboard" code="LeftShift"/>
 		<bind source="Gamepad" code="B"/>
 	</action>
 	<action name="Metroidvania.Use" layer="Metroidvania" trigger="Pressed">
-		<bind source="Key" code="E"/>
+		<bind source="Keyboard" code="E"/>
 		<bind source="Gamepad" code="Y"/>
 	</action>
 	<action name="Metroidvania.Flask" layer="Metroidvania" trigger="Pressed">
-		<bind source="Key" code="Q"/>
+		<bind source="Keyboard" code="Q"/>
 		<bind source="Gamepad" code="RightShoulder"/>
 	</action>
 	<action name="Metroidvania.Focus" layer="Metroidvania" trigger="Down">
-		<bind source="Key" code="F"/>
+		<bind source="Keyboard" code="F"/>
 		<bind source="Gamepad" code="LeftThumb"/>
 	</action>
 	<action name="Metroidvania.Tool" layer="Metroidvania" trigger="Pressed">
-		<bind source="Key" code="I"/>
+		<bind source="Keyboard" code="I"/>
 		<bind source="Gamepad" code="DPadUp"/>
 	</action>
 	<action name="Metroidvania.Crest" layer="Metroidvania" trigger="Pressed">
-		<bind source="Key" code="V"/>
+		<bind source="Keyboard" code="V"/>
 		<bind source="Gamepad" code="DPadDown"/>
 	</action>
 	<action name="Metroidvania.Listen" layer="Metroidvania" trigger="Pressed">
-		<bind source="Key" code="T"/>
+		<bind source="Keyboard" code="T"/>
 		<bind source="Gamepad" code="DPadLeft"/>
 	</action>
 	<action name="Metroidvania.CharmNext" layer="Metroidvania" trigger="Pressed">
-		<bind source="Key" code="N"/>
+		<bind source="Keyboard" code="N"/>
 		<bind source="Gamepad" code="DPadRight"/>
 	</action>
 	<action name="Metroidvania.Charm" layer="Metroidvania" trigger="Pressed">
-		<bind source="Key" code="C"/>
+		<bind source="Keyboard" code="C"/>
 		<bind source="Gamepad" code="Back"/>
 	</action>
 	<action name="Metroidvania.Map" layer="Metroidvania" trigger="Pressed">
-		<bind source="Key" code="M"/>
+		<bind source="Keyboard" code="M"/>
 		<bind source="Gamepad" code="LeftTrigger"/>
 	</action>
 </InputMap>

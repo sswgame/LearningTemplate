@@ -32,6 +32,8 @@
 #include "Engine/Data/Serialization/Reference/AssetDatabase.h"
 #include "Engine/System/Config/GameConfig.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
+
 // ContentBrowserImportQueue
 // ContentBrowserTypeFilter
 namespace sw::editor
@@ -787,7 +789,7 @@ namespace sw::editor
         ContentBrowserFileDropPlan::make( files, rules, plan );
         for ( const ContentBrowserRejectedFile& rejected : plan._rejectedList )
         {
-            SW_LOG_WARNING_ID( "ContentBrowser.FileDropRejected", "Dropped file not imported (%#): %#", ContentBrowserFileDropPlan::describeRejection( rejected._reason ), rejected._path.c_str() );
+            SW_LOG_WARNING_ID( "ContentBrowser.FileDropRejected", "Dropped file not imported (%#): %#", getEnumText( rejected._reason ), rejected._path.c_str() );
         }
         const uint32 imported = plan._imports.empty() ? 0u : EditorAssetFileCommands::importFiles( destinationFolderAbs, plan._imports );
         if ( imported > 0 )

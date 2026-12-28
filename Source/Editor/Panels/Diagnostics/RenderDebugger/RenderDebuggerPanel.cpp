@@ -334,7 +334,7 @@ namespace sw::editor
         for ( const BufferViewScalar scalar : EnumRange<BufferViewScalar>{} )
         {
             ImGui::SameLine();
-            if ( EditorWidgets::drawToggle( { EditorToggleType::Radio, BufferViewLayout::getScalarLabel( scalar ), nullptr, state._bufferLayout._scalar == scalar } ) )
+            if ( EditorWidgets::drawToggle( { EditorToggleType::Radio, getEnumText( scalar ), nullptr, state._bufferLayout._scalar == scalar } ) )
                 _viewModel.setBufferScalar( scalar );
         }
         if ( state._buffers.empty() )

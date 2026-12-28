@@ -16,6 +16,7 @@
 
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
@@ -25,6 +26,8 @@ namespace sw
         struct ElementRuleCatalogInternal
         {
             static constexpr const utf8* kRootName = "ElementRules";
+
+            static bool isStepRuleElement( const utf8* pName ) { return tryParseEnum<ElementStepRuleType>( pName ).has_value(); }
         };
 
     } // namespace
@@ -192,11 +195,10 @@ namespace sw
         return bValid;
     }
 
-    template <ElementStepRuleType Type>
     bool ElementRuleCatalog::loadStepRule( const XMLNode& node, ValidationContext& context )
     {
         ElementStepRule rule;
-        rule._type = Type;
+        rule._type = *tryParseEnum<ElementStepRuleType>( node.getName() ); // 원소 표가 열거자 이름만 넘긴다
         if ( readStepRule( node, rule, context ) == false )
             return false;
         addStepRule( rule );
@@ -296,9 +298,7 @@ namespace sw
         // 규칙은 적힌 순서대로 모으고 적용한다(문서 순서).
         using Element                        = XMLCatalogElement<ElementRuleCatalog>;
         static constexpr Element kElements[] = {
-            Element::of<&ElementRuleCatalog::loadStepRule<ElementStepRuleType::Expire>>( "Expire" ),
-            Element::of<&ElementRuleCatalog::loadStepRule<ElementStepRuleType::Convert>>( "Convert" ),
-            Element::of<&ElementRuleCatalog::loadStepRule<ElementStepRuleType::Spread>>( "Spread" ),
+            Element::accepting<&ElementRuleCatalog::loadStepRule>( &ElementRuleCatalogInternal::isStepRuleElement ),
         };
         return XMLElementReadResult::readChildren( *this, stepNode, context, kElements, XMLSourceText{} ).isClean();
     }

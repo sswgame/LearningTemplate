@@ -7,15 +7,15 @@
 		<layer name="HiddenRole" enabled="0" blockLower="0"/>
 	</layers>
 	<action name="Role.Use" layer="HiddenRole" trigger="Pressed">
-		<bind source="Key" code="Space"/>
+		<bind source="Keyboard" code="Space"/>
 		<bind source="Gamepad" code="A"/>
 	</action>
 	<action name="Role.Attack" layer="HiddenRole" trigger="Pressed">
-		<bind source="Key" code="Q"/>
+		<bind source="Keyboard" code="Q"/>
 		<bind source="Gamepad" code="X"/>
 	</action>
 	<action name="Role.Sabotage" layer="HiddenRole" trigger="Pressed">
-		<bind source="Key" code="R"/>
+		<bind source="Keyboard" code="R"/>
 		<bind source="Gamepad" code="RightShoulder"/>
 	</action>
 </InputMap>

@@ -21,29 +21,29 @@
 	</action>
 
 	<action name="Nile.NextTool" layer="Nile" trigger="Pressed">
-		<bind source="Key" code="E"/>
-		<bind source="Key" code="Tab"/>
+		<bind source="Keyboard" code="E"/>
+		<bind source="Keyboard" code="Tab"/>
 	</action>
 
 	<action name="Nile.PrevTool" layer="Nile" trigger="Pressed">
-		<bind source="Key" code="Q"/>
+		<bind source="Keyboard" code="Q"/>
 	</action>
 
 	<action name="Nile.RoadTool" layer="Nile" trigger="Pressed">
-		<bind source="Key" code="R"/>
+		<bind source="Keyboard" code="R"/>
 	</action>
 
 	<!-- 이웃 거래를 하나씩 연다(모두 열려 있으면 닫는다). -->
 	<action name="Nile.Trade" layer="Nile" trigger="Pressed">
-		<bind source="Key" code="G"/>
+		<bind source="Keyboard" code="G"/>
 	</action>
 
 	<!-- 카탈로그의 재난을 차례로 하나 일으킨다(심시티의 재난 메뉴). -->
 	<action name="Nile.Disaster" layer="Nile" trigger="Pressed">
-		<bind source="Key" code="K"/>
+		<bind source="Keyboard" code="K"/>
 	</action>
 
 	<action name="Nile.ToggleAutoPlan" layer="Nile" trigger="Pressed">
-		<bind source="Key" code="T"/>
+		<bind source="Keyboard" code="T"/>
 	</action>
 </InputMap>

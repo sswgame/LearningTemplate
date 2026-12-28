@@ -1,31 +1,26 @@
 /**
  * @file CompressionCodecInfo.h
- * @brief 외부 라이브러리(LZ4 · Zstd · zlib)로 구현한 압축 코덱들의 등록 목록을 한곳에 둡니다.
+ * @brief 외부 라이브러리(LZ4 · Zstd · zlib)로 구현한 압축 코덱들과 그 목록을 한곳에 둡니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Container/vector.h"
-#include "Core/Delegate/Subscription.h"
 #include "Core/Memory/Memory.h"
 
 #include "Foundation/Compression/ICompressionCodec.h"
 
 namespace sw
 {
-    class CompressionCodecRegistrySubsystem;
-
     /**
      * @struct CompressionCodecInfo
-     * @brief `Foundation/Compression` 이 제공하는 코덱을 레지스트리에 붙입니다.
+     * @brief 바깥 압축 라이브러리를 쓰는 코덱의 목록입니다. `CompressionCodecRegistrySubsystem` 의 생성자가 넣습니다.
      * @details Core 는 압축 라이브러리에 의존하지 않으므로(`ReflectionParser` 가 Core 를 링크합니다) LZ4 · Zstd · Zlib 은
-     *          Foundation 이 가져와 붙입니다. 그 목록을 호출부에 두지 않습니다 — 호출부가 손으로 고르면 빠진 코덱(예: `Zlib`)은
-     *          클래스도 열거값도 있는데 `CompressionStream` 에서 쓸 수 없습니다(요청하면 무압축으로 떨어지고, 다른 도구가 쓴 스트림은
-     *          읽히지 않습니다).
+     *          Foundation 에 둡니다. 호스트가 따로 붙이지 않으므로, 클래스와 열거값은 있는데 어떤 레지스트리에는 없는 코덱이 생기지 않습니다.
      */
     struct SW_API CompressionCodecInfo
     {
-        /** @brief 외부 라이브러리 코덱(LZ4 · Zstd · Zlib)을 모두 등록하고 그 구독들을 돌려줍니다(부르는 쪽이 레지스트리와 같은 수명으로 든다). 같은 타입이 이미 있으면 덮어씁니다. */
-        [[nodiscard]] static vector<Subscription> registerAll( CompressionCodecRegistrySubsystem& inoutRegistry );
+        /** @brief 라이브러리 코덱(LZ4 · Zstd · Zlib)을 하나씩 만듭니다. */
+        [[nodiscard]] static vector<shared_ptr<ICompressionCodec>> makeCodecs();
     };
 
     /**

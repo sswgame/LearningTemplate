@@ -480,14 +480,14 @@ namespace sw
         /** @brief 잡 스레드가 모으는 접촉 알림 하나입니다. */
         struct ContactReport
         {
-            PhysicsContactBody _bodyA{};
-            PhysicsContactBody _bodyB{};
-            float3             _point{};
-            float3             _normal{};
-            float32            _impulse{ 0.0f };
-            JPH::uint32        _subShapeA{ 0 };
-            JPH::uint32        _subShapeB{ 0 };
-            uint8              _type{ 0 }; ///< 0 은 추가, 1 은 유지, 2 는 제거다.
+            PhysicsContactBody  _bodyA{};
+            PhysicsContactBody  _bodyB{};
+            float3              _point{};
+            float3              _normal{};
+            float32             _impulse{ 0.0f };
+            JPH::uint32         _subShapeA{ 0 };
+            JPH::uint32         _subShapeB{ 0 };
+            PhysicsContactPhase _phase{ PhysicsContactPhase::Begin }; ///< 추가 · 유지 · 제거. 같은 쌍의 알림은 이 순서로 정렬한다
         };
 
         /** @brief 셰이프 서술자 여럿을 Jolt 셰이프 하나로 만듭니다(둘 이상이면 정적 컴파운드). 실패하면 오류를 남기고 nullptr 를 반환합니다. */
@@ -641,7 +641,7 @@ namespace sw
         /** @brief 바디 쌍의 접촉을 받을지 쌍 필터로 정합니다(잡 스레드, `JoltContactListener::OnContactValidate`). */
         JPH::ValidateResult validateContact( const JPH::Body& bodyA, const JPH::Body& bodyB ) const;
         /** @brief 접촉이 생기거나 유지될 때 재질을 섞고 알림을 붙입니다(잡 스레드, `_reportMutex`). */
-        void recordContact( const JPH::Body& bodyA, const JPH::Body& bodyB, const JPH::ContactManifold& manifold, JPH::ContactSettings& ioSettings, uint8 type );
+        void recordContact( const JPH::Body& bodyA, const JPH::Body& bodyB, const JPH::ContactManifold& manifold, JPH::ContactSettings& ioSettings, PhysicsContactPhase phase );
         /** @brief 접촉이 끝난 알림을 붙입니다(잡 스레드, `_reportMutex`). */
         void recordContactRemoved( const JPH::SubShapeIDPair& subShapePair );
         /** @brief 알림의 결정적 순서입니다(바디 쌍, 서브 셰이프, 종류 순). */

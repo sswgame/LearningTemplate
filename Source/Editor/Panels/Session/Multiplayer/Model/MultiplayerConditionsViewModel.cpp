@@ -20,6 +20,7 @@
 #include "Engine/System/Config/EngineDefaultAssets.h"
 
 #include "Foundation/Network/Transport/NetEmulationTransport.h"
+#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw::editor
 {
@@ -213,31 +214,17 @@ namespace sw::editor
         return conditions;
     }
 
-    const utf8* EditorNetEmulationParams::toString( NetEmulationDirection direction )
-    {
-        switch ( direction )
-        {
-            case NetEmulationDirection::Up:
-                return "up";
-            case NetEmulationDirection::Down:
-                return "down";
-            case NetEmulationDirection::Both:
-                return "both";
-        }
-        return "both";
-    }
-
     string EditorNetEmulationParams::makeLinkCommand( NetEmulationDirection direction, const EditorNetEmulationParams& emulationParams )
     {
         StringBuilder<constant::buffer::kMax256> commandBuilder;
-        commandBuilder.appendFormat( "net.emulation %# %#", toString( direction ), makeConditions( emulationParams ).makeOverrideText() );
+        commandBuilder.appendFormat( "net.emulation %# %#", getEnumText( direction ), makeConditions( emulationParams ).makeOverrideText() );
         return commandBuilder.toString();
     }
 
     string EditorNetEmulationParams::makePresetCommand( string_view presetName )
     {
         StringBuilder<constant::buffer::kMax256> commandBuilder;
-        commandBuilder.appendFormat( "net.emulation both %#", presetName );
+        commandBuilder.appendFormat( "net.emulation %# %#", getEnumText( NetEmulationDirection::Both ), presetName );
         return commandBuilder.toString();
     }
 

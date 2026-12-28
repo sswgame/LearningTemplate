@@ -20,6 +20,7 @@
 #include "Engine/Rendering/Renderer/Frame/View/OcclusionTileSnapshot.h"
 #include "Engine/Rendering/Renderer/Graph/RenderGraphSnapshot.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -33,14 +34,15 @@ namespace sw
 // 구조 버퍼 바이트를 표 행으로 푸는 규칙입니다 — 원소 보폭(등록 크기 `RenderBufferEntry::_elementSize`)마다 한 행, 4 바이트 칸마다 한 열(언리얼 RDG Insights 의 버퍼 보기 · RenderDoc Buffer Viewer 의 형식 지정 자리). 칸의 해석은 버퍼를 거는 컴퓨트 셰이더의 멤버(`RenderBufferEntry::_members`)이고, 모르거나 다르게 보려면 사람이 고른다(실수 · 부호 없는 정수 · 정수 · 16 진수).
 namespace sw::editor
 {
-    /** @brief 4 바이트 칸 하나를 어떻게 읽을지입니다. */
+    /** @brief 4 바이트 칸 하나를 어떻게 읽을지입니다. 글(`getEnumText`)이 패널의 표시 이름입니다. */
+    ENUM()
     enum class BufferViewScalar : uint8
     {
-        Shader, ///< 그 버퍼를 거는 컴퓨트 셰이더의 멤버 형식(모르는 칸은 16 진수)
-        Float,  ///< float32(HZB 깊이 · 가림 타일)
-        Uint,   ///< uint32(간접 인자 · 번호)
-        Int,    ///< int32
-        Hex,    ///< 날 비트(16 진수)
+        Shader ENUMERATOR( Text = "shader" ), ///< 그 버퍼를 거는 컴퓨트 셰이더의 멤버 형식(모르는 칸은 16 진수)
+        Float  ENUMERATOR( Text = "float" ),  ///< float32(HZB 깊이 · 가림 타일)
+        Uint   ENUMERATOR( Text = "uint" ),   ///< uint32(간접 인자 · 번호)
+        Int    ENUMERATOR( Text = "int" ),    ///< int32
+        Hex    ENUMERATOR( Text = "hex" ),    ///< 날 비트(16 진수)
         Count,
     };
 
@@ -66,8 +68,6 @@ namespace sw::editor
         uint32 getRowCount( size_t byteCount ) const;
         /** @brief 행 @p row 의 칸을 글로 @p outCells 에 채웁니다(버퍼를 다시 쓴다). 행이 바이트 밖이면 false 입니다. */
         [[nodiscard]] bool formatRow( const vector<uint8>& byte, uint32 row, vector<string>& outCells ) const;
-        /** @brief 칸 해석의 표시 이름입니다("float" · "uint" · "int" · "hex"). */
-        static const utf8* getScalarLabel( BufferViewScalar scalar );
         /** @brief 셰이더 멤버 성분의 수 종류를 칸 해석으로 옮깁니다. bool 은 부호 없는 정수로, 4 바이트로 못 읽는 성분은 16 진수로 본다. */
         static BufferViewScalar toViewScalar( ShaderScalarType scalar );
     };

@@ -12,35 +12,35 @@
 		<stick stick="Right"/>
 	</action>
 	<action name="MaskRelay.Jump" layer="MaskRelay" trigger="Down">
-		<bind source="Key" code="Space"/>
+		<bind source="Keyboard" code="Space"/>
 		<bind source="Gamepad" code="A"/>
 	</action>
 	<action name="MaskRelay.Dash" layer="MaskRelay" trigger="Pressed">
-		<bind source="Key" code="LeftShift"/>
+		<bind source="Keyboard" code="LeftShift"/>
 		<bind source="Gamepad" code="B"/>
 	</action>
 	<action name="MaskRelay.Attack" layer="MaskRelay" trigger="Pressed">
-		<bind source="Key" code="U"/>
+		<bind source="Keyboard" code="U"/>
 		<bind source="Gamepad" code="RightShoulder"/>
 	</action>
 	<action name="MaskRelay.Spell" layer="MaskRelay" trigger="Pressed">
-		<bind source="Key" code="O"/>
+		<bind source="Keyboard" code="O"/>
 		<bind source="Gamepad" code="Y"/>
 	</action>
 	<action name="MaskRelay.Swap" layer="MaskRelay" trigger="Pressed">
-		<bind source="Key" code="Q"/>
+		<bind source="Keyboard" code="Q"/>
 		<bind source="Gamepad" code="X"/>
 	</action>
 	<action name="MaskRelay.Choice1" layer="MaskRelay" trigger="Pressed">
-		<bind source="Key" code="Digit1"/>
+		<bind source="Keyboard" code="Digit1"/>
 		<bind source="Gamepad" code="DPadLeft"/>
 	</action>
 	<action name="MaskRelay.Choice2" layer="MaskRelay" trigger="Pressed">
-		<bind source="Key" code="Digit2"/>
+		<bind source="Keyboard" code="Digit2"/>
 		<bind source="Gamepad" code="DPadUp"/>
 	</action>
 	<action name="MaskRelay.Choice3" layer="MaskRelay" trigger="Pressed">
-		<bind source="Key" code="Digit3"/>
+		<bind source="Keyboard" code="Digit3"/>
 		<bind source="Gamepad" code="DPadRight"/>
 	</action>
 </InputMap>

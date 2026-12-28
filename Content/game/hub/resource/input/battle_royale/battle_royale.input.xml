@@ -8,7 +8,7 @@
 		<layer name="BattleRoyale" enabled="0" blockLower="0"/>
 	</layers>
 	<action name="BattleRoyale.Fire" layer="BattleRoyale" trigger="Down">
-		<bind source="Key" code="J"/>
+		<bind source="Keyboard" code="J"/>
 		<bind source="Gamepad" code="RightShoulder"/>
 	</action>
 	<!-- 정조준(누른 채) · 정조준하는 동안의 숨 참기(누른 채) -->
@@ -17,44 +17,44 @@
 		<bind source="Gamepad" code="LeftTrigger"/>
 	</action>
 	<action name="BattleRoyale.HoldBreath" layer="BattleRoyale" trigger="Down">
-		<bind source="Key" code="LeftShift"/>
+		<bind source="Keyboard" code="LeftShift"/>
 		<bind source="Gamepad" code="LeftThumb"/>
 	</action>
 	<action name="BattleRoyale.Use" layer="BattleRoyale" trigger="Pressed">
-		<bind source="Key" code="E"/>
+		<bind source="Keyboard" code="E"/>
 		<bind source="Gamepad" code="A"/>
 	</action>
 	<!-- 엎드리기 · 좌우 기울여 보기(누른 채) · 1/3 인칭 · 투척 · 소모품 · 차 자리 · 핑 -->
 	<action name="BattleRoyale.Prone" layer="BattleRoyale" trigger="Pressed">
-		<bind source="Key" code="C"/>
+		<bind source="Keyboard" code="C"/>
 		<bind source="Gamepad" code="B"/>
 	</action>
 	<action name="BattleRoyale.LeanLeft" layer="BattleRoyale" trigger="Down">
-		<bind source="Key" code="Q"/>
+		<bind source="Keyboard" code="Q"/>
 		<bind source="Gamepad" code="DPadLeft"/>
 	</action>
 	<action name="BattleRoyale.LeanRight" layer="BattleRoyale" trigger="Down">
-		<bind source="Key" code="R"/>
+		<bind source="Keyboard" code="R"/>
 		<bind source="Gamepad" code="DPadRight"/>
 	</action>
 	<action name="BattleRoyale.View" layer="BattleRoyale" trigger="Pressed">
-		<bind source="Key" code="V"/>
+		<bind source="Keyboard" code="V"/>
 		<bind source="Gamepad" code="DPadUp"/>
 	</action>
 	<action name="BattleRoyale.Throw" layer="BattleRoyale" trigger="Pressed">
-		<bind source="Key" code="G"/>
+		<bind source="Keyboard" code="G"/>
 		<bind source="Gamepad" code="LeftShoulder"/>
 	</action>
 	<action name="BattleRoyale.Item" layer="BattleRoyale" trigger="Pressed">
-		<bind source="Key" code="H"/>
+		<bind source="Keyboard" code="H"/>
 		<bind source="Gamepad" code="Y"/>
 	</action>
 	<action name="BattleRoyale.Seat" layer="BattleRoyale" trigger="Pressed">
-		<bind source="Key" code="X"/>
+		<bind source="Keyboard" code="X"/>
 		<bind source="Gamepad" code="X"/>
 	</action>
 	<action name="BattleRoyale.Ping" layer="BattleRoyale" trigger="Pressed">
-		<bind source="Key" code="Z"/>
+		<bind source="Keyboard" code="Z"/>
 		<bind source="Gamepad" code="DPadDown"/>
 	</action>
 </InputMap>

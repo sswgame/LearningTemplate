@@ -4367,7 +4367,7 @@
     "DevCommandRegistry": "DevCommandRegistrySubsystem — SubsystemCollection 이 수명을 쥐는 형식은 …Subsystem(언리얼 USubsystem)",
     "AssetRegistryTable": "AssetIndexSubsystem — SubsystemCollection 이 수명을 쥐는 형식은 …Subsystem(언리얼 USubsystem)",
     "ContentHashCache": "ContentHashCacheSubsystem — SubsystemCollection 이 수명을 쥐는 형식은 …Subsystem(언리얼 USubsystem)",
-    "EngineCompressionCodecs": "DelegateSubsystem — 엔진 코덱 등록 구독은 CompressionCodecRegistrySubsystem 등록이 더하는 DelegateSubsystem 이 든다(2026-12-18)",
+    "EngineCompressionCodecs": "CompressionCodecRegistrySubsystem — 라이브러리 코덱은 레지스트리의 생성자가 넣는다(등록 구독을 드는 짝이 없다)",
     "FractureLeafShapeTable": "FractureLeafShapeCacheSubsystem — SubsystemCollection 이 수명을 쥐는 형식은 …Subsystem(언리얼 USubsystem)",
     "FoliageTerrainFollower": "FoliageTerrainFollowerSubsystem — SubsystemCollection 이 수명을 쥐는 형식은 …Subsystem(언리얼 USubsystem)",
     "SceneEnvironment": "SceneEnvironmentSubsystem — SubsystemCollection 이 수명을 쥐는 형식은 …Subsystem(언리얼 USubsystem)",
@@ -8429,7 +8429,7 @@
     "isAchievementIDLess": "Ascending<&OnlineAchievementDef::_achievementID> — 멤버 열쇠 정렬은 Ascending 하나다(2026-12-18)",
     "DelegateHostSubsystem": "DelegateSubsystem — 이름 · 의존 · 시작 · 정지로 서는 서브시스템은 Core/Subsystem 의 DelegateSubsystem 하나다(호스트 · 엔진 공용, 2026-12-18)",
     "ProfilerBackendSubsystem": "DelegateSubsystem — 외부 프로파일러 출력 내리기는 FrameProfilerSubsystem 등록이 더하는 DelegateSubsystem 이다(2026-12-18)",
-    "EngineCompressionCodecsSubsystem": "DelegateSubsystem — 엔진 코덱 등록 구독은 CompressionCodecRegistrySubsystem 등록이 더하는 DelegateSubsystem 이 든다(2026-12-18)",
+    "EngineCompressionCodecsSubsystem": "CompressionCodecRegistrySubsystem — 라이브러리 코덱은 레지스트리의 생성자가 넣는다(등록 구독을 드는 짝이 없다)",
     "ModuleUnloadStageSubsystem": "DelegateSubsystem — 모듈 DLL 내리기 자리는 ModuleLoadPhaseSubsystem 등록이 더하는 DelegateSubsystem(ModuleLoadPhaseSubsystem::kUnloadPhaseName)이다(2026-12-18)",
     "AssetGameInstanceSubsystem": "DelegateGameInstanceSubsystem — 프로세스 수명 주인의 게임 인스턴스 경계 짝은 주인 등록이 더하는 델리게이트 하나다(2026-12-18)",
     "EngineRendererGameInstanceSubsystem": "DelegateGameInstanceSubsystem — 프로세스 수명 주인의 게임 인스턴스 경계 짝은 주인 등록이 더하는 델리게이트 하나다(2026-12-18)",
@@ -12056,6 +12056,10 @@
     "SW_USER_SETTING_TYPE_LIST": "UserSettingTypeTraits — 설정 종류의 성질은 UserSettingsSchema.cpp 의 줄 표 하나다",
     "UserSettingStorageType": "UserSettingTypeTraits::_valueType — 값의 모양은 ReflectBuiltinType 하나로 적는다",
     "CommerceCommand": "GameCommandCall — 게임 상태 명령의 바이트는 함수 이름 + 인자 하나로 적는다",
+    "InputBindSource": "InputDeviceType — 바인딩의 장치도 장치 열거 하나로 적는다(XML 철자 Keyboard)",
+    "describeRejection": "getEnumText — 거절 글은 열거자 옆 ENUMERATOR( Text ) 다",
+    "describeReadResult": "getEnumText — 읽기 결과 글은 열거자 옆 ENUMERATOR( Text ) 다",
+    "CompressionCodecInfo::registerAll": "CompressionCodecInfo::makeCodecs — 라이브러리 코덱은 레지스트리의 생성자가 넣는다",
     "~": "끝 표지 —이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

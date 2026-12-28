@@ -9,64 +9,64 @@
 		<layer name="BeastHunt" enabled="0" blockLower="0"/>
 	</layers>
 	<action name="BeastHunt.Attack" layer="BeastHunt" trigger="Pressed">
-		<bind source="Key" code="J"/>
+		<bind source="Keyboard" code="J"/>
 		<bind source="Gamepad" code="X"/>
 	</action>
 	<action name="BeastHunt.Jump" layer="BeastHunt" trigger="Pressed">
-		<bind source="Key" code="Space"/>
+		<bind source="Keyboard" code="Space"/>
 		<bind source="Gamepad" code="A"/>
 	</action>
 	<action name="BeastHunt.Dodge" layer="BeastHunt" trigger="Pressed">
-		<bind source="Key" code="LeftShift"/>
+		<bind source="Keyboard" code="LeftShift"/>
 		<bind source="Gamepad" code="B"/>
 	</action>
 	<action name="BeastHunt.Sharpen" layer="BeastHunt" trigger="Pressed">
-		<bind source="Key" code="R"/>
+		<bind source="Keyboard" code="R"/>
 		<bind source="Gamepad" code="Y"/>
 	</action>
 	<action name="BeastHunt.Reload" layer="BeastHunt" trigger="Pressed">
-		<bind source="Key" code="T"/>
+		<bind source="Keyboard" code="T"/>
 		<bind source="Gamepad" code="LeftShoulder"/>
 	</action>
 	<action name="BeastHunt.Trap" layer="BeastHunt" trigger="Pressed">
-		<bind source="Key" code="G"/>
+		<bind source="Keyboard" code="G"/>
 		<bind source="Gamepad" code="DPadDown"/>
 	</action>
 	<action name="BeastHunt.Tranq" layer="BeastHunt" trigger="Pressed">
-		<bind source="Key" code="H"/>
+		<bind source="Keyboard" code="H"/>
 		<bind source="Gamepad" code="DPadUp"/>
 	</action>
 	<action name="BeastHunt.Carve" layer="BeastHunt" trigger="Pressed">
-		<bind source="Key" code="E"/>
+		<bind source="Keyboard" code="E"/>
 		<bind source="Gamepad" code="RightShoulder"/>
 	</action>
 	<action name="BeastHunt.Potion" layer="BeastHunt" trigger="Pressed">
-		<bind source="Key" code="Digit1"/>
+		<bind source="Keyboard" code="Digit1"/>
 		<bind source="Gamepad" code="DPadLeft"/>
 	</action>
 	<action name="BeastHunt.Weapon" layer="BeastHunt" trigger="Pressed">
-		<bind source="Key" code="Digit2"/>
+		<bind source="Keyboard" code="Digit2"/>
 		<bind source="Gamepad" code="DPadRight"/>
 	</action>
 	<action name="BeastHunt.Armor" layer="BeastHunt" trigger="Pressed">
-		<bind source="Key" code="Digit3"/>
+		<bind source="Keyboard" code="Digit3"/>
 		<bind source="Gamepad" code="LeftThumb"/>
 	</action>
 	<action name="BeastHunt.Meal" layer="BeastHunt" trigger="Pressed">
-		<bind source="Key" code="Digit4"/>
+		<bind source="Keyboard" code="Digit4"/>
 		<bind source="Gamepad" code="RightThumb"/>
 	</action>
 	<action name="BeastHunt.Allies" layer="BeastHunt" trigger="Pressed">
-		<bind source="Key" code="Digit5"/>
+		<bind source="Keyboard" code="Digit5"/>
 		<bind source="Gamepad" code="Back"/>
 	</action>
 	<action name="BeastHunt.Start" layer="BeastHunt" trigger="Pressed">
-		<bind source="Key" code="F"/>
+		<bind source="Keyboard" code="F"/>
 		<bind source="Gamepad" code="Start"/>
 	</action>
 	<!-- 집중 모드는 누르는 동안이다 — 패드는 왼쪽 방아쇠(눌림 문턱을 넘으면 누름). 몬스터 헌터 와일즈의 집중 모드(L2)와 같은 자리다. -->
 	<action name="BeastHunt.Focus" layer="BeastHunt" trigger="Down">
-		<bind source="Key" code="K"/>
+		<bind source="Keyboard" code="K"/>
 		<bind source="Gamepad" code="LeftTrigger"/>
 	</action>
 </InputMap>

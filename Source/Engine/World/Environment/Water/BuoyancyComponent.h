@@ -8,6 +8,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 
+#include "Engine/World/Physics/Collision/PhysicsShapeDesc3D.h"
 #include "Engine/World/Physics/Component/PhysicsComponent.h"
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
 #include "Engine/World/Physics/PhysicsSettings.h"
@@ -20,7 +21,6 @@ namespace sw
     class GameObjectManager;
     class IPhysicsScene3D;
     class ScenePhysicsSubsystem;
-    struct PhysicsShapeDesc3D;
 
     /** @brief 부력을 받는 구 하나입니다. 바디 기준 위치와 반지름으로 정합니다. */
     REFLECT()
@@ -41,14 +41,11 @@ namespace sw
         /** @brief 잠긴 비율 @p submergedFraction 인 이 구가 받는 부력의 크기(N)입니다. 물 밀도 × 중력 크기 × 잠긴 부피입니다. */
         float32 computeBuoyantForce( float32 submergedFraction, float32 waterDensity, float32 gravityMagnitude ) const;
 
-        /** @brief 셰이프 하나에서 만드는 폰툰 수의 상한입니다. */
-        static constexpr uint32 kMaxShapePontoonCount = 4;
         /**
-         * @brief 배율을 먹인 셰이프 @p shape 를 덮는 폰툰을 @p outPontoons 에 만들고 개수를 돌려줍니다. 폰툰 부피의 합이 셰이프 부피와 같습니다(삼각형 메시는 0).
+         * @brief 배율을 먹인 셰이프 @p shape 를 덮는 폰툰을 @p outPontoons 에 만들고 개수를 돌려줍니다. 폰툰 부피의 합이 셰이프 부피와 같습니다(삼각형 메시는 0). 점의 자리와 부피는 셰이프가 안다(`PhysicsShapeDesc3D::makeVolumeSamples`).
          * @details 부력(물 밀도 × g × 잠긴 부피)과 무게(재질 밀도 × g × 부피)가 같은 부피를 보아, 뜨고 가라앉기가 밀도 비로 정해진다.
-         *          상자는 긴 두 축으로 4 등분, 캡슐은 위아래 둘, 구는 하나다.
          */
-        static uint32 makeShapePontoons( const PhysicsShapeDesc3D& shape, BuoyancyPontoon ( &outPontoons )[kMaxShapePontoonCount] );
+        static uint32 makeShapePontoons( const PhysicsShapeDesc3D& shape, BuoyancyPontoon ( &outPontoons )[PhysicsShapeVolumeSamples::kMaxCount] );
     };
 
     /** @brief 고정 스텝 하나에서 바디 하나에 부력 · 물 저항을 줄 때의 자리와 상수입니다(`BuoyancyPontoon::applyTo`). */

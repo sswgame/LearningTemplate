@@ -268,7 +268,7 @@ namespace sw
         const optional<float3> primitiveHalfExtents = shape.findPrimitiveHalfExtents();
         if ( primitiveHalfExtents.has_value() )
             return addBox( *primitiveHalfExtents, world, area );
-        if ( shape._type == PhysicsShapeType3D::TriangleMesh )
+        if ( shape.isTriangleSurface() )
         {
             return addTriangles( shape._pointList.data(), static_cast<uint32>( shape._pointList.size() ), sizeof( float3 ), shape._indexList.data(), static_cast<uint32>( shape._indexList.size() ),
                                  world, area );

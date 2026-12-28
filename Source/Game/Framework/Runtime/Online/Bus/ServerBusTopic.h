@@ -17,6 +17,7 @@
 #include "Game/Framework/Runtime/Online/Bus/MixedBuildCodec.h"
 #include "Game/Framework/Runtime/Online/Bus/ServerBus.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 #include "Foundation/Reflection/TypeInfo.h"
 
 #include <type_traits>
@@ -24,13 +25,14 @@
 namespace sw
 {
     /** @brief 주제 정의의 `read` 결과입니다. */
+    ENUM()
     enum class [[nodiscard]] ServerBusReadResult : uint8
     {
-        Read,            ///< 읽었습니다
-        OtherTopic,      ///< 이 주제의 메시지가 아닙니다(로그 없음)
-        VersionMismatch, ///< 의미 버전이 다릅니다(섞인 빌드)
-        Unreadable,      ///< 아는 필드를 읽지 못했거나(모르는 열거자, 바뀐 타입) 바이트가 깨졌습니다
-        OutOfRange,      ///< 선언된 범위(`Min`, `Max`, `MaxCount`) 밖입니다
+        Read            ENUMERATOR( Text = "read" ),                                                                                       ///< 읽었습니다
+        OtherTopic      ENUMERATOR( Text = "other topic" ),                                                                                ///< 이 주제의 메시지가 아닙니다(로그 없음)
+        VersionMismatch ENUMERATOR( Text = "semantic version differs" ),                                                                   ///< 의미 버전이 다릅니다(섞인 빌드)
+        Unreadable      ENUMERATOR( Text = "a known field could not be read (unknown enumerator, changed type) or the bytes are broken" ), ///< 아는 필드를 읽지 못했거나(모르는 열거자, 바뀐 타입) 바이트가 깨졌습니다
+        OutOfRange      ENUMERATOR( Text = "a value is outside its declared range" ),                                                      ///< 선언된 범위(`Min`, `Max`, `MaxCount`) 밖입니다
     };
 
     class MetricCounter;

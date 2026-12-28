@@ -9,75 +9,75 @@
 	</layers>
 
 	<action name="Farm.Tool1" layer="Farming" trigger="Pressed">
-		<bind source="Key" code="Digit1"/>
+		<bind source="Keyboard" code="Digit1"/>
 	</action>
 
 	<action name="Farm.Tool2" layer="Farming" trigger="Pressed">
-		<bind source="Key" code="Digit2"/>
+		<bind source="Keyboard" code="Digit2"/>
 	</action>
 
 	<action name="Farm.Tool3" layer="Farming" trigger="Pressed">
-		<bind source="Key" code="Digit3"/>
+		<bind source="Keyboard" code="Digit3"/>
 	</action>
 
 	<action name="Farm.Tool4" layer="Farming" trigger="Pressed">
-		<bind source="Key" code="Digit4"/>
+		<bind source="Keyboard" code="Digit4"/>
 	</action>
 
 	<action name="Farm.SeedPrevious" layer="Farming" trigger="Pressed">
-		<bind source="Key" code="Q"/>
+		<bind source="Keyboard" code="Q"/>
 	</action>
 
 	<action name="Farm.SeedNext" layer="Farming" trigger="Pressed">
-		<bind source="Key" code="E"/>
+		<bind source="Keyboard" code="E"/>
 	</action>
 
 	<action name="Farm.Use" layer="Farming" trigger="Pressed">
-		<bind source="Key" code="Space"/>
-		<bind source="Key" code="J"/>
+		<bind source="Keyboard" code="Space"/>
+		<bind source="Keyboard" code="J"/>
 	</action>
 
 	<action name="Farm.Ship" layer="Farming" trigger="Pressed">
-		<bind source="Key" code="F"/>
+		<bind source="Keyboard" code="F"/>
 	</action>
 
 	<action name="Farm.Buy" layer="Farming" trigger="Pressed">
-		<bind source="Key" code="B"/>
+		<bind source="Keyboard" code="B"/>
 	</action>
 
 	<action name="Farm.Sleep" layer="Farming" trigger="Pressed">
-		<bind source="Key" code="Z"/>
+		<bind source="Keyboard" code="Z"/>
 	</action>
 
 	<action name="Farm.Talk" layer="Farming" trigger="Pressed">
-		<bind source="Key" code="R"/>
+		<bind source="Keyboard" code="R"/>
 	</action>
 
 	<action name="Estate.Open" layer="Farming" trigger="Pressed">
-		<bind source="Key" code="N"/>
+		<bind source="Keyboard" code="N"/>
 	</action>
 
 	<action name="Farm.Interact" layer="Farming" trigger="Pressed">
-		<bind source="Key" code="G"/>
+		<bind source="Keyboard" code="G"/>
 	</action>
 
 	<action name="Farm.Gift" layer="Farming" trigger="Pressed">
-		<bind source="Key" code="H"/>
+		<bind source="Keyboard" code="H"/>
 	</action>
 
 	<action name="Farm.ItemNext" layer="Farming" trigger="Pressed">
-		<bind source="Key" code="C"/>
+		<bind source="Keyboard" code="C"/>
 	</action>
 	<!-- 직업(LifeCareerComponent): K 는 다음 직업에 들어가고 L 은 오늘 근무를 한다. -->
 	<action name="Farm.Career" layer="Farming" trigger="Pressed">
-		<bind source="Key" code="K"/>
+		<bind source="Keyboard" code="K"/>
 	</action>
 
 	<action name="Farm.Shift" layer="Farming" trigger="Pressed">
-		<bind source="Key" code="L"/>
+		<bind source="Keyboard" code="L"/>
 	</action>
 	<!-- 현황은 Tab 이다(F1 이 아니다) — 공통 메뉴 레이어에 남는다. -->
 	<override name="Status" trigger="Pressed">
-		<bind source="Key" code="Tab"/>
+		<bind source="Keyboard" code="Tab"/>
 	</override>
 </InputMap>

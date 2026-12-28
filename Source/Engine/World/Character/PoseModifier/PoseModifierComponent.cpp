@@ -681,24 +681,23 @@ namespace sw
                 }
                 for ( const PhysicsShapeDesc3D& shape : body._shapeList )
                 {
+                    const optional<float32> coreHalfLength = shape.findCoreHalfLength();
+                    if ( coreHalfLength.has_value() == false )
+                        continue; // 상자, 볼록, 메시는 스프링 충돌체가 아니다.
                     RigSpringCollider collider{};
                     collider._bone   = *bone;
                     collider._radius = shape._radius;
-                    if ( shape._type == PhysicsShapeType3D::Sphere )
+                    collider._pointA = shape._localPosition;
+                    if ( *coreHalfLength > 0.0f )
                     {
-                        collider._shape  = RigSpringColliderShape::Sphere;
-                        collider._pointA = shape._localPosition;
-                    }
-                    else if ( shape._type == PhysicsShapeType3D::Capsule )
-                    {
-                        const float3 axis = float3::transform( float3{ 0.0f, shape._halfHeight, 0.0f }, quaternion::makeFromYawPitchRoll( shape._localRotation ) );
+                        const float3 axis = float3::transform( float3{ 0.0f, *coreHalfLength, 0.0f }, quaternion::makeFromYawPitchRoll( shape._localRotation ) );
                         collider._shape   = RigSpringColliderShape::Capsule;
                         collider._pointA  = shape._localPosition + axis;
                         collider._pointB  = shape._localPosition - axis;
                     }
                     else
                     {
-                        continue; // 상자, 볼록, 메시는 스프링 충돌체가 아니다.
+                        collider._shape = RigSpringColliderShape::Sphere;
                     }
                     colliders.push_back( collider );
                 }

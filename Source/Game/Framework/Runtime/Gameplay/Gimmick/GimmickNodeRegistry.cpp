@@ -14,6 +14,7 @@
 #include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickSceneOps.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickState.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
@@ -75,6 +76,13 @@ namespace sw
                 type._pStep           = pStep;
                 type._pCommit         = pCommit;
                 type._pIsStateInRange = pIsStateInRange;
+                return type;
+            }
+
+            /** @brief 종류 @p type 이 씬에서 @p scene 을 합니다. */
+            static GimmickNodeType withScene( GimmickNodeType type, const GimmickSceneBinding& scene )
+            {
+                type._scene = scene;
                 return type;
             }
 
@@ -852,80 +860,188 @@ namespace sw
 
     void GimmickNodeRegistry::registerBuiltinTypes( GimmickNodeRegistry& inoutRegistry )
     {
-        using Internal                        = GimmickNodeRegistryInternal;
-        constexpr GimmickNodeCategory kS      = GimmickNodeCategory::Trigger;
-        constexpr GimmickNodeCategory kO      = GimmickNodeCategory::Operator;
-        constexpr GimmickNodeCategory kA      = GimmickNodeCategory::Actuator;
-        constexpr GimmickParamType    kV      = GimmickParamType::Vector;
-        constexpr GimmickParamType    kT      = GimmickParamType::Text;
-        const GimmickNodeType         types[] = {
+        using Internal                   = GimmickNodeRegistryInternal;
+        constexpr GimmickNodeCategory kS = GimmickNodeCategory::Trigger;
+        constexpr GimmickNodeCategory kO = GimmickNodeCategory::Operator;
+        constexpr GimmickNodeCategory kA = GimmickNodeCategory::Actuator;
+        constexpr GimmickParamType    kV = GimmickParamType::Vector;
+        constexpr GimmickParamType    kT = GimmickParamType::Text;
+        using Scene                      = GimmickSceneOps;
+        constexpr auto kNeedNothing      = GimmickSceneBinding::TargetNeed::Nothing;
+        constexpr auto kNeedTrigger      = GimmickSceneBinding::TargetNeed::Trigger;
+        constexpr auto kNeedSensor       = GimmickSceneBinding::TargetNeed::OverlapSensor;
+        // 씬에서 일이 있는 종류는 `withScene` 으로 단다. 칸 순서: { 매개변수 이름, 출력 이름, 펄스, 대상에 있어야 하는 것, 묶기, 틱 밖 받기, 읽기, 적용, 월드 플래그 매개변수 }
+        const GimmickNodeType types[] = {
             // 트리거
-            Internal::makeType( "Volume", kS, {}, { "Occupied", "Empty", "OnEnter", "OnExit" }, { Internal::makeParam( "minCount", "1" ) }, 0, 1, nullptr,
-                                &Internal::stepVolume ),
-            Internal::makeType( "PressurePlate", kS, {}, { "Pressed", "OnPress", "OnRelease" },
-                                { Internal::makeParam( "threshold", "1" ), Internal::makeParam( "latch", "0" ) }, 0, 1, nullptr, &Internal::stepPressurePlate ),
-            Internal::makeType( "Laser", kS, {}, { "Blocked", "Clear", "OnBlock", "OnClear" }, { Internal::makeParam( "range", "10" ), Internal::makeParam( "direction", "0 0 1", kV ) },
-                                0, 1, nullptr, &Internal::stepBinaryTrigger ),
-            Internal::makeType( "Signal", kS, {}, { "Active", "Inactive", "OnActivate", "OnDeactivate" }, {}, 0, 1, nullptr, &Internal::stepBinaryTrigger ),
-            Internal::makeType( "Proximity", kS, {}, { "Near", "Far", "OnApproach", "OnLeave" },
-                                { Internal::makeParam( "radius", "3" ), Internal::makeParam( "tag", "", kT ), Internal::makeParam( "planar", "0" ) }, 0, 1, nullptr,
-                                &Internal::stepProximity ),
-            Internal::makeType( "Timer", kS, { "Enable", "Reset" }, { "OnTick", "Running" },
-                                { Internal::makeParam( "interval", "1" ), Internal::makeParam( "startEnabled", "1" ), Internal::makeParam( "repeat", "1" ) }, 0, 2, nullptr,
+            Internal::withScene( Internal::makeType( "Volume", kS, {},
+                                                     { "Occupied", "Empty", "OnEnter", "OnExit" },
+                                                     { Internal::makeParam( "minCount", "1" ) },
+                                                     0, 1, nullptr,
+                                                     &Internal::stepVolume ),
+                                 { {}, nullptr, false, kNeedSensor, nullptr, nullptr, &Scene::readVolume, nullptr }
+                ),
+            Internal::withScene( Internal::makeType( "PressurePlate", kS, {},
+                                                     { "Pressed", "OnPress", "OnRelease" },
+                                                     { Internal::makeParam( "threshold", "1" ), Internal::makeParam( "latch", "0" ) },
+                                                     0, 1, nullptr, &Internal::stepPressurePlate ),
+                                 { {}, nullptr, false, kNeedSensor, nullptr, &Scene::samplePlateWeight, &Scene::readPressurePlate, nullptr }
+                ),
+            Internal::withScene( Internal::makeType( "Laser", kS, {},
+                                                     { "Blocked", "Clear", "OnBlock", "OnClear" },
+                                                     { Internal::makeParam( "range", "10" ), Internal::makeParam( "direction", "0 0 1", kV ) },
+                                                     0, 1, nullptr, &Internal::stepBinaryTrigger ),
+                                 { { "direction", "range" }, nullptr, false, kNeedNothing, nullptr, nullptr, &Scene::readLaser, nullptr }
+                ),
+            Internal::withScene( Internal::makeType( "Signal", kS, {},
+                                                     { "Active", "Inactive", "OnActivate", "OnDeactivate" },
+                                                     {},
+                                                     0, 1, nullptr, &Internal::stepBinaryTrigger ),
+                                 { {}, nullptr, false, kNeedTrigger, nullptr, nullptr, &Scene::readSignal, nullptr }
+                ),
+            Internal::withScene( Internal::makeType( "Proximity", kS, {},
+                                                     { "Near", "Far", "OnApproach", "OnLeave" },
+                                                     { Internal::makeParam( "radius", "3" ), Internal::makeParam( "tag", "", kT ), Internal::makeParam( "planar", "0" ) },
+                                                     0, 1, nullptr,
+                                                     &Internal::stepProximity ),
+                                 { { "tag", "planar" }, nullptr, false, kNeedNothing, &Scene::bindProximity, nullptr, &Scene::readProximity, nullptr }
+                ),
+            Internal::makeType( "Timer", kS, { "Enable", "Reset" },
+                                { "OnTick", "Running" },
+                                { Internal::makeParam( "interval", "1" ), Internal::makeParam( "startEnabled", "1" ), Internal::makeParam( "repeat", "1" ) },
+                                0, 2, nullptr,
                                 &Internal::stepTimer ),
-            Internal::makeType( "Damage", kS, { "Reset" }, { "OnDamaged", "Broken" }, { Internal::makeParam( "threshold", "0" ), Internal::makeParam( "health", "0" ) }, 1, 2, nullptr,
-                                &Internal::stepDamage, nullptr, &Internal::isEventStateInRange ),
-            Internal::makeType( "Interaction", kS, {}, { "OnUsed", "Toggled" }, {}, 0, 2, nullptr, &Internal::stepInteraction, nullptr, &Internal::isEventStateInRange ),
-            Internal::makeType( "Constant", kS, {}, { "Out" }, { Internal::makeParam( "value", "1" ) }, 0, 0, nullptr, &Internal::stepConstant ),
+            Internal::withScene( Internal::makeType( "Damage", kS, { "Reset" },
+                                                     { "OnDamaged", "Broken" },
+                                                     { Internal::makeParam( "threshold", "0" ), Internal::makeParam( "health", "0" ) },
+                                                     1, 2, nullptr,
+                                                     &Internal::stepDamage, nullptr, &Internal::isEventStateInRange ),
+                                 { {}, nullptr, false, kNeedTrigger, nullptr, nullptr, &Scene::readDamage, nullptr }
+                ),
+            Internal::withScene( Internal::makeType( "Interaction", kS, {},
+                                                     { "OnUsed", "Toggled" },
+                                                     {},
+                                                     0, 2, nullptr, &Internal::stepInteraction, nullptr, &Internal::isEventStateInRange ),
+                                 { {}, nullptr, false, kNeedTrigger, nullptr, nullptr, &Scene::readInteraction, nullptr }
+                ),
+            Internal::makeType( "Constant", kS, {},
+                                { "Out" },
+                                { Internal::makeParam( "value", "1" ) },
+                                0, 0, nullptr, &Internal::stepConstant ),
             // 연산자
-            Internal::makeType( "And", kO, { "A", "B", "C", "D" }, { "Out" }, {}, 0, 0, nullptr, &Internal::stepAnd ),
-            Internal::makeType( "Or", kO, { "A", "B", "C", "D" }, { "Out" }, {}, 0, 0, nullptr, &Internal::stepOr ),
-            Internal::makeType( "Xor", kO, { "A", "B", "C", "D" }, { "Out" }, {}, 0, 0, nullptr, &Internal::stepXor ),
-            Internal::makeType( "Not", kO, { "In" }, { "Out" }, {}, 0, 0, nullptr, &Internal::stepNot ),
-            Internal::makeType( "Toggle", kO, { "In", "Reset" }, { "Out" }, { Internal::makeParam( "start", "0" ) }, 0, 1, &Internal::initializeStartBit, &Internal::stepToggle ),
-            Internal::makeType( "Latch", kO, { "Set", "Reset" }, { "Out" }, { Internal::makeParam( "start", "0" ) }, 0, 1, &Internal::initializeStartBit, &Internal::stepLatch ),
-            Internal::makeType( "Counter", kO, { "Count", "Down", "Reset" }, { "Reached", "OnReached", "OnFail" },
-                                { Internal::makeParam( "target", "1" ), Internal::makeParam( "window", "0" ) }, 0, 2, nullptr, &Internal::stepCounter ),
-            Internal::makeType( "Delay", kO, { "In" }, { "Out" }, { Internal::makeParam( "seconds", "1" ) }, 0,
+            Internal::makeType( "And", kO, { "A", "B", "C", "D" },
+                                { "Out" },
+                                {},
+                                0, 0, nullptr, &Internal::stepAnd ),
+            Internal::makeType( "Or", kO, { "A", "B", "C", "D" },
+                                { "Out" },
+                                {},
+                                0, 0, nullptr, &Internal::stepOr ),
+            Internal::makeType( "Xor", kO, { "A", "B", "C", "D" },
+                                { "Out" },
+                                {},
+                                0, 0, nullptr, &Internal::stepXor ),
+            Internal::makeType( "Not", kO, { "In" },
+                                { "Out" },
+                                {},
+                                0, 0, nullptr, &Internal::stepNot ),
+            Internal::makeType( "Toggle", kO, { "In", "Reset" },
+                                { "Out" },
+                                { Internal::makeParam( "start", "0" ) },
+                                0, 1, &Internal::initializeStartBit, &Internal::stepToggle ),
+            Internal::makeType( "Latch", kO, { "Set", "Reset" },
+                                { "Out" },
+                                { Internal::makeParam( "start", "0" ) },
+                                0, 1, &Internal::initializeStartBit, &Internal::stepLatch ),
+            Internal::makeType( "Counter", kO, { "Count", "Down", "Reset" },
+                                { "Reached", "OnReached", "OnFail" },
+                                { Internal::makeParam( "target", "1" ), Internal::makeParam( "window", "0" ) },
+                                0, 2, nullptr, &Internal::stepCounter ),
+            Internal::makeType( "Delay", kO, { "In" },
+                                { "Out" },
+                                { Internal::makeParam( "seconds", "1" ) },
+                                0,
                                 static_cast<uint16>( Internal::kDelayQueueStart + Internal::kDelayCapacity ), nullptr, &Internal::stepDelay, &Internal::commitDelay,
                                 &Internal::isDelayStateInRange ),
-            Internal::makeType( "Pulse", kO, { "In" }, { "Out" }, { Internal::makeParam( "seconds", "1" ) }, 0, 1, nullptr, &Internal::stepPulse ),
-            Internal::makeType( "Sequence", kO, { "In0", "In1", "In2", "In3", "In4", "In5", "In6", "In7", "Reset" }, { "Done", "OnFail", "OnStep" },
-                                { Internal::makeParam( "count", "2" ), Internal::makeParam( "wrongCountsAsFirst", "1" ) }, 0, 2, nullptr, &Internal::stepSequence, nullptr,
+            Internal::makeType( "Pulse", kO, { "In" },
+                                { "Out" },
+                                { Internal::makeParam( "seconds", "1" ) },
+                                0, 1, nullptr, &Internal::stepPulse ),
+            Internal::makeType( "Sequence", kO, { "In0", "In1", "In2", "In3", "In4", "In5", "In6", "In7", "Reset" },
+                                { "Done", "OnFail", "OnStep" },
+                                { Internal::makeParam( "count", "2" ), Internal::makeParam( "wrongCountsAsFirst", "1" ) },
+                                0, 2, nullptr, &Internal::stepSequence, nullptr,
                                 &Internal::isSequenceStateInRange ),
             // 액추에이터
-            Internal::makeType( "Door", kA, { "Open", "Toggle", "Lock" }, { "Opened", "Closed", "Moving", "OnOpened", "OnClosed" },
-                                { Internal::makeParam( "openTime", "1" ), Internal::makeParam( "closeTime", "1" ), Internal::makeParam( "startOpen", "0" ),
-                                  Internal::makeParam( "openOffset", "0 0 0", kV ), Internal::makeParam( "openRotation", "0 0 0", kV ) },
-                                1, 1, &Internal::initializeDoor, &Internal::stepDoor ),
-            Internal::makeType( "Mover", kA, { "Enable", "Reverse", "Restart" }, { "AtStart", "AtEnd", "Moving", "OnArrive" },
-                                { Internal::makeParam( "speed", "1" ), Internal::makeParam( "mode", "Once", kT ), Internal::makeParam( "curve", "Linear", kT ),
-                                  Internal::makeParam( "pause", "0" ), Internal::makeParam( "autoStart", "1" ), Internal::makeParam( "length", "0" ),
-                                  Internal::makeParam( "faceForward", "0" ) },
-                                1, 5, &Internal::initializeMover, &Internal::stepMover, nullptr, &Internal::isMoverStateInRange ),
-            Internal::makeType( "Elevator", kA, { "Up", "Down", "Call0", "Call1", "Call2", "Call3" }, { "Moving", "OnArrive", "AtBottom", "AtTop" },
-                                { Internal::makeParam( "floors", "0 4", kT ), Internal::makeParam( "speed", "2" ), Internal::makeParam( "startFloor", "0" ),
-                                  Internal::makeParam( "axis", "0 1 0", kV ) },
-                                static_cast<uint16>( 1 + Internal::kMaxElevatorFloor ), 2, &Internal::initializeElevator, &Internal::stepElevator, nullptr,
-                                &Internal::isElevatorStateInRange ),
-            Internal::makeType( "Rotator", kA, { "Enable", "Reverse" }, { "Rotating", "AtTarget", "AtRest" },
-                                { Internal::makeParam( "speed", "90" ), Internal::makeParam( "targetAngle", "0" ), Internal::makeParam( "autoStart", "1" ),
-                                  Internal::makeParam( "axis", "0 1 0", kV ) },
-                                1, 0, nullptr, &Internal::stepRotator ),
-            Internal::makeType( "Spawner", kA, { "Spawn", "Reset" }, { "OnSpawn", "Exhausted" },
-                                { Internal::makeParam( "maxCount", "1" ), Internal::makeAssetParam( "prefab", PrefabAssetType::kAssetType ), Internal::makeParam( "offset", "0 0 0", kV ),
-                                  Internal::makeParam( "maxAlive", "256" ) }, // 적지 않으면 천장(`kMaxSpawnerCount`)이다 — 있던 회로의 누계 동작은 그대로다
-                                0, 1, &Internal::initializeSpawner, &Internal::stepSpawner ),
-            Internal::makeType( "Hazard", kA, { "Enable" }, { "Active", "OnActivate", "OnDamageTick" },
-                                { Internal::makeParam( "onTime", "1" ), Internal::makeParam( "offTime", "0" ), Internal::makeParam( "phase", "0" ),
-                                  Internal::makeParam( "startEnabled", "1" ), Internal::makeParam( "damage", "10" ), Internal::makeParam( "damageInterval", "0.5" ) },
-                                0, 2, &Internal::initializeHazard, &Internal::stepHazard ),
-            Internal::makeType( "Light", kA, { "On", "Toggle" }, { "Lit" }, { Internal::makeParam( "startOn", "0" ), Internal::makeParam( "intensity", "1" ) }, 0, 1, nullptr,
-                                &Internal::stepSwitch ),
-            Internal::makeType( "Sound", kA, { "Play" }, { "OnPlay" }, { Internal::makeAssetParam( "sound", AudioPlayableAsset::kAssetType ) }, 0, 0, nullptr, &Internal::stepSound ),
-            Internal::makeType( "Enable", kA, { "Enable", "Toggle" }, { "Enabled" }, { Internal::makeParam( "startEnabled", "1" ) }, 0, 1, &Internal::initializeEnable,
-                                &Internal::stepSwitch ),
-            Internal::makeType( "Flag", kA, { "In" }, { "On" }, { Internal::makeParam( "flag", "", GimmickParamType::Flag ) }, 0, 0, &Internal::initializeFlag, &Internal::stepFlag ),
+            Internal::withScene( Internal::makeType( "Door", kA, { "Open", "Toggle", "Lock" },
+                                                     { "Opened", "Closed", "Moving", "OnOpened", "OnClosed" },
+                                                     { Internal::makeParam( "openTime", "1" ), Internal::makeParam( "closeTime", "1" ), Internal::makeParam( "startOpen", "0" ),
+                                                                    Internal::makeParam( "openOffset", "0 0 0", kV ), Internal::makeParam( "openRotation", "0 0 0", kV ) },
+                                                     1, 1, &Internal::initializeDoor, &Internal::stepDoor ),
+                                 { { "openOffset", "openRotation" }, nullptr, false, kNeedNothing, nullptr, nullptr, nullptr, &Scene::applyDoor }
+                ),
+            Internal::withScene( Internal::makeType( "Mover", kA, { "Enable", "Reverse", "Restart" },
+                                                     { "AtStart", "AtEnd", "Moving", "OnArrive" },
+                                                     { Internal::makeParam( "speed", "1" ), Internal::makeParam( "mode", "Once", kT ), Internal::makeParam( "curve", "Linear", kT ),
+                                                                    Internal::makeParam( "pause", "0" ), Internal::makeParam( "autoStart", "1" ), Internal::makeParam( "length", "0" ),
+                                                                    Internal::makeParam( "faceForward", "0" ) },
+                                                     1, 5, &Internal::initializeMover, &Internal::stepMover, nullptr, &Internal::isMoverStateInRange ),
+                                 { { "faceForward" }, nullptr, false, kNeedNothing, &Scene::bindMover, nullptr, nullptr, &Scene::applyMover }
+                ),
+            Internal::withScene( Internal::makeType( "Elevator", kA, { "Up", "Down", "Call0", "Call1", "Call2", "Call3" },
+                                                     { "Moving", "OnArrive", "AtBottom", "AtTop" },
+                                                     { Internal::makeParam( "floors", "0 4", kT ), Internal::makeParam( "speed", "2" ), Internal::makeParam( "startFloor", "0" ),
+                                                                    Internal::makeParam( "axis", "0 1 0", kV ) },
+                                                     static_cast<uint16>( 1 + Internal::kMaxElevatorFloor ), 2, &Internal::initializeElevator, &Internal::stepElevator, nullptr,
+                                                     &Internal::isElevatorStateInRange ),
+                                 { { "axis" }, nullptr, false, kNeedNothing, nullptr, nullptr, nullptr, &Scene::applyElevator }
+                ),
+            Internal::withScene( Internal::makeType( "Rotator", kA, { "Enable", "Reverse" },
+                                                     { "Rotating", "AtTarget", "AtRest" },
+                                                     { Internal::makeParam( "speed", "90" ), Internal::makeParam( "targetAngle", "0" ), Internal::makeParam( "autoStart", "1" ),
+                                                                    Internal::makeParam( "axis", "0 1 0", kV ) },
+                                                     1, 0, nullptr, &Internal::stepRotator ),
+                                 { { "axis" }, nullptr, false, kNeedNothing, nullptr, nullptr, nullptr, &Scene::applyRotator }
+                ),
+            Internal::withScene( Internal::makeType( "Spawner", kA, { "Spawn", "Reset" },
+                                                     { "OnSpawn", "Exhausted" },
+                                                     { Internal::makeParam( "maxCount", "1" ), Internal::makeAssetParam( "prefab", PrefabAssetType::kAssetType ), Internal::makeParam( "offset", "0 0 0", kV ),
+                                                                    Internal::makeParam( "maxAlive", "256" ) }, // 적지 않으면 천장(`kMaxSpawnerCount`)이다 — 있던 회로의 누계 동작은 그대로다
+                                                     0, 1, &Internal::initializeSpawner, &Internal::stepSpawner ),
+                                 { { "prefab", "offset" }, "OnSpawn", true, kNeedNothing, nullptr, nullptr, &Scene::readSpawner, &Scene::applySpawner }
+                ),
+            Internal::withScene( Internal::makeType( "Hazard", kA, { "Enable" },
+                                                     { "Active", "OnActivate", "OnDamageTick" },
+                                                     { Internal::makeParam( "onTime", "1" ), Internal::makeParam( "offTime", "0" ), Internal::makeParam( "phase", "0" ),
+                                                                    Internal::makeParam( "startEnabled", "1" ), Internal::makeParam( "damage", "10" ), Internal::makeParam( "damageInterval", "0.5" ) },
+                                                     0, 2, &Internal::initializeHazard, &Internal::stepHazard ),
+                                 { { "damage" }, "OnDamageTick", true, kNeedSensor, nullptr, nullptr, nullptr, &Scene::applyHazard }
+                ),
+            Internal::withScene( Internal::makeType( "Light", kA, { "On", "Toggle" },
+                                                     { "Lit" },
+                                                     { Internal::makeParam( "startOn", "0" ), Internal::makeParam( "intensity", "1" ) },
+                                                     0, 1, nullptr,
+                                                     &Internal::stepSwitch ),
+                                 { { "intensity" }, "Lit", false, kNeedNothing, nullptr, nullptr, nullptr, &Scene::applyLight }
+                ),
+            Internal::withScene( Internal::makeType( "Sound", kA, { "Play" },
+                                                     { "OnPlay" },
+                                                     { Internal::makeAssetParam( "sound", AudioPlayableAsset::kAssetType ) },
+                                                     0, 0, nullptr, &Internal::stepSound ),
+                                 { { "sound" }, "OnPlay", true, kNeedNothing, nullptr, nullptr, nullptr, &Scene::applySound }
+                ),
+            Internal::withScene( Internal::makeType( "Enable", kA, { "Enable", "Toggle" },
+                                                     { "Enabled" },
+                                                     { Internal::makeParam( "startEnabled", "1" ) },
+                                                     0, 1, &Internal::initializeEnable,
+                                                     &Internal::stepSwitch ),
+                                 { {}, "Enabled", false, kNeedNothing, nullptr, nullptr, nullptr, &Scene::applyEnable }
+                ),
+            Internal::withScene( Internal::makeType( "Flag", kA, { "In" },
+                                                     { "On" },
+                                                     { Internal::makeParam( "flag", "", GimmickParamType::Flag ) },
+                                                     0, 0, &Internal::initializeFlag, &Internal::stepFlag ),
+                                 { {}, nullptr, false, kNeedNothing, nullptr, nullptr, nullptr, nullptr, "flag" }
+                ),
         };
         for ( const GimmickNodeType& type : types )
         {

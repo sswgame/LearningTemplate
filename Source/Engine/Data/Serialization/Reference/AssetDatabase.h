@@ -429,16 +429,16 @@ namespace sw
                                                const vector<AssetMaterialRemap>& materialRemaps = {} );
     };
 
-    /** @brief 색인을 짓다 만난 결함의 종류입니다. */
+    /** @brief 색인을 짓다 만난 결함의 종류입니다. 글(`getEnumText`)은 `AssetIdentityIssue::toString` 의 형식 글이고, 둘째 `%#` 는 겹친 GUID 만 씁니다. */
     ENUM()
     enum class AssetIdentityIssueType : uint8
     {
-        DuplicateGUID,   ///< 두 파일이 같은 GUID 를 든다(복사)
-        MissingMeta,     ///< 원본 곁에 `.meta` 가 없다
-        OrphanMeta,      ///< `.meta` 곁에 원본이 없고 저장소 주소도 아니다(원본만 옮기거나 지웠다)
-        InvalidMeta,     ///< `.meta` 를 읽지 못했다 · 원본 이름이 맞지 않는다 · 곁에 원본이 있는데 저장소 주소를 적었다
-        InvalidRedirect, ///< 리다이렉트 표(`redirects.xml`)의 정체성 대체 줄이 틀렸다
-        Unreadable,      ///< 파일을 읽지 못했다
+        DuplicateGUID   ENUMERATOR( Text = "%#: has the same GUID as %# - a copy needs a new GUID (py -3 -m Scripts asset-ids --fix)" ),         ///< 두 파일이 같은 GUID 를 든다(복사)
+        MissingMeta     ENUMERATOR( Text = "%#: has no .meta beside it (py -3 -m Scripts asset-ids --fix)" ),                                    ///< 원본 곁에 `.meta` 가 없다
+        OrphanMeta      ENUMERATOR( Text = "%#: its source file is missing - move the .meta with the file or let asset-ids --fix reattach it" ), ///< `.meta` 곁에 원본이 없고 저장소 주소도 아니다(원본만 옮기거나 지웠다)
+        InvalidMeta     ENUMERATOR( Text = "%#: the .meta is unreadable or names another source file" ),                                         ///< `.meta` 를 읽지 못했다 · 원본 이름이 맞지 않는다 · 곁에 원본이 있는데 저장소 주소를 적었다
+        InvalidRedirect ENUMERATOR( Text = "%#: an <IdentityRedirect> row of the redirect table is malformed (see the log)" ),                   ///< 리다이렉트 표(`redirects.xml`)의 정체성 대체 줄이 틀렸다
+        Unreadable      ENUMERATOR( Text = "%#: could not be read" ),                                                                            ///< 파일을 읽지 못했다
     };
 
     /** @brief 결함 하나입니다. `_otherAssetID` 는 겹친 GUID 의 다른 쪽입니다. */

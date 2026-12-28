@@ -18,6 +18,7 @@
 #include "Core/Time/MonotonicClock.h"
 
 #include "Foundation/Reflection/DescAutoRegister.h"
+#include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/PropertyEditorMetadata.h"
 #include "Foundation/Reflection/PropertyMetadata.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
@@ -776,12 +777,14 @@ namespace sw
                     out.appendFormat( "  MaxCount=%#", prop._metadata->_maxCount );
                 if ( prop._metadata->_defaultValue.empty() == false )
                     out.appendFormat( "  Default=\"%#\"", prop._metadata->_defaultValue.c_str() );
-                constexpr uint32 kRangeFlags = PropertyMetadataFlag::kHasMinRange | PropertyMetadataFlag::kHasMaxRange; // 경계는 위에서 값으로 적었다
-                for ( uint32 bit = 0; bit < SW_COUNT_OF( PropertyMetadataFlag::kNames ); ++bit )
+                // 경계 비트는 위에서 값으로 적었다
+                uint32 remaining = prop._metadata->_flags & ~static_cast<uint32>( PropertyMetadataFlag::kHasMinRange | PropertyMetadataFlag::kHasMaxRange );
+                for ( uint32 flag = 1u; remaining != 0; flag <<= 1 )
                 {
-                    const uint32 flag = 1u << bit;
-                    if ( ( flag & kRangeFlags ) == 0 && prop._metadata->hasFlag( flag ) )
-                        out.appendFormat( "  [%#]", PropertyMetadataFlag::kNames[bit] );
+                    if ( ( remaining & flag ) == 0 )
+                        continue;
+                    remaining &= ~flag;
+                    out.appendFormat( "  [%#]", getEnumName( static_cast<PropertyMetadataFlag>( flag ) ) );
                 }
                 for ( const hashed_string& alias : prop._aliases )
                 {

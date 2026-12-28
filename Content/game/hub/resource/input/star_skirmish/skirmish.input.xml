@@ -26,179 +26,179 @@
 	</action>
 
 	<action name="Skirmish.AddToSelection" layer="Skirmish" trigger="Down">
-		<bind source="Key" code="LeftShift"/>
-		<bind source="Key" code="RightShift"/>
+		<bind source="Keyboard" code="LeftShift"/>
+		<bind source="Keyboard" code="RightShift"/>
 	</action>
 
 	<action name="Skirmish.GroupModifier" layer="Skirmish" trigger="Down">
-		<bind source="Key" code="LeftControl"/>
-		<bind source="Key" code="RightControl"/>
+		<bind source="Keyboard" code="LeftControl"/>
+		<bind source="Keyboard" code="RightControl"/>
 	</action>
 
 	<action name="Skirmish.AttackMove" layer="Skirmish" trigger="Pressed">
-		<bind source="Key" code="A"/>
+		<bind source="Keyboard" code="A"/>
 	</action>
 
 	<action name="Skirmish.Stop" layer="Skirmish" trigger="Pressed">
-		<bind source="Key" code="S"/>
+		<bind source="Keyboard" code="S"/>
 	</action>
 
 	<action name="Skirmish.Hold" layer="Skirmish" trigger="Pressed">
-		<bind source="Key" code="H"/>
+		<bind source="Keyboard" code="H"/>
 	</action>
 
 	<action name="Skirmish.Patrol" layer="Skirmish" trigger="Pressed">
-		<bind source="Key" code="R"/>
+		<bind source="Keyboard" code="R"/>
 	</action>
 
 	<action name="Skirmish.Stance" layer="Skirmish" trigger="Pressed">
-		<bind source="Key" code="C"/>
+		<bind source="Keyboard" code="C"/>
 	</action>
 
 	<action name="Skirmish.Formation" layer="Skirmish" trigger="Pressed">
-		<bind source="Key" code="X"/>
+		<bind source="Keyboard" code="X"/>
 	</action>
 
 	<action name="Skirmish.Unload" layer="Skirmish" trigger="Pressed">
-		<bind source="Key" code="D"/>
+		<bind source="Keyboard" code="D"/>
 	</action>
 
 	<action name="Skirmish.Gate" layer="Skirmish" trigger="Pressed">
-		<bind source="Key" code="V"/>
+		<bind source="Keyboard" code="V"/>
 	</action>
 
 	<action name="Skirmish.Build.Wall" layer="Skirmish" trigger="Pressed">
-		<bind source="Key" code="L"/>
+		<bind source="Keyboard" code="L"/>
 	</action>
 
 	<action name="Skirmish.Build.Gate" layer="Skirmish" trigger="Pressed">
-		<bind source="Key" code="J"/>
+		<bind source="Keyboard" code="J"/>
 	</action>
 
 	<action name="Skirmish.Build.Shipyard" layer="Skirmish" trigger="Pressed">
-		<bind source="Key" code="M"/>
+		<bind source="Keyboard" code="M"/>
 	</action>
 
 	<action name="Skirmish.Build.Market" layer="Skirmish" trigger="Pressed">
-		<bind source="Key" code="Comma"/>
+		<bind source="Keyboard" code="Comma"/>
 	</action>
 
 	<action name="Skirmish.Trade" layer="Skirmish" trigger="Pressed">
-		<bind source="Key" code="P"/>
+		<bind source="Keyboard" code="P"/>
 	</action>
 
 	<action name="Skirmish.Replay" layer="Skirmish" trigger="Pressed">
-		<bind source="Key" code="Z"/>
+		<bind source="Keyboard" code="Z"/>
 	</action>
 
 	<action name="Skirmish.CancelTrain" layer="Skirmish" trigger="Pressed">
-		<bind source="Key" code="Delete"/>
+		<bind source="Keyboard" code="Delete"/>
 	</action>
 
 	<action name="Skirmish.Command1" layer="Skirmish" trigger="Pressed">
-		<bind source="Key" code="Q"/>
+		<bind source="Keyboard" code="Q"/>
 	</action>
 
 	<action name="Skirmish.Command2" layer="Skirmish" trigger="Pressed">
-		<bind source="Key" code="W"/>
+		<bind source="Keyboard" code="W"/>
 	</action>
 
 	<action name="Skirmish.Command3" layer="Skirmish" trigger="Pressed">
-		<bind source="Key" code="E"/>
+		<bind source="Keyboard" code="E"/>
 	</action>
 
 	<action name="Skirmish.Build.SupplyDepot" layer="Skirmish" trigger="Pressed">
-		<bind source="Key" code="B"/>
+		<bind source="Keyboard" code="B"/>
 	</action>
 
 	<action name="Skirmish.Build.Barracks" layer="Skirmish" trigger="Pressed">
-		<bind source="Key" code="N"/>
+		<bind source="Keyboard" code="N"/>
 	</action>
 
 	<action name="Skirmish.Build.Refinery" layer="Skirmish" trigger="Pressed">
-		<bind source="Key" code="G"/>
+		<bind source="Keyboard" code="G"/>
 	</action>
 
 	<action name="Skirmish.Build.Academy" layer="Skirmish" trigger="Pressed">
-		<bind source="Key" code="Y"/>
+		<bind source="Keyboard" code="Y"/>
 	</action>
 
 	<action name="Skirmish.Build.Factory" layer="Skirmish" trigger="Pressed">
-		<bind source="Key" code="F"/>
+		<bind source="Keyboard" code="F"/>
 	</action>
 
 	<action name="Skirmish.Build.Starport" layer="Skirmish" trigger="Pressed">
-		<bind source="Key" code="T"/>
+		<bind source="Keyboard" code="T"/>
 	</action>
 
 	<action name="Skirmish.Build.Bunker" layer="Skirmish" trigger="Pressed">
-		<bind source="Key" code="U"/>
+		<bind source="Keyboard" code="U"/>
 	</action>
 
 	<action name="Skirmish.Build.PowerPlant" layer="Skirmish" trigger="Pressed">
-		<bind source="Key" code="I"/>
+		<bind source="Keyboard" code="I"/>
 	</action>
 
 	<action name="Skirmish.Build.LaserTurret" layer="Skirmish" trigger="Pressed">
-		<bind source="Key" code="O"/>
+		<bind source="Keyboard" code="O"/>
 	</action>
 
 	<action name="Skirmish.Build.MissileSilo" layer="Skirmish" trigger="Pressed">
-		<bind source="Key" code="K"/>
+		<bind source="Keyboard" code="K"/>
 	</action>
 
 	<!-- 부대 키는 Ctrl 조합도 따로 묶는다. 맨 키 바인딩은 Ctrl · Alt 가 눌린 동안 물러나므로(InputMap 의 코드 막기, 언리얼 Chord Blocker 와 같다) 맨 키만으로는 Ctrl + 숫자(지정)가 발동하지 않는다. Shift + 숫자(추가)는 맨 키가 그대로 발동한다. -->
 	<action name="Skirmish.Group0" layer="Skirmish" trigger="Pressed">
-		<bind source="Key" code="Digit0"/>
-		<bind source="Key" modifier="Ctrl" code="Digit0"/>
+		<bind source="Keyboard" code="Digit0"/>
+		<bind source="Keyboard" modifier="Ctrl" code="Digit0"/>
 	</action>
 
 	<action name="Skirmish.Group1" layer="Skirmish" trigger="Pressed">
-		<bind source="Key" code="Digit1"/>
-		<bind source="Key" modifier="Ctrl" code="Digit1"/>
+		<bind source="Keyboard" code="Digit1"/>
+		<bind source="Keyboard" modifier="Ctrl" code="Digit1"/>
 	</action>
 
 	<action name="Skirmish.Group2" layer="Skirmish" trigger="Pressed">
-		<bind source="Key" code="Digit2"/>
-		<bind source="Key" modifier="Ctrl" code="Digit2"/>
+		<bind source="Keyboard" code="Digit2"/>
+		<bind source="Keyboard" modifier="Ctrl" code="Digit2"/>
 	</action>
 
 	<action name="Skirmish.Group3" layer="Skirmish" trigger="Pressed">
-		<bind source="Key" code="Digit3"/>
-		<bind source="Key" modifier="Ctrl" code="Digit3"/>
+		<bind source="Keyboard" code="Digit3"/>
+		<bind source="Keyboard" modifier="Ctrl" code="Digit3"/>
 	</action>
 
 	<action name="Skirmish.Group4" layer="Skirmish" trigger="Pressed">
-		<bind source="Key" code="Digit4"/>
-		<bind source="Key" modifier="Ctrl" code="Digit4"/>
+		<bind source="Keyboard" code="Digit4"/>
+		<bind source="Keyboard" modifier="Ctrl" code="Digit4"/>
 	</action>
 
 	<action name="Skirmish.Group5" layer="Skirmish" trigger="Pressed">
-		<bind source="Key" code="Digit5"/>
-		<bind source="Key" modifier="Ctrl" code="Digit5"/>
+		<bind source="Keyboard" code="Digit5"/>
+		<bind source="Keyboard" modifier="Ctrl" code="Digit5"/>
 	</action>
 
 	<action name="Skirmish.Group6" layer="Skirmish" trigger="Pressed">
-		<bind source="Key" code="Digit6"/>
-		<bind source="Key" modifier="Ctrl" code="Digit6"/>
+		<bind source="Keyboard" code="Digit6"/>
+		<bind source="Keyboard" modifier="Ctrl" code="Digit6"/>
 	</action>
 
 	<action name="Skirmish.Group7" layer="Skirmish" trigger="Pressed">
-		<bind source="Key" code="Digit7"/>
-		<bind source="Key" modifier="Ctrl" code="Digit7"/>
+		<bind source="Keyboard" code="Digit7"/>
+		<bind source="Keyboard" modifier="Ctrl" code="Digit7"/>
 	</action>
 
 	<action name="Skirmish.Group8" layer="Skirmish" trigger="Pressed">
-		<bind source="Key" code="Digit8"/>
-		<bind source="Key" modifier="Ctrl" code="Digit8"/>
+		<bind source="Keyboard" code="Digit8"/>
+		<bind source="Keyboard" modifier="Ctrl" code="Digit8"/>
 	</action>
 
 	<action name="Skirmish.Group9" layer="Skirmish" trigger="Pressed">
-		<bind source="Key" code="Digit9"/>
-		<bind source="Key" modifier="Ctrl" code="Digit9"/>
+		<bind source="Keyboard" code="Digit9"/>
+		<bind source="Keyboard" modifier="Ctrl" code="Digit9"/>
 	</action>
 
 	<action name="Skirmish.JumpToSelection" layer="Skirmish" trigger="Pressed">
-		<bind source="Key" code="Space"/>
+		<bind source="Keyboard" code="Space"/>
 	</action>
 </InputMap>

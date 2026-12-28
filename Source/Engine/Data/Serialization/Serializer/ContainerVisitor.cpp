@@ -267,6 +267,27 @@ namespace sw
         return ContainerReadResult::StreamBroken;
     }
 
+    namespace
+    {
+        /** @brief 컨테이너 읽기 결과 하나의 성질입니다. 결과를 더하면 표의 한 줄만 더한다. */
+        struct ContainerReadResultRow
+        {
+            bool            _bStopReading; ///< 다음 자리를 모르거나 객체째 실패라 읽기를 멈춘다
+            FieldReadResult _fieldResult;  ///< 그 컨테이너를 담은 칸의 결과
+        };
+
+        const ContainerReadResultRow& getReadResultRow( const ContainerReadResult result )
+        {
+            static constexpr auto kRows = EnumArray<ContainerReadResult, ContainerReadResultRow>::makeKeyed( {
+                {          ContainerReadResult::Read,          { false, FieldReadResult::Read }},
+                {   ContainerReadResult::FieldFailed,   { false, FieldReadResult::FieldFailed }},
+                {  ContainerReadResult::StreamBroken,    { true, FieldReadResult::FieldFailed }},
+                {ContainerReadResult::ObjectRejected, { true, FieldReadResult::ObjectRejected }},
+            } );
+            return kRows[result];
+        }
+    } // namespace
+
     ContainerReadResult ContainerVisitor::mergeResult( const ContainerReadResult lhs, const ContainerReadResult rhs ) noexcept
     {
         return ( static_cast<uint8>( rhs ) > static_cast<uint8>( lhs ) ) ? rhs : lhs;
@@ -274,31 +295,12 @@ namespace sw
 
     bool ContainerVisitor::shouldStopReading( const ContainerReadResult result ) noexcept
     {
-        switch ( result )
-        {
-            case ContainerReadResult::Read:
-            case ContainerReadResult::FieldFailed:
-                return false;
-            case ContainerReadResult::StreamBroken:
-            case ContainerReadResult::ObjectRejected:
-                return true;
-        }
-        return true;
+        return getReadResultRow( result )._bStopReading;
     }
 
     FieldReadResult ContainerVisitor::toFieldResult( const ContainerReadResult result ) noexcept
     {
-        switch ( result )
-        {
-            case ContainerReadResult::Read:
-                return FieldReadResult::Read;
-            case ContainerReadResult::FieldFailed:
-            case ContainerReadResult::StreamBroken:
-                return FieldReadResult::FieldFailed;
-            case ContainerReadResult::ObjectRejected:
-                return FieldReadResult::ObjectRejected;
-        }
-        return FieldReadResult::ObjectRejected;
+        return getReadResultRow( result )._fieldResult;
     }
 
     ContainerReadResult ContainerVisitor::toElementResult( const FieldReadResult result ) noexcept

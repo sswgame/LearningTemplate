@@ -8,80 +8,80 @@
 		<layer name="JRPG" enabled="0" blockLower="0"/>
 	</layers>
 	<action name="JRPG.Attack" layer="JRPG" trigger="Pressed">
-		<bind source="Key" code="J"/>
+		<bind source="Keyboard" code="J"/>
 		<bind source="Gamepad" code="X"/>
 	</action>
 	<action name="JRPG.Spell" layer="JRPG" trigger="Pressed">
-		<bind source="Key" code="K"/>
+		<bind source="Keyboard" code="K"/>
 		<bind source="Gamepad" code="Y"/>
 	</action>
 	<action name="JRPG.Combo" layer="JRPG" trigger="Pressed">
-		<bind source="Key" code="C"/>
+		<bind source="Keyboard" code="C"/>
 		<bind source="Gamepad" code="DPadDown"/>
 	</action>
 	<action name="JRPG.Defend" layer="JRPG" trigger="Pressed">
-		<bind source="Key" code="L"/>
+		<bind source="Keyboard" code="L"/>
 		<bind source="Gamepad" code="LeftShoulder"/>
 	</action>
 	<action name="JRPG.Dodge" layer="JRPG" trigger="Pressed">
-		<bind source="Key" code="Space"/>
+		<bind source="Keyboard" code="Space"/>
 		<bind source="Gamepad" code="RightThumb"/>
 	</action>
 	<action name="JRPG.Jump" layer="JRPG" trigger="Pressed">
-		<bind source="Key" code="H"/>
+		<bind source="Keyboard" code="H"/>
 		<bind source="Gamepad" code="LeftThumb"/>
 	</action>
 	<action name="JRPG.Flee" layer="JRPG" trigger="Pressed">
-		<bind source="Key" code="R"/>
+		<bind source="Keyboard" code="R"/>
 		<bind source="Gamepad" code="RightShoulder"/>
 	</action>
 	<action name="JRPG.Rest" layer="JRPG" trigger="Pressed">
-		<bind source="Key" code="E"/>
+		<bind source="Keyboard" code="E"/>
 		<bind source="Gamepad" code="A"/>
 	</action>
 	<action name="JRPG.Equip" layer="JRPG" trigger="Pressed">
-		<bind source="Key" code="Q"/>
+		<bind source="Keyboard" code="Q"/>
 		<bind source="Gamepad" code="DPadUp"/>
 	</action>
 	<action name="JRPG.ClassChange" layer="JRPG" trigger="Pressed">
-		<bind source="Key" code="F"/>
+		<bind source="Keyboard" code="F"/>
 		<bind source="Gamepad" code="B"/>
 	</action>
 	<action name="JRPG.Hero" layer="JRPG" trigger="Pressed">
-		<bind source="Key" code="T"/>
+		<bind source="Keyboard" code="T"/>
 	</action>
 	<action name="JRPG.Dungeon" layer="JRPG" trigger="Pressed">
-		<bind source="Key" code="G"/>
+		<bind source="Keyboard" code="G"/>
 	</action>
 	<action name="JRPG.Boost" layer="JRPG" trigger="Pressed">
-		<bind source="Key" code="B"/>
+		<bind source="Keyboard" code="B"/>
 		<bind source="Gamepad" code="Back"/>
 	</action>
 	<action name="JRPG.Shot" layer="JRPG" trigger="Pressed">
-		<bind source="Key" code="V"/>
+		<bind source="Keyboard" code="V"/>
 		<bind source="Gamepad" code="DPadLeft"/>
 	</action>
 	<action name="JRPG.Ultimate" layer="JRPG" trigger="Pressed">
-		<bind source="Key" code="U"/>
+		<bind source="Keyboard" code="U"/>
 		<bind source="Gamepad" code="DPadRight"/>
 	</action>
 	<action name="JRPG.Skill" layer="JRPG" trigger="Pressed">
-		<bind source="Key" code="N"/>
+		<bind source="Keyboard" code="N"/>
 	</action>
 	<action name="JRPG.SubJob" layer="JRPG" trigger="Pressed">
-		<bind source="Key" code="O"/>
+		<bind source="Keyboard" code="O"/>
 	</action>
 	<action name="JRPG.EquipPassive" layer="JRPG" trigger="Pressed">
-		<bind source="Key" code="M"/>
+		<bind source="Keyboard" code="M"/>
 	</action>
 	<action name="JRPG.FieldCommand" layer="JRPG" trigger="Pressed">
-		<bind source="Key" code="X"/>
+		<bind source="Keyboard" code="X"/>
 	</action>
 	<action name="JRPG.PartyChat" layer="JRPG" trigger="Pressed">
-		<bind source="Key" code="I"/>
+		<bind source="Keyboard" code="I"/>
 	</action>
 	<!-- 세계 지도(장소를 적은 판 — 별길 순례): 문 앞에서 열고, 열린 동안 Move 축으로 고르고 JRPG.Attack 으로 간다 -->
 	<action name="JRPG.WorldMap" layer="JRPG" trigger="Pressed">
-		<bind source="Key" code="Z"/>
+		<bind source="Keyboard" code="Z"/>
 	</action>
 </InputMap>

@@ -137,7 +137,7 @@ namespace sw
     {
         for ( const PhysicsShapeDesc3D& shape : _shapeList )
         {
-            if ( shape._type != PhysicsShapeType3D::TriangleMesh )
+            if ( shape.isTriangleSurface() == false )
                 outShapes.push_back( PhysicsComponent::makeScaledShape( shape, scale ) );
         }
     }

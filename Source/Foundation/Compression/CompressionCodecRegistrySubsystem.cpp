@@ -9,6 +9,7 @@
 #include "Core/Base/atomic.h"
 #include "Core/Log/Logger.h"
 
+#include "Foundation/Compression/CompressionCodecInfo.h"
 #include "Foundation/Compression/RLECompressionCodec.h"
 
 namespace sw
@@ -50,6 +51,10 @@ namespace sw
     {
         _codecMap[CompressionCodecType::None] = CodecEntry{ sw::make_shared<NullCompressionCodec>(), 0 };
         _codecMap[CompressionCodecType::RLE]  = CodecEntry{ sw::make_shared<RLECompressionCodec>(), 0 };
+        for ( const shared_ptr<ICompressionCodec>& pCodec : CompressionCodecInfo::makeCodecs() )
+        {
+            _codecMap[pCodec->getCodecType()] = CodecEntry{ pCodec, 0 };
+        }
     }
 
     CompressionCodecRegistrySubsystem::~CompressionCodecRegistrySubsystem()

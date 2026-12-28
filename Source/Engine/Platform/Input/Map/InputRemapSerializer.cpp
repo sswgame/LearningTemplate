@@ -91,29 +91,25 @@ namespace sw
             }
 
             /** @brief 장치 @p source 의 이름 @p name 을 슬롯으로 읽습니다. 모르는 이름이면 false 입니다. */
-            [[nodiscard]] static bool tryReadSlot( InputBindSource source, string_view name, int32 pad, InputKey& outSlot )
+            [[nodiscard]] static bool tryReadSlot( InputDeviceType source, string_view name, int32 pad, InputKey& outSlot )
             {
-                for ( const InputDeviceType type : EnumRange<InputDeviceType>{} )
-                {
-                    const InputDeviceTypeInfo& info = *InputDeviceTypeInfo::find( type );
-                    if ( info._bBindable == false || info._bindSource != source )
-                        continue;
-                    const optional<InputKey> slot = info._pFindControl( name, static_cast<uint8>( pad ) );
-                    if ( slot.has_value() == false )
-                        return false;
-                    outSlot = *slot;
-                    return true;
-                }
-                return false;
+                const InputDeviceTypeInfo* pInfo = InputDeviceTypeInfo::find( source );
+                if ( pInfo == nullptr || pInfo->_pFindControl == nullptr )
+                    return false;
+                const optional<InputKey> slot = pInfo->_pFindControl( name, static_cast<uint8>( pad ) );
+                if ( slot.has_value() == false )
+                    return false;
+                outSlot = *slot;
+                return true;
             }
 
             /** @brief 슬롯의 장치와 이름입니다. 이름 붙일 수 없는 장치면 false 입니다. */
-            [[nodiscard]] static bool tryNameSlot( const InputKey& slot, InputBindSource& outSource, string& outName, int32& outPad )
+            [[nodiscard]] static bool tryNameSlot( const InputKey& slot, InputDeviceType& outSource, string& outName, int32& outPad )
             {
                 const InputDeviceTypeInfo* pInfo = InputDeviceTypeInfo::find( slot._deviceType );
-                if ( pInfo == nullptr || pInfo->_bBindable == false )
+                if ( pInfo == nullptr || pInfo->_pFindControl == nullptr )
                     return false;
-                outSource = pInfo->_bindSource;
+                outSource = slot._deviceType;
                 outName   = pInfo->_pMakeControlName( slot._controlIndex );
                 outPad    = pInfo->_bPadIndex ? static_cast<int32>( slot._deviceIndex ) : 0;
                 return true;
@@ -186,7 +182,7 @@ namespace sw
             // `modifier` 가 있으면 단축키다(수정 키 마스크 + 키, 정확 일치 — `InputMap::bindShortcut`). 두 키 조합은 `<chord>` 다.
             uint8      modifierMask = 0;
             const Key  key          = findKeyByName( params._code );
-            const bool bKnownKey    = params._source == InputBindSource::Key && key != Key::Unknown;
+            const bool bKnownKey    = params._source == InputDeviceType::Keyboard && key != Key::Unknown;
             if ( bKnownKey == false || InputRemapSerializer::tryParseModifierNames( params._modifier, modifierMask ) == false )
             {
                 context.reject( element, "is not a key shortcut (modifier is Ctrl, Shift, Alt, Super joined by '+')" );
@@ -194,7 +190,7 @@ namespace sw
             }
             context._map.bindShortcut( context._action, key, modifierMask, trigger, layer );
         }
-        else if ( params._source == InputBindSource::Gamepad && bStickCode )
+        else if ( params._source == InputDeviceType::Gamepad && bStickCode )
         {
             context._map.bindGamepadStick2D( context._action, params._code == "RightStick" ? GamepadStick::Right : GamepadStick::Left, params._deadzone, layer, static_cast<uint8>( params._pad ) );
         }
@@ -218,7 +214,7 @@ namespace sw
             return;
         InputKey   negative{};
         InputKey   positive{};
-        const bool bNamed = params._source != InputBindSource::Mouse && InputRemapSerializerInternal::tryReadSlot( params._source, params._negative, params._pad, negative ) &&
+        const bool bNamed = params._source != InputDeviceType::Mouse && InputRemapSerializerInternal::tryReadSlot( params._source, params._negative, params._pad, negative ) &&
                             InputRemapSerializerInternal::tryReadSlot( params._source, params._positive, params._pad, positive );
         if ( bNamed == false )
         {
@@ -318,13 +314,13 @@ namespace sw
         InputMapAxis1DParams params;
         InputRemapSerializerInternal::fillCommon( binding, params );
         params._trigger = binding._trigger;
-        InputBindSource positiveSource{};
+        InputDeviceType positiveSource{};
         int32           positivePad{ 0 };
         const bool      bNamed      = InputRemapSerializerInternal::tryNameSlot( binding._slots[0], params._source, params._negative, params._pad ) &&
                                       InputRemapSerializerInternal::tryNameSlot( binding._slots[1], positiveSource, params._positive, positivePad );
         const bool      bSameDevice = positiveSource == params._source && positivePad == params._pad;
         const bool      bOneDevice  = bNamed && bSameDevice;
-        if ( bOneDevice == false || params._source == InputBindSource::Mouse )
+        if ( bOneDevice == false || params._source == InputDeviceType::Mouse )
             return false; // 두 장치에 걸친 축은 이 형식이 이름 붙이지 못한다
         XMLFields::writeProperties( actionNode.appendChild( BindingTypes::toName( binding._type ) ), params );
         return true;

@@ -8,69 +8,69 @@
 		<layer name="MonsterHunt" enabled="0" blockLower="0"/>
 	</layers>
 	<action name="MonsterHunt.Fast" layer="MonsterHunt" trigger="Pressed">
-		<bind source="Key" code="J"/>
+		<bind source="Keyboard" code="J"/>
 		<bind source="Gamepad" code="X"/>
 	</action>
 	<action name="MonsterHunt.Strong" layer="MonsterHunt" trigger="Pressed">
-		<bind source="Key" code="K"/>
+		<bind source="Keyboard" code="K"/>
 		<bind source="Gamepad" code="Y"/>
 	</action>
 	<action name="MonsterHunt.Dodge" layer="MonsterHunt" trigger="Pressed">
-		<bind source="Key" code="LeftShift"/>
+		<bind source="Keyboard" code="LeftShift"/>
 		<bind source="Gamepad" code="B"/>
 	</action>
 	<action name="MonsterHunt.Sign" layer="MonsterHunt" trigger="Pressed">
-		<bind source="Key" code="Q"/>
+		<bind source="Keyboard" code="Q"/>
 		<bind source="Gamepad" code="RightShoulder"/>
 	</action>
 	<action name="MonsterHunt.Oil" layer="MonsterHunt" trigger="Pressed">
-		<bind source="Key" code="Digit1"/>
+		<bind source="Keyboard" code="Digit1"/>
 		<bind source="Gamepad" code="LeftShoulder"/>
 	</action>
 	<action name="MonsterHunt.Potion" layer="MonsterHunt" trigger="Pressed">
-		<bind source="Key" code="Digit2"/>
+		<bind source="Keyboard" code="Digit2"/>
 		<bind source="Gamepad" code="DPadUp"/>
 	</action>
 	<action name="MonsterHunt.Investigate" layer="MonsterHunt" trigger="Pressed">
-		<bind source="Key" code="E"/>
+		<bind source="Keyboard" code="E"/>
 		<bind source="Gamepad" code="A"/>
 	</action>
 	<action name="MonsterHunt.AlternateSign" layer="MonsterHunt" trigger="Pressed">
-		<bind source="Key" code="R"/>
+		<bind source="Keyboard" code="R"/>
 		<bind source="Gamepad" code="DPadRight"/>
 	</action>
 	<action name="MonsterHunt.Learn" layer="MonsterHunt" trigger="Pressed">
-		<bind source="Key" code="Digit3"/>
+		<bind source="Keyboard" code="Digit3"/>
 		<bind source="Gamepad" code="DPadLeft"/>
 	</action>
 	<action name="MonsterHunt.Mutagen" layer="MonsterHunt" trigger="Pressed">
-		<bind source="Key" code="Digit4"/>
+		<bind source="Keyboard" code="Digit4"/>
 		<bind source="Gamepad" code="DPadDown"/>
 	</action>
 	<action name="MonsterHunt.Brew" layer="MonsterHunt" trigger="Pressed">
-		<bind source="Key" code="B"/>
+		<bind source="Keyboard" code="B"/>
 		<bind source="Gamepad" code="RightThumb"/>
 	</action>
 	<action name="MonsterHunt.Bomb" layer="MonsterHunt" trigger="Pressed">
-		<bind source="Key" code="G"/>
+		<bind source="Keyboard" code="G"/>
 	</action>
 	<action name="MonsterHunt.Book" layer="MonsterHunt" trigger="Pressed">
-		<bind source="Key" code="V"/>
+		<bind source="Keyboard" code="V"/>
 	</action>
 	<action name="MonsterHunt.Adrenaline" layer="MonsterHunt" trigger="Pressed">
-		<bind source="Key" code="F"/>
+		<bind source="Keyboard" code="F"/>
 	</action>
 	<action name="MonsterHunt.Roll" layer="MonsterHunt" trigger="Pressed">
-		<bind source="Key" code="C"/>
+		<bind source="Keyboard" code="C"/>
 		<bind source="Gamepad" code="LeftThumb"/>
 	</action>
 	<action name="MonsterHunt.Train" layer="MonsterHunt" trigger="Pressed">
-		<bind source="Key" code="T"/>
+		<bind source="Keyboard" code="T"/>
 	</action>
 	<action name="MonsterHunt.Unequip" layer="MonsterHunt" trigger="Pressed">
-		<bind source="Key" code="U"/>
+		<bind source="Keyboard" code="U"/>
 	</action>
 	<action name="MonsterHunt.Job" layer="MonsterHunt" trigger="Pressed">
-		<bind source="Key" code="H"/>
+		<bind source="Keyboard" code="H"/>
 	</action>
 </InputMap>

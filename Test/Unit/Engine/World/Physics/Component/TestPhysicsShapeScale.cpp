@@ -394,4 +394,37 @@ SW_TEST_CASE( PhysicsShapeScaleTest, PrimitiveHalfExtentsFollowShapeType )
     SW_EXPECT_FALSE( shape.findPrimitiveHalfExtents().has_value() );
 }
 
+/**
+ * @brief [PhysicsShapeScaleTest] 구 · 캡슐만 선분 반 길이를 답하고, 부피 표본 수는 구 1 · 캡슐 2 · 상자 4 · 삼각 메시 0 이며, 삼각 메시만 면, 구만 균일 반지름이다
+ * @details 부력(`BuoyancyPontoon::makeShapePontoons`) · 스프링 · 머리카락 충돌체 · 크기 배율이 종류를 가르지 않고 이 답을 쓴다.
+ */
+SW_TEST_CASE( PhysicsShapeScaleTest, ShapeTraitsFollowShapeType )
+{
+    PhysicsShapeDesc3D shape;
+    shape._radius     = 0.25f;
+    shape._halfHeight = 0.5f;
+
+    shape._type = PhysicsShapeType3D::Box;
+    SW_EXPECT_FALSE( shape.findCoreHalfLength().has_value() );
+    SW_EXPECT_EQUAL( 4u, shape.makeVolumeSamples()._count );
+    SW_EXPECT_FALSE( shape.isTriangleSurface() );
+    SW_EXPECT_FALSE( shape.hasUniformRadius() );
+
+    shape._type = PhysicsShapeType3D::Sphere;
+    SW_REQUIRE_TRUE( shape.findCoreHalfLength().has_value() );
+    SW_EXPECT_TRUE( *shape.findCoreHalfLength() == 0.0f );
+    SW_EXPECT_EQUAL( 1u, shape.makeVolumeSamples()._count );
+    SW_EXPECT_TRUE( shape.hasUniformRadius() );
+
+    shape._type = PhysicsShapeType3D::Capsule;
+    SW_REQUIRE_TRUE( shape.findCoreHalfLength().has_value() );
+    SW_EXPECT_TRUE( *shape.findCoreHalfLength() == 0.5f );
+    SW_EXPECT_EQUAL( 2u, shape.makeVolumeSamples()._count );
+
+    shape._type = PhysicsShapeType3D::TriangleMesh;
+    SW_EXPECT_TRUE( shape.isTriangleSurface() );
+    SW_EXPECT_EQUAL( 0u, shape.makeVolumeSamples()._count );
+    SW_EXPECT_FALSE( shape.findCoreHalfLength().has_value() );
+}
+
 SW_TEST_FILE_END()

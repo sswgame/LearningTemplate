@@ -15,15 +15,15 @@
 		<bind source="Gamepad" code="RightShoulder"/>
 	</action>
 	<action name="Reload" layer="Shooter" trigger="Pressed">
-		<bind source="Key" code="R"/>
+		<bind source="Keyboard" code="R"/>
 		<bind source="Gamepad" code="X"/>
 	</action>
 	<action name="Melee" layer="Shooter" trigger="Pressed">
-		<bind source="Key" code="V"/>
+		<bind source="Keyboard" code="V"/>
 		<bind source="Gamepad" code="RightThumb"/>
 	</action>
 	<action name="CycleCamera" layer="Shooter" trigger="Pressed">
-		<bind source="Key" code="C"/>
+		<bind source="Keyboard" code="C"/>
 		<bind source="Gamepad" code="Back"/>
 	</action>
 	<!-- 조준 — 누르고 있는 동안 카메라 상황 Aim(shooter.cameras.xml)을 켠다. 궤도 시점의 Camera.LookHold 와 같은 버튼이지만 레이어가 달라 겹치지 않는다. -->
@@ -39,78 +39,78 @@
 	</action>
 	<!-- 정조준 중 숨 참기 · 영점 한 칸 · 손전등(총 대신 든다) · 투척 · 투척물 고르기 · 엄폐 붙기 -->
 	<action name="HoldBreath" layer="Shooter" trigger="Down">
-		<bind source="Key" code="LeftShift"/>
+		<bind source="Keyboard" code="LeftShift"/>
 	</action>
 	<action name="CycleZero" layer="Shooter" trigger="Pressed">
-		<bind source="Key" code="X"/>
+		<bind source="Keyboard" code="X"/>
 	</action>
 	<action name="Flashlight" layer="Shooter" trigger="Pressed">
-		<bind source="Key" code="F"/>
+		<bind source="Keyboard" code="F"/>
 	</action>
 	<action name="Throw" layer="Shooter" trigger="Pressed">
-		<bind source="Key" code="G"/>
+		<bind source="Keyboard" code="G"/>
 	</action>
 	<action name="CycleThrow" layer="Shooter" trigger="Pressed">
-		<bind source="Key" code="H"/>
+		<bind source="Keyboard" code="H"/>
 	</action>
 	<!-- 병동(hub.minigames.xml 의 shooter3d_ward): 쓰기 · 일으키기 · 눈금 돌리기 · 다음 · 초능력 · 처형 · 이면 세계 · 거두기 -->
 	<action name="WardUse" layer="Shooter" trigger="Pressed">
-		<bind source="Key" code="T"/>
+		<bind source="Keyboard" code="T"/>
 	</action>
 	<action name="WardCycle" layer="Shooter" trigger="Pressed">
-		<bind source="Key" code="Digit5"/>
+		<bind source="Keyboard" code="Digit5"/>
 	</action>
 	<action name="WardPower" layer="Shooter" trigger="Pressed">
-		<bind source="Key" code="Digit4"/>
+		<bind source="Keyboard" code="Digit4"/>
 	</action>
 	<action name="WardFinish" layer="Shooter" trigger="Pressed">
-		<bind source="Key" code="I"/>
+		<bind source="Keyboard" code="I"/>
 	</action>
 	<action name="WardShift" layer="Shooter" trigger="Pressed">
-		<bind source="Key" code="O"/>
+		<bind source="Keyboard" code="O"/>
 	</action>
 	<action name="WardHarvest" layer="Shooter" trigger="Pressed">
-		<bind source="Key" code="K"/>
+		<bind source="Keyboard" code="K"/>
 	</action>
 	<!-- 낯선 플레이어 동행(hub.minigames.xml 의 shooter3d_stranger_road): 짝에게 신호 -->
 	<action name="Stranger.Ping" layer="Shooter" trigger="Pressed">
-		<bind source="Key" code="M"/>
+		<bind source="Keyboard" code="M"/>
 		<bind source="Gamepad" code="Y"/>
 	</action>
 	<action name="Cover" layer="Shooter" trigger="Pressed">
-		<bind source="Key" code="Z"/>
+		<bind source="Keyboard" code="Z"/>
 	</action>
 	<action name="LeanLeft" layer="Shooter" trigger="Down">
-		<bind source="Key" code="B"/>
+		<bind source="Keyboard" code="B"/>
 	</action>
 	<action name="LeanRight" layer="Shooter" trigger="Down">
-		<bind source="Key" code="N"/>
+		<bind source="Keyboard" code="N"/>
 	</action>
 	<action name="SwitchWeapon" layer="Shooter" trigger="Pressed">
 		<axis1d negative="Q" positive="E"/>
 	</action>
 	<!-- 발밑에 지뢰 · 인계철선을 놓는다(`ShooterDeployComponent`). 곁에 적의 시체가 있으면 시체에 건다. 4 · 5 · K 는 병동이 쓴다(한 레이어의 같은 키는 시작이 거절한다). -->
 	<action name="PlaceMine" layer="Shooter" trigger="Pressed">
-		<bind source="Key" code="Digit6"/>
+		<bind source="Keyboard" code="Digit6"/>
 	</action>
 	<action name="PlaceTripwire" layer="Shooter" trigger="Pressed">
-		<bind source="Key" code="Digit7"/>
+		<bind source="Keyboard" code="Digit7"/>
 	</action>
 	<!-- 곁의 시체를 들고, 들고 있으면 발밑에 내려놓는다(`ShooterDeployComponent`). -->
 	<action name="CarryBody" layer="Shooter" trigger="Pressed">
-		<bind source="Key" code="Digit8"/>
+		<bind source="Keyboard" code="Digit8"/>
 	</action>
 	<!-- 누르고 있는 동안 쌍안경(`MarkComponent`) — 확대하고 시선에 든 적에 표식을 단다. -->
 	<action name="Spot" layer="Shooter" trigger="Down">
-		<bind source="Key" code="M"/>
+		<bind source="Keyboard" code="M"/>
 	</action>
 	<action name="Weapon1" layer="Shooter" trigger="Pressed">
-		<bind source="Key" code="Digit1"/>
+		<bind source="Keyboard" code="Digit1"/>
 	</action>
 	<action name="Weapon2" layer="Shooter" trigger="Pressed">
-		<bind source="Key" code="Digit2"/>
+		<bind source="Keyboard" code="Digit2"/>
 	</action>
 	<action name="Weapon3" layer="Shooter" trigger="Pressed">
-		<bind source="Key" code="Digit3"/>
+		<bind source="Keyboard" code="Digit3"/>
 	</action>
 </InputMap>

@@ -5,19 +5,19 @@
 		<layer name="AreaSurvival" enabled="0" blockLower="0"/>
 	</layers>
 	<action name="AreaSurvival.Attack" layer="AreaSurvival" trigger="Pressed">
-		<bind source="Key" code="F"/>
+		<bind source="Keyboard" code="F"/>
 		<bind source="Gamepad" code="X"/>
 	</action>
 	<action name="AreaSurvival.Interact" layer="AreaSurvival" trigger="Pressed">
-		<bind source="Key" code="E"/>
+		<bind source="Keyboard" code="E"/>
 		<bind source="Gamepad" code="A"/>
 	</action>
 	<action name="AreaSurvival.Craft" layer="AreaSurvival" trigger="Pressed">
-		<bind source="Key" code="C"/>
+		<bind source="Keyboard" code="C"/>
 		<bind source="Gamepad" code="Y"/>
 	</action>
 	<action name="AreaSurvival.Use" layer="AreaSurvival" trigger="Pressed">
-		<bind source="Key" code="R"/>
+		<bind source="Keyboard" code="R"/>
 		<bind source="Gamepad" code="B"/>
 	</action>
 </InputMap>

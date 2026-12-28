@@ -42,6 +42,7 @@ namespace sw
         BeforeBoss,   ///< 보스 방 · 큰 싸움 앞
         Quit,         ///< 게임을 끈다
         Manual,       ///< 게임 코드가 직접 불렀다
+        Count,
     };
 
     /**

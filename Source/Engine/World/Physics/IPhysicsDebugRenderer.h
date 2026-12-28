@@ -34,6 +34,11 @@ namespace sw
         /** @brief 2D 셰이프 하나를 바디 자세(@p bodyPosition, @p bodyAngle)에 그립니다(Z = 0). */
         static void drawShape2D( IPhysicsDebugRenderer& renderer, const PhysicsShapeDesc2D& shape, const float2& bodyPosition, float32 bodyAngle,
                                  const float4& color );
+        /** @brief 자세 @p frame 에서 @p axisA 와 @p axisB 가 펼치는 평면의 원(중심 @p center)을 그립니다. */
+        static void drawCircle( IPhysicsDebugRenderer& renderer, const RigidTransform& frame, const float3& center, const float3& axisA, const float3& axisB, float32 radius,
+                                const float4& color );
+        /** @brief 자세 @p frame 의 반 크기 @p half 상자 모서리를 그립니다. */
+        static void drawBox( IPhysicsDebugRenderer& renderer, const RigidTransform& frame, const float3& half, const float4& color );
         /**
          * @brief 살아 있는 바디 하나의 셰이프를 지금 자세로 그립니다(색은 씬 `drawDebug` 와 같다). 없거나 꺼 둔 바디면 아무것도 그리지 않습니다.
          * @details 시뮬레이션 전(에디터 편집 중)에는 바디가 없으므로 컴포넌트의 셰이프 서술자와 트랜스폼을 `drawShape3D` · `drawShape2D` 에 바로 넘긴다. 둘 다 같은 선을 낸다.

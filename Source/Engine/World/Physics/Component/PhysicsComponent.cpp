@@ -271,7 +271,7 @@ namespace sw
         const PhysicsShapeScale shapeScale = computeShapeScale3D( scale );
         PhysicsShapeDesc3D      scaled     = shape;
         scaled._halfExtents                = float3::multiply( shape._halfExtents, shapeScale._halfExtents );
-        scaled._radius                     = shape._radius * ( shape._type == PhysicsShapeType3D::Sphere ? shapeScale._sphereRadius : shapeScale._radius );
+        scaled._radius                     = shape._radius * ( shape.hasUniformRadius() ? shapeScale._sphereRadius : shapeScale._radius );
         scaled._halfHeight                 = shape._halfHeight * shapeScale._halfHeight;
         scaled._localPosition              = float3::multiply( shape._localPosition, scale );
         for ( float3& point : scaled._pointList )

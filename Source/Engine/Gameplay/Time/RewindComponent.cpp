@@ -418,7 +418,7 @@ namespace sw
         vector<PhysicsBodyHandle> bodies;
         for ( const PhysicsShapeDesc3D& shape : pBody->getShapes() )
         {
-            if ( shape._type == PhysicsShapeType3D::TriangleMesh )
+            if ( shape.isTriangleSurface() )
                 continue;
             (void)pScene->overlapShape( PhysicsComponent::makeScaledShape( shape, scale ), target, rotation, filter, bodies );
         }

@@ -34,7 +34,7 @@ namespace sw
     struct CompressionCodecTypeInfo
     {
         static constexpr int32 kMaxLZ4Level  = 12; ///< LZ4 HC 의 가장 높은 레벨(`LZ4HC_CLEVEL_MAX`, 코덱 TU 가 `static_assert` 로 맞춘다)
-        static constexpr int32 kMaxZstdLevel = 22; ///< `ZSTD_maxCLevel()`(함수라 `CompressionCodecInfo::registerAll` 이 Debug 단언으로 맞춘다)
+        static constexpr int32 kMaxZstdLevel = 22; ///< `ZSTD_maxCLevel()`(함수라 `CompressionCodecInfo::makeCodecs` 가 Debug 단언으로 맞춘다)
         static constexpr int32 kMaxZlibLevel = 9;  ///< `Z_BEST_COMPRESSION`. 10 이상은 `deflateInit` 이 `Z_STREAM_ERROR` 로 거절한다
 
         static constexpr uint8 toByte( CompressionCodecType type ) { return static_cast<uint8>( type ); }

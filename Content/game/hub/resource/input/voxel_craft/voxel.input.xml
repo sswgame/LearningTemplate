@@ -18,61 +18,61 @@
 
 	<!-- 설계도 복사 · 붙여넣기(창작 모드). -->
 	<action name="Voxel.Copy" layer="Voxel" trigger="Pressed">
-		<bind source="Key" code="C"/>
+		<bind source="Keyboard" code="C"/>
 	</action>
 
 	<action name="Voxel.Paste" layer="Voxel" trigger="Pressed">
-		<bind source="Key" code="V"/>
+		<bind source="Keyboard" code="V"/>
 	</action>
 
 	<!-- 겨눈 작업대의 레시피 넘기기 · 만들기(강화 작업대에서는 강화) · 가방의 다음 것을 고른 칸과 맞바꾸기 · 창작 / 생존 전환. -->
 	<action name="Voxel.Recipe" layer="Voxel" trigger="Pressed">
-		<bind source="Key" code="R"/>
+		<bind source="Keyboard" code="R"/>
 	</action>
 
 	<action name="Voxel.Craft" layer="Voxel" trigger="Pressed">
-		<bind source="Key" code="E"/>
+		<bind source="Keyboard" code="E"/>
 	</action>
 
 	<action name="Voxel.Bag" layer="Voxel" trigger="Pressed">
-		<bind source="Key" code="B"/>
+		<bind source="Keyboard" code="B"/>
 	</action>
 
 	<action name="Voxel.SaveIsland" layer="Voxel" trigger="Pressed">
-		<bind source="Key" code="K"/>
+		<bind source="Keyboard" code="K"/>
 	</action>
 
 	<action name="Voxel.LoadIsland" layer="Voxel" trigger="Pressed">
-		<bind source="Key" code="L"/>
+		<bind source="Keyboard" code="L"/>
 	</action>
 
 	<action name="Voxel.IslandSlot" layer="Voxel" trigger="Pressed">
-		<bind source="Key" code="J"/>
+		<bind source="Keyboard" code="J"/>
 	</action>
 
 	<!-- 만든 섬의 온라인 공유(로그인한 온라인 세션): 올리기 · 다음 공유 섬 고르기 · 고른 섬 받기 · 신고 · 내 섬 내리기. -->
 	<action name="Voxel.ShareIsland" layer="Voxel" trigger="Pressed">
-		<bind source="Key" code="U"/>
+		<bind source="Keyboard" code="U"/>
 	</action>
 
 	<action name="Voxel.BrowseIslands" layer="Voxel" trigger="Pressed">
-		<bind source="Key" code="I"/>
+		<bind source="Keyboard" code="I"/>
 	</action>
 
 	<action name="Voxel.FetchIsland" layer="Voxel" trigger="Pressed">
-		<bind source="Key" code="O"/>
+		<bind source="Keyboard" code="O"/>
 	</action>
 
 	<action name="Voxel.ReportIsland" layer="Voxel" trigger="Pressed">
-		<bind source="Key" code="P"/>
+		<bind source="Keyboard" code="P"/>
 	</action>
 
 	<action name="Voxel.RemoveIsland" layer="Voxel" trigger="Pressed">
-		<bind source="Key" code="Y"/>
+		<bind source="Keyboard" code="Y"/>
 	</action>
 
 	<action name="Voxel.Mode" layer="Voxel" trigger="Pressed">
-		<bind source="Key" code="M"/>
+		<bind source="Keyboard" code="M"/>
 	</action>
 
 	<!-- 핫바 넘기기 — 휠 위(+)가 앞 칸. 폰의 아날로그 칸이다. -->
@@ -81,42 +81,42 @@
 	</action>
 
 	<action name="Voxel.Slot1" layer="Voxel" trigger="Pressed">
-		<bind source="Key" code="Digit1"/>
+		<bind source="Keyboard" code="Digit1"/>
 	</action>
 
 	<action name="Voxel.Slot2" layer="Voxel" trigger="Pressed">
-		<bind source="Key" code="Digit2"/>
+		<bind source="Keyboard" code="Digit2"/>
 	</action>
 
 	<action name="Voxel.Slot3" layer="Voxel" trigger="Pressed">
-		<bind source="Key" code="Digit3"/>
+		<bind source="Keyboard" code="Digit3"/>
 	</action>
 
 	<action name="Voxel.Slot4" layer="Voxel" trigger="Pressed">
-		<bind source="Key" code="Digit4"/>
+		<bind source="Keyboard" code="Digit4"/>
 	</action>
 
 	<action name="Voxel.Slot5" layer="Voxel" trigger="Pressed">
-		<bind source="Key" code="Digit5"/>
+		<bind source="Keyboard" code="Digit5"/>
 	</action>
 
 	<action name="Voxel.Slot6" layer="Voxel" trigger="Pressed">
-		<bind source="Key" code="Digit6"/>
+		<bind source="Keyboard" code="Digit6"/>
 	</action>
 
 	<action name="Voxel.Slot7" layer="Voxel" trigger="Pressed">
-		<bind source="Key" code="Digit7"/>
+		<bind source="Keyboard" code="Digit7"/>
 	</action>
 
 	<action name="Voxel.Slot8" layer="Voxel" trigger="Pressed">
-		<bind source="Key" code="Digit8"/>
+		<bind source="Keyboard" code="Digit8"/>
 	</action>
 
 	<action name="Voxel.Slot9" layer="Voxel" trigger="Pressed">
-		<bind source="Key" code="Digit9"/>
+		<bind source="Keyboard" code="Digit9"/>
 	</action>
 	<!-- 누르고 있으면 계속 뛴다 · 물에서는 헤엄친다(공용 Jump 는 누를 때 한 번이라 쓰지 않는다). 패드는 묶지 않았다. -->
 	<action name="Voxel.Jump" layer="Voxel" trigger="Down">
-		<bind source="Key" code="Space"/>
+		<bind source="Keyboard" code="Space"/>
 	</action>
 </InputMap>

@@ -22,6 +22,7 @@
 
 #include "sw/config/ScriptReadMembers/AssetDatabase.gen.h" // 스크립트가 쓰는 멤버 이름을 바꾸면 여기서 컴파일이 멈춘다
 
+#include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
@@ -878,43 +879,7 @@ namespace sw
 
     string AssetIdentityIssue::toString() const
     {
-        // 형식 글만 종류마다 다르다. 둘째 자리(`_otherAssetID`)는 겹친 GUID 만 쓴다.
-        const utf8* pFormat = nullptr;
-        switch ( _type )
-        {
-            case AssetIdentityIssueType::DuplicateGUID:
-            {
-                pFormat = "%#: has the same GUID as %# - a copy needs a new GUID (py -3 -m Scripts asset-ids --fix)";
-                break;
-            }
-            case AssetIdentityIssueType::MissingMeta:
-            {
-                pFormat = "%#: has no .meta beside it (py -3 -m Scripts asset-ids --fix)";
-                break;
-            }
-            case AssetIdentityIssueType::OrphanMeta:
-            {
-                pFormat = "%#: its source file is missing - move the .meta with the file or let asset-ids --fix reattach it";
-                break;
-            }
-            case AssetIdentityIssueType::InvalidMeta:
-            {
-                pFormat = "%#: the .meta is unreadable or names another source file";
-                break;
-            }
-            case AssetIdentityIssueType::InvalidRedirect:
-            {
-                pFormat = "%#: an <IdentityRedirect> row of the redirect table is malformed (see the log)";
-                break;
-            }
-            case AssetIdentityIssueType::Unreadable:
-            {
-                pFormat = "%#: could not be read";
-                break;
-            }
-        }
-        if ( pFormat == nullptr )
-            return _assetID;
+        const utf8*                              pFormat = getEnumText( _type );
         StringBuilder<constant::buffer::kMax512> builder;
         if ( _type == AssetIdentityIssueType::DuplicateGUID )
             builder.appendFormat( pFormat, _assetID, _otherAssetID );
