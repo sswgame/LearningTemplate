@@ -4,7 +4,6 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/ReadResult.h"
-#include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Animation/Graph/AnimationGraphParams.h"
@@ -17,6 +16,7 @@
 #include "Engine/Data/Serialization/Inherit/DataInheritanceSchemaRegistry.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
+#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
@@ -196,15 +196,8 @@ namespace sw
             bool   bComposed = false; // 펼치지 않으면 flatText 는 빈 채로 남는다
             if ( AssetComposer::compose( text, sourceLabel, context, flatText, bComposed ) == false )
                 return false;
-            XMLDocument doc;
-            if ( doc.parse( bComposed ? string_view{ flatText } : text, sourceLabel ) == false )
-                return false;
-            // 파싱한 문서를 그대로 읽는다(문자열로 덤프해 다시 넘기지 않는다).
-            // 그래프 판정은 문맥 하나에 적고 읽기를 끝낸 이 자리에서 낸다(합치기 문맥 context 와 다르다).
-            ValidationContext issues( sourceLabel );
-            const bool        bLoaded = staged.parseRoot( doc.getRoot( "AnimationGraphAsset" ), issues );
-            (void)issues.report();
-            return bLoaded;
+            const string_view flattened = bComposed ? string_view{ flatText } : text;
+            return XMLReadUtil::loadDetachedDocument( flattened, sourceLabel, "AnimationGraphAsset", staged, &AnimationGraphAsset::parseRoot );
         } );
     }
 
@@ -277,11 +270,6 @@ namespace sw
 
     bool AnimationGraphAsset::parseRoot( const XMLNode& root, ValidationContext& context )
     {
-        if ( root.isValid() == false )
-        {
-            context.addError( "AnimationGraphAsset.AnimationGraphExpectedAnimationGraphAsset", "expected an <AnimationGraphAsset> root element" );
-            return false;
-        }
         const auto [params, bRead] = XMLFields::readProperties<AnimationGraphRootParams>( root, context );
         if ( bRead == false )
             return false;

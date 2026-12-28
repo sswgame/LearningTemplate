@@ -11,7 +11,6 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Data/Asset/Cache/SharedAssetCacheSubsystem.h"
-#include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLElementValueRead.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
@@ -326,7 +325,7 @@ namespace sw
         using Internal = TileSetAssetInternal;
         // 칸 이름 · 기본값 생략은 읽기와 같은 스키마(`TileSetRootParams` · `TileBrushParams` · `TileRuleParams`)가 정한다. 그림 칸은 셀 수가 `cell` · `frames` 가운데 하나를 고르므로 `writeVisual` 이 쓴다.
         XMLDocument       doc;
-        const XMLNode     root = doc.appendRoot( "TileSet" );
+        const XMLNode     root = doc.appendRoot( TileSetAsset::kXMLRootName );
         TileSetRootParams rootParams;
         rootParams._name = _name;
         if ( _atlasPath.empty() == false )
@@ -362,24 +361,11 @@ namespace sw
 
     bool TileSetAsset::loadFromAsset( const AssetID& assetID )
     {
-        const string_view path = assetID.view();
-        string            text;
-        if ( AssetIO::readTextAsset( assetID, text ) == false )
-        {
-            SW_LOG_ERROR_ID( "TileSet.TileSetNotFound", "Tile set '%#' not found", path );
-            return false;
-        }
-        // 에셋 id 로 합친다 — 조건 · 덮어쓰기 층 · 다시 읽기 기록 · 접속 대조를 받는다(글 입구 `loadFromDetachedText` 는 id 가 없다).
-        XMLDocument doc;
-        if ( doc.parseAssetText( text, assetID ) == false )
-        {
-            SW_LOG_ERROR_ID( "TileSet.ParseFailed", "%#", doc.getLastError() );
-            return false;
-        }
+        // 에셋 id 로 읽는다 — 조건 · 덮어쓰기 층 · 다시 읽기 기록 · 접속 대조를 받는다(글 입구 `loadFromDetachedText` 는 id 가 없다).
         TileSetContent loaded;
-        if ( parseDocument( doc, path, loaded ) == false )
-            return false;
-        return applyContent( std::move( loaded ), path );
+        const bool     bRead = XMLReadUtil::loadAssetDocument( assetID, kXMLRootName, [&loaded]( const XMLDocument& doc, const XMLNode& root, ValidationContext& context )
+        { return readRoot( doc, root, context, loaded ); } );
+        return bRead && applyContent( std::move( loaded ), assetID.view() );
     }
 
     bool TileSetAsset::loadFromDetachedText( string_view xmlText, string_view sourceName )
@@ -402,29 +388,16 @@ namespace sw
     bool TileSetAsset::parseContent( string_view xmlText, string_view sourceName, TileSetContent& outContent )
     {
         // 데이터 문서 길로 읽는다 — 조건(`_when`)을 푼다.
-        XMLDocument doc;
-        if ( doc.parseData( xmlText, sourceName ) == false )
-        {
-            SW_LOG_ERROR_ID( "TileSet.ParseFailed", "%#", doc.getLastError() );
-            return false;
-        }
-        return parseDocument( doc, sourceName, outContent );
+        return XMLReadUtil::loadDetachedDocument( xmlText, sourceName, kXMLRootName, [&outContent]( const XMLDocument& doc, const XMLNode& root, ValidationContext& context )
+        { return readRoot( doc, root, context, outContent ); } );
     }
 
-    bool TileSetAsset::parseDocument( const XMLDocument& doc, string_view sourceName, TileSetContent& outContent )
+    bool TileSetAsset::readRoot( const XMLDocument& doc, const XMLNode& root, ValidationContext& context, TileSetContent& outContent )
     {
-        // 형식 판정은 문맥 하나에 적고 읽기를 멈추는 자리에서 낸다.
-        ValidationContext context( sourceName );
-        const XMLNode     root = doc.getRoot( "TileSet" );
-        if ( root.isValid() == false )
-        {
-            context.addError( "TileSet.Invalid", "the root element must be <TileSet>" );
-            return context.report();
-        }
         // 칸 · 범위는 스키마(`TileSetRootParams`)가 정본이다. 깨진 값 · 범위 밖 값은 읽기 실패다.
         auto [rootParams, bRootParamsRead] = XMLFields::readProperties<TileSetRootParams>( root, context );
         if ( bRootParamsRead == false )
-            return context.report();
+            return false;
         TileSetContent loaded;
         loaded._name            = rootParams._name;
         loaded._atlasPath       = rootParams._atlas.path();
@@ -441,10 +414,7 @@ namespace sw
         };
         Reader reader{ loaded, XMLSourceText::make( doc ) };
         if ( XMLElementReadResult::readChildren( reader, root, context, kRows, reader._source ).isClean() == false )
-        {
-            (void)context.report();
             return false;
-        }
         outContent = std::move( loaded );
         return true;
     }

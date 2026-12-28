@@ -133,43 +133,35 @@ namespace sw
 
     bool NileCityPlanner::readPlanFile( const AssetID& assetID, vector<NileAutoPlanStep>& outSteps )
     {
-        const string_view planPath = assetID.view();
         outSteps.clear();
-        XMLDocument document;
-        XMLNode     root;
-        if ( XMLReadUtil::loadRoot( document, assetID, "NileAutoPlan", root ) != XMLRootStatus::Found )
+        return XMLReadUtil::loadAssetDocument( assetID, "NileAutoPlan", [&outSteps]( const XMLDocument&, const XMLNode& root, ValidationContext& context )
         {
-            SW_LOG_ERROR_ID( "NileCityPlanner.AutoPlanCouldNot", "[Nile] auto plan '%#' could not be read: %#", planPath, document.getLastError().c_str() );
-            return false;
-        }
-        // 한 줄이 한 단계다(적힌 순서). 칸의 이름 · 필수 · 형식은 스키마(NileAutoPlanStepDef)가 정하고 readProperties 가 모르는 속성까지 막는다.
-        // 판정은 문맥 하나에 적고 계획을 다 읽은 뒤 낸다.
-        ValidationContext context( planPath );
-        bool              bValid = true;
-        for ( const XMLNode node : root.children() )
-        {
-            if ( node.isElement() == false )
-                continue; // 주석 · 글 노드
-            NileAutoPlanStep step{};
-            step._bRoad                 = node.isNamed( "Road" );
-            const bool bKnownType       = step._bRoad || node.isNamed( "Building" );
-            auto [def, bPropertiesRead] = bKnownType ? XMLFields::readProperties<NileAutoPlanStepDef>( node, context ) : PropertyReadResult<NileAutoPlanStepDef>{};
-            step._def                   = std::move( def );
-            const bool bBlockInPlan     = 1 <= step._def._block && step._def._block <= 3;
-            // 도로는 건물 id 가 없고 건물은 있어야 한다.
-            const bool bShapeValid = bPropertiesRead && bBlockInPlan && ( step._bRoad == step._def._id.empty() );
-            if ( bShapeValid == false )
+            // 한 줄이 한 단계다(적힌 순서). 칸의 이름 · 필수 · 형식은 스키마(NileAutoPlanStepDef)가 정하고 readProperties 가 모르는 속성까지 막는다.
+            bool bValid = true;
+            for ( const XMLNode node : root.children() )
             {
-                context.addError( "NileCityPlanner.AutoPlanNeedsX", "<%#> needs from=\"x,y\" (to), block 1..3 (extra) and Building an id (Road none) - %#", node.getName(), node.toString().c_str() );
-                bValid = false;
-                continue;
+                if ( node.isElement() == false )
+                    continue; // 주석 · 글 노드
+                NileAutoPlanStep step{};
+                step._bRoad                 = node.isNamed( "Road" );
+                const bool bKnownType       = step._bRoad || node.isNamed( "Building" );
+                auto [def, bPropertiesRead] = bKnownType ? XMLFields::readProperties<NileAutoPlanStepDef>( node, context ) : PropertyReadResult<NileAutoPlanStepDef>{};
+                step._def                   = std::move( def );
+                const bool bBlockInPlan     = 1 <= step._def._block && step._def._block <= 3;
+                // 도로는 건물 id 가 없고 건물은 있어야 한다.
+                const bool bShapeValid = bPropertiesRead && bBlockInPlan && ( step._bRoad == step._def._id.empty() );
+                if ( bShapeValid == false )
+                {
+                    context.addError( "NileCityPlanner.AutoPlanNeedsX", "<%#> needs from=\"x,y\" (to), block 1..3 (extra) and Building an id (Road none) - %#", node.getName(), node.toString().c_str() );
+                    bValid = false;
+                    continue;
+                }
+                outSteps.push_back( step );
             }
-            outSteps.push_back( step );
-        }
-        (void)context.report();
-        if ( bValid == false )
-            outSteps.clear();
-        return bValid;
+            if ( bValid == false )
+                outSteps.clear();
+            return bValid;
+        } );
     }
 
     bool NileCityPlanner::reset( const NileCityLayout& layout, const AssetID& assetID )

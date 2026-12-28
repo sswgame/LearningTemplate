@@ -37,16 +37,6 @@ namespace sw
             static constexpr const utf8* kEntryTag   = "entry";
             static constexpr const utf8* kOriginsTag = "origins";
 
-            /** @brief 글을 파싱해 루트 @p pRootName 을 찾습니다. 구문이 틀리거나 루트가 다르면 더 읽을 것이 없어 바로 그 까닭입니다. */
-            [[nodiscard]] static expected<void> parseRoot( XMLDocument& document, string_view xmlText, string_view sourceName, const utf8* pRootName, XMLNode& outRoot )
-            {
-                if ( XMLReadUtil::parseRoot( document, xmlText, sourceName, pRootName, outRoot ) == XMLRootStatus::Found )
-                    return {};
-                if ( document.getLastError().empty() == false )
-                    return unexpected( Error{ ErrorType::InvalidArgument, "the document is not well-formed XML", document.getLastError() } );
-                return unexpected( Error{ ErrorType::InvalidArgument, "the root element is wrong", sourceName }.appendDetail( ": needs <" ).appendDetail( pRootName ).appendDetail( ">" ) );
-            }
-
             /** @brief 목록 원소(`<item>`) 하나를 @p inoutList 에 더합니다. */
             [[nodiscard]] static bool readItem( vector<string>& inoutList, const XMLNode& item, ValidationContext& context )
             {
@@ -101,7 +91,7 @@ namespace sw
                     static constexpr Element kElements[] = { Element::template of<&TableReader::readEntries>( kEntriesTag ).once() };
                     XMLDocument              document;
                     XMLNode                  root;
-                    expected<void>           parsed = parseRoot( document, xmlText, sourceName, pRootName, root );
+                    expected<void>           parsed = XMLReadUtil::parseRootOrError( document, xmlText, sourceName, pRootName, root );
                     if ( parsed.has_value() == false )
                         return parsed;
                     ValidationContext context;
@@ -316,7 +306,7 @@ namespace sw
         using Internal = LocalizationProjectInternal;
         XMLDocument    document;
         XMLNode        root;
-        expected<void> parsed = Internal::parseRoot( document, xmlText, sourceName, "LocalizationProject", root );
+        expected<void> parsed = XMLReadUtil::parseRootOrError( document, xmlText, sourceName, "LocalizationProject", root );
         if ( parsed.has_value() == false )
             return parsed;
         // 칸 · 목록 · 규칙의 필수 칸은 스키마가 본다(오류는 모두 context 에 있다). 여기서는 문화권 표기와 목록 사이의 관계만 본다.

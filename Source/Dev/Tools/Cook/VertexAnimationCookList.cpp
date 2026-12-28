@@ -3,7 +3,6 @@
 #include "Dev/Tools/Cook/VertexAnimationCookList.h"
 
 #include "Core/Base/ReadResult.h"
-#include "Core/Log/Logger.h"
 
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Content/AssetIO.h"
@@ -20,31 +19,16 @@ namespace sw
 {
     bool VertexAnimationCookList::loadFromDetachedText( string_view xml, string_view sourceLabel )
     {
-        XMLDocument document;
-        XMLNode     root;
-        if ( XMLReadUtil::parseRoot( document, xml, sourceLabel, "VertexAnimationCookList", root ) != XMLRootStatus::Found )
-        {
-            SW_LOG_ERROR_ID( "VertexAnimationCooker.VertexAnimationListMalformed", "Vertex animation list '%#': malformed XML (expected a <VertexAnimationCookList> root)", sourceLabel );
-            return false;
-        }
         return StagedRead::into( *this, [&]( VertexAnimationCookList& staged )
-        {
-            ValidationContext context( sourceLabel );
-            const bool        bRead = staged.parseRoot( root, context );
-            (void)context.report();
-            return bRead;
-        } );
+        { return XMLReadUtil::loadDetachedDocument( xml, sourceLabel, "VertexAnimationCookList", staged, &VertexAnimationCookList::parseRoot ); } );
     }
 
     bool VertexAnimationCookList::loadFromAsset( const AssetID& assetID )
     {
         const string_view path = assetID.view();
         string            text;
-        if ( AssetIO::readTextAsset( assetID, text ) == false )
-        {
-            SW_LOG_ERROR_ID( "VertexAnimationCooker.VertexAnimationListCould", "Vertex animation list '%#' could not be read", path );
+        if ( AssetIO::readTextAssetOrLog( assetID, "버텍스 애니메이션 목록", text ) == false )
             return false;
-        }
         return loadFromDetachedText( text, path );
     }
 

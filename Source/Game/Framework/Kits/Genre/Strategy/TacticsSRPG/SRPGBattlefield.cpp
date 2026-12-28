@@ -243,7 +243,7 @@ namespace sw
             _surfaces = ElementGrid::make( _topology._width, _topology._height, *pElementRules );
         const SRPGTerrainDef* pTerrain = catalog.findTerrain( defaultTerrain );
         if ( pTerrain == nullptr )
-            SW_LOG_WARNING_ID( "SRPGBattlefield.UnknownDefaultTerrainCells", "unknown default terrain '%#' - cells are impassable until painted", defaultTerrain.c_str() );
+            SW_LOG_ERROR_ID( "SRPGBattlefield.UnknownDefaultTerrainCells", "unknown default terrain '%#' - cells are impassable until painted", defaultTerrain.c_str() );
         _terrains.assign( static_cast<size_t>( _topology.getCellCount() ), pTerrain );
     }
 

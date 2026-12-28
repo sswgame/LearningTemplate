@@ -363,11 +363,8 @@ namespace sw
     {
         const string_view path = assetID.view();
         string            text;
-        if ( AssetIO::readTextAsset( assetID, text ) == false )
-        {
-            SW_LOG_ERROR_ID( "Skeleton.SkeletonCouldNotRead", "Skeleton '%#' could not be read", path );
+        if ( AssetIO::readTextAssetOrLog( assetID, "스켈레톤", text ) == false )
             return false;
-        }
         return loadComposed( text, path, AssetComposeContext::forMerge( &Skeleton::mergeVariantText ).withAsset( assetID ) );
     }
 

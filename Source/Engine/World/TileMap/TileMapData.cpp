@@ -19,7 +19,6 @@
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLElementValueRead.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
-#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 #include "Engine/World/Scene/SceneDocument.h"
 #include "Engine/World/TileMap/TileSetAsset.h"
 
@@ -448,11 +447,8 @@ namespace sw
             return false;
 
         string text;
-        if ( AssetIO::readTextAsset( assetID, text ) == false ) // 낱개 파일 허용 정책은 AssetIO 한 곳이 본다
-        {
-            SW_LOG_ERROR_ID( "TileMap.FileNotFound", "TileMap file not found: %#", path );
+        if ( AssetIO::readTextAssetOrLog( assetID, "타일맵", text ) == false ) // 낱개 파일 허용 정책은 AssetIO 한 곳이 본다
             return false;
-        }
         // 에셋 id 를 실어 읽는다 — 덮어쓰기 층 · 다시 읽기 기록 · 접속 대조가 타일맵도 본다(글 입구로 넘기면 조용히 빠졌다).
         XMLDocument doc;
         if ( doc.parseAssetText( text, assetID ) == false || loadFromDocument( doc ) == false )

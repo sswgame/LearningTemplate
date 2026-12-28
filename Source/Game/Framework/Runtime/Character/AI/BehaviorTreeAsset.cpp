@@ -337,11 +337,8 @@ namespace sw
     bool BehaviorTreeAsset::loadFromAsset( const AssetID& assetID )
     {
         string text;
-        if ( AssetIO::readTextAsset( assetID, text ) == false )
-        {
-            SW_LOG_ERROR_ID( "BehaviorTreeAsset.FileNotFound", "Behavior tree '%#' cannot be read", assetID.view() );
+        if ( AssetIO::readTextAssetOrLog( assetID, "비헤이비어 트리", text ) == false )
             return false;
-        }
         // 에셋 id 로 읽는다 - 조건 · 덮어쓰기 층 · 다시 읽기 기록이 이 합성 한 길을 지난다.
         string flatText;
         bool   bComposed = false;

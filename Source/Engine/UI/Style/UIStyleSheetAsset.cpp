@@ -206,11 +206,8 @@ namespace sw
             [[nodiscard]] static bool loadSheet( const AssetID& assetID, UIStyleSheetAsset& outSheet )
             {
                 string text;
-                if ( AssetIO::readTextAsset( assetID, text ) == false )
-                {
-                    SW_LOG_ERROR_ID( "UIStyleSheet.CouldNotRead", "[UI] 스타일 시트를 읽지 못했습니다: %#", assetID.view() );
+                if ( AssetIO::readTextAssetOrLog( assetID, "UI 스타일 시트", text ) == false )
                     return false;
-                }
                 const expected<void> parsed = UIStyleSheetAsset::parse( text, assetID.view(), AssetComposeContext::forDocument().withAsset( assetID ), outSheet );
                 if ( parsed.has_value() == false )
                     SW_LOG_ERROR_ID( "UIStyleSheet.LoadFailed", "[UI] 스타일 시트가 올바르지 않습니다: %#", parsed.error() );

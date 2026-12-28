@@ -84,11 +84,8 @@ namespace sw
     {
         const string_view path = assetID.view();
         string            text;
-        if ( AssetIO::readTextAsset( assetID, text ) == false )
-        {
-            SW_LOG_ERROR_ID( "SkeletonBoneLOD.BoneLODCouldNot", "Bone LOD '%#' could not be read", path );
+        if ( AssetIO::readTextAssetOrLog( assetID, "본 LOD", text ) == false )
             return false;
-        }
         // 에셋 id 로 합친다 — 부모 · 조건에 더해 덮어쓰기 층 · 다시 읽기 기록 · 접속 대조를 받는다(글 입구 `loadFromDetachedText` 는 id 가 없다).
         string flatText;
         bool   bComposed = false;

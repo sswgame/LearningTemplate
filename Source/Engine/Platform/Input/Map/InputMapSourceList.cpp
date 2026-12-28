@@ -10,12 +10,14 @@
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetPaths.h"
-#include "Engine/Data/Content/AssetReadOrigin.h"
 #include "Engine/Data/Content/IAssetTypeSource.h"
 #include "Engine/Data/Serialization/Pack/ContentPackManifest.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
+#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 #include "Engine/Platform/Input/Map/InputMap.h"
+
+#include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
 {
@@ -29,14 +31,9 @@ namespace sw
     bool InputMapSourceList::collectAssets( const AssetID& settingsAssetID, vector<AssetID>& outAssets )
     {
         outAssets.clear();
-        XMLDocument     doc;
-        AssetReadOrigin origin;
-        if ( doc.loadAsset( settingsAssetID, &origin ) == false )
-        {
-            SW_LOG_ERROR_ID( "InputMapSourceList.SettingsUnreadable", "Input map bundle: could not read %#", settingsAssetID.c_str() );
-            return false;
-        }
-        return collectAssets( doc.getRoot( "GameSettings" ), origin.toString(), outAssets );
+        // 루트가 틀린 설정은 오류다 — 빈 묶음으로 읽히면 입력 맵 없이 뜬다.
+        return XMLReadUtil::loadAssetDocument( settingsAssetID, "GameSettings", [&outAssets]( const XMLDocument&, const XMLNode& root, ValidationContext& context )
+        { return collectAssets( root, context.getSourceLabel(), outAssets ); } );
     }
 
     bool InputMapSourceList::collectAssets( const XMLNode& root, string_view sourceName, vector<AssetID>& outAssets )

@@ -10,6 +10,7 @@
 #include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
+#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 
@@ -39,27 +40,15 @@ namespace sw
         // 새 값에 읽고 성공할 때만 옮긴다 — 다시 읽기가 실패해도 지금 마스크가 남는다
         return StagedRead::into( *this, [&]( AnimationBoneMaskDef& staged )
         {
-            staged._name           = _name; // 그래프가 적은 이름이다. 파일에는 없다
-            const string_view path = assetID.view();
-            ValidationContext context( path );
-            XMLDocument       doc;
-            if ( path.empty() || doc.loadAsset( assetID ) == false )
+            staged._name     = _name; // 그래프가 적은 이름이다. 파일에는 없다
+            const bool bRead = XMLReadUtil::loadAssetDocument( assetID, "AnimationBoneMaskDef", [&staged]( const XMLDocument&, const XMLNode& root, ValidationContext& context )
             {
-                context.addError( "AnimationBoneMask.BoneMaskFileCould", "the bone mask file could not be read" );
-                return context.report();
-            }
-            const XMLNode root = doc.getRoot( "AnimationBoneMaskDef" );
-            if ( root.isValid() == false )
-            {
-                context.addError( "AnimationBoneMask.BoneMaskFileMust", "the bone mask file must be an <AnimationBoneMaskDef> element" );
-                return context.report();
-            }
-            const auto [params, bRead] = XMLFields::readProperties<AnimationBoneMaskRootParams>( root, context );
-            const bool bAssigned       = bRead && staged.assignEntries( params, context );
-            if ( context.report() == false || bAssigned == false )
-                return false;
-            staged._filePath = string{ path };
-            return true;
+                const auto [params, bParamsRead] = XMLFields::readProperties<AnimationBoneMaskRootParams>( root, context );
+                return bParamsRead && staged.assignEntries( params, context );
+            } );
+            if ( bRead )
+                staged._filePath = string{ assetID.view() };
+            return bRead;
         } );
     }
 

@@ -77,14 +77,11 @@ namespace sw
 
     expected<void> TranslationMemory::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
-        XMLDocument document;
-        XMLNode     root;
-        if ( XMLReadUtil::parseRoot( document, xmlText, sourceName, "TranslationMemory", root ) != XMLRootStatus::Found )
-        {
-            if ( document.getLastError().empty() == false )
-                return unexpected( Error{ ErrorType::InvalidArgument, "the document is not well-formed XML", document.getLastError() } );
-            return unexpected( Error{ ErrorType::InvalidArgument, "root must be <TranslationMemory>", sourceName } );
-        }
+        XMLDocument    document;
+        XMLNode        root;
+        expected<void> parsed = XMLReadUtil::parseRootOrError( document, xmlText, sourceName, "TranslationMemory", root );
+        if ( parsed.has_value() == false )
+            return parsed;
         // 모르는 이름은 문맥에 적고 오류 값을 돌려주기 전에 낸다.
         ValidationContext context( sourceName );
         const auto        rootRead = XMLFields::readProperties<TranslationMemoryFileData>( root, context );

@@ -75,6 +75,8 @@ namespace sw
          * @return 파일을 읽었으면 true 입니다.
          */
         [[nodiscard]] static bool readTextAsset( const AssetID& id, string& outText, AssetReadOrigin* pOutOrigin = nullptr, uint64* pOutContentHash = nullptr );
+        /** @brief `readTextAsset` 를 하고 못 읽으면 `"<pWhat> '<id>' 를 읽지 못했다"`(`AssetIO.TextAssetUnreadable`)를 남깁니다. 없으면 안 되는 글 에셋의 로더가 씁니다. */
+        [[nodiscard]] static bool readTextAssetOrLog( const AssetID& id, const utf8* pWhat, string& outText );
         /**
          * @brief 디스크 경로(절대 경로 또는 작업 폴더 기준)의 파일을 텍스트로 읽습니다. 에셋 id 로 풀지 않습니다.
          * @details 경로로 읽는 문서 로더(`XMLDocument::loadFromFile` · `JSONDocument::loadFromFile`)가 쓴다. 쿠킹 작업 안이면 그 작업의 입력으로 기록하고,

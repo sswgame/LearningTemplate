@@ -105,16 +105,8 @@ namespace sw
             bool   bComposed = false; // 펼치지 않으면 flatText 는 빈 채로 남는다
             if ( AssetComposer::compose( xml, sourceLabel, context, flatText, bComposed ) == false )
                 return false;
-            XMLDocument document;
-            XMLNode     root;
-            if ( XMLReadUtil::parseRoot( document, flatText.empty() ? xml : string_view{ flatText }, sourceLabel, "RetargetProfile", root ) != XMLRootStatus::Found )
-            {
-                SW_LOG_ERROR_ID( "RetargetProfile.RetargetProfileMalformedXML", "Retarget profile '%#': malformed XML (expected a <RetargetProfile> root)", sourceLabel );
-                return false;
-            }
-            ValidationContext issues( sourceLabel );
-            const bool        bParsed = staged.parseRoot( root, issues );
-            (void)issues.report();
+            const bool bParsed =
+                XMLReadUtil::loadDetachedDocument( flatText.empty() ? xml : string_view{ flatText }, sourceLabel, "RetargetProfile", staged, &RetargetProfile::parseRoot );
             if ( bParsed )
                 staged._baseID = DataInheritance::findBasePath( xml ); // 저장이 부모와의 차이로 쓰려고 든다(읽은 값은 펼친 한 벌이다)
             return bParsed;
@@ -150,11 +142,8 @@ namespace sw
     {
         const string_view path = assetID.view();
         string            text;
-        if ( AssetIO::readTextAsset( assetID, text ) == false )
-        {
-            SW_LOG_ERROR_ID( "RetargetProfile.RetargetProfileCouldNot", "Retarget profile '%#' could not be read", path );
+        if ( AssetIO::readTextAssetOrLog( assetID, "리타깃 프로필", text ) == false )
             return false;
-        }
         return loadComposed( text, path, AssetComposeContext::forSchema( &RetargetProfileInternal::makeInheritanceSchema ).withAsset( assetID ) );
     }
 
