@@ -336,7 +336,7 @@ SW_TEST_CASE( Socket2DTest, SocketOnSpriteBoneBindsInPlane )
     SW_REQUIRE_TRUE( table.addUnit( hashed_string(), 0, sockets, bones2D, nullptr, issues ) );
     table.endResolve();
     float4x4 tipInUnit;
-    SW_REQUIRE_TRUE( table.computeUnitTransform( table.findSocket( hashed_string( "Tip" ) ), bones2D, tipInUnit ) );
+    SW_REQUIRE_TRUE( table.tryComputeUnitTransform( table.findSocket( hashed_string( "Tip" ) ), bones2D, tipInUnit ) );
     SW_EXPECT_TRUE( Internal::isNear( float3( 1.0f, 0.5f, 0.0f ), tipInUnit.getTranslation(), 1.0e-5f ) );
 
     // 2D 오브젝트 — 씬 컴포넌트가 X · Y 와 Z 축 회전만 쓴다.

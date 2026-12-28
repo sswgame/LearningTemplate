@@ -63,7 +63,7 @@ namespace sw
          * @brief 해상도 @p resolution 의 높이장을 한 변 @p chunkCells 셀의 청크로 나눕니다.
          * @return @p chunkCells 가 2 의 거듭제곱이 아니거나 (해상도 - 1) 이 그것으로 나눠떨어지지 않으면 false 를 반환합니다.
          */
-        [[nodiscard]] static bool makeLayout( uint32 resolution, uint32 chunkCells, TerrainChunkLayout& outLayout );
+        [[nodiscard]] static bool tryMakeLayout( uint32 resolution, uint32 chunkCells, TerrainChunkLayout& outLayout );
 
         /**
          * @brief 거리로 LOD 를 고릅니다. 거리 < @p lodDistance 이면 0, 그 두 배까지 1, 네 배까지 2 … 이고 @p maxLOD 에서 멈춥니다.

@@ -88,7 +88,7 @@ SW_TEST_CASE( ComputeShaderParametersTest, BindsByReflectedRegister )
     const ShaderBindingLayout layout = Util::makeLayout( false );
     ComputePipeline           pipeline{};
     pipeline._pso = RHIPipelineStateHandle{ 40 };
-    SW_REQUIRE_TRUE( ComputeShaderBindings::resolve( layout, ComputeShaderParameterTable::ofType<TestComputeShader>(), "test.hlsl", pipeline._bindings ) );
+    SW_REQUIRE_TRUE( ComputeShaderBindings::tryResolve( layout, ComputeShaderParameterTable::ofType<TestComputeShader>(), "test.hlsl", pipeline._bindings ) );
 
     test::FakeRHIDevice         device;
     test::FakeRHICommandContext context{ device };
@@ -120,7 +120,7 @@ SW_TEST_CASE( ComputeShaderParametersTest, UndeclaredShaderResourceFailsResolve 
     const ShaderBindingLayout layout = Util::makeLayout( true );
     ComputeShaderBindings     bindings;
     SW_EXPECT_LOG( "ComputeShaderBindings.UndeclaredParameter" );
-    SW_EXPECT_FALSE( ComputeShaderBindings::resolve( layout, ComputeShaderParameterTable::ofType<TestComputeShader>(), "test.hlsl", bindings ) );
+    SW_EXPECT_FALSE( ComputeShaderBindings::tryResolve( layout, ComputeShaderParameterTable::ofType<TestComputeShader>(), "test.hlsl", bindings ) );
 }
 
 /**
@@ -140,7 +140,7 @@ SW_TEST_CASE( ComputeShaderParametersTest, EmulatedRwSlotsOutsideTheTableResolve
     stages.push_back( { ShaderStage::Compute, &reflection } );
     const ShaderBindingLayout layout = ShaderBindingLayout::make( stages );
     ComputeShaderBindings     bindings;
-    SW_EXPECT_TRUE( ComputeShaderBindings::resolve( layout, ComputeShaderParameterTable::ofType<TestComputeShader>(), "test.hlsl", bindings ) );
+    SW_EXPECT_TRUE( ComputeShaderBindings::tryResolve( layout, ComputeShaderParameterTable::ofType<TestComputeShader>(), "test.hlsl", bindings ) );
 }
 
 /** @brief [ComputeShaderParametersTest] 셰이더 메시지 링은 표에 없어도 푼다. 링은 컨텍스트가 PSO 를 걸 때 건다. 변이: 링을 모르는 자원으로 보면 메시지를 쓰는 컴퓨트마다 표에 줄이 필요하다. */
@@ -154,7 +154,7 @@ SW_TEST_CASE( ComputeShaderParametersTest, MessageRingOutsideTheTableResolves )
     stages.push_back( { ShaderStage::Compute, &reflection } );
     const ShaderBindingLayout layout = ShaderBindingLayout::make( stages );
     ComputeShaderBindings     bindings;
-    SW_EXPECT_TRUE( ComputeShaderBindings::resolve( layout, ComputeShaderParameterTable::ofType<TestComputeShader>(), "test.hlsl", bindings ) );
+    SW_EXPECT_TRUE( ComputeShaderBindings::tryResolve( layout, ComputeShaderParameterTable::ofType<TestComputeShader>(), "test.hlsl", bindings ) );
 }
 
 /** @brief [ComputeShaderParametersTest] 표의 한 서수에 이름이 같은 자원 둘(RW 버퍼 u2, RW 텍스처 u5)이 오면 풀지 않는다. 변이: 검사를 빼면 뒤 레지스터가 앞을 덮고 풀린다. */
@@ -171,7 +171,7 @@ SW_TEST_CASE( ComputeShaderParametersTest, SameNameAtTwoRegistersFailsResolve )
     const ShaderBindingLayout layout = ShaderBindingLayout::make( stages );
     ComputeShaderBindings     bindings;
     SW_EXPECT_LOG( "ComputeShaderBindings.DuplicateParameter" );
-    SW_EXPECT_FALSE( ComputeShaderBindings::resolve( layout, ComputeShaderParameterTable::ofType<TestComputeShader>(), "test.hlsl", bindings ) );
+    SW_EXPECT_FALSE( ComputeShaderBindings::tryResolve( layout, ComputeShaderParameterTable::ofType<TestComputeShader>(), "test.hlsl", bindings ) );
 }
 
 /** @brief [ComputeShaderParametersTest] 다른 모듈의 같은 표로 푼 PSO 에도 건다. 결함이면 엔진이 푼 PSO 를 DevTools(GPU NaN 검사)가 걸지 못해 검사가 조용히 멈춘다 */
@@ -182,7 +182,7 @@ SW_TEST_CASE( ComputeShaderParametersTest, SameTableAtAnotherAddressIsApplied )
     ComputePipeline           pipeline{};
     pipeline._pso = RHIPipelineStateHandle{ 42 };
     SW_REQUIRE_TRUE( ComputeShaderParameterTable::ofType<TestComputeShader>()._pParameter != ComputeShaderParameterTable::ofType<TestComputeShaderInAnotherModule>()._pParameter );
-    SW_REQUIRE_TRUE( ComputeShaderBindings::resolve( layout, ComputeShaderParameterTable::ofType<TestComputeShader>(), "test.hlsl", pipeline._bindings ) );
+    SW_REQUIRE_TRUE( ComputeShaderBindings::tryResolve( layout, ComputeShaderParameterTable::ofType<TestComputeShader>(), "test.hlsl", pipeline._bindings ) );
     test::FakeRHIDevice         device;
     test::FakeRHICommandContext context{ device };
     SW_EXPECT_TRUE( ComputeShaderParameters<TestComputeShaderInAnotherModule>{}.apply( context, pipeline ) );

@@ -142,7 +142,7 @@ namespace sw
                 for ( const int32 connectionID : connections )
                 {
                     NetConnectionStats stats;
-                    if ( peers.getConnectionStats( connectionID, stats ) == false )
+                    if ( peers.tryGetConnectionStats( connectionID, stats ) == false )
                         continue;
                     report._sentPacketCount += stats._sentPacketCount;
                     report._receivedPacketCount += stats._receivedPacketCount;
@@ -159,7 +159,7 @@ namespace sw
         /**
          * @struct NetSessionDevExtension
          * @brief 게임 포트의 개발 대체물 — 평문(`LanUnsecured`) 게임 포트를 루프백 밖에 여는 허용입니다(`DevOnlineExtension.h`).
-         * @details 값이 걸려 있지 않은 구성(배포)은 평문 공개 포트를 거절한다(`makeServerParams`). 구성 이름으로 묻지 않고 등록으로 묻는다 — 다른 개발 대체물과 같은 길이다.
+         * @details 값이 걸려 있지 않은 구성(배포)은 평문 공개 포트를 거절한다(`tryMakeServerParams`). 구성 이름으로 묻지 않고 등록으로 묻는다 — 다른 개발 대체물과 같은 길이다.
          */
         struct NetSessionDevExtension
         {
@@ -255,10 +255,10 @@ namespace sw
             // 덮어쓰기가 없으면 전용 서버는 서버 설정의 게임 포트를 연다. 리슨 호스트(App) · 테스트는 서버 설정이 걸려 있지 않아 열지 않는다.
             if ( pServerConfig == nullptr )
                 return NetSessionLaunch::None;
-            return makeServerParams( *pServerConfig, outParams ) ? NetSessionLaunch::Open : NetSessionLaunch::Invalid;
+            return tryMakeServerParams( *pServerConfig, outParams ) ? NetSessionLaunch::Open : NetSessionLaunch::Invalid;
         }
         // 기동 때 한 번 막고 푼다 — HTTP 클라이언트의 해석 스레드와 같은 해석기다(이름 · hosts 파일 · 점 넷 숫자).
-        const bool bResolved = PlatformSocketUtil::resolveAddress( gv_netConnectAddress.get(), kDefaultPort, outParams._serverAddress );
+        const bool bResolved = PlatformSocketUtil::tryResolveAddress( gv_netConnectAddress.get(), kDefaultPort, outParams._serverAddress );
         if ( bResolved == false || outParams._serverAddress.isValid() == false )
         {
             SW_LOG_ERROR_ID( "NetSessionSubsystem.GvNetConnectAddressDidNot", "gv_netConnectAddress '%#' did not resolve to an IP address with a port", gv_netConnectAddress.get() );
@@ -268,7 +268,7 @@ namespace sw
         return NetSessionLaunch::Open;
     }
 
-    bool NetSessionSubsystem::makeServerParams( const ServerConfig& config, NetSessionParams& outParams )
+    bool NetSessionSubsystem::tryMakeServerParams( const ServerConfig& config, NetSessionParams& outParams )
     {
         outParams = NetSessionParams{};
         if ( ValidationContext::validateAndReport( config, "Server config" ) == false )
@@ -352,7 +352,7 @@ namespace sw
         return true;
     }
 
-    bool NetSessionSubsystem::makeTicketClientParams( const NetAddress& serverAddress, const NetConnectCredentials& credentials, NetSessionParams& outParams ) const
+    bool NetSessionSubsystem::tryMakeTicketClientParams( const NetAddress& serverAddress, const NetConnectCredentials& credentials, NetSessionParams& outParams ) const
     {
         outParams = NetSessionParams{};
         if ( serverAddress.isValid() == false || credentials._tokenSize <= 0 )
@@ -430,7 +430,7 @@ namespace sw
         if ( bHasTicket && bEncryptedClient == false )
         {
             // 티켓은 암호화된 클라이언트 연결에만 실린다 — 평문 연결에 비밀을 실어 보내지 않는다.
-            SW_LOG_ERROR_ID( "NetSessionSubsystem.NetSessionParamsCarry", "Net session params carry a game connect ticket but are not an encrypted client - use makeTicketClientParams" );
+            SW_LOG_ERROR_ID( "NetSessionSubsystem.NetSessionParamsCarry", "Net session params carry a game connect ticket but are not an encrypted client - use tryMakeTicketClientParams" );
             return false;
         }
         const bool           bServer          = params._role == NetSessionRole::Server;
@@ -520,7 +520,7 @@ namespace sw
     {
         if ( _state._deferredListen.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "NetSessionSubsystem.NoDeferredListen", "Net session has no server waiting to listen - open it with makeServerParams (or the dedicated server launch) first" );
+            SW_LOG_ERROR_ID( "NetSessionSubsystem.NoDeferredListen", "Net session has no server waiting to listen - open it with tryMakeServerParams (or the dedicated server launch) first" );
             return false;
         }
         if ( _state._deferredListen->_hostSettings._security._pAuthenticator == &_connectSecurity && _connectSecurity.isAuthenticatorBound() == false )

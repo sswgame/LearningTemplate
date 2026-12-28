@@ -74,7 +74,7 @@ namespace sw::editor
                     return false;
                 // 상자는 입력 메시(앞선 켜진 모디파이어까지 건 결과)의 로컬 상자 모서리를 모디파이어 공간으로 옮겨 근사한다.
                 // 손잡이 크기(_worldSize)는 끌기 중 흔들리지 않도록 원본 상자로 둔다
-                const AABB&    input = session.getSelectedModifierInputBounds();
+                const AABB&    input = session.updateSelectedModifierInputBounds();
                 vector<float3> corners;
                 corners.reserve( 8 );
                 for ( uint32 corner = 0; corner < 8; ++corner )

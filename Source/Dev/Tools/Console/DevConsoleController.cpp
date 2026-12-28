@@ -114,7 +114,7 @@ namespace sw
         // 이번 프레임 글자는 여기서 붙이거나 버린다. 남겨 두면 다음 프레임에 늦게 붙는다. 글자는 비밀 인자의 조각일 수 있어 옮기지 않고 그 자리에서 쓰고 지운다.
         const string_view text = _pendingText;
 
-        if ( hasConsoleActions( shellMap ) )
+        if ( validateConsoleActions( shellMap ) )
         {
             const auto wasTriggered = [this, &shellMap]( const utf8* DevConsoleActions::* pAction )
             { return shellMap.wasActionTriggered( _actionNames[DevConsoleActionRows::getIndex( kDevConsoleActions, pAction )] ); };
@@ -218,7 +218,7 @@ namespace sw
         _console.appendNote( StringUtil::join( candidates, "  " ) );
     }
 
-    bool DevConsoleController::hasConsoleActions( const InputMap& shellMap )
+    bool DevConsoleController::validateConsoleActions( const InputMap& shellMap )
     {
         if ( _bShellMapChecked == SW_TRUE )
             return _bShellMapComplete == SW_TRUE;

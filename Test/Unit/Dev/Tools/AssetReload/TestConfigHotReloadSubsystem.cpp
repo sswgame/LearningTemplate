@@ -137,11 +137,11 @@ SW_TEST_CASE( ConfigHotReloadSubsystemTest, OutsideSaveOfTheSameContentIsReadAga
     // 파일 시각은 OS 시계의 눈금으로 적힌다 — 같은 눈금 안의 다시 쓰기는 같은 파일로 보이므로 시각이 넘어갈 때까지 쓴다.
     FileStat savedStat{};
     FileStat currentStat{};
-    SW_REQUIRE_TRUE( FileUtil::getFileStat( reloadHandler._path, savedStat ) );
+    SW_REQUIRE_TRUE( FileUtil::tryGetFileStat( reloadHandler._path, savedStat ) );
     do
     {
         SW_REQUIRE_TRUE( FileUtil::writeFile( reloadHandler._path, "{ \"_value\": 1 }" ).has_value() );
-        SW_REQUIRE_TRUE( FileUtil::getFileStat( reloadHandler._path, currentStat ) );
+        SW_REQUIRE_TRUE( FileUtil::tryGetFileStat( reloadHandler._path, currentStat ) );
     } while ( currentStat == savedStat );
 
     reloadHandler._result = ReloadResult::Reloaded;

@@ -91,7 +91,7 @@ namespace sw
                 if ( reader.hasFailed() )
                     return false;
                 const uint32 commentCount = reader.readUint32();
-                if ( reader.canHold( commentCount, sizeof( uint32 ) ) == false )
+                if ( reader.validateElementCount( commentCount, sizeof( uint32 ) ) == false )
                     return false;
                 for ( uint32 commentIndex = 0; commentIndex < commentCount; ++commentIndex )
                 {
@@ -240,7 +240,7 @@ namespace sw
         {
             const uint32 channelCount = static_cast<uint32>( info.channels );
             uint32       speakerBits[AudioDownmix::kMaxSourceChannelCount]{};
-            if ( AudioDownmix::getVorbisSpeakers( channelCount, speakerBits ) == false )
+            if ( AudioDownmix::tryGetVorbisSpeakers( channelCount, speakerBits ) == false )
                 return false;
             uint32 sourcesOfTarget[AudioDownmix::kMaxSourceChannelCount]{};
             for ( uint32 targetIndex = 0; targetIndex < channelCount; ++targetIndex )

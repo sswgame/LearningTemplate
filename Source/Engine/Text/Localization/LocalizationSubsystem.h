@@ -123,7 +123,7 @@ namespace sw
         /** @brief 시간대 표(`TimeZoneTable`)를 읽어 바꿉니다. 실패하면 오류를 남기고 false 이며 지금 표는 그대로입니다. */
         [[nodiscard]] bool loadTimeZoneTable( const AssetID& assetID );
         /** @brief 이름(IANA, 대소문자 구분)의 시간대를 @p outZone 에 복사합니다. 표에 없으면 false 이고 @p outZone 은 그대로입니다. */
-        [[nodiscard]] bool findTimeZone( string_view zoneName, TimeZoneInfo& outZone ) const;
+        [[nodiscard]] bool tryGetTimeZone( string_view zoneName, TimeZoneInfo& outZone ) const;
 
         /**
          * @brief 로컬라이제이션 프로젝트(`*.locproject.xml`, 에셋 경로 또는 절대 경로)를 로드합니다. 원문 테이블들과 문화권 번역 테이블들을 읽습니다.

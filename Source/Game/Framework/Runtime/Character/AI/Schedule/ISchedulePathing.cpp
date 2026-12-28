@@ -175,7 +175,7 @@ namespace sw
         // 동기 질의를 남긴다 — 일정은 구간이 바뀔 때 NPC 하나에 한 번 경로를 만들고 그 자리에서 도착 시각을 정한다(결과가 같은 호출 안에서 필요하다).
         // 매 걸음 대상 수만큼 다시 구하는 곳(RTS 유닛)만 요청 줄(`PathRequestQueue<GridPathSolver>`)에 세운다.
         vector<int2>         cells;
-        const GridPathResult result = _pPathfinder->findPath( *_pGrid, query, cells );
+        const GridPathResult result = _pPathfinder->buildPath( *_pGrid, query, cells );
         vector<float3>       points;
         points.push_back( from._position );
         if ( result == GridPathResult::Found || result == GridPathResult::Partial )

@@ -117,9 +117,9 @@ namespace sw
         /** @brief 판정 상자(`getWorldShape`)를 덮는 축 정렬 상자입니다. */
         void getBounds( float2& outMin, float2& outMax ) const;
         /** @brief 판정 상자를 덮는 구입니다. 중심의 Z 는 컴포넌트의 월드 Z 입니다. */
-        bool getWorldBounds( float3& outCenter, float32& outRadius ) const override;
+        bool tryGetWorldBounds( float3& outCenter, float32& outRadius ) const override;
         /** @brief 판정 상자를 덮는 축 정렬 상자(`getBounds`)입니다. 깊이는 없습니다(월드 Z 한 점). */
-        bool getWorldBox( AABB& outBox ) const override;
+        bool tryGetWorldBox( AABB& outBox ) const override;
         /**
          * @brief 두 판정 상자(`getWorldShape`)가 겹치는지입니다 — 순수 기하, 레이어를 보지 않습니다(유니티 `Collider2D.Distance` 의 겹침).
          * @details 바디 등록 여부와 무관하게 지금 상자로 측정합니다. 에디터 히트 테스트 · 배치 검사처럼 "공간이 겹치는가" 를 물을 때 씁니다.

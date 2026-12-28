@@ -142,15 +142,15 @@ namespace sw
         if ( _settings._type == PlatformLoginProviderType::TicketQuery )
         {
             string result;
-            bResultOk = document.getRoot().findPathText( _settings._resultPath, result ) && result == _settings._resultValue;
+            bResultOk = document.getRoot().tryGetPathText( _settings._resultPath, result ) && result == _settings._resultValue;
         }
         else
         {
             // 액세스 토큰은 그 토큰을 받은 앱이 우리 앱일 때만 받는다 — 다른 앱이 받은 토큰으로 로그인하는 치환을 막는다.
             string audience;
-            bResultOk = document.getRoot().findPathText( _settings._audiencePath, audience ) && VectorUtil::contains( _settings._clientIDs, audience );
+            bResultOk = document.getRoot().tryGetPathText( _settings._audiencePath, audience ) && VectorUtil::contains( _settings._clientIDs, audience );
         }
-        const bool bSubject = bResultOk && document.getRoot().findPathText( _settings._subjectPath, outVerification._subject );
+        const bool bSubject = bResultOk && document.getRoot().tryGetPathText( _settings._subjectPath, outVerification._subject );
         if ( bSubject == false || outVerification._subject.empty() )
         {
             outVerification._subject.clear();
@@ -158,6 +158,6 @@ namespace sw
             return;
         }
         if ( _settings._displayNamePath.empty() == false )
-            (void)document.getRoot().findPathText( _settings._displayNamePath, outVerification._displayName ); // 선택 값이다 — 없으면 비워 둔다
+            (void)document.getRoot().tryGetPathText( _settings._displayNamePath, outVerification._displayName ); // 선택 값이다 — 없으면 비워 둔다
     }
 } // namespace sw

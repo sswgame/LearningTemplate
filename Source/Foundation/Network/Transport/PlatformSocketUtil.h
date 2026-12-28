@@ -104,7 +104,7 @@ namespace sw
          * @details 막는 호출입니다 — 이름 해석은 DNS 왕복(수 ms ~ 해석기 시한 몇 초)이라 기동이나 전용 워커에서만 부르고 틱 · 요청 경로에서 부르지 않습니다.
          *          언리얼 `ISocketSubsystem::GetAddressInfo` 의 블로킹 버전에 해당하고, `localhost` 같은 이름도 hosts 파일을 거쳐 이 경로로 해석합니다.
          */
-        [[nodiscard]] static bool resolveAddress( string_view hostAndPort, uint16 defaultPort, NetAddress& outAddress );
+        [[nodiscard]] static bool tryResolveAddress( string_view hostAndPort, uint16 defaultPort, NetAddress& outAddress );
 
         /**
          * @brief @p to 에 TCP 로 잇고 논블로킹 소켓을 돌려줍니다. @p timeoutMilli 안에 잇지 못하면(거절 · 시한) `kInvalidSocket` 입니다.

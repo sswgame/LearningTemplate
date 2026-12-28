@@ -186,8 +186,8 @@ SW_TEST_CASE( MaterialLibraryTest, UbcAppearanceKeepsTheImportedSurface )
             {
                 float32 value         = -1.0f;
                 float32 importedValue = -2.0f;
-                SW_EXPECT_TRUE_MSG( appearance->getScalarParameter( hashed_string( pName ), value ), pAppearanceName );
-                SW_EXPECT_TRUE_MSG( imported._material->getScalarParameter( hashed_string( pName ), importedValue ), imported._id.c_str() );
+                SW_EXPECT_TRUE_MSG( appearance->tryGetScalarParameter( hashed_string( pName ), value ), pAppearanceName );
+                SW_EXPECT_TRUE_MSG( imported._material->tryGetScalarParameter( hashed_string( pName ), importedValue ), imported._id.c_str() );
                 SW_EXPECT_TRUE_MSG( value == importedValue, pAppearanceName );
             }
         }
@@ -220,14 +220,14 @@ SW_TEST_CASE( MaterialLibraryTest, LayeredShadingModelMatchesLobeValues )
         if ( bEnvironment == false && material->getShaderPath() != kAppearanceShader )
             continue;
         float32 anisotropy = 0.0f;
-        SW_EXPECT_TRUE_MSG( material->getScalarParameter( hashed_string( "_anisotropy" ), anisotropy ), id.c_str() );
+        SW_EXPECT_TRUE_MSG( material->tryGetScalarParameter( hashed_string( "_anisotropy" ), anisotropy ), id.c_str() );
         const bool bAnisotropic = MaterialLibraryTestUtil::hasDefine( *material, "MATERIAL_LOBE_ANISOTROPY" );
         SW_EXPECT_TRUE_MSG( anisotropy == 0.0f || bAnisotropic, id.c_str() );
         anisotropicCount += ( bEnvironment && bAnisotropic ) ? 1u : 0u;
         if ( bEnvironment == false )
             continue;
         float32 coat = 0.0f;
-        SW_EXPECT_TRUE_MSG( material->getScalarParameter( hashed_string( "_clearCoat" ), coat ), id.c_str() );
+        SW_EXPECT_TRUE_MSG( material->tryGetScalarParameter( hashed_string( "_clearCoat" ), coat ), id.c_str() );
         const bool bCoat = MaterialLibraryTestUtil::hasDefine( *material, "MATERIAL_LOBE_COAT" );
         SW_EXPECT_TRUE_MSG( coat == 0.0f || bCoat, id.c_str() );
         SW_EXPECT_TRUE_MSG( ( bCoat && bAnisotropic ) == MaterialLibraryTestUtil::hasDefine( *material, "MATERIAL_FORWARD_ONLY" ), id.c_str() );

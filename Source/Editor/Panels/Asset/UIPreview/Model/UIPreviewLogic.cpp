@@ -272,7 +272,7 @@ namespace sw::editor
         }
     }
 
-    bool UIPreviewLogic::findSafeZoneRect( const UIViewport& viewport, UIRect& outRect )
+    bool UIPreviewLogic::tryGetSafeZoneRect( const UIViewport& viewport, UIRect& outRect )
     {
         const float4& insets       = viewport._safeInsets; // 왼쪽, 위, 오른쪽, 아래
         const bool    bEmptyInsets = insets._x <= 0.0f && insets._y <= 0.0f && insets._z <= 0.0f && insets._w <= 0.0f;
@@ -519,7 +519,7 @@ namespace sw::editor
         return castTo<const BoxPanel>( pParent ) != nullptr || castTo<const GridPanel>( pParent ) != nullptr;
     }
 
-    bool UIPreviewLogic::findBoxReorder( const BoxPanel& box, const Widget& child, const float2& point, uint32& outFromIndex, uint32& outToIndex )
+    bool UIPreviewLogic::tryGetBoxReorder( const BoxPanel& box, const Widget& child, const float2& point, uint32& outFromIndex, uint32& outToIndex )
     {
         const optional<uint32> fromIndex = box.findChildIndex( &child );
         if ( fromIndex.has_value() == false )
@@ -540,7 +540,7 @@ namespace sw::editor
     {
         uint32 gridRow{ 0 };
         uint32 gridColumn{ 0 };
-        if ( findGridCell( grid, point, gridRow, gridColumn ) == false )
+        if ( tryGetGridCell( grid, point, gridRow, gridColumn ) == false )
             return false;
         const uint16 row    = static_cast<uint16>( MathUtil::min( gridRow, 0xFFFFu ) );
         const uint16 column = static_cast<uint16>( MathUtil::min( gridColumn, 0xFFFFu ) );
@@ -551,7 +551,7 @@ namespace sw::editor
         return true;
     }
 
-    bool UIPreviewLogic::findSiblingMove( const Widget& widget, int32 delta, uint32& outFromIndex, uint32& outToIndex )
+    bool UIPreviewLogic::tryGetSiblingMove( const Widget& widget, int32 delta, uint32& outFromIndex, uint32& outToIndex )
     {
         const PanelWidget* pParent = widget.getParent();
         if ( pParent == nullptr || delta == 0 )
@@ -658,7 +658,7 @@ namespace sw::editor
         }
     }
 
-    bool UIPreviewLogic::findGridCell( const GridPanel& grid, const float2& screenPoint, uint32& outRow, uint32& outColumn )
+    bool UIPreviewLogic::tryGetGridCell( const GridPanel& grid, const float2& screenPoint, uint32& outRow, uint32& outColumn )
     {
         float2 local{};
         if ( grid.getGeometry().inverseTransformPoint( screenPoint, local ) == false )

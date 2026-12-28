@@ -142,9 +142,9 @@ namespace sw
         return callShard( connectionID, NetConnectionState::Disconnected, &NetEndpoint::getConnectionState );
     }
 
-    bool ShardedNetPeers::getConnectionStats( int32 connectionID, NetConnectionStats& outStats ) const
+    bool ShardedNetPeers::tryGetConnectionStats( int32 connectionID, NetConnectionStats& outStats ) const
     {
-        return callShard( connectionID, false, &NetEndpoint::getConnectionStats, outStats );
+        return callShard( connectionID, false, &NetEndpoint::tryGetConnectionStats, outStats );
     }
 
     NetAddress ShardedNetPeers::getConnectionAddress( int32 connectionID ) const

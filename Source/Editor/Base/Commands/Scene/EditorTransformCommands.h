@@ -66,7 +66,7 @@ namespace sw::editor
         [[nodiscard]] static bool loadComponentPreset( EditorTransaction& transaction, Component* pComp, const DiskPath& presetFilePath );
         // 정렬 · 분배 · 바닥 스냅은 대상 창의 선택에서 최상위 오브젝트만 옮긴다. 위치는 모두 월드로 읽고 쓴다(`SceneComponent::setWorldPosition`).
         // 월드 값을 로컬 값에 쓰거나 월드 축 차이를 로컬 축에 더하면 부모가 회전했거나 커진 오브젝트가 엉뚱한 위치로 간다.
-        /** @brief 선택한 오브젝트들의 바닥을 월드 Y = 0 에 맞춥니다. 바닥은 오브젝트의 월드 상자(`GameObject::getWorldBox`) 아랫면이고, 상자가 없으면 원점을 바닥으로 봅니다. */
+        /** @brief 선택한 오브젝트들의 바닥을 월드 Y = 0 에 맞춥니다. 바닥은 오브젝트의 월드 상자(`GameObject::tryGetWorldBox`) 아랫면이고, 상자가 없으면 원점을 바닥으로 봅니다. */
         static void snapSelectedToGround();
         /** @brief 선택한 오브젝트들의 월드 위치를 축 하나에서 맞춥니다. 기준은 최솟값, 최댓값, 가운데 중 하나입니다. 둘보다 적으면 아무것도 하지 않습니다. */
         static void alignSelectedObjects( CoordinateAxis axis, AlignType type );

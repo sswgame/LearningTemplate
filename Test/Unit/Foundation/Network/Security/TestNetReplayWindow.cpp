@@ -121,7 +121,7 @@ SW_TEST_CASE( NetReplayWindowTest, SessionKeysBindSaltsProtocolAndSessionSecret 
         sharedArray[index] = static_cast<uint8>( 0x40 + index );
     }
     NetSessionKeys keys;
-    SW_REQUIRE_TRUE( NetSessionKeys::computeSessionKeys( provider, sharedArray, nullptr, 0x1122334455667788ull, 0x0102030405060708ull, 0xAABBCCDDu, keys ) );
+    SW_REQUIRE_TRUE( NetSessionKeys::tryComputeSessionKeys( provider, sharedArray, nullptr, 0x1122334455667788ull, 0x0102030405060708ull, 0xAABBCCDDu, keys ) );
 
     SW_EXPECT_EQUAL( NetSecurityConstant::kX25519KeySize, static_cast<int32>( provider._lastDeriveSecret.size() ) );
     SW_EXPECT_TRUE( Memory::compare( provider._lastDeriveSecret.data(), sharedArray, sizeof( sharedArray ) ) == 0 );
@@ -149,14 +149,14 @@ SW_TEST_CASE( NetReplayWindowTest, SessionKeysBindSaltsProtocolAndSessionSecret 
     {
         secret._byteArray[index] = static_cast<uint8>( 0xF0 ^ index );
     }
-    SW_REQUIRE_TRUE( NetSessionKeys::computeSessionKeys( provider, sharedArray, &secret, 1, 2, 3, keys ) );
+    SW_REQUIRE_TRUE( NetSessionKeys::tryComputeSessionKeys( provider, sharedArray, &secret, 1, 2, 3, keys ) );
     SW_EXPECT_TRUE( Memory::compare( provider._lastDeriveSalt.data(), secret._byteArray, sizeof( secret._byteArray ) ) == 0 );
 
     keys.secureZero();
     SW_EXPECT_EQUAL( 0, static_cast<int32>( keys._serverToClient._ivs[NetSecurityConstant::kAEADNonceSize - 1] ) );
 
     uint8 proofKeys[NetSecurityConstant::kAEADKeySize];
-    SW_REQUIRE_TRUE( NetSessionKeys::computeProofKey( provider, secret, proofKeys ) );
+    SW_REQUIRE_TRUE( NetSessionKeys::tryComputeProofKey( provider, secret, proofKeys ) );
     SW_EXPECT_TRUE( provider._lastDeriveSalt.empty() );
     SW_EXPECT_TRUE( provider._lastDeriveInfo == vector<uint8>( { 's', 'w', '-', 'n', 'e', 't', '-', 'p', 'r', 'o', 'o', 'f', '-', 'v', '1' } ) );
 }
@@ -172,7 +172,7 @@ SW_TEST_CASE( NetSessionKeysTest, ConnectProofIsPRFOverTheTranscript )
     publicKeys[0]        = 0x5A;
     const uint8 tokens[] = { 1, 2, 3 };
     uint8       tags[NetSecurityConstant::kAEADTagSize]{};
-    SW_REQUIRE_TRUE( NetPacketSealer::computeProofTag( provider, secret, 0x1111u, 0x2222u, publicKeys, tokens, 3, tags ) );
+    SW_REQUIRE_TRUE( NetPacketSealer::tryComputeProofTag( provider, secret, 0x1111u, 0x2222u, publicKeys, tokens, 3, tags ) );
     static constexpr char kLabel[] = "sw.net.connect-proof.v2";
     SW_REQUIRE_EQUAL( sizeof( kLabel ) + 16u + sizeof( publicKeys ) + sizeof( tokens ), provider._lastDeriveInfo.size() );
     SW_EXPECT_TRUE( Memory::compare( provider._lastDeriveInfo.data(), kLabel, sizeof( kLabel ) ) == 0 );

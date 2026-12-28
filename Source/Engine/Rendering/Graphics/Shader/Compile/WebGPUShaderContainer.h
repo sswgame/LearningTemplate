@@ -84,9 +84,9 @@ namespace sw
         /** @brief @p spirv 와 @p wgsl 을 한 꾸러미로 묶어 @p outBytes 를 채웁니다. */
         static void pack( vector_reference<const uint8> spirv, string_view wgsl, vector<uint8>& outBytes );
         /** @brief 꾸러미 안의 SPIR-V 를 돌려줍니다(복사하지 않는다 — @p bytes 가 살아 있는 동안만 쓴다). 꾸러미가 아니거나 깨졌으면 false 입니다. */
-        [[nodiscard]] static bool findSPIRV( vector_reference<const uint8> bytes, vector_reference<const uint8>& outSPIRV );
+        [[nodiscard]] static bool tryGetSPIRV( vector_reference<const uint8> bytes, vector_reference<const uint8>& outSPIRV );
         /** @brief 꾸러미 안의 WGSL 글을 돌려줍니다(@p bytes 를 가리킨다). 꾸러미가 아니거나 깨졌으면 false 입니다. */
-        [[nodiscard]] static bool findWgsl( vector_reference<const uint8> bytes, string_view& outWgsl );
+        [[nodiscard]] static bool tryGetWgsl( vector_reference<const uint8> bytes, string_view& outWgsl );
         /**
          * @brief WGSL 글이 선언한 그룹 0 의 바인딩을 모읍니다(`@group(0) @binding(N) var… name : type;`, 번호 오름차순 · 중복 없음).
          * @details 셰이더가 실제로 쓰는 바인딩만 그룹에 든다. 바인드 그룹은 그 번호마다 정확히 한 항목이어야 하고, Tint 는 쓰지 않는 자원을 내보내지 않으므로

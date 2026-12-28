@@ -40,7 +40,7 @@ SW_TEST_CASE( InputMapRebindTest, SwapChangesTheBindingThatConflicts )
     SW_EXPECT_TRUE( Util::hasChord( map, "B", 0, Key::B, ctrl ) ); // 겹치지 않던 바인딩은 그대로다
     SW_EXPECT_TRUE( Util::hasChord( map, "B", 1, Key::A, ctrl ) );
     hashed_string conflict;
-    SW_EXPECT_FALSE( map.findSameLayerInputConflict( hashed_string( "A" ), 0, conflict ) );
+    SW_EXPECT_FALSE( map.tryGetSameLayerInputConflict( hashed_string( "A" ), 0, conflict ) );
 }
 
 // 상대에게 그 입력이 없으면 맞바꿀 것이 없다. 아무것도 바뀌지 않는다.

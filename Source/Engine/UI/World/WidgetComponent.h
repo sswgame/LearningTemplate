@@ -276,12 +276,12 @@ namespace sw
         void createWorldQuad();
         /** @brief World 사각형 오브젝트를 지웁니다. */
         void destroyWorldQuad();
-        /** @brief 사각형 메시의 로컬 배율입니다. 그리기(`createWorldQuad`) · 광선 판정(`computeWorldQuadMatrix`) · 크기 변경이 모두 이 값을 쓴다. */
+        /** @brief 사각형 메시의 로컬 배율입니다. 그리기(`createWorldQuad`) · 광선 판정(`tryComputeWorldQuadMatrix`) · 크기 변경이 모두 이 값을 쓴다. */
         float3 getWorldQuadScale() const { return float3{ _worldSize._x, _worldSize._y, 1.0f }; }
         /** @brief 만든 사각형 메시에 지금 `_worldSize` 를 다시 겁니다(없으면 아무것도 하지 않는다). */
         void applyWorldQuadScale();
         /** @brief 사각형(단위 → 월드) 행렬입니다. 주 씬 컴포넌트가 없으면 false 입니다. */
-        bool computeWorldQuadMatrix( float4x4& outMatrix ) const;
+        bool tryComputeWorldQuadMatrix( float4x4& outMatrix ) const;
         /** @brief @p origin 에서 @p direction(길이 1)으로 @p distance 보다 가까이에서 물리 바디가 광선을 막으면 true 입니다(이 오브젝트 자신은 보지 않는다). 물리 씬이 없으면 false 입니다. */
         bool isRayBlockedByPhysics( const float3& origin, const float3& direction, float32 distance ) const;
 

@@ -78,7 +78,7 @@ namespace sw::editor
         if ( EditorAutosaveCommands::peekPendingDocumentRestore( documentPath, text ) )
         {
             const optional<AbsolutePath> filePath = EditorDocumentAutosaveEntry::resolveFileID( documentPath );
-            if ( filePath.has_value() && isEditingFile( *filePath ) )
+            if ( filePath.has_value() && prepareFileRestore( *filePath ) )
             {
                 const string fileID{ documentPath };
                 string       takenText;

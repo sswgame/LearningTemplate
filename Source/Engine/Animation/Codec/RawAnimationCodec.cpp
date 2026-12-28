@@ -92,7 +92,7 @@ namespace sw
         return bValid;
     }
 
-    bool RawAnimationCodec::sample( const uint8* pBytes, size_t byteCount, float32 time, Pose& outPose, const uint8* pTrackMask ) const
+    bool RawAnimationCodec::decompressPose( const uint8* pBytes, size_t byteCount, float32 time, Pose& outPose, const uint8* pTrackMask ) const
     {
         RawAnimationCodecInternal::Header header{};
         if ( RawAnimationCodecInternal::readHeader( pBytes, byteCount, header ) == false )

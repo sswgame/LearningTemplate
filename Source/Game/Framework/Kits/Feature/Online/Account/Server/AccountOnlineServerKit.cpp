@@ -73,7 +73,7 @@ namespace sw
                     _seedAccounts = kitConfig._seedTestAccounts;
                 }
                 // 쓸 매개변수로 Argon2id 를 한 번 돌려 본다. 못 쓰는 OpenSSL(3.2 미만)이면 서버가 뜬 뒤 가입 · 로그인이 모두 kUnavailable 이 되니 여기서 멈춘다. 대체 해시는 두지 않는다.
-                if ( _hasher.isPasswordHashSupported( loginSettings._passwordHashParams ) == false )
+                if ( _hasher.tryProbePasswordHash( loginSettings._passwordHashParams ) == false )
                     return unexpected( Error{ ErrorType::Unsupported, "the network security provider cannot compute Argon2id with the configured parameters (OpenSSL 3.2 or later is required)" } );
                 uint8          ticketKeys[LoginTicketAuthority::kMasterKeySize];
                 expected<void> result = LoginTicketAuthority::readMasterKey( kitConfig._ticketKeySecretEnvironment, ticketKeys );

@@ -149,7 +149,7 @@ namespace sw
         return true;
     }
 
-    bool TerrainHeightfield::makeSplatPlane( uint32 plane, const TerrainSampleRect& rect, vector<uint8>& outRGBABytes ) const
+    bool TerrainHeightfield::tryMakeSplatPlane( uint32 plane, const TerrainSampleRect& rect, vector<uint8>& outRGBABytes ) const
     {
         outRGBABytes.clear();
         const bool bCanRead    = _splatGrid.getCellCount() > 0 && plane < SurfaceLayerWeights::kPlaneCount;
@@ -171,9 +171,9 @@ namespace sw
         return true;
     }
 
-    bool TerrainHeightfield::makeFullSplatPlane( uint32 plane, vector<uint8>& outRGBABytes ) const
+    bool TerrainHeightfield::tryMakeFullSplatPlane( uint32 plane, vector<uint8>& outRGBABytes ) const
     {
-        return makeSplatPlane( plane, TerrainSampleRect::whole( getSplatWidth(), getSplatHeight() ), outRGBABytes ); // 스플랫이 없으면 빈 사각형이라 false 다
+        return tryMakeSplatPlane( plane, TerrainSampleRect::whole( getSplatWidth(), getSplatHeight() ), outRGBABytes ); // 스플랫이 없으면 빈 사각형이라 false 다
     }
 
     bool TerrainHeightfield::readHoleCells( vector<uint8>& outHoles ) const
@@ -483,7 +483,7 @@ namespace sw
     {
     }
 
-    bool TerrainPlacementSurface::sampleSurface( const float2& planePosition, PlacementSurfaceSample& outSample ) const
+    bool TerrainPlacementSurface::trySampleSurface( const float2& planePosition, PlacementSurfaceSample& outSample ) const
     {
         outSample = PlacementSurfaceSample{};
         float32 height{ 0.0f };

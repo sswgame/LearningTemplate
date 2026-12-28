@@ -160,7 +160,7 @@ namespace sw
         outSample               = PhysicsFieldSample{};
         outSample._fluidDensity = 1.0f;
         outSample._immersion    = 1.0f;
-        (void)pWater->computeFlowVelocity( position._x, position._z, outSample._flowVelocity ); // 못 구하면 고인 물이다
+        (void)pWater->tryComputeFlowVelocity( position._x, position._z, outSample._flowVelocity ); // 못 구하면 고인 물이다
         return true;
     }
 
@@ -257,14 +257,14 @@ namespace sw
         _recoveredCount += static_cast<int32>( _projectiles.takeStuck( pScene->getWorldPosition(), _recoverRadius, recoveredList ) );
     }
 
-    bool TurretComponent::computeAim( const float3& origin, const float3& targetPosition, const float3& targetVelocity, float32 projectileSpeed, float32 gravityScale,
-                                      float3& outAimPoint, float3& outDirection )
+    bool TurretComponent::tryComputeAim( const float3& origin, const float3& targetPosition, const float3& targetVelocity, float32 projectileSpeed, float32 gravityScale,
+                                         float3& outAimPoint, float3& outDirection )
     {
         outAimPoint = targetPosition;
-        if ( projectileSpeed > 0.0f && Ballistics::computeInterceptPoint( origin, targetPosition, targetVelocity, projectileSpeed, outAimPoint ) == false )
+        if ( projectileSpeed > 0.0f && Ballistics::tryComputeInterceptPoint( origin, targetPosition, targetVelocity, projectileSpeed, outAimPoint ) == false )
             return false;
         if ( projectileSpeed > 0.0f && gravityScale > 0.0f )
-            return Ballistics::computeLaunchDirection( origin, outAimPoint, projectileSpeed, gravityScale, false, outDirection );
+            return Ballistics::tryComputeLaunchDirection( origin, outAimPoint, projectileSpeed, gravityScale, false, outDirection );
         const float3  toAim  = outAimPoint - origin;
         const float32 length = toAim.getLength();
         if ( length <= MathUtil::kEpsilon )
@@ -521,7 +521,7 @@ namespace sw
         _previousTargetPosition     = targetPosition;
         float3        aimPoint{};
         float3        direction{};
-        const bool    bCanHit    = computeAim( origin, targetPosition, targetVelocity, _projectileSpeed, _projectileGravityScale, aimPoint, direction );
+        const bool    bCanHit    = tryComputeAim( origin, targetPosition, targetVelocity, _projectileSpeed, _projectileGravityScale, aimPoint, direction );
         const float3  toTarget   = ( bCanHit ? aimPoint : targetPosition ) - origin;
         const float32 desiredYaw = OrientationUtil::computeYaw( toTarget );
         float3        rotation   = pScene->getLocalRotation();

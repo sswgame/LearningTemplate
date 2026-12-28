@@ -222,9 +222,9 @@ namespace sw
 
     uint64 GeneratedFileUtil::getWriteTime( const AbsolutePath& path )
     {
-        // 초 단위 시각은 생성 직후 같은 초에 고친 편집을 "최신" 으로 본다. 파일끼리 선후만 비교하므로 플랫폼 단위 그대로의 `getFileStat` 시각을 쓴다.
+        // 초 단위 시각은 생성 직후 같은 초에 고친 편집을 "최신" 으로 본다. 파일끼리 선후만 비교하므로 플랫폼 단위 그대로의 `tryGetFileStat` 시각을 쓴다.
         FileStat fileStat;
-        if ( path.empty() || FileUtil::getFileStat( path, fileStat ) == false )
+        if ( path.empty() || FileUtil::tryGetFileStat( path, fileStat ) == false )
             return 0;
         return fileStat._writeTime;
     }

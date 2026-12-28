@@ -170,7 +170,7 @@ SW_TEST_CASE( MeshAssetFormatBytesTest, EveryChunkRoundTrips )
 
 /**
  * @brief [MeshAssetFormatBytesTest] 쿡이 적은 단계 오차가 `.mesh` 를 지나 메시까지 비트 그대로 온다
- * @details 오차는 임포트의 단순화 결과(`ModelImportGeometry::makeLODLevels`)라 다시 계산하지 않는다. 읽은 값이 어긋나면 런타임 단계가 쿡 때 잰 화면 오차와 다르다.
+ * @details 오차는 임포트의 단순화 결과(`ModelImportGeometry::tryMakeLODLevels`)라 다시 계산하지 않는다. 읽은 값이 어긋나면 런타임 단계가 쿡 때 잰 화면 오차와 다르다.
  */
 SW_TEST_CASE( MeshAssetFormatBytesTest, LODErrorsRoundTripIntoMesh )
 {

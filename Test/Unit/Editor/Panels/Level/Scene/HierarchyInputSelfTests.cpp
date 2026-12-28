@@ -177,7 +177,7 @@ namespace sw::editor
             {
                 const ImGuiContext&                     imguiContext = *ImGui::GetCurrentContext();
                 EditorAutomationTag                    mark{};
-                const bool                              bHasMark       = EditorAutomationTags::find( pMarkKey, mark );
+                const bool                              bHasMark       = EditorAutomationTags::tryGet( pMarkKey, mark );
                 const ImGuiWindow*                      pHoveredWindow = imguiContext.HoveredWindow;
                 fixed_string<constant::buffer::kMax512> text;
                 formatTruncated( text, "active=%# field=%# hoveredID=%# hoveredWindow=%# wantTextInput=%#",
@@ -217,7 +217,7 @@ namespace sw::editor
                     // 앞 테스트가 연 창이 Hierarchy 를 가렸을 수 있으므로 몇 프레임은 레이블을 기다린다.
                     constexpr uint32     kMaxMarkWaitStep = 10;
                     EditorAutomationTag mark{};
-                    const bool           bMarked = EditorAutomationTags::find( "hierarchy.activeToggle", mark );
+                    const bool           bMarked = EditorAutomationTags::tryGet( "hierarchy.activeToggle", mark );
                     if ( bMarked == false && stepIndex < kMaxMarkWaitStep )
                     {
                         ImGuiWindow* pWindow = ImGui::FindWindowByName( EditorPanelTitles::makeWindowID( HierarchyPanel::kPanelTitle ).c_str() );
@@ -282,7 +282,7 @@ namespace sw::editor
                     formatTruncated( rowKey, "hierarchy.row.%#", kRowTestObjectName );
                     fixed_string<constant::buffer::kMax128> toggleKey;
                     formatTruncated( toggleKey, "hierarchy.toggle.%#", kRowTestObjectName );
-                    const bool bMarked = EditorAutomationTags::find( rowKey, row ) && EditorAutomationTags::find( toggleKey, toggle );
+                    const bool bMarked = EditorAutomationTags::tryGet( rowKey, row ) && EditorAutomationTags::tryGet( toggleKey, toggle );
                     if ( bMarked == false && stepIndex < kMaxMarkWaitStep )
                         return test::TestStep::Continue;
                     if ( context.expect( bMarked, "the probe row or its toggle left no mark" ) )

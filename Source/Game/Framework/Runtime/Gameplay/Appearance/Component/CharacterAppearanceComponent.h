@@ -487,7 +487,7 @@ namespace sw
          */
         bool isSocketRefreshNeeded( const SkeletalMeshComponent& body ) const;
         /** @brief 합친 메시를 기다리는 동안(`isAwaitingMergedMesh`) 거짓입니다 — 몸 유닛이 그때까지 그리지 않는다. */
-        bool isMergedMeshReady() { return isAwaitingMergedMesh() == false; }
+        bool isMergedMeshReady() const { return isAwaitingMergedMesh() == false; }
         void onSocketTaskMeshDetached( SkeletalMeshComponent& unit );
         /**
          * @brief 본 비율 작업은 비율이 있을 때만 쓴다(`runProportionPhase` 가 같은 판정으로 건너뛴다). 비율이 없는데 등록돼 있어도 군중 공유를 막지 않는다.

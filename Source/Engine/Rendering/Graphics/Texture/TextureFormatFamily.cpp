@@ -42,7 +42,7 @@ namespace sw
             };
 
             /** @brief 이름이 @p name 인 묶음 @p settings 를 형식 이름까지 풉니다. 모르는 이름이면 오류를 남기고 false 입니다. */
-            [[nodiscard]] static bool resolveFamily( const string& name, const TextureFormatFamilySettings& settings, TextureFormatFamily& outFamily )
+            [[nodiscard]] static bool tryResolveFamily( const string& name, const TextureFormatFamilySettings& settings, TextureFormatFamily& outFamily )
             {
                 const optional<size_t> variantIndex = VectorUtil::findIndexBy<&FamilyVariant::_family>( kFamilyVariants, string_view{ name } );
                 if ( variantIndex.has_value() == false )
@@ -122,7 +122,7 @@ namespace sw
             TextureFormatFamily resolved;
             if ( bKnown == false )
                 SW_LOG_ERROR_ID( "TextureFormats.UnknownFamily", "Texture format target '%#' lists family '%#' which the table does not have", targetName, familyName );
-            if ( bKnown == false || TextureFormatFamilyInternal::resolveFamily( familyName, familyIter->second, resolved ) == false )
+            if ( bKnown == false || TextureFormatFamilyInternal::tryResolveFamily( familyName, familyIter->second, resolved ) == false )
             {
                 outFamilies.clear();
                 return false;
@@ -154,7 +154,7 @@ namespace sw
         return targetName;
     }
 
-    bool TextureFormatFamily::resolveCookFamilies( const TextureFormatSettings& settings, vector<TextureFormatFamily>& outFamilies )
+    bool TextureFormatFamily::tryResolveCookFamilies( const TextureFormatSettings& settings, vector<TextureFormatFamily>& outFamilies )
     {
         outFamilies.clear();
         for ( const auto& target : settings._targetMap )
@@ -174,7 +174,7 @@ namespace sw
         return true;
     }
 
-    bool TextureFormatFamily::resolveEngineCookFamilies( vector<TextureFormatFamily>& outFamilies )
+    bool TextureFormatFamily::tryResolveEngineCookFamilies( vector<TextureFormatFamily>& outFamilies )
     {
         outFamilies.clear();
         const EngineConfig* const pConfig = engine::findSubsystem<EngineConfig>();
@@ -183,7 +183,7 @@ namespace sw
             SW_LOG_ERROR_ID( "TextureFormats.NoEngineConfig", "The engine config (texture format table) is not bound - the cook families cannot be listed" );
             return false;
         }
-        return resolveCookFamilies( pConfig->_textureFormats, outFamilies );
+        return tryResolveCookFamilies( pConfig->_textureFormats, outFamilies );
     }
 
     const TextureFormatFamily* TextureFormatFamily::selectFamily( const vector<TextureFormatFamily>& families, const IRHIDevice& device )

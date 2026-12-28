@@ -135,7 +135,7 @@ namespace sw::editor
         for ( GimmickGraphNode& node : _model.getMutableNodes() )
         {
             float2 position{};
-            if ( node._bPlaced == false || _nodeGraph.findDrawnNodePosition( node._graphID, position ) == false )
+            if ( node._bPlaced == false || _nodeGraph.tryGetDrawnNodePosition( node._graphID, position ) == false )
                 continue; // 이 프레임에 더한 노드 — 캔버스가 아직 모른다
             if ( EditorSessionPolicy::hasNodeMoved( node._position._x, node._position._y, position._x, position._y ) )
             {
@@ -258,7 +258,7 @@ namespace sw::editor
 
         handleCanvasInteractions();
 
-        (void)_nodeGraph.findSelectedNode( _selectedNode ); // 아무것도 안 고르면 앞의 선택을 둔다
+        (void)_nodeGraph.tryGetSelectedNode( _selectedNode ); // 아무것도 안 고르면 앞의 선택을 둔다
 
         commitLayoutWhenReleased();
         _nodeGraph.finishCanvas( static_cast<uint32>( _model.getNodes().size() ) );

@@ -187,7 +187,7 @@ SW_TEST_CASE( EditorThemeKeys, EveryThemeKeyIsUsedAndEveryThemeHasTheSameKeys )
     for ( const EditorThemeConfig& theme : themes )
     {
         string                                  mismatchKey;
-        const bool                              bMismatch = EditorThemeTokens::findKeyMismatch( themes.front(), theme, mismatchKey );
+        const bool                              bMismatch = EditorThemeTokens::tryGetKeyMismatch( themes.front(), theme, mismatchKey );
         fixed_string<constant::buffer::kMax256> message;
         formatTruncated( message, "%# differs in key %#", theme._name, mismatchKey );
         SW_EXPECT_FALSE_MSG( bMismatch, message.c_str() );

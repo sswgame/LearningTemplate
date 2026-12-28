@@ -631,7 +631,7 @@ namespace sw::editor
         if ( rules._bMultiEdit == SW_TRUE )
         {
             // 편집 요청이 나머지 선택의 같은 컴포넌트에도 간다. 섞인 값은 그리드가 혼합으로 그린다.
-            componentTarget._isMixed            = SW_DELEGATE_METHOD( Delegate<bool( const PropertyInfo& )>, &InspectorViewModel::isMultiEditMixed, &_viewModel );
+            componentTarget._isMixed            = SW_DELEGATE_METHOD( Delegate<bool( const PropertyInfo& )>, &InspectorViewModel::updateMultiEditMixed, &_viewModel );
             componentTarget._collectEditTargets = SW_DELEGATE_METHOD( Delegate<void( vector<Component*>& )>, &InspectorViewModel::collectMultiEditTargets, &_viewModel );
         }
 

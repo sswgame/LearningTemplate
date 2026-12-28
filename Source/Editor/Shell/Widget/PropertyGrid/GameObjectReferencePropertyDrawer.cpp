@@ -63,7 +63,7 @@ namespace sw::editor
                 }
                 // 고른 오브젝트 하나에만 참조(파일 id)를 만든다 — 목록을 그리는 일은 씬을 바꾸지 않는다.
                 string pickedText;
-                if ( pickedObjectID != 0 && GameObjectReferencePickerState::makeObjectValueText( model, row._rowID, pickedObjectID, pickedText ) )
+                if ( pickedObjectID != 0 && GameObjectReferencePickerState::tryMakeObjectValueText( model, row._rowID, pickedObjectID, pickedText ) )
                     pPickedText = &pickedText;
                 if ( pPickedText != nullptr )
                     model.setPropertyText( row._rowID, *pPickedText, "Pick Scene Object" );
@@ -84,7 +84,7 @@ namespace sw::editor
                 if ( bDropped == false )
                     return;
                 string     valueText;
-                const bool bMade     = GameObjectReferencePickerState::makeObjectValueText( model, row._rowID, drop._payload._id, valueText );
+                const bool bMade     = GameObjectReferencePickerState::tryMakeObjectValueText( model, row._rowID, drop._payload._id, valueText );
                 const bool bGathered = bMade && GameObjectReferencePickerState::gatherValueTexts( model, row._rowID, _choices );
                 if ( bGathered && valueText != _choices._currentText )
                     model.setPropertyText( row._rowID, valueText, "Pick Scene Object" );

@@ -573,7 +573,7 @@ namespace sw
         _queuedStepSeconds             = 0.0f;
         const IPhysicsScene3D* pScene  = physics.findScene3D();
         const bool             bNoStep = fixedDeltaTime <= 0.0f || pScene == nullptr;
-        if ( bNoStep || pScene->getCharacterState( _character, _state ) == false )
+        if ( bNoStep || pScene->tryGetCharacterState( _character, _state ) == false )
             return; // 이번 스텝에 넣은 이동이 없다
         finishStep( fixedDeltaTime );
     }
@@ -626,7 +626,7 @@ namespace sw
     {
         const IPhysicsScene3D* const pScene       = physics.findScene3D();
         const bool                   bNoCharacter = pScene == nullptr || _character.isValid() == false;
-        if ( bNoCharacter || pScene->getCharacterState( _character, _state ) == false )
+        if ( bNoCharacter || pScene->tryGetCharacterState( _character, _state ) == false )
             return;                     // 캐릭터가 서지 않았다 — 되돌릴 걸음 결과가 없다
         _state._bGrounded = _bGrounded; // 걸음 계산의 "디딤" 은 앞 걸음의 결과다(`setMotionState` 와 같다)
         _previousPosition = _state._position;
@@ -726,8 +726,8 @@ namespace sw
         pScene->setCharacterPosition( _character, state._position );
         pScene->setCharacterUp( _character, getUpDirection() );
         pScene->refreshCharacterContacts( _character );
-        (void)pScene->getCharacterState( _character, _state ); // 핸들은 위에서 살아 있음을 봤다
-        _state._bGrounded = _bGrounded;                        // 걸음 계산의 "디딤" 은 앞 걸음의 결과다(찾은 접촉은 백엔드의 붙기 · 바닥 속도만 쓴다)
+        (void)pScene->tryGetCharacterState( _character, _state ); // 핸들은 위에서 살아 있음을 봤다
+        _state._bGrounded = _bGrounded;                           // 걸음 계산의 "디딤" 은 앞 걸음의 결과다(찾은 접촉은 백엔드의 붙기 · 바닥 속도만 쓴다)
     }
 
     CharacterMotionState CharacterControllerComponent::simulateMotion( const CharacterMotionState& state, const CharacterMotionInput& input, float32 deltaTime, CharacterMotionPass pass )

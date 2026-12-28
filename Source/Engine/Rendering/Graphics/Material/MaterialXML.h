@@ -95,7 +95,7 @@ namespace sw
     /**
      * @brief 머티리얼 루트(`<MaterialDef …>`)의 칸입니다. `formatVersion` 은 에셋 형식이, `_base` 는 부모 펼치기(`DataInheritance`)가 읽는다.
      * @details 읽기는 자식 원소(프로퍼티 · 순열 · 블렌드 타깃 목록)까지 이 구조체 하나다(`XMLFields::readProperties`).
-     *          쓸 때는 속성 칸을 기본값도 모두 쓴다(`XMLFields::writeEveryAttribute`) — 부모와 다른 칸만 남기는 차이(`DataInheritance::makeDelta`)가 적지 않은 칸을 부모 값으로 읽는다.
+     *          쓸 때는 속성 칸을 기본값도 모두 쓴다(`XMLFields::writeEveryAttribute`) — 부모와 다른 칸만 남기는 차이(`DataInheritance::tryMakeDelta`)가 적지 않은 칸을 부모 값으로 읽는다.
      *          자식 원소는 줄마다 생략할 칸이 달라 `MaterialXML::append…` 가 쓴다(프로퍼티 줄은 종류가 읽는 범위 · 색 칸만 늘 쓴다).
      *          렌더 상태 칸(`FixedRenderState`)은 같은 원소에 적지만 이 구조체에 들지 않는다 — "적지 않음" 이 "패스의 값" 이라 적은 칸만 쓴다(`MaterialXML::parseRenderProperties`).
      */

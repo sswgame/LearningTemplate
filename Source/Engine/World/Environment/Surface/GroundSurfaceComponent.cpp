@@ -24,15 +24,15 @@ namespace sw
         };
     } // namespace
 
-    bool GroundSurfaceComponent::sampleUnder( GameObject& object, float32 probeLength, const SurfaceTypeCatalog& table, SurfaceSample& outSample )
+    bool GroundSurfaceComponent::trySampleUnder( GameObject& object, float32 probeLength, const SurfaceTypeCatalog& table, SurfaceSample& outSample )
     {
         GameObjectManager*    pManager = object.getMutableManager();
         const SceneComponent* pScene   = object.getPrimarySceneComponent();
         if ( pManager == nullptr || pScene == nullptr )
             return false;
         const float3 feet = pScene->getWorldPosition();
-        return SurfaceSample::sampleBelow( *pManager, table, feet + float3{ 0.0f, GroundSurfaceComponentInternal::kProbeLift, 0.0f }, feet - float3{ 0.0f, probeLength, 0.0f }, object.getObjectID(),
-                                           false, outSample );
+        return SurfaceSample::trySampleBelow( *pManager, table, feet + float3{ 0.0f, GroundSurfaceComponentInternal::kProbeLift, 0.0f }, feet - float3{ 0.0f, probeLength, 0.0f }, object.getObjectID(),
+                                              false, outSample );
     }
 
     GroundSurfaceComponent::GroundSurfaceComponent( GameObject& owner )
@@ -67,7 +67,7 @@ namespace sw
             _surfaceTypes = SurfaceTypeCatalog::findDefault(); // 읽지 못한 까닭은 findDefault 가 남겼다 — 다음 프레임에 다시 받는다
         _lastSample = SurfaceSample{};
         _groundType = hashed_string{};
-        if ( _surfaceTypes == nullptr || sampleUnder( owner, _probeLength, *_surfaceTypes, _lastSample ) == false )
+        if ( _surfaceTypes == nullptr || trySampleUnder( owner, _probeLength, *_surfaceTypes, _lastSample ) == false )
             return;
         _groundType                               = _lastSample._pType->_name;
         CharacterControllerComponent* pController = owner.getComponent<CharacterControllerComponent>();

@@ -71,7 +71,7 @@ namespace sw
         return _minCellCost * ( static_cast<float32>( straight ) + MathUtil::kSqrt2 * static_cast<float32>( diagonal ) );
     }
 
-    GridPathResult GridPathfinder::findPath( const NavGrid& grid, const GridPathQuery& query, vector<int2>& outCells )
+    GridPathResult GridPathfinder::buildPath( const NavGrid& grid, const GridPathQuery& query, vector<int2>& outCells )
     {
         outCells.clear();
         _lastExpansionCount = 0;

@@ -218,13 +218,13 @@ namespace sw::editor
             const uint32                mipCount        = static_cast<uint32>( metadata.mipLevels );
             uint64                      outputSizeBytes = 0;
             FileStat                    outputStat{};
-            if ( FileUtil::getFileStat( outputPath, outputStat ) )
+            if ( FileUtil::tryGetFileStat( outputPath, outputStat ) )
                 outputSizeBytes = outputStat._sizeBytes;
             else
                 SW_LOG_WARNING_ID( "TextureImporter.ImportedTextureButCannot", "Imported texture %# but cannot read its size", outputPath.str() );
             uint64   sourceSizeBytes = 0;
             FileStat sourceStat{};
-            if ( FileUtil::getFileStat( sourcePath, sourceStat ) ) // 로그 한 줄의 숫자다 - 읽은 원본이라 늘 있다
+            if ( FileUtil::tryGetFileStat( sourcePath, sourceStat ) ) // 로그 한 줄의 숫자다 - 읽은 원본이라 늘 있다
                 sourceSizeBytes = sourceStat._sizeBytes;
             SW_LOG_INFO_ID( "TextureImporter.ImportedTextureFormatMips", "Imported texture: %# -> %# (Format: %#, Mips: %#, %# -> %# bytes)", sourcePath.str(), outputPath.str(),
                             static_cast<uint32>( metadata.format ), mipCount, sourceSizeBytes, outputSizeBytes );
@@ -634,14 +634,14 @@ namespace sw::editor
             uint64       computeSourceHash( const AbsolutePath& sourcePath, string_view assetPath, AssetImportInputList& outInput ) const override
             {
                 TextureImportRule rule;
-                if ( findRule( sourcePath, assetPath, rule ) == false )
+                if ( tryGetRule( sourcePath, assetPath, rule ) == false )
                     return 0; // 쓰임을 선언하지 않은 원본은 해시를 만들지 않는다(0 = 읽지 못함). 일괄 임포트가 그 원본을 문제로 알린다
                 return TextureImporter::computeSourceHash( sourcePath, rule, outInput._files );
             }
             [[nodiscard]] bool importSource( const AbsolutePath& sourcePath, const AbsolutePath& importedPath, string_view assetPath ) const override
             {
                 TextureImportRule rule;
-                if ( findRule( sourcePath, assetPath, rule ) == false )
+                if ( tryGetRule( sourcePath, assetPath, rule ) == false )
                     return false;
                 return TextureImporter::importTexture( sourcePath, importedPath, rule, _pTaskManager );
             }
@@ -652,7 +652,7 @@ namespace sw::editor
              * @brief 원본 @p sourcePath 곁 서술이 선언한 쓰임의 설정에 그 서술의 임포트 예외를 얹어 @p outRule 에 담습니다.
              * @return 서술에 쓰임이 없거나 서술 · 예외를 읽지 못하면 오류를 남기고 false 입니다(서술이 없는 원본도 쓰임이 없어 오류다).
              */
-            [[nodiscard]] bool findRule( const AbsolutePath& sourcePath, string_view assetPath, TextureImportRule& outRule ) const
+            [[nodiscard]] bool tryGetRule( const AbsolutePath& sourcePath, string_view assetPath, TextureImportRule& outRule ) const
             {
                 return AssetImportPathFilter::tryResolveSourceRule( _config, sourcePath, assetPath, outRule );
             }
@@ -702,7 +702,7 @@ namespace sw::editor
             [[nodiscard]] bool importSource( const AbsolutePath& sourcePath, const AbsolutePath& importedPath, string_view assetPath ) const override
             {
                 TextureImportRule rule;
-                if ( _source.findRule( sourcePath, assetPath, rule ) == false )
+                if ( _source.tryGetRule( sourcePath, assetPath, rule ) == false )
                     return false;
                 return TextureImporter::cookTextureVariant( sourcePath, importedPath, rule, _family, _source.getTaskManager() );
             }
@@ -749,7 +749,7 @@ namespace sw::editor
         }
 
         /** @brief HDR 원본의 변형 규칙입니다(묶음의 HDR 형식으로 비압축). 묶음이 R16G16B16A16_FLOAT 가 아니면(HDR 인코더가 그것뿐이다) 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool makeHDRVariantRuleInternal( const TextureImportRule& rule, const TextureFormatFamily& family, const AbsolutePath& sourcePath, TextureImportRule& outRule )
+        [[nodiscard]] bool tryMakeHDRVariantRuleInternal( const TextureImportRule& rule, const TextureFormatFamily& family, const AbsolutePath& sourcePath, TextureImportRule& outRule )
         {
             if ( family.getFormat( TextureFormatUsage::HDR ) != RHIFormat::R16G16B16A16_FLOAT )
             {
@@ -767,11 +767,11 @@ namespace sw::editor
             return usage == TextureFormatUsage::Raw || usage == TextureFormatUsage::HDR;
         }
 
-        /** @brief `isPassThroughUsageInternal` 쓰임의 규칙입니다. Raw 는 @p rule 그대로, HDR 은 `makeHDRVariantRuleInternal` 입니다. */
+        /** @brief `isPassThroughUsageInternal` 쓰임의 규칙입니다. Raw 는 @p rule 그대로, HDR 은 `tryMakeHDRVariantRuleInternal` 입니다. */
         [[nodiscard]] bool tryMakePassThroughRuleInternal( TextureFormatUsage usage, const TextureImportRule& rule, const TextureFormatFamily& family, const AbsolutePath& sourcePath, TextureImportRule& outRule )
         {
             if ( usage == TextureFormatUsage::HDR )
-                return makeHDRVariantRuleInternal( rule, family, sourcePath, outRule );
+                return tryMakeHDRVariantRuleInternal( rule, family, sourcePath, outRule );
             outRule = rule;
             return true;
         }

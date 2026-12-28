@@ -199,7 +199,7 @@ namespace sw
         {
             if ( _pTaskManager != nullptr )
             {
-                const uint32  slotIndex                 = MathUtil::min( _pTaskManager->getCurrentThreadScratchSlot(), kMaxExecutorSlotCount - 1 );
+                const uint32  slotIndex                 = MathUtil::min( _pTaskManager->getOrCreateCurrentThreadScratchSlot(), kMaxExecutorSlotCount - 1 );
                 ExecutorSlot& slot                      = _executorSlots[slotIndex];
                 const int32   previousSlot              = JoltJobManagerInternal::t_executingSlot;
                 JoltJobManagerInternal::t_executingSlot = static_cast<int32>( slotIndex );

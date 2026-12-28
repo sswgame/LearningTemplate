@@ -42,7 +42,7 @@ namespace sw
         return _tiles[grid.toOffset( static_cast<int32>( tileX ), static_cast<int32>( tileY ) )];
     }
 
-    bool PlacementTileSurface::sampleSurface( const float2& planePosition, PlacementSurfaceSample& outSample ) const
+    bool PlacementTileSurface::trySampleSurface( const float2& planePosition, PlacementSurfaceSample& outSample ) const
     {
         const uint8 tile             = getTileAt( planePosition );
         outSample                    = PlacementSurfaceSample{};

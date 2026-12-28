@@ -46,7 +46,7 @@ namespace sw
         [[nodiscard]] PhysicsSoftBodyHandle create( const PhysicsSoftBodyDesc& desc );
         void                                destroy( PhysicsSoftBodyHandle softBody );
         bool                                isValid( PhysicsSoftBodyHandle softBody ) const;
-        bool                                getVertices( PhysicsSoftBodyHandle softBody, vector<float3>& outPositions ) const;
+        bool                                tryGetVertices( PhysicsSoftBodyHandle softBody, vector<float3>& outPositions ) const;
         void                                setPinnedTransform( PhysicsSoftBodyHandle softBody, const float3& position, const quaternion& rotation );
         void                                setSkinningPose( PhysicsSoftBodyHandle softBody, const vector<float4x4>& jointWorlds, bool bHardSkinAll );
         void                                setIterationCount( PhysicsSoftBodyHandle softBody, uint32 iterationCount );

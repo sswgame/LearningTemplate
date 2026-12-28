@@ -182,7 +182,7 @@ namespace sw::editor
     private:
         /** @brief 하늘 오브젝트를 만듭니다. @p prefabPath 가 비면 기본 그러데이션입니다. 만들지 못했거나 프리팹 뿌리에 `SkyComponent` 가 없으면 nullptr 이고 남긴 것이 없습니다. */
         static GameObject* spawnSky( GameObjectManager& manager, string_view prefabPath );
-        /** @brief 미리보는 대상이 제 하늘을 가졌으면 환경 하늘을 끄고, 없으면 켭니다 — 하늘은 씬에 하나라 둘이면 둘 다 그려지지 않는다(`SkyComponent::findSky`). */
+        /** @brief 미리보는 대상이 제 하늘을 가졌으면 환경 하늘을 끄고, 없으면 켭니다 — 하늘은 씬에 하나라 둘이면 둘 다 그려지지 않는다(`SkyComponent::tryGetSky`). */
         void syncEnvironmentSky();
 
     private:

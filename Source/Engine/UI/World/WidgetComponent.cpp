@@ -569,7 +569,7 @@ namespace sw
         target._contentRevision      = _pWorldOutput->getRevision();
     }
 
-    bool WidgetComponent::computeWorldQuadMatrix( float4x4& outMatrix ) const
+    bool WidgetComponent::tryComputeWorldQuadMatrix( float4x4& outMatrix ) const
     {
         const SceneComponent* pScene = findOwnerScene();
         if ( pScene == nullptr )
@@ -600,7 +600,7 @@ namespace sw
     bool WidgetComponent::pickWorld( const Ray& ray, bool bRequireInside, WorldWidgetHit& outHit ) const
     {
         float4x4 quadWorld{};
-        if ( canAcceptWorldInput() == false || computeWorldQuadMatrix( quadWorld ) == false )
+        if ( canAcceptWorldInput() == false || tryComputeWorldQuadMatrix( quadWorld ) == false )
             return false;
         if ( WorldWidgetHit::intersectQuad( quadWorld, ray, getWorldTextureSize(), bRequireInside, outHit ) == false )
             return false;

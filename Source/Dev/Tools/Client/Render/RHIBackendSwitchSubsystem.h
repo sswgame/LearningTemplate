@@ -52,14 +52,14 @@ namespace sw
 
         // --- 자동화 창구(시나리오 단계 `SwapBackend` 와 감시 값 `RHI.*`) -------------------------------------------------
         /** @brief 지금 확정된(디바이스가 실제로 쓰는) 백엔드입니다. RHI 가 없으면 false 입니다. */
-        [[nodiscard]] bool findCommittedBackend( RHIBackend& outBackend ) const;
+        [[nodiscard]] bool tryGetCommittedBackend( RHIBackend& outBackend ) const;
         /**
          * @brief 지금 확정된 백엔드를 "시나리오가 시작할 때의 백엔드" 로 적어 둡니다(`backend="start"` 가 돌아올 곳). RHI 가 없으면 false 이고 적지 않습니다.
          * @details 교체기는 백엔드 교체와 모듈 리로드를 지나 살아남는 기동 단계라 시나리오 단계가 맡길 자리로 알맞다. 시나리오 준비 단계가 시작마다 한 번 부른다.
          */
         [[nodiscard]] bool recordStartBackend();
         /** @brief `recordStartBackend` 로 적어 둔 백엔드입니다. 아직 적지 않았으면 false 입니다. */
-        [[nodiscard]] bool findStartBackend( RHIBackend& outBackend ) const;
+        [[nodiscard]] bool tryGetStartBackend( RHIBackend& outBackend ) const;
         /** @brief 요청했지만 아직 적용하지 않은 교체가 있으면 true 입니다. */
         bool isSwapPending() const;
 #if SW_WITH_DYNAMIC_MODULES

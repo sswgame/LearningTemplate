@@ -102,7 +102,7 @@ namespace sw::editor
                 uint64                                      drawNanos{ 0 };
                 uint64                                      gatherNanos{ 0 };
                 uint64                                      skippedCount{ 0 };
-                if ( pPanels == nullptr || pPanels->findWatchedPanelTimes( drawNanos, gatherNanos, skippedCount ) == false )
+                if ( pPanels == nullptr || pPanels->tryGetWatchedPanelTimes( drawNanos, gatherNanos, skippedCount ) == false )
                     return false;
                 const uint64 nanosPerMicro = static_cast<uint64>( constant::time::kNanosecondsPerMicrosecond );
                 if constexpr ( kField == PanelTimeField::DrawMicroseconds )
@@ -447,7 +447,7 @@ namespace sw::editor
         }
     }
 
-    bool EditorPanelCollectionSubsystem::findWatchedPanelTimes( uint64& outDrawNanos, uint64& outGatherNanos, uint64& outSkippedGatherCount ) const
+    bool EditorPanelCollectionSubsystem::tryGetWatchedPanelTimes( uint64& outDrawNanos, uint64& outGatherNanos, uint64& outSkippedGatherCount ) const
     {
         const string watchedID = gv_editorWatchPanel.get();
         for ( const EditorPanelEntry& entry : _panels )

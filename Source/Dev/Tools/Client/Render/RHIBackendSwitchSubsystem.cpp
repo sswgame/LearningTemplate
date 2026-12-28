@@ -89,7 +89,7 @@ namespace sw
             {
                 RHIBackendSwitchSubsystem* pSwitcher = engine::findSubsystem<RHIBackendSwitchSubsystem>();
                 RHIBackend                 committed{};
-                if ( pSwitcher == nullptr || pSwitcher->findCommittedBackend( committed ) == false )
+                if ( pSwitcher == nullptr || pSwitcher->tryGetCommittedBackend( committed ) == false )
                 {
                     runner.recordFailure( step, "backend switching is not available in this process (no RHI)" );
                     return true;
@@ -107,7 +107,7 @@ namespace sw
                 }
                 else if ( requested == kStartBackend )
                 {
-                    if ( pSwitcher->findStartBackend( backend ) == false )
+                    if ( pSwitcher->tryGetStartBackend( backend ) == false )
                     {
                         runner.recordFailure( step, "backend=\"start\" needs the start backend, which the scenario preparation did not record" );
                         return true;
@@ -158,7 +158,7 @@ namespace sw
             {
                 const RHIBackendSwitchSubsystem* pSwitcher = engine::findSubsystem<RHIBackendSwitchSubsystem>();
                 RHIBackend                       backend{};
-                if ( pSwitcher == nullptr || pSwitcher->findCommittedBackend( backend ) == false )
+                if ( pSwitcher == nullptr || pSwitcher->tryGetCommittedBackend( backend ) == false )
                     return false;
                 outValue.setEnum( backend );
                 return true;
@@ -230,7 +230,7 @@ namespace sw
         return _rhiSubsystem.findRHI();
     }
 
-    bool RHIBackendSwitchSubsystem::findCommittedBackend( RHIBackend& outBackend ) const
+    bool RHIBackendSwitchSubsystem::tryGetCommittedBackend( RHIBackend& outBackend ) const
     {
         const RHI* pRHI = findRHI();
         if ( pRHI == nullptr )
@@ -242,14 +242,14 @@ namespace sw
     bool RHIBackendSwitchSubsystem::recordStartBackend()
     {
         RHIBackend committed{};
-        if ( findCommittedBackend( committed ) == false )
+        if ( tryGetCommittedBackend( committed ) == false )
             return false;
         _startBackend          = committed;
         _bStartBackendRecorded = SW_TRUE;
         return true;
     }
 
-    bool RHIBackendSwitchSubsystem::findStartBackend( RHIBackend& outBackend ) const
+    bool RHIBackendSwitchSubsystem::tryGetStartBackend( RHIBackend& outBackend ) const
     {
         if ( _bStartBackendRecorded == SW_FALSE )
             return false;

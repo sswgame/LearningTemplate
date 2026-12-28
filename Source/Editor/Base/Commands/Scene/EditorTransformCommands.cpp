@@ -247,14 +247,14 @@ namespace sw::editor
             if ( pSc == nullptr )
                 continue;
 
-            // 월드로 읽고 월드로 쓴다. 크기는 오브젝트의 월드 상자 하나로 측정한다(`GameObject::getWorldBox`). 종류마다 따로 계산하면("메시면 월드
+            // 월드로 읽고 월드로 쓴다. 크기는 오브젝트의 월드 상자 하나로 측정한다(`GameObject::tryGetWorldBox`). 종류마다 따로 계산하면("메시면 월드
             // 스케일 × 단위 상자") 단위 상자가 아닌 메시(구, 캡슐, 평면)와 키운 콜라이더가 떠 있거나 파묻힌다.
             transaction.modify( pGo, "Snap to Ground", [pGo, pSc]
             {
                 float3  position     = pSc->getWorldPosition();
                 float32 bottomOffset = 0.0f;
                 AABB    box{};
-                if ( pGo->getWorldBox( box ) )
+                if ( pGo->tryGetWorldBox( box ) )
                     bottomOffset = position._y - box._min._y;
                 position._y = bottomOffset;
                 pSc->setWorldPosition( position );

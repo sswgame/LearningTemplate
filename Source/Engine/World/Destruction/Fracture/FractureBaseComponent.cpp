@@ -303,7 +303,7 @@ namespace sw
             {
                 Vector   position{};
                 Rotation rotation{};
-                if ( _scene.getBodyTransform( body, position, rotation ) == false )
+                if ( _scene.tryGetBodyTransform( body, position, rotation ) == false )
                     return false;
                 outPosition = TAxes::fromVector( position, _depth );
                 outRotation = TAxes::fromRotation( rotation );
@@ -1439,9 +1439,9 @@ namespace sw
         _networkSync.recordStateHash( _state.getEventCount(), _state.computeStateHash() );
     }
 
-    bool FractureBaseComponent::findRecentStateHash( uint32 eventCount, uint64& outHash ) const
+    bool FractureBaseComponent::tryGetRecentStateHash( uint32 eventCount, uint64& outHash ) const
     {
-        return _networkSync.findStateHash( eventCount, outHash );
+        return _networkSync.tryGetStateHash( eventCount, outHash );
     }
 
     bool FractureBaseComponent::hasPendingDamage() const

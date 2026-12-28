@@ -198,8 +198,8 @@ namespace sw
          * @brief 밑 이름이 @p baseName 인 살아 있는 오브젝트(`Tree` · `Tree_2` …, 대소문자 무시)를 @p outGameObjects 에 채웁니다(먼저 비운다, 순서는 약속하지 않는다).
          * @details 저장소의 밑 이름 색인을 찾는 좁은 질의라 열쇠(`SceneIterationKey`) 없이 부른다 — 비용은 그 이름의 오브젝트 수다. 상수성은 `findGameObjectByName` 과 같다.
          */
-        void findGameObjectsByBaseName( string_view baseName, vector<GameObject*>& outGameObjects );
-        void findGameObjectsByBaseName( string_view baseName, vector<const GameObject*>& outGameObjects ) const;
+        void collectGameObjectsByBaseName( string_view baseName, vector<GameObject*>& outGameObjects );
+        void collectGameObjectsByBaseName( string_view baseName, vector<const GameObject*>& outGameObjects ) const;
         /** @brief @p name 의 밑 이름입니다(`Tree_3` → `Tree`, `Tree_03` · `Tree_` 는 그대로). 오브젝트 저장소가 번호를 붙이는 규칙과 같다. */
         static string_view computeBaseName( string_view name );
 
@@ -210,7 +210,7 @@ namespace sw
         /**
          * @brief 살아 있는 오브젝트를 outList 에 채웁니다(부르는 쪽 버퍼 재사용).
          * @details 받은 목록은 잠금 밖에서 돌므로 순회 중에 만들고 지워도 된다. 순회만 하는 곳은 복사하지 않는 forEachGameObject 를 씁니다.
-         * @note 씬 전체 순회는 열쇠(`SceneIterationKey`)를 받는다 — 컴포넌트 틱은 열쇠가 없다(찾기는 `getComponentRegistry`, 이름은 `findGameObjectsByBaseName`).
+         * @note 씬 전체 순회는 열쇠(`SceneIterationKey`)를 받는다 — 컴포넌트 틱은 열쇠가 없다(찾기는 `getComponentRegistry`, 이름은 `collectGameObjectsByBaseName`).
          */
         void getAllGameObjects( const SceneIterationKey& key, vector<GameObject*>& outGameObjects ) const;
 

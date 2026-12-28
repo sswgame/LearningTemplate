@@ -48,7 +48,7 @@ namespace
         void               pollInbound( NetInbound& outInbound ) override { _inner.pollInbound( outInbound ); }
         bool               isServer() const override { return _inner.isServer(); }
         NetConnectionState getConnectionState( int32 connectionID ) const override { return _inner.getConnectionState( connectionID ); }
-        bool               getConnectionStats( int32 connectionID, NetConnectionStats& outStats ) const override { return _inner.getConnectionStats( connectionID, outStats ); }
+        bool               tryGetConnectionStats( int32 connectionID, NetConnectionStats& outStats ) const override { return _inner.tryGetConnectionStats( connectionID, outStats ); }
         NetAddress         getConnectionAddress( int32 connectionID ) const override { return _inner.getConnectionAddress( connectionID ); }
         uint64             getConnectionPrincipal( int32 connectionID ) const override
         {

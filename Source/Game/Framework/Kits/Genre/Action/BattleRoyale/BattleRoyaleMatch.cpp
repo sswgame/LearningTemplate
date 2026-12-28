@@ -477,7 +477,7 @@ namespace sw
             return;
         uint32 playerCount = static_cast<uint32>( _players.size() );
         // 사람마다 팀(4) + 부활 수(4) + 진행(4) + 위치(8) + 정수 4개(16) 바이트 이상
-        io.count( BattleRoyaleMatchInternal::kMinPlayerStateBytes, playerCount );
+        io.serializeCount( BattleRoyaleMatchInternal::kMinPlayerStateBytes, playerCount );
         if ( io.validate( playerCount == static_cast<uint32>( _matchState.getParticipantCount() ) ) == false )
             return;
         if ( io.isReading() )

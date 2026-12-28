@@ -205,7 +205,7 @@ namespace sw
          * @brief 이름 @p pName[0, @p count) 가운데 대소문자만 다른 두 이름을 찾아 @p outFirst · @p outSecond 에 넣습니다. 있으면 true 이고, 배열 차례를 바꿉니다.
          * @details 두 이름은 `isSameNameText` 로 같은 칸이라, 한 원소 · 객체 안에 함께 있으면 어느 쪽을 읽을지 갈린다. 철자까지 같은 이름은 겹쳐도 된다(XML 의 되풀이 원소).
          */
-        static bool findCaseVariantPair( string_view* pName, size_t count, string_view& outFirst, string_view& outSecond );
+        static bool tryGetCaseVariantPair( string_view* pName, size_t count, string_view& outFirst, string_view& outSecond );
 
         /** @brief 대소문자를 무시한 사전순으로 앞인지 확인합니다(FName 의 `LexicalLess`). 정렬 결과를 사람이 보거나 파일에 쓸 때 씁니다. */
         bool lexicalLess( const hashed_string& other ) const noexcept

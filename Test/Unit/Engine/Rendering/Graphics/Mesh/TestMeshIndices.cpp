@@ -71,7 +71,7 @@ SW_TEST_CASE( MeshIndicesTest, LODIndicesFollowTheVertexStream )
 
 /**
  * @brief [MeshIndicesTest] 단계의 구간 범위는 `MeshLOD::findSectionRange` 로 읽는다. 있는 구간은 인덱스 흐름 기준 범위이고, 단계에 없는 구간 번호는 nullptr 이다
- * @details 변이: 범위 검사 없이 `_sectionRanges[구간]` 을 읽으면(렌더 수집 워커의 `MeshComponent::findDrawSection`) 구간 수와 어긋난 단계에서 범위 밖을 읽는다.
+ * @details 변이: 범위 검사 없이 `_sectionRanges[구간]` 을 읽으면(렌더 수집 워커의 `MeshComponent::tryGetDrawSection`) 구간 수와 어긋난 단계에서 범위 밖을 읽는다.
  */
 SW_TEST_CASE( MeshIndicesTest, LODSectionRangeLookupIsBounded )
 {

@@ -32,7 +32,7 @@ namespace sw
     {
         Lit           ENUMERATOR( Text = "SW_LIGHT_TYPE_LIT_MASK" ),            ///< PBR 조명 고리(lighting.hlsli SurfaceBRDF::shadeLights — 포워드 · 디퍼드 · 셰이딩 모델)가 셰이딩한다
         Punctual      ENUMERATOR( Text = "SW_LIGHT_TYPE_PUNCTUAL_MASK" ),       ///< 한 방향 · 감쇠 하나로 줄여 받는다(LightData::computeIncidence — 툰 toon.hlsl · 머리카락 hair_shading.hlsli · PBR 의 점 빛)
-        ProbeBake     ENUMERATOR( Text = "SW_LIGHT_TYPE_PROBE_BAKE_MASK" ),     ///< 에디터 라이트 프로브 베이크가 직접광으로 넣는다(LightProbeBakeInput::computeLightIncidence)
+        ProbeBake     ENUMERATOR( Text = "SW_LIGHT_TYPE_PROBE_BAKE_MASK" ),     ///< 에디터 라이트 프로브 베이크가 직접광으로 넣는다(LightProbeBakeInput::tryComputeLightIncidence)
         RealtimeProbe ENUMERATOR( Text = "SW_LIGHT_TYPE_REALTIME_PROBE_MASK" ), ///< 실시간 프로브 갱신이 광선이 닿은 면의 직접광으로 넣는다(RealtimeProbeUpdater · probe_update.hlsl)
         VolumetricFog ENUMERATOR( Text = "SW_LIGHT_TYPE_VOLUMETRIC_FOG_MASK" ), ///< 볼륨 안개가 빛 목록에서 산란을 받는다(volumetric_fog.hlsl). 방향광은 해 칸(g_FogParams)으로 따로 받아 여기 없다
         LocalShadow   ENUMERATOR( Text = "SW_LIGHT_TYPE_LOCAL_SHADOW_MASK" ),   ///< 점광 · 스폿 그림자 아틀라스의 칸을 받을 수 있다(FrameShadowData::populateLocalShadows). 방향광은 캐스케이드로 따로다

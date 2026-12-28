@@ -55,7 +55,7 @@ namespace sw
         };
     } // namespace
 
-    bool AudioDownmix::makeForSpeakers( const uint32* pSpeakerBit, uint32 channelCount, AudioDownmix& outDownmix )
+    bool AudioDownmix::tryMakeForSpeakers( const uint32* pSpeakerBit, uint32 channelCount, AudioDownmix& outDownmix )
     {
         if ( AudioDownmixInternal::validateChannelCount( channelCount ) == false || pSpeakerBit == nullptr )
             return false;
@@ -80,7 +80,7 @@ namespace sw
         return true;
     }
 
-    bool AudioDownmix::makeForWaveMask( uint32 channelCount, uint32 channelMask, AudioDownmix& outDownmix )
+    bool AudioDownmix::tryMakeForWaveMask( uint32 channelCount, uint32 channelMask, AudioDownmix& outDownmix )
     {
         if ( AudioDownmixInternal::validateChannelCount( channelCount ) == false )
             return false;
@@ -101,10 +101,10 @@ namespace sw
             SW_LOG_ERROR_ID( "Audio.DownmixMaskShort", "Channel mask 0x%# places only %# of %# channels", Fmt( channelMask, Format().hex() ), assigned, channelCount );
             return false;
         }
-        return makeForSpeakers( speakerBits, channelCount, outDownmix );
+        return tryMakeForSpeakers( speakerBits, channelCount, outDownmix );
     }
 
-    bool AudioDownmix::getVorbisSpeakers( uint32 channelCount, uint32 ( &outSpeakerBits )[kMaxSourceChannelCount] )
+    bool AudioDownmix::tryGetVorbisSpeakers( uint32 channelCount, uint32 ( &outSpeakerBits )[kMaxSourceChannelCount] )
     {
         constexpr uint32 kFL  = AudioChannelLayoutInfo::kSpeakerFrontLeft;
         constexpr uint32 kFR  = AudioChannelLayoutInfo::kSpeakerFrontRight;

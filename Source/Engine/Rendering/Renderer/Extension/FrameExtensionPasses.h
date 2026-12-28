@@ -104,7 +104,7 @@ namespace sw
     private:
         /**
          * @struct PassDeclarationCheck
-         * @brief 패스 선언 하나의 검사 결과입니다. 선언 · 파이프라인 첨부 · 임시 텍스처 요청이 그대로면 다음 프레임에 다시 쓴다(`findPassCheck`).
+         * @brief 패스 선언 하나의 검사 결과입니다. 선언 · 파이프라인 첨부 · 임시 텍스처 요청이 그대로면 다음 프레임에 다시 쓴다(`updatePassCheck`).
          * @details 받아들인 패스는 모듈 구간이 끝나면 비우므로(`releaseFrame`) 통째로 다시 쓰지 않고, 실행 콜백에 기대지 않는 검사(포맷 찾기 · 이름 intern · 선언 해시)만 남긴다.
          */
         struct PassDeclarationCheck
@@ -130,11 +130,11 @@ namespace sw
         /** @brief 검사가 읽는 파이프라인 첨부 · 확장 셰이더 목록 · 임시 텍스처 요청이 지난번과 다르면 지난 검사 결과를 버립니다. */
         void refreshPassChecks();
         /** @brief 선언 차례 @p entryIndex 의 검사 결과입니다. 같은 자리의 지난 결과와 선언이 같으면 그것, 아니면 새로 검사해 그 자리에 둡니다. */
-        const PassDeclarationCheck& findPassCheck( size_t entryIndex, const ExtensionPassParams& params );
+        const PassDeclarationCheck& updatePassCheck( size_t entryIndex, const ExtensionPassParams& params );
         /** @brief 선언 하나를 검사합니다(이름 · 중복 · 실행 콜백은 부르는 쪽이 본다). */
         [[nodiscard]] PassDeclarationCheck validatePassDeclaration( const ExtensionPassParams& params ) const;
         /** @brief 첨부 이름의 포맷 — 파이프라인 XML 의 첨부, 아니면 이번 프레임의 임시 텍스처 요청입니다. 없으면 false 입니다. */
-        [[nodiscard]] bool findAttachmentFormat( const hashed_string& name, RHIFormat& outFormat ) const;
+        [[nodiscard]] bool tryGetAttachmentFormat( const hashed_string& name, RHIFormat& outFormat ) const;
         /** @brief 요소가 쓰는 메시를 찾거나 읽기를 맡기고 GPU 에 올립니다. 기록 전에만 부릅니다. 아직 읽는 중이면 nullptr(그 요소는 이번 프레임 건너뛴다), 얻지 못하면 nullptr 입니다(이름마다 한 번 오류를 남겼다). */
         Mesh* resolveMesh( const hashed_string& meshID );
 
@@ -150,7 +150,7 @@ namespace sw
         vector<AcceptedPass>          _scratchAcceptedList;
         vector<RHIPipelineStateDesc>  _scratchProgramDescs;
         vector<IExtensionSceneProxy*> _scratchProxies;
-        /// @brief 선언 차례마다의 검사 결과입니다(`findPassCheck`). 프레임을 넘어 남는다.
+        /// @brief 선언 차례마다의 검사 결과입니다(`updatePassCheck`). 프레임을 넘어 남는다.
         vector<PassDeclarationCheck> _passChecks;
         /// @brief `_passChecks` 를 낸 파이프라인 첨부 · 확장 셰이더 목록 · 임시 텍스처 요청입니다(바뀌면 결과를 버린다).
         vector<RenderPassAttachment>        _checkedAttachments;

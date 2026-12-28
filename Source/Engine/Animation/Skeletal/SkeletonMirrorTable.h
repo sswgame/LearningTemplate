@@ -88,7 +88,7 @@ namespace sw
     /**
      * @class SkeletonMirrorBoneMap
      * @brief 스켈레톤 하나와 그 미러 표로 만든 본마다 짝 본 번호(`SkeletonMirrorTable::tryMakeBoneMap`)를 들고, 표가 다시 읽히거나 스켈레톤이 바뀌면 다시 만듭니다.
-     * @details 스켈레톤 곁 파일을 고르는 쪽(`SkeletalMeshComponent` — 본 LOD 와 같은 규칙)이 하나 들고, 포즈 노드 평가가 `find` 로 받는다(`AnimationPoseParams::_pMirroredBone`).
+     * @details 스켈레톤 곁 파일을 고르는 쪽(`SkeletalMeshComponent` — 본 LOD 와 같은 규칙)이 하나 들고, 포즈 노드 평가가 `getOrCreateBoneMap` 으로 받는다(`AnimationPoseParams::_pMirroredBone`).
      *          짝 표가 틀리면 같은 내용으로 다시 만들지 않는다 — 오류는 표가 바뀔 때마다 한 번이다.
      */
     class SW_API SkeletonMirrorBoneMap
@@ -96,12 +96,12 @@ namespace sw
     public:
         SkeletonMirrorBoneMap();
 
-        /** @brief 쓰는 표를 바꿉니다(nullptr 이면 표 없음). 다음 `find` 가 다시 만듭니다. */
+        /** @brief 쓰는 표를 바꿉니다(nullptr 이면 표 없음). 다음 `getOrCreateBoneMap` 이 다시 만듭니다. */
         void setTable( shared_ptr<const SkeletonMirrorTable> table );
         /** @brief 쓰는 표입니다(없으면 nullptr). */
         const SkeletonMirrorTable* findTable() const { return _table.get(); }
         /** @brief @p skeleton 의 짝 번호 표입니다. 표가 없거나 스켈레톤과 맞지 않으면(오류는 만들 때 한 번) nullptr 입니다. */
-        const vector<uint32>* find( const Skeleton& skeleton, string_view sourceLabel );
+        const vector<uint32>* getOrCreateBoneMap( const Skeleton& skeleton, string_view sourceLabel );
 
     private:
         SharedAssetRef<SkeletonMirrorTable> _table;

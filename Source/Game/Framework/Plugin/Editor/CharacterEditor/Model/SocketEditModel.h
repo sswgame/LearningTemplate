@@ -110,7 +110,7 @@ namespace sw::editor
         [[nodiscard]] expected<void> setRotationDegrees( const hashed_string& name, const float3& degrees );
         [[nodiscard]] expected<void> setScale( const hashed_string& name, const float3& scale );
         /**
-         * @brief 뷰포트 기즈모가 놓은 유닛 공간 자리 @p unitTransform 을 부모(@p parentUnitTransform, `SocketSet::computeParentTransform`) 기준 로컬로 되돌려 위치 · 회전 · 크기를 한 번에 씁니다.
+         * @brief 뷰포트 기즈모가 놓은 유닛 공간 자리 @p unitTransform 을 부모(@p parentUnitTransform, `SocketSet::tryComputeParentTransform`) 기준 로컬로 되돌려 위치 · 회전 · 크기를 한 번에 씁니다.
          * @details 세 칸을 한 편집으로 쓴다(칸마다 따로 쓰면 끌지 않는 호출에서 세 단계가 된다). 크기가 그대로면 크기 칸을 적지 않는다(적은 칸만 저장한다).
          *          프리뷰 오브젝트가 아니라 소켓 데이터를 고치므로 저장 · 다시 읽기 뒤에도 같은 자리다.
          */

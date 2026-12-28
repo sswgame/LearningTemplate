@@ -147,7 +147,7 @@ namespace sw
         if ( NetAddress::splitHostPort( address, parts ) == false || parts._host.empty() )
             return unexpected( Error{ ErrorType::InvalidArgument, "cache endpoint needs host:port" } );
         outEndpoint._host = string( parts._host ); // TLS 서버 이름으로 쓰인다
-        if ( PlatformSocketUtil::resolveAddress( address, kDefaultRESPPort, outEndpoint._address ) == false )
+        if ( PlatformSocketUtil::tryResolveAddress( address, kDefaultRESPPort, outEndpoint._address ) == false )
             return unexpected( Error{ ErrorType::InvalidArgument, "the cache endpoint is not a host:port that resolves to an IP address", address } );
         const string_view arguments = query == string_view::npos ? string_view{} : endpoint.substr( query + 1 );
         expected<void>    result;

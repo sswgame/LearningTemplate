@@ -127,8 +127,8 @@ namespace sw
          * @param inoutLoadTags 푼 조건과 남긴 조건이 묻는 로드 축 태그를 더합니다(겹치지 않게).
          * @return 조건 원소가 틀렸으면(식 · 모르는 축 · 자식 원소 · 루트 빼기) 오류를 남기고 false 입니다.
          */
-        [[nodiscard]] static bool resolveConditions( string_view text, string_view id, AssetTagTiming resolvedTiming, const AssetTagSet& tags, string& outText, bool& bOutChanged,
-                                                     vector<string>& inoutLoadTags );
+        [[nodiscard]] static bool tryResolveConditions( string_view text, string_view id, AssetTagTiming resolvedTiming, const AssetTagSet& tags, string& outText, bool& bOutChanged,
+                                                        vector<string>& inoutLoadTags );
 
         /**
          * @brief 층 글 @p layerText(조건을 푼 것)를 에셋 @p assetID 의 합친 글 @p inoutText 위에 얹습니다. 층은 루트 `_base` 에 그 에셋(id 나 GUID 참조)을 적어야 합니다.
@@ -162,7 +162,7 @@ namespace sw
          * @return 다르면 그 까닭입니다(로그는 부르는 쪽이 남깁니다).
          */
         [[nodiscard]] static expected<void> validateDeltaReadsBack( const string& deltaText, string_view fullText, string_view baseID, const AssetRereadFunction& reread );
-        /** @brief 차이를 만들어(`DataInheritance::makeDelta`) 다시 읽어 봅니다(`validateDeltaReadsBack`). 편집 창처럼 까닭을 화면에 적는 쪽이 부릅니다. */
+        /** @brief 차이를 만들어(`DataInheritance::tryMakeDelta`) 다시 읽어 봅니다(`validateDeltaReadsBack`). 편집 창처럼 까닭을 화면에 적는 쪽이 부릅니다. */
         [[nodiscard]] static expected<void> makeCheckedDelta( string_view fullText, string_view parentFullText, const DataInheritanceSchema& schema, string_view baseID, const AssetRereadFunction& reread, string& outDeltaText );
         /**
          * @brief `_base` 문서 저장의 한 벌입니다. 부모와의 차이를 만들고, 다시 읽어 대조하고, 씁니다. 실패는 오류 로그(`AssetSave.DeltaNotSaved` · `AssetSave.WriteFailed`)를 남기고 false 입니다.

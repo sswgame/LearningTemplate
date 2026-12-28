@@ -221,8 +221,8 @@ SW_TEST_CASE( ReflectVisitTest, LeafHoldingSettlesOnTypeCycles )
     auto remap = []( const int32& value, const sw::PropertyInfo& )
     { return value; };
     sw::ReflectLeafRemapVisitor<int32, decltype( filter ), decltype( remap )> remapVisitor( registry, sw::hashed_string( "int32" ), filter, remap );
-    SW_EXPECT_TRUE( remapVisitor.hasLeaf( *pA ) );
-    SW_EXPECT_TRUE( remapVisitor.hasLeaf( *pB ) );
+    SW_EXPECT_TRUE( remapVisitor.needsVisit( *pA ) );
+    SW_EXPECT_TRUE( remapVisitor.needsVisit( *pB ) );
 }
 
 SW_TEST_FILE_END()

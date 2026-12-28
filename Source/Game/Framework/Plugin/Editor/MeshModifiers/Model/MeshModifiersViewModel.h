@@ -69,7 +69,7 @@ namespace sw::editor
         // 3) 추가 메뉴 · 워프 내보내기
         // ------------------------------------------------------------------------------
         /** @brief 모디파이어 종류 @p registration 의 설명입니다. 마우스가 새 항목에 올 때 한 번만 인스턴스를 만들어 묻는다. */
-        const string& findDescription( const MeshModifierRegistration& registration );
+        const string& getOrCreateDescription( const MeshModifierRegistration& registration );
 
         /** @brief 입력칸이 바로 고치는 워프 정의 파일 경로(`.mfwarp`)입니다. */
         string& getMutableWarpExportPath() { return _warpExportPath; }

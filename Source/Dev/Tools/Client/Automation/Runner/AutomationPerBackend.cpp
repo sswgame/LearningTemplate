@@ -215,7 +215,7 @@ namespace sw
             static void observeProgress( Child& inoutChild )
             {
                 FileStat logStat{};
-                if ( FileUtil::getFileStat( inoutChild._logPath, logStat ) == false || logStat._sizeBytes == inoutChild._observedLogBytes )
+                if ( FileUtil::tryGetFileStat( inoutChild._logPath, logStat ) == false || logStat._sizeBytes == inoutChild._observedLogBytes )
                     return;
                 inoutChild._observedLogBytes = logStat._sizeBytes;
                 inoutChild._stallDeadline    = Deadline::after( ClockReference::realTime(), AutomationTimeLimits::kProcessStall );

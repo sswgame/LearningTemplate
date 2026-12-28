@@ -281,7 +281,7 @@ namespace sw
             float3   _localBoundsCenter{};       ///< 메시 공간 구 중심(메시 상자 중심). 트랜스폼만 바뀐 프레임에는 이 점으로 월드 중심을 다시 만든다.
             /**
              * @brief 그리는 메시 구간(`MeshSection`)의 첫 인덱스와 인덱스 수입니다. 수가 0 이면 메시 전체입니다. 배치 키입니다 — 같은 메시의 다른 구간은
-             *        머티리얼이 같아도 다른 배치(다른 인덱스 범위)다(`MeshComponent::findDrawSection`).
+             *        머티리얼이 같아도 다른 배치(다른 인덱스 범위)다(`MeshComponent::tryGetDrawSection`).
              */
             uint32                       _sectionFirstIndex{ 0 };
             uint32                       _sectionIndexCount{ 0 };

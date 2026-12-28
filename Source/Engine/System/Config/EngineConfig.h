@@ -92,7 +92,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY()
-        map<string, TextureFormatTargetSettings> _targetMap{}; ///< 키는 대상 이름. 실행은 빌드 플랫폼의 대상을 고르고(`findPlatformTarget`), 쿠킹은 모든 대상의 묶음을 굽는다(`resolveCookFamilies`)
+        map<string, TextureFormatTargetSettings> _targetMap{}; ///< 키는 대상 이름. 실행은 빌드 플랫폼의 대상을 고르고(`findPlatformTarget`), 쿠킹은 모든 대상의 묶음을 굽는다(`tryResolveCookFamilies`)
         PROPERTY()
         map<string, TextureFormatFamilySettings> _familyMap{}; ///< 키는 묶음 이름(대상의 `_families` 가 가리킨다)
     };
@@ -748,7 +748,7 @@ namespace sw
         }
 
         /**
-         * @brief 이 층이 기능 @p feature 를 일부러 끄면(스케일러빌리티) true 입니다. 쿠킹 대조(`IShaderCookProvider::findMissingRenderFeatures`)와 런타임 패스 고르기(`RenderFrameSettings::capture`)가 이 함수 하나를 본다.
+         * @brief 이 층이 기능 @p feature 를 일부러 끄면(스케일러빌리티) true 입니다. 쿠킹 대조(`IShaderCookProvider::tryGetMissingRenderFeatures`)와 런타임 패스 고르기(`RenderFrameSettings::capture`)가 이 함수 하나를 본다.
          * @details 볼륨 구름은 `SkyCloudSettings::_bVolumetric`, 볼륨 안개는 `VolumetricFogSettings::_bVolumetric`, 피사계 심도 · 모션 블러는 `_bDepthOfField` · `_bMotionBlur` 가 끈다.
          *          끄는 칸이 없는 기능(DBuffer 데칼 · 깊이 프리패스 · 화면 효과)은 false 다.
          */

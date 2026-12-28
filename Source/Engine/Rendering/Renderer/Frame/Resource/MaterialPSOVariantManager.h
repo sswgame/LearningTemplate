@@ -58,8 +58,8 @@ namespace sw
         /** @brief 이번 프레임의 (배치 변형 조건, 패스 PSO, 보기 모드) → PSO 표를 짓습니다. */
         void populateBatchPSOTable( uint32 viewModeMask );
         /** @brief 패스 PSO · 반투명 여부 · 보기 모드의 배치 PSO 줄을 찾습니다. */
-        [[nodiscard]] bool findBatchPSORow( RHIPipelineStateHandle passPSO, bool bTransparentBatch, RenderViewMode viewMode, const GPUMeshBatchPSO*& pOutPSO,
-                                            span<const uint32>& outVariants ) const;
+        [[nodiscard]] bool tryGetBatchPSORow( RHIPipelineStateHandle passPSO, bool bTransparentBatch, RenderViewMode viewMode, const GPUMeshBatchPSO*& pOutPSO,
+                                              span<const uint32>& outVariants ) const;
 
     private:
         /** @brief 이번 프레임 배치가 쓰는 PSO 변형 하나의 조건(퍼뮤테이션, 컬 반전)입니다. 퍼뮤테이션이 없으면 kInvalidShaderPermutation 입니다. */

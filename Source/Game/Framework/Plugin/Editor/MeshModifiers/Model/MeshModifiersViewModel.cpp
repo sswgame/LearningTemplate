@@ -92,7 +92,7 @@ namespace sw::editor
         return _curveModifierID.isValid() && _curveModifierID == modifier.getInstanceID() && _curveParamIndex == paramIndex && _curveItemIndex == itemIndex;
     }
 
-    const string& MeshModifiersViewModel::findDescription( const MeshModifierRegistration& registration )
+    const string& MeshModifiersViewModel::getOrCreateDescription( const MeshModifierRegistration& registration )
     {
         if ( string_view( _descriptionID ) != string_view( registration._pID ) )
         {

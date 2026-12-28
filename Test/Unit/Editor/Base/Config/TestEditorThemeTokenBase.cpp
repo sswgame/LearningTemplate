@@ -63,7 +63,7 @@ SW_TEST_CASE( EditorThemeTokenBaseTest, ChildOverridesOnlyWrittenKeys )
     const expected<EditorThemeConfig> parentConfig = EditorThemeTokens::loadThemeFile( test::makeScratchPath( "parentset.tokens.json" ) );
     SW_REQUIRE_TRUE( parentConfig.has_value() );
     string mismatchKey;
-    SW_EXPECT_FALSE( EditorThemeTokens::findKeyMismatch( *parentConfig, config, mismatchKey ) );
+    SW_EXPECT_FALSE( EditorThemeTokens::tryGetKeyMismatch( *parentConfig, config, mismatchKey ) );
 }
 
 /** @brief [EditorThemeTokenBaseTest] 없는 부모와 순환은 읽기 실패다(설정 층의 `_base` 규칙). 자식 칸만으로 읽지 않는다 */

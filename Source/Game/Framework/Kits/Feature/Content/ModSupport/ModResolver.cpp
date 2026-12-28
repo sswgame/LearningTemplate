@@ -81,7 +81,7 @@ namespace sw
         };
     } // namespace
 
-    bool ModResolver::resolveOrder( const vector<ModManifest>& manifests, const ModSupportSettings& settings, vector<size_t>& outOrders )
+    bool ModResolver::tryResolveOrder( const vector<ModManifest>& manifests, const ModSupportSettings& settings, vector<size_t>& outOrders )
     {
         using Internal = ModResolverInternal;
         outOrders.clear();

@@ -128,7 +128,7 @@ namespace sw
                 { return PEM_write_bio_PrivateKey( pBio, pKey, nullptr, nullptr, 0, nullptr, nullptr ); }, outPEM );
             }
 
-            static bool computeSHA256Hex( X509* pCertificate, string& outHex )
+            static bool tryComputeSHA256Hex( X509* pCertificate, string& outHex )
             {
                 uint8  digests[EVP_MAX_MD_SIZE];
                 uint32 digestSize = 0;
@@ -635,7 +635,7 @@ namespace sw
                 if ( pPeer == nullptr )
                     return false;
                 string     hex;
-                const bool bComputed = OpenSSLNetSecurityProviderInternal::computeSHA256Hex( pPeer, hex );
+                const bool bComputed = OpenSSLNetSecurityProviderInternal::tryComputeSHA256Hex( pPeer, hex );
                 X509_free( pPeer );
                 return bComputed && hex == _pinnedSHA256Hex;
             }
@@ -907,7 +907,7 @@ namespace sw
         using Internal = OpenSSLNetSecurityProviderInternal;
         Internal::CertificateList certificates;
         Internal::readCertificates( certificatePEM, certificates );
-        return certificates._certificates.empty() == false && Internal::computeSHA256Hex( certificates._certificates[0], outHex );
+        return certificates._certificates.empty() == false && Internal::tryComputeSHA256Hex( certificates._certificates[0], outHex );
     }
 
     bool OpenSSLNetSecurityProvider::tryComputeSHA256( const uint8* pData, int32 dataSize, uint8* pOutDigest )

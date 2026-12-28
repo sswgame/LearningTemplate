@@ -755,7 +755,7 @@ namespace sw
         uint32                schemaVersion = values.getSchemaVersion().value_or( 0 ); // 값이 있으면 늘 찍혀 있다(`InventorySlot::setCustomization`) — 빈 집합의 판은 뜻이 없다
         io.value( schemaVersion );
         uint32 valueCount = static_cast<uint32>( values.getValues().size() );
-        io.count( InventoryInternal::kValueStateMinBytes, valueCount );
+        io.serializeCount( InventoryInternal::kValueStateMinBytes, valueCount );
         for ( uint32 valueIndex = 0; valueIndex < valueCount && io.isOk(); ++valueIndex )
         {
             CustomizationValue value = io.isWriting() ? values.getValues()[valueIndex] : CustomizationValue{};

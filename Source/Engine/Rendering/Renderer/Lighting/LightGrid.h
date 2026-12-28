@@ -43,13 +43,13 @@ namespace sw
          * @brief 이 뷰-투영의 깊이 조각 상수를 구합니다. CPU 생산자(`populate`)와 GPU 생산자의 뷰 정보가 같은 값을 씁니다.
          * @return 원근 투영의 가까운 면 · 먼 면을 구하지 못하면(무한 · 뒤집힌 깊이) 거짓입니다. 그 뷰는 그리드를 만들지 않습니다.
          */
-        [[nodiscard]] static bool computeSlicing( const float4x4& viewProj, LightGridSlicing& outSlicing );
+        [[nodiscard]] static bool tryComputeSlicing( const float4x4& viewProj, LightGridSlicing& outSlicing );
 
         /**
          * @brief 이 뷰와 라이트 목록으로 그리드를 다시 채웁니다.
          * @param viewProj   셰이더의 `g_ViewProj` 와 같은 행렬이어야 합니다(클러스터를 같은 식으로 구합니다).
          * @param lightCount 셰이더의 `g_SwLightCount` 와 같은 수입니다. 그리드의 라이트 번호는 이 수보다 작습니다.
-         * @return `computeSlicing` 이 실패하면 거짓이고 그리드는 비어 있습니다. 부르는 쪽이 오류를 남기고 그 뷰는 그리드 없이 그립니다.
+         * @return `tryComputeSlicing` 이 실패하면 거짓이고 그리드는 비어 있습니다. 부르는 쪽이 오류를 남기고 그 뷰는 그리드 없이 그립니다.
          */
         [[nodiscard]] bool populate( const float4x4& viewProj, const GPULight* pLight, uint32 lightCount );
 
@@ -80,8 +80,8 @@ namespace sw
 
         /** @brief 깊이 값(원근은 클립 w, 직교는 NDC z)을 조각 위치(실수)로 바꿉니다. 셰이더와 같은 글(light_grid_common.hlsli `LightGrid::computeSlicePosition`)을 부른다. */
         float32 computeSlicePosition( float32 depth ) const;
-        /** @brief 점광 · 스폿의 경계 구가 덮는 클러스터 범위를 구합니다. 화면 밖이거나 깊이 범위 밖이면 거짓입니다. 컴퓨트 light_grid.hlsl `computeLightRange` 와 같은 식입니다. */
-        bool computeLightRange( const float4x4& viewProj, const GPULight& light, ClusterRange& outRange ) const;
+        /** @brief 점광 · 스폿의 경계 구가 덮는 클러스터 범위를 구합니다. 화면 밖이거나 깊이 범위 밖이면 거짓입니다. 컴퓨트 light_grid.hlsl `tryComputeLightRange` 와 같은 식입니다. */
+        bool tryComputeLightRange( const float4x4& viewProj, const GPULight& light, ClusterRange& outRange ) const;
 
     private:
         vector<uint32>       _words;

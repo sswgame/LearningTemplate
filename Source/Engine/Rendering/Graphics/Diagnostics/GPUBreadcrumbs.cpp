@@ -35,7 +35,7 @@ namespace sw
         return _count;
     }
 
-    bool GPUBreadcrumbLogSubsystem::resolve( uint32 id, utf8* pOutName, uint32 capacity )
+    bool GPUBreadcrumbLogSubsystem::tryResolve( uint32 id, utf8* pOutName, uint32 capacity )
     {
         ScopedLock<mutex> lock{ _mutex };
         if ( id == 0 || id > _count )
@@ -118,7 +118,7 @@ namespace sw
         CrashHandler* const pCrashHandler = engine::findSubsystem<CrashHandler>();
         utf8                names[constant::buffer::kMax64];
         const auto          resolveName = [pLog, &names]( uint32 id )
-        { return pLog != nullptr && pLog->resolve( id, names, sizeof( names ) ); };
+        { return pLog != nullptr && pLog->tryResolve( id, names, sizeof( names ) ); };
 
         // GPU 가 닿은 표지 - 끝난 패스와 돌던 패스로 갈라 이름으로 푼다. 쓰지 못한 백엔드는 없다.
         const Report report   = parse( pGPUID, gpuCount );

@@ -20,7 +20,7 @@ namespace sw
     namespace
     {
         /** @brief 살아 있는 일정 시스템에서 NPC id @p npcID 를 찾아 지금 보기까지 채웁니다. 없으면 이유를 적고 false 입니다. */
-        [[nodiscard]] bool findNPC( string_view npcID, const ScheduleSimulation*& pOutSystem, NPCScheduleView& outView, AutomationWatchValue& outValue )
+        [[nodiscard]] bool tryGetNPC( string_view npcID, const ScheduleSimulation*& pOutSystem, NPCScheduleView& outView, AutomationWatchValue& outValue )
         {
             vector<const ScheduleSimulation*> systems;
             ScheduleSimulation::collectLiveSystems( systems );
@@ -51,7 +51,7 @@ namespace sw
         {
             const ScheduleSimulation* pSystem = nullptr;
             NPCScheduleView           view;
-            if ( findNPC( query._target, pSystem, view, outValue ) == false )
+            if ( tryGetNPC( query._target, pSystem, view, outValue ) == false )
                 return false;
             outValue.setText( view._activity.empty() ? string_view{ "none" } : string_view{ view._activity.c_str() } );
             return true;
@@ -62,7 +62,7 @@ namespace sw
         {
             const ScheduleSimulation* pSystem = nullptr;
             NPCScheduleView           view;
-            if ( findNPC( query._target, pSystem, view, outValue ) == false )
+            if ( tryGetNPC( query._target, pSystem, view, outValue ) == false )
                 return false;
             outValue.setEnum( view._phase );
             return true;
@@ -73,7 +73,7 @@ namespace sw
         {
             const ScheduleSimulation* pSystem = nullptr;
             NPCScheduleView           view;
-            if ( findNPC( query._target, pSystem, view, outValue ) == false )
+            if ( tryGetNPC( query._target, pSystem, view, outValue ) == false )
                 return false;
             const SchedulePlaceDef* pPlace = pSystem->getCatalog() != nullptr ? pSystem->getCatalog()->findPlace( hashed_string( query._key ) ) : nullptr;
             if ( pPlace == nullptr )
@@ -92,7 +92,7 @@ namespace sw
         {
             const ScheduleSimulation* pSystem = nullptr;
             NPCScheduleView           view;
-            if ( findNPC( query._target, pSystem, view, outValue ) == false )
+            if ( tryGetNPC( query._target, pSystem, view, outValue ) == false )
                 return false;
             outValue.setNumber( float3::getHorizontalDistance( view._location._position, view._target._position ) );
             return true;

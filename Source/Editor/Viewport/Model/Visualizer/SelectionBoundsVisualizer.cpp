@@ -59,7 +59,7 @@ namespace sw::editor
                 const GameObject*        pHovered = pManager != nullptr ? pManager->findGameObjectByID( hoveredID ) : nullptr;
                 AABB                     box{};
                 const bool               bNoHoverBox = pHovered == nullptr || selection.hasObject( pHovered );
-                if ( bNoHoverBox || pHovered->getWorldBox( box ) == false )
+                if ( bNoHoverBox || pHovered->tryGetWorldBox( box ) == false )
                     return;
                 EditorVisualizerLine hovered{};
                 hovered._thickness = 1.0f;
@@ -94,7 +94,7 @@ namespace sw::editor
         {
             const GameObject* pObject = EditorSelectionSubsystem::resolveIn( pManager, handles[_cursor] );
             AABB              box{};
-            const bool        bNoObjectBox = pObject == nullptr || pObject->isRenderHidden() || pObject->getWorldBox( box ) == false;
+            const bool        bNoObjectBox = pObject == nullptr || pObject->isRenderHidden() || pObject->tryGetWorldBox( box ) == false;
             if ( bNoObjectBox )
                 continue;
             if ( _pendingList.size() < EditorVisualizerDrawList::kMaxDrawnSelectionCount )
@@ -127,7 +127,7 @@ namespace sw::editor
         {
             const GameObject* pObject = EditorSelectionSubsystem::resolveIn( pManager, _drawnList[index] );
             if ( pObject != nullptr )
-                (void)pObject->getWorldBox( _drawnBoxes[index] ); // 상자를 잃으면 앞 값을 두고 다음 바퀴가 목록에서 뺀다
+                (void)pObject->tryGetWorldBox( _drawnBoxes[index] ); // 상자를 잃으면 앞 값을 두고 다음 바퀴가 목록에서 뺀다
         }
     }
 

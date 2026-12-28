@@ -35,7 +35,7 @@ namespace sw
         TaskSubsystem&     taskManager = scope.emplaceSubsystem<TaskSubsystem>();
         const CommandLine& commandLine = scope.get<CommandLine>();
         uint32             workerCount = 0;
-        if ( commandLine.getArgument( CommandLineArgument::WORKERS, workerCount ) )
+        if ( commandLine.tryGetArgument( CommandLineArgument::WORKERS, workerCount ) )
             taskManager.setSubsystemWorkerCount( workerCount );
     } );
 

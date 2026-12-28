@@ -98,7 +98,7 @@ namespace sw
         _mirroredBones.clear();
     }
 
-    const vector<uint32>* SkeletonMirrorBoneMap::find( const Skeleton& skeleton, string_view sourceLabel )
+    const vector<uint32>* SkeletonMirrorBoneMap::getOrCreateBoneMap( const Skeleton& skeleton, string_view sourceLabel )
     {
         if ( _table == nullptr )
             return nullptr;

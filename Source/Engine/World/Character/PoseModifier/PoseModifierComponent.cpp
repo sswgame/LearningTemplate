@@ -40,7 +40,7 @@ namespace sw
                 if ( pDef == nullptr )
                     return nullptr;
                 outLocal = pDef->makeLocalTransform();
-                (void)table.computeLocalTransform( outSocketID, outLocal ); // 켜진 소켓이라 실패하지 않는다. 실패해도 보정 없는 로컬이 남는다
+                (void)table.tryComputeLocalTransform( outSocketID, outLocal ); // 켜진 소켓이라 실패하지 않는다. 실패해도 보정 없는 로컬이 남는다
                 return pDef;
             }
 
@@ -491,7 +491,7 @@ namespace sw
         return false;
     }
 
-    bool PoseModifierComponent::resolveSocketTarget( const RigTargetDef& def, string_view label, SocketTargetResolution& outResolved ) const
+    bool PoseModifierComponent::tryResolveSocketTarget( const RigTargetDef& def, string_view label, SocketTargetResolution& outResolved ) const
     {
         SkeletalMeshComponent*      pTargetUnit = nullptr;
         shared_ptr<const SocketSet> sockets;
@@ -603,7 +603,7 @@ namespace sw
 
             // 다른 유닛의 본이나 소켓이다. 유닛 이름이 없으면 해석된 소켓 테이블의 다른 유닛 소켓이다.
             SocketTargetResolution resolved;
-            if ( resolveSocketTarget( def, label, resolved ) == false )
+            if ( tryResolveSocketTarget( def, label, resolved ) == false )
                 continue;
             if ( resolved._pRigidObject != nullptr || resolved._pRigidFrame != nullptr )
             {

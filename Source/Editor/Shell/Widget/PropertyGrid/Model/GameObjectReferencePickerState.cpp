@@ -63,7 +63,7 @@ namespace sw::editor
             static const GameObjectReference* findRowReference( const PropertyGridViewModel& model, uint32 rowID, const PropertyInfo*& pOutProp )
             {
                 MutableObjectAddress instance{ nullptr };
-                if ( model.findRowValue( rowID, instance, pOutProp ) == false )
+                if ( model.tryGetRowValue( rowID, instance, pOutProp ) == false )
                     return nullptr;
                 return pOutProp->getValuePointer<GameObjectReference>( instance.get() );
             }
@@ -174,13 +174,13 @@ namespace sw::editor
         return GameObjectReferencePickerStateInternal::findObjectScene( objectID ) != nullptr;
     }
 
-    bool GameObjectReferencePickerState::makeObjectValueText( const PropertyGridViewModel& model, uint32 rowID, uint64 objectID, string& outValueText )
+    bool GameObjectReferencePickerState::tryMakeObjectValueText( const PropertyGridViewModel& model, uint32 rowID, uint64 objectID, string& outValueText )
     {
         using Internal             = GameObjectReferencePickerStateInternal;
         const PropertyInfo* pProp  = nullptr;
         Scene*              pScene = Internal::findObjectScene( objectID ); // 참조를 만들면 파일 id 를 새로 줄 수 있다
         GameObjectReference candidate{};
-        const bool          bReferenceMade = pScene != nullptr && Internal::findRowReference( model, rowID, pProp ) != nullptr && GameObjectReference::makeReference( *pScene, objectID, candidate );
+        const bool          bReferenceMade = pScene != nullptr && Internal::findRowReference( model, rowID, pProp ) != nullptr && GameObjectReference::tryMakeReference( *pScene, objectID, candidate );
         if ( bReferenceMade == false )
             return false;
         outValueText = Internal::formatValue( candidate, *pProp );

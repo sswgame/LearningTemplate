@@ -167,7 +167,7 @@ namespace sw
             }
             string      deltaText;
             XMLDocument deltaDoc;
-            if ( DataInheritance::makeDelta( Internal::makeEventDocument( event, false ), Internal::makeEventDocument( parent, false ), schema, parentName, deltaText ) == false || deltaDoc.parse( deltaText, parentName ) == false )
+            if ( DataInheritance::tryMakeDelta( Internal::makeEventDocument( event, false ), Internal::makeEventDocument( parent, false ), schema, parentName, deltaText ) == false || deltaDoc.parse( deltaText, parentName ) == false )
                 return false;
             const XMLNode deltaRoot = deltaDoc.getRoot();
             const XMLNode outEvent  = outList.appendChild( event.getName() );

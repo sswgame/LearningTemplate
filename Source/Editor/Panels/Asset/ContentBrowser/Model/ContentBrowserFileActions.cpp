@@ -137,7 +137,7 @@ namespace sw::editor
         if ( renamingAbs.empty() )
             return false;
         AbsolutePath destinationAbs;
-        if ( makeRenameDestination( renamingAbs, newName, destinationAbs ) == false )
+        if ( tryMakeRenameDestination( renamingAbs, newName, destinationAbs ) == false )
             return false;
         uint32 fixedFileCount{ 0 };
         if ( EditorAssetFileCommands::moveAsset( renamingAbs, destinationAbs, inoutIndex, fixedFileCount ) == false )
@@ -146,7 +146,7 @@ namespace sw::editor
         return true;
     }
 
-    bool ContentBrowserFileActions::makeRenameDestination( const AbsolutePath& sourceAbs, string_view newName, AbsolutePath& outDestinationAbs )
+    bool ContentBrowserFileActions::tryMakeRenameDestination( const AbsolutePath& sourceAbs, string_view newName, AbsolutePath& outDestinationAbs )
     {
         if ( newName.empty() )
             return false;

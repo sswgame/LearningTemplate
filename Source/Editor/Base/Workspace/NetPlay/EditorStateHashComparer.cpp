@@ -202,7 +202,7 @@ namespace sw::editor
             return false;
         }
         vector<string> names;
-        static_cast<void>( GameObjectHash::findDifferingObjects( leftList, rightList, names ) );
+        static_cast<void>( GameObjectHash::tryGetDifferingObjects( leftList, rightList, names ) );
         _differingObjects  = std::move( names );
         _objectTick        = leftTick;
         _bObjectComparison = SW_TRUE;
@@ -256,7 +256,7 @@ namespace sw::editor
         }
         EditorStateHashComparison comparison;
         comparison._commonTickCount = countCommonTicks( leftList, rightList );
-        comparison._bDiverged       = StateHashHistorySubsystem::findFirstDivergence( leftList, rightList, comparison._firstDivergentTick );
+        comparison._bDiverged       = StateHashHistorySubsystem::tryGetFirstDivergence( leftList, rightList, comparison._firstDivergentTick );
         _comparison                 = comparison;
         _bComparisonCurrent         = SW_TRUE;
         return true;

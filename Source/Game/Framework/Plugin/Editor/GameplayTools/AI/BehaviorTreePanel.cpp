@@ -335,7 +335,7 @@ namespace sw::editor
 
         handleCanvasInteractions();
 
-        if ( _nodeGraph.findSelectedNode( _selectedID ) == false )
+        if ( _nodeGraph.tryGetSelectedNode( _selectedID ) == false )
             _selectedID = BehaviorTreeEditModel::kNoNode;
 
         _nodeGraph.finishCanvas( _model.getNodeCount() );

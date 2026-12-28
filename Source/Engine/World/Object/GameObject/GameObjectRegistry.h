@@ -230,7 +230,7 @@ namespace sw
          *          @p TObject 는 `GameObject` 와 `const GameObject` 둘이다(GameObjectRegistry.cpp 에서 명시 인스턴스화).
          */
         template <typename TObject>
-        void findGameObjectsByBaseName( const hashed_string& baseName, vector<TObject*>& outGameObjects ) const;
+        void collectGameObjectsByBaseName( const hashed_string& baseName, vector<TObject*>& outGameObjects ) const;
         /** @brief @p name 의 밑 이름입니다. 끝이 `_` + 0 으로 시작하지 않는 숫자면 그것을 뗀다(`Tree_3` → `Tree`, `Tree_03` · `Tree_` 는 그대로). */
         static string_view computeBaseName( string_view name );
         /** @brief 병합된 오브젝트가 하나라도 있으면 true 입니다. 틱이 컴포넌트 단계를 건너뛸지 판단할 때 씁니다(게임 스레드). */
@@ -423,6 +423,6 @@ namespace sw
     };
 
     // 정의 · 명시적 인스턴스는 GameObjectRegistry.cpp 다 — 부르는 TU 는 GameObjectManager.cpp
-    extern template void GameObjectRegistry::findGameObjectsByBaseName<GameObject>( const hashed_string&, vector<GameObject*>& ) const;
-    extern template void GameObjectRegistry::findGameObjectsByBaseName<const GameObject>( const hashed_string&, vector<const GameObject*>& ) const;
+    extern template void GameObjectRegistry::collectGameObjectsByBaseName<GameObject>( const hashed_string&, vector<GameObject*>& ) const;
+    extern template void GameObjectRegistry::collectGameObjectsByBaseName<const GameObject>( const hashed_string&, vector<const GameObject*>& ) const;
 } // namespace sw

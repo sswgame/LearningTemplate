@@ -51,7 +51,7 @@ namespace sw
          */
         void setVisualizedAttachment( string_view attachment );
         /** @brief 바꾼 원본 이름을 @p outAttachment 에 씁니다(렌더 스레드, 프레임마다). 바꾸지 않았으면 false 이고 잠금을 잡지 않는다. */
-        [[nodiscard]] bool findVisualizedAttachment( string& outAttachment ) const;
+        [[nodiscard]] bool tryGetVisualizedAttachment( string& outAttachment ) const;
 
     private:
         mutable mutex                  _mutex;

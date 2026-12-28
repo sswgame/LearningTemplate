@@ -71,7 +71,7 @@ namespace sw::editor
                 {
                     for ( const SkeletonSocket& socket : pUnit->getSkeleton().getSockets() )
                     {
-                        if ( pUnit->findSkeletonSocketTransform( socket._name, unitTransform ) )
+                        if ( pUnit->tryGetSkeletonSocketTransform( socket._name, unitTransform ) )
                             addSocket( unitTransform * frameWorld, socket._name, bNamed, outDrawList );
                     }
                 }

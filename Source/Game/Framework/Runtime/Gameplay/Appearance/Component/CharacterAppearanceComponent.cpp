@@ -1792,7 +1792,7 @@ namespace sw
             if ( bRigUnit == false || ContainerUtil::contains( boundSet, part._owner ) )
                 continue; // 한 칸에 소켓 에셋을 가진 부품이 둘이면 소켓 테이블처럼 첫 부품이 그 칸의 이름을 갖는다
             GameObject*                       pObject = manager.resolveGameObject( spawned._object );
-            const shared_ptr<const SocketSet> sockets = _socketCache.findSharedSocketSet( part._socketSet );
+            const shared_ptr<const SocketSet> sockets = _socketCache.loadSharedSocketSet( part._socketSet );
             if ( pObject == nullptr || sockets == nullptr )
                 continue; // 소켓 에셋을 읽지 못한 것은 소켓 테이블을 다시 만들 때 이미 알렸다
             pModifier->linkRigidUnit( part._owner, pObject, sockets );

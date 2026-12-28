@@ -106,7 +106,7 @@ namespace sw
         LogMetadata metadata;
         metadata._sequence  = s_logSequenceIDs.allocate();
         metadata._time      = WallClock::nowUnixMilliseconds();
-        metadata._bHasClock = Logger::getClockNumber( metadata._clock, metadata._clockNumber );
+        metadata._bHasClock = Logger::tryGetClockNumber( metadata._clock, metadata._clockNumber );
         metadata._context   = t_logContext;
         metadata._threadID  = t_logThreadID;
         return metadata;

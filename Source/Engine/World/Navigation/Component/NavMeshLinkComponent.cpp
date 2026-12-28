@@ -77,7 +77,7 @@ namespace sw
             navigation.invalidateArea( _reportedBounds, true );
         float3 start{};
         float3 end{};
-        if ( computeWorldEndpoints( start, end ) == false )
+        if ( tryComputeWorldEndpoints( start, end ) == false )
             return;
         NavOffMeshLink link;
         link._start     = start;
@@ -87,7 +87,7 @@ namespace sw
         navigation.invalidateArea( _reportedBounds, true );
     }
 
-    bool NavMeshLinkComponent::computeWorldEndpoints( float3& outStart, float3& outEnd ) const
+    bool NavMeshLinkComponent::tryComputeWorldEndpoints( float3& outStart, float3& outEnd ) const
     {
         const SceneComponent* pScene = findOwnerScene();
         if ( pScene == nullptr )
@@ -116,7 +116,7 @@ namespace sw
     {
         float3 start{};
         float3 end{};
-        if ( computeWorldEndpoints( start, end ) == false )
+        if ( tryComputeWorldEndpoints( start, end ) == false )
             return 0;
         return computeLinkID( toAbsolute( start ), toAbsolute( end ), _linkType );
     }
@@ -127,10 +127,10 @@ namespace sw
         return pManager != nullptr ? pManager->getWorldOrigin().toAbsolute( local ) : local;
     }
 
-    bool NavMeshLinkComponent::makeLink( const NavMeshSettings& settings, uint8 fallbackArea, NavOffMeshLink& outLink ) const
+    bool NavMeshLinkComponent::tryMakeLink( const NavMeshSettings& settings, uint8 fallbackArea, NavOffMeshLink& outLink ) const
     {
         outLink = NavOffMeshLink{};
-        if ( computeWorldEndpoints( outLink._start, outLink._end ) == false )
+        if ( tryComputeWorldEndpoints( outLink._start, outLink._end ) == false )
             return false;
         outLink._radius         = _width;
         outLink._userID         = computeCurrentLinkID();

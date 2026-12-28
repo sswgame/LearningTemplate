@@ -537,7 +537,7 @@ namespace sw::editor
                 XMoveWindow( _pDisplay, window, static_cast<int32>( position.x ), static_cast<int32>( position.y ) );
         }
 
-        ImVec2 getWindowPosition( ImGuiViewport* pViewport )
+        ImVec2 getWindowPosition( ImGuiViewport* pViewport ) const
         {
             const Window window = findViewportWindow( pViewport );
             if ( window == 0 )
@@ -557,7 +557,7 @@ namespace sw::editor
                 XResizeWindow( _pDisplay, window, static_cast<uint32>( size.x > 1 ? size.x : 1 ), static_cast<uint32>( size.y > 1 ? size.y : 1 ) );
         }
 
-        ImVec2 getWindowSize( ImGuiViewport* pViewport )
+        ImVec2 getWindowSize( ImGuiViewport* pViewport ) const
         {
             const Window window = findViewportWindow( pViewport );
             if ( window == 0 )
@@ -586,7 +586,7 @@ namespace sw::editor
                 XSetInputFocus( _pDisplay, window, RevertToParent, CurrentTime );
         }
 
-        bool getWindowFocus( ImGuiViewport* pViewport )
+        bool getWindowFocus( ImGuiViewport* pViewport ) const
         {
             const Window window = findViewportWindow( pViewport );
             if ( window == 0 )

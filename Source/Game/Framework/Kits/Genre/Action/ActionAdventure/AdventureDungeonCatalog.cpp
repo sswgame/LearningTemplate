@@ -381,7 +381,7 @@ namespace sw
     {
         uint32 dungeonCount = static_cast<uint32>( _runtimes.size() );
         // 던전마다 id(4) + 진행(11) + 회로(스텝 번호 · 누적 시간 · 노드 수 4 바이트씩) 바이트 이상
-        io.count( AdventureDungeonCatalogInternal::kMinDungeonStateBytes, dungeonCount );
+        io.serializeCount( AdventureDungeonCatalogInternal::kMinDungeonStateBytes, dungeonCount );
         if ( io.isOk() == false )
             return;
         if ( io.isReading() )

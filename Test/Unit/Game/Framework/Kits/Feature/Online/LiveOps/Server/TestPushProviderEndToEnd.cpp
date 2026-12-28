@@ -448,7 +448,7 @@ SW_TEST_CASE_F( PushEndToEndTest, ProvidersReachTheirEndpoints )
     JSONDocument document;
     SW_REQUIRE_TRUE( document.tryParse( _fcm._sendBodies[0] ) );
     string fcmDeviceToken;
-    SW_EXPECT_TRUE( document.getRoot().findPathText( "message.token", fcmDeviceToken ) );
+    SW_EXPECT_TRUE( document.getRoot().tryGetPathText( "message.token", fcmDeviceToken ) );
     SW_EXPECT_EQUAL( string( kFCMToken ), fcmDeviceToken );
 
     SW_REQUIRE_EQUAL( size_t( 1 ), _apns._requests.size() );

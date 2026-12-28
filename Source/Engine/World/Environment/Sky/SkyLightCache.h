@@ -69,7 +69,7 @@ namespace sw
          * @brief HDRI 하늘의 원본을 돌려줍니다. 경로가 바뀐 때만 읽는다(동기, 밉 0 하나, 한 변 128 이면 약 200 KB). HDRI 모드가 아니거나 못 읽었으면 nullptr 이다(오류는 한 번 남긴다).
          * @details 반사 프로브 데이터(`ReflectionProbeComponent`)도 경로가 정해질 때 동기로 읽는다 — 같은 크기의 일이다.
          */
-        const OctahedralRadianceMap* findHdriRadiance( const SkyGradient& sky );
+        const OctahedralRadianceMap* loadHdriRadiance( const SkyGradient& sky );
         /** @brief 지난 캡처(`_source`)와 견주어 @p sky 의 하늘빛이 바뀌었으면 true 입니다 — 해 방향은 `SkyLightSettings::_captureSunAngle` 보다 벌어졌을 때만 바뀜으로 센다. */
         [[nodiscard]] bool hasRadianceChanged( const SkyGradient& sky, const SkyLightSettings& config ) const;
 

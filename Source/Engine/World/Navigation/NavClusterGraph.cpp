@@ -99,7 +99,7 @@ namespace sw
         return found;
     }
 
-    bool NavClusterGraph::findRoute( uint32 start, uint32 goal, vector<uint32>& outRoutes ) const
+    bool NavClusterGraph::tryGetRoute( uint32 start, uint32 goal, vector<uint32>& outRoutes ) const
     {
         using Internal = NavClusterGraphInternal;
         outRoutes.clear();

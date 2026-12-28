@@ -249,7 +249,7 @@ namespace sw
             const optional<uint32>& bodyIndex  = ragdoll._bodiesOfBone[boneIndex];
             float3                  position{};
             quaternion              rotation{};
-            if ( bodyIndex.has_value() && scene.getBodyTransform( ragdoll._bodies[*bodyIndex], position, rotation ) )
+            if ( bodyIndex.has_value() && scene.tryGetBodyTransform( ragdoll._bodies[*bodyIndex], position, rotation ) )
             {
                 float3     inputScale{};
                 quaternion inputRotation{};

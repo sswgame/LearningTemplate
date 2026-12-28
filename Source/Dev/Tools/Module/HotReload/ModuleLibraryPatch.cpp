@@ -95,7 +95,7 @@ namespace sw
             }
 
             /** @brief ELF64 LE 인지 보고, 동적 섹션과 문자열 표의 파일 위치를 찾습니다. */
-            [[nodiscard]] static bool findDynamic( const vector<uint8>& bytes, DynamicView& outView )
+            [[nodiscard]] static bool tryGetDynamic( const vector<uint8>& bytes, DynamicView& outView )
             {
                 if ( bytes.size() < kElfHeaderSize )
                     return false;
@@ -183,7 +183,7 @@ namespace sw
             };
 
             /** @brief PE32+ 인지 보고, 섹션 표와 두 import 디렉터리의 RVA 를 찾습니다. */
-            [[nodiscard]] static bool findPe( const vector<uint8>& bytes, PeView& outView )
+            [[nodiscard]] static bool tryGetPe( const vector<uint8>& bytes, PeView& outView )
             {
                 const bool bNotPeLibrary = bytes.size() < kDosNewHeaderOffset + 4 || bytes[0] != 'M' || bytes[1] != 'Z';
                 if ( bNotPeLibrary )
@@ -309,7 +309,7 @@ namespace sw
     bool ModuleLibraryPatch::readSoname( const vector<uint8>& bytes, string& outSoname )
     {
         ModuleLibraryPatchInternal::DynamicView view{};
-        if ( ModuleLibraryPatchInternal::findDynamic( bytes, view ) == false )
+        if ( ModuleLibraryPatchInternal::tryGetDynamic( bytes, view ) == false )
             return false;
 
         // 잘린 라이브러리는 거기서 끝난 것으로 본다(DT_NULL 과 같다). 첫 DT_SONAME 만 본다.
@@ -333,7 +333,7 @@ namespace sw
             return 0;
 
         ModuleLibraryPatchInternal::DynamicView view{};
-        if ( ModuleLibraryPatchInternal::findDynamic( inoutBytes, view ) == false )
+        if ( ModuleLibraryPatchInternal::tryGetDynamic( inoutBytes, view ) == false )
             return 0;
 
         // 잘린 라이브러리는 거기서 끝난 것으로 본다(DT_NULL 과 같다).
@@ -350,7 +350,7 @@ namespace sw
         return replacedCount;
     }
 
-    bool ModuleLibraryPatch::findEngineABIDigest( const vector<uint8>& bytes, string& outDigest )
+    bool ModuleLibraryPatch::tryGetEngineABIDigest( const vector<uint8>& bytes, string& outDigest )
     {
         const string_view view{ reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() };
         const string_view marker{ kEngineABIDigestMarker };
@@ -398,7 +398,7 @@ namespace sw
         outDLLNames.clear();
         ModuleLibraryPatchInternal::PeView view{};
         vector<uint64>                     offsets;
-        if ( ModuleLibraryPatchInternal::findPe( bytes, view ) == false || ModuleLibraryPatchInternal::collectImportNameOffsets( bytes, view, table, offsets ) == false )
+        if ( ModuleLibraryPatchInternal::tryGetPe( bytes, view ) == false || ModuleLibraryPatchInternal::collectImportNameOffsets( bytes, view, table, offsets ) == false )
             return false;
         for ( const uint64 offset : offsets )
         {
@@ -410,7 +410,7 @@ namespace sw
     bool ModuleLibraryPatch::hasImportFolder( const vector<uint8>& bytes, ImportTable table )
     {
         ModuleLibraryPatchInternal::PeView view{};
-        if ( ModuleLibraryPatchInternal::findPe( bytes, view ) == false )
+        if ( ModuleLibraryPatchInternal::tryGetPe( bytes, view ) == false )
             return false;
         return ( table == ImportTable::Delay ? view._delayImportRva : view._importRva ) != 0;
     }
@@ -421,7 +421,7 @@ namespace sw
             return 0;
         ModuleLibraryPatchInternal::PeView view{};
         vector<uint64>                     offsets;
-        if ( ModuleLibraryPatchInternal::findPe( inoutBytes, view ) == false ||
+        if ( ModuleLibraryPatchInternal::tryGetPe( inoutBytes, view ) == false ||
              ModuleLibraryPatchInternal::collectImportNameOffsets( inoutBytes, view, ImportTable::Load, offsets ) == false )
             return 0;
 

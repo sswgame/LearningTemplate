@@ -684,7 +684,7 @@ namespace sw
         /** @brief 링 슬롯 @p slot 의 텍스처 세트 원소 @p index 하나에 씁니다(산 번호 다시 쓰기 — 링이 그 슬롯에 들어온 직후에만, `flushBindlessRingSlot`). */
         void writeBindlessTextureSlotAt( uint32 slot, RHIDescriptorIndex index, VkImageView view, uint32 imageLayout );
         /** @brief 텍스처 @p texture 를 샘플할 뷰와 그 시점 레이아웃을 줍니다(깊이는 DEPTH 단일 aspect 뷰와 DEPTH_STENCIL_READ_ONLY). 없으면 false 입니다. */
-        [[nodiscard]] bool findBindlessSampleView( RHITextureHandle texture, VkImageView& outView, uint32& outLayout );
+        [[nodiscard]] bool tryGetBindlessSampleView( RHITextureHandle texture, VkImageView& outView, uint32& outLayout );
         /** @brief 링이 @p slot 에 들어온 직후(펜스 뒤, 기록 전) 그 슬롯 세트에 예약된 다시 쓰기를 씁니다(R-6). */
         void flushBindlessRingSlot( uint32 slot );
         /** @brief 이번 기록 슬롯의 텍스처 세트입니다. */
@@ -975,7 +975,7 @@ namespace sw
         [[nodiscard]] bool            destroyBufferNative( RHIBufferHandle buffer, RHIReleasedResource& outReleased ) override;
         [[nodiscard]] bool            readReadbackBufferNative( RHIBufferHandle readback, uint32 sizeBytes, void* pDestination ) override;
         RHITextureHandle              createTextureNative( const RHITextureDesc& desc ) override;
-        RHITextureAllocationInfo      getTextureAllocationInfoNative( const RHITextureDesc& desc ) override;
+        RHITextureAllocationInfo      getTextureAllocationInfoNative( const RHITextureDesc& desc ) const override;
         RHITransientHeapHandle        createTransientHeapNative( uint64 sizeBytes ) override;
         [[nodiscard]] bool            destroyTransientHeapNative( RHITransientHeapHandle heap ) override;
         void                          setTextureDebugNameNative( RHITextureHandle texture, const utf8* pName ) override;

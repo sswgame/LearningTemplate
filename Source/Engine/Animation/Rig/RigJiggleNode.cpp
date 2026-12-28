@@ -42,7 +42,7 @@ namespace sw
 
     bool RigJiggleNode::bind( const RigBindContext& context )
     {
-        return context.findBones( _boneNames, _bones, true );
+        return context.tryGetBones( _boneNames, _bones, true );
     }
 
     RigSpringSettings RigJiggleNode::makeSettings( const RigJiggleGroupParams& group, float32 motionScale )

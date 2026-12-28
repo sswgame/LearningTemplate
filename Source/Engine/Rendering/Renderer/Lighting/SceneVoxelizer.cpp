@@ -57,7 +57,7 @@ namespace sw
                 if ( pMaterial == nullptr || pMaterial->findProperty( colorName ) == nullptr )
                     return float3{};
                 const bool                  bOverridden = bHasParent && ( pInstance->isParameterOverridden( colorName ) || pInstance->isParameterOverridden( strengthName ) );
-                const MaterialRenderBinding binding     = bOverridden ? pInstance->getRenderBinding( MaterialRenderInputs::capture() ) : MaterialRenderBinding{};
+                const MaterialRenderBinding binding     = bOverridden ? pInstance->updateRenderBinding( MaterialRenderInputs::capture() ) : MaterialRenderBinding{};
                 const vector<uint8>&        bytes       = binding._data != nullptr ? binding._data->_bytes : pMaterial->getBuffer();
                 float32                     colors[3]{};
                 float32                     strength = 1.0f; // 없는 칸이면 1 그대로다
@@ -87,11 +87,11 @@ namespace sw
                 if ( pMesh == nullptr || isOccluder( *pMesh, pSceneDefault ) == false )
                     return source;
                 AABB worldBox{};
-                if ( pMesh->getWorldBox( worldBox ) == false || worldBox.intersects( gridBounds ) == false )
+                if ( pMesh->tryGetWorldBox( worldBox ) == false || worldBox.intersects( gridBounds ) == false )
                     return source;
                 uint32 first = 0;
                 uint32 count = 0;
-                if ( pMesh->findDrawSection( first, count ) == false )
+                if ( pMesh->tryGetDrawSection( first, count ) == false )
                     return source; // 구간 이름이 메시에 없다 — 그리지 않는 것은 가리지도 않는다
                 const uint32 meshIndexCount = pMesh->getRawMesh()->getIndexCount();
                 if ( count == 0 )
@@ -310,7 +310,7 @@ namespace sw
             for ( const SceneVoxelSource* pSource : { &before, &after } )
             {
                 SceneVoxelGrid::CellRange range{};
-                if ( pSource->hasMesh() == false || scene._grid.findCellRange( pSource->_box, range ) == false )
+                if ( pSource->hasMesh() == false || scene._grid.tryGetCellRange( pSource->_box, range ) == false )
                     continue;
                 outRanges.push_back( range );
                 cellCount += range.getCellCount();
@@ -328,7 +328,7 @@ namespace sw
         const auto appendRange = [&scene, &inoutRanges]( const SceneVoxelSource& source )
         {
             SceneVoxelGrid::CellRange range{};
-            if ( source.hasMesh() && scene._grid.findCellRange( source._box, range ) )
+            if ( source.hasMesh() && scene._grid.tryGetCellRange( source._box, range ) )
                 inoutRanges.push_back( range );
         };
         // 두 목록은 칸 번호 오름차순이다 — 나란히 훑어 같은 칸끼리 견준다.
@@ -370,7 +370,7 @@ namespace sw
     uint32 SceneVoxelizer::computeSliceCount( const SceneVoxelGrid& grid, const SceneVoxelGrid::CellRange& range, const AABB& box, uint32 triangleCount )
     {
         SceneVoxelGrid::CellRange boxRange{};
-        if ( triangleCount == 0 || grid.findCellRange( box, boxRange ) == false )
+        if ( triangleCount == 0 || grid.tryGetCellRange( box, boxRange ) == false )
             return 1;
         uint32 longest = 1;
         for ( uint32 axis = 0; axis < 3; ++axis )

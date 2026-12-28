@@ -919,10 +919,10 @@ namespace sw::editor
         return false;
     }
 
-    bool ModelImportMaterial::makeMaterialDeltaText( string_view fullText, string_view templateText, string_view templatePath, string_view fileStem, string& outText )
+    bool ModelImportMaterial::tryMakeMaterialDeltaText( string_view fullText, string_view templateText, string_view templatePath, string_view fileStem, string& outText )
     {
         string deltaText;
-        if ( DataInheritance::makeDelta( fullText, templateText, MaterialXML::makeInheritanceSchema(), templatePath, deltaText ) == false )
+        if ( DataInheritance::tryMakeDelta( fullText, templateText, MaterialXML::makeInheritanceSchema(), templatePath, deltaText ) == false )
             return false;
         XMLDocument document;
         if ( document.parse( deltaText ) == false )
@@ -954,7 +954,7 @@ namespace sw::editor
         string                    text;
         if ( pRemap != nullptr )
             text = makeRemapMaterialText( fileStem, pRemap->_material );
-        else if ( makeMaterialDeltaText( fullText, templateText, templatePath, fileStem, text ) == false )
+        else if ( tryMakeMaterialDeltaText( fullText, templateText, templatePath, fileStem, text ) == false )
             return false;
         return FileUtil::writeFile( makeSlotPath( sideFolder, fileStem ), text ).has_value();
     }

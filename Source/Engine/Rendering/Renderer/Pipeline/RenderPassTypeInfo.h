@@ -450,7 +450,7 @@ namespace sw
          */
         hashed_string getTargetSourceType() const { return _targetSourceType; }
         /**
-         * @brief 컴퓨트 셰이더의 매개변수 표(셰이더 형식의 칸들, `ComputeShaderParameters.h`)입니다. PSO 를 만들 때 리플렉션에 풀어 PSO 옆에 둔다(`ComputeShaderBindings::resolve`).
+         * @brief 컴퓨트 셰이더의 매개변수 표(셰이더 형식의 칸들, `ComputeShaderParameters.h`)입니다. PSO 를 만들 때 리플렉션에 풀어 PSO 옆에 둔다(`ComputeShaderBindings::tryResolve`).
          * @details 줄이 형식 이름(`_computeShader`)으로 적고 로드가 등록부(`ComputeShaderRegistration`)에서 푼다. 빈 표는 이름으로 거는 자원이 없는 셰이더(루트 상수 · bindless 만)다 —
          *          셰이더가 자원을 선언하면 PSO 생성이 오류로 멈춘다.
          */

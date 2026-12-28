@@ -132,33 +132,33 @@ namespace sw
         requestRebuild();
     }
 
-    bool ClothComponent::findBoneWorld( const hashed_string& boneName, float4x4& outBoneWorld ) const
+    bool ClothComponent::tryGetBoneWorld( const hashed_string& boneName, float4x4& outBoneWorld ) const
     {
         // 조상 스켈레탈 메시가 마지막으로 구한 모델 공간 본 행렬 × 그 컴포넌트의 월드 행렬(망토 오브젝트를 캐릭터의 자식으로 두면 목 · 등 본을 따른다).
         // 천을 그리는 메시는 이 오브젝트의 스켈레탈이 아닌 메시 컴포넌트다.
         const SkeletalMeshComponent* pSkeletal = findSkeletalMesh();
         float4x4                     boneModel;
-        if ( pSkeletal == nullptr || pSkeletal->findBoneModelTransform( boneName, boneModel ) == false )
+        if ( pSkeletal == nullptr || pSkeletal->tryGetBoneModelTransform( boneName, boneModel ) == false )
             return false;
         outBoneWorld = boneModel * pSkeletal->getWorldMatrix(); // 행-벡터 규격: 로컬 다음 부모
         return true;
     }
 
-    bool ClothComponent::findPinBoneWorlds( vector<float4x4>& outBoneWorlds ) const
+    bool ClothComponent::tryGetPinBoneWorlds( vector<float4x4>& outBoneWorlds ) const
     {
         outBoneWorlds.clear();
         outBoneWorlds.reserve( _pinBones.size() );
         for ( const hashed_string& boneName : _pinBones )
         {
             float4x4 boneWorld;
-            if ( findBoneWorld( boneName, boneWorld ) == false )
+            if ( tryGetBoneWorld( boneName, boneWorld ) == false )
                 return false;
             outBoneWorlds.push_back( boneWorld );
         }
         return true;
     }
 
-    bool ClothComponent::findPinPose( float3& outPosition, quaternion& outRotation ) const
+    bool ClothComponent::tryGetPinPose( float3& outPosition, quaternion& outRotation ) const
     {
         // 본이 없거나 둘 이상(스킨 — 몸은 오브젝트 자리에 서고 고정 정점을 뼈 가중으로 따른다)이면 오브젝트 자세다. 둘 이상이면 뼈가 모두 있어야 한다.
         if ( _pinBones.size() != 1 )
@@ -167,14 +167,14 @@ namespace sw
             float4x4 boneWorld;
             for ( const hashed_string& boneName : _pinBones )
             {
-                if ( findBoneWorld( boneName, boneWorld ) == false )
+                if ( tryGetBoneWorld( boneName, boneWorld ) == false )
                     return false;
             }
             float3 scale;
             return PhysicsComponent::readWorldPose( *this, outPosition, outRotation, scale );
         }
         float4x4 boneWorld;
-        if ( findBoneWorld( _pinBones[0], boneWorld ) == false )
+        if ( tryGetBoneWorld( _pinBones[0], boneWorld ) == false )
             return false;
         float3 scale;
         return boneWorld.decomposeLossy( scale, outRotation, outPosition );
@@ -262,7 +262,7 @@ namespace sw
 
         // 뼈 둘 이상 — 고정 정점을 질량 없는 고정 대신 뼈 가중 스킨 구속(최대 거리 0)으로 바꾼다. 바인드 자세는 지금 뼈 자세다(만드는 순간의 자세에 매달린다).
         vector<float4x4> boneWorlds;
-        if ( findPinBoneWorlds( boneWorlds ) == false )
+        if ( tryGetPinBoneWorlds( boneWorlds ) == false )
         {
             SW_LOG_ERROR_ID( "ClothComponent.ClothPinBonesNot", "Cloth pin bones are not all on the skeletal mesh - the cloth is not created" );
             return PhysicsSoftBodyDesc{}; // 빈 서술자는 `createSoftBody` 가 오류로 거절한다
@@ -311,7 +311,7 @@ namespace sw
             releasePhysics( physics );
         float3     position;
         quaternion rotation;
-        if ( findPinPose( position, rotation ) == false )
+        if ( tryGetPinPose( position, rotation ) == false )
         {
             // 정한 본이 없다 — 오브젝트 자세로 대신 걸면 엉뚱한 자리에서 흔들린다. 천을 내리고 한 번 알린다.
             if ( _bPinBoneErrorReported == SW_FALSE )
@@ -379,12 +379,12 @@ namespace sw
     void ClothComponent::applySkinningPose( ScenePhysicsSubsystem& physics, bool bHardSkinAll )
     {
         IPhysicsScene3D* const pScene = physics.getScene3D();
-        if ( pScene == nullptr || findPinBoneWorlds( _pinBoneWorlds ) == false )
+        if ( pScene == nullptr || tryGetPinBoneWorlds( _pinBoneWorlds ) == false )
             return; // `onPhysicsFrameBegin` 이 같은 프레임에 씬과 뼈를 이미 확인했다
         pScene->setSoftBodySkinningPose( _softBody, _pinBoneWorlds, bHardSkinAll );
     }
 
-    bool ClothComponent::makeRenderVertices( const vector<float3>& worldVertices, const float4x4& worldToLocal, vector<MeshVertex>& outVertices )
+    bool ClothComponent::tryMakeRenderVertices( const vector<float3>& worldVertices, const float4x4& worldToLocal, vector<MeshVertex>& outVertices )
     {
         outVertices.clear();
         const size_t vertexCount   = static_cast<size_t>( _columnCount ) * _rowCount;
@@ -498,7 +498,7 @@ namespace sw
         if ( bOwnMesh && isRenderPositionCurrent( worldToLocal ) )
             return; // 잠든 천 · LOD 로 내린 천의 쉬는 격자 — 같은 정점을 다시 올리지 않는다
         vector<MeshVertex> vertices;
-        if ( makeRenderVertices( _vertices, worldToLocal, vertices ) == false )
+        if ( tryMakeRenderVertices( _vertices, worldToLocal, vertices ) == false )
         {
             SW_LOG_ERROR_ID( "ClothComponent.ClothVerticesDoNot", "Cloth vertices (%#) do not match the %# x %# grid - the cloth mesh is not updated", static_cast<uint64>( _vertices.size() ), _columnCount, _rowCount );
             return;

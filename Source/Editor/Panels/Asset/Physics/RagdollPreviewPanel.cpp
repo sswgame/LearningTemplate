@@ -80,11 +80,11 @@ namespace sw::editor
         uint32 getShapeHandleCount() const { return static_cast<uint32>( _shapeHandles.size() ); }
 
         /** @brief 문서에서 읽은 물리 에셋의 바디 수입니다. 문서를 읽지 못했으면 false 입니다(감시 값 `Editor.RagdollPreviewDocumentBodies`). */
-        [[nodiscard]] bool findDocumentBodyCount( uint32& outCount ) const;
+        [[nodiscard]] bool tryGetDocumentBodyCount( uint32& outCount ) const;
         /** @brief 미리보기 몸의 래그돌이 만든 바디 수입니다. 몸이 없거나 래그돌이 아직 서지 않았으면 false 입니다(감시 값 `Editor.RagdollPreviewBuiltBodies`). */
-        [[nodiscard]] bool findBuiltBodyCount( uint32& outCount ) const;
+        [[nodiscard]] bool tryGetBuiltBodyCount( uint32& outCount ) const;
         /** @brief 미리보기 몸의 래그돌 상태(`RagdollState` 의 번호)입니다. 몸이 없으면 false 입니다(감시 값 `Editor.RagdollPreviewState`). */
-        [[nodiscard]] bool findRagdollState( RagdollState& outState ) const;
+        [[nodiscard]] bool tryGetRagdollState( RagdollState& outState ) const;
 
     protected:
         /** @brief 틱 + 물리 + 플레이, 고정 스텝은 촘촘히(관절 한계를 보려는 창이다). */
@@ -131,14 +131,14 @@ namespace sw::editor
     SW_EDITOR_PANEL( RagdollPreviewPanel, RagdollPreviewPanel::kPanelID, EditorPanelCategory::Tool, RagdollPreview );
     SW_AUTOMATION_PANEL_WATCH( editorRagdollPreviewDocumentBodies, "Editor.RagdollPreviewDocumentBodies",
                                "Bodies of the physics asset open in the Ragdoll Preview panel (fails while the panel is closed or the asset was not read)",
-                               RagdollPreviewPanel, &RagdollPreviewPanel::findDocumentBodyCount, Simulation );
+                               RagdollPreviewPanel, &RagdollPreviewPanel::tryGetDocumentBodyCount, Simulation );
     SW_AUTOMATION_PANEL_WATCH( editorRagdollPreviewBuiltBodies, "Editor.RagdollPreviewBuiltBodies",
                                "Bodies the preview body's ragdoll built (fails while the panel is closed, there is no body or the ragdoll is not up yet)",
-                               RagdollPreviewPanel, &RagdollPreviewPanel::findBuiltBodyCount, Simulation );
+                               RagdollPreviewPanel, &RagdollPreviewPanel::tryGetBuiltBodyCount, Simulation );
     SW_AUTOMATION_PANEL_WATCH( editorRagdollShapeHandleCount, "Editor.RagdollShapeHandleCount", "Shape size handles of the body picked in the Ragdoll Preview panel (fails while the panel is closed)",
                                RagdollPreviewPanel, &RagdollPreviewPanel::getShapeHandleCount, Simulation );
     SW_AUTOMATION_PANEL_WATCH( editorRagdollPreviewState, "Editor.RagdollPreviewState", "RagdollState name of the preview body (fails while there is no body)",
-                               RagdollPreviewPanel, &RagdollPreviewPanel::findRagdollState, Simulation );
+                               RagdollPreviewPanel, &RagdollPreviewPanel::tryGetRagdollState, Simulation );
     SW_AUTOMATION_PANEL_WATCH( editorRagdollPreviewSceneFrames, "Editor.RagdollPreviewSceneFrames", "Frames the Ragdoll Preview panel asked the renderer to draw its preview scene",
                                RagdollPreviewPanel, &EditorPreviewPanel::getPreviewSceneFrameCount, Render );
 
@@ -196,7 +196,7 @@ namespace sw::editor
         _model.gatherShapeHandles( getPreviewScene(), _shapeHandles );
         const bool bAvailable = _handleTracker.isDragging() || _shapeHandles.empty() == false;
         Ray        ray{};
-        const bool bRay = bAvailable && EditorViewportProjectionUtil::makeMouseRay( viewProjection.inverse(), imagePosition, imageSize, ray );
+        const bool bRay = bAvailable && EditorViewportProjectionUtil::tryMakeMouseRay( viewProjection.inverse(), imagePosition, imageSize, ray );
         _handleCommands.clear();
         const bool bWasDragging = _handleTracker.isDragging();
         (void)_handleTracker.step( bAvailable, ImGui::IsMouseDown( ImGuiMouseButton_Left ), bRay ? &ray : nullptr, _handleCommands ); // 이어지는지는 isDragging 이 답한다
@@ -417,7 +417,7 @@ namespace sw::editor
         pDrawList->PopClipRect();
     }
 
-    bool RagdollPreviewPanel::findDocumentBodyCount( uint32& outCount ) const
+    bool RagdollPreviewPanel::tryGetDocumentBodyCount( uint32& outCount ) const
     {
         if ( getLoadedAssetPath().empty() || isDocumentLoadFailed() )
             return false;
@@ -425,7 +425,7 @@ namespace sw::editor
         return true;
     }
 
-    bool RagdollPreviewPanel::findBuiltBodyCount( uint32& outCount ) const
+    bool RagdollPreviewPanel::tryGetBuiltBodyCount( uint32& outCount ) const
     {
         RagdollPreviewState state;
         _model.gatherRagdoll( getPreviewScene(), state );
@@ -435,7 +435,7 @@ namespace sw::editor
         return true;
     }
 
-    bool RagdollPreviewPanel::findRagdollState( RagdollState& outState ) const
+    bool RagdollPreviewPanel::tryGetRagdollState( RagdollState& outState ) const
     {
         RagdollPreviewState state;
         _model.gatherRagdoll( getPreviewScene(), state );

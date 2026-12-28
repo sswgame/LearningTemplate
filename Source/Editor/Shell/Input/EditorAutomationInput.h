@@ -104,7 +104,7 @@ namespace sw::editor
             recordRect( key.c_str(), min, max );
         }
         /** @brief 기록된 레이블을 찾습니다. 이번 프레임이나 지난 프레임에 기록된 것만 반환합니다. 없으면 false 입니다. */
-        [[nodiscard]] static bool find( string_view key, EditorAutomationTag& outMark );
+        [[nodiscard]] static bool tryGet( string_view key, EditorAutomationTag& outMark );
         /**
          * @brief 레이블 @p key 가 다음에 기록될 때 그린 창의 보이는 영역 밖이면 그 창을 스크롤해 보이게 합니다(한 번).
          * @details 입력 단계가 누르기 전에 부른다 — 언리얼 Automation Driver · Playwright 처럼 대상을 보이게 한 뒤 누른다. 배치가 바뀌어 버튼이 스크롤 아래로 밀려도 시나리오는 그대로다.
@@ -156,7 +156,7 @@ namespace sw::editor
          * @brief 키 이름을 ImGuiKey 값으로 찾습니다. `ImGui::GetKeyName` 의 문자열이며 "Enter", "Escape", "A", "F5" 가 있고, 수정자는 "Ctrl", "Shift", "Alt" 입니다.
          * @return 없는 이름이면 false 입니다.
          */
-        [[nodiscard]] static bool findKeyByName( string_view name, int32& outImguiKey );
+        [[nodiscard]] static bool tryGetKeyByName( string_view name, int32& outImguiKey );
         /**
          * @brief 레이블 위에 포인터를 두는 입구입니다 — 레이블의 @p anchor 위치(0..1, 가운데가 (0.5, 0.5))에 커서를 붙잡고(`releaseMouseHold` 까지 프레임마다 다시 넣는다)
          *        그 점에 누가 닿는지 판정합니다. 가려졌으면 @p outCoverName 에 덮은 창 이름을 넣습니다.

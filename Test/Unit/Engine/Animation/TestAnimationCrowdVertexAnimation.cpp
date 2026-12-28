@@ -60,7 +60,7 @@ namespace
 
         shared_ptr<Mesh> find( AnimationCrowd& crowd, SkinningMethod skinningMethod = SkinningMethod::Linear ) const
         {
-            return crowd.findVertexAnimationMesh( _mesh, _skeleton, _clip, false, skinningMethod, string_view{} );
+            return crowd.getOrCreateVertexAnimationMesh( _mesh, _skeleton, _clip, false, skinningMethod, string_view{} );
         }
     };
 } // namespace

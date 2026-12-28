@@ -820,7 +820,7 @@ namespace sw
         return createTextureResource( desc, pHeap->Get(), desc._placement._offsetBytes );
     }
 
-    RHITextureAllocationInfo D3D12RHIDevice::getTextureAllocationInfoNative( const RHITextureDesc& desc )
+    RHITextureAllocationInfo D3D12RHIDevice::getTextureAllocationInfoNative( const RHITextureDesc& desc ) const
     {
         const D3D12_RESOURCE_DESC            resourceDesc = D3D12RHIDeviceResourcesInternal::makeResourceDesc( desc );
         const D3D12_RESOURCE_ALLOCATION_INFO info         = _device->GetResourceAllocationInfo( 0, 1, &resourceDesc );

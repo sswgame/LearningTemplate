@@ -216,7 +216,7 @@ namespace sw::editor
             _nodeGraph.collectRemovals( removal );
 
             uint32     nodeID{ 0 };
-            const bool bSelected = _nodeGraph.findSelectedNode( nodeID ) && nodeID <= nodeCount;
+            const bool bSelected = _nodeGraph.tryGetSelectedNode( nodeID ) && nodeID <= nodeCount;
             if ( bSelected && nodeID != Internal::toNodeID( _selectedNode ) )
                 pressed = nodeID - 1;
             _nodeGraph.finishCanvas( nodeCount );

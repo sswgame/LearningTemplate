@@ -16,7 +16,7 @@ namespace sw
     /**
      * @struct SW_API AudioPCM
      * @brief 디코드한 소리 하나입니다. 샘플은 채널이 교차된(interleaved) 리틀 엔디언이고, 채널 순서는 WAV 순서(채널 마스크 비트 오름차순)입니다.
-     * @details 마스크가 0 인 3 채널 이상은 마스크 비트 순서로 아래부터 채운 배치로 읽습니다(`AudioDownmix::makeForWaveMask`).
+     * @details 마스크가 0 인 3 채널 이상은 마스크 비트 순서로 아래부터 채운 배치로 읽습니다(`AudioDownmix::tryMakeForWaveMask`).
      */
     struct SW_API AudioPCM
     {

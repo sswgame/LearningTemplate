@@ -223,7 +223,7 @@ namespace sw
             static uint64 prependTail( const AbsolutePath& path, uint64 maxBytes, string& outText )
             {
                 FileStat stat{};
-                if ( FileUtil::getFileStat( path, stat ) == false )
+                if ( FileUtil::tryGetFileStat( path, stat ) == false )
                     return 0;
                 const uint64  keepBytes = MathUtil::min( stat._sizeBytes, maxBytes );
                 vector<uint8> bytes;
@@ -371,7 +371,7 @@ namespace sw
         manifest._session   = string( sessionID );
         manifest._bundledBy = _currentSessionID;
         FileStat contextStat{};
-        if ( FileUtil::getFileStat( contextPath, contextStat, FileStatTarget::FileOrFolder ) )
+        if ( FileUtil::tryGetFileStat( contextPath, contextStat, FileStatTarget::FileOrFolder ) )
             manifest._crashTime = contextStat._writeTime / static_cast<uint64>( FileUtil::kFileTimeTicksPerSecond );
         else
             SW_LOG_WARNING_ID( "CrashReport.CrashReportCannotRead", "Crash report: cannot read the time of %# - the bundle carries crashTime 0", contextPath.str() );
@@ -439,7 +439,7 @@ namespace sw
             copiedSources.push_back( std::move( *sourceTarget ) );
             uint64   byteCount = 0;
             FileStat targetStat{};
-            if ( FileUtil::getFileStat( target, targetStat ) )
+            if ( FileUtil::tryGetFileStat( target, targetStat ) )
                 byteCount = targetStat._sizeBytes;
             else
                 SW_LOG_WARNING_ID( "CrashReport.CrashReportCannotRead2", "Crash report: cannot read the size of %#", target.str() );

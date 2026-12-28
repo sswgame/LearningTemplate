@@ -22,15 +22,15 @@ SW_TEST_CASE( WebGPUShaderContainerTest, PackRoundTripsAndRejectsTruncatedBytes 
 
     vector_reference<const uint8> spirv;
     string_view                   foundWgsl;
-    SW_REQUIRE_TRUE( WebGPUShaderContainer::findSPIRV( container, spirv ) );
-    SW_REQUIRE_TRUE( WebGPUShaderContainer::findWgsl( container, foundWgsl ) );
+    SW_REQUIRE_TRUE( WebGPUShaderContainer::tryGetSPIRV( container, spirv ) );
+    SW_REQUIRE_TRUE( WebGPUShaderContainer::tryGetWgsl( container, foundWgsl ) );
     SW_EXPECT_EQUAL( sizeof( spirvs ), spirv.size() );
     SW_EXPECT_TRUE( spirv[0] == 0x03 && spirv[7] == 0x44 );
     SW_EXPECT_TRUE( foundWgsl == wgsl );
 
     vector<uint8> truncated( container.begin(), container.end() - 1 );
-    SW_EXPECT_FALSE( WebGPUShaderContainer::findWgsl( truncated, foundWgsl ) );
-    SW_EXPECT_FALSE( WebGPUShaderContainer::findSPIRV( vector<uint8>( spirvs, spirvs + sizeof( spirvs ) ), spirv ) );
+    SW_EXPECT_FALSE( WebGPUShaderContainer::tryGetWgsl( truncated, foundWgsl ) );
+    SW_EXPECT_FALSE( WebGPUShaderContainer::tryGetSPIRV( vector<uint8>( spirvs, spirvs + sizeof( spirvs ) ), spirv ) );
 }
 
 /**

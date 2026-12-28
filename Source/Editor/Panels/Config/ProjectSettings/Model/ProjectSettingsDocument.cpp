@@ -125,7 +125,7 @@ namespace sw::editor
              * @brief @p fileText 에서 @p element 의 글 범위 [outBegin, outEnd) 를 찾습니다. 위치를 모르면 false 입니다.
              * @details 시작은 파서가 아는 원문 위치에서 `<` 로 거슬러 간다. 끝은 시작 태그가 `/>` 로 닫히면 거기, 아니면 같은 이름의 닫는 태그다.
              */
-            [[nodiscard]] static bool findElementRange( string_view fileText, const XMLNode& element, string_view elementName, size_t& outBegin, size_t& outEnd )
+            [[nodiscard]] static bool tryGetElementRange( string_view fileText, const XMLNode& element, string_view elementName, size_t& outBegin, size_t& outEnd )
             {
                 const optional<size_t> offset = element.getSourceOffset();
                 if ( offset.has_value() == false || *offset >= fileText.size() )
@@ -172,7 +172,7 @@ namespace sw::editor
                 size_t            end{ 0 };
                 if ( existing.isValid() )
                 {
-                    if ( findElementRange( fileText, existing, elementName, begin, end ) == false )
+                    if ( tryGetElementRange( fileText, existing, elementName, begin, end ) == false )
                         return false;
                     outText.assign( fileText.substr( 0, begin ) );
                     outText.append( indented );
@@ -181,7 +181,7 @@ namespace sw::editor
                 }
                 // 요소가 없다 — 루트 시작 태그 바로 뒤 줄에 넣는다.
                 size_t rootEnd{ 0 };
-                if ( findElementRange( fileText, root, root.getName(), begin, rootEnd ) == false )
+                if ( tryGetElementRange( fileText, root, root.getName(), begin, rootEnd ) == false )
                     return false;
                 const size_t rootTagEnd = fileText.find( '>', begin ) + 1;
                 outText.assign( fileText.substr( 0, rootTagEnd ) );

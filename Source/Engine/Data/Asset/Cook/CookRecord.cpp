@@ -72,7 +72,7 @@ namespace sw
             {
                 outPayloadHash = 0;
                 FileStat entryStat{};
-                if ( FileUtil::getFileStat( path, entryStat ) == false )
+                if ( FileUtil::tryGetFileStat( path, entryStat ) == false )
                     return DerivedDataEntryState::Missing;
                 const uint64  fileSize = entryStat._sizeBytes;
                 const size_t  headSize = kEntryHeaderSize + keyDescription.size();
@@ -149,7 +149,7 @@ namespace sw
                 constexpr int64 kTouchIntervalTicks = constant::time::kSecondsPerDay * FileUtil::kFileTimeTicksPerSecond;
                 const int64     now                 = FileUtil::getCurrentFileWriteTime();
                 FileStat        entryStat{};
-                const bool      bStatRead = layer._access == DerivedDataAccess::ReadWrite && FileUtil::getFileStat( path, entryStat, FileStatTarget::FileOrFolder );
+                const bool      bStatRead = layer._access == DerivedDataAccess::ReadWrite && FileUtil::tryGetFileStat( path, entryStat, FileStatTarget::FileOrFolder );
                 if ( bStatRead && now - static_cast<int64>( entryStat._writeTime ) > kTouchIntervalTicks )
                     (void)FileUtil::setFileWriteTime( path, now ); // 실패는 setFileWriteTime 이 알린다. 히트를 무르지 않는다(다음 정리에 일찍 지워질 뿐)
             }
@@ -158,7 +158,7 @@ namespace sw
             [[nodiscard]] static bool appendFile( AtomicFileWriter& writer, const AbsolutePath& sourcePath )
             {
                 FileStat sourceStat{};
-                if ( FileUtil::getFileStat( sourcePath, sourceStat ) == false )
+                if ( FileUtil::tryGetFileStat( sourcePath, sourceStat ) == false )
                     return false;
                 vector<uint8> chunk;
                 for ( uint64 offset = 0; offset < sourceStat._sizeBytes; offset += chunk.size() )
@@ -384,7 +384,7 @@ namespace sw
     {
         const string_view bucketName = getEnumName( bucket ); // 폴더 이름은 열거자 이름이다
         AbsolutePath      overrideRoot;
-        if ( engine::isEveryEngineSubsystemBound() && engine::getSubsystem<CommandLine>().getArgument( EngineDevArguments::kDdcDir, overrideRoot ) )
+        if ( engine::isEveryEngineSubsystemBound() && engine::getSubsystem<CommandLine>().tryGetArgument( EngineDevArguments::kDdcDir, overrideRoot ) )
             return DerivedDataCache{ vector<DerivedDataLayer>{ DerivedDataLayer{ overrideRoot.join( bucketName ), DerivedDataAccess::ReadWrite } }, DerivedDataCacheConstructKey{} };
         const expected<DerivedDataSettings> config = ConfigSubsystem::readConfig( DerivedDataSettings::kConfigFile );
         if ( config.has_value() == false )
@@ -443,7 +443,7 @@ namespace sw
         return bAllWritten;
     }
 
-    bool DerivedDataCache::find( uint64 key, string_view keyDescription, vector<uint8>& outBytes ) const
+    bool DerivedDataCache::tryGet( uint64 key, string_view keyDescription, vector<uint8>& outBytes ) const
     {
         for ( size_t layerIndex = 0; layerIndex < _layers.size(); ++layerIndex )
         {
@@ -461,7 +461,7 @@ namespace sw
         return false;
     }
 
-    bool DerivedDataCache::find( uint64 key, string_view keyDescription, const AbsolutePath& outputPath ) const
+    bool DerivedDataCache::tryGet( uint64 key, string_view keyDescription, const AbsolutePath& outputPath ) const
     {
         for ( size_t layerIndex = 0; layerIndex < _layers.size(); ++layerIndex )
         {

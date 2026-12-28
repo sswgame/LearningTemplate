@@ -972,7 +972,7 @@ namespace sw
             readyMask.set( slotIndex );
         }
         _lastTimestampFrequency = disjointData.Frequency;
-        RHITimestampFrame::resolve( ticks, readyMask, _timestampRing.getComputeQueueMask( ringSlot ), constant::time::kNanosecondsPerSecond / static_cast<float64>( disjointData.Frequency ), _timestampFrame );
+        RHITimestampFrame::tryResolve( ticks, readyMask, _timestampRing.getComputeQueueMask( ringSlot ), constant::time::kNanosecondsPerSecond / static_cast<float64>( disjointData.Frequency ), _timestampFrame );
     }
 
     void D3D11RHIDevice::collectBindlessOccupancy( RHIBindlessSpaceOccupancy& outValue ) const

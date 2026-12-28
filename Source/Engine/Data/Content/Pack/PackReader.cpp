@@ -312,7 +312,7 @@ namespace sw
         return hasFile( makePathHash( relativePath ) );
     }
 
-    bool PackReader::getFileEntry( uint64 pathHash, PackFileEntry& outEntry ) const
+    bool PackReader::tryGetFileEntry( uint64 pathHash, PackFileEntry& outEntry ) const
     {
         ScopedLock<mutex>          lock{ _fileMutex };
         const optional<EntryIndex> entryIndex = findEntryIndex( pathHash );
@@ -329,9 +329,9 @@ namespace sw
         return true;
     }
 
-    bool PackReader::getFileEntry( string_view relativePath, PackFileEntry& outEntry ) const
+    bool PackReader::tryGetFileEntry( string_view relativePath, PackFileEntry& outEntry ) const
     {
-        return getFileEntry( makePathHash( relativePath ), outEntry );
+        return tryGetFileEntry( makePathHash( relativePath ), outEntry );
     }
 
     void PackReader::collectAllEntryPaths( vector<string>& outPaths ) const
@@ -405,7 +405,7 @@ namespace sw
         const PackFileEntryOnDisk& entry  = _entries[*entryIndex];
         const uint64               offset = range._offset;
         uint64                     length = 0;
-        if ( range.resolveSize( entry._uncompressedSize, length ) == false )
+        if ( range.tryResolveSize( entry._uncompressedSize, length ) == false )
             return ReadResult::Invalid;
 
         // 걸친 블록 [first, last] 만 읽는다. 열 때 항목의 블록 줄이 표 안이고 누적 끝이 오르는 것을 확인했다.

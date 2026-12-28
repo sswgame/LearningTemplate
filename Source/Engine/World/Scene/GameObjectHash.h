@@ -69,7 +69,7 @@ namespace sw
          * @brief 두 목록에서 (이름, 해시) 짝이 한쪽에만 있는 오브젝트의 이름을 이름 순으로 중복 없이 채웁니다. 이름이 같은 오브젝트가 여럿이면 개수까지 견줍니다.
          * @return 하나라도 다르면 true
          */
-        [[nodiscard]] static bool findDifferingObjects( const vector<GameObjectHash>& leftList, const vector<GameObjectHash>& rightList, vector<string>& outNames );
+        [[nodiscard]] static bool tryGetDifferingObjects( const vector<GameObjectHash>& leftList, const vector<GameObjectHash>& rightList, vector<string>& outNames );
 
         /** @brief `collectObjects` 목록을 그 순서로 접은 해시입니다(`compute` 와 같은 값). 목록을 이미 모은 쪽이 씬을 다시 훑지 않게 한다. */
         static uint64 fold( const vector<GameObjectHash>& objects );
@@ -81,11 +81,11 @@ namespace sw
          */
         static void appendDigest( const vector<GameObjectHash>& objects, vector<uint8>& outBytes );
         /**
-         * @brief 요약 @p digest(`appendDigest`)와 @p objects 를 견주어 한쪽에만 있는 오브젝트 이름을 채웁니다(`findDifferingObjects`).
+         * @brief 요약 @p digest(`appendDigest`)와 @p objects 를 견주어 한쪽에만 있는 오브젝트 이름을 채웁니다(`tryGetDifferingObjects`).
          * @details 요약에만 있는 오브젝트는 이름을 모르므로 `#<이름 해시 8자리 16진>` 으로 적는다.
          * @return 요약 길이가 항목 크기의 배수가 아니면 false 이고 목록을 비운다.
          */
-        [[nodiscard]] static bool findDifferingFromDigest( const vector<uint8>& digest, const vector<GameObjectHash>& objects, vector<string>& outNames );
+        [[nodiscard]] static bool tryGetDifferingFromDigest( const vector<uint8>& digest, const vector<GameObjectHash>& objects, vector<string>& outNames );
     };
 
     /**
@@ -112,7 +112,7 @@ namespace sw
      * @brief 최근 N 틱의 해시 이력(링 버퍼)입니다. 서버가 틱마다 `record` 하고 개발 명령이 읽습니다.
      * @details 엔진 서비스입니다(`engine::findSubsystem<StateHashHistorySubsystem>()`) — 서비스 범위가 소유한다. 용량은 개발 도구가 실행 인자
      *          `-gv_stateHashHistory=N` 으로 정한다(`Dev/Tools/DevToolsHostSubsystem.cpp` 의 `StateHashRecorderSubsystem` — 0 이면 끈 채로 둔다. 배포 호스트는 DevTools 가 없어 늘 꺼져 있다).
-     *          씬 해시 줄(기본) 말고 키트가 이름 붙은 줄(`registerChannel`)을 더한다 — 줄마다 같은 용량의 링이고 샘플 형식 · 비교(`findFirstDivergence`)가 같다.
+     *          씬 해시 줄(기본) 말고 키트가 이름 붙은 줄(`registerChannel`)을 더한다 — 줄마다 같은 용량의 링이고 샘플 형식 · 비교(`tryGetFirstDivergence`)가 같다.
      *          이름 붙은 줄은 구독이 풀려도(키트 종료) 이력을 남긴다. 같은 이름으로 다시 등록하면 그 줄을 이어 쓴다.
      */
     class SW_API StateHashHistorySubsystem final : public Subsystem
@@ -186,7 +186,7 @@ namespace sw
          * @brief 두 이력에서 틱이 같은데 해시가 다른 가장 이른 틱을 찾습니다. 한쪽에만 있는 틱은 건너뜁니다.
          * @return 찾았으면 true
          */
-        [[nodiscard]] static bool findFirstDivergence( const vector<StateHashSample>& leftList, const vector<StateHashSample>& rightList, uint64& outTick );
+        [[nodiscard]] static bool tryGetFirstDivergence( const vector<StateHashSample>& leftList, const vector<StateHashSample>& rightList, uint64& outTick );
 
     private:
         /** @brief 링 버퍼 하나입니다(틱 오름차순으로 쌓이고 가득 차면 가장 오래된 칸부터 덮는다). 용량은 이력이 정한다(`setCapacity`). */

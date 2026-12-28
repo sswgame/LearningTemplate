@@ -43,8 +43,8 @@ namespace sw
          *          Jolt `HeightFieldShape` 는 구멍을 샘플 단위로만 받아 이웃 셀까지 뚫리므로, 셀 단위 구멍을 정확히 옮기는 이 메시를 쓴다.
          * @return 청크가 범위 밖이거나 모두 구멍이면 false 이고 @p outShape 는 비어 있습니다.
          */
-        [[nodiscard]] static bool makeChunkCollisionMesh( const TerrainHeightfield& heightfield, const TerrainChunkLayout& layout, uint32 chunkX, uint32 chunkZ,
-                                                          PhysicsShapeDesc3D& outShape );
+        [[nodiscard]] static bool tryMakeChunkCollisionMesh( const TerrainHeightfield& heightfield, const TerrainChunkLayout& layout, uint32 chunkX, uint32 chunkZ,
+                                                             PhysicsShapeDesc3D& outShape );
 
         REFLECT_BODY();
 

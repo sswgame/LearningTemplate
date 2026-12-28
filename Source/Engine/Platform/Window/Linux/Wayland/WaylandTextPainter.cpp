@@ -133,7 +133,7 @@ namespace sw
         return true;
     }
 
-    const WaylandTextPainter::Glyph& WaylandTextPainter::findGlyph( uint32 codepoint, const uint32 maxSidePx )
+    const WaylandTextPainter::Glyph& WaylandTextPainter::getOrCreateGlyph( uint32 codepoint, const uint32 maxSidePx )
     {
         const auto found = _glyphMap.find( codepoint );
         if ( found != _glyphMap.end() )
@@ -161,7 +161,7 @@ namespace sw
         while ( offset < text.size() )
         {
             const uint32 codepoint = StringUtil::decodeUTF8( text, offset );
-            const Glyph& glyph     = findGlyph( codepoint, MathUtil::max( width, height ) );
+            const Glyph& glyph     = getOrCreateGlyph( codepoint, MathUtil::max( width, height ) );
             if ( glyph._bAvailable == false )
                 continue; // 글꼴에 없는 글자는 건너뛴다
             const int32 boxLeft = penX + glyph._left;

@@ -100,11 +100,11 @@ SW_TEST_CASE( LightProbeBakerTest, PointLightIncidenceMatchesTheShader )
     sw::float3         toLight{};
     float32            attenuation = 0.0f;
     float32            distance    = 0.0f;
-    SW_REQUIRE_TRUE( sw::LightProbeBakeInput::computeLightIncidence( light, sw::float3{ 0.0f, 0.0f, 0.0f }, toLight, attenuation, distance ) );
+    SW_REQUIRE_TRUE( sw::LightProbeBakeInput::tryComputeLightIncidence( light, sw::float3{ 0.0f, 0.0f, 0.0f }, toLight, attenuation, distance ) );
     SW_EXPECT_NEAR( 1.0f, toLight._y, 1e-5f );
     SW_EXPECT_NEAR( 4.0f, distance, 1e-5f );
     SW_EXPECT_NEAR( 0.25f, attenuation, 1e-5f ); // (1 − 4 / 8)²
-    SW_REQUIRE_TRUE( sw::LightProbeBakeInput::computeLightIncidence( light, sw::float3{ 0.0f, -5.0f, 0.0f }, toLight, attenuation, distance ) );
+    SW_REQUIRE_TRUE( sw::LightProbeBakeInput::tryComputeLightIncidence( light, sw::float3{ 0.0f, -5.0f, 0.0f }, toLight, attenuation, distance ) );
     SW_EXPECT_NEAR( 0.0f, attenuation, 1e-6f );
 }
 

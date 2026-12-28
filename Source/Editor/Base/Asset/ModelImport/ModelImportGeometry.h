@@ -177,6 +177,6 @@ namespace sw::editor
          * @param key 임포터의 굽기 단계 목록이 만든 키입니다(`BakeStepList::makeKey`). 판(`MeshLODLevel::kBakeVersion`)을 원본 해시에 섞는 목록 밖에서는 부를 수 없다.
          * @return 모든 단계를 만들었으면 true 입니다.
          */
-        [[nodiscard]] static bool makeLODLevels( const BakeStepKey<MeshLODLevel>& key, const ModelImportUtil::ImportMesh& mesh, const ModelImportRule& rule, string_view sourcePath, uint32 skinBoneCount, vector<MeshLODLevel>& outLevels );
+        [[nodiscard]] static bool tryMakeLODLevels( const BakeStepKey<MeshLODLevel>& key, const ModelImportUtil::ImportMesh& mesh, const ModelImportRule& rule, string_view sourcePath, uint32 skinBoneCount, vector<MeshLODLevel>& outLevels );
     };
 } // namespace sw::editor

@@ -38,7 +38,7 @@ namespace sw
             template <typename TManager, typename TObject>
             static void collectByBaseName( TManager& manager, string_view baseName, vector<TObject*>& outObjects )
             {
-                manager.findGameObjectsByBaseName( baseName, outObjects ); // 밑 이름 색인 — 씬을 돌지 않는다
+                manager.collectGameObjectsByBaseName( baseName, outObjects ); // 밑 이름 색인 — 씬을 돌지 않는다
                 VectorUtil::sort( outObjects, []( const GameObject* pLhs, const GameObject* pRhs )
                 { return pLhs->getObjectID() < pRhs->getObjectID(); } );
             }

@@ -1011,7 +1011,7 @@ SW_TEST_CASE( SceneAssemblyTest, DataLayerSaveStateRestoresOverAClearedManager )
     layers.applySaveState( std::move( state ) );
     layers.update( GameSeconds{ 0.0f } );
     vector<GameObject*> snows;
-    objects.findGameObjectsByBaseName( "Snow", snows );
+    objects.collectGameObjectsByBaseName( "Snow", snows );
     SW_REQUIRE_EQUAL( size_t{ 1 }, snows.size() );
     SW_REQUIRE_TRUE( snows[0]->getPrimarySceneComponent() != nullptr );
     SW_EXPECT_EQUAL( 5.0f, snows[0]->getPrimarySceneComponent()->getLocalPosition()._x );

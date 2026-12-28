@@ -74,7 +74,7 @@ namespace sw
          */
         void onPropertyChanged( PropertyName propertyName ) override;
         /** @brief 단위 사각형(한 변 1)의 반대각선에 월드 X, Y 스케일 중 큰 쪽을 곱한 구입니다. */
-        bool getWorldBounds( float3& outCenter, float32& outRadius ) const override;
+        bool tryGetWorldBounds( float3& outCenter, float32& outRadius ) const override;
 
         /** @brief 스프라이트 텍스처 경로입니다. 비어 있으면 클립의 아틀라스를 쓰고, 그것도 없으면 흰 사각형(머티리얼의 색)입니다. */
         const string& getTexturePath() const { return _textureName.path(); }

@@ -111,7 +111,7 @@ namespace sw
 
     private:
         /** @brief 세이브 슬롯 이름(비면 기본 슬롯)을 정합니다. 없거나 슬롯 이름 규칙을 어기면 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool resolveSlot( string_view slot, string& outSlot ) const;
+        [[nodiscard]] bool tryResolveSlot( string_view slot, string& outSlot ) const;
         /** @brief 세이브 쓰기 완료입니다 - `SaveGameSavedEvent` 를 냅니다. */
         void onSlotWritten( const LocalStoreCompletion& completion );
         /** @brief 세이브 읽기 완료입니다 - 형식을 확인하고 `applySlot` 에 넘깁니다. */

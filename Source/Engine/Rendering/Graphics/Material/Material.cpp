@@ -260,7 +260,7 @@ namespace sw
             return false;
         }
 
-        // 셰이더 레이아웃도 여기(게임 스레드)서 맞춘다. 결과(레거시 MaterialCB 는 stride 0)는 사본(`getRenderBinding`)이 실어 간다.
+        // 셰이더 레이아웃도 여기(게임 스레드)서 맞춘다. 결과(레거시 MaterialCB 는 stride 0)는 사본(`updateRenderBinding`)이 실어 간다.
         (void)ensureShaderLayout( device.getBackendType(), MaterialRenderInputs::capture() );
 
         SW_LOG_INFO_ID( "Material.InitializedBytes", "Initialized '%#' (%# bytes, element stride %#)", _desc._name.c_str(), _data._bytes.size(), _elementStride );
@@ -527,7 +527,7 @@ namespace sw
         }
     }
 
-    MaterialRenderBinding Material::getRenderBinding( const MaterialRenderInputs& inputs )
+    MaterialRenderBinding Material::updateRenderBinding( const MaterialRenderInputs& inputs )
     {
         syncRenderState( inputs );
         if ( _renderData == nullptr || _renderDataGeneration != _bufferGeneration.get() )
@@ -1065,7 +1065,7 @@ namespace sw
         return _defineCache._hash;
     }
 
-    bool Material::getScalarParameter( const hashed_string& name, float32& outValue ) const
+    bool Material::tryGetScalarParameter( const hashed_string& name, float32& outValue ) const
     {
         const void* const pData = getParameterData( name, sizeof( float32 ) );
         if ( pData == nullptr )
@@ -1121,7 +1121,7 @@ namespace sw
         const shared_ptr<Material> parent = Material::create();
         string                     deltaText;
         if ( parent->loadFromAsset( AssetID{ _desc._parentPath } ) &&
-             DataInheritance::makeDelta( fullText, parent->saveFullToString(), MaterialXML::makeInheritanceSchema(), _desc._parentPath, deltaText ) )
+             DataInheritance::tryMakeDelta( fullText, parent->saveFullToString(), MaterialXML::makeInheritanceSchema(), _desc._parentPath, deltaText ) )
             return deltaText;
         // 모든 칸을 적어 부모를 끊지 않는다 — 빈 글을 돌려 저장이 실패로 드러나게 한다.
         SW_LOG_ERROR_ID( "Material.SaveParentDeltaFailed", "Material '%#' could not be written as a delta of parent '%#' - it is not saved", _desc._name, _desc._parentPath );
@@ -1134,7 +1134,7 @@ namespace sw
         XMLNode     root = doc.appendRoot( "MaterialDef" );
 
         AssetXMLFormat::writeXMLVersion( root, Material::kAssetType._formatVersion );
-        // 루트의 속성 칸은 기본값도 모두 쓴다 — 부모와 다른 칸만 남기는 차이(`DataInheritance::makeDelta`)가 적지 않은 칸을 부모 값으로 읽는다. 자식 원소는 아래 `append…` 가 쓴다.
+        // 루트의 속성 칸은 기본값도 모두 쓴다 — 부모와 다른 칸만 남기는 차이(`DataInheritance::tryMakeDelta`)가 적지 않은 칸을 부모 값으로 읽는다. 자식 원소는 아래 `append…` 가 쓴다.
         MaterialRootParams rootParams;
         rootParams._name              = _desc._name;
         rootParams._shaderPath        = _desc._shaderPath;
@@ -1147,7 +1147,7 @@ namespace sw
         if ( _desc._alphaMode == MaterialAlphaMode::Mask )
         {
             float32 cutoff = _desc._alphaCutoff;
-            if ( getScalarParameter( kMaterialStandardProperties._alphaCutoff.makeName(), cutoff ) == false )
+            if ( tryGetScalarParameter( kMaterialStandardProperties._alphaCutoff.makeName(), cutoff ) == false )
                 cutoff = _desc._alphaCutoff;
             rootParams._alphaCutoff = cutoff;
         }

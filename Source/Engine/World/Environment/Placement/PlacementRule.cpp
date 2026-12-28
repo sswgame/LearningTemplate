@@ -142,7 +142,7 @@ namespace sw
                 PlacementSurfaceSample sample;
                 if ( pSurface == nullptr )
                     sample._normal = float3{ 0.0f, 1.0f, 0.0f }; // 표면이 없으면 높이 0 의 평평한 땅이다(`IPlacementSurface` 머리말)
-                else if ( pSurface->sampleSurface( position, sample ) == false || sample._bValid == SW_FALSE )
+                else if ( pSurface->trySampleSurface( position, sample ) == false || sample._bValid == SW_FALSE )
                     return;
                 if ( sample._normal.getLengthSquared() <= MathUtil::kEpsilon )
                 {

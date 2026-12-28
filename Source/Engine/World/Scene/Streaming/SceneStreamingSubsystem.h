@@ -382,7 +382,7 @@ namespace sw
         /** @brief 씬의 로컬 자리 @p local 을 절대 자리로 옮깁니다(+ 월드 원점, `Scene::getWorldOrigin`). 격자 · 원점 · 셀 판정은 절대 좌표다(쿠킹본 · 서버와 같다). */
         float3 toAbsolute( const float3& local ) const;
         /** @brief 오브젝트의 셀입니다 — 쿠커와 같이 primary 씬 컴포넌트의 월드 자리(절대)입니다. 씬 컴포넌트가 없으면 false 입니다. */
-        bool computeObjectCell( const GameObject& object, StreamingCellCoord& outCell ) const;
+        bool tryComputeObjectCell( const GameObject& object, StreamingCellCoord& outCell ) const;
         /**
          * @brief 셀을 내리는 프레임에 루트 오브젝트의 소속을 지금 자리로 다시 정합니다(파일 머리말의 셀 경계). @p unloadingList 은 이번에 내릴 조각입니다.
          * @details 셀이 든 오브젝트가 다른 셀 자리에 있으면 옮기고, 어느 셀에도 들지 않은 런타임 스폰이 반경 밖이면 그 자리 셀에 넣는다.

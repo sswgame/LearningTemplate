@@ -56,9 +56,9 @@ namespace sw::editor
         const utf8* getPanelTitle() const override { return "Mesh Preview"; }
 
         /** @brief 미리보기 메시의 LOD 0 정점 수입니다. 아직 읽는 중이거나 읽지 못했거나 씬이 없으면 false 입니다(감시 값 `Editor.MeshPreviewVertexCount`). */
-        [[nodiscard]] bool findPreviewVertexCount( uint32& outCount ) const;
+        [[nodiscard]] bool tryGetPreviewVertexCount( uint32& outCount ) const;
         /** @brief 미리보기 메시가 지금 그리는 LOD 단계입니다. 없으면 false 입니다(감시 값 `Editor.MeshPreviewDrawnLOD`). */
-        [[nodiscard]] bool findPreviewDrawnLOD( uint32& outLOD ) const;
+        [[nodiscard]] bool tryGetPreviewDrawnLOD( uint32& outLOD ) const;
         /** @brief 연 그룸의 가닥 수입니다. 연 문서가 그룸이 아니거나 읽지 못했으면 false 입니다(감시 값 `Editor.MeshPreviewGroomStrands`). */
         [[nodiscard]] bool tryGetPreviewGroomStrandCount( uint32& outCount ) const;
 
@@ -96,9 +96,9 @@ namespace sw::editor
     SW_EDITOR_PANEL( MeshPreviewPanel, MeshPreviewPanel::kPanelID, EditorPanelCategory::Tool, MeshPreview );
     SW_AUTOMATION_PANEL_WATCH( editorMeshPreviewVertexCount, "Editor.MeshPreviewVertexCount",
                                "LOD 0 vertices of the mesh in the Mesh Preview panel (fails while the panel is closed, has no preview scene or the mesh is not read yet)",
-                               MeshPreviewPanel, &MeshPreviewPanel::findPreviewVertexCount, Simulation );
+                               MeshPreviewPanel, &MeshPreviewPanel::tryGetPreviewVertexCount, Simulation );
     SW_AUTOMATION_PANEL_WATCH( editorMeshPreviewDrawnLOD, "Editor.MeshPreviewDrawnLOD", "LOD level the Mesh Preview panel mesh draws now (fails while the mesh is not read yet)",
-                               MeshPreviewPanel, &MeshPreviewPanel::findPreviewDrawnLOD, Render );
+                               MeshPreviewPanel, &MeshPreviewPanel::tryGetPreviewDrawnLOD, Render );
     SW_AUTOMATION_PANEL_WATCH( editorMeshPreviewSceneFrames, "Editor.MeshPreviewSceneFrames", "Frames the Mesh Preview panel asked the renderer to draw its preview scene",
                                MeshPreviewPanel, &EditorPreviewPanel::getPreviewSceneFrameCount, Render );
     SW_AUTOMATION_PANEL_WATCH( editorMeshPreviewGroomStrands, "Editor.MeshPreviewGroomStrands",
@@ -211,7 +211,7 @@ namespace sw::editor
         return true;
     }
 
-    bool MeshPreviewPanel::findPreviewVertexCount( uint32& outCount ) const
+    bool MeshPreviewPanel::tryGetPreviewVertexCount( uint32& outCount ) const
     {
         MeshPreviewLODState state;
         _model.gatherLOD( getPreviewScene(), state );
@@ -221,7 +221,7 @@ namespace sw::editor
         return true;
     }
 
-    bool MeshPreviewPanel::findPreviewDrawnLOD( uint32& outLOD ) const
+    bool MeshPreviewPanel::tryGetPreviewDrawnLOD( uint32& outLOD ) const
     {
         MeshPreviewLODState state;
         _model.gatherLOD( getPreviewScene(), state );

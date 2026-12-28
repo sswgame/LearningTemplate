@@ -103,7 +103,7 @@ namespace sw
          * @brief 이름과 순서로 키를 만듭니다. 이름을 모르면 false 를 반환하고 @p outSortKey 는 기본 키가 됩니다. 호출한 쪽이 잘못된 이름을 알려야 합니다.
          * @details 빈 이름은 `Default` 입니다.
          */
-        [[nodiscard]] bool resolveSortKey( const hashed_string& layerName, int32 orderInLayer, uint32& outSortKey ) const;
+        [[nodiscard]] bool tryResolveSortKey( const hashed_string& layerName, int32 orderInLayer, uint32& outSortKey ) const;
 
         /**
          * @brief 이 카메라에서 투명 정렬에 쓸 축입니다. 영벡터면 "눈까지의 거리"를 쓰고, 아니면 그 축 위의 깊이(카메라에서 그 축으로 측정한 값)를 씁니다.

@@ -4,7 +4,7 @@
  * @details 씬에 하나뿐인 것은 칸 하나에 둔다(언리얼 `FScene::AddExponentialHeightFog` · Godot `Environment` 자리). 서비스마다 가상 기여 함수를 두면
  *          둘이 맡을 때 등록 순서가 조용히 이기고, 코어가 기능 층 형식을 알아야 한다.
  *          - 표면 변형: 값 칸. 바뀌는 곳이 그 서비스의 `update` 하나라(`SurfaceDeformSubsystem`) 그 끝에 값을 쓴다.
- *          - 하늘 · 안개: 물을 때 컴포넌트를 찾는다(`SkyComponent::findSky` · `FogComponent::findFog`). 안개는 보는 위치(물속)에 따라 값이 달라 값으로 둘 수 없다.
+ *          - 하늘 · 안개: 물을 때 컴포넌트를 찾는다(`SkyComponent::tryGetSky` · `FogComponent::tryGetFog`). 안개는 보는 위치(물속)에 따라 값이 달라 값으로 둘 수 없다.
  *            하늘은 방향광 · 편집한 값에 기대고 에디터가 멈춘 동안 씬 서브시스템이 돌지 않아(`SceneTick::Pause`) 값 칸이면 멈춘 하늘이 남는다 — 그래서 안개처럼 물을 때 찾는다.
  *          - 전역 머티리얼 값(`MaterialGlobals`): 환경 시간 · 기준 시점은 `update` 가 쓰고(에디터 편집 중에는 돌지 않아 0 이다 — 멈춘 바람), 날씨는 물을 때 묶음에서 읽는다.
  *            묶음은 씬이 사는 동안 쥔다 — 씬이 비워지면 놓아 다음 씬이 파일 값에서 시작한다.
@@ -61,14 +61,14 @@ namespace sw
         /** @brief 표면 변형 값을 비웁니다(층 없음 — 셰이더가 정점을 옮기지 않는다). */
         void clearSurfaceDeform();
 
-        /** @brief 이 씬의 하늘입니다 — 씬에 하나뿐인 활성 하늘 컴포넌트(`SkyComponent::findSky`). 없거나 둘 이상이면 false 입니다. */
-        [[nodiscard]] bool findSky( SkyGradient& outGradient ) const;
-        /** @brief @p viewPosition 에서 보는 안개입니다 — 물속이면 물의 안개가 컴포넌트의 값을 덮는다(`FogComponent::findFog`). 안개가 없으면 false 입니다. */
-        [[nodiscard]] bool findFog( const float3& viewPosition, FogSettings& outSettings ) const;
-        /** @brief 이 씬의 비 가림 맵 값입니다(`RainOcclusionComponent::findRainOcclusion`). 없으면 false 입니다. */
-        [[nodiscard]] bool findRainOcclusion( RainOcclusionSettings& outSettings ) const;
+        /** @brief 이 씬의 하늘입니다 — 씬에 하나뿐인 활성 하늘 컴포넌트(`SkyComponent::tryGetSky`). 없거나 둘 이상이면 false 입니다. */
+        [[nodiscard]] bool tryGetSky( SkyGradient& outGradient ) const;
+        /** @brief @p viewPosition 에서 보는 안개입니다 — 물속이면 물의 안개가 컴포넌트의 값을 덮는다(`FogComponent::tryGetFog`). 안개가 없으면 false 입니다. */
+        [[nodiscard]] bool tryGetFog( const float3& viewPosition, FogSettings& outSettings ) const;
+        /** @brief 이 씬의 비 가림 맵 값입니다(`RainOcclusionComponent::tryGetRainOcclusion`). 없으면 false 입니다. */
+        [[nodiscard]] bool tryGetRainOcclusion( RainOcclusionSettings& outSettings ) const;
         /** @brief 표면 변형 층입니다. 값이 없으면 빈 값(핸들 없음)을 쓰고 false 입니다. */
-        [[nodiscard]] bool findSurfaceDeform( SurfaceDeformBinding& outBinding ) const;
+        [[nodiscard]] bool tryGetSurfaceDeform( SurfaceDeformBinding& outBinding ) const;
         /**
          * @brief 이번 프레임의 전역 머티리얼 값입니다(렌더 패킷이 싣는다). 처음 부를 때 날씨 묶음(`EngineDefaultAssets::_materialGlobals`)을 받아 쥡니다.
          * @details 묶음을 읽지 못하거나 전역 칸이 빠지면 오류를 한 번 남기고 그 칸은 0(맑음)이다 — 프레임마다 다시 읽지 않는다.

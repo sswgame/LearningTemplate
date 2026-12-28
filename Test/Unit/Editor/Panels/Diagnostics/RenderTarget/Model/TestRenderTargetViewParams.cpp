@@ -39,14 +39,14 @@ SW_TEST_CASE( RenderTargetViewSettingsTest, ExposureScalesColorButNotAlpha )
 
     RenderTargetViewParams   viewParams;
     RenderTargetPreviewImage image;
-    SW_REQUIRE_TRUE( RenderTargetViewParams::makePreviewImage( byte, layout, RHIFormat::R32G32B32A32_FLOAT, false, viewParams, image ) );
+    SW_REQUIRE_TRUE( RenderTargetViewParams::tryMakePreviewImage( byte, layout, RHIFormat::R32G32B32A32_FLOAT, false, viewParams, image ) );
     SW_EXPECT_EQUAL( uint8{ 255 }, image._byte[0] ); // 노출 0 이면 4.0 은 1 로 잘린다
     viewParams.setExposure( -2.0f );                 // 1/4 배 — 4.0 이 1 이 되고 0.25 는 0.0625
-    SW_REQUIRE_TRUE( RenderTargetViewParams::makePreviewImage( byte, layout, RHIFormat::R32G32B32A32_FLOAT, false, viewParams, image ) );
+    SW_REQUIRE_TRUE( RenderTargetViewParams::tryMakePreviewImage( byte, layout, RHIFormat::R32G32B32A32_FLOAT, false, viewParams, image ) );
     SW_EXPECT_EQUAL( uint8{ 255 }, image._byte[0] );
     SW_EXPECT_EQUAL( uint8{ 16 }, image._byte[1] );
     viewParams._channel = RenderTargetChannel::Alpha; // 알파는 노출을 받지 않는다
-    SW_REQUIRE_TRUE( RenderTargetViewParams::makePreviewImage( byte, layout, RHIFormat::R32G32B32A32_FLOAT, false, viewParams, image ) );
+    SW_REQUIRE_TRUE( RenderTargetViewParams::tryMakePreviewImage( byte, layout, RHIFormat::R32G32B32A32_FLOAT, false, viewParams, image ) );
     SW_EXPECT_EQUAL( uint8{ 128 }, image._byte[0] );
     SW_EXPECT_TRUE( viewParams.needsSnapshotImage( false ) );
 }
@@ -81,7 +81,7 @@ SW_TEST_CASE( RenderTargetViewSettingsTest, FixedRangeMapsTheRangeToBlackAndWhit
     viewParams.setValueRange( 2.0f, 6.0f );
     SW_EXPECT_TRUE( viewParams.needsSnapshotImage( false ) );
     RenderTargetPreviewImage image;
-    SW_REQUIRE_TRUE( RenderTargetViewParams::makePreviewImage( byte, layout, RHIFormat::R32G32B32A32_FLOAT, false, viewParams, image ) );
+    SW_REQUIRE_TRUE( RenderTargetViewParams::tryMakePreviewImage( byte, layout, RHIFormat::R32G32B32A32_FLOAT, false, viewParams, image ) );
     SW_EXPECT_EQUAL( uint8{ 128 }, image._byte[0] ); // 4 → 0.5
     SW_EXPECT_EQUAL( uint8{ 0 }, image._byte[1] );   // 1 은 아래 끝 밖
     SW_EXPECT_EQUAL( uint8{ 255 }, image._byte[2] ); // 8 은 위 끝 밖

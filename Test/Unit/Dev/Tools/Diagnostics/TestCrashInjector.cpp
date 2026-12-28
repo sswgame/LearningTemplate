@@ -65,7 +65,7 @@ namespace
     #if defined( SW_PLATFORM_WINDOWS )
         const string dumpPath = findReportFile( folder, ".dmp" );
         FileStat     dumpStat{};
-        SW_EXPECT_TRUE_MSG( dumpPath.empty() == false && FileUtil::getFileStat( FileUtil::toDiskPath( dumpPath ), dumpStat ) && dumpStat._sizeBytes > 0, pWhat );
+        SW_EXPECT_TRUE_MSG( dumpPath.empty() == false && FileUtil::tryGetFileStat( FileUtil::toDiskPath( dumpPath ), dumpStat ) && dumpStat._sizeBytes > 0, pWhat );
     #endif
     }
 

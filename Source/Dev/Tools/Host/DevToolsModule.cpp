@@ -187,7 +187,7 @@ namespace sw
                 if ( _pAutomation != nullptr )
                     return _pAutomation->start( *_pEngine, commandLine );
                 string     value;
-                const bool bAsked = commandLine.getArgument( EngineDevArguments::kScenario, value ) || commandLine.getArgument( DevToolsArguments::kScenarioRecord, value );
+                const bool bAsked = commandLine.tryGetArgument( EngineDevArguments::kScenario, value ) || commandLine.tryGetArgument( DevToolsArguments::kScenarioRecord, value );
                 if ( bAsked )
                     SW_LOG_ERROR_ID( "DevToolsModule.ScenarioNeedsRunner", "-scenario / -scenario-record need the automation runner, which this configuration does not build" );
                 return bAsked == false;

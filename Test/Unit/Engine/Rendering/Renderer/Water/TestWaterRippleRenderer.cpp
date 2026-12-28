@@ -114,7 +114,7 @@ namespace
         {
             ComputePipeline pipeline{};
             pipeline._pso = RHIPipelineStateHandle{ 40 };
-            SW_EXPECT_TRUE( ComputeShaderBindings::resolve( ShaderBindingLayout::make( {} ), ComputeShaderParameterTable::ofType<WaterRippleSimulateShader>(), "test.hlsl", pipeline._bindings ) );
+            SW_EXPECT_TRUE( ComputeShaderBindings::tryResolve( ShaderBindingLayout::make( {} ), ComputeShaderParameterTable::ofType<WaterRippleSimulateShader>(), "test.hlsl", pipeline._bindings ) );
             return pipeline;
         }
 

@@ -7,7 +7,7 @@
  *          포커스와 무관하다. 언리얼의 `FScreenshotRequest`(UI 포함 스크린샷)와 Slate 위젯 리플렉터 캡처, 유니티의 `ScreenCapture` 에 해당한다.
  *
  *          흐름: 시나리오 단계(`CaptureEditorUI`)나 `-gv_screenshotEditor` 가 `request` → UI 스레드가 ImGui 를 닫은 뒤 `takeJob`(창 잘림 지표를 이때 측정한다) →
- *          스냅샷이 합본을 복사 → 렌더 스레드 `renderJob`(present 훅) → `finishJob`(postPresent, GPU 를 기다려 읽는다) → `findResult`.
+ *          스냅샷이 합본을 복사 → 렌더 스레드 `renderJob`(present 훅) → `finishJob`(postPresent, GPU 를 기다려 읽는다) → `tryGetResult`.
  *          그 장의 화면은 그 프레임에만 있어 GPU 읽기는 렌더 스레드가 그 자리에서 하고, 그 뒤의 CPU 일(RGBA 로 풀기 · 행 뒤집기 · 마젠타 비율 · PNG 쓰기)은 모두 워커가 한다.
  *          `finishJob` 이 읽은 바이트를 쓸 목록에 넣고 다음 UI 프레임의 `takeJob` 이 워커에 넘긴다(워커 제출은 에디터 서비스 범위가 있는 UI 스레드에서만 된다).
  *          마젠타 비율은 워커가 낸다(`EditorUICaptureResult::_pMagentaFraction`). 시나리오는 판정을 끝(`<Pass/>`)으로 미루고(`IAutomationStepContext::deferExpectAtMost`)
@@ -105,7 +105,7 @@ namespace sw::editor
          */
         bool takeJob( EditorUICaptureJob& outJob );
         /** @brief @p ticket 의 결과가 나왔으면 true 와 결과입니다. */
-        [[nodiscard]] bool findResult( uint32 ticket, EditorUICaptureResult& outResult ) const;
+        [[nodiscard]] bool tryGetResult( uint32 ticket, EditorUICaptureResult& outResult ) const;
         /** @brief 읽은 캡처의 파일 쓰기가 남았거나 도는 중이면 true 입니다(시나리오 끝이 기다린다). */
         [[nodiscard]] bool isWritingFiles() const;
         /**

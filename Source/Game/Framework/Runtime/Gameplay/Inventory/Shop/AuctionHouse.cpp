@@ -234,7 +234,7 @@ namespace sw
         io.header( kStateFormat );
         io.value( _nextID );
         uint32 listingCount = static_cast<uint32>( _listings.size() );
-        io.count( AuctionHouseInternal::kListingMinBytes, listingCount );
+        io.serializeCount( AuctionHouseInternal::kListingMinBytes, listingCount );
         if ( io.validate( 0 < _nextID ) == false || io.isOk() == false )
             return;
         if ( io.isReading() )
@@ -260,7 +260,7 @@ namespace sw
                 return;
         }
         uint32 mailCount = static_cast<uint32>( _mails.size() );
-        io.count( AuctionHouseInternal::kMailMinBytes, mailCount );
+        io.serializeCount( AuctionHouseInternal::kMailMinBytes, mailCount );
         if ( io.isOk() == false )
             return;
         if ( io.isReading() )
@@ -274,7 +274,7 @@ namespace sw
                 return;
         }
         uint32 saleCount = static_cast<uint32>( _sales.size() );
-        io.count( AuctionHouseInternal::kSaleMinBytes, saleCount );
+        io.serializeCount( AuctionHouseInternal::kSaleMinBytes, saleCount );
         if ( io.isOk() == false )
             return;
         if ( io.isReading() )

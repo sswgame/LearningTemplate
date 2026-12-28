@@ -261,7 +261,7 @@ namespace sw
         unmountAll();
     }
 
-    bool PackManager::findSiblingOverlapLocked( const DiskPath& packPath, const string& mountDomain, const vector<uint64>& pathHashes, DiskPath& outSiblingPath, uint64& outPathHash ) const
+    bool PackManager::tryGetSiblingOverlapLocked( const DiskPath& packPath, const string& mountDomain, const vector<uint64>& pathHashes, DiskPath& outSiblingPath, uint64& outPathHash ) const
     {
         if ( mountDomain.empty() )
             return false; // 패치 팩은 형제가 아니다 — 뒤가 이긴다
@@ -406,11 +406,11 @@ namespace sw
         shared_ptr<PackReader> pReplaced; // 바꿔 끼운 앞 리더. 모든 파일 찾기가 지나는 잠금 안에서 마지막 참조를 놓지 않는다(`unmountPack` 과 같은 까닭)
         {
             UniqueLock<mutex> lock{ _vfsMutex };
-            if ( findSiblingOverlapLocked( packFilePath, mountDomain, pathHashes, overlapSiblingPath, overlapPathHash ) )
+            if ( tryGetSiblingOverlapLocked( packFilePath, mountDomain, pathHashes, overlapSiblingPath, overlapPathHash ) )
             {
                 lock.unlock();
                 PackFileEntry entry;
-                (void)pReader->getFileEntry( overlapPathHash, entry );
+                (void)pReader->tryGetFileEntry( overlapPathHash, entry );
                 SW_LOG_ERROR_ID( "PackManager.SiblingPacksOverlap", "Pack %# and %# both hold '%#' in domain '%#' - sibling packs of a domain must not overlap (cook the packs again)",
                                  packFilePath.str(), overlapSiblingPath.str(), entry._relativePath, mountDomain );
                 return false;

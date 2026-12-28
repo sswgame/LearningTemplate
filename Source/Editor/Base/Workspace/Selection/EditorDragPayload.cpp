@@ -34,7 +34,7 @@ namespace sw::editor
         return id;
     }
 
-    bool EditorDragPayload::findName( EditorPayloadType type, uint64 id, string& outName )
+    bool EditorDragPayload::tryGetName( EditorPayloadType type, uint64 id, string& outName )
     {
         const unordered_map<uint64, string>& map   = editor::getSubsystem<EditorDragPayloadSubsystem>().getNames( type );
         const auto                           found = map.find( id );
@@ -51,9 +51,9 @@ namespace sw::editor
         return registerName( EditorPayloadType::Asset, assetID );
     }
 
-    bool EditorDragPayload::findAssetID( uint64 id, string& outAssetID )
+    bool EditorDragPayload::tryGetAssetID( uint64 id, string& outAssetID )
     {
-        return findName( EditorPayloadType::Asset, id, outAssetID );
+        return tryGetName( EditorPayloadType::Asset, id, outAssetID );
     }
 
     optional<string_view> EditorDragPayload::findAssetIDView( uint64 id )

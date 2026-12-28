@@ -121,13 +121,13 @@ SW_TEST_CASE( BoatTest, RudderAndSailMath )
 
     const float3 forward{ 0.0f, 0.0f, 1.0f };
     float32      angle{ 0.0f };
-    SW_REQUIRE_TRUE( BoatComponent::computeSailAngle( forward, float3{ 0.0f, 0.0f, 5.0f }, angle ) );
+    SW_REQUIRE_TRUE( BoatComponent::tryComputeSailAngle( forward, float3{ 0.0f, 0.0f, 5.0f }, angle ) );
     SW_EXPECT_NEAR( 0.0f, angle, 1.0e-4f );
-    SW_REQUIRE_TRUE( BoatComponent::computeSailAngle( forward, float3{ 5.0f, 3.0f, 0.0f }, angle ) ); // 수직 성분은 보지 않는다
+    SW_REQUIRE_TRUE( BoatComponent::tryComputeSailAngle( forward, float3{ 5.0f, 3.0f, 0.0f }, angle ) ); // 수직 성분은 보지 않는다
     SW_EXPECT_NEAR( 0.5f * MathUtil::kPi, angle, 1.0e-4f );
-    SW_REQUIRE_TRUE( BoatComponent::computeSailAngle( forward, float3{ 0.0f, 0.0f, -5.0f }, angle ) );
+    SW_REQUIRE_TRUE( BoatComponent::tryComputeSailAngle( forward, float3{ 0.0f, 0.0f, -5.0f }, angle ) );
     SW_EXPECT_NEAR( MathUtil::kPi, angle, 1.0e-4f );
-    SW_EXPECT_FALSE( BoatComponent::computeSailAngle( forward, float3{ 0.0f, 2.0f, 0.0f }, angle ) );
+    SW_EXPECT_FALSE( BoatComponent::tryComputeSailAngle( forward, float3{ 0.0f, 2.0f, 0.0f }, angle ) );
 
     SW_EXPECT_NEAR( 0.5f * WindSettings::kAirDensity * 100.0f * 20.0f * 0.8f, BoatComponent::computeSailForce( 20.0f, 10.0f, 0.8f ), 1.0e-3f );
 }

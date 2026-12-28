@@ -7,7 +7,7 @@
  * @note 장치가 없으면(Null 백엔드, 장치를 열지 못한 Windows, 테스트) `update` 가 흐른 시간만큼 엔진을 버퍼에 렌더합니다.
  *       재생 상태(끝남, 음악 박자, 가상 보이스)는 장치가 있을 때와 같이 진행합니다. 렌더한 블록은 리스너 등록(`IAudioRenderListener.h` — 개발 덤프 `Dev/Tools/Client/Audio/AudioDumpSubsystem.cpp` 가 붙는다)에 넘깁니다.
  * @note 출력 형식은 협상합니다. 백엔드가 장치를 열어 채널 수와 마스크를 알려 주면(`openDevice`), 스피커 모드(`audio.speakerMode` → `setSpeakerMode`)로 레이아웃을
- *       정하고(`resolveLayout`) 엔진을 그 레이아웃으로 만든 뒤 장치가 엔진을 당기기 시작합니다(`startOutput`). 장치가 그만큼의 채널을 갖지 않는 명시 모드는 오류로 멈춥니다.
+ *       정하고(`tryResolveLayout`) 엔진을 그 레이아웃으로 만든 뒤 장치가 엔진을 당기기 시작합니다(`startOutput`). 장치가 그만큼의 채널을 갖지 않는 명시 모드는 오류로 멈춥니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -189,7 +189,7 @@ namespace sw
          * @details `Auto` 는 장치 마스크가 7.1 을 다 가지면 7.1, 5.1(뒤 또는 옆 서라운드)을 가지면 5.1, 아니면 스테레오다(장치 없음도 스테레오).
          *          명시값은 장치가 없으면 그 레이아웃(오프라인 렌더), 장치가 있으면 채널 수가 모자랄 때 false 다(몰래 낮추지 않는다).
          */
-        [[nodiscard]] static bool resolveLayout( AudioSpeakerMode mode, const AudioOutputDeviceInfo& device, AudioChannelLayout& outLayout );
+        [[nodiscard]] static bool tryResolveLayout( AudioSpeakerMode mode, const AudioOutputDeviceInfo& device, AudioChannelLayout& outLayout );
 
         /** @brief 게임이 일시정지했는지 받습니다(바뀐 때만 엔진에 넘긴다 — `AudioEngine::setGamePaused`). */
         void setGamePaused( bool bPaused );
@@ -311,7 +311,7 @@ namespace sw
         /** @brief 장치 없이 도는 동안 백오프 간격이 지났으면 장치를 다시 열어 엔진의 지금 레이아웃으로 출력을 잇습니다(게임 스레드, `update`). */
         void retryOpenOutput( float32 deltaSeconds );
         /** @brief 소리 그래프 파일이고 클립 캐시가 이미 읽어 둔 것이면 캐시의 경로를 @p outGraphPath 에 돌려줍니다(핫 리로드 대상). */
-        [[nodiscard]] bool findLoadedGraphPath( string_view assetPath, hashed_string& outGraphPath ) const;
+        [[nodiscard]] bool tryGetLoadedGraphPath( string_view assetPath, hashed_string& outGraphPath ) const;
         /** @brief 사용자 설정이 정한 볼륨 · 음소거를 엔진 믹서에 겁니다(`initialize`). @p bClearToolState 면 먼저 믹서 창이 건 버스 상태를 지운다(도구 상태를 되돌린 뒤 `update`). */
         void applySettingsMix( bool bClearToolState );
 

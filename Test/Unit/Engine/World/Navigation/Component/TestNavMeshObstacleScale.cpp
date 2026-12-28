@@ -38,7 +38,7 @@ SW_TEST_CASE( NavMeshObstacleScaleTest, RotatedObstacleKeepsExactExtents )
     {
         pRoot->setLocalRotation( euler );
         NavCacheObstacleDesc desc{};
-        SW_REQUIRE_TRUE( pObstacle->makeCacheObstacle( desc ) );
+        SW_REQUIRE_TRUE( pObstacle->tryMakeCacheObstacle( desc ) );
         SW_EXPECT_TRUE( desc._halfExtents._x == 1.0f && desc._halfExtents._y == 1.5f && desc._halfExtents._z == 0.5f );
     }
 }

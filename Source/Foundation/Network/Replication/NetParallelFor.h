@@ -42,7 +42,7 @@ namespace sw
         /** @brief 작업 슬롯 수 — 워커 수 + 기다리며 돕는 스레드 하나(매니저가 없으면 1). */
         uint32 getSlotCount() const { return _pTaskManager != nullptr ? _pTaskManager->getScratchSlotCount() : 1; }
         /** @brief 지금 스레드의 작업 슬롯입니다(본문 안에서 부른다). 한 슬롯은 한 번에 한 스레드만 쓴다. */
-        uint32 getCurrentSlot() const { return _pTaskManager != nullptr ? _pTaskManager->getCurrentThreadScratchSlot() : 0; }
+        uint32 getCurrentSlot() const { return _pTaskManager != nullptr ? _pTaskManager->getOrCreateCurrentThreadScratchSlot() : 0; }
 
     private:
         TaskSubsystem* _pTaskManager;

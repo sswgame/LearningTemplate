@@ -55,7 +55,7 @@ namespace sw::editor
     {
         float32 valueMin{ 0.0f };
         float32 valueMax{ 1.0f };
-        if ( computeValueRange( curve, valueMin, valueMax ) == false )
+        if ( tryComputeValueRange( curve, valueMin, valueMax ) == false )
         {
             _timeMin  = 0.0f;
             _timeMax  = 1.0f;
@@ -196,7 +196,7 @@ namespace sw::editor
         }
     }
 
-    bool EditorCurveView::computeValueRange( const FloatCurve& curve, float32& outMin, float32& outMax )
+    bool EditorCurveView::tryComputeValueRange( const FloatCurve& curve, float32& outMin, float32& outMax )
     {
         const vector<FloatCurveKey>& keys = curve._keys;
         if ( keys.empty() )

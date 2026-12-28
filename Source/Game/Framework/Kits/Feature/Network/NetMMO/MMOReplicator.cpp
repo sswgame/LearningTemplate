@@ -307,7 +307,7 @@ namespace sw
             if ( observer._bActive == SW_FALSE )
                 continue;
             NetConnectionStats stats;
-            const int32        bytesPerSecond = _pHost->getConnectionStats( static_cast<int32>( index ), stats ) ? static_cast<int32>( stats._sendBytesPerSecond ) : 0;
+            const int32        bytesPerSecond = _pHost->tryGetConnectionStats( static_cast<int32>( index ), stats ) ? static_cast<int32>( stats._sendBytesPerSecond ) : 0;
             observer._updateBudgetBytes       = NetSendBudget::computeTickBudget( _settings._updateBudgetBytes, bytesPerSecond, Duration::fromSeconds( static_cast<float64>( deltaTime ) ) );
         }
         ++_tick;

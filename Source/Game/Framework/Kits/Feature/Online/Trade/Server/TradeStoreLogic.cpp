@@ -106,7 +106,7 @@ namespace sw
             }
 
             /** @brief 정산 분개 키를 만듭니다. */
-            [[nodiscard]] static bool makeJournalKey( uint64 tradeID, string& outKey )
+            [[nodiscard]] static bool tryMakeJournalKey( uint64 tradeID, string& outKey )
             {
                 return LedgerJournalKey::tryMakeFromToken( "trade", ServiceKeyUtil::makeHex64( tradeID ), outKey );
             }
@@ -467,7 +467,7 @@ namespace sw
                 return validated;
         }
         LedgerTransferRequest& request = outStage._request;
-        if ( TradeStoreLogicInternal::makeJournalKey( tradeID, request._journalKey ) == false )
+        if ( TradeStoreLogicInternal::tryMakeJournalKey( tradeID, request._journalKey ) == false )
             return TradeServiceResult::fail( OnlineError::kInvalidRequest );
         request._reason         = "trade.settle";
         request._time           = now;

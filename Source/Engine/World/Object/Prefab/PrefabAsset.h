@@ -141,7 +141,7 @@ namespace sw
         void setBasePath( string_view basePath ) { _basePath = string{ basePath }; }
         /** @brief 이름과 루트 상태 글을 바꿉니다. 중첩 인스턴스는 그대로다(저장이 기본값을 뺀 글이 같게 읽히는지 맞대기, 쿠킹 변환이 고친 루트 쓰기). 상태가 비면 false 입니다. */
         [[nodiscard]] bool setNameAndState( string_view name, string_view stateText, SerializeFormat format );
-        /** @brief 변형 파일이 적은 다른 점입니다(`PrefabCache::findFieldOrigin`). 변형이 아니면 빈 글입니다. */
+        /** @brief 변형 파일이 적은 다른 점입니다(`PrefabCache::loadFieldOrigin`). 변형이 아니면 빈 글입니다. */
         const string& getVariantOverrides() const { return _variantOverrideXML; }
         /** @brief 변형 사슬이 물려받은 중첩 부품에 덮어쓴 것입니다(`<Part>`, 경로는 이 프리팹 루트에서). 스폰과 펼치기가 노드 위에 얹습니다. */
         const vector<PrefabPartOverride>& getVariantPartOverrides() const { return _variantParts; }
@@ -167,9 +167,9 @@ namespace sw
          * @details 프리팹을 씬 밖 임시 매니저의 오브젝트에 읽어 다시 씁니다 — 저장된 본문(XML · JSON · 쿠킹본)의 형식과 무관하게 같은 글이 나오고,
          *          프리팹 본문에 남은 다른 오브젝트로의 부착 · 핸들은 적지 않습니다. 읽지 못하면 false 입니다.
          */
-        [[nodiscard]] bool makeBaseState( string& outStateXML ) const;
+        [[nodiscard]] bool tryMakeBaseState( string& outStateXML ) const;
         /**
-         * @brief 오버라이드를 얹을 XML 원형 글입니다. XML 본문이면 그 글 그대로(임시 매니저를 만들지 않는다), 아니면 `makeBaseState` 로 지어 @p outConverted 에 두고 그 글을 가리킵니다.
+         * @brief 오버라이드를 얹을 XML 원형 글입니다. XML 본문이면 그 글 그대로(임시 매니저를 만들지 않는다), 아니면 `tryMakeBaseState` 로 지어 @p outConverted 에 두고 그 글을 가리킵니다.
          * @details 오버라이드는 칸 이름으로 얹히므로 원형에 없는 칸은 더해진다. 짓지 못하면 nullopt 입니다.
          */
         [[nodiscard]] optional<string_view> viewXMLBaseState( string& outConverted ) const;
@@ -228,7 +228,7 @@ namespace sw
          */
         [[nodiscard]] bool resolveVariant( string_view basePath, string_view overrideXML, vector<PrefabInstanceNode> ownNodes, string_view sourceName );
         /** @brief 변형을 파일에 쓸 값을 만듭니다 — 부모와 다른 점과 물려받지 않은 노드입니다. 부모를 읽지 못하거나 물려받은 노드를 지웠거나 옮겼으면 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool makeVariantFileProperties( string& outOverrideXML, vector<PrefabInstanceNode>& outOwnNodes ) const;
+        [[nodiscard]] bool tryMakeVariantFileProperties( string& outOverrideXML, vector<PrefabInstanceNode>& outOwnNodes ) const;
 
     private:
         string                     _name;

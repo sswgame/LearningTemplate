@@ -7,7 +7,7 @@
  *          뷰는 렌더 패킷 빌더가 프레임마다 넣는다(주 시점과 이번 프레임에 그리는 추가 뷰. 애니메이션 LOD 와 같은 목록, `RenderPacketSceneCollector::updateLODViews`).
  *          대기 뷰(컷 프리롤의 카메라, `CameraManagerComponent`)가 있으면 그 시점의 오차도 본다. 컷 첫 프레임에 그 시점의 단계로 바로 그린다.
  *          스킨 칸으로 그리는 컴포넌트는 고른 단계의 정점 합이 변형 풀 예산을 넘으면 화면 오차가 작게 느는 쪽부터 거친 단계로 내린다(`fitSkinDeformBudget`).
- *          단계를 바꾸면 컴포넌트가 렌더 상태를 더티로 표시하고, 렌더 수집이 그 단계의 정점 범위로 배치를 나눈다(`MeshComponent::findDrawSection`).
+ *          단계를 바꾸면 컴포넌트가 렌더 상태를 더티로 표시하고, 렌더 수집이 그 단계의 정점 범위로 배치를 나눈다(`MeshComponent::tryGetDrawSection`).
  *          GPU 가 고를 수 있는 메시(`isGPUSelectable`)는 컬링이 인스턴스마다 고르고 단계 사이를 디더 크로스페이드한다(`gpu_cull.hlsl` `advanceLODFade`). CPU 가 고르는 컴포넌트의
  *          크로스페이드는 계획 PreloadAndLOD P9 의 남은 일이다.
  *
@@ -119,7 +119,7 @@ namespace sw
         bool needsCPUSelection() const;
         /**
          * @brief @p mesh 를 스킨 칸 @p skinSlot 으로 그리는 것의 단계를 GPU 컬링이 고를 수 있으면 true 입니다. GPU 그룹(`GPUSceneBuilder::applyGPULODGroup`)과 CPU 선택(`update`)이 같은 규칙을 쓴다.
-         * @details 스킨 칸이 있으면(칸마다 그리는 단계 하나만 스키닝한다, `GPUDeformPool`) 구간 메시면(구간마다 단계 범위, `MeshComponent::findDrawSection`) 컴포넌트가 고른 단계를 그려야 하므로
+         * @details 스킨 칸이 있으면(칸마다 그리는 단계 하나만 스키닝한다, `GPUDeformPool`) 구간 메시면(구간마다 단계 범위, `MeshComponent::tryGetDrawSection`) 컴포넌트가 고른 단계를 그려야 하므로
          *          늘 CPU 가 고른다(언리얼도 스켈레탈 메시 LOD 는 컴포넌트가 CPU 에서 고르고 GPU 인스턴스 LOD 는 정적 메시만이다).
          */
         static bool isGPUSelectable( const Mesh& mesh, uint32 skinSlot );

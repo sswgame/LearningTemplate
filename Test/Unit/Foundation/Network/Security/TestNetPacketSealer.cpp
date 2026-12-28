@@ -237,7 +237,7 @@ SW_TEST_CASE( NetPacketSealerTest, ProofTagBindsSecretSaltsKeyAndToken )
     uint8 tokens[NetSecurityConstant::kMaxTokenSize]{};
     tokens[0] = 0x42;
     uint8 tags[NetSecurityConstant::kAEADTagSize]{};
-    SW_REQUIRE_TRUE( NetPacketSealer::computeProofTag( provider, secret, 1, 2, publicArray, tokens, 8, tags ) );
+    SW_REQUIRE_TRUE( NetPacketSealer::tryComputeProofTag( provider, secret, 1, 2, publicArray, tokens, 8, tags ) );
     SW_EXPECT_TRUE( NetPacketSealer::isProofTagValid( provider, secret, 1, 2, publicArray, tokens, 8, tags ) );
     SW_EXPECT_FALSE( NetPacketSealer::isProofTagValid( provider, secret, 1, 3, publicArray, tokens, 8, tags ) );
     SW_EXPECT_FALSE( NetPacketSealer::isProofTagValid( provider, secret, 1, 2, publicArray, tokens, 7, tags ) );
@@ -245,7 +245,7 @@ SW_TEST_CASE( NetPacketSealerTest, ProofTagBindsSecretSaltsKeyAndToken )
     otherSecret._byteArray[0] ^= 0x01u;
     SW_EXPECT_FALSE( NetPacketSealer::isProofTagValid( provider, otherSecret, 1, 2, publicArray, tokens, 8, tags ) );
     // 상한을 넘는 토큰은 AAD 를 만들지 않고 거절한다(스택 버퍼를 넘지 않는다).
-    SW_EXPECT_FALSE( NetPacketSealer::computeProofTag( provider, secret, 1, 2, publicArray, tokens, NetSecurityConstant::kMaxTokenSize + 1,
+    SW_EXPECT_FALSE( NetPacketSealer::tryComputeProofTag( provider, secret, 1, 2, publicArray, tokens, NetSecurityConstant::kMaxTokenSize + 1,
                                                        tags ) );
 }
 

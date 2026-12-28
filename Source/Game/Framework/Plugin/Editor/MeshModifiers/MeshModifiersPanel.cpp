@@ -232,7 +232,7 @@ namespace sw::editor
         return pSession->tryMakeSidecarText();
     }
 
-    bool MeshModifiersPanel::isEditingFile( const DiskPath& absolutePath )
+    bool MeshModifiersPanel::prepareFileRestore( const DiskPath& absolutePath )
     {
         const MeshModifierEditorSubsystem* pSession = findInEditorScope<MeshModifierEditorSubsystem>();
         const optional<DiskPath>           sidecar  = pSession != nullptr ? pSession->findSidecarPath() : nullopt;
@@ -1029,7 +1029,7 @@ namespace sw::editor
     {
         if ( ImGui::IsItemHovered() == false )
             return;
-        EditorWidgets::showTooltip( _model.findDescription( registration ) );
+        EditorWidgets::showTooltip( _model.getOrCreateDescription( registration ) );
     }
 
     void MeshModifiersPanel::drawLatticePoints( MeshModifierEditorSubsystem& session, LatticeModifier& lattice )

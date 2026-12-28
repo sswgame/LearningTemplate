@@ -44,7 +44,7 @@ namespace sw
      *          월드 위치이고 격자 순서(행 우선, 윗줄부터)입니다. 오브젝트 배율은 쓰지 않습니다(크기는 `_width` · `_height`). 2D 물리에는 없습니다.
      *
      *          그리기: 같은 오브젝트에 `MeshComponent` 가 있으면 동적 메시 하나를 만들어 걸고 물리 프레임마다 그 정점만 갱신한다(`Mesh::setDynamicVertices`).
-     *          정점은 양면 삼각형 목록이다(`makeRenderVertices` — 노멀은 격자 이웃 면의 합, UV 는 격자 0..1, 정점 색 1). 머티리얼은 그 메시 컴포넌트가 정한다.
+     *          정점은 양면 삼각형 목록이다(`tryMakeRenderVertices` — 노멀은 격자 이웃 면의 합, UV 는 격자 0..1, 정점 색 1). 머티리얼은 그 메시 컴포넌트가 정한다.
      *          격자 크기가 바뀌거나 다른 쪽이 메시를 갈아 끼우면 새로 만든다. 메시 컴포넌트가 없으면 그리지 않는다(물리만 — 물리 디버그 그리기로 보인다).
      * @note 프레임마다 정점 (열 − 1) × (행 − 1) × 12 개를 같은 구간에 덮어 올린다(기본 11 × 11 은 1200 개).
      *
@@ -85,7 +85,7 @@ namespace sw
          * @details 앞면은 격자 삼각형의 감김(윗줄이 위인 정면에서 +Z), 뒷면은 감김과 노멀을 뒤집는다 — 이 엔진의 앞면 규약(바깥을 향한 감김)이다.
          * @return 정점 수가 열 × 행이 아니면 false 이고 @p outVertices 는 비어 있습니다.
          */
-        [[nodiscard]] bool makeRenderVertices( const vector<float3>& worldVertices, const float4x4& worldToLocal, vector<MeshVertex>& outVertices );
+        [[nodiscard]] bool tryMakeRenderVertices( const vector<float3>& worldVertices, const float4x4& worldToLocal, vector<MeshVertex>& outVertices );
 
         /** @brief LOD 를 정합니다(`_maxLOD` · `_lodIterationCounts`, 클래스 설명의 LOD). 다음 물리 프레임부터 따릅니다. */
         void setLOD( int32 maxLOD, const vector<uint32>& lodIterationCounts );
@@ -121,7 +121,7 @@ namespace sw
          * @brief 천 몸이 서는 월드 자세입니다. 본이 하나면 그 본(고정 정점이 본을 단단히 따른다), 없거나 둘 이상이면 오브젝트 자세입니다.
          * @return 정한 본 가운데 스켈레탈 메시나 본이 없는 것이 있으면 false 입니다(천을 만들지 않는다 — 오브젝트 자세로 대신하지 않는다).
          */
-        [[nodiscard]] bool findPinPose( float3& outPosition, quaternion& outRotation ) const;
+        [[nodiscard]] bool tryGetPinPose( float3& outPosition, quaternion& outRotation ) const;
         /** @brief 본이 둘 이상이고 고정 정점이 있으면 true 입니다 — 고정 정점이 뼈 가중 스킨 구속(Jolt `Skinned`)이 됩니다. */
         bool isSkinnedPin() const;
         /** @brief 윗변 열 @p column 의 고정 정점이 따를 뼈 가중입니다(뼈 i 는 열 비율 i / (뼈 수 - 1) 자리, 이웃한 두 뼈 사이를 선형으로). 본이 둘 이상일 때만 뜻이 있습니다. */
@@ -137,11 +137,11 @@ namespace sw
         /** @brief 이 오브젝트부터 조상으로 올라가 처음 만난 스켈레탈 메시입니다(본 · LOD 등급을 읽는다). 없으면 nullptr 입니다. */
         const SkeletalMeshComponent* findSkeletalMesh() const;
         /** @brief 이 오브젝트부터 조상으로 올라가 처음 만난 스켈레탈 메시의 본 @p boneName 의 월드 행렬입니다. 없으면 false 입니다. */
-        [[nodiscard]] bool findBoneWorld( const hashed_string& boneName, float4x4& outBoneWorld ) const;
+        [[nodiscard]] bool tryGetBoneWorld( const hashed_string& boneName, float4x4& outBoneWorld ) const;
         /** @brief 이번 등급의 반복 수를 소프트 바디에 줍니다(바뀐 때만). */
         void applyLODIterationCount( ScenePhysicsSubsystem& physics, uint8 lodGrade );
         /** @brief `_pinBones` 순서대로 본 월드 행렬을 채웁니다. 하나라도 없으면 false 입니다. */
-        [[nodiscard]] bool findPinBoneWorlds( vector<float4x4>& outBoneWorlds ) const;
+        [[nodiscard]] bool tryGetPinBoneWorlds( vector<float4x4>& outBoneWorlds ) const;
         /** @brief 스킨 구속에 이번 뼈 자세를 줍니다. @p bHardSkinAll 이면 스킨 위치에 바로 둡니다(만든 프레임). */
         void applySkinningPose( ScenePhysicsSubsystem& physics, bool bHardSkinAll );
         /** @brief 이번 정점을 메시 공간으로 옮긴 값이 마지막에 올린 값(`_renderPositions`)과 모두 같은지입니다. */
@@ -193,9 +193,9 @@ namespace sw
         PROPERTY( Transient )
         vector<float3> _vertices; ///< 마지막 물리 프레임 끝의 정점 월드 위치(게임 스레드가 쓴다). LOD 로 내린 동안은 쉬는 격자다
         PROPERTY( Transient )
-        vector<float3> _renderPositions; ///< `makeRenderVertices` 가 마지막에 쓴 메시 공간 위치. 그대로면 다시 올리지 않는다
+        vector<float3> _renderPositions; ///< `tryMakeRenderVertices` 가 마지막에 쓴 메시 공간 위치. 그대로면 다시 올리지 않는다
         PROPERTY( Transient )
-        vector<float3> _renderNormals; ///< `makeRenderVertices` 작업 버퍼(정점 노멀)
+        vector<float3> _renderNormals; ///< `tryMakeRenderVertices` 작업 버퍼(정점 노멀)
         PROPERTY( Transient )
         vector<float4x4> _pinBoneWorlds; ///< 스킨 고정이 프레임마다 넘기는 뼈 월드 행렬(`applySkinningPose` 의 임시 — 할당을 재사용한다)
         PROPERTY( Transient )

@@ -304,7 +304,7 @@ namespace sw
         setSpriteFrame( getDisplayedUVRect(), _tint.toLinear() );
     }
 
-    bool SpriteComponent::getWorldBounds( float3& outCenter, float32& outRadius ) const
+    bool SpriteComponent::tryGetWorldBounds( float3& outCenter, float32& outRadius ) const
     {
         // 스프라이트는 XY 평면의 사각형이다(Simple 은 단위 사각형, Sliced · Tiled 는 `_size`). Z 스케일은 두께가 없으니 보지 않는다.
         const float2   localSize    = ( _drawMode == SpriteDrawMode::Simple ) ? float2{ 1.0f, 1.0f } : _size;

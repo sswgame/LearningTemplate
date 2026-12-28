@@ -62,7 +62,7 @@ namespace
         static void populate( XMLDocument& outDoc, string_view overrides, string_view instanceName = "Inst" )
         {
             string state;
-            SW_REQUIRE_TRUE( PrefabOverrides::makeInstanceState( kBase, overrides, instanceName, state ) );
+            SW_REQUIRE_TRUE( PrefabOverrides::tryMakeInstanceState( kBase, overrides, instanceName, state ) );
             SW_REQUIRE_TRUE( outDoc.parse( state ) );
         }
 
@@ -100,15 +100,15 @@ SW_TEST_CASE( PrefabOverridesTest, BrokenInputsAreRefused )
     SW_REQUIRE_FALSE( badBase.has_value() );
     SW_EXPECT_TRUE( badBase.error().message().find( "base state" ) != string_view::npos );
     string state;
-    SW_EXPECT_FALSE( PrefabOverrides::makeInstanceState( "<a", "", "x", state ) );
-    SW_EXPECT_FALSE( PrefabOverrides::makeInstanceState( Util::kBase, "<a", "x", state ) );
+    SW_EXPECT_FALSE( PrefabOverrides::tryMakeInstanceState( "<a", "", "x", state ) );
+    SW_EXPECT_FALSE( PrefabOverrides::tryMakeInstanceState( Util::kBase, "<a", "x", state ) );
 }
 
 SW_TEST_CASE( PrefabOverridesTest, WrongRootIsRefusedWithAWarning )
 {
     SW_EXPECT_LOG( "PrefabOverrides.PrefabOverridesNoRoot" );
     string state;
-    SW_EXPECT_FALSE( PrefabOverrides::makeInstanceState( Util::kBase, "<NotOverrides/>", "x", state ) );
+    SW_EXPECT_FALSE( PrefabOverrides::tryMakeInstanceState( Util::kBase, "<NotOverrides/>", "x", state ) );
 }
 
 // ---------------------------------------------------------------------- 왕복
@@ -140,7 +140,7 @@ SW_TEST_CASE( PrefabOverridesTest, ChangedPropertiesRoundTrip )
 
     // 다시 구해도 같은 덮어쓰기다(저장할 때마다 달라지지 않는다).
     string rebuilt;
-    SW_REQUIRE_TRUE( PrefabOverrides::makeInstanceState( Util::kBase, overrides, "Inst", rebuilt ) );
+    SW_REQUIRE_TRUE( PrefabOverrides::tryMakeInstanceState( Util::kBase, overrides, "Inst", rebuilt ) );
     SW_EXPECT_TRUE( Util::makeOverrides( rebuilt, Util::kBase ) == overrides );
 }
 
@@ -347,7 +347,7 @@ SW_TEST_CASE( PrefabOverridesTest, OverrideFollowsComponentWhenAnEarlierSiblingI
         </_components>
     </GameObject>)";
     string       state;
-    SW_REQUIRE_TRUE( PrefabOverrides::makeInstanceState( editedBase, overrides, "Inst", state ) );
+    SW_REQUIRE_TRUE( PrefabOverrides::tryMakeInstanceState( editedBase, overrides, "Inst", state ) );
     XMLDocument doc;
     SW_REQUIRE_TRUE( doc.parse( state ) );
     SW_REQUIRE_EQUAL( 1u, Util::countComponents( doc ) );

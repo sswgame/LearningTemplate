@@ -87,9 +87,9 @@ namespace sw
          * @param outRGBABytes (너비 × 높이 × 4) 바이트, 사각형 안에서 행 우선
          * @return 스플랫이 없거나 평면 번호가 `SurfaceLayerWeights::kPlaneCount` 이상이거나 @p rect 가 비었거나 벗어나면 false 이고 @p outRGBABytes 는 비어 있습니다.
          */
-        [[nodiscard]] bool makeSplatPlane( uint32 plane, const TerrainSampleRect& rect, vector<uint8>& outRGBABytes ) const;
-        /** @brief 스플랫 평면 @p plane 전체를 RGBA8 로 뽑습니다(`makeSplatPlane` 의 전체 사각형). */
-        [[nodiscard]] bool makeFullSplatPlane( uint32 plane, vector<uint8>& outRGBABytes ) const;
+        [[nodiscard]] bool tryMakeSplatPlane( uint32 plane, const TerrainSampleRect& rect, vector<uint8>& outRGBABytes ) const;
+        /** @brief 스플랫 평면 @p plane 전체를 RGBA8 로 뽑습니다(`tryMakeSplatPlane` 의 전체 사각형). */
+        [[nodiscard]] bool tryMakeFullSplatPlane( uint32 plane, vector<uint8>& outRGBABytes ) const;
         /** @brief 셀 구멍 마스크 전부((N-1)², 행 우선, 0 이 아니면 구멍)를 채웁니다. 마스크가 비었으면 모두 0 입니다. 높이장이 없으면 false 입니다. */
         [[nodiscard]] bool readHoleCells( vector<uint8>& outHoles ) const;
         /**
@@ -133,7 +133,7 @@ namespace sw
         uint32 getSplatWidth() const { return static_cast<uint32>( _splatGrid._width ); }
         /** @brief CPU 로 읽은 스플랫 맵의 높이입니다. 없으면 0 입니다. */
         uint32 getSplatHeight() const { return static_cast<uint32>( _splatGrid._height ); }
-        /** @brief 스플랫 맵 바이트(텍셀마다 레이어 여덟, 행 우선)입니다. GPU 텍스처는 평면별로 뽑는다(`makeSplatPlane`). */
+        /** @brief 스플랫 맵 바이트(텍셀마다 레이어 여덟, 행 우선)입니다. GPU 텍스처는 평면별로 뽑는다(`tryMakeSplatPlane`). */
         const vector<uint8>& getSplatBytes() const { return _splatBytes; }
         /** @brief 셀 구멍 마스크((N-1)², 비었으면 구멍 없음)입니다. */
         const vector<uint8>& getHoleCells() const { return _holeCells; }
@@ -192,7 +192,7 @@ namespace sw
         explicit TerrainPlacementSurface( const TerrainHeightfield& heightfield );
         ~TerrainPlacementSurface() override = default;
 
-        [[nodiscard]] bool sampleSurface( const float2& planePosition, PlacementSurfaceSample& outSample ) const override;
+        [[nodiscard]] bool trySampleSurface( const float2& planePosition, PlacementSurfaceSample& outSample ) const override;
 
     private:
         const TerrainHeightfield& _heightfield;

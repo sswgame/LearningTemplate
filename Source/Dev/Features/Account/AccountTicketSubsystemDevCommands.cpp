@@ -40,7 +40,7 @@ namespace sw
                     return DevCommandFailure::make( "ticketconnect: the net session is already open - start without -gv_netConnectAddress / -gv_netListenPort" );
                 NetAddress gameAddress;
                 // 이름도 받는다(개발 명령이라 막는 해석이어도 된다) — 웹의 wss 는 이름으로 인증서를 확인한다.
-                if ( PlatformSocketUtil::resolveAddress( arguments[4], 0, gameAddress ) == false || gameAddress.isValid() == false )
+                if ( PlatformSocketUtil::tryResolveAddress( arguments[4], 0, gameAddress ) == false || gameAddress.isValid() == false )
                     return DevCommandFailure::make( "ticketconnect: the game address needs host:port" );
                 AccountTicketParams request;
                 request._loginAddress = arguments[0];
@@ -58,7 +58,7 @@ namespace sw
                 if ( acquired.has_value() == false )
                     return DevCommandFailure::makeFormat( "ticketconnect: %#", acquired.error() );
                 NetSessionParams params;
-                if ( pSession->makeTicketClientParams( gameAddress, credentials, params ) == false || pSession->initialize( params ) == false )
+                if ( pSession->tryMakeTicketClientParams( gameAddress, credentials, params ) == false || pSession->initialize( params ) == false )
                 {
                     connector.shutdown();
                     return DevCommandFailure::make( "ticketconnect: the ticket client session did not open (reason in the log)" );

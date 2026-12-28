@@ -881,7 +881,7 @@ SW_TEST_CASE( CatalogCurveModelTest, GradientSamplesNeedEveryChannelAndAreClampe
     CatalogCurve::collectCurves( document.getParsed(), document.getParsed().getRootIndex(), curves );
     CatalogCurve::collectGradients( curves, gradients );
     SW_REQUIRE_EQUAL( size_t{ 1 }, gradients.size() );
-    SW_EXPECT_FALSE( CatalogCurve::sampleGradient( curves, gradients[0], 3, colors ) ); // 키 없는 채널이 있다
+    SW_EXPECT_FALSE( CatalogCurve::trySampleGradient( curves, gradients[0], 3, colors ) ); // 키 없는 채널이 있다
 
     for ( const utf8* pChannel : { "_green", "_blue", "_alpha" } )
     {
@@ -891,7 +891,7 @@ SW_TEST_CASE( CatalogCurveModelTest, GradientSamplesNeedEveryChannelAndAreClampe
     SW_REQUIRE_TRUE( document.setCell( curves[static_cast<size_t>( gradients[0]._red )]._keys[0]._elementIndex, "_value", "5" ) );
     CatalogCurve::collectCurves( document.getParsed(), document.getParsed().getRootIndex(), curves );
     CatalogCurve::collectGradients( curves, gradients );
-    SW_REQUIRE_TRUE( CatalogCurve::sampleGradient( curves, gradients[0], 3, colors ) );
+    SW_REQUIRE_TRUE( CatalogCurve::trySampleGradient( curves, gradients[0], 3, colors ) );
     SW_REQUIRE_EQUAL( size_t{ 3 }, colors.size() );
     SW_EXPECT_NEAR( 1.0f, colors[0]._x, 1e-5f ); // 5 는 1 로 자른다
     SW_EXPECT_NEAR( 1.0f, colors[2]._w, 1e-5f );

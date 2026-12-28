@@ -256,7 +256,7 @@ namespace sw
             const bool      bWritten = MailboxProtocol::MessageTypes::write( body, newMail );
             if ( bWritten && pHost->sendPush( accountID, MailboxMethod::NewMail::kType, body ) )
                 continue; // 이 서버에 붙어 있다
-            const bool bFinding = _presenceFinds.findByAccount( accountID, accountID, [this, accountID, newMail = std::move( newMail )]( const AccountPresenceResult& result )
+            const bool bFinding = _presenceFinds.submitFindByAccount( accountID, accountID, [this, accountID, newMail = std::move( newMail )]( const AccountPresenceResult& result )
             { handleMailPresenceResult( accountID, result, newMail ); } );
             if ( bFinding == false )
                 sendOfflinePush( accountID ); // 서버가 하나이고 붙어 있지 않다

@@ -614,7 +614,7 @@ namespace sw
         /** @brief 마스크의 맨 위 뼈(부모가 마스크 밖)의 레이어 로컬 회전을, 레이어의 메시 공간 방향이 기준 포즈의 부모 아래에서 그대로 나오게 바꿉니다(`AnimationLayerBlend::OverrideMeshSpace`). */
         void alignMaskRootsInMeshSpace( const Skeleton& skeleton, const Pose& basePose, const float32* pBoneWeight, Pose& inoutLayerPose );
         /** @brief 클립의 트랙에서 본으로 가는 테이블입니다(유닛 스켈레톤 기준이며, 처음 쓸 때 만듭니다). */
-        const vector<optional<uint32>>& getTrackMap( const AnimationClip& clip, const Skeleton& skeleton );
+        const vector<optional<uint32>>& getOrCreateTrackMap( const AnimationClip& clip, const Skeleton& skeleton );
         /**
          * @brief 클립을 @p time 에 샘플해 @p inoutPose(레퍼런스로 시작한 본 포즈)에 씁니다.
          * @param pBoneMask 본 LOD 마스크(본 수 크기이며 0 이면 평가하지 않고 레퍼런스로 둔다). nullptr 이면 모든 본입니다.

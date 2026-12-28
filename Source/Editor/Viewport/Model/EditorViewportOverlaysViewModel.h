@@ -21,7 +21,7 @@ namespace sw::editor
         /** @brief 씬 뷰 바(등록된 id)의 배치를 저장 순서대로 @p outBars 에 채웁니다(비우고 채운다). */
         static void gather( vector<EditorOverlayBarState>& outBars );
         /** @brief 바 @p barID 의 배치를 @p outState 에 담습니다. 에디터 범위가 없거나(감시 값) 그 바가 없으면 false 입니다. */
-        [[nodiscard]] static bool findBar( string_view barID, EditorOverlayBarState& outState );
+        [[nodiscard]] static bool tryGetBar( string_view barID, EditorOverlayBarState& outState );
 
         /** @brief 모든 바를 기본 위치 · 보임으로 되돌리고 저장합니다. */
         static void resetToDefault();

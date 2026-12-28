@@ -46,7 +46,7 @@ namespace sw
              * @brief 질의 대상(시작)에서 `key` 이름의 오브젝트(끝)까지 첫 베이크된 에이전트 종류의 경로를 찾습니다. 못 찾으면 까닭을 적고 false 입니다.
              * @details 시나리오가 "이 장애물이 길을 막아 돌아가는지 · 이 링크로 건너는지" 를 값으로 본다(언리얼 Navigation Test Actor 의 자리).
              */
-            static bool findQueryPath( const AutomationWatchQuery& query, AutomationWatchValue& outValue, NavPath& outPath )
+            static bool tryGetQueryPath( const AutomationWatchQuery& query, AutomationWatchValue& outValue, NavPath& outPath )
             {
                 const GameObject* pStart = query.findTargetObject( outValue );
                 if ( pStart == nullptr )
@@ -96,7 +96,7 @@ namespace sw
             [[nodiscard]] static bool tryGetPathLength( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 NavPath path;
-                if ( findQueryPath( query, outValue, path ) == false )
+                if ( tryGetQueryPath( query, outValue, path ) == false )
                     return false;
                 outValue.setNumber( path.computeRouteLength() );
                 return true;
@@ -118,7 +118,7 @@ namespace sw
                 bool                bAllowed = false;
                 const hashed_string agentType{ query._key.substr( 0, colon ) };
                 const hashed_string area{ query._key.substr( colon + 1 ) };
-                if ( pNavigation->findAgentAreaCost( agentType, area, cost, bAllowed ) == false )
+                if ( pNavigation->tryGetAgentAreaCost( agentType, area, cost, bAllowed ) == false )
                 {
                     outValue.setText( "navigation settings not read yet, or unknown agent type or area" );
                     return false;
@@ -155,7 +155,7 @@ namespace sw
             [[nodiscard]] static bool tryGetPathLinkCount( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 NavPath path;
-                if ( findQueryPath( query, outValue, path ) == false )
+                if ( tryGetQueryPath( query, outValue, path ) == false )
                     return false;
                 outValue.setNumber( path._linkCrossings.size() );
                 return true;

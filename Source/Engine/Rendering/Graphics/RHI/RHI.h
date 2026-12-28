@@ -42,7 +42,7 @@ namespace sw
          * @param outBackend 명시했을 때만 채워집니다
          * @return 커맨드라인이 백엔드를 명시했으면 true
          */
-        [[nodiscard]] static bool findCommandLineBackend( const CommandLine& commandLine, RHIBackend& outBackend );
+        [[nodiscard]] static bool tryGetCommandLineBackend( const CommandLine& commandLine, RHIBackend& outBackend );
 
         // ------------------------------------------------------------------------------
         // 1) 수명: 복사/이동 금지, initialize/shutdown, 소프트 재생성

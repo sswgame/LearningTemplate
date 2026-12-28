@@ -14,7 +14,7 @@ namespace sw
     {
     }
 
-    KinematicVehicleInput KartAIDriver::computeInput( const KartTrack& track, const KinematicVehicleMotor& motor, float32 trackDistance )
+    KinematicVehicleInput KartAIDriver::updateInput( const KartTrack& track, const KinematicVehicleMotor& motor, float32 trackDistance )
     {
         KinematicVehicleInput input;
         if ( track.isValid() == false )

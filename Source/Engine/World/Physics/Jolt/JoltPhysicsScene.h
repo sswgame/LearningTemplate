@@ -320,7 +320,7 @@ namespace sw
 
         const vector<PhysicsBodyHandle>& getMovedBodies() const override { return _movedBodies; }
 
-        bool getBodyTransform( PhysicsBodyHandle body, float3& outPosition, quaternion& outRotation ) const override;
+        bool tryGetBodyTransform( PhysicsBodyHandle body, float3& outPosition, quaternion& outRotation ) const override;
         void readBodyStates( span<const PhysicsBodyHandle> bodyList, span<PhysicsBodyState3D> outStates ) const override;
         void setBodyTransform( PhysicsBodyHandle body, const float3& position, const quaternion& rotation ) override;
         void applyWorldOffset( const float3& delta ) override;
@@ -364,7 +364,7 @@ namespace sw
         void destroyVehicle( PhysicsVehicleHandle vehicle ) override;
         bool isVehicleValid( PhysicsVehicleHandle vehicle ) const override;
         void setVehicleInput( PhysicsVehicleHandle vehicle, float32 forward, float32 right, float32 brake, float32 handBrake ) override;
-        bool getVehicleState( PhysicsVehicleHandle vehicle, PhysicsVehicleState& outState ) const override;
+        bool tryGetVehicleState( PhysicsVehicleHandle vehicle, PhysicsVehicleState& outState ) const override;
 
         void destroySoftBody( PhysicsSoftBodyHandle softBody ) override;
         bool isSoftBodyValid( PhysicsSoftBodyHandle softBody ) const override;

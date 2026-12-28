@@ -271,7 +271,7 @@ namespace sw
          * @details 붙이기와 같은 잠금 안에서 부른다(검사와 붙이기 사이의 틈이 없다). 같은 파일을 다시 붙이는 것(@p packPath 와 같은 경로)은 형제가 아니다.
          *          잠금 순서는 관리자 → 리더다(`findReaderWithFile` 과 같다). 로그는 부르는 쪽이 잠금을 놓은 뒤 쓴다.
          */
-        [[nodiscard]] bool findSiblingOverlapLocked( const DiskPath& packPath, const string& mountDomain, const vector<uint64>& pathHashes, DiskPath& outSiblingPath, uint64& outPathHash ) const
+        [[nodiscard]] bool tryGetSiblingOverlapLocked( const DiskPath& packPath, const string& mountDomain, const vector<uint64>& pathHashes, DiskPath& outSiblingPath, uint64& outPathHash ) const
             SW_REQUIRES_LOCK( _vfsMutex );
         /** @brief 팩을 열어 지움 목록 해시(@p removedPathHashes, 정렬됨)와 함께 마운트합니다. `mountPack` 과 `mountPatchPack` 의 본문입니다. */
         [[nodiscard]] bool mountReader( const DiskPath& packFilePath, int32 priority, vector<uint64> removedPathHashes, bool bPatch, const PackIndexTrust* pTrust );

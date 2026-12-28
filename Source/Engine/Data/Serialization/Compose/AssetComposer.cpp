@@ -723,7 +723,7 @@ namespace sw
                     // 층의 조건은 층의 차이에 얹는다 — 거짓이면 그 차이를 얹지 않는다.
                     string resolvedText;
                     bool   bResolved = false;
-                    if ( AssetComposer::resolveConditions( layerText, layerID.view(), AssetTagTiming::Load, tags, resolvedText, bResolved, inoutLoadTags ) == false )
+                    if ( AssetComposer::tryResolveConditions( layerText, layerID.view(), AssetTagTiming::Load, tags, resolvedText, bResolved, inoutLoadTags ) == false )
                         return false;
                     if ( AssetComposer::mergeLayer( bResolved ? string_view( resolvedText ) : string_view( layerText ), layerID.view(), context, assetID, inoutText ) == false )
                         return false;
@@ -816,7 +816,7 @@ namespace sw
         vector<string>    loadTags;
         string            conditionText;
         bool              bConditions = false;
-        if ( resolveConditions( bText ? string_view( current ) : text, id, bCook ? AssetTagTiming::Cook : AssetTagTiming::Load, tags, conditionText, bConditions, loadTags ) == false )
+        if ( tryResolveConditions( bText ? string_view( current ) : text, id, bCook ? AssetTagTiming::Cook : AssetTagTiming::Load, tags, conditionText, bConditions, loadTags ) == false )
             return false;
         if ( bConditions )
         {
@@ -881,8 +881,8 @@ namespace sw
         return true;
     }
 
-    bool AssetComposer::resolveConditions( string_view text, string_view id, AssetTagTiming resolvedTiming, const AssetTagSet& tags, string& outText, bool& bOutChanged,
-                                           vector<string>& inoutLoadTags )
+    bool AssetComposer::tryResolveConditions( string_view text, string_view id, AssetTagTiming resolvedTiming, const AssetTagSet& tags, string& outText, bool& bOutChanged,
+                                              vector<string>& inoutLoadTags )
     {
         using Internal = AssetComposerInternal;
         bOutChanged    = false;
@@ -998,7 +998,7 @@ namespace sw
     expected<void> AssetComposer::makeCheckedDelta( const string_view fullText, const string_view parentFullText, const DataInheritanceSchema& schema, const string_view baseID, const AssetRereadFunction& reread,
                                                     string& outDeltaText )
     {
-        if ( DataInheritance::makeDelta( fullText, parentFullText, schema, baseID, outDeltaText ) )
+        if ( DataInheritance::tryMakeDelta( fullText, parentFullText, schema, baseID, outDeltaText ) )
             return validateDeltaReadsBack( outDeltaText, fullText, baseID, reread );
         return unexpected( Error{ ErrorType::InvalidArgument, "the difference from base could not be made (see the log)", baseID } );
     }

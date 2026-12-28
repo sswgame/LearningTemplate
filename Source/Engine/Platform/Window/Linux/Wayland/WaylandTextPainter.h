@@ -53,7 +53,7 @@ namespace sw
             bool          _bAvailable{ false };
         };
 
-        const Glyph& findGlyph( uint32 codepoint, uint32 maxSidePx );
+        const Glyph& getOrCreateGlyph( uint32 codepoint, uint32 maxSidePx );
         /** @brief 글리프를 구워 덮임 비트맵으로 바꿉니다. 윤곽이 한 변 @p maxSidePx(그리는 버퍼)를 넘으면 굽지 않고 false 입니다. */
         bool rasterizeGlyph( uint32 codepoint, uint32 maxSidePx, Glyph& outGlyph );
         /** @brief 후보 파일 이름 @p fileNames 가운데 시스템 글꼴 폴더에서 처음 열리는 것을 연다. 못 열면 `kInvalidFontFaceID` 다. */

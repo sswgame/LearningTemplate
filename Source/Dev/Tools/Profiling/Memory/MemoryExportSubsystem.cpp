@@ -125,7 +125,7 @@ namespace sw
     {
         const CommandLine* pCommandLine = engine::findSubsystem<CommandLine>();
         AbsolutePath       root;
-        if ( pCommandLine == nullptr || pCommandLine->getArgument( DevToolsArguments::kMemoryExport, root ) == false )
+        if ( pCommandLine == nullptr || pCommandLine->tryGetArgument( DevToolsArguments::kMemoryExport, root ) == false )
             return;
         const expected<MemorySnapshotPolicy> policy = ConfigSubsystem::readConfig( MemorySnapshotPolicy::kConfigFile );
         if ( policy.has_value() == false )

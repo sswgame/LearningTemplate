@@ -93,7 +93,7 @@ namespace sw
             const TransientAttachmentPool::Attachment& target     = recorder.findTransientAttachment( targetName );
             const uint32                               sliceWidth = ( target._width + sliceCount - 1 ) / sliceCount;
             const uint32                               height     = target._height;
-            if ( recorder.beginColorPass( context, targetName, hashed_string{}, recorder.getColorLoadFor( targetName ), RHIRenderPassLoadOp::Load ) == false )
+            if ( recorder.beginColorPass( context, targetName, hashed_string{}, recorder.claimColorLoad( targetName ), RHIRenderPassLoadOp::Load ) == false )
                 return;
             context._pCmd->setScissorRect( RHIScissorRect{ slice * sliceWidth, 0, sliceWidth, height } );
             recorder.drawFullscreen( context, pso, 0 );

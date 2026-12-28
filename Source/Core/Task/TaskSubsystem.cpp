@@ -49,7 +49,7 @@ namespace sw
             {
                 if ( _helperScratchSlot >= 0 && _pHelperSlotPool != nullptr )
                 {
-                    // 슬롯은 나눠 쓰지 않는다(넘치면 `getCurrentThreadScratchSlot` 이 멈춘다).
+                    // 슬롯은 나눠 쓰지 않는다(넘치면 `getOrCreateCurrentThreadScratchSlot` 이 멈춘다).
                     SW_ASSERT( _helperScratchSlot < static_cast<int32>( TaskSubsystem::kMaxHelperThreadCount ) );
                     _pHelperSlotPool->_freeMask.fetch_or( 1u << static_cast<uint32>( _helperScratchSlot ), std::memory_order_acq_rel );
                 }
@@ -438,7 +438,7 @@ namespace sw
         SW_ASSERT( isMainThread() );
     }
 
-    uint32 TaskSubsystem::getCurrentThreadScratchSlot()
+    uint32 TaskSubsystem::getOrCreateCurrentThreadScratchSlot()
     {
         if ( t_currentWorkerIndex >= 0 )
             return static_cast<uint32>( t_currentWorkerIndex );
@@ -492,7 +492,7 @@ namespace sw
         if ( slotIndex < workerCount )
             return std::as_const( _workerSlots )[slotIndex]->_park._word;
         const uint32 helperIndex = slotIndex - workerCount;
-        SW_ASSERT( helperIndex < kMaxHelperThreadCount ); // 넘치는 슬롯은 `getCurrentThreadScratchSlot` 이 나눠 주지 않는다
+        SW_ASSERT( helperIndex < kMaxHelperThreadCount ); // 넘치는 슬롯은 `getOrCreateCurrentThreadScratchSlot` 이 나눠 주지 않는다
         return _helperWaiters[helperIndex]._word;
     }
 
@@ -1264,7 +1264,7 @@ namespace sw
 
     void TaskSubsystem::parkOnJoin( JoinCounter& join, const bool bHelpLowQueue )
     {
-        const uint32    slotIndex = getCurrentThreadScratchSlot();
+        const uint32    slotIndex = getOrCreateCurrentThreadScratchSlot();
         atomic<uint32>& word      = getWaiterWord( slotIndex );
         // 등록하기 전에 읽는다. 등록한 뒤에 온 깨우기는 워드를 바꾸므로 아래 wait 가 바로 돌아온다.
         const uint32 observed = word.load( std::memory_order_acquire );

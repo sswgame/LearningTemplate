@@ -6,7 +6,7 @@
  *          없는 이름은 번호를 지우지 않고 꺼 둔다(`isSocketActive`). 후보 목록(`SocketDef::_fallbacks`)은 `endResolve` 가 해석한다.
  *
  *          변환은 유닛 공간이다. 유닛(애니메이션 단위 하나 = GameObject 하나)의 본 배열로 계산하고, 월드가 필요하면 유닛의 월드 행렬을 곱한다
- *          (`getSocketTransform` 이 `SocketPoseView` 로 한 번에 처리한다). 본 기준 소켓은 본 비율 보정이 옮긴 본을 그대로 따르고, 표면 기준 소켓
+ *          (`tryGetSocketTransform` 이 `SocketPoseView` 로 한 번에 처리한다). 본 기준 소켓은 본 비율 보정이 옮긴 본을 그대로 따르고, 표면 기준 소켓
  *          (`SocketAnchor::Surface`)은 `applyShapedGeometry` 가 계산한 체형 보정을 더합니다.
  */
 #pragma once
@@ -94,16 +94,16 @@ namespace sw
          * @details 후처리 리그처럼 부모 본과 로컬을 따로 받는 쪽이 쓴다. 체형을 바꾼 뒤에는 받는 쪽이 다시 읽어야 한다(`PoseModifierComponent::setSocketTable`).
          * @return 꺼진 소켓이면 false 입니다.
          */
-        bool computeLocalTransform( SocketID socketID, float4x4& outLocalTransform ) const;
+        bool tryComputeLocalTransform( SocketID socketID, float4x4& outLocalTransform ) const;
         /**
          * @brief 소켓(후보를 따라간 실제 소켓)의 유닛 공간 변환을 그 유닛의 본 배열로 계산합니다.
          * @param unitBones `getSocketUnit( resolveTarget( socketID ) )` 유닛의 지금 본 배열입니다.
          */
-        bool computeUnitTransform( SocketID socketID, const CharacterBoneArray& unitBones, float4x4& outUnitTransform ) const;
+        bool tryComputeUnitTransform( SocketID socketID, const CharacterBoneArray& unitBones, float4x4& outUnitTransform ) const;
         /** @brief 이름의 소켓 월드 변환을 반환합니다(후보를 따라가고, 그 유닛의 본과 월드 행렬을 @p pose 에서 찾습니다). */
-        bool getSocketTransform( const hashed_string& fullName, const SocketPoseView& pose, float4x4& outWorldTransform ) const;
+        bool tryGetSocketTransform( const hashed_string& fullName, const SocketPoseView& pose, float4x4& outWorldTransform ) const;
         /** @brief 번호의 소켓 월드 변환입니다. */
-        bool getSocketTransform( SocketID socketID, const SocketPoseView& pose, float4x4& outWorldTransform ) const;
+        bool tryGetSocketTransform( SocketID socketID, const SocketPoseView& pose, float4x4& outWorldTransform ) const;
 
     private:
         struct Slot

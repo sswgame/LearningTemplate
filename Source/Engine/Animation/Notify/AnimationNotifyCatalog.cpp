@@ -294,7 +294,7 @@ namespace sw
                     GameObjectManager*                       pManager = context._owner.getMutableManager();
                     const SharedAssetRef<SurfaceTypeCatalog> pTable   = pManager != nullptr ? SurfaceTypeCatalog::findDefault() : SharedAssetRef<SurfaceTypeCatalog>{}; // 표본 · 반응이 표 안을 가리키므로 끝까지 쥔다
                     SurfaceSample                            sample;
-                    const bool                               bSampled = pTable != nullptr && SurfaceSample::sampleBelow( *pManager, *pTable, from, to, context._owner.getObjectID(), context._component.is2D(), sample );
+                    const bool                               bSampled = pTable != nullptr && SurfaceSample::trySampleBelow( *pManager, *pTable, from, to, context._owner.getObjectID(), context._component.is2D(), sample );
                     if ( bSampled == false )
                     {
                         record( context, hashed_string{}, foot, 0, AnimationNotifyPhase::Instant );

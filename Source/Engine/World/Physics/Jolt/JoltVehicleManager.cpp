@@ -159,7 +159,7 @@ namespace sw
         return bHasInput ? pRecord->_chassis : PhysicsBodyHandle{};
     }
 
-    bool JoltVehicleManager::getState( PhysicsVehicleHandle vehicle, PhysicsVehicleState& outState ) const
+    bool JoltVehicleManager::tryGetState( PhysicsVehicleHandle vehicle, PhysicsVehicleState& outState ) const
     {
         outState              = PhysicsVehicleState{};
         const Record* pRecord = _vehicles.find( vehicle.getSlot() );

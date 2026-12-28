@@ -399,7 +399,7 @@ namespace sw
 
                     for ( const RenderGraphPassDesc& pass : pipelineAsset.getDesc()._passes )
                     {
-                        // 셰이더 경로와 define 은 런타임 PSO 생성(FramePSOManager::makePassPSODesc)과 같은 함수로 정한다. 경로는 XML 의
+                        // 셰이더 경로와 define 은 런타임 PSO 생성(FramePSOManager::tryMakePassPSODesc)과 같은 함수로 정한다. 경로는 XML 의
                         // `_shaderPath`, 비어 있으면 패스 종류 표의 기본 셰이더다. define 은 XML 퍼뮤테이션 + 패스 define(G버퍼의
                         // `SW_PASS_GBUFFER=1` 처럼 종류 표의 줄이 얹는 것)이다. 패스 종류는 서술의 이름(`_type`)으로 표의 줄을 찾는다.
                         const RenderPassShaderSelection passShader = RenderPassTypeInfo::selectShader( pass._type, &pass, engineDefaultAssets );

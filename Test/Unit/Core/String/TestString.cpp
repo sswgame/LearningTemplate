@@ -1475,8 +1475,8 @@ namespace
             (void)listener;
             return sw::Subscription{}; // 줄을 모으기만 하는 백엔드라 리스너를 받지 않는다
         }
-        sw::string_view getLogFolderPath() override { return _folderPath; }
-        sw::string      getLogFilePath() override { return sw::string{}; }
+        sw::string_view getLogFolderPath() const override { return _folderPath; }
+        sw::string      getLogFilePath() const override { return sw::string{}; }
     };
 } // namespace
 

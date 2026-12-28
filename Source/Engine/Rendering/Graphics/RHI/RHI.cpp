@@ -104,7 +104,7 @@ namespace sw
         return hash;
     }
 
-    bool RHITextureMipSpan::computeLayout( RHIFormat format, uint32 width, uint32 height, uint32 mip, RHITextureMipSpan& outSpan )
+    bool RHITextureMipSpan::tryComputeLayout( RHIFormat format, uint32 width, uint32 height, uint32 mip, RHITextureMipSpan& outSpan )
     {
         return tryComputeBlockLayout( RHIFormatInfo::getBlockInfo( format ), width, height, mip, outSpan );
     }
@@ -290,7 +290,7 @@ namespace sw
         return *this;
     }
 
-    bool RHI::findCommandLineBackend( const CommandLine& commandLine, RHIBackend& outBackend )
+    bool RHI::tryGetCommandLineBackend( const CommandLine& commandLine, RHIBackend& outBackend )
     {
         // 백엔드 플래그(`ArgumentList.xxx` 의 `SW_REGISTER_RHI_BACKEND_ARGUMENT`)는 명령줄 이름 철자로 등록된다.
         for ( const RHIBackendInfo& info : RHIBackendInfoTable::kInfos )
@@ -348,7 +348,7 @@ namespace sw
         // 커맨드라인이 고른 것은 폴백하지 않는다. 쓸 수 없으면 아래에서 에러로 선다.
         // 조용히 다른 백엔드로 뜨면 "네 백엔드를 확인했다" 가 거짓이 된다.
         RHIBackend commandLineBackend{};
-        const bool bCommandLineOverride = RHI::findCommandLineBackend( engine::getSubsystem<CommandLine>(), commandLineBackend );
+        const bool bCommandLineOverride = RHI::tryGetCommandLineBackend( engine::getSubsystem<CommandLine>(), commandLineBackend );
         if ( bCommandLineOverride )
         {
             currentBackend = commandLineBackend;

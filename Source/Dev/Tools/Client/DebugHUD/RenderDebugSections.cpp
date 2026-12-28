@@ -81,7 +81,7 @@ namespace sw
                 {
                     float3  center{};
                     float32 radius = 0.0f;
-                    if ( pMesh != nullptr && pMesh->getWorldBounds( center, radius ) )
+                    if ( pMesh != nullptr && pMesh->tryGetWorldBounds( center, radius ) )
                         spheres.push_back( float4{ center._x, center._y, center._z, radius } );
                 }
                 const uint32 occludedCount = OcclusionTileStats::countOccludedSpheres( *pSnapshot, vector_reference<const float4>( spheres ) );

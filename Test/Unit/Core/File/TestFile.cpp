@@ -414,24 +414,24 @@ SW_TEST_CASE( FileTest, FileStatReportsSizeAndDetectsChanges )
     const sw::string shortText = "0123456789";
     SW_REQUIRE_TRUE( sw::FileUtil::writeFile( path, reinterpret_cast<const uint8*>( shortText.data() ), shortText.size() ).has_value() );
     sw::FileStat first{};
-    SW_REQUIRE_TRUE( sw::FileUtil::getFileStat( path, first ) );
+    SW_REQUIRE_TRUE( sw::FileUtil::tryGetFileStat( path, first ) );
     SW_EXPECT_EQUAL( uint64( 10 ), first._sizeBytes );
     SW_EXPECT_TRUE( first._writeTime != 0u );
 
     sw::FileStat again{};
-    SW_REQUIRE_TRUE( sw::FileUtil::getFileStat( path, again ) );
+    SW_REQUIRE_TRUE( sw::FileUtil::tryGetFileStat( path, again ) );
     SW_EXPECT_TRUE( first == again );
 
     const sw::string longText = "0123456789abcdefghij";
     SW_REQUIRE_TRUE( sw::FileUtil::writeFile( path, reinterpret_cast<const uint8*>( longText.data() ), longText.size() ).has_value() );
     sw::FileStat second{};
-    SW_REQUIRE_TRUE( sw::FileUtil::getFileStat( path, second ) );
+    SW_REQUIRE_TRUE( sw::FileUtil::tryGetFileStat( path, second ) );
     SW_EXPECT_EQUAL( uint64( 20 ), second._sizeBytes );
     SW_EXPECT_TRUE( first != second );
 
     sw::FileStat none{};
-    SW_EXPECT_FALSE( sw::FileUtil::getFileStat( dir.join( "Missing.txt" ), none ) );
-    SW_EXPECT_FALSE( sw::FileUtil::getFileStat( dir, none ) );
+    SW_EXPECT_FALSE( sw::FileUtil::tryGetFileStat( dir.join( "Missing.txt" ), none ) );
+    SW_EXPECT_FALSE( sw::FileUtil::tryGetFileStat( dir, none ) );
 }
 
 /**
@@ -630,7 +630,7 @@ SW_TEST_CASE( FileTest, WriteReplacesAtomicallyAndLeavesNoTemporaryFile )
     // 빈 글자도 빈 파일로 쓴다.
     SW_EXPECT_TRUE( sw::FileUtil::writeFile( filePath, "" ).has_value() );
     sw::FileStat emptyStat{ 1, 0 };
-    SW_EXPECT_TRUE( sw::FileUtil::getFileStat( filePath, emptyStat ) );
+    SW_EXPECT_TRUE( sw::FileUtil::tryGetFileStat( filePath, emptyStat ) );
     SW_EXPECT_EQUAL( uint64{ 0 }, emptyStat._sizeBytes );
 
     SW_EXPECT_TRUE( sw::FileUtil::removeFolder( dir ).has_value() );
@@ -726,8 +726,8 @@ SW_TEST_CASE( FileTest, ReadRangeRejectsSizeBeyondSizeT )
     static_assert( sizeof( size_t ) < sizeof( uint64 ), "wasm32 를 가정한다" );
     const uint64 kPastSizeT = static_cast<uint64>( static_cast<size_t>( -1 ) ) + 1;
     uint64       size       = 0;
-    SW_EXPECT_FALSE( sw::ByteRange::whole().resolveSize( kPastSizeT, size ) );
-    SW_EXPECT_TRUE( sw::ByteRange{ kPastSizeT - 16, 16 }.resolveSize( kPastSizeT, size ) ); // 큰 파일의 작은 구간은 된다
+    SW_EXPECT_FALSE( sw::ByteRange::whole().tryResolveSize( kPastSizeT, size ) );
+    SW_EXPECT_TRUE( sw::ByteRange{ kPastSizeT - 16, 16 }.tryResolveSize( kPastSizeT, size ) ); // 큰 파일의 작은 구간은 된다
     SW_EXPECT_EQUAL( uint64{ 16 }, size );
 }
 #endif

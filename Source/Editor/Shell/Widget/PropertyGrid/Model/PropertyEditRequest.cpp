@@ -106,7 +106,7 @@ namespace sw::editor
             }
 
             /** @brief 인스턴스 @p root(타입 @p type)에서 @p path 를 풉니다. 그리드의 모으기(`PropertyGridViewModel::appendChildRows`)와 같은 걸음이다. */
-            static bool resolve( MutableObjectAddress root, const TypeInfo& type, const TypeRegistry& registry, const PropertyEditPath& path, Slot& outSlot )
+            static bool tryResolve( MutableObjectAddress root, const TypeInfo& type, const TypeRegistry& registry, const PropertyEditPath& path, Slot& outSlot )
             {
                 const PropertyInfo* pProp = type.findProperty( path._root );
                 if ( pProp == nullptr )
@@ -283,7 +283,7 @@ namespace sw::editor
     {
         using Internal = PropertyEditRequestInternal;
         Internal::Slot slot;
-        if ( root.get() == nullptr || Internal::resolve( root, type, registry, _path, slot ) == false )
+        if ( root.get() == nullptr || Internal::tryResolve( root, type, registry, _path, slot ) == false )
             return PropertyEditResult::Unresolved;
         bool bApplied = false;
         switch ( _type )

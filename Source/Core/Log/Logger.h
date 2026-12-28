@@ -68,12 +68,12 @@ namespace sw
          */
         [[nodiscard]] virtual Subscription registerLogWrittenListener( const LogWrittenDelegate& listener ) = 0;
         /** @brief 로그 파일이 있는 폴더의 경로를 반환합니다. */
-        virtual string_view getLogFolderPath() = 0;
+        virtual string_view getLogFolderPath() const = 0;
         /**
          * @brief 이 프로세스가 지금 쓰는 로그 파일의 경로입니다. 아직 한 줄도 쓰지 않았거나 파일을 쓰지 않는 백엔드면 빈 글입니다.
          * @details 폴더에서 "가장 새 파일" 을 고르면 같은 폴더를 쓰는 다른 프로세스(병렬 실행)의 로그를 집는다 — 이 프로세스의 것은 백엔드만 안다.
          */
-        virtual string getLogFilePath() = 0;
+        virtual string getLogFilePath() const = 0;
         /**
          * @brief 크래시 경로에서 부릅니다: 큐에 남은 줄과 장치 버퍼를 지금 이 스레드에서 내보냅니다. 락을 바로 잡지 못하면 포기합니다.
          * @details 감싸는 백엔드(테스트 프레임워크)는 감싼 백엔드로 넘깁니다. 비동기 큐가 없는 백엔드는 아무것도 하지 않아도 됩니다.
@@ -163,7 +163,7 @@ namespace sw
         /** @brief 시계 태그를 해제합니다(기본 상태). */
         static void clearClockNumber();
         /** @brief 현재 시계 종류와 번호를 반환합니다. 정하지 않았으면 false 를 반환하고 @p outClock 은 Tick, @p outNumber 는 0 입니다. */
-        [[nodiscard]] static bool getClockNumber( LogClock& outClock, uint64& outNumber );
+        [[nodiscard]] static bool tryGetClockNumber( LogClock& outClock, uint64& outNumber );
 
         /**
          * @brief 컴파일에서 빠진 로그 수준의 자리가 인자 이름을 쓴 것으로 세게 하는 선언입니다(`SW_LOG_DISCARDED` 만 부른다. 매크로가 펼쳐지는 곳에서 보여야 해 공개).

@@ -87,7 +87,7 @@ namespace sw
                     for ( const string& name : names )
                     {
                         SubLevelState state{ SubLevelState::Queued };
-                        (void)subLevels.findSubLevelState( name, state ); // 방금 모은 이름이다
+                        (void)subLevels.tryGetSubLevelState( name, state ); // 방금 모은 이름이다
                         reply.appendFormat( " %#(%#)", name, getEnumName( state ) );
                     }
                     return reply;

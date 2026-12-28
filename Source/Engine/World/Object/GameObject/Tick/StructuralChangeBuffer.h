@@ -114,7 +114,7 @@ namespace sw
         void flush();
 
         /** @brief 넣은 일이 없는지 봅니다(잠금 아래). 비우는 중인 목록은 보지 않습니다. */
-        bool isEmpty();
+        bool isEmpty() const;
 
         /** @brief 실행하지 않고 전부 버립니다. */
         void clear();

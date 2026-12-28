@@ -45,7 +45,7 @@ namespace sw
                     SW_LOG_ERROR_ID( "SpriteLibrary.LabelRepeated", "Sprite library '%#' lists label '%#/%#' twice", sourceLabel, category._name.c_str(), label._name.c_str() );
                     bValid = false;
                 }
-                if ( SpriteClipFrame::makeBorderFractions( label._uvRect, label._borderPixels, _atlasPixelSize, label._border ) == false )
+                if ( SpriteClipFrame::tryMakeBorderFractions( label._uvRect, label._borderPixels, _atlasPixelSize, label._border ) == false )
                 {
                     SW_LOG_ERROR_ID( "SpriteLibrary.BorderNeedsAtlasSize", "Sprite library '%#' label '%#/%#' has a pixel border but the library has no _atlasPixelSize", sourceLabel, category._name.c_str(), label._name.c_str() );
                     bValid = false;

@@ -58,13 +58,13 @@ SW_TEST_CASE( EditorAssetPlacementTest, ColliderBeforeGroundPlane )
     query._maxDistance = 100.0f;
     query._pPhysics    = &physics;
     sw::editor::EditorPlacementHit hit{};
-    SW_REQUIRE_TRUE( sw::editor::EditorAssetPlacement::findSurface( query, kDownRay, hit ) );
+    SW_REQUIRE_TRUE( sw::editor::EditorAssetPlacement::tryGetSurface( query, kDownRay, hit ) );
     SW_EXPECT_TRUE( hit._surface == sw::editor::EditorPlacementSurface::Collider );
     SW_EXPECT_NEAR( 2.0f, hit._position._y, 1e-5f );
     SW_EXPECT_NEAR( 8.0f, hit._distance, 1e-5f );
 
     query._pPhysics = nullptr;
-    SW_REQUIRE_TRUE( sw::editor::EditorAssetPlacement::findSurface( query, kDownRay, hit ) );
+    SW_REQUIRE_TRUE( sw::editor::EditorAssetPlacement::tryGetSurface( query, kDownRay, hit ) );
     SW_EXPECT_TRUE( hit._surface == sw::editor::EditorPlacementSurface::GroundPlane );
     SW_EXPECT_NEAR( 0.0f, hit._position._y, 1e-6f );
     SW_EXPECT_NEAR( 1.3f, hit._position._x, 1e-5f );
@@ -82,23 +82,23 @@ SW_TEST_CASE( EditorAssetPlacementTest, RefusesWithoutVisibleSurface )
         sw::float3{0.0f, 10.0f, 0.0f},
         sw::float3{0.0f,  1.0f, 0.0f}
     };
-    SW_EXPECT_FALSE( sw::editor::EditorAssetPlacement::findSurface( query, upRay, hit ) );
+    SW_EXPECT_FALSE( sw::editor::EditorAssetPlacement::tryGetSurface( query, upRay, hit ) );
     SW_EXPECT_TRUE( hit._surface == sw::editor::EditorPlacementSurface::None );
 
     const sw::Ray farRay{
         sw::float3{0.0f,       10.0f,      0.0f},
         sw::float3{0.0f, -0.0499376f, 0.998752f}
     }; // 바닥까지 200 m
-    SW_EXPECT_FALSE( sw::editor::EditorAssetPlacement::findSurface( query, farRay, hit ) );
+    SW_EXPECT_FALSE( sw::editor::EditorAssetPlacement::tryGetSurface( query, farRay, hit ) );
 
     const sw::Ray flatRay{
         sw::float3{0.0f, 10.0f, 0.0f},
         sw::float3{1.0f,  0.0f, 0.0f}
     };
-    SW_EXPECT_FALSE( sw::editor::EditorAssetPlacement::findSurface( query, flatRay, hit ) );
+    SW_EXPECT_FALSE( sw::editor::EditorAssetPlacement::tryGetSurface( query, flatRay, hit ) );
 
     query._maxDistance = 0.0f; // 거리 상한이 없으면 찾지 않는다(설정이 비었다)
-    SW_EXPECT_FALSE( sw::editor::EditorAssetPlacement::findSurface( query, kDownRay, hit ) );
+    SW_EXPECT_FALSE( sw::editor::EditorAssetPlacement::tryGetSurface( query, kDownRay, hit ) );
 }
 
 /**
@@ -122,7 +122,7 @@ SW_TEST_CASE( EditorAssetPlacementTest, SnapKeepsSurfaceHeight )
     query._maxDistance = 100.0f;
     query._snapStep    = 1.0f;
     sw::editor::EditorPlacementHit hit{};
-    SW_REQUIRE_TRUE( sw::editor::EditorAssetPlacement::findSurface( query, kDownRay, hit ) );
+    SW_REQUIRE_TRUE( sw::editor::EditorAssetPlacement::tryGetSurface( query, kDownRay, hit ) );
     SW_EXPECT_NEAR( 1.0f, hit._position._x, 1e-6f );
     SW_EXPECT_NEAR( -3.0f, hit._position._z, 1e-6f );
 }
@@ -142,7 +142,7 @@ SW_TEST_CASE( EditorAssetPlacementTest, TwoDimensionalUsesZPlane )
         sw::float3{0.0f, 0.0f,   1.0f}
     };
     sw::editor::EditorPlacementHit hit{};
-    SW_REQUIRE_TRUE( sw::editor::EditorAssetPlacement::findSurface( query, ray, hit ) );
+    SW_REQUIRE_TRUE( sw::editor::EditorAssetPlacement::tryGetSurface( query, ray, hit ) );
     SW_EXPECT_TRUE( hit._surface == sw::editor::EditorPlacementSurface::GroundPlane );
     SW_EXPECT_NEAR( 0.0f, hit._position._z, 1e-6f );
     SW_EXPECT_NEAR( 3.0f, hit._position._x, 1e-6f );

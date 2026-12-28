@@ -171,12 +171,12 @@ namespace sw
          * @brief 키의 출력을 앞 층부터 찾아 @p outBytes 에 담습니다. 머리의 서술이 @p keyDescription 과 같고 본문 해시가 맞을 때만 true 이고, 뒤 층 히트는 앞의 쓰기 가능 층에 채웁니다.
          * @details 이미 메모리에 드는 작은 출력(셰이더 바이트코드 · 임포트 결과 묶음)의 자리다. 큰 출력(쿠킹 팩)은 파일 꼴을 쓴다 — 통째로 들지 않는다.
          */
-        [[nodiscard]] bool find( uint64 key, string_view keyDescription, vector<uint8>& outBytes ) const;
+        [[nodiscard]] bool tryGet( uint64 key, string_view keyDescription, vector<uint8>& outBytes ) const;
         /**
          * @brief `find` 의 파일 꼴입니다 — 본문을 조각으로 흘려 @p outputPath 에 원자적으로 씁니다(부모 폴더를 만든다). 본문 해시가 맞을 때만 바꿔 끼우고 true 입니다.
          * @details 출력을 메모리로 들지 않는다(쿠킹 출력 · 큰 팩). 어긋난 항목은 @p outputPath 를 건드리지 않는다.
          */
-        [[nodiscard]] bool find( uint64 key, string_view keyDescription, const AbsolutePath& outputPath ) const;
+        [[nodiscard]] bool tryGet( uint64 key, string_view keyDescription, const AbsolutePath& outputPath ) const;
         /** @brief 키의 출력을 쓰기 가능 층 모두에 씁니다. 읽기 전용 층은 건드리지 않습니다. 쓰기 가능 층 하나라도 못 쓰면 false 입니다. */
         [[nodiscard]] bool store( uint64 key, string_view keyDescription, const vector<uint8>& bytes ) const;
         /** @brief `store` 의 파일 꼴입니다 — 파일 @p sourcePath 를 조각으로 읽어 항목으로 씁니다(메모리로 들지 않는다). */

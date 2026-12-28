@@ -239,7 +239,7 @@ SW_TEST_CASE( DataInheritanceTest, BadListEntriesAreErrors )
     {
         // 저장할 목록이 겹치면 차이를 적지 않는다(결함: 맞출 자리가 목록 끝을 넘어 밖을 읽었다)
         string delta;
-        SW_EXPECT_FALSE( DataInheritance::makeDelta( R"(<Doc><_passes><Pass _name="A" /><Pass _name="A" /></_passes></Doc>)", R"(<Doc><_passes><Pass _name="A" /></_passes></Doc>)",
+        SW_EXPECT_FALSE( DataInheritance::tryMakeDelta( R"(<Doc><_passes><Pass _name="A" /><Pass _name="A" /></_passes></Doc>)", R"(<Doc><_passes><Pass _name="A" /></_passes></Doc>)",
                                                      Util::makeSchema(), "base.xml", delta ) );
     }
     {
@@ -281,7 +281,7 @@ SW_TEST_CASE( DataInheritanceTest, IdentityChangeUnderSameKeyIsACollision )
         <_tags><item>t1</item><item>t2</item></_tags>
     </Doc>)";
     string                       delta;
-    SW_REQUIRE_TRUE( DataInheritance::makeDelta( kFull, Util::kBase, schema, "base.xml", delta ) );
+    SW_REQUIRE_TRUE( DataInheritance::tryMakeDelta( kFull, Util::kBase, schema, "base.xml", delta ) );
     SW_EXPECT_TRUE( delta.find( "Replace" ) != string::npos );
     SW_REQUIRE_TRUE( DataInheritance::flatten( delta, "child", schema, source, flat ) );
     XMLDocument doc;
@@ -365,7 +365,7 @@ SW_TEST_CASE( DataInheritanceTest, DeltaRoundTrip )
         <_inner _a="1" _b="3" />
     </Doc>)";
     string                       delta;
-    SW_REQUIRE_TRUE( DataInheritance::makeDelta( kFull, Util::kBase, Util::makeSchema(), "base.xml", delta ) );
+    SW_REQUIRE_TRUE( DataInheritance::tryMakeDelta( kFull, Util::kBase, Util::makeSchema(), "base.xml", delta ) );
 
     XMLDocument deltaDoc;
     SW_REQUIRE_TRUE( deltaDoc.parse( delta ) );
@@ -390,7 +390,7 @@ SW_TEST_CASE( DataInheritanceTest, DeltaRoundTrip )
 
     // 같은 문서의 차이는 비어 있다.
     string noDelta;
-    SW_REQUIRE_TRUE( DataInheritance::makeDelta( Util::kBase, Util::kBase, Util::makeSchema(), {}, noDelta ) );
+    SW_REQUIRE_TRUE( DataInheritance::tryMakeDelta( Util::kBase, Util::kBase, Util::makeSchema(), {}, noDelta ) );
     XMLDocument noDeltaDoc;
     SW_REQUIRE_TRUE( noDeltaDoc.parse( noDelta ) );
     SW_EXPECT_FALSE( noDeltaDoc.getRoot().getFirstAttribute().isValid() );
@@ -427,7 +427,7 @@ SW_TEST_CASE( DataInheritanceTest, TextKeyedListMergesByText )
     SW_EXPECT_EQUAL( string( "t2,t3," ), joinTags( flat ) );
 
     string delta;
-    SW_REQUIRE_TRUE( DataInheritance::makeDelta( flat, kTextBase, schema, "base.xml", delta ) );
+    SW_REQUIRE_TRUE( DataInheritance::tryMakeDelta( flat, kTextBase, schema, "base.xml", delta ) );
     SW_EXPECT_TRUE( delta.find( "t2" ) == string::npos ); // 물려받은 줄은 적지 않는다
     string roundTrip;
     SW_REQUIRE_TRUE( DataInheritance::flatten( delta, "child.xml", schema, source, roundTrip ) );
@@ -444,7 +444,7 @@ SW_TEST_CASE( DataInheritanceTest, DeltaKeepsKeptAttributes )
     DataInheritanceSchema schema{ "Doc" };
     schema._keptAttributes.emplace_back( "_id" );
     string delta;
-    SW_REQUIRE_TRUE( DataInheritance::makeDelta( R"(<Doc _id="1" _x="1" />)", R"(<Doc _id="1" _x="1" />)", schema, {}, delta ) );
+    SW_REQUIRE_TRUE( DataInheritance::tryMakeDelta( R"(<Doc _id="1" _x="1" />)", R"(<Doc _id="1" _x="1" />)", schema, {}, delta ) );
     XMLDocument doc;
     SW_REQUIRE_TRUE( doc.parse( delta ) );
     SW_EXPECT_TRUE( doc.getRoot().hasAttribute( "_id" ) );
@@ -488,12 +488,12 @@ SW_TEST_CASE( DataInheritanceTest, DeltaComparesRepeatedSiblingsAsAGroup )
 {
     constexpr const utf8* kParent = R"(<Doc><Tag v="a" /><Tag v="b" /></Doc>)";
     string                delta;
-    SW_REQUIRE_TRUE( DataInheritance::makeDelta( kParent, kParent, Util::makeSchema(), {}, delta ) );
+    SW_REQUIRE_TRUE( DataInheritance::tryMakeDelta( kParent, kParent, Util::makeSchema(), {}, delta ) );
     XMLDocument same;
     SW_REQUIRE_TRUE( same.parse( delta ) );
     SW_EXPECT_FALSE( same.getRoot().findChild( "Tag" ).isValid() );
 
-    SW_REQUIRE_TRUE( DataInheritance::makeDelta( R"(<Doc><Tag v="a" /><Tag v="c" /></Doc>)", kParent, Util::makeSchema(), {}, delta ) );
+    SW_REQUIRE_TRUE( DataInheritance::tryMakeDelta( R"(<Doc><Tag v="a" /><Tag v="c" /></Doc>)", kParent, Util::makeSchema(), {}, delta ) );
     XMLDocument changed;
     SW_REQUIRE_TRUE( changed.parse( delta ) );
     const XMLNode first = changed.getRoot().findChild( "Tag" );

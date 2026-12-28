@@ -2,7 +2,7 @@
  * @file PassVisibilityReadback.h
  * @brief 주 시점 GPU 컬링 결과(배치마다 그린 인스턴스 수)를 몇 프레임 늦게 되읽어 배치 종류(굴절 · 왜곡)가 화면에 보였는지 붙잡고, 컬링 통계를 냅니다.
  * @details 간접 인자 버퍼의 앞 구간(컬링이 쓴 배치마다의 인자, gpu_cull.hlsl)을 기존 되읽기 고리(`AsyncBufferReadback`)로 읽는다. 기다리지 않는다.
- *          종류가 보인 마지막 프레임을 적고, 유지 프레임(`RenderSettings::_passVisibilityHoldFrames`)이 지나도록 안 보였으면 그 종류가 숨었다고 답한다(`computeHiddenMask`).
+ *          종류가 보인 마지막 프레임을 적고, 유지 프레임(`RenderSettings::_passVisibilityHoldFrames`)이 지나도록 안 보였으면 그 종류가 숨었다고 답한다(`updateHiddenMask`).
  *          되읽기는 2 ~ 3 프레임 늦어 다시 들어온 배치를 그 프레임에 모른다. 그래서 되읽기는 끄는 쪽만 정하고, 켜는 쪽은 그 프레임 CPU 절두체 판정이 정한다
  *          (`GPUScene::mayDrawInFrustum` — 숨은 종류라도 배치 하나가 절두체에 걸치면 켠다). 절두체 밖 배치는 GPU 컬링도 그리지 않으므로 뺀 패스가 그림을 바꾸는 프레임이 없다.
  *          절두체 안에서 가려진 배치는 빼지 않는다(가림이 풀린 첫 프레임을 CPU 가 모른다). 컷 · 순간 이동 · 처음 나타남도 같은 판정이 덮는다.
@@ -57,7 +57,7 @@ namespace sw
             uint32                              _batchCount{ 0 };
             uint32                              _statsArgumentIndex{ 0 }; ///< 슬롯 구간 안 통계 원소 번호(`GPUScene::getCullStatsArgumentIndex`)
             uint32                              _argsPerSlot{ 0 };        ///< 슬롯 구간의 원소 수(`GPUCullLayout`)
-            uint8                               _hiddenMask{ 0 };         ///< 그 프레임에 뺀 종류(`computeHiddenMask` 가 낸 값)
+            uint8                               _hiddenMask{ 0 };         ///< 그 프레임에 뺀 종류(`updateHiddenMask` 가 낸 값)
         };
 
         PassVisibilityReadback()                                           = default;
@@ -79,7 +79,7 @@ namespace sw
          *        이번 프레임 @p frustum(주 시점 컬링의 절두체)에 걸치는 배치가 없는 종류다.
          * @details 되읽기가 없으면(컬링 없음 · 아직 도착 전) 0 이다(모르면 빼지 않는다). 낸 비트는 이번 프레임의 되읽기 요청에 함께 적는다.
          */
-        [[nodiscard]] uint8 computeHiddenMask( const GPUScene& gpuScene, const Frustum& frustum, uint64 frameNumber, uint32 holdFrames );
+        [[nodiscard]] uint8 updateHiddenMask( const GPUScene& gpuScene, const Frustum& frustum, uint64 frameNumber, uint32 holdFrames );
         /** @brief 마지막으로 되읽은 컬링 통계입니다. 어느 스레드에서 불러도 됩니다. */
         [[nodiscard]] RenderCullStats getCullStats() const;
         /** @brief 마지막으로 되읽은 시점마다의 컬링 수를 돈 차례로 복사합니다. 세지 않는 동안(`requestCullReasons` 가 끊김)은 비었습니다. 어느 스레드에서 불러도 됩니다. */
@@ -114,7 +114,7 @@ namespace sw
         vector<uint8>                                          _scratchReadbackBytes{};       ///< `poll` 이 프레임마다 받는 사본 바이트(용량이 남는다)
         uint64                                                 _lastSeenFrames[kTypeCount]{}; ///< 종류마다 주 시점에 보인 마지막 프레임
         uint64                                                 _hiddenMaskFrame{ 0 };         ///< `_hiddenMask` 를 낸 프레임(요청 프레임과 같을 때만 요청에 적는다)
-        uint8                                                  _hiddenMask{ 0 };              ///< 마지막 `computeHiddenMask` 가 낸 값
+        uint8                                                  _hiddenMask{ 0 };              ///< 마지막 `updateHiddenMask` 가 낸 값
         uint8                                                  _bHasResult{ SW_FALSE };       ///< 되읽은 결과가 하나라도 있다
         DevCounter                                             _frustumOverrideFrames{};
         DevCounter                                             _hiddenDrawnFrames{};

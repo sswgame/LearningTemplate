@@ -104,7 +104,7 @@ namespace sw
         const bool               bNoPair  = pManager == nullptr || collision._pOther == nullptr;
         if ( bNoPair || collision._bIs2D )
             return;
-        // 닿은 상대 셰이프의 재질이 곧 표면 종류다(가시덩굴 · 전기 울타리 · 용암 바위) — 광선 표면(`SurfaceSample::resolveHit`)과 같은 규칙. 충격 세기는 충격량 ÷ 이 바디 질량(속도 변화)이다.
+        // 닿은 상대 셰이프의 재질이 곧 표면 종류다(가시덩굴 · 전기 울타리 · 용암 바위) — 광선 표면(`SurfaceSample::tryResolveHit`)과 같은 규칙. 충격 세기는 충격량 ÷ 이 바디 질량(속도 변화)이다.
         const RigidBodyComponent* pSelfBody = owner.getComponent<RigidBodyComponent>();
         const float32             mass      = pSelfBody != nullptr ? pSelfBody->getBodyMass() : 0.0f;
         ContactRecord             contact;
@@ -196,8 +196,8 @@ namespace sw
         if ( pGround != nullptr )
             pGround->sampleGroundOnce();
         const bool bGround = pGround != nullptr ? pGround->getGroundType().empty() == false
-                                                : SurfaceSample::sampleBelow( manager, *pTable, feet + float3{ 0.0f, Internal::kProbeLift, 0.0f }, feet - float3{ 0.0f, _probeLength, 0.0f },
-                                                                              owner.getObjectID(), false, ground );
+                                                : SurfaceSample::trySampleBelow( manager, *pTable, feet + float3{ 0.0f, Internal::kProbeLift, 0.0f }, feet - float3{ 0.0f, _probeLength, 0.0f },
+                                                                                 owner.getObjectID(), false, ground );
         if ( bGround )
         {
             const SurfaceSample& sample = pGround != nullptr ? pGround->getLastSample() : ground;
@@ -223,7 +223,7 @@ namespace sw
         // 물살: 흐르는 물에 잠긴 캐릭터는 잠긴 만큼 흐름 속도로 끌린다. 액체의 지역 프로필이 없는 강도 휩쓴다. 고인 물은 걸지 않는다(낙하 · 걷기가 그대로다).
         float3     current{};
         const bool bInWater = pWater != nullptr && pController != nullptr;
-        const bool bHasFlow = bInWater && pWater->computeFlowVelocity( feet._x, feet._z, current );
+        const bool bHasFlow = bInWater && pWater->tryComputeFlowVelocity( feet._x, feet._z, current );
         if ( bHasFlow && current.getLengthSquared() > 0.0f )
         {
             PhysicsFieldSample field;
@@ -248,7 +248,7 @@ namespace sw
                 CharacterHitResult hit;
                 SurfaceSample      touched;
                 if ( CharacterHitResult::raycast3D( manager, waist, direction, pController->getScaledCapsule()._radius + _touchDistance, PhysicsLayerMask::makeAll(), owner.getObjectID(), hit ) == false ||
-                     SurfaceSample::resolveHit( manager, *pTable, hit, touched ) == false )
+                     SurfaceSample::tryResolveHit( manager, *pTable, hit, touched ) == false )
                     continue;
                 ContactRecord contact;
                 contact._type        = touched._pType->_name;

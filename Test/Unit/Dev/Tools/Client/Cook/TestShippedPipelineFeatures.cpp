@@ -1,4 +1,4 @@
-// ShippedPipelineFeatureTest — 배포 계열 파이프라인이 씬 컴포넌트 기능을 그리는지 렌더러 창구(`IShaderCookProvider::findMissingRenderFeatures`)로 대조한다.
+// ShippedPipelineFeatureTest — 배포 계열 파이프라인이 씬 컴포넌트 기능을 그리는지 렌더러 창구(`IShaderCookProvider::tryGetMissingRenderFeatures`)로 대조한다.
 // 파이프라인을 읽는 쪽이라 렌더러를 짓는 구성(Client 폴더)에만 있다. 컴포넌트 → 기능 표와 대조 범위 테스트는 `Test/Unit/Dev/Tools/Cook/TestSceneRenderFeatures.cpp` 에 있다.
 #include "pch.h"
 
@@ -46,7 +46,7 @@ namespace
         static bool findMissingFeatures( const vector<ShippedRenderLayer>& layers, span<const RenderPipelineFeature> requiredList, vector<SceneRenderFeatureGap>& outGaps )
         {
             IShaderCookProvider* const pService = IShaderCookProvider::find();
-            return pService != nullptr && pService->findMissingRenderFeatures( layers, requiredList, outGaps );
+            return pService != nullptr && pService->tryGetMissingRenderFeatures( layers, requiredList, outGaps );
         }
     };
     using Util = ShippedPipelineFeatureTestUtil;

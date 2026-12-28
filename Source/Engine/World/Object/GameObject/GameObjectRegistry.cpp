@@ -215,7 +215,7 @@ namespace sw
     }
 
     template <typename TObject>
-    void GameObjectRegistry::findGameObjectsByBaseName( const hashed_string& baseName, vector<TObject*>& outGameObjects ) const
+    void GameObjectRegistry::collectGameObjectsByBaseName( const hashed_string& baseName, vector<TObject*>& outGameObjects ) const
     {
         outGameObjects.clear();
         const RegistryReadLock lock{ _mutex, ScopedIteration::isIterating( *this ) };
@@ -228,8 +228,8 @@ namespace sw
                 outGameObjects.push_back( entry.first );
         }
     }
-    template void GameObjectRegistry::findGameObjectsByBaseName<GameObject>( const hashed_string&, vector<GameObject*>& ) const;
-    template void GameObjectRegistry::findGameObjectsByBaseName<const GameObject>( const hashed_string&, vector<const GameObject*>& ) const;
+    template void GameObjectRegistry::collectGameObjectsByBaseName<GameObject>( const hashed_string&, vector<GameObject*>& ) const;
+    template void GameObjectRegistry::collectGameObjectsByBaseName<const GameObject>( const hashed_string&, vector<const GameObject*>& ) const;
 
     string_view GameObjectRegistry::computeBaseName( string_view name )
     {

@@ -105,7 +105,7 @@ namespace sw
         s_clockPacked.store( 0, std::memory_order_relaxed );
     }
 
-    bool Logger::getClockNumber( LogClock& outClock, uint64& outNumber )
+    bool Logger::tryGetClockNumber( LogClock& outClock, uint64& outNumber )
     {
         const uint64 packed        = s_clockPacked.load( std::memory_order_relaxed );
         const uint64 numberPlusOne = packed & kClockNumberMask;

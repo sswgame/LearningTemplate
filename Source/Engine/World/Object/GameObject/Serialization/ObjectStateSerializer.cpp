@@ -351,7 +351,7 @@ namespace sw
                 for ( Component* pComp : pObject->getComponents() )
                 {
                     const TypeInfo* pTypeInfo = ( pComp != nullptr && pComp->isPendingDestroy() == false ) ? pComp->getTypeInfo() : nullptr;
-                    if ( pTypeInfo == nullptr || remapVisitor.hasLeaf( *pTypeInfo ) == false )
+                    if ( pTypeInfo == nullptr || remapVisitor.needsVisit( *pTypeInfo ) == false )
                         continue;
                     const PropertyInfo* pTopProperty = nullptr;
                     bool                bTopReported = false;

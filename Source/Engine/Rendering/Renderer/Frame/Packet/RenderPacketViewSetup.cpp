@@ -85,11 +85,11 @@ namespace sw
             _lastAutoRenderScale = MathUtil::min( 1.0f, _forcedAutoRenderScale );
             return _lastAutoRenderScale;
         }
-        _lastAutoRenderScale = computeDynamicResolutionScale( pFrameRenderer );
+        _lastAutoRenderScale = updateDynamicResolutionScale( pFrameRenderer );
         return _lastAutoRenderScale;
     }
 
-    float32 RenderPacketViewSetup::computeDynamicResolutionScale( const FrameRenderer* pFrameRenderer )
+    float32 RenderPacketViewSetup::updateDynamicResolutionScale( const FrameRenderer* pFrameRenderer )
     {
         if ( gv_autoRenderScale == false )
         {

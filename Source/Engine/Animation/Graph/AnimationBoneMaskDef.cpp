@@ -65,7 +65,7 @@ namespace sw
         return params;
     }
 
-    bool AnimationBoneMaskDef::computeBoneWeights( const Skeleton& skeleton, vector<float32>& outWeights ) const
+    bool AnimationBoneMaskDef::tryComputeBoneWeights( const Skeleton& skeleton, vector<float32>& outWeights ) const
     {
         const uint32 boneCount = skeleton.getBoneCount();
         outWeights.assign( boneCount, 0.0f );

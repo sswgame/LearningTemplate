@@ -255,7 +255,7 @@ namespace sw
         /** @brief 칸 (@p x, @p z) 의 배열 번호입니다. 창 밖이면 단언한다(`GridTopology::toIndex`). */
         uint32 toIndex( uint32 x, uint32 z ) const;
         /** @brief 월드 (@p x, @p z) 가 든 칸 번호입니다. 창 밖이면 false 입니다. */
-        [[nodiscard]] bool findIndexAt( float32 x, float32 z, uint32& outIndex ) const;
+        [[nodiscard]] bool tryGetIndexAt( float32 x, float32 z, uint32& outIndex ) const;
         /** @brief 월드 (@p centerX, @p centerZ) 둘레 @p reach m 를 덮는 창 안 칸 사각형입니다. 창과 겹치지 않으면 빈 사각형입니다. */
         TexelRect computeReachRect( float32 centerX, float32 centerZ, float32 reach ) const;
 

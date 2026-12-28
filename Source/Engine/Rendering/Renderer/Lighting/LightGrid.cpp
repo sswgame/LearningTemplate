@@ -22,7 +22,7 @@ namespace sw
         };
     } // namespace
 
-    bool LightGrid::computeSlicing( const float4x4& viewProj, LightGridSlicing& outSlicing )
+    bool LightGrid::tryComputeSlicing( const float4x4& viewProj, LightGridSlicing& outSlicing )
     {
         outSlicing               = LightGridSlicing{};
         outSlicing._bPerspective = ( MathUtil::abs( viewProj._14 ) + MathUtil::abs( viewProj._24 ) + MathUtil::abs( viewProj._34 ) ) > MathUtil::kEpsilon ? SW_TRUE : SW_FALSE;
@@ -50,7 +50,7 @@ namespace sw
         return shadermath::LightGrid::computeSlicePosition( depth, _slicing._bPerspective == SW_TRUE, _slicing._nearDepth, _slicing._sliceScale );
     }
 
-    bool LightGrid::computeLightRange( const float4x4& viewProj, const GPULight& light, ClusterRange& outRange ) const
+    bool LightGrid::tryComputeLightRange( const float4x4& viewProj, const GPULight& light, ClusterRange& outRange ) const
     {
         using Internal       = LightGridInternal;
         const float3  center = float3{ light._positionRadius._x, light._positionRadius._y, light._positionRadius._z };
@@ -122,7 +122,7 @@ namespace sw
         _rangeScratchList.clear();
         _globalScratchList.clear();
         _viewProj = viewProj;
-        if ( computeSlicing( viewProj, _slicing ) == false )
+        if ( tryComputeSlicing( viewProj, _slicing ) == false )
             return false;
 
         // 1) 라이트마다 전역 구간이거나 클러스터 범위다. 2D 라이트와 2D 그림자 세그먼트는 넣지 않는다(3D 조명 식이 건너뛴다).
@@ -138,7 +138,7 @@ namespace sw
             // 경계 구로 넣는 타입은 binding_slots.hlsli 의 비트 하나가 정한다(GPU 생산자 light_grid.hlsl 과 같은 값).
             const bool   bLocal = lightType < LightGridInternal::kLightTypeMaskBits && ( ( shaderslot::kLightGridLocalTypeMask >> lightType ) & 1u ) != 0u;
             ClusterRange range{};
-            if ( bLocal == false || computeLightRange( viewProj, light, range ) == false )
+            if ( bLocal == false || tryComputeLightRange( viewProj, light, range ) == false )
                 continue;
             range._lightIndex = lightIndex;
             _rangeScratchList.push_back( range );

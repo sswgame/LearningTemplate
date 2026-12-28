@@ -96,7 +96,7 @@ namespace sw
         if ( retryLimit.has_value() == false )
             return retryLimit;
         NetAddress serverAddress;
-        if ( PlatformSocketUtil::resolveAddress( address, OnlineProtocolConstant::kDefaultPort, serverAddress ) == false )
+        if ( PlatformSocketUtil::tryResolveAddress( address, OnlineProtocolConstant::kDefaultPort, serverAddress ) == false )
             return unexpected( Error{ ErrorType::NotFound, "the server address did not resolve", address } );
         // 실패할 수 있는 준비(전송 · TLS)를 모두 마친 뒤에야 지금 연결을 닫는다 — 준비가 지면 연결이 그대로다(`startLocalServer` 와 같은 순서).
         unique_ptr<IStreamTransport> transport = StreamTransportFactory::createPlatformTransport();

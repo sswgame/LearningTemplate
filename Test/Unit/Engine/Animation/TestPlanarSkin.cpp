@@ -53,7 +53,7 @@ SW_TEST_CASE( PlanarSkinTest, ClipBendsTheTipBothWays )
     SW_REQUIRE_TRUE( clip != nullptr );
     SW_EXPECT_NEAR( 2.0f, clip->getPlayLength(), 1.0e-3f );
     vector<optional<uint32>> trackToBone;
-    SW_REQUIRE_TRUE( clip->makeTrackToBoneMap( *skeleton, trackToBone ) );
+    SW_REQUIRE_TRUE( clip->tryMakeTrackToBoneMap( *skeleton, trackToBone ) );
 
     const auto sampleTipX = [&]( float32 time )
     {

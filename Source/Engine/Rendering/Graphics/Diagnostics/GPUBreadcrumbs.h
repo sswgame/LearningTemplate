@@ -147,7 +147,7 @@ namespace sw
         /** @brief 이름을 표에 올리고(처음이면) id 를 돌려줍니다. 표가 찼으면 0 입니다(오류를 한 번 남긴다). */
         [[nodiscard]] uint32 registerPass( string_view name );
         /** @brief id 의 이름을 @p pOutName 에 씁니다. 없는 id 면 false 입니다. */
-        [[nodiscard]] bool resolve( uint32 id, utf8* pOutName, uint32 capacity );
+        [[nodiscard]] bool tryResolve( uint32 id, utf8* pOutName, uint32 capacity );
         /** @brief CPU 가 마지막으로 기록한 패스를 적습니다(병렬 기록이면 마지막으로 쓴 스레드의 것). */
         void recordLastPass( uint32 id ) { _lastRecordedID.store( id ); }
         /** @brief CPU 가 마지막으로 기록한 패스의 id 입니다(0 = 없음). */

@@ -76,7 +76,7 @@ namespace sw
                 continue;
             }
             PostProcessMaterialDraw draw;
-            draw._binding      = material.getRenderBinding( inputs );
+            draw._binding      = material.updateRenderBinding( inputs );
             draw._shaderPath   = material.getShaderPath();
             draw._materialPath = pEntry->_path;
             draw._weight       = blendable._weight;

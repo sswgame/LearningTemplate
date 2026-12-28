@@ -609,8 +609,8 @@ SW_TEST_CASE( ModSessionTest, ModPackStoresTexturesUncompressed )
     SW_REQUIRE_TRUE( reader.open( DiskContentFileSource{}, packPath ) );
     PackFileEntry texture;
     PackFileEntry data;
-    SW_REQUIRE_TRUE( reader.getFileEntry( texturePath, texture ) );
-    SW_REQUIRE_TRUE( reader.getFileEntry( dataPath, data ) );
+    SW_REQUIRE_TRUE( reader.tryGetFileEntry( texturePath, texture ) );
+    SW_REQUIRE_TRUE( reader.tryGetFileEntry( dataPath, data ) );
     SW_EXPECT_TRUE( texture._storage == PackEntryStorage::Stored );
     SW_EXPECT_TRUE( data._storage == PackEntryStorage::Blocks );
     reader.close();

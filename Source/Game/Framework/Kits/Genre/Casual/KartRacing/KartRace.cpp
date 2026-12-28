@@ -539,7 +539,7 @@ namespace sw
             if ( behind.has_value() )
                 context._gapBehind = kart._progress - _racers[static_cast<size_t>( *behind )]._progress;
             bOutUseItem = kart._ai.shouldUseItem( context );
-            return kart._ai.computeInput( *_pTrack, kart._motor, kart._distance );
+            return kart._ai.updateInput( *_pTrack, kart._motor, kart._distance );
         }
         // 사람은 양자화한 입력으로 달린다(고스트와 락스텝이 같은 경로를 내게 하려는 것이다).
         const KinematicVehicleInput input   = KartGhost::quantizeInput( kart._input._vehicle );

@@ -521,14 +521,14 @@ namespace sw
         _pState->_registry.notifyNameChanged( pTarget, oldName, newName );
     }
 
-    void GameObjectManager::findGameObjectsByBaseName( string_view baseName, vector<GameObject*>& outGameObjects )
+    void GameObjectManager::collectGameObjectsByBaseName( string_view baseName, vector<GameObject*>& outGameObjects )
     {
-        _pState->_registry.findGameObjectsByBaseName( hashed_string( baseName.data(), static_cast<uint32>( baseName.size() ) ), outGameObjects );
+        _pState->_registry.collectGameObjectsByBaseName( hashed_string( baseName.data(), static_cast<uint32>( baseName.size() ) ), outGameObjects );
     }
 
-    void GameObjectManager::findGameObjectsByBaseName( string_view baseName, vector<const GameObject*>& outGameObjects ) const
+    void GameObjectManager::collectGameObjectsByBaseName( string_view baseName, vector<const GameObject*>& outGameObjects ) const
     {
-        _pState->_registry.findGameObjectsByBaseName( hashed_string( baseName.data(), static_cast<uint32>( baseName.size() ) ), outGameObjects );
+        _pState->_registry.collectGameObjectsByBaseName( hashed_string( baseName.data(), static_cast<uint32>( baseName.size() ) ), outGameObjects );
     }
 
     string_view GameObjectManager::computeBaseName( string_view name )

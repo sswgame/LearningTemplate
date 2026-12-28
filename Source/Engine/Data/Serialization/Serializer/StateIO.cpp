@@ -511,7 +511,7 @@ namespace sw
         return true;
     }
 
-    void StateIO::count( uint32 minBytesPerElement, uint32& inoutCount )
+    void StateIO::serializeCount( uint32 minBytesPerElement, uint32& inoutCount )
     {
         const uint32 count = listCount( minBytesPerElement, inoutCount );
         if ( isReading() && _pArchive->isOk() )
@@ -902,7 +902,7 @@ namespace sw
                 }
                 else
                 {
-                    count( 1, elementCount );
+                    serializeCount( 1, elementCount );
                     if ( isOk() && isReading() )
                         pSequence->clear( pContainer );
                 }

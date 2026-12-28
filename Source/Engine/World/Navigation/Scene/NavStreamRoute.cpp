@@ -107,7 +107,7 @@ namespace sw
         const uint32           startCluster      = Internal::findNearbyCluster( graph, grid, start );
         const uint32           goalCluster       = Internal::findNearbyCluster( graph, grid, end );
         const bool             bBothClusterFound = startCluster != NavClusterGraph::kNoCluster && goalCluster != NavClusterGraph::kNoCluster;
-        if ( bBothClusterFound == false || graph.findRoute( startCluster, goalCluster, outPlan._clusters ) == false )
+        if ( bBothClusterFound == false || graph.tryGetRoute( startCluster, goalCluster, outPlan._clusters ) == false )
             return false;
         const vector<NavCluster>& clusters  = graph.getClusterList();
         const int2                startTile = Internal::computeTile( grid, start );

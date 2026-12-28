@@ -36,7 +36,7 @@ namespace sw
         static uint64 computePermutationHashFor( const Material* pMaterial, const MaterialInstance* pInstance, bool bAppearanceDither );
         /**
          * @brief (머티리얼, 인스턴스)의 셰이더 퍼뮤테이션(경로 · define · 해시)을 만듭니다. 머티리얼이 있어야 합니다.
-         * @details 배치의 퍼뮤테이션 표(`getShaderPermutationFor`)와 고정한 머티리얼의 PSO 미리 만들기(`FramePSOManager::warmPinnedMaterialPSOs`)가 같은 정의를 쓴다 —
+         * @details 배치의 퍼뮤테이션 표(`getOrCreateShaderPermutation`)와 고정한 머티리얼의 PSO 미리 만들기(`FramePSOManager::warmPinnedMaterialPSOs`)가 같은 정의를 쓴다 —
          *          둘이 다르면 미리 만든 PSO 의 키가 실제 배치의 키와 어긋나 다시 만든다.
          */
         static GPUShaderPermutation makeShaderPermutation( const Material& material, const MaterialInstance* pInstance, bool bAppearanceDither );
@@ -51,7 +51,7 @@ namespace sw
         /** @brief 머티리얼의 (셰이더 경로, 원소 stride) 그룹 인덱스를 찾거나 만듭니다(배치를 방출할 때 부릅니다). 머티리얼이 없으면 kInvalidMaterialGroup 입니다. */
         uint32 getOrCreateMaterialGroup( const Material* pMaterial, GPUSceneSnapshot& inoutSnapshot );
         /** @brief 퍼뮤테이션 인덱스를 찾거나 만듭니다(배치를 방출할 때 부릅니다). 머티리얼이 없으면 kInvalidShaderPermutation 입니다. */
-        uint32 getShaderPermutationFor( const Material* pMaterial, const MaterialInstance* pInstance, bool bAppearanceDither, GPUSceneSnapshot& inoutSnapshot );
+        uint32 getOrCreateShaderPermutation( const Material* pMaterial, const MaterialInstance* pInstance, bool bAppearanceDither, GPUSceneSnapshot& inoutSnapshot );
         /**
          * @brief 전체 재구축을 시작합니다. 빌드 번호를 증가시키고 그룹마다의 직전 조회 결과를 버립니다.
          * @details 원소 인덱스는 지우지 않습니다. 처음 본 쌍에만 슬롯을 주고 쓰이지 않으면 `freeUnusedMaterialElements` 가 지연 회수합니다.
@@ -75,7 +75,7 @@ namespace sw
         void freeUnusedMaterialElements( GPUSceneSnapshot& inoutSnapshot );
         /**
          * @brief 모든 원소의 (프록시, 사본)을 지금 값으로 맞춥니다. 배치 구성을 그대로 둔 프레임에도 매 빌드 부릅니다(값만 바뀐 머티리얼이 있다).
-         * @details 바뀌지 않은 머티리얼은 세대 비교 한 번으로 같은 사본을 돌려준다(`Material::getRenderBinding`). 렌더 스레드는 사본이 바뀐 원소만 올린다.
+         * @details 바뀌지 않은 머티리얼은 세대 비교 한 번으로 같은 사본을 돌려준다(`Material::updateRenderBinding`). 렌더 스레드는 사본이 바뀐 원소만 올린다.
          *          원소가 그대로이고 사본을 정하는 입력(`MaterialRenderInputs`)도 지난 맞추기 때와 같으면 통째로 건너뛴다 — 정지한 씬의 비용이 원소 수가 아니라 비교 한 번이다.
          *          입력이 바뀌었으면 렌더 값 변경 기록(`MaterialCache::getRenderValueLog`)에서 바뀐 머티리얼 · 인스턴스만 받아 그 원소와 새 원소만 맞춘다 —
          *          값을 매 프레임 바꾸는 머티리얼의 비용이 장면의 머티리얼 수가 아니라 바뀐 수에 비례한다(유니티 SRP Batcher 의 바뀐 CBUFFER 만 올리기, 언리얼 MID 의 유니폼 무효화).

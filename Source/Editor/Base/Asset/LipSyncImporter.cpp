@@ -40,7 +40,7 @@ namespace sw::editor
              * @brief 분석 표와 디코더를 찾습니다. 다 찾으면 빈 글이고, 못 찾으면 까닭 한 줄입니다.
              * @details 핫 리로드 워커에서도 부르므로 에디터 범위를 보지 않는다(호스트 서비스는 `findHostSubsystems` 로 찾는다). 표 경로는 엔진 기본 에셋 파일을 직접 읽는다(`EngineDefaultAssets::load`).
              */
-            [[nodiscard]] string find()
+            [[nodiscard]] string load()
             {
                 if ( LipSyncImporter::hasDecodableVoiceExtensions( getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ).getIdentityRules() ) == false )
                 {
@@ -138,7 +138,7 @@ namespace sw::editor
     AssetImportSummary LipSyncImporter::importAllLipSync( const AssetPaths& assetPaths, WriteMode mode )
     {
         LipSyncImportInputs          inputs;
-        string                       problem = inputs.find();
+        string                       problem = inputs.load();
         const LipSyncSettings* const pTable  = inputs._pTable.get();
         const bool                   bFound  = pTable != nullptr && inputs._pDecoder != nullptr; // `find` 가 빈 글을 주면 둘 다 있다
         if ( problem.empty() == false || bFound == false )
@@ -178,7 +178,7 @@ namespace sw::editor
         if ( entries.empty() )
             return;
         LipSyncImportInputs          inputs;
-        const string                 problem = inputs.find();
+        const string                 problem = inputs.load();
         const LipSyncSettings* const pTable  = inputs._pTable.get();
         const bool                   bFound  = pTable != nullptr && inputs._pDecoder != nullptr; // `find` 가 빈 글을 주면 둘 다 있다
         if ( problem.empty() == false || bFound == false )

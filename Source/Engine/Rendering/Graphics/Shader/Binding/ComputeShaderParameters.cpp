@@ -40,7 +40,7 @@ namespace sw
         }
     }
 
-    bool ComputeShaderBindings::resolve( const ShaderBindingLayout& layout, const ComputeShaderParameterTable& table, string_view label, ComputeShaderBindings& outBindings )
+    bool ComputeShaderBindings::tryResolve( const ShaderBindingLayout& layout, const ComputeShaderParameterTable& table, string_view label, ComputeShaderBindings& outBindings )
     {
         outBindings = ComputeShaderBindings{};
         if ( table._count > kMaxParameters )

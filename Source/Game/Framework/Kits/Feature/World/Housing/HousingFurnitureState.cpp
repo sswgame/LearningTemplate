@@ -143,7 +143,7 @@ namespace sw
         {
             chestCount += isEmpty( chest ) ? 0 : 1;
         }
-        io.count( sizeof( uint32 ), chestCount );
+        io.serializeCount( sizeof( uint32 ), chestCount );
         if ( io.isWriting() )
         {
             for ( Chest& chest : _chests )

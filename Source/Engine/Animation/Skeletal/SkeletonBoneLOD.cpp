@@ -114,7 +114,7 @@ namespace sw
             }
             for ( const hashed_string& boneName : level._removedBones )
             {
-                // 같은 파일이 선언한 핵심 본을 빼면 읽기에서 멈춘다(부모 사슬 · 사용처의 본은 스켈레톤을 알아야 해서 `computeMasks` 가 본다).
+                // 같은 파일이 선언한 핵심 본을 빼면 읽기에서 멈춘다(부모 사슬 · 사용처의 본은 스켈레톤을 알아야 해서 `tryComputeMasks` 가 본다).
                 if ( VectorUtil::contains( _coreBones, boneName ) == false )
                     continue;
                 context.addError( "SkeletonBoneLOD.CoreBoneRemoved", "level %# removes core bone '%#'", levelIndex, boneName.c_str() );
@@ -136,7 +136,7 @@ namespace sw
         return level;
     }
 
-    bool SkeletonBoneLOD::computeMasks( const Skeleton& skeleton, const vector<uint8>& requiredMask, vector<vector<uint8>>& outMasks, string_view sourceLabel ) const
+    bool SkeletonBoneLOD::tryComputeMasks( const Skeleton& skeleton, const vector<uint8>& requiredMask, vector<vector<uint8>>& outMasks, string_view sourceLabel ) const
     {
         outMasks.clear();
         const uint32  boneCount = skeleton.getBoneCount();
@@ -177,7 +177,7 @@ namespace sw
         return true;
     }
 
-    bool SkeletonBoneLOD::computeRequiredMask( const Skeleton& skeleton, const SkeletonBoneLOD* pBoneLOD, const vector<hashed_string>& userBones, vector<uint8>& outRequiredMask, string_view sourceLabel )
+    bool SkeletonBoneLOD::tryComputeRequiredMask( const Skeleton& skeleton, const SkeletonBoneLOD* pBoneLOD, const vector<hashed_string>& userBones, vector<uint8>& outRequiredMask, string_view sourceLabel )
     {
         using Internal = SkeletonBoneLODInternal;
         outRequiredMask.assign( skeleton.getBoneCount(), SW_FALSE );
@@ -238,11 +238,11 @@ namespace sw
         shared_ptr<SkeletonBoneLODMaskSet> maskSet = make_shared<SkeletonBoneLODMaskSet>();
         // 핵심 본 선언이 스켈레톤에 없거나 손 파일이 핵심 본을 빼면 데이터 오류다 — 알리고 본 LOD 없이 간다(모든 본을 푼다).
         vector<uint8> requiredMask;
-        if ( SkeletonBoneLOD::computeRequiredMask( skeleton, pBoneLOD, userBones, requiredMask, sourceLabel ) == false )
+        if ( SkeletonBoneLOD::tryComputeRequiredMask( skeleton, pBoneLOD, userBones, requiredMask, sourceLabel ) == false )
             return maskSet;
         if ( pBoneLOD != nullptr && pBoneLOD->getLevelCount() > 0 )
         {
-            if ( pBoneLOD->computeMasks( skeleton, requiredMask, maskSet->_masks, sourceLabel ) == false )
+            if ( pBoneLOD->tryComputeMasks( skeleton, requiredMask, maskSet->_masks, sourceLabel ) == false )
                 maskSet->_masks.clear();
         }
         else if ( pMesh != nullptr && pMesh->hasSkin() )

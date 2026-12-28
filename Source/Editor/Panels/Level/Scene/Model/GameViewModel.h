@@ -78,7 +78,7 @@ namespace sw::editor
          */
         const ViewportInputOverlayState* gatherInputOverlay( const ViewportInputOverlayConfig& config );
         /** @brief 게임 뷰가 그리는 카메라(활성 씬의 게임 카메라)의 월드 위치를 @p outPosition 에 담습니다. 없으면 false 입니다(감시 값이 읽는다). */
-        [[nodiscard]] static bool findCameraPosition( float3& outPosition );
+        [[nodiscard]] static bool tryGetCameraPosition( float3& outPosition );
 
     private:
         EditorGameViewAspect _aspect; ///< 이미지 화면 비율(자유 · 16:9)

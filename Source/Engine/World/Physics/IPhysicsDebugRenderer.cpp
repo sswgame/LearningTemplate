@@ -39,7 +39,7 @@ namespace sw
                     return;
                 typename TDimension::Vector   position{};
                 typename TDimension::Rotation rotation{};
-                if ( scene.getBodyTransform( body, position, rotation ) == false )
+                if ( scene.tryGetBodyTransform( body, position, rotation ) == false )
                     return;
                 const float4 color = IPhysicsDebugRenderer::getBodyColor( static_cast<uint8>( pRecord->_type ), scene.isBodySleeping( body ), pRecord->_bTrigger );
                 for ( const typename TDimension::ShapeDesc& shape : *pRecord->_pShapes )

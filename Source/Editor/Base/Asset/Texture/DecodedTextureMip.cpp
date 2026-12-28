@@ -71,14 +71,14 @@ namespace sw::editor
         {
             if ( level > 0 )
                 offset += static_cast<uint64>( source._sizeBytes ) * MathUtil::getMipExtent( image._depth, level - 1 );
-            if ( RHITextureMipSpan::computeLayout( pRow->_format, image._width, image._height, level, source ) == false )
+            if ( RHITextureMipSpan::tryComputeLayout( pRow->_format, image._width, image._height, level, source ) == false )
                 return false;
         }
         if ( offset + source._sizeBytes > image._bytes.size() )
             return false;
 
         RHITextureMipSpan decoded{};
-        if ( RHITextureMipSpan::computeLayout( decodedFormat, image._width, image._height, mip, decoded ) == false )
+        if ( RHITextureMipSpan::tryComputeLayout( decodedFormat, image._width, image._height, mip, decoded ) == false )
             return false;
         const uint8* const pSource = image.getPixels() + offset;
         vector<uint8>      byte( decoded._sizeBytes );

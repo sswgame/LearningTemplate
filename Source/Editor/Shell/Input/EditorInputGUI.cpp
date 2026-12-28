@@ -223,7 +223,7 @@ namespace sw::editor
         outResult._bDelivered = bDelivered;
         // 오브젝트 id 는 그 자체가 대상이다. 다른 종류는 이름 표로 이름을 되찾는다.
         const bool bNamed = outResult._payload._type != EditorPayloadType::GameObject;
-        return bNamed == false || EditorDragPayload::findName( outResult._payload._type, outResult._payload._id, outResult._name );
+        return bNamed == false || EditorDragPayload::tryGetName( outResult._payload._type, outResult._payload._id, outResult._name );
     }
 
     bool EditorInputGUI::peekPayload( EditorPayloadTypeSet acceptedTypes, EditorDragPayload& outPayload )

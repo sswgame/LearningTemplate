@@ -198,7 +198,7 @@ namespace sw
          * @brief @p fullText 가 @p parentFullText 와 다른 칸만 담은 문서를 만듭니다. @p baseID 가 있으면 루트에 `_base` 로 적고, 없으면 @p parentFullText 는 형식 기본값입니다.
          * @details 두 글은 같은 직렬화기가 쓴 것이어야 합니다 — 손으로 쓴 `0.0` 과 쓴 `0` 은 다른 글입니다. 이 결과를 부모 위에 `flatten` 하면 @p fullText 와 같은 칸이 나옵니다.
          */
-        [[nodiscard]] static bool makeDelta( string_view fullText, string_view parentFullText, const DataInheritanceSchema& schema, string_view baseID, string& outText );
+        [[nodiscard]] static bool tryMakeDelta( string_view fullText, string_view parentFullText, const DataInheritanceSchema& schema, string_view baseID, string& outText );
 
         /** @brief 사슬이 돌 때 남기는 오류입니다. 합치는 코드가 따로인 프리팹 변형도 같은 오류를 남깁니다. */
         static void reportCycle( string_view baseID, string_view sourceName );

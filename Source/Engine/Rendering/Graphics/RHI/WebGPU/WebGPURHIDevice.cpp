@@ -865,10 +865,10 @@ namespace sw
         _timestampFrame._micros.clear(); // 읽을 것이 없는 프레임은 비운다(다른 네 백엔드와 같다) — 남기면 지난 값이 새 표본으로 다시 나간다
         if ( readback._bQueued != SW_FALSE && readback._bMapped.load( std::memory_order_acquire ) != SW_FALSE )
         {
-            // 값은 나노초다(명세) — 틱 하나 = 1 ns. 적지 않은 칸은 `RHITimestampFrame::resolve` 가 음수로 둔다(마스크).
+            // 값은 나노초다(명세) — 틱 하나 = 1 ns. 적지 않은 칸은 `RHITimestampFrame::tryResolve` 가 음수로 둔다(마스크).
             const uint64* const pTick = static_cast<const uint64*>( wgpuBufferGetConstMappedRange( readback._buffer.get(), 0, WebGPURHIDeviceInternal::kTimestampBytes ) );
             if ( pTick != nullptr )
-                (void)RHITimestampFrame::resolve( pTick, _timestampRing.getSlotMask( ringSlot ), _timestampRing.getComputeQueueMask( ringSlot ), 1.0, _timestampFrame );
+                (void)RHITimestampFrame::tryResolve( pTick, _timestampRing.getSlotMask( ringSlot ), _timestampRing.getComputeQueueMask( ringSlot ), 1.0, _timestampFrame );
             wgpuBufferUnmap( readback._buffer.get() );
         }
         readback._bQueued = SW_FALSE;

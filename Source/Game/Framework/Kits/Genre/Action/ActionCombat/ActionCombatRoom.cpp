@@ -58,7 +58,7 @@ namespace sw
              * @brief 종 @p def 의 사격 줄마다 탄 정의를 찾아 풉니다. 쏘지 않는 종은 빈 목록으로 true 입니다.
              * @details 탄 카탈로그는 몬스터 카탈로그와 같은 길(게임 서비스)로 받는다. 방에는 벽이 없어 수명도 사거리도 없는 탄은 영원히 남으므로 받지 않는다.
              */
-            [[nodiscard]] static bool resolveShots( const MonsterDef& def, vector<ResolvedShot>& outShots )
+            [[nodiscard]] static bool tryResolveShots( const MonsterDef& def, vector<ResolvedShot>& outShots )
             {
                 outShots.clear();
                 if ( def._shots.empty() )
@@ -381,7 +381,7 @@ namespace sw
             return constant::invalid_index::kInt32;
         }
         vector<ResolvedShot> shots;
-        if ( ActionCombatRoomInternal::resolveShots( *pFound, shots ) == false )
+        if ( ActionCombatRoomInternal::tryResolveShots( *pFound, shots ) == false )
             return constant::invalid_index::kInt32;
         if ( pFound->_patternID.empty() == false )
         {
@@ -614,7 +614,7 @@ namespace sw
 
         // 종 정의는 id 로 다시 찾는다. 같은 순서로 추가하므로 적의 종 인덱스가 그대로 맞는다.
         uint32 defCount = static_cast<uint32>( _monsterDefs.size() );
-        io.count( 4, defCount );
+        io.serializeCount( 4, defCount );
         if ( io.isOk() == false )
             return;
         if ( io.isReading() )

@@ -200,7 +200,7 @@ namespace sw
         getWorldShape().computeBounds( outMin, outMax );
     }
 
-    bool BoxCollider2DComponent::getWorldBounds( float3& outCenter, float32& outRadius ) const
+    bool BoxCollider2DComponent::tryGetWorldBounds( float3& outCenter, float32& outRadius ) const
     {
         const BoxCollider2DShape shape = getWorldShape();
         outCenter                      = float3{ shape._center._x, shape._center._y, getWorldPosition()._z };
@@ -208,7 +208,7 @@ namespace sw
         return true;
     }
 
-    bool BoxCollider2DComponent::getWorldBox( AABB& outBox ) const
+    bool BoxCollider2DComponent::tryGetWorldBox( AABB& outBox ) const
     {
         float2 minB{};
         float2 maxB{};

@@ -74,7 +74,7 @@ namespace sw::editor
             ContentBrowserDroppedFile file{};
             file._path = PathUtil::normalizeSeparators( path );
             FileStat fileStat{};
-            file._bRegularFile = PathUtil::isAbsolutePath( file._path ) && FileUtil::getFileStat( FileUtil::toDiskPath( file._path ), fileStat ); // 일반 파일만 받는다(폴더는 false)
+            file._bRegularFile = PathUtil::isAbsolutePath( file._path ) && FileUtil::tryGetFileStat( FileUtil::toDiskPath( file._path ), fileStat ); // 일반 파일만 받는다(폴더는 false)
             file._byteSize     = fileStat._sizeBytes;
             outFiles.push_back( std::move( file ) );
         }

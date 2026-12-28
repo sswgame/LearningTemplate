@@ -456,7 +456,7 @@ namespace sw
         // 파티장이면 파티 전체를 넣는다. 파티 기록을 읽은 뒤(onPartyFound)에 처리한다
         const uint64 lookupTag = _lookupTagAllocator.allocate();
         (void)_joinLookupTable.add( lookupTag, JoinWait{ std::move( join ), vector<AccountID>{ accountID }, 0 } ); // 태그는 방금 낸 번호다
-        _dependencies._pPartyLobby->findPartyOfAccount( accountID, lookupTag, SW_DELEGATE_METHOD( PartyLobbyLogic::PartyFoundDelegate, &MatchQueueLogic::onPartyFound, this ) );
+        _dependencies._pPartyLobby->submitFindPartyOfAccount( accountID, lookupTag, SW_DELEGATE_METHOD( PartyLobbyLogic::PartyFoundDelegate, &MatchQueueLogic::onPartyFound, this ) );
     }
 
     void MatchQueueLogic::onPartyFound( uint64 lookupTag, MatchmakingServiceResult result, const PartySnapshot& party )
@@ -1123,7 +1123,7 @@ namespace sw
         const uint64 lookupTag = _lookupTagAllocator.allocate();
         (void)_leaveLookupTable.track( lookupTag, 0, [this, leave = LeaveRequest{ accountID, requestTag }]( const PartyLookup& lookup )
         { applyLeaveParty( leave, lookup._result, lookup._party ); } ); // 표는 방금 낸 번호다
-        _dependencies._pPartyLobby->findPartyOfAccount( accountID, lookupTag, SW_DELEGATE_METHOD( PartyLobbyLogic::PartyFoundDelegate, &MatchQueueLogic::onPartyFound, this ) );
+        _dependencies._pPartyLobby->submitFindPartyOfAccount( accountID, lookupTag, SW_DELEGATE_METHOD( PartyLobbyLogic::PartyFoundDelegate, &MatchQueueLogic::onPartyFound, this ) );
     }
 
     void MatchQueueLogic::applyLeaveParty( const LeaveRequest& leave, MatchmakingServiceResult result, const PartySnapshot& party )

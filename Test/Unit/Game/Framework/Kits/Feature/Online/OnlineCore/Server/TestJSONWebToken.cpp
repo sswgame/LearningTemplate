@@ -58,7 +58,7 @@ namespace
     sw::string sign( sw::INetSecurityProvider& provider, const SigningKey& key, const sw::JSONText& payload )
     {
         sw::string compact;
-        SW_EXPECT_TRUE( sw::JWTUtil::makeSigned( provider, sw::NetSignatureAlgorithm::EcdsaP256Sha256, "kid-1", payload, key._privateKeyPEM, compact ) );
+        SW_EXPECT_TRUE( sw::JWTUtil::tryMakeSigned( provider, sw::NetSignatureAlgorithm::EcdsaP256Sha256, "kid-1", payload, key._privateKeyPEM, compact ) );
         return compact;
     }
 
@@ -94,7 +94,7 @@ SW_TEST_CASE( JSONWebTokenTest, AcceptsAValidToken )
     const sw::optional<sw::JWTVerified> verified = verifyIDToken( provider, compact, key._publicKey );
     SW_REQUIRE_TRUE( verified.has_value() );
     sw::string subject;
-    SW_EXPECT_TRUE( verified->getClaims().findPathText( "sub", subject ) );
+    SW_EXPECT_TRUE( verified->getClaims().tryGetPathText( "sub", subject ) );
     SW_EXPECT_EQUAL( sw::string( "player-7" ), subject );
     SW_EXPECT_TRUE( verified->hasAudience( kAudience ) );
 }

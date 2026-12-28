@@ -453,7 +453,7 @@ SW_TEST_CASE( ReflectionEnumInfoTest, CurrentEnumeratorNameWinsOverItsRedirect )
         { "RedirectOrderColor", "RedirectOrderColor", "TestRedirectOrder", kEntries, kRedirects, nullptr, nullptr, false, 4, true } );
 
     int64 value{ -1 };
-    SW_EXPECT_TRUE( info.findValueByNameHash( sw::hashed_string( "Green" ).getHash(), value ) );
+    SW_EXPECT_TRUE( info.tryGetValueByNameHash( sw::hashed_string( "Green" ).getHash(), value ) );
     SW_EXPECT_EQUAL( int64( 1 ), value );
     SW_EXPECT_TRUE( info.tryParseText( "Green", value ) );
     SW_EXPECT_EQUAL( int64( 1 ), value );
@@ -462,7 +462,7 @@ SW_TEST_CASE( ReflectionEnumInfoTest, CurrentEnumeratorNameWinsOverItsRedirect )
 
     // 지금 이름에 없는 옛 이름만 표로 간다. 쓰는 이름은 지금 이름이다.
     value = -1;
-    SW_EXPECT_TRUE( info.findValueByNameHash( sw::hashed_string( "Lime" ).getHash(), value ) );
+    SW_EXPECT_TRUE( info.tryGetValueByNameHash( sw::hashed_string( "Lime" ).getHash(), value ) );
     SW_EXPECT_EQUAL( int64( 1 ), value );
     value = -1;
     SW_EXPECT_TRUE( info.tryParseText( "Lime", value ) );

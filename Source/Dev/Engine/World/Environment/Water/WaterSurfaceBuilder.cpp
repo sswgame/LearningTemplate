@@ -246,7 +246,7 @@ namespace sw
                 for ( const RiverSample& sample : samples )
                 {
                     const float2 side{ -sample._tangent._y, sample._tangent._x };
-                    // 가파른 자리는 무늬가 빨리 흐르고 거품이 선다(질의 `findRiverFlow` 와 같은 식). 낙수 발치의 거품은 질의에서 읽는다.
+                    // 가파른 자리는 무늬가 빨리 흐르고 거품이 선다(질의 `tryGetRiverFlow` 와 같은 식). 낙수 발치의 거품은 질의에서 읽는다.
                     const float32 rapidSpeed = water.computeRapidSpeed( sample._steepness );
                     const float32 speedScale = water.getFlowSpeed() > 0.0f ? rapidSpeed / water.getFlowSpeed() : 1.0f;
                     const float32 rapid      = WaterBodyComponent::computeRapidTurbulence( sample._steepness, rapidSpeed );
@@ -256,7 +256,7 @@ namespace sw
                         const float3    local{ sample._center._x + side._x * offset, sample._center._y, sample._center._z + side._y * offset };
                         const float32   depth = computeDepth( pTerrain, origin._x + local._x, origin._z + local._z, origin._y + local._y );
                         WaterFlowSample flow{};
-                        const bool      bCovered   = water.findRiverFlow( local._x, local._z, flow );
+                        const bool      bCovered   = water.tryGetRiverFlow( local._x, local._z, flow );
                         const float32   turbulence = bCovered ? MathUtil::max( rapid, flow._turbulence ) : rapid;
                         // 거친 띠(폭포)의 옆 가장자리는 b 를 두 배로 적는다 — 셰이더가 1 을 넘는 몫만큼 물을 찢어 비치게 한다(언리얼 폭포 메시의 가장자리 마스크 자리).
                         // 폭이 한 칸이면 두 가장자리가 전부라 띠 전체가 비치므로 두지 않는다.

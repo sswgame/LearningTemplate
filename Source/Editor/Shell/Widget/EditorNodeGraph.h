@@ -113,13 +113,13 @@ namespace sw::editor
         /** @brief 노드 @p nodeID 를 지우라고 캔버스에 요청합니다. 지우기는 그 프레임의 `collectRemovals` 가 받습니다(잘라내기 · 메뉴의 Delete). */
         void requestNodeDeletion( uint32 nodeID );
         /** @brief 고른 첫 노드의 id 입니다(주석 상자일 수 있다). 고른 노드가 없으면 false 입니다. */
-        [[nodiscard]] bool findSelectedNode( uint32& outNodeID ) const;
+        [[nodiscard]] bool tryGetSelectedNode( uint32& outNodeID ) const;
         /**
          * @brief 이번 프레임에 그린 노드 @p nodeID 의 캔버스 위치를 @p outPosition 에 씁니다. 아직 그리지 않은 노드(이 프레임에 더한 노드)면 false 입니다.
          * @details 노드 편집기는 모르는 노드의 위치로 FLT_MAX 를 돌려준다 — 그 값을 데이터에 실으면 노드가 무한 먼 곳으로 가고 되돌리기 뒤 보기 배율이 무너져
          *          편집기의 격자 그리기가 끝나지 않았다. 패널이 끌어 옮긴 위치를 데이터에 실을 때는 이 조회만 쓴다.
          */
-        [[nodiscard]] bool findDrawnNodePosition( uint32 nodeID, float2& outPosition ) const;
+        [[nodiscard]] bool tryGetDrawnNodePosition( uint32 nodeID, float2& outPosition ) const;
         /** @brief 상자 id 가 @p commentIDs 에 든 주석을 지웁니다(안의 노드는 남는다 — 언리얼 Comment 지우기와 같다). 지웠으면 true 입니다. */
         static bool removeComments( vector<GraphCommentBox>& comments, const vector<uint32>& commentIDs );
         /** @brief 보기 막대의 주석 단추가 낸 요청이면 새 상자를 @p comments 에 더하고 true 입니다(id 는 가장 큰 id + 1). 새 상자는 요청한 자리로 캔버스에 넣는다. */
@@ -217,14 +217,14 @@ namespace sw::editor
                 for ( uint32 nodeIndex = 0; nodeIndex < nodeCount; ++nodeIndex )
                 {
                     float2 position{};
-                    if ( findDrawnNodePosition( model.makeNodeID( nodeIndex ), position ) )
+                    if ( tryGetDrawnNodePosition( model.makeNodeID( nodeIndex ), position ) )
                         model.recordNodePosition( nodeIndex, position );
                 }
                 if ( syncCommentLayout( model.editGraph()._comments ) )
                     model.markCommentsEdited( EditorGraphCommentEdit::Move );
             }
             uint32 selectedNodeID{ 0 };
-            if ( findSelectedNode( selectedNodeID ) )
+            if ( tryGetSelectedNode( selectedNodeID ) )
                 model.selectNodeByID( selectedNodeID );
         }
         /** @brief 보기 막대의 주석 단추가 낸 요청입니다. 고른 노드를 감싸는 자리(없으면 보이는 가운데)를 돌려주고 요청을 지웁니다. */

@@ -278,7 +278,7 @@ namespace sw
         _clips.push_back( state );
     }
 
-    bool CanvasPainter::findClipVerticalRange( float32& outTop, float32& outBottom ) const
+    bool CanvasPainter::tryGetClipVerticalRange( float32& outTop, float32& outBottom ) const
     {
         const bool bClipRangeUnavailable = _clips.empty() || _transforms.empty() == false || _uiScale <= 0.0f;
         if ( bClipRangeUnavailable )
@@ -407,7 +407,7 @@ namespace sw
 
     void CanvasPainter::drawTextLine( CanvasPainter& painter, FontSubsystem& fontService, string_view text, const float2& origin, const CanvasGlyphStyle& style, uint64 frameIndex )
     {
-        const FontFallbackChain chain      = fontService.getFallbackChain( FontDesc{} );
+        const FontFallbackChain chain      = fontService.getOrCreateFallbackChain( FontDesc{} );
         CanvasGlyphStyle        glyphStyle = style;
         float32                 penX       = origin._x;
         size_t                  offset     = 0;

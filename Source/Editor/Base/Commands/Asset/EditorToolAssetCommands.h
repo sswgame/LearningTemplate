@@ -74,7 +74,7 @@ namespace sw::editor
          */
         static void collectComponentOverrides( GameObject* pInstance, const GameObject* pCdo, vector<PrefabOverrideItem>& outOverrides );
         /**
-         * @brief 오버라이드 하나를 템플릿 기본값으로 되돌립니다. 원형은 `EditorDefaultObjectSubsystem::findPrefabDefaultObject` 의 것입니다(`revertComponentOverride`).
+         * @brief 오버라이드 하나를 템플릿 기본값으로 되돌립니다. 원형은 `EditorDefaultObjectSubsystem::loadPrefabDefaultObject` 의 것입니다(`revertComponentOverride`).
          * @return 되돌렸으면 true 입니다. 프리팹 인스턴스가 아니거나 원형이 없거나 값을 옮기지 못하면 false 이고 항목은 그대로입니다.
          */
         [[nodiscard]] static bool revertPrefabOverride( sw::GameObject* pInstance, PrefabOverrideItem& item );

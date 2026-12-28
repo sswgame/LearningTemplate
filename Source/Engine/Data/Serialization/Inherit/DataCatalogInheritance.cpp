@@ -189,7 +189,7 @@ namespace sw
                 [[nodiscard]] optional<uint32> findMaxDepth() const { return _source.findMaxDepth(); }
 
                 /** @brief @p assetID 의 파일 상속을 펼친 루트입니다. 읽지 못하면 무효입니다. */
-                XMLNode findRoot( string_view assetID )
+                XMLNode loadRoot( string_view assetID )
                 {
                     for ( const LoadedFile& file : _files )
                     {
@@ -237,7 +237,7 @@ namespace sw
                     const bool        bOtherFile = separator != string_view::npos;
                     const string_view filePart   = bOtherFile ? baseID.substr( 0, separator ) : string_view{};
                     const string_view entryPart  = bOtherFile ? baseID.substr( separator + 1 ) : baseID;
-                    const XMLNode     root       = bOtherFile ? _parentFiles.findRoot( filePart ) : _fileRoot;
+                    const XMLNode     root       = bOtherFile ? _parentFiles.loadRoot( filePart ) : _fileRoot;
                     if ( root.isValid() == false )
                         return false;
                     XMLNode entry{};
@@ -405,7 +405,7 @@ namespace sw
         return true;
     }
 
-    bool DataCatalogInheritance::makeFileDelta( string_view fullText, string_view parentFullText, const DataInheritanceSchema& schema, string_view baseID, string& outText )
+    bool DataCatalogInheritance::tryMakeFileDelta( string_view fullText, string_view parentFullText, const DataInheritanceSchema& schema, string_view baseID, string& outText )
     {
         using Internal = DataCatalogInheritanceInternal;
         XMLDocument fullDoc;
@@ -421,7 +421,7 @@ namespace sw
             return false;
         string      wrappedDelta;
         XMLDocument deltaDoc;
-        if ( DataInheritance::makeDelta( wrappedFull, wrappedParent, schema, baseID, wrappedDelta ) == false || deltaDoc.parse( wrappedDelta, baseID ) == false )
+        if ( DataInheritance::tryMakeDelta( wrappedFull, wrappedParent, schema, baseID, wrappedDelta ) == false || deltaDoc.parse( wrappedDelta, baseID ) == false )
             return false;
         XMLDocument outDoc;
         Internal::unwrapElement( deltaDoc.getRoot(), schema, outDoc.appendRoot( deltaDoc.getRoot().getName() ) );

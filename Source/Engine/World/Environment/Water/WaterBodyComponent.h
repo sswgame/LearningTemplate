@@ -92,7 +92,7 @@ namespace sw
      *          강 경로가 내려가면 그만큼 빨라지고 거칠어지며(`_rapidSpeedScale`), 가파른 낙수의 발치는 아래로 누르며 밀어낸다.
      *          강 경로는 점 목록이다. 같은 오브젝트에 스플라인 어댑터(GameFramework `SplineRiverPathComponent`)가 있으면 어댑터가 점을 만들어 넘기고(`setRiverPathFromSource`)
      *          점 목록은 읽기 전용이 된다 — Engine 이 GameFramework 의 스플라인을 읽을 수 없어(층 방향) 어댑터가 쪽에서 밀어 넣는다.
-     *          흐름(`computeFlowVelocity`)은 물 자체의 해류다 — 강은 경로를 따라(첫 점 → 끝 점, 정점 색의 흐름 방향과 같다), 호수는 `_flowDirection` 쪽으로 `_flowSpeed`.
+     *          흐름(`tryComputeFlowVelocity`)은 물 자체의 해류다 — 강은 경로를 따라(첫 점 → 끝 점, 정점 색의 흐름 방향과 같다), 호수는 `_flowDirection` 쪽으로 `_flowSpeed`.
      *          뜨는 바디(`BuoyancyComponent`)와 배(`BoatComponent`)가 물 저항을 이 흐름에 대한 상대 속도로 계산해 흐름을 탄다(언리얼 Water 강의 Velocity 칸 자리).
      *          지역 효과의 흐름 · 소용돌이 필드는 이 위에 더해진다. 파도 진폭은 런타임 배율(`setWaveAmplitudeScale` — 날씨가 폭풍에 키운다)을 곱해 화면과 질의에 함께 싣는다.
      *          `BuoyancyComponent` 를 붙이지 않은 동적 강체도 물에 닿으면 셰이프 부피와 질량(재질 밀도)으로 뜨거나 가라앉는다 — 켜진 첫 물이 고정 스텝마다 한 번 훑는다
@@ -141,7 +141,7 @@ namespace sw
          * @brief 월드 (x, z) 의 수면 높이(월드 y)를 구합니다. 이 물이 덮지 않는 위치면 false 를 반환합니다.
          * @param time 파도 시간입니다. 음수면 현재 시간(`getWaveTime`)을 씁니다.
          */
-        [[nodiscard]] bool computeSurfaceHeight( float32 worldX, float32 worldZ, float32& outHeight, float32 time = -1.0f ) const;
+        [[nodiscard]] bool tryComputeSurfaceHeight( float32 worldX, float32 worldZ, float32& outHeight, float32 time = -1.0f ) const;
         /** @brief 월드 (x, z) 의 수면 노멀을 구합니다. 덮지 않는 위치면 비어 있습니다. */
         [[nodiscard]] optional<float3> computeSurfaceNormal( float32 worldX, float32 worldZ, float32 time = -1.0f ) const;
         /**
@@ -149,7 +149,7 @@ namespace sw
          * @details 강은 가장 가까운 경로 구간의 방향(첫 점에서 끝 점 쪽, 꺾인 점에서는 두 구간의 평균), 호수는 `_flowDirection` 방향이다. 크기는 둘 다 `_flowSpeed` 다.
          *          수면의 잔물결 · 거품(water.hlsl)도 이 속도로 흐른다.
          */
-        [[nodiscard]] bool computeFlowVelocity( float32 worldX, float32 worldZ, float3& outVelocity ) const;
+        [[nodiscard]] bool tryComputeFlowVelocity( float32 worldX, float32 worldZ, float3& outVelocity ) const;
         /** @brief 월드 (x, z) 의 급류 · 낙수 정도(0..1)입니다. 덮지 않는 위치면 비어 있습니다. */
         [[nodiscard]] optional<float32> computeTurbulence( float32 worldX, float32 worldZ ) const;
         /**
@@ -157,7 +157,7 @@ namespace sw
          * @details 경로가 가파를수록 빠르고(45° 이상에서 `_rapidSpeedScale` 배) 거칠다. 높이가 크게 떨어지는 구간의 발치에서 폭 안은 낙수가 아래로 누르며 밀어낸다.
          *          수면 메시 굽기(`WaterSurfaceBuilder`)도 이 값을 정점에 싣는다.
          */
-        [[nodiscard]] bool findRiverFlow( float32 localX, float32 localZ, WaterFlowSample& outSample ) const;
+        [[nodiscard]] bool tryGetRiverFlow( float32 localX, float32 localZ, WaterFlowSample& outSample ) const;
         /** @brief 진행 벡터 @p delta 의 가파름(0..1)입니다. 45° 이상(수직 포함)이 1 입니다. */
         static float32 computeSteepness( const float3& delta );
         /** @brief 가파름 @p steepness 에서의 흐름 속력(m/s)입니다. */
@@ -188,9 +188,9 @@ namespace sw
 
         /**
          * @brief @p manager 의 물 가운데 @p viewPosition 을 물속에 둔 첫 물의 안개를 @p outSettings 에 채웁니다. 물속 안개를 켠 물만 봅니다. 없으면 false 이고 @p outSettings 는 그대로입니다.
-         * @details 높이 감쇠 0 의 균일 안개이고 라이트 산란 · 볼륨은 없다(나머지 칸은 `FogSettings` 기본값). `FogComponent::findFog` 가 이 값으로 컴포넌트의 안개를 덮는다.
+         * @details 높이 감쇠 0 의 균일 안개이고 라이트 산란 · 볼륨은 없다(나머지 칸은 `FogSettings` 기본값). `FogComponent::tryGetFog` 가 이 값으로 컴포넌트의 안개를 덮는다.
          */
-        [[nodiscard]] static bool findUnderwaterFog( const GameObjectManager& manager, const float3& viewPosition, FogSettings& outSettings );
+        [[nodiscard]] static bool tryGetUnderwaterFog( const GameObjectManager& manager, const float3& viewPosition, FogSettings& outSettings );
         /** @brief 바다 격자가 @p halfExtent 를 덮는 데 드는 LOD 단 수입니다(1 .. `kOceanMaxLevelCount`). */
         static uint32 computeOceanLevelCount( float32 halfExtent, float32 cellSize );
         /** @brief 시점 @p viewPosition 을 따라 바다 격자를 옮길 자리입니다 — 가장 거친 셀 크기의 배수라 옮겨도 정점이 물 위에서 미끄러지지 않는다. y 는 수면 원점 높이입니다. */
@@ -263,9 +263,9 @@ namespace sw
         /** @brief 호수의 흐름 속도(m/s)입니다. 질의와 머티리얼이 같이 쓴다. */
         float3 computeLakeFlowVelocity() const;
         /** @brief (x, z) 의 파도 없는 기준면 높이입니다. 덮지 않으면 false 입니다. */
-        [[nodiscard]] bool findBaseHeight( float32 worldX, float32 worldZ, float32& outBaseHeight ) const;
+        [[nodiscard]] bool tryGetBaseHeight( float32 worldX, float32 worldZ, float32& outBaseHeight ) const;
         /** @brief 월드 (x, z) 의 흐름입니다(`_baseHeight` 는 월드 y). 덮지 않으면 false 입니다. */
-        [[nodiscard]] bool findFlow( float32 worldX, float32 worldZ, WaterFlowSample& outSample ) const;
+        [[nodiscard]] bool tryGetFlow( float32 worldX, float32 worldZ, WaterFlowSample& outSample ) const;
         /** @brief (x, z) 의 기준면 위 파도 높이입니다. @p time 이 음수면 지금 파도 시간이다. */
         float32 computeWaveHeight( float32 worldX, float32 worldZ, float32 time ) const;
         /** @brief 머티리얼 인스턴스에 파도, 색, 시간을 싣습니다. */
@@ -350,7 +350,7 @@ namespace sw
         PROPERTY( Transient, ReadOnly, Watch = "Water.ShoreCircleCount", Tooltip = "Shore circles the target's water body draws foam around" )
         uint32 _shoreCircleCount{ 0 };
         PROPERTY( Transient )
-        SlotHandle _spatialEntry; ///< 위치 질의 색인 항목(`findWaterAt` · `findUnderwaterFog`, 등록 ~ 해제)
+        SlotHandle _spatialEntry; ///< 위치 질의 색인 항목(`findWaterAt` · `tryGetUnderwaterFog`, 등록 ~ 해제)
         PROPERTY( Transient )
         atomic<bool> _bOriginDirty; ///< 오너가 움직여 수면 원점이 낡았다
         PROPERTY( Transient )

@@ -233,7 +233,7 @@ namespace sw::editor
 
         /**
          * @brief 중복 id, 한 액션을 두 커맨드가 부르는 것, 같은 메뉴 · 맥락 메뉴의 같은 순서, 어디서도 그리지 않는 메뉴 경로를 검사해 outReport 에 적습니다. 문제가 없으면 true 입니다.
-         * @details 키 조합의 겹침은 입력 맵이 레이어 안에서 본다(`InputMap::findSameLayerInputConflict`). 여기서는 한 누름이 두 명령을 부르는 액션 공유를 잡는다.
+         * @details 키 조합의 겹침은 입력 맵이 레이어 안에서 본다(`InputMap::tryGetSameLayerInputConflict`). 여기서는 한 누름이 두 명령을 부르는 액션 공유를 잡는다.
          */
         bool validate( string& outReport ) const;
         /**

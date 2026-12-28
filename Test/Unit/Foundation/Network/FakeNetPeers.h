@@ -89,7 +89,7 @@ namespace sw::test
         }
         bool               isServer() const override { return _role == NetPeerRole::Server; }
         NetConnectionState getConnectionState( int32 connectionID ) const override { return findLink( connectionID ) != nullptr ? NetConnectionState::Connected : NetConnectionState::Disconnected; }
-        bool               getConnectionStats( int32, NetConnectionStats& ) const override { return false; }
+        bool               tryGetConnectionStats( int32, NetConnectionStats& ) const override { return false; }
         NetAddress         getConnectionAddress( int32 ) const override { return NetAddress{}; }
         uint64             getConnectionPrincipal( int32 connectionID ) const override
         {

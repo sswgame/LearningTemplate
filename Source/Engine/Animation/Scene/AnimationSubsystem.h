@@ -732,15 +732,6 @@ namespace sw
         uint32 getSkeletalMeshCount() const { return _skeletalMeshList.getCount(); }
         /** @brief 등록된 유닛 전부입니다(등록 순서이고 평가 순서는 아닙니다). 성분은 다음 평가 때 고쳐지므로 "지금 있는 유닛"은 이 함수로 봅니다. */
         const vector<SkeletalMeshComponent*>& getSkeletalMeshes() const { return _skeletalMeshList.getItems(); }
-        /**
-         * @brief 의존으로 이어진 유닛 묶음(연결 성분)입니다 — 평가 순서 그대로입니다(성분은 가장 앞선 등록 순서 순, 성분 안은 위 유닛이 먼저). 테스트와 진단용입니다.
-         *        해제된 외톨이 유닛을 먼저 빼므로 죽은 유닛 포인터는 보이지 않습니다. 의존 고리 여부는 `AnimationComponentPartition::hasCycle` 입니다.
-         */
-        const AnimationComponentPartition& getComponents()
-        {
-            flushSingletonRemoval();
-            return _componentAll;
-        }
         /** @brief 지난 평가에서 일한(쉬지 않은) 유닛만 성분별로 모은 것입니다. 일하는 유닛이 없는 성분은 빠집니다. */
         const AnimationComponentPartition& getActiveComponents() const { return _componentActive; }
         /** @brief 평가한 프레임 수입니다. */

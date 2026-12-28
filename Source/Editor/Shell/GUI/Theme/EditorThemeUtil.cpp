@@ -90,7 +90,7 @@ namespace sw::editor
                     {
                         SW_LOG_ERROR_ID( "EditorThemeUtil.ThemeTokensNotLoaded", "Theme tokens '%#' were not loaded: %#", name.c_str(), loaded.error() );
                     }
-                    else if ( outThemes.empty() == false && EditorThemeTokens::findKeyMismatch( outThemes.front(), *loaded, mismatchKey ) )
+                    else if ( outThemes.empty() == false && EditorThemeTokens::tryGetKeyMismatch( outThemes.front(), *loaded, mismatchKey ) )
                     {
                         SW_LOG_ERROR_ID( "EditorThemeUtil.ThemeTokensNotLoaded2", "Theme tokens '%#' were not loaded: key '%#' is in only one of '%#' and '%#' - every theme needs the same keys", name.c_str(),
                                          mismatchKey.c_str(), outThemes.front()._name.c_str(), name.c_str() );

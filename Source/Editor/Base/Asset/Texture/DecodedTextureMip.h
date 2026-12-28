@@ -19,7 +19,7 @@ namespace sw::editor
 {
     /**
      * @struct DecodedTextureMip
-     * @brief 푼 밉 하나입니다. `RenderTargetReadback` 의 텍셀 풀기와 `RenderTargetViewParams::makePreviewImage` 가 그대로 읽는다.
+     * @brief 푼 밉 하나입니다. `RenderTargetReadback` 의 텍셀 풀기와 `RenderTargetViewParams::tryMakePreviewImage` 가 그대로 읽는다.
      *        풀기는 상태가 없고 에디터 범위를 찾지 않아 워커에서 부를 수 있다.
      */
     struct DecodedTextureMip

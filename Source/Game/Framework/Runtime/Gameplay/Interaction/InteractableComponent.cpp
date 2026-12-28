@@ -77,11 +77,11 @@ namespace sw
 
     void InteractableComponent::resolveDefinition()
     {
-        findDefinition();
+        loadDefinition();
         syncSpatialExtent();
     }
 
-    void InteractableComponent::findDefinition()
+    void InteractableComponent::loadDefinition()
     {
         if ( _bHasOverride == SW_TRUE )
             return;

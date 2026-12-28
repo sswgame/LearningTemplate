@@ -2,7 +2,7 @@
  * @file SkeletonBoneLOD.h
  * @brief 스켈레톤 하나의 본 LOD 데이터(`<이름>.bonelod.xml`)와 본 LOD 마스크 계산입니다. 화면에서 작아진 캐릭터는 끝 본을 계산하지 않습니다(언리얼 스켈레탈 메시 LOD 의 본 줄이기에 해당합니다).
  * @details 마스크의 출처는 둘이다. 파일이 단계(`<levels>`)를 적으면 그 표를 존중하고, 적지 않으면(또는 파일이 없으면) 그리는 메시의 LOD 단계마다 정점 가중치가 쓰는 본으로 만든다
- *          (`computeMeshMasks` — 언리얼이 LOD 축소 때 가중치 없는 본을 빼는 자리. 기억에 의존). 어느 쪽이든 핵심 본(`computeRequiredMask`)과 그 부모 사슬은 빠지지 않는다.
+ *          (`computeMeshMasks` — 언리얼이 LOD 축소 때 가중치 없는 본을 빼는 자리. 기억에 의존). 어느 쪽이든 핵심 본(`tryComputeRequiredMask`)과 그 부모 사슬은 빠지지 않는다.
  *          핵심 본은 파일의 `<coreBones>` 선언(게임플레이 · 카메라 · 루트 모션 · 조준처럼 가중치 · 코드로 알 수 없는 본 — 언리얼 "Bones to Prioritize" · LOD 본 축소 제외 목록과 같은 자리)과,
  *          유닛의 사용처가 내는 목록(소켓 · 어태치먼트 · 리그 · 물리 · 알림 — `SkeletalMeshComponent::requireBones`)의 합이다.
  */
@@ -77,7 +77,7 @@ namespace sw
      *          둘 다 선택이다. `_base` 는 부모 파일(스켈레톤 변형이 부모의 핵심 본을 물려받고 `<bone name="cape" />` 더하기 · `_op="Remove"` 빼기만 적는다 — 공통 상속 `DataInheritance`).
      *          `<levels>` 가 없으면 메시 LOD 에서 자동으로 만든다. 단계는 화면 크기가 작아지는 순서이고(앞 단계보다 `max_screen_size` 가 작아야 한다), 뒤 단계는 앞 단계가 뺀 본을 이어받는다.
      *          화면 크기는 경계 구의 지름이 화면 높이에서 차지하는 비율이다(`LODView::computeScreenSize`). 빠진 본은 레퍼런스 포즈로 부모를 따라가며, 스키닝에는 그대로 쓰인다.
-     *          모르는 키, 스켈레톤에 없는 본 이름, 핵심 본(과 그 부모 사슬)을 빼는 단계는 오류다(`computeMasks` · `computeRequiredMask`).
+     *          모르는 키, 스켈레톤에 없는 본 이름, 핵심 본(과 그 부모 사슬)을 빼는 단계는 오류다(`tryComputeMasks` · `tryComputeRequiredMask`).
      */
     class SW_API SkeletonBoneLOD
     {
@@ -110,18 +110,18 @@ namespace sw
         uint32 selectLevel( float32 screenSize ) const;
         /**
          * @brief 손으로 쓴 단계마다 본 마스크(본 수, 1 = 계산)를 만듭니다. `outMasks[n]` 은 단계 n + 1 의 마스크입니다(단계 0 은 마스크가 없습니다).
-         * @param requiredMask `computeRequiredMask` 의 결과입니다. 단계가 이 본을 빼면(자손으로 빠지는 것 포함) 오류입니다.
+         * @param requiredMask `tryComputeRequiredMask` 의 결과입니다. 단계가 이 본을 빼면(자손으로 빠지는 것 포함) 오류입니다.
          * @return 스켈레톤에 없는 본 이름이 있거나 핵심 본을 빼면 그 이름과 함께 오류를 남기고 false(마스크 없음)를 반환합니다.
          */
-        [[nodiscard]] bool computeMasks( const Skeleton& skeleton, const vector<uint8>& requiredMask, vector<vector<uint8>>& outMasks, string_view sourceLabel ) const;
+        [[nodiscard]] bool tryComputeMasks( const Skeleton& skeleton, const vector<uint8>& requiredMask, vector<vector<uint8>>& outMasks, string_view sourceLabel ) const;
 
         /**
          * @brief 빼면 안 되는 본의 마스크(본 수, 1 = 핵심)를 만듭니다. 스켈레톤의 소켓 · 어태치먼트 부모 본, @p pBoneLOD 가 선언한 핵심 본, 사용처의 본 @p userBones 과 그 부모 사슬입니다.
          * @details 사용처의 본 이름이 스켈레톤에 없으면 건너뛴다(그 사용처가 자기 오류를 낸다). 선언한 핵심 본이 없으면 데이터 오류다.
          * @return 선언한 핵심 본이 스켈레톤에 없으면 오류를 남기고 false 입니다.
          */
-        [[nodiscard]] static bool computeRequiredMask( const Skeleton& skeleton, const SkeletonBoneLOD* pBoneLOD, const vector<hashed_string>& userBones, vector<uint8>& outRequiredMask,
-                                                       string_view sourceLabel );
+        [[nodiscard]] static bool tryComputeRequiredMask( const Skeleton& skeleton, const SkeletonBoneLOD* pBoneLOD, const vector<hashed_string>& userBones, vector<uint8>& outRequiredMask,
+                                                          string_view sourceLabel );
         /**
          * @brief 메시 LOD 마다 그 단계 정점이 가중치로 쓰는 본과 @p requiredMask 를 남긴 마스크를 만듭니다(쓰이는 본의 부모 사슬도 남는다). `outMasks[n]` 은 메시 LOD n + 1 의 것입니다.
          * @details 조립 캐릭터는 합친 메시(부품 합집합)가 들어온다 — 부품 하나로 만들면 다른 부품이 쓰는 본이 빠진다. 메시 LOD 가 없으면 비웁니다.
@@ -173,7 +173,7 @@ namespace sw
     {
     public:
         /**
-         * @brief 마스크 한 벌을 캐시 없이 짓습니다. 핵심 본 오류면 빈 벌입니다(`computeRequiredMask` · `computeMasks` 가 오류를 남긴다).
+         * @brief 마스크 한 벌을 캐시 없이 짓습니다. 핵심 본 오류면 빈 벌입니다(`tryComputeRequiredMask` · `tryComputeMasks` 가 오류를 남긴다).
          * @param pBoneLOD 본 LOD 표(없으면 nullptr). 손 단계가 있으면 그 표를 따릅니다.
          * @param pMesh 스킨 원본 메시(없으면 nullptr). 손 단계가 없을 때만 읽습니다.
          */

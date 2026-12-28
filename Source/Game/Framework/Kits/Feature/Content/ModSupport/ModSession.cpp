@@ -343,7 +343,7 @@ namespace sw
 
         vector<ModManifest> manifests;
         vector<size_t>      orders;
-        if ( loadManifests( request, settings, manifests ) == false || ModResolver::resolveOrder( manifests, settings, orders ) == false )
+        if ( loadManifests( request, settings, manifests ) == false || ModResolver::tryResolveOrder( manifests, settings, orders ) == false )
             return false;
 
         // 팩을 모두 준비 · 검사한 뒤에야 올린다 — 반쯤 올린 구성을 만들지 않는다.
@@ -541,7 +541,7 @@ namespace sw
             }
             const AbsolutePath manifestPath = request._installFolder.join( id ).join( ModManifest::kFileName );
             FileStat           manifestStat{};
-            if ( FileUtil::getFileStat( manifestPath, manifestStat ) == false )
+            if ( FileUtil::tryGetFileStat( manifestPath, manifestStat ) == false )
             {
                 SW_LOG_ERROR_ID( "ModSession.MissingMod", "Requested mod '%#' is not installed (no %#)", id, manifestPath.str() );
                 return false;
@@ -576,7 +576,7 @@ namespace sw
         const AbsolutePath packPath     = modFolder.join( ModPackBuilder::kPackFileName );
         const AbsolutePath sourceFolder = modFolder.join( ModPackBuilder::kSourceFolderName );
         FileStat           packStat{};
-        const bool         bPacked = FileUtil::getFileStat( packPath, packStat );
+        const bool         bPacked = FileUtil::tryGetFileStat( packPath, packStat );
         const bool         bSource = FileUtil::isFolder( sourceFolder );
         if ( bPacked == bSource )
         {
@@ -618,7 +618,7 @@ namespace sw
     bool ModSession::validatePack( const AbsolutePath& packPath, const ModManifest& manifest, const ModSupportSettings& settings, PackDigest& outContentHash, vector<string>& outClaimedGUIDs )
     {
         FileStat packStat{};
-        if ( FileUtil::getFileStat( packPath, packStat ) == false || packStat._sizeBytes > settings._maxPackBytes )
+        if ( FileUtil::tryGetFileStat( packPath, packStat ) == false || packStat._sizeBytes > settings._maxPackBytes )
         {
             SW_LOG_ERROR_ID( "ModSession.PackTooLarge", "Mod pack '%#' is unreadable or larger than %# bytes", packPath.str(), settings._maxPackBytes );
             return false;
@@ -676,7 +676,7 @@ namespace sw
                 return false;
             }
             PackFileEntry entry;
-            if ( reader.getFileEntry( entryPath, entry ) == false || entry._uncompressedSize > settings._maxEntryBytes )
+            if ( reader.tryGetFileEntry( entryPath, entry ) == false || entry._uncompressedSize > settings._maxEntryBytes )
             {
                 SW_LOG_ERROR_ID( "ModSession.EntryTooLarge", "Mod pack '%#': '%#' is unreadable or larger than %# bytes", packPath.str(), entryPath, settings._maxEntryBytes );
                 return false;

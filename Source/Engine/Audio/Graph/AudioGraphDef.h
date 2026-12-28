@@ -160,7 +160,7 @@ namespace sw
          *        잡음 · 그래뉼러가 한 난수를 차례로 쓰므로 같은 파일이면 같은 소리다).
          * @return 없는 노드를 가리키거나 고리가 있으면 false 입니다.
          */
-        [[nodiscard]] bool makeProcessingOrder( vector<uint32>& outNodeIndices ) const;
+        [[nodiscard]] bool tryMakeProcessingOrder( vector<uint32>& outNodeIndices ) const;
         /** @brief 입력을 간선으로 본 의존 그래프입니다(노드 번호는 `_nodes` 와 같다). 없는 노드를 가리키는 입력은 빠진다 — 검사(`validate`)가 따로 잡는다. */
         [[nodiscard]] DependencyGraph makeDependencyGraph() const;
         /** @brief 이름의 노드 번호입니다. 없으면 비어 있습니다. */

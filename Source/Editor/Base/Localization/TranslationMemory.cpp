@@ -139,7 +139,7 @@ namespace sw
         return true;
     }
 
-    bool TranslationMemory::findBestMatch( string_view source, TranslationMemoryMatch& outMatch, float32 minScore ) const
+    bool TranslationMemory::tryGetBestMatch( string_view source, TranslationMemoryMatch& outMatch, float32 minScore ) const
     {
         outMatch      = TranslationMemoryMatch{};
         const auto it = _sourceToText.find( source );

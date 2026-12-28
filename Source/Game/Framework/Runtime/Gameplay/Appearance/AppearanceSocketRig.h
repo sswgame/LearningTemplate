@@ -39,7 +39,7 @@ namespace sw
         IAppearanceSocketSource& operator=( const IAppearanceSocketSource& ) = delete;
 
         /** @brief 경로의 소켓 에셋입니다. 없거나 읽지 못했으면 nullptr 입니다. */
-        virtual const SocketSet* findSocketSet( const hashed_string& path ) = 0;
+        virtual const SocketSet* loadSocketSet( const hashed_string& path ) = 0;
     };
 
     /**
@@ -54,9 +54,9 @@ namespace sw
         AppearanceSocketSetCache();
         ~AppearanceSocketSetCache() override;
 
-        const SocketSet* findSocketSet( const hashed_string& path ) override;
-        /** @brief `findSocketSet` 과 같은 것을 공유 포인터로 내줍니다. 캐시를 비워도 받은 쪽(후처리 리그의 유닛 연결)이 쥔 소켓은 살아 있습니다. */
-        shared_ptr<const SocketSet> findSharedSocketSet( const hashed_string& path );
+        const SocketSet* loadSocketSet( const hashed_string& path ) override;
+        /** @brief `loadSocketSet` 과 같은 것을 공유 포인터로 내줍니다. 캐시를 비워도 받은 쪽(후처리 리그의 유닛 연결)이 쥔 소켓은 살아 있습니다. */
+        shared_ptr<const SocketSet> loadSharedSocketSet( const hashed_string& path );
         /** @brief 쥔 것을 모두 버리고 지금의 다시 읽은 횟수를 기준으로 삼습니다. */
         void clear();
         /** @brief 쥔 뒤에 공유 캐시가 소켓 에셋을 다시 읽었으면(핫 리로드) true 입니다. */

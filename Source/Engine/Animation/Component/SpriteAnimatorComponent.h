@@ -62,13 +62,13 @@ namespace sw
     /**
      * @class SpriteAnimatorComponent
      * @brief 같은 오브젝트의 `SpriteComponent` 가 가진 클립(`.sprite.xml`)의 프레임을 시간에 맞춰 넘깁니다.
-     * @details 애니메이션 이름은 클립의 이름 붙은 구간(`SpriteClipAsset::findFrameRange`)을 고르고, 프레임 수와 프레임별 시간도 클립에서 가져온다.
+     * @details 애니메이션 이름은 클립의 이름 붙은 구간(`SpriteClipAsset::tryGetFrameRange`)을 고르고, 프레임 수와 프레임별 시간도 클립에서 가져온다.
      *          프레임에 시간이 없으면(0) `_frameRate` 로 넘긴다. 그래프(`_animationGraphPath`)는 애니메이션 이름과 "끝나면 다음"을 정한다.
      *          넘긴 프레임은 스프라이트의 프레임 번호(`SpriteComponent::setClipFrame`)로 간다.
      *
      *          트랜스폼 키(`SpriteClipAsset::_keys`). 클립에 키가 있으면 재생 중 스프라이트의 로컬 위치 x, y 와 Z 축 회전을 키 값으로 정한다
      *          (z 위치, 다른 축 회전, 스케일은 그대로). 키 시간은 클립 타임라인의 초이고, 현재 구간의 프레임 시작 시간에 그 프레임 안에서 흐른
-     *          시간을 더한 값에서 읽는다(`SpriteClipAsset::sampleTransformKey`). 키가 없는 클립은 트랜스폼에 손대지 않는다.
+     *          시간을 더한 값에서 읽는다(`SpriteClipAsset::trySampleTransformKey`). 키가 없는 클립은 트랜스폼에 손대지 않는다.
      *          오브젝트의 루트(primary 씬 컴포넌트)는 움직이지 않는다. 스프라이트가 루트면 키를 적용하지 않고 재생마다 한 번 알린다.
      *          루트를 덮어쓰면 게임 코드와 물리가 옮긴 오브젝트 위치가 매 틱 키 값으로 되돌아간다. 키로 움직일 스프라이트는 루트 아래에 둔다
      *          (언리얼은 루트 모션을 켜지 않으면 애니메이션이 액터 루트를 옮기지 않고, 유니티 2D 도 움직이는 스프라이트를 자식에 둔다).

@@ -355,7 +355,7 @@ namespace sw
         SW_LOG_INFO_ID( "HotReload.ManualQueued", "Manual hot reload queued for %# (debounce %#ms)...",
                         moduleName, kMtimeDebounce.toMilliseconds() );
         context._debounceStat = FileStat{};
-        (void)FileUtil::getFileStat( context._originalModulePath, context._debounceStat ); // 빌드 도중이라 없으면 빈 도장 - 다음 확인에서 도장이 달라 다시 기다린다
+        (void)FileUtil::tryGetFileStat( context._originalModulePath, context._debounceStat ); // 빌드 도중이라 없으면 빈 도장 - 다음 확인에서 도장이 달라 다시 기다린다
         context._debounceTimer.restart();
         context._bMtimeDebouncing = true;
         context._bForceReload     = true;
@@ -396,7 +396,7 @@ namespace sw
         {
             ModuleRecord& context = *pContext;
             FileStat      sourceStat{};
-            if ( FileUtil::getFileStat( context._originalModulePath, sourceStat ) == false || sourceStat == context._loadedSourceStat )
+            if ( FileUtil::tryGetFileStat( context._originalModulePath, sourceStat ) == false || sourceStat == context._loadedSourceStat )
                 continue; // 없으면(빌드가 아직 쓰는 중) 바뀐 것으로 보지 않는다
             SW_LOG_TRACE_ID( "ModuleHotReloadManager.ModuleBuildStampChanged", "Module build stamp changed — queuing reload for %#", context._moduleName );
             context._bPendingReload = true;
@@ -459,7 +459,7 @@ namespace sw
                 continue;
 
             FileStat   sourceStat{};
-            const bool bReadable = FileUtil::getFileStat( context._originalModulePath, sourceStat );
+            const bool bReadable = FileUtil::tryGetFileStat( context._originalModulePath, sourceStat );
             // 바깥 링커가 쓰는 중인지는 알릴 길이 없어 조용해지기를 시간 창(`kMtimeDebounce`)으로 기다린다 — 바깥 도구의 쓰기만 시간으로 거르는 자리.
             if ( bReadable == false || sourceStat != context._debounceStat ) // 없으면(빌드가 쓰는 중) 더 기다린다
             {
@@ -701,7 +701,7 @@ namespace sw
         }
 
         outShadow._sourceStat = FileStat{};
-        if ( FileUtil::getFileStat( context._originalModulePath, outShadow._sourceStat ) == false )
+        if ( FileUtil::tryGetFileStat( context._originalModulePath, outShadow._sourceStat ) == false )
             SW_LOG_WARNING_ID( "ModuleHotReloadManager.CannotReadTimeNext", "Cannot read the time of %# - the next build stamp check reloads it again", context._originalModulePath.str() );
 
         AbsolutePath libraryPath = context._originalModulePath;

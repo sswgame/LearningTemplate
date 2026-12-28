@@ -45,7 +45,7 @@ namespace sw::editor
     {
         if ( _bOrderStale == SW_TRUE )
         {
-            _bOrderSorted = _editGraph.makeProcessingOrder( _orders ) ? SW_TRUE : SW_FALSE; // 순서 구하기는 이름 찾기 · 위상 정렬이라 고친 뒤 한 번만 한다
+            _bOrderSorted = _editGraph.tryMakeProcessingOrder( _orders ) ? SW_TRUE : SW_FALSE; // 순서 구하기는 이름 찾기 · 위상 정렬이라 고친 뒤 한 번만 한다
             _bOrderStale  = SW_FALSE;
         }
         return _bOrderSorted == SW_TRUE;
@@ -328,7 +328,7 @@ namespace sw::editor
         }
         reader._inputs.push_back( name );
         vector<uint32> orders;
-        if ( inoutDef.makeProcessingOrder( orders ) )
+        if ( inoutDef.tryMakeProcessingOrder( orders ) )
             return true;
         reader._inputs.pop_back(); // 고리 — 잇기 전으로 되돌린다
         return false;
@@ -463,7 +463,7 @@ namespace sw::editor
                 return false;
         }
         vector<uint32> orders;
-        if ( inoutDef._nodes.empty() || inoutDef.makeProcessingOrder( orders ) == false )
+        if ( inoutDef._nodes.empty() || inoutDef.tryMakeProcessingOrder( orders ) == false )
             return false;
         // 깊이 = 가장 깊은 입력 + 1(처리 순서대로 구하므로 입력이 먼저 정해진다).
         vector<uint32> depths( inoutDef._nodes.size(), 0 );

@@ -108,9 +108,9 @@ namespace sw
         , _poseRevision{ 0 }
     {
         // 오류는 함수가 남겼고 있는 본은 재생한다.
-        (void)_clip->makeTrackToBoneMap( *_skeleton, _trackToBone );
+        (void)_clip->tryMakeTrackToBoneMap( *_skeleton, _trackToBone );
         if ( _nextClip != nullptr )
-            (void)_nextClip->makeTrackToBoneMap( *_skeleton, _nextTrackToBone );
+            (void)_nextClip->tryMakeTrackToBoneMap( *_skeleton, _nextTrackToBone );
         _localPose.setToReference( *_skeleton );
         _localPose.computeModelSpace( _skeleton->getParentIndices(), _modelSpaces );
         refreshSkinPalette();
@@ -366,8 +366,8 @@ namespace sw
             _bReady = MeshVertexAnimationBaker::bake( *_skinMesh, *_skeleton, *_clip, _framesPerSecond, _bAnchorRootMotion == SW_TRUE, *_animation ) ? SW_TRUE : SW_FALSE;
     }
 
-    shared_ptr<Mesh> AnimationCrowd::findVertexAnimationMesh( const shared_ptr<Mesh>& sourceMesh, const shared_ptr<const Skeleton>& skeleton, const shared_ptr<const AnimationClip>& clip,
-                                                              bool bAnchorRootMotion, SkinningMethod skinningMethod, string_view meshPath )
+    shared_ptr<Mesh> AnimationCrowd::getOrCreateVertexAnimationMesh( const shared_ptr<Mesh>& sourceMesh, const shared_ptr<const Skeleton>& skeleton, const shared_ptr<const AnimationClip>& clip,
+                                                                     bool bAnchorRootMotion, SkinningMethod skinningMethod, string_view meshPath )
     {
         const bool bHasSource = sourceMesh != nullptr && skeleton != nullptr && clip != nullptr;
         if ( bHasSource == false || skinningMethod != SkinningMethod::Linear )

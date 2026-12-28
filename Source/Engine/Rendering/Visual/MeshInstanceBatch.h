@@ -104,7 +104,7 @@ namespace sw
         /**
          * @brief 메시의 구간 하나만 그립니다(빈 이름이면 메시 전체). 바뀌면 항목 모두가 더티입니다.
          * @details 구간마다 머티리얼이 다른 메시(나무의 줄기 · 잎)를 구간마다 배치 하나로 그리는 자리다 — 언리얼 ISM/HISM 이 메시의 머티리얼 슬롯마다
-         *          그리는 것과 같다. 이름으로 들고 빌더가 수집 때마다 메시에서 범위를 찾는다(`MeshComponent::findDrawSection` 과 같은 규칙 — 메시가 제자리에서
+         *          그리는 것과 같다. 이름으로 들고 빌더가 수집 때마다 메시에서 범위를 찾는다(`MeshComponent::tryGetDrawSection` 과 같은 규칙 — 메시가 제자리에서
          *          다시 읽혀도 범위가 낡지 않는다). 메시에 그 이름이 없으면 그리지 않는다. 구간 메시는 GPU LOD 그룹이 아니라(`MeshLODSubsystem::isGPUSelectable`) LOD 0 의 구간이다.
          */
         void setDrawSection( const hashed_string& sectionName );

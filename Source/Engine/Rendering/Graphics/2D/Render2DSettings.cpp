@@ -142,7 +142,7 @@ namespace sw
         return ( layer << 16 ) | biased;
     }
 
-    bool Render2DSettings::resolveSortKey( const hashed_string& layerName, int32 orderInLayer, uint32& outSortKey ) const
+    bool Render2DSettings::tryResolveSortKey( const hashed_string& layerName, int32 orderInLayer, uint32& outSortKey ) const
     {
         if ( layerName.empty() )
         {

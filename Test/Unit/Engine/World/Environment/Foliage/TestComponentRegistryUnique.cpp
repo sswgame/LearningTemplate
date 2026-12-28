@@ -39,7 +39,7 @@ SW_TEST_CASE( ComponentRegistryUniqueTest, SecondCountedComponentIsAnError )
     pSecond->setActive( true );
     SW_EXPECT_NULL( registry.findUnique<WindComponent>( isEnabled ) );
     WindSettings settings;
-    SW_EXPECT_FALSE( WindComponent::findWind( manager, settings ) ); // 씬의 바람도 같은 규칙이다
+    SW_EXPECT_FALSE( WindComponent::tryGetWind( manager, settings ) ); // 씬의 바람도 같은 규칙이다
 }
 
 // 표시는 스스로 적은 형식만이다 — 파생은 조상의 목록에 들지만 자기 목록은 없다(`getAll<PointLightComponent>()` 는 컴파일되지 않는다).

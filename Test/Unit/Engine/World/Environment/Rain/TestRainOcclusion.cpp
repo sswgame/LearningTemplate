@@ -80,14 +80,14 @@ SW_TEST_CASE( RainOcclusionTest, FindSkipsInactive )
 {
     GameObjectManager     manager;
     RainOcclusionSettings settings;
-    SW_EXPECT_FALSE( RainOcclusionComponent::findRainOcclusion( manager, settings ) );
+    SW_EXPECT_FALSE( RainOcclusionComponent::tryGetRainOcclusion( manager, settings ) );
     GameObject*             pObject = manager.createGameObject( hashed_string( "Rain" ) );
     RainOcclusionComponent* pRain   = pObject != nullptr ? pObject->addComponent<RainOcclusionComponent>() : nullptr;
     SW_REQUIRE_NOT_NULL( pRain );
-    SW_EXPECT_TRUE( RainOcclusionComponent::findRainOcclusion( manager, settings ) );
+    SW_EXPECT_TRUE( RainOcclusionComponent::tryGetRainOcclusion( manager, settings ) );
     SW_EXPECT_EQUAL( 0u, settings._resolution );
     pRain->setActive( false );
-    SW_EXPECT_FALSE( RainOcclusionComponent::findRainOcclusion( manager, settings ) );
+    SW_EXPECT_FALSE( RainOcclusionComponent::tryGetRainOcclusion( manager, settings ) );
 }
 
 SW_TEST_FILE_END()

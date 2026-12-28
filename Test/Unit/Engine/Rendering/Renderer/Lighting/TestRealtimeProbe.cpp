@@ -561,7 +561,7 @@ SW_TEST_CASE( SceneVoxelizerTest, SliceCountFollowsTriangleSize )
     SW_EXPECT_EQUAL( 91u, sw::SceneVoxelizer::computeSliceCount( grid, grid.getFullRange(), bounds, 2u ) ); // 바닥판 — ceil( 128 / √2 )
     SW_EXPECT_EQUAL( 1u, sw::SceneVoxelizer::computeSliceCount( grid, grid.getFullRange(), bounds, 128u * 128u ) );
     sw::SceneVoxelGrid::CellRange range{};
-    SW_REQUIRE_TRUE( grid.findCellRange( sw::AABB{
+    SW_REQUIRE_TRUE( grid.tryGetCellRange( sw::AABB{
                                              sw::float3{4.5f, 4.5f, 4.5f},
                                              sw::float3{7.5f, 5.5f, 4.6f}
     },

@@ -3,7 +3,7 @@
  * @brief 서버 설정의 캐시 항목(`ServerCacheEntry`) 하나로 휘발성 저장소를 만듭니다. 캐시 항목은 드라이버 이름, 엔드포인트, 비밀로 이루어집니다.
  * @details - "memory": 이 키트가 만들지 않는다. 서버 조립(`OnlineServerRuntime`)이 기반 계층의 메모리 구현을 직접 만든다(서버 한 대나 개발용).
  *          - "resp": `RESPCacheStore`(Valkey, Garnet)이다. 엔드포인트는 `host:port[?prefix=game1:&timeout=2000&tls=1&ca=<신뢰 PEM 파일>&user=<ACL 사용자>]` 형식이다.
- *            host 는 IPv4 · `[IPv6]` 문자열이나 호스트 이름이다. 이름은 기동 때 한 번 운영체제 해석기로 푼다(`PlatformSocketUtil::resolveAddress`).
+ *            host 는 IPv4 · `[IPv6]` 문자열이나 호스트 이름이다. 이름은 기동 때 한 번 운영체제 해석기로 푼다(`PlatformSocketUtil::tryResolveAddress`).
  *            비밀은 비밀번호 하나다(사용자 이름은 엔드포인트에 둔다, libpq 의 `user=` 와 같다). 이 기계 밖 host 는 `tls=1` 이고 비밀번호가 있어야 한다(`TransportSecurity` · `validateSecret`).
  *          - 그 밖의 이름이나 잘못된 엔드포인트는 분명한 오류를 남기고 기동을 멈춘다. 다른 드라이버로 대신하지 않는다.
  *          만들기는 이 키트의 모듈 서브시스템(`ICacheStoreDriver` 로 공개, CacheEndpoint.cpp)이 하고, 서버 조립은 그 타입으로 찾는다.

@@ -163,7 +163,7 @@ namespace sw::editor
          */
         static bool requestRestore( uint32 index );
         /** @brief @p entries 에서 사본 id(`normalizeAssetID` 로 견준다)가 @p snapshotID 인 후보의 번호를 찾습니다. 없으면 false 입니다(그 사이 지웠거나 복원했다). */
-        [[nodiscard]] static bool findRecoverableIndex( const vector<EditorAutosaveEntry>& entries, string_view snapshotID, uint32& outIndex );
+        [[nodiscard]] static bool tryGetRecoverableIndex( const vector<EditorAutosaveEntry>& entries, string_view snapshotID, uint32& outIndex );
         /**
          * @brief 사본 id 가 @p snapshotID 인 후보의 사본 폴더를 지웁니다. 없으면(그 사이 지웠거나 복원했다) 아무것도 지우지 않고 false 입니다.
          * @details 번호로 짚지 않는다. 줄을 그린 뒤 자동 저장 · 다시 훑기가 목록을 바꾸면 번호는 다른 사본을 가리킨다.

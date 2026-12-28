@@ -68,7 +68,7 @@ namespace sw::editor
             query._maxDistance   = getInEditorScope<EditorPreferencesFile>().get<EditorViewportPreferences>()._placementMaxDistance;
             query._snapStep      = snapStep;
             query._viewDimension = dimension;
-            outGhost._bFound     = EditorAssetPlacement::findSurface( query, *pRay, outGhost._hit );
+            outGhost._bFound     = EditorAssetPlacement::tryGetSurface( query, *pRay, outGhost._hit );
         }
         outGhost._pSurfaceName = LocalizedText::findEnum( outGhost._hit._surface );
         return true;

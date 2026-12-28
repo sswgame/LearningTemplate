@@ -41,10 +41,10 @@ SW_TEST_CASE( GPUTimingRowTest, CollectsGPUScopesSlowestFirst )
     SW_EXPECT_NEAR( 1.5, rows[1]._milliseconds, 1e-9 );
 
     float64 milliseconds = 0;
-    SW_EXPECT_TRUE( GPUTimingRow::findMilliseconds( *pProfiler, "Lighting", milliseconds ) );
+    SW_EXPECT_TRUE( GPUTimingRow::tryGetMilliseconds( *pProfiler, "Lighting", milliseconds ) );
     SW_EXPECT_NEAR( 1.5, milliseconds, 1e-9 );
-    SW_EXPECT_FALSE( GPUTimingRow::findMilliseconds( *pProfiler, "Light", milliseconds ) ); // 이름 전체가 같아야 한다
-    SW_EXPECT_FALSE( GPUTimingRow::findMilliseconds( *pProfiler, "Draws", milliseconds ) ); // 카운터는 시간이 아니다
+    SW_EXPECT_FALSE( GPUTimingRow::tryGetMilliseconds( *pProfiler, "Light", milliseconds ) ); // 이름 전체가 같아야 한다
+    SW_EXPECT_FALSE( GPUTimingRow::tryGetMilliseconds( *pProfiler, "Draws", milliseconds ) ); // 카운터는 시간이 아니다
 }
 
 /**
@@ -68,8 +68,8 @@ SW_TEST_CASE( GPUTimingRowTest, FrameAndComputeTotalsStayOutOfPassRows )
     SW_EXPECT_TRUE( rows[0]._name == GPUTimingRow::makePassScopeName( "Opaque" ) );
 
     float64 milliseconds = 0;
-    SW_EXPECT_FALSE( GPUTimingRow::findMilliseconds( *pProfiler, "Frame", milliseconds ) );
-    SW_EXPECT_FALSE( GPUTimingRow::findMilliseconds( *pProfiler, "Compute", milliseconds ) );
+    SW_EXPECT_FALSE( GPUTimingRow::tryGetMilliseconds( *pProfiler, "Frame", milliseconds ) );
+    SW_EXPECT_FALSE( GPUTimingRow::tryGetMilliseconds( *pProfiler, "Compute", milliseconds ) );
     SW_REQUIRE_TRUE( GPUTimingRow::tryGetFrameMilliseconds( *pProfiler, milliseconds ) );
     SW_EXPECT_NEAR( 4.0, milliseconds, 1e-9 );
 }

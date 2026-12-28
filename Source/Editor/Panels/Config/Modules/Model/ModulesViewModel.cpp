@@ -180,11 +180,11 @@ namespace sw::editor
         return _shownRows[typeIndex];
     }
 
-    bool ModulesViewModel::makeSelectedDetail( EditorModuleDetail& outDetail )
+    bool ModulesViewModel::tryMakeSelectedDetail( EditorModuleDetail& outDetail )
     {
         if ( _selectedModule.empty() )
             return false;
-        if ( EditorModuleDetail::makeDetail( _catalog, _selectedModule, outDetail ) == false )
+        if ( EditorModuleDetail::tryMakeDetail( _catalog, _selectedModule, outDetail ) == false )
         {
             _selectedModule.clear(); // 새로 고침으로 사라진 모듈
             return false;

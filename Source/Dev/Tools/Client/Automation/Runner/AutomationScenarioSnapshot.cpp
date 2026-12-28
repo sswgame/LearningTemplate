@@ -58,7 +58,7 @@ namespace sw
             Internal::addState( snapshot, "InputSubsystem", "an attached virtual input" );
         string                                  attachment;
         const GPUPixelInspectorSubsystem* const pInspector = engine::findSubsystem<GPUPixelInspectorSubsystem>();
-        if ( pInspector != nullptr && pInspector->findVisualizedAttachment( attachment ) )
+        if ( pInspector != nullptr && pInspector->tryGetVisualizedAttachment( attachment ) )
             Internal::addState( snapshot, "GPUPixelInspectorSubsystem", "a visualized attachment" );
         if ( bCountOwned )
         {

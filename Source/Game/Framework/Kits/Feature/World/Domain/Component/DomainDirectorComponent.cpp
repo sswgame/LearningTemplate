@@ -211,7 +211,7 @@ namespace sw
     void DomainDirectorComponent::pollOpening( GameObjectManager& manager, DomainState& domain )
     {
         SubLevelState state{ SubLevelState::Loading };
-        const bool    bFound = manager.getSubsystem<SceneSubLevelSubsystem>().findSubLevelState( makeSubLevelName( domain._serial ).c_str(), state );
+        const bool    bFound = manager.getSubsystem<SceneSubLevelSubsystem>().tryGetSubLevelState( makeSubLevelName( domain._serial ).c_str(), state );
         if ( bFound && state == SubLevelState::Loaded )
         {
             enter( manager, domain );
@@ -337,7 +337,7 @@ namespace sw
                 SceneSubLevelSubsystem&                      subLevels = manager.getSubsystem<SceneSubLevelSubsystem>();
                 const fixed_string<constant::buffer::kMax64> name      = makeSubLevelName( closing );
                 SubLevelState                                state{ SubLevelState::Loading };
-                if ( subLevels.findSubLevelState( name.c_str(), state ) && state != SubLevelState::Removing )
+                if ( subLevels.tryGetSubLevelState( name.c_str(), state ) && state != SubLevelState::Removing )
                     (void)subLevels.removeSubLevel( name.c_str() ); // 방금 찾은 이름이다
             }
             _tree.remove( closing );

@@ -158,7 +158,7 @@ namespace sw
         return true;
     }
 
-    bool ACLAnimationCodec::sample( const uint8* pBytes, size_t byteCount, float32 time, Pose& outPose, const uint8* pTrackMask ) const
+    bool ACLAnimationCodec::decompressPose( const uint8* pBytes, size_t byteCount, float32 time, Pose& outPose, const uint8* pTrackMask ) const
     {
         const acl::compressed_tracks* pTracks = findCompressedTracks( pBytes, byteCount );
         if ( pTracks == nullptr )

@@ -96,7 +96,7 @@ namespace sw
         }
         const UnixMilliseconds now      = context._now;
         const uint64           callID   = call._callID;
-        const bool             bFinding = _presenceFinds.findByAccount( targetID, leaderID, [this, leaderID, targetID, now, callID]( const AccountPresenceResult& result, PendingRequestEndReason end )
+        const bool             bFinding = _presenceFinds.submitFindByAccount( targetID, leaderID, [this, leaderID, targetID, now, callID]( const AccountPresenceResult& result, PendingRequestEndReason end )
         {
             const bool bLobbyGone = end == PendingRequestEndReason::Cancelled || _pPartyLobby == nullptr;
             if ( bLobbyGone || result.isLookupFailed() )
@@ -313,7 +313,7 @@ namespace sw
     {
         _graceQueue.erase( accountID ); // 유예 안에 이 서버로 돌아왔다
         if ( _pPartyLobby != nullptr && _pGroupChannels != nullptr )
-            _pPartyLobby->findPartyOfAccount( accountID, accountID, SW_DELEGATE_METHOD( PartyLobbyLogic::PartyFoundDelegate, &MatchmakingService::onPartyFound, this ) );
+            _pPartyLobby->submitFindPartyOfAccount( accountID, accountID, SW_DELEGATE_METHOD( PartyLobbyLogic::PartyFoundDelegate, &MatchmakingService::onPartyFound, this ) );
     }
 
     void MatchmakingService::onAccountLeft( OnlineServiceHost& /*host*/, AccountID accountID )
@@ -336,7 +336,7 @@ namespace sw
         _graceQueue.takeDue( now, expiredList );
         for ( const AccountID accountID : expiredList )
         {
-            const bool bFinding = _presenceFinds.findByAccount( accountID, accountID, [this, accountID]( const AccountPresenceResult& result, PendingRequestEndReason end )
+            const bool bFinding = _presenceFinds.submitFindByAccount( accountID, accountID, [this, accountID]( const AccountPresenceResult& result, PendingRequestEndReason end )
             { handleGracePresenceResult( accountID, result, end ); } );
             if ( bFinding == false )
                 _pPartyLobby->removeAccount( accountID ); // 서버가 한 대이고 돌아오지 않았다

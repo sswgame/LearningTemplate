@@ -246,7 +246,7 @@ namespace sw::editor
                 {
                     MutableObjectAddress instance{ nullptr };
                     const PropertyInfo*  pProp = nullptr;
-                    if ( model.findRowValue( row._rowID, instance, pProp ) == false )
+                    if ( model.tryGetRowValue( row._rowID, instance, pProp ) == false )
                         return false;
                     const PropertyGridBuiltinValue* pBuiltin = PropertyGridBuiltinValue::findBuiltin( pProp->_typeName.c_str() );
                     float64                         value    = 0.0;

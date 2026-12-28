@@ -319,13 +319,13 @@ SW_TEST_CASE( FileWindowsTest, LongPathBeyondMaxPathIsWrittenAndRead )
     // 접두는 들어가는 쪽 표기다 — 나오는 경로에는 없어 짧은 폴더 아래의 긴 파일도 그 폴더 안으로 판정된다.
     const sw::AbsolutePath shortRoot = sw::test::makeScratchPath( "SwLongPathRoot" );
     sw::string             relativePath;
-    SW_REQUIRE_TRUE( sw::FileUtil::makeRelativePath( shortRoot, filePath, relativePath ) );
+    SW_REQUIRE_TRUE( sw::FileUtil::tryMakeRelativePath( shortRoot, filePath, relativePath ) );
     SW_EXPECT_EQUAL( filePath.str().substr( shortRoot.str().size() + 1 ), sw::PathUtil::normalizeSeparators( relativePath ) );
 }
 
 /**
  * @brief [FileWindowsTest] 4096 자를 넘는 경로도 절대 · 정규 경로로 풀린다 — 경로를 돌려주는 Win32 호출은 OS 가 알린 크기만큼 버퍼를 키워 받는다.
- * @details 고정 4096 자 버퍼일 때는 긴 경로 접두로 만들고 쓴 폴더를 `makeAbsolute` · `makeCanonical` 이 실패로 돌렸다.
+ * @details 고정 4096 자 버퍼일 때는 긴 경로 접두로 만들고 쓴 폴더를 `makeAbsolute` · `tryMakeCanonical` 이 실패로 돌렸다.
  */
 SW_TEST_CASE( FileWindowsTest, PathQueriesBeyond4096CharactersSucceed )
 {
@@ -337,7 +337,7 @@ SW_TEST_CASE( FileWindowsTest, PathQueriesBeyond4096CharactersSucceed )
     SW_REQUIRE_TRUE( sw::FileUtil::ensureFolderExists( sw::FileUtil::toDiskPath( dir ) ).has_value() );
 
     sw::string absolutePath;
-    SW_REQUIRE_TRUE( sw::PlatformFileSystem::makeAbsolute( dir, absolutePath ) );
+    SW_REQUIRE_TRUE( sw::PlatformFileSystem::tryMakeAbsolute( dir, absolutePath ) );
     SW_EXPECT_EQUAL( dir.size(), absolutePath.size() );
 
     const sw::optional<sw::AbsolutePath> canonicalPath = sw::FileUtil::makeCanonicalPath( sw::FileUtil::toDiskPath( dir ) );

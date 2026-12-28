@@ -163,7 +163,7 @@ namespace sw
                 if ( panel.getChildCount() < kVisibleRangeSearchMinChildCount || panel.isChildOrderTopToBottom() == false )
                     return false;
                 const WidgetGeometry& geometry = panel.getGeometry();
-                if ( geometry.isAxisAligned() == false || painter.findClipVerticalRange( clipTop, clipBottom ) == false )
+                if ( geometry.isAxisAligned() == false || painter.tryGetClipVerticalRange( clipTop, clipBottom ) == false )
                     return false;
                 const float32 localTop    = clipTop - geometry._translation._y - panel.getMaxChildSlotHeight();
                 const float32 localBottom = clipBottom - geometry._translation._y;

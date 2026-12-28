@@ -44,7 +44,7 @@ namespace sw
         if ( isEnvironmentTimeFrozen() == false ) // 결정적 사진은 바람 시간을 0 에 멈춘다
             _environment._w += deltaTime.count();
         float3 viewPosition{};
-        if ( EnvironmentUtil::findViewPosition( _manager, viewPosition ) )
+        if ( EnvironmentUtil::tryGetViewPosition( _manager, viewPosition ) )
         {
             _environment = float4{ viewPosition._x, viewPosition._y, viewPosition._z, _environment._w };
             WaterBodyComponent::followView( _manager, viewPosition ); // 끝없는 바다의 LOD 격자가 시점 밑으로 따라온다
@@ -72,22 +72,22 @@ namespace sw
         _bHasSurfaceDeform = SW_FALSE;
     }
 
-    bool SceneEnvironmentSubsystem::findSky( SkyGradient& outGradient ) const
+    bool SceneEnvironmentSubsystem::tryGetSky( SkyGradient& outGradient ) const
     {
-        return SkyComponent::findSky( _manager, outGradient );
+        return SkyComponent::tryGetSky( _manager, outGradient );
     }
 
-    bool SceneEnvironmentSubsystem::findFog( const float3& viewPosition, FogSettings& outSettings ) const
+    bool SceneEnvironmentSubsystem::tryGetFog( const float3& viewPosition, FogSettings& outSettings ) const
     {
-        return FogComponent::findFog( _manager, viewPosition, outSettings );
+        return FogComponent::tryGetFog( _manager, viewPosition, outSettings );
     }
 
-    bool SceneEnvironmentSubsystem::findRainOcclusion( RainOcclusionSettings& outSettings ) const
+    bool SceneEnvironmentSubsystem::tryGetRainOcclusion( RainOcclusionSettings& outSettings ) const
     {
-        return RainOcclusionComponent::findRainOcclusion( _manager, outSettings );
+        return RainOcclusionComponent::tryGetRainOcclusion( _manager, outSettings );
     }
 
-    bool SceneEnvironmentSubsystem::findSurfaceDeform( SurfaceDeformBinding& outBinding ) const
+    bool SceneEnvironmentSubsystem::tryGetSurfaceDeform( SurfaceDeformBinding& outBinding ) const
     {
         outBinding = _surfaceDeform;
         return _bHasSurfaceDeform == SW_TRUE;
@@ -103,7 +103,7 @@ namespace sw
         MaterialGlobals globals;
         globals._values[MaterialGlobal::Environment] = _environment;
         WindSettings wind;
-        if ( WindComponent::findWind( _manager, wind ) )
+        if ( WindComponent::tryGetWind( _manager, wind ) )
             globals._values[MaterialGlobal::Wind] = float4{ wind._direction._x, wind._direction._y, wind._speed, wind._strength };
         FoliageInfluencerComponent::collectNearest( _manager, float3{ _environment._x, _environment._y, _environment._z }, globals );
         if ( _globalParameters != nullptr && _globalParameters->writeGlobals( globals ) == false )

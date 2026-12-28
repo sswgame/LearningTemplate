@@ -896,7 +896,7 @@ namespace sw
         {
             LightGridSlicing slicing{};
             const float4x4&  viewProj = gridViewProjs[viewIndex];
-            if ( LightGrid::computeSlicing( viewProj, slicing ) == false )
+            if ( LightGrid::tryComputeSlicing( viewProj, slicing ) == false )
             {
                 GPULightBufferInternal::reportGridFailure( "has no usable projection (near/far plane)", viewIndex );
                 continue;

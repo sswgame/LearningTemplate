@@ -351,7 +351,7 @@ namespace sw
                     if ( state != TranslationState::Missing && state != TranslationState::Stale )
                         continue;
                     TranslationMemoryMatch match;
-                    if ( memory.findBestMatch( pSource->_source, match ) == false )
+                    if ( memory.tryGetBestMatch( pSource->_source, match ) == false )
                         continue;
                     if ( match._bExact == false && state == TranslationState::Stale )
                         continue; // 오래된 번역은 이전 문구를 그대로 둔다. 번역가가 PO 에서 이전 원문과 함께 본다
@@ -652,7 +652,7 @@ namespace sw
                         if ( SourcePathUtil::isTestSourcePath( filePath.str().c_str() ) )
                             continue;
                         string relative;
-                        if ( FileUtil::makeRelativePath( repositoryRoot, filePath, relative ) == false )
+                        if ( FileUtil::tryMakeRelativePath( repositoryRoot, filePath, relative ) == false )
                             relative = filePath.str();
                         relative           = PathUtil::normalizeSeparators( relative );
                         const bool bNested = ContainerUtil::containsIf( nestedRoots, [&relative]( const string& nestedRoot )

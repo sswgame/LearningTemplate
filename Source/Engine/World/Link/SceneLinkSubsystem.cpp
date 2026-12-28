@@ -233,7 +233,7 @@ namespace sw
         {
             const SceneLinkComponent& link = *frame._pLink;
             SubLevelState             state{ SubLevelState::Queued };
-            const bool                bStanding = link.isWorldLink() && subLevels.findSubLevelState( link._worldName, state );
+            const bool                bStanding = link.isWorldLink() && subLevels.tryGetSubLevelState( link._worldName, state );
             if ( bStanding && state != SubLevelState::Removing )
                 VectorUtil::addUnique( _heldList, link._worldName );
         }
@@ -398,7 +398,7 @@ namespace sw
         VectorUtil::removeIf( _declaredScales, [&subLevels]( const DeclaredScale& entry )
         {
             SubLevelState state{ SubLevelState::Queued };
-            return subLevels.findSubLevelState( entry._world, state ) == false || state == SubLevelState::Removing;
+            return subLevels.tryGetSubLevelState( entry._world, state ) == false || state == SubLevelState::Removing;
         } );
         const auto needsClock = [this]( const string& world )
         { return isHeld( world ) || VectorUtil::containsBy<&DeclaredScale::_world>( _declaredScales, world ); };
@@ -511,7 +511,7 @@ namespace sw
         for ( const string& name : _heldList )
         {
             SubLevelState state{ SubLevelState::Queued };
-            const bool    bRelease = isNotRequested( name ) && subLevels.findSubLevelState( name, state );
+            const bool    bRelease = isNotRequested( name ) && subLevels.tryGetSubLevelState( name, state );
             if ( bRelease == false || state == SubLevelState::Removing )
                 continue;
             // 링크 배속은 링크가 선 세계에 대한 값이라, 중첩 세계까지 곱해진 시계에서 읽는다
@@ -529,7 +529,7 @@ namespace sw
             const SceneLinkComponent& link = *request._pLink;
             const string&             path = link._worldScene.get();
             SubLevelState             state{ SubLevelState::Queued };
-            const bool                bPresent = subLevels.findSubLevelState( request._name, state ) && state != SubLevelState::Removing;
+            const bool                bPresent = subLevels.tryGetSubLevelState( request._name, state ) && state != SubLevelState::Removing;
             if ( bPresent == false )
             {
                 const SceneSubLevelSubsystem::Placement placement{ link._worldPosition, link._worldRotation };
@@ -585,7 +585,7 @@ namespace sw
 
             SceneLinkState next = SceneLinkState::Closed;
             SubLevelState  subState{ SubLevelState::Queued };
-            const bool     bHasSubLevel = link.isWorldLink() && subLevels.findSubLevelState( link._worldName, subState );
+            const bool     bHasSubLevel = link.isWorldLink() && subLevels.tryGetSubLevelState( link._worldName, subState );
             if ( link.isActiveInHierarchy() == false )
             {
                 next = SceneLinkState::Closed;

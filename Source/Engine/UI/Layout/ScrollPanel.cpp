@@ -90,7 +90,7 @@ namespace sw
         return scrollBy( delta );
     }
 
-    bool ScrollPanel::computeScrollBar( UIOrientation axis, ScrollBarLayout& outLayout ) const
+    bool ScrollPanel::tryComputeScrollBar( UIOrientation axis, ScrollBarLayout& outLayout ) const
     {
         const bool    bVertical    = axis == UIOrientation::Vertical;
         const bool    bScrolls     = bVertical ? _bScrollVertical : _bScrollHorizontal;
@@ -154,7 +154,7 @@ namespace sw
                 if ( hasPointerCapture() == false || phase != UIRoutePhase::Tunnel )
                     return UIReply::makeUnhandled();
                 ScrollBarLayout bar{};
-                if ( computeScrollBar( _dragAxis, bar ) == false )
+                if ( tryComputeScrollBar( _dragAxis, bar ) == false )
                     return UIReply::makeHandled();
                 const bool    bVertical = _dragAxis == UIOrientation::Vertical;
                 const float32 moved     = bVertical ? local._y - _dragStartLocal._y : getHorizontalScrollSign() * ( local._x - _dragStartLocal._x );
@@ -191,7 +191,7 @@ namespace sw
         for ( const UIOrientation axis : axes )
         {
             ScrollBarLayout bar{};
-            if ( computeScrollBar( axis, bar ) == false )
+            if ( tryComputeScrollBar( axis, bar ) == false )
                 continue;
             const float32 radius = _scrollBarThickness * 0.5f;
             CanvasBrush   thumb{};
@@ -207,7 +207,7 @@ namespace sw
         for ( const UIOrientation axis : axes )
         {
             ScrollBarLayout bar{};
-            if ( computeScrollBar( axis, bar ) == false || UIRect::makeFromPositionSize( bar._trackPosition, bar._trackSize ).contains( local ) == false )
+            if ( tryComputeScrollBar( axis, bar ) == false || UIRect::makeFromPositionSize( bar._trackPosition, bar._trackSize ).contains( local ) == false )
                 continue;
             const bool bVertical = axis == UIOrientation::Vertical;
             if ( UIRect::makeFromPositionSize( bar._thumbPosition, bar._thumbSize ).contains( local ) == false )

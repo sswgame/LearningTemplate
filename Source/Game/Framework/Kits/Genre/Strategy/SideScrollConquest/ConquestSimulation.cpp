@@ -250,7 +250,7 @@ namespace sw
         // 거점은 카탈로그의 거점마다 하나이다 — 저장한 거점은 id 로 짝짓는다(감사 A-6: 거점을 더하거나 순서를 바꾼 패치 뒤에도 성문 · 점령이 남는다).
         // 카탈로그에서 빠진 거점의 상태는 버리고, 새 거점은 지금 값 그대로다. 건물은 저장 번호를 지금 번호로 옮긴다. 이름(4) + 성문, 성벽, 점령(12) + 주인, 점령 편(2)
         uint32 savedSiteCount = static_cast<uint32>( _sites.size() );
-        io.count( ConquestSimulationInternal::kSiteStateMinBytes, savedSiteCount );
+        io.serializeCount( ConquestSimulationInternal::kSiteStateMinBytes, savedSiteCount );
         if ( io.isOk() == false )
             return;
         vector<int32> siteMaps; // 저장 번호 → 지금 번호(카탈로그에서 빠졌으면 -1)

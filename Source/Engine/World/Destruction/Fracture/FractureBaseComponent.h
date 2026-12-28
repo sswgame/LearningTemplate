@@ -227,7 +227,7 @@ namespace sw
          * @details 사건은 물리 프레임마다 모아서 적용하므로, 서버가 보낸 (사건 수, 해시)와 같은 순간이 현재 상태로 오지 않을 수 있다.
          *          그래서 사건마다 해시를 기록해 둔다.
          */
-        [[nodiscard]] bool findRecentStateHash( uint32 eventCount, uint64& outHash ) const;
+        [[nodiscard]] bool tryGetRecentStateHash( uint32 eventCount, uint64& outHash ) const;
         /** @brief 파괴 재질 테이블입니다. 상태를 시작할 때 공유 프로필에서 받은 값입니다(시작 전에는 기본값). */
         const DestructionProfile& getProfile() const { return _state.getProfile(); }
         /** @brief 떨어진(앵커가 아닌) 그룹들의 현재 자세입니다. 그룹 번호 순입니다. */

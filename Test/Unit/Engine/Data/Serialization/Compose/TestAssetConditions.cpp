@@ -54,7 +54,7 @@ namespace
             string         outText;
             bool           bChanged = false;
             vector<string> loadTags;
-            if ( AssetComposer::resolveConditions( text, "test", timing, tags, outText, bChanged, loadTags ) == false )
+            if ( AssetComposer::tryResolveConditions( text, "test", timing, tags, outText, bChanged, loadTags ) == false )
                 return {};
             return bChanged ? outText : string{ text };
         }
@@ -222,13 +222,13 @@ SW_TEST_CASE( AssetConditionTest, MalformedConditionsAreLoadErrors )
     bool              bChanged = false;
     vector<string>    loadTags;
     SW_EXPECT_LOG( "AssetCondition.WhenHasChildren" );
-    SW_EXPECT_FALSE( AssetComposer::resolveConditions( R"(<Doc><_when _if="quality.low"><Item /></_when></Doc>)", "test", AssetTagTiming::Load, tags, outText, bChanged, loadTags ) );
+    SW_EXPECT_FALSE( AssetComposer::tryResolveConditions( R"(<Doc><_when _if="quality.low"><Item /></_when></Doc>)", "test", AssetTagTiming::Load, tags, outText, bChanged, loadTags ) );
     SW_EXPECT_LOG( "AssetCondition.NoTest" );
-    SW_EXPECT_FALSE( AssetComposer::resolveConditions( R"(<Doc><_when a="1" /></Doc>)", "test", AssetTagTiming::Load, tags, outText, bChanged, loadTags ) );
+    SW_EXPECT_FALSE( AssetComposer::tryResolveConditions( R"(<Doc><_when a="1" /></Doc>)", "test", AssetTagTiming::Load, tags, outText, bChanged, loadTags ) );
     SW_EXPECT_LOG( "AssetCondition.DoesNothing" );
-    SW_EXPECT_FALSE( AssetComposer::resolveConditions( R"(<Doc><_when _if="quality.low" /></Doc>)", "test", AssetTagTiming::Load, tags, outText, bChanged, loadTags ) );
+    SW_EXPECT_FALSE( AssetComposer::tryResolveConditions( R"(<Doc><_when _if="quality.low" /></Doc>)", "test", AssetTagTiming::Load, tags, outText, bChanged, loadTags ) );
     SW_EXPECT_LOG( "AssetCondition.RootRemoved" );
-    SW_EXPECT_FALSE( AssetComposer::resolveConditions( R"(<Doc><_when _if="quality.low" _op="Remove" /></Doc>)", "test", AssetTagTiming::Load, tags, outText, bChanged, loadTags ) );
+    SW_EXPECT_FALSE( AssetComposer::tryResolveConditions( R"(<Doc><_when _if="quality.low" _op="Remove" /></Doc>)", "test", AssetTagTiming::Load, tags, outText, bChanged, loadTags ) );
 }
 
 /**
@@ -248,12 +248,12 @@ SW_TEST_CASE( AssetConditionTest, ConditionsStackAcrossTheBaseChain )
     string parentFlat;
     SW_REQUIRE_TRUE( DataInheritance::flatten( R"(<Doc _base="base.xml" />)", "parent", XTestUtil::makeListSchema(), source, parentFlat ) );
     string delta;
-    SW_REQUIRE_TRUE( DataInheritance::makeDelta( flatText, parentFlat, XTestUtil::makeListSchema(), "base.xml", delta ) );
+    SW_REQUIRE_TRUE( DataInheritance::tryMakeDelta( flatText, parentFlat, XTestUtil::makeListSchema(), "base.xml", delta ) );
     SW_EXPECT_EQUAL( static_cast<uint32>( 1 ), XTestUtil::countChildren( delta, DataInheritance::kWhenElement ) );
 
     // 부모의 조건을 지운 결과는 쌓기로 적을 수 없다.
     SW_EXPECT_LOG( "DataInheritance.WhenDropped" );
-    SW_EXPECT_FALSE( DataInheritance::makeDelta( R"(<Doc a="1"><Items><Item name="x" v="1" /></Items></Doc>)", parentFlat, XTestUtil::makeListSchema(), "base.xml", delta ) );
+    SW_EXPECT_FALSE( DataInheritance::tryMakeDelta( R"(<Doc a="1"><Items><Item name="x" v="1" /></Items></Doc>)", parentFlat, XTestUtil::makeListSchema(), "base.xml", delta ) );
 }
 
 /**
@@ -373,7 +373,7 @@ SW_TEST_CASE( AssetRemapTest, MalformedTablesAreRejected )
     SW_EXPECT_LOG( "AssetTags.InvalidTag" );
     SW_EXPECT_FALSE( AssetRemap::loadFromDetachedText( R"(<AssetRemap><Remap id="a" when="colour.red" to="b" /></AssetRemap>)", "test" ) );
     string remapped;
-    SW_EXPECT_FALSE( AssetRemap::resolve( "a", remapped ) );
+    SW_EXPECT_FALSE( AssetRemap::tryResolve( "a", remapped ) );
 }
 
 /** @brief [AssetCompositionTest] 품질 · 언어에만 기댄 합성은 플레이어끼리 달라도 되어 접속 대조에 오르지 않고, 함께 쓰는 축이나 층에 기대면 오른다. */

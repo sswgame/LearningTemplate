@@ -166,7 +166,7 @@ namespace sw::editor
         /** @brief uv @p value 를 @p axis(X 는 가로, Y 는 세로) 쪽 아틀라스 픽셀 경계로 맞춥니다. 크기를 모르면 그대로입니다. Z 는 받지 않습니다. */
         float32 snapToAtlasPixel( float32 value, CoordinateAxis axis ) const;
         /** @brief 고른 프레임의 그림 영역(뒤집힘을 푼 왼 · 위 · 오른 · 아래 uv)입니다. 고른 것이 없으면 false 입니다. */
-        [[nodiscard]] bool findSelectedFrameBounds( float4& outBounds ) const;
+        [[nodiscard]] bool tryGetSelectedFrameBounds( float4& outBounds ) const;
 
         // ------------------------------------------------------------------------------
         // 5) 미리보기 — 고른 구간(없으면 프레임 전체)을 런타임 애니메이터와 같은 프레임 시간으로 돌린다(Godot SpriteFrames 의 재생)

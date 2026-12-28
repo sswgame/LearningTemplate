@@ -200,7 +200,7 @@ namespace sw::editor
     void ModulesPanel::drawDetail()
     {
         EditorModuleDetail detail;
-        if ( _model.makeSelectedDetail( detail ) == false )
+        if ( _model.tryMakeSelectedDetail( detail ) == false )
             return; // 고른 것이 없거나 새로 고침으로 사라졌다
         ImGui::SeparatorText( detail._name.c_str() );
         EditorAutomationTags::record( "modules.detail" );

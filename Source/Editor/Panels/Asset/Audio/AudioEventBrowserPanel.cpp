@@ -383,7 +383,7 @@ namespace sw::editor
         }
         if ( _detailEvent != _selectedEvent )
         {
-            if ( AudioEventEditModel::findEventDesc( _selectedEvent, _detailDesc, _selectedLibrary, _detailAttenuation ) == false )
+            if ( AudioEventEditModel::tryGetEventDesc( _selectedEvent, _detailDesc, _selectedLibrary, _detailAttenuation ) == false )
             {
                 // 라이브러리가 언로드됐거나 다시 읽혀 이벤트가 사라졌다.
                 _selectedEvent   = hashed_string{};

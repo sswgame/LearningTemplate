@@ -111,7 +111,7 @@ namespace sw::editor
         /** @brief 재생 중인 인스턴스 상태를 @p outStatuses 에 담습니다(비우고 채운다). */
         static void collectInstanceStatuses( vector<AudioInstanceStatus>& outStatuses );
         /** @brief 이벤트 @p eventName 의 설명자 · 감쇠 · 그것을 가진 라이브러리 경로를 찾습니다. 없으면(라이브러리가 언로드됨) false 입니다. */
-        [[nodiscard]] static bool findEventDesc( const hashed_string& eventName, AudioEventDef& outEventDesc, hashed_string& outLibrary, AudioAttenuationDef& outAttenuation );
+        [[nodiscard]] static bool tryGetEventDesc( const hashed_string& eventName, AudioEventDef& outEventDesc, hashed_string& outLibrary, AudioAttenuationDef& outAttenuation );
         /** @brief 이벤트 @p eventName 을 한 번 보냅니다(Post Event — 재생 id 는 쓰지 않는다, 끝나면 저절로 멈춘다). */
         static void postEvent( const hashed_string& eventName );
 

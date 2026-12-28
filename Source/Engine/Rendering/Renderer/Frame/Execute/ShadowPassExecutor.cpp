@@ -38,7 +38,7 @@ namespace sw
             const bool           bShadows     = recorder._pActiveView->_settings._bShadows == SW_TRUE;
             const bool           bLocalShadow = input._passDesc._resolvedDepthRole == EngineTextureRole::LocalShadowMap;
             const bool           bCacheLayer  = bShadows && bLocalShadow && recorder.prepareShadowCacheLayer( context, passDepth, input._bTransparentBatch );
-            recorder.beginDepthOnlyPass( context, passDepth, recorder.getColorLoadFor( passDepth ) );
+            recorder.beginDepthOnlyPass( context, passDepth, recorder.claimColorLoad( passDepth ) );
 #if defined( SW_DO_CHECKS )
             RenderDebugRegistrySubsystem* const pDebug     = recorder._state._pRenderDebug;
             const bool                          bRecording = pDebug != nullptr && pDebug->isRecording();

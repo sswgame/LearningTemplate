@@ -153,18 +153,18 @@ SW_TEST_CASE( SpriteClipAssetTest, FindFrameRange )
 {
     SpriteClipAnimation range;
     SpriteClipAsset     empty;
-    SW_EXPECT_FALSE( empty.findFrameRange( "any", range ) );
+    SW_EXPECT_FALSE( empty.tryGetFrameRange( "any", range ) );
 
     SpriteClipAsset clip = SpriteClipTestUtil::makeClip( 5 );
-    SW_REQUIRE_TRUE( clip.findFrameRange( "any", range ) );
+    SW_REQUIRE_TRUE( clip.tryGetFrameRange( "any", range ) );
     SW_EXPECT_EQUAL( 5, range._frameCount );
     SW_EXPECT_TRUE( range._loopMode == LoopMode::Loop );
 
     SpriteClipAnimation run = SpriteClipTestUtil::makeAnimation( "run", 1, 3 );
     run._loopMode           = LoopMode::Once;
     clip._animations.push_back( run );
-    SW_EXPECT_FALSE( clip.findFrameRange( "any", range ) );
-    SW_REQUIRE_TRUE( clip.findFrameRange( "run", range ) );
+    SW_EXPECT_FALSE( clip.tryGetFrameRange( "any", range ) );
+    SW_REQUIRE_TRUE( clip.tryGetFrameRange( "run", range ) );
     SW_EXPECT_EQUAL( 1, range._firstFrame );
     SW_EXPECT_EQUAL( 3, range._frameCount );
     SW_EXPECT_TRUE( range._loopMode == LoopMode::Once );
@@ -175,20 +175,20 @@ SW_TEST_CASE( SpriteClipAssetTest, SamplesTransformKeys )
 {
     SpriteClipAsset clip;
     SpriteClipKey   key;
-    SW_EXPECT_FALSE( clip.sampleTransformKey( 0.0f, key ) );
+    SW_EXPECT_FALSE( clip.trySampleTransformKey( 0.0f, key ) );
     SW_EXPECT_FALSE( clip.hasTransformKeys() );
 
     clip._keys.push_back( SpriteClipTestUtil::makeKey( 2.0f, 20.0f, 2.0f ) );
     clip._keys.push_back( SpriteClipTestUtil::makeKey( 1.0f, 10.0f, 1.0f ) );
     clip._keys.push_back( SpriteClipTestUtil::makeKey( 1.0f, 99.0f, 9.0f ) );
 
-    SW_REQUIRE_TRUE( clip.sampleTransformKey( 0.0f, key ) );
+    SW_REQUIRE_TRUE( clip.trySampleTransformKey( 0.0f, key ) );
     SW_EXPECT_NEAR( 10.0f, key._position._x, 1.0e-4f );
-    SW_REQUIRE_TRUE( clip.sampleTransformKey( 1.5f, key ) );
+    SW_REQUIRE_TRUE( clip.trySampleTransformKey( 1.5f, key ) );
     SW_EXPECT_NEAR( 15.0f, key._position._x, 1.0e-4f );
     SW_EXPECT_NEAR( 1.5f, key._angle.radians(), 1.0e-4f );
     SW_EXPECT_NEAR( 1.5f, key._time, 1.0e-4f );
-    SW_REQUIRE_TRUE( clip.sampleTransformKey( 9.0f, key ) );
+    SW_REQUIRE_TRUE( clip.trySampleTransformKey( 9.0f, key ) );
     SW_EXPECT_NEAR( 20.0f, key._position._x, 1.0e-4f );
 }
 

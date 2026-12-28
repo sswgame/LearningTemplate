@@ -326,14 +326,14 @@ SW_TEST_CASE( UIPreviewLogicTest, GridCellFollowsMirroredLayout )
     (void)UITestUtil::layout( tree, float2{ 100.0f, 100.0f } );
     uint32 row    = 99;
     uint32 column = 99;
-    SW_REQUIRE_TRUE( UIPreviewLogic::findGridCell( grid, float2{ 40.0f, 50.0f }, row, column ) );
+    SW_REQUIRE_TRUE( UIPreviewLogic::tryGetGridCell( grid, float2{ 40.0f, 50.0f }, row, column ) );
     SW_EXPECT_EQUAL( 1u, row );
     SW_EXPECT_EQUAL( 1u, column );
 
     UILayoutContext context   = UITestUtil::makeContext( float2{ 100.0f, 100.0f } );
     context._cultureDirection = TextDirection::RightToLeft;
     (void)UILayoutPass::update( tree, context );
-    SW_REQUIRE_TRUE( UIPreviewLogic::findGridCell( grid, float2{ 90.0f, 5.0f }, row, column ) );
+    SW_REQUIRE_TRUE( UIPreviewLogic::tryGetGridCell( grid, float2{ 90.0f, 5.0f }, row, column ) );
     SW_EXPECT_EQUAL( 0u, row );
     SW_EXPECT_EQUAL( 0u, column ); // 거울이라 오른쪽 끝이 첫 열이다
 }
@@ -356,15 +356,15 @@ SW_TEST_CASE( UIPreviewLogicTest, BoxReorderMovesPastTheCentersItCrosses )
     uint32       fromIndex = 99;
     uint32       toIndex   = 99;
     const float2 pastSecond{ 5.0f, second.getGeometry().computeScreenBounds().getCenter()._y + 1.0f };
-    SW_REQUIRE_TRUE( UIPreviewLogic::findBoxReorder( box, first, pastSecond, fromIndex, toIndex ) );
+    SW_REQUIRE_TRUE( UIPreviewLogic::tryGetBoxReorder( box, first, pastSecond, fromIndex, toIndex ) );
     SW_EXPECT_EQUAL( 0u, fromIndex );
     SW_EXPECT_EQUAL( 1u, toIndex );
 
     const float2 onItself = first.getGeometry().computeScreenBounds().getCenter();
-    SW_EXPECT_FALSE( UIPreviewLogic::findBoxReorder( box, first, onItself, fromIndex, toIndex ) ); // 제자리다
+    SW_EXPECT_FALSE( UIPreviewLogic::tryGetBoxReorder( box, first, onItself, fromIndex, toIndex ) ); // 제자리다
 
     WidgetTree other;
-    SW_EXPECT_FALSE( UIPreviewLogic::findBoxReorder( box, UITestUtil::setRoot<BoxPanel>( other ), pastSecond, fromIndex, toIndex ) ); // 자식이 아니다
+    SW_EXPECT_FALSE( UIPreviewLogic::tryGetBoxReorder( box, UITestUtil::setRoot<BoxPanel>( other ), pastSecond, fromIndex, toIndex ) ); // 자식이 아니다
 }
 
 SW_TEST_CASE( UIPreviewLogicTest, GridDropWritesTheCellOnlyWhenItChanges )
@@ -397,13 +397,13 @@ SW_TEST_CASE( UIPreviewLogicTest, SiblingMoveStopsAtTheEndsAndAtTheRoot )
     uint32       fromIndex = 99;
     uint32       toIndex   = 99;
 
-    SW_REQUIRE_TRUE( UIPreviewLogic::findSiblingMove( first, 1, fromIndex, toIndex ) );
+    SW_REQUIRE_TRUE( UIPreviewLogic::tryGetSiblingMove( first, 1, fromIndex, toIndex ) );
     SW_EXPECT_EQUAL( 0u, fromIndex );
     SW_EXPECT_EQUAL( 1u, toIndex );
-    SW_EXPECT_FALSE( UIPreviewLogic::findSiblingMove( first, -1, fromIndex, toIndex ) );
-    SW_EXPECT_FALSE( UIPreviewLogic::findSiblingMove( second, 1, fromIndex, toIndex ) );
-    SW_EXPECT_FALSE( UIPreviewLogic::findSiblingMove( first, 0, fromIndex, toIndex ) );
-    SW_EXPECT_FALSE( UIPreviewLogic::findSiblingMove( root, 1, fromIndex, toIndex ) );
+    SW_EXPECT_FALSE( UIPreviewLogic::tryGetSiblingMove( first, -1, fromIndex, toIndex ) );
+    SW_EXPECT_FALSE( UIPreviewLogic::tryGetSiblingMove( second, 1, fromIndex, toIndex ) );
+    SW_EXPECT_FALSE( UIPreviewLogic::tryGetSiblingMove( first, 0, fromIndex, toIndex ) );
+    SW_EXPECT_FALSE( UIPreviewLogic::tryGetSiblingMove( root, 1, fromIndex, toIndex ) );
 }
 
 // ---------------------------------------------------------------------- 겹쳐 그리기 · 손잡이
@@ -432,9 +432,9 @@ SW_TEST_CASE( UIPreviewLogicTest, SafeZoneRectIsTheViewportMinusItsInsets )
 {
     UIViewport viewport = Util::makeViewport( 100.0f, 50.0f );
     UIRect     rect{};
-    SW_EXPECT_FALSE( UIPreviewLogic::findSafeZoneRect( viewport, rect ) );
+    SW_EXPECT_FALSE( UIPreviewLogic::tryGetSafeZoneRect( viewport, rect ) );
     viewport._safeInsets = float4{ 1.0f, 2.0f, 3.0f, 4.0f };
-    SW_REQUIRE_TRUE( UIPreviewLogic::findSafeZoneRect( viewport, rect ) );
+    SW_REQUIRE_TRUE( UIPreviewLogic::tryGetSafeZoneRect( viewport, rect ) );
     SW_EXPECT_EQUAL( 1.0f, rect._left );
     SW_EXPECT_EQUAL( 2.0f, rect._top );
     SW_EXPECT_EQUAL( 97.0f, rect._right );

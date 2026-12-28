@@ -392,7 +392,7 @@ namespace sw::editor
         return MathUtil::saturate( MathUtil::roundToFraction( value, pixels ) );
     }
 
-    bool SpriteClipViewModel::findSelectedFrameBounds( float4& outBounds ) const
+    bool SpriteClipViewModel::tryGetSelectedFrameBounds( float4& outBounds ) const
     {
         if ( _frameSelection.isActiveInRange( _clip._frames.size() ) == false )
             return false;
@@ -422,7 +422,7 @@ namespace sw::editor
     bool SpriteClipViewModel::moveSelectedFrameEdge( SpriteFrameEdge edge, float32 position )
     {
         float4 bounds{};
-        if ( findSelectedFrameBounds( bounds ) == false )
+        if ( tryGetSelectedFrameBounds( bounds ) == false )
             return false;
         const uint32         component = static_cast<uint32>( edge ); // 경계의 성분 번호다
         const CoordinateAxis axis      = component % 2 == 0 ? CoordinateAxis::X : CoordinateAxis::Y;

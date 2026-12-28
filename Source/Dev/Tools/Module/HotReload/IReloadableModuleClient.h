@@ -37,6 +37,6 @@ namespace sw
          */
         virtual void onReloadFault( uint32 faultCode ) = 0;
         /** @brief 옛 라이브러리가 아직 도는 동안(prepare) 새 라이브러리를 받아들일지 정합니다. false 면 옛 라이브러리를 그대로 둡니다. */
-        [[nodiscard]] virtual bool isLibraryUsable( DynamicLibraryView library ) = 0;
+        [[nodiscard]] virtual bool isLibraryUsable( DynamicLibraryView library ) const = 0;
     };
 } // namespace sw

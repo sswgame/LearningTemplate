@@ -475,7 +475,7 @@ namespace sw
         uint64 computeNextFileID() const { return _fileIDTable.getMaxUsedFileID() + 1; }
         /**
          * @brief 맨 위 앵커의 파일 id 마다 멤버에 덮어쓴 것(`<Part>` 항목)을 모읍니다(비우고 채웁니다).
-         * @details 살아 있는 멤버는 내부 씬을 임시로 지어 같은 직렬화기로 쓴 상태와 비교합니다(프리팹 원형 `makeBaseState` 와 같은 까닭 — 손으로 쓴 글과 비교하면 값이 같아도 다르다).
+         * @details 살아 있는 멤버는 내부 씬을 임시로 지어 같은 직렬화기로 쓴 상태와 비교합니다(프리팹 원형 `tryMakeBaseState` 와 같은 까닭 — 손으로 쓴 글과 비교하면 값이 같아도 다르다).
          *          대상이 없는 항목(사라진 컴포넌트 · 부품 · 내부 씬 오브젝트)은 읽은 것을 그대로 다시 적습니다(프리팹 덮어쓰기와 같다).
          *          올리지 않은 멤버(끈 레이어 · 프리팹을 못 찾음)는 읽은 값을 그대로 다시 적습니다.
          *          멤버의 프리팹 부품도 내부 씬이 세운 부품과 견줘 멤버 항목 안의 `<Part>` 로 적습니다(`PrefabCache::collectPartDifferences`).

@@ -154,7 +154,7 @@ SW_TEST_CASE( FrameDisplayEncodeTest, ScreenOutputOfUndrawnSDRFrameHasPSOOfTheCu
 
     SW_EXPECT_FALSE( FrameRendererTestAccess::getDisplayEncode( renderer ).isActive() );
     RHIPipelineStateHandle presentPSO{ 0 };
-    SW_REQUIRE_TRUE( FrameRendererTestAccess::getPSOManager( renderer ).getCache().findOutputPSO( "Present", RHIFormat::B8G8R8A8_UNORM, presentPSO ) );
+    SW_REQUIRE_TRUE( FrameRendererTestAccess::getPSOManager( renderer ).getCache().tryGetOutputPSO( "Present", RHIFormat::B8G8R8A8_UNORM, presentPSO ) );
     SW_EXPECT_TRUE( findTargetFormat( device, presentPSO ) == RHIFormat::B8G8R8A8_UNORM );
 }
 

@@ -398,7 +398,7 @@ namespace sw
             D3D12_RESOURCE_STATES _uploadReadState{ D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE | D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE };
         };
 
-        /// @brief 기록 경로가 오프스크린 레코드에서 읽는 항목입니다. `findOffscreenTargetView` 가 복사해 줍니다.
+        /// @brief 기록 경로가 오프스크린 레코드에서 읽는 항목입니다. `tryGetOffscreenTargetView` 가 복사해 줍니다.
         struct OffscreenTargetView
         {
             D3D12_CPU_DESCRIPTOR_HANDLE _rtvHandle{}; ///< 고른 면의 RTV(없으면 0)
@@ -598,7 +598,7 @@ namespace sw
          */
         void recordTemporaryStateTransition( ID3D12GraphicsCommandList* pList, RHITextureHandle texture, ID3D12Resource* pResource, D3D12_RESOURCE_STATES detourState, bool bLeave );
         /** @brief 오프스크린 레코드를 찾아 @p slice 면의 뷰와 함께 복사합니다. 오프스크린 레코드가 없으면 false 입니다(락 없음 — 레코드는 만든 뒤 바뀌지 않는다). */
-        [[nodiscard]] bool findOffscreenTargetView( RHITextureHandle texture, uint32 slice, uint32 mip, OffscreenTargetView& outView );
+        [[nodiscard]] bool tryGetOffscreenTargetView( RHITextureHandle texture, uint32 slice, uint32 mip, OffscreenTargetView& outView );
         /** @brief bindless 번호 @p index 의 기록 경로 값을 쓰고 마지막에 등록표를 공개합니다. `_bindless._mutex` 배타 락 아래에서 부릅니다. */
         void publishBindlessReadSlot( RHIDescriptorIndex index, RHIBindlessReadRegistry registry, const BindlessResourceRecord& record );
         /** @brief 번호 @p index 가 고른 등록표(@p bUAV)에 살아 있으면 그 읽기 칸을, 아니면 nullptr 를 줍니다(락 없음 — 기록 경로의 바인딩이 부른다). */
@@ -832,7 +832,7 @@ namespace sw
         [[nodiscard]] bool              destroyBufferNative( RHIBufferHandle buffer, RHIReleasedResource& outReleased ) override;
         [[nodiscard]] bool              readReadbackBufferNative( RHIBufferHandle readback, uint32 sizeBytes, void* pDestination ) override;
         RHITextureHandle                createTextureNative( const RHITextureDesc& desc ) override;
-        RHITextureAllocationInfo        getTextureAllocationInfoNative( const RHITextureDesc& desc ) override;
+        RHITextureAllocationInfo        getTextureAllocationInfoNative( const RHITextureDesc& desc ) const override;
         RHITransientHeapHandle          createTransientHeapNative( uint64 sizeBytes ) override;
         [[nodiscard]] bool              destroyTransientHeapNative( RHITransientHeapHandle heap ) override;
         void                            setTextureDebugNameNative( RHITextureHandle texture, const utf8* pName ) override;

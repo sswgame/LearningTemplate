@@ -109,7 +109,7 @@ namespace sw
                 if ( pMesh == nullptr )
                     return false;
                 float4x4 boneModel;
-                if ( pMesh->findBoneModelTransform( hashed_string( query._key ), boneModel ) == false )
+                if ( pMesh->tryGetBoneModelTransform( hashed_string( query._key ), boneModel ) == false )
                 {
                     outValue.setText( query.describeMissing( "bone" ) );
                     return false;

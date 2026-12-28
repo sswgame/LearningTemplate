@@ -223,13 +223,13 @@ namespace sw
         writer.writeBytes( reinterpret_cast<const uint8*>( wgsl.data() ), wgsl.size() );
     }
 
-    bool WebGPUShaderContainer::findSPIRV( vector_reference<const uint8> bytes, vector_reference<const uint8>& outSPIRV )
+    bool WebGPUShaderContainer::tryGetSPIRV( vector_reference<const uint8> bytes, vector_reference<const uint8>& outSPIRV )
     {
         vector_reference<const uint8> wgsl;
         return WebGPUShaderContainerInternal::locate( bytes, outSPIRV, wgsl );
     }
 
-    bool WebGPUShaderContainer::findWgsl( vector_reference<const uint8> bytes, string_view& outWgsl )
+    bool WebGPUShaderContainer::tryGetWgsl( vector_reference<const uint8> bytes, string_view& outWgsl )
     {
         vector_reference<const uint8> spirv;
         vector_reference<const uint8> wgsl;

@@ -84,7 +84,7 @@ namespace sw::editor
         void               revertDocument() override;
         /** @brief 고친 설정 파일 하나의 저장 글입니다(`ProjectSettingsPage::tryMakeText`). */
         [[nodiscard]] expected<string> makeFileText( const DiskPath& absolutePath ) const override;
-        [[nodiscard]] bool             isEditingFile( const DiskPath& absolutePath ) override;
+        [[nodiscard]] bool             prepareFileRestore( const DiskPath& absolutePath ) override;
         /** @brief 설정 파일 하나의 사본 글을 그 페이지에 입히고 고릅니다. 되돌리기 단계는 버립니다. */
         [[nodiscard]] bool applyFileText( const DiskPath& absolutePath, const string& text ) override;
         void               drawContent() override;
@@ -217,7 +217,7 @@ namespace sw::editor
         return pPage->tryMakeText();
     }
 
-    bool ProjectSettingsPanel::isEditingFile( const DiskPath& absolutePath )
+    bool ProjectSettingsPanel::prepareFileRestore( const DiskPath& absolutePath )
     {
         if ( _bCatalogLoaded == false )
             reloadCatalog(); // 복원이 이 창을 막 열었다 — 목록은 그리기가 처음 만든다

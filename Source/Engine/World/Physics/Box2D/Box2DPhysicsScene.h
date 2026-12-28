@@ -65,7 +65,7 @@ namespace sw
         void   setBodyEnabled( PhysicsBodyHandle body, bool bEnabled ) override;
 
         const vector<PhysicsBodyHandle>& getMovedBodies() const override { return _movedBodies; }
-        bool                             getBodyTransform( PhysicsBodyHandle body, float2& outPosition, float32& outRotation ) const override;
+        bool                             tryGetBodyTransform( PhysicsBodyHandle body, float2& outPosition, float32& outRotation ) const override;
         void                             readBodyStates( span<const PhysicsBodyHandle> bodies, span<PhysicsBodyState2D> outStates ) const override;
         void                             setBodyTransform( PhysicsBodyHandle body, const float2& position, const float32& rotation ) override;
         void                             applyWorldOffset( const float2& delta ) override;

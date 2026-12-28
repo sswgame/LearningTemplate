@@ -27,7 +27,7 @@
 
 SW_TEST_FILE_BEGIN( TestTurret )
 
-// TurretTest — 포탑이 탄도 계산(`Ballistics`)을 묶어 쓰는 길(`TurretComponent::computeAim`)과 쏜 탄의 세계 질의. 물리 씬 없이 설정된 중력만 읽는다(nogpu).
+// TurretTest — 포탑이 탄도 계산(`Ballistics`)을 묶어 쓰는 길(`TurretComponent::tryComputeAim`)과 쏜 탄의 세계 질의. 물리 씬 없이 설정된 중력만 읽는다(nogpu).
 // 탄도 계산 자체는 Character 층의 `BallisticsTest` 가 본다 — 포탑(Gameplay 층)은 아래층 테스트가 include 하지 못한다(Config/Build/Layers/GameFrameworkLayers.toml).
 
 using namespace sw;
@@ -71,17 +71,17 @@ SW_TEST_CASE( TurretTest, TurretAimLeadsOnlyFlyingShots )
     const float3 velocity{ 6.0f, 0.0f, 0.0f };
     float3       aimPoint{};
     float3       direction{};
-    SW_REQUIRE_TRUE( TurretComponent::computeAim( origin, target, velocity, 0.0f, 0.0f, aimPoint, direction ) );
+    SW_REQUIRE_TRUE( TurretComponent::tryComputeAim( origin, target, velocity, 0.0f, 0.0f, aimPoint, direction ) );
     SW_EXPECT_EQUAL( 0.0f, aimPoint._x );
 
-    SW_REQUIRE_TRUE( TurretComponent::computeAim( origin, target, velocity, 25.0f, 0.0f, aimPoint, direction ) );
+    SW_REQUIRE_TRUE( TurretComponent::tryComputeAim( origin, target, velocity, 25.0f, 0.0f, aimPoint, direction ) );
     SW_EXPECT_TRUE( aimPoint._x > 0.0f );
     SW_EXPECT_TRUE( direction._x > 0.0f );
 
-    SW_REQUIRE_TRUE( TurretComponent::computeAim( origin, target, velocity, 25.0f, 1.0f, aimPoint, direction ) );
+    SW_REQUIRE_TRUE( TurretComponent::tryComputeAim( origin, target, velocity, 25.0f, 1.0f, aimPoint, direction ) );
     SW_EXPECT_TRUE( direction._y > 0.0f ); // 중력이 있으면 위로 쏜다
 
-    SW_EXPECT_FALSE( TurretComponent::computeAim( origin, target, float3{ 0.0f, 0.0f, 30.0f }, 25.0f, 0.0f, aimPoint, direction ) );
+    SW_EXPECT_FALSE( TurretComponent::tryComputeAim( origin, target, float3{ 0.0f, 0.0f, 30.0f }, 25.0f, 0.0f, aimPoint, direction ) );
 }
 
 /** @brief [TurretTest] 포탑 탄은 쏜 뒤 사이에 생긴 벽에 맞아 끝난다(발사 순간 시야만 보지 않는다). 벽이 없으면 대상을 맞히고, 대상의 몸은 막지 않는다 */

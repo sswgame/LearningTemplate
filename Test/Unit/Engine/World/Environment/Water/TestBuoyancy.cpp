@@ -294,9 +294,9 @@ SW_TEST_CASE( BuoyancyTest, WaterfallFlowIsFasterAndRoughWithAPlungeAtItsFoot )
     WaterFlowSample flat{};
     WaterFlowSample fall{};
     WaterFlowSample foot{};
-    SW_REQUIRE_TRUE( river.findRiverFlow( 5.0f, 0.0f, flat ) );
-    SW_REQUIRE_TRUE( river.findRiverFlow( 12.0f, 0.0f, fall ) );
-    SW_REQUIRE_TRUE( river.findRiverFlow( 14.5f, 0.0f, foot ) );
+    SW_REQUIRE_TRUE( river.tryGetRiverFlow( 5.0f, 0.0f, flat ) );
+    SW_REQUIRE_TRUE( river.tryGetRiverFlow( 12.0f, 0.0f, fall ) );
+    SW_REQUIRE_TRUE( river.tryGetRiverFlow( 14.5f, 0.0f, foot ) );
     SW_EXPECT_NEAR( 1.0f, flat._velocity._x, 1.0e-4f );
     SW_EXPECT_NEAR( 0.0f, flat._turbulence, 1.0e-4f );
     SW_EXPECT_NEAR( 3.0f, fall._velocity.getLength(), 1.0e-3f ); // 45° 는 급류 배율 3

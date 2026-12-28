@@ -460,7 +460,7 @@ namespace sw
         return true;
     }
 
-    RHITextureAllocationInfo VulkanRHIDevice::getTextureAllocationInfoNative( const RHITextureDesc& desc )
+    RHITextureAllocationInfo VulkanRHIDevice::getTextureAllocationInfoNative( const RHITextureDesc& desc ) const
     {
         // 셋업 단계에서 첨부마다 한 번 묻는다(임시 이미지는 VulkanMemoryAllocator::queryImageRequirements 가 만들고 놓는다).
         VkImageCreateInfo imageInfo{};
@@ -970,12 +970,12 @@ namespace sw
 
     RHITextureSRVIndex VulkanRHIDevice::registerBindlessTextureNative( RHITextureHandle texture )
     {
-        // 깊이 텍스처는 DEPTH|STENCIL 두 aspect 뷰로는 샘플 디스크립터를 못 만든다 — `findBindlessSampleView` 가 DEPTH 단일 aspect 뷰와 샘플 시점 레이아웃
+        // 깊이 텍스처는 DEPTH|STENCIL 두 aspect 뷰로는 샘플 디스크립터를 못 만든다 — `tryGetBindlessSampleView` 가 DEPTH 단일 aspect 뷰와 샘플 시점 레이아웃
         // (transitionTextureToShaderRead 가 옮기는 DEPTH_STENCIL_READ_ONLY_OPTIMAL)을 준다. 주의: 여기서 거부하면 g_ShadowMapIndex 가 INVALID 가 되고 bindless 배열 범위 밖
         // 읽기가 0 을 반환해, Vulkan 만 모든 픽셀이 "완전 그림자"(x0.56) 로 어두워진다(검증 에러 없음, 큐브는 다 보인다).
         VkImageView sampleView{ VK_NULL_HANDLE };
         uint32      sampleLayout{ 0 };
-        const bool  bCannotRegister = hasTextureSet() == false || _objects._defaultSampler.get() == VK_NULL_HANDLE || findBindlessSampleView( texture, sampleView, sampleLayout ) == false;
+        const bool  bCannotRegister = hasTextureSet() == false || _objects._defaultSampler.get() == VK_NULL_HANDLE || tryGetBindlessSampleView( texture, sampleView, sampleLayout ) == false;
         if ( bCannotRegister )
             return kInvalidDescriptorIndex;
 
@@ -1045,7 +1045,7 @@ namespace sw
     {
         VkImageView view{ VK_NULL_HANDLE };
         uint32      layout{ 0 };
-        if ( hasTextureSet() == false || findBindlessSampleView( texture, view, layout ) == false )
+        if ( hasTextureSet() == false || tryGetBindlessSampleView( texture, view, layout ) == false )
             return false;
         // 등록표 값만 바꾸고 세트 쓰기는 링 슬롯마다 그 차례에 한다(`flushBindlessRingSlot`) — 진행 중 커맨드가 쓰는 원소를 덮지 않는다. 늦어도 다음 프레임부터 새 텍스처다.
         UniqueLock<RHIBindlessMutex> registryLock{ _bindless._mutex };
@@ -1065,7 +1065,7 @@ namespace sw
     {
         VkImageView view{ VK_NULL_HANDLE };
         uint32      layout{ 0 };
-        if ( hasTextureSet() == false || findBindlessSampleView( texture, view, layout ) == false )
+        if ( hasTextureSet() == false || tryGetBindlessSampleView( texture, view, layout ) == false )
             return false;
         UniqueLock<RHIBindlessMutex> registryLock{ _bindless._mutex };
         if ( _bindless._texture.isLive( index ) )

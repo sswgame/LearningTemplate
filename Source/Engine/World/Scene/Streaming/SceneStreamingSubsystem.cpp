@@ -845,7 +845,7 @@ namespace sw
         return _pManager->getWorldOrigin().toAbsolute( local ) - _placement;
     }
 
-    bool SceneStreamingSubsystem::computeObjectCell( const GameObject& object, StreamingCellCoord& outCell ) const
+    bool SceneStreamingSubsystem::tryComputeObjectCell( const GameObject& object, StreamingCellCoord& outCell ) const
     {
         const SceneComponent* pRoot = object.getPrimarySceneComponent();
         if ( pRoot == nullptr )
@@ -878,7 +878,7 @@ namespace sw
             if ( bChild || bDerived )
                 return; // 자식은 루트와 함께 간다 · 파생 오브젝트는 세운 쪽이 다시 세운다
             StreamingCellCoord cell{};
-            if ( computeObjectCell( *pObject, cell ) == false )
+            if ( tryComputeObjectCell( *pObject, cell ) == false )
                 return; // 자리가 없다 — 쿠커도 기본 묶음에 둔다
             const uint64        objectID   = pObject->getObjectID();
             const uint32* const pOwnerSlot = _objectSlots.find( objectID );

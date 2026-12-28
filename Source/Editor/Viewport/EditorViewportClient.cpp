@@ -337,10 +337,10 @@ namespace sw::editor
         if ( bOpen )
         {
             EditorViewportPickHit hit{};
-            _contextMenuObjectID = EditorViewportPicker::findObjectUnderMouse( pickInput, hit ) ? hit._objectID : 0;
+            _contextMenuObjectID = EditorViewportPicker::tryGetObjectUnderMouse( pickInput, hit ) ? hit._objectID : 0;
 
             Ray mouseRay{}; // 애셋 드롭과 같은 바닥: 2D 는 Z = 0, 3D 는 Y = 0
-            _bContextMenuHasWorldPosition = EditorViewportProjectionUtil::makeMouseRay( pickInput._viewProj.inverse(), pickInput._canvasPosition, pickInput._canvasSize, mouseRay ) &&
+            _bContextMenuHasWorldPosition = EditorViewportProjectionUtil::tryMakeMouseRay( pickInput._viewProj.inverse(), pickInput._canvasPosition, pickInput._canvasSize, mouseRay ) &&
                                             EditorViewportRayPick::rayHitsGround( mouseRay, _overlayBars._viewDimension, _contextMenuWorldPosition );
         }
 

@@ -60,12 +60,12 @@ namespace sw
          * @details 쿠킹은 대상마다 따로 하지 않는다 — 한 번 구운 팩이 모든 배포 대상(데스크톱 · Android · 웹)에 같고, 실행이 장치에 맞는 곁 변형을 고른다(Godot 의 형식별 파일과 같은 모양).
          * @return 모르는 묶음 · 형식 이름이 있으면 오류를 남기고 false 입니다.
          */
-        [[nodiscard]] static bool resolveCookFamilies( const TextureFormatSettings& settings, vector<TextureFormatFamily>& outFamilies );
+        [[nodiscard]] static bool tryResolveCookFamilies( const TextureFormatSettings& settings, vector<TextureFormatFamily>& outFamilies );
         /**
-         * @brief 엔진 설정의 표로 `resolveCookFamilies` 를 합니다. 엔진 설정은 프로세스 전역 칸이라 임포트 워커에서도 부른다.
+         * @brief 엔진 설정의 표로 `tryResolveCookFamilies` 를 합니다. 엔진 설정은 프로세스 전역 칸이라 임포트 워커에서도 부른다.
          * @return 엔진 서비스가 없거나(도구 · 테스트) 표가 틀리면 오류를 남기고 false 입니다 — 쿠킹이 변형을 빠뜨린 채 지나가지 않는다.
          */
-        [[nodiscard]] static bool resolveEngineCookFamilies( vector<TextureFormatFamily>& outFamilies );
+        [[nodiscard]] static bool tryResolveEngineCookFamilies( vector<TextureFormatFamily>& outFamilies );
         /** @brief @p families 가운데 @p device 가 네 용도를 모두 지원하는 첫 묶음입니다. 없으면 nullptr 입니다. */
         [[nodiscard]] static const TextureFormatFamily* selectFamily( const vector<TextureFormatFamily>& families, const IRHIDevice& device );
         /**

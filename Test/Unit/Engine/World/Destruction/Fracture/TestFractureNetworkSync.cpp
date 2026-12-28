@@ -204,14 +204,14 @@ SW_TEST_CASE( FractureNetworkSyncTest, RecentStateHashIsFoundByEventCount )
 {
     sw::FractureNetworkSync sync;
     uint64                  hash = 0;
-    SW_EXPECT_FALSE( sync.findStateHash( 1, hash ) );
+    SW_EXPECT_FALSE( sync.tryGetStateHash( 1, hash ) );
     sync.recordStateHash( 1, 0x1111u );
     sync.recordStateHash( 2, 0x2222u );
-    SW_REQUIRE_TRUE( sync.findStateHash( 1, hash ) );
+    SW_REQUIRE_TRUE( sync.tryGetStateHash( 1, hash ) );
     SW_EXPECT_EQUAL( hash, static_cast<uint64>( 0x1111u ) );
-    SW_REQUIRE_TRUE( sync.findStateHash( 2, hash ) );
+    SW_REQUIRE_TRUE( sync.tryGetStateHash( 2, hash ) );
     SW_EXPECT_EQUAL( hash, static_cast<uint64>( 0x2222u ) );
-    SW_EXPECT_FALSE( sync.findStateHash( 3, hash ) );
+    SW_EXPECT_FALSE( sync.tryGetStateHash( 3, hash ) );
 }
 
 SW_TEST_FILE_END()

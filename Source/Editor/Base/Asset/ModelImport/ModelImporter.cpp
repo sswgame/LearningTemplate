@@ -425,7 +425,7 @@ namespace sw::editor
                         return false;
                     }
                     ModelImportGeometry::makeMeshData( body, boneCount, outResult._mesh );
-                    if ( ModelImportGeometry::makeLODLevels( hashCombineBakeSteps( rule, 0 ).makeKey<MeshLODLevel>(), body, rule, sourcePath.str(), boneCount, outResult._mesh._lods ) == false )
+                    if ( ModelImportGeometry::tryMakeLODLevels( hashCombineBakeSteps( rule, 0 ).makeKey<MeshLODLevel>(), body, rule, sourcePath.str(), boneCount, outResult._mesh._lods ) == false )
                         return false;
                 }
                 if ( rule._lods.empty() == false && bSections )
@@ -719,7 +719,7 @@ namespace sw::editor
                     return true;
                 }
                 ModelImportGeometry::makeMeshData( merged, 0, outResult._mesh );
-                return ModelImportGeometry::makeLODLevels( hashCombineBakeSteps( rule, 0 ).makeKey<MeshLODLevel>(), merged, rule, sourcePath.str(), 0, outResult._mesh._lods );
+                return ModelImportGeometry::tryMakeLODLevels( hashCombineBakeSteps( rule, 0 ).makeKey<MeshLODLevel>(), merged, rule, sourcePath.str(), 0, outResult._mesh._lods );
             }
 
             /**
@@ -764,7 +764,7 @@ namespace sw::editor
              * @brief PBR 머티리얼 하나를 임포스터 굽기의 표면으로 옮깁니다(알베도 이미지를 풀고 기본 색 · 마스크 컷오프를 싣는다). 텍스처가 없으면 기본 색 × 정점 색이다.
              * @return 알베도 이미지를 풀지 못하면 오류를 남기고 false 입니다.
              */
-            [[nodiscard]] static bool makeImpostorSurface( const ModelImportPBRMaterial& pbr, string_view sourcePath, MeshImpostorSurface& outSurface )
+            [[nodiscard]] static bool tryMakeImpostorSurface( const ModelImportPBRMaterial& pbr, string_view sourcePath, MeshImpostorSurface& outSurface )
             {
                 outSurface                       = MeshImpostorSurface{};
                 outSurface._baseColor            = pbr._baseColor;
@@ -804,14 +804,14 @@ namespace sw::editor
                 if ( inoutResult._sections.empty() )
                 {
                     surfaces.emplace_back();
-                    if ( inoutResult._pbrMaterial._bPresent == SW_TRUE && makeImpostorSurface( inoutResult._pbrMaterial, sourcePath, surfaces.back() ) == false )
+                    if ( inoutResult._pbrMaterial._bPresent == SW_TRUE && tryMakeImpostorSurface( inoutResult._pbrMaterial, sourcePath, surfaces.back() ) == false )
                         return false;
                 }
                 for ( const ModelImportSection& section : inoutResult._sections )
                 {
                     surfaces.emplace_back();
                     const bool bHasMaterial = section._materialIndex < inoutResult._pbrMaterials.size();
-                    if ( bHasMaterial && makeImpostorSurface( inoutResult._pbrMaterials[section._materialIndex], sourcePath, surfaces.back() ) == false )
+                    if ( bHasMaterial && tryMakeImpostorSurface( inoutResult._pbrMaterials[section._materialIndex], sourcePath, surfaces.back() ) == false )
                         return false;
                 }
                 const ModelImportImpostorRule& impostorRule = *rule._impostor;
@@ -841,7 +841,7 @@ namespace sw::editor
                 }
                 // 엔진 설정은 프로세스 전역 칸이라 워커에서 읽는다. 없으면 멈춘다 — BC 본만 두면 Android 가 말없이 비압축 RGBA8 을 읽는다.
                 vector<TextureFormatFamily> cookFamilies;
-                if ( TextureFormatFamily::resolveEngineCookFamilies( cookFamilies ) == false )
+                if ( TextureFormatFamily::tryResolveEngineCookFamilies( cookFamilies ) == false )
                     return false;
                 for ( const bool bAlbedo : { true, false } )
                 {
@@ -1577,7 +1577,7 @@ namespace sw::editor
         if ( rule._impostor.has_value() )
         {
             vector<TextureFormatFamily> cookFamilies;
-            if ( TextureFormatFamily::resolveEngineCookFamilies( cookFamilies ) == false )
+            if ( TextureFormatFamily::tryResolveEngineCookFamilies( cookFamilies ) == false )
                 return 0;
             hash = TextureImporter::mixCookFamiliesHash( hash, cookFamilies );
         }

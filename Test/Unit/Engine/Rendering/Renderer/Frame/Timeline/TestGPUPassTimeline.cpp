@@ -75,12 +75,12 @@ SW_TEST_CASE( GPUPassTimelineTest, ReportsFramePassSpans )
     pProfiler->endFrame();
 
     float64 milliseconds = 0;
-    SW_REQUIRE_TRUE( GPUTimingRow::findMilliseconds( *pProfiler, "Cull", milliseconds ) );
+    SW_REQUIRE_TRUE( GPUTimingRow::tryGetMilliseconds( *pProfiler, "Cull", milliseconds ) );
     SW_EXPECT_NEAR( 0.05, milliseconds, 1e-6 );
-    SW_REQUIRE_TRUE( GPUTimingRow::findMilliseconds( *pProfiler, "Shadow", milliseconds ) );
+    SW_REQUIRE_TRUE( GPUTimingRow::tryGetMilliseconds( *pProfiler, "Shadow", milliseconds ) );
     SW_EXPECT_NEAR( 0.3, milliseconds, 1e-6 );
     // Grid 는 칸이 기록되지 않았다 — 구간은 등록됐지만 시간이 0 이다.
-    SW_EXPECT_TRUE( GPUTimingRow::findMilliseconds( *pProfiler, "Grid", milliseconds ) == false || milliseconds == 0.0 );
+    SW_EXPECT_TRUE( GPUTimingRow::tryGetMilliseconds( *pProfiler, "Grid", milliseconds ) == false || milliseconds == 0.0 );
 }
 
 /** @brief [GPUPassTimelineTest] 컴퓨트 큐 프레임 패스는 그래픽스 큐 패스와 겹친 시간을 따로 낸다. 패스 시간은 그대로이고 그래픽스 큐 패스는 겹침 구간이 없다. */
@@ -117,11 +117,11 @@ SW_TEST_CASE( GPUPassTimelineTest, ReportsAsyncPassGraphicsOverlap )
     pProfiler->endFrame();
 
     float64 milliseconds = 0;
-    SW_REQUIRE_TRUE( GPUTimingRow::findMilliseconds( *pProfiler, "Grid", milliseconds ) );
+    SW_REQUIRE_TRUE( GPUTimingRow::tryGetMilliseconds( *pProfiler, "Grid", milliseconds ) );
     SW_EXPECT_NEAR( 0.3, milliseconds, 1e-6 );
-    SW_REQUIRE_TRUE( GPUTimingRow::findMilliseconds( *pProfiler, "Grid (graphics overlap)", milliseconds ) );
+    SW_REQUIRE_TRUE( GPUTimingRow::tryGetMilliseconds( *pProfiler, "Grid (graphics overlap)", milliseconds ) );
     SW_EXPECT_NEAR( 0.2, milliseconds, 1e-6 );
-    SW_EXPECT_FALSE( GPUTimingRow::findMilliseconds( *pProfiler, "Cull (graphics overlap)", milliseconds ) );
+    SW_EXPECT_FALSE( GPUTimingRow::tryGetMilliseconds( *pProfiler, "Cull (graphics overlap)", milliseconds ) );
 }
 
 /** @brief [GPUPassTimelineTest] 바쁜 시간은 그래픽스 제출 조각 사이의 빈 구간을 빼고, 그 안에서 비동기 컴퓨트가 돈 시간은 남긴다. */

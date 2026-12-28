@@ -13,7 +13,7 @@
 
 namespace sw
 {
-    bool RigBindContext::findBone( const hashed_string& name, uint32& outBone ) const
+    bool RigBindContext::tryGetBone( const hashed_string& name, uint32& outBone ) const
     {
         const optional<uint32> boneIndex = ( _pSkeleton != nullptr ) ? _pSkeleton->findBoneIndex( name ) : optional<uint32>{};
         if ( boneIndex.has_value() == false )
@@ -37,13 +37,13 @@ namespace sw
         return true;
     }
 
-    bool RigBindContext::findBones( const vector<hashed_string>& names, vector<uint32>& outBones, bool bChain ) const
+    bool RigBindContext::tryGetBones( const vector<hashed_string>& names, vector<uint32>& outBones, bool bChain ) const
     {
         outBones.clear();
         for ( const hashed_string& name : names )
         {
             uint32 bone = 0;
-            if ( findBone( name, bone ) == false )
+            if ( tryGetBone( name, bone ) == false )
                 return false;
             outBones.push_back( bone );
         }
@@ -97,7 +97,7 @@ namespace sw
         return applyControl( control, value );
     }
 
-    bool RigNode::getOutputValue( const hashed_string& output, float32& outValue ) const
+    bool RigNode::tryGetOutputValue( const hashed_string& output, float32& outValue ) const
     {
         const optional<RigOutputPinRef> ref = RigOutputPin::find( getOutputPins(), output.view() );
         return ref.has_value() && readOutput( *ref, outValue );

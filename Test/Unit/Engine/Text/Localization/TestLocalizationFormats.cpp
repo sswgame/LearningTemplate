@@ -456,9 +456,9 @@ SW_TEST_CASE( TimeZoneTest, TableRejectsBadRowsAndUnknownNamesAreNotFound )
     sw::LocalizationSubsystem localization;
     SW_REQUIRE_TRUE( localization.loadTimeZoneTable( sw::AssetID{ "engine/localization/timezones.xml" } ) );
     sw::TimeZoneInfo zone;
-    SW_REQUIRE_TRUE( localization.findTimeZone( "Asia/Kolkata", zone ) );
+    SW_REQUIRE_TRUE( localization.tryGetTimeZone( "Asia/Kolkata", zone ) );
     SW_EXPECT_EQUAL( int16( 330 ), zone._standardOffsetMinutes );
-    SW_EXPECT_FALSE( localization.findTimeZone( "Mars/Olympus", zone ) );
+    SW_EXPECT_FALSE( localization.tryGetTimeZone( "Mars/Olympus", zone ) );
     SW_EXPECT_EQUAL( sw::string( "Asia/Kolkata" ), zone._name ); // 못 찾으면 그대로
 }
 

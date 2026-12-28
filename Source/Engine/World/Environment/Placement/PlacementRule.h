@@ -93,7 +93,7 @@ namespace sw
         IPlacementSurface& operator=( const IPlacementSurface& ) = delete;
 
         /** @brief 평면 좌표 @p planePosition 의 표면 값을 채웁니다. 표면 밖이면 false 입니다. */
-        [[nodiscard]] virtual bool sampleSurface( const float2& planePosition, PlacementSurfaceSample& outSample ) const = 0;
+        [[nodiscard]] virtual bool trySampleSurface( const float2& planePosition, PlacementSurfaceSample& outSample ) const = 0;
     };
 
     /** @brief 지형이 없을 때의 표면입니다. 놓을 높이의 평평한 땅이라 제외 모양 · 높이 필터가 실제 월드 높이를 본다(식생 · 소품 흩뿌리기). */
@@ -105,7 +105,7 @@ namespace sw
         {
         }
 
-        [[nodiscard]] bool sampleSurface( const float2& /*planePosition*/, PlacementSurfaceSample& outSample ) const override
+        [[nodiscard]] bool trySampleSurface( const float2& /*planePosition*/, PlacementSurfaceSample& outSample ) const override
         {
             outSample         = PlacementSurfaceSample{};
             outSample._height = _height;

@@ -1084,7 +1084,7 @@ namespace sw::editor
         (void)_document.addTrack( type ); // 알림 · 되돌리기 이름은 Model 이 낸다(E-16)
     }
 
-    bool SequencerPanel::findSelectedTrackKeyFrameCount( uint32& outCount ) const
+    bool SequencerPanel::tryGetSelectedTrackKeyFrameCount( uint32& outCount ) const
     {
         const SequenceKeyTrack* pTrack = _document.findSelectedTrack();
         if ( pTrack == nullptr )

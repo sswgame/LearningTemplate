@@ -79,7 +79,7 @@ namespace sw
     bool ReplayFile::readFile( const DiskPath& path, optional<uint64> expectedBuildID )
     {
         FileStat stat;
-        if ( FileUtil::getFileStat( path, stat ) == false )
+        if ( FileUtil::tryGetFileStat( path, stat ) == false )
         {
             SW_LOG_ERROR_ID( "Replay.FileMissing", "Replay '%#' is not read: there is no such file", path.str() );
             return false;

@@ -887,7 +887,7 @@ namespace sw
             return true;
         const GPUPixelInspectorSubsystem* const pInspector = _state._pPixelInspector;
         string                                  visualized;
-        return pInspector != nullptr && pInspector->findVisualizedAttachment( visualized ) && hashed_string::findInterned( visualized ) == name;
+        return pInspector != nullptr && pInspector->tryGetVisualizedAttachment( visualized ) && hashed_string::findInterned( visualized ) == name;
     }
 
     RHIRenderPassStoreOp FrameRecorder::resolveStoreOp( const FramePassContext& context, const hashed_string& name, RHIRenderPassStoreOp declared ) const
@@ -937,7 +937,7 @@ namespace sw
         // 주 시점만 바꾼다 — 추가 뷰(CCTV · 렌더 텍스처)는 제 원본을 그대로 낸다.
         const GPUPixelInspectorSubsystem* const pInspector   = _state._pPixelInspector;
         const bool                              bNoInspector = isRenderingExtraView() || pInspector == nullptr;
-        if ( bNoInspector || pInspector->findVisualizedAttachment( outAttachment ) == false )
+        if ( bNoInspector || pInspector->tryGetVisualizedAttachment( outAttachment ) == false )
             return false;
         outName    = hashed_string::findInterned( outAttachment );
         pOutTarget = &findTransientAttachment( outName ); // 빈 이름도 풀에 없는 이름이라 빈 첨부다
@@ -2611,7 +2611,7 @@ namespace sw
         for ( uint32 drawRound = 0; drawRound < drawRoundCount; ++drawRound )
         {
             state._bMeshletDraws = bMeshletPass && drawModes[drawRound] == RenderViewMode::Lit;
-            if ( _psoManager.findBatchPSORow( pso, bTransparentPass, drawModes[drawRound], state._pBatchPSO, state._variants ) == false )
+            if ( _psoManager.tryGetBatchPSORow( pso, bTransparentPass, drawModes[drawRound], state._pBatchPSO, state._variants ) == false )
             {
                 SW_LOG_ERROR_ONCE_ID( "FrameRecorder.NoBatchPSORow", "Pass '%#' draws scene batches with a PSO that the frame PSO table does not have (view mode %#) - the batches are not drawn", context._passName,
                                       getEnumName( drawModes[drawRound] ) );
@@ -3197,7 +3197,7 @@ namespace sw
         return findReadablePassHistory( context, passDesc ) != nullptr;
     }
 
-    RHIRenderPassLoadOp FrameRecorder::getColorLoadFor( const hashed_string& name )
+    RHIRenderPassLoadOp FrameRecorder::claimColorLoad( const hashed_string& name )
     {
         // 이름은 이미 intern 된 것만 받는다. string_view 를 받으면 패스마다 여기서 다시 intern 하게
         // 된다(FNV + 32-way 샤드 뮤텍스). 타깃 이름은 모두 코드 리터럴이라 AttachmentNames::getBuiltin() 캐시로 충분하다.
@@ -3207,7 +3207,7 @@ namespace sw
 
     void FrameRecorder::executeFullscreenInto( FramePassContext& context, RHIPipelineStateHandle pso, const hashed_string& targetName, const RHITextureSRVIndex* pNamedTextureSRV )
     {
-        if ( beginColorPass( context, targetName, hashed_string{}, getColorLoadFor( targetName ), RHIRenderPassLoadOp::Load ) == false )
+        if ( beginColorPass( context, targetName, hashed_string{}, claimColorLoad( targetName ), RHIRenderPassLoadOp::Load ) == false )
             return;
         drawFullscreen( context, pso, 0, pNamedTextureSRV );
         context.endRenderPass();
@@ -3220,7 +3220,7 @@ namespace sw
         FramePassContext&    context = input._context;
         const hashed_string& target  = input._declaredColors[0]._attachment;
         registerDeclaredInputs( context, input._passDesc );
-        if ( beginColorPass( context, target, hashed_string{}, getColorLoadFor( target ), RHIRenderPassLoadOp::Load ) == false )
+        if ( beginColorPass( context, target, hashed_string{}, claimColorLoad( target ), RHIRenderPassLoadOp::Load ) == false )
             return;
         drawFullscreen( context, pso, 0, nullptr, passBuffer );
         context.endRenderPass();
@@ -3443,9 +3443,9 @@ namespace sw
         for ( uint32 colorIndex = 0; colorIndex < colorCount; ++colorIndex )
         {
             nameArray[colorIndex] = declaredColors[colorIndex]._attachment;
-            loads[colorIndex]     = getColorLoadFor( nameArray[colorIndex] );
+            loads[colorIndex]     = claimColorLoad( nameArray[colorIndex] );
         }
-        return beginColorPassMrt( input._context, nameArray, loads, colorCount, input._passDepth, getColorLoadFor( input._passDepth ) );
+        return beginColorPassMrt( input._context, nameArray, loads, colorCount, input._passDepth, claimColorLoad( input._passDepth ) );
     }
 
     bool FrameRecorder::copyAttachment( FramePassContext& context, const hashed_string& source, const hashed_string& destination )
@@ -3558,8 +3558,8 @@ namespace sw
         {
             registerPassTexture( context, resolveInputRole( read._role ), read._attachment );
         }
-        const RHIRenderPassLoadOp depthLoad = pass._depthTarget.empty() ? RHIRenderPassLoadOp::Load : getColorLoadFor( pass._depthTarget );
-        return beginColorPass( context, pass._colorTarget, pass._depthTarget, getColorLoadFor( pass._colorTarget ), depthLoad );
+        const RHIRenderPassLoadOp depthLoad = pass._depthTarget.empty() ? RHIRenderPassLoadOp::Load : claimColorLoad( pass._depthTarget );
+        return beginColorPass( context, pass._colorTarget, pass._depthTarget, claimColorLoad( pass._colorTarget ), depthLoad );
     }
 
     bool FrameRecorder::drawModuleFullscreen( FramePassContext& context, const ExtensionFramePass& pass, vector_reference<const ExtensionConstant> constantList )

@@ -821,7 +821,7 @@ namespace sw
         params._loadRequest                    = readLoadRequest( commandLine );
         expected<AutomationBackendSplit> split = AutomationBackendSplit::None;
         string                           splitText;
-        if ( commandLine.getArgument( DevToolsArguments::kScenarioBackendSplit, splitText ) )
+        if ( commandLine.tryGetArgument( DevToolsArguments::kScenarioBackendSplit, splitText ) )
             split = AutomationPerBackend::parseBackendSplit( splitText );
         if ( split.has_value() )
             params._split = *split;

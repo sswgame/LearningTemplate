@@ -72,8 +72,8 @@ namespace sw
         };
     } // namespace
 
-    bool SurfaceSample::sampleBelow( GameObjectManager& manager, const SurfaceTypeCatalog& table, const float3& from, const float3& to, uint64 ignoreObjectID, bool bIs2D,
-                                     SurfaceSample& outSample )
+    bool SurfaceSample::trySampleBelow( GameObjectManager& manager, const SurfaceTypeCatalog& table, const float3& from, const float3& to, uint64 ignoreObjectID, bool bIs2D,
+                                        SurfaceSample& outSample )
     {
         const float3           direction = to - from;
         const float32          distance  = direction.getLength();
@@ -81,7 +81,7 @@ namespace sw
         CharacterHitResult     hit;
         const bool             bHit = bIs2D ? CharacterHitResult::raycast2D( manager, from, direction, distance, layerMask, ignoreObjectID, hit )
                                             : CharacterHitResult::raycast3D( manager, from, direction, distance, layerMask, ignoreObjectID, hit );
-        return bHit && resolveHit( manager, table, hit, outSample );
+        return bHit && tryResolveHit( manager, table, hit, outSample );
     }
 
     hashed_string SurfaceSample::resolveMaterialName( const GameObjectManager& manager, const hashed_string& material )
@@ -92,7 +92,7 @@ namespace sw
         return pSettings != nullptr ? pSettings->_defaultMaterial : hashed_string{};
     }
 
-    bool SurfaceSample::resolveHit( GameObjectManager& manager, const SurfaceTypeCatalog& table, const CharacterHitResult& hit, SurfaceSample& outSample )
+    bool SurfaceSample::tryResolveHit( GameObjectManager& manager, const SurfaceTypeCatalog& table, const CharacterHitResult& hit, SurfaceSample& outSample )
     {
         SurfaceSample sample;
         sample._point           = hit._point;

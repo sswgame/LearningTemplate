@@ -55,9 +55,9 @@ namespace sw::editor
         /** @brief 디버그 그리기 범주 @p category 를 켜거나 끕니다. */
         static void setDebugCategoryEnabled( const hashed_string& category, bool bEnabled );
         /** @brief 씬 뷰 카메라(에디터 카메라 — 플레이 중에도)의 월드 위치를 @p outPosition 에 담습니다. 활성 씬에 에디터 카메라가 없으면 false 입니다(감시 값이 읽는다). */
-        [[nodiscard]] static bool findCameraPosition( float3& outPosition );
+        [[nodiscard]] static bool tryGetCameraPosition( float3& outPosition );
         /** @brief 뷰 @p type 의 보기 모드(씬 뷰는 툴바 값, 게임 뷰는 주 출력 값)를 @p outMode 에 담습니다. 렌더러가 없으면(필수 서비스 — 버그) 오류를 남기고 false 입니다. */
-        [[nodiscard]] static bool findViewMode( EditorViewType type, RenderViewMode& outMode );
+        [[nodiscard]] static bool tryGetViewMode( EditorViewType type, RenderViewMode& outMode );
         /** @brief 작업 공간의 기즈모 조작을 @p outOperation 에 담습니다. 작업 공간이 없으면(에디터를 켜지 않은 실행) false 입니다. */
         [[nodiscard]] static bool tryGetGizmoOperation( GizmoOperation& outOperation );
         /** @brief 개발 명령(`camera.*`)의 요청을 쌓습니다. 창이 다음에 그릴 때 꺼낸다(`takeRequest`). */

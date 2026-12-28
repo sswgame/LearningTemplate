@@ -122,7 +122,7 @@ namespace sw
         PROPERTY( DefaultName )
         string _listenAddress{ "0.0.0.0" };
         /**
-         * @brief 게임(UDP) 포트입니다. 전용 서버의 게임 인스턴스가 늘 이 포트를 엽니다(`NetSessionSubsystem::makeServerParams`, 받는 주소는 `_listenAddress`).
+         * @brief 게임(UDP) 포트입니다. 전용 서버의 게임 인스턴스가 늘 이 포트를 엽니다(`NetSessionSubsystem::tryMakeServerParams`, 받는 주소는 `_listenAddress`).
          * @details 0 이면 운영체제가 고른 포트입니다 — 한 기계에서 서버를 여럿 띄우는 테스트용이고, 연 포트는 로그 `Net session listening on UDP port N` 에 남는다.
          *          개발 빌드에서는 개발 도구의 리슨 덮어쓰기(`-gv_netListenPort`, `NetSessionSubsystem::setLaunchOverride`)가 이 값보다 우선한다.
          */
@@ -303,7 +303,7 @@ namespace sw
 
         /**
          * @brief 칸 사이 규칙을 봅니다 — 받는 주소, GM 주소, 게임 포트 연결 상한 · 샤드 배치, 스트림 포트 · 한도, 신뢰 프록시 목록.
-         * @details 설정 읽기(`ConfigSubsystem::readConfigJSON`)가 부르므로 기동과 `--check-config` 가 같은 검사를 지나고, 게임 세션(`NetSessionSubsystem::makeServerParams`)도
+         * @details 설정 읽기(`ConfigSubsystem::readConfigJSON`)가 부르므로 기동과 `--check-config` 가 같은 검사를 지나고, 게임 세션(`NetSessionSubsystem::tryMakeServerParams`)도
          *          같은 함수로 본다. 환경 변수 · 공개된 서비스에 달린 규칙(운영 토큰 · 관리 채널 토큰 · 접속 티켓 제공자)은 여기 없다 — 설정 파일만으로 정할 수 없다.
          */
         void validate( ValidationContext& context ) const;

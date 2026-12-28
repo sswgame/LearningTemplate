@@ -200,7 +200,7 @@ namespace
             SW_EXPECT_TRUE( payload.has_value() );
             string compact;
             if ( payload.has_value() )
-                SW_EXPECT_TRUE( JWTUtil::makeSigned( security, NetSignatureAlgorithm::RsaPkcs1SHA256, keyID, *payload, privateKeyPEM, compact ) );
+                SW_EXPECT_TRUE( JWTUtil::tryMakeSigned( security, NetSignatureAlgorithm::RsaPkcs1SHA256, keyID, *payload, privateKeyPEM, compact ) );
             return compact;
         }
 
@@ -628,8 +628,8 @@ SW_TEST_CASE( AppleLoginProviderTest, ClientSecretCarriesTheDocumentedClaims )
     const JSONValue root = claims->getClaims();
     string          issuer;
     string          subject;
-    SW_EXPECT_TRUE( root.findPathText( "iss", issuer ) && issuer == "TEAM123" );
-    SW_EXPECT_TRUE( root.findPathText( "sub", subject ) && subject == "com.example.game" );
+    SW_EXPECT_TRUE( root.tryGetPathText( "iss", issuer ) && issuer == "TEAM123" );
+    SW_EXPECT_TRUE( root.tryGetPathText( "sub", subject ) && subject == "com.example.game" );
     SW_EXPECT_TRUE( claims->hasAudience( "https://appleid.apple.com" ) );
     SW_EXPECT_TRUE( root.get( "iat" ).read<int64>() == kNow.toSeconds() ); // 정수 초다(애플 문서)
     SW_EXPECT_TRUE( root.get( "exp" ).read<int64>() == kNow.toSeconds() + constant::time::kSecondsPerDay );

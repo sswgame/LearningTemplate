@@ -267,7 +267,7 @@ namespace sw
             [[nodiscard]] static bool tryGetSpeed( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 WindSettings wind;
-                if ( query._pManager == nullptr || WindComponent::findWind( *query._pManager, wind ) == false )
+                if ( query._pManager == nullptr || WindComponent::tryGetWind( *query._pManager, wind ) == false )
                 {
                     outValue.setText( "no wind in the scene" );
                     return false;
@@ -303,7 +303,7 @@ namespace sw
                     return DevCommandFailure::makeFormat( "surface.probe: %#", found.error() );
                 const SharedAssetRef<SurfaceTypeCatalog> table = SurfaceTypeCatalog::findDefault(); // 표본이 이 표 안을 가리키므로 응답을 쓸 때까지 쥔다
                 SurfaceSample                            sample;
-                if ( table == nullptr || GroundSurfaceComponent::sampleUnder( **found, length, *table, sample ) == false )
+                if ( table == nullptr || GroundSurfaceComponent::trySampleUnder( **found, length, *table, sample ) == false )
                     return DevCommandFailure::makeFormat( "surface.probe: nothing with a surface type under '%#' (see Surface.TypeMissing in the log)", arguments[0] );
                 return DevCommandReply::okFormat( "surface %# type=%# source=%# material=%# layer=%# point=%#,%#,%# normal=%#,%#,%# velocity=%#,%#,%# water=%# wetness=%# moveScale=%#", arguments[0],
                                                   sample._pType->_name.c_str(), getEnumName( sample._source ), sample._material.c_str(),

@@ -54,7 +54,7 @@ namespace sw::editor
          * @details 잠근 오브젝트의 배지가 맞으면 그 자리는 빈 곳이다(뒤의 레이 피킹으로 넘기지 않는다). 잠그거나 숨긴 오브젝트는 빈 곳으로 처리한다.
          * @param pRay 마우스 레이입니다. 캔버스 밖이면 nullptr — 그때는 아무것도 찾지 않는다.
          */
-        [[nodiscard]] static bool findUnderMouse( const EditorViewportPickInput& input, const float2& mouse, const Ray* pRay, EditorViewportPickHit& outHit );
+        [[nodiscard]] static bool tryGetUnderMouse( const EditorViewportPickInput& input, const float2& mouse, const Ray* pRay, EditorViewportPickHit& outHit );
         /** @brief 클릭 결과를 메인 선택에 적용합니다. 맞은 것이 있으면 `Replace` 는 그 컴포넌트를 고르고 나머지는 그 모드로 오브젝트를 고른다(범위 모드는 더하기). 빈 곳이면 `Replace` 만 선택을 비운다. */
         static void applyClick( const EditorViewportPickHit& hit, SelectionMode mode );
         /**

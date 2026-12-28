@@ -257,7 +257,7 @@ namespace sw
          *          이름 해시는 대소문자를 구분하지 않는다(`hashed_string` 이 그렇다). 바이너리는 엔진이 쓴 해시라 철자가 갈릴 일이 없고, 텍스트 읽기는 철자 그대로 견준다.
          *          옛 이름(`ValueAlias` · `Removed`)은 실제 게임 데이터가 생긴 뒤 이름을 바꾸거나 지울 때 쓰는 수단이고, 그 전에는 데이터를 새 이름으로 다시 쓴다.
          */
-        [[nodiscard]] bool findValueByNameHash( uint32 nameHash, int64& outValue ) const
+        [[nodiscard]] bool tryGetValueByNameHash( uint32 nameHash, int64& outValue ) const
         {
             const auto foundIt = _nameHashToValue.find( nameHash );
             if ( foundIt == _nameHashToValue.end() )
@@ -321,7 +321,7 @@ namespace sw
                 return false;
 
             int64 namedValue{ 0 };
-            if ( findValueByText( name, namedValue ) )
+            if ( tryGetValueByText( name, namedValue ) )
             {
                 if ( isValidValue( namedValue ) == false )
                     return false;
@@ -357,7 +357,7 @@ namespace sw
                 return true;
             }
             int64      parsed{ 0 };
-            const bool bNamed = findValueByText( trimmed, parsed ) || ( _bIsBitFlag != SW_FALSE && tryParseFlags( trimmed, parsed ) );
+            const bool bNamed = tryGetValueByText( trimmed, parsed ) || ( _bIsBitFlag != SW_FALSE && tryParseFlags( trimmed, parsed ) );
             if ( bNamed == false )
             {
                 if ( StringUtil::parseInt64( trimmed, parsed ) == false )
@@ -423,9 +423,9 @@ namespace sw
 
         /**
          * @brief 열거자 이름 글(철자 그대로)로 값을 찾습니다. 지금 이름에 없을 때만 리다이렉트 표를 봅니다.
-         * @details 텍스트 읽기(`tryParse` · `tryParseText` · `tryParseFlags`)가 모두 이 함수를 써서 바이너리(`findValueByNameHash`)와 같은 옛 이름을 받습니다.
+         * @details 텍스트 읽기(`tryParse` · `tryParseText` · `tryParseFlags`)가 모두 이 함수를 써서 바이너리(`tryGetValueByNameHash`)와 같은 옛 이름을 받습니다.
          */
-        [[nodiscard]] bool findValueByText( string_view text, int64& outValue ) const
+        [[nodiscard]] bool tryGetValueByText( string_view text, int64& outValue ) const
         {
             if ( tryGetValueInMapByText( _nameToValue, text, outValue ) )
                 return true;
@@ -440,7 +440,7 @@ namespace sw
             for ( const string_view token : StringUtil::split( text, "|", StringUtil::kSplitTrimDropEmpty ) )
             {
                 int64      tokenValue{ 0 };
-                const bool bKnown = findValueByText( token, tokenValue );
+                const bool bKnown = tryGetValueByText( token, tokenValue );
                 if ( bKnown )
                     result |= tokenValue;
                 // `None` 은 0 열거자가 없는 플래그에 `getFlagsStringByValue` 가 0 을 적는 이름이다 . 읽을 때도 0 이어야 왕복이 맞는다.

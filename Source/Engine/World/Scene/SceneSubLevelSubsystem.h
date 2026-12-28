@@ -87,7 +87,7 @@ namespace sw
         using State     = SubLevelSnapshot;
 
         /**
-         * @brief 씬 @p scenePath 를 이름 @p name 의 하위 레벨로 @p scene 에 더합니다. 워커가 문서를 읽고, 다 읽은 갱신부터 짓습니다(`findSubLevelState` 로 본다).
+         * @brief 씬 @p scenePath 를 이름 @p name 의 하위 레벨로 @p scene 에 더합니다. 워커가 문서를 읽고, 다 읽은 갱신부터 짓습니다(`tryGetSubLevelState` 로 본다).
          * @details 읽지 못했거나 데이터 레이어를 쓰는 씬이면 읽기가 끝난 갱신에 오류를 남기고 `Failed` 다.
          * @param start 다 읽은 뒤 바로 지을지, `releaseBuild` 를 기다릴지입니다.
          * @return 이름이 비었거나 이미 있거나(빼는 중인 것은 세지 않는다), 자리 · 회전이 유한하지 않거나, @p scene 이 이 서비스의 매니저가 아니면 오류를 남기고 false 입니다.
@@ -126,7 +126,7 @@ namespace sw
         /** @brief 다 지어 드러난 하위 레벨 수입니다. */
         uint32 getLoadedSubLevelCount() const;
         /** @brief 이름 @p name 의 하위 레벨 단계입니다. 없으면 false 입니다. */
-        [[nodiscard]] bool findSubLevelState( string_view name, SubLevelState& outState ) const;
+        [[nodiscard]] bool tryGetSubLevelState( string_view name, SubLevelState& outState ) const;
 #if defined( SW_DO_CHECKS )
         /** @brief 이름 @p name 의 하위 레벨을 읽기 시작해 다 지을 때까지 걸린 시간입니다(디버그 통계). 아직 다 짓지 않았거나 읽지 않고 되살린 것은 비어 있습니다. */
         [[nodiscard]] optional<Duration> findSubLevelLoadDuration( string_view name ) const;

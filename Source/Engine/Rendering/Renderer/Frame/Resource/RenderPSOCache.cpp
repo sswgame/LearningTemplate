@@ -345,7 +345,7 @@ namespace sw
         return ppLayout != nullptr ? *ppLayout : nullptr;
     }
 
-    bool RenderPSOCache::findDesc( RHIPipelineStateHandle pso, RHIPipelineStateDesc& outDesc ) const
+    bool RenderPSOCache::tryGetDesc( RHIPipelineStateHandle pso, RHIPipelineStateDesc& outDesc ) const
     {
         ScopedSharedLock<shared_mutex> lock{ _impl->_layoutMutex };
         const RHIPipelineStateDesc*    pDesc = Impl::findEntry( _impl->_psoDescMap, pso );
@@ -417,7 +417,7 @@ namespace sw
         return _impl->restorePrevious( _impl->_outputPSOMap, _impl->_previousOutputPSOMap, Impl::makeOutputPSOKey( passType, targetFormat ), pNewLayout );
     }
 
-    bool RenderPSOCache::findOutputPSO( const hashed_string& passType, RHIFormat targetFormat, RHIPipelineStateHandle& outPipelineState ) const
+    bool RenderPSOCache::tryGetOutputPSO( const hashed_string& passType, RHIFormat targetFormat, RHIPipelineStateHandle& outPipelineState ) const
     {
         return Impl::tryGetHandle( _impl->_outputPSOMap, Impl::makeOutputPSOKey( passType, targetFormat ), outPipelineState );
     }
@@ -432,7 +432,7 @@ namespace sw
         return _impl->restorePrevious( _impl->_globalPSOMap, _impl->_previousGlobalPSOMap, descHash, pNewLayout );
     }
 
-    bool RenderPSOCache::findGlobalPSO( uint64 descHash, RHIPipelineStateHandle& outPipelineState ) const
+    bool RenderPSOCache::tryGetGlobalPSO( uint64 descHash, RHIPipelineStateHandle& outPipelineState ) const
     {
         return Impl::tryGetHandle( _impl->_globalPSOMap, descHash, outPipelineState );
     }
@@ -447,7 +447,7 @@ namespace sw
         return _impl->restorePrevious( _impl->_pipelinePassPSOMap, _impl->_previousPipelinePassPSOMap, passName, pNewLayout );
     }
 
-    bool RenderPSOCache::findPipelinePassPSO( const hashed_string& passName, RHIPipelineStateHandle& outPipelineState ) const
+    bool RenderPSOCache::tryGetPipelinePassPSO( const hashed_string& passName, RHIPipelineStateHandle& outPipelineState ) const
     {
         return Impl::tryGetHandle( _impl->_pipelinePassPSOMap, passName, outPipelineState );
     }
@@ -473,7 +473,7 @@ namespace sw
         _impl->_onKeptPrevious.broadcast( desc, label );
     }
 
-    bool RenderPSOCache::findPipelineComputePSO( const hashed_string& passName, ComputePipeline& outPipeline ) const
+    bool RenderPSOCache::tryGetPipelineComputePSO( const hashed_string& passName, ComputePipeline& outPipeline ) const
     {
         const PassPSOEntry* pEntry = Impl::findEntry( _impl->_pipelineComputePSOMap, passName );
         if ( pEntry == nullptr )

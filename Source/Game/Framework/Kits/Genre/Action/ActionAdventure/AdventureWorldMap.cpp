@@ -83,7 +83,7 @@ namespace sw
         // 탑 · 사당은 지도 데이터가 정한다 — 저장한 상태는 표지 id 로 짝짓는다(감사 A-6: 표지를 더하거나 순서를 바꾼 데이터 뒤에도 깨운 탑 · 마친 사당이 남는다).
         // 데이터에서 빠진 표지의 상태는 버리고, 새 표지는 깨우지 않은 채다. 표지마다 이름(4) + 깨움(1) + 마침(1)
         uint32 landmarkCount = static_cast<uint32>( _activatedList.size() );
-        io.count( kLandmarkStateMinBytes, landmarkCount );
+        io.serializeCount( kLandmarkStateMinBytes, landmarkCount );
         if ( io.isOk() == false )
             return;
         vector<uint8> activatedList( _activatedList.size(), SW_FALSE );

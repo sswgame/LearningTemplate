@@ -92,7 +92,7 @@ namespace sw
         pEntry->_bUnconfirmed    = SW_TRUE;
     }
 
-    bool NetPrioritizer::findUnconfirmedSendTick( uint32 netObjectID, uint32& outSentTick ) const
+    bool NetPrioritizer::tryGetUnconfirmedSendTick( uint32 netObjectID, uint32& outSentTick ) const
     {
         const Entry* pEntry = findEntry( netObjectID );
         if ( pEntry == nullptr || pEntry->_bUnconfirmed == SW_FALSE )

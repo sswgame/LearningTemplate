@@ -30,7 +30,7 @@ SW_TEST_CASE( MemoryExportSubsystemTest, ShutdownWaitsForPendingWrites )
     SW_EXPECT_EQUAL( uint32( 0 ), exporter.getPendingWriteCount() );
 
     FileStat summaryStat{};
-    SW_REQUIRE_TRUE( FileUtil::getFileStat( folder.join( MemorySnapshotExport::kSummaryFileName ), summaryStat ) );
+    SW_REQUIRE_TRUE( FileUtil::tryGetFileStat( folder.join( MemorySnapshotExport::kSummaryFileName ), summaryStat ) );
     SW_EXPECT_TRUE( summaryStat._sizeBytes > 0 );
 }
 
@@ -45,7 +45,7 @@ SW_TEST_CASE( MemoryExportSubsystemTest, PendingCountDropsToZeroWhenTheWriteEnds
     { return exporter.getPendingWriteCount() == 0; } );
     FileStat   summaryStat{};
     SW_EXPECT_TRUE( bWritten );
-    SW_EXPECT_TRUE( FileUtil::getFileStat( folder.join( MemorySnapshotExport::kSummaryFileName ), summaryStat ) );
+    SW_EXPECT_TRUE( FileUtil::tryGetFileStat( folder.join( MemorySnapshotExport::kSummaryFileName ), summaryStat ) );
     exporter.shutdownSubsystem();
 }
 

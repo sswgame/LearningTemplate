@@ -158,17 +158,17 @@ namespace sw
     float32 ZoneVolumeComponent::getHorizontalReach() const
     {
         // 월드 경계 상자의 수평 반 크기 중 큰 쪽이다 — 회전 · 배율이 든다. 오너가 없으면 로컬 반 크기다.
-        const AABB worldBox = computeWorldBounds( getWorldMatrix() );
+        const AABB worldBox = tryComputeWorldBounds( getWorldMatrix() );
         return MathUtil::max( worldBox._max._x - worldBox._min._x, worldBox._max._z - worldBox._min._z ) * 0.5f;
     }
 
     bool ZoneVolumeComponent::tryComputeStreamingBounds( AABB& outBox ) const
     {
-        outBox = computeWorldBounds( getWorldMatrix() );
+        outBox = tryComputeWorldBounds( getWorldMatrix() );
         return true;
     }
 
-    AABB ZoneVolumeComponent::computeWorldBounds( const float4x4& world ) const
+    AABB ZoneVolumeComponent::tryComputeWorldBounds( const float4x4& world ) const
     {
         const float3 half = computeLocalHalfExtents();
         return AABB{ -half, half }.transformedBy( world );
@@ -309,7 +309,7 @@ namespace sw
         // 후보는 회전 · 배율을 든 월드 경계 상자의 수평 사각형으로 받는다.
         const float4x4 world        = getWorldMatrix();
         const float4x4 worldInverse = world.inverse(); // 후보마다 풀지 않고 프레임에 한 번
-        const AABB     worldBox     = computeWorldBounds( world );
+        const AABB     worldBox     = tryComputeWorldBounds( world );
         const float32  halfZ        = kZoneVolumeShapeRows[_shape]._pComputeHalfExtents( _halfExtents, 0.0f )._z;
         // 셀은 퍼짐을 뺀 반 크기의 두 배다 — 퍼지는 볼륨이 셀을 프레임마다 키워 색인을 다시 짓지 않게(셀은 성능만 바꾼다).
         const float32 cellSize = MathUtil::max( MathUtil::max( _halfExtents._x, halfZ ), ZoneVolumeComponentInternal::kMinCellHalfSize ) * 2.0f;
@@ -339,7 +339,7 @@ namespace sw
     {
         // shortcut: 힘장은 월드 축 정렬이다 — 돌린 상자는 감싸는 상자가 되고 당김 중심 오프셋은 빠진다, 돌린 상자 · 비낀 중심의 영역을 이펙트가 타면 힘장에 축을 싣는다
         shadermath::VFXForceField volume{};
-        const AABB                worldBox = computeWorldBounds( world );
+        const AABB                worldBox = tryComputeWorldBounds( world );
         volume._center                     = ( worldBox._min + worldBox._max ) * 0.5f;
         volume._halfExtents                = ( worldBox._max - worldBox._min ) * 0.5f;
         volume._shape                      = kZoneVolumeShapeRows[_shape]._fieldShape;

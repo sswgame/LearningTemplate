@@ -480,7 +480,7 @@ namespace sw::editor
         const AbsolutePath     absPath = AssetPaths::joinContentPath( contentRoot, displayPath );
         EditorAssetIndexChange change{};
         change._displayPath = string( displayPath );
-        if ( FileUtil::getFileStat( absPath, change._fileStat ) == false )
+        if ( FileUtil::tryGetFileStat( absPath, change._fileStat ) == false )
         {
             change._bGone = SW_TRUE;
             outChanges.push_back( std::move( change ) );

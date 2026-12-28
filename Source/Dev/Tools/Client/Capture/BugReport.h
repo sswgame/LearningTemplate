@@ -87,7 +87,7 @@ namespace sw
          * @brief @p folder 아래 파일 전부(하위 폴더 포함)를 상대 경로 순으로 정렬해 "상대 경로 + 바이트" 를 칸마다 길이와 함께 `Hasher` 로 접습니다(16 자리 글은 `HexUtil::encodeUint64`).
          * @details 순서를 정렬로 고정해 파일 시스템의 열거 순서가 해시를 바꾸지 않는다. 한 파일이라도 못 읽으면 false(부분 해시를 같은 설정으로 믿지 않는다).
          */
-        [[nodiscard]] static bool computeFolderHash( const AbsolutePath& folder, uint64& outHash );
+        [[nodiscard]] static bool tryComputeFolderHash( const AbsolutePath& folder, uint64& outHash );
 
         /**
          * @brief 지금 엔진 상태에서 bugreport 입력을 모읍니다. 전역 엔진 서비스를 읽는 곳은 이 함수 하나입니다.

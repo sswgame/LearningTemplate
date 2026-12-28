@@ -432,14 +432,14 @@ namespace sw
          * @brief 바인딩 @p bindIndex 와 같은 레이어 · 같은 발화 규칙 · 같은 입력(키 · 수정 키 · 단추)을 다른 액션이 쓰면 그 이름을 @p outOtherAction 에 담고 true 입니다.
          * @details 한 번 눌러 둘이 발화하는 겹침이다. 맵 더하기(`appendFromAsset`)와 재배치 창이 같은 검사를 쓴다.
          */
-        [[nodiscard]] bool findSameLayerInputConflict( const hashed_string& action, uint32 bindIndex, hashed_string& outOtherAction ) const;
+        [[nodiscard]] bool tryGetSameLayerInputConflict( const hashed_string& action, uint32 bindIndex, hashed_string& outOtherAction ) const;
         /**
          * @brief 바인딩 @p bindIndex 가 리바인딩으로 바꾸는 슬롯(`BindingTypes::findRebindSlotIndex`)의 현재 키를 반환합니다.
          * @return 액션이나 바인딩이 없거나 키 하나로 바꿀 수 없는 종류면 false 입니다.
          */
-        [[nodiscard]] bool findRebindSlot( const hashed_string& action, uint32 bindIndex, InputKey& outSlot ) const;
+        [[nodiscard]] bool tryGetRebindSlot( const hashed_string& action, uint32 bindIndex, InputKey& outSlot ) const;
         /** @brief 위와 같지만 처음 등록한 기본 바인딩(`resetActionToDefault` 가 되돌리는 대상)의 키를 반환합니다. */
-        [[nodiscard]] bool findDefaultRebindSlot( const hashed_string& action, uint32 bindIndex, InputKey& outSlot ) const;
+        [[nodiscard]] bool tryGetDefaultRebindSlot( const hashed_string& action, uint32 bindIndex, InputKey& outSlot ) const;
         /** @brief 바인딩 @p bindIndex 가 속한 레이어 이름을 반환합니다. 없으면 빈 이름입니다. */
         hashed_string findBindingLayer( const hashed_string& action, uint32 bindIndex ) const;
         /** @brief @p layer 와 함께 발화할 수 있는 레이어(`canLayersFireTogether`)에서 다른 액션이 이미 그 슬롯을 점유하고 있는지 검사합니다. */

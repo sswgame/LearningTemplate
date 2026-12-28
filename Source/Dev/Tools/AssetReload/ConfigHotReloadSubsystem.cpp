@@ -85,7 +85,7 @@ namespace sw
     {
         // 시각을 내용보다 먼저 본다 — 그 사이의 쓰기는 시각이 달라 다시 읽힌다.
         SavedFileState state;
-        if ( FileUtil::getFileStat( filePath, state._fileStat ) == false )
+        if ( FileUtil::tryGetFileStat( filePath, state._fileStat ) == false )
             return nullopt;
         const expected<uint64> contentHash = ContentHash::computeFile( filePath );
         if ( contentHash.has_value() == false )

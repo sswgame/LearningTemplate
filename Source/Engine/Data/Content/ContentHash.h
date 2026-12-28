@@ -100,7 +100,7 @@ namespace sw
         void                shutdownSubsystem() override;
 
         /** @brief `ContentHash::computeFile` 의 본문입니다. */
-        [[nodiscard]] expected<uint64> computeFile( const DiskPath& absPath ) SW_EXCLUDES_LOCK( _mutex );
+        [[nodiscard]] expected<uint64> loadFileHash( const DiskPath& absPath ) SW_EXCLUDES_LOCK( _mutex );
         /** @brief 영속 캐시 파일(`AssetScanCache` 틀)에 싣는 해시 바이트의 판입니다. 해시 규칙을 바꾸면 올린다 — 다른 판의 파일은 빈 캐시로 읽는다. */
         static constexpr uint32 kCacheVersion = 0;
         /** @brief 로컬 영속 캐시 파일(`<프로젝트>/build/Cache/ContentHashCacheSubsystem.bin`)입니다. */

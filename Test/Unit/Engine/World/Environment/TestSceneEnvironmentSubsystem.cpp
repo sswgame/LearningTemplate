@@ -26,34 +26,34 @@ SW_TEST_CASE( SceneEnvironmentTest, SkySlotMatchesTheComponentLookup )
     GameObjectManager                manager;
     const SceneEnvironmentSubsystem& environment = manager.getSubsystem<SceneEnvironmentSubsystem>();
     SkyGradient                      gradient;
-    SW_EXPECT_FALSE( environment.findSky( gradient ) );
+    SW_EXPECT_FALSE( environment.tryGetSky( gradient ) );
 
     GameObject*   pObject = manager.createGameObject( hashed_string( "Sky" ) );
     SkyComponent* pSky    = pObject != nullptr ? pObject->addComponent<SkyComponent>() : nullptr;
     SW_REQUIRE_NOT_NULL( pSky );
     pSky->setIntensity( 3.0f );
 
-    SW_EXPECT_TRUE( environment.findSky( gradient ) );
+    SW_EXPECT_TRUE( environment.tryGetSky( gradient ) );
     SW_EXPECT_NEAR( 3.0f, gradient._intensity, 1.0e-6f );
 }
 
 /**
  * @brief [SceneEnvironmentTest] 렌더러가 읽는 안개가 안개 찾기와 같은 답을 낸다 — 안개가 없으면 false, 안개 컴포넌트가 있으면 그 값이다
- * @details 변이: `findFog` 가 컴포넌트를 찾지 않으면 둘째 단언이 진다.
+ * @details 변이: `tryGetFog` 가 컴포넌트를 찾지 않으면 둘째 단언이 진다.
  */
 SW_TEST_CASE( SceneEnvironmentTest, FogMatchesTheComponentLookup )
 {
     GameObjectManager                manager;
     const SceneEnvironmentSubsystem& environment = manager.getSubsystem<SceneEnvironmentSubsystem>();
     FogSettings                      settings;
-    SW_EXPECT_FALSE( environment.findFog( float3{}, settings ) );
+    SW_EXPECT_FALSE( environment.tryGetFog( float3{}, settings ) );
 
     GameObject*   pObject = manager.createGameObject( hashed_string( "Fog" ) );
     FogComponent* pFog    = pObject != nullptr ? pObject->addComponent<FogComponent>() : nullptr;
     SW_REQUIRE_NOT_NULL( pFog );
     pFog->setDensity( 0.25f );
 
-    SW_EXPECT_TRUE( environment.findFog( float3{}, settings ) );
+    SW_EXPECT_TRUE( environment.tryGetFog( float3{}, settings ) );
     SW_EXPECT_NEAR( 0.25f, settings._density, 1.0e-6f );
 }
 
@@ -132,16 +132,16 @@ SW_TEST_CASE( SceneEnvironmentTest, SurfaceDeformValueIsClearedWithTheScene )
     GameObjectManager          manager;
     SceneEnvironmentSubsystem& environment = manager.getSubsystem<SceneEnvironmentSubsystem>();
     SurfaceDeformBinding       binding;
-    SW_EXPECT_FALSE( environment.findSurfaceDeform( binding ) );
+    SW_EXPECT_FALSE( environment.tryGetSurfaceDeform( binding ) );
 
     SurfaceDeformBinding written;
     written._params = float4{ 1.0f, 2.0f, 0.5f, 3.0f };
     environment.setSurfaceDeform( written );
-    SW_EXPECT_TRUE( environment.findSurfaceDeform( binding ) );
+    SW_EXPECT_TRUE( environment.tryGetSurfaceDeform( binding ) );
     SW_EXPECT_NEAR( 3.0f, binding._params._w, 1.0e-6f );
 
     manager.clear( ObjectDestructionTestAccess::getKey() );
-    SW_EXPECT_FALSE( environment.findSurfaceDeform( binding ) );
+    SW_EXPECT_FALSE( environment.tryGetSurfaceDeform( binding ) );
     SW_EXPECT_NEAR( 0.0f, binding._params._w, 1.0e-6f );
 }
 

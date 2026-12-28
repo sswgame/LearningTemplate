@@ -108,7 +108,7 @@ namespace sw
         return FileUtil::writeFile( cachePath, bytes, FileWriteParams{ FileFailureLog::Quiet } );
     }
 
-    const vector<uint8>* AssetScanCache::find( const string& key, const FileStat& fileStat )
+    const vector<uint8>* AssetScanCache::find( const string& key, const FileStat& fileStat ) const
     {
         const auto found = _entryMap.find( key );
         if ( found == _entryMap.end() || found->second._fileStat != fileStat )

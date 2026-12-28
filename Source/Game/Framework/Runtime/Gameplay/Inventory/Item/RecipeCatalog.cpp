@@ -410,7 +410,7 @@ namespace sw
             }
         }
         uint32 jobCount = static_cast<uint32>( _jobs.size() );
-        io.count( RecipeCatalogInternal::kJobMinBytes, jobCount );
+        io.serializeCount( RecipeCatalogInternal::kJobMinBytes, jobCount );
         if ( io.isOk() == false )
             return;
         if ( io.isReading() )
@@ -426,7 +426,7 @@ namespace sw
                 return;
             // 꺼낸 재료는 남은 횟수만큼 있다(`update` 가 하나 끝날 때마다 앞의 것을 지운다). 횟수마다 조각 수, 조각마다 슬롯 하나
             uint32 unitCount = static_cast<uint32>( job._unitInputs.size() );
-            io.count( sizeof( uint32 ), unitCount );
+            io.serializeCount( sizeof( uint32 ), unitCount );
             if ( io.validate( unitCount == static_cast<uint32>( job._count ) ) == false )
                 return;
             if ( io.isReading() )
@@ -434,7 +434,7 @@ namespace sw
             for ( vector<InventorySlot>& pieces : job._unitInputs )
             {
                 uint32 pieceCount = static_cast<uint32>( pieces.size() );
-                io.count( Inventory::kSlotStateMinBytes, pieceCount );
+                io.serializeCount( Inventory::kSlotStateMinBytes, pieceCount );
                 if ( io.isOk() == false )
                     return;
                 if ( io.isReading() )

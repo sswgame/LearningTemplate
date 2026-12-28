@@ -93,7 +93,7 @@ SW_TEST_CASE( SkyTest, FindSkySkipsInactiveAndReportsAbsence )
 {
     GameObjectManager manager;
     SkyGradient       gradient;
-    SW_EXPECT_FALSE( SkyComponent::findSky( manager, gradient ) );
+    SW_EXPECT_FALSE( SkyComponent::tryGetSky( manager, gradient ) );
     SW_EXPECT_NEAR( 0.0f, gradient._intensity, 1.0e-6f );
 
     GameObject*   pInactiveObject = manager.createGameObject( hashed_string( "InactiveSky" ) );
@@ -107,7 +107,7 @@ SW_TEST_CASE( SkyTest, FindSkySkipsInactiveAndReportsAbsence )
     SW_REQUIRE_NOT_NULL( pSky );
     pSky->setIntensity( 3.0f );
 
-    SW_EXPECT_TRUE( SkyComponent::findSky( manager, gradient ) );
+    SW_EXPECT_TRUE( SkyComponent::tryGetSky( manager, gradient ) );
     SW_EXPECT_NEAR( 3.0f, gradient._intensity, 1.0e-6f );
 }
 
@@ -188,14 +188,14 @@ SW_TEST_CASE( SkyTest, FindSkyTakesTheSunFromTheDirectionalLight )
     SkyComponent*     pSky       = pSkyObject != nullptr ? pSkyObject->addComponent<SkyComponent>() : nullptr;
     SW_REQUIRE_NOT_NULL( pSky );
     SkyGradient gradient;
-    SW_REQUIRE_TRUE( SkyComponent::findSky( manager, gradient ) );
+    SW_REQUIRE_TRUE( SkyComponent::tryGetSky( manager, gradient ) );
     SW_EXPECT_NEAR( 0.0f, gradient._sunColor._x + gradient._sunColor._y + gradient._sunColor._z, 1.0e-7f ); // 방향광 없음
 
     GameObject*                pLightObject = manager.createGameObject( hashed_string( "Sun" ) );
     DirectionalLightComponent* pLight       = pLightObject != nullptr ? pLightObject->addComponent<DirectionalLightComponent>() : nullptr;
     SW_REQUIRE_NOT_NULL( pLight );
     pLight->setColor( SRGBColor{ 1.0f, 0.5f, 0.25f } );
-    SW_REQUIRE_TRUE( SkyComponent::findSky( manager, gradient ) );
+    SW_REQUIRE_TRUE( SkyComponent::tryGetSky( manager, gradient ) );
     const float3 travel = pLight->getLightDirection();
     SW_EXPECT_NEAR( -travel._x, gradient._toSunDirection._x, 1.0e-5f );
     SW_EXPECT_NEAR( -travel._y, gradient._toSunDirection._y, 1.0e-5f );
@@ -456,7 +456,7 @@ SW_TEST_CASE( SkyTest, FindSkyCarriesTheComponentAsSource )
     SkyComponent*     pSky    = pObject != nullptr ? pObject->addComponent<SkyComponent>() : nullptr;
     SW_REQUIRE_NOT_NULL( pSky );
     SkyGradient gradient;
-    SW_REQUIRE_TRUE( SkyComponent::findSky( manager, gradient ) );
+    SW_REQUIRE_TRUE( SkyComponent::tryGetSky( manager, gradient ) );
     SW_EXPECT_EQUAL( pSky->getComponentID(), gradient._sourceID );
     SW_EXPECT_TRUE( gradient._sourceID != 0 );
 }
@@ -472,11 +472,11 @@ SW_TEST_CASE( SkyTest, SecondActiveSkyIsAnError )
     SW_REQUIRE_NOT_NULL( pSecond );
     pSecond->setActive( false );
     SkyGradient gradient;
-    SW_REQUIRE_TRUE( SkyComponent::findSky( manager, gradient ) );
+    SW_REQUIRE_TRUE( SkyComponent::tryGetSky( manager, gradient ) );
     SW_EXPECT_EQUAL( pFirst->getComponentID(), gradient._sourceID );
 
     pSecond->setActive( true );
-    SW_EXPECT_FALSE( SkyComponent::findSky( manager, gradient ) );
+    SW_EXPECT_FALSE( SkyComponent::tryGetSky( manager, gradient ) );
     SW_EXPECT_NEAR( 0.0f, gradient._intensity, 1.0e-6f );
 }
 

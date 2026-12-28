@@ -637,7 +637,7 @@ namespace sw
 
         /**
          * @brief `_outputs` 의 컬러 첨부 포맷을 차례대로 모읍니다. 반환값은 컬러 RT 수입니다.
-         * @details PSO 의 RT 포맷(`FramePSOManager::makePassPSODesc`)과 패스의 셰이더 단계(`RenderPassTypeInfo::enumerateShaderStages` — 컬러가 없으면 픽셀 단계가 없다)가 같은 답을 본다.
+         * @details PSO 의 RT 포맷(`FramePSOManager::tryMakePassPSODesc`)과 패스의 셰이더 단계(`RenderPassTypeInfo::enumerateShaderStages` — 컬러가 없으면 픽셀 단계가 없다)가 같은 답을 본다.
          *          출력 선언이 아예 없으면 알 수 없으므로 @p fallbackCount 를 돌려준다(부르는 쪽이 종류 표로 정한 값). Swapchain 출력은 컬러 하나로 세고 포맷은 Unknown 이다
          *          (대상 포맷은 출력 패스가 정한다). 첨부에 없는 다른 이름은 파이프라인 로드가 이미 거절했으므로 세지 않는다 — 선언이 있으면 넘긴 수로 물러나지 않는다.
          * @param pOutFormat 컬러 포맷을 받을 배열입니다. nullptr 이면 개수만 셉니다.

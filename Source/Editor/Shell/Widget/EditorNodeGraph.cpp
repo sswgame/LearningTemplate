@@ -530,7 +530,7 @@ namespace sw::editor
         ed::DeleteNode( EditorNodeGraphID::toNodeID( nodeID ) );
     }
 
-    bool EditorNodeGraph::findDrawnNodePosition( const uint32 nodeID, float2& outPosition ) const
+    bool EditorNodeGraph::tryGetDrawnNodePosition( const uint32 nodeID, float2& outPosition ) const
     {
         if ( ContainerUtil::contains( _frameNodeSet, nodeID ) == false )
             return false;
@@ -539,7 +539,7 @@ namespace sw::editor
         return true;
     }
 
-    bool EditorNodeGraph::findSelectedNode( uint32& outNodeID ) const
+    bool EditorNodeGraph::tryGetSelectedNode( uint32& outNodeID ) const
     {
         ed::NodeId selectedArray[1];
         if ( ed::GetSelectedNodes( selectedArray, 1 ) <= 0 )

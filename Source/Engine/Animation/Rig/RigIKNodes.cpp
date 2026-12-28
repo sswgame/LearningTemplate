@@ -71,7 +71,7 @@ namespace sw
 
             [[nodiscard]] bool bind( const RigBindContext& context ) override
             {
-                if ( context.findBones( _params._bones, _bones, true ) == false )
+                if ( context.tryGetBones( _params._bones, _bones, true ) == false )
                     return false;
                 _colliders.clear();
                 _targetColliders.clear();
@@ -86,7 +86,7 @@ namespace sw
                         continue;
                     }
                     RigSpringCollider collider = static_cast<const RigSpringCollider&>( namedCollider );
-                    if ( context.findBone( namedCollider._boneName, collider._bone ) == false )
+                    if ( context.tryGetBone( namedCollider._boneName, collider._bone ) == false )
                         return false;
                     _colliders.push_back( collider );
                 }
@@ -290,14 +290,14 @@ namespace sw
 
             [[nodiscard]] bool bind( const RigBindContext& context ) override
             {
-                if ( context.findBone( _params._driver, _driver ) == false )
+                if ( context.tryGetBone( _params._driver, _driver ) == false )
                     return false;
                 _driverReference = context._pSkeleton->getBone( _driver )._referencePose._rotation;
                 for ( DriverPose& pose : _poses )
                 {
                     for ( CorrectiveBone& corrective : pose._bones )
                     {
-                        if ( context.findBone( corrective._name, corrective._bone ) == false )
+                        if ( context.tryGetBone( corrective._name, corrective._bone ) == false )
                             return false;
                     }
                 }
@@ -450,7 +450,7 @@ namespace sw
                 [[nodiscard]] bool bind( const RigBindContext& context )
                 {
                     vector<uint32> bones;
-                    if ( context.findBones( { _rootName, _midName, _endName }, bones, true ) == false )
+                    if ( context.tryGetBones( { _rootName, _midName, _endName }, bones, true ) == false )
                         return false;
                     _root = bones[0];
                     _mid  = bones[1];
@@ -509,7 +509,7 @@ namespace sw
                 for ( const NamedJointLimit& namedLimit : namedLimits )
                 {
                     uint32 bone = 0;
-                    if ( context.findBone( namedLimit._bone, bone ) == false )
+                    if ( context.tryGetBone( namedLimit._bone, bone ) == false )
                         return false;
                     const optional<size_t> chainFound = VectorUtil::findIndex( chainBones, bone );
                     if ( chainFound.has_value() == false )
@@ -618,7 +618,7 @@ namespace sw
                 return true;
             }
 
-            [[nodiscard]] bool bind( const RigBindContext& context ) override { return context.findBone( _params._bone, _bone ) && context.tryGetTarget( _params._target, _target ); }
+            [[nodiscard]] bool bind( const RigBindContext& context ) override { return context.tryGetBone( _params._bone, _bone ) && context.tryGetTarget( _params._target, _target ); }
 
             void evaluate( RigEvaluateContext& context ) override
             {
@@ -679,7 +679,7 @@ namespace sw
 
             [[nodiscard]] bool bind( const RigBindContext& context ) override
             {
-                if ( context.findBone( _params._bone, _bone ) == false )
+                if ( context.tryGetBone( _params._bone, _bone ) == false )
                     return false;
                 _parents.clear();
                 for ( const hashed_string& name : _params._parents )
@@ -773,7 +773,7 @@ namespace sw
                 return _params._min <= _params._max || failParse( issues, "'min' must not be above 'max'" );
             }
 
-            [[nodiscard]] bool bind( const RigBindContext& context ) override { return context.findBone( _params._bone, _bone ) && context.tryGetTarget( _params._target, _target ); }
+            [[nodiscard]] bool bind( const RigBindContext& context ) override { return context.tryGetBone( _params._bone, _bone ) && context.tryGetTarget( _params._target, _target ); }
 
             void evaluate( RigEvaluateContext& context ) override
             {
@@ -818,7 +818,7 @@ namespace sw
 
             [[nodiscard]] bool bind( const RigBindContext& context ) override
             {
-                if ( context.findBone( _params._bone, _bone ) == false )
+                if ( context.tryGetBone( _params._bone, _bone ) == false )
                     return false;
                 _reference = context._pSkeleton->getBone( _bone )._referencePose._rotation;
                 return true;
@@ -871,13 +871,13 @@ namespace sw
 
             [[nodiscard]] bool bind( const RigBindContext& context ) override
             {
-                if ( context.findBone( _params._source, _source ) == false )
+                if ( context.tryGetBone( _params._source, _source ) == false )
                     return false;
                 _sourceReference = context._pSkeleton->getBone( _source )._referencePose._rotation;
                 _ancestorWeight  = 0.0f;
                 for ( TwistBone& entry : _twists )
                 {
-                    if ( context.findBone( entry._name, entry._bone ) == false )
+                    if ( context.tryGetBone( entry._name, entry._bone ) == false )
                         return false;
                     entry._bAncestor = context._pSkeleton->hasAncestor( _source, entry._bone ) ? SW_TRUE : SW_FALSE;
                     if ( entry._bAncestor == SW_TRUE )
@@ -948,7 +948,7 @@ namespace sw
                 return bNegativeScale == false || failParse( issues, "'scale' must not be negative" );
             }
 
-            [[nodiscard]] bool bind( const RigBindContext& context ) override { return context.findBone( _params._bone, _bone ); }
+            [[nodiscard]] bool bind( const RigBindContext& context ) override { return context.tryGetBone( _params._bone, _bone ); }
 
             void evaluate( RigEvaluateContext& context ) override
             {
@@ -1069,7 +1069,7 @@ namespace sw
 
             [[nodiscard]] bool bind( const RigBindContext& context ) override
             {
-                return context.findBones( _params._bones, _bones, true ) && context.tryGetTarget( _params._target, _target ) &&
+                return context.tryGetBones( _params._bones, _bones, true ) && context.tryGetTarget( _params._target, _target ) &&
                        RigIKNodesInternal::bindLimits( context, _namedLimits, _bones, _limits );
             }
 
@@ -1135,7 +1135,7 @@ namespace sw
 
             [[nodiscard]] bool bind( const RigBindContext& context ) override
             {
-                if ( context.findBone( _params._bone, _bone ) == false || context.tryGetTarget( _params._target, _target ) == false )
+                if ( context.tryGetBone( _params._bone, _bone ) == false || context.tryGetTarget( _params._target, _target ) == false )
                     return false;
                 _offset = _params._offset;
                 _upAxis = _params._upAxis.normalized(); // 0 벡터는 0 으로 남는다(위 축 없음)
@@ -1150,7 +1150,7 @@ namespace sw
                 }
                 for ( ChainEntry& entry : _chains )
                 {
-                    if ( context.findBone( entry._name, entry._bone ) == false )
+                    if ( context.tryGetBone( entry._name, entry._bone ) == false )
                         return false;
                 }
                 return true;
@@ -1269,7 +1269,7 @@ namespace sw
 
             [[nodiscard]] bool bind( const RigBindContext& context ) override
             {
-                if ( context.findBone( _params._pelvis, _pelvis ) == false )
+                if ( context.tryGetBone( _params._pelvis, _pelvis ) == false )
                     return false;
                 const vector<float4x4>& references = context._pSkeleton->getReferenceModel();
                 for ( Foot& foot : _feet )
@@ -1527,7 +1527,7 @@ namespace sw
 
             [[nodiscard]] bool bind( const RigBindContext& context ) override
             {
-                if ( context.findBone( _params._pelvis, _pelvis ) == false )
+                if ( context.tryGetBone( _params._pelvis, _pelvis ) == false )
                     return false;
                 for ( Foot& foot : _feet )
                 {
@@ -1665,11 +1665,11 @@ namespace sw
 
             [[nodiscard]] bool bind( const RigBindContext& context ) override
             {
-                if ( context.findBone( _params._pelvis, _pelvis ) == false )
+                if ( context.tryGetBone( _params._pelvis, _pelvis ) == false )
                     return false;
                 for ( Chain& chain : _chains )
                 {
-                    if ( context.findBones( chain._boneNames, chain._bones, true ) == false || context.tryGetTarget( chain._targetName, chain._target ) == false )
+                    if ( context.tryGetBones( chain._boneNames, chain._bones, true ) == false || context.tryGetTarget( chain._targetName, chain._target ) == false )
                         return false;
                     // 골반을 옮겨 사슬 루트가 따라와야 한다 — 루트가 골반의 자손이 아니면 골반 풀이가 그 사슬에 닿지 않는다.
                     if ( context._pSkeleton->hasAncestor( chain._bones[0], _pelvis ) == false )

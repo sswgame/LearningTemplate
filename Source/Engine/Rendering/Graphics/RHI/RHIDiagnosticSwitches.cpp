@@ -29,9 +29,9 @@ namespace sw
                 return unexpected( Error{ ErrorType::InvalidArgument, "the EngineConfig _rhi diagnostic switch is not set (Off, On, DebugBuildOnly or NonShippingOnly)",
                                           argumentSpelling } );
         }
-        // 인자를 적지 않았으면 getArgument 가 false 를 돌려준다(ArgumentList 의 기본값을 쓰지 않는 줄) — 그때만 설정값이다.
+        // 인자를 적지 않았으면 tryGetArgument 가 false 를 돌려준다(ArgumentList 의 기본값을 쓰지 않는 줄) — 그때만 설정값이다.
         bool bCommandLineValue = false;
-        if ( pCommandLine != nullptr && pCommandLine->getArgument( argumentSpelling, bCommandLineValue ) )
+        if ( pCommandLine != nullptr && pCommandLine->tryGetArgument( argumentSpelling, bCommandLineValue ) )
             return bCommandLineValue;
         return bConfigValue;
     }

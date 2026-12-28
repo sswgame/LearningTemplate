@@ -206,7 +206,7 @@ namespace sw
         const bool bLiveBody = outBody.isValid() && scene.isBodyValid( outBody );
         if ( getBodyType() != PhysicsBodyType::Dynamic || bLiveBody == false )
             return false;
-        return scene.getBodyTransform( outBody, outPosition, outRotation );
+        return scene.tryGetBodyTransform( outBody, outPosition, outRotation );
     }
 
     void RigidBodyComponent::onPrePhysicsStep( const FixedStepContext& context )

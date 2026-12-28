@@ -483,7 +483,7 @@ namespace sw
         return names;
     }
 
-    bool AnimationPoseNodeRegistrySubsystem::makeDefaultDef( const hashed_string& typeName, AnimationGraphPoseNodeDef& outDef ) const
+    bool AnimationPoseNodeRegistrySubsystem::tryMakeDefaultDef( const hashed_string& typeName, AnimationGraphPoseNodeDef& outDef ) const
     {
         const AnimationPoseNodeType* pType = findType( typeName );
         if ( pType == nullptr )

@@ -99,7 +99,7 @@ namespace sw
             parentOnly._translation = float3::Zero;
             parentOnly._rotation    = quaternion::Identity;
             parentOnly._scale       = float3( 1.0f );
-            (void)addedUnit._sockets.computeSocketTransform( parentOnly, bindBones, slot._bindParentModel );
+            (void)addedUnit._sockets.tryComputeSocketTransform( parentOnly, bindBones, slot._bindParentModel );
 
             const bool bWantsSurface = def._anchor == SocketAnchor::Surface && pBindGeometry != nullptr && pBindGeometry->getTriangleCount() > 0;
             if ( bWantsSurface == false )
@@ -111,7 +111,7 @@ namespace sw
                 bSurfaceBuilt = true;
             }
             float4x4 bindTransform;
-            if ( addedUnit._sockets.computeSocketTransform( def, bindBones, bindTransform ) == false )
+            if ( addedUnit._sockets.tryComputeSocketTransform( def, bindBones, bindTransform ) == false )
                 continue;
             const float3           bindPoint = bindTransform.getTranslation();
             vector<SurfaceBinding> bindings;
@@ -214,7 +214,7 @@ namespace sw
         return socketID.getValue() < _slots.size() ? &_slots[socketID.getValue()]._def : nullptr;
     }
 
-    bool ResolvedSocketTable::computeUnitTransform( SocketID socketID, const CharacterBoneArray& unitBones, float4x4& outUnitTransform ) const
+    bool ResolvedSocketTable::tryComputeUnitTransform( SocketID socketID, const CharacterBoneArray& unitBones, float4x4& outUnitTransform ) const
     {
         const SocketID target = resolveTarget( socketID );
         if ( target == kInvalidSocketID )
@@ -223,10 +223,10 @@ namespace sw
         const Unit* pUnit = findUnit( slot._unit );
         if ( pUnit == nullptr )
             return false;
-        return pUnit->_sockets.computeSocketTransform( makeCorrectedDef( slot ), unitBones, outUnitTransform );
+        return pUnit->_sockets.tryComputeSocketTransform( makeCorrectedDef( slot ), unitBones, outUnitTransform );
     }
 
-    bool ResolvedSocketTable::computeLocalTransform( SocketID socketID, float4x4& outLocalTransform ) const
+    bool ResolvedSocketTable::tryComputeLocalTransform( SocketID socketID, float4x4& outLocalTransform ) const
     {
         const SocketID target = resolveTarget( socketID );
         if ( target == kInvalidSocketID )
@@ -243,12 +243,12 @@ namespace sw
         return corrected;
     }
 
-    bool ResolvedSocketTable::getSocketTransform( const hashed_string& fullName, const SocketPoseView& pose, float4x4& outWorldTransform ) const
+    bool ResolvedSocketTable::tryGetSocketTransform( const hashed_string& fullName, const SocketPoseView& pose, float4x4& outWorldTransform ) const
     {
-        return getSocketTransform( findSocket( fullName ), pose, outWorldTransform );
+        return tryGetSocketTransform( findSocket( fullName ), pose, outWorldTransform );
     }
 
-    bool ResolvedSocketTable::getSocketTransform( SocketID socketID, const SocketPoseView& pose, float4x4& outWorldTransform ) const
+    bool ResolvedSocketTable::tryGetSocketTransform( SocketID socketID, const SocketPoseView& pose, float4x4& outWorldTransform ) const
     {
         const SocketID target = resolveTarget( socketID );
         if ( target == kInvalidSocketID )
@@ -257,7 +257,7 @@ namespace sw
         if ( unitIndex >= pose._unitBones.size() || pose._unitBones[unitIndex] == nullptr )
             return false;
         float4x4 unitTransform;
-        if ( computeUnitTransform( target, *pose._unitBones[unitIndex], unitTransform ) == false )
+        if ( tryComputeUnitTransform( target, *pose._unitBones[unitIndex], unitTransform ) == false )
             return false;
         outWorldTransform = unitIndex < pose._unitWorlds.size() ? unitTransform * pose._unitWorlds[unitIndex] : unitTransform;
         return true;

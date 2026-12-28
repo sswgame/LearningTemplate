@@ -200,7 +200,7 @@ namespace sw::editor
     void TexturePreviewViewModel::rebuildImage()
     {
         RenderTargetPreviewImage preview{};
-        if ( RenderTargetViewParams::makePreviewImage( _decodedMip._byte, _decodedMip._layout, _decodedMip._format, false, _viewParams, preview ) == false )
+        if ( RenderTargetViewParams::tryMakePreviewImage( _decodedMip._byte, _decodedMip._layout, _decodedMip._format, false, _viewParams, preview ) == false )
         {
             _imageWidth = 0;
             _image.release();

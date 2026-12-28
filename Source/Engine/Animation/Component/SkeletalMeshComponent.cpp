@@ -121,7 +121,7 @@ namespace sw
 
     bool SkeletalMeshLODClient::tryGetAnimationLODBounds( float3& outCenter, float32& outRadius ) const
     {
-        return _owner.getWorldBounds( outCenter, outRadius );
+        return _owner.tryGetWorldBounds( outCenter, outRadius );
     }
 
     bool SkeletalMeshLODClient::isRendered() const
@@ -629,7 +629,7 @@ namespace sw
         }
     }
 
-    bool SkeletalMeshComponent::findBoneModelTransform( const hashed_string& boneName, float4x4& outTransform ) const
+    bool SkeletalMeshComponent::tryGetBoneModelTransform( const hashed_string& boneName, float4x4& outTransform ) const
     {
         const optional<uint32>  boneIndex   = _skeleton->findBoneIndex( boneName );
         const vector<float4x4>& modelSpaces = getModelSpaceTransforms();
@@ -639,11 +639,11 @@ namespace sw
         return true;
     }
 
-    bool SkeletalMeshComponent::findSkeletonSocketTransform( const hashed_string& socketName, float4x4& outTransform ) const
+    bool SkeletalMeshComponent::tryGetSkeletonSocketTransform( const hashed_string& socketName, float4x4& outTransform ) const
     {
         const SkeletonSocket* pSocket = _skeleton->findSocket( socketName );
         float4x4              bone;
-        if ( pSocket == nullptr || findBoneModelTransform( pSocket->_parentBone, bone ) == false )
+        if ( pSocket == nullptr || tryGetBoneModelTransform( pSocket->_parentBone, bone ) == false )
             return false;
         outTransform = pSocket->_localTransform.toMatrix() * bone;
         return true;
@@ -903,7 +903,7 @@ namespace sw
             if ( bUseVertexAnimation )
             {
                 shared_ptr<Mesh> vertexMesh =
-                    crowd.findVertexAnimationMesh( _skinSourceMesh, _skeleton.snapshot(), clip, request._bAnchorRootMotion == SW_TRUE, _skinningMethod, getMeshID() );
+                    crowd.getOrCreateVertexAnimationMesh( _skinSourceMesh, _skeleton.snapshot(), clip, request._bAnchorRootMotion == SW_TRUE, _skinningMethod, getMeshID() );
                 if ( vertexMesh != nullptr )
                 {
                     const bool bEntering = _crowdMode != AnimationCrowdMode::VertexAnimation || _pVertexAnimationClip != clip.get();

@@ -111,7 +111,7 @@ namespace sw
 
             /**
              * @brief 층 묶음 @p pack 의 바이트를 풉니다. 형식이 틀리거나 층 · 링크가 Detour 에 넘길 꼴이 아니면(`isWellFormedLayer`, 좌표가 아닌 링크 끝점) false 입니다.
-             * @details 층은 묶음에 적힌 차례가 곧 층 번호다(`makeLayerPack`).
+             * @details 층은 묶음에 적힌 차례가 곧 층 번호다(`tryMakeLayerPack`).
              */
             [[nodiscard]] static bool parsePack( const NavTileData& pack, ParsedPack& outPack )
             {
@@ -298,8 +298,8 @@ namespace sw
         _pParts->_bUpToDate           = true;
     }
 
-    bool RecastTileCache::makeLayerPack( rcContext& context, rcCompactHeightfield& compact, const rcConfig& config, int32 tileX, int32 tileZ,
-                                         const vector<NavOffMeshLink>& links, vector<uint8>& outBytes )
+    bool RecastTileCache::tryMakeLayerPack( rcContext& context, rcCompactHeightfield& compact, const rcConfig& config, int32 tileX, int32 tileZ,
+                                            const vector<NavOffMeshLink>& links, vector<uint8>& outBytes )
     {
         using Internal = RecastTileCacheInternal;
         outBytes.clear();

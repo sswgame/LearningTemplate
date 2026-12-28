@@ -59,7 +59,7 @@ namespace
         static string readText( JSONDocument& document, const utf8* pPath )
         {
             string text;
-            (void)document.getRoot().findPathText( pPath, text );
+            (void)document.getRoot().tryGetPathText( pPath, text );
             return text;
         }
     };

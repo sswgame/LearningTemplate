@@ -24,7 +24,7 @@ namespace sw
         uint64 _registrationOrder{ 0 }; ///< 기록한 순서(스폰 순서). 부모 부품이 자식 부품보다 작다
         string _prefabPath;             ///< 이 부품의 원본 프리팹 경로
         /**
-         * @brief 바깥 인스턴스(`_ownerObjectID`)에서 이 부품을 스폰한 노드의 키입니다(`PrefabInstanceNode::makePartKey`). 이어 붙이면 부품 경로가 됩니다(`makePartPath`).
+         * @brief 바깥 인스턴스(`_ownerObjectID`)에서 이 부품을 스폰한 노드의 키입니다(`PrefabInstanceNode::makePartKey`). 이어 붙이면 부품 경로가 됩니다(`tryMakePartPath`).
          * @details 비어 있으면 노드에서 스폰하지 않은 부품이다(에디터가 프리팹을 만들며 들인 자식). 그런 부품은 다음 로드에서 노드 키를 얻는다.
          */
         string _partKey;
@@ -96,7 +96,7 @@ namespace sw
          * @brief @p rootObjectID 인스턴스에서 부품 @p objectID 까지의 부품 경로(`PrefabPartOverride::_partPath`)를 만듭니다 — 바깥 인스턴스를 따라 올라가며 키를 잇습니다.
          * @return 부품이 아니거나, 키가 빈 부품을 지나거나, @p rootObjectID 에 닿지 않으면 false 입니다.
          */
-        [[nodiscard]] bool makePartPath( uint64 objectID, uint64 rootObjectID, string& outPath ) const;
+        [[nodiscard]] bool tryMakePartPath( uint64 objectID, uint64 rootObjectID, string& outPath ) const;
         /** @brief 기록된 부품 수입니다. */
         size_t getNestedPartCount() const { return _nestedPartMap.size(); }
 

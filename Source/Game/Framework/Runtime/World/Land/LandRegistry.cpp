@@ -164,7 +164,7 @@ namespace sw
         // 땅 크기는 설정이 정한다 — 저장된 크기로 읽어 같은 좌표에 옮긴다(감사 A-6, `GridTopologyIO::serializeCells`).
         const GridTopology savedTopology = GridTopologyIO::serializeSize( io, _topology );
         uint32             ownerCount    = static_cast<uint32>( _ownerNames.size() );
-        io.count( sizeof( uint32 ), ownerCount );
+        io.serializeCount( sizeof( uint32 ), ownerCount );
         if ( io.isOk() == false )
             return;
         // 읽기가 지면 그 사이 등록한 주인 이름을 되돌린다 — 칸은 그대로인데 이름만 남으면 쓰이지 않는 이름이 상한(`kMaxOwnerCount`)을 먹는다

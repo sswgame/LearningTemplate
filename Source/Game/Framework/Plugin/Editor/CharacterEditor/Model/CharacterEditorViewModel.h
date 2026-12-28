@@ -257,7 +257,7 @@ namespace sw::editor
         bool                   hasFit() const { return _bHasFit; }
         const FitCheckSummary& getFit() const { return _fit; }
         /** @brief 팩 데이터의 셋에 든 클립 이름(이름순)입니다. 처음 부를 때 셋을 읽습니다. 읽지 못하면 빕니다. */
-        const vector<hashed_string>& getClipNames();
+        const vector<hashed_string>& getOrCreateClipNames();
 
         // ------------------------------------------------------------------------------
         // 고른 것 · 상태 줄 · 모델

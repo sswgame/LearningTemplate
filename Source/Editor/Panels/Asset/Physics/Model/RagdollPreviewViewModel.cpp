@@ -160,7 +160,7 @@ namespace sw::editor
             RagdollPreviewViewModelInternal::fillRows( *pAsset, _bodyRows );
     }
 
-    bool RagdollPreviewViewModel::findSelectedBodyPose( Scene* pScene, float3& outPosition, quaternion& outRotation )
+    bool RagdollPreviewViewModel::tryGetSelectedBodyPose( Scene* pScene, float3& outPosition, quaternion& outRotation )
     {
         const PhysicsAssetBodyDef* pBody    = static_cast<const PhysicsAssetBodyDef*>( editSelectedBody() );
         const RagdollComponent*    pRagdoll = findRagdoll( pScene );
@@ -182,7 +182,7 @@ namespace sw::editor
         outHandles.clear();
         float3     position{};
         quaternion rotation{};
-        if ( isEditable() == false || findSelectedBodyPose( pScene, position, rotation ) == false )
+        if ( isEditable() == false || tryGetSelectedBodyPose( pScene, position, rotation ) == false )
             return;
         // 래그돌은 본의 배율을 버리고 세운다 — 틀의 배율은 1 이다(`PropertyShapeFrame` 기본값).
         PropertyShapeFrame frame{};
@@ -380,7 +380,7 @@ namespace sw::editor
         // 고른 바디의 편집 중인 셰이프 — 저장하기 전에도 고친 크기가 보인다(선 바디는 저장한 에셋이다).
         float3     editPosition{};
         quaternion editRotation{};
-        if ( isEditable() && findSelectedBodyPose( pScene, editPosition, editRotation ) )
+        if ( isEditable() && tryGetSelectedBodyPose( pScene, editPosition, editRotation ) )
         {
             for ( const PhysicsShapeDesc3D& shape : static_cast<const PhysicsAssetBodyDef*>( editSelectedBody() )->_shapes )
             {
@@ -400,7 +400,7 @@ namespace sw::editor
 
             float3     position{};
             quaternion rotation{};
-            if ( _bDrawJoints == SW_FALSE || pPhysicsScene->getBodyTransform( ragdoll._bodies[bodyIndex], position, rotation ) == false )
+            if ( _bDrawJoints == SW_FALSE || pPhysicsScene->tryGetBodyTransform( ragdoll._bodies[bodyIndex], position, rotation ) == false )
                 continue;
             const float4& color = _selectedBody.isSelected( static_cast<int32>( bodyIndex ) ) ? colors._selectedJoint : colors._joint;
             renderer.drawLine( position - float3{ kJointMarkRadius, 0.0f, 0.0f }, position + float3{ kJointMarkRadius, 0.0f, 0.0f }, color );
@@ -411,7 +411,7 @@ namespace sw::editor
                 continue;
             float3     parentPosition{};
             quaternion parentRotation{};
-            if ( pPhysicsScene->getBodyTransform( ragdoll._bodies[*parentBody], parentPosition, parentRotation ) )
+            if ( pPhysicsScene->tryGetBodyTransform( ragdoll._bodies[*parentBody], parentPosition, parentRotation ) )
                 renderer.drawLine( parentPosition, position, color );
         }
     }

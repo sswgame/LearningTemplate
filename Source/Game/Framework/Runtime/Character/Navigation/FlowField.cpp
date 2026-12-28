@@ -29,7 +29,7 @@ namespace sw
     {
     }
 
-    int32 FlowField::compute( const NavGrid& grid, const vector<int2>& goals )
+    int32 FlowField::build( const NavGrid& grid, const vector<int2>& goals )
     {
         _topology              = GridTopology( grid.getWidth(), grid.getHeight() );
         _pGrid                 = &grid;
@@ -103,14 +103,14 @@ namespace sw
         return reachedCount;
     }
 
-    int32 FlowField::computeToCell( const NavGrid& grid, const int2& goal )
+    int32 FlowField::buildToCell( const NavGrid& grid, const int2& goal )
     {
         int2 target = goal;
-        // 근처에 걸을 셀이 없으면 막힌 목표 그대로다 — compute 가 막힌 목표를 건너뛰어 빈 흐름장이 된다.
+        // 근처에 걸을 셀이 없으면 막힌 목표 그대로다 — `build` 가 막힌 목표를 건너뛰어 빈 흐름장이 된다.
         (void)grid.tryGetNearestWalkable( goal, FlowFieldInternal::kGoalSnapRadius, target );
         vector<int2> goals;
         goals.push_back( target );
-        return compute( grid, goals );
+        return build( grid, goals );
     }
 
     bool FlowField::isReachable( const int2& cell ) const
@@ -171,7 +171,7 @@ namespace sw
             pFree = &_slots.emplace_back();
         pFree->_goal      = goal;
         pFree->_userCount = 1;
-        (void)pFree->_field.computeToCell( grid, goal );
+        (void)pFree->_field.buildToCell( grid, goal );
         return &pFree->_field;
     }
 
@@ -192,7 +192,7 @@ namespace sw
         for ( Slot& slot : _slots )
         {
             if ( slot._userCount > 0 && slot._field.isStale( grid ) )
-                (void)slot._field.computeToCell( grid, slot._goal );
+                (void)slot._field.buildToCell( grid, slot._goal );
         }
     }
 } // namespace sw

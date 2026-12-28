@@ -93,10 +93,10 @@ namespace sw
         uint32 getPrimitiveIndex() const { return _primitiveIndex; }
 
         /**
-         * @brief 오브젝트의 렌더 경계 구입니다 — 활성 프리미티브마다의 경계 구(`getWorldBounds`, GPU 컬링이 쓰는 그 구)를 모두 덮는 구입니다. 프리미티브가 없으면 false 입니다.
+         * @brief 오브젝트의 렌더 경계 구입니다 — 활성 프리미티브마다의 경계 구(`tryGetWorldBounds`, GPU 컬링이 쓰는 그 구)를 모두 덮는 구입니다. 프리미티브가 없으면 false 입니다.
          * @details 언리얼 `AActor::GetComponentsBoundingBox`(렌더 컴포넌트만), 유니티 `Renderer.bounds` 를 오브젝트에 모은 자리다. 추가 뷰 보임 판정이 쓴다.
          */
-        [[nodiscard]] static bool computeObjectRenderBounds( const GameObject& object, float3& outCenter, float32& outRadius );
+        [[nodiscard]] static bool tryComputeObjectRenderBounds( const GameObject& object, float3& outCenter, float32& outRadius );
 
     private:
         /** @brief 등록되지 않은 상태로 만듭니다. `MeshComponent` 만 부릅니다. */

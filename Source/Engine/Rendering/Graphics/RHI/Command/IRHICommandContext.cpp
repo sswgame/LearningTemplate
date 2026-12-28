@@ -182,7 +182,7 @@ namespace sw
         bindSlot( RHIBindPoint::Graphics, RHIShaderSlotType::ShaderResource, 0, RHIShaderSlots::kBufferResourceCount, index, slot, "bindStructuredBuffer" );
     }
 
-    bool IRHICommandContext::isNativeBindless()
+    bool IRHICommandContext::isNativeBindless() const
     {
         if ( _bNativeBindlessKnown == SW_FALSE )
         {

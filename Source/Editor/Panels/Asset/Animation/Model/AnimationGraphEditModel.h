@@ -111,7 +111,7 @@ namespace sw::editor
         /** @brief 등록된 포즈 노드 종류 이름들입니다. 게임 · 플러그인이 더할 수 있어 메뉴를 열 때마다 다시 읽는다. */
         [[nodiscard]] static vector<hashed_string> getPoseNodeTypeNames();
         /** @brief 종류 @p typeName 의 기본 정의를 @p outDef 에 채웁니다. 모르는 종류면 표가 오류를 남기고 false 입니다. */
-        [[nodiscard]] static bool makeDefaultPoseNode( const hashed_string& typeName, AnimationGraphPoseNodeDef& outDef );
+        [[nodiscard]] static bool tryMakeDefaultPoseNode( const hashed_string& typeName, AnimationGraphPoseNodeDef& outDef );
         /** @brief 종류 @p typeName 의 계약입니다. 모르는 종류면 nullptr 입니다. */
         [[nodiscard]] static const AnimationPoseNodeType* findPoseNodeType( const hashed_string& typeName );
     };

@@ -43,7 +43,7 @@ namespace sw
      *          - `<Add after="#0244d8c8807cd288"><TagComponent _localID="…" .../></Add>` — 인스턴스가 더한 컴포넌트(전체 상태). `after` 는 인스턴스 목록에서 바로 앞에 있던
      *            물려받은 컴포넌트의 키이고, 얹을 때 그 뒤에 들어갑니다. 앞에 물려받은 것이 없으면 `after` 가 없고 맨 앞에, 그 키가 프리팹에서 사라졌으면 끝에 붙습니다.
      *          - `<Part path="#<노드 id>/#<노드 id>"><PrefabOverrides>…</PrefabOverrides></Part>` — 인스턴스 안 중첩 부품에 덮어쓴 것(`PrefabPartOverride`). 루트 상태를 만드는
-     *            `makeInstanceState` 는 읽지 않고, 부품을 스폰하는 `PrefabCache::spawnNestedInstances` 가 읽습니다. 씬 오브젝트와 프리팹의 중첩 노드가 같은 형식을 씁니다.
+     *            `tryMakeInstanceState` 는 읽지 않고, 부품을 스폰하는 `PrefabCache::spawnNestedInstances` 가 읽습니다. 씬 오브젝트와 프리팹의 중첩 노드가 같은 형식을 씁니다.
      *
      *          키는 프리팹 쪽 컴포넌트의 지역 id 키(`#<16진>` — `ComponentStableKey`)입니다. 옛 순번 키(`이름#n`)는 오류로 남기고 받지 않습니다. 프리팹 컴포넌트의
      *          이름을 바꾼 인스턴스는 그 컴포넌트를 지우고 새로 더한 것으로 적힙니다(언리얼도 상속한 컴포넌트의 이름은 바꾸지 못한다).
@@ -77,7 +77,7 @@ namespace sw
          *          합치기를 공통 구현(`DataInheritance`)으로 옮기지 않은 까닭: 컴포넌트 목록의 열쇠가 칸 값이 아니라 지역 id 키이고 원소 이름이 타입이며, 씬 인스턴스는 프리팹에서 사라진 대상을 오류가 아니라 경고로
          *          넘겨야 한다(프리팹을 고쳤다고 씬이 읽히지 않으면 안 된다). 프리팹 변형은 같은 형식을 쓰되 `validateOverrideTargets` 로 엄격하게 먼저 본다.
          */
-        [[nodiscard]] static bool makeInstanceState( string_view baseStateXML, string_view overrideXML, string_view instanceName, string& outStateXML );
+        [[nodiscard]] static bool tryMakeInstanceState( string_view baseStateXML, string_view overrideXML, string_view instanceName, string& outStateXML );
 
         /**
          * @brief @p overrideXML 의 `<Override>` · `<Remove>` · `<Add after>` 가 가리키는 컴포넌트가 @p baseStateXML 에 모두 있는지 봅니다. 프리팹 변형을 읽을 때 부릅니다.

@@ -40,7 +40,7 @@ namespace sw
 
         RHIBackend          commandLineBackend{};
         const EngineConfig& engineConfig = engine::getSubsystem<EngineConfig>();
-        if ( RHI::findCommandLineBackend( commandLine, commandLineBackend ) == false )
+        if ( RHI::tryGetCommandLineBackend( commandLine, commandLineBackend ) == false )
             gv_rhiBackend = engineConfig._window._defaultRHI;
 
         const DisplaySettingsRequest& display = engine::getSubsystem<UserSettingsSubsystem>().getDisplayRequest();
@@ -55,7 +55,7 @@ namespace sw
         {
             uint32 windowWidth  = display._bHasResolution ? display._width : engineConfig._window._width;
             uint32 windowHeight = display._bHasResolution ? display._height : engineConfig._window._height;
-            // 인자를 주지 않으면 getArgument 가 false 를 돌려주므로 설정값이 그대로 남는다.
+            // 인자를 주지 않으면 tryGetArgument 가 false 를 돌려주므로 설정값이 그대로 남는다.
             commandLine.overrideIfGiven( CommandLineArgument::WIDTH, windowWidth );
             commandLine.overrideIfGiven( CommandLineArgument::HEIGHT, windowHeight );
 

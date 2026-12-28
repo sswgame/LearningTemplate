@@ -53,14 +53,14 @@ SW_TEST_CASE( SocketEditModelTest, UnitTransformRoundTripsThroughTheParentBone )
     const SocketDef* pGrip = model.findSocket( hashed_string( "grip" ) );
     SW_REQUIRE_NOT_NULL( pGrip );
     float4x4 parentUnit{};
-    SW_REQUIRE_TRUE( model.getSockets().computeParentTransform( *pGrip, bones, parentUnit ) );
+    SW_REQUIRE_TRUE( model.getSockets().tryComputeParentTransform( *pGrip, bones, parentUnit ) );
     SW_EXPECT_TRUE( test::MatrixTestCompare::isNear( parentUnit, bones._models[1], 1.0e-4f ) );
 
     const float4x4 target = float4x4::makeTrs( float3{ 0.3f, 1.2f, -0.4f }, quaternion::makeFromYawPitchRoll( float3{ 0.2f, 0.1f, 0.0f } ), float3{ 1.0f } );
     SW_REQUIRE_TRUE( model.setUnitTransform( hashed_string( "grip" ), target, parentUnit ).has_value() );
     pGrip = model.findSocket( hashed_string( "grip" ) );
     float4x4 unit{};
-    SW_REQUIRE_TRUE( model.getSockets().computeSocketTransform( *pGrip, bones, unit ) );
+    SW_REQUIRE_TRUE( model.getSockets().tryComputeSocketTransform( *pGrip, bones, unit ) );
     SW_EXPECT_TRUE( test::MatrixTestCompare::isNear( unit, target, 1.0e-4f ) );
     // 크기는 그대로라 적지 않는다(적은 칸만 저장한다). 위치 · 회전은 적는다.
     SW_EXPECT_TRUE( EnumUtil::hasAnyFlag( pGrip->_fieldMask, SocketFieldBit::Translation ) );
@@ -124,7 +124,7 @@ SW_TEST_CASE( SocketEditModelTest, GizmoEditSurvivesSaveAndReload )
     const SocketDef* pGrip = reloaded.findSocket( hashed_string( "grip" ) );
     SW_REQUIRE_NOT_NULL( pGrip );
     float4x4 unit{};
-    SW_REQUIRE_TRUE( reloaded.getSockets().computeSocketTransform( *pGrip, bones, unit ) );
+    SW_REQUIRE_TRUE( reloaded.getSockets().tryComputeSocketTransform( *pGrip, bones, unit ) );
     SW_EXPECT_TRUE( test::MatrixTestCompare::isNear( unit, target, 1.0e-3f ) ); // 회전은 파일에 도 단위 글로 적혀 소수 자리만큼 어긋난다
 }
 

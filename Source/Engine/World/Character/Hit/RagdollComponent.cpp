@@ -706,10 +706,10 @@ namespace sw
         Pose startPose;
         startPose.setToReference( skeleton );
         Pose trackPose;
-        if ( pClip->sampleTracks( 0.0f, trackPose ) )
+        if ( pClip->trySampleTracks( 0.0f, trackPose ) )
         {
             vector<optional<uint32>> trackToBone;
-            (void)pClip->makeTrackToBoneMap( skeleton, trackToBone ); // 오류는 함수가 남겼고 있는 본은 쓴다
+            (void)pClip->tryMakeTrackToBoneMap( skeleton, trackToBone ); // 오류는 함수가 남겼고 있는 본은 쓴다
             AnimationClip::copyTracksToPose( skeleton, trackPose, trackToBone, startPose );
         }
         vector<float4x4> startModels;
@@ -876,7 +876,7 @@ namespace sw
                 const RigidTransform target     = RigidTransform::fromMatrix( models[boneIndex] * unitWorld );
                 _kinematicTargetPositions[body] = target._position;
                 _kinematicTargetRotations[body] = target._rotation;
-                if ( pScene->getBodyTransform( _ragdoll._bodies[body], _kinematicStartPositions[body], _kinematicStartRotations[body] ) == false )
+                if ( pScene->tryGetBodyTransform( _ragdoll._bodies[body], _kinematicStartPositions[body], _kinematicStartRotations[body] ) == false )
                 {
                     _kinematicStartPositions[body] = _kinematicTargetPositions[body];
                     _kinematicStartRotations[body] = _kinematicTargetRotations[body];

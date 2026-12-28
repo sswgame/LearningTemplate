@@ -475,7 +475,7 @@ namespace sw
             HostTaskResult runPortraitBake( Engine& engine, const CommandLine& commandLine ) override
             {
                 string portraitList;
-                if ( commandLine.getArgument( DevToolsArguments::kRenderPortraits, portraitList ) == false || portraitList.empty() )
+                if ( commandLine.tryGetArgument( DevToolsArguments::kRenderPortraits, portraitList ) == false || portraitList.empty() )
                     return HostTaskResult::NotRequested;
                 int32        portraitSize = kDefaultPortraitSize;
                 AbsolutePath portraitDir;

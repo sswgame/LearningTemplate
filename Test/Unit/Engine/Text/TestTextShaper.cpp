@@ -52,7 +52,7 @@ SW_TEST_CASE( TextShaperTest, ClustersAreByteOffsets )
 {
     sw::test::FakeFontSubsystemFixture fixture;
     SW_REQUIRE_TRUE( TextShaperTestUtil::initializeAllCoverage( fixture ) );
-    const sw::FontFallbackChain chain = fixture._fontService->getFallbackChain( sw::FontDesc{} );
+    const sw::FontFallbackChain chain = fixture._fontService->getOrCreateFallbackChain( sw::FontDesc{} );
 
     const sw::unique_ptr<sw::ITextShaper> shaper = sw::ITextShaper::createSimple();
     sw::vector<sw::ShapedGlyph>           glyphs;
@@ -84,7 +84,7 @@ SW_TEST_CASE( TextShaperTest, DefaultShaperIsChosenByTheBuild )
 #if !defined( SW_TEXT_COMPLEX_SHAPING )
     sw::test::FakeFontSubsystemFixture fixture;
     SW_REQUIRE_TRUE( TextShaperTestUtil::initializeAllCoverage( fixture ) );
-    const sw::FontFallbackChain chain = fixture._fontService->getFallbackChain( sw::FontDesc{} );
+    const sw::FontFallbackChain chain = fixture._fontService->getOrCreateFallbackChain( sw::FontDesc{} );
     sw::ShapingRun          run{};
     run._text = "AB";
     run._face = chain._faces[0];
@@ -103,7 +103,7 @@ SW_TEST_CASE( TextShaperTest, KerningAddsToPreviousAdvance )
     sw::test::FakeFontSubsystemFixture fixture;
     SW_REQUIRE_TRUE( TextShaperTestUtil::initializeAllCoverage( fixture ) );
     fixture._pRasterizer->setKerning( 'A', 'V', -0.1f );
-    const sw::FontFallbackChain chain = fixture._fontService->getFallbackChain( sw::FontDesc{} );
+    const sw::FontFallbackChain chain = fixture._fontService->getOrCreateFallbackChain( sw::FontDesc{} );
 
     const sw::unique_ptr<sw::ITextShaper> shaper = sw::ITextShaper::createSimple();
     sw::vector<sw::ShapedGlyph>           glyphs;
@@ -122,7 +122,7 @@ SW_TEST_CASE( TextShaperTest, RightToLeftRunKernsVisualPair )
     sw::test::FakeFontSubsystemFixture fixture;
     SW_REQUIRE_TRUE( TextShaperTestUtil::initializeAllCoverage( fixture ) );
     fixture._pRasterizer->setKerning( 0x05D1u, 0x05D0u, -0.1f ); // 눈에 보이는 (ב, א)
-    const sw::FontFallbackChain chain = fixture._fontService->getFallbackChain( sw::FontDesc{} );
+    const sw::FontFallbackChain chain = fixture._fontService->getOrCreateFallbackChain( sw::FontDesc{} );
 
     const sw::unique_ptr<sw::ITextShaper> shaper = sw::ITextShaper::createSimple();
     sw::vector<sw::ShapedGlyph>           glyphs;
@@ -143,7 +143,7 @@ SW_TEST_CASE( TextShaperTest, ItemizerSplitsOnFaceCoverage )
     SW_REQUIRE_TRUE( TextShaperTestUtil::initializeLatinHangul( fixture ) );
     sw::FontDesc desc{};
     desc._family                  = "Latin";
-    const sw::FontFallbackChain chain = fixture._fontService->getFallbackChain( desc );
+    const sw::FontFallbackChain chain = fixture._fontService->getOrCreateFallbackChain( desc );
     SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( chain._faceCount ) );
 
     const sw::string           text = "Hi \xEC\x95\x88\xEB\x85\x95 OK"; // "Hi 안녕 OK"
@@ -164,7 +164,7 @@ SW_TEST_CASE( TextShaperTest, ItemizerMarksRightToLeftRuns )
 {
     sw::test::FakeFontSubsystemFixture fixture;
     SW_REQUIRE_TRUE( TextShaperTestUtil::initializeAllCoverage( fixture ) );
-    const sw::FontFallbackChain chain = fixture._fontService->getFallbackChain( sw::FontDesc{} );
+    const sw::FontFallbackChain chain = fixture._fontService->getOrCreateFallbackChain( sw::FontDesc{} );
 
     const sw::string           text = "abc \xD7\xA9\xD7\x9C\xD7\x95\xD7\x9D 12"; // "abc שלום 12"
     sw::vector<sw::ShapingRun> runs;

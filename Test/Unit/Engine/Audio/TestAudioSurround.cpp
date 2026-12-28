@@ -147,7 +147,7 @@ SW_TEST_CASE( AudioSurroundTest, DownmixMatrixFollowsTheChannelMask )
     SW_EXPECT_LOG( "Audio.DownmixMaskShort" );          // 마스크 비트 셋에 채널 여섯
     SW_EXPECT_LOG( "Audio.DownmixSpeakerUnplaceable" ); // 높이 채널
     sw::AudioDownmix downmix;
-    SW_REQUIRE_TRUE( sw::AudioDownmix::makeForWaveMask( 6, sw::AudioChannelLayoutInfo::getChannelMask( sw::AudioChannelLayout::Surround51 ), downmix ) );
+    SW_REQUIRE_TRUE( sw::AudioDownmix::tryMakeForWaveMask( 6, sw::AudioChannelLayoutInfo::getChannelMask( sw::AudioChannelLayout::Surround51 ), downmix ) );
     const float32 frames[6] = { 0.1f, 0.2f, 0.4f, 0.8f, 0.3f, 0.5f }; // FL FR FC LFE BL BR
     float32       left{ 0.0f };
     float32       right{ 0.0f };
@@ -157,14 +157,14 @@ SW_TEST_CASE( AudioSurroundTest, DownmixMatrixFollowsTheChannelMask )
 
     // Vorbis 5.1 순서(FL FC FR BL BR LFE)도 같은 배치다.
     uint32 speakerBits[sw::AudioDownmix::kMaxSourceChannelCount]{};
-    SW_REQUIRE_TRUE( sw::AudioDownmix::getVorbisSpeakers( 6, speakerBits ) );
-    SW_REQUIRE_TRUE( sw::AudioDownmix::makeForSpeakers( speakerBits, 6, downmix ) );
+    SW_REQUIRE_TRUE( sw::AudioDownmix::tryGetVorbisSpeakers( 6, speakerBits ) );
+    SW_REQUIRE_TRUE( sw::AudioDownmix::tryMakeForSpeakers( speakerBits, 6, downmix ) );
     const float32 vorbisFrames[6] = { 0.1f, 0.4f, 0.2f, 0.3f, 0.5f, 0.8f };
     downmix.apply( vorbisFrames, left, right );
     SW_EXPECT_NEAR( 0.1f + sw::MathUtil::kInvSqrt2 * ( 0.4f + 0.3f ), left, 1e-6f );
 
-    SW_EXPECT_FALSE( sw::AudioDownmix::makeForWaveMask( 6, 0x7, downmix ) );                  // 마스크 비트 셋에 채널 여섯
-    SW_EXPECT_FALSE( sw::AudioDownmix::makeForWaveMask( 4, 0x3 | 0x800 | 0x1000, downmix ) ); // 높이 채널(TOP_*)
+    SW_EXPECT_FALSE( sw::AudioDownmix::tryMakeForWaveMask( 6, 0x7, downmix ) );                  // 마스크 비트 셋에 채널 여섯
+    SW_EXPECT_FALSE( sw::AudioDownmix::tryMakeForWaveMask( 4, 0x3 | 0x800 | 0x1000, downmix ) ); // 높이 채널(TOP_*)
 }
 
 /**
@@ -208,13 +208,13 @@ SW_TEST_CASE( AudioSurroundTest, SpeakerModeResolvesAgainstTheDevice )
     full71._channelMask  = sw::AudioChannelLayoutInfo::getChannelMask( sw::AudioChannelLayout::Surround71 );
 
     sw::AudioChannelLayout layout{ sw::AudioChannelLayout::Stereo };
-    SW_EXPECT_TRUE( sw::AudioSubsystem::resolveLayout( sw::AudioSpeakerMode::Auto, none, layout ) && layout == sw::AudioChannelLayout::Stereo );
-    SW_EXPECT_TRUE( sw::AudioSubsystem::resolveLayout( sw::AudioSpeakerMode::Auto, side51, layout ) && layout == sw::AudioChannelLayout::Surround51 );
-    SW_EXPECT_TRUE( sw::AudioSubsystem::resolveLayout( sw::AudioSpeakerMode::Auto, full71, layout ) && layout == sw::AudioChannelLayout::Surround71 );
-    SW_EXPECT_TRUE( sw::AudioSubsystem::resolveLayout( sw::AudioSpeakerMode::Surround51, full71, layout ) && layout == sw::AudioChannelLayout::Surround51 );
-    SW_EXPECT_TRUE( sw::AudioSubsystem::resolveLayout( sw::AudioSpeakerMode::Surround71, none, layout ) && layout == sw::AudioChannelLayout::Surround71 );
-    SW_EXPECT_FALSE( sw::AudioSubsystem::resolveLayout( sw::AudioSpeakerMode::Surround51, stereo, layout ) );
-    SW_EXPECT_TRUE( sw::AudioSubsystem::resolveLayout( sw::AudioSpeakerMode::Headphones, stereo, layout ) && layout == sw::AudioChannelLayout::Binaural );
+    SW_EXPECT_TRUE( sw::AudioSubsystem::tryResolveLayout( sw::AudioSpeakerMode::Auto, none, layout ) && layout == sw::AudioChannelLayout::Stereo );
+    SW_EXPECT_TRUE( sw::AudioSubsystem::tryResolveLayout( sw::AudioSpeakerMode::Auto, side51, layout ) && layout == sw::AudioChannelLayout::Surround51 );
+    SW_EXPECT_TRUE( sw::AudioSubsystem::tryResolveLayout( sw::AudioSpeakerMode::Auto, full71, layout ) && layout == sw::AudioChannelLayout::Surround71 );
+    SW_EXPECT_TRUE( sw::AudioSubsystem::tryResolveLayout( sw::AudioSpeakerMode::Surround51, full71, layout ) && layout == sw::AudioChannelLayout::Surround51 );
+    SW_EXPECT_TRUE( sw::AudioSubsystem::tryResolveLayout( sw::AudioSpeakerMode::Surround71, none, layout ) && layout == sw::AudioChannelLayout::Surround71 );
+    SW_EXPECT_FALSE( sw::AudioSubsystem::tryResolveLayout( sw::AudioSpeakerMode::Surround51, stereo, layout ) );
+    SW_EXPECT_TRUE( sw::AudioSubsystem::tryResolveLayout( sw::AudioSpeakerMode::Headphones, stereo, layout ) && layout == sw::AudioChannelLayout::Binaural );
 
     sw::AudioSpeakerMode mode{ sw::AudioSpeakerMode::Auto };
     SW_EXPECT_TRUE( sw::AudioSubsystem::tryParseSpeakerMode( "surround71", mode ) && mode == sw::AudioSpeakerMode::Surround71 );

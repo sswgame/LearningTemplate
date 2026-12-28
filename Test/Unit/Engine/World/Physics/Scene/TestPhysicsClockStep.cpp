@@ -196,8 +196,8 @@ namespace
             float3     position{};
             quaternion expectedRotation{};
             quaternion rotation{};
-            SW_REQUIRE_TRUE( expectedScene.getBodyTransform( expected, expectedPosition, expectedRotation ) );
-            SW_REQUIRE_TRUE( scene.getBodyTransform( body, position, rotation ) );
+            SW_REQUIRE_TRUE( expectedScene.tryGetBodyTransform( expected, expectedPosition, expectedRotation ) );
+            SW_REQUIRE_TRUE( scene.tryGetBodyTransform( body, position, rotation ) );
             expectSame( expectedPosition, position );
             SW_EXPECT_EQUAL( expectedRotation._z, rotation._z );
             SW_EXPECT_EQUAL( expectedRotation._w, rotation._w );
@@ -555,12 +555,12 @@ SW_TEST_CASE( PhysicsClockStepTest, PartialSteps2DKeepStandingBodiesAndAdvanceSt
     float2  position{};
     float32 expectedAngle = 0.0f;
     float32 angle         = 0.0f;
-    SW_REQUIRE_TRUE( pPlain->getBodyTransform( standings[0], expectedPosition, expectedAngle ) );
-    SW_REQUIRE_TRUE( pMixed->getBodyTransform( standings[1], position, angle ) );
+    SW_REQUIRE_TRUE( pPlain->tryGetBodyTransform( standings[0], expectedPosition, expectedAngle ) );
+    SW_REQUIRE_TRUE( pMixed->tryGetBodyTransform( standings[1], position, angle ) );
     SW_EXPECT_NEAR( expectedPosition._x, position._x, kTolerance );
     SW_EXPECT_NEAR( expectedPosition._y, position._y, kTolerance );
-    SW_REQUIRE_TRUE( pFastReference->getBodyTransform( reference, expectedPosition, expectedAngle ) );
-    SW_REQUIRE_TRUE( pMixed->getBodyTransform( fast, position, angle ) );
+    SW_REQUIRE_TRUE( pFastReference->tryGetBodyTransform( reference, expectedPosition, expectedAngle ) );
+    SW_REQUIRE_TRUE( pMixed->tryGetBodyTransform( fast, position, angle ) );
     SW_EXPECT_NEAR( expectedPosition._x, position._x, kTolerance );
     SW_EXPECT_NEAR( expectedPosition._y, position._y, kTolerance );
 }

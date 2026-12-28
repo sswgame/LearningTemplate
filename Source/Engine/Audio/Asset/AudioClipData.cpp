@@ -97,7 +97,7 @@ namespace sw
         // 3 채널 이상은 채널 마스크의 배치로 명시 다운믹스한다(센터 대사와 서라운드가 사라지지 않는다). 배치를 모르면 오류다.
         const bool   bDownmix = sourceChannelCount > AudioChannelLayoutInfo::kStereoChannelCount;
         AudioDownmix downmix;
-        if ( bDownmix && AudioDownmix::makeForWaveMask( sourceChannelCount, pcm._channelMask, downmix ) == false )
+        if ( bDownmix && AudioDownmix::tryMakeForWaveMask( sourceChannelCount, pcm._channelMask, downmix ) == false )
             return false;
 
         AudioClipData clip;
@@ -269,7 +269,7 @@ namespace sw
         handle.submit();
     }
 
-    bool AudioClipCache::findReadyPath( string_view path, hashed_string& outPath ) const
+    bool AudioClipCache::tryGetReadyPath( string_view path, hashed_string& outPath ) const
     {
         ScopedLock<mutex> lock{ _mutex };
         for ( const auto& entry : _pathToEntry )

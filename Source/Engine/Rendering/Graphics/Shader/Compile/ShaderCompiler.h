@@ -122,7 +122,7 @@ namespace sw
     {
         ShaderCompilerTool _tool;
         const utf8*        _pExtension; ///< 쿠킹 바이너리 확장자. SPIR-V 둘은 같아야 한다
-        uint8              _bSPIRV : 1; ///< 리플렉션 · 바인딩 검사가 SPIR-V 를 읽는다(WGSL 꾸러미는 안의 SPIR-V 를 꺼내 읽는다 — `WebGPUShaderContainer::findSPIRV`)
+        uint8              _bSPIRV : 1; ///< 리플렉션 · 바인딩 검사가 SPIR-V 를 읽는다(WGSL 꾸러미는 안의 SPIR-V 를 꺼내 읽는다 — `WebGPUShaderContainer::tryGetSPIRV`)
         /// 웨이브 연산이 없는 형식이다. 컴파일러가 `SW_NO_WAVE_OPS=1` 을 늘 넣고, 요청 define 의 같은 이름은 뺀다(`ShaderBackendParams::makeRequestDefines`). SM5.0 · WebGPU 의 subgroups(선택 기능)
         uint8 _bNoWaveOperations : 1;
     };

@@ -324,7 +324,7 @@ namespace sw
         }
 
         /** @brief 타입 @p type 이 어느 깊이에든 잎을 품을 수 있으면 true 입니다(타입 그래프로 판정하고 기억한다). false 면 걸을 필요가 없습니다. */
-        bool hasLeaf( const TypeInfo& type ) { return typeHoldsLeaf( type ); }
+        bool needsVisit( const TypeInfo& type ) { return typeHoldsLeaf( type ); }
 
         /** @brief 지난 호출 뒤로 고칠 수 없는 잎이 있었으면 true 를 돌려주고 지웁니다. 최상위 칸마다 물어 그 칸의 이름으로 알린다. */
         [[nodiscard]] bool takeRemapFailed()

@@ -164,7 +164,7 @@ namespace sw
         return MemorySnapshotInternal::kSchemas[type];
     }
 
-    bool MemorySheetSchema::findType( string_view name, MemorySheetType& outType )
+    bool MemorySheetSchema::tryGetType( string_view name, MemorySheetType& outType )
     {
         return EnumTableUtil::tryGetEnumIf( [name]( MemorySheetType type )
         { return name == MemorySnapshotInternal::kSchemas[type]._pName; }, outType );

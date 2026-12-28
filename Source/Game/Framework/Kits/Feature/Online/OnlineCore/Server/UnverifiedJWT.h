@@ -27,7 +27,7 @@ namespace sw
      * @struct JWTClaims
      * @brief 서버가 서명해 보내는 JWT 의 클레임입니다(애플 client secret · 애플 App Store 인증 · APNs 제공자 토큰 · 서비스 계정 단언).
      * @details 호출부마다 `JSONWriter` 로 같은 클레임 객체를 쓰던 것을 한 곳에 모은다. 값은 `trySign` 이 끝날 때까지 살아 있어야 한다.
-     *          추가 클레임은 이름 · 값 문자열 하나뿐이다(`sub` · `bid` · `scope`). 더 필요하면 `JSONText` 를 받는 `JWTUtil::makeSigned` 를 쓴다.
+     *          추가 클레임은 이름 · 값 문자열 하나뿐이다(`sub` · `bid` · `scope`). 더 필요하면 `JSONText` 를 받는 `JWTUtil::tryMakeSigned` 를 쓴다.
      */
     struct SW_ONLINE_CORE_SERVER_API JWTClaims
     {
@@ -46,8 +46,8 @@ namespace sw
     struct SW_ONLINE_CORE_SERVER_API JWTUtil
     {
         /** @brief @p payload(`JSONWriter::finish` 의 결과만 받는다 — 클레임 값을 글로 이어 붙여 다른 클레임을 끼워 넣는 모양을 형식으로 막는다)를 본문으로 서명한 압축 JWT 를 만듭니다. 헤더에는 `alg`, `typ`, `kid` 를 넣습니다. */
-        [[nodiscard]] static bool makeSigned( INetSecurityProvider& provider, NetSignatureAlgorithm algorithm, string_view keyID, const JSONText& payload,
-                                              string_view privateKeyPEM, string& outCompact );
+        [[nodiscard]] static bool tryMakeSigned( INetSecurityProvider& provider, NetSignatureAlgorithm algorithm, string_view keyID, const JSONText& payload,
+                                                 string_view privateKeyPEM, string& outCompact );
     };
 
     /**
@@ -90,7 +90,7 @@ namespace sw
         JWTVerified& operator=( const JWTVerified& ) = delete;
 
         /**
-         * @brief 본문의 뿌리 객체입니다. 이름이 정해진 클레임은 리플렉션 구조체로 읽고(`JSONFields::readExternal`), 설정이 고른 경로(로그인 주체)는 `JSONValue::findPathText` 로 읽는다.
+         * @brief 본문의 뿌리 객체입니다. 이름이 정해진 클레임은 리플렉션 구조체로 읽고(`JSONFields::readExternal`), 설정이 고른 경로(로그인 주체)는 `JSONValue::tryGetPathText` 로 읽는다.
          * @details 값은 이 객체가 쥔 문서를 가리킨다. 이 객체보다 오래 쓰지 않는다.
          */
         [[nodiscard]] JSONValue getClaims() const;

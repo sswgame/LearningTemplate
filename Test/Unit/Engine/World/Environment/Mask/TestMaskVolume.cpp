@@ -126,14 +126,14 @@ SW_TEST_CASE( MaskVolumeTest, PlacementChannelEmptiesFoliage )
     pFoliage->setLayers( { layer } );
 
     vector<PlacementInstance> openList;
-    SW_REQUIRE_TRUE( pFoliage->computeLayerPlacements( 0, openList ) );
+    SW_REQUIRE_TRUE( pFoliage->tryComputeLayerPlacements( 0, openList ) );
     SW_REQUIRE_TRUE( openList.empty() == false );
 
     SW_REQUIRE_NOT_NULL( MaskVolumeTestUtil::addMask( manager, VolumeShape::makeBox( float3{ 4.0f, 3.0f, 6.0f } ), MaskChannel::Placement, float3{ 5.0f, 2.0f, -3.0f } ) );
     SW_REQUIRE_NOT_NULL( MaskVolumeTestUtil::addMask( manager, VolumeShape::makeBox( float3{ 6.0f, 2.0f, 6.0f } ), MaskChannel::Placement, float3{ -10.0f, 9.0f, -10.0f } ) );
     SW_REQUIRE_NOT_NULL( MaskVolumeTestUtil::addMask( manager, VolumeShape::makeUnbound(), MaskChannel::Water, float3{} ) );
     vector<PlacementInstance> maskedList;
-    SW_REQUIRE_TRUE( pFoliage->computeLayerPlacements( 0, maskedList ) );
+    SW_REQUIRE_TRUE( pFoliage->tryComputeLayerPlacements( 0, maskedList ) );
 
     auto isInGroundBox = []( const PlacementInstance& instance )
     { return MathUtil::abs( instance._planePosition._x - 5.0f ) <= 4.0f && MathUtil::abs( instance._planePosition._y + 3.0f ) <= 6.0f; };
@@ -175,10 +175,10 @@ SW_TEST_CASE( MaskVolumeTest, UnderwaterChannelKeepsHullDry )
 
     SW_REQUIRE_NOT_NULL( MaskVolumeTestUtil::addMask( manager, VolumeShape::makeBox( float3{ 1.0f, 0.6f, 3.0f } ), MaskChannel::Underwater, float3{ 2.0f, 2.8f, 0.0f } ) );
     SW_EXPECT_FALSE( pWater->isUnderwater( inHull, depth ) );
-    SW_EXPECT_FALSE( WaterBodyComponent::findUnderwaterFog( manager, inHull, fog ) );
+    SW_EXPECT_FALSE( WaterBodyComponent::tryGetUnderwaterFog( manager, inHull, fog ) );
     SW_EXPECT_TRUE( pWater->isUnderwater( outside, depth ) );
     SW_EXPECT_NEAR( 0.5f, depth, 1.0e-5f );
-    SW_EXPECT_TRUE( WaterBodyComponent::findUnderwaterFog( manager, outside, fog ) );
+    SW_EXPECT_TRUE( WaterBodyComponent::tryGetUnderwaterFog( manager, outside, fog ) );
 }
 
 SW_TEST_FILE_END()

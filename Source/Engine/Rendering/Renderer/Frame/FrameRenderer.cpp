@@ -1069,8 +1069,8 @@ namespace sw
         mainSceneState._bMainView                             = SW_TRUE;
         if ( _pDevice != nullptr )
         {
-            mainSceneState._hiddenBatchMask = _state._passVisibility.computeHiddenMask( _state._gpuScene, mainFrustum, _pDevice->getFrameNumber(),
-                                                                                        engine::getSubsystem<EngineConfig>()._render._passVisibilityHoldFrames );
+            mainSceneState._hiddenBatchMask = _state._passVisibility.updateHiddenMask( _state._gpuScene, mainFrustum, _pDevice->getFrameNumber(),
+                                                                                       engine::getSubsystem<EngineConfig>()._render._passVisibilityHoldFrames );
         }
         const FrameViewResources::PassSelectionResult selection = _viewResources.applyViewPassSelection( _state.getMainView(), mainViewProj, mainSceneState, _state._transientAliasPlan, _extensionHost.getPasses() );
         _publishedVisibilitySkippedPasses.store( selection._visibilitySkippedCount );
@@ -2128,7 +2128,7 @@ namespace sw
         {
             // 입자 PSO 는 투명 패스 PSO 의 서술 위에 짓는다 — 투명 패스가 없는 파이프라인은 데울 것이 없다.
             RHIPipelineStateDesc transparentDesc{};
-            if ( renderer._psoManager.getCache().findDesc( renderer._psoManager.getEnginePSO( "Transparent" ), transparentDesc ) )
+            if ( renderer._psoManager.getCache().tryGetDesc( renderer._psoManager.getEnginePSO( "Transparent" ), transparentDesc ) )
                 inoutDescs.push_back( VFXParticleRenderer::makePSODesc( transparentDesc, engine::getSubsystem<EngineDefaultAssets>()._shaderParticle.get() ) );
         }
         static void preRenderParticles( FrameRenderer& renderer, const RHIUploadPhase& phase )
@@ -2145,15 +2145,15 @@ namespace sw
         {
             // 가닥 머리카락 PSO 는 불투명 패스 PSO 의 서술 위에 짓는다(디퍼드는 ForwardOnlyOpaque).
             RHIPipelineStateDesc opaqueDesc{};
-            const bool           bHasOpaqueDesc = renderer._psoManager.getCache().findDesc( renderer._psoManager.getEnginePSO( "ForwardOpaque" ), opaqueDesc ) ||
-                                                  renderer._psoManager.getCache().findDesc( renderer._psoManager.getEnginePSO( "ForwardOnlyOpaque" ), opaqueDesc );
+            const bool           bHasOpaqueDesc = renderer._psoManager.getCache().tryGetDesc( renderer._psoManager.getEnginePSO( "ForwardOpaque" ), opaqueDesc ) ||
+                                                  renderer._psoManager.getCache().tryGetDesc( renderer._psoManager.getEnginePSO( "ForwardOnlyOpaque" ), opaqueDesc );
             if ( bHasOpaqueDesc )
                 inoutDescs.push_back( StrandHairRenderer::makePSODesc( opaqueDesc, engine::getSubsystem<EngineDefaultAssets>()._shaderStrandHair.get() ) );
             for ( const RenderGraphPassDesc& pass : renderer._pipelineResource.getDesc()._passes )
             {
                 const bool           bDepthPass = RenderPassTypeInfo::find( pass._type ).shouldDrawStrandHairDepth();
                 RHIPipelineStateDesc passDesc{};
-                if ( bDepthPass && renderer._psoManager.getCache().findDesc( renderer._psoManager.getPassPSO( pass ), passDesc ) )
+                if ( bDepthPass && renderer._psoManager.getCache().tryGetDesc( renderer._psoManager.getPassPSO( pass ), passDesc ) )
                     inoutDescs.push_back( StrandHairRenderer::makeDepthPSODesc( passDesc, engine::getSubsystem<EngineDefaultAssets>()._shaderStrandHairDepth.get() ) );
             }
         }

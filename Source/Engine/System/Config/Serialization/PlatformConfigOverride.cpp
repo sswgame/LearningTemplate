@@ -172,7 +172,7 @@ namespace sw
         return document.getRoot().getMemberNames();
     }
 
-    bool RenderQualityOverride::makeOverrideJSON( string_view tiersJSON, string_view tierName, const utf8* pLabel, string& outOverrideJSON )
+    bool RenderQualityOverride::tryMakeOverrideJSON( string_view tiersJSON, string_view tierName, const utf8* pLabel, string& outOverrideJSON )
     {
         JSONDocument document;
         if ( openTiers( tiersJSON, pLabel, document ) == false )
@@ -203,6 +203,6 @@ namespace sw
     bool RenderQualityOverride::apply( string_view baseJSON, string_view tiersJSON, string_view tierName, const utf8* pLabel, string& outJSON )
     {
         string overrideJSON;
-        return makeOverrideJSON( tiersJSON, tierName, pLabel, overrideJSON ) && PlatformConfigOverride::apply( baseJSON, overrideJSON, pLabel, outJSON );
+        return tryMakeOverrideJSON( tiersJSON, tierName, pLabel, overrideJSON ) && PlatformConfigOverride::apply( baseJSON, overrideJSON, pLabel, outJSON );
     }
 } // namespace sw

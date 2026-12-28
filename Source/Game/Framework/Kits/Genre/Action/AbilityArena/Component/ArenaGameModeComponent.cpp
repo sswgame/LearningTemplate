@@ -161,7 +161,7 @@ namespace sw
             return false;
         if ( followBoundCatalog( _monsters ) == false )
             return false; // 게임 기능 AbilityArena 가 걸고 미니게임 정의의 catalogs 가 선언한다 — 없으면 알렸다
-        if ( _monsters->require( _gruntMonster ).has_value() == false || _monsters->require( _casterMonster ).has_value() == false )
+        if ( _monsters->validateKey( _gruntMonster ).has_value() == false || _monsters->validateKey( _casterMonster ).has_value() == false )
         {
             SW_LOG_ERROR_ID( "ArenaGameMode.MonsterRowMissing", "[Arena] the monster table has no row for the grunt '%#' or the caster '%#' - the arena cannot start", _gruntMonster.c_str(), _casterMonster.c_str() );
             return false;
@@ -523,7 +523,7 @@ namespace sw
             SW_LOG_ERROR_ID( "ArenaGameMode.MonsterCatalogMissing", "[Arena] no monster table is bound - the enemy of set '%#' cannot get its stats", setID.c_str() );
             return false;
         }
-        const expected<const MonsterDef*> row = pMonsters->require( monster );
+        const expected<const MonsterDef*> row = pMonsters->validateKey( monster );
         if ( row.has_value() == false )
         {
             SW_LOG_ERROR_ID( "ArenaGameMode.EnemyRowMissing", "[Arena] the monster table has no row '%#' - the enemy of set '%#' cannot get its stats", monster.c_str(), setID.c_str() );

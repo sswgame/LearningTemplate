@@ -147,7 +147,7 @@ namespace sw::editor
                     pPending->_phaseFrameCount = 0;
                 }
                 EditorUICaptureResult result{};
-                const bool            bHasResult = pCapture->findResult( pPending->_ticket, result );
+                const bool            bHasResult = pCapture->tryGetResult( pPending->_ticket, result );
                 if ( bHasResult == false && ++pPending->_phaseFrameCount >= kCaptureWaitFrames )
                     return giveUpCapture( runner, step, "the editor UI capture to be read back", "ReadBack" );
                 if ( bHasResult )

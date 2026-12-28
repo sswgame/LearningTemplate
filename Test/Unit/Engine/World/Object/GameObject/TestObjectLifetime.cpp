@@ -394,7 +394,7 @@ SW_TEST_CASE( ObjectLifetimeTest, DestroyingHalfOfUnmergedSameNameObjectsKeepsTh
     manager.update( GameSeconds{ kFrameSeconds } );
 
     vector<GameObject*> foundList;
-    manager.findGameObjectsByBaseName( "MassBullet", foundList );
+    manager.collectGameObjectsByBaseName( "MassBullet", foundList );
     SW_EXPECT_EQUAL( size_t{ kCount / 2 }, foundList.size() );
     for ( const uint64 objectID : keptIDs )
     {

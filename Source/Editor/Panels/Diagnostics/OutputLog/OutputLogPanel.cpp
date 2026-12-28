@@ -672,7 +672,7 @@ namespace sw::editor
         if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "ShowAll" ) } ) )
             _tagFilter.showAll();
         ImGui::Separator();
-        for ( const string& tag : getSnapshotTags() )
+        for ( const string& tag : updateSnapshotTags() )
         {
             bool bVisible = _tagFilter.isTagVisible( tag );
             if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, tag.empty() ? "(none)" : tag.c_str(), &bVisible } ) )
@@ -680,7 +680,7 @@ namespace sw::editor
         }
     }
 
-    const vector<string>& OutputLogPanel::getSnapshotTags()
+    const vector<string>& OutputLogPanel::updateSnapshotTags()
     {
         if ( _tagCacheGeneration == _snapshotGeneration )
             return _tagCaches;
@@ -699,7 +699,7 @@ namespace sw::editor
     void OutputLogPanel::openEntryInIDE( const LogEntry& entry )
     {
         EditorSourceLocation location;
-        if ( EditorSourceLocation::findLogEntryLocation( entry._message, entry._file, entry._line, location ) )
+        if ( EditorSourceLocation::tryGetLogEntryLocation( entry._message, entry._file, entry._line, location ) )
             (void)EditorSourceLocation::openInIDE( location ); // 실패는 openInIDE 가 경고로 남긴다
     }
 

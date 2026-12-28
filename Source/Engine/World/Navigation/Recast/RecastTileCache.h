@@ -28,7 +28,7 @@ namespace sw
 {
     struct NavAgentTypeDef;
 
-    /** @class RecastTileCache @brief 파일 머리말 참고. 게임 스레드에서만 다룹니다(층 묶음 만들기 `makeLayerPack` 만 워커에서 돕니다). */
+    /** @class RecastTileCache @brief 파일 머리말 참고. 게임 스레드에서만 다룹니다(층 묶음 만들기 `tryMakeLayerPack` 만 워커에서 돕니다). */
     class RecastTileCache
     {
     public:
@@ -51,8 +51,8 @@ namespace sw
          * @param links 시작점이 이 타일에 있는 오프 메시 링크입니다(층에서 지을 때마다 다시 싣는다).
          * @return 층을 나누거나 압축하다 실패하면 false 입니다. 걸을 곳이 없으면 바이트가 빈 채로 true 입니다.
          */
-        [[nodiscard]] static bool makeLayerPack( rcContext& context, rcCompactHeightfield& compact, const rcConfig& config, int32 tileX, int32 tileZ,
-                                                 const vector<NavOffMeshLink>& links, vector<uint8>& outBytes );
+        [[nodiscard]] static bool tryMakeLayerPack( rcContext& context, rcCompactHeightfield& compact, const rcConfig& config, int32 tileX, int32 tileZ,
+                                                    const vector<NavOffMeshLink>& links, vector<uint8>& outBytes );
 
         /**
          * @brief 층 묶음을 끼웁니다. 그 자리의 옛 층 · 내비메시 타일을 빼고, 새 층을 넣고, 지금 장애물로 내비메시 타일을 짓습니다. 바이트가 비면 빼기만 합니다.

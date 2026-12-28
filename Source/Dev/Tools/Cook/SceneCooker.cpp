@@ -669,7 +669,7 @@ namespace sw
         if ( pService == nullptr )
             return true;
         vector<ShippedRenderLayer> layers;
-        return ShippedRenderLayer::collect( layers ) && pService->findMissingRenderFeatures( layers, engine::getSubsystem<PackEngineSettings>()._requiredRenderFeatures, _gaps );
+        return ShippedRenderLayer::collect( layers ) && pService->tryGetMissingRenderFeatures( layers, engine::getSubsystem<PackEngineSettings>()._requiredRenderFeatures, _gaps );
     }
 
     bool ShippedRenderFeatureCheck::shouldCheck( string_view assetID ) const

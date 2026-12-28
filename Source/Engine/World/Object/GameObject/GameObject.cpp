@@ -227,7 +227,7 @@ namespace sw
         onPropertyChanged( SW_PROPERTY_NAME( GameObject, _bActive ) );
     }
 
-    bool GameObject::getWorldBox( AABB& outBox ) const
+    bool GameObject::tryGetWorldBox( AABB& outBox ) const
     {
         bool bAny = false;
         for ( Component* pComp : _components )
@@ -236,7 +236,7 @@ namespace sw
             if ( bSkipInactiveComponent )
                 continue;
             AABB componentBox{};
-            if ( static_cast<const SceneComponent*>( pComp )->getWorldBox( componentBox ) == false )
+            if ( static_cast<const SceneComponent*>( pComp )->tryGetWorldBox( componentBox ) == false )
                 continue;
             outBox = bAny ? outBox.unionWith( componentBox ) : componentBox;
             bAny   = true;

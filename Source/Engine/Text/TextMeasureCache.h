@@ -92,7 +92,7 @@ namespace sw
          * @details 해시가 같아도 글 · 문맥 해시가 다르면(해시 부딪힘) 없는 것으로 칩니다 — 실패로 센다.
          *          돌려준 포인터는 다음 `insert` · `clear` 까지만 유효합니다(넣기 · 버리기가 표를 옮긴다).
          */
-        const float2* find( const TextMeasureKey& key )
+        const float2* find( const TextMeasureKey& key ) const
         {
             const Entry* pEntry = _map.touch( key.getHash() );
             if ( pEntry == nullptr || isSameKey( *pEntry, key ) == false )
@@ -146,8 +146,8 @@ namespace sw
         static bool isSameKey( const Entry& entry, const TextMeasureKey& key ) { return entry._contextHash == key.getContextHash() && string_view{ entry._text } == key.getText(); }
 
     private:
-        LRUCache<uint64, Entry> _map;
-        size_t                  _capacity;
-        CacheStatsHandle        _stats;
+        mutable LRUCache<uint64, Entry> _map;
+        size_t                          _capacity;
+        CacheStatsHandle                _stats;
     };
 } // namespace sw

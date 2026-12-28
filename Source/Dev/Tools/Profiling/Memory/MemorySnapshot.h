@@ -70,7 +70,7 @@ namespace sw
         /** @brief 시트 @p type 의 서술입니다. */
         [[nodiscard]] SW_DEV_TOOLS_API static const MemorySheetSchema& find( MemorySheetType type );
         /** @brief 이름이 @p name 인 시트를 @p outType 에 담습니다(대소문자 구분). 없으면 false 입니다. */
-        [[nodiscard]] SW_DEV_TOOLS_API static bool findType( string_view name, MemorySheetType& outType );
+        [[nodiscard]] SW_DEV_TOOLS_API static bool tryGetType( string_view name, MemorySheetType& outType );
     };
 
     /** @brief 칸 하나의 값입니다. 글 칸은 `_text`, 숫자 칸은 `_value` 만 쓴다. */

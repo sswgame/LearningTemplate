@@ -50,7 +50,7 @@ namespace sw
         GridPathfinder();
 
         /** @brief 경로를 찾아 @p outCells 에 시작부터 끝까지의 셀을 채웁니다(다듬었으면 꺾이는 셀만). */
-        GridPathResult findPath( const NavGrid& grid, const GridPathQuery& query, vector<int2>& outCells );
+        GridPathResult buildPath( const NavGrid& grid, const GridPathQuery& query, vector<int2>& outCells );
         /** @brief 셀 경로를 셀 가운데의 월드 위치로 바꿉니다. */
         static void makeWorldPath( const NavGrid& grid, const vector<int2>& cells, vector<float3>& outPoints );
         /** @brief 셀 경로의 길이(월드 단위)입니다. */

@@ -85,7 +85,7 @@ namespace sw
              * @details 이름만 대소문자가 다른 항목이 여럿이어도 같은 답이 나오게, 소문자가 같은 항목 중 정렬 순으로 앞선 것을 고른다.
              * @return 찾으면 true 이고 @p outName 이 디스크 표기입니다. 폴더를 열지 못했거나 항목이 없으면 false 입니다.
              */
-            [[nodiscard]] static bool findEntryIgnoringCase( const DiskPath& folder, string_view component, string& outName )
+            [[nodiscard]] static bool tryGetEntryIgnoringCase( const DiskPath& folder, string_view component, string& outName )
             {
                 const PathKey lowerComponent = PathUtil::normalizePath( component );
                 outName.clear();
@@ -116,7 +116,7 @@ namespace sw
                 for ( const string_view component : StringUtil::split( relative, separators, StringUtil::kSplitDropEmpty ) )
                 {
                     string match;
-                    if ( bPresent && findEntryIgnoringCase( current, component, match ) )
+                    if ( bPresent && tryGetEntryIgnoringCase( current, component, match ) )
                     {
                         current = current.join( match );
                         continue;
@@ -179,7 +179,7 @@ namespace sw
             static expected<void> copyIntoTarget( const DiskPath& source, const FileWriteTarget& target, const PlatformFileUtil::ReplaceMode mode )
             {
                 string realSource;
-                if ( PlatformFileSystem::makeCanonical( source.str(), realSource ) && PathUtil::isSameDiskPath( realSource, target.getRealPath().str() ) )
+                if ( PlatformFileSystem::tryMakeCanonical( source.str(), realSource ) && PathUtil::isSameDiskPath( realSource, target.getRealPath().str() ) )
                     return unexpected( Error{ ErrorType::InvalidArgument, "the destination is the source" } );
                 // 읽기 전용 대상은 덮지 않는다(POSIX 이름 바꾸기는 대상 권한을 보지 않는다 — `prepareAtomicWrite` 와 같다). 대상 폴더는 만들지 않는다.
                 if ( target.hasParent() == false )
@@ -454,7 +454,7 @@ namespace sw
                 }
                 const uint64 uFileSize = static_cast<uint64>( fileSize );
                 uint64       dataSize  = 0;
-                if ( range.resolveSize( uFileSize, dataSize ) == false )
+                if ( range.tryResolveSize( uFileSize, dataSize ) == false )
                 {
                     PlatformFileUtil::closeNativeFile( handle );
                     SW_LOG_ERROR_ID( "File.ReadPastEnd", "Read range [%#, +%#) exceeds size %# of: %#", range._offset, range._size, uFileSize, fileName.str() );
@@ -618,12 +618,12 @@ namespace sw
     {
         // 실행 파일 경로를 못 얻으면 어느 루트도 정할 수 없다. 빈 글을 받은 쪽마다 따로 실패하지 않도록 빈 글로 물러나지 않고 멈춘다.
         string executablePath;
-        if ( PlatformFileSystem::getExecutablePath( executablePath ) == false || executablePath.empty() )
+        if ( PlatformFileSystem::tryGetExecutablePath( executablePath ) == false || executablePath.empty() )
             reportFatalError( "The executable path could not be queried from the OS" );
         return toDiskPath( executablePath );
     }
 
-    bool FileUtil::getFileStat( const DiskPath& fileName, FileStat& outStat, const FileStatTarget target )
+    bool FileUtil::tryGetFileStat( const DiskPath& fileName, FileStat& outStat, const FileStatTarget target )
     {
         // 있는지 따로 묻지 않고 한 번 묻는다. 묻고 나서 읽는 사이에 지워지면(파일 감시 · 핫 리로드) 어긋난다.
         PlatformFileSystem::FileStatus status;
@@ -825,7 +825,7 @@ namespace sw
         return collectFoldersInto( folder, outFolders, depth );
     }
 
-    bool FileUtil::makeRelativePath( const DiskPath& rootDir, const DiskPath& path, string& outResult )
+    bool FileUtil::tryMakeRelativePath( const DiskPath& rootDir, const DiskPath& path, string& outResult )
     {
         if ( rootDir.empty() || path.empty() )
             return false; // 둘 다 엄격한 절대 경로다(형식이 막는다) — 빈 경로만 거절한다
@@ -833,7 +833,7 @@ namespace sw
         // 글 연산이다(링크를 풀지 않는다). `.` · `..` 는 절대화가 정리한다.
         string absoluteRoot;
         string absolutePath;
-        if ( PlatformFileSystem::makeAbsolute( rootDir.str(), absoluteRoot ) == false || PlatformFileSystem::makeAbsolute( path.str(), absolutePath ) == false )
+        if ( PlatformFileSystem::tryMakeAbsolute( rootDir.str(), absoluteRoot ) == false || PlatformFileSystem::tryMakeAbsolute( path.str(), absolutePath ) == false )
             return false;
         const vector<string_view> roots = StringUtil::split( absoluteRoot, "/", StringUtil::kSplitDropEmpty );
         const vector<string_view> paths = StringUtil::split( absolutePath, "/", StringUtil::kSplitDropEmpty );
@@ -880,7 +880,7 @@ namespace sw
     optional<AbsolutePath> FileUtil::makeCanonicalPath( const AbsolutePath& path )
     {
         string canonical;
-        return PlatformFileSystem::makeCanonical( path.str(), canonical ) ? AbsolutePath::tryMake( canonical ) : nullopt;
+        return PlatformFileSystem::tryMakeCanonical( path.str(), canonical ) ? AbsolutePath::tryMake( canonical ) : nullopt;
     }
 
     optional<AbsolutePath> FileUtil::resolveRealPath( const AbsolutePath& path )
@@ -1078,7 +1078,7 @@ namespace sw
     AbsolutePath FileUtil::getCurrentPath()
     {
         string current;
-        if ( PlatformFileSystem::getCurrentFolder( current ) == false )
+        if ( PlatformFileSystem::tryGetCurrentFolder( current ) == false )
         {
             SW_LOG_WARNING_ID( "FileUtil.CouldNotReadCurrent", "Could not read the current directory: %#", PlatformFileSystem::describeLastError().c_str() );
             return {};
@@ -1230,7 +1230,7 @@ namespace sw
     AbsolutePath FileUtil::getTempFolder()
     {
         string temp;
-        if ( PlatformFileSystem::getTempFolder( temp ) == false )
+        if ( PlatformFileSystem::tryGetTempFolder( temp ) == false )
             return {};
         return toDiskPath( PathUtil::trimTrailingSlashes( temp ) ); // OS 가 준 끝 구분자는 여기서 한 규칙으로 뗀다(드라이브 루트는 남긴다)
     }

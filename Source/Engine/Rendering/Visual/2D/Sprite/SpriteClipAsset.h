@@ -67,7 +67,7 @@ namespace sw
          * @brief 픽셀 테두리를 프레임의 픽셀 크기(UV 크기 × 아틀라스 크기)로 나눠 비율로 만듭니다. 비율은 0..1 로 자릅니다.
          * @return 테두리가 있는데 프레임 크기를 모르면(아틀라스 크기 0) false 이고 @p outBorder 는 0 입니다 — 크기를 짐작해 틀린 모서리를 그리지 않는다.
          */
-        [[nodiscard]] static bool makeBorderFractions( const float4& uvRect, const float4& borderPixels, const float2& atlasPixelSize, float4& outBorder );
+        [[nodiscard]] static bool tryMakeBorderFractions( const float4& uvRect, const float4& borderPixels, const float2& atlasPixelSize, float4& outBorder );
     };
 
     /**
@@ -117,7 +117,7 @@ namespace sw
      * @brief `.sprite.xml` 하나입니다. 에디터(SpriteClipPanel)가 쓰고 런타임(SpriteComponent, SpriteAnimatorComponent)이 읽는 하나의 파서입니다.
      * @details 파일은 리플렉션 구조체로 읽고 쓴다(`ConfigSubsystem::readConfigXMLDocument` — 모르는 속성 · 자식 · 읽지 못한 값은 오류). 키는 PROPERTY 이름이 기준이다
      *          (`_atlasPath`, `_atlasPixelSize`, `_frames`, `_keys`, `_animations`). 적지 않은 칸은 구조체 초기값이다.
-     *          `_animations` 이 빈 클립은 프레임 전체가 이름 없는 애니메이션 하나다(`findFrameRange`).
+     *          `_animations` 이 빈 클립은 프레임 전체가 이름 없는 애니메이션 하나다(`tryGetFrameRange`).
      *          읽은 뒤 의미만 따로 본다: 프레임 밖 구간은 자르고 알리며, 이름이 비거나 길이가 0 인 구간과 이름이 빈 알림은 버린다.
      */
     REFLECT()
@@ -179,7 +179,7 @@ namespace sw
          * @details 이름 붙은 애니메이션이 하나도 없는 클립은 어떤 이름이든 프레임 전체를 반복 구간으로 반환한다. 클립 하나가 곧
          *          애니메이션 하나다. 이름 붙은 것이 있는데 그 이름이 없으면 false 를 반환한다.
          */
-        [[nodiscard]] bool findFrameRange( string_view name, SpriteClipAnimation& outRange ) const;
+        [[nodiscard]] bool tryGetFrameRange( string_view name, SpriteClipAnimation& outRange ) const;
         /** @brief 클립 타임라인에서 프레임 @p frameIndex 가 시작하는 시각(초)을 반환합니다. 앞 프레임들의 시간 합이며, 시간이 없는 프레임은 @p animatorFrameSeconds 로 셉니다. */
         float32 computeFrameStartSeconds( int32 frameIndex, float32 animatorFrameSeconds ) const;
         /** @brief 트랜스폼 키가 하나라도 있으면 true 입니다. */
@@ -189,7 +189,7 @@ namespace sw
          * @details 두 키 사이는 선형 보간이고, 첫 키 앞과 마지막 키 뒤는 그 키의 값을 유지한다(유니티 커브의 Clamp). 키는 시간 순서가
          *          아니어도 된다. 에디터는 추가한 순서로 쓴다. 시각이 같은 키가 여럿이면 목록의 앞쪽 것을 쓴다.
          */
-        bool sampleTransformKey( float32 clipTime, SpriteClipKey& outKey ) const;
+        bool trySampleTransformKey( float32 clipTime, SpriteClipKey& outKey ) const;
         /**
          * @brief 프레임마다 픽셀 테두리(`_borderPixels`)를 그 프레임의 픽셀 크기(UV 크기 × `_atlasPixelSize`)로 나눠 비율 테두리(`_border`)를 다시 채웁니다.
          * @details 읽을 때 부르고, 코드가 픽셀 테두리나 아틀라스 크기를 바꾼 뒤에도 부른다. 아틀라스 크기를 모르면(0) 테두리가 있는 프레임을

@@ -514,11 +514,11 @@ namespace sw::editor
         if ( pObject == nullptr )
             return;
 
-        // 크기는 월드 상자 하나로 측정한다(`GameObject::getWorldBox`). 기준점(primary 의 월드 위치)에서 바닥까지의 거리를 지금 상자에서 얻는다.
+        // 크기는 월드 상자 하나로 측정한다(`GameObject::tryGetWorldBox`). 기준점(primary 의 월드 위치)에서 바닥까지의 거리를 지금 상자에서 얻는다.
         float32               bottomOffset = 0.0f;
         const SceneComponent* pMyScene     = pObject->getPrimarySceneComponent();
         AABB                  myBox{};
-        if ( pMyScene != nullptr && pObject->getWorldBox( myBox ) )
+        if ( pMyScene != nullptr && pObject->tryGetWorldBox( myBox ) )
             bottomOffset = pMyScene->getWorldPosition()._y - myBox._min._y;
 
         Scene* pScene = editor::EditorSceneUtil::getActiveScene();
@@ -545,7 +545,7 @@ namespace sw::editor
             // 다른 오브젝트의 윗면과 바닥 면적도 월드 상자로 본다. 메시의 로컬 스케일에 단위 상자를 곱해 계산하면, 부모가 키운 바닥이나
             // 단위 상자가 아닌 메시(평면, 구)의 윗면을 틀리게 잡는다.
             AABB otherBox{};
-            if ( pOther->isActiveInHierarchy() && pOther->getWorldBox( otherBox ) )
+            if ( pOther->isActiveInHierarchy() && pOther->tryGetWorldBox( otherBox ) )
             {
                 const float32 topY                    = otherBox._max._y;
                 const bool    bSupportsPlacementOnTop = topY <= translation._y + EditorSceneCommandsInternal::kPlacementTopReach && ( topY > hitY || bHit == false ) && otherBox._min._x <= translation._x &&

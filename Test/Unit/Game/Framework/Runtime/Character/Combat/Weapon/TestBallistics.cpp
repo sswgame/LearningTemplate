@@ -35,7 +35,7 @@ SW_TEST_CASE( BallisticsTest, InterceptPointMeetsTheTargetAtTheSameTime )
     const float3 target{ 0.0f, 0.0f, 20.0f };
     const float3 velocity{ 5.0f, 0.0f, 0.0f };
     float3       point{};
-    SW_REQUIRE_TRUE( Ballistics::computeInterceptPoint( shooter, target, velocity, 25.0f, point ) );
+    SW_REQUIRE_TRUE( Ballistics::tryComputeInterceptPoint( shooter, target, velocity, 25.0f, point ) );
     const float32 shotTime   = float3::getDistance( shooter, point ) / 25.0f;
     const float32 targetTime = float3::getDistance( target, point ) / 5.0f;
     SW_EXPECT_TRUE( MathUtil::abs( shotTime - targetTime ) < 1.0e-3f );
@@ -46,7 +46,7 @@ SW_TEST_CASE( BallisticsTest, InterceptPointMeetsTheTargetAtTheSameTime )
 SW_TEST_CASE( BallisticsTest, SlowerShotCannotCatchAFleeingTarget )
 {
     float3 point{};
-    SW_EXPECT_FALSE( Ballistics::computeInterceptPoint( float3{}, float3{ 0.0f, 0.0f, 10.0f }, float3{ 0.0f, 0.0f, 30.0f }, 20.0f, point ) );
+    SW_EXPECT_FALSE( Ballistics::tryComputeInterceptPoint( float3{}, float3{ 0.0f, 0.0f, 10.0f }, float3{ 0.0f, 0.0f, 30.0f }, 20.0f, point ) );
 }
 
 /** @brief [BallisticsTest] 포물선 해는 둘 다 목표 높이에 닿고, 힘이 모자라면 해가 없다 */
@@ -59,14 +59,14 @@ SW_TEST_CASE( BallisticsTest, LaunchDirectionReachesTheTargetOnBothArcs )
     const float32 speed = 40.0f;
     float3        low{};
     float3        high{};
-    SW_REQUIRE_TRUE( Ballistics::computeLaunchDirection( from, to, speed, 1.0f, false, low ) );
-    SW_REQUIRE_TRUE( Ballistics::computeLaunchDirection( from, to, speed, 1.0f, true, high ) );
+    SW_REQUIRE_TRUE( Ballistics::tryComputeLaunchDirection( from, to, speed, 1.0f, false, low ) );
+    SW_REQUIRE_TRUE( Ballistics::tryComputeLaunchDirection( from, to, speed, 1.0f, true, high ) );
     SW_EXPECT_TRUE( high._y > low._y );
     SW_EXPECT_TRUE( MathUtil::abs( BallisticsTestUtil::computeHeightAt( low, speed, gravity, 30.0f ) - 2.0f ) < 0.01f );
     SW_EXPECT_TRUE( MathUtil::abs( BallisticsTestUtil::computeHeightAt( high, speed, gravity, 30.0f ) - 2.0f ) < 0.01f );
 
     float3 unreachable{};
-    SW_EXPECT_FALSE( Ballistics::computeLaunchDirection( from, float3{ 0.0f, 0.0f, 1000.0f }, 10.0f, 1.0f, false, unreachable ) );
+    SW_EXPECT_FALSE( Ballistics::tryComputeLaunchDirection( from, float3{ 0.0f, 0.0f, 1000.0f }, 10.0f, 1.0f, false, unreachable ) );
 }
 
 /** @brief [BallisticsTest] 낙차는 비행 시간의 제곱에 비례하고 중력 배율 0 이면 없다 */

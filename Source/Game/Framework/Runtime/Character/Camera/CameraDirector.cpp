@@ -366,7 +366,7 @@ namespace sw
         io.flag( bHasPose );
         Internal::serializePose( io, outputPose );
         uint32 layerCount = static_cast<uint32>( _layers.size() );
-        io.count( Internal::kLayerMinBytes, layerCount );
+        io.serializeCount( Internal::kLayerMinBytes, layerCount );
         if ( io.validate( layerCount <= kMaxLayerCount ) == false )
             return;
         // 읽기는 임시에 다 받고 끝까지 맞을 때만 바꾼다 — 반쯤 읽은 스택을 남기지 않는다.

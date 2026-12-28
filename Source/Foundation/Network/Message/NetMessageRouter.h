@@ -267,7 +267,7 @@ namespace sw
          * @brief 서버 — 이번 `poll` 에 연결 @p connectionID 가 보낸 종류 @p type 를 하나 세고, 상한을 넘었으면 true 입니다.
          * @details 처리기가 없는 종류의 신뢰 채널(@p channel) 메시지는 보류되므로 `kMissingHandlerMaxPerPoll` 칸에 센다. 처리기가 없는 비신뢰 · 엔진 영역은 버려질 뿐이라 세지 않는다.
          */
-        bool countOverLimit( int32 connectionID, uint8 type, NetChannelType channel );
+        bool recordOverLimit( int32 connectionID, uint8 type, NetChannelType channel );
         /** @brief 상한을 넘은 메시지를 버립니다 — 비신뢰는 세고, 신뢰는 연결을 끊습니다. */
         void rejectOverLimit( INetPeers& peers, int32 connectionID, uint8 type, NetChannelType channel );
         /** @brief 들고 있는 상대 판과 이 쪽 판을 견주어 다른 연결을 끊습니다. 다르면 true 입니다. */

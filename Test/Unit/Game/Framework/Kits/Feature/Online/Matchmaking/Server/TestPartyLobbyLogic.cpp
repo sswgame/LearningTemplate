@@ -188,7 +188,7 @@ namespace
         PartyFoundSink find( AccountID accountID )
         {
             PartyFoundSink sink;
-            _service.findPartyOfAccount( accountID, 9, SW_DELEGATE_METHOD( PartyLobbyLogic::PartyFoundDelegate, &PartyFoundSink::onFound, &sink ) );
+            _service.submitFindPartyOfAccount( accountID, 9, SW_DELEGATE_METHOD( PartyLobbyLogic::PartyFoundDelegate, &PartyFoundSink::onFound, &sink ) );
             poll();
             return sink;
         }
@@ -297,7 +297,7 @@ SW_TEST_CASE( PartyLobbyLogicTest, RefusesBadMaxPartySize )
     SW_EXPECT_FALSE( service.initialize( &fixture._cache._router, nullptr, 2,test::MatchmakingTestPolicy::makePartyLobby(), PartyLobbyLimit::kMaxPartySize + 1 ) );
 
     PartyFoundSink sink; // 시작하지 못한 서비스는 찾기에 Unavailable 로 답한다
-    service.findPartyOfAccount( kAlice, 9, SW_DELEGATE_METHOD( PartyLobbyLogic::PartyFoundDelegate, &PartyFoundSink::onFound, &sink ) );
+    service.submitFindPartyOfAccount( kAlice, 9, SW_DELEGATE_METHOD( PartyLobbyLogic::PartyFoundDelegate, &PartyFoundSink::onFound, &sink ) );
     SW_EXPECT_EQUAL( 1, sink._count );
     SW_EXPECT_TRUE( sink._result.hasError( OnlineError::kUnavailable ) );
 }

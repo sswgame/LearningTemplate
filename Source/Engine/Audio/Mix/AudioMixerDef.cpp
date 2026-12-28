@@ -117,7 +117,7 @@ namespace sw
         if ( context.hasError() == false )
         {
             vector<uint32> orders;
-            if ( makeProcessingOrder( orders ) == false )
+            if ( tryMakeProcessingOrder( orders ) == false )
                 context.addError( "AudioMixerDef.BusParentsSendsForm", "bus parents and sends form a cycle" );
         }
     }
@@ -196,7 +196,7 @@ namespace sw
         return VectorUtil::findIndexBy<&AudioBusDef::_name, uint32>( _buses, name );
     }
 
-    bool AudioMixerDef::makeProcessingOrder( vector<uint32>& outBusIndices ) const
+    bool AudioMixerDef::tryMakeProcessingOrder( vector<uint32>& outBusIndices ) const
     {
         // 받는 버스(부모, 센드 대상)는 보내는 버스가 모두 처리된 뒤에 처리한다. 작은 번호부터 꺼내 순서를 데이터 순서에 묶는다(같은 파일이면 같은 합산 순서).
         DependencyGraph graph{ static_cast<uint32>( _buses.size() ) };

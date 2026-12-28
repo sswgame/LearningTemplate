@@ -89,7 +89,7 @@ namespace sw
     {
         // 바람은 프레임에 한 번만 찾는다 — 바디마다 찾으면 바디 수만큼 등록 목록을 본다.
         WindSettings wind;
-        const bool   bHasWind = WindComponent::findWind( *_pManager, wind );
+        const bool   bHasWind = WindComponent::tryGetWind( *_pManager, wind );
         _wind                 = wind;
         _bHasWind             = bHasWind ? SW_TRUE : SW_FALSE;
         _windTime += deltaTime.count();

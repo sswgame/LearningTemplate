@@ -76,7 +76,7 @@ namespace
                     result._deliveredBytes += static_cast<int64>( message.size() );
                 }
                 NetConnectionStats stats;
-                if ( cluster.getClient( 0 ).getConnectionStats( 0, stats ) )
+                if ( cluster.getClient( 0 ).tryGetConnectionStats( 0, stats ) )
                 {
                     result._lowestSendRate = stats._sendBytesPerSecond < result._lowestSendRate ? stats._sendBytesPerSecond : result._lowestSendRate;
                     result._lastSendRate   = stats._sendBytesPerSecond;
@@ -96,7 +96,7 @@ namespace
         static uint64 getClientResentCount( test::LoopbackCluster& cluster )
         {
             NetConnectionStats stats;
-            return cluster.getClient( 0 ).getConnectionStats( 0, stats ) ? stats._resentMessageCount : 0;
+            return cluster.getClient( 0 ).tryGetConnectionStats( 0, stats ) ? stats._resentMessageCount : 0;
         }
     };
 } // namespace

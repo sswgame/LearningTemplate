@@ -121,20 +121,20 @@ SW_TEST_CASE( BugReportTest, FolderHashFollowsBytesAndNames )
     SW_REQUIRE_TRUE( FileUtil::writeFile( folder.join( "a.json" ), "{}" ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( folder.join( "b.json" ), "[1]" ).has_value() );
     uint64 first = 0;
-    SW_REQUIRE_TRUE( BugReport::computeFolderHash( folder, first ) );
+    SW_REQUIRE_TRUE( BugReport::tryComputeFolderHash( folder, first ) );
     uint64 again = 0;
-    SW_REQUIRE_TRUE( BugReport::computeFolderHash( folder, again ) );
+    SW_REQUIRE_TRUE( BugReport::tryComputeFolderHash( folder, again ) );
     SW_EXPECT_EQUAL( first, again );
 
     SW_REQUIRE_TRUE( FileUtil::writeFile( folder.join( "b.json" ), "[2]" ).has_value() );
     uint64 changedBytes = 0;
-    SW_REQUIRE_TRUE( BugReport::computeFolderHash( folder, changedBytes ) );
+    SW_REQUIRE_TRUE( BugReport::tryComputeFolderHash( folder, changedBytes ) );
     SW_EXPECT_TRUE( changedBytes != first );
 
     SW_REQUIRE_TRUE( FileUtil::writeFile( folder.join( "b.json" ), "[1]" ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::renamePath( folder.join( "b.json" ), folder.join( "c.json" ) ).has_value() );
     uint64 renamed = 0;
-    SW_REQUIRE_TRUE( BugReport::computeFolderHash( folder, renamed ) );
+    SW_REQUIRE_TRUE( BugReport::tryComputeFolderHash( folder, renamed ) );
     SW_EXPECT_TRUE( renamed != first );
 }
 

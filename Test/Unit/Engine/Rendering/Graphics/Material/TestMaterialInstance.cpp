@@ -145,16 +145,16 @@ SW_TEST_CASE( MaterialInstanceTest, SameValueKeepsRenderCopy )
     const hashed_string valueName( "_roughness" );
     instance->setVectorParameter( colorName, float4{ 0.25f, 0.5f, 0.75f, 1.0f } );
     instance->setScalarParameter( valueName, 0.125f );
-    const MaterialRenderBinding first = instance->getRenderBinding( MaterialRenderInputs::capture() );
+    const MaterialRenderBinding first = instance->updateRenderBinding( MaterialRenderInputs::capture() );
     SW_REQUIRE_TRUE( first._data != nullptr );
 
     instance->setVectorParameter( colorName, float4{ 0.25f, 0.5f, 0.75f, 1.0f } );
     instance->setScalarParameter( valueName, 0.125f );
-    const MaterialRenderBinding unchanged = instance->getRenderBinding( MaterialRenderInputs::capture() );
+    const MaterialRenderBinding unchanged = instance->updateRenderBinding( MaterialRenderInputs::capture() );
     SW_EXPECT_TRUE( first._data == unchanged._data );
 
     instance->setScalarParameter( valueName, 0.5f );
-    const MaterialRenderBinding changed = instance->getRenderBinding( MaterialRenderInputs::capture() );
+    const MaterialRenderBinding changed = instance->updateRenderBinding( MaterialRenderInputs::capture() );
     SW_EXPECT_TRUE( unchanged._data != changed._data );
     const MaterialProperty* pRoughness = material->findProperty( valueName );
     SW_REQUIRE_TRUE( pRoughness != nullptr );
@@ -190,11 +190,11 @@ SW_TEST_CASE( MaterialInstanceTest, ChangedValuePatchesOnlyItsProperty )
 
     instance->setVectorParameter( colorName, float4{ 0.25f, 0.5f, 0.75f, 1.0f } );
     instance->setScalarParameter( roughnessName, 0.125f );
-    const MaterialRenderBinding first = instance->getRenderBinding( MaterialRenderInputs::capture() );
+    const MaterialRenderBinding first = instance->updateRenderBinding( MaterialRenderInputs::capture() );
     SW_REQUIRE_TRUE( first._data != nullptr );
 
     instance->setScalarParameter( roughnessName, 0.5f );
-    const MaterialRenderBinding second = instance->getRenderBinding( MaterialRenderInputs::capture() );
+    const MaterialRenderBinding second = instance->updateRenderBinding( MaterialRenderInputs::capture() );
     SW_REQUIRE_TRUE( second._data != nullptr );
     SW_EXPECT_NEAR( toPacked( 0.25f ), readFloat( second, pColor->_offset ), 1e-6f );
     SW_EXPECT_NEAR( 0.5f, readFloat( second, pRoughness->_offset ), 1e-6f );
@@ -204,17 +204,17 @@ SW_TEST_CASE( MaterialInstanceTest, ChangedValuePatchesOnlyItsProperty )
     instance->clearOverrides();
     instance->setScalarParameter( roughnessName, 0.5f );
     SW_REQUIRE_TRUE( material->setParameter( colorName, "0.125 0.5 0.75 1" ) );
-    const MaterialRenderBinding third = instance->getRenderBinding( MaterialRenderInputs::capture() );
+    const MaterialRenderBinding third = instance->updateRenderBinding( MaterialRenderInputs::capture() );
     SW_REQUIRE_TRUE( third._data != nullptr );
     SW_EXPECT_NEAR( toPacked( 0.125f ), readFloat( third, pColor->_offset ), 1e-6f );
     SW_EXPECT_NEAR( 0.5f, readFloat( third, pRoughness->_offset ), 1e-6f );
 
     // 모양이 어긋난 값은 알리고 버린다 — 칸은 앞 덮어쓰기가 아니라 부모 값이다.
     instance->setVectorParameter( colorName, float4{ 0.75f, 0.75f, 0.75f, 1.0f } );
-    (void)instance->getRenderBinding( MaterialRenderInputs::capture() );
+    (void)instance->updateRenderBinding( MaterialRenderInputs::capture() );
     SW_EXPECT_LOG( "Material.ParameterShapeMismatch" );
     instance->setScalarParameter( colorName, 0.5f );
-    const MaterialRenderBinding dropped = instance->getRenderBinding( MaterialRenderInputs::capture() );
+    const MaterialRenderBinding dropped = instance->updateRenderBinding( MaterialRenderInputs::capture() );
     SW_REQUIRE_TRUE( dropped._data != nullptr );
     SW_EXPECT_NEAR( toPacked( 0.125f ), readFloat( dropped, pColor->_offset ), 1e-6f );
     SW_EXPECT_FALSE( instance->isParameterOverridden( colorName ) );
@@ -259,16 +259,16 @@ SW_TEST_CASE( MaterialInstanceTest, FloatOverridesKeepTextForm )
     instance->setScalarParameter( hashed_string( "_roughness" ), 0.125f );
 
     string text;
-    SW_REQUIRE_TRUE( instance->getParameter( hashed_string( "_color" ), text ) );
+    SW_REQUIRE_TRUE( instance->tryGetParameter( hashed_string( "_color" ), text ) );
     SW_EXPECT_EQUAL( string( "0.25 0.5 0.75 1.5" ), text );
-    SW_REQUIRE_TRUE( instance->getParameter( hashed_string( "_roughness" ), text ) );
+    SW_REQUIRE_TRUE( instance->tryGetParameter( hashed_string( "_roughness" ), text ) );
     SW_EXPECT_EQUAL( string( "0.125" ), text );
     SW_EXPECT_TRUE( instance->isParameterOverridden( hashed_string( "_color" ) ) );
 
     // 모양이 다른 값은 패킹 때 알리고 버린다.
     instance->setScalarParameter( hashed_string( "_color" ), 0.5f );
     SW_EXPECT_LOG( "Material.ParameterShapeMismatch" );
-    (void)instance->getRenderBinding( MaterialRenderInputs::capture() );
+    (void)instance->updateRenderBinding( MaterialRenderInputs::capture() );
     SW_EXPECT_FALSE( instance->isParameterOverridden( hashed_string( "_color" ) ) );
 }
 
@@ -507,7 +507,7 @@ SW_TEST_CASE( MaterialInstanceTest, KeywordValueIsRejected )
 /**
  * @brief [MaterialInstanceTest] 부모를 다시 읽으면 인스턴스의 정의 · 렌더 사본이 새 부모를 따른다 — 부모 자신의 해시가 같아도(덮은 스위치의 키워드 이름만 바뀜) 옛 define 을 쥐지 않는다
  * @details 변이: 인스턴스가 부모 퍼뮤테이션 해시만 보면(예전) 끈 스위치의 키워드 이름 변경은 부모 define 을 바꾸지 않아 `MATERIAL_DETAIL_V2` 줄이 진다.
- *          덮지 않은 값 칸은 부모 바이트 세대로 다시 복사된다(`getRenderBinding`).
+ *          덮지 않은 값 칸은 부모 바이트 세대로 다시 복사된다(`updateRenderBinding`).
  */
 SW_TEST_CASE( MaterialInstanceTest, ParentReloadRefreshesInstanceCaches )
 {
@@ -517,7 +517,7 @@ SW_TEST_CASE( MaterialInstanceTest, ParentReloadRefreshesInstanceCaches )
     SW_REQUIRE_TRUE( instance->enableKeyword( hashed_string( "Detail" ) ) );
     instance->setScalarParameter( hashed_string( "_roughness" ), 0.25f );
     SW_EXPECT_TRUE( MaterialInstanceTestUtil::hasDefine( instance->getCachedShaderDefines(), "MATERIAL_DETAIL" ) );
-    const MaterialRenderBinding before     = instance->getRenderBinding( MaterialRenderInputs::capture() );
+    const MaterialRenderBinding before     = instance->updateRenderBinding( MaterialRenderInputs::capture() );
     const uint64                parentHash = material->getPermutationHash();
     SW_REQUIRE_TRUE( before._data != nullptr );
 
@@ -526,7 +526,7 @@ SW_TEST_CASE( MaterialInstanceTest, ParentReloadRefreshesInstanceCaches )
     SW_EXPECT_TRUE( MaterialInstanceTestUtil::hasDefine( instance->getCachedShaderDefines(), "MATERIAL_DETAIL_V2" ) );
     SW_EXPECT_FALSE( MaterialInstanceTestUtil::hasDefine( instance->getCachedShaderDefines(), "MATERIAL_DETAIL" ) );
 
-    const MaterialRenderBinding after = instance->getRenderBinding( MaterialRenderInputs::capture() );
+    const MaterialRenderBinding after = instance->updateRenderBinding( MaterialRenderInputs::capture() );
     SW_REQUIRE_TRUE( after._data != nullptr );
     SW_EXPECT_TRUE( before._data != after._data );
     const MaterialProperty* pColor     = material->findProperty( hashed_string( "_color" ) );
@@ -578,7 +578,7 @@ SW_TEST_CASE( MaterialInstanceTest, ReadersFollowThePackingAndDefineRules )
     SW_EXPECT_NEAR( 1.0f, tint._w, 1e-6f );
 
     float32 scalar = -1.0f;
-    SW_EXPECT_FALSE( material->getScalarParameter( hashed_string( "_useDetail" ), scalar ) ); // 오프셋 0 의 다른 칸을 읽지 않는다
+    SW_EXPECT_FALSE( material->tryGetScalarParameter( hashed_string( "_useDetail" ), scalar ) ); // 오프셋 0 의 다른 칸을 읽지 않는다
 
     SW_EXPECT_TRUE( material->isDrawnByPass( MaterialPassFilter{ "MATERIAL_TAG_OUTLINE", "" } ) );
 }

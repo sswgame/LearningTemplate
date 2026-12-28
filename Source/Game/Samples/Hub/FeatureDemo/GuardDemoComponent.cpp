@@ -52,7 +52,7 @@ namespace sw
         if ( _sightGrid.initialize( _gridSize, _gridSize, _gridCellSize, _gridOrigin ) == false )
             return false; // 격자가 까닭을 남겼다
         vector<const GameObject*> walls;
-        std::as_const( *findManager() ).findGameObjectsByBaseName( _wallName.view(), walls );
+        std::as_const( *findManager() ).collectGameObjectsByBaseName( _wallName.view(), walls );
         for ( const GameObject* pWall : walls )
         {
             const SceneComponent* pScene = pWall->getPrimarySceneComponent();

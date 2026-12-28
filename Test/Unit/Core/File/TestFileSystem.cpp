@@ -14,7 +14,7 @@ SW_TEST_FILE_BEGIN( TestFileSystem )
 using namespace sw;
 
 // 상대 경로 글은 디스크 입구에 들어가지 않는다 — 형식(DiskPath)이 컴파일에서 막는다.
-static_assert( std::is_invocable_v<decltype( &FileUtil::makeRelativePath ), string_view, string_view, string&> == false, "makeRelativePath takes disk paths, not text" );
+static_assert( std::is_invocable_v<decltype( &FileUtil::tryMakeRelativePath ), string_view, string_view, string&> == false, "tryMakeRelativePath takes disk paths, not text" );
 static_assert( std::is_invocable_v<decltype( &FileUtil::setCurrentPath ), string_view> == false, "setCurrentPath takes a disk path, not text" );
 
 namespace
@@ -69,12 +69,12 @@ SW_TEST_CASE( FileSystemTest, CreatesWalksAndRemovesATree )
     SW_EXPECT_EQUAL( 1u, visitCount );
 
     FileStat stat{};
-    SW_REQUIRE_TRUE( FileUtil::getFileStat( root.join( "a/b/c/two.txt" ), stat ) );
+    SW_REQUIRE_TRUE( FileUtil::tryGetFileStat( root.join( "a/b/c/two.txt" ), stat ) );
     SW_EXPECT_EQUAL( uint64{ 2 }, stat._sizeBytes );
-    SW_EXPECT_FALSE( FileUtil::getFileStat( root.join( "a" ), stat ) );                              // 폴더는 크기가 없다
-    SW_EXPECT_FALSE( FileUtil::getFileStat( root.join( "missing" ), stat ) );                        // 없는 파일은 0 이 아니라 실패다
-    SW_EXPECT_TRUE( FileUtil::getFileStat( root.join( "a" ), stat, FileStatTarget::FileOrFolder ) ); // 폴더의 쓰기 시각을 묻는 쪽은 폴더도 받는다
-    SW_EXPECT_FALSE( FileUtil::getFileStat( root.join( "missing" ), stat, FileStatTarget::FileOrFolder ) );
+    SW_EXPECT_FALSE( FileUtil::tryGetFileStat( root.join( "a" ), stat ) );                              // 폴더는 크기가 없다
+    SW_EXPECT_FALSE( FileUtil::tryGetFileStat( root.join( "missing" ), stat ) );                        // 없는 파일은 0 이 아니라 실패다
+    SW_EXPECT_TRUE( FileUtil::tryGetFileStat( root.join( "a" ), stat, FileStatTarget::FileOrFolder ) ); // 폴더의 쓰기 시각을 묻는 쪽은 폴더도 받는다
+    SW_EXPECT_FALSE( FileUtil::tryGetFileStat( root.join( "missing" ), stat, FileStatTarget::FileOrFolder ) );
 
     // 읽기 전용 파일이 있어도 폴더째 지운다.
     SW_REQUIRE_TRUE( FileUtil::setWritable( root.join( "a/one.txt" ), false ).has_value() );
@@ -90,7 +90,7 @@ SW_TEST_CASE( FileSystemTest, WriteTimeRoundTrips )
     const int64 ticks = FileUtil::getCurrentFileWriteTime() - 3600 * FileUtil::kFileTimeTicksPerSecond;
     SW_REQUIRE_TRUE( FileUtil::setFileWriteTime( file, ticks ).has_value() );
     FileStat readStat{};
-    SW_REQUIRE_TRUE( FileUtil::getFileStat( file, readStat ) );
+    SW_REQUIRE_TRUE( FileUtil::tryGetFileStat( file, readStat ) );
     SW_EXPECT_EQUAL( ticks / FileUtil::kFileTimeTicksPerSecond, static_cast<int64>( readStat._writeTime ) / FileUtil::kFileTimeTicksPerSecond );
 }
 
@@ -102,7 +102,7 @@ SW_TEST_CASE( FileSystemTest, DirectoryEntryCarriesTheFileStat )
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root.join( "sub" ) ).has_value() && FileUtil::writeFile( file, "stamp" ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::setFileWriteTime( file, FileUtil::getCurrentFileWriteTime() - 3600 * FileUtil::kFileTimeTicksPerSecond ).has_value() );
     FileStat expected{};
-    SW_REQUIRE_TRUE( FileUtil::getFileStat( file, expected ) );
+    SW_REQUIRE_TRUE( FileUtil::tryGetFileStat( file, expected ) );
 
     uint32     fileCount = 0;
     const bool bWalked   = FileUtil::forEachFolderEntry( root, ScanDepth::Recursive, [&fileCount, &expected]( const FolderEntry& entry )
@@ -124,11 +124,11 @@ SW_TEST_CASE( FileSystemTest, RelativePathIsTextual )
 {
     const AbsolutePath root = test::makeScratchPath( "rel" );
     string             relative;
-    SW_REQUIRE_TRUE( FileUtil::makeRelativePath( root, root.join( "x/y.txt" ), relative ) );
+    SW_REQUIRE_TRUE( FileUtil::tryMakeRelativePath( root, root.join( "x/y.txt" ), relative ) );
     SW_EXPECT_EQUAL( string( "x/y.txt" ), relative );
-    SW_REQUIRE_TRUE( FileUtil::makeRelativePath( root.join( "x/z" ), root.join( "w" ), relative ) );
+    SW_REQUIRE_TRUE( FileUtil::tryMakeRelativePath( root.join( "x/z" ), root.join( "w" ), relative ) );
     SW_EXPECT_EQUAL( string( "../../w" ), relative );
-    SW_REQUIRE_TRUE( FileUtil::makeRelativePath( root, root, relative ) );
+    SW_REQUIRE_TRUE( FileUtil::tryMakeRelativePath( root, root, relative ) );
     SW_EXPECT_EQUAL( string( "." ), relative );
 }
 

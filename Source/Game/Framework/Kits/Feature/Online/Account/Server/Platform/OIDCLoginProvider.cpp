@@ -173,7 +173,7 @@ namespace sw
         }
         // 주체 경로는 프로필 제공자와 같은 점 경로 규칙이다(`PlatformLoginProviderConfig::_subjectPath`).
         string     subject;
-        const bool bSubjectOk     = claims.findPathText( _settings._subjectPath, subject ) && subject.empty() == false;
+        const bool bSubjectOk     = claims.tryGetPathText( _settings._subjectPath, subject ) && subject.empty() == false;
         const bool bTokenRejected = bNonceOk == false || bSubjectOk == false;
         if ( bTokenRejected )
         {
@@ -182,7 +182,7 @@ namespace sw
         }
         outVerification._subject = std::move( subject );
         if ( _settings._displayNamePath.empty() == false )
-            (void)claims.findPathText( _settings._displayNamePath, outVerification._displayName ); // 선택 값이다. 없으면 비워 둔다
+            (void)claims.tryGetPathText( _settings._displayNamePath, outVerification._displayName ); // 선택 값이다. 없으면 비워 둔다
         return Decision::Done;
     }
 } // namespace sw

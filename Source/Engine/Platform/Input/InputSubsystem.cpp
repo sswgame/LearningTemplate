@@ -1138,7 +1138,7 @@ namespace sw
         return _pGamepad != nullptr && _pGamepad->isConnected() && _pGamepad->wasAnyButtonPressed();
     }
 
-    bool InputSubsystem::findFirstPressedSlot( InputKey& outSlot ) const
+    bool InputSubsystem::tryGetFirstPressedSlot( InputKey& outSlot ) const
     {
         if ( _pKeyboard != nullptr && _keyboardFocus != InputKeyboardFocus::DevConsole )
         {

@@ -166,7 +166,7 @@ namespace sw::editor
         return resolved;
     }
 
-    bool EditorThemeTokens::findKeyMismatch( const EditorThemeConfig& reference, const EditorThemeConfig& other, string& outKey )
+    bool EditorThemeTokens::tryGetKeyMismatch( const EditorThemeConfig& reference, const EditorThemeConfig& other, string& outKey )
     {
         const auto findMissing = []( const auto& fromMap, const auto& inMap, string& outMissing )
         {

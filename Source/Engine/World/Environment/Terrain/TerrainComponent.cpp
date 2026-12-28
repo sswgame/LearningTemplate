@@ -46,7 +46,7 @@ namespace sw
         {
             /** @brief 청크 메시 정점 만들기를 워커로 나누는 최소 청크 수입니다. 청크 하나가 디스패치 비용(수십 us)보다 훨씬 크다. */
             static constexpr uint32 kParallelChunkMeshCount = 2;
-            /** @brief `findEditedArea` 가 바뀐 청크 둘레로 더 넓히는 칸 수입니다. 높이 질의는 셀의 두 샘플을, 노멀은 그 이웃 샘플을 읽는다. */
+            /** @brief `tryGetEditedArea` 가 바뀐 청크 둘레로 더 넓히는 칸 수입니다. 높이 질의는 셀의 두 샘플을, 노멀은 그 이웃 샘플을 읽는다. */
             static constexpr uint32          kEditedAreaMarginCells = 2;
             static constexpr StateFormatDesc kStateFormat{ "TERS" };
             /**
@@ -331,7 +331,7 @@ namespace sw
         rebuildStaleChunkMeshes();
         float3     viewPosition{};
         const bool bHasChunks = _chunks.empty() == false;
-        if ( bHasChunks && EnvironmentUtil::findViewPosition( context.getManager(), viewPosition ) )
+        if ( bHasChunks && EnvironmentUtil::tryGetViewPosition( context.getManager(), viewPosition ) )
             (void)updateLODs( viewPosition );
     }
 
@@ -428,7 +428,7 @@ namespace sw
         // 에셋이 원본이다. 덮개(개발 구성)가 남아 있을 때만 원본 사본을 두고 다시 덮는다. 덮개가 없으면 높이장이 곧 원본이라 사본이 없다(배포는 늘 그렇다).
         composeAllBeforeChunks( _heightfield.getHeightSamples() );
         applyLayerRules();
-        if ( TerrainMeshBuilder::makeLayout( data._resolution, _chunkCells, _layout ) == false )
+        if ( TerrainMeshBuilder::tryMakeLayout( data._resolution, _chunkCells, _layout ) == false )
         {
             SW_LOG_ERROR_ID( "TerrainComponent.TerrainChunkSizeMust", "Terrain '%#': chunk size %# must be a power of two dividing resolution - 1 (%#)", _heightfieldPath.c_str(), _chunkCells, data._resolution - 1 );
             _heightfield.shutdown();
@@ -576,13 +576,13 @@ namespace sw
     bool TerrainComponent::isResolutionUsable( uint32 resolution ) const
     {
         TerrainChunkLayout layout{};
-        return resolution >= 2 && TerrainMeshBuilder::makeLayout( resolution, _chunkCells, layout );
+        return resolution >= 2 && TerrainMeshBuilder::tryMakeLayout( resolution, _chunkCells, layout );
     }
 
     bool TerrainComponent::replaceHeightfield( uint32 resolution, const vector<float32>& heights, const vector<uint8>& holes )
     {
         TerrainChunkLayout layout{};
-        const bool         bLayoutFits = resolution >= 2 && TerrainMeshBuilder::makeLayout( resolution, _chunkCells, layout );
+        const bool         bLayoutFits = resolution >= 2 && TerrainMeshBuilder::tryMakeLayout( resolution, _chunkCells, layout );
         if ( _chunks.empty() )
             return false;
         if ( bLayoutFits == false )
@@ -604,7 +604,7 @@ namespace sw
         ++_heightfieldGeneration;
         createChunks();
         _chunkGenerations.assign( _layout.getChunkCount(), _heightfieldGeneration );
-        // 청크 배치가 바뀌었다 — 스플랫으로 만든 것도 모든 청크가 바뀐 것으로 친다(`findEditedArea`).
+        // 청크 배치가 바뀌었다 — 스플랫으로 만든 것도 모든 청크가 바뀐 것으로 친다(`tryGetEditedArea`).
         _chunkSplatRevisions.assign( _layout.getChunkCount(), _splatRevision );
         invalidateNavigation( TerrainSampleRect::whole( resolution, resolution ) );
         return true;
@@ -639,7 +639,7 @@ namespace sw
         for ( uint32 plane = 0; plane < SurfaceLayerWeights::kPlaneCount; ++plane )
         {
             vector<uint8> rgbaBytes;
-            const bool    bPlaneMade = _heightfield.makeSplatPlane( plane, rect, rgbaBytes );
+            const bool    bPlaneMade = _heightfield.tryMakeSplatPlane( plane, rect, rgbaBytes );
             SW_ASSERT( bPlaneMade ); // 쓰기가 막 성공했으므로 사각형은 스플랫 안이다
             if ( bPlaneMade == false )
                 continue;
@@ -679,7 +679,7 @@ namespace sw
         }
     }
 
-    bool TerrainComponent::findEditedArea( uint32 sinceGeneration, uint32 sinceSplatRevision, float2& outMin, float2& outMax ) const
+    bool TerrainComponent::tryGetEditedArea( uint32 sinceGeneration, uint32 sinceSplatRevision, float2& outMin, float2& outMax ) const
     {
         using Internal          = TerrainComponentInternal;
         const uint32 chunkCount = _layout.getChunkCount();
@@ -882,7 +882,7 @@ namespace sw
         {
             vector<uint8> rgbaBytes;
             string        path  = textures.makeUniqueCPUTexturePath( "terrain/splat" );
-            const bool    bMade = _heightfield.makeFullSplatPlane( plane, rgbaBytes ) && textures.createCPUTexture( path, data._width, data._height, std::move( rgbaBytes ) );
+            const bool    bMade = _heightfield.tryMakeFullSplatPlane( plane, rgbaBytes ) && textures.createCPUTexture( path, data._width, data._height, std::move( rgbaBytes ) );
             if ( bMade == false )
             {
                 SW_LOG_ERROR_ID( "TerrainComponent.TerrainCouldNotCreate", "Terrain '%#': could not create splat texture %# for '%#' (%#x%#)", _heightfieldPath.c_str(), plane, _layerWeightsPath.c_str(), data._width, data._height );

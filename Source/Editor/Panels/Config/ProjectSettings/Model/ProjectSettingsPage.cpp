@@ -41,7 +41,7 @@ namespace sw::editor
         configManager.forEachFileSource( [projectRoot, &outEntries]( const hashed_string& typeName, string_view resolvedPath )
         {
             string relativePath;
-            if ( FileUtil::makeRelativePath( projectRoot, FileUtil::toDiskPath( resolvedPath ), relativePath ) == false )
+            if ( FileUtil::tryMakeRelativePath( projectRoot, FileUtil::toDiskPath( resolvedPath ), relativePath ) == false )
                 return;
             relativePath = PathUtil::normalizeSeparators( relativePath );
             if ( isEditableLocation( relativePath ) == false )
@@ -82,7 +82,7 @@ namespace sw::editor
             if ( typedPathSet.count( PathUtil::makeComparableDiskPath( absolutePath.str() ).str() ) != 0 )
                 continue;
             string relativePath;
-            if ( FileUtil::makeRelativePath( projectRoot, absolutePath, relativePath ) == false )
+            if ( FileUtil::tryMakeRelativePath( projectRoot, absolutePath, relativePath ) == false )
                 continue;
             ProjectSettingsEntry entry{};
             entry._relativePath = PathUtil::normalizeSeparators( relativePath );
@@ -204,7 +204,7 @@ namespace sw::editor
                              packRoot.get().c_str(), packFileID.has_value() ? string_view{ *packFileID } : packFileID.error().message() );
         }
         string packRelativePath;
-        if ( packFilePath.has_value() && FileUtil::makeRelativePath( ProcessRoots::get()._project, *packFilePath, packRelativePath ) )
+        if ( packFilePath.has_value() && FileUtil::tryMakeRelativePath( ProcessRoots::get()._project, *packFilePath, packRelativePath ) )
         {
             unique_ptr<ProjectSettingsPage> pPackPage = make_unique<ProjectSettingsPage>( stack, readInteraction );
             pPackPage->_entry._page                   = string( PackEngineSettings::StaticType()->_name.c_str() );

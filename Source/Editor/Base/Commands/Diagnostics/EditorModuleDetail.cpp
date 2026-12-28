@@ -75,7 +75,7 @@ namespace sw::editor
         }
     }
 
-    bool EditorModuleDetail::makeDetail( const ModuleCatalog& catalog, string_view moduleName, EditorModuleDetail& outDetail )
+    bool EditorModuleDetail::tryMakeDetail( const ModuleCatalog& catalog, string_view moduleName, EditorModuleDetail& outDetail )
     {
         outDetail                       = EditorModuleDetail{};
         const ModuleManifest* pManifest = catalog.findManifest( moduleName );

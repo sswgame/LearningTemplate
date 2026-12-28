@@ -164,7 +164,7 @@ namespace sw::editor
             {
                 // 적지 않은 패널은 지금 상태 그대로다.
                 bool bOpen = entry._pInstance != nullptr && entry._pInstance->isOpen();
-                if ( entry._pInstance != nullptr && _pendingLayoutVisibility.findOpen( entry._id, bOpen ) )
+                if ( entry._pInstance != nullptr && _pendingLayoutVisibility.tryGetOpen( entry._id, bOpen ) )
                     entry._pInstance->setOpen( bOpen );
             }
         }
@@ -550,7 +550,7 @@ namespace sw::editor
                 continue;
             // 적지 않은 패널은 지금 상태 그대로다.
             bool bOpen = entry._pInstance->isOpen();
-            if ( visibility.findOpen( entry._id, bOpen ) )
+            if ( visibility.tryGetOpen( entry._id, bOpen ) )
                 entry._pInstance->setOpen( bOpen );
         }
 

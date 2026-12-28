@@ -133,7 +133,7 @@ SW_TEST_CASE( TexturePreviewViewModelTest, OneChannelShowsAsGray )
     RenderTargetViewParams   viewParams{};
     RenderTargetPreviewImage preview{};
     viewParams._channel = RenderTargetChannel::Green;
-    SW_REQUIRE_TRUE( RenderTargetViewParams::makePreviewImage( decoded._byte, decoded._layout, decoded._format, false, viewParams, preview ) );
+    SW_REQUIRE_TRUE( RenderTargetViewParams::tryMakePreviewImage( decoded._byte, decoded._layout, decoded._format, false, viewParams, preview ) );
     SW_REQUIRE_TRUE( preview._byte.size() >= 4 );
     SW_EXPECT_EQUAL( uint8{ 100 }, preview._byte[0] );
     SW_EXPECT_EQUAL( uint8{ 100 }, preview._byte[1] );

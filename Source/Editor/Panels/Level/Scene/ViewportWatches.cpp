@@ -257,7 +257,7 @@ namespace sw::editor
          */
         [[nodiscard]] bool tryGetWatchedOverlay( EditorOverlayBarState& outState, const EditorOverlayBarInstance*& pOutInstance )
         {
-            if ( EditorViewportOverlaysViewModel::findBar( gv_editorWatchOverlay.get(), outState ) == false )
+            if ( EditorViewportOverlaysViewModel::tryGetBar( gv_editorWatchOverlay.get(), outState ) == false )
                 return false;
             const EditorViewportClient* pClient = findSceneViewClient();
             pOutInstance                        = pClient != nullptr ? pClient->getOverlays().findBarInstance( gv_editorWatchOverlay.get() ) : nullptr;
@@ -324,7 +324,7 @@ namespace sw::editor
         [[nodiscard]] bool tryGetViewMode( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
         {
             RenderViewMode mode = RenderViewMode::Lit;
-            if ( SceneViewModel::findViewMode( TViewType, mode ) == false )
+            if ( SceneViewModel::tryGetViewMode( TViewType, mode ) == false )
                 return false;
             outValue.setEnum( mode );
             return true;
@@ -353,15 +353,15 @@ namespace sw::editor
     SW_AUTOMATION_WATCH( editorAIStateTexts, "Editor.AIStateTexts", "Decision state labels the AI visualizer drew in the last frame",
                          &tryGetShapeVisualizer<EditorVisualizerStatSlot::AIState>, DrawnFrame );
     SW_AUTOMATION_WATCH( editorSceneViewCameraX, "Editor.SceneViewCameraX", "Scene view (editor) camera world X",
-                         (&tryGetCameraAxis<&SceneViewModel::findCameraPosition, &float3::_x>), Simulation );
+                         (&tryGetCameraAxis<&SceneViewModel::tryGetCameraPosition, &float3::_x>), Simulation );
     SW_AUTOMATION_WATCH( editorSceneViewCameraY, "Editor.SceneViewCameraY", "Scene view (editor) camera world Y",
-                         (&tryGetCameraAxis<&SceneViewModel::findCameraPosition, &float3::_y>), Simulation );
+                         (&tryGetCameraAxis<&SceneViewModel::tryGetCameraPosition, &float3::_y>), Simulation );
     SW_AUTOMATION_WATCH( editorSceneViewOrbitDistance, "Editor.SceneViewOrbitDistance",
                          "Distance in meters from the scene view camera to its orbit center (wheel dolly shrinks it)", &tryGetSceneView<&EditorViewportClient::getCameraOrbitDistance>, Simulation );
     SW_AUTOMATION_WATCH( editorGameViewCameraX, "Editor.GameViewCameraX", "Game view camera (the active scene's game camera) world X",
-                         (&tryGetCameraAxis<&GameViewModel::findCameraPosition, &float3::_x>), Simulation );
+                         (&tryGetCameraAxis<&GameViewModel::tryGetCameraPosition, &float3::_x>), Simulation );
     SW_AUTOMATION_WATCH( editorGameViewCameraY, "Editor.GameViewCameraY", "Game view camera (the active scene's game camera) world Y",
-                         (&tryGetCameraAxis<&GameViewModel::findCameraPosition, &float3::_y>), Simulation );
+                         (&tryGetCameraAxis<&GameViewModel::tryGetCameraPosition, &float3::_y>), Simulation );
     SW_AUTOMATION_WATCH( editorSceneViewRequested, "Editor.SceneViewRequested", "1 when the editor asked the host to render the scene view this frame",
                          &tryGetViewRequested<EditorViewType::Scene>, Simulation );
     SW_AUTOMATION_WATCH( editorGameViewRequested, "Editor.GameViewRequested", "1 when the editor asked the host to render the game view this frame (0 while its panel is hidden)",

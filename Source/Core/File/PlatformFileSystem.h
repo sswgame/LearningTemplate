@@ -98,17 +98,17 @@ namespace sw
         /** @brief 지금의 파일 시각입니다(`FileStatus::_writeTicks` 와 같은 눈금). */
         [[nodiscard]] static int64 getNowTicks();
         /** @brief 절대 경로로 만듭니다(`.` · `..` 를 정리한다, 파일이 없어도 된다). 구분자는 `/` 입니다. */
-        [[nodiscard]] static bool makeAbsolute( string_view path, string& outResult );
+        [[nodiscard]] static bool tryMakeAbsolute( string_view path, string& outResult );
         /** @brief 실제 경로를 만듭니다(링크 · 짧은 이름을 푼다). 경로가 없으면 false 입니다. 구분자는 `/` 입니다. */
-        [[nodiscard]] static bool makeCanonical( string_view path, string& outResult );
+        [[nodiscard]] static bool tryMakeCanonical( string_view path, string& outResult );
         /** @brief 작업 폴더입니다(구분자 `/`). */
-        [[nodiscard]] static bool getCurrentFolder( string& outResult );
+        [[nodiscard]] static bool tryGetCurrentFolder( string& outResult );
         /** @brief 작업 폴더를 바꿉니다. */
         [[nodiscard]] static bool setCurrentFolder( string_view path );
         /** @brief 이 프로세스의 실행 파일 경로입니다(구분자 `/`, 링크는 푼다). 경로가 길어도 자르지 않는다 - 다 담지 못하면 false 입니다. */
-        [[nodiscard]] static bool getExecutablePath( string& outResult );
+        [[nodiscard]] static bool tryGetExecutablePath( string& outResult );
         /** @brief 임시 폴더입니다(구분자 `/`). 끝 구분자는 OS 가 준 그대로다 — 떼는 규칙은 `FileUtil::getTempFolder` 가 `trimTrailingSlashes` 하나로 맡는다. */
-        [[nodiscard]] static bool getTempFolder( string& outResult );
+        [[nodiscard]] static bool tryGetTempFolder( string& outResult );
         /**
          * @brief 폴더의 바로 아래 항목(한 단계)마다 @p visit 를 부릅니다. `.` · `..` 는 건너뜁니다. 순서는 정해져 있지 않습니다.
          * @return 폴더를 열 수 있었으면 true(콜백이 멈춘 것도 포함)입니다. 열지 못하면 false 입니다.

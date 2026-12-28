@@ -52,7 +52,7 @@ namespace sw
     // 먼저 부르는 것이다.
     //
     // 그래서 표를 먼저 비운다. 줄마다 거는 assert 는 Debug 에서만 살아 있고, Shipping 에서 어긋난 표는 조용히
-    // 다른 인자의 값을 돌려준다. `getArgument(WIDTH)` 가 VSYNC 를 읽는 식이다. 비우고 시작하면 최악의 경우라도
+    // 다른 인자의 값을 돌려준다. `tryGetArgument(WIDTH)` 가 VSYNC 를 읽는 식이다. 비우고 시작하면 최악의 경우라도
     // "먼저 넣은 커스텀 인자가 사라진다" 로 끝나고, initialize 는 몇 번을 불러도 같은 표가 된다.
     //
     // 개발 도구 · 테스트 · 서버의 인자는 이 표에 없다. 그 층이 `CommandLineOptionAutoRegister` 로 올린 것을 핵심 표 뒤에 붙인다 — 그 이미지가 없는 구성(배포)에서 그 철자를 주면 parse 가 모르는 인자로 거절한다.
@@ -440,7 +440,7 @@ namespace sw
         { return argument._bUnattendedRun != SW_FALSE && argument._bParsed != SW_FALSE; } );
     }
 
-    bool CommandLine::findPendingGlobalValue( string_view name, string& outValue ) const
+    bool CommandLine::tryGetPendingGlobalValue( string_view name, string& outValue ) const
     {
         const auto iter = ContainerUtil::find( _pendingGlobalMap, name );
         if ( iter == _pendingGlobalMap.end() )

@@ -130,9 +130,9 @@ namespace sw
         /** @brief 스키닝 방식을 바꿉니다. 다음 스냅샷부터 적용된다. */
         void setSkinningMethod( SkinningMethod method ) { _skinningMethod = method; }
         /** @brief 이름이 일치하는 본의 모델 공간 행렬을 반환합니다. 없으면 false 입니다. */
-        [[nodiscard]] bool findBoneModelTransform( const hashed_string& boneName, float4x4& outTransform ) const;
+        [[nodiscard]] bool tryGetBoneModelTransform( const hashed_string& boneName, float4x4& outTransform ) const;
         /** @brief 스켈레톤이 정한 소켓(변형이 더한 자리)의 모델 공간 행렬을 반환합니다. 없으면 false 입니다. */
-        [[nodiscard]] bool findSkeletonSocketTransform( const hashed_string& socketName, float4x4& outTransform ) const;
+        [[nodiscard]] bool tryGetSkeletonSocketTransform( const hashed_string& socketName, float4x4& outTransform ) const;
         /** @brief 포즈를 다시 만들게 합니다(쉬던 유닛도 다음 프레임에 한 번 처리합니다). */
         void markPoseDirty() { _bPoseDirty = SW_TRUE; }
         /**
@@ -231,7 +231,7 @@ namespace sw
          * @brief 이 스켈레톤의 본마다 짝 본 번호입니다(포즈 노드 `Mirror` 가 받는다 — `AnimationPoseParams::_pMirroredBone`). 표가 없거나 스켈레톤과 맞지 않으면 nullptr 입니다.
          * @details 표가 다시 읽히거나 스켈레톤이 바뀌면 그 자리에서 다시 만든다(애니메이터가 샘플할 때 부른다 — 워커, 이 유닛만의 칸이다).
          */
-        const vector<uint32>* getOrCreateMirroredBones() { return _mirrorBoneMap.find( *_skeleton, _skeletonPath.path() ); }
+        const vector<uint32>* getOrCreateMirroredBones() { return _mirrorBoneMap.getOrCreateBoneMap( *_skeleton, _skeletonPath.path() ); }
 
         // --- 모프 타깃(블렌드 셰이프) 가중치 ---
         /**

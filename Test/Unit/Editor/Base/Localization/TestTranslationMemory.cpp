@@ -25,18 +25,18 @@ SW_TEST_CASE( TranslationMemoryTest, ExactNormalizedAndFuzzyMatches )
     (void)memory.addPair( "Save your progress?", "진행 상황을 저장할까요?" );
 
     sw::TranslationMemoryMatch match;
-    SW_REQUIRE_TRUE( memory.findBestMatch( "Open the door", match ) );
+    SW_REQUIRE_TRUE( memory.tryGetBestMatch( "Open the door", match ) );
     SW_EXPECT_TRUE( match._bExact );
 
-    SW_REQUIRE_TRUE( memory.findBestMatch( "open  the door.", match ) ); // 대소문자 · 공백 · 끝 문장부호
+    SW_REQUIRE_TRUE( memory.tryGetBestMatch( "open  the door.", match ) ); // 대소문자 · 공백 · 끝 문장부호
     SW_EXPECT_FALSE( match._bExact );
     SW_EXPECT_TRUE( match._score > 0.95f );
 
-    SW_REQUIRE_TRUE( memory.findBestMatch( "Save your progress now?", match ) );
+    SW_REQUIRE_TRUE( memory.tryGetBestMatch( "Save your progress now?", match ) );
     SW_EXPECT_FALSE( match._bExact );
     SW_EXPECT_EQUAL( sw::string( "진행 상황을 저장할까요?" ), match._text );
 
-    SW_EXPECT_FALSE( memory.findBestMatch( "Completely different words", match ) );
+    SW_EXPECT_FALSE( memory.tryGetBestMatch( "Completely different words", match ) );
     SW_EXPECT_NEAR( 0.0f, sw::TranslationMemory::computeSimilarity( "abc", "xyz" ), 0.001 );
     SW_EXPECT_NEAR( 0.75f, sw::TranslationMemory::computeSimilarity( "가나다라", "가나다마" ), 0.001 ); // 글자 단위(바이트가 아니다)
     SW_EXPECT_EQUAL( sw::string( "Open the door" ), memory.findSourceOfText( "문을 연다" ) );

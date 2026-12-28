@@ -83,7 +83,7 @@ namespace sw
              * @details 목록은 그 폴더 아래에서 나왔으므로 못 바꾸는 것은 폴더 글이 잘못된 때다(`..` 구간 — 포함 판정이 밖으로 본다). 조용히 넘기면
              *          `--cooked-dir=../Intermediate/Cook/Cooked` 의 스테이징(셰이더 바이너리 · 번역 표)이 팩에서 통째로 빠지고 `-cooked-content` 실행에서야 드러난다.
              */
-            [[nodiscard]] static bool makeListedRelativePath( const string& folder, const string& absPath, string& outRelativePath )
+            [[nodiscard]] static bool tryMakeListedRelativePath( const string& folder, const string& absPath, string& outRelativePath )
             {
                 if ( PathUtil::tryMakePathUnderRoot( folder, absPath, outRelativePath ) )
                     return true;
@@ -216,7 +216,7 @@ namespace sw
                 for ( const AbsolutePath& absPath : fileList )
                 {
                     string relativePath;
-                    if ( makeListedRelativePath( domainDir.str(), absPath.str(), relativePath ) == false )
+                    if ( tryMakeListedRelativePath( domainDir.str(), absPath.str(), relativePath ) == false )
                         return false;
                     string assetID = AssetPaths::makeAssetID( domain, relativePath );
                     outList.push_back( PackSourceFile{ std::move( assetID ), relativePath, relativePath, absPath } );
@@ -263,7 +263,7 @@ namespace sw
                 string         resolvedText;
                 bool           bResolved = false;
                 vector<string> loadTags;
-                if ( AssetComposer::resolveConditions( inoutText, id, AssetTagTiming::Cook, engine::getSubsystem<AssetTags>().capture(), resolvedText, bResolved, loadTags ) == false )
+                if ( AssetComposer::tryResolveConditions( inoutText, id, AssetTagTiming::Cook, engine::getSubsystem<AssetTags>().capture(), resolvedText, bResolved, loadTags ) == false )
                     return false;
                 if ( bResolved )
                     inoutText = std::move( resolvedText );
@@ -386,7 +386,7 @@ namespace sw
                     for ( const PackCandidateFile& file : candidates._files )
                     {
                         FileStat candidateStat{};
-                        (void)FileUtil::getFileStat( file._absolutePath, candidateStat ); // 크기는 요약에만 쓴다 — 읽지 못하는 파일은 팩 쓰기가 오류로 멈춘다
+                        (void)FileUtil::tryGetFileStat( file._absolutePath, candidateStat ); // 크기는 요약에만 쓴다 — 읽지 못하는 파일은 팩 쓰기가 오류로 멈춘다
                         bytes += candidateStat._sizeBytes;
                         if ( ContainerUtil::contains( reach._includedSet, file._assetID ) == false )
                             continue;
@@ -481,7 +481,7 @@ namespace sw
                         bool           bResolved = false;
                         vector<string> loadTags;
                         const bool     bRead = AssetIO::readTextFile( file._absolutePath, text ) &&
-                                               AssetComposer::resolveConditions( text, file._assetID, AssetTagTiming::Load, engine::getSubsystem<AssetTags>().capture(), resolvedText, bResolved, loadTags );
+                                               AssetComposer::tryResolveConditions( text, file._assetID, AssetTagTiming::Load, engine::getSubsystem<AssetTags>().capture(), resolvedText, bResolved, loadTags );
                         if ( bRead && loadTags.empty() )
                             continue;
                         if ( bRead )
@@ -1353,7 +1353,7 @@ namespace sw
                 for ( const AbsolutePath& absPath : stagedFiles )
                 {
                     string relativePath;
-                    if ( makeListedRelativePath( stagedDir.str(), absPath.str(), relativePath ) == false )
+                    if ( tryMakeListedRelativePath( stagedDir.str(), absPath.str(), relativePath ) == false )
                         return false;
                     if ( PackCooker::shouldIncludeFile( relativePath, PackItemSource::Staged, config, params._shaderFolder, params._buildTarget ) == false )
                         continue;
@@ -1569,7 +1569,7 @@ namespace sw
                 for ( const PackItem& item : listing._items )
                 {
                     FileStat itemStat{};
-                    bSized = bSized && FileUtil::getFileStat( item._absPath, itemStat );
+                    bSized = bSized && FileUtil::tryGetFileStat( item._absPath, itemStat );
                     splitEntries.push_back( PackSplitEntry{ item._relativePath, itemStat._sizeBytes } );
                 }
                 if ( bSized == false )

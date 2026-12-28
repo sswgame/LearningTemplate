@@ -58,7 +58,7 @@ namespace sw::editor
             const PropertyInfo* pProperty  = nullptr;
             if ( EditorWatchUtil::tryGetWatchedProperty( EditorWatchUtil::findPrimarySelectedObject(), pComponent, pProperty ) == false )
                 return false;
-            const Component* pDefault = editor::getSubsystem<EditorDefaultObjectSubsystem>().findDefault( *pComponent->getTypeInfo() );
+            const Component* pDefault = editor::getSubsystem<EditorDefaultObjectSubsystem>().getOrCreateDefault( *pComponent->getTypeInfo() );
             if ( pDefault == nullptr )
                 return false;
             outValue = EditorDefaultObjectSubsystem::isDefaultValue( *pProperty, ObjectAddress{ pComponent }, ObjectAddress{ pDefault } ) ? 0.0 : 1.0;

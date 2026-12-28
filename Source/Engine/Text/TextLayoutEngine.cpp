@@ -560,12 +560,12 @@ namespace sw
 
     FontFallbackChain TextLayoutEngine::openFaces( const TextLayoutStyle& style, const vector<RichTextSpan>* pSpans )
     {
-        const FontFallbackChain chain = _fontService.getFallbackChain( style._font );
+        const FontFallbackChain chain = _fontService.getOrCreateFallbackChain( style._font );
         if ( pSpans == nullptr )
             return chain;
         for ( const RichTextSpan& span : *pSpans )
         {
-            (void)_fontService.getFallbackChain( TextLayoutEngineInternal::makeSpanFont( style._font, span ) ); // 연쇄는 서비스가 들고 있다 — 구간의 조회는 읽기만 한다
+            (void)_fontService.getOrCreateFallbackChain( TextLayoutEngineInternal::makeSpanFont( style._font, span ) ); // 연쇄는 서비스가 들고 있다 — 구간의 조회는 읽기만 한다
         }
         return chain;
     }
@@ -574,7 +574,7 @@ namespace sw
                                          const RichTextSpan* pSpan )
     {
         using Internal                       = TextLayoutEngineInternal;
-        const FontFallbackChain segmentChain = pSpan != nullptr ? _fontService.getFallbackChain( Internal::makeSpanFont( style._font, *pSpan ) ) : chain;
+        const FontFallbackChain segmentChain = pSpan != nullptr ? _fontService.getOrCreateFallbackChain( Internal::makeSpanFont( style._font, *pSpan ) ) : chain;
         const float32           fontSize     = pSpan != nullptr ? style._fontSize * pSpan->_sizeScale : style._fontSize;
         const uint32            colorRGBA    = pSpan != nullptr ? pSpan->_colorRGBA : 0xFFFFFFFFu;
         const size_t            firstGlyph   = _shapedScratchList.size();
@@ -676,7 +676,7 @@ namespace sw
     void TextLayoutEngine::layout( string_view text, const TextLayoutStyle& style, float32 maxWidth, TextLayoutResult& outResult, const vector<RichTextSpan>* pSpans )
     {
         // 빈 글은 연쇄를 찾지 않는다. 초기화 전의 서비스는 빈 연쇄를 준다.
-        layout( text, style, text.empty() ? FontFallbackChain{} : _fontService.getFallbackChain( style._font ), maxWidth, outResult, pSpans );
+        layout( text, style, text.empty() ? FontFallbackChain{} : _fontService.getOrCreateFallbackChain( style._font ), maxWidth, outResult, pSpans );
     }
 
     void TextLayoutEngine::layout( string_view text, const TextLayoutStyle& style, const FontFallbackChain& chain, float32 maxWidth, TextLayoutResult& outResult,
@@ -766,7 +766,7 @@ namespace sw
         using Internal = TextLayoutEngineInternal;
         if ( text.empty() || _fontService.isInitialized() == false )
             return float2{};
-        const FontFallbackChain chain = _fontService.getFallbackChain( style._font );
+        const FontFallbackChain chain = _fontService.getOrCreateFallbackChain( style._font );
         // 글 밖에서 결과를 정하는 입력이 문맥이다. 글은 키가 따로 훑고 글 사본으로 확인한다(`TextMeasureKey` — 해시만으로는 부딪힘이 다른 글의 크기를 돌려준다).
         uint64 context = Internal::hashStyle( style );
         context        = Internal::hashFloat( context, maxWidth );

@@ -38,7 +38,7 @@ namespace sw
         return range;
     }
 
-    bool SceneVoxelGrid::findCellRange( const AABB& box, CellRange& outRange ) const
+    bool SceneVoxelGrid::tryGetCellRange( const AABB& box, CellRange& outRange ) const
     {
         if ( isEmpty() || box.isValid() == false )
             return false;

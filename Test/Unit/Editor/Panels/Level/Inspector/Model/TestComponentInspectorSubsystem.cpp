@@ -23,11 +23,11 @@ SW_TEST_CASE( InspectorComponentSubsystemTest, DrawnPropertiesComeFromDeclaratio
     ComponentInspectorSubsystem subsystem;
     subsystem.registerDefaults();
 
-    const ComponentInspectorSet sceneSet = subsystem.getInspectorsForType( *SceneComponent::StaticType() );
+    const ComponentInspectorSet sceneSet = subsystem.getOrCreateInspectorsForType( *SceneComponent::StaticType() );
     SW_EXPECT_EQUAL( size_t{ 1 }, sceneSet._inspectors.size() );
     SW_EXPECT_EQUAL( size_t{ 3 }, sceneSet._drawnProperties.size() );
 
-    const ComponentInspectorSet cameraSet = subsystem.getInspectorsForType( *CameraComponent::StaticType() );
+    const ComponentInspectorSet cameraSet = subsystem.getOrCreateInspectorsForType( *CameraComponent::StaticType() );
     SW_EXPECT_EQUAL( size_t{ 2 }, cameraSet._inspectors.size() );
     SW_EXPECT_EQUAL( size_t{ 8 }, cameraSet._drawnProperties.size() );
     for ( const hashed_string& name : sceneSet._drawnProperties )
@@ -36,7 +36,7 @@ SW_TEST_CASE( InspectorComponentSubsystemTest, DrawnPropertiesComeFromDeclaratio
     }
     SW_EXPECT_FALSE( VectorUtil::contains( cameraSet._drawnProperties, hashed_string( "_priority" ) ) ); // 확장이 그리지 않는 칸은 반사로 남는다
 
-    const ComponentInspectorSet baseSet = subsystem.getInspectorsForType( *Component::StaticType() );
+    const ComponentInspectorSet baseSet = subsystem.getOrCreateInspectorsForType( *Component::StaticType() );
     SW_EXPECT_TRUE( baseSet._inspectors.empty() );
     SW_EXPECT_TRUE( baseSet._drawnProperties.empty() );
 }

@@ -160,7 +160,7 @@ namespace sw::editor
         return Key::Unknown;
     }
 
-    bool ImGuiKeyForward::findPressedChord( Key& outKey, ModifierKey& outModifierMask )
+    bool ImGuiKeyForward::tryGetPressedChord( Key& outKey, ModifierKey& outModifierMask )
     {
         const Key key = findPressedKey( KeyFilter::NonModifier );
         if ( key == Key::Unknown )

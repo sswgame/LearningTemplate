@@ -17,7 +17,7 @@ using namespace sw;
 namespace
 {
     /**
-     * @brief 천 꼴 격자입니다 — 입자마다 위치 · 노멀 · UV 하나를 두고, 칸마다 삼각형 둘을 면 수만큼 삼각형 목록으로 풉니다(둘째 면은 감김 · 노멀이 반대, `ClothComponent::makeRenderVertices` 의 꼴).
+     * @brief 천 꼴 격자입니다 — 입자마다 위치 · 노멀 · UV 하나를 두고, 칸마다 삼각형 둘을 면 수만큼 삼각형 목록으로 풉니다(둘째 면은 감김 · 노멀이 반대, `ClothComponent::tryMakeRenderVertices` 의 꼴).
      * @details 입자의 x · y 는 열 · 행 번호다. 묶는 키는 바이트로 견주므로(리틀 엔디언 float) x 가 0 · 2 · 3 · 1, y 가 0 · 2 · 1 차례로 선다 —
      *          입자 (0, 0) 의 묶음은 정렬 순서의 맨 앞, (1, 1) 의 묶음은 맨 뒤라 둘은 이웃하지 않는다.
      */

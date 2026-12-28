@@ -35,9 +35,9 @@ namespace sw
         /** @brief `ShaderIncludeResolver::validateNoShadowedHeaders` 를 폴더마다 한 번 부른 결과입니다. 해석기가 있을 때만 부릅니다. */
         [[nodiscard]] bool validateNoShadowedHeaders( const DiskPath& shadersFolder, vector<string>& outProblems );
         /** @brief `CookRecord::isFresh` 와 같되(키 판정은 `CookRecord::isKeyCurrent` 그대로) 입력마다 지금 해시를 묶음에서 한 번만 구합니다. */
-        [[nodiscard]] bool isRecordFresh( const CookRecord& record, const CookJobDesc& desc );
+        [[nodiscard]] bool isRecordFresh( const CookRecord& record, const CookJobDesc& desc ) const;
         /** @brief 입력 모두가 지금도 기록과 같은 내용이면 true 입니다. */
-        [[nodiscard]] bool isEveryInputFresh( const vector<CookInput>& inputs );
+        [[nodiscard]] bool isEveryInputFresh( const vector<CookInput>& inputs ) const;
 
     private:
         /** @brief 가림 검사 하나의 결과입니다. */
@@ -48,13 +48,13 @@ namespace sw
         };
 
         /** @brief 입력의 지금 해시입니다(표에 없으면 구해 넣는다). 있는데 읽지 못하면 오류이고 표에 넣지 않는다(`CookInput::computeCurrentHash`). */
-        [[nodiscard]] expected<optional<uint64>> computeInputHash( const CookInput& input );
+        [[nodiscard]] expected<optional<uint64>> computeInputHash( const CookInput& input ) const;
 
     private:
         shared_ptr<const ShaderSourceResolver>                                _pResolver;
-        mutex                                                                 _mutex;
+        mutable mutex                                                         _mutex;
         unordered_map<string, shared_ptr<const expected<ShaderCompileInput>>> _inputMap;
         unordered_map<string, ShadowedHeaders>                                _shadowedHeadersMap;
-        unordered_map<string, optional<uint64>>                               _inputHashMap; ///< 열쇠는 `CookInput::makeSourceKey`. 없음은 찾지 못한 입력이다
+        mutable unordered_map<string, optional<uint64>>                       _inputHashMap; ///< 열쇠는 `CookInput::makeSourceKey`. 없음은 찾지 못한 입력이다
     };
 } // namespace sw

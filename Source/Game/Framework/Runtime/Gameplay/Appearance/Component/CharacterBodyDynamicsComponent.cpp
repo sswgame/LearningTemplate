@@ -309,7 +309,7 @@ namespace sw
         if ( io.validate( resolvedHash == _appliedHash ) == false )
             return; // 외형이 바뀌었다 — 층이 달라 번짐을 옮길 자리가 없다
         uint32 layerCount = static_cast<uint32>( _smears.size() );
-        io.count( sizeof( uint16 ) + sizeof( uint8 ), layerCount );
+        io.serializeCount( sizeof( uint16 ) + sizeof( uint8 ), layerCount );
         if ( io.validate( layerCount == _smears.size() ) == false )
             return;
         vector<SkinLayerSmearState> smears = _smears;

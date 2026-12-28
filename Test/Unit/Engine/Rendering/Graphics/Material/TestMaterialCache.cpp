@@ -136,7 +136,7 @@ SW_TEST_CASE( MaterialCacheTest, DeviceChangeRestoresMaterialWithoutItsFile )
     SW_EXPECT_TRUE( material->getInitState() == AsyncLoadState::Ready );
     SW_EXPECT_TRUE( material->findRHIDevice() == &newDevice );
     float32 roughness{ 0.0f };
-    SW_REQUIRE_TRUE( material->getScalarParameter( hashed_string( "_roughness" ), roughness ) );
+    SW_REQUIRE_TRUE( material->tryGetScalarParameter( hashed_string( "_roughness" ), roughness ) );
     SW_EXPECT_NEAR( 0.25f, roughness, 1.0e-6f );
     material->releaseRHI( &newDevice );
 }

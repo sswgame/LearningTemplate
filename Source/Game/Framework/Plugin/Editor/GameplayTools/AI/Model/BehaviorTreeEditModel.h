@@ -57,7 +57,7 @@ namespace sw::editor
         /** @brief 파일 글로 씁니다(`<BehaviorTree>` 루트, 노드마다 한 줄, 탭 들여쓰기). 루트가 없으면 빈 `<BehaviorTree/>` 입니다. */
         string write() const;
         /**
-         * @brief 파일에 쓸 글을 만듭니다. 부모(`_base`)를 가리키던 글에서 읽었으면 부모와의 차이(`DataInheritance::makeDelta`, 노드 `id` 가 열쇠)이고, 아니면 `write` 와 같습니다.
+         * @brief 파일에 쓸 글을 만듭니다. 부모(`_base`)를 가리키던 글에서 읽었으면 부모와의 차이(`DataInheritance::tryMakeDelta`, 노드 `id` 가 열쇠)이고, 아니면 `write` 와 같습니다.
          * @details 차이를 다시 읽어 같은 트리가 나올 때만 차이를 돌려줍니다 — 열쇠(`id`) 없는 노드를 고친 편집처럼 차이로 적을 수 없으면 이유(`Error`)를 돌려준다(부모를 끊지 않는다).
          */
         [[nodiscard]] expected<string> makeSaveText() const;

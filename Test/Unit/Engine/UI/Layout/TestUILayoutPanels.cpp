@@ -484,8 +484,8 @@ SW_TEST_CASE( UILayoutPanelsTest, ScrollBarThumbReflectsTheOffset )
     (void)UITestUtil::layout( tree, float2{ 100.0f, 100.0f } );
     scroll.setScrollOffset( float2{ 0.0f, 100.0f } );
     ScrollPanel::ScrollBarLayout bar{};
-    SW_EXPECT_FALSE( scroll.computeScrollBar( UIOrientation::Horizontal, bar ) );
-    SW_REQUIRE_TRUE( scroll.computeScrollBar( UIOrientation::Vertical, bar ) );
+    SW_EXPECT_FALSE( scroll.tryComputeScrollBar( UIOrientation::Horizontal, bar ) );
+    SW_REQUIRE_TRUE( scroll.tryComputeScrollBar( UIOrientation::Vertical, bar ) );
     SW_EXPECT_NEAR( 100.0f / 3.0f, bar._thumbSize._y, 1e-3f );
     SW_EXPECT_NEAR( 100.0f / 3.0f, bar._thumbPosition._y, 1e-3f );
 }

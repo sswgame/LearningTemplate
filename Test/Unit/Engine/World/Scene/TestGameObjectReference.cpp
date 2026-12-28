@@ -31,7 +31,7 @@ SW_TEST_CASE( GameObjectReferenceTest, SurvivesMovingTheScene )
     scene.setSourcePath( oldPath );
     const uint64         objectID = scene.getObjectManager()->createGameObject( hashed_string( "Target" ) )->getObjectID();
     GameObjectReference reference;
-    SW_EXPECT_TRUE( GameObjectReference::makeReference( scene, objectID, reference ) );
+    SW_EXPECT_TRUE( GameObjectReference::tryMakeReference( scene, objectID, reference ) );
     const string savedText = reference._targetScene.toText();
     SW_EXPECT_EQUAL( AssetIndex::makeReferenceText( sceneGUID ), savedText );
 

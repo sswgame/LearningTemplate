@@ -126,7 +126,7 @@ namespace sw
         {
             const float32 time = MathUtil::min( static_cast<float32>( probeIndex ) * probeSpan, rawClip.getDuration().toSecondsFloat32() );
             rawClip.sample( time, rawPose );
-            if ( codec.sample( pAligned, byteCount, time, codecPose, nullptr ) == false )
+            if ( codec.decompressPose( pAligned, byteCount, time, codecPose, nullptr ) == false )
                 return MathUtil::kMaxFloat;
             rawPose.computeModelSpace( rawClip._trackParents, rawModels );
             codecPose.computeModelSpace( rawClip._trackParents, codecModels );

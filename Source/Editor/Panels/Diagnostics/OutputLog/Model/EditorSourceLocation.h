@@ -38,7 +38,7 @@ namespace sw::editor
          * @brief 로그 행 하나가 가리키는 위치를 구합니다. 메시지 안의 위치(컴파일 오류나 셰이더 오류가 남긴 것)를 먼저 쓰고, 없으면 로그를 쓴 위치를 씁니다.
          * @return 둘 다 없으면 false 입니다.
          */
-        [[nodiscard]] static bool findLogEntryLocation( string_view message, string_view entryFile, int32 entryLine, EditorSourceLocation& outLocation );
+        [[nodiscard]] static bool tryGetLogEntryLocation( string_view message, string_view entryFile, int32 entryLine, EditorSourceLocation& outLocation );
         /**
          * @brief IDE 명령 템플릿(`code -g {file}:{line}`)을 인자로 나눈 뒤에 자리 표시자를 채웁니다. 템플릿이나 파일이 비면 `NotFound`, 파일 경로에 `%` 가 있으면 `InvalidArgument` 입니다.
          * @details 나누기를 먼저 하므로 파일 경로의 공백 · 따옴표가 인자를 늘리거나 명령을 바꾸지 못한다(`StringUtil::splitQuotedTokens`).

@@ -587,7 +587,7 @@ namespace sw
                 /** @brief 담은 파일 하나의 곁 파일과 참조를 따라갑니다. */
                 void visit( const string& assetID )
                 {
-                    const PackDependencyFile& file = _graph.getFile( assetID );
+                    const PackDependencyFile& file = _graph.loadFile( assetID );
                     if ( file._bFailed == SW_TRUE )
                         _bFailed = SW_TRUE;
                     for ( const string& companion : file._companions )
@@ -692,7 +692,7 @@ namespace sw
 
     PackDependencyGraph::~PackDependencyGraph() = default;
 
-    const PackDependencyFile& PackDependencyGraph::getFile( const string& assetID )
+    const PackDependencyFile& PackDependencyGraph::loadFile( const string& assetID )
     {
         const auto [fileIter, bInserted] = _fileMap.try_emplace( assetID, nullptr );
         if ( bInserted )

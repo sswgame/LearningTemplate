@@ -659,7 +659,7 @@ namespace sw
                 io.value( entry._itemID );
                 io.value( entry._price );
                 uint32 pieceCount = static_cast<uint32>( entry._pieces.size() );
-                io.count( Inventory::kSlotStateMinBytes, pieceCount );
+                io.serializeCount( Inventory::kSlotStateMinBytes, pieceCount );
                 const bool bEntryValid = entry._itemID.empty() == false && 0 <= entry._price && 0 < pieceCount;
                 if ( io.validate( bEntryValid ) == false )
                     return;
@@ -675,7 +675,7 @@ namespace sw
         };
         io.header( kStateFormat );
         uint32 shopCount = static_cast<uint32>( _runtimes.size() );
-        io.count( ShopCatalogInternal::kShopMinBytes, shopCount );
+        io.serializeCount( ShopCatalogInternal::kShopMinBytes, shopCount );
         if ( io.isOk() == false )
             return;
         if ( io.isWriting() )

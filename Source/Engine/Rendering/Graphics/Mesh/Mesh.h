@@ -149,7 +149,7 @@ namespace sw
         vector<MeshVertex> _vertices;
         vector<uint32>     _indices;
         float32            _error{ 0.0f };
-        /** @brief 단순화 굽기(`ModelImportGeometry::makeLODLevels`)의 판입니다. LOD 규칙이 있는 모델의 원본 해시에만 섞인다(`BakeStepList::mixVersions`). */
+        /** @brief 단순화 굽기(`ModelImportGeometry::tryMakeLODLevels`)의 판입니다. LOD 규칙이 있는 모델의 원본 해시에만 섞인다(`BakeStepList::mixVersions`). */
         static constexpr uint32 kBakeVersion = 0;
         /// @brief 스킨드 메시의 단계면 정점마다의 본 영향(`_vertices` 와 길이가 같다). 스킨 없는 메시의 단계는 비어 있다. `.mesh` 의 `LSKN` 덩어리에 싣는다.
         vector<MeshSkinVertex> _skinVertices{};
@@ -640,7 +640,7 @@ namespace sw
         /**
          * @brief 경계 상자 중심(`getLocalBoundsCenter`)에서 가장 먼 정점까지의 거리입니다(상자 중심 경계 구의 반지름). `setVertices` 가 구합니다.
          * @details 언리얼 `FBoxSphereBounds` 처럼 구의 중심은 원점이 아니라 상자 중심이다 — 발밑 피벗 캐릭터를 원점 중심 구로 감싸면 반지름이 키만큼이라
-         *          LOD 화면 크기가 두 배, 컬링 구가 몇 배로 부푼다. 컴포넌트의 경계(`MeshComponent::getWorldBounds`)와 GPU 컬링이 이 구를 쓴다.
+         *          LOD 화면 크기가 두 배, 컬링 구가 몇 배로 부푼다. 컴포넌트의 경계(`MeshComponent::tryGetWorldBounds`)와 GPU 컬링이 이 구를 쓴다.
          */
         float32 getBoundingRadius() const { return _boundingRadius; }
         /**

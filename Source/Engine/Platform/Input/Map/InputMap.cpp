@@ -537,7 +537,7 @@ namespace sw
         return false;
     }
 
-    bool InputMap::findSameLayerInputConflict( const hashed_string& action, uint32 bindIndex, hashed_string& outOtherAction ) const
+    bool InputMap::tryGetSameLayerInputConflict( const hashed_string& action, uint32 bindIndex, hashed_string& outOtherAction ) const
     {
         const ActionBinding* pBinding = getBinding( action, bindIndex );
         if ( pBinding == nullptr )
@@ -671,13 +671,13 @@ namespace sw
         return true;
     }
 
-    bool InputMap::findRebindSlot( const hashed_string& action, uint32 bindIndex, InputKey& outSlot ) const
+    bool InputMap::tryGetRebindSlot( const hashed_string& action, uint32 bindIndex, InputKey& outSlot ) const
     {
         const ActionBinding* pBinding = getBinding( action, bindIndex );
         return pBinding != nullptr && InputMapInternal::readRebindSlot( *pBinding, outSlot );
     }
 
-    bool InputMap::findDefaultRebindSlot( const hashed_string& action, uint32 bindIndex, InputKey& outSlot ) const
+    bool InputMap::tryGetDefaultRebindSlot( const hashed_string& action, uint32 bindIndex, InputKey& outSlot ) const
     {
         const ActionBinding* pBinding = getDefaultBinding( action, bindIndex );
         return pBinding != nullptr && InputMapInternal::readRebindSlot( *pBinding, outSlot );
@@ -1511,7 +1511,7 @@ namespace sw
             for ( uint32 bindIndex = 0; bindIndex < bindCount; ++bindIndex )
             {
                 hashed_string other{};
-                if ( findSameLayerInputConflict( action, bindIndex, other ) == false || VectorUtil::contains( visitedList, other ) )
+                if ( tryGetSameLayerInputConflict( action, bindIndex, other ) == false || VectorUtil::contains( visitedList, other ) )
                     continue; // 짝의 앞쪽에서 이미 알렸다
                 InputMapInternal::logSameLayerConflict( sourceName, action, other, findBindingLayer( action, bindIndex ) );
                 ++conflictCount;
@@ -1530,7 +1530,7 @@ namespace sw
         for ( uint32 bindIndex = 0; bindIndex < static_cast<uint32>( pEntry->_bindings.size() ); ++bindIndex )
         {
             hashed_string otherName{};
-            if ( findSameLayerInputConflict( action, bindIndex, otherName ) == false )
+            if ( tryGetSameLayerInputConflict( action, bindIndex, otherName ) == false )
                 continue;
             InputMapInternal::logSameLayerConflict( sourceName, action, otherName, pEntry->_bindings[bindIndex]._binding._layer );
             ++conflictCount;

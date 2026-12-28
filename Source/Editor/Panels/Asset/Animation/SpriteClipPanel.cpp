@@ -150,7 +150,7 @@ namespace sw::editor
     bool SpriteClipPanel::tryGetSelectedFrameWidthPixels( float32& outWidth ) const
     {
         float4 bounds{};
-        if ( isDocumentLoaded() == false || _model.findSelectedFrameBounds( bounds ) == false )
+        if ( isDocumentLoaded() == false || _model.tryGetSelectedFrameBounds( bounds ) == false )
             return false;
         const float32 atlasWidth = _model.getAtlasPixelSize()._x;
         outWidth                 = ( bounds._z - bounds._x ) * ( atlasWidth > 0.0f ? atlasWidth : 1.0f );
@@ -160,7 +160,7 @@ namespace sw::editor
     bool SpriteClipPanel::tryGetSelectedFrameOnPixels( bool& bOutOnPixels ) const
     {
         float4 bounds{};
-        if ( isDocumentLoaded() == false || _model.findSelectedFrameBounds( bounds ) == false )
+        if ( isDocumentLoaded() == false || _model.tryGetSelectedFrameBounds( bounds ) == false )
             return false;
         bOutOnPixels = _model.snapToAtlasPixel( bounds._x, CoordinateAxis::X ) == bounds._x && _model.snapToAtlasPixel( bounds._z, CoordinateAxis::X ) == bounds._z &&
                        _model.snapToAtlasPixel( bounds._y, CoordinateAxis::Y ) == bounds._y && _model.snapToAtlasPixel( bounds._w, CoordinateAxis::Y ) == bounds._w;
@@ -433,7 +433,7 @@ namespace sw::editor
     optional<SpriteFrameEdge> SpriteClipPanel::findFrameEdgeNear( const float2& imageMin, float32 side, const float2& mouse ) const
     {
         float4 bounds{};
-        if ( _model.findSelectedFrameBounds( bounds ) == false )
+        if ( _model.tryGetSelectedFrameBounds( bounds ) == false )
             return nullopt;
         const float32 left    = imageMin._x + bounds._x * side;
         const float32 top     = imageMin._y + bounds._y * side;

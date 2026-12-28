@@ -145,7 +145,7 @@ namespace sw
         SocketAttachmentComponent* pBinding = sword.getComponent<SocketAttachmentComponent>();
         SkeletalMeshComponent*     pUnit    = enemy.getComponent<SkeletalMeshComponent>();
         float4x4                   hand;
-        const bool                 bHandUnavailable = pBinding == nullptr || pUnit == nullptr || pUnit->findBoneModelTransform( hashed_string( StressTestCombatComponentInternal::kHandSocket ), hand ) == false;
+        const bool                 bHandUnavailable = pBinding == nullptr || pUnit == nullptr || pUnit->tryGetBoneModelTransform( hashed_string( StressTestCombatComponentInternal::kHandSocket ), hand ) == false;
         if ( bHandUnavailable )
             return;
         // 유닛이 적의 루트이므로 모델 공간이 곧 루트 기준입니다. 아직 붙지 않았다면 붙이고, 이미 붙어 있다면 바뀐 손 위치만 넘깁니다.
@@ -158,7 +158,7 @@ namespace sw
     void StressTestCombatComponent::shootAt( GameObjectManager& manager, GameObject& enemy, const utf8* pBone, bool bFatal )
     {
         float3 target{};
-        (void)SocketSetComponent::findSocketWorldPosition( enemy, hashed_string( pBone ), target ); // 벤치 — 없으면 원점을 쏠 뿐이다
+        (void)SocketSetComponent::tryGetSocketWorldPosition( enemy, hashed_string( pBone ), target ); // 벤치 — 없으면 원점을 쏠 뿐이다
         // 머리와 가슴 뼈는 해당 바디의 아래쪽 끝에 있습니다. 바디 가운데 높이에 맞도록 조금 올려서 쏩니다.
         target._y += StressTestCombatComponentInternal::kAimRaise;
         const float3 muzzle = target + float3{ 0.0f, 0.0f, -_shooterRange };

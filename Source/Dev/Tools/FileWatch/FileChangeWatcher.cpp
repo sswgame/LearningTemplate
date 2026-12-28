@@ -111,7 +111,7 @@ namespace sw
                         return;
                     }
                     FileStat stat{};
-                    if ( FileUtil::getFileStat( path, stat ) == false )
+                    if ( FileUtil::tryGetFileStat( path, stat ) == false )
                         return; // 그 사이 지워졌다 — 지운 사건이 뒤따른다(잃었으면 리스캔이 맞춘다)
                     Entry& entry    = _entryMap[key];
                     entry._relative = changeEvent._filename;

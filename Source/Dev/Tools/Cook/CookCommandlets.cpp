@@ -113,7 +113,7 @@ namespace sw
             {
                 RHIBackend backend = engine::getSubsystem<EngineConfig>()._window._defaultRHI;
                 RHIBackend commandLineBackend{};
-                if ( RHI::findCommandLineBackend( commandLine, commandLineBackend ) )
+                if ( RHI::tryGetCommandLineBackend( commandLine, commandLineBackend ) )
                     backend = commandLineBackend;
                 return backend;
             }
@@ -121,7 +121,7 @@ namespace sw
             /**
              * @brief 명령줄 백엔드 플래그(`-dx12 -vk` …, 여럿 줄 수 있다)가 고른 셰이더 형식을 쿠킹 표 순서로 @p outFormats 에 담습니다. 플래그가 없으면 `-gv_rhiBackend` 하나,
              *        그것도 없으면 쿠킹 표의 모든 백엔드를 담고 false 입니다.
-             * @details 셰이더 굽기 · 판정은 형식 여럿을 한 프로세스에서 요청 열거 한 번으로 돈다(`IShaderCookProvider::cookAllShaders`). 백엔드 하나를 고르는 기동(`RHI::findCommandLineBackend`)과 같은 플래그다.
+             * @details 셰이더 굽기 · 판정은 형식 여럿을 한 프로세스에서 요청 열거 한 번으로 돈다(`IShaderCookProvider::cookAllShaders`). 백엔드 하나를 고르는 기동(`RHI::tryGetCommandLineBackend`)과 같은 플래그다.
              *          굽기와 판정이 기본 목록을 이 함수 하나에서 받는다. 굽기만 손으로 적은 넷(WebGPU 빠짐)을 쓰면 인자 없이 굽고 판정할 때 WebGPU 폴더가 없어 판정이 진다.
              */
             static bool collectShaderTargets( const CommandLine& commandLine, vector<RHIBackend>& outFormats )
@@ -133,7 +133,7 @@ namespace sw
                         outFormats.push_back( info._backend );
                 }
                 RHIBackend commandLineBackend{};
-                if ( outFormats.empty() && RHI::findCommandLineBackend( commandLine, commandLineBackend ) )
+                if ( outFormats.empty() && RHI::tryGetCommandLineBackend( commandLine, commandLineBackend ) )
                     outFormats.push_back( commandLineBackend );
                 if ( outFormats.empty() == false )
                     return true;
@@ -302,7 +302,7 @@ namespace sw
                 const AbsolutePath cookedDir   = readCookedDir( commandLine );
                 // `-shader-request-dir` 는 모든 퍼뮤테이션 대신 실행이 굽지 않아 진 요청의 기록만 컴파일해 셰이더 DDC 를 채운다 — 쿠킹본(스테이징 · 매니페스트 · 스탬프)은 쓰지 않는다.
                 AbsolutePath requestDir;
-                if ( commandLine.getArgument( DevToolsArguments::kShaderRequestDir, requestDir ) )
+                if ( commandLine.tryGetArgument( DevToolsArguments::kShaderRequestDir, requestDir ) )
                     return ShaderRequestLog::warmFromFolder( requestDir );
                 // `-cook-development-shaders` 는 개발 실행이 쓰는 변형을 열거해 같은 DDC 를 채운다. 실행은 캐시 미스를 컴파일하지 않으므로 검증이 시작에 한 번 돌린다.
                 if ( commandLine.isFlagGiven( DevToolsArguments::kCookDevelopmentShaders ) )
@@ -312,7 +312,7 @@ namespace sw
                 }
                 // `-shader-plan` 은 컴파일 계획만 쓴다 — 워크트리가 이 계획으로 셰이더를 dxc · fxc 에 넣어 본다(`py -3 -m Scripts shader-syntax-check`).
                 AbsolutePath planFile;
-                if ( commandLine.getArgument( DevToolsArguments::kShaderPlan, planFile ) )
+                if ( commandLine.tryGetArgument( DevToolsArguments::kShaderPlan, planFile ) )
                 {
                     IShaderCookProvider* const pPlanService = requireShaderCookProvider( "--cook-shaders -shader-plan" );
                     return pPlanService != nullptr && pPlanService->writeCompilePlan( planFile );

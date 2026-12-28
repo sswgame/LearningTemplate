@@ -143,7 +143,7 @@ SW_TEST_CASE( NetEndpointTest, HostsHandshakeExchangeAndSurviveBadNetworks )
         pair.run( 1.0 / 60.0 );
     }
     NetConnectionStats stats;
-    SW_REQUIRE_TRUE( pair.getClient( 0 ).getConnectionStats( 0, stats ) );
+    SW_REQUIRE_TRUE( pair.getClient( 0 ).tryGetConnectionStats( 0, stats ) );
     SW_EXPECT_TRUE( pair.getServer().getCounters()._rejectedPacketCount > 0 ); // 깨진 패킷을 체크섬이 걸렀다
     SW_EXPECT_TRUE( 0.12f < stats._rtt && stats._rtt < 0.3f );                // 지연 80 ms 왕복 + 흔들림
     SW_EXPECT_TRUE( 0.12f < stats._packetLoss && stats._packetLoss < 0.45f ); // 보낸 쪽 손실 20 % + 깨짐 5 %
@@ -605,13 +605,13 @@ SW_TEST_CASE( NetEndpointTest, IdleConnectionsSendKeepAlivesInsteadOfEveryInterv
     // 4 초 동안 아무것도 보내지 않는다 — 보낼 간격(1/30 초)마다가 아니라 유지 간격(0.25 초)마다 유지 패킷과 그 확인만 오간다.
     NetConnectionStats clientStats;
     NetConnectionStats serverStats;
-    SW_REQUIRE_TRUE( pair.getClient( 0 ).getConnectionStats( 0, clientStats ) );
-    SW_REQUIRE_TRUE( pair.getServer().getConnectionStats( 0, serverStats ) );
+    SW_REQUIRE_TRUE( pair.getClient( 0 ).tryGetConnectionStats( 0, clientStats ) );
+    SW_REQUIRE_TRUE( pair.getServer().tryGetConnectionStats( 0, serverStats ) );
     const uint64 clientSent = clientStats._sentPacketCount;
     const uint64 serverSent = serverStats._sentPacketCount;
     pair.run( 4.0 );
-    SW_REQUIRE_TRUE( pair.getClient( 0 ).getConnectionStats( 0, clientStats ) );
-    SW_REQUIRE_TRUE( pair.getServer().getConnectionStats( 0, serverStats ) );
+    SW_REQUIRE_TRUE( pair.getClient( 0 ).tryGetConnectionStats( 0, clientStats ) );
+    SW_REQUIRE_TRUE( pair.getServer().tryGetConnectionStats( 0, serverStats ) );
     const uint64 clientIdleSent = clientStats._sentPacketCount - clientSent;
     const uint64 serverIdleSent = serverStats._sentPacketCount - serverSent;
     SW_EXPECT_TRUE( 8 <= clientIdleSent && clientIdleSent <= 40 ); // 30 Hz 였다면 120
@@ -796,7 +796,7 @@ SW_TEST_CASE( NetEndpointTest, ReliableMessagesUpTo64KbArriveWholeOverABadLine )
         SW_EXPECT_TRUE_MSG( receivedList[index] == sentList[index], "every message arrives whole, byte for byte, in the order sent" );
     }
     NetConnectionStats clientStats;
-    SW_REQUIRE_TRUE( cluster.getClient( 0 ).getConnectionStats( 0, clientStats ) );
+    SW_REQUIRE_TRUE( cluster.getClient( 0 ).tryGetConnectionStats( 0, clientStats ) );
     SW_EXPECT_TRUE( clientStats._resentMessageCount > 0 ); // 잃은 조각을 다시 보냈다(회선이 실제로 나빴다)
     SW_EXPECT_EQUAL( 0, clientStats._pendingReliableCount );
 }
@@ -816,7 +816,7 @@ SW_TEST_CASE( NetEndpointTest, DisconnectMidMessageLeavesNoFragmentsBehind )
     NetTestUtil::pollServerMessages( cluster, receivedList );
     SW_REQUIRE_TRUE( receivedList.empty() );
     NetConnectionStats serverStats;
-    SW_REQUIRE_TRUE( cluster.getServer().getConnectionStats( 0, serverStats ) );
+    SW_REQUIRE_TRUE( cluster.getServer().tryGetConnectionStats( 0, serverStats ) );
     SW_REQUIRE_TRUE( serverStats._receivedPacketCount > 3 ); // 서버는 앞 조각을 모으는 중이다
 
     cluster.getClient( 0 ).disconnect( 0, NetLinger::none() );
@@ -859,7 +859,7 @@ SW_TEST_CASE( NetEndpointTest, SendRateCapPacesLargeMessagesAndKeepsTheConnectio
         SW_EXPECT_TRUE( cluster.isEveryLoopbackClientConnected() );
         SW_EXPECT_EQUAL( 1, cluster.getServer().getConnectedCount() );
         NetConnectionStats clientStats;
-        SW_REQUIRE_TRUE( cluster.getClient( 0 ).getConnectionStats( 0, clientStats ) );
+        SW_REQUIRE_TRUE( cluster.getClient( 0 ).tryGetConnectionStats( 0, clientStats ) );
         SW_EXPECT_TRUE( clientStats._sentBandwidth <20000.0f * 8.0f / 1000.0f * 1.2f ); // 최근 1 초(킬로비트) — 상한 안
     }
 }
@@ -890,7 +890,7 @@ SW_TEST_CASE( NetEndpointTest, SaturatedConnectionIsReportedUntilTheQueueDrains 
     }
     SW_EXPECT_FALSE( client.isConnectionSaturated( 0 ) );
     NetConnectionStats stats;
-    SW_REQUIRE_TRUE( client.getConnectionStats( 0, stats ) );
+    SW_REQUIRE_TRUE( client.tryGetConnectionStats( 0, stats ) );
     SW_EXPECT_TRUE( stats._expiredUnreliableCount > 0 ); // 다 싣지 못한 것은 기다리다 버렸다
     SW_EXPECT_TRUE( cluster.isEveryLoopbackClientConnected() );
 }

@@ -102,7 +102,7 @@ namespace
     class NoSocketSource final : public IAppearanceSocketSource
     {
     public:
-        const SocketSet* findSocketSet( const hashed_string& /*path*/ ) override { return nullptr; }
+        const SocketSet* loadSocketSet( const hashed_string& /*path*/ ) override { return nullptr; }
     };
 } // namespace
 

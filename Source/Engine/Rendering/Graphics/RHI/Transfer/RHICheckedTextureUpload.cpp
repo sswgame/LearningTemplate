@@ -131,7 +131,7 @@ namespace sw
         }
         // 깊이는 백엔드가 고른 네이티브 형식(D24S8 · D32 · typeless)과 상관없이 깊이 성분만 float32 로 낸다.
         const RHIFormat layoutFormat = pInfo->_bDepthStencil != SW_FALSE ? kRHIDepthReadbackFormat : pInfo->_format;
-        if ( RHITextureMipSpan::computeLayout( layoutFormat, pInfo->_width, pInfo->_height, mip, readback._layout ) == false )
+        if ( RHITextureMipSpan::tryComputeLayout( layoutFormat, pInfo->_width, pInfo->_height, mip, readback._layout ) == false )
         {
             SW_LOG_ERROR_ID( "RHI.TextureReadbackRejected", "%#: format %# (%#x%# mip %#) of texture %# has no readable layout", pCaller, static_cast<uint32>( pInfo->_format ), pInfo->_width,
                              pInfo->_height, mip, texture.getPacked() );

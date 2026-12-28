@@ -565,7 +565,7 @@ namespace sw
         if ( io.validate( nextID != 0 ) && io.isReading() ) // 0 은 무효 id 라 할당기가 받지 않는다
             _projectileIDAllocator.restore( nextID );
         // 탄마다 박힘 · 유체(40) + 이름(4) + 위치 · 속도(24) + 실수 10 개(40) + 수명 나노초(8) + id · 반응 번호(8) + 정수 5 개(20) + 맞힌 대상 수(4) + 깃발(1) 바이트(+ 맞힌 대상마다 4)
-        io.count( static_cast<uint32>( StateOffsetFromEnd::kNameLength ), projectileCount );
+        io.serializeCount( static_cast<uint32>( StateOffsetFromEnd::kNameLength ), projectileCount );
         if ( io.isOk() == false )
             return;
         if ( io.isReading() )

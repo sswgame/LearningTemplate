@@ -596,7 +596,7 @@ namespace sw::editor
                 const T                         maxValue = static_cast<T>( range._widgetMax * scale );
                 const T*                        pMin     = range._bHasWidgetMin ? &minValue : nullptr;
                 const T*                        pMax     = range._bHasWidgetMax ? &maxValue : nullptr;
-                const utf8* const               pFormat  = model.getUnitNumberFormat( row._rowID, getNumberFormat<T>() );
+                const utf8* const               pFormat  = model.getOrCreateUnitNumberFormat( row._rowID, getNumberFormat<T>() );
 
                 T    widgetValue = kIsInteger ? value : static_cast<T>( static_cast<float64>( value ) * scale );
                 bool bChanged    = false;
@@ -630,7 +630,7 @@ namespace sw::editor
                 const float64                   maxValue   = range._widgetMax;
                 const float64*                  pMin       = range._bHasWidgetMin ? &minValue : nullptr;
                 const float64*                  pMax       = range._bHasWidgetMax ? &maxValue : nullptr;
-                const utf8* const               pFormat    = model.getUnitNumberFormat( row._rowID, getNumberFormat<float64>() );
+                const utf8* const               pFormat    = model.getOrCreateUnitNumberFormat( row._rowID, getNumberFormat<float64>() );
 
                 float64 shown    = static_cast<float64>( value.toNanoseconds() ) * static_cast<float64>( row._scale );
                 bool    bChanged = false;
@@ -714,7 +714,7 @@ namespace sw::editor
                 EditorDragPayload          dragged{};
                 ComponentHandle            handle{};
                 EditorDropResult           drop{};
-                const bool                 bDropped = EditorInputGUI::peekPayload( types, dragged ) && model.findObjectComponent( row._handleTargetTypeName, dragged._id, handle ) && EditorInputGUI::acceptDrop( EditorDropTargetDesc{ types }, drop );
+                const bool                 bDropped = EditorInputGUI::peekPayload( types, dragged ) && model.tryGetObjectComponent( row._handleTargetTypeName, dragged._id, handle ) && EditorInputGUI::acceptDrop( EditorDropTargetDesc{ types }, drop );
                 if ( bDropped == false )
                     return false;
                 if ( handle == current )

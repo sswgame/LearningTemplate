@@ -74,7 +74,7 @@ namespace sw
         StringBuilder<constant::buffer::kMax256> ids;
         uint32                                   matchCount = 0;
         vector<const GameObject*>                sameBases;
-        manager.findGameObjectsByBaseName( GameObjectManager::computeBaseName( argument ), sameBases ); // 밑 이름 색인 — 씬을 돌지 않는다
+        manager.collectGameObjectsByBaseName( GameObjectManager::computeBaseName( argument ), sameBases ); // 밑 이름 색인 — 씬을 돌지 않는다
         for ( const GameObject* pObject : sameBases )
         {
             if ( ( pObject->getName() == name ) == false )

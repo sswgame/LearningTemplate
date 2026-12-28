@@ -58,7 +58,7 @@ namespace sw
         return rows;
     }
 
-    bool GPUTimingRow::findMilliseconds( const FrameProfilerSubsystem& profiler, string_view passName, float64& outMilliseconds )
+    bool GPUTimingRow::tryGetMilliseconds( const FrameProfilerSubsystem& profiler, string_view passName, float64& outMilliseconds )
     {
         const string scopeName = makePassScopeName( passName );
         return GPUTimingRowInternal::tryGetLastMilliseconds( profiler, ProfileStatGroup::kGPUPass, scopeName.c_str(), outMilliseconds );

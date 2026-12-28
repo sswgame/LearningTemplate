@@ -216,7 +216,7 @@ namespace sw
             return fail( "RESP value nests too deep" );
         size_t                  lineBegin  = 0;
         size_t                  lineEnd    = 0;
-        const StreamParseResult lineResult = findLine( _readOffset, lineBegin, lineEnd );
+        const StreamParseResult lineResult = readLine( _readOffset, lineBegin, lineEnd );
         if ( lineResult != StreamParseResult::Complete )
             return lineResult;
         const uint8* pBuffer   = _buffer.data();
@@ -303,7 +303,7 @@ namespace sw
         }
     }
 
-    StreamParseResult RESPParser::findLine( size_t offset, size_t& outLineBegin, size_t& outLineEnd )
+    StreamParseResult RESPParser::readLine( size_t offset, size_t& outLineBegin, size_t& outLineEnd )
     {
         const size_t       limit   = _buffer.size();
         const uint8* const pBuffer = _buffer.data();

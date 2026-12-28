@@ -306,7 +306,7 @@ namespace sw
                 const MeshComponent*    pMesh     = pPart != nullptr ? pPart->getComponent<MeshComponent>() : nullptr;
                 const MaterialInstance* pInstance = pMesh != nullptr ? pMesh->getMaterialInstance().get() : nullptr;
                 string                  text;
-                if ( pInstance == nullptr || pInstance->getParameter( hashed_string( parameter ), text ) == false )
+                if ( pInstance == nullptr || pInstance->tryGetParameter( hashed_string( parameter ), text ) == false )
                 {
                     outValue.setText( "the slot has no part with a material instance holding that parameter" );
                     return false;

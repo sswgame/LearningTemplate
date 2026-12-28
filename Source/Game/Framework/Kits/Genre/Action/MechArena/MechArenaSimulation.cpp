@@ -114,7 +114,7 @@ namespace sw
             static void serializeLoadout( StateIO& io, const MechCatalog* pCatalog, MechPilot& pilot )
             {
                 uint32 deckCount = static_cast<uint32>( pilot._deckMeches.size() );
-                io.count( 4, deckCount );
+                io.serializeCount( 4, deckCount );
                 if ( io.validate( deckCount != 0 ) == false )
                     return;
                 for ( uint32 index = 0; index < deckCount; ++index )
@@ -129,7 +129,7 @@ namespace sw
                     pilot._deckMeches.push_back( pMech );
                 }
                 uint32 skillCount = static_cast<uint32>( pilot._skills.size() );
-                io.count( 4, skillCount );
+                io.serializeCount( 4, skillCount );
                 if ( io.isOk() == false )
                     return;
                 for ( uint32 index = 0; index < skillCount; ++index )
@@ -1032,7 +1032,7 @@ namespace sw
             return;
         uint32 pilotCount = static_cast<uint32>( _pilots.size() );
         // 조종사마다 적어도 덱 개수(4) + 기체 이름(4) + 스킬 개수(4) + 위치, 정수, 상태 슬롯(60) 바이트
-        io.count( MechArenaSimulationInternal::kMinPilotStateBytes, pilotCount );
+        io.serializeCount( MechArenaSimulationInternal::kMinPilotStateBytes, pilotCount );
         if ( io.isOk() == false )
             return;
         if ( io.isReading() )
@@ -1109,7 +1109,7 @@ namespace sw
         }
         // 참가자는 `start` 가 덱 슬롯마다 만든다. `stepMatch` 와 `resolveHit` 가 지금 슬롯의 참가자를 그대로 찾는다.
         uint32 participantCount = static_cast<uint32>( pilot._participants.size() );
-        io.count( 4, participantCount );
+        io.serializeCount( 4, participantCount );
         if ( io.validate( participantCount == ( _bStarted == SW_TRUE ? deckCount : 0u ) ) == false )
             return;
         if ( io.isReading() )

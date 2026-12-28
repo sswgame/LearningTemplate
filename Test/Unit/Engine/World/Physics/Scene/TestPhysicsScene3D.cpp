@@ -107,12 +107,12 @@ namespace
             for ( const PhysicsCharacterMove3D& move : moveList )
             {
                 PhysicsCharacterState3D state{};
-                if ( pScene->getCharacterState( move._character, state ) == false )
+                if ( pScene->tryGetCharacterState( move._character, state ) == false )
                     return false;
                 outPositions.push_back( state._position );
             }
             quaternion crateRotation{};
-            return pScene->getBodyTransform( crateBody, outCratePosition, crateRotation );
+            return pScene->tryGetBodyTransform( crateBody, outCratePosition, crateRotation );
         }
 
         static constexpr uint32  kBoxCount   = 4;
@@ -207,7 +207,7 @@ namespace
                 {
                     float3     position{};
                     quaternion rotation{};
-                    (void)scene.getBodyTransform( box, position, rotation );
+                    (void)scene.tryGetBodyTransform( box, position, rotation );
                     outPositions.push_back( position );
                 }
                 const size_t firstContact = outContacts.size();
@@ -277,7 +277,7 @@ namespace
                 {
                     float3     position{};
                     quaternion rotation{};
-                    (void)scene.getBodyTransform( crate, position, rotation );
+                    (void)scene.tryGetBodyTransform( crate, position, rotation );
                     for ( const float32 value : { position._x, position._y, position._z, rotation._x, rotation._y, rotation._z, rotation._w } )
                     {
                         outValues.push_back( value );
@@ -378,11 +378,11 @@ namespace
                 {
                     float3     position{};
                     quaternion rotation{};
-                    (void)scene.getBodyTransform( link, position, rotation );
+                    (void)scene.tryGetBodyTransform( link, position, rotation );
                     outPositions.push_back( position );
                 }
                 PhysicsCharacterState3D state{};
-                (void)scene.getCharacterState( character, state );
+                (void)scene.tryGetCharacterState( character, state );
                 outPositions.push_back( state._position );
             }
         }
@@ -497,7 +497,7 @@ SW_TEST_CASE( PhysicsScene3DTest, LargeActivePileDoesNotAbort )
     SW_EXPECT_EQUAL( static_cast<uint32>( descs.size() ), pScene->getBodyCount() );
     float3     position{};
     quaternion rotation{};
-    SW_REQUIRE_TRUE( pScene->getBodyTransform( bodies.back(), position, rotation ) );
+    SW_REQUIRE_TRUE( pScene->tryGetBodyTransform( bodies.back(), position, rotation ) );
     SW_EXPECT_TRUE( 0.0f < position._y && position._y < static_cast<float32>( kSide ) + 1.0f ); // 더미가 무너지지도 날아가지도 않았다
 }
 
@@ -543,7 +543,7 @@ SW_TEST_CASE( PhysicsScene3DTest, SerialStepMatchesWorkerStep )
         {
             float3     position{};
             quaternion rotation{};
-            if ( pScene->getBodyTransform( body, position, rotation ) )
+            if ( pScene->tryGetBodyTransform( body, position, rotation ) )
                 positions.push_back( position );
         }
         return positions;
@@ -612,11 +612,11 @@ SW_TEST_CASE( PhysicsCharacterTest, BatchMoveEqualsOneByOne )
     }
     PhysicsCharacterState3D single{};
     PhysicsCharacterState3D batch{};
-    SW_REQUIRE_TRUE( pSingle->getCharacterState( singleA, single ) );
-    SW_REQUIRE_TRUE( pBatch->getCharacterState( batchA, batch ) );
+    SW_REQUIRE_TRUE( pSingle->tryGetCharacterState( singleA, single ) );
+    SW_REQUIRE_TRUE( pBatch->tryGetCharacterState( batchA, batch ) );
     SW_EXPECT_TRUE( single._position == batch._position );
-    SW_REQUIRE_TRUE( pSingle->getCharacterState( singleB, single ) );
-    SW_REQUIRE_TRUE( pBatch->getCharacterState( batchB, batch ) );
+    SW_REQUIRE_TRUE( pSingle->tryGetCharacterState( singleB, single ) );
+    SW_REQUIRE_TRUE( pBatch->tryGetCharacterState( batchB, batch ) );
     SW_EXPECT_TRUE( single._position == batch._position );
 }
 
@@ -648,7 +648,7 @@ SW_TEST_CASE( PhysicsCharacterTest, SnapshotGridFollowsTeleportResizeAndDestroy 
             (void)pScene->moveCharacter( walker, float3{ 2.0f, 0.0f, 0.0f }, PhysicsScene3DTestInternal::kFrame );
         }
         PhysicsCharacterState3D state{};
-        SW_EXPECT_TRUE( pScene->getCharacterState( walker, state ) );
+        SW_EXPECT_TRUE( pScene->tryGetCharacterState( walker, state ) );
         return state._position._x;
     };
     constexpr float32 kTolerance = 0.1f;
@@ -705,7 +705,7 @@ SW_TEST_CASE( PhysicsCharacterTest, SnapshotSurvivesBulkDestroy )
             (void)pScene->moveCharacter( walker, float3{ 2.0f, 0.0f, 0.0f }, PhysicsScene3DTestInternal::kFrame );
         }
         PhysicsCharacterState3D state{};
-        SW_EXPECT_TRUE( pScene->getCharacterState( walker, state ) );
+        SW_EXPECT_TRUE( pScene->tryGetCharacterState( walker, state ) );
         return state._position._x;
     };
     constexpr float32 kTolerance = 0.1f;
@@ -824,8 +824,8 @@ SW_TEST_CASE( PhysicsCharacterTest, CharactersOnNonCollidingLayersPassThrough )
     }
     PhysicsCharacterState3D leftState{};
     PhysicsCharacterState3D rightState{};
-    SW_REQUIRE_TRUE( pScene->getCharacterState( left, leftState ) );
-    SW_REQUIRE_TRUE( pScene->getCharacterState( right, rightState ) );
+    SW_REQUIRE_TRUE( pScene->tryGetCharacterState( left, leftState ) );
+    SW_REQUIRE_TRUE( pScene->tryGetCharacterState( right, rightState ) );
     SW_EXPECT_TRUE( leftState._position._x > rightState._position._x ); // 자리를 바꿨다
 }
 
@@ -859,7 +859,7 @@ SW_TEST_CASE( PhysicsCharacterTest, CharactersAreNotStairStepped )
         (void)pScene->moveCharacter( walker, float3{ 2.0f, -2.0f, 0.0f }, PhysicsScene3DTestInternal::kFrame );
     }
     PhysicsCharacterState3D state{};
-    SW_REQUIRE_TRUE( pScene->getCharacterState( walker, state ) );
+    SW_REQUIRE_TRUE( pScene->tryGetCharacterState( walker, state ) );
     SW_EXPECT_TRUE( state._position._x > 0.4f ); // 상대에게는 닿았다
     SW_EXPECT_TRUE( state._position._x < 1.0f ); // 넘어가지 않았다
     SW_EXPECT_TRUE( state._position._y < 0.1f ); // 올라타지 않았다
@@ -869,7 +869,7 @@ SW_TEST_CASE( PhysicsCharacterTest, CharactersAreNotStairStepped )
     {
         (void)pScene->moveCharacter( walker, float3{ 0.0f, -2.0f, 0.0f }, PhysicsScene3DTestInternal::kFrame );
     }
-    SW_REQUIRE_TRUE( pScene->getCharacterState( walker, state ) );
+    SW_REQUIRE_TRUE( pScene->tryGetCharacterState( walker, state ) );
     SW_EXPECT_TRUE( state._position._y > 0.2f ); // 바닥까지 지나치지 않고 상대 위에 섰다
 
     // 아래로 미는 속도 없이 걸어 내려온다 — 바닥에 붙지 않으면 상대 윗면 높이에 뜬 채 남는다.
@@ -877,7 +877,7 @@ SW_TEST_CASE( PhysicsCharacterTest, CharactersAreNotStairStepped )
     {
         (void)pScene->moveCharacter( walker, float3{ 2.0f, 0.0f, 0.0f }, PhysicsScene3DTestInternal::kFrame );
     }
-    SW_REQUIRE_TRUE( pScene->getCharacterState( walker, state ) );
+    SW_REQUIRE_TRUE( pScene->tryGetCharacterState( walker, state ) );
     SW_EXPECT_TRUE( state._position._x > 1.5f );
     SW_EXPECT_TRUE( state._position._y < 0.1f );
 }
@@ -1049,7 +1049,7 @@ SW_TEST_CASE( PhysicsCharacterTest, RestingCharacterWakesWhenItsSurroundingsChan
             pScene->step( Internal::kFrame );
         }
         PhysicsCharacterState3D state{};
-        SW_EXPECT_TRUE( pScene->getCharacterState( character, state ) );
+        SW_EXPECT_TRUE( pScene->tryGetCharacterState( character, state ) );
         return state;
     };
     const PhysicsCharacterState3D standing = stand( 30 );
@@ -1089,7 +1089,7 @@ SW_TEST_CASE( PhysicsCharacterTest, RestingCharacterWakesWhenItsSurroundingsChan
     const PhysicsCharacterState3D pushed = stand( 10 );
     float3                        cratePosition{};
     quaternion                    crateRotation{};
-    SW_REQUIRE_TRUE( pScene->getBodyTransform( crateBody, cratePosition, crateRotation ) );
+    SW_REQUIRE_TRUE( pScene->tryGetBodyTransform( crateBody, cratePosition, crateRotation ) );
     SW_EXPECT_TRUE( MathUtil::abs( pushed._position._x - landed._position._x ) + MathUtil::abs( cratePosition._x - crate._position._x ) > 0.02f );
 }
 
@@ -1470,7 +1470,7 @@ SW_TEST_CASE( PhysicsScene3DTest, WheeledVehicleRefusesExtraWheelsAndSecondVehic
     SW_REQUIRE_TRUE( first.isValid() );
     SW_EXPECT_FALSE( pScene->createWheeledVehicle( body, vehicle ).isValid() );
     PhysicsVehicleState state;
-    SW_REQUIRE_TRUE( pScene->getVehicleState( first, state ) );
+    SW_REQUIRE_TRUE( pScene->tryGetVehicleState( first, state ) );
     SW_EXPECT_EQUAL( state._wheelCount, 4u );
 
     // 구동 차축이 없는 차(트레일러)와 외바퀴 차축 둘(이륜차)도 만든다. 차체 하나에 차 하나라 앞의 것을 지우고 잇는다.
@@ -1493,7 +1493,7 @@ SW_TEST_CASE( PhysicsScene3DTest, WheeledVehicleRefusesExtraWheelsAndSecondVehic
     const PhysicsVehicleHandle motorcycleVehicle = pScene->createWheeledVehicle( body, motorcycle );
     SW_REQUIRE_TRUE( motorcycleVehicle.isValid() );
     pScene->step( PhysicsScene3DTestInternal::kFrame );
-    SW_REQUIRE_TRUE( pScene->getVehicleState( motorcycleVehicle, state ) );
+    SW_REQUIRE_TRUE( pScene->tryGetVehicleState( motorcycleVehicle, state ) );
     SW_EXPECT_EQUAL( state._wheelCount, 2u );
 }
 
@@ -1554,7 +1554,7 @@ SW_TEST_CASE( PhysicsScene3DTest, SimulationStateKeepsBodiesBuiltAfterSave )
     // 옮긴 진자는 관절에 매달린 채 흔들린다(관절이 옛 바디를 가리키면 떨어진다).
     float3     hingeBodyPosition{};
     quaternion hingeBodyRotation{};
-    SW_REQUIRE_TRUE( pReplay->getBodyTransform( hingeBody, hingeBodyPosition, hingeBodyRotation ) );
+    SW_REQUIRE_TRUE( pReplay->tryGetBodyTransform( hingeBody, hingeBodyPosition, hingeBodyRotation ) );
     SW_EXPECT_TRUE( ( hingeBodyPosition - hinge._anchor ).getLengthSquared() < 4.0f );
 }
 
@@ -1753,7 +1753,7 @@ SW_TEST_CASE( PhysicsScene3DTest, SingleLoadPulleySurvivesNaNHeap )
     }
     float3     position{};
     quaternion rotation{};
-    SW_REQUIRE_TRUE( pScene->getBodyTransform( load, position, rotation ) );
+    SW_REQUIRE_TRUE( pScene->tryGetBodyTransform( load, position, rotation ) );
     SW_EXPECT_TRUE( MathUtil::isFinite( position._y ) );
     SW_EXPECT_NEAR( 0.0f, position._y, 0.25f ); // 로프가 없으면 2 초에 약 20 m 떨어진다
 }

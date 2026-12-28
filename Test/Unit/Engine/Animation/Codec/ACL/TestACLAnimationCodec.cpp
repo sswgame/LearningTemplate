@@ -76,7 +76,7 @@ SW_TEST_CASE( ACLAnimationCodecTest, KeyFrameStripThresholdTradesErrorForBytes )
     SW_REQUIRE_TRUE( AnimationCodecRegistry::compressAndMeasure( *pCodec, rawClip, lossy, lossyBytes, lossyStats ) );
     SW_EXPECT_TRUE( lossyStats._compressedByteCount < exactStats._compressedByteCount );
     SW_EXPECT_TRUE( lossyStats._maxError > exactStats._maxError );
-    // 오차 측정이 뺀 키프레임이 있는 블롭을 런타임과 같은 길(`IAnimationCodec::sample`)로 풀었다 — 못 풀면 오차가 `kMaxFloat` 라 여기서 진다.
+    // 오차 측정이 뺀 키프레임이 있는 블롭을 런타임과 같은 길(`IAnimationCodec::decompressPose`)로 풀었다 — 못 풀면 오차가 `kMaxFloat` 라 여기서 진다.
     SW_EXPECT_TRUE( lossyStats._maxError <= lossy._keyFrameStripThreshold + lossy._precision );
 }
 

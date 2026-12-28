@@ -284,7 +284,7 @@ namespace sw
         {
             vector_reference<const ShadowTileRef>              _shadowTiles{}; ///< 비어 있지 않으면 묶음마다 이 타일들을 차례로 그린다(타일 칸 뷰포트 · 루트 상수의 타일 원소 · 그 타일 슬롯의 인자)
             vector_reference<const GPUMeshBatch>               _batches{};
-            const GPUMeshBatchPSO*                             _pBatchPSO{ nullptr }; ///< 지금 바퀴(보기 모드)의 변형 조건별 PSO(`FramePSOManager::findBatchPSORow`)
+            const GPUMeshBatchPSO*                             _pBatchPSO{ nullptr }; ///< 지금 바퀴(보기 모드)의 변형 조건별 PSO(`FramePSOManager::tryGetBatchPSORow`)
             span<const uint32>                                 _variants{};           ///< 배치 번호 → 변형 조건 번호
             vector_reference<const GPUMeshBatchBinding>        _bindings{};           ///< `_batches` 와 같은 구간의 렌더 쪽 값(`GPUScene::getOpaqueBatchBindings`)
             vector_reference<const GPUTransparentParticleSlot> _particleSlots{};
@@ -378,7 +378,7 @@ namespace sw
         FUNCTION( DevOnly )
         static PassExecutor findPassExecutor( const hashed_string& type );
         /** @brief 첨부의 이번 프레임 첫 사용이면 Clear, 아니면 Load 입니다(`markAttachmentCleared`). */
-        RHIRenderPassLoadOp getColorLoadFor( const hashed_string& name );
+        RHIRenderPassLoadOp claimColorLoad( const hashed_string& name );
         /**
          * @brief @p targetName 하나에 풀스크린 삼각형을 그립니다. 열지 못하면 아무것도 하지 않습니다.
          * @param pNamedTextureSRV 이름 바인딩 패스가 머티리얼 칸 띠에 차례로 거는 SRV(`shaderslot::kMaterialTextureCount` 개, `bindForDraw` 의 머티리얼 칸 인자). 없으면 nullptr.

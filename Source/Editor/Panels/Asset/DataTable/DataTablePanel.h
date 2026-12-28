@@ -49,7 +49,7 @@ namespace sw::editor
         /** @brief 지난 그리기에서 검색을 지난 현지화 행 수입니다. 표를 아직 읽지 않았으면 false 입니다(감시 값 `Editor.DataTableVisibleRecordCount`). */
         [[nodiscard]] bool tryGetVisibleLocalizationRecordCount( uint32& outVisibleCount ) const;
         /** @brief 열린 게임 데이터 표의 행(루트 아래 원소) 수입니다. 열린 표가 없거나 XML 로 읽히지 않으면 false 입니다(감시 값 `Editor.DataTableGameDataRowCount`). */
-        [[nodiscard]] bool findGameDataRowCount( uint32& outRowCount ) const;
+        [[nodiscard]] bool tryGetGameDataRowCount( uint32& outRowCount ) const;
 
     protected:
         /** @brief 데이터 XML(`.xml`)을 받습니다 — 어떤 데이터 XML 이든 원소 표(또는 원문)로 연다. */

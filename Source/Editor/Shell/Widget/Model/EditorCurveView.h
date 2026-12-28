@@ -68,7 +68,7 @@ namespace sw::editor
          * @brief @p curve 가 지나는 값의 최소 · 최대입니다(키 값에 64 개 표본을 더해 키 사이 곡선의 넘침까지 담는다). 키가 없으면 false 입니다.
          * @details 화면 맞추기(`fitToCurve`)만 쓰는 계산이라 런타임 `FloatCurve` 가 아니라 여기 둔다(언리얼도 커브 화면 범위는 `FCurveEditor` 쪽이 센다).
          */
-        [[nodiscard]] static bool computeValueRange( const FloatCurve& curve, float32& outMin, float32& outMax );
+        [[nodiscard]] static bool tryComputeValueRange( const FloatCurve& curve, float32& outMin, float32& outMax );
         /** @brief 이징 곡선 @p easing 을 (0,0)→(1,1) 두 키 Eased 커브로 만듭니다(미리보기용. `Back` · `Elastic` 의 넘침은 `fitToCurve` 가 담습니다). */
         static FloatCurve makeEasingPreview( BlendCurve easing );
     };

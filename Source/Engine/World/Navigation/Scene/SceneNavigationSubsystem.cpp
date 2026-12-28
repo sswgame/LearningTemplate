@@ -482,7 +482,7 @@ namespace sw
         _failedAgentTypes.clear();
     }
 
-    const NavMeshSettings& SceneNavigationSubsystem::getSettings()
+    const NavMeshSettings& SceneNavigationSubsystem::getSettings() const
     {
         if ( _bSettingsLoaded == false )
         {
@@ -675,7 +675,7 @@ namespace sw
         return true;
     }
 
-    bool SceneNavigationSubsystem::findAgentAreaCost( const hashed_string& agentType, const hashed_string& areaName, float32& outCost, bool& bOutAllowed ) const
+    bool SceneNavigationSubsystem::tryGetAgentAreaCost( const hashed_string& agentType, const hashed_string& areaName, float32& outCost, bool& bOutAllowed ) const
     {
         if ( _bSettingsLoaded == SW_FALSE )
             return false;
@@ -711,7 +711,7 @@ namespace sw
         return VectorUtil::findBy<&NavMeshState::_agentType>( _runtimes, wanted );
     }
 
-    const NavMeshSurfaceComponent* SceneNavigationSubsystem::findSurface( const hashed_string& agentType )
+    const NavMeshSurfaceComponent* SceneNavigationSubsystem::findSurface( const hashed_string& agentType ) const
     {
         const hashed_string defaultName = getSettings().getDefaultAgentTypeName();
         for ( const NavMeshSurfaceComponent* pSurface : _surfaces )
@@ -931,7 +931,7 @@ namespace sw
             else
             {
                 // 못 구운 타일은 그 자리만 비운다 — 다시 굽기(`NavTileRebaker::applyFinishedBakes`)와 같은 정책이고 언리얼 · Recast 도 타일 하나의 실패로 내비메시를 버리지 않는다.
-                // 몇 타일이 졌는지는 `bakeAllTiles` 가 남기고 통계(`_failedTileCount`)에 든다. 쿠킹은 구멍 난 내비를 쓰지 않는다(`makeCookedEntry`). 진 타일이 있으면 남기지 않아 다음에 다시 굽는다.
+                // 몇 타일이 졌는지는 `bakeAllTiles` 가 남기고 통계(`_failedTileCount`)에 든다. 쿠킹은 구멍 난 내비를 쓰지 않는다(`tryMakeCookedEntry`). 진 타일이 있으면 남기지 않아 다음에 다시 굽는다.
                 vector<NavTileData> bakedTiles;
                 const bool          bAllBaked = NavMeshAsset::bakeAllTiles( *pRuntime->_pNavMesh, *pGeometry, pVolume.get(), &pRuntime->_bakeStats, pBakeCache != nullptr ? &bakedTiles : nullptr );
                 if ( bAllBaked && pBakeCache != nullptr )
@@ -1018,7 +1018,7 @@ namespace sw
         return static_cast<uint32>( _runtimes.size() );
     }
 
-    bool SceneNavigationSubsystem::makeCookedEntry( const hashed_string& agentType, NavMeshAssetEntry& outEntry )
+    bool SceneNavigationSubsystem::tryMakeCookedEntry( const hashed_string& agentType, NavMeshAssetEntry& outEntry )
     {
         outEntry                            = NavMeshAssetEntry{};
         const INavMesh* pNavMesh            = ensureNavMesh( agentType );
@@ -1675,7 +1675,7 @@ namespace sw
         NavConvexVolume volume;
         for ( const NavMeshObstacleComponent* pObstacle : obstacles )
         {
-            if ( pObstacle->_bCarved == SW_FALSE || pObstacle->makeVolume( volume ) == false )
+            if ( pObstacle->_bCarved == SW_FALSE || pObstacle->tryMakeVolume( volume ) == false )
                 continue;
             for ( size_t pointIndex = 0; pointIndex < volume._points.size(); ++pointIndex )
             {

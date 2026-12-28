@@ -62,7 +62,7 @@ namespace
         {
             return body.getSlot().index() < _states.size() ? &_states[body.getSlot().index()] : nullptr;
         }
-        bool getBodyTransform( PhysicsBodyHandle body, float3& outPosition, quaternion& outRotation ) const override
+        bool tryGetBodyTransform( PhysicsBodyHandle body, float3& outPosition, quaternion& outRotation ) const override
         {
             const BodyState& state = _states[body.getSlot().index()];
             if ( state._bReadable == SW_FALSE )

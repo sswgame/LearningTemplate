@@ -479,7 +479,7 @@ namespace sw
         flushBarrierScratch();
     }
 
-    bool D3D12RHICommandContext::findTextureTransitionState( const RHITextureTransition& transition, D3D12_RESOURCE_STATES& outState ) const
+    bool D3D12RHICommandContext::tryGetTextureTransitionState( const RHITextureTransition& transition, D3D12_RESOURCE_STATES& outState ) const
     {
         const D3D12RHIDevice::TextureRecord* const pRecord = _pDevice->findTextureRecord( transition._texture );
         if ( pRecord == nullptr )
@@ -531,7 +531,7 @@ namespace sw
                 continue;
             }
             D3D12_RESOURCE_STATES state{};
-            if ( findTextureTransitionState( transition, state ) == false || appendTextureBarriers( transition._texture, state, transition._range ) == 0 )
+            if ( tryGetTextureTransitionState( transition, state ) == false || appendTextureBarriers( transition._texture, state, transition._range ) == 0 )
                 continue;
             if ( bReported == false )
             {
@@ -735,7 +735,7 @@ namespace sw
                 const uint32                        slice = beginInfo._colorTargetSlices[attachmentIndex];
                 const uint32                        mip   = beginInfo._colorTargetMips[attachmentIndex];
                 D3D12RHIDevice::OffscreenTargetView view{};
-                const bool                          bViewMissing = _pDevice->findOffscreenTargetView( colorHandle, slice, mip, view ) == false || view._bHasRTV == SW_FALSE;
+                const bool                          bViewMissing = _pDevice->tryGetOffscreenTargetView( colorHandle, slice, mip, view ) == false || view._bHasRTV == SW_FALSE;
                 if ( bViewMissing )
                 {
                     if ( attachmentIndex > 0 )
@@ -775,7 +775,7 @@ namespace sw
         if ( bHasDepth )
         {
             D3D12RHIDevice::OffscreenTargetView depthView{};
-            const bool                          bDepthFound          = _pDevice->findOffscreenTargetView( beginInfo._depthTarget, beginInfo._depthTargetSlice, beginInfo._depthTargetMip, depthView );
+            const bool                          bDepthFound          = _pDevice->tryGetOffscreenTargetView( beginInfo._depthTarget, beginInfo._depthTargetSlice, beginInfo._depthTargetMip, depthView );
             const bool                          bDepthTargetWritable = bDepthFound && depthView._bHasDSV != SW_FALSE && depthView._bSliceInRange != SW_FALSE;
             if ( bDepthTargetWritable )
             {

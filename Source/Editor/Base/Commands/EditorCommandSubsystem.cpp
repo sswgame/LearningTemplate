@@ -172,7 +172,7 @@ namespace sw::editor
         for ( EditorMenu& menu : _menus )
         {
             const bool bOnMenuBar = menu._parentPath == commandmenu::kMainMenuBar;
-            if ( texts.findMenuLabel( menu._path, menu._label ) )
+            if ( texts.tryGetMenuLabel( menu._path, menu._label ) )
                 continue;
             menu._label = menu._name;
             if ( bOnMenuBar )

@@ -77,7 +77,7 @@ namespace sw::editor
                               (&EditorPanelWatch::readGetter<DataTablePanel, &DataTablePanel::tryGetVisibleLocalizationRecordCount>), nullptr, Simulation );
     SW_AUTOMATION_WALL_WATCH( editorDataTableGameDataRowCount, "Editor.DataTableGameDataRowCount",
                               "Rows (elements under the root) of the game data table open in the Data Table window (fails while it is closed or no table is open)",
-                              (&EditorPanelWatch::readGetter<DataTablePanel, &DataTablePanel::findGameDataRowCount>), nullptr, Simulation );
+                              (&EditorPanelWatch::readGetter<DataTablePanel, &DataTablePanel::tryGetGameDataRowCount>), nullptr, Simulation );
 
     DataTablePanel::DataTablePanel()
         : EditorDocumentPanel{ EditorAssetType{ EditorAssetTypeIDs::kData }, EditorDocumentLoadPolicy::OnFocus }
@@ -145,7 +145,7 @@ namespace sw::editor
         return true;
     }
 
-    bool DataTablePanel::findGameDataRowCount( uint32& outRowCount ) const
+    bool DataTablePanel::tryGetGameDataRowCount( uint32& outRowCount ) const
     {
         if ( _model.getGameDataPath().empty() || _model.getGameDataDocument().isParsed() == false )
             return false;
