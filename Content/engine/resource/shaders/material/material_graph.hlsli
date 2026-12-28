@@ -54,20 +54,20 @@
 /** @brief 장면 깊이를 읽는 그래프 노드(DepthFade)의 식입니다. */
 struct MaterialGraphDepth
 {
-    static float computeDepthFade( float3 worldPosition, float2 screenUv, float fadeDistance );
+    static float computeDepthFade( float3 worldPosition, float2 screenUV, float fadeDistance );
 };
 
 /**
  * @brief 이 픽셀 뒤 장면까지의 뷰 깊이 차를 @p fadeDistance 로 나눠 0..1 로 자른다(언리얼 DepthFade).
  * @details 장면 깊이 사본(SceneDepthCopy)은 반투명 앞에 뜬다. 사본이 걸리지 않은 패스(불투명 · G버퍼)는 1 이라 그림을 바꾸지 않는다.
  */
-static float MaterialGraphDepth::computeDepthFade( float3 worldPosition, float2 screenUv, float fadeDistance )
+static float MaterialGraphDepth::computeDepthFade( float3 worldPosition, float2 screenUV, float fadeDistance )
 {
     float fade = 1.0f;
     SW_BRANCH if ( g_SceneDepthCopyIndex != kInvalidIndex )
     {
-        const float  sceneDepth = Bindless::sampleIndexWith( SW_ENGINE_ROLE( SceneDepthCopy ), SW_SAMPLER_POINT_CLAMP, screenUv ).r;
-        const float3 scene      = Transform::computeWorldPositionFromDepth( screenUv, sceneDepth );
+        const float  sceneDepth = Bindless::sampleIndexWith( SW_ENGINE_ROLE( SceneDepthCopy ), SW_SAMPLER_POINT_CLAMP, screenUV ).r;
+        const float3 scene      = Transform::computeWorldPositionFromDepth( screenUV, sceneDepth );
         fade                    = saturate( ( View::computeViewDepth( scene ) - View::computeViewDepth( worldPosition ) ) / max( fadeDistance, 1e-4f ) );
     }
     return fade;

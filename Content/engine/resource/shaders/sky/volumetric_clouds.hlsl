@@ -253,11 +253,11 @@ static float4 VolumetricClouds::marchLayer( float3 direction, float3 toSun, floa
 static float4 VolumetricClouds::loadHistory( float3 direction, out float outWeight )
 {
     const float4 previousClip = mul( float4( direction, 0.0f ), g_PreviousViewProj );
-    const float2 previousUv   = previousClip.xy / max( previousClip.w, 1.0e-4f ) * float2( 0.5f, -0.5f ) + 0.5f;
+    const float2 previousUV   = previousClip.xy / max( previousClip.w, 1.0e-4f ) * float2( 0.5f, -0.5f ) + 0.5f;
     const float2 rectTexels   = float2( Bindless::getEngineTextureSize( SW_ENGINE_ROLE( GBufferAlbedo ) ) ) * g_ViewRectScale.zw;
-    const float2 texelUv      = clamp( previousUv, -1.0f, 2.0f ) * rectTexels - 0.5f;
-    const int2   base         = int2( floor( texelUv ) );
-    const float2 blend        = texelUv - floor( texelUv );
+    const float2 texelUV      = clamp( previousUV, -1.0f, 2.0f ) * rectTexels - 0.5f;
+    const int2   base         = int2( floor( texelUV ) );
+    const float2 blend        = texelUV - floor( texelUV );
     const int2   rectEnd      = max( int2( rectTexels + 0.5f ) - 1, int2( 0, 0 ) );
     const bool   bInFront     = previousClip.w > 1.0e-4f;
     float4       sum          = float4( 0.0f, 0.0f, 0.0f, 0.0f );
@@ -312,9 +312,9 @@ static float4 VolumetricClouds::loadFarMap( float3 direction )
     const float  elevation = saturate( ( direction.y - kCloudHorizonFadeStart ) / ( top - kCloudHorizonFadeStart ) );
     const float2 uv        = float2( atan2( direction.z, direction.x ) / ( 2.0f * kPi ) + 0.5f, sqrt( elevation ) );
     const int2   size      = int2( Bindless::getEngineTextureSize( SW_ENGINE_ROLE( SourceColor ) ) );
-    const float2 texelUv   = uv * float2( size ) - 0.5f;
-    const int2   base      = int2( floor( texelUv ) );
-    const float2 blend     = texelUv - floor( texelUv );
+    const float2 texelUV   = uv * float2( size ) - 0.5f;
+    const int2   base      = int2( floor( texelUV ) );
+    const float2 blend     = texelUV - floor( texelUV );
     float4       sum       = float4( 0.0f, 0.0f, 0.0f, 0.0f );
     SW_UNROLL for ( int neighbor = 0; neighbor < 4; ++neighbor )
     {
@@ -366,12 +366,12 @@ float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
 float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
 {
     // 저해상도 텍셀 하나의 UV 크기 — 흐름 갈래 밖에서 잰다(미분).
-    const float2 texelUv = float2( abs( ddx( input._uv.x ) ), abs( ddy( input._uv.y ) ) );
+    const float2 texelUV = float2( abs( ddx( input._uv.x ) ), abs( ddy( input._uv.y ) ) );
     float4       result  = float4( 0.0f, 0.0f, 0.0f, kCloudSkippedAlpha );
     SW_BRANCH if ( VolumetricClouds::isSkyVisible( int2( input._position.xy ) ) )
     {
         // 텍셀 안 자리(xy)와 걸음 시작(z)을 프레임마다 비킨다 — 기록이 모은다.
-        const float3 direction = VolumetricClouds::computeViewDirection( input._uv + g_TemporalSample.xy * texelUv );
+        const float3 direction = VolumetricClouds::computeViewDirection( input._uv + g_TemporalSample.xy * texelUV );
         const float  farWeight = VolumetricClouds::computeFarWeight( direction );
         result                 = float4( 0.0f, 0.0f, 0.0f, 0.0f );
         SW_BRANCH if ( farWeight < 1.0f )

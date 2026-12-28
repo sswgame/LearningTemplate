@@ -725,9 +725,9 @@ static float4 PassTexture::sampleLightCookieAtlas( float2 uv )
 #if defined( SW_VIEWMODE_MIPMAPS )
     // 밉 단계 조회 — WGSL 에는 LOD 조회(SPIR-V OpImageQueryLod)가 없어 웹은 텍스처 크기와 화면 미분으로 같은 식을 쓴다(이방성은 빠진다). 나머지는 하드웨어 조회.
     #if defined( SW_NO_TEXTURE_LOD_QUERY )
-        #define SW_QUERY_TEXTURE_LOD( textureObject, samplerState, textureUV ) ViewMode::computeTextureLod( textureObject, textureUV )
+        #define SW_QUERY_TEXTURE_LOD( textureObject, samplerState, textureUV ) ViewMode::computeTextureLOD( textureObject, textureUV )
 /** @brief 텍스처 @p textureObject 를 @p uv 에서 읽는 밉 단계입니다(하드웨어 LOD 식 — 텍셀 단위 화면 미분의 더 긴 쪽, log2). */
-static float ViewMode::computeTextureLod( Texture2D textureObject, float2 uv )
+static float ViewMode::computeTextureLOD( Texture2D textureObject, float2 uv )
 {
     uint width  = 0u;
     uint height = 0u;
@@ -1062,17 +1062,17 @@ static float4 PassTexture::sampleDepthPoint( float2 uv )
     // 화면 미분을 쓰지 않는다(밉은 하나) — 하늘 픽셀의 조기 반환처럼 갈라진 흐름 안에서도 읽힌다(FXC 는 거기의 Sample 을 X4121 로 거절한다).
     if ( g_SceneDepthIndex == kInvalidIndex )
         return float4( 0, 0, 0, 1 );
-    const float2 viewUv = PassTexture::toViewRectUV( uv );
+    const float2 viewUV = PassTexture::toViewRectUV( uv );
 #if defined( SW_NATIVE_BINDLESS )
     #if defined( __spirv__ )
-    return g_SwBindlessTex2D[NonUniformResourceIndex( Bindless::textureSlot( g_SceneDepthIndex ) )].SampleLevel( SW_SAMPLER_STATE( SW_SAMPLER_POINT_CLAMP ), viewUv, 0.0f );
+    return g_SwBindlessTex2D[NonUniformResourceIndex( Bindless::textureSlot( g_SceneDepthIndex ) )].SampleLevel( SW_SAMPLER_STATE( SW_SAMPLER_POINT_CLAMP ), viewUV, 0.0f );
     #else
-    return g_SwBindlessTex2D[NonUniformResourceIndex( Bindless::textureSlot( g_SceneDepthIndex ) )].SampleLevel( g_SwSampler3, viewUv, 0.0f ); // s3 = SW_SAMPLER_POINT_CLAMP
+    return g_SwBindlessTex2D[NonUniformResourceIndex( Bindless::textureSlot( g_SceneDepthIndex ) )].SampleLevel( g_SwSampler3, viewUV, 0.0f ); // s3 = SW_SAMPLER_POINT_CLAMP
     #endif
 #elif defined( SW_SEPARATE_SAMPLER_EMULATION )
-    return SW_ENGINE_TEXTURE( SceneDepth ).SampleLevel( g_SwSampler3, viewUv, 0.0f );
+    return SW_ENGINE_TEXTURE( SceneDepth ).SampleLevel( g_SwSampler3, viewUV, 0.0f );
 #else
-    return Bindless::sampleSlotPoint( SW_ENGINE_TEXTURE( SceneDepth ), viewUv ); // GL 은 칸 샘플러가 선형이라 텍셀을 직접 읽는다
+    return Bindless::sampleSlotPoint( SW_ENGINE_TEXTURE( SceneDepth ), viewUV ); // GL 은 칸 샘플러가 선형이라 텍셀을 직접 읽는다
 #endif
 }
 static float4 PassTexture::sampleSourcePoint( float2 uv )
@@ -1130,12 +1130,12 @@ static float4 PassTexture::sampleSkyAerialPerspective( float2 uv, float distance
         return float4( 0.0f, 0.0f, 0.0f, 1.0f );
     const float2 size          = float2( Bindless::getEngineTextureSize( SW_ENGINE_ROLE( SkyAerialPerspective ) ) );
     const float  sliceCount    = max( floor( size.x / max( size.y, 1.0f ) + 0.5f ), 1.0f );
-    const float2 cellUv        = clamp( uv, 0.5f / size.y, 1.0f - 0.5f / size.y );
+    const float2 cellUV        = clamp( uv, 0.5f / size.y, 1.0f - 0.5f / size.y );
     const float  slicePosition = distanceKm / kSkyAerialSliceKm - 1.0f;
     const float  lowerSlice    = clamp( floor( slicePosition ), 0.0f, sliceCount - 1.0f );
     const float  upperSlice    = min( lowerSlice + 1.0f, sliceCount - 1.0f );
-    const float4 lower         = Bindless::sampleIndexLevelZero( SW_ENGINE_ROLE( SkyAerialPerspective ), float2( ( lowerSlice + cellUv.x ) / sliceCount, cellUv.y ) );
-    const float4 upper         = Bindless::sampleIndexLevelZero( SW_ENGINE_ROLE( SkyAerialPerspective ), float2( ( upperSlice + cellUv.x ) / sliceCount, cellUv.y ) );
+    const float4 lower         = Bindless::sampleIndexLevelZero( SW_ENGINE_ROLE( SkyAerialPerspective ), float2( ( lowerSlice + cellUV.x ) / sliceCount, cellUV.y ) );
+    const float4 upper         = Bindless::sampleIndexLevelZero( SW_ENGINE_ROLE( SkyAerialPerspective ), float2( ( upperSlice + cellUV.x ) / sliceCount, cellUV.y ) );
     const float4 beyondFirst   = lerp( lower, upper, saturate( slicePosition - lowerSlice ) );
     return slicePosition < 0.0f ? lerp( float4( 0.0f, 0.0f, 0.0f, 1.0f ), lower, saturate( distanceKm / kSkyAerialSliceKm ) ) : beyondFirst;
 }

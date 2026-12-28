@@ -120,7 +120,7 @@ float InstanceData::getHighlightOpacity()
  * @brief 인스턴스의 UV 사각형 (u, v, 폭, 높이) — 머티리얼 uvRect 와 같은 꼴이다. 기본값(0, 0)–(1, 1)은 (0, 0, 1, 1) 이다.
  * @details 폭 · 높이는 음수일 수 있다(뒤집힌 프레임). 사각형 UV 에 아핀으로 적용하므로 정점에서 해도 픽셀에서 한 것과 같다.
  */
-float4 InstanceData::computeUvRect()
+float4 InstanceData::computeUVRect()
 {
     const float2 uvStart = PackUtil::unpackUnorm16x2( _sprite._uvStart );
     const float2 uvEnd   = PackUtil::unpackUnorm16x2( _sprite._uvEnd );
@@ -165,7 +165,7 @@ struct Transform
     static float3 computeWorldPositionFromDepth( float2 uv, float deviceDepth );
     static float  computeViewDepthFromDepth( float2 uv, float deviceDepth );                             // 장면 깊이에서 뷰 깊이(m)
     static float  computeViewDepthFromColumn( float2 uv, float deviceDepth, float4 invViewProjColumnW ); // 역뷰-투영의 w 열만 받는 판(PassCB 가 없는 컴퓨트)
-    static float2 computeCameraPreviousUv( float2 uv, float deviceDepth, out float outPreviousClipW );   // 카메라 움직임만의 지난 화면 자리
+    static float2 computeCameraPreviousUV( float2 uv, float deviceDepth, out float outPreviousClipW );   // 카메라 움직임만의 지난 화면 자리
 };
 
 /** @brief 지금 뷰(ViewCB)에서 구하는 값. */
@@ -310,7 +310,7 @@ struct ViewMode
 {
     static float4 computeMipColor( float lod );
 #if defined( SW_NO_TEXTURE_LOD_QUERY ) && defined( SW_VIEWMODE_MIPMAPS )
-    static float computeTextureLod( Texture2D textureObject, float2 uv ); // WGSL 에 LOD 조회가 없다 — 크기와 미분으로(binding_texture.hlsli)
+    static float computeTextureLOD( Texture2D textureObject, float2 uv ); // WGSL 에 LOD 조회가 없다 — 크기와 미분으로(binding_texture.hlsli)
 #endif
     static float3 computeLightComplexityColor( uint visitCount );
     static float3 computeLODLevelColor( uint entry );
@@ -547,7 +547,7 @@ static BatchData BatchData::load( uint batchIndex )
 // ------------------------------------------------------------------------------
 // **구조체가 아니라 평면 uint 배열이다.** 정점 하나가 단어 SW_MORPH_RESULT_WORDS_PER_VERTEX 개 — 위치 float 비트 셋, 노멀 · 탄젠트 옥타헤드럴(Octahedral::pack) 하나씩.
 // 탄젠트 부호(w)는 변형으로 바뀌지 않아 싣지 않는다(입력 스트림 값). 예전 float4 셋(48 B)에서 20 B 다 — 언리얼 스킨 캐시도 법선 · 탄젠트를 묶어 쓴다.
-// 주의: `struct { float4 pos; float4 nrm; }` 로 두면 레이아웃이 네 백엔드에서 같아도(ArrayStride 32 · 오프셋 0/16)
+// 주의: `struct { float4 position; float4 nrm; }` 로 두면 레이아웃이 네 백엔드에서 같아도(ArrayStride 32 · 오프셋 0/16)
 // OpenGL 만 **같은 원소의 두 멤버를 다른 원소에서 읽는다**(셰이더 모양에 따라 달라진다 — 드라이버의 SPIR-V 경로가
 // 구조체 멤버 로드를 다루는 방식). 평면 배열은 멤버가 없으니 그 자리가 아예 없다.
 // 색은 담지 않는다 — 정점 셰이더가 색·UV 는 **입력 스트림에서** 읽고 풀에서는 위치와 노멀만 가져간다.
@@ -820,7 +820,7 @@ static float Transform::computeViewDepthFromDepth( float2 uv, float deviceDepth 
  *          (화면 속도는 이번 위치에서 지터를 뺀다 — material_shader_main.hlsli). 카메라가 서 있으면 이 UV 는 이 픽셀 그대로다.
  * @param outPreviousClipW 지난 클립 w — 0 이하면 지난 프레임에 카메라 뒤였다
  */
-static float2 Transform::computeCameraPreviousUv( float2 uv, float deviceDepth, out float outPreviousClipW )
+static float2 Transform::computeCameraPreviousUV( float2 uv, float deviceDepth, out float outPreviousClipW )
 {
     const float3 worldPosition = Transform::computeWorldPositionFromDepth( uv, deviceDepth );
     const float4 previousClip  = mul( float4( worldPosition, 1.0f ), g_PreviousViewProj );
@@ -909,11 +909,11 @@ static float4x4 InstanceData::loadWorld( uint instanceSlot )
 // 8-2) 지난 월드 행렬 — 화면 속도(이번 UV - 지난 UV)의 지난 위치. 렌더 쪽 움직임 기록(C++ GPUInstanceMotionHistory)이 인스턴스 번호 순서로 채운다.
 //      언리얼 GPUScene 의 PreviousLocalToWorld 와 같은 자리다. 기록이 없는 칸(생성 · 순간이동 · GPU 가 고쳐 쓰는 회전 · 인스턴스 배치 항목)은 모두 0 이라 이번 행렬로 읽는다.
 // ------------------------------------------------------------------------------
-struct InstancePrevWorld
+struct InstancePreviousWorld
 {
     float4x4 _world;
 };
-SW_DECLARE_STRUCTURED_BUFFER( InstancePrevWorld, g_SwPreviousInstanceWorlds, SW_SLOT_PREV_INSTANCE_WORLD_SRV );
+SW_DECLARE_STRUCTURED_BUFFER( InstancePreviousWorld, g_SwPreviousInstanceWorlds, SW_SLOT_PREV_INSTANCE_WORLD_SRV );
 
 /** @brief 인스턴스 슬롯의 지난 월드 행렬입니다. 버퍼가 없거나 범위 밖이거나 기록이 없는 칸(`_44` 가 0)이면 @p currentWorld 입니다. early-return 없이 값을 고른다. */
 static float4x4 InstanceData::loadPreviousWorld( uint instanceSlot, float4x4 currentWorld )

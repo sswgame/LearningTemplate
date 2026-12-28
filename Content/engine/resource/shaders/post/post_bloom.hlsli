@@ -160,15 +160,15 @@ static float3 Bloom::computeLensFlare( float2 uv, float2 texel, bool bDownsample
         const float2 ghostStep = ( 0.5f - flipped ) * g_BloomLens.z;
         SW_UNROLL for ( int ghost = 0; ghost < kLensFlareGhostCount; ++ghost )
         {
-            const float2 ghostUv = flipped + ghostStep * float( ghost );
-            flare += Bloom::sampleFlareBright( ghostUv, texel, bDownsampled ) * Bloom::computeLensWeight( ghostUv, 4.0f );
+            const float2 ghostUV = flipped + ghostStep * float( ghost );
+            flare += Bloom::sampleFlareBright( ghostUV, texel, bDownsampled ) * Bloom::computeLensWeight( ghostUV, 4.0f );
         }
         const float  aspect     = max( g_CameraFrame.y, 1e-4f );
         const float2 toCenter   = ( 0.5f - flipped ) * float2( aspect, 1.0f );
         const float  distance   = length( toCenter );
         const float2 haloOffset = distance > 1e-5f ? ( toCenter / distance ) * g_BloomLens.w / float2( aspect, 1.0f ) : float2( 0.0f, 0.0f );
-        const float2 haloUv     = flipped + haloOffset;
-        flare += distance > 1e-5f ? Bloom::sampleFlareBright( haloUv, texel, bDownsampled ) * Bloom::computeLensWeight( haloUv, 5.0f ) : float3( 0.0f, 0.0f, 0.0f );
+        const float2 haloUV     = flipped + haloOffset;
+        flare += distance > 1e-5f ? Bloom::sampleFlareBright( haloUV, texel, bDownsampled ) * Bloom::computeLensWeight( haloUV, 5.0f ) : float3( 0.0f, 0.0f, 0.0f );
         flare *= g_FlareTint.rgb * g_BloomLens.y;
     }
     return flare;

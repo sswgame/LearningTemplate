@@ -116,9 +116,9 @@ bool traceHierarchicalZ( float3 origin, float3 direction, float maxT, float2 dep
                 // 밉 0 에서 닿았다 — 전해상도 깊이와 두께로 확인한다. 아니면(앞이거나 물체 뒤로 지나감) 칸을 넘어 잇는다.
                 const float  hitT     = bInFront ? max( t, surfaceT ) : t;
                 const float3 hitPoint = origin + direction * hitT;
-                const float2 hitUv    = hitPoint.xy / depthSize;
-                const float3 hitWorld = Transform::computeWorldPositionFromDepth( hitUv, hitPoint.z );
-                bHit                  = classifyRayPoint( hitWorld, hitUv, depthSize ) == 1;
+                const float2 hitUV    = hitPoint.xy / depthSize;
+                const float3 hitWorld = Transform::computeWorldPositionFromDepth( hitUV, hitPoint.z );
+                bHit                  = classifyRayPoint( hitWorld, hitUV, depthSize ) == 1;
                 outT                  = hitT;
                 bTracing              = bHit == false;
                 t                     = exitT;
@@ -166,10 +166,10 @@ float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
         SW_BRANCH if ( traceHierarchicalZ( origin, direction, maxT, depthSize, hitT ) )
         {
             const float3 hitPoint    = origin + direction * hitT;
-            const float2 hitUv       = hitPoint.xy / depthSize;
-            const float3 hitWorld    = Transform::computeWorldPositionFromDepth( hitUv, hitPoint.z );
-            const float3 color       = Bindless::sampleIndex( SW_ENGINE_ROLE( SceneColorCopy ), hitUv ).rgb;
-            const float2 edge        = min( hitUv, 1.0f - hitUv );
+            const float2 hitUV       = hitPoint.xy / depthSize;
+            const float3 hitWorld    = Transform::computeWorldPositionFromDepth( hitUV, hitPoint.z );
+            const float3 color       = Bindless::sampleIndex( SW_ENGINE_ROLE( SceneColorCopy ), hitUV ).rgb;
+            const float2 edge        = min( hitUV, 1.0f - hitUV );
             const float  edgeFade    = saturate( min( edge.x, edge.y ) * 10.0f );
             const float  travelFade  = 1.0f - saturate( distance( hitWorld, position ) / max( g_SSRParams.y, 1e-4f ) );
             const float  roughFade   = 1.0f - saturate( roughness / max( g_SSRParams.w, 1e-4f ) );

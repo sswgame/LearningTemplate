@@ -29,9 +29,9 @@ static const float kShift    = 0.035f;
 static const float kSpecular = 1.0f;
 static const float kScatter  = 0.6f;
 
-VSOutput VSMain( uint vertexId : SV_VertexID, uint strandIndex : SV_InstanceID )
+VSOutput VSMain( uint vertexID : SV_VertexID, uint strandIndex : SV_InstanceID )
 {
-    const StrandHairPoint strandPoint   = StrandHairPoint::load( vertexId, strandIndex );
+    const StrandHairPoint strandPoint   = StrandHairPoint::load( vertexID, strandIndex );
     const float3          offset        = strandPoint.computeOffset( View::computeToView( strandPoint._position ), strandPoint._halfWidth );
     precise float3        worldPosition = strandPoint._position + offset; // strand_hair_depth.hlsl 의 카메라 갈래와 같은 식
 

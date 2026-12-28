@@ -356,8 +356,8 @@ void storeDisplacedVaryings( inout MaterialInterpolants output, MaterialControlP
     storeDisplacedVaryings( output, controlPoint, worldPosition.xyz );
 #if SW_WRITES_VELOCITY && !defined( SW_MATERIAL_DEPTH_ONLY )
     // 화면 속도 — 지난 위치에도 같은 변위를 더한다(높이 맵은 시간에 따라 바뀌지 않는다). 픽셀 단계가 두 클립 위치로 속도를 만든다.
-    output._velocityClip     = output._position;
-    output._velocityPrevClip = Transform::computeClipPosition( float4( controlPoint._previousWorldPosition + meshNormal * offset, 1.0f ), g_PreviousViewProj );
+    output._velocityClip         = output._position;
+    output._velocityPreviousClip = Transform::computeClipPosition( float4( controlPoint._previousWorldPosition + meshNormal * offset, 1.0f ), g_PreviousViewProj );
 #endif
     SW_APPEARANCE_WRITE( output, controlPoint._appearance )
     SW_LODDEBUG_WRITE( output, controlPoint._instanceSlot )

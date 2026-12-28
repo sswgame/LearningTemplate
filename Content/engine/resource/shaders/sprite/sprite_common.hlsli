@@ -2,7 +2,7 @@
 /**
  * sprite_common.hlsli — 2D 스프라이트 셰이더 둘(sprite_2d.hlsl · sprite_2d_lit.hlsl)이 함께 쓰는 픽셀 스냅 훅 · 아틀라스 프레임 UV · 텍스처 읽기.
  *
- * 두 셰이더는 머티리얼 칸 `_uvRect` · `_pointFilter` 와 사용자 보간 칸 `_frameUv` 를 같은 이름으로 둔다. material_shader.hlsli 뒤에 include 한다.
+ * 두 셰이더는 머티리얼 칸 `_uvRect` · `_pointFilter` 와 사용자 보간 칸 `_frameUV` 를 같은 이름으로 둔다. material_shader.hlsli 뒤에 include 한다.
  */
 
 #ifndef SW_ENGINE_SPRITECOMMON_HLSLI
@@ -20,9 +20,9 @@ float3 computeWorldPositionOffset( VertexContext context )
 /** @brief 스프라이트 프레임 UV 와 텍스처 읽기입니다. */
 struct SpriteFrame
 {
-    static float2 computeFrameUv( VertexContext context );
+    static float2 computeFrameUV( VertexContext context );
     static float4 computeTint( VertexContext context );
-    static float2 computeMaterialUv( PixelContext context );
+    static float2 computeMaterialUV( PixelContext context );
     static float4 sampleTexture( MaterialData material, uint textureIndex, float2 uv );
     static float4 sampleColor( MaterialData material, uint textureIndex, float2 uv, float4 frameRect, bool bPremultiplied );
     static float3 applyFlash( float3 color, float4 flash );
@@ -31,15 +31,15 @@ struct SpriteFrame
 };
 
 /**
- * @brief 인스턴스의 UV 사각형(아틀라스 프레임)을 얹은 UV 입니다. 머티리얼의 uvRect 는 픽셀 단계가 그 위에 얹는다(computeMaterialUv).
+ * @brief 인스턴스의 UV 사각형(아틀라스 프레임)을 얹은 UV 입니다. 머티리얼의 uvRect 는 픽셀 단계가 그 위에 얹는다(computeMaterialUV).
  * @details 사각형의 UV 는 메시의 것이다(내장 도형 "Sprite", `PrimitiveMeshBuilder.cpp` 의 `createBuiltinSprite`. 양면이고 면마다 u 의 방향이 달라 어느 쪽에서 봐도 뒤집히지 않는다).
  *          위치에서 지어내면(u = x + 0.5) 그 u 는 이 사각형이 보이는 쪽 카메라에서 화면 왼쪽으로 늘어 모든 스프라이트가 좌우로 뒤집힌다.
  *          머티리얼은 픽셀 단계에서만 읽는다(binding.hlsli SW_MATERIAL: 두 단계가 읽으면 GL 이 링크를 거절한다). 둘 다 아핀이라 정점에서 한 것과 픽셀에서 한 것이 같다.
  *          합성은 "머티리얼 사각형 안의 인스턴스 사각형" 이다. 프레임 · 색은 머티리얼 인스턴스가 아니라 인스턴스에 실려 같은 텍스처의 스프라이트가 한 배치로 남는다.
  */
-static float2 SpriteFrame::computeFrameUv( VertexContext context )
+static float2 SpriteFrame::computeFrameUV( VertexContext context )
 {
-    const float4 frame = context._instance.computeUvRect();
+    const float4 frame = context._instance.computeUVRect();
     return context._input._uv * frame.zw + frame.xy;
 }
 
@@ -50,9 +50,9 @@ static float4 SpriteFrame::computeTint( VertexContext context )
 }
 
 /** @brief 머티리얼 uvRect (x=u, y=v, z=폭, w=높이)를 인스턴스 사각형이 이미 들어간 UV 위에 얹습니다. */
-static float2 SpriteFrame::computeMaterialUv( PixelContext context )
+static float2 SpriteFrame::computeMaterialUV( PixelContext context )
 {
-    return context._user._frameUv * context._material._uvRect.zw + context._material._uvRect.xy;
+    return context._user._frameUV * context._material._uvRect.zw + context._material._uvRect.xy;
 }
 
 /** @brief 점 필터(픽셀 아트)면 텍셀 중심에 붙여 읽어 확대해도 텍셀 경계가 번지지 않는다(유니티 Filter Mode Point · Godot TEXTURE_FILTER_NEAREST). */

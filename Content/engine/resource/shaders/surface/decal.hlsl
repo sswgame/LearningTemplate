@@ -96,9 +96,9 @@ DecalOutput PSMain( DecalVSOutput input )
 {
     const DecalData decal = loadDecal( input._decalIndex );
     // 뷰 사각형 안의 화면 UV(0..1) — 픽셀 좌표 / 사각형 크기. 깊이 읽기와 위치 복원이 같은 UV 를 받는다(PassTexture 가 풀 UV 로 바꾼다).
-    const float2 screenUv    = input._position.xy / g_ViewRectSize.xy;
-    const float  deviceDepth = PassTexture::sampleDepthPoint( screenUv ).r;
-    const float3 world       = Transform::computeWorldPositionFromDepth( screenUv, deviceDepth );
+    const float2 screenUV    = input._position.xy / g_ViewRectSize.xy;
+    const float  deviceDepth = PassTexture::sampleDepthPoint( screenUV ).r;
+    const float3 world       = Transform::computeWorldPositionFromDepth( screenUV, deviceDepth );
     const float3 local       = mul( float4( world, 1.0f ), decal._worldToLocal ).xyz;
     const float3 insideAxes  = step( abs( local ), float3( 0.5f, 0.5f, 0.5f ) );
     const float  inside      = insideAxes.x * insideAxes.y * insideAxes.z * ( deviceDepth < kDecalSkyDepth ? 1.0f : 0.0f );
@@ -112,12 +112,12 @@ DecalOutput PSMain( DecalVSOutput input )
     const float  angleFade     = saturate( ( dot( faceNormal, axisY ) - decal._surface.w ) / max( 1.0f - decal._surface.w, 1e-3f ) );
     const float  edgeFade      = saturate( ( 0.5f - abs( local.y ) ) * kDecalEdgeFadeScale );
 
-    const float2 decalUv  = float2( local.x + 0.5f, 0.5f - local.z );
-    const float4 albedo   = MaterialTexture::sampleIndex( decal._albedoTexture, decalUv );
+    const float2 decalUV  = float2( local.x + 0.5f, 0.5f - local.z );
+    const float4 albedo   = MaterialTexture::sampleIndex( decal._albedoTexture, decalUV );
     const float  coverage = saturate( albedo.a * decal._color.a ) * angleFade * edgeFade * inside;
 
     // 탄젠트 공간 노멀 — 데칼 X 가 u, -Z 가 v(UV 의 v 가 -Z 로 는다), 투영 축이 노멀이다. 노멀 텍스처가 없으면 C++ 가 노멀 칸을 껐다(흰색을 노멀로 읽지 않는다).
-    float3 tangentNormal = float3( MaterialTexture::sampleIndex( decal._normalTexture, decalUv ).xy * 2.0f - 1.0f, 0.0f );
+    float3 tangentNormal = float3( MaterialTexture::sampleIndex( decal._normalTexture, decalUV ).xy * 2.0f - 1.0f, 0.0f );
     tangentNormal.xy *= decal._surface.z;
     tangentNormal.z          = sqrt( saturate( 1.0f - dot( tangentNormal.xy, tangentNormal.xy ) ) );
     const float3 decalNormal = normalize( axisX * tangentNormal.x - axisZ * tangentNormal.y + axisY * tangentNormal.z );

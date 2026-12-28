@@ -94,11 +94,11 @@ PSInput VSMain( VertexInput input, SW_INSTANCE_SLOT_INPUT( instanceSlot ), uint 
     {
         // 화면 공간 두께: 노멀을 클립 공간에 투영해 그 방향으로 민다. xy 에 w 를 곱해 더하므로 나눗셈 뒤 두께가 거리와 무관하다.
         // 가로세로 비를 맞춰야 위아래 · 좌우 두께가 같다(g_OutlineParams.y = 1/W, .z = 1/H — FrameRendererConstants).
-        const float3 worldNormal = Transform::computeWorldNormal( localNormal, instance._world );
-        const float2 clipNormal  = mul( float4( worldNormal, 0.0f ), g_ViewProj ).xy;
-        const float  normalLen   = length( clipNormal );
-        const float2 direction   = ( normalLen > 1e-6f ) ? clipNormal / normalLen : float2( 0.0f, 0.0f );
-        const float  aspect      = g_OutlineParams.y / max( g_OutlineParams.z, 1e-6f );
+        const float3 worldNormal  = Transform::computeWorldNormal( localNormal, instance._world );
+        const float2 clipNormal   = mul( float4( worldNormal, 0.0f ), g_ViewProj ).xy;
+        const float  normalLength = length( clipNormal );
+        const float2 direction    = ( normalLength > 1e-6f ) ? clipNormal / normalLength : float2( 0.0f, 0.0f );
+        const float  aspect       = g_OutlineParams.y / max( g_OutlineParams.z, 1e-6f );
         clipPosition.xy += direction * float2( aspect, 1.0f ) * ( SW_HIGHLIGHT_WIDTH * 2.0f * clipPosition.w );
     }
     output._position = clipPosition;

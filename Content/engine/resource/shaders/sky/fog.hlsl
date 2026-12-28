@@ -27,11 +27,11 @@
 
 /**
  * @brief 화면 칸 쌍선형으로 읽은 조각 @p slice 의 누적 값입니다(조각 끝까지의 산란과 투과율). @p slice 가 -1 이면 시작(산란 0, 투과율 1)이다.
- *        아틀라스 배치는 volumetric_fog.hlsl 의 쓰기와 같다(FogMath::computeAtlasUv — 조각 띠 안에서만 섞는다).
+ *        아틀라스 배치는 volumetric_fog.hlsl 의 쓰기와 같다(FogMath::computeAtlasUV — 조각 띠 안에서만 섞는다).
  */
 float4 sampleFogVolumeColumn( float2 uv, int slice )
 {
-    const float4 value = Bindless::sampleIndexLevelZero( SW_ENGINE_ROLE( FogVolume ), FogMath::computeAtlasUv( uv, (uint)max( slice, 0 ) ) );
+    const float4 value = Bindless::sampleIndexLevelZero( SW_ENGINE_ROLE( FogVolume ), FogMath::computeAtlasUV( uv, (uint)max( slice, 0 ) ) );
     return slice < 0 ? float4( 0.0f, 0.0f, 0.0f, 1.0f ) : value;
 }
 

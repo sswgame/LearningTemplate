@@ -139,15 +139,15 @@ static float3 Fxaa::apply( float2 uv, float2 sourceTexel, float3 center, float h
         }
 
         // 가까운 끝까지의 거리로 가장자리를 가로지르는 비율을 정한다. 끝의 휘도 부호가 가운데와 같은 쪽이면 그 끝은 이 가장자리가 아니다.
-        const float  dstN        = bHorzSpan ? uv.x - posN.x : uv.y - posN.y;
-        const float  dstP        = bHorzSpan ? posP.x - uv.x : posP.y - uv.y;
+        const float  distanceN   = bHorzSpan ? uv.x - posN.x : uv.y - posN.y;
+        const float  distanceP   = bHorzSpan ? posP.x - uv.x : posP.y - uv.y;
         const bool   bLumaMBelow = lumaM - lumaPairMean < 0.0f;
-        const bool   bDirectionN = dstN < dstP;
+        const bool   bDirectionN = distanceN < distanceP;
         const bool   bGoodSpan   = bDirectionN ? ( ( lumaEndN < 0.0f ) != bLumaMBelow ) : ( ( lumaEndP < 0.0f ) != bLumaMBelow );
-        const float  pixelOffset = bGoodSpan ? 0.5f - min( dstN, dstP ) / ( dstN + dstP ) : 0.0f;
+        const float  pixelOffset = bGoodSpan ? 0.5f - min( distanceN, distanceP ) / ( distanceN + distanceP ) : 0.0f;
         const float  offset      = max( pixelOffset, subpixH ) * lengthSign;
-        const float2 finalUv     = uv + ( bHorzSpan ? float2( 0.0f, offset ) : float2( offset, 0.0f ) );
-        result                   = Fxaa::sampleColor( finalUv, sourceTexel, bLensSource );
+        const float2 finalUV     = uv + ( bHorzSpan ? float2( 0.0f, offset ) : float2( offset, 0.0f ) );
+        result                   = Fxaa::sampleColor( finalUV, sourceTexel, bLensSource );
     }
     return result;
 }

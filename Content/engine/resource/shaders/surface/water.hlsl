@@ -289,11 +289,11 @@ float3 sampleReflectionEnvironment( float3 worldPosition, float3 reflectDirectio
 
 #if SW_WATER_SCREEN_REFLECTION
 /** @brief 월드 점을 화면 uv · 장치 깊이로 옮긴다. 카메라 뒤면 거짓. */
-bool projectToScreen( float3 worldPosition, out float2 outUv, out float outDepth )
+bool projectToScreen( float3 worldPosition, out float2 outUV, out float outDepth )
 {
     const float4 clip = mul( float4( worldPosition, 1.0f ), g_ViewProj );
     const float3 ndc  = clip.xyz / max( clip.w, 1e-6f );
-    outUv             = ndc.xy * float2( 0.5f, -0.5f ) + float2( 0.5f, 0.5f );
+    outUV             = ndc.xy * float2( 0.5f, -0.5f ) + float2( 0.5f, 0.5f );
     outDepth          = ndc.z;
     return clip.w > 1e-6f;
 }
@@ -347,14 +347,14 @@ float4 traceSceneReflection( float3 origin, float3 direction, float3 toView, flo
             farT               = bBehind ? middleT : farT;
             nearT              = bBehind ? nearT : middleT;
         }
-        float2 hitUv;
+        float2 hitUV;
         float  hitDepth;
-        projectToScreen( origin + direction * farT, hitUv, hitDepth );
-        const float2 edge       = min( hitUv, 1.0f - hitUv );
+        projectToScreen( origin + direction * farT, hitUV, hitDepth );
+        const float2 edge       = min( hitUV, 1.0f - hitUV );
         const float  edgeFade   = saturate( min( edge.x, edge.y ) / kReflectionEdgeFade );
         const float  distFade   = 1.0f - farT / kReflectionTraceDistance;
         const float  facingFade = saturate( 1.0f - dot( direction, toView ) ); // 카메라 쪽으로 돌아오는 광선은 화면에 그 면이 없다
-        result                  = float4( Bindless::sampleIndexLevelZero( SW_ENGINE_ROLE( SceneColorCopy ), hitUv ).rgb, edgeFade * distFade * facingFade );
+        result                  = float4( Bindless::sampleIndexLevelZero( SW_ENGINE_ROLE( SceneColorCopy ), hitUV ).rgb, edgeFade * distFade * facingFade );
     }
     return result;
 }
@@ -422,26 +422,26 @@ float4 computeMaterialLighting( PixelContext context, MaterialSurface surface )
     // 사본은 반투명 전체 앞에 떠 둔 것이라 물보다 먼저 그려진 다른 반투명은 이 픽셀에서 지워진다. 인덱스는 패스 상수라 분기가 고르다.
     SW_BRANCH if ( SceneRefraction::isAvailable() )
     {
-        const float2 screenUv  = context._position.xy * g_SourceTexel.xy;
+        const float2 screenUV  = context._position.xy * g_SourceTexel.xy;
         float        thickness = context._user._shading.w; // 정점에 구운 깊이(m) — 깊이 사본이 없을 때의 두께
-        float2       refractUv = screenUv;
+        float2       refractUV = screenUV;
         SW_BRANCH if ( g_SceneDepthCopyIndex != kInvalidIndex )
         {
             // 장면까지의 실제 두께: 이 픽셀의 장면 깊이로 월드 위치를 복원해 물 표면과의 거리를 잰다. 물보다 앞에 있는 물체(장면 깊이가 더 작다)는 두께 0 이다.
-            const float  sceneDepth    = Bindless::sampleIndexWith( SW_ENGINE_ROLE( SceneDepthCopy ), SW_SAMPLER_POINT_CLAMP, screenUv ).r;
-            const float3 scenePosition = Transform::computeWorldPositionFromDepth( screenUv, sceneDepth );
+            const float  sceneDepth    = Bindless::sampleIndexWith( SW_ENGINE_ROLE( SceneDepthCopy ), SW_SAMPLER_POINT_CLAMP, screenUV ).r;
+            const float3 scenePosition = Transform::computeWorldPositionFromDepth( screenUV, sceneDepth );
             const bool   bSceneBehind  = sceneDepth + kDepthCompareBias >= context._position.z;
             thickness                  = bSceneBehind ? length( scenePosition - context._worldPosition ) : 0.0f;
             // 비껴 읽은 자리가 물 앞의 물체면 그 물체의 색을 끌어오지 않는다(굴절을 버리고 제자리를 읽는다 — 유리와 같은 한 벌, scene_refraction.hlsli).
-            const float2 offsetUv = normal.xz * kRefractionStrength * saturate( thickness / kRefractionFullDepth );
-            refractUv             = SceneRefraction::resolveUv( screenUv, offsetUv, context._position.z );
+            const float2 offsetUV = normal.xz * kRefractionStrength * saturate( thickness / kRefractionFullDepth );
+            refractUV             = SceneRefraction::resolveUV( screenUV, offsetUV, context._position.z );
             alpha                 = max( alpha, 1.0f - exp( -thickness * kAbsorptionPerMeter ) );
         }
         else
         {
-            refractUv = saturate( screenUv + normal.xz * kRefractionStrength * saturate( thickness / kRefractionFullDepth ) );
+            refractUV = saturate( screenUV + normal.xz * kRefractionStrength * saturate( thickness / kRefractionFullDepth ) );
         }
-        const float3 refracted = SceneRefraction::sampleColor( refractUv, 0.0f );
+        const float3 refracted = SceneRefraction::sampleColor( refractUV, 0.0f );
         color                  = lerp( refracted, color, alpha * cover );
         alpha                  = 1.0f;
     }

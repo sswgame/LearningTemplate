@@ -9,10 +9,10 @@ struct PSInput
     float3 _normal   : TEXCOORD0;
 };
 
-PSInput VSMain( VertexInput input, uint instanceId : SV_InstanceID )
+PSInput VSMain( VertexInput input, uint instanceID : SV_InstanceID )
 {
     PSInput        output;
-    const float3   spread        = float3( (float)instanceId * 1.2f, 0.0f, 0.0f );
+    const float3   spread        = float3( (float)instanceID * 1.2f, 0.0f, 0.0f );
     const float4x4 world         = SW_ROOT( g_SwDrawMatrix );
     const float4   worldPosition = mul( float4( input._position + spread, 1.0f ), world );
     output._position             = mul( worldPosition, g_ViewProj );

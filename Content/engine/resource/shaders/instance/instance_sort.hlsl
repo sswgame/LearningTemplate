@@ -117,7 +117,7 @@ uint computePairLow( uint pairIndex, uint halfSpan )
 }
 
 SW_NUMTHREADS( SW_SORT_THREADS, 1, 1 )
-void CSMain( uint3 groupId : SV_GroupID, uint3 groupThreadID : SV_GroupThreadID, uint3 dispatchThreadID : SV_DispatchThreadID )
+void CSMain( uint3 groupID : SV_GroupID, uint3 groupThreadID : SV_GroupThreadID, uint3 dispatchThreadID : SV_DispatchThreadID )
 {
     const uint      stage      = SW_ROOT( g_Root )._stage;
     const uint      batchIndex = SW_ROOT( g_Root )._batch;
@@ -154,7 +154,7 @@ void CSMain( uint3 groupId : SV_GroupID, uint3 groupThreadID : SV_GroupThreadID,
         return;
     }
 
-    const uint blockBase   = groupId.x * (uint)SW_SORT_MAX_ELEMENTS;
+    const uint blockBase   = groupID.x * (uint)SW_SORT_MAX_ELEMENTS;
     const uint threadIndex = groupThreadID.x;
     SW_UNROLL for ( uint loadIndex = 0u; loadIndex < 2u; ++loadIndex )
     {
@@ -213,9 +213,9 @@ void CSMain( uint3 groupId : SV_GroupID, uint3 groupThreadID : SV_GroupThreadID,
 groupshared uint s_ids[SW_SORT_MAX_ELEMENTS];
 
 SW_NUMTHREADS( SW_SORT_THREADS, 1, 1 )
-void CSMain( uint3 groupId : SV_GroupID, uint3 groupThreadID : SV_GroupThreadID )
+void CSMain( uint3 groupID : SV_GroupID, uint3 groupThreadID : SV_GroupThreadID )
 {
-    const uint batchIndex = groupId.x;
+    const uint batchIndex = groupID.x;
     if ( batchIndex >= g_Sort._batchCount )
         return;
 
@@ -246,15 +246,15 @@ void CSMain( uint3 groupId : SV_GroupID, uint3 groupThreadID : SV_GroupThreadID 
         uint key = 0xFFFFFFFFu;
         if ( loadIndex < count )
         {
-            const uint instanceId = g_VisibleInstanceIDs[slots + loadIndex];
+            const uint instanceID = g_VisibleInstanceIDs[slots + loadIndex];
             if ( g_Sort._bUseViewRank != 0u )
             {
-                const uint viewRank = ( instanceId >= g_Sort._transparentTailBase ) ? min( g_ViewRank[instanceId - g_Sort._transparentTailBase], 0x7FFFFFu ) : 0x7FFFFFu;
-                key                 = ( viewRank << 9u ) | ( ( instanceId - base ) & 0x1FFu );
+                const uint viewRank = ( instanceID >= g_Sort._transparentTailBase ) ? min( g_ViewRank[instanceID - g_Sort._transparentTailBase], 0x7FFFFFu ) : 0x7FFFFFu;
+                key                 = ( viewRank << 9u ) | ( ( instanceID - base ) & 0x1FFu );
             }
             else
             {
-                key = instanceId;
+                key = instanceID;
             }
         }
         s_ids[loadIndex] = key;

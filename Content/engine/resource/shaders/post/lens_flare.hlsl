@@ -67,12 +67,12 @@ float computeShapeMask( float2 local, uint shape )
 }
 
 /** @brief 빛 자리 둘레 깊이 표본 중 가리지 않은 몫입니다(CPU 기준 구현 TestLensFlare 와 같은 식). */
-float computeVisibility( float2 lightUv, float2 kernelRadius, float lightDepth )
+float computeVisibility( float2 lightUV, float2 kernelRadius, float lightDepth )
 {
     float visible = 0.0f;
     SW_UNROLL for ( uint sampleIndex = 0u; sampleIndex < kLensFlareSampleCount; ++sampleIndex )
     {
-        const float sceneDepth = PassTexture::sampleDepthPoint( lightUv + kKernelTable[sampleIndex] * kernelRadius ).r;
+        const float sceneDepth = PassTexture::sampleDepthPoint( lightUV + kKernelTable[sampleIndex] * kernelRadius ).r;
         visible += sceneDepth >= lightDepth - kLensFlareDepthBias ? 1.0f : 0.0f;
     }
     return visible / (float)kLensFlareSampleCount;

@@ -555,10 +555,10 @@ static float4 AppearanceRefraction::compose( PixelContext context, AppearanceSur
     float4       result  = float4( reflected, max( body, fresnel ) );
     SW_BRANCH if ( SceneRefraction::isAvailable() )
     {
-        const float2 screenUv   = context._position.xy * g_SourceTexel.xy;
+        const float2 screenUV   = context._position.xy * g_SourceTexel.xy;
         const float3 refracted  = refract( -toView, appearance._normal, 1.0f / max( appearance._ior, 1.0f ) );
         const float  blurRadius = saturate( context._material._refractionBlur ) * 0.03f;
-        const float3 behind     = SceneRefraction::computeRefractedColor( context._worldPosition, refracted, context._material._thickness, context._position.z, screenUv, blurRadius );
+        const float3 behind     = SceneRefraction::computeRefractedColor( context._worldPosition, refracted, context._material._thickness, context._position.z, screenUV, blurRadius );
         // 투과 색은 머티리얼 색(알베도 rgb) — 몸통 확산은 reflected 에 이미 있다(확산은 몸통만큼만 — computeMaterialLighting 이 알베도에 곱했다).
         result = float4( behind * context._material._color.rgb * ( 1.0f - fresnel ) * ( 1.0f - body ) + reflected, 1.0f );
     }

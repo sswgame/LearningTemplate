@@ -125,8 +125,8 @@ GimmickResult evaluateGimmick( PixelContext context )
     }
     else if ( isEffect( effectType, kEffectForce ) )
     {
-        const float2 hexUv  = SurfaceFunction::projectDominantAxis( position, normal ) / max( scale.x, 1.0e-4f );
-        const float  edge   = 1.0f - smoothstep( 0.0f, max( scale.z, 1.0e-4f ), SurfaceFunction::computeHexEdge( hexUv ) );
+        const float2 hexUV  = SurfaceFunction::projectDominantAxis( position, normal ) / max( scale.x, 1.0e-4f );
+        const float  edge   = 1.0f - smoothstep( 0.0f, max( scale.z, 1.0e-4f ), SurfaceFunction::computeHexEdge( hexUV ) );
         const float  ripple = 0.5f + 0.5f * sin( position.y * 8.0f - time * material._flowSpeed * 6.0f );
         result._albedo      = material._baseColor.rgb * 0.2f;
         result._alpha       = saturate( material._baseColor.a + fresnel + edge * 0.4f * ripple );
@@ -135,10 +135,10 @@ GimmickResult evaluateGimmick( PixelContext context )
     else if ( isEffect( effectType, kEffectLava ) )
     {
         // 식은 껍질 판(보로노이 칸)이 천천히 흐르고 판 사이 틈이 빛난다. 틈 밝기는 느린 노이즈로 숨 쉰다.
-        const float2 flowUv = SurfaceFunction::projectDominantAxis( position, normal ) / max( scale.x, 1.0e-4f ) + float2( time * material._flowSpeed, time * material._flowSpeed * 0.37f );
-        const float2 cells  = SurfaceFunction::computeCellDistance( flowUv, kGimmickSeed );
+        const float2 flowUV = SurfaceFunction::projectDominantAxis( position, normal ) / max( scale.x, 1.0e-4f ) + float2( time * material._flowSpeed, time * material._flowSpeed * 0.37f );
+        const float2 cells  = SurfaceFunction::computeCellDistance( flowUV, kGimmickSeed );
         const float  crack  = 1.0f - smoothstep( 0.0f, max( scale.z, 1.0e-4f ), cells.y );
-        const float  heat   = 0.6f + 0.4f * SurfaceFunction::computeValueNoise( float3( flowUv * 0.7f, time * 0.3f ) );
+        const float  heat   = 0.6f + 0.4f * SurfaceFunction::computeValueNoise( float3( flowUV * 0.7f, time * 0.3f ) );
         result._albedo      = lerp( material._baseColor.rgb, material._emissiveColor.rgb * 0.2f, crack );
         result._roughness   = lerp( material._roughness, 0.4f, crack );
         result._emissive    = glow * crack * heat;
@@ -162,12 +162,12 @@ GimmickResult evaluateGimmick( PixelContext context )
     else if ( isEffect( effectType, kEffectSand ) )
     {
         // x = 낱알 크기(m), y = 물결 간격(m), z = 반짝이는 낱알 비율. 무늬 자리를 시간으로 밀어 흐르게 한다.
-        const float2 sandUv = SurfaceFunction::projectDominantAxis( position, normal ) - float2( time * material._flowSpeed, 0.0f );
-        const float  warp   = SurfaceFunction::computeValueNoise( float3( sandUv / max( scale.y, 1.0e-4f ), 0.0f ) );
-        const float  ripple = sin( ( sandUv.x / max( scale.y, 1.0e-4f ) + warp ) * 6.2831853f );
+        const float2 sandUV = SurfaceFunction::projectDominantAxis( position, normal ) - float2( time * material._flowSpeed, 0.0f );
+        const float  warp   = SurfaceFunction::computeValueNoise( float3( sandUV / max( scale.y, 1.0e-4f ), 0.0f ) );
+        const float  ripple = sin( ( sandUV.x / max( scale.y, 1.0e-4f ) + warp ) * 6.2831853f );
         result._albedo      = material._baseColor.rgb * ( 1.0f + kSandRippleShade * ripple );
         // 낱알마다 기울인 거울 면이 시선을 향할 때만 빛난다(Journey 의 glitter 방식) — 카메라가 움직이거나 모래가 흐르면 반짝이는 낱알이 바뀐다.
-        const uint   hash  = SurfaceFunction::hashCell( int3( int2( floor( sandUv / max( scale.x, 1.0e-4f ) ) ), int( kGimmickSeed ) ) );
+        const uint   hash  = SurfaceFunction::hashCell( int3( int2( floor( sandUV / max( scale.x, 1.0e-4f ) ) ), int( kGimmickSeed ) ) );
         const float3 tilt  = float3( HashMix::toUnit( HashMix::mix32( hash ) ), HashMix::toUnit( HashMix::mix32( hash + 1u ) ),
                                      HashMix::toUnit( HashMix::mix32( hash + 2u ) ) ) *
                                  2.0f -

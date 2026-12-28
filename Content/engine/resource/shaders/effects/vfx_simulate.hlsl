@@ -310,15 +310,15 @@ void resolveDepthCollision( inout VFXParticleState inoutParticle, uint flags, ou
     }
 
     // 법선 — 이웃 텍셀 둘의 깊이 점이 이루는 면. 가장자리는 안쪽 이웃을 쓴다.
-    const int2   stepX     = int2( texel.x + 1 < int( info.x ) ? 1 : -1, 0 );
-    const int2   stepY     = int2( 0, texel.y + 1 < int( info.y ) ? 1 : -1 );
-    const float3 alongX    = ( computeDepthWorldPoint( texel + stepX, size, info.z ) - surface ) * float( stepX.x );
-    const float3 alongY    = ( computeDepthWorldPoint( texel + stepY, size, info.z ) - surface ) * float( stepY.y );
-    float3       normal    = cross( alongX, alongY );
-    const float  normalLen = length( normal );
-    if ( normalLen <= 1e-8f )
+    const int2   stepX        = int2( texel.x + 1 < int( info.x ) ? 1 : -1, 0 );
+    const int2   stepY        = int2( 0, texel.y + 1 < int( info.y ) ? 1 : -1 );
+    const float3 alongX       = ( computeDepthWorldPoint( texel + stepX, size, info.z ) - surface ) * float( stepX.x );
+    const float3 alongY       = ( computeDepthWorldPoint( texel + stepY, size, info.z ) - surface ) * float( stepY.y );
+    float3       normal       = cross( alongX, alongY );
+    const float  normalLength = length( normal );
+    if ( normalLength <= 1e-8f )
         return; // 기울기가 없다(깊이가 같은 텍셀) — 면을 정할 수 없다
-    normal /= normalLen;
+    normal /= normalLength;
     if ( dot( normal, eyeRow.xyz - surface ) < 0.0f )
         normal = -normal;
 
@@ -816,28 +816,28 @@ void passOutput( uint thread, uint group )
 }
 
 SW_NUMTHREADS( SW_VFX_SIMULATE_THREAD_COUNT, 1, 1 )
-void CSMain( uint3 groupThreadID : SV_GroupThreadID, uint3 groupId : SV_GroupID )
+void CSMain( uint3 groupThreadID : SV_GroupThreadID, uint3 groupID : SV_GroupID )
 {
     const uint passType  = SW_ROOT( g_Root )._pass & ( ( 1u << SW_VFX_PASS_STEP_SHIFT ) - 1u );
     const uint stepIndex = SW_ROOT( g_Root )._pass >> SW_VFX_PASS_STEP_SHIFT;
     if ( passType == SW_VFX_PASS_BEGIN )
         passBegin( groupThreadID.x );
     else if ( passType == SW_VFX_PASS_INTEGRATE )
-        passIntegrate( groupThreadID.x, groupId.x, stepIndex );
+        passIntegrate( groupThreadID.x, groupID.x, stepIndex );
     else if ( passType == SW_VFX_PASS_SCAN )
         passScan( groupThreadID.x, stepIndex );
     else if ( passType == SW_VFX_PASS_COMPACT )
-        passCompact( groupThreadID.x, groupId.x );
+        passCompact( groupThreadID.x, groupID.x );
     else if ( passType == SW_VFX_PASS_OUTPUT )
-        passOutput( groupThreadID.x, groupId.x );
+        passOutput( groupThreadID.x, groupID.x );
     else if ( passType == SW_VFX_PASS_GRID_CLEAR )
-        passGridClear( groupThreadID.x, groupId.x );
+        passGridClear( groupThreadID.x, groupID.x );
     else if ( passType == SW_VFX_PASS_GRID_LINK )
-        passGridLink( groupThreadID.x, groupId.x );
+        passGridLink( groupThreadID.x, groupID.x );
     else if ( passType == SW_VFX_PASS_GRID_ORDER )
-        passGridOrder( groupThreadID.x, groupId.x );
+        passGridOrder( groupThreadID.x, groupID.x );
     else if ( passType == SW_VFX_PASS_BOIDS )
-        passBoids( groupThreadID.x, groupId.x );
+        passBoids( groupThreadID.x, groupID.x );
     else
         simulateSingleGroup( groupThreadID.x );
 }

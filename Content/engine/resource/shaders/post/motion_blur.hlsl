@@ -21,7 +21,7 @@ float2 samplePixelVelocity( float2 uv, float depth )
     SW_BRANCH if ( depth >= kSkyDepth )
     {
         float previousClipW;
-        velocity = uv - Transform::computeCameraPreviousUv( uv, depth, previousClipW );
+        velocity = uv - Transform::computeCameraPreviousUV( uv, depth, previousClipW );
     }
     const float speed = length( velocity );
     return velocity * ( ( speed > kMaxBlurUV ) ? ( kMaxBlurUV / speed ) : 1.0f );
@@ -56,17 +56,17 @@ float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
     SW_UNROLL for ( uint sampleIndex = 0u; sampleIndex < kMotionBlurSampleCount; ++sampleIndex )
     {
         const float  ratio        = ( float( sampleIndex ) + 0.5f ) / float( kMotionBlurSampleCount ) - 0.5f;
-        const float2 sampleUv     = input._uv + neighborMax * ratio;
-        const float  sampleDepth  = PassTexture::sampleDepthPoint( sampleUv ).r;
-        const float  sampleSpeed  = length( samplePixelVelocity( sampleUv, sampleDepth ) * pixelScale );
-        const float  sampleView   = Transform::computeViewDepthFromDepth( sampleUv, sampleDepth );
+        const float2 sampleUV     = input._uv + neighborMax * ratio;
+        const float  sampleDepth  = PassTexture::sampleDepthPoint( sampleUV ).r;
+        const float  sampleSpeed  = length( samplePixelVelocity( sampleUV, sampleDepth ) * pixelScale );
+        const float  sampleView   = Transform::computeViewDepthFromDepth( sampleUV, sampleDepth );
         const float  distance     = length( neighborMax * ratio * pixelScale );
         const float  sampleFront  = saturate( 1.0f - ( sampleView - centerDepth ) / kSoftDepthExtent ); // 표본이 이 픽셀보다 앞(또는 같은 깊이)
         const float  sampleBehind = saturate( 1.0f - ( centerDepth - sampleView ) / kSoftDepthExtent ); // 표본이 이 픽셀보다 뒤(또는 같은 깊이)
         // 앞의 표본은 자기 속도가 여기까지 덮을 때, 뒤의 표본은 이 픽셀의 속도가 거기까지 덮을 때, 같이 움직이면 둘 다 — 셋의 합이 무게다.
         const float weight = sampleFront * computeCone( distance, sampleSpeed ) + sampleBehind * computeCone( distance, centerSpeed ) +
                              computeCylinder( distance, sampleSpeed ) * computeCylinder( distance, centerSpeed ) * 2.0f;
-        accumulated += PassTexture::sampleSource( sampleUv ).rgb * weight;
+        accumulated += PassTexture::sampleSource( sampleUV ).rgb * weight;
         totalWeight += weight;
     }
     const float3 blurred = accumulated / totalWeight;

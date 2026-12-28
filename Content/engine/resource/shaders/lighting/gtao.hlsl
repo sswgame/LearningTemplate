@@ -77,7 +77,7 @@ float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
     const float4 centerClip   = mul( float4( position, 1.0f ), g_ViewProj );
     const float4 sideClip     = mul( float4( position + side * SW_GTAO_RADIUS, 1.0f ), g_ViewProj );
     const float  screenRadius = length( sideClip.xy / max( sideClip.w, 1e-4f ) - centerClip.xy / max( centerClip.w, 1e-4f ) ) * 0.5f;
-    const float  stepUv       = max( screenRadius / (float)SW_GTAO_STEPS, texel.y );
+    const float  stepUV       = max( screenRadius / (float)SW_GTAO_STEPS, texel.y );
 
     float  visibility = 0.0f;
     float3 bentNormal = float3( 0.0f, 0.0f, 0.0f );
@@ -86,23 +86,23 @@ float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
         const float  angle     = ( (float)slice + jitter ) * ( kPi / (float)SW_GTAO_SLICES );
         const float2 direction = float2( cos( angle ), sin( angle ) );
         // 조각의 월드 방향 — 한 걸음 옆 점으로 구하고 시선에 직교화한다.
-        const float2 nextUv   = input._uv + direction * stepUv;
-        const float3 nextPos  = Transform::computeWorldPositionFromDepth( nextUv, PassTexture::sampleDepthPoint( nextUv ).r );
-        float3       sliceDir = nextPos - position;
-        sliceDir              = sliceDir - toView * dot( sliceDir, toView );
-        sliceDir              = sliceDir / max( length( sliceDir ), 1e-5f );
-        const float3 axis     = cross( sliceDir, toView );
+        const float2 nextUV       = input._uv + direction * stepUV;
+        const float3 nextPosition = Transform::computeWorldPositionFromDepth( nextUV, PassTexture::sampleDepthPoint( nextUV ).r );
+        float3       sliceDir     = nextPosition - position;
+        sliceDir                  = sliceDir - toView * dot( sliceDir, toView );
+        sliceDir                  = sliceDir / max( length( sliceDir ), 1e-5f );
+        const float3 axis         = cross( sliceDir, toView );
         // 노멀을 조각 평면에 투영 — 길이가 이 조각의 가중치, 시선과의 부호 있는 각이 노멀 각이다.
-        const float3 projected    = normal - axis * dot( normal, axis );
-        const float  projectedLen = length( projected );
-        const float  cosNormal    = saturate( dot( projected, toView ) / max( projectedLen, 1e-5f ) );
-        const float  normalAngle  = sign( dot( projected, sliceDir ) ) * acos( cosNormal );
+        const float3 projected       = normal - axis * dot( normal, axis );
+        const float  projectedLength = length( projected );
+        const float  cosNormal       = saturate( dot( projected, toView ) / max( projectedLength, 1e-5f ) );
+        const float  normalAngle     = sign( dot( projected, sliceDir ) ) * acos( cosNormal );
 
         float cosHorizon0 = -1.0f;
         float cosHorizon1 = -1.0f;
         SW_UNROLL for ( uint stepIndex = 1u; stepIndex <= (uint)SW_GTAO_STEPS; ++stepIndex )
         {
-            const float2 offset = direction * ( stepUv * (float)stepIndex );
+            const float2 offset = direction * ( stepUV * (float)stepIndex );
             const float2 uv1    = input._uv + offset;
             const float2 uv0    = input._uv - offset;
             const float3 delta1 = Transform::computeWorldPositionFromDepth( uv1, PassTexture::sampleDepthPoint( uv1 ).r ) - position;
@@ -117,8 +117,8 @@ float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
         }
         // 음 방향은 sliceDir 의 반대쪽이다 — integrateSlice 는 음의 각으로 받는다.
         float bentAngle;
-        visibility += integrateSlice( cosHorizon0, cosHorizon1, normalAngle, bentAngle ) * projectedLen;
-        bentNormal += ( toView * cos( bentAngle ) + sliceDir * sin( bentAngle ) ) * projectedLen;
+        visibility += integrateSlice( cosHorizon0, cosHorizon1, normalAngle, bentAngle ) * projectedLength;
+        bentNormal += ( toView * cos( bentAngle ) + sliceDir * sin( bentAngle ) ) * projectedLength;
     }
     const float  ambientOcclusion = pow( saturate( visibility / (float)SW_GTAO_SLICES ), SW_GTAO_INTENSITY );
     const float3 bent             = normalize( bentNormal + normal * 1e-4f );

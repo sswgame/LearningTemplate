@@ -7,10 +7,10 @@
  */
 #include "surface/strand_hair_geometry.hlsli"
 
-float4 VSMain( uint vertexId : SV_VertexID, uint strandIndex : SV_InstanceID )
+float4 VSMain( uint vertexID : SV_VertexID, uint strandIndex : SV_InstanceID )
     : SV_POSITION
 {
-    const StrandHairPoint strandPoint    = StrandHairPoint::load( vertexId, strandIndex );
+    const StrandHairPoint strandPoint    = StrandHairPoint::load( vertexID, strandIndex );
     const float           shadowTexelNdc = SW_ROOT( g_SwDrawWeight );
     float4                position;
     if ( shadowTexelNdc > 0.0f )

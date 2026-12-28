@@ -155,8 +155,8 @@ static float3 CameraGrade::sampleLensed( float2 uv, float2 texel )
     const float  radius2     = CameraGrade::computeLensRadius( uv );
     const float  distortion  = g_LensParams.z;
     const float2 centered    = ( uv - 0.5f ) * ( 1.0f + distortion * radius2 ) / ( 1.0f + max( distortion, 0.0f ) );
-    const float2 lensUv      = 0.5f + centered;
-    const float3 center      = PassTexture::sampleSourceLevelZero( lensUv ).rgb;
+    const float2 lensUV      = 0.5f + centered;
+    const float3 center      = PassTexture::sampleSourceLevelZero( lensUV ).rgb;
     float3       color       = center;
     const float  startRadius = g_LensParams.y;
     const float  fringe      = g_LensParams.x * 0.01f * saturate( ( sqrt( radius2 ) - startRadius ) / max( 1.0f - startRadius, 1e-4f ) );
@@ -167,8 +167,8 @@ static float3 CameraGrade::sampleLensed( float2 uv, float2 texel )
     }
     SW_BRANCH if ( g_LensParams.w > 0.0f )
     {
-        const float3 neighbors = ( PassTexture::sampleSourceLevelZero( lensUv + float2( texel.x, 0.0f ) ).rgb + PassTexture::sampleSourceLevelZero( lensUv - float2( texel.x, 0.0f ) ).rgb +
-                                   PassTexture::sampleSourceLevelZero( lensUv + float2( 0.0f, texel.y ) ).rgb + PassTexture::sampleSourceLevelZero( lensUv - float2( 0.0f, texel.y ) ).rgb ) *
+        const float3 neighbors = ( PassTexture::sampleSourceLevelZero( lensUV + float2( texel.x, 0.0f ) ).rgb + PassTexture::sampleSourceLevelZero( lensUV - float2( texel.x, 0.0f ) ).rgb +
+                                   PassTexture::sampleSourceLevelZero( lensUV + float2( 0.0f, texel.y ) ).rgb + PassTexture::sampleSourceLevelZero( lensUV - float2( 0.0f, texel.y ) ).rgb ) *
                                  0.25f;
         color                  = max( 0.0f, color + ( center - neighbors ) * g_LensParams.w );
     }

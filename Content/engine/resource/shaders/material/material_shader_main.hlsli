@@ -185,8 +185,8 @@ void VertexContext::load( MaterialVertexInput input, uint instanceSlot, uint ver
 /** @brief 화면 속도의 이번 · 지난 클립 위치를 넘긴다. 지난 위치(VertexContext::computePreviousWorldPosition)는 지난 뷰-투영으로 옮긴다. */
 void MaterialInterpolants::storeVelocity( VertexContext context, uint instanceSlot, float4 vertexClipPosition )
 {
-    _velocityClip     = vertexClipPosition;
-    _velocityPrevClip = Transform::computeClipPosition( VertexContext::computePreviousWorldPosition( context, instanceSlot ), g_PreviousViewProj );
+    _velocityClip         = vertexClipPosition;
+    _velocityPreviousClip = Transform::computeClipPosition( VertexContext::computePreviousWorldPosition( context, instanceSlot ), g_PreviousViewProj );
 }
 #else
 void MaterialInterpolants::storeVelocity( VertexContext context, uint instanceSlot, float4 vertexClipPosition )
@@ -264,8 +264,8 @@ void PixelContext::readMaterial( MaterialInterpolants input )
 float2 MaterialInterpolants::computeSurfaceVelocity()
 {
     const float2 currentNdc  = _velocityClip.xy / _velocityClip.w - g_TemporalJitter.xy;
-    const float2 previousNdc = _velocityPrevClip.xy / max( _velocityPrevClip.w, 1e-5f );
-    return ( _velocityPrevClip.w > 0.0f ) ? ( currentNdc - previousNdc ) * float2( 0.5f, -0.5f ) : float2( 0.0f, 0.0f );
+    const float2 previousNdc = _velocityPreviousClip.xy / max( _velocityPreviousClip.w, 1e-5f );
+    return ( _velocityPreviousClip.w > 0.0f ) ? ( currentNdc - previousNdc ) * float2( 0.5f, -0.5f ) : float2( 0.0f, 0.0f );
 }
     #else
 float2 MaterialInterpolants::computeSurfaceVelocity()

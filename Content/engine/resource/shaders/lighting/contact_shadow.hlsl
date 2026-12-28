@@ -64,16 +64,16 @@ static float ContactShadow::traceLight( float3 worldPosition, float viewDepth, f
         {
             const float3 samplePosition = worldPosition + toLight * ( stepLength * ( (float)stepIndex + jitter ) );
             const float4 sampleClip     = mul( float4( samplePosition, 1.0f ), g_ViewProj );
-            const float2 sampleUv       = sampleClip.xy / max( sampleClip.w, 1e-4f ) * float2( 0.5f, -0.5f ) + 0.5f;
-            const bool   bOnScreen      = sampleClip.w > 0.0f && all( sampleUv >= 0.0f ) && all( sampleUv <= 1.0f );
-            const float  sceneDevice    = PassTexture::sampleDepthPoint( sampleUv ).r;
-            const float3 scenePosition  = Transform::computeWorldPositionFromDepth( sampleUv, sceneDevice );
+            const float2 sampleUV       = sampleClip.xy / max( sampleClip.w, 1e-4f ) * float2( 0.5f, -0.5f ) + 0.5f;
+            const bool   bOnScreen      = sampleClip.w > 0.0f && all( sampleUV >= 0.0f ) && all( sampleUV <= 1.0f );
+            const float  sceneDevice    = PassTexture::sampleDepthPoint( sampleUV ).r;
+            const float3 scenePosition  = Transform::computeWorldPositionFromDepth( sampleUV, sceneDevice );
             const float  sceneDepth     = mul( float4( scenePosition, 1.0f ), g_ViewProj ).w;
             // 걸음 점이 깊이 버퍼 면보다 뒤(카메라에서 멀다)이고 두께 안이면 그 면이 빛을 가린다.
             const float behind = sampleClip.w - sceneDepth;
             const float bias   = sampleClip.w * kContactShadowBiasDepth + kContactShadowBias;
             const bool  bHit   = bOnScreen && sceneDevice < 1.0f && behind > bias && behind < thickness;
-            occlusion          = max( occlusion, bHit ? ContactShadow::computeEdgeFade( sampleUv ) : 0.0f );
+            occlusion          = max( occlusion, bHit ? ContactShadow::computeEdgeFade( sampleUV ) : 0.0f );
         }
         lit = 1.0f - occlusion;
     }

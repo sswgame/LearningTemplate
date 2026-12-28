@@ -13,7 +13,7 @@ import re
 from typing import Any, Iterable, Mapping, NamedTuple, Sequence
 
 from common.cpp_text import CPP_IDENTIFIER, match_brace, strip_code, strip_comments_and_strings
-from common.project_constants import ENGINE_CPP_SUFFIXES
+from common.project_constants import ENGINE_CPP_SUFFIXES, SHADER_SOURCE_EXTENSIONS
 from common.project_paths import CODE_ROOTS, SKIP_THIRD_PARTY, SOURCE_ROOT, is_test_path, to_source_form
 from common.repo_index import LintScope, is_under, list_files_with_text, list_repo_files, open_facts, read_parent_texts, read_staged_renames, read_text
 from lint.lint_rule import BANNED_NAMES_END_KEY, Baseline, ExceptionTable, LintRule, SourceFile, get_banned_new_name, get_table_path
@@ -624,6 +624,10 @@ def _compare_rows(rows: Sequence[Row], baseline: Baseline, path_list: Iterable[s
     return [row for row in rows if (row.path, row.category) in over_set], lowered_list
 
 
+def _is_shader(path: str) -> bool:
+    return path.startswith(("Content/", "Source/")) and path.endswith(tuple(SHADER_SOURCE_EXTENSIONS))
+
+
 class NamingWordsRule(LintRule):
     id = "naming-words"
     group = "이름"
@@ -637,7 +641,7 @@ class NamingWordsRule(LintRule):
         return NameTable({**self.read_table(), "_bannedNames": self.read_table("BannedNames")["_bannedNames"]})
 
     def selects(self, path: str) -> bool:
-        return declares_names(path) or (is_test_path(path) and path.endswith(ENGINE_CPP_SUFFIXES))
+        return declares_names(path) or _is_shader(path) or (is_test_path(path) and path.endswith(ENGINE_CPP_SUFFIXES))
 
     def find_table_reach(self, table: str) -> list[str] | None:
         """
@@ -658,6 +662,8 @@ class NamingWordsRule(LintRule):
         return list_files_with_text(self.root, name_set)
 
     def inspect(self, file: SourceFile) -> list[Row]:
+        if _is_shader(file.path):   # 셰이더는 약어 표기만 본다 — 낱말 · 동사 표는 그래픽스 낱말을 아직 담지 않는다
+            return self.names.classify_acronyms(file.path, file.code_with_macros)
         if file.path.endswith(ENGINE_CPP_SUFFIXES) and not file.path.startswith(CODE_ROOTS):   # 통합 테스트 드라이버 · 픽스처는 일부러 규칙을 어기지만 옛 API 이름은 빌드를 깬다
             return self.names.classify_banned(file.path, file.code_with_macros)
         if not file.path.startswith(CODE_ROOTS) or not file.path.endswith(ENGINE_CPP_SUFFIXES):
@@ -699,6 +705,8 @@ class NamingWordsRule(LintRule):
         return _count_rows(self.collect_rows(scope, found))
 
     def self_check(self) -> None:
+        assert self.selects("Content/engine/resource/shaders/a.hlsl") and self.names.classify_acronyms("Content/a.hlsl", "float2 screenUv;"), "shader acronyms are checked"
+
         def find_code_problems(code: str, table: Mapping, path: str = "a.h") -> dict[str, set[str]]:
             name_map: dict[str, set[str]] = {rule: set() for rule in (*NAME_RULES, "banned")}
             for row in NameTable(table).classify_code(path, strip_comments_and_strings(code)):

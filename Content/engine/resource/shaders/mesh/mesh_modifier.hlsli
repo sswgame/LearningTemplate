@@ -128,9 +128,9 @@ struct MeshDeform
     static float             valueNoise1D( uint seed, float time );
     static float3            vertexAnim( float3 location, inout ModifierContext context );
     static float3            pointCache( float3 location, inout ModifierContext context );
-    static float3            closestOnTriangle( float3 pos, float3 a, float3 b, float3 c );
+    static float3            closestOnTriangle( float3 position, float3 a, float3 b, float3 c );
     static bool              intersectRayTriangle( float3 origin, float3 direction, float3 a, float3 b, float3 c, out float outDistance );
-    static float             pointBoxDistanceSq( float3 pos, float3 boxMin, float3 boxMax );
+    static float             pointBoxDistanceSq( float3 position, float3 boxMin, float3 boxMax );
     static bool              rayHitsBox( float3 origin, float3 direction, float3 boxMin, float3 boxMax, float maxDistance );
     static float3            conform( float3 location, float3 surfaceNormal, inout ModifierContext context );
     static uint              countProgramElements();
@@ -715,8 +715,8 @@ static float3 MeshDeform::deformPoint( uint modifierType, float3 location, float
         case SW_MODIFIER_DISPLACERENDERTARGET:
         {
             // 매개변수 0 양 · 1 중간값 · 2 채널(격자가 이미 한 채널이라 안 쓴다) · 3 타일링 · 4 오프셋, 격자 머리는 5. 웹캠 프리셋은 타일링 · 오프셋 시작 값만 다르다
-            const float2 textureUv = context._uv * context.param3( 3u ).xy + context.param3( 4u ).xy;
-            result                 = MeshDeform::displaceByGrid( location, surfaceNormal, context, context.param( 0u ), context.param( 1u ), textureUv, 5u );
+            const float2 textureUV = context._uv * context.param3( 3u ).xy + context.param3( 4u ).xy;
+            result                 = MeshDeform::displaceByGrid( location, surfaceNormal, context, context.param( 0u ), context.param( 1u ), textureUV, 5u );
             break;
         }
         case SW_MODIFIER_LATTICE:
@@ -1071,16 +1071,16 @@ static float3 MeshDeform::pointCache( float3 location, inout ModifierContext con
 }
 
 /** 점에서 삼각형 위 가장 가까운 점 — `SurfaceBVH` 최근접점(Ericson 5.1.5)와 같은 영역 순서(a · b · ab · c · ac · bc · 안)다 */
-static float3 MeshDeform::closestOnTriangle( float3 pos, float3 a, float3 b, float3 c )
+static float3 MeshDeform::closestOnTriangle( float3 position, float3 a, float3 b, float3 c )
 {
     const float3 ab          = b - a;
     const float3 ac          = c - a;
-    const float  d1          = dot( ab, pos - a );
-    const float  d2          = dot( ac, pos - a );
-    const float  d3          = dot( ab, pos - b );
-    const float  d4          = dot( ac, pos - b );
-    const float  d5          = dot( ab, pos - c );
-    const float  d6          = dot( ac, pos - c );
+    const float  d1          = dot( ab, position - a );
+    const float  d2          = dot( ac, position - a );
+    const float  d3          = dot( ab, position - b );
+    const float  d4          = dot( ac, position - b );
+    const float  d5          = dot( ab, position - c );
+    const float  d6          = dot( ac, position - c );
     const float  vc          = d1 * d4 - d3 * d2;
     const float  vb          = d5 * d2 - d1 * d6;
     const float  va          = d3 * d6 - d5 * d4;
@@ -1115,9 +1115,9 @@ static bool MeshDeform::intersectRayTriangle( float3 origin, float3 direction, f
 }
 
 /** 점과 상자의 거리 제곱 — BVH 최근접점 질의의 가지치기 */
-static float MeshDeform::pointBoxDistanceSq( float3 pos, float3 boxMin, float3 boxMax )
+static float MeshDeform::pointBoxDistanceSq( float3 position, float3 boxMin, float3 boxMax )
 {
-    const float3 outside = max( max( boxMin - pos, pos - boxMax ), float3( 0.0f, 0.0f, 0.0f ) );
+    const float3 outside = max( max( boxMin - position, position - boxMax ), float3( 0.0f, 0.0f, 0.0f ) );
     return dot( outside, outside );
 }
 

@@ -71,14 +71,14 @@ struct LightExtension
 /** @brief 쿠키 아틀라스(패스 역할 `LightCookieAtlas`) 읽기 — 2D 빛과 3D 빛이 같은 칸 배치를 읽는다(C++ LightCookieAtlas::computeCellRect). */
 struct LightCookie
 {
-    static float3 sampleAtlasCell( int cell, float2 cellUv );
+    static float3 sampleAtlasCell( int cell, float2 cellUV );
 };
 
 /**
- * @brief 쿠키 칸 @p cell 의 칸 안 uv @p cellUv([0, 1], 위가 v = 0) 색입니다. 칸이 없거나 아틀라스가 안 걸렸으면 흰색입니다.
+ * @brief 쿠키 칸 @p cell 의 칸 안 uv @p cellUV([0, 1], 위가 v = 0) 색입니다. 칸이 없거나 아틀라스가 안 걸렸으면 흰색입니다.
  * @details 칸 가장자리는 반 텍셀 안쪽으로 잘라 이웃 칸이 번지지 않게 한다. 두 조건을 `||` 로 묶지 않고 겹친다 — DXC 의 단락 평가 phi 를 NVIDIA GL 이 틀린 적이 있다(light_2d_cookie 골든).
  */
-static float3 LightCookie::sampleAtlasCell( int cell, float2 cellUv )
+static float3 LightCookie::sampleAtlasCell( int cell, float2 cellUV )
 {
     float3 color = float3( 1.0f, 1.0f, 1.0f );
     SW_BRANCH if ( cell >= 0 )
@@ -88,8 +88,8 @@ static float3 LightCookie::sampleAtlasCell( int cell, float2 cellUv )
             const float  cells   = (float)SW_LIGHT_COOKIE_CELLS_PER_ROW;
             const float  inset   = 0.5f * cells / (float)SW_LIGHT_COOKIE_ATLAS_SIZE;
             const float2 origin  = float2( (float)( (uint)cell % SW_LIGHT_COOKIE_CELLS_PER_ROW ), (float)( (uint)cell / SW_LIGHT_COOKIE_CELLS_PER_ROW ) );
-            const float2 atlasUv = ( origin + clamp( saturate( cellUv ), inset, 1.0f - inset ) ) / cells;
-            color                = PassTexture::sampleLightCookieAtlas( atlasUv ).rgb;
+            const float2 atlasUV = ( origin + clamp( saturate( cellUV ), inset, 1.0f - inset ) ) / cells;
+            color                = PassTexture::sampleLightCookieAtlas( atlasUV ).rgb;
         }
     }
     return color;
@@ -182,12 +182,12 @@ SW_DECLARE_STRUCTURED_BUFFER( float4, g_SwLightProbes, SW_SLOT_LIGHT_PROBE_SRV )
 /** @brief 그림자 아틀라스 읽기 — 방향광 캐스케이드와 필터(필터는 아틀라스 둘이 같이 쓴다). 점광 · 스폿은 LightData::sampleLocalShadow 다. */
 struct Shadow
 {
-    static float filterAtlas( uint atlasIndex, uint atlasSlot, float2 uv, float depth, float texelUv, bool bClamp, float2 clampMin, float2 clampMax );
+    static float filterAtlas( uint atlasIndex, uint atlasSlot, float2 uv, float depth, float texelUV, bool bClamp, float2 clampMin, float2 clampMax );
     static bool  usesSoftFilter();
-    static float findBlockerDepth( uint atlasIndex, uint atlasSlot, float2 uv, float depth, float texelUv, float2 clampMin, float2 clampMax, float searchTexels, out bool outFound );
-    static float filterDisk( uint atlasIndex, uint atlasSlot, float2 uv, float depth, float texelUv, float2 clampMin, float2 clampMax, float radiusTexels );
+    static float findBlockerDepth( uint atlasIndex, uint atlasSlot, float2 uv, float depth, float texelUV, float2 clampMin, float2 clampMax, float searchTexels, out bool outFound );
+    static float filterDisk( uint atlasIndex, uint atlasSlot, float2 uv, float depth, float texelUV, float2 clampMin, float2 clampMax, float radiusTexels );
     static bool  usesMomentMap();
-    static float sampleMomentMap( float2 uv, float depth, float texelUv, float2 clampMin, float2 clampMax );
+    static float sampleMomentMap( float2 uv, float depth, float texelUV, float2 clampMin, float2 clampMax );
     static float sampleCascade( uint cascadeIndex, float3 worldPosition, float3 worldNormal, out bool outInside );
     static float sampleVirtualPages( float3 worldPosition, float3 worldNormal );
     static float sampleAtWorld( float3 worldPosition, float3 worldNormal );
@@ -261,18 +261,18 @@ struct Lighting
  * @details 값은 텍셀 간격으로 놓은 쌍선형 탭 아홉의 평균이고, 읽기는 넷이다. 축마다 아홉 탭의 합은 텍셀 넷에 (1-f, 1, 1, f)/3 의 가중이라, 앞 둘은
  *          가중 (2-f)/3 인 쌍선형 탭 하나로, 뒤 둘은 (1+f)/3 인 탭 하나로 같은 값이 나온다(언리얼 · 유니티 URP 도 가중 쌍선형 탭으로 읽기를 줄인다).
  * @param atlasIndex 읽을 아틀라스 — `SW_ENGINE_ROLE( ShadowMap )` 또는 `SW_ENGINE_ROLE( LocalShadowMap )` 로 (atlasIndex, atlasSlot) 둘을 넘긴다
- * @param texelUv  아틀라스 텍셀 하나의 UV 폭
+ * @param texelUV  아틀라스 텍셀 하나의 UV 폭
  * @param clampMin 탭을 이 사각형 안으로 자른다(칸 경계 — 옆 칸을 읽지 않게). 텍셀 중심이라 탭 위치를 자르는 것이 텍셀 번호를 자르는 것과 같다. 아틀라스 전체면 자르지 않아도 된다(bClamp = false).
  */
-static float Shadow::filterAtlas( uint atlasIndex, uint atlasSlot, float2 uv, float depth, float texelUv, bool bClamp, float2 clampMin, float2 clampMax )
+static float Shadow::filterAtlas( uint atlasIndex, uint atlasSlot, float2 uv, float depth, float texelUV, bool bClamp, float2 clampMin, float2 clampMax )
 {
-    const float2 texel    = uv / texelUv - 0.5f;
+    const float2 texel    = uv / texelUV - 0.5f;
     const float2 base     = floor( texel );
     const float2 fraction = texel - base;
     const float2 weight0  = 2.0f - fraction; // 가중 × 3
     const float2 weight1  = 1.0f + fraction;
-    float2       tap0     = ( base - 0.5f + 1.0f / weight0 ) * texelUv;     // 텍셀 base-1 + 1/(2-f) 의 uv
-    float2       tap1     = ( base + 1.5f + fraction / weight1 ) * texelUv; // 텍셀 base+1 + f/(1+f) 의 uv
+    float2       tap0     = ( base - 0.5f + 1.0f / weight0 ) * texelUV;     // 텍셀 base-1 + 1/(2-f) 의 uv
+    float2       tap1     = ( base + 1.5f + fraction / weight1 ) * texelUV; // 텍셀 base+1 + f/(1+f) 의 uv
     if ( bClamp )
     {
         tap0 = clamp( tap0, clampMin, clampMax );
@@ -287,9 +287,9 @@ static float Shadow::filterAtlas( uint atlasIndex, uint atlasSlot, float2 uv, fl
     {
         const bool   bSecondX = ( tap & 1u ) != 0u;
         const bool   bSecondY = ( tap & 2u ) != 0u;
-        const float2 tapUv    = float2( bSecondX ? tap1.x : tap0.x, bSecondY ? tap1.y : tap0.y );
+        const float2 tapUV    = float2( bSecondX ? tap1.x : tap0.x, bSecondY ? tap1.y : tap0.y );
         const float  weight   = ( bSecondX ? weight1.x : weight0.x ) * ( bSecondY ? weight1.y : weight0.y );
-        lit += weight * Bindless::sampleShadowComparison( atlasIndex, atlasSlot, tapUv, depth );
+        lit += weight * Bindless::sampleShadowComparison( atlasIndex, atlasSlot, tapUV, depth );
     }
 #else
     const float lit = weight0.x * weight0.y * Bindless::sampleShadowComparison( atlasIndex, atlasSlot, tap0, depth ) +
@@ -321,9 +321,9 @@ static bool Shadow::usesMomentMap()
  * @details 지수는 텍셀마다 가림을 구해 섞고(저장값이 로그라 먼저 섞으면 식이 아니다), 분산은 모멘트를 섞은 뒤 한 번 구한다. 셰이더가 직접 섞는 것은 32 비트 실수 형식의 선형 필터가
  *          모든 장치에 있지 않아서다(WebGPU `float32-filterable` 은 선택 기능).
  */
-static float Shadow::sampleMomentMap( float2 uv, float depth, float texelUv, float2 clampMin, float2 clampMax )
+static float Shadow::sampleMomentMap( float2 uv, float depth, float texelUV, float2 clampMin, float2 clampMax )
 {
-    const float2 position    = uv / texelUv - 0.5f;
+    const float2 position    = uv / texelUV - 0.5f;
     const float2 base        = floor( position );
     const float2 blend       = position - base;
     const float  receiver    = ShadingMath::computeShadowMomentDepth( depth, g_ShadowFilter.y );
@@ -334,8 +334,8 @@ static float Shadow::sampleMomentMap( float2 uv, float depth, float texelUv, flo
         const float2 offset = float2( corner & 1u, corner >> 1u );
         const float2 axis   = lerp( 1.0f - blend, blend, offset );
         const float  weight = axis.x * axis.y;
-        const float2 tapUv  = clamp( ( base + offset + 0.5f ) * texelUv, clampMin, clampMax );
-        const float2 stored = Bindless::loadEngineTexel( SW_ENGINE_ROLE( ShadowMoment ), int2( tapUv / texelUv ) ).rg;
+        const float2 tapUV  = clamp( ( base + offset + 0.5f ) * texelUV, clampMin, clampMax );
+        const float2 stored = Bindless::loadEngineTexel( SW_ENGINE_ROLE( ShadowMoment ), int2( tapUV / texelUV ) ).rg;
         moment += stored * weight;
         exponential += ShadingMath::computeExponentialShadowVisibility( stored.x, receiver, g_ShadowFilter.z ) * weight;
     }
@@ -347,7 +347,7 @@ static float Shadow::sampleMomentMap( float2 uv, float depth, float texelUv, flo
  * @brief PCSS 1 단계 — 반지름 @p searchTexels 안에서 받는 점보다 빛에 가까운 깊이(가리개)의 평균 NDC 깊이를 찾습니다. 탭은 4x4 격자이고 원본 깊이를 텍셀 그대로 읽는다(비교 샘플러가 아니다).
  * @param outFound 가리개가 하나도 없으면 false — 그 점은 다 빛을 받으므로 필터를 건너뛴다.
  */
-static float Shadow::findBlockerDepth( uint atlasIndex, uint atlasSlot, float2 uv, float depth, float texelUv, float2 clampMin, float2 clampMax, float searchTexels, out bool outFound )
+static float Shadow::findBlockerDepth( uint atlasIndex, uint atlasSlot, float2 uv, float depth, float texelUV, float2 clampMin, float2 clampMax, float searchTexels, out bool outFound )
 {
     float blockerSum   = 0.0f;
     float blockerCount = 0.0f;
@@ -356,8 +356,8 @@ static float Shadow::findBlockerDepth( uint atlasIndex, uint atlasSlot, float2 u
         SW_UNROLL_EXCEPT_FXC for ( int offsetX = 0; offsetX < 4; ++offsetX )
         {
             const float2 offset = ( float2( offsetX, offsetY ) - 1.5f ) * ( searchTexels / 1.5f );
-            const float2 tapUv  = clamp( uv + offset * texelUv, clampMin, clampMax );
-            const float  stored = Bindless::loadEngineTexel( atlasIndex, atlasSlot, int2( tapUv / texelUv ) ).r;
+            const float2 tapUV  = clamp( uv + offset * texelUV, clampMin, clampMax );
+            const float  stored = Bindless::loadEngineTexel( atlasIndex, atlasSlot, int2( tapUV / texelUV ) ).r;
             if ( stored < depth )
             {
                 blockerSum += stored;
@@ -370,7 +370,7 @@ static float Shadow::findBlockerDepth( uint atlasIndex, uint atlasSlot, float2 u
 }
 
 /** @brief PCSS 2 단계 — 반지름 @p radiusTexels 의 4x4 격자 비교 탭(탭 하나가 2x2 쌍선형 비교)입니다. 탭은 칸 사각형 안으로 자른다. */
-static float Shadow::filterDisk( uint atlasIndex, uint atlasSlot, float2 uv, float depth, float texelUv, float2 clampMin, float2 clampMax, float radiusTexels )
+static float Shadow::filterDisk( uint atlasIndex, uint atlasSlot, float2 uv, float depth, float texelUV, float2 clampMin, float2 clampMax, float radiusTexels )
 {
     float lit = 0.0f;
     SW_UNROLL_EXCEPT_FXC for ( int offsetY = 0; offsetY < 4; ++offsetY )
@@ -378,7 +378,7 @@ static float Shadow::filterDisk( uint atlasIndex, uint atlasSlot, float2 uv, flo
         SW_UNROLL_EXCEPT_FXC for ( int offsetX = 0; offsetX < 4; ++offsetX )
         {
             const float2 offset = ( float2( offsetX, offsetY ) - 1.5f ) * ( radiusTexels / 1.5f );
-            lit += Bindless::sampleShadowComparison( atlasIndex, atlasSlot, clamp( uv + offset * texelUv, clampMin, clampMax ), depth );
+            lit += Bindless::sampleShadowComparison( atlasIndex, atlasSlot, clamp( uv + offset * texelUV, clampMin, clampMax ), depth );
         }
     }
     return lit * ( 1.0f / 16.0f );
@@ -396,18 +396,18 @@ static float Shadow::sampleCascade( uint cascadeIndex, float3 worldPosition, flo
     const float3 samplePosition = worldPosition + worldNormal * ( g_ShadowParams.z / scale );
     const float4 lightClip      = mul( float4( samplePosition, 1.0f ), g_LightViewProj );
     const float3 ndc            = lightClip.xyz / lightClip.w;
-    const float2 tileUv         = ( ndc.xy * scale + cascade.yz ) * float2( 0.5f, -0.5f ) + 0.5f;
+    const float2 tileUV         = ( ndc.xy * scale + cascade.yz ) * float2( 0.5f, -0.5f ) + 0.5f;
     const float  tileScale      = g_ShadowCascadeLayout.y;
     const float2 tileOrigin     = float2( cascadeIndex & 1u, cascadeIndex >> 1u ) * tileScale;
-    const float2 uv             = tileOrigin + tileUv * tileScale;
-    outInside                   = lightClip.w > 0.0f && tileUv.x >= 0.0f && tileUv.x <= 1.0f && tileUv.y >= 0.0f && tileUv.y <= 1.0f && ndc.z >= 0.0f && ndc.z <= 1.0f;
+    const float2 uv             = tileOrigin + tileUV * tileScale;
+    outInside                   = lightClip.w > 0.0f && tileUV.x >= 0.0f && tileUV.x <= 1.0f && tileUV.y >= 0.0f && tileUV.y <= 1.0f && ndc.z >= 0.0f && ndc.z <= 1.0f;
 
     // 바이어스(g_ShadowParams.x · z)가 없으면 자기 자신에 그림자가 져 표면이 줄무늬가 된다(shadow acne). 간격은 아틀라스 텍셀 하나의 UV 폭이다.
     // 칸이 아틀라스 전체가 아니면 탭을 칸 안(반 텍셀 안쪽)으로 자른다 — 옆 사분면은 다른 캐스케이드의 깊이다.
-    const float  texelUv  = g_ShadowParams.w * tileScale;
+    const float  texelUV  = g_ShadowParams.w * tileScale;
     const bool   bClamp   = tileScale < 1.0f;
-    const float2 clampMin = tileOrigin + 0.5f * texelUv;
-    const float2 clampMax = tileOrigin + tileScale - 0.5f * texelUv;
+    const float2 clampMin = tileOrigin + 0.5f * texelUV;
+    const float2 clampMax = tileOrigin + tileScale - 0.5f * texelUV;
     const float  depth    = ndc.z - g_ShadowParams.x / scale;
     float        lit      = 1.0f;
     // 분기는 "칸 안 → 그 안에서 품질" 으로 겹친다. `outInside && 품질` / `else if ( outInside )` 로 두면 NVIDIA GL(ARB_gl_spirv)이 칸 밖 점도 안으로 컴파일해
@@ -416,7 +416,7 @@ static float Shadow::sampleCascade( uint cascadeIndex, float3 worldPosition, flo
     {
         SW_BRANCH if ( Shadow::usesMomentMap() )
         {
-            lit = Shadow::sampleMomentMap( uv, depth, texelUv, clampMin, clampMax );
+            lit = Shadow::sampleMomentMap( uv, depth, texelUV, clampMin, clampMax );
         }
         else SW_BRANCH if ( Shadow::usesSoftFilter() )
         {
@@ -424,13 +424,13 @@ static float Shadow::sampleCascade( uint cascadeIndex, float3 worldPosition, flo
             // 가리개 찾기 반지름은 이 점이 가질 수 있는 가장 넓은 반그림자(가리개가 깊이 0)다.
             const float searchTexels = ShadingMath::computeDirectionalShadowKernelRadius( depth, 0.0f, g_ShadowFilter.y, scale, g_ShadowFilter.w, g_ShadowFilter.z );
             bool        bBlocked     = false;
-            const float blocker      = Shadow::findBlockerDepth( SW_ENGINE_ROLE( ShadowMap ), uv, depth, texelUv, clampMin, clampMax, searchTexels, bBlocked );
+            const float blocker      = Shadow::findBlockerDepth( SW_ENGINE_ROLE( ShadowMap ), uv, depth, texelUV, clampMin, clampMax, searchTexels, bBlocked );
             const float radius       = ShadingMath::computeDirectionalShadowKernelRadius( depth, blocker, g_ShadowFilter.y, scale, g_ShadowFilter.w, g_ShadowFilter.z );
-            lit                      = bBlocked ? Shadow::filterDisk( SW_ENGINE_ROLE( ShadowMap ), uv, depth, texelUv, clampMin, clampMax, radius ) : 1.0f;
+            lit                      = bBlocked ? Shadow::filterDisk( SW_ENGINE_ROLE( ShadowMap ), uv, depth, texelUV, clampMin, clampMax, radius ) : 1.0f;
         }
         else
         {
-            lit = Shadow::filterAtlas( SW_ENGINE_ROLE( ShadowMap ), uv, depth, texelUv, bClamp, clampMin, clampMax );
+            lit = Shadow::filterAtlas( SW_ENGINE_ROLE( ShadowMap ), uv, depth, texelUV, bClamp, clampMin, clampMax );
         }
     }
     // 세기는 g_ShadowParams.y — 완전한 검정이 아니라 "얼마나 어두워지는가" 다.
@@ -482,15 +482,15 @@ static float Shadow::sampleVirtualPages( float3 worldPosition, float3 worldNorma
         const bool  bInPage = pageEntry != 0u && depth >= 0.0f && depth <= 1.0f;
         SW_BRANCH if ( bInPage )
         {
-            const float2 pageUv   = pageFraction * header._params.y + header._params.x;
+            const float2 pageUV   = pageFraction * header._params.y + header._params.x;
             const uint   slot     = pageEntry - 1u;
             const float2 cell     = float2( slot % 16u, slot / 16u );
-            const float2 uv       = ( cell + float2( pageUv.x, 1.0f - pageUv.y ) ) * header._params.z;
-            const float  texelUv  = header._params.w;
-            const float2 clampMin = cell * header._params.z + 0.5f * texelUv;
-            const float2 clampMax = ( cell + 1.0f ) * header._params.z - 0.5f * texelUv;
+            const float2 uv       = ( cell + float2( pageUV.x, 1.0f - pageUV.y ) ) * header._params.z;
+            const float  texelUV  = header._params.w;
+            const float2 clampMin = cell * header._params.z + 0.5f * texelUV;
+            const float2 clampMax = ( cell + 1.0f ) * header._params.z - 0.5f * texelUV;
             const float  bias     = header._extra.x * pageTexelWorld * header._directionType.w;
-            const float  lit      = Shadow::filterAtlas( SW_ENGINE_ROLE( VirtualShadowPool ), uv, depth - bias, texelUv, true, clampMin, clampMax );
+            const float  lit      = Shadow::filterAtlas( SW_ENGINE_ROLE( VirtualShadowPool ), uv, depth - bias, texelUV, true, clampMin, clampMax );
             result                = lerp( 1.0f - g_ShadowParams.y, 1.0f, saturate( lit ) );
         }
     }
@@ -600,7 +600,7 @@ float LightData::sampleLocalShadow( float3 worldPosition, float3 worldNormal )
     const float2 uv             = ndc.xy * float2( 0.5f, -0.5f ) + 0.5f;
     const bool   bInside        = lightClip.w > 0.0f && ndc.z >= 0.0f && ndc.z <= 1.0f && uv.x >= info._positionRadius.x && uv.x <= info._positionRadius.z &&
                                   uv.y >= info._positionRadius.y && uv.y <= info._positionRadius.w;
-    const float  texelUv        = info._colorIntensity.z;
+    const float  texelUV        = info._colorIntensity.z;
     float        lit            = 1.0f;
     // 분기는 "칸 안 → 그 안에서 품질" 으로 겹친다(Shadow::sampleCascade 와 같은 까닭 — `a && b` / `else if ( a )` 모양을 NVIDIA GL 이 잘못 컴파일했다).
     SW_BRANCH if ( bInside )
@@ -612,14 +612,14 @@ float LightData::sampleLocalShadow( float3 worldPosition, float3 worldNormal )
             const float4 soft          = info._directionType;
             const float  receiverDepth = ShadingMath::linearizePerspectiveDepth( ndc.z, soft.x, soft.y );
             bool         bBlocked      = false;
-            const float  blockerNdc    = Shadow::findBlockerDepth( SW_ENGINE_ROLE( LocalShadowMap ), uv, ndc.z, texelUv, info._positionRadius.xy, info._positionRadius.zw, g_ShadowFilter.z, bBlocked );
+            const float  blockerNdc    = Shadow::findBlockerDepth( SW_ENGINE_ROLE( LocalShadowMap ), uv, ndc.z, texelUV, info._positionRadius.xy, info._positionRadius.zw, g_ShadowFilter.z, bBlocked );
             const float  blockerDepth  = ShadingMath::linearizePerspectiveDepth( blockerNdc, soft.x, soft.y );
             const float  radius        = ShadingMath::computeLocalShadowKernelRadius( receiverDepth, blockerDepth, soft.w, soft.z, g_ShadowFilter.w, g_ShadowFilter.z );
-            lit                        = bBlocked ? Shadow::filterDisk( SW_ENGINE_ROLE( LocalShadowMap ), uv, ndc.z, texelUv, info._positionRadius.xy, info._positionRadius.zw, radius ) : 1.0f;
+            lit                        = bBlocked ? Shadow::filterDisk( SW_ENGINE_ROLE( LocalShadowMap ), uv, ndc.z, texelUV, info._positionRadius.xy, info._positionRadius.zw, radius ) : 1.0f;
         }
         else
         {
-            lit = Shadow::filterAtlas( SW_ENGINE_ROLE( LocalShadowMap ), uv, ndc.z, texelUv, true, info._positionRadius.xy, info._positionRadius.zw );
+            lit = Shadow::filterAtlas( SW_ENGINE_ROLE( LocalShadowMap ), uv, ndc.z, texelUV, true, info._positionRadius.xy, info._positionRadius.zw );
         }
     }
     return lerp( 1.0f - info._colorIntensity.w, 1.0f, saturate( lit ) );
@@ -658,8 +658,8 @@ float LightData::computeShadow( float3 worldPosition, float3 worldNormal, float 
     if ( bReceives && channel > 0u )
     {
         const float4 clip     = mul( float4( worldPosition, 1.0f ), g_ViewProj );
-        const float2 screenUv = clip.xy / max( clip.w, 1e-4f ) * float2( 0.5f, -0.5f ) + 0.5f;
-        const float4 mask     = PassTexture::sampleContactShadow( screenUv );
+        const float2 screenUV = clip.xy / max( clip.w, 1e-4f ) * float2( 0.5f, -0.5f ) + 0.5f;
+        const float4 mask     = PassTexture::sampleContactShadow( screenUV );
         const float  contact  = ( channel == 1u ) ? mask.x : ( channel == 2u ) ? mask.y
                                                        : ( channel == 3u )     ? mask.z
                                                                                : mask.w;

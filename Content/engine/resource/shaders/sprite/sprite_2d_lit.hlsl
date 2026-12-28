@@ -37,7 +37,7 @@ SW_MATERIAL_END
 #define SW_MATERIAL_CUSTOM_VARYINGS
 struct MaterialVaryings
 {
-    float2 _frameUv   : TEXCOORD8;  // 인스턴스의 UV 사각형(아틀라스 프레임)이 들어간 UV
+    float2 _frameUV   : TEXCOORD8;  // 인스턴스의 UV 사각형(아틀라스 프레임)이 들어간 UV
     float4 _tinted    : TEXCOORD9;  // 정점 색 × 인스턴스 색
     float2 _tangent   : TEXCOORD10; // 스프라이트 +X 의 월드 방향(XY) — 노멀 맵 빨강
     float2 _bitangent : TEXCOORD11; // 스프라이트 +Y 의 월드 방향(XY) — 노멀 맵 초록
@@ -50,21 +50,21 @@ struct MaterialVaryings
 MaterialVaryings computeMaterialVaryings( VertexContext context )
 {
     MaterialVaryings varyings;
-    varyings._frameUv   = SpriteFrame::computeFrameUv( context );
+    varyings._frameUV   = SpriteFrame::computeFrameUV( context );
     varyings._tinted    = SpriteFrame::computeTint( context );
     const float2 axisX  = mul( float4( 1.0f, 0.0f, 0.0f, 0.0f ), context._instance._world ).xy;
     const float2 axisY  = mul( float4( 0.0f, 1.0f, 0.0f, 0.0f ), context._instance._world ).xy;
     varyings._tangent   = axisX / max( length( axisX ), 1e-6f );
     varyings._bitangent = axisY / max( length( axisY ), 1e-6f );
     varyings._flash     = context._instance.getCustomData( 1u );
-    varyings._frameRect = context._instance.computeUvRect();
+    varyings._frameRect = context._instance.computeUVRect();
     return varyings;
 }
 
 MaterialSurface computeMaterialSurface( PixelContext context )
 {
     const MaterialData material     = context._material;
-    const float2       uv           = SpriteFrame::computeMaterialUv( context );
+    const float2       uv           = SpriteFrame::computeMaterialUV( context );
     float4             textureColor = float4( 1.0f, 1.0f, 1.0f, 1.0f );
     if ( material._albedoMap != kInvalidIndex )
         textureColor = SpriteFrame::sampleColor( material, material._albedoMap, uv, context._user._frameRect, false );

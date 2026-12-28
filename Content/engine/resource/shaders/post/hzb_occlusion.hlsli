@@ -23,8 +23,8 @@ bool isBoxHiddenByHZB( float4x4 viewProj, uint4 control, float depthBias, float3
     const uint footprint = control.w;
     if ( footprint == 0u )
         return false;
-    float2 minUv    = float2( 1.0f, 1.0f );
-    float2 maxUv    = float2( 0.0f, 0.0f );
+    float2 minUV    = float2( 1.0f, 1.0f );
+    float2 maxUV    = float2( 0.0f, 0.0f );
     float  minDepth = 1.0f;
     SW_UNROLL for ( uint corner = 0u; corner < 8u; ++corner )
     {
@@ -34,19 +34,19 @@ bool isBoxHiddenByHZB( float4x4 viewProj, uint4 control, float depthBias, float3
             return false;
         const float3 ndc = clip.xyz / clip.w;
         const float2 uv  = ndc.xy * float2( 0.5f, -0.5f ) + 0.5f;
-        minUv            = min( minUv, uv );
-        maxUv            = max( maxUv, uv );
+        minUV            = min( minUV, uv );
+        maxUV            = max( maxUV, uv );
         minDepth         = min( minDepth, ndc.z );
     }
     // 가까운 평면을 걸치거나 HZB 화면 밖이면 그 깊이가 자리를 모른다.
-    const bool bOutsideHZB = minDepth <= 0.0f || maxUv.x <= 0.0f || maxUv.y <= 0.0f || minUv.x >= 1.0f || minUv.y >= 1.0f;
+    const bool bOutsideHZB = minDepth <= 0.0f || maxUV.x <= 0.0f || maxUV.y <= 0.0f || minUV.x >= 1.0f || minUV.y >= 1.0f;
     if ( bOutsideHZB )
         return false;
     // 사각형이 한 축 발자국 텍셀 안에 드는 가장 고운 밉에서 덮는 텍셀의 최대 깊이를 모은다(발자국 상한이 넷이라 최대 4 x 4 번 읽는다).
     const uint2 depthSize  = control.xy;
     const uint  mipCount   = control.z;
-    const uint2 firstPixel = HZB::toPixel( minUv, depthSize );
-    const uint2 lastPixel  = HZB::toPixel( maxUv, depthSize );
+    const uint2 firstPixel = HZB::toPixel( minUV, depthSize );
+    const uint2 lastPixel  = HZB::toPixel( maxUV, depthSize );
     const uint  mip        = HZB::selectMip( firstPixel, lastPixel, footprint, mipCount );
     if ( mip >= mipCount )
         return false;

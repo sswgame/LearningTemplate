@@ -276,8 +276,8 @@ struct MaterialInterpolants
     nointerpolation uint2 _instanceWords : TEXCOORD4;
     MaterialVaryings      _user; // 사용자 보간 칸(시맨틱은 사용자 구조체가 정한다)
     #if SW_WRITES_VELOCITY
-    float4 _velocityClip     : TEXCOORD5; // 이번 클립 위치(화면 속도의 이번 자리 — SV_POSITION 은 픽셀 단계에서 화면 좌표라 따로 넘긴다)
-    float4 _velocityPrevClip : TEXCOORD6; // 지난 클립 위치(VertexContext::computePreviousWorldPosition · g_PreviousViewProj)
+    float4 _velocityClip         : TEXCOORD5; // 이번 클립 위치(화면 속도의 이번 자리 — SV_POSITION 은 픽셀 단계에서 화면 좌표라 따로 넘긴다)
+    float4 _velocityPreviousClip : TEXCOORD6; // 지난 클립 위치(VertexContext::computePreviousWorldPosition · g_PreviousViewProj)
     #endif
     #if defined( SW_MATERIAL_PIXEL_DEPTH_OFFSET ) && defined( SW_PASS_SHADOW )
     // 그림자 패스의 뷰-투영은 인스턴스마다 타일이 달라(VertexContext::_viewProj) 픽셀 단계가 상수로 읽지 못한다 — 클립 z · w 를 구할 두 열만 넘긴다.
