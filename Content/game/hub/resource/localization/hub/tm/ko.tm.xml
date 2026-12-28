@@ -65,6 +65,7 @@
 		<entry source="Ask what you like. My apprentice was asleep by nine."
 		       text="무엇이든 물으시오. 내 견습생은 아홉 시에 잠들었소." />
 		<entry source="Assault Rifle" text="돌격 소총" />
+		<entry source="At hip" text="허리춤" />
 		<entry source="Atomic Age" text="원자 시대" />
 		<entry source="Attack (J)   Spell (K)   Defend (L)   Flee (R)"
 		       text="공격 (J)   주문 (K)   방어 (L)   도망 (R)" />
@@ -93,6 +94,7 @@
 		<entry source="Bell rope" text="종 밧줄" />
 		<entry source="Bell tower" text="종탑" />
 		<entry source="Bellow" text="고함" />
+		<entry source="Bellrope Pike" text="종줄 창" />
 		<entry source="Beloved" text="소중한 사이" />
 		<entry source="Berry" text="산딸기" />
 		<entry source="Best Wave" text="최고 웨이브" />
@@ -174,6 +176,7 @@
 		<entry source="Claim mail" text="우편 받기" />
 		<entry source="Claim parcel from {sender}" text="{sender} 의 소포 받기" />
 		<entry source="Claim {count} auction mail" text="거래소 우편 {count}통 받기" />
+		<entry source="Clapper Maul" text="종추 망치" />
 		<entry source="Claw marks on the window ledge. Someone leaned out from here."
 		       text="창턱에 긁힌 자국이 있다. 누군가 여기서 몸을 내밀었다." />
 		<entry source="Clear Voice" text="맑은 목소리" />
@@ -484,6 +487,7 @@
 		       text="나는 저녁 내내 장터에서 이웃들과 등불을 구경했소." />
 		<entry source="Imp" text="임프" />
 		<entry source="In basket: {item} x {count}" text="장바구니: {item} x {count}" />
+		<entry source="In hand" text="든 무기" />
 		<entry source="In orbit - Move and Use buy from the terminal, the lever lands"
 		       text="궤도 - 이동으로 고르고 사용으로 구매, 레버로 착륙" />
 		<entry source="In orbit - pull the lever to land" text="궤도 - 레버를 당겨 착륙하세요" />
@@ -824,6 +828,7 @@
 		<entry source="Room of player {account}   {members}/{limit}"
 		       text="플레이어 {account} 의 방   {members}/{limit}" />
 		<entry source="Root Grip" text="뿌리 잡기" />
+		<entry source="Rope Hatchet" text="밧줄 손도끼" />
 		<entry source="Rough Cottage" text="거친 작은 집" />
 		<entry source="Round" text="라운드" />
 		<entry source="Round Shield" text="둥근 방패" />

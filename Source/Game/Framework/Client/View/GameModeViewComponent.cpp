@@ -251,14 +251,19 @@ namespace sw
         { return pRig != nullptr && pRig->tryGetGroundPoint( mouse, 0.0f, point ); }, outPoint );
     }
 
-    bool GameModeInput::tryGetCursorPoint( const CameraComponent& camera, float3& outPoint ) const
+    bool GameModeInput::tryGetCursorPoint( const GameObjectHandle& cameraObject, const float3& planeNormal, float3& outPoint ) const
     {
-        return tryProjectCursor( [&camera]( const float2& mouse, float3& point )
+        return tryProjectCursor( [this, &cameraObject, &planeNormal]( const float2& mouse, float3& point )
         {
-            const CameraPose pose     = CameraPose::makePoseFromCamera( camera );
-            const Ray        ray      = CameraPose::computeScreenRay( pose, CameraPose::computeAspectRatio( camera ), mouse );
+            const bool                   bPointerInUse = _pDevices->getActiveGlyphStyle() == InputGlyphStyle::KeyboardMouse || _pDevices->getVirtualCursor().isEnabled();
+            GameObject* const            pObject       = cameraObject.isValid() ? _manager.resolveGameObject( cameraObject ) : nullptr;
+            const CameraComponent* const pCamera       = pObject != nullptr ? pObject->getComponent<CameraComponent>() : nullptr;
+            if ( bPointerInUse == false || pCamera == nullptr )
+                return false;
+            const CameraPose pose     = CameraPose::makePoseFromCamera( *pCamera );
+            const Ray        ray      = CameraPose::computeScreenRay( pose, CameraPose::computeAspectRatio( *pCamera ), mouse );
             float32          distance = 0.0f;
-            if ( Ray::intersectHorizontalPlane( ray, 0.0f, pose._farPlane, distance ) == false )
+            if ( Ray::intersectPlane( ray, float3{}, planeNormal, pose._farPlane, distance ) == false )
                 return false;
             point = ray.getPoint( distance );
             return true;

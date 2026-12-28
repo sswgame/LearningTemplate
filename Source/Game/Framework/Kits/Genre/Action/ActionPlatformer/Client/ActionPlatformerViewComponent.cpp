@@ -3,6 +3,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/IdentityToken.h"
 #include "Core/Container/vector.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Math/OrientationUtil.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
@@ -21,6 +22,7 @@
 #include "Game/Framework/Kits/Genre/Action/ActionPlatformer/Component/ActionPlatformerGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
+#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -45,7 +47,7 @@ namespace sw
 
     /**
      * @class ActionPlatformerViewComponent
-     * @brief `Move` 두 축과 점프 · 글라이드 · 갈고리 · 드릴 · 사격을 누른 채인지, 대시 · 공격 · 패리를 눌렀는지를 프레임마다 디렉터 입력 명령으로 넘기고 스테이지 · 적 · 탄을 그립니다.
+     * @brief `Move` 두 축과 점프 · 글라이드 · 갈고리 · 드릴 · 사격을 누른 채인지, 대시 · 공격 · 패리를 눌렀는지, 겨눈 쪽(방향 입력, 없으면 포인터)을 프레임마다 디렉터 입력 명령으로 넘기고 스테이지 · 적 · 탄을 그립니다.
      */
     REFLECT( Category = "ActionPlatformer", DisplayName = "Action Platformer Avatar",
              Tooltip = "Client side of an ActionPlatformer stage: sends input commands to the Action Platformer Game Mode on the same object and draws the stage" )
@@ -103,6 +105,8 @@ namespace sw
         hashed_string _aimAction{};
         PROPERTY( Category = "Input", DisplayName = "Aim Direction Action", Tooltip = "InputMap 2D action that points melee, shots and bolt spells (its X also turns the player); empty = they go where the player looks" )
         hashed_string _aimDirectionAction{};
+        PROPERTY( Category = "Input", DisplayName = "Aim Camera", Tooltip = "Fixed camera the pointer is read through: while the aim direction is neutral, melee, shots and bolt spells go toward the pointer on the stage plane; empty = no pointer aim" )
+        GameObjectHandle _aimCameraObject{};
         PROPERTY( Category = "Input", DisplayName = "Eat Action", Tooltip = "InputMap action that eats a food of the rogue run (trigger Pressed); empty = no eat input" )
         hashed_string _eatAction{};
         PROPERTY( Category = "Input", DisplayName = "Fire Action", Tooltip = "InputMap action held to fire the gun; empty = no gun input" )
@@ -153,7 +157,7 @@ namespace sw
         SRGBColor _strikeColor{};
         PROPERTY( Category = "View", DisplayName = "Body Visuals", Tooltip = "Looks of the player (empty pattern) and of enemy patterns; a body without a look is drawn as a box" )
         vector<ActionPlatformerBodyVisual> _bodyVisualList{};
-        PROPERTY( Category = "View", DisplayName = "Aim Marker Distance", Tooltip = "Distance of the aim marker from the player (drawn only with an Aim Direction Action)", Min = 0.1, Units = m )
+        PROPERTY( Category = "View", DisplayName = "Aim Marker Distance", Tooltip = "Distance of the aim marker from the player (drawn only with an Aim Direction Action or an Aim Camera)", Min = 0.1, Units = m )
         float32 _aimMarkerDistance{ 1.4f };
 
         PROPERTY( Transient )
@@ -203,6 +207,11 @@ namespace sw
                                 getPress( input, _dashAction, ActionPlatformerPress::Dash ) | getPress( input, _eatAction, ActionPlatformerPress::Eat );
         if ( _aimDirectionAction.empty() == false )
             command._aim = input.getVector2D( _aimDirectionAction );
+        // 방향 입력이 없으면 몸에서 포인터 쪽을 겨눈다. 무대는 씬의 x · y 평면이다.
+        float3     pointer{};
+        const bool bPointerAim = command._aim == float2{} && _aimCameraObject.isValid() && input.tryGetCursorPoint( _aimCameraObject, float3::UnitZ, pointer );
+        if ( bPointerAim )
+            command._aim = ( float2{ pointer._x, pointer._y } - director.getPlayerPosition() ).normalizedOr( float2{}, MathUtil::kLooseEpsilon );
         const hashed_string* const choiceActions[kChoiceCount] = { &_choice1Action, &_choice2Action, &_choice3Action };
         for ( int32 slot = 0; slot < kChoiceCount; ++slot )
         {
@@ -266,7 +275,8 @@ namespace sw
             else
                 (void)_cubeViews.show( manager, _cubePrefab, AbsolutePosition{ float3::fromPlanar( enemy._position ) }, _enemyHalfExtent * 2.0f, 0.0f, _enemyColor );
         }
-        if ( _aimDirectionAction.empty() == false )
+        const bool bShowsAim = _aimDirectionAction.empty() == false || _aimCameraObject.isValid();
+        if ( bShowsAim )
         {
             const float2 marker = position + director.computeAim() * _aimMarkerDistance;
             (void)_secretViews.show( manager, _spherePrefab, AbsolutePosition{ float3::fromPlanar( marker ) }, float3{ _projectileRadius }, 0.0f, _strikeColor );

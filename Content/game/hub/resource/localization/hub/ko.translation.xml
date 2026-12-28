@@ -66,6 +66,7 @@
 		       text="무엇이든 물으시오. 내 견습생은 아홉 시에 잠들었소."
 		       sourceHash="b920bef257ab8a31" />
 		<entry key="Assault Rifle" text="돌격 소총" sourceHash="67220abc0f738d9a" />
+		<entry key="At hip" text="허리춤" sourceHash="c5960a9cd589d1b1" />
 		<entry key="Atomic Age" text="원자 시대" sourceHash="f9ac933c61bae19b" />
 		<entry key="Attack (J)   Spell (K)   Defend (L)   Flee (R)"
 		       text="공격 (J)   주문 (K)   방어 (L)   도망 (R)"
@@ -95,6 +96,7 @@
 		<entry key="Bell rope" text="종 밧줄" sourceHash="547a76469f7e1734" />
 		<entry key="Bell tower" text="종탑" sourceHash="616eac16ab0f78b5" />
 		<entry key="Bellow" text="고함" sourceHash="ef4fd6a58ea98a66" />
+		<entry key="Bellrope Pike" text="종줄 창" sourceHash="7a8d7e5781232833" />
 		<entry key="Beloved" text="소중한 사이" sourceHash="b6000a6906b8d86c" />
 		<entry key="Berry" text="산딸기" sourceHash="b85e4ac50d7f036f" />
 		<entry key="Best Wave" text="최고 웨이브" sourceHash="d3df33665be70b14" />
@@ -166,6 +168,7 @@
 		<entry key="Cinderhold Gate" text="신더홀드 관문" sourceHash="cad857350f78fe68" />
 		<entry key="Cinderhold Keep" text="신더홀드 성채" sourceHash="d2e3ca112e7564ce" />
 		<entry key="Cinderhold Vault" text="신더홀드 금고" sourceHash="6fcfa3a988459c79" />
+		<entry key="Clapper Maul" text="종추 망치" sourceHash="7b1670f9a7414ea9" />
 		<entry key="Claw marks on the window ledge. Someone leaned out from here."
 		       text="창턱에 긁힌 자국이 있다. 누군가 여기서 몸을 내밀었다."
 		       sourceHash="b26750cd738420c0" />
@@ -712,6 +715,7 @@
 		       text="나는 저녁 내내 장터에서 이웃들과 등불을 구경했소."
 		       sourceHash="83299798f206895b" />
 		<entry key="Imp" text="임프" sourceHash="41a51d19c989e861" />
+		<entry key="In hand" text="든 무기" sourceHash="767f30bc9733609f" />
 		<entry key="In orbit - Move and Use buy from the terminal, the lever lands"
 		       text="궤도 - 이동으로 고르고 사용으로 구매, 레버로 착륙"
 		       sourceHash="9e4354dbc98adea2" />
@@ -1011,6 +1015,7 @@
 		<entry key="Room" text="방" sourceHash="ca7d152bef51d9ba" />
 		<entry key="Room difficulty" text="방 난이도" sourceHash="8d3fa3b8b40df583" />
 		<entry key="Root Grip" text="뿌리 잡기" sourceHash="8b4d68f973cc9f2f" />
+		<entry key="Rope Hatchet" text="밧줄 손도끼" sourceHash="8f0ce964f9dd7142" />
 		<entry key="Rough Cottage" text="거친 작은 집" sourceHash="0500e72c4aa164a7" />
 		<entry key="Round" text="라운드" sourceHash="43f1ffa8263b3f7b" />
 		<entry key="Round Shield" text="둥근 방패" sourceHash="b63752b781a90fd4" />

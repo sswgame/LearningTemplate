@@ -88,7 +88,7 @@
 					</ActionPlatformerGameModeComponent>
 					<HUDControllerComponent _localID="7401958266113029751" _componentName="HUDControllerComponent" _bActive="true" _documentPath="guid:c96a6f184eeb45fab55c5ade3235cff1" />
 					<ActionPlatformerViewComponent _localID="6094217358812046127" _componentName="ActionPlatformerViewComponent" _bActive="true"
-					                               _moveAction="Move" _jumpAction="BelfryRun.Jump" _dashAction="BelfryRun.Dash" _attackAction="BelfryRun.Attack" _aimDirectionAction="BelfryRun.Aim" _eatAction="BelfryRun.Eat" _spellAction="BelfryRun.Spell"
+					                               _moveAction="Move" _jumpAction="BelfryRun.Jump" _dashAction="BelfryRun.Dash" _attackAction="BelfryRun.Attack" _aimDirectionAction="BelfryRun.Aim" _aimCameraObject="1" _switchAction="BelfryRun.Swap" _eatAction="BelfryRun.Eat" _spellAction="BelfryRun.Spell"
 					                               _choice1Action="BelfryRun.Choice1" _choice2Action="BelfryRun.Choice2" _choice3Action="BelfryRun.Choice3"
 					                               _cubePrefab="guid:f6418ed33e7a72367fdefc36aae0f8d5" _spherePrefab="guid:b92426b2b59ef865478a176cc6ad30e7"
 					                               _tileColor="0.36,0.34,0.4,1" _secretColor="1,0.85,0.2,1" _playerColor="0.3,0.7,0.6,1" _goalColor="0.3,1,0.4,1" _enemyColor="0.7,0.3,0.3,1" _projectileColor="1,0.7,0.3,1" _strikeColor="1,0.95,0.8,1"

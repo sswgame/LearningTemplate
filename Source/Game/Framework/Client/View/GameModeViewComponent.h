@@ -21,7 +21,6 @@
 
 namespace sw
 {
-    class CameraComponent;
     class CameraDirectorComponent;
     struct ControlIntent;
     class GameInputView;
@@ -87,8 +86,12 @@ namespace sw
          *          (재생 때 카메라는 실제 입력으로 움직여 같은 화면 자리가 다른 땅을 가리킨다). 한 입력 함수 안에서 처음 읽은 답을 다시 준다.
          */
         bool tryGetCursorPoint( const CameraDirectorComponent* pRig, float3& outPoint ) const;
-        /** @brief 카메라 디렉터가 없는 고정 카메라 판의 `tryGetCursorPoint` 입니다. @p camera 의 지금 시점으로 높이 0 평면을 가리킵니다. 기록 · 재생 규칙은 같습니다. */
-        bool               tryGetCursorPoint( const CameraComponent& camera, float3& outPoint ) const;
+        /**
+         * @brief 카메라 디렉터가 없는 고정 카메라 판의 겨눔 포인터입니다. @p cameraObject 카메라의 지금 시점으로 씬 원점을 지나는 법선 @p planeNormal 의 평면을 가리킵니다
+         *        (위에서 보는 판은 `float3::Up`, 옆에서 보는 판은 `float3::UnitZ`). 카메라가 없으면 false 입니다. 기록 · 재생 규칙은 같습니다.
+         * @details 게임패드를 쓰는 동안은 포인터가 없다(가상 커서를 켠 판은 있다) — 손을 뗀 마우스 자리로 겨누지 않는다.
+         */
+        bool               tryGetCursorPoint( const GameObjectHandle& cameraObject, const float3& planeNormal, float3& outPoint ) const;
         GameObjectManager& getManager() const { return _manager; }
         uint32             getLocalUser() const { return _localUser; }
 

@@ -167,15 +167,21 @@ namespace sw
         return true;
     }
 
-    bool Ray::intersectHorizontalPlane( const Ray& ray, float32 height, float32 maxDistance, float32& outDistance )
+    bool Ray::intersectPlane( const Ray& ray, const float3& planePoint, const float3& planeNormal, float32 maxDistance, float32& outDistance )
     {
-        if ( MathUtil::abs( ray._direction._y ) < MathUtil::kEpsilon )
+        const float32 facing = ray._direction.dot( planeNormal );
+        if ( MathUtil::abs( facing ) < MathUtil::kEpsilon )
             return false;
-        const float32 distance = ( height - ray._origin._y ) / ray._direction._y;
+        const float32 distance = ( planePoint - ray._origin ).dot( planeNormal ) / facing;
         if ( distance < 0.0f || distance > maxDistance )
             return false;
         outDistance = distance;
         return true;
+    }
+
+    bool Ray::intersectHorizontalPlane( const Ray& ray, float32 height, float32 maxDistance, float32& outDistance )
+    {
+        return intersectPlane( ray, float3{ 0.0f, height, 0.0f }, float3::Up, maxDistance, outDistance );
     }
 
     float32 Ray::computeClosestAxisParameter( const Ray& ray, const float3& axisOrigin, const float3& axisDirection )
