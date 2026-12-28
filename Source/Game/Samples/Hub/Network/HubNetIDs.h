@@ -16,7 +16,7 @@ namespace sw
     /** @struct HubNetIDs @brief 복제 서버마다의 오브젝트 id 범위 표입니다. */
     struct HubNetIDs
     {
-        /** @brief 사격장 복제 타입 번호의 시작입니다(허브 번호 1 ~ 7 뒤에 틈을 둔다). */
+        /** @brief 사격장 복제 타입 번호의 시작입니다(허브 번호 1 ~ 8 뒤에 틈을 둔다). */
         static constexpr uint8 kShooterTypeBase = 16;
 
         /** @brief 기믹 조각 오브젝트 범위의 폭입니다(`GimmickSnapshotCodec::kMaxCircuitCount * kMaxChunksPerCircuit`, `HubPawnReplicationComponent.cpp` 의 static_assert 가 맞춘다). */
@@ -27,7 +27,8 @@ namespace sw
         static constexpr NetObjectIDRange kHubPlacementIDs{ 100000, 100000 + 1024 };
         static constexpr NetObjectIDRange kHubMountIDs{ 200000, 200000 + 8 };
         static constexpr NetObjectIDRange kHubGimmickIDs{ 300000, 300000 + kGimmickNetObjectSpan };
-        static constexpr NetObjectIDRange kHubRanges[] = { kHubAvatarIDs, kHubPlacementIDs, kHubMountIDs, kHubGimmickIDs };
+        static constexpr NetObjectIDRange kHubPickupIDs{ 400000, 400000 + 256 }; ///< 바닥에 함께 놓여 보일 수 있는 수
+        static constexpr NetObjectIDRange kHubRanges[] = { kHubAvatarIDs, kHubPlacementIDs, kHubMountIDs, kHubGimmickIDs, kHubPickupIDs };
 
         // 사격장 복제 서버
         static constexpr NetObjectIDRange kShooterPawnIDs{ 1, 1 + 8 };                           ///< 자리마다 몸 하나
@@ -47,6 +48,7 @@ namespace sw
         HubPawn            = 5,
         HubMount           = 6,
         HubGimmick         = 7,
+        HubPickup          = 8,                           ///< 바닥에 놓인 것(`HubPickupState`)
         ShooterPawn        = HubNetIDs::kShooterTypeBase, ///< 사격장 번호는 16 부터 이어진다
         ShooterEnemy       = HubNetIDs::kShooterTypeBase + 1,
         ShooterOwnerSchema = HubNetIDs::kShooterTypeBase + 2, ///< `ShooterOwnerNetState` 소유자 상태 스키마
@@ -55,8 +57,8 @@ namespace sw
 
     using HubNetTypes = NetObjectTypeTable<HubNetObjectType, HubNetObjectType::HubAvatar, HubNetObjectType::HubCreature, HubNetObjectType::HubHerb,
                                            HubNetObjectType::HubPawnOwnerSchema, HubNetObjectType::HubPawn, HubNetObjectType::HubMount,
-                                           HubNetObjectType::HubGimmick, HubNetObjectType::ShooterPawn, HubNetObjectType::ShooterEnemy,
-                                           HubNetObjectType::ShooterOwnerSchema, HubNetObjectType::ShooterGimmick>;
+                                           HubNetObjectType::HubGimmick, HubNetObjectType::HubPickup, HubNetObjectType::ShooterPawn,
+                                           HubNetObjectType::ShooterEnemy, HubNetObjectType::ShooterOwnerSchema, HubNetObjectType::ShooterGimmick>;
 
     static_assert( NetObjectIDRange::isDisjoint( HubNetIDs::kHubRanges ), "허브 복제 오브젝트 id 범위가 겹친다" );
     static_assert( NetObjectIDRange::isDisjoint( HubNetIDs::kShooterRanges ), "사격장 복제 오브젝트 id 범위가 겹친다" );

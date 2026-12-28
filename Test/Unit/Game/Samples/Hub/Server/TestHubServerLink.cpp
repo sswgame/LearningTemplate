@@ -1,10 +1,18 @@
 #include "pch.h"
 
 #include "Core/Container/unordered_map.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Scene/Scene.h"
+#include "Engine/World/Scene/SceneSubsystem.h"
 
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/AppearanceDatabase.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterEquipmentComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemCatalog.h"
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 #include "Game/Samples/Hub/Server/HubServerLink.h"
 
@@ -176,6 +184,42 @@ namespace
             }
         }
     };
+
+    /** @brief 물약(겹침 10) 카탈로그와 씬 하나입니다. 서버 폰의 장비와 클라이언트가 가방을 비추는 장비를 여기 세웁니다. */
+    struct HubBagTestWorld
+    {
+        ItemCatalog                      _items;
+        AppearanceDatabase               _database;
+        SubsystemCollection              _scope;
+        optional<game::ScopedGameScope> _scopedGame;
+        GameObjectManager*               _pManager{ nullptr };
+
+        HubBagTestWorld()
+        {
+            SW_REQUIRE_TRUE( _items.loadFromDetachedText( R"(<ItemCatalog><Item id="potion" maxStack="10"/></ItemCatalog>)", "HubBagTestWorld" ) );
+            SW_REQUIRE_TRUE( _database.loadSectionFromDetachedText( R"(<SlotCatalog><Slot name="Head"/></SlotCatalog>)", "HubBagTestWorld" ) );
+            SW_REQUIRE_TRUE( _database.finishLoad( _items ) && _scope.registerBorrowed( &_database ) );
+            SceneSubsystem& scenes = _scope.emplaceSubsystem<SceneSubsystem>();
+            SW_REQUIRE_TRUE( scenes.initializeSubsystem() == SubsystemInitResult::Succeeded );
+            _scopedGame.emplace( _scope );
+            Scene* const pScene = scenes.createEmptyActiveScene( "scenes/hubbag.scene" );
+            SW_REQUIRE_NOT_NULL( pScene );
+            _pManager = pScene->getObjectManager();
+            _pManager->beginPlay();
+        }
+
+        /** @brief 시작한 장비 하나를 세웁니다. */
+        CharacterEquipmentComponent& makeEquipment( const utf8* pName, uint32 enhanceSeed = 1 )
+        {
+            CharacterEquipmentComponent* const pEquipment = _pManager->createGameObject( hashed_string( pName ) )->addComponent<CharacterEquipmentComponent>();
+            test::ReflectedFieldRead::write<uint32>( *pEquipment, "_enhanceSeed", enhanceSeed );
+            _pManager->update( GameSeconds{ 1.0f / 60.0f } );
+            SW_EXPECT_TRUE( pEquipment->isStarted() );
+            return *pEquipment;
+        }
+    };
+
+    const hashed_string kPotion{ "potion" };
 } // namespace
 
 /** @brief [HubNetSessionTest] 계정으로 든 아바타가 반사 함수 호출로 짐승을 쓰러뜨리고, 서버가 판정한 결과 · 진행 · MMO 복제가 클라이언트에 온다. */
@@ -513,7 +557,8 @@ SW_TEST_CASE( HubNetSessionTest, EquipmentCommandFromAnotherConnectionIsDisconne
     // 둘째 클라이언트가 부르는 번호의 대상을 첫째 연결의 것으로 올린다 — 남의 장비 번호를 적어 보낸 호출과 같다.
     GameObject                  pawnObject;
     CharacterEquipmentComponent equipment{ pawnObject };
-    const Subscription          registration = fixture._server.registerEquipment( otherAvatarID, fixture.getConnectionID( 0 ), equipment );
+    const Subscription          registration = test::ReflectedFieldRead::edit<RemoteCallServer>( fixture._server, "_remoteCalls" )
+                                          .registerTarget( otherAvatarID, *CharacterEquipmentComponent::StaticType(), &equipment, fixture.getConnectionID( 0 ) );
     SW_REQUIRE_TRUE( registration.isActive() );
     SW_EXPECT_LOG( "RemoteCall.Violation" );
     SW_EXPECT_NOT_EQUAL( 0u, fixture._clients[1].callEquipmentFunction( "sortItems", {} ) );
@@ -525,6 +570,145 @@ SW_TEST_CASE( HubNetSessionTest, EquipmentCommandFromAnotherConnectionIsDisconne
     SW_EXPECT_EQUAL( uint64{ 1 }, readRemoteCallStats( fixture._server )._violationCount );
     SW_EXPECT_EQUAL( uint64{ 0 }, readRemoteCallStats( fixture._server )._invokedCount );
     SW_EXPECT_TRUE( fixture._cluster.getServer().getConnectionState( otherID ) != NetConnectionState::Connected );
+}
+
+/** @brief [HubNetSessionTest] 접속하지 않은 아바타나 남의 연결로는 가방을 올리지 않는다 */
+SW_TEST_CASE( HubNetSessionTest, EquipmentOfAnotherConnectionIsNotRegistered )
+{
+    HubLinkTestFixture fixture( 2 );
+    SW_REQUIRE_TRUE( fixture.startServer( fixture._server ) );
+    fixture.run( fixture._server, 0.5f );
+    GameObject                  pawnObject;
+    CharacterEquipmentComponent equipment{ pawnObject };
+    SW_EXPECT_LOG( "Hub.BagWithoutPlayer" );
+    SW_EXPECT_FALSE( fixture._server.registerEquipment( fixture._clients[1].getPlayerController()._avatarID, fixture.getConnectionID( 0 ), equipment ).isActive() );
+}
+
+/** @brief [HubNetSessionTest] 클라이언트의 가방 명령은 서버의 가방만 바꾸고, 바뀐 가방과 결과(거절 포함)는 그 주인에게만 돌아온다 */
+SW_TEST_CASE( HubNetSessionTest, BagStateAndResultsReachOnlyTheOwner )
+{
+    HubLinkTestFixture fixture( 2 );
+    HubBagTestWorld    world;
+    SW_REQUIRE_TRUE( fixture.startServer( fixture._server ) );
+    test::ReflectedFieldRead::edit<RemoteCallServer>( fixture._server, "_remoteCalls" ).setClock( []() -> MonotonicNanoseconds
+    { return MonotonicNanoseconds{}; } ); // 버킷이 다시 차지 않는다
+    CharacterEquipmentComponent& ownBag   = world.makeEquipment( "OwnBag" );
+    CharacterEquipmentComponent& otherBag = world.makeEquipment( "OtherBag" );
+    fixture._clients[0].bindBag( ownBag );
+    fixture._clients[1].bindBag( otherBag );
+    fixture.run( fixture._server, 0.5f );
+    CharacterEquipmentComponent& serverBag = world.makeEquipment( "ServerPawn" );
+    serverBag.holdRemoteTarget( fixture._server.registerEquipment( fixture._clients[0].getPlayerController()._avatarID, fixture.getConnectionID( 0 ), serverBag ) );
+    SW_REQUIRE_TRUE( serverBag.receiveItem( kPotion, 3 ) == ItemGrantResult::Granted );
+    fixture.run( fixture._server, 0.2f );
+    SW_EXPECT_EQUAL( 3, ownBag.countBagItem( kPotion ) );
+
+    // 보낸 명령은 여기 가방을 바꾸지 않는다. 답이 와야 바뀐다.
+    SW_EXPECT_FALSE( ownBag.splitItem( 0, 1 ).has_value() );
+    SW_EXPECT_EQUAL( 1, ownBag.countUsedBagSlots() );
+    fixture.run( fixture._server, 0.2f );
+    SW_EXPECT_EQUAL( 2, serverBag.countUsedBagSlots() );
+    SW_EXPECT_EQUAL( 2, ownBag.countUsedBagSlots() );
+    SW_EXPECT_EQUAL( 1u, ownBag.getLastReport()._count );
+    SW_EXPECT_TRUE( ownBag.getLastReport()._result == InventoryCommandResult::Ok );
+
+    // 규칙의 거절은 서버가 판정한 값 그대로 온다.
+    SW_EXPECT_FALSE( ownBag.splitItem( 5, 1 ).has_value() );
+    fixture.run( fixture._server, 0.2f );
+    SW_EXPECT_EQUAL( 2u, ownBag.getLastReport()._count );
+    SW_EXPECT_TRUE( ownBag.getLastReport()._result == serverBag.getLastReport()._result );
+    SW_EXPECT_TRUE( ownBag.getLastReport()._result != InventoryCommandResult::Ok );
+
+    // 호출률 상한(2)을 넘은 셋째 정렬은 몸이 불리지 않는다. 그 거절도 화면이 읽는 결과로 온다.
+    SW_EXPECT_LOG( "Hub.CallRejected" );
+    for ( int32 index = 0; index < 3; ++index )
+    {
+        SW_EXPECT_FALSE( ownBag.sortItems().has_value() );
+    }
+    fixture.run( fixture._server, 0.2f );
+    SW_EXPECT_TRUE( serverBag.getLastReport()._result == InventoryCommandResult::Ok );
+    SW_EXPECT_TRUE( ownBag.getLastReport()._result == InventoryCommandResult::Refused );
+
+    SW_EXPECT_EQUAL( 0, otherBag.countUsedBagSlots() );
+    SW_EXPECT_EQUAL( 0u, otherBag.getLastReport()._count );
+
+    // 링크가 내려가면 가방은 다시 이 프로세스의 것이다.
+    fixture._clients[0].shutdown();
+    SW_EXPECT_FALSE( ownBag.isRemote() );
+}
+
+/** @brief [HubNetSessionTest] 접속이 끝날 때 가방을 저장하고, 같은 계정이 다시 들면 새 폰의 가방으로 돌아온다. 마지막 틱 뒤에 얻은 것도 남는다 */
+SW_TEST_CASE( HubNetSessionTest, BagSurvivesReconnect )
+{
+    HubLinkTestFixture fixture( 1 );
+    HubBagTestWorld    world;
+    SW_REQUIRE_TRUE( fixture.startServer( fixture._server ) );
+    fixture.run( fixture._server, 0.5f );
+    const HubPlayerController&   agent        = fixture._clients[0].getPlayerController();
+    const int32                  connectionID = fixture.getConnectionID( 0 );
+    CharacterEquipmentComponent& firstPawn    = world.makeEquipment( "FirstPawn" );
+    firstPawn.holdRemoteTarget( fixture._server.registerEquipment( agent._avatarID, connectionID, firstPawn ) );
+    SW_REQUIRE_TRUE( firstPawn.receiveItem( kPotion, 3 ) == ItemGrantResult::Granted ); // 서버가 한 번도 돌지 않은 채 끊긴다
+    fixture._server.onConnectionClosed( connectionID, NetDisconnectReason::Remote );
+    firstPawn.holdRemoteTarget( Subscription{} );
+
+    fixture._server.acceptConnection( connectionID, 1000 );
+    fixture.run( fixture._server, 0.3f );
+    CharacterEquipmentComponent& secondPawn = world.makeEquipment( "SecondPawn" );
+    secondPawn.holdRemoteTarget( fixture._server.registerEquipment( agent._avatarID, connectionID, secondPawn ) );
+    SW_EXPECT_EQUAL( 3, secondPawn.countBagItem( kPotion ) );
+    fixture.run( fixture._server, 0.1f );
+    SW_EXPECT_EQUAL( 1, fixture._server.getOnlineCount() );
+}
+
+/** @brief [HubNetSessionTest] 읽지 못하는 저장된 가방은 빈 가방으로 덮지 않고 그 접속을 끊는다 */
+SW_TEST_CASE( HubNetSessionTest, UnreadableBagIsKeptAndTheSessionEnds )
+{
+    HubLinkTestFixture fixture( 1 );
+    HubBagTestWorld    world;
+    SW_REQUIRE_TRUE( fixture.startServer( fixture._server ) );
+    fixture.run( fixture._server, 0.5f );
+    const uint32        avatarID     = fixture._clients[0].getPlayerController()._avatarID;
+    const int32         connectionID = fixture.getConnectionID( 0 );
+    const vector<uint8> broken{ uint8{ 0xFF }, uint8{ 0xFF }, uint8{ 0xFF } };
+    fixture._server.getWorld().setAvatarBag( avatarID, broken );
+    CharacterEquipmentComponent& pawn = world.makeEquipment( "Pawn" );
+    SW_EXPECT_LOG( "ComponentStateCodec.SavedStateUnreadable" );
+    SW_EXPECT_LOG( "Hub.BagUnreadable" );
+    pawn.holdRemoteTarget( fixture._server.registerEquipment( avatarID, connectionID, pawn ) );
+    fixture._server.update( 1.0f / 60.0f );
+    SW_EXPECT_EQUAL( 0, fixture._server.getOnlineCount() );
+    SW_EXPECT_TRUE( fixture._cluster.getServer().getConnectionState( connectionID ) != NetConnectionState::Connected );
+
+    // 저장소에는 읽지 못한 바이트가 그대로 있다.
+    vector<HubProfileLoad> loads;
+    HubProfileStore        reader;
+    (void)fixture._store.pollCompletions();
+    reader.linkStoreSource( makeStoreSource( fixture._store ) );
+    reader.requestLoad( 1000 );
+    (void)fixture._store.pollCompletions();
+    reader.poll( loads );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, loads.size() );
+    SW_EXPECT_TRUE( loads[0]._profile._bag == broken );
+}
+
+/** @brief [HubNetSessionTest] 주인에게 보내는 상태에는 강화 난수가 없다. 시드가 다른 두 가방의 저장 바이트는 다르고 보내는 바이트는 같다 */
+SW_TEST_CASE( HubNetSessionTest, OwnerStateHidesTheEnhanceRandom )
+{
+    HubBagTestWorld              world;
+    CharacterEquipmentComponent& first  = world.makeEquipment( "First", 1 );
+    CharacterEquipmentComponent& second = world.makeEquipment( "Second", 2 );
+    vector<uint8>                firstBytes;
+    vector<uint8>                secondBytes;
+    SW_REQUIRE_TRUE( StateIO::writeBytes( first, firstBytes ) && StateIO::writeBytes( second, secondBytes ) );
+    SW_EXPECT_TRUE( firstBytes != secondBytes );
+    vector<uint8> firstSent;
+    vector<uint8> secondSent;
+    SW_REQUIRE_TRUE( first.writeOwnerState( firstSent ) && second.writeOwnerState( secondSent ) );
+    SW_EXPECT_TRUE( firstSent == secondSent );
+    vector<uint8> afterBytes;
+    SW_REQUIRE_TRUE( StateIO::writeBytes( first, afterBytes ) );
+    SW_EXPECT_TRUE( firstBytes == afterBytes ); // 보낸 뒤에도 서버의 난수는 그대로다
 }
 
 /** @brief [HubNetSessionTest] 접속이 끝나면 진행을 저장하고, 같은 계정이 다시 들면(서버를 다시 세워도) 그 진행을 읽는다. */

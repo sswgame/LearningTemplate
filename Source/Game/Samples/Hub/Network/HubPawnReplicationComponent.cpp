@@ -82,6 +82,7 @@ namespace sw
         , _predictedPawn{}
         , _serverPawns{}
         , _remotePawnTable{}
+        , _pickups{}
         , _sessions{}
         , _claimScratchList{}
         , _netObjectScratchList{}
@@ -108,6 +109,7 @@ namespace sw
         _session.stop();
         _serverPawns.clear();
         _remotePawnTable.clear( []( const RemotePawn& ) {} );
+        _pickups.clear();
         _localAvatarID = 0;
         _bStartTried   = SW_FALSE;
         Component::onEndPlay();
@@ -206,6 +208,7 @@ namespace sw
         _serverPawns.clear();
         _remotePawnTable.clear( [&manager]( const RemotePawn& remote )
         { manager.destroyGameObject( remote._object ); } );
+        _pickups.stop( manager );
         GameObject* pLocal = manager.resolveGameObject( _localPawn );
         _localBodySuspension.reset();
         if ( pLocal != nullptr && _localAvatarID != 0 )
@@ -245,6 +248,7 @@ namespace sw
                 stepServerPawn( manager, hub, pawn );
             }
             publishPoses( manager );
+            _pickups.publish( manager, _session );
             GimmickSnapshotCodec::encodeScene( _session.getServer(), manager, kGimmickNetObjectIDBase, kGimmickTypeID ); // 문 · 엘리베이터는 서버가 정한다(언리얼 액터 복제 자리)
             _session.getServer().endTick();
             _session.getInterest().updateRelevancy();
@@ -470,6 +474,7 @@ namespace sw
         _predictedPawn.updateSmoothing( seconds );
         applyDisplay( manager, *pPawnObject );
         updateRemotePawnList( manager );
+        _pickups.applyVisible( manager, _session.getClient(), _netObjectScratchList ); // 앞 줄이 모은 보이는 것 목록을 같이 쓴다
         // 이번 프레임에 그린 시각이다 — 다음 프레임의 입력은 이 화면을 보고 낸 것이다.
         ControlSystem* const pControl = ControlSystem::find( manager );
         if ( pControl != nullptr )
@@ -895,6 +900,14 @@ namespace sw
         const size_t mountIndex = static_cast<size_t>( mountNumber ) - 1u;
         GameObject*  pObject    = mountNumber != 0 && mountIndex < _mounts.size() ? manager.resolveGameObject( _mounts[mountIndex] ) : nullptr;
         return pObject != nullptr ? pObject->getComponent<MountMovementComponent>() : nullptr;
+    }
+
+    const string* HubPawnReplicationComponent::findNearestPickupName() const
+    {
+        const GameObjectManager* const pManager = getOwner().getManager();
+        const GameObject* const        pLocal   = pManager != nullptr ? pManager->resolveGameObject( _localPawn ) : nullptr;
+        const SceneComponent* const    pRoot    = pLocal != nullptr ? pLocal->getPrimarySceneComponent() : nullptr;
+        return pRoot != nullptr ? _pickups.findNearestName( *pManager, pRoot->getWorldPosition() ) : nullptr;
     }
 
     bool HubPawnReplicationComponent::isClose( const HubPawnState& left, const HubPawnState& right, float32 tolerance )

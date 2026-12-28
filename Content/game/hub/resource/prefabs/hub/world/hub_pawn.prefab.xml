@@ -74,6 +74,7 @@
 			<CharacterEquipmentComponent _localID="14928403153068946980" _componentName="CharacterEquipmentComponent"
 			                             _bActive="true"
 			                             _bagSlotCount="16"
+			                             _pickupPrefab="guid:77fdfc50f84147fdabbf189c6c4f647c"
 			                             _pickupReach="3" />
 			<!-- 벽 · 기둥에 가린 몸만 반투명 단색으로 비친다(렌더러 실루엣 패스). 남의 폰(동료)도 같은 프리팹이라 함께 보인다. -->
 			<OcclusionSilhouetteComponent _localID="7301845190553412000" _componentName="OcclusionSilhouetteComponent"

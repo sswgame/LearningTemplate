@@ -83,7 +83,7 @@ namespace sw
         bool onBack() override;
         /** @brief `UI.ContextMenu` 는 포커스 칸의 동작 메뉴를 엽니다. */
         bool onUnhandledAction( const hashed_string& action ) override;
-        /** @brief 가방 · 장비가 바뀌었으면 칸을 다시 그리고, 길게 누르기를 셉니다. */
+        /** @brief 가방 · 장비가 바뀌었으면 칸을 다시 그리고, 원격 명령의 답이 왔으면 보이고, 길게 누르기를 셉니다. */
         void onTick( float32 deltaSeconds ) override;
 
         // ---- 칸 단추(`InventorySlotWidget` · `InventoryEquipSlotWidget`)가 부른다 ----
@@ -154,7 +154,7 @@ namespace sw
         void runCounted( bool bSplit );
         /** @brief 칸 @p slot 에서 @p count 개를 나누거나(@p bSplit) 버립니다(`splitItem` · `dropItem`). */
         void applyCounted( int32 slot, bool bSplit, int32 count );
-        /** @brief 가방 명령 함수의 답 @p result 를 상태 줄에 보입니다(@p pCommand 는 로그에 남길 이름). 명령 입구가 거절했으면(재생 중) 지난 결과를 그대로 둡니다. */
+        /** @brief 가방 명령 함수의 답 @p result 를 상태 줄에 보입니다(@p pCommand 는 로그에 남길 이름). 명령 입구가 거절했거나(재생 중) 원격이라 답이 아직이면 지난 결과를 그대로 둡니다. */
         InventoryCommandResult showResult( const utf8* pCommand, const optional<InventoryCommandResult>& result );
         void                   onSlotActivated( int32 bagSlot );
         void                   openActions( int32 bagSlot );
@@ -189,7 +189,8 @@ namespace sw
         int32                                _lockChoice;   ///< 누른 횟수(`actNextLock`)
         uint32                               _shownBagRevision;
         uint32                               _shownEquipmentRevision;
-        DevCounter                           _commandCount; ///< 낸 명령 수(성공 · 실패 모두 — 감시 값)
+        uint32                               _shownReportCount; ///< 상태 줄에 보인 마지막 결과(`InventoryCommandReport::_count`)
+        DevCounter                           _commandCount;     ///< 낸 명령 수(성공 · 실패 모두 — 감시 값)
         InventoryCommandResult               _lastResult;
         uint8                                _bLongPressFired; ///< 길게 누르기가 메뉴를 열었다 — 이어 오는 클릭을 버린다
         uint8                                _bBuilt;

@@ -35,6 +35,20 @@ namespace sw
         Destroyed  ENUMERATOR( DisplayName = "The item was destroyed." ),                     ///< 실패해 장비가 사라졌다
     };
 
+    /** @brief 가방 명령 하나의 결과 기록입니다. 원격으로 부른 쪽은 결과를 나중에 받으므로 화면은 반환값 대신 이 기록의 `_count` 가 바뀐 것을 본다. */
+    REFLECT()
+    struct InventoryCommandReport
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        uint32 _count{ 0 }; ///< 지금까지 답한 명령 수. 0 이면 아직 결과가 없다
+        PROPERTY()
+        InventoryCommandResult _result{ InventoryCommandResult::Ok };
+        PROPERTY()
+        EnhanceResult _enhance{ EnhanceResult::None }; ///< 이 명령이 강화를 굴렸으면 그 결과, 아니면 `None`
+    };
+
     /**
      * @struct ItemWorkshop
      * @brief 장비 개체 상태(끼운 것 · 강화 단계)를 바꾸는 연산입니다. 실패하면 아무것도 바뀌지 않습니다.

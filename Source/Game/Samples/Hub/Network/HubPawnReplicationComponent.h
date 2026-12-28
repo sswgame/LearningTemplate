@@ -40,6 +40,7 @@
 #include "Game/Framework/Runtime/Gameplay/Vehicle/MountMovementComponent.h"
 #include "Game/Samples/Hub/Network/HubNetIDs.h"
 #include "Game/Samples/Hub/Network/HubPawnNetSession.h"
+#include "Game/Samples/Hub/Network/HubPickupReplication.h"
 #include "Game/Samples/Hub/Network/IHubServer.h"
 
 #include "Foundation/Base/GameObjectHandle.h"
@@ -122,15 +123,15 @@ namespace sw
         SW_REGISTERED_COMPONENT( HubPawnReplicationComponent );
 
         // 번호는 `HubNetTypes`, 범위는 `HubNetIDs` 표에서 받는다(겹침은 표가 컴파일에서 막는다).
-        static constexpr NetObjectTypeID  kOwnerStateSchemaID = HubNetTypes::get<HubNetObjectType::HubPawnOwnerSchema>(); ///< 소유자 상태(`HubPawnState`)의 복제 스키마 번호
-        static constexpr NetObjectTypeID  kPawnTypeID         = HubNetTypes::get<HubNetObjectType::HubPawn>();            ///< 폰 복제 객체(`HubPawnPose`, id 는 아바타 번호)
-        static constexpr NetObjectTypeID  kMountTypeID        = HubNetTypes::get<HubNetObjectType::HubMount>();           ///< 말 복제 객체(`HubPawnPose`)
-        static constexpr NetObjectTypeID  kGimmickTypeID      = HubNetTypes::get<HubNetObjectType::HubGimmick>();         ///< 기믹 상태 조각 복제 객체(`GimmickSnapshotCodec`)
-        static constexpr NetObjectTypeSet kSnapshotTypes{ kPawnTypeID, kMountTypeID, kGimmickTypeID };                    ///< 클라이언트(`ReplicationClient`)가 스냅샷에서 받는 번호
-        static constexpr uint32           kMaxMount               = HubNetIDs::kHubMountIDs.getCount();                   ///< 씬에 둘 수 있는 말 수(`_mountNumber` 의 Max)
-        static constexpr uint32           kMaxFloor               = 16;                                                   ///< 씬에 둘 수 있는 움직이는 바닥 수(`_floorNumber` 의 Max)
-        static constexpr uint32           kMountNetObjectIDBase   = HubNetIDs::kHubMountIDs._first;                       ///< 말 n 의 복제 객체 id 는 이 수 + n - 1 이다
-        static constexpr uint32           kGimmickNetObjectIDBase = HubNetIDs::kHubGimmickIDs._first;                     ///< 기믹 조각 복제 객체 id 범위의 시작
+        static constexpr NetObjectTypeID  kOwnerStateSchemaID = HubNetTypes::get<HubNetObjectType::HubPawnOwnerSchema>();             ///< 소유자 상태(`HubPawnState`)의 복제 스키마 번호
+        static constexpr NetObjectTypeID  kPawnTypeID         = HubNetTypes::get<HubNetObjectType::HubPawn>();                        ///< 폰 복제 객체(`HubPawnPose`, id 는 아바타 번호)
+        static constexpr NetObjectTypeID  kMountTypeID        = HubNetTypes::get<HubNetObjectType::HubMount>();                       ///< 말 복제 객체(`HubPawnPose`)
+        static constexpr NetObjectTypeID  kGimmickTypeID      = HubNetTypes::get<HubNetObjectType::HubGimmick>();                     ///< 기믹 상태 조각 복제 객체(`GimmickSnapshotCodec`)
+        static constexpr NetObjectTypeSet kSnapshotTypes{ kPawnTypeID, kMountTypeID, kGimmickTypeID, HubPickupReplication::kTypeID }; ///< 클라이언트(`ReplicationClient`)가 스냅샷에서 받는 번호
+        static constexpr uint32           kMaxMount               = HubNetIDs::kHubMountIDs.getCount();                               ///< 씬에 둘 수 있는 말 수(`_mountNumber` 의 Max)
+        static constexpr uint32           kMaxFloor               = 16;                                                               ///< 씬에 둘 수 있는 움직이는 바닥 수(`_floorNumber` 의 Max)
+        static constexpr uint32           kMountNetObjectIDBase   = HubNetIDs::kHubMountIDs._first;                                   ///< 말 n 의 복제 객체 id 는 이 수 + n - 1 이다
+        static constexpr uint32           kGimmickNetObjectIDBase = HubNetIDs::kHubGimmickIDs._first;                                 ///< 기믹 조각 복제 객체 id 범위의 시작
 
         explicit HubPawnReplicationComponent( GameObject& owner );
         ~HubPawnReplicationComponent() override;
@@ -167,6 +168,9 @@ namespace sw
         optional<float32> findRemoteFloorX() const { return findRemoteFloor().findX(); }
         FUNCTION( Watch = "Hub.RemotePawnFloorZ", Tooltip = "Another player's shown Z on the moving floor (floor space; no value off the floor)" )
         optional<float32> findRemoteFloorZ() const { return findRemoteFloor().findZ(); }
+
+        /** @brief 클라이언트 — 자기 폰에서 가장 가까운 바닥 아이템의 서버 이름입니다(`CharacterEquipmentComponent::pickUpItem` 의 인자). 보이는 것이 없으면 nullptr 입니다. */
+        const string* findNearestPickupName() const;
 
     private:
         /** @brief 서버 — 접속 하나의 폰입니다(몸 · 원격 조종자 · 연결 · 바닥 틱은 `ServerPawnSlot`). */
@@ -268,6 +272,8 @@ namespace sw
         vector<ServerPawn> _serverPawns;
         PROPERTY( Transient )
         RemotePawnTable<RemotePawn> _remotePawnTable; ///< 클라이언트 — 보이는 남의 폰
+        PROPERTY( Transient )
+        HubPickupReplication _pickups; ///< 바닥에 놓인 것의 복제(서버 · 클라이언트)
         PROPERTY( Transient )
         vector<HubAvatarSession> _sessions; ///< 서버 — 이번 프레임의 들인 아바타(다시 쓴다)
         PROPERTY( Transient )

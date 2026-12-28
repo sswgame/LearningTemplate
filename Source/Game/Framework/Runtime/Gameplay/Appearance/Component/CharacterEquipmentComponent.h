@@ -6,6 +6,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
+#include "Core/Delegate/Delegate.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Delegate/WeakRef.h"
 #include "Core/Math/DeterministicRandom32.h"
@@ -36,6 +37,7 @@ namespace sw
     struct InventoryRules;
     struct ActiveEffect;
     struct ExpandedAppearance;
+    struct ReflectedValue;
     class PrefabAsset;
 
     /**
@@ -158,7 +160,7 @@ namespace sw
         optional<InventoryCommandResult> unsocketItem( string_view equipSlot, int32 targetSlot, int32 socket );
         FUNCTION()
         bool validateUnsocketItem( string_view equipSlot, int32 targetSlot, int32 socket ) const;
-        /** @brief 대상을 한 단계 강화합니다. 굴림은 서버 난수이고 돈은 지갑에서 냅니다 — 모자라면 `Refused` 이고 아무것도 바뀌지 않습니다. 굴림의 결과는 `getLastEnhance` 입니다. */
+        /** @brief 대상을 한 단계 강화합니다. 굴림은 서버 난수이고 돈은 지갑에서 냅니다 — 모자라면 `Refused` 이고 아무것도 바뀌지 않습니다. 굴림의 결과는 `getLastReport` 입니다. */
         [[nodiscard]] FUNCTION( Command, Server, Reliable, Validate )
         optional<InventoryCommandResult> enhanceItem( string_view equipSlot, int32 targetSlot );
         FUNCTION()
@@ -237,8 +239,6 @@ namespace sw
         /** @brief 마지막 강화의 결과 이름입니다(`EnhanceResult` —한 적이 없으면 `None`). */
         FUNCTION( Watch = "Equipment.LastEnhance", Tooltip = "Outcome of the last enhancement: None, Success, Kept, Downgraded or Destroyed" )
         string describeLastEnhance() const;
-        /** @brief 마지막 강화의 결과입니다(화면이 결과 글을 고른다). */
-        EnhanceResult getLastEnhance() const { return _lastEnhance; }
         /** @brief 지금 이 장비가 어빌리티 시스템에 걸어 둔 착용 효과 수입니다(능력치 효과는 빼고 센다). */
         FUNCTION( Watch = "Equipment.EffectCount", Tooltip = "Worn effects this equipment keeps applied on the ability system (stat modifiers not counted)" )
         int32 countAppliedEffects() const;
@@ -279,6 +279,23 @@ namespace sw
         WeakRefSource& getWeakRefSource() { return _weakRefSource; }
         /** @brief 이 컴포넌트를 원격 대상으로 올린 등록(`RemoteCallServer::registerTarget`)을 맡습니다. 플레이가 끝나면 내려, 서버가 사라진 컴포넌트를 부르지 않습니다. 빈 구독이면 지금 내립니다. */
         void holdRemoteTarget( Subscription registration ) { _remoteTarget = std::move( registration ); }
+        /**
+         * @brief 가방 명령을 서버로 보내는 길을 겁니다. 걸려 있는 동안 명령 함수는 여기 가방을 바꾸지 않고 제 이름과 인자를 보낸 뒤 빈 결과를 돌려줍니다. 묶이지 않은 델리게이트면 풉니다.
+         * @details 결과와 바뀐 가방은 서버가 보내 준다(`recordCommandResult` · `getDeferredStateRestore`). 화면 · 패드는 로컬과 원격을 가르지 않고 같은 명령 함수를 부른다.
+         *          @p sender 는 보냈으면 true 다. 보내지 못한 명령은 `Refused` 로 적는다.
+         */
+        void setRemoteSender( const Delegate<bool( string_view, const vector<ReflectedValue>& )>& sender ) { _remoteSender = sender; }
+        /** @brief 이 가방이 서버의 가방을 비추고 명령을 서버로 보내면 true 입니다. */
+        bool isRemote() const { return _remoteSender.isBound(); }
+        /** @brief 마지막으로 답한 명령의 결과입니다. */
+        const InventoryCommandReport& getLastReport() const { return _lastReport; }
+        /** @brief 명령 하나의 결과를 적습니다. 로컬 명령은 스스로 적고, 원격이면 서버의 답을 받은 쪽이 부릅니다. */
+        void recordCommandResult( InventoryCommandResult result, EnhanceResult enhance );
+        /**
+         * @brief 주인 클라이언트에 보낼 상태를 @p outBytes 에 씁니다. 저장 바이트와 같은 꼴이고 강화 난수만 기본값이다 — 난수를 보내면 클라이언트가 다음 굴림을 미리 안다.
+         * @return 쓰지 못하면(길이 한도) false 이고 @p outBytes 는 빕니다.
+         */
+        [[nodiscard]] bool writeOwnerState( vector<uint8>& outBytes );
 
         /** @brief `ComponentStateCodec` 계약 — 장비 칸(칸 이름 + 인스턴스)과 가방입니다. 읽기는 아이템 카탈로그가 선 뒤(`onBeginPlay`)에만 된다. */
         SW_DECLARE_STATE_IO_IN_PLACE();
@@ -352,16 +369,19 @@ namespace sw
         PROPERTY( Transient )
         uint8 _bSyncingEffects; ///< 효과를 맞추는 동안 우리가 거두는 것은 `handleEffectRemoved` 가 무시한다
         PROPERTY( Transient )
-        uint8        _bApplyingCommand; ///< 입구를 지난 명령의 함수를 부르는 중이다(`runRecordedCommand`) — 명령 함수가 넣기와 적용을 가른다
-        Subscription _effectRemovedSubscription;
-        Subscription _ratingSubscription;
-        Subscription _remoteTarget; ///< 서버의 원격 대상 등록(`holdRemoteTarget`)
+        uint8                                                        _bApplyingCommand; ///< 입구를 지난 명령의 함수를 부르는 중이다(`runRecordedCommand`) — 명령 함수가 넣기와 적용을 가른다
+        Subscription                                                 _effectRemovedSubscription;
+        Subscription                                                 _ratingSubscription;
+        Subscription                                                 _remoteTarget; ///< 서버의 원격 대상 등록(`holdRemoteTarget`)
+        Delegate<bool( string_view, const vector<ReflectedValue>& )> _remoteSender; ///< 명령을 서버로 보내는 길(`setRemoteSender`). 비면 여기서 적용한다
         PROPERTY( CustomState )
         DeterministicRandom32 _enhanceRandom{}; ///< 강화 · 부옵션 재설정 굴림. 상태째 저장해 불러오기로 다시 굴리지 못한다
         PROPERTY( Category = "Equipment", DisplayName = "Enhance Seed", Min = 1, Tooltip = "Seed of the enhancement rolls (a server world draws its own)" )
         uint32 _enhanceSeed{ 1 };
         PROPERTY( Transient )
         EnhanceResult _lastEnhance{ EnhanceResult::None };
+        PROPERTY( Transient )
+        InventoryCommandReport _lastReport{};
         PROPERTY( Interface = IItemCollector )
         ItemReceiverPort<CharacterEquipmentComponent> _itemReceiverPort{ *this };
         PROPERTY( Interface = ICommandable )

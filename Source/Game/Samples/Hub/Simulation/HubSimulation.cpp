@@ -363,6 +363,13 @@ namespace sw
         return true;
     }
 
+    void HubSimulation::setAvatarBag( uint32 avatarID, vector<uint8> bagBytes )
+    {
+        HubAvatar* const pAvatar = findAvatarMutable( avatarID );
+        if ( pAvatar != nullptr )
+            pAvatar->_profile._bag = std::move( bagBytes );
+    }
+
     HubAvatar* HubSimulation::findAvatarMutable( uint32 avatarID )
     {
         const auto iter = _avatarMap.find( avatarID );

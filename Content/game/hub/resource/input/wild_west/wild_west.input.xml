@@ -43,4 +43,11 @@
 	<action name="West.Provoke" layer="Gameplay" trigger="Pressed">
 		<bind source="Keyboard" code="B"/>
 	</action>
+	<!-- 가방: 접속한 허브에서 서버의 가방을 연다 · 곁의 바닥 아이템을 줍는다(HubBagComponent). -->
+	<action name="Hub.Bag" layer="Gameplay" trigger="Pressed">
+		<bind source="Keyboard" code="I"/>
+	</action>
+	<action name="Hub.PickUp" layer="Gameplay" trigger="Pressed">
+		<bind source="Keyboard" code="L"/>
+	</action>
 </InputMap>

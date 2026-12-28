@@ -26,6 +26,7 @@ SW_TEST_CASE( HubProfileRecordTest, RecordRoundTripsAndRefusesCorruption )
     saved._herbCount   = 3;
     saved._defeatCount = 21;
     saved._position    = float3{ -12.5f, 0.0f, 40.25f };
+    saved._bag         = { uint8{ 0 }, uint8{ 255 }, uint8{ 7 } };
     MemoryServiceDatabase database;
     ServiceTransaction    transaction;
     transaction.put( HubProfileStore::getTable(), "a1", saved );
@@ -38,6 +39,7 @@ SW_TEST_CASE( HubProfileRecordTest, RecordRoundTripsAndRefusesCorruption )
     SW_EXPECT_EQUAL( 3, loaded._herbCount );
     SW_EXPECT_EQUAL( 21, loaded._defeatCount );
     SW_EXPECT_TRUE( loaded._position == saved._position );
+    SW_EXPECT_TRUE( loaded._bag == saved._bag );
 
     SW_EXPECT_LOG( "ServiceRecordUtil.DurableRecordVersionBytes" );
     ServiceTransaction broken;
@@ -54,6 +56,18 @@ SW_TEST_CASE( HubProfileRecordTest, RecordRoundTripsAndRefusesCorruption )
     vector<uint8> refused;
     SW_EXPECT_FALSE( HubProfileStore::encodeRecord( levelZero, refused ) );
     SW_EXPECT_TRUE( refused.empty() );
+}
+
+/** @brief [HubProfileRecordTest] 가방 바이트는 상한까지 쓰고, 넘으면 레코드를 쓰지 않는다 */
+SW_TEST_CASE( HubProfileRecordTest, BagBytesAreLimited )
+{
+    HubProfile    profile;
+    vector<uint8> bytes;
+    profile._bag.assign( static_cast<size_t>( HubProfile::kMaxBagBytes ), uint8{ 1 } );
+    SW_EXPECT_TRUE( HubProfileStore::encodeRecord( profile, bytes ) );
+    SW_EXPECT_LOG( "ServiceRecordUtil.RecordVersionNotWritten" );
+    profile._bag.push_back( uint8{ 1 } );
+    SW_EXPECT_FALSE( HubProfileStore::encodeRecord( profile, bytes ) );
 }
 
 SW_TEST_FILE_END()

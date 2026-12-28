@@ -1,0 +1,9 @@
+<!-- 허브 서버가 버린 아이템을 세우는 프리팹 — 클라이언트의 모습도 이것이다(HubPickupReplication). 줍기는 서버의 pickUpItem 이 하므로 상호작용은 두지 않는다. -->
+<Prefab formatVersion="0" name="Pickup">
+	<GameObject _schemaVersion="0" _name="Pickup" _bActive="true">
+		<_components>
+			<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.3,0.3,0.3" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" _meshID="Cube" _materialPath="" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+			<PickupComponent _localID="6323976741138821867" _componentName="PickupComponent" _bActive="true" _itemID="None" _count="1" />
+		</_components>
+	</GameObject>
+</Prefab>

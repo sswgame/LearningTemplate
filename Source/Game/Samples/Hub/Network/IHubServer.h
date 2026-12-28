@@ -16,6 +16,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Delegate/Subscription.h"
+#include "Core/Delegate/WeakRef.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Time/TimeSeconds.h"
 
@@ -23,6 +24,7 @@
 
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/RemoteCallClient.h"
 #include "Game/Framework/Kits/Feature/Network/NetMMO/MMOReplicator.h"
+#include "Game/Samples/Hub/Network/HubBagMessage.h"
 #include "Game/Samples/Hub/Network/HubNetIDs.h"
 #include "Game/Samples/Hub/Simulation/HubSimulation.h"
 
@@ -158,7 +160,8 @@ namespace sw
         /** @brief 서버가 움직인 폰의 자리를 아바타에 옮깁니다(`HubSimulation::moveAvatar`). 규칙이 받지 않으면 부르는 쪽이 폰을 되돌린다. */
         virtual HubActionResult moveAvatar( uint32 avatarID, const AbsolutePosition& position, StepSeconds stepSeconds, bool bRiding ) = 0;
         /**
-         * @brief 서버 폰의 장비를 원격 대상으로 올립니다. 대상 id 는 아바타 번호 @p avatarID 이고, 연결 @p connectionID 만 그 가방 명령을 부를 수 있습니다.
+         * @brief 서버 폰의 장비를 원격 대상으로 올리고 저장된 가방을 넣습니다. 대상 id 는 아바타 번호 @p avatarID 이고, 연결 @p connectionID 만 그 가방 명령을 부를 수 있습니다.
+         * @details 그 뒤 가방이 바뀌면 링크가 진행에 적고 주인에게 보낸다. 저장된 가방을 읽지 못하면 덮어쓰지 않고 그 접속을 끊는다.
          * @return 등록을 소유하는 구독입니다. 올리지 못하면 오류를 남기고 비어 있습니다
          */
         [[nodiscard]] virtual Subscription registerEquipment( uint32 avatarID, int32 connectionID, CharacterEquipmentComponent& equipment ) = 0;
@@ -194,19 +197,42 @@ namespace sw
         uint32 callServerFunction( string_view functionName, const vector<ReflectedValue>& arguments );
         /** @brief 서버에 선 자기 폰의 장비(`CharacterEquipmentComponent`)에서 가방 명령을 부릅니다. 아바타를 아직 받지 못했거나 보내지 못하면 0 입니다. */
         uint32 callEquipmentFunction( string_view functionName, const vector<ReflectedValue>& arguments );
+        /** @brief 이 클라이언트에서 서버의 자기 가방을 비출 장비 @p bag 을 겁니다. 링크가 서 있는 동안 그 가방 명령은 서버로 가고, 서버가 보낸 상태 · 결과가 그 가방에 적힙니다. */
+        void bindBag( CharacterEquipmentComponent& bag );
 
         bool                       isActive() const { return _bActive != SW_FALSE; }
         const HubPlayerController& getPlayerController() const { return _agent; }
         const MMOClientView&       getView() const { return _view; }
 
     private:
-        HubPlayerController            _agent;
-        RemoteCallClient               _remoteCalls;
-        MMOClientView                  _view;
-        vector<RemoteCallRejectedBody> _rejectScratchList;
-        vector<MMOClientEvent>         _eventScratchList;
-        vector<Subscription>           _subscriptions;
-        Subscription                   _targetSubscription; ///< 원격 호출 대상 `_agent` 의 등록
-        uint8                          _bActive;
+        /** @brief 서버가 보낸 가방 소식을 건 장비에 적는 처리기입니다. */
+        class BagUpdates final : public NetTableHandler<BagUpdates, HubBagMessage::Table, HubBagMessage::Update>
+        {
+        public:
+            explicit BagUpdates( HubClientLink& owner )
+                : _owner{ owner }
+            {
+            }
+            NetHandleResult receive( HubBagMessage::Update, const NetMessageContext& context, const HubBagBody& body );
+
+        private:
+            HubClientLink& _owner;
+        };
+
+        /** @brief 건 장비의 명령을 서버로 보냅니다(`CharacterEquipmentComponent::setRemoteSender`). */
+        bool sendBagCommand( string_view functionName, const vector<ReflectedValue>& arguments );
+
+    private:
+        HubPlayerController                  _agent;
+        RemoteCallClient                     _remoteCalls;
+        MMOClientView                        _view;
+        BagUpdates                           _bagUpdates;
+        WeakRef<CharacterEquipmentComponent> _bag; ///< 서버의 가방을 비추는 장비(`bindBag`)
+        vector<RemoteCallRejectedBody>       _rejectScratchList;
+        vector<MMOClientEvent>               _eventScratchList;
+        vector<Subscription>                 _subscriptions;
+        Subscription                         _targetSubscription;  ///< 원격 호출 대상 `_agent` 의 등록
+        uint32                               _lastBagCallSequence; ///< 마지막 가방 명령의 호출 순번. 호출 층의 거절이 이 명령의 것인지 가른다
+        uint8                                _bActive;
     };
 } // namespace sw

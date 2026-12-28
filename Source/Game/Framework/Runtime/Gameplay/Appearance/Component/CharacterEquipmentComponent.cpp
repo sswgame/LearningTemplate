@@ -3,6 +3,7 @@
 #include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterEquipmentComponent.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/ScopedRollback.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
@@ -45,6 +46,7 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/PickupComponent.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
+#include "Foundation/Reflection/ReflectedValue.h"
 
 namespace sw
 {
@@ -147,6 +149,7 @@ namespace sw
         , _bStarted{ SW_FALSE }
         , _bSyncingEffects{ SW_FALSE }
         , _bApplyingCommand{ SW_FALSE }
+        , _remoteSender{}
     {
         setCanEverTick( false ); // 장비 효과를 뒤로 미룬 동안만 켠다
     }
@@ -290,6 +293,7 @@ namespace sw
         _effectRemovedSubscription.reset();
         _ratingSubscription.reset();
         _remoteTarget.reset();
+        _remoteSender = nullptr;
         setCanEverTick( false );
         handleEquipmentChanged(); // 시작하지 않은 상태는 장비를 nullptr 로 빌려 주고 걸어 둔 효과를 거둔다
         Component::onEndPlay();
@@ -540,6 +544,13 @@ namespace sw
     template <typename... TArgs>
     optional<InventoryCommandResult> CharacterEquipmentComponent::submitCommand( string_view function, const TArgs&... args )
     {
+        if ( isRemote() )
+        {
+            const vector<ReflectedValue> arguments{ ReflectedValue::make( args )... };
+            if ( _remoteSender( function, arguments ) == false )
+                recordCommandResult( InventoryCommandResult::Refused, EnhanceResult::None );
+            return nullopt;
+        }
         BitWriter bytes;
         if ( GameCommandCall::write( bytes, function, args... ) == false )
             return nullopt;
@@ -556,20 +567,44 @@ namespace sw
     optional<InventoryCommandResult> CharacterEquipmentComponent::runRecordedCommand( BitReader& reader )
     {
         if ( _bStarted == SW_FALSE )
+        {
+            recordCommandResult( InventoryCommandResult::InvalidSlot, EnhanceResult::None );
             return InventoryCommandResult::InvalidSlot;
+        }
         const TypeInfo* const pType = getCachedTypeInfo();
         if ( pType == nullptr )
             return nullopt;
-        const uint32 equipmentRevision = _equipment->getRevision();
-        _bApplyingCommand              = SW_TRUE;
+        const uint32        equipmentRevision = _equipment->getRevision();
+        const EnhanceResult previousEnhance   = _lastEnhance;
+        _lastEnhance                          = EnhanceResult::None; // 이 명령이 굴렸는지 가른다
+        _bApplyingCommand                     = SW_TRUE;
         // 컴포넌트는 기반이 하나라 기반 주소가 객체 주소다(반사 호출기는 `void*` 를 그 형식으로 읽는다).
         const optional<InventoryCommandResult> result = GameCommandCall::invoke<InventoryCommandResult>( reader, *pType, this );
         _bApplyingCommand                             = SW_FALSE;
+        const EnhanceResult rolled                    = _lastEnhance;
+        _lastEnhance                                  = previousEnhance;
+        if ( result.has_value() )
+            recordCommandResult( *result, rolled );
         if ( _equipment->getRevision() != equipmentRevision )
             handleEquipmentChanged();
         // 명령이 비운 칸으로 넘친 아이템(벗겨진 장비 · 줄어든 가방의 세이브)을 돌려받는다. 명령마다 한 번이라 플레이어가 칸을 비우면 꺼낼 수 있다.
         (void)_bag->moveOverflowToSlots();
         return result;
+    }
+
+    void CharacterEquipmentComponent::recordCommandResult( InventoryCommandResult result, EnhanceResult enhance )
+    {
+        ++_lastReport._count;
+        _lastReport._result  = result;
+        _lastReport._enhance = enhance;
+        if ( enhance != EnhanceResult::None )
+            _lastEnhance = enhance;
+    }
+
+    bool CharacterEquipmentComponent::writeOwnerState( vector<uint8>& outBytes )
+    {
+        const ScopedRollback<DeterministicRandom32> hiddenRandom( _enhanceRandom, DeterministicRandom32{} );
+        return StateIO::writeBytes( *this, outBytes );
     }
 
     void CharacterEquipmentComponent::receiveCommand( BitReader& reader, const AcceptedGameCommand& /*accepted*/ )
