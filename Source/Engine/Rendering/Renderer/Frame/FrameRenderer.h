@@ -367,7 +367,7 @@ namespace sw
         const DevCounter& getPublishedViewTransientRebuildCount() const { return _publishedViewTransientRebuildCount; }
         /** @brief 마지막 프레임에 주 시점의 가림 타일을 지었으면 1 입니다(감시 값 `Render.OcclusionTilesBuilt`). */
         uint32 getPublishedOcclusionTilesBuilt() const { return _publishedOcclusionTilesBuilt.load(); }
-        /** @brief 마지막 프레임에 2 단계 가림을 쓸 수 있었으면 1 입니다(가림 판정 켬 · 설정 · 백엔드 능력 — 감시 값 `Render.OcclusionTwoPhase`). */
+        /** @brief 마지막 프레임에 2 단계 가림을 쓸 수 있었으면 1 입니다(가림 판정 켬 · 설정 · 파이프라인의 뒤 단계 패스 · 백엔드 능력 — 감시 값 `Render.OcclusionTwoPhase`). */
         uint32 getPublishedOcclusionTwoPhase() const { return _publishedOcclusionTwoPhase.load(); }
         /** @brief 마지막 프레임에 2 단계 가림의 뒤 단계 컬링을 기록했으면 1 입니다(감시 값 `Render.OcclusionLatePhase`). */
         uint32 getPublishedOcclusionLatePhase() const { return _publishedOcclusionLatePhase.load(); }

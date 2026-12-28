@@ -253,7 +253,7 @@ namespace sw
     SW_AUTOMATION_WATCH( renderOcclusionTilesBuilt, "Render.OcclusionTilesBuilt", "1 when the main view built occlusion tiles last frame (stays on below auto scale 1)",
                          &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getPublishedOcclusionTilesBuilt>, Render );
     SW_AUTOMATION_WATCH( renderOcclusionTwoPhase, "Render.OcclusionTwoPhase",
-                         "1 when two-phase HZB occlusion was usable last frame (occlusion on, EngineConfig _render._occlusionCulling, culling and multi-draw-indirect backend)",
+                         "1 when two-phase HZB occlusion was usable last frame (occlusion on, EngineConfig _render._occlusionCulling, pipeline with a LateOcclusion pass, culling and multi-draw-indirect backend)",
                          &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getPublishedOcclusionTwoPhase>, Render );
     SW_AUTOMATION_WATCH( renderOcclusionLatePhase, "Render.OcclusionLatePhase", "1 when the main view recorded the two-phase late occlusion cull last frame (after the depth prepass)",
                          &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getPublishedOcclusionLatePhase>, Render );

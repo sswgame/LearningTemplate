@@ -42,6 +42,9 @@ namespace sw
     struct PassExecutorBody;
     struct FrameRenderState;
     struct RenderFrameSettings;
+    struct RHICapabilities;
+    struct OcclusionCullingSettings;
+    class RenderPipelineAsset;
     struct FrameViewTarget;
     struct RenderView;
     struct RHITextureSlot;
@@ -59,7 +62,7 @@ namespace sw
         /** @brief 실행 원형의 기록 함수입니다(`FramePassExecutorRegistration::Function` 과 같은 형식 — PassExecutorRegistration.h). */
         using PassExecutor = void ( * )( const FramePassExecuteContext& );
 
-        FramePassRecorder( IRHIDevice* const& pDevice, FrameRenderState& state, FramePSOManager& psoManager );
+        FramePassRecorder( IRHIDevice* const& pDevice, const RenderPipelineAsset& pipeline, FrameRenderState& state, FramePSOManager& psoManager );
         FramePassRecorder( const FramePassRecorder& )            = delete;
         FramePassRecorder& operator=( const FramePassRecorder& ) = delete;
 
@@ -95,15 +98,16 @@ namespace sw
          *        뒤 단계가 도는 프레임)을 뷰 자원 표 @p table 의 칸 0 으로 등록합니다(`ViewGraphResource`). 뷰 그래프를 돌리기 전에 뷰마다 부른다.
          * @details 등록 조건이 곧 실행 조건이다 — 뒤 단계 패스(`LateOcclusion`)는 차례 표시가 등록됐는지만 보고 돈다. 이 판정이 이번 프레임 "뒤 단계를 기록했는가"(`hasLatePhaseRun`)이기도 하다.
          * @param bBuildsSceneDepthHZB 이 뷰에서 이번 장면 깊이로 HZB 를 짓는 패스(화면 공간 반사)가 켜져 있는지입니다.
+         * @return 뒤 단계 자원을 등록했으면 true 입니다. false 인 뷰는 뒤 단계 패스를 뷰 계획에서 뺀다(`FrameViewResources::applyRecordPassSelection`).
          */
-        void registerViewGraphResources( RenderGraphImportedResourceTable& table, const FrameViewTarget& view, bool bBuildsSceneDepthHZB );
+        [[nodiscard]] bool registerViewGraphResources( RenderGraphImportedResourceTable& table, const FrameViewTarget& view, bool bBuildsSceneDepthHZB );
         /**
          * @brief 2 단계 가림의 뒤 단계 패스(`LateOcclusion` — 깊이 프리패스 뒤)입니다. 그 깊이로 HZB 를 다시 짓고, 앞 단계에서 가려졌던 차례만 다시 컬링해
          *        이제 보이는 것을 주 시점 간접 인자에 더합니다(gpu_cull.hlsl 머리말). 뒤 패스(G버퍼 · 포워드 불투명)가 더한 것까지 그린다.
          * @details 자원은 모두 이 패스가 선언한 것이다(장면 깊이 · 깊이 사본 · HZB · 가림 타일 · 컬링 인자 · 가시 목록 · LOD 상태 · 차례 표시) — 앞 전이는 그래프 레벨 콜백이 내고,
          *          패스 안 왕복(장면 깊이 셰이더 읽기 ↔ 깊이 쓰기, 깊이 사본 UAV, 그리는 쪽 상태로 돌리기)은 `RenderGraphPassContext::transition` 이다. 실행기 멤버를 쓰지 않는다.
-         *          뒤 단계가 도는 프레임에만 차례 표시를 등록했다(`registerViewGraphResources`) — 등록이 없으면 돌지 않는다(주 시점 밖 · 앞 단계가 적지 않은 프레임).
-         *          깊이 프리패스가 없는 파이프라인은 뒤 단계가 없다 — 앞 단계에서 빠진 것은 한 단계 가림처럼 한 프레임 늦게 나온다.
+         *          뒤 단계가 도는 프레임에만 차례 표시를 등록했다(`registerViewGraphResources`) — 등록하지 않은 뷰(주 시점 밖 · 앞 단계가 적지 않은 프레임)는 계획에서 빠진다.
+         *          이 패스를 선언하지 않은 파이프라인은 2 단계 가림을 쓰지 않는다(`canRunTwoPhaseOcclusion`) — 한 단계 가림이라 드러난 것은 한 프레임 늦게 나온다.
          *          한계: 뒤 단계에서 더한 인스턴스는 깊이 프리패스에 없어 그 프레임의 DBuffer 데칼이 그 자리를 모른다(G버퍼가 깊이를 다시 쓴다) — 드러나는 첫 프레임 한 번이다.
          */
         void recordLateOcclusion( const RenderGraphPassContext& graphContext, FrameViewTarget& view ) const;
@@ -114,8 +118,10 @@ namespace sw
          *          깊이 사본은 패스 안에서 렌더 타깃 → RW 텍스처로, 피라미드는 끝에 셰이더 읽기로 옮긴다(`RenderGraphPassContext::transition`).
          */
         [[nodiscard]] bool recordSceneDepthHZB( const RenderGraphPassContext& graphContext, FrameViewTarget& view ) const;
-        /** @brief 2 단계 가림을 이번 프레임에 쓸 수 있는지입니다: 가림 판정 켬 · 설정 `_bTwoPhase` · 간접 멀티 드로우 능력(WebGPU 는 없다, 웹 깃발). */
+        /** @brief 2 단계 가림을 이번 프레임에 쓸 수 있는지입니다: 가림 판정 켬 · `canRunTwoPhaseOcclusion`. */
         bool isTwoPhaseOcclusionEnabled() const;
+        /** @brief 설정 `_bTwoPhase` · 파이프라인의 뒤 단계 패스(`LateOcclusion`) · 백엔드 능력(간접 멀티 드로우가 있고 타일러가 아니다)으로 2 단계 가림을 쓸 수 있는지입니다. */
+        [[nodiscard]] static bool canRunTwoPhaseOcclusion( const RHICapabilities& caps, const OcclusionCullingSettings& config, const RenderPipelineAsset& pipeline );
         /** @brief 이번 프레임에 2 단계 가림의 뒤 단계 컬링을 기록했는지입니다(감시 값 `Render.OcclusionLatePhase`). */
         bool hasLatePhaseRun() const { return _bLatePhaseRan != 0; }
         /** @brief 이번 프레임에 컬링 컴퓨트가 실제로 돌았는지입니다 — 드로우가 가시 목록을 바인딩할지 정한다(돌지 않았는데 묶으면 갱신되지 않은 목록을 읽는다). */
@@ -285,9 +291,10 @@ namespace sw
         void fillCullParams( uint32 cullViewIndex, const RenderView& renderView, const FrameViewTarget* pView, bool bResetLODState, GPUCullView& outParams ) const;
 
     private:
-        IRHIDevice* const& _pDevice; ///< 렌더러의 `_pDevice` 변수를 참조합니다
-        FrameRenderState&  _state;
-        FramePSOManager&   _psoManager;
+        IRHIDevice* const&         _pDevice;          ///< 렌더러의 `_pDevice` 변수를 참조합니다
+        const RenderPipelineAsset& _pipelineResource; ///< 렌더러의 파이프라인(교체하면 같은 객체의 내용이 바뀐다)
+        FrameRenderState&          _state;
+        FramePSOManager&           _psoManager;
         /// @brief 순번 테이블이 없는 뷰(주 시점, 그림자)의 정렬 디스패치가 t2 에 바인딩하는 원소 하나짜리 자리 표시 버퍼입니다. 셰이더는 플래그(`g_UseViewRank`)가 0 이면 읽지 않습니다.
         RHIStructuredBuffer _transparentRankPlaceholder{};
         /// @brief 인스턴스 칸을 읽는 마커가 없는 프레임의 마커 투영이 바인딩하는 원소 하나짜리 자리 표시 버퍼입니다. 원소 크기가 셰이더의 `InstanceData` 와 같아야 DX11 이 받는다.

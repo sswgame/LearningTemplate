@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   PSO 대신 그리기 — 변형 PSO 가 만들어지는 동안 그 배치를 기본 변형(런타임 스위치를 끈 0 번 조합, GPUShaderPermutation::_basePermutation)으로 그리는지 본다.
-  무대: 툰 쇼케이스(toon_showcase.scene.xml). 툰 구의 외곽선 스위치(Outline, bShaderFeature="0")가 켜져 있어 에셋 상태와 기본 변형이 다르다.
+  무대: 툰 쇼케이스(toon_showcase.scene.xml). 툰 구의 런타임 스위치(Outline · PsoFallback, bShaderFeature="0")가 켜져 있어 에셋 상태와 기본 변형이 다르다. PSO 키를 가르는 것은 PsoFallback 의 define 이다(외곽선 스위치는 표지다).
   시나리오 프로세스는 빈 사용자 폴더로 서서 드라이버 파이프라인 캐시가 비어 있다(첫 기동). 결정적 실행은 PSO 를 그 프레임에 다 만들어 `Building` 이 보이지 않으므로
   `-gv_psoVariantDelayFrames` 로 기본 변형이 아닌 변형의 생성을 120 프레임 늦춘다(기본 변형은 늦추지 않고 급한 줄에 먼저 든다).
   판정: 대신 그린 묶음이 생겼고(누적 > 0) 0 으로 돌아오며, 다 그린 뒤 그림이 골든과 같다. 대신 그린 묶음은 `Assets.Pending` 에도 들어 사진이 그 그림을 찍지 않는다.

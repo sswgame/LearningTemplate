@@ -500,17 +500,6 @@ namespace sw
                 // 빠지기 쉽다. 뷰-투영은 패킷의 주 시점이다(역행렬과 절두체도 함께 갱신된다).
                 updateEngineConstants( phase, _state._frameContext, packet._viewProj, sceneState );
                 _state.getMainView()._cullInput._position = packet._cameraPosition;
-                // 렌즈 플레어 스프라이트는 주 시점(패킷의 뷰-투영 · 화면비)으로 펼쳐 기록 전에 올린다. 추가 뷰는 플레어를 그리지 않는다. 빈 화면(높이 0)은 그릴 것이 없다.
-                if ( packet._viewportHeight > 0 )
-                    _state._lensFlare.prepare( phase, _state._frameLensFlares, packet._viewProj, static_cast<float32>( packet._viewportWidth ) / static_cast<float32>( packet._viewportHeight ) );
-                else
-                    _state._lensFlare.prepare( phase, {}, packet._viewProj, 1.0f );
-                // 이미지 구간의 텍스처 로드는 기록 전에 청한다(기록은 병렬일 수 있고 `requestReady` 는 항목을 더한다).
-                for ( const LensFlareDrawRange& range : _state._lensFlare.getDrawRanges() )
-                {
-                    if ( range._pTexturePath != nullptr )
-                        (void)_state._pathTextures.requestReady( *range._pTexturePath, "lens flare sprite" );
-                }
             }
             {
                 SW_PROFILE_SCOPE( "RT.Packet.extraViews" );
@@ -1007,10 +996,22 @@ namespace sw
         sceneState._bDecals                  = _state._frameDecalDraws.empty() ? SW_FALSE : SW_TRUE;
         sceneState._bVolumetricClouds        = _state._bHasFrameSky == SW_TRUE && _state._frameSkySource._clouds._mode == SkyCloudMode::Volumetric ? SW_TRUE : SW_FALSE;
         sceneState._bSkyAtmosphere           = _state._bHasFrameSky == SW_TRUE && _state._frameSkySource._mode == SkyMode::Atmosphere ? SW_TRUE : SW_FALSE;
-        // 그릴 것이 없는 덧그리기 패스를 빼는 값 — 하늘 · 안개 · 플레어 요청은 패킷이, 배치 · 입자 · 강조 비트는 스냅샷이 이미 실었다(스프라이트는 고르기 뒤에 펼쳐 요청 수로 본다).
+        // 렌즈 플레어 스프라이트는 주 시점(패킷의 뷰-투영 · 화면비)으로 펼쳐 기록 전에 올린다 — 빛이 모두 화면 밖이면 0 이라 고르기가 패스를 뺀다. 추가 뷰는 플레어를 그리지 않는다.
+        // 빈 화면(높이 0)은 그릴 것이 없다.
+        if ( packet._viewportHeight > 0 )
+            _state._lensFlare.prepare( phase, _state._frameLensFlares, packet._viewProj, static_cast<float32>( packet._viewportWidth ) / static_cast<float32>( packet._viewportHeight ) );
+        else
+            _state._lensFlare.prepare( phase, {}, packet._viewProj, 1.0f );
+        // 이미지 구간의 텍스처 로드는 기록 전에 청한다(기록은 병렬일 수 있고 `requestReady` 는 항목을 더한다).
+        for ( const LensFlareDrawRange& range : _state._lensFlare.getDrawRanges() )
+        {
+            if ( range._pTexturePath != nullptr )
+                (void)_state._pathTextures.requestReady( *range._pTexturePath, "lens flare sprite" );
+        }
+        // 그릴 것이 없는 덧그리기 패스를 빼는 값 — 하늘 · 안개는 패킷이, 배치 · 입자 · 강조 비트는 스냅샷이 이미 실었다.
         sceneState._bSky               = _state._bHasFrameSky;
         sceneState._bFog               = _fog.hasFrameFog() ? SW_TRUE : SW_FALSE;
-        sceneState._bLensFlares        = _state._frameLensFlares.empty() ? SW_FALSE : SW_TRUE;
+        sceneState._bLensFlares        = _state._lensFlare.getSpriteCount() > 0 ? SW_TRUE : SW_FALSE;
         sceneState._bTransparentQueue  = _state._gpuScene.hasTransparentQueue() ? SW_TRUE : SW_FALSE;
         sceneState._bOutlineBatches    = _state._gpuScene.hasOutlineBatches() ? SW_TRUE : SW_FALSE;
         sceneState._highlightStyleMask = _state._gpuScene.getHighlightStyleMask();
@@ -1169,8 +1170,8 @@ namespace sw
 
         _passResourcesBackBufferFormat = _pDevice->getBackBufferFormat();
         _bPassResourcesReady           = SW_TRUE;
-        SW_LOG_INFO_ID( "FrameRenderer.PassPSOsCBReady", "Pass PSOs/CB ready (shadow=%# forward=%# transparent=%# deferred=%# bloom=%# outline=%#)",
-                        _psoManager.getEnginePSO( "Shadow" ).getPacked(), _psoManager.getEnginePSO( "ForwardOpaque" ).getPacked(),
+        SW_LOG_INFO_ID( "FrameRenderer.PassPSOsCBReady", "Pass PSOs/CB ready (forward=%# transparent=%# deferred=%# bloom=%# outline=%#)",
+                        _psoManager.getEnginePSO( "ForwardOpaque" ).getPacked(),
                         _psoManager.getEnginePSO( "Transparent" ).getPacked(), _psoManager.getEnginePSO( "Lighting" ).getPacked(),
                         _psoManager.getEnginePSO( "Bloom" ).getPacked(), _psoManager.getEnginePSO( "Outline" ).getPacked() );
     }

@@ -317,7 +317,7 @@
 			</_ruleList>
 		</RenderPassTypeInfo>
 		<!-- 화면 2D(UI, 월드 글자)를 주 시점 출력(백버퍼, 게임 뷰 RT, 스크린샷 캡처)에 기존 내용을 유지한 채(Load) 그립니다. Present(톤맵) 뒤에 두고,
-		     Swapchain 을 쓰는 마지막 패스여야 합니다(검증). 추가 뷰에서는 그리지 않습니다(UI 는 주 시점에만 있습니다).
+		     Swapchain 을 쓰는 마지막 패스여야 합니다(검증). 주 출력에 마지막으로 그리는 뷰의 계획에만 남습니다(UI 가 PiP · 분할 화면에 덮이지 않습니다).
 		     입력 계약은 비어 있다 — 첨부를 읽지 않으므로 선언한 입력은 검증 오류다. -->
 		<RenderPassTypeInfo _name="Canvas" _scope="View" _executor="Canvas" _defaultShader="_shaderCanvas" _blend="Premultiplied" _flags="HasInputContract | OutputPass">
 			<_ruleList>
@@ -547,7 +547,7 @@
 		</RenderPassTypeInfo>
 		<!-- 빛마다의 렌즈 플레어 스프라이트입니다(lens_flare.hlsl). 플레어를 단 빛(`LightComponent::_lensFlarePath`)을 주 시점에 투영해 데이터(`LensFlareAsset`)의 원소를
 		     빛 → 화면 가운데 축 위에 그리고, 빛 자리 둘레의 장면 깊이로 가림을, 화면 가장자리로 감쇠를 곱한다(`LensFlareSpriteBuffer`). 선언한 HDR 컬러 출력에 가산 블렌드로 더한다
-		     (XML `_blendPreset="Additive"`) — 톤맵 · 블룸 앞에 둔다. 블룸에서 고스트를 뽑는 화면 효과와 별개다. 플레어를 단 빛이 없으면 그리지 않는다(출력 그대로). 주 시점만 그리고, 와이어프레임 · 표면 값 보기에서는 패스가 빠진다(`_viewCondition`).
+		     (XML `_blendPreset="Additive"`) — 톤맵 · 블룸 앞에 둔다. 블룸에서 고스트를 뽑는 화면 효과와 별개다. 펼친 스프라이트가 없으면(플레어를 단 빛이 없거나 모두 화면 밖) 패스가 빠진다(출력 그대로). 주 시점만 그리고, 와이어프레임 · 표면 값 보기에서는 패스가 빠진다(`_viewCondition`).
 		     가림은 장면 깊이를 읽는다. -->
 		<RenderPassTypeInfo _name="LensFlare"
 		                    _scope="View"
@@ -766,7 +766,7 @@
 		<!-- 2 단계 가림의 뒤 단계입니다 — 깊이 프리패스가 그린 이번 프레임 깊이로 HZB 를 다시 짓고, 앞 단계(프레임 패스 GPUCull)에서 가려져 빠진 차례만 다시 컬링해
 		     이제 보이는 것을 주 시점 간접 인자에 더합니다(gpu_cull.hlsl 머리말 · `FramePassRecorder::recordLateOcclusion`). 셰이더 칸은 비워 둔다(엔진 PSO — HZB 짓기 · 컬링).
 		     XML 에는 자리만 적는다 — 쓰는 자원(장면 깊이 · 깊이 사본 · HZB · 컬링 인자 · 가시 목록 · LOD 상태 · 차례 표시)은 종류가 선언한다(`ViewGraphResource`).
-		     깊이 프리패스 뒤 · 깊이를 다시 쓰는 베이스 패스(G버퍼 · 포워드 불투명) 앞에 둔다. 주 시점에서 앞 단계가 차례를 적은 프레임에만 돈다(언리얼 `FDeferredShadingSceneRenderer` 의
+		     깊이 프리패스 뒤 · 깊이를 다시 쓰는 베이스 패스(G버퍼 · 포워드 불투명) 앞에 둔다. 주 시점에서 앞 단계가 차례를 적은 프레임의 계획에만 남는다(언리얼 `FDeferredShadingSceneRenderer` 의
 		     프리패스 뒤 HZB · 가림 재판정 자리).
 		     셰이더 없이 엔진 PSO(HZB 짓기 · 컬링)로 도는 전용 실행이다(`FramePassRecorder::recordLateOcclusion`). 입력 · 출력 선언은 종류가 한다(`ViewGraphResource`). -->
 		<RenderPassTypeInfo _name="LateOcclusion" _scope="View" _executor="LateOcclusion" _viewCondition="MainView">

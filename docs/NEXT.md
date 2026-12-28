@@ -85,8 +85,6 @@
 ## 5. 렌더 · 검증 · 도구
 
 - 비동기 컴퓨트 포크 · 조인 비용(147 ~ 335 us/프레임)을 줄인다 — `-gv_asyncCompute=0/1` 을 맞대어 재고, 일이 작은 프레임은 그래픽스 큐에서 돌리는지 본다.
-- 뷰 계획에서 아직 못 빼는 빈 패스 3 곳(스프라이트가 0 인 렌즈 플레어 · 앞 단계가 차례를 적지 않은 프레임의 뒤 단계 가림 · 마지막 뷰가 아닌 뷰의 Canvas)을 뺀다.
-- 2 단계 가림을 쓰는데 뒤 단계 패스가 없는 파이프라인(`forward_pipeline.xml`)에서 `FramePassRecorder::registerViewGraphResources` 가 뒤 단계를 기록했다고 적는 것(`_bLatePhaseRan` · `Render.OcclusionLatePhase`)을 고친다(`occlusion_two_phase` 로 확인).
 - 켜짐 조합이 늘어 `RenderGraph` 의 계획 수(`RT.Graph.planBuilds`)가 얼마나 느는지 본다.
 - 전체 검증을 20 분 안으로 줄인다(어림은 `reports/testspeed2.md` 1 절):
   - 게임 인스턴스가 설 때마다 다시 하는 남은 일을 줄인다: `localizationAndInputMap` 150 ms · `audioAndCharacterData` 123 ms(지난 측정 — gamesettings · 로딩 팁을 뺀 뒤 다시 잰다), 오디오의 엔진 쪽 검사 · 사본 · 클립 요청(`AudioEngine::loadEventLibrary`).
@@ -100,10 +98,7 @@
 - 기능 목록과 대조해 모든 기능에 결과를 단언하는 시나리오(화면 없는 층은 단위 테스트)를 만들고, 없는 기능은 구현한다.
 - 부하 테스트: 누수 한도 실측, 애니메이션 LOD 끄고 다시 재기, 미루는 길 시나리오.
 - 빈 캐시 셰이더 굽기 시간을 줄인다(다음 후보: 리플렉션용 레이아웃 변형을 조명 없이 컴파일 — appearance_lit DX11 픽셀 시간의 18 %. 리플렉션 결과가 같은지 실행으로 본다).
-- 표지만 다른 퍼뮤테이션이 같은 서술의 PSO 객체를 키마다 만드는 것을 하나로 나눠 쓴다.
-- 그림자 패스가 없는 파이프라인에서는 그림자의 엔진 슬롯을 만들지 않는다.
 - 깊이 프리패스 뒤의 불투명 슬롯(`ForwardOpaqueNoDepthWrite`)이 대신 그리는 패스의 `_permutations` 을 물려받게 한다.
-- 옛 표지 이름을 적은 `.material` 을 오류로 거절한다(지금은 표지 없는 머티리얼로 읽힌다).
 - 셰이더 편집 도우미(`shader-assist`): 변형을 켠 상태의 오진 수를 잰다(서버 확장에 변형을 켜는 명령이 없다 — `d83bed918d9` 본문의 남은 것).
 - clang-tidy 진단을 고친다: 지난 결과 `TIDY_RESULT=FAILED 진단 1000`(`c9407c2125e`)의 새 실행을 보고, 남긴 것(`App.cpp` 의 단계 표 함수 포인터 2 곳 · `ServerDebugControl.cpp` 1 곳 · 다시 돌리지 않은 TU 약 2770 · `NOLINT(bugprone-branch-clone)` 7 곳 · `const optional<기본형>&` 128 곳)을 고친다. 끈 검사 셋은 끈 채 둔다.
 - tidy 단계의 남은 것을 고친다(`reports/w-tidystage.md`): 생성 헤더를 사본으로 고정하지 않아 도는 중 빌드가 생성 헤더를 고치면 결과가 `STALE` 이다 · 고정 트리를 실행마다 새로 푼다(136 초) · `WINDOWS_OK` 뒤 linux 가 도는 동안 HEAD 가 옮겨 가도 안 걸린다(`_run_after_push` 가 단계마다 `find_head_drift`) · 묶음 검증이 도는 중 `merge-branch` 를 띄워도 막지 않는다(`build/Verify/lock`).
@@ -189,6 +184,7 @@
 - 병렬 틱의 자기 상태와 RHI 잠금 계약(`w-selfstate`)을 본다: 처음 도는 새 테스트 다섯(`TickModesTest` 의 `ParallelFrameSystemsDeferInAttachOrder` · `NestedParallelForInTickDefersInItemOrder` · `DeferInsideDoublyNestedParallelForAsserts` · `MainEntriesStayInObjectIDOrder`, `SceneTeleportCursorTest.TeleportDuringTickShowsWithThePosition`)와 `RewindComponentTest` · `LootGrantTest` · `SmartObjectTest` · `RHIDescriptorRingMirrorTest` · 병렬 for · RHI 전송 테스트, Vulkan · DX12 의 텍스처 업로드 · 되읽기 시나리오와 종료 때 검증 레이어 오류(커맨드 풀을 놓는 차례가 바뀌었다), Main 틱이 오브젝트 id 순으로 바뀐 뒤의 골든 · 결정성 시나리오.
 - 진행 중이던 다섯 줄의 고침(`w-wave00`)을 본다(`reports/w-wave00.md`): 처음 도는 새 테스트 일곱(`LocalizationToolsTest.HubProjectGathersRuleChoicesAndRoomKinds` · `UIInputRouterTest.ActionLookupPrefersGameMapThenUIMap` · `SceneSubLevelTest.CellChangesCountOnTheHostWithPlacedBounds` · `SceneNavigationBakeTest` 의 `SubLevelGeometryRebakesTheTilesItTouches` · `CookedNavMeshWithOtherLayersRebakesOnlyTheChangedTiles` · `NavTileStreamingTest.SubLevelGeometryRebakesResidentTiles` · `RecastNavMeshTest.FailedTileAddPutsBackTheOldTile`), `spell_altar` · `court_persuade` · `court_trial` 의 입력 순서(방향 이동 횟수 · `AdvanceSimulation` 간격)와 판 결과 대기 79 곳의 `failIs`, 낡은 쿠킹본이 거절 대신 다른 타일만 다시 굽는지(정보 로그 `CookedNavmeshTilesRebaked`), 스트리밍 씬에서 경고 `SceneNavigationSubsystem.SceneGeometryOutsideNavmesh` 가 새로 나는지, 허브 번역 표의 `App --check-text`(지면 `--gather-text` 로 다시 짓는다).
 - 게임의 작은 다섯 줄(`w-gamesmall`)을 본다: `DialogueRunnerTest.RevealedTextFollowsProgressAndLanguage` · `FlagTableTest.PackTableIsDeclaredAtStartup` · `ActionPlatformerHUDViewModelTest.MaskLineCarriesNameAndRank` · `NetObjectTableTest.SharedSceneIDIsReportedAndGivenToNeither` · `HubReplyStateTest` 와 유령 사냥 · 서바이벌 호러 · 메트로배니아 규칙 테스트, 시나리오 `mask_relay_slice` · `court_persuade` · `court_trial`, 서버를 띄운 채널 창구의 거절 줄(`HubKiosk.ChannelRefused`).
+- 렌더의 다섯 줄(`w-rendersmall`)을 본다(`reports/w-rendersmall.md`): 2D 파이프라인(`forward_2d`)은 비 가림 맵 · 가상 그림자가 없어져 비가 오면 가려진 면도 젖는다 — 2D 시나리오 골든으로 화면을 확인한다. 시나리오 `occlusion_two_phase`(포워드로 바꾼 단계를 더했다) · `pso_fallback`(골든 `psofallback_end` 는 그대로여야 한다) · `rain_occlusion` · `virtual_shadow`, 단위 테스트 `LensFlare` · `FrameViewResources` · `GPUMaterialRegistryTest` · `RenderPassTypeInfoTest` · `FramePSOManagerTest` · `ShaderCookCoverageTest` · `MaterialRenderStateTest.RenamedTagNamesAreLoadErrors` · `RenderPipelineAssetTest.PassDescriptionOverridesTheMaterialFilter`.
 - 저장소 밖 서버 설정을 옮긴다: Trade 의 `_inviteTimeout` · `_idleTimeout` 이 `_session` 아래로, `admin` 이 `_roleLimit` 꼴로 갔다(`Hub.online.json` · `LoadBot.online.json` 은 옮겼다).
 - 게임 기능(`w-feat7`)의 남은 확인: 적 상태 바이트의 SENM 칸 셋(호환), 에디터 UI PSO 의 다시 만들기 · 되돌리기(`imgui.hlsl` 을 고쳐 Ctrl+F8 한 번).
 - 대시 · 자기 몸 예측 · `imported` 제거 재임포트를 확인한다(시나리오 이름으로 통과 줄을 찾지 못했다).

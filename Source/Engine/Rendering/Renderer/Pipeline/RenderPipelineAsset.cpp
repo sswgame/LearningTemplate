@@ -1152,6 +1152,14 @@ namespace sw
                         ++issueCount;
                     }
                     const MaterialPassFilter& filter = pass._resolvedMaterialFilter;
+                    for ( const string* const pDefine : { &filter._requiredDefine, &filter._excludedDefine } )
+                    {
+                        const utf8* const pTag = MaterialPermutation::findRenamedTag( *pDefine );
+                        if ( pTag == nullptr )
+                            continue;
+                        SW_LOG_ERROR_ID( "RenderPipelineAsset.PassMaterialFilterRenamedTag", "[%#] 패스 '%#': %# 는 이름이 바뀌었다 - %# 로 적는다", sourcePath, pass._name, *pDefine, pTag );
+                        ++issueCount;
+                    }
                     if ( filter._requiredDefine.empty() == false && filter._requiredDefine == filter._excludedDefine )
                     {
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.PassMaterialFilterEmpty", "[%#] pass '%#' requires and excludes material define '%#' - it would draw nothing", sourcePath, pass._name,

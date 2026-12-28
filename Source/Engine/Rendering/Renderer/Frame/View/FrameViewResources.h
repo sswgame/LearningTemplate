@@ -55,7 +55,7 @@ namespace sw
             // 아래 일곱은 그릴 것이 없는 덧그리기 패스를 뷰 계획에서 빼는 값이다(패스마다 표지 · 문맥 복사 · 바인딩 준비가 든다 — 렌더 텍스처 뷰 하나에 29 패스 542 us, 2026-12-28).
             uint8 _bSky{ SW_FALSE };              ///< 씬에 하늘이 있다(`FrameRenderState::_bHasFrameSky`). 없으면 하늘 패스가 빠진다. 볼륨 구름 · 대기 모드 칸은 이 칸이 선 프레임에만 선다
             uint8 _bFog{ SW_FALSE };              ///< 씬에 안개가 있다(`FrameFog::hasFrameFog`). 없고 대기 모드(공중 원근)도 아니면 안개 패스가 빠진다
-            uint8 _bLensFlares{ SW_FALSE };       ///< 플레어를 단 빛이 있다(`FrameRenderState::_frameLensFlares`). 없으면 렌즈 플레어 패스가 빠진다
+            uint8 _bLensFlares{ SW_FALSE };       ///< 펼친 플레어 스프라이트가 있다(`LensFlareSpriteBuffer::getSpriteCount` — 빛이 모두 화면 밖이면 0). 없으면 렌즈 플레어 패스가 빠진다
             uint8 _bTransparentQueue{ SW_FALSE }; ///< 투명 배치나 입자가 있다(`GPUScene::hasTransparentQueue`). 없으면 덧그리는 정렬 반투명 패스가 빠진다
             uint8 _bOutlineBatches{ SW_FALSE };   ///< 외곽선 머티리얼 배치가 있다(`GPUScene::hasOutlineBatches`). 없으면 덧그리는 메시 외곽선 패스(색 · 깊이)가 빠진다
             uint8 _bMainView{ SW_FALSE };         ///< 주 시점이다. 추가 뷰에서는 주 시점만 도는 패스(2 단계 가림의 뒤 단계 · 렌즈 플레어)가 빠진다
@@ -121,6 +121,13 @@ namespace sw
          */
         [[nodiscard]] PassSelectionResult applyViewPassSelection( FrameViewTarget& view, const float4x4& viewProj, const ViewPassSceneState& sceneState, const RenderGraphAliasPlan& aliasPlan,
                                                                   vector_reference<const ExtensionFramePass> extensionPasses );
+        /**
+         * @brief 고르기(셋업) 때는 모르고 기록 때 정해지는 두 패스를 뷰 계획에서 뺍니다. 기록기(`FrameRecorder::registerViewResources`)가 계획을 고르기 앞에 부른다.
+         * @details 두 패스 모두 컬러 첨부를 쓰지 않아 첨부 할당 · 원본 잇기는 고르기의 결과 그대로다.
+         * @param bLateOcclusionRegistered 이 뷰에 뒤 단계 자원을 등록했다(`FramePassRecorder::registerViewGraphResources` — 앞 단계가 차례를 적었는지는 프레임 그래프가 정한다). 아니면 `LateOcclusion` 이 빠진다.
+         * @param bDrawsMainOutputCanvas 주 출력에 마지막으로 그리는 뷰다(프레임 그래프가 컬링하지 못한 추가 뷰를 쉬게 한 뒤에 정해진다). 아니면 `Canvas` 가 빠진다 — 캡처 복사 · 개발 겹치기도 그 뷰의 몫이다.
+         */
+        static void applyRecordPassSelection( FrameViewTarget& view, const RenderPipelineAsset& pipeline, bool bLateOcclusionRegistered, bool bDrawsMainOutputCanvas );
 
     private:
         /**

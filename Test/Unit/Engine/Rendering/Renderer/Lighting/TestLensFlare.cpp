@@ -4,11 +4,13 @@
 
 #include "Core/Math/MatrixMath.h"
 
+#include "Engine/Rendering/Graphics/RHI/Transfer/RHIUploadPhase.h"
 #include "Engine/Rendering/Renderer/Lighting/LensFlareSpriteBuffer.h"
 #include "Engine/Data/Serialization/Serializer/SerializeContext.h"
 #include "Engine/Data/Serialization/Serializer/ValueSerializer.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
 
 SW_TEST_FILE_BEGIN( TestLensFlare )
 
@@ -158,6 +160,23 @@ SW_TEST_CASE( LensFlareTest, BuildsOneSpritePerElement )
     SW_EXPECT_NEAR( 0.4f, glow._lightUVKernel._y, 1e-6f ); // v = 0.5 - 0.2 / 2
     SW_EXPECT_NEAR( 0.5f, glow._depthFade._x, 1e-6f );
     SW_EXPECT_NEAR( 1.0f, glow._depthFade._y, 0.0f );
+}
+
+/**
+ * @brief [LensFlareTest] 빛이 모두 화면 밖인 프레임은 스프라이트 수가 0 이다 — 뷰 패스 고르기가 이 수로 렌즈 플레어 패스를 뺀다(`ViewPassSceneState::_bLensFlares`)
+ * @details 변이: `prepare` 가 지난 수를 남기면 빛이 화면 밖으로 나간 프레임에도 지난 스프라이트를 그린다.
+ */
+SW_TEST_CASE( LensFlareTest, OffScreenLightsLeaveNoSprites )
+{
+    test::FakeRHIDevice   device;
+    LensFlareSpriteBuffer buffer;
+    const RHIUploadPhase  phase = RHIUploadPhaseTestAccess::open( device );
+    buffer.prepare( phase, { LensFlareTestUtil::makePointRequest( float3{ 0.4f, 0.2f, 0.5f } ) }, float4x4::Identity, 2.0f );
+    SW_EXPECT_EQUAL( 2u, buffer.getSpriteCount() );
+    buffer.prepare( phase, { LensFlareTestUtil::makePointRequest( float3{ 3.0f, 0.0f, 0.5f } ) }, float4x4::Identity, 2.0f );
+    SW_EXPECT_EQUAL( 0u, buffer.getSpriteCount() );
+    SW_EXPECT_TRUE( buffer.getDrawRanges().empty() );
+    buffer.release( &device );
 }
 
 /** @brief [LensFlareTest] Image 원소는 절차적 구간 뒤에 텍스처 경로마다 한 구간으로 묶인다 — 같은 텍스처는 빛이 달라도 한 그리기다 */

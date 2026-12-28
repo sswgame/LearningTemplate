@@ -262,15 +262,18 @@ namespace sw
         vector<string> _defines;
         /// @brief 머티리얼이 패스 위에 덮는 렌더 상태입니다(`Material::getRenderStateOverride`). 패스 → 머티리얼 순서로 합쳐 변형 PSO 를 만듭니다(`MaterialPSOVariantManager::createMaterialPSOVariant`).
         RenderStateOverride _renderStateOverride{};
-        /// @brief (경로, define, 렌더 상태) 해시입니다. PSO 캐시 키이자 배치 병합 키입니다.
-        uint64 _hash{ 0 };
         /**
-         * @brief 이 변형을 처음 낸 머티리얼이 스위치를 바꾸기 직전에 쓰던 퍼뮤테이션 해시입니다(없으면 0). 배치 키가 아니다.
+         * @brief PSO 키의 퍼뮤테이션 해시입니다. 셰이더 경로 · 덮는 렌더 상태 · 표지를 뺀 define 만 섞는다(PSO 서술이 읽는 것 전부).
+         * @details 표지만 다른 변형은 값이 같아 PSO 객체 하나를 나눠 쓴다. 배치는 표지까지 섞은 레지스트리 키(`GPUMaterialRegistry::computePermutationHashFor`)로 갈린다 — 패스 거르기가 표지를 본다.
+         */
+        uint64 _psoHash{ 0 };
+        /**
+         * @brief 이 변형을 처음 낸 머티리얼이 스위치를 바꾸기 직전에 쓰던 변형의 `_psoHash` 입니다(없으면 0). 배치 키가 아니다.
          * @details 새 변형의 PSO 가 빌더에서 `Building` 인 동안 드로우가 직전 변형의 `Ready` PSO 로 그린다(`FramePSOManager::resolveBatchPSO`) — 물체가 사라지지 않고 한두 프레임 늦게 바뀐다
          *          (언리얼 PSO 프리캐시의 "준비 안 된 PSO 는 기본 머티리얼로" 보다 덜 튄다). 같은 변형을 다른 머티리얼이 함께 쓰면 처음 낸 쪽의 직전 변형이다 — 경로가 같아
          *          셰이더는 같고 define 만 다르며, 그 몇 프레임의 차이만 남는다.
          */
-        uint64 _fallbackHash{ 0 };
+        uint64 _fallbackPSOHash{ 0 };
         /**
          * @brief 기본 변형(런타임 스위치를 모두 끄고 등장 디더를 뺀 것, `Material::computeBaseShaderDefines`)의 퍼뮤테이션 번호입니다. 이 변형이 곧 기본이면 `kInvalidShaderPermutation` 입니다.
          * @details 변형 PSO 가 `Building` 이고 직전 변형도 없으면 이 변형으로 대신 그린다(`FramePSOManager::resolveBatchPSO`). 기본 변형은 그보다 먼저 급한 줄에 들어간다.

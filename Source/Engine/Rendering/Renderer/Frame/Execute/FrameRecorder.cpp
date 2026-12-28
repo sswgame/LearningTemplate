@@ -77,6 +77,7 @@
 #include "Engine/Rendering/Renderer/Frame/Resource/RenderPSOCache.h"
 #include "Engine/Rendering/Renderer/Frame/Resource/ShaderParameterBinder.h"
 #include "Engine/Rendering/Renderer/Frame/Timeline/GPUTimestampSlotLayout.h"
+#include "Engine/Rendering/Renderer/Frame/View/FrameViewResources.h"
 #include "Engine/Rendering/Renderer/Lighting/LightCookieAtlas.h"
 #include "Engine/Rendering/Renderer/Lighting/ShadowFilter.h"
 #include "Engine/Rendering/Renderer/Pipeline/GBufferLayout.h"
@@ -245,7 +246,7 @@ namespace sw
         , _extensionHost{ extensionHost }
         , _pCapture{ pCapture }
         , _displayEncode{ displayEncode }
-        , _framePassRecorder{ pDevice, state, psoManager }
+        , _framePassRecorder{ pDevice, pipeline, state, psoManager }
         , _frameGraphContext{}
         , _pActiveView{ &state.getMainView() }
         , _pMainView{ &state.getMainView() }
@@ -418,17 +419,17 @@ namespace sw
         const bool bHasExtraView = hasExtraViewToRender();
         if ( bHasExtraView )
             _state._mainSeedScratch = _state._frameContext;
-        {
-            SW_PROFILE_SCOPE( "RT.Submit.renderTextureViews" );
-            renderExtraViewsOfType( pDevice, RenderViewOutputType::RenderTexture );
-        }
-
         // 주 출력의 캔버스는 주 출력에 마지막으로 그리는 뷰가 그린다. 화면 사각형 뷰는 주 시점 뒤에 겹치므로, 주 시점이 그리면 그 뷰가 UI 를 덮는다.
+        // 뷰마다의 계획이 이 값으로 Canvas 를 빼므로(`registerViewResources`) 어느 뷰를 그리기보다 먼저 정한다.
         _pMainOutputCanvasView = &_state.getMainView();
         for ( const unique_ptr<FrameViewTarget>& pView : _state._viewList )
         {
             if ( pView->_bRenderThisFrame == SW_TRUE && pView->_outputType == RenderViewOutputType::ScreenRect )
                 _pMainOutputCanvasView = pView.get();
+        }
+        {
+            SW_PROFILE_SCOPE( "RT.Submit.renderTextureViews" );
+            renderExtraViewsOfType( pDevice, RenderViewOutputType::RenderTexture );
         }
 
         bool bOk = false;
@@ -1555,7 +1556,9 @@ namespace sw
         if ( view._postProcessChainAfterTonemap.isValid() )
             _viewResourceTable.registerTexture( ViewGraphResource::getPostProcessChainAfterTonemap()._name, 0, view._postProcessChainAfterTonemap._texture, RenderGraphAccess::ShaderRead );
         // 이번 장면 깊이로 HZB 를 짓는 패스(화면 공간 반사)와 2 단계 가림의 뒤 단계(주 시점)가 쓰는 깊이 사본 · HZB · 컬링 버퍼.
-        _framePassRecorder.registerViewGraphResources( _viewResourceTable, view, isPassEnabledInView( _pipelineResource.findUniquePass( "ScreenSpaceReflection" ) ) );
+        const bool bLateOcclusion = _framePassRecorder.registerViewGraphResources( _viewResourceTable, view, isPassEnabledInView( _pipelineResource.findUniquePass( "ScreenSpaceReflection" ) ) );
+        // 뒤 단계 자원을 등록하지 않은 뷰의 가림 패스와, 주 출력에 마지막으로 그리지 않는 뷰의 Canvas 는 할 일이 없다 — 계획을 고르기 앞에서 뺀다.
+        FrameViewResources::applyRecordPassSelection( view, _pipelineResource, bLateOcclusion, &view == _pMainOutputCanvasView );
         _state._graph.importResources( _viewResourceTable );
         // 디퍼드 조명 타일 — 조명 패스가 도는 뷰에서 분류를 돌릴 수 있을 때만(능력 · PSO). 이 그래프 안에서 쓰고 버리므로 그래프가 만든다. 등록이 곧 실행 조건이다(`executeTiledLighting`).
         if ( isPassEnabledInView( _pipelineResource.findDeferredTilePass() ) && isTiledLightingReady( view ) )

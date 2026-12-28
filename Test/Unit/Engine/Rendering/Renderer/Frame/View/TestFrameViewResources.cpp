@@ -344,6 +344,29 @@ SW_TEST_CASE( FrameViewResourcesTest, EmptyPassConditionsReadTheirOwnState )
 }
 
 /**
+ * @brief [FrameViewResourcesTest] 기록할 때에만 아는 빈 패스 둘 — 뒤 단계 자원을 등록하지 않은 뷰의 가림 패스와 주 출력에 마지막으로 그리지 않는 뷰의 Canvas 는 뷰 계획에서 빠진다
+ * @details 변이: `applyRecordPassSelection` 이 인자를 보지 않으면 첫 기대(둘 다 남는다)나 뒤 기대가 진다.
+ */
+SW_TEST_CASE( FrameViewResourcesTest, RecordTimeSelectionDropsIdleLateOcclusionAndCanvas )
+{
+    ViewSelectionFixture fixture;
+    SW_REQUIRE_TRUE( fixture.load() );
+    FrameViewResources::ViewPassSceneState sceneState{};
+    sceneState._bMainView = SW_TRUE;
+
+    (void)fixture.select( sceneState );
+    FrameViewResources::applyRecordPassSelection( fixture._view, fixture._pipeline, true, true );
+    SW_EXPECT_TRUE( fixture.isRunning( "LateOcclusion" ) && fixture.isRunning( "Canvas" ) );
+
+    FrameViewResources::applyRecordPassSelection( fixture._view, fixture._pipeline, false, true );
+    SW_EXPECT_TRUE( fixture.isDropped( "LateOcclusion" ) && fixture.isRunning( "Canvas" ) );
+
+    (void)fixture.select( sceneState ); // 다음 프레임의 고르기가 다시 켠다
+    FrameViewResources::applyRecordPassSelection( fixture._view, fixture._pipeline, true, false );
+    SW_EXPECT_TRUE( fixture.isRunning( "LateOcclusion" ) && fixture.isDropped( "Canvas" ) );
+}
+
+/**
  * @brief [FrameViewResourcesTest] 첨부의 첫 쓰기인 반투명 패스는 그릴 것이 없어도 남는다 — 멀티샘플 포워드의 반투명은 푼 장면 색과 프리패스 깊이 위에 그린다
  * @details 그 둘을 쓰는 앞 패스(리졸브 · 깊이 프리패스)는 뷰에 따라 빠진다. 반투명 원형이 원본을 잇고 깊이를 지우므로, 빼면 뒤 패스(안개 · 피사계 심도)가 지우지 않은 깊이를 읽는다.
  *          변이: `TransparentQueue` 판정에서 `_bDrawsOverEarlierPass` 를 빼면 진다. 디퍼드의 반투명은 G버퍼가 쓴 첨부 위라 빠진다(위 `EmptyOverdrawPassesLeaveTheViewPlan`).

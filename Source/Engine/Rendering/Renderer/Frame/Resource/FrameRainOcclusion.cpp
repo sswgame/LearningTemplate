@@ -18,7 +18,7 @@ namespace sw
     RHIPipelineStateHandle FrameRainOcclusion::findShadowPSO( const FramePSOManager& psoManager, const RenderPipelineAsset& pipeline, const RenderGraphPassDesc*& pOutPass )
     {
         pOutPass = pipeline.findShadowPassByDepthRole( EngineTextureRole::ShadowMap );
-        return pOutPass != nullptr ? psoManager.getPassPSO( *pOutPass ) : psoManager.getEnginePSO( "Shadow" );
+        return pOutPass != nullptr ? psoManager.getPassPSO( *pOutPass ) : RHIPipelineStateHandle{ 0 };
     }
 
     FrameRainOcclusion::FrameRainOcclusion()

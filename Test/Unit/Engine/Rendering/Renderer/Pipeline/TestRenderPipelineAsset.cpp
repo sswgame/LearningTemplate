@@ -925,6 +925,12 @@ SW_TEST_CASE( RenderPipelineAssetTest, PassDescriptionOverridesTheMaterialFilter
     RenderPipelineAsset rejected;
     SW_EXPECT_FALSE( RenderPipelineTestUtil::load( rejected, RenderPipelineTestUtil::makeXML( invalidFilter.view() ) ) );
     SW_EXPECT_FALSE( RenderPipelineTestUtil::load( rejected, ComputePassTestUtil::makeXML( ComputePassTestUtil::withShader( "_requiredMaterialDefine=\"MATERIAL_X\"" ), "<item>A</item>", "<item>B</item>" ) ) );
+
+    // 표지의 옛 이름은 어느 머티리얼도 내지 않아 그 패스가 아무것도 거르지 않는다(머티리얼 읽기도 거절한다).
+    SW_EXPECT_LOG( "RenderPipelineAsset.PassMaterialFilterRenamedTag" );
+    StringBuilder<constant::buffer::kMax256> oldTag;
+    oldTag.appendFormat( "_type=\"ForwardOpaque\" _depthAttachment=\"SceneDepth\" _excludedMaterialDefine=\"MATERIAL_SHADOW_CAST_OFF\" %#", RenderPipelineTestUtil::kOpaqueState );
+    SW_EXPECT_FALSE( RenderPipelineTestUtil::load( rejected, RenderPipelineTestUtil::makeXML( oldTag.view() ) ) );
 }
 
 /**

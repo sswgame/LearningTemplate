@@ -331,7 +331,7 @@ SW_TEST_CASE( MaterialXMLTest, AssetFormatRejectsLegacyMaterialXML )
 
 /**
  * @brief [MaterialXMLTest] 런타임 스위치 조합은 `setStaticSwitch` 가 낼 define · 해시와 같고(쿠커 · 미리 만들기가 같은 함수를 쓴다), 바꾼 뒤 직전 해시가 남는다
- * @details 직전 해시는 새 변형 PSO 를 만드는 동안 배치를 직전 변형으로 그리는 열쇠다(`GPUShaderPermutation::_fallbackHash`) — 0 이면 물체가 몇 프레임 사라진다.
+ * @details 직전 해시는 새 변형 PSO 를 만드는 동안 배치를 직전 변형으로 그리는 열쇠다(`GPUShaderPermutation::_fallbackPSOHash` 를 이 해시의 변형에서 읽는다) — 0 이면 물체가 몇 프레임 사라진다.
  */
 SW_TEST_CASE( MaterialXMLTest, RuntimeSwitchVariantsMatchSetStaticSwitch )
 {

@@ -1,9 +1,12 @@
 #include "pch.h"
 
 #include "Engine/Rendering/Graphics/RHI/Command/IRHICommandList.h"
+#include "Engine/Rendering/Graphics/RHI/RHICapabilities.h"
 #include "Engine/Rendering/Renderer/Frame/Execute/FramePassRecorder.h"
 #include "Engine/Rendering/Renderer/Frame/Packet/RenderFrameSettings.h"
 #include "Engine/Rendering/Renderer/Frame/View/FrameViewTarget.h"
+#include "Engine/Rendering/Renderer/Pipeline/RenderPipelineAsset.h"
+#include "Engine/System/Config/OcclusionCullingSettings.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -76,6 +79,27 @@ SW_TEST_CASE( FramePassRecorderGPUCommandsTest, MainDirectionalShadowSlotRange )
     SW_EXPECT_FALSE( FramePassRecorder::isMainDirectionalShadowSlot( 7, 1, 4, 3 ) );
     SW_EXPECT_FALSE( FramePassRecorder::isMainDirectionalShadowSlot( 3, 1, 4, 3 ) );
     SW_EXPECT_FALSE( FramePassRecorder::isMainDirectionalShadowSlot( 4, 1, 4, 0 ) );
+}
+
+/**
+ * @brief [FramePassRecorderGPUCommandsTest] 2 단계 가림은 뒤 단계 패스(`LateOcclusion`)가 있는 파이프라인에서만 쓴다 — 없으면 앞 단계가 빠뜨린 것을 다시 볼 자리가 없다
+ * @details 변이: 패스 확인을 빼면 포워드의 기대가 진다(앞 단계만 돌고 뒤 단계를 기록했다고 센다).
+ */
+SW_TEST_CASE( FramePassRecorderGPUCommandsTest, TwoPhaseOcclusionNeedsLatePass )
+{
+    RenderPipelineAsset deferred;
+    RenderPipelineAsset forward;
+    SW_REQUIRE_TRUE( deferred.load( AssetID{ string_view( "engine/pipelines/deferred/deferred_pipeline.xml" ) }, SerializeFormat::XML ) );
+    SW_REQUIRE_TRUE( forward.load( AssetID{ string_view( "engine/pipelines/forward/forward_pipeline.xml" ) }, SerializeFormat::XML ) );
+    RHICapabilities caps{};
+    caps._bMultiDrawIndirect = SW_TRUE;
+    OcclusionCullingSettings config{};
+    config._bTwoPhase = true;
+    SW_EXPECT_TRUE( FramePassRecorder::canRunTwoPhaseOcclusion( caps, config, deferred ) );
+    SW_EXPECT_FALSE( FramePassRecorder::canRunTwoPhaseOcclusion( caps, config, forward ) );
+
+    caps._bTileBasedRenderer = SW_TRUE;
+    SW_EXPECT_FALSE( FramePassRecorder::canRunTwoPhaseOcclusion( caps, config, deferred ) );
 }
 
 SW_TEST_FILE_END()

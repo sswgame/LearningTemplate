@@ -249,7 +249,6 @@ namespace sw
                         // 안개가 없어도 대기 모드면 패스가 읽는 공중 원근 LUT 를 덮는다 — 여기서 켜져야 그 LUT 패스가 읽는 쪽을 얻어 돈다.
                         return bShowsScene && ( sceneState._bFog == SW_TRUE || ( sceneState._bSkyAtmosphere == SW_TRUE && pass.findInputByRole( EngineTextureRole::SkyAerialPerspective ) != nullptr ) );
                     case RenderPassViewCondition::LensFlares:
-                        // 빛이 모두 화면 밖이라 스프라이트가 0 인 프레임은 원형이 거른다(스프라이트는 고르기 뒤에 펼친다).
                         return bShowsScene && sceneState._bMainView == SW_TRUE && sceneState._bLensFlares == SW_TRUE;
                     case RenderPassViewCondition::MainView:
                         return sceneState._bMainView == SW_TRUE;
@@ -518,6 +517,22 @@ namespace sw
             attachmentHistory._history.release( _pDevice );
         }
         view._transientPool.release( _pDevice );
+    }
+
+    void FrameViewResources::applyRecordPassSelection( FrameViewTarget& view, const RenderPipelineAsset& pipeline, bool bLateOcclusionRegistered, bool bDrawsMainOutputCanvas )
+    {
+        const auto drop = [&view, &pipeline]( const RenderGraphPassDesc* pPass )
+        {
+            if ( pPass == nullptr )
+                return;
+            const size_t passIndex = static_cast<size_t>( pPass - pipeline.getDesc()._passList.data() );
+            if ( passIndex < view._passDisabledList.size() )
+                view._passDisabledList[passIndex] = SW_TRUE;
+        };
+        if ( bLateOcclusionRegistered == false )
+            drop( pipeline.findUniquePass( "LateOcclusion" ) );
+        if ( bDrawsMainOutputCanvas == false )
+            drop( pipeline.findUniquePass( "Canvas" ) );
     }
 
     bool FrameViewResources::makeAttachments( FrameViewTarget& view, const RenderGraphAliasPlan& aliasPlan )
