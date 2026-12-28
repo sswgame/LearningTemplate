@@ -44,12 +44,6 @@ namespace sw
         Count,
     };
 
-    /** @brief 명령 바꾸기의 다음 명령입니다(값의 차례, 끝이면 처음). */
-    inline PartyOrder computeNextPartyOrder( PartyOrder order )
-    {
-        return static_cast<PartyOrder>( ( static_cast<uint32>( order ) + 1u ) % static_cast<uint32>( PartyOrder::Count ) );
-    }
-
     /** @brief 영입 결과입니다. */
     enum class PartyResult : uint8
     {

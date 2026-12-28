@@ -3,6 +3,7 @@
 #include "Editor/Panels/Asset/TileMap/Model/TileSetEditModel.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Editor/Base/Asset/Texture/TextureImporter.h"
@@ -345,7 +346,7 @@ namespace sw::editor
             if ( bRuleSelected == false || bNeighborInRange == false )
                 return false;
             TileNeighborRule& condition = pBrush->_rules[static_cast<size_t>( _ruleSelection.get() )]._neighbors[neighbor];
-            condition                   = static_cast<TileNeighborRule>( ( static_cast<uint32>( condition ) + 1 ) % static_cast<uint32>( TileNeighborRule::Count ) ); // . o x 차례로 돈다
+            condition                   = EnumRange<TileNeighborRule>::getNextWrapped( condition ); // . o x 차례로 돈다
             return true;
         } );
     }

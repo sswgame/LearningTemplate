@@ -1474,7 +1474,7 @@ namespace sw
 
     bool BattleRoyaleGameModeComponent::setViewPolicy( int32 policy )
     {
-        const bool bValid = isAcceptingInput() && 0 <= policy && policy <= static_cast<int32>( BattleRoyaleViewPolicy::ThirdOnly );
+        const bool bValid = isAcceptingInput() && 0 <= policy && policy < static_cast<int32>( BattleRoyaleViewPolicy::Count );
         if ( bValid == false )
             return false;
         _viewPolicy = static_cast<BattleRoyaleViewPolicy>( policy );

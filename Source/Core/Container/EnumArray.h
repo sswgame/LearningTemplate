@@ -66,6 +66,9 @@ namespace sw
 
         [[nodiscard]] constexpr Iterator begin() const noexcept { return Iterator{ 0 }; }
         [[nodiscard]] constexpr Iterator end() const noexcept { return Iterator{ kEnumCount<E> }; }
+
+        /** @brief @p current 다음 열거자입니다. 끝 다음은 처음이다(키 하나로 돌려 고르는 도구 · 능력 · 화면). */
+        [[nodiscard]] static constexpr E getNextWrapped( E current ) noexcept { return static_cast<E>( ( static_cast<size_t>( current ) + 1 ) % kEnumCount<E> ); }
     };
 
     /**

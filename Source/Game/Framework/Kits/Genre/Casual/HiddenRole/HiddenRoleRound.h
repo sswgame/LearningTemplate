@@ -30,6 +30,7 @@ namespace sw
         Sheriff  ENUMERATOR( DisplayName = "Sheriff" ), ///< 처치할 수 있다. 시민 편을 쏘면 함께 쓰러진다
         Impostor ENUMERATOR( DisplayName = "Impostor" ),
         Vulture  ENUMERATOR( DisplayName = "Vulture" ), ///< 시신을 정한 수만큼 먹으면 혼자 이긴다
+        Count,
     };
 
     ENUM()

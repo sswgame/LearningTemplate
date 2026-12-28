@@ -41,6 +41,7 @@ namespace sw
         Ascend,     ///< 천장을 뚫고 오른다(다시 쓰면 내려온다)
         ShieldSurf, ///< 방패를 타고 미끄러진다
         Mirror,     ///< 세계의 겹을 넘는다 — 빛 세계에서는 틈 곁에서 어둠으로, 어둠에서는 그 자리의 빛 세계로(`AdventureShadowWorld`)
+        Count,
     };
 
     /** @brief 놓인 물체의 재질입니다. */
@@ -62,6 +63,7 @@ namespace sw
         Sunrise,
         Storm, ///< 폭풍을 부르거나 걷는다
         Homeward,
+        Count,
     };
 
     /** @brief 가면입니다. */
@@ -71,6 +73,7 @@ namespace sw
         None = 0,
         Swift, ///< 빨라진다
         Stone, ///< 발판을 누를 만큼 무겁고 피해가 준다
+        Count,
     };
 
     /** @brief 능력 한 번의 결과입니다. */

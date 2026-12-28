@@ -31,7 +31,8 @@ namespace sw
         Alchemy,
         Hunting,
         Taming,
-        Trading, ///< 마지막 — 개수를 여기서 센다
+        Trading,
+        Count,
     };
 
     /**
@@ -48,8 +49,7 @@ namespace sw
         SW_REGISTERED_COMPONENT( LifeSkillComponent );
 
         /** @brief 생활 상태를 코덱 상태 바이트로만 싣습니다(`io.reflected`). */
-        static constexpr bool   kStateBytesRoot = true;
-        static constexpr uint32 kSkillCount     = static_cast<uint32>( LifeSkillType::Trading ) + 1;
+        static constexpr bool kStateBytesRoot = true;
 
         explicit LifeSkillComponent( GameObject& owner );
         ~LifeSkillComponent() override;

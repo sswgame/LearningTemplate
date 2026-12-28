@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/Container/EnumArray.h"
+
 #include "Engine/UI/Accessibility/ATSPIMapping.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -23,9 +25,10 @@ SW_TEST_CASE( ATSPIMappingTest, RolesMapToAtspiRoleNumbers )
     SW_EXPECT_EQUAL( 61u, ATSPIMapping::getRole( AccessibleRole::TextInput ) );
     SW_EXPECT_EQUAL( 29u, ATSPIMapping::getRole( AccessibleRole::Text ) );
     SW_EXPECT_EQUAL( 0u, ATSPIMapping::getRole( AccessibleRole::None ) );
-    for ( uint32 index = static_cast<uint32>( AccessibleRole::Group ); index <= static_cast<uint32>( AccessibleRole::List ); ++index )
+    for ( const AccessibleRole role : EnumRange<AccessibleRole>{} )
     {
-        const AccessibleRole role = static_cast<AccessibleRole>( index );
+        if ( role == AccessibleRole::None )
+            continue;
         SW_EXPECT_TRUE_MSG( ATSPIMapping::getRole( role ) != 0, ATSPIMapping::getRoleName( role ) );
         SW_EXPECT_TRUE( string_view{ ATSPIMapping::getRoleName( role ) } != "invalid" );
     }

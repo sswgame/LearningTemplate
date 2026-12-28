@@ -3,6 +3,7 @@
 #include "Game/Framework/Runtime/Gameplay/Party/PartyComponent.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 
@@ -213,7 +214,7 @@ namespace sw
     {
         if ( _members.empty() )
             return;
-        const PartyOrder order = computeNextPartyOrder( _members.front()._order );
+        const PartyOrder order = EnumRange<PartyOrder>::getNextWrapped( _members.front()._order );
         for ( PartyMember& member : _members )
         {
             member._order        = order;
@@ -247,7 +248,7 @@ namespace sw
         PartyMember* const pMember = findMutableMember( id );
         if ( pMember == nullptr )
             return false;
-        pMember->_order        = computeNextPartyOrder( pMember->_order );
+        pMember->_order        = EnumRange<PartyOrder>::getNextWrapped( pMember->_order );
         pMember->_bPosted      = false;
         pMember->_attackTarget = GameObjectHandle{};
         return true;

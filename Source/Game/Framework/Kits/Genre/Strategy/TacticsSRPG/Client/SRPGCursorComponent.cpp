@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/Strategy/TacticsSRPG/Client/SRPGCursorComponent.h"
 
+#include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Base/WorldOrigin.h"
@@ -90,7 +91,7 @@ namespace sw
         input.submitSpeedActions( director, _speedActions ); // 비운 이름은 누르지 않음으로 답한다
         // 화면(계통도 · 뽑기)은 보기만 하므로 언제든 넘긴다.
         if ( input.wasActionTriggered( _screenAction ) )
-            _screen = static_cast<SRPGBattleHUDScreen>( ( static_cast<uint8>( _screen ) + 1 ) % static_cast<uint8>( SRPGBattleHUDScreen::Count ) );
+            _screen = EnumRange<SRPGBattleHUDScreen>::getNextWrapped( _screen );
         // 커서와 유닛 명령은 사람이 모는 아군 페이즈에만 받는다.
         if ( director.isAwaitingCommand() == false )
             return;

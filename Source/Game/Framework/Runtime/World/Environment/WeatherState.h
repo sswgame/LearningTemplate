@@ -98,6 +98,7 @@ namespace sw
         WindSpeed,        ///< 풍속 — 돛 · 천의 힘(`WindComponent::setSpeedScale`)
         SightRange,       ///< AI 시야 거리(`FogComponent::setSightScale`) — 안개 있는 씬만
         WindBodyPush,     ///< 바람이 캐릭터 · 강체를 미는 비율(`WindComponent::setBodyPushScale`) — 날리는 입자는 `PrecipitationComponent` 가 날씨 값으로 튼다
+        Count,
     };
 
     /**

@@ -58,7 +58,7 @@ namespace sw
     {
         if ( isAiming() == false )
             return;
-        _part = static_cast<AimPart>( ( static_cast<size_t>( _part ) + 1 ) % kEnumCount<AimPart> );
+        _part = EnumRange<AimPart>::getNextWrapped( _part );
     }
 
     bool BodyPartAimComponent::consumeAim( float32 damage, float32& outBodyDamage, float32& outLegDamage )

@@ -40,6 +40,7 @@ namespace sw
         Text,
         Flag,
         Experiment, ///< A/B 실험이다. `_text` 가 변형과 비중이다
+        Count,
     };
 
     /** @brief 실험 변형 하나입니다. */

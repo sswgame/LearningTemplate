@@ -134,8 +134,7 @@ namespace sw
         outEnvelopeBytes.clear();
         if ( static_cast<int64>( bodySize ) > ILocalStore::kMaxSlotSize )
             return LocalStoreResult::Invalid;
-        const bool bKnownSeal = params._seal == LocalStoreSeal::None || params._seal == LocalStoreSeal::Authenticated || params._seal == LocalStoreSeal::Encrypted;
-        if ( bKnownSeal == false )
+        if ( params._seal >= LocalStoreSeal::Count )
             return LocalStoreResult::Invalid;
 
         Internal::Header header;
@@ -199,7 +198,7 @@ namespace sw
     {
         using Internal = LocalSealContextInternal;
         outBodyBytes.clear();
-        if ( static_cast<uint8>( expectedSeal ) > static_cast<uint8>( LocalStoreSeal::Encrypted ) )
+        if ( expectedSeal >= LocalStoreSeal::Count )
             return LocalStoreResult::Invalid;
         const bool bBadEnvelopeHeader = envelopeByteCount < kHeaderSize || Memory::compare( pEnvelopeBytes, Internal::kMagics, 4 ) != 0 || pEnvelopeBytes[4] != kEnvelopeVersion;
         if ( bBadEnvelopeHeader )
@@ -272,6 +271,10 @@ namespace sw
                     return LocalStoreResult::Tampered;
                 pBody = plainBody.data();
                 break;
+            }
+            case LocalStoreSeal::Count:
+            {
+                return LocalStoreResult::Invalid;
             }
         }
         const LocalStoreResult result = Internal::decompressBody( context, pBody, bodySize, header, outBodyBytes );

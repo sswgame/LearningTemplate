@@ -3,6 +3,7 @@
 #include "Editor/Viewport/EditorViewportClient.h"
 
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Log/LogOnce.h"
@@ -172,10 +173,7 @@ namespace sw::editor
         if ( EditorInputGUI::wasActionTriggered( EditorInputAction::ViewportGizmoScale ) )
             EditorViewportClientViewModel::setGizmoOperation( GizmoOperation::Scale );
         if ( EditorInputGUI::wasActionTriggered( EditorInputAction::ViewportGizmoCycle ) )
-        {
-            const int32 next = ( static_cast<int32>( EditorViewportClientViewModel::getGizmoOperation() ) + 1 ) % static_cast<int32>( GizmoOperation::Count );
-            EditorViewportClientViewModel::setGizmoOperation( static_cast<GizmoOperation>( next ) );
-        }
+            EditorViewportClientViewModel::setGizmoOperation( EnumRange<GizmoOperation>::getNextWrapped( EditorViewportClientViewModel::getGizmoOperation() ) );
         if ( EditorInputGUI::wasActionTriggered( EditorInputAction::ViewportToggleMaximize ) )
             toggleMaximize();
         // 직교 보기(Blender, Godot 키패드). 7 은 위, 1 은 앞, 3 은 오른쪽이고, 5 는 직교와 원근을 전환한다.

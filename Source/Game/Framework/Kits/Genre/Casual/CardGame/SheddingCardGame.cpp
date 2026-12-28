@@ -362,9 +362,7 @@ namespace sw
 
     bool SheddingCardGame::applyAction( int32 player, const CardAction& action )
     {
-        if ( action._type > static_cast<uint8>( SheddingCardActionType::CallLastCard ) )
-            return false;
-        switch ( static_cast<SheddingCardActionType>( action._type ) )
+        switch ( static_cast<SheddingCardActionType>( action._type ) ) // 바깥에서 온 값이다 — 모르는 번호는 아래에서 거절한다
         {
             case SheddingCardActionType::Play:
             {

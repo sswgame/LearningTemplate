@@ -73,6 +73,7 @@ namespace sw
         Any = 0,   ///< 플레이어가 바꾼다(3인칭으로 시작)
         FirstOnly, ///< 1인칭 고정
         ThirdOnly, ///< 3인칭 고정
+        Count,
     };
 
     /** @brief 이번 프레임의 플레이어 입력입니다. `Held` 는 마지막 값이 남고, `Pressed` 는 다음 걸음이 쓸 때까지 모입니다. */
