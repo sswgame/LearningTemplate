@@ -30,8 +30,8 @@ namespace sw::editor
  * @details 단계형 케이스(`SW_TEST_CASE_STEPPED`)에 `EditorSelfTestCase::kTag` 를 붙여 등록한다. 창 · GPU 없는 `App --test-editor` 는 이 태그를 빼므로 프레임 없는 실행에서 돌지 않는다.
  * @param func `test::TestStep ( test::TestStepContext& )` 함수입니다.
  */
-#define SW_EDITOR_SELF_TEST( area, what, func )                                         \
-    SW_TEST_CASE_STEPPED( area, what, ._tags = ::sw::editor::EditorSelfTestCase::kTag ) \
-    {                                                                                   \
-        return (func)( context );                                                       \
+#define SW_EDITOR_SELF_TEST( area, what, func )                                          \
+    SW_TEST_CASE_STEPPED( area, what, ._pTags = ::sw::editor::EditorSelfTestCase::kTag ) \
+    {                                                                                    \
+        return (func)( context );                                                        \
     }
