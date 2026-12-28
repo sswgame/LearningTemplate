@@ -207,6 +207,7 @@ namespace
             _endpoint.start();
             _secrets.make();
             _endpoint._appleTransaction = _secrets.makeAppleTransaction();
+            _registry.setPendingLimits( 1, 1 ); // 서비스 없이 레지스트리를 바로 부른다. 케이스마다 한 번에 하나만 묻는다
         }
 
         ~ReceiptEndToEndTest()
@@ -362,7 +363,7 @@ SW_TEST_CASE( ReceiptKitAssemblyTest, KitParamsSelectTheProviders )
             "_currencyCatalog": "%#/e2e.currencies.xml",
             "_offerCatalog": "%#/e2e.offers.xml",
             "_refundRecovery": "Debt", "_stash": { "_baseSlotCount": 8, "_slotsPerExpansion": 4, "_maxExpansionCount": 4, "_expansionCurrency": "cur.gold", "_expansionPrice": 100 },
-            "_policy": { "_withdrawalSpan": 604800000, "_refundCursorRetry": 30000, "_deliveryScanInterval": 300000, "_deliveryAlarmMargin": 86400000, "_deliveryScanMaxCount": 200, "_auditMinuteOfDay": 270, "_receiptRedeemLimit": 10, "_receiptRedeemSpan": 60000 },
+            "_policy": { "_withdrawalSpan": 604800000, "_refundCursorRetry": 30000, "_deliveryScanInterval": 300000, "_deliveryAlarmMargin": 86400000, "_deliveryScanMaxCount": 200, "_auditMinuteOfDay": 270, "_receiptRedeemLimit": 10, "_receiptRedeemSpan": 60000, "_maxPendingReceiptPerAccount": 4, "_maxPendingReceiptCount": 256 },
             "_receiptProvidersFile": "%#"%# } } })",
                                     test::ScopedScratchDomain::kDomain, test::ScopedScratchDomain::kDomain, providersFile, trustOption );
         return test::OnlineRuntimeFixture::withBaseSettings( resultBuilder.view() );

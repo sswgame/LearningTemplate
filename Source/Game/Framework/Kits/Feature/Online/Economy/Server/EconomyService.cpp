@@ -133,8 +133,6 @@ namespace sw
         , _deliveryJob{}
         , _listingExpiryPass{}
         , _listingExpiryJob{}
-        , _receiptWindow{}
-        , _windowCallSet{}
         , _bLastAuditBalanced{ SW_FALSE }
         , _bRefundCursorsRestored{ SW_FALSE }
         , _now{ 0 }
@@ -190,6 +188,8 @@ namespace sw
             _store.linkStore( nullptr );
             return false;
         }
+        if ( settings._pReceiptRegistry != nullptr )
+            settings._pReceiptRegistry->setPendingLimits( settings._policy._maxPendingReceiptPerAccount, settings._policy._maxPendingReceiptCount );
         _refundCursorJob.setPeriod( settings._policy._refundCursorRetry ); // 첫 틱에 읽고, 못 읽었으면 이 간격 뒤에 다시 읽는다
         _deliveryJob.setPeriod( settings._policy._deliveryScanInterval );  // 기동 직후 한 번 읽는다
         _listingExpiryJob.setPeriod( settings._market._expirySweepInterval );
@@ -212,14 +212,8 @@ namespace sw
         // 날아가던 검증을 먼저 Retry 로 끝낸다. 스토어 응답은 `update` 만 진행하므로 그대로 두면 아래 대기는 시한까지 서고 호출을 답 없이 버린다.
         if ( _settings._pReceiptRegistry != nullptr )
             _settings._pReceiptRegistry->shutdown();
-        // 창 셈의 답은 라우터의 `poll` 만 가져오므로 기다리지 않는다. 창을 떼면 그 답은 오지 않으니 기다리던 지급 요청을 여기서 끝낸다.
-        _receiptWindow.shutdown();
-        const unordered_set<uint64> waitingSet = std::move( _windowCallSet ); // 답 델리게이트가 새 요청을 내도 도는 집합이 바뀌지 않게 옮긴다
-        _windowCallSet.clear();
-        for ( const uint64 callID : waitingSet )
-        {
-            failCallByID( callID, OnlineError::kUnavailable );
-        }
+        detachCallWindow( [this]( uint64 callID )
+        { failCallByID( callID, OnlineError::kUnavailable ); } );
         // 영수증 검증 완료도 호출을 끝내므로 단계마다 같이 회수한다.
         _store.flushUntilIdle( [this]
         { return getOpenJobCount() == 0; }, [this]
@@ -608,10 +602,8 @@ namespace sw
             {
                 // 스토어 검증 HTTP 를 부르기 전에 센다. 한도를 넘은 거절은 감사 줄로 남긴다(세지 못한 거절은 캐시 장애라 남기지 않는다).
                 const SharedWindowLimit limit = SharedWindowLimit::fromWindow( _settings._policy._receiptRedeemLimit, _settings._policy._receiptRedeemSpan );
-                _windowCallSet.insert( callID );
-                _receiptWindow.record( ReceiptRedeemWindowKey{ accountID }.view(), limit, [this, callID, accountID, now, redeem = call._redeem]( const SharedWindowDecision& windowReply )
+                recordCallWindow( callID, ReceiptRedeemWindowKey{ accountID }.view(), limit, [this, callID, accountID, now, redeem = call._redeem]( const SharedWindowDecision& windowReply )
                 {
-                    _windowCallSet.erase( callID );
                     if ( windowReply.isAllowed() )
                     {
                         submitRedeem( callID, accountID, now, redeem );
@@ -620,8 +612,8 @@ namespace sw
                     if ( windowReply._result == SharedWindowResult::OverLimit )
                     {
                         auditRedeemRejection( accountID, now );
-                        if ( failRateLimited( callID, windowReply._retryAfter ) )
-                            return; // 호스트 호출만이다. 같은 프로세스 호출의 응답에는 몸이 없어 아래 길로 간다
+                        failRateLimitedByID( callID, windowReply._retryAfter );
+                        return;
                     }
                     failCallByID( callID, windowReply.getError() );
                 } );
@@ -1002,6 +994,7 @@ namespace sw
 
     void EconomyService::failCallByID( uint64 callID, uint16 errorCode )
     {
+        SW_ASSERT( errorCode != OnlineError::kRateLimited ); // 기다릴 시간이 필요하다. `failRateLimitedByID` 를 쓴다
         if ( LocalCallTable::isLocal( callID ) )
         {
             OnlineResult<EconomyCallReply> local;
@@ -1009,6 +1002,23 @@ namespace sw
             (void)_localCalls.finish( callID, local );
         }
         else if ( failCall( callID, errorCode ) == false )
+        {
+            _calls.warnUnknownCall( callID );
+        }
+    }
+
+    void EconomyService::failRateLimitedByID( uint64 callID, Duration retryAfter )
+    {
+        if ( LocalCallTable::isLocal( callID ) )
+        {
+            BitWriter detail;
+            OnlineError::writeRetryAfter( detail, retryAfter );
+            OnlineResult<EconomyCallReply> local;
+            local._errorCode   = OnlineError::kRateLimited;
+            local._errorDetail = detail.getBytes();
+            (void)_localCalls.finish( callID, local );
+        }
+        else if ( failRateLimited( callID, retryAfter ) == false )
         {
             _calls.warnUnknownCall( callID );
         }

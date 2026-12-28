@@ -10,13 +10,11 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Container/unordered_set.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/OnlineProtocolService.h"
 #include "Game/Framework/Kits/Feature/Online/UserContent/Runtime/UserContentProtocol.h"
 #include "Game/Framework/Kits/Feature/Online/UserContent/Server/UserContentKitConfig.h"
-#include "Game/Framework/Runtime/Online/RateLimit/Server/SharedWindowCounter.h"
 
 namespace sw
 {
@@ -45,7 +43,7 @@ namespace sw
          */
         [[nodiscard]] bool initialize( ServiceStore& store, const UserContentKitConfig& config, const IAccountDirectory* pDirectory, MetricRegistry& metricRegistry );
         /** @brief 올리기 · 신고 창을 셀 캐시 라우터를 붙입니다(호스트가 선 뒤). 붙이기 전의 올리기 · 신고는 `kUnavailable` 입니다. */
-        void attachCache( CacheStoreRouter& router );
+        void attachCache( CacheStoreRouter& router ) { attachCallWindow( router ); }
         /** @brief 창 셈을 기다리던 호출을 끝내고, 맡긴 저장 일이 끝날 때까지 기다린 뒤 남은 호출을 버립니다. 저장소를 종료하기 전에 부릅니다. */
         void shutdown();
 
@@ -70,9 +68,7 @@ namespace sw
 
     private:
         UserContentKitConfig     _config;
-        const IAccountDirectory* _pDirectory;    ///< 계정 키트의 창구(빌려 쓴다). 없으면 null
-        SharedWindowCounter      _rateWindow;    ///< 올리기 · 신고 한도의 서버 전체 셈이다(`attachCache` 가 붙이고 `shutdown` 이 뗀다)
-        unordered_set<uint64>    _windowCallSet; ///< 창 셈의 답을 기다리는 호출 번호. 창을 떼면 답이 오지 않아 `shutdown` 이 끝낸다
+        const IAccountDirectory* _pDirectory; ///< 계정 키트의 창구(빌려 쓴다). 없으면 null
     };
 
     // 몸통은 .cpp 의 명시적 인스턴스다 — 프로토콜 표를 도는 다른 TU(테스트)가 몸통 없이 링크로 찾게 선언해 둔다.

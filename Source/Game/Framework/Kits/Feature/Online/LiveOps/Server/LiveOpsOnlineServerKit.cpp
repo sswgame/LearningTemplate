@@ -83,15 +83,16 @@ namespace sw
                 , _eventQuery{ &_logic }
                 , _providerSet{}
                 , _accountDeletionHook{ &_dispatcher }
+                , _settings{}
             {
             }
 
             [[nodiscard]] expected<void> initialize( OnlineServerKitContext& context, const OnlineServerKitEntry& entry, const Dependencies& ) override
             {
-                LiveOpsKitConfig kitConfig;
-                expected<void>   settings = entry.readSettings( kitConfig );
+                expected<void> settings = entry.readSettings( _settings );
                 if ( settings.has_value() == false )
                     return settings;
+                const LiveOpsKitConfig& kitConfig = _settings;
                 if ( _dispatcher.initialize( context._pStore, kitConfig ) == false )
                     return unexpected( Error{ ErrorType::InvalidArgument, "the push dispatcher refused its settings (it logged which one)" } );
                 // 오프라인 푸시는 우편함 키트가 접속하지 않은 계정의 새 우편에, 이벤트 운영은 GM 키트가 쓴다. 부르는 것은 모든 키트가 시작한 뒤다.
@@ -117,9 +118,11 @@ namespace sw
                     return unexpected( Error{ ErrorType::InvalidArgument, "the push dispatcher needs the cache router to count the per-account push limit across servers" } );
                 _dispatcher.attachCache( *context._pRouter ); // 호스트가 선 뒤에야 라우터가 있다
                 LiveOpsDependencies dependencies;
-                dependencies._pStore        = context._pStore;
-                dependencies._pBus          = context._pBus;
-                dependencies._pRemoteConfig = context._pRemoteConfig;
+                dependencies._pStore            = context._pStore;
+                dependencies._pBus              = context._pBus;
+                dependencies._pRemoteConfig     = context._pRemoteConfig;
+                dependencies._eventReloadPeriod = _settings._eventReloadPeriod;
+                dependencies._eventStartGrace   = _settings._eventStartGrace;
                 _logic.initialize( dependencies );
                 _eventQuery.setRegion( context._serverDescriptor._region );
                 _service.initialize( &_logic, &_dispatcher, context._metricRegistry );
@@ -170,6 +173,7 @@ namespace sw
             LiveOpsEventQuery                                                                                                                                    _eventQuery;
             OnlineProviderGroup<PushProviderConfig>                                                                                                              _providerSet;
             AccountDeletionHookMember<PushNotificationDispatcher, &PushNotificationDispatcher::deleteAccountWithDeliveries, IAccountDeletionHook::kFirstVersion> _accountDeletionHook;
+            LiveOpsKitConfig                                                                                                                                     _settings; ///< `initialize` 가 읽어 `start` 가 로직에 넘긴다
         };
     } // namespace
 

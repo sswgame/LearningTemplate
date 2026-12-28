@@ -56,6 +56,10 @@ namespace sw
         /// 계정 하나가 `_receiptRedeemSpan` 안에 낼 수 있는 영수증 지급 요청 수이다. 요청마다 스토어 검증 HTTP 를 부르므로 한 계정의 연타가 스토어 쿼터를 비우지 못하게 한다
         PROPERTY( Required, Min = 1 )
         int32 _receiptRedeemLimit{ 0 };
+        PROPERTY( Required, Min = 1, Max = 64 )
+        int32 _maxPendingReceiptPerAccount{ 0 }; ///< 계정 하나가 동시에 기다리게 둘 스토어 검증 수이다. 넘은 지급 요청은 `kBusy` 다
+        PROPERTY( Required, Min = 1, Max = 4096 )
+        int32 _maxPendingReceiptCount{ 0 }; ///< 서버 하나가 동시에 기다리게 둘 스토어 검증 수이다. 맡길 때마다 목록을 훑으므로 위 끝을 둔다
     };
 
     /** @brief 계정 공유 창고의 칸(담는 자산 종류)과 확장 값입니다. 코드 기본값이 없다. */

@@ -211,11 +211,13 @@ namespace sw
     class SW_KIT_SERVER_API ReceiptValidatorRegistry
     {
     public:
-        // 검증 하나가 스토어 서버 호출 하나다. 상한이 없으면 인증된 계정(게스트도) 하나가 스토어 호출 한도를 먹어 진짜 영수증이 Retry 로 밀린다.
-        static constexpr int32 kMaxPendingPerAccount = 4;   ///< 계정 하나가 동시에 기다리게 둘 검증 수
-        static constexpr int32 kMaxPending           = 256; ///< 서버 하나가 동시에 기다리게 둘 검증 수
-
         ReceiptValidatorRegistry();
+
+        /**
+         * @brief 동시에 기다리게 둘 검증 수를 계정마다 @p maxPendingPerAccount, 서버 전체 @p maxPendingCount 로 정합니다(서버 설정 `EconomySettings`). 정하기 전에는 모두 `Busy` 입니다.
+         * @details 검증 하나가 스토어 서버 호출 하나다. 상한이 없으면 인증된 계정(게스트도) 하나가 스토어 호출 한도를 먹어 진짜 영수증이 Retry 로 밀린다.
+         */
+        void setPendingLimits( int32 maxPendingPerAccount, int32 maxPendingCount );
 
         /** @brief 같은 스토어 이름이 둘이거나 규칙에 맞지 않는 이름이면 오류 로그를 남기고 false 를 반환합니다. */
         [[nodiscard]] bool                registerValidator( IReceiptValidator* pValidator );
@@ -225,7 +227,7 @@ namespace sw
         bool hasDevelopmentValidator() const;
         /** @brief 외부 로그인 연동(`ReceiptBuyerBinding::LinkedLogin`)으로 구매자를 묶는 제공자가 하나라도 있으면 true 입니다. */
         bool needsExternalLinks() const;
-        /** @brief 검증을 맡기고 번호를 @p outTicket 에 씁니다. 모르는 스토어이거나 기다리는 검증이 상한(`kMaxPendingPerAccount` · `kMaxPending`)이면 맡기지 않고 @p outTicket 은 0 입니다. */
+        /** @brief 검증을 맡기고 번호를 @p outTicket 에 씁니다. 모르는 스토어이거나 기다리는 검증이 상한(`setPendingLimits`)이면 맡기지 않고 @p outTicket 은 0 입니다. */
         [[nodiscard]] ReceiptSubmitStatus submitValidation( string_view storeName, string_view payload, uint64 accountID, UnixMilliseconds now, uint64& outTicket );
         /** @brief 모든 제공자를 서버 루프의 시각 @p now 로 진행합니다. */
         void update( UnixMilliseconds now );
@@ -241,7 +243,7 @@ namespace sw
         void               shutdown();
 
     private:
-        /** @brief 결과를 기다리는 검증 하나입니다. 상한이 작아(`kMaxPending`) 목록을 훑는다. */
+        /** @brief 결과를 기다리는 검증 하나입니다. 상한이 작아(`_maxPendingCount`) 목록을 훑는다. */
         struct PendingTicket
         {
             uint64 _ticket{ 0 };
@@ -251,5 +253,7 @@ namespace sw
         vector<IReceiptValidator*> _validators;
         vector<PendingTicket>      _pendingList;
         IDAllocator<uint64>        _ticketAllocator;
+        int32                      _maxPendingPerAccount; ///< `setPendingLimits`
+        int32                      _maxPendingCount;      ///< `setPendingLimits`
     };
 } // namespace sw

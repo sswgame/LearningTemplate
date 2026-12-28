@@ -45,6 +45,12 @@ namespace sw
         /** @brief 계정마다 알림 하나가 다시 차는 간격입니다. */
         PROPERTY( Required, Min = 1000, Units = ms )
         Duration _pushAccountRefillInterval{};
+        /** @brief 이벤트 정의를 저장소에서 다시 읽는 주기입니다. 버스가 놓친 다른 서버의 변경을 메웁니다. */
+        PROPERTY( Required, Min = 1000, Max = 3600000, Units = ms )
+        Duration _eventReloadPeriod{};
+        /** @brief 열린 지 이만큼 안에 처음 본 이벤트만 시작 푸시를 냅니다. 서버가 다시 떠서 옛 이벤트를 다시 알리지 않습니다. `_eventReloadPeriod` 보다 짧으면 버스가 놓친 이벤트의 푸시를 거를 수 있습니다. */
+        PROPERTY( Required, Min = 1000, Max = 86400000, Units = ms )
+        Duration _eventStartGrace{};
 
         /** @brief 계정 도배 제한의 서버 전체 창입니다. 버킷 (`_pushAccountBurst`, `_pushAccountRefillInterval`) 보다 느슨하지 않게 옮긴다(`SharedWindowLimit::fromBucket`). */
         SharedWindowLimit getPushAccountLimit() const { return SharedWindowLimit::fromBucket( _pushAccountBurst, _pushAccountRefillInterval ); }

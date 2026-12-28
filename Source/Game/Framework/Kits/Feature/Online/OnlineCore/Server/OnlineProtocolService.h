@@ -23,12 +23,14 @@
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
+#include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Serialization/BitWriter.h"
 
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/AccountPresence.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/ServiceMetrics.h"
+#include "Game/Framework/Runtime/Online/RateLimit/Server/SharedWindowCounter.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineMethodTable.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineProtocolRegistry.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineServerKitName.h"
@@ -438,6 +440,38 @@ namespace sw
             setReady( bReady );
         }
 
+        /** @brief 호출을 받기 전에 세는 서버 전체 창(`recordCallWindow`)의 캐시를 붙입니다. 호스트가 선 뒤에 부릅니다. 붙이지 않으면 창으로 거르는 호출이 모두 `kUnavailable` 입니다(fail-closed). */
+        void attachCallWindow( CacheStoreRouter& router ) { _callWindow.initialize( router ); }
+        /**
+         * @brief 호출 @p callID 를 창 키 @p key 로 하나 세고 판정을 @p decide( const SharedWindowDecision& ) 로 넘깁니다. @p decide 가 그 호출을 잇거나 끝냅니다.
+         * @details 답을 기다리는 호출은 이 기반이 기억하고, 종료가 `detachCallWindow` 로 끝낸다. 그 뒤에는 @p decide 를 부르지 않는다.
+         */
+        template <typename TDecide>
+        void recordCallWindow( uint64 callID, string_view key, const SharedWindowLimit& limit, TDecide&& decide )
+        {
+            _windowCallSet.insert( callID ); // 답이 `record` 안에서 올 수 있어 먼저 넣는다
+            _callWindow.record( key, limit, [this, callID, decide = std::forward<TDecide>( decide )]( const SharedWindowDecision& decision ) mutable
+            {
+                _windowCallSet.erase( callID );
+                decide( decision );
+            } );
+        }
+        /**
+         * @brief 창을 떼고, 셈의 답을 기다리던 호출마다 @p fail( 호출 번호 ) 을 부릅니다. 파생의 `shutdown` 이 저장소를 기다리기 전에 부릅니다.
+         * @details 셈의 답은 라우터의 `poll` 만 가져오므로 기다리지 않는다. 창을 떼면 답이 오지 않으니 여기서 끝내지 않으면 종료 대기가 시한까지 선다.
+         */
+        template <typename TFail>
+        void detachCallWindow( TFail&& fail )
+        {
+            _callWindow.shutdown();
+            const unordered_set<uint64> waitingSet = std::move( _windowCallSet ); // 답 델리게이트가 새 요청을 내도 도는 집합이 바뀌지 않게 옮긴다
+            _windowCallSet.clear();
+            for ( const uint64 callID : waitingSet )
+            {
+                fail( callID );
+            }
+        }
+
     private:
         struct RequestVisitor
         {
@@ -526,8 +560,10 @@ namespace sw
         ServiceStoreTracker   _store{}; ///< 저장소에 맡긴 일의 앞이다. 파생의 `initialize` 가 `linkStore` 로 잇고, 종료가 `flushUntilIdle` 로 기다린다
 
     private:
-        OnlineServiceHost*   _pAttachedHost{ nullptr }; ///< `attachHostOnce` 가 잇고 `detachHost` 가 놓는다
-        vector<Subscription> _busSubscriptions{};       ///< `attachHostOnce` 가 건 버스 구독. 호스트가 내려가면 푼다
-        uint8                _bReady{ SW_FALSE };
+        OnlineServiceHost*    _pAttachedHost{ nullptr }; ///< `attachHostOnce` 가 잇고 `detachHost` 가 놓는다
+        vector<Subscription>  _busSubscriptions{};       ///< `attachHostOnce` 가 건 버스 구독. 호스트가 내려가면 푼다
+        SharedWindowCounter   _callWindow{};             ///< 호출을 받기 전에 세는 서버 전체 창이다(`attachCallWindow` 가 붙이고 `detachCallWindow` 가 뗀다)
+        unordered_set<uint64> _windowCallSet{};          ///< 창 셈의 답을 기다리는 호출 번호이다
+        uint8                 _bReady{ SW_FALSE };
     };
 } // namespace sw

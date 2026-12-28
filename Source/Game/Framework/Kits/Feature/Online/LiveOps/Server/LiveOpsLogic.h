@@ -1,6 +1,6 @@
 /**
  * @file LiveOpsLogic.h
- * @brief 라이브 운영 로직입니다. 이벤트 정의 다시 읽기(30초 주기와 버스), 계정별 열린 이벤트 계산(원격 설정 값 해석), 경계 알림 판정, 운영의 변경(감사 기록과 한 트랜잭션)을 처리합니다. 전송은 모릅니다.
+ * @brief 라이브 운영 로직입니다. 이벤트 정의 다시 읽기(서버 설정의 주기와 버스), 계정별 열린 이벤트 계산(원격 설정 값 해석), 경계 알림 판정, 운영의 변경(감사 기록과 한 트랜잭션)을 처리합니다. 전송은 모릅니다.
  * @details - 정의는 영속 테이블 `liveops_event` 에 있으며 키는 이벤트 id 이다. 운영 도구(Game_Admin, 게임 조립)가 `setEvent` 나 `removeEvent` 로 바꾸면 버스 `liveops.changed` 로 다른 서버가 바로 다시 읽는다.
  *            버스는 최대 한 번만 배달하므로 주기적인 읽기가 놓친 변경을 메운다.
  *          - 매개변수 값이 `@<설정 키>` 이면 원격 설정(`RemoteConfig`)의 문자열이나 정수로 해석한다. 이벤트를 다시 쓰지 않고 값을 운영 설정으로 바꿀 수 있다.
@@ -36,12 +36,14 @@ namespace sw
     class RemoteConfig;
     class ServerBus;
 
-    /** @brief 빌려 쓰는 객체들입니다. 로직보다 오래 살아야 합니다. */
+    /** @brief 빌려 쓰는 객체들과 서버 설정(`LiveOpsKitConfig`)에서 온 시간입니다. 객체는 로직보다 오래 살아야 합니다. */
     struct LiveOpsDependencies
     {
         ServiceStore*       _pStore{ nullptr };        ///< 필수
         ServerBus*          _pBus{ nullptr };          ///< 서버가 한 대이면 null 이다. 바꾼 뒤 알리기만 하며, 받기는 바인딩이 구독한다
         const RemoteConfig* _pRemoteConfig{ nullptr }; ///< null 이면 '@' 값은 그대로 두고 긴급 스위치도 없다
+        Duration            _eventReloadPeriod{};      ///< 필수. 정의를 다시 읽는 주기
+        Duration            _eventStartGrace{};        ///< 필수. 열린 지 이만큼 안에 처음 본 창만 시작으로 알린다
     };
 
     /**
@@ -57,7 +59,6 @@ namespace sw
         static constexpr const utf8* kLinkParameter  = "push.link";
         static constexpr const utf8* kAllTopic       = "liveops.all";
         static constexpr const utf8* kTopicPrefix    = "liveops.";
-        static constexpr Duration    kStartGrace     = Duration::fromSeconds( 600 ); ///< 열린 지 이만큼 안에 처음 본 이벤트만 시작으로 알린다(서버가 다시 떠서 옛 이벤트를 다시 알리지 않는다)
 
         static string makeRegionTopic( string_view region )
         {
@@ -89,7 +90,6 @@ namespace sw
     {
         static constexpr ServerBusTopic<LiveOpsChanged> kChangedTopic{ "liveops.changed" };  ///< 정의를 바꿨다는 알림이다. 받는 서버가 다시 읽는다
         static constexpr const utf8*                    kKillSwitchFlag = "feature.liveops"; ///< 꺼지면 아무 이벤트도 보이지 않는다
-        static constexpr Duration                       kReloadPeriod   = Duration::fromSeconds( 30 );
     };
 
     /**
@@ -116,7 +116,7 @@ namespace sw
         [[nodiscard]] bool takeStateChange();
         /**
          * @brief 지난번 이후 새로 열린 이벤트 창 중 시작 푸시를 달아 둔 것(`push.title` 또는 `push.body`)을 @p outStarts 뒤에 붙이고 비웁니다.
-         * @details 열린 지 `LiveOpsPushConstant::kStartGrace` 가 지난 창은 알리지 않는다 — 서버가 다시 떠서 이미 열려 있던 이벤트를 새로 알리지 않는다.
+         * @details 열린 지 `LiveOpsDependencies::_eventStartGrace` 가 지난 창은 알리지 않는다 — 서버가 다시 떠서 이미 열려 있던 이벤트를 새로 알리지 않는다.
          *          같은 창을 서버 여럿이 보지 않게 하는 일은 부르는 쪽이다(발송기의 `notifyTopicOnce`).
          */
         void takeStartedEvents( vector<LiveEventStart>& outStarts );

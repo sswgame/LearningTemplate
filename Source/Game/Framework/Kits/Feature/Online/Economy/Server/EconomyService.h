@@ -39,7 +39,6 @@
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/AccountPresenceTracker.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IBalanceChangedListener.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/OnlineProtocolService.h"
-#include "Game/Framework/Runtime/Online/RateLimit/Server/SharedWindowCounter.h"
 #include "Game/Framework/Runtime/Online/Scheduler/Server/ServicePeriodicJob.h"
 #include "Game/Framework/Runtime/Online/Scheduler/Server/ServiceScheduler.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
@@ -232,7 +231,7 @@ namespace sw
          * @brief 영수증 지급 요청 창(`_receiptRedeemLimit` / `_receiptRedeemSpan`)을 세는 캐시를 붙입니다. 호스트가 선 뒤(키트 `start`)에 부른다. @p router 는 빌려 쓴다.
          * @details 붙이지 않으면 창을 세지 못해 모든 지급 요청이 `kUnavailable` 이다(fail-closed).
          */
-        void attachCache( CacheStoreRouter& router ) { _receiptWindow.initialize( router ); }
+        void attachCache( CacheStoreRouter& router ) { attachCallWindow( router ); }
 
         /** @brief 요청 하나를 맡깁니다. 서비스 스레드에서 부릅니다. @p onReply 는 정확히 한 번 불리며, 규칙 위반 거절은 바로, 나머지는 저장소 완료에서 불립니다. */
         void submitCall( const EconomyCall& call, const ReplyDelegate& onReply );
@@ -288,10 +287,12 @@ namespace sw
             }
         }
         /** @brief 호출을 공통 범주 @p errorCode 로 끝냅니다. 원격이면 공통 오류, 같은 프로세스면 `OnlineResult::_errorCode` 입니다. 공통 범주는 기억하지 않는다. */
-        void  failCallByID( uint64 callID, uint16 errorCode );
+        void failCallByID( uint64 callID, uint16 errorCode );
+        /** @brief 호출을 `kRateLimited` 로 끝내며 기다릴 시간 @p retryAfter 를 싣습니다. 같은 프로세스 호출도 원격과 같은 몸(`OnlineResult::_errorDetail`, `OnlineError::readRetryAfter` 로 읽는다)을 받습니다. */
+        void  failRateLimitedByID( uint64 callID, Duration retryAfter );
         int32 getPendingCallCount() const { return _calls.getCount() + _localCalls.getCount(); }
-        /** @brief 종료 드레인이 기다리는 일 수입니다 — 원격 · 같은 프로세스 호출과 저장소에 맡긴 일, 캐시에 맡긴 영수증 창 셈. */
-        int32 getOpenJobCount() const { return getPendingCallCount() + _store.getOpenCount() + _receiptWindow.getPendingCount(); }
+        /** @brief 종료 드레인이 기다리는 일 수입니다 — 원격 · 같은 프로세스 호출(영수증 창 셈을 기다리는 호출도 열려 있다)과 저장소에 맡긴 일. */
+        int32 getOpenJobCount() const { return getPendingCallCount() + _store.getOpenCount(); }
 
     protected:
         /** @brief 구매 · 지급 · 철회는 원격 설정의 기능 플래그가 꺼져 있으면 본문을 읽기 전에 `kFeatureDisabled` 로 끝냅니다. 조회는 된다. */
@@ -375,8 +376,6 @@ namespace sw
         ServicePeriodicJob                        _deliveryJob;         ///< 남은 지급 알림 훑기이다. 기동 직후 한 번, 그 뒤 `_deliveryScanInterval` 마다
         ServiceTTLDuePass                         _listingExpiryPass;   ///< 만료 등록 정리가 돌고 있는 바퀴다. 묶음 사이에 이어 준다
         ServicePeriodicJob                        _listingExpiryJob;    ///< 만료 등록 정리이다. 기동 직후 한 번, 그 뒤 `_market._expirySweepInterval` 마다
-        SharedWindowCounter                       _receiptWindow;       ///< 계정마다 영수증 지급 요청을 세는 서버 전체 창이다(`attachCache` 가 붙이고 `shutdown` 이 뗀다)
-        unordered_set<uint64>                     _windowCallSet;       ///< 창 셈의 답을 기다리는 지급 요청이다. `shutdown` 이 창을 떼며 `kUnavailable` 로 끝낸다
         PROPERTY( Transient )
         uint8                          _bLastAuditBalanced;
         uint8                          _bRefundCursorsRestored; ///< 기준 시각을 제공자에 넘겼다(넘길 제공자가 없어도 선다)
