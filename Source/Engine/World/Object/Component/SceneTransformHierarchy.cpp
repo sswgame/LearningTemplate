@@ -25,8 +25,8 @@ namespace sw
 {
     namespace
     {
-        /** @brief 이 스레드가 쓰기 큐에 올린 건의 순번입니다. 같은 오브젝트의 틱이 잇따라 쓴 건의 순서를 정합니다(한 오브젝트의 틱은 한 스레드가 돈다). */
-        thread_local uint32 t_writeSequence = 0;
+        /** @brief 이 스레드가 쓰기 큐에 올린 건의 순번입니다(`TickOrderKey::_sequence`). 키의 앞 칸이 모두 같은 건은 한 스레드가 넣으므로 스레드마다 세어도 된다. */
+        thread_local uint64 t_writeSequence = 0;
 
         struct SceneTransformHierarchyInternal
         {
@@ -59,8 +59,8 @@ namespace sw
             }
 
             /**
-             * @brief 틱 큐 건의 적용 순서입니다 — 대상(componentID), 디스패치 순번, 쓴 오브젝트, 그 스레드의 순번. 같은 대상의 건이 연속하고 마지막이 이깁니다.
-             * @details 대상 다음은 미룬 일(`DeferredDelegateQueue::flush`)과 같은 (순번, 쓴 오브젝트, 넣은 순서) 다. 스테이지가 선행 항목에 앞 순번을 주므로
+             * @brief 틱 큐 건의 적용 순서입니다 — 대상(componentID), 순서 키. 같은 대상의 건이 연속하고 마지막이 이깁니다.
+             * @details 대상 다음은 미룬 일(`DeferredDelegateQueue::flush`)과 같은 키다. 스테이지가 선행 항목에 앞 순번을 주므로
              *          뒤 디스패치의 쓰기가 이긴다(쓴 오브젝트를 먼저 보면 id 가 큰 선행 항목의 쓰기가 뒤 항목의 쓰기를 덮었다).
              */
             template <typename TOrderedWrite>
@@ -68,11 +68,7 @@ namespace sw
             {
                 if ( left._targetID != right._targetID )
                     return left._targetID < right._targetID;
-                if ( left._key._dispatchOrdinal != right._key._dispatchOrdinal )
-                    return left._key._dispatchOrdinal < right._key._dispatchOrdinal;
-                if ( left._key._writerID != right._key._writerID )
-                    return left._key._writerID < right._key._writerID;
-                return left._key._sequence < right._key._sequence;
+                return left._key.isBefore( right._key );
             }
 
             /** @brief 핸들을 씬 컴포넌트로 풉니다(리플렉션 캐스트 없이 플래그 비트로). 씬 컴포넌트가 아니거나 죽었으면 nullptr 입니다. */
@@ -216,18 +212,18 @@ namespace sw
         return ( slot < _threadScratchCount ) ? &_pThreadScratch[slot]._pendingSlots : nullptr;
     }
 
-    bool SceneTransformHierarchy::queueWriteParallel( const SceneTransformWrite& write, uint64 writerID, uint32 dispatchOrdinal )
+    bool SceneTransformHierarchy::queueWriteParallel( const SceneTransformWrite& write )
     {
         const uint32 slot = engine::getParallelScratchSlot();
         if ( slot >= _threadScratchCount )
             return false;
 
         vector<SceneTransformWrite>& slots = _pThreadScratch[slot]._writes;
-        vector<TickWriteKey>&        keys  = _pThreadScratch[slot]._writeKeys;
-        // 같은 오브젝트의 틱이 같은 디스패치에서 같은 컴포넌트에 잇따라 쓰면 한 건으로 합친다. 마지막 값이 이긴다(세터를 차례로 부른 것과 같다). 쓴 오브젝트나
-        // 디스패치가 다르면 합치지 않는다 — 합친 건은 앞 건의 순서 키를 들고 있어, 사이에 다른 스레드가 쓴 건(같은 오브젝트의 다음 파도 포함)과의 순서가 틀어진다.
-        const bool bMergeableWrite = slots.empty() == false && slots.back()._handle == write._handle && keys.back()._writerID == writerID &&
-                                     keys.back()._dispatchOrdinal == dispatchOrdinal;
+        vector<TickOrderKey>&        keys  = _pThreadScratch[slot]._writeKeys;
+        const TickOrderKey           key   = StructuralChangeBuffer::getThreadState().computeOrderKey( t_writeSequence++ );
+        // 같은 오브젝트의 틱이 같은 디스패치에서 같은 컴포넌트에 잇따라 쓰면 한 건으로 합친다. 마지막 값이 이긴다(세터를 차례로 부른 것과 같다). 쓴 오브젝트 · 디스패치 ·
+        // 병렬 for 블록이 다르면 합치지 않는다 — 합친 건은 앞 건의 순서 키를 들고 있어, 사이에 다른 스레드가 쓴 건(같은 오브젝트의 다음 파도 포함)과의 순서가 틀어진다.
+        const bool bMergeableWrite = slots.empty() == false && slots.back()._handle == write._handle && keys.back().isSameSpan( key );
         if ( bMergeableWrite )
         {
             SceneTransformWrite& last = slots.back();
@@ -236,7 +232,7 @@ namespace sw
             return true;
         }
         slots.push_back( write );
-        keys.push_back( TickWriteKey{ writerID, dispatchOrdinal, t_writeSequence++ } );
+        keys.push_back( key );
         return true;
     }
 
@@ -437,7 +433,7 @@ namespace sw
         for ( uint32 slot = 0; slot < _threadScratchCount; ++slot )
         {
             const vector<SceneTransformWrite>& writes = std::as_const( _pThreadScratch[slot]._writes );
-            const vector<TickWriteKey>&        keys   = std::as_const( _pThreadScratch[slot]._writeKeys );
+            const vector<TickOrderKey>&        keys   = std::as_const( _pThreadScratch[slot]._writeKeys );
             for ( size_t index = 0; index < writes.size(); ++index )
             {
                 _orderedWrites.push_back( OrderedTickWrite{ &writes[index], writes[index]._handle.getComponentID(), keys[index] } );
@@ -448,7 +444,7 @@ namespace sw
             return 0;
         SW_PROFILE_COUNT( "GT.Scene.tick.queuedWrites", totalCount );
 
-        // 대상 단위로 정렬한다. 같은 대상의 건이 연속하고, 그 안은 (쓴 오브젝트, 순번) 순이다 — 이기는 값이 스레드 배정과 무관하다.
+        // 대상 단위로 정렬한다. 같은 대상의 건이 연속하고, 그 안은 순서 키 순이다 — 이기는 값이 스레드 배정과 무관하다.
         // 다른 오브젝트에 쓰는 건만 여기 오므로(자기 오브젝트는 대기 칸) 수가 작다.
         VectorUtil::sort( _orderedWrites, &SceneTransformHierarchyInternal::isWriteOrderedBefore<OrderedTickWrite> );
         if ( totalCount < kParallelWriteCount )

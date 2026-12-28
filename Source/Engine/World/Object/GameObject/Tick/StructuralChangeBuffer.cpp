@@ -8,7 +8,9 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
+#include "Core/Base/ScopedRollback.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
@@ -87,10 +89,7 @@ namespace sw
 
     void DeferredDelegateQueue::pushKeyed( KeyedCallback keyed )
     {
-        const TickThreadState& threadState = StructuralChangeBuffer::getThreadState();
-        keyed._dispatchOrdinal             = threadState._dispatchOrdinal;
-        keyed._writerID                    = threadState._pTickWriter != nullptr ? threadState._pTickWriter->getObjectID() : 0;
-        keyed._sequence                    = _sequence.fetch_add( 1, std::memory_order_relaxed );
+        keyed._key = StructuralChangeBuffer::getThreadState().computeOrderKey( _sequence.fetch_add( 1, std::memory_order_relaxed ) );
         // 슬롯을 받지 못한 스레드(도우미 칸이 다 찬 드문 경우)는 끝의 넘침 큐로 간다 — 같은 키로 정렬되므로 순서는 같다.
         const uint32 slot = MathUtil::min( engine::getParallelScratchSlot(), static_cast<uint32>( _slots.size() - 1 ) );
         _slots[slot]->push( std::move( keyed ) );
@@ -112,13 +111,7 @@ namespace sw
         if ( _processingList.empty() )
             return;
         VectorUtil::sort( _processingList, []( const KeyedCallback& left, const KeyedCallback& right )
-        {
-            if ( left._dispatchOrdinal != right._dispatchOrdinal )
-                return left._dispatchOrdinal < right._dispatchOrdinal;
-            if ( left._writerID != right._writerID )
-                return left._writerID < right._writerID;
-            return left._sequence < right._sequence;
-        } );
+        { return left._key.isBefore( right._key ); } );
         for ( KeyedCallback& keyed : _processingList )
         {
             Callback*          pCallback          = std::get_if<Callback>( &keyed._callback );
@@ -175,7 +168,36 @@ namespace sw
          * @details 포인터뿐이라 초기화가 상수이고, TLS 접근에 감싸는 함수가 붙지 않습니다.
          */
         thread_local TickThreadState t_tickThreadState{};
+
+        /** @brief 병렬 for 의 본문을 부른 틱의 상태로 감쌉니다(`StructuralChangeBuffer::runParallelWithTickState`). 상태는 사본이다 — 부른 스레드의 칸은 합류를 기다리며 돕는 청크가 바꾼다. */
+        struct TickParallelForJob
+        {
+            const ParallelBlockDelegate* _pBody{ nullptr };
+            TickThreadState              _state{};
+
+            void runBlock( uint32 start, uint32 end ) const
+            {
+                const ScopedRollback<TickThreadState> stateScope{ t_tickThreadState, _state };
+                t_tickThreadState._parallelBlockStart = start;
+                if ( _state._pHierarchy != nullptr )
+                    t_tickThreadState._pPendingSlotList = _state._pHierarchy->findPendingSlotList(); // 목록은 스레드마다 하나다
+                const ScopedParallelForHook hook{ &StructuralChangeBuffer::runParallelWithTickState };
+                ( *_pBody )( start, end );
+            }
+        };
     } // namespace
+
+    TickOrderKey TickThreadState::computeOrderKey( uint64 sequence ) const
+    {
+        SW_LOG_ASSERT( _parallelForDepth <= 1, "겹친 parallelFor 의 안쪽 본문에서 일을 미뤘다 - 순서 키가 블록 하나만 담아 실행마다 순서가 달라진다. 결과를 칸에 적고 바깥 본문에서 미룬다" );
+        TickOrderKey key{};
+        key._writerID           = _pTickWriter != nullptr ? _pTickWriter->getObjectID() : 0;
+        key._parallelForOrdinal = _parallelForOrdinal;
+        key._sequence           = sequence;
+        key._dispatchOrdinal    = _dispatchOrdinal;
+        key._parallelBlockStart = _parallelBlockStart;
+        return key;
+    }
 
     ScopedStructuralFreeze::ScopedStructuralFreeze( StructuralChangeBuffer& buffer, StructuralFreezeType type )
         : _buffer{ buffer }
@@ -330,6 +352,14 @@ namespace sw
     const GameObject* StructuralChangeBuffer::getTickingObject()
     {
         return t_tickThreadState._pTickingObject;
+    }
+
+    void StructuralChangeBuffer::runParallelWithTickState( TaskSubsystem* pTasks, uint32 count, const ParallelSchedule& schedule, const Delegate<void( uint32, uint32 )>& body )
+    {
+        ++t_tickThreadState._parallelForOrdinal;
+        TickParallelForJob job{ &body, t_tickThreadState };
+        ++job._state._parallelForDepth;
+        TaskSubsystem::parallelFor( pTasks, count, schedule, SW_DELEGATE_METHOD( ParallelBlockDelegate, &TickParallelForJob::runBlock, &job ) );
     }
 
     void StructuralChangeBuffer::assertDestroyOutsideParallelTick( const utf8* pTargetName )

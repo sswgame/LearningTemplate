@@ -36,6 +36,7 @@ namespace sw
             uint32                                    _parallelBodyDepth = 0;                               ///< 이 스레드에서 지금 실행 중인 병렬 본문(`ScopedParallelTask`)의 겹침 깊이. 0 이면 병렬 본문 밖
             uint32                                    _helpDepth         = 0;                               ///< 이 스레드가 기다리며 돕고 있는 항목의 겹침 깊이(`ScopedHelpDepth`). 0 이면 돕는 중이 아님
             Priority                                  _runningPriority   = Priority::Normal;                ///< 지금 실행 중인 태스크 · 병렬 본문의 우선순위. 그 안의 `parallelFor` 티켓이 물려받는다
+            ParallelForHook                           _pParallelForHook  = nullptr;                         ///< 이 스레드가 부르는 `parallelFor` 를 받는 훅(`ScopedParallelForHook`)
             shared_ptr<TaskSubsystem::HelperSlotPool> _pHelperSlotPool;                                     ///< 위 번호를 준 장부. 스레드가 끝날 때 여기로 돌려준다
 
             ThreadTaskState()                                    = default;
@@ -720,10 +721,27 @@ namespace sw
         return parentTask;
     }
 
+    ScopedParallelForHook::ScopedParallelForHook( ParallelForHook pHook )
+        : _pPrevious{ std::exchange( t_threadState._pParallelForHook, pHook ) }
+    {
+    }
+
+    ScopedParallelForHook::~ScopedParallelForHook()
+    {
+        t_threadState._pParallelForHook = _pPrevious;
+    }
+
     void TaskSubsystem::parallelFor( TaskSubsystem* pTasks, uint32 count, const ParallelSchedule& schedule, const ParallelBlockDelegate& body )
     {
         if ( count == 0 || body.isBound() == false )
             return;
+        const ParallelForHook pHook = t_threadState._pParallelForHook;
+        if ( pHook != nullptr )
+        {
+            const ScopedParallelForHook direct{ nullptr }; // 훅이 감싼 본문으로 다시 부르는 호출은 아래로 간다
+            pHook( pTasks, count, schedule, body );
+            return;
+        }
         // 풀이 없으면 이 스레드가 한 번에 돈다. 엔진 · 에디터 · 넷 키트가 저마다 감싸던 "관리자가 없으면 직렬" 을 여기 한 곳에 둔다.
         if ( pTasks == nullptr )
         {

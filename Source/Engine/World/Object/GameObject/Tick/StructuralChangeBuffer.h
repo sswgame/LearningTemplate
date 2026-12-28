@@ -18,6 +18,7 @@
  *          칸이 생겨, 게임 모듈이 인스턴스화한 세터가 엔진이 채운 칸을 보지 못합니다.
  */
 #pragma once
+#include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/atomic.h"
@@ -36,15 +37,52 @@ namespace sw
     class Component;
     class GameObject;
     class GameObjectManager;
+    class SceneTransformHierarchy;
+    class TaskSubsystem;
+
+    struct ParallelSchedule;
+
+    /**
+     * @struct TickOrderKey
+     * @brief 병렬 틱이 남긴 일(미룬 일 · 다른 오브젝트의 트랜스폼 쓰기)의 순서 키입니다. 어느 스레드가 돌았는지와 무관하게 직렬로 돈 것과 같은 순서를 준다.
+     * @details 차례는 디스패치(파도 · 모드 · 스테이지 — 장벽으로 나뉜 시간 순) → 쓴 오브젝트 → 그 오브젝트가 부른 병렬 for 의 몇 번째인지 → 병렬 for 의 블록 → 넣은 순번이다.
+     *          블록 하나는 한 스레드가 번호 순으로 돌므로, 블록 시작 번호 뒤에 넣은 순번을 견주면 청크를 어떻게 잘랐든 항목 번호 순이다(유니티 `EntityCommandBuffer.ParallelWriter` 의
+     *          sortKey 를 부르는 쪽이 손으로 넘기는 자리). 틱 밖(디스패치 0)의 일은 맨 앞이고, 같은 스레드가 넣은 것끼리 넣은 시간 순이다.
+     */
+    struct TickOrderKey
+    {
+        uint64 _writerID{ 0 };           ///< 쓴 틱의 주인 오브젝트 id(틱 밖이면 0)
+        uint64 _parallelForOrdinal{ 0 }; ///< `TickThreadState::_parallelForOrdinal`
+        uint64 _sequence{ 0 };           ///< 큐가 매긴 순번. 같은 스레드가 넣은 것끼리 늘 커진다
+        uint32 _dispatchOrdinal{ 0 };    ///< `TickThreadState::_dispatchOrdinal`(틱 밖이면 0)
+        uint32 _parallelBlockStart{ 0 }; ///< `TickThreadState::_parallelBlockStart`
+
+        /** @brief 이 키의 일이 @p other 의 일보다 먼저면 true 입니다. */
+        bool isBefore( const TickOrderKey& other ) const
+        {
+            if ( _dispatchOrdinal != other._dispatchOrdinal )
+                return _dispatchOrdinal < other._dispatchOrdinal;
+            if ( _writerID != other._writerID )
+                return _writerID < other._writerID;
+            if ( _parallelForOrdinal != other._parallelForOrdinal )
+                return _parallelForOrdinal < other._parallelForOrdinal;
+            if ( _parallelBlockStart != other._parallelBlockStart )
+                return _parallelBlockStart < other._parallelBlockStart;
+            return _sequence < other._sequence;
+        }
+        /** @brief 순번만 다르면 true 입니다. 이 스레드가 잇따라 넣은 두 일 사이에 다른 스레드의 일이 끼지 않는다. */
+        bool isSameSpan( const TickOrderKey& other ) const
+        {
+            return _dispatchOrdinal == other._dispatchOrdinal && _writerID == other._writerID && _parallelForOrdinal == other._parallelForOrdinal && _parallelBlockStart == other._parallelBlockStart;
+        }
+    };
 
     /**
      * @class DeferredDelegateQueue
-     * @brief 병렬 틱이 미룬 일을 담았다가 틱 뒤 게임 스레드에서 (디스패치 순번, 쓴 오브젝트, 넣은 순번) 순으로 실행합니다.
+     * @brief 병렬 틱이 미룬 일을 담았다가 틱 뒤 게임 스레드에서 `TickOrderKey` 순으로 실행합니다.
      * @details 넣기는 아무 스레드나 합니다 — 스레드 슬롯마다 자기 큐에 넣어(`engine::getParallelScratchSlot`, 슬롯 잠금은 비우는 쪽과만 겨룬다) 투사체
      *          수천이 한 뮤텍스에 줄 서지 않습니다(유니티 `EntityCommandBuffer.ParallelWriter` 의 스레드별 체인 + sortKey 병합). 비우기는 한 스레드만
      *          하고, 슬롯마다 맞바꿔 모은 뒤 키로 정렬해 잠금 밖에서 실행합니다. 실행 중에 새로 넣은 일은 다음 비우기로 갑니다.
-     *          순서: 디스패치(파도 · 모드 · 스테이지 — 장벽으로 나뉜 시간 순)가 먼저, 한 디스패치 안은 쓴 오브젝트 순(예전에는 워커 순이라 실행마다 달랐다),
-     *          같은 오브젝트는 넣은 순서다. 틱 밖에서 넣은 일(디스패치 0)은 넣은 시간 순으로 맨 앞이다(넣은 순번이 전역 원자값이다).
      */
     class SW_API DeferredDelegateQueue
     {
@@ -88,9 +126,7 @@ namespace sw
          */
         struct KeyedCallback
         {
-            uint32                                                                   _dispatchOrdinal{ 0 };      ///< 넣은 틱의 디스패치 순번(`TickThreadState::_dispatchOrdinal`, 틱 밖이면 0)
-            uint64                                                                   _writerID{ 0 };             ///< 넣은 틱의 주인 오브젝트 id(틱 밖이면 0)
-            uint64                                                                   _sequence{ 0 };             ///< 넣은 순번(전역)
+            TickOrderKey                                                             _key{};                     ///< 순서 키(`pushKeyed` 가 채운다)
             GameObjectManager*                                                       _pTargetManager{ nullptr }; ///< 대상을 다시 찾거나 넘길 매니저(대상 · 씬 콜백만)
             ComponentHandle                                                          _target{};                  ///< 대상 컴포넌트, 오브젝트 콜백이면 오브젝트 id 만 든다
             std::variant<Callback, ComponentCallback, ObjectCallback, SceneCallback> _callback;
@@ -112,12 +148,10 @@ namespace sw
         vector<KeyedCallback> _processingList                    SW_GUARDED_BY( _flushThread ); ///< 비우는 중인 일(비우는 스레드만)
     };
 
-    class GameObject;
-    class GameObjectManager;
-
     /**
      * @struct TickThreadState
-     * @brief 한 스레드가 지금 도는 틱의 상태입니다. 틱 디스패치가 항목을 도는 동안 채우고, 틱 밖에서는 모두 nullptr 입니다.
+     * @brief 한 스레드가 지금 도는 틱의 상태입니다. 틱 디스패치가 항목을 도는 동안 채우고, 틱 밖에서는 포인터가 모두 nullptr 입니다.
+     * @details 틱이 부른 병렬 for 의 본문은 부른 틱의 상태를 물려받는다(`StructuralChangeBuffer::runParallelWithTickState`). 도우미 스레드가 돈 블록도 같은 틱이 한 일이다.
      */
     struct TickThreadState
     {
@@ -134,6 +168,14 @@ namespace sw
          * @details 세터가 칸 번호를 올릴 때마다 스레드 슬롯을 다시 묻지 않게 한다. nullptr 이면(슬롯을 못 받았거나 틱 청크 밖) 세터는 쓰기 큐로 간다.
          */
         vector<uint32>* _pPendingSlotList{ nullptr };
+        /** @brief 위 목록의 주인입니다. 병렬 for 의 블록이 제 스레드의 목록을 다시 받는다(틱 밖이면 nullptr). */
+        SceneTransformHierarchy* _pHierarchy{ nullptr };
+        /** @brief 이 스레드가(물려받은 상태면 부른 스레드가) 지금까지 시작한 병렬 for 의 수입니다. 병렬 for 앞뒤로 넣은 일의 선후를 가린다. 되감지 않는다. */
+        uint64 _parallelForOrdinal{ 0 };
+        /** @brief `_parallelBlockStart` 의 "병렬 for 본문 밖" 값입니다. 가장 큰 값이라, 병렬 for 가 끝난 뒤 넣은 일이 그 블록들 뒤에 선다. */
+        static constexpr uint32 kNoParallelBlock = constant::invalid_index::kUint32;
+        /** @brief 지금 도는 병렬 for 블록의 시작 번호입니다. */
+        uint32 _parallelBlockStart{ kNoParallelBlock };
         /** @brief `_parallelTickGroup` 의 "병렬 틱 밖" 값입니다. */
         static constexpr uint8 kNoParallelTick = 0xFFu;
         /**
@@ -142,6 +184,11 @@ namespace sw
          *          그룹 사이는 장벽이라(언리얼 틱 그룹과 같다) 다른 그룹에서만 틱하는 오브젝트는 읽어도 된다. Main 모드는 같은 순간 쓰는 워커가 없다.
          */
         uint8 _parallelTickGroup{ kNoParallelTick };
+        /** @brief 이 틱 안에서 병렬 for 가 겹친 깊이입니다. 키의 블록 칸이 하나라, 둘째 겹부터는 일을 미룰 수 없다(`computeOrderKey` 가 멈춘다). */
+        uint8 _parallelForDepth{ 0 };
+
+        /** @brief 지금 넣는 일의 순서 키입니다. @p sequence 는 큐가 매긴 순번이고, 같은 스레드가 넣은 것끼리 커져야 한다. */
+        TickOrderKey computeOrderKey( uint64 sequence ) const;
     };
 
     class StructuralChangeBuffer;
@@ -237,6 +284,12 @@ namespace sw
         static TickThreadState& getThreadState();
         /** @brief 이 스레드가 지금 틱하는 오브젝트입니다. 틱 밖에서는 nullptr 입니다. */
         static const GameObject* getTickingObject();
+        /**
+         * @brief 이 스레드가 부른 병렬 for 의 본문에 틱 상태와 순서 키의 블록 칸을 물려줍니다(`ScopedParallelForHook` 에 거는 훅).
+         * @details 씬 갱신(`GameObjectManager::update`)과 틱 청크가 건다. 걸지 않으면 도우미 스레드가 미룬 일의 키가 비어 순서가 도착 순이 되고, 병렬 틱의 단언(남 읽기 · 파괴)도
+         *          도우미가 돈 블록에서는 꺼진다. 블록이 제 오브젝트의 트랜스폼을 쓰면 틱 본문과 같이 대기 칸으로 간다 — 컴포넌트 하나는 블록 하나만 쓴다(병렬 본문의 공유 쓰기 금지).
+         */
+        static void runParallelWithTickState( TaskSubsystem* pTasks, uint32 count, const ParallelSchedule& schedule, const Delegate<void( uint32, uint32 )>& body );
         /**
          * @brief 이 스레드가 병렬 틱(파도 · 태스크 · 스테이지) 안에서 @p targetName 의 것을 파괴하면 검사 구성에서 멈춥니다. 파괴 표시를 세우는 자리가 부릅니다.
          * @details 삭제 표시는 서는 즉시 조회(`resolveGameObject` · `findGameObjectBy…` · 순회 · `isDestroyed`)에서 빠진다. 병렬 틱이 세우면 같은 디스패치의 다른 틱이

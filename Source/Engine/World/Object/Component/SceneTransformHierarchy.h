@@ -12,6 +12,7 @@
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/World/Object/Component/SceneTransformWrite.h"
+#include "Engine/World/Object/GameObject/Tick/StructuralChangeBuffer.h"
 
 #include "Foundation/Base/ComponentHandle.h"
 
@@ -112,14 +113,12 @@ namespace sw
          * @brief 틱 중의 세터 한 건을 자기 스레드 슬롯의 쓰기 큐에 올립니다(다른 오브젝트의 컴포넌트에 쓰는 경우). 워커에서 불립니다.
          * @details 힙 할당도 공유 뮤텍스도 없이 슬롯 목록에 값으로 넣는다(지연 델리게이트로 미루면 건마다 뮤텍스 대기, 틱 뒤 직렬 재적용이 붙는다).
          *          같은 슬롯의 직전 건이 같은 컴포넌트면 합친다(위치와 스케일을 잇따라 부르는 흔한 경우).
-         *          @p writerID 는 이 쓰기를 낸 틱의 주인 오브젝트이고(`GameObjectManager::queueTransformWrite` 가 그 스레드의 틱 주인에서 구한다) 순서 키가 된다.
-         *          @p dispatchOrdinal 은 그 틱이 돈 디스패치(파도 · 스테이지)의 순번이다(`TickThreadState::_dispatchOrdinal`) — 한 오브젝트의 항목이 디스패치마다 다른 스레드에서 돌아도 선후가 맞는다.
-         *          같은 컴포넌트에 여러 오브젝트의 틱이 썼으면 (쓴 오브젝트 id, 디스패치 순번, 그 스레드의 순번) 순으로 적용해 마지막이 이긴다(유니티 `EntityCommandBuffer.ParallelWriter`
-         *          의 sortKey). 키는 건(`SceneTransformWrite`)이 아니라 슬롯의 키 목록에 둔다. 건은 바깥 배치도 쓰는 64 바이트라, 키를 넣어
+         *          같은 컴포넌트에 여러 오브젝트의 틱이 썼으면 이 스레드의 틱 상태에서 구한 순서 키(`TickOrderKey` — 미룬 일의 큐와 같은 키)
+         *          순으로 적용해 마지막이 이긴다. 키는 건(`SceneTransformWrite`)이 아니라 슬롯의 키 목록에 둔다. 건은 바깥 배치도 쓰는 64 바이트라, 키를 넣어
          *          80 바이트가 되면 배치 8000 건이 읽는 양이 25% 늘어난다.
          * @return 큐에 올렸으면 true 입니다. 슬롯이 준비되지 않았으면 false 이고, 부르는 쪽이 지연 델리게이트로 돌립니다.
          */
-        bool queueWriteParallel( const SceneTransformWrite& write, uint64 writerID, uint32 dispatchOrdinal );
+        bool queueWriteParallel( const SceneTransformWrite& write );
         /**
          * @brief 틱 중의 순간이동 표시를 자기 스레드 슬롯에 올립니다(`SceneComponent::teleportTo`). 워커에서 불립니다. `applyTickWrites` 가 자리를 반영한 뒤 표시합니다.
          * @details 표시는 횟수를 올리고 비트를 세우는 일이라 순서 키가 없다.
@@ -138,7 +137,7 @@ namespace sw
          * @brief 틱 중에 쓴 트랜스폼을 적용하고 목록을 비웁니다(틱 뒤, 게임 스레드). 먼저 대기 슬롯, 다음에 쓰기 큐, 끝으로 순간이동 표시 순서입니다.
          * @details 대기 슬롯은 모든 스레드 목록을 이어 붙인 번호 공간을 고르게 잘라 잡에 준다(슬롯 하나는 처음 대기에 들어간 스레드의 목록에만 있어
          *          겹치지 않는다 — 목록마다 잡 하나로 주면 가장 많이 틱한 스레드의 목록 하나가 합류를 붙잡는다). 쓰기 큐는
-         *          대상 단위로 나눈다. 건을 (대상, 쓴 오브젝트, 순번)으로 정렬하고 대상 경계에서만 잘라 잡에 준다. 그러면 한 컴포넌트는 한
+         *          대상 단위로 나눈다. 건을 (대상, 순서 키)로 정렬하고 대상 경계에서만 잘라 잡에 준다. 그러면 한 컴포넌트는 한
          *          워커만 쓰고(유니티 `TransformAccessArray` 가 트랜스폼 하나를 한 잡에만 주는 것과 같다), 이기는 값은 스레드 배정과 무관하게 정해진다.
          *          쓰기 큐를 스레드 슬롯 단위로 잡에 주면 두 오브젝트의 틱이 같은 컴포넌트를 쓸 때 두 워커가 그 슬롯을 동시에 쓰므로 안 된다.
          * @return 실제로 값이 바뀐 건수입니다.
@@ -184,19 +183,12 @@ namespace sw
         static void flushSubtree( SceneComponent* pRoot, bool bParentChanged, FlushStack& stack );
 
     private:
-        /** @brief 틱 큐 건 하나의 순서 키입니다(슬롯의 건 목록과 같은 위치에 있습니다). */
-        struct TickWriteKey
-        {
-            uint64 _writerID{ 0 };        ///< 이 쓰기를 낸 틱의 주인 오브젝트 id(틱 밖이면 0)
-            uint32 _dispatchOrdinal{ 0 }; ///< 그 틱이 돈 디스패치의 순번 — 한 오브젝트가 파도 · 스테이지마다 다른 스레드에서 쓴 건의 선후
-            uint32 _sequence{ 0 };        ///< 그 스레드가 올린 순번이다. 같은 디스패치 안에서 같은 오브젝트의 틱이 잇따라 쓴 건의 순서를 나타낸다
-        };
         /** @brief 정렬할 틱 큐 건 하나입니다. 비교에 쓰는 값을 함께 보관해서 정렬이 건을 따라가지 않아도 됩니다. */
         struct OrderedTickWrite
         {
             const SceneTransformWrite* _pWrite{ nullptr };
             uint64                     _targetID{ 0 }; ///< 대상 componentID
-            TickWriteKey               _key;
+            TickOrderKey               _key;
         };
         /** @brief 틱 중에 순간이동한 컴포넌트 하나입니다. 같은 `tick()` 안에서 적용되므로 대상 포인터를 믿습니다(`SceneComponent::queueTickWrite` 와 같다). */
         struct QueuedTeleport
@@ -209,7 +201,7 @@ namespace sw
         {
             vector<SceneComponent*>     _dirtyRoots;   ///< 워커가 올린 더티 루트(`mergeQueuedDirtyRoots` 가 본 목록으로 옮긴다)
             vector<SceneTransformWrite> _writes;       ///< 다른 오브젝트의 컴포넌트에 쓴 건
-            vector<TickWriteKey>        _writeKeys;    ///< `_writes` 와 같은 위치의 순서 키
+            vector<TickOrderKey>        _writeKeys;    ///< `_writes` 와 같은 위치의 순서 키
             vector<uint32>              _pendingSlots; ///< 슬롯에 바로 쓴 컴포넌트의 트랜스폼 슬롯 번호
             vector<QueuedTeleport>      _teleports;    ///< 틱 중에 순간이동한 컴포넌트
         };
