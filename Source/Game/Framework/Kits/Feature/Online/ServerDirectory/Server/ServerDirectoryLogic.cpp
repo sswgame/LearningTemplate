@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Feature/Online/ServerDirectory/Server/ServerDirectoryLogic.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Constants.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
@@ -26,9 +27,8 @@ namespace sw
     {
         struct ServerDirectoryLogicInternal
         {
-            static constexpr int32 kMaxMaintenanceRow      = 64;   ///< 점검 표를 한 번에 읽는 쪽 크기이다
-            static constexpr int32 kMaxMaintenanceRowRead  = 1024; ///< 점검 표를 다 읽는 상한이다. 넘으면 이전 상태를 둔다(뒤의 점검을 조용히 버리면 그 범위가 열린다)
-            static constexpr int32 kPercentScale           = 100;
+            static constexpr int32 kMaxMaintenanceRow      = 64;                                              ///< 점검 표를 한 번에 읽는 쪽 크기이다
+            static constexpr int32 kMaxMaintenanceRowRead  = 1024;                                            ///< 점검 표를 다 읽는 상한이다. 넘으면 이전 상태를 둔다(뒤의 점검을 조용히 버리면 그 범위가 열린다)
             static constexpr int32 kMaxAnnouncementRowRead = ServerDirectoryLimit::kMaxAnnouncementCount * 4; ///< 공지 표(지난 공지 포함)를 다 읽는 상한이다. 게시가 이 수에서 새 공지를 거절한다
 
             /** @brief 공지의 끝 시각을 읽습니다. 끝이 없는 공지(0)는 false 라 지우지 않는다. */
@@ -382,8 +382,8 @@ namespace sw
             entry._port            = status._descriptor._port;
             entry._state           = status._state;
             const int32 capacity   = MathUtil::max( 1, status._descriptor._capacity );
-            entry._fillPercent     = static_cast<uint8>( MathUtil::min( ServerDirectoryLogicInternal::kPercentScale,
-                                                                        status._load * ServerDirectoryLogicInternal::kPercentScale / capacity ) );
+            entry._fillPercent     = static_cast<uint8>( MathUtil::min( constant::ratio::kPercent<int32>,
+                                                                        status._load * constant::ratio::kPercent<int32> / capacity ) );
         }
         return ServerDirectoryResult::Ok;
     }

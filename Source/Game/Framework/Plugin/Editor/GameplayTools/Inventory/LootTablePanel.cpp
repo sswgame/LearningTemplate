@@ -135,14 +135,13 @@ namespace sw::editor
 
     bool LootTablePanel::drawShareRow( const utf8* pLabel, const utf8* pMark, float32 dropChance, float32 share, float32& inoutValue )
     {
-        constexpr float64 kPercent = 100.0;
-        float32           value    = inoutValue;
+        float32 value = inoutValue;
         EditorWidgets::drawPropertyRowLabel( pLabel );
         EditorChrome::setNextItemWidthColumns( kValueColumns );
         const bool bEntered = EditorWidgets::inputFloat( SW_WIDGET_ID( "##value" ), &value, 0.0f, 0.0f, "%.3f", ImGuiInputTextFlags_EnterReturnsTrue );
         EditorAutomationTags::record( pMark );
         ImGui::SameLine();
-        ImGui::Text( "%6.2f %%", static_cast<float64>( dropChance ) * kPercent );
+        ImGui::Text( "%6.2f %%", static_cast<float64>( dropChance ) * constant::ratio::kPercent<float64> );
         ImGui::SameLine();
         EditorWidgets::progressBar( share, EditorSize{ EditorWidth::fill(), EditorHeight::inherit() } );
         if ( bEntered == false || LootTableEditModel::isNewEntry( value, inoutValue, kDecimalCount ) == false )

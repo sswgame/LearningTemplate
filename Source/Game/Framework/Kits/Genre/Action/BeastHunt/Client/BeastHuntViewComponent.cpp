@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Base/Constants.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
@@ -83,7 +84,6 @@ namespace sw
         static constexpr float32 kGlideLift    = 2.0f; ///< 활공하는 사냥꾼 높이(m)
         static constexpr float32 kDiveDepth    = -0.6f;
         static constexpr float32 kDownScale    = 0.4f; ///< 쓰러진 괴물의 높이 비율
-        static constexpr float32 kPercent      = 100.0f;
         static constexpr float32 kCellSize     = 1.5f; ///< 말판 한 칸(m)
         static constexpr float32 kCursorStep   = 0.5f; ///< 축이 이보다 기울면 커서가 한 칸 간다
         static constexpr float32 kCellFill     = 0.9f;
@@ -433,7 +433,7 @@ namespace sw
         vector<string>             statuses;
         statuses.push_back( SW_LOCALIZED_MESSAGE( "BeastHunt", "Status" )
                                 .addKey( "monster", monster._name.c_str() )
-                                .addInteger( "percent", static_cast<int32>( encounter.getMonsterHealth().getHealthRatio() * kPercent ) )
+                                .addInteger( "percent", static_cast<int32>( encounter.getMonsterHealth().getHealthRatio() * constant::ratio::kPercent<float32> ) )
                                 .addInteger( "health", static_cast<int32>( encounter.getHunterHealth().getHealth() ) )
                                 .addInteger( "faints", encounter.getFaints() )
                                 .addInteger( "limit", pCatalog->getRules()._faints )
@@ -482,11 +482,11 @@ namespace sw
             for ( const BodyPartDef& part : monster._strike._parts )
             {
                 LocalizedMessage weak = part._severHealth > 0.0f ? SW_LOCALIZED_MESSAGE( "BeastHunt", "WeakPartSever" ) : SW_LOCALIZED_MESSAGE( "BeastHunt", "WeakPart" );
-                weaknesses.push_back( weak.addText( "part", part._name.c_str() ).addInteger( "percent", static_cast<int32>( part._damageScale * kPercent ) ).str() );
+                weaknesses.push_back( weak.addText( "part", part._name.c_str() ).addInteger( "percent", static_cast<int32>( part._damageScale * constant::ratio::kPercent<float32> ) ).str() );
             }
             for ( const BeastHuntWeaknessDef& element : monster._weaknesses )
             {
-                weaknesses.push_back( SW_LOCALIZED_MESSAGE( "BeastHunt", "WeakPart" ).addText( "part", element._element.c_str() ).addInteger( "percent", static_cast<int32>( element._scale * kPercent ) ).str() );
+                weaknesses.push_back( SW_LOCALIZED_MESSAGE( "BeastHunt", "WeakPart" ).addText( "part", element._element.c_str() ).addInteger( "percent", static_cast<int32>( element._scale * constant::ratio::kPercent<float32> ) ).str() );
             }
         }
         hud.setLines( LocalizedMessage::join( "  ", statuses ), LocalizedMessage::join( "  ", supplies ),

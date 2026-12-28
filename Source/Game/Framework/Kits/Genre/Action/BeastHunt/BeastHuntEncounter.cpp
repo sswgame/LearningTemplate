@@ -34,13 +34,6 @@ namespace sw
             static constexpr float32  kPotionRatio    = 0.4f;
             static constexpr float32  kPatrolScale    = 0.5f; ///< 순찰 걸음
 
-            static float32 computeSegmentDistance( const float2& point, const float2& start, const float2& end )
-            {
-                const float2  line   = end - start;
-                const float32 length = line.dot( line );
-                const float32 ratio  = length > 0.0f ? MathUtil::saturate( ( point - start ).dot( line ) / length ) : 0.0f;
-                return float2::getDistance( point, start + line * ratio );
-            }
             static constexpr float2 kStartFacing{ -1.0f, 0.0f };
 
             static float2 clampToArena( const float2& point ) { return point.clampedToLength( kArenaRadius ); }
@@ -805,7 +798,7 @@ namespace sw
             return;
         }
         const bool bWireArmed = _tripwireState == BeastHuntTripwireState::Armed && ( _mood == BeastHuntMonsterState::Fight || _mood == BeastHuntMonsterState::Flee );
-        if ( bWireArmed && Internal::computeSegmentDistance( _quarryPosition, _wireStart, _wireEnd ) <= Internal::kQuarryRadius )
+        if ( bWireArmed && float2::getDistanceSquaredToSegment( _quarryPosition, _wireStart, _wireEnd ) <= Internal::kQuarryRadius * Internal::kQuarryRadius )
         {
             _tripwireState = BeastHuntTripwireState::None;
             ++_wireTriggers;

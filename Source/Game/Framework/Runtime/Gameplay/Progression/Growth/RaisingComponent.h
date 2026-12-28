@@ -122,7 +122,6 @@ namespace sw
         static constexpr int32     kMaxMood        = 100;
         static constexpr int32     kLowMood        = 30;
         static constexpr int32     kStartMood      = 50;
-        static constexpr int32     kPercent        = 100;
         static constexpr int32     kParentCount    = 2;
         static constexpr int32     kFailureMood    = 10; ///< 실패하면 떨어지는 기분
         static constexpr int32     kInjuryDays     = 2;  ///< 피로가 끝까지 찬 채 실패하면 쉬는 날

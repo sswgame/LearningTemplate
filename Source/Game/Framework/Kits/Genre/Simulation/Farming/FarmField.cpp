@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Genre/Simulation/Farming/FarmField.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
@@ -339,7 +340,7 @@ namespace sw
             const ItemDef* pGood   = pGoods != nullptr ? pGoods->find( piece._itemID ) : nullptr;
             const int32    price   = pGood != nullptr ? pGood->_value : catalog.findSellPrice( piece._itemID );
             const int32    quality = pGood != nullptr ? pGood->computeQuality( piece._quality ) : piece._quality;
-            earned += static_cast<int64>( price ) * catalog.findSellPercent( quality ) / kPercentBase * piece._count;
+            earned += static_cast<int64>( price ) * catalog.findSellPercent( quality ) / constant::ratio::kPercent<int64> * piece._count;
         }
         _pieces.clear();
         if ( 0 < earned )

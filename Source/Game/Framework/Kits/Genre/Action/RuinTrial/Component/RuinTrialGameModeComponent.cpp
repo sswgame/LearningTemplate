@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/Action/RuinTrial/Component/RuinTrialGameModeComponent.h"
 
+#include "Core/Base/Constants.h"
 #include "Core/Log/Logger.h"
 
 #include "Engine/Base/FormatDesc.h"
@@ -18,7 +19,6 @@ namespace sw
         struct RuinTrialGameModeComponentInternal
         {
             static constexpr StateFormatDesc kStateFormat{ "RUTR" };
-            static constexpr float32         kPercent = 100.0f;
 
             template <typename T>
             static optional<T> when( bool bCondition, T value )
@@ -111,7 +111,7 @@ namespace sw
     void RuinTrialGameModeComponent::weakenBoss( int32 percent )
     {
         if ( isEncounterOpen() )
-            _encounter.weakenBoss( static_cast<float32>( percent ) / RuinTrialGameModeComponentInternal::kPercent );
+            _encounter.weakenBoss( static_cast<float32>( percent ) / constant::ratio::kPercent<float32> );
     }
 
     void RuinTrialGameModeComponent::hurtPlayer( int32 damage )

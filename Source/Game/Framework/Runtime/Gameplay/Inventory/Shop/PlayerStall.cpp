@@ -3,6 +3,7 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/Shop/PlayerStall.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Constants.h"
 #include "Core/Hash/RandomMix.h"
 #include "Core/Math/MathUtil.h"
 
@@ -17,7 +18,6 @@ namespace sw
     {
         struct PlayerStallInternal
         {
-            static constexpr int64  kPercent         = 100;
             static constexpr uint32 kListingMinBytes = Inventory::kSlotStateMinBytes + 16; ///< 조각 + 값(8) + 번호 · 날(8)
         };
     } // namespace
@@ -104,7 +104,7 @@ namespace sw
             const float32 roll = RandomMix::toUnitFloatExclusive( RandomMix::hashCoord( _day, listing._id, _desc._seed ) );
             if ( roll < computeSaleChance( listing._piece, listing._askPrice ) )
             {
-                const int64 commission = listing._askPrice * _desc._commissionPercent / PlayerStallInternal::kPercent;
+                const int64 commission = listing._askPrice * _desc._commissionPercent / constant::ratio::kPercent<int64>;
                 const int64 proceeds   = listing._askPrice - commission;
                 _earnings              = MathUtil::addSaturated( _earnings, proceeds );
                 ++_soldCount;

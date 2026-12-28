@@ -14,6 +14,7 @@
 #include "Core/Time/Countdown.h"
 #include "Core/Time/TimeSeconds.h"
 
+#include "Game/Framework/Kits/Genre/Action/ActionBase/DeathDrop.h"
 #include "Game/Framework/Runtime/Character/Combat/Health/HealthStateMachine.h"
 #include "Game/Framework/Runtime/Character/Combat/Health/RegenGauge.h"
 #include "Game/Framework/Runtime/Gameplay/Defense/DefenseState.h"
@@ -199,7 +200,7 @@ namespace sw
         const float2&                    getFacing() const { return _facing; }
         const float2&                    getBossPosition() const { return _bossPosition; }
         const float2&                    getBossFacing() const { return _bossFacing; }
-        const float2&                    getStainPosition() const { return _stainPosition; }
+        const float2&                    getStainPosition() const { return _stain._position; }
         float32                          getFocus() const { return _focus; }
         int32                            getAsh() const { return _ash; }
         int32                            getFlasks() const { return _flasks; }
@@ -209,7 +210,7 @@ namespace sw
         int32                            getWord() const { return _word; }
         int32                            countClones() const;
         int32                            countFleeing() const;
-        bool                             hasStain() const { return _bStain; }
+        bool                             hasStain() const { return _stain._bActive == SW_TRUE; }
         bool                             isMounted() const { return _bMounted; }
         bool                             isClimbing() const { return _bClimbing; }
         bool                             isTransformed() const { return _transformTimer.isActive(); }
@@ -278,7 +279,7 @@ namespace sw
         PROPERTY( RuntimeState )
         float2 _bossFacing{ -1.0f, 0.0f };
         PROPERTY( RuntimeState )
-        float2 _stainPosition{ 0.0f, 0.0f };
+        DeathDrop _stain{}; ///< 죽은 자리에 남긴 재(혈흔)
         PROPERTY( RuntimeState )
         Countdown _rollTimer{};
         PROPERTY( RuntimeState )
@@ -308,8 +309,6 @@ namespace sw
         PROPERTY( RuntimeState )
         int32 _ash{ 0 };
         PROPERTY( RuntimeState )
-        int32 _stainAsh{ 0 };
-        PROPERTY( RuntimeState )
         int32 _flasks{ 0 };
         PROPERTY( RuntimeState )
         int32 _revivesLeft{ 0 };
@@ -325,8 +324,6 @@ namespace sw
         int32 _standoffFoe{ kNoFoe };
         PROPERTY( RuntimeState )
         int32 _feintsLeft{ 0 };
-        PROPERTY( RuntimeState )
-        bool _bStain{ false };
         PROPERTY( RuntimeState )
         bool _bMounted{ false };
         PROPERTY( RuntimeState )

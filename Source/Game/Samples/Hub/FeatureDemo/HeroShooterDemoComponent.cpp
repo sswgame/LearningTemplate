@@ -2,6 +2,7 @@
 
 #include "Game/Samples/Hub/FeatureDemo/HeroShooterDemoComponent.h"
 
+#include "Core/Base/Constants.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
@@ -20,7 +21,6 @@ namespace sw
             static constexpr StateFormatDesc kStateFormat{ "FDHS" };
             static constexpr const utf8*     kIntensityParameter = "hero.intensity";
             static constexpr int32           kPointsPerTier      = 100;
-            static constexpr float32         kPercent            = 100.0f;
             static constexpr int32           kMaxMusicIntensity  = 3; ///< 격전 — 음악 데이터의 곡선이 0..3 을 쓴다
             /** @brief 전투 강도 신호의 이름입니다. 씬 데이터(`_intensitySignals`)가 같은 이름으로 배율 · 종류를 정합니다. */
             static constexpr const utf8* kHitSignal       = "hit";
@@ -346,7 +346,7 @@ namespace sw
         for ( int32 seatIndex = 0; seatIndex < _roster.getSeatCount(); ++seatIndex )
         {
             const HeroSeat* pSeat   = _roster.findSeat( seatIndex );
-            const float32   percent = _roster.getUltimateFill( _rosterRules, seatIndex ) * Internal::kPercent;
+            const float32   percent = _roster.getUltimateFill( _rosterRules, seatIndex ) * constant::ratio::kPercent<float32>;
             seats.appendFormat( "%#%#:%#", seatIndex > 0 ? " " : "", pSeat->_hero.empty() ? "-" : pSeat->_hero.c_str(), MathUtil::roundToInt<int32>( percent ) );
         }
         _heroText = seats.toString();

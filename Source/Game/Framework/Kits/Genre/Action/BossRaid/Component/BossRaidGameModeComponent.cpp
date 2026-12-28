@@ -29,8 +29,7 @@ namespace sw
         struct BossRaidGameModeComponentInternal
         {
             static constexpr StateFormatDesc kStateFormat{ "BRAD" };
-            static constexpr int64           kMillisecondsPerSecond = 1000;
-            static constexpr size_t          kBossSlot              = BossRaidEncounter::kPartySize; ///< `NetPoseTrack` 의 칸. 그 앞은 공격대원 번호다
+            static constexpr size_t          kBossSlot = BossRaidEncounter::kPartySize; ///< `NetPoseTrack` 의 칸. 그 앞은 공격대원 번호다
 
             static_assert( BossRaidSnapshot::kNoMember == BossRaidEncounter::kPartySize, "the snapshot's 'no member' value is the party size" );
 
@@ -287,7 +286,7 @@ namespace sw
         _refusalCount = 0;
         if ( PlayerStatsSubsystem::openProgress( *this, _progress ) == false )
             return false;
-        _progress.advanceTo( *_pCatalog, DeterministicRunUtil::nowUnixMilliseconds().count() / BossRaidGameModeComponentInternal::kMillisecondsPerSecond );
+        _progress.advanceTo( *_pCatalog, DeterministicRunUtil::nowUnixMilliseconds().toSeconds() );
         return true;
     }
 
@@ -301,7 +300,7 @@ namespace sw
         if ( isStarted() == false )
             return;
         _progress.reset( *_pCatalog );
-        _progress.advanceTo( *_pCatalog, DeterministicRunUtil::nowUnixMilliseconds().count() / BossRaidGameModeComponentInternal::kMillisecondsPerSecond );
+        _progress.advanceTo( *_pCatalog, DeterministicRunUtil::nowUnixMilliseconds().toSeconds() );
         PlayerStatsSubsystem::resetProgress( *this, _progress );
     }
 

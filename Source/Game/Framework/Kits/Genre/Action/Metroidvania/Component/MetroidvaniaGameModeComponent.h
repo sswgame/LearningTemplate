@@ -258,7 +258,7 @@ namespace sw
         optional<int32> findCorpseCurrency() const
         {
             return _run.transform( []( const MetroidvaniaGameState& run )
-            { return run._deathRest.getCorpse()._currency; } );
+            { return run._deathRest.getCorpse()._amount; } );
         }
         FUNCTION( Watch = "Metroidvania.FlaskCount", Tooltip = "Flask charges left" )
         optional<int32> findFlaskCharges() const

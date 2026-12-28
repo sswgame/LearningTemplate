@@ -24,8 +24,7 @@ namespace sw
             static constexpr Duration kReviveGuard   = Duration::fromSeconds( 2 );
             static constexpr float32  kFlaskAt       = 0.4f;
 
-            static float2  toward( const float2& from, const float2& to ) { return ( to - from ).normalizedOr( float2{ 1.0f, 0.0f }, MathUtil::kLooseEpsilon ); }
-            static float32 distance( const float2& a, const float2& b ) { return ( a - b ).getLength(); }
+            static float2 toward( const float2& from, const float2& to ) { return ( to - from ).normalizedOr( float2{ 1.0f, 0.0f }, MathUtil::kLooseEpsilon ); }
         };
     } // namespace
 
@@ -150,8 +149,6 @@ namespace sw
 
     void RuinTrialEncounter::updatePlayer( GameSeconds frameTime, const RuinTrialCommand& command )
     {
-        using Internal = RuinTrialEncounterInternal;
-
         const RuinTrialRules&   rules = _pCatalog->getRules();
         const RuinTrialGearDef& gear  = _pCatalog->getGear()[static_cast<size_t>( _gear )];
         const RuinTrialBossDef& boss  = _pCatalog->getBoss();
@@ -191,8 +188,8 @@ namespace sw
         {
             const RuinTrialSummonDef& summon = _pCatalog->getSummon();
             const float2              sign{ summon._x, summon._z };
-            const bool                bAtSign = _bMounted == false && Internal::distance( _position, sign ) <= rules._interactRange;
-            const bool                bAtBoss = _bMounted == false && Internal::distance( _position, _bossPosition ) <= boss._reach;
+            const bool                bAtSign = _bMounted == false && float2::getDistance( _position, sign ) <= rules._interactRange;
+            const bool                bAtBoss = _bMounted == false && float2::getDistance( _position, _bossPosition ) <= boss._reach;
             if ( _bClimbing )
             {
                 _bClimbing = false;
@@ -283,10 +280,10 @@ namespace sw
         }
 
         // 혈흔을 밟으면 잃은 재를 되찾는다
-        if ( _bStain && Internal::distance( _position, _stainPosition ) <= rules._interactRange )
+        const optional<int32> recovered = _stain.tryRecover( hashed_string{}, _position, rules._interactRange );
+        if ( recovered.has_value() )
         {
-            _bStain = false;
-            _ash += _stainAsh;
+            _ash += *recovered;
             _ghosts.clear();
             ++_stats._recoveries;
         }
@@ -303,14 +300,14 @@ namespace sw
             const RuinTrialFoeState& foe = _foes[static_cast<size_t>( index )];
             if ( foe._bActive == false || foe._health.isAlive() == false )
                 continue;
-            const float32 dist = Internal::distance( _position, foe._position );
+            const float32 dist = float2::getDistance( _position, foe._position );
             if ( dist <= bestDist )
             {
                 best     = index;
                 bestDist = dist;
             }
         }
-        const bool bBossInReach = _bClimbing || Internal::distance( _position, _bossPosition ) <= bestDist;
+        const bool bBossInReach = _bClimbing || float2::getDistance( _position, _bossPosition ) <= bestDist;
         if ( _boss.isAlive() && bBossInReach )
             best = Internal::kBossTarget;
         return best;
@@ -395,7 +392,7 @@ namespace sw
         for ( RuinTrialFoeState& foe : _foes )
         {
             const bool bStanding = foe._bActive && foe._health.isAlive();
-            if ( bStanding == false || RuinTrialEncounterInternal::distance( center, foe._position ) > rules._terrifyRadius )
+            if ( bStanding == false || float2::getDistance( center, foe._position ) > rules._terrifyRadius )
                 continue;
             foe._flee.start( rules._terrifyDuration );
             foe._windup.clear();
@@ -462,11 +459,9 @@ namespace sw
         }
         ++_stats._deaths;
         // 이전 혈흔은 사라지고 가진 재를 이 자리에 남긴다
-        _bStain        = true;
-        _stainPosition = _position;
-        _stainAsh      = _ash;
-        _ash           = 0;
-        _ghosts        = _trails;
+        _stain.drop( hashed_string{}, _position, _ash );
+        _ash    = 0;
+        _ghosts = _trails;
         if ( _stats._deaths > rules._maxDeaths )
         {
             _phase = RuinTrialPhase::Failed;
@@ -525,7 +520,7 @@ namespace sw
             }
         }
         const RuinTrialArtDef& immobilize = _pCatalog->getImmobilize();
-        const bool             bInRange   = _boss.isAlive() && Internal::distance( _position, _bossPosition ) <= _pCatalog->getBoss()._aggroRange;
+        const bool             bInRange   = _boss.isAlive() && float2::getDistance( _position, _bossPosition ) <= _pCatalog->getBoss()._aggroRange;
         const bool             bWantsHold = command._bImmobilize && _immobilizeTimer.isActive() == false;
         const bool             bCanHold   = bWantsHold && bInRange;
         if ( bCanHold && trySpendFocus( immobilize._focusCost ) )
@@ -551,7 +546,7 @@ namespace sw
                 const RuinTrialFoeState& foe       = _foes[static_cast<size_t>( index )];
                 const bool               bStanding = foe._bActive && foe._health.isAlive();
                 const bool               bDuelist  = bStanding && findFoeDef( index )._bDuelist;
-                const bool               bReady    = bDuelist && Internal::distance( _position, foe._position ) <= rules._standoffRange;
+                const bool               bReady    = bDuelist && float2::getDistance( _position, foe._position ) <= rules._standoffRange;
                 if ( bReady == false )
                     continue;
                 _standoffFoe = index;
@@ -627,7 +622,7 @@ namespace sw
             const float32  damage   = phantom._bClone ? _pCatalog->getClone()._damage : _pCatalog->getSummon()._damage;
             const Duration interval = phantom._bClone ? _pCatalog->getClone()._interval : _pCatalog->getSummon()._interval;
             phantom._interval.start( interval );
-            const bool bBossNear = _boss.isAlive() && Internal::distance( _position, _bossPosition ) <= _pCatalog->getBoss()._aggroRange;
+            const bool bBossNear = _boss.isAlive() && float2::getDistance( _position, _bossPosition ) <= _pCatalog->getBoss()._aggroRange;
             if ( bBossNear )
             {
                 phantom._position = _bossPosition - Internal::toward( phantom._position, _bossPosition ) * Internal::kPhantomSpread;
@@ -638,7 +633,7 @@ namespace sw
             {
                 RuinTrialFoeState& foe       = _foes[static_cast<size_t>( index )];
                 const bool         bStanding = foe._bActive && foe._health.isAlive();
-                if ( bStanding && Internal::distance( _position, foe._position ) <= findFoeDef( index )._aggroRange )
+                if ( bStanding && float2::getDistance( _position, foe._position ) <= findFoeDef( index )._aggroRange )
                 {
                     phantom._position = foe._position;
                     strike( index, damage, 0.0f );
@@ -672,7 +667,7 @@ namespace sw
             const bool bHeld = _bPacified || foe._health.isPoiseBroken();
             if ( bHeld || _cue != RuinTrialCue::None )
                 continue;
-            const float32 dist = Internal::distance( foe._position, _position );
+            const float32 dist = float2::getDistance( foe._position, _position );
             if ( foe._windup.isActive() )
             {
                 if ( foe._windup.update( frameTime ) && dist <= def._reach )
@@ -717,7 +712,7 @@ namespace sw
         if ( bWaiting )
             return;
 
-        const float32 dist = Internal::distance( _bossPosition, _position );
+        const float32 dist = float2::getDistance( _bossPosition, _position );
         if ( _bossWindup.isActive() )
         {
             if ( _bossWindup.update( frameTime ) )
@@ -826,7 +821,7 @@ namespace sw
             const RuinTrialFoeState& foe = _foes[static_cast<size_t>( index )];
             if ( foe._bActive == false || foe._health.isAlive() == false )
                 continue;
-            const float32 dist = Internal::distance( _position, foe._position );
+            const float32 dist = float2::getDistance( _position, foe._position );
             if ( best < 0.0f || dist < best )
             {
                 best = dist;
@@ -846,7 +841,7 @@ namespace sw
         const RuinTrialGearDef& gear   = _pCatalog->getGear()[static_cast<size_t>( _gear )];
         const int32             target = findTarget( gear._reach );
         command._bFlask                = _player.getHealthRatio() < Internal::kFlaskAt;
-        command._bRoll                 = _bossWindup.isActive() && Internal::distance( _position, _bossPosition ) <= _pCatalog->getBoss()._reach;
+        command._bRoll                 = _bossWindup.isActive() && float2::getDistance( _position, _bossPosition ) <= _pCatalog->getBoss()._reach;
         command._bAttack               = target != Internal::kNoTarget;
         if ( command._bAttack == false )
             command._move = computeWind();

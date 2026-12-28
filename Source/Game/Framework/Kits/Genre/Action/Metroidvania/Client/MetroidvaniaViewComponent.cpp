@@ -247,7 +247,7 @@ namespace sw
         const float2 halfExtents = director.getMotor().getSettings()._halfExtents;
         const bool   bAlive      = director.getPhase() != MetroidvaniaPhase::Dead;
         placeBody( manager, _playerBody, bAlive, director.getMotor().getPosition(), float3( halfExtents._x * 2.0f, halfExtents._y * 2.0f, halfExtents._x * 2.0f ) );
-        const MetroidvaniaCorpse& corpse = director.getRespawnState().getCorpse();
+        const DeathDrop& corpse = director.getRespawnState().getCorpse();
         placeBody( manager, _corpseBody, corpse._bActive == SW_TRUE, corpse._position, _markerSize );
         const vector<MetroidvaniaEnemy>& enemies    = director.getEnemies();
         bool                             bRushShown = false;

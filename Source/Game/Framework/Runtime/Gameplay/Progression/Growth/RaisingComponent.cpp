@@ -3,6 +3,7 @@
 #include "Game/Framework/Runtime/Gameplay/Progression/Growth/RaisingComponent.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Constants.h"
 #include "Core/Hash/RandomMix.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
@@ -126,7 +127,7 @@ namespace sw
         const int32 fatiguePenalty = MathUtil::max( 0, _fatigue - kSafeFatigue );
         const int32 moodPenalty    = MathUtil::max( 0, kLowMood - _mood );
         const bool  bExhausted     = _fatigue >= kMaxFatigue;
-        const bool  bFailed        = pActivity->_fatigue > 0 && rollNext( kPercent ) < fatiguePenalty + moodPenalty;
+        const bool  bFailed        = pActivity->_fatigue > 0 && rollNext( constant::ratio::kPercent<int32> ) < fatiguePenalty + moodPenalty;
         _fatigue                   = MathUtil::clamp( _fatigue + pActivity->_fatigue, 0, kMaxFatigue );
         if ( bFailed )
         {
@@ -183,7 +184,7 @@ namespace sw
         for ( const RaisingStatValue& mine : parents )
         {
             const int64 sum   = static_cast<int64>( mine._value ) + partner.findStat( mine._statID );
-            const int32 value = static_cast<int32>( sum * _inheritPercent / ( int64{ kPercent } * kParentCount ) ) + rollNext( _inheritSpread + 1 );
+            const int32 value = static_cast<int32>( sum * _inheritPercent / ( constant::ratio::kPercent<int64> * kParentCount ) ) + rollNext( _inheritSpread + 1 );
             children.push_back( RaisingStatValue{ mine._statID, value } );
             applyToAttribute( mine._statID, value - findStat( mine._statID ) ); // 앞 세대가 얹은 몫을 새 세대의 몫으로 바꾼다
         }

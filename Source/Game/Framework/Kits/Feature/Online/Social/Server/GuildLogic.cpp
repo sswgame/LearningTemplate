@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Feature/Online/Social/Server/GuildLogic.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Constants.h"
 #include "Core/Encoding/HexUtil.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Serialization/BitWriter.h"
@@ -292,9 +293,7 @@ namespace sw
 
             static int64 addCapped( int64 value, int64 amount ) { return amount >= GuildLogicInternal::kMaxExperience - value ? GuildLogicInternal::kMaxExperience : value + amount; }
 
-            static constexpr int64 kPercentScale = 100;
-
-            static int64 applyBonus( int64 amount, int32 percent ) { return addCapped( amount, amount * percent / kPercentScale ); }
+            static int64 applyBonus( int64 amount, int32 percent ) { return addCapped( amount, amount * percent / constant::ratio::kPercent<int64> ); }
 
             /** @brief 켜 둔 버프와 가진 거점이 주는 @p effect 의 합(%)입니다. */
             static int32 computeBonus( const GuildActivitySettings& policy, const GuildActivityState& state, uint64 guildID, GuildEffect effect )
@@ -319,7 +318,7 @@ namespace sw
             {
                 const int32 experienceBonus = computeBonus( policy, inoutState, inoutInfo._guildID, GuildEffect::ExperienceBonus );
                 const int32 fundsBonus      = computeBonus( policy, inoutState, inoutInfo._guildID, GuildEffect::FundsBonus );
-                inoutInfo._experience       = addCapped( inoutInfo._experience, applyBonus( experience * experiencePercent / kPercentScale, experienceBonus ) );
+                inoutInfo._experience       = addCapped( inoutInfo._experience, applyBonus( experience * experiencePercent / constant::ratio::kPercent<int64>, experienceBonus ) );
                 inoutState._guild._funds    = addCapped( inoutState._guild._funds, applyBonus( funds, fundsBonus ) );
             }
 

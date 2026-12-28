@@ -30,8 +30,6 @@ namespace sw
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( AchievementScreenComponent );
 
-        static constexpr float64 kPercentScale = 100.0;
-
         explicit AchievementScreenComponent( GameObject& owner );
         ~AchievementScreenComponent() override;
 

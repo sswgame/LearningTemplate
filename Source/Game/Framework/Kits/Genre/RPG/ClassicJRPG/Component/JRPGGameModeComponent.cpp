@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Genre/RPG/ClassicJRPG/Component/JRPGGameModeComponent.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Constants.h"
 #include "Core/Math/AABB2D.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
@@ -24,10 +25,9 @@ namespace sw
         struct JRPGGameModeComponentInternal
         {
             static constexpr StateFormatDesc kStateFormat{ "JRGM" };
-            static constexpr const utf8*     kDungeonAllowance      = "jrpg_dungeon";
-            static constexpr int64           kMillisecondsPerSecond = 1000;
+            static constexpr const utf8*     kDungeonAllowance = "jrpg_dungeon";
 
-            static int64 computeUnixSeconds() { return DeterministicRunUtil::nowUnixMilliseconds().count() / kMillisecondsPerSecond; }
+            static int64 computeUnixSeconds() { return DeterministicRunUtil::nowUnixMilliseconds().toSeconds(); }
         };
     } // namespace
 

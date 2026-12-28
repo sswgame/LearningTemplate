@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/Action/BeastHunt/Component/BeastHuntGameModeComponent.h"
 
+#include "Core/Base/Constants.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 
@@ -20,7 +21,6 @@ namespace sw
         struct BeastHuntGameModeComponentInternal
         {
             static constexpr StateFormatDesc kStateFormat{ "BHNT" };
-            static constexpr float32         kPercent = 100.0f;
 
             static int32 next( int32 value, int32 count ) { return count > 0 ? ( value + 1 ) % count : 0; }
         };
@@ -216,7 +216,7 @@ namespace sw
     void BeastHuntGameModeComponent::weakenMonster( int32 percent )
     {
         if ( isEncounterOpen() )
-            _encounter.weaken( static_cast<float32>( percent ) / BeastHuntGameModeComponentInternal::kPercent );
+            _encounter.weaken( static_cast<float32>( percent ) / constant::ratio::kPercent<float32> );
     }
 
     void BeastHuntGameModeComponent::placeMonster( int32 x, int32 z )

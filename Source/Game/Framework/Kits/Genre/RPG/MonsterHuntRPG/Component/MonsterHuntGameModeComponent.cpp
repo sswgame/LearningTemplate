@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Genre/RPG/MonsterHuntRPG/Component/MonsterHuntGameModeComponent.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Base/FormatDesc.h"
@@ -27,9 +28,7 @@ namespace sw
         {
             static constexpr StateFormatDesc kStateFormat{ "MHGM" };
 
-            static constexpr float32     kPercent               = 100.0f;
-            static constexpr const utf8* kFatigueAllowance      = "hunt_fatigue";
-            static constexpr int64       kMillisecondsPerSecond = 1000;
+            static constexpr const utf8* kFatigueAllowance = "hunt_fatigue";
         };
     } // namespace
 
@@ -369,7 +368,7 @@ namespace sw
 
     void MonsterHuntGameModeComponent::advanceFatigueDay()
     {
-        const int64 unixSeconds = DeterministicRunUtil::nowUnixMilliseconds().count() / MonsterHuntGameModeComponentInternal::kMillisecondsPerSecond;
+        const int64 unixSeconds = DeterministicRunUtil::nowUnixMilliseconds().toSeconds();
         _progress._fatigue.advanceDay( _fatigueRules, PeriodicProgress::computeDay( unixSeconds, _fatigueRules._resetHour ) );
     }
 
@@ -519,7 +518,7 @@ namespace sw
             return true; // 빗나갔다 — 오일 횟수는 쓰지 않는다
         StatBlock stats;
         computeStats( stats );
-        const float32       attackScale = 1.0f + stats.getValue( _attackStat ) / MonsterHuntGameModeComponentInternal::kPercent;
+        const float32       attackScale = 1.0f + stats.getValue( _attackStat ) / constant::ratio::kPercent<float32>;
         const float32       baseDamage  = ( bStrong ? _strongDamage : _fastDamage ) * attackScale * run._combat.computeDamageScale();
         const hashed_string element     = run._alchemy.consumeOilHit();
         run._combat.recordHitLanded();

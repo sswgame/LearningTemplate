@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Genre/Strategy/CityBuilder/Component/CityBuilderGameModeComponent.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Constants.h"
 
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 
@@ -124,11 +125,10 @@ namespace sw
 
     void CityBuilderGameModeComponent::logStatus() const
     {
-        constexpr float32     kPercent = constant::ratio::kPercent<float32>;
-        const CitySimulation& city     = requireCity();
+        const CitySimulation& city = requireCity();
         SW_LOG_INFO_ID( "City.Status", "[City] pop %# · money $%# · workers %#/%# · avg house level %# · culture %#%% · fertility %#%%", city.getPopulation(),
                         findMoney().value_or( 0 ), city.getEmployed(), city.getWorkforce(), city.computeAverageHouseLevel(),
-                        static_cast<int32>( city.computeCultureCoverage() * kPercent ), static_cast<int32>( city.getFloodFertility() * kPercent ) );
+                        static_cast<int32>( city.computeCultureCoverage() * constant::ratio::kPercent<float32> ), static_cast<int32>( city.getFloodFertility() * constant::ratio::kPercent<float32> ) );
     }
 
     bool CityBuilderGameModeComponent::loadGameCatalog()
