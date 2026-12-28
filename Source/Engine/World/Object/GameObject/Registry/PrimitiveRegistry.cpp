@@ -48,6 +48,12 @@ namespace sw
         recordMeshSetChange( slot );
     }
 
+    uint32 PrimitiveRegistry::getLiveSlotCount() const
+    {
+        ScopedLock<mutex> lock{ _mutex };
+        return _liveSlotCount;
+    }
+
     uint64 PrimitiveRegistry::issueGenerationBase()
     {
         // 구간 번호는 레지스트리마다 겹치지 않는 id 다. uint32 라 2^32 번째에서 감기면 단언한다(위로 32 비트 밀면 구간이 겹친다).

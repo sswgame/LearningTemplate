@@ -213,7 +213,7 @@ namespace sw
         /** @brief 프리미티브 번호 공간의 크기입니다(메시 칸 영역 + 인스턴스 항목 목록, 빈 칸 포함). */
         uint32 getSlotCount() const { return static_cast<uint32>( _primitives.size() + _instanceEntries.size() ); }
         /** @brief 살아 있는 칸 수입니다(등록된 메시 + 등록된 배치의 항목 — 빈 칸은 세지 않는다). 디버그 HUD 가 읽습니다. */
-        uint32 getLiveSlotCount() const { return _liveSlotCount; }
+        uint32 getLiveSlotCount() const;
         /**
          * @brief 에셋 로드(`AssetHandle`)를 기다리는 컴포넌트를 겁니다(게임 스레드). 이미 걸려 있으면 함수만 바꿉니다.
          * @details 기반에 가상 함수를 더하지 않으려고 함수 포인터로 받는다(파일 머리 `PrimitiveComponent.h`). 프리미티브는 `remove` 가 같이 빼고,
@@ -341,9 +341,9 @@ namespace sw
          */
         atomic<uint8> _bAnyDirty{ 0 };
         /// @brief add 와 remove(구조 변경)만 보호합니다. 더티 표시는 이 잠금을 쓰지 않습니다.
-        mutable mutex  _mutex;
-        atomic<uint64> _setGeneration{ issueGenerationBase() };
-        atomic<uint64> _layoutGeneration{ issueGenerationBase() }; ///< 칸 번호가 밀릴 때 오른다(`getLayoutGeneration`)
-        uint32         _liveSlotCount{ 0 };                        ///< 살아 있는 칸 수(`getLiveSlotCount`). 등록 · 해제가 잠금 안에서 고친다
+        mutable mutex         _mutex;
+        atomic<uint64>        _setGeneration{ issueGenerationBase() };
+        atomic<uint64>        _layoutGeneration{ issueGenerationBase() }; ///< 칸 번호가 밀릴 때 오른다(`getLayoutGeneration`)
+        uint32 _liveSlotCount SW_GUARDED_BY( _mutex ){ 0 };               ///< 살아 있는 칸 수(`getLiveSlotCount`)
     };
 } // namespace sw

@@ -592,7 +592,6 @@ namespace sw
 
         /// @brief 세 번호 공간을 지킨다. 등록은 게임 스레드, 읽기는 기록 스레드 · 진단(`isBindlessIndexLive`)이라 읽기는 공유 잠금이다.
         RHIBindlessState<RHIBindlessResourceEntry, RHIBindlessResourceEntry, RHIBindlessResourceEntry> _bindless;
-        uint64                                                                                         _resourceDestroySerial{ 0 }; ///< 텍스처 · 버퍼를 부순 횟수(잠금 아래). 빌린 번호는 자원을 부숴도 칸이 남아 표 시리얼이 오르지 않는다
 
         WebGPUOwned<WGPUSampler>     _staticSamplers[shaderslot::kStaticSamplerArrayCount];
         WebGPUOwned<WGPUTexture>     _defaultTexture;

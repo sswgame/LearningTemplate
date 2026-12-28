@@ -118,34 +118,26 @@ namespace sw
         [[nodiscard]] TUAVEntry findUAV( RHIUnorderedAccessIndex index ) const { return findIn( _uav, index ); }
         /**
          * @brief 버퍼 @p buffer 가 가진 버퍼 · UAV 번호를 모두 비웁니다(버퍼를 부술 때 — 백엔드 공통 계약, `IRHIDevice::registerBindlessTexture`).
-         * @details 같은 배타 잠금 아래에서 @p fnUnderLock() 을 부른다. 잠금 밖으로 빼면 경쟁인 일(WebGPU 의 파괴 시리얼)이 쓴다.
-         *          놓친 표가 있으면 번호가 부순 자원을 가리킨 채 남으므로 표 둘을 한 자리에서 놓는다.
+         * @details 놓친 표가 있으면 번호가 부순 자원을 가리킨 채 남으므로 표 둘을 한 자리에서 놓는다. 같은 잠금 아래에서 놓기 횟수를 올린다(`findChangeSerial`).
          */
-        template <typename FnUnderLock>
-        void releaseOwnedBy( RHIBufferHandle buffer, FnUnderLock&& fnUnderLock )
+        void releaseOwnedBy( RHIBufferHandle buffer )
         {
             static_assert( TReuse == RHIBindlessReuse::Immediately, "AfterFence 표는 펜스 뒤 회수 콜백 둘을 받는 꼴을 쓴다" );
             UniqueLock<RHIBindlessMutex> lock{ _mutex };
             const auto                   ignore = []( RHIDescriptorIndex ) {};
             _buffer.unregisterBuffer( TReuse, buffer, ignore );
             _uav.unregisterBuffer( TReuse, buffer, ignore );
-            fnUnderLock();
+            ++_ownerReleaseSerial;
         }
-        /** @brief 텍스처 @p texture 가 가진 텍스처 · UAV 번호를 모두 비웁니다(텍스처를 부술 때). @p fnUnderLock 은 버퍼 판과 같다. */
-        template <typename FnUnderLock>
-        void releaseOwnedBy( RHITextureHandle texture, FnUnderLock&& fnUnderLock )
+        /** @brief 텍스처 @p texture 가 가진 텍스처 · UAV 번호를 모두 비웁니다(텍스처를 부술 때). */
+        void releaseOwnedBy( RHITextureHandle texture )
         {
             static_assert( TReuse == RHIBindlessReuse::Immediately, "AfterFence 표는 펜스 뒤 회수 콜백 둘을 받는 꼴을 쓴다" );
             UniqueLock<RHIBindlessMutex> lock{ _mutex };
             const auto                   ignore = []( RHIDescriptorIndex ) {};
             _texture.unregisterTexture( TReuse, texture, ignore );
             _uav.unregisterTexture( TReuse, texture, ignore );
-            fnUnderLock();
-        }
-        template <typename THandle>
-        void releaseOwnedBy( THandle handle )
-        {
-            releaseOwnedBy( handle, [] {} );
+            ++_ownerReleaseSerial;
         }
         /** @brief 버퍼의 번호를 모두 비우며 비운 칸마다 @p fnFreedBuffer · @p fnFreedUAV( index ) 를 배타 잠금 아래에서 부릅니다(`AfterFence` 의 회수 예약). */
         template <typename FnFreedBuffer, typename FnFreedUAV>
@@ -174,6 +166,15 @@ namespace sw
         {
             ScopedSharedLock<RHIBindlessMutex> lock{ _mutex };
             return space == RHIBindlessIndexSpace::Texture ? _texture.isLive( index ) : _buffer.isLive( index );
+        }
+        /**
+         * @brief 번호가 가리키는 것이 바뀌었을 수 있으면 달라지는 값입니다(공유 잠금). 표 셋의 변경 시리얼과 자원 놓기(`releaseOwnedBy`) 횟수의 합이고, 넷 다 오르기만 한다.
+         * @details 놓기 횟수는 빌린 칸 때문이다 — 빌린 번호는 자원을 부숴도 칸이 남아 표 시리얼이 오르지 않는다.
+         */
+        uint64 findChangeSerial() const
+        {
+            ScopedSharedLock<RHIBindlessMutex> lock{ _mutex };
+            return _texture.getChangeSerial() + _buffer.getChangeSerial() + _uav.getChangeSerial() + _ownerReleaseSerial;
         }
         /** @brief 표 셋의 점유를 @p outValue 에 더합니다(`IRHIDevice::collectBindlessOccupancy`). */
         void collectOccupancy( RHIBindlessSpaceOccupancy& outValue ) const
@@ -206,5 +207,8 @@ namespace sw
             fnFreed( index );
             return true;
         }
+
+    private:
+        uint64 _ownerReleaseSerial SW_GUARDED_BY( _mutex ){ 0 }; ///< `releaseOwnedBy( 자원 )` 횟수
     };
 } // namespace sw

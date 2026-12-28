@@ -1028,9 +1028,7 @@ namespace sw
 
     uint64 WebGPURHIDevice::findBindlessChangeSerial() const
     {
-        ScopedSharedLock<RHIBindlessMutex> lock{ _bindless._mutex };
-        // 넷 다 오르기만 해 합이 같으면 넷 다 같다
-        return _bindless._texture.getChangeSerial() + _bindless._buffer.getChangeSerial() + _bindless._uav.getChangeSerial() + _resourceDestroySerial;
+        return _bindless.findChangeSerial();
     }
 
     IRHICommandContext* WebGPURHIDevice::getFrameStreamContext()
