@@ -769,9 +769,10 @@ SW_TEST_CASE( FramePSOManagerTest, UndeclaredViewTypesHaveNoEnginePSO )
 }
 
 /**
- * @brief [FramePSOManagerTest] 깊이 프리패스 뒤의 불투명 슬롯은 대신 그리는 `ForwardOpaque` 패스의 퍼뮤테이션 · 렌더 상태 · 타깃으로 짓고 깊이만 쓰지 않는다
+ * @brief [FramePSOManagerTest] 깊이 프리패스 뒤의 불투명 슬롯은 대신 그리는 `ForwardOpaque` 패스의 퍼뮤테이션 · 렌더 상태 · 타깃으로 짓고, 깊이는 쓰지 않고 LessEqual 로 견준다
  * @details 결함이면 프리패스가 돈 프레임에서만 그 패스의 `_permutations` · 컬이 빠진 다른 그림이 나온다(슬롯을 표의 값만으로 지었다).
- *          변이: `createPassPSOs` 가 슬롯에 서술을 넘기지 않으면 define · 컬 단언이, `applyPassRenderState` 가 깊이 쓰기를 끄지 않으면 쓰기 단언이 진다.
+ *          변이: `createPassPSOs` 가 슬롯에 서술을 넘기지 않으면 define · 컬 단언이, `applyPassRenderState` 가 깊이 쓰기를 끄지 않으면 쓰기 단언이,
+ *          패스의 비교(Less — 프리패스와 같은 깊이가 탈락한다)를 그대로 두면 비교 단언이 진다.
  */
 SW_TEST_CASE( FramePSOManagerTest, DepthPrimedSlotInheritsTheReplacedPass )
 {
@@ -780,7 +781,7 @@ SW_TEST_CASE( FramePSOManagerTest, DepthPrimedSlotInheritsTheReplacedPass )
     IRHIDevice*         pDevice = &device;
     RenderPipelineAsset pipeline;
     SW_REQUIRE_TRUE( test::RenderPipelineTestUtil::load(
-        pipeline, test::RenderPipelineTestUtil::makeXML( "_type=\"ForwardOpaque\" _depthAttachment=\"SceneDepth\" _bEnableDepthTest=\"true\" _bEnableDepthWrite=\"true\" _cullMode=\"None\"", "", "",
+        pipeline, test::RenderPipelineTestUtil::makeXML( "_type=\"ForwardOpaque\" _depthAttachment=\"SceneDepth\" _bEnableDepthTest=\"true\" _bEnableDepthWrite=\"true\" _cullMode=\"None\" _depthCompare=\"Less\"", "", "",
                                                          "<RenderPassAttachment _name=\"SceneDepth\" _role=\"SceneDepth\" _format=\"D24_UNORM_S8_UINT\" _clearDepth=\"1\" _loadOp=\"Clear\"/>",
                                                          "<item>SW_TEST_PRIMED_SLOT=1</item>" ) ) );
     GPUScene                             gpuScene;
@@ -795,6 +796,7 @@ SW_TEST_CASE( FramePSOManagerTest, DepthPrimedSlotInheritsTheReplacedPass )
     SW_EXPECT_TRUE( desc._renderState._cullMode == CullMode::None );
     SW_EXPECT_TRUE( desc._renderState._bEnableDepthTest != SW_FALSE );
     SW_EXPECT_TRUE( desc._renderState._bEnableDepthWrite == SW_FALSE );
+    SW_EXPECT_TRUE( desc._renderState._depthCompare == CompareOp::LessEqual );
     SW_REQUIRE_EQUAL( 1u, desc._renderTargetCount );
     SW_EXPECT_TRUE( desc._rtvFormats[0] == RHIFormat::R16G16B16A16_FLOAT );
     psoManager.release();

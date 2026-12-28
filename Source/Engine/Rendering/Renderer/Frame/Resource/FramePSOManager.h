@@ -42,7 +42,7 @@ namespace sw
     class SW_API FramePSOManager
     {
     public:
-        /** @brief 패스의 렌더 상태를 @p desc 에 정합니다. 서술(@p pPassDesc)이 있으면 XML 값 그대로이고(대신 그리는 슬롯은 깊이 쓰기만 끈다), 없으면 표의 값입니다. */
+        /** @brief 패스의 렌더 상태를 @p desc 에 정합니다. 서술(@p pPassDesc)이 있으면 XML 값 그대로이고(대신 그리는 슬롯은 깊이를 쓰지 않고 LessEqual 로 견준다), 없으면 표의 값입니다. */
         static void applyPassRenderState( RHIPipelineStateDesc& desc, hashed_string passType, const RenderGraphPassDesc* pPassDesc );
 
         /**

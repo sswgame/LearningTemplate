@@ -135,9 +135,13 @@ namespace sw
             desc._renderState = pPassDesc->_resolvedRenderState; // 조합은 읽을 때 검사했다(`RenderPipelineAsset::validate`)
         else
             applyInternalPassRenderState( desc, info );
-        // 대신 그리는 슬롯은 대신 그리는 패스의 상태를 그대로 쓰되 깊이는 테스트만 한다(프리패스가 이미 썼다).
+        // 대신 그리는 슬롯은 프리패스가 쓴 같은 깊이를 다시 그린다 — 패스의 상태 가운데 깊이만 엔진이 정한다(쓰지 않고, 같은 값이 통과하게 견준다).
+        // 패스가 적은 Less 를 물려받으면 모두 탈락한다. 유니티 URP 의 depth priming · 언리얼 베이스 패스도 프리패스 뒤의 깊이 상태를 덮는다.
         if ( info.getTargetSourceType() != hashed_string{} )
+        {
             desc._renderState._bEnableDepthWrite = SW_FALSE;
+            desc._renderState._depthCompare      = CompareOp::LessEqual;
+        }
         finishPassRenderState( desc );
     }
 

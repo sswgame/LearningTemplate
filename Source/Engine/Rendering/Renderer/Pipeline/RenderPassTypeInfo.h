@@ -452,7 +452,7 @@ namespace sw
         /**
          * @brief 내부 슬롯이 대신 그리는 파이프라인 패스 종류의 이름입니다. 빈 이름이면 대신 그리는 슬롯이 아닙니다.
          * @details 대신 그리는 슬롯(`ForwardOpaqueNoDepthWrite`)은 파이프라인 XML 에 나오지 않아, PSO 를 그 종류의 패스 서술로 만든다(셰이더 · 진입점 · 퍼뮤테이션 · 렌더 상태 · 타깃 · 머티리얼 거르기).
-         *          줄의 칸도 대신 그리는 종류의 것이다(`getDepthPrimedSlot`). 다른 것은 깊이를 쓰지 않는 것 하나다.
+         *          줄의 칸도 대신 그리는 종류의 것이다(`getDepthPrimedSlot`). 다른 것은 깊이 상태 하나다(쓰지 않고 LessEqual 로 견준다).
          */
         hashed_string getTargetSourceType() const { return _targetSourceType; }
         /**
