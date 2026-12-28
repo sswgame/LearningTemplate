@@ -5,6 +5,7 @@
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 
 #include "Game/Framework/Runtime/Base/Trigger/OccupantIndex.h"
@@ -34,7 +35,7 @@ namespace sw
     {
         AIControllerComponent::onRegister( manager );
         _indexSource = getOwner().getHandle();
-        (void)OccupantIndex::acquire( manager );
+        manager.acquireFrameSystem<OccupantIndex>();
     }
 
     void FollowOwnerAIControllerComponent::onUnregister( GameObjectManager& manager )
@@ -42,7 +43,7 @@ namespace sw
         OccupantIndex* pIndex = OccupantIndex::find( manager );
         if ( pIndex != nullptr && _ownerObject.isValid() )
             pIndex->remove( OccupantRelation::Follow, _ownerObject, _indexSource );
-        OccupantIndex::release( manager );
+        manager.releaseFrameSystem<OccupantIndex>();
         AIControllerComponent::onUnregister( manager );
     }
 

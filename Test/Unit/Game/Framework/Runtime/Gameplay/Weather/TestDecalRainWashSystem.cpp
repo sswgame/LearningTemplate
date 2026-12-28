@@ -2,6 +2,7 @@
 #include "pch.h"
 
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.inl"
 
 #include "Game/Framework/Runtime/Gameplay/Weather/DecalRainWashSystem.h"
 
@@ -15,13 +16,13 @@ using namespace sw;
 SW_TEST_CASE( DecalRainWashSystemTest, OnlyTheLastReleaseDetaches )
 {
     GameObjectManager          manager;
-    const DecalRainWashSystem* pFirst  = &DecalRainWashSystem::acquire( manager );
-    const DecalRainWashSystem* pSecond = &DecalRainWashSystem::acquire( manager );
+    const DecalRainWashSystem* pFirst  = &manager.acquireFrameSystem<DecalRainWashSystem>();
+    const DecalRainWashSystem* pSecond = &manager.acquireFrameSystem<DecalRainWashSystem>();
     SW_EXPECT_TRUE( pFirst == pSecond );
 
-    DecalRainWashSystem::release( manager );
+    manager.releaseFrameSystem<DecalRainWashSystem>();
     SW_EXPECT_TRUE( DecalRainWashSystem::find( manager ) == pFirst );
-    DecalRainWashSystem::release( manager );
+    manager.releaseFrameSystem<DecalRainWashSystem>();
     SW_EXPECT_TRUE( DecalRainWashSystem::find( manager ) == nullptr );
 }
 

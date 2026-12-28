@@ -10,7 +10,7 @@
  *          - 시작: 원천은 `onBeginPlay` 에서 이미 든 값(저장된 PROPERTY, 플레이 복원 · 핫 리로드는 사건을 다시 내지 않는다)을 `add` 로 넣는다. `add` 는 같은 쌍을 두 번 넣지 않는다.
  *          - 차례: 한 오브젝트가 점유된 원천의 순서는 먼저 점유된 순서다(실행마다 같다).
  *          - 스레드: 쓰기는 게임 스레드의 사건 · 시작 · 끝 · 등록 때만이고 틱 중에는 바뀌지 않는다(원천의 칸과 같은 보장). 병렬 틱이 `find` · `findSources` 로 읽는다.
- *          - 수명: 첫 원천의 `onRegister` 가 붙이고(`acquire`) 마지막의 `onUnregister` 가 뗀다(`release`). `ZoneSystem` 과 같이 GameFramework 의 프레임 시스템이다.
+ *          - 수명: 원천의 `onRegister` 가 `acquireFrameSystem` 으로 붙이며 세고 `onUnregister` 가 `releaseFrameSystem` 으로 내린다(마지막이 뗀다). `ZoneSystem` 과 같이 GameFramework 의 프레임 시스템이다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -51,10 +51,6 @@ namespace sw
 
         /** @brief 매니저에 붙은 색인입니다. 겹침 원천이 하나도 등록되지 않았으면 nullptr 입니다. */
         static OccupantIndex* find( const GameObjectManager& manager );
-        /** @brief 색인을 반환하고 쓰는 원천을 하나 올립니다. 없으면 붙입니다(원천의 `onRegister`, 게임 스레드, 틱 밖). */
-        static OccupantIndex& acquire( GameObjectManager& manager );
-        /** @brief 쓰는 원천을 하나 내립니다. 0 이 되면 뗍니다(원천의 `onUnregister`). */
-        static void release( GameObjectManager& manager );
 
         /** @brief 일을 하지 않습니다 — 색인은 원천이 바꿀 때만 변합니다. */
         void runMain( GameObjectManager& manager, GameSeconds deltaTime ) override;
@@ -78,6 +74,5 @@ namespace sw
 
     private:
         unordered_map<GameObjectHandle, vector<GameObjectHandle>> _sourceMaps[static_cast<size_t>( OccupantRelation::Count )];
-        uint32                                                    _userCount;
     };
 } // namespace sw

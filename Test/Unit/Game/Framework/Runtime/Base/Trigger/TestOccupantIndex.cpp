@@ -3,6 +3,7 @@
 
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.inl"
 
 #include "Game/Framework/Runtime/Base/Trigger/OccupantIndex.h"
 
@@ -16,7 +17,7 @@ using namespace sw;
 SW_TEST_CASE( OccupantIndexTest, AddKeepsOnePairAndTheOccupiedOrderPerRelation )
 {
     GameObjectManager      manager;
-    OccupantIndex&         index     = OccupantIndex::acquire( manager );
+    OccupantIndex&         index     = manager.acquireFrameSystem<OccupantIndex>();
     const GameObjectHandle occupant  = manager.createGameObject( hashed_string( "Occupant" ) )->getHandle();
     const GameObjectHandle sourceOne = manager.createGameObject( hashed_string( "SourceOne" ) )->getHandle();
     const GameObjectHandle sourceTwo = manager.createGameObject( hashed_string( "SourceTwo" ) )->getHandle();
@@ -32,14 +33,14 @@ SW_TEST_CASE( OccupantIndexTest, AddKeepsOnePairAndTheOccupiedOrderPerRelation )
 
     SW_EXPECT_TRUE( index.findSources( OccupantRelation::Seat, occupant ) == nullptr );
     SW_EXPECT_TRUE( index.findSources( OccupantRelation::Hold, occupant ) == nullptr );
-    OccupantIndex::release( manager );
+    manager.releaseFrameSystem<OccupantIndex>();
 }
 
 /** @brief [OccupantIndexTest] 원천을 하나씩 빼면 남은 원천만 보이고, 마지막이 빠지면 항목이 떨어진다. 없는 쌍을 빼도 아무 일이 없다 */
 SW_TEST_CASE( OccupantIndexTest, RemoveDropsTheEntryWithTheLastSource )
 {
     GameObjectManager      manager;
-    OccupantIndex&         index     = OccupantIndex::acquire( manager );
+    OccupantIndex&         index     = manager.acquireFrameSystem<OccupantIndex>();
     const GameObjectHandle occupant  = manager.createGameObject( hashed_string( "Occupant" ) )->getHandle();
     const GameObjectHandle sourceOne = manager.createGameObject( hashed_string( "SourceOne" ) )->getHandle();
     const GameObjectHandle sourceTwo = manager.createGameObject( hashed_string( "SourceTwo" ) )->getHandle();
@@ -57,7 +58,7 @@ SW_TEST_CASE( OccupantIndexTest, RemoveDropsTheEntryWithTheLastSource )
     SW_EXPECT_TRUE( index.findSources( OccupantRelation::Seat, occupant ) != nullptr );
     index.remove( OccupantRelation::Seat, occupant, sourceTwo );
     SW_EXPECT_TRUE( index.findSources( OccupantRelation::Seat, occupant ) == nullptr );
-    OccupantIndex::release( manager );
+    manager.releaseFrameSystem<OccupantIndex>();
 }
 
 /** @brief [OccupantIndexTest] 원천이 붙일 때 세고 뗄 때 내린다 — 마지막 원천이 내려가야 색인이 매니저에서 떨어진다 */
@@ -65,11 +66,11 @@ SW_TEST_CASE( OccupantIndexTest, LastReleaseDetachesTheIndex )
 {
     GameObjectManager manager;
     SW_EXPECT_TRUE( OccupantIndex::find( manager ) == nullptr );
-    (void)OccupantIndex::acquire( manager );
-    (void)OccupantIndex::acquire( manager );
-    OccupantIndex::release( manager );
+    manager.acquireFrameSystem<OccupantIndex>();
+    manager.acquireFrameSystem<OccupantIndex>();
+    manager.releaseFrameSystem<OccupantIndex>();
     SW_EXPECT_TRUE( OccupantIndex::find( manager ) != nullptr );
-    OccupantIndex::release( manager );
+    manager.releaseFrameSystem<OccupantIndex>();
     SW_EXPECT_TRUE( OccupantIndex::find( manager ) == nullptr );
 }
 

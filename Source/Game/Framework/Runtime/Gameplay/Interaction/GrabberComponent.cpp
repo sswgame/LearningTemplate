@@ -9,6 +9,7 @@
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectEvents.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Object/GameObject/Registry/TagIndex.h"
@@ -218,7 +219,7 @@ namespace sw
     {
         Component::onRegister( manager );
         _indexSource = getOwner().getHandle();
-        (void)OccupantIndex::acquire( manager );
+        manager.acquireFrameSystem<OccupantIndex>();
         _unloadSubscription = GameObjectEvents::listen<&GrabberComponent::handleUnloading>( *this, &GameObjectEvents::_unloading );
     }
 
@@ -227,7 +228,7 @@ namespace sw
         OccupantIndex* pIndex = OccupantIndex::find( manager );
         if ( pIndex != nullptr && _held.isValid() )
             pIndex->remove( OccupantRelation::Hold, _held, _indexSource );
-        OccupantIndex::release( manager );
+        manager.releaseFrameSystem<OccupantIndex>();
         Component::onUnregister( manager );
     }
 
