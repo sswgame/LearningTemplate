@@ -799,13 +799,10 @@ namespace sw
     LightGridProducer FrameRenderer::selectLightGridProducer()
     {
         const LightGridProducer requested = _state._settings._diagnostics._lightGridProducer; // 비교용 생산자(None · CPU)는 개발 도구가 고른다 — 배포는 GPU
-        if ( requested == LightGridProducer::None )
-            return LightGridProducer::None;
-        if ( requested == LightGridProducer::CPU )
-            return LightGridProducer::CPU;
-        // GPU 생산자는 컴퓨트 PSO 가 있어야 한다. 없으면 그리드 버퍼를 채울 쪽이 없다 — 채우지 않은 버퍼를 읽게 두지 않고 그리드 없이 그린다(그림은 같고 비용만 다르다).
-        if ( _psoManager.getEnginePSO( "LightGrid" ) != nullptr )
-            return LightGridProducer::GPU;
+        // 컴퓨트 생산자는 컴퓨트 PSO 가 있어야 한다. 없으면 그리드 버퍼를 채울 쪽이 없다 — 채우지 않은 버퍼를 읽게 두지 않고 그리드 없이 그린다(그림은 같고 비용만 다르다).
+        const bool bMissingPSO = GPULightBuffer::isComputeProducer( requested ) && _psoManager.getEnginePSO( "LightGrid" ) == nullptr;
+        if ( bMissingPSO == false )
+            return requested;
         SW_LOG_ERROR_ONCE_ID( "FrameRenderer.LightGridComputePSO", "The light grid compute PSO (%#) is missing - every pixel walks every light", engine::getSubsystem<EngineDefaultAssets>()._shaderLightGrid.c_str() );
         return LightGridProducer::None;
     }

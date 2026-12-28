@@ -2,6 +2,8 @@
 
 #include "Engine/Rendering/Graphics/Shader/Binding/ComputeShaderParameters.h"
 
+#include "Core/Base/EnumUtil.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Registry/RegistrationList.h"
 
 #include "Engine/Rendering/Graphics/RHI/Command/IRHICommandList.h"
@@ -12,21 +14,6 @@ namespace sw
 {
     namespace
     {
-        /** @brief 매개변수 종류가 받는 리플렉션 종류인지입니다(UAV 는 버퍼 · 텍스처 둘 다). */
-        bool isAcceptedBindingType( ComputeShaderParameterType parameterType, ShaderBindingType bindingType )
-        {
-            switch ( parameterType )
-            {
-                case ComputeShaderParameterType::ConstantBuffer:
-                    return bindingType == ShaderBindingType::ConstantBuffer;
-                case ComputeShaderParameterType::Buffer:
-                    return bindingType == ShaderBindingType::StructuredBuffer;
-                case ComputeShaderParameterType::UAV:
-                    return bindingType == ShaderBindingType::RwStructuredBuffer || bindingType == ShaderBindingType::RwTexture;
-            }
-            return false;
-        }
-
         /**
          * @brief 표가 이름으로 걸어야 하는 셰이더 자원인지입니다.
          * @details 표 밖인 것: 텍스처 · 샘플러(컴퓨트는 bindless 번호나 RW 칸으로 읽는다), space 0 밖과 크기 없는 배열(bindless 표 — 번호로 고른다),
@@ -89,7 +76,8 @@ namespace sw
                 bResolved = false;
                 continue;
             }
-            if ( isAcceptedBindingType( table._pParameter[found]._type, slot._type ) == false || slot._registerIndex >= kAbsentSlot )
+            const uint32 acceptedMask = getParameterTypeInfo( table._pParameter[found]._type )._bindingTypeMask;
+            if ( ( acceptedMask & EnumUtil::bit<uint32>( slot._type ) ) == 0 || slot._registerIndex >= kAbsentSlot )
             {
                 SW_LOG_ERROR_ID( "ComputeShaderBindings.ParameterTypeMismatch", "Compute shader '%#' declares '%#' as kind %# register %# - the C++ parameter table disagrees, the PSO is not used",
                                  label, slot._name.c_str(), static_cast<uint32>( slot._type ), slot._registerIndex );
@@ -114,6 +102,26 @@ namespace sw
         outBindings._pParameter = table._pParameter;
         outBindings._count      = table._count;
         return true;
+    }
+
+    const ComputeShaderBindings::ParameterTypeInfo& ComputeShaderBindings::getParameterTypeInfo( ComputeShaderParameterType type )
+    {
+        // 줄 순서가 열거자 순서다(순서 · 줄 수가 틀리면 컴파일되지 않는다). 번호 걸기는 비공개라 표가 이 클래스의 멤버 안에 있다.
+        static constexpr EnumArray<ComputeShaderParameterType, ParameterTypeInfo> kParameterTypes = EnumArray<ComputeShaderParameterType, ParameterTypeInfo>::makeKeyed( {
+            {ComputeShaderParameterType::ConstantBuffer,
+             { []( IRHIPassCommandList& commands, uint32 value, uint8 slot )
+             { commands.bindComputeConstantBuffer( RHIBufferSRVIndex{ value }, slot ); },
+             EnumUtil::bit<uint32>( ShaderBindingType::ConstantBuffer ) }                                                            },
+            {        ComputeShaderParameterType::Buffer,
+             { []( IRHIPassCommandList& commands, uint32 value, uint8 slot )
+             { commands.bindComputeStructuredBuffer( RHIBufferSRVIndex{ value }, slot ); },
+             EnumUtil::bit<uint32>( ShaderBindingType::StructuredBuffer ) }                                                          },
+            {           ComputeShaderParameterType::UAV,
+             { []( IRHIPassCommandList& commands, uint32 value, uint8 slot )
+             { commands.bindComputeUAV( RHIUnorderedAccessIndex{ value }, slot ); },
+             EnumUtil::bit<uint32>( ShaderBindingType::RwStructuredBuffer ) | EnumUtil::bit<uint32>( ShaderBindingType::RwTexture ) }},
+        } );
+        return kParameterTypes[type];
     }
 
     bool ComputeShaderBindings::isResolvedFor( const ComputeShaderParameterTable& table ) const
@@ -146,18 +154,7 @@ namespace sw
             const uint32 value = pValue[ordinal]._value;
             if ( slot == kAbsentSlot || value == static_cast<uint32>( kInvalidDescriptorIndex ) )
                 continue;
-            switch ( _pParameter[ordinal]._type )
-            {
-                case ComputeShaderParameterType::ConstantBuffer:
-                    commands.bindComputeConstantBuffer( RHIBufferSRVIndex{ value }, slot );
-                    break;
-                case ComputeShaderParameterType::Buffer:
-                    commands.bindComputeStructuredBuffer( RHIBufferSRVIndex{ value }, slot );
-                    break;
-                case ComputeShaderParameterType::UAV:
-                    commands.bindComputeUAV( RHIUnorderedAccessIndex{ value }, slot );
-                    break;
-            }
+            getParameterTypeInfo( _pParameter[ordinal]._type )._pBind( commands, value, slot );
         }
         return true;
     }

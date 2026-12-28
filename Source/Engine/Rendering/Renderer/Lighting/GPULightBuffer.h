@@ -216,6 +216,8 @@ namespace sw
          * @param requestedSlotCount 방출기들이 요청한 슬롯의 합(`VFXGPUSimulation::assignLightRanges`, 이미 `kMaxGPULight` 안이다).
          */
         [[nodiscard]] static uint32 selectGPULightSlotCount( LightGridProducer producer, uint32 requestedSlotCount );
+        /** @brief @p producer 가 컴퓨트로 그리드(와 GPU 구간의 라이트)를 만들면 true 입니다 — 컴퓨트 PSO 가 있어야 합니다. */
+        [[nodiscard]] static bool isComputeProducer( LightGridProducer producer );
 
         /** @brief 단위 하나 — 머리 원소와 뒤에 붙은 꼬리(자유 모양 2D 빛의 변 · 3D 빛의 확장 원소)의 구간과 중요도. 중요도가 음수면 어느 뷰에도 닿지 않아 뺀다. */
         struct LightUnit
@@ -339,6 +341,15 @@ namespace sw
                                         vector<RealtimeProbeRequest>* pOutRealtimeProbes = nullptr, const SkyLightData* pSkyLight = nullptr );
 
     private:
+        /** @brief 그리드 생산자 하나가 하는 일입니다. 생산자를 더하면 `getProducerInfo` 의 표 한 줄입니다. */
+        struct ProducerInfo
+        {
+            void ( GPULightBuffer::*_pUpdateGrid )( const RHIUploadPhase& phase, const vector<float4x4>& gridViewProjs ); ///< 그리드를 만듭니다(nullptr: 만들지 않는다)
+            RHIStructuredBuffer GPULightBuffer::* _pGridBuffer;                                                           ///< 그리드가 담긴 버퍼(nullptr: 없다)
+            bool                                  _bCompute;                                                              ///< 컴퓨트가 만듭니다
+        };
+        static const ProducerInfo& getProducerInfo( LightGridProducer producer );
+
         /** @brief CPU 라이트를 프레임 상한(GPU 구간을 뺀 몫)에 맞춥니다 — 넘치면 @p viewProjs 로 골라 줄이고(`cullLightsToLimit`) 한 번 경고합니다. 남은 수를 돌려줍니다. */
         uint32 limitCPULightCount( const vector<float4x4>& viewProjs );
         /** @brief 업로드 목록([CPU 라이트][GPU 구간][그림자 타일])을 만들고 라이트 버퍼를 갖춰 올립니다. 버퍼를 잡지 못하면 개수를 0 으로 돌리고 false 입니다. */
