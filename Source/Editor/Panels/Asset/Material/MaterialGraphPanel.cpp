@@ -22,6 +22,7 @@
 #include "Editor/Shell/Widget/EditorWidgets.h"
 #include "Editor/Shell/Widget/Model/EditorNodeGraphRules.h"
 
+#include "Engine/Rendering/Graphics/Material/MaterialPacking.h"
 #include "Engine/Text/Localization/LocalizedText.h"
 
 #include <imgui.h>
@@ -329,11 +330,7 @@ namespace sw::editor
         const bool           bRead      = count > 0 && MaterialPreviewInputs::parseValue( text, count, false, values );
         const bool           bColorEdit = bColor && count == 4;
         if ( bRead && EditorWidgets::drawFloatsRow( pName, SW_WIDGET_ID( "##value" ), values, count, bColorEdit ) )
-        {
-            string written;
-            MaterialViewModel::writeFloats( written, values, count );
-            _model.setValue( nodeIndex, pName, written );
-        }
+            _model.setValue( nodeIndex, pName, MaterialPacking::formatFloats( values, count ) );
         if ( bRead == false )
         {
             // 글 칸: 이름 설정이거나, 형식대로 읽지 못한 값이다 — 0 으로 메우지 않고 원문을 보여 고치게 한다.

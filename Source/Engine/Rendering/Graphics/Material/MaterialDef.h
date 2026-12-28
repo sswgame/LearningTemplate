@@ -76,7 +76,6 @@ namespace sw
     // 칸은 이름(`.material` 의 type 글도 이 이름이다), 셰이더 · CB 칸으로 쓸 때의 패킹 크기(0 = CB 에 안 들어감), 기본 셰이더 타입(리플렉션 전 `MaterialPacking::getDefaultShaderTypeFor`),
     // 셰이더 타입으로 쓸 때 성분의 수 종류(`ShaderScalarType`), 값 글을 CB 칸에 쓰는 함수(`MaterialPacking.cpp` 의 `pack<칸>` — `Numeric` 은 글을 그대로 수로 읽고,
     // 불리언 · 열거 · 채널 · 텍스처 · Range 는 글을 저마다 읽으며, `None` 은 쓰지 않는다)다. 새 쓰기 방식이 필요한 종류만 `pack<칸>` 을 새로 적는다.
-    // 차례는 숫자 종류가 앞이다(`MaterialXML.cpp` 가 `<= Int4` 로 본다).
     // clang-format off
 #define SW_MATERIAL_PROPERTY_TYPE_LIST( X )           \
     X( Float,          4,  Float,    Float,   Numeric )     \
@@ -167,6 +166,11 @@ namespace sw
 
         /** @brief 플래그와 범위를 끈 기본값으로 만듭니다. */
         MaterialProperty() noexcept;
+
+        /** @brief 지금 값의 글입니다. `_value` 가 비었으면 `_defaultValue` 입니다. */
+        const string& getValueText() const { return _value.empty() ? _defaultValue : _value; }
+        /** @brief 값이 셰이더 키워드를 켜고 끄는 칸(`shaderKeyword` 를 적은 Bool · Keyword)이면 true 입니다. 값을 바꾸면 define 이 바뀌고 인스턴스는 덮지 못합니다. */
+        bool usesShaderKeyword() const { return ( _type == MaterialPropertyType::Bool || _type == MaterialPropertyType::Keyword ) && _shaderKeyword.empty() == false; }
     };
 
     /// @brief 스위치, 멀티 컴파일, 품질을 합친 퍼뮤테이션입니다. 품질 열거 값을 쓰므로 MaterialPermutation.h(패스 · 프레임 헤더가 끈다)가 아니라 여기 둔다.

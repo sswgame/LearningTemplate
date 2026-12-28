@@ -181,11 +181,6 @@ namespace sw
         void packPropertiesIntoBytes( uint32 minimumByteSize );
         /** @brief 한 프로퍼티를 `_defaultValue` 로 되돌립니다. */
         bool resetParameterToDefault( const hashed_string& name );
-        /**
-         * @brief 셰이더가 읽는 텍스처 값(네이티브 bindless 는 SRV 번호, 에뮬은 칸 서수)을 대상 버퍼에 바로 패킹합니다(문자열 변환 없음).
-         */
-        bool packTextureIntoBuffer( const MaterialParameterHandle& handle, uint32 shaderTextureIndex, vector<uint8>& inoutBuffer ) const;
-
         /** @brief 이름으로 찾은 프로퍼티 값을 텍스트로 설정합니다. 렌더 스레드는 다음 스냅샷의 사본으로 받는다. */
         bool setParameter( const hashed_string& name, string_view value );
         /** @brief 텍스처 프로퍼티에 셰이더가 읽는 값(네이티브 bindless 는 SRV 번호, 에뮬은 칸 서수)을 설정합니다. 저작 값(`_value`)은 바꾸지 않아 저장에 번호가 들지 않는다. 텍스처 프로퍼티가 아니면 false 입니다. */
@@ -288,10 +283,10 @@ namespace sw
         /** @brief 이름으로 프로퍼티를 찾습니다. */
         MaterialProperty* findProperty( const hashed_string& name );
         /**
-         * @brief 프로퍼티의 원시 데이터를 반환합니다. 없거나 [오프셋, 오프셋 + @p sizeBytes) 가 바이트 밖이면 nullptr 입니다.
-         * @details 레이아웃 오류로 바이트를 비운 머티리얼(`discardBytesAfterLayoutError`)도 `Ready` 로 남아 크기를 보지 않으면 빈 벡터 밖을 읽는다(`getScalarParameter` 와 같은 검사).
+         * @brief 프로퍼티의 원시 데이터(패킹한 CB 바이트)를 반환합니다. 없거나 CB 에 없는 칸(Keyword)이거나 [오프셋, 오프셋 + @p sizeBytes) 가 바이트 밖이면 nullptr 입니다.
+         * @details 레이아웃 오류로 바이트를 비운 머티리얼(`discardBytesAfterLayoutError`)도 `Ready` 로 남아 크기를 보지 않으면 빈 벡터 밖을 읽는다.
          */
-        const void* getParameterData( string_view name, uint32 sizeBytes ) const;
+        const void* getParameterData( const hashed_string& name, uint32 sizeBytes ) const;
         /** @brief 캐시된 셰이더 define 을 반환합니다. */
         const vector<string>& getCachedShaderDefines() const;
         /**
@@ -316,7 +311,7 @@ namespace sw
         uint64 computePermutationHash( const vector<string>& defines ) const;
         /**
          * @brief 런타임 스위치(`bShaderFeature="0"`)를 모두 끈 기본 변형의 define 목록(정렬)입니다. 런타임 스위치가 상한을 넘으면 에셋 상태 그대로입니다(그 조합만 쿠킹된다).
-         * @details 변형 PSO 를 만드는 동안 배치를 이 변형으로 대신 그린다(`GPUShaderPermutation::_basePermutation`). 쿠커 · 미리 만들기의 0 번 조합(`collectRuntimeSwitchVariants`)이라 배포에도 있다.
+         * @details 변형 PSO 를 만드는 동안 배치를 이 변형으로 대신 그린다(`GPUShaderPermutation::_basePermutation`). 쿠커 · 미리 만들기가 모으는 조합에 들어 있어(`collectRuntimeSwitchVariants` 의 모두 끔) 배포에도 있다.
          */
         void computeBaseShaderDefines( vector<string>& outDefines ) const;
         /** @brief 퍼뮤테이션 해시를 반환합니다. define 에 렌더 상태 · 그리기 순서를 섞은 값이라 PSO 변형과 배치가 그것으로 갈린다. */

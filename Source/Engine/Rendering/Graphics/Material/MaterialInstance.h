@@ -224,8 +224,8 @@ namespace sw
         /** @brief 머티리얼 캐시의 지켜보기(`MaterialPendingLoadTracker`)가 묻는 함수입니다 — 로드 중인 덮어쓰기가 없으면 끝났다. */
         static MaterialPendingLoadTracker::PollResult pollTextureCompletion( void* pOwner );
         /**
-         * @brief 덮어쓴 텍스처의 슬롯 번호입니다. 부모가 그 프로퍼티에 텍스처를 빌렸으면 그 슬롯을, 아니면 부모 슬롯 뒤에 덮어쓰기 순서대로 이어 붙입니다.
-         * @return 슬롯 수(`shaderslot::kMaterialTextureCount`)를 넘거나 덮어쓰기가 없으면 비어 있습니다.
+         * @brief 덮어쓴 텍스처의 슬롯 번호입니다. 서수는 부모의 텍스처 프로퍼티 차례(빈 칸 포함)라 덮어쓰기는 같은 칸에 듭니다.
+         * @return 부모에 그 이름의 텍스처 칸이 없거나(텍스처를 아직 풀지 않은 것 포함) 슬롯 수(`shaderslot::kMaterialTextureCount`)를 넘으면 비어 있습니다.
          */
         optional<uint32> findTextureSlot( const hashed_string& name ) const;
         /** @brief `enableKeyword` · `disableKeyword` 의 본문입니다. */

@@ -743,9 +743,7 @@ namespace sw
         /** @brief 머티리얼 define 목록에 이 define 이 있는지 반환합니다. nullptr(머티리얼 없는 배치)이면 false 입니다. */
         static bool hasMaterialDefine( const vector<string>* pMaterialDefines, const utf8* pDefine )
         {
-            if ( pMaterialDefines == nullptr )
-                return false;
-            return VectorUtil::contains( *pMaterialDefines, pDefine );
+            return pMaterialDefines != nullptr && MaterialPermutation::hasDefineName( *pMaterialDefines, pDefine );
         }
 
     private:

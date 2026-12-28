@@ -136,10 +136,8 @@ namespace sw
             {
                 float32 valueArray[4]{};
                 uint32  count = 0;
-                for ( const string_view token : StringUtil::split( text, " ," ) )
+                for ( const string_view token : StringUtil::split( text, MaterialPacking::kValueSeparators, StringUtil::kSplitDropEmpty ) )
                 {
-                    if ( token.empty() )
-                        continue;
                     if ( count >= 4 || StringUtil::parseFloat( token, valueArray[count] ) == false )
                         return false;
                     ++count;

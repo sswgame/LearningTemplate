@@ -2217,7 +2217,7 @@ namespace sw
             const string& featureDefine = info.getDefaultMaterialFilter()._requiredDefine;
             // 장면 색 패스가 요구하는 define(포워드 전용)은 그릴 패스를 고르는 표지라 위 판정이 본다.
             const bool bSceneColorPass = featureDefine.empty() == false && info.shouldDrawSceneMeshes() && info.shouldApplyViewMode() == false;
-            if ( bSceneColorPass == false || VectorUtil::contains( materialDefines, featureDefine ) == false )
+            if ( bSceneColorPass == false || MaterialPermutation::hasDefineName( materialDefines, featureDefine ) == false )
                 continue;
             const bool bFeaturePass = ContainerUtil::containsIf( _desc._passes, [&]( const RenderGraphPassDesc& pass )
             { return pass._resolvedMaterialFilter._requiredDefine == featureDefine && pass._resolvedMaterialFilter.shouldDraw( &materialDefines ); } );

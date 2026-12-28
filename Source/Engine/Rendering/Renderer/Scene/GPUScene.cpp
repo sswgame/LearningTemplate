@@ -707,7 +707,7 @@ namespace sw
             return false;
         // 머티리얼이 켜야 한다 — 정점을 옮기거나 뒷면을 그리는 셰이더는 경계 · 원뿔이 틀려 define 규칙이 막는다(MaterialPermutation).
         const GPUShaderPermutation* pPermutation = batch._shaderPermutation == kInvalidShaderPermutation ? nullptr : findShaderPermutation( batch._shaderPermutation );
-        return pPermutation != nullptr && VectorUtil::contains( pPermutation->_defines, kMaterialMeshletCullingDefine );
+        return pPermutation != nullptr && MaterialPermutation::hasDefineName( pPermutation->_defines, kMaterialMeshletCullingDefine );
     }
 
     RHISubmitResult GPUScene::rebuildMeshletJobs( const RHIUploadPhase& phase )

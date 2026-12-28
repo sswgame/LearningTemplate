@@ -388,6 +388,10 @@ SW_TEST_CASE( MaterialPackingTest, PackFloatsMatchesPackedText )
     SW_EXPECT_EQUAL( 0, Memory::compare( direct.data(), textBuffer.data(), direct.size() ) );
     SW_EXPECT_NEAR( 1.0f, Util::readFloat( direct, 12 ), 1e-6f );
 
+    // 값 글은 float32 를 깎지 않는다(유효 6 자리 `%g` 면 0.12345679 가 0.123457 이 된다). 에디터도 이 글로 저장한다.
+    const float32 exactValues[4] = { 0.12345679f, 1.0f, -2.5f, 123456.79f };
+    SW_EXPECT_TRUE( MaterialPacking::formatFloats( exactValues, 4 ) == "0.12345679 1 -2.5 123456.79" );
+
     // 글로 읽어야 뜻이 같은 종류(불리언)와 글이 거절하는 값(무한)은 글 길을 지난다.
     MaterialProperty boolProp = Util::makeProperty( MaterialPropertyType::Bool, "" );
     const float32    one      = 1.0f;
