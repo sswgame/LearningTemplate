@@ -10,7 +10,8 @@
 #include "Core/File/FileUtil.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/String/StringUtil.h"
+#include "Core/String/FormatString.h"
+#include "Core/String/fixed_string.h"
 
 #include "Engine/Data/Asset/Image/DDSFormat.h"
 #include "Engine/System/Config/EngineConfig.h"
@@ -574,7 +575,9 @@ SW_TEST_CASE( Texture2DStableSRVTest, StreamInSurvivesRequestsThatGrowTheCache )
     {
         for ( uint32 index = 0; index < kOtherCount; ++index )
         {
-            others.push_back( cache.request( string{ "rendertarget/test_grow_" } + to_string( index ), TaskExecutionThread::CallingThread, TextureStreamingGroup::NeverStream ) );
+            fixed_string<constant::buffer::kMax64> otherID;
+            formatTruncated( otherID, "rendertarget/test_grow_%#", index );
+            others.push_back( cache.request( otherID.toString(), TaskExecutionThread::CallingThread, TextureStreamingGroup::NeverStream ) );
         }
     };
     while ( cache.captureStreamingQueue()._readingCount + cache.captureStreamingQueue()._uploadingCount > 0 )
