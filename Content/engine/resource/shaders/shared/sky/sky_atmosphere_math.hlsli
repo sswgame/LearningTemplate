@@ -16,8 +16,6 @@
 
 SW_SHADER_SHARED_BEGIN
 
-// common.hlsli 의 kPi 와 같은 값. C++ 가 읽는 이 파일은 셰이더 공용 헤더를 include 할 수 없다.
-static const float kSkyAtmospherePi = 3.14159265358979323846f;
 // 미 위상 분모의 하한(뒤쪽 산란이 0 으로 나뉘지 않게).
 static const float kSkyMiePhaseMinBase = 1.0e-4f;
 
@@ -138,13 +136,13 @@ SW_SHADER_SHARED_DEFINITION float SkyAtmosphereMath::integrateStep( float source
 
 SW_SHADER_SHARED_DEFINITION float SkyAtmosphereMath::computeRayleighPhase( float cosine )
 {
-    return 3.0f / ( 16.0f * kSkyAtmospherePi ) * ( 1.0f + cosine * cosine );
+    return 3.0f / ( 16.0f * kPi ) * ( 1.0f + cosine * cosine );
 }
 
 SW_SHADER_SHARED_DEFINITION float SkyAtmosphereMath::computeMiePhase( float cosine, float anisotropy )
 {
     const float squaredG = anisotropy * anisotropy;
-    return 3.0f / ( 8.0f * kSkyAtmospherePi ) * ( ( 1.0f - squaredG ) * ( 1.0f + cosine * cosine ) ) /
+    return 3.0f / ( 8.0f * kPi ) * ( ( 1.0f - squaredG ) * ( 1.0f + cosine * cosine ) ) /
            ( ( 2.0f + squaredG ) * pow( max( 1.0f + squaredG - 2.0f * anisotropy * cosine, kSkyMiePhaseMinBase ), 1.5f ) );
 }
 

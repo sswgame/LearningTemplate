@@ -223,11 +223,8 @@ namespace sw
             if ( newResult._bSuccess == false )
             {
                 ++failed;
-                bool bPathListed = false;
-                for ( const ShaderReloadFailure& failure : failures )
-                {
-                    bPathListed = bPathListed || failure._path == desc._source.str();
-                }
+                const bool bPathListed = ContainerUtil::containsIf( failures, [&desc]( const ShaderReloadFailure& failure )
+                { return failure._path == desc._source.str(); } );
                 if ( bPathListed == false )
                     failures.push_back( ShaderReloadFailure{ desc._source.str(), newResult._errorMessage } );
                 reloadResults.push_back( ReloadBatchResult{ desc._source.str(), newResult._errorMessage, ReloadBatchResultType::Failed } );

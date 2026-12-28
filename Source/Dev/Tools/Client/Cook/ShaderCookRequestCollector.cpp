@@ -66,6 +66,17 @@ namespace sw
             unordered_set<uint64>                   _requestOriginSet; ///< 이미 단 (요청 번호 << 32 | 묶음 번호). 같은 묶음이 보기 모드 × 스테이지만큼 다시 와서 글 열쇠로 견주면 수집 시간의 1/5 이 든다
             vector<ShaderCookRequest::OriginAssets> _originGroups;     ///< 묶음 번호 → 묶음. 요청은 이것을 나눠 든다(복사하지 않는다)
 
+            /** @brief 지금까지 요청한 셰이더 원본 경로의 집합입니다. */
+            unordered_set<string> makeShaderPathSet() const
+            {
+                unordered_set<string> shaderPathSet;
+                for ( const ShaderCookRequest& request : _list )
+                {
+                    shaderPathSet.insert( request._shaderPath );
+                }
+                return shaderPathSet;
+            }
+
             /** @brief 부르는 쪽이 넘긴 요청(`_list` 에 이미 든 것)을 색인합니다. 더하기 전에 한 번 부른다. */
             void indexExistingRequests()
             {
@@ -265,16 +276,23 @@ namespace sw
                 vector<uint32> _originGroupIDs; ///< 이 변형을 내는 출처 묶음 번호들(패스 출처마다 + 머티리얼 출처 — `ShaderCookRequest::_origins`)
             };
 
+            /** @brief 그리기 PSO 의 모양입니다 — VS 에 픽셀 스테이지와 테셀레이션(변위 머티리얼의 HS · DS)이 붙는지. */
+            static PipelineUse makePipelineUse( bool bHasPixelStage, bool bTessellates )
+            {
+                PipelineUse use;
+                use._stages                = ShaderStageFlag::Vertex | ( bHasPixelStage ? ShaderStageFlag::Pixel : ShaderStageFlag::None ) |
+                                             ( bTessellates ? ShaderStageFlag::Hull | ShaderStageFlag::Domain : ShaderStageFlag::None );
+                use._bMaterialTessellation = bTessellates;
+                return use;
+            }
+
             /** @brief 메시 패스 하나가 이 변형으로 그릴 때의 VS(그리고 픽셀 스테이지가 있으면 PS, 변위 머티리얼이면 HS · DS) 요청을 더합니다. */
             static void appendMeshPassRequest( RequestList& outRequests, const MeshPassInfo& passInfo, const MeshDrawVariant& drawVariant,
                                                const vector<string>& defines )
             {
                 // 변위 변형의 PSO 는 VS · PS 까지 테셀레이션 없는 백엔드에서 만들지 않는다(변위 VS 는 SV_Position 없이 제어점을 헐에 넘긴다).
-                PipelineUse use;
-                use._stages                = ShaderStageFlag::Vertex | ( drawVariant._bHasPixelStage ? ShaderStageFlag::Pixel : ShaderStageFlag::None ) |
-                                             ( drawVariant._bTessellates ? ShaderStageFlag::Hull | ShaderStageFlag::Domain : ShaderStageFlag::None );
-                use._bMaterialTessellation = drawVariant._bTessellates;
-                const uint64 anyRole       = RenderPassTypeInfo::kAnyRoleMask;
+                const PipelineUse use     = makePipelineUse( drawVariant._bHasPixelStage, drawVariant._bTessellates );
+                const uint64      anyRole = RenderPassTypeInfo::kAnyRoleMask;
                 outRequests.addUniqueRequestWithGroups( drawVariant._shaderPath, passInfo._vertexEntryPoint, ShaderStage::Vertex, defines, drawVariant._originGroupIDs, anyRole, use );
                 if ( drawVariant._bHasPixelStage )
                     outRequests.addUniqueRequestWithGroups( drawVariant._shaderPath, passInfo._pixelEntryPoint, ShaderStage::Pixel, defines, drawVariant._originGroupIDs, anyRole, use );
@@ -541,10 +559,7 @@ namespace sw
             /** @brief 머티리얼 셰이더로 그리는 변형의 PSO 모양입니다. 변위 변형은 늘 헐 · 도메인을 붙인다(`RenderPassTypeInfo::isMaterialTessellated`) — 테셀레이션 없는 백엔드는 그 바이너리를 쓰지 않는다. */
             static PipelineUse makeMaterialPipelineUse( const vector<string>& defines )
             {
-                PipelineUse use;
-                use._bMaterialTessellation = RenderPassTypeInfo::hasMaterialDefine( &defines, kMaterialDisplacementDefine );
-                use._stages                = ShaderStageFlag::Vertex | ShaderStageFlag::Pixel | ( use._bMaterialTessellation ? ShaderStageFlag::Hull | ShaderStageFlag::Domain : ShaderStageFlag::None );
-                return use;
+                return makePipelineUse( true, RenderPassTypeInfo::hasMaterialDefine( &defines, kMaterialDisplacementDefine ) );
             }
 
             /** @brief 머티리얼 하나의 define 목록마다 변형과 VS · PS 요청을 더합니다(불투명이면 등장 디더 변형도, 리플렉션용 레이아웃 변형도). */
@@ -781,12 +796,9 @@ namespace sw
             [[nodiscard]] static bool collectReferencedShaderRequests( const AbsolutePath& rootDir, RequestList& outRequests )
             {
                 const AssetReferenceFields& rules = AssetReferenceFields::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() );
-                unordered_set<string>       requestedShaderSet; // 1) ~ 5) 가 요청한 원본만 — 여기서 더한 원본도 다른 글 에셋의 출처를 받는다
-                for ( const ShaderCookRequest& request : outRequests._list )
-                {
-                    requestedShaderSet.insert( request._shaderPath );
-                }
-                bool bAllRead = true;
+                // 1) ~ 5) 가 요청한 원본만 — 여기서 더한 원본도 다른 글 에셋의 출처를 받는다
+                const unordered_set<string> requestedShaderSet = outRequests.makeShaderPathSet();
+                bool                        bAllRead           = true;
                 for ( const string& extension : rules.getTextExtensions() )
                 {
                     vector<AbsolutePath> files;
@@ -881,11 +893,7 @@ namespace sw
              */
             static void collectCodeOnlyShaderRequests( RequestList& outRequests )
             {
-                unordered_set<string> requestedShaderSet;
-                for ( const ShaderCookRequest& request : outRequests._list )
-                {
-                    requestedShaderSet.insert( request._shaderPath );
-                }
+                const unordered_set<string> requestedShaderSet = outRequests.makeShaderPathSet();
                 for ( const shaderslot::GPUStructSize& row : shaderslot::kGPUStructSizes )
                 {
                     if ( row._pShader != nullptr && ContainerUtil::contains( requestedShaderSet, string( row._pShader ) ) == false )

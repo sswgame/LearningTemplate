@@ -2,7 +2,7 @@
  * sprite_3d_lit.hlsl — 3D 장면에 세우는 도트 스프라이트(HD-2D). 3D 광원을 받고 그림자를 드리우고 받는다(언리얼 Paper2D 의 Masked Lit · Godot Sprite3D shaded).
  *
  * 알파로 오려(alphaMode="Mask") 불투명으로 그리므로 깊이 · 그림자 패스가 같은 표면 훅으로 그림 모양의 그림자를 만든다. 조명은 기본 PBR 이라 포워드 · 디퍼드가 같다.
- * 정점은 픽셀 스냅하지 않는다(원근 카메라). 아틀라스 프레임 · 색 · 팔레트 교체는 sprite_2d.hlsl 과 sprite_common.hlsli 를 함께 쓴다.
+ * 정점은 픽셀 스냅하지 않는다(원근 카메라). 사용자 보간 칸(sprite_frame_varyings.hlsli)과 프레임 · 색 · 팔레트 교체(sprite_common.hlsli)는 sprite_2d.hlsl 과 함께 쓴다.
  */
 #include "lighting/lighting.hlsli"
 
@@ -26,26 +26,7 @@ SW_MATERIAL_BEGIN
 SW_MATERIAL_END
 
 #define SW_MATERIAL_DEFAULT_LIGHTING
-#define SW_MATERIAL_CUSTOM_VARYINGS
-struct MaterialVaryings
-{
-    float2 _frameUV   : TEXCOORD8;  // 인스턴스의 UV 사각형(아틀라스 프레임)이 들어간 UV
-    float4 _tinted    : TEXCOORD9;  // 정점 색 × 인스턴스 색
-    float4 _flash     : TEXCOORD10; // 인스턴스 사용자 값 1(타격 번쩍임)
-    float4 _frameRect : TEXCOORD11;
-};
-#include "material/material_shader.hlsli"
-#include "sprite/sprite_common.hlsli"
-
-MaterialVaryings computeMaterialVaryings( VertexContext context )
-{
-    MaterialVaryings varyings;
-    varyings._frameUV   = SpriteFrame::computeFrameUV( context );
-    varyings._tinted    = SpriteFrame::computeTint( context );
-    varyings._flash     = context._instance.getCustomData( 1u );
-    varyings._frameRect = context._instance.computeUVRect();
-    return varyings;
-}
+#include "sprite/sprite_frame_varyings.hlsli"
 
 MaterialSurface computeMaterialSurface( PixelContext context )
 {

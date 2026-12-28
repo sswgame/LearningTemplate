@@ -3,12 +3,11 @@
  * @brief 오프라인 쿠킹의 정책입니다. 요청 모두를 네 RHI 포맷으로 쿠킹하고 리플렉션 매니페스트를 씁니다.
  * @details 셰이더 하나를 컴파일하고 쓰는 법(`ShaderCompiler::compileBatch` · `ShaderCooker::writeBinary`)과 이름 짓기, 최신 판정은 `Shader/Compile` 의 메커니즘이고,
  *          "무엇을 쿠킹하는가"는 파이프라인 XML 과 패스 종류를 아는 렌더러의 지식입니다. 그래서 이 파일은
- *          `Renderer/Cook` 에 있고 `Shader/` 는 `Renderer/` 를 include 하지 않습니다.
+ *          DevTools(`Dev/Tools/Client/Cook`)에 있고 `Shader/` 는 `Renderer/` 를 include 하지 않습니다.
  *
  *          쿠킹은 "깨끗하다" 를 거짓으로 답하지 않는다(`ShaderCookSummary::isClean` 이 `App --cook-shaders` 의 종료 코드를 정한다).
  *          소스가 없거나 `shaders` 폴더 밖인 요청 · 읽지 못한 바이너리 · 쓰지 못한 매니페스트 · 지우지 못한 옛 바이너리는 모두 실패로 센다. 조용히 건너뛰는 갈래를 두면 요청이 어긋난 채 종료 코드 0 이 된다.
  *          요청이 만들지 않는 바이너리는 쿠커가 지운다(`removeUnlistedFiles`). 이 쿠킹은 요청을 모두 훑어 매니페스트를 새로 쓰므로 매니페스트 밖의 바이너리는 옛 퍼뮤테이션 해시나 사라진 셰이더의 것이다.
- *          예전에는 손으로 지워야 했고, 그렇지 않으면 `--verify-shaders` 가 "매니페스트에 없는 바이너리" 로 졌다.
  *
  *          컴파일 · 리플렉션은 병렬이고 합치기는 직렬이다. 요청 × 포맷 작업은 계획(직렬) → 컴파일 · 리플렉션(병렬, 작업마다 자기 결과 칸에만 쓴다) → 합치기(직렬, 요청 순서)로 돈다.
  *          매니페스트 합치기 · 카운터 · 실패 소스 기록 · 매니페스트 쓰기는 직렬로 돌 때와 같은 순서라 산출물은 바이트 단위로 같다. 언리얼의 셰이더 컴파일 워커도 컴파일은 워커에서 하고 결과 병합은 한 스레드에서 한다.
@@ -154,9 +153,7 @@ namespace sw
                 writer.beginArray();
                 for ( const ShaderMacroDefine& define : defines )
                 {
-                    StringBuilder<constant::buffer::kMax256> defineBuilder;
-                    defineBuilder.appendFormat( "%#=%#", define._name, define._value );
-                    writer.valueString( defineBuilder.view() );
+                    writer.valueString( define.makeText() );
                 }
                 writer.endArray();
             }

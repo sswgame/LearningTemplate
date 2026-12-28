@@ -358,8 +358,7 @@ namespace sw
 
         /**
          * @brief 검사 규칙들입니다. 규칙마다 위반을 `report` 로 남기고 `_issueCount` 를 셉니다.
-         * @details `ShaderBindingValidator::validate` 가 1) 예약 리소스 2 · 3) 리소스마다 백엔드 자리 규칙과 뒤 리소스와의 충돌 5) 정점 입력 순서로 부릅니다.
-         *          2 · 3 은 리소스 하나씩 붙여 돌려 알림 순서가 예전(한 루프)과 같습니다.
+         * @details 부르는 순서는 `ShaderBindingValidator::validate` 가 정합니다. 2 · 3) 은 리소스마다 이어 불러 알림이 리소스 순서로 묶입니다.
          */
         struct ShaderBindingRuleChecks
         {

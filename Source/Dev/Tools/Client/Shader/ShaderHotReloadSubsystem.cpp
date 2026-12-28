@@ -89,37 +89,38 @@ namespace sw
 
     void ShaderHotReloadSubsystem::notifyRenderers( const vector<string>& shaderPaths, bool bKeepsPrevious )
     {
-        FrameRenderer* const           pFrameRenderer      = &_frameRendererSubsystem.getFrameRenderer();
-        OffscreenSceneRenderers* const pOffscreenRenderers = &_frameRendererSubsystem.getOffscreenRenderers();
+        // 목록 · 구독 목록 · 깃발은 델리게이트 인라인 버퍼(40 B)에 들지 않으므로 공유 상태 하나로 붙잡는다.
+        struct ReloadNotification
+        {
+            FrameRenderer*                   _pFrameRenderer{ nullptr };
+            OffscreenSceneRenderers*         _pOffscreenRenderers{ nullptr };
+            vector<string>                   _shaderPaths;
+            shared_ptr<RendererReloadSignal> _pRendererReload;
+            bool                             _bKeepsPrevious{ true };
+
+            /** @brief 렌더러를 만지는 스레드에서 부른다. */
+            void apply() const
+            {
+                _pFrameRenderer->onShaderRecompiled( _shaderPaths );
+                if ( _bKeepsPrevious == false )
+                    _pFrameRenderer->releaseMaterialPSOVariants();
+                _pOffscreenRenderers->onShaderRecompiled( _shaderPaths );
+                // 주 렌더러가 레이아웃 · PSO 를 고친 뒤다 — 제 PSO 를 든 렌더러(에디터 UI)가 새 바이트코드로 다시 만든다.
+                _pRendererReload->broadcast( _shaderPaths );
+            }
+        };
+        ReloadNotification notification{ &_frameRendererSubsystem.getFrameRenderer(), &_frameRendererSubsystem.getOffscreenRenderers(), shaderPaths, _pRendererReload, bKeepsPrevious };
         // 렌더 스레드에 맡기고 기다리지 않는다 — 렌더 쪽 객체(PSO 캐시 · 패스 자원)는 렌더 스레드가 다음 프레임 기록 전에 고친다. 화면 밖 렌더러는 주 렌더러가 함께 쓰는 PSO 캐시를 다시 채운 뒤다.
         RenderThread* const pRenderThread = _renderThreadSubsystem.findRenderThread();
         if ( pRenderThread == nullptr )
         {
             // 렌더 스레드가 없으면 패킷을 실행하는 쪽이 없다 — 렌더러를 만지는 스레드가 이 스레드 하나다.
             const ScopedMemoryTag memoryScope{ FrameRendererSubsystem::kSubsystemMemoryTag }; // 다시 짓는 PSO 표는 렌더러의 것이다
-            pFrameRenderer->onShaderRecompiled( shaderPaths );
-            if ( bKeepsPrevious == false )
-                pFrameRenderer->releaseMaterialPSOVariants();
-            pOffscreenRenderers->onShaderRecompiled( shaderPaths );
-            _pRendererReload->broadcast( shaderPaths );
+            notification.apply();
             return;
         }
-        // 목록 · 구독 목록 · 깃발은 델리게이트 인라인 버퍼(40 B)에 들지 않으므로 공유 상태 하나로 붙잡는다.
-        struct ReloadNotification
-        {
-            vector<string>                   _shaderPaths;
-            shared_ptr<RendererReloadSignal> _pRendererReload;
-            bool                             _bKeepsPrevious{ true };
-        };
-        pRenderThread->enqueueCommand( SW_DELEGATE_LAMBDA( RenderCommandDelegate, [pFrameRenderer, pOffscreenRenderers, pNotification = sw::make_shared<const ReloadNotification>( ReloadNotification{ shaderPaths, _pRendererReload, bKeepsPrevious } )]( IRHIDevice& )
-        {
-            pFrameRenderer->onShaderRecompiled( pNotification->_shaderPaths );
-            if ( pNotification->_bKeepsPrevious == false )
-                pFrameRenderer->releaseMaterialPSOVariants();
-            pOffscreenRenderers->onShaderRecompiled( pNotification->_shaderPaths );
-            // 주 렌더러가 레이아웃 · PSO 를 고친 뒤다 — 제 PSO 를 든 렌더러(에디터 UI)가 새 바이트코드로 다시 만든다.
-            pNotification->_pRendererReload->broadcast( pNotification->_shaderPaths );
-        } ) );
+        pRenderThread->enqueueCommand( SW_DELEGATE_LAMBDA( RenderCommandDelegate, [pNotification = sw::make_shared<const ReloadNotification>( std::move( notification ) )]( IRHIDevice& )
+        { pNotification->apply(); } ) );
     }
 
     span<const utf8* const> ShaderHotReloadSubsystem::getSubsystemDependencies() const

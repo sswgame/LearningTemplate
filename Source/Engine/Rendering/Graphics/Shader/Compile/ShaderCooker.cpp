@@ -85,15 +85,14 @@ namespace sw
     string ShaderCooker::computeBinaryFileName( string_view stemLower, ShaderStage stage,
                                                 string_view entryPoint, uint64 permutationHash, string_view ext )
     {
-        const string_view stageTag          = ShaderStageInfo::find( stage )._pTag;
-        const string_view defaultEntryPoint = ShaderStageInfo::find( stage )._pEntryPoint;
-        const bool        bStdEntry         = entryPoint.empty() || StringUtil::equals( entryPoint, defaultEntryPoint );
+        const ShaderStageInfo& stageInfo = ShaderStageInfo::find( stage );
+        const bool             bStdEntry = entryPoint.empty() || StringUtil::equals( entryPoint, stageInfo._pEntryPoint );
 
         StringBuilder<constant::buffer::kMax128> basePart;
         basePart.append( stemLower );
         basePart.append( '_' );
         if ( bStdEntry )
-            basePart.append( stageTag );
+            basePart.append( stageInfo._pTag );
         else
             basePart.append( StringUtil::toLower( entryPoint ) );
 
