@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/Dispatch/DispatchCatalog.h"
 
+#include "Core/Container/EnumArray.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
@@ -10,39 +11,15 @@
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/ReflectTypeName.h"
 
 namespace sw
 {
-    namespace
-    {
-        struct DispatchCatalogInternal
-        {
-            /** @brief 데이터에 적는 순간의 이름입니다. */
-            static const utf8* getEventName( DispatchRadioEvent radioEvent )
-            {
-                switch ( radioEvent )
-                {
-                    case DispatchRadioEvent::Called:
-                        return "called";
-                    case DispatchRadioEvent::Assigned:
-                        return "assigned";
-                    case DispatchRadioEvent::Arrived:
-                        return "arrived";
-                    case DispatchRadioEvent::Blocked:
-                        return "blocked";
-                    case DispatchRadioEvent::Cleared:
-                        return "cleared";
-                }
-                return "";
-            }
-        };
-    } // namespace
-
     hashed_string DispatchCatalog::makeRadioEvent( const hashed_string& serviceID, DispatchRadioEvent radioEvent )
     {
         StringBuilder<constant::buffer::kMax128> name;
-        name.appendFormat( "%#.%#", serviceID.c_str(), DispatchCatalogInternal::getEventName( radioEvent ) );
+        name.appendFormat( "%#.%#", serviceID.c_str(), getEnumText( radioEvent ) );
         return hashed_string{ name.view() };
     }
 
@@ -122,8 +99,13 @@ namespace sw
         {
             if ( isRadioEvent( line._event ) )
                 continue;
-            context.addError( "DispatchCatalog.UnknownRadioEvent", "<Line lineID='%#'> waits for '%#', which no service sends (service.called|assigned|arrived|blocked|cleared)",
-                              line._lineID.c_str(), line._event.c_str() );
+            StringBuilder<constant::buffer::kMax128> eventNames;
+            for ( const DispatchRadioEvent radioEvent : EnumRange<DispatchRadioEvent>{} )
+            {
+                eventNames.appendFormat( "%#%#", radioEvent == DispatchRadioEvent{} ? "" : "|", getEnumText( radioEvent ) );
+            }
+            context.addError( "DispatchCatalog.UnknownRadioEvent", "<Line lineID='%#'> waits for '%#', which no service sends (service.%#)", line._lineID.c_str(), line._event.c_str(),
+                              eventNames.c_str() );
             bValid = false;
         }
         return bValid;
@@ -133,7 +115,7 @@ namespace sw
     {
         for ( const DispatchServiceDef& service : getAll() )
         {
-            for ( const DispatchRadioEvent radioEvent : { DispatchRadioEvent::Called, DispatchRadioEvent::Assigned, DispatchRadioEvent::Arrived, DispatchRadioEvent::Blocked, DispatchRadioEvent::Cleared } )
+            for ( const DispatchRadioEvent radioEvent : EnumRange<DispatchRadioEvent>{} )
             {
                 if ( makeRadioEvent( service._id, radioEvent ) == eventName )
                     return true;

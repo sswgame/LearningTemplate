@@ -30,11 +30,12 @@ namespace sw
     ENUM()
     enum class DispatchRadioEvent : uint8
     {
-        Called = 0, ///< 신고를 받았다
-        Assigned,   ///< 거점에서 떠났다
-        Arrived,    ///< 첫 사람이 닿았다
-        Blocked,    ///< 도로를 막았다
-        Cleared,    ///< 일을 마쳤다(수배가 풀렸다)
+        Called   ENUMERATOR( Text = "called" ) = 0, ///< 신고를 받았다
+        Assigned ENUMERATOR( Text = "assigned" ),   ///< 거점에서 떠났다
+        Arrived  ENUMERATOR( Text = "arrived" ),    ///< 첫 사람이 닿았다
+        Blocked  ENUMERATOR( Text = "blocked" ),    ///< 도로를 막았다
+        Cleared  ENUMERATOR( Text = "cleared" ),    ///< 일을 마쳤다(수배가 풀렸다)
+        Count,
     };
 
     /** @brief 출동 서비스 하나입니다(`<Service id="Medic" callDelay="2" stay="8" arriveDistance="3"/>`). */
