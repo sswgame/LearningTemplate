@@ -133,7 +133,7 @@ namespace sw
                 pontoonList.clear();
                 for ( const PhysicsShapeDesc3D& shape : rigid.getShapes() )
                 {
-                    BuoyancyPontoon pontoonArray[BuoyancyPontoon::kMaxShapePontoonCount]{};
+                    BuoyancyPontoon pontoonArray[PhysicsShapeVolumeSamples::kMaxCount]{};
                     const uint32    count = BuoyancyPontoon::makeShapePontoons( PhysicsComponent::makeScaledShape( shape, worldScale ), pontoonArray );
                     pontoonList.insert( pontoonList.end(), pontoonArray, pontoonArray + count );
                 }

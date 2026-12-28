@@ -19,9 +19,10 @@
 
 namespace sw
 {
+    class IPhysicsDebugRenderer;
     struct MeshAssetFormat;
 
-    /** @brief 3D 셰이프 종류입니다(Jolt 의 Box, Sphere, Capsule, ConvexHull, Mesh). */
+    /** @brief 3D 셰이프 종류입니다(Jolt 의 Box, Sphere, Capsule, ConvexHull, Mesh). 종류마다의 성질 · 형상 함수는 `PhysicsShapeDesc3D.cpp` 의 표 한 줄입니다. */
     ENUM()
     enum class PhysicsShapeType3D : uint8
     {
@@ -30,6 +31,18 @@ namespace sw
         Capsule,      ///< 로컬 Y 축으로 선 캡슐이다. 원기둥 반 높이(`_halfHeight`)와 반지름으로 정한다.
         ConvexHull,   ///< `_pointList`(비었으면 `_meshPath` 메시의 정점)를 감싸는 볼록 껍질이다.
         TriangleMesh, ///< `_pointList` 와 `_indexList`(비었으면 `_meshPath` 메시)의 삼각형이다. Static 과 Kinematic 바디만 쓸 수 있다(움직이는 메시 충돌은 백엔드가 막는다).
+        Count,
+    };
+
+    /** @brief 셰이프의 부피를 나눠 받는 표본 점입니다(부력의 폰툰 자리). */
+    struct PhysicsShapeVolumeSamples
+    {
+        static constexpr uint32  kMaxCount           = 4;
+        static constexpr float32 kSphereVolumeFactor = 4.0f / 3.0f * MathUtil::kPi; ///< 반지름³ 에 곱하는 구 부피 계수
+
+        float3  _offsets[kMaxCount]{}; ///< 셰이프 로컬
+        float32 _volume{ 0.0f };       ///< 0 이면 부피가 없는 모양이다(삼각 메시)
+        uint32  _count{ 0 };
     };
 
     /** @brief 2D 셰이프 종류입니다(Box2D 의 polygon, circle, capsule, chain). */
@@ -85,9 +98,22 @@ namespace sw
 
         /**
          * @brief 크기 칸으로 정해지는 도형(상자 · 구 · 캡슐)의 셰이프 로컬 경계 상자 반 크기입니다. 점으로 정해지는 모양(볼록 껍질 · 삼각 메시)은 nullopt 입니다.
-         * @details 경계 상자가 필요한 쪽(스트리밍 경계 · 내비 지오메트리)이 종류를 다시 가르지 않는다 — 크기 칸의 도형을 더할 때 고치는 곳은 이 함수 하나다. 점 모양은 부르는 쪽이 `_pointList` 로 잰다.
+         * @details 경계 상자가 필요한 쪽(스트리밍 경계 · 내비 지오메트리)이 종류를 다시 가르지 않는다. 점 모양은 부르는 쪽이 `_pointList` 로 잰다.
          */
         [[nodiscard]] optional<float3> findPrimitiveHalfExtents() const;
+        /**
+         * @brief "선분 + 반지름" 인 모양(구 · 캡슐)의 선분 반 길이(로컬 Y)입니다. 구는 0, 그 밖의 모양은 nullopt 입니다.
+         * @details 스프링 · 머리카락 충돌체처럼 구 · 캡슐만 받는 쪽이 씁니다.
+         */
+        [[nodiscard]] optional<float32> findCoreHalfLength() const;
+        /** @brief 부피와 그 부피를 나눠 받는 점입니다(구는 하나, 캡슐은 위아래 둘, 상자 · 볼록 껍질은 긴 두 축으로 넷, 삼각 메시는 없음). */
+        [[nodiscard]] PhysicsShapeVolumeSamples makeVolumeSamples() const;
+        /** @brief 셰이프 자세 @p frame 에 와이어프레임 선을 그립니다. */
+        void drawWireframe( IPhysicsDebugRenderer& renderer, const RigidTransform& frame, const float4& color ) const;
+        /** @brief 부피 없는 삼각형 면인가입니다. 움직이는(Dynamic) 바디와 질의 모양으로 쓰지 못하고, 기하는 `_indexList` 의 삼각형입니다. */
+        [[nodiscard]] bool isTriangleSurface() const;
+        /** @brief 반지름이 세 축 배율의 최댓값을 따르는가입니다(구). 아니면 X · Z 배율을 따른다. */
+        [[nodiscard]] bool hasUniformRadius() const;
     };
 
     /** @brief 2D 셰이프 하나입니다. 2D 물리는 XY 평면이고 각은 Z 축 둘레입니다. */

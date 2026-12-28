@@ -2,26 +2,234 @@
 
 #include "Engine/World/Physics/Collision/PhysicsShapeDesc3D.h"
 
+#include "Core/Container/EnumArray.h"
+
 #include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
+#include "Engine/World/Physics/Collision/PhysicsMeshShapeCache.h"
+#include "Engine/World/Physics/IPhysicsDebugRenderer.h"
 
 namespace sw
 {
+    namespace
+    {
+        /**
+         * @brief 셰이프 종류 하나의 성질 · 형상 함수입니다. 함수가 nullptr 이면 그 모양에는 없는 것입니다.
+         * @details 종류를 더하면 아래 표에 한 줄과 그 줄의 함수만 더합니다(Jolt 셰이프 대응만 백엔드에 따로 있다 — 언리얼 `FKShapeElem` 처럼 모양의 지식은 모양이 든다).
+         */
+        struct PhysicsShapeTypeRow3D
+        {
+            optional<float3> ( *_pFindPrimitiveHalfExtents )( const PhysicsShapeDesc3D& shape );
+            optional<float32> ( *_pFindCoreHalfLength )( const PhysicsShapeDesc3D& shape );
+            PhysicsShapeVolumeSamples ( *_pMakeVolumeSamples )( const PhysicsShapeDesc3D& shape );
+            void ( *_pDrawWireframe )( IPhysicsDebugRenderer& renderer, const PhysicsShapeDesc3D& shape, const RigidTransform& frame, const float4& color );
+            bool _bTriangleSurface;
+            bool _bUniformRadius;
+        };
+
+        struct PhysicsShapeDesc3DInternal
+        {
+            static constexpr float32 kHalf = 0.5f; ///< 점 상자의 반 크기, 등분한 칸의 중심(반 크기의 절반)
+
+            static optional<float3> findBoxHalfExtents( const PhysicsShapeDesc3D& shape ) { return shape._halfExtents; }
+
+            static optional<float3> findSphereHalfExtents( const PhysicsShapeDesc3D& shape ) { return float3{ shape._radius, shape._radius, shape._radius }; }
+
+            static optional<float3> findCapsuleHalfExtents( const PhysicsShapeDesc3D& shape )
+            {
+                return float3{ shape._radius, shape._halfHeight + shape._radius, shape._radius };
+            }
+
+            static optional<float32> findSphereCoreHalfLength( const PhysicsShapeDesc3D& ) { return 0.0f; }
+
+            static optional<float32> findCapsuleCoreHalfLength( const PhysicsShapeDesc3D& shape ) { return shape._halfHeight; }
+
+            /** @brief 가장 짧은 축을 뺀 두 축의 1/2 자리 넷 — 눕거나 기운 판자가 바로 서는 회전이 생긴다. */
+            static PhysicsShapeVolumeSamples makeBroadFaceSamples( const float3& halfExtents, float32 volume )
+            {
+                PhysicsShapeVolumeSamples samples;
+                samples._volume    = volume;
+                samples._count     = PhysicsShapeVolumeSamples::kMaxCount;
+                const bool bShortX = halfExtents._x < halfExtents._y && halfExtents._x < halfExtents._z;
+                const bool bShortZ = bShortX == false && halfExtents._z < halfExtents._y;
+                for ( uint32 index = 0; index < PhysicsShapeVolumeSamples::kMaxCount; ++index )
+                {
+                    const float32 signA = ( index & 1u ) != 0 ? kHalf : -kHalf;
+                    const float32 signB = ( index & 2u ) != 0 ? kHalf : -kHalf;
+                    if ( bShortX )
+                        samples._offsets[index] = float3{ 0.0f, signA * halfExtents._y, signB * halfExtents._z };
+                    else if ( bShortZ )
+                        samples._offsets[index] = float3{ signA * halfExtents._x, signB * halfExtents._y, 0.0f };
+                    else
+                        samples._offsets[index] = float3{ signA * halfExtents._x, 0.0f, signB * halfExtents._z };
+                }
+                return samples;
+            }
+
+            static PhysicsShapeVolumeSamples makeBoxSamples( const PhysicsShapeDesc3D& shape )
+            {
+                const float3& half = shape._halfExtents;
+                return makeBroadFaceSamples( half, 2 * half._x * ( 2 * half._y ) * ( 2 * half._z ) );
+            }
+
+            static PhysicsShapeVolumeSamples makeHullSamples( const PhysicsShapeDesc3D& shape )
+            {
+                // shortcut: 껍질 부피 대신 점 상자의 절반으로 본다. 껍질 뜨기가 어긋나면 백엔드의 질량 속성(부피)을 읽는다.
+                float3 low{};
+                float3 high{};
+                for ( size_t index = 0; index < shape._pointList.size(); ++index )
+                {
+                    const float3& point = shape._pointList[index];
+                    low                 = index == 0 ? point : float3{ MathUtil::min( low._x, point._x ), MathUtil::min( low._y, point._y ), MathUtil::min( low._z, point._z ) };
+                    high                = index == 0 ? point : float3{ MathUtil::max( high._x, point._x ), MathUtil::max( high._y, point._y ), MathUtil::max( high._z, point._z ) };
+                }
+                const float3 size = high - low;
+                return makeBroadFaceSamples( size * kHalf, size._x * size._y * size._z / 2 );
+            }
+
+            static PhysicsShapeVolumeSamples makeSphereSamples( const PhysicsShapeDesc3D& shape )
+            {
+                PhysicsShapeVolumeSamples samples;
+                samples._volume = PhysicsShapeVolumeSamples::kSphereVolumeFactor * shape._radius * shape._radius * shape._radius;
+                samples._count  = 1;
+                return samples;
+            }
+
+            static PhysicsShapeVolumeSamples makeCapsuleSamples( const PhysicsShapeDesc3D& shape )
+            {
+                const float32             radius = shape._radius;
+                PhysicsShapeVolumeSamples samples;
+                samples._volume     = radius * radius * ( MathUtil::kPi * 2 * shape._halfHeight + PhysicsShapeVolumeSamples::kSphereVolumeFactor * radius );
+                samples._count      = 2;
+                samples._offsets[0] = float3{ 0.0f, kHalf * shape._halfHeight, 0.0f };
+                samples._offsets[1] = -samples._offsets[0];
+                return samples;
+            }
+
+            static void drawBoxWireframe( IPhysicsDebugRenderer& renderer, const PhysicsShapeDesc3D& shape, const RigidTransform& frame, const float4& color )
+            {
+                IPhysicsDebugRenderer::drawBox( renderer, frame, shape._halfExtents, color );
+            }
+
+            static void drawSphereWireframe( IPhysicsDebugRenderer& renderer, const PhysicsShapeDesc3D& shape, const RigidTransform& frame, const float4& color )
+            {
+                const float3 axisX{ 1.0f, 0.0f, 0.0f };
+                const float3 axisY{ 0.0f, 1.0f, 0.0f };
+                const float3 axisZ{ 0.0f, 0.0f, 1.0f };
+                IPhysicsDebugRenderer::drawCircle( renderer, frame, float3{}, axisX, axisY, shape._radius, color );
+                IPhysicsDebugRenderer::drawCircle( renderer, frame, float3{}, axisY, axisZ, shape._radius, color );
+                IPhysicsDebugRenderer::drawCircle( renderer, frame, float3{}, axisX, axisZ, shape._radius, color );
+            }
+
+            static void drawCapsuleWireframe( IPhysicsDebugRenderer& renderer, const PhysicsShapeDesc3D& shape, const RigidTransform& frame, const float4& color )
+            {
+                const float3 axisX{ 1.0f, 0.0f, 0.0f };
+                const float3 axisY{ 0.0f, 1.0f, 0.0f };
+                const float3 axisZ{ 0.0f, 0.0f, 1.0f };
+                const float3 top{ 0.0f, shape._halfHeight, 0.0f };
+                const float3 bottom{ 0.0f, -shape._halfHeight, 0.0f };
+                IPhysicsDebugRenderer::drawCircle( renderer, frame, top, axisX, axisZ, shape._radius, color );
+                IPhysicsDebugRenderer::drawCircle( renderer, frame, bottom, axisX, axisZ, shape._radius, color );
+                IPhysicsDebugRenderer::drawCircle( renderer, frame, top, axisX, axisY, shape._radius, color );
+                IPhysicsDebugRenderer::drawCircle( renderer, frame, bottom, axisX, axisY, shape._radius, color );
+                IPhysicsDebugRenderer::drawCircle( renderer, frame, top, axisZ, axisY, shape._radius, color );
+                IPhysicsDebugRenderer::drawCircle( renderer, frame, bottom, axisZ, axisY, shape._radius, color );
+                const float3 sides[4] = { axisX, -axisX, axisZ, -axisZ };
+                for ( const float3& side : sides )
+                {
+                    renderer.drawLine( frame.transformPosition( top + side * shape._radius ), frame.transformPosition( bottom + side * shape._radius ), color );
+                }
+            }
+
+            static void drawHullWireframe( IPhysicsDebugRenderer& renderer, const PhysicsShapeDesc3D& shape, const RigidTransform& frame, const float4& color )
+            {
+                // 껍질의 면은 백엔드가 만든다. 점 사이의 별 모양(중심에서 각 점)으로 부피만 보이게 한다.
+                const PhysicsShapeGeometry geometry = PhysicsMeshShapeCache::acquireGeometry( shape );
+                float3                     center{};
+                for ( const float3& point : geometry._pointList )
+                {
+                    center += point;
+                }
+                if ( geometry._pointList.empty() == false )
+                    center = center * ( 1.0f / static_cast<float32>( geometry._pointList.size() ) );
+                for ( const float3& point : geometry._pointList )
+                {
+                    renderer.drawLine( frame.transformPosition( center ), frame.transformPosition( point ), color );
+                }
+            }
+
+            static void drawMeshWireframe( IPhysicsDebugRenderer& renderer, const PhysicsShapeDesc3D& shape, const RigidTransform& frame, const float4& color )
+            {
+                const PhysicsShapeGeometry geometry   = PhysicsMeshShapeCache::acquireGeometry( shape );
+                const size_t               pointCount = geometry._pointList.size();
+                for ( size_t index = 0; index + 2 < geometry._indexList.size(); index += 3 )
+                {
+                    const uint32 indexA           = geometry._indexList[index];
+                    const uint32 indexB           = geometry._indexList[index + 1];
+                    const uint32 indexC           = geometry._indexList[index + 2];
+                    const bool   bIndexOutOfRange = indexA >= pointCount || indexB >= pointCount || indexC >= pointCount;
+                    if ( bIndexOutOfRange )
+                        continue;
+                    const float3 pointA = frame.transformPosition( geometry._pointList[indexA] );
+                    const float3 pointB = frame.transformPosition( geometry._pointList[indexB] );
+                    const float3 pointC = frame.transformPosition( geometry._pointList[indexC] );
+                    renderer.drawLine( pointA, pointB, color );
+                    renderer.drawLine( pointB, pointC, color );
+                    renderer.drawLine( pointC, pointA, color );
+                }
+            }
+
+            static const PhysicsShapeTypeRow3D& getRow( PhysicsShapeType3D type )
+            {
+                static constexpr auto kRows = EnumArray<PhysicsShapeType3D, PhysicsShapeTypeRow3D>::makeKeyed( {
+                    {         PhysicsShapeType3D::Box,                                { &findBoxHalfExtents, nullptr, &makeBoxSamples, &drawBoxWireframe, false, false }},
+                    {      PhysicsShapeType3D::Sphere,      { &findSphereHalfExtents, &findSphereCoreHalfLength, &makeSphereSamples, &drawSphereWireframe, false, true }},
+                    {     PhysicsShapeType3D::Capsule, { &findCapsuleHalfExtents, &findCapsuleCoreHalfLength, &makeCapsuleSamples, &drawCapsuleWireframe, false, false }},
+                    {  PhysicsShapeType3D::ConvexHull,                                          { nullptr, nullptr, &makeHullSamples, &drawHullWireframe, false, false }},
+                    {PhysicsShapeType3D::TriangleMesh,                                                    { nullptr, nullptr, nullptr, &drawMeshWireframe, true, false }},
+                } );
+                return kRows[type];
+            }
+        };
+    } // namespace
+
     PhysicsShapeDesc3D::PhysicsShapeDesc3D() = default;
 
     optional<float3> PhysicsShapeDesc3D::findPrimitiveHalfExtents() const
     {
-        switch ( _type )
-        {
-            case PhysicsShapeType3D::Box:
-                return _halfExtents;
-            case PhysicsShapeType3D::Sphere:
-                return float3{ _radius, _radius, _radius };
-            case PhysicsShapeType3D::Capsule:
-                return float3{ _radius, _halfHeight + _radius, _radius };
-            case PhysicsShapeType3D::ConvexHull:
-            case PhysicsShapeType3D::TriangleMesh:
-                return nullopt;
-        }
-        return nullopt;
+        const PhysicsShapeTypeRow3D& row = PhysicsShapeDesc3DInternal::getRow( _type );
+        if ( row._pFindPrimitiveHalfExtents == nullptr )
+            return nullopt;
+        return row._pFindPrimitiveHalfExtents( *this );
+    }
+
+    optional<float32> PhysicsShapeDesc3D::findCoreHalfLength() const
+    {
+        const PhysicsShapeTypeRow3D& row = PhysicsShapeDesc3DInternal::getRow( _type );
+        if ( row._pFindCoreHalfLength == nullptr )
+            return nullopt;
+        return row._pFindCoreHalfLength( *this );
+    }
+
+    PhysicsShapeVolumeSamples PhysicsShapeDesc3D::makeVolumeSamples() const
+    {
+        const PhysicsShapeTypeRow3D& row = PhysicsShapeDesc3DInternal::getRow( _type );
+        if ( row._pMakeVolumeSamples == nullptr )
+            return {};
+        return row._pMakeVolumeSamples( *this );
+    }
+
+    void PhysicsShapeDesc3D::drawWireframe( IPhysicsDebugRenderer& renderer, const RigidTransform& frame, const float4& color ) const
+    {
+        PhysicsShapeDesc3DInternal::getRow( _type )._pDrawWireframe( renderer, *this, frame, color );
+    }
+
+    bool PhysicsShapeDesc3D::isTriangleSurface() const
+    {
+        return PhysicsShapeDesc3DInternal::getRow( _type )._bTriangleSurface;
+    }
+
+    bool PhysicsShapeDesc3D::hasUniformRadius() const
+    {
+        return PhysicsShapeDesc3DInternal::getRow( _type )._bUniformRadius;
     }
 } // namespace sw

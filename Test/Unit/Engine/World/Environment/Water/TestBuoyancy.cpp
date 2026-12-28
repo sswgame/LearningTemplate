@@ -259,7 +259,7 @@ SW_TEST_CASE( BuoyancyTest, FallsOffTheRiverEndIntoThePoolBelow )
 /** @brief [BuoyancyTest] 셰이프 폰툰의 부피 합은 셰이프 부피와 같다 — 구 1 개, 상자는 긴 두 축으로 4 개, 캡슐 2 개 */
 SW_TEST_CASE( BuoyancyTest, ShapePontoonsKeepTheShapeVolume )
 {
-    BuoyancyPontoon    pontoons[BuoyancyPontoon::kMaxShapePontoonCount]{};
+    BuoyancyPontoon    pontoons[PhysicsShapeVolumeSamples::kMaxCount]{};
     PhysicsShapeDesc3D longBox;
     longBox._halfExtents = float3{ 2.0f, 0.1f, 0.5f };
     const uint32 count   = BuoyancyPontoon::makeShapePontoons( longBox, pontoons );

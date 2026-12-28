@@ -28,8 +28,6 @@ namespace sw
 
             /** @brief 폰툰 하나의 저항 충격량 상한(질량 / 폰툰 수에 대한 비)입니다. 병진은 1 이면 되지만 모서리 폰툰의 회전(관성 ≈ m·a²/3)이 먼저 뒤집혀 1/4 로 둔다. */
             static constexpr float32 kDragMassFraction = 0.25f;
-            static constexpr float32 kSphereVolume     = 4.0f / 3.0f * MathUtil::kPi; ///< 반지름³ 에 곱하는 구 부피 계수
-            static constexpr float32 kHalf             = 0.5f;                        ///< 점 상자의 반 크기, 등분한 칸의 중심(반 크기의 절반)
         };
     } // namespace
 
@@ -45,88 +43,23 @@ namespace sw
     float32 BuoyancyPontoon::computeBuoyantForce( float32 submergedFraction, float32 waterDensity, float32 gravityMagnitude ) const
     {
         const float32 radius       = _radius;
-        const float32 sphereVolume = BuoyancyComponentInternal::kSphereVolume * radius * radius * radius;
+        const float32 sphereVolume = PhysicsShapeVolumeSamples::kSphereVolumeFactor * radius * radius * radius;
         return waterDensity * gravityMagnitude * sphereVolume * submergedFraction;
     }
 
-    uint32 BuoyancyPontoon::makeShapePontoons( const PhysicsShapeDesc3D& shape, BuoyancyPontoon ( &outPontoons )[kMaxShapePontoonCount] )
+    uint32 BuoyancyPontoon::makeShapePontoons( const PhysicsShapeDesc3D& shape, BuoyancyPontoon ( &outPontoons )[PhysicsShapeVolumeSamples::kMaxCount] )
     {
-        float3  halfExtents = shape._halfExtents;
-        float32 volume      = 0.0f;
-        uint32  count       = 0;
-        float3  offsets[kMaxShapePontoonCount]{};
-        switch ( shape._type )
-        {
-            case PhysicsShapeType3D::Sphere:
-            {
-                volume = BuoyancyComponentInternal::kSphereVolume * shape._radius * shape._radius * shape._radius;
-                count  = 1;
-                break;
-            }
-            case PhysicsShapeType3D::Capsule:
-            {
-                const float32 radius = shape._radius;
-                volume               = radius * radius * ( MathUtil::kPi * 2 * shape._halfHeight + BuoyancyComponentInternal::kSphereVolume * radius );
-                count                = 2;
-                offsets[0]           = float3{ 0.0f, BuoyancyComponentInternal::kHalf * shape._halfHeight, 0.0f };
-                offsets[1]           = -offsets[0];
-                break;
-            }
-            case PhysicsShapeType3D::ConvexHull:
-            {
-                // shortcut: 껍질 부피 대신 점 상자의 절반으로 본다. 껍질 뜨기가 어긋나면 백엔드의 질량 속성(부피)을 읽는다.
-                float3 low{};
-                float3 high{};
-                for ( size_t index = 0; index < shape._pointList.size(); ++index )
-                {
-                    const float3& point = shape._pointList[index];
-                    low                 = index == 0 ? point : float3{ MathUtil::min( low._x, point._x ), MathUtil::min( low._y, point._y ), MathUtil::min( low._z, point._z ) };
-                    high                = index == 0 ? point : float3{ MathUtil::max( high._x, point._x ), MathUtil::max( high._y, point._y ), MathUtil::max( high._z, point._z ) };
-                }
-                const float3 size = high - low;
-                halfExtents       = size * BuoyancyComponentInternal::kHalf;
-                volume            = size._x * size._y * size._z / 2; // 점 상자 부피의 절반
-                count             = kMaxShapePontoonCount;
-                break;
-            }
-            case PhysicsShapeType3D::Box:
-            {
-                volume = 2 * halfExtents._x * ( 2 * halfExtents._y ) * ( 2 * halfExtents._z );
-                count  = kMaxShapePontoonCount;
-                break;
-            }
-            case PhysicsShapeType3D::TriangleMesh:
-            {
-                break; // 동적 바디가 쓸 수 없는 모양이다
-            }
-        }
-        if ( volume <= 0.0f || count == 0 )
+        const PhysicsShapeVolumeSamples samples = shape.makeVolumeSamples();
+        if ( samples._volume <= 0.0f || samples._count == 0 )
             return 0;
-        if ( count == kMaxShapePontoonCount )
-        {
-            // 가장 짧은 축을 뺀 두 축의 1/2 자리 넷 — 눕거나 기운 판자가 바로 서는 회전이 생긴다.
-            const bool bShortX = halfExtents._x < halfExtents._y && halfExtents._x < halfExtents._z;
-            const bool bShortZ = bShortX == false && halfExtents._z < halfExtents._y;
-            for ( uint32 index = 0; index < kMaxShapePontoonCount; ++index )
-            {
-                const float32 signA = ( index & 1u ) != 0 ? BuoyancyComponentInternal::kHalf : -BuoyancyComponentInternal::kHalf;
-                const float32 signB = ( index & 2u ) != 0 ? BuoyancyComponentInternal::kHalf : -BuoyancyComponentInternal::kHalf;
-                if ( bShortX )
-                    offsets[index] = float3{ 0.0f, signA * halfExtents._y, signB * halfExtents._z };
-                else if ( bShortZ )
-                    offsets[index] = float3{ signA * halfExtents._x, signB * halfExtents._y, 0.0f };
-                else
-                    offsets[index] = float3{ signA * halfExtents._x, 0.0f, signB * halfExtents._z };
-            }
-        }
-        const float32  radius     = MathUtil::pow( volume / ( BuoyancyComponentInternal::kSphereVolume * static_cast<float32>( count ) ), 1.0f / 3 );
+        const float32  radius     = MathUtil::pow( samples._volume / ( PhysicsShapeVolumeSamples::kSphereVolumeFactor * static_cast<float32>( samples._count ) ), 1.0f / 3 );
         const float4x4 shapeLocal = float4x4::makeTrs( shape._localPosition, shape._localRotation, float3{ 1, 1, 1 } );
-        for ( uint32 index = 0; index < count; ++index )
+        for ( uint32 index = 0; index < samples._count; ++index )
         {
-            outPontoons[index]._localPosition = float3::transform( offsets[index], shapeLocal );
+            outPontoons[index]._localPosition = float3::transform( samples._offsets[index], shapeLocal );
             outPontoons[index]._radius        = radius;
         }
-        return count;
+        return samples._count;
     }
 
     bool WaterForceStep::initialize( const ScenePhysicsSubsystem& physics, float32 gravityFactor, size_t pontoonCount )

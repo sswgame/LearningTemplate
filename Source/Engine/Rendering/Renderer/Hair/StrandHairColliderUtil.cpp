@@ -83,12 +83,12 @@ namespace sw
 
     bool StrandHairColliderUtil::tryMakeCapsule( const PhysicsShapeDesc3D& shape, const float3& bodyPosition, const quaternion& bodyRotation, StrandHairCapsule& outCapsule )
     {
-        if ( shape._type != PhysicsShapeType3D::Sphere && shape._type != PhysicsShapeType3D::Capsule )
-            return false;
+        const optional<float32> reach = shape.findCoreHalfLength();
+        if ( reach.has_value() == false )
+            return false; // 구 · 캡슐만 머리카락 충돌체다
         const float3     center   = bodyPosition + float3::transform( shape._localPosition, bodyRotation );
         const quaternion rotation = bodyRotation * quaternion::makeFromYawPitchRoll( shape._localRotation );
-        const float32    reach    = shape._type == PhysicsShapeType3D::Capsule ? shape._halfHeight : 0.0f;
-        const float3     axis     = float3::transform( float3{ 0.0f, reach, 0.0f }, rotation );
+        const float3     axis     = float3::transform( float3{ 0.0f, *reach, 0.0f }, rotation );
         outCapsule._start         = center - axis;
         outCapsule._end           = center + axis;
         outCapsule._radius        = shape._radius;

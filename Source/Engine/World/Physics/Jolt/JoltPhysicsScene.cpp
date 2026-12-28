@@ -988,6 +988,10 @@ namespace sw
                 result = settings.Create();
                 break;
             }
+            case PhysicsShapeType3D::Count:
+            {
+                return nullptr; // 끝 표식 — 데이터 읽기가 거절한다
+            }
         }
         if ( result.HasError() )
         {
@@ -1004,7 +1008,7 @@ namespace sw
         compound.SetEmbedded();
         for ( const PhysicsShapeDesc3D& shape : shapes )
         {
-            if ( shape._type == PhysicsShapeType3D::TriangleMesh && bAllowMesh == false ) // 새 바디는 공통 입구가 봤다 — 남는 것은 이미 있는 동적 바디의 `setBodyShape`
+            if ( shape.isTriangleSurface() && bAllowMesh == false ) // 새 바디는 공통 입구가 봤다 — 남는 것은 이미 있는 동적 바디의 `setBodyShape`
             {
                 SW_LOG_ERROR_ID( "PhysicsScene.TriangleMeshShapesNeed", "Triangle mesh shapes need a Static or Kinematic body (a moving mesh has no volume)" );
                 return pResult;
@@ -1858,13 +1862,13 @@ namespace sw
 
     void JoltContactListener::OnContactAdded( const JPH::Body& bodyA, const JPH::Body& bodyB, const JPH::ContactManifold& manifold, JPH::ContactSettings& ioSettings )
     {
-        _owner.recordContact( bodyA, bodyB, manifold, ioSettings, 0 );
+        _owner.recordContact( bodyA, bodyB, manifold, ioSettings, PhysicsContactPhase::Begin );
     }
 
     void JoltContactListener::OnContactPersisted( const JPH::Body& bodyA, const JPH::Body& bodyB, const JPH::ContactManifold& manifold,
                                                   JPH::ContactSettings& ioSettings )
     {
-        _owner.recordContact( bodyA, bodyB, manifold, ioSettings, 1 );
+        _owner.recordContact( bodyA, bodyB, manifold, ioSettings, PhysicsContactPhase::Stay );
     }
 
     void JoltContactListener::OnContactRemoved( const JPH::SubShapeIDPair& subShapePair )
@@ -1883,7 +1887,7 @@ namespace sw
     }
 
     void JoltPhysicsScene::recordContact( const JPH::Body& bodyA, const JPH::Body& bodyB, const JPH::ContactManifold& manifold, JPH::ContactSettings& ioSettings,
-                                          uint8 type )
+                                          PhysicsContactPhase phase )
     {
         // 겹침 응답 쌍(두 프로필 중 약한 쪽이 Overlap)은 밀어내지 않고 겹침만 낸다 — 이 쌍의 접촉을 센서로 돌린다(Jolt `ContactSettings::mIsSensor`).
         // 잡 스레드가 읽는다 — 응답 표는 step 사이(`setLayerCollision`)에만 바뀐다. 추가 · 유지 모두 매번 정해야 한다(설정은 접촉마다 새로 온다).
@@ -1913,7 +1917,7 @@ namespace sw
             ioSettings.mRelativeLinearSurfaceVelocity = JoltUtil::toJolt( velocityB - velocityA );
         }
         // 유지 값은 유지를 내는 쌍만 쓴다 — 나머지는 충격량 어림과 전역 잠금을 건너뛴다(감사 S-1). 추적기는 step 사이에만 쓰여 잡 스레드가 함께 읽어도 된다.
-        if ( type == 1 && _contactTracker.isStayReported( handleA, handleB ) == false )
+        if ( phase == PhysicsContactPhase::Stay && _contactTracker.isStayReported( handleA, handleB ) == false )
             return;
 
         ContactReport report;
@@ -1929,7 +1933,7 @@ namespace sw
         report._normal              = JoltUtil::toEngine( manifold.mWorldSpaceNormal );
         report._subShapeA           = manifold.mSubShapeID1.GetValue();
         report._subShapeB           = manifold.mSubShapeID2.GetValue();
-        report._type                = type;
+        report._phase               = phase;
         const bool bSolidPair       = bodyA.IsSensor() == false && bodyB.IsSensor() == false;
         if ( bSolidPair && bOverlapPair == false )
         {
@@ -1953,7 +1957,7 @@ namespace sw
         report._bodyB._body = findHandle( subShapePair.GetBody2ID() );
         report._subShapeA   = subShapePair.GetSubShapeID1().GetValue();
         report._subShapeB   = subShapePair.GetSubShapeID2().GetValue();
-        report._type        = 2;
+        report._phase       = PhysicsContactPhase::End;
         ScopedLock<mutex> lock{ _reportMutex };
         _contactReports.push_back( report );
     }
@@ -1968,14 +1972,14 @@ namespace sw
             return lhs._subShapeA < rhs._subShapeA;
         if ( lhs._subShapeB != rhs._subShapeB )
             return lhs._subShapeB < rhs._subShapeB;
-        return lhs._type < rhs._type;
+        return lhs._phase < rhs._phase;
     }
 
     void JoltPhysicsScene::flushContactReports()
     {
         // 스텝이 끝나 잡 스레드는 더 붙이지 않는다 — 잠금은 다투지 않고, 목록을 만지는 자리가 모두 같은 잠금 아래라는 계약을 형식(`SW_GUARDED_BY`)으로 둔다.
         ScopedLock<mutex> lock{ _reportMutex };
-        // 잡 스레드가 붙인 순서는 매번 다르다. 바디 쌍, 서브 셰이프, 종류 순으로 정렬해 같은 입력이면 같은 이벤트를 낸다.
+        // 잡 스레드가 붙인 순서는 매번 다르다. 바디 쌍, 서브 셰이프, 단계 순으로 정렬해 같은 입력이면 같은 이벤트를 낸다.
         VectorUtil::sort( _contactReports, &JoltPhysicsScene::isEarlierReport );
         for ( ContactReport& report : _contactReports )
         {
@@ -1983,9 +1987,9 @@ namespace sw
                 continue;
             if ( isContactStepped( report._bodyA._body, report._bodyB._body ) == false )
                 continue; // 서 있는 쌍은 접촉 캐시째 되돌린다 — 추적기도 모른다
-            switch ( report._type )
+            switch ( report._phase )
             {
-                case 0:
+                case PhysicsContactPhase::Begin:
                 {
                     const BodyRecord* pRecordA = findBody( report._bodyA._body );
                     const BodyRecord* pRecordB = findBody( report._bodyB._body );
@@ -1996,12 +2000,12 @@ namespace sw
                     _contactTracker.beginSubContact( report._bodyA, report._bodyB, report._point, report._normal, report._impulse );
                     break;
                 }
-                case 1:
+                case PhysicsContactPhase::Stay:
                 {
                     _contactTracker.persistSubContact( report._bodyA._body, report._bodyB._body, report._point, report._normal, report._impulse );
                     break;
                 }
-                default:
+                case PhysicsContactPhase::End:
                 {
                     // Jolt 는 바디가 잠들면 그 접촉마다 제거를 알린다(`ContactListener::OnContactAdded` 설명) — 떨어진 것이 아니니 끝내지 않고 쉬게 둔다.
                     if ( isPairAsleep( report._bodyA._body, report._bodyB._body ) )

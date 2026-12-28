@@ -202,7 +202,7 @@ namespace sw
         {
             for ( const PhysicsShapeDesc3D& shape : _shapeList )
             {
-                if ( _type == PhysicsBodyType::Dynamic && shape._type == PhysicsShapeType3D::TriangleMesh )
+                if ( _type == PhysicsBodyType::Dynamic && shape.isTriangleSurface() )
                 {
                     SW_LOG_ERROR_ID( "PhysicsScene.TriangleMeshShapesNeed", "Triangle mesh shapes need a Static or Kinematic body (a moving mesh has no volume)" );
                     return false;
