@@ -316,7 +316,7 @@ namespace sw
                 return unexpected( Error{ ErrorType::NotFound, "unknown converter", binding._expression._converter.c_str() } );
             if ( UIBindingValue::canConvert( sourceType, pConverter->_inputType ) == false )
             {
-                return unexpected( Error{ ErrorType::InvalidArgument, "the converter does not take the source kind", pConverter->_name.c_str() }
+                return unexpected( Error{ ErrorType::InvalidArgument, "the converter does not take the source type", pConverter->_name.c_str() }
                                        .appendDetail( " takes " )
                                        .appendDetail( getEnumName( pConverter->_inputType ) )
                                        .appendDetail( ", the source is " )
@@ -561,10 +561,10 @@ namespace sw
         const string_view body  = whole.substr( 1, whole.size() - 2 );
         const size_t      colon = body.find( ':' );
         if ( colon == string_view::npos )
-            return unexpected( Error{ ErrorType::InvalidArgument, "binding expression has no kind (bind:, poll:, setting:)", whole } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "binding expression has no type (bind:, poll:, setting:)", whole } );
         const string_view type = StringUtil::trim( body.substr( 0, colon ) );
         if ( UIBindingManagerInternal::tryParseSource( type, outExpression._source ) == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "unknown binding kind (bind, poll, setting)", type } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "unknown binding type (bind, poll, setting)", type } );
         if ( outExpression._source == UIBindingSource::Setting )
             outExpression._mode = UIBindingMode::TwoWay;
 

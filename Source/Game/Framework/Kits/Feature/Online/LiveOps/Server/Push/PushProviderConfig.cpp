@@ -20,7 +20,7 @@
 
 namespace sw
 {
-    SW_DEFINE_DEV_ONLINE_EXTENSION( LiveOpsDevExtension, "the development push provider kind (DevFeature_Server_LiveOps)" )
+    SW_DEFINE_DEV_ONLINE_EXTENSION( LiveOpsDevExtension, "the development push provider type (DevFeature_Server_LiveOps)" )
 
     namespace
     {
@@ -94,7 +94,7 @@ namespace sw
             return {};
         }
         if ( outConfig._type != APNSPushProvider::kProviderID )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the push provider kind is unknown (fcm, apns)", outConfig._type } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the push provider type is unknown (fcm, apns)", outConfig._type } );
         auto [apns, bRead] = entry.readSettings<APNSPushEntry>( "push provider apns" );
         const bool bEmpty  = apns._keyEnvironment.empty() || apns._keyID.empty() || apns._teamID.empty() || apns._topic.empty();
         if ( bRead == false || bEmpty )

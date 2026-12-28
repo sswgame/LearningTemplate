@@ -11,7 +11,7 @@
 const kLayoutTablePath = 'Config/Build/ContentFolders.json';
 const kIdentityTablePath = 'Config/Dev/AssetIdentity.json';
 
-const ContentKind = Object.freeze({ Authored: 'authored', Source: 'source', Development: 'development' });
+const ContentType = Object.freeze({ Authored: 'authored', Source: 'source', Development: 'development' });
 
 /** @brief 표의 목록 칸입니다. 없으면 던집니다(폴백 없음). */
 function requireList(table, key, tablePath) {
@@ -33,16 +33,16 @@ class ContentLayout {
         this._listDomain = requireList(layoutTable, '_domains', kLayoutTablePath);
         this._listImported = requireList(identityTable, '_importedFolders', kIdentityTablePath);
         /** @brief 종류 → `_typeFolders` 줄입니다. */
-        this._mapKind = new Map(requireList(layoutTable, '_typeFolders', kLayoutTablePath).map((row) => [row._type, row]));
-        for (const kind of Object.values(ContentKind)) {
-            if (!this._mapKind.has(kind))
-                throw new Error(`${kLayoutTablePath}: _typeFolders 에 '${kind}' 줄이 없다`);
+        this._mapType = new Map(requireList(layoutTable, '_typeFolders', kLayoutTablePath).map((row) => [row._type, row]));
+        for (const type of Object.values(ContentType)) {
+            if (!this._mapType.has(type))
+                throw new Error(`${kLayoutTablePath}: _typeFolders 에 '${type}' 줄이 없다`);
         }
     }
 
     /**
      * @brief 저장소 기준 경로(`/` 구분)를 가릅니다. 콘텐츠의 종류 폴더 밖이면 null 입니다.
-     * @return `{ path, domain, relative, layer, layerFolder, kind, bDevelopment }` — `domain` 은 종류 마디까지 붙은 앞부분(`raw/dev/engine`), `layer` 는 그 끝의 도메인 이름,
+     * @return `{ path, domain, relative, layer, layerFolder, type, bDevelopment }` — `domain` 은 종류 마디까지 붙은 앞부분(`raw/dev/engine`), `layer` 는 그 끝의 도메인 이름,
      *         `layerFolder` 는 종류 폴더의 부모입니다.
      */
     findAsset(assetPath) {
@@ -57,13 +57,13 @@ class ContentLayout {
             position += 2;
         }
         const layerFolder = listSegment.slice(0, position).join('/');
-        const kindRow = Array.from(this._mapKind.values()).find((row) => row._folder === listSegment[position]);
-        if (kindRow === undefined)
+        const typeRow = Array.from(this._mapType.values()).find((row) => row._folder === listSegment[position]);
+        if (typeRow === undefined)
             return null;
         position += 1;
-        const developmentMark = this._mapKind.get(ContentKind.Development)._domain;
-        const listMark = kindRow._domain === '' ? [] : [kindRow._domain];
-        if (kindRow._type === ContentKind.Source && listSegment[position] === developmentMark) {
+        const developmentMark = this._mapType.get(ContentType.Development)._domain;
+        const listMark = typeRow._domain === '' ? [] : [typeRow._domain];
+        if (typeRow._type === ContentType.Source && listSegment[position] === developmentMark) {
             listMark.push(developmentMark);
             position += 1;
         }
@@ -75,7 +75,7 @@ class ContentLayout {
             relative: listSegment.slice(position).join('/'),
             layer,
             layerFolder,
-            kind: kindRow._type,
+            type: typeRow._type,
             bDevelopment: listMark.includes(developmentMark),
         };
     }
@@ -87,13 +87,13 @@ class ContentLayout {
         for (const imported of this._listImported) {
             const bPackedSource = imported._bPackedSource === true;
             const extension = imported._sourceExtensions.find((suffix) => lowerRelative.endsWith(suffix));
-            if (bPackedSource === (source.kind === ContentKind.Source) || extension === undefined || !imported._outputSuffixes.some((suffix) => lowerName.endsWith(suffix)))
+            if (bPackedSource === (source.type === ContentType.Source) || extension === undefined || !imported._outputSuffixes.some((suffix) => lowerName.endsWith(suffix)))
                 continue;
             if (bPackedSource && !`/${lowerRelative}`.includes(`/${imported._folder}/`))
                 continue;
-            const kindRow = this._mapKind.get(source.bDevelopment ? ContentKind.Development : ContentKind.Authored);
+            const typeRow = this._mapType.get(source.bDevelopment ? ContentType.Development : ContentType.Authored);
             const relative = placeOutputInternal(imported, lowerRelative.slice(0, -extension.length) + lowerName);
-            return this.findAsset(`${source.layerFolder}/${kindRow._folder}/${relative}`);
+            return this.findAsset(`${source.layerFolder}/${typeRow._folder}/${relative}`);
         }
         return null;
     }

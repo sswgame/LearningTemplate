@@ -176,7 +176,7 @@ namespace sw
         }
 
     private:
-        PROPERTY( Category = "Agent", DisplayName = "Agent Type", Tooltip = "Navmesh agent kind from the navigation settings (empty = default)" )
+        PROPERTY( Category = "Agent", DisplayName = "Agent Type", Tooltip = "Navmesh agent type from the navigation settings (empty = default)" )
         hashed_string _agentType{};
         PROPERTY( Category = "Agent", Min = 0.0, Tooltip = "Top speed", Units = "m/s" )
         float32 _maxSpeed{ 3.5f };

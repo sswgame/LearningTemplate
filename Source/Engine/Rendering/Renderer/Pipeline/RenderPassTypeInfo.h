@@ -1,6 +1,6 @@
 /**
  * @file RenderPassTypeInfo.h
- * @brief 패스 종류 하나에 대한 사실을 한 줄에 모은 표입니다. 줄은 데이터(`engine/render/pass_kinds/default.passkinds.xml`)이고 종류의 정체는 줄의 이름이다(파이프라인 XML 의 `_type`).
+ * @brief 패스 종류 하나에 대한 사실을 한 줄에 모은 표입니다. 줄은 데이터(`engine/render/pass_types/default.passtypes.xml`)이고 종류의 정체는 줄의 이름이다(파이프라인 XML 의 `_type`).
  * @details 기본 셰이더, PSO 상태, 패스 define, 그리는 대상(씬 메시, 풀스크린, 컴퓨트), 입력 계약이 줄에 있습니다.
  *          엔진 PSO 등록(`FrameRenderer::ensurePassResources`), 셰이더 쿠킹 요청(`ShaderBatchCooker`), 패스 실행
  *          (`FrameRecorder::executePass`), 파이프라인 검증(`RenderPipelineAsset::validate`)이 모두 이 표를 이름으로 읽습니다(`RenderPassTypeInfo::find( "GPUCull" )`).
@@ -835,7 +835,7 @@ namespace sw
 
     /**
      * @struct RenderPassTypeTable
-     * @brief 패스 종류 표 파일 하나입니다(`*.passkinds.xml`). 기동이 엔진 기본 에셋 칸 `EngineDefaultAssets::_passTypes` 를 한 번 읽어 두고(`EngineDefaultSettings`) 엔진이 내릴 때까지 둡니다.
+     * @brief 패스 종류 표 파일 하나입니다(`*.passtypes.xml`). 기동이 엔진 기본 에셋 칸 `EngineDefaultAssets::_passTypes` 를 한 번 읽어 두고(`EngineDefaultSettings`) 엔진이 내릴 때까지 둡니다.
      * @details 읽기는 `loadFromAsset`(기동) · `loadFromDetachedText`(테스트)이고 검사(`validate`)와 읽은 뒤 단계(`postLoad`)를 통과해야 표가 선다 — 어긋나면 오류를 남기고 기동이 멈춘다(내장 줄로 대신하지 않는다).
      *          코드에 표의 사본이 없으므로 종류를 더할 때 고치는 곳은 그 파일의 줄 하나다. 줄 사이 규칙은 컴파일이 아니라 로드가 본다(단위 테스트 `RenderPassTypeInfoTest` 가 배포 표를 읽는다).
      */

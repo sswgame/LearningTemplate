@@ -7,7 +7,7 @@ import {
 } from '../core/signature';
 import { simpleName } from '../core/initializerList';
 import {
-    contains, Document, DocumentSymbol, emptyResult, FeatureResult, Host, isClassKind, isFunctionKind, Location, Session,
+    contains, Document, DocumentSymbol, emptyResult, FeatureResult, Host, isClassType, isFunctionType, Location, Session,
     SymbolKind, symbolPath,
 } from './host';
 
@@ -22,7 +22,7 @@ interface Site {
 export interface Target { session: Session; primary: Site; returnType: string; isConstructor: boolean }
 
 function siteAt(document: Document, position: Position): Site | undefined {
-    const symbol = symbolPath(document.symbols, s => isFunctionKind(s.kind) && contains(s.selectionRange, position))?.pop();
+    const symbol = symbolPath(document.symbols, s => isFunctionType(s.kind) && contains(s.selectionRange, position))?.pop();
     if (!symbol) return undefined;
     // 클래스 밖 정의는 selectionRange 가 `Foo::` 뒤 이름을 가리킨다
     const declarator = parseDeclarator(document.text, document.lines.offsetAt(symbol.selectionRange.start));
@@ -119,8 +119,8 @@ export async function changeSignature(target: Target, next: NewSignature): Promi
 
     const old = primary.declarator.params;
     const { sites, usages } = await collect(session, primary);
-    const classSymbol = symbolPath(primary.document.symbols, s => isClassKind(s.kind) && contains(s.range, primary.symbol.selectionRange.start))?.pop();
-    const nested = new Set((classSymbol?.children ?? []).filter(s => isClassKind(s.kind) || s.kind === SymbolKind.Enum).map(s => s.name));
+    const classSymbol = symbolPath(primary.document.symbols, s => isClassType(s.kind) && contains(s.range, primary.symbol.selectionRange.start))?.pop();
+    const nested = new Set((classSymbol?.children ?? []).filter(s => isClassType(s.kind) || s.kind === SymbolKind.Enum).map(s => s.name));
     const returnChanged = !isConstructor && normalizeType(next.returnType) !== normalizeType(target.returnType);
     const listChanged = next.params.length !== old.length || next.params.some((p, i) => p.from !== i
         || p.name !== old[i].name || normalizeType(p.type) !== normalizeType(old[i].type));

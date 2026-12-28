@@ -1246,7 +1246,7 @@ msgstr "활성 씬이 없습니다."
 
 #: Source/Editor/Shell/GUI/Panel/EditorDocumentPanel.cpp
 msgctxt "EdCommon.NoAssetsOfType"
-msgid "No assets of this kind under Content/."
+msgid "No assets of this type under Content/."
 msgstr "Content/ 아래에 이 종류의 에셋이 없습니다."
 
 #: Source/Editor/Shell/Widget/EditorComponentMenu.cpp
@@ -3362,7 +3362,7 @@ msgstr "새 액션 · 레이어 추가"
 
 #: Source/Editor/Panels/Diagnostics/Profiler/ProfilerPanel.cpp
 msgctxt "EdSection.AssetTypeSummary"
-msgid "Asset Kind Summary"
+msgid "Asset Type Summary"
 msgstr "에셋 종류 요약"
 
 #: Source/Editor/Panels/Session/Multiplayer/MultiplayerInspectorTab.cpp
@@ -3624,7 +3624,7 @@ msgstr "호출 스택별 상위 메모리 할당"
 
 #: Source/Editor/Panels/Diagnostics/Profiler/ProfilerPanel.cpp
 msgctxt "EdSection.TrackedMemoryByType"
-msgid "Tracked Memory By Kind"
+msgid "Tracked Memory By Type"
 msgstr "종류별 추적 메모리"
 
 #: Source/Editor/Panels/Level/Inspector/SceneComponentInspector.cpp
@@ -3760,7 +3760,7 @@ msgstr "저장된 내용으로 되돌렸습니다 — 실행 취소로 편집을
 
 #: Source/Editor/Panels/Asset/Catalog/Model/CatalogFileSession.cpp
 msgctxt "EdStatus.CatalogTypeNotRegistered"
-msgid "No registered kind - nothing to validate with"
+msgid "No registered type - nothing to validate with"
 msgstr "등록된 종류가 없어 검증할 수 없습니다"
 
 #: Source/Editor/Panels/Asset/Catalog/Model/CatalogFileSession.cpp
@@ -4022,8 +4022,8 @@ msgstr "텍스처를 읽지 못했습니다 - 로그를 보세요"
 
 #: Source/Editor/Base/Commands/Asset/EditorToolAssetCommands.cpp
 msgctxt "EdStatus.ToolDocumentNoFile"
-msgid "No {kind} file yet"
-msgstr "아직 {kind} 파일이 없습니다"
+msgid "No {type} file yet"
+msgstr "아직 {type} 파일이 없습니다"
 
 #: Source/Editor/Base/Commands/Asset/EditorToolAssetCommands.cpp
 msgctxt "EdStatus.ToolDocumentNoFileAt"
@@ -6656,7 +6656,7 @@ msgstr "이 행에는 보일 자식 칸이 없습니다"
 
 #: Source/Editor/Panels/Asset/Catalog/CatalogPanel.cpp
 msgctxt "EditorCatalog.NoTypes"
-msgid "No catalog kinds are registered"
+msgid "No catalog types are registered"
 msgstr "등록된 카탈로그 종류가 없습니다"
 
 #: Source/Editor/Panels/Asset/Catalog/CatalogTableEditor.cpp
@@ -7667,7 +7667,7 @@ msgstr "포트 0에 연결된 게임패드가 없습니다."
 
 #: Source/Editor/Panels/Config/InputMap/InputMapPanel.cpp
 msgctxt "EditorInputMap.NotRebindableTip"
-msgid "This binding kind (axis, stick, mouse delta ...) is not one key - edit the XML"
+msgid "This binding type (axis, stick, mouse delta ...) is not one key - edit the XML"
 msgstr "이 바인딩 종류(축, 스틱, 마우스 델타 ...)는 키 하나가 아닙니다. XML 을 직접 편집합니다."
 
 #: Source/Editor/Panels/Config/InputMap/InputMapPanel.cpp
@@ -8621,22 +8621,22 @@ msgstr "복제 키트가 센 갱신 수와 바이트를 마지막 두 net.stats 
 
 #: Source/Editor/Panels/Session/Multiplayer/MultiplayerProfilerTab.cpp
 msgctxt "EditorMultiplayer.ProfilerSource"
-msgid "Numbers the process already counts (connection stats, message kinds), asked with net.stats every 0.5 s while this tab is shown"
+msgid "Numbers the process already counts (connection stats, message types), asked with net.stats every 0.5 s while this tab is shown"
 msgstr "프로세스가 이미 세는 값(연결 통계, 메시지 종류)을 이 탭이 보이는 동안 0.5 초마다 net.stats 로 묻습니다"
 
 #: Source/Editor/Panels/Session/Multiplayer/MultiplayerProfilerTab.cpp
 msgctxt "EditorMultiplayer.ProfilerTypes"
-msgid "Received messages by kind"
+msgid "Received messages by type"
 msgstr "받은 메시지 종류별 비중"
 
 #: Source/Editor/Panels/Session/Multiplayer/MultiplayerProfilerTab.cpp
 msgctxt "EditorMultiplayer.ProfilerTypesAllProcesses"
-msgid "Add up the message kinds every process received instead of only the selected one"
+msgid "Add up the message types every process received instead of only the selected one"
 msgstr "고른 프로세스 대신 모든 프로세스가 받은 메시지 종류를 합쳐 봅니다"
 
 #: Source/Editor/Panels/Session/Multiplayer/MultiplayerProfilerTab.cpp
 msgctxt "EditorMultiplayer.ProfilerTypesSent"
-msgid "Show the message kinds the process queued to send instead of the ones it received (one process shows both directions)"
+msgid "Show the message types the process queued to send instead of the ones it received (one process shows both directions)"
 msgstr "받은 메시지 종류 대신 프로세스가 보내려고 쌓은 종류를 보입니다(한 프로세스가 두 방향을 모두 보입니다)"
 
 #: Source/Editor/Panels/Session/Multiplayer/MultiplayerProfilerTab.cpp
@@ -8961,7 +8961,7 @@ msgstr "삼각형"
 
 #: Source/Editor/Panels/Diagnostics/RenderDebugger/RenderDebuggerPanel.cpp
 msgctxt "EditorRenderDebug.ColumnType"
-msgid "Kind"
+msgid "Type"
 msgstr "종류"
 
 #: Source/Editor/Panels/Diagnostics/RenderDebugger/RenderDebuggerPanel.cpp
@@ -9658,8 +9658,8 @@ msgstr "대상의 지금 값을 이 프레임의 키로 모든 채널에 찍습�
 
 #: Source/Editor/Panels/Asset/Animation/SequencerPanel.cpp
 msgctxt "EditorSequencer.AddTrackTipFormat"
-msgid "Add a {kind} track for the selected binding."
-msgstr "고른 바인딩에 {kind} 트랙을 더합니다."
+msgid "Add a {type} track for the selected binding."
+msgstr "고른 바인딩에 {type} 트랙을 더합니다."
 
 #: Source/Editor/Panels/Asset/Animation/SequencerPanel.cpp
 msgctxt "EditorSequencer.BindSelection"
@@ -11494,7 +11494,7 @@ msgstr "gv_tracyViewerPath 에서 Tracy 뷰어를 찾지 못했습니다. 그 �
 
 #: Source/Editor/Panels/Asset/Animation/Model/SequenceEditModel.h
 msgctxt "Enum.SequenceTrackIssue.ChannelCount"
-msgid "Wrong channel count for the kind. The file will not load; delete and add the track again."
+msgid "Wrong channel count for the type. The file will not load; delete and add the track again."
 msgstr "종류에 맞지 않는 채널 수입니다. 파일이 읽히지 않습니다 — 트랙을 지우고 다시 더하세요."
 
 #: Source/Editor/Panels/Asset/Animation/Model/SequenceEditModel.h
@@ -11514,7 +11514,7 @@ msgstr "대상 경로가 없습니다. 재생해도 아무것도 움직이지 �
 
 #: Source/Editor/Panels/Asset/Animation/Model/SequenceEditModel.h
 msgctxt "Enum.SequenceTrackIssue.UnknownType"
-msgid "Unknown track kind. The file will not load; delete the track."
+msgid "Unknown track type. The file will not load; delete the track."
 msgstr "모르는 트랙 종류입니다. 파일이 읽히지 않습니다 — 트랙을 지우세요."
 
 #: Source/Editor/Base/SourceControl/ISourceControlProvider.h

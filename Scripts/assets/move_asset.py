@@ -122,7 +122,7 @@ class ScenarioRename:
 def _find_scenario_group(asset_id: str) -> str:
     """시나리오 묶음 이름(`dev/<도메인>/automation/<묶음>/…`). 그 자리가 아니면 빈 글."""
     parts = LAYOUT.split_asset_id(asset_id)
-    list_part = parts.relative.split("/") if parts is not None and parts.kind == DEVELOPMENT else []
+    list_part = parts.relative.split("/") if parts is not None and parts.category == DEVELOPMENT else []
     return list_part[1] if len(list_part) > 2 and list_part[0] == AUTOMATION_FOLDER else ""
 
 

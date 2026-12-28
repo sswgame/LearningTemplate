@@ -238,7 +238,7 @@ namespace
  */
 SW_TEST_CASE_EACH( SurfaceTypeTest, BrokenTableIsRejectedAtLoad, kBrokenSurfaceTypeTables )
 {
-    const AbsolutePath path = test::makeScratchPath( "broken.surfacekinds.xml" );
+    const AbsolutePath path = test::makeScratchPath( "broken.surfacetypes.xml" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( path, param._pXML ).has_value() );
     SW_EXPECT_LOG( param._pExpectedID );
     SurfaceTypeCatalog table;

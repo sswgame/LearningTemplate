@@ -125,7 +125,7 @@
 	<!-- data_table -->
 	<DevCommand line="panel.focus data_table"/>
 	<EditorWaitStable/>
-	<DevCommand line="asset.openScratch scratch/panelsloaddatatable/default.surfacekinds.xml"/>
+	<DevCommand line="asset.openScratch scratch/panelsloaddatatable/default.surfacetypes.xml"/>
 	<WaitUntil watch="Editor.DataTableGameDataRowCount" atLeast="1" timeoutWall="10"/>
 	<EditorWaitStable/>
 	<BeginFrameStats/>

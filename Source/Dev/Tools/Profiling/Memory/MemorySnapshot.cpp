@@ -34,7 +34,7 @@ namespace sw
                 {"TotalCount", MemoryColumnType::Count, MemoryColumnRole::Value},
             };
             static constexpr MemoryColumn kAssetColumns[] = {
-                {      "Kind",  MemoryColumnType::Text,   MemoryColumnRole::Key},
+                {      "Type",  MemoryColumnType::Text,   MemoryColumnRole::Key},
                 {      "Path",  MemoryColumnType::Text,   MemoryColumnRole::Key},
                 {     "Total", MemoryColumnType::Bytes, MemoryColumnRole::Value},
                 {       "CPU", MemoryColumnType::Bytes, MemoryColumnRole::Value},
@@ -44,7 +44,7 @@ namespace sw
             static constexpr MemoryColumn kGPUColumns[] = {
                 {"Resource",  MemoryColumnType::Text,   MemoryColumnRole::Key},
                 {    "Name",  MemoryColumnType::Text, MemoryColumnRole::Value},
-                {    "Kind",  MemoryColumnType::Text, MemoryColumnRole::Value},
+                {    "Type",  MemoryColumnType::Text, MemoryColumnRole::Value},
                 {  "Format",  MemoryColumnType::Text, MemoryColumnRole::Value},
                 {   "Width", MemoryColumnType::Count, MemoryColumnRole::Value},
                 {  "Height", MemoryColumnType::Count, MemoryColumnRole::Value},

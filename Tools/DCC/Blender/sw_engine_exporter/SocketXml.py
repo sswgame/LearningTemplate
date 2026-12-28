@@ -21,21 +21,21 @@ class SocketDraft:
 
     name: str
     parent: str = ""
-    kind: str = "Attach"
+    socketType: str = "Attach"
     translation: list[float] = field(default_factory=lambda: [0.0, 0.0, 0.0])
     rotationDegrees: list[float] = field(default_factory=lambda: [0.0, 0.0, 0.0])
     scale: list[float] = field(default_factory=lambda: [1.0, 1.0, 1.0])
     preview: str = ""
 
 
-def makeSocketDraft(name: str, parentBone: str, localMatrix: Conventions.Matrix4, kind: str = "Attach", preview: str = "") -> SocketDraft:
+def makeSocketDraft(name: str, parentBone: str, localMatrix: Conventions.Matrix4, socketType: str = "Attach", preview: str = "") -> SocketDraft:
     """Blender 공간의 부모 기준 행렬(열벡터 4x4)에서 엔진 공간 소켓을 만듭니다."""
     translation, rotation, scale = Conventions.decomposeMatrix4(localMatrix)
     engineRotation = Conventions.convertRotationToEngine(rotation)
     return SocketDraft(
         name=Conventions.makeSocketName(name),
         parent=parentBone,
-        kind=kind or "Attach",
+        socketType=socketType or "Attach",
         translation=Conventions.convertVectorToEngine(translation),
         rotationDegrees=Conventions.computeEngineEulerDegrees(engineRotation),
         scale=Conventions.convertScaleToEngine(scale),
@@ -54,7 +54,7 @@ def makeSocketXml(listSocket: list[SocketDraft]) -> str:
         listAttribute = [f"name={quoteattr(socket.name)}"]
         if socket.parent:
             listAttribute.append(f"parent={quoteattr(socket.parent)}")
-        listAttribute.append(f"kind={quoteattr(socket.kind)}")
+        listAttribute.append(f"type={quoteattr(socket.socketType)}")
         listAttribute.append(f'translation="{Conventions.formatFloat3(socket.translation)}"')
         if any(abs(value) > 1e-4 for value in socket.rotationDegrees):
             listAttribute.append(f'rotation="{Conventions.formatFloat3(socket.rotationDegrees)}"')

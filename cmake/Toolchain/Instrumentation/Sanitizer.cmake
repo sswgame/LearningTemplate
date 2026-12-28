@@ -1,6 +1,6 @@
 # ==============================================================================
 # @file cmake/Toolchain/Instrumentation/Sanitizer.cmake
-# @brief Address/UB 또는 Thread Sanitizer 플래그 (SW_ENABLE_SANITIZER · SW_SANITIZER_KIND)
+# @brief Address/UB 또는 Thread Sanitizer 플래그 (SW_ENABLE_SANITIZER · SW_SANITIZER_TYPE)
 # ==============================================================================
 
 include("${CMAKE_CURRENT_LIST_DIR}/../../Modules/Config/Log.cmake")
@@ -21,14 +21,14 @@ endif()
 # 0) ThreadSanitizer — 데이터 경쟁 탐지(태스크 후속 목록 · 렌더 스레드 깨움 · 게임/렌더 스레드 맵 경쟁 같은 동시성 결함이
 #    이것 하나로 잡힌다). clang-cl 에는 없고 ASan 과 함께 켤 수 없다.
 # ------------------------------------------------------------------------------
-if(SW_SANITIZER_KIND STREQUAL "thread")
+if(SW_SANITIZER_TYPE STREQUAL "thread")
 	if(MSVC)
-		sw_log(Toolchain FATAL_ERROR "Sanitizer: ThreadSanitizer 는 clang-cl 에서 지원되지 않는다 — 리눅스 Clang 에서 `SW_SANITIZER_KIND=thread` 로 구성하십시오")
+		sw_log(Toolchain FATAL_ERROR "Sanitizer: ThreadSanitizer 는 clang-cl 에서 지원되지 않는다 — 리눅스 Clang 에서 `SW_SANITIZER_TYPE=thread` 로 구성하십시오")
 	endif()
 	# 원자 연산으로 스스로 동기화하는 포트(Jolt · Box2D)는 TSan 으로 지은 것과 링크해야 한다 — 계측 안 된 라이브러리는 그 동기화가 안 보여
 	# 거짓 경쟁 수백 건을 낸다(cmake/Toolchain/Vcpkg/VcpkgTriplets.cmake 의 x64-linux-tsan). 억제 목록은 그것을 덮지 않는다.
 	if(NOT VCPKG_TARGET_TRIPLET STREQUAL "x64-linux-tsan")
-		sw_log(Toolchain WARNING "Sanitizer: ThreadSanitizer with vcpkg triplet '${VCPKG_TARGET_TRIPLET}': Jolt/Box2D are not instrumented and will report false races — configure on Linux Clang with SW_SANITIZER_KIND=thread (x64-linux-tsan)")
+		sw_log(Toolchain WARNING "Sanitizer: ThreadSanitizer with vcpkg triplet '${VCPKG_TARGET_TRIPLET}': Jolt/Box2D are not instrumented and will report false races — configure on Linux Clang with SW_SANITIZER_TYPE=thread (x64-linux-tsan)")
 	endif()
 	target_compile_definitions(sw_sanitizer INTERFACE SW_SANITIZER_THREAD=1)
 	target_compile_options(sw_sanitizer INTERFACE -fsanitize=thread -fno-omit-frame-pointer)
@@ -36,8 +36,8 @@ if(SW_SANITIZER_KIND STREQUAL "thread")
 	sw_log(Toolchain STATUS "Sanitizer: ThreadSanitizer")
 	list(APPEND SW_FLAG_LIBRARIES sw_sanitizer)
 	return()
-elseif(NOT SW_SANITIZER_KIND STREQUAL "address")
-	sw_log(Toolchain FATAL_ERROR "Sanitizer: SW_SANITIZER_KIND 는 address 또는 thread 입니다(받은 값: ${SW_SANITIZER_KIND})")
+elseif(NOT SW_SANITIZER_TYPE STREQUAL "address")
+	sw_log(Toolchain FATAL_ERROR "Sanitizer: SW_SANITIZER_TYPE 는 address 또는 thread 입니다(받은 값: ${SW_SANITIZER_TYPE})")
 endif()
 
 # 코드·테스트가 "지금 ASan 빌드인가" 를 알아야 하는 자리가 있다. clang-cl 은

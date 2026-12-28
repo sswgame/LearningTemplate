@@ -913,7 +913,7 @@ namespace sw::editor
             outAssetPath = TextureImporter::makeImportedTexturePath( AssetPaths::toContentAssetID( *contentRoot, rawPath.str() ) );
             return true;
         }
-        SW_LOG_ERROR_ID( "ModelImporter.EmbeddedImageTypeTaken", "The embedded image '%#' has no free name for its kind '%#' in %#", texture._fileStem.c_str(), getEnumName( type ), rawTextureFolder.c_str() );
+        SW_LOG_ERROR_ID( "ModelImporter.EmbeddedImageTypeTaken", "The embedded image '%#' has no free name for its type '%#' in %#", texture._fileStem.c_str(), getEnumName( type ), rawTextureFolder.c_str() );
         return false;
     }
 

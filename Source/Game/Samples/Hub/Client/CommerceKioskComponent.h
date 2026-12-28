@@ -59,7 +59,7 @@ namespace sw
         hashed_string _demoName{};
         PROPERTY( Category = "Counter", DisplayName = "Place", Tooltip = "Where this counter stands (parcels are claimed and jobs handed in here)" )
         hashed_string _place{};
-        PROPERTY( Category = "Counter", DisplayName = "Kind", Tooltip = "Panel opened when a character uses this object (empty: dev command only)" )
+        PROPERTY( Category = "Counter", DisplayName = "Type", Tooltip = "Panel opened when a character uses this object (empty: dev command only)" )
         hashed_string _type{};
         Subscription  _usedSubscription; ///< 같은 오브젝트의 상호작용 완료 구독
         PROPERTY( Transient )

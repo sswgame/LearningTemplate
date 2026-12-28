@@ -252,7 +252,7 @@ namespace sw::editor
                 break;
             case EditorUICommandType::None:
             case EditorUICommandType::Count:
-                SW_LOG_ERROR_ID( "EditorUICommandQueueSubsystem.EmptyCommand", "An editor UI command without a kind reached the game thread" );
+                SW_LOG_ERROR_ID( "EditorUICommandQueueSubsystem.EmptyCommand", "An editor UI command without a type reached the game thread" );
                 break;
         }
     }

@@ -57,7 +57,7 @@ namespace sw
         void boostRiders();
 
     private:
-        PROPERTY( Category = "Gel", DisplayName = "Kind" )
+        PROPERTY( Category = "Gel", DisplayName = "Type" )
         GelType _type{ GelType::Speed };
         PROPERTY( Category = "Gel", DisplayName = "Speed", Min = 0.0, Units = "m/s" )
         float32 _speed{ 10.0f };

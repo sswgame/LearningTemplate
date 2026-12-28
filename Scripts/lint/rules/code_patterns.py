@@ -83,7 +83,7 @@ from lint.lint_rule import ExceptionTable, LintRule, RulePart, SourceFile
 #    글꼴 크기 · 월드 단위처럼 크기 요청이 아닌 칸은 예외 표에 `경로|이름` 과 까닭으로 둔다.
 #    형식으로 못 막는 까닭: `float32` 는 칸 · 인자에 쓸 수 있는 형식이고, 걸리는 것은 그 이름이 화면 크기를 뜻하는지다.
 # 15. 손으로 펼친 오류 글: 같은 부르기의 이웃 인자로 `message()`(· `messageText()`) 와 `detail()` 을 넘기는 꼴. 서식 글은 `%#` 에 `Error` 를 그대로 넘기고
-#    (`formatString` 이 `문장: 대상` 으로 쓴다), 글로 들고 가면 `toString( const Error& )`, 감싸기는 `Error( kind, "문장", 안쪽 )`, 맥락은 `prependDetail` 이다.
+#    (`formatString` 이 `문장: 대상` 으로 쓴다), 글로 들고 가면 `toString( const Error& )`, 감싸기는 `Error( type, "문장", 안쪽 )`, 맥락은 `prependDetail` 이다.
 #    손으로 펼치면 자리마다 사이 글(` (…)` · ` - ` · `: `)과 순서가 갈렸다(2026-12 `error-text` 가 338 곳을 모았다). `Error` 생성자 · `toString` 정본만 두 칸을 따로 읽는다.
 #    형식으로 못 막는 까닭: `message()` · `detail()` 은 분기 · 테스트가 쓰는 공개 함수이고, 걸리는 것은 두 값을 이웃 인자로 함께 넘기는지다.
 # 16. 상태를 선언하고 코덱에 올리지 않은 컴포넌트: `SW_DECLARE_STATE_IO*` 를 둔 컴포넌트는 `StatefulComponentAutoRegister` · `registerStatefulComponent` 로 올라야 세이브 · 핫 리로드 · 스트리밍에 실린다.
@@ -243,9 +243,9 @@ def _find_state_facts(path: str, code: str) -> list[tuple[str, str, str]]:
 
 def _find_unregistered_state(found: Mapping[str, list[tuple[str, str, str]]]) -> list[str]:
     facts = [item for items in found.values() for item in items]
-    registered = {name for kind, name, _ in facts if kind == "stateRegistered"}
+    registered = {name for category, name, _ in facts if category == "stateRegistered"}
     return [f"{path}: {name} 는 상태 직렬화를 선언했는데 코덱에 올리지 않아 상태가 조용히 빠진다 — 컴포넌트 .cpp 에 `StatefulComponentAutoRegister<{name}>` 를 둔다"
-            for kind, name, path in facts if kind == "stateDeclared" and name not in registered]
+            for category, name, path in facts if category == "stateDeclared" and name not in registered]
 
 
 def _collect_violations(file: SourceFile) -> list[tuple[str, str, str]]:
@@ -294,7 +294,7 @@ def _collect_violations(file: SourceFile) -> list[tuple[str, str, str]]:
     for function in sorted(set(_find_clearing_reads(file.code))):   # 문자 상수 '{' 가 함수 끝을 밀지 않게 문자열까지 지운 글
         list_violation.append(("clearBeforeRead", f"{path}|{function}", f"읽기 함수({function})가 `*this` 를 기본값으로 비운다 — 진 다시 읽기가 쓰던 값을 지운다. StagedRead::into 나 지역 값에 읽고 끝에서 옮긴다"))
     for match in ERROR_TEXT_PATTERN.finditer(file.code):
-        list_violation.append(("errorText", path, f"{get_line_of(file.code, match.start())}줄: Error 를 message() · detail() 로 펼친다 — `%#` 에 Error 를, 글이면 toString( error ), 감싸기는 Error( kind, \"문장\", 안쪽 ), 맥락은 prependDetail"))
+        list_violation.append(("errorText", path, f"{get_line_of(file.code, match.start())}줄: Error 를 message() · detail() 로 펼친다 — `%#` 에 Error 를, 글이면 toString( error ), 감싸기는 Error( type, \"문장\", 안쪽 ), 맥락은 prependDetail"))
     return list_violation
 
 
@@ -328,16 +328,16 @@ class HandWrittenPart(RulePart):
         def problems(path: str, text: str, **sections: dict[str, str]) -> list[str]:
             return _find_hand_written_problems({path: violations(path, text)}, ExceptionTable.make(self.id, **{**{section: {} for section in SECTIONS}, **sections}))
 
-        same = 'const utf8* f( Kind k ) { switch ( k )\n{\ncase Kind::Aa: return "Aa";\ncase Kind::Bb: return "Bb";\n}\n}'
-        other = 'const utf8* f( Kind k ) { switch ( k )\n{\ncase Kind::Aa: return "aa";\ncase Kind::Bb: return "Bb";\n}\n}'
-        filtered = 'const utf8* f( Kind k ) { switch ( k )\n{\ncase Kind::Aa: return "Aa";\ncase Kind::Bb: return "Bb";\ndefault: return nullptr;\n}\n}'
-        assert _find_same_spelling_switches(same) == ["Kind"]
+        same = 'const utf8* f( Type k ) { switch ( k )\n{\ncase Type::Aa: return "Aa";\ncase Type::Bb: return "Bb";\n}\n}'
+        other = 'const utf8* f( Type k ) { switch ( k )\n{\ncase Type::Aa: return "aa";\ncase Type::Bb: return "Bb";\n}\n}'
+        filtered = 'const utf8* f( Type k ) { switch ( k )\n{\ncase Type::Aa: return "Aa";\ncase Type::Bb: return "Bb";\ndefault: return nullptr;\n}\n}'
+        assert _find_same_spelling_switches(same) == ["Type"]
         assert _find_same_spelling_switches(other) == []
         assert _find_same_spelling_switches(filtered) == []
         assert len(problems("Source/A/a.cpp", same)) == 1
         assert problems("Source/Core/a.cpp", same) == []
-        assert problems("Source/A/a.cpp", same, _enumNameSwitch={"Source/A/a.cpp|Kind": "이유"}) == []
-        stale = problems("Source/A/a.cpp", "int x;", _enumNameSwitch={"Source/A/a.cpp|Kind": "이유"})
+        assert problems("Source/A/a.cpp", same, _enumNameSwitch={"Source/A/a.cpp|Type": "이유"}) == []
+        stale = problems("Source/A/a.cpp", "int x;", _enumNameSwitch={"Source/A/a.cpp|Type": "이유"})
         assert len(stale) == 1 and "낡은" in stale[0], stale
         validator = ("static expected<void> validateX( const AutomationStep& step )\n{\n    const expected<MyParams> read = step.readProperties<MyParams>();\n"
                      "    if ( read.has_value() == false )\n        return unexpected( read.error() );\n    return {};\n}")
@@ -422,10 +422,10 @@ class HandWrittenPart(RulePart):
         # 손으로 펼친 오류 글
         for spread in ('SW_LOG_ERROR_ID( "A.B", "x %# (%#)", e.message(), e.detail() );',
                        'f( "%# (%#)", string( r.error().message() ), string( r.error().detail() ) );',
-                       'return unexpected( Error{ e.kind(), e.messageText(), where }.appendDetail( ": " ).appendDetail( e.detail() ) );'):
+                       'return unexpected( Error{ e.type(), e.messageText(), where }.appendDetail( ": " ).appendDetail( e.detail() ) );'):
             assert [v[0] for v in violations("Source/A/a.cpp", spread)] == ["errorText"], spread
         for folded in ('SW_LOG_ERROR_ID( "A.B", "x %#", e );', 'string text( error.message() );\nif ( error.detail().empty() == false ) {}',
-                       'Error{ kind, pMessage, cause.message() }', '// "%# (%#)", e.message(), e.detail()', 'f( e.message(), "a, b", e.detail() );'):
+                       'Error{ type, pMessage, cause.message() }', '// "%# (%#)", e.message(), e.detail()', 'f( e.message(), "a, b", e.detail() );'):
             assert violations("Source/A/a.cpp", folded) == [], folded
         # 기계의 경로 글
         for local in ('f( "D:/Repo/a.txt" );', 'f( "c:\\\\temp\\\\a" );', 'f( L"/home/u/a" );', 'f( "/Users/u/a" );'):
@@ -629,17 +629,17 @@ def _count_failure_only_text(code: str) -> int:
     return count
 
 
-def _count_kinds(code: str) -> dict[str, int]:
+def _count_types(code: str) -> dict[str, int]:
     """주석 · 문자열을 지운 코드에서 종류별 수입니다(0 인 종류는 적지 않는다)."""
-    counts = {kind: len(pattern.findall(code)) for kind, pattern in PATTERN.items()}
+    counts = {category: len(pattern.findall(code)) for category, pattern in PATTERN.items()}
     counts["out-text-on-failure"] = _count_failure_only_text(code)
-    return {kind: count for kind, count in counts.items() if count > 0}
+    return {category: count for category, count in counts.items() if count > 0}
 
 
 def _find_result_type_problems(found: Mapping[str, Mapping[str, int]], table: ExceptionTable, whole_repo: bool) -> list[str]:
     """어느 파일이나 0 이어야 한다(예외 `경로|종류` 말고)."""
-    list_problem = [f"{path}: {kind} {count} — 0 이어야 한다: {ADVICE[kind]}" for path, counts in found.items() for kind, count in counts.items()
-                    if not table.allows("_exemptions", f"{path}|{kind}")]
+    list_problem = [f"{path}: {category} {count} — 0 이어야 한다: {ADVICE[category]}" for path, counts in found.items() for category, count in counts.items()
+                    if not table.allows("_exemptions", f"{path}|{category}")]
     return list_problem + table.list_problems(whole_repo)
 
 
@@ -651,14 +651,14 @@ class ResultTypesPart(RulePart):
     skip_parts = SKIP_THIRD_PARTY
 
     def inspect(self, file: SourceFile) -> dict[str, int]:
-        return _count_kinds(file.code)
+        return _count_types(file.code)
 
     def evaluate(self, scope: LintScope, found: Mapping[str, Mapping[str, int]]) -> list[str]:
         return _find_result_type_problems(found, self.load_exceptions("_exemptions"), scope.whole_repo)
 
     def self_check(self) -> None:
         def count_text(text: str) -> dict[str, int]:
-            return _count_kinds(strip_code(text))
+            return _count_types(strip_code(text))
 
         assert count_text("std::optional<int32> find();") == {"std-optional": 1}, "std::optional is counted"
         assert count_text("return std::nullopt;") == {"std-optional": 1}, "std::nullopt is counted"
@@ -693,8 +693,8 @@ class ResultTypesPart(RulePart):
         assert _find_result_type_problems({"Source/Engine/A.cpp": {}}, exemptions, False) == [], "zero passes"
         assert len(_find_result_type_problems({"Source/Engine/A.cpp": {"std-optional": 1}}, exemptions, False)) == 1, "any count outside Core fails"
         assert len(_find_result_type_problems({"Source/Core/X.h": {"out-error-pointer": 2}}, exemptions, False)) == 1, "any count in Core fails"
-        assert _find_result_type_problems({"Source/Core/Base/expected.h": {"std-optional": 4}}, exemptions, False) == [], "an exempt kind passes"
-        assert len(_find_result_type_problems({"Source/Core/Base/expected.h": {"out-error": 1}}, exemptions, False)) == 1, "an exemption covers only its kind"
+        assert _find_result_type_problems({"Source/Core/Base/expected.h": {"std-optional": 4}}, exemptions, False) == [], "an exempt type passes"
+        assert len(_find_result_type_problems({"Source/Core/Base/expected.h": {"out-error": 1}}, exemptions, False)) == 1, "an exemption covers only its type"
 
 
 # ------------------------------------------------------------------------------
@@ -866,8 +866,8 @@ def _find_mutable_statics(code: str) -> list[tuple[int, str, str, str]]:
         ch = m.group(0)
         segment = code[last:m.start()]
         head += segment
-        in_function = any(kind == "function" for kind, _ in stack)
-        at_scope = not in_function and all(kind in ("namespace", "class") for kind, _ in stack)
+        in_function = any(category == "function" for category, _ in stack)
+        at_scope = not in_function and all(category in ("namespace", "class") for category, _ in stack)
         if in_function:
             statement = LEADING_ATTRIBUTE.sub("", (head if ch == "{" else segment).strip())
             where = ""
@@ -901,28 +901,28 @@ def _find_mutable_statics(code: str) -> list[tuple[int, str, str, str]]:
             pre = head.rstrip()
             tail = pre.split(";")[-1].strip()
             if in_function:
-                kind = "init" if re.search(r"(=|\breturn|[\w>\]])\s*$", pre) and not FUNCTION_HEAD.search(pre) else "function"
+                category = "init" if re.search(r"(=|\breturn|[\w>\]])\s*$", pre) and not FUNCTION_HEAD.search(pre) else "function"
                 if re.search(r"\b(if|for|while|switch|do|else|try|catch)\b[^;]*$", pre) or pre.endswith(")") or pre == "":
-                    kind = "function"
+                    category = "function"
             elif NAMESPACE_HEAD.search(tail):
-                kind = "namespace"
+                category = "namespace"
             elif ENUM_HEAD.search(tail):
-                kind = "enum"
+                category = "enum"
             elif CLASS_HEAD.search(tail):
-                kind = "class"
+                category = "class"
             elif FUNCTION_HEAD.search(pre) or (INIT_LIST_HEAD.search(pre) and pre.endswith(("}", ")"))):
-                kind = "function"
+                category = "function"
             else:
-                kind = "init"
-            stack.append((kind, head))
+                category = "init"
+            stack.append((category, head))
             starts.append(m.start())
             head = ""
         elif ch == "}":
             if stack:
-                kind, before = stack.pop()
+                category, before = stack.pop()
                 start = starts.pop()
                 at_outer = all(outer in ("namespace", "class") for outer, _ in stack)
-                if kind == "init":
+                if category == "init":
                     head = before + (code[start:m.end()] if at_outer else "{...}")  # 이름공간 범위 `const T g{ f() }` 는 중괄호 안의 호출을 본다
                 elif at_outer and re.search(r"=\s*\[[^\]]*\][^=;{}]*$", before):
                     head = before + "{...}"  # 이름공간 범위 람다 초기화 `= []() { … }()` 는 문장을 잇는다
@@ -1009,7 +1009,7 @@ def _find_static_accessors(code: str) -> list[tuple[int, str, str, str]]:
             if stack:
                 stack.pop()
             continue
-        if any(kind == "other" for kind, _, _ in stack):
+        if any(category == "other" for category, _, _ in stack):
             if ch == "{":
                 stack.append(("other", "", True))
             continue

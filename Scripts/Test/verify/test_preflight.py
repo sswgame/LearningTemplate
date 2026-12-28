@@ -25,7 +25,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "Scripts"))   # Scr
 
 from common import verify_config  # noqa: E402
 from common.fixture_files import run_fixture_git, write_fixture_file, write_fixture_json  # noqa: E402
-from common.key_tables import ReportKind, make_scenario_report, make_test_report, read_script_time_limit  # noqa: E402
+from common.key_tables import ReportType, make_scenario_report, make_test_report, read_script_time_limit  # noqa: E402
 from common.run_process import CancellationToken, run_process, wait_until  # noqa: E402
 from common.git import get_main_working_tree, list_changed_files, list_tree_changes, read_head_commit, run_git_or_raise  # noqa: E402
 from common.host_platform import create_named_semaphore, is_process_alive, is_windows_host, read_available_commit_bytes  # noqa: E402
@@ -35,7 +35,7 @@ from verify import pinned_tree, preflight_stages, verify_record  # noqa: E402
 from verify.pinned_tree import find_head_drift, find_pinned_tree, hold_pinned_tree, list_include_folders  # noqa: E402
 from verify.preflight_run import BackgroundStage, Job, PreflightRun, Stage, list_start_names  # noqa: E402
 from verify.stage_context import (  # noqa: E402
-    NINJA_DENIED_TEXT, SCRIPTS, PreflightParams, StageContext, StageFailedError, TimeLimit, collect_results, count_out_of_memory, is_failed_ctest_kind, list_failed_ctest,
+    NINJA_DENIED_TEXT, SCRIPTS, PreflightParams, StageContext, StageFailedError, TimeLimit, collect_results, count_out_of_memory, is_failed_ctest_type, list_failed_ctest,
     list_pending_ctest,
 )
 from verify.preflight_stages import (  # noqa: E402
@@ -305,7 +305,7 @@ class StageTest(PreflightTest):
         shell.quarantine_exclude = "^(A)$"
         self.assertFalse(shell.run_tests("P", "all", "-LE", "^(load|soak)$"))
         self.assertEqual(shell.list_call, ["ctest -j6 --output-on-failure -E ^(A)$ -LE ^(load|soak)$",
-                                           f"py -3 -m Scripts verify-history ingest build/P/Bin/Automation --commit {SHA} --kind verify --since build/P/Testing/Logs/verify.ctest.all.log.start"])
+                                           f"py -3 -m Scripts verify-history ingest build/P/Bin/Automation --commit {SHA} --type verify --since build/P/Testing/Logs/verify.ctest.all.log.start"])
         self.assertFalse(self.shell("ingest").run_tests("P", "all"))
         self.assertTrue(self.shell().run_tests("P", "all"))
 
@@ -575,11 +575,11 @@ class StageTest(PreflightTest):
 
     def test_chain_with_no_stage_left_is_not_failed_in_range_run(self) -> None:
         """범위가 단계를 뺀 실행에서 돌 단계가 남지 않아 건너뜀(종료 13)으로 끝난 체인은 진 것이 아니다. 진 것으로 적으면 다음 실행도 같은 항목을 돌 것 없이 다시 띄운다."""
-        self.assertFalse(is_failed_ctest_kind(None, False), "통과 줄")
-        self.assertFalse(is_failed_ctest_kind("Skipped", True), "범위 실행의 건너뜀")
-        self.assertTrue(is_failed_ctest_kind("Skipped", False), "범위 없는 실행의 건너뜀은 전제를 못 맞춘 것이다")
-        self.assertTrue(is_failed_ctest_kind("Failed", True))
-        self.assertTrue(is_failed_ctest_kind("Timeout", True))
+        self.assertFalse(is_failed_ctest_type(None, False), "통과 줄")
+        self.assertFalse(is_failed_ctest_type("Skipped", True), "범위 실행의 건너뜀")
+        self.assertTrue(is_failed_ctest_type("Skipped", False), "범위 없는 실행의 건너뜀은 전제를 못 맞춘 것이다")
+        self.assertTrue(is_failed_ctest_type("Failed", True))
+        self.assertTrue(is_failed_ctest_type("Timeout", True))
 
     def test_gpu_release_cut_by_time_limit_keeps_unfinished_items(self) -> None:
         """단계 시한이 ctest 를 끊어 끝 요약이 없으면 범위에서 통과한 줄이 없는 항목을 모두 적는다. 칸을 지우면 다음 실행이 통과한 항목까지 범위 전체를 다시 돈다."""
@@ -613,7 +613,7 @@ class StageTest(PreflightTest):
         base = "b" * 40
         shell = self.shell("Server.exe")
         shell.on_spawn = lambda: (report.parent.mkdir(parents=True, exist_ok=True),
-                                  report.write_text(json.dumps(make_test_report(ReportKind.UnitTest, {}, cases)), encoding="utf-8"))
+                                  report.write_text(json.dumps(make_test_report(ReportType.UnitTest, {}, cases)), encoding="utf-8"))
         self.assertFalse(ServerUnitJob().run(shell))
         self.assertIn(f"py -3 -m Scripts verify-history failed cpu.server {SHA} SessionTest.Login ShardTest.Move", shell.list_call)
         shell = self.shell("Server.exe")
@@ -1041,7 +1041,7 @@ class RunTest(PreflightTest):
         self.assertEqual(self.run_all(shell), 1)
         self.assertIn(f"WINDOWS_FAILED (Ninja-Shipping build) - Linux 를 돌리지 않는다 sha={SHA}", shell.list_line, "갈래 안의 까닭")
         self.assertIn(f"WINDOWS_FAILED (lint --all shipping build) - Linux 를 돌리지 않는다 sha={SHA} · 실패 2 건 build/Verify/failures.md", shell.list_line)
-        self.assertEqual([(failure.stage, failure.item, failure.kind) for failure in read_failures(self.root)],
+        self.assertEqual([(failure.stage, failure.item, failure.category) for failure in read_failures(self.root)],
                          [("build", "lint --all", "Exit"), ("build", "Ninja-Shipping build", "Build")], "갈래가 적은 줄만 — 단계 줄은 겹쳐 적지 않는다")
         self.assertTrue(all(failure.rerun for failure in read_failures(self.root)), "줄마다 다시 돌릴 명령")
         self.assertFalse(any(f"verify-history pass build {SHA}" in line or "verify-history changed" in line for line in shell.list_call))
@@ -1173,7 +1173,7 @@ class RunTest(PreflightTest):
         shell.output = ["  1/2 Test  #1: UnitTests.0 .......................   Passed    4.74 sec",
                         "  2/2 Test  #2: Scenario.game ......................***Failed   13.02 sec"]
         self.assertFalse(shell.run_tests("P", "all"))
-        self.assertEqual([(failure.stage, failure.item, failure.backend, failure.kind, failure.log) for failure in read_failures(self.root)],
+        self.assertEqual([(failure.stage, failure.item, failure.backend, failure.category, failure.log) for failure in read_failures(self.root)],
                          [("gpu-release", "game.s", "Vulkan", "GoldenMismatch", "D:/b/s.vk.log"), ("gpu-release", "Scenario.game", "", "Failed", "build/P/Testing/Logs/verify.ctest.all.log")])
         self.assertEqual(seen_before_exit, ["game.s", "Scenario.game"], "자식이 끝나기 전에 적었다")
         self.assertEqual([failure.rerun for failure in read_failures(self.root)], ["App.exe -vk \"-log-file=D:/b/s.vk.log\" -unattended",
@@ -1249,7 +1249,7 @@ class TimeLimitTest(PreflightTest):
         self.assertLess(time.monotonic() - started, 120)
         self.assertEqual(len(list_pid), 1)
         self.assertTrue(_wait_process_exit(list_pid[0], 30), "손자가 살아남았다")
-        self.assertEqual([(failure.stage, failure.kind, failure.log) for failure in read_failures(self.root)], [("cpu", "Timeout", "child.log")])
+        self.assertEqual([(failure.stage, failure.category, failure.log) for failure in read_failures(self.root)], [("cpu", "Timeout", "child.log")])
         self.assertIn("시한 5 초(_testSeconds)를 넘겨 자식 프로세스 트리를 끝냈다", (self.root / "child.log").read_text(encoding="utf-8"))
 
     def test_stage_and_its_job_share_the_stage_limit(self) -> None:
@@ -1259,7 +1259,7 @@ class TimeLimitTest(PreflightTest):
             self.assertEqual(PreflightRun(shell, [SlowStage()]).run(), 1)
         read_limit.assert_called_with("_slow")
         self.assertLess(time.monotonic() - started, 300, "시한이 없으면 자식 둘을 600 초 기다린다")
-        self.assertEqual(sorted((failure.stage, failure.kind, failure.log) for failure in read_failures(self.root)),
+        self.assertEqual(sorted((failure.stage, failure.category, failure.log) for failure in read_failures(self.root)),
                          [("slow", "Timeout", "slow.job.log"), ("slow", "Timeout", "slow.log")], "갈래도 띄운 단계의 시한을 쓴다")
         self.assertFalse(any("verify-history pass" in line or "verify-history ok" in line for line in shell.list_call))
         self.assertTrue(any(line.startswith(f"WINDOWS_FAILED (slow) - Linux 를 돌리지 않는다 sha={SHA}") for line in shell.list_line))
@@ -1344,8 +1344,8 @@ class MemoryJobsTest(unittest.TestCase):
     def test_real_query_and_config(self) -> None:
         self.assertGreater(read_available_commit_bytes(), 0)
         root = get_project_root()
-        for kind in ("tidy", *(preset.preset for preset in (preflight_stages.RELEASE, preflight_stages.SERVER))):
-            self.assertGreaterEqual(verify_config.count_memory_jobs(kind, 4, root), 1)
+        for category in ("tidy", *(preset.preset for preset in (preflight_stages.RELEASE, preflight_stages.SERVER))):
+            self.assertGreaterEqual(verify_config.count_memory_jobs(category, 4, root), 1)
         self.assertEqual(verify_config.MemoryAdmission("tidy", 4, root, cpu_slots=self.slots).run(lambda: "tidy"), "tidy")
 
     def test_out_of_memory_lines(self) -> None:

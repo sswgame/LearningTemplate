@@ -41,10 +41,10 @@ def read_png(path: Path) -> tuple[int, int, int, bytearray]:
     at, header, compressed = 8, b"", bytearray()
     while at < len(data):
         length = struct.unpack_from(">I", data, at)[0]
-        kind = data[at + 4:at + 8]
-        if kind == b"IHDR":
+        category = data[at + 4:at + 8]
+        if category == b"IHDR":
             header = data[at + 8:at + 8 + length]
-        elif kind == b"IDAT":
+        elif category == b"IDAT":
             compressed += data[at + 8:at + 8 + length]
         at += 12 + length
     width, height, depth, color_type, _, _, interlace = struct.unpack(">IIBBBBB", header)
@@ -64,19 +64,19 @@ def read_png(path: Path) -> tuple[int, int, int, bytearray]:
     return width, height, channels, texels
 
 
-def _decode_filter(kind: int, line: bytearray, above: bytearray, channels: int) -> None:
+def _decode_filter(category: int, line: bytearray, above: bytearray, channels: int) -> None:
     """PNG 줄 필터(0 None · 1 Sub · 2 Up · 3 Average · 4 Paeth)를 제자리에서 되돌린다."""
-    if kind == 1:
+    if category == 1:
         for index in range(channels, len(line)):
             line[index] = (line[index] + line[index - channels]) & 0xFF
-    elif kind == 2:
+    elif category == 2:
         for index in range(len(line)):
             line[index] = (line[index] + above[index]) & 0xFF
-    elif kind == 3:
+    elif category == 3:
         for index in range(len(line)):
             left = line[index - channels] if index >= channels else 0
             line[index] = (line[index] + ((left + above[index]) >> 1)) & 0xFF
-    elif kind == 4:
+    elif category == 4:
         for index in range(len(line)):
             left = line[index - channels] if index >= channels else 0
             corner = above[index - channels] if index >= channels else 0
@@ -85,16 +85,16 @@ def _decode_filter(kind: int, line: bytearray, above: bytearray, channels: int) 
             from_left, from_up, from_corner = abs(estimate - left), abs(estimate - up), abs(estimate - corner)
             predicted = left if from_left <= from_up and from_left <= from_corner else up if from_up <= from_corner else corner
             line[index] = (line[index] + predicted) & 0xFF
-    elif kind != 0:
-        raise ValueError(f"모르는 PNG 줄 필터 {kind}")
+    elif category != 0:
+        raise ValueError(f"모르는 PNG 줄 필터 {category}")
 
 
 def write_rgb_png(path: Path, width: int, rows: Iterable[bytes]) -> None:
     """@p rows 는 줄마다 `width * 3` 바이트(RGB)다."""
     list_row = list(rows)
 
-    def chunk(kind: bytes, data: bytes) -> bytes:
-        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data) & 0xFFFFFFFF)
+    def chunk(category: bytes, data: bytes) -> bytes:
+        return struct.pack(">I", len(data)) + category + data + struct.pack(">I", zlib.crc32(category + data) & 0xFFFFFFFF)
 
     header = struct.pack(">IIBBBBB", width, len(list_row), 8, 2, 0, 0, 0)
     raw = b"".join(b"\x00" + bytes(row) for row in list_row)

@@ -61,7 +61,7 @@ namespace sw
         PopulationType _type{ PopulationType::Crowd };
         PROPERTY( Required, Tooltip = "Crowd members need a NavMesh Agent, traffic members a Traffic Vehicle" )
         AssetRef<PrefabAsset> _prefab{};
-        PROPERTY( Min = 0.001, Tooltip = "Chance against the other members of the same kind" )
+        PROPERTY( Min = 0.001, Tooltip = "Chance against the other members of the same type" )
         float32 _weight{ 1.0f };
         PROPERTY( Tooltip = "Zone this member belongs to; empty is used by every zone without members of its own" )
         hashed_string _zone{};

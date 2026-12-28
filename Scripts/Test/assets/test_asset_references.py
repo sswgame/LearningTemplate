@@ -51,7 +51,7 @@ class AssetIdentityCasesTest(unittest.TestCase):
             with self.subTest(case=case["_name"]):
                 map_text = {entry["_assetID"]: entry["_text"] for entry in case["_fileList"]}
                 list_issue, map_guid = evaluate_identities(map_text, rules)
-                actual = sorted((issue.kind, issue.asset_id, issue.other) for issue in list_issue)
+                actual = sorted((issue.category, issue.asset_id, issue.other) for issue in list_issue)
                 expected = sorted((entry["_type"], entry["_assetID"], entry["_otherAssetID"]) for entry in case["_issues"])
                 self.assertEqual(actual, expected)
                 self.assertEqual({guid: path.lower() for guid, path in map_guid.items()}, {guid: path.lower() for guid, path in case["_guidMap"].items()})
@@ -497,7 +497,7 @@ META = make_meta_text(SOURCE, SOURCE_GUID, (("scale", "2"),), outputs=(("/rock.m
 
 
 class ImportOutputsTest(unittest.TestCase):
-    def test_three_kinds_are_separated(self) -> None:
+    def test_three_types_are_separated(self) -> None:
         map_text: dict[str, str | None] = {
             SOURCE: "", SOURCE + ".meta": META,
             "game/x/models/rock/rock.mesh": "",                        # 표에 있다

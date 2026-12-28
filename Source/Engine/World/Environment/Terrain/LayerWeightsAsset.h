@@ -11,7 +11,7 @@
  *          | 4 | 레이어 수(`SurfaceLayerWeights::kLayerCount`) |
  *          | 8 × W × H | 텍셀마다 레이어 0..7 가중치(0..255, 행 우선이며 z 가 바깥, x 가 안쪽). 레이어 0..3 이 앞 네 바이트(RGBA 한 장), 4..7 이 뒤 네 바이트다 |
  *          가중치는 텍스처가 아니라 게임플레이 데이터다(발소리 · 표면 재질 · 이동 속도 판정). 텍스처(`.dds`)는 전용 서버 패키지에서 빠지므로
- *          (`Config/Build/CookContract.json` 의 `target_excluded_asset_kinds`) 이 형식으로 둔다 — 서버도 레이어 질의에 정확히 답한다.
+ *          (`Config/Build/CookContract.json` 의 `target_excluded_asset_types`) 이 형식으로 둔다 — 서버도 레이어 질의에 정확히 답한다.
  *          클라이언트의 GPU 텍스처는 지형이 읽은 뒤 이 바이트로 만든다(`TerrainComponent`, `TextureCache::createCPUTexture`).
  */
 #pragma once

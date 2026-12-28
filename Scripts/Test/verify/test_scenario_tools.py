@@ -34,7 +34,7 @@ from common.content_layout import (GOLDEN_ROOT, GoldenImageName, GoldenMetaError
                                    parse_golden_image, parse_mismatched_goldens, parse_mismatched_shots, parse_recorded_goldens, read_meta_scenario,
                                    read_scenario_name_text)  # noqa: E402
 from common.fixture_files import run_fixture_git, write_fixture_file  # noqa: E402
-from common.key_tables import ReportKey, ReportKind, make_scenario_report, make_test_report  # noqa: E402
+from common.key_tables import ReportKey, ReportType, make_scenario_report, make_test_report  # noqa: E402
 from common.project_constants import CONTENT_FOLDERS_FILE  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
 from common.run_process import ExitCode, ProcessResult  # noqa: E402
@@ -65,7 +65,7 @@ def _write_chain(folder: Path, stages_by_backend: dict[str, list[tuple[str, str 
                     json.dumps(make_scenario_report({'name': name, 'backend': backend, 'result': result, 'startedAtUnixMs': 1767229200000})), encoding='utf-8')
         list_backend.append({'name': backend, 'result': (results or {}).get(backend, 'passed'), 'exitCode': 0, 'log': '', 'report': str(base),
                              'startedAtUnixMs': 1767229100000, 'stages': [{'path': f'p/{name}.scenario.xml', 'name': name} for name, _ in list_stage]})
-    (folder / PARENT_REPORT_NAME).write_text(json.dumps(make_test_report(ReportKind.ScenarioParent, {'scenario': 'x', 'exitCode': 0}, list_backend)), encoding='utf-8')
+    (folder / PARENT_REPORT_NAME).write_text(json.dumps(make_test_report(ReportType.ScenarioParent, {'scenario': 'x', 'exitCode': 0}, list_backend)), encoding='utf-8')
     os.utime(folder, (mtime, mtime))
 
 
@@ -243,7 +243,7 @@ class ScenarioRunsTest(unittest.TestCase):
                                  '<AdvanceSimulation frames="600"/><Screenshot name="s"/><WaitUntil watch="B" atLeast="1"/><AdvanceSimulation frames="5" render="true"/><Click x="1"/>'
                                  '<AdvanceSimulation frames="7"/>\n<AdvanceSimulation frames="30"/> <!-- 시간이 내용 -->\n<Expect watch="A" equals="1"/>'
                                  '<AdvanceSimulation frames="4"/>\n<!-- 다음 줄 주석은 까닭이 아니다 -->\n<Expect watch="A" equals="1"/></Scenario>')
-        assert [(row['frames'], row['render'], row['next'], row['kind']) for row in advances] == [
+        assert [(row['frames'], row['render'], row['next'], row['type']) for row in advances] == [
             (2, False, 'Expect', 'condition'), (600, False, 'Screenshot', 'photo'), (5, True, 'Click', 'other'), (7, False, 'AdvanceSimulation', 'other'),
             (30, False, 'Expect', 'judged'), (4, False, 'Expect', 'condition')], advances
 

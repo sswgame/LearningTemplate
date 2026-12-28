@@ -7,7 +7,7 @@
  *          App 이 쓰는 컴파일 계획(`-shader-plan`)은 지은 App 이 있어야 하고 어느 파일의 칸이 정했는지 들지 않아 쓰지 않습니다.
  */
 
-const NameKind = Object.freeze({ Macro: 'macro', StaticSwitch: 'static switch', MultiCompile: 'multi compile', Property: 'property' });
+const NameType = Object.freeze({ Macro: 'macro', StaticSwitch: 'static switch', MultiCompile: 'multi compile', Property: 'property' });
 
 /** @brief `.material` 이 적지 않은 칸의 엔진 기본값입니다(`MaterialPermutationDef` · `MaterialDef` 의 초기값). `surfaceModel` 은 필수 칸이라 없습니다. */
 const kMapFieldDefault = Object.freeze({ quality: 'High', shaderlod: '300', usage: 'StaticMesh', alphamode: 'Opaque', twosidedlighting: 'false' });
@@ -93,7 +93,7 @@ function parseBoolInternal(text) {
 
 /**
  * @brief 펼친 머티리얼(`resolveMaterial`)이 켜는 define 과, 선언했지만 꺼진 define 입니다.
- * @return `[{ kind, name, define, bOn, bRuntime, field, source }]` — `define` 은 셰이더에 가는 글(`NAME` · `NAME=값`), `field` 는 정한 칸, `source` 는 그 값을 정한 자리(엔진 기본값이면 null),
+ * @return `[{ type, name, define, bOn, bRuntime, field, source }]` — `define` 은 셰이더에 가는 글(`NAME` · `NAME=값`), `field` 는 정한 칸, `source` 는 그 값을 정한 자리(엔진 기본값이면 null),
  *         `bRuntime` 은 켬 · 끔을 모두 쿠킹하는 스위치(`bShaderFeature="0"`)입니다. 스위치 · 멀티 컴파일 · 프로퍼티는 그 이름의 줄도 따로 냅니다.
  * @details 값을 정한 자리는 그 define 에 쓰인 칸 가운데 자식에 가장 가까운 것입니다(부모의 스위치를 자식이 켜면 자식의 줄).
  */
@@ -102,11 +102,11 @@ function computeDefines({ mapField, mapProperty, mapAlways, mapSwitch, mapMultiC
     const mapDepth = new Map(listLayer.map((layer, depth) => [layer.path, depth]));
     const findNearest = (listSource) => listSource.filter((source) => source !== undefined)
         .reduce((nearest, source) => (nearest === null || mapDepth.get(source.path) < mapDepth.get(nearest.path) ? source : nearest), null);
-    const add = (kind, name, define, bOn, field, listSource, bRuntime = false) => {
+    const add = (type, name, define, bOn, field, listSource, bRuntime = false) => {
         if (name !== '')
-            listEntry.push({ kind, name, define, bOn, bRuntime, field, source: findNearest(listSource) });
+            listEntry.push({ type, name, define, bOn, bRuntime, field, source: findNearest(listSource) });
     };
-    const addMacro = (define, bOn, field, listSource, bRuntime = false) => add(NameKind.Macro, define.split('=')[0].trim(), define, bOn, field, listSource, bRuntime);
+    const addMacro = (define, bOn, field, listSource, bRuntime = false) => add(NameType.Macro, define.split('=')[0].trim(), define, bOn, field, listSource, bRuntime);
     const readField = (name) => mapField.get(name) || { value: kMapFieldDefault[name] };
     const addField = (define, field) => addMacro(define, true, field, [mapField.get(field.toLowerCase())]);
     const readValue = (item, name) => (item.mapAttribute.get(name) || { value: '' }).value;
@@ -142,7 +142,7 @@ function computeDefines({ mapField, mapProperty, mapAlways, mapSwitch, mapMultiC
         const [keyword, keywordOff] = [readValue(item, 'keyword'), readValue(item, 'keywordoff')];
         addMacro(keyword, bEnabled, field, listSource('keyword'), bRuntime);
         addMacro(keywordOff, !bEnabled, field, listSource('keywordoff'), bRuntime);
-        add(NameKind.StaticSwitch, name, bEnabled ? keyword : keywordOff, bEnabled, field, bEnabled ? listSource('keyword') : listSource('keywordoff'), bRuntime);
+        add(NameType.StaticSwitch, name, bEnabled ? keyword : keywordOff, bEnabled, field, bEnabled ? listSource('keyword') : listSource('keywordoff'), bRuntime);
     }
     for (const [name, item] of mapMultiCompile) {
         const selected = item.mapAttribute.get('selected') || { value: '' };
@@ -150,7 +150,7 @@ function computeDefines({ mapField, mapProperty, mapAlways, mapSwitch, mapMultiC
         addMacro(selected.value, true, field, [item.mapAttribute.get('selected')]);
         for (const option of item.listOption.filter(({ value }) => value !== selected.value))
             addMacro(option.value, false, field, [option]);
-        add(NameKind.MultiCompile, name, selected.value, selected.value !== '', field, [item.mapAttribute.get('selected') || item.mapAttribute.get('')]);
+        add(NameType.MultiCompile, name, selected.value, selected.value !== '', field, [item.mapAttribute.get('selected') || item.mapAttribute.get('')]);
     }
     for (const [name, item] of mapProperty) {
         const keyword = readValue(item, 'shaderkeyword');
@@ -160,15 +160,15 @@ function computeDefines({ mapField, mapProperty, mapAlways, mapSwitch, mapMultiC
         const bOn = parseBoolInternal(readValue(item, valueName));
         const listSource = [item.mapAttribute.get('shaderkeyword'), item.mapAttribute.get(valueName)];
         addMacro(keyword, bOn, `_properties ${name}`, listSource);
-        add(NameKind.Property, name, bOn ? keyword : '', bOn, `_properties ${name}`, listSource);
+        add(NameType.Property, name, bOn ? keyword : '', bOn, `_properties ${name}`, listSource);
     }
 
     // 엔진은 같은 글을 한 번만 넣는다. 켠 곳이 하나라도 있으면 꺼진 선언은 뜻이 없다.
-    const uniqueOn = new Set(listEntry.filter(({ bOn }) => bOn).map(({ kind, name }) => `${kind}:${name}`));
+    const uniqueOn = new Set(listEntry.filter(({ bOn }) => bOn).map(({ type, name }) => `${type}:${name}`));
     const uniqueText = new Set();
-    return listEntry.filter(({ kind, name, define, bOn }) => {
-        const text = `${kind}:${name}:${define}`;
-        if ((!bOn && uniqueOn.has(`${kind}:${name}`)) || uniqueText.has(text))
+    return listEntry.filter(({ type, name, define, bOn }) => {
+        const text = `${type}:${name}:${define}`;
+        if ((!bOn && uniqueOn.has(`${type}:${name}`)) || uniqueText.has(text))
             return false;
         uniqueText.add(text);
         return true;
@@ -176,7 +176,7 @@ function computeDefines({ mapField, mapProperty, mapAlways, mapSwitch, mapMultiC
 }
 
 module.exports = {
-    NameKind,
+    NameType,
     kMapFieldDefault,
     kArrQualityLevel,
     kArrForwardOnlySurfaceModel,

@@ -27,14 +27,14 @@ GAME_DEPENDENCY_KEY = "_bGameDependency"   # 키트 공유 모듈(`Game_<X>`)이
 MANIFEST_KEYS = ("_name", "_version", "_type", "_description", "_dependencies", "_excludedPlatforms", "_configurations", "_targets", "_bEnabledByDefault", GAME_DEPENDENCY_KEY,
                  ModuleManifestKey._moduleOverrides)
 NO_MIN_VERSION = "0.0.0"   # `_minVersion` 을 적지 않은 의존
-ENUM_NAMES = {"KINDS": "ModuleType", "TARGETS": "ModuleTarget"}
+ENUM_NAMES = {"TYPES": "ModuleType", "TARGETS": "ModuleTarget"}
 PLATFORM_NAMES = ("Windows", "Linux", "Android", "Web")
 CONFIGURATION_NAMES = ("Dev", "Shipping")
 VERSION = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+")
 ENUMERATOR = re.compile(r"^[ \t]*([A-Za-z_][A-Za-z0-9_]*)[ \t]*(ENUMERATOR[ \t]*\(.*\))?[ \t]*[,=]")
-DESKTOP_ONLY_KINDS = ("Editor", "EditorExtension")
+DESKTOP_ONLY_TYPES = ("Editor", "EditorExtension")
 # 의존이 꺼지면 오류 대신 함께 꺼지는 종류(그 모듈만 없다). 쓰지 않는 키트를 살리는 쪽도 아니다.
-FOLLOWER_KINDS = ("EditorExtension", "DevFeature")
+FOLLOWER_TYPES = ("EditorExtension", "DevFeature")
 # 키트 공유 모듈(`Game_<X>`)을 쓰면 서버 · 클라이언트 짝(`Game_Server_<X>` · `Game_Client_<X>`)도 켜진다. 빌드 쪽 쓰지 않는 키트 판정(`generate/resolve_modules.py` 의 _collect_unused_kits)이 이 규칙을 쓴다.
 KIT_SHARED_MODULE = re.compile(r"Game_(?!(?:Server|Client|EditorPlugin)_)(.+)")
 # 키트 · 게임 폴더 이름 규칙 — 모듈 폴더 이름이 모듈 이름과 대상을 정한다(언리얼 플러그인 모듈 Type: Runtime · ClientOnly · ServerOnly · Editor).
@@ -47,7 +47,7 @@ KIT_SUBFOLDER_PREFIX = {"": "Game_", "Runtime": "Game_", "Client": "Game_Client_
 EDITOR_PLUGIN_PREFIX = KIT_SUBFOLDER_PREFIX["Editor"]
 
 
-def find_folder_problem(name: str, kind: str, folder: str) -> str | None:
+def find_folder_problem(name: str, category: str, folder: str) -> str | None:
     """모듈 폴더(`Source/` 기준) @p folder 가 정하는 이름 · 종류와 매니페스트가 다르면 그 까닭, 맞으면 None 이다."""
     parts = folder.split("/")
     if folder.startswith(f"{KIT_ROOT}/"):
@@ -56,19 +56,19 @@ def find_folder_problem(name: str, kind: str, folder: str) -> str | None:
         if len(relative) not in (3, 4) or subfolder not in KIT_SUBFOLDER_PREFIX:
             return f"키트 모듈 폴더는 {KIT_ROOT}/<성격>/<묶음>/<키트>/ 나 그 아래 {' · '.join(key for key in KIT_SUBFOLDER_PREFIX if key)}/ 다"
         expected_name = f"{KIT_SUBFOLDER_PREFIX[subfolder]}{relative[2]}"
-        expected_kind = "EditorExtension" if subfolder == "Editor" else "Kit"
+        expected_type = "EditorExtension" if subfolder == "Editor" else "Kit"
     elif folder.startswith(f"{EDITOR_PLUGIN_ROOT}/"):
         if len(parts) != len(EDITOR_PLUGIN_ROOT.split("/")) + 1:
             return f"에디터 플러그인 모듈 폴더는 {EDITOR_PLUGIN_ROOT}/<이름>/ 다"
-        expected_name, expected_kind = f"{EDITOR_PLUGIN_PREFIX}{parts[-1]}", "EditorExtension"
-    elif kind == "Kit":
+        expected_name, expected_type = f"{EDITOR_PLUGIN_PREFIX}{parts[-1]}", "EditorExtension"
+    elif category == "Kit":
         return f"Kit 모듈은 {KIT_ROOT}/ 아래에 둔다"
-    elif kind == "Game":
+    elif category == "Game":
         return None if len(parts) == len(GAME_ROOT.split("/")) + 1 and folder.startswith(f"{GAME_ROOT}/") else f"Game 모듈은 {GAME_ROOT}/<게임>/ 에 둔다"
     else:
         return None
-    if (name, kind) != (expected_name, expected_kind):
-        return f"이 폴더의 모듈은 이름 '{expected_name}' · 종류 {expected_kind} 다(받은 값 '{name}' · {kind})"
+    if (name, category) != (expected_name, expected_type):
+        return f"이 폴더의 모듈은 이름 '{expected_name}' · 종류 {expected_type} 다(받은 값 '{name}' · {category})"
     return None
 
 
@@ -77,7 +77,7 @@ class ModuleManifest:
     """매니페스트 하나 — 기본값을 채우고 검사한 값이다. `folder` 는 `Source/` 기준 모듈 폴더."""
     path: Path
     name: str
-    kind: str
+    category: str
     folder: str
     version: str
     list_platform: tuple[str, ...]
@@ -105,7 +105,7 @@ def read_enum_names(header_text: str, enum_name: str) -> list[str]:
 
 
 def _read_module_words(source_dir: Path) -> dict[str, list[str]]:
-    """매니페스트 낱말 표 — 키는 `ENUM_NAMES` 의 키(`KINDS` · `TARGETS`)와 `PLATFORMS` · `CONFIGURATIONS`."""
+    """매니페스트 낱말 표 — 키는 `ENUM_NAMES` 의 키(`TYPES` · `TARGETS`)와 `PLATFORMS` · `CONFIGURATIONS`."""
     header_text = (source_dir / CATALOG_HEADER).read_text(encoding="utf-8")
     words = {key: read_enum_names(header_text, enum_name) for key, enum_name in ENUM_NAMES.items()}
     words["PLATFORMS"], words["CONFIGURATIONS"] = list(PLATFORM_NAMES), list(CONFIGURATION_NAMES)
@@ -143,18 +143,18 @@ def read_module_manifest(path: Path, source_dir: Path, words: dict[str, list[str
     version = data.get("_version", DEFAULT_VERSION)
     if not isinstance(version, str) or VERSION.fullmatch(version) is None:
         raise ConfigError(path, "_version 은 'major.minor.patch' 다")
-    kind = data.get("_type")
-    if kind not in words["KINDS"]:
-        raise ConfigError(path, f"모르는 _type '{kind}'({';'.join(words['KINDS'])} 중 하나)")
+    category = data.get("_type")
+    if category not in words["TYPES"]:
+        raise ConfigError(path, f"모르는 _type '{category}'({';'.join(words['TYPES'])} 중 하나)")
     folder = path.parent.relative_to(source_dir).as_posix()
-    if (folder_problem := find_folder_problem(name, kind, folder)) is not None:
+    if (folder_problem := find_folder_problem(name, category, folder)) is not None:
         raise ConfigError(path, folder_problem)
     # 기본은 모든 플랫폼이고 `_excludedPlatforms` 이 뺀다(언리얼 `PlatformDenyList`). 에디터 · 에디터 확장은 데스크톱 전용이다.
     list_platform = list(words["PLATFORMS"])
     if "_excludedPlatforms" in data:
         excluded = _read_words(data, path, "_excludedPlatforms", "platform", words["PLATFORMS"])
         list_platform = [platform for platform in list_platform if platform not in excluded]
-    if kind in DESKTOP_ONLY_KINDS:
+    if category in DESKTOP_ONLY_TYPES:
         list_platform = [platform for platform in list_platform if platform not in ("Android", "Web")]
     if not list_platform:
         raise ConfigError(path, "_excludedPlatforms 이 플랫폼을 모두 뺐다")
@@ -170,9 +170,9 @@ def read_module_manifest(path: Path, source_dir: Path, words: dict[str, list[str
         list_dependency.append(entry["_name"])
         list_min_version.append(min_version)
     # 에디터 확장은 Dev 전용이고 EditorModule 에 의존한다(언리얼 Type "Editor" 모듈). 개발 기능도 Dev 전용이다.
-    if kind == "DevFeature" and list_configuration != ("Dev",):
+    if category == "DevFeature" and list_configuration != ("Dev",):
         raise ConfigError(path, 'DevFeature 모듈은 Dev 에서만 짓는다(_configurations ["Dev"])')
-    if kind == "EditorExtension":
+    if category == "EditorExtension":
         if list_configuration != ("Dev",):
             raise ConfigError(path, 'EditorExtension 모듈은 Dev 에서만 짓는다(_configurations ["Dev"])')
         if "EditorModule" not in list_dependency:
@@ -180,7 +180,7 @@ def read_module_manifest(path: Path, source_dir: Path, words: dict[str, list[str
     list_override: list[tuple[str, bool]] = []
     if ModuleManifestKey._moduleOverrides in data:
         override_field = ScriptMember.ModuleOverride
-        if kind != "Game":
+        if category != "Game":
             raise ConfigError(path, f"{ModuleManifestKey._moduleOverrides} 는 Game 모듈(프로젝트)만 가진다")
         for entry in data[ModuleManifestKey._moduleOverrides]:
             if not isinstance(entry, dict) or not isinstance(entry.get(override_field._name), str) or override_field._bEnabled not in entry:
@@ -189,16 +189,16 @@ def read_module_manifest(path: Path, source_dir: Path, words: dict[str, list[str
     description = data.get("_description", "")
     if not isinstance(description, str):
         raise ConfigError(path, "_description 은 글이다")
-    if GAME_DEPENDENCY_KEY in data and not is_game_kit(name, kind):
+    if GAME_DEPENDENCY_KEY in data and not is_game_kit(name, category):
         raise ConfigError(path, f"{GAME_DEPENDENCY_KEY} 는 키트 공유 모듈(Game_<키트>)만 가진다")
-    return ModuleManifest(path, name, kind, folder, version, tuple(list_platform), list_configuration, list_target,
+    return ModuleManifest(path, name, category, folder, version, tuple(list_platform), list_configuration, list_target,
                           _read_bool(data.get("_bEnabledByDefault", True), path, "_bEnabledByDefault"), tuple(list_dependency), tuple(list_min_version), tuple(list_override),
                           description, _read_bool(data.get(GAME_DEPENDENCY_KEY, True), path, GAME_DEPENDENCY_KEY))
 
 
-def is_game_kit(name: str, kind: str) -> bool:
+def is_game_kit(name: str, category: str) -> bool:
     """키트 공유 모듈(`Game_<X>` — 서버 · 클라이언트 짝과 에디터 확장이 아닌 것)인가."""
-    return kind == "Kit" and KIT_SHARED_MODULE.fullmatch(name) is not None
+    return category == "Kit" and KIT_SHARED_MODULE.fullmatch(name) is not None
 
 
 def add_game_kit_dependencies(list_manifest: list[ModuleManifest]) -> list[ModuleManifest]:
@@ -209,10 +209,10 @@ def add_game_kit_dependencies(list_manifest: list[ModuleManifest]) -> list[Modul
     게임이 쓰지 않는 키트는 제 매니페스트에 `_bGameDependency: false` 를 적는다(다른 모듈이 의존할 때만 남는다). 게임이 적은 의존(순서 · 최소 판)은 그대로 두고
     나머지를 이름 순으로 뒤에 붙인다. 매니페스트 목록을 만드는 곳(`read_module_manifests` · 린트의 색인 요약)이 모두 이 함수를 지난다.
     """
-    list_kit = sorted(manifest.name for manifest in list_manifest if manifest.game_dependency and is_game_kit(manifest.name, manifest.kind))
+    list_kit = sorted(manifest.name for manifest in list_manifest if manifest.game_dependency and is_game_kit(manifest.name, manifest.category))
     list_result: list[ModuleManifest] = []
     for manifest in list_manifest:
-        if manifest.kind == "Game":
+        if manifest.category == "Game":
             list_added = [name for name in list_kit if name not in manifest.list_dependency]
             manifest = replace(manifest, list_dependency=(*manifest.list_dependency, *list_added),
                                list_dependency_min_version=(*manifest.list_dependency_min_version, *(NO_MIN_VERSION for _ in list_added)))
@@ -229,15 +229,15 @@ def read_module_manifests(source_dir: Path) -> list[ModuleManifest]:
                      for relative in sorted(relative for relative in list_relative_files_under(source_dir) if relative.endswith(MANIFEST_SUFFIX))]
     map_path: dict[str, Path] = {}
     for manifest in list_manifest:
-        if manifest.kind == "Game":
+        if manifest.category == "Game":
             continue
         if manifest.name in map_path:
             raise ConfigError(manifest.path, f"모듈 '{manifest.name}' 을 {describe_path(map_path[manifest.name])} 에서도 선언했다")
         map_path[manifest.name] = manifest.path
     # 같은 사실을 게임 매니페스트에 다시 적지 못하게 한다 — 적을 수 있으면 키트를 더할 때마다 그 줄을 더하던 꼴로 돌아간다.
-    set_game_kit = {manifest.name for manifest in list_manifest if manifest.game_dependency and is_game_kit(manifest.name, manifest.kind)}
+    set_game_kit = {manifest.name for manifest in list_manifest if manifest.game_dependency and is_game_kit(manifest.name, manifest.category)}
     for manifest in list_manifest:
-        list_repeated = [name for name in manifest.list_dependency if name in set_game_kit] if manifest.kind == "Game" else []
+        list_repeated = [name for name in manifest.list_dependency if name in set_game_kit] if manifest.category == "Game" else []
         if list_repeated:
             raise ConfigError(manifest.path, f"_dependencies 의 {', '.join(list_repeated)} 는 적지 않아도 게임 의존인 키트다 — 줄을 지운다"
                                              f"(쓰지 않는 키트는 그 키트 매니페스트에 `{GAME_DEPENDENCY_KEY}: false`)")

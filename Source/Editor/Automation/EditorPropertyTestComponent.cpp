@@ -17,7 +17,7 @@ namespace sw::editor
      *          한 줄 칸을 앞에 두어 커브 미리보기가 다른 칸을 화면 밖으로 밀지 않게 한다. 에디터 안에만 있고 "Add Component" 메뉴에 나오지 않는다.
      *          다른 파일이 이 형식을 쓰지 않아 헤더 없이 여기 둔다. 리플렉션 등록은 파일 끝의 `EditorPropertyTestComponent.cpp.gen.inl` 이 한다.
      */
-    REFLECT( HideInMenu, DisplayName = "Property Test", Tooltip = "Automation: property kinds the inspector editor scenarios edit" )
+    REFLECT( HideInMenu, DisplayName = "Property Test", Tooltip = "Automation: property types the inspector editor scenarios edit" )
     class EditorPropertyTestComponent : public Component
     {
     public:

@@ -70,7 +70,7 @@ include("${SW_CONFIG_TABLE_DIR}/CookContract.cmake")
 include("${SW_CONFIG_TABLE_DIR}/ProcessExitCodes.cmake")
 include("${SW_CONFIG_TABLE_DIR}/SourceLineMatches.cmake") # sw_filter_files_with_line 이 보는 표
 include("${SW_CONFIG_TABLE_DIR}/SourceTreeIndex.cmake")   # sw_glob_source_tree 의 폴더 색인
-# 전역 속성 `SW_MODULE_NAMES`, `SW_MODULE_<이름>_ACTIVE`(ON/OFF) · `_REASON` · `_KIND` · `_DIR` · `_TARGETS` · `_DEPENDENCIES`, `SW_MODULE_LOAD_ORDER`, `SW_MODULE_ORDER_<종류>` 와
+# 전역 속성 `SW_MODULE_NAMES`, `SW_MODULE_<이름>_ACTIVE`(ON/OFF) · `_REASON` · `_TYPE` · `_DIR` · `_TARGETS` · `_DEPENDENCIES`, `SW_MODULE_LOAD_ORDER`, `SW_MODULE_ORDER_<종류>` 와
 # 푼 `SW_SHIPPING_RHI_BACKEND`(정적 모듈 구성이 링크할 백엔드 — 동적 구성은 빈 글). 조회 함수는 cmake/Modules/Build/ModuleManifest.cmake 다.
 # 파일 범위에서 include 한다 — 함수 안이면 `SW_SHIPPING_RHI_BACKEND` 가 그 함수에만 생긴다.
 include("${SW_CONFIG_TABLE_DIR}/ModuleResolution.cmake")

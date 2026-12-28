@@ -1073,14 +1073,14 @@ SW_TEST_CASE( PackReachabilityTest, AssetLayerFilesAreRoots )
     Util::MemorySource source;
     Util::addGame( files, source, "" );
     Util::addText( files, source, "game/x/maps/a.scene.xml", "<Scene/>" );
-    Util::addText( files, source, "game/x/layers/zones/engine/environment/default.surfacekinds.xml", R"(<SurfaceTypeCatalog><Kind name="Ice" _zoneProfile="game/x/zones/ice.zone.xml"/></SurfaceTypeCatalog>)" );
+    Util::addText( files, source, "game/x/layers/zones/engine/environment/default.surfacetypes.xml", R"(<SurfaceTypeCatalog><Kind name="Ice" _zoneProfile="game/x/zones/ice.zone.xml"/></SurfaceTypeCatalog>)" );
     Util::addText( files, source, "game/x/zones/ice.zone.xml", "<Zone/>" );
     Util::addText( files, source, "game/x/zones/unused.zone.xml", "<Zone/>" );
     files._gameLayerRoots.emplace_back().push_back( "game/x/layers/zones" );
 
     PackDependencySet result;
     SW_REQUIRE_TRUE( Util::collect( params, Util::makeRules(), files, source, result ) );
-    SW_EXPECT_TRUE( ContainerUtil::contains( result._includedSet, string( "game/x/layers/zones/engine/environment/default.surfacekinds.xml" ) ) );
+    SW_EXPECT_TRUE( ContainerUtil::contains( result._includedSet, string( "game/x/layers/zones/engine/environment/default.surfacetypes.xml" ) ) );
     SW_EXPECT_TRUE( ContainerUtil::contains( result._includedSet, string( "game/x/zones/ice.zone.xml" ) ) );
     SW_EXPECT_FALSE( ContainerUtil::contains( result._includedSet, string( "game/x/zones/unused.zone.xml" ) ) );
     SW_EXPECT_EQUAL( 3u, result._rootCount ); // 맵 하나 + 층 뿌리 하나 + 게임 매니페스트의 줄 하나

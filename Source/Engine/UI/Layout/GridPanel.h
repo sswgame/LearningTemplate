@@ -29,7 +29,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( DisplayName = "Kind" )
+        PROPERTY( DisplayName = "Type" )
         UIGridTrackType _type{ UIGridTrackType::Fill };
         PROPERTY( DisplayName = "Value", Tooltip = "Fixed: size in ui units. Fill: weight." )
         float32 _value{ 1.0f };

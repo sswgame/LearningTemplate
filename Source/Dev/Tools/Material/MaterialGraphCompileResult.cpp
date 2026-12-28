@@ -505,7 +505,7 @@ namespace sw
                         const MaterialGraphNodeType* pType = MaterialGraphNodeRegistry::find( node._type );
                         if ( pType == nullptr )
                         {
-                            reportFormat( scope, node._name, "UnknownType", "unknown node kind '%#'", node._type );
+                            reportFormat( scope, node._name, "UnknownType", "unknown node type '%#'", node._type );
                             continue;
                         }
                         const bool bSubgraphNode = pType->getRole() == MaterialGraphNodeRole::Subgraph;
@@ -523,7 +523,7 @@ namespace sw
                         for ( const MaterialGraphLink& link : node._linkList )
                         {
                             if ( bSubgraphNode == false && hasInput( link._pin ) == false )
-                                reportFormat( scope, node._name, "UnknownPin", "kind has no input pin '%#'", link._pin );
+                                reportFormat( scope, node._name, "UnknownPin", "type has no input pin '%#'", link._pin );
                             if ( graph.findNodeIndex( link._fromNode ).has_value() == false )
                                 reportFormat( scope, node._name, "MissingNode", "input '%#' reads missing node '%#'", link._pin, link._fromNode );
                         }
@@ -531,7 +531,7 @@ namespace sw
                         {
                             const bool bUnknownValue = bSubgraphNode == false && hasInput( value._name ) == false && pType->findSetting( value._name ) == nullptr;
                             if ( bUnknownValue )
-                                reportFormat( scope, node._name, "UnknownValue", "kind has no setting or input named '%#'", value._name );
+                                reportFormat( scope, node._name, "UnknownValue", "type has no setting or input named '%#'", value._name );
                         }
                         if ( isAttributeSafe( node._texture.path() ) == false )
                             report( scope, node._name, "BadValue", "asset path holds a character that cannot be written to the material" );
@@ -571,7 +571,7 @@ namespace sw
                     if ( defaultText.empty() == false )
                     {
                         if ( makeDefault( defaultText, type, value ) == false )
-                            report( scope, node._name, "BadDefault", "the kind's default value cannot be read" );
+                            report( scope, node._name, "BadDefault", "the type's default value cannot be read" );
                         return value;
                     }
                     reportFormat( scope, node._name, "MissingPin", "required input pin '%#' is not connected", pin );
@@ -756,7 +756,7 @@ namespace sw
                             text.append( value._expression );
                         }
                         if ( bFound == false )
-                            reportFormat( scope, node._name, "BadSnippet", "the kind's expression names unknown '%#'", token );
+                            reportFormat( scope, node._name, "BadSnippet", "the type's expression names unknown '%#'", token );
                     }
                     return text;
                 }

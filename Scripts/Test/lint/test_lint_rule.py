@@ -401,7 +401,7 @@ class BaselineTest(unittest.TestCase):
         return Baseline("x.json", {**HEAD, "_files": files})
 
     def compare(self, baseline: Baseline, actual: dict, list_path: list[str], map_old: dict | None = None) -> list[str]:
-        return baseline.compare(actual, list_path, map_old or {}, ("float", "integer"), lambda kind: f"{kind} 를 옮긴다", "x")
+        return baseline.compare(actual, list_path, map_old or {}, ("float", "integer"), lambda category: f"{category} 를 옮긴다", "x")
 
     def test_ratchet(self) -> None:
         baseline = self.make({"Source/A.cpp": {"float": 2}, "Source/Old.cpp": {"integer": 1}})

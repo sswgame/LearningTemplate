@@ -63,8 +63,8 @@ option(SW_ENABLE_SANITIZER "Address/UB Sanitizer 컴파일러 플래그 모듈 �
 
 # 어떤 새니타이저인가. address(ASan+UBSan, 기본) 와 thread(TSan)는 함께 켤 수 없다 — 런타임이 서로 다른 섀도 메모리를 쓴다.
 # TSan 은 GNU/Clang(리눅스)만 된다(clang-cl 은 지원하지 않는다).
-set(SW_SANITIZER_KIND "address" CACHE STRING "SW_ENABLE_SANITIZER 가 켤 새니타이저: address | thread")
-set_property(CACHE SW_SANITIZER_KIND PROPERTY STRINGS address thread)
+set(SW_SANITIZER_TYPE "address" CACHE STRING "SW_ENABLE_SANITIZER 가 켤 새니타이저: address | thread")
+set_property(CACHE SW_SANITIZER_TYPE PROPERTY STRINGS address thread)
 
 # 커버리지 안내 퍼징(libFuzzer) — 엔진에 커버리지 계측(`-fsanitize=fuzzer-no-link`)을 건다(프리셋 Linux-Fuzz, 퍼저 대상은 `sw_add_fuzz_target`). 리눅스 clang + ASan 만
 # (Windows 의 clang_rt.fuzzer 는 정적 CRT 뿐이라 엔진과 링크되지 않는다).

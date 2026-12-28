@@ -12,4 +12,4 @@ add_subdirectory(Game)
 
 # 개발 기능 DLL(매니페스트 종류 DevFeature) — 목록은 매니페스트다(키트와 같다). 영역 · 키트마다 DLL 하나이고 핫 리로드한다.
 # 개발 기반(DevTools — 등록부 · 모듈 리로드 · 파일 감시)은 리로드하지 않는다. 정적 구성(웹 · Android 개발)은 모듈 레지스트리가 실행 파일에 통째로 링크한다.
-sw_add_modules_of_kind(DevFeature)
+sw_add_modules_of_type(DevFeature)

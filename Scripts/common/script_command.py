@@ -93,7 +93,7 @@ COMMANDS: dict[str, CommandEntry] = {
     "move-asset": CommandEntry("assets.move_asset", "에셋 파일 · 폴더를 옮기고 경로 칸(Config/Dev/AssetReferenceFields.json)의 참조를 고친다(에셋 id old new)"),
     "require-content-modules": CommandEntry("assets.pack_files", "게임 콘텐츠가 쓰는 형식의 모듈이 게임 매니페스트 의존 안인지 본다(빌드 단계)"),
     "rewrite-localization": CommandEntry("assets.rewrite_localization", "현지화 표(원문 · 번역 · 번역 메모리 · PO)를 글 수집 꼴(키 순서 · sourceHash)로 다시 쓴다"),
-    "sort-pack-manifest": CommandEntry("assets.pack_files", "팩 매니페스트(*.pack.xml)의 <Data> 줄을 owner(없으면 앞) · kind 순으로 다시 놓는다"),
+    "sort-pack-manifest": CommandEntry("assets.pack_files", "팩 매니페스트(*.pack.xml)의 <Data> 줄을 owner(없으면 앞) · type 순으로 다시 놓는다"),
     "clangd-db": CommandEntry("environment_setup.workspace_care", "clangd 컴파일 DB(build/compile_commands.json)를 프리셋 DB 에서 유니티 묶음을 펼쳐 만든다"),
     "clean-dev-caches": CommandEntry("environment_setup.workspace_care", "개발 캐시(DDC 버킷 · TidyCache · ShaderSyntaxCache · IncludeIndexCache)를 DevConfig._cacheEviction 의 나이 · 상한으로 정리한다(LRU, 연 파일은 건너뜀) — --dry-run 은 셈만"),
     "commit-message": CommandEntry("environment_setup.commit_message", "커밋 메시지 양식(첫 줄 요약 + 원인: → 조치: → 결과: → 같은 결함:)을 본다 — git commit-msg 훅이 부른다"),

@@ -374,18 +374,18 @@
 				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Combat/MoveCatalogPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EdPlugin.AbilityCatalogEntryHasNoName" source="{kind} has no {attribute}">
+		<entry key="EdPlugin.AbilityCatalogEntryHasNoName" source="{type} has no {attribute}">
 			<origins>
 				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Ability/Model/AbilityCatalogEditModel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EdPlugin.AbilityCatalogEntryListedTwice" source="{kind} ''{id}'' is listed twice">
+		<entry key="EdPlugin.AbilityCatalogEntryListedTwice" source="{type} ''{id}'' is listed twice">
 			<origins>
 				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Ability/Model/AbilityCatalogEditModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdPlugin.AbilityCatalogMissingTarget"
-		       source="{kind} ''{id}'' {label} ''{target}'' is not an {targetType} in this file">
+		       source="{type} ''{id}'' {label} ''{target}'' is not an {targetType} in this file">
 			<origins>
 				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Ability/Model/AbilityCatalogEditModel.cpp</item>
 			</origins>
@@ -565,7 +565,7 @@
 				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Gimmick/GimmickGraphPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EdPlugin.UnknownNodeType" source="Unknown node kind">
+		<entry key="EdPlugin.UnknownNodeType" source="Unknown node type">
 			<origins>
 				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Gimmick/GimmickGraphPanel.cpp</item>
 			</origins>

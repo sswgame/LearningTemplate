@@ -368,13 +368,13 @@ REFERENCE_TABLE_END = "</DataCatalogReferenceTable>"
 ONLINE_GROUP = GROUP
 
 
-def _make_manifest(name: str, kind: str, description: str, dependencies: list[str], configurations: list[str], targets: list[str]) -> str:
+def _make_manifest(name: str, category: str, description: str, dependencies: list[str], configurations: list[str], targets: list[str]) -> str:
     def make_list(key: str, values: list[str]) -> str:
         rows = ",\n".join(f'        "{value}"' for value in values)
         return f'    "{key}": [\n{rows}\n    ]'
 
     dependency_rows = ",\n".join(f'        {{\n            "_name": "{value}"\n        }}' for value in dependencies)
-    return (f'{{\n    "_name": "{name}",\n    "_type": "{kind}",\n    "_description": "{description}",\n'
+    return (f'{{\n    "_name": "{name}",\n    "_type": "{category}",\n    "_description": "{description}",\n'
             f'    "_dependencies": [\n{dependency_rows}\n    ],\n' + make_list("_configurations", configurations) + ",\n" + make_list("_targets", targets) + "\n}\n")
 
 
@@ -504,9 +504,9 @@ def find_genre_base_module(root: Path, name: str, group: str) -> str | None:
     장르 키트 @p name 이 의존할 제 장르 바탕 키트 모듈(`Game_<장르>Base`, FolderLayout 4 절). 장르 키트의 `Game_*` 의존은 이것 하나다.
     바탕 키트 자신 · 바탕 키트 폴더가 없는 장르 · 기능 키트는 None.
     """
-    kind, _, genre = group.partition("/")
+    category, _, genre = group.partition("/")
     base = f"{genre}Base"
-    if kind != "Genre" or name == base or not (root / KIT_ROOT / group / base).is_dir():
+    if category != "Genre" or name == base or not (root / KIT_ROOT / group / base).is_dir():
         return None
     return f"Game_{base}"
 
@@ -515,13 +515,13 @@ def make_files(name: str, group: str, base_module: str | None = None) -> dict[st
     """키트 폴더 기준 상대 경로 → 글. @p base_module 은 제 장르 바탕 키트(`find_genre_base_module`)다. C++ 은 놓은 뒤 `py -3 -m Scripts format` 이 맞춘다."""
     include = f"Game/Framework/Kits/{group}/{name}"
     lower_camel = name[0].lower() + name[1:]
-    kind = name.lower()
+    category = name.lower()
     files: dict[str, str] = {}
     list_dependency = ["GameFramework"] + ([base_module] if base_module else [])
     files[f"Game_{name}.module.json"] = _make_manifest(f"Game_{name}", "Kit", f"{name} 키트 — 카탈로그 · 컴포넌트", list_dependency, ["Dev", "Shipping"], ["Client", "Server"])
     files[f"{name}Catalog.h"] = f'''/**
  * @file {name}Catalog.h
- * @brief {name} 항목 정의를 담습니다. `{kind}.xml` 에서 읽습니다.
+ * @brief {name} 항목 정의를 담습니다. `{category}.xml` 에서 읽습니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -561,8 +561,8 @@ namespace sw
         friend class XMLCatalog<{name}Catalog>;
 
     public:
-        static constexpr const utf8* kDataType = "{kind}"; ///< 데이터 종류 이름(팩 데이터 경로 · 게임 기능 `registerCatalog`)
-        /** @brief 이 데이터 종류입니다(등록은 .cpp 의 공유 캐시 줄이 로더를 더한다). 파일은 게임 팩 매니페스트의 `<Data type="{kind}" asset="<guid>"/>` 줄이 선언한다. */
+        static constexpr const utf8* kDataType = "{category}"; ///< 데이터 종류 이름(팩 데이터 경로 · 게임 기능 `registerCatalog`)
+        /** @brief 이 데이터 종류입니다(등록은 .cpp 의 공유 캐시 줄이 로더를 더한다). 파일은 게임 팩 매니페스트의 `<Data type="{category}" asset="<guid>"/>` 줄이 선언한다. */
         static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makePackData( kDataType, {{}} );
 
         {name}Catalog();
@@ -693,7 +693,7 @@ namespace sw
 {{
     namespace
     {{
-        /** @brief 카탈로그(팩 매니페스트의 `{kind}` 줄)를 걸고 받는 이름 `{name}` 의 오브젝트(`GameFeatureReceiverComponent`)에 컴포넌트를 붙입니다. */
+        /** @brief 카탈로그(팩 매니페스트의 `{category}` 줄)를 걸고 받는 이름 `{name}` 의 오브젝트(`GameFeatureReceiverComponent`)에 컴포넌트를 붙입니다. */
         [[nodiscard]] bool activate{name}( ScopedGameFeature& scope )
         {{
             return scope.registerCatalog<{name}Catalog>() && scope.addComponent<{name}Component>( "{name}" );

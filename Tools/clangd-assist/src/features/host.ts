@@ -24,15 +24,15 @@ export interface AstNode { role: string; kind: string; detail?: string; arcana?:
 /** 출처: https://clangd.llvm.org/extensions#symbol-info-request — containerName 은 전역이면 null 이고 inline namespace 를 뺀다 */
 export interface SymbolInfo { name: string; containerName: string | null; usr?: string; declarationRange?: Location; definitionRange?: Location }
 
-/** https://microsoft.github.io/language-server-protocol/specifications/lsp/3.17/specification/#symbolKind */
+/** https://microsoft.github.io/language-server-protocol/specifications/lsp/3.17/specification/#symbolType */
 export const SymbolKind = { Namespace: 3, Class: 5, Method: 6, Field: 8, Constructor: 9, Enum: 10, Interface: 11, Function: 12, Struct: 23 } as const;
 
 export const isHeader = (uri: string): boolean => /\.(h|hh|hpp|hxx|inl)$/i.test(uri);
 
-export const isClassKind = (kind: number): boolean =>
+export const isClassType = (kind: number): boolean =>
     kind === SymbolKind.Class || kind === SymbolKind.Struct || kind === SymbolKind.Interface;
 
-export const isFunctionKind = (kind: number): boolean =>
+export const isFunctionType = (kind: number): boolean =>
     kind === SymbolKind.Method || kind === SymbolKind.Constructor || kind === SymbolKind.Function || kind === 25 /* Operator */;
 
 export interface Unresolved { uri: string; position: Position; reason: string }

@@ -8,16 +8,16 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
 
-const { FoldKind, scanComments, collectFoldRanges } = require('../Source/CommentScanner');
+const { FoldType, scanComments, collectFoldRanges } = require('../Source/CommentScanner');
 
 /** @brief 글의 접을 범위를 `[start, end]` 쌍으로 돌려줍니다. */
 function foldRanges(listLine, minimumLineCount = 2, newLine = '\n') {
     return collectFoldRanges(scanComments(listLine.join(newLine)), minimumLineCount).map((range) => [range.start, range.end]);
 }
 
-/** @brief 글의 접을 범위를 `[start, end, kind]` 로 돌려줍니다. */
-function foldKinds(listLine) {
-    return collectFoldRanges(scanComments(listLine.join('\n')), 2).map((range) => [range.start, range.end, range.kind]);
+/** @brief 글의 접을 범위를 `[start, end, type]` 로 돌려줍니다. */
+function foldTypes(listLine) {
+    return collectFoldRanges(scanComments(listLine.join('\n')), 2).map((range) => [range.start, range.end, range.type]);
 }
 
 test('comment markers inside string and character literals are not comments', () => {
@@ -134,11 +134,11 @@ test('leading comments and @file blocks are the file header; #pragma once does n
         'class A {};',              // 9
         '/* \\file also a header */', // 10
     ];
-    assert.deepEqual(foldKinds(listLine), [[0, 1, FoldKind.Header], [3, 5, FoldKind.Header], [7, 8, FoldKind.Doc]]);
+    assert.deepEqual(foldTypes(listLine), [[0, 1, FoldType.Header], [3, 5, FoldType.Header], [7, 8, FoldType.Doc]]);
 });
 
-test('each fold range carries its kind: header, doc or plain', () => {
-    assert.deepEqual(foldKinds([
+test('each fold range carries its type: header, doc or plain', () => {
+    assert.deepEqual(foldTypes([
         '#include <a>',         // 0
         '/// doc run',          // 1
         '/// second line',      // 2
@@ -150,10 +150,10 @@ test('each fold range carries its kind: header, doc or plain', () => {
         ' */',                  // 8
         '/** late header',      // 9
         ' *  \\file Late.h */', // 10
-    ]), [[1, 2, FoldKind.Doc], [3, 4, FoldKind.Plain], [5, 6, FoldKind.Doc], [7, 8, FoldKind.Plain], [9, 10, FoldKind.Header]]);
-    assert.deepEqual(foldKinds(['/// only', '/// comments', '', '// in this', '// file']), [[0, 1, FoldKind.Header], [3, 4, FoldKind.Header]], 'without any code every comment is the header');
-    assert.deepEqual(foldKinds(['// license', '// text', 'int x;', '// after', '// code']), [[0, 1, FoldKind.Header], [3, 4, FoldKind.Plain]]);
-    assert.deepEqual(foldKinds(['int x;', '// @file Late.h', '// text']), [[1, 2, FoldKind.Header]], 'one tagged line makes the whole run the header');
+    ]), [[1, 2, FoldType.Doc], [3, 4, FoldType.Plain], [5, 6, FoldType.Doc], [7, 8, FoldType.Plain], [9, 10, FoldType.Header]]);
+    assert.deepEqual(foldTypes(['/// only', '/// comments', '', '// in this', '// file']), [[0, 1, FoldType.Header], [3, 4, FoldType.Header]], 'without any code every comment is the header');
+    assert.deepEqual(foldTypes(['// license', '// text', 'int x;', '// after', '// code']), [[0, 1, FoldType.Header], [3, 4, FoldType.Plain]]);
+    assert.deepEqual(foldTypes(['int x;', '// @file Late.h', '// text']), [[1, 2, FoldType.Header]], 'one tagged line makes the whole run the header');
 });
 
 test('collectFoldRanges requires an integer line count', () => {

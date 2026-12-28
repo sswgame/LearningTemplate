@@ -156,7 +156,7 @@ namespace sw
                     if ( inoutSeenSet.insert( seenKey.toString() ).second == false )
                         continue;
                     fixed_string<constant::buffer::kMax512> warningText;
-                    formatTruncated( warningText, "possible user-facing text in <%# %#>: '%#' - add an assetRules line for it to the localization project (kind \"Text\", or \"NotText\" if it is not translated)", pName,
+                    formatTruncated( warningText, "possible user-facing text in <%# %#>: '%#' - add an assetRules line for it to the localization project (type \"Text\", or \"NotText\" if it is not translated)", pName,
                                      attribute.getName(), value );
                     outWarnings.push_back( warningText.toString() );
                 }

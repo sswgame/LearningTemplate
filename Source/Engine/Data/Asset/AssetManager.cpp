@@ -402,7 +402,7 @@ namespace sw
     Subscription AssetManager::registerAssetCache( AssetCacheBase* pCache, AssetCacheReloadFunction pReload )
     {
         // nullptr · 같은 종류 이름은 목록이 거절하고 로그로 남긴다(빈 구독).
-        Subscription subscription = _registeredAssetCache.subscribe( pCache, "Asset cache kind", findTypeName( pCache ) );
+        Subscription subscription = _registeredAssetCache.subscribe( pCache, "Asset cache type", findTypeName( pCache ) );
         if ( subscription.isActive() && pReload != nullptr )
             _reloadEntries.push_back( ReloadEntry{ pCache, pReload } );
         if ( subscription.isActive() )
@@ -424,7 +424,7 @@ namespace sw
     {
         if ( pCache == nullptr )
             return false;
-        return _registeredAssetCache.addOrLogError( pCache, "Asset cache kind", findTypeName( pCache ) ) == RegistrationResult::Added;
+        return _registeredAssetCache.addOrLogError( pCache, "Asset cache type", findTypeName( pCache ) ) == RegistrationResult::Added;
     }
 
     bool AssetManager::isBuiltInAssetCache( const AssetCacheBase* pCache ) const

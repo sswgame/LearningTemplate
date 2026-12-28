@@ -129,13 +129,13 @@ class Rules:
 class Issue:
     """결함 하나(C++ `AssetIdentityIssue`). `asset_id` 는 Content 기준 에셋 id."""
 
-    kind: str
+    category: str
     asset_id: str
     other: str = ""
 
     def __str__(self) -> str:
         path = make_source_disk_path(self.asset_id)
-        other = make_source_disk_path(self.other) if self.kind == "duplicate" else self.other
+        other = make_source_disk_path(self.other) if self.category == "duplicate" else self.other
         return {
             "duplicate": f"{path}: GUID 가 {other} 와 겹친다 — 복사본에는 새 GUID 를 준다(`asset-ids --fix`)",
             "missing-meta": f"{path}: 곁에 .meta 가 없다(`asset-ids --fix`)",
@@ -145,7 +145,7 @@ class Issue:
             "unreadable": f"{path}: 읽지 못했다(UTF-8 이 아니다)",
             "uppercase-name": f"{path}: {CONTENT_FOLDER} 아래 파일 · 폴더 이름은 소문자다(에셋 id 가 소문자라 Linux 에서 다시 찾지 못한다) — 소문자 이름으로 옮긴다(`move-asset`)",
             "changed": f"{path}: HEAD 의 GUID {other} 가 바뀌었다 — 같은 경로를 지우고 다시 만들었나? 내용 바꾸기는 GUID 를 지킨다(`asset-ids --fix` 는 바뀐 GUID 를 되돌리지 않는다 — HEAD 의 .meta 를 되살린다)",
-        }[self.kind]
+        }[self.category]
 
 
 def load_rules(project_root: Path) -> Rules:
@@ -439,8 +439,8 @@ def _is_redirect_table(asset_id: str) -> bool:
 
 def _needs_text(asset_id: str, rules: Rules) -> bool:
     """판정이 글을 보는 파일 — `.meta` 와 리다이렉트 표."""
-    kind = classify(asset_id, rules)
-    return kind == SIDECAR or (kind == SOURCE and _is_redirect_table(asset_id))
+    category = classify(asset_id, rules)
+    return category == SIDECAR or (category == SOURCE and _is_redirect_table(asset_id))
 
 
 def collect_issues(map_text: dict[str, str | None], rules: Rules) -> tuple[list[Issue], dict[str, str]]:
@@ -475,16 +475,16 @@ def evaluate_identities(map_text: dict[str, str | None], rules: Rules) -> tuple[
             set_place.add(asset_id.lower())
 
     for asset_id in sorted(map_text):
-        kind = classify(asset_id, rules)
+        category = classify(asset_id, rules)
         text = map_text[asset_id]
-        if kind == SKIP:
+        if category == SKIP:
             continue
         if _needs_text(asset_id, rules) and text is None:
             list_issue.append(Issue("unreadable", asset_id))
             continue
-        if kind == SOURCE and _needs_text(asset_id, rules) and not _is_valid_redirect_table(text):
+        if category == SOURCE and _needs_text(asset_id, rules) and not _is_valid_redirect_table(text):
             list_issue.append(Issue("invalid-redirect", asset_id))
-        if kind == SIDECAR:
+        if category == SIDECAR:
             source_id = asset_id[:-len(META_EXTENSION)]
             beside = source_id.lower() in set_source
             meta = parse_meta(text) if classify(source_id, rules) == SOURCE else None
@@ -570,10 +570,10 @@ def _read_head_identities(project_root: Path, list_id: list[str], rules: Rules) 
 
 def _pair_of(asset_id: str, rules: Rules) -> str | None:
     """원본 ↔ 곁의 .meta 짝 — 건너뛰는 파일은 짝이 없다."""
-    kind = classify(asset_id, rules)
-    if kind == SOURCE:
+    category = classify(asset_id, rules)
+    if category == SOURCE:
         return asset_id + META_EXTENSION
-    if kind == SIDECAR:
+    if category == SIDECAR:
         return asset_id[:-len(META_EXTENSION)]
     return None
 
@@ -702,7 +702,7 @@ def find_staged_asset_guid_problems(project_root: Path, scope: LintScope | None 
     set_own = {guid for asset_id in list_carrier if (guid := _read_identity(asset_id, map_text[asset_id], rules))}
     for guid, list_holder in _find_guid_owners(project_root, sorted(map_guid), set_own, rules).items():
         for holder in sorted(list_holder):
-            if holder != map_guid[guid] and not any(issue.kind == "duplicate" and issue.asset_id == holder for issue in list_issue):
+            if holder != map_guid[guid] and not any(issue.category == "duplicate" and issue.asset_id == holder for issue in list_issue):
                 list_issue.append(Issue("duplicate", max(holder, map_guid[guid]), min(holder, map_guid[guid])))
     # HEAD 에 있던 경로의 GUID 가 바뀌었는가 — 고친(M) 파일만 본다(같은 경로를 지우고 다시 만들면 git 에는 고침으로 보인다).
     list_modified = [asset_id for code, asset_id in list_change if code == "M" and classify(asset_id, rules) == SIDECAR]
@@ -749,7 +749,7 @@ def fix_worktree(project_root: Path) -> int:
     list_issue, _ = collect_issues(map_text, rules)
     map_issue: dict[str, list[Issue]] = {}
     for issue in list_issue:
-        map_issue.setdefault(issue.kind, []).append(issue)
+        map_issue.setdefault(issue.category, []).append(issue)
 
     list_carrier = [asset_id for asset_id in list_id if classify(asset_id, rules) == SIDECAR]
     map_head = _read_head_identities(project_root, list_carrier, rules)

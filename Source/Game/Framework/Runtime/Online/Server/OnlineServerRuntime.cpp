@@ -680,7 +680,7 @@ namespace sw
         const ServerDescriptor& descriptor = parts._context._serverDescriptor;
         if ( parts._registration.initialize( parts._context._pRouter, descriptor ) == false )
         {
-            Error error{ ErrorType::ExternalFailure, "this server could not be registered in the server directory", "kind '" };
+            Error error{ ErrorType::ExternalFailure, "this server could not be registered in the server directory", "type '" };
             error.appendDetail( descriptor._type ).appendDetail( "', region '" ).appendDetail( descriptor._region ).appendDetail( "'" );
             return unexpected( error );
         }

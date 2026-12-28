@@ -134,12 +134,12 @@ def read_json(path: Path) -> Any:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def require_value(data: Mapping[str, Any], key: str, kind: type | tuple[type, ...], path: Path) -> Any:
-    """@p data 의 @p key 칸. 없거나 @p kind 가 아니면 멈춘다. bool 은 수로 치지 않는다(JSON 의 true 가 1 로 읽히지 않게)."""
+def require_value(data: Mapping[str, Any], key: str, category: type | tuple[type, ...], path: Path) -> Any:
+    """@p data 의 @p key 칸. 없거나 @p type 가 아니면 멈춘다. bool 은 수로 치지 않는다(JSON 의 true 가 1 로 읽히지 않게)."""
     value = data.get(key)
-    kinds = kind if isinstance(kind, tuple) else (kind,)
-    if not isinstance(value, kinds) or (isinstance(value, bool) and bool not in kinds):
-        raise ConfigError(path, f"`{key}` 가 없거나 {' · '.join(item.__name__ for item in kinds)} 가 아니다")
+    categories = category if isinstance(category, tuple) else (category,)
+    if not isinstance(value, categories) or (isinstance(value, bool) and bool not in categories):
+        raise ConfigError(path, f"`{key}` 가 없거나 {' · '.join(item.__name__ for item in categories)} 가 아니다")
     return value
 
 

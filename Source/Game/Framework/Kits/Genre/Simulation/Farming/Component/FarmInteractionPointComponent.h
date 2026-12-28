@@ -49,7 +49,7 @@ namespace sw
         const FlagName&          getRequiredFlag() const { return _requiredFlag; }
 
     private:
-        PROPERTY( Category = "Spot", DisplayName = "Kind" )
+        PROPERTY( Category = "Spot", DisplayName = "Type" )
         FarmInteractionPointType _type{ FarmInteractionPointType::Forage };
         PROPERTY( Required, Category = "Spot", DisplayName = "Spot Id", Tooltip = "Id the rules key on (machine station, animal, project or stall item)" )
         hashed_string _spotID{};

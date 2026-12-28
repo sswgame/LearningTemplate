@@ -118,7 +118,7 @@ namespace sw
         if ( sample._pType == nullptr )
         {
             const string_view name( sample._material.c_str() );
-            SW_LOG_ERROR_ONCE_FOR_ID( "Surface.TypeMissing", name, "Surface '%#' (%#) has no surface kind in the surface kinds table - add one (footsteps and footprints skip it)",
+            SW_LOG_ERROR_ONCE_FOR_ID( "Surface.TypeMissing", name, "Surface '%#' (%#) has no surface type in the surface types table - add one (footsteps and footprints skip it)",
                                       sample._material.c_str(), getEnumName( sample._source ) );
             return false;
         }

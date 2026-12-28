@@ -70,9 +70,9 @@ namespace sw
     private:
         PROPERTY( Category = "Bomb Site", DisplayName = "Catalog", Tooltip = "Interaction table of the plant and defuse holds (required)" )
         AssetRef<InteractionCatalog> _catalogPath;
-        PROPERTY( Category = "Bomb Site", DisplayName = "Plant Interaction", Tooltip = "Interaction kind id attackers hold to plant" )
+        PROPERTY( Category = "Bomb Site", DisplayName = "Plant Interaction", Tooltip = "Interaction type id attackers hold to plant" )
         CatalogKey<InteractionDef> _plantInteraction{};
-        PROPERTY( Category = "Bomb Site", DisplayName = "Defuse Interaction", Tooltip = "Interaction kind id defenders hold to defuse" )
+        PROPERTY( Category = "Bomb Site", DisplayName = "Defuse Interaction", Tooltip = "Interaction type id defenders hold to defuse" )
         CatalogKey<InteractionDef> _defuseInteraction{};
         PROPERTY( Category = "Bomb Site", DisplayName = "Round Time", Min = 0.01, Units = s )
         Duration _roundTime{ Duration::fromSeconds( 115 ) };

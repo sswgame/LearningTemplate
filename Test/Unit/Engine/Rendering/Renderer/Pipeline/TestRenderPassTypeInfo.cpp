@@ -398,7 +398,7 @@ SW_TEST_CASE( RenderPassTypeInfoTest, PassAndViewModeDefinesAreReadByTheirShader
             continue;
         SW_REQUIRE_TRUE( info.hasDefaultShader() ); // 패스 define 은 표의 셰이더에 붙는다 — 아래 역참조의 전제다
         ++passDefineCount;
-        Internal::expectDefineUsed( info.findDefaultShader( *pAssets )->get(), info.getPassDefine(), "pass kind" );
+        Internal::expectDefineUsed( info.findDefaultShader( *pAssets )->get(), info.getPassDefine(), "pass type" );
     }
     SW_EXPECT_TRUE( passDefineCount > 20u ); // 표를 못 읽어 하나도 안 본 채 지나가지 않게
 

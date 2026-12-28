@@ -43,7 +43,7 @@ namespace
 
 /**
  * @brief [PassTypeExecutorTest] 배포 표의 모든 패스 종류가 범위에 맞는 실행 원형을 가진다: 뷰 패스는 뷰 원형, 프레임 패스는 프레임 원형, 내부 슬롯은 없다.
- * @details 종류의 줄은 데이터(`engine/render/pass_kinds/default.passkinds.xml`)라 원형 이름의 오타를 컴파일이 잡지 못한다 — 이 테스트가 GPU 없이 모든 줄을 본다(실행은 없는 원형에서 오류로 멈춘다).
+ * @details 종류의 줄은 데이터(`engine/render/pass_types/default.passtypes.xml`)라 원형 이름의 오타를 컴파일이 잡지 못한다 — 이 테스트가 GPU 없이 모든 줄을 본다(실행은 없는 원형에서 오류로 멈춘다).
  *          변이: 뷰 패스 종류의 줄에서 `_executor` 를 등록되지 않은 이름으로 바꾸거나 원형의 .cpp 에서 등록 줄을 빼면 첫 기대가, 프레임 패스 종류에서 그러면 둘째 기대가 진다.
  */
 SW_TEST_CASE( PassTypeExecutorTest, EveryTypeHasCellForItsScope )

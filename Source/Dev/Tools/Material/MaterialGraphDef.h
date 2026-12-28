@@ -57,7 +57,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( InheritKey, Tooltip = "Setting or input pin name the node kind declares" )
+        PROPERTY( InheritKey, Tooltip = "Setting or input pin name the node type declares" )
         string _name{};
         PROPERTY( Meta = "NotLocalizable", Tooltip = "Text of the value: numbers split by spaces or commas, or a name" )
         string _value{};
@@ -74,11 +74,11 @@ namespace sw
 
         PROPERTY( InheritKey, Tooltip = "Node name links refer to; unique in the graph" )
         string _name{};
-        PROPERTY( Tooltip = "Registered node kind (MaterialGraphNodeRegistry)" )
+        PROPERTY( Tooltip = "Registered node type (MaterialGraphNodeRegistry)" )
         string _type{};
         PROPERTY( Tooltip = "Connected input pins" )
         vector<MaterialGraphLink> _linkList{};
-        PROPERTY( Tooltip = "Settings and constants of unconnected pins; values left out keep the kind's default" )
+        PROPERTY( Tooltip = "Settings and constants of unconnected pins; values left out keep the type's default" )
         vector<MaterialGraphValue> _valueList{};
         PROPERTY( Tooltip = "Default texture of a texture parameter node" )
         AssetRef<Texture2D> _texture;

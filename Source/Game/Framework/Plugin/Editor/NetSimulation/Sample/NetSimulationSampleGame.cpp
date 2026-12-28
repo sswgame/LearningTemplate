@@ -138,7 +138,7 @@ namespace sw
             {
                 _routerSubscription = world.getRouter().registerHandler( &_messageHandler );
                 if ( _routerSubscription.isActive() == false )
-                    SW_LOG_ERROR_ID( "NetSimulationSampleGame.NetSimulationSampleGameServerCouldNot", "NetSimulationSampleGame: the server could not claim its message kinds - no input arrives" );
+                    SW_LOG_ERROR_ID( "NetSimulationSampleGame.NetSimulationSampleGameServerCouldNot", "NetSimulationSampleGame: the server could not claim its message types - no input arrives" );
             }
 
             NetHandleResult receive( NetSimulationSampleGameInternal::InputMessage, const NetMessageContext& context, const NetSimulationSampleInputBody& body )
@@ -332,7 +332,7 @@ namespace sw
             {
                 _routerSubscription = world.getRouter().registerHandler( &_messageHandler );
                 if ( _routerSubscription.isActive() == false )
-                    SW_LOG_ERROR_ID( "NetSimulationSampleGame.NetSimulationSampleGameClientCouldNot", "NetSimulationSampleGame: the client could not claim its message kinds - nothing is shown" );
+                    SW_LOG_ERROR_ID( "NetSimulationSampleGame.NetSimulationSampleGameClientCouldNot", "NetSimulationSampleGame: the client could not claim its message types - nothing is shown" );
             }
 
             NetHandleResult receive( NetSimulationSampleGameInternal::StateMessage, const NetMessageContext& /*context*/, const NetSimulationSampleStateBody& body )

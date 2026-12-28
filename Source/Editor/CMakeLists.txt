@@ -298,6 +298,6 @@ set_target_properties(EditorModule ${list_editor_part} PROPERTIES INTERPROCEDURA
 # 확장 모듈은 에디터 헤더(Source/ 기준 경로)를 쓴다. ImGui 링크는 확장이 스스로 한다 — vcpkg imgui 는 정적이라 DLL 마다 사본이고 결속기가 컨텍스트를 맞춘다.
 target_include_directories(EditorModule INTERFACE "${CMAKE_SOURCE_DIR}/Source")
 
-# 에디터 빌드 단추(Build > Compile Editor)가 짓는 묶음 — EditorModule + 모든 확장 모듈(sw_add_modules_of_kind(EditorExtension) 이 의존을 더한다).
+# 에디터 빌드 단추(Build > Compile Editor)가 짓는 묶음 — EditorModule + 모든 확장 모듈(sw_add_modules_of_type(EditorExtension) 이 의존을 더한다).
 add_custom_target(EditorAll DEPENDS EditorModule)
 set_target_properties(EditorAll PROPERTIES FOLDER "Source/Editor")

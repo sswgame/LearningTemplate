@@ -2,7 +2,7 @@
 import { maskCode, Position } from '../core/text';
 import { withLeadingComments } from './ast';
 import { Edits } from './inline';
-import { Document, DocumentSymbol, emptyResult, FeatureResult, Host, isFunctionKind, Session, SymbolKind } from './host';
+import { Document, DocumentSymbol, emptyResult, FeatureResult, Host, isFunctionType, Session, SymbolKind } from './host';
 
 interface Block { start: number; end: number; symbol: DocumentSymbol; declaration: { uri: string; offset: number } | undefined }
 
@@ -22,7 +22,7 @@ export async function sortDefinitions(host: Host, uri: string, position: Positio
             // 같은 줄의 뒤 주석은 함께 옮긴다
             end += /^;?[ \t]*\/\/[^\r\n]*/.exec(document.text.slice(end))?.[0].length ?? 0;
             let declaration: Block['declaration'];
-            if (isFunctionKind(symbol.kind) && symbol.name.includes('::')) {
+            if (isFunctionType(symbol.kind) && symbol.name.includes('::')) {
                 const [found] = await session.locations('textDocument/declaration', document.uri, symbol.selectionRange.start);
                 if (found) {
                     const owner = await session.document(found.uri);

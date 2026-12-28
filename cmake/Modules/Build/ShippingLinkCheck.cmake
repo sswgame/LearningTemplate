@@ -12,11 +12,11 @@ include("${CMAKE_CURRENT_LIST_DIR}/../Config/Log.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/SourceFolderTable.cmake")
 
 # ------------------------------------------------------------------------------
-# sw_get_dev_kind_folder_regex_internal — 표 TABLE 에서 Dev · Editor 종류 폴더의 정규식(저장소 기준 경로 + `/` 에 맞는다)을 OUT_VAR 에 돌려준다.
+# sw_get_dev_type_folder_regex_internal — 표 TABLE 에서 Dev · Editor 종류 폴더의 정규식(저장소 기준 경로 + `/` 에 맞는다)을 OUT_VAR 에 돌려준다.
 #   `_devModuleRoots` 는 그 폴더 통째로, `_devFolderAllowed` 는 그 아래 `Dev/`, `_editorFolderAllowed` 는 그 아래 `Editor/` 폴더다.
-#   칸이 없거나 비면 멈춘다(빈 목록이면 검사가 아무것도 잡지 않는다). 파이썬 짝은 `is_dev_kind_path`(Scripts/generators/config_headers.py)다.
+#   칸이 없거나 비면 멈춘다(빈 목록이면 검사가 아무것도 잡지 않는다). 파이썬 짝은 `is_dev_type_path`(Scripts/generators/config_headers.py)다.
 # ------------------------------------------------------------------------------
-function(sw_get_dev_kind_folder_regex_internal TABLE OUT_VAR)
+function(sw_get_dev_type_folder_regex_internal TABLE OUT_VAR)
 	sw_read_source_folder_table("${TABLE}" _devModuleRoots "" "^" list_module_root)
 	sw_read_source_folder_table("${TABLE}" _devFolderAllowed Dev "^" list_dev_folder)
 	sw_read_source_folder_table("${TABLE}" _editorFolderAllowed Editor "^" list_editor_folder)
@@ -24,12 +24,12 @@ function(sw_get_dev_kind_folder_regex_internal TABLE OUT_VAR)
 endfunction()
 
 # ------------------------------------------------------------------------------
-# sw_find_dev_kind_links_internal — 뿌리 타깃(ARGN)의 링크 폐쇄에서 Dev · Editor 종류 타깃을 "<뿌리> -> <타깃> (<폴더>)" 줄로 OUT_VAR 에 담는다.
+# sw_find_dev_type_links_internal — 뿌리 타깃(ARGN)의 링크 폐쇄에서 Dev · Editor 종류 타깃을 "<뿌리> -> <타깃> (<폴더>)" 줄로 OUT_VAR 에 담는다.
 #   그래프는 부르는 쪽의 변수로 받는다: `SW_LINK_GRAPH_<타깃>_LINKS`(LINK_LIBRARIES 와 INTERFACE_LINK_LIBRARIES), `SW_LINK_GRAPH_<타깃>_DIR`(저장소 기준 폴더 + `/`).
 #   _DIR 이 없는 이름(가져온 타깃 · 시스템 라이브러리 · 링크 플래그)은 건너뛴다. 타깃이 없는 `cmake -P` 테스트가 가짜 그래프로 부른다.
 # ------------------------------------------------------------------------------
-function(sw_find_dev_kind_links_internal OUT_VAR TABLE)
-	sw_get_dev_kind_folder_regex_internal("${TABLE}" list_dev_regex)
+function(sw_find_dev_type_links_internal OUT_VAR TABLE)
+	sw_get_dev_type_folder_regex_internal("${TABLE}" list_dev_regex)
 	set(list_violation "")
 	foreach(root IN LISTS ARGN)
 		set(list_pending ${root})
@@ -95,7 +95,7 @@ function(sw_require_shipping_link_closure)
 		endforeach()
 		set(SW_LINK_GRAPH_${target}_LINKS ${list_link})
 	endforeach()
-	sw_find_dev_kind_links_internal(list_violation "${SW_DEV_FOLDER_TABLE}" ${list_root})
+	sw_find_dev_type_links_internal(list_violation "${SW_DEV_FOLDER_TABLE}" ${list_root})
 	if(list_violation)
 		list(JOIN list_violation "\n  " violation_text)
 		sw_log(Build FATAL_ERROR "A shipping executable links a development or editor target (Config/Build/DevFolders.json) — "

@@ -153,14 +153,14 @@ namespace sw::editor
             const auto        found = file._typeMap.find( type );
             if ( found == file._typeMap.end() )
             {
-                SW_LOG_ERROR_ID( "TextureImportConfig.TypeMissing", "TextureImportConfig: 쓰임 '%#' 의 설정이 없습니다(kinds 는 모든 쓰임을 적는다).", getEnumName( type ) );
+                SW_LOG_ERROR_ID( "TextureImportConfig.TypeMissing", "TextureImportConfig: 쓰임 '%#' 의 설정이 없습니다(types 는 모든 쓰임을 적는다).", getEnumName( type ) );
                 return false;
             }
             TextureImportRule rule;
             static_cast<TextureTypeRule&>( rule ) = found->second;
             rule._type                            = type;
             StringBuilder<constant::buffer::kMax128> label;
-            label.appendFormat( "TextureImportConfig kind '%#'", getEnumName( type ) );
+            label.appendFormat( "TextureImportConfig type '%#'", getEnumName( type ) );
             const string srgbError = makeSRGBWithoutPairErrorInternal( label.view(), rule );
             if ( srgbError.empty() == false )
             {

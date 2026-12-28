@@ -212,7 +212,7 @@ namespace sw::editor
     SW_AUTOMATION_ANY_PANEL_WATCH( editorThumbnailCacheCount, "Editor.ThumbnailCacheCount", "Texture thumbnails the Content Browser holds as ImGui textures",
                                    ContentBrowserPanel, &ContentBrowserPanel::getThumbnailCacheCount, Render );
     SW_AUTOMATION_ANY_PANEL_WATCH( editorThumbnailFallbackGlyphCount, "Editor.ThumbnailFallbackGlyphCount",
-                                   "Content Browser tiles drawn last frame with the kind icon (kinds without a drawn thumbnail)", ContentBrowserPanel, &ContentBrowserPanel::getFallbackGlyphCount, Render );
+                                   "Content Browser tiles drawn last frame with the type icon (types without a drawn thumbnail)", ContentBrowserPanel, &ContentBrowserPanel::getFallbackGlyphCount, Render );
     SW_AUTOMATION_ANY_PANEL_WATCH( editorThumbnailRoundImageCount, "Editor.ThumbnailRoundImageCount",
                                    "Content Browser tiles drawn last frame as a ball of the color texture the asset names (material thumbnails)", ContentBrowserPanel, &ContentBrowserPanel::getRoundImageCount, Render );
     SW_AUTOMATION_ANY_PANEL_WATCH( editorThumbnailRenderedImageCount, "Editor.ThumbnailRenderedImageCount",

@@ -27,7 +27,7 @@ bl_info = {
     "blender": (3, 6, 0),
     "location": "File > Export > SW Engine (.glb) · View3D > Sidebar > SW Engine",
     "description": "Export selection to glTF with SW Engine conventions, write a socket draft and import it into the engine",
-    "category": "Import-Export",
+    "socketType": "Import-Export",
 }
 
 
@@ -70,9 +70,9 @@ def collectSocketsInternal(listObject: Sequence[bpy.types.Object]) -> list[Socke
             boneWorld = candidate.parent.matrix_world @ bone.matrix_local
             localMatrix = boneWorld.inverted() @ candidate.matrix_world
             parentBone = candidate.parent_bone
-        kind = str(candidate.get("sw_socket_kind", "Attach"))
+        socketType = str(candidate.get("sw_socket_type", "Attach"))
         preview = str(candidate.get("sw_socket_preview", ""))
-        listSocket.append(SocketXml.makeSocketDraft(candidate.name, parentBone, toListMatrixInternal(localMatrix), kind, preview))
+        listSocket.append(SocketXml.makeSocketDraft(candidate.name, parentBone, toListMatrixInternal(localMatrix), socketType, preview))
     return listSocket
 
 

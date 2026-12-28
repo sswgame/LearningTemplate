@@ -249,7 +249,7 @@ namespace sw
         using Internal                                 = PlatformLoginProviderConfigInternal;
         const optional<PlatformLoginProviderType> type = tryParseEnum<PlatformLoginProviderType>( entry._type );
         if ( type.has_value() == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the login provider has an unknown kind (OIDC, AccessTokenProfile, TicketQuery, AppleSignIn)", entry._type } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the login provider has an unknown type (OIDC, AccessTokenProfile, TicketQuery, AppleSignIn)", entry._type } );
         outSettings._type = *type;
         expected<void> read{};
         switch ( *type )
@@ -270,7 +270,7 @@ namespace sw
         if ( read.has_value() == false )
             return read;
         if ( Internal::hasUnverifiedAudience( outSettings ) )
-            return unexpected( Error{ ErrorType::InvalidArgument, "this access token provider cannot tell which app a token was issued to - use its OpenID Connect login (kind oidc) instead", outSettings._name } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "this access token provider cannot tell which app a token was issued to - use its OpenID Connect login (type oidc) instead", outSettings._name } );
         if ( isValidSettings( outSettings ) == false )
             return unexpected( Error{ ErrorType::InvalidArgument, "the login provider is missing a required setting or has an invalid name", outSettings._name } );
         return {};

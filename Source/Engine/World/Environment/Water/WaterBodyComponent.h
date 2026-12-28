@@ -284,8 +284,8 @@ namespace sw
         WaterBodyShape _shape{ WaterBodyShape::Lake };
         PROPERTY( Required, Category = "Water", DisplayName = "Material", Tooltip = "Water surface material (water.material)" )
         AssetRef<Material> _materialPath;
-        PROPERTY( Category = "Water", DisplayName = "Surface Kind",
-                  Tooltip = "Surface kind a foot or body in this liquid reports (empty: the table's water kind); a lava lake names Lava and its zone profile does the rest" )
+        PROPERTY( Category = "Water", DisplayName = "Surface Type",
+                  Tooltip = "Surface type a foot or body in this liquid reports (empty: the table's water type); a lava lake names Lava and its zone profile does the rest" )
         hashed_string _surfaceType{};
         PROPERTY( Category = "Water", DisplayName = "Size", Units = m, Tooltip = "Lake extent along x and z, centered on the owner" )
         float2 _size{ 64.0f, 64.0f };

@@ -235,10 +235,10 @@ namespace sw
     SW_AUTOMATION_WATCH( renderCulledViews, "Render.CulledViews", "Views the GPU cull counted in the last read back frame: scene views, their shadow volumes, cascades and local shadow tiles",
                          &RendererWatchesInternal::tryGetCulledViews, Render );
     SW_AUTOMATION_WATCH( renderVisibilityFrustumOverrides, "Render.VisibilityFrustumOverrides",
-                         "Frames since start where the readback still called a batch kind hidden but a batch of it overlapped the main view frustum, so its passes ran (cumulative)",
+                         "Frames since start where the readback still called a batch type hidden but a batch of it overlapped the main view frustum, so its passes ran (cumulative)",
                          &RendererWatchesInternal::tryGetPassVisibility<&PassVisibilityReadback::getFrustumOverrideFrames>, Render );
     SW_AUTOMATION_WATCH( renderVisibilityHiddenDrawnFrames, "Render.VisibilityHiddenDrawnFrames",
-                         "Frames since start where the GPU drew a batch kind whose passes were left out that frame (cumulative, must stay 0)",
+                         "Frames since start where the GPU drew a batch type whose passes were left out that frame (cumulative, must stay 0)",
                          &RendererWatchesInternal::tryGetPassVisibility<&PassVisibilityReadback::getHiddenDrawnFrames>, Render );
     SW_AUTOMATION_WATCH( renderAutoRenderScale, "Render.AutoRenderScale", "Auto render scale applied to the main view last frame (1 = off; gv_autoRenderScaleForce pins it)",
                          &RendererWatchesInternal::tryGetPacketValue<&RenderPacketViewSetup::getLastDynamicResolutionScale>, Render );

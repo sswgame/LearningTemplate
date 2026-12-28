@@ -7,12 +7,12 @@ import { addMissingInitializers, sortInitializers } from './features/constructor
 import { addForwardDeclaration, addInclude, generateDeclaration } from './features/declare';
 import { AccessorStyle, generateAccessors, generateDefinitions } from './features/generate';
 import { marksAt } from './features/highlight';
-import { contains, DocumentSymbol, emptyResult, FeatureResult, Host, isClassKind, isFunctionKind, SymbolKind } from './features/host';
+import { contains, DocumentSymbol, emptyResult, FeatureResult, Host, isClassType, isFunctionType, SymbolKind } from './features/host';
 import { inlineAt } from './features/inline';
 import { introduceField, introduceNamespaceAlias, introduceTypedef } from './features/introduce';
 import { moveToFolder } from './features/moveFile';
 import { goToCounterpart, goToMember, relatedPlaces } from './features/navigate';
-import { generateOperators, OperatorKind } from './features/operators';
+import { generateOperators, OperatorType } from './features/operators';
 import { rewrite, Rewrite } from './features/rewrite';
 import { safeDelete } from './features/safeDelete';
 import { createDerivedClass, generateDocComment, generateFromUsage, generateMock, generateOverrides, overridable } from './features/scaffold';
@@ -47,9 +47,9 @@ export function cursorAt(symbols: DocumentSymbol[], position: Position, line: st
         kind: symbol?.kind,
         name: symbol?.name ?? '',
         onName: !!symbol && symbol.selectionRange.start.line === position.line,
-        isClass: !!symbol && isClassKind(symbol.kind),
-        isFunction: !!symbol && isFunctionKind(symbol.kind),
-        inFunction: chain.some(s => isFunctionKind(s.kind)),
+        isClass: !!symbol && isClassType(symbol.kind),
+        isFunction: !!symbol && isFunctionType(symbol.kind),
+        inFunction: chain.some(s => isFunctionType(s.kind)),
         line,
         selected,
     };
@@ -66,7 +66,7 @@ export interface Invocation {
 }
 
 /** VS Code 의 CodeActionKind 값. https://code.visualstudio.com/api/references/vscode-api#CodeActionKind */
-export type ActionKind = 'quickfix' | 'refactor' | 'refactor.rewrite' | 'refactor.inline' | 'refactor.extract';
+export type ActionType = 'quickfix' | 'refactor' | 'refactor.rewrite' | 'refactor.inline' | 'refactor.extract';
 
 export const GROUPS = ['이동', '보기', '고치기', '만들기'] as const;
 
@@ -79,7 +79,7 @@ export interface Command {
     place: string;
     does: string;
     /** 전구에 띄울 때의 종류와 조건. 없으면 명령 팔레트 · 단축키로만 부른다 */
-    light?: { kind: ActionKind; when: (cursor: Cursor) => boolean };
+    light?: { kind: ActionType; when: (cursor: Cursor) => boolean };
     /** 기본 단축키(C · C++ 편집기에서만) */
     key?: string;
     run: (invocation: Invocation) => Promise<FeatureResult | undefined>;
@@ -98,7 +98,7 @@ const specifier = (kind: Specifier, id: string, title: string): Command => ({
     run: i => addSpecifier(i.host, i.uri, i.position, kind),
 });
 
-const operators = (kind: OperatorKind, id: string, title: string): Command => ({
+const operators = (kind: OperatorType, id: string, title: string): Command => ({
     id, title, group: '만들기', place: '클래스 이름', does: '클래스 안 `friend` 함수와 필요한 `#include`. C++17',
     light: { kind: 'refactor.rewrite', when: onClassName },
     run: i => generateOperators(i.host, i.uri, i.position, kind, i.style.indentUnit),

@@ -159,7 +159,7 @@ namespace sw
                 break;
             }
         }
-        return unexpected( Error{ ErrorType::InvalidArgument, "unknown cook input kind" } );
+        return unexpected( Error{ ErrorType::InvalidArgument, "unknown cook input type" } );
     }
 
     void CookInput::write( ByteWriter& writer ) const

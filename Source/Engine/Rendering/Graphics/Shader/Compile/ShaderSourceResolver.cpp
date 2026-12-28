@@ -51,7 +51,7 @@ namespace sw
                 {
                     if ( VectorUtil::contains( priorities, string( pType ) ) == false )
                     {
-                        SW_LOG_ERROR_ID( "ShaderSource.ShaderDomainsCannotFound2", "Shader domains cannot be found: _assetSearchPriorities (EngineConfig.json) has no '%#' (the shader include root kind)", pType );
+                        SW_LOG_ERROR_ID( "ShaderSource.ShaderDomainsCannotFound2", "Shader domains cannot be found: _assetSearchPriorities (EngineConfig.json) has no '%#' (the shader include root type)", pType );
                         return false;
                     }
                 }

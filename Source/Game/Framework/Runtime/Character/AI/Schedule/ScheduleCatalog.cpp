@@ -239,7 +239,7 @@ namespace sw
         }
         if ( spot._type.empty() )
         {
-            context.addError( "ScheduleCatalog.SpotNoTypeSkipped", "spot '%#' has no kind", pID );
+            context.addError( "ScheduleCatalog.SpotNoTypeSkipped", "spot '%#' has no type", pID );
             return false;
         }
         return GameDataXML::addUnique( spot, context, _spotCatalog );

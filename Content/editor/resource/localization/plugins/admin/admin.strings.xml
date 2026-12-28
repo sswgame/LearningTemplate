@@ -322,12 +322,12 @@
 				<item>Source/Game/Framework/Kits/Feature/Online/Admin/Editor/AdminToolPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EdPluginWidget.ScopeAllOrServerType" source="Scope (all or server kind)">
+		<entry key="EdPluginWidget.ScopeAllOrServerType" source="Scope (all or server type)">
 			<origins>
 				<item>Source/Game/Framework/Kits/Feature/Online/Admin/Editor/AdminToolPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EdPluginWidget.ScopedType" source="Scoped kind">
+		<entry key="EdPluginWidget.ScopedType" source="Scoped type">
 			<origins>
 				<item>Source/Game/Framework/Kits/Feature/Online/Admin/Editor/AdminToolPanel.cpp</item>
 			</origins>

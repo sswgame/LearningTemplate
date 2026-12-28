@@ -10,49 +10,49 @@ const test = require('node:test');
 
 const CatalogProfile = require('../Source/CatalogProfile');
 const LaunchArgumentUtil = require('../Source/LaunchArgumentUtil');
-const { ValueKind, kGeneralGroup } = require('../Source/CatalogScanner');
+const { ValueType, kGeneralGroup } = require('../Source/CatalogScanner');
 
 const kOptions = Object.freeze({ commandLine: { prefix: '-', separator: '=' }, namePrefix: 'gv_', mapCacheValue: {} });
 
 /** @brief 테스트용 작은 카탈로그입니다. */
 function makeCatalog() {
-    const makeVariable = (name, valueKind, defaultText, extra) => ({
-        name, typeName: valueKind, valueKind, defaultText, description: '', tag: '', moduleName: 'Engine', variantName: '', variantCacheVariable: '',
+    const makeVariable = (name, valueType, defaultText, extra) => ({
+        name, typeName: valueType, valueType, defaultText, description: '', tag: '', moduleName: 'Engine', variantName: '', variantCacheVariable: '',
         relativePath: 'Source/Engine/A.cpp', lineNumber: 1, listEnumerator: [], ...extra,
     });
-    const makeArgument = (name, listSpelling, valueKind, defaultText, group) => ({
-        name, listSpelling, valueKind, defaultText, description: '', group, label: name, relativePath: 'args.xxx', lineNumber: 1,
+    const makeArgument = (name, listSpelling, valueType, defaultText, group) => ({
+        name, listSpelling, valueType, defaultText, description: '', group, label: name, relativePath: 'args.xxx', lineNumber: 1,
     });
     return {
         listGlobalVariable: [
-            makeVariable('gv_flag', ValueKind.Boolean, 'false'),
-            makeVariable('gv_mode', ValueKind.Integer, '0'),
-            makeVariable('gv_backend', ValueKind.Enum, 'DirectX12', { listEnumerator: ['DirectX11', 'DirectX12'] }),
-            makeVariable('gv_scene', ValueKind.String, ''),
-            makeVariable('gv_editorOnly', ValueKind.Integer, '0', { moduleName: 'Editor', tag: 'test' }),
-            makeVariable('gv_gameOnly', ValueKind.Integer, '0', { moduleName: 'Games', variantName: 'OtherGame', variantCacheVariable: 'SW_GAME_NAME' }),
+            makeVariable('gv_flag', ValueType.Boolean, 'false'),
+            makeVariable('gv_mode', ValueType.Integer, '0'),
+            makeVariable('gv_backend', ValueType.Enum, 'DirectX12', { listEnumerator: ['DirectX11', 'DirectX12'] }),
+            makeVariable('gv_scene', ValueType.String, ''),
+            makeVariable('gv_editorOnly', ValueType.Integer, '0', { moduleName: 'Editor', tag: 'test' }),
+            makeVariable('gv_gameOnly', ValueType.Integer, '0', { moduleName: 'Games', variantName: 'OtherGame', variantCacheVariable: 'SW_GAME_NAME' }),
         ],
         listArgument: [
-            makeArgument('WIDTH', ['W'], ValueKind.Integer, '1280', kGeneralGroup),
-            makeArgument('DIRECTX_11', ['dx11', 'd3d11'], ValueKind.Boolean, 'false', 'rhi'),
-            makeArgument('DIRECTX_12', ['dx12'], ValueKind.Boolean, 'false', 'rhi'),
-            makeArgument('ENABLE_EDITOR', ['EnableEditor'], ValueKind.Boolean, 'false', kGeneralGroup),
+            makeArgument('WIDTH', ['W'], ValueType.Integer, '1280', kGeneralGroup),
+            makeArgument('DIRECTX_11', ['dx11', 'd3d11'], ValueType.Boolean, 'false', 'rhi'),
+            makeArgument('DIRECTX_12', ['dx12'], ValueType.Boolean, 'false', 'rhi'),
+            makeArgument('ENABLE_EDITOR', ['EnableEditor'], ValueType.Boolean, 'false', kGeneralGroup),
         ],
         listExclusiveGroup: [{ id: 'rhi', label: 'RHI', defaultLabel: 'DirectX12' }],
         listProblem: [],
     };
 }
 
-test('validateValue checks each value kind', () => {
-    assert.deepEqual(LaunchArgumentUtil.validateValue(ValueKind.Boolean, 'ON', []), { bValid: true, value: 'true', message: '' });
-    assert.equal(LaunchArgumentUtil.validateValue(ValueKind.Boolean, 'ture', []).bValid, false);
-    assert.equal(LaunchArgumentUtil.validateValue(ValueKind.Integer, '-3', []).value, '-3');
-    assert.equal(LaunchArgumentUtil.validateValue(ValueKind.Integer, '1.5', []).bValid, false);
-    assert.equal(LaunchArgumentUtil.validateValue(ValueKind.Integer, '2147483648', []).bValid, false);
-    assert.equal(LaunchArgumentUtil.validateValue(ValueKind.Float, '.25', []).bValid, true);
-    assert.equal(LaunchArgumentUtil.validateValue(ValueKind.Enum, 'Vulkan', ['DirectX11']).bValid, false);
-    assert.equal(LaunchArgumentUtil.validateValue(ValueKind.Enum, '1', ['DirectX11']).bValid, true);
-    assert.equal(LaunchArgumentUtil.validateValue(ValueKind.String, 'a\nb', []).bValid, false);
+test('validateValue checks each value type', () => {
+    assert.deepEqual(LaunchArgumentUtil.validateValue(ValueType.Boolean, 'ON', []), { bValid: true, value: 'true', message: '' });
+    assert.equal(LaunchArgumentUtil.validateValue(ValueType.Boolean, 'ture', []).bValid, false);
+    assert.equal(LaunchArgumentUtil.validateValue(ValueType.Integer, '-3', []).value, '-3');
+    assert.equal(LaunchArgumentUtil.validateValue(ValueType.Integer, '1.5', []).bValid, false);
+    assert.equal(LaunchArgumentUtil.validateValue(ValueType.Integer, '2147483648', []).bValid, false);
+    assert.equal(LaunchArgumentUtil.validateValue(ValueType.Float, '.25', []).bValid, true);
+    assert.equal(LaunchArgumentUtil.validateValue(ValueType.Enum, 'Vulkan', ['DirectX11']).bValid, false);
+    assert.equal(LaunchArgumentUtil.validateValue(ValueType.Enum, '1', ['DirectX11']).bValid, true);
+    assert.equal(LaunchArgumentUtil.validateValue(ValueType.String, 'a\nb', []).bValid, false);
 });
 
 test('splitArgumentText follows the profile prefix and separator', () => {

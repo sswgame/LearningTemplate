@@ -102,7 +102,7 @@ namespace sw
         MirrorRequested, ///< 겹을 넘을지는 디렉터가 `AdventureShadowWorld::shift` 로 정한다
     };
 
-    /** @brief `<Prop id at kind/>` 한 줄입니다. */
+    /** @brief `<Prop id at type/>` 한 줄입니다. */
     REFLECT()
     struct AdventurePropDef
     {

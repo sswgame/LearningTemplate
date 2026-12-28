@@ -112,7 +112,7 @@ namespace sw
     private:
         PROPERTY( Category = "UI", DisplayName = "Panel Document", Tooltip = "RowPanelScreen document of the counter screen (needs the Input text field)" )
         AssetRef<UIDocumentAsset> _panelDocument{};
-        PROPERTY( Category = "Counter", DisplayName = "Kind", Tooltip = "Shop or Market" )
+        PROPERTY( Category = "Counter", DisplayName = "Type", Tooltip = "Shop or Market" )
         hashed_string _type{};
         PROPERTY( Category = "Counter", DisplayName = "Preview Object", Tooltip = "Object whose Character Appearance shows the tried-on item" )
         string _previewObject{};

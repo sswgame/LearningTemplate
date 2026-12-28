@@ -146,7 +146,7 @@ class NewKitTest(unittest.TestCase):
         extension = json.loads(self._files["Editor/Game_EditorPlugin_ZzFishing.module.json"])
         self.assertEqual(extension["_configurations"], ["Dev"])
         self.assertEqual([row["_name"] for row in extension["_dependencies"]], ["EditorModule", "Game_ZzFishing"])
-        self.assertEqual([relative for relative in self._files if relative.endswith("CMakeLists.txt")], [])   # 타깃은 매니페스트로 만든다(`sw_add_modules_of_kind`)
+        self.assertEqual([relative for relative in self._files if relative.endswith("CMakeLists.txt")], [])   # 타깃은 매니페스트로 만든다(`sw_add_modules_of_type`)
 
     def test_includes_inside_the_kit_point_at_written_files(self) -> None:
         prefix = f'#include "Game/Framework/Kits/{GROUP}/ZzFishing/'

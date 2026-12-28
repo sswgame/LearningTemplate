@@ -74,7 +74,7 @@ namespace sw
     private:
         PROPERTY( Category = "Scene", DisplayName = "Game Mode", Tooltip = "Object with the VoxelGameModeComponent whose island is shared" )
         GameObjectHandle _gameMode{};
-        PROPERTY( Required, Category = "Share", DisplayName = "Content Kind", Tooltip = "User content kind of the island on the online server; the usercontent kit settings of the server list it" )
+        PROPERTY( Required, Category = "Share", DisplayName = "Content Type", Tooltip = "User content type of the island on the online server; the usercontent kit settings of the server list it" )
         string _contentType{};
         PROPERTY( Category = "Input", DisplayName = "Share Button", Tooltip = "Pawn button that uploads the island (empty: none)" )
         hashed_string _shareButton{};

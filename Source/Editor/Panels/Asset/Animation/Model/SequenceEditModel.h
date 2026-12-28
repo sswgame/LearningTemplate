@@ -49,9 +49,9 @@ namespace sw::editor
     {
         None ENUMERATOR( Hidden ) = 0, ///< 어긋나지 않았다(배지가 없다)
         /// 종류 표에 없는 종류다
-        UnknownType ENUMERATOR( DisplayName = "Unknown track kind. The file will not load; delete the track." ),
+        UnknownType ENUMERATOR( DisplayName = "Unknown track type. The file will not load; delete the track." ),
         /// 채널 수가 종류와 다르다(파일이 읽히지 않는다)
-        ChannelCount ENUMERATOR( DisplayName = "Wrong channel count for the kind. The file will not load; delete and add the track again." ),
+        ChannelCount ENUMERATOR( DisplayName = "Wrong channel count for the type. The file will not load; delete and add the track again." ),
         /// 시퀀스에 없는 바인딩을 가리킨다(파일이 읽히지 않는다)
         MissingBinding ENUMERATOR( DisplayName = "The track's binding is not in this sequence. The file will not load; delete the track." ),
         /// 프로퍼티 · 리그 슬롯 트랙인데 대상 경로가 비었다(재생이 아무것도 몰지 않는다)

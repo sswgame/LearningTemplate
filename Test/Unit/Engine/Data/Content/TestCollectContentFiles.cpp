@@ -17,7 +17,7 @@ SW_TEST_CASE( CollectContentFilesTest, ListsOnlyAuthoredAndDevelopmentFolders )
     const AbsolutePath root          = test::makeScratchPath( "Content" );
     const string_view  scratchDomain = AssetPaths::getDomainName( AssetDomainRole::Scratch );
     for ( const string_view path : { "game/hub/resource/maps/hub/a.scene.xml", "game/hub/dlc/winter/resource/maps/b.scene.xml", "engine/dev/maps/c.scene.xml",
-                                     "engine/raw/maps/source.scene.xml", "engine/maps/kindless.scene.xml" } )
+                                     "engine/raw/maps/source.scene.xml", "engine/maps/typeless.scene.xml" } )
     {
         SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( path ), "<Scene/>" ).has_value() );
     }

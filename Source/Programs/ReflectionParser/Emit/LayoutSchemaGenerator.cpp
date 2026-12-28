@@ -167,7 +167,7 @@ namespace sw
                         if ( bDuration != bDurationSite )
                         {
                             fixed_string<constant::buffer::kMax512> message;
-                            formatTruncated( message, "range field '%#' and this field differ in kind - a Duration field takes its range only from another Duration field (memory is nanoseconds, other numbers are in their own unit)",
+                            formatTruncated( message, "range field '%#' and this field differ in type - a Duration field takes its range only from another Duration field (memory is nanoseconds, other numbers are in their own unit)",
                                              name );
                             state.reportError( prop, message.view() );
                             return FindResult::Error;

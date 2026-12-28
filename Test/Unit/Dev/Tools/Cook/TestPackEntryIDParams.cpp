@@ -261,7 +261,7 @@ SW_TEST_CASE( PackEntryIDPropertiesTest, EveryFieldHoldingAnEntryIDIsListed )
     {
         scan._allowedSet.insert( field._field );
         fixed_string<constant::buffer::kMax256> text;
-        formatTruncated( text, "_entryIDFieldList row '%#' names unknown kind '%#'", field._field, field._type );
+        formatTruncated( text, "_entryIDFieldList row '%#' names unknown type '%#'", field._field, field._type );
         SW_EXPECT_TRUE_MSG( ContainerUtil::containsIf( rules._entryCatalogs, [&field]( const PackEntryCatalog& rule )
         { return rule._type == field._type; } ),
                             text );

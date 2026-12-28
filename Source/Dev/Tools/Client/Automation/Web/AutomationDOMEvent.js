@@ -6,16 +6,16 @@
  */
 addToLibrary({
     swAutomationDispatchDOMEvent__deps: ['$UTF8ToString'],
-    // kind 은 AutomationDOMEventType 열거자 이름 글, x · y 는 캔버스 안의 비율(0 ~ 1)이다.
+    // type 은 AutomationDOMEventType 열거자 이름 글, x · y 는 캔버스 안의 비율(0 ~ 1)이다.
     swAutomationDispatchDOMEvent: (pType, pValue, x, y) => {
-        const kind = UTF8ToString(pType);
+        const type = UTF8ToString(pType);
         const value = UTF8ToString(pValue);
         const field = document.activeElement instanceof HTMLTextAreaElement ? document.activeElement : null;
         const pointerEvents = { PointerMove: 'mousemove', PointerDown: 'mousedown', PointerUp: 'mouseup' };
-        switch (kind) {
+        switch (type) {
         case 'KeyDown':
         case 'KeyUp':
-            (document.activeElement || document.body).dispatchEvent(new KeyboardEvent(kind === 'KeyDown' ? 'keydown' : 'keyup', { code: value, key: value, bubbles: true, cancelable: true }));
+            (document.activeElement || document.body).dispatchEvent(new KeyboardEvent(type === 'KeyDown' ? 'keydown' : 'keyup', { code: value, key: value, bubbles: true, cancelable: true }));
             return 1;
         case 'Text': // 조합 없는 확정
             if (field === null) return 0;
@@ -33,7 +33,7 @@ addToLibrary({
             field.dispatchEvent(new CompositionEvent('compositionend', { data: value, bubbles: true }));
             return 1;
         default: {
-            const name = pointerEvents[kind];
+            const name = pointerEvents[type];
             const canvas = document.querySelector('#canvas');
             if (name === undefined || canvas === null) return 0; // 모르는 종류는 실패로 알린다
             const rect = canvas.getBoundingClientRect();

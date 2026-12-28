@@ -92,8 +92,8 @@ ReportKey = SimpleNamespace(**{key: key for key in read_report_keys()})
 REPORT_SCHEMA_VERSION = 0
 
 
-class ReportKind:
-    """보고의 `kind`(C++ `TestReportType` 이름)."""
+class ReportType:
+    """보고의 `type`(C++ `TestReportType` 이름)."""
     UnitTest = "UnitTest"
     Scenario = "Scenario"
     ScenarioParent = "ScenarioParent"
@@ -103,17 +103,17 @@ class StaleReportError(ValueError):
     """테스트 보고 공통 형식이 아닌 보고(옛 앱이 쓴 것) — 조용히 넘기지 않고 다시 돌리라고 알린다."""
 
 
-def require_test_report(document: object, kind: str, source: object) -> dict:
-    """@p document 가 @p kind 의 테스트 보고 공통 형식(`schemaVersion` · `kind` · `run` · `items[]`)인지 보고 그대로 돌려준다. 아니면 StaleReportError."""
-    if (not isinstance(document, dict) or document.get(ReportKey.schemaVersion) != REPORT_SCHEMA_VERSION or document.get(ReportKey.type) != kind
+def require_test_report(document: object, category: str, source: object) -> dict:
+    """@p document 가 @p type 의 테스트 보고 공통 형식(`schemaVersion` · `type` · `run` · `items[]`)인지 보고 그대로 돌려준다. 아니면 StaleReportError."""
+    if (not isinstance(document, dict) or document.get(ReportKey.schemaVersion) != REPORT_SCHEMA_VERSION or document.get(ReportKey.type) != category
             or not isinstance(document.get(ReportKey.run), dict) or not isinstance(document.get(ReportKey.items), list)):
-        raise StaleReportError(f"{source}: {kind} 테스트 보고 형식(schemaVersion {REPORT_SCHEMA_VERSION} · kind · run · items)이 아니다 — 옛 앱이 쓴 보고다. 다시 빌드해 돌린다")
+        raise StaleReportError(f"{source}: {category} 테스트 보고 형식(schemaVersion {REPORT_SCHEMA_VERSION} · type · run · items)이 아니다 — 옛 앱이 쓴 보고다. 다시 빌드해 돌린다")
     return document
 
 
-def read_test_report(path: Path, kind: str) -> dict:
+def read_test_report(path: Path, category: str) -> dict:
     """@p path 의 테스트 보고를 읽어 형식을 본다(`require_test_report`). 파일이 없거나 JSON 이 아니면 그 예외 그대로다."""
-    return require_test_report(json.loads(path.read_text(encoding="utf-8")), kind, path)
+    return require_test_report(json.loads(path.read_text(encoding="utf-8")), category, path)
 
 
 def flatten_scenario_report(document: dict) -> dict:
@@ -129,14 +129,14 @@ SCENARIO_RUN_KEYS = (ReportKey.backend, ReportKey.game, ReportKey.startedAt, Rep
                      ReportKey.reproduce, ReportKey.hang)
 
 
-def make_test_report(kind: str, run: dict, list_item: list[dict]) -> dict:
+def make_test_report(category: str, run: dict, list_item: list[dict]) -> dict:
     """공통 형식의 보고 사전(`TestReportWriter` 와 같은 모양). 테스트가 고정 보고를 지을 때 쓴다."""
-    return {ReportKey.schemaVersion: REPORT_SCHEMA_VERSION, ReportKey.type: kind, ReportKey.run: run, ReportKey.items: list_item}
+    return {ReportKey.schemaVersion: REPORT_SCHEMA_VERSION, ReportKey.type: category, ReportKey.run: run, ReportKey.items: list_item}
 
 
 def make_scenario_report(flat: dict) -> dict:
     """편 단계 보고(`flatten_scenario_report` 의 꼴)를 보고 모양으로 되돌린다 — `SCENARIO_RUN_KEYS` 는 `run`, 나머지는 항목 하나."""
-    return make_test_report(ReportKind.Scenario, {key: value for key, value in flat.items() if key in SCENARIO_RUN_KEYS},
+    return make_test_report(ReportType.Scenario, {key: value for key, value in flat.items() if key in SCENARIO_RUN_KEYS},
                             [{key: value for key, value in flat.items() if key not in SCENARIO_RUN_KEYS}])
 
 
@@ -299,8 +299,8 @@ class CookContractConfig:
     def __init__(self, contract_data: dict) -> None:
         self.list_backend: list[RHIBackendInfo] = [_make_backend(row) for row in contract_data["rhi_backends"]]
         #: 빌드 타깃 → 그 타깃이 빼는 제외 묶음 이름(표 순서, 엔진 `AssetTypeDesc::_excludeGroup`).
-        self.map_excluded_kind_by_target: dict[str, tuple[str, ...]] = {
-            str(row["target"]): tuple(str(kind) for kind in row["kinds"]) for row in contract_data["target_excluded_asset_kinds"]
+        self.map_excluded_type_by_target: dict[str, tuple[str, ...]] = {
+            str(row["target"]): tuple(str(category) for category in row["types"]) for row in contract_data["target_excluded_asset_types"]
         }
         #: 플랫폼 → 만들 수 있는 백엔드(건너갈 순서).
         self.map_backend_order_by_platform: dict[str, tuple[str, ...]] = {
@@ -379,11 +379,11 @@ def _validate(contract_data: CookContractConfig) -> None:
             if owner != backend.name:
                 raise ValueError(f"rhi_backends: '{name}' 를 '{owner}' 와 '{backend.name}' 가 같이 씁니다")
 
-    for target, list_kind in contract_data.map_excluded_kind_by_target.items():
+    for target, list_type in contract_data.map_excluded_type_by_target.items():
         if target not in LIST_BUILD_TARGET:
-            raise ValueError(f"target_excluded_asset_kinds: 모르는 빌드 타깃 '{target}' ({' · '.join(LIST_BUILD_TARGET)})")
+            raise ValueError(f"target_excluded_asset_types: 모르는 빌드 타깃 '{target}' ({' · '.join(LIST_BUILD_TARGET)})")
         if target == "Game":
-            raise ValueError("target_excluded_asset_kinds: Game 타깃은 클라이언트 · 서버를 다 담으므로 아무것도 빼지 않습니다")
-        for kind_name in list_kind:
-            if not _IDENTIFIER_PATTERN.match(kind_name):
-                raise ValueError(f"target_excluded_asset_kinds '{target}': '{kind_name}' 는 C++ 식별자가 아닙니다")
+            raise ValueError("target_excluded_asset_types: Game 타깃은 클라이언트 · 서버를 다 담으므로 아무것도 빼지 않습니다")
+        for type_name in list_type:
+            if not _IDENTIFIER_PATTERN.match(type_name):
+                raise ValueError(f"target_excluded_asset_types '{target}': '{type_name}' 는 C++ 식별자가 아닙니다")

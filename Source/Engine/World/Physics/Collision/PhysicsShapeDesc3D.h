@@ -67,7 +67,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Tooltip = "Shape kind" )
+        PROPERTY( Tooltip = "Shape type" )
         PhysicsShapeType3D _type{ PhysicsShapeType3D::Box };
         PROPERTY( Tooltip = "Box half size", Units = m, Meta = "Shape=Box, ShapeSelector=_type, ShapeCenter=_localPosition, ShapeRotation=_localRotation, ShapeScale=Physics" )
         float3 _halfExtents{ 0.5f, 0.5f, 0.5f };
@@ -124,7 +124,7 @@ namespace sw
 
         static constexpr uint32 kMaxPolygonPointCount = 8; ///< `Polygon` 의 점 수 상한(Box2D `B2_MAX_POLYGON_VERTICES`)
 
-        PROPERTY( Tooltip = "Shape kind" )
+        PROPERTY( Tooltip = "Shape type" )
         PhysicsShapeType2D _type{ PhysicsShapeType2D::Box };
         PROPERTY( Tooltip = "Box half size", Units = m, Meta = "Shape=Box, ShapeSelector=_type, ShapeCenter=_localPosition, ShapeRotation=_localAngle, ShapeScale=Physics2D" )
         float2 _halfExtents{ 0.5f, 0.5f };

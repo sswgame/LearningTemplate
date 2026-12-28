@@ -54,9 +54,9 @@
 	<EditorWaitStable/>
 	<ExpectLog id="Admin.CommandResult" contains="SetSanction: Ok" count="1"/>
 	<!-- 매칭 제한: 종류를 MatchBan 으로 바꿔 건다(Operator, 기본 1 시간) -->
-	<EditorClick mark="admin.sanction.kind"/>
+	<EditorClick mark="admin.sanction.type"/>
 	<EditorWaitStable/>
-	<EditorClick mark="admin.sanction.kind.matchBan"/>
+	<EditorClick mark="admin.sanction.type.matchBan"/>
 	<EditorWaitStable/>
 	<EditorClick mark="admin.sanction.apply"/>
 	<EditorWaitStable/>

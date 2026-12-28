@@ -66,7 +66,7 @@ class ConfigPattern:
 
     file_pattern: str        # 저장소 기준 설정 파일 패턴(`Config/Game/*.json`)
     key_path: str            # 점으로 이은 키. 가는 길의 배열은 원소마다 내려간다
-    kind: str                # PATTERN_TYPES 가운데 하나
+    category: str                # PATTERN_TYPES 가운데 하나
     within_key: str          # 비지 않으면 같은 객체의 이 칸 패턴에도 맞는 에셋만 센다(뺄 패턴 → 담기 패턴 `_patterns`)
     may_match_nothing: bool  # 참이면 지금 맞는 에셋이 없어도 된다
 
@@ -128,9 +128,9 @@ def load_config(project_root: Path) -> FieldConfig:
     list_config_pattern = tuple(ConfigPattern(require_value(entry, PatternField._filePattern, str, config_path), require_value(entry, PatternField._keyPath, str, config_path),
                                               require_value(entry, PatternField._type, str, config_path), require_value(entry, PatternField._withinKey, str, config_path), require_value(entry, PatternField._bMayMatchNothing, bool, config_path))
                                 for entry in require_value(document, ConfigField._configPatterns, list, config_path))
-    list_bad_kind = [entry.kind for entry in list_config_pattern if entry.kind not in PATTERN_TYPES]
-    if list_bad_kind:
-        raise ValueError(f"{CONFIG_PATH}: {ConfigField._configPatterns} 의 {PatternField._type} {list_bad_kind} 는 {PATTERN_TYPES} 가운데 하나여야 한다")
+    list_bad_type = [entry.category for entry in list_config_pattern if entry.category not in PATTERN_TYPES]
+    if list_bad_type:
+        raise ValueError(f"{CONFIG_PATH}: {ConfigField._configPatterns} 의 {PatternField._type} {list_bad_type} 는 {PATTERN_TYPES} 가운데 하나여야 한다")
     # 작업 도메인은 경로지만 실행마다의 사본이라 있는지 보지 않는다. 이름은 도메인 역할 표가 정한다(C++ `AssetReferenceFields::load` 와 같다).
     scratch_domain = load_domain_roles(project_root)[SCRATCH]
     return FieldConfig((*LAYOUT.reference_domains, scratch_domain), (*require_value(document, ConfigField._uncheckedDomains, list, config_path), scratch_domain),
@@ -457,7 +457,7 @@ def extract_config_patterns(relative_path: str, text: str, config: FieldConfig) 
     설정 파일 하나에서 검사할 패턴을 `[키 길, 패턴, 안이어야 하는 패턴 목록 또는 None, 도메인 기준인가]` 줄로 뽑습니다.
     `_bMayMatchNothing` 칸과 파일 이름 패턴(`FileName`)은 빼고, 줄은 JSON 으로 쓸 수 있는 값이라 린트 색인(`repo_index`)에 그대로 둔다. 판정은 `_find_unmatched` 다.
     """
-    list_entry = [entry for entry in _list_entries(relative_path, config) if not entry.may_match_nothing and entry.kind != PATTERN_FILE_NAME]
+    list_entry = [entry for entry in _list_entries(relative_path, config) if not entry.may_match_nothing and entry.category != PATTERN_FILE_NAME]
     if not list_entry:
         return []
     document = json.loads(text)
@@ -469,7 +469,7 @@ def extract_config_patterns(relative_path: str, text: str, config: FieldConfig) 
         for owner in list_owner:
             # 담기 패턴이 비면(임포트 규칙 필터는 포함 목록이 비면 모두 포함) 뺄 패턴을 그 안으로 좁히지 않는다.
             list_within = _read_texts(owner.get(entry.within_key)) if entry.within_key else []
-            list_row += [[entry.key_path, written, list_within or None, entry.kind == PATTERN_DOMAIN_RELATIVE] for written in _read_texts(owner.get(key))]
+            list_row += [[entry.key_path, written, list_within or None, entry.category == PATTERN_DOMAIN_RELATIVE] for written in _read_texts(owner.get(key))]
     return list_row
 
 
@@ -594,7 +594,7 @@ def rewrite_config_patterns(relative_path: str, text: str, list_rule: list[tuple
     설정 파일의 에셋 id 패턴 칸(`AssetID`) 가운데 옮기는 자리를 가리키는 것을 새 자리로 고쳐 씁니다. 반환은 (글, 고친 수).
     도메인 기준 패턴은 모든 도메인에 닿아 한 도메인의 옮기기로 고치지 않는다. C++ `AssetReferenceFields::rewriteConfigPatterns` 와 같은 규칙이다.
     """
-    set_key_path = {entry.key_path for entry in _list_entries(relative_path, config) if entry.kind == PATTERN_ASSET_ID}
+    set_key_path = {entry.key_path for entry in _list_entries(relative_path, config) if entry.category == PATTERN_ASSET_ID}
     if not set_key_path:
         return text, 0
     json.loads(text)   # JSON 이 아니면 고치지 않는다(예외)

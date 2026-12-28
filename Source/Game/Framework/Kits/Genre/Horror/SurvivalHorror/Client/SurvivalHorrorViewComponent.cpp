@@ -79,7 +79,7 @@ namespace sw
         hashed_string _healAction{};
         PROPERTY( Required, Category = "Look", DisplayName = "Marker Prefab", Tooltip = "Prefab with one mesh, spawned for everything the view shows" )
         AssetRef<PrefabAsset> _markerPrefab{};
-        PROPERTY( Required, Category = "Look", DisplayName = "Spot Looks", Tooltip = "Marker per spot kind (every key must be written)" )
+        PROPERTY( Required, Category = "Look", DisplayName = "Spot Looks", Tooltip = "Marker per spot type (every key must be written)" )
         EnumArray<SurvivalHorrorInteractionPointType, SurvivalHorrorInteractionPointVisual> _spotLooks{};
         PROPERTY( Required, Category = "Look", DisplayName = "Room Color" )
         SRGBColor _roomColor{};

@@ -283,7 +283,7 @@ namespace sw
                 const DataInheritanceSchema* pType = schema.findField( entry.getName() );
                 if ( pType == nullptr || pType->_keyAttribute.empty() )
                 {
-                    SW_LOG_ERROR_ID( "DataCatalogInheritance.TypeNotListed", "'%#': <%#> has %# but it is not an entry kind of <%#> in %#", sourceName, entry.getName(), DataInheritance::kBaseAttribute, fileRoot.getName(),
+                    SW_LOG_ERROR_ID( "DataCatalogInheritance.TypeNotListed", "'%#': <%#> has %# but it is not an entry type of <%#> in %#", sourceName, entry.getName(), DataInheritance::kBaseAttribute, fileRoot.getName(),
                                      DataCatalogInheritance::kTableAssetID );
                     return false;
                 }

@@ -173,7 +173,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required, InheritKey, Tooltip = "Surface kind name; equals the physics material name that stands for it" )
+        PROPERTY( Required, InheritKey, Tooltip = "Surface type name; equals the physics material name that stands for it" )
         hashed_string _name{};
         PROPERTY( Min = 0.0, Max = 1.0, Tooltip = "Multiplier on the requested walk speed while standing on this surface (not the physics friction; resistances take the smallest)" )
         float32 _moveScale{ 1.0f };
@@ -206,9 +206,9 @@ namespace sw
         friend struct AssetTypeLoader;
 
         /** @brief 이 데이터 종류입니다(등록은 `SurfaceTypeCatalog.cpp` 의 공유 캐시 줄이 로더를 더한다). 공유 캐시의 종류 이름이 이 정의의 이름이다. */
-        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makeDataFile( "surfacekinds", AssetPathRule{ {}, {}, ".surfacekinds.xml" }, {} );
+        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makeDataFile( "surfacetypes", AssetPathRule{ {}, {}, ".surfacetypes.xml" }, {} );
 
-        PROPERTY( Required, Tooltip = "Surface kind a foot reports when it stands in water deeper than zero" )
+        PROPERTY( Required, Tooltip = "Surface type a foot reports when it stands in water deeper than zero" )
         hashed_string _waterType{};
         PROPERTY( Required, Min = 16, Max = 2048, Tooltip = "Texels along each side of the surface deform layer (one texture the ground materials read)" )
         uint32 _deformResolution{ 0 };
@@ -226,7 +226,7 @@ namespace sw
         DataPath _wetnessCollection;
         PROPERTY( Required, Tooltip = "Parameter of _wetnessCollection whose x is the ground wetness (0..1)" )
         hashed_string _wetnessParameter{};
-        PROPERTY( Required, Min = 0.0, Max = 1.0, Tooltip = "Ground wetness from which footsteps take a kind's wet response" )
+        PROPERTY( Required, Min = 0.0, Max = 1.0, Tooltip = "Ground wetness from which footsteps take a type's wet response" )
         float32 _wetThreshold{ 0.0f };
         PROPERTY( Required, Min = 0, Max = 64, Tooltip = "Steps a character leaves wet prints for after its feet got wet (water, wet mud)" )
         uint32 _wetFeetSteps{ 0 };
@@ -236,7 +236,7 @@ namespace sw
         float32 _wetPrintDrySpeed{ 0.0f };
         PROPERTY( Required, Min = 1, Max = 256, Tooltip = "Copies of one footstep effect a scene plays at once (VFXEffectPoolSubsystem); when all play, the oldest restarts at the new step" )
         uint32 _stepEffectPoolSize{ 0 };
-        PROPERTY( Tooltip = "Surface kinds; one per physics material" )
+        PROPERTY( Tooltip = "Surface types; one per physics material" )
         vector<SurfaceTypeDef> _types;
 
         /** @brief 읽은 뒤 단계입니다(`ReflectedXMLFile::finishAsset`). 이름 색인을 짓고 칸 사이 규칙을 봅니다. 어긋나면 오류를 남기고 false 입니다. */
@@ -267,6 +267,6 @@ namespace sw
         mutable bool                                    _bWetnessRequested{ false };
     };
 
-    /** @brief 표면 종류 표를 경로마다 한 벌 나눠 줍니다("surfacekinds", 인스턴스화는 `SurfaceTypeCatalog.cpp`). */
+    /** @brief 표면 종류 표를 경로마다 한 벌 나눠 줍니다("surfacetypes", 인스턴스화는 `SurfaceTypeCatalog.cpp`). */
     SW_DECLARE_SHARED_ASSET_CACHE( SW_API_EXTERN_TEMPLATE, SurfaceTypeCatalog );
 } // namespace sw

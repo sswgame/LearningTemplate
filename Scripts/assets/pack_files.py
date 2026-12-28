@@ -384,8 +384,8 @@ def _require_content_modules(project_root: Path, inputs_path: Path) -> int:
     """
     # 게임 매니페스트도 전체 읽기에서 받는다 — 적지 않은 키트 의존이 거기서 더해진다(`add_game_kit_dependencies`).
     list_manifest = read_module_manifests(project_root / "Source")
-    map_manifest_by_name = {manifest.name: manifest for manifest in list_manifest if manifest.kind != "Game"}
-    map_game_manifest = {manifest.path.parent: manifest for manifest in list_manifest if manifest.kind == "Game"}
+    map_manifest_by_name = {manifest.name: manifest for manifest in list_manifest if manifest.category != "Game"}
+    map_game_manifest = {manifest.path.parent: manifest for manifest in list_manifest if manifest.category == "Game"}
     map_owner = _read_type_owners(inputs_path)
 
     list_problem: list[str] = []

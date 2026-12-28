@@ -650,7 +650,7 @@ class VerifyRecordTest(unittest.TestCase):
             self.assertEqual((root / FAILURES_TABLE).read_text(encoding="utf-8").splitlines(), list(FAILURES_HEAD))
         failure = VerifyFailure.from_report("gpu-release", {"name": "game.s", "result": "Failed", "backend": "Vulkan", "reason": "r",
                                                             "reproduce": "App.exe \"-log-file=D:/nowhere/s.log\" -vk"})
-        self.assertEqual((failure.item, failure.kind, failure.reason, failure.log, failure.dump), ("game.s", "Failed", "r", "D:/nowhere/s.log", ""))
+        self.assertEqual((failure.item, failure.category, failure.reason, failure.log, failure.dump), ("game.s", "Failed", "r", "D:/nowhere/s.log", ""))
         self.assertEqual(failure.rerun, "App.exe \"-log-file=D:/nowhere/s.log\" -vk", "다시 돌릴 명령은 보고의 재현 명령")
         self.assertEqual(VerifyFailure.from_report("linux", {"name": "s", "result": "Failed"}, "py -3 -m Scripts linux-verify rerun editor").rerun, "py -3 -m Scripts linux-verify rerun editor")
         [quarantine] = VerifyFailure.from_quarantine_problems("quarantine", ["Net.x: 만료 2026-11-01 이 지났다"])

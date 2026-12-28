@@ -52,7 +52,7 @@ import tempfile
 import time
 from typing import Any, Callable, Sequence
 
-from common.key_tables import ReportKey, ReportKind, read_test_report, read_script_time_limit
+from common.key_tables import ReportKey, ReportType, read_test_report, read_script_time_limit
 from common.host_platform import is_windows_host
 from common.project_paths import get_project_root
 from verify.verify_record import VerifyFailure, append_failures
@@ -116,8 +116,8 @@ class LinuxRun:
         """Windows 저장소 루트에서 그대로 돌리는 linux-verify 명령(실패 요약의 다시 돌릴 명령)."""
         return _make_linux_words(self.gpu, *words)
 
-    def failure(self, item: str, kind: str, reason: str, log: str = '', rerun: str = '') -> VerifyFailure:
-        return VerifyFailure(self.failure_stage, item, kind, reason, log=log, rerun=rerun or self.rerun)
+    def failure(self, item: str, category: str, reason: str, log: str = '', rerun: str = '') -> VerifyFailure:
+        return VerifyFailure(self.failure_stage, item, category, reason, log=log, rerun=rerun or self.rerun)
 
 
 def _make_linux_words(gpu: str, *words: str) -> str:
@@ -138,8 +138,8 @@ def record_failures(list_failure: list[VerifyFailure]) -> None:
     append_failures(source.parent if source.name == '.git' else REPO, list_failure)
 
 
-def _record_failure(run: LinuxRun, item: str, kind: str, reason: str, log: str = '', rerun: str = '') -> None:
-    record_failures([run.failure(item, kind, reason, log, rerun)])
+def _record_failure(run: LinuxRun, item: str, category: str, reason: str, log: str = '', rerun: str = '') -> None:
+    record_failures([run.failure(item, category, reason, log, rerun)])
 
 
 def _read_log(path: str) -> str:
@@ -154,7 +154,7 @@ def record_unit_failures(run: LinuxRun, title: str, log: str, rerun_case: str) -
     # 보고 파일이 없는 것만 로그 줄로 넘어간다(앱이 끝까지 못 갔다). 읽지 못하거나 JSON · 형식이 틀린 보고(옛 앱이 쓴 보고 포함)는 그 예외로 멈춘다 —
     # 빈 보고로 바꾸면 진 케이스 목록을 잃고 로그 첫 줄 하나만 남는다.
     try:
-        report = read_test_report(pathlib.Path(log).with_suffix('.json'), ReportKind.UnitTest)
+        report = read_test_report(pathlib.Path(log).with_suffix('.json'), ReportType.UnitTest)
     except FileNotFoundError:
         report = {}
     list_failure = [run.failure(str(case.get(ReportKey.name, '?')), case.get(ReportKey.failureType) or 'Assertion', (case.get(ReportKey.failures) or [title])[0], log,
@@ -618,27 +618,27 @@ def _setup_dzn() -> int:
 # ------------------------------------------------------------------------------
 def sanitize(run: LinuxRun, arguments: list[str]) -> tuple[int, str]:
     """새니타이저 Debug 로 단위 테스트를 돈다(감사 P-8). ASan 은 묶음마다 한 번, TSan 은 주기로 — 수명 · 경쟁 결함의 자동 그물이다."""
-    kind = arguments[0] if arguments else 'address'
-    if kind not in ('address', 'thread'):
-        return 2, f'sanitize 는 address 또는 thread 다: {kind}'
+    category = arguments[0] if arguments else 'address'
+    if category not in ('address', 'thread'):
+        return 2, f'sanitize 는 address 또는 thread 다: {category}'
     sync_clone()
-    preset = 'Linux-Debug-ASan' if kind == 'address' else 'Linux-Debug-TSan'
+    preset = 'Linux-Debug-ASan' if category == 'address' else 'Linux-Debug-TSan'
     build_dir = f'{CLONE}/build/{preset}'
-    if configure_and_build(run, preset, ['App'], tsan=kind == 'thread') != 0:
-        return 1, f'SANITIZE_FAILED={kind}'
+    if configure_and_build(run, preset, ['App'], tsan=category == 'thread') != 0:
+        return 1, f'SANITIZE_FAILED={category}'
     # 누수는 처음에는 끈다 — 기준선을 만든 뒤 켠다(감사 P-8 "detect_leaks=0 으로 시작"). 첫 오류에서 멈춰 보고를 읽게 한다.
-    options = ('ASAN_OPTIONS=detect_leaks=0:halt_on_error=1:abort_on_error=1 UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1' if kind == 'address'
+    options = ('ASAN_OPTIONS=detect_leaks=0:halt_on_error=1:abort_on_error=1 UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1' if category == 'address'
                else f'TSAN_OPTIONS=halt_on_error=1:second_deadlock_stack=1:suppressions={CLONE}/Scripts/verify/TsanSuppressions.txt')
     log = f'{VERIFY_LOGS}/lt.sanitize'
     rc = run_in_shell(f'rm -f {log}.json; cd {build_dir} && {options} ./Bin/App --test -unattended --test-report={log}.json > {log}.log 2>&1; rc=$?; '
                f'grep -E "case run|FAILED|ERROR: (Address|Thread)Sanitizer|runtime error|WARNING: ThreadSanitizer" {log}.log | head -n 20 | cut -c1-200; exit $rc').returncode
     if rc != 0:
-        record_unit_failures(run, f'sanitize {kind}', f'{log}.log', f'cd {build_dir} && {options} ./Bin/App --test -unattended')
-        return rc, f'SANITIZE_FAILED={kind} - {log}.log'
+        record_unit_failures(run, f'sanitize {category}', f'{log}.log', f'cd {build_dir} && {options} ./Bin/App --test -unattended')
+        return rc, f'SANITIZE_FAILED={category} - {log}.log'
     # 퍼저는 ASan 묶음 끝에 타깃마다 30 초 — 클론은 위에서 이미 옮겼다.
-    if kind == 'address' and _finish_with_result_line(run, 'FUZZ_FAILED', lambda fuzz_run, names: run_fuzz(fuzz_run, names, FUZZ_SMOKE_SECONDS, sync=False), []) != 0:
+    if category == 'address' and _finish_with_result_line(run, 'FUZZ_FAILED', lambda fuzz_run, names: run_fuzz(fuzz_run, names, FUZZ_SMOKE_SECONDS, sync=False), []) != 0:
         return 1, 'SANITIZE_FAILED=fuzz'
-    return 0, f'SANITIZE_OK={kind}'
+    return 0, f'SANITIZE_OK={category}'
 
 
 FUZZ_SMOKE_SECONDS = 30  # sanitize 끝의 타깃별 시간 — 셋이면 1.5 분(sanitize 단계 합 5 분 안)

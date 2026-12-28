@@ -238,11 +238,11 @@ namespace sw
             case VulkanWsiType::Wayland:
             case VulkanWsiType::Android:
             {
-                SW_LOG_ERROR_ID( "Vulkan.VulkanWSITypeCannot", "Vulkan WSI kind %# cannot create a surface on Windows (only Win32 can).", static_cast<uint32>( wsiType ) );
+                SW_LOG_ERROR_ID( "Vulkan.VulkanWSITypeCannot", "Vulkan WSI type %# cannot create a surface on Windows (only Win32 can).", static_cast<uint32>( wsiType ) );
                 return false;
             }
         }
-        SW_LOG_ERROR_ID( "Vulkan.UnknownVulkanWSIType", "Unknown Vulkan WSI kind %#.", static_cast<uint32>( wsiType ) );
+        SW_LOG_ERROR_ID( "Vulkan.UnknownVulkanWSIType", "Unknown Vulkan WSI type %#.", static_cast<uint32>( wsiType ) );
         return false;
 #elif defined( SW_PLATFORM_LINUX )
         // 아래 둘은 X11 길(xlib · xcb)만 읽는다. Wayland 는 핸들의 뜻이 달라 자기 길에서 따로 검사한다.
@@ -267,16 +267,16 @@ namespace sw
             case VulkanWsiType::Win32:
             case VulkanWsiType::Android:
             {
-                SW_LOG_ERROR_ID( "Vulkan.VulkanWSITypeCannot2", "Vulkan WSI kind %# cannot create a surface on Linux (instance creation picks Xlib, Xcb or Wayland).", static_cast<uint32>( wsiType ) );
+                SW_LOG_ERROR_ID( "Vulkan.VulkanWSITypeCannot2", "Vulkan WSI type %# cannot create a surface on Linux (instance creation picks Xlib, Xcb or Wayland).", static_cast<uint32>( wsiType ) );
                 return false;
             }
         }
-        SW_LOG_ERROR_ID( "Vulkan.UnknownVulkanWSIType", "Unknown Vulkan WSI kind %#.", static_cast<uint32>( wsiType ) );
+        SW_LOG_ERROR_ID( "Vulkan.UnknownVulkanWSIType", "Unknown Vulkan WSI type %#.", static_cast<uint32>( wsiType ) );
         return false;
 #elif defined( SW_PLATFORM_ANDROID )
         if ( wsiType != VulkanWsiType::Android || pWindowHandle == nullptr )
         {
-            SW_LOG_ERROR_ID( "Vulkan.AndroidNeedsNativeWindow", "Vulkan on Android needs an ANativeWindow surface (WSI kind %#, window %#)", static_cast<uint32>( wsiType ), pWindowHandle );
+            SW_LOG_ERROR_ID( "Vulkan.AndroidNeedsNativeWindow", "Vulkan on Android needs an ANativeWindow surface (WSI type %#, window %#)", static_cast<uint32>( wsiType ), pWindowHandle );
             return false;
         }
         VkAndroidSurfaceCreateInfoKHR createInfo{};

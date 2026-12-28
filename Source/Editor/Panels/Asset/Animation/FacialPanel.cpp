@@ -192,7 +192,7 @@ namespace sw::editor
         const utf8* const pVisemeLabel     = SW_LOCTEXT( "EdFacial", "TypeViseme", "Viseme" );
         // 줄 전체가 고르기다 — 몸의 칸 경계가 누름을 먹지 않게 칸 폭은 머리에서만 끈다(래그돌 바디 표와 같다).
         constexpr ImGuiTableFlags kTableFlags = ImGuiTableFlags_RowBg | ImGuiTableFlags_NoBordersInBody | ImGuiTableFlags_ScrollY | ImGuiTableFlags_Resizable | ImGuiTableFlags_SizingStretchProp;
-        if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##facial.poses", { { "Pose" }, { "Kind" }, { "Targets" } }, kTableFlags,
+        if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##facial.poses", { { "Pose" }, { "Type" }, { "Targets" } }, kTableFlags,
                                                                               EditorSize{ EditorWidth::inherit(), EditorHeight::measured( kTableHeight.toScreen() ) } ) )
         {
             for ( size_t rowIndex = 0; rowIndex < poseRows.size(); ++rowIndex )

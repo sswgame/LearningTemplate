@@ -12,7 +12,7 @@ const path = require('path');
 const test = require('node:test');
 
 const CatalogProfile = require('../Source/CatalogProfile');
-const { EntryKind } = require('../Source/LaunchArgumentUtil');
+const { EntryType } = require('../Source/LaunchArgumentUtil');
 const ValueSource = require('../Source/ValueSource');
 
 function makeProfile() {
@@ -36,12 +36,12 @@ test('normalizeProfile reads value sources and reports one without files or targ
     assert.equal(broken.listProblem.length, 3);
 });
 
-test('findValueSource looks an entry up by kind and name', () => {
+test('findValueSource looks an entry up by type and name', () => {
     const profile = makeProfile();
-    assert.equal(ValueSource.findValueSource(profile, EntryKind.Argument, 'SCENARIO').label, 'Scenario');
-    assert.equal(ValueSource.findValueSource(profile, EntryKind.GlobalVariable, 'editor_map').label, 'Map');
-    assert.equal(ValueSource.findValueSource(profile, EntryKind.GlobalVariable, 'SCENARIO'), null, 'a variable does not match an argument name');
-    assert.equal(ValueSource.findValueSource(profile, EntryKind.Argument, 'other'), null);
+    assert.equal(ValueSource.findValueSource(profile, EntryType.Argument, 'SCENARIO').label, 'Scenario');
+    assert.equal(ValueSource.findValueSource(profile, EntryType.GlobalVariable, 'editor_map').label, 'Map');
+    assert.equal(ValueSource.findValueSource(profile, EntryType.GlobalVariable, 'SCENARIO'), null, 'a variable does not match an argument name');
+    assert.equal(ValueSource.findValueSource(profile, EntryType.Argument, 'other'), null);
 });
 
 test('collectValueCandidates turns file paths into values, sorted and unique', async () => {

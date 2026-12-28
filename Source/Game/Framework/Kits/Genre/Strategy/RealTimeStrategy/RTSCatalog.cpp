@@ -69,7 +69,7 @@ namespace sw
         const bool bRoleBroken    = bSoldierBroken || bWallBroken || bHolderBroken || bNavalBroken;
         if ( bValid && bRoleBroken )
         {
-            context.addError( "RTSCatalog.RoleInvalid", "'%#' has infantry, capturer, spy, wall, gate, garrison or naval on the wrong kind of unit", def._id.c_str() );
+            context.addError( "RTSCatalog.RoleInvalid", "'%#' has infantry, capturer, spy, wall, gate, garrison or naval on the wrong type of unit", def._id.c_str() );
             bValid = false;
         }
         for ( size_t index = 0; index < def._costs.size(); ++index )

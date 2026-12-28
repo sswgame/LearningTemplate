@@ -215,9 +215,9 @@ function scanComments(text) {
 }
 
 /**
- * @brief 접는 범위의 종류입니다 — 무엇을 접을지 고르는 단위입니다(설정 `commentFold.kinds`, 종류별 명령).
+ * @brief 접는 범위의 종류입니다 — 무엇을 접을지 고르는 단위입니다(설정 `commentFold.types`, 종류별 명령).
  */
-const FoldKind = Object.freeze({
+const FoldType = Object.freeze({
     /** @brief 파일 머리: 첫 코드 줄 앞의 주석(`#pragma once` 는 코드로 치지 않는다)과 `@file` · `\file` 태그가 든 주석. */
     Header: 'header',
     /** @brief 문서 주석: `///` · `//!` 줄 묶음과 `/** *\/` · `/*! *\/` 블록. */
@@ -229,7 +229,7 @@ const FoldKind = Object.freeze({
 /**
  * @brief 주석 목록에서 접을 범위를 고르고 종류를 붙입니다.
  * @param minimumLineCount 이 줄 수 이상인 주석만 접습니다(2 보다 작으면 2 — 한 줄은 접을 것이 없다).
- * @return `[{ start, end, kind }]`(0 부터, start 순). 접으면 start 줄만 보이고 start+1 … end 줄이 숨습니다. `kind` 는 `FoldKind` 입니다.
+ * @return `[{ start, end, type }]`(0 부터, start 순). 접으면 start 줄만 보이고 start+1 … end 줄이 숨습니다. `type` 는 `FoldType` 입니다.
  * @details 접는 단위:
  *          - 블록 주석(`/* *\/` · `/** *\/`) 하나.
  *          - 이어진 `//` 줄 묶음. 빈 줄 · 코드 · 블록 주석 · 문서 여부(`///` · `//!` ↔ `//`)가 바뀌는 곳에서 끊긴다.
@@ -248,10 +248,10 @@ function collectFoldRanges(scanResult, minimumLineCount) {
     const pushRange = (start, end, listMember) => {
         if (end - start + 1 < minimumCount)
             return;
-        let kind = listMember[0].isDoc ? FoldKind.Doc : FoldKind.Plain;
+        let type = listMember[0].isDoc ? FoldType.Doc : FoldType.Plain;
         if (listMember.some(isHeader))
-            kind = FoldKind.Header;
-        listRange.push({ start, end, kind });
+            type = FoldType.Header;
+        listRange.push({ start, end, type });
     };
 
     let index = 0;
@@ -282,7 +282,7 @@ function collectFoldRanges(scanResult, minimumLineCount) {
 }
 
 module.exports = {
-    FoldKind,
+    FoldType,
     scanComments,
     collectFoldRanges,
 };

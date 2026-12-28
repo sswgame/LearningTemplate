@@ -82,11 +82,11 @@ SW_TEST_CASE( DebugHUDSectionLinesTest, CountTableKeepsKeyOrder )
     table.add( "alpha" );
     table.add( "zeta", 2 );
     DebugHUDSectionWriter writer{ SceneIterationTestAccess::getKey() };
-    table.write( writer, "kind" );
+    table.write( writer, "type" );
     SW_REQUIRE_EQUAL( 2u, writer.getLineCount() );
-    SW_EXPECT_EQUAL( string( "kind alpha" ), writer.getLineAt( 0 )._label );
+    SW_EXPECT_EQUAL( string( "type alpha" ), writer.getLineAt( 0 )._label );
     SW_EXPECT_EQUAL( string( "1" ), writer.getLineAt( 0 )._value );
-    SW_EXPECT_EQUAL( string( "kind zeta" ), writer.getLineAt( 1 )._label );
+    SW_EXPECT_EQUAL( string( "type zeta" ), writer.getLineAt( 1 )._label );
     SW_EXPECT_EQUAL( string( "3" ), writer.getLineAt( 1 )._value );
 }
 

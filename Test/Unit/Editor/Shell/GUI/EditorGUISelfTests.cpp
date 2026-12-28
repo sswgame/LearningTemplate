@@ -260,10 +260,10 @@ namespace sw::editor
                 ImGui::NewLine();
                 EditorWidgets::drawAssetTypeIcon( "common/a.no_such_extension" );
                 ImGui::NewLine();
-                (void)context.expect( EditorWidgets::wasAssetTypeIconDrawnRecently() == bDrawnElsewhere, "an empty path or an unknown kind counts as a drawn asset kind icon" );
+                (void)context.expect( EditorWidgets::wasAssetTypeIconDrawnRecently() == bDrawnElsewhere, "an empty path or an unknown type counts as a drawn asset type icon" );
                 EditorWidgets::drawAssetTypeIcon( "engine/materials/default/bench_textured.material" );
                 ImGui::NewLine();
-                (void)context.expect( EditorWidgets::wasAssetTypeIconDrawnRecently(), "the icon of a known asset kind was not recorded" );
+                (void)context.expect( EditorWidgets::wasAssetTypeIconDrawnRecently(), "the icon of a known asset type was not recorded" );
                 ImGui::End();
                 return test::TestStep::Done;
             }

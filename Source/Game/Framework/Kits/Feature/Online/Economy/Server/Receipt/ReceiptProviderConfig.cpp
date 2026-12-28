@@ -171,7 +171,7 @@ namespace sw
             return Internal::readAppleEntry( entry, outConfig );
         if ( outConfig._type == PlatformStoreName::kGoogle )
             return Internal::readGoogleEntry( entry, outConfig );
-        return unexpected( Error{ ErrorType::InvalidArgument, "the receipt provider kind is unknown (steam, google, apple)", outConfig._type } );
+        return unexpected( Error{ ErrorType::InvalidArgument, "the receipt provider type is unknown (steam, google, apple)", outConfig._type } );
     }
 
     expected<unique_ptr<IReceiptValidator>> ReceiptProviderConfig::createProvider( const ReceiptProviderConfig& config, string_view trustFile, OnlineProviderClients& clients )

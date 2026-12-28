@@ -118,7 +118,7 @@ namespace sw
                     return nullptr;
                 const SurfaceFootstepTypeStats* pNote = bByType ? pRecord->findType( hashed_string( query._key ) ) : pRecord->findLast();
                 if ( pNote == nullptr )
-                    outValue.setText( "no footstep on that surface kind yet" );
+                    outValue.setText( "no footstep on that surface type yet" );
                 return pNote;
             }
 
@@ -304,7 +304,7 @@ namespace sw
                 const SharedAssetRef<SurfaceTypeCatalog> table = SurfaceTypeCatalog::findDefault(); // 표본이 이 표 안을 가리키므로 응답을 쓸 때까지 쥔다
                 SurfaceSample                            sample;
                 if ( table == nullptr || GroundSurfaceComponent::sampleUnder( **found, length, *table, sample ) == false )
-                    return DevCommandFailure::makeFormat( "surface.probe: nothing with a surface kind under '%#' (see Surface.TypeMissing in the log)", arguments[0] );
+                    return DevCommandFailure::makeFormat( "surface.probe: nothing with a surface type under '%#' (see Surface.TypeMissing in the log)", arguments[0] );
                 return DevCommandReply::okFormat( "surface %# type=%# source=%# material=%# layer=%# point=%#,%#,%# normal=%#,%#,%# velocity=%#,%#,%# water=%# wetness=%# moveScale=%#", arguments[0],
                                                   sample._pType->_name.c_str(), getEnumName( sample._source ), sample._material.c_str(),
                                                   sample._terrainLayer == SurfaceSample::kNoTerrainLayer ? int32{ constant::invalid_index::kInt32 } : static_cast<int32>( sample._terrainLayer ), sample._point._x, sample._point._y,
@@ -332,7 +332,7 @@ namespace sw
                 const uint32            before = deform.getRippleCount();
                 deform.applyRipple( ripple, point );
                 if ( deform.getRippleCount() == before )
-                    return DevCommandFailure::make( "surface.ripple: no texel was pressed (outside the deform window, a dedicated server, or ripples are off in the surface kind table)" );
+                    return DevCommandFailure::make( "surface.ripple: no texel was pressed (outside the deform window, a dedicated server, or ripples are off in the surface type table)" );
                 return DevCommandReply::okFormat( "surface.ripple %# %# depth=%# radius=%#", point._x, point._z, ripple._depth, ripple._radius );
             }
 
@@ -380,12 +380,12 @@ namespace sw
                          &AutomationWatchUtil::tryGetSceneSubsystemValue<&SurfaceFootprintSubsystem::getPlacedCount>, Simulation );
     SW_AUTOMATION_WATCH( surfaceWetPrintPlaced, "Surface.WetPrintPlaced", "Wet prints left by wet feet on dry ground in this scene (cumulative)",
                          &AutomationWatchUtil::tryGetSceneSubsystemValue<&SurfaceFootprintSubsystem::getWetPrintCount>, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( surfaceFootstepCount, "Surface.FootstepCount", "Footsteps on the surface kind named key (cumulative)", &EnvironmentWatchesInternal::tryGetCount<false>,
+    SW_AUTOMATION_QUERY_WATCH( surfaceFootstepCount, "Surface.FootstepCount", "Footsteps on the surface type named key (cumulative)", &EnvironmentWatchesInternal::tryGetCount<false>,
                                false, true, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( surfaceLastFootstep, "Surface.LastFootstep", "Surface kind of the last footstep", &EnvironmentWatchesInternal::tryGetLastType<false>, false, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( surfaceObjectFootstepCount, "Surface.ObjectFootstepCount", "Footsteps of the target object on the surface kind named key (cumulative; 0 before its first step)",
+    SW_AUTOMATION_QUERY_WATCH( surfaceLastFootstep, "Surface.LastFootstep", "Surface type of the last footstep", &EnvironmentWatchesInternal::tryGetLastType<false>, false, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( surfaceObjectFootstepCount, "Surface.ObjectFootstepCount", "Footsteps of the target object on the surface type named key (cumulative; 0 before its first step)",
                                &EnvironmentWatchesInternal::tryGetCount<true>, true, true, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( surfaceObjectLastFootstep, "Surface.ObjectLastFootstep", "Surface kind of the target object's last footstep", &EnvironmentWatchesInternal::tryGetLastType<true>,
+    SW_AUTOMATION_QUERY_WATCH( surfaceObjectLastFootstep, "Surface.ObjectLastFootstep", "Surface type of the target object's last footstep", &EnvironmentWatchesInternal::tryGetLastType<true>,
                                true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( surfaceObjectLastFootstepState, "Surface.ObjectLastFootstepState", "Response the target object's last footstep took: dry or wet",
                                &EnvironmentWatchesInternal::tryGetLastState<true>, true, false, Simulation );
@@ -394,9 +394,9 @@ namespace sw
     SW_AUTOMATION_QUERY_WATCH( surfaceObjectLastFootstepEffect, "Surface.ObjectLastFootstepEffect", "Effect of the target object's last footstep response (none: no effect)",
                                (&EnvironmentWatchesInternal::tryGetLastText<&SurfaceFootstepTypeStats::_lastEffect, true>), true, false, Simulation );
     // 종류마다: 두 발이 한 프레임에 다른 종류를 디디면 "마지막 발걸음" 은 나중 것 하나다 — 그 종류를 마지막으로 밟은 반응을 키로 본다.
-    SW_AUTOMATION_QUERY_WATCH( surfaceObjectFootstepSoundOn, "Surface.ObjectFootstepSoundOn", "Audio event of the target object's last footstep on the surface kind named key (none: silent)",
+    SW_AUTOMATION_QUERY_WATCH( surfaceObjectFootstepSoundOn, "Surface.ObjectFootstepSoundOn", "Audio event of the target object's last footstep on the surface type named key (none: silent)",
                                (&EnvironmentWatchesInternal::tryGetLastText<&SurfaceFootstepTypeStats::_lastSound, true, true>), true, true, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( surfaceObjectFootstepEffectOn, "Surface.ObjectFootstepEffectOn", "Effect of the target object's last footstep on the surface kind named key (none: no effect)",
+    SW_AUTOMATION_QUERY_WATCH( surfaceObjectFootstepEffectOn, "Surface.ObjectFootstepEffectOn", "Effect of the target object's last footstep on the surface type named key (none: no effect)",
                                (&EnvironmentWatchesInternal::tryGetLastText<&SurfaceFootstepTypeStats::_lastEffect, true, true>), true, true, Simulation );
 
     // 표면 변형 층의 값은 씬 틱(`SurfaceDeformSubsystem::update` · `stamp` · `applyRipple`)이 게임 걸음마다 CPU 격자에 쓴다. 텍스처는 그 격자를 보낸 사본이라 그리지 않아도 값이 바뀐다 — `Simulation` 이다.
@@ -423,9 +423,9 @@ namespace sw
 
     SW_AUTOMATION_QUERY_WATCH( windSpeed, "Wind.Speed", "Wind speed of the scene (m/s, authored speed x weather scale, without gusts)", &EnvironmentWatchesInternal::tryGetSpeed, false, false, Simulation );
 
-    SW_AUTOMATION_QUERY_WATCH( surfaceGroundType, "Surface.GroundType", "Surface kind the target's GroundSurfaceComponent stood on last", &EnvironmentWatchesInternal::tryGetGroundType, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( surfaceGroundType, "Surface.GroundType", "Surface type the target's GroundSurfaceComponent stood on last", &EnvironmentWatchesInternal::tryGetGroundType, true, false, Simulation );
     SW_DEV_COMMAND( SurfaceProbe, "surface.probe", "surface.probe <object> [length]",
-                    "Print the surface under an object's feet: kind, source (collider, terrain layer, water), material, normal, surface velocity, water depth, wetness, move scale",
+                    "Print the surface under an object's feet: type, source (collider, terrain layer, water), material, normal, surface velocity, water depth, wetness, move scale",
                     &EnvironmentWatchesInternal::runProbe );
     SW_DEV_COMMAND( SurfaceRipple, "surface.ripple", "surface.ripple <x> <z> <depth> <radius>",
                     "Press the water surface at world x z down by depth within radius (meters); the dent spreads as rings on the water channel of the surface deform layer",

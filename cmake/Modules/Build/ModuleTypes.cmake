@@ -1,33 +1,33 @@
 # ==============================================================================
-# @file cmake/Modules/Build/ModuleKinds.cmake
-# @brief 매니페스트 종류마다의 모듈 만들기(키트 · 게임 · 개발 기능 · 에디터 확장)와 종류 하나를 모두 짓는 루프(sw_add_modules_of_kind)
+# @file cmake/Modules/Build/ModuleTypes.cmake
+# @brief 매니페스트 종류마다의 모듈 만들기(키트 · 게임 · 개발 기능 · 에디터 확장)와 종류 하나를 모두 짓는 루프(sw_add_modules_of_type)
 # @note 모듈의 이름 · 종류 · 의존 · 폴더는 매니페스트(`<모듈>.module.json`)가 정본이다. 여기는 이름을 받아 그 값을 묻는다(`SW_MODULE_<이름>_*`).
 # ==============================================================================
 
 include("${CMAKE_CURRENT_LIST_DIR}/../Config/Log.cmake")
 
 # ------------------------------------------------------------------------------
-# sw_add_modules_of_kind — 매니페스트 종류 KIND(함수 머리의 표)의 모듈을 매니페스트 의존 순서로(동점은 이름 순) 모두 만든다. 꺼진 것은 종류 함수가 까닭을 적고 건너뛴다.
+# sw_add_modules_of_type — 매니페스트 종류 TYPE(함수 머리의 표)의 모듈을 매니페스트 의존 순서로(동점은 이름 순) 모두 만든다. 꺼진 것은 종류 함수가 까닭을 적고 건너뛴다.
 #   의존 순서인 이유: 키트가 매니페스트의 키트 의존 타깃을 링크한다(그 타깃이 먼저 있어야 한다).
 #   모듈 폴더에는 매니페스트와 소스만 둔다. 매니페스트로 말할 수 없는 설정(서드파티 `find_package` · 더 붙일 정의)이 있는 모듈만 폴더에 CMakeLists.txt 를 두고 거기서
 #   종류 함수를 부른다. 언리얼 UBT 는 모듈마다 `*.Build.cs` 를 두지만 거기에는 모듈 고유 의존이 있고, 여기서는 그 의존이 매니페스트에 있다.
 #   부르는 CMakeLists 는 그 모듈 폴더들의 위 폴더에 있어야 한다(`add_subdirectory` 의 이진 폴더가 상대 경로로 정해진다).
 # ------------------------------------------------------------------------------
-function(sw_add_modules_of_kind KIND)
+function(sw_add_modules_of_type TYPE)
 	# 종류 → 만드는 함수. 줄 하나가 종류 하나다 — 이 함수가 받는 종류는 이 표가 전부다.
 	set(function_of_Kit sw_add_game_framework_kit)
 	set(function_of_DevFeature sw_add_dev_feature)
 	set(function_of_EditorExtension sw_add_editor_extension_internal)
-	if(NOT DEFINED function_of_${KIND})
-		sw_log(Build FATAL_ERROR "sw_add_modules_of_kind: 모르는 종류 '${KIND}' — 이 함수의 표(function_of_<종류>)에 있는 종류를 준다")
+	if(NOT DEFINED function_of_${TYPE})
+		sw_log(Build FATAL_ERROR "sw_add_modules_of_type: 모르는 종류 '${TYPE}' — 이 함수의 표(function_of_<종류>)에 있는 종류를 준다")
 	endif()
-	get_property(list_module GLOBAL PROPERTY SW_MODULE_ORDER_${KIND})
+	get_property(list_module GLOBAL PROPERTY SW_MODULE_ORDER_${TYPE})
 	foreach(module_name IN LISTS list_module)
 		get_property(module_dir GLOBAL PROPERTY SW_MODULE_${module_name}_DIR)
 		if(EXISTS "${module_dir}/CMakeLists.txt")
 			add_subdirectory("${module_dir}")
 		else()
-			cmake_language(CALL ${function_of_${KIND}} ${module_name})
+			cmake_language(CALL ${function_of_${TYPE}} ${module_name})
 		endif()
 	endforeach()
 endfunction()
@@ -62,8 +62,8 @@ function(sw_add_game_framework_kit KIT_NAME)
 	# 매니페스트의 키트 의존(`_dependencies` 가운데 Kit)을 PUBLIC 으로 링크한다 — 서버 · 클라이언트 키트(Game_Server_<X> · Game_Client_<X>)가 같은 기능의
 	# 런타임 키트(Game_<X>)와 Game_Server_OnlineCore 를 쓰는 자리. CMake 에 다시 적지 않는다(매니페스트가 원본, 에디터 확장 · 게임 모듈과 같은 방식).
 	# 일반 import 다 — 모듈 호스트가 런타임 키트의 섀도 복사본에 세대 이름을 주고 이 키트 복사본의 import 이름을 그 이름으로 바꾼다
-	# (`ModuleShadowCopy::writeShadowCopy`). 키트를 의존 순서로 만들므로(`sw_add_modules_of_kind`) 의존 키트 타깃이 먼저 서 있다.
-	sw_get_module_dependencies_of_kind(${KIT_NAME} Kit list_kit_dependency)
+	# (`ModuleShadowCopy::writeShadowCopy`). 키트를 의존 순서로 만들므로(`sw_add_modules_of_type`) 의존 키트 타깃이 먼저 서 있다.
+	sw_get_module_dependencies_of_type(${KIT_NAME} Kit list_kit_dependency)
 	foreach(kit_dependency IN LISTS list_kit_dependency)
 		if(NOT TARGET ${kit_dependency})
 			get_property(dependency_reason GLOBAL PROPERTY SW_MODULE_${kit_dependency}_REASON)
@@ -88,7 +88,7 @@ function(sw_add_game_module MODULE_NAME)
 	if(NOT game_name STREQUAL SW_GAME_NAME)
 		sw_log(Build FATAL_ERROR "Games: Source/Game/Samples/${game_name} is not the game ${SW_GAME_NAME} - the only game is ${SW_GAME_NAME} (cmake/Modules/Config/GenerateConfigConstants.cmake)")
 	endif()
-	sw_get_module_dependencies_of_kind(${MODULE_NAME} Kit list_kit)
+	sw_get_module_dependencies_of_type(${MODULE_NAME} Kit list_kit)
 
 	sw_glob_source_tree(list_game_source RECURSE "${module_dir}/*.cpp" "${module_dir}/*.c" "${module_dir}/*.h" "${module_dir}/*.hpp")
 	# 게임의 에디터 확장(Editor/)은 따로 짓는 모듈이다(SWGameEditor). 게임 폴더 아래에 묶는다(키트와 같은 까닭).
@@ -136,7 +136,7 @@ function(sw_add_dev_feature DEV_FEATURE_NAME)
 		# 등록할 것이 없는 개발 기능 DLL 은 빈 DLL 을 짓고 올린다 — 마지막 소스를 옮기면 폴더 · 매니페스트도 지운다
 		sw_log(Build FATAL_ERROR "sw_add_dev_feature(${DEV_FEATURE_NAME}): ${module_dir} 에 .cpp 가 없다 — 빈 개발 기능 폴더와 매니페스트를 지운다")
 	endif()
-	sw_get_module_dependencies_of_kind(${DEV_FEATURE_NAME} "Kit;GameFramework" list_linked_module)
+	sw_get_module_dependencies_of_type(${DEV_FEATURE_NAME} "Kit;GameFramework" list_linked_module)
 	sw_add_module_library(${DEV_FEATURE_NAME}
 		DEV_TYPE MODULE
 		EXPORTS MODULE # 내보내는 형식이 없다 — 정적 등록(`SW_DEV_FEATURE` · `SW_DEV_COMMAND` · 감시 값)만 한다
@@ -191,7 +191,7 @@ function(sw_add_editor_extension_internal EXTENSION_NAME)
 	set(binder_source "${CMAKE_CURRENT_BINARY_DIR}/${EXTENSION_NAME}UIBinder.cpp")
 	configure_file("${CMAKE_SOURCE_DIR}/cmake/Templates/EditorExtensionUIBinder.cpp.in" "${binder_source}" @ONLY)
 
-	sw_get_module_dependencies_of_kind(${EXTENSION_NAME} "Kit;GameFramework" list_linked_module)
+	sw_get_module_dependencies_of_type(${EXTENSION_NAME} "Kit;GameFramework" list_linked_module)
 
 	if(list_panel_view_source)
 		list(REMOVE_ITEM list_extension_source ${list_panel_view_source}) # View 는 따로 부분이 짓는다(아래)

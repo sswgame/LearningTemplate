@@ -19,7 +19,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Callable, Iterator, Mapping, Sequence
 
-from common.key_tables import AppExitLabel, CookContractConfig, ReportKey, ReportKind, StaleReportError, flatten_scenario_report, require_test_report
+from common.key_tables import AppExitLabel, CookContractConfig, ReportKey, ReportType, StaleReportError, flatten_scenario_report, require_test_report
 from common.config_file import read_json
 from common.git import search_tracked_files
 from common.project_paths import get_project_root
@@ -268,9 +268,9 @@ def find_result_lines(text: str) -> list[str]:
     return [match.group() for match in _RESULT_LINE.finditer(text)]
 
 
-def read_last_result_line(text: str, kind: str = "") -> str | None:
-    """마지막 끝 줄(@p kind 가 `TEST_RESULT` · `SCENARIO_RESULT` · `EDITOR_TEST_RESULT` 면 그 종류만). 없으면 None이고, 끝 줄 없이 끝난 실행(크래시)은 통과가 아니다."""
-    found = [line for line in find_result_lines(text) if not kind or line.startswith(f"{kind}=")]
+def read_last_result_line(text: str, category: str = "") -> str | None:
+    """마지막 끝 줄(@p type 가 `TEST_RESULT` · `SCENARIO_RESULT` · `EDITOR_TEST_RESULT` 면 그 종류만). 없으면 None이고, 끝 줄 없이 끝난 실행(크래시)은 통과가 아니다."""
+    found = [line for line in find_result_lines(text) if not category or line.startswith(f"{category}=")]
     return found[-1] if found else None
 
 
@@ -373,8 +373,8 @@ def to_stage_report(document: dict, source: object) -> dict | None:
     읽은 JSON 하나가 단계 보고(테스트 보고 공통 형식, 종류 Scenario)면 편 사전(`flatten_scenario_report`), 다른 파일(측정 파일 · 부모 보고)이면 None.
     머리 없이 `name` · `result` · `startedAtUnixMs` 를 위에 둔 옛 단계 보고는 StaleReportError 다(다시 돌려야 읽는다).
     """
-    if document.get(ReportKey.type) == ReportKind.Scenario:
-        return flatten_scenario_report(require_test_report(document, ReportKind.Scenario, source))
+    if document.get(ReportKey.type) == ReportType.Scenario:
+        return flatten_scenario_report(require_test_report(document, ReportType.Scenario, source))
     if ReportKey.type not in document and {ReportKey.name, ReportKey.result, ReportKey.startedAtUnixMs} <= document.keys():
         raise StaleReportError(f"{source}: 옛 앱이 쓴 단계 보고다(테스트 보고 공통 형식이 아니다). 다시 빌드해 돌린다")
     return None
@@ -445,18 +445,18 @@ _LAUNCH_PORTS = range(20000, 32768)
 _list_port_marker: list[socket.socket] = []
 
 
-def free_port(kind: int) -> int:
+def free_port(category: int) -> int:
     """
-    띄울 서버가 묶을 루프백 포트(@p kind 는 `socket.SOCK_STREAM` · `SOCK_DGRAM`). 이 프로세스가 끝날 때까지 다른 `free_port` 호출(다른 프로세스 포함)은 같은 번호를 받지 않는다.
+    띄울 서버가 묶을 루프백 포트(@p type 는 `socket.SOCK_STREAM` · `SOCK_DGRAM`). 이 프로세스가 끝날 때까지 다른 `free_port` 호출(다른 프로세스 포함)은 같은 번호를 받지 않는다.
     서버 설정의 0 은 "끔" 이라 서버에게 0 을 주어 OS 가 고르게 할 수 없다. 번호만 알아내고 놓으면 서버가 묶기 전에 나란히 도는 세션이 같은 번호를 받는다 —
     그래서 같은 번호의 다른 프로토콜 소켓(TCP 를 청하면 UDP)을 표지로 쥔다. 서버가 묶을 프로토콜은 비어 있어 표지가 서버를 막지 않는다.
     """
-    marker_kind = socket.SOCK_DGRAM if kind == socket.SOCK_STREAM else socket.SOCK_STREAM
+    marker_type = socket.SOCK_DGRAM if category == socket.SOCK_STREAM else socket.SOCK_STREAM
     for port in random.sample(_LAUNCH_PORTS, len(_LAUNCH_PORTS)):
-        marker = socket.socket(socket.AF_INET, marker_kind)
+        marker = socket.socket(socket.AF_INET, marker_type)
         try:
             marker.bind(("127.0.0.1", port))
-            with socket.socket(socket.AF_INET, kind) as probe:
+            with socket.socket(socket.AF_INET, category) as probe:
                 probe.bind(("127.0.0.1", port))
         except OSError:
             marker.close()   # 남이 쥔 번호이거나 OS 가 떼어 둔 번호

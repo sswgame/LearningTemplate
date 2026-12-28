@@ -34,30 +34,30 @@ BOOL_FLAG_EXEMPT = "NOLINT(sw-bool-flag)"
 def find_declaration_order_problems(info: ClassInfo) -> list[tuple[int, str]]:
     problems: list[tuple[int, str]] = []
     first_function = None
-    for kind, access, line, _ in info.items:
-        if kind in ("ctor", "func") and first_function is None:
+    for category, access, line, _ in info.items:
+        if category in ("ctor", "func") and first_function is None:
             first_function = line
-        if kind == "var" and access == "public" and first_function is not None:
+        if category == "var" and access == "public" and first_function is not None:
             problems.append((line, f"`{info.name}` 의 public 멤버 변수가 함수 뒤에 있다(public 변수는 맨 앞 — {first_function} 줄의 함수보다 먼저)"))
     first_hidden_variable = None
-    for kind, access, line, _ in info.items:
-        if kind == "var" and access != "public" and first_hidden_variable is None:
+    for category, access, line, _ in info.items:
+        if category == "var" and access != "public" and first_hidden_variable is None:
             first_hidden_variable = line
-        elif kind in ("ctor", "func") and first_hidden_variable is not None:
+        elif category in ("ctor", "func") and first_hidden_variable is not None:
             problems.append((line, f"`{info.name}` 의 함수가 private/protected 멤버 변수({first_hidden_variable} 줄) 뒤에 있다(멤버 변수는 맨 끝)"))
             break
     section = None
-    kinds: set[str] = set()
+    categories: set[str] = set()
     section_line = info.line
-    for kind, access, line, _ in info.items + [("access", "", 0, "")]:
-        if kind == "access":
-            if section in ("private", "protected") and {"func", "var"} <= kinds:
+    for category, access, line, _ in info.items + [("access", "", 0, "")]:
+        if category == "access":
+            if section in ("private", "protected") and {"func", "var"} <= categories:
                 problems.append((section_line, f"`{info.name}` 의 {section} 구역에 함수와 멤버 변수가 섞였다(함수 구역 · 변수 구역을 따로 연다)"))
-            section, kinds, section_line = access, set(), line
+            section, categories, section_line = access, set(), line
             continue
         if section is None:
             section = access
-        kinds.add("func" if kind == "ctor" else kind)
+        categories.add("func" if category == "ctor" else category)
     return problems
 
 
@@ -72,15 +72,15 @@ def _strip_member_prefix(statement: str) -> str:
 
 def _has_constructor(info: ClassInfo) -> bool:
     """형식이 생성자를 선언했는가(소멸자는 세지 않는다). 없으면 칸의 기본값은 선언 자리의 초기화뿐이다."""
-    return any(kind == "ctor" and "~" not in statement.split("(", 1)[0] for kind, _, _, statement in info.items)
+    return any(category == "ctor" and "~" not in statement.split("(", 1)[0] for category, _, _, statement in info.items)
 
 
 def find_bool_flag_problems(info: ClassInfo, raw_lines: list[str]) -> list[tuple[int, str]]:
     problems: list[tuple[int, str]] = []
     if not _has_constructor(info):
         return problems   # 생성자가 없으면 비트필드에 기본값을 줄 자리가 없다(C++17) — `bool _bX{ false }` 가 맞다
-    for kind, _, line, statement in info.items:
-        if kind != "var":
+    for category, _, line, statement in info.items:
+        if category != "var":
             continue
         match = BOOL_MEMBER.match(" " + _strip_member_prefix(statement) + ";")
         if match is None:
@@ -102,8 +102,8 @@ def find_bit_field_run_problems(info: ClassInfo, raw_lines: list[str], relative:
         return problems
     last_bit_line: dict[str, int] = {}
     broken_after: dict[str, int] = {}
-    for kind, access, line, statement in info.items:
-        if kind != "var" or re.search(r"\bstatic\b|\bconstexpr\b", statement):
+    for category, access, line, statement in info.items:
+        if category != "var" or re.search(r"\bstatic\b|\bconstexpr\b", statement):
             continue
         declaration = re.sub(r"\{.*|=.*", "", _strip_member_prefix(statement)).strip()
         is_bit = re.search(r":\s*\d+\s*$", declaration) is not None
@@ -151,8 +151,8 @@ def _find_property_defaults(info: ClassInfo) -> dict[str, str | None]:
     """PROPERTY 칸 이름 → 선언 자리 기본값(괄호 속 글, 없으면 None). 비트필드는 C++17 에서 선언에 기본값을 둘 수 없어 뺀다.
     칸 없는 상태 선언(`STATE_ONLY_PROPERTY`)은 데이터가 아니라 생성자가 값을 준다."""
     fields: dict[str, str | None] = {}
-    for kind, _, _, statement in info.items:
-        if kind != "var" or re.match(r"\s*PROPERTY\b", statement) is None or STATE_ONLY_PROPERTY.match(statement):
+    for category, _, _, statement in info.items:
+        if category != "var" or re.match(r"\s*PROPERTY\b", statement) is None or STATE_ONLY_PROPERTY.match(statement):
             continue
         declaration = _strip_member_prefix(statement)
         name = _public_field_name(declaration)
@@ -355,12 +355,12 @@ def _is_pass_key_shape(info: ClassInfo) -> bool:
     빈 열쇠 꼴인가: 칸이 없고, 삭제한 연산 말고 함수가 없고, 인자 없는 생성자가 비공개 · protected 이며, friend 가 있거나 이름이 …Key · …Token · …Fence 다.
     값을 담은 증표(`RHICheckedBufferWrite` · `AutomationWatchQuery` — 복사가 계약이다)는 칸이 있어 여기서 빠진다.
     """
-    if info.name == PASS_KEY_BASE or any(kind == "var" for kind, _, _, _ in info.items):
+    if info.name == PASS_KEY_BASE or any(category == "var" for category, _, _, _ in info.items):
         return False
-    if any(kind == "func" and "= delete" not in re.sub(r"\s+", " ", statement) for kind, _, _, statement in info.items):
+    if any(category == "func" and "= delete" not in re.sub(r"\s+", " ", statement) for category, _, _, statement in info.items):
         return False
-    hidden_ctor = any(kind == "ctor" and access != "public" and re.search(re.escape(info.name) + r"\s*\(\s*\)", statement)
-                      for kind, access, _, statement in info.items)
+    hidden_ctor = any(category == "ctor" and access != "public" and re.search(re.escape(info.name) + r"\s*\(\s*\)", statement)
+                      for category, access, _, statement in info.items)
     return hidden_ctor and (info.has_friend or PASS_KEY_NAME.search(info.name) is not None)
 
 
@@ -387,7 +387,7 @@ def _is_pure_interface(info: ClassInfo) -> bool:
     무엇을 선언하는지 모르는 매크로 한 줄(`REFLECT_BODY()` · `SW_SUBSYSTEM_SLOT`)이 있으면 아니다.
     클래스 안 본문은 다른 DLL 에서 inline 으로 지으면 그 본문이 부르는 것도 내보내져 있어야 해, 빌드 없이는 매크로를 떼도 되는지 모른다.
     """
-    list_function = [(line, statement.strip()) for kind, _, line, statement in info.items if kind in ("ctor", "func")]
+    list_function = [(line, statement.strip()) for category, _, line, statement in info.items if category in ("ctor", "func")]
     if any(line in info.body_lines or PURE_DECLARATION.search(statement) is None for line, statement in list_function):
         return False
     for line, statement in info.static_statements:
@@ -419,7 +419,7 @@ def _find_state_mutators(code: str) -> dict[str, tuple[int, str, int]]:
     """
     states: dict[str, tuple[int, set[str]]] = {}
     for info in collect_classes(code):
-        fields = {_public_field_name(statement) for kind, access, _, statement in info.items if kind == "var" and access == "public"} - {None}
+        fields = {_public_field_name(statement) for category, access, _, statement in info.items if category == "var" and access == "public"} - {None}
         if info.name and not info.name.endswith("Internal") and fields:
             states[info.name] = (info.line, fields)
     if not states:
@@ -497,8 +497,8 @@ def find_std_member_problems(code: str, relative: str) -> list[Finding]:
     for info in collect_classes(code):
         if info.name not in class_names:
             continue
-        for kind, access, line, statement in info.items:
-            match = re.search(r"(\w+)\s*\(", statement) if kind == "func" and access == "public" else None
+        for category, access, line, statement in info.items:
+            match = re.search(r"(\w+)\s*\(", statement) if category == "func" and access == "public" else None
             member = match.group(1) if match else ""
             # 연산자 · 매크로 · static_assert 류는 이름 대조 대상이 아니다
             if not member or "operator" in statement or member.isupper() or member.startswith(("SW_", "static_", "noexcept", "decltype")):
@@ -595,12 +595,12 @@ class BraceMap:
                 else:
                     stack.append((index, *self.classify(code[boundary:index])))
             elif char == "}" and stack:
-                open_index, kind, keyword, name, is_template = stack.pop()
-                if kind == "code" and all(entry[1] != "code" for entry in stack):
+                open_index, category, keyword, name, is_template = stack.pop()
+                if category == "code" and all(entry[1] != "code" for entry in stack):
                     self.code_spans.append((open_index, index))
-                elif kind == "type":
+                elif category == "type":
                     self.type_spans.append((open_index, index, keyword, name, is_template, sum(entry[1] == "type" for entry in stack)))
-                elif kind == "namespace":
+                elif category == "namespace":
                     self.namespace_spans.append((open_index, index, name))
             boundary = index + 1
         self.code_spans.sort()
@@ -803,8 +803,8 @@ def collect_header_uses(text: str) -> dict:
         if CLASS_LIKE.fullmatch(word) is None:
             heavy.add(word)
             continue
-        kind, declared, position, scope = _classify_use(code, braces, match.start(), match.end())
-        if kind == "heavy":
+        category, declared, position, scope = _classify_use(code, braces, match.start(), match.end())
+        if category == "heavy":
             heavy.add(word)
             continue
         light.add(word)

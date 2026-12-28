@@ -317,7 +317,7 @@ namespace sw
             const bool bTriggerStartsOn = parameter._type == AnimationParameterType::Trigger && parameter._value != 0.0f;
             if ( bNotBinary || bTriggerStartsOn )
             {
-                context.addError( "AnimationGraphAsset.ParameterDefault", "parameter '%#' of kind %# cannot start at %#", parameter._name.c_str(), getEnumName( parameter._type ), parameter._value );
+                context.addError( "AnimationGraphAsset.ParameterDefault", "parameter '%#' of type %# cannot start at %#", parameter._name.c_str(), getEnumName( parameter._type ), parameter._value );
                 bValid = false;
                 continue;
             }
@@ -343,7 +343,7 @@ namespace sw
             if ( bTypeMatches )
                 return;
             const string owner = ownerName.empty() ? to_string( ownerID ) : string( ownerName );
-            context.addError( "AnimationGraphAsset.ParameterUndeclared", "%# '%#' uses parameter '%#' as %#, but <parameters> does not declare it with that kind", pUse, owner.c_str(),
+            context.addError( "AnimationGraphAsset.ParameterUndeclared", "%# '%#' uses parameter '%#' as %#, but <parameters> does not declare it with that type", pUse, owner.c_str(),
                               name.c_str(), getEnumName( type ) );
             bValid = false;
         } );

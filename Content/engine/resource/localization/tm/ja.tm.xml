@@ -365,7 +365,6 @@
 		       text="この設定を維持しますか? {seconds} 秒後に元に戻ります。" />
 		<entry source="Kept {kept}  Lost {lost}" text="保管 {kept}個  喪失 {lost}個" />
 		<entry source="Keyboard &amp; Mouse" text="キーボードとマウス" />
-		<entry source="Kind" text="種類" />
 		<entry source="Kits" text="キット" />
 		<entry source="LIGHTS OUT" text="停電" />
 		<entry source="LOD Fade Code" text="LOD フェードコード" />
@@ -677,7 +676,6 @@
 		<entry source="Save thumbnail" text="サムネイルを保存" />
 		<entry source="Scale" text="スケール" />
 		<entry source="Schedule system" text="スケジュールシステム" />
-		<entry source="Scope (all or server kind)" text="範囲(all またはサーバー種別)" />
 		<entry source="Seconds" text="秒" />
 		<entry source="Section" text="セクション" />
 		<entry source="Sections" text="セクション" />

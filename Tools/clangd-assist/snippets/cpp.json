@@ -52,7 +52,7 @@
     "switch": {
         "prefix": "swc",
         "description": "열거 switch(열거자를 모두 처리하면 default 를 두지 않는다)",
-        "body": ["switch ( ${1:value} )", "{", "\tcase ${2:Kind::First}:", "\t\t$0", "\t\tbreak;", "}"]
+        "body": ["switch ( ${1:value} )", "{", "\tcase ${2:Type::First}:", "\t\t$0", "\t\tbreak;", "}"]
     },
     "#if 로 감싸기": {
         "prefix": "#if",

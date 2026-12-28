@@ -11,10 +11,10 @@
  *          vscode 를 모르는 순수 모듈입니다(`Tests/LaunchArgumentUtilTest.js`).
  */
 
-const { ValueKind, kGeneralGroup } = require('./CatalogScanner');
+const { ValueType, kGeneralGroup } = require('./CatalogScanner');
 
 /** @brief 카탈로그 항목의 종류입니다. 웹뷰 행 · 명령 인자 · 최근 값 키가 이 글을 씁니다. */
-const EntryKind = Object.freeze({
+const EntryType = Object.freeze({
     GlobalVariable: 'globalVariable',
     Argument: 'argument',
     ExclusiveGroup: 'group',
@@ -84,17 +84,17 @@ function isCmakeTrue(text) {
  * @brief 값 글이 그 종류로 읽히는지 검사합니다.
  * @return `{ bValid, value, message }` — `value` 는 명령줄에 적을 정규화된 글, `message` 는 틀렸을 때의 설명입니다.
  */
-function validateValue(valueKind, text, listEnumerator) {
+function validateValue(valueType, text, listEnumerator) {
     const rawText = text === undefined || text === null ? '' : String(text);
     const trimmed = rawText.trim();
-    switch (valueKind) {
-        case ValueKind.Boolean: {
+    switch (valueType) {
+        case ValueType.Boolean: {
             const booleanText = normalizeBooleanText(trimmed);
             if (booleanText === null)
                 return { bValid: false, value: trimmed, message: 'true · false 중 하나여야 합니다' };
             return { bValid: true, value: booleanText, message: '' };
         }
-        case ValueKind.Integer: {
+        case ValueType.Integer: {
             if (kIntegerTextRe.test(trimmed) === false)
                 return { bValid: false, value: trimmed, message: '정수여야 합니다' };
             const parsed = Number(trimmed);
@@ -102,18 +102,18 @@ function validateValue(valueKind, text, listEnumerator) {
                 return { bValid: false, value: trimmed, message: 'int32 범위를 넘습니다' };
             return { bValid: true, value: String(parsed), message: '' };
         }
-        case ValueKind.Float: {
+        case ValueType.Float: {
             if (kFloatTextRe.test(trimmed) === false)
                 return { bValid: false, value: trimmed, message: '실수여야 합니다' };
             return { bValid: true, value: trimmed, message: '' };
         }
-        case ValueKind.Enum: {
+        case ValueType.Enum: {
             const bKnownEnumerator = Array.isArray(listEnumerator) && listEnumerator.includes(trimmed);
             if (bKnownEnumerator || kIntegerTextRe.test(trimmed))
                 return { bValid: true, value: trimmed, message: '' };
             return { bValid: false, value: trimmed, message: '열거자 이름이나 정수여야 합니다' };
         }
-        case ValueKind.String:
+        case ValueType.String:
         default: {
             if (/[\r\n]/.test(rawText))
                 return { bValid: false, value: rawText, message: '줄바꿈은 넣을 수 없습니다' };
@@ -199,9 +199,9 @@ function findGlobalVariable(catalog, name, mapCacheValue) {
  * @brief 항목을 처음 켤 때 넣을 값입니다. bool 은 기본값의 반대(켠다는 것은 바꾸고 싶다는 뜻), 나머지는 기본값입니다.
  */
 function makeInitialValue(entry) {
-    if (entry.valueKind === ValueKind.Boolean)
+    if (entry.valueType === ValueType.Boolean)
         return normalizeBooleanText(entry.defaultText) === 'true' ? 'false' : 'true';
-    const bEnumWithoutDefault = entry.valueKind === ValueKind.Enum && Array.isArray(entry.listEnumerator) && entry.listEnumerator.includes(entry.defaultText) === false;
+    const bEnumWithoutDefault = entry.valueType === ValueType.Enum && Array.isArray(entry.listEnumerator) && entry.listEnumerator.includes(entry.defaultText) === false;
     if (bEnumWithoutDefault && entry.listEnumerator.length > 0)
         return entry.listEnumerator[0];
     return entry.defaultText;
@@ -251,12 +251,12 @@ function composeCommandLine(catalog, selection, options) {
             listIssue.push({ key: `arg:${name}`, message: `인자 ${name} 는 카탈로그에 없어 철자를 모릅니다` });
             continue;
         }
-        const valueKind = argument === undefined ? ValueKind.String : argument.valueKind;
-        if (valueKind === ValueKind.Boolean || (argument === undefined && (state.value === null || state.value === ''))) {
+        const valueType = argument === undefined ? ValueType.String : argument.valueType;
+        if (valueType === ValueType.Boolean || (argument === undefined && (state.value === null || state.value === ''))) {
             listArgument.push(makeFlagText(spelling, commandLine));
             continue;
         }
-        const checked = validateValue(valueKind, state.value, []);
+        const checked = validateValue(valueType, state.value, []);
         if (checked.bValid === false) {
             listIssue.push({ key: `arg:${name}`, message: `${makeFlagText(spelling, commandLine)}: ${checked.message}` });
             continue;
@@ -269,8 +269,8 @@ function composeCommandLine(catalog, selection, options) {
         if (state.bEnabled === false)
             continue;
         const variable = findGlobalVariable(catalog, name, options.mapCacheValue);
-        const valueKind = variable === null ? ValueKind.String : variable.valueKind;
-        const checked = validateValue(valueKind, state.value, variable === null ? [] : variable.listEnumerator);
+        const valueType = variable === null ? ValueType.String : variable.valueType;
+        const checked = validateValue(valueType, state.value, variable === null ? [] : variable.listEnumerator);
         if (checked.bValid === false) {
             listIssue.push({ key: `gv:${name}`, message: `${makeFlagText(name, commandLine)}: ${checked.message}` });
             continue;
@@ -321,7 +321,7 @@ function applyArgumentTextInternal(selection, text, catalogIndex, options) {
     const previous = selection.mapArgument.get(argument.name);
     let value = parsed.value;
     if (value === null)
-        value = argument.valueKind === ValueKind.Boolean ? 'true' : (previous === undefined ? argument.defaultText : previous.value);
+        value = argument.valueType === ValueType.Boolean ? 'true' : (previous === undefined ? argument.defaultText : previous.value);
     selection.mapArgument.set(argument.name, { bEnabled: true, value, spelling: parsed.key });
     return true;
 }
@@ -569,7 +569,7 @@ module.exports = {
     kLaunchInjectKey,
     getDebuggerEnvironmentStyle,
     applyLaunchArguments,
-    EntryKind,
+    EntryType,
     NoteLevel,
     kDefaultCommandLine,
     makeEmptySelection,

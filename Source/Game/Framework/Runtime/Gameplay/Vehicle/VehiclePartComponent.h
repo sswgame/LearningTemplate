@@ -48,7 +48,7 @@ namespace sw
         void detach();
 
     private:
-        PROPERTY( Category = "Part", DisplayName = "Kind" )
+        PROPERTY( Category = "Part", DisplayName = "Type" )
         VehiclePartType _type{ VehiclePartType::Body };
         PROPERTY( Category = "Part", DisplayName = "Dent Damage", Min = 0.0 )
         float32 _dentDamage{ 30.0f };

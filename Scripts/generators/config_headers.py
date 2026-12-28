@@ -33,18 +33,18 @@ CONTENT_ROOTS_TAG = "ContentRoots"
 
 
 def make_content_roots_header(layout: ContentLayout, domain_roles: dict[str, str]) -> str:
-    kind_rows = " \\\n".join(f'    X( {kind.kind.capitalize()}, "{kind.folder}", "{kind.domain}" )' for kind in layout.kinds)
+    type_rows = " \\\n".join(f'    X( {category.category.capitalize()}, "{category.folder}", "{category.domain}" )' for category in layout.categories)
     domain_rows = " \\\n".join(f'    X( "{domain.name}", "{domain.folder}" )' for domain in layout.domains)
     role_rows = " \\\n".join(f'    X( {role}, "{name}" )' for role, name in domain_roles.items())
     return make_generated_header(__file__, f"{CONTENT_FOLDERS_FILE} 의 _contentFolder · _typeFolders · _domains · _domainRoles", f"""
 /** @brief 프로젝트 루트 아래 콘텐츠 뿌리 폴더 이름입니다(Core 의 `constant::path::kContentFolder` 와 같아야 한다). */
 #define SW_CONTENT_FOLDER "{layout.root_folder}"
 /**
- * @brief 도메인 폴더 아래 종류 폴더입니다. X( Kind, Folder, Domain ) — Kind = `ContentRootType` 열거자(줄 순서가 열거 값), Folder = 도메인 폴더 아래 폴더 한 마디,
+ * @brief 도메인 폴더 아래 종류 폴더입니다. X( Type, Folder, Domain ) — Type = `ContentRootType` 열거자(줄 순서가 열거 값), Folder = 도메인 폴더 아래 폴더 한 마디,
  *        Domain = 그 종류의 id 앞에 붙는 마디(사람이 적는 종류는 빈 글 — 맨 id).
  */
 #define SW_CONTENT_TYPE_TABLE( X ) \\
-{kind_rows}
+{type_rows}
 
 /** @brief 콘텐츠 도메인입니다. X( Name, Folder ) — Name = id 의 도메인 마디, Folder = 콘텐츠 뿌리 아래 폴더(게임 도메인은 고른 게임의 폴더). */
 #define SW_CONTENT_DOMAIN_TABLE( X ) \\
@@ -106,7 +106,7 @@ def _make_header_text(spec: CookContractConfig) -> str:
     backend_order_text = "\n\n".join(_emit_macro(f"SW_RHI_BACKEND_ORDER_{platform}", list(list_name)) for platform, list_name in spec.map_backend_order_by_platform.items())
     backend_order_text += "\n\n" + "\n\n".join(_emit_macro(f"SW_RHI_SCENARIO_BACKENDS_{platform}", list(list_name)) for platform, list_name in spec.map_scenario_backends_by_platform.items())
     platform_default_text = "\n".join(f"#define SW_RHI_PLATFORM_DEFAULT_BACKEND_{platform} {name}" for platform, name in spec.map_default_backend_by_platform.items())
-    list_exclusion_row = [f"{target}, {group}" for target, list_group in spec.map_excluded_kind_by_target.items() for group in list_group]
+    list_exclusion_row = [f"{target}, {group}" for target, list_group in spec.map_excluded_type_by_target.items() for group in list_group]
     list_unit_limit_row = [f"{backend.name}, {backend.stage_texture_unit_limit}" for backend in spec.list_backend if backend.stage_texture_unit_limit is not None]
     unit_limit_define_text = "\n".join(f"#define SW_STAGE_TEXTURE_UNIT_LIMIT_{backend.name} {backend.stage_texture_unit_limit}"
                                     for backend in spec.list_backend if backend.stage_texture_unit_limit is not None)
@@ -153,7 +153,7 @@ def _make_header_text(spec: CookContractConfig) -> str:
 {storage_limit_define_text}
 
 /**
- * @brief 빌드 타깃이 패키지에서 빼고 런타임이 읽지 않는 에셋 묶음입니다(`target_excluded_asset_kinds`).
+ * @brief 빌드 타깃이 패키지에서 빼고 런타임이 읽지 않는 에셋 묶음입니다(`target_excluded_asset_types`).
  * @details X( Target, Group ) — Target = 빌드 타깃 이름(`Server`), Group = 엔진 에셋 종류의 제외 묶음 이름(`AssetTypeDesc::_excludeGroup`).
  *          어느 파일이 그 묶음인지는 종류 표(`AssetTypeRegistry::findExcludeGroup`)가 접미사로 정한다.
  */
@@ -226,7 +226,7 @@ def load_tables(root: Path) -> dict[str, list[str]]:
     return tables
 
 
-def is_dev_kind_path(path: str, tables: dict[str, list[str]]) -> bool:
+def is_dev_type_path(path: str, tables: dict[str, list[str]]) -> bool:
     """저장소 기준 @p path 가 Dev · Editor 종류(배포가 짓지 않는 자리)인가. @p tables 는 `load_tables` 의 표다.
     린트 `dev-macros` 와 배포 확인(`shipping_check.py`)이 이 판정 하나를 쓴다."""
     if not path.startswith(SOURCE_ROOT):
@@ -297,10 +297,10 @@ def load_rows(path: Path) -> list[tuple[str, int, str]]:
         reserved = {_validate_code(row["code"]): str(row["reason"]) for row in require_config(path)["reserved_codes"]}
     except (ConfigError, OSError, KeyError, TypeError, ValueError) as exception:
         raise GeneratorError(CONFIG_RELATIVE, f"칸이 없거나 꼴이 틀렸다({exception!r})") from exception
-    for column, kind in ((0, "name"), (1, "code"), (2, "label")):
+    for column, category in ((0, "name"), (1, "code"), (2, "label")):
         list_value = [row[column] for row in list_row]
         if len(set(list_value)) != len(list_value):
-            raise GeneratorError(CONFIG_RELATIVE, f"exit_codes 에 {kind} 가 겹친다")
+            raise GeneratorError(CONFIG_RELATIVE, f"exit_codes 에 {category} 가 겹친다")
     if any(not name.isidentifier() for name, _, _ in list_row):
         raise GeneratorError(CONFIG_RELATIVE, "name 은 모두 C++ 식별자여야 한다")
     for name, code, _ in list_row:

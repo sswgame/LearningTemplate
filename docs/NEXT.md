@@ -27,9 +27,7 @@
 ## 2. 개명 · 구조 정리
 
 - 파일 · 형식 · 함수 · 변수 이름과 폴더 배치의 일관성을 전체에서 맞추고 린트로 올린다(조사는 세션 보고 `reports/consistency-*.md`). 기준은 게임 업계(상용 게임 엔진 · 스튜디오 코딩 표준)이고, 거기서 쓰지 않는 이름 규칙은 규칙부터 바꾼다. Kind → Type · 함수와 변수 이름 개명 뒤 남은 몫:
-  - 데이터 종류 접미사와 폴더를 `move-asset` 으로 옮긴다(`surfacekinds` 3 파일 · `socketkinds` · `passkinds` 와 `pass_kinds/` 폴더, `ContentFolders` 의 `_formatFolders` 3 줄, 매니페스트 `<Data type="surfacekinds">`).
-  - 문자열 속 영어 kind 379 곳(204 파일)을 고친다(속성이 `type=` 으로 바뀐 뒤 옛 낱말로 남은 오류 글부터).
-  - 파이썬 · CMake · Tools 가 주인인 kind 이름을 고친다(`sw_add_modules_of_kind` · `SW_SANITIZER_KIND` · `ModuleKinds.cmake` · SQLite 열 `runKind` · Tools 의 `ValueKind` · `EntryKind` · CookContract 의 `target_excluded_asset_kinds`).
+  - 옛 낱말 `kind` 를 막는 범위(`NamingWords.json` 의 `_scopedWords`)를 `Scripts` · `cmake` · `Tools` 와 문자열로 넓힐지 정한다(지금은 `Source` · `Test` 식별자만 본다). 그대로 두는 것: 일반 영어 "other kind" 5 곳(`AnimationSet.cpp` · `AnimationGraphAsset.cpp` · `XMLSerializer.cpp` · `RHIDrawDiagnostics.cpp` · `IRHIDevice.cpp`)과 외부 철자(VS Code API · clangd AST · LSP · `.vscode/tasks.json` · libclang) — `reports/w-kind.md` 남긴 것 2 ~ 4.
   - Mode 로 볼 수 있는데 Type 인 열거(`ServiceStoreJobType` · `SceneLoadType` · `AsyncIOBackendType` · `TickPrerequisiteType` · `UIGridTrackType`, 중첩 `Type` 둘)와 `ComputeShaderParameters.h` 의 비형식 템플릿 인자 이름 `Type` 을 정한다.
   - `acquire*` 90 개의 동사를 가르고(naming-contracts 에 안내를 더한다) 금지 동사 9 개를 고친다.
   - `fn…` 매개변수 31 개 · `…List` / `…Array` 110 개와 `fieldList` · `optionList` 36 개 · `gv_` 접두어 · `PROPERTY( Name = "_arrUntilMs" )` 한 곳을 고친다.

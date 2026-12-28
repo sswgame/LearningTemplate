@@ -4,12 +4,12 @@
  * @file CppTextUtil.js
  * @brief 컴파일러 없이 C++ 소스 글을 읽는 도구입니다 — 주석 지우기 · 매크로 호출 찾기 · 인자 나누기 · 리터럴 읽기.
  * @details 원본은 언제나 C++ 소스이고 이 모듈은 그 글을 **읽기만** 합니다. 읽지 못한 모양은 버리지 않고
- *          `LiteralKind.Expression` 으로 원문 그대로 돌려주어, 부르는 쪽이 "모른다" 를 화면에 보일 수 있게 합니다.
+ *          `LiteralType.Expression` 으로 원문 그대로 돌려주어, 부르는 쪽이 "모른다" 를 화면에 보일 수 있게 합니다.
  *          vscode 를 모르는 순수 모듈이라 VS Code 의 node 로 바로 테스트합니다(`Tests/CppTextUtilTest.js`).
  */
 
 /** @brief 리터럴 한 개를 읽은 결과의 종류입니다. */
-const LiteralKind = Object.freeze({
+const LiteralType = Object.freeze({
     Boolean: 'bool',
     Integer: 'int',
     Float: 'float',
@@ -302,20 +302,20 @@ function parseStringLiteralSequence(text) {
 
 /**
  * @brief 리터럴 하나를 읽습니다: `true` · 정수 · 실수 · 문자열, 그 밖은 원문 그대로 `Expression` 입니다.
- * @return `{ kind, value }` — `value` 는 글입니다(정수 · 실수는 접미사 `u` · `f` 를 뗀 숫자, 문자열은 풀린 글).
+ * @return `{ type, value }` — `value` 는 글입니다(정수 · 실수는 접미사 `u` · `f` 를 뗀 숫자, 문자열은 풀린 글).
  */
 function parseLiteral(text) {
     const trimmed = text.trim();
     if (trimmed === 'true' || trimmed === 'false')
-        return { kind: LiteralKind.Boolean, value: trimmed };
+        return { type: LiteralType.Boolean, value: trimmed };
     if (kIntegerLiteralRe.test(trimmed))
-        return { kind: LiteralKind.Integer, value: trimmed.replace(/[uUlL]+$/, '') };
+        return { type: LiteralType.Integer, value: trimmed.replace(/[uUlL]+$/, '') };
     if (kFloatLiteralRe.test(trimmed))
-        return { kind: LiteralKind.Float, value: trimmed.replace(/[fFlL]$/, '') };
+        return { type: LiteralType.Float, value: trimmed.replace(/[fFlL]$/, '') };
     const stringValue = parseStringLiteralSequence(trimmed);
     if (stringValue !== null)
-        return { kind: LiteralKind.String, value: stringValue };
-    return { kind: LiteralKind.Expression, value: trimmed };
+        return { type: LiteralType.String, value: stringValue };
+    return { type: LiteralType.Expression, value: trimmed };
 }
 
 /** @brief 타입 글에서 공백과 맨 앞의 `::` 를 뗍니다. 이름공간 별칭(`ns::string` → `string`)은 프로필 `type_map` 이 정합니다. */
@@ -333,7 +333,7 @@ function isSameTypeName(writtenName, declaredName) {
 }
 
 module.exports = {
-    LiteralKind,
+    LiteralType,
     blankComments,
     isInPreprocessorDirective,
     computeLineNumber,

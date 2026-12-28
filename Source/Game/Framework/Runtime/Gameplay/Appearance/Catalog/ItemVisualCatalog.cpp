@@ -96,7 +96,7 @@ namespace sw
                 {
                     if ( owner != type && field.empty() == false )
                     {
-                        context.addError( "Appearance.PartAttributeNotAllowed", "%#: visual '%#' <%#> of kind %# cannot have '%#'", source._path, visualID.c_str(), node.getName(), getEnumName( type ),
+                        context.addError( "Appearance.PartAttributeNotAllowed", "%#: visual '%#' <%#> of type %# cannot have '%#'", source._path, visualID.c_str(), node.getName(), getEnumName( type ),
                                           XMLFields::getFieldAttributeName( def, field ).c_str() );
                     }
                 } );
@@ -414,19 +414,19 @@ namespace sw
                     const bool bFitOnRigidPart = ( part._fit.empty() == false || part._fitTables.empty() == false ) && part._type != AppearancePartType::Skinned;
                     if ( bFitOnRigidPart )
                     {
-                        context.addError( "Appearance.PartFitNotAllowed", "%#: visual '%#' part '%#' of kind %# cannot have 'fit' or 'fitTables' (only Skinned parts are fitted)", _source._path, _visual._id.c_str(),
+                        context.addError( "Appearance.PartFitNotAllowed", "%#: visual '%#' part '%#' of type %# cannot have 'fit' or 'fitTables' (only Skinned parts are fitted)", _source._path, _visual._id.c_str(),
                                           part._name.c_str(), getEnumName( part._type ) );
                     }
                     if ( part._bodyShapes.empty() == false && part._type != AppearancePartType::Skinned )
                     {
-                        context.addError( "Appearance.PartFitNotAllowed", "%#: visual '%#' part '%#' of kind %# cannot have 'bodyShapes' (only the Skinned body has body shape axes)", _source._path, _visual._id.c_str(),
+                        context.addError( "Appearance.PartFitNotAllowed", "%#: visual '%#' part '%#' of type %# cannot have 'bodyShapes' (only the Skinned body has body shape axes)", _source._path, _visual._id.c_str(),
                                           part._name.c_str(), getEnumName( part._type ) );
                     }
                     // 휘는 것은 스킨드 메시뿐이다(2D 스프라이트 스키닝 · 프리팹 변형은 없다). 휘지 않는 스킨드는 소켓(본 이름 포함) 하나를 따르는 단단한 조각이라
                     // 몸 스켈레톤으로 피팅 · 리그하지 않는다 — 언리얼 소켓에 붙인 Static Mesh, 유니티 본 아래 둔 MeshRenderer 의 자리.
                     if ( part.canDeform() && part._type != AppearancePartType::Skinned )
                     {
-                        context.addError( "Appearance.PartDeformsInvalid", "%#: visual '%#' part '%#' of kind %# cannot deform - only Skinned parts skin", _source._path, _visual._id.c_str(), part._name.c_str(),
+                        context.addError( "Appearance.PartDeformsInvalid", "%#: visual '%#' part '%#' of type %# cannot deform - only Skinned parts skin", _source._path, _visual._id.c_str(), part._name.c_str(),
                                           getEnumName( part._type ) );
                     }
                     const bool bRigidSkinned = part._type == AppearancePartType::Skinned && part.canDeform() == false;
@@ -439,7 +439,7 @@ namespace sw
                     // 그리기 순서는 스프라이트만 가진다(3D 메시는 깊이 · 정렬 레이어로 정한다).
                     if ( part._layer != 0 && part._type != AppearancePartType::Sprite )
                     {
-                        context.addError( "Appearance.PartAttributeNotAllowed", "%#: visual '%#' part '%#' of kind %# cannot have 'layer' (only Sprite parts have a draw order)", _source._path,
+                        context.addError( "Appearance.PartAttributeNotAllowed", "%#: visual '%#' part '%#' of type %# cannot have 'layer' (only Sprite parts have a draw order)", _source._path,
                                           _visual._id.c_str(), part._name.c_str(), getEnumName( part._type ) );
                     }
                     const string assetAttribute = getAssetAttributeName( part._type, part );
@@ -456,7 +456,7 @@ namespace sw
                     const bool bLODRuleOnUnmerged = ( part._lodDetail != 1.0f || part._lodDropLevel != 0 ) && part._type != AppearancePartType::Skinned;
                     if ( bLODRuleOnUnmerged )
                     {
-                        context.addError( "Appearance.LODRuleNotAllowed", "%#: visual '%#' part '%#' of kind %# cannot have lodDetail / lodDropLevel (only merged Skinned parts)", _source._path, _visual._id.c_str(),
+                        context.addError( "Appearance.LODRuleNotAllowed", "%#: visual '%#' part '%#' of type %# cannot have lodDetail / lodDropLevel (only merged Skinned parts)", _source._path, _visual._id.c_str(),
                                           part._name.c_str(), getEnumName( part._type ) );
                     }
                     if ( part._sections.empty() == false && part._material.empty() == false )

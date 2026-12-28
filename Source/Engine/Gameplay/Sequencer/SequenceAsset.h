@@ -278,7 +278,7 @@ namespace sw
         BlendCurve _easeOutCurve{ BlendCurve::SmoothStep };
         PROPERTY( Tooltip = "Editor colour (0xAABBGGRR)" )
         uint32 _color{ 0xFFAA8080 };
-        PROPERTY( Tooltip = "Item kind" )
+        PROPERTY( Tooltip = "Item type" )
         SequenceItemType _type{ SequenceItemType::Clip };
 
         /**
@@ -328,12 +328,12 @@ namespace sw
         PROPERTY( Tooltip = "Property track: <component type>.<property>; rig slot track: slot name; transform and lens tracks: empty" )
         string _propertyPath;
         /** @brief 채널마다 커브 하나입니다. 수는 종류가 정한다(`getChannelCount`) — 다르면 읽기 오류입니다. */
-        PROPERTY( Tooltip = "One curve per channel; the count is set by the kind" )
+        PROPERTY( Tooltip = "One curve per channel; the count is set by the type" )
         vector<FloatCurve> _channelList;
         /** @brief 대상 바인딩(`SequenceBinding::_id`)입니다. 0 이면 읽기 오류입니다. */
         PROPERTY( Min = 1, Tooltip = "Binding id of the object the track drives" )
         uint32 _binding{ kSequenceNoBinding };
-        PROPERTY( Tooltip = "Track kind" )
+        PROPERTY( Tooltip = "Track type" )
         SequenceTrackType _type{ SequenceTrackType::Transform };
 
         /** @brief 종류의 채널 수입니다. 모르는 종류면 0 입니다. */

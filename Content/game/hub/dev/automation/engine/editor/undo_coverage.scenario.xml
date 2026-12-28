@@ -127,7 +127,7 @@
 	<DevCommand line="panel.expectUndoRoundTrip input_map"/>
 	<DevCommand line="panel.focus data_table"/>
 	<EditorWaitStable/>
-	<DevCommand line="asset.openScratch scratch/undocoveragedatatable/default.surfacekinds.xml"/>
+	<DevCommand line="asset.openScratch scratch/undocoveragedatatable/default.surfacetypes.xml"/>
 	<EditorWaitStable/>
 	<WaitUntil watch="Editor.DataTableGameDataRowCount" atLeast="1" timeoutWall="10"/>
 	<DevCommand line="panel.expectUndoRoundTrip data_table"/>
@@ -264,7 +264,7 @@
 	<!-- 카탈로그 창은 전용 창이 없는 종류로 본다 — 전용 창이 연 문서는 그 창으로 간다 -->
 	<DevCommand line="panel.focus catalog_editor"/>
 	<EditorWaitStable/>
-	<DevCommand line="asset.openScratch scratch/undocoveragecatalog/default.surfacekinds.xml"/>
+	<DevCommand line="asset.openScratch scratch/undocoveragecatalog/default.surfacetypes.xml"/>
 	<WaitUntil watch="Editor.CatalogRowCount" atLeast="1" timeoutFrames="120"/>
 	<EditorWaitStable/>
 	<DevCommand line="panel.expectUndoRoundTrip catalog_editor"/>

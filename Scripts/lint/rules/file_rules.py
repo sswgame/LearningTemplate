@@ -132,10 +132,10 @@ def _find_main_type_problem(path: str, code: str, has_header: bool, registration
 def _resolve_header_rows(found: Mapping[str, list[tuple[str, str]]], has_header: Callable[[str], bool]) -> dict[str, list[tuple[str, str]]]:
     """inspect 의 `NO_HEADER` 줄을 짝 헤더가 없는 .cpp 에서만 앞머리를 떼고 남긴다. 헤더는 그런 줄이 있는 파일만 묻는다."""
     def resolve(path: str, rows: list[tuple[str, str]]) -> list[tuple[str, str]]:
-        if not any(kind.startswith(NO_HEADER) for kind, _ in rows):
+        if not any(category.startswith(NO_HEADER) for category, _ in rows):
             return rows
         keep = not has_header(path)
-        return [(kind.removeprefix(NO_HEADER), text) for kind, text in rows if keep or not kind.startswith(NO_HEADER)]
+        return [(category.removeprefix(NO_HEADER), text) for category, text in rows if keep or not category.startswith(NO_HEADER)]
 
     return {path: resolve(path, rows) for path, rows in found.items()}
 
@@ -229,22 +229,22 @@ def _find_folder_table_problems(list_source: Sequence[str], tables: Mapping[str,
 def _compare_rows(found: Mapping[str, list[tuple[str, str]]], baseline: Baseline, list_path: Sequence[str], map_old: Mapping[str, str]) -> list[str]:
     """(종류, 안내) 를 파일마다 기준선과 견준다 — 늘면 그 종류의 안내, 줄면 래칫 안내."""
     list_problem: list[str] = []
-    for path, kind, limit, count in baseline.find_changes(_count_rows(found), list_path, map_old):
+    for path, category, limit, count in baseline.find_changes(_count_rows(found), list_path, map_old):
         if count > limit:
-            list_problem += [hint for row_kind, hint in found[path] if row_kind == kind]
+            list_problem += [hint for row_type, hint in found[path] if row_type == category]
         else:
-            list_problem.append(baseline.describe_lowered(path, kind, limit, count, FolderLayoutRule.id))
+            list_problem.append(baseline.describe_lowered(path, category, limit, count, FolderLayoutRule.id))
     return list_problem
 
 
 def _count_rows(found: Mapping[str, list[tuple[str, str]]]) -> dict[str, dict[str, int]]:
     map_count: dict[str, dict[str, int]] = {}
     for path, rows in found.items():
-        for kind, _ in rows:
-            if kind == KEPT:
+        for category, _ in rows:
+            if category == KEPT:
                 continue
-            map_count.setdefault(path, {}).setdefault(kind, 0)
-            map_count[path][kind] += 1
+            map_count.setdefault(path, {}).setdefault(category, 0)
+            map_count[path][category] += 1
     return map_count
 
 
@@ -274,8 +274,8 @@ class FolderLayoutRule(LintRule):
         if _is_main_type_target(file.path):
             problem = _find_main_type_problem(file.path, file.code_with_macros, file.path.endswith(".h"), table["_registrationFileSuffixes"])
             if problem is not None:
-                kind, text = (KEPT, "_multiTypeHeaders") if file.path in table["_multiTypeHeaders"] else ("main-type", problem)
-                rows.append((NO_HEADER + kind if file.path.endswith(".cpp") else kind, text))
+                category, text = (KEPT, "_multiTypeHeaders") if file.path in table["_multiTypeHeaders"] else ("main-type", problem)
+                rows.append((NO_HEADER + category if file.path.endswith(".cpp") else category, text))
         return rows
 
     def resolve_rows(self, found: Mapping[str, list[tuple[str, str]]]) -> dict[str, list[tuple[str, str]]]:
@@ -291,8 +291,8 @@ class FolderLayoutRule(LintRule):
         table = self.read_table()
         exceptions = ExceptionTable(self.get_table(), table, ("_multiTypeHeaders",))
         for path, rows in found.items():
-            for kind, section in rows:
-                if kind == KEPT:
+            for category, section in rows:
+                if category == KEPT:
                     exceptions.mark_used(section, path)
         baseline = Baseline.load(self.root, self.id)
         list_path = [path for path in scope.list_file if self.selects(path)]
@@ -689,11 +689,11 @@ def find_reference_problems(path: str, references: Iterable[tuple[int, str, str,
     @p skips 는 건너뛸 경로 정규식(글롭 · 자리표시 · 생성물).
     """
     list_problem: list[str] = []
-    for line, kind, target, section in references:
+    for line, category, target, section in references:
         where = f"{path}:{line}"
-        if kind == "section" and exists_in(list_repo, target) is False:
+        if category == "section" and exists_in(list_repo, target) is False:
             continue   # 규칙 문서 이름이 아닌 낱말 뒤의 따옴표다
-        if kind not in ("next", "section") and any(re.search(skip, target) for skip in skips):
+        if category not in ("next", "section") and any(re.search(skip, target) for skip in skips):
             continue
         if not exists_in(list_repo, target):
             list_problem.append(f"{where}: `{target}` 가 저장소에 없다 — 옮겼으면 새 경로로, 지웠으면 가리킴을 지운다(DocsShape.json _links)")
@@ -701,18 +701,18 @@ def find_reference_problems(path: str, references: Iterable[tuple[int, str, str,
         if not section or not target.endswith(".md"):
             continue
         list_heading = get_heading_list(target)
-        if kind == "link" and section not in {_make_anchor(heading) for heading in list_heading}:
+        if category == "link" and section not in {_make_anchor(heading) for heading in list_heading}:
             list_problem.append(f"{where}: `{target}#{section}` 의 절이 없다(DocsShape.json _links)")
-        elif kind == "next" and not any(section in heading for heading in list_heading):
+        elif category == "next" and not any(section in heading for heading in list_heading):
             list_problem.append(f"{where}: NEXT 에 \"{section}\" 절이 없다 — 지금 절 이름으로 고치거나 가리킴을 지운다(DocsShape.json _links)")
-        elif kind == "section" and not any(section in heading for heading in list_heading):
+        elif category == "section" and not any(section in heading for heading in list_heading):
             list_problem.append(f"{where}: `{target}` 에 \"{section}\" 절이 없다 — 지금 절 이름으로 고치거나 가리킴을 지운다(DocsShape.json _links)")
     return list_problem
 
 
 def find_index_problems(index_path: str, index_references: Iterable[tuple[int, str, str, str]], list_repo: Sequence[str], folder: str) -> list[str]:
     """목차 문서 @p index_path 의 링크가 @p folder 의 .md 를 모두 가리키는지. 빠진 문서마다 안내 하나."""
-    linked = {target for _, kind, target, _ in index_references if kind == "link"}
+    linked = {target for _, category, target, _ in index_references if category == "link"}
     return [f"{index_path}: `{document}` 를 목차 표가 가리키지 않는다 — 언제 읽는지 한 줄을 표에 더한다(DocsShape.json _links.index)"
             for document in list_repo if document.startswith(folder) and document.endswith(".md") and "/" not in document[len(folder):] and document not in linked]
 

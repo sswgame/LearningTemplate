@@ -14,8 +14,8 @@ endif()
 if(WIN32)
 	sw_log(Toolchain FATAL_ERROR "Fuzzing: SW_ENABLE_FUZZING needs Linux clang - Windows clang_rt.fuzzer is /MT only")
 endif()
-if(NOT SW_ENABLE_SANITIZER OR NOT SW_SANITIZER_KIND STREQUAL "address")
-	sw_log(Toolchain FATAL_ERROR "Fuzzing: SW_ENABLE_FUZZING needs SW_ENABLE_SANITIZER=ON with SW_SANITIZER_KIND=address")
+if(NOT SW_ENABLE_SANITIZER OR NOT SW_SANITIZER_TYPE STREQUAL "address")
+	sw_log(Toolchain FATAL_ERROR "Fuzzing: SW_ENABLE_FUZZING needs SW_ENABLE_SANITIZER=ON with SW_SANITIZER_TYPE=address")
 endif()
 
 # 리눅스 심볼 숨김(`--exclude-libs,ALL`, cmake/Modules/Build/OutputLayout.cmake)에는 걸리지 않는다 — 계측된 모듈 .so 가 찾는 `__sanitizer_cov_*` ·

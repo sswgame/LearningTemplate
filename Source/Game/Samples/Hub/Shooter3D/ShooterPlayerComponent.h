@@ -216,7 +216,7 @@ namespace sw
         float32 getZeroDistance() const { return getCurrentWeapon().getZeroDistance(); }
         FUNCTION( Watch = "Shooter.BulletsInFlight", Tooltip = "Ballistic bullets and throwables in flight" )
         uint32 getFlyingCount() const { return static_cast<uint32>( _bullets.getProjectiles().size() ); }
-        FUNCTION( Watch = "Shooter.ThrowCount", Tooltip = "Throwables left of the selected kind" )
+        FUNCTION( Watch = "Shooter.ThrowCount", Tooltip = "Throwables left of the selected type" )
         int32 getThrowCount() const { return _throwCounts[_throwType]; }
         FUNCTION( Watch = "Shooter.Flashlight", Tooltip = "1 while the flashlight is out instead of the weapon" )
         bool isFlashlightOut() const { return _bFlashlight == SW_TRUE; }
@@ -512,7 +512,7 @@ namespace sw
         Duration _meleeDuration{ Duration::fromMilliseconds( 250 ) };
         PROPERTY( Category = "Effects", DisplayName = "Hit Effect Lifetime", Tooltip = "Seconds a hit or muzzle flash sphere stays", Min = 0.0, Units = s )
         Duration _hitEffectLifetime{ Duration::fromMilliseconds( 120 ) };
-        PROPERTY( Category = "Effects", DisplayName = "Body Decal Reach", Tooltip = "How far behind (then below) a body hit the decal of the body's surface kind is splashed onto a static surface", Min = 0.0, Units = m )
+        PROPERTY( Category = "Effects", DisplayName = "Body Decal Reach", Tooltip = "How far behind (then below) a body hit the decal of the body's surface type is splashed onto a static surface", Min = 0.0, Units = m )
         float32 _bodyDecalReach{ 2.5f };
         PROPERTY( Category = "Effects", DisplayName = "Tracer Lifetime", Tooltip = "Seconds a tracer stays", Min = 0.0, Units = s )
         Duration _tracerLifetime{ Duration::fromMilliseconds( 70 ) };
@@ -529,7 +529,7 @@ namespace sw
 
         PROPERTY( Category = "Throwables", DisplayName = "Throwable IDs", Tooltip = "Projectile catalog ids in the order frag, flash, incendiary, smoke (empty = no throwables)" )
         vector<CatalogKey<ProjectileDef>> _throwableIDs{};
-        PROPERTY( Category = "Throwables", DisplayName = "Throws Per Kind", Tooltip = "Throwables of each kind at the start of a round", Min = 0 )
+        PROPERTY( Category = "Throwables", DisplayName = "Throws Per Type", Tooltip = "Throwables of each type at the start of a round", Min = 0 )
         int32 _throwsPerType{ 2 };
         PROPERTY( Category = "Throwables", DisplayName = "Fire Duration", Tooltip = "Seconds an incendiary burns", Min = 0.0, Units = s )
         Duration _fireDuration{ Duration::fromSeconds( 6 ) };

@@ -66,7 +66,7 @@ namespace sw
         }
         if ( bUnreliableOnly && channel != NetChannelType::Unreliable )
         {
-            SW_LOG_ERROR_ID( "Net.MessageNotifiedNeedsUnreliable", "INetPeers: message kind 0x%02x is not an unreliable message - delivery notices and after-reliable order only ride unreliable messages",
+            SW_LOG_ERROR_ID( "Net.MessageNotifiedNeedsUnreliable", "INetPeers: message type 0x%02x is not an unreliable message - delivery notices and after-reliable order only ride unreliable messages",
                              size > 0 && pData != nullptr ? static_cast<int32>( pData[0] ) : constant::invalid_index::kInt32 );
             return 0;
         }

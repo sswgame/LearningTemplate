@@ -147,7 +147,7 @@ namespace sw
         }
         _registration = NamedEntryRegistry<MaterialGraphNodeType>::subscribeEntry( this );
         if ( _registration.isActive() == false )
-            _pProblem = "the kind name is empty or already registered";
+            _pProblem = "the type name is empty or already registered";
     }
 
     optional<uint32> MaterialGraphNodeType::findInputIndex( string_view name ) const

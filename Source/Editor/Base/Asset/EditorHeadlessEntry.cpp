@@ -145,7 +145,7 @@ namespace sw::editor
                         return "Texture variant";
                     }
                 }
-                SW_LOG_ERROR_ID( "AssetImportEntry.UnknownAssetImportType", "Unknown asset import kind %#", static_cast<uint32>( type ) );
+                SW_LOG_ERROR_ID( "AssetImportEntry.UnknownAssetImportType", "Unknown asset import type %#", static_cast<uint32>( type ) );
                 return nullptr;
             }
 

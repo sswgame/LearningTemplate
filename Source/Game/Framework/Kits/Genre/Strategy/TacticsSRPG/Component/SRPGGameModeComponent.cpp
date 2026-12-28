@@ -60,14 +60,14 @@ namespace sw
         bool bValid = true;
         if ( _nodeRules.empty() || _rosterStarts.empty() )
         {
-            SW_LOG_ERROR_ID( "SRPG.CampaignDataEmpty", "SRPG game mode: the campaign needs at least one node kind (%#) and one roster unit (%#) - the campaign does not open", _nodeRules.size(), _rosterStarts.size() );
+            SW_LOG_ERROR_ID( "SRPG.CampaignDataEmpty", "SRPG game mode: the campaign needs at least one node type (%#) and one roster unit (%#) - the campaign does not open", _nodeRules.size(), _rosterStarts.size() );
             bValid = false;
         }
         for ( const RunNodeRule& rule : _nodeRules )
         {
             if ( VectorUtil::containsBy<&SRPGMissionLayout::_type>( _missions, rule._type ) == false )
             {
-                SW_LOG_ERROR_ID( "SRPG.NodeTypeNoMission", "SRPG game mode: node kind '%#' has no mission battle - the campaign does not open", rule._type.c_str() );
+                SW_LOG_ERROR_ID( "SRPG.NodeTypeNoMission", "SRPG game mode: node type '%#' has no mission battle - the campaign does not open", rule._type.c_str() );
                 bValid = false;
             }
         }
@@ -171,7 +171,7 @@ namespace sw
         const SRPGMissionLayout* const pLayout = findMissionLayout( _campaign );
         if ( pLayout == nullptr )
         {
-            SW_LOG_ERROR_ID( "SRPG.MissionLayoutMissing", "SRPG game mode: node kind '%#' has no mission battle - the battle does not open", _campaign.getMissionType().c_str() );
+            SW_LOG_ERROR_ID( "SRPG.MissionLayoutMissing", "SRPG game mode: node type '%#' has no mission battle - the battle does not open", _campaign.getMissionType().c_str() );
             return false;
         }
         optional<SRPGBattlefield> next = makeField( *pLayout );

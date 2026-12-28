@@ -9,7 +9,7 @@
  *          vscode 를 모르는 순수 모듈입니다(`Tests/SelectionEditTest.js`).
  */
 
-const { ValueKind, kGeneralGroup } = require('./CatalogScanner');
+const { ValueType, kGeneralGroup } = require('./CatalogScanner');
 const LaunchArgumentUtil = require('./LaunchArgumentUtil');
 
 /** @brief 값 · 켜짐 칸을 상태에 옮깁니다. 값을 바꾸면 켭니다(고친다는 것은 넘기고 싶다는 뜻) — 켜짐을 함께 보냈으면 그것을 따릅니다. */
@@ -70,7 +70,7 @@ const kSelectionEdit = Object.freeze({
             state = { bEnabled: false, value: '', spelling: '' };
         if (argument !== undefined)
             state.spelling = argument.listSpelling[0];
-        if (argument !== undefined && argument.valueKind === ValueKind.Boolean)
+        if (argument !== undefined && argument.valueType === ValueType.Boolean)
             state.value = 'true';
         applyValueAndEnabledInternal(state, message);
         selection.mapArgument.set(name, state);

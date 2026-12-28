@@ -53,13 +53,13 @@ test('findMacroCalls skips preprocessor directives and their continuation lines'
     assert.equal(CppTextUtil.parseStringLiteralSequence(listCall[0].listArgument[3]), 'first second');
 });
 
-test('parseLiteral reads each literal kind and keeps expressions verbatim', () => {
-    assert.deepEqual(CppTextUtil.parseLiteral('true'), { kind: 'bool', value: 'true' });
-    assert.deepEqual(CppTextUtil.parseLiteral(' -12u '), { kind: 'int', value: '-12' });
-    assert.deepEqual(CppTextUtil.parseLiteral('0.5f'), { kind: 'float', value: '0.5' });
-    assert.deepEqual(CppTextUtil.parseLiteral('1e3'), { kind: 'float', value: '1e3' });
-    assert.deepEqual(CppTextUtil.parseLiteral('u8"a\\"b\\n"'), { kind: 'string', value: 'a"b\n' });
-    assert.deepEqual(CppTextUtil.parseLiteral('RHIBackend::DirectX12'), { kind: 'expression', value: 'RHIBackend::DirectX12' });
+test('parseLiteral reads each literal type and keeps expressions verbatim', () => {
+    assert.deepEqual(CppTextUtil.parseLiteral('true'), { type: 'bool', value: 'true' });
+    assert.deepEqual(CppTextUtil.parseLiteral(' -12u '), { type: 'int', value: '-12' });
+    assert.deepEqual(CppTextUtil.parseLiteral('0.5f'), { type: 'float', value: '0.5' });
+    assert.deepEqual(CppTextUtil.parseLiteral('1e3'), { type: 'float', value: '1e3' });
+    assert.deepEqual(CppTextUtil.parseLiteral('u8"a\\"b\\n"'), { type: 'string', value: 'a"b\n' });
+    assert.deepEqual(CppTextUtil.parseLiteral('RHIBackend::DirectX12'), { type: 'expression', value: 'RHIBackend::DirectX12' });
 });
 
 test('parseStringLiteralSequence rejects anything that is not only literals', () => {

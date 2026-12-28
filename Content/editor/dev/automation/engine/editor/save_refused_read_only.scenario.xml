@@ -32,7 +32,7 @@
 	<!-- ② 여러 파일을 쓰는 패널: 데이터 테이블(게임 데이터 표) -->
 	<DevCommand line="panel.focus data_table"/>
 	<EditorWaitStable/>
-	<DevCommand line="asset.openScratch scratch/saverefuseddatatable/default.surfacekinds.xml"/>
+	<DevCommand line="asset.openScratch scratch/saverefuseddatatable/default.surfacetypes.xml"/>
 	<EditorWaitStable/>
 	<WaitUntil watch="Editor.DataTableGameDataRowCount" atLeast="1" timeoutWall="10"/>
 	<DevCommand line="panel.lockSaveFiles data_table"/>

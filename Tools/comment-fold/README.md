@@ -8,7 +8,7 @@ C · C++ · HLSL 파일(`.h` · `.hpp` · `.inl` · `.cpp` · `.c` · `.cc` · `
 
 | 명령 | 어디 | 하는 일 |
 | --- | --- | --- |
-| `Comment Fold: Toggle Comments` | 명령 팔레트 · 편집기 제목 막대(접기 아이콘) · `Ctrl+K Ctrl+Shift+/`(macOS `Cmd+K Cmd+Shift+/`) · 상태 표시줄 `Comments` | 설정 `commentFold.kinds` 의 종류를 접거나 폅니다 |
+| `Comment Fold: Toggle Comments` | 명령 팔레트 · 편집기 제목 막대(접기 아이콘) · `Ctrl+K Ctrl+Shift+/`(macOS `Cmd+K Cmd+Shift+/`) · 상태 표시줄 `Comments` | 설정 `commentFold.types` 의 종류를 접거나 폅니다 |
 | `Comment Fold: Toggle File Header Comments` | 명령 팔레트 | 파일 머리만 |
 | `Comment Fold: Toggle Documentation Comments` | 명령 팔레트 | 문서 주석만 |
 | `Comment Fold: Toggle Plain Comments` | 명령 팔레트 | 그 밖의 주석만 |
@@ -42,14 +42,14 @@ C/C++(`ms-vscode.cpptools`, `C_Cpp.codeFolding` 켜짐) · clangd 확장이 없�
 
 - 파일마다 어느 종류를 접었는지 기억해, 다시 열면 그대로 접습니다. 작업 영역 저장소에 두므로 창을 다시 열어도 남습니다(설정 `commentFold.rememberState`. 가장 최근에 토글한 파일부터 `FoldState.js` 의 `kMaxRememberedFileCount` 개까지).
 - "모두 폈다" 도 기억입니다. `foldOnOpen` 으로 접혀 열린 파일을 편 뒤에는 그 파일이 펴진 채로 열립니다.
-- 기억이 없는 파일은 `foldOnOpen` 을 따릅니다. 그렇게 저절로 접힌 것은 기억하지 않으므로 `kinds` · `foldOnOpen` 을 바꾸면 다음에 열 때 바로 듣습니다. 제목 없는 문서는 기억하지 않습니다.
+- 기억이 없는 파일은 `foldOnOpen` 을 따릅니다. 그렇게 저절로 접힌 것은 기억하지 않으므로 `types` · `foldOnOpen` 을 바꾸면 다음에 열 때 바로 듣습니다. 제목 없는 문서는 기억하지 않습니다.
 - VS Code 는 "이 범위가 접혀 있는가" 를 알려 주지 않습니다. 그래서 확장이 접고 편 것을 기억하되, 편집기에 보이는 줄로 그 기억을 바로잡습니다 — 한 종류에서 화면에 있는 주석이 모두 펴져 있으면 "펴짐", 모두 접혀 있으면 "접힘" 입니다. `Unfold All` 로 밖에서 편 뒤의 토글이 헛돌지 않고 바로 접습니다.
 
 ## 설정
 
 설정 이름 · 기본값 · 설명의 정본은 `package.json` 입니다(VS Code 설정 화면에서 `@ext:sw-engine.comment-fold`). 모두 언어별로 덮어쓸 수 있습니다(`"[hlsl]": { "commentFold.foldOnOpen": true }`).
 
-- `commentFold.kinds` — `Toggle Comments` 와 `foldOnOpen` 이 접는 종류입니다. 기본은 셋 다이고, 파일 머리를 열어 두려면 `["doc", "plain"]` 으로 둡니다.
+- `commentFold.types` — `Toggle Comments` 와 `foldOnOpen` 이 접는 종류입니다. 기본은 셋 다이고, 파일 머리를 열어 두려면 `["doc", "plain"]` 으로 둡니다.
 - `commentFold.foldOnOpen` — 이 창에서 처음 여는 파일의 주석을 접은 채로 엽니다. 기억이 있는 파일은 기억대로 열립니다.
 - `commentFold.rememberState` — 파일마다 접은 종류를 기억합니다(기본 켜짐).
 - `commentFold.minimumLineCount` — 이 줄 수 이상인 주석만 접습니다(최소 2).
@@ -69,7 +69,7 @@ code --install-extension Tools/comment-fold/dist/comment-fold-<판>.vsix
 
 ```bash
 py -3 -m Scripts vscode-extension test Tools/comment-fold                 # 토크나이저 · 범위와 종류 · 토글 방향 · 기억 바로잡기 · 파일별 기억 단위 테스트
-py -3 -m Scripts vscode-extension test --integration Tools/comment-fold   # + 격리된 VS Code 에서 토글 · 종류별 토글 · kinds · foldOnOpen · 상태 기억 · 단축키 충돌
+py -3 -m Scripts vscode-extension test --integration Tools/comment-fold   # + 격리된 VS Code 에서 토글 · 종류별 토글 · types · foldOnOpen · 상태 기억 · 단축키 충돌
 ```
 
 ## 고치는 곳

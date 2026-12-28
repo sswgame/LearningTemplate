@@ -37,7 +37,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( InheritKey, Tooltip = "Kind name graphs write in _type; unique across the engine and every pack" )
+        PROPERTY( InheritKey, Tooltip = "Type name graphs write in _type; unique across the engine and every pack" )
         string _name{};
         PROPERTY( Tooltip = "Node menu group" )
         string _category{};
@@ -47,7 +47,7 @@ namespace sw
         string _outputs{};
         PROPERTY( Meta = "NotLocalizable", Tooltip = "Settings 'Name:type=default', split by '|'" )
         string _settings{};
-        PROPERTY( Tooltip = "Shader header (.hlsli under a shaders folder) whose functions the expressions call; pasted once into each material that uses the kind" )
+        PROPERTY( Tooltip = "Shader header (.hlsli under a shaders folder) whose functions the expressions call; pasted once into each material that uses the type" )
         DataPath _include{};
     };
 
@@ -65,7 +65,7 @@ namespace sw
 
         PROPERTY( Name = "formatVersion", Required, Tooltip = "Schema version of the file" )
         uint32 _formatVersion{ 0 };
-        PROPERTY( Tooltip = "Node kinds the file declares" )
+        PROPERTY( Tooltip = "Node types the file declares" )
         vector<MaterialGraphNodeTypeDef> _types{};
 
         /** @brief 파일의 판이 지금 판인지 봅니다(읽기가 부른다). */

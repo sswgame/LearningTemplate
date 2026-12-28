@@ -42,7 +42,7 @@ namespace sw
     class SceneDataTypeSet
     {
     public:
-        static_assert( kEnumCount<SceneDataType> <= 64, "SceneDataTypeSet holds 64 kinds - widen _bits before adding a 65th SceneDataType" );
+        static_assert( kEnumCount<SceneDataType> <= 64, "SceneDataTypeSet holds 64 types - widen _bits before adding a 65th SceneDataType" );
 
         constexpr SceneDataTypeSet()
             : _bits{ 0 }

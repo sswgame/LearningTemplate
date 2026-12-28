@@ -98,7 +98,7 @@ def _split_comments(path: str, text: str) -> tuple[str, list[tuple[int, str]]]:
 
 def _is_vocabulary_path(path: str) -> bool:
     return (path.endswith((*CPP_SUFFIXES, ".py", *HASH_SUFFIXES, *DATA_SUFFIXES)) and not path.startswith(VOCABULARY_SKIP)
-            and not path.endswith(VOCABULARY_SKIP_NAMES) and LAYOUT.find_path_kind(path) != SOURCE)   # 임포트 원본의 JSON 은 받은 데이터라 이름의 출처가 아니다
+            and not path.endswith(VOCABULARY_SKIP_NAMES) and LAYOUT.find_path_type(path) != SOURCE)   # 임포트 원본의 JSON 은 받은 데이터라 이름의 출처가 아니다
 
 
 def _is_placeholder_part(span: str, start: int, end: int) -> bool:
@@ -143,7 +143,7 @@ def extract_facts(path: str, text: str) -> dict:
     if path.endswith(CPP_SUFFIXES):
         list_type = TYPE_PATTERN.findall(code)
         facts["type"] = sorted({name for _, name in list_type})
-        facts["enum"] = sorted({name for kind, name in list_type if kind.startswith("enum")})
+        facts["enum"] = sorted({name for category, name in list_type if category.startswith("enum")})
     if path.startswith(CLAIM_ROOTS):
         facts["claim"] = _find_claims(comments)
     return facts
@@ -152,7 +152,7 @@ def extract_facts(path: str, text: str) -> dict:
 def fold_tokens(path: str, facts: dict) -> list[str]:
     """요약 토큰. 가리킴의 줄은 담지 않는다 — 줄만 밀린 커밋에 판정을 다시 내지 않고, 줄은 걸린 것만 사실에서 찾는다(`find_claim_lines`)."""
     list_token = [f"{key}\t{name}" for key in ("word", "type", "enum") for name in facts.get(key, ())]
-    list_token += [f"claim\t{path}\t{kind}\t{owner}\t{name}" for _, kind, owner, name in facts.get("claim", ())]
+    list_token += [f"claim\t{path}\t{category}\t{owner}\t{name}" for _, category, owner, name in facts.get("claim", ())]
     return list_token
 
 
@@ -187,13 +187,13 @@ def find_missing(tokens: Collection[str], list_repo: Collection[str]) -> list[tu
         if not token.startswith("claim\t"):
             continue
         claim = tuple(token.split("\t")[1:])
-        _, kind, owner, name = claim
-        if kind == "path":
+        _, category, owner, name = claim
+        if category == "path":
             list_path.append(claim)
         elif f"word\t{name}" not in tokens:
-            if kind == "member" and owner != "sw" and f"type\t{owner}" not in tokens:
+            if category == "member" and owner != "sw" and f"type\t{owner}" not in tokens:
                 continue   # 저장소 것이 아닌 형식
-            if kind == "member" and not MEMBER_PATTERN.fullmatch(name) and f"enum\t{owner}" not in tokens:
+            if category == "member" and not MEMBER_PATTERN.fullmatch(name) and f"enum\t{owner}" not in tokens:
                 continue
             list_word.append(claim)
     if list_word:   # 파일 경로의 낱말도 있는 이름이다
@@ -211,8 +211,8 @@ def find_missing(tokens: Collection[str], list_repo: Collection[str]) -> list[tu
 def find_claim_lines(list_missing: Iterable[tuple[str, str, str, str]], map_fact: Mapping[str, dict]) -> list[tuple[str, int, str, str, str]]:
     """걸린 가리킴마다 그것이 적힌 줄 모두 (파일, 줄, 종류, owner, 이름). @p map_fact 는 걸린 파일의 사실(`extract_facts`)이다."""
     set_missing = set(list_missing)
-    return sorted({(path, line, kind, owner, name) for path in {claim[0] for claim in set_missing} for line, kind, owner, name in map_fact[path]["claim"]
-                   if (path, kind, owner, name) in set_missing})
+    return sorted({(path, line, category, owner, name) for path in {claim[0] for claim in set_missing} for line, category, owner, name in map_fact[path]["claim"]
+                   if (path, category, owner, name) in set_missing})
 
 
 def _list_ignored(root: Path, list_path: list[str]) -> set[str]:
@@ -247,7 +247,7 @@ class CommentRefsRule(LintRule):
         # 있는 낱말 · 가리킴과 파일 목록이 그대로면(낱말을 처음 더하거나 마지막 것을 빼지 않은 커밋) 약 30 만 토큰을 다시 훑지 않는다.
         list_missing = [tuple(row) for row in self.remember(scope, "", (facts.digest, get_repo_digest(self.root)), lambda: find_missing(facts.summary, list_repo))]
         # git 의 무시 목록(`.gitignore` 여럿 · `info/exclude` · 전역 설정)은 지문으로 다 담을 수 없어 기억 밖에서 늘 묻는다. 없는 경로가 없으면 git 을 띄우지 않는다.
-        set_ignored = _list_ignored(self.root, sorted({name for _, kind, _, name in list_missing if kind == "path"}))
+        set_ignored = _list_ignored(self.root, sorted({name for _, category, _, name in list_missing if category == "path"}))
         list_missing = [row for row in list_missing if not (row[1] == "path" and row[3] in set_ignored)]
         if not list_missing:
             return []

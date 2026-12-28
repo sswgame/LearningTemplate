@@ -227,7 +227,7 @@ _MATCH_SCENARIO = _scenario("match_round_trip")
 _OVERRUN_SCENARIO = _scenario("match_overrun")
 _ARENA_DOWN_LIMIT = 3  # arena.scene.xml 의 `_matchDownLimit`
 _FLOOR_MINIGAME = "shooter3d_floormatch"  # 움직이는 바닥 맵의 매치 - 매칭 모드(floor_solo)의 서버 종류가 아레나와 다르다
-_FLOOR_SERVER_KIND = "floor"
+_FLOOR_SERVER_TYPE = "floor"
 _RESPAWN_SCENARIOS = (_scenario("match_respawn_first"), _scenario("match_respawn_second"))
 _FLOOR_SCENARIOS = (_scenario("match_floor_first"), _scenario("match_floor_second"))
 
@@ -260,19 +260,19 @@ CTEST_ITEMS = (
 _MAP_ITEM = {item.arguments[1]: item for item in CTEST_ITEMS}   # 하위 명령 → 항목(세션 마감은 그 항목의 시한에서 온다)
 
 
-def make_match_online_configs(accounts: tuple[tuple[str, str], ...], server_kind: str) -> tuple[dict, dict]:
+def make_match_online_configs(accounts: tuple[tuple[str, str], ...], server_type: str) -> tuple[dict, dict]:
     """저장소 · 캐시를 나눠 가지는 (허브 서버, 매치 서버)의 온라인 설정. 허브는 배정받는 서버가 아니다(`_publicAddress` 없음) - 매치 서버만 디렉터리에 선다."""
     hub, match = _make_online_config(_MATCH_KITS, accounts, _MMO_SERVER_NAME), _make_online_config(_MATCH_KITS, (), f"{_MATCH_SERVER_ID:016x}")
     for config, is_game_server in ((hub, False), (match, True)):
         config[_OnlineField._topology] = "MultiServer"
         del config[_OnlineField._kitMap]["directory"][ScriptMember.ServerDirectoryKitConfig._channel]  # 채널을 쓰지 않는다
         config[_OnlineField._kitMap]["matchmaking"][ScriptMember.MatchmakingKitConfig._bGameServer] = is_game_server
-    match.update({_OnlineField._serverID: _MATCH_SERVER_ID, _OnlineField._publicAddress: "127.0.0.1", _OnlineField._serverType: server_kind})
+    match.update({_OnlineField._serverID: _MATCH_SERVER_ID, _OnlineField._publicAddress: "127.0.0.1", _OnlineField._serverType: server_type})
     return hub, match
 
 
 def _start_match_servers(group: MultiProcessSession, list_exe: list[Path], cache_server: RESPCacheServer, accounts: tuple[tuple[str, str], ...], first_client: tuple[str, str],
-                         match_arguments: tuple[str, ...] = (), minigame: str = MATCH_MINIGAME, server_kind: str = "game") -> tuple[list[ChildProcess], dict[str, str], ChildProcess]:
+                         match_arguments: tuple[str, ...] = (), minigame: str = MATCH_MINIGAME, server_type: str = "game") -> tuple[list[ChildProcess], dict[str, str], ChildProcess]:
     """
     허브 서버가 선 뒤 매치 서버와 첫 클라이언트 @p first_client((이름, 시나리오))를 함께 띄운다(두 서버는 저장소 SQLite 파일 하나 · 캐시 하나를 나눠 가진다).
     (서버들, 클라이언트에 줄 주소 변수, 첫 클라이언트)다. @p list_exe 는 (서버, 클라이언트) 실행 파일이다.
@@ -280,7 +280,7 @@ def _start_match_servers(group: MultiProcessSession, list_exe: list[Path], cache
     store = {_StoreField._driver: "sqlite", _StoreField._connection: (group.out_dir / "match.sqlite").as_posix()}
     cache = cache_server.make_config_entry("netpair", group.clock)
     hub_port, hub_service_port = free_port(socket.SOCK_DGRAM), free_port(socket.SOCK_STREAM)
-    hub_online, match_online = make_match_online_configs(accounts, server_kind)
+    hub_online, match_online = make_match_online_configs(accounts, server_type)
     hub_config = write_server(group.out_dir, "Hub", hub_port, hub_service_port, hub_online, store, cache)
     match_config = write_server(group.out_dir, "Match", free_port(socket.SOCK_DGRAM), free_port(socket.SOCK_STREAM), match_online, store, cache)
     list_launch = []
@@ -331,7 +331,7 @@ def _run_overrun(argument: argparse.Namespace) -> int:
                            "a player who only stands in the match falls to the down limit -> that player's match ends as a loss -> back in the hub, no errors or warnings")
 
 
-def _run_two_players(argument: argparse.Namespace, mode: str, scenarios: tuple[str, str], minigame: str, server_kind: str, match_arguments: tuple[str, ...],
+def _run_two_players(argument: argparse.Namespace, mode: str, scenarios: tuple[str, str], minigame: str, server_type: str, match_arguments: tuple[str, ...],
                      match_counts: tuple[tuple[str, int], ...], first_watches: tuple[str, str] | None, second_watches: tuple[str, str] | None, ok_message: str) -> int:
     """허브 · 매치 서버와 두 클라이언트를 돌린다 — 첫 사람이 매치에 들어간 뒤 둘째가 같은 서버의 빈 자리로 들어간다. 바닥 감시 값을 주면 첫 사람의 자기 자리와 둘째가 본 자리를 견준다."""
     with RESPCacheServer() as cache_server, MultiProcessSession("login-connect-session", argument.preset, f"NetPairRun/{mode}", clean=True,
@@ -339,7 +339,7 @@ def _run_two_players(argument: argparse.Namespace, mode: str, scenarios: tuple[s
         list_exe = group.require("Server", "App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
-        list_server, addresses, first = _start_match_servers(group, list_exe, cache_server, _MATCH_ACCOUNTS, ("first", scenarios[0]), match_arguments, minigame, server_kind)
+        list_server, addresses, first = _start_match_servers(group, list_exe, cache_server, _MATCH_ACCOUNTS, ("first", scenarios[0]), match_arguments, minigame, server_type)
         list_client = [first]
         if first.wait_for_log("MinigameSubsystem.Entered", SESSION_SCENARIO_SECONDS):
             list_client.append(group.start_scenario("second", list_exe[1], scenarios[1], addresses))
@@ -362,7 +362,7 @@ def _run_respawn(argument: argparse.Namespace) -> int:
 
 
 def _run_floor(argument: argparse.Namespace) -> int:
-    return _run_two_players(argument, "floor", _FLOOR_SCENARIOS, _FLOOR_MINIGAME, _FLOOR_SERVER_KIND, (),
+    return _run_two_players(argument, "floor", _FLOOR_SCENARIOS, _FLOOR_MINIGAME, _FLOOR_SERVER_TYPE, (),
                             ((_DOWNED_ID, 1), (_BORN_AGAIN_ID, 1)), ("Shooter.FloorX", "Shooter.FloorZ"), ("Shooter.RemoteFloorX", "Shooter.RemoteFloorZ"),
                             "two players ride a moving floor, see each other at the same spot on it, and one shoots the other down while riding, no errors or warnings")
 

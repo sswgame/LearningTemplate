@@ -1,7 +1,7 @@
 # ==============================================================================
 # @file cmake/Modules/Build/ModuleLibrary.cmake
 # @brief 모듈 라이브러리 뼈대 — 엔진 모듈 하나(sw_add_module_library) · 엔진 계열 공유 라이브러리(sw_add_engine_library) · 모듈의 부분(sw_add_module_part · 층 부분) · 출력 폴더
-# @note 종류마다 다른 것(키트 · 게임 · 개발 기능 · 에디터 확장)은 ModuleKinds.cmake, RHI 백엔드 모듈은 RHIBackends.cmake 다.
+# @note 종류마다 다른 것(키트 · 게임 · 개발 기능 · 에디터 확장)은 ModuleTypes.cmake, RHI 백엔드 모듈은 RHIBackends.cmake 다.
 # ==============================================================================
 
 include("${CMAKE_CURRENT_LIST_DIR}/../Config/Log.cmake")
@@ -171,17 +171,17 @@ function(sw_add_module_library TARGET_NAME)
 	if(NOT ARG_MODULE_NAME)
 		set(ARG_MODULE_NAME ${TARGET_NAME})
 	endif()
-	get_property(manifest_kind GLOBAL PROPERTY SW_MODULE_${ARG_MODULE_NAME}_KIND)
-	if(NOT manifest_kind)
-		sw_log(Build FATAL_ERROR "sw_add_module_library(${TARGET_NAME}): module '${ARG_MODULE_NAME}' has no manifest kind - add ${ARG_MODULE_NAME}.module.json with \"_type\"")
+	get_property(manifest_type GLOBAL PROPERTY SW_MODULE_${ARG_MODULE_NAME}_TYPE)
+	if(NOT manifest_type)
+		sw_log(Build FATAL_ERROR "sw_add_module_library(${TARGET_NAME}): module '${ARG_MODULE_NAME}' has no manifest type - add ${ARG_MODULE_NAME}.module.json with \"_type\"")
 	endif()
-	string(TOLOWER "${manifest_kind}" ARG_KIND)
+	string(TOLOWER "${manifest_type}" ARG_TYPE)
 	if(NOT ARG_CONTENT_OWNER)
 		set(ARG_CONTENT_OWNER ${ARG_MODULE_NAME})
 	endif()
 	# 게임 팩끼리 PCH 하나(`sw_game_pch`)를 나눠 쓴다 — 명령줄 정의가 같아야 하므로 Dev · clang-cl · PCH 켬일 때만(키트의 `sw_kit_pch` 와 같은 장치).
 	set(share_game_pch OFF)
-	if(ARG_KIND STREQUAL "game" AND SW_ENABLE_PCH AND MSVC AND NOT lib_type STREQUAL "STATIC")
+	if(ARG_TYPE STREQUAL "game" AND SW_ENABLE_PCH AND MSVC AND NOT lib_type STREQUAL "STATIC")
 		set(share_game_pch ON)
 	endif()
 
@@ -194,7 +194,7 @@ function(sw_add_module_library TARGET_NAME)
 	if(NOT ARG_MODULE_NAME STREQUAL TARGET_NAME)
 		set_target_properties(${TARGET_NAME} PROPERTIES OUTPUT_NAME "${ARG_MODULE_NAME}")
 	endif()
-	if(ARG_KIND MATCHES "^(gameframework|kit|game)$")
+	if(ARG_TYPE MATCHES "^(gameframework|kit|game)$")
 		sw_enable_undefined_template_error(${TARGET_NAME}) # 부분(GameFramework 층)보다 먼저 — 부분이 옵션을 복사한다
 	endif()
 	if(ARG_LINK_PUBLIC)
@@ -202,7 +202,7 @@ function(sw_add_module_library TARGET_NAME)
 	endif()
 	target_link_libraries(${TARGET_NAME} PRIVATE ${ARG_LINK_PRIVATE} sw_global_options)
 	set(list_identity_definition "SW_LOG_TAG=\"${ARG_LOG_TAG}\"" "SW_GAME_AUTO_REGISTER_MODULE=\"${ARG_MODULE_NAME}\"")
-	if(ARG_KIND STREQUAL "kit")
+	if(ARG_TYPE STREQUAL "kit")
 		sw_configure_kit_module_compile_internal(${TARGET_NAME} ${lib_type} "${ARG_LOG_TAG}" ${ARG_MODULE_NAME} "${ARG_DEFINITIONS}")
 	elseif(share_game_pch)
 		# 자동 정의 `<타깃>_EXPORTS`(`SWGame_<게임>_EXPORTS`)는 게임마다 달라 PCH 를 나눌 수 없고 아무도 쓰지 않는다.
@@ -246,11 +246,11 @@ function(sw_add_module_library TARGET_NAME)
 	else()
 		# 게임 모듈의 타입은 다른 모듈이 링크하지 않는다. 타입을 내보내는 매크로도 없다(`GameModuleExports.h` 는 C-ABI 진입점만 만든다).
 		set(list_reflection_option "")
-		if(ARG_KIND STREQUAL "game")
+		if(ARG_TYPE STREQUAL "game")
 			set(list_reflection_option MODULE_LOCAL)
 		endif()
 		sw_add_reflection_step(${TARGET_NAME} ${list_reflection_option}
-			KIND ${ARG_KIND}
+			TYPE ${ARG_TYPE}
 			MODULE ${ARG_MODULE_NAME}
 			CONTENT_OWNER ${ARG_CONTENT_OWNER}
 			SOURCE_DIR "${module_dir}"
@@ -259,7 +259,7 @@ function(sw_add_module_library TARGET_NAME)
 		)
 	endif()
 
-	if(ARG_KIND STREQUAL "kit")
+	if(ARG_TYPE STREQUAL "kit")
 		sw_use_shared_pch(${TARGET_NAME} sw_kit_pch)   # 소스(리플렉션 산출물 포함)가 다 붙은 뒤
 	elseif(share_game_pch)
 		sw_use_shared_pch(${TARGET_NAME} sw_game_pch)

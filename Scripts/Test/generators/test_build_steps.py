@@ -378,9 +378,9 @@ class ThirdPartyNoticesTest(unittest.TestCase):
 DEV_CLIENT = BuildModuleContext("Windows", "Dev", "Client", "Hub")
 
 
-def _make(name: str, kind: str, dependencies: tuple[str, ...] = (), targets: tuple[str, ...] = ("Client",), overrides: tuple[tuple[str, bool], ...] = (),
+def _make(name: str, category: str, dependencies: tuple[str, ...] = (), targets: tuple[str, ...] = ("Client",), overrides: tuple[tuple[str, bool], ...] = (),
           configurations: tuple[str, ...] = ("Dev", "Shipping")) -> ModuleManifest:
-    return ModuleManifest(Path(f"Source/{name}/{name}.module.json"), name, kind, name, "1.0.0", ("Windows", "Linux"), configurations, targets, True,
+    return ModuleManifest(Path(f"Source/{name}/{name}.module.json"), name, category, name, "1.0.0", ("Windows", "Linux"), configurations, targets, True,
                           dependencies, tuple("0.0.0" for _ in dependencies), overrides)
 
 
@@ -491,9 +491,9 @@ class GameKitDependencyTest(unittest.TestCase):
 
     def test_repository_game_lists_no_kit_and_depends_on_every_kit(self) -> None:
         list_manifest = read_module_manifests(get_project_root() / "Source")
-        project = next(manifest for manifest in list_manifest if manifest.kind == "Game")
+        project = next(manifest for manifest in list_manifest if manifest.category == "Game")
         written = [row["_name"] for row in json.loads(project.path.read_text(encoding="utf-8"))["_dependencies"]]
-        set_kit = {manifest.name for manifest in list_manifest if is_game_kit(manifest.name, manifest.kind)}
+        set_kit = {manifest.name for manifest in list_manifest if is_game_kit(manifest.name, manifest.category)}
         self.assertEqual(set_kit.intersection(written), set())   # 적으면 `read_module_manifests` 가 멈춘다
         set_excluded = {manifest.name for manifest in list_manifest if manifest.name in set_kit and manifest.game_dependency is False}
         self.assertEqual(set_kit.difference(project.list_dependency), set_excluded)
@@ -575,23 +575,23 @@ class ModuleTableTest(unittest.TestCase):
 class ModuleFolderRuleTest(unittest.TestCase):
     def test_folder_decides_the_module_name(self) -> None:
         kit = "Game/Framework/Kits/Genre/Casual/Rhythm"
-        for name, kind, folder in (("Game_Rhythm", "Kit", kit), ("Game_Rhythm", "Kit", f"{kit}/Runtime"), ("Game_Client_Rhythm", "Kit", f"{kit}/Client"),
+        for name, category, folder in (("Game_Rhythm", "Kit", kit), ("Game_Rhythm", "Kit", f"{kit}/Runtime"), ("Game_Client_Rhythm", "Kit", f"{kit}/Client"),
                                    ("Game_Server_Rhythm", "Kit", f"{kit}/Server"), ("Game_EditorPlugin_Rhythm", "EditorExtension", f"{kit}/Editor"),
                                    ("Game_EditorPlugin_Tools", "EditorExtension", "Game/Framework/Plugin/Editor/Tools"), ("SWGame", "Game", "Game/Samples/Hub"),
                                    ("EditorModule", "Editor", "Editor")):
             with self.subTest(folder=folder):
-                self.assertIsNone(find_folder_problem(name, kind, folder))
+                self.assertIsNone(find_folder_problem(name, category, folder))
         # 양성: 표 밖 하위 폴더 · 폴더와 다른 이름 · 종류 · 다른 접두 · 키트 밖 Kit · 게임 폴더 밖 Game
-        for name, kind, folder in (("Game_Rhythm", "Kit", f"{kit}/Shared"), ("Game_Rhythm", "Kit", f"{kit}/Client"), ("Kit_Rhythm", "Kit", kit),
+        for name, category, folder in (("Game_Rhythm", "Kit", f"{kit}/Shared"), ("Game_Rhythm", "Kit", f"{kit}/Client"), ("Kit_Rhythm", "Kit", kit),
                                    ("Game_EditorPlugin_Rhythm", "Kit", f"{kit}/Editor"), ("Game_Rhythm", "Kit", "Game/Framework/Kits/Genre/Rhythm"),
                                    ("Game_Rhythm", "Kit", "Game/Framework/Runtime/Rhythm"), ("SWGame", "Game", "Game/Samples/Hub/Online")):
             with self.subTest(folder=folder, name=name):
-                self.assertIsNotNone(find_folder_problem(name, kind, folder))
+                self.assertIsNotNone(find_folder_problem(name, category, folder))
 
 
 class ManifestDefaultTest(unittest.TestCase):
     def test_version_and_enabled_are_optional_and_still_checked(self) -> None:
-        words = {"KINDS": ["Kit"], "TARGETS": ["Client", "Server"], "PLATFORMS": ["Windows"], "CONFIGURATIONS": ["Dev"]}
+        words = {"TYPES": ["Kit"], "TARGETS": ["Client", "Server"], "PLATFORMS": ["Windows"], "CONFIGURATIONS": ["Dev"]}
         with tempfile.TemporaryDirectory() as folder:
             source_dir = Path(folder)
             path = source_dir / "Game/Framework/Kits/Genre/Casual/Rhythm/Game_Rhythm.module.json"

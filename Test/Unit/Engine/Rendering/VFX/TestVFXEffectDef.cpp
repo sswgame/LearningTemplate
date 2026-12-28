@@ -582,7 +582,7 @@ SW_TEST_CASE( VFXEffectDefTest, MissingOrEmptyFilesFail )
     SW_REQUIRE_TRUE( Util::writeScratchFile( brokenPath, "<VFXEffectDef" ) );
     SW_EXPECT_FALSE( effect.loadFromFile( brokenPath ) );
 
-    const AbsolutePath otherTypePath = test::makeScratchPath( "otherkind.vfx.xml" );
+    const AbsolutePath otherTypePath = test::makeScratchPath( "othertype.vfx.xml" );
     SW_REQUIRE_TRUE( Util::writeScratchFile( otherTypePath, "<RenderPipelineDesc></RenderPipelineDesc>" ) );
     SW_EXPECT_FALSE( effect.loadFromFile( otherTypePath ) );
 

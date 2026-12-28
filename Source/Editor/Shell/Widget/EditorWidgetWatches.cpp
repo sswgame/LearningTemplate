@@ -40,7 +40,7 @@ namespace sw::editor
 
     SW_AUTOMATION_WATCH( editorNoSearchResultHintShown, "Editor.NoSearchResultHintShown", "1 when a panel drew its zero-results hint for a search this or last frame",
                          &tryGetNoSearchResultHintShown, Simulation );
-    SW_AUTOMATION_WATCH( editorAssetTypeIconShown, "Editor.AssetTypeIconShown", "1 when an asset path field drew the icon of a known asset kind this or last frame (an empty path or an unknown kind does not count)", &tryGetAssetTypeIconShown,
+    SW_AUTOMATION_WATCH( editorAssetTypeIconShown, "Editor.AssetTypeIconShown", "1 when an asset path field drew the icon of a known asset type this or last frame (an empty path or an unknown type does not count)", &tryGetAssetTypeIconShown,
                          Simulation );
     SW_AUTOMATION_WATCH( editorGraphNodeCount, "Editor.GraphNodeCount", "Nodes of the node graph canvas drawn most recently (dialogue, animation, extension graphs)",
                          &tryGetGraphRecord<&EditorGraphDrawnRecord::_nodeCount>, Simulation );

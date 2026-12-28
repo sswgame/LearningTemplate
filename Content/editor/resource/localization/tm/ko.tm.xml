@@ -118,8 +118,8 @@
 		       text="고른 오브젝트의 이동 · 회전 · 크기를 키로 모는 트랙을 더합니다" />
 		<entry source="Add a transition between the two selected nodes, from the first selected to the second. Click one node, then Ctrl+click the other."
 		       text="선택한 두 노드 사이에 첫 번째에서 두 번째로 가는 전이를 추가합니다. 노드 하나를 클릭한 뒤 다른 노드를 Ctrl+클릭합니다." />
-		<entry source="Add a {kind} track for the selected binding."
-		       text="고른 바인딩에 {kind} 트랙을 더합니다." />
+		<entry source="Add a {type} track for the selected binding."
+		       text="고른 바인딩에 {type} 트랙을 더합니다." />
 		<entry source="Add an Attack state node. Its name is the clip it plays; rename it in the inspector."
 		       text="Attack 상태 노드를 추가합니다. 노드 이름이 재생할 클립이며, 인스펙터에서 바꿀 수 있습니다." />
 		<entry source="Add an Idle state node. Its name is the clip it plays; rename it in the inspector."
@@ -154,7 +154,7 @@
 		       text="이 맵에 레이어를 더합니다. 그러면 바인딩을 그 레이어로 옮길 수 있습니다." />
 		<entry source="Add tile" text="타일 더하기" />
 		<entry source="Add to Favorites" text="즐겨찾기에 추가" />
-		<entry source="Add up the message kinds every process received instead of only the selected one"
+		<entry source="Add up the message types every process received instead of only the selected one"
 		       text="고른 프로세스 대신 모든 프로세스가 받은 메시지 종류를 합쳐 봅니다" />
 		<entry source="Added" text="더함" />
 		<entry source="Adjust the tile thumbnail size (64px to 160px)"
@@ -230,7 +230,7 @@
 		<entry source="Ask the server attached in Multiplayer > Inspector for its snapshot (memory.snapshot)"
 		       text="멀티플레이어 > 인스펙터에 붙은 서버에 그 스냅숏을 청합니다(memory.snapshot)" />
 		<entry source="Asset" text="에셋" />
-		<entry source="Asset Kind Summary" text="에셋 종류 요약" />
+		<entry source="Asset Type Summary" text="에셋 종류 요약" />
 		<entry source="Asset id, or drop an asset" text="에셋 id 를 치거나 에셋을 끌어 놓기" />
 		<entry source="Asset path of the .swreplay file that Save and Load use."
 		       text="Save 와 Load 가 쓰는 .swreplay 파일의 에셋 경로입니다." />
@@ -1137,7 +1137,6 @@
 		<entry source="Key time (s)" text="키 시각(초)" />
 		<entry source="Keyboard Shortcuts" text="단축키" />
 		<entry source="Keyboard Status" text="키보드 상태" />
-		<entry source="Kind" text="종류" />
 		<entry source="LOD 0  {vertexCount} vertices  {indexCount} triangles"
 		       text="LOD 0  정점 {vertexCount}개  삼각형 {indexCount}개" />
 		<entry source="LOD Fade Code" text="LOD 페이드 코드" />
@@ -1437,7 +1436,7 @@
 		<entry source="No active scene." text="활성 씬이 없습니다." />
 		<entry source="No allocator heap statistics in this snapshot. Local snapshots on Vulkan and DX12 record them."
 		       text="이 스냅숏에는 할당기 힙 통계가 없습니다. Vulkan 과 DX12 의 로컬 스냅숏이 기록합니다." />
-		<entry source="No assets of this kind under Content/."
+		<entry source="No assets of this type under Content/."
 		       text="Content/ 아래에 이 종류의 에셋이 없습니다." />
 		<entry source="No atlas" text="아틀라스 없음" />
 		<entry source="No binding layout for this PSO." text="이 PSO 의 바인딩 레이아웃이 없습니다." />
@@ -1454,7 +1453,7 @@
 		       text="아직 버그 리포트가 없습니다. Collect Now 가 BugReports 아래에 하나 모읍니다." />
 		<entry source="No camera cuts. Select a camera binding and add a cut."
 		       text="카메라 컷이 없습니다. 카메라 바인딩을 선택하고 컷을 더하세요." />
-		<entry source="No catalog kinds are registered" text="등록된 카탈로그 종류가 없습니다" />
+		<entry source="No catalog types are registered" text="등록된 카탈로그 종류가 없습니다" />
 		<entry source="No changed files. Edits you save appear here."
 		       text="바뀐 파일이 없습니다. 저장한 편집이 여기에 나타납니다." />
 		<entry source="No comparison" text="비교 안 함" />
@@ -1527,7 +1526,7 @@
 		       text="프로세스가 없습니다 - Net Mode 를 고르고 Play 를 누르세요(툴바 또는 여기)." />
 		<entry source="No recent documents" text="최근에 연 문서가 없습니다" />
 		<entry source="No registered component types." text="등록된 컴포넌트 타입이 없습니다." />
-		<entry source="No registered kind - nothing to validate with"
+		<entry source="No registered type - nothing to validate with"
 		       text="등록된 종류가 없어 검증할 수 없습니다" />
 		<entry source="No render graph captured yet. Press Capture."
 		       text="아직 캡처한 렌더 그래프가 없습니다. 캡처를 누릅니다." />
@@ -1563,7 +1562,7 @@
 		       text="검증 문제가 없습니다. Check Map 은 활성 씬의 모든 오브젝트를 검증합니다." />
 		<entry source="No viseme track could be read for {path} - the voice must be imported from a voice folder"
 		       text="{path} 의 비즘 트랙을 읽지 못했습니다 — 음성은 voice 폴더에서 임포트해야 합니다" />
-		<entry source="No {kind} file yet" text="아직 {kind} 파일이 없습니다" />
+		<entry source="No {type} file yet" text="아직 {type} 파일이 없습니다" />
 		<entry source="No {type} in this scene" text="이 씬에 {type} 이 없습니다" />
 		<entry source="Node #{id} ({type})" text="노드 #{id}({type})" />
 		<entry source="Node type" text="노드 종류" />
@@ -1610,7 +1609,7 @@
 		       text="플레이어 수 — 전용 서버면 클라이언트 수, 리슨 호스트면 호스트를 넣은 수" />
 		<entry source="Number of server ticks that Step runs (1 or more)"
 		       text="Step 이 돌릴 서버 틱 수입니다(1 이상)" />
-		<entry source="Numbers the process already counts (connection stats, message kinds), asked with net.stats every 0.5 s while this tab is shown"
+		<entry source="Numbers the process already counts (connection stats, message types), asked with net.stats every 0.5 s while this tab is shown"
 		       text="프로세스가 이미 세는 값(연결 통계, 메시지 종류)을 이 탭이 보이는 동안 0.5 초마다 net.stats 로 묻습니다" />
 		<entry source="OK" text="확인" />
 		<entry source="Object not found in the active scene."
@@ -2053,7 +2052,7 @@
 		       text="파일에서 미리보기를 다시 만듭니다. 에디터 밖에서 XML 을 고친 뒤에 씁니다." />
 		<entry source="Received bytes per second (last second, all connections)"
 		       text="받은 바이트 / 초 (최근 1 초, 모든 연결)" />
-		<entry source="Received messages by kind" text="받은 메시지 종류별 비중" />
+		<entry source="Received messages by type" text="받은 메시지 종류별 비중" />
 		<entry source="Received packets per second" text="받은 패킷 / 초" />
 		<entry source="Recent playback" text="최근 재생" />
 		<entry source="Recently opened documents. Pick one to open it again." text="최근에 연 문서" />
@@ -2620,7 +2619,7 @@
 		       text="게임 뷰에 디버그 HUD 를 아래에서 고른 섹션과 함께 보입니다 (Ctrl+F3)" />
 		<entry source="Show the log of one process or of every process"
 		       text="한 프로세스 또는 모든 프로세스의 로그를 보입니다" />
-		<entry source="Show the message kinds the process queued to send instead of the ones it received (one process shows both directions)"
+		<entry source="Show the message types the process queued to send instead of the ones it received (one process shows both directions)"
 		       text="받은 메시지 종류 대신 프로세스가 보내려고 쌓은 종류를 보입니다(한 프로세스가 두 방향을 모두 보입니다)" />
 		<entry source="Show the whole timeline." text="타임라인 전체를 봅니다." />
 		<entry source="Show this value range as black to white instead of 0..1 (for depth, instead of the auto range). Values outside it are clipped and counted at the histogram ends."
@@ -2979,7 +2978,7 @@
 		<entry source="Theme &amp; Look and Feel" text="테마 · 모양" />
 		<entry source="Theme &amp; Look and Feel..." text="테마 · 모양..." />
 		<entry source="This asset names no other asset." text="이 에셋은 다른 에셋을 참조하지 않습니다." />
-		<entry source="This binding kind (axis, stick, mouse delta ...) is not one key - edit the XML"
+		<entry source="This binding type (axis, stick, mouse delta ...) is not one key - edit the XML"
 		       text="이 바인딩 종류(축, 스틱, 마우스 델타 ...)는 키 하나가 아닙니다. XML 을 직접 편집합니다." />
 		<entry source="This collection is empty. Drop assets on its name to add them."
 		       text="이 컬렉션은 비었습니다. 에셋을 이름 위에 놓으면 더해집니다." />
@@ -3055,7 +3054,7 @@
 		<entry source="Total GameObjects: {objectCount} (Roots: {rootCount})"
 		       text="전체 GameObject: {objectCount}(루트: {rootCount})" />
 		<entry source="Track time (s)" text="트랙 시각(초)" />
-		<entry source="Tracked Memory By Kind" text="종류별 추적 메모리" />
+		<entry source="Tracked Memory By Type" text="종류별 추적 메모리" />
 		<entry source="Tracked: {bytesBuf}  (+ {unknownSizeCount} of unknown size)"
 		       text="추적: {bytesBuf}  (+ 크기 모름 {unknownSizeCount})" />
 		<entry source="Tracy could not start (see the log)" text="Tracy 를 켜지 못했습니다(로그를 보세요)" />
@@ -3125,7 +3124,7 @@
 		       text="게임오브젝트의 고유 이름 (Enter 키로 적용)" />
 		<entry source="Unit Tests" text="단위 테스트" />
 		<entry source="Unknown pin" text="알 수 없는 핀" />
-		<entry source="Unknown track kind. The file will not load; delete the track."
+		<entry source="Unknown track type. The file will not load; delete the track."
 		       text="모르는 트랙 종류입니다. 파일이 읽히지 않습니다 — 트랙을 지우세요." />
 		<entry source="Unlink" text="연결 풀기" />
 		<entry source="Unlit" text="조명 없음" />
@@ -3317,7 +3316,7 @@
 		<entry source="Writes the library file; an invalid library is not written and the error is logged"
 		       text="라이브러리 파일에 씁니다. 검사에 실패한 라이브러리는 쓰지 않고 오류를 로그에 남깁니다" />
 		<entry source="Written by: {passes}" text="쓰는 패스: {passes}" />
-		<entry source="Wrong channel count for the kind. The file will not load; delete and add the track again."
+		<entry source="Wrong channel count for the type. The file will not load; delete and add the track again."
 		       text="종류에 맞지 않는 채널 수입니다. 파일이 읽히지 않습니다 — 트랙을 지우고 다시 더하세요." />
 		<entry source="XML Data Files" text="XML 데이터 파일" />
 		<entry source="You have unsaved changes. Exit anyway?"

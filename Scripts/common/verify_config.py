@@ -103,15 +103,15 @@ def get_machine_slots() -> CpuSlots:
 OUT_OF_MEMORY_PATTERN = re.compile(r"AddressSanitizer: out of memory|LLVM ERROR: out of memory|Allocation failed|std::bad_alloc")
 
 
-def count_memory_jobs(kind: str, cpu_limit: int, project_root: Path | None = None) -> int:
+def count_memory_jobs(category: str, cpu_limit: int, project_root: Path | None = None) -> int:
     """
-    동시 수: @p cpu_limit 를 넘지 않고, 남은 커밋 메모리에서 `_memoryReserveMegabytes` 를 뺀 몫에 @p kind 작업 하나의 추정치(`_jobMegabytes`)가 들어가는 만큼(적어도 1).
+    동시 수: @p cpu_limit 를 넘지 않고, 남은 커밋 메모리에서 `_memoryReserveMegabytes` 를 뺀 몫에 @p type 작업 하나의 추정치(`_jobMegabytes`)가 들어가는 만큼(적어도 1).
     코어 수만 보면 tidy · ASan ctest · 다른 작업자의 C++ 구문 검사가 겹칠 때 커밋 한도가 바닥난다(2026-11-29). 언리얼 UBT 도 코어 수와 메모리(MemoryPerActionBytes) 가운데 작은 쪽으로 동시 수를 정한다.
     시작 때 한 번 잰다. 자식을 스스로 띄우는 도구(ctest -j)에 넘길 값이라서다. 일을 직접 띄우는 쪽(tidy)은 `MemoryAdmission` 으로 일마다 다시 잰다.
     """
     path = (project_root or get_project_root()) / VERIFY_CONFIG_PATH
     data = require_table(path)
-    per_job = require_value(require_value(data, "_jobMegabytes", dict, path), kind, (int, float), path)
+    per_job = require_value(require_value(data, "_jobMegabytes", dict, path), category, (int, float), path)
     reserve = require_value(data, "_memoryReserveMegabytes", (int, float), path)
     return max(1, min(cpu_limit, int((read_available_commit_bytes() / MEGABYTE - reserve) // per_job)))
 
@@ -124,11 +124,11 @@ class MemoryAdmission:
     자리를 받은 일은 기계 전체 토큰(@p cpu_slots, 기본 `get_machine_slots`)도 쥐고 돈다. 도구 여럿이 함께 떠도 컴파일러 수의 합이 코어 수를 넘지 않는다.
     """
 
-    def __init__(self, kind: str, cpu_limit: int, project_root: Path | None = None, *, clock: Callable[[], float] = time.monotonic,
+    def __init__(self, category: str, cpu_limit: int, project_root: Path | None = None, *, clock: Callable[[], float] = time.monotonic,
                  cpu_slots: CpuSlots | None = None) -> None:
         path = (project_root or get_project_root()) / VERIFY_CONFIG_PATH
         data = require_table(path)
-        self._per_job = float(require_value(require_value(data, "_jobMegabytes", dict, path), kind, (int, float), path))
+        self._per_job = float(require_value(require_value(data, "_jobMegabytes", dict, path), category, (int, float), path))
         self._reserve = float(require_value(data, "_memoryReserveMegabytes", (int, float), path))
         self._warmup = float(require_value(data, "_jobWarmupSeconds", (int, float), path))
         self.cpu_limit = max(1, cpu_limit)

@@ -22,12 +22,12 @@
 	<EditorWaitStable/>
 	<EditorClick mark="gimmick.addnode"/>
 	<EditorWaitStable/>
-	<EditorClick mark="gimmick.kind.Signal"/>
+	<EditorClick mark="gimmick.type.Signal"/>
 	<EditorWaitStable/>
 	<ExpectLog id="GimmickGraph.Edited" contains="Add Gimmick Node" count="1"/>
 	<EditorClick mark="gimmick.addnode"/>
 	<EditorWaitStable/>
-	<EditorClick mark="gimmick.kind.Not"/>
+	<EditorClick mark="gimmick.type.Not"/>
 	<EditorWaitStable/>
 	<ExpectLog id="GimmickGraph.Edited" contains="Add Gimmick Node" count="2"/>
 	<!-- 배선: 폼의 From · To 를 고르고 Connect -->

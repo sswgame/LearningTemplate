@@ -1322,7 +1322,7 @@ namespace sw
                 uint32 issueCount{ 0 };
                 if ( RenderPassTypeInfo::find( pass._type ).isViewPass() == false )
                 {
-                    SW_LOG_ERROR_ID( "RenderPipelineAsset.PassUnknownTypeNot", "[%#] pass '%#': type '%#' cannot be a view pass - write a view pass kind name (frame pass types go in _framePasses, internal slots nowhere)",
+                    SW_LOG_ERROR_ID( "RenderPipelineAsset.PassUnknownTypeNot", "[%#] pass '%#': type '%#' cannot be a view pass - write a view pass type name (frame pass types go in _framePasses, internal slots nowhere)",
                                      sourcePath, pass._name, pass._type );
                     ++issueCount;
                 }
@@ -2406,7 +2406,7 @@ namespace sw
             const size_t firstIndex = PassLookup::getTypeSlot( _lookup._typeSlots, *pType )._firstIndex;
             if ( firstIndex != passIndex )
             {
-                SW_LOG_ERROR_ID( "RenderPipelineAsset.PassTypeDuplicated", "[%#] pass '%#': type %# is already declared by pass '%#' - one view pass per type (only RepeatableView kinds of the pass kind table repeat)",
+                SW_LOG_ERROR_ID( "RenderPipelineAsset.PassTypeDuplicated", "[%#] pass '%#': type %# is already declared by pass '%#' - one view pass per type (only RepeatableView types of the pass type table repeat)",
                                  sourcePath, pass._name, pass._type, _desc._passList[firstIndex]._name );
                 ++issueCount;
             }

@@ -565,7 +565,7 @@ namespace sw
         else
         {
             // 자원 종류에 없는 접근(버퍼의 첨부 접근 · 텍스처의 복사 접근)이다 — 낼 상태가 없어 추적도 바꾸지 않는다.
-            SW_LOG_ERROR_ONCE_ID( "Renderer.GraphTransitionWithoutState", "Render graph pass '%#' transitions '%#' to an access this resource kind has no state for - nothing is issued", _passName.c_str(),
+            SW_LOG_ERROR_ONCE_ID( "Renderer.GraphTransitionWithoutState", "Render graph pass '%#' transitions '%#' to an access this resource type has no state for - nothing is issued", _passName.c_str(),
                                   declared._resource.c_str() );
             return;
         }

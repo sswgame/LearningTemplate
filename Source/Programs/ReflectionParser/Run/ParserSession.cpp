@@ -180,8 +180,8 @@ namespace sw
 
         static_assert( Builtins::areAllValid( Builtins::kTypeRows, &Builtins::isValidTypeRow ), "a ReflectBuiltins.xxx TYPE row breaks a column rule (isValidTypeRow)" );
         static_assert( Builtins::areAllValid( Builtins::kContainerRows, &Builtins::isValidContainerRow ), "a ReflectBuiltins.xxx CONTAINER row breaks a column rule (isValidContainerRow)" );
-        static_assert( Builtins::isOneShapePerWrapper( Builtins::kContainerRows ), "two ReflectBuiltins.xxx CONTAINER rows share a wrapper but differ in kind or roles - one wrapper has one shape" );
-        static_assert( Builtins::hasFixedArrayRow( Builtins::kContainerRows ), "ReflectBuiltins.xxx needs a CONTAINER row 'array' with kind Sequence and the Fixed role (C arrays use it)" );
+        static_assert( Builtins::isOneShapePerWrapper( Builtins::kContainerRows ), "two ReflectBuiltins.xxx CONTAINER rows share a wrapper but differ in category or roles - one wrapper has one shape" );
+        static_assert( Builtins::hasFixedArrayRow( Builtins::kContainerRows ), "ReflectBuiltins.xxx needs a CONTAINER row 'array' with category Sequence and the Fixed role (C arrays use it)" );
 
         // 검사가 틀린 줄을 진짜 거절하는지 본다. 모르는 Layout 철자는 `ReflectBuiltinLayoutSpelling` 에 그 이름이 없어 표가 컴파일되지 않는다.
         static_assert( Builtins::isValidTypeRow( { "bool", "bool", "none", "-", "Checkbox", "", "_", Builtins::Interp | Builtins::State, ReflectBuiltinLayout::None } ) == false,

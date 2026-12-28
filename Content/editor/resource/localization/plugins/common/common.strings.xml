@@ -3,6 +3,6 @@
 		<entry key="EdPlugin.Connect" source="Connect" />
 		<entry key="EdPlugin.Name" source="Name" />
 		<entry key="EdPlugin.Remove" source="Remove" />
-		<entry key="EdPluginWidget.Kind" source="Kind" />
+		<entry key="EdPluginWidget.Type" source="Type" />
 	</entries>
 </SourceStringTable>

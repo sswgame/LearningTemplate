@@ -359,7 +359,7 @@ namespace sw
                 if ( bClaimed || heldKey == domainKey )
                     return slot;
             }
-            reportFatalError( "HashedStringPool: more declared-name table kinds than kMaxDeclaredNameTableCount (%#)", HashedStringPool::kMaxDeclaredNameTableCount );
+            reportFatalError( "HashedStringPool: more declared-name table types than kMaxDeclaredNameTableCount (%#)", HashedStringPool::kMaxDeclaredNameTableCount );
         }
     } // namespace
 

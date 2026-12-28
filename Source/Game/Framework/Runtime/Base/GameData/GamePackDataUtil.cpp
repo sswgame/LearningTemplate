@@ -23,9 +23,9 @@ namespace sw
         outPath.clear();
         // 코드가 적은 종류 이름의 철자는 등록 줄이 확인한다. 매니페스트에만 있는 이름을 코드가 잘못 적으면 "적지 않은 종류" 로 보여 원인이 흐려진다.
         if ( AssetTypeRegistry::findType( typeLabel ) == nullptr )
-            return unexpected( Error{ ErrorType::NotFound, "the data kind is not registered (SW_ASSET_TYPE)", typeLabel } );
+            return unexpected( Error{ ErrorType::NotFound, "the data type is not registered (SW_ASSET_TYPE)", typeLabel } );
         if ( PathUtil::trimTrailingSlashes( packRoot ).empty() )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the data kind needs a pack root, but the game has none", typeLabel } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the data type needs a pack root, but the game has none", typeLabel } );
         const expected<shared_ptr<const ContentPackList>> packs = ContentPackList::loadCached( packRoot );
         if ( packs.has_value() == false )
             return unexpected( packs.error() );
@@ -36,7 +36,7 @@ namespace sw
         const string& matchedRoot = *match->_pPackRoot;
         if ( ContentPackList::isSharedPack( matchedRoot ) && StringUtil::equals( matchedRoot, PathUtil::trimTrailingSlashes( packRoot ), TextCase::IgnoreCase ) == false )
         {
-            Error error{ ErrorType::InvalidArgument, "the data kind lives in a shared pack reached through <Depends> - name it in the game settings as <RequiredData kind pack> so the cook bakes it (kind, pack)", typeLabel };
+            Error error{ ErrorType::InvalidArgument, "the data type lives in a shared pack reached through <Depends> - name it in the game settings as <RequiredData type pack> so the cook bakes it (type, pack)", typeLabel };
             error.appendDetail( ", " ).appendDetail( matchedRoot );
             return unexpected( error );
         }
@@ -55,7 +55,7 @@ namespace sw
         AssetTypeDeclaration    declaration;
         if ( types.tryGetDeclaration( assetID, declaration ) == false || StringUtil::equals( declaration._type, fromType, TextCase::IgnoreCase ) == false )
         {
-            Error error{ ErrorType::NotFound, "no pack manifest declares the asset as its data kind (id, kind)", assetID };
+            Error error{ ErrorType::NotFound, "no pack manifest declares the asset as its data type (id, type)", assetID };
             error.appendDetail( ", " ).appendDetail( fromType );
             return unexpected( error );
         }

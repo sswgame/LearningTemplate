@@ -552,7 +552,7 @@ namespace sw
                 {
                     if ( type.empty() || pack.empty() )
                     {
-                        SW_LOG_ERROR_ID( "PackReachability.RequiredDataNeedsBoth", "Pack cook: %#: <RequiredData> needs both kind and pack (type='%#' pack='%#')", settingsID, type, pack );
+                        SW_LOG_ERROR_ID( "PackReachability.RequiredDataNeedsBoth", "Pack cook: %#: <RequiredData> needs both type and pack (type='%#' pack='%#')", settingsID, type, pack );
                         _bFailed = SW_TRUE;
                         return 0;
                     }

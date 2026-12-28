@@ -55,7 +55,7 @@ from generators.generator_output import format_cmake_set  # noqa: E402
 # - 배포 빌드의 굽기 끄기(`SW_COOK_PACKS` — cmake/Modules/Build/HostTools.cmake · CookTargets.cmake): 끄면 호스트 개발 빌드 없이 지나가고 굽기 타깃을 만들지 않는다. 교차 빌드는 끌 수 없다.
 #   배포 프리셋은 켠 값을 적는다 — `build-package --packs` 가 끈 캐시를 다음 `cmake --preset` 이 되돌린다.
 # - arm64 의 `char` 부호(cmake/Toolchain/Architecture.cmake): GNU 드라이버에 `-fsigned-char` 를 주고, 반사 파서도 같은 옵션을 libclang 에 넘긴다(Config/Environment/ParserConfig.json).
-# - `sw_find_dev_kind_links_internal`(cmake/Modules/Build/ShippingLinkCheck.cmake): 배포 링크 폐쇄 검사. 가짜 그래프에 Dev · Editor 종류 타깃(DevFolders.json)을 넣으면 찾고,
+# - `sw_find_dev_type_links_internal`(cmake/Modules/Build/ShippingLinkCheck.cmake): 배포 링크 폐쇄 검사. 가짜 그래프에 Dev · Editor 종류 타깃(DevFolders.json)을 넣으면 찾고,
 #   런타임만 있으면 비어 있다. 생성기 식 `$<LINK_ONLY:X>` 를 따라가고 가져온 타깃 · 시스템 라이브러리는 건너뛴다.
 # - `sw_check_image_imports_copied`(cmake/Modules/Build/PEImports.cmake): 이 파일 끝의 `ImageImportsTest`.
 # ------------------------------------------------------------------------------
@@ -328,18 +328,18 @@ class MemoryBackendTest(unittest.TestCase):
 
 
 def _module_enum_names(header_text: str | None = None) -> dict[str, list[str]]:
-    """매니페스트 모델(`module_manifest.read_enum_names`)로 실제 헤더의 열거형을 읽고, `header_text` 가 있으면 그 글의 `FixtureKind` 도 읽는다."""
+    """매니페스트 모델(`module_manifest.read_enum_names`)로 실제 헤더의 열거형을 읽고, `header_text` 가 있으면 그 글의 `FixtureType` 도 읽는다."""
     from common.module_manifest import CATALOG_HEADER, ENUM_NAMES, read_enum_names
     real_text = (PROJECT_ROOT / "Source" / CATALOG_HEADER).read_text(encoding="utf-8")
     names = {f"SW_MODULE_{key}": read_enum_names(real_text, enum_name) for key, enum_name in ENUM_NAMES.items()}
     if header_text is not None:
-        names["fixture"] = read_enum_names(header_text, "FixtureKind")
+        names["fixture"] = read_enum_names(header_text, "FixtureType")
     return names
 
 
 class ModuleEnumNamesTest(unittest.TestCase):
     FIXTURE = """
-    enum class FixtureKind : uint8
+    enum class FixtureType : uint8
     {
         Plain,
         WithMeta   ENUMERATOR( DisplayName = "With meta" ), ///< 메타 뒤 주석 (괄호 포함)
@@ -355,7 +355,7 @@ class ModuleEnumNamesTest(unittest.TestCase):
 
     def test_real_header_yields_the_words_cmake_uses(self) -> None:
         names = _module_enum_names()
-        self.assertLessEqual({"Kit", "Game", "Editor", "RHI", "EditorExtension"}, set(names["SW_MODULE_KINDS"]))
+        self.assertLessEqual({"Kit", "Game", "Editor", "RHI", "EditorExtension"}, set(names["SW_MODULE_TYPES"]))
         self.assertEqual(names["SW_MODULE_TARGETS"], ["Client", "Server"])
 
 
@@ -416,13 +416,13 @@ class CookContractTableTest(unittest.TestCase):
             CookContractConfig({**table, "platform_rhi_backends": missing_rows})
 
 
-def _dev_kind_links(graph: dict[str, tuple[str, list[str]]], roots: list[str]) -> list[str]:
-    """가짜 링크 그래프(타깃 → (저장소 기준 폴더, 링크 항목))를 `sw_find_dev_kind_links_internal` 에 넘겨 위반 줄을 받는다. 종류 표는 실제 DevFolders.json 이다."""
+def _dev_type_links(graph: dict[str, tuple[str, list[str]]], roots: list[str]) -> list[str]:
+    """가짜 링크 그래프(타깃 → (저장소 기준 폴더, 링크 항목))를 `sw_find_dev_type_links_internal` 에 넘겨 위반 줄을 받는다. 종류 표는 실제 DevFolders.json 이다."""
     lines = [f'include("{(PROJECT_ROOT / "cmake/Modules/Build/ShippingLinkCheck.cmake").as_posix()}")']
     for target, (folder, links) in graph.items():
         lines.append(f'set(SW_LINK_GRAPH_{target}_DIR "{folder}")')
         lines.append(f'set(SW_LINK_GRAPH_{target}_LINKS {" ".join(f"[[{link}]]" for link in links)})')
-    lines.append(f'sw_find_dev_kind_links_internal(found "{(PROJECT_ROOT / "Config/Build/DevFolders.json").as_posix()}" {" ".join(roots)})')
+    lines.append(f'sw_find_dev_type_links_internal(found "{(PROJECT_ROOT / "Config/Build/DevFolders.json").as_posix()}" {" ".join(roots)})')
     lines.append('string(REPLACE ";" "|" found "${found}")')
     lines.append('message(NOTICE "found=[${found}]")')
     found = _run_cmake_script("\n".join(lines) + "\n")["found"]
@@ -439,7 +439,7 @@ class ShippingLinkCheckTest(unittest.TestCase):
     }
 
     def test_runtime_closure_passes(self) -> None:
-        self.assertEqual(_dev_kind_links(self.RUNTIME, ["App"]), [])
+        self.assertEqual(_dev_type_links(self.RUNTIME, ["App"]), [])
 
     def test_dev_and_editor_targets_in_the_closure_are_found(self) -> None:
         graph = dict(self.RUNTIME)
@@ -448,7 +448,7 @@ class ShippingLinkCheckTest(unittest.TestCase):
         graph["Game_Housing"] = ("Source/Game/Framework/Kits/Feature/World/Housing/", ["GameFramework", "Game_EditorPlugin_Housing"])
         graph["Game_EditorPlugin_Housing"] = ("Source/Game/Framework/Kits/Feature/World/Housing/Editor/", ["EditorModule"])
         graph["EditorModule"] = ("Source/Editor/", ["Engine"])
-        self.assertEqual(sorted(_dev_kind_links(graph, ["App"])), [
+        self.assertEqual(sorted(_dev_type_links(graph, ["App"])), [
             "App -> EditorModule (Source/Editor/)",
             "App -> EngineDev (Source/Dev/Engine/)",
             "App -> Game_EditorPlugin_Housing (Source/Game/Framework/Kits/Feature/World/Housing/Editor/)",
@@ -459,11 +459,11 @@ class ShippingLinkCheckTest(unittest.TestCase):
         for link in ("$<LINK_LIBRARY:WHOLE_ARCHIVE,DevTools>", "$<$<CONFIG:Release>:$<LINK_ONLY:DevTools>>"):
             with self.subTest(link=link):
                 graph = {"App": ("Source/Host/App/", [link]), "DevTools": ("Source/Dev/Tools/", [])}
-                self.assertEqual(_dev_kind_links(graph, ["App"]), ["App -> DevTools (Source/Dev/Tools/)"])
+                self.assertEqual(_dev_type_links(graph, ["App"]), ["App -> DevTools (Source/Dev/Tools/)"])
 
-    def test_dev_folder_targets_are_dev_kind(self) -> None:
+    def test_dev_folder_targets_are_dev_type(self) -> None:
         graph = {"App": ("Source/Host/App/", ["A", "B"]), "A": ("Source/Game/Samples/Hub/Dev/", []), "B": ("Source/Dev/Features/Housing/", [])}
-        self.assertEqual(_dev_kind_links(graph, ["App"]), ["App -> A (Source/Game/Samples/Hub/Dev/)", "App -> B (Source/Dev/Features/Housing/)"])
+        self.assertEqual(_dev_type_links(graph, ["App"]), ["App -> A (Source/Game/Samples/Hub/Dev/)", "App -> B (Source/Dev/Features/Housing/)"])
 
 
 def _unity_groups(source_dir: str, binary_dir: str, batch_size: int, paths: list[str], separate: list[str] | None = None) -> dict[str, list[str]]:

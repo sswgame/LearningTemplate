@@ -60,8 +60,8 @@
 		<entry source="Revoke" text="回収" />
 		<entry source="Sanction" text="制裁" />
 		<entry source="Sanction scope (empty = global)" text="制裁の範囲(空なら全体)" />
-		<entry source="Scope (all or server kind)" text="範囲(all またはサーバー種別)" />
-		<entry source="Scoped kind" text="範囲制裁の種類" />
+		<entry source="Scope (all or server type)" text="範囲(all またはサーバー種別)" />
+		<entry source="Scoped type" text="範囲制裁の種類" />
 		<entry source="Seconds" text="秒" />
 		<entry source="Start maintenance" text="メンテナンス開始" />
 		<entry source="Subject prefix" text="サブジェクト接頭辞" />

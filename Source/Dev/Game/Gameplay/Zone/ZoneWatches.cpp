@@ -272,7 +272,7 @@ namespace sw
 
     SW_AUTOMATION_QUERY_WATCH( zoneValue, "Zone.Value", "Largest zone value (key: zoneDepth01, distanceToCenter, immersion, timeInside, impactSpeed) over the zones the target is in; 0 outside every zone",
                                &ZoneWatchesInternal::tryGetValue, true, true, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( zoneSources, "Zone.Sources", "Zones the target is in (volume:<name>, surface:<kind>) sorted and joined by ','; None outside every zone", &ZoneWatchesInternal::tryGetSources,
+    SW_AUTOMATION_QUERY_WATCH( zoneSources, "Zone.Sources", "Zones the target is in (volume:<name>, surface:<type>) sorted and joined by ','; None outside every zone", &ZoneWatchesInternal::tryGetSources,
                                true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( zoneModules, "Zone.Modules", "Modules the target zone volume runs (preset, variant and placement overrides merged) joined by ','", &ZoneWatchesInternal::tryGetModules,
                                true, false, Simulation );

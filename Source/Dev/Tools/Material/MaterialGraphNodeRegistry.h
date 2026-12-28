@@ -108,7 +108,7 @@ namespace sw
         MaterialGraphNodeType( const MaterialGraphNodeType& )            = delete;
         MaterialGraphNodeType& operator=( const MaterialGraphNodeType& ) = delete;
 
-        static constexpr const utf8* kEntryType = "Material graph node kind";
+        static constexpr const utf8* kEntryType = "Material graph node type";
 
         const utf8* getEntryName() const { return _pName; }
         /** @brief 등록표입니다(등록 순서). 정적 초기화 순서에 기대지 않게 함수 지역 정적이다. 만들 때 `NamedEntryRegistry::subscribeEntry` 로 올리고, 사라지면 그 구독이 내린다. */

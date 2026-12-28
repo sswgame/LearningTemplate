@@ -48,7 +48,7 @@ SW_TEST_CASE( GameSettingsTest, SharedPackTypeThroughDependsIsRefused )
     sw::string                 path;
     const sw::expected<void> found = sw::GamePackDataUtil::tryMakeTypePath( "game", "items", path ); // 게임 팩은 <Depends pack="common"/>, items 는 common 매니페스트의 줄
     SW_REQUIRE_FALSE( found.has_value() );
-    SW_EXPECT_TRUE( found.error().message().find( "<RequiredData kind pack>" ) != sw::string_view::npos );
+    SW_EXPECT_TRUE( found.error().message().find( "<RequiredData type pack>" ) != sw::string_view::npos );
     SW_EXPECT_EQUAL( sw::string_view( "items, common" ), found.error().detail() );
     SW_EXPECT_TRUE( path.empty() );
 }

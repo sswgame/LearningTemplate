@@ -21,7 +21,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "Scripts"))   # Scripts
 
 from verify import linux_verify  # noqa: E402
-from common.key_tables import AppExitLabel, ReportKind, make_scenario_report, make_test_report, read_time_limit_sections  # noqa: E402
+from common.key_tables import AppExitLabel, ReportType, make_scenario_report, make_test_report, read_time_limit_sections  # noqa: E402
 from common.app_run import is_passed_result, read_last_result_line  # noqa: E402
 from common.content_layout import GOLDEN_ROOT  # noqa: E402
 from common.git import list_tree_changes, run_git_or_raise  # noqa: E402
@@ -35,17 +35,17 @@ CHAINS = ("editor", "hub", "hub.shooter3d")   # 가짜 빌드의 라벨 linux-ch
 LINUX_MODULES = (linux_verify, linux_verify, linux_verify, linux_verify, linux_verify, linux_verify, linux_verify, linux_verify)
 
 
-def _patch_each_module(stack: contextlib.ExitStack, name: str, **kind: object) -> None:
+def _patch_each_module(stack: contextlib.ExitStack, name: str, **category: object) -> None:
     for module in LINUX_MODULES:
         if hasattr(module, name):
-            stack.enter_context(mock.patch.object(module, name, **kind))
+            stack.enter_context(mock.patch.object(module, name, **category))
 
 
 def _write_parent_report(folder: Path, stage_results: dict[str, str | None]) -> Path:
     """vk 백엔드 하나의 부모 보고와 단계 보고(결과가 None 이면 보고 없음 — 크래시)를 적고 부모 보고 경로를 돌려준다."""
     folder.mkdir(parents=True, exist_ok=True)
     stages = [{"path": f"{name}.xml", "name": name} for name in stage_results]
-    (folder / "parent.json").write_text(json.dumps(make_test_report(ReportKind.ScenarioParent, {"scenario": ",".join(stage["path"] for stage in stages)}, [
+    (folder / "parent.json").write_text(json.dumps(make_test_report(ReportType.ScenarioParent, {"scenario": ",".join(stage["path"] for stage in stages)}, [
         # 자식 결과는 부모(`AutomationPerBackend`)가 쓰는 종료 코드 표의 label 이다 — 표 밖의 글은 죽은 프로세스로 읽혀 모든 단계가 통과해도 진다(`read_stage_runs`).
         {"name": "vk", "result": AppExitLabel.Passed, "exitCode": 0, "log": "", "report": str(folder / "vk.json"), "startedAtUnixMs": 1, "stages": stages}])), encoding="utf-8")
     for index, (name, result) in enumerate(stage_results.items(), 1):
@@ -208,8 +208,8 @@ class LinuxVerifyTest(unittest.TestCase):
         output = io.StringIO()
         with contextlib.ExitStack() as stack, contextlib.redirect_stdout(output):
             for name, value in {**defaults, **fakes}.items():
-                kind = {"side_effect": value} if isinstance(value, (list, BaseException)) else {"return_value": value}
-                _patch_each_module(stack, name, **kind)
+                category = {"side_effect": value} if isinstance(value, (list, BaseException)) else {"return_value": value}
+                _patch_each_module(stack, name, **category)
             try:
                 code: int | str = ACTIONS[action](LinuxRun.for_action("dzn", action, arguments), arguments)
             except (RuntimeError, SystemExit) as error:
@@ -284,8 +284,8 @@ class LinuxVerifyTest(unittest.TestCase):
             for name, value in {**defaults, **fakes}.items():
                 if isinstance(value, mock.Mock):
                     continue
-                kind = {"side_effect": value} if isinstance(value, (list, BaseException)) else {"return_value": value}
-                _patch_each_module(stack, name, **kind)
+                category = {"side_effect": value} if isinstance(value, (list, BaseException)) else {"return_value": value}
+                _patch_each_module(stack, name, **category)
             ACTIONS[action](LinuxRun.for_action("dzn", action, arguments), arguments)
         return output.getvalue().splitlines()
 
@@ -295,7 +295,7 @@ class LinuxVerifyTest(unittest.TestCase):
             root = Path(folder)
             (root / ".git").mkdir()
             # 단위: 보고의 진 케이스마다 한 줄 + 그 케이스만 도는 명령, 보고가 없으면 로그의 첫 문제 줄로 한 줄
-            (root / "u.json").write_text(json.dumps(make_test_report(ReportKind.UnitTest, {}, [{"name": "A.ok", "result": "Passed"},
+            (root / "u.json").write_text(json.dumps(make_test_report(ReportType.UnitTest, {}, [{"name": "A.ok", "result": "Passed"},
                                                                                              {"name": "A.bad", "result": "Failed", "failureType": "Timeout", "failures": ["t.cpp(3): slow"]}])),
                                          encoding="utf-8")
             (root / "s.log").write_text("[ RUN ] X\n==1==ERROR: AddressSanitizer: heap-use-after-free\n", encoding="utf-8")
@@ -306,7 +306,7 @@ class LinuxVerifyTest(unittest.TestCase):
             # 체인: 진 단계는 부모 보고가 정한 단계 보고에서, 보고 없이 끝난 단계는 부모 보고가 지은 Crash 로 한 줄, 다시 돌릴 명령은 rerun <체인>
             reports = root / "per-backend-1"
             reports.mkdir()
-            (reports / "parent.json").write_text(json.dumps(make_test_report(ReportKind.ScenarioParent, {"scenario": "a.xml,b.xml"}, [
+            (reports / "parent.json").write_text(json.dumps(make_test_report(ReportType.ScenarioParent, {"scenario": "a.xml,b.xml"}, [
                 {"name": "vk", "result": "crashed", "exitCode": -11, "log": "", "report": str(reports / "vk.json"), "startedAtUnixMs": 1,
                  "stages": [{"path": "a.xml", "name": "a"}, {"path": "b.xml", "name": "b"}]}])), encoding="utf-8")
             (reports / "vk.1.json").write_text(json.dumps(make_scenario_report({"name": "a", "result": "Failed", "backend": "vk", "startedAtUnixMs": 2,
@@ -318,10 +318,10 @@ class LinuxVerifyTest(unittest.TestCase):
             with mock.patch.object(linux_verify.scenario_bisect, "find_latest_per_backend_folder", return_value=None), \
                     mock.patch.object(linux_verify.app_run, "read_chain_stages", return_value=[]):
                 crashed = linux_verify.collect_chain_failures(run, "editor", [], "rc=139 · Segmentation fault", "c.out")
-            got = [(failure.item, failure.kind, failure.reason, failure.rerun) for failure in read_failures(root)]
+            got = [(failure.item, failure.category, failure.reason, failure.rerun) for failure in read_failures(root)]
         self.assertEqual(got, [("A.bad", "Timeout", "t.cpp(3): slow", f"wsl -d {linux_verify.DISTRO} -- bash -c 'cd R && ./Bin/App --test --test-filter=A.bad'"),
                                ("sanitize address", "Exit", "==1==ERROR: AddressSanitizer: heap-use-after-free", LinuxRun().rerun)])
-        self.assertEqual([(failure.item, failure.kind, failure.rerun) for failure in chain],
+        self.assertEqual([(failure.item, failure.category, failure.rerun) for failure in chain],
                          [("a", "GoldenMismatch", "py -3 -m Scripts linux-verify rerun editor"), ("b", "Crash", "py -3 -m Scripts linux-verify rerun editor")])
         self.assertEqual([(failure.item, failure.reason, failure.log) for failure in crashed], [("Scenario.editor", "rc=139 · Segmentation fault", "c.out")])
 

@@ -203,7 +203,7 @@ namespace sw
             SW_LOG_INFO_ID( "AssetLoadProfilerSubsystem.NoAssetLoadsRecorded", "[AssetLoad] %#: no asset loads recorded", pTitle );
             return;
         }
-        SW_LOG_INFO_ID( "AssetLoadProfilerSubsystem.TypeCountAsyncFailed", "[AssetLoad] %# — kind count async failed bytes total_ms io_ms decode_ms upload_ms max_ms", pTitle );
+        SW_LOG_INFO_ID( "AssetLoadProfilerSubsystem.TypeCountAsyncFailed", "[AssetLoad] %# — type count async failed bytes total_ms io_ms decode_ms upload_ms max_ms", pTitle );
         for ( const AssetLoadTypeSummary& summary : summaries )
         {
             SW_LOG_INFO_ID( "AssetLoadProfilerSubsystem.TypeSummary", "[AssetLoad]   %# %# %# %# %# %# %# %# %# %#", summary._type.c_str(), summary._count, summary._asyncCount, summary._failedCount,
@@ -213,7 +213,7 @@ namespace sw
         }
         const SyncLoadTotal syncLoads = getSceneUpdateSyncLoads();
         SW_LOG_INFO_ID( "AssetLoadProfilerSubsystem.SceneUpdateSyncLoads", "[AssetLoad] sync loads during scene updates: %# (%# ms)", syncLoads._count, Internal::toMillis( syncLoads._nanoseconds ) );
-        SW_LOG_INFO_ID( "AssetLoadProfilerSubsystem.SlowestTotalMsIo", "[AssetLoad] slowest — total_ms io_ms decode_ms upload_ms bytes async kind path" );
+        SW_LOG_INFO_ID( "AssetLoadProfilerSubsystem.SlowestTotalMsIo", "[AssetLoad] slowest — total_ms io_ms decode_ms upload_ms bytes async type path" );
         for ( const AssetLoadRecord& record : slowestList )
         {
             SW_LOG_INFO_ID( "AssetLoadProfilerSubsystem.SlowestLoad", "[AssetLoad]   %# %# %# %# %# %# %# %#", Internal::toMillis( record.computeTotalNanoseconds() ),

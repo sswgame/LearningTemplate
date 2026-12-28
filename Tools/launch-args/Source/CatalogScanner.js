@@ -20,7 +20,7 @@ const CppTextUtil = require('./CppTextUtil');
 const FileGlob = require('./FileGlob');
 
 /** @brief 값 편집기의 종류입니다. 전역 변수 · 인자가 같이 씁니다. */
-const ValueKind = Object.freeze({
+const ValueType = Object.freeze({
     Boolean: 'bool',
     Integer: 'int',
     Float: 'float',
@@ -31,11 +31,11 @@ const ValueKind = Object.freeze({
 /** @brief 배타 묶음에 들지 않은 인자의 묶음 id 입니다. */
 const kGeneralGroup = '';
 
-const kMapLiteralToValueKind = new Map([
-    [CppTextUtil.LiteralKind.Boolean, ValueKind.Boolean],
-    [CppTextUtil.LiteralKind.Integer, ValueKind.Integer],
-    [CppTextUtil.LiteralKind.Float, ValueKind.Float],
-    [CppTextUtil.LiteralKind.String, ValueKind.String],
+const kMapLiteralToValueType = new Map([
+    [CppTextUtil.LiteralType.Boolean, ValueType.Boolean],
+    [CppTextUtil.LiteralType.Integer, ValueType.Integer],
+    [CppTextUtil.LiteralType.Float, ValueType.Float],
+    [CppTextUtil.LiteralType.String, ValueType.String],
 ]);
 /** @brief 값을 만드는 식의 앞머리입니다: `이름{` · `이름(` — 이름은 형식(`Ns::Type`)이거나 형식의 만들기 함수(`Ns::Type::make`)입니다. */
 const kConstructedValueRe = /^([A-Za-z_]\w*(?:\s*::\s*[A-Za-z_]\w*)*)\s*[({]/;
@@ -47,14 +47,14 @@ const kConstructedValueRe = /^([A-Za-z_]\w*(?:\s*::\s*[A-Za-z_]\w*)*)\s*[({]/;
  */
 function readArgumentDefaultInternal(text, listStringType) {
     const literal = CppTextUtil.parseLiteral(text);
-    const match = literal.kind === CppTextUtil.LiteralKind.Expression ? kConstructedValueRe.exec(literal.value) : null;
+    const match = literal.type === CppTextUtil.LiteralType.Expression ? kConstructedValueRe.exec(literal.value) : null;
     if (match === null)
         return literal;
     const calledName = CppTextUtil.normalizeTypeName(match[1]);
     const ownerName = calledName.includes('::') ? calledName.slice(0, calledName.lastIndexOf('::')) : '';
     const bStringType = listStringType.some((typeName) => CppTextUtil.isSameTypeName(calledName, typeName)
         || (ownerName !== '' && CppTextUtil.isSameTypeName(ownerName, typeName)));
-    return bStringType ? { kind: CppTextUtil.LiteralKind.String, value: '' } : literal;
+    return bStringType ? { type: CppTextUtil.LiteralType.String, value: '' } : literal;
 }
 
 const kEnumDefinitionRe = /\benum\s+(?:class|struct)\s+([A-Za-z_]\w*)\s*(?::\s*[A-Za-z_][\w:\s]*?)?\s*\{/g;
@@ -136,13 +136,13 @@ function parseSourceText(relativePath, text, profile) {
         const descriptionText = index.description < call.listArgument.length ? call.listArgument[index.description] : '';
         const description = CppTextUtil.parseStringLiteralSequence(descriptionText);
         const macro = globalProfile.listMacro.find((item) => item.name === call.macroName);
-        const mappedValueKind = CatalogProfile.findValueKind(globalProfile.mapType, typeName);
+        const mappedValueType = CatalogProfile.findValueType(globalProfile.mapType, typeName);
         result.listGlobalVariable.push({
             name: call.listArgument[index.name],
             typeName,
-            valueKind: mappedValueKind === null ? ValueKind.Enum : mappedValueKind,
+            valueType: mappedValueType === null ? ValueType.Enum : mappedValueType,
             defaultText: defaultLiteral.value,
-            defaultLiteralKind: defaultLiteral.kind,
+            defaultLiteralType: defaultLiteral.type,
             description: description === null ? descriptionText : description,
             tag: macro === undefined ? '' : macro.tag,
             moduleName: moduleInfo.moduleName,
@@ -223,7 +223,7 @@ function parseArgumentText(relativePath, text, profile, mapJson) {
                 }
                 const label = tableGroup.labelKey !== '' && typeof row[tableGroup.labelKey] === 'string' ? row[tableGroup.labelKey] : row[tableGroup.nameKey];
                 result.listArgument.push({
-                    name: row[tableGroup.nameKey], listSpelling, valueKind: ValueKind.Boolean, defaultText: 'false',
+                    name: row[tableGroup.nameKey], listSpelling, valueType: ValueType.Boolean, defaultText: 'false',
                     description: '', group: tableGroup.id, label, relativePath: tableGroup.file, lineNumber: 1,
                 });
             }
@@ -241,7 +241,7 @@ function parseArgumentText(relativePath, text, profile, mapJson) {
             if (spelling !== null && spelling !== '')
                 listSpelling.push(spelling);
         }
-        if (listSpelling.length === 0 || kMapLiteralToValueKind.has(defaultLiteral.kind) === false) {
+        if (listSpelling.length === 0 || kMapLiteralToValueType.has(defaultLiteral.type) === false) {
             result.listProblem.push(`${relativePath}:${call.lineNumber}: cannot read ${call.listArgument[index.name]} (spelling or default value)`);
             continue;
         }
@@ -249,7 +249,7 @@ function parseArgumentText(relativePath, text, profile, mapJson) {
         result.listArgument.push({
             name,
             listSpelling,
-            valueKind: kMapLiteralToValueKind.get(defaultLiteral.kind),
+            valueType: kMapLiteralToValueType.get(defaultLiteral.type),
             defaultText: defaultLiteral.value,
             description: findArgumentCommentInternal(listLine, call.lineNumber - 1, argumentProfile.macroName, argumentProfile.maxCommentLine),
             group: kGeneralGroup,
@@ -404,7 +404,7 @@ class CatalogScanner {
             else
                 mapSeenName.set(seenKey, `${variable.relativePath}:${variable.lineNumber}`);
             this._resolveDefaultValue(variable);
-            if (variable.valueKind === ValueKind.Enum)
+            if (variable.valueType === ValueType.Enum)
                 this._resolveEnum(variable, mapEnum, listProblem);
         }
 
@@ -512,7 +512,7 @@ class CatalogScanner {
                 const argument = listArgument.find((item) => item.name === argumentName);
                 if (argument === undefined)
                     listProblem.push(`exclusive group ${group.id}: argument ${argumentName} not found`);
-                else if (argument.valueKind !== ValueKind.Boolean)
+                else if (argument.valueType !== ValueType.Boolean)
                     listProblem.push(`exclusive group ${group.id}: argument ${argumentName} is not a flag`);
                 else
                     argument.group = group.id;
@@ -548,7 +548,7 @@ class CatalogScanner {
         if (listDefinition.length === 0 || uniqueSignature.size !== 1) {
             const reason = listDefinition.length === 0 ? 'type is not in type_map and no enum definition was found' : 'enum is defined differently in several files';
             listProblem.push(`${variable.relativePath}:${variable.lineNumber}: ${variable.name}: ${reason} for ${variable.typeName} - edited as text`);
-            variable.valueKind = ValueKind.String;
+            variable.valueType = ValueType.String;
             return;
         }
         variable.listEnumerator = listDefinition[0].listEnumerator.slice();
@@ -562,7 +562,7 @@ class CatalogScanner {
 }
 
 module.exports = {
-    ValueKind,
+    ValueType,
     kGeneralGroup,
     CatalogScanner,
     parseSourceText,

@@ -154,7 +154,7 @@ def read_panel_view_exempt(data: dict, root: Path, list_actual: list[str]) -> tu
 def read_extension_view_exempt(data: dict, root: Path, list_extension: list[str]) -> list[str]:
     """`[extensionViewExempt]`(확장 모듈에서 View 가드를 받지 않을 폴더 · .cpp → 까닭, Source 기준). 표가 낡으면 멈춘다.
 
-    확장 모듈도 `Model` 밖 .cpp 는 모두 기본으로 View 이고 `ModuleKinds.cmake` 가 폴더에서 고른다. 손 목록(옛 PANEL_VIEW_SOURCES)은
+    확장 모듈도 `Model` 밖 .cpp 는 모두 기본으로 View 이고 `ModuleTypes.cmake` 가 폴더에서 고른다. 손 목록(옛 PANEL_VIEW_SOURCES)은
     새 패널 파일이 목록에 오르기 전까지 가드를 받지 않았다. 파일을 하나도 빼지 않은 줄은 CMake 가 그 확장을 구성할 때 멈춘다.
     """
     try:

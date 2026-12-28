@@ -942,7 +942,7 @@ namespace sw::editor
         if ( pCache == nullptr )
         {
             SW_LOG_ERROR_ID( "AssetHotReloadSubsystem.HotReloadNoAsset", "Hot reload: no asset cache '%#' is registered for %#", route._pCacheTypeName, relativePath );
-            outReason = "no asset cache is registered for its kind";
+            outReason = "no asset cache is registered for its type";
             return ReloadResult::Failed;
         }
         const AssetCacheReloadFunction pReload = pAssetManager->findReloadFunction( pCache );

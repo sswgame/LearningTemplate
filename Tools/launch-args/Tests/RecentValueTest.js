@@ -11,23 +11,23 @@ const os = require('os');
 const path = require('path');
 const test = require('node:test');
 
-const { ValueKind, kGeneralGroup } = require('../Source/CatalogScanner');
+const { ValueType, kGeneralGroup } = require('../Source/CatalogScanner');
 const LaunchArgumentUtil = require('../Source/LaunchArgumentUtil');
 const RecentValue = require('../Source/RecentValue');
 const { SelectionStore, kStateRelativePath } = require('../Source/SelectionStore');
 
-const { EntryKind } = LaunchArgumentUtil;
+const { EntryType } = LaunchArgumentUtil;
 const kOptions = Object.freeze({ commandLine: { prefix: '-', separator: '=' }, namePrefix: 'gv_', mapCacheValue: {} });
 const kCatalog = Object.freeze({
     listGlobalVariable: [
-        { name: 'gv_scene', valueKind: ValueKind.String, defaultText: '', variantName: '', variantCacheVariable: '', listEnumerator: [] },
-        { name: 'gv_count', valueKind: ValueKind.Integer, defaultText: '4', variantName: '', variantCacheVariable: '', listEnumerator: [] },
-        { name: 'gv_flag', valueKind: ValueKind.Boolean, defaultText: 'false', variantName: '', variantCacheVariable: '', listEnumerator: [] },
-        { name: 'gv_mode', valueKind: ValueKind.Enum, defaultText: 'Lit', variantName: '', variantCacheVariable: '', listEnumerator: ['Lit', 'Unlit'] },
+        { name: 'gv_scene', valueType: ValueType.String, defaultText: '', variantName: '', variantCacheVariable: '', listEnumerator: [] },
+        { name: 'gv_count', valueType: ValueType.Integer, defaultText: '4', variantName: '', variantCacheVariable: '', listEnumerator: [] },
+        { name: 'gv_flag', valueType: ValueType.Boolean, defaultText: 'false', variantName: '', variantCacheVariable: '', listEnumerator: [] },
+        { name: 'gv_mode', valueType: ValueType.Enum, defaultText: 'Lit', variantName: '', variantCacheVariable: '', listEnumerator: ['Lit', 'Unlit'] },
     ],
     listArgument: [
-        { name: 'WIDTH', listSpelling: ['W'], valueKind: ValueKind.Integer, defaultText: '1280', group: kGeneralGroup },
-        { name: 'EDITOR', listSpelling: ['EnableEditor'], valueKind: ValueKind.Boolean, defaultText: 'false', group: kGeneralGroup },
+        { name: 'WIDTH', listSpelling: ['W'], valueType: ValueType.Integer, defaultText: '1280', group: kGeneralGroup },
+        { name: 'EDITOR', listSpelling: ['EnableEditor'], valueType: ValueType.Boolean, defaultText: 'false', group: kGeneralGroup },
     ],
     listExclusiveGroup: [],
     listProblem: [],
@@ -49,9 +49,9 @@ test('recordRecentValues keeps the newest first, without duplicates', () => {
     assert.equal(RecentValue.recordRecentValues(mapRecentValue, kCatalog, makeSelection({ gv_scene: 'a.scene' }, { WIDTH: '800' }), kOptions), false, 'the same launch again changes nothing');
     RecentValue.recordRecentValues(mapRecentValue, kCatalog, makeSelection({ gv_scene: 'b.scene' }), kOptions);
     RecentValue.recordRecentValues(mapRecentValue, kCatalog, makeSelection({ gv_scene: 'a.scene' }), kOptions);
-    assert.deepEqual(RecentValue.findRecentValues(mapRecentValue, EntryKind.GlobalVariable, 'gv_scene'), ['a.scene', 'b.scene']);
-    assert.deepEqual(RecentValue.findRecentValues(mapRecentValue, EntryKind.Argument, 'WIDTH'), ['800']);
-    assert.deepEqual(RecentValue.findRecentValues(mapRecentValue, EntryKind.Argument, 'gv_scene'), [], 'an argument and a variable of one name do not share values');
+    assert.deepEqual(RecentValue.findRecentValues(mapRecentValue, EntryType.GlobalVariable, 'gv_scene'), ['a.scene', 'b.scene']);
+    assert.deepEqual(RecentValue.findRecentValues(mapRecentValue, EntryType.Argument, 'WIDTH'), ['800']);
+    assert.deepEqual(RecentValue.findRecentValues(mapRecentValue, EntryType.Argument, 'gv_scene'), [], 'an argument and a variable of one name do not share values');
 });
 
 test('recordRecentValues leaves out what is off, invalid, empty or picked from a fixed list', () => {
@@ -67,7 +67,7 @@ test('recordRecentValues keeps at most kMaxRecentValueCount values and stores th
     const mapRecentValue = new Map();
     for (let index = 0; index < RecentValue.kMaxRecentValueCount + 3; index += 1)
         RecentValue.recordRecentValues(mapRecentValue, kCatalog, makeSelection({ gv_count: ` 0${index} ` }), kOptions);
-    const listValue = RecentValue.findRecentValues(mapRecentValue, EntryKind.GlobalVariable, 'gv_count');
+    const listValue = RecentValue.findRecentValues(mapRecentValue, EntryType.GlobalVariable, 'gv_count');
     assert.equal(listValue.length, RecentValue.kMaxRecentValueCount);
     assert.equal(listValue[0], String(RecentValue.kMaxRecentValueCount + 2), 'the integer is stored the way it is passed');
 });

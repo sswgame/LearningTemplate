@@ -279,7 +279,7 @@ namespace sw
         bool hasPendingUnit( ArenaUnitType type ) const;
 
     private:
-        PROPERTY( Required, Category = "Abilities", DisplayName = "Ability Sets", Tooltip = "Ability set id in *.abilities.xml granted to each unit kind (every key must be written)" )
+        PROPERTY( Required, Category = "Abilities", DisplayName = "Ability Sets", Tooltip = "Ability set id in *.abilities.xml granted to each unit type (every key must be written)" )
         EnumArray<ArenaUnitType, CatalogKey<AbilitySetDef>> _abilitySets{};
         PROPERTY( Required, Category = "Abilities", DisplayName = "Grunt Monster", Tooltip = "Row of the monster table (*.monsters.xml) that gives the grunt its health, attack power and move speed" )
         CatalogKey<MonsterDef> _gruntMonster{};

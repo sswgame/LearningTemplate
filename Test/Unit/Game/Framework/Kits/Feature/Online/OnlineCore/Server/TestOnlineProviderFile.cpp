@@ -189,7 +189,7 @@ SW_TEST_CASE( OnlineProviderFileTest, TypeOnlyEntryRejectsExtraKeys )
     const auto [withExtra, bWithExtraRead] = sw::JSONFields::readText<sw::OnlineProviderEntry>( R"({ "type": "fake", "secret": null })", "entry" );
     SW_REQUIRE_TRUE( bWithExtraRead );
     const sw::string error = describe( sw::OnlineProviderFile::validateTypeOnly( withExtra ) );
-    SW_EXPECT_TRUE( error.find( "takes no keys besides 'kind'" ) != sw::string::npos );
+    SW_EXPECT_TRUE( error.find( "takes no keys besides 'type'" ) != sw::string::npos );
     SW_EXPECT_TRUE( error.find( "fake" ) != sw::string::npos );
 }
 

@@ -192,7 +192,7 @@ namespace sw::editor
         _pReloadWatch->markSeen();
         SocketTypeTable types;
         if ( types.loadDefault() == false )
-            SW_LOG_WARNING_ID( "CharacterEditorViewModel.DefaultSocketTypeTable", "Default socket kind table could not be loaded - kinds are not validated" );
+            SW_LOG_WARNING_ID( "CharacterEditorViewModel.DefaultSocketTypeTable", "Default socket type table could not be loaded - types are not validated" );
         else
             _sockets.setTypeTable( types );
     }

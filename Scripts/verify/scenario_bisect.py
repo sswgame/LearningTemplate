@@ -314,11 +314,11 @@ def list_advance_steps(scenario_text: str) -> list[dict]:
         if tag != 'AdvanceSimulation' or frames is None:
             continue
         next_tag, next_attributes, _ = steps[index + 1] if index + 1 < len(steps) else ('-', '', 0)
-        kind = 'condition' if next_tag == 'Expect' and re.search(r'\bwatch=', next_attributes) else ('photo' if next_tag in WAIT_PHOTO_STEPS else 'other')
+        category = 'condition' if next_tag == 'Expect' and re.search(r'\bwatch=', next_attributes) else ('photo' if next_tag in WAIT_PHOTO_STEPS else 'other')
         following = tokens[position + 1] if position + 1 < len(tokens) else None
-        if kind == 'condition' and following is not None and following.group(1) is None and '\n' not in scenario_text[tokens[position].end():following.start()]:
-            kind = 'judged'
-        rows.append({'frames': int(frames.group(1)), 'render': re.search(r'\brender="true"', attributes) is not None, 'next': next_tag, 'kind': kind})
+        if category == 'condition' and following is not None and following.group(1) is None and '\n' not in scenario_text[tokens[position].end():following.start()]:
+            category = 'judged'
+        rows.append({'frames': int(frames.group(1)), 'render': re.search(r'\brender="true"', attributes) is not None, 'next': next_tag, 'type': category})
     return rows
 
 
@@ -327,10 +327,10 @@ def _print_advance_steps(paths: list[str]) -> int:
     totals: dict[str, int] = {}
     for path in paths:
         for row in list_advance_steps((REPO / make_scenario_path(path)).read_text(encoding='utf-8')):
-            kind = row['kind'] + (' render' if row['render'] else '')
-            totals[kind] = totals.get(kind, 0) + row['frames']
-            print(f'{kind:16s} {row["frames"]:5d}  → {row["next"]:18s} {path}')
-    print('프레임 합:', ', '.join(f'{kind} {frames}' for kind, frames in sorted(totals.items())) or '없음')
+            category = row['type'] + (' render' if row['render'] else '')
+            totals[category] = totals.get(category, 0) + row['frames']
+            print(f'{category:16s} {row["frames"]:5d}  → {row["next"]:18s} {path}')
+    print('프레임 합:', ', '.join(f'{category} {frames}' for category, frames in sorted(totals.items())) or '없음')
     return 0
 
 

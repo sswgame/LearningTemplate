@@ -808,7 +808,7 @@ namespace sw::editor
 
         if ( const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeType::Header, SW_LOCKEY( "EdSection", "TrackedMemoryByType" ), EditorTreeNodeFlags::DefaultOpen } ) )
         {
-            if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "GPUMemoryTable", { { "Kind" }, { "Live Bytes" }, { "Share" }, { "Count" }, { "Unknown Size" } },
+            if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "GPUMemoryTable", { { "Type" }, { "Live Bytes" }, { "Share" }, { "Count" }, { "Unknown Size" } },
                                                                                   ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable ) )
             {
                 // 로그 보고와 같은 순서(바이트가 큰 항목부터)와 같은 이름을 쓴다. 크기 모름은 바이트 합에 넣지 않고 따로 센다.

@@ -17,7 +17,7 @@ namespace sw
     {
         // 이름이 고정이라 거절은 같은 이름을 다른 종류로 올린 조립 실수뿐이다 — 세지 않고 서지 않는다.
         if ( _pRejected == nullptr )
-            reportFatalError( "OnlinePushRelayLog could not register online_push_relay_rejected_total (the name is taken by another metric kind)" );
+            reportFatalError( "OnlinePushRelayLog could not register online_push_relay_rejected_total (the name is taken by another metric type)" );
     }
 
     void OnlinePushRelayLog::recordRejected( const OnlinePushRelay& relay, const utf8* pReason ) const

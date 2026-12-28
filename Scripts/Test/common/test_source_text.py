@@ -63,7 +63,7 @@ class DevRegistrationTest(unittest.TestCase):
                 'SW_AUTOMATION_STEP( s, "Tap", nullptr, AutomationStepSchema::of<Params>( &validate ), AutomationStepDesc{}.withPrepare( &prepare ), Simulation );\n'
                 'SW_DEBUG_HUD_CATEGORY( h, "physics", "Physics", 50, kNone, &write, &draw, "Physics" );\ntail')
         list_registration = find_dev_registrations(text)
-        self.assertEqual([(registration.kind, registration.name) for registration in list_registration],
+        self.assertEqual([(registration.category, registration.name) for registration in list_registration],
                          [(DEV_WATCH, "A.Slot"), (DEV_COMMAND, "a.scene"), (DEV_STEP, "Tap"), (DEV_HUD, "physics")])
         # 자리는 매크로 이름부터 닫는 괄호 뒤의 `;` 까지다 — 설명 글의 `;` · 괄호와 인자 안의 괄호에 끊기지 않는다.
         self.assertTrue(text[list_registration[0].start:list_registration[0].end].endswith("Simulation );"))
@@ -312,7 +312,7 @@ class LayerGridTest(unittest.TestCase):
 
     def test_unknown_name_stops(self) -> None:
         with self.assertRaises(ConfigError):
-            make_grid({"heights": ["Core"], "kinds": ["Runtime"], "cell": {"Core": ["Core", "Dev"]}}, {}, Path(GRID_FILE))
+            make_grid({"heights": ["Core"], "types": ["Runtime"], "cell": {"Core": ["Core", "Dev"]}}, {}, Path(GRID_FILE))
 
 
 # 경계(`lint layers` 의 `targets` 갈래) 음성 테스트 — 타깃 층 · 모듈 의존 · 개발 전용 · 서버 / 클라이언트 구성 · 모듈 안 층 · 에디터 View 위반 픽스처가 지고, 허용한 include 는 지난다.
@@ -344,8 +344,8 @@ class TargetRuleTest(unittest.TestCase):
     def require_none(self, path: str, *includes: str) -> None:
         self.assertEqual([], self.find_problems(path, *includes))
 
-    def find_kind_folder(self, kind: str) -> str:
-        return next(module.folder for module in self.rules.list_module if module.kind == kind)
+    def find_type_folder(self, category: str) -> str:
+        return next(module.folder for module in self.rules.list_module if module.category == category)
 
     def test_upper_header_fails_in_lower_target(self) -> None:
         for path in ("Source/Core/Fake.cpp", "Source/Foundation/Fake.cpp", "Source/Programs/ReflectionParser/Fake.cpp", "Test/Framework/Fake.cpp"):
@@ -370,7 +370,7 @@ class TargetRuleTest(unittest.TestCase):
 
     def test_module_outside_dependencies_is_denied(self) -> None:
         kit, header = next((module, sorted(denied)[0]) for module in self.rules.list_module
-                           if module.kind == "Kit" and (denied := self.rules.map_guard[f"{MODULE_GUARD_GROUP}/{module.name}"]))
+                           if module.category == "Kit" and (denied := self.rules.map_guard[f"{MODULE_GUARD_GROUP}/{module.name}"]))
         message = self.require_one(header, f"Source/{kit.folder}/Fake.cpp", header)
         self.assertIn(f"{MODULE_GUARD_GROUP}/{kit.name}", message)
 
@@ -380,7 +380,7 @@ class TargetRuleTest(unittest.TestCase):
         self.require_one(DEV_TOOLS, f"{GAME}/Dev/Fake.cpp", DEV_TOOLS)
         # 배포 소스가 게임 `Dev/` 헤더를 거쳐 개발 모듈에 닿는다
         self.require_one(ENGINE_DEV, f"{GAME}/Fake.cpp", "Game/Samples/Hub/Dev/Fake.h", **{f"{GAME}/Dev/Fake.h": [ENGINE_DEV]})
-        kit_folder = self.find_kind_folder("Kit")
+        kit_folder = self.find_type_folder("Kit")
         for path in ("Source/Engine/Fake.cpp", "Source/Game/Framework/Runtime/Fake.cpp", f"Source/{kit_folder}/Fake.cpp"):
             with self.subTest(path=path):
                 self.require_one(ENGINE_DEV, path, ENGINE_DEV)
@@ -407,7 +407,7 @@ class TargetRuleTest(unittest.TestCase):
         self.assertTrue(is_blocked_by("Engine/Audio/Interface/Fake.h", "core", "Engine/Audio"))
 
     def test_allowed_header_is_the_only_exception(self) -> None:
-        folder = self.find_kind_folder("EditorExtension")
+        folder = self.find_type_folder("EditorExtension")
         self.require_none(f"Source/{folder}/Fake.cpp", RHI_HANDLE)
         other = next(header for header in sorted(self.rules.map_guard["editorextension"]) if header.startswith("Engine/Rendering/Graphics/RHI/"))
         self.require_one(other, f"Source/{folder}/Fake.cpp", other)
@@ -442,7 +442,7 @@ class LayerBoundaryTest(unittest.TestCase):
 
     root = get_project_root()
     rules = TargetRuleTest.rules
-    list_extension = [module.folder for module in rules.list_module if module.kind == "EditorExtension"]
+    list_extension = [module.folder for module in rules.list_module if module.category == "EditorExtension"]
     layers = read_layer_boundary_rules(root, [path for path in list_repo_files(root) if path.startswith(("Source/", "Test/")) and path.endswith(CPP_LAYERED_SUFFIXES)], list_extension)
 
     def pick(self, guard: str) -> str:

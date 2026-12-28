@@ -1,7 +1,7 @@
 // 이동: 짝 선언 · 정의, 관련 위치 목록, 이웃 멤버, 감싸는 선언.
 import { maskCode, Lines, Position, Range } from '../core/text';
 import {
-    AstNode, contains, DocumentSymbol, emptyResult, FeatureResult, Host, isClassKind, isFunctionKind, Location, Session, SymbolKind, symbolPath,
+    AstNode, contains, DocumentSymbol, emptyResult, FeatureResult, Host, isClassType, isFunctionType, Location, Session, SymbolKind, symbolPath,
 } from './host';
 
 const revealAt = (uri: string, at: Position): FeatureResult => ({ ...emptyResult(), reveal: { uri, range: { start: at, end: at } } });
@@ -11,7 +11,7 @@ const isBefore = (a: Position, b: Position): boolean => a.line < b.line || a.lin
 /** 이웃으로 삼는 심볼: 함수와 형식(선언 순서). 필드 · 변수는 건너뛴다 — 헤더에서 한 칸씩 가면 느리다. */
 function* stops(symbols: DocumentSymbol[]): Generator<DocumentSymbol> {
     for (const symbol of symbols) {
-        if (isFunctionKind(symbol.kind) || isClassKind(symbol.kind) || symbol.kind === SymbolKind.Enum) yield symbol;
+        if (isFunctionType(symbol.kind) || isClassType(symbol.kind) || symbol.kind === SymbolKind.Enum) yield symbol;
         yield* stops(symbol.children ?? []);
     }
 }
@@ -47,7 +47,7 @@ export async function goToMember(host: Host, uri: string, position: Position, mo
 
 /** 커서를 담는 가장 안쪽 함수 */
 const functionAt = (symbols: DocumentSymbol[], position: Position): DocumentSymbol | undefined =>
-    symbolPath(symbols, s => isFunctionKind(s.kind) && contains(s.range, position))?.pop();
+    symbolPath(symbols, s => isFunctionType(s.kind) && contains(s.range, position))?.pop();
 
 /** position 의 이름에서 선언 ↔ 정의로 건너간 자리들. clangd 는 선언 위에서는 정의를, 정의 위에서는 선언을 준다. */
 export async function counterparts(session: Session, uri: string, position: Position): Promise<Location[]> {
@@ -102,7 +102,7 @@ async function baseFunctions(session: Session, uri: string, name: Position): Pro
     const sites = [{ uri: session.host.canonical(uri), range: { start: name, end: name } }, ...await counterparts(session, uri, name)];
     for (const site of sites) {
         const document = await session.document(site.uri);
-        const symbol = symbolPath(document.symbols, s => isFunctionKind(s.kind) && contains(s.selectionRange, site.range.start))?.pop();
+        const symbol = symbolPath(document.symbols, s => isFunctionType(s.kind) && contains(s.selectionRange, site.range.start))?.pop();
         if (!symbol) continue;
         const node = await session.host.request<AstNode | null>('textDocument/ast', { textDocument: { uri: document.uri }, range: symbol.range });
         const keyword = findNode(node, n => n.role === 'attribute' && (n.kind === 'Override' || n.kind === 'Final') && !!n.range);
@@ -112,7 +112,7 @@ async function baseFunctions(session: Session, uri: string, name: Position): Pro
 }
 
 /** 이름 뒤에 `;` 보다 `{` 가 먼저 오면 정의다 */
-const kindOf = (text: string, lines: Lines, at: Position): string =>
+const typeOf = (text: string, lines: Lines, at: Position): string =>
     (/^[^;{]*\{/.test(maskCode(text).slice(lines.offsetAt(at))) ? '정의' : '선언');
 
 const shortPath = (uri: string): string => decodeURIComponent(uri).split('/').slice(-2).join('/');
@@ -122,7 +122,7 @@ export async function relatedPlaces(host: Host, uri: string, position: Position)
     const session = new Session(host);
     const document = await session.document(uri);
     const chain = symbolPath(document.symbols, s => contains(s.range, position)) ?? [];
-    const enclosingClass = [...chain].reverse().find(s => isClassKind(s.kind));
+    const enclosingClass = [...chain].reverse().find(s => isClassType(s.kind));
     const onSymbol = await session.symbolInfo(document.uri, position) !== undefined;
     const anchor = onSymbol ? position : (functionAt(document.symbols, position) ?? enclosingClass)?.selectionRange.start;
 
@@ -135,7 +135,7 @@ export async function relatedPlaces(host: Host, uri: string, position: Position)
         let named = label;
         if (!named) {
             const text = await host.read(target);
-            named = kindOf(text, new Lines(text), start);
+            named = typeOf(text, new Lines(text), start);
         }
         places.push({ label: named, description: `${shortPath(target)}:${start.line + 1}`, location: { uri: target, range: { start, end: start } } });
     };

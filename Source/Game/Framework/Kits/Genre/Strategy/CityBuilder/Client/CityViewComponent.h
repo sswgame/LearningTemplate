@@ -131,7 +131,7 @@ namespace sw
         PROPERTY( Required, Category = "Look", DisplayName = "Road Color", Tooltip = "Tint multiplied into the road tile (white keeps the prefab material)" )
         SRGBColor _roadColor{};
         PROPERTY( Required, Category = "Look", DisplayName = "Walker Colors",
-                  Tooltip = "Colour per walker kind; a service walker with a service row takes that row's colour, so Service is the colour of one without a service (every key must be written)" )
+                  Tooltip = "Colour per walker type; a service walker with a service row takes that row's colour, so Service is the colour of one without a service (every key must be written)" )
         EnumArray<CityWalkerType, SRGBColor> _walkerColors{};
 
         SharedAssetRef<RuleViewCatalog>   _pBuildingViewCatalog;

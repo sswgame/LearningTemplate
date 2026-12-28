@@ -271,9 +271,9 @@ def read_schema(map_source: Mapping[str, str], map_shared_list: Mapping[str, str
             head = TYPE_HEAD.match(code, match_paren(code, marker.end() - 1) + 1)
             if head is None:
                 continue
-            kind, name, bases = head.group(1), head.group(2), head.group(3) or ""
+            category, name, bases = head.group(1), head.group(2), head.group(3) or ""
             body = (head.end() - 1, match_brace(code, head.end() - 1))
-            if kind.startswith("enum"):
+            if category.startswith("enum"):
                 expanded, list_use = _expand_list_macros(code[body[0] + 1:body[1]], code, find_shared_list)
                 schema.enums.setdefault(name, ReflectedEnum(name, path, _read_values(expanded), body, tuple(list_use)))
                 continue
