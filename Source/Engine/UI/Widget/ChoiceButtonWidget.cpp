@@ -68,7 +68,7 @@ namespace sw
     void ChoiceButtonWidget::refreshLabel()
     {
         _pLabel->setText( _selectedIndex != constant::invalid_index::kUint32 ? string_view{ _choices[_selectedIndex] } : string_view{} );
-        invalidate( WidgetDirty::kPaint );
+        invalidate( WidgetDirty::Paint );
     }
 
     void ChoiceButtonWidget::describeAccessible( AccessibleInfo& outInfo )

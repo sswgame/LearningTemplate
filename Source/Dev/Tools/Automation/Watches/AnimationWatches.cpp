@@ -196,7 +196,7 @@ namespace sw
         };
     } // namespace
 
-    SW_DEBUG_HUD_CATEGORY( animation, "animation", "Animation (crowd, budget)", AnimationWatchesInternal::kSectionOrder, DebugHUDSectionFlag::kNone, &AnimationWatchesInternal::writeSection, nullptr, "Animation" );
+    SW_DEBUG_HUD_CATEGORY( animation, "animation", "Animation (crowd, budget)", AnimationWatchesInternal::kSectionOrder, DebugHUDSectionFlag::None, &AnimationWatchesInternal::writeSection, nullptr, "Animation" );
     SW_AUTOMATION_WATCH( animationCrowdSharedMeshes, "Animation.CrowdSharedMeshes", "Units that shared a crowd bucket's pose last frame",
                          &AnimationWatchesInternal::tryGetCrowdModeCount<AnimationCrowdMode::Shared>, DrawnFrame );
     SW_AUTOMATION_WATCH( animationCrowdSoloMeshes, "Animation.CrowdSoloMeshes", "Crowd-sharing skeletalMeshes that evaluated alone last frame (a state that cannot be shared)",

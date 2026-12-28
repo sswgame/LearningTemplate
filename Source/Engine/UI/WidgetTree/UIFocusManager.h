@@ -19,7 +19,7 @@ namespace sw
      * @class UIFocusManager
      * @brief 포커스는 사용자마다 하나입니다(언리얼 FSlateUser 의 포커스 경로에 해당). 지금은 사용자 0 하나뿐이며, 분할 화면 사용자를 늘리면 관리자를 사용자마다 둡니다.
      * @details 포커스 위젯 번호는 그 트리에 적힌다(`WidgetTree::getFocusedWidget`). 위젯이 떨어지면 트리가 지우므로 여기서 따로 지울 일이 없다.
-     *          포커스가 바뀌면 기존 위젯과 새 위젯에 kStyle(`:focus` 상태) 무효화와 `onFocusChanged` 를 부른다. 게임 스레드에서만 쓴다.
+     *          포커스가 바뀌면 기존 위젯과 새 위젯에 Style(`:focus` 상태) 무효화와 `onFocusChanged` 를 부른다. 게임 스레드에서만 쓴다.
      */
     class SW_API UIFocusManager
     {

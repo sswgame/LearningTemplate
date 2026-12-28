@@ -16,7 +16,7 @@ namespace
 {
     struct InputMapRebindTestUtil
     {
-        static bool hasChord( const InputMap& map, const utf8* pAction, uint32 bindIndex, Key key, uint8 modifierMask )
+        static bool hasChord( const InputMap& map, const utf8* pAction, uint32 bindIndex, Key key, ModifierKey modifierMask )
         {
             const ActionBinding* pBinding = map.getBinding( hashed_string( pAction ), bindIndex );
             return pBinding != nullptr && pBinding->_slots[0] == InputKey::fromKey( key ) && pBinding->_modifierMask == modifierMask;
@@ -29,7 +29,7 @@ namespace
 SW_TEST_CASE( InputMapRebindTest, SwapChangesTheBindingThatConflicts )
 {
     InputMap    map;
-    const uint8 ctrl = static_cast<uint8>( ModifierKey::Ctrl );
+    const ModifierKey ctrl = ModifierKey::Ctrl;
     map.bindShortcut( hashed_string( "A" ), Key::A, ctrl, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
     map.bindShortcut( hashed_string( "B" ), Key::B, ctrl, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
     map.bindShortcut( hashed_string( "B" ), Key::C, ctrl, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
@@ -47,7 +47,7 @@ SW_TEST_CASE( InputMapRebindTest, SwapChangesTheBindingThatConflicts )
 SW_TEST_CASE( InputMapRebindTest, SwapRefusesWhenTheOtherDoesNotHoldTheInput )
 {
     InputMap    map;
-    const uint8 ctrl = static_cast<uint8>( ModifierKey::Ctrl );
+    const ModifierKey ctrl = ModifierKey::Ctrl;
     map.bindShortcut( hashed_string( "A" ), Key::A, ctrl, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
     map.bindShortcut( hashed_string( "B" ), Key::B, ctrl, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
 
@@ -63,7 +63,7 @@ SW_TEST_CASE( InputMapRebindTest, SwapChangesNothingWhenOneSideCannotChange )
 {
     SW_EXPECT_LOG( "InputMap.RebindBindingNotKeyboard" );
     InputMap    map;
-    const uint8 ctrl = static_cast<uint8>( ModifierKey::Ctrl );
+    const ModifierKey ctrl = ModifierKey::Ctrl;
     map.bind( hashed_string( "Pad" ), InputKey::fromGamepadButton( GamepadButton::RightShoulder, 0 ), ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
     map.bindShortcut( hashed_string( "B" ), Key::B, ctrl, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
 
@@ -88,7 +88,7 @@ SW_TEST_CASE( InputMapRebindTest, RemoveBindingKeepsTheListsAligned )
     SW_REQUIRE_TRUE( map.removeBinding( action, 1 ) );
 
     SW_REQUIRE_EQUAL( uint32{ 2 }, map.getBindingCount( action ) );
-    SW_EXPECT_TRUE( Util::hasChord( map, "Jump", 1, Key::C, 0 ) );
+    SW_EXPECT_TRUE( Util::hasChord( map, "Jump", 1, Key::C, ModifierKey::None ) );
     const ActionBinding* pDefault = map.getDefaultBinding( action, 1 );
     SW_REQUIRE_NOT_NULL( pDefault );
     SW_EXPECT_TRUE( pDefault->_slots[0] == InputKey::fromKey( Key::C ) );
@@ -142,7 +142,7 @@ SW_TEST_CASE( InputMapRebindTest, OverrideRemovesTheConflictingBinding )
 
     SW_REQUIRE_TRUE( map.rebindWithResolution( hashed_string( "Jump" ), InputKey::fromKey( Key::B ), ConflictResolution::Override ) );
 
-    SW_EXPECT_TRUE( Util::hasChord( map, "Jump", 0, Key::B, 0 ) );
+    SW_EXPECT_TRUE( Util::hasChord( map, "Jump", 0, Key::B, ModifierKey::None ) );
     SW_EXPECT_EQUAL( uint32{ 0 }, map.getBindingCount( hashed_string( "Fire" ) ) );
     SW_EXPECT_NULL( map.getDefaultBinding( hashed_string( "Fire" ), 0 ) );
 }
@@ -157,7 +157,7 @@ SW_TEST_CASE( InputMapRebindTest, AddSecondaryKeepsTheListsAligned )
     SW_REQUIRE_TRUE( map.rebindWithResolution( hashed_string( "Jump" ), InputKey::fromKey( Key::B ), ConflictResolution::AddSecondary ) );
 
     SW_REQUIRE_EQUAL( uint32{ 2 }, map.getBindingCount( hashed_string( "Jump" ) ) );
-    SW_EXPECT_TRUE( Util::hasChord( map, "Jump", 1, Key::B, 0 ) );
+    SW_EXPECT_TRUE( Util::hasChord( map, "Jump", 1, Key::B, ModifierKey::None ) );
     const ActionBinding* pDefault = map.getDefaultBinding( hashed_string( "Jump" ), 1 );
     SW_REQUIRE_NOT_NULL( pDefault );
     SW_EXPECT_TRUE( pDefault->_slots[0] == InputKey::fromKey( Key::B ) );

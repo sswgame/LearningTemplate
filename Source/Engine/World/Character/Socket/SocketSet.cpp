@@ -32,24 +32,24 @@ namespace sw
             /** @brief 위층 항목에서 적은 필드만 아래층 항목에 옮깁니다. */
             static void mergeSocket( SocketDef& inoutLower, const SocketDef& upper )
             {
-                const uint16 mask = upper._fieldMask;
-                if ( ( mask & SocketFieldBit::kParent ) != 0 )
+                const SocketFieldBit mask = upper._fieldMask;
+                if ( EnumUtil::hasAnyFlag( mask, SocketFieldBit::Parent ) )
                     inoutLower._parent = upper._parent;
-                if ( ( mask & SocketFieldBit::kType ) != 0 )
+                if ( EnumUtil::hasAnyFlag( mask, SocketFieldBit::Type ) )
                     inoutLower._type = upper._type;
-                if ( ( mask & SocketFieldBit::kTranslation ) != 0 )
+                if ( EnumUtil::hasAnyFlag( mask, SocketFieldBit::Translation ) )
                     inoutLower._translation = upper._translation;
-                if ( ( mask & SocketFieldBit::kRotation ) != 0 )
+                if ( EnumUtil::hasAnyFlag( mask, SocketFieldBit::Rotation ) )
                     inoutLower._rotation = upper._rotation;
-                if ( ( mask & SocketFieldBit::kScale ) != 0 )
+                if ( EnumUtil::hasAnyFlag( mask, SocketFieldBit::Scale ) )
                     inoutLower._scale = upper._scale;
-                if ( ( mask & SocketFieldBit::kPreview ) != 0 )
+                if ( EnumUtil::hasAnyFlag( mask, SocketFieldBit::Preview ) )
                     inoutLower._previewMesh = upper._previewMesh;
-                if ( ( mask & SocketFieldBit::kFallback ) != 0 )
+                if ( EnumUtil::hasAnyFlag( mask, SocketFieldBit::Fallback ) )
                     inoutLower._fallbacks = upper._fallbacks;
-                if ( ( mask & SocketFieldBit::kAnchor ) != 0 )
+                if ( EnumUtil::hasAnyFlag( mask, SocketFieldBit::Anchor ) )
                     inoutLower._anchor = upper._anchor;
-                inoutLower._fieldMask = static_cast<uint16>( inoutLower._fieldMask | mask );
+                inoutLower._fieldMask |= mask;
             }
         };
     } // namespace
@@ -198,7 +198,7 @@ namespace sw
     void SocketSet::addSocket( const SocketParams& params, const SocketTypeTable& types, CharacterDataReader& reader )
     {
         SocketDef socket;
-        socket._fieldMask = 0;
+        socket._fieldMask = SocketFieldBit::None;
         socket._name      = params._name;
         if ( socket._name.empty() )
             return;
@@ -208,31 +208,31 @@ namespace sw
             return;
         }
         // 적은 칸만 덮어쓰기 표시를 단다(층이 쌓일 때 적지 않은 칸은 아래 층의 값을 둔다).
-        const auto markWritten = [&socket]( bool bWritten, uint16 bit )
+        const auto markWritten = [&socket]( bool bWritten, SocketFieldBit bit )
         {
             if ( bWritten )
                 socket._fieldMask |= bit;
             return bWritten;
         };
-        if ( markWritten( params._parent.has_value(), SocketFieldBit::kParent ) )
+        if ( markWritten( params._parent.has_value(), SocketFieldBit::Parent ) )
             socket._parent = *params._parent;
-        if ( markWritten( params._type.has_value(), SocketFieldBit::kType ) )
+        if ( markWritten( params._type.has_value(), SocketFieldBit::Type ) )
         {
             socket._type = *params._type;
             if ( socket._type.empty() == false && types.hasType( socket._type ) == false )
                 reader.addError( "Character.SocketTypeUnknown", "<Socket name=\"%#\"> has unknown type '%#'", socket._name.c_str(), socket._type.c_str() );
         }
-        if ( markWritten( params._translation.has_value(), SocketFieldBit::kTranslation ) )
+        if ( markWritten( params._translation.has_value(), SocketFieldBit::Translation ) )
             socket._translation = *params._translation;
-        if ( markWritten( params._rotation.has_value(), SocketFieldBit::kRotation ) )
+        if ( markWritten( params._rotation.has_value(), SocketFieldBit::Rotation ) )
             socket._rotation = quaternion::makeFromYawPitchRoll( params._rotation->radians() );
-        if ( markWritten( params._scale.has_value(), SocketFieldBit::kScale ) )
+        if ( markWritten( params._scale.has_value(), SocketFieldBit::Scale ) )
             socket._scale = *params._scale;
-        if ( markWritten( params._preview.has_value(), SocketFieldBit::kPreview ) )
+        if ( markWritten( params._preview.has_value(), SocketFieldBit::Preview ) )
             socket._previewMesh = string( StringUtil::trim( *params._preview ) );
-        if ( markWritten( params._fallbacks.empty() == false, SocketFieldBit::kFallback ) )
+        if ( markWritten( params._fallbacks.empty() == false, SocketFieldBit::Fallback ) )
             socket._fallbacks = params._fallbacks;
-        if ( markWritten( params._anchor.has_value(), SocketFieldBit::kAnchor ) )
+        if ( markWritten( params._anchor.has_value(), SocketFieldBit::Anchor ) )
             socket._anchor = *params._anchor;
         _sockets.push_back( std::move( socket ) );
     }
@@ -254,22 +254,22 @@ namespace sw
         {
             XMLNode node = root.appendChild( "Socket" );
             XMLFields::writeFieldText( node, shape, shape._name, socket._name.view() );
-            const uint16 mask = socket._fieldMask;
-            if ( ( mask & SocketFieldBit::kParent ) != 0 && socket._parent.empty() == false )
+            const SocketFieldBit mask = socket._fieldMask;
+            if ( EnumUtil::hasAnyFlag( mask, SocketFieldBit::Parent ) && socket._parent.empty() == false )
                 XMLFields::writeFieldText( node, shape, shape._parent, socket._parent.view() );
-            if ( ( mask & SocketFieldBit::kType ) != 0 && socket._type.empty() == false )
+            if ( EnumUtil::hasAnyFlag( mask, SocketFieldBit::Type ) && socket._type.empty() == false )
                 XMLFields::writeFieldText( node, shape, shape._type, socket._type.view() );
-            if ( ( mask & SocketFieldBit::kTranslation ) != 0 )
+            if ( EnumUtil::hasAnyFlag( mask, SocketFieldBit::Translation ) )
                 XMLFields::writeFieldText( node, shape, shape._translation, CharacterDataReader::formatFloat3( socket._translation ) );
-            if ( ( mask & SocketFieldBit::kRotation ) != 0 )
+            if ( EnumUtil::hasAnyFlag( mask, SocketFieldBit::Rotation ) )
                 XMLFields::writeFieldText( node, shape, shape._rotation, CharacterDataReader::formatRotation( socket._rotation ) );
-            if ( ( mask & SocketFieldBit::kScale ) != 0 )
+            if ( EnumUtil::hasAnyFlag( mask, SocketFieldBit::Scale ) )
                 XMLFields::writeFieldText( node, shape, shape._scale, CharacterDataReader::formatFloat3( socket._scale ) );
-            if ( ( mask & SocketFieldBit::kPreview ) != 0 && socket._previewMesh.empty() == false )
+            if ( EnumUtil::hasAnyFlag( mask, SocketFieldBit::Preview ) && socket._previewMesh.empty() == false )
                 XMLFields::writeFieldText( node, shape, shape._preview, socket._previewMesh );
-            if ( ( mask & SocketFieldBit::kFallback ) != 0 && socket._fallbacks.empty() == false )
+            if ( EnumUtil::hasAnyFlag( mask, SocketFieldBit::Fallback ) && socket._fallbacks.empty() == false )
                 XMLFields::writeFieldText( node, shape, shape._fallbacks, CharacterDataReader::formatNameList( socket._fallbacks ) );
-            if ( ( mask & SocketFieldBit::kAnchor ) != 0 )
+            if ( EnumUtil::hasAnyFlag( mask, SocketFieldBit::Anchor ) )
                 XMLFields::writeFieldText( node, shape, shape._anchor, getEnumName( socket._anchor ) );
         }
         return document.saveToString();

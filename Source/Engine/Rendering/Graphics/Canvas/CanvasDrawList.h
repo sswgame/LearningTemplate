@@ -39,10 +39,12 @@ namespace sw
     };
 
     /** @brief `CanvasQuad::_flags` 의 비트입니다. 값은 `canvas.hlsl` 의 `kCanvasFlag*` 와 같은 정의(binding_slots.hlsli)다. */
-    struct CanvasQuadFlag
+    ENUM( Flags )
+    enum class CanvasQuadFlag : uint32
     {
-        static constexpr uint32 kRoundedClip       = SW_CANVAS_FLAG_ROUNDED_CLIP;        ///< `_clipRect` 와 `_params._w`(반지름)로 둥근 자르기를 셰이더가 한다. 사각 자르기는 일괄의 가위가 한다.
-        static constexpr uint32 kMultiChannelGlyph = SW_CANVAS_FLAG_MULTI_CHANNEL_GLYPH; ///< 글리프 사각형의 아틀라스 페이지가 MSDF(RGBA)다 — 셰이더가 RGB 의 중앙값을 거리값으로 쓴다(아니면 R 채널 하나).
+        None              = 0,
+        RoundedClip       = SW_CANVAS_FLAG_ROUNDED_CLIP,        ///< `_clipRect` 와 `_params._w`(반지름)로 둥근 자르기를 셰이더가 한다. 사각 자르기는 일괄의 가위가 한다.
+        MultiChannelGlyph = SW_CANVAS_FLAG_MULTI_CHANNEL_GLYPH, ///< 글리프 사각형의 아틀라스 페이지가 MSDF(RGBA)다 — 셰이더가 RGB 의 중앙값을 거리값으로 쓴다(아니면 R 채널 하나).
     };
 
     /**

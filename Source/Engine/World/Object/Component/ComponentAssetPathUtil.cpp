@@ -105,7 +105,7 @@ namespace sw
                 const ISequenceContainerWrapper* const pSequence = prop._bIsContainer == SW_TRUE ? prop.findStateSequence() : nullptr; // 원소를 제자리에서 쓰는 평평한 시퀀스만 — 경로를 주소로 고친다
                 if ( prop._bIsContainer == SW_TRUE && pSequence == nullptr )
                     return ReflectVisitFlow::SkipChildren;
-                if ( prop._metadata->hasFlag( PropertyMetadataFlag::kAssetPath ) == false )
+                if ( prop._metadata->hasFlag( PropertyMetadataFlag::AssetPath ) == false )
                     return ReflectVisitFlow::Continue;
                 if ( pSequence == nullptr )
                 {

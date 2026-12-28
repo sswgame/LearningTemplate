@@ -76,6 +76,7 @@ namespace sw
         None   = 0,
         Interp = 1 << 0, ///< 값 트랙 · UI 애니메이션이 섞는다(언리얼 `UPROPERTY( Interp )`)
         State  = 1 << 1, ///< `PROPERTY( RuntimeState )` 칸이 될 수 있다. 상태 직렬화 · 상태 해시가 싣는다(범위는 같은 프로세스의 롤백 · 리플레이 · 스냅샷)
+        Fixed  = 1 << 2, ///< 크기가 고정된 컨테이너(CONTAINER 줄만 적는다)
     };
 
     // ReflectionParser 가 이 헤더를 컴파일하므로 ENUM( Flags ) 대신 트레이트를 손으로 연다.

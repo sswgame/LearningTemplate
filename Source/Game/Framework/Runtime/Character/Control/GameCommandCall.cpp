@@ -61,8 +61,8 @@ namespace sw
         // 기록의 함수 이름은 바깥 글이라 이름 표에 새로 넣지 않는다 — 이미 있는 이름(함수 이름)만 찾는다.
         const hashed_string       name      = hashed_string::findInterned( functionName );
         const FunctionInfo* const pFunction = name.empty() ? nullptr : type.findMethod( name );
-        const bool                bMember   = pFunction != nullptr && pFunction->_metadata->hasFlag( FunctionMetadataFlag::kStatic | FunctionMetadataFlag::kConstructor ) == false;
-        const bool                bMarked   = bMember && pFunction->_metadata->hasFlag( FunctionMetadataFlag::kCommand );
+        const bool                bMember   = pFunction != nullptr && pFunction->_metadata->hasFlag( FunctionMetadataFlag::Static | FunctionMetadataFlag::Constructor ) == false;
+        const bool                bMarked   = bMember && pFunction->_metadata->hasFlag( FunctionMetadataFlag::Command );
         const bool                bCommand  = bMarked && pFunction->_pReturnType != nullptr && pFunction->_pReturnType->_pGetTypeName() == resultTypeName;
         if ( bCommand == false )
         {

@@ -48,12 +48,12 @@ namespace sw
                     }
                     resolveAuthoredName( widget, info._name );
                     if ( widget.isEnabledInHierarchy() == false )
-                        info._states |= AccessibleState::kDisabled;
+                        info._states |= AccessibleState::Disabled;
                     if ( widget.supportsFocus() )
-                        info._states |= AccessibleState::kFocusable;
+                        info._states |= AccessibleState::Focusable;
                     const bool bFocused = focusedWidget != kInvalidWidgetID && widget.getID() == focusedWidget;
                     if ( bFocused )
-                        info._states |= AccessibleState::kFocused;
+                        info._states |= AccessibleState::Focused;
 
                     const UIRect   bounds = widget.getGeometry().computeScreenBounds();
                     AccessibleNode node{};

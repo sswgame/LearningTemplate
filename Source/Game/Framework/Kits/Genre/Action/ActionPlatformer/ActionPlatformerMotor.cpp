@@ -138,7 +138,7 @@ namespace sw
     ActionPlatformerMotor::ActionPlatformerMotor()
         : _motorSettings{}
         , _settings{}
-        , _events{ 0 }
+        , _events{ ActionMotorEvent::None }
     {
     }
 
@@ -148,7 +148,7 @@ namespace sw
         _settings      = catalog.getActionMotorSettings();
         _motor.setSettings( _motorSettings );
         _mode   = ActionMoveMode::Normal;
-        _events = 0;
+        _events = ActionMotorEvent::None;
     }
 
     void ActionPlatformerMotor::leaveGlide()
@@ -179,7 +179,7 @@ namespace sw
     void ActionPlatformerMotor::update( const PlatformTileMap& map, const ActionTerrainGrid& terrain, const ActionMotorInput& input, GameSeconds frameTime )
     {
         const float32 deltaTime = frameTime.count();
-        _events                 = 0;
+        _events                 = ActionMotorEvent::None;
         if ( deltaTime <= 0.0f )
             return;
         if ( _mode == ActionMoveMode::Grapple )
@@ -239,7 +239,7 @@ namespace sw
         _bWallRunSpent = SW_TRUE;
         _wallRunTimer.start( _settings._wallRunTime );
         _mode = ActionMoveMode::WallRun;
-        _events |= ActionMotorEvent::kWallRunStarted;
+        _events |= ActionMotorEvent::WallRunStarted;
     }
 
     bool ActionPlatformerMotor::updateWallRun( const PlatformTileMap& map, const ActionMotorInput& input, GameSeconds frameTime )
@@ -284,12 +284,12 @@ namespace sw
         if ( bGlide )
         {
             _mode = ActionMoveMode::Glide;
-            _events |= ActionMotorEvent::kGlideStarted;
+            _events |= ActionMotorEvent::GlideStarted;
         }
         else
         {
             if ( _mode == ActionMoveMode::Glide )
-                _events |= ActionMotorEvent::kGlideEnded;
+                _events |= ActionMotorEvent::GlideEnded;
             _mode = ActionMoveMode::Normal;
         }
         const float2 velocity = _motor.getVelocity();
@@ -336,7 +336,7 @@ namespace sw
         _position   = position;
         _velocity   = _motor.getVelocity();
         _mode       = ActionMoveMode::Grapple;
-        _events |= ActionMotorEvent::kGrappleAttached;
+        _events |= ActionMotorEvent::GrappleAttached;
         return true;
     }
 
@@ -355,7 +355,7 @@ namespace sw
         _drillSearchTimer.start( _settings._drillEntryTime );
         _bInsideDirt = SW_FALSE;
         _mode        = ActionMoveMode::Drill;
-        _events |= ActionMotorEvent::kDrillEntered;
+        _events |= ActionMotorEvent::DrillEntered;
         return true;
     }
 
@@ -365,7 +365,7 @@ namespace sw
         {
             // 놓을 때는 진자의 속도를 그대로 가지고 기반 몸으로 돌아간다.
             returnToMotor( _velocity );
-            _events |= ActionMotorEvent::kGrappleReleased;
+            _events |= ActionMotorEvent::GrappleReleased;
             return;
         }
         // 점프를 누르고 있으면 줄을 감는다 — 아래의 줄 길이 제약이 몸을 지점 쪽으로 당긴다(당겨 붙기).
@@ -454,11 +454,11 @@ namespace sw
             _position._x = map.getTileLeft( previousX ) - half._x - ActionPlatformerMotorInternal::kSkin;
 
         float2 exitVelocity = direction * _settings._drillExitSpeed;
-        _events |= ActionMotorEvent::kDrillExited;
+        _events |= ActionMotorEvent::DrillExited;
         if ( input._motor._bJumpHeld == SW_TRUE || input._motor._bJumpPressed == SW_TRUE )
         {
             exitVelocity._y = MathUtil::max( exitVelocity._y, _settings._drillJumpSpeed );
-            _events |= ActionMotorEvent::kDrillJumped;
+            _events |= ActionMotorEvent::DrillJumped;
         }
         returnToMotor( exitVelocity );
     }
@@ -469,7 +469,7 @@ namespace sw
         if ( _drillSearchTimer.isActive() )
             return;
         returnToMotor( _velocity * 0.5f );
-        _events |= ActionMotorEvent::kDrillAborted;
+        _events |= ActionMotorEvent::DrillAborted;
     }
 
     void ActionPlatformerMotor::returnToMotor( const float2& velocity )
@@ -485,7 +485,7 @@ namespace sw
     {
         // 기반 몸의 설정은 모드가 정한다(활공이면 활공 설정). 공중 점프 · 대시 남은 수는 읽은 값을 두므로 `setSettings` 가 아니라 `changeTuning` 으로 건다.
         _motor.changeTuning( makeMotorSettings( _mode == ActionMoveMode::Glide ) );
-        _events = 0;
+        _events = ActionMotorEvent::None;
     }
 
     // 몸을 칸으로 든 형식의 상태 읽기도 기반 몸의 설정을 모드에 맞추게 형식에 단다.

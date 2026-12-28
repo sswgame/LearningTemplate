@@ -6,6 +6,7 @@
  */
 #pragma once
 #include "Core/Base/Constants.h"
+#include "Core/Base/EnumUtil.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/SourcePathUtil.h"
 #include "Core/Base/TypeAliases.h"
@@ -21,6 +22,7 @@
 #include "Engine/Base/Module/ModuleEntryAutoRegister.h"
 
 #include "Foundation/Base/GameObjectHandle.h"
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw
 {
@@ -121,25 +123,26 @@ namespace sw
     {
         Scene&           _scene; ///< 활성 씬(오브젝트 매니저가 있다)
         IDebugDrawQueue& _queue;
-        const bool       _bShown; ///< 섹션이 켜져 있다. `kDrawsWhileHidden` 이 아닌 섹션은 늘 true 다.
+        const bool       _bShown; ///< 섹션이 켜져 있다. `DrawsWhileHidden` 이 아닌 섹션은 늘 true 다.
     };
 
     /** @brief 섹션이 도형을 그리는 본문입니다(씬 틱 뒤 프레임마다, 게임 스레드). 씬 뷰와 `-gv_debugDrawGameView` 의 게임 화면에 보입니다. */
     using DebugHUDSectionDrawFunction = void ( * )( const DebugHUDSectionDraw& draw );
 
     /** @brief 섹션 등록 줄의 플래그입니다. */
-    struct DebugHUDSectionFlag
+    ENUM( Flags )
+    enum class DebugHUDSectionFlag : uint8
     {
-        static constexpr uint8 kNone              = 0;
-        static constexpr uint8 kDefaultOn         = 1u << 0; ///< 사용자 설정이 없으면 켜진 섹션
-        static constexpr uint8 kUsesFrameProfiler = 1u << 1; ///< `FrameProfilerSubsystem` 구간 · 카운터를 읽는다 — 보이는 동안 HUD 가 프로파일러를 켠다
+        None              = 0,
+        DefaultOn         = 1u << 0, ///< 사용자 설정이 없으면 켜진 섹션
+        UsesFrameProfiler = 1u << 1, ///< `FrameProfilerSubsystem` 구간 · 카운터를 읽는다 — 보이는 동안 HUD 가 프로파일러를 켠다
         /**
          * 자동화 실행 상태 섹션 — 창이 보이는 시나리오 실행 동안 HUD 가 사용자 켜짐(`debug.hud` · `debug.hudSections`)과 무관하게 그리고, 그 밖에는 그리지 않는다.
          * 사용자 설정 파일에 아무것도 쓰지 않는다(실행 중에만 켜진다). 이 섹션만 보이는 동안 HUD 는 다른 섹션을 그리지 않는다(프로파일러를 켜지 않는다).
          */
-        static constexpr uint8 kAutomationRun = 1u << 2;
+        AutomationRun = 1u << 2,
         /** 그리기가 씬에 오브젝트를 세운다 — 꺼져 있을 때도 `_bShown` false 로 불러 걷게 한다. */
-        static constexpr uint8 kDrawsWhileHidden = 1u << 3;
+        DrawsWhileHidden = 1u << 3,
     };
 
     /** @brief 섹션 하나의 등록 줄입니다. 문자열 · 함수는 등록한 이미지(모듈)의 정적 저장소에 있습니다. */
@@ -149,14 +152,14 @@ namespace sw
         const utf8*                 _pTitle{};               ///< HUD 에 보이는 제목(개발 도구라 영어 고정)
         DebugHUDSectionFunction     _pFunc{};                ///< HUD 줄 본문(그리기만 하는 섹션은 nullptr)
         int32                       _order{};                ///< 작을수록 위(같으면 이름순)
-        uint8                       _flags{};                ///< `DebugHUDSectionFlag`
+        DebugHUDSectionFlag         _flags{};                ///< `DebugHUDSectionFlag`
         DebugHUDSectionDrawFunction _pDrawFunc{ nullptr };   ///< 월드에 그리는 본문(없으면 nullptr)
         const utf8*                 _pWatchGroup{ nullptr }; ///< 줄 본문 아래에 보일 감시 값 묶음 — 이름이 `<묶음>.` 으로 시작하는 씬 감시 값(없으면 nullptr)
 
         /** @brief `DebugHUDSectionFlag` 의 @p flag 가 켜져 있으면 true 입니다. */
-        bool hasFlag( uint8 flag ) const { return ( _flags & flag ) != 0; }
+        bool hasFlag( DebugHUDSectionFlag flag ) const { return EnumUtil::hasAnyFlag( _flags, flag ); }
         /** @brief 사용자가 켜고 끄는 섹션이면 true 입니다(자동화 실행 상태 섹션은 실행이 켠다 — 명령 · 설정 창 · 씬 뷰 HUD 의 목록에 넣지 않는다). */
-        bool isUserSection() const { return hasFlag( DebugHUDSectionFlag::kAutomationRun ) == false; }
+        bool isUserSection() const { return hasFlag( DebugHUDSectionFlag::AutomationRun ) == false; }
     };
 
     /**
@@ -265,7 +268,7 @@ namespace sw
     /**
      * @struct DebugHUDSectionState
      * @brief 섹션 켜짐을 적은 설정 글(`debug.hudSections` · `gv_debugHUDSections`)을 읽고 씁니다.
-     * @details 글은 공백으로 나눈 낱말 목록이고, `이름` 은 켬 · `-이름` 은 끔입니다. 적히지 않은 섹션은 등록의 기본(`kDefaultOn`)을 따릅니다 —
+     * @details 글은 공백으로 나눈 낱말 목록이고, `이름` 은 켬 · `-이름` 은 끔입니다. 적히지 않은 섹션은 등록의 기본(`DefaultOn`)을 따릅니다 —
      *          그래서 새 모듈의 섹션은 저장된 글이 있어도 자기 기본으로 뜨고, 내린 모듈의 낱말은 지우지 않고 남깁니다.
      */
     struct SW_DEV_ENGINE_API DebugHUDSectionState
@@ -293,7 +296,7 @@ namespace sw
  */
 #define SW_DEBUG_HUD_CATEGORY( varName, pName, pTitle, order, flags, pFunc, pDrawFunc, pWatchGroup ) \
     SW_DEV_REGISTRATION_PATH_CHECK( "SW_DEBUG_HUD_CATEGORY" );                                       \
-    SW_STATIC_REGISTRATION( debugHUDSection, ::sw::DebugHUDSectionRegistration, ::sw::DebugHUDSectionAutoRegister, varName, pName, pTitle, pFunc, order, static_cast<uint8>( flags ), pDrawFunc, pWatchGroup )
+    SW_STATIC_REGISTRATION( debugHUDSection, ::sw::DebugHUDSectionRegistration, ::sw::DebugHUDSectionAutoRegister, varName, pName, pTitle, pFunc, order, flags, pDrawFunc, pWatchGroup )
 
 /** @brief HUD 줄만 있는 섹션입니다(`SW_DEBUG_HUD_CATEGORY`). */
 #define SW_DEBUG_HUD_SECTION( varName, pName, pTitle, order, flags, pFunc ) SW_DEBUG_HUD_CATEGORY( varName, pName, pTitle, order, flags, pFunc, nullptr, nullptr )

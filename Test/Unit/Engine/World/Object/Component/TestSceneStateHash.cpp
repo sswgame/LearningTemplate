@@ -177,7 +177,7 @@ namespace
             // 상태가 싣는 안쪽 칸(Transient 가 아닌 칸) 가운데 바꿀 수 있는 첫 칸이다. 첫 칸이 바꿀 수 없는 형식이어도 구조체는 바뀐다.
             for ( const PropertyInfo& inner : pType->getProperties() )
             {
-                if ( inner._metadata->hasFlag( PropertyMetadataFlag::kTransient ) == false && changeStateValue( registry, inner, pValue, inner._typeName, inner.getRawPointer( pValue ) ) )
+                if ( inner._metadata->hasFlag( PropertyMetadataFlag::Transient ) == false && changeStateValue( registry, inner, pValue, inner._typeName, inner.getRawPointer( pValue ) ) )
                     return true;
             }
             return false;
@@ -453,12 +453,12 @@ SW_TEST_CASE( StateHashTest, EveryStateFieldChangesTheHash )
     SW_REQUIRE_NOT_NULL( pComponent );
     registry.forEachType( [&]( const TypeInfo& type )
     {
-        const bool bAddableComponent = type.hasFlag( TypeDescFlag::kAbstract ) == false && type.isDerivedFrom( pComponent ) && type._addComponent != nullptr;
+        const bool bAddableComponent = type.hasFlag( TypeDescFlag::Abstract ) == false && type.isDerivedFrom( pComponent ) && type._addComponent != nullptr;
         if ( bAddableComponent == false )
             return;
         for ( const PropertyInfo& prop : type.getProperties() )
         {
-            if ( prop._metadata->hasFlag( PropertyMetadataFlag::kRuntimeState ) )
+            if ( prop._metadata->hasFlag( PropertyMetadataFlag::RuntimeState ) )
             {
                 stateTypes.push_back( type._fullyQualifiedName );
                 return;
@@ -472,7 +472,7 @@ SW_TEST_CASE( StateHashTest, EveryStateFieldChangesTheHash )
         const TypeInfo& type = *registry.findType( typeName );
         for ( const PropertyInfo& prop : type.getProperties() )
         {
-            if ( prop._metadata->hasFlag( PropertyMetadataFlag::kRuntimeState ) == false )
+            if ( prop._metadata->hasFlag( PropertyMetadataFlag::RuntimeState ) == false )
                 continue;
             GameObjectManager manager;
             GameObject*       pObject   = manager.createGameObject( hashed_string( "StateHashProbe" ) );

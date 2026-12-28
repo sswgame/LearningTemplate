@@ -632,5 +632,5 @@ namespace sw
     SW_DEV_COMMAND( AnimationRewindScrub, "anim.rewind.scrub", "anim.rewind.scrub <seconds ago>|resume",
                     "Freeze animation and show the recorded poses of the active scene that many seconds ago, or resume",
                     &AnimationRewindRecorderInternal::runAnimationRewindScrub );
-    SW_DEBUG_HUD_SECTION( animrewind, "animrewind", "Animation rewind (recording, target track)", AnimationRewindRecorderInternal::kSectionOrder, DebugHUDSectionFlag::kNone, &AnimationRewindRecorderInternal::writeSection );
+    SW_DEBUG_HUD_SECTION( animrewind, "animrewind", "Animation rewind (recording, target track)", AnimationRewindRecorderInternal::kSectionOrder, DebugHUDSectionFlag::None, &AnimationRewindRecorderInternal::writeSection );
 } // namespace sw

@@ -26,7 +26,7 @@ namespace sw::editor
         bindings.setCommandsSuspended( true );
     }
 
-    void ShortcutCaptureViewModel::submitChord( IShortcutBindings& bindings, Key key, uint8 modifierMask )
+    void ShortcutCaptureViewModel::submitChord( IShortcutBindings& bindings, Key key, ModifierKey modifierMask )
     {
         if ( isWaitingForChord() == false )
             return;

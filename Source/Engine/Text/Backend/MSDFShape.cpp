@@ -70,7 +70,7 @@ namespace sw
             struct Curve
             {
                 MSDFEdgeType _type{ MSDFEdgeType::Linear };
-                uint8        _channels{ MSDFChannel::kWhite };
+                MSDFChannel  _channels{ MSDFChannel::White };
                 Vec          _points[4]{};
                 Vec          _boundsMin{};
                 Vec          _boundsMax{};
@@ -359,24 +359,24 @@ namespace sw
             }
 
             /** @brief msdfgen 의 `switchColor` 입니다 — 다음 색을 고릅니다. @p banned 가 한 채널만 겹치면 그 채널을 뺀 나머지 둘로 간다. */
-            static void switchColor( uint8& inoutColor, uint64& inoutSeed, uint8 banned = 0 )
+            static void switchColor( MSDFChannel& inoutColor, uint64& inoutSeed, MSDFChannel banned = MSDFChannel::None )
             {
-                const uint8 combined      = static_cast<uint8>( inoutColor & banned );
-                const bool  bSingleBanned = combined == MSDFChannel::kRed || combined == MSDFChannel::kGreen || combined == MSDFChannel::kBlue;
+                const MSDFChannel combined      = inoutColor & banned;
+                const bool        bSingleBanned = combined == MSDFChannel::Red || combined == MSDFChannel::Green || combined == MSDFChannel::Blue;
                 if ( bSingleBanned )
                 {
-                    inoutColor = static_cast<uint8>( combined ^ MSDFChannel::kWhite );
+                    inoutColor = combined ^ MSDFChannel::White;
                     return;
                 }
-                if ( inoutColor == 0 || inoutColor == MSDFChannel::kWhite )
+                if ( inoutColor == MSDFChannel::None || inoutColor == MSDFChannel::White )
                 {
-                    static constexpr uint8 kStarts[3] = { MSDFChannel::kCyan, MSDFChannel::kMagenta, MSDFChannel::kYellow };
-                    inoutColor                        = kStarts[inoutSeed % 3];
+                    static constexpr MSDFChannel kStarts[3] = { MSDFChannel::Cyan, MSDFChannel::Magenta, MSDFChannel::Yellow };
+                    inoutColor                              = kStarts[inoutSeed % 3];
                     inoutSeed /= 3;
                     return;
                 }
                 const uint32 shifted = static_cast<uint32>( inoutColor ) << ( 1u + static_cast<uint32>( inoutSeed & 1u ) );
-                inoutColor           = static_cast<uint8>( ( shifted | ( shifted >> 3u ) ) & MSDFChannel::kWhite );
+                inoutColor           = static_cast<MSDFChannel>( shifted | ( shifted >> 3u ) ) & MSDFChannel::White;
                 inoutSeed >>= 1u;
             }
 
@@ -400,14 +400,14 @@ namespace sw
                 {
                     for ( MSDFEdge& edge : edges )
                     {
-                        edge._channels = MSDFChannel::kWhite;
+                        edge._channels = MSDFChannel::White;
                     }
                     return;
                 }
                 // 3) 모서리가 하나(물방울 모양): 세 구역으로 칠한다. 간선이 셋보다 적으면 삼등분한다.
                 if ( corners.size() == 1 )
                 {
-                    uint8 colors[3] = { MSDFChannel::kWhite, MSDFChannel::kWhite, 0 };
+                    MSDFChannel colors[3] = { MSDFChannel::White, MSDFChannel::White, MSDFChannel::None };
                     switchColor( colors[0], inoutSeed );
                     colors[2] = colors[0];
                     switchColor( colors[2], inoutSeed );
@@ -446,16 +446,16 @@ namespace sw
                 const size_t count       = edges.size();
                 const size_t start       = corners[0];
                 size_t       spline      = 0;
-                uint8        color       = MSDFChannel::kWhite;
+                MSDFChannel  color       = MSDFChannel::White;
                 switchColor( color, inoutSeed );
-                const uint8 initialColor = color;
+                const MSDFChannel initialColor = color;
                 for ( size_t index = 0; index < count; ++index )
                 {
                     const size_t edgeIndex = ( start + index ) % count;
                     if ( spline + 1 < cornerCount && corners[spline + 1] == edgeIndex )
                     {
                         ++spline;
-                        switchColor( color, inoutSeed, spline == cornerCount - 1 ? initialColor : static_cast<uint8>( 0 ) );
+                        switchColor( color, inoutSeed, spline == cornerCount - 1 ? initialColor : MSDFChannel::None );
                     }
                     edges[edgeIndex]._channels = color;
                 }
@@ -582,7 +582,7 @@ namespace sw
                     float64 threshold = 0.0;
                     for ( uint32 channel = 0; channel < 3; ++channel )
                     {
-                        if ( ( curve._channels & ( 1u << channel ) ) != 0 )
+                        if ( EnumUtil::hasAnyFlag( curve._channels, static_cast<MSDFChannel>( 1u << channel ) ) )
                             threshold = MathUtil::max( threshold, MathUtil::abs( bestArray[channel]._distance ) );
                     }
                     if ( curve.computeBoundsDistance( point ) > threshold )
@@ -592,7 +592,7 @@ namespace sw
                         allBest = hit;
                     for ( uint32 channel = 0; channel < 3; ++channel )
                     {
-                        if ( ( curve._channels & ( 1u << channel ) ) != 0 && Internal::isCloser( hit, bestArray[channel] ) )
+                        if ( EnumUtil::hasAnyFlag( curve._channels, static_cast<MSDFChannel>( 1u << channel ) ) && Internal::isCloser( hit, bestArray[channel] ) )
                         {
                             bestArray[channel]  = hit;
                             bestCurves[channel] = &curve;

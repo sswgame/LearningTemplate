@@ -88,15 +88,15 @@ namespace sw::editor
             // ------------------------------------------------------------------------------
             // EditorClick, EditorText, EditorKey: ImGui 입력
             // ------------------------------------------------------------------------------
-            /** @brief `mods` 마스크(`EditorModifierBit`)를 ImGui 수정자 키 목록으로 바꿉니다. 읽기와 모르는 이름 검사는 `Validation::parseModifiers` 가 한다. */
-            [[nodiscard]] static vector<int32> makeImGuiModifiers( uint8 modifierMask )
+            /** @brief `mods` 마스크(`ModifierKey`)를 ImGui 수정자 키 목록으로 바꿉니다. 읽기와 모르는 이름 검사는 `Validation::parseModifiers` 가 한다. */
+            [[nodiscard]] static vector<int32> makeImGuiModifiers( ModifierKey modifierMask )
             {
                 vector<int32> keys;
-                if ( ( modifierMask & EditorModifierBit::kCtrl ) != 0 )
+                if ( EnumUtil::hasAnyFlag( modifierMask, ModifierKey::Ctrl ) )
                     keys.push_back( ImGuiKey_LeftCtrl );
-                if ( ( modifierMask & EditorModifierBit::kShift ) != 0 )
+                if ( EnumUtil::hasAnyFlag( modifierMask, ModifierKey::Shift ) )
                     keys.push_back( ImGuiKey_LeftShift );
-                if ( ( modifierMask & EditorModifierBit::kAlt ) != 0 )
+                if ( EnumUtil::hasAnyFlag( modifierMask, ModifierKey::Alt ) )
                     keys.push_back( ImGuiKey_LeftAlt );
                 return keys;
             }
@@ -299,7 +299,7 @@ namespace sw::editor
             {
                 const EditorClickParams params = step.readValidatedProperties<EditorClickParams>();
                 const string&           mark   = params._mark;
-                uint8                   modifierMask{ 0 };
+                ModifierKey             modifierMask{ ModifierKey::None };
                 (void)Validation::parseModifiers( params._mods, modifierMask ); // 시작 때 검사했다
                 const int32         button    = params._button;
                 const float2        anchor    = params._anchor;
@@ -384,7 +384,7 @@ namespace sw::editor
                 if ( reportClippedMark( runner, step, mark ) || reportUnreachableMark( runner, step, mark, params._anchor ) )
                     return true;
                 EditorAutomationInput::releaseMouseHold(); // 조준 붙잡기를 놓는다 — 아래 누름 · 이동이 끌기 경로를 넣는다
-                uint8 modifierMask{ 0 };
+                ModifierKey modifierMask{ ModifierKey::None };
                 (void)Validation::parseModifiers( params._mods, modifierMask ); // 시작 때 검사했다
                 float64             deltaX    = static_cast<float64>( params._dx.value_or( 0.0f ) );
                 float64             deltaY    = static_cast<float64>( params._dy.value_or( 0.0f ) );

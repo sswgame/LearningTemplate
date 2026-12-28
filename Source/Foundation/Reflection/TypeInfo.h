@@ -5,6 +5,7 @@
  *          (`TypeMetadata` · `PropertyMetadata` · `FunctionMetadata`)는 `PropertyMetadata.h` 에 있고 여기서는 `ReflectMetadataBox` 로만 든다 — 메타데이터 칸을 읽는 인라인 본문을 두지 않는다.
  */
 #pragma once
+#include "Core/Base/EnumUtil.h"
 #include "Core/ReflectionSchema/ReflectionConstants.h"
 
 #include "Foundation/Reflection/EnumInfo.h"
@@ -274,6 +275,18 @@ namespace sw
         vector<unique_ptr<Snapshot>> _ownedList; ///< 지금 판과 옛 판 — 이 칸이 사는 동안 산다
     };
 
+    /** @brief 선언에서 구한 판정 비트입니다(`TypeDerivedCache::_derivedFlags`, `TypeInfo::computeDerivedFlags` 가 구한다). */
+    enum class TypeDerivedFlag : uint8
+    {
+        None                = 0,
+        PODFastPath         = 1u << 0,
+        HasSaveGameProperty = 1u << 1,
+        HasValidator        = 1u << 2,
+        Built               = 1u << 3, ///< 판정을 구했다. 상속 목록을 비우면 함께 내려간다
+        HasRequiredProperty = 1u << 4,
+        HasReadValidator    = 1u << 5,
+    };
+
     /**
      * @struct TypeDerivedCache
      * @brief `TypeInfo` 의 선언에서 파생된 캐시(상속 병합 목록, 자기 이름 맵, 부모 포인터, 판정)를 한 칸에 묶습니다.
@@ -310,14 +323,14 @@ namespace sw
          */
         mutable atomic<uint32> _parentMissGeneration{ 0 };
         /**
-         * @brief 판정(POD · 세이브 · 검증)과 "구했다" 표시의 비트(`TypeInfo::kDerived*`)입니다. `TypeInfo::computeDerivedFlags` 가 한 번에 구한다 — 조회는 읽기만 한다.
+         * @brief 판정(POD · 세이브 · 검증)과 "구했다" 표시의 비트(`TypeDerivedFlag`)입니다. `TypeInfo::computeDerivedFlags` 가 한 번에 구한다 — 조회는 읽기만 한다.
          * @details 레지스트리는 등록 · 별칭 · 해제 때 바뀐 타입의 상속 목록을 모두 다시 지은 뒤 같은 독점 잠금 안에서 판정을 구한다(`TypeRegistry::relinkAffectedLocked`)
          *          — 발행 전에 끝나 다른 스레드가 "구하지 않은" 타입을 보지 않는다. 검증 판정이 칸 타입의 상속 목록을 재귀로 읽어 모두 지은 뒤다.
          *          원자값인 까닭: 자손을 다시 이을 때 잠금 없이 읽는 스레드(`canConstruct` 등)와 겹쳐 쓴다 — 비트필드였을 때는 쓰기의 읽고-고쳐-쓰기가
          *          같은 바이트의 다른 비트를 옛 값으로 되돌릴 수 있었다. 레지스트리 밖 사본(테스트)은 `rebuildDerivedCaches` → `computeDerivedFlags( resolver )` 를 직접 부른다.
          *          구하지 않은 채 물으면 멈춘다.
          */
-        atomic<uint8> _derivedFlags{ 0 };
+        atomic<TypeDerivedFlag> _derivedFlags{ TypeDerivedFlag::None };
         /** @brief 저작 저장이 쓰는 칸의 상속 포함 배치 해시입니다. 판정과 함께 구하고 같은 "구했다" 비트로 발행한다(`TypeInfo::getSchemaLayoutHash`). */
         atomic<uint32> _schemaLayoutHash{ 0 };
         uint8          _bIsCacheBuilt{ SW_FALSE }; ///< 자기 이름 맵(`_nameToProperty` · `_nameToMethod`)을 지었다. 아니면 이름 조회는 선형으로 찾는다
@@ -415,17 +428,10 @@ namespace sw
          */
         uint32 _contentGeneration;
         /** @brief 켜진 `TypeDescFlag` 비트입니다. 서술자(`TypeDesc::_flags`)를 그대로 옮긴다. */
-        uint32 _flags;
+        TypeDescFlag _flags;
         /** @brief 인스턴스 정렬(`alignof`, 128 이하)입니다. `ReflectedInstance::create` 가 이 정렬로 블록을 잡는다(AVX 멤버 같은 큰 정렬을 어긋난 주소에 짓지 않게). */
         uint8                  _alignment;
         [[maybe_unused]] uint8 _reservedPadding[3];
-
-        static constexpr uint8 kDerivedPODFastPath         = 1u << 0;
-        static constexpr uint8 kDerivedHasSaveGameProperty = 1u << 1;
-        static constexpr uint8 kDerivedHasValidator        = 1u << 2;
-        static constexpr uint8 kDerivedFlagsBuilt          = 1u << 3; ///< 판정을 구했다. 상속 목록을 비우면 함께 내려간다
-        static constexpr uint8 kDerivedHasRequiredProperty = 1u << 4;
-        static constexpr uint8 kDerivedHasReadValidator    = 1u << 5;
 
         /** @brief 비어 있는 TypeInfo 를 만듭니다. */
         TypeInfo() noexcept;
@@ -451,13 +457,16 @@ namespace sw
         bool isHiddenInMenu() const noexcept;
 
         /** @brief 팩토리나 `$ctor` 로 인스턴스를 만들 수 있으면 true 입니다. */
-        bool canConstruct() const noexcept { return hasFlag( TypeDescFlag::kAbstract | TypeDescFlag::kStatic | TypeDescFlag::kPrimitive ) == false; }
+        bool canConstruct() const noexcept
+        {
+            return hasFlag( EnumUtil::setFlag( EnumUtil::setFlag( TypeDescFlag::Abstract, TypeDescFlag::Static ), TypeDescFlag::Primitive ) ) == false;
+        }
 
         /** @brief @p flag(`TypeDescFlag` 비트를 OR 한 값)의 비트가 하나라도 켜졌으면 true 입니다. */
-        bool hasFlag( const uint32 flag ) const noexcept { return ( _flags & flag ) != 0; }
+        bool hasFlag( const TypeDescFlag flag ) const noexcept { return EnumUtil::hasAnyFlag( _flags, flag ); }
 
         /** @brief REFLECT 없이 등록된 내장 타입(int32, float32, …)이면 true 입니다. */
-        bool isPrimitive() const noexcept { return hasFlag( TypeDescFlag::kPrimitive ); }
+        bool isPrimitive() const noexcept { return hasFlag( TypeDescFlag::Primitive ); }
 
         /**
          * @brief 저작 저장이 쓰는 칸(`PropertyMetadata::isAuthored`)의 상속 포함 배치 해시입니다(`computeDerivedFlags` 가 구한 값). 이름 · 형식(컨테이너면 원소 · 키까지)의 차례가 같으면 같다.
@@ -483,7 +492,7 @@ namespace sw
          */
         void computeDerivedFlags( const TypeResolver& resolver );
         /** @brief 판정을 구했는지입니다(`computeDerivedFlags`). 레지스트리에 든 살아 있는 타입은 늘 true 입니다. */
-        bool hasDerivedFlags() const { return ( _derived._derivedFlags.load( std::memory_order_acquire ) & kDerivedFlagsBuilt ) != 0; }
+        bool hasDerivedFlags() const { return EnumUtil::hasAnyFlag( _derived._derivedFlags.load( std::memory_order_acquire ), TypeDerivedFlag::Built ); }
         /** @brief 이 타입이 targetFullyQualifiedName 이거나 그 파생이면 true 입니다. 부모가 등록되지 않았어도 `_parentFullyQualifiedName` 이 같으면 true 입니다. */
         bool isDerivedFrom( const hashed_string& targetFullyQualifiedName ) const;
         /**
@@ -664,7 +673,7 @@ namespace sw
         /** @brief 지금 발행된 상속 판입니다(부모가 있는 타입만). 짓지 않았으면 멈춘다 — 목록과 맵을 같은 판에서 읽도록 한 번만 부른다. */
         const TypeInheritedPropertySlot::Snapshot& loadInheritedProperties() const;
         /** @brief 파생 판정 깃발입니다. 아직 구하지 않았으면 단언으로 멈춘다(판정 접근자 여섯의 공통 앞부분). */
-        uint8 loadBuiltDerivedFlags() const;
+        TypeDerivedFlag loadBuiltDerivedFlags() const;
         /** @brief 선언 멤버(파생 캐시 · 조상 표 · 내용 세대 밖)를 @p source 에서 가져오고 파생 캐시를 비웁니다. 복사 · 이동 대입이 함께 쓴다(값 범주대로 목록을 복사하거나 옮긴다). */
         template <typename TSource>
         void assignDeclared( TSource&& source );

@@ -231,7 +231,7 @@ namespace sw::editor
         return false;
     }
 
-    bool EditorShortcutMap::rebindShortcut( string_view action, Key key, uint8 modifierMask, hashed_string& outConflictAction )
+    bool EditorShortcutMap::rebindShortcut( string_view action, Key key, ModifierKey modifierMask, hashed_string& outConflictAction )
     {
         const hashed_string actionName( string( action ).c_str() );
         uint32              bindIndex = 0;
@@ -250,7 +250,7 @@ namespace sw::editor
         return true;
     }
 
-    bool EditorShortcutMap::swapShortcut( string_view action, string_view otherAction, Key key, uint8 modifierMask )
+    bool EditorShortcutMap::swapShortcut( string_view action, string_view otherAction, Key key, ModifierKey modifierMask )
     {
         const hashed_string actionName( string( action ).c_str() );
         const hashed_string otherName( string( otherAction ).c_str() );

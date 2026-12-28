@@ -9,27 +9,31 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /** @brief 타입의 플래그 비트입니다. 서술자(`TypeDesc::_flags`)가 적고 등록이 `TypeInfo::_flags` 로 그대로 옮긴다. */
-    struct TypeDescFlag
+    ENUM( Flags )
+    enum class TypeDescFlag : uint32
     {
-        static constexpr uint32 kAbstract  = 1u << 0; ///< `REFLECT( Abstract )` 이거나 C++ 추상 클래스다. 생성할 수 없다(`UCLASS( Abstract )` 자리)
-        static constexpr uint32 kStatic    = 1u << 1; ///< `REFLECT( Static )` 타입(함수 라이브러리)이다. `FunctionMetadataFlag::kStatic` 과 다르다
-        static constexpr uint32 kPrimitive = 1u << 2; ///< 내장 스칼라나 문자열 타입이다(int32, bool, sw::string 등). REFLECT 코드젠이 없다
+        None      = 0,
+        Abstract  = 1u << 0, ///< `REFLECT( Abstract )` 이거나 C++ 추상 클래스다. 생성할 수 없다(`UCLASS( Abstract )` 자리)
+        Static    = 1u << 1, ///< `REFLECT( Static )` 타입(함수 라이브러리)이다. `FunctionMetadataFlag::Static` 과 다르다
+        Primitive = 1u << 2, ///< 내장 스칼라나 문자열 타입이다(int32, bool, sw::string 등). REFLECT 코드젠이 없다
         /** @brief `REFLECT( Interface )` 형식이다 — 상태 없는 계약(순수 가상 + vptr 하나, 생성 코드의 `static_assert` 가 지킨다). 만들 수 없고 컴포넌트가 포트 멤버로 내보낸다. */
-        static constexpr uint32 kInterface = 1u << 3;
+        Interface = 1u << 3,
         /**
          * @brief 이 타입(또는 조상)이 틱 함수 · 상태 함수를 가졌는지다. 생성 코드가 컴파일 타임 트레이트로 켠다(`generated::GeneratedTypeUtil::makeTypeDesc`) — 엔진의 판정과 같은 답이다.
          * @details `onTick` 은 `HasOnTickOverride_v`(주 틱을 켜는 판정과 같다), `onSubTick` 은 `HasOnSubTickOverride_v` 이고 컴포넌트만 켠다.
          *          `serializeState` 는 `HasSerializeState`(Engine/Base/EngineFwd.h, 상태 해시 · 롤백 대상)다. 일괄 틱 등록은 직접 선언 여부를 따로 컴파일에서 본다(`TickBatchOf::makeDeclaredTickEntry`).
          */
-        static constexpr uint32 kOverridesTick           = 1u << 4;
-        static constexpr uint32 kOverridesSubTick        = 1u << 5;
-        static constexpr uint32 kOverridesSerializeState = 1u << 6;
-        static constexpr uint32 kRegisteredComponent     = 1u << 7; ///< 씬 레지스트리(`ComponentRegistry`)의 자기 목록을 가지는 컴포넌트(`SW_REGISTERED_COMPONENT`, 스스로 표시한 것만)
+        OverridesTick           = 1u << 4,
+        OverridesSubTick        = 1u << 5,
+        OverridesSerializeState = 1u << 6,
+        RegisteredComponent     = 1u << 7, ///< 씬 레지스트리(`ComponentRegistry`)의 자기 목록을 가지는 컴포넌트(`SW_REGISTERED_COMPONENT`, 스스로 표시한 것만)
         /** @brief RuntimeState 칸을 상태 바이트로만 싣는 컴포넌트다(`Component::kStateBytesRoot`, 물려받은 것도 센다). 상태 칸 전수 테스트가 이것으로 컴포넌트를 고른다. */
-        static constexpr uint32 kStateBytesRoot = 1u << 8;
+        StateBytesRoot = 1u << 8,
     };
 
     struct TypeInfo;

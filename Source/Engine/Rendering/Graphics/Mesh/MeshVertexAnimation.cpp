@@ -20,12 +20,18 @@ namespace sw
 {
     namespace
     {
+        /** @brief 쿠킹본 머리의 플래그 비트입니다. */
+        enum class VertexAnimationFileFlag : uint32
+        {
+            None       = 0,
+            Loop       = 1u << 0,
+            AnchorRoot = 1u << 1
+        };
+
         struct MeshVertexAnimationInternal
         {
-            /** @brief 쿠킹본 매직, 헤더 크기, 플래그입니다. */
-            static constexpr size_t kHeaderSize     = 52;
-            static constexpr uint32 kFlagLoop       = 1u;
-            static constexpr uint32 kFlagAnchorRoot = 2u;
+            /** @brief 쿠킹본 헤더 크기입니다. */
+            static constexpr size_t kHeaderSize = 52;
         };
     } // namespace
 
@@ -94,13 +100,14 @@ namespace sw
         outBytes.clear();
         outBytes.reserve( MeshVertexAnimationInternal::kHeaderSize + _frameVertices.size() * sizeof( MeshVertexAnimationElement ) );
         kFormat.write( outBytes );
-        const uint32 flags = ( _loopMode == LoopMode::Loop ? MeshVertexAnimationInternal::kFlagLoop : 0u ) |
-                             ( _bAnchorRootMotion == SW_TRUE ? MeshVertexAnimationInternal::kFlagAnchorRoot : 0u );
+        VertexAnimationFileFlag flags = _loopMode == LoopMode::Loop ? VertexAnimationFileFlag::Loop : VertexAnimationFileFlag::None;
+        if ( _bAnchorRootMotion == SW_TRUE )
+            flags = EnumUtil::setFlag( flags, VertexAnimationFileFlag::AnchorRoot );
         ByteOrderCodec::appendUint32( outBytes, _frameCount );
         ByteOrderCodec::appendUint32( outBytes, _vertexCount );
         ByteOrderCodec::appendFloat32( outBytes, _framesPerSecond );
         ByteOrderCodec::appendFloat32( outBytes, _duration.toSecondsFloat32() ); // 파일은 float 초다
-        ByteOrderCodec::appendUint32( outBytes, flags );
+        ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( flags ) );
         ByteWriter writer{ outBytes };
         writer.writeFloat3( _boundsCenter );
         writer.writeFloat3( _boundsHalfExtent );
@@ -116,13 +123,13 @@ namespace sw
         ByteReader reader{ pData, pData != nullptr ? byteCount : 0 };
         if ( kFormat.read( reader, sourceLabel, MeshVertexAnimationInternal::kHeaderSize ) == false )
             return false;
-        const uint32  frameCount       = reader.readUint32();
-        const uint32  vertexCount      = reader.readUint32();
-        const float32 frameRate        = reader.readFloat32(); // NaN 은 `<= 0` 을 지나 샘플링에서 미정의 정수 변환이 된다 — 읽기가 거절한다.
-        const float32 duration         = reader.readFloat32();
-        const uint32  flags            = reader.readUint32();
-        const float3  boundsCenter     = reader.readFloat3();
-        const float3  boundsHalfExtent = reader.readFloat3();
+        const uint32                  frameCount       = reader.readUint32();
+        const uint32                  vertexCount      = reader.readUint32();
+        const float32                 frameRate        = reader.readFloat32(); // NaN 은 `<= 0` 을 지나 샘플링에서 미정의 정수 변환이 된다 — 읽기가 거절한다.
+        const float32                 duration         = reader.readFloat32();
+        const VertexAnimationFileFlag flags            = static_cast<VertexAnimationFileFlag>( reader.readUint32() );
+        const float3                  boundsCenter     = reader.readFloat3();
+        const float3                  boundsHalfExtent = reader.readFloat3();
         // 원소 수는 나눠서 맞춘다(`readPodList`) — 곱하면 2^30 프레임 × 2^31 정점이 0 바이트로 넘쳐 머리만 있는 파일이 통과하고 거대한 표를 잡는다.
         Duration                           parsedDuration{};
         const bool                         bReadable = reader.hasFailed() == false && frameCount > 0 && vertexCount > 0 && frameRate > 0.0f && duration >= 0.0f &&
@@ -141,8 +148,8 @@ namespace sw
         _vertexCount       = vertexCount;
         _framesPerSecond   = frameRate;
         _duration          = parsedDuration;
-        _loopMode          = ( flags & MeshVertexAnimationInternal::kFlagLoop ) != 0 ? LoopMode::Loop : LoopMode::Once;
-        _bAnchorRootMotion = ( flags & MeshVertexAnimationInternal::kFlagAnchorRoot ) != 0 ? SW_TRUE : SW_FALSE;
+        _loopMode          = EnumUtil::hasAnyFlag( flags, VertexAnimationFileFlag::Loop ) ? LoopMode::Loop : LoopMode::Once;
+        _bAnchorRootMotion = EnumUtil::hasAnyFlag( flags, VertexAnimationFileFlag::AnchorRoot ) ? SW_TRUE : SW_FALSE;
         _contentID         = IdentityToken::make();
         return true;
     }

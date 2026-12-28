@@ -38,7 +38,7 @@ namespace sw
         for ( const TypeAutoRegister* pAutoRegister = TypeAutoRegister::getChain().getHead(); pAutoRegister != nullptr; pAutoRegister = pAutoRegister->_pNext )
         {
             const TypeDesc& desc = pAutoRegister->_pGetDesc();
-            if ( ( desc._flags & TypeDescFlag::kPrimitive ) != 0u )
+            if ( EnumUtil::hasAnyFlag( desc._flags, TypeDescFlag::Primitive ) )
                 _typeRegistry->registerType( desc );
         }
         for ( const hashed_string& structFullyQualifiedName : structFullyQualifiedNames )

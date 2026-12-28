@@ -24,7 +24,7 @@ namespace sw
             static constexpr float32 kDefaultStepFraction = 0.05f;
 
             /** @brief 값 · 범위 · 색은 그리기만 바뀝니다. 세터와 칸 표가 함께 읽는다. */
-            static constexpr uint32 kPaintDirty = WidgetDirty::kPaint;
+            static constexpr WidgetDirty kPaintDirty = WidgetDirty::Paint;
         };
     } // namespace
 
@@ -328,7 +328,7 @@ namespace sw
         outInfo._role  = AccessibleRole::ProgressBar;
         outInfo._bLeaf = true;
         outInfo._name  = getAccessibleName();
-        outInfo._states |= AccessibleState::kReadOnly;
+        outInfo._states |= AccessibleState::ReadOnly;
         outInfo._bHasRange  = true;
         outInfo._rangeMin   = 0.0f;
         outInfo._rangeMax   = 1.0f;

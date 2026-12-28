@@ -48,7 +48,7 @@ namespace sw
     /**
      * @class PanelWidget
      * @brief 자식을 가지는 위젯입니다. 자식 순서가 그리기 순서이고(뒤가 위이며, z 순서를 두는 패널은 `collectPaintOrder`), 히트 테스트는 그 역순입니다.
-     * @details 자식을 붙이거나 떼면 자기 kLayout 으로 무효화한다. 트리에 붙어 있으면 자식도 함께 붙고 떨어진다(번호와 이름).
+     * @details 자식을 붙이거나 떼면 자기 Layout 으로 무효화한다. 트리에 붙어 있으면 자식도 함께 붙고 떨어진다(번호와 이름).
      */
     REFLECT( Abstract )
     class SW_API PanelWidget : public Widget
@@ -59,7 +59,7 @@ namespace sw
         PanelWidget();
         ~PanelWidget() override;
 
-        /** @brief 자식을 끝에 붙이고 그 포인터를 반환합니다(소유는 패널). kLayout 으로 무효화합니다. */
+        /** @brief 자식을 끝에 붙이고 그 포인터를 반환합니다(소유는 패널). Layout 으로 무효화합니다. */
         Widget* addChild( unique_ptr<Widget> child );
         /** @brief 자식을 @p index 위치에 끼웁니다(끝을 넘으면 끝에 붙입니다). */
         Widget* insertChild( uint32 index, unique_ptr<Widget> child );

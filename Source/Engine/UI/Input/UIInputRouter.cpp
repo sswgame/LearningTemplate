@@ -262,7 +262,7 @@ namespace sw
         WidgetTree* pFocusTree = _focus.findFocusedTree();
         Widget*     pFocused   = pFocusTree != nullptr ? pFocusTree->findWidgetByID( _focus.getFocusedWidget() ) : nullptr;
         if ( pFocused != nullptr )
-            pFocused->invalidate( WidgetDirty::kStyle );
+            pFocused->invalidate( WidgetDirty::Style );
         return true;
     }
 

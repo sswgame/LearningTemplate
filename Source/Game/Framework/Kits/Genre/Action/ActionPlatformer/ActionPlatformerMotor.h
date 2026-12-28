@@ -87,17 +87,19 @@ namespace sw
     };
 
     /** @brief 한 틱에 일어난 일(비트)입니다. 기반 몸의 일은 `PlatformerMotor2D::hasEvent( PlatformerEvent::… )` 로 확인합니다. */
-    struct ActionMotorEvent
+    ENUM( Flags )
+    enum class ActionMotorEvent : uint32
     {
-        static constexpr uint32 kGlideStarted    = 1u << 0;
-        static constexpr uint32 kGlideEnded      = 1u << 1;
-        static constexpr uint32 kGrappleAttached = 1u << 2;
-        static constexpr uint32 kGrappleReleased = 1u << 3;
-        static constexpr uint32 kDrillEntered    = 1u << 4;
-        static constexpr uint32 kDrillExited     = 1u << 5;
-        static constexpr uint32 kDrillJumped     = 1u << 6; ///< 튀어나오며 점프했다
-        static constexpr uint32 kDrillAborted    = 1u << 7; ///< 흙에 닿지 못해 그만두었다
-        static constexpr uint32 kWallRunStarted  = 1u << 8;
+        None            = 0,
+        GlideStarted    = 1u << 0,
+        GlideEnded      = 1u << 1,
+        GrappleAttached = 1u << 2,
+        GrappleReleased = 1u << 3,
+        DrillEntered    = 1u << 4,
+        DrillExited     = 1u << 5,
+        DrillJumped     = 1u << 6, ///< 튀어나오며 점프했다
+        DrillAborted    = 1u << 7, ///< 흙에 닿지 못해 그만두었다
+        WallRunStarted  = 1u << 8
     };
 
     /**
@@ -173,7 +175,7 @@ namespace sw
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         uint8 _bWallRunSpent{ SW_FALSE }; ///< 이번에 뜬 동안 이미 벽을 달렸다(땅에 닿으면 풀린다)
         PROPERTY( Transient )
-        uint32 _events; ///< 이번 틱의 `ActionMotorEvent` 비트. 테스트가 반사 칸으로 읽는다
+        ActionMotorEvent _events; ///< 이번 틱의 `ActionMotorEvent` 비트. 테스트가 반사 칸으로 읽는다
         PROPERTY( RuntimeState )
         ActionMoveMode _mode{ ActionMoveMode::Normal };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )

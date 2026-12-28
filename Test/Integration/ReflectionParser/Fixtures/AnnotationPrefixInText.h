@@ -1,5 +1,5 @@
 // EXPECT-GEN: "count", "count", "int32"
-// EXPECT-GEN: PropertyMetadataFlag::kReadOnly
+// EXPECT-GEN: PropertyMetadataFlag::ReadOnly
 // EXPECT-GEN: self->ping()
 // EXPECT-NOT-GEN: TaskValue{ self->ping() }
 #pragma once

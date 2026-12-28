@@ -500,7 +500,7 @@ namespace sw
                         return ReflectVisitFlow::Continue;
 
                     const ValueAddress propValue{ field._pValue }; // 걷기가 이미 구한 값 주소다
-                    const bool         bSkipsEmpty = prop._metadata->hasFlag( PropertyMetadataFlag::kSkipIfEmpty ) && context.shouldWriteEmptyValues() == false;
+                    const bool         bSkipsEmpty = prop._metadata->hasFlag( PropertyMetadataFlag::SkipIfEmpty ) && context.shouldWriteEmptyValues() == false;
                     switch ( PropertySerializer::classifyProperty( prop ) )
                     {
                         case PropertyFieldCategory::BitField:

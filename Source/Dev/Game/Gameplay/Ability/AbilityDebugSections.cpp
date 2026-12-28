@@ -73,5 +73,5 @@ namespace sw
         };
     } // namespace
 
-    SW_DEBUG_HUD_SECTION( ability, "ability", "Ability (effects, tags, log)", 270, DebugHUDSectionFlag::kNone, &AbilityDebugSectionsInternal::writeAbility );
+    SW_DEBUG_HUD_SECTION( ability, "ability", "Ability (effects, tags, log)", 270, DebugHUDSectionFlag::None, &AbilityDebugSectionsInternal::writeAbility );
 } // namespace sw

@@ -99,6 +99,6 @@ namespace sw
         };
     } // namespace
 
-    SW_DEBUG_HUD_SECTION( quest, "quest", "Quests", PlayerStateDebugSectionsInternal::kQuestHUDOrder, DebugHUDSectionFlag::kNone, &PlayerStateDebugSectionsInternal::writeQuest );
-    SW_DEBUG_HUD_SECTION( progress, "progress", "Progress (flags, wallet, bag)", PlayerStateDebugSectionsInternal::kProgressHUDOrder, DebugHUDSectionFlag::kNone, &PlayerStateDebugSectionsInternal::writeProgress );
+    SW_DEBUG_HUD_SECTION( quest, "quest", "Quests", PlayerStateDebugSectionsInternal::kQuestHUDOrder, DebugHUDSectionFlag::None, &PlayerStateDebugSectionsInternal::writeQuest );
+    SW_DEBUG_HUD_SECTION( progress, "progress", "Progress (flags, wallet, bag)", PlayerStateDebugSectionsInternal::kProgressHUDOrder, DebugHUDSectionFlag::None, &PlayerStateDebugSectionsInternal::writeProgress );
 } // namespace sw

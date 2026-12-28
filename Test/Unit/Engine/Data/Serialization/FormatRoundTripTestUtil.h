@@ -173,7 +173,7 @@ namespace sw
                     destination.set( XMLFields::getAttributeName( prop ) ).assignFrom( field );
                     continue;
                 }
-                if ( prop._metadata->hasFlag( PropertyMetadataFlag::kExtraAttributes ) )
+                if ( prop._metadata->hasFlag( PropertyMetadataFlag::ExtraAttributes ) )
                 {
                     const PropertyListView entryProperties = pStruct->getProperties();
                     for ( size_t index = 0; index < field.size(); ++index )

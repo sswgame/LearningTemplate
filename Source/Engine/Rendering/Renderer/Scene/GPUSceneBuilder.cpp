@@ -1455,42 +1455,42 @@ namespace sw
             bool                          _bPermutationSame{ false };
 
             /** @brief 칸 [start, end) 의 후보를 채우고 표시를 만듭니다. 출력 조각의 0 번이 칸 @p start 다. */
-            void operator()( uint32 start, uint32 end, span<DrawCandidate> outCandidates, span<uint8> outFlags ) const
+            void operator()( uint32 start, uint32 end, span<DrawCandidate> outCandidates, span<CollectFlag> outFlags ) const
             {
                 for ( uint32 index = start; index < end; ++index )
                 {
                     DrawCandidate&            candidate = outCandidates[index - start];
-                    uint8                     flag      = 0u;
+                    CollectFlag               flag      = CollectFlag::None;
                     const CandidateFillResult fill      = ( index < _meshCount ) ? _pBuilder->fillCandidateFromPrimitive( _ppPrimitive[index], _pScene, candidate )
                                                                                  : _pBuilder->fillCandidateFromInstanceEntry( _pEntry[index - _meshCount], _pScene, candidate );
                     if ( fill == CandidateFillResult::Included )
                         flag = compareWithPrevious( index, candidate );
                     else if ( fill == CandidateFillResult::MaterialPending )
-                        flag = kCollectMaterialPending;
+                        flag = CollectFlag::MaterialPending;
                     outFlags[index - start] = flag;
                 }
             }
 
             /** @brief 채운 후보를 지난 프레임의 같은 슬롯과 비교해 표시를 만듭니다. 셰이더가 같으면 지난 해시를 그대로 쓴다. */
-            uint8 compareWithPrevious( uint32 index, DrawCandidate& candidate ) const
+            CollectFlag compareWithPrevious( uint32 index, DrawCandidate& candidate ) const
             {
                 const uint32 previousIndex = ( _pPreviousMap != nullptr ) ? _pPreviousMap[index] : kInvalidCandidateIndex;
                 if ( previousIndex >= _previousCount )
-                    return kCollectIncluded | kCollectNeedsHashRecord;
+                    return EnumUtil::setFlag( CollectFlag::Included, CollectFlag::NeedsHashRecord );
                 const DrawCandidate& previous = _pPreviousCandidate[previousIndex];
                 // 해시는 (머티리얼, 인스턴스, 퍼뮤테이션 세대)의 함수다. 셋이 같으면 지난 값이 그대로 맞고,
                 // 그래야 키와 내용 비교도 의미가 있다(해시가 키에 들어 있다).
                 const bool bSameShader = _bPermutationSame && previous._material == candidate._material && previous._instance == candidate._instance &&
                                          previous.usesFadeDither() == candidate.usesFadeDither();
                 if ( bSameShader == false )
-                    return kCollectIncluded | kCollectNeedsHashRecord;
+                    return EnumUtil::setFlag( CollectFlag::Included, CollectFlag::NeedsHashRecord );
                 candidate._permutationHash = previous._permutationHash;
-                uint8 flag                 = kCollectIncluded;
+                CollectFlag flag           = CollectFlag::Included;
                 if ( candidate.hasSameBatchKey( previous ) )
                 {
-                    flag |= kCollectKeySame;
+                    flag = EnumUtil::setFlag( flag, CollectFlag::KeySame );
                     if ( candidate == previous )
-                        flag |= kCollectContentSame;
+                        flag = EnumUtil::setFlag( flag, CollectFlag::ContentSame );
                 }
                 return flag;
             }
@@ -1508,7 +1508,7 @@ namespace sw
 
         // 후보 배열은 칸 수보다 클 수 있다(제자리에 덮어쓰며 줄이지 않는다) — 앞 `primitiveCount` 칸만 출력이다.
         engine::parallelFor( primitiveCount, ParallelSchedule::serialBelow( kParallelCollectPrimitiveCount ), job, span<DrawCandidate>( _scratchCandidates ).subspan( 0, primitiveCount ),
-                             span<uint8>( _collectFlags ) );
+                             span<CollectFlag>( _collectFlags ) );
         return compactCollectedCandidates( input, primitiveCount, bPreviousAligned );
     }
 
@@ -1535,11 +1535,11 @@ namespace sw
         _slotSerials.resize( primitiveCount, 0u );
         for ( uint32 slot = 0; slot < primitiveCount; ++slot )
         {
-            const uint8 flag         = _collectFlags[slot];
-            const bool  bWasIncluded = _primitiveToCandidate[slot] != kInvalidCandidateIndex; // 쓰기 전에 읽는다. 같은 테이블을 제자리에서 새로 쓴다
-            if ( ( flag & kCollectIncluded ) == 0u )
+            const CollectFlag flag         = _collectFlags[slot];
+            const bool        bWasIncluded = _primitiveToCandidate[slot] != kInvalidCandidateIndex; // 쓰기 전에 읽는다. 같은 테이블을 제자리에서 새로 쓴다
+            if ( EnumUtil::hasAnyFlag( flag, CollectFlag::Included ) == false )
             {
-                if ( ( flag & kCollectMaterialPending ) != 0u )
+                if ( EnumUtil::hasAnyFlag( flag, CollectFlag::MaterialPending ) )
                     _materialPendingSlots.push_back( slot );
                 bAllKeySame                 = bAllKeySame && bWasIncluded == false;
                 bAllContentSame             = bAllContentSame && bWasIncluded == false;
@@ -1552,14 +1552,14 @@ namespace sw
                 continue;
             }
             // 지연 캐시를 건드리는 해시는 여기 직렬 구간에서, 달라진 칸만 기록한다.
-            if ( ( flag & kCollectNeedsHashRecord ) != 0u )
+            if ( EnumUtil::hasAnyFlag( flag, CollectFlag::NeedsHashRecord ) )
                 assignPermutationHash( _scratchCandidates[slot] );
             // 같은 칸을 다른 물체가 받았으면 내용이 같아도 바뀐 것이다(부분 수집과 같은 규칙).
             const uint32 serial         = readSlotSerial( input, slot );
             const bool   bSameSlot      = _slotSerials[slot] == serial;
             _slotSerials[slot]          = serial;
-            bAllKeySame                 = bAllKeySame && bWasIncluded && ( flag & kCollectKeySame ) != 0u;
-            bAllContentSame             = bAllContentSame && bWasIncluded && bSameSlot && ( flag & kCollectContentSame ) != 0u;
+            bAllKeySame                 = bAllKeySame && bWasIncluded && EnumUtil::hasAnyFlag( flag, CollectFlag::KeySame );
+            bAllContentSame             = bAllContentSame && bWasIncluded && bSameSlot && EnumUtil::hasAnyFlag( flag, CollectFlag::ContentSame );
             _primitiveToCandidate[slot] = slot;
             ++includedCount;
         }
@@ -2312,7 +2312,7 @@ namespace sw
         }
     }
 
-    bool GPUSceneBuilder::refreshDirtyInstances( const vector<GPUInstance>& publishedInstances, size_t slotCount, bool& bInOutTooManyRuns, const uint8* pSkipFlag )
+    bool GPUSceneBuilder::refreshDirtyInstances( const vector<GPUInstance>& publishedInstances, size_t slotCount, bool& bInOutTooManyRuns, const GPUBatchMemberFlag* pSkipFlag )
     {
         // 부분 훑기는 더티 목록 순서라 직렬 루프다. 회전 인스턴스 수는 증감으로 유지한다. 인스턴스 배열은 칸 순이라 후보 번호가 곧 원소 번호다.
         vector<GPUInstance>& pendingJobs = allocateInstanceWriteSlot();
@@ -2325,7 +2325,7 @@ namespace sw
             if ( candidateIndex == kInvalidCandidateIndex )
                 continue;
             // 구성원 고치기가 이미 쓴 칸(들어옴 · 빠짐)은 건너뛴다.
-            if ( pSkipFlag != nullptr && pSkipFlag[candidateIndex] != 0u )
+            if ( pSkipFlag != nullptr && pSkipFlag[candidateIndex] != GPUBatchMemberFlag::None )
                 continue;
             const bool bOutsideTables = candidateIndex >= slotCount || candidateIndex >= rawCount || candidateIndex >= publishedInstances.size();
             if ( bOutsideTables )

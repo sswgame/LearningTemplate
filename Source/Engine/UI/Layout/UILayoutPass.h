@@ -114,7 +114,7 @@ namespace sw
     private:
         /** @brief 이번 순회에서 다시 측정해야 하는지 반환합니다(측정한 적이 없거나, 레이아웃 더티가 이번 순회 전의 것인 경우). */
         static bool isMeasureStale( const Widget& widget );
-        /** @brief 레이아웃 비트를 지웁니다. 비트가 있는 위젯만 따라 내려가며, Collapsed 는 내려가지 않고 kChildLayout 을 남깁니다(다시 보일 때 그 아래를 다시 측정하게 하기 위해서입니다). */
+        /** @brief 레이아웃 비트를 지웁니다. 비트가 있는 위젯만 따라 내려가며, Collapsed 는 내려가지 않고 ChildLayout 을 남깁니다(다시 보일 때 그 아래를 다시 측정하게 하기 위해서입니다). */
         static void clearLayoutFlags( Widget& widget );
         /** @brief 트리 루트를 뷰포트 전체에 측정하고 배치합니다. */
         static void layoutTreeRoot( Widget& root, const UILayoutContext& context );

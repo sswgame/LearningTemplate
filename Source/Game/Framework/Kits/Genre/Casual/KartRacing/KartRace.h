@@ -52,12 +52,23 @@ namespace sw
     /** @brief 카트 경기의 고정 걸음 수입니다. 경기 시각 · 랩 · 첫 결승과 차마다의 이어진 시간(역주행 · 아이템 든 시간)을 센다. */
     using KartStepCount = StepCount<KartStepTag>;
 
+    /** @brief 고스트 한 걸음(`KartGhostFrame::_buttons`)의 버튼 비트입니다. 파일에 싣는 값이라 자리를 바꾸지 않습니다. */
+    ENUM( Flags )
+    enum class KartGhostButton : uint8
+    {
+        None    = 0,
+        Drift   = 1u << 0,
+        Boost   = 1u << 1,
+        Jump    = 1u << 2,
+        UseItem = 1u << 3
+    };
+
     /** @brief 한 걸음의 양자화한 입력입니다. */
     struct KartGhostFrame
     {
-        int8  _throttle{ 0 }; ///< -127..127 이 -1..1 에 대응한다
-        int8  _steer{ 0 };
-        uint8 _buttons{ 0 }; ///< `KartGhost::kButton*` 비트이다
+        int8            _throttle{ 0 }; ///< -127..127 이 -1..1 에 대응한다
+        int8            _steer{ 0 };
+        KartGhostButton _buttons{ KartGhostButton::None };
     };
 
     /** @brief 입력에서 나오지 않는 부스트(출발 · 슬립스트림 · 맞닿음 · 아이템) 하나입니다. `_frame` 걸음의 차를 움직이기 전에 겁니다. */
@@ -74,10 +85,6 @@ namespace sw
     class SW_KIT_API KartGhost
     {
     public:
-        static constexpr uint8           kButtonDrift   = 1u << 0;
-        static constexpr uint8           kButtonBoost   = 1u << 1;
-        static constexpr uint8           kButtonJump    = 1u << 2;
-        static constexpr uint8           kButtonUseItem = 1u << 3;
         static constexpr StateFormatDesc kFormat{ "KGHT" };
         /** @brief 읽어 받는 가장 작은 걸음 크기(초)입니다. 경기 설정 `KartRaceRules::_step` 의 Min 과 같다. 더 작으면 재생의 `FixedStepTimer::consume` 가 한 프레임에 수십억 걸음을 돈다. */
         static constexpr float32 kMinStep = 0.001f;

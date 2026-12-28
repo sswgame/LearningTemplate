@@ -174,22 +174,22 @@ namespace sw
         struct PressSource
         {
             const hashed_string* _pAction;
-            uint16               _press;
+            MetroidvaniaPress    _press;
         };
         if ( input.wasActionPressed( _jumpAction ) )
-            command.press( MetroidvaniaPress::kJump );
+            command.press( MetroidvaniaPress::Jump );
         if ( input.wasActionPressed( _guardAction ) )
-            command.press( MetroidvaniaPress::kParry );
+            command.press( MetroidvaniaPress::Parry );
         const PressSource triggeredArray[] = {
-            {     &_dashAction,      MetroidvaniaPress::kDash},
-            {   &_attackAction,    MetroidvaniaPress::kAttack},
-            {      &_useAction,       MetroidvaniaPress::kUse},
-            {    &_flaskAction,     MetroidvaniaPress::kFlask},
-            {    &_charmAction,     MetroidvaniaPress::kCharm},
-            {&_charmNextAction, MetroidvaniaPress::kCharmNext},
-            {     &_toolAction,      MetroidvaniaPress::kTool},
-            {    &_crestAction,     MetroidvaniaPress::kCrest},
-            {   &_listenAction,    MetroidvaniaPress::kListen},
+            {     &_dashAction,      MetroidvaniaPress::Dash},
+            {   &_attackAction,    MetroidvaniaPress::Attack},
+            {      &_useAction,       MetroidvaniaPress::Use},
+            {    &_flaskAction,     MetroidvaniaPress::Flask},
+            {    &_charmAction,     MetroidvaniaPress::Charm},
+            {&_charmNextAction, MetroidvaniaPress::CharmNext},
+            {     &_toolAction,      MetroidvaniaPress::Tool},
+            {    &_crestAction,     MetroidvaniaPress::Crest},
+            {   &_listenAction,    MetroidvaniaPress::Listen},
         };
         for ( const PressSource& source : triggeredArray )
         {

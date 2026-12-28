@@ -252,7 +252,7 @@ namespace sw
         {
             if ( arguments.size() > function._parameters.size() || arguments.size() > static_cast<size_t>( NetRemoteCallMessage::kMaxArgumentCount ) )
                 return WriteResult::BadArgument;
-            outChannel = function._metadata->hasFlag( FunctionMetadataFlag::kReliable ) ? NetChannelType::ReliableOrdered : NetChannelType::Unreliable;
+            outChannel = function._metadata->hasFlag( FunctionMetadataFlag::Reliable ) ? NetChannelType::ReliableOrdered : NetChannelType::Unreliable;
             RemoteCallBody body;
             body._sequence        = sequence;
             body._targetID        = targetID;

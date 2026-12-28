@@ -1662,7 +1662,7 @@ XML_TYPE = re.compile(r"\bXML(?:Node|Document|Attribute|ReadUtil|Fields)\b")
 # 이름만으로 원소의 값 읽기인 부르기. `XML…` 형식을 쓰는 파일에서만 본다(`AttributeSet::findAttribute` 같은 남의 이름과 가른다).
 XML_VALUE_READ = re.compile(r"(?:\.|->)\s*(getAttributeText|findChildText|readAttributeInRange|readAttribute|readChild|getFirstAttribute|findAttribute)\s*(?:<[^;()]*>)?\s*\("
                             r"|\b(XMLReadUtil::read(?:Attribute|Flag)|XMLFields::findField(?:Text|Child))\s*(?:<[^;()]*>)?\s*\("
-                            r"|\b(XMLAttribute)\b")
+                            r"|(?<!Flag::)\b(XMLAttribute)\b(?!\s*=)")   # pugixml 래퍼 형식만 — 같은 이름의 열거자(`PropertyMetadataFlag::XMLAttribute`)는 값 읽기가 아니다
 XML_NODE_NAME = re.compile(r"\bXMLNode\s*(?:&\s*)?(\w+)\s*(?=[=;,){(:])")
 # 다른 형식도 쓰는 이름이라 받는 쪽이 `XMLNode` 변수이거나 원소를 돌려주는 부르기일 때만 본다.
 XML_SHARED_READ = re.compile(r"(?:\b(\w+)|\b(?:getRoot|findChild|findNextSibling)\s*\([^()]*\))\s*\.\s*(getText|hasAttribute)\s*\(")
@@ -1738,6 +1738,7 @@ class LoaderHandReadsPart(RulePart):
         for text in ('void f( const XMLNode& node ) { auto [def, bValid] = XMLFields::readProperties<Def>( node, context ); }',
                      'void f( const XMLNode& root ) { for ( const XMLNode row : root.children( "Row" ) ) { if ( row.isNamed( "A" ) ) g( row ); } }',
                      'void f( const AttributeSet& set ) { g( set.findAttribute( id ) ); }',
+                     'enum class PropertyMetadataFlag { XMLAttribute = 8 };\nvoid f() { g( PropertyMetadataFlag::XMLAttribute ); }',
                      'void f( const XMLNode& node, const Label& label ) { g( label.getText() ); }',
                      'void f() { JSONDocument document{ TextCase::Exact };\nif ( document.parse( text ) ) {} }',
                      'void f() { JSONDocument document; document.makeObject().set( "a" ).setInt( 1 ); g( document.dump() ); }',

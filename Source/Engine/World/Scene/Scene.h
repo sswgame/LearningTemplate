@@ -31,6 +31,15 @@ namespace sw
     /// `ObjectStateSerializer.h` 의 같은 별칭을 다시 선언한다 — 씬 헤더가 직렬화 헤더 사슬을 끌어오지 않게(형식이 다르면 컴파일이 멈춘다).
     using ObjectSavedIDMap = unordered_map<uint64, uint64>;
 
+    /** @brief `SceneFileIDTable::_fileIDMarkMap` 의 표시 비트입니다. 비트가 하나도 없는 항목은 두지 않는다. */
+    ENUM( Flags )
+    enum class SceneFileIDMark : uint8
+    {
+        None = 0,
+        Wide = 1u << 0, ///< 앵커 범위에서 온 넓은 id(`recordWide`) — 가장 큰 id 로 세지 않는다
+        Held = 1u << 1, ///< 오브젝트 없이 든 id(`recordHeld`) — `set` 이 지운다
+    };
+
     /**
      * @class GameObjectDataLayerTable
      * @brief 레이어가 붙은 오브젝트 id → 레이어 표입니다. 표를 바꾸는 길은 이 클래스의 멤버뿐이고 바꿀 때마다 개정 번호가 올라, 번호를 들고 있는 쪽(데이터 레이어 창)이 안 바뀐 프레임에 표를 다시 훑지 않는다.
@@ -116,10 +125,10 @@ namespace sw
         const ObjectSavedIDMap& getFileIDs() const { return _objectIDToFileID; }
 
     private:
-        ObjectSavedIDMap             _objectIDToFileID;
-        ObjectSavedIDMap             _fileIDToObjectID;
-        unordered_map<uint64, uint8> _fileIDMarkMap; ///< 파일 id → 넓은 id · 든 id 표시 비트(Scene.cpp `SceneFileIDMark`). 집합 둘을 표 하나로 합쳐 헤더가 unordered_set 을 끌지 않는다
-        uint64                       _maxUsedFileID{ 0 };
+        ObjectSavedIDMap                       _objectIDToFileID;
+        ObjectSavedIDMap                       _fileIDToObjectID;
+        unordered_map<uint64, SceneFileIDMark> _fileIDMarkMap; ///< 파일 id → 넓은 id · 든 id 표시 비트. 집합 둘을 표 하나로 합쳐 헤더가 unordered_set 을 끌지 않는다
+        uint64                                 _maxUsedFileID{ 0 };
     };
 
     /**

@@ -27,7 +27,7 @@ namespace
         map.bind( hashed_string( "Jump" ), Key::Space, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
         map.bind( hashed_string( "Fire" ), InputKey::fromGamepadButton( GamepadButton::RightShoulder, 1 ), ActionTrigger::HoldThreshold, hashed_string( "Gameplay" ) );
         (void)map.setBindingTriggerTime( hashed_string( "Fire" ), 0, Duration::fromSeconds( 0.4 ) );
-        map.bindShortcut( hashed_string( "Save" ), Key::S, static_cast<uint8>( ModifierKey::Ctrl | ModifierKey::Shift ), ActionTrigger::Pressed, hashed_string( "Editor" ) );
+        map.bindShortcut( hashed_string( "Save" ), Key::S, ModifierKey::Ctrl | ModifierKey::Shift, ActionTrigger::Pressed, hashed_string( "Editor" ) );
         map.bindAxis1DComposite( hashed_string( "Zoom" ), InputKey::fromKey( Key::Q ), InputKey::fromKey( Key::E ), hashed_string( "Gameplay" ), ActionTrigger::Down );
         map.bindVector2D( hashed_string( "Move" ), Key::W, Key::S, Key::A, Key::D, 0.1f, hashed_string( "Gameplay" ) );
         map.bindGamepadStick2D( hashed_string( "Look" ), GamepadStick::Right, 0.2f, hashed_string( "Gameplay" ), 1, 0.9f, 2.0f, float2{ 1.0f, -1.0f }, true, GamepadStickAxis::Y );
@@ -127,7 +127,7 @@ SW_TEST_CASE( InputMapXMLTest, ActionElementRoundTripEveryType )
     SW_EXPECT_TRUE( pLook->_stick == sw::GamepadStick::Right && pLook->_stickAxis == sw::GamepadStickAxis::Y && pLook->_bScaleByDelta );
     const sw::ActionBinding* pSave = reread.getBinding( sw::hashed_string( "Save" ), 0 );
     SW_REQUIRE_TRUE( pSave != nullptr );
-    SW_EXPECT_TRUE( pSave->_type == sw::BindingType::Shortcut && pSave->_modifierMask == static_cast<uint8>( sw::ModifierKey::Ctrl | sw::ModifierKey::Shift ) );
+    SW_EXPECT_TRUE( pSave->_type == sw::BindingType::Shortcut && pSave->_modifierMask == ( sw::ModifierKey::Ctrl | sw::ModifierKey::Shift ) );
     SW_EXPECT_EQUAL( first, writeEveryAction( reread ) );
 }
 
@@ -270,7 +270,7 @@ SW_TEST_CASE( InputMapXMLTest, StaleActionsKeepDefaults )
     sw::InputMap            map;
     map.bind( jump, sw::Key::Space, sw::ActionTrigger::Pressed, sw::hashed_string( "Gameplay" ) );
     map.bind( fire, sw::Key::F, sw::ActionTrigger::Pressed, sw::hashed_string( "Gameplay" ) );
-    map.bindShortcut( save, sw::Key::S, static_cast<uint8>( sw::ModifierKey::Ctrl ), sw::ActionTrigger::Pressed, sw::hashed_string( "Editor" ) );
+    map.bindShortcut( save, sw::Key::S, sw::ModifierKey::Ctrl, sw::ActionTrigger::Pressed, sw::hashed_string( "Editor" ) );
 
     SW_REQUIRE_TRUE( sw::InputRemapSerializer::load( map, path ) );
     SW_EXPECT_FALSE( map.hasAction( sw::hashed_string( "Ghost" ) ) );
@@ -278,7 +278,7 @@ SW_TEST_CASE( InputMapXMLTest, StaleActionsKeepDefaults )
     SW_EXPECT_EQUAL( uint32{ 1 }, map.getBindingCount( jump ) );
     const sw::ActionBinding* pSave = map.getBinding( save, 0 );
     SW_REQUIRE_TRUE( pSave != nullptr );
-    SW_EXPECT_EQUAL( static_cast<uint8>( sw::ModifierKey::Ctrl | sw::ModifierKey::Alt ), pSave->_modifierMask );
+    SW_EXPECT_TRUE( pSave->_modifierMask == ( sw::ModifierKey::Ctrl | sw::ModifierKey::Alt ) );
 }
 
 /**

@@ -122,32 +122,32 @@ namespace sw
         return iter != _idToWidget.end() ? iter->second : nullptr;
     }
 
-    void WidgetTree::notifyDirty( Widget& widget, uint32 dirtyReason )
+    void WidgetTree::notifyDirty( Widget& widget, WidgetDirty dirtyReason )
     {
-        const uint32 previous = widget._dirtyFlags;
+        const WidgetDirty previous = widget._dirtyFlags;
         widget._dirtyFlags |= dirtyReason;
         _bPaintOutputStale = SW_TRUE; // 무엇이든 바뀌면 다음 그리기는 트리를 순회한다(자식을 떼기만 한 경우도 포함하며, 레이아웃만 무효화한다)
-        if ( ( dirtyReason & WidgetDirty::kVisibility ) != 0 )
-            widget._dirtyFlags |= WidgetDirty::kLayout | WidgetDirty::kPaint; // Collapsed 를 오가면 위치가 바뀌므로 보수적으로 레이아웃도 무효화한다
-        const uint32 kPaintLike = WidgetDirty::kPaint | WidgetDirty::kTransform | WidgetDirty::kOpacity;
-        if ( ( widget._dirtyFlags & kPaintLike ) != 0 && ( previous & kPaintLike ) == 0 )
+        if ( EnumUtil::hasAnyFlag( dirtyReason, WidgetDirty::Visibility ) )
+            widget._dirtyFlags |= WidgetDirty::Layout | WidgetDirty::Paint; // Collapsed 를 오가면 위치가 바뀌므로 보수적으로 레이아웃도 무효화한다
+        const WidgetDirty kPaintLike = WidgetDirty::Paint | WidgetDirty::Transform | WidgetDirty::Opacity;
+        if ( EnumUtil::hasAnyFlag( widget._dirtyFlags, kPaintLike ) && EnumUtil::hasAnyFlag( previous, kPaintLike ) == false )
             _paintDirtyList.push_back( widget._id );
-        if ( ( dirtyReason & WidgetDirty::kStyle ) != 0 && ( previous & WidgetDirty::kStyle ) == 0 )
+        if ( EnumUtil::hasAnyFlag( dirtyReason, WidgetDirty::Style ) && EnumUtil::hasAnyFlag( previous, WidgetDirty::Style ) == false )
             _styleDirtyList.push_back( widget._id );
         // 배치만: 크기는 그대로라 위로 번지지 않는다. 이 위젯을 지난 위치에 다시 배치할 루트로 적는다(스크롤 오프셋).
-        if ( ( dirtyReason & WidgetDirty::kArrange ) != 0 && ( previous & WidgetDirty::kArrange ) == 0 )
+        if ( EnumUtil::hasAnyFlag( dirtyReason, WidgetDirty::Arrange ) && EnumUtil::hasAnyFlag( previous, WidgetDirty::Arrange ) == false )
             addLayoutRoot( widget );
-        if ( ( widget._dirtyFlags & WidgetDirty::kLayout ) == 0 || ( previous & WidgetDirty::kLayout ) != 0 )
+        if ( EnumUtil::hasAnyFlag( widget._dirtyFlags, WidgetDirty::Layout ) == false || EnumUtil::hasAnyFlag( previous, WidgetDirty::Layout ) )
             return;
-        // 레이아웃: 부모 쪽으로 kChildLayout 을 올린다. 부모의 크기가 자식에 의존하지 않으면(레이아웃 경계) 거기서 멈추고
-        // 그 부모를 "다시 측정할 루트" 로 적는다. 이미 kChildLayout 인 조상을 만나면 그 위는 이미 표시된 것이다.
+        // 레이아웃: 부모 쪽으로 ChildLayout 을 올린다. 부모의 크기가 자식에 의존하지 않으면(레이아웃 경계) 거기서 멈추고
+        // 그 부모를 "다시 측정할 루트" 로 적는다. 이미 ChildLayout 인 조상을 만나면 그 위는 이미 표시된 것이다.
         Widget* pCurrent = &widget;
         while ( pCurrent->_pParent != nullptr )
         {
             PanelWidget* pParent = pCurrent->_pParent;
-            if ( ( pParent->_dirtyFlags & WidgetDirty::kChildLayout ) != 0 )
+            if ( EnumUtil::hasAnyFlag( pParent->_dirtyFlags, WidgetDirty::ChildLayout ) )
                 return;
-            pParent->_dirtyFlags |= WidgetDirty::kChildLayout;
+            pParent->_dirtyFlags |= WidgetDirty::ChildLayout;
             if ( pParent->isLayoutBoundary() )
             {
                 addLayoutRoot( *pParent );
@@ -160,9 +160,9 @@ namespace sw
 
     void WidgetTree::addLayoutRoot( Widget& widget )
     {
-        if ( ( widget._dirtyFlags & WidgetDirty::kLayoutRoot ) != 0 )
+        if ( EnumUtil::hasAnyFlag( widget._dirtyFlags, WidgetDirty::LayoutRoot ) )
             return;
-        widget._dirtyFlags |= WidgetDirty::kLayoutRoot;
+        widget._dirtyFlags |= WidgetDirty::LayoutRoot;
         _layoutDirtyRoots.push_back( widget._id );
     }
 
@@ -175,7 +175,7 @@ namespace sw
     {
         for ( const auto& [id, pWidget] : _idToWidget )
         {
-            pWidget->_dirtyFlags = WidgetDirty::kNone;
+            pWidget->_dirtyFlags = WidgetDirty::None;
         }
         _layoutDirtyRoots.clear();
         _paintDirtyList.clear();

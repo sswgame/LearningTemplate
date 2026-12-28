@@ -44,8 +44,8 @@ namespace sw
             }
 
             /** @brief 색 · 외곽선은 그리기만, 글 칸은 배치까지 바뀝니다. 글 칸은 이유 대신 `invalidateText`(표시 글 · 배치 캐시까지 비운다)를 부릅니다. */
-            static constexpr uint32 kPaintDirty = WidgetDirty::kPaint;
-            static constexpr uint32 kTextDirty  = WidgetDirty::kLayout | WidgetDirty::kPaint;
+            static constexpr WidgetDirty kPaintDirty = WidgetDirty::Paint;
+            static constexpr WidgetDirty kTextDirty  = WidgetDirty::Layout | WidgetDirty::Paint;
         };
     } // namespace
 
@@ -129,7 +129,7 @@ namespace sw
         invalidateText();
     }
 
-    void TextWidget::fillOwnStyle( uint32 styleStates, UIOwnStyle& outStyle ) const
+    void TextWidget::fillOwnStyle( UIStyleState styleStates, UIOwnStyle& outStyle ) const
     {
         Widget::fillOwnStyle( styleStates, outStyle );
         outStyle.set<UIStyleField::Font>( _style._font ); // 수치가 아니라 전환은 읽지 않는다. 겉모습(`computeEffectiveStyle`)의 글꼴 기본값이다

@@ -20,7 +20,7 @@ namespace sw
     void BorderPanel::setBackground( const UIBrush& brush )
     {
         _background = brush;
-        invalidate( WidgetDirty::kPaint );
+        invalidate( WidgetDirty::Paint );
     }
 
     void BorderPanel::setContentPadding( const float4& padding )
@@ -28,7 +28,7 @@ namespace sw
         if ( _contentPadding == padding )
             return;
         _contentPadding = padding;
-        invalidate( WidgetDirty::kLayout );
+        invalidate( WidgetDirty::Layout );
     }
 
     void BorderPanel::setShadow( const float4& color, float32 blur, const float2& offset )
@@ -36,10 +36,10 @@ namespace sw
         _shadowColor  = color;
         _shadowBlur   = blur;
         _shadowOffset = offset;
-        invalidate( WidgetDirty::kPaint );
+        invalidate( WidgetDirty::Paint );
     }
 
-    void BorderPanel::fillOwnStyle( uint32 styleStates, UIOwnStyle& outStyle ) const
+    void BorderPanel::fillOwnStyle( UIStyleState styleStates, UIOwnStyle& outStyle ) const
     {
         PanelWidget::fillOwnStyle( styleStates, outStyle );
         // 칠하는 쪽(`paint`)과 같은 상태 브러시를 읽는다 — 기본 브러시를 읽으면 버튼의 호버 · 누름 · 꺼짐 색으로 옮겨 가지 않고 끝에 튄다.

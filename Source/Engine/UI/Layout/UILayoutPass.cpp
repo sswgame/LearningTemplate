@@ -18,8 +18,8 @@ namespace sw
     {
         struct UILayoutPassInternal
         {
-            static constexpr uint32 kLayoutBits = WidgetDirty::kLayout | WidgetDirty::kChildLayout;
-            static constexpr uint32 kClearBits  = WidgetDirty::kLayout | WidgetDirty::kChildLayout | WidgetDirty::kArrange | WidgetDirty::kLayoutRoot;
+            static constexpr WidgetDirty kLayoutBits = WidgetDirty::Layout | WidgetDirty::ChildLayout;
+            static constexpr WidgetDirty kClearBits  = WidgetDirty::Layout | WidgetDirty::ChildLayout | WidgetDirty::Arrange | WidgetDirty::LayoutRoot;
 
             /** @brief 한 축에 슬롯을 적용해 크기와 앞쪽 띄움을 정합니다. */
             static void applySlotAxis( UIAlignment alignment, float32 overrideLength, float32 maxLength, float32 desired, float32 inner, float32& outOffset,
@@ -114,7 +114,7 @@ namespace sw
         }
         // 문화권 방향이 바뀌어 루트의 방향이 달라지면 트리 전체를 다시 배치한다(크기는 그대로이며 measure 는 캐시를 쓴다).
         if ( pRoot->_layoutSerial != 0 && pRoot->_resolvedFlowDirection != pRoot->getFlowDirection().value_or( context._cultureDirection ) )
-            pRoot->_dirtyFlags |= WidgetDirty::kArrange;
+            pRoot->_dirtyFlags |= WidgetDirty::Arrange;
 
         // 루트 목록을 먼저 떼어 둔다. 순회하는 동안에는 arrange 의 기하 변경으로 그리기 더티만 생긴다. 목록 순서대로 처리하고, 이미 위에서 다시 측정한 루트는
         // 비트가 지워져 건너뛴다. 처리 순서와 상관없이 마지막에 배치한 쪽이 맞다. 조상이 나중이면 조상이 다시 배치한다.
@@ -126,14 +126,14 @@ namespace sw
         const bool bInsetsChanged = tree._layoutSafeInsets != context._safeInsets;
         tree._layoutSafeInsets    = context._safeInsets;
         const bool bRootPending   = bInsetsChanged || pRoot->_layoutSerial == 0 || pRoot->_lastSlotSize != context._viewportSize ||
-                                    ( pRoot->_dirtyFlags & UILayoutPassInternal::kClearBits ) != 0;
+                                    EnumUtil::hasAnyFlag( pRoot->_dirtyFlags, UILayoutPassInternal::kClearBits );
         if ( bRootPending )
             layoutTreeRoot( *pRoot, context );
 
         for ( const WidgetID& id : roots )
         {
             Widget* const pWidget        = tree.findWidgetByID( id );
-            const bool    bNotLayoutRoot = pWidget == nullptr || pWidget == pRoot || ( pWidget->_dirtyFlags & WidgetDirty::kLayoutRoot ) == 0;
+            const bool    bNotLayoutRoot = pWidget == nullptr || pWidget == pRoot || EnumUtil::hasAnyFlag( pWidget->_dirtyFlags, WidgetDirty::LayoutRoot ) == false;
             if ( bNotLayoutRoot )
                 continue;
             if ( pWidget->_layoutSerial == 0 || pWidget->getParent() == nullptr )
@@ -206,7 +206,7 @@ namespace sw
         if ( widget._resolvedFlowDirection != direction )
         {
             widget._resolvedFlowDirection = direction;
-            widget.invalidate( WidgetDirty::kPaint ); // 기하가 그대로여도 그리기가 방향을 따른다(텍스트 문단 방향, 거울 이미지)
+            widget.invalidate( WidgetDirty::Paint ); // 기하가 그대로여도 그리기가 방향을 따른다(텍스트 문단 방향, 거울 이미지)
         }
 
         float2 position{};
@@ -248,20 +248,20 @@ namespace sw
     bool UILayoutPass::isMeasureStale( const Widget& widget )
     {
         const WidgetTree* const pTree = widget.getTree();
-        return widget._layoutSerial == 0 || pTree == nullptr || ( ( widget._dirtyFlags & UILayoutPassInternal::kLayoutBits ) != 0 && widget._layoutSerial != pTree->_layoutSerial );
+        return widget._layoutSerial == 0 || pTree == nullptr || ( EnumUtil::hasAnyFlag( widget._dirtyFlags, UILayoutPassInternal::kLayoutBits ) && widget._layoutSerial != pTree->_layoutSerial );
     }
 
     void UILayoutPass::clearLayoutFlags( Widget& widget )
     {
         if ( widget.getVisibility() == WidgetVisibility::Collapsed )
         {
-            // 접힌 위젯은 측정하지 않았다. 자기 kLayout 은 지우고(다시 보이게 될 때 위로 번지게 한다) kChildLayout 을 남겨 그때 그 아래를 다시 측정하게 한다.
-            // 접힌 동안 자손이 바뀌면 번짐이 여기서 멈춘다(이미 kChildLayout 이기 때문이다).
-            if ( ( widget._dirtyFlags & UILayoutPassInternal::kClearBits ) != 0 )
-                widget._dirtyFlags = ( widget._dirtyFlags & ~UILayoutPassInternal::kClearBits ) | WidgetDirty::kChildLayout;
+            // 접힌 위젯은 측정하지 않았다. 자기 Layout 은 지우고(다시 보이게 될 때 위로 번지게 한다) ChildLayout 을 남겨 그때 그 아래를 다시 측정하게 한다.
+            // 접힌 동안 자손이 바뀌면 번짐이 여기서 멈춘다(이미 ChildLayout 이기 때문이다).
+            if ( EnumUtil::hasAnyFlag( widget._dirtyFlags, UILayoutPassInternal::kClearBits ) )
+                widget._dirtyFlags = ( widget._dirtyFlags & ~UILayoutPassInternal::kClearBits ) | WidgetDirty::ChildLayout;
             return;
         }
-        if ( ( widget._dirtyFlags & UILayoutPassInternal::kClearBits ) == 0 )
+        if ( EnumUtil::hasAnyFlag( widget._dirtyFlags, UILayoutPassInternal::kClearBits ) == false )
             return;
         widget._dirtyFlags &= ~UILayoutPassInternal::kClearBits;
         for ( const unique_ptr<Widget>& child : widget.getChildren() )

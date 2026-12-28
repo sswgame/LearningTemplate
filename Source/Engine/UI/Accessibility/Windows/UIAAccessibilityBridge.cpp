@@ -242,17 +242,17 @@ namespace sw
                     }
                     case UIA_IsEnabledPropertyId:
                     {
-                        setBool( *pRetValue, ( pInfo->_states & AccessibleState::kDisabled ) == 0 );
+                        setBool( *pRetValue, EnumUtil::hasAnyFlag( pInfo->_states, AccessibleState::Disabled ) == false );
                         break;
                     }
                     case UIA_HasKeyboardFocusPropertyId:
                     {
-                        setBool( *pRetValue, ( pInfo->_states & AccessibleState::kFocused ) != 0 );
+                        setBool( *pRetValue, EnumUtil::hasAnyFlag( pInfo->_states, AccessibleState::Focused ) );
                         break;
                     }
                     case UIA_IsKeyboardFocusablePropertyId:
                     {
-                        setBool( *pRetValue, ( pInfo->_states & AccessibleState::kFocusable ) != 0 );
+                        setBool( *pRetValue, EnumUtil::hasAnyFlag( pInfo->_states, AccessibleState::Focusable ) );
                         break;
                     }
                     case UIA_IsControlElementPropertyId:
@@ -453,7 +453,7 @@ namespace sw
                 const AccessibleInfo* pInfo = findInfo();
                 if ( pInfo == nullptr )
                     return makeElementNotAvailable();
-                *pRetValue = ( pInfo->_states & AccessibleState::kChecked ) != 0 ? ToggleState_On : ToggleState_Off;
+                *pRetValue = EnumUtil::hasAnyFlag( pInfo->_states, AccessibleState::Checked ) ? ToggleState_On : ToggleState_Off;
                 return S_OK;
             }
 
@@ -474,7 +474,7 @@ namespace sw
                 const AccessibleInfo* pInfo = findInfo();
                 if ( pInfo == nullptr )
                     return makeElementNotAvailable();
-                *pRetValue = ( pInfo->_bHasRange == false || ( pInfo->_states & AccessibleState::kReadOnly ) != 0 ) ? TRUE : FALSE;
+                *pRetValue = ( pInfo->_bHasRange == false || EnumUtil::hasAnyFlag( pInfo->_states, AccessibleState::ReadOnly ) ) ? TRUE : FALSE;
                 return S_OK;
             }
 

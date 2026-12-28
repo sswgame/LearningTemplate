@@ -210,13 +210,13 @@ namespace sw
     void GridPanel::setColumns( const vector<UIGridTrack>& columns )
     {
         _columns = columns;
-        invalidate( WidgetDirty::kLayout );
+        invalidate( WidgetDirty::Layout );
     }
 
     void GridPanel::setRows( const vector<UIGridTrack>& rows )
     {
         _rows = rows;
-        invalidate( WidgetDirty::kLayout );
+        invalidate( WidgetDirty::Layout );
     }
 
     void GridPanel::setCellSpacing( const float2& cellSpacing )
@@ -224,7 +224,7 @@ namespace sw
         if ( _cellSpacing == cellSpacing )
             return;
         _cellSpacing = cellSpacing;
-        invalidate( WidgetDirty::kLayout );
+        invalidate( WidgetDirty::Layout );
     }
 
     float2 GridPanel::computeDesiredSize( const UILayoutContext& context, const float2& availableSize ) const

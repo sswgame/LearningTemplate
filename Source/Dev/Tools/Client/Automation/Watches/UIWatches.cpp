@@ -487,7 +487,7 @@ namespace sw
                 uint32 count = 0;
                 for ( const AccessibleNode& node : makeAccessibleSnapshot( *pUISystem )._nodes )
                 {
-                    const bool bFocusable = ( node._info._states & AccessibleState::kFocusable ) != 0;
+                    const bool bFocusable = EnumUtil::hasAnyFlag( node._info._states, AccessibleState::Focusable );
                     count += bFocusable && node._info._name.empty() ? 1u : 0u;
                 }
                 outValue.setNumber( count );

@@ -30,7 +30,7 @@ namespace
         }
 
         /** @brief 맨 오른쪽 조각에 @p className 클래스와 @p stateMask 상태가 있는 첫 규칙입니다. */
-        static const UIStyleRule* findRule( const UIStyleSheetAsset& sheet, const utf8* pClassName, uint32 stateMask )
+        static const UIStyleRule* findRule( const UIStyleSheetAsset& sheet, const utf8* pClassName, UIStyleState stateMask )
         {
             const hashed_string className( pClassName );
             for ( const UIStyleRule& rule : sheet._rules )
@@ -75,7 +75,7 @@ SW_TEST_CASE( UIStyleSheetVariantTest, ChildSheetMergesByKey )
     UIStyleSheetAsset sheet;
     SW_REQUIRE_TRUE( UIStyleSheetAsset::parse( flat, "child.uistyle.xml", AssetComposeContext::forDocument(), sheet ).has_value() );
     SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( sheet._rules.size() ) );
-    const UIStyleRule* pPrimary = Util::findRule( sheet, "primary", 0u );
+    const UIStyleRule* pPrimary = Util::findRule( sheet, "primary", UIStyleState::None );
     SW_REQUIRE_NOT_NULL( pPrimary );
     SW_EXPECT_EQUAL( string( "1,0,0,1" ), Util::findValue( *pPrimary, UIStyleField::BackgroundColor ) );
     SW_EXPECT_EQUAL( string( "3" ), Util::findValue( *pPrimary, UIStyleField::BorderWidth ) );
@@ -99,7 +99,7 @@ SW_TEST_CASE( UIStyleSheetVariantTest, TypeVariationClonesRulesBeforeItsOwn )
     // 적은 넷 + danger 의 복제 둘(primary 둘) + dangerSmall 의 복제 셋(danger 하나, danger 복제 둘)
     SW_REQUIRE_EQUAL( 9u, static_cast<uint32>( sheet._rules.size() ) );
 
-    const UIStyleRule* pHover = Util::findRule( sheet, "danger", UIStyleState::kHover );
+    const UIStyleRule* pHover = Util::findRule( sheet, "danger", UIStyleState::Hover );
     SW_REQUIRE_NOT_NULL( pHover );
     SW_EXPECT_EQUAL( string( "0,1,0,1" ), Util::findValue( *pHover, UIStyleField::BackgroundColor ) );
 
@@ -109,13 +109,13 @@ SW_TEST_CASE( UIStyleSheetVariantTest, TypeVariationClonesRulesBeforeItsOwn )
     for ( const UIStyleRule& rule : sheet._rules )
     {
         const UIStyleSelectorPart& part = rule._selector._parts.back();
-        const bool                 bPlainClassRule = part._stateMask == 0u && part._classes.empty() == false;
+        const bool                 bPlainClassRule = part._stateMask == UIStyleState::None && part._classes.empty() == false;
         if ( bPlainClassRule && part._classes[0] == danger )
             pLast = &rule;
     }
     SW_REQUIRE_NOT_NULL( pLast );
     SW_EXPECT_EQUAL( string( "1,0,0,1" ), Util::findValue( *pLast, UIStyleField::BackgroundColor ) );
-    SW_EXPECT_TRUE( Util::findRule( sheet, "dangerSmall", UIStyleState::kHover ) != nullptr );
+    SW_EXPECT_TRUE( Util::findRule( sheet, "dangerSmall", UIStyleState::Hover ) != nullptr );
 }
 
 /** @brief [UIStyleSheetVariantTest] 어떤 규칙도 쓰지 않는 클래스를 잇거나 이름이 빠지면 읽기 오류다 */

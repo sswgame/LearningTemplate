@@ -55,6 +55,10 @@ namespace sw
     template <typename TPass>
     struct PassExecutorBody;
     enum class EngineConstantBuffer : uint8;
+    namespace shaderslot
+    {
+        enum class PassFlag : uint32;
+    } // namespace shaderslot
     enum class RHISurfaceTransform : uint8;
 
     /**
@@ -499,10 +503,10 @@ namespace sw
         void beginDepthOnlyPass( FramePassContext& context, const hashed_string& depthName, RHIRenderPassLoadOp depthLoad );
         /** @brief 막 연 렌더 패스의 뷰포트 · 가위를 지금 뷰의 사각형으로 줄입니다. 뷰 크기 첨부가 아니거나 사각형이 풀 전체면 그대로 둡니다. */
         void applyViewRectViewport( FramePassContext& context, uint32 targetWidth, uint32 targetHeight, bool bViewSized, RenderResolutionSpace space ) const;
-        /** @brief 이 패스가 그리는 해상도 공간을 패스 플래그(`shaderslot::kPassFlagOutputSpace`)에 싣습니다 — 셰이더의 `PassTexture::getPassRectSize` 가 그 공간 크기를 고른다. */
+        /** @brief 이 패스가 그리는 해상도 공간을 패스 플래그(`shaderslot::PassFlag::OutputSpace`)에 싣습니다 — 셰이더의 `PassTexture::getPassRectSize` 가 그 공간 크기를 고른다. */
         void applyPassResolutionSpace( FramePassContext& context, RenderResolutionSpace space ) const;
-        /** @brief 이 패스의 `g_Flags` 비트 하나(`shaderslot::kPassFlag*`)를 켜거나 끕니다. 다른 비트는 그대로 둡니다. */
-        static void setPassFlag( FramePassContext& context, uint32 flag, bool bEnabled );
+        /** @brief 이 패스의 `g_Flags` 비트 하나(`shaderslot::PassFlag`)를 켜거나 끕니다. 다른 비트는 그대로 둡니다. */
+        static void setPassFlag( FramePassContext& context, shaderslot::PassFlag flag, bool bEnabled );
         /** @brief 파이프라인에서 종류 @p type 인 첫 패스가 그리는 해상도 공간(첫 컬러 출력의 선언)입니다. 그 패스가 없으면 렌더 공간입니다. */
         RenderResolutionSpace findPassResolutionSpace( hashed_string type ) const;
         /**

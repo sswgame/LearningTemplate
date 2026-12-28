@@ -122,5 +122,5 @@ namespace sw
         };
     } // namespace
 
-    SW_DEBUG_HUD_SECTION( npc, AIControllerComponent::kDebugCategoryName, "NPC (schedule, AI, blackboard)", 230, DebugHUDSectionFlag::kNone, &AIDebugSectionsInternal::writeNPC );
+    SW_DEBUG_HUD_SECTION( npc, AIControllerComponent::kDebugCategoryName, "NPC (schedule, AI, blackboard)", 230, DebugHUDSectionFlag::None, &AIDebugSectionsInternal::writeNPC );
 } // namespace sw

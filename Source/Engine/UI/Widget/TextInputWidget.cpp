@@ -142,14 +142,14 @@ namespace sw
         if ( _composition.empty() == false )
             refreshDisplay();
         else
-            invalidate( WidgetDirty::kPaint );
+            invalidate( WidgetDirty::Paint );
     }
 
     void TextInputWidget::selectAll()
     {
         _anchorByte = 0;
         _caretByte  = static_cast<uint32>( _text.size() );
-        invalidate( WidgetDirty::kPaint );
+        invalidate( WidgetDirty::Paint );
     }
 
     void TextInputWidget::synchronizeProperties()
@@ -186,7 +186,7 @@ namespace sw
             _pDisplay->setText( display );
         }
         _pDisplay->setColor( bHint ? _hintColor : _textColor );
-        invalidate( WidgetDirty::kPaint ); // 커서 위치가 바뀐다
+        invalidate( WidgetDirty::Paint ); // 커서 위치가 바뀐다
     }
 
     void TextInputWidget::setMaxLength( uint32 maxLength )
@@ -263,7 +263,7 @@ namespace sw
             if ( replaceSelection( string_view{} ) )
                 notifyTextEdited();
             else
-                invalidate( WidgetDirty::kPaint );
+                invalidate( WidgetDirty::Paint );
             return true;
         }
 

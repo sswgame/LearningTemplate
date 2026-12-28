@@ -39,7 +39,7 @@ namespace sw
             item = constant::invalid_index::kUint32; // 모두 다시 연결한다
         }
         _scrollOffset = getScrollRange().clampOffset( _scrollOffset );
-        invalidate( WidgetDirty::kLayout );
+        invalidate( WidgetDirty::Layout );
     }
 
     void ListViewWidget::setRowHeight( float32 rowHeight )
@@ -48,7 +48,7 @@ namespace sw
         if ( _rowHeight == clamped )
             return;
         _rowHeight = clamped;
-        invalidate( WidgetDirty::kLayout );
+        invalidate( WidgetDirty::Layout );
     }
 
     UIScrollRange ListViewWidget::getScrollRange() const
@@ -62,7 +62,7 @@ namespace sw
         if ( clamped == _scrollOffset )
             return;
         _scrollOffset = clamped;
-        invalidate( WidgetDirty::kArrange );
+        invalidate( WidgetDirty::Arrange );
     }
 
     void ListViewWidget::scrollToItem( uint32 itemIndex )

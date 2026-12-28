@@ -36,18 +36,18 @@ namespace sw
         SceneComponent* _pTarget{ nullptr };
 
         /** @brief 쓸 값의 비트 조합을 반환합니다(`SceneTransformPage::LocalValueBit`). */
-        uint8 getValueMask() const { return _valueMask; }
+        SceneTransformPage::LocalValueBit getValueMask() const { return _valueMask; }
         /** @brief 비트 하나가 가리키는 값을 반환합니다. */
-        const float3& getValue( uint8 bit ) const { return _values[SceneTransformPage::getLocalValueIndex( bit )]; }
+        const float3& getValue( SceneTransformPage::LocalValueBit bit ) const { return _values[SceneTransformPage::getLocalValueIndex( bit )]; }
         /** @brief 비트 하나의 값을 넣고 쓸 값으로 표시합니다. */
-        void setValue( uint8 bit, const float3& value )
+        void setValue( SceneTransformPage::LocalValueBit bit, const float3& value )
         {
             _values[SceneTransformPage::getLocalValueIndex( bit )] = value;
-            _valueMask                                             = static_cast<uint8>( _valueMask | bit );
+            _valueMask                                             = EnumUtil::setFlag( _valueMask, bit );
         }
 
     private:
-        float3 _values[SceneTransformPage::kLocalValueCount]{}; ///< 비트 차례(`getLocalValueIndex`)의 로컬 값입니다
-        uint8  _valueMask{ 0 };                                 ///< 쓸 값의 비트 조합입니다
+        float3                            _values[SceneTransformPage::kLocalValueCount]{};       ///< 비트 차례(`getLocalValueIndex`)의 로컬 값입니다
+        SceneTransformPage::LocalValueBit _valueMask{ SceneTransformPage::LocalValueBit::None }; ///< 쓸 값의 비트 조합입니다
     };
 } // namespace sw

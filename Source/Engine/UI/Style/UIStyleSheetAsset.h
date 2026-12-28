@@ -14,6 +14,7 @@
 #include "Engine/Data/Serialization/XML/NamedText.h"
 #include "Engine/UI/Style/UIStyleSheetAssetType.h"
 #include "Engine/UI/Style/WidgetStyle.h"
+#include "Engine/UI/WidgetTree/WidgetGeometry.h"
 
 #include "Foundation/Reflection/PropertyHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -31,10 +32,10 @@ namespace sw
      */
     struct UIStyleSelectorPart
     {
-        hashed_string         _typeName{};     ///< 정확한 위젯 타입 이름입니다(파생 타입은 맞지 않으며, USS 와 같습니다).
-        hashed_string         _name{};         ///< `#이름` 조건입니다.
-        vector<hashed_string> _classes{};      ///< `.클래스` 조건들입니다(모두 있어야 맞습니다).
-        uint32                _stateMask{ 0 }; ///< `:상태` 조건들입니다(`UIStyleState` 비트이며 모두 켜져야 맞습니다).
+        hashed_string         _typeName{};                      ///< 정확한 위젯 타입 이름입니다(파생 타입은 맞지 않으며, USS 와 같습니다).
+        hashed_string         _name{};                          ///< `#이름` 조건입니다.
+        vector<hashed_string> _classes{};                       ///< `.클래스` 조건들입니다(모두 있어야 맞습니다).
+        UIStyleState          _stateMask{ UIStyleState::None }; ///< `:상태` 조건들입니다(`UIStyleState` 비트이며 모두 켜져야 맞습니다).
     };
 
     /**

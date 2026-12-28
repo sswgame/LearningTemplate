@@ -83,7 +83,7 @@ namespace sw
         UISubsystem* findUISubsystem() const;
         /** @brief 부모를 따라 올라가 센 깊이입니다(부모가 없으면 1). 트리에 붙지 않은 위젯은 자기가 속한 덩어리의 뿌리에서 센다. */
         uint32 computeTreeDepth() const;
-        /** @brief 스타일 클래스(공백으로 구분한 이름들)입니다. 바뀌면 kStyle 로 무효화합니다. */
+        /** @brief 스타일 클래스(공백으로 구분한 이름들)입니다. 바뀌면 Style 로 무효화합니다. */
         const string& getStyleClass() const { return _styleClass; }
         void          setStyleClass( const string& styleClass );
 
@@ -100,13 +100,13 @@ namespace sw
         float32                      getOpacity() const { return _opacity; }
         void                         setRenderTransform( const WidgetRenderTransform& transform );
         const WidgetRenderTransform& getRenderTransform() const { return _renderTransform; }
-        /** @brief 부모가 이 위젯을 배치하는 규칙입니다. 바뀌면 kLayout 입니다. */
+        /** @brief 부모가 이 위젯을 배치하는 규칙입니다. 바뀌면 Layout 입니다. */
         void                    setLayoutSlot( const WidgetLayoutSlot& slot );
         const WidgetLayoutSlot& getLayoutSlot() const { return _slot; }
         /** @brief 슬롯 칸의 속성 이름입니다(슬롯을 글로 고치는 UI 미리보기 편집). */
         static const PropertyName& getLayoutSlotPropertyName();
         /**
-         * @brief 흐름 방향입니다(UMG `FlowDirectionPreference`, Godot `layout_direction`). 비어 있으면 부모(루트면 문화권)를 따릅니다. 바뀌면 kArrange 이며, 자기와 자손의 위치를 다시 배치합니다(크기는 그대로).
+         * @brief 흐름 방향입니다(UMG `FlowDirectionPreference`, Godot `layout_direction`). 비어 있으면 부모(루트면 문화권)를 따릅니다. 바뀌면 Arrange 이며, 자기와 자손의 위치를 다시 배치합니다(크기는 그대로).
          * @details 숫자 입력 필드나 시계처럼 문화권과 상관없이 왼쪽에서 오른쪽이어야 하는 위젯은 `LeftToRight` 로 정한다.
          */
         void                    setFlowDirection( optional<TextDirection> flowDirection );
@@ -123,10 +123,10 @@ namespace sw
 
         // --- 무효화 ---------------------------------------------------------------
         /** @brief 바뀐 이유(WidgetDirty 비트)를 알립니다. 트리에 붙어 있지 않으면 표시만 해 두고, 붙을 때 트리가 모읍니다. */
-        void   invalidate( uint32 dirtyReason );
-        uint32 getDirtyFlags() const { return _dirtyFlags; }
+        void        invalidate( WidgetDirty dirtyReason );
+        WidgetDirty getDirtyFlags() const { return _dirtyFlags; }
         /**
-         * @brief 크기가 자식에 의존하지 않는 위젯이면 true 입니다(레이아웃 경계). 자식의 kLayout 은 여기서 멈춥니다.
+         * @brief 크기가 자식에 의존하지 않는 위젯이면 true 입니다(레이아웃 경계). 자식의 Layout 은 여기서 멈춥니다.
          * @details 기본값은 슬롯의 크기 덮어쓰기가 두 축 모두 있을 때 true 이다. 위젯이 1 만 개여도 텍스트 하나가 바뀐 비용을 국소적으로 만든다.
          */
         virtual bool isLayoutBoundary() const { return _slot.hasFixedSize(); }
@@ -145,7 +145,7 @@ namespace sw
         const float2& getSlotPosition() const { return _lastSlotPosition; }
         /**
          * @brief 배치 결과(레이아웃 사각형과 누적 렌더 변환)를 기록합니다. 레이아웃 순회가 부르며, 레이아웃 없이 고정 배치로 만드는 테스트도 부릅니다.
-         * @details 기하가 바뀌면 kPaint 로 무효화한다(같으면 아무것도 하지 않는다).
+         * @details 기하가 바뀌면 Paint 로 무효화한다(같으면 아무것도 하지 않는다).
          */
         void setArrangedGeometry( const WidgetGeometry& geometry );
 
@@ -181,9 +181,9 @@ namespace sw
         void notifyPropertyWritten( const PropertyInfo& property );
         /** @brief @p property 가 위젯의 식별자(`_name`)이면 true 입니다. 바인딩 · 애니메이션의 대상이 될 수 없습니다(편집기만 쓴다). */
         static bool isIdentityProperty( const PropertyInfo& property );
-        /** @brief 텍스트 버전(현지화: 언어 변경, 테이블 다시 읽기)이 바뀌었을 때 부릅니다. 텍스트 위젯은 키를 다시 찾고 kLayout 으로 무효화합니다. 기본은 아무것도 하지 않습니다. */
+        /** @brief 텍스트 버전(현지화: 언어 변경, 테이블 다시 읽기)이 바뀌었을 때 부릅니다. 텍스트 위젯은 키를 다시 찾고 Layout 으로 무효화합니다. 기본은 아무것도 하지 않습니다. */
         virtual void onTextRevisionChanged();
-        /** @brief 입력 장치 종류(글리프: 키보드, 패드)가 바뀌었을 때 부릅니다. 액션 태그(`[action=이름]`)를 가진 텍스트 위젯은 다시 해석하고 kLayout 으로 무효화합니다. 기본은 아무것도 하지 않습니다. */
+        /** @brief 입력 장치 종류(글리프: 키보드, 패드)가 바뀌었을 때 부릅니다. 액션 태그(`[action=이름]`)를 가진 텍스트 위젯은 다시 해석하고 Layout 으로 무효화합니다. 기본은 아무것도 하지 않습니다. */
         virtual void onInputGlyphsChanged();
 
         // --- 포커스 ---------------------------------------------------------------
@@ -203,9 +203,9 @@ namespace sw
         virtual UIReply onActionEvent( const UIActionEvent& event, UIRoutePhase phase );
         /** @brief 글자 이벤트입니다(포커스 위젯 하나에만 보냅니다). */
         virtual UIReply onTextEvent( const UITextEvent& event );
-        /** @brief 포커스를 얻거나 잃었을 때의 알림입니다. 상태 스타일 무효화(kStyle)는 부르는 쪽이 이미 했습니다. */
+        /** @brief 포커스를 얻거나 잃었을 때의 알림입니다. 상태 스타일 무효화(Style)는 부르는 쪽이 이미 했습니다. */
         virtual void onFocusChanged( bool bFocused );
-        /** @brief 포인터가 들어오거나 나갔을 때의 알림입니다. 상태 스타일 무효화(kStyle)는 부르는 쪽이 이미 했습니다. */
+        /** @brief 포인터가 들어오거나 나갔을 때의 알림입니다. 상태 스타일 무효화(Style)는 부르는 쪽이 이미 했습니다. */
         virtual void onHoverChanged( bool bHovered );
         /** @brief 뗌을 받지 못한 채 포인터 잡기가 끝났을 때의 알림입니다(슬레이트 `OnMouseCaptureLost`). 누름 · 끌기 상태를 클릭이나 값 변경 없이 접습니다. */
         virtual void onPointerCaptureLost();
@@ -249,9 +249,9 @@ namespace sw
         void                  setCursorShape( optional<CursorShape> shape );
         /**
          * @brief 스타일 선택자가 보는 이 위젯의 상태(`UIStyleState` 비트)입니다. 기본은 호버, 포커스, 꺼짐이고, 누름, 켜짐, 선택은 해당 위젯이 더합니다.
-         * @details 상태가 바뀌면 위젯이 `kStyle` 로 무효화한다(스타일 순회가 다시 계산한다).
+         * @details 상태가 바뀌면 위젯이 `Style` 로 무효화한다(스타일 순회가 다시 계산한다).
          */
-        virtual uint32 computeStyleStates() const;
+        virtual UIStyleState computeStyleStates() const;
         /**
          * @brief 계산된 스타일입니다. 스타일 순회가 정하며, 스타일 시트 규칙과 부모에게서 물려받은 텍스트 필드로 이루어집니다. 순회 전이면 nullptr 입니다.
          * @details 스타일 전환(`_transition`) 중이면 보간 중인 값이다(위젯이 가진 복사본). 전환이 끝나면 다시 공유하는 계산된 스타일을 가리킨다.
@@ -263,7 +263,7 @@ namespace sw
          * @details 스타일 전환이 "한쪽만 정한 필드"(위젯 자기 겉모습 ↔ 시트 값)를 옮기려고 묻습니다. 값은 `fillOwnStyle` 이 채운 `UIOwnStyle` 에서
          *          서술자 표(`WidgetStyle::readComponents`)로 읽는다 — 위젯은 성분 배치를 알지 않는다. 수치가 아닌 필드는 false 입니다.
          */
-        [[nodiscard]] bool tryGetOwnStyleField( UIStyleField field, uint32 styleStates, float32 ( &outArr )[4] ) const; // 4 = WidgetStyle::kComponentCount(이 헤더는 WidgetStyle.h 를 끌지 않는다. 길이가 다르면 넘기는 자리에서 컴파일이 멈춘다)
+        [[nodiscard]] bool tryGetOwnStyleField( UIStyleField field, UIStyleState styleStates, float32 ( &outArr )[4] ) const; // 4 = WidgetStyle::kComponentCount(이 헤더는 WidgetStyle.h 를 끌지 않는다. 길이가 다르면 넘기는 자리에서 컴파일이 멈춘다)
         /**
          * @brief 지금 상태(`computeStyleStates`)의 자기 필드(`fillOwnStyle`)에 계산된 스타일이 정한 필드를 덮은 겉모습입니다. 칠하기 · 배치는 이 하나를 읽는다.
          * @details "스타일이 정했으면 그 값, 아니면 내 칸" 을 필드마다 다시 적지 않게 한다 — 자기 값 목록은 `fillOwnStyle` 한 곳이다. 계산된 스타일이 없으면 자기 필드 그대로다.
@@ -275,7 +275,7 @@ namespace sw
          *          재정의하고 부모의 것을 먼저 부른다. 상태별로 달라지는 값(버튼의 호버 · 누름 · 꺼짐 브러시)은 @p styleStates 의 것을 쓴다 —
          *          전환은 옛 쪽을 옛 스타일의 상태로, 새 쪽을 새 상태로 묻는다(`_styleStates`).
          */
-        virtual void fillOwnStyle( uint32 styleStates, UIOwnStyle& outStyle ) const;
+        virtual void fillOwnStyle( UIStyleState styleStates, UIOwnStyle& outStyle ) const;
         /** @brief 불투명도에 계산된 스타일의 `_opacity` 를 곱한 값입니다(그리기 순회가 씁니다). */
         float32 computeEffectiveOpacity() const;
 
@@ -288,7 +288,7 @@ namespace sw
         /**
          * @brief 자기 그림을 칠합니다(그리기, `UIPaintContext`). 자식은 트리가 칠합니다. 기본은 아무것도 칠하지 않습니다.
          * @details 그리기 도구의 변환은 이 위젯의 기하다. 로컬 (0, 0) 부터 크기(`getGeometry()._size`, UI 단위)까지 칠한다. 결과는 위젯의 그리기 캐시에 남으며,
-         *          그리기 더티(`kPaint`, `kStyle`, 조상의 `kTransform`)가 없으면 다시 부르지 않는다.
+         *          그리기 더티(`Paint`, `Style`, 조상의 `Transform`)가 없으면 다시 부르지 않는다.
          *          위젯 여럿의 `paint` · `paintOverChildren` 이 워커에서 함께 돈다(`UIPaintContext`). 읽기만 하고 자기 캐시 밖에 쓰지 않는다. 글리프는 병렬 칠하기
          *          앞에서 만들어 두므로(`TextWidget::prepareGlyphs`) 글자는 `TextWidget` 을 자식으로 두어 그린다.
          */
@@ -297,8 +297,8 @@ namespace sw
         virtual void paintOverChildren( CanvasPainter& painter, const UIPaintContext& context ) const;
         /**
          * @brief 필드 @p property 에 리플렉션으로 값이 쓰였을 때 그 필드의 세터와 같은 무효화를 합니다(`notifyPropertyWritten` 이 부릅니다 — 값의 제한은 `synchronizeProperties`).
-         * @details 기본 구현은 `Widget` 의 필드(불투명도 → kTransform, 렌더 변환 → kTransform | kArrange, 보임 → kVisibility, 슬롯 → kLayout 등)를 알고, 모르는 필드는
-         *          kLayout | kPaint(보수적)로 처리한다. 파생 클래스는 그리기만 바뀌는 필드(색)와 캐시를 가진 필드(텍스트, 범위)를 재정의한다.
+         * @details 기본 구현은 `Widget` 의 필드(불투명도 → Transform, 렌더 변환 → Transform | Arrange, 보임 → Visibility, 슬롯 → Layout 등)를 알고, 모르는 필드는
+         *          Layout | Paint(보수적)로 처리한다. 파생 클래스는 그리기만 바뀌는 필드(색)와 캐시를 가진 필드(텍스트, 범위)를 재정의한다.
          *          필드마다 무효화는 클래스의 `WidgetPropertyDirty` 표 한 곳에 적고 세터도 그 줄을 읽는다(`findBoundPropertyDirty`).
          */
         virtual void onBoundPropertyChanged( const PropertyInfo& property );
@@ -359,7 +359,7 @@ namespace sw
         shared_ptr<const UIComputedStyle>  _computedStyle;    ///< 계산된 스타일입니다(같은 조건의 위젯이 공유하며, `UIStylePass` 가 정합니다).
         unique_ptr<UIStyleTransitionState> _styleTransition;  ///< 스타일 전환 중의 보이는 값입니다(전환이 없으면 비어 있으며, `UIStyleTransitionState` 이 정합니다).
         uint64                             _styleAncestorKey; ///< 이 위젯에 맞는 "조상 쪽" 선택자 조각의 해시입니다. 바뀌면 자손을 다시 맞춥니다(`UIStylePass`).
-        uint32                             _styleStates;      ///< `_computedStyle` 을 맞출 때의 상태(`computeStyleStates`)입니다. 스타일 전환이 옛 쪽 자기 값을 묻는 데 씁니다(`UIStylePass`).
+        UIStyleState                       _styleStates;      ///< `_computedStyle` 을 맞출 때의 상태(`computeStyleStates`)입니다. 스타일 전환이 옛 쪽 자기 값을 묻는 데 씁니다(`UIStylePass`).
 
         WidgetGeometry _geometry;          ///< 마지막 arrange 결과입니다.
         float2         _desiredSize;       ///< 마지막 measure 결과입니다.
@@ -369,7 +369,7 @@ namespace sw
         PanelWidget*   _pParent;           ///< 소유자입니다(구조 링크이며 원시 포인터).
         WidgetTree*    _pTree;             ///< 붙은 트리입니다(떨어져 있으면 nullptr).
         WidgetID       _id;
-        uint32         _dirtyFlags;   ///< WidgetDirty 비트입니다.
+        WidgetDirty    _dirtyFlags;   ///< WidgetDirty 비트입니다.
         uint32         _layoutSerial; ///< 마지막으로 측정한 레이아웃 순회 번호입니다(0 이면 아직 측정한 적 없음).
         uint32         _paintAnchor;  ///< 칠한 사각형을 붙일 화면 앵커 번호입니다(없으면 constant::invalid_index::kUint32, `setPaintAnchor`).
 

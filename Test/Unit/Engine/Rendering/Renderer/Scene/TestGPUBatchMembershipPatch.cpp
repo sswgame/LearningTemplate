@@ -130,7 +130,7 @@ SW_TEST_CASE( GPUBatchMembershipPatchTest, KeyChangedSlotMovesToItsNewBatch )
     patch.reset( 3u );
     patch.markLeave( 0u, 1u );
     patch.addEnter( 1u, 1u );
-    SW_EXPECT_EQUAL( static_cast<uint32>( GPUBatchMembershipPatch::kLeave | GPUBatchMembershipPatch::kEnter ), static_cast<uint32>( patch.getFlags()[1] ) );
+    SW_EXPECT_TRUE( patch.getFlags()[1] == ( GPUBatchMemberFlag::Leave | GPUBatchMemberFlag::Enter ) );
     patch.rewriteOrder( batches.data(), 2u, 2u, order );
 
     const vector<uint32> expectedList{ 0u, 1u, 2u };
@@ -261,7 +261,7 @@ SW_TEST_CASE( GPUBatchMembershipPatchTest, MixedChangesMatchFreshOrder )
     SW_EXPECT_TRUE( isSameAfterRangeUpload( oldOrders, order, ranges ) );
 
     patch.reset( 12u );
-    for ( const uint8 flag : patch.getFlags() )
+    for ( const GPUBatchMemberFlag flag : patch.getFlags() )
     {
         SW_EXPECT_EQUAL( 0u, static_cast<uint32>( flag ) );
     }

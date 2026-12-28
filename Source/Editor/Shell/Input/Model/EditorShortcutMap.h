@@ -51,18 +51,18 @@ namespace sw::editor
     {
         static constexpr size_t kButtonCount = kEnumCount<EditorMouseButton>;
 
-        float2  _position{};              ///< 화면 좌표(ImGui 주 뷰포트 기준)
-        float2  _delta{};                 ///< 이번 프레임 이동
-        float32 _wheel{ 0.0f };           ///< 세로 휠(한 칸 = 1)
-        float32 _wheelHorizontal{ 0.0f }; ///< 가로 휠
-        uint8   _modifierMask{ 0 };       ///< `ModifierKey` 비트(Ctrl · Shift · Alt · Super)
-        bool    _downArray[kButtonCount]{};
-        bool    _pressedArray[kButtonCount]{};        ///< 이번 프레임에 눌렸다
-        bool    _releasedArray[kButtonCount]{};       ///< 이번 프레임에 뗐다
-        bool    _doubleClickedArray[kButtonCount]{};  ///< 이번 프레임의 누름이 더블클릭이다
-        bool    _draggingArray[kButtonCount]{};       ///< 누른 채 끌기 문턱을 넘었다
-        bool    _clickedWithoutDrags[kButtonCount]{}; ///< 이번 프레임에 문턱 안에서 뗐다(클릭: 메뉴 · 선택)
-        float2  _dragDeltas[kButtonCount]{};          ///< 누른 자리에서 지금까지의 끌기
+        float2      _position{};                        ///< 화면 좌표(ImGui 주 뷰포트 기준)
+        float2      _delta{};                           ///< 이번 프레임 이동
+        float32     _wheel{ 0.0f };                     ///< 세로 휠(한 칸 = 1)
+        float32     _wheelHorizontal{ 0.0f };           ///< 가로 휠
+        ModifierKey _modifierMask{ ModifierKey::None }; ///< `ModifierKey` 비트(Ctrl · Shift · Alt · Super)
+        bool        _downArray[kButtonCount]{};
+        bool        _pressedArray[kButtonCount]{};        ///< 이번 프레임에 눌렸다
+        bool        _releasedArray[kButtonCount]{};       ///< 이번 프레임에 뗐다
+        bool        _doubleClickedArray[kButtonCount]{};  ///< 이번 프레임의 누름이 더블클릭이다
+        bool        _draggingArray[kButtonCount]{};       ///< 누른 채 끌기 문턱을 넘었다
+        bool        _clickedWithoutDrags[kButtonCount]{}; ///< 이번 프레임에 문턱 안에서 뗐다(클릭: 메뉴 · 선택)
+        float2      _dragDeltas[kButtonCount]{};          ///< 누른 자리에서 지금까지의 끌기
 
         bool isDown( EditorMouseButton button ) const { return _downArray[static_cast<size_t>( button )]; }
         bool wasPressed( EditorMouseButton button ) const { return _pressedArray[static_cast<size_t>( button )]; }
@@ -70,7 +70,7 @@ namespace sw::editor
         bool wasDoubleClicked( EditorMouseButton button ) const { return _doubleClickedArray[static_cast<size_t>( button )]; }
         bool isDragging( EditorMouseButton button ) const { return _draggingArray[static_cast<size_t>( button )]; }
         bool wasClickedWithoutDrag( EditorMouseButton button ) const { return _clickedWithoutDrags[static_cast<size_t>( button )]; }
-        bool hasModifier( uint8 modifierBit ) const { return ( _modifierMask & modifierBit ) != 0; }
+        bool hasModifier( ModifierKey modifierBit ) const { return EnumUtil::hasAnyFlag( _modifierMask, modifierBit ); }
     };
 
     struct EditorCommandDesc;
@@ -133,9 +133,9 @@ namespace sw::editor
         /** @brief 액션의 키보드 바인딩을 메뉴 글자(`Ctrl+Shift+P / Ctrl+Space`)로 만듭니다. 액션이 없거나 빈 이름이면 빈 글입니다. */
         void formatShortcutLabel( string_view action, string& outLabel ) const;
         /** @brief 액션의 첫 키보드 바인딩을 @p key + @p modifierMask 로 바꿉니다. 같은 레이어의 다른 액션과 겹치면 바꾸지 않고 그 이름을 @p outConflictAction 에 담고 false 입니다. */
-        [[nodiscard]] bool rebindShortcut( string_view action, Key key, uint8 modifierMask, hashed_string& outConflictAction );
+        [[nodiscard]] bool rebindShortcut( string_view action, Key key, ModifierKey modifierMask, hashed_string& outConflictAction );
         /** @brief @p action 을 @p key + @p modifierMask 로 바꾸고, 겹치던 @p otherAction 에는 @p action 의 옛 조합을 줍니다(바꾸기). 저장합니다. */
-        [[nodiscard]] bool swapShortcut( string_view action, string_view otherAction, Key key, uint8 modifierMask );
+        [[nodiscard]] bool swapShortcut( string_view action, string_view otherAction, Key key, ModifierKey modifierMask );
         /** @brief 액션의 바인딩을 기본으로 되돌리고 저장합니다. */
         void resetShortcut( string_view action );
         /** @brief 모든 바인딩을 기본으로 되돌리고 저장합니다(재배치 파일은 지워진다). */

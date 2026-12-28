@@ -70,7 +70,7 @@ namespace sw
         /** @brief 액션이 지정됐고 이번 프레임에 눌렀으면 SW_TRUE 입니다. */
         static uint8 getTriggered( const GameModeInput& input, const hashed_string& action );
         /** @brief 이번 프레임에 눌렀으면 @p press 비트, 아니면 0 입니다. */
-        static uint8 getPress( const GameModeInput& input, const hashed_string& action, uint8 press );
+        static ActionPlatformerPress getPress( const GameModeInput& input, const hashed_string& action, ActionPlatformerPress press );
         /** @brief 스테이지를 보입니다. 타일 · 플레이어 자리는 절대 자리다. */
         void showStage( const ActionPlatformerGameModeComponent& director, GameObjectManager& manager );
         /** @brief 플레이어와 적을 보입니다. 모습(`_bodyVisualList`)을 적지 않은 몸은 상자다. */
@@ -198,9 +198,9 @@ namespace sw
         command._bDrillHeld   = getHeld( input, _drillAction );
         command._bFireHeld    = getHeld( input, _fireAction );
         command._bAimHeld     = getHeld( input, _aimAction );
-        command._presses      = static_cast<uint8>( getPress( input, _attackAction, ActionPlatformerPress::kAttack ) | getPress( input, _parryAction, ActionPlatformerPress::kParry ) |
-                                                    getPress( input, _switchAction, ActionPlatformerPress::kSwitch ) | getPress( input, _spellAction, ActionPlatformerPress::kCast ) |
-                                                    getPress( input, _dashAction, ActionPlatformerPress::kDash ) | getPress( input, _eatAction, ActionPlatformerPress::kEat ) );
+        command._presses      = getPress( input, _attackAction, ActionPlatformerPress::Attack ) | getPress( input, _parryAction, ActionPlatformerPress::Parry ) |
+                                getPress( input, _switchAction, ActionPlatformerPress::Switch ) | getPress( input, _spellAction, ActionPlatformerPress::Cast ) |
+                                getPress( input, _dashAction, ActionPlatformerPress::Dash ) | getPress( input, _eatAction, ActionPlatformerPress::Eat );
         if ( _aimDirectionAction.empty() == false )
             command._aim = input.getVector2D( _aimDirectionAction );
         const hashed_string* const choiceActions[kChoiceCount] = { &_choice1Action, &_choice2Action, &_choice3Action };
@@ -223,9 +223,9 @@ namespace sw
         return input.wasActionTriggered( action ) ? SW_TRUE : SW_FALSE;
     }
 
-    uint8 ActionPlatformerViewComponent::getPress( const GameModeInput& input, const hashed_string& action, uint8 press )
+    ActionPlatformerPress ActionPlatformerViewComponent::getPress( const GameModeInput& input, const hashed_string& action, ActionPlatformerPress press )
     {
-        return getTriggered( input, action ) == SW_TRUE ? press : uint8{ 0 };
+        return getTriggered( input, action ) == SW_TRUE ? press : ActionPlatformerPress::None;
     }
 
     const ActionPlatformerBodyVisual* ActionPlatformerViewComponent::findBodyVisual( const hashed_string& patternID ) const

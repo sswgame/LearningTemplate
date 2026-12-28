@@ -255,15 +255,15 @@ namespace sw
                     }
                     else
                     {
-                        uint32 bit{ 0 };
-                        for ( uint32 index = 0; index < SW_COUNT_OF( UIStyleState::kNames ); ++index )
+                        UIStyleState state{ UIStyleState::None };
+                        for ( uint32 index = 0; index < SW_COUNT_OF( kUIStyleStateNames ); ++index )
                         {
-                            if ( StringUtil::equals( identifier, string_view( UIStyleState::kNames[index] ) ) )
-                                bit = BitUtil::bit( index );
+                            if ( StringUtil::equals( identifier, string_view( kUIStyleStateNames[index] ) ) )
+                                state = static_cast<UIStyleState>( BitUtil::bit( index ) );
                         }
-                        if ( bit == 0 )
+                        if ( state == UIStyleState::None )
                             return unexpected( Error{ ErrorType::NotFound, "a selector has an unknown state", text }.appendDetail( " :" ).appendDetail( identifier ) );
-                        outPart._stateMask |= bit;
+                        outPart._stateMask |= state;
                         inoutSpecificity += 1u << kClassShift;
                     }
                 }
@@ -317,12 +317,12 @@ namespace sw
             if ( UIStyleSheetAssetInternal::hasStyleClass( widget.getStyleClass(), className ) == false )
                 return false;
         }
-        if ( part._stateMask == 0 )
+        if ( part._stateMask == UIStyleState::None )
             return true;
-        uint32 states = widget.computeStyleStates();
-        if ( bNavigationMode && ( states & UIStyleState::kFocus ) != 0 )
-            states |= UIStyleState::kFocusVisible;
-        return ( states & part._stateMask ) == part._stateMask;
+        UIStyleState states = widget.computeStyleStates();
+        if ( bNavigationMode && EnumUtil::hasAnyFlag( states, UIStyleState::Focus ) )
+            states |= UIStyleState::FocusVisible;
+        return EnumUtil::hasFlag( states, part._stateMask );
     }
 
     bool UIStyleSelector::matches( const Widget& widget, bool bNavigationMode ) const

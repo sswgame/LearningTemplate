@@ -77,5 +77,5 @@ namespace sw
         };
     } // namespace
 
-    SW_DEBUG_HUD_SECTION( tacticsGrowth, "tacticsgrowth", "Tactics growth (levels, xp, sources)", SRPGCursorComponentDebugSectionsInternal::kGrowthSectionOrder, DebugHUDSectionFlag::kNone, &SRPGCursorComponentDebugSectionsInternal::writeGrowth );
+    SW_DEBUG_HUD_SECTION( tacticsGrowth, "tacticsgrowth", "Tactics growth (levels, xp, sources)", SRPGCursorComponentDebugSectionsInternal::kGrowthSectionOrder, DebugHUDSectionFlag::None, &SRPGCursorComponentDebugSectionsInternal::writeGrowth );
 } // namespace sw

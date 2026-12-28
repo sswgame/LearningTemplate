@@ -123,7 +123,7 @@ namespace sw
     void PropertyRoleUtil::collectReplicatedProperties( const TypeInfo& type, vector<const PropertyInfo*>& outProperties )
     {
         PropertyRoleUtilInternal::collectProperties( type, outProperties, []( const PropertyMetadata& metadata )
-        { return metadata.hasFlag( PropertyMetadataFlag::kReplicated ); } );
+        { return metadata.hasFlag( PropertyMetadataFlag::Replicated ); } );
     }
 
     bool PropertyRoleUtil::callRepNotify( const PropertyInfo& prop, const MutableObjectAddress instance, const ValueAddress oldValue )

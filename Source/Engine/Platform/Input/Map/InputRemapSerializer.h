@@ -108,8 +108,8 @@ namespace sw
         [[nodiscard]] static bool load( InputMap& map, const AbsolutePath& filePath );
 
         /** @brief `modifier` 속성 글자(`Ctrl`, `Ctrl+Shift` …)를 수정 키 마스크로 읽습니다. 모르는 이름 · 빈 글 · 같은 이름 두 번이면 false 입니다. */
-        [[nodiscard]] static bool tryParseModifierNames( string_view text, uint8& outModifierMask );
+        [[nodiscard]] static bool tryParseModifierNames( string_view text, ModifierKey& outModifierMask );
         /** @brief 수정 키 마스크를 `modifier` 속성 글자로 씁니다(`Ctrl+Shift`). 0 이면 빈 글입니다. */
-        static string formatModifierNames( uint8 modifierMask );
+        static string formatModifierNames( ModifierKey modifierMask );
     };
 } // namespace sw

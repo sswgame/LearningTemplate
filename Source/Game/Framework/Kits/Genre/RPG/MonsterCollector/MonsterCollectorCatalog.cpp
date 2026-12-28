@@ -291,7 +291,7 @@ namespace sw
             bValid = false;
         }
         // 이 키트에는 가방이 없어 재료를 뺄 곳이 없다.
-        constexpr uint32 kSupported = EvolutionDef::kItem | EvolutionDef::kLevel | EvolutionDef::kFriendship | EvolutionDef::kTime | EvolutionDef::kPlace | EvolutionDef::kTrade;
+        constexpr EvolutionCondition kSupported = EvolutionCondition::Item | EvolutionCondition::Level | EvolutionCondition::Friendship | EvolutionCondition::Time | EvolutionCondition::Place | EvolutionCondition::Trade;
         for ( const EvolutionDef& evolution : def._evolutions )
         {
             const utf8* const pUnsupported = evolution.findUnsupportedCondition( kSupported );

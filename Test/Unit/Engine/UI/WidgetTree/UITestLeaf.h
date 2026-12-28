@@ -32,7 +32,7 @@ namespace sw
         void setSize( const float2& size )
         {
             _size = size;
-            invalidate( WidgetDirty::kLayout );
+            invalidate( WidgetDirty::Layout );
         }
         uint32 getMeasureCount() const { return _measureCount; }
         uint32 getFocusGainedCount() const { return _focusGainedCount; }

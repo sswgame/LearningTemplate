@@ -45,7 +45,7 @@ namespace
         }
 
         /** @brief 액션 @p pAction 을 만들고 키 @p key 를 잡아 바인딩 하나를 더합니다. */
-        static void addKeyBinding( InputMapViewModel& document, const utf8* pAction, Key key, uint8 modifierMask = ModifierKey::None )
+        static void addKeyBinding( InputMapViewModel& document, const utf8* pAction, Key key, ModifierKey modifierMask = ModifierKey::None )
         {
             document.selectAction( pAction );
             if ( document.getInputMap().hasAction( hashed_string( pAction ) ) == false )
@@ -197,7 +197,7 @@ SW_TEST_CASE( InputMapViewModelTest, NewBindingGoesToTheLayerOfTheLastBinding )
 
     SW_REQUIRE_TRUE( document.createLayer( "Menu", 0 ) );
     SW_REQUIRE_TRUE( document.setBindingLayer( action, 0, hashed_string( "Menu" ) ) );
-    Util::addKeyBinding( document, "Jump", Key::B, static_cast<uint8>( ModifierKey::Ctrl ) );
+    Util::addKeyBinding( document, "Jump", Key::B, ModifierKey::Ctrl );
     SW_REQUIRE_EQUAL( uint32{ 2 }, document.getInputMap().getBindingCount( action ) );
     SW_EXPECT_TRUE( document.getInputMap().findBindingLayer( action, 1 ) == hashed_string( "Menu" ) );
     SW_EXPECT_TRUE( document.getInputMap().getBinding( action, 1 )->_type == BindingType::Shortcut );
@@ -209,7 +209,7 @@ SW_TEST_CASE( InputMapViewModelTest, CaptureTakesTheWholeCombination )
     InputMapViewModelTestRecorder documentRecorder;
     InputMapViewModel             document{ documentRecorder._recorder };
     const hashed_string           action( "Save" );
-    const uint8                   ctrl = static_cast<uint8>( ModifierKey::Ctrl );
+    const ModifierKey                   ctrl = ModifierKey::Ctrl;
     Util::addKeyBinding( document, "Save", Key::S, ctrl );
 
     document.beginKeyCapture( 0 );
@@ -229,7 +229,7 @@ SW_TEST_CASE( InputMapViewModelTest, CaptureTakesTheWholeCombination )
     SW_REQUIRE_NOT_NULL( pBinding );
     SW_EXPECT_TRUE( pBinding->_type == BindingType::Shortcut );
     SW_EXPECT_TRUE( pBinding->_slots[0] == InputKey::fromKey( Key::D ) );
-    SW_EXPECT_EQUAL( ctrl, pBinding->_modifierMask );
+    SW_EXPECT_TRUE( pBinding->_modifierMask == ctrl );
 
     // 수식 키 없이 잡으면 단일 키가 된다 — 수식 키가 남으면 Ctrl+D 로 읽힌다.
     document.beginKeyCapture( 0 );
@@ -239,7 +239,7 @@ SW_TEST_CASE( InputMapViewModelTest, CaptureTakesTheWholeCombination )
     pBinding = document.getInputMap().getBinding( action, 0 );
     SW_REQUIRE_NOT_NULL( pBinding );
     SW_EXPECT_TRUE( pBinding->_type == BindingType::SingleSlot );
-    SW_EXPECT_EQUAL( uint8{ 0 }, pBinding->_modifierMask );
+    SW_EXPECT_TRUE( pBinding->_modifierMask == ModifierKey::None );
 }
 
 // 수식 키를 혼자 눌렀다 떼면 그 키 자신이다(달리기의 Shift).
@@ -286,7 +286,7 @@ SW_TEST_CASE( InputMapViewModelTest, SlotCaptureOnlyFitsSingleBindings )
     InputMapViewModel             document{ documentRecorder._recorder };
     const hashed_string           action( "Run" );
     const InputKey               button = InputKey::fromGamepadButton( GamepadButton::RightShoulder, 0 );
-    Util::addKeyBinding( document, "Run", Key::A, static_cast<uint8>( ModifierKey::Ctrl ) );
+    Util::addKeyBinding( document, "Run", Key::A, ModifierKey::Ctrl );
 
     document.beginKeyCapture( 0 );
     SW_EXPECT_FALSE( document.finishSlotCapture( button ) );
@@ -322,7 +322,7 @@ SW_TEST_CASE( InputMapViewModelTest, BindingTextShowsTheModifiers )
 {
     InputMapViewModelTestRecorder documentRecorder;
     InputMapViewModel             document{ documentRecorder._recorder };
-    Util::addKeyBinding( document, "Save", Key::S, static_cast<uint8>( ModifierKey::Ctrl ) );
+    Util::addKeyBinding( document, "Save", Key::S, ModifierKey::Ctrl );
     const string text = document.describeBinding( hashed_string( "Save" ), 0 );
     SW_EXPECT_TRUE( text.find( "Ctrl" ) != string::npos );
     SW_EXPECT_TRUE( document.describeBinding( hashed_string( "Save" ), 7 ).empty() );
@@ -396,7 +396,7 @@ SW_TEST_CASE( InputMapConflictsTest, CombinationsAndLayers )
 {
     InputMap                 map;
     vector<InputMapConflict> conflicts;
-    const uint8              ctrl = static_cast<uint8>( ModifierKey::Ctrl );
+    const ModifierKey              ctrl = ModifierKey::Ctrl;
     map.bindShortcut( hashed_string( "Save" ), Key::S, ctrl, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
     map.bind( hashed_string( "Back" ), Key::S, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
     map.bindShortcut( hashed_string( "Other" ), Key::S, ctrl, ActionTrigger::Pressed, hashed_string( "Menu" ) );

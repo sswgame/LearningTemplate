@@ -107,7 +107,7 @@ namespace sw
                 io.value( input._moveX );
                 io.value( input._moveZ );
                 io.value( input._skillSlot );
-                io.value( input._buttons );
+                io.valueAs<uint8>( input._buttons );
             }
 
             /** @brief 덱과 스킬 목록입니다. 정의는 이름으로 카탈로그에서 다시 찾습니다. */
@@ -1192,11 +1192,11 @@ namespace sw
         bool bControl = false;
         if ( pilot._state == MechPilotState::Active )
         {
-            stepLockOn( pilotIndex, input.wasPressed( previous, MechButton::kLockOn ), deltaTime );
+            stepLockOn( pilotIndex, input.wasPressed( previous, MechButton::LockOn ), deltaTime );
             bControl = pilot.canAct();
             if ( bControl )
             {
-                const bool bPressedTransform = input.wasPressed( previous, MechButton::kTransform );
+                const bool bPressedTransform = input.wasPressed( previous, MechButton::Transform );
                 const bool bCanTransform     = bPressedTransform && pilot._transformCooldown.isActive() == false && pilot._comboStage < 0 && pMech->_modes.size() > 1;
                 if ( bCanTransform )
                 {
@@ -1205,13 +1205,13 @@ namespace sw
                     pilot._dashRemaining.clear();
                     pushEvent( MechArenaEvent::Type::Transformed, pilotIndex, nullopt, static_cast<float32>( pilot._mode ), pilot.getMode()->_id );
                 }
-                stepMelee( pilotIndex, input.wasPressed( previous, MechButton::kMelee ) );
+                stepMelee( pilotIndex, input.wasPressed( previous, MechButton::Melee ) );
                 if ( pilot._comboStage < 0 )
                     stepWeapons( pilotIndex );
             }
         }
-        stepMovement( pilotIndex, bControl, input.wasPressed( previous, MechButton::kDash ),
-                      input.wasPressed( previous, MechButton::kJump ), step );
+        stepMovement( pilotIndex, bControl, input.wasPressed( previous, MechButton::Dash ),
+                      input.wasPressed( previous, MechButton::Jump ), step );
 
         pilot._boost.setRegenScale( computeModifier( pilotIndex, MechArenaSimulationInternal::getBoostRegenName() ) );
         pilot._boost.update( step );
@@ -1261,7 +1261,7 @@ namespace sw
             }
             if ( pilot._lockOn.hasTarget() == false && moveLength > Internal::kTiny )
                 pilot._forward = move.getHorizontal().normalizedOr( pilot._forward, Internal::kTiny );
-            const bool bWantsHover = pilot._input.isDown( MechButton::kHover ) && pilot._bGrounded == SW_FALSE && pilot._velocity._y <= 0.0f;
+            const bool bWantsHover = pilot._input.isDown( MechButton::Hover ) && pilot._bGrounded == SW_FALSE && pilot._velocity._y <= 0.0f;
             if ( bWantsHover && pilot._boost.drain( pMech->_hoverPerSecond * costScale, deltaTime ) )
                 bHovering = true;
         }
@@ -1332,9 +1332,9 @@ namespace sw
         MechPilot&            pilot   = _pilots[static_cast<size_t>( pilotIndex )];
         const optional<int32> shot    = findSlot( pilot, MechWeaponType::Shot );
         const optional<int32> special = findSlot( pilot, MechWeaponType::Special );
-        if ( shot.has_value() && pilot._input.isDown( MechButton::kFire ) )
-            fireShot( pilotIndex, *shot, pilot.getSlot( *shot ), pilot._input.wasPressed( pilot._previousInput, MechButton::kFire ) );
-        if ( special.has_value() && pilot._input.wasPressed( pilot._previousInput, MechButton::kSpecial ) )
+        if ( shot.has_value() && pilot._input.isDown( MechButton::Fire ) )
+            fireShot( pilotIndex, *shot, pilot.getSlot( *shot ), pilot._input.wasPressed( pilot._previousInput, MechButton::Fire ) );
+        if ( special.has_value() && pilot._input.wasPressed( pilot._previousInput, MechButton::Special ) )
             fireSpecial( pilotIndex, *special, pilot.getSlot( *special ) );
     }
 

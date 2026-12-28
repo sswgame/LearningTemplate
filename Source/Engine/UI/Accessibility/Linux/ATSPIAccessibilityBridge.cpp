@@ -627,7 +627,7 @@ namespace sw
                     }
                     else if ( member == "GetState" )
                     {
-                        const ATSPIStateSet set = ATSPIMapping::makeStateSet( role, target._bRoot ? 0u : getNodeOf( target )._info._states );
+                        const ATSPIStateSet set = ATSPIMapping::makeStateSet( role, target._bRoot ? AccessibleState::None : getNodeOf( target )._info._states );
                         DBusMessageIter     array;
                         dbus_message_iter_open_container( &iter, DBUS_TYPE_ARRAY, "u", &array );
                         appendUint( &array, set._word[0] );
@@ -678,12 +678,12 @@ namespace sw
                         appendString( &array, kIfaceAcc );
                         if ( target._bRoot )
                             appendString( &array, kIfaceApp );
-                        const uint32 bits = target._bRoot ? 0u : ATSPIMapping::getInterfaces( role );
-                        if ( ( bits & ATSPIInterface::kComponent ) != 0 )
+                        const ATSPIInterface bits = target._bRoot ? ATSPIInterface::None : ATSPIMapping::getInterfaces( role );
+                        if ( EnumUtil::hasAnyFlag( bits, ATSPIInterface::Component ) )
                             appendString( &array, kIfaceComp );
-                        if ( ( bits & ATSPIInterface::kAction ) != 0 )
+                        if ( EnumUtil::hasAnyFlag( bits, ATSPIInterface::Action ) )
                             appendString( &array, kIfaceAction );
-                        if ( ( bits & ATSPIInterface::kValue ) != 0 )
+                        if ( EnumUtil::hasAnyFlag( bits, ATSPIInterface::Value ) )
                             appendString( &array, kIfaceValue );
                         dbus_message_iter_close_container( &iter, &array );
                     }

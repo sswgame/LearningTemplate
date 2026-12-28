@@ -984,9 +984,9 @@ namespace sw
                 continue;
             SceneTransformWrite write{};
             write._handle = poseWrite._pWriter->getHandle();
-            write.setValue( SceneTransformPage::kLocalPosition, poseWrite._position );
-            write.setValue( SceneTransformPage::kLocalRotation, poseWrite._rotation.getEulerAngles() );
-            write.setValue( SceneTransformPage::kLocalScale, poseWrite._scale );
+            write.setValue( SceneTransformPage::LocalValueBit::Position, poseWrite._position );
+            write.setValue( SceneTransformPage::LocalValueBit::Rotation, poseWrite._rotation.getEulerAngles() );
+            write.setValue( SceneTransformPage::LocalValueBit::Scale, poseWrite._scale );
             _transformWrites.push_back( write );
         }
         if ( _transformWrites.empty() == false )

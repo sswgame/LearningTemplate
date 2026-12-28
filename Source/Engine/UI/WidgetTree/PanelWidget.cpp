@@ -80,7 +80,7 @@ namespace sw
         pChild->_pParent = this;
         if ( getTree() != nullptr )
             pChild->attachToTree( getTree(), this, computeTreeDepth() + 1 );
-        invalidate( WidgetDirty::kLayout );
+        invalidate( WidgetDirty::Layout );
         return pChild;
     }
 
@@ -94,7 +94,7 @@ namespace sw
         VectorUtil::removeAt( _children, static_cast<size_t>( *index ) );
         child->detachFromTree();
         child->_pParent = nullptr;
-        invalidate( WidgetDirty::kLayout );
+        invalidate( WidgetDirty::Layout );
         const bool bDispatching = pTree != nullptr && pTree->isDispatching();
         return DetachedWidget{ std::move( child ), bDispatching ? pTree : nullptr };
     }
@@ -113,7 +113,7 @@ namespace sw
             if ( pTree != nullptr )
                 pTree->retireWidget( std::move( child ) ); // 전달 중이면 트리가 맡아 전달이 끝난 뒤 지운다
         }
-        invalidate( WidgetDirty::kLayout );
+        invalidate( WidgetDirty::Layout );
     }
 
     bool PanelWidget::scrollIntoView( const Widget& /*widget*/ )
@@ -145,7 +145,7 @@ namespace sw
         if ( _bClipChildren == bClip )
             return;
         _bClipChildren = bClip;
-        invalidate( WidgetDirty::kPaint );
+        invalidate( WidgetDirty::Paint );
     }
 
     void PanelWidget::arrangeChildren( const UILayoutContext& /*context*/, const float2& /*size*/ )

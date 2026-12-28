@@ -74,7 +74,7 @@ namespace sw
          * @details 스타일 순회(`UIStylePass`)가 새 스타일을 적기 전에 부른다. 지금 보이는 값은 위젯의 전환 상태에서 읽는다.
          *          @p oldStates · @p newStates 는 두 스타일을 맞춘 위젯 상태(`UIStyleState`)다 — 한쪽만 정한 필드의 자기 값을 그 상태로 묻는다(버튼의 상태 브러시).
          */
-        static void onStyleChanged( Widget& widget, const UIComputedStyle* pOld, const UIComputedStyle* pNew, uint32 changedProperties, uint32 oldStates, uint32 newStates );
+        static void onStyleChanged( Widget& widget, const UIComputedStyle* pOld, const UIComputedStyle* pNew, uint32 changedProperties, UIStyleState oldStates, UIStyleState newStates );
         /** @brief 트리의 전환을 @p deltaSeconds 만큼 진행해 보이는 값을 쓰고 필드 종류에 맞게 무효화합니다. 끝난 위젯은 상태를 지웁니다. 진행한 위젯 수를 반환합니다. */
         static uint32 update( WidgetTree& tree, float32 deltaSeconds );
 
@@ -90,7 +90,7 @@ namespace sw
          * @return 새 채널이 필요 없으면 false 입니다(전환을 적지 않은 필드 · 읽지 못하는 위젯 · 출발값과 목표가 같음 — 바로 바뀐다).
          */
         [[nodiscard]] static bool makeChannel( Widget& widget, const UIComputedStyle& oldStyle, const UIComputedStyle& newStyle, UIStyleField field, const UIStyleTransition& styleTransition,
-                                               uint32 oldStates, uint32 newStates, bool bHaveFrom, float32 ( &inoutFrom )[WidgetStyle::kComponentCount], UIStyleTransitionState::Channel& outChannel );
+                                               UIStyleState oldStates, UIStyleState newStates, bool bHaveFrom, float32 ( &inoutFrom )[WidgetStyle::kComponentCount], UIStyleTransitionState::Channel& outChannel );
         /** @brief 채널이 남은 상태의 보이는 값을 새 스타일에서 다시 만들고(채널의 지금 값을 얹는다), 새로 들어온 위젯이면 트리의 전환 목록에 올립니다. */
         static void refreshShownStyle( Widget& widget, UIStyleTransitionState& state, const UIComputedStyle& newStyle );
     };

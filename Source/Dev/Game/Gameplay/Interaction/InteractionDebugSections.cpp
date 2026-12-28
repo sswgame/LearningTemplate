@@ -82,5 +82,5 @@ namespace sw
         };
     } // namespace
 
-    SW_DEBUG_HUD_SECTION( interaction, "interaction", "Interactions and effect volumes", 280, DebugHUDSectionFlag::kNone, &InteractionDebugSectionsInternal::writeInteraction );
+    SW_DEBUG_HUD_SECTION( interaction, "interaction", "Interactions and effect volumes", 280, DebugHUDSectionFlag::None, &InteractionDebugSectionsInternal::writeInteraction );
 } // namespace sw

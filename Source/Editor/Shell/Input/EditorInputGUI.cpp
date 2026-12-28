@@ -343,18 +343,18 @@ namespace sw::editor
         return state;
     }
 
-    uint8 EditorInputGUI::getModifierMask()
+    ModifierKey EditorInputGUI::getModifierMask()
     {
         const ImGuiIO& io   = ImGui::GetIO();
-        uint8          mask = ModifierKey::None;
+        ModifierKey    mask = ModifierKey::None;
         if ( io.KeyCtrl )
-            mask = static_cast<uint8>( mask | ModifierKey::Ctrl );
+            mask = mask | ModifierKey::Ctrl;
         if ( io.KeyShift )
-            mask = static_cast<uint8>( mask | ModifierKey::Shift );
+            mask = mask | ModifierKey::Shift;
         if ( io.KeyAlt )
-            mask = static_cast<uint8>( mask | ModifierKey::Alt );
+            mask = mask | ModifierKey::Alt;
         if ( io.KeySuper )
-            mask = static_cast<uint8>( mask | ModifierKey::Super );
+            mask = mask | ModifierKey::Super;
         return mask;
     }
 

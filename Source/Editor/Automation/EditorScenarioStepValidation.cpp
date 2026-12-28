@@ -25,7 +25,7 @@ namespace sw::editor
             /** @brief 수정자 글을 봅니다. 모르는 낱말이면 그 글이 대상인 오류입니다. */
             [[nodiscard]] static expected<void> validateModifiers( const string& mods )
             {
-                uint8 mask = 0;
+                ModifierKey mask = ModifierKey::None;
                 if ( EditorScenarioStepValidation::parseModifiers( mods, mask ) )
                     return {};
                 return unexpected( Error{ ErrorType::InvalidArgument, "mods must be ctrl, shift or alt joined with '+'", mods } );
@@ -33,9 +33,9 @@ namespace sw::editor
         };
     } // namespace
 
-    bool EditorScenarioStepValidation::parseModifiers( string_view mods, uint8& outMask )
+    bool EditorScenarioStepValidation::parseModifiers( string_view mods, ModifierKey& outMask )
     {
-        outMask = 0;
+        outMask = ModifierKey::None;
         if ( mods.empty() )
             return true;
         // 낱말 가르기는 키 묶음(`splitKeyChord`)과 같은 길이다. 이름 → 비트만 여기서 한다(이 파일은 ImGui 키를 모른다).
@@ -45,11 +45,11 @@ namespace sw::editor
         for ( const string_view token : tokens )
         {
             if ( StringUtil::equals( token, "ctrl" ) )
-                outMask |= EditorModifierBit::kCtrl;
+                outMask |= ModifierKey::Ctrl;
             else if ( StringUtil::equals( token, "shift" ) )
-                outMask |= EditorModifierBit::kShift;
+                outMask |= ModifierKey::Shift;
             else if ( StringUtil::equals( token, "alt" ) )
-                outMask |= EditorModifierBit::kAlt;
+                outMask |= ModifierKey::Alt;
             else
                 return false;
         }

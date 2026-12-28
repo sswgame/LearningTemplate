@@ -22,7 +22,7 @@ SW_TEST_CASE( ActionPlatformerGameModeTest, CommandsBeforeTheStageOpensAreRefuse
     ActionPlatformerPlayerCommand command;
     command._move       = float2{ 1.0f, 0.0f };
     command._bJumpHeld  = SW_TRUE;
-    command._presses    = ActionPlatformerPress::kAttack;
+    command._presses    = ActionPlatformerPress::Attack;
     SW_EXPECT_FALSE( pGameMode->submitPlayerInput( command ) );
     SW_EXPECT_FALSE( pGameMode->killPlayer() );
     SW_EXPECT_EQUAL( 0, pGameMode->getRespawnCount() );
@@ -45,16 +45,16 @@ SW_TEST_CASE( ActionPlatformerGameModeTest, CombatWatchesAreEmptyBeforeTheStageO
 SW_TEST_CASE( ActionPlatformerGameModeTest, DashPressSurvivesTheNextFrameAndClearsWithTheOtherPresses )
 {
     ActionPlatformerPlayerCommand queued;
-    queued._presses = ActionPlatformerPress::kDash;
+    queued._presses = ActionPlatformerPress::Dash;
     ActionPlatformerPlayerCommand command;
     command._move      = float2{ 0.0f, 1.0f };
     command._bJumpHeld = SW_TRUE;
     command.mergeQueuedPresses( queued );
-    SW_EXPECT_TRUE( command.takePress( ActionPlatformerPress::kDash ) );
-    SW_EXPECT_FALSE( command.takePress( ActionPlatformerPress::kDash ) );
-    command._presses = ActionPlatformerPress::kParry;
+    SW_EXPECT_TRUE( command.takePress( ActionPlatformerPress::Dash ) );
+    SW_EXPECT_FALSE( command.takePress( ActionPlatformerPress::Dash ) );
+    command._presses = ActionPlatformerPress::Parry;
     command.clearPresses();
-    SW_EXPECT_FALSE( command.takePress( ActionPlatformerPress::kParry ) );
+    SW_EXPECT_FALSE( command.takePress( ActionPlatformerPress::Parry ) );
     SW_EXPECT_TRUE( command._bJumpHeld == SW_TRUE );
     SW_EXPECT_EQUAL( 1.0f, command._move._y );
 }

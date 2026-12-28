@@ -406,7 +406,7 @@ namespace sw
             MeshComponent*          pRail    = Internal::placeMesh( spawnView( manager, _railPrefab, "CoasterRail" ), frame._position + railLift, rotation );
             if ( pRail != nullptr )
                 pRail->setLocalScale( railScale );
-            if ( ( frame._flags & CoasterSegmentFlag::kStation ) != 0 )
+            if ( EnumUtil::hasAnyFlag( frame._flags, CoasterSegmentFlag::Station ) )
             {
                 MeshComponent* pStation =
                     Internal::placeMesh( spawnView( manager, _stationPrefab, "CoasterStation" ), frame._position - frame._right * Internal::kStationSideOffset - railLift, rotation );

@@ -263,7 +263,7 @@ SW_TEST_CASE_F( MechArenaRulesTest, ShotLocksOnAndHits )
 {
     SW_REQUIRE_TRUE( openDuel( "gunner", "gunner" ) );
     MechInput fire;
-    fire.setDown( MechButton::kFire, true );
+    fire.setDown( MechButton::Fire, true );
     _world->setInput( 0, fire );
     step( 1 );
     SW_EXPECT_EQUAL( 1, countEvents( MechArenaEvent::Type::Fired ) );
@@ -283,7 +283,7 @@ SW_TEST_CASE_F( MechArenaRulesTest, MagazineEmptiesThenReloads )
 {
     SW_REQUIRE_TRUE( openDuel( "gunner", "heavy" ) );
     MechInput fire;
-    fire.setDown( MechButton::kFire, true );
+    fire.setDown( MechButton::Fire, true );
     _world->setInput( 0, fire );
     step( 6 ); // 0.1 초 간격이면 1, 3, 5 걸음째에 쏜다
     SW_EXPECT_EQUAL( 3, countEvents( MechArenaEvent::Type::Fired ) );
@@ -307,7 +307,7 @@ SW_TEST_CASE_F( MechArenaRulesTest, TeammatesAreNeitherLockedNorHit )
     SW_REQUIRE_TRUE( addPilot( 0, float3{ 0.0f, 0.0f, 10.0f }, { hashed_string( "gunner" ) } ) == 1 );
     _world->start();
     MechInput fire;
-    fire.setDown( MechButton::kFire, true );
+    fire.setDown( MechButton::Fire, true );
     _world->setInput( 0, fire );
     step( 1 );
     SW_EXPECT_EQUAL( 1, countEvents( MechArenaEvent::Type::Fired ) );
@@ -327,7 +327,7 @@ SW_TEST_CASE_F( MechArenaRulesTest, LockButtonWrapsAroundTheEnemies )
     _world->start();
     SW_EXPECT_FALSE( _world->findLockedPilot(0 ).has_value() );
     MechInput lock;
-    lock.setDown( MechButton::kLockOn, true );
+    lock.setDown( MechButton::LockOn, true );
     for ( const int32 expected : { 1, 2, 1, 2 } )
     {
         _world->setInput( 0, lock );
@@ -345,7 +345,7 @@ SW_TEST_CASE_F( MechArenaRulesTest, HomingSpecialFollowsItsTarget )
 {
     SW_REQUIRE_TRUE( openDuel( "gunner", "gunner" ) );
     MechInput special;
-    special.setDown( MechButton::kSpecial, true );
+    special.setDown( MechButton::Special, true );
     _world->setInput( 0, special );
     step( 1 );
     SW_REQUIRE_EQUAL( size_t( 1 ), _world->getProjectiles().size() );
@@ -379,7 +379,7 @@ SW_TEST_CASE_F( MechArenaRulesTest, ProjectileExpiresAtRange )
     SW_REQUIRE_TRUE( addPilot( 1, float3{ 2.0f, 0.0f, -2.0f }, { hashed_string( "gunner" ) } ) == 1 ); // 뒤에 있어 잡지 않으니 앞으로 곧게 간다
     _world->start();
     MechInput special;
-    special.setDown( MechButton::kSpecial, true );
+    special.setDown( MechButton::Special, true );
     _world->setInput( 0, special );
     step( 1 );
     SW_REQUIRE_EQUAL( size_t( 1 ), _world->getProjectiles().size() );
@@ -399,7 +399,7 @@ SW_TEST_CASE_F( MechArenaRulesTest, MeleeComboAdvancesAndKnocksDown )
 {
     SW_REQUIRE_TRUE( openDuel( "brawler", "gunner", 3.0f ) );
     MechInput melee;
-    melee.setDown( MechButton::kMelee, true );
+    melee.setDown( MechButton::Melee, true );
     melee._moveX  = 1.0f;
     MechInput hold;
     hold._moveX = 1.0f;
@@ -467,7 +467,7 @@ SW_TEST_CASE_F( MechArenaRulesTest, DashesOverheatTheBoost )
 {
     SW_REQUIRE_TRUE( openDuel( "gunner", "gunner", 100.0f ) );
     MechInput dash;
-    dash.setDown( MechButton::kDash, true );
+    dash.setDown( MechButton::Dash, true );
     for ( int32 press = 0; press < 4; ++press )
     {
         _world->setInput( 0, dash );
@@ -486,7 +486,7 @@ SW_TEST_CASE_F( MechArenaRulesTest, DashesOverheatTheBoost )
     SW_EXPECT_NEAR( before, pilot( 0 )._position._z, kMechTolerance );
     SW_EXPECT_FALSE( pilot( 0 )._dashRemaining.isActive() );
     MechInput jump;
-    jump.setDown( MechButton::kJump, true );
+    jump.setDown( MechButton::Jump, true );
     _world->setInput( 0, jump );
     step( 1 );
     SW_EXPECT_EQUAL( SW_TRUE, pilot( 0 )._bGrounded );
@@ -499,7 +499,7 @@ SW_TEST_CASE_F( MechArenaRulesTest, JumpAndHover )
 {
     SW_REQUIRE_TRUE( openDuel( "gunner", "gunner", 100.0f ) );
     MechInput jump;
-    jump.setDown( MechButton::kJump, true );
+    jump.setDown( MechButton::Jump, true );
     _world->setInput( 0, jump );
     step( 1 );
     SW_EXPECT_EQUAL( SW_FALSE, pilot( 0 )._bGrounded );
@@ -513,7 +513,7 @@ SW_TEST_CASE_F( MechArenaRulesTest, JumpAndHover )
     _world->setInput( 0, MechInput{} );
     step( 5 ); // 초속 10, 중력 25 면 8 걸음째에 정점이다
     MechInput hover;
-    hover.setDown( MechButton::kHover, true );
+    hover.setDown( MechButton::Hover, true );
     _world->setInput( 0, hover );
     step( 1 );
     const float32 height = pilot( 0 )._position._y;
@@ -541,7 +541,7 @@ SW_TEST_CASE_F( MechArenaRulesTest, TransformSwapsSpeedAndWeapons )
     SW_EXPECT_EQUAL( size_t( 2 ), pilot( 0 )._weaponStates.size() );
 
     MechInput transform;
-    transform.setDown( MechButton::kTransform, true );
+    transform.setDown( MechButton::Transform, true );
     transform._moveX      = 1.0f;
     _world->setInput( 0, transform );
     step( 1 );
@@ -557,7 +557,7 @@ SW_TEST_CASE_F( MechArenaRulesTest, TransformSwapsSpeedAndWeapons )
     _world->setInput( 0, MechInput{} );
 
     MechInput special;
-    special.setDown( MechButton::kSpecial, true );
+    special.setDown( MechButton::Special, true );
     _world->setInput( 0, special );
     step( 1 );
     SW_EXPECT_EQUAL( size_t( 1 ), _world->getProjectiles().size() ); // 비행형의 슬롯이 나간다
@@ -841,8 +841,8 @@ SW_TEST_CASE_F( MechArenaRulesTest, SnapshotMirrorsTheWorld )
 {
     SW_REQUIRE_TRUE( openDuel( "gunner", "gunner" ) );
     MechInput input;
-    input.setDown( MechButton::kSpecial, true );
-    input.setDown( MechButton::kFire, true );
+    input.setDown( MechButton::Special, true );
+    input.setDown( MechButton::Fire, true );
     _world->setInput( 0, input );
     step( 1 );
 
@@ -868,11 +868,11 @@ SW_TEST_CASE_F( MechArenaRulesTest, StateRoundTripContinuesIdentically )
     _settings._gaugeScale = 1.0f;
     SW_REQUIRE_TRUE( openDuel( "gunner", "gunner", 3.0f ) );
     MechInput input;
-    input.setDown( MechButton::kSpecial, true );
+    input.setDown( MechButton::Special, true );
     _world->setInput( 0, input );
     step( 1 );
-    input.setDown( MechButton::kSpecial, false );
-    input.setDown( MechButton::kMelee, true );
+    input.setDown( MechButton::Special, false );
+    input.setDown( MechButton::Melee, true );
     _world->setInput( 0, input );
     _world->setInput( 1, input );
     step( 1 );
@@ -961,7 +961,7 @@ SW_TEST_CASE_F( MechArenaRulesTest, CraftedMeleeStateIsRefused )
     SW_EXPECT_FALSE( readPatched<int32>( head + kMechFieldMeleeSlot, 2 ) ); // 콤보가 아닌데 슬롯이 있다
 
     MechInput melee;
-    melee.setDown( MechButton::kMelee, true );
+    melee.setDown( MechButton::Melee, true );
     _world->setInput( 0, melee );
     step( 1 );
     SW_REQUIRE_EQUAL( 2, pilot( 0 )._meleeSlot );
@@ -999,7 +999,7 @@ SW_TEST_CASE_F( MechArenaRulesTest, CraftedProjectileIsRefused )
 {
     SW_REQUIRE_TRUE( openDuel( "gunner", "gunner" ) );
     MechInput special;
-    special.setDown( MechButton::kSpecial, true );
+    special.setDown( MechButton::Special, true );
     _world->setInput( 0, special );
     step( 1 );
     SW_REQUIRE_EQUAL( size_t( 1 ), _world->getProjectiles().size() );
@@ -1150,19 +1150,19 @@ SW_TEST_CASE_F( MechArenaRulesTest, WorldDeterminism )
     {
         MechInput input0;
         input0._moveX    = stepIndex % 30 < 15 ? 0.5f : -0.5f;
-        input0.setDown( MechButton::kFire, stepIndex % 3 == 0 );
-        input0.setDown( MechButton::kSpecial, stepIndex % 20 == 5 );
-        input0.setDown( MechButton::kMelee, stepIndex % 30 == 10 );
-        input0.setDown( MechButton::kDash, stepIndex % 25 == 0 );
-        input0.setDown( MechButton::kJump, stepIndex % 40 == 20 );
-        input0.setDown( MechButton::kLockOn, stepIndex % 50 == 1 );
+        input0.setDown( MechButton::Fire, stepIndex % 3 == 0 );
+        input0.setDown( MechButton::Special, stepIndex % 20 == 5 );
+        input0.setDown( MechButton::Melee, stepIndex % 30 == 10 );
+        input0.setDown( MechButton::Dash, stepIndex % 25 == 0 );
+        input0.setDown( MechButton::Jump, stepIndex % 40 == 20 );
+        input0.setDown( MechButton::LockOn, stepIndex % 50 == 1 );
         MechInput input1;
         input1._moveZ      = stepIndex % 20 < 10 ? 0.7f : -0.7f;
         input1._skillSlot  = stepIndex % 60 == 7 ? 0 : constant::invalid_index::kInt32;
-        input1.setDown( MechButton::kFire, stepIndex % 4 == 0 );
-        input1.setDown( MechButton::kSpecial, stepIndex % 4 == 2 );
-        input1.setDown( MechButton::kTransform, stepIndex % 45 == 30 );
-        input1.setDown( MechButton::kHover, stepIndex % 40 > 30 );
+        input1.setDown( MechButton::Fire, stepIndex % 4 == 0 );
+        input1.setDown( MechButton::Special, stepIndex % 4 == 2 );
+        input1.setDown( MechButton::Transform, stepIndex % 45 == 30 );
+        input1.setDown( MechButton::Hover, stepIndex % 40 > 30 );
         world.setInput( 0, input0 );
         world.setInput( 1, input1 );
         world.update( GameSeconds{ kMechStep } );
@@ -1177,23 +1177,23 @@ SW_TEST_CASE_F( MechArenaRulesTest, WorldDeterminism )
 SW_TEST_CASE( MechArenaTest, ButtonsMergeTapsAndKeepHeldAsOneField )
 {
     MechInput queued;
-    queued.setDown( MechButton::kDash, true );
-    queued.setDown( MechButton::kFire, true );
+    queued.setDown( MechButton::Dash, true );
+    queued.setDown( MechButton::Fire, true );
     queued._skillSlot = 2;
     MechInput latest;
-    latest.setDown( MechButton::kHover, true );
+    latest.setDown( MechButton::Hover, true );
     latest.mergeQueuedPresses( queued );
-    SW_EXPECT_TRUE( latest.isDown( MechButton::kDash ) );  // 눌린 순간을 쓰는 버튼은 합친다
-    SW_EXPECT_FALSE( latest.isDown( MechButton::kFire ) ); // 사격은 새 입력이 이긴다
-    SW_EXPECT_TRUE( latest.isDown( MechButton::kHover ) );
+    SW_EXPECT_TRUE( latest.isDown( MechButton::Dash ) );  // 눌린 순간을 쓰는 버튼은 합친다
+    SW_EXPECT_FALSE( latest.isDown( MechButton::Fire ) ); // 사격은 새 입력이 이긴다
+    SW_EXPECT_TRUE( latest.isDown( MechButton::Hover ) );
     SW_EXPECT_EQUAL( 2, latest._skillSlot );
-    SW_EXPECT_TRUE( latest.wasPressed( MechInput{}, MechButton::kDash ) );
-    SW_EXPECT_FALSE( latest.wasPressed( latest, MechButton::kDash ) );
+    SW_EXPECT_TRUE( latest.wasPressed( MechInput{}, MechButton::Dash ) );
+    SW_EXPECT_FALSE( latest.wasPressed( latest, MechButton::Dash ) );
 
-    latest.setDown( MechButton::kFire, true );
+    latest.setDown( MechButton::Fire, true );
     latest.clearTaps();
-    SW_EXPECT_FALSE( latest.isDown( MechButton::kDash ) );
-    SW_EXPECT_TRUE( latest.isDown( MechButton::kFire ) && latest.isDown( MechButton::kHover ) );
+    SW_EXPECT_FALSE( latest.isDown( MechButton::Dash ) );
+    SW_EXPECT_TRUE( latest.isDown( MechButton::Fire ) && latest.isDown( MechButton::Hover ) );
     SW_EXPECT_TRUE( latest._skillSlot < 0 );
 }
 

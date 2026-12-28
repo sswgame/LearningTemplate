@@ -80,6 +80,6 @@ namespace sw
         };
     } // namespace
 
-    SW_DEBUG_HUD_CATEGORY( worldcells, "worldcells", "World streaming cells around the camera", StreamingCellDebugSectionsInternal::kSectionOrder, DebugHUDSectionFlag::kNone, nullptr,
+    SW_DEBUG_HUD_CATEGORY( worldcells, "worldcells", "World streaming cells around the camera", StreamingCellDebugSectionsInternal::kSectionOrder, DebugHUDSectionFlag::None, nullptr,
                            &StreamingCellDebugSectionsInternal::drawStreamingCells, nullptr );
 } // namespace sw

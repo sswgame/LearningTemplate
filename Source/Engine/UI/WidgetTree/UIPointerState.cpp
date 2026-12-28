@@ -137,7 +137,7 @@ namespace sw
         if ( pReleased != nullptr )
         {
             pReleased->_bPointerCaptured = false;
-            pReleased->invalidate( WidgetDirty::kStyle | WidgetDirty::kPaint ); // 누름 · 끌기 모양
+            pReleased->invalidate( WidgetDirty::Style | WidgetDirty::Paint ); // 누름 · 끌기 모양
         }
         _pCaptureTree = widget != kInvalidWidgetID ? pTree : nullptr;
         _captured     = _pCaptureTree != nullptr ? widget : kInvalidWidgetID;
@@ -146,7 +146,7 @@ namespace sw
         if ( pCaptured != nullptr && pCaptured->_bPointerCaptured == false )
         {
             pCaptured->_bPointerCaptured = true;
-            pCaptured->invalidate( WidgetDirty::kStyle | WidgetDirty::kPaint );
+            pCaptured->invalidate( WidgetDirty::Style | WidgetDirty::Paint );
         }
         return pReleased;
     }
@@ -173,7 +173,7 @@ namespace sw
                 if ( pWidget == nullptr )
                     continue;
                 pWidget->_bHovered = false;
-                pWidget->invalidate( WidgetDirty::kStyle );
+                pWidget->invalidate( WidgetDirty::Style );
                 pWidget->onHoverChanged( false );
             }
         }
@@ -187,7 +187,7 @@ namespace sw
                 if ( pWidget == nullptr )
                     continue;
                 pWidget->_bHovered = true;
-                pWidget->invalidate( WidgetDirty::kStyle );
+                pWidget->invalidate( WidgetDirty::Style );
                 pWidget->onHoverChanged( true );
             }
         }

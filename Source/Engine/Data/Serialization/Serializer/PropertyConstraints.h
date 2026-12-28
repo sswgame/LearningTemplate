@@ -42,7 +42,7 @@ namespace sw
             bool          bText = false;
             for ( size_t propIndex = 0; propIndex < properties.size() && scope == RequiredScope::Root; ++propIndex )
             {
-                if ( properties[propIndex]._metadata->hasFlag( PropertyMetadataFlag::kInheritParent ) == false )
+                if ( properties[propIndex]._metadata->hasFlag( PropertyMetadataFlag::InheritParent ) == false )
                     continue;
                 bText = false;
                 text.clear();

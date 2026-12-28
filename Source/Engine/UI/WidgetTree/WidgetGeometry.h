@@ -31,21 +31,22 @@ namespace sw
     // 흐름 방향은 `TextDirection`(Engine/Base), 커서 모양은 `CursorShape`(Engine/Platform/Window)를 `optional` 로 든다(`Widget::getFlowDirection` · `Widget::getCursorShape`).
 
     /**
-     * @struct WidgetDirty
+     * @enum WidgetDirty
      * @brief 무효화 이유(비트)입니다. 레이아웃과 그리기를 나누는 것이 유지형 UI 의 핵심입니다(언리얼의 EInvalidateWidgetReason).
      */
-    struct WidgetDirty
+    ENUM( Flags )
+    enum class WidgetDirty : uint32
     {
-        static constexpr uint32 kNone        = 0;
-        static constexpr uint32 kLayout      = BitUtil::bit( 0 ); ///< 원하는 크기가 바뀔 수 있습니다. 부모 방향으로 레이아웃 경계까지 올라갑니다.
-        static constexpr uint32 kChildLayout = BitUtil::bit( 1 ); ///< 자식 중 하나가 kLayout 입니다. 이 위젯은 자기 원하는 크기를 다시 측정해야 하는지 자식에게 묻습니다.
-        static constexpr uint32 kArrange     = BitUtil::bit( 2 ); ///< 크기는 같고 자식 위치만 다시 배치합니다(정렬, 스크롤 오프셋).
-        static constexpr uint32 kPaint       = BitUtil::bit( 3 ); ///< 자기 그림만 다시 그립니다(색, 글자 색, 이미지 변경). 레이아웃은 그대로입니다.
-        static constexpr uint32 kStyle       = BitUtil::bit( 4 ); ///< 계산된 스타일을 다시 구합니다(상태나 클래스 변경). 결과에 따라 kLayout 또는 kPaint 로 번집니다.
-        static constexpr uint32 kTransform   = BitUtil::bit( 5 ); ///< 렌더 변환(과 앵커)만 바뀝니다. 레이아웃을 건드리지 않고, 자기와 자손의 그리기 캐시를 다시 칠합니다.
-        static constexpr uint32 kVisibility  = BitUtil::bit( 6 ); ///< 보임이 바뀌었습니다. 보수적으로 레이아웃과 그리기를 모두 다시 합니다.
-        static constexpr uint32 kLayoutRoot  = BitUtil::bit( 7 ); ///< (트리가 붙입니다) 다시 측정할 루트 목록에 이미 올라 있습니다. 같은 루트를 두 번 적지 않기 위한 표시입니다.
-        static constexpr uint32 kOpacity     = BitUtil::bit( 8 ); ///< 불투명도만 바뀝니다. 다시 칠하지 않고 그리기 캐시를 이어 붙일 때 곱합니다(애니메이션의 값싼 경로).
+        None        = 0,
+        Layout      = BitUtil::bit( 0 ), ///< 원하는 크기가 바뀔 수 있습니다. 부모 방향으로 레이아웃 경계까지 올라갑니다.
+        ChildLayout = BitUtil::bit( 1 ), ///< 자식 중 하나가 Layout 입니다. 이 위젯은 자기 원하는 크기를 다시 측정해야 하는지 자식에게 묻습니다.
+        Arrange     = BitUtil::bit( 2 ), ///< 크기는 같고 자식 위치만 다시 배치합니다(정렬, 스크롤 오프셋).
+        Paint       = BitUtil::bit( 3 ), ///< 자기 그림만 다시 그립니다(색, 글자 색, 이미지 변경). 레이아웃은 그대로입니다.
+        Style       = BitUtil::bit( 4 ), ///< 계산된 스타일을 다시 구합니다(상태나 클래스 변경). 결과에 따라 Layout 또는 Paint 로 번집니다.
+        Transform   = BitUtil::bit( 5 ), ///< 렌더 변환(과 앵커)만 바뀝니다. 레이아웃을 건드리지 않고, 자기와 자손의 그리기 캐시를 다시 칠합니다.
+        Visibility  = BitUtil::bit( 6 ), ///< 보임이 바뀌었습니다. 보수적으로 레이아웃과 그리기를 모두 다시 합니다.
+        LayoutRoot  = BitUtil::bit( 7 ), ///< (트리가 붙입니다) 다시 측정할 루트 목록에 이미 올라 있습니다. 같은 루트를 두 번 적지 않기 위한 표시입니다.
+        Opacity     = BitUtil::bit( 8 ), ///< 불투명도만 바뀝니다. 다시 칠하지 않고 그리기 캐시를 이어 붙일 때 곱합니다(애니메이션의 값싼 경로).
     };
 
     /**
@@ -56,28 +57,28 @@ namespace sw
     struct WidgetPropertyDirty
     {
         const utf8* _pPropertyName;
-        uint32      _dirtyReason;
+        WidgetDirty _dirtyReason;
     };
 
     /**
-     * @struct UIStyleState
+     * @enum UIStyleState
      * @brief 스타일 선택자의 상태(`:hover` 등) 비트입니다. 위젯이 `Widget::computeStyleStates` 로 답하고, `:focus-visible` 은 스타일 순회가 입력 방식으로 더합니다.
      */
-    struct UIStyleState
+    ENUM( Flags )
+    enum class UIStyleState : uint32
     {
-        static constexpr uint32 kNone         = 0;
-        static constexpr uint32 kHover        = BitUtil::bit( 0 ); ///< 포인터가 이 위젯(또는 자손) 위에 있습니다.
-        static constexpr uint32 kPressed      = BitUtil::bit( 1 ); ///< 누른 상태입니다(버튼).
-        static constexpr uint32 kFocus        = BitUtil::bit( 2 ); ///< 포커스를 가지고 있습니다.
-        static constexpr uint32 kFocusVisible = BitUtil::bit( 3 ); ///< 포커스를 가지고 있고 입력 방식이 탐색입니다(포커스 테두리가 보이는 경우).
-        static constexpr uint32 kDisabled     = BitUtil::bit( 4 ); ///< 자기나 조상이 꺼져 있습니다.
-        static constexpr uint32 kChecked      = BitUtil::bit( 5 ); ///< 체크 상자가 켜져 있습니다.
-        static constexpr uint32 kSelected     = BitUtil::bit( 6 ); ///< 선택한 항목입니다(목록, 콤보 선택지).
-
-        /** @brief 선택자의 상태 이름입니다(`:` 를 뺀 글). 비트 번호 순서이고, 스타일 시트 파서와 스킨의 빠진 값 오류가 함께 본다. */
-        static constexpr const utf8* kNames[] = { "hover", "pressed", "focus", "focus-visible", "disabled", "checked", "selected" };
+        None         = 0,
+        Hover        = BitUtil::bit( 0 ), ///< 포인터가 이 위젯(또는 자손) 위에 있습니다.
+        Pressed      = BitUtil::bit( 1 ), ///< 누른 상태입니다(버튼).
+        Focus        = BitUtil::bit( 2 ), ///< 포커스를 가지고 있습니다.
+        FocusVisible = BitUtil::bit( 3 ), ///< 포커스를 가지고 있고 입력 방식이 탐색입니다(포커스 테두리가 보이는 경우).
+        Disabled     = BitUtil::bit( 4 ), ///< 자기나 조상이 꺼져 있습니다.
+        Checked      = BitUtil::bit( 5 ), ///< 체크 상자가 켜져 있습니다.
+        Selected     = BitUtil::bit( 6 ), ///< 선택한 항목입니다(목록, 콤보 선택지).
     };
-    static_assert( UIStyleState::kSelected == BitUtil::bit( static_cast<uint32>( SW_COUNT_OF( UIStyleState::kNames ) ) - 1 ), "상태 이름은 비트마다 하나다" );
+    /** @brief 선택자의 상태 이름입니다(`:` 를 뺀 글). `UIStyleState` 비트 번호 순서이고, 스타일 시트 파서와 스킨의 빠진 값 오류가 함께 본다. */
+    inline constexpr const utf8* kUIStyleStateNames[] = { "hover", "pressed", "focus", "focus-visible", "disabled", "checked", "selected" };
+    static_assert( static_cast<uint32>( UIStyleState::Selected ) == BitUtil::bit( static_cast<uint32>( SW_COUNT_OF( kUIStyleStateNames ) ) - 1 ), "상태 이름은 비트마다 하나다" );
 
     /**
      * @struct UIRect

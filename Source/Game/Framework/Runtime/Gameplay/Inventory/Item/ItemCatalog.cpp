@@ -164,8 +164,8 @@ namespace sw
                     context.addError( "ItemCatalog.EvolutionNeedsEquipment", "item '%#' has <Evolve> - only equipment with maxStack 1 evolves", def._id.c_str() );
                     return false;
                 }
-                constexpr uint32  kSupported   = EvolutionDef::kItem | EvolutionDef::kLevel | EvolutionDef::kMaterial;
-                const utf8* const pUnsupported = evolution.findUnsupportedCondition( kSupported );
+                constexpr EvolutionCondition kSupported   = EvolutionCondition::Item | EvolutionCondition::Level | EvolutionCondition::Material;
+                const utf8* const            pUnsupported = evolution.findUnsupportedCondition( kSupported );
                 if ( pUnsupported == nullptr )
                     return true;
                 context.addError( "ItemCatalog.EvolutionConditionUnsupported", "item '%#' cannot evolve by '%#' - items have no such condition", def._id.c_str(), pUnsupported );

@@ -63,8 +63,8 @@ SW_TEST_CASE( SocketEditModelTest, UnitTransformRoundTripsThroughTheParentBone )
     SW_REQUIRE_TRUE( model.getSockets().computeSocketTransform( *pGrip, bones, unit ) );
     SW_EXPECT_TRUE( test::MatrixTestCompare::isNear( unit, target, 1.0e-4f ) );
     // 크기는 그대로라 적지 않는다(적은 칸만 저장한다). 위치 · 회전은 적는다.
-    SW_EXPECT_TRUE( ( pGrip->_fieldMask & SocketFieldBit::kTranslation ) != 0 );
-    SW_EXPECT_TRUE( ( pGrip->_fieldMask & SocketFieldBit::kRotation ) != 0 );
+    SW_EXPECT_TRUE( EnumUtil::hasAnyFlag( pGrip->_fieldMask, SocketFieldBit::Translation ) );
+    SW_EXPECT_TRUE( EnumUtil::hasAnyFlag( pGrip->_fieldMask, SocketFieldBit::Rotation ) );
 }
 
 // 기즈모 끌기 한 번(프레임마다 편집)은 되돌리기 한 단계다 — 끄는 동안은 쥐고, 놓은 뒤 `flushEdit` 가 한 단계로 올린다.

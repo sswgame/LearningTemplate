@@ -14,12 +14,12 @@ namespace sw
     {
         struct CoasterTrainInternal
         {
-            static constexpr float32 kOpenEndTolerance = 0.01f; ///< 열린 코스의 끝에 닿았다고 보는 거리 여유(m)
-            static constexpr float32 kDropThreshold    = 2.0f;  ///< 이만큼 넘게 내려가야 낙하로 센다(m)
-            static constexpr float32 kDropRecovery     = 1.0f;  ///< 바닥에서 이만큼 올라오면 낙하가 끝난 것이다(m)
-            static constexpr float32 kInversionUpY     = -0.2f; ///< 좌석 위의 y 가 이보다 작으면 뒤집힌 것이다
-            static constexpr float32 kUprightUpY       = 0.2f;  ///< 이보다 크면 바로 선 것이다
-            static constexpr uint8   kDrivenFlags      = CoasterSegmentFlag::kLift | CoasterSegmentFlag::kStation | CoasterSegmentFlag::kBooster;
+            static constexpr float32            kOpenEndTolerance = 0.01f; ///< 열린 코스의 끝에 닿았다고 보는 거리 여유(m)
+            static constexpr float32            kDropThreshold    = 2.0f;  ///< 이만큼 넘게 내려가야 낙하로 센다(m)
+            static constexpr float32            kDropRecovery     = 1.0f;  ///< 바닥에서 이만큼 올라오면 낙하가 끝난 것이다(m)
+            static constexpr float32            kInversionUpY     = -0.2f; ///< 좌석 위의 y 가 이보다 작으면 뒤집힌 것이다
+            static constexpr float32            kUprightUpY       = 0.2f;  ///< 이보다 크면 바로 선 것이다
+            static constexpr CoasterSegmentFlag kDrivenFlags      = EnumUtil::setFlag( EnumUtil::setFlag( CoasterSegmentFlag::Lift, CoasterSegmentFlag::Station ), CoasterSegmentFlag::Booster );
 
             /** @brief 낙하 세기입니다. 꼭대기에서 `kDropThreshold` 넘게 내려가기 시작해 바닥을 찍고 `kDropRecovery` 올라오면 하나로 셉니다. */
             struct DropTracker
@@ -147,19 +147,19 @@ namespace sw
         float32 speed                   = _speed + inertia.computeAlongAcceleration( _speed, frame._forward._y, _params._rollingResistance, deltaTime ) * deltaTime;
 
         // 구간 장치: 체인은 아래로 못 가게 끌고, 스테이션은 정한 속도로 맞추고, 부스터는 올리고, 브레이크는 내린다.
-        const uint8 flags = frame._flags;
-        if ( ( flags & CoasterSegmentFlag::kLift ) != 0 && speed < _params._liftSpeed )
+        const CoasterSegmentFlag flags = frame._flags;
+        if ( EnumUtil::hasAnyFlag( flags, CoasterSegmentFlag::Lift ) && speed < _params._liftSpeed )
             speed = _params._liftSpeed;
-        if ( ( flags & CoasterSegmentFlag::kStation ) != 0 )
+        if ( EnumUtil::hasAnyFlag( flags, CoasterSegmentFlag::Station ) )
         {
             if ( speed < _params._stationSpeed )
                 speed = MathUtil::min( _params._stationSpeed, speed + _params._boosterAcceleration * deltaTime );
             else
                 speed = MathUtil::max( _params._stationSpeed, speed - _params._brakeDeceleration * deltaTime );
         }
-        if ( ( flags & CoasterSegmentFlag::kBooster ) != 0 && speed < _params._boosterSpeed )
+        if ( EnumUtil::hasAnyFlag( flags, CoasterSegmentFlag::Booster ) && speed < _params._boosterSpeed )
             speed = MathUtil::min( _params._boosterSpeed, speed + _params._boosterAcceleration * deltaTime );
-        if ( ( flags & CoasterSegmentFlag::kBrake ) != 0 && speed > _params._brakeSpeed )
+        if ( EnumUtil::hasAnyFlag( flags, CoasterSegmentFlag::Brake ) && speed > _params._brakeSpeed )
             speed = MathUtil::max( _params._brakeSpeed, speed - _params._brakeDeceleration * deltaTime );
 
         // 거리: 닫힌 회로는 감고 바퀴를 세며, 열린 트랙은 끝에서 선다.
@@ -259,7 +259,7 @@ namespace sw
                 break;
             }
 
-            const bool bDriven = ( frame._flags & CoasterTrainInternal::kDrivenFlags ) != 0;
+            const bool bDriven = EnumUtil::hasAnyFlag( frame._flags, CoasterTrainInternal::kDrivenFlags );
             stillTime          = ( MathUtil::abs( speed ) < params._stallSpeed && bDriven == false ) ? stillTime + deltaTime : 0.0f;
             if ( stillTime > stallSeconds )
             {

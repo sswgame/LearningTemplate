@@ -178,15 +178,17 @@ namespace sw
     };
 
     /** @brief 한 틱에 일어난 일(비트)입니다. */
-    struct PlatformerEvent
+    ENUM( Flags )
+    enum class PlatformerEvent : uint32
     {
-        static constexpr uint32 kJumped        = 1u << 0;
-        static constexpr uint32 kAirJumped     = 1u << 1;
-        static constexpr uint32 kWallJumped    = 1u << 2;
-        static constexpr uint32 kLanded        = 1u << 3;
-        static constexpr uint32 kDashed        = 1u << 4;
-        static constexpr uint32 kHitCeiling    = 1u << 5;
-        static constexpr uint32 kTouchedHazard = 1u << 6;
+        None          = 0,
+        Jumped        = 1u << 0,
+        AirJumped     = 1u << 1,
+        WallJumped    = 1u << 2,
+        Landed        = 1u << 3,
+        Dashed        = 1u << 4,
+        HitCeiling    = 1u << 5,
+        TouchedHazard = 1u << 6
     };
 
     /**
@@ -217,7 +219,7 @@ namespace sw
         /** @brief 벽 미끄러짐 중에 붙은 벽 쪽입니다. -1 은 왼쪽, 1 은 오른쪽, 0 은 없음입니다. */
         int32                     getWallSide() const { return _wallSide; }
         int32                     getFacing() const { return _facing; }
-        bool                      hasEvent( uint32 event ) const { return ( _events & event ) != 0; }
+        bool                      hasEvent( PlatformerEvent event ) const { return EnumUtil::hasAnyFlag( _events, event ); }
         float32                   getGravity() const;
         float32                   getJumpSpeed() const;
         const PlatformerSettings& getSettings() const { return _settings; }
@@ -228,7 +230,7 @@ namespace sw
          */
         SW_DECLARE_STATE_IO();
         /** @brief 이번 스텝의 사건 비트를 비웁니다. 상태를 읽은 뒤 처리기(`SW_SERIALIZE_POST_READ`)가 부르므로 모터를 칸으로 든 형식의 읽기도 비운다. */
-        void clearEvents() { _events = 0; }
+        void clearEvents() { _events = PlatformerEvent::None; }
         /** @brief 읽기 검사입니다(바라보는 쪽은 -1 · 1 둘뿐 — 0 이면 입력 없는 대시 방향이 영 벡터라 정규화가 NaN 을 낸다). 모터를 칸으로 든 형식의 상태 읽기도 이 검사를 탄다. */
         void validateRead( ValidationContext& context ) const;
 
@@ -241,7 +243,7 @@ namespace sw
          */
         bool tryGetSlopeSurface( const PlatformTileMap& map, float32 snapUp, float32 snapDown, float32& outSurfaceY, int32& outRise ) const;
         void moveAxis( const PlatformTileMap& map, float32 delta, bool bVertical );
-        void startJump( float32 speed, uint32 event );
+        void startJump( float32 speed, PlatformerEvent event );
         /** @brief 대시를 누르고 쓸 수 있으면 입력 방향으로 대시를 시작합니다. 입력이 없으면 바라보는 쪽입니다. 대시는 중력 없이 곧게 갑니다. */
         void tryStartDash( const PlatformerInput& input, float32 moveX, float32 moveY, bool bWasGrounded );
         /** @brief 걷기와 공중 상태의 한 틱입니다. 좌우 가속, 벽 미끄러짐, 점프, 짧은 점프, 중력을 차례로 적용합니다. */
@@ -277,7 +279,7 @@ namespace sw
         PROPERTY( RuntimeState, Min = -1, Max = 1 )
         int32 _facing{ 1 }; ///< -1 · 1(0 은 `validateRead` 가 거절한다)
         PROPERTY( Transient )
-        uint32 _events;
+        PlatformerEvent _events;
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         uint8 _bGrounded{ SW_FALSE };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )

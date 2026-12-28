@@ -32,7 +32,7 @@ namespace sw
         tree._focusedWidget = widget;
         tree._pFocusManager = this;
         _pFocusedTree       = &tree;
-        pNew->invalidate( WidgetDirty::kStyle );
+        pNew->invalidate( WidgetDirty::Style );
         const WidgetTree::ScopedEventDispatch dispatch{ tree };
         pNew->onFocusChanged( true );
         return true;
@@ -50,7 +50,7 @@ namespace sw
         Widget* pOld            = tree.findWidgetByID( previous );
         if ( pOld == nullptr )
             return;
-        pOld->invalidate( WidgetDirty::kStyle );
+        pOld->invalidate( WidgetDirty::Style );
         const WidgetTree::ScopedEventDispatch dispatch{ tree };
         pOld->onFocusChanged( false );
     }

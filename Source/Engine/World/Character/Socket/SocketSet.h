@@ -130,17 +130,19 @@ namespace sw
     };
 
     /** @brief 덮어쓰기 층에서 "이 필드를 적었다"를 나타내는 비트입니다. */
-    struct SocketFieldBit
+    ENUM( Flags )
+    enum class SocketFieldBit : uint16
     {
-        static constexpr uint16 kParent      = 1u << 0;
-        static constexpr uint16 kType        = 1u << 1;
-        static constexpr uint16 kTranslation = 1u << 2;
-        static constexpr uint16 kRotation    = 1u << 3;
-        static constexpr uint16 kScale       = 1u << 4;
-        static constexpr uint16 kPreview     = 1u << 5;
-        static constexpr uint16 kFallback    = 1u << 6;
-        static constexpr uint16 kAnchor      = 1u << 7;
-        static constexpr uint16 kAll         = 0xFFu;
+        None        = 0,
+        Parent      = 1u << 0,
+        Type        = 1u << 1,
+        Translation = 1u << 2,
+        Rotation    = 1u << 3,
+        Scale       = 1u << 4,
+        Preview     = 1u << 5,
+        Fallback    = 1u << 6,
+        Anchor      = 1u << 7,
+        All         = 0xFFu,
     };
 
     /**
@@ -157,7 +159,7 @@ namespace sw
         quaternion            _rotation{};
         float3                _translation{};
         float3                _scale{ 1.0f };
-        uint16                _fieldMask{ SocketFieldBit::kAll };
+        SocketFieldBit        _fieldMask{ SocketFieldBit::All };
         SocketAnchor          _anchor{ SocketAnchor::Bone };
 
         /** @brief 부모 기준 로컬 변환입니다. */

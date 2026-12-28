@@ -18,6 +18,8 @@
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationStepParams.h"
 
+#include "Engine/Platform/Input/RawInputEvent.h"
+
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -35,14 +37,6 @@ namespace sw::editor
         Down,
         Up,
     };
-
-    /** @brief `mods` 속성의 수정자 키 비트입니다. */
-    namespace EditorModifierBit
-    {
-        constexpr uint8 kCtrl  = 1;
-        constexpr uint8 kShift = 2;
-        constexpr uint8 kAlt   = 4;
-    } // namespace EditorModifierBit
 
     /** @brief `EditorClick` 의 인자입니다. */
     REFLECT()
@@ -216,8 +210,8 @@ namespace sw::editor
          */
         static constexpr Duration kCaptureWallSeconds = Duration::fromSeconds( 4 );
 
-        /** @brief 수정자 글(`ctrl` · `shift` · `ctrl+shift` 등)을 `EditorModifierBit` 마스크로 읽습니다. 비면 0 이고, 모르는 낱말이면 false 입니다. */
-        [[nodiscard]] static bool parseModifiers( string_view mods, uint8& outMask );
+        /** @brief 수정자 글(`ctrl` · `shift` · `ctrl+shift` 등)을 `ModifierKey` 마스크로 읽습니다. 비면 `None` 이고, 모르는 낱말이면 false 입니다. */
+        [[nodiscard]] static bool parseModifiers( string_view mods, ModifierKey& outMask );
         /** @brief "Ctrl+Z" 를 '+' 로 갈라 낱말로 나눕니다(낱말은 @p chord 의 조각입니다). 빈 낱말이 있거나 비었으면 false 입니다. 낱말이 키 이름인지는 보지 않습니다. */
         [[nodiscard]] static bool splitKeyChord( string_view chord, vector<string_view>& outTokens );
 

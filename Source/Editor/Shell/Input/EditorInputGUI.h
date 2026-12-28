@@ -240,7 +240,7 @@ namespace sw::editor
         /** @brief 이번 프레임의 포인터 · 수정 키 상태입니다. */
         static EditorPointerState getPointerState();
         /** @brief 지금 누른 수정 키(`ModifierKey` 비트)입니다. */
-        static uint8 getModifierMask();
+        static ModifierKey getModifierMask();
         /**
          * @brief 이번 프레임에 Esc 로 취소했으면 true 입니다(글 칸의 편집 취소 · 확인 창 닫기).
          * @details 단축키가 아니라 글 칸 · 모달의 편집 키라 입력 맵에 두지 않는다 — 글을 치는 동안 액션은 멈추는데 이 키는 그때 들어야 한다.

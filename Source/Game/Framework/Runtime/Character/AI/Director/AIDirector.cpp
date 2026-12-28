@@ -309,7 +309,7 @@ namespace sw
             if ( isPoolCooledDown( pool, state ) == false )
                 break;
             // 다음 것을 미리 골라 두고 예산이 닿으면 낸다 — 싼 것만 계속 나와 비싼 것이 영영 못 나오는 일이 없다(`SpawnDirector` 와 같은 규칙).
-            if ( state._pendingIndex >= 0 && computeBlockMask( poolIndex, state._pendingIndex ) != 0 )
+            if ( state._pendingIndex >= 0 && computeBlockMask( poolIndex, state._pendingIndex ) != AIDirectorBlockReason::None )
                 state._pendingIndex = constant::invalid_index::kInt32;
             if ( state._pendingIndex < 0 )
                 state._pendingIndex = pickEncounter( poolIndex ).value_or( PoolState::kNoPending );
@@ -331,46 +331,46 @@ namespace sw
         return RandomMix::mix32( poolKey ^ static_cast<uint32>( encounterIndex ) * RandomMix::kCoordMultiplierZ ^ _pickSerial * RandomMix::kCoordMultiplierY );
     }
 
-    uint32 AIDirector::computeBlockMask( int32 poolIndex, int32 encounterIndex ) const
+    AIDirectorBlockReason AIDirector::computeBlockMask( int32 poolIndex, int32 encounterIndex ) const
     {
         const bool bInvalidPoolIndex = _pProfile == nullptr || VectorUtil::isValidIndex( _poolStates, poolIndex ) == false;
         if ( bInvalidPoolIndex )
-            return AIDirectorBlockReason::kWeight;
+            return AIDirectorBlockReason::Weight;
         const AIDirectorPoolDef& pool = _pProfile->getPools()[static_cast<size_t>( poolIndex )];
         if ( VectorUtil::isValidIndex( pool._encounters, encounterIndex ) == false )
-            return AIDirectorBlockReason::kWeight;
+            return AIDirectorBlockReason::Weight;
         const AIDirectorEncounterDef& encounter = pool._encounters[static_cast<size_t>( encounterIndex )];
         const EncounterState&         state     = _poolStates[static_cast<size_t>( poolIndex )]._encounters[static_cast<size_t>( encounterIndex )];
 
-        uint32 mask = 0;
+        AIDirectorBlockReason mask = AIDirectorBlockReason::None;
         if ( encounter._weight <= 0.0f )
-            mask |= AIDirectorBlockReason::kWeight;
+            mask |= AIDirectorBlockReason::Weight;
         if ( encounter._pacingList.empty() == false && VectorUtil::contains( encounter._pacingList, getPhase() ) == false )
-            mask |= AIDirectorBlockReason::kPacing;
+            mask |= AIDirectorBlockReason::Pacing;
         if ( state._lastTime.has_value() && _time - *state._lastTime < encounter._cooldown.toSecondsFloat32() )
-            mask |= AIDirectorBlockReason::kCooldown;
+            mask |= AIDirectorBlockReason::Cooldown;
         if ( encounter.canTriggerAgain( state._count ) == false )
-            mask |= AIDirectorBlockReason::kMaxCount;
+            mask |= AIDirectorBlockReason::MaxCount;
         if ( _cycle < encounter._minCycle )
-            mask |= AIDirectorBlockReason::kCycle;
+            mask |= AIDirectorBlockReason::Cycle;
         if ( _time < encounter._minTime.toSecondsFloat32() )
-            mask |= AIDirectorBlockReason::kTime;
+            mask |= AIDirectorBlockReason::Time;
         const bool bBelowMin = _intensity < encounter._minIntensity;
         const bool bAboveMax = encounter.isAboveMaxIntensity( _intensity );
         if ( bBelowMin || bAboveMax )
-            mask |= AIDirectorBlockReason::kIntensity;
+            mask |= AIDirectorBlockReason::Intensity;
         if ( encounter._areas.empty() == false && ContainerUtil::containsIf( encounter._areas, [this]( const hashed_string& area )
         { return VectorUtil::contains( _context._areaTags, area ); } ) == false )
-            mask |= AIDirectorBlockReason::kArea;
+            mask |= AIDirectorBlockReason::Area;
         if ( encounter._condition.isEmpty() == false )
         {
             ScheduleConditionContext conditionContext = _context._condition;
             conditionContext._chanceKey               = computeChanceKey( poolIndex, encounterIndex );
             if ( encounter._condition.matches( conditionContext ) == false )
-                mask |= AIDirectorBlockReason::kCondition;
+                mask |= AIDirectorBlockReason::Condition;
         }
         if ( pool._trigger == AIDirectorPoolTrigger::Budget && encounter._cost > pool._maxBudget )
-            mask |= AIDirectorBlockReason::kCost;
+            mask |= AIDirectorBlockReason::Cost;
         return mask;
     }
 
@@ -380,7 +380,7 @@ namespace sw
         _scratchWeights.clear();
         for ( size_t encounterIndex = 0; encounterIndex < pool._encounters.size(); ++encounterIndex )
         {
-            const bool bEligible = computeBlockMask( poolIndex, static_cast<int32>( encounterIndex ) ) == 0;
+            const bool bEligible = computeBlockMask( poolIndex, static_cast<int32>( encounterIndex ) ) == AIDirectorBlockReason::None;
             _scratchWeights.push_back( bEligible ? pool._encounters[encounterIndex]._weight : 0.0f );
         }
         return _random.pickWeightedIndex( _scratchWeights, &AIDirectorInternal::identityWeight );

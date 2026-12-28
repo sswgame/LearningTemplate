@@ -80,7 +80,7 @@ namespace sw
         uint32  getWidgetCount() const { return static_cast<uint32>( _idToWidget.size() ); }
 
         /** @brief 위젯이 무효화를 알립니다(`Widget::invalidate` 만 부릅니다). */
-        void notifyDirty( Widget& widget, uint32 dirtyReason );
+        void notifyDirty( Widget& widget, WidgetDirty dirtyReason );
         /** @brief 무효화 뒤 처리할 것(레이아웃, 그리기, 스타일)이 있으면 true 입니다. 없으면 프레임이 트리를 건너뜁니다. */
         bool hasPendingJobs() const;
         /** @brief 그림(또는 변환, 불투명도)이 바뀐 위젯 번호입니다. 그리기 순회가 읽고 비웁니다. */
@@ -137,7 +137,7 @@ namespace sw
         unique_ptr<Widget>                    _root;
         unordered_map<WidgetID, Widget*>      _idToWidget;
         unordered_map<hashed_string, Widget*> _nameToWidget;
-        vector<WidgetID>                      _layoutDirtyRoots; ///< kLayout 이 올라가다 멈춘 위치입니다(레이아웃 경계, 루트).
+        vector<WidgetID>                      _layoutDirtyRoots; ///< Layout 이 올라가다 멈춘 위치입니다(레이아웃 경계, 루트).
         vector<WidgetID>                      _paintDirtyList;
         vector<WidgetID>                      _styleDirtyList;
         vector<WidgetID>                      _layoutPassScratchList; ///< 배치 패스가 더티 루트 목록과 맞바꿔 도는 버퍼(용량을 프레임 사이에 지킨다)

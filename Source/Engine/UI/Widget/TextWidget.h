@@ -42,7 +42,7 @@ namespace sw
      * @class TextWidget
      * @brief 텍스트를 배치(`TextLayoutEngine`)해 글리프 사각형으로 칠합니다.
      * @details 원하는 크기는 측정으로 구한다(글자 배율 `gv_uiTextScale` 을 곱한 크기이며 하한은 `UIScaleSettings::kMinScaledFontSize`, 줄 바꿈이면 가용 너비 안에서).
-     *          칠할 때는 위젯 너비로 배치하고 결과를 캐시한다(텍스트, 스타일, 너비, 글자 배율, 방향이 같으면 다시 배치하지 않는다). 텍스트나 스타일이 바뀌면 `kLayout`, 색만 바뀌면 `kPaint` 이다.
+     *          칠할 때는 위젯 너비로 배치하고 결과를 캐시한다(텍스트, 스타일, 너비, 글자 배율, 방향이 같으면 다시 배치하지 않는다). 텍스트나 스타일이 바뀌면 `Layout`, 색만 바뀌면 `Paint` 이다.
      *          문단 방향은 이 위젯의 흐름 방향(`isRightToLeft`)이다. `_bRichText` 면 `[b]`, `[i]`, `[color=]`, `[size=]` 표기를 읽는다(`RichTextParser`).
      *          글리프 아틀라스를 쓰므로 페이지가 비워지면(세대가 오르면) 다시 칠한다.
      *          `_text` 는 현지화 키이거나 텍스트 그대로이고, 보이는 텍스트는 측정과 칠하기 때 컨텍스트의 문화권으로 해석해 텍스트 버전과 함께 캐시한다.
@@ -58,7 +58,7 @@ namespace sw
         ~TextWidget() override;
 
         /**
-         * @brief 텍스트를 바꿉니다. 현지화 키 · 인자가 있는 현지화 메시지(`SW_LOCALIZED_MESSAGE( … ).str()`)이거나 텍스트 그대로여야 합니다(`Menu.Pause.Title`, `Paused`). 바뀌면 kLayout 입니다.
+         * @brief 텍스트를 바꿉니다. 현지화 키 · 인자가 있는 현지화 메시지(`SW_LOCALIZED_MESSAGE( … ).str()`)이거나 텍스트 그대로여야 합니다(`Menu.Pause.Title`, `Paused`). 바뀌면 Layout 입니다.
          * @details 보이는 텍스트는 그릴 때 `LocalizedText::resolve` 로 해석한다. 테이블에 없으면 텍스트 그대로 쓴다. 코드는 키 · 메시지를 넣는다
          *          (`SW_LOCTEXT` 로 미리 해석한 텍스트를 넣으면 언어를 바꿔도 그대로다). 사용자가 입력한 텍스트처럼 해석하면 안 되는 텍스트는 `setLocalized( false )` 를 쓴다
          *          (뷰모델 칸에 묶인 위젯은 늘 푸므로 칸에 `LocalizedMessage::literal` 로 넣는다).
@@ -69,20 +69,20 @@ namespace sw
         static const PropertyName& getTextPropertyName();
         /** @brief 마지막 측정이나 칠하기가 해석한 보이는 텍스트입니다(해석 전이면 빈 문자열). */
         const string& getDisplayText() const { return _displayText; }
-        /** @brief 텍스트를 현지화 키로 해석할지 정합니다(기본 true). 바뀌면 kLayout 입니다. */
+        /** @brief 텍스트를 현지화 키로 해석할지 정합니다(기본 true). 바뀌면 Layout 입니다. */
         void setLocalized( bool bLocalized );
         bool isLocalized() const { return _bLocalized; }
         void onTextRevisionChanged() override;
         void onInputGlyphsChanged() override;
-        /** @brief 배치 스타일을 바꿉니다. 바뀌면 kLayout 입니다. */
+        /** @brief 배치 스타일을 바꿉니다. 바뀌면 Layout 입니다. */
         void                   setTextStyle( const TextLayoutStyle& style );
         const TextLayoutStyle& getTextStyle() const { return _style; }
-        /** @brief 텍스트 색(직선 RGBA)을 바꿉니다. 바뀌면 kPaint 만 합니다. */
+        /** @brief 텍스트 색(직선 RGBA)을 바꿉니다. 바뀌면 Paint 만 합니다. */
         void          setColor( const float4& color );
         const float4& getColor() const { return _color; }
-        /** @brief 외곽선(색, 두께는 UI 단위)을 바꿉니다. kPaint 만 합니다. */
+        /** @brief 외곽선(색, 두께는 UI 단위)을 바꿉니다. Paint 만 합니다. */
         void setOutline( const float4& color, float32 width );
-        /** @brief 리치 텍스트 표기를 읽을지 바꿉니다. kLayout 입니다. */
+        /** @brief 리치 텍스트 표기를 읽을지 바꿉니다. Layout 입니다. */
         void setRichText( bool bRichText );
         bool isRichText() const { return _bRichText; }
 
@@ -90,7 +90,7 @@ namespace sw
         /** @brief 글(리치 텍스트 표기를 벗긴 보이는 글)을 이름으로 내보입니다. `accessibleName` 이 있으면 그것을 읽습니다. 글이 비거나 아이콘 글자(사용자 정의 영역)뿐이면 역할 `None` 입니다. */
         void describeAccessible( AccessibleInfo& outInfo ) override;
         /** @brief 글 색 · 외곽선 · 글자 크기를 자기 값으로 씁니다(스타일 전환의 "한쪽만 정한 필드"). */
-        void fillOwnStyle( uint32 styleStates, UIOwnStyle& outStyle ) const override;
+        void fillOwnStyle( UIStyleState styleStates, UIOwnStyle& outStyle ) const override;
 
         /**
          * @brief 이번 칠하기에 배치를 다시 해야 하면 인자를 @p outRequest 에 담고 true 입니다. 배치 캐시를 채운 것으로 표시하므로 true 를 받은 쪽은 칠하기 전에 `run` 해야 합니다.
@@ -128,7 +128,7 @@ namespace sw
         string_view getPlainText() const;
         /** @brief 리치 텍스트 구간입니다(리치 텍스트가 아니면 nullptr). */
         const vector<RichTextSpan>* getSpans() const;
-        /** @brief 텍스트나 스타일이 바뀌었을 때 호출합니다. 해석 결과, 배치 캐시, 리치 텍스트 파싱을 버리고 kLayout 으로 무효화합니다. */
+        /** @brief 텍스트나 스타일이 바뀌었을 때 호출합니다. 해석 결과, 배치 캐시, 리치 텍스트 파싱을 버리고 Layout 으로 무효화합니다. */
         void invalidateText();
         /**
          * @brief 보이는 텍스트를 문화권 @p pLocalization 의 버전 @p textRevision 으로 해석하고, 액션 태그(`[action=이름]`)를 @p pActionGlyphs 의 글리프로 바꿉니다.

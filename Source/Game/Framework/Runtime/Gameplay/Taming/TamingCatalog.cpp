@@ -66,7 +66,7 @@ namespace sw
         PropertyReadResult<TamingSpeciesDef> read   = XMLFields::readProperties<TamingSpeciesDef>( node, context );
         bool                                 bValid = read._bValid;
         // 길든 생물에는 시간대 · 장소 · 교환을 주는 곳이 없다.
-        constexpr uint32 kSupported = EvolutionDef::kItem | EvolutionDef::kLevel | EvolutionDef::kFriendship | EvolutionDef::kMaterial;
+        constexpr EvolutionCondition kSupported = EvolutionCondition::Item | EvolutionCondition::Level | EvolutionCondition::Friendship | EvolutionCondition::Material;
         for ( const EvolutionDef& evolution : read._value._evolutions )
         {
             const utf8* const pUnsupported = evolution.findUnsupportedCondition( kSupported );

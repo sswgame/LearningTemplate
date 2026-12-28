@@ -365,12 +365,12 @@ namespace sw
         };
     } // namespace
 
-    SW_DEBUG_HUD_SECTION( levels, "levels", "Levels and sublevels", SceneStatDebugSectionsInternal::kLevelSectionOrder, DebugHUDSectionFlag::kNone, &SceneStatDebugSectionsInternal::writeLevels );
-    SW_DEBUG_HUD_SECTION( components, "components", "Component types", SceneStatDebugSectionsInternal::kComponentSectionOrder, DebugHUDSectionFlag::kNone, &SceneStatDebugSectionsInternal::writeComponents );
-    SW_DEBUG_HUD_SECTION( map, "map", "Level map", SceneStatDebugSectionsInternal::kMapSectionOrder, DebugHUDSectionFlag::kNone, &SceneStatDebugSectionsInternal::writeMap );
-    SW_DEBUG_HUD_SECTION( tickcost, "tickcost", "Spawn and tick cost", SceneStatDebugSectionsInternal::kTickCostSectionOrder, DebugHUDSectionFlag::kUsesFrameProfiler, &SceneStatDebugSectionsInternal::writeTickCost );
-    SW_DEBUG_HUD_CATEGORY( labels, "labels", "Debug target labels (world text)", SceneStatDebugSectionsInternal::kLabelSectionOrder, DebugHUDSectionFlag::kNone, &SceneStatDebugSectionsInternal::writeLabels,
+    SW_DEBUG_HUD_SECTION( levels, "levels", "Levels and sublevels", SceneStatDebugSectionsInternal::kLevelSectionOrder, DebugHUDSectionFlag::None, &SceneStatDebugSectionsInternal::writeLevels );
+    SW_DEBUG_HUD_SECTION( components, "components", "Component types", SceneStatDebugSectionsInternal::kComponentSectionOrder, DebugHUDSectionFlag::None, &SceneStatDebugSectionsInternal::writeComponents );
+    SW_DEBUG_HUD_SECTION( map, "map", "Level map", SceneStatDebugSectionsInternal::kMapSectionOrder, DebugHUDSectionFlag::None, &SceneStatDebugSectionsInternal::writeMap );
+    SW_DEBUG_HUD_SECTION( tickcost, "tickcost", "Spawn and tick cost", SceneStatDebugSectionsInternal::kTickCostSectionOrder, DebugHUDSectionFlag::UsesFrameProfiler, &SceneStatDebugSectionsInternal::writeTickCost );
+    SW_DEBUG_HUD_CATEGORY( labels, "labels", "Debug target labels (world text)", SceneStatDebugSectionsInternal::kLabelSectionOrder, DebugHUDSectionFlag::None, &SceneStatDebugSectionsInternal::writeLabels,
                            &SceneStatDebugSectionsInternal::drawLabels, nullptr );
     // 패스별 합 뒤에 감시 값 묶음이 붙는다(묶음에 값이 늘면 섹션에도 는다)
-    SW_DEBUG_HUD_CATEGORY( renderstats, "renderstats", "Renderer counters", SceneStatDebugSectionsInternal::kRenderSectionOrder, DebugHUDSectionFlag::kNone, &SceneStatDebugSectionsInternal::writeRenderStats, nullptr, "Render" );
+    SW_DEBUG_HUD_CATEGORY( renderstats, "renderstats", "Renderer counters", SceneStatDebugSectionsInternal::kRenderSectionOrder, DebugHUDSectionFlag::None, &SceneStatDebugSectionsInternal::writeRenderStats, nullptr, "Render" );
 } // namespace sw

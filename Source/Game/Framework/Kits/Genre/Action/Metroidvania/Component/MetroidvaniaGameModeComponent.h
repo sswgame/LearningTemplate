@@ -94,19 +94,21 @@ namespace sw
     };
 
     /** @brief `MetroidvaniaPlayerCommand::_presses` 의 비트입니다. 합치기 · 비우기가 칸 하나라 새 누름은 비트만 더합니다(`ActionPlatformerPress` 와 같은 꼴). */
-    struct MetroidvaniaPress
+    ENUM( Flags )
+    enum class MetroidvaniaPress : uint16
     {
-        static constexpr uint16 kJump      = 1u << 0;
-        static constexpr uint16 kDash      = 1u << 1;
-        static constexpr uint16 kAttack    = 1u << 2;
-        static constexpr uint16 kParry     = 1u << 3;
-        static constexpr uint16 kUse       = 1u << 4;  ///< 곁의 지점을 쓴다(쉬기 · 지도 사기 · 빠른 이동)
-        static constexpr uint16 kFlask     = 1u << 5;  ///< 물약을 마신다
-        static constexpr uint16 kCharm     = 1u << 6;  ///< 쉬는 곳 곁에서 고른 부적을 끼거나 벗는다
-        static constexpr uint16 kCharmNext = 1u << 7;  ///< 쉬는 곳 곁에서 다음 부적을 고른다
-        static constexpr uint16 kTool      = 1u << 8;  ///< 문장의 도구를 던진다
-        static constexpr uint16 kCrest     = 1u << 9;  ///< 쉬는 곳 곁에서 다음 문장으로 갈아 낀다
-        static constexpr uint16 kListen    = 1u << 10; ///< 곁의 적의 속마음을 듣는다
+        None      = 0,
+        Jump      = 1u << 0,
+        Dash      = 1u << 1,
+        Attack    = 1u << 2,
+        Parry     = 1u << 3,
+        Use       = 1u << 4, ///< 곁의 지점을 쓴다(쉬기 · 지도 사기 · 빠른 이동)
+        Flask     = 1u << 5, ///< 물약을 마신다
+        Charm     = 1u << 6, ///< 쉬는 곳 곁에서 고른 부적을 끼거나 벗는다
+        CharmNext = 1u << 7, ///< 쉬는 곳 곁에서 다음 부적을 고른다
+        Tool      = 1u << 8, ///< 문장의 도구를 던진다
+        Crest     = 1u << 9, ///< 쉬는 곳 곁에서 다음 문장으로 갈아 낀다
+        Listen    = 1u << 10 ///< 곁의 적의 속마음을 듣는다
     };
 
     /** @brief 한 프레임의 플레이어 입력입니다. 누름(`_presses`)은 이번 프레임에 눌렀다는 뜻이고 디렉터가 다음 걸음까지 모은다. 누른 채(`…Held`)는 마지막 값으로 덮는다. */
@@ -117,7 +119,7 @@ namespace sw
         PROPERTY()
         float2 _move{ 0.0f, 0.0f };
         PROPERTY()
-        uint16 _presses{ 0 }; ///< 이번 프레임의 누름(`MetroidvaniaPress` 비트)
+        MetroidvaniaPress _presses{ MetroidvaniaPress::None }; ///< 이번 프레임의 누름
         PROPERTY()
         uint8 _bJumpHeld{ SW_FALSE };
         PROPERTY()
@@ -128,13 +130,13 @@ namespace sw
         uint8 _bFocusHeld{ SW_FALSE }; ///< 영혼으로 집중 회복(땅에서 누른 채, 문장이 허락하면 공중에서도)
 
         /** @brief 누름 @p press(`MetroidvaniaPress`)를 더합니다. */
-        void press( uint16 press ) { _presses = static_cast<uint16>( _presses | press ); }
+        void press( MetroidvaniaPress press ) { _presses = EnumUtil::setFlag( _presses, press ); }
         /** @brief @p press(`MetroidvaniaPress`)가 눌려 있으면 true 입니다. */
-        [[nodiscard]] bool hasPress( uint16 press ) const { return ( _presses & press ) != 0; }
+        [[nodiscard]] bool hasPress( MetroidvaniaPress press ) const { return EnumUtil::hasAnyFlag( _presses, press ); }
         /** @brief 앞 입력 @p queued 가 아직 쓰이지 않은 누름을 이 입력의 누름에 합칩니다(이동 · 든 상태는 이 입력이 이긴다). */
         void mergeQueuedPresses( const MetroidvaniaPlayerCommand& queued ) { press( queued._presses ); }
         /** @brief 누름을 모두 버립니다(이동 · 든 상태는 둡니다). 누름은 걸음 하나가 쓴다. */
-        void clearPresses() { _presses = 0; }
+        void clearPresses() { _presses = MetroidvaniaPress::None; }
     };
 
     /** @brief 휘두르기 한 번의 세기입니다. 기본값이 약공입니다. */

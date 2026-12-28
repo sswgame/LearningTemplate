@@ -535,7 +535,7 @@ namespace sw
                     }
                     case PropertyFieldCategory::Value:
                     {
-                        if ( prop._metadata->hasFlag( PropertyMetadataFlag::kRawJSON ) )
+                        if ( prop._metadata->hasFlag( PropertyMetadataFlag::RawJSON ) )
                         {
                             writeRawJSON( parent, keyName, *static_cast<const string*>( propValue.get() ) );
                             break;
@@ -605,7 +605,7 @@ namespace sw
                     }
                     case PropertyFieldCategory::Value:
                     {
-                        if ( prop._metadata->hasFlag( PropertyMetadataFlag::kRawJSON ) )
+                        if ( prop._metadata->hasFlag( PropertyMetadataFlag::RawJSON ) )
                         {
                             expected<string> rawText = field.dump();
                             if ( rawText.has_value() )
@@ -753,7 +753,7 @@ namespace sw
             const optional<uint32> matchedIndex = PropertySerializer::findPropertyIndexByKey( props, keyRaw );
             const PropertyInfo*    pMatched     = matchedIndex.has_value() ? &props[*matchedIndex] : nullptr;
 
-            if ( pMatched == nullptr || pMatched->_metadata->hasFlag( PropertyMetadataFlag::kTransient ) )
+            if ( pMatched == nullptr || pMatched->_metadata->hasFlag( PropertyMetadataFlag::Transient ) )
             {
                 if ( pOutOrphans == nullptr )
                 {

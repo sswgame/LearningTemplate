@@ -27,20 +27,20 @@ namespace sw
          */
         struct ParserSessionInternal
         {
-            // Roles 칸 철자(`Interp|State` · `State|Fixed`)를 식으로 읽게 하는 비트입니다. TYPE 줄은 Interp · State, CONTAINER 줄은 State · Fixed 만 받는다.
-            static constexpr uint32 None   = 0;
-            static constexpr uint32 Interp = static_cast<uint32>( ReflectBuiltinRole::Interp );
-            static constexpr uint32 State  = static_cast<uint32>( ReflectBuiltinRole::State );
-            static constexpr uint32 Fixed  = 1u << 2;
+            // Roles 칸 철자(`Interp|State` · `State|Fixed`)를 식으로 읽게 하는 열거자 별칭입니다. TYPE 줄은 Interp · State, CONTAINER 줄은 State · Fixed 만 받는다.
+            static constexpr ReflectBuiltinRole None   = ReflectBuiltinRole::None;
+            static constexpr ReflectBuiltinRole Interp = ReflectBuiltinRole::Interp;
+            static constexpr ReflectBuiltinRole State  = ReflectBuiltinRole::State;
+            static constexpr ReflectBuiltinRole Fixed  = ReflectBuiltinRole::Fixed;
 
-            static constexpr uint32      kTypeRoleMask      = Interp | State;
-            static constexpr uint32      kContainerRoleMask = State | Fixed;
-            static constexpr const utf8* kTextConvNumber    = "num";
-            static constexpr const utf8* kTextConvPacked    = "packed"; ///< 압축 타입(`PackedValueTraits` 의 성분 규칙)
-            static constexpr const utf8* kTextConvNone      = "none";
-            static constexpr const utf8* kWidgetPacked      = "Packed"; ///< 성분 실수로 편집한다 — `PackedValueTraits` 가 있어야 하니 글 처리기도 packed 여야 한다
-            static constexpr const utf8* kSkipNamespace     = "-";
-            static constexpr const utf8* kSkipAlias         = "_";
+            static constexpr ReflectBuiltinRole kTypeRoleMask      = Interp | State;
+            static constexpr ReflectBuiltinRole kContainerRoleMask = State | Fixed;
+            static constexpr const utf8*        kTextConvNumber    = "num";
+            static constexpr const utf8*        kTextConvPacked    = "packed"; ///< 압축 타입(`PackedValueTraits` 의 성분 규칙)
+            static constexpr const utf8*        kTextConvNone      = "none";
+            static constexpr const utf8*        kWidgetPacked      = "Packed"; ///< 성분 실수로 편집한다 — `PackedValueTraits` 가 있어야 하니 글 처리기도 packed 여야 한다
+            static constexpr const utf8*        kSkipNamespace     = "-";
+            static constexpr const utf8*        kSkipAlias         = "_";
 
             /** @brief TYPE 줄 하나입니다. 칸 글은 표의 철자 그대로다. */
             struct TypeRow
@@ -52,17 +52,17 @@ namespace sw
                 const utf8*          _pWidget;
                 const utf8*          _pLayoutMember; ///< Members 칸의 멤버 이름을 쉼표로 이은 글(f32 · i32). 그 밖의 모양은 빈 글
                 const utf8*          _pAlias;        ///< 별칭을 쉼표로 이은 글. 없으면 `_`
-                uint32               _roles;
+                ReflectBuiltinRole   _roles;
                 ReflectBuiltinLayout _layout;
             };
 
             /** @brief CONTAINER 줄 하나입니다. */
             struct ContainerRow
             {
-                const utf8*       _pMatch;
-                const utf8*       _pWrapperStem;
-                uint32            _roles;
-                ContainerCategory _category;
+                const utf8*        _pMatch;
+                const utf8*        _pWrapperStem;
+                ReflectBuiltinRole _roles;
+                ContainerCategory  _category;
             };
 
             static constexpr TypeRow kTypeRows[] = {
@@ -88,8 +88,8 @@ namespace sw
             static constexpr bool isValidTypeRow( const TypeRow& row )
             {
                 const bool bKnownTextConv = isSame( row._pTextConv, kTextConvNumber ) || isSame( row._pTextConv, kTextConvPacked ) || isSame( row._pTextConv, kTextConvNone );
-                const bool bKnownRoles    = ( row._roles & ~kTypeRoleMask ) == 0;
-                const bool bInterpOk      = ( row._roles & Interp ) == 0 || ReflectBuiltinTraits::isInterpLayout( row._layout );
+                const bool bKnownRoles    = ( row._roles & ~kTypeRoleMask ) == None;
+                const bool bInterpOk      = EnumUtil::hasAnyFlag( row._roles, Interp ) == false || ReflectBuiltinTraits::isInterpLayout( row._layout );
                 const bool bWidgetOk      = isSame( row._pWidget, kWidgetPacked ) == false || isSame( row._pTextConv, kTextConvPacked );
                 const bool bMembersOk     = ReflectBuiltinTraits::hasMemberComponents( row._layout ) == ( string_view( row._pLayoutMember ).empty() == false );
                 return bKnownTextConv && bKnownRoles && bInterpOk && bWidgetOk && bMembersOk;
@@ -99,8 +99,8 @@ namespace sw
             static constexpr bool isValidContainerRow( const ContainerRow& row )
             {
                 const bool bKnownType  = row._category == ContainerCategory::Sequence || row._category == ContainerCategory::Map;
-                const bool bKnownRoles = ( row._roles & ~kContainerRoleMask ) == 0;
-                const bool bStateOk    = ( row._roles & State ) == 0 || row._category == ContainerCategory::Sequence;
+                const bool bKnownRoles = ( row._roles & ~kContainerRoleMask ) == None;
+                const bool bStateOk    = EnumUtil::hasAnyFlag( row._roles, State ) == false || row._category == ContainerCategory::Sequence;
                 return bKnownType && bKnownRoles && bStateOk;
             }
 
@@ -128,7 +128,7 @@ namespace sw
                 for ( const ContainerRow& row : rows )
                 {
                     if ( isSame( row._pMatch, annotation::kFixedArrayTypeName ) )
-                        return row._category == ContainerCategory::Sequence && ( row._roles & Fixed ) != 0;
+                        return row._category == ContainerCategory::Sequence && EnumUtil::hasAnyFlag( row._roles, Fixed );
                 }
                 return false;
             }
@@ -206,7 +206,7 @@ namespace sw
         {
             BuiltinTypeTraits traits;
             traits._layout  = row._layout;
-            traits._roles   = static_cast<ReflectBuiltinRole>( row._roles );
+            traits._roles   = row._roles;
             traits._bPacked = Builtins::isSame( row._pTextConv, Builtins::kTextConvPacked ) ? SW_TRUE : SW_FALSE;
             traits._members = Builtins::splitList( row._pLayoutMember );
             typeNameMap.registerEntry( row._pCanonical, string( Builtins::getNamespace( row ) ), Builtins::splitList( row._pAlias ) );
@@ -218,8 +218,8 @@ namespace sw
             rule._match    = row._pMatch;
             rule._type     = row._pWrapperStem;
             rule._category = row._category;
-            rule._bState   = ( row._roles & Builtins::State ) != 0 ? SW_TRUE : SW_FALSE;
-            rule._bFixed   = ( row._roles & Builtins::Fixed ) != 0 ? SW_TRUE : SW_FALSE;
+            rule._bState   = EnumUtil::hasAnyFlag( row._roles, Builtins::State ) ? SW_TRUE : SW_FALSE;
+            rule._bFixed   = EnumUtil::hasAnyFlag( row._roles, Builtins::Fixed ) ? SW_TRUE : SW_FALSE;
             containerTypeMap.registerRule( rule );
         }
 

@@ -268,7 +268,7 @@ namespace sw
         };
     } // namespace
 
-    SW_DEBUG_HUD_SECTION( zone, "zone", "Zones the debug target is in, zone values and movement field", ZoneWatchesInternal::kZoneSectionOrder, DebugHUDSectionFlag::kNone, &ZoneWatchesInternal::writeZone );
+    SW_DEBUG_HUD_SECTION( zone, "zone", "Zones the debug target is in, zone values and movement field", ZoneWatchesInternal::kZoneSectionOrder, DebugHUDSectionFlag::None, &ZoneWatchesInternal::writeZone );
 
     SW_AUTOMATION_QUERY_WATCH( zoneValue, "Zone.Value", "Largest zone value (key: zoneDepth01, distanceToCenter, immersion, timeInside, impactSpeed) over the zones the target is in; 0 outside every zone",
                                &ZoneWatchesInternal::tryGetValue, true, true, Simulation );

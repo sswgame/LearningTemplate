@@ -23,23 +23,23 @@ namespace sw
         return bHasItem && bHasMaterials;
     }
 
-    const utf8* EvolutionDef::findUnsupportedCondition( uint32 supportedMask ) const
+    const utf8* EvolutionDef::findUnsupportedCondition( EvolutionCondition supportedMask ) const
     {
-        const auto isRefused = [supportedMask]( uint32 bit, bool bWritten )
-        { return bWritten && ( supportedMask & bit ) == 0; };
-        if ( isRefused( kItem, _itemID.empty() == false ) )
+        const auto isRefused = [supportedMask]( EvolutionCondition bit, bool bWritten )
+        { return bWritten && EnumUtil::hasAnyFlag( supportedMask, bit ) == false; };
+        if ( isRefused( EvolutionCondition::Item, _itemID.empty() == false ) )
             return "item";
-        if ( isRefused( kLevel, _level > 0 ) )
+        if ( isRefused( EvolutionCondition::Level, _level > 0 ) )
             return "level";
-        if ( isRefused( kFriendship, _friendship > 0 ) )
+        if ( isRefused( EvolutionCondition::Friendship, _friendship > 0 ) )
             return "friendship";
-        if ( isRefused( kTime, _timeOfDay.empty() == false ) )
+        if ( isRefused( EvolutionCondition::Time, _timeOfDay.empty() == false ) )
             return "time";
-        if ( isRefused( kPlace, _place.empty() == false ) )
+        if ( isRefused( EvolutionCondition::Place, _place.empty() == false ) )
             return "place";
-        if ( isRefused( kTrade, _bTrade ) )
+        if ( isRefused( EvolutionCondition::Trade, _bTrade ) )
             return "trade";
-        if ( isRefused( kMaterial, _materialID.empty() == false ) )
+        if ( isRefused( EvolutionCondition::Material, _materialID.empty() == false ) )
             return "material";
         return nullptr;
     }

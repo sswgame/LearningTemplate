@@ -136,14 +136,14 @@ namespace sw
     {
         struct UIPaintContextInternal
         {
-            /** @brief 이 위젯만 다시 칠하게 하는 무효화입니다. `kStyle` 은 스타일 순회가 먼저 비우고 필요하면 `kPaint` 를 겁니다. 순회 없이 칠하는 쪽(테스트)에서는 이 비트가 남아 있으므로 그리기가 처리합니다. */
-            static constexpr uint32 kSelfPaintBits = WidgetDirty::kPaint | WidgetDirty::kTransform | WidgetDirty::kStyle | WidgetDirty::kVisibility;
-            /** @brief 자손까지 다시 칠하게 하는 무효화입니다. 렌더 변환과 앵커는 자손 캐시에 반영되어 있기 때문입니다. 불투명도(`kOpacity`)는 캐시에 없어 다시 칠하지 않습니다. */
-            static constexpr uint32 kSubtreePaintBits = WidgetDirty::kTransform | WidgetDirty::kVisibility;
+            /** @brief 이 위젯만 다시 칠하게 하는 무효화입니다. `Style` 은 스타일 순회가 먼저 비우고 필요하면 `Paint` 를 겁니다. 순회 없이 칠하는 쪽(테스트)에서는 이 비트가 남아 있으므로 그리기가 처리합니다. */
+            static constexpr WidgetDirty kSelfPaintBits = WidgetDirty::Paint | WidgetDirty::Transform | WidgetDirty::Style | WidgetDirty::Visibility;
+            /** @brief 자손까지 다시 칠하게 하는 무효화입니다. 렌더 변환과 앵커는 자손 캐시에 반영되어 있기 때문입니다. 불투명도(`Opacity`)는 캐시에 없어 다시 칠하지 않습니다. */
+            static constexpr WidgetDirty kSubtreePaintBits = WidgetDirty::Transform | WidgetDirty::Visibility;
             /** @brief 자르기 밖이라 순회하지 않은 위젯에 남기는 비트입니다. 다시 보일 때 자기와 자손을 다시 칠합니다(배율이나 아틀라스가 바뀐 뒤의 옛 캐시). */
-            static constexpr uint32 kCulledRepaintBits = WidgetDirty::kTransform;
+            static constexpr WidgetDirty kCulledRepaintBits = WidgetDirty::Transform;
             /** @brief 순회가 끝나면 지우는 비트입니다. */
-            static constexpr uint32 kClearBits = kSelfPaintBits | WidgetDirty::kOpacity;
+            static constexpr WidgetDirty kClearBits = kSelfPaintBits | WidgetDirty::Opacity;
 
             /** @brief 보이는 자식 범위를 이분 탐색으로 찾는 자식 수 임계값입니다. 그보다 적으면 자식마다 자르기 검사하는 편이 더 쌉니다. */
             static constexpr uint32 kVisibleRangeSearchMinChildCount = 64;
@@ -264,7 +264,7 @@ namespace sw
             if ( item._deferredGlyphCount == 0 )
                 continue;
             painter.addDeferredGlyphCount( item._deferredGlyphCount );
-            item._pWidget->invalidate( WidgetDirty::kPaint );
+            item._pWidget->invalidate( WidgetDirty::Paint );
         }
         return static_cast<uint32>( pass._repaints.size() );
     }
@@ -376,10 +376,10 @@ namespace sw
         if ( widget.isVisible() == false )
             return;
 
-        const uint32 flags       = widget._dirtyFlags;
-        const bool   bNoCache    = widget._paintCache == nullptr;
-        const bool   bSelfDirty  = bForce || bNoCache || ( flags & Internal::kSelfPaintBits ) != 0 || ( bAtlasChanged && widget.usesGlyphAtlas() );
-        const bool   bChildForce = bForce || ( flags & Internal::kSubtreePaintBits ) != 0;
+        const WidgetDirty flags       = widget._dirtyFlags;
+        const bool        bNoCache    = widget._paintCache == nullptr;
+        const bool        bSelfDirty  = bForce || bNoCache || EnumUtil::hasAnyFlag( flags, Internal::kSelfPaintBits ) || ( bAtlasChanged && widget.usesGlyphAtlas() );
+        const bool        bChildForce = bForce || EnumUtil::hasAnyFlag( flags, Internal::kSubtreePaintBits );
         if ( bNoCache )
             widget._paintCache = make_unique<WidgetPaintCache>();
         const WidgetPaintCache& cache = *widget._paintCache;

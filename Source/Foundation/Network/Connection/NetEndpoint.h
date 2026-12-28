@@ -742,8 +742,8 @@ namespace sw
         /** @brief 슬롯 표를 @p slotCount 개 빈 슬롯으로 다시 채웁니다. 살아 있던 암호화 연결은 받는 키를 지우도록 남깁니다. */
         void resetSlots( int32 slotCount ) SW_REQUIRES_LOCK( _mutex );
         /** @brief 이 엔드포인트의 기능 마스크(`NetProtocolFeature`)입니다. 역할과 자격이 정해진 뒤(listen, connect) 프로토콜 ID에 섞습니다. */
-        uint32 computeFeatureMask() const SW_REQUIRES_LOCK( _mutex );
-        bool   isEncrypted() const SW_REQUIRES_LOCK( _mutex ) { return _settings._security._mode == NetSecurityMode::Encrypted; }
+        NetProtocolFeature computeFeatureMask() const SW_REQUIRES_LOCK( _mutex );
+        bool               isEncrypted() const SW_REQUIRES_LOCK( _mutex ) { return _settings._security._mode == NetSecurityMode::Encrypted; }
         /** @brief `_packetWriter` 의 본문에 헤더를 붙인 데이터그램의 바이트 수입니다. */
         int32 getFramedSize() const SW_REQUIRES_LOCK( _mutex );
         /** @brief `_packetWriter` 의 본문에 헤더(헤더 값과 체크섬)를 붙여 @p pPacket(`getFramedSize` 바이트)에 씁니다. */

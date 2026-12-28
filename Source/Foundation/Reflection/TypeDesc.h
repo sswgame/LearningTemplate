@@ -62,7 +62,7 @@ namespace sw
     /** @brief `PROPERTY( … )` 에 적은 런타임 메타데이터입니다. 적은 것이 없는 프로퍼티는 표가 없고 공유 기본값을 쓴다(힙 없음, `ReflectMetadataBox`). */
     struct PropertyMetadataDesc
     {
-        uint32                        _flags{ 0 }; ///< `PropertyMetadataFlag` 비트
+        PropertyMetadataFlag          _flags{ PropertyMetadataFlag::None }; ///< `PropertyMetadataFlag` 비트
         float32                       _minRange{ 0.0f };
         float32                       _maxRange{ 1.0f };
         ReflectUnitType               _unit{};
@@ -162,10 +162,10 @@ namespace sw
          * @brief 생성자 줄의 생성 함수입니다(아니면 nullptr). 파서가 더한 기본 생성자는 그 타입이 기본 생성 가능하지 않으면 nullptr 이다(`defaultConstructor`).
          * @details 생성 TU 마다 있어야 하는 것은 placement new 한 줄뿐이다 — 예전 `$ctor` 람다는 반환값 만들기 · 인자 버리기까지 타입마다 펼쳤다.
          */
-        ConstructFunction _pConstruct{ nullptr };
-        uint8             _flags{ 0 }; ///< `FunctionMetadataFlag` 비트
-        FunctionNetRole   _netRole{ FunctionNetRole::Local };
-        uint32            _maxCallsPerSecond{ 0 };
+        ConstructFunction    _pConstruct{ nullptr };
+        FunctionMetadataFlag _flags{ FunctionMetadataFlag::None }; ///< `FunctionMetadataFlag` 비트
+        FunctionNetRole      _netRole{ FunctionNetRole::Local };
+        uint32               _maxCallsPerSecond{ 0 };
 
         /** @brief 파서가 더한 기본 생성자 줄입니다. 기본 생성할 수 없는 타입이면 생성 함수가 없어 등록에서 빠진다. */
         template <typename T>
@@ -174,7 +174,7 @@ namespace sw
         /** @brief 생성자 줄을 부릅니다 — `_pConstruct` 로 짓고 빈 값을 돌려준다. `FunctionInfo::_invoker` 가 이 줄에 묶인다(비인라인, 한 곳). */
         SW_API TaskValue invokeConstructor( void* pObject, const TaskArgs& args ) const;
         /** @brief 선언 사실 · 런타임 메타데이터를 적은 줄이면 true 입니다(아니면 공유 기본값을 쓴다). */
-        constexpr bool hasMetadata() const noexcept { return _flags != 0 || _netRole != FunctionNetRole::Local || _maxCallsPerSecond != 0; }
+        constexpr bool hasMetadata() const noexcept { return _flags != FunctionMetadataFlag::None || _netRole != FunctionNetRole::Local || _maxCallsPerSecond != 0; }
         /** @brief 플래그 · 넷 역할 · 초당 상한을 @p outMetadata 에 넣습니다. */
         SW_API void applyTo( FunctionMetadata& outMetadata ) const;
     };
@@ -207,7 +207,7 @@ namespace sw
     template <typename T>
     constexpr FunctionDesc FunctionDesc::defaultConstructor( const utf8* pCtorName, const utf8* pVoidName )
     {
-        return FunctionDesc{ pCtorName, pCtorName, pVoidName, nullptr, nullptr, 0u, nullptr, ReflectDefaultCtorOf<T>::kConstruct, FunctionMetadataFlag::kConstructor,
+        return FunctionDesc{ pCtorName, pCtorName, pVoidName, nullptr, nullptr, 0u, nullptr, ReflectDefaultCtorOf<T>::kConstruct, FunctionMetadataFlag::Constructor,
                              FunctionNetRole::Local, 0u };
     }
 
@@ -255,7 +255,7 @@ namespace sw
         uint32                   _aliasCount{ 0 };
         uint32                   _retiredTypeNameCount{ 0 };
         uint32                   _version{ 0 };                             ///< `REFLECT( Version = N )`. 적지 않았으면 첫 판(0)
-        uint32                   _flags{ 0 };                               ///< `TypeDescFlag` 비트
+        TypeDescFlag             _flags{ TypeDescFlag::None };              ///< `TypeDescFlag` 비트
         uint32                   _alignment{ alignof( std::max_align_t ) }; ///< 인스턴스 정렬(`alignof`). 내장 타입은 기본값이다
         // 배포에서도 칸은 있다(늘 비어 있다) — 표를 내는 생성 코드만 배포 분기를 갖는다(린트 `dev-macros`: 런타임 모듈의 배포 분기를 늘리지 않는다).
         const PropertyDesc*  _pDevProperty{ nullptr }; ///< 개발 구성 칸(`withDevProperties`, `TypeInfo::_devProperties`)
@@ -276,13 +276,13 @@ namespace sw
         /** @brief 내장 타입(`ReflectBuiltins.xxx`)의 서술자입니다 — 이름이 곧 FQN 이고 소멸 함수가 없다. */
         static constexpr TypeDesc makePrimitive( const utf8* pName, const utf8* pModuleName, const size_t size )
         {
-            return TypeDesc{ pName, pName, "", pModuleName, size }.withFlags( TypeDescFlag::kPrimitive );
+            return TypeDesc{ pName, pName, "", pModuleName, size }.withFlags( TypeDescFlag::Primitive );
         }
 
-        constexpr TypeDesc withFlags( const uint32 flags ) const
+        constexpr TypeDesc withFlags( const TypeDescFlag flags ) const
         {
             TypeDesc copy = *this;
-            copy._flags |= flags;
+            copy._flags   = EnumUtil::setFlag( copy._flags, flags );
             return copy;
         }
         constexpr TypeDesc withVersion( const uint32 version ) const

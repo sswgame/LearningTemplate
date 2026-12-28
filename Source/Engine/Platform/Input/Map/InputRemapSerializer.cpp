@@ -180,9 +180,9 @@ namespace sw
         if ( params._modifier.empty() == false )
         {
             // `modifier` 가 있으면 단축키다(수정 키 마스크 + 키, 정확 일치 — `InputMap::bindShortcut`). 두 키 조합은 `<chord>` 다.
-            uint8      modifierMask = 0;
-            const Key  key          = findKeyByName( params._code );
-            const bool bKnownKey    = params._source == InputDeviceType::Keyboard && key != Key::Unknown;
+            ModifierKey modifierMask = ModifierKey::None;
+            const Key   key          = findKeyByName( params._code );
+            const bool  bKnownKey    = params._source == InputDeviceType::Keyboard && key != Key::Unknown;
             if ( bKnownKey == false || InputRemapSerializer::tryParseModifierNames( params._modifier, modifierMask ) == false )
             {
                 context.reject( element, "is not a key shortcut (modifier is Ctrl, Shift, Alt, Super joined by '+')" );
@@ -468,34 +468,34 @@ namespace sw
         return true;
     }
 
-    bool InputRemapSerializer::tryParseModifierNames( string_view text, uint8& outModifierMask )
+    bool InputRemapSerializer::tryParseModifierNames( string_view text, ModifierKey& outModifierMask )
     {
         outModifierMask = ModifierKey::None;
         while ( true )
         {
             const size_t      plusIndex = text.find( '+' );
             const string_view token     = text.substr( 0, plusIndex );
-            uint8             bit       = ModifierKey::None;
-            for ( const ModifierKey::Info& entry : ModifierKey::kInfos )
+            ModifierKey       bit       = ModifierKey::None;
+            for ( const ModifierKeyTable::Info& entry : ModifierKeyTable::kInfos )
             {
                 if ( StringUtil::equals( token, entry._pName, TextCase::IgnoreCase ) )
                     bit = entry._bit;
             }
-            if ( bit == ModifierKey::None || ( outModifierMask & bit ) != 0 )
+            if ( bit == ModifierKey::None || EnumUtil::hasAnyFlag( outModifierMask, bit ) )
                 return false;
-            outModifierMask = static_cast<uint8>( outModifierMask | bit );
+            outModifierMask |= bit;
             if ( plusIndex == string_view::npos )
                 return true;
             text = text.substr( plusIndex + 1 );
         }
     }
 
-    string InputRemapSerializer::formatModifierNames( uint8 modifierMask )
+    string InputRemapSerializer::formatModifierNames( ModifierKey modifierMask )
     {
         string text;
-        for ( const ModifierKey::Info& entry : ModifierKey::kInfos )
+        for ( const ModifierKeyTable::Info& entry : ModifierKeyTable::kInfos )
         {
-            if ( ( modifierMask & entry._bit ) == 0 )
+            if ( EnumUtil::hasAnyFlag( modifierMask, entry._bit ) == false )
                 continue;
             if ( text.empty() == false )
                 text += "+";

@@ -84,9 +84,9 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax128> builder;
                 builder.append( "[ " );
-                for ( const ModifierKey::Info& info : ModifierKey::kInfos )
+                for ( const ModifierKeyTable::Info& info : ModifierKeyTable::kInfos )
                 {
-                    if ( ( binding._modifierMask & info._bit ) != 0 )
+                    if ( EnumUtil::hasAnyFlag( binding._modifierMask, info._bit ) )
                         builder.appendFormat( "%# + ", info._pGlyph );
                 }
                 builder.appendFormat( "%# ]", InputKey::toGlyphText( binding._slots[0], style ) );

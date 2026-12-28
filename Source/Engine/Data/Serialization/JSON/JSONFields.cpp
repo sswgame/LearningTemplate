@@ -33,7 +33,7 @@ namespace sw
             [[nodiscard]] static bool hasRawValue( const PropertyInfo& extra, const SerializeContext& context )
             {
                 const TypeInfo* const pElementType = ValueSerializer::findNestedObjectType( extra._container._elementTypeName, extra.findElementBinding(), context );
-                return pElementType != nullptr && pElementType->getProperties().size() >= 2 && pElementType->getProperties()[1]._metadata->hasFlag( PropertyMetadataFlag::kRawJSON );
+                return pElementType != nullptr && pElementType->getProperties().size() >= 2 && pElementType->getProperties()[1]._metadata->hasFlag( PropertyMetadataFlag::RawJSON );
             }
 
             /** @brief 원소(맵은 값)가 리플렉션 구조체인 칸(vector · deque · optional · map)이면 그 형식입니다. 고정 배열 · set · 겹친 컨테이너 · 구조체가 아닌 원소는 nullptr 이고 직렬화기가 읽는다. */
@@ -84,7 +84,7 @@ namespace sw
              */
             [[nodiscard]] static bool matchesExternalShape( const JSONValue& field, const PropertyInfo& prop, const SerializeContext& context )
             {
-                if ( prop._metadata->hasFlag( PropertyMetadataFlag::kRawJSON ) )
+                if ( prop._metadata->hasFlag( PropertyMetadataFlag::RawJSON ) )
                     return true; // 원문 칸은 어떤 값이든 받는다
                 const ISequenceContainerWrapper* const pOptional = PropertySerializer::findOptional( prop );
                 if ( pOptional != nullptr && field.isNull() )
@@ -94,7 +94,7 @@ namespace sw
                 if ( prop._bIsContainer == SW_TRUE && pOptional == nullptr )
                     return true;
                 const ReflectBuiltinIndex builtinIndex = ReflectBuiltinInfo::findBuiltinIndex( pOptional != nullptr ? prop._container._elementTypeName : prop._typeName, context.getTypeRegistry() );
-                const bool                bLoose       = prop._metadata->hasFlag( PropertyMetadataFlag::kLooseNumber );
+                const bool                bLoose       = prop._metadata->hasFlag( PropertyMetadataFlag::LooseNumber );
                 switch ( ReflectBuiltinInfo::getBuiltinType( builtinIndex ) )
                 {
                     case ReflectBuiltinType::Bool:
@@ -126,7 +126,7 @@ namespace sw
                 if ( pElementType == nullptr || pElementType->getProperties().size() < 2 )
                     return;
                 const PropertyListView properties   = pElementType->getProperties();
-                const bool             bRaw         = properties[1]._metadata->hasFlag( PropertyMetadataFlag::kRawJSON );
+                const bool             bRaw         = properties[1]._metadata->hasFlag( PropertyMetadataFlag::RawJSON );
                 const void* const      pContainer   = prop.getRawPointer( pInstance );
                 const size_t           elementCount = pSequence->getSize( pContainer );
                 for ( size_t elementIndex = 0; elementIndex < elementCount; ++elementIndex )
@@ -186,7 +186,7 @@ namespace sw
         const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring );
         for ( const PropertyInfo& prop : typeInfo.getProperties() )
         {
-            if ( prop._metadata->hasFlag( PropertyMetadataFlag::kExtraAttributes ) )
+            if ( prop._metadata->hasFlag( PropertyMetadataFlag::ExtraAttributes ) )
             {
                 JSONFieldsInternal::writeExtraKeys( object, prop, pInstance, context );
                 continue;
@@ -198,7 +198,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "JSONFields.SecretNotWritten", "'%#' (%#) 는 비밀을 품은 칸이라 쓰지 않았다", keyName, typeInfo._name.c_str() );
                 continue;
             }
-            const bool bOmitDefault = pDefaults != nullptr && prop._metadata->hasFlag( PropertyMetadataFlag::kRequired ) == false &&
+            const bool bOmitDefault = pDefaults != nullptr && prop._metadata->hasFlag( PropertyMetadataFlag::Required ) == false &&
                                       PropertySerializer::isPropertyValueEqual( prop, ObjectAddress{ pInstance }, ObjectAddress{ pDefaults }, context );
             if ( bOmitDefault )
                 continue;
@@ -306,7 +306,7 @@ namespace sw
         size_t           extraCount = 0;
         for ( size_t propIndex = 0; propIndex < properties.size(); ++propIndex )
         {
-            if ( properties[propIndex]._metadata->hasFlag( PropertyMetadataFlag::kExtraAttributes ) )
+            if ( properties[propIndex]._metadata->hasFlag( PropertyMetadataFlag::ExtraAttributes ) )
                 extraProperty = propIndex;
         }
         const bool bExtraRaw = extraProperty.has_value() && JSONFieldsInternal::hasRawValue( properties[*extraProperty], context );
@@ -426,7 +426,7 @@ namespace sw
                 }
             }
             // 숫자 꼴(배열 · 축 객체)로 못 읽으면 직렬화기에 넘긴다. 객체 값을 따로 읽는 처리기 형식이 있을 수 있다.
-            const bool bNumberShape = prop._bIsContainer == SW_FALSE && prop._metadata->hasFlag( PropertyMetadataFlag::kRawJSON ) == false && ( field.isArray() || field.isObject() );
+            const bool bNumberShape = prop._bIsContainer == SW_FALSE && prop._metadata->hasFlag( PropertyMetadataFlag::RawJSON ) == false && ( field.isArray() || field.isObject() );
             const bool bNumbers     = pElementType == nullptr && bNumberShape && JSONFieldsInternal::readNumbers( field, prop, pInstance, context );
             const bool bRead        = pElementType != nullptr || bNumbers || JSONSerializer::readField( field, prop, pInstance, context ) == FieldReadResult::Read;
             if ( bWrongLength || bRead == false )
@@ -477,7 +477,7 @@ namespace sw
             const JSONValue field = object.get( keyNames[propIndex].c_str() );
             // 비밀 칸의 글은 판정에 쓰이지 않는다(빈 비밀은 위에서 거절했다). 지우지 않는 `string` 사본을 만들지 않는다.
             bOutText = field.isValid() && field.isString() && SecretTypeUtil::isSecretType( properties[propIndex]._typeName ) == false &&
-                       properties[propIndex]._metadata->hasFlag( PropertyMetadataFlag::kRawJSON ) == false;
+                       properties[propIndex]._metadata->hasFlag( PropertyMetadataFlag::RawJSON ) == false;
             if ( bOutText )
                 outText = field.asString();
             return field.isValid();

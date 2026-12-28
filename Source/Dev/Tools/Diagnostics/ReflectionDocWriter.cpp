@@ -97,24 +97,24 @@ namespace sw
             {
                 const PropertyMetadata& meta = *prop._metadata;
                 string                  text;
-                if ( meta.hasFlag( PropertyMetadataFlag::kReadOnly ) )
+                if ( meta.hasFlag( PropertyMetadataFlag::ReadOnly ) )
                     appendFlag( text, "ReadOnly" );
-                if ( meta.hasFlag( PropertyMetadataFlag::kTransient ) )
+                if ( meta.hasFlag( PropertyMetadataFlag::Transient ) )
                     appendFlag( text, "Transient" );
-                if ( meta.hasFlag( PropertyMetadataFlag::kReplicated ) )
+                if ( meta.hasFlag( PropertyMetadataFlag::Replicated ) )
                 {
                     if ( meta._repNotify.empty() )
                         appendFlag( text, "Replicated" );
                     else
                         appendFlag( text, "RepNotify=%#", meta._repNotify.c_str() );
                 }
-                if ( meta.hasFlag( PropertyMetadataFlag::kSaveGame ) )
+                if ( meta.hasFlag( PropertyMetadataFlag::SaveGame ) )
                     appendFlag( text, "SaveGame" );
-                if ( meta.hasFlag( PropertyMetadataFlag::kRuntimeState ) )
+                if ( meta.hasFlag( PropertyMetadataFlag::RuntimeState ) )
                     appendFlag( text, "RuntimeState" );
-                if ( meta.hasFlag( PropertyMetadataFlag::kInterp ) )
+                if ( meta.hasFlag( PropertyMetadataFlag::Interp ) )
                     appendFlag( text, "Interp" );
-                if ( meta.hasFlag( PropertyMetadataFlag::kAssetPath ) )
+                if ( meta.hasFlag( PropertyMetadataFlag::AssetPath ) )
                 {
                     if ( meta._assetType.empty() )
                         appendFlag( text, "Asset" );
@@ -135,15 +135,15 @@ namespace sw
 
             static string makeRange( const PropertyMetadata& meta )
             {
-                if ( meta.hasFlag( PropertyMetadataFlag::kHasMinRange ) == false && meta.hasFlag( PropertyMetadataFlag::kHasMaxRange ) == false )
+                if ( meta.hasFlag( PropertyMetadataFlag::HasMinRange ) == false && meta.hasFlag( PropertyMetadataFlag::HasMaxRange ) == false )
                     return string();
                 StringBuilder<constant::buffer::kMax64> text;
-                if ( meta.hasFlag( PropertyMetadataFlag::kHasMinRange ) )
+                if ( meta.hasFlag( PropertyMetadataFlag::HasMinRange ) )
                     text.appendFormat( "%#", meta._minRange );
                 else
                     text.append( '-' );
                 text.append( " ~ " );
-                if ( meta.hasFlag( PropertyMetadataFlag::kHasMaxRange ) )
+                if ( meta.hasFlag( PropertyMetadataFlag::HasMaxRange ) )
                     text.appendFormat( "%#", meta._maxRange );
                 else
                     text.append( '-' );
@@ -165,7 +165,7 @@ namespace sw
         out.appendFormat( "## %#\n\n", type._fullyQualifiedName.c_str() );
         if ( type._parentFullyQualifiedName.empty() == false )
             out.appendFormat( "- 부모: `%#`\n", type._parentFullyQualifiedName.c_str() );
-        if ( type.hasFlag( TypeDescFlag::kAbstract ) )
+        if ( type.hasFlag( TypeDescFlag::Abstract ) )
             out.append( "- Abstract\n" );
         if ( type._addComponent != nullptr )
             out.append( "- 컴포넌트(이름으로 만들 수 있다)\n" );
@@ -203,7 +203,7 @@ namespace sw
         bool bFunctionHeader = false;
         for ( const FunctionInfo& function : type._methods )
         {
-            if ( function._metadata->hasFlag( FunctionMetadataFlag::kConstructor ) )
+            if ( function._metadata->hasFlag( FunctionMetadataFlag::Constructor ) )
                 continue;
             if ( bFunctionHeader == false )
             {

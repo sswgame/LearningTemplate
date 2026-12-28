@@ -43,15 +43,15 @@ namespace sw
      */
     struct PropertyRoleMask
     {
-        uint32 _bits{ 0 };
+        PropertyMetadataFlag _bits{ PropertyMetadataFlag::None };
 
         static constexpr PropertyRoleMask makeAll() noexcept { return PropertyRoleMask{}; }
-        static constexpr PropertyRoleMask makeRuntimeState() noexcept { return PropertyRoleMask{ PropertyMetadataFlag::kRuntimeState }; }
+        static constexpr PropertyRoleMask makeRuntimeState() noexcept { return PropertyRoleMask{ PropertyMetadataFlag::RuntimeState }; }
 
-        constexpr PropertyRoleMask operator|( const PropertyRoleMask other ) const noexcept { return PropertyRoleMask{ _bits | other._bits }; }
+        constexpr PropertyRoleMask operator|( const PropertyRoleMask other ) const noexcept { return PropertyRoleMask{ EnumUtil::setFlag( _bits, other._bits ) }; }
 
         /** @brief 칸이 집합의 역할 하나라도 가지면(집합이 비면 늘) true 입니다. */
-        bool matches( const PropertyMetadata& metadata ) const noexcept { return _bits == 0 || metadata.hasFlag( _bits ); }
+        bool matches( const PropertyMetadata& metadata ) const noexcept { return _bits == PropertyMetadataFlag::None || metadata.hasFlag( _bits ); }
     };
 
     /** @brief 방문한 칸 하나입니다. @p TObject 는 `void`(쓰기) 또는 `const void`(읽기)입니다. */

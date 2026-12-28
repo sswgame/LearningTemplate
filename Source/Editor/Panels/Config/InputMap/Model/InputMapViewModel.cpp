@@ -537,7 +537,7 @@ namespace sw::editor
             (void)finishKeyCapture( _pendingCaptureModifier, ModifierKey::None );
     }
 
-    bool InputMapViewModel::bindCapturedKey( const hashed_string& action, Key key, uint8 modifierMask, uint32& outBindIndex )
+    bool InputMapViewModel::bindCapturedKey( const hashed_string& action, Key key, ModifierKey modifierMask, uint32& outBindIndex )
     {
         const uint32        countBefore = _pInputMap->getBindingCount( action );
         const hashed_string layer       = findNewBindingLayer( action );
@@ -549,7 +549,7 @@ namespace sw::editor
         return _pInputMap->getBindingCount( action ) > countBefore; // 키가 없으면 엔진이 묶지 않는다
     }
 
-    bool InputMapViewModel::rebindCapturedKey( const hashed_string& action, uint32 bindIndex, Key key, uint8 modifierMask )
+    bool InputMapViewModel::rebindCapturedKey( const hashed_string& action, uint32 bindIndex, Key key, ModifierKey modifierMask )
     {
         const ActionBinding* pBinding = _pInputMap->getBinding( action, bindIndex );
         if ( pBinding == nullptr )
@@ -581,7 +581,7 @@ namespace sw::editor
         return recordEdit( true );
     }
 
-    bool InputMapViewModel::finishKeyCapture( Key newKey, uint8 modifierMask )
+    bool InputMapViewModel::finishKeyCapture( Key newKey, ModifierKey modifierMask )
     {
         if ( _bCapturingKey == SW_FALSE )
             return false;

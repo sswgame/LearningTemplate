@@ -21,7 +21,7 @@ namespace
         string _lastAction;      ///< 마지막으로 바꾸거나 되돌린 액션
         string _lastOtherAction; ///< 마지막 `swapShortcut` 의 겹친 액션
         Key    _lastKey;         ///< 마지막으로 받은 키
-        uint8  _lastModifier;
+        ModifierKey  _lastModifier;
         int32  _rebindCount;
         int32  _swapCount;
         int32  _resetCount;
@@ -48,7 +48,7 @@ namespace
         {
         }
 
-        bool rebindShortcut( string_view action, Key key, uint8 modifierMask, hashed_string& outConflictAction ) override
+        bool rebindShortcut( string_view action, Key key, ModifierKey modifierMask, hashed_string& outConflictAction ) override
         {
             ++_rebindCount;
             _lastAction   = string( action );
@@ -61,7 +61,7 @@ namespace
             outConflictAction = hashed_string( _conflictWith.c_str() );
             return false;
         }
-        bool swapShortcut( string_view action, string_view otherAction, Key key, uint8 modifierMask ) override
+        bool swapShortcut( string_view action, string_view otherAction, Key key, ModifierKey modifierMask ) override
         {
             ++_swapCount;
             _lastAction      = string( action );

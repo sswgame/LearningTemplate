@@ -324,6 +324,6 @@ namespace sw
     SW_DEV_SCENE_COMMAND( DebugIsolate, "debug.isolate", "debug.isolate <object|#id|off>", "Draw only one object", &SceneMeasureDevCommandsInternal::runIsolate );
     SW_DEV_SCENE_COMMAND( DebugSelect, "debug.select", "debug.select <section> <line>", "Target the object of a debug HUD line and look at it with the debug camera",
                           &SceneMeasureDevCommandsInternal::runSelect );
-    SW_DEBUG_HUD_CATEGORY( debugcamera, "debugcamera", "Debug camera (numpad fly)", SceneMeasureDevCommandsInternal::kCameraSectionOrder, DebugHUDSectionFlag::kDrawsWhileHidden,
+    SW_DEBUG_HUD_CATEGORY( debugcamera, "debugcamera", "Debug camera (numpad fly)", SceneMeasureDevCommandsInternal::kCameraSectionOrder, DebugHUDSectionFlag::DrawsWhileHidden,
                            &SceneMeasureDevCommandsInternal::writeCamera, &SceneMeasureDevCommandsInternal::flyCamera, nullptr );
 } // namespace sw

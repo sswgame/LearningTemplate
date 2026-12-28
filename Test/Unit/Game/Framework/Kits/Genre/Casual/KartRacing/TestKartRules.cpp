@@ -974,7 +974,8 @@ SW_TEST_CASE( KartGhostTest, QuantizesInput )
     const sw::KartGhostFrame frame = sw::KartGhost::encodeInput( input, true );
     SW_EXPECT_EQUAL( 127, static_cast<int32>( frame._throttle ) );
     SW_EXPECT_EQUAL( -127, static_cast<int32>( frame._steer ) );
-    SW_EXPECT_EQUAL( sw::KartGhost::kButtonDrift | sw::KartGhost::kButtonJump | sw::KartGhost::kButtonUseItem, static_cast<int32>( frame._buttons ) );
+    const sw::KartGhostButton kPressed = sw::EnumUtil::setFlag( sw::EnumUtil::setFlag( sw::KartGhostButton::Drift, sw::KartGhostButton::Jump ), sw::KartGhostButton::UseItem );
+    SW_EXPECT_EQUAL( kPressed, frame._buttons );
 
     const sw::KinematicVehicleInput decoded = sw::KartGhost::decodeInput( frame );
     SW_EXPECT_NEAR( 1.0f, decoded._throttle, kKartTolerance );
@@ -999,7 +1000,7 @@ SW_TEST_CASE( KartGhostTest, FrameBits )
     sw::KartGhostFrame frame;
     frame._throttle = -127;
     frame._steer    = 42;
-    frame._buttons  = sw::KartGhost::kButtonBoost;
+    frame._buttons  = sw::KartGhostButton::Boost;
     sw::BitWriter writer;
     SW_REQUIRE_TRUE( sw::KartGhost::writeFrame( writer, frame ) );
 
@@ -1014,7 +1015,7 @@ SW_TEST_CASE( KartGhostTest, FrameBits )
     SW_REQUIRE_TRUE( sw::KartGhost::readFrame( reader, read ) );
     SW_EXPECT_EQUAL( -127, static_cast<int32>( read._throttle ) );
     SW_EXPECT_EQUAL( 42, static_cast<int32>( read._steer ) );
-    SW_EXPECT_EQUAL( static_cast<int32>( sw::KartGhost::kButtonBoost ), static_cast<int32>( read._buttons ) );
+    SW_EXPECT_EQUAL( sw::KartGhostButton::Boost, read._buttons );
 
     sw::BitReader emptyReader( bytes.data(), 0 );
     SW_EXPECT_FALSE( sw::KartGhost::readFrame( emptyReader, read ) );
@@ -1044,7 +1045,7 @@ SW_TEST_CASE( KartGhostTest, SerializeRoundTripAndRejection )
     SW_EXPECT_NEAR( 0.5f, restored.getStartYaw(), kKartTolerance );
     SW_EXPECT_NEAR( 0.125f, restored.getStep(), kKartTolerance );
     SW_EXPECT_NEAR( 9.5f, restored.getFinishTime(), kKartTolerance );
-    SW_EXPECT_EQUAL( static_cast<int32>( sw::KartGhost::kButtonUseItem ), static_cast<int32>( restored.getFrames()[1]._buttons ) );
+    SW_EXPECT_EQUAL( sw::KartGhostButton::UseItem, restored.getFrames()[1]._buttons );
 
     SW_EXPECT_FALSE( restored.deserialize( nullptr, 10 ) );
     SW_EXPECT_FALSE( restored.deserialize( buffer.data(), 0 ) );

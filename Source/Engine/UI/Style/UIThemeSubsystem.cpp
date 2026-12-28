@@ -185,12 +185,12 @@ namespace sw
         if ( screen._styleResolver == nullptr )
             screen._styleResolver = make_unique<UIStyleResolver>();
         screen._styleResolver->setSheets( std::move( sheets ) );
-        // 트리 전체를 다시 맞춘다. 루트의 kStyle 은 계산이 바뀐 만큼 자손으로 내려가며, 규칙이 바뀌었으므로 자손도 모두 표시한다.
+        // 트리 전체를 다시 맞춘다. 루트의 Style 은 계산이 바뀐 만큼 자손으로 내려가며, 규칙이 바뀌었으므로 자손도 모두 표시한다.
         vector<Widget*> widgets;
         screen.getTree().collectWidgetsInDocumentOrder( widgets );
         for ( Widget* pWidget : widgets )
         {
-            pWidget->invalidate( WidgetDirty::kStyle );
+            pWidget->invalidate( WidgetDirty::Style );
         }
     }
 
