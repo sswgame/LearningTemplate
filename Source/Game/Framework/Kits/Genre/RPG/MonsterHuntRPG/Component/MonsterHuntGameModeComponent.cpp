@@ -618,7 +618,7 @@ namespace sw
         if ( bHunting == false || requireRun()._combat.getAdrenalinePoints() <= 0 )
             return false;
         const int32 points = requireRun()._combat.consumeAdrenalinePoints();
-        _playerHP          = MathUtil::min( _playerMaxHP, _playerHP + points * _adrenalineHeal );
+        DepletionUtil::restore( _playerHP, points * _adrenalineHeal, _playerMaxHP );
         getSoundQueue().queueEvent( _potionSound );
         SW_LOG_INFO_ID( "MonsterHunt.AdrenalineSpent", "[MonsterHunt] %# adrenaline points heal the hunter to %# HP", points, _playerHP );
         return true;
@@ -786,7 +786,7 @@ namespace sw
         if ( run._alchemy.isEffectActive( _potion.key() ) )
         {
             _healProgress.add( _potionHealPerSecond * deltaTime );
-            _playerHP = MathUtil::min( _playerMaxHP, _playerHP + _healProgress.takeWhole() );
+            DepletionUtil::restore( _playerHP, _healProgress.takeWhole(), _playerMaxHP );
         }
         _enrage.update( frameTime );
         const bool    bEnraged   = _enrage.isActive();

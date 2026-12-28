@@ -230,10 +230,7 @@ namespace sw
         }
         if ( match.isMatchEnded() == false )
             return;
-        const optional<int32> winner = match.getMatch().getWinningTeam();
-        MatchResult           result = winner.has_value() ? MatchResult::Lose : MatchResult::Draw;
-        if ( winner == match.getSurvivorTeam() )
-            result = MatchResult::Win;
+        const MatchResult result = computeTeamResult( match.getMatch().getWinningTeam(), match.getSurvivorTeam() );
         finishMatch( result );
         SW_LOG_INFO_ID( "AsymmetricHorror.Ended", "[AsymmetricHorror] %# - %# escaped, %# sacrificed", findResultName( result ), countEscaped(), countSacrificed() );
     }

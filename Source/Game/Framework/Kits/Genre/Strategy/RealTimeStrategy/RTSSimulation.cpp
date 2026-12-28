@@ -1734,7 +1734,7 @@ namespace sw
         const RTSUnitDef& def     = *pBuilding->_pDef;
         const float32     step    = deltaTime / def._buildTime.toSecondsFloat32();
         pBuilding->_buildProgress = MathUtil::min( 1.0f, pBuilding->_buildProgress + step );
-        pBuilding->_hp            = MathUtil::min( def._hp, pBuilding->_hp + def._hp * ( 1.0f - _settings._constructionStartRatio ) * step );
+        DepletionUtil::restore( pBuilding->_hp, def._hp * ( 1.0f - _settings._constructionStartRatio ) * step, def._hp );
         if ( pBuilding->isConstructed() )
         {
             pBuilding->_builder = RTSUnitID{};

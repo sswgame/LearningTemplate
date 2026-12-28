@@ -316,8 +316,7 @@ namespace sw
         const bool                        bNoEffect = pDef != nullptr && pDef->_healAmount <= 0.0f && pDef->_sanityAmount <= 0.0f && pDef->_batteryAmount <= 0.0f;
         if ( pDef == nullptr || bNoEffect )
             return false;
-        const float32 maxHealth = _pCatalog->getRules()._maxHealth;
-        _health                 = MathUtil::min( maxHealth, _health + pDef->_healAmount );
+        DepletionUtil::restore( _health, pDef->_healAmount, _pCatalog->getRules()._maxHealth );
         if ( pDef->_sanityAmount > 0.0f )
             (void)_needs.addValue( _needCatalog, SurvivalHorrorSessionInternal::getSanityName(), pDef->_sanityAmount );
         if ( pDef->_batteryAmount > 0.0f )

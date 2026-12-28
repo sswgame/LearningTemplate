@@ -58,4 +58,29 @@ SW_TEST_CASE( DepletionUtil, RatioClampsAndGuardsZeroMax )
     SW_EXPECT_NEAR( 0.0f, DepletionUtil::ratio( 5.0f, 0.0f ), 1.0e-6f );
 }
 
+/** @brief [DepletionUtil] 채우기는 최대에서 멈추고 실제 채운 양을 돌려준다. 음수 · NaN 양과 최대를 넘은 값은 그대로다. */
+SW_TEST_CASE( DepletionUtil, RestoreStopsAtMaximum )
+{
+    int32 hp = 7;
+    SW_EXPECT_EQUAL( 3, DepletionUtil::restore( hp, 9, 10 ) );
+    SW_EXPECT_EQUAL( 10, hp );
+    float32 health = 5.0f;
+    SW_EXPECT_NEAR( 0.0f, DepletionUtil::restore( health, -2.0f, 10.0f ), 1.0e-6f );
+    SW_EXPECT_NEAR( 0.0f, DepletionUtil::restore( health, std::numeric_limits<float32>::quiet_NaN(), 10.0f ), 1.0e-6f );
+    SW_EXPECT_NEAR( 0.0f, DepletionUtil::restore( health, 1.0f, 4.0f ), 1.0e-6f );
+    SW_EXPECT_NEAR( 5.0f, health, 1.0e-6f );
+}
+
+/** @brief [DepletionUtil] 최대치가 오르면 오른 만큼 채우고, 내리면 새 최대로 자른다. */
+SW_TEST_CASE( DepletionUtil, SetMaximumFillsRaiseAndClipsDrop )
+{
+    int32 hp    = 4;
+    int32 maxHp = 10;
+    DepletionUtil::setMaximum( hp, maxHp, 15 );
+    SW_EXPECT_EQUAL( 9, hp );
+    DepletionUtil::setMaximum( hp, maxHp, 6 );
+    SW_EXPECT_EQUAL( 6, hp );
+    SW_EXPECT_EQUAL( 6, maxHp );
+}
+
 SW_TEST_FILE_END()

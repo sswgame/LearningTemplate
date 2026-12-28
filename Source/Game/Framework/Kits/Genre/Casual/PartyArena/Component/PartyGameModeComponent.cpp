@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/Casual/PartyArena/Component/PartyGameModeComponent.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Serialization/BitWriter.h"
 
 #include "Engine/Base/FormatDesc.h"
@@ -205,23 +206,13 @@ namespace sw
 
     int32 PartyGameModeComponent::findLeader() const
     {
-        int32                   leader = kNoWinner;
-        int32                   best   = 0;
+        static_assert( kNoWinner == constant::invalid_index::kInt32 );
         const PartySeriesState& series = requireSeries();
-        for ( int32 player = 0; player < series.getPlayerCount(); ++player )
-        {
-            const int32 total = series.getTotal( player );
-            if ( player > 0 && total == best )
-            {
-                leader = kNoWinner;
-            }
-            else if ( player == 0 || total > best )
-            {
-                leader = player;
-                best   = total;
-            }
-        }
-        return leader;
+        const MaxIndexResult    best   = VectorUtil::findMaxIndex(
+            series.getPlayerCount(), [&series]( int32 player )
+        { return series.getTotal( player ); }, []( int32 /*player*/ )
+        { return true; } );
+        return best.findUniqueIndex();
     }
 
     void PartyGameModeComponent::finishSeries( int32 winner )

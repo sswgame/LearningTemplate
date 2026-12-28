@@ -65,8 +65,14 @@ namespace sw
     {
         if ( isAiming() == false )
             return false;
-        outBodyDamage = _part == AimPart::Head ? damage * _partScale : ( _part == AimPart::Torso ? damage : 0.0f );
-        outLegDamage  = _part == AimPart::Legs ? damage * _partScale : 0.0f;
+        outBodyDamage = 0.0f;
+        outLegDamage  = 0.0f;
+        if ( _part == AimPart::Head )
+            outBodyDamage = damage * _partScale;
+        else if ( _part == AimPart::Torso )
+            outBodyDamage = damage;
+        else if ( _part == AimPart::Legs )
+            outLegDamage = damage * _partScale;
         endAim();
         return true;
     }

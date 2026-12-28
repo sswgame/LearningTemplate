@@ -159,7 +159,7 @@ namespace sw
         if ( bPoiseDamageApplies )
         {
             _timeSincePoiseDamage = 0.0f;
-            _poise                = MathUtil::max( 0.0f, _poise - poiseDamage );
+            DepletionUtil::take( _poise, poiseDamage );
             if ( _poise <= 0.0f )
             {
                 _poiseBreak.start( MathUtil::max( _settings._poiseBreakDuration, Duration::fromMicroseconds( 1 ) ) );
@@ -189,10 +189,9 @@ namespace sw
 
     float32 HealthStateMachine::heal( float32 amount )
     {
-        if ( _state != LifeState::Alive || ( amount > 0.0f ) == false ) // NaN 도 거른다. 지나면 `min` 이 남은 칸 전부를 골라 가득 채운다
+        if ( _state != LifeState::Alive )
             return 0.0f;
-        const float32 healed = MathUtil::min( amount, _settings._maxHealth - _health );
-        _health += healed;
+        const float32 healed = DepletionUtil::restore( _health, amount, _settings._maxHealth );
         if ( healed > 0.0f )
             pushEvent( HealthEventType::Healed, healed, nullopt );
         return healed;
@@ -200,11 +199,9 @@ namespace sw
 
     float32 HealthStateMachine::addShield( float32 amount )
     {
-        if ( _state != LifeState::Alive || ( amount > 0.0f ) == false ) // NaN 도 거른다(`heal` 과 같다)
+        if ( _state != LifeState::Alive )
             return 0.0f;
-        const float32 added = MathUtil::min( amount, _settings._maxShield - _shield );
-        _shield += added;
-        return added;
+        return DepletionUtil::restore( _shield, amount, _settings._maxShield );
     }
 
     void HealthStateMachine::update( GameSeconds frameTime )
@@ -231,9 +228,9 @@ namespace sw
 
         _timeSinceDamage += deltaTime;
         const float32 shieldRegenTime = computeRegenTime( _timeSinceDamage, _settings._shieldRegenDelay, deltaTime );
-        _shield                       = MathUtil::min( _settings._maxShield, _shield + _settings._shieldRegenRate * shieldRegenTime );
+        DepletionUtil::restore( _shield, _settings._shieldRegenRate * shieldRegenTime, _settings._maxShield );
         const float32 healthRegenTime = computeRegenTime( _timeSinceDamage, _settings._healthRegenDelay, deltaTime );
-        _health                       = MathUtil::min( _settings._maxHealth, _health + _settings._healthRegenRate * healthRegenTime );
+        DepletionUtil::restore( _health, _settings._healthRegenRate * healthRegenTime, _settings._maxHealth );
 
         if ( _settings._poiseMax <= 0.0f )
             return;
@@ -250,7 +247,7 @@ namespace sw
         _timeSincePoiseDamage += deltaTime;
         const float32 poiseRegenTime = computeRegenTime( _timeSincePoiseDamage, _settings._poiseRegenDelay, deltaTime );
         const float32 regenScale     = _settings._poiseRegenLowHealthScale + ( 1.0f - _settings._poiseRegenLowHealthScale ) * getHealthRatio();
-        _poise                       = MathUtil::min( _settings._poiseMax, _poise + _settings._poiseRegenRate * regenScale * poiseRegenTime );
+        DepletionUtil::restore( _poise, _settings._poiseRegenRate * regenScale * poiseRegenTime, _settings._poiseMax );
     }
 
     bool HealthStateMachine::startRevive( int32 reviverID, float32 speedScale )

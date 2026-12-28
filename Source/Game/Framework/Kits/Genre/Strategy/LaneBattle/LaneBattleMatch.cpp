@@ -442,9 +442,7 @@ namespace sw
                 return false; // 앞에서 끝냈거나 판 중에는 받지 않는다
             }
         }
-        const float32 maxHealth = computeMaxHealth( champion );
-        unit._health            = bAlive ? MathUtil::min( maxHealth, unit._health + MathUtil::max( 0.0f, maxHealth - unit._maxHealth ) ) : unit._health;
-        unit._maxHealth         = maxHealth;
+        refreshMaxHealth( champion );
         return true;
     }
 
@@ -497,7 +495,7 @@ namespace sw
             else if ( pAbility->_effect == LaneAbilityEffect::Heal )
             {
                 LaneUnit& unit = _units[static_cast<size_t>( self )];
-                unit._health   = MathUtil::min( unit._maxHealth, unit._health + amount );
+                DepletionUtil::restore( unit._health, amount, unit._maxHealth );
             }
             else if ( pAbility->_effect == LaneAbilityEffect::Ward )
             {
@@ -599,11 +597,18 @@ namespace sw
     {
         if ( champion._progress.addXP( _experienceCurve, amount ) == 0 )
             return;
+        refreshMaxHealth( champion );
+    }
+
+    void LaneBattleMatch::refreshMaxHealth( const LaneChampion& champion )
+    {
         LaneUnit&     unit      = _units[static_cast<size_t>( champion._unit )];
         const float32 maxHealth = computeMaxHealth( champion );
+        // 쓰러진 챔피언은 체력을 두고 최대치만 바꾼다(부활이 가득 채운다).
         if ( unit.isAlive() )
-            unit._health += maxHealth - unit._maxHealth;
-        unit._maxHealth = maxHealth;
+            DepletionUtil::setMaximum( unit._health, unit._maxHealth, maxHealth );
+        else
+            unit._maxHealth = maxHealth;
     }
 
     void LaneBattleMatch::kill( int32 target, int32 attacker )
@@ -839,7 +844,7 @@ namespace sw
         }
         // 부활 자리에서는 체력이 찬다.
         if ( float2::getDistance( unit._position, findSpawn( champion._team ) ) <= _pCatalog->getRules()._shopRadius )
-            unit._health = MathUtil::min( unit._maxHealth, unit._health + unit._maxHealth * _pCatalog->getRules()._spawnHealRate * kStep );
+            DepletionUtil::restore( unit._health, unit._maxHealth * _pCatalog->getRules()._spawnHealRate * kStep, unit._maxHealth );
         if ( champion._bMoving )
         {
             moveToward( unit, champion._destination, champion._pDef->_speed );

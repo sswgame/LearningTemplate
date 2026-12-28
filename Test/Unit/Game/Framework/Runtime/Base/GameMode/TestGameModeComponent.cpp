@@ -339,4 +339,12 @@ SW_TEST_CASE( GameModeTest, HeldBotsStayHeldAcrossAReopen )
     manager.endPlay();
 }
 
+/** @brief [GameModeTest] 팀 판의 결과는 이 화면의 팀에서 본다. 이긴 팀이 없으면 무승부다. */
+SW_TEST_CASE( GameModeTest, TeamResultIsSeenFromTheLocalTeam )
+{
+    SW_EXPECT_TRUE( MatchGameModeComponent::computeTeamResult( 1, 1 ) == MatchResult::Win );
+    SW_EXPECT_TRUE( MatchGameModeComponent::computeTeamResult( 0, 1 ) == MatchResult::Lose );
+    SW_EXPECT_TRUE( MatchGameModeComponent::computeTeamResult( nullopt, 1 ) == MatchResult::Draw );
+}
+
 SW_TEST_FILE_END()

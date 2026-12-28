@@ -578,9 +578,8 @@ namespace sw
                 JRPGMember& ally = _pParty->getMember( target );
                 if ( pSpell->_type == JRPGSpellType::Heal && ally.isAlive() )
                 {
-                    const int32 before = ally._hp;
-                    ally._hp           = MathUtil::min( ally.getStat( JRPGStat::MaxHP ), ally._hp + pSpell->_power + member.getStat( JRPGStat::Intellect ) / 2 );
-                    pushEvent( JRPGBattleEvent::Type::Healed, kPlayerTeam, memberIndex, target, ally._hp - before, pSpell->_id );
+                    const int32 healed = DepletionUtil::restore( ally._hp, pSpell->_power + member.getStat( JRPGStat::Intellect ) / 2, ally.getStat( JRPGStat::MaxHP ) );
+                    pushEvent( JRPGBattleEvent::Type::Healed, kPlayerTeam, memberIndex, target, healed, pSpell->_id );
                 }
                 else if ( pSpell->_type == JRPGSpellType::Revive && ally.isAlive() == false )
                 {

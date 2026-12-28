@@ -4,11 +4,11 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/DeterministicRandom32.h"
-#include "Core/Math/MathUtil.h"
 
 #include "Engine/World/Physics/PhysicsBodyDesc.h"
 
 #include "Game/Framework/Kits/Genre/Action/BattleRoyale/BattleRoyaleCatalog.h"
+#include "Game/Framework/Runtime/Base/GameData/DepletionUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Vehicle/VehicleDamageSummary.h"
 
 namespace sw
@@ -92,12 +92,12 @@ namespace sw
 
     void BattleRoyaleVehicle::consumeFuel( const BattleRoyaleVehicleDef& def, float32 distance )
     {
-        _fuel = MathUtil::max( 0.0f, _fuel - distance * def._fuelPerMeter );
+        DepletionUtil::take( _fuel, distance * def._fuelPerMeter );
     }
 
     void BattleRoyaleVehicle::addFuel( const BattleRoyaleVehicleDef& def, float32 amount )
     {
-        _fuel = MathUtil::min( def._fuel, _fuel + amount );
+        DepletionUtil::restore( _fuel, amount, def._fuel );
     }
 
     void BattleRoyaleVehicle::applyHit( const BattleRoyaleVehicleDef& def, float32 amount, DeterministicRandom32& random )
@@ -105,12 +105,12 @@ namespace sw
         const int32    tireCount = static_cast<int32>( _tireDamages.size() );
         const int32    part      = random.nextInt( 0, tireCount ); // 마지막 번호가 엔진
         float32* const pPart     = part < tireCount ? &_tireDamages[static_cast<size_t>( part )] : &_engineDamage;
-        *pPart                   = MathUtil::min( def._partHealth, *pPart + amount );
+        DepletionUtil::restore( *pPart, amount, def._partHealth );
     }
 
     void BattleRoyaleVehicle::applyZoneDamage( const BattleRoyaleVehicleDef& def, float32 deltaTime, DeterministicRandom32& random )
     {
-        _fuel = MathUtil::max( 0.0f, _fuel - def._zoneFuelLeak * deltaTime );
+        DepletionUtil::take( _fuel, def._zoneFuelLeak * deltaTime );
         applyHit( def, def._zoneDamage * deltaTime, random );
     }
 } // namespace sw

@@ -2,7 +2,7 @@
 
 #include "Game/Framework/Runtime/Character/Movement/GadgetSlot.h"
 
-#include "Core/Math/MathUtil.h"
+#include "Game/Framework/Runtime/Base/GameData/DepletionUtil.h"
 
 namespace sw
 {
@@ -27,7 +27,7 @@ namespace sw
             return 0.0f;
         if ( bHeld && _fuel > 0.0f )
         {
-            _fuel = MathUtil::max( 0.0f, _fuel - deltaTime.count() );
+            DepletionUtil::take( _fuel, deltaTime.count() );
             return rules._jetLiftSpeed;
         }
         if ( bGrounded && bHeld == false )

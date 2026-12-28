@@ -186,7 +186,11 @@ namespace sw
         const bool bToughnessInRange = 0 <= _monsterToughness && _monsterToughness <= _monster._toughness;
         if ( bToughnessInRange == false || _turnCount < 0 )
             return false;
-        const MatchResult expected = _monsterToughness == 0 ? MatchResult::Win : ( standingCount == 0 ? MatchResult::Lose : MatchResult::Ongoing );
+        MatchResult expected = MatchResult::Ongoing;
+        if ( _monsterToughness == 0 )
+            expected = MatchResult::Win;
+        else if ( standingCount == 0 )
+            expected = MatchResult::Lose;
         return _state == expected;
     }
 

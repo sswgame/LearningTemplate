@@ -401,11 +401,7 @@ namespace sw
             }
             else if ( event._type == MechArenaEvent::Type::MatchEnded )
             {
-                MatchResult result = MatchResult::Draw;
-                if ( requireSimulation().getMatch().getWinningTeam() == kPlayerTeam )
-                    result = MatchResult::Win;
-                else if ( requireSimulation().getMatch().getWinningTeam() == kEnemyTeam )
-                    result = MatchResult::Lose;
+                const MatchResult result = computeTeamResult( requireSimulation().getMatch().getWinningTeam(), kPlayerTeam );
                 finishMatch( result );
                 if ( _pHangarCatalog != nullptr )
                 {

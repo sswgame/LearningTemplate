@@ -437,12 +437,10 @@ namespace sw
             if ( bInReach == false )
                 continue;
             // 정의의 상한까지만 채운다. 이미 가득 찬 아군은 건드리지 않고 알리지도 않는다.
-            const int32 repairAmount = MathUtil::max( 0, MathUtil::min( def._supportRepair, ally._pDef->_hp - ally._hp ) );
-            const int32 supplyAmount = MathUtil::max( 0, MathUtil::min( def._supportSupply, ally._pDef->_en - ally._en ) );
+            const int32 repairAmount = DepletionUtil::restore( ally._hp, def._supportRepair, ally._pDef->_hp );
+            const int32 supplyAmount = DepletionUtil::restore( ally._en, def._supportSupply, ally._pDef->_en );
             if ( repairAmount == 0 && supplyAmount == 0 )
                 continue;
-            ally._hp += repairAmount;
-            ally._en += supplyAmount;
             ++_revision;
             pushEvent( SRPGEvent{ unitIndex, index, repairAmount, SRPGEvent::Type::Supported, source._team } );
         }
@@ -815,7 +813,7 @@ namespace sw
         const SRPGWeaponDef* pWeapon = findWeapon( *pUnit, weaponIndex );
         if ( pWeapon == nullptr )
             return;
-        pUnit->_en = MathUtil::max( 0, pUnit->_en - pWeapon->_enCost );
+        DepletionUtil::take( pUnit->_en, pWeapon->_enCost );
         if ( pWeapon->usesAmmo() )
         {
             int32& ammo = pUnit->_ammoList[static_cast<size_t>( weaponIndex )];
