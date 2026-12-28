@@ -110,7 +110,7 @@ namespace sw
         bool                isShadow() const { return _layer == AdventureWorldLayer::Shadow; }
         /** @brief 부적 없이 어둠에 들어온 모습이면 true 입니다(거울 말고는 능력을 쓰지 못한다). */
         bool          isTransformed() const { return _bTransformed == SW_TRUE; }
-        bool          hasReturnPortal() const { return _bReturnPortal == SW_TRUE; }
+        bool          hasReturnPortal() const { return _bHasReturnPortal == SW_TRUE; }
         const float2& getReturnPortal() const { return _returnPortal; }
 
     private:
@@ -123,6 +123,6 @@ namespace sw
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         uint8 _bTransformed{ SW_FALSE };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
-        uint8 _bReturnPortal{ SW_FALSE };
+        uint8 _bHasReturnPortal{ SW_FALSE };
     };
 } // namespace sw

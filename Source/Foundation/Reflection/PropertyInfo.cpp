@@ -143,6 +143,11 @@ namespace sw
         return PropertyName::fromData( _name );
     }
 
+    string PropertyInfo::getAttributeName() const
+    {
+        return _bExternalKey == SW_TRUE ? string( _name.view() ) : ReflectionNameUtil::makePropertyAttributeName( _name.view() );
+    }
+
     int64 PropertyInfo::getDurationKeyUnit() const noexcept
     {
         const hashed_string& durationName = ReflectBuiltinInfo::getBuiltinTypeName( ReflectBuiltinOf<Duration>::kIndex );

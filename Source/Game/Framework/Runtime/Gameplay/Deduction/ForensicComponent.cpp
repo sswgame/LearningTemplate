@@ -56,7 +56,7 @@ namespace sw
         const bool          bKnown = VectorUtil::findBy<&ForensicTest::_id>( _tests, id ) != nullptr;
         if ( bKnown == false || _solved.hasClue( id ) )
             return false;
-        _active = id;
+        _activeTest = id;
         restart();
         return true;
     }
@@ -87,7 +87,7 @@ namespace sw
 
     const ForensicTest* ForensicComponent::findActive() const
     {
-        return _active.empty() ? nullptr : VectorUtil::findBy<&ForensicTest::_id>( _tests, _active );
+        return _activeTest.empty() ? nullptr : VectorUtil::findBy<&ForensicTest::_id>( _tests, _activeTest );
     }
 
     bool ForensicComponent::solve( const ForensicTest& test )
@@ -96,7 +96,7 @@ namespace sw
         if ( pRunner == nullptr || pRunner->grantRecordItem( test._evidence, test._revision ) == false )
             return false;
         (void)_solved.addClue( test._id );
-        _active = hashed_string{};
+        _activeTest = hashed_string{};
         restart();
         return true;
     }

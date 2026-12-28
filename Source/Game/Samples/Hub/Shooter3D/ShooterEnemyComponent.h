@@ -304,7 +304,7 @@ namespace sw
         PROPERTY( RuntimeState )
         uint8 _bAttackStarting : 1; ///< 다음 틱에 애니메이터에 Attack 트리거를 건다
         PROPERTY( RuntimeState )
-        uint8 _bAttackHitEvent : 1; ///< 이번 휘두름의 맞는 알림을 받았다(다음 틱이 맞힘을 처리한다)
+        uint8 _bAttackHitReceived : 1; ///< 이번 휘두름의 맞는 알림을 받았다(다음 틱이 맞힘을 처리한다)
         PROPERTY( RuntimeState )
         uint8 _bHitEventMissingReported : 1; ///< 맞는 알림 없이 끝난 휘두름을 이미 오류로 알렸다(한 번만)
         PROPERTY( Transient )

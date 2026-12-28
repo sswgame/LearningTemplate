@@ -32,14 +32,14 @@ namespace sw
             // 거울: 빛 세계의 그 자리가 벽 안이면 튕겨 돌아온다
             if ( rules.isBlocked( AdventureWorldLayer::Light, position ) )
                 return AdventureWorldShift::Blocked;
-            _layer         = AdventureWorldLayer::Light;
-            _bTransformed  = SW_FALSE;
-            _drainElapsed  = 0.0f;
-            _returnPortal  = position;
-            _bReturnPortal = SW_TRUE;
+            _layer            = AdventureWorldLayer::Light;
+            _bTransformed     = SW_FALSE;
+            _drainElapsed     = 0.0f;
+            _returnPortal     = position;
+            _bHasReturnPortal = SW_TRUE;
             return AdventureWorldShift::Returned;
         }
-        bool bAtPortal = _bReturnPortal == SW_TRUE && isNear( position, _returnPortal, rules._portalRadius );
+        bool bAtPortal = _bHasReturnPortal == SW_TRUE && isNear( position, _returnPortal, rules._portalRadius );
         for ( const float2& portal : rules._portals )
         {
             bAtPortal = bAtPortal || isNear( position, portal, rules._portalRadius );
@@ -49,8 +49,8 @@ namespace sw
         if ( rules.isBlocked( AdventureWorldLayer::Shadow, position ) )
             return AdventureWorldShift::Blocked;
         // 거울이 남긴 틈은 한 번 쓰면 사라진다(씬의 틈은 남는다)
-        if ( _bReturnPortal == SW_TRUE && isNear( position, _returnPortal, rules._portalRadius ) )
-            _bReturnPortal = SW_FALSE;
+        if ( _bHasReturnPortal == SW_TRUE && isNear( position, _returnPortal, rules._portalRadius ) )
+            _bHasReturnPortal = SW_FALSE;
         _layer        = AdventureWorldLayer::Shadow;
         _bTransformed = bHasCharm ? SW_FALSE : SW_TRUE;
         _drainElapsed = 0.0f;

@@ -770,13 +770,13 @@ namespace sw
                     leave( context, state._velocity, tuning._releaseCooldown );
                     return;
                 }
-                const float32 turn     = context._input._localMove._x * tuning._glide._turnRate * context._deltaTime;
+                const float32 turn     = context._input._localMove._x * tuning._glideAero._turnRate * context._deltaTime;
                 const float32 sinTurn  = MathUtil::sin( turn );
                 const float32 cosTurn  = MathUtil::cos( turn );
                 const float3  velocity = float3{ state._velocity._x * cosTurn + state._velocity._z * sinTurn, state._velocity._y, -state._velocity._x * sinTurn + state._velocity._z * cosTurn };
                 const float3  air      = velocity - context._body._wind;
                 const float32 lift     = 1.0f - context._input._localMove._y * kPitchLiftRange;
-                float3        next     = air + tuning._glide.computeAcceleration( air, lift, context._body._gravity ) * context._deltaTime + context._body._wind;
+                float3        next     = air + tuning._glideAero.computeAcceleration( air, lift, context._body._gravity ) * context._deltaTime + context._body._wind;
                 next                   = clipAgainstWall( context, next );
                 drive( context, next );
                 face( context, next );
@@ -835,8 +835,8 @@ namespace sw
                     context._output._bConsumedJump = true;
                     state.enter( tuning._bParachute ? TraversalMode::Parachute : TraversalMode::Glide );
                     float3 start = velocity;
-                    if ( state._mode == TraversalMode::Glide && speed < tuning._glide._stallSpeed )
-                        start = makeForward( yaw ) * tuning._glide._stallSpeed + makeUp( velocity._y );
+                    if ( state._mode == TraversalMode::Glide && speed < tuning._glideAero._stallSpeed )
+                        start = makeForward( yaw ) * tuning._glideAero._stallSpeed + makeUp( velocity._y );
                     drive( context, start );
                     return;
                 }

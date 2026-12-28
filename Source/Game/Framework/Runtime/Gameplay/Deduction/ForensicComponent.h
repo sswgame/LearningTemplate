@@ -112,7 +112,7 @@ namespace sw
 
     private:
         PROPERTY( RuntimeState )
-        hashed_string _active{};
+        hashed_string _activeTest{};
         PROPERTY( RuntimeState )
         vector<int32> _revealedList{};
         PROPERTY( RuntimeState, Min = 0 )

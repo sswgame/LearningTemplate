@@ -33,7 +33,7 @@ namespace sw
 
     void HandSlotComponent::swap()
     {
-        _bFlashlight = _bFlashlight == false;
+        _bHoldingFlashlight = _bHoldingFlashlight == false;
         apply();
     }
 
@@ -43,8 +43,8 @@ namespace sw
         if ( pManager == nullptr )
             return;
         if ( GameObject* const pFlashlight = pManager->resolveGameObject( _flashlight ) )
-            pFlashlight->setActive( _bFlashlight );
+            pFlashlight->setActive( _bHoldingFlashlight );
         if ( GameObject* const pWeapon = pManager->resolveGameObject( _weapon ) )
-            pWeapon->setActive( _bFlashlight == false );
+            pWeapon->setActive( _bHoldingFlashlight == false );
     }
 } // namespace sw
