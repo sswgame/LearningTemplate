@@ -59,13 +59,14 @@ namespace sw
 
     class ServiceStore;
 
-    /** @brief 일정 종류입니다. */
+    /** @brief 일정 종류입니다. 종류마다의 검증 · 회차 계산은 `ServiceScheduler.cpp` 의 줄 하나입니다. */
     enum class ScheduleType : uint8
     {
         Daily = 0,
         Weekly,
         Window,
         Interval, ///< `_interval` 마다(UTC 0 기준의 배수 시각). 만료 정리처럼 하루보다 잦은 일이다
+        Count,
     };
 
     /** @brief 작업 하나의 일정입니다. */

@@ -3,6 +3,7 @@
 #include "Game/Framework/Runtime/Online/Scheduler/Server/ServiceScheduler.h"
 
 #include "Core/Base/Constants.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/String/StringUtil.h"
@@ -57,6 +58,64 @@ namespace sw
                 return true;
             }
         };
+
+        /** @brief 일정 종류의 검증 · 회차 계산입니다. 회차 함수는 `now >= 유닉스 시각 0` 에서 부릅니다. */
+        struct ScheduleTypeOps
+        {
+            using Internal = ServiceSchedulerInternal;
+
+            static int64            computeDayIndex( UnixMilliseconds now ) { return MathUtil::floorDivide( now.count(), Internal::kDay.toMilliseconds() ); } // 날짜 칸은 정수 나눗셈이다
+            static UnixMilliseconds computeDayStart( int64 dayIndex ) { return UnixMilliseconds{ 0 } + Internal::kDay * dayIndex; }
+
+            static bool isValidDaily( const ScheduleDef& definition ) { return 0 <= definition._minuteOfDay && definition._minuteOfDay < constant::time::kMinutesPerDay; }
+
+            static bool isValidWeekly( const ScheduleDef& definition ) { return isValidDaily( definition ) && 0 <= definition._dayOfWeek && definition._dayOfWeek < Internal::kDaysPerWeek; }
+
+            static bool isValidWindow( const ScheduleDef& definition ) { return 0 <= definition._windowStart.count() && definition._windowStart < definition._windowEnd; }
+
+            static bool isValidInterval( const ScheduleDef& definition ) { return definition._interval >= Internal::kMinute; }
+
+            static optional<UnixMilliseconds> findDailyOccurrence( const ScheduleDef& definition, UnixMilliseconds now )
+            {
+                const UnixMilliseconds occurrence = computeDayStart( computeDayIndex( now ) ) + Internal::kMinute * definition._minuteOfDay;
+                return occurrence > now ? occurrence - Internal::kDay : occurrence;
+            }
+
+            static optional<UnixMilliseconds> findWeeklyOccurrence( const ScheduleDef& definition, UnixMilliseconds now )
+            {
+                const int64            dayIndex   = computeDayIndex( now );
+                const int64            weekday    = ( dayIndex + Internal::kEpochWeekday ) % Internal::kDaysPerWeek;
+                const int64            daysSince  = ( weekday - definition._dayOfWeek + Internal::kDaysPerWeek ) % Internal::kDaysPerWeek;
+                const UnixMilliseconds occurrence = computeDayStart( dayIndex ) - Internal::kDay * daysSince + Internal::kMinute * definition._minuteOfDay;
+                return occurrence > now ? occurrence - Internal::kDay * Internal::kDaysPerWeek : occurrence;
+            }
+
+            static optional<UnixMilliseconds> findWindowOccurrence( const ScheduleDef& definition, UnixMilliseconds now )
+            {
+                if ( now < definition._windowStart || definition._windowEnd <= now )
+                    return nullopt;
+                return definition._windowStart;
+            }
+
+            static optional<UnixMilliseconds> findIntervalOccurrence( const ScheduleDef& definition, UnixMilliseconds now )
+            {
+                const int64 intervalMs = definition._interval.toMilliseconds(); // 회차 시각이 정수 밀리초라 그 단위로 나눈다
+                return UnixMilliseconds{ MathUtil::floorDivide( now.count(), intervalMs ) * intervalMs };
+            }
+        };
+
+        struct ScheduleTypeRow
+        {
+            bool ( *_isValid )( const ScheduleDef& definition );
+            optional<UnixMilliseconds> ( *_findOccurrence )( const ScheduleDef& definition, UnixMilliseconds now );
+        };
+
+        constexpr EnumArray<ScheduleType, ScheduleTypeRow> kScheduleTypeRows = EnumArray<ScheduleType, ScheduleTypeRow>::makeKeyed( {
+            {   ScheduleType::Daily,       { &ScheduleTypeOps::isValidDaily, &ScheduleTypeOps::findDailyOccurrence }},
+            {  ScheduleType::Weekly,     { &ScheduleTypeOps::isValidWeekly, &ScheduleTypeOps::findWeeklyOccurrence }},
+            {  ScheduleType::Window,     { &ScheduleTypeOps::isValidWindow, &ScheduleTypeOps::findWindowOccurrence }},
+            {ScheduleType::Interval, { &ScheduleTypeOps::isValidInterval, &ScheduleTypeOps::findIntervalOccurrence }},
+        } );
     } // namespace
 
     ServiceScheduler::ClaimReport ServiceScheduler::claimOccurrence( IServiceStoreConnection& connection, const string& jobID, UnixMilliseconds occurrence, uint64 serverID,
@@ -231,43 +290,10 @@ namespace sw
         const UnixMilliseconds kEpoch{ 0 };
         if ( now < kEpoch )
             return nullopt;
-        const Duration         minuteOffset = ServiceSchedulerInternal::kMinute * definition._minuteOfDay;
-        const int64            dayIndex     = MathUtil::floorDivide( now.count(), ServiceSchedulerInternal::kDay.toMilliseconds() ); // 날짜 칸은 정수 나눗셈이다
-        const UnixMilliseconds dayStart     = kEpoch + ServiceSchedulerInternal::kDay * dayIndex;
-        UnixMilliseconds       occurrence   = kEpoch;
-        switch ( definition._type )
-        {
-            case ScheduleType::Daily:
-            {
-                occurrence = dayStart + minuteOffset;
-                if ( occurrence > now )
-                    occurrence = occurrence - ServiceSchedulerInternal::kDay;
-                break;
-            }
-            case ScheduleType::Weekly:
-            {
-                const int64 weekday   = ( dayIndex + ServiceSchedulerInternal::kEpochWeekday ) % ServiceSchedulerInternal::kDaysPerWeek;
-                const int64 daysSince = ( weekday - definition._dayOfWeek + ServiceSchedulerInternal::kDaysPerWeek ) % ServiceSchedulerInternal::kDaysPerWeek;
-                occurrence            = dayStart - ServiceSchedulerInternal::kDay * daysSince + minuteOffset;
-                if ( occurrence > now )
-                    occurrence = occurrence - ServiceSchedulerInternal::kDay * ServiceSchedulerInternal::kDaysPerWeek;
-                break;
-            }
-            case ScheduleType::Window:
-            {
-                if ( now < definition._windowStart || definition._windowEnd <= now )
-                    return nullopt;
-                occurrence = definition._windowStart;
-                break;
-            }
-            case ScheduleType::Interval:
-            {
-                const int64 intervalMs = definition._interval.toMilliseconds(); // 회차 시각이 정수 밀리초라 그 단위로 나눈다
-                occurrence             = UnixMilliseconds{ MathUtil::floorDivide( now.count(), intervalMs ) * intervalMs };
-                break;
-            }
-        }
-        if ( occurrence < kEpoch )
+        if ( definition._type >= ScheduleType::Count )
+            return nullopt;
+        const optional<UnixMilliseconds> occurrence = kScheduleTypeRows[definition._type]._findOccurrence( definition, now );
+        if ( occurrence.has_value() && occurrence.value() < kEpoch )
             return nullopt; // 유닉스 시각 0 앞의 회차는 없다
         return occurrence;
     }
@@ -277,18 +303,7 @@ namespace sw
         const bool bInvalidJobDefinition = StringUtil::isTokenText( definition._jobID, ServiceSchedulerInternal::kMaxJobIDSize, "_." ) == false || definition._lease <= Duration::zero();
         if ( bInvalidJobDefinition )
             return false;
-        switch ( definition._type )
-        {
-            case ScheduleType::Daily:
-                return 0 <= definition._minuteOfDay && definition._minuteOfDay < constant::time::kMinutesPerDay;
-            case ScheduleType::Weekly:
-                return 0 <= definition._minuteOfDay && definition._minuteOfDay < constant::time::kMinutesPerDay && 0 <= definition._dayOfWeek && definition._dayOfWeek < ServiceSchedulerInternal::kDaysPerWeek;
-            case ScheduleType::Window:
-                return 0 <= definition._windowStart.count() && definition._windowStart < definition._windowEnd;
-            case ScheduleType::Interval:
-                return definition._interval >= ServiceSchedulerInternal::kMinute;
-        }
-        return false;
+        return definition._type < ScheduleType::Count && kScheduleTypeRows[definition._type]._isValid( definition );
     }
 
     const ServiceRecordTable<ServiceScheduleRunRecord>& ServiceScheduler::getTable()
