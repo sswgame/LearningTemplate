@@ -51,7 +51,7 @@ namespace sw
 
         /** @brief 쌓인 우선도를 반환합니다. 없는 복제 객체는 0입니다. */
         float32 getAccumulated( uint32 netObjectID ) const;
-        int32   getCount() const { return static_cast<int32>( _entryList.size() ); }
+        int32   getCount() const { return static_cast<int32>( _entries.size() ); }
 
     private:
         struct Entry
@@ -70,7 +70,7 @@ namespace sw
         const Entry* findEntry( uint32 netObjectID ) const;
 
     private:
-        vector<Entry> _entryList;       ///< ID 오름차순.
+        vector<Entry> _entries;         ///< ID 오름차순.
         vector<Entry> _rankScratchList; ///< `collectOrder` 의 정렬용 스크래치 버퍼(틱마다 다시 쓴다).
     };
 } // namespace sw

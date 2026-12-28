@@ -70,7 +70,7 @@ namespace sw
         bool bAllKnown = true;
         for ( const ElementStimulusDef& stimulus : table.getStimuli() )
         {
-            for ( const ElementStimulusRule& rule : stimulus._ruleList )
+            for ( const ElementStimulusRule& rule : stimulus._rules )
             {
                 bAllKnown = isKnown( rule._setMaterial ) && bAllKnown;
             }

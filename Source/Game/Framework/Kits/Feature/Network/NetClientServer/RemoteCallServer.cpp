@@ -105,7 +105,7 @@ namespace sw
                     bValid = false;
                 }
                 // 인자를 받는 서버 함수는 검증 짝이 있어야 한다 — 클라이언트가 고른 값이 검증 없이 서버 상태에 닿지 않는다.
-                const bool bServerWithArguments = function._metadata->_netRole == FunctionNetRole::Server && function._parameterList.empty() == false;
+                const bool bServerWithArguments = function._metadata->_netRole == FunctionNetRole::Server && function._parameters.empty() == false;
                 if ( bServerWithArguments && function._metadata->hasFlag( FunctionMetadataFlag::kValidate ) == false )
                 {
                     SW_LOG_ERROR_ID( "RemoteCall.ServerFunctionNotValidated",
@@ -122,7 +122,7 @@ namespace sw
                                      function._name.c_str(), pByID != nullptr ? pByID->_name.c_str() : "nothing" );
                     bValid = false;
                 }
-                for ( const FunctionParameterInfo& parameter : function._parameterList )
+                for ( const FunctionParameterInfo& parameter : function._parameters )
                 {
                     const RemoteCallCodec::ArgumentType argumentType = RemoteCallCodec::findArgumentType( parameter );
                     const bool                          bWire        = argumentType == RemoteCallCodec::ArgumentType::Enum
@@ -147,10 +147,10 @@ namespace sw
                     continue;
                 const FunctionInfo* pValidator      = RemoteCallCodec::findValidator( type, function );
                 const bool          bReturnsBool    = pValidator != nullptr && pValidator->_pReturnType != nullptr && pValidator->_pReturnType->_pGetTypeName() == ReflectBuiltinInfo::getReflectTypeName<bool>();
-                bool                bSameParameters = pValidator != nullptr && pValidator->_parameterList.size() == function._parameterList.size();
-                for ( size_t index = 0; bSameParameters && index < function._parameterList.size(); ++index )
+                bool                bSameParameters = pValidator != nullptr && pValidator->_parameters.size() == function._parameters.size();
+                for ( size_t index = 0; bSameParameters && index < function._parameters.size(); ++index )
                 {
-                    bSameParameters = pValidator->_parameterList[index]._typeName == function._parameterList[index]._typeName;
+                    bSameParameters = pValidator->_parameters[index]._typeName == function._parameters[index]._typeName;
                 }
                 if ( bReturnsBool && bSameParameters )
                     continue;

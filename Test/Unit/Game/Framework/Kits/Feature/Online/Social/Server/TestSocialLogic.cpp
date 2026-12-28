@@ -153,7 +153,7 @@ namespace
         vector<SocialLink> links( AccountID accountID )
         {
             _service.listLinks( accountID, _nextTag++ );
-            return take()._linkList;
+            return take()._links;
         }
 
         vector<SocialNotification> takeNotifications()

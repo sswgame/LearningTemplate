@@ -142,7 +142,7 @@ SW_TEST_CASE( SQLMigrationRunnerTest, HistoryRecordsTheOriginalChecksumAsParamet
     }
     const vector<test::FakeSQLDriver::Statement> statements = driver.getStatements();
     SW_REQUIRE_TRUE( statements.size() > 5 );
-    const vector<SQLValue>& params = statements[5]._paramList;
+    const vector<SQLValue>& params = statements[5]._params;
     SW_REQUIRE_EQUAL( size_t( 4 ), params.size() );
     SW_EXPECT_EQUAL( int64( 1 ), params[0]._integer );
     SW_EXPECT_TRUE( params[1].getText() == "first" );
@@ -236,8 +236,8 @@ SW_TEST_CASE( SQLMigrationRunnerTest, BreakingMigrationIsRecorded )
     {
         if ( statement._sql.find( "INSERT INTO sw_schema_breaking" ) == string::npos )
             continue;
-        SW_REQUIRE_EQUAL( size_t( 1 ), statement._paramList.size() );
-        SW_EXPECT_EQUAL( int64( 2 ), statement._paramList[0]._integer );
+        SW_REQUIRE_EQUAL( size_t( 1 ), statement._params.size() );
+        SW_EXPECT_EQUAL( int64( 2 ), statement._params[0]._integer );
     }
 }
 

@@ -74,7 +74,7 @@ namespace sw
         const bool bCanEvaluateLinks = _pGraph != nullptr && _currentNodeID != 0 && pParameter != nullptr;
         if ( bCanEvaluateLinks )
         {
-            for ( const AnimationStateTransition& link : _pGraph->_linkList )
+            for ( const AnimationStateTransition& link : _pGraph->_links )
             {
                 if ( link._fromNode != _currentNodeID || link._condition == AnimationConditionType::None )
                     continue;

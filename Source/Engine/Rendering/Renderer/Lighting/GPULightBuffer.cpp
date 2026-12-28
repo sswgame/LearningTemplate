@@ -592,7 +592,7 @@ namespace sw
         constexpr float32  kAfterLights  = 0.0f;
         constexpr float32  kOutsideViews = -1.0f;
         vector<Frustum>&   frustums      = inoutScratch._frustums;
-        vector<LightUnit>& units         = inoutScratch._unitList;
+        vector<LightUnit>& units         = inoutScratch._units;
         frustums.clear();
         units.clear();
         for ( const float4x4& viewProj : viewProjs )

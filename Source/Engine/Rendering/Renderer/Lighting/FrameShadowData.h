@@ -143,7 +143,7 @@ namespace sw
         /** @brief 요청 @p requestIndex 의 첫 칸 번호(`getCell`)입니다. 면은 그 뒤에 이어진다. 칸을 받지 못했으면 `kNotPlaced` 입니다. */
         uint32 getFirstCell( uint32 requestIndex ) const { return requestIndex < _firstCells.size() ? _firstCells[requestIndex] : kNotPlaced; }
         /** @brief 칸 @p cellIndex 입니다(`getFirstCell` + 면 번호). */
-        const ShadowAtlasCell& getCell( uint32 cellIndex ) const { return _cellList[cellIndex]; }
+        const ShadowAtlasCell& getCell( uint32 cellIndex ) const { return _cells[cellIndex]; }
         /** @brief 가장 작은 칸 한 변(이번 `build` 의 하한)입니다 — 칸이 모자랄 때의 로그에 쓴다. */
         uint32 getMinTileResolution() const { return _minTileResolution; }
 
@@ -157,9 +157,9 @@ namespace sw
 
     private:
         unordered_map<uint64, ShadowAtlasCell> _lastCellMap;  ///< 지난 프레임 타일 키 → 칸
-        vector<ShadowAtlasCell>                _cellList;     ///< 이번 프레임 칸(요청마다 면 수만큼 이어진다)
+        vector<ShadowAtlasCell>                _cells;        ///< 이번 프레임 칸(요청마다 면 수만큼 이어진다)
         vector<uint32>                         _firstCells;   ///< 요청마다 첫 칸 번호(`kNotPlaced`)
-        vector<uint32>                         _offsets;      ///< 요청마다 `_cellList` 안의 자리(칸을 못 받아도 잡힌다)
+        vector<uint32>                         _offsets;      ///< 요청마다 `_cells` 안의 자리(칸을 못 받아도 잡힌다)
         vector<uint32>                         _sizes;        ///< 요청마다 이번 칸 한 변
         vector<uint8>                          _occupiedList; ///< 격자(한 칸 = 이번 가장 작은 칸)마다 찼는지
         PlanScratch                            _planScratch;  ///< `getMutablePlanScratch`

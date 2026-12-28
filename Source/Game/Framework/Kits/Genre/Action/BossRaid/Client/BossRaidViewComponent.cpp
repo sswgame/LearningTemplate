@@ -302,7 +302,7 @@ namespace sw
         {
             const float32    remaining = player._cooldowns[static_cast<size_t>( slot )].getRemaining();
             LocalizedMessage skill     = remaining > 0.0f ? SW_LOCALIZED_MESSAGE( "BossRaid", "SkillCooling" ) : SW_LOCALIZED_MESSAGE( "BossRaid", "Skill" );
-            skill.addInteger( "slot", slot + 1 ).addKey( "name", classDef._skillList[static_cast<size_t>( slot )]._name.c_str() );
+            skill.addInteger( "slot", slot + 1 ).addKey( "name", classDef._skills[static_cast<size_t>( slot )]._name.c_str() );
             if ( remaining > 0.0f )
                 skill.addInteger( "seconds", static_cast<int32>( remaining ) + 1 );
             skillList.push_back( skill.str() );

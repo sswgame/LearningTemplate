@@ -30,7 +30,7 @@ namespace sw::editor
      */
     struct EditorAssetMovePlan
     {
-        vector<EditorAssetMove> _moveList;            ///< 정규화한 옮기기(폴더는 그 안의 파일마다 하나, 옛 · 새 id 를 함께 든다)
+        vector<EditorAssetMove> _moves;               ///< 정규화한 옮기기(폴더는 그 안의 파일마다 하나, 옛 · 새 id 를 함께 든다)
         vector<string>          _referrerIDs;         ///< 글을 고칠 참조 파일(지금 id)
         vector<string>          _unfixedReferrers;    ///< 경로 칸 밖에서 옮기는 에셋을 적은 파일 — 하나라도 있으면 옮기지 않는다
         vector<string>          _outsideDomains;      ///< 묶음 밖 참조 파일의 도메인, 설정 · CMake 파일이면 그 경로

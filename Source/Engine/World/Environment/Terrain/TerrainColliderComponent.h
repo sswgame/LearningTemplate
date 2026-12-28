@@ -81,7 +81,7 @@ namespace sw
         hashed_string _material{};
 
         PROPERTY( Transient )
-        vector<PhysicsBodyHandle> _bodyList; ///< 청크마다 바디 하나(모두 구멍인 청크는 무효 핸들)
+        vector<PhysicsBodyHandle> _bodies; ///< 청크마다 바디 하나(모두 구멍인 청크는 무효 핸들)
         PROPERTY( Transient )
         vector<uint32> _builtGenerations; ///< 청크 바디를 만들 때의 청크 세대(`TerrainComponent::getChunkGenerations`)
         PROPERTY( Transient )

@@ -227,9 +227,9 @@ namespace sw::editor
 
             ImGui::SameLine();
             if ( _preview.getCurrentStateName().empty() == false )
-                ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "PreviewNodesLinks", TextArgumentList().addText( "currentStateName", _preview.getCurrentStateName().c_str() ).addInteger( "nodeCount", static_cast<int64>( _graph._nodes.size() ) ).addInteger( "linkCount", static_cast<int64>( _graph._linkList.size() ) ) ).c_str() );
+                ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "PreviewNodesLinks", TextArgumentList().addText( "currentStateName", _preview.getCurrentStateName().c_str() ).addInteger( "nodeCount", static_cast<int64>( _graph._nodes.size() ) ).addInteger( "linkCount", static_cast<int64>( _graph._links.size() ) ) ).c_str() );
             else
-                ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "NodesLinks", TextArgumentList().addInteger( "nodeCount", static_cast<int64>( _graph._nodes.size() ) ).addInteger( "linkCount", static_cast<int64>( _graph._linkList.size() ) ).addText( "animationGraphDocumentFileName", EditorPaths::kAnimationGraphDocumentFileName ) ).c_str() );
+                ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "NodesLinks", TextArgumentList().addInteger( "nodeCount", static_cast<int64>( _graph._nodes.size() ) ).addInteger( "linkCount", static_cast<int64>( _graph._links.size() ) ).addText( "animationGraphDocumentFileName", EditorPaths::kAnimationGraphDocumentFileName ) ).c_str() );
         }
     }
 
@@ -262,7 +262,7 @@ namespace sw::editor
         // 핀 그림이 연결을 보이는 노드 — 노드마다 링크를 모두 훑지 않는다.
         _linkedInSet.clear();
         _linkedOutSet.clear();
-        for ( const GraphLink& link : _graph._linkList )
+        for ( const GraphLink& link : _graph._links )
         {
             _linkedInSet.insert( link._toNode );
             _linkedOutSet.insert( link._fromNode );
@@ -303,7 +303,7 @@ namespace sw::editor
 
     void AnimationGraphPanel::drawTransitionLinks()
     {
-        for ( const GraphLink& link : _graph._linkList )
+        for ( const GraphLink& link : _graph._links )
         {
             // 조건이 있는 전이는 굵게 · 다른 색으로(조건 없는 "끝나면 다음" 과 구별).
             const bool   bConditioned = link._condition != AnimationConditionType::None;
@@ -343,12 +343,12 @@ namespace sw::editor
         const GraphNode* pEntry = _graph.findEntryNode();
         // 노드 · 전환 · 진입이 그대로면 판정도 그대로다 — 프레임마다 목록 넷을 짓고 도달을 다시 셈하지 않는다.
         Hasher graphKey;
-        graphKey.add( pEntry != nullptr ? pEntry->_id : 0u ).add( static_cast<uint32>( _graph._nodes.size() ) ).add( static_cast<uint32>( _graph._linkList.size() ) );
+        graphKey.add( pEntry != nullptr ? pEntry->_id : 0u ).add( static_cast<uint32>( _graph._nodes.size() ) ).add( static_cast<uint32>( _graph._links.size() ) );
         for ( const GraphNode& node : _graph._nodes )
         {
             graphKey.add( node._id );
         }
-        for ( const GraphLink& link : _graph._linkList )
+        for ( const GraphLink& link : _graph._links )
         {
             graphKey.add( link._fromNode ).add( link._toNode );
         }
@@ -368,7 +368,7 @@ namespace sw::editor
         if ( pEntry != nullptr )
             startNodes.push_back( pEntry->_id );
         vector<EditorGraphEdge> edges;
-        for ( const GraphLink& link : _graph._linkList )
+        for ( const GraphLink& link : _graph._links )
         {
             edges.push_back( EditorGraphEdge{ link._fromNode, link._toNode } );
         }
@@ -582,7 +582,7 @@ namespace sw::editor
     uint32 AnimationGraphPanel::countConditionLinks() const
     {
         uint32 count{ 0 };
-        for ( const GraphLink& link : _graph._linkList )
+        for ( const GraphLink& link : _graph._links )
         {
             count += link._condition != AnimationConditionType::None ? 1u : 0u;
         }
@@ -625,7 +625,7 @@ namespace sw::editor
         uint32 count{ 0 };
         for ( const AnimationBoneMaskDef& mask : _graph._boneMasks )
         {
-            count += static_cast<uint32>( mask._entryList.size() );
+            count += static_cast<uint32>( mask._entries.size() );
         }
         return count;
     }
@@ -858,13 +858,13 @@ namespace sw::editor
         // 전이 목록 — 누르면 그 전이를 고른다(캔버스에서 링크를 눌러도 된다).
         ImGui::SeparatorText( SW_LOCKEY( "EdSection", "Transitions" ) );
         // 보이는 줄만 그린다 — 줄마다 끝 노드 둘을 찾으므로(노드 수에 비례) 모든 줄을 그리면 프레임마다 전이 수 × 노드 수다.
-        EditorVirtualList virtualList( static_cast<int32>( _graph._linkList.size() ) );
+        EditorVirtualList virtualList( static_cast<int32>( _graph._links.size() ) );
         while ( virtualList.step() )
         {
             for ( int32 row = virtualList.getBegin(); row < virtualList.getEnd(); ++row )
             {
                 const size_t                            index = static_cast<size_t>( row );
-                const GraphLink&                        link  = _graph._linkList[index];
+                const GraphLink&                        link  = _graph._links[index];
                 const GraphNode* const                  pFrom = VectorUtil::findBy<&GraphNode::_id>( _graph._nodes, link._fromNode );
                 const GraphNode* const                  pTo   = VectorUtil::findBy<&GraphNode::_id>( _graph._nodes, link._toNode );
                 fixed_string<constant::buffer::kMax128> label;
@@ -884,7 +884,7 @@ namespace sw::editor
     void AnimationGraphPanel::drawTransitionCondition()
     {
         GraphLink* pLink = nullptr;
-        for ( GraphLink& link : _graph._linkList )
+        for ( GraphLink& link : _graph._links )
         {
             if ( link._id == _selectedLinkID )
                 pLink = &link;

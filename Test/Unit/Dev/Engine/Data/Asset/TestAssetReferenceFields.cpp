@@ -90,7 +90,7 @@ SW_TEST_CASE( AssetReferenceFieldsTest, FailedReloadKeepsThePreviousRules )
     SW_EXPECT_LOG( "JSONFields.RequiredFieldMissing" );
     SW_EXPECT_FALSE( params.load( root ) );
     // 빈 칸 이름은 모든 이름 없는 속성을 경로로 본다 — 표째 거절한다
-    SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( AssetReferenceFields::kGeneratedFile ), string_view{ R"({ "owners": [ { "owner": "Engine", "fieldList": [ "mesh", "" ] } ] })" } ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( AssetReferenceFields::kGeneratedFile ), string_view{ R"({ "owners": [ { "owner": "Engine", "fields": [ "mesh", "" ] } ] })" } ).has_value() );
     SW_EXPECT_LOG( "AssetReferenceFields.GeneratedInvalid" );
     SW_EXPECT_FALSE( params.load( root ) );
     SW_EXPECT_TRUE( params.isField( "_materialPath" ) );
@@ -416,7 +416,7 @@ SW_TEST_CASE( AssetReferenceFieldsTest, SharedPatternRewriteCasesMatchThePythonT
     for ( size_t caseIndex = 0; caseIndex < cases.size(); ++caseIndex )
     {
         const JSONValue                   testCase    = cases.at( caseIndex );
-        const JSONValue                   ruleRows = testCase.get( "_ruleList" );
+        const JSONValue                   ruleRows = testCase.get( "_rules" );
         vector<AssetReferenceRewriteRule> rules;
         for ( size_t index = 0; index < ruleRows.size(); ++index )
         {
@@ -446,7 +446,7 @@ SW_TEST_CASE( AssetReferenceFieldsTest, SharedUndeclaredCasesMatchThePythonTool 
     {
         const JSONValue                    testCase  = cases.at( caseIndex );
         const vector<AssetUndeclaredValue> valueList = params.findUndeclaredPathValues( testCase.get( "_path" ).asString(), testCase.get( "_text" ).asString() );
-        const JSONValue                    expected  = testCase.get( "_valueList" );
+        const JSONValue                    expected  = testCase.get( "_values" );
         SW_REQUIRE_EQUAL( valueList.size(), expected.size() );
         for ( size_t index = 0; index < valueList.size(); ++index )
         {
@@ -459,7 +459,7 @@ SW_TEST_CASE( AssetReferenceFieldsTest, SharedUndeclaredCasesMatchThePythonTool 
 /** @brief [AssetReferenceFieldsTest] 참조 칸 생성 표는 읽고 쓰고 다시 읽어도 키 · 값이 같다 */
 SW_TEST_CASE( AssetReferenceFieldsTest, GeneratedTableSurvivesRewrite )
 {
-    FormatRoundTripTestUtil::expectJSONSurvivesRewrite( "sw::AssetReferenceFieldTable", R"({ "_generated": "tool", "owners": [ { "owner": "sw::Mesh", "fieldList": [ "_path" ], "writeTargetFieldList": [ "_out" ] } ] })" );
+    FormatRoundTripTestUtil::expectJSONSurvivesRewrite( "sw::AssetReferenceFieldTable", R"({ "_generated": "tool", "owners": [ { "owner": "sw::Mesh", "fields": [ "_path" ], "writeTargetFields": [ "_out" ] } ] })" );
 }
 
 SW_TEST_FILE_END()

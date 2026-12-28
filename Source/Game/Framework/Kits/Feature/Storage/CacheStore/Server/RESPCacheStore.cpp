@@ -51,7 +51,7 @@ namespace sw
         , _commandConnection{ false, clock }
         , _subscribeConnection{ true, clock }
         , _messageBuffer{}
-        , _channelList{}
+        , _channels{}
         , _operations{}
         , _transport{}
         , _tlsContext{}
@@ -171,10 +171,10 @@ namespace sw
         const ScopedDeferredLog deferredLog;
         ScopedLock<mutex>       lock{ _mutex };
         // 이미 구독한 채널이면 정렬 · 중복 제거 뒤 개수가 그대로다(채널은 수십 이하, 다시 구독하는 순서는 상관없다).
-        const size_t channelCount = _channelList.size();
-        _channelList.emplace_back( channel );
-        VectorUtil::sortUnique( _channelList );
-        if ( _channelList.size() == channelCount )
+        const size_t channelCount = _channels.size();
+        _channels.emplace_back( channel );
+        VectorUtil::sortUnique( _channels );
+        if ( _channels.size() == channelCount )
             return;
         if ( _subscribeConnection.getState() == RESPConnectionState::Closed )
             (void)ensureSubscribeConnection(); // 열리면 모든 채널을 다시 구독한다. 이 채널도 포함한다
@@ -186,7 +186,7 @@ namespace sw
     {
         const ScopedDeferredLog deferredLog;
         ScopedLock<mutex>       lock{ _mutex };
-        if ( VectorUtil::removeSingle( _channelList, channel ) == 0 )
+        if ( VectorUtil::removeSingle( _channels, channel ) == 0 )
             return;
         if ( _subscribeConnection.getState() == RESPConnectionState::Closed )
             return;
@@ -202,7 +202,7 @@ namespace sw
             {
                 const ScopedDeferredLog deferredLog;
                 ScopedLock<mutex>       lock{ _mutex };
-                if ( _channelList.empty() == false )
+                if ( _channels.empty() == false )
                     maintainSubscribeConnection();
                 _subscribeConnection.takePushValues( values );
             }
@@ -232,7 +232,7 @@ namespace sw
         _transport->shutdown(); // 콜백이 우리 락을 잡으므로 락 밖에서 호출한다
         {
             ScopedLock<mutex> lock{ _mutex };
-            _channelList.clear();
+            _channels.clear();
         }
         _messageBuffer.clear();
         _blockingRequestID = 0;
@@ -705,7 +705,7 @@ namespace sw
             return false;
         _subscribeActivityTime = _clock.now();
         // 새 연결에는 구독이 없으므로 채널을 모두 다시 구독한다. 끊긴 동안의 메시지는 받지 못하며, 배달은 최대 한 번이다.
-        for ( const string& channel : _channelList )
+        for ( const string& channel : _channels )
         {
             sendSubscribeCommand( RESPCommand{ "SUBSCRIBE" }.addText( makeKey( channel ) ) ); // 연결 중이라 모아 둔다
         }

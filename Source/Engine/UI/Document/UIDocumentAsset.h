@@ -54,7 +54,7 @@ namespace sw
         hashed_string        _typeName{};      ///< 위젯 타입 이름(요소 이름)입니다. 만들 때 타입 레지스트리에서 찾으므로, 모듈을 다시 로드해도 이름은 남습니다.
         string               _propertyXML{};   ///< 자식 위젯과 바인딩 속성을 뺀 요소 XML 입니다.
         string               _fragment{};      ///< `UserWidget` 이면 끼울 조각 문서 경로입니다(정규화).
-        vector<UIBindingDef> _bindingList{};   ///< 이 요소에서 분리한 바인딩 식입니다(위젯 번호는 무효).
+        vector<UIBindingDef> _bindings{};      ///< 이 요소에서 분리한 바인딩 식입니다(위젯 번호는 무효).
         vector<uint32>       _childIndices{};  ///< 자식 노드 인덱스입니다(`UIDocumentAsset::_nodes`, 문서 순서).
         uint32               _sourceLine{ 0 }; ///< 요소가 시작하는 줄입니다.
     };

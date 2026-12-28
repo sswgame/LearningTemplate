@@ -72,7 +72,7 @@ namespace sw
         struct LoopbackNetworkState
         {
             mutable mutex                                   _mutex;
-            vector<LoopbackLink> _linkList                  SW_GUARDED_BY( _mutex );
+            vector<LoopbackLink> _links                  SW_GUARDED_BY( _mutex );
             IDAllocator<uint32, IDPolicy::Reuse> _freeLink  SW_GUARDED_BY( _mutex );
             unordered_map<uint16, LoopbackStreamTransport*> _listenerMap SW_GUARDED_BY( _mutex );
             LoopbackStreamConditions _conditions            SW_GUARDED_BY( _mutex );
@@ -82,7 +82,7 @@ namespace sw
             /** @brief 난수 씨앗과 첫 임시 포트는 만들 때 정한다 — 만든 뒤에 밖에서 쓰면 잠금 없는 쓰기다. */
             explicit LoopbackNetworkState( uint32 seed )
                 : _mutex{}
-                , _linkList{}
+                , _links{}
                 , _freeLink{}
                 , _listenerMap{}
                 , _conditions{}
@@ -162,7 +162,7 @@ namespace sw
                     // 저쪽이 아직 자리를 풀지 않은 링크는 이 전송을 가리킨 채 남는다 — 이 전송이 먼저 없어지면 저쪽의 자리 풀기가 없어진 전송을 읽는다.
                     // 두 쪽 모두 닫혔으므로 이 쪽 자리는 더 쓰이지 않는다(자리 풀기는 nullptr 을 "이미 풀렸다" 로 본다).
                     ScopedLock<mutex> lock{ _pState->_mutex };
-                    for ( LoopbackLink& link : _pState->_linkList )
+                    for ( LoopbackLink& link : _pState->_links )
                     {
                         for ( LoopbackStreamTransport*& pSide : link._sides )
                         {
@@ -208,7 +208,7 @@ namespace sw
                     return handle;
                 }
                 const int32                  linkIndex  = _pState->allocateLinkLocked();
-                LoopbackLink&                link       = _pState->_linkList[static_cast<size_t>( linkIndex )];
+                LoopbackLink&                link       = _pState->_links[static_cast<size_t>( linkIndex )];
                 const StreamConnectionHandle peerHandle = _pState->allocateSlotLocked( *pPeer );
                 link._sides[0]                        = this;
                 link._sides[1]                        = pPeer;
@@ -375,7 +375,7 @@ namespace sw
             ++transport._stats._totals[StreamTransportStat::ClosedCount];
             if ( linkIndex >= 0 )
             {
-                LoopbackLink& link             = _linkList[static_cast<size_t>( linkIndex )];
+                LoopbackLink& link             = _links[static_cast<size_t>( linkIndex )];
                 const bool    bLinkFullyClosed = link._closedArray[0] == SW_TRUE && link._closedArray[1] == SW_TRUE && link._bUsed == SW_TRUE;
                 if ( bLinkFullyClosed )
                 {
@@ -395,10 +395,10 @@ namespace sw
 
         int32 LoopbackNetworkState::allocateLinkLocked()
         {
-            const uint32 linkIndex = _freeLink.reserve( _linkList );
-            if ( linkIndex == _linkList.size() )
-                _linkList.emplace_back();
-            _linkList[linkIndex]._bUsed = SW_TRUE;
+            const uint32 linkIndex = _freeLink.reserve( _links );
+            if ( linkIndex == _links.size() )
+                _links.emplace_back();
+            _links[linkIndex]._bUsed = SW_TRUE;
             return static_cast<int32>( linkIndex );
         }
 
@@ -407,7 +407,7 @@ namespace sw
             const LoopbackHandleSlot* const pSlot = transport._slotTable.find( handle );
             if ( pSlot == nullptr || pSlot->_linkIndex < 0 )
                 return nullptr;
-            return &_linkList[static_cast<size_t>( pSlot->_linkIndex )];
+            return &_links[static_cast<size_t>( pSlot->_linkIndex )];
         }
 
         int32 LoopbackNetworkState::countOpenLocked( const LoopbackStreamTransport& transport ) const
@@ -427,7 +427,7 @@ namespace sw
         {
             if ( linkIndex < 0 )
                 return;
-            LoopbackLink& link = _linkList[static_cast<size_t>( linkIndex )];
+            LoopbackLink& link = _links[static_cast<size_t>( linkIndex )];
             for ( uint8 index = 0; index < 2; ++index )
             {
                 link._queues[index].clear();
@@ -447,7 +447,7 @@ namespace sw
             {
                 if ( slot._linkIndex < 0 )
                     continue;
-                LoopbackLink& link     = _linkList[static_cast<size_t>( slot._linkIndex )];
+                LoopbackLink& link     = _links[static_cast<size_t>( slot._linkIndex )];
                 const uint8   side     = slot._side;
                 const uint8   peerSide = static_cast<uint8>( 1 - side );
                 if ( link._closedArray[side] == SW_TRUE )

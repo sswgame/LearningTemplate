@@ -34,7 +34,7 @@
 			                        _defaultWeight="1"
 			                        _bCountTriggers="false">
 				<_requiredTags>
-					<_tagList />
+					<_tags />
 				</_requiredTags>
 				<_occupants />
 			</GimmickTriggerComponent>

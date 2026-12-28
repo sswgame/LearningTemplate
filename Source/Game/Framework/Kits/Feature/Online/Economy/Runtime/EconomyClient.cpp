@@ -19,7 +19,7 @@ namespace sw
         , _monthPaid{}
         , _histories{}
         , _purchaseUses{}
-        , _itemList{}
+        , _items{}
         , _pendingWears{}
         , _wearRequest{}
         , _wearKey{}
@@ -43,7 +43,7 @@ namespace sw
         _monthPaid.reset();
         _histories.clear();
         _purchaseUses.clear();
-        _itemList.clear();
+        _items.clear();
         _pendingWears.clear(); // 앞 계정의 장비다
         _wearRequest      = EconomyWorkshopRequest{};
         _wearKey          = NetIdempotencyKey{};
@@ -98,7 +98,7 @@ namespace sw
 
     int32 EconomyClient::applyLedgerEquipment( Inventory& inoutBag, Equipment* pEquipment ) const
     {
-        vector<LedgerItem> items = _itemList;
+        vector<LedgerItem> items = _items;
         for ( LedgerItem& item : items )
         {
             (void)DepletionUtil::take( item._state._durability, computePendingWear( item._assetID ) );
@@ -187,7 +187,7 @@ namespace sw
         const LedgerBalance* const pUnknown = VectorUtil::findIf( balances, [this]( const LedgerBalance& balance )
         {
             const bool bInstance = balance._assetID.getType() == LedgerAssetType::ItemInstance && balance._amount > 0;
-            return bInstance && VectorUtil::findBy<&LedgerItem::_assetID>( _itemList, balance._assetID ) == nullptr;
+            return bInstance && VectorUtil::findBy<&LedgerItem::_assetID>( _items, balance._assetID ) == nullptr;
         } );
         if ( pUnknown != nullptr )
             (void)call<EconomyMethod::GetWallet>( OnlineReplyDelegate<EconomyMethod::GetWallet>{} );
@@ -197,7 +197,7 @@ namespace sw
     {
         _monthPaid        = reply._monthPaid;
         _purchaseUses     = reply._purchaseUses;
-        _itemList         = reply._itemList;
+        _items            = reply._items;
         _maxWearPerReport = reply._maxWearPerReport;
         applyBalances( reply._balances, EconomyBalanceUpdate::Snapshot ); // 지갑 응답은 전체 스냅샷이다
     }
@@ -215,11 +215,11 @@ namespace sw
     void EconomyClient::onCallSucceeded( EconomyMethod::UseWorkshop, const EconomyWorkshopRequest&, const EconomyWorkshopReply& reply )
     {
         // 잔액보다 먼저 넣는다 — 진화로 생긴 개체의 상태를 아는 채로 잔액을 받아야 지갑을 다시 부르지 않는다
-        LedgerItem* const pCached = VectorUtil::findBy<&LedgerItem::_assetID>( _itemList, reply._item._assetID );
+        LedgerItem* const pCached = VectorUtil::findBy<&LedgerItem::_assetID>( _items, reply._item._assetID );
         if ( pCached != nullptr )
             pCached->_state = reply._item._state;
         else if ( reply._item._assetID.isEmpty() == false )
-            _itemList.push_back( reply._item );
+            _items.push_back( reply._item );
         ++_revision;
         applyChangedBalances( reply._balances );
     }

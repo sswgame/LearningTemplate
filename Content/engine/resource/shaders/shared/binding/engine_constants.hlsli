@@ -68,7 +68,7 @@
     X( float, PreviousEnvironmentTime )
 
 // 전역 머티리얼 값 — FrameCB 의 `float4 g_MaterialGlobal<이름>` 이다. 머티리얼마다 같은 값을 원소에 들지 않고 여기서 읽어, 값이 바뀌어도 머티리얼을 다시 패킹하지 않는다.
-// 한 줄이 값 하나다: X( 이름 ). 여기서 C++ 열거 `MaterialGlobal`(값은 `MaterialGlobals::_valueArray`) · 엔진 상수 `EngineConstant::MaterialGlobal<이름>` · 셰이더 필드가 나오고,
+// 한 줄이 값 하나다: X( 이름 ). 여기서 C++ 열거 `MaterialGlobal`(값은 `MaterialGlobals::_values`) · 엔진 상수 `EngineConstant::MaterialGlobal<이름>` · 셰이더 필드가 나오고,
 // 프레임 시드(FrameRenderer::updateEngineConstants)가 열거를 돌며 쓴다. 값을 더할 때는 그 값을 대는 쪽에 맞는 목록에 한 줄을 더한다.
 
 // 파라미터 묶음(*.matparams.xml)의 값이 `_global="<이름>"` 으로 먹이는 값 — 데이터가 적는 C++ 열거 `MaterialGlobalSlot` 의 열거자도 이 줄에서 나온다. 엔진 기본 묶음

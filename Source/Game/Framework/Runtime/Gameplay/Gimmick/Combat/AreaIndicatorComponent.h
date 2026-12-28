@@ -150,7 +150,7 @@ namespace sw
         uint32 _hitCount{ 0 };
 
         PROPERTY( Transient )
-        vector<float3> _pointList;
+        vector<float3> _points;
         PROPERTY( Transient )
         GameObjectHandle _baseObject;
         PROPERTY( Transient )

@@ -55,7 +55,7 @@ namespace sw
         void refresh( GameObjectManager& manager, bool bDispatchChanged, bool bTypeOrder, TickTypeDispatchCache& dispatchCache );
 
         /** @brief 스테이지 목록(그룹 순)입니다. `refresh` 직후에만 맞습니다(`TickRegistry::getStages`). */
-        const vector<TickStage>& getStages() const { return _stageList; }
+        const vector<TickStage>& getStages() const { return _stages; }
         /** @brief 스테이지가 처리하는 항목 수입니다. */
         uint32 getStageItemCount() const { return _stageItemCount; }
 
@@ -119,9 +119,9 @@ namespace sw
         vector<StageRemoval>   _stageRemovals;         ///< 스테이지에서 빼 달라는 대기 요청이다. `flushStageEdits` 가 적용한다
         vector<StageInsertion> _stageInsertions;       ///< 레벨 0 스테이지에 끼울 대기 항목이다(요청 순서)
         uint64                 _stageGeneration;       ///< 선행 조건에 걸린 오브젝트가 바뀔 때마다 오른다
-        uint64                 _builtStageGeneration;  ///< `_stageList` 를 만든 세대
+        uint64                 _builtStageGeneration;  ///< `_stages` 를 만든 세대
         set<uint64>            _dependentObjectIDSet;  ///< 선행 조건을 가진 항목이 있는 오브젝트 id(id 순 — 스테이지가 늘 같은 순서로 지어진다)
         set<uint64>            _referencedObjectIDSet; ///< 지난 스테이지 빌드에서 선행 조건이 가리킨 오브젝트 id 다. 바뀌면 다시 만든다
-        vector<TickStage>      _stageList;             ///< 선행 조건을 가진 항목의 스테이지(그룹 순)
+        vector<TickStage>      _stages;                ///< 선행 조건을 가진 항목의 스테이지(그룹 순)
     };
 } // namespace sw

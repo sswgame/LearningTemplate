@@ -47,26 +47,26 @@ namespace
     /** @brief 받은 이벤트를 차례로 적는 기록입니다. */
     struct UIEventLog
     {
-        vector<string> _entryList;
+        vector<string> _entries;
 
         void add( const utf8* pName, const utf8* pWhat )
         {
             StringBuilder<constant::buffer::kMax128> entry;
             entry.appendFormat( "%#:%#", pName, pWhat );
-            _entryList.push_back( entry.toString() );
+            _entries.push_back( entry.toString() );
         }
 
         /** @brief 지금까지의 기록을 쉼표로 이어 돌려주고 비웁니다. */
         string take()
         {
             string joined;
-            for ( const string& entry : _entryList )
+            for ( const string& entry : _entries )
             {
                 if ( joined.empty() == false )
                     joined += ',';
                 joined += entry;
             }
-            _entryList.clear();
+            _entries.clear();
             return joined;
         }
 

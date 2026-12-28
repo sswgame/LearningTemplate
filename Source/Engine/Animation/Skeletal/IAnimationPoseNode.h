@@ -337,7 +337,7 @@ namespace sw
         /** @brief 노드를 모두 놓습니다(입력으로 빌린 클립 · 상태를 먼저 놓아야 할 때). */
         void clear();
         /** @brief 만든 포즈 노드 수입니다. */
-        uint32 getNodeCount() const { return static_cast<uint32>( _entryList.size() ); }
+        uint32 getNodeCount() const { return static_cast<uint32>( _entries.size() ); }
 
     private:
         /** @brief 노드 정의 하나로 포즈 노드를 만듭니다. 입력은 이미 지은 포즈 노드나 클립 풀이에서 찾고, 못 찾으면 오류를 남기고 nullptr 입니다. */
@@ -350,7 +350,7 @@ namespace sw
             hashed_string                  _name;
             unique_ptr<IAnimationPoseNode> _node;
         };
-        vector<Entry>                   _entryList;
+        vector<Entry>                   _entries;
         const IAnimationPlayableSource* _pClipSource;
     };
 } // namespace sw

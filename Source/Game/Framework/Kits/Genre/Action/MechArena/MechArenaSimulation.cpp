@@ -128,20 +128,20 @@ namespace sw
                         return;
                     pilot._deckMeches.push_back( pMech );
                 }
-                uint32 skillCount = static_cast<uint32>( pilot._skillList.size() );
+                uint32 skillCount = static_cast<uint32>( pilot._skills.size() );
                 io.count( 4, skillCount );
                 if ( io.isOk() == false )
                     return;
                 for ( uint32 index = 0; index < skillCount; ++index )
                 {
-                    hashed_string skillID = io.isWriting() ? pilot._skillList[index]->_id : hashed_string{};
+                    hashed_string skillID = io.isWriting() ? pilot._skills[index]->_id : hashed_string{};
                     io.value( skillID );
                     if ( io.isWriting() )
                         continue;
                     const MechSkillDef* pSkill = pCatalog->findSkill( skillID );
                     if ( io.validate( pSkill != nullptr ) == false )
                         return;
-                    pilot._skillList.push_back( pSkill );
+                    pilot._skills.push_back( pSkill );
                 }
                 if ( io.isReading() )
                 {
@@ -160,13 +160,13 @@ namespace sw
                 if ( pilot._comboStage < 0 )
                     return pilot._meleeSlot == constant::invalid_index::kInt32 && pilot._melee.isPlaying() == false;
                 const MechDef*                   pMech      = pilot.getMech();
-                const vector<MechWeaponSlotDef>& weapons    = pMech->_modes[static_cast<size_t>( pilot._mode )]._weaponList;
+                const vector<MechWeaponSlotDef>& weapons    = pMech->_modes[static_cast<size_t>( pilot._mode )]._weapons;
                 const int32                      slotInMode = pilot._meleeSlot - pMech->computeSlotOffset( pilot._mode );
                 const MechWeaponSlotDef* const   pSlot      = VectorUtil::findAt( weapons, slotInMode );
                 if ( pilot._melee.isPlaying() == false || pSlot == nullptr )
                     return false;
                 const MoveComboDef* const pCombo = moves.findCombo( pSlot->_combo.key() );
-                return pSlot->_type == MechWeaponType::Melee && pCombo != nullptr && pilot._comboStage < static_cast<int32>( pCombo->_moveList.size() );
+                return pSlot->_type == MechWeaponType::Melee && pCombo != nullptr && pilot._comboStage < static_cast<int32>( pCombo->_moves.size() );
             }
 
             /** @brief 읽은 조종사 상태와 체력 상태가 맞는지 봅니다. 나와 있으면 살아 있고, 격추됐으면 죽어 있습니다(판이 끝나 내려간 조종사와 출격 전은 어느 쪽이든 됩니다). */
@@ -349,11 +349,11 @@ namespace sw
             const MechSkillDef* pSkill = _pMechCatalog->findSkill( skillID );
             if ( pSkill == nullptr )
                 return unexpected( Error{ ErrorType::InvalidArgument, "the skill is unknown" } ); // 오타 하나로 스킬 슬롯이 말없이 당겨지지 않게 거절한다(상태 읽기도 없는 스킬을 거절한다)
-            pilot._skillList.push_back( pSkill );
+            pilot._skills.push_back( pSkill );
         }
-        pilot._skillRemainingList.resize( pilot._skillList.size() );
-        pilot._skillCooldowns.resize( pilot._skillList.size() );
-        pilot._skillSpentList.resize( pilot._skillList.size(), SW_FALSE );
+        pilot._skillRemainingList.resize( pilot._skills.size() );
+        pilot._skillCooldowns.resize( pilot._skills.size() );
+        pilot._skillSpentList.resize( pilot._skills.size(), SW_FALSE );
         pilot._team          = config._team;
         pilot._spawnPosition = config._spawnPosition;
         pilot._position      = config._spawnPosition;
@@ -473,7 +473,7 @@ namespace sw
         for ( int32 index = 0; index < count; ++index )
         {
             if ( target._skillRemainingList[static_cast<size_t>( index )].isActive() )
-                scale *= target._skillList[static_cast<size_t>( index )]->_modifier.getScale( name );
+                scale *= target._skills[static_cast<size_t>( index )]->_modifier.getScale( name );
         }
         return scale;
     }
@@ -564,7 +564,7 @@ namespace sw
         }
         for ( const MechModeDef& mode : mech._modes )
         {
-            for ( const MechWeaponSlotDef& slot : mode._weaponList )
+            for ( const MechWeaponSlotDef& slot : mode._weapons )
             {
                 bool bComplete = true;
                 if ( slot._type == MechWeaponType::Shot )
@@ -619,7 +619,7 @@ namespace sw
         int32 slotIndex = 0;
         for ( const MechModeDef& mode : pMech->_modes )
         {
-            for ( const MechWeaponSlotDef& slot : mode._weaponList )
+            for ( const MechWeaponSlotDef& slot : mode._weapons )
             {
                 // 탄과 받음은 `isMechDataComplete` 가 위에서 봤다.
                 const WeaponDef*     pWeapon     = slot._type == MechWeaponType::Shot ? _pWeaponCatalog->find( slot._weaponID ) : nullptr;
@@ -632,7 +632,7 @@ namespace sw
             }
         }
         pilot._mode = 0;
-        for ( size_t index = 0; index < pilot._skillList.size(); ++index )
+        for ( size_t index = 0; index < pilot._skills.size(); ++index )
         {
             pilot._skillRemainingList[index].clear();
             pilot._skillSpentList[index] = SW_FALSE;
@@ -707,7 +707,7 @@ namespace sw
     int32 MechArenaSimulation::countActiveSkills( const MechPilot& pilot ) const
     {
         const MechDef* pMech = pilot.getMech();
-        return pMech != nullptr ? MathUtil::min( static_cast<int32>( pilot._skillList.size() ), pMech->_skillSlots ) : 0;
+        return pMech != nullptr ? MathUtil::min( static_cast<int32>( pilot._skills.size() ), pMech->_skillSlots ) : 0;
     }
 
     optional<int32> MechArenaSimulation::findSlot( const MechPilot& pilot, MechWeaponType type ) const
@@ -716,9 +716,9 @@ namespace sw
         if ( pMode == nullptr )
             return nullopt;
         const int32 offset = pilot.getMech()->computeSlotOffset( pilot._mode );
-        for ( size_t index = 0; index < pMode->_weaponList.size(); ++index )
+        for ( size_t index = 0; index < pMode->_weapons.size(); ++index )
         {
-            if ( pMode->_weaponList[index]._type == type )
+            if ( pMode->_weapons[index]._type == type )
                 return offset + static_cast<int32>( index );
         }
         return nullopt;
@@ -935,7 +935,7 @@ namespace sw
     {
         MechPilot&          pilot             = _pilots[static_cast<size_t>( pilotIndex )];
         const size_t        index             = static_cast<size_t>( skillIndex );
-        const MechSkillDef* pSkill            = pilot._skillList[index];
+        const MechSkillDef* pSkill            = pilot._skills[index];
         const bool          bSkillUnavailable = pilot._skillRemainingList[index].isActive() || pilot._skillCooldowns[index].isActive() || pSkill->_duration <= Duration::zero();
         if ( bSkillUnavailable )
             return;
@@ -951,7 +951,7 @@ namespace sw
         const int32 count = countActiveSkills( pilot );
         for ( int32 index = 0; index < count; ++index )
         {
-            const MechSkillDef* pSkill = pilot._skillList[static_cast<size_t>( index )];
+            const MechSkillDef* pSkill = pilot._skills[static_cast<size_t>( index )];
             if ( pSkill->_trigger != trigger )
                 continue;
             if ( trigger == MechSkillTrigger::HealthBelow )
@@ -1014,7 +1014,7 @@ namespace sw
             MechProjectileSnapshot entry;
             entry._position = projectile._position;
             entry._owner    = projectile._owner.toIndex();
-            outSnapshot._projectileList.push_back( entry );
+            outSnapshot._projectiles.push_back( entry );
         }
     }
 
@@ -1131,7 +1131,7 @@ namespace sw
         io.value( pilot._dashRemaining );
         io.value( pilot._staggerRemaining );
         io.value( pilot._transformCooldown );
-        for ( size_t index = 0; index < pilot._skillList.size(); ++index )
+        for ( size_t index = 0; index < pilot._skills.size(); ++index )
         {
             io.value( pilot._skillRemainingList[index] );
             io.value( pilot._skillCooldowns[index] );
@@ -1349,7 +1349,7 @@ namespace sw
             const int32              slotIndex = *foundSlot;
             const MechWeaponSlotDef& slot      = pilot.getSlot( slotIndex );
             const MoveComboDef*      pCombo    = _pMoveCatalog->findCombo( slot._combo.key() );
-            const MoveFrameData*     pMove     = pCombo != nullptr ? _pMoveCatalog->find( pCombo->_moveList.front() ) : nullptr;
+            const MoveFrameData*     pMove     = pCombo != nullptr ? _pMoveCatalog->find( pCombo->_moves.front() ) : nullptr;
             if ( pMove == nullptr )
                 return;
             (void)acquireLockOnTarget( pilotIndex ); // 고르는 부수 효과만 쓴다 — 대상이 없으면 앞으로 친다
@@ -1368,8 +1368,8 @@ namespace sw
                 pilot._bMeleeQueued = SW_TRUE;
             const int32          nextStage          = pilot._comboStage + 1;
             const MoveComboDef*  pCombo             = _pMoveCatalog->findCombo( slot._combo.key() );
-            const bool           bHasNext           = pCombo != nullptr && nextStage < static_cast<int32>( pCombo->_moveList.size() );
-            const MoveFrameData* pNext              = bHasNext ? _pMoveCatalog->find( pCombo->_moveList[static_cast<size_t>( nextStage )] ) : nullptr;
+            const bool           bHasNext           = pCombo != nullptr && nextStage < static_cast<int32>( pCombo->_moves.size() );
+            const MoveFrameData* pNext              = bHasNext ? _pMoveCatalog->find( pCombo->_moves[static_cast<size_t>( nextStage )] ) : nullptr;
             const bool           bCanCancelIntoNext = pilot._bMeleeQueued == SW_TRUE && pNext != nullptr && pilot._melee.canCancelInto( pNext->_id );
             if ( bCanCancelIntoNext )
             {
@@ -1432,11 +1432,11 @@ namespace sw
             Countdown& remaining = pilot._skillRemainingList[static_cast<size_t>( index )];
             pilot._skillCooldowns[static_cast<size_t>( index )].update( step );
             if ( remaining.update( step ) )
-                pushEvent( MechArenaEvent::Type::SkillEnded, pilotIndex, nullopt, 0.0f, pilot._skillList[static_cast<size_t>( index )]->_id );
+                pushEvent( MechArenaEvent::Type::SkillEnded, pilotIndex, nullopt, 0.0f, pilot._skills[static_cast<size_t>( index )]->_id );
         }
         const int32 slot                       = pilot._input._skillSlot;
         const bool  bPressedManual             = 0 <= slot && slot < count && slot != pilot._previousInput._skillSlot;
-        const bool  bShouldActivateManualSkill = bPressedManual && pilot.canAct() && pilot._skillList[static_cast<size_t>( slot )]->_trigger == MechSkillTrigger::Manual;
+        const bool  bShouldActivateManualSkill = bPressedManual && pilot.canAct() && pilot._skills[static_cast<size_t>( slot )]->_trigger == MechSkillTrigger::Manual;
         if ( bShouldActivateManualSkill )
             activateSkill( pilotIndex, slot );
     }

@@ -30,7 +30,7 @@ namespace sw
         const ArenaUnitSnapshot* findView( ProjectileTargetID other ) const;
 
     private:
-        const vector<ArenaUnitSnapshot>& _viewList;
+        const vector<ArenaUnitSnapshot>& _views;
         float32                          _unitRadius;
         float32                          _boundsHalfSize;
     };

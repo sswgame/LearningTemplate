@@ -149,7 +149,7 @@ namespace sw
                     row.appendFormat( "{ Target::%#, Field::%#, %#, %# },", pTarget, field, nameExpr, CodeEmit::quoted( text ) );
                     append( row.view() );
                 }
-                for ( const string& flag : output._flagList )
+                for ( const string& flag : output._flags )
                 {
                     StringBuilder<constant::buffer::kMax256> row;
                     row.appendFormat( "{ Target::%#, Field::%#, %# },", pTarget, flag, nameExpr );
@@ -397,7 +397,7 @@ namespace sw
         {
             for ( const ParsedFunctionInfo& method : typeInfo._methods )
             {
-                for ( const ParsedParameterInfo& parameter : method._parameterList )
+                for ( const ParsedParameterInfo& parameter : method._parameters )
                 {
                     if ( parameter._handleTargetTypeName.empty() == false )
                         return true;
@@ -419,7 +419,7 @@ namespace sw
     bool CodeGenerator::hasStateValueProperty() const
     {
         return ContainerUtil::containsIf( _header._types, [this]( const ParsedTypeInfo& typeInfo )
-        { return ContainerUtil::containsIf( typeInfo._propertyList, [this]( const ParsedPropertyInfo& prop )
+        { return ContainerUtil::containsIf( typeInfo._properties, [this]( const ParsedPropertyInfo& prop )
           { return needsStateValue( prop ); } ); } );
     }
 
@@ -436,7 +436,7 @@ namespace sw
         emit.line( "[]( void* objPtr, const ::sw::TaskArgs& args ) -> ::sw::TaskValue" );
         emit.line( "{" );
         emit.push();
-        if ( method._parameterList.empty() )
+        if ( method._parameters.empty() )
             emit.line( "(void)args;" );
 
         if ( method._bStatic != SW_FALSE )
@@ -447,9 +447,9 @@ namespace sw
         {
             emit.line( "Self* self = static_cast<Self*>( objPtr );" );
             // 타입 핸들 인자는 이 컴포넌트의 씬에서 대상 타입을 확인해 만든다. 틀리면 확인 쪽이 오류를 남기고 메서드를 부르지 않는다(파서가 컴포넌트의 비정적 메서드만 받는다).
-            for ( size_t paramIndex = 0; paramIndex < method._parameterList.size(); ++paramIndex )
+            for ( size_t paramIndex = 0; paramIndex < method._parameters.size(); ++paramIndex )
             {
-                const ParsedParameterInfo& parameter = method._parameterList[paramIndex];
+                const ParsedParameterInfo& parameter = method._parameters[paramIndex];
                 if ( parameter._handleTargetTypeName.empty() )
                     continue;
                 emit.linef( "::%# typedArg%#{};", parameter._canonicalTypeName, static_cast<uint32>( paramIndex ) );
@@ -487,7 +487,7 @@ namespace sw
             const ParsedFunctionInfo&               method = typeInfo._methods[methodIndex];
             StringBuilder<constant::buffer::kMax64> tableName;
             tableName.appendFormat( "kMethodParams%#", static_cast<uint32>( methodIndex ) );
-            paramTables.push_back( CodeGeneratorInternal::emitParameterTable( emit, tableName.toString(), method._parameterList, _session, true ) );
+            paramTables.push_back( CodeGeneratorInternal::emitParameterTable( emit, tableName.toString(), method._parameters, _session, true ) );
             // 상수가 0 이면 "함수 상한 없음" 과 구별되지 않는다 — 컴파일에서 멈춘다.
             if ( method._maxCallsPerSecondName.empty() == false )
                 emit.linef( "static_assert( ( %# ) >= 1, \"MaxCallsPerSecond must be at least 1\" );", method._maxCallsPerSecondName );
@@ -508,18 +508,18 @@ namespace sw
             }
             const string lookupName = bConstructor ? makeCtorLookupName( method, _session ) : method._name;
             const string returnOps  = ( method._bReturnsVoid == SW_FALSE && bConstructor == false ) ? CodeGeneratorInternal::makeTypeOpsExpr( returnType ) : string( "nullptr" );
-            const string callArgs   = CodeGeneratorInternal::makeInvokerCallArgs( method._parameterList, _session );
+            const string callArgs   = CodeGeneratorInternal::makeInvokerCallArgs( method._parameters, _session );
 
             emit.line( "{" );
             emit.push();
             emit.linef( "%#, %#, %#, %#,", CodeEmit::quoted( bConstructor ? string( annotation::kCtorLookupName ) : method._name ), CodeEmit::quoted( lookupName ),
                         CodeEmit::quoted( returnType ), returnOps );
-            emit.linef( "%#, %#u,", paramTables[methodIndex], static_cast<uint32>( method._parameterList.size() ) );
+            emit.linef( "%#, %#u,", paramTables[methodIndex], static_cast<uint32>( method._parameters.size() ) );
             // 생성자 줄은 호출 칸이 비고 생성 칸(`_pConstruct`)을 쓴다 — 생성 TU 에는 placement new 한 줄만 남긴다(`Style/PlacementNew` 와 같은 모양).
             if ( bConstructor )
             {
                 emit.line( "nullptr," );
-                emit.linef( "[]( void* pObject, const ::sw::TaskArgs&%# ) { sw_placement_new( pObject ) Self(%#); },", method._parameterList.empty() ? "" : " args", callArgs );
+                emit.linef( "[]( void* pObject, const ::sw::TaskArgs&%# ) { sw_placement_new( pObject ) Self(%#); },", method._parameters.empty() ? "" : " args", callArgs );
             }
             else
             {
@@ -530,18 +530,18 @@ namespace sw
             // 메타데이터와 선언 사실(생성자 · 정적 · const)이다. 아무것도 없으면 등록이 공유 기본값을 쓴다(`FunctionDesc::hasMetadata`).
             AnnotationOutput output = AnnotationOutput::collectRuntime( method );
             if ( bConstructor )
-                output._flagList.emplace_back( "Constructor" );
+                output._flags.emplace_back( "Constructor" );
             if ( method._bStatic != SW_FALSE )
-                output._flagList.emplace_back( "Static" );
+                output._flags.emplace_back( "Static" );
             if ( method._bConst != SW_FALSE )
-                output._flagList.emplace_back( "Const" );
+                output._flags.emplace_back( "Const" );
             // 함수별 초당 상한 — 상수 이름이면 그 이름을 그대로 쓴다(생성 코드에서 보이지 않으면 컴파일 오류로 멈춘다, 조용히 0 이 되지 않게).
             StringBuilder<constant::buffer::kMax256> maxCalls;
             if ( method._maxCallsPerSecondName.empty() )
                 maxCalls.appendFormat( "%#u", method._maxCallsPerSecond );
             else
                 maxCalls.appendFormat( "static_cast<::uint32>( %# )", method._maxCallsPerSecondName );
-            emit.linef( "%#, %#, %#", CodeEmit::flagExpr( output._flagList, "FunctionMetadataFlag" ), CodeEmit::enumeratorExpr( "sw::FunctionNetRole", toString( output._netRole ) ),
+            emit.linef( "%#, %#, %#", CodeEmit::flagExpr( output._flags, "FunctionMetadataFlag" ), CodeEmit::enumeratorExpr( "sw::FunctionNetRole", toString( output._netRole ) ),
                         maxCalls.view() );
             emit.pop();
             emit.line( "}," );
@@ -588,7 +588,7 @@ namespace sw
         {
             StringBuilder<constant::buffer::kMax64> tableName;
             tableName.appendFormat( "kEventParams%#", static_cast<uint32>( eventIndex ) );
-            paramTables.push_back( CodeGeneratorInternal::emitParameterTable( emit, tableName.toString(), typeInfo._events[eventIndex]._parameterList, _session, false ) );
+            paramTables.push_back( CodeGeneratorInternal::emitParameterTable( emit, tableName.toString(), typeInfo._events[eventIndex]._parameters, _session, false ) );
         }
         emit.line( "static constexpr EventDesc kEvents[] =" );
         emit.line( "{" );
@@ -598,7 +598,7 @@ namespace sw
             const ParsedEventInfo& event = typeInfo._events[eventIndex];
             // 묶기 · 부르기 · 인자 변환 표는 필드 타입(`MulticastDelegate<void( Args... )>`)에서 템플릿이 만든다. 이벤트가 받는 애노테이션은 표시 메타뿐이라(개발 전용 단위) 런타임 칸이 없다.
             emit.linef( "{ %#, offsetof( Self, %# ), %#, %#u, &::sw::ReflectEventOpsOf<decltype( Self::%# )>::kOps },", CodeEmit::quoted( event._annotation._name ), event._memberName,
-                        paramTables[eventIndex], static_cast<uint32>( event._parameterList.size() ), event._memberName );
+                        paramTables[eventIndex], static_cast<uint32>( event._parameters.size() ), event._memberName );
         }
         emit.pop();
         emit.line( "};" );
@@ -629,9 +629,9 @@ namespace sw
         // 개발 명령 · 감시 값(`FUNCTION( DevCommand | Watch )` · `PROPERTY( Watch )`)은 개발 도구가 형식 이름으로 인스턴스를 찾는다. 컴포넌트가 아니면 이름이 형식 이름과 같은 서브시스템이어야 한다.
         const bool bHasDevEntry = ContainerUtil::containsIf( typeInfo._methods, []( const ParsedFunctionInfo& method )
         { return method._devCommand.empty() == false || method._watch.empty() == false; } ) ||
-                                  ContainerUtil::containsIf( typeInfo._propertyList, []( const ParsedPropertyInfo& prop )
+                                  ContainerUtil::containsIf( typeInfo._properties, []( const ParsedPropertyInfo& prop )
         { return prop._watch.empty() == false; } );
-        for ( const ParsedPropertyInfo& prop : typeInfo._propertyList )
+        for ( const ParsedPropertyInfo& prop : typeInfo._properties )
         {
             if ( prop._watch.empty() )
                 continue;
@@ -654,7 +654,7 @@ namespace sw
             if ( bDevEntry && method._tooltip.empty() )
                 emit.linef( "static_assert( sizeof( Self ) == 0, \"%#::%#: FUNCTION( DevCommand | Watch ) needs a Tooltip - it is the help line\" );", typeInfo._name, method._name );
             // 감시 값의 인자는 단계의 `key` 하나다(글에서 바꾼다). 값을 못 내면 `optional` 로 비운다 — 오류 형식이 있는 `expected` 는 감시 값이 읽을 꼴이 아니다.
-            const bool bBadWatchSignature = method._bReturnsVoid == SW_TRUE || method._parameterList.size() > 1 || method._bReturnsExpected == SW_TRUE;
+            const bool bBadWatchSignature = method._bReturnsVoid == SW_TRUE || method._parameters.size() > 1 || method._bReturnsExpected == SW_TRUE;
             if ( method._watch.empty() == false && bBadWatchSignature )
             {
                 emit.linef( "static_assert( sizeof( Self ) == 0, \"%#::%#: FUNCTION( Watch ) returns a number, bool, enum, text or optional of one and takes at most the key\" );",
@@ -749,12 +749,12 @@ namespace sw
             emit.textTable( pTableName, texts );
             parts.push_back( CodeGeneratorInternal::makeCall( pWith, pTableName ) );
         };
-        addTextTable( "kRemovedFieldNames", "withRemovedFieldNames", typeInfo._removedFieldList );
+        addTextTable( "kRemovedFieldNames", "withRemovedFieldNames", typeInfo._removedFields );
         addTextTable( "kTypeAliases", "withAliases", CodeGeneratorInternal::makeAliasList( typeInfo._aliases, typeInfo._fullyQualifiedName ) );
         addTextTable( "kRetiredTypeNames", "withRetiredTypeNames", typeInfo._removedTypes );
 
         emitPropertyTable( emit, typeInfo );
-        if ( typeInfo._propertyList.empty() == false )
+        if ( typeInfo._properties.empty() == false )
             parts.push_back( CodeGeneratorInternal::makeCall( "withProperties", "kProperties" ) );
         // 개발 구성 칸 표는 배포에 없다. 사슬 끝은 늘 `withLayoutSchema` 라 가운데 줄을 갈라도 된다.
         if ( typeInfo._devProperties.empty() == false )
@@ -994,14 +994,14 @@ namespace sw
     {
         StringBuilder<constant::buffer::kMax1024> b;
         b.append( annotation::kCtorLookupName );
-        if ( method._parameterList.empty() == false )
+        if ( method._parameters.empty() == false )
         {
             b.append( '(' );
-            for ( size_t paramIndex = 0; paramIndex < method._parameterList.size(); ++paramIndex )
+            for ( size_t paramIndex = 0; paramIndex < method._parameters.size(); ++paramIndex )
             {
                 if ( paramIndex > 0 )
                     b.append( ',' );
-                b.append( session._typeNameMap.normalize( method._parameterList[paramIndex]._typeName ) );
+                b.append( session._typeNameMap.normalize( method._parameters[paramIndex]._typeName ) );
             }
             b.append( ')' );
         }
@@ -1141,7 +1141,7 @@ namespace sw
             if ( prop._bHasUIMaxRange != SW_FALSE )
                 appendNumber( "UIMaxRange", prop._uiMaxRange );
         };
-        for ( const ParsedPropertyInfo& prop : typeInfo._propertyList )
+        for ( const ParsedPropertyInfo& prop : typeInfo._properties )
         {
             appendProperty( prop, "Property" );
         }
@@ -1163,9 +1163,9 @@ namespace sw
         // 범위는 경계마다 값과 "있음" 표시가 함께 가는 Manual 필드다. 적힌 쪽만 낸다 — 표시가 하나면 `Min` 만 적어도
         // 위 경계(기본 1)까지 나가 인스펙터가 그 값을 1 에서 막는다.
         if ( prop._bHasMinRange != SW_FALSE )
-            output._flagList.emplace_back( "HasMinRange" );
+            output._flags.emplace_back( "HasMinRange" );
         if ( prop._bHasMaxRange != SW_FALSE )
-            output._flagList.emplace_back( "HasMaxRange" );
+            output._flags.emplace_back( "HasMaxRange" );
 
         string textTable( "nullptr" );
         if ( output._texts.empty() == false )
@@ -1215,7 +1215,7 @@ namespace sw
         // 칸 차례는 엔진 `PropertyMetadataDesc` 와 같다. 슬라이더 범위는 에디터 메타데이터다 — 개발 전용 단위가 낸다(`collectTypeEditorRows`).
         // 숫자가 아닌 경계 중 이 타입의 필드 하나를 가리키는 것은 인스턴스에서 읽는 함수다(인스펙터와 읽기 공통 끝이 그 값으로 막는다).
         const string cells = CodeEmit::cellList( {
-            { CodeEmit::flagExpr( output._flagList, "PropertyMetadataFlag" ), "0u" },
+            { CodeEmit::flagExpr( output._flags, "PropertyMetadataFlag" ), "0u" },
             { prop._bHasMinRange != SW_FALSE ? CodeEmit::floatLiteral( prop._minRange ) : string( "0.0f" ), "0.0f" },
             { prop._bHasMaxRange != SW_FALSE ? CodeEmit::floatLiteral( prop._maxRange ) : string( "1.0f" ), "1.0f" },
             { unit, "ReflectUnitType::None" },
@@ -1389,7 +1389,7 @@ namespace sw
     {
         // PROPERTY() 에 값으로 담으면 안 되는 기반 타입은 `GeneratedCodeIncludes.h` 의 검사가 막는다(타입마다 한 줄).
         StringBuilder<constant::buffer::kMax1024> declTypes;
-        for ( const ParsedPropertyInfo& prop : typeInfo._propertyList )
+        for ( const ParsedPropertyInfo& prop : typeInfo._properties )
         {
             declTypes.append( declTypes.size() > 0 ? ", " : "" );
             declTypes.append( CodeGeneratorInternal::makePropertyDeclType( prop ) );
@@ -1412,16 +1412,16 @@ namespace sw
             emit.pop();
             emit.line( "};" );
         };
-        if ( typeInfo._propertyList.empty() == false )
+        if ( typeInfo._properties.empty() == false )
         {
             emit.linef( "static_assert( ::sw::generated::GeneratedTypeUtil::isEveryPropertyValueAllowed<%#>() );", declTypes.view() );
-            emitTable( "kProperties", typeInfo._propertyList, 0 );
+            emitTable( "kProperties", typeInfo._properties, 0 );
         }
         // 개발 구성 칸(`_devProperties`)은 따로 표를 내고 `#if !defined( SW_SHIPPING )` 안에 둔다 — 배포의 칸 · 서술자는 그대로다.
         if ( typeInfo._devProperties.empty() == false )
         {
             emit.line( emitdirective::kIfNotShipping );
-            emitTable( "kDevProperties", typeInfo._devProperties, static_cast<uint32>( typeInfo._propertyList.size() ) );
+            emitTable( "kDevProperties", typeInfo._devProperties, static_cast<uint32>( typeInfo._properties.size() ) );
             emit.line( emitdirective::kEndif );
         }
     }

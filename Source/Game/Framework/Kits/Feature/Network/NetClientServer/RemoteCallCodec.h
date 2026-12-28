@@ -271,7 +271,7 @@ namespace sw
         [[nodiscard]] static WriteResult writeCall( NetMessageWriter& messageWriter, uint32 sequence, uint32 targetID, uint8 worldGeneration, const FunctionInfo& function, const vector<ReflectedValue>& arguments,
                                                     NetChannelType& outChannel )
         {
-            if ( arguments.size() > function._parameterList.size() || arguments.size() > static_cast<size_t>( NetRemoteCallMessage::kMaxArgumentCount ) )
+            if ( arguments.size() > function._parameters.size() || arguments.size() > static_cast<size_t>( NetRemoteCallMessage::kMaxArgumentCount ) )
                 return WriteResult::BadArgument;
             outChannel = function._metadata->hasFlag( FunctionMetadataFlag::kReliable ) ? NetChannelType::ReliableOrdered : NetChannelType::Unreliable;
             RemoteCallBody body;
@@ -281,7 +281,7 @@ namespace sw
             body._worldGeneration = worldGeneration;
             for ( size_t index = 0; index < arguments.size(); ++index )
             {
-                if ( addArgument( body, function._parameterList[index], arguments[index] ) == false )
+                if ( addArgument( body, function._parameters[index], arguments[index] ) == false )
                     return WriteResult::BadArgument;
             }
             if ( messageWriter.writeMessage<NetRemoteCallMessage::Table, NetRemoteCallMessage::Call>( body, outChannel ) == false )
@@ -297,7 +297,7 @@ namespace sw
         static bool isFromOtherWorld( const RemoteCallBody& call, uint8 worldGeneration ) { return call._targetID != RemoteCallTargets::kSessionTargetID && call._worldGeneration != worldGeneration; }
 
         /** @brief 호출이 @p function 의 인자보다 많은 인자를 실었으면 true 입니다. 서버는 꺼내기 전에 보고 깨진 호출이 아니라 인자 불일치로 거절한다. */
-        static bool hasExtraArguments( const RemoteCallBody& call, const FunctionInfo& function ) { return call.getArgumentCount() > function._parameterList.size(); }
+        static bool hasExtraArguments( const RemoteCallBody& call, const FunctionInfo& function ) { return call.getArgumentCount() > function._parameters.size(); }
 
         /**
          * @brief @p function 의 인자 차례대로 목록에서 하나씩 꺼냅니다. 꺼낸 수가 실린 수와 같으므로 모두 꺼냈으면 남는 인자도 없다.
@@ -312,7 +312,7 @@ namespace sw
             ArgumentCursor cursor;
             for ( size_t index = 0; index < outArguments.size(); ++index )
             {
-                if ( takeArgument( call, cursor, function._parameterList[index], outArguments[index] ) == false )
+                if ( takeArgument( call, cursor, function._parameters[index], outArguments[index] ) == false )
                     return ReadResult::Invalid;
             }
             return ReadResult::Read;

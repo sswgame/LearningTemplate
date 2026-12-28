@@ -47,7 +47,7 @@ namespace sw
     expected<string> AssetPackIndex::makeText() const
     {
         using Internal                         = AssetPackIndexInternal;
-        vector<AssetPackIndexEntry> sortedList = _entryList;
+        vector<AssetPackIndexEntry> sortedList = _entries;
         Internal::sortByGUID( sortedList );
         const expected<void> unique = Internal::validateUnique( sortedList );
         if ( unique.has_value() == false )
@@ -96,9 +96,9 @@ namespace sw
             const optional<AssetGUID> guid = AssetGUID::tryParse( entry._guid );
             if ( bEntryRead == false || guid.has_value() == false )
                 return unexpected( Error{ ErrorType::InvalidArgument, "an asset index line is not <Asset guid path>", sourceName } );
-            index._entryList.push_back( AssetPackIndexEntry{ *guid, std::move( entry._path ) } );
+            index._entries.push_back( AssetPackIndexEntry{ *guid, std::move( entry._path ) } );
         }
-        vector<AssetPackIndexEntry> sortedList = index._entryList;
+        vector<AssetPackIndexEntry> sortedList = index._entries;
         Internal::sortByGUID( sortedList );
         const expected<void> unique = Internal::validateUnique( sortedList );
         if ( unique.has_value() == false )

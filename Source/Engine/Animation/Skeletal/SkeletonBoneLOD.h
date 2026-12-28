@@ -198,8 +198,8 @@ namespace sw
         shared_ptr<const SkeletonBoneLODMaskSet> acquireLocked( const Entry& key, const vector<hashed_string>& userBones ) SW_REQUIRES_LOCK( _mutex );
 
     private:
-        mutex                    _mutex;
-        vector<Entry> _entryList SW_GUARDED_BY( _mutex );
+        mutex                  _mutex;
+        vector<Entry> _entries SW_GUARDED_BY( _mutex );
     };
 
     /** @brief 스켈레톤 옆의 본 LOD 테이블을 나눠 줍니다("SkeletonBoneLOD"). 유닛은 `SkeletonBoneLOD::getRevision` 으로 다시 읽힌 것을 알아챕니다. */

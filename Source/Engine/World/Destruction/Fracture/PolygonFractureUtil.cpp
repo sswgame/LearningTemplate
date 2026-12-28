@@ -250,10 +250,10 @@ namespace sw
                     {
                         const float32 length = MathUtil::min( lengths[static_cast<size_t>( pieceA ) * pieceCount + pieceB], lengths[static_cast<size_t>( pieceB ) * pieceCount + pieceA] );
                         if ( length > 0.0f )
-                            inoutPieces._graph._linkList.push_back( FractureLink{ pieceA, pieceB, length } );
+                            inoutPieces._graph._links.push_back( FractureLink{ pieceA, pieceB, length } );
                     }
                 }
-                FractureGraph::normalizeLinks( inoutPieces._graph._linkList );
+                FractureGraph::normalizeLinks( inoutPieces._graph._links );
             }
 
             /** @brief 잎 조각 하나(번호 @p leaf)의 앞뒤 면 삼각형 · 경계 · 껍질 점을 에셋에 더합니다. */
@@ -270,7 +270,7 @@ namespace sw
                 (void)PolygonTriangulationUtil::triangulate( points, vector<vector<uint32>>{ loops }, indices ); // 실패하면 빈 목록이라 조각이 그려지지 않고, 아래 검증이 알린다
 
                 FracturePiece piece;
-                piece._firstVertex = static_cast<uint32>( inoutAsset._vertexList.size() );
+                piece._firstVertex = static_cast<uint32>( inoutAsset._vertices.size() );
                 for ( size_t index = 0; index + 2 < indices.size(); index += 3 )
                 {
                     // 앞면(+Z)은 반시계 그대로, 뒷면(-Z)은 뒤집어 만든다. 어느 쪽에서 보아도 보인다.
@@ -279,16 +279,16 @@ namespace sw
                     const float2& c = points[indices[index + 2]];
                     for ( const float2* pPoint : { &a, &b, &c } )
                     {
-                        inoutAsset._vertexList.push_back( makeVertex( *pPoint, 1.0f, boundsMin, extent ) );
+                        inoutAsset._vertices.push_back( makeVertex( *pPoint, 1.0f, boundsMin, extent ) );
                     }
                     for ( const float2* pPoint : { &a, &c, &b } )
                     {
-                        inoutAsset._vertexList.push_back( makeVertex( *pPoint, -1.0f, boundsMin, extent ) );
+                        inoutAsset._vertices.push_back( makeVertex( *pPoint, -1.0f, boundsMin, extent ) );
                     }
                     inoutAsset._triangleSlots.push_back( static_cast<uint8>( FractureSurfaceSlot::Outer ) );
                     inoutAsset._triangleSlots.push_back( static_cast<uint8>( FractureSurfaceSlot::Outer ) );
                 }
-                piece._vertexCount        = static_cast<uint32>( inoutAsset._vertexList.size() ) - piece._firstVertex;
+                piece._vertexCount        = static_cast<uint32>( inoutAsset._vertices.size() ) - piece._firstVertex;
                 piece._firstHullPoint     = static_cast<uint32>( inoutAsset._hullPoints.size() );
                 const float3& pieceCenter = inoutAsset._graph._nodes[leaf]._centroid;
                 for ( const float2& point : points )

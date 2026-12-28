@@ -325,7 +325,7 @@ SW_TEST_CASE( NetSnapshotRevisionTest, ChunkDeltaNeedsItsBaseline )
         chunk._changedChunk = DynamicBitset{ chunkCount };
         chunk._changedChunk.set();
         chunk._bytes = bytes;
-        body._chunkList.push_back( chunk );
+        body._chunks.push_back( chunk );
         return NetSnapshot::readDelta( body, &baseline, test::kReplicationTestTypes, outRestored );
     };
     const vector<uint8> bytes{ 1, 2, 3, 4 };
@@ -359,7 +359,7 @@ SW_TEST_CASE( NetSnapshotRevisionTest, BodiesAreStrict )
     chunk._changedChunk = DynamicBitset{ static_cast<uint32>( NetSnapshotLimit::kMaxChunkCount ) };
     chunk._changedChunk.set( 63 );
     chunk._bytes = vector<uint8>{ 1, 2, 3 };
-    snapshot._chunkList.push_back( chunk );
+    snapshot._chunks.push_back( chunk );
     test::NetBodyTestUtil::expectStrict<Message::Snapshot>( snapshot );
     NetInputBody input;
     input._firstTick = 42;

@@ -320,10 +320,10 @@ namespace sw
         groupDesc.entryCount = layoutEntries.size();
         groupDesc.entries    = layoutEntries.data();
         inoutRecord._groupLayout.reset( wgpuDeviceCreateBindGroupLayout( _device.get(), &groupDesc ) );
-        inoutRecord._bindingList.reserve( layoutEntries.size() );
+        inoutRecord._bindings.reserve( layoutEntries.size() );
         for ( const WGPUBindGroupLayoutEntry& entry : layoutEntries )
         {
-            inoutRecord._bindingList.push_back( WebGPUPipelineBinding{ entry.binding, static_cast<uint8>( entry.buffer.hasDynamicOffset != 0 ? SW_TRUE : SW_FALSE ) } );
+            inoutRecord._bindings.push_back( WebGPUPipelineBinding{ entry.binding, static_cast<uint8>( entry.buffer.hasDynamicOffset != 0 ? SW_TRUE : SW_FALSE ) } );
         }
         const WGPUBindGroupLayout    groupLayout = inoutRecord._groupLayout.get(); // 배열 인자라 날 핸들의 주소가 필요하다
         WGPUPipelineLayoutDescriptor layoutDesc{};
@@ -445,7 +445,7 @@ namespace sw
             const uint32 targetCount = MathUtil::min( stages._renderTargetCount, kMaxColorAttachments );
             for ( uint32 targetIndex = 0; targetIndex < targetCount; ++targetIndex )
             {
-                const BlendTargetState& blend  = state._blendTargetArray[targetIndex];
+                const BlendTargetState& blend  = state._blendTargets[targetIndex];
                 WGPUColorTargetState&   target = targetArray[targetIndex];
                 target.format                  = toTextureFormat( desc._rtvFormats[targetIndex] );
                 target.writeMask               = static_cast<WGPUColorWriteMask>( blend._colorWriteMask ); // 비트가 같다(R 1 · G 2 · B 4 · A 8)

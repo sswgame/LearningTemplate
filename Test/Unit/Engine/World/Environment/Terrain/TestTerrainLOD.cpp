@@ -25,7 +25,7 @@ namespace
     /** @brief 지형의 청크 목록 · 메시 만든 수를 `PROPERTY( Transient )` 칸으로 읽습니다. */
     struct TerrainComponentTestAccess
     {
-        static constexpr const utf8* kChunkListField      = "_chunkList";
+        static constexpr const utf8* kChunkListField      = "_chunks";
         static constexpr const utf8* kMeshBuildCountField = "_chunkMeshBuildCount";
 
         static uint32 getChunkVertexCount( const TerrainComponent& terrain, uint32 chunkX, uint32 chunkZ )

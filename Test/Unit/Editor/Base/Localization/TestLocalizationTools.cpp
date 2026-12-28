@@ -133,7 +133,7 @@ SW_TEST_CASE( LocalizationToolsTest, HubProjectGathersRuleChoicesAndRoomKinds )
     LocalizationProject project;
     SW_REQUIRE_TRUE( project.loadFromFile( ProcessRoots::get()._content.join( "game/hub/resource/localization/hub/hub.locproject.xml" ) ).has_value() );
     TextGatherer gatherer;
-    LocalizationTools::gatherAssetFile( project, gatherer, "<ContentRuleCatalog><Rule id=\"a\" category=\"Play\" choiceList=\"Off, Reduced\"/></ContentRuleCatalog>", "game/test/t.contentrules.xml" );
+    LocalizationTools::gatherAssetFile( project, gatherer, "<ContentRuleCatalog><Rule id=\"a\" category=\"Play\" choices=\"Off, Reduced\"/></ContentRuleCatalog>", "game/test/t.contentrules.xml" );
     LocalizationTools::gatherAssetFile( project, gatherer, "<ActionPlatformer><Room id=\"b\" type=\"Kitchen\"/></ActionPlatformer>", "game/test/t.actionplatformer.xml" );
 
     vector<string> keys;

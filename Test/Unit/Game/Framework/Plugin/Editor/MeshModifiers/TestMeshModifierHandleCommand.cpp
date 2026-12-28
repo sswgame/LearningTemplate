@@ -28,8 +28,8 @@ namespace
                 float3{1.0f, 0.0f, 0.0f},
                 0.0f
             } );
-            state._pointList.push_back( float3{ 0.0f, 0.0f, 0.0f } );
-            state._pointList.push_back( float3{ 0.0f, 5.0f, 0.0f } );
+            state._points.push_back( float3{ 0.0f, 0.0f, 0.0f } );
+            state._points.push_back( float3{ 0.0f, 5.0f, 0.0f } );
             return state;
         }
 

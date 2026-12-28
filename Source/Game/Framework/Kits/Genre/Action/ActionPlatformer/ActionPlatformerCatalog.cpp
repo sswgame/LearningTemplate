@@ -529,7 +529,7 @@ namespace sw
         if ( bStageRead == false )
             return false;
         // 비밀이 겹치면 다 모아도 수집 점수가 만점이 못 되고, 체크포인트가 겹치면 뒤의 것을 영영 지나지 못한다.
-        for ( const vector<hashed_string>* pList : { &stage._checkpointList, &stage._secrets } )
+        for ( const vector<hashed_string>* pList : { &stage._checkpoints, &stage._secrets } )
         {
             const hashed_string* pDuplicate = VectorUtil::findDuplicate( *pList );
             if ( pDuplicate != nullptr )

@@ -154,7 +154,7 @@ namespace sw
             StringBuilder<constant::buffer::kMax1024> textBuilder;
             textBuilder.appendFormat( "%#|layout=%#|default=%#", pType->_fullyQualifiedName.view(), pType->getSchemaLayoutHash(),
                                       CookReflectionDigestInternal::computeDefaultHash( *pType, registry, scratch ) );
-            for ( const PropertyInfo& property : pType->_propertyList )
+            for ( const PropertyInfo& property : pType->_properties )
             {
                 const PropertyMetadata& metadata   = *property._metadata;
                 const uint32            mergeFlags = ( metadata.hasFlag( PropertyMetadataFlag::kRequired ) ? 1u : 0u ) | ( metadata.hasFlag( PropertyMetadataFlag::kInheritKey ) ? 2u : 0u ) | ( metadata.hasFlag( PropertyMetadataFlag::kAssetPath ) ? 4u : 0u );

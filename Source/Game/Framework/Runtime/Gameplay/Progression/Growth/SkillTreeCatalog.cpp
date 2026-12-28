@@ -18,7 +18,7 @@ namespace sw
 {
     const SkillDef* SkillTreeDef::findSkill( const hashed_string& skillID ) const
     {
-        return VectorUtil::findBy<&SkillDef::_id>( _skillList, skillID );
+        return VectorUtil::findBy<&SkillDef::_id>( _skills, skillID );
     }
 
     int32 SkillTreeDef::computeDepth( const hashed_string& skillID ) const
@@ -43,21 +43,21 @@ namespace sw
     vector<hashed_string> SkillTreeDef::collectUnlearnableSkills() const
     {
         // 배울 수 있는 스킬에서 넓혀 간다. 끝까지 남는 것은 선행이 없거나, 도달 못 할 랭크를 요구하거나, 순환이다.
-        vector<uint8> learnableList( _skillList.size(), SW_FALSE );
+        vector<uint8> learnableList( _skills.size(), SW_FALSE );
         bool          bChanged = true;
         while ( bChanged )
         {
             bChanged = false;
-            for ( size_t index = 0; index < _skillList.size(); ++index )
+            for ( size_t index = 0; index < _skills.size(); ++index )
             {
                 if ( learnableList[index] == SW_TRUE )
                     continue;
                 bool bReady = true;
-                for ( const SkillRequirement& requirement : _skillList[index]._requirements )
+                for ( const SkillRequirement& requirement : _skills[index]._requirements )
                 {
                     const SkillDef* pRequired = findSkill( requirement._skillID );
                     const bool      bKnown    = pRequired != nullptr && requirement._rank <= pRequired->_maxRank;
-                    bReady                    = bReady && bKnown && learnableList[static_cast<size_t>( pRequired - _skillList.data() )] == SW_TRUE;
+                    bReady                    = bReady && bKnown && learnableList[static_cast<size_t>( pRequired - _skills.data() )] == SW_TRUE;
                 }
                 if ( bReady == false )
                     continue;
@@ -66,10 +66,10 @@ namespace sw
             }
         }
         vector<hashed_string> unlearnableList;
-        for ( size_t index = 0; index < _skillList.size(); ++index )
+        for ( size_t index = 0; index < _skills.size(); ++index )
         {
             if ( learnableList[index] == SW_FALSE )
-                unlearnableList.push_back( _skillList[index]._id );
+                unlearnableList.push_back( _skills[index]._id );
         }
         return unlearnableList;
     }
@@ -77,7 +77,7 @@ namespace sw
     bool SkillTreeDef::validateStatNames( vector_reference<const utf8* const> names, ValidationContext& context ) const
     {
         bool bValid = true;
-        for ( const SkillDef& skill : _skillList )
+        for ( const SkillDef& skill : _skills )
         {
             bValid = skill._statsPerRank.validateNames( names, skill._id.c_str(), context ) && bValid;
         }
@@ -166,7 +166,7 @@ namespace sw
                 bTreeValid = false;
                 continue;
             }
-            tree._skillList.push_back( skill );
+            tree._skills.push_back( skill );
         }
         // 없는 선행 스킬은 참조 표(`engine/settings/data_catalog_references.xml` — 같은 트리 안)가 오류로 알리고 로드를 멈춘다(예전에는 경고만 하고 영원히 못 배우는 스킬이 섰다).
         for ( const hashed_string& skillID : tree.collectUnlearnableSkills() )
@@ -189,7 +189,7 @@ namespace sw
     void SkillTreeState::initialize( const SkillTreeDef* pTree )
     {
         _pTree = pTree;
-        _ranks.assign( pTree != nullptr ? pTree->_skillList.size() : 0, 0 );
+        _ranks.assign( pTree != nullptr ? pTree->_skills.size() : 0, 0 );
         _points = 0; // 랭크만 비우면 다시 시작한 캐릭터가 앞 판의 남은 점수를 들고 간다
     }
 
@@ -197,7 +197,7 @@ namespace sw
     {
         if ( _pTree == nullptr )
             return nullopt;
-        return VectorUtil::findIndexBy<&SkillDef::_id, int32>( _pTree->_skillList, skillID );
+        return VectorUtil::findIndexBy<&SkillDef::_id, int32>( _pTree->_skills, skillID );
     }
 
     int32 SkillTreeState::getRank( const hashed_string& skillID ) const
@@ -211,7 +211,7 @@ namespace sw
         int32 spent = 0;
         for ( size_t index = 0; index < _ranks.size(); ++index )
         {
-            spent += _ranks[index] * _pTree->_skillList[index]._cost;
+            spent += _ranks[index] * _pTree->_skills[index]._cost;
         }
         return spent;
     }
@@ -222,7 +222,7 @@ namespace sw
         if ( found.has_value() == false )
             return SkillResult::UnknownSkill;
         const int32     index = *found;
-        const SkillDef& skill = _pTree->_skillList[static_cast<size_t>( index )];
+        const SkillDef& skill = _pTree->_skills[static_cast<size_t>( index )];
         const int32     rank  = _ranks[static_cast<size_t>( index )];
         if ( rank >= skill._maxRank )
             return SkillResult::MaxRank;
@@ -239,7 +239,7 @@ namespace sw
         {
             for ( size_t other = 0; other < _ranks.size(); ++other )
             {
-                const bool bGroupConflict = static_cast<int32>( other ) != index && _ranks[other] > 0 && _pTree->_skillList[other]._group == skill._group;
+                const bool bGroupConflict = static_cast<int32>( other ) != index && _ranks[other] > 0 && _pTree->_skills[other]._group == skill._group;
                 if ( bGroupConflict )
                     return SkillResult::GroupTaken;
             }
@@ -255,7 +255,7 @@ namespace sw
         if ( result != SkillResult::Ok )
             return result;
         const int32 index = findIndex( skillID ).value(); // 위의 검사가 기술을 확인했다
-        _points -= _pTree->_skillList[static_cast<size_t>( index )]._cost;
+        _points -= _pTree->_skills[static_cast<size_t>( index )]._cost;
         ++_ranks[static_cast<size_t>( index )];
         return SkillResult::Ok;
     }
@@ -266,13 +266,13 @@ namespace sw
         if ( found.has_value() == false || _ranks[static_cast<size_t>( *found )] <= 0 )
             return SkillResult::UnknownSkill;
         const int32     index   = *found;
-        const SkillDef& skill   = _pTree->_skillList[static_cast<size_t>( index )];
+        const SkillDef& skill   = _pTree->_skills[static_cast<size_t>( index )];
         const int32     newRank = _ranks[static_cast<size_t>( index )] - 1;
         for ( size_t other = 0; other < _ranks.size(); ++other )
         {
             if ( _ranks[other] <= 0 )
                 continue;
-            const SkillDef& otherSkill = _pTree->_skillList[other];
+            const SkillDef& otherSkill = _pTree->_skills[other];
             for ( const SkillRequirement& requirement : otherSkill._requirements )
             {
                 if ( requirement._skillID == skill._id && newRank < requirement._rank )
@@ -300,7 +300,7 @@ namespace sw
             bOpened = false;
             for ( size_t index = 0; index < leftList.size(); ++index )
             {
-                const SkillDef& skill = _pTree->_skillList[index];
+                const SkillDef& skill = _pTree->_skills[index];
                 if ( leftList[index] <= 0 || skill._requiredSpent > spent )
                     continue;
                 spent += leftList[index] * skill._cost;
@@ -333,7 +333,7 @@ namespace sw
         for ( size_t index = 0; index < _ranks.size(); ++index )
         {
             if ( _ranks[index] > 0 )
-                outStats.merge( _pTree->_skillList[index]._statsPerRank, static_cast<float32>( _ranks[index] ) );
+                outStats.merge( _pTree->_skills[index]._statsPerRank, static_cast<float32>( _ranks[index] ) );
         }
     }
 
@@ -342,7 +342,7 @@ namespace sw
         outAbilities.clear();
         for ( size_t index = 0; index < _ranks.size(); ++index )
         {
-            const hashed_string abilityID = SkillForm::findAbility( forms, _pTree->_skillList[index] );
+            const hashed_string abilityID = SkillForm::findAbility( forms, _pTree->_skills[index] );
             if ( _ranks[index] <= 0 || abilityID.empty() )
                 continue;
             SkillRank* const pFound = VectorUtil::findBy<&SkillRank::_id>( outAbilities, abilityID );
@@ -359,7 +359,7 @@ namespace sw
         for ( size_t index = 0; index < _ranks.size(); ++index )
         {
             if ( _ranks[index] > 0 )
-                outRanks.push_back( SkillRank{ _pTree->_skillList[index]._id, _ranks[index] } );
+                outRanks.push_back( SkillRank{ _pTree->_skills[index]._id, _ranks[index] } );
         }
     }
 
@@ -372,9 +372,9 @@ namespace sw
         for ( const SkillRank& saved : ranks )
         {
             const optional<int32> index = restored.findIndex( saved._id );
-            if ( index.has_value() == false || saved._rank > _pTree->_skillList[static_cast<size_t>( *index )]._maxRank )
+            if ( index.has_value() == false || saved._rank > _pTree->_skills[static_cast<size_t>( *index )]._maxRank )
                 return false;
-            restored._points += saved._rank * _pTree->_skillList[static_cast<size_t>( *index )]._cost;
+            restored._points += saved._rank * _pTree->_skills[static_cast<size_t>( *index )]._cost;
             totalRank += saved._rank;
         }
         bool bLearned = true;

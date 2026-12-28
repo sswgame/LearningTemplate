@@ -211,7 +211,7 @@ namespace sw
                 forEachReference( placement, doc, objectByFileID, [&]( const SceneDocument::GameObjectNode& gameObjectNode, uint64 targetFileID )
                 {
                     const auto targetIt = nodeByFileID.find( targetFileID );
-                    if ( targetIt == nodeByFileID.end() || containsLayers( gameObjectNode._dataLayerList, targetIt->second->_dataLayerList ) )
+                    if ( targetIt == nodeByFileID.end() || containsLayers( gameObjectNode._dataLayers, targetIt->second->_dataLayers ) )
                         return;
                     SW_LOG_ERROR_ID( "SceneCooker.DataLayerCrossReference", "Scene cook: '%#' - entity '%#' refers to '%#' on a data layer it is not on; put the referrer on that layer too or move the target", scenePath, gameObjectNode._name, targetIt->second->_name );
                     bValid = false;
@@ -265,7 +265,7 @@ namespace sw
             [[nodiscard]] static bool validatePlacement( const SceneEngineSubsystems& services, const SceneDocument& doc, const CookSourceFile& source, const ShippedRenderFeatureCheck& featureCheck )
             {
                 const bool bCheckLayers   = ContainerUtil::containsIf( doc._gameObjectNodes, []( const SceneDocument::GameObjectNode& gameObjectNode )
-                { return gameObjectNode._dataLayerList.empty() == false; } );
+                { return gameObjectNode._dataLayers.empty() == false; } );
                 const bool bCheckFeatures = featureCheck.shouldCheck( source.getAssetID() );
                 if ( bCheckLayers == false && bCheckFeatures == false )
                     return true;
@@ -367,7 +367,7 @@ namespace sw
                     return CookOutputResult::Failed;
                 }
                 SW_LOG_INFO_ID( "SceneCooker.CookedHLODMesh", "Cooked HLOD mesh '%#' (%# merged proxies, %# triangles)", outputPath.str(), static_cast<uint32>( data._sections.size() ),
-                                static_cast<uint32>( data._indexList.size() / 3 ) );
+                                static_cast<uint32>( data._indices.size() / 3 ) );
                 return CookOutputResult::Written;
             }
 
@@ -807,7 +807,7 @@ namespace sw
         struct PackGroup
         {
             uint64               _ownerFileID{ 0 };
-            vector<string>       _dataLayerList;
+            vector<string>       _dataLayers;
             string               _meshText;
             string               _materialText;
             string               _sectionText;
@@ -847,7 +847,7 @@ namespace sw
             for ( const size_t groupIndex : sameMeshGroups )
             {
                 PackGroup& group = groups[groupIndex];
-                const bool bSame = group._ownerFileID == ownerFileID && group._dataLayerList == node._dataLayerList && group._materialText == texts[kMaterial] &&
+                const bool bSame = group._ownerFileID == ownerFileID && group._dataLayers == node._dataLayers && group._materialText == texts[kMaterial] &&
                                    group._sectionText == texts[kSection] && group._renderFlags == renderFlags;
                 if ( bSame )
                 {
@@ -858,7 +858,7 @@ namespace sw
             if ( pGroup == nullptr )
             {
                 sameMeshGroups.push_back( groups.size() );
-                pGroup = &groups.emplace_back( PackGroup{ ownerFileID, node._dataLayerList, texts[kMesh], texts[kMaterial], texts[kSection], renderFlags, {} } );
+                pGroup = &groups.emplace_back( PackGroup{ ownerFileID, node._dataLayers, texts[kMesh], texts[kMaterial], texts[kSection], renderFlags, {} } );
             }
             pGroup->_transformTexts.push_back( texts[kPosition] );
             pGroup->_transformTexts.push_back( texts[kRotation] );
@@ -890,7 +890,7 @@ namespace sw
             node._name                 = nodeName.toString();
             node._fileID               = group._ownerFileID != 0 ? ( SceneDocument::computeInstanceIDScope( group._ownerFileID ) ^ ( kPackedInnerIDBase + groupIndex ) ) : nextTopFileID++;
             node._instanceAnchorFileID = group._ownerFileID;
-            node._dataLayerList        = group._dataLayerList;
+            node._dataLayers           = group._dataLayers;
 
             XMLDocument state;
             XMLNode     root = state.appendRoot( "GameObject" );

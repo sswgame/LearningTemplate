@@ -418,7 +418,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Tooltip = "Rail control points (world)", Units = m )
-        vector<float3> _pointList{};
+        vector<float3> _points{};
         PROPERTY( Tooltip = "Distance along the rail added to the point nearest the target", Units = m )
         float32 _pathOffset{ 0.0f };
         PROPERTY( Tooltip = "How the control points are joined" )

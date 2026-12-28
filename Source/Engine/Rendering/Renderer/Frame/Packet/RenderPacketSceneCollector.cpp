@@ -258,7 +258,7 @@ namespace sw
     void RenderPacketSceneCollector::populateViewShadows( RenderFramePacket& packet, const RenderPacketKeyLights& lights ) const
     {
         const RenderSettings& renderConfig = engine::getSubsystem<EngineConfig>()._render;
-        for ( RenderViewRequest& view : packet._viewList )
+        for ( RenderViewRequest& view : packet._views )
         {
             if ( view._bRender == SW_TRUE )
                 view._shadow = FrameShadowData::makeViewShadowFor( lights.getShadowCaster(), view._viewProj, renderConfig, packet._shadow );
@@ -275,7 +275,7 @@ namespace sw
         _lodViews.clear();
         if ( packet._bHasViewProj == SW_TRUE )
             _lodViews.push_back( LODView::make( packet._viewProj, packet._cameraPosition ) );
-        for ( const RenderViewRequest& view : packet._viewList )
+        for ( const RenderViewRequest& view : packet._views )
         {
             if ( view._bRender == SW_TRUE )
                 _lodViews.push_back( LODView::make( view._viewProj, view._position ) );
@@ -323,7 +323,7 @@ namespace sw
     {
         _gpuSceneBuilder->populateFromScene( pScene, packet._cameraPosition );
         // 추가 뷰(CCTV · PiP)는 자기 눈으로 투명을 정렬한다 — 주 카메라 순서로 그리면 반대편을 보는 뷰에서 앞뒤가 뒤집힌다.
-        _gpuSceneBuilder->computeViewTransparentOrders( packet._viewList );
+        _gpuSceneBuilder->computeViewTransparentOrders( packet._views );
 
         // 그릴 것이 정해졌으니 스냅샷을 내보내기 전에 GPU 쪽을 만들어 둔다. 렌더 스레드는 그리기만
         // 하면 된다(새 메시가 등장한 프레임에 RT 가 정점 버퍼 생성을 떠안지 않게).

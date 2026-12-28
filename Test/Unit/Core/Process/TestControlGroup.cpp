@@ -21,7 +21,7 @@ namespace
     /** @brief 경로 → 글 표로 파일을 흉내 내고, 물은 경로를 차례로 적습니다. */
     struct FakeKernelFiles
     {
-        vector<FakeKernelFile> _fileList;
+        vector<FakeKernelFile> _files;
         vector<string>         _askedList;
 
         ControlGroup::ReadFileFunction makeReader()
@@ -29,7 +29,7 @@ namespace
             return [this]( string_view path, string& outText )
             {
                 _askedList.push_back( string( path ) );
-                for ( const FakeKernelFile& file : _fileList )
+                for ( const FakeKernelFile& file : _files )
                 {
                     if ( file._path == path )
                     {
@@ -50,7 +50,7 @@ namespace
 SW_TEST_CASE( ControlGroupTest, MemoryVersionTwoTakesSmallestUpward )
 {
     FakeKernelFiles files;
-    files._fileList = { { "/sys/fs/cgroup/user.slice/app.scope/memory.max", "max\n" }, { "/sys/fs/cgroup/user.slice/memory.max", "1073741824\n" } };
+    files._files = { { "/sys/fs/cgroup/user.slice/app.scope/memory.max", "max\n" }, { "/sys/fs/cgroup/user.slice/memory.max", "1073741824\n" } };
     const optional<uint64> bytes = ControlGroup::findMemoryLimit( "0::/user.slice/app.scope\n", files.makeReader() );
     SW_EXPECT_TRUE( bytes.has_value() && *bytes == uint64{ 1073741824 } );
     SW_EXPECT_EQUAL( size_t{ 3 }, files._askedList.size() ); // 제 그룹 · 부모 · 마운트 뿌리
@@ -64,7 +64,7 @@ SW_TEST_CASE( ControlGroupTest, MemoryVersionTwoTakesSmallestUpward )
 SW_TEST_CASE( ControlGroupTest, MemoryVersionOneLineWinsAndFallsToMountRoot )
 {
     FakeKernelFiles files;
-    files._fileList = { { "/sys/fs/cgroup/memory/memory.limit_in_bytes", "536870912\n" } };
+    files._files = { { "/sys/fs/cgroup/memory/memory.limit_in_bytes", "536870912\n" } };
     const optional<uint64> bytes = ControlGroup::findMemoryLimit( "0::/docker/abc\n7:cpu,cpuacct:/docker/abc\n4:blkio,memory:/docker/abc\n", files.makeReader() );
     SW_EXPECT_TRUE( bytes.has_value() && *bytes == uint64{ 536870912 } );
     SW_EXPECT_EQUAL( string( "/sys/fs/cgroup/memory/docker/abc/memory.limit_in_bytes" ), files._askedList.front() );
@@ -89,7 +89,7 @@ SW_TEST_CASE( ControlGroupTest, ProcessorVersionTwoRoundsQuotaUp )
     const auto findWith = []( string_view cpuMax )
     {
         FakeKernelFiles files;
-        files._fileList = { { "/sys/fs/cgroup/app/cpu.max", string( cpuMax ) } };
+        files._files = { { "/sys/fs/cgroup/app/cpu.max", string( cpuMax ) } };
         return ControlGroup::findProcessorLimit( "0::/app\n", files.makeReader() );
     };
     const optional<uint32> two = findWith( "200000 100000\n" );
@@ -106,7 +106,7 @@ SW_TEST_CASE( ControlGroupTest, ProcessorVersionTwoRoundsQuotaUp )
 SW_TEST_CASE( ControlGroupTest, ProcessorParentQuotaWins )
 {
     FakeKernelFiles files;
-    files._fileList = { { "/sys/fs/cgroup/a/b/cpu.max", "max 100000\n" }, { "/sys/fs/cgroup/a/cpu.max", "300000 100000\n" }, { "/sys/fs/cgroup/cpu.max", "800000 100000\n" } };
+    files._files = { { "/sys/fs/cgroup/a/b/cpu.max", "max 100000\n" }, { "/sys/fs/cgroup/a/cpu.max", "300000 100000\n" }, { "/sys/fs/cgroup/cpu.max", "800000 100000\n" } };
     const optional<uint32> processorCount = ControlGroup::findProcessorLimit( "0::/a/b\n", files.makeReader() );
     SW_EXPECT_TRUE( processorCount.has_value() && *processorCount == 3u );
 }
@@ -118,13 +118,13 @@ SW_TEST_CASE( ControlGroupTest, ProcessorParentQuotaWins )
 SW_TEST_CASE( ControlGroupTest, ProcessorVersionOneReadsCfsFiles )
 {
     FakeKernelFiles files;
-    files._fileList = { { "/sys/fs/cgroup/cpu/cpu.cfs_quota_us", "250000\n" }, { "/sys/fs/cgroup/cpu/cpu.cfs_period_us", "100000\n" } };
+    files._files = { { "/sys/fs/cgroup/cpu/cpu.cfs_quota_us", "250000\n" }, { "/sys/fs/cgroup/cpu/cpu.cfs_period_us", "100000\n" } };
     const optional<uint32> processorCount = ControlGroup::findProcessorLimit( "0::/docker/abc\n3:cpuset:/docker/abc\n7:cpu,cpuacct:/docker/abc\n", files.makeReader() );
     SW_EXPECT_TRUE( processorCount.has_value() && *processorCount == 3u );
     SW_EXPECT_EQUAL( string( "/sys/fs/cgroup/cpu/docker/abc/cpu.cfs_quota_us" ), files._askedList.front() );
 
     FakeKernelFiles unlimited;
-    unlimited._fileList = { { "/sys/fs/cgroup/cpu/cpu.cfs_quota_us", "-1\n" }, { "/sys/fs/cgroup/cpu/cpu.cfs_period_us", "100000\n" } };
+    unlimited._files = { { "/sys/fs/cgroup/cpu/cpu.cfs_quota_us", "-1\n" }, { "/sys/fs/cgroup/cpu/cpu.cfs_period_us", "100000\n" } };
     SW_EXPECT_FALSE( ControlGroup::findProcessorLimit( "7:cpu,cpuacct:/\n", unlimited.makeReader() ).has_value() );
 }
 

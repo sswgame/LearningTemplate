@@ -104,7 +104,7 @@ namespace sw
         PROPERTY()
         bool _bProgressOnceHurt{ false };
 
-        vector<NeedLevelDef>  _stageList;
+        vector<NeedLevelDef>  _stages;
         vector<NeedStressDef> _stresses;
     };
 

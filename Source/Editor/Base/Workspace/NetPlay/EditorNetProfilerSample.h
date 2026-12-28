@@ -42,7 +42,7 @@ namespace sw::editor
     /** @brief 시계열의 표본 하나입니다. */
     struct EditorNetProfilerSample
     {
-        EnumArray<EditorNetProfilerChannel, float32> _valueArray{};
+        EnumArray<EditorNetProfilerChannel, float32> _values{};
 
         // 시계열과 비중의 계산입니다. 탭과 테스트가 같이 씁니다.
         /** @brief 자식 프로세스에 보고를 묻는 간격입니다. 응답 줄이 자식 로그에도 남으므로 느리게 묻습니다. */

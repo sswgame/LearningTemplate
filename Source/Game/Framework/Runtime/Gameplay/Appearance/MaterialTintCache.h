@@ -41,7 +41,7 @@ namespace sw
         /** @brief 선형 색 @p linearColor 판 `apply` 입니다(HDR 효과 색 · 밝힘 틴트). */
         [[nodiscard]] bool applyLinear( MeshComponent& mesh, const float4& linearColor );
         /** @brief 든 인스턴스를 모두 놓습니다. */
-        void clear() { _entryList.clear(); }
+        void clear() { _entries.clear(); }
 
     private:
         /** @brief `acquireLinear` 의 몸통입니다. 든 인스턴스의 자리를 돌려주며 다음 `getOrCreate` 전까지만 유효합니다(사본 없이 비교하려는 `applyLinear` 가 쓴다). */
@@ -55,6 +55,6 @@ namespace sw
         };
 
     private:
-        vector<Entry> _entryList;
+        vector<Entry> _entries;
     };
 } // namespace sw

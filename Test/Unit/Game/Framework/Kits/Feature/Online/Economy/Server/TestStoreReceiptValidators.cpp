@@ -385,7 +385,7 @@ SW_TEST_CASE( StoreReceiptValidatorTest, ApplyOrderFactsComparesWithTheAsk )
     info._status        = ReceiptStatus::Valid;
     info._transactionID = "1";
     info._storeBuyerID  = "b";
-    info._itemList.push_back( ReceiptLineItem{ "p", 1 } );
+    info._items.push_back( ReceiptLineItem{ "p", 1 } );
     SW_EXPECT_TRUE( apply( queryOrder, info )._status == ReceiptStatus::Valid );
     SW_EXPECT_EQUAL( string( "b" ), apply( queryOrder, info )._storeBuyerID );
 
@@ -403,13 +403,13 @@ SW_TEST_CASE( StoreReceiptValidatorTest, ApplyOrderFactsComparesWithTheAsk )
     SW_EXPECT_TRUE( apply( queryOrder, noOrder )._status == ReceiptStatus::Invalid );
 
     ReceiptOrderInfo noProduct = info;
-    noProduct._itemList.clear();
+    noProduct._items.clear();
     SW_EXPECT_TRUE( apply( queryOrder, noProduct )._status == ReceiptStatus::Invalid );
     ReceiptOrderInfo oneBadItem = info;
-    oneBadItem._itemList.push_back( ReceiptLineItem{ "q", 0 } ); // 수를 모르는 줄 하나가 주문 전체를 거절한다
+    oneBadItem._items.push_back( ReceiptLineItem{ "q", 0 } ); // 수를 모르는 줄 하나가 주문 전체를 거절한다
     SW_EXPECT_TRUE( apply( queryOrder, oneBadItem )._status == ReceiptStatus::Invalid );
     ReceiptOrderInfo oneNameless = info;
-    oneNameless._itemList.push_back( ReceiptLineItem{ "", 1 } );
+    oneNameless._items.push_back( ReceiptLineItem{ "", 1 } );
     SW_EXPECT_TRUE( apply( queryOrder, oneNameless )._status == ReceiptStatus::Invalid );
     ReceiptOrderInfo refundedNoProduct = noProduct;
     refundedNoProduct._status          = ReceiptStatus::Refunded;
@@ -421,13 +421,13 @@ SW_TEST_CASE( StoreReceiptValidatorTest, ApplyOrderFactsComparesWithTheAsk )
     ReceiptOrderInfo silent;
     silent._status        = ReceiptStatus::Valid;
     silent._transactionID = "9";
-    silent._itemList.push_back( ReceiptLineItem{ "", 2 } );
+    silent._items.push_back( ReceiptLineItem{ "", 2 } );
     SW_EXPECT_TRUE( apply( queryProduct, silent )._status == ReceiptStatus::Valid );
-    SW_EXPECT_EQUAL( string( "p" ), apply( queryProduct, silent )._itemList[0]._productID );
-    SW_EXPECT_EQUAL( int64( 2 ), apply( queryProduct, silent )._itemList[0]._quantity );
+    SW_EXPECT_EQUAL( string( "p" ), apply( queryProduct, silent )._items[0]._productID );
+    SW_EXPECT_EQUAL( int64( 2 ), apply( queryProduct, silent )._items[0]._quantity );
     SW_EXPECT_EQUAL( string( "9" ), apply( queryProduct, silent )._transactionID );
     ReceiptOrderInfo otherProduct        = silent;
-    otherProduct._itemList[0]._productID = "q";
+    otherProduct._items[0]._productID = "q";
     SW_EXPECT_TRUE( apply( queryProduct, otherProduct )._status == ReceiptStatus::Invalid );
     ReceiptOrderInfo otherKey = silent;
     otherKey._answeredKey     = "x";
@@ -605,9 +605,9 @@ SW_TEST_CASE( GoogleReceiptValidatorTest, PurchasedIsValidAndWaitsForTheGrant )
     SW_EXPECT_TRUE( result._status == ReceiptStatus::Valid );
     SW_EXPECT_EQUAL( string( "google" ), result._storeName );
     SW_EXPECT_EQUAL( string( "GPA.1" ), result._transactionID );
-    SW_REQUIRE_EQUAL( size_t( 1 ), result._itemList.size() );
-    SW_EXPECT_EQUAL( string( "gem100" ), result._itemList[0]._productID );
-    SW_EXPECT_EQUAL( int64( 1 ), result._itemList[0]._quantity ); // 구글 문서: 수를 말하지 않으면 하나다
+    SW_REQUIRE_EQUAL( size_t( 1 ), result._items.size() );
+    SW_EXPECT_EQUAL( string( "gem100" ), result._items[0]._productID );
+    SW_EXPECT_EQUAL( int64( 1 ), result._items[0]._quantity ); // 구글 문서: 수를 말하지 않으면 하나다
     SW_EXPECT_EQUAL( string( "tok" ), result._storeBuyerID );
     SW_EXPECT_EQUAL( kNow.count(), result._purchaseTime.count() );
     SW_EXPECT_EQUAL( kTicket, result._ticket );
@@ -676,8 +676,8 @@ SW_TEST_CASE( GoogleReceiptValidatorTest, BodyThatIsNotJSONIsRetry )
         fixture._productBody                     = pBody;
         const ReceiptValidationResult result = fixture.validate();
         SW_EXPECT_TRUE_MSG( result._status == ReceiptStatus::Retry, pBody );
-        SW_REQUIRE_EQUAL( size_t( 1 ), result._itemList.size() ); // 물은 상품이다
-        SW_EXPECT_EQUAL( string( "gem100" ), result._itemList[0]._productID );
+        SW_REQUIRE_EQUAL( size_t( 1 ), result._items.size() ); // 물은 상품이다
+        SW_EXPECT_EQUAL( string( "gem100" ), result._items[0]._productID );
     }
     SW_EXPECT_EQUAL( 0, fixture._acknowledgeCount );
 }
@@ -696,8 +696,8 @@ SW_TEST_CASE( GoogleReceiptValidatorTest, StateAndEchoDecideTheResult )
     fixture._productBody                           = R"({"orderId":"GPA.1","purchaseState":0,"quantity":3})";
     const ReceiptValidationResult multipleItem = fixture.validate();
     SW_EXPECT_TRUE( multipleItem._status == ReceiptStatus::Valid );
-    SW_REQUIRE_EQUAL( size_t( 1 ), multipleItem._itemList.size() );
-    SW_EXPECT_EQUAL( int64( 3 ), multipleItem._itemList[0]._quantity );
+    SW_REQUIRE_EQUAL( size_t( 1 ), multipleItem._items.size() );
+    SW_EXPECT_EQUAL( int64( 3 ), multipleItem._items[0]._quantity );
     for ( const utf8* pBody : {
               R"({"orderId":"GPA.1","purchaseState":0,"quantity":0})",
               R"({"orderId":"GPA.1","purchaseState":0,"quantity":-1})",
@@ -827,9 +827,9 @@ SW_TEST_CASE( AppleReceiptValidatorTest, SignedTransactionIsValid )
     SW_EXPECT_TRUE( result._status == ReceiptStatus::Valid );
     SW_EXPECT_EQUAL( string( "apple" ), result._storeName );
     SW_EXPECT_EQUAL( string( "1234" ), result._transactionID );
-    SW_REQUIRE_EQUAL( size_t( 1 ), result._itemList.size() );
-    SW_EXPECT_EQUAL( string( "gem100" ), result._itemList[0]._productID );
-    SW_EXPECT_EQUAL( int64( 2 ), result._itemList[0]._quantity );
+    SW_REQUIRE_EQUAL( size_t( 1 ), result._items.size() );
+    SW_EXPECT_EQUAL( string( "gem100" ), result._items[0]._productID );
+    SW_EXPECT_EQUAL( int64( 2 ), result._items[0]._quantity );
     SW_EXPECT_EQUAL( string( "tok" ), result._storeBuyerID );
     SW_EXPECT_EQUAL( kNow.count(), result._purchaseTime.count() );
     SW_EXPECT_TRUE( result._bSandbox == SW_FALSE );

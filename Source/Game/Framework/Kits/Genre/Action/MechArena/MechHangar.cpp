@@ -17,7 +17,7 @@ namespace sw
         const SkillTreeDef* const pTree = _state.getTree();
         if ( pTree == nullptr )
             return nullopt;
-        for ( const SkillDef& mech : pTree->_skillList )
+        for ( const SkillDef& mech : pTree->_skills )
         {
             if ( unlockMech( mech._id ) == SkillResult::Ok )
                 return mech._id;

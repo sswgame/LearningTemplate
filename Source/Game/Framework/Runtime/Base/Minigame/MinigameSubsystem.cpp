@@ -849,7 +849,7 @@ namespace sw
         {
             MinigameResult pending = std::move( *_pendingLeave );
             _pendingLeave          = nullopt;
-            (void)leave( pending._resultName, std::move( pending._valueList ) ); // 실패는 leave 가 알렸다
+            (void)leave( pending._resultName, std::move( pending._values ) ); // 실패는 leave 가 알렸다
         }
         if ( _pendingEnter.empty() )
             return;
@@ -1033,8 +1033,8 @@ namespace sw
         MinigameFrame* const pTop = _stack.findTop();
         if ( _pendingLeave.has_value() && pTop != nullptr )
         {
-            pTop->removeMatchScore( _pendingLeave->_valueList );
-            _stack.pushResult( findReturnScene( *pTop ), MinigameResult{ pTop->_definition._name, _pendingLeave->_resultName, std::move( _pendingLeave->_valueList ) } );
+            pTop->removeMatchScore( _pendingLeave->_values );
+            _stack.pushResult( findReturnScene( *pTop ), MinigameResult{ pTop->_definition._name, _pendingLeave->_resultName, std::move( _pendingLeave->_values ) } );
         }
         _pReturning.reset();     // 저장 막기도 풀린다 — 새 씬(세이브 · 타이틀)이 바깥 진행이다
         _pPreviousStack.reset(); // 세이브의 맵을 기다리던 부른 쪽은 밀려난 로드의 끝(nullptr)을 받는다

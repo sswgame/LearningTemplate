@@ -42,11 +42,11 @@ namespace sw::editor
         if ( generation == _generation )
             return;
         _generation = generation;
-        _itemList   = EditorComponentTypeItem::collectVisible();
+        _items      = EditorComponentTypeItem::collectVisible();
         _categorizedMap.clear();
-        for ( size_t index = 0; index < _itemList.size(); ++index )
+        for ( size_t index = 0; index < _items.size(); ++index )
         {
-            const EditorComponentTypeItem& item = _itemList[index];
+            const EditorComponentTypeItem& item = _items[index];
             _categorizedMap[string{ item._category.empty() ? string_view{ "General" } : item._category }].push_back( index );
         }
     }

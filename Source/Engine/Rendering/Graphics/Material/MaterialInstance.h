@@ -177,9 +177,9 @@ namespace sw
         struct ValueOverride
         {
             hashed_string           _name;
-            string                  _text;            ///< `ValueType::Text` 일 때만 쓴다
-            float32                 _valueArray[4]{}; ///< `Scalar` 는 앞 한 칸, `Vector` 는 네 칸
-            MaterialParameterHandle _handle{};        ///< 부모 프로퍼티의 자리(패킹 때 찾는다 — 부모의 배치가 바뀔 때만 다시 찾는다)
+            string                  _text;        ///< `ValueType::Text` 일 때만 쓴다
+            float32                 _values[4]{}; ///< `Scalar` 는 앞 한 칸, `Vector` 는 네 칸
+            MaterialParameterHandle _handle{};    ///< 부모 프로퍼티의 자리(패킹 때 찾는다 — 부모의 배치가 바뀔 때만 다시 찾는다)
             ValueType               _type{ ValueType::Text };
             uint8                   _bDirty{ SW_TRUE }; ///< 마지막 사본 뒤에 바뀌었다 — 다음 사본이 이 칸만 다시 쓴다
 

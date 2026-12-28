@@ -541,11 +541,11 @@ SW_TEST_CASE( PartyLobbyLogicTest, CreateLobbyValidatesAndLists )
     fixture._service.createLobby( kAlice, bad, kNow, 4 );
     SW_EXPECT_TRUE( fixture.take( 4 )._result.hasError( OnlineError::kInvalidRequest ) );
     bad = request;
-    bad._settingList.push_back( LobbySetting{ "Bad Key", "v" } );
+    bad._settings.push_back( LobbySetting{ "Bad Key", "v" } );
     fixture._service.createLobby( kAlice, bad, kNow, 4 );
     SW_EXPECT_TRUE( fixture.take( 4 )._result.hasError( OnlineError::kInvalidRequest ) );
 
-    request._settingList.push_back( LobbySetting{ "map.name", "desert" } );
+    request._settings.push_back( LobbySetting{ "map.name", "desert" } );
     fixture._service.createLobby( kAlice, request, kNow, 4 );
     const PartyLobbyCompletion created = fixture.take( 4 );
     SW_EXPECT_TRUE( created._result == MatchmakingResult::Ok );
@@ -555,8 +555,8 @@ SW_TEST_CASE( PartyLobbyLogicTest, CreateLobbyValidatesAndLists )
     const vector<LobbySnapshot> lobbies = fixture.list();
     SW_REQUIRE_EQUAL( size_t( 1 ), lobbies.size() );
     SW_EXPECT_EQUAL( created._lobby._lobbyID, lobbies[0]._lobbyID );
-    SW_REQUIRE_EQUAL( size_t( 1 ), lobbies[0]._settingList.size() );
-    SW_EXPECT_EQUAL( string( "desert" ), lobbies[0]._settingList[0]._value );
+    SW_REQUIRE_EQUAL( size_t( 1 ), lobbies[0]._settings.size() );
+    SW_EXPECT_EQUAL( string( "desert" ), lobbies[0]._settings[0]._value );
 
     SW_EXPECT_TRUE( fixture.list( "other" ).empty() );
     fixture._service.listLobbies( "Bad Mode", 8 );

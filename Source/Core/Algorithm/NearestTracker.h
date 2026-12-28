@@ -76,16 +76,16 @@ namespace sw
         void offer( float32 key, const TValue& value )
         {
             const bool bFull = _count == kCapacity;
-            if ( bFull && key >= _keyArray[_count - 1u] )
+            if ( bFull && key >= _keys[_count - 1u] )
                 return;
             uint32 slot = bFull ? _count - 1u : _count;
-            for ( ; slot > 0u && key < _keyArray[slot - 1u]; --slot )
+            for ( ; slot > 0u && key < _keys[slot - 1u]; --slot )
             {
-                _keyArray[slot]   = _keyArray[slot - 1u];
-                _valueArray[slot] = _valueArray[slot - 1u];
+                _keys[slot]   = _keys[slot - 1u];
+                _values[slot] = _values[slot - 1u];
             }
-            _keyArray[slot]   = key;
-            _valueArray[slot] = value;
+            _keys[slot]   = key;
+            _values[slot] = value;
             if ( bFull == false )
                 ++_count;
         }
@@ -96,12 +96,12 @@ namespace sw
         [[nodiscard]] const TValue& operator[]( uint32 index ) const
         {
             SW_CHECK_INDEX( index, _count );
-            return _valueArray[index];
+            return _values[index];
         }
 
     private:
-        float32 _keyArray[kCapacity]{};
-        TValue  _valueArray[kCapacity]{};
+        float32 _keys[kCapacity]{};
+        TValue  _values[kCapacity]{};
         uint32  _count{ 0 };
     };
 } // namespace sw

@@ -103,7 +103,7 @@ namespace sw
          */
         [[nodiscard]] bool applyDamage( const DestructionDamageEvent& event, DestructionChange& outChange );
 
-        const vector<DestructionGroup>& getGroups() const { return _groupList; }
+        const vector<DestructionGroup>& getGroups() const { return _groups; }
         /** @brief 번호에 해당하는 그룹을 반환합니다. 없으면 nullptr 입니다. */
         const DestructionGroup* findGroup( uint32 groupID ) const;
         /** @brief 잎이 속한 그룹 번호입니다. */
@@ -192,7 +192,7 @@ namespace sw
         vector<uint8>            _linkBrokenList;
         vector<uint32>           _leafLinkStarts; ///< 잎마다 `_leafLinkIndices` 의 시작 위치다(잎 수 + 1).
         vector<uint32>           _leafLinkIndices;
-        vector<DestructionGroup> _groupList;        ///< 번호 오름차순이다.
+        vector<DestructionGroup> _groups;           ///< 번호 오름차순이다.
         IDAllocator<uint32>      _groupIDAllocator; ///< 그룹 번호(스냅숏에 다음 값이 실린다)
         uint32                   _eventCount;       ///< 적용한 피해 사건 수다(해시에 포함한다).
         vector<float32>          _scratchStrains;   ///< applyDamage 가 잎별 변형을 담는 버퍼다(재사용한다).

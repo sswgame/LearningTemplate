@@ -268,11 +268,11 @@ namespace sw
         {
             hand._direction = Internal::getForwardDirection( fighter._side );
         }
-        else if ( _random.nextChance( _cpuAttackChance ) && fighter._pDef->_moveList.empty() == false )
+        else if ( _random.nextChance( _cpuAttackChance ) && fighter._pDef->_moves.empty() == false )
         {
             // 첫 단계의 버튼만 누른다 — 방향이 드는 커맨드는 컴퓨터가 쓰지 않는다.
-            const int32         moveIndex = _random.nextInt( 0, static_cast<int32>( fighter._pDef->_moveList.size() ) - 1 );
-            const InputCommand& command   = fighter._pDef->_moveList[static_cast<size_t>( moveIndex )]._command;
+            const int32         moveIndex = _random.nextInt( 0, static_cast<int32>( fighter._pDef->_moves.size() ) - 1 );
+            const InputCommand& command   = fighter._pDef->_moves[static_cast<size_t>( moveIndex )]._command;
             frame._buttons                = command._steps.empty() ? uint16{ 0 } : command._steps.front()._buttons;
             hand._direction               = Internal::kNeutral;
         }
@@ -294,7 +294,7 @@ namespace sw
         const optional<int32>   moveIndex    = pDef != nullptr ? pDef->findMoveIndex( event._moveID ) : nullopt;
         if ( moveIndex.has_value() == false )
             return;
-        const hashed_string sound = Internal::findMoveSound( event._type, pDef->_moveList[static_cast<size_t>( *moveIndex )]._frame );
+        const hashed_string sound = Internal::findMoveSound( event._type, pDef->_moves[static_cast<size_t>( *moveIndex )]._frame );
         getSoundQueue().queueEvent( sound );
     }
 

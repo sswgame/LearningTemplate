@@ -44,8 +44,8 @@ namespace sw
                 LiveLinkFaceFrame frame;
                 frame._deviceID    = "livelink.send";
                 frame._subjectName = "Scenario";
-                frame._valueList.assign( layout._channelList.size(), 0.0f );
-                frame._valueList[*channel] = value;
+                frame._values.assign( layout._channels.size(), 0.0f );
+                frame._values[*channel] = value;
                 vector<uint8> byteList;
                 LiveLinkFaceFrame::write( frame, static_cast<uint8>( layout._packetVersion ), byteList );
                 UDPNetTransport transport;

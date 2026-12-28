@@ -39,7 +39,7 @@ namespace sw
         /** @brief 바디가 사는 2D 씬입니다(없으면 nullptr). */
         IPhysicsScene2D* findScene() const { return _motion.findScene(); }
 
-        const vector<PhysicsShapeDesc2D>& getShapes() const { return _shapeList; }
+        const vector<PhysicsShapeDesc2D>& getShapes() const { return _shapes; }
         /** @brief 셰이프를 바꿉니다(바디를 다시 짓는다). */
         void setShapes( const vector<PhysicsShapeDesc2D>& shapes );
         /** @brief 셰이프 하나로 바꿉니다. */
@@ -90,7 +90,7 @@ namespace sw
 
     private:
         PROPERTY( Category = "Body", Tooltip = "Collision shapes; more than one makes a compound body" )
-        vector<PhysicsShapeDesc2D> _shapeList{ PhysicsShapeDesc2D{} };
+        vector<PhysicsShapeDesc2D> _shapes{ PhysicsShapeDesc2D{} };
 
         PROPERTY( Transient )
         RigidBodyMotion<PhysicsDimension2D> _motion; ///< 바디 몸통(강체 칸 · 키네마틱 목표 · 읽어 둔 월드 자세)

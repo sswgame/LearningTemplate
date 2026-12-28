@@ -23,7 +23,7 @@ namespace sw
             MemoryBlock  block      = MemoryBlock::allocate( blockBytes );
             _pCursor                = block.getAs<utf8>();
             _remainingBytes         = blockBytes;
-            _blockList.push_back( std::move( block ) );
+            _blocks.push_back( std::move( block ) );
         }
         utf8* const pStored = _pCursor;
         Memory::copy( pStored, text.data(), text.size() );

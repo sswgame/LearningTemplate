@@ -72,7 +72,7 @@ namespace sw::editor
      */
     struct EditorAssetMoveEvent
     {
-        vector<EditorAssetIDMove> _moveList;     ///< 옮기기마다 옛 · 새 에셋 id
+        vector<EditorAssetIDMove> _moves;        ///< 옮기기마다 옛 · 새 에셋 id
         vector<string>            _rewrittenIDs; ///< 글을 고친 참조 파일(옮긴 뒤의 id — 함께 옮긴 참조자는 새 id)
     };
     /** @brief 에셋 옮김 알림입니다(`EditorWorkspaceSubsystem::notifyAssetsMoved`). */

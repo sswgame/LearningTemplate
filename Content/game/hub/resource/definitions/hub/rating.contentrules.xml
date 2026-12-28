@@ -4,7 +4,7 @@
      값은 상용 서비스 기준의 기본값이다: 채팅 · 거래 · 결제 14 세(개인정보 보호법의 아동 동의 나이), 확률형 19 세(청소년 사행성 제한),
      이용 시간 13 세 미만 60 분 · 19 세 미만 180 분. 본인 인증 · 아동 정보 수집 같은 법정 값은 서비스를 열기 전에 정한다. -->
 <ContentRuleCatalog>
-	<Rule id="content.blood" name="Blood" category="Content" minValue="0" maxValue="2" defaultValue="2" choiceList="Off, Reduced, Full">
+	<Rule id="content.blood" name="Blood" category="Content" minValue="0" maxValue="2" defaultValue="2" choices="Off, Reduced, Full">
 		<AgeLimit belowAge="18" maxValue="1" />
 		<AgeLimit belowAge="12" maxValue="0" />
 	</Rule>

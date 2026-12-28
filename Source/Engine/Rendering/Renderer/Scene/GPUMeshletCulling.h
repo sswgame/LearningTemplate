@@ -74,7 +74,7 @@ namespace sw
         bool tryAddJob( uint32 batchIndex, uint32 capacity, uint32 sectionFirstIndex, span<const shadermath::GPUMeshlet> meshlets );
 
         const vector<GPUMeshletDrawJob>&      getJobs() const { return _jobs; }
-        const vector<shadermath::GPUMeshlet>& getMeshlets() const { return _meshletList; }
+        const vector<shadermath::GPUMeshlet>& getMeshlets() const { return _meshlets; }
         /** @brief 한 뷰의 meshlet 인자 구간 원소 수(일마다 `getArgsElementCount`)입니다. */
         uint32 getArgsCount() const { return _argsCount; }
 
@@ -87,7 +87,7 @@ namespace sw
         };
 
         vector<GPUMeshletDrawJob>      _jobs;
-        vector<shadermath::GPUMeshlet> _meshletList;
+        vector<shadermath::GPUMeshlet> _meshlets;
         /** @brief 원본 meshlet 범위의 시작 주소에서 모은 버퍼 자리입니다. `clear` 마다 비운다. */
         unordered_map<const shadermath::GPUMeshlet*, MeshletRange> _meshletRangeMap;
         uint32                                                     _argsCount{ 0 };

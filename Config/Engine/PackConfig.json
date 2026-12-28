@@ -36,7 +36,7 @@
     "desktop.ini",
     "*.swp"
   ],
-  "_ruleList": [
+  "_rules": [
     {
       "_name": "Exclude_Localization_Authoring_Tables",
       "_excludeFolders": [],
@@ -58,7 +58,7 @@
       { "_name": "InputUIPipelineDialogue_ReadByName", "_patterns": [ "game/input/**", "game/ui/**", "game/dialogue/**", "common/input/**", "common/ui/**" ], "_bAutomationOnly": false },
       { "_name": "CommonSql_ReadByLiteralPath", "_patterns": [ "common/sql/**" ], "_bAutomationOnly": false }
     ],
-    "_unfollowedFieldList": [ "assetRoots" ],
+    "_unfollowedFields": [ "assetRoots" ],
     "_entryCatalogs": [
       { "_type": "item", "_suffix": ".items.xml", "_entryElement": "Item", "_idAttribute": "id", "_catalogKeyTag": "ItemDef" },
       { "_type": "visual", "_suffix": ".itemvisuals.xml", "_entryElement": "ItemVisual", "_idAttribute": "id", "_catalogKeyTag": "" },
@@ -67,7 +67,7 @@
       { "_type": "preset", "_suffix": ".characterpresets.xml", "_entryElement": "CharacterAppearance", "_idAttribute": "id", "_catalogKeyTag": "CharacterAppearanceDef" },
       { "_type": "bodyprofile", "_suffix": ".bodyprofiles.xml", "_entryElement": "BodyProfile", "_idAttribute": "id", "_catalogKeyTag": "" }
     ],
-    "_entryIDFieldList": [
+    "_entryIDFields": [
       { "_field": "item", "_type": "item" },
       { "_field": "items", "_type": "item" },
       { "_field": "visual", "_type": "visual" },

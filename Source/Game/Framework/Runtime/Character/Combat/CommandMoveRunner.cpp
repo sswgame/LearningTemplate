@@ -15,7 +15,7 @@ namespace sw
     } // namespace
 
     CommandMoveRunner::CommandMoveRunner()
-        : _moveList{}
+        : _moves{}
         , _commands{}
         , _frames{}
         , _buffer{}
@@ -28,7 +28,7 @@ namespace sw
 
     bool CommandMoveRunner::setMoves( const vector<CommandMoveDef>& moveList, const MoveCatalog& moves )
     {
-        _moveList.clear();
+        _moves.clear();
         _commands.clear();
         _frames.clear();
         reset();
@@ -39,7 +39,7 @@ namespace sw
             if ( parser.parse( move._command, command ) == false )
             {
                 SW_LOG_ERROR_ID( "CommandMove.BadCommand", "Command move '%#' has an unreadable command '%#' - no command moves are used", move._id.c_str(), move._command.c_str() );
-                _moveList.clear();
+                _moves.clear();
                 _commands.clear();
                 _frames.clear();
                 return false;
@@ -48,13 +48,13 @@ namespace sw
             if ( pFrame == nullptr )
             {
                 SW_LOG_ERROR_ID( "CommandMove.UnknownMove", "Command move '%#' is not in the move table - no command moves are used", move._id.c_str() );
-                _moveList.clear();
+                _moves.clear();
                 _commands.clear();
                 _frames.clear();
                 return false;
             }
             command._id = move._id;
-            _moveList.push_back( move );
+            _moves.push_back( move );
             _commands.push_back( command );
             _frames.push_back( *pFrame );
         }
@@ -72,7 +72,7 @@ namespace sw
 
     const CommandMoveDef* CommandMoveRunner::getPlayingMove() const
     {
-        return _playing == CommandMoveRunnerInternal::kIdle ? nullptr : &_moveList[static_cast<size_t>( _playing )];
+        return _playing == CommandMoveRunnerInternal::kIdle ? nullptr : &_moves[static_cast<size_t>( _playing )];
     }
 
     optional<int32> CommandMoveRunner::step( const InputFrame& frame, int32 facing )

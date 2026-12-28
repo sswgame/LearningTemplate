@@ -48,7 +48,7 @@ SW_TEST_CASE( QuestFlowEditModelTest, RowsComeFromTheRuntime )
     QuestFlowEditModel model{ modelStack };
     SW_REQUIRE_TRUE( model.load( kQuestXML ) );
     SW_REQUIRE_EQUAL( size_t( 2 ), model.getQuestRows().size() );
-    SW_REQUIRE_EQUAL( size_t( 4 ), model.getQuestRows()[kHerbs]._stageList.size() );
+    SW_REQUIRE_EQUAL( size_t( 4 ), model.getQuestRows()[kHerbs]._stages.size() );
 
     const QuestStageRow* pTalk = model.findStage( kHerbs, kTalk );
     SW_REQUIRE_NOT_NULL( pTalk );
@@ -110,7 +110,7 @@ SW_TEST_CASE( QuestFlowEditModelTest, RemovingAStageRelinksTheFlow )
     SW_REQUIRE_TRUE( model.load( kQuestXML ) );
 
     SW_REQUIRE_TRUE( model.removeStages( kHerbs, { kBring } ) );
-    SW_REQUIRE_EQUAL( size_t( 3 ), model.getQuestRows()[kHerbs]._stageList.size() );
+    SW_REQUIRE_EQUAL( size_t( 3 ), model.getQuestRows()[kHerbs]._stages.size() );
     SW_EXPECT_TRUE( model.findStage( kHerbs, kTalk )->_next == optional<uint32>{ 1 } ); // done 이 한 칸 당겨졌다
     SW_EXPECT_EQUAL( string( "done" ), model.findStage( kHerbs, 1 )->_id );
     SW_REQUIRE_TRUE( modelStack.undo() );
@@ -135,7 +135,7 @@ SW_TEST_CASE( QuestFlowEditModelTest, RemovingSeveralIsOneStep )
     SW_REQUIRE_TRUE( model.setNext( kHerbs, kBring, *added ) );
     const string before = model.getDocument().getText();
     SW_REQUIRE_TRUE( model.removeStages( kHerbs, { kBring, *added } ) );
-    SW_REQUIRE_EQUAL( size_t( 3 ), model.getQuestRows()[kHerbs]._stageList.size() );
+    SW_REQUIRE_EQUAL( size_t( 3 ), model.getQuestRows()[kHerbs]._stages.size() );
     SW_EXPECT_TRUE( model.findStage( kHerbs, kTalk )->_next == optional<uint32>{ 1 } ); // talk → bring → stage5 → done 이 talk → done 이 됐다
     SW_REQUIRE_TRUE( modelStack.undo() );
     SW_EXPECT_EQUAL( before, model.getDocument().getText() );

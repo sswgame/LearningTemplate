@@ -329,7 +329,7 @@ namespace sw
         : Component{ owner }
         , _circuit{}
         , _restore{}
-        , _bindingList{}
+        , _bindings{}
         , _boundParams{}
         , _nodeTags{}
         , _taggedList{}
@@ -472,7 +472,7 @@ namespace sw
         {
             SW_LOG_ERROR_ID( "GimmickComponent.CircuitInvalid", "%#", issue._message );
         }
-        _bindingList.clear();
+        _bindings.clear();
         _nodeTags.clear();
         _pulsePorts.clear();
         _pendingPulses.clear();
@@ -561,7 +561,7 @@ namespace sw
     void GimmickComponent::resolveNodeBindings()
     {
         const GameObjectManager* pManager = findManager();
-        _bindingList.assign( static_cast<size_t>( _circuit.getNodeCount() ), nullptr );
+        _bindings.assign( static_cast<size_t>( _circuit.getNodeCount() ), nullptr );
         _nodeTags.assign( static_cast<size_t>( _circuit.getNodeCount() ), TagContainer{} );
         _pulsePorts.assign( static_cast<size_t>( _circuit.getNodeCount() ), constant::invalid_index::kInt32 );
         _restPoses.resize( static_cast<size_t>( _circuit.getNodeCount() ) );
@@ -570,8 +570,8 @@ namespace sw
             return;
         for ( int32 node = 0; node < _circuit.getNodeCount(); ++node )
         {
-            const GimmickSceneBinding* pInfo          = _circuit.getType( node ).findScene();
-            _bindingList[static_cast<size_t>( node )] = pInfo;
+            const GimmickSceneBinding* pInfo       = _circuit.getType( node ).findScene();
+            _bindings[static_cast<size_t>( node )] = pInfo;
             // 펄스 작동기는 켜진 스텝마다 한 번씩 돈다(`recordPulse`). 상태 작동기는 틱의 마지막 값만 적용한다.
             if ( pInfo != nullptr && pInfo->_bPulse )
                 _pulsePorts[static_cast<size_t>( node )] = getBoundOutput( node );
@@ -579,7 +579,7 @@ namespace sw
             const bool        bBound  = pInfo == nullptr || pInfo->_pBind == nullptr || pInfo->_pBind( *this, node, pTarget );
             if ( bBound == false )
             {
-                _bindingList[static_cast<size_t>( node )] = nullptr;
+                _bindings[static_cast<size_t>( node )] = nullptr;
                 continue;
             }
             if ( pTarget == nullptr )
@@ -658,9 +658,9 @@ namespace sw
 
     void GimmickComponent::pullTriggers( const GameObjectManager& manager, bool bFirstStep )
     {
-        for ( int32 node = 0; node < _circuit.getNodeCount() && static_cast<size_t>( node ) < _bindingList.size(); ++node )
+        for ( int32 node = 0; node < _circuit.getNodeCount() && static_cast<size_t>( node ) < _bindings.size(); ++node )
         {
-            const GimmickSceneBinding* pInfo  = _bindingList[static_cast<size_t>( node )];
+            const GimmickSceneBinding* pInfo  = _bindings[static_cast<size_t>( node )];
             const bool                 bReads = pInfo != nullptr && pInfo->_pRead != nullptr;
             if ( bReads == false )
                 continue;
@@ -682,10 +682,10 @@ namespace sw
 
     void GimmickComponent::refreshPlateWeights( const GameObjectManager& manager )
     {
-        _plateWeights.resize( _bindingList.size(), 0.0f );
-        for ( size_t node = 0; node < _bindingList.size(); ++node )
+        _plateWeights.resize( _bindings.size(), 0.0f );
+        for ( size_t node = 0; node < _bindings.size(); ++node )
         {
-            const GimmickSceneBinding* pInfo    = _bindingList[node];
+            const GimmickSceneBinding* pInfo    = _bindings[node];
             const bool                 bSamples = pInfo != nullptr && pInfo->_pSampleOffTick != nullptr;
             if ( bSamples == false )
                 continue;
@@ -743,7 +743,7 @@ namespace sw
             applyActuator( manager, node );
         }
         _pendingPulses.clear();
-        for ( int32 node = 0; node < _circuit.getNodeCount() && static_cast<size_t>( node ) < _bindingList.size(); ++node )
+        for ( int32 node = 0; node < _circuit.getNodeCount() && static_cast<size_t>( node ) < _bindings.size(); ++node )
         {
             if ( _pulsePorts[static_cast<size_t>( node )] < 0 )
                 applyActuator( manager, node );
@@ -752,7 +752,7 @@ namespace sw
 
     void GimmickComponent::applyActuator( GameObjectManager& manager, int32 node )
     {
-        const GimmickSceneBinding* pInfo     = _bindingList[static_cast<size_t>( node )];
+        const GimmickSceneBinding* pInfo     = _bindings[static_cast<size_t>( node )];
         const bool                 bActuator = pInfo != nullptr && pInfo->_pApply != nullptr;
         if ( bActuator == false )
             return;
@@ -804,7 +804,7 @@ namespace sw
         GameObjectManager* pManager = findMutableManager();
         if ( pManager == nullptr || _circuit.isBuilt() == false )
             return;
-        if ( _bindingList.size() != static_cast<size_t>( _circuit.getNodeCount() ) )
+        if ( _bindings.size() != static_cast<size_t>( _circuit.getNodeCount() ) )
             resolveNodeBindings();
         refreshPlateWeights( *pManager );
         pullTriggers( *pManager, true );

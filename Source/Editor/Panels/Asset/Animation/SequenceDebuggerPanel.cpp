@@ -44,7 +44,7 @@ namespace sw::editor
 
         const utf8* getPanelTitle() const override { return "Cutscene Debugger"; }
         /** @brief 마지막으로 그린 바인딩 · 기록 줄 수의 합입니다. */
-        size_t getRowCount() const { return _viewState._bindingList.size() + _viewState._histories.size(); }
+        size_t getRowCount() const { return _viewState._bindings.size() + _viewState._histories.size(); }
 
     protected:
         void drawContent() override;
@@ -125,7 +125,7 @@ namespace sw::editor
     void SequenceDebuggerPanel::drawBindingTable()
     {
         ImGui::SeparatorText( SW_LOCKEY( "EditorSequenceDebugger", "BindingsSection" ) );
-        if ( _viewState._bindingList.empty() )
+        if ( _viewState._bindings.empty() )
         {
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorSequenceDebugger", "NoBindingsHint" ) );
             return;
@@ -134,12 +134,12 @@ namespace sw::editor
         if ( table.isOpen() == false )
             return;
         // 바인딩은 `kSequenceMaxBindings`(1024)까지 늘어난다 — 보이는 줄만 그린다
-        EditorVirtualList list( static_cast<int32>( _viewState._bindingList.size() ) );
+        EditorVirtualList list( static_cast<int32>( _viewState._bindings.size() ) );
         while ( list.step() )
         {
             for ( int32 rowIndex = list.getBegin(); rowIndex < list.getEnd(); ++rowIndex )
             {
-                const SequenceDebuggerBindingRow& row = _viewState._bindingList[static_cast<size_t>( rowIndex )];
+                const SequenceDebuggerBindingRow& row = _viewState._bindings[static_cast<size_t>( rowIndex )];
                 ImGui::TableNextRow();
                 ImGui::TableNextColumn();
                 ImGui::Text( "%u", row._id );

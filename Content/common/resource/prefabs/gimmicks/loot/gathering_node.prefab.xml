@@ -34,14 +34,14 @@
 			                        _defaultWeight="1"
 			                        _bCountTriggers="false">
 				<_requiredTags>
-					<_tagList />
+					<_tags />
 				</_requiredTags>
 				<_occupants />
 			</GimmickTriggerComponent>
 			<ItemBoxComponent _localID="17749173230493077954" _componentName="ItemBoxComponent" _bActive="true" _openBy="Use" _openCountPerRespawn="3" _respawnDelay="30">
-				<_choiceList>
+				<_choices>
 					<ItemBoxChoice _item="herb_wild" _weight="1" _count="1" />
-				</_choiceList>
+				</_choices>
 			</ItemBoxComponent>
 		</_components>
 	</GameObject>

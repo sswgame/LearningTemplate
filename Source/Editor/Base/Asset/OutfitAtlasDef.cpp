@@ -161,8 +161,8 @@ namespace sw::editor
             static MeshAssetData makeAssetData( const Mesh& mesh )
             {
                 MeshAssetData data;
-                data._vertexList   = mesh.getCPUView().getVertices();
-                data._indexList    = mesh.getIndices();
+                data._vertices     = mesh.getCPUView().getVertices();
+                data._indices      = mesh.getIndices();
                 data._skinVertices = mesh.getSkinVertices();
                 data._morphTargets = mesh.getMorphTargets();
                 data._sections     = mesh.getSections();
@@ -456,7 +456,7 @@ namespace sw::editor
                                 return 0;
                             }
                             hasher.add( *inputHash );
-                            outInput._fileList.push_back( *inputFile );
+                            outInput._files.push_back( *inputFile );
                         }
                     }
                     return hashCombineBakeStep( defText, TextureImporter::mixCookFamiliesHash( hasher.finish(), _cookFamilies ) ).getHash();

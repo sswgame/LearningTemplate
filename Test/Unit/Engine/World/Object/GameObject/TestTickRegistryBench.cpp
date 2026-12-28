@@ -34,11 +34,11 @@ namespace
         struct BenchScene
         {
             GameObjectManager                       _manager;
-            vector<TickModeMainChainTestComponent*> _linkList;
+            vector<TickModeMainChainTestComponent*> _links;
 
             explicit BenchScene( const SceneEngineSubsystems& services )
                 : _manager{ services }
-                , _linkList{}
+                , _links{}
             {
             }
 
@@ -46,7 +46,7 @@ namespace
             TickModeMainChainTestComponent* addLink()
             {
                 TickModeMainChainTestComponent* pLink = _manager.createGameObject( hashed_string( "BenchLink" ) )->addComponent<TickModeMainChainTestComponent>();
-                _linkList.push_back( pLink );
+                _links.push_back( pLink );
                 return pLink;
             }
 
@@ -97,7 +97,7 @@ SW_TEST_CASE( TickRegistryBenchTest, FullRefreshCost, ._tags = "bench", ._disabl
                 const bool                      bFollower = followerEvery != 0 && index % followerEvery == 1;
                 if ( bFollower == false )
                     continue;
-                SW_EXPECT_TRUE( pLink->addTickPrerequisite( Component::kMainTickID, scene._linkList[index - 1]->getTickHandle(), TickPrerequisiteType::OrderOnly ) );
+                SW_EXPECT_TRUE( pLink->addTickPrerequisite( Component::kMainTickID, scene._links[index - 1]->getTickHandle(), TickPrerequisiteType::OrderOnly ) );
                 ++followerCount;
             }
             scene.beginPlay();
@@ -127,11 +127,11 @@ SW_TEST_CASE( TickRegistryBenchTest, StageRebuildCost, ._tags = "bench", ._disab
         {
             TickModeMainChainTestComponent* pLink = scene.addLink();
             if ( index > 0 )
-                SW_EXPECT_TRUE( pLink->addTickPrerequisite( Component::kMainTickID, scene._linkList[index - 1]->getTickHandle(), TickPrerequisiteType::ReadsWrites ) );
+                SW_EXPECT_TRUE( pLink->addTickPrerequisite( Component::kMainTickID, scene._links[index - 1]->getTickHandle(), TickPrerequisiteType::ReadsWrites ) );
         }
         scene.beginPlay();
         TickRegistry& registry = scene._manager.getTickRegistry();
-        GameObject*   pHead    = &scene._linkList.front()->getOwner();
+        GameObject*   pHead    = &scene._links.front()->getOwner();
         const int64   nanos    = scene.measureRefresh( [&registry, pHead]( uint32 )
         { registry.markObjectDirty( pHead ); } );
         SW_LOG_INFO_ID( "TickRegistryBenchTest.RefreshCost", "rebuild, ReadsWrites chain of %# (%# stages): %# ns per refresh", chainLength,
@@ -149,11 +149,11 @@ SW_TEST_CASE( TickRegistryBenchTest, StageRebuildCost, ._tags = "bench", ._disab
         for ( uint32 index = 0; index < followerCount; ++index )
         {
             TickModeMainChainTestComponent* pFollower = scene.addLink();
-            SW_EXPECT_TRUE( pFollower->addTickPrerequisite( Component::kMainTickID, scene._linkList[index % Internal::kLeaderCount]->getTickHandle(), TickPrerequisiteType::OrderOnly ) );
+            SW_EXPECT_TRUE( pFollower->addTickPrerequisite( Component::kMainTickID, scene._links[index % Internal::kLeaderCount]->getTickHandle(), TickPrerequisiteType::OrderOnly ) );
         }
         scene.beginPlay();
         TickRegistry& registry = scene._manager.getTickRegistry();
-        GameObject*   pLeader  = &scene._linkList.front()->getOwner();
+        GameObject*   pLeader  = &scene._links.front()->getOwner();
         const int64   nanos    = scene.measureRefresh( [&registry, pLeader]( uint32 )
         { registry.markObjectDirty( pLeader ); } );
         SW_LOG_INFO_ID( "TickRegistryBenchTest.RefreshCost", "rebuild, %# followers on %# leaders: %# ns per refresh", followerCount, Internal::kLeaderCount, nanos );
@@ -179,7 +179,7 @@ SW_TEST_CASE( TickRegistryBenchTest, LeafEditCost, ._tags = "bench", ._disabledR
         for ( uint32 index = 0; index < followerCount; ++index )
         {
             TickModeMainChainTestComponent* pFollower = scene.addLink();
-            SW_EXPECT_TRUE( pFollower->addTickPrerequisite( Component::kMainTickID, scene._linkList[index % Internal::kLeaderCount]->getTickHandle(), TickPrerequisiteType::OrderOnly ) );
+            SW_EXPECT_TRUE( pFollower->addTickPrerequisite( Component::kMainTickID, scene._links[index % Internal::kLeaderCount]->getTickHandle(), TickPrerequisiteType::OrderOnly ) );
         }
         scene.beginPlay();
         TickRegistry& registry = scene._manager.getTickRegistry();
@@ -192,7 +192,7 @@ SW_TEST_CASE( TickRegistryBenchTest, LeafEditCost, ._tags = "bench", ._disabledR
                 for ( uint32 edit = 0; edit < editCount; ++edit )
                 {
                     const uint32 follower = ( round * editCount + edit ) % followerCount;
-                    registry.markObjectDirty( &scene._linkList[Internal::kLeaderCount + follower]->getOwner() );
+                    registry.markObjectDirty( &scene._links[Internal::kLeaderCount + follower]->getOwner() );
                 }
             } );
             SW_LOG_INFO_ID( "TickRegistryBenchTest.RefreshCost", "leaf edits, %# of %# followers: %# ns per refresh", editCount, followerCount, nanos );

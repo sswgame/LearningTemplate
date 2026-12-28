@@ -37,12 +37,12 @@
 			<GameObject _schemaVersion="0" _name="StonePad" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-4,-0.25,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Stone" _mass="0">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="2,0.25,3" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Stone">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="4,0.5,6" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="4" />
 				</_components>
@@ -52,12 +52,12 @@
 			<GameObject _schemaVersion="0" _name="SnowPad" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="0,-0.25,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Snow" _mass="0">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="2,0.25,3" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Snow">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.04,0" _localRotation="0,0,0" _localScale="4,0.42,6" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="4" />
 				</_components>
@@ -67,12 +67,12 @@
 			<GameObject _schemaVersion="0" _name="PoolShallow" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="3,-0.55,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Stone" _mass="0">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="1,0.25,3" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Stone">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="2,0.5,6" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="4" />
 				</_components>
@@ -82,12 +82,12 @@
 			<GameObject _schemaVersion="0" _name="PoolDeep" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="5,-1.75,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Stone" _mass="0">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="1,0.25,3" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Stone">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="2,0.5,6" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="4" />
 				</_components>
@@ -97,12 +97,12 @@
 			<GameObject _schemaVersion="0" _name="SandPad" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="8,-0.25,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Sand" _mass="0">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="2,0.25,3" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Sand">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.08,0" _localRotation="0,0,0" _localScale="4,0.34,6" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="4" />
 				</_components>
@@ -112,12 +112,12 @@
 			<GameObject _schemaVersion="0" _name="Roof" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-5,3,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Wood" _mass="0">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="1,0.1,3" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Wood">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="2,0.2,6" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="4" />
 				</_components>
@@ -137,14 +137,14 @@
 					<ZoneVolumeComponent _localID="4170813354090212695" _zoneProfile="guid:017ad72b980733a1bee80ffb4478a86a" _shape="Box" _halfExtents="1.5,1,2.5" _pullCenterOffset="0,0,0" _lifetime="0" _growthRate="0" _maxGrowth="0">
 						<_moduleOverrides>
 							<ZoneBehaviorDef _name="rim" _type="SurfaceStamp">
-								<_paramList>
+								<_params>
 									<ZoneParamDef _name="shape" _value="Print" />
 									<ZoneParamDef _name="size" _value="1,1,0" />
 									<ZoneParamDef _name="depth" _value="0.06" />
 									<ZoneParamDef _name="rimHeight" _value="0.03" />
 									<ZoneParamDef _name="rimWidth" _value="0.2" />
 									<ZoneParamDef _name="fillSpeed" _value="0.02" />
-								</_paramList>
+								</_params>
 							</ZoneBehaviorDef>
 						</_moduleOverrides>
 					</ZoneVolumeComponent>

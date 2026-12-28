@@ -130,9 +130,9 @@ SW_TEST_CASE( EditorCommandRequestTest, ContextMenuStateIsGatheredForTheTarget )
 
     EditorContextMenuState state;
     registry.gatherContextMenu( target, state );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, state._itemList.size() );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, state._items.size() );
     SW_REQUIRE_EQUAL( size_t{ 2 }, state._enabledList.size() );
-    SW_EXPECT_TRUE( registry.getCommands()[state._itemList[0]._commandIndex]._id == "test.copy" ); // 순서는 _contextMenuOrder
+    SW_EXPECT_TRUE( registry.getCommands()[state._items[0]._commandIndex]._id == "test.copy" ); // 순서는 _contextMenuOrder
     SW_EXPECT_EQUAL( uint8{ 1 }, state._enabledList[0] );
     SW_EXPECT_EQUAL( uint8{ 0 }, state._enabledList[1] ); // 둘을 골랐다 — 하나에만 뜻이 있는 명령은 꺼진다
     SW_EXPECT_TRUE( state.hasEnabledItem() );

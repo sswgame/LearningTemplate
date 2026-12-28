@@ -126,7 +126,7 @@ namespace sw::editor
     void CollisionResponsePanel::drawResponseGrid()
     {
         const PhysicsSettings& physicsSettings = _model.getPhysicsSettings();
-        const int32            columnCount     = static_cast<int32>( physicsSettings._channelList.size() ) + kNameColumnCount;
+        const int32            columnCount     = static_cast<int32>( physicsSettings._channels.size() ) + kNameColumnCount;
         ImGui::TextUnformatted( SW_LOCTEXT( "EditorCollision", "ResponsesTitle", "Responses by profile and channel" ) );
         EditorWidgets::drawTooltip( SW_LOCTEXT( "EditorCollision", "ResponsesTip",
                                                 "Click a cell to cycle Block, Overlap and Ignore. Two bodies use the weaker of the responses they give each other. Dim cells use the channel default." ) );
@@ -135,7 +135,7 @@ namespace sw::editor
             return;
         _tableColumns.clear();
         _tableColumns.push_back( EditorTableColumn{ SW_LOCTEXT( "EditorCollision", "Profile", "Profile" ) } );
-        for ( const CollisionChannelDef& channel : physicsSettings._channelList )
+        for ( const CollisionChannelDef& channel : physicsSettings._channels )
         {
             _tableColumns.push_back( EditorTableColumn{ channel._name.c_str() } );
         }
@@ -149,7 +149,7 @@ namespace sw::editor
                 ImGui::TableNextRow();
                 ImGui::TableNextColumn();
                 ImGui::TextUnformatted( physicsSettings._profiles[profileIndex]._name.c_str() );
-                for ( uint32 channelIndex = 0; channelIndex < physicsSettings._channelList.size(); ++channelIndex )
+                for ( uint32 channelIndex = 0; channelIndex < physicsSettings._channels.size(); ++channelIndex )
                 {
                     ImGui::TableNextColumn();
                     bool bClicked{};

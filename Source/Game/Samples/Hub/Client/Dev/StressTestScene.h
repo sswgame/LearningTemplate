@@ -311,7 +311,7 @@ namespace sw
             vector<ComponentHandle> _parts;
         };
         /** @brief 자리 번호마다 지금 서 있는 캐릭터입니다. */
-        vector<BenchCharacter> _characterList;
+        vector<BenchCharacter> _characters;
         /** @brief 다음에 갈아 끼울 캐릭터 자리입니다(라운드 로빈). */
         uint32 _characterChurnCursor;
         /** @brief `-gv_stressTestPrefab` 의 프리팹 격자입니다. */

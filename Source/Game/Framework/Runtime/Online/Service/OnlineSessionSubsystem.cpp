@@ -51,7 +51,7 @@ namespace sw
         , _tlsContext{}
         , _transport{}
         , _client{}
-        , _clientList{}
+        , _clients{}
     {
     }
 
@@ -74,7 +74,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "OnlineSessionSubsystem.ClientNotRegistered", "Online client '%#' could not be registered (no client or its method range is taken)", pFactory->_pName );
                 return SubsystemInitResult::Failed;
             }
-            _clientList.push_back( std::move( entry ) );
+            _clients.push_back( std::move( entry ) );
         }
         return SubsystemInitResult::Succeeded;
     }
@@ -82,7 +82,7 @@ namespace sw
     void OnlineSessionSubsystem::shutdownSubsystem()
     {
         disconnect();
-        _clientList.clear();
+        _clients.clear();
     }
 
     expected<void> OnlineSessionSubsystem::connect()
@@ -178,7 +178,7 @@ namespace sw
 
     OnlineClientService* OnlineSessionSubsystem::findByType( uint64 typeHash ) const
     {
-        const ClientEntry* pEntry = VectorUtil::findBy<&ClientEntry::_typeHash>( _clientList, typeHash );
+        const ClientEntry* pEntry = VectorUtil::findBy<&ClientEntry::_typeHash>( _clients, typeHash );
         return pEntry != nullptr ? pEntry->_client.get() : nullptr;
     }
 } // namespace sw

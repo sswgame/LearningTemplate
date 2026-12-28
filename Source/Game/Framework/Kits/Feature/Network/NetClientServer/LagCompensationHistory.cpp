@@ -31,7 +31,7 @@ namespace sw
         constexpr float32 kBodyMargin = 0.5f; // 바디 중심에서 셰이프 끝까지(머리 · 몸통 · 팔다리가 이 안이다)
         float3            center      = _position + float3{ 0.0f, _height * 0.5f, 0.0f };
         float32           radius      = MathUtil::max( _radius, _height * 0.5f );
-        for ( const RigidTransform& body : _bodyList )
+        for ( const RigidTransform& body : _bodies )
         {
             radius = MathUtil::max( radius, float3::getDistance( body._position, center ) + kBodyMargin );
         }
@@ -79,15 +79,15 @@ namespace sw
         outRecord              = *pLowRecord;
         outRecord._frameNumber = ratio.choose( pLowRecord->_frameNumber, pHighRecord->_frameNumber );
         outRecord._position    = ratio.interpolate( pLowRecord->_position, pHighRecord->_position );
-        if ( pLowRecord->_bodyList.size() != pHighRecord->_bodyList.size() )
+        if ( pLowRecord->_bodies.size() != pHighRecord->_bodies.size() )
         {
-            outRecord._bodyList = ratio.choose( pLowRecord->_bodyList, pHighRecord->_bodyList ); // 바디가 다시 만들어졌다 — 이을 짝이 없다
+            outRecord._bodies = ratio.choose( pLowRecord->_bodies, pHighRecord->_bodies ); // 바디가 다시 만들어졌다 — 이을 짝이 없다
             return true;
         }
-        for ( size_t bodyIndex = 0; bodyIndex < outRecord._bodyList.size(); ++bodyIndex )
+        for ( size_t bodyIndex = 0; bodyIndex < outRecord._bodies.size(); ++bodyIndex )
         {
-            outRecord._bodyList[bodyIndex]._position = ratio.interpolate( pLowRecord->_bodyList[bodyIndex]._position, pHighRecord->_bodyList[bodyIndex]._position );
-            outRecord._bodyList[bodyIndex]._rotation = ratio.interpolate( pLowRecord->_bodyList[bodyIndex]._rotation, pHighRecord->_bodyList[bodyIndex]._rotation );
+            outRecord._bodies[bodyIndex]._position = ratio.interpolate( pLowRecord->_bodies[bodyIndex]._position, pHighRecord->_bodies[bodyIndex]._position );
+            outRecord._bodies[bodyIndex]._rotation = ratio.interpolate( pLowRecord->_bodies[bodyIndex]._rotation, pHighRecord->_bodies[bodyIndex]._rotation );
         }
         return true;
     }

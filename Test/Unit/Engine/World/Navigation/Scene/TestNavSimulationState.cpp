@@ -326,7 +326,7 @@ namespace
             NavPath              path;
             if ( _pNavMesh->findPath( _start, _goal, float3{ 1.0f, 2.0f, 1.0f }, filter, path ) != NavPathStatus::Partial )
                 return false;
-            _pathEnd = path._pointList.back();
+            _pathEnd = path._points.back();
             _pCrowd  = _pNavMesh->createCrowd( agentType._maxCrowdAgentCount, 1.0f );
             if ( _pCrowd == nullptr )
                 return false;

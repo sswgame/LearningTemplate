@@ -99,7 +99,7 @@ namespace sw
             static bool isModIndexOwnContent( const AssetPackIndex& index, string_view packPath, string_view packRoot, const unordered_set<string>& entryPathSet,
                                               vector<string>& outClaimedGUIDs )
             {
-                for ( const AssetPackIndexEntry& entry : index._entryList )
+                for ( const AssetPackIndexEntry& entry : index._entries )
                 {
                     if ( AssetPaths::isUnderDomain( entry._path, packRoot ) == false || ContainerUtil::contains( entryPathSet, entry._path ) == false )
                     {
@@ -138,11 +138,11 @@ namespace sw
             {
                 // 이 팩의 자기 에셋 GUID(참조 글). 에셋 색인은 `isModIndexOwnContent` 가 이미 검사했다.
                 unordered_set<string> ownReferenceSet;
-                for ( size_t entryIndex = 0; identity.has_value() && entryIndex < identity->_entryList.size(); ++entryIndex )
+                for ( size_t entryIndex = 0; identity.has_value() && entryIndex < identity->_entries.size(); ++entryIndex )
                 {
-                    ownReferenceSet.insert( AssetIndex::makeReferenceText( identity->_entryList[entryIndex]._guid ) );
+                    ownReferenceSet.insert( AssetIndex::makeReferenceText( identity->_entries[entryIndex]._guid ) );
                 }
-                for ( const MaterialTagEntry& entry : index._entryList )
+                for ( const MaterialTagEntry& entry : index._entries )
                 {
                     const optional<AssetGUID> guid = AssetIndex::parseReferenceText( entry._reference );
                     bool                      bOwned{ false };
@@ -458,7 +458,7 @@ namespace sw
         }
 
         _digest = digest;
-        SW_LOG_INFO_ID( "ModSession.Applied", "Mods applied: %# [%#] config %#", _digest._entryList.size(), _digest.toText(), _digest._configHash );
+        SW_LOG_INFO_ID( "ModSession.Applied", "Mods applied: %# [%#] config %#", _digest._entries.size(), _digest.toText(), _digest._configHash );
         return true;
     }
 

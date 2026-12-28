@@ -106,7 +106,7 @@ namespace sw
         PROPERTY()
         hashed_string _speciesID{};
         PROPERTY( Min = 0 )
-        vector<int32> _abilityUses{}; ///< 종의 `_abilityList` 와 같은 순서이며 오늘 쓴 횟수이다(음수는 하루 횟수를 늘린다)
+        vector<int32> _abilityUses{}; ///< 종의 `_abilities` 와 같은 순서이며 오늘 쓴 횟수이다(음수는 하루 횟수를 늘린다)
         PROPERTY()
         uint32 _habitat{ HabitatInstance::kNoHabitat }; ///< 머무는 서식지 번호이다(`HabitatInstance::_id` 이며 사라졌으면 `kNoHabitat`)
         PROPERTY()

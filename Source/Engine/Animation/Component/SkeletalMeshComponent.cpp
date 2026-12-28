@@ -424,7 +424,7 @@ namespace sw
             vector<hashed_string> userBones;
             for ( const BoneRequirement& requirement : _boneRequirements )
             {
-                userBones.insert( userBones.end(), requirement._boneList.begin(), requirement._boneList.end() );
+                userBones.insert( userBones.end(), requirement._bones.begin(), requirement._bones.end() );
             }
             _bBoneLODDirty = SW_FALSE;
             if ( bSameAssets && userBones == _boneLODUserBones )

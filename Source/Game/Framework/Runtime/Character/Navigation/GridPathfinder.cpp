@@ -215,6 +215,6 @@ namespace sw
 
     void GridPathSolver::solve( GridPathJob& inoutJob, uint32 chunkIndex )
     {
-        inoutJob._result = NavAgent::planPath( *_pGrid, _pChunkPathfinder[chunkIndex], inoutJob._from, inoutJob._target, inoutJob._pointList );
+        inoutJob._result = NavAgent::planPath( *_pGrid, _pChunkPathfinder[chunkIndex], inoutJob._from, inoutJob._target, inoutJob._points );
     }
 } // namespace sw

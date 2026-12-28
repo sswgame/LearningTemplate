@@ -29,14 +29,14 @@ namespace sw::editor
     /** @brief 테이블 하나의 줄입니다. 번호는 런타임 카탈로그(`LootCatalog::getAt`)와 같다. */
     struct LootTableRow
     {
-        vector<LootEntryRow> _entryList;         ///< `<Entry>`(문서 순서) 다음에 `<Always>`(문서 순서)
+        vector<LootEntryRow> _entries;           ///< `<Entry>`(문서 순서) 다음에 `<Always>`(문서 순서)
         float32              _noneShare{ 0.0f }; ///< 한 번 뽑을 때 아무것도 나오지 않을 몫(0..1)
         int32                _element{ 0 };      ///< `<Table>` 원소 번호
     };
 
     /**
      * @class LootTableEditModel
-     * @brief 파일 머리말 참고. 줄 번호는 그 테이블의 `_entryList` 번호다.
+     * @brief 파일 머리말 참고. 줄 번호는 그 테이블의 `_entries` 번호다.
      */
     class LootTableEditModel final : public CatalogRuntimeEditModel<LootCatalog>
     {

@@ -18,11 +18,11 @@ namespace sw
     void PhysicsSettings::validate( ValidationContext& context ) const
     {
         // 채널 · 프로필 · 재질 표는 데이터가 정한다. 비었다고 코드가 `Default` 를 채우지 않는다 — 빈 표는 데이터 오류다.
-        const bool bEmptyTable = _channelList.empty() || _profiles.empty() || _materials.empty();
+        const bool bEmptyTable = _channels.empty() || _profiles.empty() || _materials.empty();
         if ( bEmptyTable )
-            context.addError( "PhysicsSettings.PhysicsSettingsDeclareLayers", "Physics settings declare %# collision channels, %# collision profiles and %# materials - at least one of each is required", _channelList.size(), _profiles.size(), _materials.size() );
-        if ( _profiles.size() > kMaxLayerCount || _channelList.size() > kMaxChannelCount )
-            context.addError( "PhysicsSettings.PhysicsSettingsDeclareLayers2", "Physics settings declare %# collision profiles and %# channels - at most %# of each are supported", _profiles.size(), _channelList.size(), kMaxLayerCount );
+            context.addError( "PhysicsSettings.PhysicsSettingsDeclareLayers", "Physics settings declare %# collision channels, %# collision profiles and %# materials - at least one of each is required", _channels.size(), _profiles.size(), _materials.size() );
+        if ( _profiles.size() > kMaxLayerCount || _channels.size() > kMaxChannelCount )
+            context.addError( "PhysicsSettings.PhysicsSettingsDeclareLayers2", "Physics settings declare %# collision profiles and %# channels - at most %# of each are supported", _profiles.size(), _channels.size(), kMaxLayerCount );
         if ( _subStepCount == 0 || _subStepCount2D == 0 )
             context.addError( "PhysicsSettings.PhysicsSettingsNeedPositive", "Physics settings need a positive fixed step, at least one step per frame and one 2D sub-step" );
         if ( _workerCount2D == 0 || _workerCount2D > kMaxWorkerCount2D )
@@ -36,12 +36,12 @@ namespace sw
         const bool bCapacityMissing = _maxBodyCount == 0 || _maxBodyPairCount == 0 || _maxContactCount == 0 || _tempAllocatorBytes == 0 || _maxDebrisBodyCount == 0;
         if ( bCapacityMissing )
             context.addError( "PhysicsSettings.PhysicsSettingsNeedCapacity", "Physics settings need positive _maxBodyCount (%#), _maxBodyPairCount (%#), _maxContactCount (%#), _tempAllocatorBytes (%#) and _maxDebrisBodyCount (%#)", _maxBodyCount, _maxBodyPairCount, _maxContactCount, _tempAllocatorBytes, _maxDebrisBodyCount );
-        for ( size_t channelIndex = 0; channelIndex < _channelList.size(); ++channelIndex )
+        for ( size_t channelIndex = 0; channelIndex < _channels.size(); ++channelIndex )
         {
-            const CollisionChannelDef& channel = _channelList[channelIndex];
+            const CollisionChannelDef& channel = _channels[channelIndex];
             if ( channel._name.empty() )
                 context.addError( "PhysicsSettings.CollisionChannelNoName", "Collision channel %# has no name", channelIndex );
-            if ( VectorUtil::hasLaterDuplicateBy<&CollisionChannelDef::_name>( _channelList, channelIndex ) )
+            if ( VectorUtil::hasLaterDuplicateBy<&CollisionChannelDef::_name>( _channels, channelIndex ) )
                 context.addError( "PhysicsSettings.CollisionChannelDeclaredTwice", "Collision channel '%#' is declared twice", channel._name.c_str() );
         }
         for ( size_t profileIndex = 0; profileIndex < _profiles.size(); ++profileIndex )
@@ -109,7 +109,7 @@ namespace sw
 
     const CollisionChannelDef* PhysicsSettings::findChannel( const hashed_string& name ) const
     {
-        return VectorUtil::findBy<&CollisionChannelDef::_name>( _channelList, name );
+        return VectorUtil::findBy<&CollisionChannelDef::_name>( _channels, name );
     }
 
     CollisionResponse PhysicsSettings::getProfileResponse( const CollisionProfileDef& profile, const hashed_string& channel ) const

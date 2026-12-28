@@ -31,7 +31,7 @@
 		<RenderPassAttachment _name="TonemapColor" _format="R10G10B10A2_UNORM" _resolutionSpace="Render" />
 		<RenderPassAttachment _name="PostMaterialLDRColor" _format="R10G10B10A2_UNORM" _resolutionSpace="Render" />
 	</_attachments>
-	<_passList>
+	<_passes>
 		<RenderGraphPassDesc _name="TAA" _op="Remove" />
 		<RenderGraphPassDesc _name="MotionBlur" _op="Remove" />
 		<RenderGraphPassDesc _name="MotionBlurTileMax" _op="Remove" />
@@ -110,7 +110,7 @@
 				<item>SW_POST_DISPLAY_ENCODE=1</item>
 			</_permutations>
 		</RenderGraphPassDesc>
-	</_passList>
+	</_passes>
 	<!-- 그림자 맵 · 장면 색 사본 · 포워드 색 묶음은 빼고 프레임 패스 묶음만 가져온다. -->
 	<_renderFeatureRefs>
 		<item _op="Remove">guid:57bd09488b11feda78cbced691b416fe</item>

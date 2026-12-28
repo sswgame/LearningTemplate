@@ -146,7 +146,7 @@ namespace sw
                 for ( size_t frameIndex = state._scopes.size(); frameIndex > 0; --frameIndex )
                 {
                     const LayoutSchemaScopeFrame&     frame      = state._scopes[frameIndex - 1];
-                    const vector<ParsedPropertyInfo>& properties = frame._pType->_propertyList;
+                    const vector<ParsedPropertyInfo>& properties = frame._pType->_properties;
                     for ( size_t index = 0; index < properties.size(); ++index )
                     {
                         const ParsedPropertyInfo& candidate = properties[index];
@@ -527,7 +527,7 @@ namespace sw
                     return false;
                 if ( VectorUtil::contains( state._inlineFullyQualifiedNames, pNested->_fullyQualifiedName ) )
                     return false;
-                const bool bHasPrivateField = ContainerUtil::containsIf( pNested->_propertyList, []( const ParsedPropertyInfo& prop )
+                const bool bHasPrivateField = ContainerUtil::containsIf( pNested->_properties, []( const ParsedPropertyInfo& prop )
                 { return prop._bTransient == SW_FALSE && prop._bPublic == SW_FALSE; } );
                 return bHasPrivateField == false;
             }
@@ -855,7 +855,7 @@ namespace sw
         // 사본은 이름과 그 칸만 든다 — 값 방출기가 타입에서 읽는 것이 둘뿐이고, 타입 전체(메서드 · 이벤트 · 칸 전부) 복사는 Replicated 가 없는 대부분의 타입에서 낭비다.
         ParsedTypeInfo replicatedType;
         replicatedType._fullyQualifiedName = type._fullyQualifiedName;
-        for ( const ParsedPropertyInfo& prop : type._propertyList )
+        for ( const ParsedPropertyInfo& prop : type._properties )
         {
             if ( prop._bReplicated == SW_FALSE )
                 continue;
@@ -865,9 +865,9 @@ namespace sw
                                         "replicated schema of '%#::%#': a Replicated field cannot be Transient", type._fullyQualifiedName, prop._memberName );
                 return false;
             }
-            replicatedType._propertyList.push_back( prop );
+            replicatedType._properties.push_back( prop );
         }
-        if ( replicatedType._propertyList.empty() )
+        if ( replicatedType._properties.empty() )
             return true;
 
         LayoutSchemaEmitState  state( _header, _sourceFilePath, replicatedType );
@@ -1042,10 +1042,10 @@ namespace sw
     void LayoutSchemaEmitState::emitProperties( const ParsedTypeInfo& type, LayoutCanonicalBuilder& outCanonical, vector<LayoutSchemaNode>& outNodes )
     {
         _scopes.push_back( LayoutSchemaScopeFrame{ &type, 0 } );
-        for ( size_t index = 0; index < type._propertyList.size(); ++index )
+        for ( size_t index = 0; index < type._properties.size(); ++index )
         {
             _scopes.back()._limit = index;
-            LayoutSchemaGeneratorInternal::emitProperty( *this, type, type._propertyList[index], outCanonical, outNodes );
+            LayoutSchemaGeneratorInternal::emitProperty( *this, type, type._properties[index], outCanonical, outNodes );
         }
         _scopes.pop_back();
     }

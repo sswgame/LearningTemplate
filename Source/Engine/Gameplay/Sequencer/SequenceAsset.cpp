@@ -49,7 +49,7 @@ namespace sw
         };
 
         /** @brief 칸 표입니다. 칸마다 한 줄이라 글 칸을 더할 때 고치는 곳은 열거자와 이 줄이다. */
-        constexpr auto kSequenceItemFieldList = EnumArray<SequenceItemField, SequenceItemFieldRow>::makeKeyed( {
+        constexpr auto kSequenceItemFields = EnumArray<SequenceItemField, SequenceItemFieldRow>::makeKeyed( {
             {SequenceItemField::Binding,                    { "_binding", nullptr }},
             { SequenceItemField::Prefab,                { "_spawnPrefab", nullptr }},
             { SequenceItemField::Preset, { "_preset", &SequenceTrackItem::_preset }},
@@ -137,7 +137,7 @@ namespace sw
         /** @brief 바인딩 표(유일 · 0 아님 · `_nextBindingID` 아래)를 보고, 있는 id 를 @p outIDSet 에 채웁니다. 항목 · 트랙의 바인딩 검사가 이 집합을 본다(항목마다 표를 훑지 않는다). */
         void validateBindings( const SequenceAsset& asset, ValidationContext& context, unordered_set<uint32>& outIDSet )
         {
-            for ( const SequenceBinding& binding : asset._bindingList )
+            for ( const SequenceBinding& binding : asset._bindings )
             {
                 if ( binding._id == kSequenceNoBinding || binding._id >= asset._nextBindingID )
                     context.addError( "SequenceAsset.BindingIDRange", "binding '%#' id %# must be 1 or more and below _nextBindingID %#", binding._name, binding._id, asset._nextBindingID );
@@ -318,7 +318,7 @@ namespace sw
         // 커브는 시각 순이어야 한다(`FloatCurve`). 손으로 고친 파일도 같은 순서 · 자동 접선이 되게 다시 센다.
         for ( SequenceKeyTrack& track : _tracks )
         {
-            for ( FloatCurve& channel : track._channelList )
+            for ( FloatCurve& channel : track._channels )
             {
                 channel.sortAndComputeAutoTangents();
             }
@@ -329,8 +329,8 @@ namespace sw
     void SequenceAsset::validate( ValidationContext& context ) const
     {
         // 상한을 넘는 파일은 아래의 항목 · 트랙 검사까지 가지 않는다.
-        const bool bBindingsFit = validateCount( _bindingList.size(), kSequenceMaxBindings, context, "_bindingList" );
-        const bool bItemsFit    = validateCount( _itemList.size(), kSequenceMaxItems, context, "_itemList" );
+        const bool bBindingsFit = validateCount( _bindings.size(), kSequenceMaxBindings, context, "_bindings" );
+        const bool bItemsFit    = validateCount( _items.size(), kSequenceMaxItems, context, "_items" );
         const bool bTracksFit   = validateCount( _tracks.size(), kSequenceMaxTracks, context, "_tracks" );
         const bool bCountsFit   = bBindingsFit && bItemsFit && bTracksFit;
         if ( bCountsFit == false )
@@ -345,7 +345,7 @@ namespace sw
             context.addError( "Sequence.FrameOrder", "_frameMax %# must be after _frameMin %#", _frameMax, _frameMin );
         const auto isKnownBinding = [&bindingIDSet]( uint32 bindingID )
         { return bindingIDSet.find( bindingID ) != bindingIDSet.end(); };
-        for ( const SequenceTrackItem& item : _itemList )
+        for ( const SequenceTrackItem& item : _items )
         {
             validateItemFrames( *this, item, context );
             validateFrameLimit( item._prerollFrames, context, "_prerollFrames" );
@@ -376,7 +376,7 @@ namespace sw
         }
         // 스폰 바인딩은 시퀀스가 채운다 — 둘이 같은 바인딩을 스폰하면 어느 오브젝트가 그 바인딩인지 정할 수 없다.
         unordered_set<uint32> spawnedSet;
-        for ( const SequenceTrackItem& item : _itemList )
+        for ( const SequenceTrackItem& item : _items )
         {
             const SequenceItemTypeInfo* pInfo    = findItemTypeInfo( item._type );
             const bool                  bNoSpawn = pInfo == nullptr || pInfo->_bSpawns == false;
@@ -388,11 +388,11 @@ namespace sw
         for ( const SequenceKeyTrack& track : _tracks )
         {
             const uint32 channelCount = SequenceKeyTrack::getChannelCount( track._type );
-            if ( SequenceKeyTrack::supportsChannelCount( track._type, track._channelList.size() ) == false )
-                context.addError( "SequenceAsset.SequenceTrackNeedsChannel", "track '%#' needs %# channel(s) for its type, has %#", track._name, channelCount, track._channelList.size() );
+            if ( SequenceKeyTrack::supportsChannelCount( track._type, track._channels.size() ) == false )
+                context.addError( "SequenceAsset.SequenceTrackNeedsChannel", "track '%#' needs %# channel(s) for its type, has %#", track._name, channelCount, track._channels.size() );
             if ( track._binding == kSequenceNoBinding || isKnownBinding( track._binding ) == false )
                 context.addError( "SequenceAsset.TrackBindingUnknown", "track '%#' refers to binding %# that the sequence does not have", track._name, track._binding );
-            for ( const FloatCurve& channel : track._channelList )
+            for ( const FloatCurve& channel : track._channels )
             {
                 if ( validateCount( channel._keys.size(), kSequenceMaxKeysPerChannel, context, "channel _keys" ) == false )
                     continue;
@@ -402,9 +402,9 @@ namespace sw
                 }
             }
             // 화각 키는 카메라가 받는 범위 안이어야 한다 — 밖이면 재생 중에 카메라가 그 키를 거절해 화면이 키를 따르지 않는다.
-            if ( track._type == SequenceTrackType::CameraLens && track._channelList.size() > kSequenceLensFieldOfView )
+            if ( track._type == SequenceTrackType::CameraLens && track._channels.size() > kSequenceLensFieldOfView )
             {
-                for ( const FloatCurveKey& key : track._channelList[kSequenceLensFieldOfView]._keys )
+                for ( const FloatCurveKey& key : track._channels[kSequenceLensFieldOfView]._keys )
                 {
                     if ( CameraFieldOfView::isInRange( key._value ) )
                         continue;
@@ -477,7 +477,7 @@ namespace sw
     {
         if ( field == SequenceItemField::Prefab )
             return _spawnPrefab.path();
-        string SequenceTrackItem::* const pText = kSequenceItemFieldList[field]._pText;
+        string SequenceTrackItem::* const pText = kSequenceItemFields[field]._pText;
         return pText != nullptr ? this->*pText : string{};
     }
 
@@ -485,7 +485,7 @@ namespace sw
     {
         if ( field == SequenceItemField::Prefab )
             return _spawnPrefab.assign( text );
-        string SequenceTrackItem::* const pText = kSequenceItemFieldList[field]._pText;
+        string SequenceTrackItem::* const pText = kSequenceItemFields[field]._pText;
         if ( pText == nullptr )
             return false;
         this->*pText = text;
@@ -494,7 +494,7 @@ namespace sw
 
     const utf8* SequenceTrackItem::getFieldPropertyName( SequenceItemField field )
     {
-        return kSequenceItemFieldList[field]._pPropertyName;
+        return kSequenceItemFields[field]._pPropertyName;
     }
 
     string SequenceAsset::toXML() const
@@ -522,7 +522,7 @@ namespace sw
     {
         if ( bindingID == kSequenceNoBinding )
             return nullptr;
-        return VectorUtil::findBy<&SequenceBinding::_id>( _bindingList, bindingID );
+        return VectorUtil::findBy<&SequenceBinding::_id>( _bindings, bindingID );
     }
 
     uint32 SequenceAsset::addBinding( string_view name )
@@ -531,14 +531,14 @@ namespace sw
         binding._id   = _nextBindingID;
         binding._name = string{ name };
         ++_nextBindingID;
-        _bindingList.push_back( std::move( binding ) );
-        return _bindingList.back()._id;
+        _bindings.push_back( std::move( binding ) );
+        return _bindings.back()._id;
     }
 
     uint32 SequenceAsset::countBindingUses( uint32 bindingID ) const
     {
         uint32 useCount = 0;
-        for ( const SequenceTrackItem& item : _itemList )
+        for ( const SequenceTrackItem& item : _items )
         {
             useCount += item._binding == bindingID ? 1u : 0u;
         }
@@ -551,7 +551,7 @@ namespace sw
 
     const SequenceTrackItem* SequenceAsset::findSpawnItem( uint32 bindingID ) const
     {
-        for ( const SequenceTrackItem& item : _itemList )
+        for ( const SequenceTrackItem& item : _items )
         {
             const SequenceItemTypeInfo* pInfo      = findItemTypeInfo( item._type );
             const bool                  bSpawnType = pInfo != nullptr && pInfo->_bSpawns;
@@ -563,7 +563,7 @@ namespace sw
 
     bool SequenceAsset::hasCameraCut() const
     {
-        for ( const SequenceTrackItem& item : _itemList )
+        for ( const SequenceTrackItem& item : _items )
         {
             const SequenceItemTypeInfo* pInfo = findItemTypeInfo( item._type );
             if ( pInfo != nullptr && pInfo->_bCutsCamera )
@@ -575,7 +575,7 @@ namespace sw
     const SequenceTrackItem* SequenceAsset::findCameraCut( int32 frame ) const
     {
         const SequenceTrackItem* pCut = nullptr;
-        for ( const SequenceTrackItem& item : _itemList )
+        for ( const SequenceTrackItem& item : _items )
         {
             const SequenceItemTypeInfo* pInfo            = findItemTypeInfo( item._type );
             const bool                  bNotCuttingFrame = pInfo == nullptr || pInfo->_bCutsCamera == false || item.containsFrame( frame ) == false;
@@ -595,7 +595,7 @@ namespace sw
     void SequenceAsset::collectActiveItems( int32 frame, vector<const SequenceTrackItem*>& outItems ) const
     {
         outItems.clear();
-        for ( const SequenceTrackItem& item : _itemList )
+        for ( const SequenceTrackItem& item : _items )
         {
             if ( item.containsFrame( frame ) )
                 outItems.push_back( &item );
@@ -622,14 +622,14 @@ namespace sw
 
     const utf8* SequenceKeyTrack::getChannelName( uint32 channelIndex ) const
     {
-        if ( channelIndex >= _channelList.size() )
+        if ( channelIndex >= _channels.size() )
             return "?";
         const SequenceTrackTypeInfo* pInfo           = SequenceAsset::findTrackTypeInfo( _type );
         const bool                   bHasChannelName = pInfo != nullptr && pInfo->_pChannelNames != nullptr && channelIndex < pInfo->_channelCount;
         if ( bHasChannelName )
             return pInfo->_pChannelNames[channelIndex];
         // 성분이 여럿인 프로퍼티는 성분 이름이 줄을 가른다.
-        if ( _channelList.size() > 1 && channelIndex < kSequencePropertyChannelLimit )
+        if ( _channels.size() > 1 && channelIndex < kSequencePropertyChannelLimit )
             return kSequencePropertyComponentNames[channelIndex];
         return _propertyPath.empty() ? "Value" : _propertyPath.c_str();
     }
@@ -637,33 +637,33 @@ namespace sw
     void SequenceKeyTrack::fitChannelsToType()
     {
         const uint32 channelCount = getChannelCount( _type );
-        if ( channelCount != 0 && supportsChannelCount( _type, _channelList.size() ) == false )
-            _channelList.resize( channelCount );
+        if ( channelCount != 0 && supportsChannelCount( _type, _channels.size() ) == false )
+            _channels.resize( channelCount );
     }
 
     bool SequenceKeyTrack::setKey( float32 frame, span<const float32> values )
     {
-        if ( values.size() != _channelList.size() )
+        if ( values.size() != _channels.size() )
             return false;
         for ( size_t channelIndex = 0; channelIndex < values.size(); ++channelIndex )
         {
-            setCurveKey( _channelList[channelIndex], frame, values[channelIndex] );
+            setCurveKey( _channels[channelIndex], frame, values[channelIndex] );
         }
         return true;
     }
 
     bool SequenceKeyTrack::setChannelKey( uint32 channelIndex, float32 frame, float32 value )
     {
-        if ( channelIndex >= _channelList.size() )
+        if ( channelIndex >= _channels.size() )
             return false;
-        setCurveKey( _channelList[channelIndex], frame, value );
+        setCurveKey( _channels[channelIndex], frame, value );
         return true;
     }
 
     bool SequenceKeyTrack::removeKeysAt( float32 frame )
     {
         bool bRemoved = false;
-        for ( FloatCurve& channel : _channelList )
+        for ( FloatCurve& channel : _channels )
         {
             const size_t removeCount = VectorUtil::removeIf( channel._keys, [frame]( const FloatCurveKey& key )
             { return isSameKeyFrame( key._time, frame ); } );
@@ -681,7 +681,7 @@ namespace sw
         if ( isSameKeyFrame( fromFrame, toFrame ) )
             return false;
         bool bMoved = false;
-        for ( FloatCurve& channel : _channelList )
+        for ( FloatCurve& channel : _channels )
         {
             const auto itFrom = std::find_if( channel._keys.begin(), channel._keys.end(), [fromFrame]( const FloatCurveKey& key )
             { return isSameKeyFrame( key._time, fromFrame ); } );
@@ -702,7 +702,7 @@ namespace sw
 
     bool SequenceKeyTrack::hasKeyAt( float32 frame ) const
     {
-        for ( uint32 channelIndex = 0; channelIndex < _channelList.size(); ++channelIndex )
+        for ( uint32 channelIndex = 0; channelIndex < _channels.size(); ++channelIndex )
         {
             if ( findChannelKey( channelIndex, frame ).has_value() )
                 return true;
@@ -713,7 +713,7 @@ namespace sw
     void SequenceKeyTrack::collectKeyFrames( vector<float32>& outFrames ) const
     {
         outFrames.clear();
-        for ( const FloatCurve& channel : _channelList )
+        for ( const FloatCurve& channel : _channels )
         {
             for ( const FloatCurveKey& key : channel._keys )
             {
@@ -728,16 +728,16 @@ namespace sw
 
     optional<float32> SequenceKeyTrack::evaluateChannel( uint32 channelIndex, float32 frame ) const
     {
-        if ( channelIndex >= _channelList.size() )
+        if ( channelIndex >= _channels.size() )
             return nullopt;
-        return _channelList[channelIndex].evaluate( frame );
+        return _channels[channelIndex].evaluate( frame );
     }
 
     optional<uint32> SequenceKeyTrack::findChannelKey( uint32 channelIndex, float32 frame ) const
     {
-        if ( channelIndex >= _channelList.size() )
+        if ( channelIndex >= _channels.size() )
             return nullopt;
-        const vector<FloatCurveKey>& keys = _channelList[channelIndex]._keys;
+        const vector<FloatCurveKey>& keys = _channels[channelIndex]._keys;
         for ( size_t keyIndex = 0; keyIndex < keys.size(); ++keyIndex )
         {
             if ( isSameKeyFrame( keys[keyIndex]._time, frame ) )

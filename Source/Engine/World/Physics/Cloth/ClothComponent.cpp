@@ -22,7 +22,7 @@ namespace sw
 
     ClothComponent::ClothComponent( GameObject& owner )
         : PhysicsComponent{ owner, PhysicsComponentPhase::Body }
-        , _vertexList{}
+        , _vertices{}
         , _renderPositions{}
         , _renderNormals{}
         , _pinBoneWorlds{}
@@ -224,12 +224,12 @@ namespace sw
         }
 
         // 격자 — 행 우선, 윗줄(y = 0)부터 아래(−Y)로. 윗변 가운데가 오브젝트 자리다.
-        desc._vertexList.reserve( static_cast<size_t>( _columnCount ) * _rowCount );
+        desc._vertices.reserve( static_cast<size_t>( _columnCount ) * _rowCount );
         for ( uint32 row = 0; row < _rowCount; ++row )
         {
             for ( uint32 column = 0; column < _columnCount; ++column )
             {
-                desc._vertexList.push_back( computeGridVertex( row, column ) );
+                desc._vertices.push_back( computeGridVertex( row, column ) );
             }
         }
         desc._triangleIndices.reserve( static_cast<size_t>( _columnCount - 1 ) * ( _rowCount - 1 ) * 6 );
@@ -255,7 +255,7 @@ namespace sw
                 break;
             }
         }
-        const size_t freeVertexCount = desc._vertexList.size() - desc._pinnedVertices.size();
+        const size_t freeVertexCount = desc._vertices.size() - desc._pinnedVertices.size();
         desc._vertexMass             = _mass / static_cast<float32>( freeVertexCount );
         if ( isSkinnedPin() == false )
             return desc;
@@ -327,7 +327,7 @@ namespace sw
         {
             releasePhysics( physics );
             _bLODSuspended = SW_TRUE;
-            makeRestVertices( position, rotation, _vertexList );
+            makeRestVertices( position, rotation, _vertices );
             return;
         }
         _bLODSuspended      = SW_FALSE;
@@ -461,18 +461,18 @@ namespace sw
         const IPhysicsScene3D* pScene = physics.findScene3D();
         if ( pScene != nullptr && _softBody.isValid() )
         {
-            (void)pScene->tryGetSoftBodyVertices( _softBody, _vertexList );
+            (void)pScene->tryGetSoftBodyVertices( _softBody, _vertices );
             updateRenderMesh();
         }
     }
 
     bool ClothComponent::isRenderPositionCurrent( const float4x4& worldToLocal ) const
     {
-        if ( _renderPositions.size() != _vertexList.size() )
+        if ( _renderPositions.size() != _vertices.size() )
             return false;
-        for ( size_t index = 0; index < _vertexList.size(); ++index )
+        for ( size_t index = 0; index < _vertices.size(); ++index )
         {
-            if ( float3::transform( _vertexList[index], worldToLocal ) != _renderPositions[index] )
+            if ( float3::transform( _vertices[index], worldToLocal ) != _renderPositions[index] )
                 return false; // 움직이는 천은 고정 정점 다음에서 바로 끝난다
         }
         return true;
@@ -482,7 +482,7 @@ namespace sw
     {
         GameObject&    owner = getOwner();
         MeshComponent* pMesh = getOwner().getComponent<MeshComponent>();
-        if ( pMesh == nullptr || _vertexList.empty() )
+        if ( pMesh == nullptr || _vertices.empty() )
             return;
         // 스켈레탈 메시는 캐릭터 몸이다 — 천 메시로 덮어쓰지 않는다(천 오브젝트를 캐릭터의 자식으로 두고 거기에 메시 컴포넌트를 둔다).
         if ( owner.getComponent<SkeletalMeshComponent>() == pMesh )
@@ -498,9 +498,9 @@ namespace sw
         if ( bOwnMesh && isRenderPositionCurrent( worldToLocal ) )
             return; // 잠든 천 · LOD 로 내린 천의 쉬는 격자 — 같은 정점을 다시 올리지 않는다
         vector<MeshVertex> vertices;
-        if ( makeRenderVertices( _vertexList, worldToLocal, vertices ) == false )
+        if ( makeRenderVertices( _vertices, worldToLocal, vertices ) == false )
         {
-            SW_LOG_ERROR_ID( "ClothComponent.ClothVerticesDoNot", "Cloth vertices (%#) do not match the %# x %# grid - the cloth mesh is not updated", static_cast<uint64>( _vertexList.size() ), _columnCount, _rowCount );
+            SW_LOG_ERROR_ID( "ClothComponent.ClothVerticesDoNot", "Cloth vertices (%#) do not match the %# x %# grid - the cloth mesh is not updated", static_cast<uint64>( _vertices.size() ), _columnCount, _rowCount );
             return;
         }
         // 메시는 한 번 만든다. 렌더 스냅샷은 정점 벌을 붙들므로 정점을 바꿔도 앞 프레임이 읽는 값은 그대로다.
@@ -526,6 +526,6 @@ namespace sw
         _softBody              = PhysicsSoftBodyHandle{};
         _appliedIterationCount = 0;
         _bLODSuspended         = SW_FALSE;
-        _vertexList.clear();
+        _vertices.clear();
     }
 } // namespace sw

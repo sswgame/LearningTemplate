@@ -65,7 +65,7 @@ namespace sw
         void remove( const hashed_string& key );
         /** @brief 모든 시스템을 놓습니다. */
         void clear();
-        bool isEmpty() const { return _entryList.empty(); }
+        bool isEmpty() const { return _entries.empty(); }
 
         /**
          * @brief 붙인 순서의 파도로 시스템을 돌립니다. 접근이 겹치지 않는 병렬 시스템(`ISceneParallelFrameSystem`)은 같은 파도에서 워커로 간다.
@@ -86,9 +86,9 @@ namespace sw
         void compactRetired();
 
     private:
-        vector<Entry>                         _entryList;
+        vector<Entry>                         _entries;
         FrameSystemParallelPlan               _parallelPlan; ///< 목록이 바뀐 뒤 첫 `run` 에서만 다시 만든다(선언은 늘 같은 답이다)
-        vector<SceneFrameAccess>              _accesses;     ///< 계획을 만든 접근 선언(칸 번호가 `_entryList` 와 같다)
+        vector<SceneFrameAccess>              _accesses;     ///< 계획을 만든 접근 선언(칸 번호가 `_entries` 와 같다)
         vector<FrameSystemParallelEntry>      _parallelJobs; ///< 한 파도의 워커 일 칸
         vector<unique_ptr<ISceneFrameSystem>> _retiredList;  ///< 도는 중에 뗀 시스템(단계 끝에 놓는다)
         uint8                                 _bRunning   : 1;

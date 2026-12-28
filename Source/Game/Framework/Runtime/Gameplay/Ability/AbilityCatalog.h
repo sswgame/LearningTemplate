@@ -293,8 +293,8 @@ namespace sw
     {
         hashed_string                       _id{};
         vector<AbilitySetAttributeSetEntry> _attributeSets{};
-        vector<AbilitySetAbilityEntry>      _abilityList{};
-        vector<AbilitySetEffectEntry>       _effectList{};
+        vector<AbilitySetAbilityEntry>      _abilities{};
+        vector<AbilitySetEffectEntry>       _effects{};
         TagContainer                        _looseTags{};
     };
 

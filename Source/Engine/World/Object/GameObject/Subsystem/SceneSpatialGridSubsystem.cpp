@@ -23,7 +23,7 @@ namespace sw
         , _sourceEntryMap{}
         , _movedSources{}
         , _pendingEntries{}
-        , _entryList{}
+        , _entries{}
         , _freeEntry{}
         , _removedEntries{}
         , _layers{}
@@ -42,7 +42,7 @@ namespace sw
         waitBackBufferRebuild();
         for ( const auto& pair : _sourceEntryMap )
         {
-            _moves.untrack( _entryList[pair.second]._sourceSlot, pair.first );
+            _moves.untrack( _entries[pair.second]._sourceSlot, pair.first );
         }
     }
 
@@ -94,15 +94,15 @@ namespace sw
 
     SceneSpatialGridSubsystem::Entry* SceneSpatialGridSubsystem::resolve( SlotHandle entry )
     {
-        if ( entry.isValid() == false || entry.index() >= _entryList.size() )
+        if ( entry.isValid() == false || entry.index() >= _entries.size() )
             return nullptr;
-        Entry& found = _entryList[entry.index()];
+        Entry& found = _entries[entry.index()];
         return found._generation == entry.generation() && found._pKey != nullptr ? &found : nullptr;
     }
 
     SceneSpatialGridSubsystem::Change SceneSpatialGridSubsystem::makeInsertChange( uint32 entryIndex, uint32& outVersion ) const
     {
-        const Entry& entry = _entryList[entryIndex];
+        const Entry& entry = _entries[entryIndex];
         // 게임 스레드에서 읽는다 — 더티면 여기서 합성한다(`getWorldTransformVersion` · `getWorldPosition`).
         outVersion = entry._pSource->getWorldTransformVersion();
         float32 planeX{ 0.0f };
@@ -123,14 +123,14 @@ namespace sw
         uint32       version{ 0 };
         const Change change = makeInsertChange( entryIndex, version );
         layer._grids[_frontIndex].update( change._handle, change._minX, change._minY, change._maxX, change._maxY ); // 없던 핸들이면 넣는다
-        _entryList[entryIndex]._seenVersions[_frontIndex] = version;
+        _entries[entryIndex]._seenVersions[_frontIndex] = version;
     }
 
     void SceneSpatialGridSubsystem::writeFrontLayer( Layer& layer )
     {
         for ( const uint32 entryIndex : layer._entryIndices )
         {
-            if ( isSourceAlive( _entryList[entryIndex] ) )
+            if ( isSourceAlive( _entries[entryIndex] ) )
                 writeFrontEntry( layer, entryIndex );
         }
     }
@@ -155,11 +155,11 @@ namespace sw
         waitBackBufferRebuild();
         SW_ASSERT( extent >= 0.0f );
         const uint32 layerIndex = getOrCreateLayer( layer );
-        const uint32 entryIndex = _freeEntry.reserve( _entryList );
-        if ( entryIndex >= _entryList.size() )
-            _entryList.emplace_back();
+        const uint32 entryIndex = _freeEntry.reserve( _entries );
+        if ( entryIndex >= _entries.size() )
+            _entries.emplace_back();
         Layer& addedLayer      = _layers[layerIndex];
-        Entry& entry           = _entryList[entryIndex];
+        Entry& entry           = _entries[entryIndex];
         entry._pKey            = &key;
         entry._pSource         = &source;
         entry._sourceSlot      = source.getTransformSlot();
@@ -187,12 +187,12 @@ namespace sw
         inoutEntry    = SlotHandle{};
         if ( pEntry == nullptr )
             return;
-        const uint32 entryIndex = static_cast<uint32>( pEntry - _entryList.data() );
+        const uint32 entryIndex = static_cast<uint32>( pEntry - _entries.data() );
         Layer&       layer      = _layers[pEntry->_layerIndex];
         // 층 목록에서 끝 칸과 바꿔 뺀다(순서는 `_sequence` 가 든다).
         const uint32 lastEntryIndex                   = layer._entryIndices.back();
         layer._entryIndices[pEntry->_positionInLayer] = lastEntryIndex;
-        _entryList[lastEntryIndex]._positionInLayer   = pEntry->_positionInLayer;
+        _entries[lastEntryIndex]._positionInLayer     = pEntry->_positionInLayer;
         layer._entryIndices.pop_back();
         // 앞 버퍼는 지금 뺀다 — 같은 프레임의 질의가 지울 컴포넌트를 받지 않는다. 뒤 버퍼는 다음 일이 빼고, 칸은 그 뒤에 다시 쓴다.
         layer._grids[_frontIndex].remove( SlotHandle::make( entryIndex, pEntry->_generation ) );
@@ -294,7 +294,7 @@ namespace sw
         { outHandles.push_back( handle ); } );
         VectorUtil::sortUnique( outHandles, [this]( SlotHandle left, SlotHandle right )
         {
-            return _entryList[left.index()]._sequence < _entryList[right.index()]._sequence;
+            return _entries[left.index()]._sequence < _entries[right.index()]._sequence;
         } );
     }
 
@@ -319,8 +319,8 @@ namespace sw
         for ( const uint32 entryIndex : _removedEntries )
         {
             Change change{};
-            change._handle     = SlotHandle::make( entryIndex, _entryList[entryIndex]._generation );
-            change._layerIndex = _entryList[entryIndex]._layerIndex;
+            change._handle     = SlotHandle::make( entryIndex, _entries[entryIndex]._generation );
+            change._layerIndex = _entries[entryIndex]._layerIndex;
             change._bRemove    = SW_TRUE;
             _changes.push_back( change );
         }
@@ -335,18 +335,18 @@ namespace sw
             layer._bRebuildBack = SW_TRUE;
             for ( const uint32 entryIndex : layer._entryIndices )
             {
-                if ( isSourceAlive( _entryList[entryIndex] ) == false )
+                if ( isSourceAlive( _entries[entryIndex] ) == false )
                     continue;
                 uint32 seenVersion{ 0 };
                 _changes.push_back( makeInsertChange( entryIndex, seenVersion ) );
-                _entryList[entryIndex]._seenVersions[back] = seenVersion;
+                _entries[entryIndex]._seenVersions[back] = seenVersion;
             }
             layer._builtCells[back] = layer._cellSize;
         }
         // 움직였거나(`collectMovedEntries`) 반 크기가 바뀐 항목만 고쳐 넣는다 — 다시 짓는 층의 것은 위에서 이미 넣어 본 번호가 같다.
         for ( const uint32 entryIndex : _pendingEntries[back] )
         {
-            Entry&     entry = _entryList[entryIndex];
+            Entry&     entry = _entries[entryIndex];
             const bool bSkip = entry._pKey == nullptr || _layers[entry._layerIndex].needsGrid() == false || isSourceAlive( entry ) == false;
             if ( bSkip )
                 continue; // 뺀 칸이거나 소스가 사라졌거나 맞추지 않는 층이다 — 다시 맞출 때 처음부터 짓는다
@@ -374,7 +374,7 @@ namespace sw
             const auto it = _sourceEntryMap.find( pSource );
             if ( it == _sourceEntryMap.end() )
                 continue;
-            for ( uint32 entryIndex = it->second; entryIndex != constant::invalid_index::kUint32; entryIndex = _entryList[entryIndex]._nextOfSource )
+            for ( uint32 entryIndex = it->second; entryIndex != constant::invalid_index::kUint32; entryIndex = _entries[entryIndex]._nextOfSource )
             {
                 queueEntry( entryIndex );
             }
@@ -383,7 +383,7 @@ namespace sw
 
     void SceneSpatialGridSubsystem::linkSource( uint32 entryIndex )
     {
-        Entry&     entry = _entryList[entryIndex];
+        Entry&     entry = _entries[entryIndex];
         const auto it    = _sourceEntryMap.find( entry._pSource );
         _moves.track( *entry._pSource ); // 이미 듣고 있으면 그대로다 — 옛 소스가 사라진 주소를 새 소스가 받았어도 듣는다
         entry._nextOfSource = it != _sourceEntryMap.end() ? it->second : constant::invalid_index::kUint32;
@@ -395,13 +395,13 @@ namespace sw
 
     void SceneSpatialGridSubsystem::unlinkSource( uint32 entryIndex )
     {
-        Entry&     entry = _entryList[entryIndex];
+        Entry&     entry = _entries[entryIndex];
         const auto it    = _sourceEntryMap.find( entry._pSource );
         SW_ASSERT( it != _sourceEntryMap.end() );
         uint32* pLink = &it->second;
         while ( *pLink != entryIndex )
         {
-            pLink = &_entryList[*pLink]._nextOfSource;
+            pLink = &_entries[*pLink]._nextOfSource;
         }
         *pLink              = entry._nextOfSource;
         entry._nextOfSource = constant::invalid_index::kUint32;
@@ -440,7 +440,7 @@ namespace sw
         // 뒤 버퍼에서도 뺐다 — 칸을 다시 쓸 수 있다(세대를 올려 옛 핸들을 무효로).
         for ( const uint32 entryIndex : _removedEntries )
         {
-            ++_entryList[entryIndex]._generation;
+            ++_entries[entryIndex]._generation;
             _freeEntry.push( entryIndex );
         }
         _removedEntries.clear();

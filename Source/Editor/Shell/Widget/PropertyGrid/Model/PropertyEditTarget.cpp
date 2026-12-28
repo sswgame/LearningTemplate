@@ -92,7 +92,7 @@ namespace sw::editor
             struct TextTable
             {
                 vector<string>                _texts;
-                vector<uint32>                _indexList;
+                vector<uint32>                _indices;
                 unordered_map<string, uint32> _indexMap;
 
                 void add( const string& text )
@@ -100,7 +100,7 @@ namespace sw::editor
                     const auto [iter, bInserted] = _indexMap.try_emplace( text, static_cast<uint32>( _texts.size() ) );
                     if ( bInserted )
                         _texts.push_back( text );
-                    _indexList.push_back( iter->second );
+                    _indices.push_back( iter->second );
                 }
             };
 
@@ -128,8 +128,8 @@ namespace sw::editor
                 const SceneKey        sceneKey = *span._sceneKey;
                 CommandStack::Command command{};
                 command._label = span._label;
-                command._undo  = SW_UNDO_STEP( PropertyEditTarget::applyPropertyText, sceneKey, path, targets, before._texts, before._indexList );
-                command._redo  = SW_UNDO_STEP( PropertyEditTarget::applyPropertyText, sceneKey, path, targets, after._texts, after._indexList );
+                command._undo  = SW_UNDO_STEP( PropertyEditTarget::applyPropertyText, sceneKey, path, targets, before._texts, before._indices );
+                command._redo  = SW_UNDO_STEP( PropertyEditTarget::applyPropertyText, sceneKey, path, targets, after._texts, after._indices );
                 transaction.recordObjectCommand( *pRecordOwner, std::move( command ) );
             }
 

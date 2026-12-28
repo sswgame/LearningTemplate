@@ -70,28 +70,28 @@ namespace sw
         // 지난 빌드에 표시한 칸만 되돌린다(칸 수만큼 지우지 않는다).
         for ( const GPUBatchMemberEntry& entry : _enters )
         {
-            _flagList[entry._slot] = 0u;
+            _flags[entry._slot] = 0u;
         }
         for ( const GPUBatchMemberEntry& entry : _leaves )
         {
-            _flagList[entry._slot] = 0u;
+            _flags[entry._slot] = 0u;
         }
-        _flagList.resize( slotCount, 0u );
+        _flags.resize( slotCount, 0u );
         _enters.clear();
         _leaves.clear();
     }
 
     void GPUBatchMembershipPatch::markLeave( uint32 batchIndex, uint32 slot )
     {
-        SW_ASSERT( slot < _flagList.size() );
-        _flagList[slot] = static_cast<uint8>( _flagList[slot] | kLeave );
+        SW_ASSERT( slot < _flags.size() );
+        _flags[slot] = static_cast<uint8>( _flags[slot] | kLeave );
         _leaves.push_back( GPUBatchMemberEntry{ batchIndex, slot } );
     }
 
     void GPUBatchMembershipPatch::addEnter( uint32 batchIndex, uint32 slot )
     {
-        SW_ASSERT( slot < _flagList.size() );
-        _flagList[slot] = static_cast<uint8>( _flagList[slot] | kEnter );
+        SW_ASSERT( slot < _flags.size() );
+        _flags[slot] = static_cast<uint8>( _flags[slot] | kEnter );
         _enters.push_back( GPUBatchMemberEntry{ batchIndex, slot } );
     }
 

@@ -41,17 +41,17 @@ namespace sw
         const bool bCannotLink = first == second || hasClue( first ) == false || hasClue( second ) == false || isLinked( first, second );
         if ( bCannotLink )
             return false;
-        _linkList.push_back( ClueLink{ first, second } );
+        _links.push_back( ClueLink{ first, second } );
         return true;
     }
 
     bool ClueBoard::unlink( const hashed_string& first, const hashed_string& second )
     {
-        for ( size_t index = 0; index < _linkList.size(); ++index )
+        for ( size_t index = 0; index < _links.size(); ++index )
         {
-            if ( _linkList[index].isSame( first, second ) )
+            if ( _links[index].isSame( first, second ) )
             {
-                VectorUtil::removeAt( _linkList, index );
+                VectorUtil::removeAt( _links, index );
                 return true;
             }
         }
@@ -60,14 +60,14 @@ namespace sw
 
     bool ClueBoard::isLinked( const hashed_string& first, const hashed_string& second ) const
     {
-        return ContainerUtil::containsIf( _linkList, [&]( const ClueLink& linked )
+        return ContainerUtil::containsIf( _links, [&]( const ClueLink& linked )
         { return linked.isSame( first, second ); } );
     }
 
     void ClueBoard::clear()
     {
         _clues.clear();
-        _linkList.clear();
+        _links.clear();
     }
 
     ClueAnswerResult ClueBoard::evaluate( const vector<ClueLink>& requiredList, const hashed_string& expected, const hashed_string& answer ) const
@@ -96,15 +96,15 @@ namespace sw
             if ( bBadEntry || bDuplicate )
                 return false;
         }
-        for ( size_t index = 0; index < _linkList.size(); ++index )
+        for ( size_t index = 0; index < _links.size(); ++index )
         {
-            const ClueLink& linked   = _linkList[index];
+            const ClueLink& linked   = _links[index];
             const bool      bHasBoth = hasClue( linked._first ) && hasClue( linked._second );
             if ( linked._first == linked._second || bHasBoth == false )
                 return false;
             for ( size_t earlier = 0; earlier < index; ++earlier )
             {
-                if ( _linkList[earlier].isSame( linked._first, linked._second ) )
+                if ( _links[earlier].isSame( linked._first, linked._second ) )
                     return false;
             }
         }

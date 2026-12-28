@@ -38,13 +38,13 @@ namespace sw
         PROPERTY()
         string _type{};
         PROPERTY( ExtraAttributes )
-        vector<OnlineProviderSetting> _settingList{};
+        vector<OnlineProviderSetting> _settings{};
 
         /** @brief 나머지 키를 종류의 구조체 @p TSettings 로 읽습니다. 모르는 키 · 빠진 필수 키 · 읽지 못한 값은 키 이름이 로그에 남고 오류입니다. */
         template <typename TSettings>
         [[nodiscard]] PropertyReadResult<TSettings> readSettings( string_view sourceName ) const
         {
-            return JSONFields::readNamedValues<TSettings>( _settingList, sourceName );
+            return JSONFields::readNamedValues<TSettings>( _settings, sourceName );
         }
     };
 

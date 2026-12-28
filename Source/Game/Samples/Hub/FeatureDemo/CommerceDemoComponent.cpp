@@ -358,7 +358,7 @@ namespace sw
         if ( pTable == nullptr )
             return;
         // 확률 표시: 살 때 굴리는 표의 가중치에서 그대로 셈한다
-        for ( const LootEntry& entry : pTable->_entryList )
+        for ( const LootEntry& entry : pTable->_entries )
         {
             addHeaderRow( SW_LOCALIZED_MESSAGE( "Commerce", "BoxOdds" ).addText( "item", entry._itemID.c_str() ).addDecimal( "percent", getBoxOdds( entry._itemID ), CommerceDemoComponentInternal::kOddsDigits ).str() );
         }

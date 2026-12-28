@@ -16,7 +16,7 @@
 					<SceneComponent _localID="12574257654564749349" _localPosition="-12,1,-6" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.8,0.8,0.8" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
 					<TurretComponent _localID="209058562689039049" _range="40" _fireInterval="0.4" _projectileSpeed="25" _bFireForward="true" _recoverRadius="20">
-						<_shotTags><_tagList><item>Ammo.Arrow</item></_tagList></_shotTags>
+						<_shotTags><_tags><item>Ammo.Arrow</item></_tags></_shotTags>
 					</TurretComponent>
 				</_components>
 			</GameObject>
@@ -25,12 +25,12 @@
 			<GameObject _schemaVersion="0" _name="WoodWall" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-12,1,6" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Wood" _mass="0">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="2,1.5,0.25" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Wood">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="4,3,0.5" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="3" />
 				</_components>
@@ -42,7 +42,7 @@
 					<SceneComponent _localID="12574257654564749349" _localPosition="-7,1,-6" _localRotation="0,0.7853982,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.8,0.8,0.8" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
 					<TurretComponent _localID="209058562689039049" _range="20" _fireInterval="0.5" _projectileSpeed="25" _bFireForward="true">
-						<_shotTags><_tagList><item>Ammo.Arrow</item></_tagList></_shotTags>
+						<_shotTags><_tags><item>Ammo.Arrow</item></_tags></_shotTags>
 					</TurretComponent>
 				</_components>
 			</GameObject>
@@ -51,12 +51,12 @@
 			<GameObject _schemaVersion="0" _name="MetalWall" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-2,1,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Metal" _mass="0">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="4,1.5,0.25" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Metal">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="8,3,0.5" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="5" />
 				</_components>
@@ -68,8 +68,8 @@
 					<SceneComponent _localID="12574257654564749349" _localPosition="4,1,-6" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.8,0.8,0.8" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
 					<TurretComponent _localID="209058562689039049" _range="20" _fireInterval="0.5" _projectileSpeed="25" _bFireForward="true">
-						<_targetTags><_tagList><item>Player</item></_tagList></_targetTags>
-						<_shotTags><_tagList><item>Ammo.Piercing</item></_tagList></_shotTags>
+						<_targetTags><_tags><item>Player</item></_tags></_targetTags>
+						<_shotTags><_tags><item>Ammo.Piercing</item></_tags></_shotTags>
 					</TurretComponent>
 				</_components>
 			</GameObject>
@@ -78,12 +78,12 @@
 			<GameObject _schemaVersion="0" _name="ThinWoodWall" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="4,1,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Wood" _mass="0">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="1.5,1.5,0.1" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Wood">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="3,3,0.2" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="3" />
 				</_components>
@@ -95,7 +95,7 @@
 					<SceneComponent _localID="12574257654564749349" _localPosition="4,1,4" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
 					<TagComponent _localID="5249839963692551013">
-						<_tags><_tagList><item>Player</item></_tagList></_tags>
+						<_tags><_tags><item>Player</item></_tags></_tags>
 					</TagComponent>
 				</_components>
 			</GameObject>
@@ -106,8 +106,8 @@
 					<SceneComponent _localID="12574257654564749349" _localPosition="9,1,-6" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.8,0.8,0.8" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
 					<TurretComponent _localID="209058562689039049" _range="20" _fireInterval="0.6" _projectileSpeed="20" _projectileBlastRadius="2.5" _bFireForward="true">
-						<_targetTags><_tagList><item>Player</item></_tagList></_targetTags>
-						<_shotTags><_tagList><item>Ammo.Explosive</item></_tagList></_shotTags>
+						<_targetTags><_tags><item>Player</item></_tags></_targetTags>
+						<_shotTags><_tags><item>Ammo.Explosive</item></_tags></_shotTags>
 					</TurretComponent>
 				</_components>
 			</GameObject>
@@ -116,12 +116,12 @@
 			<GameObject _schemaVersion="0" _name="StoneWall" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="9,1,6" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Stone" _mass="0">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="1,1.5,0.25" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Stone">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="2,3,0.5" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="2" />
 				</_components>
@@ -133,7 +133,7 @@
 					<SceneComponent _localID="12574257654564749349" _localPosition="10.5,1,5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.6,0.6,0.6" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.6" _gpuSpinSeed="0" _bVisible="true" />
 					<TagComponent _localID="5249839963692551013">
-						<_tags><_tagList><item>Player</item></_tagList></_tags>
+						<_tags><_tags><item>Player</item></_tags></_tags>
 					</TagComponent>
 				</_components>
 			</GameObject>
@@ -151,7 +151,7 @@
 					<SceneComponent _localID="12574257654564749349" _localPosition="15,1.5,-10" _localRotation="0.1745329,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.8,0.8,0.8" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
 					<TurretComponent _localID="209058562689039049" _range="20" _fireInterval="0.5" _projectileSpeed="30" _bFireForward="true">
-						<_shotTags><_tagList><item>Ammo.Arrow</item></_tagList></_shotTags>
+						<_shotTags><_tags><item>Ammo.Arrow</item></_tags></_shotTags>
 					</TurretComponent>
 				</_components>
 			</GameObject>
@@ -162,7 +162,7 @@
 					<SceneComponent _localID="12574257654564749349" _localPosition="19,2.5,-6" _localRotation="0.7853982,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.8,0.8,0.8" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
 					<TurretComponent _localID="209058562689039049" _range="20" _fireInterval="0.5" _projectileSpeed="20" _bFireForward="true">
-						<_shotTags><_tagList><item>Ammo.Arrow</item></_tagList></_shotTags>
+						<_shotTags><_tags><item>Ammo.Arrow</item></_tags></_shotTags>
 					</TurretComponent>
 				</_components>
 			</GameObject>

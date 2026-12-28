@@ -28,8 +28,8 @@ namespace sw
                 }
                 if ( pRagdoll == nullptr || pRagdoll->findPhysicsAsset() == nullptr )
                     return;
-                const vector<PhysicsAssetBodyDef>& bodies = pRagdoll->findPhysicsAsset()->_bodyList;
-                const vector<PhysicsBodyHandle>&   ids    = pRagdoll->getRagdoll()._bodyList;
+                const vector<PhysicsAssetBodyDef>& bodies = pRagdoll->findPhysicsAsset()->_bodies;
+                const vector<PhysicsBodyHandle>&   ids    = pRagdoll->getRagdoll()._bodies;
                 StrandHairCapsulePicker            picker{ headCenter };
                 for ( size_t bodyIndex = 0; bodyIndex < ids.size() && bodyIndex < bodies.size(); ++bodyIndex )
                 {
@@ -37,7 +37,7 @@ namespace sw
                     quaternion rotation;
                     if ( physics.getBodyTransform( ids[bodyIndex], position, rotation ) == false )
                         continue;
-                    for ( const PhysicsShapeDesc3D& shape : bodies[bodyIndex]._shapeList )
+                    for ( const PhysicsShapeDesc3D& shape : bodies[bodyIndex]._shapes )
                     {
                         StrandHairCapsule capsule{};
                         if ( StrandHairColliderUtil::tryMakeCapsule( shape, position, rotation, capsule ) )

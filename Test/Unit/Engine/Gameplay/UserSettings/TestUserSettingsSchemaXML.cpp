@@ -32,7 +32,7 @@ SW_TEST_CASE( UserSettingsSchemaXMLTest, ReadsDefinitionsThroughSchemas )
     SW_EXPECT_EQUAL( 0.1, pMaster->_step );
     const sw::UserSettingDef* pMode = schema.findSetting( sw::hashed_string( "audio.mode" ) );
     SW_REQUIRE_TRUE( pMode != nullptr );
-    SW_EXPECT_EQUAL( size_t{ 2 }, pMode->_optionList.size() );
+    SW_EXPECT_EQUAL( size_t{ 2 }, pMode->_options.size() );
     SW_REQUIRE_EQUAL( size_t{ 1 }, pMode->_enabledConditions.size() );
     SW_EXPECT_TRUE( pMode->_enabledConditions[0]._settingID == sw::hashed_string( "audio.master" ) && pMode->_enabledConditions[0]._bNotEqual );
     SW_EXPECT_TRUE( pMode->isOnPlatform( sw::UserSettingPlatform::Windows ) && pMode->isOnPlatform( sw::UserSettingPlatform::Linux ) == false );

@@ -429,7 +429,7 @@ namespace sw::editor
         PropertyGridLayoutCache                     _layoutCache;        ///< 타입 · 확장이 그린 이름 · 검색 글 · 레지스트리 세대마다 지은 묶음과 프로퍼티별 표시 정보
         string                                      _scratchUnitFormat;  ///< 묶음 밖 행(컨테이너 원소 · 중첩 필드)의 단위 붙은 서식 — 부를 때마다 다시 짓는다
         vector<PropertyGridGroup>                   _filteredGroups;     ///< 즐겨찾기 · 바뀐 것만 보기로 거른 묶음(남는 줄만 옮긴다, 저장 공간을 다시 쓴다)
-        vector<RowBinding>                          _bindingList;        ///< 이번 `gather` 의 행 표(행 번호 → 값 자리)
+        vector<RowBinding>                          _bindings;           ///< 이번 `gather` 의 행 표(행 번호 → 값 자리)
         unordered_map<uint64, float32>              _rowHeightMap;       ///< 행 키 → 지난번에 잰 높이
         unordered_set<uint64>                       _flippedKeySet;      ///< 펼침 상태가 기본과 다른 행 키
         unordered_set<uint64>                       _reportedHandleSet;  ///< 선택기를 그릴 수 없다는 오류를 이미 남긴 행 키

@@ -136,15 +136,15 @@ namespace sw
             if ( schema.findOwner( written._owner ) == nullptr )
                 outContent._foreignOwners.push_back( written );
         }
-        for ( const UserSettingsFileValue& value : file._values._valueList )
+        for ( const UserSettingsFileValue& value : file._values._values )
         {
-            outContent._entryList.push_back( UserSettingsFileEntry{ value._key, Internal::toText( value._rawJSON ), value._rawJSON } );
+            outContent._entries.push_back( UserSettingsFileEntry{ value._key, Internal::toText( value._rawJSON ), value._rawJSON } );
         }
         for ( size_t ownerIndex = 0; ownerIndex < owners.size(); ++ownerIndex )
         {
             for ( uint32 version = fileVersions[ownerIndex]; version < owners[ownerIndex]._version; ++version )
             {
-                Internal::applyUpgradeSteps( owners[ownerIndex], version, outContent._entryList, sourceName );
+                Internal::applyUpgradeSteps( owners[ownerIndex], version, outContent._entries, sourceName );
             }
         }
         return UserSettingsFileReadResult::Read;
@@ -171,7 +171,7 @@ namespace sw
         values.setObject();
 
         // 이 빌드가 모르는 키는 원문 그대로 다시 쓴다(다른 구성 · 다른 판 빌드의 값). 원문이 없으면(올림 단계가 바꿨다) 글로 쓴다.
-        for ( const UserSettingsFileEntry& entry : carried._entryList )
+        for ( const UserSettingsFileEntry& entry : carried._entries )
         {
             const JSONValue field = values.set( entry._key );
             if ( field.assignRawText( entry._rawJSON ) == false )

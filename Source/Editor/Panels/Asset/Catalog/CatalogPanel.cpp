@@ -41,7 +41,7 @@ namespace sw::editor
     CatalogPanel::CatalogPanel()
         : CatalogPanelBase( CatalogPanelDesc{ CatalogPanelInternal::kInitialSize, "catalog", EditorWidth::columns( CatalogPanelInternal::kFileListColumns ) } )
         , _filter{}
-        , _fileList{}
+        , _files{}
         , _indexJob{}
         , _session{ getDocumentCommandStack(), &getInheritanceSource(), SW_DELEGATE_LAMBDA( CatalogDocument::InteractionDelegate, []()
     { return EditorWidgets::getEditInteraction(); } ) } // 기반이 먼저 섰다. 문서의 편집이 이 패널의 문서 스택에 올라 Ctrl+Z · History 창이 닿는다
@@ -82,7 +82,7 @@ namespace sw::editor
                 continue; // 카탈로그가 아니거나(0) 종류가 겹치는(스키마 테스트가 잡는다) 파일은 이 창이 다루지 않는다
             rows.push_back( CatalogFileRow{ entry._path, string{ pType->_name } } );
         }
-        _fileList.setRows( std::move( rows ) );
+        _files.setRows( std::move( rows ) );
     }
 
     void CatalogPanel::drawToolbarLead()
@@ -112,13 +112,13 @@ namespace sw::editor
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorCatalog", "Scanning" ) );
             return;
         }
-        if ( _fileList.getRows().empty() )
+        if ( _files.getRows().empty() )
         {
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorCatalog", "NoTypes" ) );
             return;
         }
 
-        const vector<CatalogFileGroup>& groups = _fileList.updateGroups( _filter.c_str() );
+        const vector<CatalogFileGroup>& groups = _files.updateGroups( _filter.c_str() );
         if ( groups.empty() )
         {
             EditorWidgets::drawNoSearchResultHint( _filter.c_str() ); // 머리만 남으면 왜 비었는지 알 수 없다
@@ -146,7 +146,7 @@ namespace sw::editor
 
     void CatalogPanel::drawCatalogFileRow( uint32 rowIndex, bool bFirstFile )
     {
-        const CatalogFileRow&                    file      = _fileList.getRows()[rowIndex];
+        const CatalogFileRow&                    file      = _files.getRows()[rowIndex];
         const bool                               bSelected = file._assetID == getLoadedAssetPath();
         const string_view                        fileName  = PathUtil::getFileNamePart( file._assetID );
         StringBuilder<constant::buffer::kMax512> label;

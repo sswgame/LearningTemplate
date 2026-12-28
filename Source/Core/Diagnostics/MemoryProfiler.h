@@ -172,7 +172,7 @@ namespace sw
         uint64                _totalBlockCount{ 0 };         ///< 모든 줄의 블록 수 합
         uint64                _foreignThreadBlockCount{ 0 }; ///< 창을 연 스레드가 아닌 스레드가 낳은 블록 수(`FullStacks` 창만 안다, `TagTotals` 는 0)
         uint64                _foreignThreadBytes{ 0 };      ///< 같은 블록의 바이트
-        vector<LeakSpanEntry> _entryList;
+        vector<LeakSpanEntry> _entries;
 
         /**
          * @brief 보고서를 stderr 로 한 줄씩 남깁니다(로거가 종료된 뒤에도 보이게 — CRT 누수 보고와 같은 경로). 엔진 종료 끝에 Debug 와 `-memory-tracking` 실행이 부릅니다.

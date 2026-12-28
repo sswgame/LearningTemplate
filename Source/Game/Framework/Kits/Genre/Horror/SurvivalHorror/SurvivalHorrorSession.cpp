@@ -191,7 +191,7 @@ namespace sw
                 (void)context.report(); // 까닭은 collect 가 노드마다 적었다
                 return nullopt;
             }
-            runtime._flagList = std::move( *flagList );
+            runtime._flags = std::move( *flagList );
         }
         SurvivalHorrorSession session{ catalog, areaGraph, flags, inventory, itemBox };
         session._needCatalog = std::move( needCatalog );
@@ -444,7 +444,7 @@ namespace sw
         const int32 wrongCount  = attemptIter != _dialAttemptMap.end() ? attemptIter->second : 0;
         if ( pLock->_maxAttempts > 0 && wrongCount >= pLock->_maxAttempts )
             return SurvivalHorrorPuzzleResult::LockedOut;
-        if ( digits != pLock->_digitList )
+        if ( digits != pLock->_digits )
         {
             _dialAttemptMap[lockID] = wrongCount + 1;
             return pLock->_maxAttempts > 0 && wrongCount + 1 >= pLock->_maxAttempts ? SurvivalHorrorPuzzleResult::LockedOut : SurvivalHorrorPuzzleResult::Wrong;
@@ -477,7 +477,7 @@ namespace sw
         const bool bWrong = bDone == false && bStep == false;
         if ( bWrong )
             circuit.resetToInitial();
-        for ( const GimmickFlagBinding& binding : runtime._flagList )
+        for ( const GimmickFlagBinding& binding : runtime._flags )
         {
             (void)binding.apply( circuit, *_pFlags );
         }

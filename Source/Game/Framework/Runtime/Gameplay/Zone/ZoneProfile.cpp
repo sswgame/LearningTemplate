@@ -25,13 +25,13 @@ namespace sw
                     inoutBase._condition = over._condition;
                 if ( over._target != ZoneTargetRole::Inherit )
                     inoutBase._target = over._target;
-                for ( const ZoneParamDef& param : over._paramList )
+                for ( const ZoneParamDef& param : over._params )
                 {
-                    ZoneParamDef* pExisting = VectorUtil::findBy<&ZoneParamDef::_name>( inoutBase._paramList, param._name );
+                    ZoneParamDef* pExisting = VectorUtil::findBy<&ZoneParamDef::_name>( inoutBase._params, param._name );
                     if ( pExisting != nullptr )
                         pExisting->_value = param._value;
                     else
-                        inoutBase._paramList.push_back( param );
+                        inoutBase._params.push_back( param );
                 }
                 bool bOk = true;
                 for ( const ZoneCaseDef& caseDef : over._cases )
@@ -80,7 +80,7 @@ namespace sw
 
     const ZoneParamDef* ZoneBehaviorDef::findParam( const hashed_string& name ) const
     {
-        return VectorUtil::findBy<&ZoneParamDef::_name>( _paramList, name );
+        return VectorUtil::findBy<&ZoneParamDef::_name>( _params, name );
     }
 
     bool ZoneProfile::postLoad( string_view path )
@@ -130,7 +130,7 @@ namespace sw
 
     bool ZoneBehaviorDef::isEmptyOverride() const
     {
-        return _op == ZoneOverrideOp::Merge && _type.empty() && _modulePath.isSet() == false && _condition.empty() && _target == ZoneTargetRole::Inherit && _paramList.empty() &&
+        return _op == ZoneOverrideOp::Merge && _type.empty() && _modulePath.isSet() == false && _condition.empty() && _target == ZoneTargetRole::Inherit && _params.empty() &&
                _cases.empty();
     }
 
@@ -147,7 +147,7 @@ namespace sw
         }
         if ( pOver->_op != ZoneOverrideOp::Merge )
             return false; // 통째로 바꾸기 · 빼기는 매개변수 하나를 얹는 항목이 아니다
-        ZoneParamDef* const pParam = VectorUtil::findBy<&ZoneParamDef::_name>( pOver->_paramList, paramName );
+        ZoneParamDef* const pParam = VectorUtil::findBy<&ZoneParamDef::_name>( pOver->_params, paramName );
         if ( pParam != nullptr )
         {
             pParam->_value = string( value );
@@ -156,14 +156,14 @@ namespace sw
         ZoneParamDef param;
         param._name  = paramName;
         param._value = string( value );
-        pOver->_paramList.push_back( std::move( param ) );
+        pOver->_params.push_back( std::move( param ) );
         return true;
     }
 
     bool ZoneBehaviorDef::revertOverrideParam( vector<ZoneBehaviorDef>& inoutOverrides, const hashed_string& moduleName, const hashed_string& paramName )
     {
         const optional<size_t> overIndex = VectorUtil::findIndexBy<&ZoneBehaviorDef::_name>( inoutOverrides, moduleName );
-        if ( overIndex.has_value() == false || VectorUtil::removeSingleBy<&ZoneParamDef::_name>( inoutOverrides[*overIndex]._paramList, paramName ) == 0 )
+        if ( overIndex.has_value() == false || VectorUtil::removeSingleBy<&ZoneParamDef::_name>( inoutOverrides[*overIndex]._params, paramName ) == 0 )
             return false;
         if ( inoutOverrides[*overIndex].isEmptyOverride() )
             VectorUtil::removeAt( inoutOverrides, *overIndex ); // 빈 합치기 항목은 남기지 않는다 — "바꿈" 으로 보이면 안 된다

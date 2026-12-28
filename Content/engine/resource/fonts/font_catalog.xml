@@ -9,16 +9,16 @@
 	<_families>
 		<!-- 기본 가족 — 라틴 · 한글 본문. 한자 · 아랍 문자는 없어 시스템 글꼴로 넘어간다 -->
 		<FontFamilyDef _name="Pretendard">
-			<_faceList>
+			<_faces>
 				<FontFaceDef _path="guid:74155adb62135d42cbc75ff8bc2fecfa" />
 				<FontFaceDef _path="guid:847a376cc3a176d3ef4b8824ac8341cc" _weight="Bold" />
-			</_faceList>
+			</_faces>
 		</FontFamilyDef>
 		<!-- 화면 아이콘 — 되감기 U+E000 · 카메라 U+E001 · 열기 U+E002 · 닫기 U+E003. 글 위젯에 `_styleClass="icon"` 으로 쓴다 -->
 		<FontFamilyDef _name="SW UI Icons">
-			<_faceList>
+			<_faces>
 				<FontFaceDef _path="guid:652db1e908939919cf6dd3dff4857d35" />
-			</_faceList>
+			</_faces>
 		</FontFamilyDef>
 	</_families>
 	<_systemFamilies>

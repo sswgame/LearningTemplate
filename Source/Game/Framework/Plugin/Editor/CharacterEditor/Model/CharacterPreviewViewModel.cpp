@@ -197,7 +197,7 @@ namespace sw::editor
         for ( uint32 boneIndex = 0; boneIndex < boneCount; ++boneIndex )
         {
             const SkeletonBone& bone        = skeleton.getBone( boneIndex );
-            const bool          bSameName   = bones._nameList[boneIndex] == bone._name;
+            const bool          bSameName   = bones._names[boneIndex] == bone._name;
             const bool          bSameParent = bones._parents[boneIndex] == bone._parentIndex;
             if ( bSameName == false || bSameParent == false )
                 return false;
@@ -554,7 +554,7 @@ namespace sw::editor
         prototype._color = Internal::kPenetrationColor;
         for ( const FitPenetrationSummary& penetration : fit._penetrations )
         {
-            for ( const float3& point : penetration._pointList )
+            for ( const float3& point : penetration._points )
             {
                 EditorVisualizerGeometryUtil::appendCross( _state._penetrationLines, float3::transform( point, world ), Internal::kPenetrationMarkLength, prototype );
             }
@@ -595,11 +595,11 @@ namespace sw::editor
                 {
                     const uint32 from = corners[first + edge];
                     const uint32 to   = corners[first + ( edge + 1u ) % 3u];
-                    if ( from >= pSurface->_positionList.size() || to >= pSurface->_positionList.size() )
+                    if ( from >= pSurface->_positions.size() || to >= pSurface->_positions.size() )
                         continue;
                     EditorVisualizerLine line = highlight;
-                    line._from                = pSurface->_positionList[from];
-                    line._to                  = pSurface->_positionList[to];
+                    line._from                = pSurface->_positions[from];
+                    line._to                  = pSurface->_positions[to];
                     _state._pickLines.push_back( line );
                 }
             }
@@ -694,7 +694,7 @@ namespace sw::editor
     {
         if ( isPlacingLayer() == false )
             return;
-        const vector<SkinLayerValue>& layers = _document.getAppearanceModel().getSelection()._skinLayerList;
+        const vector<SkinLayerValue>& layers = _document.getAppearanceModel().getSelection()._skinLayers;
         if ( _bodyPickLayer < layers.size() && layers[_bodyPickLayer]._layer == _bodyPickLayerID )
             return;
         stopPicking();

@@ -128,7 +128,7 @@ namespace sw::editor
     /** @brief 바뀐 파일 하나가 다시 임포트해야 하는 원본들입니다. 입력 파일을 쓰는 원본은 잡이 역참조(`AssetImportInputIndex`)로 따로 올린다. */
     struct AssetSourceBatchEntry
     {
-        size_t         _itemIndex{ 0 }; ///< `AssetSourceBatch::_itemList` 의 번호
+        size_t         _itemIndex{ 0 }; ///< `AssetSourceBatch::_items` 의 번호
         vector<string> _sourcePaths;    ///< 콘텐츠 루트 기준
     };
 
@@ -148,7 +148,7 @@ namespace sw::editor
      */
     struct AssetSourceBatch
     {
-        vector<AssetSourceBatchItem> _itemList;
+        vector<AssetSourceBatchItem> _items;
         const AssetPaths&            _assetPaths;   ///< 경로 상태(엔진 수명) — 워커는 찾지 않고 요청한 스레드가 넣는다
         TaskSubsystem*               _pTaskManager; ///< 원본을 나눠 돌 작업 시스템(빌림 — 요청한 스레드가 찾는다). nullptr 이면 차례로 돈다
         AssetImportControl           _control;
@@ -156,7 +156,7 @@ namespace sw::editor
 
         // 경로 상태는 임포터가 반드시 역참조한다 — 빠뜨린 묶음을 만들 수 없게 생성자에서 참조로 받는다.
         AssetSourceBatch( const AssetPaths& assetPaths, TaskSubsystem* pTaskManager )
-            : _itemList{}
+            : _items{}
             , _assetPaths{ assetPaths }
             , _pTaskManager{ pTaskManager }
             , _control{}
@@ -172,9 +172,9 @@ namespace sw::editor
         [[nodiscard]] vector<AssetSourceBatchEntry> collectSourceEntries( TPickSource&& pickSource )
         {
             vector<AssetSourceBatchEntry> entries;
-            for ( size_t itemIndex = 0; itemIndex < _itemList.size(); ++itemIndex )
+            for ( size_t itemIndex = 0; itemIndex < _items.size(); ++itemIndex )
             {
-                AssetSourceBatchItem& item = _itemList[itemIndex];
+                AssetSourceBatchItem& item = _items[itemIndex];
                 const AssetSourcePick pick = pickSource( string_view{ item._relativePath } );
                 item._bRan                 = true;
                 item._bHandled             = pick != AssetSourcePick::NotSource;
@@ -198,7 +198,7 @@ namespace sw::editor
      */
     struct AssetImportInputList
     {
-        vector<AbsolutePath> _fileList; ///< 디스크 입력 파일(원본과 같은 뿌리 아래만 기록에 오른다)
+        vector<AbsolutePath> _files;    ///< 디스크 입력 파일(원본과 같은 뿌리 아래만 기록에 오른다)
         vector<string>       _assetIDs; ///< 에셋 입력의 참조 글(`guid:<32자>` 또는 에셋 id)
 
         /** @brief 에셋 id 또는 참조 글 @p reference 를 입력으로 더합니다. 경로 id 면 프로세스 색인(`AssetIndex`)에서 GUID 를 찾아 GUID 참조로 바꾼다(워커에서도 읽는 표다). */

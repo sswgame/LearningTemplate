@@ -88,12 +88,12 @@
 			<GameObject _schemaVersion="0" _name="Floater" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="40,12,30" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Dynamic" _layer="Default" _material="None" _mass="20">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.5,0.5,0.5" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="None">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="1" />
 					<BuoyancyComponent _localID="14871376986610601733" _waterDensity="1000" _linearDrag="200">
@@ -120,12 +120,12 @@
 			<GameObject _schemaVersion="0" _name="Bobber" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-60,55,60" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Dynamic" _layer="Default" _material="None" _mass="20">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.5,0.5,0.5" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="None">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="1" />
 					<BuoyancyComponent _localID="14871376986610601733" _waterDensity="1000" _linearDrag="200">
@@ -143,12 +143,12 @@
 			<GameObject _schemaVersion="0" _name="Roller" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-20,45,-40" _localRotation="0.3,0.2,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Dynamic" _layer="Default" _material="None" _mass="20">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.5,0.5,0.5" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="None">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="1" />
 					<FoliageInfluencerComponent _localID="8452882449997777425" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#63e709ac676dd304" _radius="1.5" />
@@ -166,12 +166,12 @@
 			<GameObject _schemaVersion="0" _name="Sign" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-40,48,20" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Dynamic" _layer="Default" _material="None" _mass="5">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.6,0.4,0.05" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="None">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1.2,0.8,0.1" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:a475fbe06e97f84b16b8333ffad1ed79" _boundsRadius="1" />
 					<JointComponent _localID="17555290165949469737" _localPosition="0,1,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#63e709ac676dd304" _jointType="Hinge" _axis="1,0,0" _normalAxis="0,1,0" _minLimit="0" _maxLimit="0" _swingLimitNormal="0" _swingLimitPlane="0" _motorMode="Off" _motorTarget="0" _motorMaxForce="0" _bLimitsEnabled="false" _bCollideConnectedBodies="false" _bConnectToWorld="true" />

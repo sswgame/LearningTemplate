@@ -19,7 +19,7 @@ namespace sw::editor
     /** @brief 선행 조건 하나입니다. */
     struct SkillRequirementRow
     {
-        uint32 _skill{ 0 }; ///< 같은 트리의 `_skillList` 번호
+        uint32 _skill{ 0 }; ///< 같은 트리의 `_skills` 번호
         int32  _rank{ 1 };
     };
 
@@ -53,7 +53,7 @@ namespace sw::editor
     struct SkillTreeRow
     {
         string           _id{};
-        vector<SkillRow> _skillList{};
+        vector<SkillRow> _skills{};
         int32            _element{ 0 };
     };
 

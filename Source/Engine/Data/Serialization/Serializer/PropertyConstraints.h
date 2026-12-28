@@ -30,12 +30,12 @@ namespace sw
          */
         SW_API static bool isRequiredValueMissing( const PropertyInfo& prop, bool bWritten, const string_view* pWrittenText, RequiredScope scope );
         /**
-         * @brief 원소 하나에서 빠진 필수 칸마다 @p fnMissing( 칸 색인 ) 을 부릅니다. 필드 읽기(`XMLFields` 속성 · `JSONFields` 키)의 필수 단계이고, 형식마다 다른 것은 칸 글을 찾는 법뿐이다.
+         * @brief 원소 하나에서 빠진 필수 칸마다 @p missingFunction( 칸 색인 ) 을 부릅니다. 필드 읽기(`XMLFields` 속성 · `JSONFields` 키)의 필수 단계이고, 형식마다 다른 것은 칸 글을 찾는 법뿐이다.
          * @details 판정 범위는 `InheritParent` 칸이 비어 있지 않게 적혔으면 `Inherited`, 아니면 `Root` 다(부모를 가리키는 원소는 `RequiredAtRoot` 칸을 물려받는다).
-         * @param fnFindField `( 칸 색인, string& outText, bool& bOutText ) -> bool`. 칸이 적혔으면 true 이고, 글 하나로 적혔으면 @p bOutText 를 켜고 글을 넣는다(객체 · 목록 · 비밀은 글이 아니다).
+         * @param findFieldFunction `( 칸 색인, string& outText, bool& bOutText ) -> bool`. 칸이 적혔으면 true 이고, 글 하나로 적혔으면 @p bOutText 를 켜고 글을 넣는다(객체 · 목록 · 비밀은 글이 아니다).
          */
         template <typename TList, typename FnFindField, typename FnMissing>
-        static void forEachMissingRequired( const TList& properties, FnFindField&& fnFindField, FnMissing&& fnMissing )
+        static void forEachMissingRequired( const TList& properties, FnFindField&& findFieldFunction, FnMissing&& missingFunction )
         {
             RequiredScope scope = RequiredScope::Root;
             string        text;
@@ -46,7 +46,7 @@ namespace sw
                     continue;
                 bText = false;
                 text.clear();
-                const bool bWritten = fnFindField( propIndex, text, bText );
+                const bool bWritten = findFieldFunction( propIndex, text, bText );
                 if ( bWritten && text.empty() == false )
                     scope = RequiredScope::Inherited;
             }
@@ -54,10 +54,10 @@ namespace sw
             {
                 bText = false;
                 text.clear();
-                const bool        bWritten = fnFindField( propIndex, text, bText );
+                const bool        bWritten = findFieldFunction( propIndex, text, bText );
                 const string_view textView( text );
                 if ( isRequiredValueMissing( properties[propIndex], bWritten, bText ? &textView : nullptr, scope ) )
-                    fnMissing( propIndex );
+                    missingFunction( propIndex );
             }
         }
         /** @brief 이름 · 경로 형식(hashed_string · TagID · FlagName · AttributeName · AssetTagName · DataPath · AssetID · CatalogKey · AssetRef<…>)인지 봅니다 — 빈 값이 "없음" 인 형식이다. 글(`string`)은 빈 값도 값이라 넣지 않는다. */
@@ -78,7 +78,7 @@ namespace sw
         [[nodiscard]] SW_API static const TypeInfo* findWrittenType( string_view typeName );
 
         /**
-         * @brief `PROPERTY( Required )` 칸 가운데 원문 @p node 에 적히지 않은 것을 경로(`_boneList[2]._parentIndex`)로 모읍니다. 구조체 칸과 목록 원소 안까지 본다.
+         * @brief `PROPERTY( Required )` 칸 가운데 원문 @p node 에 적히지 않은 것을 경로(`_bones[2]._parentIndex`)로 모읍니다. 구조체 칸과 목록 원소 안까지 본다.
          * @details 걷기는 이 함수 하나이고 XML · JSON 은 원문 읽기 @p TSource 만 준다(한쪽만 바뀌면 두 포맷이 같은 데이터를 다르게 통과시킨다). TSource 의 정적 함수:
          *          `tryGetField( node, prop, outChild, outText, bOutText )` 는 칸이 적혔으면 true 이고 글 하나로 적혔으면 @p bOutText 를 켠다.
          *          `hasBody( child )` 는 안을 볼 원문이 있는지, `isObject( child )` 는 구조체 칸으로 들어갈지, `collectKeys( child, outKeys )` 는 맵 키 글을 모은다.

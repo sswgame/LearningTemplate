@@ -17,7 +17,7 @@
 namespace sw
 {
     PostProcessMaterialManager::PostProcessMaterialManager()
-        : _entryList{}
+        : _entries{}
         , _frame{ 1 }
     {
     }
@@ -29,7 +29,7 @@ namespace sw
 
     PostProcessMaterialManager::Entry* PostProcessMaterialManager::getOrCreateEntry( const hashed_string& path )
     {
-        Entry* pFound = VectorUtil::findBy<&Entry::_path>( _entryList, path );
+        Entry* pFound = VectorUtil::findBy<&Entry::_path>( _entries, path );
         if ( pFound != nullptr )
             return pFound;
         if ( engine::isEveryEngineSubsystemBound() == false )
@@ -42,8 +42,8 @@ namespace sw
             return nullptr;
         }
         cache.requestInitialize( path.view() );
-        _entryList.push_back( Entry{ path, pMaterial, _frame, SW_FALSE } );
-        return &_entryList.back();
+        _entries.push_back( Entry{ path, pMaterial, _frame, SW_FALSE } );
+        return &_entries.back();
     }
 
     void PostProcessMaterialManager::resolve( RenderViewSettings& inoutSettings )
@@ -91,14 +91,14 @@ namespace sw
     {
         // 이번 프레임에 어느 뷰도 쓰지 않은 머티리얼은 놓는다 — 볼륨을 나간 뒤에도 참조를 쥐면 머티리얼이 캐시에 남는다.
         const uint64 frame = _frame;
-        for ( Entry& entry : _entryList )
+        for ( Entry& entry : _entries )
         {
             if ( entry._lastUsedFrame == frame || engine::isEveryEngineSubsystemBound() == false )
                 continue;
             engine::getSubsystem<AssetManager>().getAssetCache<MaterialCache>().release( entry._path.view() );
             entry._pMaterial = nullptr;
         }
-        VectorUtil::removeIf( _entryList, []( const Entry& entry )
+        VectorUtil::removeIf( _entries, []( const Entry& entry )
         { return entry._pMaterial == nullptr; } );
         ++_frame;
     }
@@ -108,11 +108,11 @@ namespace sw
         if ( engine::isEveryEngineSubsystemBound() )
         {
             MaterialCache& cache = engine::getSubsystem<AssetManager>().getAssetCache<MaterialCache>();
-            for ( const Entry& entry : _entryList )
+            for ( const Entry& entry : _entries )
             {
                 cache.release( entry._path.view() );
             }
         }
-        _entryList.clear();
+        _entries.clear();
     }
 } // namespace sw

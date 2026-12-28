@@ -88,7 +88,7 @@ namespace sw
     FrameStatsSummary AutomationFrameStats::summarize( vector<float64> millisecondList )
     {
         FrameStatsSummary summary;
-        // 측정 창의 `FrameProfileReport::_worstFrameMicroList` 와 같은 꼴(늘 같은 수, 모자란 칸은 0)이라 읽는 쪽이 두 기록을 한 식으로 센다.
+        // 측정 창의 `FrameProfileReport::_worstFrameMicros` 와 같은 꼴(늘 같은 수, 모자란 칸은 0)이라 읽는 쪽이 두 기록을 한 식으로 센다.
         summary._worstMillisecondsList.assign( FrameProfileReport::kWorstFrameCount, 0.0 );
         if ( millisecondList.empty() )
             return summary;

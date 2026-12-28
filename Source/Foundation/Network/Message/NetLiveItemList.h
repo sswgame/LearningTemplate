@@ -154,7 +154,7 @@ namespace sw
         /** @brief 항목과 들어온 연결을 모두 비웁니다(서버를 다시 시작할 때). */
         void reset()
         {
-            _itemList.clear();
+            _items.clear();
             _joining.clear();
         }
 
@@ -165,9 +165,9 @@ namespace sw
         void onPeerLeftWorld( int32 connectionID ) { _joining.onPeerLeftWorld( connectionID ); }
 
         /** @brief 시작을 보낸 새 항목을 더합니다. `update` 의 @p sendNew 안에서 부른다. */
-        void add( const TItem& item ) { _itemList.push_back( item ); }
+        void add( const TItem& item ) { _items.push_back( item ); }
 
-        const vector<TItem>& getItems() const { return _itemList; }
+        const vector<TItem>& getItems() const { return _items; }
 
         /**
          * @brief 끝난 항목의 끝, 들어온 연결의 시작, 새 항목의 시작 차례로 보냅니다(게임 스레드).
@@ -182,22 +182,22 @@ namespace sw
         NetLateJoinSendCount update( NetMessageWriter& writer, INetPeers& peers, FIsLive&& isLive, FSendEnd&& sendEnd, FWriteJoinStart&& writeJoinStart, FSendNew&& sendNew )
         {
             // 끝 메시지는 뒤에서부터 보내는 차례를 지키고, 끝난 항목은 표시했다가 한 번에 뺀다.
-            vector<uint8> endedList( _itemList.size(), 0 );
-            for ( size_t index = _itemList.size(); index > 0; --index )
+            vector<uint8> endedList( _items.size(), 0 );
+            for ( size_t index = _items.size(); index > 0; --index )
             {
-                if ( isLive( _itemList[index - 1] ) )
+                if ( isLive( _items[index - 1] ) )
                     continue;
-                sendEnd( _itemList[index - 1] );
+                sendEnd( _items[index - 1] );
                 endedList[index - 1] = 1;
             }
-            VectorUtil::removeMarked( _itemList, endedList );
+            VectorUtil::removeMarked( _items, endedList );
             NetLateJoinSendCount count{};
             if ( _joining.empty() == false )
             {
                 // 거절됐는데 아직 붙은 연결은 목록에 남겨 다음 갱신에 시작을 처음부터 다시 받게 한다(지우면 살아 있는 항목을 영영 모른다).
                 // 떠난 연결은 지운다. 받을 일이 없고, 떠남 사건보다 먼저 들어옴 사건만 온 연결은 남기면 갱신마다 거절된다.
                 vector<int32> retries;
-                for ( const TItem& item : _itemList )
+                for ( const TItem& item : _items )
                 {
                     if ( writeJoinStart( item ) == false )
                         continue;
@@ -224,7 +224,7 @@ namespace sw
         }
 
     private:
-        vector<TItem>   _itemList{};
+        vector<TItem>   _items{};
         NetJoiningPeers _joining{}; ///< 이번 갱신 사이에 월드에 들어온 연결
     };
 } // namespace sw

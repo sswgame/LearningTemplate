@@ -315,12 +315,12 @@ namespace sw
             const bool bInBuffer = entry._payload._pUploaded != nullptr && entry._payload._uploadedBuffer == _vertexBuffer._buffer;
             if ( bInBuffer && entry._payload._pUploaded == dynamicMesh._pVertices )
                 continue;
-            const uint32 count           = static_cast<uint32>( dynamicMesh._pVertices->_vertexList.size() );
+            const uint32 count           = static_cast<uint32>( dynamicMesh._pVertices->_vertices.size() );
             const uint32 base            = entry._bases[kVertexSpan];
             const uint32 attributeStride = constant::render::MeshVertexTable::getMeshAttributeStride( _format );
             SW_ASSERT( count == entry._counts[kVertexSpan] ); // `Mesh::setDynamicVertices` 가 수를 지킨다
             _scratchBytes.resize( RHIMeshVertexStreams::computeBufferBytes( _format, count ) );
-            RHIMeshVertexStreams::write( _format, dynamicMesh._pVertices->_vertexList.data(), count, 0, count, _scratchBytes.data() );
+            RHIMeshVertexStreams::write( _format, dynamicMesh._pVertices->_vertices.data(), count, 0, count, _scratchBytes.data() );
             const uint64              destinationPosition  = static_cast<uint64>( base ) * constant::render::kMeshPositionStride;
             const uint64              destinationAttribute = RHIMeshVertexStreams::computeAttributeOffset( getCapacity() ) + static_cast<uint64>( base ) * attributeStride;
             const RHIBufferCopyRegion regions[2]           = {

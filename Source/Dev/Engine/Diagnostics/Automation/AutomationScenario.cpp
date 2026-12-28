@@ -571,8 +571,8 @@ namespace sw
         _testParams._bAllowsShaderCompile = attributes._bAllowsShaderCompile.value_or( _testParams._bAllowsShaderCompile );
         if ( attributes._requiredModules.has_value() )
         {
-            _testParams._requiredModuleList = StringUtil::splitToStrings( *attributes._requiredModules, ",", StringUtil::kSplitTrimDropEmpty );
-            if ( _testParams._requiredModuleList.empty() )
+            _testParams._requiredModules = StringUtil::splitToStrings( *attributes._requiredModules, ",", StringUtil::kSplitTrimDropEmpty );
+            if ( _testParams._requiredModules.empty() )
                 return unexpected( Error{ ErrorType::InvalidArgument, "needsModule needs at least one module name (comma separated)" } );
         }
         return {};

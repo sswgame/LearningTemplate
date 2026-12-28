@@ -3,13 +3,13 @@
 	     craft_miner 메시는 원본의 노드 위치 (2, 0, 1.5) 를 지녀 엔티티를 그만큼 되돌려 원점에 둔다. -->
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
-		<_dataLayerList>
+		<_dataLayers>
 			<SceneDataLayerDef _name="TeamRed" _bInitiallyActive="false" />
 			<SceneDataLayerDef _name="TeamBlue" _bInitiallyActive="false" />
 			<SceneDataLayerDef _name="TeamWhole" _bInitiallyActive="false" />
 			<SceneDataLayerDef _name="Hair" _bInitiallyActive="false" />
 			<SceneDataLayerDef _name="HairWind" _bInitiallyActive="false" />
-		</_dataLayerList>
+		</_dataLayers>
 	</SceneSettings>
 	<gameObjects>
 		<node id="1" name="GameCamera">

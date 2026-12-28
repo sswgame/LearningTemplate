@@ -22,7 +22,7 @@
 		<node id="3" name="Heavy">
 			<GameObject _schemaVersion="0" _name="Heavy" _bActive="true">
 				<_components>
-					<RigidBodyComponent _localID="7198733165449302788" _localPosition="8,0.6,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Dynamic" _layer="Default" _material="Default" _mass="200"><_shapeList><PhysicsShapeDesc3D _type="Box" _halfExtents="0.6,0.6,0.6" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Default"><_pointList /><_indexList /></PhysicsShapeDesc3D></_shapeList></RigidBodyComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="8,0.6,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Dynamic" _layer="Default" _material="Default" _mass="200"><_shapes><PhysicsShapeDesc3D _type="Box" _halfExtents="0.6,0.6,0.6" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Default"><_points /><_indices /></PhysicsShapeDesc3D></_shapes></RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1.2,1.2,1.2" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" />
 				</_components>
 			</GameObject>
@@ -30,7 +30,7 @@
 		<node id="4" name="Floor">
 			<GameObject _schemaVersion="0" _name="Floor" _bActive="true">
 				<_components>
-					<RigidBodyComponent _localID="7198733165449302788" _localPosition="0,-0.5,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Default" _mass="0"><_shapeList><PhysicsShapeDesc3D _type="Box" _halfExtents="14,0.5,6" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Default"><_pointList /><_indexList /></PhysicsShapeDesc3D></_shapeList></RigidBodyComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="0,-0.5,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Default" _mass="0"><_shapes><PhysicsShapeDesc3D _type="Box" _halfExtents="14,0.5,6" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Default"><_points /><_indices /></PhysicsShapeDesc3D></_shapes></RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="28,1,12" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" />
 				</_components>
 			</GameObject>
@@ -38,7 +38,7 @@
 		<node id="5" name="Thrown">
 			<GameObject _schemaVersion="0" _name="Thrown" _bActive="true">
 				<_components>
-					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-6,1.5,0.6" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Trigger" _material="Default" _mass="0" _bTrigger="true"><_shapeList><PhysicsShapeDesc3D _type="Box" _halfExtents="0.5,1.5,1.5" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Default"><_pointList /><_indexList /></PhysicsShapeDesc3D></_shapeList></RigidBodyComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-6,1.5,0.6" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Trigger" _material="Default" _mass="0" _bTrigger="true"><_shapes><PhysicsShapeDesc3D _type="Box" _halfExtents="0.5,1.5,1.5" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Default"><_points /><_indices /></PhysicsShapeDesc3D></_shapes></RigidBodyComponent>
 					<TriggerComponent _localID="5528810442109237001" _bOnce="false" />
 				</_components>
 			</GameObject>

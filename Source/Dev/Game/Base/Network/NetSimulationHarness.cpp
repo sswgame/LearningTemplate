@@ -220,9 +220,9 @@ namespace sw
         : _settings{}
         , _services{}
         , _pNetwork{}
-        , _linkList{}
+        , _links{}
         , _pServer{}
-        , _clientList{}
+        , _clients{}
         , _pGame{ nullptr }
         , _time{}
         , _tick{ 0 }
@@ -274,9 +274,9 @@ namespace sw
     void NetSimulationHarness::shutdown()
     {
         SW_ASSERT( _bStepping == false && "NetSimulationHarness::shutdown called from inside step" );
-        _clientList.clear();
+        _clients.clear();
         _pServer.reset();
-        _linkList.clear();
+        _links.clear();
         _pNetwork.reset();
         _pGame = nullptr;
     }
@@ -295,13 +295,13 @@ namespace sw
         pLink->_pEmulation     = make_unique<NetEmulationTransport>( pEndpoint, static_cast<uint32>( mixNetSimulationSeed( _settings._seed, portOffset ) ) );
         pLink->_address        = pEndpoint->getLocalAddress();
         pLink->_worldIndex     = worldIndex;
-        _linkList.push_back( std::move( pLink ) );
-        return _linkList.back().get();
+        _links.push_back( std::move( pLink ) );
+        return _links.back().get();
     }
 
     NetSimulationHarness::Link* NetSimulationHarness::findLink( int32 worldIndex )
     {
-        return VectorUtil::findBy<&Link::_worldIndex>( _linkList, worldIndex );
+        return VectorUtil::findBy<&Link::_worldIndex>( _links, worldIndex );
     }
 
     unique_ptr<NetSimulationWorld> NetSimulationHarness::createWorld( NetPeerRole role, int32 worldIndex, Link& link )
@@ -346,22 +346,22 @@ namespace sw
             return unexpected( Error{ ErrorType::ExternalFailure, "the client failed to start connecting" } );
         }
         pWorld->start( _pGame );
-        _clientList.push_back( std::move( pWorld ) );
+        _clients.push_back( std::move( pWorld ) );
         return worldIndex;
     }
 
     void NetSimulationHarness::removeClient( int32 worldIndex )
     {
         SW_ASSERT( _bStepping == false && "NetSimulationHarness::removeClient called from inside step" );
-        for ( size_t index = 0; index < _clientList.size(); ++index )
+        for ( size_t index = 0; index < _clients.size(); ++index )
         {
-            NetSimulationWorld& world = *_clientList[index];
+            NetSimulationWorld& world = *_clients[index];
             if ( world.getWorldIndex() != worldIndex )
                 continue;
             // 끊김 알림을 흉내 큐에 넣는다. 엔드포인트(Link)는 남아 있으므로 이후 망 단계에서 마저 내보낸다.
             world._host.disconnectAll();
             world._host.update( _time );
-            VectorUtil::removeAt( _clientList, index );
+            VectorUtil::removeAt( _clients, index );
             return;
         }
     }
@@ -384,7 +384,7 @@ namespace sw
             return false;
         if ( _pServer != nullptr )
             _pServer->_bInputFocus = SW_FALSE;
-        for ( unique_ptr<NetSimulationWorld>& pWorld : _clientList )
+        for ( unique_ptr<NetSimulationWorld>& pWorld : _clients )
         {
             pWorld->_bInputFocus = SW_FALSE;
         }
@@ -397,7 +397,7 @@ namespace sw
     {
         if ( _pServer != nullptr && _pServer->_bInputFocus )
             return 0;
-        for ( const unique_ptr<NetSimulationWorld>& pWorld : _clientList )
+        for ( const unique_ptr<NetSimulationWorld>& pWorld : _clients )
         {
             if ( pWorld->_bInputFocus )
                 return pWorld->getWorldIndex();
@@ -407,7 +407,7 @@ namespace sw
 
     NetSimulationWorld* NetSimulationHarness::findClient( int32 worldIndex ) const
     {
-        return VectorUtil::findBy<&NetSimulationWorld::getWorldIndex>( _clientList, worldIndex );
+        return VectorUtil::findBy<&NetSimulationWorld::getWorldIndex>( _clients, worldIndex );
     }
 
     NetSimulationWorld* NetSimulationHarness::findWorld( int32 worldIndex ) const
@@ -420,7 +420,7 @@ namespace sw
     void NetSimulationHarness::collectClients( vector<NetSimulationWorld*>& outWorlds ) const
     {
         outWorlds.clear();
-        for ( const unique_ptr<NetSimulationWorld>& pWorld : _clientList )
+        for ( const unique_ptr<NetSimulationWorld>& pWorld : _clients )
         {
             outWorlds.push_back( pWorld.get() );
         }
@@ -430,7 +430,7 @@ namespace sw
     {
         outWorldIndices.clear();
         outWorldIndices.push_back( 0 );
-        for ( const unique_ptr<NetSimulationWorld>& pWorld : _clientList )
+        for ( const unique_ptr<NetSimulationWorld>& pWorld : _clients )
         {
             outWorldIndices.push_back( pWorld->getWorldIndex() );
         }
@@ -438,7 +438,7 @@ namespace sw
 
     bool NetSimulationHarness::isEveryClientConnected() const
     {
-        for ( const unique_ptr<NetSimulationWorld>& pWorld : _clientList )
+        for ( const unique_ptr<NetSimulationWorld>& pWorld : _clients )
         {
             if ( pWorld->isConnected() == false )
                 return false;
@@ -455,7 +455,7 @@ namespace sw
         _time                   = MonotonicNanoseconds{} + _settings._tickInterval * static_cast<int64>( _tick ); // 틱 수에서 셈해 흘림이 쌓이지 않는다
         const float32 deltaTime = _settings._tickInterval.toSecondsFloat32();
         _pServer->update( deltaTime );
-        for ( unique_ptr<NetSimulationWorld>& pWorld : _clientList )
+        for ( unique_ptr<NetSimulationWorld>& pWorld : _clients )
         {
             pWorld->update( deltaTime );
         }
@@ -468,7 +468,7 @@ namespace sw
         const auto updateEndpoints = [this]
         {
             _pServer->_host.update( _time );
-            for ( unique_ptr<NetSimulationWorld>& pWorld : _clientList )
+            for ( unique_ptr<NetSimulationWorld>& pWorld : _clients )
             {
                 pWorld->_host.update( _time );
             }
@@ -476,7 +476,7 @@ namespace sw
         // 1) 송신: 이번 틱에 쌓인 메시지가 패킷이 되어 흉내 큐로 간다.
         updateEndpoints();
         // 2) 흉내 큐에서 전달 시각이 된 패킷을 망에 싣고 망이 배달한다. 떠난 클라이언트의 엔드포인트도 처리한다. 끊김 알림이 아직 큐에 있을 수 있기 때문이다.
-        for ( unique_ptr<Link>& pLink : _linkList )
+        for ( unique_ptr<Link>& pLink : _links )
         {
             pLink->_pEmulation->update( _time );
         }

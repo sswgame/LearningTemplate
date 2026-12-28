@@ -544,7 +544,7 @@ namespace sw
     {
         if ( findCurrentStatement() == nullptr )
             return false;
-        for ( const DialogueAssetLink& link : _graph._linkList )
+        for ( const DialogueAssetLink& link : _graph._links )
         {
             const bool bIntoCurrent = DialogueGraphAsset::decodePinNodeID( link._toPin ) == _currentNodeID;
             if ( bIntoCurrent == false || DialogueGraphAsset::decodePinOffset( link._fromPin ) != DialogueGraphAsset::kPinOffsetOut )
@@ -960,7 +960,7 @@ namespace sw
         restartReveal(); // 알림 전에 — 핸들러가 바로 넘길 수 있다
         if ( node._type == DialogueAssetNodeType::Choice )
         {
-            _currentChoices = node._choiceList;
+            _currentChoices = node._choices;
             for ( string& choice : _currentChoices )
             {
                 (void)maskLine( choice );

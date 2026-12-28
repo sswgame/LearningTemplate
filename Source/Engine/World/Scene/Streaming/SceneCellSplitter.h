@@ -29,7 +29,7 @@ namespace sw
     /** @brief 열린 씬을 쿠커처럼 셀로 나눠 본 결과입니다. id 는 모두 미리 본 씬의 런타임 오브젝트 id 입니다. */
     struct StreamingCellPreview
     {
-        vector<StreamingCellPreviewCell> _cellList;        ///< z, x 오름차순(쿠킹본과 같다)
+        vector<StreamingCellPreviewCell> _cells;           ///< z, x 오름차순(쿠킹본과 같다)
         vector<uint64>                   _alwaysLoadedIDs; ///< 기본 목록(늘 올라 있거나 자리가 없는 씬 오브젝트)
         vector<StreamingCellReference>   _violations;      ///< 셀을 넘는 참조. 비어 있지 않으면 쿠킹이 실패한다. 씬에 없는 쪽(되돌릴 수 없는 파일 id)은 0 이다
 

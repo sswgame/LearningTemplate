@@ -64,7 +64,7 @@ namespace sw
         ~ClothComponent() override = default;
 
         /** @brief 마지막 물리 프레임의 정점 월드 위치입니다(격자 순서 — 행 우선, 윗줄부터). 천이 없으면 비어 있습니다. */
-        const vector<float3>& getVertices() const { return _vertexList; }
+        const vector<float3>& getVertices() const { return _vertices; }
         /** @brief 가로 정점 수입니다. */
         uint32 getColumnCount() const { return _columnCount; }
         /** @brief 세로 정점 수입니다. */
@@ -191,7 +191,7 @@ namespace sw
         vector<uint32> _lodIterationCounts{};
 
         PROPERTY( Transient )
-        vector<float3> _vertexList; ///< 마지막 물리 프레임 끝의 정점 월드 위치(게임 스레드가 쓴다). LOD 로 내린 동안은 쉬는 격자다
+        vector<float3> _vertices; ///< 마지막 물리 프레임 끝의 정점 월드 위치(게임 스레드가 쓴다). LOD 로 내린 동안은 쉬는 격자다
         PROPERTY( Transient )
         vector<float3> _renderPositions; ///< `makeRenderVertices` 가 마지막에 쓴 메시 공간 위치. 그대로면 다시 올리지 않는다
         PROPERTY( Transient )

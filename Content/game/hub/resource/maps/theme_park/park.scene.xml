@@ -100,12 +100,12 @@
 					                    _layer="Static"
 					                    _material="None"
 					                    _mass="0">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.521,0.77,0.6" _radius="0.5" _halfHeight="0.5" _localPosition="-0.002,0.77,-0.1" _localRotation="0,0,0" _material="None">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 				</_components>
 			</GameObject>
@@ -144,12 +144,12 @@
 					                    _layer="Static"
 					                    _material="None"
 					                    _mass="0">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="1.388,0.267,0.267" _radius="0.5" _halfHeight="0.5" _localPosition="0,0.26,0.005" _localRotation="0,0,0" _material="None">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 				</_components>
 			</GameObject>
@@ -182,12 +182,12 @@
 					                    _layer="Static"
 					                    _material="None"
 					                    _mass="0">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.212,0.22,0.212" _radius="0.5" _halfHeight="0.5" _localPosition="0,0.22,0" _localRotation="0,0,0" _material="None">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 				</_components>
 			</GameObject>
@@ -220,12 +220,12 @@
 					                    _layer="Static"
 					                    _material="None"
 					                    _mass="0">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.5,0.94,0.6" _radius="0.5" _halfHeight="0.5" _localPosition="0,0.94,-0.1" _localRotation="0,0,0" _material="None">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 				</_components>
 			</GameObject>
@@ -264,12 +264,12 @@
 					                    _layer="Static"
 					                    _material="None"
 					                    _mass="0">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="1.388,0.267,0.267" _radius="0.5" _halfHeight="0.5" _localPosition="0,0.26,0.005" _localRotation="0,0,0" _material="None">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 				</_components>
 			</GameObject>
@@ -302,12 +302,12 @@
 					                    _layer="Static"
 					                    _material="None"
 					                    _mass="0">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.212,0.22,0.212" _radius="0.5" _halfHeight="0.5" _localPosition="0,0.22,0" _localRotation="0,0,0" _material="None">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 				</_components>
 			</GameObject>
@@ -340,12 +340,12 @@
 					                    _layer="Static"
 					                    _material="None"
 					                    _mass="0">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.5,0.75,0.575" _radius="0.5" _halfHeight="0.5" _localPosition="0,0.75,-0.075" _localRotation="0,0,0" _material="None">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 				</_components>
 			</GameObject>
@@ -384,12 +384,12 @@
 					                    _layer="Static"
 					                    _material="None"
 					                    _mass="0">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="1.388,0.267,0.267" _radius="0.5" _halfHeight="0.5" _localPosition="0,0.26,0.005" _localRotation="0,0,0" _material="None">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 				</_components>
 			</GameObject>
@@ -422,12 +422,12 @@
 					                    _layer="Static"
 					                    _material="None"
 					                    _mass="0">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.212,0.22,0.212" _radius="0.5" _halfHeight="0.5" _localPosition="0,0.22,0" _localRotation="0,0,0" _material="None">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 				</_components>
 			</GameObject>
@@ -460,12 +460,12 @@
 					                    _layer="Static"
 					                    _material="None"
 					                    _mass="0">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.5,0.7,0.53" _radius="0.5" _halfHeight="0.5" _localPosition="0,0.7,-0.03" _localRotation="0,0,0" _material="None">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 				</_components>
 			</GameObject>
@@ -504,12 +504,12 @@
 					                    _layer="Static"
 					                    _material="None"
 					                    _mass="0">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="1.388,0.267,0.267" _radius="0.5" _halfHeight="0.5" _localPosition="0,0.26,0.005" _localRotation="0,0,0" _material="None">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 				</_components>
 			</GameObject>
@@ -542,12 +542,12 @@
 					                    _layer="Static"
 					                    _material="None"
 					                    _mass="0">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.212,0.22,0.212" _radius="0.5" _halfHeight="0.5" _localPosition="0,0.22,0" _localRotation="0,0,0" _material="None">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 				</_components>
 			</GameObject>

@@ -116,9 +116,9 @@ namespace sw
         const BossRaidClassDef&   classDef = _pCatalog->getClasses()[static_cast<size_t>( _build.getClassIndex() )];
         const SkillTreeDef* const pTree    = _pTrees->find( classDef._tripodTree );
         vector<hashed_string>     groups;
-        for ( int32 slot = 0; slot < static_cast<int32>( classDef._skillList.size() ); ++slot )
+        for ( int32 slot = 0; slot < static_cast<int32>( classDef._skills.size() ); ++slot )
         {
-            BossRaidBuild::collectTripodGroups( classDef._skillList[static_cast<size_t>( slot )], *pTree, groups );
+            BossRaidBuild::collectTripodGroups( classDef._skills[static_cast<size_t>( slot )], *pTree, groups );
             for ( const hashed_string& group : groups )
             {
                 rows.push_back( BossRaidRow{ group, slot, BossRaidRowType::Tripod } );
@@ -128,7 +128,7 @@ namespace sw
         {
             rows.push_back( BossRaidRow{ hashed_string{}, slot, BossRaidRowType::Engraving } );
         }
-        for ( int32 slot = 0; slot < static_cast<int32>( classDef._skillList.size() ); ++slot )
+        for ( int32 slot = 0; slot < static_cast<int32>( classDef._skills.size() ); ++slot )
         {
             rows.push_back( BossRaidRow{ hashed_string{}, slot, BossRaidRowType::Gem } );
         }
@@ -173,7 +173,7 @@ namespace sw
             }
             case BossRaidRowType::Tripod:
             {
-                const BossRaidSkillDef&   skill  = classDef._skillList[static_cast<size_t>( entry._index )];
+                const BossRaidSkillDef&   skill  = classDef._skills[static_cast<size_t>( entry._index )];
                 const SkillTreeDef* const pTree  = _pTrees->find( classDef._tripodTree );
                 const hashed_string       picked = _build.findSelectedSkillModifier( skill, *pTree, entry._group );
                 const SkillDef* const     pNode  = picked.empty() ? nullptr : pTree->findSkill( picked );
@@ -193,7 +193,7 @@ namespace sw
                 const utf8*           pGem = SW_LOCKEYREF( "BossRaid", "None" );
                 if ( gem != BossRaidGemType::None )
                     pGem = gem == BossRaidGemType::Damage ? SW_LOCKEYREF( "BossRaid", "GemDamage" ) : SW_LOCKEYREF( "BossRaid", "GemCooldown" );
-                return SW_LOCALIZED_MESSAGE( "BossRaid", "RowGem" ).addKey( "skill", classDef._skillList[static_cast<size_t>( entry._index )]._name.c_str() ).addKey( "gem", pGem ).str();
+                return SW_LOCALIZED_MESSAGE( "BossRaid", "RowGem" ).addKey( "skill", classDef._skills[static_cast<size_t>( entry._index )]._name.c_str() ).addKey( "gem", pGem ).str();
             }
             case BossRaidRowType::Start:
             {
@@ -684,9 +684,9 @@ namespace sw
         if ( isEncounterOpen() == false )
             return nullopt;
         const BossRaidMember&           player = _encounter.getMembers()[static_cast<size_t>( _localMember )];
-        const vector<BossRaidSkillDef>& skills = _pCatalog->getClasses()[static_cast<size_t>( player._classIndex )]._skillList;
+        const vector<BossRaidSkillDef>& skills = _pCatalog->getClasses()[static_cast<size_t>( player._classIndex )]._skills;
         const bool                      bHas   = skills.empty() == false && skills.front()._damage > 0.0f;
-        return bHas ? optional<float32>{ player._skillList.front()._damage / skills.front()._damage } : nullopt;
+        return bHas ? optional<float32>{ player._skills.front()._damage / skills.front()._damage } : nullopt;
     }
 
     bool BossRaidGameModeComponent::setRaidTime( float32 seconds )

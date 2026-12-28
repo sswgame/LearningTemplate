@@ -100,12 +100,12 @@ namespace sw::editor
                 }
                 uint64 pickedObjectID{ 0 };
                 ImGui::SeparatorText( scene._title.c_str() );
-                EditorVirtualList virtualList( static_cast<int32>( scene._choiceList.size() ) ); // 보이는 줄만 그린다(씬 오브젝트 수천 개)
+                EditorVirtualList virtualList( static_cast<int32>( scene._choices.size() ) ); // 보이는 줄만 그린다(씬 오브젝트 수천 개)
                 while ( virtualList.step() )
                 {
                     for ( int32 choiceIndex = virtualList.getBegin(); choiceIndex < virtualList.getEnd(); ++choiceIndex )
                     {
-                        const GameObjectReferenceChoice& choice = scene._choiceList[static_cast<size_t>( choiceIndex )];
+                        const GameObjectReferenceChoice& choice = scene._choices[static_cast<size_t>( choiceIndex )];
                         {
                             const ScopedEditorID idScope( choice._objectID );
                             const bool           bCurrent = choice._objectID == scene._currentObjectID;

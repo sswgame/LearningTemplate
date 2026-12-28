@@ -825,7 +825,7 @@ namespace sw
         struct UploadBatch
         {
             VkCommandBuffer            _buffer{ nullptr };
-            vector<UploadStagingBlock> _blockList;
+            vector<UploadStagingBlock> _blocks;
         };
         /** @brief 버퍼 복사 하나(원본 → 도착 구간)와 앞뒤 배리어(앞 읽기 → 전송 쓰기 → 정점 입력 · 셰이더 · 간접 인자 · 전송 읽기)를 @p cmd 에 기록합니다. */
         void recordBufferUploadCopy( VkCommandBuffer cmd, VkBuffer source, uint64 sourceOffset, RHIBufferHandle destination, uint64 destinationOffset, uint64 sizeBytes );

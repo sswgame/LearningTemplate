@@ -53,6 +53,6 @@ namespace sw
 
     private:
         INetSecurityProvider* _pSecurity;
-        uint8                 _keyArray[kKeySize];
+        uint8                 _keys[kKeySize];
     };
 } // namespace sw

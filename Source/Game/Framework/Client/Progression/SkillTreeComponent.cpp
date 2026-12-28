@@ -122,7 +122,7 @@ namespace sw
             const SkillTreeDef& tree = *state->getTree();
             if ( treeCount > 1 )
                 outRows.push_back( PanelRow{ string( tree._id.c_str() ) } );
-            for ( const SkillDef& skill : tree._skillList )
+            for ( const SkillDef& skill : tree._skills )
             {
                 const int32       rank   = state->getRank( skill._id );
                 const SkillResult result = state->evaluateRankUp( skill._id, pGrowth->getLevel() );
@@ -167,7 +167,7 @@ namespace sw
             const SkillTreeDef* const pTree = pGrowth->acquireSkillTreeDef( treeIndex );
             if ( pTree == nullptr )
                 continue;
-            for ( const SkillDef& skill : pTree->_skillList )
+            for ( const SkillDef& skill : pTree->_skills )
             {
                 if ( skill._evolutions.empty() || pGrowth->findSkillRank( skill._id ) == 0 )
                     continue;

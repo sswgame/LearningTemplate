@@ -79,10 +79,10 @@ namespace sw
         };
 
     private:
-        mutable mutex                                      _mutex;
-        RingBuffer<ActionTraceEntry, kCapacity> _entryList SW_GUARDED_BY( _mutex );
-        uint64 _recordedCount                              SW_GUARDED_BY( _mutex ); ///< 비운 뒤 적은 호출 수(줄의 `_sequence`)
-        ActionCallListener                                 _actionCallListener;
+        mutable mutex                                    _mutex;
+        RingBuffer<ActionTraceEntry, kCapacity> _entries SW_GUARDED_BY( _mutex );
+        uint64 _recordedCount                            SW_GUARDED_BY( _mutex ); ///< 비운 뒤 적은 호출 수(줄의 `_sequence`)
+        ActionCallListener                               _actionCallListener;
 
         SW_SUBSYSTEM_SLOT( ActionTraceSubsystem, Required, HostOnly );
     };

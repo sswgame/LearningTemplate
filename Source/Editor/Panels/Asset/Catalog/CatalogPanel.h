@@ -38,7 +38,7 @@ namespace sw::editor
         EditorDocumentScope getDocumentScope() const override { return EditorDocumentScope::Catalog; }
 
         /** @brief 목록의 파일 수입니다. 찾기가 끝나기 전에는 0 입니다(감시 값). */
-        uint32 getFileCount() const { return static_cast<uint32>( _fileList.getRows().size() ); }
+        uint32 getFileCount() const { return static_cast<uint32>( _files.getRows().size() ); }
         /** @brief 열린 파일의 행 수입니다(감시 값). */
         uint32 countRows() const { return _session.getDocument().countRows(); }
         /** @brief 고치는 원문의 크기입니다(감시 값). */
@@ -73,7 +73,7 @@ namespace sw::editor
 
     private:
         fixed_string<constant::buffer::kMax128> _filter;
-        CatalogFileList                         _fileList; ///< 거른 묶음도 든다(거르개 · 목록이 바뀐 때만 다시 모은다)
+        CatalogFileList                         _files; ///< 거른 묶음도 든다(거르개 · 목록이 바뀐 때만 다시 모은다)
         EditorAssetIndexJob                     _indexJob;
         CatalogFileSession                      _session; ///< 문서는 틀의 상속 읽기 자리(`getInheritanceSource`)를 가리킨다
         CatalogTableEditor                      _tableEditor;

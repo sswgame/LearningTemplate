@@ -410,7 +410,7 @@ SW_TEST_CASE( CameraModeTest, FollowXYStaysOnItsCameraPlane )
 SW_TEST_CASE( CameraModeTest, DollyStandsOnTheRailNearestTheTarget )
 {
     CameraPresetDef def   = CameraModeTestUtil::makePreset( CameraPresetMode::Dolly );
-    def._dolly._pointList = {
+    def._dolly._points = {
         float3{ 0.0f, 0.0f, 0.0f},
         float3{ 5.0f, 0.0f, 0.0f},
         float3{10.0f, 0.0f, 0.0f}

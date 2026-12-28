@@ -28,7 +28,7 @@ namespace sw::editor
     hashed_string EditorComponentMenu::drawComponentTypeList( fixed_string<constant::buffer::kMax64>& search, const utf8* pMarkPrefix, bool bFocusSearch )
     {
         const EditorComponentTypeMenu&         menu  = getInEditorScope<EditorWidgetStateSubsystem>().acquireComponentTypeMenu();
-        const vector<EditorComponentTypeItem>& items = menu._itemList;
+        const vector<EditorComponentTypeItem>& items = menu._items;
         if ( items.empty() )
         {
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdCommon", "NoComponentTypes" ) );

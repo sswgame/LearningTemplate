@@ -37,10 +37,10 @@ namespace sw
         void weldAll( span<const float3> positions, vector<uint32>& outRemaps );
 
         /** @brief 번호 @p index 의 대표 점입니다. */
-        const float3& getPoint( uint32 index ) const { return _pointList[index]; }
+        const float3& getPoint( uint32 index ) const { return _points[index]; }
         /** @brief 지금까지 생긴 대표 점입니다(번호 순서). */
-        const vector<float3>& getPoints() const { return _pointList; }
-        uint32                getPointCount() const { return static_cast<uint32>( _pointList.size() ); }
+        const vector<float3>& getPoints() const { return _points; }
+        uint32                getPointCount() const { return static_cast<uint32>( _points.size() ); }
 
         /** @brief 넣은 점을 모두 비웁니다. 허용 오차는 그대로입니다. */
         void clear();
@@ -54,7 +54,7 @@ namespace sw
         };
 
         float32                          _tolerance;
-        vector<float3>                   _pointList;
+        vector<float3>                   _points;
         vector<uint32>                   _nextInCells; ///< 점 번호 → 같은 셀의 다음 점(넣은 순서). 끝이면 `constant::invalid_index::kUint32`
         unordered_map<uint64, CellChain> _cellToChain; ///< 셀 키 → 그 셀의 사슬. 찾기에만 쓰고 순회하지 않는다.
     };

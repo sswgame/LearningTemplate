@@ -118,13 +118,13 @@ namespace sw
         return VectorUtil::containsBy<&ProviderEntry::_name>( _providers, name );
     }
 
-    bool UserSettingsHandlerRegistry::collectChoices( const hashed_string& name, vector<UserSettingOption>& outOptionList ) const
+    bool UserSettingsHandlerRegistry::collectChoices( const hashed_string& name, vector<UserSettingOption>& outOptions ) const
     {
-        outOptionList.clear();
+        outOptions.clear();
         const ProviderEntry entry = UserSettingsHandlerRegistryInternal::copyEntry( _providers, name );
         if ( entry._provider.isBound() == false )
             return false;
-        entry._provider( outOptionList );
+        entry._provider( outOptions );
         return true;
     }
 

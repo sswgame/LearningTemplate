@@ -101,7 +101,7 @@
 			<AreaIndicatorComponent _localID="6214890753312047581" _componentName="AreaIndicatorComponent"
 			                        _bActive="true"
 			                        _materialPath="guid:b01f08d2ec93202f4ecd166389d811ef">
-				<_targetTags><_tagList><item>Team.Enemy</item></_tagList></_targetTags>
+				<_targetTags><_tags><item>Team.Enemy</item></_tags></_targetTags>
 			</AreaIndicatorComponent>
 			<NavMeshModifierComponent _localID="7476001263293725082" _componentName="NavMeshModifierComponent"
 			                          _bActive="true"

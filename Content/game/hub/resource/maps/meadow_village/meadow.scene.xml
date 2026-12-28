@@ -80,12 +80,12 @@
 			<GameObject _schemaVersion="0" _name="VillageGround" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302790" _localPosition="6,-0.5,1.5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Static" _material="None" _mass="0">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="30,0.5,30" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="None">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 				</_components>
 			</GameObject>
@@ -171,14 +171,14 @@
 					<GameStateComponent _localID="6673597520240684436" _componentName="GameStateComponent" _bActive="true" />
 					<!-- 콘텐츠 규칙 — 형태 진화를 끄면 육성 조건(flag(meadow.evolution))이 닫힌다. 일시 정지 메뉴의 게임 규칙에서도 바꾼다 -->
 					<ContentRulesComponent _localID="7310149000000000001">
-						<_ruleList>
+						<_rules>
 							<ContentRuleDef _id="evolution" _name="Creature evolution" _category="Game" _minValue="0" _maxValue="1" _defaultValue="1" _flag="meadow.evolution">
-								<_choiceList>
+								<_choices>
 									<item>Off</item>
 									<item>On</item>
-								</_choiceList>
+								</_choices>
 							</ContentRuleDef>
-						</_ruleList>
+						</_rules>
 					</ContentRulesComponent>
 					<ContentRulesScreenComponent _localID="7310149000000000002" _panelDocument="guid:b4c8e1f2907a4d6c8e31a5f07b29d4c6" />
 					<!-- _stateSettings: 하루 2 분(1 초 = 게임 12 분), 계절 넷 × 28 일, 공유 땅 40 x 40 칸(칸 1 m — 하우징 카탈로그의 칸과 같다, 밭 · 마을 · 집 부지를 덮는다) -->

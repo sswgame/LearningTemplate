@@ -23,18 +23,18 @@ namespace
     MeshAssetData makeData()
     {
         MeshAssetData data{};
-        data._vertexList.resize( 3 );
+        data._vertices.resize( 3 );
         for ( uint32 index = 0; index < 3; ++index )
         {
-            data._vertexList[index]._positionArray[0] = static_cast<float32>( index );
-            data._vertexList[index]._positionArray[1] = index == 2 ? 1.0f : 0.0f;
-            data._vertexList[index]._normalArray[2]   = 1.0f;
-            data._vertexList[index]._colorArray[3]    = 1.0f;
+            data._vertices[index]._positions[0] = static_cast<float32>( index );
+            data._vertices[index]._positions[1] = index == 2 ? 1.0f : 0.0f;
+            data._vertices[index]._normals[2]   = 1.0f;
+            data._vertices[index]._colors[3]    = 1.0f;
         }
-        data._indexList = vector<uint32>{ 0, 1, 2 };
+        data._indices = vector<uint32>{ 0, 1, 2 };
         MeshLODLevel level{};
-        level._vertexList = data._vertexList;
-        level._indexList  = data._indexList;
+        level._vertices = data._vertices;
+        level._indices  = data._indices;
         level._error      = 0.25f;
         data._lods.push_back( std::move( level ) );
         return data;
@@ -76,7 +76,7 @@ SW_TEST_CASE( MeshCPUAccessTest, ReleasesAfterUploadAndKeepRequestRestores )
     SW_REQUIRE_TRUE( kept == mesh ); // 같은 메시에 되돌린다 — 배치 · 정점 풀이 갈리지 않는다
     SW_EXPECT_TRUE( mesh->getCPUAccess() == MeshCPUAccess::Keep );
     SW_REQUIRE_EQUAL( size_t{ 3 }, mesh->getCPUView().getVertices().size() );
-    SW_EXPECT_NEAR( 2.0f, mesh->getCPUView().getVertices()[2]._positionArray[0], 1.0e-6f );
+    SW_EXPECT_NEAR( 2.0f, mesh->getCPUView().getVertices()[2]._positions[0], 1.0e-6f );
     SW_EXPECT_EQUAL( size_t{ 3 }, mesh->getCPUView().getLODVertices().size() );
     // 한 번 쥔 메시는 다시 올려도 놓지 않고, 그리기용 요청도 되돌리지 않는다.
     mesh->getRenderData().releaseRHI( &device );

@@ -27,7 +27,7 @@ namespace
             bulwark._id   = hashed_string( "bulwark" );
             bulwark._cost = 150;
             bulwark._requirements.push_back( SkillRequirement{ hashed_string( "vanguard" ), 1 } );
-            _tree._skillList = { vanguard, bulwark };
+            _tree._skills = { vanguard, bulwark };
             _hangar.initialize( &_tree );
         }
     };

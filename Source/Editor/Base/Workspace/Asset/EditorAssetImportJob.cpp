@@ -46,7 +46,7 @@ namespace sw::editor
             return false;
 
         EditorAssetImportInput input;
-        input._itemList     = std::move( items );
+        input._items        = std::move( items );
         input._pAssetPaths  = &assetPaths;
         input._pTaskManager = pTaskManager;
         input._pInputIndex  = _pInputIndex;
@@ -66,47 +66,47 @@ namespace sw::editor
     {
         // 종료 신호는 사용자 취소와 같이 다룬다 — 도는 임포트는 끝내고 남은 원본은 건너뛴다(원본마다 임포트는 중간에 끊을 수 없다).
         EditorAssetImportResult result;
-        result._itemList.resize( input._itemList.size() );
-        for ( size_t index = 0; index < input._itemList.size(); ++index )
+        result._items.resize( input._items.size() );
+        for ( size_t index = 0; index < input._items.size(); ++index )
         {
-            result._itemList[index]._relativePath = input._itemList[index]._relativePath;
+            result._items[index]._relativePath = input._items[index]._relativePath;
         }
 
         // 바뀐 파일을 입력으로 적은 원본(곁 파일 · 팩 입력 · 외부 버퍼를 읽는 원본)은 가져간 쪽이 그 원본의 임포터로 올린다. 역참조는 첫 잡에서 한 번 짓는다(트리의 스탬프를 읽는다).
         AssetImportInputIndex& inputIndex = *input._pInputIndex;
         if ( inputIndex.isBuilt() == false && inputIndex.build( *input._pAssetPaths, stopToken ) == false )
             SW_LOG_INFO_ID( "EditorAssetImportJob.InputIndexPartial", "Import input index stopped before reading every import stamp - sources that read a changed input may wait for a full import" );
-        for ( size_t index = 0; index < input._itemList.size(); ++index )
+        for ( size_t index = 0; index < input._items.size(); ++index )
         {
-            inputIndex.findDependents( input._itemList[index]._relativePath, result._dependentList );
-            if ( input._itemList[index]._pfnImport != nullptr )
+            inputIndex.findDependents( input._items[index]._relativePath, result._dependentList );
+            if ( input._items[index]._pfnImport != nullptr )
                 continue;
             // 바뀐 입력은 역참조를 찾으면 끝이다(묶음에 들지 않는다). 캐시는 올린 쪽이 이미 다시 읽었다.
-            result._itemList[index]._bRan     = true;
-            result._itemList[index]._bHandled = true;
+            result._items[index]._bRan     = true;
+            result._items[index]._bHandled = true;
         }
 
-        for ( const vector<uint32>& batchItems : planBatches( input._itemList ) )
+        for ( const vector<uint32>& batchItems : planBatches( input._items ) )
         {
             AssetSourceBatch batch{ *input._pAssetPaths, input._pTaskManager };
             batch._control._cancel   = input._cancel;
             batch._control._shutdown = stopToken;
             for ( const uint32 itemIndex : batchItems )
             {
-                batch._itemList.push_back( AssetSourceBatchItem{ input._itemList[itemIndex]._relativePath } );
+                batch._items.push_back( AssetSourceBatchItem{ input._items[itemIndex]._relativePath } );
             }
             if ( batch._control.isCanceled() == false )
-                input._itemList[batchItems[0]]._pfnImport( batch );
+                input._items[batchItems[0]]._pfnImport( batch );
             for ( const AbsolutePath& digestPath : batch._digestPaths )
             {
                 inputIndex.refreshRecord( digestPath ); // 이 묶음이 고쳐 쓴 기록만 다시 읽는다
             }
             for ( size_t index = 0; index < batchItems.size(); ++index )
             {
-                result._itemList[batchItems[index]] = std::move( batch._itemList[index] ); // 건너뛴 원본은 호출한 쪽이 다시 요청한다(`_bRan == false`)
+                result._items[batchItems[index]] = std::move( batch._items[index] ); // 건너뛴 원본은 호출한 쪽이 다시 요청한다(`_bRan == false`)
             }
         }
-        for ( const AssetSourceBatchItem& itemResult : result._itemList )
+        for ( const AssetSourceBatchItem& itemResult : result._items )
         {
             result._bCanceled = result._bCanceled || itemResult._bRan == false;
         }

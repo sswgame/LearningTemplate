@@ -45,7 +45,7 @@ namespace sw::editor
             entry._name = hashed_string( name.c_str() );
         }
         if ( archive.isOk() )
-            _entryList = std::move( entries );
+            _entries = std::move( entries );
         return SubsystemInitResult::Succeeded;
     }
 
@@ -53,12 +53,12 @@ namespace sw::editor
     {
         // 선택 조회(②): 종료 경로 - 맡김 칸이 먼저 풀렸으면 넘길 곳이 없다.
         IModuleStateTable* const pStore = editor::findSubsystem<IModuleStateTable>();
-        if ( pStore == nullptr || _entryList.empty() )
+        if ( pStore == nullptr || _entries.empty() )
             return;
         Archive archive;
         archive.writeFormatHeader( ObjectClipboardSubsystemInternal::kFormat );
-        archive << static_cast<uint32>( _entryList.size() );
-        for ( const ObjectClipboardEntry& entry : _entryList )
+        archive << static_cast<uint32>( _entries.size() );
+        for ( const ObjectClipboardEntry& entry : _entries )
         {
             archive << string_view{ entry._name.c_str() } << entry._savedID << entry._stateBytes << string_view{ entry._prefabPath } << entry._prefabSourceHash << entry._bRoot;
         }

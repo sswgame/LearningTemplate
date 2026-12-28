@@ -200,7 +200,7 @@ namespace sw
         PROPERTY( Min = 0.01, Tooltip = "Downward sweep distance (m) of the body shape that looks for supporting collision while its streaming cell is not loaded; a hit keeps it simulated", Units = m )
         float32 _streamingFloorProbeDistance{ 0.0f };
         PROPERTY( Tooltip = "Collision channels: object channels (what a body is) and trace channels (what a query looks for)" )
-        vector<CollisionChannelDef> _channelList;
+        vector<CollisionChannelDef> _channels;
         PROPERTY( Tooltip = "Collision profiles in layer order: object channel and responses per channel" )
         vector<CollisionProfileDef> _profiles;
         PROPERTY( Tooltip = "Physics materials" )

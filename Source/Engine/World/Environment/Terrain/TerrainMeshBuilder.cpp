@@ -237,13 +237,13 @@ namespace sw
         const float32 groundHeight   = heightfield.getSampleHeight( static_cast<int32>( baseX + cells / 2 ), static_cast<int32>( baseZ + cells / 2 ) );
         for ( MeshVertex& vertex : inoutVertices )
         {
-            const uint32  sampleX = MathUtil::roundToInt<uint32>( vertex._uvArray[0] * last );
-            const uint32  sampleZ = MathUtil::roundToInt<uint32>( vertex._uvArray[1] * last );
+            const uint32  sampleX = MathUtil::roundToInt<uint32>( vertex._uvs[0] * last );
+            const uint32  sampleZ = MathUtil::roundToInt<uint32>( vertex._uvs[1] * last );
             const float32 delta   = bHasCoarser ? Internal::computeCoarseHeightDelta( heightfield, sampleX, sampleZ, step ) : 0.0f;
-            vertex._colorArray[0] = delta;
-            vertex._colorArray[1] = morphStart;
-            vertex._colorArray[2] = morphEnd;
-            vertex._colorArray[3] = minX;
+            vertex._colors[0]     = delta;
+            vertex._colors[1]     = morphStart;
+            vertex._colors[2]     = morphEnd;
+            vertex._colors[3]     = minX;
             vertex._tangents[0]   = minZ;
             vertex._tangents[1]   = maxX;
             vertex._tangents[2]   = maxZ;

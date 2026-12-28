@@ -37,7 +37,7 @@ namespace sw
      */
     struct MeshSkinVertex
     {
-        uint16  _jointArray[4]{ 0, 0, 0, 0 };
+        uint16  _joints[4]{ 0, 0, 0, 0 };
         float32 _weights[4]{ 1.0f, 0.0f, 0.0f, 0.0f };
     };
 
@@ -146,14 +146,14 @@ namespace sw
      */
     struct MeshLODLevel
     {
-        vector<MeshVertex> _vertexList;
-        vector<uint32>     _indexList;
+        vector<MeshVertex> _vertices;
+        vector<uint32>     _indices;
         float32            _error{ 0.0f };
         /** @brief 단순화 굽기(`ModelImportGeometry::makeLODLevels`)의 판입니다. LOD 규칙이 있는 모델의 원본 해시에만 섞인다(`BakeStepList::mixVersions`). */
         static constexpr uint32 kBakeVersion = 0;
-        /// @brief 스킨드 메시의 단계면 정점마다의 본 영향(`_vertexList` 와 길이가 같다). 스킨 없는 메시의 단계는 비어 있다. `.mesh` 의 `LSKN` 덩어리에 싣는다.
+        /// @brief 스킨드 메시의 단계면 정점마다의 본 영향(`_vertices` 와 길이가 같다). 스킨 없는 메시의 단계는 비어 있다. `.mesh` 의 `LSKN` 덩어리에 싣는다.
         vector<MeshSkinVertex> _skinVertices{};
-        /// @brief 구간 있는 메시의 단계면 구간마다 이 단계 인덱스(`_indexList`) 안의 범위(LOD 0 구간 순서). 구간 없는 메시는 비어 있다.
+        /// @brief 구간 있는 메시의 단계면 구간마다 이 단계 인덱스(`_indices`) 안의 범위(LOD 0 구간 순서). 구간 없는 메시는 비어 있다.
         vector<MeshLODSectionRange> _sectionRanges{};
     };
 
@@ -304,7 +304,7 @@ namespace sw
         float32                     _error{ 0.0f };   ///< 이 단계의 단순화 오차(메시 공간 단위, `MeshLODLevel::_error`)
         vector<MeshLODSectionRange> _sectionRanges{}; ///< 구간마다 그릴 인덱스 흐름 안의 범위(LOD 0 구간 순서). 구간 없는 메시는 비어 있다
         /** @brief 이 단계 정점이 가중치를 준 관절(스킨 뼈 번호, 오름차순)입니다. 스킨 없는 메시는 비어 있다. 본 LOD 마스크를 짓는 유닛이 정점을 다시 훑지 않는다. */
-        vector<uint16> _jointList{};
+        vector<uint16> _joints{};
 
         /** @brief 구간 @p sectionIndex(`Mesh::findSectionIndex`)의 이 단계 범위입니다. 이 단계에 그 구간의 범위가 없으면 nullptr 입니다. 범위를 읽는 곳은 모두 이 함수를 지난다. */
         const MeshLODSectionRange* findSectionRange( uint32 sectionIndex ) const { return sectionIndex < _sectionRanges.size() ? &_sectionRanges[sectionIndex] : nullptr; }
@@ -328,7 +328,7 @@ namespace sw
      */
     struct MeshDynamicVertices
     {
-        vector<MeshVertex> _vertexList;
+        vector<MeshVertex> _vertices;
         float3             _boundsCenter{};
         float3             _boundsMin{};
         float3             _boundsMax{};
@@ -503,9 +503,9 @@ namespace sw
         /** @brief 지금 쥔 CPU 정점(LOD 0 + 낮은 단계)의 바이트입니다(메모리 보고). 놓았으면 0 입니다. */
         uint64 getCPUVertexBytes() const;
         /** @brief 삼각형마다 정점 번호 셋입니다(LOD 0). */
-        const vector<uint32>& getIndices() const { return _indexList; }
+        const vector<uint32>& getIndices() const { return _indices; }
         /** @brief LOD 0 의 인덱스 수입니다(삼각형 수 × 3). */
-        uint32 getIndexCount() const { return static_cast<uint32>( _indexList.size() ); }
+        uint32 getIndexCount() const { return static_cast<uint32>( _indices.size() ); }
 
         /**
          * @brief 이 메시의 정점을 GPU 가 변형해도 되는지 표시합니다(기본은 꺼짐).
@@ -609,7 +609,7 @@ namespace sw
         /** @brief 그릴 정점 흐름의 길이입니다(LOD 0 + 낮은 단계). 정점 풀 · 정점 버퍼가 이만큼 올린다. */
         uint32 getDrawVertexCount() const { return _vertexCount + _lodVertexCount; }
         /** @brief 그릴 인덱스 흐름의 길이입니다(LOD 0 + 낮은 단계). */
-        uint32 getDrawIndexCount() const { return static_cast<uint32>( _indexList.size() + _lodIndices.size() ); }
+        uint32 getDrawIndexCount() const { return static_cast<uint32>( _indices.size() + _lodIndices.size() ); }
         /**
          * @brief LOD 사슬의 마지막 단계인 팔면체 임포스터를 겁니다(`.mesh` 의 `IMPO` 덩어리, 메시 캐시가 건다). 프레임 수 0 은 떼기이고, 칸이 틀렸으면(`MeshImpostor::isValid`) 오류를 남기고 뗀다.
          * @details 그리는 쪽은 식생이다(`FoliageComponent` 가 먼 셀을 임포스터 쿼드로 바꿔 그린다 — 언리얼 HLOD · SpeedTree 빌보드 단계 자리). 정점 · 내용 번호는 그대로다.
@@ -711,7 +711,7 @@ namespace sw
     private:
         friend class MeshCPUView;    // CPU 정점은 토큰으로만 읽는다
         friend class MeshRenderData; // GPU 에 올리는 쪽 — 올릴 때 읽고 올린 뒤 놓는다
-        vector<MeshVertex>    _vertexList;
+        vector<MeshVertex>    _vertices;
         uint32                _vertexCount{ 0 };             ///< LOD 0 정점 수 — CPU 정점을 놓아도 남는다
         uint32                _lodVertexCount{ 0 };          ///< 낮은 단계 정점 수의 합 — CPU 정점을 놓아도 남는다
         AssetID               _sourceAsset;                  ///< 되읽을 `.mesh`(절차 메시는 비어 있다)
@@ -719,9 +719,9 @@ namespace sw
         mutable mutex         _cpuVertexMutex;               ///< 놓기 · 되돌리기 · `Keep` 으로 바꾸기를 한 번에 하나만 한다
         atomic<MeshCPUAccess> _cpuAccess;                    ///< `Keep` 이 되면 다시 바뀌지 않는다(읽는 쪽이 잠그지 않는 까닭)
         atomic<uint8>         _bHoldsCPUVertices{ SW_TRUE }; ///< CPU 정점을 지금 쥐고 있는가(`_cpuVertexMutex` 안에서 바꾼다)
-        /// @brief getIndices 를 참고하세요. 수는 3 의 배수이고 번호는 `_vertexList` 안입니다.
-        vector<uint32> _indexList;
-        /// @brief setSkin 을 참고하세요. 비어 있거나 `_vertexList` 와 길이가 같습니다.
+        /// @brief getIndices 를 참고하세요. 수는 3 의 배수이고 번호는 `_vertices` 안입니다.
+        vector<uint32> _indices;
+        /// @brief setSkin 을 참고하세요. 비어 있거나 `_vertices` 와 길이가 같습니다.
         vector<MeshSkinVertex> _skinVertices;
         /// @brief setSkin 을 참고하세요. 비어 있으면 스킨이 없습니다.
         MeshSkinBinding _skinBinding;

@@ -48,7 +48,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY()
-        vector<StoryCharacterDef> _characterList{};
+        vector<StoryCharacterDef> _characters{};
         PROPERTY()
         vector<PartyChatDef> _chats{};
 

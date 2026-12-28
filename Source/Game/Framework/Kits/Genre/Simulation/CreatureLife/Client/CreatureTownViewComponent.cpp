@@ -273,7 +273,7 @@ namespace sw
         bool bValid = true;
         for ( const HabitatDef& habitat : catalog.getHabitats() )
         {
-            for ( const HabitatCell& cell : habitat._cellList )
+            for ( const HabitatCell& cell : habitat._cells )
             {
                 if ( cell._object.empty() || findView( _objectViewList, cell._object ) != nullptr )
                     continue;

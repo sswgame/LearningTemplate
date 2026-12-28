@@ -17,10 +17,10 @@
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.8,0.8,0.8" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Sphere" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
 					<LatticeDeformComponent _localID="6120984471302210871" _bAnchorBase="false" />
 					<TagComponent _localID="5249839963692551013">
-						<_tags><_tagList><item>Capture.Shooter</item></_tagList></_tags>
+						<_tags><_tags><item>Capture.Shooter</item></_tags></_tags>
 					</TagComponent>
 					<TurretComponent _localID="209058562689039049" _range="30" _fireInterval="0.5" _projectileSpeed="8" _bFireForward="true">
-						<_shotTags><_tagList><item>Ammo.Arrow</item></_tagList></_shotTags>
+						<_shotTags><_tags><item>Ammo.Arrow</item></_tags></_shotTags>
 					</TurretComponent>
 				</_components>
 			</GameObject>
@@ -41,7 +41,7 @@
 							<item>-2,0,0</item>
 							<item>-1,0,-1</item>
 						</_pathPoints>
-						<_targetTags><_tagList><item>Capture.Shooter</item></_tagList></_targetTags>
+						<_targetTags><_tags><item>Capture.Shooter</item></_tags></_targetTags>
 					</CaptureFieldComponent>
 					<VFXComponent _localID="7647927963071728401" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _effectPath="guid:1d3f5a7c9e0b4c2d8f6a4e2c0b9d7f35" _seed="3" _bPlayOnBegin="true" />
 				</_components>
@@ -58,7 +58,7 @@
 							<item>-1,0,0</item>
 							<item>0,0,-1</item>
 						</_pathPoints>
-						<_bodyTags><_tagList><item>Capture.Body</item></_tagList></_bodyTags>
+						<_bodyTags><_tags><item>Capture.Body</item></_tags></_bodyTags>
 					</CaptureFieldComponent>
 				</_components>
 			</GameObject>
@@ -67,16 +67,16 @@
 			<GameObject _schemaVersion="0" _name="CrateLeft" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="12.5,2,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Dynamic" _layer="Default" _material="Wood" _mass="5">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.4,0.4,0.4" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Wood">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.8,0.8,0.8" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" />
 					<TagComponent _localID="5249839963692551013">
-						<_tags><_tagList><item>Capture.Body</item></_tagList></_tags>
+						<_tags><_tags><item>Capture.Body</item></_tags></_tags>
 					</TagComponent>
 				</_components>
 			</GameObject>
@@ -85,16 +85,16 @@
 			<GameObject _schemaVersion="0" _name="CrateRight" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="15.5,2,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Dynamic" _layer="Default" _material="Wood" _mass="5">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.4,0.4,0.4" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Wood">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.8,0.8,0.8" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" />
 					<TagComponent _localID="5249839963692551013">
-						<_tags><_tagList><item>Capture.Body</item></_tagList></_tags>
+						<_tags><_tags><item>Capture.Body</item></_tags></_tags>
 					</TagComponent>
 				</_components>
 			</GameObject>

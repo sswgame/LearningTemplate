@@ -48,7 +48,7 @@ namespace sw::editor
         , _pGame{}
         , _framing{}
         , _pHarness{}
-        , _viewList{}
+        , _views{}
         , _stepPacer{}
         , _conditions{}
     {
@@ -127,7 +127,7 @@ namespace sw::editor
     void NetSimulationEditorSubsystem::stop()
     {
         // 뷰포트(렌더 타깃)를 먼저 놓고, 하니스가 씬을 공급자에 돌려준 뒤 공급자를 내린다.
-        _viewList.clear();
+        _views.clear();
         if ( _pHarness != nullptr )
             _pHarness->shutdown();
         _pHarness.reset();
@@ -168,7 +168,7 @@ namespace sw::editor
     {
         if ( _pHarness == nullptr || _pSceneSource == nullptr )
             return nullptr;
-        const WorldView* pView = VectorUtil::findBy<&WorldView::_worldIndex>( _viewList, worldIndex );
+        const WorldView* pView = VectorUtil::findBy<&WorldView::_worldIndex>( _views, worldIndex );
         if ( pView != nullptr )
             return pView->_pViewport.get();
         NetSimulationWorld* pWorld = _pHarness->findWorld( worldIndex );
@@ -192,8 +192,8 @@ namespace sw::editor
             if ( pViewport->spawnEnvironment( environment ) == false ) // 붙인 월드 씬에 더한다(실패 오류는 spawnEnvironment 가 남겼다)
                 return nullptr;
         }
-        _viewList.push_back( WorldView{ worldIndex, std::move( pViewport ) } );
-        return _viewList.back()._pViewport.get();
+        _views.push_back( WorldView{ worldIndex, std::move( pViewport ) } );
+        return _views.back()._pViewport.get();
     }
 
     SW_EDITOR_SUBSYSTEM( NetSimulationEditorSubsystem, 9420 );

@@ -207,7 +207,7 @@ namespace sw
 
     private:
         Ring                   _scene; ///< 씬 줄
-        vector<Channel>        _channelList;
+        vector<Channel>        _channels;
         vector<GameObjectHash> _gameObjects; ///< `recordActiveScene` 이 틱마다 다시 쓰는 목록(이름 버퍼를 틱마다 다시 잡지 않는다)
         uint32                 _capacity{ 0 };
         /** @brief 제공자 등록의 구독입니다. 풀리면 `releaseProvider` 가 불린다. 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다. */

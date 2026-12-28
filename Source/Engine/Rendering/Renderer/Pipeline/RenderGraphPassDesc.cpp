@@ -97,7 +97,7 @@ namespace sw
         }
         if ( _resolvedColorOutputs.empty() == false && _resolvedColorOutputs[0]._historyResource.empty() == false )
             filledList.push_back( _resolvedColorOutputs[0]._indexConstant );
-        for ( const RenderPassValue& value : _valueList )
+        for ( const RenderPassValue& value : _values )
         {
             filledList.push_back( value._resolvedConstant );
         }

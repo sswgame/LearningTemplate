@@ -26,12 +26,12 @@
 			<GameObject _schemaVersion="0" _name="Ground" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="0,-0.5,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Default" _mass="0">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="80,0.5,80" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Default">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0.5,0" _localRotation="0,0,0" _localScale="160,1,160" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Plane" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="120" />
 				</_components>
@@ -41,12 +41,12 @@
 			<GameObject _schemaVersion="0" _name="Platform" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="0,1.5,8.25" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Default" _mass="0">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="2,1.5,2" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Default">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="4,3,4" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="4" />
 				</_components>
@@ -56,12 +56,12 @@
 			<GameObject _schemaVersion="0" _name="Ladder" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="0,1.6,6" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Trigger" _material="Default" _mass="0" _bTrigger="true">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.5,1.6,0.25" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Default">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0.2" _localRotation="0,0,0" _localScale="0.8,3.2,0.05" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="2" />
 					<GimmickTriggerComponent _localID="5906677949702648734" _defaultWeight="1" _bCountTriggers="false" />
@@ -73,12 +73,12 @@
 			<GameObject _schemaVersion="0" _name="Cliff" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="10,2.5,8.25" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Default" _mass="0">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="3,2.5,2" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Default">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="6,5,4" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="5" />
 				</_components>
@@ -88,12 +88,12 @@
 			<GameObject _schemaVersion="0" _name="ClimbWall" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="10,2.6,6" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Trigger" _material="Default" _mass="0" _bTrigger="true">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="3,2.6,0.25" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Default">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0.22" _localRotation="0,0,0" _localScale="6,5.2,0.02" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="4" />
 					<GimmickTriggerComponent _localID="5906677949702648734" _defaultWeight="1" _bCountTriggers="false" />
@@ -105,12 +105,12 @@
 			<GameObject _schemaVersion="0" _name="Rope" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-10,3,6" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Trigger" _material="Default" _mass="0" _bTrigger="true">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.3,3,0.3" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Default">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.1,6,0.1" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="3" />
 					<GimmickTriggerComponent _localID="5906677949702648734" _defaultWeight="1" _bCountTriggers="false" />
@@ -131,12 +131,12 @@
 			<GameObject _schemaVersion="0" _name="PortalA" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-30,1,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Trigger" _material="Default" _mass="0" _bTrigger="true">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.8,1,0.8" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Default">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1.6,2,0.1" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="2" />
 					<TeleportTriggerComponent _localID="4021243564544822838" _activatorTag="Player" _bOnce="false" _destination="11" _bMatchFacing="true" />
@@ -148,12 +148,12 @@
 			<GameObject _schemaVersion="0" _name="PortalB" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-30,1,20" _localRotation="0,1.5707964,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Trigger" _material="Default" _mass="0" _bTrigger="true">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.8,1,0.8" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Default">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1.6,2,0.1" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="2" />
 					<TeleportTriggerComponent _localID="4021243564544822838" _activatorTag="Player" _bOnce="false" _destination="10" _bMatchFacing="true" />
@@ -167,9 +167,9 @@
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0.4,0" _localRotation="0,0,0" _localScale="1,0.8,0.7" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="1" />
 					<InteractableComponent _localID="10644522701805113517" _interactionID="OpenChest" _catalogPath="guid:02cba15920e9420c894816cf06098313" _priority="0" _bEnabled="true" />
 					<ItemBoxComponent _localID="811355330383306693" _openBy="Use" _maxOpenCount="1" _bHideWhenOpened="false" _respawnDelay="0" _seed="3">
-						<_choiceList>
+						<_choices>
 							<ItemBoxChoice _item="potion_health" _weight="1" _count="2" />
-						</_choiceList>
+						</_choices>
 					</ItemBoxComponent>
 					<MinimapMarkerComponent _localID="15882014908331153694" _color="1,0.82,0.25,1" _size="8" _bClampToEdge="false" />
 				</_components>
@@ -189,12 +189,12 @@
 			<GameObject _schemaVersion="0" _name="Coin" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="8,0.5,-6" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Trigger" _material="Default" _mass="0" _bTrigger="true">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.5,0.5,0.5" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Default">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.3,0.3,0.05" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.6" />
 					<PickupComponent _localID="6323976741138821867" _itemID="herb_wild" _count="3" _bPickUpOnTouch="true" />
@@ -206,20 +206,20 @@
 				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="12,0,-6" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="0,2,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _bodyType="Static" _layer="Default" _material="Default" _mass="0">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.25,2,0.25" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Default">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,2,0" _localRotation="0,0,0" _localScale="0.5,4,0.5" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="3" />
 					<MeshComponent _localID="163494941664531515" _localPosition="0,4.2,0" _localRotation="0,0,0" _localScale="2,1.6,2" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="2" />
 					<InteractableComponent _localID="10644522701805113517" _interactionID="Chop" _catalogPath="guid:02cba15920e9420c894816cf06098313" _priority="0" _bEnabled="true" />
 					<ItemBoxComponent _localID="17749173230493077954" _openBy="Use" _openCountPerRespawn="2" _fallDuration="1" _respawnDelay="2">
-						<_choiceList>
+						<_choices>
 							<ItemBoxChoice _item="wood_log" _weight="1" _count="2" />
-						</_choiceList>
+						</_choices>
 					</ItemBoxComponent>
 					<MinimapMarkerComponent _localID="15882014908331153694" _color="0.4,0.9,0.4,1" _size="8" _bClampToEdge="false" />
 				</_components>
@@ -232,9 +232,9 @@
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0.02,0" _localRotation="0,0,0" _localScale="3,0.04,3" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="3" />
 					<InteractableComponent _localID="10644522701805113517" _interactionID="Fish" _catalogPath="guid:02cba15920e9420c894816cf06098313" _priority="0" _bEnabled="true" />
 					<ItemBoxComponent _localID="811355330383306693" _openBy="Use" _maxOpenCount="0" _bHideWhenOpened="false" _respawnDelay="0" _seed="11">
-						<_choiceList>
+						<_choices>
 							<ItemBoxChoice _item="fish_trout" _weight="1" _count="1" />
-						</_choiceList>
+						</_choices>
 					</ItemBoxComponent>
 					<MinimapMarkerComponent _localID="15882014908331153694" _color="0.4,0.6,1,1" _size="8" _bClampToEdge="false" />
 				</_components>
@@ -271,10 +271,10 @@
 					</EmoteComponent>
 					<TagComponent _localID="5249839963692551013">
 						<_tags>
-							<_tagList>
+							<_tags>
 								<item>Player</item>
 								<item>Tool.Axe</item>
-							</_tagList>
+							</_tags>
 						</_tags>
 					</TagComponent>
 					<HUDControllerComponent _localID="17122754535480611078" _documentPath="guid:772d2fe8bb2a4a2ab5e16f434628f66a" />

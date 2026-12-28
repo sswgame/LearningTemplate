@@ -47,7 +47,7 @@ namespace sw
                     }
                     keys.push_back( SymbolKey{ parseObject( key._object ), key._symbol[0] } );
                 }
-                outHabitat._cellList.clear();
+                outHabitat._cells.clear();
                 int32 width  = 0;
                 int32 height = 0;
                 for ( const XMLNode rowNode : node.children( "Row" ) )
@@ -80,7 +80,7 @@ namespace sw
                             }
                             cell._object = pKey->_object;
                         }
-                        outHabitat._cellList.push_back( cell );
+                        outHabitat._cells.push_back( cell );
                     }
                     ++height;
                 }
@@ -97,13 +97,13 @@ namespace sw
 
     int32 HabitatDef::countClaimedCells() const
     {
-        return ContainerUtil::countIf( _cellList, []( const HabitatCell& cell )
+        return ContainerUtil::countIf( _cells, []( const HabitatCell& cell )
         { return cell._bAny == SW_FALSE; } );
     }
 
     const CreatureTileRule* CreatureAbilityDef::findRule( const hashed_string& object ) const
     {
-        return VectorUtil::findBy<&CreatureTileRule::_from>( _ruleList, object );
+        return VectorUtil::findBy<&CreatureTileRule::_from>( _rules, object );
     }
 
     bool CreatureSpeciesDef::isFavoriteHabitat( const hashed_string& habitatID ) const
@@ -113,7 +113,7 @@ namespace sw
 
     bool CreatureSpeciesDef::hasAbility( const hashed_string& abilityID ) const
     {
-        return VectorUtil::contains( _abilityList, abilityID );
+        return VectorUtil::contains( _abilities, abilityID );
     }
 
     bool CreatureSpeciesDef::canOfferRequest( const hashed_string& questID ) const
@@ -142,7 +142,7 @@ namespace sw
     expected<int32> CreatureLifeCatalog::addHabitat( const HabitatDef& habitat )
     {
         const int32 cellCount         = habitat._topology.getCellCount();
-        const bool  bMalformedHabitat = cellCount <= 0 || static_cast<int32>( habitat._cellList.size() ) != cellCount;
+        const bool  bMalformedHabitat = cellCount <= 0 || static_cast<int32>( habitat._cells.size() ) != cellCount;
         if ( bMalformedHabitat )
             return unexpected( Error{ ErrorType::InvalidArgument, "the habitat pattern does not fill its topology", habitat._id.c_str() } );
         const expected<int32> added = _habitatCatalog.tryAdd( habitat );
@@ -208,8 +208,8 @@ namespace sw
             }
             return read;
         };
-        bValid = GameDataXML::readChildrenInto( node, "Rule", ability._ruleList, readRule ) && bValid;
-        if ( ability._ruleList.empty() )
+        bValid = GameDataXML::readChildrenInto( node, "Rule", ability._rules, readRule ) && bValid;
+        if ( ability._rules.empty() )
         {
             context.addError( "CreatureLifeCatalog.AbilityNoRuleSkipped", "ability '%#' has no <Rule> - skipped", ability._id.c_str() );
             bValid = false;

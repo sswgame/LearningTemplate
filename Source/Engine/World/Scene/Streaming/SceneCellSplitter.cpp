@@ -194,7 +194,7 @@ namespace sw
                     // 레이어 이름은 길이를 앞에 붙여 잇는다. 가름 글자로 이으면 그 글자가 든 이름의 집합이 다른 집합과 같은 키가 되어 한 셀로 합쳐진다.
                     StringBuilder<constant::buffer::kMax256> cellKeyBuilder;
                     cellKeyBuilder.appendFormat( "%#,%#", static_cast<int64>( record._cell._z ), static_cast<int64>( record._cell._x ) );
-                    for ( const string& layer : gameObjectNode._dataLayerList )
+                    for ( const string& layer : gameObjectNode._dataLayers )
                     {
                         cellKeyBuilder.append( '|' ).append( static_cast<uint64>( layer.size() ) ).append( ':' ).append( layer );
                     }
@@ -205,7 +205,7 @@ namespace sw
                     {
                         cellIndex = cells.size();
                         cellIndexMap.emplace( cellKey, cellIndex );
-                        cells.push_back( SceneDocument::StreamingCell{ record._cell, {}, gameObjectNode._dataLayerList } );
+                        cells.push_back( SceneDocument::StreamingCell{ record._cell, {}, gameObjectNode._dataLayers } );
                     }
                     else
                     {
@@ -220,7 +220,7 @@ namespace sw
                         return lhs._cell._z < rhs._cell._z;
                     if ( lhs._cell._x != rhs._cell._x )
                         return lhs._cell._x < rhs._cell._x;
-                    return lhs._dataLayerList.size() != rhs._dataLayerList.size() ? lhs._dataLayerList.size() < rhs._dataLayerList.size() : lhs._dataLayerList < rhs._dataLayerList;
+                    return lhs._dataLayers.size() != rhs._dataLayers.size() ? lhs._dataLayers.size() < rhs._dataLayers.size() : lhs._dataLayers < rhs._dataLayers;
                 } );
                 inoutDoc._gameObjectNodes = std::move( bases );
                 inoutDoc._streamingCells  = std::move( cells );
@@ -304,18 +304,18 @@ namespace sw
                 string               _sectionText;
                 PrimitiveRenderFlags _renderFlags;
                 vector<string>       _transformTexts;
-                vector<float3>       _positionList; ///< 인스턴스마다 월드 위치(합칠 때 중심을 뺀다)
+                vector<float3>       _positions; ///< 인스턴스마다 월드 위치(합칠 때 중심을 뺀다)
             };
 
             /** @brief 조각 하나의 묶음 목록과, 메시 글로 묶음을 찾는 색인입니다(오브젝트마다 묶음 목록을 훑지 않는다). 색인은 목록에서 파생되므로 `getOrCreateGroup` 한 곳에서만 채운다. */
             struct HLODGroupSet
             {
-                vector<HLODGroup>                     _groupList;
+                vector<HLODGroup>                     _groups;
                 unordered_map<string, vector<size_t>> _meshGroupIndexMap; ///< 메시 글 → 그 메시의 묶음 자리(머티리얼 · 구간 · 패스가 다른 묶음 몇 개)
 
                 void clear()
                 {
-                    _groupList.clear();
+                    _groups.clear();
                     _meshGroupIndexMap.clear();
                 }
                 /** @brief 메시 · 머티리얼 · 구간 · 패스와 레이어가 모두 같은 묶음을 찾고, 없으면 만듭니다. */
@@ -324,13 +324,13 @@ namespace sw
                     vector<size_t>& indices = _meshGroupIndexMap[meshText];
                     for ( const size_t index : indices )
                     {
-                        HLODGroup& group         = _groupList[index];
+                        HLODGroup& group         = _groups[index];
                         const bool bSameMaterial = group._materialText == materialText && group._sectionText == sectionText;
                         if ( bSameMaterial && group._renderFlags == renderFlags )
                             return group;
                     }
-                    indices.push_back( _groupList.size() );
-                    return _groupList.emplace_back( HLODGroup{ meshText, materialText, sectionText, renderFlags, {}, {} } );
+                    indices.push_back( _groups.size() );
+                    return _groups.emplace_back( HLODGroup{ meshText, materialText, sectionText, renderFlags, {}, {} } );
                 }
             };
 
@@ -381,7 +381,7 @@ namespace sw
                             const float3 euler = rotation.getEulerAngles();
                             if ( pGroup == nullptr )
                                 pGroup = &inoutGroupSet.getOrCreateGroup( texts[HLODMeshTypes::kMesh], texts[HLODMeshTypes::kMaterial], texts[HLODMeshTypes::kSection], renderFlags );
-                            pGroup->_positionList.push_back( position );
+                            pGroup->_positions.push_back( position );
                             pGroup->_transformTexts.push_back( ValueSerializer::formatValueText( ValueAddress{ &position }, types._vectorTypeName, context ) );
                             pGroup->_transformTexts.push_back( ValueSerializer::formatValueText( ValueAddress{ &euler }, types._vectorTypeName, context ) );
                             pGroup->_transformTexts.push_back( ValueSerializer::formatValueText( ValueAddress{ &scale }, types._vectorTypeName, context ) );
@@ -414,7 +414,7 @@ namespace sw
                 for ( size_t groupIndex = 0; groupIndex < groups.size(); ++groupIndex )
                 {
                     const HLODGroup& group = groups[groupIndex];
-                    if ( group._positionList.size() > maxInstanceCount )
+                    if ( group._positions.size() > maxInstanceCount )
                         continue;
                     vector<size_t>&     candidates   = materialBucketMap[string_view( group._materialText )];
                     MergeBucket*        pBucket      = nullptr;
@@ -430,7 +430,7 @@ namespace sw
                         pBucket->_firstIndex = groupIndex;
                     }
                     pBucket->_members.push_back( groupIndex );
-                    for ( const float3& position : group._positionList )
+                    for ( const float3& position : group._positions )
                     {
                         pBucket->_sum = pBucket->_sum + position;
                         ++pBucket->_partCount;
@@ -453,9 +453,9 @@ namespace sw
                     {
                         const HLODGroup& group = groups[groupIndex];
                         mergedList[groupIndex] = 1;
-                        for ( size_t instanceIndex = 0; instanceIndex < group._positionList.size(); ++instanceIndex )
+                        for ( size_t instanceIndex = 0; instanceIndex < group._positions.size(); ++instanceIndex )
                         {
-                            const float3  relative = group._positionList[instanceIndex] - center;
+                            const float3  relative = group._positions[instanceIndex] - center;
                             const XMLNode part     = parts.appendChild( SceneMeshTypeNames::kHLODMeshPart );
                             part.setAttribute( SceneMeshKeys::kMeshID, string_view( group._meshText ) );
                             part.setAttribute( SceneMeshKeys::kSectionName, string_view( group._sectionText ) );
@@ -500,20 +500,20 @@ namespace sw
                         if ( objectIt != objectByFileID.end() )
                             collectHLODMeshes( objectIt->second, gameObjectSet, types, groupSet );
                     }
-                    const vector<HLODGroup>& groups = groupSet._groupList;
+                    const vector<HLODGroup>& groups = groupSet._groups;
                     if ( groups.empty() )
                         continue;
 
                     SceneDocument::GameObjectNode            proxy{};
                     StringBuilder<constant::buffer::kMax256> proxyName;
                     proxyName.appendFormat( "HLOD_%#_%#", static_cast<int64>( cell._cell._x ), static_cast<int64>( cell._cell._z ) );
-                    for ( const string& layer : cell._dataLayerList )
+                    for ( const string& layer : cell._dataLayers )
                     {
                         proxyName.append( '_' ).append( layer );
                     }
-                    proxy._name          = proxyName.toString();
-                    proxy._fileID        = nextFileID++;
-                    proxy._dataLayerList = cell._dataLayerList;
+                    proxy._name       = proxyName.toString();
+                    proxy._fileID     = nextFileID++;
+                    proxy._dataLayers = cell._dataLayers;
 
                     XMLDocument state;
                     XMLNode     root = state.appendRoot( "GameObject" );
@@ -700,7 +700,7 @@ namespace sw
         }
         for ( const SceneDocument::StreamingCell& cell : doc._streamingCells )
         {
-            StreamingCellPreviewCell& previewCell = outPreview._cellList.emplace_back();
+            StreamingCellPreviewCell& previewCell = outPreview._cells.emplace_back();
             previewCell._cell                     = cell._cell;
             for ( const SceneDocument::GameObjectNode& gameObjectNode : cell._gameObjectNodes )
             {

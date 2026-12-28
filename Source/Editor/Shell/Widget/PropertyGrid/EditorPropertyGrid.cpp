@@ -1095,7 +1095,7 @@ namespace sw::editor
         {
             const ScopedEditorID idScope( static_cast<int32>( paramIndex ) );
             // 선언에 인자 이름이 있으면 그것을 쓰고, 없으면 순번을 쓴다.
-            const FunctionParameterInfo&           parameter = method._parameterList[paramIndex];
+            const FunctionParameterInfo&           parameter = method._parameters[paramIndex];
             fixed_string<constant::buffer::kMax64> label;
             if ( parameter._name.empty() )
                 formatTruncated( label, "arg%# (%#)", paramIndex, parameter._typeName.c_str() );
@@ -1128,7 +1128,7 @@ namespace sw::editor
         pTypeInfo->forEachEvent( [this]( const EventInfo& event )
         {
             const ScopedEditorID idScope( event._name.c_str() );
-            const string         signature = PropertyGridLayout::formatParameterList( event._parameterList );
+            const string         signature = PropertyGridLayout::formatParameterList( event._parameters );
             ImGui::BulletText( "%s(%s)", event._name.c_str(), signature.c_str() );
             EditorWidgets::drawTooltip( event._metadata->getEditor()._tooltip.c_str() );
             ImGui::SameLine();

@@ -43,7 +43,7 @@ namespace sw
             SW_LOG_ERROR_ID( "Needs.NoCatalog", "'%#' 의 NeedsComponent 에 욕구 표가 없다", getOwnerName().c_str() );
             return;
         }
-        if ( _needs._valueList.empty() )
+        if ( _needs._values.empty() )
             _needs.reset( *pCatalog );
         else if ( _needs.isMatching( *pCatalog ) == false )
             SW_LOG_ERROR_ID( "Needs.StateMismatch", "'%#' 의 저장된 욕구 값이 표와 맞지 않는다", getOwnerName().c_str() );
@@ -153,7 +153,7 @@ namespace sw
             _pCheckedEffects = pEffects; // 걸지 못하는 이펙트는 표를 처음 만났을 때 한 번 알린다
             for ( const NeedDef& need : catalog.getNeeds() )
             {
-                for ( const NeedLevelDef& stage : need._stageList )
+                for ( const NeedLevelDef& stage : need._stages )
                 {
                     const shared_ptr<const AbilityEffectDef> pDef      = stage._effect.empty() ? nullptr : pEffects->findEffect( stage._effect );
                     const bool                               bUnusable = stage._effect.empty() == false && ( pDef == nullptr || pDef->_durationPolicy != EffectDurationPolicy::Infinite );
@@ -171,7 +171,7 @@ namespace sw
         }
         for ( const NeedDef& need : catalog.getNeeds() )
         {
-            for ( const NeedLevelDef& stage : need._stageList )
+            for ( const NeedLevelDef& stage : need._stages )
             {
                 if ( stage._effect.empty() )
                     continue;

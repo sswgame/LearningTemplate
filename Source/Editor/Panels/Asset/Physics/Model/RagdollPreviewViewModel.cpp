@@ -45,20 +45,20 @@ namespace sw::editor
         struct RagdollPreviewViewModelInternal
         {
             /// @brief 에셋 문서의 바디 목록 칸과 바디의 열쇠 칸입니다.
-            static constexpr string_view kBodyList = SW_PROPERTY_NAME_TEXT( PhysicsAsset, _bodyList );
+            static constexpr string_view kBodyList = SW_PROPERTY_NAME_TEXT( PhysicsAsset, _bodies );
             static constexpr string_view kBodyKey  = SW_PROPERTY_NAME_TEXT( PhysicsAssetBodyDef, _bone );
 
             static void fillRows( const PhysicsAsset& asset, vector<RagdollPreviewBodyRow>& outRows )
             {
                 outRows.clear();
-                for ( const PhysicsAssetBodyDef& body : asset._bodyList )
+                for ( const PhysicsAssetBodyDef& body : asset._bodies )
                 {
                     RagdollPreviewBodyRow& row = outRows.emplace_back();
                     row._bone                  = body._bone.c_str();
                     row._hitZone               = body._hitZone._name.c_str();
                     row._mass                  = body._mass;
                     row._jointType             = body._joint._type;
-                    for ( const PhysicsShapeDesc3D& shape : body._shapeList )
+                    for ( const PhysicsShapeDesc3D& shape : body._shapes )
                     {
                         if ( row._shapes.empty() == false )
                             row._shapes += ", ";
@@ -118,7 +118,7 @@ namespace sw::editor
     void* RagdollPreviewViewModel::editSelectedBody()
     {
         PhysicsAsset* pAsset = static_cast<PhysicsAsset*>( _items.editDocument().getInstance() );
-        return pAsset != nullptr && _selectedBody.isActiveInRange( pAsset->_bodyList.size() ) ? &pAsset->_bodyList[static_cast<size_t>( _selectedBody.get() )] : nullptr;
+        return pAsset != nullptr && _selectedBody.isActiveInRange( pAsset->_bodies.size() ) ? &pAsset->_bodies[static_cast<size_t>( _selectedBody.get() )] : nullptr;
     }
 
     const TypeInfo* RagdollPreviewViewModel::getBodyType()
@@ -203,7 +203,7 @@ namespace sw::editor
 
     void RagdollPreviewViewModel::commitShapeDrag()
     {
-        const PropertyInfo* pProp = getBodyType()->findProperty( SW_PROPERTY_NAME( PhysicsAssetBodyDef, _shapeList ).get() );
+        const PropertyInfo* pProp = getBodyType()->findProperty( SW_PROPERTY_NAME( PhysicsAssetBodyDef, _shapes ).get() );
         if ( pProp != nullptr )
             commitBodyProperty( *pProp );
     }
@@ -314,7 +314,7 @@ namespace sw::editor
         outState._pStateName    = getEnumName( pRagdoll->getState() );
         outState._state         = pRagdoll->getState();
         outState._bAsleep       = pRagdoll->isSleeping() ? SW_TRUE : SW_FALSE;
-        const size_t builtCount = pRagdoll->getRagdoll()._bodyList.size();
+        const size_t builtCount = pRagdoll->getRagdoll()._bodies.size();
         for ( size_t bodyIndex = 0; bodyIndex < builtCount; ++bodyIndex )
         {
             RagdollPreviewBuiltBody& body = outState._builtBodies.emplace_back();
@@ -382,7 +382,7 @@ namespace sw::editor
         quaternion editRotation{};
         if ( isEditable() && findSelectedBodyPose( pScene, editPosition, editRotation ) )
         {
-            for ( const PhysicsShapeDesc3D& shape : static_cast<const PhysicsAssetBodyDef*>( editSelectedBody() )->_shapeList )
+            for ( const PhysicsShapeDesc3D& shape : static_cast<const PhysicsAssetBodyDef*>( editSelectedBody() )->_shapes )
             {
                 IPhysicsDebugRenderer::drawShape3D( renderer, shape, editPosition, editRotation, colors._selectedJoint );
             }
@@ -391,27 +391,27 @@ namespace sw::editor
         if ( pPhysicsScene == nullptr )
             return;
         const PhysicsRagdoll& ragdoll = pRagdoll->getRagdoll();
-        for ( size_t bodyIndex = 0; bodyIndex < ragdoll._bodyList.size(); ++bodyIndex )
+        for ( size_t bodyIndex = 0; bodyIndex < ragdoll._bodies.size(); ++bodyIndex )
         {
-            if ( pPhysicsScene->isBodyValid( ragdoll._bodyList[bodyIndex] ) == false )
+            if ( pPhysicsScene->isBodyValid( ragdoll._bodies[bodyIndex] ) == false )
                 continue;
             if ( _bDrawBodies == SW_TRUE )
-                IPhysicsDebugRenderer::drawBody( renderer, *pPhysicsScene, ragdoll._bodyList[bodyIndex] );
+                IPhysicsDebugRenderer::drawBody( renderer, *pPhysicsScene, ragdoll._bodies[bodyIndex] );
 
             float3     position{};
             quaternion rotation{};
-            if ( _bDrawJoints == SW_FALSE || pPhysicsScene->getBodyTransform( ragdoll._bodyList[bodyIndex], position, rotation ) == false )
+            if ( _bDrawJoints == SW_FALSE || pPhysicsScene->getBodyTransform( ragdoll._bodies[bodyIndex], position, rotation ) == false )
                 continue;
             const float4& color = _selectedBody.isSelected( static_cast<int32>( bodyIndex ) ) ? colors._selectedJoint : colors._joint;
             renderer.drawLine( position - float3{ kJointMarkRadius, 0.0f, 0.0f }, position + float3{ kJointMarkRadius, 0.0f, 0.0f }, color );
             renderer.drawLine( position - float3{ 0.0f, kJointMarkRadius, 0.0f }, position + float3{ 0.0f, kJointMarkRadius, 0.0f }, color );
             renderer.drawLine( position - float3{ 0.0f, 0.0f, kJointMarkRadius }, position + float3{ 0.0f, 0.0f, kJointMarkRadius }, color );
             const optional<uint32> parentBody = bodyIndex < ragdoll._parentBodies.size() ? ragdoll._parentBodies[bodyIndex] : nullopt;
-            if ( parentBody.has_value() == false || *parentBody >= ragdoll._bodyList.size() )
+            if ( parentBody.has_value() == false || *parentBody >= ragdoll._bodies.size() )
                 continue;
             float3     parentPosition{};
             quaternion parentRotation{};
-            if ( pPhysicsScene->getBodyTransform( ragdoll._bodyList[*parentBody], parentPosition, parentRotation ) )
+            if ( pPhysicsScene->getBodyTransform( ragdoll._bodies[*parentBody], parentPosition, parentRotation ) )
                 renderer.drawLine( parentPosition, position, color );
         }
     }

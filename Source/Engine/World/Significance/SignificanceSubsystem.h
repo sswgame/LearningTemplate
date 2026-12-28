@@ -88,7 +88,7 @@ namespace sw
         vector<Registration> _policies;
         vector<float3>       _sources;      ///< 프레임 안에서만 쓰는 작업 목록
         vector<float3>       _frameSources; ///< `addFrameSource` 로 받아 다음 갱신이 가져간다
-        vector<Entry>        _entryList;
+        vector<Entry>        _entries;
         vector<uint32>       _tierCounts;
         uint64               _nextPolicyID;
         SubscriptionList<>   _subscriptions; ///< 맨 끝에 둔다 — 먼저 닫혀 해제 함수가 산 멤버만 본다

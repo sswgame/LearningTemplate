@@ -56,12 +56,12 @@ namespace sw
             }
             if ( typeInfo._bNeedsClip != node._clip.isSet() )
                 context.addError( "AudioGraphDef.Node", "node '%#' (%#) %#", pName, typeInfo._pName, typeInfo._bNeedsClip ? "needs a source clip (_clip)" : "does not take a clip" );
-            for ( size_t parameterIndex = 0; parameterIndex < node._parameterList.size(); ++parameterIndex )
+            for ( size_t parameterIndex = 0; parameterIndex < node._parameters.size(); ++parameterIndex )
             {
-                const AudioGraphParameterDef& parameter = node._parameterList[parameterIndex];
+                const AudioGraphParameterDef& parameter = node._parameters[parameterIndex];
                 if ( AudioGraphRegistry::findParameterIndex( typeInfo, parameter._name ).has_value() == false )
                     context.addError( "AudioGraphDef.NodeNoValueNamed", "node '%#' (%#) has no value named '%#'", pName, typeInfo._pName, parameter._name.c_str() );
-                if ( VectorUtil::hasLaterDuplicateBy<&AudioGraphParameterDef::_name>( node._parameterList, parameterIndex ) )
+                if ( VectorUtil::hasLaterDuplicateBy<&AudioGraphParameterDef::_name>( node._parameters, parameterIndex ) )
                     context.addError( "AudioGraphDef.NodeSetsTwice", "node '%#' sets '%#' twice", pName, parameter._name.c_str() );
                 // 게임 파라미터가 움직이는 값은 곡선이 필수다(곡선 없는 연결을 "값 그대로" 로 읽지 않는다).
                 const bool bDriven      = parameter._parameter.empty() == false;

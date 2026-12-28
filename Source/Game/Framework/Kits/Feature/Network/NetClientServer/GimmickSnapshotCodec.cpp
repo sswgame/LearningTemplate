@@ -34,9 +34,9 @@ namespace sw
         uint32        notSent = 0;
         vector<uint8> chunk;
         BitWriter     writer; // 회로마다 비우고 다시 쓴다 — 틱마다 회로 수만큼 버퍼를 만들지 않는다
-        for ( size_t circuitIndex = 0; circuitIndex < state._entryList.size(); ++circuitIndex )
+        for ( size_t circuitIndex = 0; circuitIndex < state._entries.size(); ++circuitIndex )
         {
-            const GimmickStateEntry& entry = state._entryList[circuitIndex];
+            const GimmickStateEntry& entry = state._entries[circuitIndex];
             if ( circuitIndex >= kMaxCircuitCount )
             {
                 ++notSent;
@@ -74,7 +74,7 @@ namespace sw
 
     uint32 GimmickSnapshotCodec::decode( const NetSnapshot& snapshot, uint32 firstNetObjectID, NetObjectTypeID typeID, GimmickStateSnapshot& outState )
     {
-        outState._entryList.clear();
+        outState._entries.clear();
         const uint64 rangeEnd = static_cast<uint64>( firstNetObjectID ) + static_cast<uint64>( kMaxCircuitCount ) * kMaxChunksPerCircuit;
 
         vector<GimmickChunk> chunks;
@@ -123,7 +123,7 @@ namespace sw
                 // 몸의 키가 조각 머리의 키와 다르면 깨진 조각이다.
                 bRead = LayoutSerializer::read( bytes.data(), static_cast<int32>( bytes.size() ), entry ) == LayoutReadResult::Ok && entry._ownerKey == chunks[begin]._ownerKey;
                 if ( bRead )
-                    outState._entryList.push_back( std::move( entry ) );
+                    outState._entries.push_back( std::move( entry ) );
             }
             if ( bRead == false )
                 ++skipped;

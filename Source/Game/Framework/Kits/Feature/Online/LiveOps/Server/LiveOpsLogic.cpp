@@ -230,9 +230,9 @@ namespace sw
             state._eventID        = definition._eventID;
             state._type           = definition._type;
             state._windowEnd      = windowEnd;
-            for ( const LiveEventParameter& parameter : definition._parameterList )
+            for ( const LiveEventParameter& parameter : definition._parameters )
             {
-                state._parameterList.push_back( LiveEventParameter{ parameter._key, resolveValue( parameter._value ) } );
+                state._parameters.push_back( LiveEventParameter{ parameter._key, resolveValue( parameter._value ) } );
             }
         }
     }
@@ -251,7 +251,7 @@ namespace sw
         const LiveEventDef* pDefinition = findEvent( eventID );
         if ( pDefinition == nullptr )
             return false;
-        for ( const LiveEventParameter& parameter : pDefinition->_parameterList )
+        for ( const LiveEventParameter& parameter : pDefinition->_parameters )
         {
             if ( parameter._key == key )
             {

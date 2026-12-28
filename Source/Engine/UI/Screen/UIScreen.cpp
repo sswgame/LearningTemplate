@@ -28,7 +28,7 @@ namespace sw
         , _documentPath{}
         , _assetTagOverride{}
         , _themeOverride{}
-        , _bindingList{}
+        , _bindings{}
         , _styleSheets{}
         , _styleResolver{}
         , _bindingManager{}
@@ -89,13 +89,13 @@ namespace sw
 
     void UIScreen::addBinding( const UIBindingDef& binding )
     {
-        _bindingList.push_back( binding );
+        _bindings.push_back( binding );
         _bindingManager->markRebind();
     }
 
     void UIScreen::removeOrphanBindings()
     {
-        const size_t removeCount = VectorUtil::removeIf( _bindingList, [this]( const UIBindingDef& binding )
+        const size_t removeCount = VectorUtil::removeIf( _bindings, [this]( const UIBindingDef& binding )
         { return _tree.findWidgetByID( binding._widget ) == nullptr; } );
         if ( removeCount == 0 )
             return;

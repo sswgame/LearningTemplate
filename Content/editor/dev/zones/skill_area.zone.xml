@@ -5,16 +5,16 @@
 <ZoneProfile>
 	<_modules>
 		<ZoneBehaviorDef _name="grant" _type="Action">
-			<_paramList>
+			<_params>
 				<ZoneParamDef _name="on" _value="Enter" />
 				<ZoneParamDef _name="do" _value="ability.grant(ability=GA_ZoneNova)" />
-			</_paramList>
+			</_params>
 		</ZoneBehaviorDef>
 		<ZoneBehaviorDef _name="cast" _type="Action">
-			<_paramList>
+			<_params>
 				<ZoneParamDef _name="on" _value="Enter" />
 				<ZoneParamDef _name="do" _value="ability.activate(ability=GA_ZoneNova)" />
-			</_paramList>
+			</_params>
 		</ZoneBehaviorDef>
 	</_modules>
 </ZoneProfile>

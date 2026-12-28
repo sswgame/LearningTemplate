@@ -38,7 +38,7 @@
 		<RenderPassAttachment _name="TonemapColor" _resolutionSpace="Render" />
 		<RenderPassAttachment _name="PostMaterialLDRColor" _resolutionSpace="Render" />
 	</_attachments>
-	<_passList>
+	<_passes>
 		<RenderGraphPassDesc _name="ShadowMomentHorizontal" _op="Remove" />
 		<RenderGraphPassDesc _name="ShadowMomentVertical" _op="Remove" />
 		<RenderGraphPassDesc _name="CloudShadow" _op="Remove" />
@@ -96,5 +96,5 @@
 				<item>BloomBright</item>
 			</_inputs>
 		</RenderGraphPassDesc>
-	</_passList>
+	</_passes>
 </RenderPipelineDesc>

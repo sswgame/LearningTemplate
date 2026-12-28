@@ -126,7 +126,7 @@ SW_TEST_CASE( EditorViewportRayPickTest, VertexAnimatedMeshPicksDrawnPose )
     sw::vector<sw::float3> normals;
     for ( const sw::MeshVertex& vertex : mesh->getCPUView().getVertices() )
     {
-        positions.push_back( sw::float3{ vertex._positionArray[0] + 5.0f, vertex._positionArray[1], vertex._positionArray[2] } );
+        positions.push_back( sw::float3{ vertex._positions[0] + 5.0f, vertex._positions[1], vertex._positions[2] } );
         normals.push_back( vertex.getNormal() );
     }
     sw::shared_ptr<sw::MeshVertexAnimation> animation = sw::make_shared<sw::MeshVertexAnimation>();

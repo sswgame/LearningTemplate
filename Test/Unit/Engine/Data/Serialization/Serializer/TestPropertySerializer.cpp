@@ -159,7 +159,7 @@ SW_TEST_CASE( ValueSerializerTest, OutOfRangeIntegerTextIsRejectedNotWrapped )
 /** @brief [PropertySerializerTest] 키는 대소문자를 무시해 맞추고 철자가 갈리면 경고한다. 모르는 이름 해시는 목록 끝(없음)이다 */
 SW_TEST_CASE( PropertySerializerTest, KeysIgnoreCaseAndUnknownNamesAreNotFound )
 {
-    const vector<PropertyInfo>& props = getSampleType()._propertyList;
+    const vector<PropertyInfo>& props = getSampleType()._properties;
     const optional<uint32>      keyIndex = PropertySerializer::findPropertyIndexByKey( props, "_count" );
     SW_REQUIRE_TRUE( keyIndex.has_value() );
     SW_EXPECT_TRUE( props[*keyIndex]._name == hashed_string( "_count" ) );
@@ -1233,7 +1233,7 @@ SW_TEST_CASE( PropertyConstraintsTest, NameValueTypeByCanonicalName )
 /** @brief [PropertySerializerTest] 태그 찾기는 기대 자리(직전 + 1)를 먼저 보고, 맞지 않으면 훑어 같은 답을 낸다 — 기대 자리가 범위 밖이어도 된다 */
 SW_TEST_CASE( PropertySerializerTest, NameHashLookupTriesExpectedIndexFirst )
 {
-    const vector<PropertyInfo>& props  = getSampleType()._propertyList;
+    const vector<PropertyInfo>& props  = getSampleType()._properties;
     const uint32                countHash = hashed_string( "_count" ).getHash();
     const optional<uint32>      scanned   = PropertySerializer::findPropertyIndexByNameHash( props, countHash );
     SW_REQUIRE_TRUE( scanned.has_value() );
@@ -1402,7 +1402,7 @@ SW_TEST_CASE( ValueSerializerTest, MaxCountRejectsLongerValuesOnRead )
     const TypeInfo& countedType = *SerializerSampleCounted::StaticType();
 
     SerializerSampleCounted fits;
-    SW_REQUIRE_TRUE( JSONSerializer::deserialize( &fits, countedType, R"({"_name":"abcd","_valueList":[1,2],"_freeList":[1,2,3,4,5]})" ).isRead() );
+    SW_REQUIRE_TRUE( JSONSerializer::deserialize( &fits, countedType, R"({"_name":"abcd","_values":[1,2],"_freeList":[1,2,3,4,5]})" ).isRead() );
     SW_EXPECT_EQUAL( string( "abcd" ), fits._name );
     SW_EXPECT_TRUE( PropertyConstraints::isWithinDeclaredRanges( countedType, ObjectAddress{ &fits } ) );
 
@@ -1414,18 +1414,18 @@ SW_TEST_CASE( ValueSerializerTest, MaxCountRejectsLongerValuesOnRead )
     SW_EXPECT_TRUE( errors[0].find( "_name has 5 entries, more than MaxCount 4" ) != string::npos );
 
     SerializerSampleCounted longList = fits;
-    longList._valueList.push_back( 3 );
+    longList._values.push_back( 3 );
     errors.clear();
     PropertyConstraints::collectRangeErrors( countedType, ObjectAddress{ &longList }, string(), errors, nullptr );
     SW_REQUIRE_EQUAL( size_t( 1 ), errors.size() );
-    SW_EXPECT_TRUE( errors[0].find( "_valueList has 3 entries" ) != string::npos );
+    SW_EXPECT_TRUE( errors[0].find( "_values has 3 entries" ) != string::npos );
 
     SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
     SW_EXPECT_FALSE( PropertyConstraints::isEveryValueWithinDeclaredRange( countedType, ObjectAddress{ &longList } ) );
     SerializerSampleCounted fromLongName;
     SW_EXPECT_FALSE( JSONSerializer::deserialize( &fromLongName, countedType, R"({"_name":"abcde"})" ).isRead() );
     SerializerSampleCounted fromLongList;
-    SW_EXPECT_FALSE( JSONSerializer::deserialize( &fromLongList, countedType, R"({"_valueList":[1,2,3]})" ).isRead() );
+    SW_EXPECT_FALSE( JSONSerializer::deserialize( &fromLongList, countedType, R"({"_values":[1,2,3]})" ).isRead() );
 }
 
 SW_TEST_FILE_END()

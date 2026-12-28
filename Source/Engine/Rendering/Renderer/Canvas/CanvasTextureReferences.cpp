@@ -94,8 +94,8 @@ namespace sw
         {
             for ( uint32 slot = 0; slot < batch._textureCount; ++slot )
             {
-                const hashed_string& path = batch._textureArray[slot]._texturePath;
-                if ( path.empty() || batch._textureArray[slot]._texture != nullptr )
+                const hashed_string& path = batch._textures[slot]._texturePath;
+                if ( path.empty() || batch._textures[slot]._texture != nullptr )
                     continue;
                 // 다 읽기 전 프레임은 그 이미지를 빼고 그린다(`PathTextureSet`).
                 _pathTextures.request( path );

@@ -122,7 +122,7 @@ namespace sw::editor
         struct ScopeTrack
         {
             string            _name;
-            vector<float32>   _valueList; ///< 크기는 창 크기이며, `_writeIndex` 가 다음에 쓸 위치다
+            vector<float32>   _values; ///< 크기는 창 크기이며, `_writeIndex` 가 다음에 쓸 위치다
             ProfilerScopeType _type{ ProfilerScopeType::CPU };
         };
 

@@ -43,7 +43,7 @@ namespace sw
     {
         for ( uint32 cell = 0; cell < shaderslot::kLightCookieCellCount; ++cell )
         {
-            if ( ContainerUtil::containsIf( _entryList, [cell]( const Entry& entry )
+            if ( ContainerUtil::containsIf( _entries, [cell]( const Entry& entry )
             { return entry._cell == cell; } ) == false )
                 return cell;
         }
@@ -62,7 +62,7 @@ namespace sw
         TextureCache* pCache = AssetManager::findAssetCache<TextureCache>( engine::findSubsystem<AssetManager>() );
         if ( pDevice == nullptr || pCache == nullptr )
             return;
-        for ( Entry& entry : _entryList )
+        for ( Entry& entry : _entries )
         {
             entry._bUsed = SW_FALSE;
         }
@@ -90,7 +90,7 @@ namespace sw
         const auto isDrawable = [pAtlas, &inoutLights]( const GPULightCookie& cookie )
         { return pAtlas != nullptr && cookie._lightIndex < inoutLights.size(); };
         const auto findEntry = [this]( const GPULightCookie& cookie )
-        { return VectorUtil::findIf( _entryList, [&cookie]( const Entry& entry )
+        { return VectorUtil::findIf( _entries, [&cookie]( const Entry& entry )
           { return entry._path == cookie._texturePath; } ); };
         for ( const GPULightCookie& cookie : cookies )
         {
@@ -99,7 +99,7 @@ namespace sw
                 pEntry->_bUsed = SW_TRUE;
         }
         // 안 쓰인 쿠키는 칸과 텍스처를 돌려준다. 새 쿠키가 칸을 찾기 전에 비워야, 쿠키 묶음이 통째로 바뀌는 프레임(씬 전환)에 칸이 다 차 있어도 거짓 "칸 부족" 이 나지 않는다.
-        VectorUtil::removeIf( _entryList, []( const Entry& entry )
+        VectorUtil::removeIf( _entries, []( const Entry& entry )
         { return entry._bUsed == SW_FALSE; } );
 
         bool bOverflow = false;
@@ -126,8 +126,8 @@ namespace sw
                 entry._path = cookie._texturePath;
                 entry._load = pCache->request( cookie._texturePath.view(), TaskExecutionThread::Worker, TextureStreamingGroup::NeverStream );
                 entry._cell = cell;
-                _entryList.push_back( std::move( entry ) );
-                pEntry = &_entryList.back();
+                _entries.push_back( std::move( entry ) );
+                pEntry = &_entries.back();
             }
             if ( pEntry->_load.hasFailed() && pEntry->_bFailureReported == SW_FALSE )
             {
@@ -144,7 +144,7 @@ namespace sw
         _bOverflowReported = bOverflow ? SW_TRUE : SW_FALSE;
 
         // 그릴 칸 — 새 칸, 텍스처가 다시 읽힌 칸(핸들이 바뀜), 아틀라스가 새로 만들어진 프레임의 모든 칸.
-        for ( Entry& entry : _entryList )
+        for ( Entry& entry : _entries )
         {
             const Texture2D* pTexture = entry.findReadyTexture();
             if ( pTexture == nullptr )
@@ -166,7 +166,7 @@ namespace sw
 
     void LightCookieAtlas::release( IRHIDevice* pDevice )
     {
-        _entryList.clear(); // 핸들이 쥔 참조를 놓는다
+        _entries.clear(); // 핸들이 쥔 참조를 놓는다
         _pendingDraws.clear();
         if ( _atlas != nullptr && pDevice != nullptr )
             _atlas->releaseRHI( pDevice );

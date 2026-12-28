@@ -210,7 +210,7 @@ namespace sw
     /**
      * @class Skeleton
      * @brief 본 배열입니다(부모가 자식보다 앞에 옵니다). 런타임 포즈 계산(`Pose`)과 스킨 팔레트가 이것을 읽습니다.
-     * @details 파일은 리플렉션 구조체로 읽고 쓴다(`ConfigSubsystem::readConfigXMLDocument`). 키는 PROPERTY 이름(`_boneList`, `_attachments`)이 기준이고
+     * @details 파일은 리플렉션 구조체로 읽고 쓴다(`ConfigSubsystem::readConfigXMLDocument`). 키는 PROPERTY 이름(`_bones`, `_attachments`)이 기준이고
      *          모두 필수다(`PROPERTY( Required )`) — 빠진 키 · 모르는 키 · 읽지 못한 값은 오류다. 벡터 · 쿼터니언은 쉼표로 이은 숫자 글이다.
      *          변형은 차이만 적은 파일이고(`SkeletonVariant`) 읽으면 합쳐져 이 클래스 하나로 보인다. 쓰는 쪽은 변형인지 모른다.
      *          `_parentIndex` 는 본 배열의 인덱스(루트 -1)이고 자기보다 앞이어야 한다. 역 바인드는 스켈레톤이 아니라 메시의 값이다(`MeshSkinBinding`). 읽은 뒤 부모 순서와 부착 본 이름을 따로 본다.
@@ -251,9 +251,9 @@ namespace sw
         /** @brief 이름으로 본 인덱스를 찾습니다. 없으면 없음입니다. */
         optional<uint32> findBoneIndex( const hashed_string& name ) const;
         /** @brief 본 수입니다. */
-        uint32 getBoneCount() const { return static_cast<uint32>( _boneList.size() ); }
+        uint32 getBoneCount() const { return static_cast<uint32>( _bones.size() ); }
         /** @brief 본 하나입니다(범위는 부르는 쪽이 지킵니다). */
-        const SkeletonBone& getBone( uint32 boneIndex ) const { return _boneList[boneIndex]; }
+        const SkeletonBone& getBone( uint32 boneIndex ) const { return _bones[boneIndex]; }
         /** @brief @p ancestorIndex 가 @p boneIndex 의 부모 사슬에 있으면 true 입니다(자기는 조상이 아니다). 범위는 부르는 쪽이 지킵니다. */
         bool hasAncestor( uint32 boneIndex, uint32 ancestorIndex ) const;
         /** @brief 본마다 부모 인덱스입니다(`Pose::computeModelSpace` 의 입력). */
@@ -337,8 +337,8 @@ namespace sw
 
     private:
         PROPERTY( Required, Tooltip = "Bones; a parent comes before its children" )
-        vector<SkeletonBone> _boneList{};
-        /** @brief 본마다 부모 인덱스입니다. `_boneList` 에서 다시 만들므로 파일에 적지 않습니다. */
+        vector<SkeletonBone> _bones{};
+        /** @brief 본마다 부모 인덱스입니다. `_bones` 에서 다시 만들므로 파일에 적지 않습니다. */
         vector<int32> _parentIndices;
         /** @brief 레퍼런스 포즈의 모델 공간입니다(`getReferenceModel`). `addBone` 이 쌓고 본 고치기 뒤 `rebuildReferenceModel` 이 다시 쌓습니다. */
         vector<float4x4> _referenceModels;

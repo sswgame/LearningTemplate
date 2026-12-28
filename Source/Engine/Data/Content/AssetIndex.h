@@ -46,7 +46,7 @@ namespace sw
     struct AssetIndexLayer
     {
         string                        _sourceName;
-        vector<AssetIndexEntry>       _entryList;
+        vector<AssetIndexEntry>       _entries;
         vector<AssetIdentityRedirect> _redirects{}; ///< 정체성 대체 줄
     };
 

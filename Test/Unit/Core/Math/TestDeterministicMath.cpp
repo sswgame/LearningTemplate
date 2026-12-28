@@ -145,10 +145,10 @@ SW_TEST_CASE( DeterministicMathTest, Atan2MatchesRecordedBits )
 SW_TEST_CASE( DeterministicMathTest, Atan2MatchesLibmForInfinity )
 {
     constexpr float32 kInfinity      = std::numeric_limits<float32>::infinity();
-    constexpr float32 kValueArray[]    = { kInfinity, -kInfinity, 1.0f, -1.0f, 0.0f, -0.0f };
-    for ( const float32 y : kValueArray )
+    constexpr float32 kValues[]    = { kInfinity, -kInfinity, 1.0f, -1.0f, 0.0f, -0.0f };
+    for ( const float32 y : kValues )
     {
-        for ( const float32 x : kValueArray )
+        for ( const float32 x : kValues )
         {
             const float32 expected = static_cast<float32>( std::atan2( static_cast<float64>( y ), static_cast<float64>( x ) ) );
             SW_EXPECT_EQUAL( BitUtil::floatToBits( expected ), BitUtil::floatToBits( MathUtil::atan2( y, x ) ) );

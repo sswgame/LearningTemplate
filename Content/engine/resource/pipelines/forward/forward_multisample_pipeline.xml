@@ -31,7 +31,7 @@
 		<RenderPassAttachment _name="TonemapColor" _resolutionSpace="Render" />
 		<RenderPassAttachment _name="PostMaterialLDRColor" _resolutionSpace="Render" />
 	</_attachments>
-	<_passList>
+	<_passes>
 		<RenderGraphPassDesc _name="LateOcclusion" _op="Remove" />
 		<RenderGraphPassDesc _name="ForwardOpaque" _depthAttachment="SceneDepthMultisample">
 			<_outputs>
@@ -132,5 +132,5 @@
 				<item>BloomBright</item>
 			</_inputs>
 		</RenderGraphPassDesc>
-	</_passList>
+	</_passes>
 </RenderPipelineDesc>

@@ -210,12 +210,12 @@ namespace sw::editor
         const EditorNetPlaySessionSubsystem& session = MultiplayerSessionViewModel::getSession();
         outState._bSessionRunning                    = session.isRunning() ? SW_TRUE : SW_FALSE;
         const int32 clientCount                      = session.isRunning() && session.getProcessCount() > 1 ? session.getProcessCount() - 1 : 0;
-        outState._clientList.resize( static_cast<size_t>( clientCount ) );
+        outState._clients.resize( static_cast<size_t>( clientCount ) );
         for ( int32 clientIndex = 0; clientIndex < clientCount; ++clientIndex )
         {
             const int32                       processIndex = clientIndex + 1;
             const EditorNetPlayProcessStatus& status       = session.getProcessStatus( processIndex );
-            MultiplayerSyncClientRow&         row          = outState._clientList[static_cast<size_t>( clientIndex )];
+            MultiplayerSyncClientRow&         row          = outState._clients[static_cast<size_t>( clientIndex )];
             row._label                                     = status._label;
             row._processIndex                              = processIndex;
             row._bRunning                                  = status._bRunning ? SW_TRUE : SW_FALSE;

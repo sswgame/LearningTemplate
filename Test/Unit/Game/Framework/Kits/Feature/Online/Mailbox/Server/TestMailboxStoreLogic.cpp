@@ -198,7 +198,7 @@ namespace
     {
         MemoryServiceDatabase      _database{};
         ParcelNameIndex            _nameIndex{};
-        test::FakeAccountBlockList _blockList{};
+        test::FakeAccountBlockList _blocks{};
         MailboxParcelSettings        _policy{};
         FixedCapPolicy             _ledgerPolicy{ 0 };
 
@@ -224,7 +224,7 @@ namespace
 
         MailboxServiceResult send( const MailboxParcelRequest& request, uint64 key, int32 lossRoll = 999 )
         {
-            const MailboxParcelInput input{ _policy, _nameIndex, &_blockList, kSender, 1, key, kNow, lossRoll };
+            const MailboxParcelInput input{ _policy, _nameIndex, &_blocks, kSender, 1, key, kNow, lossRoll };
             MailboxParcelReply       reply;
             return MailboxStoreLogic::sendParcel( _database, request, input, _ledgerPolicy, reply );
         }
@@ -608,11 +608,11 @@ SW_TEST_CASE( MailboxStoreLogicTest, ParcelRefusalsMoveNothing )
     SW_EXPECT_TRUE( fixture.send( ParcelFixture::makeRequest( "sender", 1 ), 2 ) == MailboxResult::UnknownRecipient );
     SW_EXPECT_TRUE( fixture.send( ParcelFixture::makeRequest( "recipient", 100 ), 3 ) == MailboxResult::NotEnoughFunds ); // 첨부는 되지만 요금이 모자란다
     SW_EXPECT_TRUE( fixture.send( ParcelFixture::makeRequest( "recipient", 0 ), 4 ).hasError( OnlineError::kInvalidRequest ) );
-    fixture._blockList._blockedList.push_back( make_pair( AccountID{ kRecipient }, AccountID{ kSender } ) );
+    fixture._blocks._blockedList.push_back( make_pair( AccountID{ kRecipient }, AccountID{ kSender } ) );
     SW_EXPECT_TRUE( fixture.send( ParcelFixture::makeRequest( "recipient", 1 ), 5 ) == MailboxResult::RecipientRefused );
-    fixture._blockList._bReadFails = true;
+    fixture._blocks._bReadFails = true;
     SW_EXPECT_TRUE( fixture.send( ParcelFixture::makeRequest( "pal", 1 ), 6 ).hasError( OnlineError::kUnavailable ) );
-    fixture._blockList._bReadFails = false;
+    fixture._blocks._bReadFails = false;
 
     const NoTransferPolicy   paidOnly;
     const MailboxParcelInput input{ fixture._policy, fixture._nameIndex, nullptr, kSender, 1, 7, kNow, 999 };

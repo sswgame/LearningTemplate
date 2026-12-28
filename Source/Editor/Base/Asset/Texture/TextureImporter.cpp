@@ -636,7 +636,7 @@ namespace sw::editor
                 TextureImportRule rule;
                 if ( findRule( sourcePath, assetPath, rule ) == false )
                     return 0; // 쓰임을 선언하지 않은 원본은 해시를 만들지 않는다(0 = 읽지 못함). 일괄 임포트가 그 원본을 문제로 알린다
-                return TextureImporter::computeSourceHash( sourcePath, rule, outInput._fileList );
+                return TextureImporter::computeSourceHash( sourcePath, rule, outInput._files );
             }
             [[nodiscard]] bool importSource( const AbsolutePath& sourcePath, const AbsolutePath& importedPath, string_view assetPath ) const override
             {

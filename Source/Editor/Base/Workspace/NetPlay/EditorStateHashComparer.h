@@ -128,7 +128,7 @@ namespace sw::editor
 
     private:
         EditorStateHashSource     _sources[kSourceCount];
-        ChannelOrigin             _channelArray[kSourceCount];
+        ChannelOrigin             _channels[kSourceCount];
         int32                     _clientProcesses[kSourceCount];
         EditorStateHashComparison _comparison;
         vector<string>            _differingObjects;

@@ -35,18 +35,18 @@ namespace sw::editor
     {
         const uint32 revision = EditorDataLocalization::getRevision();
         if ( _bLoaded == SW_TRUE && _revision == revision )
-            return _favoriteList;
+            return _favorites;
         ContentBrowserFavoriteTable table;
         const string&               tablePath = editor::getSubsystem<const EditorDefaultAssets>()._contentBrowserFavorites.get();
         if ( ReflectedXMLFile::loadDesc( AssetID{ tablePath }, table ) == false )
             SW_LOG_ERROR_ID( "ContentBrowser.FavoritesCannotRead", "Content browser favorites '%#' could not be read strictly - the list is empty", tablePath );
-        for ( ContentBrowserFavorite& favorite : table._favoriteList )
+        for ( ContentBrowserFavorite& favorite : table._favorites )
         {
             favorite._label = EditorDataLocalization::localize( favorite._label );
         }
-        _favoriteList = std::move( table._favoriteList );
-        _revision     = revision;
-        _bLoaded      = SW_TRUE;
-        return _favoriteList;
+        _favorites = std::move( table._favorites );
+        _revision  = revision;
+        _bLoaded   = SW_TRUE;
+        return _favorites;
     }
 } // namespace sw::editor

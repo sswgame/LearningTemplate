@@ -304,7 +304,7 @@ namespace sw::editor
             }
             case PropertyShapeType::Points:
             {
-                for ( uint32 index = 1; index < static_cast<uint32>( _pointList.size() ); ++index )
+                for ( uint32 index = 1; index < static_cast<uint32>( _points.size() ); ++index )
                 {
                     Internal::addSegment( computeWorldPoint( index - 1 ), computeWorldPoint( index ), prototype, outDrawList );
                 }
@@ -325,7 +325,7 @@ namespace sw::editor
 
     float3 PropertyShapeValue::computeWorldPoint( uint32 index ) const
     {
-        return _frame._origin + _frame.toWorldVector( float3::multiply( _pointList[index], _vectorScale ) );
+        return _frame._origin + _frame.toWorldVector( float3::multiply( _points[index], _vectorScale ) );
     }
 
     void PropertyShapeValue::collectHandles( uint64 componentID, const hashed_string& property, const hashed_string& rangeProperty, vector<PropertyShapeHandle>& outHandles ) const
@@ -428,11 +428,11 @@ namespace sw::editor
             }
             case PropertyShapeType::Points:
             {
-                for ( uint32 index = 0; index < static_cast<uint32>( _pointList.size() ); ++index )
+                for ( uint32 index = 0; index < static_cast<uint32>( _points.size() ); ++index )
                 {
                     // 점 손잡이는 축이 없다(보는 면 위로 끈다). 방향이 0 이라 그리는 쪽이 시작점에서 밀지 않는다(`EditorViewportProjection::projectHandle`).
                     PropertyShapeHandle handle = Internal::makeHandle( *this, componentID, property, PropertyShapeHandleType::Point, 0, 1.0f, computeWorldPoint( index ), float3{}, 0.0f );
-                    handle._vector             = _pointList[index];
+                    handle._vector             = _points[index];
                     handle._elementIndex       = index;
                     outHandles.push_back( handle );
                 }

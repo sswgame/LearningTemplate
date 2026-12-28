@@ -780,9 +780,9 @@ namespace sw::editor
     {
         _bImportInFlight = SW_FALSE;
         size_t skippedCount{ 0 };
-        for ( size_t index = 0; index < result._itemList.size(); ++index )
+        for ( size_t index = 0; index < result._items.size(); ++index )
         {
-            const AssetSourceBatchItem& itemResult = result._itemList[index];
+            const AssetSourceBatchItem& itemResult = result._items[index];
             if ( itemResult._bRan == false )
             {
                 // 취소로 건너뛴 원본 — 다시 올린다(그 사이 같은 원본이 또 올라왔으면 합쳐진다).
@@ -811,7 +811,7 @@ namespace sw::editor
                     SW_LOG_WARNING_ID( "AssetHotReloadSubsystem.HotReloadSkippedRunning", "Hot reload skipped %# - the running scene keeps the previous content", itemResult._relativePath.c_str() );
             }
         }
-        SW_LOG_INFO_ID( "AssetHotReloadSubsystem.AssetImportFinishedSource", "Asset import finished: %# source(s)%#", result._itemList.size() - skippedCount, result._bCanceled ? " (canceled; the rest runs again)" : "" );
+        SW_LOG_INFO_ID( "AssetHotReloadSubsystem.AssetImportFinishedSource", "Asset import finished: %# source(s)%#", result._items.size() - skippedCount, result._bCanceled ? " (canceled; the rest runs again)" : "" );
         _runningImport.clear();
         // 바뀐 파일을 입력으로 적은 원본 — 그 원본의 임포터로 다음 잡에 올린다(대조가 입력 바이트로 어긋남을 잡는다).
         for ( const string& dependent : result._dependentList )

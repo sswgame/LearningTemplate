@@ -83,21 +83,21 @@ namespace sw
     expected<ShaderCompileDesc> ShaderRequestLog::parseLine( string_view line )
     {
         using Internal                       = ShaderRequestLogInternal;
-        const vector<string_view> fieldList  = StringUtil::split( line, string_view( &Internal::kFieldSeparator, 1 ) );
-        const bool                bWellSized = fieldList.size() >= Internal::kFixedFieldCount;
+        const vector<string_view> fields     = StringUtil::split( line, string_view( &Internal::kFieldSeparator, 1 ) );
+        const bool                bWellSized = fields.size() >= Internal::kFixedFieldCount;
         if ( bWellSized == false )
             return unexpected( Error{ ErrorType::InvalidArgument, "a shader request line needs <format>\\t<stage>\\t<source>\\t<entry>[\\t<define>...]", line } );
-        const optional<RHIBackend>  format       = ShaderCooker::findFormatForSubfolder( fieldList[0] );
-        const optional<ShaderStage> stage        = Internal::findStage( fieldList[1] );
+        const optional<RHIBackend>  format       = ShaderCooker::findFormatForSubfolder( fields[0] );
+        const optional<ShaderStage> stage        = Internal::findStage( fields[1] );
         const bool                  bKnownTarget = format.has_value() && stage.has_value();
-        if ( bKnownTarget == false || fieldList[2].empty() )
+        if ( bKnownTarget == false || fields[2].empty() )
             return unexpected( Error{ ErrorType::InvalidArgument, "a shader request line has an unknown format, an unknown stage or no source", line } );
         ShaderCompileDesc desc{};
         desc._targetFormat = *format;
         desc._stage        = *stage;
-        desc._source       = ShaderSourceID{ fieldList[2] };
-        desc._entryPoint   = string( fieldList[3] );
-        ShaderMacroDefine::appendParsed( fieldList, desc._defines, Internal::kFixedFieldCount );
+        desc._source       = ShaderSourceID{ fields[2] };
+        desc._entryPoint   = string( fields[3] );
+        ShaderMacroDefine::appendParsed( fields, desc._defines, Internal::kFixedFieldCount );
         return desc;
     }
 

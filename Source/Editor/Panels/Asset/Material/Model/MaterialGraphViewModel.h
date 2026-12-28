@@ -1,7 +1,7 @@
 /**
  * @file MaterialGraphViewModel.h
  * @brief 머티리얼 그래프 창의 모델 — 고치는 그래프 사본, 고른 노드, 핀 표, 잇기 · 넣기 · 지우기 · 값 고치기, 컴파일 문제, 미리보기 생성물, 저장. ImGui 를 모릅니다.
- * @details 패널(`MaterialGraphPanel`)은 캔버스와 인스펙터를 그리고 캔버스가 낸 id 를 넘기기만 한다 — 소리 그래프 창(`AudioGraphViewModel`)과 같은 선이다. 연결의 기준은 받는 노드의 `_linkList` 이고 캔버스 링크는 그것을 그린 것이다.
+ * @details 패널(`MaterialGraphPanel`)은 캔버스와 인스펙터를 그리고 캔버스가 낸 id 를 넘기기만 한다 — 소리 그래프 창(`AudioGraphViewModel`)과 같은 선이다. 연결의 기준은 받는 노드의 `_links` 이고 캔버스 링크는 그것을 그린 것이다.
  *          미리보기는 머티리얼 창의 미리보기 구(`MaterialViewModel`)를 그대로 쓴다. 저장 전 편집은 작업 도메인(`scratch`)에 생성해 콘텐츠를 건드리지 않는다(`MaterialGraphCooker::makePreviewPaths`).
  */
 #pragma once
@@ -173,7 +173,7 @@ namespace sw::editor
         void rebuildPins();
         /** @brief 노드 하나의 핀 표만 다시 만듭니다. 핀은 그 노드의 정의로 정해지고 노드 id 는 이름을 따르므로 값 · 에셋 편집은 이것으로 족하다. */
         void rebuildNodePins( size_t nodeIndex );
-        /** @brief 받는 노드의 `_linkList` 를 캔버스 링크 표로 옮깁니다. */
+        /** @brief 받는 노드의 `_links` 를 캔버스 링크 표로 옮깁니다. */
         void rebuildCanvasLinks();
         /** @brief 캔버스 고름 · 놓는 중인 노드를 풉니다(새 문서 · 되돌리기 · 지우기 뒤). */
         void resetCanvasState();

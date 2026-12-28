@@ -202,7 +202,7 @@ namespace sw
         /** @brief 한 (타입, 칸) 의 목록입니다. */
         struct Bucket
         {
-            vector<Entry>                           _entryList{};         ///< 등록 순서
+            vector<Entry>                           _entries{};           ///< 등록 순서
             unordered_map<const Component*, uint64> _componentToSerial{}; ///< 컴포넌트 → 등록 순번. 등록 여부를 목록을 훑지 않고 안다
             uint64                                  _nextSerial{ 0 };
         };

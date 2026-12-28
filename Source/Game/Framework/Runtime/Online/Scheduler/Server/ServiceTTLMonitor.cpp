@@ -11,7 +11,7 @@ namespace sw
         /** @brief 쓸기 한 회차가 완료로 넘기는 값입니다. 커서가 움직인 규칙 사본을 서비스 스레드로 돌려준다. */
         struct ServiceTTLSweepResult
         {
-            vector<ServiceTTLRule> _ruleList{};
+            vector<ServiceTTLRule> _rules{};
             vector<string>         _failedTables{}; ///< 쓸지 못한 테이블이다. 완료가 취소가 아닐 때만 오류로 남긴다
             int64                  _deletedCount{ 0 };
             ServiceStoreResult     _result{ ServiceStoreResult::Ok };
@@ -34,13 +34,13 @@ namespace sw
                     sweep._result = swept;
                 }
             }
-            sweep._ruleList = std::move( rules );
+            sweep._rules = std::move( rules );
             return sweep;
         }
     } // namespace
 
     ServiceTTLMonitor::ServiceTTLMonitor()
-        : _ruleList{}
+        : _rules{}
         , _pScheduler{ nullptr }
         , _lastDeletedCount{ 0 }
         , _sweepJob{}
@@ -67,7 +67,7 @@ namespace sw
         }
         _store.linkStore( &store );
         _pScheduler = &scheduler;
-        _ruleList   = std::move( rules );
+        _rules      = std::move( rules );
         ScheduleDef schedule;
         schedule._jobID       = kJobID;
         schedule._type        = ScheduleType::Daily;
@@ -85,7 +85,7 @@ namespace sw
         _store.flushUntilIdle();
         _store.linkStore( nullptr );
         _pScheduler = nullptr;
-        _ruleList.clear();
+        _rules.clear();
     }
 
     void ServiceTTLMonitor::onScheduledRun( const ScheduledRun& run )
@@ -95,7 +95,7 @@ namespace sw
         _sweepJob.holdRun( run );
         if ( _sweepJob.tryStart( run._occurrence ) == false )
             return;
-        _store.submit( [rules = _ruleList, now = run._occurrence]( IServiceStoreConnection& connection )
+        _store.submit( [rules = _rules, now = run._occurrence]( IServiceStoreConnection& connection )
         { return sweepRules( connection, rules, now ); },
                        [this]( ServiceTTLSweepResult& sweep, ServiceStoreCompletion completion )
         {
@@ -106,13 +106,13 @@ namespace sw
                     SW_LOG_ERROR_ID( "ServiceTTLMonitor.TTLSweepTableFailed", "TTL sweep of table '%#' failed", table.c_str() );
                 }
             }
-            onSweepCompleted( std::move( sweep._ruleList ), sweep._result, sweep._deletedCount );
+            onSweepCompleted( std::move( sweep._rules ), sweep._result, sweep._deletedCount );
         } );
     }
 
     void ServiceTTLMonitor::onSweepCompleted( vector<ServiceTTLRule> rules, ServiceStoreResult result, int64 deletedCount )
     {
-        _ruleList         = std::move( rules ); // 커서를 이어받는다
+        _rules            = std::move( rules ); // 커서를 이어받는다
         _lastDeletedCount = deletedCount;
         _sweepJob.finish();
         ScheduledRun run;

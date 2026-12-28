@@ -178,7 +178,7 @@ namespace sw::editor
         EditorThemeColorKey                          _colorKey;            ///< 목록과 배지의 테마 색 키(`SW_THEME_COLOR_KEY( "Asset", … )`, 액센트 종류는 `Base.Accent`)
         uint8                                        _bOtherExcluded : 1;  ///< 브라우저 "Other" 필터에서 뺄지 정한다
         uint8                                        _bImportable    : 1;  ///< 임포트 대화상자의 확장자 목록에 넣을지 정한다
-        vector_reference<const EditorAssetMatchRule> _ruleList{};          ///< 판정 규칙 표(파일 범위 배열을 그대로 넘긴다). 하나 이상이어야 한다(없으면 어떤 경로에도 맞지 않는다)
+        vector_reference<const EditorAssetMatchRule> _rules{};             ///< 판정 규칙 표(파일 범위 배열을 그대로 넘긴다). 하나 이상이어야 한다(없으면 어떤 경로에도 맞지 않는다)
         const EditorNewAssetTemplate*                _pNewAssetTemplate{}; ///< Add 메뉴의 새 에셋 틀. nullptr 이면 Add 메뉴에 없다
         const IEditorAssetTypeActions*               _pActions{};          ///< 썸네일 · 열기 · 뷰포트 드롭 동작. nullptr 이면 일반 동작이다
 

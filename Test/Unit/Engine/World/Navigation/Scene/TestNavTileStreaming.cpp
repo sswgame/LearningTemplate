@@ -278,7 +278,7 @@ SW_TEST_CASE( NavTileStreamingTest, StreamedOutTilesFailPathsUntilStreamedIn )
     navigation.update( GameSeconds{ 0.0f } );
     NavPath restored;
     SW_REQUIRE_TRUE( navigation.findPath( agentName, start, end, restored ) == original._status );
-    SW_EXPECT_EQUAL( original._pointList.size(), restored._pointList.size() );
+    SW_EXPECT_EQUAL( original._points.size(), restored._points.size() );
     SW_EXPECT_NEAR( original.computeLength(), restored.computeLength(), 1.0e-4f );
 }
 
@@ -485,8 +485,8 @@ SW_TEST_CASE( NavTileStreamingTest, StreamingPathReachesPastStreamedOutTiles )
     SW_EXPECT_TRUE( path.isEndReachable() );
     SW_EXPECT_TRUE( path.computeRouteLength() > 88.0f );
     const vector<float3>& coarseList = path._coarsePoints;
-    SW_REQUIRE_TRUE( path._pointList.empty() == false );
-    SW_EXPECT_TRUE( path._pointList.back()._x < 14.2f ); // 오른 타일(0 · 1) 안에서 끝난다
+    SW_REQUIRE_TRUE( path._points.empty() == false );
+    SW_EXPECT_TRUE( path._points.back()._x < 14.2f ); // 오른 타일(0 · 1) 안에서 끝난다
     SW_REQUIRE_TRUE( coarseList.size() >= 2u );
     SW_EXPECT_NEAR( end._x, coarseList.back()._x, 1.0e-4f );
     for ( size_t pointIndex = 1; pointIndex < coarseList.size(); ++pointIndex )
@@ -701,7 +701,7 @@ SW_TEST_CASE( NavTileStreamingTest, AsyncPathReachesPastStreamedOutTiles )
     // 동기 질의와 같은 함수다 — 같은 점을 낸다.
     NavPath direct;
     (void)navigation.findStreamingPath( agentName, start, end, direct );
-    SW_EXPECT_EQUAL( direct._pointList.size(), path._pointList.size() );
+    SW_EXPECT_EQUAL( direct._points.size(), path._points.size() );
     SW_EXPECT_EQUAL( direct._coarsePoints.size(), path._coarsePoints.size() );
 }
 
@@ -728,9 +728,9 @@ SW_TEST_CASE( NavTileStreamingTest, OriginShiftKeepsQueriesLocal )
 
     NavPath after;
     SW_REQUIRE_TRUE( navigation.findPath( agentName, start - shift, end - shift, after ) == NavPathStatus::Complete );
-    SW_REQUIRE_EQUAL( before._pointList.size(), after._pointList.size() );
-    SW_EXPECT_NEAR( before._pointList.back()._x - shift._x, after._pointList.back()._x, 1.0e-3f );
-    SW_EXPECT_NEAR( before._pointList.back()._z - shift._z, after._pointList.back()._z, 1.0e-3f );
+    SW_REQUIRE_EQUAL( before._points.size(), after._points.size() );
+    SW_EXPECT_NEAR( before._points.back()._x - shift._x, after._points.back()._x, 1.0e-3f );
+    SW_EXPECT_NEAR( before._points.back()._z - shift._z, after._points.back()._z, 1.0e-3f );
     NavLocation location;
     SW_REQUIRE_TRUE( navigation.tryGetNearestPoint( agentName, start - shift, location ) );
     SW_EXPECT_NEAR( start._x - shift._x, location._position._x, 1.0e-3f );
@@ -746,8 +746,8 @@ SW_TEST_CASE( NavTileStreamingTest, OriginShiftKeepsQueriesLocal )
         state = navigation.takePathResult( ticket, async );
     }
     SW_REQUIRE_TRUE( state == PathRequestState::Ready );
-    SW_REQUIRE_TRUE( async._pointList.empty() == false );
-    SW_EXPECT_NEAR( end._x - shift._x, async._pointList.back()._x, 1.0e-3f );
+    SW_REQUIRE_TRUE( async._points.empty() == false );
+    SW_EXPECT_NEAR( end._x - shift._x, async._points.back()._x, 1.0e-3f );
     SW_EXPECT_EQUAL( loadedTileCount, navigation.findNavMesh( agentName )->getLoadedTileCount() );
     SW_EXPECT_EQUAL( 0u, navigation.getPendingTileCount() );
 }

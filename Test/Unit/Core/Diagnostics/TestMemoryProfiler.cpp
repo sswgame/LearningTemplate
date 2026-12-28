@@ -24,7 +24,7 @@ namespace
     /** @brief 보고서에서 태그와 태어난 회차가 맞는 줄을 찾습니다. 없으면 nullptr 입니다. */
     const LeakSpanEntry* findLeakEntry( const LeakSpanReport& report, MemoryTag tag, uint32 round )
     {
-        for ( const LeakSpanEntry& entry : report._entryList )
+        for ( const LeakSpanEntry& entry : report._entries )
         {
             if ( entry._tag == tag && entry._bornRound == round )
                 return &entry;
@@ -517,7 +517,7 @@ SW_TEST_CASE( MemoryProfilerTest, LeakWindowTagTotalsIgnoreFreesOfOlderBlocks )
     SW_EXPECT_EQUAL( uint64{ 1 }, pUI->_blockCount );
     SW_EXPECT_EQUAL( uint64{ 50 }, pScene->_bytes ); // 오래된 100 바이트를 풀어도 새 50 바이트가 가려지지 않는다
     SW_EXPECT_TRUE( pScript->_firstFrame.empty() );  // 태그 합계 창은 스택을 잡지 않는다
-    SW_EXPECT_TRUE( report._entryList.front()._bytes >= report._entryList.back()._bytes );
+    SW_EXPECT_TRUE( report._entries.front()._bytes >= report._entries.back()._bytes );
 
     // 닫은 뒤의 해제는 창과 무관하다 — 센 양만 되돌아온다.
     profiler.recordFree( pSmall, 64, MemoryTag::UI, smallBlock );
@@ -624,7 +624,7 @@ SW_TEST_CASE( MemoryProfilerTest, LeakWindowMisuseIsAnError )
         test::ScopedAssertCapture assertCapture;
         const LeakSpanReport      withoutWindow = profiler.getLeakSpan().close();
         SW_EXPECT_FALSE( withoutWindow._bValid );
-        SW_EXPECT_TRUE( withoutWindow._entryList.empty() );
+        SW_EXPECT_TRUE( withoutWindow._entries.empty() );
         if constexpr ( test::ScopedAssertCapture::kAssertsAreActive )
             SW_EXPECT_EQUAL( 1u, assertCapture.getCount() );
     }

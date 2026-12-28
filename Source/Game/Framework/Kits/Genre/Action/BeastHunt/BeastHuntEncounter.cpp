@@ -122,7 +122,7 @@ namespace sw
             if ( ally._health.initialize( allyRules ) == false )
                 return false;
             ally._position = float2{ -Internal::kAllySpacing, ( static_cast<float32>( index ) - 1.0f ) * Internal::kAllySpacing };
-            _allyList.push_back( std::move( ally ) );
+            _allies.push_back( std::move( ally ) );
         }
         const BeastHuntSeasonDef* const pSeason = findSeason();
         _rivalDelay.start( pDef->_rival._delay.scaledBy( pSeason != nullptr ? pSeason->_rivalDelayScale : 1.0f ) );
@@ -135,7 +135,7 @@ namespace sw
     {
         const BeastHuntMonsterDef* const pDef         = catalog.findMonster( _monster );
         const bool                       bShape       = pDef != nullptr && 0 <= _weapon && _weapon < static_cast<int32>( catalog.getWeapons().size() ) &&
-                                                        static_cast<int32>( _allyList.size() ) <= catalog.getRules()._maxAllies && _strike.getPartCount() == pDef->_strike._parts.size();
+                                                        static_cast<int32>( _allies.size() ) <= catalog.getRules()._maxAllies && _strike.getPartCount() == pDef->_strike._parts.size();
         const size_t                     elementCount = catalog.getElements().size();
         const bool                       bGauge       = _gauges.size() == elementCount && _elementProcCounts.size() == elementCount;
         const bool                       bElement     = _elementAmmoList.size() == elementCount && bGauge;
@@ -163,7 +163,7 @@ namespace sw
         HealthRules allyRules   = HealthRules::fromMaxHealth( catalog.getRules()._allyHealth );
         if ( _quarry.replaceSettings( quarryRules ) == false || _hunter.replaceSettings( hunterRules ) == false )
             return false;
-        for ( BeastHuntAlly& ally : _allyList )
+        for ( BeastHuntAlly& ally : _allies )
         {
             if ( ally._health.replaceSettings( allyRules ) == false )
                 return false;
@@ -420,14 +420,14 @@ namespace sw
     {
         const BeastHuntWeaponDef& weapon = *findWeapon();
         int32                     count  = 0;
-        for ( const BeastHuntMoveDef& move : weapon._moveList )
+        for ( const BeastHuntMoveDef& move : weapon._moves )
         {
             count += move._type == type ? 1 : 0;
         }
         if ( count == 0 )
             return nullptr;
         int32 order = type == BeastHuntMoveType::Combo ? _combo % count : 0;
-        for ( const BeastHuntMoveDef& move : weapon._moveList )
+        for ( const BeastHuntMoveDef& move : weapon._moves )
         {
             if ( move._type != type )
                 continue;
@@ -691,9 +691,9 @@ namespace sw
             _quarryPosition - right * Internal::kAllyStand,
             _quarryPosition - _quarryFacing * Internal::kAllyStand,
         };
-        for ( size_t index = 0; index < _allyList.size(); ++index )
+        for ( size_t index = 0; index < _allies.size(); ++index )
         {
-            BeastHuntAlly& ally = _allyList[index];
+            BeastHuntAlly& ally = _allies[index];
             ally._health.update( frameTime );
             if ( ally._health.isAlive() == false )
             {
@@ -867,7 +867,7 @@ namespace sw
         float2     target   = _hunterPosition;
         const bool bVisible = _hunter.isAlive() && _bDiving == false;
         float32    distance = bVisible ? float2::getDistance( _hunterPosition, _quarryPosition ) : Internal::kNoTarget;
-        for ( const BeastHuntAlly& ally : _allyList )
+        for ( const BeastHuntAlly& ally : _allies )
         {
             const float32 allyDistance = float2::getDistance( ally._position, _quarryPosition );
             if ( ally._health.isAlive() && allyDistance < distance )
@@ -898,7 +898,7 @@ namespace sw
         shape._halfAngle                        = attack._halfAngle;
         const BeastHuntSeasonDef* const pSeason = findSeason();
         const float32                   damage  = attack._damage * _rage.getDamageScale( def._rage ) * ( pSeason != nullptr ? pSeason->_damageScale : 1.0f );
-        for ( BeastHuntAlly& ally : _allyList )
+        for ( BeastHuntAlly& ally : _allies )
         {
             if ( ally._health.isAlive() == false || shape.containsAt( _quarryPosition, _quarryFacing, ally._position ) == false )
                 continue;
@@ -1150,7 +1150,7 @@ namespace sw
             return false;
         const BeastHuntMonsterDef& def   = *findMonster();
         bool                       bSeen = float2::getDistance( _hunterPosition, _quarryPosition ) <= def._sightRange;
-        for ( const BeastHuntAlly& ally : _allyList )
+        for ( const BeastHuntAlly& ally : _allies )
         {
             bSeen = bSeen || float2::getDistance( ally._position, _quarryPosition ) <= def._sightRange;
         }

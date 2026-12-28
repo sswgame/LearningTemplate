@@ -133,15 +133,15 @@ SW_TEST_CASE( UserSettingsScalabilityTest, RenderQualityOptionNamesAreTierNames 
     JSONDocument tiers;
     SW_REQUIRE_TRUE( tiers.parse( shipping_host::kRenderQualityJSON, "RenderQuality.json (configure-time copy)" ) );
     vector<string> tierList = tiers.getRoot().getMemberNames();
-    vector<string> optionList;
-    for ( const UserSettingOption& option : pSetting->_optionList )
+    vector<string> options;
+    for ( const UserSettingOption& option : pSetting->_options )
     {
         SW_EXPECT_TRUE_MSG( option._targetValue.empty(), option._value.c_str() ); // 글 변수에는 선택지 이름이 그대로 간다
-        optionList.push_back( option._value );
+        options.push_back( option._value );
     }
     VectorUtil::sort( tierList );
-    VectorUtil::sort( optionList );
-    SW_EXPECT_TRUE( tierList == optionList );
+    VectorUtil::sort( options );
+    SW_EXPECT_TRUE( tierList == options );
     SW_EXPECT_TRUE( pSetting->_defaultValue == "high" ); // gv_renderQuality 의 기본값과 같다(바탕 그대로인 단계)
 
     bool bFoundGroup = false;
@@ -152,7 +152,7 @@ SW_TEST_CASE( UserSettingsScalabilityTest, RenderQualityOptionNamesAreTierNames 
         bFoundGroup = true;
         for ( const ScalabilityPresetDef& preset : group._presets )
         {
-            const ScalabilityPresetValue* pValue = VectorUtil::findIf( preset._valueList, []( const ScalabilityPresetValue& value )
+            const ScalabilityPresetValue* pValue = VectorUtil::findIf( preset._values, []( const ScalabilityPresetValue& value )
             { return value._settingID == hashed_string( "graphics.renderQuality" ); } );
             SW_REQUIRE_TRUE_MSG( pValue != nullptr, preset._name.c_str() );
             SW_EXPECT_TRUE_MSG( pValue->_value == preset._name.c_str(), preset._name.c_str() );

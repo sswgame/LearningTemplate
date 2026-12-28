@@ -191,7 +191,7 @@ namespace sw
             const NPCScheduleDef& def = defs[static_cast<size_t>( defIndex )];
             NPCState              npc;
             npc._defIndex = defIndex;
-            for ( const TagID& tag : def._tagList )
+            for ( const TagID& tag : def._tags )
             {
                 npc._tags.addTag( tag );
             }
@@ -688,9 +688,9 @@ namespace sw
         {
             const ScheduleRoutineDef& routine    = def._routines[static_cast<size_t>( routineIndex )];
             const uint32              routineKey = mixKey( npcKey, computeNameKey( routine._id ) );
-            for ( int32 blockIndex = 0; blockIndex < static_cast<int32>( routine._blockList.size() ); ++blockIndex )
+            for ( int32 blockIndex = 0; blockIndex < static_cast<int32>( routine._blocks.size() ); ++blockIndex )
             {
-                const ScheduleBlockDef& block = routine._blockList[static_cast<size_t>( blockIndex )];
+                const ScheduleBlockDef& block = routine._blocks[static_cast<size_t>( blockIndex )];
                 if ( evaluateBlock( npcIndex, day, routine._condition, routineKey, block, blockIndex ).isPassed() == false )
                     continue;
                 BlockCandidate candidate{ &block, routine._id, block._startMinute, block._endMinute, routine._priority, 0, routineIndex, blockIndex, ScheduleSegmentSource::Routine };
@@ -721,9 +721,9 @@ namespace sw
                 continue;
             // 행사의 확률도 참가자 모두에게 같다(축제는 모두에게 열리거나 아무에게도 열리지 않는다).
             const uint32 eventKey = computeNameKey( event._id );
-            for ( int32 blockIndex = 0; blockIndex < static_cast<int32>( event._blockList.size() ); ++blockIndex )
+            for ( int32 blockIndex = 0; blockIndex < static_cast<int32>( event._blocks.size() ); ++blockIndex )
             {
-                const ScheduleBlockDef& block = event._blockList[static_cast<size_t>( blockIndex )];
+                const ScheduleBlockDef& block = event._blocks[static_cast<size_t>( blockIndex )];
                 if ( evaluateBlock( npcIndex, day, event._condition, eventKey, block, blockIndex ).isPassed() == false )
                     continue;
                 outCandidates.push_back( BlockCandidate{ &block, event._id, block._startMinute, block._endMinute, event._priority, order++, eventIndex, blockIndex, ScheduleSegmentSource::Event } );
@@ -1281,7 +1281,7 @@ namespace sw
                 interruptionState._expireMinute = interruption._expireMinute;
                 npcState._interruptions.push_back( interruptionState );
             }
-            npcState._tagList = npc._tags.getTags();
+            npcState._tags = npc._tags.getTags();
             outState._npcs.push_back( npcState );
         }
         const auto fillAppointments = [this]( const vector<int32>& indices, vector<string>& outIDs )
@@ -1336,7 +1336,7 @@ namespace sw
             NPCState&   npc      = _npcs[static_cast<size_t>( npcIndex )];
             npc._affinity        = npcState._affinity;
             npc._tags.clear();
-            for ( const TagID tag : npcState._tagList )
+            for ( const TagID tag : npcState._tags )
             {
                 npc._tags.addTag( tag ); // 표에 없는 이름은 세이브 읽기가 이미 로드 오류로 거절했다(TagID 처리기)
             }

@@ -152,17 +152,17 @@ namespace sw
 
     void ContainerTypeMap::registerRule( const ContainerTypeRule& rule )
     {
-        _ruleList.push_back( rule );
+        _rules.push_back( rule );
     }
 
     const ContainerTypeRule* ContainerTypeMap::findByMatch( const string_view match ) const
     {
-        return VectorUtil::findBy<&ContainerTypeRule::_match>( _ruleList, match );
+        return VectorUtil::findBy<&ContainerTypeRule::_match>( _rules, match );
     }
 
     const ContainerTypeRule* ContainerTypeMap::findByWrapperStem( const string_view wrapperStem ) const
     {
-        return VectorUtil::findBy<&ContainerTypeRule::_type>( _ruleList, wrapperStem );
+        return VectorUtil::findBy<&ContainerTypeRule::_type>( _rules, wrapperStem );
     }
 
     const ContainerTypeRule* ContainerTypeMap::match( const string_view clangTypeSpelling, const TypeNameMap& typeNameMap ) const

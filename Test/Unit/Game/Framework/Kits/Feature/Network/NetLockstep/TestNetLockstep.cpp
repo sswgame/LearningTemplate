@@ -71,16 +71,16 @@ namespace
         class DuelGame final : public IRollbackGame
         {
         public:
-            int32             _positionArray[2] = { 1, 2 };
+            int32             _positions[2] = { 1, 2 };
             int32             _frame{ 0 };
             map<int32, int64> _historyMap{}; ///< 프레임 → 그 프레임 뒤 상태(되감기가 덮어쓴다)
             void              saveState( vector<uint8>& outStateBuffer ) override
             {
-                outStateBuffer.resize( sizeof( _positionArray ) );
-                Memory::copy( outStateBuffer.data(), _positionArray, sizeof( _positionArray ) );
+                outStateBuffer.resize( sizeof( _positions ) );
+                Memory::copy( outStateBuffer.data(), _positions, sizeof( _positions ) );
             }
 
-            void loadState( const vector<uint8>& stateBuffer ) override { Memory::copy( _positionArray, stateBuffer.data(), sizeof( _positionArray ) ); }
+            void loadState( const vector<uint8>& stateBuffer ) override { Memory::copy( _positions, stateBuffer.data(), sizeof( _positions ) ); }
 
             void advanceFrame( const vector<uint8>& inputs, bool bResimulating ) override
             {
@@ -88,12 +88,12 @@ namespace
                 for ( size_t player = 0; player < 2; ++player )
                 {
                     if ( inputs[player] & 1u )
-                        _positionArray[player] += 3;
+                        _positions[player] += 3;
                     if ( inputs[player] & 2u )
-                        _positionArray[player] -= 2;
-                    _positionArray[player] = _positionArray[player] * 31 % 100003; // 순서에 민감하게
+                        _positions[player] -= 2;
+                    _positions[player] = _positions[player] * 31 % 100003; // 순서에 민감하게
                 }
-                _historyMap[_frame++] = static_cast<int64>( _positionArray[0] ) * 1000003 + _positionArray[1];
+                _historyMap[_frame++] = static_cast<int64>( _positions[0] ) * 1000003 + _positions[1];
             }
         };
 
@@ -119,7 +119,7 @@ namespace
             void advanceFrame( const vector<uint8>& inputs, bool bResimulating ) override
             {
                 if ( _game._frame == _faultFrame )
-                    ++_game._positionArray[0];
+                    ++_game._positions[0];
                 _game.advanceFrame( inputs, bResimulating );
             }
         };

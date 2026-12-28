@@ -36,7 +36,7 @@ namespace sw::test
         vector<int32>   _rejectedList{};          ///< 붙어 있지만 보내기를 거절하는 연결(닫지 않고 거절하는 보내기)
 
         explicit FakeNetPeers( NetPeerRole role )
-            : _linkList{}
+            : _links{}
             , _inbound{}
             , _role{ role }
         {
@@ -46,7 +46,7 @@ namespace sw::test
         void connect( int32 connectionID, uint64 principalID = 0 )
         {
             drop( connectionID );
-            _linkList.push_back( Link{ principalID, connectionID } );
+            _links.push_back( Link{ principalID, connectionID } );
         }
         /** @brief 붙어 서버의 월드에 들어왔습니다. */
         void connectInWorld( int32 connectionID, uint64 principalID = 0 )
@@ -57,7 +57,7 @@ namespace sw::test
         /** @brief 연결이 끊겼습니다(상대가). */
         void drop( int32 connectionID )
         {
-            (void)VectorUtil::removeIf( _linkList, [connectionID]( const Link& link )
+            (void)VectorUtil::removeIf( _links, [connectionID]( const Link& link )
             { return link._connectionID == connectionID; } );
             setInWorld( connectionID, false );
         }
@@ -97,11 +97,11 @@ namespace sw::test
             return pLink != nullptr ? pLink->_principalID : 0;
         }
         optional<int32> getClientIndex() const override { return _clientIndex; }
-        int32           getConnectedCount() const override { return static_cast<int32>( _linkList.size() ); }
+        int32           getConnectedCount() const override { return static_cast<int32>( _links.size() ); }
         void            collectConnected( vector<int32>& outConnections ) const override
         {
             outConnections.clear();
-            for ( const Link& link : _linkList )
+            for ( const Link& link : _links )
             {
                 outConnections.push_back( link._connectionID );
             }
@@ -134,7 +134,7 @@ namespace sw::test
 
         static bool  isReliable( NetChannelType channel ) { return channel == NetChannelType::ReliableOrdered || channel == NetChannelType::ReliableUnordered; }
         static int32 computeFragmentCount( int32 size ) { return size > NetConnection::kMaxSingleMessageSize ? ( size + NetConnection::kMaxSingleMessageSize - 1 ) / NetConnection::kMaxSingleMessageSize : 1; }
-        const Link*  findLink( int32 connectionID ) const { return VectorUtil::findBy<&Link::_connectionID>( _linkList, connectionID ); }
+        const Link*  findLink( int32 connectionID ) const { return VectorUtil::findBy<&Link::_connectionID>( _links, connectionID ); }
         /** @brief 이 연결의 확인되지 않은 신뢰 조각 수입니다. */
         int32 computePendingFragmentCount( int32 connectionID ) const
         {
@@ -168,7 +168,7 @@ namespace sw::test
         }
 
     private:
-        vector<Link> _linkList;
+        vector<Link> _links;
         NetInbound   _inbound; ///< `receive` 로 쌓고 `pollInbound` 가 꺼낸다
         NetPeerRole  _role;
     };

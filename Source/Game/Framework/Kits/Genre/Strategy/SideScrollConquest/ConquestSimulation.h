@@ -224,7 +224,7 @@ namespace sw
         int32                           getSquadSize() const;
         const vector<ConquestSite>&     getSites() const { return _sites; }
         const vector<ConquestBuilding>& getBuildings() const { return _buildings; }
-        const vector<ConquestUnit>&     getUnits() const { return _unitList; }
+        const vector<ConquestUnit>&     getUnits() const { return _units; }
         const ConquestCommander&        getCommander() const { return _commander; }
         float32                         getElapsed() const { return _elapsed; }
         /** @brief 판의 결과입니다. 적 거점이 없으면 `Win`, 플레이어 거점이 없으면 `Lose`, 그 전에는 `Ongoing` 입니다. */
@@ -287,7 +287,7 @@ namespace sw
         PROPERTY( CustomState )
         vector<ConquestBuilding> _buildings;
         PROPERTY( CustomState )
-        vector<ConquestUnit> _unitList;
+        vector<ConquestUnit> _units;
         PROPERTY( Transient )
         NotificationBuffer<ConquestEvent> _eventBuffer;
         PROPERTY( Transient )

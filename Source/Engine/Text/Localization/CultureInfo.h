@@ -178,7 +178,7 @@ namespace sw
         PROPERTY( Tooltip = "Writing direction of the culture; the UI root lays out in it" )
         TextDirection _textDirection{ TextDirection::LeftToRight };
 
-        vector<string>                         _digitList;      ///< 숫자 체계의 글자 0 ~ 9(10 개, UTF-8 한 글자씩) — 표가 `_numberingSystem` 으로 걸어 준다
+        vector<string>                         _digits;         ///< 숫자 체계의 글자 0 ~ 9(10 개, UTF-8 한 글자씩) — 표가 `_numberingSystem` 으로 걸어 준다
         PluralRuleSet                          _pluralRuleSet;  ///< `_pluralRules` 를 컴파일한 것(`plural`)
         PluralRuleSet                          _ordinalRuleSet; ///< `_ordinalRules` 를 컴파일한 것(`selectordinal`)
         shared_ptr<const vector<CurrencyInfo>> _pCurrencyList;  ///< 표의 통화 목록(`<currencies>`). 표가 문화권을 읽을 때 걸어 준다

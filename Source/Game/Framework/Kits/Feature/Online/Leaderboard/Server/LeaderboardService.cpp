@@ -97,9 +97,9 @@ namespace sw
 
     void LeaderboardService::fillReply( LeaderboardEntriesReply& reply, LeaderboardCompletion& completion )
     {
-        reply._entryList = std::move( completion._entryList );
-        reply._periodID  = completion._periodID;
-        reply._result    = completion._result._result;
+        reply._entries  = std::move( completion._entries );
+        reply._periodID = completion._periodID;
+        reply._result   = completion._result._result;
     }
 
     void LeaderboardService::fillReply( LeaderboardStatsReply& reply, LeaderboardCompletion& completion )
@@ -121,8 +121,8 @@ namespace sw
 
     void LeaderboardService::fillReply( LeaderboardSeasonReply& reply, LeaderboardCompletion& completion )
     {
-        if ( completion._entryList.empty() == false )
-            reply._entry = completion._entryList.front();
+        if ( completion._entries.empty() == false )
+            reply._entry = completion._entries.front();
         reply._periodID = completion._periodID;
         reply._result   = completion._result._result;
     }

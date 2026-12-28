@@ -54,7 +54,7 @@ namespace sw
             static bool isRowCommand( const FunctionInfo& function )
             {
                 const bool bTwoArguments = function._invoker.isBound() && function.getParameterCount() == 2;
-                return bTwoArguments && isBuiltin<bool>( function._pReturnType ) && isBuiltin<hashed_string>( function._parameterList[0]._pType ) && isBuiltin<int32>( function._parameterList[1]._pType );
+                return bTwoArguments && isBuiltin<bool>( function._pReturnType ) && isBuiltin<hashed_string>( function._parameters[0]._pType ) && isBuiltin<int32>( function._parameters[1]._pType );
             }
         };
     } // namespace

@@ -19,7 +19,7 @@ namespace sw
     int32 RunUpgradeDef::countTag( const hashed_string& tag ) const
     {
         const SkillRank* const pBonus = VectorUtil::findBy<&SkillRank::_id>( _tagBonuses, tag );
-        return ( VectorUtil::contains( _tagList, tag ) ? 1 : 0 ) + ( pBonus != nullptr ? pBonus->_rank : 0 );
+        return ( VectorUtil::contains( _tags, tag ) ? 1 : 0 ) + ( pBonus != nullptr ? pBonus->_rank : 0 );
     }
 
     RunUpgradeCatalog::RunUpgradeCatalog()
@@ -114,13 +114,13 @@ namespace sw
         {
             // 판을 넘는 종류는 판의 선택(`RunBuild`)과 다른 벌에 쌓인다 — 함께 세지 않으므로 태그를 적지 못한다.
             const bool bAcrossRuns = def._type == RunUpgradeType::Condition || def._type == RunUpgradeType::Permanent || def._type == RunUpgradeType::Keepsake;
-            const bool bTagged     = def._tagList.empty() == false || def._tagBonuses.empty() == false;
+            const bool bTagged     = def._tags.empty() == false || def._tagBonuses.empty() == false;
             if ( bAcrossRuns && bTagged )
             {
                 context.addError( "RunUpgradeCatalog.TagAcrossRuns", "<Upgrade id=\"%#\"> 은 판 안에서 고르는 종류가 아니라 tags · tagBonus 를 적을 수 없습니다", def._id.c_str() );
                 bValid = false;
             }
-            vector<hashed_string> namedList = def._tagList;
+            vector<hashed_string> namedList = def._tags;
             for ( const SkillRank& bonus : def._tagBonuses )
             {
                 namedList.push_back( bonus._id );
@@ -210,7 +210,7 @@ namespace sw
             float32 weight = def._weight;
             for ( const RunTagSetDef* pTagSet : heldTagSets )
             {
-                if ( VectorUtil::contains( def._tagList, pTagSet->_tag ) )
+                if ( VectorUtil::contains( def._tags, pTagSet->_tag ) )
                     weight *= pTagSet->_heldWeight;
             }
             if ( weight > 0.0f )

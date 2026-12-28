@@ -74,13 +74,13 @@ namespace sw
         const bool bRepeatOk     = definition._recurrence == LiveEventRecurrence::Once ||
                                    ( definition._activeDuration > Duration::zero() && ServiceScheduler::isValidDefinition( makeNamedSchedule( definition ) ) );
         const bool bRolloutOk    = 0 <= definition._rolloutBasisPoints && definition._rolloutBasisPoints <= RemoteConfigValue::kFullRolloutPoints;
-        const bool bCountOk      = static_cast<int32>( definition._parameterList.size() ) <= LiveOpsLimit::kMaxParameterCount &&
+        const bool bCountOk      = static_cast<int32>( definition._parameters.size() ) <= LiveOpsLimit::kMaxParameterCount &&
                                    static_cast<int32>( definition._regions.size() ) <= LiveOpsLimit::kMaxRegionCount;
         const bool bInvalidEvent = bIDOk == false || bTimeOk == false || bRepeatOk == false || bRolloutOk == false || bCountOk == false ||
                                    definition._recurrence >= LiveEventRecurrence::Count;
         if ( bInvalidEvent )
             return false;
-        for ( const LiveEventParameter& parameter : definition._parameterList )
+        for ( const LiveEventParameter& parameter : definition._parameters )
         {
             if ( LiveOpsLimit::isValidKey( parameter._key, LiveOpsLimit::kMaxParameterKey ) == false ||
                  parameter._value.size() > static_cast<size_t>( LiveOpsLimit::kMaxParameterValue ) )

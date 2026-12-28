@@ -63,7 +63,7 @@ namespace sw
         uint32 countAddedComponents() const;
 
     private:
-        vector<GameFeatureComponentRule>      _ruleList;
+        vector<GameFeatureComponentRule>      _rules;
         vector<GameFeatureReceiverComponent*> _receivers;
         IDAllocator<uint32>                   _ruleIDAllocator;
     };

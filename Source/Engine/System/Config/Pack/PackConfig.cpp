@@ -81,9 +81,9 @@ namespace sw
             PackConfigInternal::mergeScoped( _alwaysCooks, gameRule, roots, []( const PackAlwaysCookRule& rule ) -> const string&
             { return rule._name; } );
         }
-        for ( const PackEntryIDField& gameField : gameRules._entryIDFieldList )
+        for ( const PackEntryIDField& gameField : gameRules._entryIDFields )
         {
-            PackConfigInternal::mergeScoped( _entryIDFieldList, gameField, roots, []( const PackEntryIDField& field ) -> const string&
+            PackConfigInternal::mergeScoped( _entryIDFields, gameField, roots, []( const PackEntryIDField& field ) -> const string&
             { return field._field; } );
         }
         return true;

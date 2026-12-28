@@ -65,10 +65,10 @@ namespace sw
                 pDirector->getWorld().forEachUnit( [player, &command]( const RTSUnit& unit )
                 {
                     const bool bArmy = unit._owner == player && unit.isMobile() && unit._pDef->_bWorker == SW_FALSE && unit._pDef->canAttack();
-                    if ( bArmy && static_cast<int32>( command._unitList.size() ) < RTSCommand::kMaxUnitCount )
-                        command._unitList.push_back( unit._id );
+                    if ( bArmy && static_cast<int32>( command._units.size() ) < RTSCommand::kMaxUnitCount )
+                        command._units.push_back( unit._id );
                 } );
-                const uint32 unitCount = static_cast<uint32>( command._unitList.size() );
+                const uint32 unitCount = static_cast<uint32>( command._units.size() );
                 const int32  applied   = pDirector->submitCommand( std::move( command ) );
                 return DevCommandReply::okFormat( "skirmish: player %# attack-moves %# units - %#", player, unitCount, applied < 0 ? "sent with the next lockstep input" : "applied" );
             }
@@ -147,8 +147,8 @@ namespace sw
                 ( *director )->getWorld().forEachUnit( [player, &command]( const RTSUnit& unit )
                 {
                     const bool bSilo = unit._owner == player && unit._pDef->isSuperweapon();
-                    if ( bSilo && static_cast<int32>( command._unitList.size() ) < RTSCommand::kMaxUnitCount )
-                        command._unitList.push_back( unit._id );
+                    if ( bSilo && static_cast<int32>( command._units.size() ) < RTSCommand::kMaxUnitCount )
+                        command._units.push_back( unit._id );
                 } );
                 const int32 applied = ( *director )->submitCommand( std::move( command ) );
                 return DevCommandReply::okFormat( "skirmish: launched %# superweapons", applied );
@@ -195,8 +195,8 @@ namespace sw
                 ( *director )->getWorld().forEachUnit( [player, &defID, &command]( const RTSUnit& unit )
                 {
                     const bool bChosen = unit._owner == player && unit._pDef->_id == defID;
-                    if ( bChosen && static_cast<int32>( command._unitList.size() ) < RTSCommand::kMaxUnitCount )
-                        command._unitList.push_back( unit._id );
+                    if ( bChosen && static_cast<int32>( command._units.size() ) < RTSCommand::kMaxUnitCount )
+                        command._units.push_back( unit._id );
                 } );
                 const int32 applied = kSide == SkirmishSpawnSide::Own ? ( *director )->submitCommand( std::move( command ) ) : ( *director )->getMutableMatch().applyCommand( player, command );
                 return DevCommandReply::okFormat( "skirmish: %# applied to %#", arguments[0].c_str(), applied );

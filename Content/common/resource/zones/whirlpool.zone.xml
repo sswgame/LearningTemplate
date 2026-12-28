@@ -5,18 +5,18 @@
 <ZoneProfile>
 	<_modules>
 		<ZoneBehaviorDef _name="swirl" _type="PhysicsField">
-			<_paramList>
+			<_params>
 				<ZoneParamDef _name="direction" _value="Swirl" />
 				<ZoneParamDef _name="strength" _value="6 * zoneDepth01" />
 				<ZoneParamDef _name="drag" _value="0.5" />
 				<ZoneParamDef _name="fluidDensity" _value="1" />
-			</_paramList>
+			</_params>
 		</ZoneBehaviorDef>
 		<ZoneBehaviorDef _name="suck" _type="PhysicsField">
-			<_paramList>
+			<_params>
 				<ZoneParamDef _name="direction" _value="ToCenter" />
 				<ZoneParamDef _name="strength" _value="10 * zoneDepth01 * zoneDepth01" />
-			</_paramList>
+			</_params>
 		</ZoneBehaviorDef>
 	</_modules>
 </ZoneProfile>

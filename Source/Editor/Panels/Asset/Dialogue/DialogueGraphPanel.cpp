@@ -231,7 +231,7 @@ namespace sw::editor
             drawPreviewToolbar();
 
             ImGui::SameLine();
-            ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "NodesLinks2", TextArgumentList().addInteger( "nodeCount", static_cast<int64>( _graph._nodes.size() ) ).addInteger( "linkCount", static_cast<int64>( _graph._linkList.size() ) ) ).c_str() );
+            ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "NodesLinks2", TextArgumentList().addInteger( "nodeCount", static_cast<int64>( _graph._nodes.size() ) ).addInteger( "linkCount", static_cast<int64>( _graph._links.size() ) ) ).c_str() );
         }
     }
 
@@ -254,7 +254,7 @@ namespace sw::editor
         drawGraphNodes();
 
         // 링크 렌더링
-        for ( const DialogueLink& link : _graph._linkList )
+        for ( const DialogueLink& link : _graph._links )
         {
             ed::Link( EditorNodeGraphID::toLinkID( link._id ), EditorNodeGraphID::toPinID( link._fromPin ), EditorNodeGraphID::toPinID( link._toPin ) );
         }
@@ -276,7 +276,7 @@ namespace sw::editor
     void DialogueGraphPanel::drawGraphNodes()
     {
         _linkedPinSet.clear();
-        for ( const DialogueLink& link : _graph._linkList )
+        for ( const DialogueLink& link : _graph._links )
         {
             _linkedPinSet.insert( link._fromPin );
             _linkedPinSet.insert( link._toPin );
@@ -437,7 +437,7 @@ namespace sw::editor
         // 기다리는 노드만 사람이 선택한다. 선택한 값은 러너와 같은 `DialogueCursor::step` 의 입력이 된다.
         if ( pInfo->_flow == DialogueNodeFlow::WaitChoice )
         {
-            for ( int32 choiceIndex = 0; choiceIndex < static_cast<int32>( pNode->_choiceList.size() ); ++choiceIndex )
+            for ( int32 choiceIndex = 0; choiceIndex < static_cast<int32>( pNode->_choices.size() ); ++choiceIndex )
             {
                 fixed_string<constant::buffer::kMax64> label;
                 formatstring( label, "Choice %#", choiceIndex );
@@ -491,12 +491,12 @@ namespace sw::editor
         // 들어오는 핀이 없는 노드(시작)에서 링크를 따라 닿지 못하는 노드는 대화 중에 돌지 않는다.
         // 노드 종류 · 링크가 그대로면 판정도 그대로다. 캔버스가 지난 판정을 들고 있으니 프레임마다 목록 · 표를 다시 짓지 않는다.
         Hasher graphKey;
-        graphKey.add( static_cast<uint32>( _graph._nodes.size() ) ).add( static_cast<uint32>( _graph._linkList.size() ) );
+        graphKey.add( static_cast<uint32>( _graph._nodes.size() ) ).add( static_cast<uint32>( _graph._links.size() ) );
         for ( const DialogueNode& node : _graph._nodes )
         {
             graphKey.add( node._id ).add( node._type );
         }
-        for ( const DialogueLink& link : _graph._linkList )
+        for ( const DialogueLink& link : _graph._links )
         {
             graphKey.add( link._fromPin ).add( link._toPin );
         }
@@ -515,8 +515,8 @@ namespace sw::editor
                 startNodes.push_back( node._id );
         }
         vector<EditorGraphEdge> edges;
-        edges.reserve( _graph._linkList.size() );
-        for ( const DialogueLink& link : _graph._linkList )
+        edges.reserve( _graph._links.size() );
+        for ( const DialogueLink& link : _graph._links )
         {
             edges.push_back( EditorGraphEdge{ DialogueGraphAsset::decodePinNodeID( link._fromPin ), DialogueGraphAsset::decodePinNodeID( link._toPin ) } );
         }
@@ -580,15 +580,15 @@ namespace sw::editor
             case DialogueNodeOutput::Choice:
             {
                 // 선택지가 없으면 기본 출력 핀 하나를 보여 준다. 연결되지 않은 선택지는 기본 출력 핀으로 간다(`DialogueCursor::step`).
-                if ( node._choiceList.empty() )
+                if ( node._choices.empty() )
                 {
                     drawOutputPin( DialogueGraphAsset::encodeOutputPin( node._id ), "Choice 0 ->" );
                     return;
                 }
-                for ( size_t choiceIndex = 0; choiceIndex < node._choiceList.size(); ++choiceIndex )
+                for ( size_t choiceIndex = 0; choiceIndex < node._choices.size(); ++choiceIndex )
                 {
                     _nodeGraph.beginPin( DialogueGraphAsset::encodeChoicePin( node._id, static_cast<int32>( choiceIndex ) ), EditorPinType::Output );
-                    ImGui::Text( "#%zu: %s ->", choiceIndex + 1, node._choiceList[choiceIndex].c_str() );
+                    ImGui::Text( "#%zu: %s ->", choiceIndex + 1, node._choices[choiceIndex].c_str() );
                     _nodeGraph.endPin();
                 }
                 return;
@@ -741,11 +741,11 @@ namespace sw::editor
         if ( info._output != DialogueNodeOutput::Choice )
             return;
 
-        ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "Choices", TextArgumentList().addInteger( "choiceCount", static_cast<int64>( node._choiceList.size() ) ) ).c_str() );
-        for ( size_t choiceIndex = 0; choiceIndex < node._choiceList.size(); ++choiceIndex )
+        ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "Choices", TextArgumentList().addInteger( "choiceCount", static_cast<int64>( node._choices.size() ) ) ).c_str() );
+        for ( size_t choiceIndex = 0; choiceIndex < node._choices.size(); ++choiceIndex )
         {
             const ScopedEditorID idScope( static_cast<int32>( choiceIndex ) );
-            _editBuffer = node._choiceList[choiceIndex];
+            _editBuffer = node._choices[choiceIndex];
             if ( EditorWidgets::drawTextField( "##Choice", _editBuffer ) )
                 (void)DialogueGraphEditModel::setChoiceText( node, getDocumentEditRecorder(), choiceIndex, _editBuffer );
             if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, "X", SW_LOCKEY( "EditorDialogueGraph", "RemoveChoiceTip" ) ) ) )

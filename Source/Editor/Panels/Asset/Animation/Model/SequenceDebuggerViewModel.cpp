@@ -57,7 +57,7 @@ namespace sw::editor
         using Internal = SequenceDebuggerViewModelInternal;
         outState._players.clear();
         outState._activeItems.clear();
-        outState._bindingList.clear();
+        outState._bindings.clear();
         outState._histories.clear();
         outState._providers.clear();
         outState._watchedName  = "-";
@@ -103,16 +103,16 @@ namespace sw::editor
         // 바인딩마다 `findBoundObject` · `findSpawnItem` 을 부르면 그때마다 항목 표를 훑는다 — 표를 한 번씩만 만든다.
         player.makeBindingView().collectHandles( _boundHandleMap );
         unordered_set<uint32> spawnBindingSet;
-        for ( const SequenceTrackItem& item : asset._itemList )
+        for ( const SequenceTrackItem& item : asset._items )
         {
             const SequenceItemTypeInfo* pInfo = SequenceAsset::findItemTypeInfo( item._type );
             if ( pInfo != nullptr && pInfo->_bSpawns )
                 spawnBindingSet.insert( item._binding );
         }
         GameObjectManager* const pManager = editor::EditorSceneUtil::getActiveObjectManager(); // 플레이어를 모은 매니저다(여기 왔으면 있다)
-        for ( const SequenceBinding& binding : asset._bindingList )
+        for ( const SequenceBinding& binding : asset._bindings )
         {
-            SequenceDebuggerBindingRow& row = outState._bindingList.emplace_back();
+            SequenceDebuggerBindingRow& row = outState._bindings.emplace_back();
             row._id                         = binding._id;
             row._name                       = binding._name.c_str();
             const auto              itBound = _boundHandleMap.find( binding._id );

@@ -7,7 +7,7 @@
 namespace sw
 {
     GrowthLog::GrowthLog()
-        : _entryList{}
+        : _entries{}
         , _recordedCount{ 0 }
     {
     }
@@ -20,27 +20,27 @@ namespace sw
         entry._source.assignTruncated( source );
         entry._value = value;
         entry._type  = type;
-        _entryList.push( entry );
+        _entries.push( entry );
         ++_recordedCount;
     }
 
     void GrowthLog::clear()
     {
-        _entryList.clear();
+        _entries.clear();
     }
 
     const GrowthEvent& GrowthLog::getEntry( uint32 index ) const
     {
         // 링의 첨자 검사는 배포에서 빠지므로 범위 밖을 물으면 모든 빌드에서 멈춘다.
-        if ( index >= _entryList.size() )
-            reportFatalError( "Growth log entry %# is outside %# entries", index, _entryList.size() );
-        return _entryList[index];
+        if ( index >= _entries.size() )
+            reportFatalError( "Growth log entry %# is outside %# entries", index, _entries.size() );
+        return _entries[index];
     }
 
     uint32 GrowthLog::countOfType( GrowthEventType type ) const
     {
         uint32 typeCount = 0;
-        for ( const GrowthEvent& entry : _entryList )
+        for ( const GrowthEvent& entry : _entries )
         {
             typeCount += entry._type == type ? 1u : 0u;
         }

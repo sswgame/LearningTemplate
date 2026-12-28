@@ -50,7 +50,7 @@ namespace sw
         PROPERTY()
         vector<ScheduleInterruptionSaveState> _interruptions{};
         PROPERTY()
-        vector<TagID> _tagList{}; ///< 지금 태그(세이브 글은 표 철자, 표에 없는 이름은 로드 오류)
+        vector<TagID> _tags{}; ///< 지금 태그(세이브 글은 표 철자, 표에 없는 이름은 로드 오류)
         PROPERTY()
         float3 _originPosition{};
         PROPERTY()

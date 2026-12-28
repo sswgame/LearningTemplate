@@ -120,7 +120,7 @@ namespace sw
         if ( shader._shaderPath.empty() )
             return stages;
         const auto add = [&stages, &shader]( ShaderStage stage, string_view entryPoint )
-        { stages._stageList.push_back( RenderPassShaderStage{ stage, shader._shaderPath, string( entryPoint ), shader._defines } ); };
+        { stages._stages.push_back( RenderPassShaderStage{ stage, shader._shaderPath, string( entryPoint ), shader._defines } ); };
         const auto resolvePassEntryPoint = [pPassDesc]( string RenderGraphPassDesc::* pEntryPoint, ShaderStage stage )
         { return ShaderStageInfo::resolveEntryPoint( pPassDesc != nullptr ? string_view( pPassDesc->*pEntryPoint ) : string_view{}, stage ); };
 
@@ -346,8 +346,8 @@ namespace sw
             if ( row.isPipelinePass() && bHasExecutor == false )
                 addBroken( row, "파이프라인 패스는 _executor 나 GenericFullscreen 이 있어야 한다" );
             // 규칙은 뷰 그래프의 검증(`RenderPipelineAsset::validate`)만 읽는다 — 다른 범위의 줄에 적으면 아무도 보지 않는다.
-            if ( row._ruleList.empty() == false && row.isViewPass() == false )
-                addBroken( row, "_ruleList 은 뷰 패스만 적는다" );
+            if ( row._rules.empty() == false && row.isViewPass() == false )
+                addBroken( row, "_rules 은 뷰 패스만 적는다" );
             // 이름으로 읽는 풀스크린 패스는 역할 계약이 없다 — 둘을 함께 적으면 계약이 선언한 입력을 역할로 검사한다.
             if ( row.hasFlag( Flag::BindsInputsByName ) && row.hasFlag( Flag::HasInputContract ) )
                 addBroken( row, "BindsInputsByName 과 HasInputContract 를 함께 적을 수 없다" );
@@ -407,7 +407,7 @@ namespace sw
                 row._highlightStyleMask = static_cast<uint8>( row._highlightStyleMask | EnumUtil::bit<uint32>( style ) );
             }
             row._ruleMask = 0;
-            for ( const RenderPassRule rule : row._ruleList )
+            for ( const RenderPassRule rule : row._rules )
             {
                 row._ruleMask |= EnumUtil::bit<uint32>( rule );
             }

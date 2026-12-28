@@ -164,8 +164,8 @@ namespace sw::editor
         if ( GameObjectReference::resolveInScene( scene, current, currentID ) == GameObjectResolveResult::Resolved )
             outRow._currentObjectID = currentID;
         scene.getObjectManager()->forEachGameObject( DevSceneIterationAccess::getKey(), [&outRow]( GameObject* pObject )
-        { outRow._choiceList.push_back( GameObjectReferenceChoice{ string( pObject->getName().c_str() ), pObject->getObjectID() } ); } );
-        VectorUtil::sort( outRow._choiceList, []( const GameObjectReferenceChoice& lhs, const GameObjectReferenceChoice& rhs )
+        { outRow._choices.push_back( GameObjectReferenceChoice{ string( pObject->getName().c_str() ), pObject->getObjectID() } ); } );
+        VectorUtil::sort( outRow._choices, []( const GameObjectReferenceChoice& lhs, const GameObjectReferenceChoice& rhs )
         { return lhs._label < rhs._label; } );
     }
 

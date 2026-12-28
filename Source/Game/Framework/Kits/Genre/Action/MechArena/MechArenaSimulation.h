@@ -196,7 +196,7 @@ namespace sw
         MoveTimeline                _melee{};
         vector<const MechDef*>      _deckMeches{};
         vector<int32>               _participants{}; ///< 덱 슬롯마다의 `MatchState` 참가자
-        vector<const MechSkillDef*> _skillList{};
+        vector<const MechSkillDef*> _skills{};
         vector<Countdown>           _skillRemainingList{}; ///< 켜져 있는 스킬의 남은 시간(0이면 꺼짐)
         vector<Countdown>           _skillCooldowns{};
         vector<uint8>               _skillSpentList{}; ///< 이번 목숨에 이미 켰다(HealthBelow)

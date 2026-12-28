@@ -134,8 +134,8 @@ namespace sw
         VoxelChunk chunk;
         const auto storedIt = _storedChunkMap.find( key );
         if ( storedIt != _storedChunkMap.end() )
-            VoxelWorldInternal::expandRuns( storedIt->second, chunk._blockList ); // 저장본은 남겨 둔다 — 바뀌지 않은 채 내리면 다시 적지 않는다
-        else if ( fillGeneratedBlocks( chunkX, chunkZ, chunk._blockList ) == false )
+            VoxelWorldInternal::expandRuns( storedIt->second, chunk._blocks ); // 저장본은 남겨 둔다 — 바뀌지 않은 채 내리면 다시 적지 않는다
+        else if ( fillGeneratedBlocks( chunkX, chunkZ, chunk._blocks ) == false )
             return false;
         chunk._revision = ++_lastRevision;
         insertChunk( key, std::move( chunk ) );
@@ -150,7 +150,7 @@ namespace sw
         if ( chunkIt == _chunkMap.end() )
             return;
         if ( chunkIt->second._bModified != SW_FALSE )
-            VoxelWorldInternal::compressRuns( chunkIt->second._blockList, _storedChunkMap[key] );
+            VoxelWorldInternal::compressRuns( chunkIt->second._blocks, _storedChunkMap[key] );
         removeChunk( key );
         advanceNeighborRevision( chunkX, chunkZ );
     }
@@ -214,7 +214,7 @@ namespace sw
         const VoxelChunk* pChunk = findChunk( x / kVoxelChunkSize, z / kVoxelChunkSize );
         if ( pChunk == nullptr )
             return kVoxelAirBlock;
-        return pChunk->_blockList[VoxelChunk::computeLocalIndex( x % kVoxelChunkSize, y, z % kVoxelChunkSize )];
+        return pChunk->_blocks[VoxelChunk::computeLocalIndex( x % kVoxelChunkSize, y, z % kVoxelChunkSize )];
     }
 
     bool VoxelWorld::setBlock( int32 x, int32 y, int32 z, VoxelBlockIndex block )
@@ -228,7 +228,7 @@ namespace sw
         VoxelChunk* pChunk = findChunkMutable( chunkX, chunkZ );
         if ( pChunk == nullptr )
             return false;
-        VoxelBlockIndex& slot = pChunk->_blockList[VoxelChunk::computeLocalIndex( localX, y, localZ )];
+        VoxelBlockIndex& slot = pChunk->_blocks[VoxelChunk::computeLocalIndex( localX, y, localZ )];
         if ( slot == block )
             return true;
         // 광량은 15칸(청크 하나 안쪽)까지 번지므로 가림 · 발광이 바뀐 편집은 둘레 여덟 청크의 메시도 낡는다.
@@ -364,7 +364,7 @@ namespace sw
                 const auto chunkIt   = _chunkMap.find( key );
                 const bool bModified = chunkIt != _chunkMap.end() && chunkIt->second._bModified != SW_FALSE;
                 if ( bModified )
-                    VoxelWorldInternal::compressRuns( chunkIt->second._blockList, scratchRuns );
+                    VoxelWorldInternal::compressRuns( chunkIt->second._blocks, scratchRuns );
                 const vector<VoxelBlockRun>& runs = bModified ? scratchRuns : _storedChunkMap.find( key )->second;
                 for ( const VoxelBlockRun& run : runs )
                 {
@@ -438,9 +438,9 @@ namespace sw
             VoxelChunk& chunk    = entry.second;
             const auto  storedIt = _storedChunkMap.find( entry.first );
             if ( storedIt != _storedChunkMap.end() )
-                VoxelWorldInternal::expandRuns( storedIt->second, chunk._blockList );
+                VoxelWorldInternal::expandRuns( storedIt->second, chunk._blocks );
             else
-                (void)fillGeneratedBlocks( toChunkX( entry.first ), toChunkZ( entry.first ), chunk._blockList ); // 훅이 없으면 오류를 남기고 공기다
+                (void)fillGeneratedBlocks( toChunkX( entry.first ), toChunkZ( entry.first ), chunk._blocks ); // 훅이 없으면 오류를 남기고 공기다
             chunk._bModified = SW_FALSE;
             chunk._revision  = ++_lastRevision; // 이미 만든 메시가 오래된 것이 된다
         }

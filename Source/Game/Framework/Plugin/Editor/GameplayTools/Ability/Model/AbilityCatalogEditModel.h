@@ -92,7 +92,7 @@ namespace sw::editor
         /** @brief 원문이 바뀐 뒤 항목과 참조를 다시 만듭니다. 편집 명령은 스스로 부르고, 되돌리기 · 다시 하기는 문서의 적용 콜백(`CatalogDocument::setUndoAppliedDelegate`)이 부른다. */
         void rebuild();
 
-        const vector<AbilityCatalogEntry>&     getEntries() const { return _entryList; }
+        const vector<AbilityCatalogEntry>&     getEntries() const { return _entries; }
         const vector<AbilityCatalogReference>& getReferences() const { return _references; }
         const vector<AbilityCatalogIssue>&     getIssues() const { return _issues; }
         /** @brief 종류의 원소 이름입니다(`AbilityEffect` …). */
@@ -140,7 +140,7 @@ namespace sw::editor
 
     private:
         CatalogFileSession              _session;
-        vector<AbilityCatalogEntry>     _entryList;
+        vector<AbilityCatalogEntry>     _entries;
         vector<AbilityCatalogReference> _references;
         vector<AbilityCatalogIssue>     _issues;
         /** @brief 종류마다 id → 처음 나온 항목 번호입니다(`collectEntries` 가 채운다). 참조 · 겹친 id 검사가 항목마다 목록을 훑지 않게 한다. */

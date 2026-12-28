@@ -133,7 +133,7 @@ namespace
     {
         struct SameNameEvent final : sw::EventBase
         {
-            float32 _valueArray[4]{};
+            float32 _values[4]{};
 
             SW_DECLARE_GAMEPLAY_EVENT( SameNameEvent );
         };
@@ -142,7 +142,7 @@ namespace
     /** @brief `alignof` 가 64 인 이벤트 — 아레나를 넘친 블록도 정렬을 지키는지 본다. */
     struct alignas( 64 ) OverAlignedEvent final : sw::EventBase
     {
-        float32 _valueArray[4]{};
+        float32 _values[4]{};
 
         SW_DECLARE_GAMEPLAY_EVENT( OverAlignedEvent );
     };

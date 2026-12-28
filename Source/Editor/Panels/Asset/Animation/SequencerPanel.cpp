@@ -128,7 +128,7 @@ namespace sw::editor
             for ( const int32 cutIndex : _panel._cutItems )
             {
                 // 컷 이름이 아니라 카메라(바인딩) 이름을 적는다 — 촬영자가 보는 것은 어느 카메라인지다.
-                const SequenceTrackItem& cut = document._asset._itemList[static_cast<size_t>( cutIndex )];
+                const SequenceTrackItem& cut = document._asset._items[static_cast<size_t>( cutIndex )];
                 outSections.emplace_back( static_cast<float64>( cut._start ), static_cast<float64>( cut._end + 1 ), cut._color, _panel.findBindingName( cut._binding ),
                                           cutIndex == document.getSelectedItem() );
             }
@@ -220,12 +220,12 @@ namespace sw::editor
         {
         }
 
-        int32 getRowCount() const override { return static_cast<int32>( _panel._document._asset._itemList.size() ); }
+        int32 getRowCount() const override { return static_cast<int32>( _panel._document._asset._items.size() ); }
 
         void drawRowLabel( int32 row, float32 width ) override
         {
             SequenceEditModel&                      document = _panel._document;
-            const SequenceTrackItem&                item     = document._asset._itemList[static_cast<size_t>( row )];
+            const SequenceTrackItem&                item     = document._asset._items[static_cast<size_t>( row )];
             fixed_string<constant::buffer::kMax256> label;
             formatTruncated( label, "%# (%#)", item._name.empty() ? "Item" : item._name.c_str(), getEnumName( item._type ) );
             if ( EditorWidgets::drawSelectable( { label.c_str(), row == document.getSelectedItem(), EditorSelectableFlags::None, EditorWidth::measured( width ) } ) )
@@ -235,7 +235,7 @@ namespace sw::editor
         void collectRow( int32 row, vector<EditorTimelineKey>& /*outKeys*/, vector<EditorTimelineSection>& outSections ) override
         {
             const SequenceEditModel& document = _panel._document;
-            const SequenceTrackItem& item     = document._asset._itemList[static_cast<size_t>( row )];
+            const SequenceTrackItem& item     = document._asset._items[static_cast<size_t>( row )];
             // 끝 프레임까지 칠한다(컷 차선과 같다)
             outSections.emplace_back( static_cast<float64>( item._start ), static_cast<float64>( item._end + 1 ), item._color, nullptr, row == document.getSelectedItem() );
         }
@@ -248,7 +248,7 @@ namespace sw::editor
         {
             // 문서를 바로 고친다. 되돌리기 한 단계는 그린 뒤 배치를 견주어 남긴다(`drawItemTracks`). 시퀀스 범위 밖으로는 옮기지 않는다.
             const SequenceAsset& asset = _panel._document._asset;
-            SequenceTrackItem&   item  = _panel._document._asset._itemList[static_cast<size_t>( row )];
+            SequenceTrackItem&   item  = _panel._document._asset._items[static_cast<size_t>( row )];
             const int32          shift = static_cast<int32>( MathUtil::round( delta ) );
             if ( target == EditorTimelineDragTarget::SectionBegin )
             {
@@ -287,7 +287,7 @@ namespace sw::editor
         const optional<int32> intro = _document.addItem( SequenceItemType::Event, "Event" );
         SW_ASSERT( intro.has_value() );
         if ( intro.has_value() )
-            _document._asset._itemList[static_cast<size_t>( *intro )]._name = "Intro";
+            _document._asset._items[static_cast<size_t>( *intro )]._name = "Intro";
     }
 
     SequencerPanel::~SequencerPanel() = default;
@@ -419,13 +419,13 @@ namespace sw::editor
 
         const float32 labelWidth = EditorChrome::measureColumns( SequencerPanelInternal::kTrackLabelColumns );
         // 바인딩은 `kSequenceMaxBindings`(1024)까지 늘고 줄마다 항목 표를 훑는다(`findSpawnItem` · `countBindingUses`) — 보이는 줄만 그린다.
-        EditorVirtualList bindingList( static_cast<int32>( _document._asset._bindingList.size() ) );
+        EditorVirtualList bindingList( static_cast<int32>( _document._asset._bindings.size() ) );
         while ( bindingList.step() )
         {
             for ( int32 visibleIndex = bindingList.getBegin(); visibleIndex < bindingList.getEnd(); ++visibleIndex )
             {
                 const size_t           bindingIndex = static_cast<size_t>( visibleIndex );
-                const SequenceBinding& binding      = _document._asset._bindingList[bindingIndex];
+                const SequenceBinding& binding      = _document._asset._bindings[bindingIndex];
                 const ScopedEditorID   idScope( static_cast<int32>( binding._id ) );
                 if ( EditorWidgets::drawSelectable( { binding._name.c_str(), binding._id == _document.getSelectedBinding(), EditorSelectableFlags::None, EditorWidth::measured( labelWidth ) } ) )
                     _document.selectBinding( binding._id );
@@ -444,7 +444,7 @@ namespace sw::editor
                 ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EditorSequencer", "BindingUsesFormat", TextArgumentList().addInteger( "count", static_cast<int64>( _document._asset.countBindingUses( binding._id ) ) ) ).c_str() );
             }
         }
-        if ( _document._asset._bindingList.empty() )
+        if ( _document._asset._bindings.empty() )
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorSequencer", "NoBindingsHint" ) );
 
         const utf8* const pAdd = SW_LOCKEY( "EditorSequencer", "AddBindingFromSelection" );
@@ -476,7 +476,7 @@ namespace sw::editor
         }
 
         // 고른 바인딩의 이름(표시용 — 오브젝트를 찾는 데 쓰지 않는다)입니다.
-        for ( SequenceBinding& binding : _document._asset._bindingList )
+        for ( SequenceBinding& binding : _document._asset._bindings )
         {
             if ( binding._id != _document.getSelectedBinding() )
                 continue;
@@ -562,7 +562,7 @@ namespace sw::editor
             {
                 const size_t             shotIndex = static_cast<size_t>( visibleIndex );
                 const int32              cutIndex  = _cutItems[shotIndex];
-                const SequenceTrackItem& cut       = _document._asset._itemList[static_cast<size_t>( cutIndex )];
+                const SequenceTrackItem& cut       = _document._asset._items[static_cast<size_t>( cutIndex )];
                 ImGui::TableNextRow();
                 ImGui::TableNextColumn();
                 {
@@ -666,7 +666,7 @@ namespace sw::editor
                 edit._binding = kSequenceNoBinding;
                 bEdited       = true;
             }
-            for ( const SequenceBinding& binding : _document._asset._bindingList )
+            for ( const SequenceBinding& binding : _document._asset._bindings )
             {
                 const ScopedEditorID idScope( static_cast<int32>( binding._id ) );
                 if ( EditorWidgets::drawSelectable( { binding._name.c_str(), binding._id == edit._binding } ) )
@@ -774,7 +774,7 @@ namespace sw::editor
     void SequencerPanel::drawItemTracks()
     {
         // 더하기 · 지우기 · 사본 · 띠 끌기가 문서를 바로 고친다. 그리기 전후의 배치를 견주어 바뀌었으면 되돌리기 한 단계로 남긴다.
-        const vector<SequenceTrackItem>& items = _document._asset._itemList;
+        const vector<SequenceTrackItem>& items = _document._asset._items;
         SequenceClipTiming::captureTiming( items, _timingBeforeList );
 
         // 더하기는 종류를 고른다(언리얼 Sequencer 의 + Track 메뉴). 필수 칸이 빈 종류는 항목 대신 초안을 연다.
@@ -950,7 +950,7 @@ namespace sw::editor
     void SequencerPanel::drawPropertyChannelFit( SequenceKeyTrack& track )
     {
         const uint32 targetCount = _viewModel.findPropertyChannelCount( _document._asset, getLoadedAssetPath(), track );
-        if ( targetCount == 0 || targetCount == track._channelList.size() )
+        if ( targetCount == 0 || targetCount == track._channels.size() )
             return;
         if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EditorSequencer", "FitChannelsButton" ) } ) )
             (void)_document.setPropertyChannelCount( track, targetCount );
@@ -965,7 +965,7 @@ namespace sw::editor
             if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EditorSequencer", "KeyButton" ) } ) )
             {
                 // 채널 수만큼 읽었으므로(`readTrackValues`) 지면 트랙 채널이 그 사이 바뀐 것이다.
-                if ( _document.addKey( track, frame, span<const float32>( pCurrentArray, track._channelList.size() ) ) == false )
+                if ( _document.addKey( track, frame, span<const float32>( pCurrentArray, track._channels.size() ) ) == false )
                     SW_LOG_WARNING_ID( "SequencerPanel.KeyNotAdded", "Sequencer: the key at frame %# was not added to track '%#' (value count differs from its channels)", frame, track._name.c_str() );
             }
         }
@@ -1014,7 +1014,7 @@ namespace sw::editor
 
     void SequencerPanel::drawChannelRows( SequenceKeyTrack& track, float32 frame, const float32* pCurrentArray )
     {
-        const uint32 channelCount = static_cast<uint32>( track._channelList.size() );
+        const uint32 channelCount = static_cast<uint32>( track._channels.size() );
         for ( uint32 channelIndex = 0; channelIndex < channelCount; ++channelIndex )
         {
             const ScopedEditorID idScope( static_cast<int32>( channelIndex ) );
@@ -1043,7 +1043,7 @@ namespace sw::editor
                 _document._curveTrack    = _document.getSelectedTrack();
                 _document._curveChannel  = static_cast<int32>( channelIndex );
                 _curveState              = EditorCurveEditorState{};
-                _curveState._working     = track._channelList[channelIndex];
+                _curveState._working     = track._channels[channelIndex];
                 _curveState._bFitPending = true;
             }
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSequencer", "OpenCurveTip" ) );

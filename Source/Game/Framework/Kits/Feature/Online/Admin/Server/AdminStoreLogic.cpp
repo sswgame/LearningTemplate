@@ -96,7 +96,7 @@ namespace sw
             static string formatSanction( const ServiceSanctionState& state )
             {
                 StringBuilder<constant::buffer::kMax256> text;
-                text.appendFormat( "mute=%# suspend=%# ban=%# match=%# reason=%#", state._untilArray[ServiceSanctionType::ChatMute].count(), state._untilArray[ServiceSanctionType::Suspend].count(), state._untilArray[ServiceSanctionType::Ban].count(), state._untilArray[ServiceSanctionType::MatchBan].count(),
+                text.appendFormat( "mute=%# suspend=%# ban=%# match=%# reason=%#", state._untilByType[ServiceSanctionType::ChatMute].count(), state._untilByType[ServiceSanctionType::Suspend].count(), state._untilByType[ServiceSanctionType::Ban].count(), state._untilByType[ServiceSanctionType::MatchBan].count(),
                                    state._reasonCode );
                 return text.toString();
             }
@@ -204,12 +204,12 @@ namespace sw
                     return AdminServiceResult::fail( OnlineError::kUnavailable );
                 inoutAudit._before = formatSanction( state );
                 // 자기 상한보다 긴 제재는 풀거나 줄이지도 못한다(Operator 가 Super 의 장기 제재를 덮어쓰지 않는다)
-                if ( instigatorRole < AdminRole::Super && state._untilArray[request._sanctionType] > command._now + command._roleLimit.getMaxSanction( instigatorRole, request._sanctionType ) )
+                if ( instigatorRole < AdminRole::Super && state._untilByType[request._sanctionType] > command._now + command._roleLimit.getMaxSanction( instigatorRole, request._sanctionType ) )
                     return rejectForRole( connection, command, "role-limit", outReply );
                 // 풀렸거나 끝난 종류를 새로 거는 것은 새 제재라 이의 신청 횟수를 다시 센다. 걸린 채 늘리거나 줄이면 같은 제재다.
                 if ( ServiceSanctionStore::isActive( state, request._sanctionType, command._now ) == false )
                     state._appealCounts[request._sanctionType] = 0;
-                state._untilArray[request._sanctionType] = getStoredUntil( request );
+                state._untilByType[request._sanctionType] = getStoredUntil( request );
                 if ( request._reasonCode.empty() == false )
                     state._reasonCode = request._reasonCode;
                 ServiceSanctionStore::stageWrite( inoutTransaction, request._accountID, state );
@@ -272,16 +272,16 @@ namespace sw
                 uint64                       version = 0;
                 if ( ServiceSanctionStore::readOperator( connection, request._accountID, record, version ) != ServiceStoreResult::Ok )
                     return AdminServiceResult::fail( OnlineError::kUnavailable );
-                const bool bHas = VectorUtil::contains( record._channelList, request._channelNumber );
+                const bool bHas = VectorUtil::contains( record._channels, request._channelNumber );
                 if ( request._bAssign == SW_TRUE && bHas == false )
                 {
-                    if ( static_cast<int32>( record._channelList.size() ) >= ServiceChannelOperatorRecord::kMaxChannelCount )
+                    if ( static_cast<int32>( record._channels.size() ) >= ServiceChannelOperatorRecord::kMaxChannelCount )
                         return AdminServiceResult::fail( OnlineError::kCapExceeded );
-                    record._channelList.push_back( request._channelNumber );
+                    record._channels.push_back( request._channelNumber );
                 }
                 else if ( request._bAssign == SW_FALSE )
                 {
-                    VectorUtil::removeValue( record._channelList, request._channelNumber );
+                    VectorUtil::removeValue( record._channels, request._channelNumber );
                 }
                 ServiceSanctionStore::stageOperator( inoutTransaction, request._accountID, record, version );
                 inoutAudit._action = "admin.channel.operator";
@@ -362,7 +362,7 @@ namespace sw
                 inoutAudit._subject = ServiceAuditLog::makeAccountInstigator( report._targetID );
                 inoutAudit._before  = request._reportKey;
                 inoutAudit._after   = report._reportKey;
-                outReply._reportList.push_back( std::move( report ) );
+                outReply._reports.push_back( std::move( report ) );
                 return AdminResult::Ok;
             }
 
@@ -1150,7 +1150,7 @@ namespace sw
         {
             const bool               bOpen    = command._request._reportStatus == ServiceReportStatus::Open;
             const int32              maxCount = MathUtil::min( command._request._maxCount, AdminProtocol::kMaxReportListCount );
-            const ServiceStoreResult listed   = ServiceReportStore::listReports( connection, bOpen, command._request._cursor, maxCount, outReply._reportList, outReply._nextCursor );
+            const ServiceStoreResult listed   = ServiceReportStore::listReports( connection, bOpen, command._request._cursor, maxCount, outReply._reports, outReply._nextCursor );
             return AdminStoreLogicInternal::finish( outReply, listed == ServiceStoreResult::Ok ? AdminResult::Ok : AdminServiceResult::fail( OnlineError::kUnavailable ) );
         }
 

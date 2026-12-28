@@ -44,7 +44,7 @@ namespace sw
         }
         for ( BodyRegionDef& region : params._regions )
         {
-            if ( region._boneList.empty() == region._group.empty() )
+            if ( region._bones.empty() == region._group.empty() )
                 reader.addError( "Character.FitRegionSourceInvalid", "<Region name=\"%#\"> needs exactly one of 'bones' (bone weights) or 'group' (painted vertex group)", region._name.c_str() );
             if ( region._name.empty() )
                 continue;
@@ -143,7 +143,7 @@ namespace sw
             if ( geometry.isSkinned() == false )
                 continue;
             boneUseCounts.assign( bones.getBoneCount(), 0 );
-            for ( const hashed_string& boneName : region._boneList )
+            for ( const hashed_string& boneName : region._bones )
             {
                 const optional<uint32> boneIndex = bones.findBone( boneName );
                 if ( boneIndex.has_value() )
@@ -157,7 +157,7 @@ namespace sw
                 float32              weight    = 0.0f;
                 for ( uint32 slot = 0; slot < CharacterGeometryConstant::kMaxSkinInfluence; ++slot )
                 {
-                    const uint32 joint    = static_cast<uint32>( influence._jointArray[slot] );
+                    const uint32 joint    = static_cast<uint32>( influence._joints[slot] );
                     const uint32 useCount = joint < boneUseCounts.size() ? boneUseCounts[joint] : 0u;
                     for ( uint32 use = 0; use < useCount; ++use )
                     {

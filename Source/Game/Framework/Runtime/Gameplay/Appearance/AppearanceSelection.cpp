@@ -70,7 +70,7 @@ namespace sw
                     {
                         addName( outNames, name );
                     }
-                    for ( const hashed_string& name : preset._faceList )
+                    for ( const hashed_string& name : preset._faces )
                     {
                         addName( outNames, name );
                     }
@@ -229,7 +229,7 @@ namespace sw
                 vector<const CustomizationParamDef*> params;
                 if ( pSchema != nullptr )
                 {
-                    for ( const CustomizationParamDef& param : pSchema->_parameterList )
+                    for ( const CustomizationParamDef& param : pSchema->_parameters )
                     {
                         if ( selection.includesCategory( param._category ) )
                             params.push_back( &param );
@@ -258,7 +258,7 @@ namespace sw
                     const CustomizationParamDef* pParam   = nullptr;
                     if ( pSchema != nullptr )
                     {
-                        for ( const CustomizationParamDef& param : pSchema->_parameterList )
+                        for ( const CustomizationParamDef& param : pSchema->_parameters )
                         {
                             if ( CustomizationSchemaDef::toSavedHash( param._name ) == nameHash && param._type == type )
                                 pParam = &param;
@@ -287,7 +287,7 @@ namespace sw
                         case CustomizationType::Attachment:
                         {
                             const uint32 optionHash = reader.readUint32();
-                            value._option           = pParam != nullptr ? findByHash<&CustomizationOptionDef::_name>( optionHash, pParam->_optionList ) : CustomizationSchemaDef::makeHashPlaceholder( optionHash );
+                            value._option           = pParam != nullptr ? findByHash<&CustomizationOptionDef::_name>( optionHash, pParam->_options ) : CustomizationSchemaDef::makeHashPlaceholder( optionHash );
                             break;
                         }
                     }
@@ -378,7 +378,7 @@ namespace sw
         outSelection._face          = spec._face;
         outSelection._customization = spec._customization;
         outSelection._slots         = spec._slots;
-        outSelection._skinLayerList = spec._skinLayerList;
+        outSelection._skinLayers    = spec._skinLayers;
     }
 
     void AppearanceSelection::makePartial( const AppearanceSelection& selection, const AppearanceDatabase& database, const vector<hashed_string>& categories,
@@ -399,11 +399,11 @@ namespace sw
         }
         if ( outPartial.includesCategory( hashed_string( AppearanceSelection::kLoadoutCategory ) ) )
             outPartial._slots = selection._slots;
-        for ( const SkinLayerValue& layer : selection._skinLayerList )
+        for ( const SkinLayerValue& layer : selection._skinLayers )
         {
             const SkinLayerDef* pDef = database.getSkinLayers().findLayer( layer._layer );
             if ( pDef != nullptr && outPartial.includesCategory( pDef->_category ) )
-                outPartial._skinLayerList.push_back( layer );
+                outPartial._skinLayers.push_back( layer );
         }
     }
 
@@ -469,19 +469,19 @@ namespace sw
 
         // 피부 층: 전체 선택은 목록을 바꾸고, 부분 선택은 그 카테고리의 층만 바꾼다(다른 카테고리의 층은 순서를 지켜 남는다). 모르는 층은 버리고 보고한다.
         if ( selection.isPartial() == false )
-            outSpec._skinLayerList.clear();
-        VectorUtil::removeIf( outSpec._skinLayerList, [&]( const SkinLayerValue& layer )
+            outSpec._skinLayers.clear();
+        VectorUtil::removeIf( outSpec._skinLayers, [&]( const SkinLayerValue& layer )
         {
             const SkinLayerDef* pDef = database.getSkinLayers().findLayer( layer._layer );
             return pDef == nullptr || selection.includesCategory( pDef->_category );
         } );
-        for ( const SkinLayerValue& layer : selection._skinLayerList )
+        for ( const SkinLayerValue& layer : selection._skinLayers )
         {
             const SkinLayerDef* pDef = database.getSkinLayers().findLayer( layer._layer );
             if ( pDef == nullptr )
                 Internal::addDropped( outReport, layer._layer );
             else if ( selection.includesCategory( pDef->_category ) )
-                outSpec._skinLayerList.push_back( layer );
+                outSpec._skinLayers.push_back( layer );
         }
 
         if ( selection.includesCategory( hashed_string( AppearanceSelection::kLoadoutCategory ) ) == false )
@@ -526,16 +526,16 @@ namespace sw
         outDef = CharacterAppearanceDef{};
         if ( presetID.empty() || selection.isPartial() )
             return unexpected( Error{ ErrorType::InvalidArgument, presetID.empty() ? "a preset needs an id" : "a partial selection (only some categories) cannot become a preset" } );
-        outDef._id            = presetID;
-        outDef._parent        = selection._basePresetID;
-        outDef._schema        = selection._schema;
-        outDef._skinLayerList = selection._skinLayerList;
+        outDef._id         = presetID;
+        outDef._parent     = selection._basePresetID;
+        outDef._schema     = selection._schema;
+        outDef._skinLayers = selection._skinLayers;
         if ( selection._bodyType.empty() == false )
             outDef._bodyTypes.push_back( selection._bodyType );
         if ( selection._bodyShape.empty() == false )
             outDef._bodyShapes.push_back( selection._bodyShape );
         if ( selection._face.empty() == false )
-            outDef._faceList.push_back( selection._face );
+            outDef._faces.push_back( selection._face );
 
         // 꾸미기 값 — 종류는 스키마가 안다(값만으로는 슬라이더와 색을 가를 수 없다). 프리셋은 지금 콘텐츠라 값을 지금 판으로 올려 적는다.
         const CustomizationSchemaDef* pSchema = database.getSchemas().findSchema( selection._schema );
@@ -564,17 +564,17 @@ namespace sw
                 }
                 case CustomizationType::Color:
                 {
-                    valueDef._colorList.push_back( value._number );
+                    valueDef._colors.push_back( value._number );
                     break;
                 }
                 case CustomizationType::Choice:
                 case CustomizationType::Attachment:
                 {
-                    valueDef._optionList.push_back( value._option );
+                    valueDef._options.push_back( value._option );
                     break;
                 }
             }
-            outDef._valueList.push_back( valueDef );
+            outDef._values.push_back( valueDef );
         }
 
         for ( const AppearanceSlotRequest& request : selection._slots )
@@ -587,7 +587,7 @@ namespace sw
             if ( request._itemID.empty() )
                 slot._bClear = SW_TRUE;
             else
-                slot._itemList.push_back( request._itemID );
+                slot._items.push_back( request._itemID );
             slot._visibleVisual = request._visibleVisual;
             slot._state         = request._state;
             slot._damage        = request._damage;
@@ -638,8 +638,8 @@ namespace sw
             Internal::writeValues( writer, request._customization, database.findVisualSchema( pShown ) );
         }
         // 피부 층. 격자는 `SkinLayerValue::quantize` 와 같다 — 받는 쪽의 굽기 결과가 보낸 쪽과 같다.
-        Internal::writeVarCount( writer, selection._skinLayerList.size() );
-        for ( const SkinLayerValue& layer : selection._skinLayerList )
+        Internal::writeVarCount( writer, selection._skinLayers.size() );
+        for ( const SkinLayerValue& layer : selection._skinLayers )
         {
             writer.writeUint32( CustomizationSchemaDef::toSavedHash( layer._layer ) );
             Internal::writeColorChannel( writer, layer._color._r );
@@ -665,7 +665,7 @@ namespace sw
         vector<hashed_string> categories{ hashed_string( AppearanceSelection::kLoadoutCategory ) };
         for ( const CustomizationSchemaDef& schema : database.getSchemas().getSchemas() )
         {
-            for ( const CustomizationParamDef& param : schema._parameterList )
+            for ( const CustomizationParamDef& param : schema._parameters )
             {
                 Internal::addName( categories, param._category );
             }
@@ -738,7 +738,7 @@ namespace sw
             layer._rotation  = Radians::fromDegrees( SkinLayerValue::decodeFine( reader.readBits( Internal::kFineBits ), -SkinLayerValue::kMaxRotation, SkinLayerValue::kMaxRotation ) );
             layer._bMirror   = reader.readBool() ? SW_TRUE : SW_FALSE;
             layer._bHidden   = reader.readBool() ? SW_TRUE : SW_FALSE;
-            outSelection._skinLayerList.push_back( layer );
+            outSelection._skinLayers.push_back( layer );
         }
         return reader.hasFailed() == false;
     }

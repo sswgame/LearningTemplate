@@ -466,7 +466,7 @@ SW_TEST_CASE( SceneVoxelizerTest, DominantAxisPaintMatchesSeparatingAxis )
                 // 격자를 조금 넘는 자리까지 — 자르기도 본다. 다섯에 하나는 한 축을 눌러 축 정렬 면으로 만든다.
                 const float32 value                   = ( next() - 0.5f ) * 7.0f;
                 const bool    bFlat                   = caseIndex % 5u == 0u && axis == caseIndex % 3u && corner > 0u;
-                vertices[corner]._positionArray[axis] = bFlat ? vertices[0]._positionArray[axis] : value;
+                vertices[corner]._positions[axis] = bFlat ? vertices[0]._positions[axis] : value;
             }
             corners[corner] = vertices[corner].getPosition();
         }
@@ -499,13 +499,13 @@ SW_TEST_CASE( SceneVoxelizerTest, EmissionKeepsTheBrightestRank )
     {
         sw::vector<sw::MeshVertex> vertices( 3 );
         const float32              height = 2.5f;
-        vertices[0]._positionArray[0]     = 0.1f;
-        vertices[1]._positionArray[0]     = 3.9f;
-        vertices[2]._positionArray[0]     = 0.1f;
-        vertices[2]._positionArray[2]     = 3.9f;
+        vertices[0]._positions[0]     = 0.1f;
+        vertices[1]._positions[0]     = 3.9f;
+        vertices[2]._positions[0]     = 0.1f;
+        vertices[2]._positions[2]     = 3.9f;
         for ( sw::MeshVertex& vertex : vertices )
         {
-            vertex._positionArray[1] = height;
+            vertex._positions[1] = height;
         }
         sw::SceneVoxelSource source{};
         source._mesh = sw::Mesh::create( sw::MeshCPUAccess::Keep );

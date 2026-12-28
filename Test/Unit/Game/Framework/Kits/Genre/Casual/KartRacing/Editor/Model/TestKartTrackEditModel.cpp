@@ -60,7 +60,7 @@ SW_TEST_CASE( KartTrackEditModelTest, PointEditsChangeTheLengthAndRoundTrip )
     SW_REQUIRE_TRUE( model.load( kTrackXML ) );
     SW_REQUIRE_EQUAL( 2u, model.getTrackCount() );
     SW_REQUIRE_TRUE( model.findTrack( kSquare ) != nullptr );
-    SW_EXPECT_EQUAL( size_t( 4 ), model.findTrack( kSquare )->_pointList.size() );
+    SW_EXPECT_EQUAL( size_t( 4 ), model.findTrack( kSquare )->_points.size() );
     const float32 length = model.getTrackLength( kSquare );
     SW_EXPECT_TRUE( length >= kPolygonLength );
     SW_EXPECT_NEAR( 0.0f, model.getTrackLength( kSceneRoad ), kTolerance ); // 조절점이 없는 트랙은 세울 길이 없다
@@ -246,7 +246,7 @@ SW_TEST_CASE( KartTrackEditModelTest, FieldRowsEditOffsetPadSizeSurfacePropertie
     SW_EXPECT_FALSE( model.findSurfaceParams( kSquare, 9 ).has_value() ); // 없는 구간
 
     // 조절점의 높이 — 런타임 값은 float3 라 정의 꼴로 옮겨 줄을 모은다(창이 하는 그대로)
-    const int32       pointElement = model.findTrack( kSquare )->_pointList[0];
+    const int32       pointElement = model.findTrack( kSquare )->_points[0];
     KartTrackPointDef point;
     point._x = 20.0f;
     point._z = 20.0f;

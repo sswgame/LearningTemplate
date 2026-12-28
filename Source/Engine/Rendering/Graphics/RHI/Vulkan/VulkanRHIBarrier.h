@@ -325,8 +325,8 @@ namespace sw
             {
                 if ( _count == kBatchCapacity || overlapsPending( pResource, subresource ) )
                     flush();
-                _entryArray[_count] = Entry{ pResource, subresource, transition._sourceStages, transition._destinationStages };
-                _barriers[_count]   = barrier;
+                _entries[_count]  = Entry{ pResource, subresource, transition._sourceStages, transition._destinationStages };
+                _barriers[_count] = barrier;
                 ++_count;
             }
 
@@ -341,13 +341,13 @@ namespace sw
                     uint32 groupCount = 0;
                     for ( uint32 index = first; index < _count; ++index )
                     {
-                        const bool bSamePair = _entryArray[index]._sourceStages == _entryArray[first]._sourceStages && _entryArray[index]._destinationStages == _entryArray[first]._destinationStages;
+                        const bool bSamePair = _entries[index]._sourceStages == _entries[first]._sourceStages && _entries[index]._destinationStages == _entries[first]._destinationStages;
                         if ( sentArray[index] || bSamePair == false )
                             continue;
                         _groups[groupCount++] = _barriers[index];
                         sentArray[index]      = true;
                     }
-                    _emit( _entryArray[first]._sourceStages, _entryArray[first]._destinationStages, _groups, groupCount );
+                    _emit( _entries[first]._sourceStages, _entries[first]._destinationStages, _groups, groupCount );
                 }
                 _count = 0;
             }
@@ -365,7 +365,7 @@ namespace sw
             {
                 for ( uint32 index = 0; index < _count; ++index )
                 {
-                    const Entry& entry                = _entryArray[index];
+                    const Entry& entry                = _entries[index];
                     const bool   bSubresourceOverlaps = entry._subresource == subresource || entry._subresource == kWholeResource || subresource == kWholeResource;
                     if ( entry._pResource == pResource && bSubresourceOverlaps )
                         return true;
@@ -375,7 +375,7 @@ namespace sw
 
         private:
             Emit     _emit;
-            Entry    _entryArray[kBatchCapacity]{};
+            Entry    _entries[kBatchCapacity]{};
             TBarrier _barriers[kBatchCapacity]{};
             TBarrier _groups[kBatchCapacity]{}; ///< `flush` 가 한 쌍을 이어 붙이는 자리(호출에 넘길 연속 배열)
             uint32   _count{ 0 };

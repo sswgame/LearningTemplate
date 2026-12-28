@@ -27,7 +27,7 @@ namespace
         /** @brief +Z 를 보는 사각형(반 변 @p halfExtent, XY 평면에 나란하고 z = @p depth)을 @p inoutData 에 덧붙입니다. */
         static void appendQuad( MeshAssetData& inoutData, float32 halfExtent, float32 depth )
         {
-            const uint32  firstVertex       = static_cast<uint32>( inoutData._vertexList.size() );
+            const uint32  firstVertex       = static_cast<uint32>( inoutData._vertices.size() );
             const float32 positions[4][2] = {
                 {-halfExtent, -halfExtent},
                 { halfExtent, -halfExtent},
@@ -37,22 +37,22 @@ namespace
             for ( uint32 index = 0; index < 4; ++index )
             {
                 MeshVertex vertex{};
-                vertex._positionArray[0] = positions[index][0];
-                vertex._positionArray[1] = positions[index][1];
-                vertex._positionArray[2] = depth;
-                vertex._normalArray[2]   = 1.0f;
-                vertex._uvArray[0]       = positions[index][0] + 0.5f;
-                vertex._uvArray[1]       = 0.5f - positions[index][1];
-                for ( float32& channel : vertex._colorArray )
+                vertex._positions[0] = positions[index][0];
+                vertex._positions[1] = positions[index][1];
+                vertex._positions[2] = depth;
+                vertex._normals[2]   = 1.0f;
+                vertex._uvs[0]       = positions[index][0] + 0.5f;
+                vertex._uvs[1]       = 0.5f - positions[index][1];
+                for ( float32& channel : vertex._colors )
                 {
                     channel = 1.0f;
                 }
-                inoutData._vertexList.push_back( vertex );
+                inoutData._vertices.push_back( vertex );
             }
             constexpr uint32 kCorners[6] = { 0, 1, 2, 0, 2, 3 };
             for ( const uint32 corner : kCorners )
             {
-                inoutData._indexList.push_back( firstVertex + corner );
+                inoutData._indices.push_back( firstVertex + corner );
             }
         }
 
@@ -200,7 +200,7 @@ SW_TEST_CASE( MeshImpostorTest, BakedDepthDecodesToSurfaceHeight )
 SW_TEST_CASE( MeshImpostorTest, BakeFlipsBackFaceNormalByWinding )
 {
     MeshAssetData quad = MeshImpostorTestInternal::makeQuad();
-    quad._indexList    = vector<uint32>{ 0, 2, 1, 0, 3, 2 };
+    quad._indices    = vector<uint32>{ 0, 2, 1, 0, 3, 2 };
     vector<MeshImpostorSurface> surfaces( 1 );
     MeshImpostor                impostor{};
     MeshImpostorAtlas           atlas{};

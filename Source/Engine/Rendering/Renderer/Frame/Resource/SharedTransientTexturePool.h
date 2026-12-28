@@ -34,7 +34,7 @@ namespace sw
          */
         [[nodiscard]] uint32 allocate( IRHIDevice& device, const RHITextureDesc& desc, const void* pHolder, const utf8* pDebugName );
         /** @brief 빌린 텍스처입니다. */
-        const RHITextureSlot& get( uint32 index ) const { return _entryList[index]._texture; }
+        const RHITextureSlot& get( uint32 index ) const { return _entries[index]._texture; }
         /** @brief 돌려줍니다. 빌린 쪽이 더 없으면 텍스처를 놓는다(디바이스가 없으면 핸들만 잊는다). */
         void release( IRHIDevice* pDevice, uint32 index, const void* pHolder );
         /** @brief 살아 있는 텍스처 수입니다(테스트 · 진단). */
@@ -52,6 +52,6 @@ namespace sw
         static bool isSameDesc( const RHITextureDesc& left, const RHITextureDesc& right );
 
     private:
-        vector<Entry> _entryList;
+        vector<Entry> _entries;
     };
 } // namespace sw

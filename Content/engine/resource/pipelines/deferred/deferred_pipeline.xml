@@ -57,7 +57,7 @@
 		                      _bClearColorSRGB="true"
 		                      _loadOp="Clear" />
 	</_attachments>
-	<_passList>
+	<_passes>
 		<RenderGraphPassDesc _name="Shadow"
 		                     _type="Shadow"
 		                     _depthAttachment="ShadowMap"
@@ -234,11 +234,11 @@
 				<item>DBufferB</item>
 				<item>DBufferC</item>
 			</_outputs>
-			<_blendTargetList>
+			<_blendTargets>
 				<BlendTargetState _sourceColor="One" _destinationColor="InvSourceAlpha" _colorOp="Add" _sourceAlpha="Zero" _destinationAlpha="InvSourceAlpha" _alphaOp="Add" _colorWriteMask="RGBA" _bEnableBlend="true" />
 				<BlendTargetState _sourceColor="One" _destinationColor="InvSourceAlpha" _colorOp="Add" _sourceAlpha="Zero" _destinationAlpha="InvSourceAlpha" _alphaOp="Add" _colorWriteMask="RGBA" _bEnableBlend="true" />
 				<BlendTargetState _sourceColor="One" _destinationColor="InvSourceAlpha" _colorOp="Add" _sourceAlpha="Zero" _destinationAlpha="InvSourceAlpha" _alphaOp="Add" _colorWriteMask="RGBA" _bEnableBlend="true" />
-			</_blendTargetList>
+			</_blendTargets>
 			<_permutations />
 		</RenderGraphPassDesc>
 		<RenderGraphPassDesc _name="GBuffer"
@@ -962,7 +962,7 @@
 		<RenderGraphPassDesc _name="PostMaterialAfterTonemap" _after="PostMaterialReplacingTonemap" />
 		<RenderGraphPassDesc _name="Present" _after="PostMaterialAfterTonemap" />
 		<RenderGraphPassDesc _name="Canvas" _after="Present" />
-	</_passList>
+	</_passes>
 	<_renderFeatureRefs>
 		<item>guid:57bd09488b11feda78cbced691b416fe</item>
 		<item>guid:85dda27761602296f8342aa3e0fda17e</item>

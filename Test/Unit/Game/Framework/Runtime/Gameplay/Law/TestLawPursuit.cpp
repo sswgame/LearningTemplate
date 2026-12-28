@@ -48,7 +48,7 @@ SW_TEST_CASE( LawPursuitTest, SendsReservesAndRecalls )
     pPost->getPrimarySceneComponent()->setWorldPosition( float3{ 5.0f, 0.0f, 0.0f } );
     LawPursuitComponent* pPursuit = pPost->addComponent<LawPursuitComponent>();
     SW_REQUIRE_NOT_NULL( pPursuit );
-    test::ReflectedFieldRead::write( *pPursuit, "_unitList", vector<hashed_string>{ hashed_string{ "First" }, hashed_string{ "Second" } } );
+    test::ReflectedFieldRead::write( *pPursuit, "_units", vector<hashed_string>{ hashed_string{ "First" }, hashed_string{ "Second" } } );
 
     const float3 target{ 20.0f, 0.0f, 0.0f };
     pPursuit->update( manager, 1, target, true );

@@ -231,7 +231,7 @@ namespace sw
         void setLinkRules( const hashed_string& record, const vector<GrowthLinkDef>& links )
         {
             _linkRecord = record;
-            _linkList   = links;
+            _links      = links;
         }
         void setProficiencyRules( const vector<hashed_string>& abilities, const ExperienceCurveParams& proficiencyCurve, int32 experiencePerUse );
 
@@ -302,7 +302,7 @@ namespace sw
         PROPERTY()
         hashed_string _linkRecord{}; ///< 내 레벨을 적는 통계(비면 기부하지 않는다). 같은 id 의 연계는 받지 않는다
         PROPERTY()
-        vector<GrowthLinkDef> _linkList{};
+        vector<GrowthLinkDef> _links{};
 
         PROPERTY( Transient )
         SharedAssetRef<SkillTreeCatalog> _pSkillTreeShared{};

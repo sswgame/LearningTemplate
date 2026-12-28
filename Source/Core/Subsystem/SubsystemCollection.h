@@ -535,7 +535,7 @@ namespace sw
         static constexpr uint32 kInlineEntryCount = 16; ///< 힙 없이 드는 조회 칸 수
         /// @brief 조회 칸(소유 · 빌림)입니다. 범위 대부분(호스트 · 모듈 · 키트)은 칸이 열 몇 개라 인라인에 든다(언리얼 `TInlineAllocator` 자리). 기동 뒤에 칸을 빌려 걸고
         ///        풀어도(시나리오 재생기) 힙 저장소가 새로 자라지 않는다. 힙이면 그 저장소가 허물어도 남는 빌린 칸과 함께 종료 누수 보고에 찍혔다.
-        small_vector<Entry, kInlineEntryCount> _entryList;
+        small_vector<Entry, kInlineEntryCount> _entries;
         vector<ScopedMount>                    _mountedList;        ///< 매단 자식 컬렉션(매단 순서)
         const ISubsystemLocator*               _pParent;            ///< 상위 범위(없으면 nullptr)
         uint8                                  _bSorted        : 1; ///< 마지막 추가 뒤에 정렬했는가

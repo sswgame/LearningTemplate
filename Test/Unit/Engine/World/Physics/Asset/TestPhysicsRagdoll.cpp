@@ -105,7 +105,7 @@ namespace
      */
     struct PhysicsRagdollTestFixture
     {
-        vector<hashed_string>       _nameList{};
+        vector<hashed_string>       _names{};
         vector<int32>               _parents{};
         vector<float4x4>            _models{};
         float4x4                    _worldFromModel{};
@@ -114,15 +114,15 @@ namespace
 
         explicit PhysicsRagdollTestFixture( PhysicsBodyType type )
         {
-            _nameList       = { hashed_string( "root" ), hashed_string( "spine" ), hashed_string( "hand" ), hashed_string( "finger" ) };
+            _names       = { hashed_string( "root" ), hashed_string( "spine" ), hashed_string( "hand" ), hashed_string( "finger" ) };
             _parents     = { -1, 0, 1, 2 };
             _worldFromModel = float4x4::makeTranslation( 10.0f, 0.0f, 0.0f );
             _models.push_back( float4x4::makeTranslation( 0.0f, 0.0f, 0.0f ) );
             _models.push_back( float4x4::makeTranslation( 0.0f, 1.0f, 0.0f ) );
             _models.push_back( float4x4::makeTrs( float3{ 0.0f, 2.0f, 0.0f }, quaternion::Identity, float3{ 2.0f, 2.0f, 2.0f } ) );
             _models.push_back( float4x4::makeTranslation( 0.0f, 2.5f, 0.0f ) );
-            _ragdoll._bodyList.push_back( _scene.addBody( float3{}, type ) );
-            _ragdoll._bodyList.push_back( _scene.addBody( float3{}, type ) );
+            _ragdoll._bodies.push_back( _scene.addBody( float3{}, type ) );
+            _ragdoll._bodies.push_back( _scene.addBody( float3{}, type ) );
             _ragdoll._boneIndices  = { 0, 2 };
             _ragdoll._parentBodies = { sw::nullopt, 0u };
             _ragdoll._bodiesOfBone = { 0u, sw::nullopt, 1u, sw::nullopt };
@@ -131,7 +131,7 @@ namespace
         PhysicsSkeletonView makeView() const
         {
             PhysicsSkeletonView view;
-            view._boneNames       = span<const hashed_string>{ _nameList.data(), _nameList.size() };
+            view._boneNames       = span<const hashed_string>{ _names.data(), _names.size() };
             view._parentIndices    = span<const int32>{ _parents.data(), _parents.size() };
             view._modelSpaceBones = span<const float4x4>{ _models.data(), _models.size() };
             return view;
@@ -158,8 +158,8 @@ SW_TEST_CASE( PhysicsRagdollTest, FindBodyIndexAndIsEmpty )
 {
     PhysicsRagdollTestFixture fixture( PhysicsBodyType::Dynamic );
     SW_EXPECT_FALSE( fixture._ragdoll.isEmpty() );
-    SW_EXPECT_TRUE( fixture._ragdoll.findBodyIndex( fixture._ragdoll._bodyList[0] ) == 0u );
-    SW_EXPECT_TRUE( fixture._ragdoll.findBodyIndex( fixture._ragdoll._bodyList[1] ) == 1u );
+    SW_EXPECT_TRUE( fixture._ragdoll.findBodyIndex( fixture._ragdoll._bodies[0] ) == 0u );
+    SW_EXPECT_TRUE( fixture._ragdoll.findBodyIndex( fixture._ragdoll._bodies[1] ) == 1u );
     SW_EXPECT_FALSE( fixture._ragdoll.findBodyIndex( PhysicsBodyHandle{} ).has_value() );
     SW_EXPECT_FALSE( fixture._ragdoll.findBodyIndex( fixture._scene.addBody( float3{}, PhysicsBodyType::Dynamic ) ).has_value() );
     SW_EXPECT_TRUE( PhysicsRagdoll{}.isEmpty() );
@@ -171,8 +171,8 @@ SW_TEST_CASE( PhysicsRagdollTest, FindBodyIndexAndIsEmpty )
 SW_TEST_CASE( PhysicsRagdollTest, DestroySkipsInvalidHandlesAndEmpties )
 {
     PhysicsRagdollTestFixture fixture( PhysicsBodyType::Dynamic );
-    const PhysicsBodyHandle   first = fixture._ragdoll._bodyList[0];
-    fixture._ragdoll._bodyList[1]       = PhysicsBodyHandle{};
+    const PhysicsBodyHandle   first = fixture._ragdoll._bodies[0];
+    fixture._ragdoll._bodies[1]       = PhysicsBodyHandle{};
     PhysicsRagdoll::destroy( fixture._scene, fixture._ragdoll );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( fixture._scene._destroyedList.size() ) );
     SW_EXPECT_TRUE( fixture._scene._destroyedList[0] == first );

@@ -317,13 +317,13 @@ namespace sw
         report._frames             = static_cast<int64>( frames );
         report._elapsedMicro       = elapsedMicro;
         report._microPerFrame      = elapsedMicro / static_cast<int64>( frames == 0 ? 1 : frames );
-        report._worstFrameMicroList.assign( std::begin( _window._worstFrameMicroArray ), std::end( _window._worstFrameMicroArray ) );
+        report._worstFrameMicros.assign( std::begin( _window._worstFrameMicros ), std::end( _window._worstFrameMicros ) );
         for ( uint32 index = 0; index < static_cast<uint32>( SW_COUNT_OF( kHitchThresholdMicros ) ); ++index )
         {
             FrameProfileHitchCount hitch{};
             hitch._thresholdMicro = kHitchThresholdMicros[index];
-            hitch._frameCount     = _window._hitchCountArray[index];
-            report._hitchCountList.push_back( hitch );
+            hitch._frameCount     = _window._hitchCounts[index];
+            report._hitchCounts.push_back( hitch );
         }
         const FramePacing pacing     = computePacing( _window._pacingBins, kPacingBinCount );
         report._pacingMedianMicro    = pacing._medianMicro;
@@ -418,19 +418,19 @@ namespace sw
         for ( uint32 index = 0; index < static_cast<uint32>( SW_COUNT_OF( kHitchThresholdMicros ) ); ++index )
         {
             if ( intervalMicro > kHitchThresholdMicros[index] )
-                ++_window._hitchCountArray[index];
+                ++_window._hitchCounts[index];
         }
         ++_window._pacingBins[findPacingBinIndex( intervalMicro )];
         // 큰 순으로 다섯 칸 — 들어갈 자리부터 뒤로 민다.
         for ( uint32 index = 0; index < FrameProfileReport::kWorstFrameCount; ++index )
         {
-            if ( intervalMicro <= _window._worstFrameMicroArray[index] )
+            if ( intervalMicro <= _window._worstFrameMicros[index] )
                 continue;
             for ( uint32 moveIndex = FrameProfileReport::kWorstFrameCount - 1; moveIndex > index; --moveIndex )
             {
-                _window._worstFrameMicroArray[moveIndex] = _window._worstFrameMicroArray[moveIndex - 1];
+                _window._worstFrameMicros[moveIndex] = _window._worstFrameMicros[moveIndex - 1];
             }
-            _window._worstFrameMicroArray[index] = intervalMicro;
+            _window._worstFrameMicros[index] = intervalMicro;
             return;
         }
     }
@@ -438,12 +438,12 @@ namespace sw
     void FrameProfileSessionSubsystem::reportHitches() const
     {
         StringBuilder<constant::buffer::kMax256> worst;
-        for ( const int64 micro : _report._worstFrameMicroList )
+        for ( const int64 micro : _report._worstFrameMicros )
         {
             worst.appendFormat( "%# ", micro );
         }
         StringBuilder<constant::buffer::kMax256> over;
-        for ( const FrameProfileHitchCount& hitch : _report._hitchCountList )
+        for ( const FrameProfileHitchCount& hitch : _report._hitchCounts )
         {
             over.appendFormat( "  over%#us %#", hitch._thresholdMicro, hitch._frameCount );
         }

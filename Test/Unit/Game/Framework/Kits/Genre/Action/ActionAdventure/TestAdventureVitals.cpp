@@ -335,7 +335,7 @@ SW_TEST_CASE( AdventureVitalsTest, ReadRejectsValuesAboveTheirMax )
     const auto expectRejectedNeed = [&]( size_t index, auto field, auto value )
     {
         sw::AdventureVitals broken;
-        sw::AdventureVitalsTestAccess::editNeeds( broken )._valueList[index].*field = value;
+        sw::AdventureVitalsTestAccess::editNeeds( broken )._values[index].*field = value;
         sw::Archive bytes;
         broken.writeState( bytes );
         sw::Archive reading( bytes.getData(), bytes.getSize() );

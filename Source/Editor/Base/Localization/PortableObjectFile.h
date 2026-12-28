@@ -50,7 +50,7 @@ namespace sw
 
         string                      _language;
         string                      _projectName;
-        vector<PortableObjectEntry> _entryList;
+        vector<PortableObjectEntry> _entries;
 
         /** @brief PO 글을 읽습니다. 틀린 줄이면 그 까닭(대상 `line N`)입니다. */
         [[nodiscard]] expected<void> parse( string_view text );

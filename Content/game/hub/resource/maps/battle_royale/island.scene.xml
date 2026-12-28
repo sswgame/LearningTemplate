@@ -23,12 +23,12 @@
 			<GameObject _schemaVersion="0" _name="Ground" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="50,-0.5,50" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Static" _material="None" _mass="0">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="70,0.5,70" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="None">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0.4,0" _localRotation="0,0,0" _localScale="140,0.1,140" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:22316f8b0773f7b5ce4f19a9ae0db021" _boundsRadius="0.866" _bVisible="true" />
 					<NavMeshSurfaceComponent _localID="4521272121032625094" _geometrySource="PhysicsColliders" _boundsHalfExtents="52,6,52">
@@ -163,12 +163,12 @@
 			<GameObject _schemaVersion="0" _name="Building0" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="22,1.5,30" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Static" _material="None" _mass="0">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="3.0,1.5,2.0" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="None">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,-1.693,-0.207" _localRotation="0,0,0" _localScale="4.972,1.935,2.759" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="guid:ecfee57df61e013bf69e9dad61bc5c8a" _materialPath="guid:b00079d9e2298b73d3a4ad02a2b10a4d" _boundsRadius="1.93" _bVisible="true" />
 				</_components>
@@ -178,12 +178,12 @@
 			<GameObject _schemaVersion="0" _name="Building1" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="70,1.25,24" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Static" _material="None" _mass="0">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="2.5,1.25,4.0" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="None">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,-1.411,0" _localRotation="0,1.5708,0" _localScale="4.979,1.613,3.846" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="guid:bc9ca3c514a91e54acbf99d4d52459da" _materialPath="guid:b00079d9e2298b73d3a4ad02a2b10a4d" _boundsRadius="1.947" _bVisible="true" />
 				</_components>
@@ -193,12 +193,12 @@
 			<GameObject _schemaVersion="0" _name="Building2" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="34,1.5,72" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Static" _material="None" _mass="0">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="4.0,1.5,2.5" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="None">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,-1.633,0" _localRotation="0,0,0" _localScale="6.629,1.333,3.846" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="guid:1b999290bacba3438a6cd61d19687a40" _materialPath="guid:b00079d9e2298b73d3a4ad02a2b10a4d" _boundsRadius="2.512" _bVisible="true" />
 				</_components>
@@ -208,12 +208,12 @@
 			<GameObject _schemaVersion="0" _name="Building3" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="76,2.0,70" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Static" _material="None" _mass="0">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="3.0,2.0,3.0" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="None">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,-2.178,0" _localRotation="0,0,0" _localScale="3.734,1.778,4.615" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="guid:171581d1e74f922744c0c59dd61bfffe" _materialPath="guid:b00079d9e2298b73d3a4ad02a2b10a4d" _boundsRadius="2.567" _bVisible="true" />
 				</_components>
@@ -223,12 +223,12 @@
 			<GameObject _schemaVersion="0" _name="Building4" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="50,0.75,50" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Static" _material="None" _mass="0">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="2.0,0.75,2.0" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="None">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.817,-0.207" _localRotation="0,0,0" _localScale="1.993,0.667,2.759" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="guid:9caf9339235fb235465069885633d9f9" _materialPath="guid:b00079d9e2298b73d3a4ad02a2b10a4d" _boundsRadius="2.678" _bVisible="true" />
 				</_components>
@@ -238,12 +238,12 @@
 			<GameObject _schemaVersion="0" _name="Building5" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="12,1.0,60" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Static" _material="None" _mass="0">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="1.5,1.0,3.0" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="None">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,-1.089,0" _localRotation="0,1.5708,0" _localScale="2.99,0.889,2.308" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="guid:ea77d4c445624495fa234199735114ea" _materialPath="guid:b00079d9e2298b73d3a4ad02a2b10a4d" _boundsRadius="2.637" _bVisible="true" />
 				</_components>
@@ -253,12 +253,12 @@
 			<GameObject _schemaVersion="0" _name="Building6" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="60,1.0,88" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Static" _material="None" _mass="0">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="5.0,1.0,1.5" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="None">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,-1.089,-0.155" _localRotation="0,0,0" _localScale="4.983,0.889,2.069" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="guid:a39ffd23510dcd960d1a94336506e5a2" _materialPath="guid:b00079d9e2298b73d3a4ad02a2b10a4d" _boundsRadius="2.678" _bVisible="true" />
 				</_components>

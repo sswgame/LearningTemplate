@@ -19,8 +19,8 @@ namespace sw
     /** @brief 필드 줄들이 모은 코드젠 값입니다 — 생성 코드의 상수 표(플래그 비트 · 글 줄)가 된다. 이름은 엔진 쪽 상수 이름이다(멤버 `_b<X>` · `_<x>` 의 X). */
     struct AnnotationOutput
     {
-        vector<string>               _flagList; ///< 켜진 플래그의 이름
-        vector<pair<string, string>> _texts;    ///< 글 칸의 이름 → 글
+        vector<string>               _flags; ///< 켜진 플래그의 이름
+        vector<pair<string, string>> _texts; ///< 글 칸의 이름 → 글
         vector<pair<string, string>> _customMetas;
         FunctionNetRole              _netRole{ FunctionNetRole::Local };
 

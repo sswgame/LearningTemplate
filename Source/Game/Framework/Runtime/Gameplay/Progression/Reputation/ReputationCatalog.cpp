@@ -75,7 +75,7 @@ namespace sw
             return false;
         } ) && bValid;
         VectorUtil::sort<SortStability::Stable>( faction._tiers, Ascending<&ReputationTier::_minValue>{} );
-        bValid          = GameDataXML::readChildrenInto( node, "Link", context, faction._linkList ) && bValid; // 연결은 상대 세력과 비율을 반드시 적는다 — 빠진 비율을 0 으로 두지 않는다
+        bValid          = GameDataXML::readChildrenInto( node, "Link", context, faction._links ) && bValid; // 연결은 상대 세력과 비율을 반드시 적는다 — 빠진 비율을 0 으로 두지 않는다
         bValid          = GameDataXML::readChildrenInto( node, "Activity", context, faction._activities ) && bValid;
         bValid          = GameDataXML::readChildrenInto( node, "Taste", context, faction._tastes ) && bValid;
         bool bDuplicate = VectorUtil::findDuplicateBy<&BondActivityDef::_id>( faction._activities ) != nullptr;
@@ -123,14 +123,14 @@ namespace sw
 
     ReputationState::Entry& ReputationState::getOrCreateEntry( const hashed_string& factionID )
     {
-        Entry* pEntry = VectorUtil::findBy<&Entry::_factionID>( _entryList, factionID );
+        Entry* pEntry = VectorUtil::findBy<&Entry::_factionID>( _entries, factionID );
         if ( pEntry != nullptr )
             return *pEntry;
         const FactionDef* pFaction = findFaction( factionID );
-        _entryList.push_back( Entry{} );
-        _entryList.back()._factionID   = factionID;
-        _entryList.back()._bond._value = pFaction != nullptr ? pFaction->_startValue : 0;
-        return _entryList.back();
+        _entries.push_back( Entry{} );
+        _entries.back()._factionID   = factionID;
+        _entries.back()._bond._value = pFaction != nullptr ? pFaction->_startValue : 0;
+        return _entries.back();
     }
 
     const FactionDef* ReputationState::findFaction( const hashed_string& factionID ) const
@@ -176,7 +176,7 @@ namespace sw
         const FactionDef* pFaction = findFaction( factionID );
         if ( pFaction != nullptr && changed != 0 )
         {
-            for ( const ReputationLink& link : pFaction->_linkList )
+            for ( const ReputationLink& link : pFaction->_links )
             {
                 // 비율에는 상한이 없어 int32 로 바로 바꾸면 넘친다. 반올림해 int32 범위로 자른다(연결 세력의 범위가 다시 자른다).
                 const float64 linked = static_cast<float64>( changed ) * static_cast<float64>( link._ratio );
@@ -196,7 +196,7 @@ namespace sw
         const FactionDef* pFaction = findFaction( factionID );
         if ( pFaction == nullptr )
             return BondResult::UnknownActivity;
-        const Entry*    pEntry = VectorUtil::findBy<&Entry::_factionID>( _entryList, factionID );
+        const Entry*    pEntry = VectorUtil::findBy<&Entry::_factionID>( _entries, factionID );
         const BondValue untouched{}; // 아직 값이 없는 세력은 아무 활동도 하지 않은 상태다
         return pFaction->canPerform( pEntry != nullptr ? pEntry->_bond : untouched, activityID, day );
     }
@@ -224,7 +224,7 @@ namespace sw
     {
         const FactionDef* const pFaction = findFaction( factionID );
         const ItemDef* const    pGift    = bag.getCatalog().find( itemID );
-        const Entry* const      pEntry   = VectorUtil::findBy<&Entry::_factionID>( _entryList, factionID );
+        const Entry* const      pEntry   = VectorUtil::findBy<&Entry::_factionID>( _entries, factionID );
         return bag.findBestSlot( itemID, [&]( int32 quality )
         {
             int32 points = 0;
@@ -255,7 +255,7 @@ namespace sw
         {
             if ( faction._dailyDecay <= 0 )
                 continue;
-            const Entry* pEntry     = VectorUtil::findBy<&Entry::_factionID>( _entryList, faction._id );
+            const Entry* pEntry     = VectorUtil::findBy<&Entry::_factionID>( _entries, faction._id );
             const bool   bUsedToday = pEntry != nullptr && pEntry->_bond._bActive;
             if ( faction._bDecayWhenIdle && bUsedToday )
                 continue;
@@ -263,7 +263,7 @@ namespace sw
             if ( gap != 0 )
                 (void)applyDelta( faction._id, MathUtil::clamp<int64>( gap, -faction._dailyDecay, faction._dailyDecay ) ); // 바뀐 양은 쓰지 않는다
         }
-        for ( Entry& entry : _entryList )
+        for ( Entry& entry : _entries )
         {
             entry._bond._bActive = false;
         }
@@ -271,7 +271,7 @@ namespace sw
 
     int32 ReputationState::getValue( const hashed_string& factionID ) const
     {
-        const Entry* pEntry = VectorUtil::findBy<&Entry::_factionID>( _entryList, factionID );
+        const Entry* pEntry = VectorUtil::findBy<&Entry::_factionID>( _entries, factionID );
         if ( pEntry != nullptr )
             return pEntry->_bond._value;
         const FactionDef* pFaction = findFaction( factionID );
@@ -311,10 +311,10 @@ namespace sw
 
     void ReputationState::validateRead( ValidationContext& context ) const
     {
-        if ( VectorUtil::containsBy<&Entry::_factionID>( _entryList, hashed_string{} ) )
+        if ( VectorUtil::containsBy<&Entry::_factionID>( _entries, hashed_string{} ) )
             context.addError( "reputation holds a faction without an id" );
         // 찾기(`getOrCreateEntry` · `getValue`)는 앞의 것만 돌려준다 — 같은 세력이 둘이면 뒤의 값은 닿지 않는 채 저장에 남는다.
-        if ( VectorUtil::findDuplicateBy<&Entry::_factionID>( _entryList ) != nullptr )
+        if ( VectorUtil::findDuplicateBy<&Entry::_factionID>( _entries ) != nullptr )
             context.addError( "평판에 같은 세력이 둘 있다" );
     }
 

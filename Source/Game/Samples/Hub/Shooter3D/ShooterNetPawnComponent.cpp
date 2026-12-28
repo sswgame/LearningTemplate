@@ -1034,7 +1034,7 @@ namespace sw
                 record._height                                 = view._height;
                 record._netObjectID                            = view._netObjectID;
                 record._teleportCount                          = view._teleportCount;
-                collectBodyPoses( manager, enemyObject, record._bodyList );
+                collectBodyPoses( manager, enemyObject, record._bodies );
                 if ( ShooterNetPawnComponentInternal::writeEnemy( view, pEnemy->getHealthReading(), _bytesScratch ) )
                 {
                     _session.getServer().setNetObject( view._netObjectID, kEnemyTypeID, _bytesScratch );
@@ -1359,7 +1359,7 @@ namespace sw
         const IPhysicsScene3D*  pScene   = manager.getSubsystem<ScenePhysicsSubsystem>().findScene3D();
         if ( pRagdoll == nullptr || pScene == nullptr )
             return;
-        for ( const PhysicsBodyHandle body : pRagdoll->getRagdoll()._bodyList )
+        for ( const PhysicsBodyHandle body : pRagdoll->getRagdoll()._bodies )
         {
             RigidTransform& pose = outBodies.emplace_back();
             if ( pScene->getBodyTransform( body, pose._position, pose._rotation ) == false )
@@ -1380,7 +1380,7 @@ namespace sw
         collectBodyPoses( manager, object, nowList );
         // 바디 수가 다르면 그 사이 바디가 다시 만들어졌다 — 짝이 없어 과거 자세로 물을 수 없다.
         const bool bHasBody       = pRagdoll != nullptr && pScene != nullptr;
-        const bool bBodyCountSame = nowList.empty() == false && nowList.size() == past._bodyList.size();
+        const bool bBodyCountSame = nowList.empty() == false && nowList.size() == past._bodies.size();
         if ( bHasBody == false || bBodyCountSame == false )
             return false;
         const WorldOrigin& origin      = manager.getWorldOrigin();
@@ -1392,8 +1392,8 @@ namespace sw
         for ( size_t bodyIndex = 0; bodyIndex < nowList.size(); ++bodyIndex )
         {
             // 과거 자세의 바디를 쏜 광선을 지금 자세의 바디로 옮겨 실제 셰이프에 묻는다. 다른 바디에 먼저 닿아도 이 바디만 본다.
-            const Ray               moved = absoluteRay.moveWithBody( past._bodyList[bodyIndex], nowList[bodyIndex] );
-            const PhysicsBodyHandle body  = pRagdoll->getRagdoll()._bodyList[bodyIndex];
+            const Ray               moved = absoluteRay.moveWithBody( past._bodies[bodyIndex], nowList[bodyIndex] );
+            const PhysicsBodyHandle body  = pRagdoll->getRagdoll()._bodies[bodyIndex];
             inoutCastScratchList.clear();
             (void)pScene->raycastAll( origin.toLocal( moved._origin ), moved._direction, maxDistance, filter, inoutCastScratchList );
             for ( const PhysicsCastHit3D& hit : inoutCastScratchList )

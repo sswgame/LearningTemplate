@@ -103,7 +103,7 @@ namespace sw
         /// @brief 종류 하나의 칸 비트입니다. 폭은 가장 넓은 t 를 따른다.
         using Mask = RHISlotMask<kShaderResourceCount>;
 
-        RHIDescriptorIndex _indexArray[kTypeCount][kShaderResourceCount];
+        RHIDescriptorIndex _indices[kTypeCount][kShaderResourceCount];
         Mask               _boundMasks[kTypeCount]{}; ///< 걸린 칸
         Mask               _dirtyMasks[kTypeCount]{}; ///< 마지막으로 낸 뒤 바뀐 칸(걸림 · 뗌 모두)
 
@@ -121,7 +121,7 @@ namespace sw
         [[nodiscard]] bool isBound( RHIShaderSlotType type, uint32 slot ) const { return _boundMasks[static_cast<uint32>( type )].test( slot ); }
         [[nodiscard]] bool isDirty( RHIShaderSlotType type ) const { return _dirtyMasks[static_cast<uint32>( type )].any(); }
         /** @brief 칸에 건 번호입니다. 걸리지 않았으면 무효 번호입니다. */
-        [[nodiscard]] RHIDescriptorIndex get( RHIShaderSlotType type, uint32 slot ) const { return _indexArray[static_cast<uint32>( type )][slot]; }
+        [[nodiscard]] RHIDescriptorIndex get( RHIShaderSlotType type, uint32 slot ) const { return _indices[static_cast<uint32>( type )][slot]; }
 
         /** @brief 종류를 가리지 않고 바뀐 칸이 있었는지 돌려주고 바뀐 비트를 모두 지웁니다. 칸마다 내지 않고 슬롯 전부로 그룹 하나를 짓는 백엔드(WebGPU)가 쓴다. */
         [[nodiscard]] bool consumeDirty()

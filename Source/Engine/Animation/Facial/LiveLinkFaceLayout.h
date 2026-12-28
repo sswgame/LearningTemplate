@@ -40,7 +40,7 @@ namespace sw
         PROPERTY( Min = 0, Max = 255, Tooltip = "Packet version byte this layout reads (other versions are rejected)" )
         int32 _packetVersion{ 0 };
         PROPERTY( Tooltip = "Channel names in packet order (ARKit blend shapes, then head and eye rotations)" )
-        vector<hashed_string> _channelList;
+        vector<hashed_string> _channels;
 
         /** @brief 채널이 있고, 이름이 비지 않고 겹치지 않는지 봅니다. 어긋나면 @p context 에 오류를 적습니다. */
         void validate( ValidationContext& context ) const;
@@ -54,7 +54,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Tooltip = "Packet channel name (LiveLinkFaceLayout::_channelList)" )
+        PROPERTY( Tooltip = "Packet channel name (LiveLinkFaceLayout::_channels)" )
         hashed_string _channel;
         PROPERTY( Tooltip = "Scale of the channel value added to the expression" )
         float32 _scale{ 1.0f };
@@ -69,7 +69,7 @@ namespace sw
         PROPERTY( Tooltip = "Facial rig expression name the channels drive" )
         hashed_string _expression;
         PROPERTY( Tooltip = "Channels summed (value x scale) into the expression" )
-        vector<LiveLinkFaceChannelWeight> _channelList;
+        vector<LiveLinkFaceChannelWeight> _channels;
     };
 
     /**
@@ -111,7 +111,7 @@ namespace sw
         string          _deviceID;
         string          _subjectName;
         int32           _frameNumber{ 0 };
-        vector<float32> _valueList; ///< 배치 표의 채널 순서
+        vector<float32> _values; ///< 배치 표의 채널 순서
 
         // 패킷 해석입니다(파일 머리말의 형식). */
         /**

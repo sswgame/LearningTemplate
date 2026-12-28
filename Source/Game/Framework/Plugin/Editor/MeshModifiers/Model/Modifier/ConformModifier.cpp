@@ -241,8 +241,8 @@ namespace sw::editor
             vector<uint8> chunkMovedList( chunkCount, 0 );
             ConformJob    job{};
             job._pSurface    = &_surface;
-            job._pPosition   = inoutMesh._positionList.data();
-            job._pNormal     = inoutMesh.hasNormal() ? inoutMesh._normalList.data() : nullptr;
+            job._pPosition   = inoutMesh._positions.data();
+            job._pNormal     = inoutMesh.hasNormal() ? inoutMesh._normals.data() : nullptr;
             job._pWeight     = inoutMesh.hasWeight() ? inoutMesh._weights.data() : nullptr;
             job._pChunkMoved = chunkMovedList.data();
             job._vertexCount = inoutMesh.getVertexCount();
@@ -259,7 +259,7 @@ namespace sw::editor
                 bMoved = bMoved || chunkMoved != 0;
             }
             if ( bMoved && inoutMesh.hasNormal() )
-                MeshModifier::computeFaceNormals( inoutMesh._positionList, inoutMesh._normalList );
+                MeshModifier::computeFaceNormals( inoutMesh._positions, inoutMesh._normals );
         }
 
     private:

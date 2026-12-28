@@ -15,7 +15,7 @@ namespace sw
     RigJiggleNode::RigJiggleNode()
         : RigNode{}
         , _boneNames{}
-        , _boneList{}
+        , _bones{}
         , _chain{}
         , _group{}
         , _bUseSharedColliders{ SW_FALSE }
@@ -36,13 +36,13 @@ namespace sw
             return false;
         _group               = params._group;
         _bUseSharedColliders = params._bUseSharedColliders ? SW_TRUE : SW_FALSE;
-        _boneNames           = params._boneList;
+        _boneNames           = params._bones;
         return _boneNames.size() >= 2 || failParse( issues, "'bones' needs at least two bones (root and tip)" );
     }
 
     bool RigJiggleNode::bind( const RigBindContext& context )
     {
-        return context.findBones( _boneNames, _boneList, true );
+        return context.findBones( _boneNames, _bones, true );
     }
 
     RigSpringSettings RigJiggleNode::makeSettings( const RigJiggleGroupParams& group, float32 motionScale )
@@ -69,12 +69,12 @@ namespace sw
             _chain.addVelocity( impulse, settings._fixedStep.toSecondsFloat32() );
         const vector<RigSpringCollider>&    sharedList = context._pInstance->getSharedColliders();
         const span<const RigSpringCollider> colliders  = _bUseSharedColliders == SW_TRUE ? span<const RigSpringCollider>( sharedList.data(), sharedList.size() ) : span<const RigSpringCollider>{};
-        _chain.simulate( _boneList, settings, colliders, context );
+        _chain.simulate( _bones, settings, colliders, context );
     }
 
     void RigJiggleNode::collectWrittenBones( vector<uint32>& inoutBones ) const
     {
-        inoutBones.insert( inoutBones.end(), _boneList.begin(), _boneList.end() );
+        inoutBones.insert( inoutBones.end(), _bones.begin(), _bones.end() );
     }
 
     bool RigJiggleNode::validateGroups( const RigInstance& instance, string_view label )

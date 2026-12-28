@@ -25,7 +25,7 @@ namespace sw
 
     void DebugLevelMapData::collect( const SceneIterationKey& key, const GameObjectManager& manager )
     {
-        _pointList.clear();
+        _points.clear();
         _levelNames.clear();
         const SceneSubLevelSubsystem& subLevels = manager.getSubsystem<SceneSubLevelSubsystem>();
         vector<string>                subLevelNames;
@@ -49,7 +49,7 @@ namespace sw
                 if ( subLevels.isObjectInSubLevel( _levelNames[index], pObject->getObjectID() ) )
                     point._levelIndex = index;
             }
-            _pointList.push_back( point );
+            _points.push_back( point );
         } );
     }
 

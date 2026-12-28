@@ -189,7 +189,7 @@ namespace sw
             struct PackDomainCandidates
             {
                 string                    _domain;
-                vector<PackCandidateFile> _fileList;     ///< 담을 수 있는 원본
+                vector<PackCandidateFile> _files;        ///< 담을 수 있는 원본
                 vector<string>            _existingList; ///< 있는 모든 원본(제외 규칙이 뺀 것 포함) — 스테이징 산출물의 원본 표를 만든다
             };
 
@@ -383,7 +383,7 @@ namespace sw
                     uint64 includedCount = 0;
                     uint64 includedBytes = 0;
                     uint64 bytes         = 0;
-                    for ( const PackCandidateFile& file : candidates._fileList )
+                    for ( const PackCandidateFile& file : candidates._files )
                     {
                         FileStat candidateStat{};
                         (void)FileUtil::getFileStat( file._absolutePath, candidateStat ); // 크기는 요약에만 쓴다 — 읽지 못하는 파일은 팩 쓰기가 오류로 멈춘다
@@ -394,9 +394,9 @@ namespace sw
                         includedBytes += candidateStat._sizeBytes;
                     }
                     SW_LOG_INFO_ID( "PackCooker.PackDependencyDomain", "Pack cook reach: %# packs %# of %# files (%# of %# bytes)", candidates._domain, includedCount,
-                                    static_cast<uint64>( candidates._fileList.size() ), includedBytes, bytes );
+                                    static_cast<uint64>( candidates._files.size() ), includedBytes, bytes );
                     totalIncludedCount += includedCount;
-                    totalCount += candidates._fileList.size();
+                    totalCount += candidates._files.size();
                     totalIncludedBytes += includedBytes;
                     totalBytes += bytes;
                 }
@@ -422,7 +422,7 @@ namespace sw
                 bool                      bRead = true;
                 for ( const PackDomainCandidates& candidates : candidateList )
                 {
-                    for ( const PackCandidateFile& file : candidates._fileList )
+                    for ( const PackCandidateFile& file : candidates._files )
                     {
                         if ( XMLDocument::isDocumentPath( file._assetID ) == false )
                             continue;
@@ -464,7 +464,7 @@ namespace sw
                 bool bValid = true;
                 for ( const PackDomainCandidates& candidates : candidateList )
                 {
-                    for ( const PackCandidateFile& file : candidates._fileList )
+                    for ( const PackCandidateFile& file : candidates._files )
                     {
                         if ( AssetCookPath::isCookableSource( file._assetID ) == false )
                             continue;
@@ -539,7 +539,7 @@ namespace sw
                             continue;
                         outInputs._files._packableSet.insert( source._assetID );
                         outInputs._source._absolutePathMap.try_emplace( source._assetID, source._absPath );
-                        candidates._fileList.push_back( PackCandidateFile{ std::move( source._assetID ), source._absPath } );
+                        candidates._files.push_back( PackCandidateFile{ std::move( source._assetID ), source._absPath } );
                     }
                     const PathKey normalized = PathUtil::normalizePath( domain );
                     outInputs._files._domains.push_back( normalized.str() );
@@ -664,9 +664,9 @@ namespace sw
                     if ( isWrittenDomain( params, domain ) == false || AssetPaths::isDLCPack( domain ) == false )
                         continue;
                     const string dlcDomain = AssetPaths::findDLCDomain( domain );
-                    if ( PackDependencySet::validateReleasedBaseGame( graph, reach, dlcDomain, record._entryList ) == false )
+                    if ( PackDependencySet::validateReleasedBaseGame( graph, reach, dlcDomain, record._entries ) == false )
                         bValid = false;
-                    for ( const string& binaryID : PackCooker::findMissingReleasedShaderVariants( params._requestedShaderBinaryMap, reach._includedSet, baseIncludedSet, dlcDomain, record._entryList ) )
+                    for ( const string& binaryID : PackCooker::findMissingReleasedShaderVariants( params._requestedShaderBinaryMap, reach._includedSet, baseIncludedSet, dlcDomain, record._entries ) )
                     {
                         SW_LOG_ERROR_ID( "PackCooker.DLCUsesUnreleasedShaderVariant", "팩 쿠킹: DLC %# 가 쓰는 본편 셰이더 변형 '%#' 이 출시한 본편 빌드 %# 의 내용 목록에 없다 - 그 변형을 실은 본편 패치를 먼저 내보낸다", dlcDomain, binaryID,
                                          record._build );
@@ -1241,7 +1241,7 @@ namespace sw
                     SW_LOG_ERROR_ID( "PackCooker.PackCookNoIdentity", "Pack cook: '%#' has no asset GUID - run py -3 -m Scripts asset-ids --fix", assetID );
                     return false;
                 }
-                inoutIndex._entryList.push_back( AssetPackIndexEntry{ *guid, PathUtil::normalizeSeparators( item._relativePath ) } );
+                inoutIndex._entries.push_back( AssetPackIndexEntry{ *guid, PathUtil::normalizeSeparators( item._relativePath ) } );
                 return true;
             }
 
@@ -1265,7 +1265,7 @@ namespace sw
                     const shared_ptr<Material> material = Material::create();
                     if ( material->loadFromFile( item._absPath ) == false )
                         return unexpected( Error{ ErrorType::InvalidArgument, "a packed material could not be read", assetID } );
-                    index._entryList.push_back( MaterialTagIndex::makeEntry( std::move( *reference ), *material ) );
+                    index._entries.push_back( MaterialTagIndex::makeEntry( std::move( *reference ), *material ) );
                 }
                 return index.makeText();
             }
@@ -1311,7 +1311,7 @@ namespace sw
             struct DomainListing
             {
                 vector<DLCShaderVariant> _dlcVariants; ///< 이 도메인(본편)의 팩 대신 DLC 팩이 싣는 셰이더 변형 — `assignDLCShaderVariants` 가 그 DLC 의 목록으로 옮긴다
-                vector<PackItem>         _itemList;
+                vector<PackItem>         _items;
                 vector<PackItem>         _referencedExcludedList; ///< 닿았지만 싣지 않는 원본 — 정체성 색인에만 줄이 든다
                 vector<string>           _staleList;
                 DroppedShaderList        _droppedRequested; ///< 닿은 출처가 요청했는데 원본이 닿지 않아 뺀 것 — 런타임이 찾을 셰이더가 팩에 없다(경고)
@@ -1344,7 +1344,7 @@ namespace sw
                     }
                     if ( ContainerUtil::contains( selection._includedSet, source._assetID ) == false )
                         continue; // 뿌리에서 참조로 닿지 않는다 - 이 빌드의 게임이 쓰지 않는다(`PackDependencySet`)
-                    outListing._itemList.push_back( makeFileItem( source._pathInPack, source._absPath, PackItemSource::Source ) );
+                    outListing._items.push_back( makeFileItem( source._pathInPack, source._absPath, PackItemSource::Source ) );
                 }
 
                 vector<AbsolutePath> stagedFiles;
@@ -1385,7 +1385,7 @@ namespace sw
                             continue;
                         }
                     }
-                    outListing._itemList.push_back( makeFileItem( relativePath, absPath, PackItemSource::Staged ) );
+                    outListing._items.push_back( makeFileItem( relativePath, absPath, PackItemSource::Staged ) );
                 }
                 return true;
             }
@@ -1511,7 +1511,7 @@ namespace sw
                         const string_view folder   = string_view( variant._relativePath ).substr( 0, variant._relativePath.size() - fileName.size() ); // 끝 구분자까지
                         string            manifestPath{ folder };
                         manifestPath.append( ShaderReflectionLibrary::getManifestFileName() );
-                        PackItem* const pBaseManifest = findItem( basePlan._listing._itemList, manifestPath );
+                        PackItem* const pBaseManifest = findItem( basePlan._listing._items, manifestPath );
                         if ( pBaseManifest == nullptr )
                         {
                             SW_LOG_ERROR_ID( "PackCooker.DLCShaderVariantNoManifest", "팩 쿠킹: %# 의 셰이더 변형 '%#' 을 DLC 가 싣는데 그 폴더의 리플렉션 매니페스트가 팩 목록에 없다 - 셰이더를 다시 굽는다", basePlan._domain,
@@ -1531,7 +1531,7 @@ namespace sw
                                 return false;
                             }
                             PackDomainPlan&   dlcPlan  = inoutDomainPlans[*dlcPlanIndex];
-                            vector<PackItem>& dlcItems = dlcPlan._listing._itemList;
+                            vector<PackItem>& dlcItems = dlcPlan._listing._items;
                             dlcItems.push_back( makeFileItem( variantID, variant._absPath, PackItemSource::Staged ) );
                             string extensionPath{ folder };
                             extensionPath.append( ShaderReflectionLibrary::makeDLCManifestFileName( PackChunkManifest::makeDomainStem( dlcDomain ) ) );
@@ -1564,9 +1564,9 @@ namespace sw
                 const string&          domain  = inoutPlan._domain;
                 const DomainListing&   listing = inoutPlan._listing;
                 vector<PackSplitEntry> splitEntries;
-                splitEntries.reserve( listing._itemList.size() );
+                splitEntries.reserve( listing._items.size() );
                 bool bSized = true;
-                for ( const PackItem& item : listing._itemList )
+                for ( const PackItem& item : listing._items )
                 {
                     FileStat itemStat{};
                     bSized = bSized && FileUtil::getFileStat( item._absPath, itemStat );
@@ -1578,7 +1578,7 @@ namespace sw
                     return false;
                 }
                 unordered_map<string, string> assignedChunkMap;
-                for ( const PackItem& item : listing._itemList )
+                for ( const PackItem& item : listing._items )
                 {
                     string chunk = findAssignedChunk( selection, domain, item );
                     if ( chunk.empty() == false )
@@ -1600,7 +1600,7 @@ namespace sw
                     else
                         StringBuilder<constant::buffer::kMax256>::emplaceFormatTo( inoutPlan._partChunkKeys, "%#.%#", PackChunkManifest::makeDomainStem( domain ), part._chunk );
                 }
-                for ( const PackItem& item : listing._itemList )
+                for ( const PackItem& item : listing._items )
                 {
                     for ( size_t partIndex = 0; partIndex < inoutPlan._parts.size(); ++partIndex )
                     {
@@ -1753,7 +1753,7 @@ namespace sw
                     return kFailed;
                 const DataCatalogReferenceRules& references = *pReferences;
                 vector<PackItem>                 items;
-                for ( const PackItem& item : listing._itemList )
+                for ( const PackItem& item : listing._items )
                 {
                     if ( part.contains( item._pathHash ) )
                         items.push_back( item );
@@ -1765,7 +1765,7 @@ namespace sw
                     AssetPackIndex     identityIndex;
                     if ( AssetIdentityProjectRules::load( ProcessRoots::get()._project, identityRules ) == false )
                         return kFailed;
-                    for ( const PackItem& item : listing._itemList ) // 색인은 도메인 전체다 — 다른 몫에 담긴 원본도 센다
+                    for ( const PackItem& item : listing._items ) // 색인은 도메인 전체다 — 다른 몫에 담긴 원본도 센다
                     {
                         if ( item._source == PackItemSource::Source && addPackedIdentity( identityRules, domain, item, identityIndex ) == false )
                             return kFailed;
@@ -1779,7 +1779,7 @@ namespace sw
                     {
                         const optional<AssetGUID> guid = identityRules.readIdentity( item._absPath, AssetPaths::makeAssetID( domain, item._relativePath ), &AssetIO::readTextFile );
                         if ( guid.has_value() )
-                            identityIndex._entryList.push_back( AssetPackIndexEntry{ *guid, PathUtil::normalizeSeparators( item._relativePath ) } );
+                            identityIndex._entries.push_back( AssetPackIndexEntry{ *guid, PathUtil::normalizeSeparators( item._relativePath ) } );
                     }
                     const expected<string> indexText = identityIndex.makeText();
                     if ( indexText.has_value() == false )
@@ -1789,7 +1789,7 @@ namespace sw
                     }
                     items.push_back( makeGeneratedItem( AssetPackIndex::kFileName, *indexText ) );
                     // 머티리얼 태그 색인도 도메인 전체로 첫 팩에 담는다 — 배포 실행이 읽지 않은 머티리얼을 키워드 · 셰이더 · 패스로 찾는다(`MaterialTagIndex`).
-                    const expected<string> materialIndexText = makeMaterialTagIndexText( identityRules, domain, params, listing._itemList );
+                    const expected<string> materialIndexText = makeMaterialTagIndexText( identityRules, domain, params, listing._items );
                     if ( materialIndexText.has_value() == false )
                     {
                         SW_LOG_ERROR_ID( "PackCooker.PackCookMaterialIndexInvalid", "Pack cook: %# material index - %#", domain, materialIndexText.error() );
@@ -2069,7 +2069,7 @@ namespace sw
         if ( StringUtil::matchesAnyPathPattern( config._globalExcludePatterns, normalized ) )
             return false;
 
-        for ( const PackExcludeRule& rule : config._ruleList )
+        for ( const PackExcludeRule& rule : config._rules )
         {
             for ( const string& directory : rule._excludeFolders )
             {

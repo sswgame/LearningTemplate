@@ -22,7 +22,7 @@ SW_TEST_CASE( EditSnapshotBytesTest, BytesFollowHeldContent )
 
     sw::ComplexData small;
     sw::ComplexData large;
-    large._scoreList.resize( 1000, 7 );
+    large._scores.resize( 1000, 7 );
     const uint64 smallBytes = sw::editor::EditSnapshotBytes::measure( small );
     const uint64 largeBytes = sw::editor::EditSnapshotBytes::measure( large );
     SW_EXPECT_TRUE( smallBytes > 0 );

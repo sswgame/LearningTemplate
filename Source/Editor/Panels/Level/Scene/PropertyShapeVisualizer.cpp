@@ -40,7 +40,7 @@ namespace sw::editor
 
             /**
              * @brief 시나리오가 손잡이를 누를 수 있도록 화면 사각형을 기록합니다(`propertyshape.handle.<프로퍼티>.<축><부호>`, 점 목록은 `propertyshape.handle.<프로퍼티>.<자리>`).
-             * @details 시퀀스 원소의 필드면 프로퍼티 앞에 `<시퀀스>.<원소 자리>.` 가 붙는다(`propertyshape.handle._shapeList.0._halfExtents.x+`).
+             * @details 시퀀스 원소의 필드면 프로퍼티 앞에 `<시퀀스>.<원소 자리>.` 가 붙는다(`propertyshape.handle._shapes.0._halfExtents.x+`).
              */
             static void recordHandle( const PropertyShapeHandle& handle, const ImVec2& screen )
             {

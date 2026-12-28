@@ -201,7 +201,7 @@ namespace sw
         vector<ResolvedSocketSource>     _socketSources{};
         vector<AppearanceSocketOverride> _socketOverrides{};
         vector<ResolvedDetachedPart>     _detachedParts{};
-        vector<ResolvedSkinLayer>        _skinLayerList{}; ///< 그릴 피부 층(숨긴 층 · 모르는 층은 빠진다) — 굽기 순서
+        vector<ResolvedSkinLayer>        _skinLayers{}; ///< 그릴 피부 층(숨긴 층 · 모르는 층은 빠진다) — 굽기 순서
         vector<hashed_string>            _hiddenRegions{};
         vector<ResolvedHiddenPart>       _hiddenByRules{};    ///< 규칙이 숨긴 주인 · 부품과 그 규칙(숨긴 이유 — 감시 값 · 편집 창). 결과 부품 목록에는 숨긴 것이 없다
         vector<AppearanceSlotItem>       _slotItems{};        ///< 슬롯 표 순서로 낀 아이템(장비 덮어쓰기 뒤). 부품에서 아이템을 찾으면 부품 없는 아이템이 빈 슬롯으로 보인다

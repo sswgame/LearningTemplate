@@ -38,7 +38,7 @@ namespace sw
             return ( static_cast<size_t>( y ) * kVoxelChunkSize + static_cast<size_t>( localZ ) ) * kVoxelChunkSize + static_cast<size_t>( localX );
         }
 
-        vector<VoxelBlockIndex> _blockList{};
+        vector<VoxelBlockIndex> _blocks{};
         uint32                  _revision{ 0 };         ///< 블록이나 이웃 면이 바뀔 때마다 새 번호다(월드 하나에서 되풀이하지 않는다). 뷰가 지은 때의 번호와 견주어 메시를 다시 만든다
         uint8                   _bModified{ SW_FALSE }; ///< 생성하거나 저장본에서 올린 뒤 블록이 바뀌었다 — 내릴 때 저장본에 적는다
     };

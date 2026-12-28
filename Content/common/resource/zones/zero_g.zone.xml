@@ -3,9 +3,9 @@
 <ZoneProfile>
 	<_modules>
 		<ZoneBehaviorDef _name="weightless" _type="PhysicsField">
-			<_paramList>
+			<_params>
 				<ZoneParamDef _name="gravityScale" _value="0" />
-			</_paramList>
+			</_params>
 		</ZoneBehaviorDef>
 	</_modules>
 </ZoneProfile>

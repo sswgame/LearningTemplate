@@ -207,11 +207,11 @@ SW_TEST_CASE( StateIOReflectedTest, BuiltinLayoutPropertiesRoundTrip )
     state._clock    = 12.25;
     state._ticket   = 0x1122334455667788ull;
     state._facing   = sw::quaternion{ 0.0f, 0.6f, 0.0f, 0.8f };
-    state._cellList = {
+    state._cells = {
         sw::int2{-1,   2},
         sw::int2{30, -40}
     };
-    state._tagList = { sw::hashed_string( "Gate" ), sw::hashed_string( "Lever" ) };
+    state._tags = { sw::hashed_string( "Gate" ), sw::hashed_string( "Lever" ) };
 
     sw::Archive written;
     state.writeState( written );
@@ -223,11 +223,11 @@ SW_TEST_CASE( StateIOReflectedTest, BuiltinLayoutPropertiesRoundTrip )
     SW_EXPECT_EQUAL( state._ticket, restored._ticket );
     SW_EXPECT_EQUAL( 0.6f, restored._facing._y );
     SW_EXPECT_EQUAL( 0.8f, restored._facing._w );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, restored._cellList.size() );
-    SW_EXPECT_EQUAL( 30, restored._cellList[1]._x );
-    SW_EXPECT_EQUAL( -40, restored._cellList[1]._y );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, restored._tagList.size() );
-    SW_EXPECT_TRUE( restored._tagList[1] == sw::hashed_string( "Lever" ) );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, restored._cells.size() );
+    SW_EXPECT_EQUAL( 30, restored._cells[1]._x );
+    SW_EXPECT_EQUAL( -40, restored._cells[1]._y );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, restored._tags.size() );
+    SW_EXPECT_TRUE( restored._tags[1] == sw::hashed_string( "Lever" ) );
 }
 
 /** @brief 자식 역할: 오브젝트 핸들이 든 상태를 쓴다 — 여기서 멈춰야 한다(표식은 멈추지 않았을 때만 찍힌다). */

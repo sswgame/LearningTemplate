@@ -129,7 +129,7 @@ namespace sw::editor
         const TileBrush* pBrush = isDocumentLoaded() ? _model.findSelectedBrush() : nullptr;
         if ( pBrush == nullptr )
             return false;
-        outCount = static_cast<uint32>( pBrush->_ruleList.size() );
+        outCount = static_cast<uint32>( pBrush->_rules.size() );
         return true;
     }
 
@@ -333,9 +333,9 @@ namespace sw::editor
         drawIssues( _model.getSelectedBrush(), nullopt ); // 기본 모습
         if ( brush.isRuleTile() )
         {
-            for ( int32 ruleIndex = 0; ruleIndex < static_cast<int32>( brush._ruleList.size() ); ++ruleIndex )
+            for ( int32 ruleIndex = 0; ruleIndex < static_cast<int32>( brush._rules.size() ); ++ruleIndex )
             {
-                const TileRule& rule = brush._ruleList[static_cast<size_t>( ruleIndex )];
+                const TileRule& rule = brush._rules[static_cast<size_t>( ruleIndex )];
                 {
                     const ScopedEditorID                   idScope( kTileRuleRowIDBase + ruleIndex );
                     fixed_string<constant::buffer::kMax64> label;
@@ -370,14 +370,14 @@ namespace sw::editor
         const TileVisual& visual = *pVisual; // 위 규칙 편집 뒤에 찾았고 아래 편집(프레임 빼기 · fps · 이웃 돌리기)은 제자리라 참조가 산다
         drawVisualRow( visual );
         const optional<int32> selectedRule = _model.getSelectedRule();
-        const bool            bRuleInRange = selectedRule.has_value() && 0 <= *selectedRule && *selectedRule < static_cast<int32>( brush._ruleList.size() );
+        const bool            bRuleInRange = selectedRule.has_value() && 0 <= *selectedRule && *selectedRule < static_cast<int32>( brush._rules.size() );
         if ( bRuleInRange == false )
             return;
         const int32 ruleIndex = *selectedRule;
         // 이웃 패턴 3 × 3 — 가운데는 이 규칙이 고르는 셀이다. 단추를 누르면 상관없음(.) → 같음(o) → 다름(x) 으로 돈다(파일의 패턴 글자 그대로).
         ImGui::TextUnformatted( SW_LOCKEY( "EditorTileSet", "Pattern" ) );
         EditorWidgets::drawHelpMarker( SW_LOCKEY( "EditorTileSet", "PatternTip" ) );
-        const TileRule& rule       = brush._ruleList[static_cast<size_t>( ruleIndex )];
+        const TileRule& rule       = brush._rules[static_cast<size_t>( ruleIndex )];
         const float32   buttonSide = ImGui::GetFontSize() * kPatternButtonEm;
         // 이웃 번호(`kNeighborOffset`)를 3 × 3 칸에 놓는다: 0 1 2 / 3 · 4 / 5 6 7.
         constexpr int32 kNeighborsOfCell[9] = { 0, 1, 2, 3, -1, 4, 5, 6, 7 };

@@ -304,11 +304,11 @@ namespace sw
             const ScheduleCatalog&    _catalog;
             string_view               _ownerName;
             bool                      _bInRoutine;
-            vector<ScheduleBlockDef>& _blockList;
+            vector<ScheduleBlockDef>& _blocks;
 
             bool readBlock( const XMLNode& child, ValidationContext& readContext )
             {
-                _catalog.readBlock( child, readContext, _ownerName, _bInRoutine, _blockList );
+                _catalog.readBlock( child, readContext, _ownerName, _bInRoutine, _blocks );
                 return true;
             }
         };
@@ -359,8 +359,8 @@ namespace sw
             context.addError( "ScheduleCatalog.EventInvalidFieldsSkipped", "event '%#' has invalid fields", pID );
             return false;
         }
-        const bool bBlocksRead = readBlockChildren( node, source, context, pID, false, event._blockList );
-        warnOverlappingBlocks( event._blockList, context, pID );
+        const bool bBlocksRead = readBlockChildren( node, source, context, pID, false, event._blocks );
+        warnOverlappingBlocks( event._blocks, context, pID );
         return bBlocksRead && GameDataXML::addUnique( event, context, _eventCatalog );
     }
 
@@ -374,8 +374,8 @@ namespace sw
             read._bValid = false;
         }
         read._bValid = routine._condition.load( node, _conditionSchema, context, ownerName ) && read._bValid;
-        read._bValid = readBlockChildren( node, source, context, ownerName, true, routine._blockList ) && read._bValid;
-        warnOverlappingBlocks( routine._blockList, context, ownerName );
+        read._bValid = readBlockChildren( node, source, context, ownerName, true, routine._blocks ) && read._bValid;
+        warnOverlappingBlocks( routine._blocks, context, ownerName );
         return read;
     }
 
@@ -561,7 +561,7 @@ namespace sw
             }
             for ( const ScheduleRoutineDef& routine : npc._routines )
             {
-                for ( const ScheduleBlockDef& block : routine._blockList )
+                for ( const ScheduleBlockDef& block : routine._blocks )
                 {
                     const optional<int32> appointmentIndex = _appointmentCatalog.findIndex( block._appointment );
                     if ( block._appointment.empty() || appointmentIndex.has_value() == false )

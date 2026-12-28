@@ -92,7 +92,7 @@ namespace sw
 
     private:
         PROPERTY( Category = "Rules", DisplayName = "Rules" )
-        vector<ContentRuleDef> _ruleList{};
+        vector<ContentRuleDef> _rules{};
         PROPERTY( Category = "Rules", DisplayName = "Rule Catalog", Tooltip = "Shared rule declarations; used instead of the inline rules" )
         AssetRef<ContentRuleCatalog> _catalog;
         PROPERTY( Category = "Rules", DisplayName = "Room Draft", Tooltip = "Holds the room settings of a lobby instead of this world's rules" )

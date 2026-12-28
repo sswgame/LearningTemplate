@@ -518,14 +518,14 @@ namespace sw
     }
 
     AnimationPoseNodeSet::AnimationPoseNodeSet()
-        : _entryList{}
+        : _entries{}
         , _pClipSource{ nullptr }
     {
     }
 
     bool AnimationPoseNodeSet::rebuild( const AnimationGraphAsset& graph, const IAnimationPlayableSource& clipSource )
     {
-        _entryList.clear();
+        _entries.clear();
         _pClipSource = &clipSource;
         // 포즈 노드의 입력이 다른 포즈 노드일 수 있다 — 적은 차례와 무관하게 입력이 다 지어진 노드부터 짓는다. 한 바퀴에 하나도 못 지으면 남은 것은 순환이거나 없는 입력이다.
         vector<const AnimationGraphNode*> pendingList;
@@ -549,17 +549,17 @@ namespace sw
                 unique_ptr<IAnimationPoseNode> poseNode = createNode( *pNode );
                 if ( poseNode == nullptr )
                 {
-                    _entryList.clear();
+                    _entries.clear();
                     return false;
                 }
-                _entryList.push_back( Entry{ hashed_string( pNode->_name ), std::move( poseNode ) } );
+                _entries.push_back( Entry{ hashed_string( pNode->_name ), std::move( poseNode ) } );
                 pNode  = nullptr; // 지은 것은 바퀴 뒤에 뺀다
                 bBuilt = true;
             }
             if ( bBuilt == false )
             {
                 (void)createNode( *pendingList.front() ); // 남은 노드는 입력을 못 찾는다(없는 이름 · 순환) — 그 입력 오류를 남긴다
-                _entryList.clear();
+                _entries.clear();
                 return false;
             }
             VectorUtil::removeIf( pendingList, []( const AnimationGraphNode* pNode )
@@ -578,7 +578,7 @@ namespace sw
 
     const IAnimationPoseNode* AnimationPoseNodeSet::findNode( const hashed_string& name ) const
     {
-        for ( const Entry& entry : _entryList )
+        for ( const Entry& entry : _entries )
         {
             if ( entry._name == name )
                 return entry._node.get();
@@ -588,7 +588,7 @@ namespace sw
 
     void AnimationPoseNodeSet::clear()
     {
-        _entryList.clear();
+        _entries.clear();
         _pClipSource = nullptr;
     }
 

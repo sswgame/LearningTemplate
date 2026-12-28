@@ -82,17 +82,17 @@ namespace sw
             /** @brief 길 하나의 메시 @p road 를 @p inoutBaked 뒤에 붙입니다. 구간은 길 전체(@p sectionName)와 슬롯마다(`<이름>_slot<k>`)입니다. */
             static void appendRoad( const MeshAssetData& road, const hashed_string& sectionName, MeshAssetData& inoutBaked )
             {
-                const uint32 vertexBase = static_cast<uint32>( inoutBaked._vertexList.size() );
-                const uint32 indexBase  = static_cast<uint32>( inoutBaked._indexList.size() );
-                inoutBaked._vertexList.insert( inoutBaked._vertexList.end(), road._vertexList.begin(), road._vertexList.end() );
-                for ( const uint32 index : road._indexList )
+                const uint32 vertexBase = static_cast<uint32>( inoutBaked._vertices.size() );
+                const uint32 indexBase  = static_cast<uint32>( inoutBaked._indices.size() );
+                inoutBaked._vertices.insert( inoutBaked._vertices.end(), road._vertices.begin(), road._vertices.end() );
+                for ( const uint32 index : road._indices )
                 {
-                    inoutBaked._indexList.push_back( vertexBase + index );
+                    inoutBaked._indices.push_back( vertexBase + index );
                 }
                 MeshSection whole;
                 whole._name       = sectionName;
                 whole._firstIndex = indexBase;
-                whole._indexCount = static_cast<uint32>( road._indexList.size() );
+                whole._indexCount = static_cast<uint32>( road._indices.size() );
                 inoutBaked._sections.push_back( whole );
                 for ( const MeshSection& slot : road._sections )
                 {
@@ -180,7 +180,7 @@ namespace sw
                 }
                 state._reportedProblem      = Problem::None;
                 const shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
-                if ( mesh->setGeometry( std::move( data._vertexList ), std::move( data._indexList ) ) == false || mesh->setSections( std::move( data._sections ) ) == false )
+                if ( mesh->setGeometry( std::move( data._vertices ), std::move( data._indices ) ) == false || mesh->setSections( std::move( data._sections ) ) == false )
                     return; // 까닭은 메시가 남겼다
                 // 같은 메시를 나눠 쓰고, 컴포넌트마다 자기 구간(`slot<k>`)을 자기 머티리얼로 그린다.
                 owner.forEachComponentOfType<MeshComponent>( [&mesh]( MeshComponent* pMesh )
@@ -307,7 +307,7 @@ namespace sw
         const uint32  spanCount = static_cast<uint32>( MathUtil::max( 1.0f, MathUtil::ceil( length / shape._sampleSpacing ) ) );
         const float32 step      = length / static_cast<float32>( spanCount );
         const uint32  ringCount = spanCount + 1;
-        outData._vertexList.reserve( static_cast<size_t>( ringCount ) * kProfileVertexCount );
+        outData._vertices.reserve( static_cast<size_t>( ringCount ) * kProfileVertexCount );
         for ( uint32 ring = 0; ring < ringCount; ++ring )
         {
             const float32      distance  = step * static_cast<float32>( ring );
@@ -324,7 +324,7 @@ namespace sw
                 for ( uint32 end = 0; end < 2; ++end )
                 {
                     const float2& point = pointArray[segment + end];
-                    outData._vertexList.push_back( MeshVertex::make( sample._position + right * point._x + up * point._y, normal, float2{ uValues[segment + end], v } ) );
+                    outData._vertices.push_back( MeshVertex::make( sample._position + right * point._x + up * point._y, normal, float2{ uValues[segment + end], v } ) );
                 }
             }
         }
@@ -350,10 +350,10 @@ namespace sw
                 continue;
             MeshSection section;
             section._name       = hashed_string( Internal::kSlotNames[slot] );
-            section._firstIndex = static_cast<uint32>( outData._indexList.size() );
+            section._firstIndex = static_cast<uint32>( outData._indices.size() );
             section._indexCount = static_cast<uint32>( slotIndexLists[slot].size() );
             outData._sections.push_back( section );
-            outData._indexList.insert( outData._indexList.end(), slotIndexLists[slot].begin(), slotIndexLists[slot].end() );
+            outData._indices.insert( outData._indices.end(), slotIndexLists[slot].begin(), slotIndexLists[slot].end() );
         }
         return true;
     }
@@ -524,7 +524,7 @@ namespace sw
             return CookOutputResult::Failed;
         }
         SW_LOG_INFO_ID( "SplineRoadBuilder.Baked", "Cooked spline roads '%#' (%# sections, %# triangles)", outputPath.str(), static_cast<uint32>( baked._sections.size() ),
-                        static_cast<uint32>( baked._indexList.size() / 3 ) );
+                        static_cast<uint32>( baked._indices.size() / 3 ) );
         return CookOutputResult::Written;
     }
 

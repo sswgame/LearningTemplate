@@ -124,7 +124,7 @@ namespace sw::editor
     optional<vector<EditorDocumentAutosaveEntry>> EditorDocumentAutosaveBatch::writeAll( const EditorDocumentAutosaveBatch& batch, const StopToken& /*stopToken*/ )
     {
         vector<EditorDocumentAutosaveEntry> writtenList;
-        for ( const EditorDocumentAutosaveEntry& entry : batch._entryList )
+        for ( const EditorDocumentAutosaveEntry& entry : batch._entries )
         {
             if ( entry.write( batch._sessionFolder ) == false )
             {

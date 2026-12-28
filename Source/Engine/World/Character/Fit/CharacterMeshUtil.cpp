@@ -43,7 +43,7 @@ namespace sw
             [[nodiscard]] static bool matchesSource( const Mesh& source, const AppearanceGeometry& welded, const FitPartResult& fit )
             {
                 const uint32 indexCount        = source.getIndexCount();
-                const bool   bGeometryMismatch = welded._indexList.size() != indexCount || welded.getVertexCount() != fit._vertexDeltas.size();
+                const bool   bGeometryMismatch = welded._indices.size() != indexCount || welded.getVertexCount() != fit._vertexDeltas.size();
                 const bool   bTriangleMismatch = fit._triangleCount != indexCount / 3 || fit._visibleBits.size() * kVisibleBitsPerWord < fit._triangleCount;
                 if ( bGeometryMismatch == false && bTriangleMismatch == false )
                     return true;
@@ -113,7 +113,7 @@ namespace sw
                         float3     position = vertex.getPosition() + positionOffsets[vertexIndex];
                         // 형상 정점은 위치로 합친 것이라 같은 정점을 쓰는 모서리는 모두 같은 형상 정점이다 — 처음 쓰인 모서리로 찾는다.
                         if ( bUseFit )
-                            position += pFit->_vertexDeltas[pWelded->_indexList[cornerIndex]];
+                            position += pFit->_vertexDeltas[pWelded->_indices[cornerIndex]];
                         const float3 normal = CharacterGeometryUtil::makeUnitOr( vertex.getNormal() + normalOffsets[vertexIndex], vertex.getNormal() );
                         vertex.setPosition( position );
                         vertex.setNormal( normal );
@@ -369,17 +369,17 @@ namespace sw
                     vertexToWelded[vertexIndex] = welded;
                     if ( welded < outGeometry.getVertexCount() )
                         continue;
-                    outGeometry._positionList.push_back( vertex.getPosition() );
-                    outGeometry._normalList.push_back( vertex.getNormal() );
-                    outGeometry._uvList.push_back( vertex.getUV() );
+                    outGeometry._positions.push_back( vertex.getPosition() );
+                    outGeometry._normals.push_back( vertex.getNormal() );
+                    outGeometry._uvs.push_back( vertex.getUV() );
                     if ( bSkinned )
                         outGeometry._skins.push_back( CharacterMeshUtil::toSkinInfluence( skins[vertexIndex] ) );
                 }
                 // 삼각형은 메시의 삼각형 순서 그대로다(삼각형 i 가 메시의 삼각형 i — 피팅 가시성 · 절단이 그 번호로 읽는다).
-                outGeometry._indexList.reserve( mesh.getIndexCount() );
+                outGeometry._indices.reserve( mesh.getIndexCount() );
                 for ( const uint32 index : mesh.getIndices() )
                 {
-                    outGeometry._indexList.push_back( vertexToWelded[index] );
+                    outGeometry._indices.push_back( vertexToWelded[index] );
                 }
                 // 모프 타깃 — 메시는 움직이는 정점만 담는다(희소). 형상 정점마다 첫 모서리의 델타를 쓴다.
                 const uint32  weldedCount = outGeometry.getVertexCount();
@@ -416,8 +416,8 @@ namespace sw
         SkinInfluence influence;
         for ( uint32 slot = 0; slot < CharacterGeometryConstant::kMaxSkinInfluence; ++slot )
         {
-            influence._jointArray[slot] = skin._jointArray[slot];
-            influence._weights[slot]    = skin._weights[slot];
+            influence._joints[slot]  = skin._joints[slot];
+            influence._weights[slot] = skin._weights[slot];
         }
         return influence;
     }
@@ -427,8 +427,8 @@ namespace sw
         MeshSkinVertex skin;
         for ( uint32 slot = 0; slot < CharacterGeometryConstant::kMaxSkinInfluence; ++slot )
         {
-            skin._jointArray[slot] = influence._jointArray[slot];
-            skin._weights[slot]    = influence._weights[slot];
+            skin._joints[slot]  = influence._joints[slot];
+            skin._weights[slot] = influence._weights[slot];
         }
         return skin;
     }
@@ -494,18 +494,18 @@ namespace sw
         AppearanceGeometry bodyGeometry;
         CharacterMeshUtil::makeWeldedGeometry( body, bodyGeometry );
         SurfaceBVH bodySurface;
-        (void)bodySurface.addSurface( 0, bodyGeometry._positionList, bodyGeometry._indexList );
+        (void)bodySurface.addSurface( 0, bodyGeometry._positions, bodyGeometry._indices );
         bodySurface.build();
 
         // 장비는 모서리마다 한 점 — 같은 자리의 모서리는 같은 몸 위치에 묶이므로 이음매가 벌어지지 않는다.
         AppearanceGeometry garment;
-        garment._positionList.reserve( garmentVertexCount );
+        garment._positions.reserve( garmentVertexCount );
         for ( const MeshVertex& vertex : inoutGarment.getCPUView().getVertices() )
         {
-            garment._positionList.push_back( vertex.getPosition() );
+            garment._positions.push_back( vertex.getPosition() );
         }
         vector<SurfaceBinding> bindings;
-        SurfaceBinding::bindPoints( bodyGeometry, bodySurface, garment._positionList, maxDistance, bindings );
+        SurfaceBinding::bindPoints( bodyGeometry, bodySurface, garment._positions, maxDistance, bindings );
         SurfaceBinding::transferMorphs( bodyGeometry, bindings, garment );
         SurfaceBinding::transferSkinWeights( bodyGeometry, bindings, garment );
 
@@ -601,7 +601,7 @@ namespace sw
                 {
                     // 쉬는 자리로 옮기고 소켓 본 하나에 가중치 1 로 묶는다. 바인드 자세에서 그 자리에 있고 본을 따라 강체로 움직인다.
                     MeshSkinVertex rigid;
-                    rigid._jointArray[0] = static_cast<uint16>( *part._socketBone );
+                    rigid._joints[0] = static_cast<uint16>( *part._socketBone );
                     skins.resize( vertices.size(), rigid );
                     for ( size_t vertex = firstVertex; vertex < vertices.size(); ++vertex )
                     {

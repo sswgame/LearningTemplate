@@ -50,9 +50,9 @@ namespace sw
         {
             if ( index >= constant::render::kVertexAttributeCount )
                 return true;
-            if ( _knownArray[index] != SW_FALSE && _entryArray[index] == desired )
+            if ( _knownArray[index] != SW_FALSE && _entries[index] == desired )
                 return false;
-            _entryArray[index] = desired;
+            _entries[index]    = desired;
             _knownArray[index] = SW_TRUE;
             return true;
         }
@@ -62,7 +62,7 @@ namespace sw
         {
             for ( uint32 index = 0; index < constant::render::kVertexAttributeCount; ++index )
             {
-                if ( _entryArray[index]._buffer == glBuffer )
+                if ( _entries[index]._buffer == glBuffer )
                     _knownArray[index] = SW_FALSE;
             }
         }
@@ -77,7 +77,7 @@ namespace sw
         }
 
     private:
-        Entry _entryArray[constant::render::kVertexAttributeCount]{};
+        Entry _entries[constant::render::kVertexAttributeCount]{};
         uint8 _knownArray[constant::render::kVertexAttributeCount]{};
     };
 } // namespace sw

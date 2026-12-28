@@ -257,7 +257,7 @@ namespace sw
                 string usage = name;
                 if ( bComponent )
                     usage += " <object>";
-                for ( const FunctionParameterInfo& parameter : function._parameterList )
+                for ( const FunctionParameterInfo& parameter : function._parameters )
                 {
                     const string& label = parameter._name.empty() ? parameter._typeName : parameter._name;
                     usage += parameter.hasDefaultValue() ? " [" : " <";
@@ -305,7 +305,7 @@ namespace sw
                 entry->_bComponent      = bComponent ? SW_TRUE : SW_FALSE;
                 entry->_bWatch          = index == 1 ? SW_TRUE : SW_FALSE;
                 entry->_bWallClock      = index == 1 && editor._bWallClock == SW_TRUE ? SW_TRUE : SW_FALSE;
-                entry->_bTakesKey       = index == 1 && function._parameterList.empty() == false ? SW_TRUE : SW_FALSE; // 생성 코드가 인자를 하나까지만 받는다
+                entry->_bTakesKey       = index == 1 && function._parameters.empty() == false ? SW_TRUE : SW_FALSE; // 생성 코드가 인자를 하나까지만 받는다
                 entry->_usage           = ReflectedDevEntrySubsystemInternal::makeUsage( entry->_name, function, bComponent );
                 outEntries.push_back( std::move( entry ) );
             }

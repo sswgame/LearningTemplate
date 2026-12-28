@@ -41,7 +41,7 @@ SW_TEST_CASE( ContentRulesTest, AgeLimitsLowerTheValue )
 SW_TEST_CASE( ContentRulesTest, CatalogReadsAgeLimits )
 {
     ContentRuleCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<ContentRuleCatalog><Rule id="content.blood" maxValue="2" defaultValue="2" choiceList="Off, Reduced, Full"><AgeLimit belowAge="18" maxValue="1"/></Rule><Policy defaultRegion="kr" parentalLimitLow="12"/></ContentRuleCatalog>)", "test" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<ContentRuleCatalog><Rule id="content.blood" maxValue="2" defaultValue="2" choices="Off, Reduced, Full"><AgeLimit belowAge="18" maxValue="1"/></Rule><Policy defaultRegion="kr" parentalLimitLow="12"/></ContentRuleCatalog>)", "test" ) );
     const ContentRuleDef* const pBlood = catalog.find( hashed_string( "content.blood" ) );
     SW_REQUIRE_TRUE( pBlood != nullptr );
     SW_EXPECT_EQUAL( 1, pBlood->limitValue( 2, 15 ) );

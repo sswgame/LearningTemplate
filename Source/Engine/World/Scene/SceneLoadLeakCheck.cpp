@@ -36,7 +36,7 @@ namespace sw
         , _sumBytes{ 0 }
         , _sumBlocks{ 0 }
         , _loadFuture{}
-        , _pointList{}
+        , _points{}
         , _result{}
     {
     }
@@ -73,7 +73,7 @@ namespace sw
         _sumBytes      = 0;
         _sumBlocks     = 0;
         _loadFuture    = {};
-        _pointList.clear();
+        _points.clear();
         _result = LeakCurveResult{};
         SW_LOG_INFO_ID( "SceneLoadLeakCheck.SceneLeakCheckControl", "Scene leak probe: '%#', 1 control round + %# warmup + %# measured rounds", _scenePath, LeakCurveCriteria::kDefaultWarmupRounds, measuredRounds );
         _phase           = Phase::Stabilizing; // `update` 의 첫 호출이 대조 회차를 연다
@@ -168,7 +168,7 @@ namespace sw
         {
             _sumBytes += report._totalBytes > _controlBytes ? report._totalBytes - _controlBytes : 0;
             _sumBlocks += report._totalBlockCount > _controlBlocks ? report._totalBlockCount - _controlBlocks : 0;
-            _pointList.push_back( LeakCurvePoint{ _sumBytes, _sumBlocks } );
+            _points.push_back( LeakCurvePoint{ _sumBytes, _sumBlocks } );
             SW_LOG_INFO_ID( "SceneLoadLeakCheck.SceneLeakCheckRound", "Scene leak probe round %#: left %# B in %# blocks (cumulative %# B, %# blocks)", _round, report._totalBytes, report._totalBlockCount, _sumBytes, _sumBlocks );
         }
         if ( _round >= _totalRounds )
@@ -193,10 +193,10 @@ namespace sw
             }
             pProfiler->getLeakSpan().open( LeakSpanDetail::TagTotals ); // 종료 보고가 창을 기대한다
         }
-        _result = LeakCurveCriteria{}.evaluate( _pointList );
+        _result = LeakCurveCriteria{}.evaluate( _points );
         if ( _result._bValid == false )
         {
-            SW_LOG_ERROR_ID( "SceneLoadLeakCheck.SceneLeakCheckToo", "Scene leak probe: too few rounds finished for a verdict (%# points)", _pointList.size() );
+            SW_LOG_ERROR_ID( "SceneLoadLeakCheck.SceneLeakCheckToo", "Scene leak probe: too few rounds finished for a verdict (%# points)", _points.size() );
         }
         else if ( _result._bFlat )
         {

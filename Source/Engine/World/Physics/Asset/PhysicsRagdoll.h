@@ -47,8 +47,8 @@ namespace sw
     /** @brief 만든 래그돌입니다. 에셋 바디 순서의 핸들과 뼈 대응을 담습니다. 값이라 복사해서 보관할 수 있고, 핸들은 씬이 지울 때까지 유효합니다. */
     struct SW_API PhysicsRagdoll
     {
-        vector<PhysicsBodyHandle>  _bodyList;     ///< 에셋 바디 순서다.
-        vector<PhysicsJointHandle> _jointList;    ///< 에셋 바디 순서(루트 바디는 무효)
+        vector<PhysicsBodyHandle>  _bodies;       ///< 에셋 바디 순서다.
+        vector<PhysicsJointHandle> _joints;       ///< 에셋 바디 순서(루트 바디는 무효)
         vector<int32>              _boneIndices;  ///< 에셋 바디에서 스켈레톤 뼈 번호로 가는 매핑이다.
         vector<optional<uint32>>   _parentBodies; ///< 에셋 바디 → 부모 쪽 에셋 바디(루트는 비어 있다)
         vector<optional<uint32>>   _bodiesOfBone; ///< 스켈레톤 뼈 → 에셋 바디(바디 없는 뼈는 비어 있다)
@@ -56,7 +56,7 @@ namespace sw
         /** @brief 바디 핸들의 에셋 바디 번호입니다(히트 존을 고를 때). 이 래그돌의 바디가 아니면 없음입니다. */
         optional<uint32> findBodyIndex( PhysicsBodyHandle body ) const;
         /** @brief 바디가 하나도 없으면 true 입니다. */
-        bool isEmpty() const { return _bodyList.empty(); }
+        bool isEmpty() const { return _bodies.empty(); }
 
         // 아래는 래그돌 빌더입니다(파일 머리말 참고).
         /**

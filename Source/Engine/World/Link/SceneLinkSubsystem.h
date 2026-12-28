@@ -129,7 +129,7 @@ namespace sw
         vector<string>                    _heldList; ///< 링크가 올린(또는 이어받은) 하위 레벨 이름
         vector<Source>                    _sources;
         vector<SubLevelRequest>           _requests;
-        vector<LinkFrame>                 _linkList;
+        vector<LinkFrame>                 _links;
         vector<const SceneLinkComponent*> _openDoors; ///< 이번 프레임에 걸칠 수 있는 열린 문
         vector<StreamingSource>           _streamingSources;
         vector<SubLevelClock>             _clocks;          ///< 배속이 다른 세계의 시계. 세계를 놓을 때 지운다

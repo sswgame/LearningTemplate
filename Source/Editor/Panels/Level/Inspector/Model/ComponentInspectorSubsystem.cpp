@@ -13,7 +13,7 @@
 namespace sw::editor
 {
     ComponentInspectorSubsystem::ComponentInspectorSubsystem()
-        : _entryList{}
+        : _entries{}
         , _typeInspectorMap{}
         , _syncedGeneration{ kNotSynced }
         , _cacheTypeGeneration{ 0 }
@@ -25,7 +25,7 @@ namespace sw::editor
     IComponentInspector* ComponentInspectorSubsystem::find( string_view typeName ) const
     {
         const hashed_string name( typeName );
-        for ( const ComponentInspectorEntry& entry : _entryList )
+        for ( const ComponentInspectorEntry& entry : _entries )
         {
             if ( entry._typeName == name )
                 return entry._pInstance.get();
@@ -82,13 +82,13 @@ namespace sw::editor
         resetTypeCache( _cacheTypeGeneration ); // 아래에서 확장을 지우고 만든다
 
         // 1) 등록 목록에서 사라진 줄의 확장을 지운다
-        VectorUtil::removeIf( _entryList, []( const ComponentInspectorEntry& entry )
+        VectorUtil::removeIf( _entries, []( const ComponentInspectorEntry& entry )
         { return InspectorRegistry::find( entry._pRegistration->_pID ) != entry._pRegistration; } );
         // 2) 새 줄은 만든다 — 같은 타입의 확장이 이미 있으면 거절하고 알린다
         for ( uint32 index = 0; index < InspectorRegistry::getCount(); ++index )
         {
             const EditorInspectorRegistration& registration = InspectorRegistry::getAt( index );
-            if ( VectorUtil::findBy<&ComponentInspectorEntry::_pRegistration>( _entryList, &registration ) != nullptr )
+            if ( VectorUtil::findBy<&ComponentInspectorEntry::_pRegistration>( _entries, &registration ) != nullptr )
                 continue;
             const utf8* pTypeName = registration._pGetComponentType()->_name.c_str();
             if ( find( pTypeName ) != nullptr )
@@ -101,7 +101,7 @@ namespace sw::editor
             entry._typeName      = hashed_string( pTypeName );
             entry._pInstance     = registration._pCreate();
             entry._pRegistration = &registration;
-            _entryList.push_back( std::move( entry ) );
+            _entries.push_back( std::move( entry ) );
         }
     }
 

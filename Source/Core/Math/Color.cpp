@@ -259,16 +259,16 @@ namespace sw
     PackedFloats PackedValueTraits<SRGBColor>::toFloats( const SRGBColor& value ) noexcept
     {
         PackedFloats result{};
-        result._valueArray[0] = value._r;
-        result._valueArray[1] = value._g;
-        result._valueArray[2] = value._b;
-        result._valueArray[3] = value._a;
+        result._values[0] = value._r;
+        result._values[1] = value._g;
+        result._values[2] = value._b;
+        result._values[3] = value._a;
         return result;
     }
 
     SRGBColor PackedValueTraits<SRGBColor>::fromFloats( const PackedFloats& floats ) noexcept
     {
-        return SRGBColor{ floats._valueArray[0], floats._valueArray[1], floats._valueArray[2], floats._valueArray[3] };
+        return SRGBColor{ floats._values[0], floats._values[1], floats._values[2], floats._values[3] };
     }
 
     float3 Color::fromTemperature( const float32 kelvin ) noexcept

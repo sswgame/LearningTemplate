@@ -523,7 +523,7 @@ namespace sw
             return grid;
         for ( const AdventureRegionDef& region : pRegions->getAll() )
         {
-            for ( const AdventureCellDef& def : region._cellList )
+            for ( const AdventureCellDef& def : region._cells )
             {
                 const float2 local    = ( def._position - _grassMin ) * ( 1.0f / _elementCellSize );
                 const bool   bInsideX = 0.0f <= local._x && local._x < static_cast<float32>( width );

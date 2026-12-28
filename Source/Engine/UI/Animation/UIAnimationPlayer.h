@@ -88,7 +88,7 @@ namespace sw
         struct ResolvedTrack
         {
             UIAnimatedProperty      _property{};
-            vector<UIAnimatedValue> _valueList{}; ///< 키마다의 값입니다(트랙 키와 같은 순서).
+            vector<UIAnimatedValue> _values{}; ///< 키마다의 값입니다(트랙 키와 같은 순서).
             const UIAnimationTrack* _pTrack{ nullptr };
             WidgetID                _widget{ kInvalidWidgetID };
         };

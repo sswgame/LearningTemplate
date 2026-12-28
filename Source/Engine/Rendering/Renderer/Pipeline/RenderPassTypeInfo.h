@@ -247,7 +247,7 @@ namespace sw
     enum class RenderPassScope : uint8
     {
         Unset,          ///< 줄이 적지 않았다 — 표 검사(`RenderPassTypeTable::validate`)가 거절한다
-        View,           ///< 뷰 그래프(`_passList`). 뷰마다 다시 돌고 한 파이프라인에 한 번 둔다
+        View,           ///< 뷰 그래프(`_passes`). 뷰마다 다시 돌고 한 파이프라인에 한 번 둔다
         RepeatableView, ///< 뷰 그래프에 여럿 둘 수 있다(`RenderPassTypeInfo::isRepeatableViewPass`) — 실행과 PSO 가 종류가 아니라 패스 서술로 갈린다
         Frame,          ///< 프레임 그래프(`_framePasses`). 프레임에 한 번 모든 뷰의 몫을 기록한다(`FramePassRecorder`)
         Internal,       ///< XML 에 적을 수 없다 — 엔진 내부 슬롯 · 다른 패스 안의 디스패치 · Invalid
@@ -322,7 +322,7 @@ namespace sw
 
     /**
      * @enum RenderPassRule
-     * @brief 파이프라인 로드가 이 종류의 패스에 거는 규칙입니다(패스 종류 표의 칸 `_ruleList`). 규칙의 몸통은 파이프라인 읽기(`RenderPipelineAsset` 의 검증 · 조회 표)가 들고 어느 종류가 받는지는 줄이 고른다.
+     * @brief 파이프라인 로드가 이 종류의 패스에 거는 규칙입니다(패스 종류 표의 칸 `_rules`). 규칙의 몸통은 파이프라인 읽기(`RenderPipelineAsset` 의 검증 · 조회 표)가 들고 어느 종류가 받는지는 줄이 고른다.
      * @details 코드가 종류 이름을 견주던 자리다(`pass._type == "Sky"`) — 같은 규칙을 받는 종류를 더할 때 검증 코드를 고치지 않는다. 새 규칙은 열거자 하나와 그 몸통이다.
      *          패스가 하는 일(그리는 대상 · PSO 상태)은 깃발(`RenderPassTraitFlag`)이고, 여기는 파이프라인 XML 의 선언이 지켜야 하는 모양만 둔다.
      */
@@ -498,7 +498,7 @@ namespace sw
          *          가리키는 쪽 한 곳에만 적으므로 두 줄이 어긋날 수 없다. 그런 슬롯이 종류 하나에 둘이면 표 검사가 거절한다.
          */
         const hashed_string& getDepthPrimedSlot() const { return _depthPrimedSlot; }
-        /** @brief 파이프라인 로드가 이 종류의 패스에 규칙 @p rule 을 거는지 반환합니다(표의 칸 `_ruleList`). */
+        /** @brief 파이프라인 로드가 이 종류의 패스에 규칙 @p rule 을 거는지 반환합니다(표의 칸 `_rules`). */
         bool hasRule( RenderPassRule rule ) const { return ( _ruleMask & EnumUtil::bit<uint32>( rule ) ) != 0; }
 
         // 깃발(`RenderPassTraitFlag`)은 아래 이름 있는 질의로만 읽는다 — 깃발을 직접 묻던 곳이 같은 질문을 서로 다른 깃발 조합으로 물어 갈라졌다.
@@ -582,7 +582,7 @@ namespace sw
          */
         bool usesDeferredTiles() const { return usesEngineResource( RenderPassEngineResource::DeferredTileList ); }
 
-        /** @brief 뷰 그래프(`_passList`)의 `_type` 으로 쓸 수 있는 종류인지 반환합니다. 뷰마다 다시 도는 패스입니다(내부 슬롯 · 프레임 패스 · Invalid 는 제외합니다). */
+        /** @brief 뷰 그래프(`_passes`)의 `_type` 으로 쓸 수 있는 종류인지 반환합니다. 뷰마다 다시 도는 패스입니다(내부 슬롯 · 프레임 패스 · Invalid 는 제외합니다). */
         bool isViewPass() const { return _scope == RenderPassScope::View || _scope == RenderPassScope::RepeatableView; }
         /**
          * @brief 한 파이프라인에 이 종류의 뷰 패스를 여럿 둘 수 있으면 true 입니다(표의 범위 `RepeatableView`). 실행과 PSO 가 종류가 아니라 패스 서술로 갈린다.
@@ -819,7 +819,7 @@ namespace sw
         PROPERTY( SkipIfEmpty )
         vector<InstanceHighlightStyle> _highlightStyles; ///< 이 패스가 그리는 인스턴스 강조 방식입니다(`getHighlightStyleMask`)
         PROPERTY( SkipIfEmpty )
-        vector<RenderPassRule> _ruleList; ///< 파이프라인 로드가 이 종류의 패스에 거는 규칙입니다(`hasRule`). 뷰 패스만 적는다
+        vector<RenderPassRule> _rules; ///< 파이프라인 로드가 이 종류의 패스에 거는 규칙입니다(`hasRule`). 뷰 패스만 적는다
 
         // 아래는 읽은 뒤 단계(`RenderPassTypeTable::postLoad`)가 위 칸에서 한 번 푼 값이다(직렬화 대상이 아니다). 프레임마다 도는 질의가 목록 · 글을 다시 훑지 않는다.
         RenderPassInputSignature      _inputContract{};
@@ -889,14 +889,14 @@ namespace sw
     struct RenderPassShaderStages
     {
         /** @brief 패스 PSO 의 스테이지입니다 — 컴퓨트 종류는 CS 하나, 그래픽스는 VS 에 컬러 출력(또는 픽셀 깊이)이 있으면 PS, XML 이 적으면 GS · HS · DS 입니다. */
-        vector<RenderPassShaderStage> _stageList;
+        vector<RenderPassShaderStage> _stages;
         /** @brief 컴퓨트 구현(`_implementation="Compute"`)의 CS 입니다. 네이티브 bindless 에서만 돌지만(`RenderGraphPassDesc::usesComputeImplementation`) 쿠커는 늘 굽는다(에뮬 백엔드는 픽셀 구현이 돈다). */
         optional<RenderPassShaderStage> _computeImplementation;
 
         /** @brief 스테이지 @p stage 가 있으면 true 입니다. */
         [[nodiscard]] bool hasStage( ShaderStage stage ) const
         {
-            return VectorUtil::containsBy<&RenderPassShaderStage::_stage>( _stageList, stage );
+            return VectorUtil::containsBy<&RenderPassShaderStage::_stage>( _stages, stage );
         }
     };
 } // namespace sw

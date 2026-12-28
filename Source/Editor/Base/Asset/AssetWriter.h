@@ -183,7 +183,7 @@ namespace sw::editor
         /** @brief 기준과 다른 디스크 내용입니다(`findDiskChange`). */
         struct DiskChange
         {
-            size_t           _entryIndex{ 0 }; ///< `_entryList` 의 그 항목
+            size_t           _entryIndex{ 0 }; ///< `_entries` 의 그 항목
             expected<uint64> _hash;            ///< 디스크 내용의 해시. 읽지 못하면 오류(바뀐 것으로 본다)
         };
 
@@ -209,6 +209,6 @@ namespace sw::editor
         [[nodiscard]] AssetWriteResult beginWrite( const DiskPath& path, AbsolutePath& outWritable );
 
     private:
-        vector<Entry> _entryList;
+        vector<Entry> _entries;
     };
 } // namespace sw::editor

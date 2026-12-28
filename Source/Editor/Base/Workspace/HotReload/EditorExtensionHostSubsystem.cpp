@@ -8,7 +8,7 @@ namespace sw::editor
 {
     EditorExtensionHostSubsystem::EditorExtensionHostSubsystem( SubsystemCollection& scope )
         : _scope{ scope }
-        , _entryList{}
+        , _entries{}
         , _syncedGeneration{ 0 }
     {
     }
@@ -27,14 +27,14 @@ namespace sw::editor
         _syncedGeneration = list.getGeneration();
 
         // 1) 등록 목록에서 사라진 항목의 인스턴스를 종료한다(모듈을 내리기 전 — 줄이 빠진 그 자리에서 불린다)
-        vector<Entry> goneList = VectorUtil::extractIf( _entryList, []( const Entry& entry )
+        vector<Entry> goneList = VectorUtil::extractIf( _entries, []( const Entry& entry )
         { return SubsystemRegistry::find( entry._pRegistration->_pID ) != entry._pRegistration; } );
         releaseBackToFront( goneList );
         // 2) 새 줄은 만들어 초기화한 뒤 범위에 건다(등록 순서대로 — 내릴 때는 역순)
         for ( uint32 index = 0; index < SubsystemRegistry::getCount(); ++index )
         {
             const EditorSubsystemRegistration& registration = SubsystemRegistry::getAt( index );
-            if ( VectorUtil::containsBy<&Entry::_pRegistration>( _entryList, &registration ) )
+            if ( VectorUtil::containsBy<&Entry::_pRegistration>( _entries, &registration ) )
                 continue;
 
             unique_ptr<EditorSubsystem> pSubsystem = registration._pCreate();
@@ -51,23 +51,23 @@ namespace sw::editor
                 pSubsystem->shutdownSubsystem();
                 continue;
             }
-            _entryList.push_back( Entry{ &registration, std::move( pSubsystem ) } );
+            _entries.push_back( Entry{ &registration, std::move( pSubsystem ) } );
         }
     }
 
     void EditorExtensionHostSubsystem::releaseAll()
     {
-        vector<Entry> takenList = std::move( _entryList );
-        _entryList.clear();
+        vector<Entry> takenList = std::move( _entries );
+        _entries.clear();
         releaseBackToFront( takenList );
         _syncedGeneration = 0; // 다음 sync 가 다시 만든다
     }
 
     void EditorExtensionHostSubsystem::resetToFreshEditor()
     {
-        for ( size_t index = _entryList.size(); index-- > 0; )
+        for ( size_t index = _entries.size(); index-- > 0; )
         {
-            _entryList[index]._pSubsystem->resetToFreshEditor();
+            _entries[index]._pSubsystem->resetToFreshEditor();
         }
     }
 

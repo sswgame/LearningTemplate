@@ -46,7 +46,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Name = "bodies" )
-        vector<hashed_string> _bodyList{}; ///< 몸 외형 id(`CharacterAppearance` 의 `body`)
+        vector<hashed_string> _bodies{}; ///< 몸 외형 id(`CharacterAppearance` 의 `body`)
         PROPERTY( Required )
         hashed_string _visual{}; ///< 그 몸이 입을 외형(자기 `<ForBody>` 가 없어야 한다 — 한 단계만)
     };

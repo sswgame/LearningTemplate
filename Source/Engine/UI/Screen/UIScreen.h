@@ -89,7 +89,7 @@ namespace sw
         /** @brief 이 화면을 생성한 문서 경로입니다(코드로 만든 화면이면 빈 문자열). */
         const string& getDocumentPath() const { return _documentPath; }
         /** @brief 문서에서 분리한 바인딩 식입니다(위젯 번호가 채워진 것이며, 바인딩 단계가 연결합니다). */
-        const vector<UIBindingDef>& getBindings() const { return _bindingList; }
+        const vector<UIBindingDef>& getBindings() const { return _bindings; }
         /** @brief 문서 · 조각 · 스타일 시트를 찾을 변형의 태그입니다(엔진 태그에서 바꿔 끼울 축 — `UIScreenDocuments::setAssetTagOverride`). 게임 화면은 빈 집합(엔진 판)입니다. */
         const AssetTagSet& getAssetTagOverride() const { return _assetTagOverride; }
         /** @brief 이 화면만 쓰는 테마입니다(`UIScreenDocuments::setThemeOverride`). 빈 이름이면 지금 테마를 따릅니다. */
@@ -195,7 +195,7 @@ namespace sw
         string                       _documentPath;     ///< 생성한 문서입니다(코드로 만들었으면 빈 문자열).
         AssetTagSet                  _assetTagOverride; ///< 문서 변형의 태그(`getAssetTagOverride`). 비면 엔진 판
         hashed_string                _themeOverride;    ///< 이 화면만 쓰는 테마(`getThemeOverride`). 비면 지금 테마
-        vector<UIBindingDef>         _bindingList;      ///< 문서에서 분리한 바인딩 식입니다.
+        vector<UIBindingDef>         _bindings;         ///< 문서에서 분리한 바인딩 식입니다.
         vector<string>               _styleSheets;      ///< 문서와 조각이 지정한 스타일 시트입니다.
         unique_ptr<UIStyleResolver>  _styleResolver;    ///< 테마, 문서 시트 순서의 스타일 세트입니다(UISubsystem 이 설정합니다).
         unique_ptr<UIBindingManager> _bindingManager;   ///< 바인딩 식을 해석한 것입니다(뷰모델, 설정과 위젯 필드를 연결합니다).

@@ -44,7 +44,7 @@
 		<RenderPassAttachment _name="BloomMip5" _role="SourceColor" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="Clear" _resolutionDivisor="32" _resolutionSpace="Output" />
 		<RenderPassAttachment _name="BloomMip6" _role="SourceColor" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="Clear" _resolutionDivisor="64" _resolutionSpace="Output" />
 	</_attachments>
-	<_passList>
+	<_passes>
 		<RenderGraphPassDesc _name="Shadow"
 		                     _type="Shadow"
 		                     _depthAttachment="ShadowMap"
@@ -760,7 +760,7 @@
 		<RenderGraphPassDesc _name="PostMaterialAfterTonemap" _after="PostMaterialReplacingTonemap" />
 		<RenderGraphPassDesc _name="Present" _after="PostMaterialAfterTonemap" />
 		<RenderGraphPassDesc _name="Canvas" _after="Present" />
-	</_passList>
+	</_passes>
 	<_renderFeatureRefs>
 		<item>guid:57bd09488b11feda78cbced691b416fe</item>
 		<item>guid:772ca6339dfa39e6f45e06670e127c46</item>

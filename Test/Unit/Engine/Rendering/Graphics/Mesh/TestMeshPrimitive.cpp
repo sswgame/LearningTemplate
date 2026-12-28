@@ -190,8 +190,8 @@ SW_TEST_CASE( MeshPrimitiveTest, PrimitiveNormalsAndUvsAreUsable )
             // 안쪽을 향하는 노멀은 빛을 반대로 받는다 — 그림에서는 "저 면만 어둡다" 로만 보인다.
             if ( normal.dot( position ) < -0.001f )
                 ++inwardCount;
-            const bool bBadUV = vertex._uvArray[0] < -0.001f || vertex._uvArray[0] > 1.001f || vertex._uvArray[1] < -0.001f ||
-                                vertex._uvArray[1] > 1.001f;
+            const bool bBadUV = vertex._uvs[0] < -0.001f || vertex._uvs[0] > 1.001f || vertex._uvs[1] < -0.001f ||
+                                vertex._uvs[1] > 1.001f;
             if ( bBadUV )
                 ++badUVCount;
         }
@@ -206,7 +206,7 @@ SW_TEST_CASE( MeshPrimitiveTest, PrimitiveNormalsAndUvsAreUsable )
             bool bFoundDifferent = false;
             for ( const sw::MeshVertex& vertex : vertices )
             {
-                if ( sw::MathUtil::abs( vertex._normalArray[0] - vertices[0]._normalArray[0] ) > 0.01f )
+                if ( sw::MathUtil::abs( vertex._normals[0] - vertices[0]._normals[0] ) > 0.01f )
                 {
                     bFoundDifferent = true;
                     break;
@@ -225,7 +225,7 @@ SW_TEST_CASE( MeshPrimitiveTest, PrimitiveNormalsAndUvsAreUsable )
     uint32 notUpCount = 0;
     for ( const sw::MeshVertex& vertex : planeVertices )
     {
-        if ( vertex._normalArray[1] < 0.999f )
+        if ( vertex._normals[1] < 0.999f )
             ++notUpCount;
     }
     SW_EXPECT_TRUE_MSG( notUpCount == 0, "the floor plane normal is not +Y" );
@@ -295,10 +295,10 @@ SW_TEST_CASE( MeshPrimitiveTest, PrimitiveTangentsAreOrthonormalToNormals )
     const sw::MeshVertex& vertex2 = vertices[2];
     const sw::float3      edge1       = vertex1.getPosition() - vertex0.getPosition();
     const sw::float3      edge2       = vertex2.getPosition() - vertex0.getPosition();
-    const float32         du1         = vertex1._uvArray[0] - vertex0._uvArray[0];
-    const float32         dv1         = vertex1._uvArray[1] - vertex0._uvArray[1];
-    const float32         du2         = vertex2._uvArray[0] - vertex0._uvArray[0];
-    const float32         dv2         = vertex2._uvArray[1] - vertex0._uvArray[1];
+    const float32         du1         = vertex1._uvs[0] - vertex0._uvs[0];
+    const float32         dv1         = vertex1._uvs[1] - vertex0._uvs[1];
+    const float32         du2         = vertex2._uvs[0] - vertex0._uvs[0];
+    const float32         dv2         = vertex2._uvs[1] - vertex0._uvs[1];
     const float32         determinant = du1 * dv2 - du2 * dv1;
     SW_REQUIRE_TRUE( determinant != 0.0f );
     const sw::float3 expectedTangent   = ( ( edge1 * dv2 - edge2 * dv1 ) / determinant ).normalized();
@@ -340,8 +340,8 @@ SW_TEST_CASE( MeshPrimitiveTest, SpriteQuadReadsTheSameFromBothSides )
         const sw::float3      positionC = vertexC.getPosition();
         const sw::float3      faceNormal = ( positionB - positionA ).cross( positionC - positionA );
         // 감김의 노멀과 정점 노멀이 같은 쪽이다 — 컬링이 남기는 면이 정점 노멀이 말하는 면이다.
-        SW_EXPECT_TRUE( faceNormal._z * vertexA._normalArray[2] > 0.0f );
-        const bool bFront = vertexA._normalArray[2] < 0.0f;
+        SW_EXPECT_TRUE( faceNormal._z * vertexA._normals[2] > 0.0f );
+        const bool bFront = vertexA._normals[2] < 0.0f;
         if ( bFront )
             ++frontCount;
         else
@@ -350,9 +350,9 @@ SW_TEST_CASE( MeshPrimitiveTest, SpriteQuadReadsTheSameFromBothSides )
         for ( const sw::MeshVertex* pVertex : { &vertexA, &vertexB, &vertexC } )
         {
             // 화면 오른쪽: 노멀 -Z 면(+Z 를 보는 카메라)은 +X, 노멀 +Z 면(-Z 를 보는 카메라)은 -X.
-            const float32 screenRight = bFront ? pVertex->_positionArray[0] : -pVertex->_positionArray[0];
-            SW_EXPECT_NEAR( screenRight + 0.5f, pVertex->_uvArray[0], 1e-6f );
-            SW_EXPECT_NEAR( 0.5f - pVertex->_positionArray[1], pVertex->_uvArray[1], 1e-6f );
+            const float32 screenRight = bFront ? pVertex->_positions[0] : -pVertex->_positions[0];
+            SW_EXPECT_NEAR( screenRight + 0.5f, pVertex->_uvs[0], 1e-6f );
+            SW_EXPECT_NEAR( 0.5f - pVertex->_positions[1], pVertex->_uvs[1], 1e-6f );
         }
     }
     SW_EXPECT_EQUAL( 2u, frontCount );
@@ -378,7 +378,7 @@ SW_TEST_CASE( MeshPrimitiveTest, NamedPrimitivesAreWhiteUnlessDiagnosticIsAsked 
             bool bAllWhite = true;
             for ( const sw::MeshVertex& vertex : pMesh->getCPUView().getVertices() )
             {
-                bAllWhite = bAllWhite && vertex._colorArray[0] == 1.0f && vertex._colorArray[1] == 1.0f && vertex._colorArray[2] == 1.0f && vertex._colorArray[3] == 1.0f;
+                bAllWhite = bAllWhite && vertex._colors[0] == 1.0f && vertex._colors[1] == 1.0f && vertex._colors[2] == 1.0f && vertex._colors[3] == 1.0f;
             }
             sw::fixed_string<sw::constant::buffer::kMax256> message;
             formatTruncated( message, "vertex colors are not white: %#", pID );
@@ -391,8 +391,8 @@ SW_TEST_CASE( MeshPrimitiveTest, NamedPrimitivesAreWhiteUnlessDiagnosticIsAsked 
     SW_REQUIRE_NOT_NULL( diagnostic.get() );
     const sw::vector<sw::MeshVertex> vertices = makeCornerVertices( *diagnostic ); // 모서리 0 · 6 은 다른 면이다
     SW_REQUIRE_TRUE( vertices.size() >= 12u );
-    SW_EXPECT_TRUE( vertices[0]._colorArray[0] != vertices[6]._colorArray[0] || vertices[0]._colorArray[1] != vertices[6]._colorArray[1] ||
-                    vertices[0]._colorArray[2] != vertices[6]._colorArray[2] );
+    SW_EXPECT_TRUE( vertices[0]._colors[0] != vertices[6]._colors[0] || vertices[0]._colors[1] != vertices[6]._colors[1] ||
+                    vertices[0]._colors[2] != vertices[6]._colors[2] );
 }
 
 /**
@@ -410,10 +410,10 @@ SW_TEST_CASE( MeshPrimitiveTest, DensePlaneIsAFinelySplitFloor )
     uint32        offGrid = 0;
     for ( const sw::MeshVertex& vertex : dense->getCPUView().getVertices() )
     {
-        minX = sw::MathUtil::min( minX, vertex._positionArray[0] );
-        maxX = sw::MathUtil::max( maxX, vertex._positionArray[0] );
-        notUp += vertex._normalArray[1] < 0.999f || sw::MathUtil::abs( vertex._positionArray[1] ) > 1e-6f ? 1u : 0u;
-        const float32 cells = ( vertex._positionArray[0] + 0.5f ) / step;
+        minX = sw::MathUtil::min( minX, vertex._positions[0] );
+        maxX = sw::MathUtil::max( maxX, vertex._positions[0] );
+        notUp += vertex._normals[1] < 0.999f || sw::MathUtil::abs( vertex._positions[1] ) > 1e-6f ? 1u : 0u;
+        const float32 cells = ( vertex._positions[0] + 0.5f ) / step;
         offGrid += sw::MathUtil::abs( cells - sw::MathUtil::round( cells ) ) > 1e-3f ? 1u : 0u;
     }
     SW_EXPECT_NEAR( -0.5f, minX, 1e-5f );

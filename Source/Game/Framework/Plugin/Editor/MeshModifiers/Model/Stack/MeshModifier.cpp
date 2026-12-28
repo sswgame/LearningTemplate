@@ -112,8 +112,8 @@ namespace sw::editor
             {
                 const TransformJob job{ pointMatrix, normalMatrix };
                 // 덩어리(`kChunkVertexCount`) 하나보다 작은 메시는 나누지 않는다.
-                TaskSubsystem::parallelFor( pTaskManager, static_cast<uint32>( inoutMesh.getVertexCount() ), ParallelSchedule::serialBelow( MeshModifier::kChunkVertexCount ), job, span<float3>( inoutMesh._positionList ),
-                                            inoutMesh.hasNormal() ? span<float3>( inoutMesh._normalList ) : span<float3>{} );
+                TaskSubsystem::parallelFor( pTaskManager, static_cast<uint32>( inoutMesh.getVertexCount() ), ParallelSchedule::serialBelow( MeshModifier::kChunkVertexCount ), job, span<float3>( inoutMesh._positions ),
+                                            inoutMesh.hasNormal() ? span<float3>( inoutMesh._normals ) : span<float3>{} );
             }
 
             static bool isScalarType( MeshModifierParamType type )
@@ -279,7 +279,7 @@ namespace sw::editor
 
     void MeshModifier::apply( MeshModifierMesh& inoutMesh, const MeshModifierEvaluation& evaluation ) const
     {
-        if ( _bEnabled == false || inoutMesh._positionList.empty() )
+        if ( _bEnabled == false || inoutMesh._positions.empty() )
             return;
 
         // 공간은 여기 한 곳에서만 다룬다 — 모디파이어 공간으로 옮겨 걸고 되돌린다. 파생은 공간을 모른다
@@ -295,8 +295,8 @@ namespace sw::editor
         if ( needsOriginalPosition() )
         {
             const vector<float3>* pSources = evaluation._pStackInputPositions;
-            if ( pSources == nullptr || pSources->size() != inoutMesh._positionList.size() )
-                pSources = &inoutMesh._positionList;
+            if ( pSources == nullptr || pSources->size() != inoutMesh._positions.size() )
+                pSources = &inoutMesh._positions;
             originalPositions.reserve( pSources->size() );
             for ( const float3& position : *pSources )
             {
@@ -306,7 +306,7 @@ namespace sw::editor
         }
 
         MeshModifierInternal::transformMesh( evaluation._pTaskManager, inoutMesh, localToModifier, localToModifierNormal );
-        context._bounds = AABB::fromPoints( inoutMesh._positionList );
+        context._bounds = AABB::fromPoints( inoutMesh._positions );
         if ( evaluation._pInputBoundsList != nullptr )
             evaluation._pInputBoundsList->push_back( context._bounds );
         if ( evaluation._pInputWeights != nullptr )
@@ -336,14 +336,14 @@ namespace sw::editor
         MeshModifierInternal::DeformJob job{};
         job._pModifier         = this;
         job._pContext          = &context;
-        job._pUV               = inoutMesh.hasUV() ? inoutMesh._uvList.data() : nullptr;
-        job._pColor            = inoutMesh.hasColor() ? inoutMesh._colorList.data() : nullptr;
+        job._pUV               = inoutMesh.hasUV() ? inoutMesh._uvs.data() : nullptr;
+        job._pColor            = inoutMesh.hasColor() ? inoutMesh._colors.data() : nullptr;
         job._pWeight           = inoutMesh.hasWeight() ? inoutMesh._weights.data() : nullptr;
         job._pOriginalPosition = context._pOriginalPositions != nullptr ? context._pOriginalPositions->data() : nullptr;
         job._step              = MeshDeformProgram::computeJacobianStep( context._bounds );
         // 덩어리(`kChunkVertexCount`) 하나보다 작은 메시는 나누지 않는다. 위치 · 법선은 출력 조각으로, 나머지 채널은 읽기 전용 포인터로 건넨다.
         TaskSubsystem::parallelFor( context.getTaskManager(), static_cast<uint32>( inoutMesh.getVertexCount() ), ParallelSchedule::serialBelow( MeshModifier::kChunkVertexCount ), job,
-                                    span<float3>( inoutMesh._positionList ), inoutMesh.hasNormal() ? span<float3>( inoutMesh._normalList ) : span<float3>{} );
+                                    span<float3>( inoutMesh._positions ), inoutMesh.hasNormal() ? span<float3>( inoutMesh._normals ) : span<float3>{} );
     }
 
     void MeshModifier::fitToBounds( const AABB& localBounds )

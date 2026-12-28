@@ -20,7 +20,7 @@ namespace sw
     } // namespace
 
     RenderViewScheduler::RenderViewScheduler()
-        : _entryList{}
+        : _entries{}
         , _scratchListOverdueList{}
         , _scratchRenderCounts{}
         , _scratchEntryIndices{}
@@ -34,20 +34,20 @@ namespace sw
 
     uint32 RenderViewScheduler::getOrCreateEntryIndex( uint64 viewID )
     {
-        const Entry* pFound = VectorUtil::findBy<&Entry::_viewID>( _entryList, viewID );
+        const Entry* pFound = VectorUtil::findBy<&Entry::_viewID>( _entries, viewID );
         if ( pFound != nullptr )
-            return static_cast<uint32>( pFound - _entryList.data() );
+            return static_cast<uint32>( pFound - _entries.data() );
         Entry entry;
         entry._viewID = viewID;
-        _entryList.push_back( entry );
-        return static_cast<uint32>( _entryList.size() - 1 );
+        _entries.push_back( entry );
+        return static_cast<uint32>( _entries.size() - 1 );
     }
 
     uint32 RenderViewScheduler::schedule( float64 now, const Candidate* pCandidate, uint32 candidateCount, uint32 maxListed, const RenderViewBudget& budget, uint8* pOutListed,
                                           uint8* pOutRender )
     {
         uint32 chosenCount = 0;
-        for ( Entry& entry : _entryList )
+        for ( Entry& entry : _entries )
         {
             entry._bSeen = SW_FALSE;
         }
@@ -61,7 +61,7 @@ namespace sw
         {
             const Candidate& candidate  = pCandidate[index];
             const uint32     entryIndex = getOrCreateEntryIndex( candidate._viewID );
-            Entry&           entry      = _entryList[entryIndex];
+            Entry&           entry      = _entries[entryIndex];
             entry._bSeen                = SW_TRUE;
             _scratchEntryIndices[index] = entryIndex;
             float64 overdue             = RenderViewSchedulerInternal::kNeverRenderedOverdue;
@@ -128,12 +128,12 @@ namespace sw
         {
             if ( pOutRender[index] == SW_FALSE )
                 continue;
-            Entry& entry          = _entryList[_scratchEntryIndices[index]];
+            Entry& entry          = _entries[_scratchEntryIndices[index]];
             entry._lastRenderTime = now;
             ++entry._renderCount;
         }
         // 이번 후보에 없는 뷰(카메라가 사라졌다)는 잊는다.
-        VectorUtil::removeIf( _entryList, []( const Entry& entry )
+        VectorUtil::removeIf( _entries, []( const Entry& entry )
         { return entry._bSeen == SW_FALSE; } );
         return chosenCount;
     }

@@ -28,12 +28,12 @@
 			<GameObject _schemaVersion="0" _name="Ground" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="0,-0.5,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Default" _mass="0">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="30,0.5,30" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Default">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0.5,0" _localRotation="0,0,0" _localScale="60,1,60" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Plane" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="45" />
 				</_components>
@@ -63,9 +63,9 @@
 					<CharacterMovementComponent _localID="16355992322027375659" _sprintButton="None" _jumpButton="Jump" _walkSpeed="3.5" _sprintSpeed="3.5" _acceleration="30" _deceleration="40" _jumpSpeed="5" _swimSpeed="2.5" _climbPushOffSpeed="3" _climbRelease="0.3" _turnRate="12" _facingMode="MoveDirection" />
 					<TagComponent _localID="5249839963692551013">
 						<_tags>
-							<_tagList>
+							<_tags>
 								<item>Player</item>
-							</_tagList>
+							</_tags>
 						</_tags>
 					</TagComponent>
 					<SignificanceSourceComponent _localID="5249839963692551014" />
@@ -78,9 +78,9 @@
 					<MeshComponent _localID="163493842152903304" _localPosition="2,0.9,0" _localRotation="0,0,0" _localScale="0.6,1.8,0.6" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="1.5" />
 					<TagComponent _localID="5249839963692551013">
 						<_tags>
-							<_tagList>
+							<_tags>
 								<item>Team.Enemy</item>
-							</_tagList>
+							</_tags>
 						</_tags>
 					</TagComponent>
 				</_components>
@@ -99,9 +99,9 @@
 					<MeshComponent _localID="163493842152903304" _localPosition="15,0.9,0" _localRotation="0,0,0" _localScale="0.6,1.8,0.6" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="1.5" />
 					<TagComponent _localID="5249839963692551013">
 						<_tags>
-							<_tagList>
+							<_tags>
 								<item>Team.Enemy</item>
-							</_tagList>
+							</_tags>
 						</_tags>
 					</TagComponent>
 				</_components>
@@ -120,9 +120,9 @@
 					<SceneComponent _localID="12574257654564749349" _localPosition="0,3,250" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<TurretComponent _localID="209058562689039049" _range="400" _viewAngle="0" _turnSpeed="30" _aimTolerance="5" _fireInterval="0.2" _damage="0">
 						<_targetTags>
-							<_tagList>
+							<_tags>
 								<item>Player</item>
-							</_tagList>
+							</_tags>
 						</_targetTags>
 					</TurretComponent>
 				</_components>
@@ -134,9 +134,9 @@
 					<SceneComponent _localID="12574257654564749349" _localPosition="0,0.3,250" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<TurretComponent _localID="209058562689039049" _range="400" _projectileSpeed="400" _projectileGravityScale="0" _hitRadius="1" _bFireForward="true" _viewAngle="0" _turnSpeed="30" _aimTolerance="5" _fireInterval="0.2" _damage="0">
 						<_targetTags>
-							<_tagList>
+							<_tags>
 								<item>Player</item>
-							</_tagList>
+							</_tags>
 						</_targetTags>
 					</TurretComponent>
 				</_components>

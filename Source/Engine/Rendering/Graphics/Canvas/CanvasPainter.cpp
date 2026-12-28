@@ -365,13 +365,13 @@ namespace sw
             return slot;
 
         // 텍스처 자리가 찼다 — 같은 가위로 새 일괄을 연다.
-        CanvasBatch& next     = _pDrawList->_batches.emplace_back();
-        CanvasBatch& prior    = _pDrawList->_batches[_pDrawList->_batches.size() - 2];
-        next._firstQuad       = static_cast<uint32>( _pDrawList->_quads.size() );
-        next._scissor         = prior._scissor;
-        next._bScissor        = prior._bScissor;
-        next._textureArray[0] = *pTexture;
-        next._textureCount    = 1;
+        CanvasBatch& next  = _pDrawList->_batches.emplace_back();
+        CanvasBatch& prior = _pDrawList->_batches[_pDrawList->_batches.size() - 2];
+        next._firstQuad    = static_cast<uint32>( _pDrawList->_quads.size() );
+        next._scissor      = prior._scissor;
+        next._bScissor     = prior._bScissor;
+        next._textures[0]  = *pTexture;
+        next._textureCount = 1;
         return 0;
     }
 

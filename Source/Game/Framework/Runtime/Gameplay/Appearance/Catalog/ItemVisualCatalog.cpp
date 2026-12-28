@@ -115,7 +115,7 @@ namespace sw
             {
                 auto [params, bRead]             = GameDataXML::readLeafDef<AppearanceMaterialValueParams>( node, source, context );
                 AppearanceMaterialValueDef value = static_cast<const AppearanceMaterialValueDef&>( params );
-                const optional<float4>     bound = AppearanceMaterialValueDef::makeValue( params._valueList );
+                const optional<float4>     bound = AppearanceMaterialValueDef::makeValue( params._values );
                 if ( bound.has_value() )
                     value._value = *bound;
                 else if ( bRead ) // 빠졌거나 숫자가 아닌 값은 위 읽기가 보고서에 남겼다
@@ -532,7 +532,7 @@ namespace sw
                 bool readBodyVariant( const XMLNode& node, ValidationContext& context )
                 {
                     const ItemVisualBodyVariant variant = GameDataXML::readDef<ItemVisualBodyVariant>( node, _source, context )._value;
-                    if ( variant._bodyList.empty() )
+                    if ( variant._bodies.empty() )
                         context.addError( "Appearance.ForBodyShape", "%#: visual '%#' <ForBody> needs bodies", _source._path, _visual._id.c_str() );
                     else if ( variant._visual.empty() == false )
                         _visual._bodyVariants.push_back( variant );
@@ -612,7 +612,7 @@ namespace sw
 
     bool AppearanceSectionDef::matchesTag( const hashed_string& tag ) const
     {
-        return _name == tag || ( _alias.empty() == false && _alias == tag ) || VectorUtil::contains( _groupList, tag );
+        return _name == tag || ( _alias.empty() == false && _alias == tag ) || VectorUtil::contains( _groups, tag );
     }
 
     float32 AppearanceChannelMaterialDef::computeValue( float32 channelValue ) const
@@ -677,7 +677,7 @@ namespace sw
             return pVisual;
         for ( const ItemVisualBodyVariant& variant : pVisual->_bodyVariants )
         {
-            if ( VectorUtil::contains( variant._bodyList, bodyVisual ) )
+            if ( VectorUtil::contains( variant._bodies, bodyVisual ) )
                 return findVisual( variant._visual ); // 읽기 마무리가 있는 id 인지 봤다
         }
         return pVisual;

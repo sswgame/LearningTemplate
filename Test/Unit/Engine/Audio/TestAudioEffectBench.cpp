@@ -46,7 +46,7 @@ namespace
         {
             AudioEffectDef desc;
             desc._type          = hashed_string( pType );
-            desc._parameterList = parameters;
+            desc._parameters = parameters;
             unique_ptr<AudioEffect> pEffect = AudioEffectRegistry::createEffect( desc, layout );
             if ( pEffect == nullptr )
                 return 0.0;

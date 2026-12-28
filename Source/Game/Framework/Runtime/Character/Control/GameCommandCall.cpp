@@ -70,8 +70,8 @@ namespace sw
             return false;
         }
         vector<ReflectedValue> arguments;
-        arguments.reserve( pFunction->_parameterList.size() );
-        for ( const FunctionParameterInfo& parameter : pFunction->_parameterList )
+        arguments.reserve( pFunction->_parameters.size() );
+        for ( const FunctionParameterInfo& parameter : pFunction->_parameters )
         {
             const ReflectBuiltinIndex builtinIndex = parameter._pType != nullptr ? parameter._pType->_builtinIndex : ReflectBuiltinIndex::kNone;
             const bool                bText        = builtinIndex == ReflectBuiltinOf<string>::kIndex || builtinIndex == ReflectBuiltinOf<hashed_string>::kIndex;

@@ -56,7 +56,7 @@ namespace
         static MeshSkinVertex makeSkin( uint16 joint )
         {
             MeshSkinVertex skin{};
-            skin._jointArray[0]  = joint;
+            skin._joints[0]  = joint;
             skin._weights[0] = 1.0f;
             return skin;
         }
@@ -67,18 +67,18 @@ namespace
             vector<MeshVertex> vertices( 6u );
             for ( size_t index = 0; index < vertices.size(); ++index )
             {
-                vertices[index]._positionArray[0] = static_cast<float>( index % 3u );
+                vertices[index]._positions[0] = static_cast<float>( index % 3u );
                 const size_t triangle             = index / 3u;
-                vertices[index]._positionArray[1] = static_cast<float>( triangle );
-                vertices[index]._normalArray[2]   = 1.0f;
+                vertices[index]._positions[1] = static_cast<float>( triangle );
+                vertices[index]._normals[2]   = 1.0f;
             }
             vector<uint32>   indices{ 0, 1, 2, 3, 4, 5 };
             shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
             SW_EXPECT_TRUE( mesh->setGeometryWithTangents( std::move( vertices ), std::move( indices ) ) );
             SW_EXPECT_TRUE( mesh->setSkin( { makeSkin( kSpine ), makeSkin( kHead ), makeSkin( kHand ), makeSkin( kFinger ), makeSkin( kFinger ), makeSkin( kFinger ) }, MeshSkinBinding::makeIdentity( kBoneCount ) ) );
             MeshLODLevel level{};
-            level._vertexList.resize( 3u );
-            level._indexList      = { 0, 1, 2 };
+            level._vertices.resize( 3u );
+            level._indices      = { 0, 1, 2 };
             level._error          = 0.01f;
             level._skinVertices = { makeSkin( kSpine ), makeSkin( kHead ), makeSkin( kHand ) };
             SW_EXPECT_TRUE( mesh->setLODs( { level } ) );
@@ -110,11 +110,11 @@ SW_TEST_CASE( SkeletonBoneLODTest, MeshMasksDropBonesTheLevelDoesNotWeight )
 
     // 단계를 다시 걸면 관절 목록도 새 단계 것이다. 가중치 0 인 관절(kneeIK)은 들지 않는다.
     MeshLODLevel level{};
-    level._vertexList.resize( 3u );
-    level._indexList                    = { 0, 1, 2 };
+    level._vertices.resize( 3u );
+    level._indices                    = { 0, 1, 2 };
     level._error                        = 0.01f;
     level._skinVertices               = { Util::makeSkin( Util::kFinger ), Util::makeSkin( Util::kFinger ), Util::makeSkin( Util::kFinger ) };
-    level._skinVertices[0]._jointArray[1] = static_cast<uint16>( Util::kKneeIK );
+    level._skinVertices[0]._joints[1] = static_cast<uint16>( Util::kKneeIK );
     SW_REQUIRE_TRUE( mesh->setLODs( { level } ) );
     SkeletonBoneLOD::computeMeshMasks( skeleton, *mesh, requiredMask, masks );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( masks.size() ) );

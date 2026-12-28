@@ -38,14 +38,14 @@ namespace
         static const utf8* getSettingsText()
         {
             return R"(<PhysicsSettings _maxBodyCount="1024" _maxBodyPairCount="1024" _maxContactCount="1024" _tempAllocatorBytes="1048576" _maxDebrisBodyCount="64" _streamingFloorProbeDistance="1" _defaultMaterial="Default">
-                <_channelList>
+                <_channels>
                     <CollisionChannelDef _name="Floor" />
                     <CollisionChannelDef _name="Solid" />
                     <CollisionChannelDef _name="Ghost" />
                     <CollisionChannelDef _name="Mist" />
                     <CollisionChannelDef _name="Look" _type="Trace" _defaultResponse="Block" />
                     <CollisionChannelDef _name="Camera" _type="Trace" _defaultResponse="Ignore" />
-                </_channelList>
+                </_channels>
                 <_profiles>
                     <CollisionProfileDef _name="Floor" _objectChannel="Floor">
                         <_responses><CollisionResponseDef _channel="Ghost" _response="Overlap" /><CollisionResponseDef _channel="Camera" _response="Block" /></_responses>
@@ -71,7 +71,7 @@ namespace
             box._type        = PhysicsShapeType3D::Box;
             box._halfExtents = halfExtents;
             PhysicsBodyDesc3D desc;
-            desc._shapeList.push_back( box );
+            desc._shapes.push_back( box );
             desc._position = position;
             desc._type     = type;
             desc._layer    = layer;
@@ -84,7 +84,7 @@ namespace
             box._type        = PhysicsShapeType2D::Box;
             box._halfExtents = halfExtents;
             PhysicsBodyDesc2D desc;
-            desc._shapeList.push_back( box );
+            desc._shapes.push_back( box );
             desc._position = position;
             desc._type     = type;
             desc._layer    = layer;
@@ -164,7 +164,7 @@ SW_TEST_CASE( CollisionProfileTest, BadProfileIsLoadError )
     SW_EXPECT_LOG( "PhysicsSettings.PhysicsLayerCollidesUnknown" );
     PhysicsSettings settings;
     SW_EXPECT_FALSE( settings.loadFromDetachedText( R"(<PhysicsSettings _maxBodyCount="1024" _maxBodyPairCount="1024" _maxContactCount="1024" _tempAllocatorBytes="65536" _maxDebrisBodyCount="64" _streamingFloorProbeDistance="1" _defaultMaterial="Default">
-        <_channelList><CollisionChannelDef _name="Solid" /><CollisionChannelDef _name="Look" _type="Trace" /></_channelList>
+        <_channels><CollisionChannelDef _name="Solid" /><CollisionChannelDef _name="Look" _type="Trace" /></_channels>
         <_profiles>
             <CollisionProfileDef _name="Default" _objectChannel="Look" />
             <CollisionProfileDef _name="Other" _objectChannel="Solid"><_responses><CollisionResponseDef _channel="Nowhere" /></_responses></CollisionProfileDef>
@@ -183,7 +183,7 @@ SW_TEST_CASE( CollisionProfileTest, MissingDefaultMaterialIsLoadError )
         string text = R"(<PhysicsSettings _maxBodyCount="1024" _maxBodyPairCount="1024" _maxContactCount="1024" _tempAllocatorBytes="65536" _maxDebrisBodyCount="64" _streamingFloorProbeDistance="1" )";
         text += pDefaultAttribute;
         text += R"(>
-        <_channelList><CollisionChannelDef _name="Solid" /></_channelList>
+        <_channels><CollisionChannelDef _name="Solid" /></_channels>
         <_profiles><CollisionProfileDef _name="Default" _objectChannel="Solid" /></_profiles>
         <_materials><PhysicsMaterialDef _name="Default" /><PhysicsMaterialDef _name="Stone" /></_materials>
         <_groundQueryLayers><item>Default</item></_groundQueryLayers>

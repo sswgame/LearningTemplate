@@ -369,7 +369,7 @@ namespace sw
             // 주무기는 무기 표의 소리를 `queueWeaponSound` 가 낸다 — 여기는 특수기뿐이다.
             const MechPilot* const         pPilot = event._pilot.has_value() ? requireSimulation().findPilot( *event._pilot ) : nullptr;
             const MechModeDef* const       pMode  = pPilot != nullptr ? pPilot->getMode() : nullptr;
-            const MechWeaponSlotDef* const pSlot  = pMode != nullptr ? VectorUtil::findBy<&MechWeaponSlotDef::_id>( pMode->_weaponList, event._id ) : nullptr;
+            const MechWeaponSlotDef* const pSlot  = pMode != nullptr ? VectorUtil::findBy<&MechWeaponSlotDef::_id>( pMode->_weapons, event._id ) : nullptr;
             return pSlot != nullptr && pSlot->_type == MechWeaponType::Special ? pSlot->_fireSound : hashed_string{};
         }
         // 근접의 시작 · 맞음은 기술 표의 소리다.

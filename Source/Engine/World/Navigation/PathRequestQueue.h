@@ -131,7 +131,7 @@ namespace sw
             , _pendingList{}
             , _inFlightJobs{}
             , _inFlightHandles{}
-            , _chunkList{}
+            , _chunks{}
             , _stage{}
             , _pSolver{ &solver }
             , _completedCount{ 0 }
@@ -228,11 +228,11 @@ namespace sw
             const uint32 chunkLimit = bWorkers ? pTaskManager->getWorkerCount() + 1 : 1;
             const uint32 chunkCount = MathUtil::max( 1u, MathUtil::min( jobCount, chunkLimit ) );
             _pSolver->prepareBatch( _inFlightJobs, chunkCount );
-            _chunkList.resize( chunkCount );
+            _chunks.resize( chunkCount );
             // 구간마다 이어진 범위 — 일이 서로 독립이라 나누는 모양은 결과에 영향이 없다.
             for ( uint32 chunkIndex = 0; chunkIndex < chunkCount; ++chunkIndex )
             {
-                ChunkTask&   chunk = _chunkList[chunkIndex];
+                ChunkTask&   chunk = _chunks[chunkIndex];
                 const uint32 start = static_cast<uint32>( ( static_cast<uint64>( jobCount ) * chunkIndex ) / chunkCount );
                 const uint32 end   = static_cast<uint32>( ( static_cast<uint64>( jobCount ) * ( chunkIndex + 1 ) ) / chunkCount );
                 chunk._pSolver     = _pSolver;
@@ -242,7 +242,7 @@ namespace sw
             }
             if ( bWorkers == false )
             {
-                for ( ChunkTask& chunk : _chunkList )
+                for ( ChunkTask& chunk : _chunks )
                 {
                     chunk.run();
                 }
@@ -250,7 +250,7 @@ namespace sw
             }
             TaskSubsystem&             taskManager = *pTaskManager;
             TaskSubsystem::SubmitBatch batch{ taskManager }; // 모두 넣은 뒤 한 번 깨운다
-            for ( ChunkTask& chunk : _chunkList )
+            for ( ChunkTask& chunk : _chunks )
             {
                 TaskHandle task = taskManager.emplaceTask( taskName, SW_DELEGATE_METHOD( TaskDelegate, &ChunkTask::run, &chunk ) );
                 taskManager.addToTaskGroup( _stage, task, taskName );
@@ -352,7 +352,7 @@ namespace sw
         vector<PathRequestHandle> _pendingList                    SW_GUARDED_BY( _lock ); ///< 요청 순서 — 워커에 넘기는 순서다
         vector<Job>                                               _inFlightJobs;          ///< 주인 스레드가 `launch` 에서 채우고 `complete` 에서 비운다. 그 사이 워커만 원소를 쓴다
         vector<PathRequestHandle>                                 _inFlightHandles;       ///< `_inFlightJobs` 과 같은 순서의 핸들
-        vector<ChunkTask>                                         _chunkList;
+        vector<ChunkTask>                                         _chunks;
         TaskGroupHandle                                           _stage; ///< 이 줄이 낸 태스크 전부(주인 하나가 묶는다 — `NavMeshState::_bakeStage` 와 같은 모양)
         TSolver*                                                  _pSolver;
         uint64 _completedCount                                    SW_GUARDED_BY( _lock );

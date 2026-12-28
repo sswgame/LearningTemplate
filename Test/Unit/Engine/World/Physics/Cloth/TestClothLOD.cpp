@@ -121,7 +121,7 @@ SW_TEST_CASE( ClothLODTest, RenderMeshIsCreatedOnce )
     ClothComponent*   pCloth  = pObject->addComponent<ClothComponent>();
     SW_REQUIRE_NOT_NULL( pMesh );
     SW_REQUIRE_NOT_NULL( pCloth );
-    vector<float3>& vertices = test::ReflectedFieldRead::edit<vector<float3>>( *pCloth, "_vertexList" );
+    vector<float3>& vertices = test::ReflectedFieldRead::edit<vector<float3>>( *pCloth, "_vertices" );
     pCloth->makeRestVertices( float3{}, quaternion{}, vertices );
     test::ReflectedMethod<void()>::call( *pCloth, "updateRenderMesh" );
     const Mesh* const pFirst = pMesh->getRawMesh();
@@ -164,7 +164,7 @@ SW_TEST_CASE( ClothLODTest, RenderMeshTangentsMatchTheFullComputation )
     ClothComponent*   pCloth  = pObject->addComponent<ClothComponent>();
     SW_REQUIRE_NOT_NULL( pMesh );
     SW_REQUIRE_NOT_NULL( pCloth );
-    vector<float3>& vertices = test::ReflectedFieldRead::edit<vector<float3>>( *pCloth, "_vertexList" );
+    vector<float3>& vertices = test::ReflectedFieldRead::edit<vector<float3>>( *pCloth, "_vertices" );
     pCloth->makeRestVertices( float3{}, quaternion{}, vertices );
     const vector<float3> rests = vertices;
     for ( uint32 frame = 0; frame < 4; ++frame )
@@ -179,14 +179,14 @@ SW_TEST_CASE( ClothLODTest, RenderMeshTangentsMatchTheFullComputation )
         const shared_ptr<const MeshDynamicVertices> pVertices = pMesh->getRawMesh()->getDynamicVertices();
         SW_REQUIRE_TRUE( pVertices != nullptr );
         // 탄젠트는 위치 · 노멀 · UV 만으로 정해진다 — 올린 정점에서 다시 구하면 올린 값 그대로여야 한다.
-        vector<MeshVertex> expectedList = pVertices->_vertexList;
+        vector<MeshVertex> expectedList = pVertices->_vertices;
         Mesh::computeTangents( expectedList );
-        SW_EXPECT_TRUE( Memory::compare( expectedList.data(), pVertices->_vertexList.data(), expectedList.size() * sizeof( MeshVertex ) ) == 0 );
+        SW_EXPECT_TRUE( Memory::compare( expectedList.data(), pVertices->_vertices.data(), expectedList.size() * sizeof( MeshVertex ) ) == 0 );
     }
 
     // UV — 정점의 위치가 가리키는 격자 정점(행 우선 11 × 11)의 열 · 행이다.
     constexpr uint32          kGridSize    = 11;
-    const vector<MeshVertex>& renderedList = pMesh->getRawMesh()->getDynamicVertices()->_vertexList;
+    const vector<MeshVertex>& renderedList = pMesh->getRawMesh()->getDynamicVertices()->_vertices;
     SW_REQUIRE_EQUAL( size_t( 1200 ), renderedList.size() );
     uint32 mismatchCount = 0;
     for ( const MeshVertex& vertex : renderedList )
@@ -198,7 +198,7 @@ SW_TEST_CASE( ClothLODTest, RenderMeshTangentsMatchTheFullComputation )
         }
         const float32 expectedU = static_cast<float32>( gridIndex % kGridSize ) / static_cast<float32>( kGridSize - 1 );
         const float32 expectedV = static_cast<float32>( gridIndex / kGridSize ) / static_cast<float32>( kGridSize - 1 );
-        const bool    bSameUV   = MathUtil::abs( expectedU - vertex._uvArray[0] ) <= Util::kTolerance && MathUtil::abs( expectedV - vertex._uvArray[1] ) <= Util::kTolerance;
+        const bool    bSameUV   = MathUtil::abs( expectedU - vertex._uvs[0] ) <= Util::kTolerance && MathUtil::abs( expectedV - vertex._uvs[1] ) <= Util::kTolerance;
         if ( gridIndex >= vertices.size() || bSameUV == false )
             ++mismatchCount;
     }

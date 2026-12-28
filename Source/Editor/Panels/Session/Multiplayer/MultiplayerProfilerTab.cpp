@@ -81,7 +81,7 @@ namespace sw::editor
                              Fmt( graph._peak, Format().precision( 1 ) ) );
             ImGui::TextUnformatted( LocalizedText::findEnum( channel ) );
             const ScopedEditorID idScope( static_cast<int32>( channel ) );
-            EditorWidgets::plotLines( "##Graph", graph._valueList.data(), static_cast<int32>( graph._valueList.size() ), 0, overlay.c_str(), 0.0f, graph._peak > 0.0f ? graph._peak : 1.0f,
+            EditorWidgets::plotLines( "##Graph", graph._values.data(), static_cast<int32>( graph._values.size() ), 0, overlay.c_str(), 0.0f, graph._peak > 0.0f ? graph._peak : 1.0f,
                                       EditorSize{ EditorWidth::fill(), EditorHeight::measured( height ) } );
         }
     }
@@ -152,7 +152,7 @@ namespace sw::editor
         }
         // 대상 번호는 모은 프로세스 목록에서 왔다(창의 대상 고르기가 그 수로 맞춘다). 자료가 있으면 대상도 있다(`gather`).
         const int32   targetIndex = *context._targetProcessIndex;
-        const string& label       = session._processList[static_cast<size_t>( targetIndex )]._label;
+        const string& label       = session._processes[static_cast<size_t>( targetIndex )]._label;
         ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "ConnectionsSamples", TextArgumentList().addText( "label", label.c_str() ).addInteger( "connectionCount", static_cast<int64>( _viewState._connectionCount ) ).addInteger( "seriesCount", static_cast<int64>( _viewState._sampleCount ) ) ).c_str() );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "ProfilerSource" ) );
         if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdVerb", "Clear" ), SW_LOCKEY( "EditorMultiplayer", "ProfilerClear" ) ) ) )

@@ -32,7 +32,7 @@ namespace sw
 
     expected<void> OnlineProviderFile::validateTypeOnly( const OnlineProviderEntry& entry )
     {
-        if ( entry._settingList.empty() )
+        if ( entry._settings.empty() )
             return {};
         return unexpected( Error{ ErrorType::InvalidArgument, "the development provider type takes no keys besides 'type'", entry._type } );
     }

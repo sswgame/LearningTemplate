@@ -459,13 +459,13 @@ SW_TEST_CASE( AdventureElementGridTest, ElementGridDeterminism )
         sw::optional<sw::AdventureElementGrid> grid = sw::AdventureElementGrid::make( 8, 8, acquireShippedTable() );
         if ( grid.has_value() == false )
             return sw::nullopt;
-        constexpr sw::AdventureMaterial kMaterialArray[] = { sw::AdventureMaterial::Grass, sw::AdventureMaterial::Grass, sw::AdventureMaterial::Wood, sw::AdventureMaterial::Metal,
+        constexpr sw::AdventureMaterial kMaterials[] = { sw::AdventureMaterial::Grass, sw::AdventureMaterial::Grass, sw::AdventureMaterial::Wood, sw::AdventureMaterial::Metal,
                                                            sw::AdventureMaterial::Water, sw::AdventureMaterial::Ice, sw::AdventureMaterial::Empty };
         for ( int32 y = 0; y < grid->getHeight(); ++y )
         {
             for ( int32 x = 0; x < grid->getWidth(); ++x )
             {
-                grid->setMaterial( sw::int2{ x, y }, kMaterialArray[( x * 3 + y ) % static_cast<int32>( SW_COUNT_OF( kMaterialArray ) )] );
+                grid->setMaterial( sw::int2{ x, y }, kMaterials[( x * 3 + y ) % static_cast<int32>( SW_COUNT_OF( kMaterials ) )] );
             }
         }
         return grid;

@@ -17,16 +17,16 @@ namespace sw
 {
     bool AnimationBoneMaskDef::assignEntries( const AnimationBoneMaskRootParams& params, ValidationContext& context )
     {
-        _entryList.clear();
+        _entries.clear();
         for ( const AnimationBoneMaskEntryParams& root : params._roots )
         {
-            _entryList.push_back( AnimationBoneMaskEntry{ root._bone, root._weight, SW_TRUE } );
+            _entries.push_back( AnimationBoneMaskEntry{ root._bone, root._weight, SW_TRUE } );
         }
-        for ( const AnimationBoneMaskEntryParams& bone : params._boneList )
+        for ( const AnimationBoneMaskEntryParams& bone : params._bones )
         {
-            _entryList.push_back( AnimationBoneMaskEntry{ bone._bone, bone._weight, SW_FALSE } );
+            _entries.push_back( AnimationBoneMaskEntry{ bone._bone, bone._weight, SW_FALSE } );
         }
-        if ( _entryList.empty() )
+        if ( _entries.empty() )
         {
             context.addError( "AnimationBoneMask.BoneMaskNeitherRoots", "bone mask '%#' has neither 'roots' nor 'bones'", _name.c_str() );
             return false;
@@ -66,12 +66,12 @@ namespace sw
     AnimationBoneMaskRootParams AnimationBoneMaskDef::makeParams() const
     {
         AnimationBoneMaskRootParams params;
-        for ( const AnimationBoneMaskEntry& entry : _entryList )
+        for ( const AnimationBoneMaskEntry& entry : _entries )
         {
             AnimationBoneMaskEntryParams entryParams;
             entryParams._bone   = entry._bone;
             entryParams._weight = entry._weight;
-            ( entry._bPropagate == SW_TRUE ? params._roots : params._boneList ).push_back( entryParams );
+            ( entry._bPropagate == SW_TRUE ? params._roots : params._bones ).push_back( entryParams );
         }
         return params;
     }
@@ -82,10 +82,10 @@ namespace sw
         outWeights.assign( boneCount, 0.0f );
         // 본마다 그 본에서 시작하는 root 의 가중치다(-1 은 root 가 아님).
         vector<float32>          rootWeights( boneCount, -1.0f );
-        vector<optional<uint32>> singleBones( _entryList.size() ); // 퍼뜨리지 않는 항목의 본(퍼뜨리는 항목은 없음)
-        for ( size_t entryIndex = 0; entryIndex < _entryList.size(); ++entryIndex )
+        vector<optional<uint32>> singleBones( _entries.size() ); // 퍼뜨리지 않는 항목의 본(퍼뜨리는 항목은 없음)
+        for ( size_t entryIndex = 0; entryIndex < _entries.size(); ++entryIndex )
         {
-            const AnimationBoneMaskEntry& entry     = _entryList[entryIndex];
+            const AnimationBoneMaskEntry& entry     = _entries[entryIndex];
             const optional<uint32>        boneIndex = skeleton.findBoneIndex( entry._bone );
             if ( boneIndex.has_value() == false )
             {
@@ -107,10 +107,10 @@ namespace sw
             else if ( parentIndex >= 0 )
                 outWeights[boneIndex] = outWeights[static_cast<uint32>( parentIndex )];
         }
-        for ( size_t entryIndex = 0; entryIndex < _entryList.size(); ++entryIndex )
+        for ( size_t entryIndex = 0; entryIndex < _entries.size(); ++entryIndex )
         {
             if ( singleBones[entryIndex].has_value() )
-                outWeights[*singleBones[entryIndex]] = _entryList[entryIndex]._weight;
+                outWeights[*singleBones[entryIndex]] = _entries[entryIndex]._weight;
         }
         return true;
     }

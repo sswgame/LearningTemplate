@@ -326,7 +326,7 @@ namespace sw
         /// @brief MRT FBO 캐시 키입니다.
         struct CompositeFboKey
         {
-            RHITextureHandle _colorArray[kMaxColorAttachments]{};
+            RHITextureHandle _colors[kMaxColorAttachments]{};
             RHITextureHandle _depth{ 0 };
             uint32           _colorCount{ 0 };
             uint16           _colorSlices[kMaxColorAttachments]{}; ///< 첨부마다 붙인 면
@@ -341,7 +341,7 @@ namespace sw
                     return false;
                 for ( uint32 colorIndex = 0; colorIndex < _colorCount; ++colorIndex )
                 {
-                    const bool bColorMismatch = _colorArray[colorIndex] != other._colorArray[colorIndex] || _colorSlices[colorIndex] != other._colorSlices[colorIndex] ||
+                    const bool bColorMismatch = _colors[colorIndex] != other._colors[colorIndex] || _colorSlices[colorIndex] != other._colorSlices[colorIndex] ||
                                                 _colorMips[colorIndex] != other._colorMips[colorIndex];
                     if ( bColorMismatch )
                         return false;
@@ -354,7 +354,7 @@ namespace sw
                 uint64 hash = Hash::compute<HashAlgorithm::Local>( _depth.getPacked(), _colorCount, _depthSlice, _depthMip );
                 for ( uint32 colorIndex = 0; colorIndex < _colorCount; ++colorIndex )
                 {
-                    hash = Hash::compute<HashAlgorithm::Local>( hash, _colorArray[colorIndex].getPacked(), _colorSlices[colorIndex], _colorMips[colorIndex] );
+                    hash = Hash::compute<HashAlgorithm::Local>( hash, _colors[colorIndex].getPacked(), _colorSlices[colorIndex], _colorMips[colorIndex] );
                 }
                 return static_cast<size_t>( hash );
             }

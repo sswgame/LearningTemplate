@@ -72,7 +72,7 @@ namespace sw
     struct MemoryExportResult
     {
         string                   _folder{};
-        vector<MemoryExportFile> _fileList{};
+        vector<MemoryExportFile> _files{};
     };
 
     /**

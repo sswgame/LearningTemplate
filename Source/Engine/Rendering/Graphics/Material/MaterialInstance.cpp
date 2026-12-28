@@ -255,9 +255,9 @@ namespace sw
         if ( inoutOverride._type == ValueType::Text )
             (void)MaterialPacking::packValueIntoBuffer( *pProp, inoutOverride._text, inoutBytes );
         else if ( inoutOverride._type == ValueType::LinearColor )
-            (void)MaterialPacking::packLinearColorIntoBuffer( *pProp, inoutOverride._valueArray, inoutBytes );
+            (void)MaterialPacking::packLinearColorIntoBuffer( *pProp, inoutOverride._values, inoutBytes );
         else
-            (void)MaterialPacking::packFloatsIntoBuffer( *pProp, inoutOverride._valueArray, inoutOverride.getFloatCount(), inoutBytes );
+            (void)MaterialPacking::packFloatsIntoBuffer( *pProp, inoutOverride._values, inoutOverride.getFloatCount(), inoutBytes );
     }
 
     void MaterialInstance::dropShapeMismatchedOverrides()
@@ -270,7 +270,7 @@ namespace sw
 
     string MaterialInstance::ValueOverride::makeText() const
     {
-        return _type == ValueType::Text ? _text : MaterialPacking::formatFloats( _valueArray, getFloatCount() );
+        return _type == ValueType::Text ? _text : MaterialPacking::formatFloats( _values, getFloatCount() );
     }
 
     const MaterialInstance::ValueOverride* MaterialInstance::findValueOverride( hashed_string name ) const
@@ -295,14 +295,14 @@ namespace sw
             pOverride        = &_valueOverrides.emplace_back();
             pOverride->_name = name;
         }
-        else if ( pOverride->_type == type && Memory::compare( pOverride->_valueArray, pValue, count * sizeof( float32 ) ) == 0 )
+        else if ( pOverride->_type == type && Memory::compare( pOverride->_values, pValue, count * sizeof( float32 ) ) == 0 )
         {
             return;
         }
         pOverride->_text.clear();
         pOverride->_type   = type;
         pOverride->_bDirty = SW_TRUE;
-        Memory::copy( pOverride->_valueArray, pValue, count * sizeof( float32 ) );
+        Memory::copy( pOverride->_values, pValue, count * sizeof( float32 ) );
         markRenderDirty();
     }
 
@@ -566,7 +566,7 @@ namespace sw
         float32 values[4]{};
         if ( pOverride != nullptr && pOverride->_type != ValueType::Text )
         {
-            Memory::copy( values, pOverride->_valueArray, sizeof( values ) );
+            Memory::copy( values, pOverride->_values, sizeof( values ) );
         }
         else
         {

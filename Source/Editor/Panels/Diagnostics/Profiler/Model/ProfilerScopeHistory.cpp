@@ -88,10 +88,10 @@ namespace sw::editor
             if ( slot >= _tracks.size() )
                 _tracks.resize( slot + 1 );
             ScopeTrack& track = _tracks[slot];
-            if ( track._valueList.empty() )
+            if ( track._values.empty() )
             {
                 track._name = pName;
-                track._valueList.assign( _windowFrame, ProfilerScopeHistoryInternal::kNoSample );
+                track._values.assign( _windowFrame, ProfilerScopeHistoryInternal::kNoSample );
             }
             // 카운터 표시는 처음 쌓일 때 선다 — 종류는 매번 다시 본다.
             const bool bCounter = profiler.isCounterScope( slot );
@@ -101,13 +101,13 @@ namespace sw::editor
             float32      value = ProfilerScopeHistoryInternal::kNoSample;
             if ( count > 0 )
                 value = bCounter ? static_cast<float32>( count ) : static_cast<float32>( static_cast<float64>( profiler.getLastFrameNanos( slot ) ) / constant::time::kNanosecondsPerMicrosecond );
-            track._valueList[_writeIndex] = value;
+            track._values[_writeIndex] = value;
         }
         // 이번 프레임에 레지스트리에 없던 트랙(아직 이름이 안 실린 항목)도 항목 하나를 비워 둔다 — 고리의 항목 번호가 모든 트랙에서 같아야 한다.
         for ( size_t slot = scopeCount; slot < _tracks.size(); ++slot )
         {
-            if ( _tracks[slot]._valueList.empty() == false )
-                _tracks[slot]._valueList[_writeIndex] = ProfilerScopeHistoryInternal::kNoSample;
+            if ( _tracks[slot]._values.empty() == false )
+                _tracks[slot]._values[_writeIndex] = ProfilerScopeHistoryInternal::kNoSample;
         }
 
         _writeIndex = ( _writeIndex + 1 ) % _windowFrame;
@@ -133,7 +133,7 @@ namespace sw::editor
         size_t rowCount = 0;
         for ( const ScopeTrack& track : _tracks )
         {
-            const bool bSkipTrack = track._valueList.empty() || track._type != query._type || filter.matches( track._name ) == false;
+            const bool bSkipTrack = track._values.empty() || track._type != query._type || filter.matches( track._name ) == false;
             if ( bSkipTrack )
                 continue;
             if ( rowCount == outRows.size() )
@@ -163,13 +163,13 @@ namespace sw::editor
         outValues.clear();
         for ( const ScopeTrack& track : _tracks )
         {
-            if ( track._valueList.empty() || track._name != scopeName )
+            if ( track._values.empty() || track._name != scopeName )
                 continue;
             // 오래된 것부터 — 다음에 쓸 항목이 가장 오래된 항목이다.
             outValues.reserve( _windowFrame );
             for ( uint32 offset = 0; offset < _windowFrame; ++offset )
             {
-                const float32 value = track._valueList[( _writeIndex + offset ) % _windowFrame];
+                const float32 value = track._values[( _writeIndex + offset ) % _windowFrame];
                 outValues.push_back( value < 0.0f ? 0.0f : value );
             }
             return true;
@@ -183,9 +183,9 @@ namespace sw::editor
             return false;
         for ( const ScopeTrack& track : _tracks )
         {
-            if ( track._valueList.empty() || track._name != scopeName )
+            if ( track._values.empty() || track._name != scopeName )
                 continue;
-            const float32 value = track._valueList[( _writeIndex + _windowFrame * 2 - 1 - frameOffset ) % _windowFrame];
+            const float32 value = track._values[( _writeIndex + _windowFrame * 2 - 1 - frameOffset ) % _windowFrame];
             if ( value < 0.0f )
                 return false;
             outValue = value;
@@ -204,7 +204,7 @@ namespace sw::editor
         text += "\n";
         for ( const ScopeTrack& track : _tracks )
         {
-            if ( track._valueList.empty() )
+            if ( track._values.empty() )
                 continue;
             text += to_string( static_cast<uint64>( track._type ) );
             text += "\t";
@@ -213,7 +213,7 @@ namespace sw::editor
             // 오래된 것부터 — 다음에 쓸 항목이 가장 오래된 항목이다.
             for ( uint32 offset = 0; offset < _windowFrame; ++offset )
             {
-                StringBuilder<>::appendFormatTo( text, "%#%.3f", offset == 0 ? "" : ",", static_cast<float64>( track._valueList[( _writeIndex + offset ) % _windowFrame] ) );
+                StringBuilder<>::appendFormatTo( text, "%#%.3f", offset == 0 ? "" : ",", static_cast<float64>( track._values[( _writeIndex + offset ) % _windowFrame] ) );
             }
             text += "\n";
         }
@@ -251,7 +251,7 @@ namespace sw::editor
             ScopeTrack track;
             track._name = string{ columns[1] };
             track._type = static_cast<ProfilerScopeType>( type );
-            track._valueList.reserve( windowFrame );
+            track._values.reserve( windowFrame );
             const vector<string_view> values = StringUtil::split( columns[2], ",", StringUtil::kSplitDropEmpty );
             if ( values.size() != windowFrame )
                 return false;
@@ -260,7 +260,7 @@ namespace sw::editor
                 float32 value{ 0.0f };
                 if ( StringUtil::parseFloat( token, value ) == false )
                     return false;
-                track._valueList.push_back( value );
+                track._values.push_back( value );
             }
             tracks.push_back( std::move( track ) );
         }
@@ -295,11 +295,11 @@ namespace sw::editor
         // 가장 최근 항목은 다음에 쓸 항목의 바로 앞이다. 고른 프레임은 거기서 뒤로 간다.
         const uint32 offset    = MathUtil::min( frameOffset, _windowFrame - 1 );
         const uint32 lastIndex = ( _writeIndex + _windowFrame * 2 - 1 - offset ) % _windowFrame;
-        outRow._last           = static_cast<float64>( track._valueList[lastIndex] );
+        outRow._last           = static_cast<float64>( track._values[lastIndex] );
 
         sortedList.clear();
         float64 sum{ 0.0 };
-        for ( const float32 value : track._valueList )
+        for ( const float32 value : track._values )
         {
             if ( value < 0.0f )
                 continue;

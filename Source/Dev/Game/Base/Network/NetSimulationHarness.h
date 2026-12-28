@@ -348,7 +348,7 @@ namespace sw
         void collectClients( vector<NetSimulationWorld*>& outWorlds ) const;
         /** @brief 서버(0)와 살아 있는 클라이언트의 월드 번호를 들어온 순서대로 모읍니다. 월드 포인터 목록을 따로 짓지 않는다(프레임마다 부른다). */
         void  collectWorldIndices( vector<int32>& outWorldIndices ) const;
-        int32 getClientCount() const { return static_cast<int32>( _clientList.size() ); }
+        int32 getClientCount() const { return static_cast<int32>( _clients.size() ); }
         /** @brief 살아 있는 클라이언트가 모두 서버에 연결됐으면 true 입니다. */
         bool isEveryClientConnected() const;
 
@@ -375,9 +375,9 @@ namespace sw
         NetSimulationDesc                      _settings;
         SceneEngineSubsystems                  _services; ///< `initialize` 가 받은 묶음(빌림). 월드의 씬을 이것으로 짓는다
         unique_ptr<LoopbackNetwork>            _pNetwork;
-        vector<unique_ptr<Link>>               _linkList;
+        vector<unique_ptr<Link>>               _links;
         unique_ptr<NetSimulationWorld>         _pServer;
-        vector<unique_ptr<NetSimulationWorld>> _clientList; ///< 들어온 순서대로 보관한다
+        vector<unique_ptr<NetSimulationWorld>> _clients; ///< 들어온 순서대로 보관한다
         INetSimulationGame*                    _pGame;
         MonotonicNanoseconds                   _time;
         uint32                                 _tick;

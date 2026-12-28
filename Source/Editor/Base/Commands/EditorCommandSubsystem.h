@@ -100,8 +100,8 @@ namespace sw::editor
      */
     struct EditorContextMenuState
     {
-        vector<EditorMenuItem> _itemList;    ///< `_contextMenuOrder` 순서
-        vector<uint8>          _enabledList; ///< `_itemList` 과 같은 칸의 켜짐(1 = 켜짐)
+        vector<EditorMenuItem> _items;       ///< `_contextMenuOrder` 순서
+        vector<uint8>          _enabledList; ///< `_items` 과 같은 칸의 켜짐(1 = 켜짐)
 
         /** @brief 켜진 항목이 하나라도 있으면 true 입니다(R6 — 없으면 메뉴를 열지 않는다). */
         bool hasEnabledItem() const
@@ -122,7 +122,7 @@ namespace sw::editor
         string                 _parentPath; ///< "MainMenu"
         string                 _name;       ///< "File" — 경로 마디이자 ImGui ID 다(언어와 무관)
         string                 _label;      ///< 메뉴에 보이는 이름(지금 언어). 표시 파일의 메뉴 이름 줄이 정한다(`applyMenuLabels`)
-        vector<EditorMenuItem> _itemList;   ///< `_menuOrder` 순서
+        vector<EditorMenuItem> _items;      ///< `_menuOrder` 순서
     };
 
     /**

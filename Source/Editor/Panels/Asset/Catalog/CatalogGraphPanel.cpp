@@ -44,7 +44,7 @@ namespace sw::editor
         : CatalogDomainPanel( desc )
         , _nodeGraph{ &ed::SetCurrentEditor }
         , _nodes{}
-        , _linkList{}
+        , _links{}
         , _pNodeType{ pNodeType }
         , _pickOutput{}
         , _selectedEntry{ 0 }
@@ -181,8 +181,8 @@ namespace sw::editor
     {
         using Internal = CatalogGraphPanelInternal;
         _nodes.clear();
-        _linkList.clear();
-        collectGraph( _selectedEntry, _nodes, _linkList );
+        _links.clear();
+        collectGraph( _selectedEntry, _nodes, _links );
         const uint32               nodeCount = static_cast<uint32>( _nodes.size() );
         optional<uint32>           pressed;
         optional<CatalogGraphLink> newLink;
@@ -237,7 +237,7 @@ namespace sw::editor
             vector<CatalogGraphLink> links;
             for ( const uint32 linkID : removal._linkIDs )
             {
-                links.push_back( _linkList[linkID - 1] );
+                links.push_back( _links[linkID - 1] );
             }
             reportEdit( removeLinks( _selectedEntry, links ) );
         }
@@ -259,7 +259,7 @@ namespace sw::editor
     {
         using Internal = CatalogGraphPanelInternal;
         unordered_set<uint32> linkedPinSet;
-        for ( const CatalogGraphLink& link : _linkList )
+        for ( const CatalogGraphLink& link : _links )
         {
             linkedPinSet.insert( Internal::toOutputPin( link._fromNode, link._fromOutput ) );
             linkedPinSet.insert( Internal::toInputPin( link._toNode ) );
@@ -298,9 +298,9 @@ namespace sw::editor
             }
             _nodeGraph.endNode();
         }
-        for ( size_t index = 0; index < _linkList.size(); ++index )
+        for ( size_t index = 0; index < _links.size(); ++index )
         {
-            const CatalogGraphLink& link = _linkList[index];
+            const CatalogGraphLink& link = _links[index];
             ed::Link( EditorNodeGraphID::toLinkID( static_cast<uint32>( index + 1 ) ), EditorNodeGraphID::toPinID( Internal::toOutputPin( link._fromNode, link._fromOutput ) ),
                       EditorNodeGraphID::toPinID( Internal::toInputPin( link._toNode ) ) );
         }

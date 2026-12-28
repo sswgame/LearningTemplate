@@ -52,7 +52,7 @@ namespace sw::editor
     struct QuestRow
     {
         string                _id{};
-        vector<QuestStageRow> _stageList{};
+        vector<QuestStageRow> _stages{};
         int32                 _element{ 0 };
         QuestRetryPolicy      _retryPolicy{ QuestRetryPolicy::Immediate };
     };

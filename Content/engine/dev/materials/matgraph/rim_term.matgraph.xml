@@ -3,23 +3,23 @@
 <MaterialGraphDef formatVersion="0">
 	<_nodes>
 		<MaterialGraphNodeDef _name="Power" _type="GraphInput" _position="0,0">
-			<_valueList>
+			<_values>
 				<MaterialGraphValue _name="Name" _value="Power" />
 				<MaterialGraphValue _name="Type" _value="float" />
-			</_valueList>
+			</_values>
 		</MaterialGraphNodeDef>
 		<MaterialGraphNodeDef _name="Fresnel" _type="Fresnel" _position="240,0">
-			<_linkList>
+			<_links>
 				<MaterialGraphLink _pin="Power" _fromNode="Power" _fromPin="Out" />
-			</_linkList>
+			</_links>
 		</MaterialGraphNodeDef>
 		<MaterialGraphNodeDef _name="Rim" _type="GraphOutput" _position="480,0">
-			<_linkList>
+			<_links>
 				<MaterialGraphLink _pin="Value" _fromNode="Fresnel" _fromPin="Out" />
-			</_linkList>
-			<_valueList>
+			</_links>
+			<_values>
 				<MaterialGraphValue _name="Name" _value="Rim" />
-			</_valueList>
+			</_values>
 		</MaterialGraphNodeDef>
 	</_nodes>
 </MaterialGraphDef>

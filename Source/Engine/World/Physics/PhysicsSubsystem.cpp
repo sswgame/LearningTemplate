@@ -65,7 +65,7 @@ namespace sw
             return false;
         PhysicsBackend::initialize2D();
         _bInitialized = SW_TRUE;
-        SW_LOG_INFO_ID( "PhysicsSubsystem.PhysicsReadyLayersMaterials", "Physics ready: %# collision channels, %# materials, %# sub-steps per fixed step", _settings._channelList.size(), _settings._materials.size(), _settings._subStepCount );
+        SW_LOG_INFO_ID( "PhysicsSubsystem.PhysicsReadyLayersMaterials", "Physics ready: %# collision channels, %# materials, %# sub-steps per fixed step", _settings._channels.size(), _settings._materials.size(), _settings._subStepCount );
         return true;
     }
 

@@ -49,9 +49,9 @@
 					                 _projectileGravityScale="0"
 					                 _hitRadius="0.6">
 						<_targetTags>
-							<_tagList>
+							<_tags>
 								<item>Player</item>
-							</_tagList>
+							</_tags>
 						</_targetTags>
 					</TurretComponent>
 				</_components>
@@ -77,9 +77,9 @@
 					               _bVisible="true" />
 					<TagComponent _localID="5249839963692551013">
 						<_tags>
-							<_tagList>
+							<_tags>
 								<item>Player</item>
-							</_tagList>
+							</_tags>
 						</_tags>
 					</TagComponent>
 					<SplineComponent _localID="1299529188794216424" _samplesPerSegment="16" _type="Linear" _bClosed="false">

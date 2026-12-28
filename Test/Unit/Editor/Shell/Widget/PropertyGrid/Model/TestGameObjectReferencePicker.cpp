@@ -41,8 +41,8 @@ SW_TEST_CASE( GameObjectReferencePickerTest, CollectingChoicesAssignsNoFileID )
     editor::GameObjectReferenceScene row;
     editor::GameObjectReferencePickerState::collectSceneChoices( scene, current, row );
     SW_EXPECT_FALSE( row._title.empty() );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, row._choiceList.size() );
-    SW_EXPECT_TRUE( row._choiceList[0]._label == "Alpha" );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, row._choices.size() );
+    SW_EXPECT_TRUE( row._choices[0]._label == "Alpha" );
     SW_EXPECT_EQUAL( pickedID, row._currentObjectID );
     SW_EXPECT_EQUAL( uint64{ 0 }, scene.findFileID( otherID ) ); // 고르지 않은 오브젝트에는 파일 id 가 없다
 }

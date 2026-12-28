@@ -163,7 +163,7 @@ namespace sw
             if ( passState._pso._handle != nullptr && info.shouldDrawSceneMeshes() )
                 fn( passState._pso._handle, passType, info.getDefaultMaterialFilter() ); // 서술이 없는 엔진 슬롯은 표의 거르기다
         }
-        const vector<RenderGraphPassDesc>& passes = _pipeline.getDesc()._passList;
+        const vector<RenderGraphPassDesc>& passes = _pipeline.getDesc()._passes;
         for ( size_t passIndex = 0; passIndex < passes.size() && passIndex < _passPSOOwners.size(); ++passIndex )
         {
             const RenderGraphPassDesc& pass = passes[passIndex];

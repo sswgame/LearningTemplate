@@ -49,7 +49,7 @@ class AssetIdentityCasesTest(unittest.TestCase):
         self.assertTrue(document["_cases"])
         for case in document["_cases"]:
             with self.subTest(case=case["_name"]):
-                map_text = {entry["_assetID"]: entry["_text"] for entry in case["_fileList"]}
+                map_text = {entry["_assetID"]: entry["_text"] for entry in case["_files"]}
                 list_issue, map_guid = evaluate_identities(map_text, rules)
                 actual = sorted((issue.category, issue.asset_id, issue.other) for issue in list_issue)
                 expected = sorted((entry["_type"], entry["_assetID"], entry["_otherAssetID"]) for entry in case["_issues"])
@@ -105,7 +105,7 @@ class AssetReferenceCasesTest(unittest.TestCase):
         self.assertTrue(document["_patternRewriteCases"])
         for case in document["_patternRewriteCases"]:
             with self.subTest(comment=case["_comment"]):
-                text, count = rewrite_config_patterns(case["_path"], case["_text"], [tuple(rule) for rule in case["_ruleList"]], config)
+                text, count = rewrite_config_patterns(case["_path"], case["_text"], [tuple(rule) for rule in case["_rules"]], config)
                 self.assertEqual((text, count), (case["_expectedText"], case["_rewriteCount"]))
 
     def test_undeclared_path_shaped_config_values_are_reported(self) -> None:
@@ -117,7 +117,7 @@ class AssetReferenceCasesTest(unittest.TestCase):
         for case in document["_undeclaredCases"]:
             with self.subTest(path=case["_path"]):
                 actual = find_undeclared_path_values(case["_path"], case["_text"], config)
-                self.assertEqual(actual, [(value["_keyPath"], value["_value"]) for value in case["_valueList"]])
+                self.assertEqual(actual, [(value["_keyPath"], value["_value"]) for value in case["_values"]])
 
 
 # ------------------------------------------------------------------------------

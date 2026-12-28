@@ -246,9 +246,9 @@ namespace sw
         PROPERTY( MaxCount = AdminProtocol::kMaxListCount )
         vector<ServiceAuditEntry> _audits{}; ///< 상한은 `AdminProtocol::kMaxListCount` 와 같다
         PROPERTY( MaxCount = AdminProtocol::kMaxLiveEventCount )
-        vector<AdminLiveEventView> _liveEventList{}; ///< ListLiveEvents 의 결과이다. 상한은 `AdminProtocol::kMaxLiveEventCount` 와 같다
+        vector<AdminLiveEventView> _liveEvents{}; ///< ListLiveEvents 의 결과이다. 상한은 `AdminProtocol::kMaxLiveEventCount` 와 같다
         PROPERTY( MaxCount = AdminProtocol::kMaxReportListCount )
-        vector<ServiceReport> _reportList{}; ///< ListReports 의 결과이며 ResolveReport 는 닫힌 신고 하나이다. 상한은 `AdminProtocol::kMaxReportListCount` 와 같다
+        vector<ServiceReport> _reports{}; ///< ListReports 의 결과이며 ResolveReport 는 닫힌 신고 하나이다. 상한은 `AdminProtocol::kMaxReportListCount` 와 같다
         PROPERTY( MaxCount = AdminProtocol::kMaxRollbackCount )
         vector<AdminRollbackLine> _rollbacks{}; ///< PreviewRollback · ApplyRollback 의 대상이다. 다음 쪽은 `_nextCursor`
         PROPERTY()
@@ -291,7 +291,7 @@ namespace sw
         using ClearMaintenance   = Method<MethodID::ClearMaintenance, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>;   ///< 점검 창 `_scope` 를 푼다
         using PostAnnouncement   = Method<MethodID::PostAnnouncement, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>;   ///< 공지 `_announcementID` 를 게시한다(`_body`, `_start`, `_end`, `_priority`, `_bLiteralText`)
         using RemoveAnnouncement = Method<MethodID::RemoveAnnouncement, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>; ///< 공지 `_announcementID` 를 삭제한다
-        using ListLiveEvents     = Method<MethodID::ListLiveEvents, AdminRequest, AdminReply, OnlineMethodFlag::ReadOnly>;                   ///< 라이브 이벤트 정의를 JSON 글로 돌려준다(`_liveEventList`)
+        using ListLiveEvents     = Method<MethodID::ListLiveEvents, AdminRequest, AdminReply, OnlineMethodFlag::ReadOnly>;                   ///< 라이브 이벤트 정의를 JSON 글로 돌려준다(`_liveEvents`)
         using SetLiveEvent       = Method<MethodID::SetLiveEvent, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>;       ///< `_eventJSON` 정의 하나를 올리거나 덮어쓴다
         using RemoveLiveEvent    = Method<MethodID::RemoveLiveEvent, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>;    ///< 이벤트 `_eventID` 를 지운다
         using SetChannelOperator = Method<MethodID::SetChannelOperator, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>; ///< 계정 `_accountID` 를 채널 `_channelNumber` 운영자로 지정 · 해제한다(Super)

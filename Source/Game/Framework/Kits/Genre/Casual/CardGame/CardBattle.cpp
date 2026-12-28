@@ -267,7 +267,7 @@ namespace sw
             else
                 _exhaustPile.push( removed );
         }
-        for ( const CardBattleEffect& effect : pDef->_effectList )
+        for ( const CardBattleEffect& effect : pDef->_effects )
         {
             applyEffect( effect );
         }

@@ -33,7 +33,7 @@ namespace
         {
             for ( uint32 pointIndex = 0; pointIndex < 3; ++pointIndex )
             {
-                groom._pointList.push_back( float3{ static_cast<float32>( strandIndex ), static_cast<float32>( pointIndex ), 0.0f } );
+                groom._points.push_back( float3{ static_cast<float32>( strandIndex ), static_cast<float32>( pointIndex ), 0.0f } );
             }
         }
         vector<uint8> bytes;

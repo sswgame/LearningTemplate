@@ -21,35 +21,35 @@ namespace sw
             static constexpr size_t kModuleFieldCount = 10; ///< `module` 줄의 칸 수(태그 포함). 순서는 `resolve_modules.py` 머리말
 
             /** @brief `module` 줄의 칸을 모듈로 옮깁니다. 값이 틀리면 false 입니다. */
-            [[nodiscard]] static bool readModule( const vector<string_view>& fieldList, ModuleManifest& outManifest )
+            [[nodiscard]] static bool readModule( const vector<string_view>& fields, ModuleManifest& outManifest )
             {
-                if ( fieldList.size() != kModuleFieldCount || fieldList[1].empty() )
+                if ( fields.size() != kModuleFieldCount || fields[1].empty() )
                     return false;
-                const optional<ModuleType> type     = tryParseEnum<ModuleType>( fieldList[2] );
-                const bool                 bDefault = fieldList[4] == "1";
-                const bool                 bNoEntry = fieldList[5] == "-";
-                const bool                 bEntryOn = fieldList[5] == "1";
-                const bool                 bEntry   = bEntryOn || fieldList[5] == "0";
-                const bool                 bFlags   = ( bDefault || fieldList[4] == "0" ) && ( bNoEntry || bEntry );
+                const optional<ModuleType> type     = tryParseEnum<ModuleType>( fields[2] );
+                const bool                 bDefault = fields[4] == "1";
+                const bool                 bNoEntry = fields[5] == "-";
+                const bool                 bEntryOn = fields[5] == "1";
+                const bool                 bEntry   = bEntryOn || fields[5] == "0";
+                const bool                 bFlags   = ( bDefault || fields[4] == "0" ) && ( bNoEntry || bEntry );
                 if ( type.has_value() == false || bFlags == false )
                     return false;
-                if ( ModuleVersion::parse( fieldList[3], outManifest._version ) == false )
+                if ( ModuleVersion::parse( fields[3], outManifest._version ) == false )
                     return false;
-                outManifest._name              = string( fieldList[1] );
+                outManifest._name              = string( fields[1] );
                 outManifest._type              = *type;
                 outManifest._bEnabledByDefault = bDefault;
                 outManifest._bHasOverride      = bEntry;
                 outManifest._bOverrideEnabled  = bEntryOn;
-                if ( fieldList[6].empty() == false )
+                if ( fields[6].empty() == false )
                 {
-                    for ( const string_view dependency : StringUtil::split( fieldList[6], "," ) )
+                    for ( const string_view dependency : StringUtil::split( fields[6], "," ) )
                     {
                         outManifest._dependencies.push_back( string( dependency ) );
                     }
                 }
-                outManifest._clientOffReason = string( fieldList[7] );
-                outManifest._serverOffReason = string( fieldList[8] );
-                outManifest._description     = string( fieldList[9] );
+                outManifest._clientOffReason = string( fields[7] );
+                outManifest._serverOffReason = string( fields[8] );
+                outManifest._description     = string( fields[9] );
                 return true;
             }
         };
@@ -151,18 +151,18 @@ namespace sw
                 line.remove_suffix( 1 );
             if ( line.empty() )
                 continue;
-            const vector<string_view> fieldList = StringUtil::split( line, "\t" );
-            const string_view         tag       = fieldList[0];
+            const vector<string_view> fields = StringUtil::split( line, "\t" );
+            const string_view         tag    = fields[0];
             if ( tag == "resolve" )
             {
-                for ( size_t index = 1; index < fieldList.size(); ++index )
+                for ( size_t index = 1; index < fields.size(); ++index )
                 {
-                    _previewCommands.push_back( string( fieldList[index] ) );
+                    _previewCommands.push_back( string( fields[index] ) );
                 }
                 continue;
             }
             ModuleManifest manifest;
-            if ( tag != "module" || ModuleCatalogInternal::readModule( fieldList, manifest ) == false )
+            if ( tag != "module" || ModuleCatalogInternal::readModule( fields, manifest ) == false )
                 return unexpected( Error{ ErrorType::InvalidArgument, "a module table line cannot be read - configure the build again", string( line ) }.appendDetail( " in " ).appendDetail( sourcePath ) );
             expected<void> added = addManifest( std::move( manifest ) );
             if ( added.has_value() == false )

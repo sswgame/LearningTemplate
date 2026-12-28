@@ -221,7 +221,7 @@ def _read_load_sample(path: Path) -> tuple[int, LoadSample]:
         frame_p50_ms=int(report[ReportField._pacingMedianMicro]) / MICROSECONDS_PER_MILLISECOND,
         p95_frame_ms=int(report[ReportField._p95FrameMicro]) / MICROSECONDS_PER_MILLISECOND,
         frame_mean_ms=int(report[ReportField._microPerFrame]) / MICROSECONDS_PER_MILLISECOND,
-        worst_frame_ms=tuple(int(micro) / MICROSECONDS_PER_MILLISECOND for micro in report[ReportField._worstFrameMicroList]),
+        worst_frame_ms=tuple(int(micro) / MICROSECONDS_PER_MILLISECOND for micro in report[ReportField._worstFrameMicros]),
         peak_resident_megabytes=peak_resident_bytes / BYTES_PER_MEGABYTE,
         allocations_per_frame=int(report[ReportField._allocationsPerFrameX10]) / 10,
         memory_baseline=report[ReportField._bMemoryBaseline] is True,

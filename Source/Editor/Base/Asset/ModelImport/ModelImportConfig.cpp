@@ -36,7 +36,7 @@ namespace sw::editor
         REFLECT_BODY();
 
         PROPERTY( Name = "rules" )
-        vector<ModelImportRule> _ruleList{};
+        vector<ModelImportRule> _rules{};
     };
 
     namespace
@@ -137,13 +137,13 @@ namespace sw::editor
     }
 
     ModelImportConfig::ModelImportConfig()
-        : _ruleList{}
+        : _rules{}
     {
     }
 
     bool ModelImportConfig::loadFromFile( const AbsolutePath& configPath )
     {
-        _ruleList.clear();
+        _rules.clear();
         string text;
         if ( FileUtil::readOptionalTextFile( configPath, text ) != ReadResult::Read || text.empty() )
         {
@@ -155,38 +155,38 @@ namespace sw::editor
 
     bool ModelImportConfig::load( string_view text )
     {
-        _ruleList.clear();
+        _rules.clear();
         // 규칙이 조용히 기본값이 되면 임포트 결과가 말없이 바뀐다 — 망가진 규칙은 설정 전체를 거부한다. 키 · 값 · 범위는 `PROPERTY` 가 정본이다.
         auto [file, bRead] = JSONFields::readText<ModelImportConfigFile>( text, "ModelImportConfig" );
         if ( bRead == false )
             return false;
-        for ( size_t ruleIndex = 0; ruleIndex < file._ruleList.size(); ++ruleIndex )
+        for ( size_t ruleIndex = 0; ruleIndex < file._rules.size(); ++ruleIndex )
         {
             StringBuilder<constant::buffer::kMax256> sourceBuilder;
             sourceBuilder.appendFormat( "ModelImportConfig rule %#", ruleIndex );
-            if ( normalizeRule( file._ruleList[ruleIndex], sourceBuilder.view() ) == false )
+            if ( normalizeRule( file._rules[ruleIndex], sourceBuilder.view() ) == false )
                 return false;
         }
-        _ruleList = std::move( file._ruleList );
+        _rules = std::move( file._rules );
 
-        for ( size_t ruleIndex = 0; ruleIndex < _ruleList.size(); ++ruleIndex )
+        for ( size_t ruleIndex = 0; ruleIndex < _rules.size(); ++ruleIndex )
         {
             // 한 파일 예외는 그 에셋의 서술에 든다 — 규칙 파일에 두면 옮기거나 이름을 바꿀 때 조용히 빗나간다.
-            const ModelImportRule& rule    = _ruleList[ruleIndex];
+            const ModelImportRule& rule    = _rules[ruleIndex];
             const string_view      pattern = rule._filter.findSingleFilePattern();
             if ( pattern.empty() == false )
             {
                 SW_LOG_ERROR_ID( "AssetImportConfig.SingleFilePattern", "ModelImportConfig: rule %# includes the single file '%#'. Put a one-file exception in that asset's .meta (_importOverrides), not in the folder rules.",
                                  describeRuleInternal( rule._name, ruleIndex ).c_str(), pattern );
-                _ruleList.clear();
+                _rules.clear();
                 return false;
             }
             // 조건 없는 규칙은 나머지를 받는 규칙이라 맨 끝에 하나만 둔다. 중간에 있으면 순서가 뜻을 갖는 설정으로 읽히므로 오류로 멈춘다.
-            if ( rule._filter.isCatchAll() && ruleIndex + 1 < _ruleList.size() )
+            if ( rule._filter.isCatchAll() && ruleIndex + 1 < _rules.size() )
             {
                 SW_LOG_ERROR_ID( "ModelImportConfig.ModelImportConfigRuleNoCondition", "ModelImportConfig: rule #%# ('%#') has no condition, so it takes every path no other rule matches. Put the unconditional rule at the very end of the list, once.",
                                  static_cast<uint32>( ruleIndex ), rule._name.c_str() );
-                _ruleList.clear();
+                _rules.clear();
                 return false;
             }
         }
@@ -266,12 +266,12 @@ namespace sw::editor
     {
         // 조건 없는 규칙(`isCatchAll`)은 겹침 검사에서 빼고, 조건 있는 규칙이 하나도 맞지 않을 때만 받는다. 조건 있는 규칙이 둘 이상 맞으면 순서로 고르지 않고 오류다.
         ModelImportRuleMatch match{};
-        const size_t         ruleCount     = _ruleList.size();
+        const size_t         ruleCount     = _rules.size();
         size_t               firstIndex    = ruleCount;
         size_t               catchAllIndex = ruleCount;
         for ( size_t ruleIndex = 0; ruleIndex < ruleCount; ++ruleIndex )
         {
-            const ModelImportRule& rule = _ruleList[ruleIndex];
+            const ModelImportRule& rule = _rules[ruleIndex];
             if ( rule._filter.matchesPath( relativePath ) == false )
                 continue;
             if ( rule._filter.isCatchAll() )
@@ -284,7 +284,7 @@ namespace sw::editor
             {
                 StringBuilder<constant::buffer::kMax512> errorBuilder;
                 errorBuilder.appendFormat( "ModelImportConfig: '%#' matches both rule %# and rule %#. Narrow one of them with exclude_patterns.", relativePath,
-                                           describeRuleInternal( _ruleList[firstIndex]._name, firstIndex ), describeRuleInternal( rule._name, ruleIndex ) );
+                                           describeRuleInternal( _rules[firstIndex]._name, firstIndex ), describeRuleInternal( rule._name, ruleIndex ) );
                 match._error = errorBuilder.toString();
                 return match;
             }
@@ -293,7 +293,7 @@ namespace sw::editor
         const size_t chosenIndex = firstIndex != ruleCount ? firstIndex : catchAllIndex;
         if ( chosenIndex != ruleCount )
         {
-            match._rule     = _ruleList[chosenIndex];
+            match._rule     = _rules[chosenIndex];
             match._bMatched = true;
         }
         return match;
@@ -302,9 +302,9 @@ namespace sw::editor
     vector<string> ModelImportConfig::findRulesMatchingNothing( const vector<string>& assetPaths ) const
     {
         vector<string> deadList;
-        for ( size_t ruleIndex = 0; ruleIndex < _ruleList.size(); ++ruleIndex )
+        for ( size_t ruleIndex = 0; ruleIndex < _rules.size(); ++ruleIndex )
         {
-            const ModelImportRule& rule = _ruleList[ruleIndex];
+            const ModelImportRule& rule = _rules[ruleIndex];
             if ( rule._filter.isCatchAll() )
                 continue;
             const bool bMatchesSome = ContainerUtil::containsIf( assetPaths, [&rule]( const string& assetPath )

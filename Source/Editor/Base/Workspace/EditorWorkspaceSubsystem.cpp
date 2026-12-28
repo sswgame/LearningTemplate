@@ -256,8 +256,8 @@ namespace sw::editor
     {
         // 옛 id → 새 id 를 한 번 색인하고 받는 쪽마다 찾기만 한다(옮긴 수 × 받는 쪽 칸 수로 훑지 않는다 — 언리얼 리다이렉터 고치기도 옛 경로 → 새 경로 맵이다).
         unordered_map<string, string> oldToNew;
-        oldToNew.reserve( event._moveList.size() );
-        for ( const EditorAssetIDMove& move : event._moveList )
+        oldToNew.reserve( event._moves.size() );
+        for ( const EditorAssetIDMove& move : event._moves )
         {
             oldToNew.insert_or_assign( move._oldID, move._newID );
         }

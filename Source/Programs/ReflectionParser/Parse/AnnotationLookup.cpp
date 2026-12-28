@@ -81,7 +81,7 @@ namespace sw
             static void collectValue( AnnotationOutput& outOutput, const string_view member, const uint8 value )
             {
                 if ( value == SW_TRUE )
-                    outOutput._flagList.push_back( makeOutputName( member, "_b" ) );
+                    outOutput._flags.push_back( makeOutputName( member, "_b" ) );
             }
 
             static void collectValue( AnnotationOutput& outOutput, const string_view member, const string& value )
@@ -122,7 +122,7 @@ namespace sw
             /** @brief 지운 필드 이름입니다. `RemovedField = "_<옛 이름>, _<옛 이름>"`. */
             static void appendRemovedField( ParsedTypeInfo& target, const string_view value )
             {
-                appendNameList( target._removedFieldList, value );
+                appendNameList( target._removedFields, value );
             }
 
             /** @brief 지운 타입 이름입니다. `RemovedType = "sw::OldThing"`. */
@@ -452,7 +452,7 @@ namespace sw
 #define SW_ANNOTATION_IN_Enum( Row )
 #define SW_ANNOTATION_IN_Property( Row )
 #define SW_ANNOTATION_IN_Function( Row )
-        constexpr AnnotationField<ParsedTypeInfo> kReflectFieldArray[] = {
+        constexpr AnnotationField<ParsedTypeInfo> kReflectFields[] = {
 #include "Core/ReflectionSchema/PredefinedAnnotationField.xxx"
         };
 #undef SW_ANNOTATION_IN_Reflect
@@ -461,7 +461,7 @@ namespace sw
         // ── ENUM ──
 #define SW_ANNOTATION_IN_Reflect( Row )
 #define SW_ANNOTATION_IN_Enum( Row ) Row
-        constexpr AnnotationField<ParsedEnumInfo> kEnumFieldArray[] = {
+        constexpr AnnotationField<ParsedEnumInfo> kEnumFields[] = {
 #include "Core/ReflectionSchema/PredefinedAnnotationField.xxx"
         };
 #undef SW_ANNOTATION_IN_Enum
@@ -470,7 +470,7 @@ namespace sw
         // ── PROPERTY ──
 #define SW_ANNOTATION_IN_Enum( Row )
 #define SW_ANNOTATION_IN_Property( Row ) Row
-        constexpr AnnotationField<ParsedPropertyInfo> kPropertyFieldArray[] = {
+        constexpr AnnotationField<ParsedPropertyInfo> kPropertyFields[] = {
 #include "Core/ReflectionSchema/PredefinedAnnotationField.xxx"
         };
 #undef SW_ANNOTATION_IN_Property
@@ -479,7 +479,7 @@ namespace sw
         // ── FUNCTION ──
 #define SW_ANNOTATION_IN_Property( Row )
 #define SW_ANNOTATION_IN_Function( Row ) Row
-        constexpr AnnotationField<ParsedFunctionInfo> kFunctionFieldArray[] = {
+        constexpr AnnotationField<ParsedFunctionInfo> kFunctionFields[] = {
 #include "Core/ReflectionSchema/PredefinedAnnotationField.xxx"
         };
 #undef SW_ANNOTATION_IN_Function
@@ -488,7 +488,7 @@ namespace sw
         // ── ENUMERATOR ──
 #define SW_ANNOTATION_IN_Function( Row )
 #define SW_ANNOTATION_IN_Enumerator( Row ) Row
-        constexpr AnnotationField<ParsedEnumeratorInfo> kEnumeratorFieldArray[] = {
+        constexpr AnnotationField<ParsedEnumeratorInfo> kEnumeratorFields[] = {
 #include "Core/ReflectionSchema/PredefinedAnnotationField.xxx"
         };
 
@@ -512,9 +512,9 @@ namespace sw
 
         /** @brief 표의 Runtime 줄이 모두 @p types 의 값 종류인지 봅니다. 생성 코드의 상수 표가 실을 칸이 없는 값은 조용히 빠지지 않고 여기서 멈춘다. */
         template <typename TParsed, size_t N, size_t TypeCount>
-        constexpr bool hasOnlyRuntimeTypes( const AnnotationField<TParsed> ( &fieldArray )[N], const AnnotationValue ( &types )[TypeCount] )
+        constexpr bool hasOnlyRuntimeTypes( const AnnotationField<TParsed> ( &fields )[N], const AnnotationValue ( &types )[TypeCount] )
         {
-            for ( const AnnotationField<TParsed>& field : fieldArray )
+            for ( const AnnotationField<TParsed>& field : fields )
             {
                 bool bCarried = field._emit != AnnotationEmit::Runtime;
                 for ( const AnnotationValue type : types )
@@ -529,9 +529,9 @@ namespace sw
 
         /** @brief 표에 Runtime 줄이 없는지 봅니다 — 타입 · 열거형 · 열거자의 서술자는 애노테이션 표에서 오는 런타임 칸이 없다. */
         template <typename TParsed, size_t N>
-        constexpr bool hasNoRuntimeField( const AnnotationField<TParsed> ( &fieldArray )[N] )
+        constexpr bool hasNoRuntimeField( const AnnotationField<TParsed> ( &fields )[N] )
         {
-            for ( const AnnotationField<TParsed>& field : fieldArray )
+            for ( const AnnotationField<TParsed>& field : fields )
             {
                 if ( field._emit == AnnotationEmit::Runtime )
                     return false;
@@ -541,9 +541,9 @@ namespace sw
 
         constexpr AnnotationValue kPropertyRuntimeTypes[] = { AnnotationValue::Bool, AnnotationValue::String };
         constexpr AnnotationValue kFunctionRuntimeTypes[] = { AnnotationValue::Bool, AnnotationValue::NetRole };
-        static_assert( hasOnlyRuntimeTypes( kPropertyFieldArray, kPropertyRuntimeTypes ), "PropertyMetadataDesc carries flags and texts only - add a column before adding a Runtime PROPERTY row" );
-        static_assert( hasOnlyRuntimeTypes( kFunctionFieldArray, kFunctionRuntimeTypes ), "FunctionDesc carries flags and a net role only - add a column before adding a Runtime FUNCTION row" );
-        static_assert( hasNoRuntimeField( kReflectFieldArray ) && hasNoRuntimeField( kEnumFieldArray ) && hasNoRuntimeField( kEnumeratorFieldArray ),
+        static_assert( hasOnlyRuntimeTypes( kPropertyFields, kPropertyRuntimeTypes ), "PropertyMetadataDesc carries flags and texts only - add a column before adding a Runtime PROPERTY row" );
+        static_assert( hasOnlyRuntimeTypes( kFunctionFields, kFunctionRuntimeTypes ), "FunctionDesc carries flags and a net role only - add a column before adding a Runtime FUNCTION row" );
+        static_assert( hasNoRuntimeField( kReflectFields ) && hasNoRuntimeField( kEnumFields ) && hasNoRuntimeField( kEnumeratorFields ),
                        "REFLECT, ENUM and ENUMERATOR rows are Display, Editor or Manual - the type and enum descriptors have no runtime annotation column" );
 
         /** @brief 수집 DTO 형식의 스코프입니다. 아래 다섯 DTO 만 채운다(명시적 인스턴스화도 그 다섯뿐이다). */
@@ -551,19 +551,19 @@ namespace sw
         constexpr AnnotationScope<TParsed> kAnnotationScope{};
         template <>
         constexpr AnnotationScope<ParsedTypeInfo> kAnnotationScope<ParsedTypeInfo>{
-            &annotation::kReflect, kReflectFieldArray, static_cast<uint32>( SW_COUNT_OF( kReflectFieldArray ) ) };
+            &annotation::kReflect, kReflectFields, static_cast<uint32>( SW_COUNT_OF( kReflectFields ) ) };
         template <>
         constexpr AnnotationScope<ParsedEnumInfo> kAnnotationScope<ParsedEnumInfo>{
-            &annotation::kEnum, kEnumFieldArray, static_cast<uint32>( SW_COUNT_OF( kEnumFieldArray ) ) };
+            &annotation::kEnum, kEnumFields, static_cast<uint32>( SW_COUNT_OF( kEnumFields ) ) };
         template <>
         constexpr AnnotationScope<ParsedPropertyInfo> kAnnotationScope<ParsedPropertyInfo>{
-            &annotation::kProperty, kPropertyFieldArray, static_cast<uint32>( SW_COUNT_OF( kPropertyFieldArray ) ) };
+            &annotation::kProperty, kPropertyFields, static_cast<uint32>( SW_COUNT_OF( kPropertyFields ) ) };
         template <>
         constexpr AnnotationScope<ParsedFunctionInfo> kAnnotationScope<ParsedFunctionInfo>{
-            &annotation::kFunction, kFunctionFieldArray, static_cast<uint32>( SW_COUNT_OF( kFunctionFieldArray ) ) };
+            &annotation::kFunction, kFunctionFields, static_cast<uint32>( SW_COUNT_OF( kFunctionFields ) ) };
         template <>
         constexpr AnnotationScope<ParsedEnumeratorInfo> kAnnotationScope<ParsedEnumeratorInfo>{
-            &annotation::kEnumerator, kEnumeratorFieldArray, static_cast<uint32>( SW_COUNT_OF( kEnumeratorFieldArray ) ) };
+            &annotation::kEnumerator, kEnumeratorFields, static_cast<uint32>( SW_COUNT_OF( kEnumeratorFields ) ) };
     } // namespace
 
     template <typename TParsed>

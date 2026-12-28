@@ -948,7 +948,7 @@ namespace sw
     // ======================================================================
 
     ObjectStateBatch::ObjectStateBatch( ObjectIDSpace idSpace )
-        : _entryList{}
+        : _entries{}
         , _savedIDToObject{}
         , _savedNameToEntry{}
         , _componentKeyTextMap{}
@@ -962,7 +962,7 @@ namespace sw
     ObjectStateBatch::~ObjectStateBatch()
     {
         // 기록만 하고 연결하지 않으면 그 오브젝트들은 루트로 남는다. 부른 쪽이 `finish` 를 빠뜨린 것이다.
-        SW_ASSERT( _entryList.empty() || _bFinished );
+        SW_ASSERT( _entries.empty() || _bFinished );
     }
 
     void ObjectStateBatch::addReferenceTarget( GameObject* pObject, uint64 savedID, hashed_string savedName )
@@ -991,8 +991,8 @@ namespace sw
             return;
         SW_ASSERT( _bFinished == false );
 
-        const uint32 entryIndex = static_cast<uint32>( _entryList.size() );
-        _entryList.push_back( Entry{ pObject, savedID, savedName, bExternalParentAllowed, loadedPurpose, savedIDScope } );
+        const uint32 entryIndex = static_cast<uint32>( _entries.size() );
+        _entries.push_back( Entry{ pObject, savedID, savedName, bExternalParentAllowed, loadedPurpose, savedIDScope } );
         // 같은 id 나 이름이 둘이면 먼저 기록된 것을 쓴다(문서에 이름이 겹친 씬 오브젝트가 있을 수 있다).
         if ( savedID != 0 )
             _savedIDToObject.emplace( savedID, pObject );
@@ -1008,7 +1008,7 @@ namespace sw
 
         // 1) 이름. 읽는 동안 다른 오브젝트가 잠시 차지하고 있던 저장된 이름이 이제 비었으면 되찾는다. 플레이 중 이름을 서로 바꾼 오브젝트를
         //    되돌리면 앞의 것이 뒤의 것 이름을 잠시 차지하고 있어서, 이 단계가 없으면 앞의 것이 영영 `Left_2` 로 남는다. 아직 차지한 오브젝트가 있으면 그대로 둔다.
-        for ( const Entry& entry : _entryList )
+        for ( const Entry& entry : _entries )
         {
             GameObject* pObject = entry._pObject;
             // 상태 읽기는 형제 순서(`_siblingOrder` PROPERTY)를 세터 없이 쓴다(리플렉션 쓰기라 형식으로 막지 못한다). 구조 세대를 여기서 올린다.
@@ -1021,14 +1021,14 @@ namespace sw
         }
 
         // 2) 부착. 모든 오브젝트가 생긴 뒤라 자식이 부모보다 먼저 읽혔어도 부모를 찾는다.
-        for ( const Entry& entry : _entryList )
+        for ( const Entry& entry : _entries )
         {
             if ( entry._loadedPurpose.has_value() ) // 가리킴 대상으로만 기록한 오브젝트는 읽은 배치가 이미 이었다
                 resolveEntry( entry );
         }
 
         // 3) 핸들 PROPERTY. 부착과 같은 규칙으로 저장된 id 를 이 실행의 오브젝트로 옮긴다. 가리키던 오브젝트가 나중에 읽혔어도 찾는다.
-        for ( const Entry& entry : _entryList )
+        for ( const Entry& entry : _entries )
         {
             if ( entry._loadedPurpose.has_value() )
                 _bReferencesResolved = resolveObjectReferences( entry ) && _bReferencesResolved;
@@ -1036,7 +1036,7 @@ namespace sw
 
         // 4) 값을 다 읽고 연결했다. 컴포넌트가 값을 에셋으로 바꾼다(`Component::onPostLoad`, 편집 중에도). 부착과 핸들이 해석된 뒤라 그것을 읽어도
         //    이 실행의 오브젝트다(언리얼의 `PostLoad` 도 패키지의 오브젝트를 모두 읽고 연결한 뒤에 온다). 상태를 읽지 않은 항목(가리킴 대상)은 건너뛴다.
-        for ( const Entry& entry : _entryList )
+        for ( const Entry& entry : _entries )
         {
             if ( entry._loadedPurpose.has_value() == false || entry._pObject->isPendingDestroy() )
                 continue;
@@ -1055,7 +1055,7 @@ namespace sw
         // 5) 읽은 값을 검증한다(`ReflectionValidation`). 결과는 `SceneValidationIssuesSubsystem` 로 간다(맵 검사). 값을 고치거나 로드를 멈추지 않는다.
         //    씬 밖 매니저(복원 검증 · 프리팹 원형 · 기본값 견본)는 건너뛴다. 결과 표는 그 매니저와 함께 버려지고, 같은 상태를 받는 산 오브젝트의 배치가
         //    다시 검증한다 — 남기면 같은 경고가 두 번 찍히고 복원마다 검증을 두 번 돈다.
-        for ( const Entry& entry : _entryList )
+        for ( const Entry& entry : _entries )
         {
             const GameObjectManager* pManager       = entry._pObject->getManager();
             const bool               bScratchObject = pManager != nullptr && pManager->isTransient();
@@ -1206,7 +1206,7 @@ namespace sw
     {
         const auto mapIt = _savedNameToEntry.find( savedName );
         if ( mapIt != _savedNameToEntry.end() )
-            return _entryList[mapIt->second]._pObject;
+            return _entries[mapIt->second]._pObject;
         return savedName.empty() == false && _externalResolver.isBound() ? _externalResolver( 0, savedName ) : nullptr;
     }
 

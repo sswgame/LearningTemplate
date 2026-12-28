@@ -106,9 +106,9 @@ namespace sw
             {
                 const float64 end = static_cast<float64>( targets[index] );
                 if ( value._bStep )
-                    value._channelArray[index] = sample._progress >= stepAt ? end : active._from._channelArray[index];
+                    value._channels[index] = sample._progress >= stepAt ? end : active._from._channels[index];
                 else
-                    value._channelArray[index] = active._from._channelArray[index] + ( end - active._from._channelArray[index] ) * static_cast<float64>( sample._weight );
+                    value._channels[index] = active._from._channels[index] + ( end - active._from._channels[index] ) * static_cast<float64>( sample._weight );
             }
             (void)pTarget->writeAnimatedValue( path, value ); // false 는 값이 같은 프레임이다
             if ( sample._bFinished == false )

@@ -18,7 +18,7 @@ namespace
     /** @brief 스케줄러의 기록 목록을 `PROPERTY( Transient )` 칸으로 읽습니다. */
     struct RenderViewSchedulerTestAccess
     {
-        static constexpr const utf8* kEntryListField = "_entryList";
+        static constexpr const utf8* kEntryListField = "_entries";
 
         static uint32 getTrackedCount( const RenderViewScheduler& scheduler )
         {

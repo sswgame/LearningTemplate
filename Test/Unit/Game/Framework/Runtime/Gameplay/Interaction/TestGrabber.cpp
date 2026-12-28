@@ -76,7 +76,7 @@ namespace
             const bool  bLoaded = ObjectStateSerializer::load( pHolder,
                                                                R"(<GameObject _schemaVersion="0" _name="Holder" _bActive="true"><_components><SceneComponent _localPosition="0,0,0" />)"
                                                                 R"(<PawnComponent _autoPossess="None"><_buttons><item>Carry</item></_buttons></PawnComponent>)"
-                                                                R"(<GrabberComponent _grabButton="Carry" _reach="2" _throwSpeed="4"><_grabbableTags><_tagList><item>Test.Grabbable</item></_tagList></_grabbableTags></GrabberComponent>)"
+                                                                R"(<GrabberComponent _grabButton="Carry" _reach="2" _throwSpeed="4"><_grabbableTags><_tags><item>Test.Grabbable</item></_tags></_grabbableTags></GrabberComponent>)"
                                                                 R"(</_components></GameObject>)",
                                                                SerializeFormat::XML,
                                                                ObjectLoadContext{ SerializePurpose::Authoring } );

@@ -186,8 +186,8 @@ namespace sw
         if ( _patching == PackPatchMode::None )
             return; // 패치를 쓰지 않는 빌드는 번호도 내용 목록도 갖지 않는다
         vector<const PackContentEntry*> sortedList;
-        sortedList.reserve( _entryList.size() );
-        for ( const PackContentEntry& entry : _entryList )
+        sortedList.reserve( _entries.size() );
+        for ( const PackContentEntry& entry : _entries )
         {
             sortedList.push_back( &entry );
         }
@@ -220,7 +220,7 @@ namespace sw
         if ( record._patching == PackPatchMode::Chain )
         {
             record._build = reader.readString();
-            (void)reader.readCountedList( record._entryList, PackPatchManifestInternal::kEntryMinBytes, [&reader]( PackContentEntry& entry )
+            (void)reader.readCountedList( record._entries, PackPatchManifestInternal::kEntryMinBytes, [&reader]( PackContentEntry& entry )
             {
                 entry._path        = reader.readString();
                 entry._contentHash = reader.readUint64();
@@ -234,7 +234,7 @@ namespace sw
             return false;
         }
         unordered_map<PathKey, uint64> pathToHash;
-        if ( PackPatchManifestInternal::tryMakePathTable( record._entryList, sourceLabel, pathToHash ) == false )
+        if ( PackPatchManifestInternal::tryMakePathTable( record._entries, sourceLabel, pathToHash ) == false )
             return false;
         *this = std::move( record );
         return true;

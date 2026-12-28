@@ -143,7 +143,7 @@ namespace sw
         /** @brief 이 프레임의 환경이 든 씬의 정체성입니다(`SceneEnvironmentSubsystem::getIdentity`). 바뀌면 렌더러가 지난 씬에서 쌓은 월드 공간 상태(`WaterRippleRenderer`)를 버린다. */
         IdentityToken _environmentIdentity{};
         /** @brief 이번 프레임의 추가 뷰(CCTV, 백미러, 분할 화면, PiP)입니다. 쉬는 뷰도 실립니다(`RenderViewRequest::_bRender`). */
-        vector<RenderViewRequest> _viewList{};
+        vector<RenderViewRequest> _views{};
         /**
          * @brief 화면 2D(UI, 월드 글자) 그리기 목록입니다. 렌더 스레드가 위젯을 볼 수 없으므로 이것만 넘어갑니다. 글리프 아틀라스 업로드는 차분이라 `_deltas` 에 있다.
          * @details 렌더러가 자기 것과 바꿔치기로 받습니다(`FrameRenderer::executePacket`). 저장소가 돌아 다음 프레임에 다시 쓰입니다.
@@ -243,7 +243,7 @@ namespace sw
             _rainOcclusion   = RainOcclusionSettings{};
             _materialGlobals = MaterialGlobals{};
             _environmentIdentity.reset();
-            _viewList.clear();
+            _views.clear();
             _canvas.clear();
             _mainView          = RenderViewSettings{};
             _screenshot        = PacketScreenshotClaim{}; // 지난 프레임에 쓰지 못한 사진이 남았으면 여기서 알린다(장치 없는 제출 · 렌더 스레드 없음)

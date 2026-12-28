@@ -54,7 +54,7 @@ namespace sw
 
         AbsolutePath           _executablePath{};                      ///< 자식으로 띄울 App(이 프로세스의 실행 파일)
         string                 _scenarioPath{};                        ///< `-scenario` 의 값 그대로
-        vector<string>         _backendList{};                         ///< 명령줄 이름(`dx11` · `vk` …) — 쿠킹 표 순서
+        vector<string>         _backends{};                            ///< 명령줄 이름(`dx11` · `vk` …) — 쿠킹 표 순서
         vector<string>         _passThroughArguments{};                ///< 자식에 그대로 넘길 원본 인자(`-unattended` · `-EnableEditor` …) — 백엔드 목록 · 로그 · 보고 · 백엔드 인자는 뺐다
         AbsolutePath           _logFilePath{};                         ///< 부모의 `-log-file`(비면 기본 폴더)
         AbsolutePath           _reportPath{};                          ///< 부모의 `-scenario-report`(비면 기본 폴더의 `parent.json`)
@@ -94,7 +94,7 @@ namespace sw
         [[nodiscard]] static expected<AutomationBackendSplit> parseBackendSplit( string_view text );
 
         /**
-         * @brief 백엔드마다(@p params 의 `_backendList` 순서) 돌릴 `-scenario` 목록입니다. 나누지 않으면 모두 같은 목록입니다.
+         * @brief 백엔드마다(@p params 의 `_backends` 순서) 돌릴 `-scenario` 목록입니다. 나누지 않으면 모두 같은 목록입니다.
          * @details Independent 로 나누면 판정이 백엔드에 달린 단계(등록이 `_bBackendEvaluation` 인 `<ExpectImage>` · `<Record>` … · `everyBackend` 를 적은 단계 · 렌더러 감시 값 `RHI.*` · `GPU.*` · `Render.*` …)가 있는 시나리오는 모두에게,
          *          나머지는 순서대로 돌아가며 하나에게 준다. 정착 감시 값(`Assets.Pending`)을 기다리기만 하는 `<WaitUntil>` 은 판정이 아니라 준비라 세지 않는다.
          *          All 이면 모든 시나리오를 돌아가며 하나에게 준다. 체인의 순서는 그대로다.

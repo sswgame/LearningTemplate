@@ -104,7 +104,7 @@ namespace sw
         PROPERTY( MaxCount = NetSnapshotLimit::kMaxListedObjects )
         vector<NetSnapshotObjectBody> _fullList{};
         PROPERTY( MaxCount = NetSnapshotLimit::kMaxListedObjects )
-        vector<NetSnapshotChunkBody> _chunkList{};
+        vector<NetSnapshotChunkBody> _chunks{};
     };
 
     /** @brief 입력 한 틱의 바이트입니다. */

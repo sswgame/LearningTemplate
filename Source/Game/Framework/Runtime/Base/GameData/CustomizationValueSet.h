@@ -61,7 +61,7 @@ namespace sw
         void overlay( const CustomizationValueSet& other );
         void clear()
         {
-            _valueList.clear();
+            _values.clear();
             _schemaVersion = nullopt;
         }
         /** @brief 값을 쓴 스키마의 판입니다. 없으면 판을 찍지 않은 값입니다. */
@@ -72,10 +72,10 @@ namespace sw
         /** @brief 판과 이름 · 값이 모두 같은 집합인지입니다. 순서는 보지 않고, 판을 찍지 않은 쪽(지금 판)은 어느 판과도 맞는 것으로 봅니다. */
         bool isEquivalent( const CustomizationValueSet& other ) const;
         /** @brief 순서 · 판까지 그대로 같은 집합인지입니다(바뀐 것이 없는지 보는 판정). 뜻이 같은지는 `isEquivalent` 다. */
-        bool                              operator==( const CustomizationValueSet& other ) const { return _valueList == other._valueList && _schemaVersion == other._schemaVersion; }
-        const vector<CustomizationValue>& getValues() const { return _valueList; }
-        bool                              isEmpty() const { return _valueList.empty(); }
-        size_t                            getCount() const { return _valueList.size(); }
+        bool                              operator==( const CustomizationValueSet& other ) const { return _values == other._values && _schemaVersion == other._schemaVersion; }
+        const vector<CustomizationValue>& getValues() const { return _values; }
+        bool                              isEmpty() const { return _values.empty(); }
+        size_t                            getCount() const { return _values.size(); }
         /** @brief 읽기 검사입니다(이름이 빈 값 · 겹친 이름). 세이브 · 데이터에서 읽은 집합도 `setValue` 가 지키는 "이름마다 값 하나" 를 지켜야 한다. */
         void validateRead( ValidationContext& context ) const;
 
@@ -84,7 +84,7 @@ namespace sw
 
     private:
         PROPERTY()
-        vector<CustomizationValue> _valueList{};
+        vector<CustomizationValue> _values{};
         PROPERTY()
         optional<uint32> _schemaVersion{};
     };

@@ -320,7 +320,7 @@ namespace sw
                 return unexpected( Error{ ErrorType::InvalidArgument, "a folder of the pack manifest must stay inside the pack", line._folder } );
             }
             entry._folder = PathUtil::trimTrailingSlashes( PathUtil::normalizePath( line._folder ).str() );
-            manifest._entryList.push_back( std::move( entry ) );
+            manifest._entries.push_back( std::move( entry ) );
         }
         return manifest;
     }
@@ -383,7 +383,7 @@ namespace sw
 
     const ContentPackEntry* ContentPackManifest::findEntry( string_view type, string_view owner ) const
     {
-        for ( const ContentPackEntry& entry : _entryList )
+        for ( const ContentPackEntry& entry : _entries )
         {
             if ( entry._type == type && entry._owner == owner )
                 return &entry;

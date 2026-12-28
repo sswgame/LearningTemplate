@@ -32,12 +32,12 @@ namespace sw
          * @brief @p item 을 키 @p readyKey 와 함께 넣습니다. 기준값이 @p readyKey 이상이 되면 꺼낼 수 있습니다.
          * @details 넣고 꺼낼 때 항목을 옮긴다(복사하지 않는다) — 항목은 대개 해제 델리게이트라, 캡처가 인라인 버퍼를 넘으면 복사마다 힙을 잡는다.
          */
-        void push( TItem item, uint64 readyKey ) { _entryList.push_back( Entry{ std::move( item ), readyKey } ); }
+        void push( TItem item, uint64 readyKey ) { _entries.push_back( Entry{ std::move( item ), readyKey } ); }
 
         /** @brief 기준값 @p threshold 에서 꺼낼 수 있는 항목 수입니다. */
         size_t countReady( uint64 threshold ) const
         {
-            return static_cast<size_t>( ContainerUtil::countIf( _entryList, [threshold]( const Entry& entry )
+            return static_cast<size_t>( ContainerUtil::countIf( _entries, [threshold]( const Entry& entry )
             { return entry._readyKey <= threshold; } ) );
         }
 
@@ -46,19 +46,19 @@ namespace sw
         {
             // 한 번 훑으며 남는 것을 앞으로 당긴다. `std::stable_partition` 은 임시 버퍼를 힙에 잡아 잠금 아래에서 할당한다.
             size_t keptCount = 0;
-            for ( size_t index = 0; index < _entryList.size(); ++index )
+            for ( size_t index = 0; index < _entries.size(); ++index )
             {
-                Entry& entry = _entryList[index];
+                Entry& entry = _entries[index];
                 if ( entry._readyKey <= threshold )
                 {
                     outItems.push_back( std::move( entry._item ) );
                     continue;
                 }
                 if ( keptCount != index )
-                    _entryList[keptCount] = std::move( entry );
+                    _entries[keptCount] = std::move( entry );
                 ++keptCount;
             }
-            _entryList.erase( _entryList.begin() + static_cast<ptrdiff_t>( keptCount ), _entryList.end() );
+            _entries.erase( _entries.begin() + static_cast<ptrdiff_t>( keptCount ), _entries.end() );
         }
 
         /**
@@ -108,20 +108,20 @@ namespace sw
         /** @brief 키와 상관없이 모든 항목을 넣은 순서대로 @p outItems 뒤에 붙이고 비웁니다(종료 · GPU 유휴 뒤 남은 해제를 모두 실행할 때). */
         void takeAll( vector<TItem>& outItems )
         {
-            for ( Entry& entry : _entryList )
+            for ( Entry& entry : _entries )
             {
                 outItems.push_back( std::move( entry._item ) );
             }
-            _entryList.clear();
+            _entries.clear();
         }
 
         /** @brief 두 목록을 맞바꿉니다(할당 없음). 잠금 아래에서 통째로 넘겨받고, 실행은 잠금 밖에서 할 때 씁니다. */
-        void swap( RetireList& other ) noexcept { _entryList.swap( other._entryList ); }
+        void swap( RetireList& other ) noexcept { _entries.swap( other._entries ); }
 
         /** @brief 아직 꺼내지 않은 항목 수입니다. */
-        size_t size() const { return _entryList.size(); }
+        size_t size() const { return _entries.size(); }
         /** @brief 항목이 없는지 봅니다. */
-        bool isEmpty() const { return _entryList.empty(); }
+        bool isEmpty() const { return _entries.empty(); }
 
     private:
         struct Entry
@@ -130,6 +130,6 @@ namespace sw
             uint64 _readyKey{ 0 };
         };
 
-        vector<Entry> _entryList;
+        vector<Entry> _entries;
     };
 } // namespace sw

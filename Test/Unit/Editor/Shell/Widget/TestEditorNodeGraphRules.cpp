@@ -24,7 +24,7 @@ namespace
         {
             using Fragment = vector<uint32>;
 
-            vector<float2>         _positionList{};
+            vector<float2>         _positions{};
             uint32                 _insertedCount{ 0 };
             EditorGraphEditCommand _lastCommand{ EditorGraphEditCommand::None };
             float2                 _lastOffset{};
@@ -33,7 +33,7 @@ namespace
             {
                 for ( const uint32 nodeID : inoutNodeIDs )
                 {
-                    if ( nodeID < _positionList.size() )
+                    if ( nodeID < _positions.size() )
                         outFragment.push_back( nodeID );
                 }
                 inoutNodeIDs = outFragment; // 없는 노드는 복사하지 않는다(잘라내기도 지우지 않는다)
@@ -62,7 +62,7 @@ namespace
             {
                 for ( const uint32 nodeID : fragment )
                 {
-                    outPositions.push_back( _positionList[nodeID] );
+                    outPositions.push_back( _positions[nodeID] );
                 }
             }
             void insertFragment( Fragment&& fragment, EditorGraphEditCommand command, const float2& offset )
@@ -147,7 +147,7 @@ SW_TEST_CASE( EditorNodeGraphRulesTest, MinimapFitsContentAndRoundTrips )
 SW_TEST_CASE( EditorNodeGraphRulesTest, ClipboardCommandsShareOnePlacement )
 {
     EditorNodeGraphRulesTestInternal::ClipboardProbePolicy policy{};
-    policy._positionList = {
+    policy._positions = {
         float2{100.0f, 50.0f},
         float2{ 40.0f, 80.0f},
         float2{300.0f, 10.0f}

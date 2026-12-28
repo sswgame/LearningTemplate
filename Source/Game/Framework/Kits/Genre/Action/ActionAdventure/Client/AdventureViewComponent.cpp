@@ -244,7 +244,7 @@ namespace sw
         const float32 cellSize = director.getElementCellSize();
         for ( const AdventureRegionDef& region : pRegions->getAll() )
         {
-            for ( const AdventureCellDef& cell : region._cellList )
+            for ( const AdventureCellDef& cell : region._cells )
             {
                 const SRGBColor& color = cell._material == AdventureMaterial::Water ? _borderColor : _propColor;
                 const float3     size{ cellSize, _borderWidth * 2.0f, cellSize };

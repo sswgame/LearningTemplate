@@ -100,7 +100,7 @@ namespace sw
                 } );
                 elements( io, graph._childNodes, counts._child, []( StateIO& entryIO, uint32& child )
                 { entryIO.value( child ); } );
-                elements( io, graph._linkList, counts._link, []( StateIO& entryIO, FractureLink& link )
+                elements( io, graph._links, counts._link, []( StateIO& entryIO, FractureLink& link )
                 {
                     entryIO.value( link._leafA );
                     entryIO.value( link._leafB );
@@ -116,21 +116,21 @@ namespace sw
                     entryIO.value( piece._hullPointCount );
                 } );
                 // 탄젠트는 싣지 않는다. 조각 메시는 `Mesh::setVertices` 가 위치 · 노멀 · UV 로 구한다(`FractureRenderUnits`).
-                elements( io, inoutAsset._vertexList, counts._vertex, []( StateIO& entryIO, MeshVertex& vertex )
+                elements( io, inoutAsset._vertices, counts._vertex, []( StateIO& entryIO, MeshVertex& vertex )
                 {
-                    for ( float32& value : vertex._positionArray )
+                    for ( float32& value : vertex._positions )
                     {
                         entryIO.value( value );
                     }
-                    for ( float32& value : vertex._normalArray )
+                    for ( float32& value : vertex._normals )
                     {
                         entryIO.value( value );
                     }
-                    for ( float32& value : vertex._uvArray )
+                    for ( float32& value : vertex._uvs )
                     {
                         entryIO.value( value );
                     }
-                    for ( float32& value : vertex._colorArray )
+                    for ( float32& value : vertex._colors )
                     {
                         entryIO.value( value );
                     }
@@ -147,7 +147,7 @@ namespace sw
     {
         if ( piece >= _pieces.size() )
             return {};
-        return vector_reference<const MeshVertex>{ _vertexList.data() + _pieces[piece]._firstVertex, _pieces[piece]._vertexCount };
+        return vector_reference<const MeshVertex>{ _vertices.data() + _pieces[piece]._firstVertex, _pieces[piece]._vertexCount };
     }
 
     vector_reference<const float3> FractureAsset::getPieceHull( uint32 piece ) const
@@ -178,7 +178,7 @@ namespace sw
             context.addError( "FractureAsset.Invalid", "piece count differs from leaf count" );
             return;
         }
-        if ( _vertexList.size() % 3 != 0 || _triangleSlots.size() * 3 != _vertexList.size() )
+        if ( _vertices.size() % 3 != 0 || _triangleSlots.size() * 3 != _vertices.size() )
         {
             context.addError( "FractureAsset.Invalid", "triangle slots do not match the vertex list" );
             return;
@@ -188,7 +188,7 @@ namespace sw
         for ( const FracturePiece& piece : _pieces )
         {
             const bool bInvalidPieceVertexRange = piece._firstVertex != expectedVertex || piece._vertexCount % 3 != 0 || piece._vertexCount == 0 ||
-                                                  ByteReader::isRangeInside( piece._firstVertex, piece._vertexCount, _vertexList.size() ) == false;
+                                                  ByteReader::isRangeInside( piece._firstVertex, piece._vertexCount, _vertices.size() ) == false;
             if ( bInvalidPieceVertexRange )
             {
                 context.addError( "FractureAsset.Invalid", "piece vertex ranges must be contiguous triangle lists" );
@@ -201,7 +201,7 @@ namespace sw
                 return;
             }
         }
-        if ( expectedVertex != _vertexList.size() )
+        if ( expectedVertex != _vertices.size() )
         {
             context.addError( "FractureAsset.Invalid", "vertex list longer than the pieces" );
             return;
@@ -209,7 +209,7 @@ namespace sw
         const bool bNonFiniteShape = _boundsMin.isFinite() == false || _boundsMax.isFinite() == false ||
                                      ContainerUtil::containsIf( _hullPoints, []( const float3& point )
         { return point.isFinite() == false; } ) ||
-                                     ContainerUtil::containsIf( _vertexList, []( const MeshVertex& vertex )
+                                     ContainerUtil::containsIf( _vertices, []( const MeshVertex& vertex )
         { return vertex.getPosition().isFinite() == false; } );
         if ( bNonFiniteShape )
         {
@@ -230,7 +230,7 @@ namespace sw
     {
         _graph.clear();
         _pieces.clear();
-        _vertexList.clear();
+        _vertices.clear();
         _triangleSlots.clear();
         _hullPoints.clear();
         _boundsMin = float3{};
@@ -245,8 +245,8 @@ namespace sw
         counts._leaf   = _graph._leafCount;
         counts._node   = static_cast<uint32>( _graph._nodes.size() );
         counts._child  = static_cast<uint32>( _graph._childNodes.size() );
-        counts._link   = static_cast<uint32>( _graph._linkList.size() );
-        counts._vertex = static_cast<uint32>( _vertexList.size() );
+        counts._link   = static_cast<uint32>( _graph._links.size() );
+        counts._vertex = static_cast<uint32>( _vertices.size() );
         counts._hull   = static_cast<uint32>( _hullPoints.size() );
         Archive archive;
         archive.writeFormatHeader( kFormat );

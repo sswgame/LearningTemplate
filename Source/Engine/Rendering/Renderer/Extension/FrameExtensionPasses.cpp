@@ -193,9 +193,9 @@ namespace sw
                 }
             }
             signature = Hash::compute<HashAlgorithm::Local>( signature, accepted._declarationHash ); // 선언 해시는 검사 결과와 함께 다시 쓴다(글을 프레임마다 해시하지 않는다)
-            _passList.push_back( pass );
+            _passes.push_back( pass );
         }
-        if ( _passList.empty() == false )
+        if ( _passes.empty() == false )
             _frameSignature = signature != 0 ? signature : 1ull; // 0 은 "모듈 패스 없음" 이다
 
         // 3) 선언이 그래프에 묶인 것과 다르면(처음 · 확장 등록 · 해제 · 선언 변경) 다음 `registerPassCallbacks` 가 모듈 노드를 새로 넣는다.
@@ -354,7 +354,7 @@ namespace sw
     void FrameExtensionPasses::releaseFrame()
     {
         // 모듈이 넣은 콜백(람다)의 소멸 코드는 모듈에 있다 — 모듈 구간(ScopedExtensionRender) 안에서 놓는다. 그래프 노드(이름뿐)는 남아도 모듈 코드를 가리키지 않는다.
-        _passList.clear();
+        _passes.clear();
         _scratchAcceptedList.clear();
         _scratchProgramDescs.clear();
         _drawCollector.clear();

@@ -81,7 +81,7 @@ namespace sw
                 expected<void> captured{};
                 for ( uint32 faceIndex = 0; faceIndex < ReflectionProbeAsset::kFaceCount && captured.has_value(); ++faceIndex )
                 {
-                    ReflectionProbeFaceCapture& face = outFaceSet._faceArray[faceIndex];
+                    ReflectionProbeFaceCapture& face = outFaceSet._faces[faceIndex];
                     pCamera->setLocalPosition( capturePosition );
                     pCamera->lookAt( capturePosition + face._forward );
                     manager.flushSceneTransforms();

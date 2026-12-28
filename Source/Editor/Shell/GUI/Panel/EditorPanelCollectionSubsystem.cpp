@@ -646,13 +646,13 @@ namespace sw::editor
             const bool                     bAsked    = retries.empty() || VectorUtil::contains( retries, pPanel );
             if ( pDocument == nullptr || bAsked == false )
                 continue;
-            const size_t                 firstIndex = batch._entryList.size();
-            const DocumentAutosaveResult take       = pDocument->takeAutosaveCopies( batch._entryList );
+            const size_t                 firstIndex = batch._entries.size();
+            const DocumentAutosaveResult take       = pDocument->takeAutosaveCopies( batch._entries );
             if ( take == DocumentAutosaveResult::Deferred )
                 _deferredList.push_back( pPanel );
-            for ( size_t index = firstIndex; index < batch._entryList.size(); )
+            for ( size_t index = firstIndex; index < batch._entries.size(); )
             {
-                EditorDocumentAutosaveEntry& entry = batch._entryList[index];
+                EditorDocumentAutosaveEntry& entry = batch._entries[index];
                 entry._ownerPanelID                = panelEntry._id;
                 if ( pDocument->getDocumentAssetPath().empty() )
                     entry._panelID = panelEntry._id; // 연 에셋이 없는 상태 문서다 — 복원이 이 패널을 연다
@@ -662,7 +662,7 @@ namespace sw::editor
                 {
                     // 기준 해시가 없는 사본은 복구가 원본과 견줄 수 없다(씬 자동 저장도 이때 쓰지 않는다)
                     SW_LOG_WARNING_ID( "EditorPanelCollectionSubsystem.AutosaveSourceUnreadable", "자동 저장: 원본 '%#' 을 읽지 못해 사본을 쓰지 않았습니다: %#", entry._documentPath, sourceHash.error() );
-                    VectorUtil::removeAt( batch._entryList, index );
+                    VectorUtil::removeAt( batch._entries, index );
                     continue;
                 }
                 entry._sourceContentHash = *sourceHash;
@@ -675,7 +675,7 @@ namespace sw::editor
             _sinceCopy.restart();
             _bForceNext = false;
         }
-        if ( batch._entryList.empty() )
+        if ( batch._entries.empty() )
             return;
         _writeJob.start<&EditorDocumentAutosaveBatch::writeAll>( "EditorDocumentAutosaveWrite", std::move( batch ) );
     }

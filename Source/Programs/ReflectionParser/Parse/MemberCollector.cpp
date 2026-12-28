@@ -26,7 +26,7 @@ namespace sw
         : _pType{ &type }
         , _pSession{ &session }
         , _methodSignatures{}
-        , _fieldList{}
+        , _fields{}
         , _bSkipConstructors{ SW_FALSE }
         , _bBodyFound{ SW_FALSE }
         , _bHasError{ SW_FALSE }
@@ -425,7 +425,7 @@ namespace sw
                     parameter._bHoldsTypedHandle = CursorReader::containsTypeIdentity( valueType, typeidentity::kTypedComponentHandle );
                     if ( CursorReader::getTypeIdentity( valueType ) == typeidentity::kTypedComponentHandle )
                         parameter._handleTargetTypeName = session._typeNameMap.normalize( CursorReader::getTemplateArgumentSpelling( valueType, 0 ) );
-                    method._parameterList.push_back( std::move( parameter ) );
+                    method._parameters.push_back( std::move( parameter ) );
                 }
                 return true;
             }
@@ -612,7 +612,7 @@ namespace sw
             }
         }
         const StateDeclaration declaration = field._declaration;
-        _fieldList.push_back( std::move( field ) );
+        _fields.push_back( std::move( field ) );
         return declaration;
     }
 
@@ -718,7 +718,7 @@ namespace sw
             parameter._typeName = session._typeNameMap.normalize( CursorReader::getTypeSpelling( clang_getArgType( functionType, static_cast<uint32>( argumentIndex ) ) ) );
             if ( static_cast<size_t>( argumentIndex ) < names.size() )
                 parameter._name = names[static_cast<size_t>( argumentIndex )];
-            event._parameterList.push_back( std::move( parameter ) );
+            event._parameters.push_back( std::move( parameter ) );
         }
         _pType->_events.push_back( std::move( event ) );
     }
@@ -808,7 +808,7 @@ namespace sw
                 return;
             }
         }
-        _pType->_propertyList.push_back( std::move( prop ) );
+        _pType->_properties.push_back( std::move( prop ) );
     }
 
     void MemberCollector::collectAccessorProperty( const CXCursor cursor, const string& spelling )
@@ -863,7 +863,7 @@ namespace sw
         }
         // 값이 객체 밖에 있어 레이아웃 스키마가 필드처럼 읽고 쓸 수 없습니다.
         prop._layoutType = LayoutTypeAnalyzer::makeIneligibleLayoutType( make_shared<ParsedLayoutType>(), "accessor property (the value lives outside the object)" );
-        _pType->_propertyList.push_back( std::move( prop ) );
+        _pType->_properties.push_back( std::move( prop ) );
     }
 
     bool MemberCollector::resolveAndValidateProperty( ParsedPropertyInfo& prop, const CXType valueType, const string& owner ) const
@@ -1131,12 +1131,12 @@ namespace sw
     {
         const auto isStateDeclaration = []( const CollectedField& field )
         { return field._declaration == StateDeclaration::Custom || field._declaration == StateDeclaration::Transient; };
-        if ( ContainerUtil::containsIf( _fieldList, isStateDeclaration ) == false )
+        if ( ContainerUtil::containsIf( _fields, isStateDeclaration ) == false )
             return;
         vector<string> baseFieldNames;
         MemberCollectorInternal::collectBaseFieldNames( recordCursor, baseFieldNames );
         const ParserSession& session = *_pSession;
-        for ( const CollectedField& field : _fieldList )
+        for ( const CollectedField& field : _fields )
         {
             if ( isStateDeclaration( field ) == false )
                 continue;
@@ -1163,7 +1163,7 @@ namespace sw
 
     MemberCollector::DevPropertyCategory MemberCollector::classifyDevProperty( const CollectedField& field, const vector<string>& baseFieldNames ) const
     {
-        const bool bNameTaken = VectorUtil::contains( baseFieldNames, field._name ) || VectorUtil::contains( _pType->_removedFieldList, field._name );
+        const bool bNameTaken = VectorUtil::contains( baseFieldNames, field._name ) || VectorUtil::contains( _pType->_removedFields, field._name );
         if ( bNameTaken || CursorReader::isSpelledInSource( field._cursor, field._name ) == false )
             return DevPropertyCategory::None;
         const ParserSession& session   = *_pSession;
@@ -1186,7 +1186,7 @@ namespace sw
         clang_getExpansionLocation( clang_getCursorLocation( recordCursor ), &declarationFile, nullptr, nullptr, nullptr );
         const string headerPath = declarationFile != nullptr ? CursorReader::takeString( clang_getFileName( declarationFile ) ) : string{};
         bool         bStateType = isDerivedFromComponent( recordCursor, _pSession->_config );
-        for ( const ParsedPropertyInfo& prop : _pType->_propertyList )
+        for ( const ParsedPropertyInfo& prop : _pType->_properties )
         {
             bStateType = bStateType || prop._bRuntimeState == SW_TRUE || prop._bSaveGame == SW_TRUE;
         }
@@ -1197,7 +1197,7 @@ namespace sw
         if ( bStateType == false )
             MemberCollectorInternal::collectBaseFieldNames( recordCursor, baseFieldNames );
         bool bValid = true;
-        for ( const CollectedField& field : _fieldList )
+        for ( const CollectedField& field : _fields )
         {
             const string owner        = TypeSpelling::joinScope( _pType->_fullyQualifiedName, field._name );
             const bool   bMarked      = field._declaration == StateDeclaration::Custom || field._declaration == StateDeclaration::Transient;
@@ -1244,11 +1244,11 @@ namespace sw
         if ( _pType->_bInterface == SW_TRUE )
         {
             // 상태가 붙으면 인터페이스가 아니다(`I` 붙은 상태 베이스가 다시 생기지 않게) — 생성 코드의 `static_assert` 보다 먼저 고칠 자리를 말한다.
-            if ( _fieldList.empty() == false )
+            if ( _fields.empty() == false )
             {
                 SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORInterfaceHasState", _pType->_site,
                                         "REFLECT( Interface ) '%#' has a data member '%#' - an interface is pure virtual functions only; move the state to the implementing component.",
-                                        _pType->_fullyQualifiedName, _fieldList.front()._name );
+                                        _pType->_fullyQualifiedName, _fields.front()._name );
                 bValid = false;
             }
             if ( _pType->_baseCount != 0 )
@@ -1280,7 +1280,7 @@ namespace sw
                 }
             }
             const CollectedField* pField = nullptr;
-            for ( const CollectedField& field : _fieldList )
+            for ( const CollectedField& field : _fields )
             {
                 if ( field._name == entry._portMember )
                     pField = &field;

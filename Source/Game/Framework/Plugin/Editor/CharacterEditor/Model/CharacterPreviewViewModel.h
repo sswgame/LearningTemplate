@@ -163,7 +163,7 @@ namespace sw::editor
         [[nodiscard]] bool tryGetSocketGizmoFrame( const GameObject& body, float4x4& outWorld, float4x4& outParentWorld ) const;
         /** @brief 소켓 파일의 소켓 축(편집 중 정의를 몸의 지금 포즈에 얹은 자리)을 선 값으로 모읍니다. 고른 소켓은 길고 밝다. 풀지 못하면 상태 줄에 알린다. */
         void gatherSocketAxes( const GameObject& body );
-        /** @brief 피팅이 찾은 관통 점(`FitPenetration::_pointList`, 바인드 공간)을 몸의 월드 변환으로 옮겨 빨간 십자 선 값으로 모읍니다. 관통이 없으면 비어 있다. */
+        /** @brief 피팅이 찾은 관통 점(`FitPenetration::_points`, 바인드 공간)을 몸의 월드 변환으로 옮겨 빨간 십자 선 값으로 모읍니다. 관통이 없으면 비어 있다. */
         void gatherPenetrationPoints( const GameObject& body );
         /** @brief 강조 구간 · 고른 구간의 윤곽과 집은 자리 십자를 선 값으로 모으고, 집기 정점 수를 셉니다. */
         void gatherBodyPickOutline( Scene* pScene, const GameObject& body );

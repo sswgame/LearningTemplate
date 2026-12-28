@@ -56,7 +56,7 @@ namespace sw
         , _schedule{}
         , _pendingSave{}
         , _bHasPendingSave{ SW_FALSE }
-        , _positionList{}
+        , _positions{}
         , _bodySpeeds{}
         , _significancePolicy{}
     {
@@ -106,7 +106,7 @@ namespace sw
         _schedule.setPathing( nullptr, &_finePathing );
         if ( _schedule.initialize( *_pCatalog, settings, FarmVillageGameModeComponentInternal::computeAbsoluteMinute( clock ) ) == false )
             return false;
-        _positionList.assign( static_cast<size_t>( _schedule.getNPCCount() ), float3{} );
+        _positions.assign( static_cast<size_t>( _schedule.getNPCCount() ), float3{} );
         _bodySpeeds.assign( static_cast<size_t>( _schedule.getNPCCount() ), 0.0f );
         return true;
     }
@@ -116,7 +116,7 @@ namespace sw
         for ( int32 npcIndex = 0; npcIndex < _schedule.getNPCCount(); ++npcIndex )
         {
             _schedule.setNPCLOD( npcIndex, ScheduleLOD::Near );
-            _positionList[static_cast<size_t>( npcIndex )] = _schedule.getNPCView( npcIndex )._location._position;
+            _positions[static_cast<size_t>( npcIndex )] = _schedule.getNPCView( npcIndex )._location._position;
         }
     }
 
@@ -269,8 +269,8 @@ namespace sw
         // 정의는 일정이 든 자리 번호로 바로 읽는다. 프레임마다 NPC 마다 id 로 카탈로그를 찾지 않고, 일정이 서 있는 그 카탈로그의 정의만 본다.
         for ( int32 npcIndex = 0; npcIndex < _schedule.getNPCCount(); ++npcIndex )
         {
-            _positionList[static_cast<size_t>( npcIndex )] = _schedule.getNPCView( npcIndex )._location._position;
-            _bodySpeeds[static_cast<size_t>( npcIndex )]   = _schedule.getNPCDef( npcIndex )._unitsPerMinute * minutesPerSecond * _bodyCatchUpScale;
+            _positions[static_cast<size_t>( npcIndex )]  = _schedule.getNPCView( npcIndex )._location._position;
+            _bodySpeeds[static_cast<size_t>( npcIndex )] = _schedule.getNPCDef( npcIndex )._unitsPerMinute * minutesPerSecond * _bodyCatchUpScale;
         }
     }
 
@@ -278,9 +278,9 @@ namespace sw
     {
         optional<int32> nearest;
         float32         nearestDistance = _talkRadius;
-        for ( int32 npcIndex = 0; npcIndex < static_cast<int32>( _positionList.size() ); ++npcIndex )
+        for ( int32 npcIndex = 0; npcIndex < static_cast<int32>( _positions.size() ); ++npcIndex )
         {
-            const float32 distance = float3::getHorizontalDistance( position, _positionList[static_cast<size_t>( npcIndex )] );
+            const float32 distance = float3::getHorizontalDistance( position, _positions[static_cast<size_t>( npcIndex )] );
             if ( distance <= nearestDistance )
             {
                 nearest         = npcIndex;
@@ -334,7 +334,7 @@ namespace sw
 
     AbsolutePosition FarmVillageGameModeComponent::getVillagerPosition( int32 npcIndex ) const
     {
-        const float3* const pPosition = VectorUtil::findAt( _positionList, npcIndex );
+        const float3* const pPosition = VectorUtil::findAt( _positions, npcIndex );
         return AbsolutePosition{ pPosition != nullptr ? *pPosition : float3{} };
     }
 
@@ -351,9 +351,9 @@ namespace sw
     void FarmVillageGameModeComponent::collectNeighborPositions( int32 npcIndex, vector<float3>& outPositions ) const
     {
         // 자기 앞 구간과 뒤 구간을 범위 복사로 옮긴다(원소마다 push_back 하지 않는다). 범위 밖 번호면 전부 이웃이다.
-        const size_t selfIndex = VectorUtil::isValidIndex( _positionList, npcIndex ) ? static_cast<size_t>( npcIndex ) : _positionList.size();
-        outPositions.assign( _positionList.begin(), _positionList.begin() + static_cast<ptrdiff_t>( selfIndex ) );
-        if ( selfIndex < _positionList.size() )
-            outPositions.insert( outPositions.end(), _positionList.begin() + static_cast<ptrdiff_t>( selfIndex + 1 ), _positionList.end() );
+        const size_t selfIndex = VectorUtil::isValidIndex( _positions, npcIndex ) ? static_cast<size_t>( npcIndex ) : _positions.size();
+        outPositions.assign( _positions.begin(), _positions.begin() + static_cast<ptrdiff_t>( selfIndex ) );
+        if ( selfIndex < _positions.size() )
+            outPositions.insert( outPositions.end(), _positions.begin() + static_cast<ptrdiff_t>( selfIndex + 1 ), _positions.end() );
     }
 } // namespace sw

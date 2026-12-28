@@ -218,9 +218,9 @@ namespace sw
 
     bool UIPropertyPath::isValid() const
     {
-        if ( _propertyList.empty() )
+        if ( _properties.empty() )
             return false;
-        for ( const PropertyHandle& handle : _propertyList )
+        for ( const PropertyHandle& handle : _properties )
         {
             if ( handle.find() == nullptr )
                 return false;
@@ -236,9 +236,9 @@ namespace sw
     void* UIPropertyPath::findLeafOwner( void* pRoot ) const
     {
         void* pOwner = pRoot;
-        for ( uint32 index = 0; index + 1 < static_cast<uint32>( _propertyList.size() ) && pOwner != nullptr; ++index )
+        for ( uint32 index = 0; index + 1 < static_cast<uint32>( _properties.size() ) && pOwner != nullptr; ++index )
         {
-            pOwner = _propertyList[index].get().getRawPointer( pOwner );
+            pOwner = _properties[index].get().getRawPointer( pOwner );
         }
         return pOwner;
     }
@@ -282,7 +282,7 @@ namespace sw
                 outPath = UIPropertyPath{};
                 return unexpected( Error{ ErrorType::Unsupported, "the path goes through a container", path } );
             }
-            outPath._propertyList.push_back( PropertyHandle::of( *pType, *pProperty ) );
+            outPath._properties.push_back( PropertyHandle::of( *pType, *pProperty ) );
             if ( bIsLast == false )
                 pType = pProperty->resolveValueTypes( engine::getSubsystem<TypeRegistry>() )._pType;
         }

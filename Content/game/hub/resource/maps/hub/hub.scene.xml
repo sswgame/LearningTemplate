@@ -18,9 +18,9 @@
 				<Add after="#a359bedb2b11b548">
 					<TagComponent _localID="5249839963692551013">
 						<_tags>
-							<_tagList>
+							<_tags>
 								<item>Player</item>
-							</_tagList>
+							</_tags>
 						</_tags>
 					</TagComponent>
 				</Add>
@@ -73,12 +73,12 @@
 			<GameObject _schemaVersion="0" _name="CardTableGate" _bActive="true" _bAlwaysLoaded="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-6,1,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Trigger" _material="Default" _mass="0" _bTrigger="true">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="1.5,1,1.5" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Default">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.933,0" _localRotation="0,0,0" _localScale="1.5,0.667,1.5" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="guid:5a485fd676fa5d3fd8c9c9b6ce521b35" _materialPath="guid:2beb61c1485660ca589cdbd85874fcfc" _boundsRadius="1.418" />
 					<MinigameTriggerComponent _localID="8526823632005175649" _activatorTag="Player" _bOnce="false" _bIgnoreSpawnInside="true" _minigame="cardtable" />
@@ -89,12 +89,12 @@
 			<GameObject _schemaVersion="0" _name="ArcadeGate" _bActive="true" _bAlwaysLoaded="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="6,1,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Trigger" _material="Default" _mass="0" _bTrigger="true">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="1.5,1,1.5" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Default">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.933,0" _localRotation="0,0,0" _localScale="1.5,0.667,1.5" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="guid:5a485fd676fa5d3fd8c9c9b6ce521b35" _materialPath="guid:2beb61c1485660ca589cdbd85874fcfc" _boundsRadius="1.418" />
 					<MinigameTriggerComponent _localID="8526823632005175649" _activatorTag="Player" _bOnce="false" _bIgnoreSpawnInside="true" _minigame="kitdemo_actioncombat" />
@@ -140,12 +140,12 @@
 			<GameObject _schemaVersion="0" _name="TomeSeedWell" _bActive="true" _bAlwaysLoaded="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-12,1,-12" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Trigger" _material="Default" _mass="0" _bTrigger="true">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="1,1,1" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Default">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="-0,-0.6,-0.004" _localRotation="0,45,0" _localScale="0.8,0.8,0.8" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="guid:8d0a7b17da23d046a144758508a4a35f" _materialPath="guid:013d461677af91548a619d5234951063" _boundsRadius="0.338" />
 					<CollectibleComponent _localID="8526823632005175649" _activatorTag="Player" _bOnce="false" _statID="tome_seed_well" _regionStatID="tome_village" _displayName="우물가 씨앗" />
@@ -156,12 +156,12 @@
 			<GameObject _schemaVersion="0" _name="TomeSeedFence" _bActive="true" _bAlwaysLoaded="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-12,1,-20" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Trigger" _material="Default" _mass="0" _bTrigger="true">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="1,1,1" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Default">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="-0,-0.6,-0.004" _localRotation="0,45,0" _localScale="0.8,0.8,0.8" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="guid:8d0a7b17da23d046a144758508a4a35f" _materialPath="guid:013d461677af91548a619d5234951063" _boundsRadius="0.338" />
 					<CollectibleComponent _localID="8526823632005175649" _activatorTag="Player" _bOnce="false" _statID="tome_seed_fence" _regionStatID="tome_village" _displayName="울타리 밑 씨앗" />
@@ -172,12 +172,12 @@
 			<GameObject _schemaVersion="0" _name="TomeSeedHill" _bActive="true" _bAlwaysLoaded="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-12,1,-28" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Trigger" _material="Default" _mass="0" _bTrigger="true">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="1,1,1" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Default">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="-0,-0.6,-0.004" _localRotation="0,45,0" _localScale="0.8,0.8,0.8" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="guid:8d0a7b17da23d046a144758508a4a35f" _materialPath="guid:013d461677af91548a619d5234951063" _boundsRadius="0.338" />
 					<CollectibleComponent _localID="8526823632005175649" _activatorTag="Player" _bOnce="false" _statID="tome_seed_hill" _regionStatID="tome_village" _displayName="언덕 씨앗" />
@@ -188,12 +188,12 @@
 			<GameObject _schemaVersion="0" _name="TomeBoard" _bActive="true" _bAlwaysLoaded="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-7,1,-7" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Trigger" _material="Default" _mass="0" _bTrigger="true">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="1,1,1" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Default">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,-1,0" _localRotation="0,0,0" _localScale="0.667,0.667,0.667" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="guid:d1c604a7f6c47cf2cce00c745c9b04fd" _materialPath="guid:33d4f2fc072ce8277b58c8a812a63f05" _boundsRadius="0.851" />
 					<CodexBoardComponent _localID="8526823632005175649" _activatorTag="Player" _bOnce="false" _regionStatID="tome_village" _regionName="마을 씨앗" />
@@ -282,12 +282,12 @@
 			<GameObject _schemaVersion="0" _name="PortalGround" _bActive="true" _bAlwaysLoaded="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="0,-0.5,90" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="None" _mass="0" _bTrigger="false">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="80,0.5,10" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="None">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0.5,0" _localRotation="0,0,0" _localScale="160,1,20" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Plane" _materialPath="guid:11a9dfd64741bceee39915916a8913d5" _boundsRadius="0.866" />
 				</_components>
@@ -298,12 +298,12 @@
 			<GameObject _schemaVersion="0" _name="FloorShuttle" _bActive="true" _bAlwaysLoaded="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="5,0.1,-12" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Kinematic" _layer="Default" _material="Default" _mass="0" _bTrigger="false">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="2,0.1,2" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Default">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="4,0.2,4" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:471ecd88027d1667ea6c02debed07f69" _boundsRadius="0.866" />
 					<InterpToMovementComponent _localID="1626856420196830213" _segment="4" _loopMode="PingPong" _turnRate="0">
@@ -318,12 +318,12 @@
 			<GameObject _schemaVersion="0" _name="FloorLift" _bActive="true" _bAlwaysLoaded="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="5,0.1,-20" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Kinematic" _layer="Default" _material="Default" _mass="0" _bTrigger="false">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="2,0.1,2" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Default">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="4,0.2,4" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:471ecd88027d1667ea6c02debed07f69" _boundsRadius="0.866" />
 					<InterpToMovementComponent _localID="1626856420196830213" _segment="4" _loopMode="PingPong" _turnRate="0">
@@ -338,12 +338,12 @@
 			<GameObject _schemaVersion="0" _name="FloorRotating" _bActive="true" _bAlwaysLoaded="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="5,0.1,-28" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Kinematic" _layer="Default" _material="Default" _mass="0" _bTrigger="false">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="2,0.1,2" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Default">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="4,0.2,4" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:471ecd88027d1667ea6c02debed07f69" _boundsRadius="0.866" />
 					<InterpToMovementComponent _localID="1626856420196830213" _segment="2" _loopMode="PingPong" _turnRate="30">

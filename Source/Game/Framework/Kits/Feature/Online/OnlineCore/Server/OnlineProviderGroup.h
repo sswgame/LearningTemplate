@@ -108,7 +108,7 @@ namespace sw
             const string_view trustText = OnlineProviderFile::getTrustText( trustFile );
             for ( const TConfig& config : configs )
             {
-                Entry&                         entry    = _entryList.emplace_back( clock, http2Settings );
+                Entry&                         entry    = _entries.emplace_back( clock, http2Settings );
                 expected<unique_ptr<Provider>> provider = TConfig::createProvider( config, trustText, entry._clients );
                 if ( provider.has_value() && *provider == nullptr )
                     provider = unexpected( Error{ ErrorType::InvalidArgument, "the online provider has invalid settings" } );
@@ -141,15 +141,15 @@ namespace sw
         /** @brief HTTP 클라이언트를 먼저 종료하고 제공자와 컨텍스트를 버립니다. */
         void shutdown()
         {
-            for ( Entry& entry : _entryList )
+            for ( Entry& entry : _entries )
             {
                 entry._clients.shutdown();
             }
-            _entryList.clear();
+            _entries.clear();
         }
 
-        int32     getProviderCount() const { return static_cast<int32>( _entryList.size() ); }
-        Provider* getProvider( int32 index ) const { return _entryList[static_cast<size_t>( index )]._provider.get(); }
+        int32     getProviderCount() const { return static_cast<int32>( _entries.size() ); }
+        Provider* getProvider( int32 index ) const { return _entries[static_cast<size_t>( index )]._provider.get(); }
 
     private:
         struct Entry
@@ -164,6 +164,6 @@ namespace sw
             }
         };
 
-        vector<Entry> _entryList{};
+        vector<Entry> _entries{};
     };
 } // namespace sw

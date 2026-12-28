@@ -23,7 +23,7 @@ namespace
     {
         sw::RTSCommand command;
         command._type        = sw::RTSCommandType::GroupMove;
-        command._unitList    = { sw::RTSUnitID::make( 3, 1 ), sw::RTSUnitID::make( 7, 2 ) };
+        command._units    = { sw::RTSUnitID::make( 3, 1 ), sw::RTSUnitID::make( 7, 2 ) };
         command._target      = sw::float3{ 12.5f, 0.0f, 30.25f };
         command._targetID    = sw::RTSUnitID::make( 9, 4 );
         command._defID       = sw::hashed_string( "marine" );
@@ -45,8 +45,8 @@ SW_TEST_CASE( RTSCommandTest, ListRoundTripKeepsEveryField )
     SW_REQUIRE_EQUAL( size_t( 2 ), reads.size() );
     const sw::RTSCommand& read = reads[0];
     SW_EXPECT_TRUE( read._type == sw::RTSCommandType::GroupMove );
-    SW_REQUIRE_EQUAL( size_t( 2 ), read._unitList.size() );
-    SW_EXPECT_TRUE( read._unitList[1] == sw::RTSUnitID::make( 7, 2 ) );
+    SW_REQUIRE_EQUAL( size_t( 2 ), read._units.size() );
+    SW_EXPECT_TRUE( read._units[1] == sw::RTSUnitID::make( 7, 2 ) );
     SW_EXPECT_TRUE( read._targetID == sw::RTSUnitID::make( 9, 4 ) );
     SW_EXPECT_EQUAL( 30.25f, read._target._z );
     SW_EXPECT_TRUE( read._defID == sw::hashed_string( "marine" ) );
@@ -87,10 +87,10 @@ SW_TEST_CASE( RTSCommandTest, ReadListRefusesDamagedBytes )
 SW_TEST_CASE( RTSCommandTest, WriteListRefusesACommandOverTheUnitLimit )
 {
     sw::RTSCommand command = makeSample();
-    command._unitList.clear();
+    command._units.clear();
     for ( int32 count = 0; count <= sw::RTSCommand::kMaxUnitCount; ++count )
     {
-        command._unitList.push_back( sw::RTSUnitID::make( 3, 1 ) );
+        command._units.push_back( sw::RTSUnitID::make( 3, 1 ) );
     }
     sw::vector<uint8> bytes;
     bytes.push_back( uint8( 7 ) );
@@ -114,9 +114,9 @@ SW_TEST_CASE( RTSCommandTest, ApplyTakesOnlyTheIssuersUnits )
 
     sw::RTSCommand command;
     command._type     = sw::RTSCommandType::Stop;
-    command._unitList = { mine, theirs };
+    command._units = { mine, theirs };
     SW_EXPECT_EQUAL( 1, world.applyCommand( 0, command ) );
-    command._unitList = { theirs };
+    command._units = { theirs };
     SW_EXPECT_EQUAL( 0, world.applyCommand( 0, command ) );
     SW_EXPECT_EQUAL( 1, world.applyCommand( 1, command ) );
 }

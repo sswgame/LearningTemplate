@@ -149,7 +149,7 @@ namespace sw
                     bool bAllHidden = true;
                     for ( uint32 corner = 0; corner < 3 && bAllHidden; ++corner )
                     {
-                        const uint16 region = vertexRegions[body._indexList[triangle * 3 + corner]];
+                        const uint16 region = vertexRegions[body._indices[triangle * 3 + corner]];
                         bAllHidden          = region < regionHiddenList.size() && regionHiddenList[region] == SW_TRUE;
                     }
                     triangleHiddenList[triangle] = bAllHidden ? SW_TRUE : SW_FALSE;
@@ -249,7 +249,7 @@ namespace sw
         const size_t partCount = parts.size();
 
         // 피팅에 들어갈 부품 — 위치로 이은 형상에 그 부품의 체형 모프를 건다(피팅은 체형을 적용한 바인드 공간에서 푼다).
-        // 굽기는 이 형상의 번호(`_indexList`) · 정점 수만 읽으므로 모프를 건 형상 하나를 피팅과 굽기가 함께 쓴다(건 것 · 안 건 것 두 벌을 두지 않는다).
+        // 굽기는 이 형상의 번호(`_indices`) · 정점 수만 읽으므로 모프를 건 형상 하나를 피팅과 굽기가 함께 쓴다(건 것 · 안 건 것 두 벌을 두지 않는다).
         vector<vector<BodyMorphWeight>> partWeights( partCount );
         vector<AppearanceGeometry>      morphedList( partCount );
         FitInput                        input;

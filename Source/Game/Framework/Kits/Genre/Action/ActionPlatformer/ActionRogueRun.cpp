@@ -66,9 +66,9 @@ namespace sw
 
     bool ActionRogueRun::choose( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades, int32 slot )
     {
-        if ( slot < 0 || slot >= static_cast<int32>( _choiceList.size() ) )
+        if ( slot < 0 || slot >= static_cast<int32>( _choices.size() ) )
             return false;
-        const hashed_string id = _choiceList[static_cast<size_t>( slot )];
+        const hashed_string id = _choices[static_cast<size_t>( slot )];
         switch ( _phase )
         {
             case ActionRoguePhase::Prepare:
@@ -86,7 +86,7 @@ namespace sw
                 _map.collectChoices( nodes );
                 if ( slot >= static_cast<int32>( nodes.size() ) || _map.moveTo( nodes[static_cast<size_t>( slot )] ) == false )
                     return false;
-                _choiceList.clear();
+                _choices.clear();
                 _roomSeed = DeterministicRandom32::deriveSeed( _random.getState(), static_cast<uint32>( _map.getCurrent() ) ); // 판의 수열을 쓰지 않는다 — 방의 모습이 바뀌어도 축복 · 지도가 그대로다
                 _phase    = ActionRoguePhase::Room;
                 return true;
@@ -107,12 +107,12 @@ namespace sw
                 if ( static_cast<int32>( _masks.size() ) >= kMaskSlotCount )
                 {
                     // 칸 순서가 쓴 가면 · 남는 가면 · 새 가면이다.
-                    _choiceList.clear();
+                    _choices.clear();
                     for ( const SkillRank& held : _masks )
                     {
-                        _choiceList.push_back( held._id );
+                        _choices.push_back( held._id );
                     }
-                    _choiceList.push_back( id );
+                    _choices.push_back( id );
                     _phase = ActionRoguePhase::Discard;
                     return true;
                 }
@@ -124,14 +124,14 @@ namespace sw
             case ActionRoguePhase::Discard:
             {
                 // 든 가면을 버리면 그 칸에 새 가면(랭크 1)이 들어가고, 새 가면(마지막 칸)을 버리면 그대로다. 버린 가면은 남은 든 가면의 랭크를 하나씩 올린다.
-                if ( def.findMask( _choiceList.back() ) == nullptr )
+                if ( def.findMask( _choices.back() ) == nullptr )
                     return false;
                 for ( int32 heldSlot = 0; heldSlot < static_cast<int32>( _masks.size() ); ++heldSlot )
                 {
                     SkillRank& held = _masks[static_cast<size_t>( heldSlot )];
                     if ( heldSlot == slot )
                     {
-                        held = SkillRank{ _choiceList.back(), 1 };
+                        held = SkillRank{ _choices.back(), 1 };
                         continue;
                     }
                     const ActionMaskDef* const pKept = def.findMask( held._id );
@@ -187,12 +187,12 @@ namespace sw
                 lockedList.insert( lockedList.end(), facility._upgrades.begin(), facility._upgrades.end() );
         }
         _phase = ActionRoguePhase::Prepare;
-        _choiceList.clear();
-        _choiceList.push_back( hashed_string( ActionRogueRunInternal::kStartChoiceID ) );
+        _choices.clear();
+        _choices.push_back( hashed_string( ActionRogueRunInternal::kStartChoiceID ) );
         for ( const RunUpgradeDef& upgrade : upgrades.getAll() )
         {
             if ( upgrade._type == RunUpgradeType::Permanent && VectorUtil::contains( lockedList, CatalogKey<RunUpgradeDef>{ upgrade._id } ) == false )
-                _choiceList.push_back( upgrade._id );
+                _choices.push_back( upgrade._id );
         }
     }
 
@@ -214,13 +214,13 @@ namespace sw
             return;
         }
         _phase = ActionRoguePhase::Path;
-        _choiceList.clear();
+        _choices.clear();
         vector<int32> nodes;
         _map.collectChoices( nodes );
         for ( const int32 nodeIndex : nodes )
         {
             const RunNode* pNode = _map.findNode( nodeIndex );
-            _choiceList.push_back( pNode != nullptr ? pNode->_type : hashed_string{} );
+            _choices.push_back( pNode != nullptr ? pNode->_type : hashed_string{} );
         }
     }
 
@@ -243,7 +243,7 @@ namespace sw
         const bool bLastChapter = _chapterIndex + 1 >= static_cast<int32>( def._chapters.size() );
         if ( bLastChapter && _map.isFinished() )
         {
-            _choiceList.clear();
+            _choices.clear();
             _gold  = def.capReturnGold( _gold );
             _phase = ActionRoguePhase::Won;
             return;
@@ -255,8 +255,8 @@ namespace sw
 
     void ActionRogueRun::openBoonPhase( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades )
     {
-        _build.roll( upgrades, RunBuild::makeMask( RunUpgradeType::Boon ), ActionRogueRunInternal::kRewardChoiceCount, _random, _choiceList, &_permanent );
-        if ( _choiceList.empty() )
+        _build.roll( upgrades, RunBuild::makeMask( RunUpgradeType::Boon ), ActionRogueRunInternal::kRewardChoiceCount, _random, _choices, &_permanent );
+        if ( _choices.empty() )
             openPath( def, upgrades );
         else
             _phase = ActionRoguePhase::Boon;
@@ -274,8 +274,8 @@ namespace sw
             return false;
         _random.shuffle( offers );
         offers.resize( MathUtil::min( offers.size(), static_cast<size_t>( ActionRogueRunInternal::kRewardChoiceCount ) ) );
-        _choiceList = std::move( offers );
-        _phase      = ActionRoguePhase::Mask;
+        _choices = std::move( offers );
+        _phase   = ActionRoguePhase::Mask;
         return true;
     }
 
@@ -400,7 +400,7 @@ namespace sw
         outTexts.clear();
         const bool bMasks    = _phase == ActionRoguePhase::Mask || _phase == ActionRoguePhase::Discard;
         const bool bUpgrades = bMasks == false && _phase != ActionRoguePhase::Path;
-        for ( const hashed_string& choice : _choiceList )
+        for ( const hashed_string& choice : _choices )
         {
             // 이름은 원문이 키다(`*.actionplatformer.xml` · `*.runupgrades.xml` 수집 규칙). 버리기 · 값 · 저주 문구는 메시지라 그릴 때 지금 언어로 풀린다.
             const ActionMaskDef* const pMask = bMasks ? def.findMask( choice ) : nullptr;

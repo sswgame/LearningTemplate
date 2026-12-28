@@ -57,7 +57,7 @@ SW_TEST_CASE( TileSetEditModelTest, NeighborCyclesAndTheRuntimeFollows )
     // 아래(이웃 6)를 "다름" 으로 — 두 번 누른다.
     SW_REQUIRE_TRUE( model.cycleNeighbor( 6 ) );
     SW_REQUIRE_TRUE( model.cycleNeighbor( 6 ) );
-    SW_EXPECT_TRUE( model.findSelectedBrush()->_ruleList[1]._neighbors[6] == TileNeighborRule::Other );
+    SW_EXPECT_TRUE( model.findSelectedBrush()->_rules[1]._neighbors[6] == TileNeighborRule::Other );
 
     TileSetAsset asset;
     SW_REQUIRE_TRUE( Util::canReread( model, asset ) );

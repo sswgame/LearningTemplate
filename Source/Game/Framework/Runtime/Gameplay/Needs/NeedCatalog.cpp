@@ -54,7 +54,7 @@ namespace sw
             return "max must be above 0, startRatio 0..1, recoveryDelayUnits and bufferMax not negative";
         if ( ( 0.0f <= def._exhaustRecover && def._exhaustRecover <= def._max ) == false )
             return "exhaustRecover must be 0..max";
-        for ( const NeedLevelDef& stage : def._stageList )
+        for ( const NeedLevelDef& stage : def._stages )
         {
             if ( stage._from > stage._to )
                 return "a stage has 'from' above 'to'";
@@ -111,7 +111,7 @@ namespace sw
         // 뒤에 적은 것을 가리킬 수 있는 참조(Drift · spoiled)는 다 읽은 뒤에 본다.
         for ( const NeedDef& need : _needs )
         {
-            for ( const NeedLevelDef& stage : need._stageList )
+            for ( const NeedLevelDef& stage : need._stages )
             {
                 for ( const NeedDriftDef& drift : stage._drifts )
                 {
@@ -173,7 +173,7 @@ namespace sw
                     return false;
                 }
             }
-            def._stageList.push_back( std::move( stage ) );
+            def._stages.push_back( std::move( stage ) );
         }
         const utf8* pProblem = findProblem( def );
         if ( pProblem != nullptr )

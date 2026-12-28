@@ -293,9 +293,9 @@ SW_TEST_CASE( SceneNavigationBakeTest, DataLayerGeometryRebakesOnlyTheTilesItTou
     SceneDocument         doc       = Util::makeDocument();
     SceneDataLayerDef     night{}; // 처음 꺼져 있다
     night._name = "Night";
-    doc._sceneSettings._dataLayerList.push_back( night );
+    doc._sceneSettings._dataLayers.push_back( night );
     SceneDocument::GameObjectNode wall = test::SceneTestNode::make( 2, "Wall", "0,0,0" );
-    wall._dataLayerList.push_back( "Night" );
+    wall._dataLayers.push_back( "Night" );
     doc._gameObjectNodes.push_back( wall );
 
     Scene scene{ "NavLayer" };
@@ -357,9 +357,9 @@ SW_TEST_CASE( SceneNavigationBakeTest, CookedNavMeshWithOtherLayersRebakesOnlyTh
     SceneDocument         doc       = Util::makeDocument();
     SceneDataLayerDef     night{};
     night._name = "Night";
-    doc._sceneSettings._dataLayerList.push_back( night );
+    doc._sceneSettings._dataLayers.push_back( night );
     SceneDocument::GameObjectNode wall = test::SceneTestNode::make( 2, "Wall", "0,0,0" );
-    wall._dataLayerList.push_back( "Night" );
+    wall._dataLayers.push_back( "Night" );
     doc._gameObjectNodes.push_back( wall );
     PackManager* pPacks = engine::findSubsystem<PackManager>();
     SW_REQUIRE_NOT_NULL( pPacks );

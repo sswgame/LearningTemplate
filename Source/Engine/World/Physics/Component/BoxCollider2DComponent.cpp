@@ -267,7 +267,7 @@ namespace sw
         if ( layer.has_value() == false )
             return; // 바디 없이 남는다 — 다음 물리 프레임이 다시 본다(`resolveLayer` 가 알렸다)
         PhysicsBodyDesc2D desc;
-        desc._shapeList.push_back( BoxCollider2DComponentInternal::makeBox( shape._halfExtents ) );
+        desc._shapes.push_back( BoxCollider2DComponentInternal::makeBox( shape._halfExtents ) );
         desc._position      = shape._center;
         desc._rotation      = shape.getAngle();
         desc._userData      = getOwner().getObjectID();

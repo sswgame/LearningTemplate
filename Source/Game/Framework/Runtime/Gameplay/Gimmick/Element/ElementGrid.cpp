@@ -37,7 +37,7 @@ namespace sw
     }
 
     ElementGrid::ElementGrid( int32 width, int32 height, const ElementRuleCatalog& table )
-        : _cellList{}
+        : _cells{}
         , _eventBuffer{}
         , _pendingList{}
         , _floodSearch{}
@@ -47,7 +47,7 @@ namespace sw
         , _topology{ width, height }
         , _stepCount{ 0 }
     {
-        _cellList.resize( static_cast<size_t>( _topology.getCellCount() ) );
+        _cells.resize( static_cast<size_t>( _topology.getCellCount() ) );
     }
 
     optional<ElementGrid> ElementGrid::make( int32 width, int32 height, const ElementRuleCatalog& table )
@@ -73,7 +73,7 @@ namespace sw
                              _pTable->getMaterials().size(), cell._x, cell._y );
             return;
         }
-        Cell& target     = _cellList[*cellIndex];
+        Cell& target     = _cells[*cellIndex];
         target           = Cell{};
         target._material = static_cast<uint8>( material );
     }
@@ -81,7 +81,7 @@ namespace sw
     int32 ElementGrid::getMaterial( const int2& cell ) const
     {
         const optional<size_t> cellIndex = _topology.findOffset( cell );
-        return cellIndex.has_value() ? _cellList[*cellIndex]._material : 0;
+        return cellIndex.has_value() ? _cells[*cellIndex]._material : 0;
     }
 
     void ElementGrid::setWind( const int2& wind )
@@ -95,7 +95,7 @@ namespace sw
         const bool             bInvalidStatus = cellIndex.has_value() == false || status < 0 || status >= ElementRuleCatalog::kMaxStatusCount;
         if ( bInvalidStatus )
             return false;
-        return ( _cellList[*cellIndex]._statusBits & ( 1u << static_cast<uint32>( status ) ) ) != 0;
+        return ( _cells[*cellIndex]._statusBits & ( 1u << static_cast<uint32>( status ) ) ) != 0;
     }
 
     int32 ElementGrid::getStatusValue( const int2& cell, int32 status ) const
@@ -103,13 +103,13 @@ namespace sw
         const optional<size_t> cellIndex = _topology.findOffset( cell );
         if ( cellIndex.has_value() == false || hasStatus( cell, status ) == false )
             return 0;
-        return _cellList[*cellIndex]._statusValues[status];
+        return _cells[*cellIndex]._statusValues[status];
     }
 
     bool ElementGrid::hasFlag( const int2& cell, int32 flag ) const
     {
         const optional<size_t> cellIndex = _topology.findOffset( cell );
-        return cellIndex.has_value() && _pTable->hasFlag( _cellList[*cellIndex]._material, flag );
+        return cellIndex.has_value() && _pTable->hasFlag( _cells[*cellIndex]._material, flag );
     }
 
     int32 ElementGrid::countStatus( int32 status ) const
@@ -173,8 +173,8 @@ namespace sw
         const bool            bValid    = cellIndex.has_value() && VectorUtil::isValidIndex( _pTable->getStimuli(), stimulus );
         if ( bValid == false )
             return 0;
-        Cell& target = _cellList[static_cast<size_t>( *cellIndex )];
-        for ( const ElementStimulusRule& rule : _pTable->getStimuli()[static_cast<size_t>( stimulus )]._ruleList )
+        Cell& target = _cells[static_cast<size_t>( *cellIndex )];
+        for ( const ElementStimulusRule& rule : _pTable->getStimuli()[static_cast<size_t>( stimulus )]._rules )
         {
             if ( matchesRule( target, rule ) == false )
                 continue;
@@ -194,7 +194,7 @@ namespace sw
             {
                 const int32 currentIndex = _floodSearch.popNext();
                 const int2  current      = _topology.toCell( currentIndex );
-                addStatus( _cellList[static_cast<size_t>( currentIndex )], rule._floodStatus );
+                addStatus( _cells[static_cast<size_t>( currentIndex )], rule._floodStatus );
                 pushEvent( rule._event, current );
                 for ( int32 neighbor = 0; neighbor < GridTopology::kOrthogonalCount; ++neighbor )
                 {
@@ -202,7 +202,7 @@ namespace sw
                     if ( foundNext.has_value() == false )
                         continue;
                     const int32 nextIndex = *foundNext;
-                    if ( _floodSearch.isVisited( nextIndex ) || _pTable->hasFlag( _cellList[static_cast<size_t>( nextIndex )]._material, *rule._floodThrough ) == false )
+                    if ( _floodSearch.isVisited( nextIndex ) || _pTable->hasFlag( _cells[static_cast<size_t>( nextIndex )]._material, *rule._floodThrough ) == false )
                         continue;
                     _floodSearch.visit( nextIndex, currentIndex );
                 }
@@ -245,7 +245,7 @@ namespace sw
     void ElementGrid::advanceStatusTimers()
     {
         const vector<ElementStatusDef>& statuses = _pTable->getStatuses();
-        for ( Cell& cell : _cellList )
+        for ( Cell& cell : _cells )
         {
             for ( size_t status = 0; status < statuses.size(); ++status )
             {
@@ -311,7 +311,7 @@ namespace sw
                 {
                     const int2             next      = GridTopology::getNeighbor( position, neighbor );
                     const optional<size_t> nextIndex = grid._topology.findOffset( next );
-                    if ( nextIndex.has_value() && rule._material == static_cast<int32>( grid._cellList[*nextIndex]._material ) )
+                    if ( nextIndex.has_value() && rule._material == static_cast<int32>( grid._cells[*nextIndex]._material ) )
                         grid._pendingList.push_back( PendingChange{ next, ruleIndex } );
                 }
             } );
@@ -382,7 +382,7 @@ namespace sw
             if ( cellIndex.has_value() == false )
                 continue;
             const ElementStepRule& rule = rules[static_cast<size_t>( change._rule )];
-            StepRuleOps::get( rule._type )._pApply( *this, rule, _cellList[*cellIndex], change._cell );
+            StepRuleOps::get( rule._type )._pApply( *this, rule, _cells[*cellIndex], change._cell );
         }
     }
 
@@ -426,9 +426,9 @@ namespace sw
         if ( io.isOk() == false )
             return;
         // 크기는 make 의 것이어야 한다. 셀마다 `Cell::serializeState` 의 바이트(`Cell::kStateBytes`)가 있어야 한다
-        if ( io.isReading() && io.validate( io.getArchive().hasBytesAvailable( static_cast<uint64>( _cellList.size() ) * Cell::kStateBytes ) ) == false )
+        if ( io.isReading() && io.validate( io.getArchive().hasBytesAvailable( static_cast<uint64>( _cells.size() ) * Cell::kStateBytes ) ) == false )
             return;
-        for ( Cell& cell : _cellList )
+        for ( Cell& cell : _cells )
         {
             cell.serializeState( io );
             // 읽은 재질 번호로 정의를 읽으므로 이 표에 있어야 한다(표가 줄었거나 깨진 바이트).

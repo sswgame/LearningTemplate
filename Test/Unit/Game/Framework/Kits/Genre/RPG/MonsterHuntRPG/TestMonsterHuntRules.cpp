@@ -38,10 +38,10 @@ SW_TEST_FILE_BEGIN( TestMonsterHuntRules )
 namespace
 {
     // getter 가 없는 칸은 반사로 읽는다. 칸 이름은 여기 한 곳에만 적는다(이름이 바뀌면 치명 오류로 멈춘다).
-    constexpr const utf8* kEffectListField = "_effectList";
+    constexpr const utf8* kEffectListField = "_effects";
     constexpr const utf8* kStepIndexField  = "_stepIndex";
 
-    /** @brief 지금 돌고 있는 효과 목록입니다(`_effectList`). */
+    /** @brief 지금 돌고 있는 효과 목록입니다(`_effects`). */
     const sw::vector<sw::MonsterHuntActiveEffect>& getActiveEffects( const sw::MonsterHuntAlchemy& alchemy )
     {
         return sw::test::ReflectedFieldRead::readReference<sw::vector<sw::MonsterHuntActiveEffect>>( alchemy, kEffectListField );
@@ -160,8 +160,8 @@ namespace
             effect._remaining      = sw::Countdown( sw::Duration::fromSeconds( 5 ) );
             effect._lockedToxicity = lockedToxicity;
             sw::MonsterHuntAlchemy    reflected{ _catalog, _recipeCatalog, _itemCatalog };
-            sw::test::ReflectedFieldRead::edit<sw::vector<sw::MonsterHuntAlchemy::ChargeEntry>>( reflected, "_chargeList" ).push_back( entry );
-            sw::test::ReflectedFieldRead::edit<sw::vector<sw::MonsterHuntActiveEffect>>( reflected, "_effectList" ).push_back( effect );
+            sw::test::ReflectedFieldRead::edit<sw::vector<sw::MonsterHuntAlchemy::ChargeEntry>>( reflected, "_charges" ).push_back( entry );
+            sw::test::ReflectedFieldRead::edit<sw::vector<sw::MonsterHuntActiveEffect>>( reflected, "_effects" ).push_back( effect );
             sw::test::ReflectedFieldRead::edit<sw::hashed_string>( reflected, "_oilID" ) = oilID;
             sw::test::ReflectedFieldRead::edit<int32>( reflected, "_oilHits" )           = oilHits;
             sw::Archive written;
@@ -277,13 +277,13 @@ namespace
         {
             // 상태는 전부 리플렉션 칸(그룹 · 캐릭터 레벨)이라 변이 슬롯 하나의 칸을 바꿔 writeState 로 쓴다
             sw::MonsterHuntMutagens::Group group0;
-            group0._skillList.push_back( slot00 );
-            group0._skillList.push_back( slot01 );
+            group0._skills.push_back( slot00 );
+            group0._skills.push_back( slot01 );
             group0._mutagenID = mutagen0;
             sw::MonsterHuntMutagens::Group group1;
-            group1._skillList.push_back( slot10 );
+            group1._skills.push_back( slot10 );
             sw::MonsterHuntMutagens                     source{ _catalog, 3 };
-            sw::vector<sw::MonsterHuntMutagens::Group>& groups = sw::test::ReflectedFieldRead::edit<sw::vector<sw::MonsterHuntMutagens::Group>>( source, "_groupList" );
+            sw::vector<sw::MonsterHuntMutagens::Group>& groups = sw::test::ReflectedFieldRead::edit<sw::vector<sw::MonsterHuntMutagens::Group>>( source, "_groups" );
             groups.clear(); // 카탈로그가 깐 빈 그룹을 비우고 고른 칸으로 채운다
             groups.push_back( group0 );
             groups.push_back( group1 );
@@ -626,7 +626,7 @@ SW_TEST_CASE( MonsterHuntBestiaryTest, StateRoundTripsAndRefusesBadEntries )
         entry._knowledge = knowledge;
         entry._killCount = kills;
         sw::MonsterHuntBestiary source{ catalog, chart };
-        sw::test::ReflectedFieldRead::edit<sw::vector<sw::MonsterHuntBestiary::Entry>>( source, "_entryList" ).push_back( entry );
+        sw::test::ReflectedFieldRead::edit<sw::vector<sw::MonsterHuntBestiary::Entry>>( source, "_entries" ).push_back( entry );
         sw::Archive fixture;
         source.writeState( fixture );
         return sw::StateBytesTestUtil::readFrom( fixture, restored );
@@ -674,7 +674,7 @@ SW_TEST_CASE_F( MonsterHuntCombatTest, SignPowerAndAlternateCast )
     sw::SkillTreeDef tree;
     sw::SkillDef     firestream;
     firestream._id = "firestream";
-    tree._skillList.push_back( firestream );
+    tree._skills.push_back( firestream );
     sw::SkillTreeState skills;
     skills.initialize( &tree );
     skills.addPoints( 1 );
@@ -1299,7 +1299,7 @@ SW_TEST_CASE( SkillTreeCatalogTest, FindsUnlearnableSkills )
         skill._id              = sw::hashed_string( pID );
         skill._maxRank         = maxRank;
         skill._requirements = requirements;
-        tree._skillList.push_back( skill );
+        tree._skills.push_back( skill );
     };
     addSkill( "late", 1, {
                              { sw::hashed_string( "early" ), 2 }

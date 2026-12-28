@@ -17,13 +17,13 @@ namespace sw
 
             static float3 computeInterpolatedNormal( const AppearanceGeometry& source, uint32 indexA, uint32 indexB, uint32 indexC, float32 u, float32 v )
             {
-                if ( source._normalList.size() == source._positionList.size() )
+                if ( source._normals.size() == source._positions.size() )
                 {
-                    const float3 blended = CharacterGeometryUtil::interpolateBarycentric( source._normalList[indexA], source._normalList[indexB], source._normalList[indexC], u, v );
+                    const float3 blended = CharacterGeometryUtil::interpolateBarycentric( source._normals[indexA], source._normals[indexB], source._normals[indexC], u, v );
                     return CharacterGeometryUtil::makeUnitOr( blended, float3::UnitY );
                 }
-                const float3& a = source._positionList[indexA];
-                return CharacterGeometryUtil::makeUnitOr( ( source._positionList[indexB] - a ).cross( source._positionList[indexC] - a ), float3::UnitY );
+                const float3& a = source._positions[indexA];
+                return CharacterGeometryUtil::makeUnitOr( ( source._positions[indexB] - a ).cross( source._positions[indexC] - a ), float3::UnitY );
             }
         };
     } // namespace
@@ -57,7 +57,7 @@ namespace sw
         const uint32 indexB = source.getCornerVertexIndex( binding._triangle, 1 );
         const uint32 indexC = source.getCornerVertexIndex( binding._triangle, 2 );
         const float3 surfacePoint =
-            CharacterGeometryUtil::interpolateBarycentric( source._positionList[indexA], source._positionList[indexB], source._positionList[indexC], binding._baryU, binding._baryV );
+            CharacterGeometryUtil::interpolateBarycentric( source._positions[indexA], source._positions[indexB], source._positions[indexC], binding._baryU, binding._baryV );
         const float3 normal = SurfaceBindingInternal::computeInterpolatedNormal( source, indexA, indexB, indexC, binding._baryU, binding._baryV );
         return surfacePoint + normal * binding._normalOffset;
     }
@@ -70,7 +70,7 @@ namespace sw
             GeometryMorphTarget transferred;
             transferred._name = sourceMorph._name;
             transferred._positionDeltas.assign( targetVertexCount, float3::Zero );
-            const bool bHasNormalDelta = sourceMorph._normalDeltas.size() == source._positionList.size();
+            const bool bHasNormalDelta = sourceMorph._normalDeltas.size() == source._positions.size();
             if ( bHasNormalDelta )
                 transferred._normalDeltas.assign( targetVertexCount, float3::Zero );
             for ( uint32 vertex = 0; vertex < targetVertexCount && vertex < bindings.size(); ++vertex )
@@ -123,7 +123,7 @@ namespace sw
                     uint32 found = jointCount;
                     for ( uint32 existing = 0; existing < jointCount; ++existing )
                     {
-                        if ( joints[existing] == influence._jointArray[slot] )
+                        if ( joints[existing] == influence._joints[slot] )
                         {
                             found = existing;
                             break;
@@ -131,7 +131,7 @@ namespace sw
                     }
                     if ( found == jointCount )
                     {
-                        joints[jointCount]  = influence._jointArray[slot];
+                        joints[jointCount]  = influence._joints[slot];
                         weights[jointCount] = 0.0f;
                         ++jointCount;
                     }
@@ -155,8 +155,8 @@ namespace sw
                 }
                 if ( bestIndex == jointCount )
                     break;
-                result._jointArray[slot] = joints[bestIndex];
-                result._weights[slot]    = bestWeight;
+                result._joints[slot]  = joints[bestIndex];
+                result._weights[slot] = bestWeight;
                 total += bestWeight;
                 weights[bestIndex] = 0.0f;
             }

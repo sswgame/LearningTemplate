@@ -347,11 +347,11 @@ namespace sw
         {
             _ownedTagCounts.updateCount( tag, 1 );
         }
-        for ( const AbilitySetAbilityEntry& abilityEntry : pSet->_abilityList )
+        for ( const AbilitySetAbilityEntry& abilityEntry : pSet->_abilities )
         {
             (void)giveAbilityByID( abilityEntry._abilityID, abilityEntry._level, abilityEntry._inputID ); // 실패는 안에서 알린다
         }
-        for ( const AbilitySetEffectEntry& effectEntry : pSet->_effectList )
+        for ( const AbilitySetEffectEntry& effectEntry : pSet->_effects )
         {
             (void)applyEffectToSelf( effectEntry._effectID, effectEntry._level ); // 태그 조건에 막힌 시작 이펙트는 걸리지 않는다
         }
@@ -2164,7 +2164,7 @@ namespace sw
             saved._startTime     = activeEffect._startTime;
             saved._modifiers     = activeEffect._evaluatedModifiers;
             saved._sourceAbility = spec._context._sourceAbility;
-            outState._effectList.push_back( std::move( saved ) );
+            outState._effects.push_back( std::move( saved ) );
         }
 
         // 실행 중 어빌리티는 진행과 함께 싣고, 그 발동이 붙인 태그는 이펙트 밖 몫에서 뺀다 — 다시 세운 발동이 붙인다.
@@ -2195,11 +2195,11 @@ namespace sw
             const hashed_string& abilityID = pSpec->_pAbility->getDef()._id;
             const bool           bSaved    = pSpec->_bPendingRemove == SW_FALSE && abilityID.empty() == false && isEffectGrantedSpec( pSpec->_handle ) == false;
             if ( bSaved )
-                outState._abilityList.push_back( SavedGrantedAbility{ abilityID, pSpec->_level, pSpec->_bLearned } );
+                outState._abilities.push_back( SavedGrantedAbility{ abilityID, pSpec->_level, pSpec->_bLearned } );
         }
         for ( const TagID& tag : looseTagCounts.getTags().getTags() )
         {
-            outState._looseTagList.push_back( SavedAbilityTag{ tag, looseTagCounts.getCount( tag ) } );
+            outState._looseTags.push_back( SavedAbilityTag{ tag, looseTagCounts.getCount( tag ) } );
         }
         return true;
     }
@@ -2218,14 +2218,14 @@ namespace sw
             }
         }
         const AbilityCatalog* pCatalog = findCatalog();
-        if ( state._effectList.empty() == false && pCatalog == nullptr )
+        if ( state._effects.empty() == false && pCatalog == nullptr )
         {
             SW_LOG_ERROR_ID( "AbilitySystemComponent.SavedEffectsNoCatalog", "Ability state of '%#': the save has active effects but there is no AbilityCatalog - refused", ownerName.c_str() );
             return false;
         }
         vector<shared_ptr<const AbilityEffectDef>> defs;
-        defs.reserve( state._effectList.size() );
-        for ( const SavedAbilityEffect& saved : state._effectList )
+        defs.reserve( state._effects.size() );
+        for ( const SavedAbilityEffect& saved : state._effects )
         {
             shared_ptr<const AbilityEffectDef> pDef = pCatalog->findEffect( saved._spec._effectID );
             if ( pDef == nullptr || pDef->_durationPolicy == EffectDurationPolicy::Instant )
@@ -2257,7 +2257,7 @@ namespace sw
         // 배운 어빌리티 가운데 여기 없는 것은 바꾸기 전에 만들어 둔다.
         vector<unique_ptr<Ability>>        learnedAbilities;
         vector<const SavedGrantedAbility*> learnedSavedList;
-        for ( const SavedGrantedAbility& saved : state._abilityList )
+        for ( const SavedGrantedAbility& saved : state._abilities )
         {
             if ( saved._bLearned == SW_FALSE || findOwnSpec( saved._abilityID ) != nullptr )
                 continue;
@@ -2289,7 +2289,7 @@ namespace sw
             }
         }
         // 태그는 상태 읽기가 이미 표와 대조했다(`StateIO::declaredName` — 표에 없는 이름은 상태째 거절).
-        const vector<SavedAbilityTag>& targets = state._looseTagList;
+        const vector<SavedAbilityTag>& targets = state._looseTags;
 
         // 2) 쓰기 — 실행 중 어빌리티를 끝내고(그 태그가 빠진다), 지금 이펙트를 뗀 뒤 태그 · base · 이펙트를 훅 없이 쓴다.
         cancelAllAbilities();
@@ -2316,7 +2316,7 @@ namespace sw
             for ( size_t specIndex = 0; specIndex < specCount && specIndex < _abilitySpecs.size(); ++specIndex )
             {
                 const AbilitySpec&               spec   = *_abilitySpecs[specIndex];
-                const SavedGrantedAbility* const pSaved = VectorUtil::findBy<&SavedGrantedAbility::_abilityID>( state._abilityList, spec._pAbility->getDef()._id );
+                const SavedGrantedAbility* const pSaved = VectorUtil::findBy<&SavedGrantedAbility::_abilityID>( state._abilities, spec._pAbility->getDef()._id );
                 const bool                       bKept  = pSaved != nullptr && pSaved->_bLearned == SW_TRUE;
                 const bool                       bHeld  = spec._bPendingRemove == SW_FALSE && spec._bLearned == SW_TRUE;
                 if ( bHeld && bKept == false )
@@ -2328,7 +2328,7 @@ namespace sw
                 if ( AbilitySpec* const pSpec = findAbilitySpecMutable( handle ) )
                     pSpec->_bLearned = SW_TRUE;
             }
-            for ( const SavedGrantedAbility& saved : state._abilityList )
+            for ( const SavedGrantedAbility& saved : state._abilities )
             {
                 if ( const AbilitySpec* const pSpec = findOwnSpec( saved._abilityID ) )
                     (void)setAbilityLevel( pSpec->_handle, saved._level );
@@ -2350,9 +2350,9 @@ namespace sw
             }
             _time = state._time;
 
-            for ( size_t savedIndex = 0; savedIndex < state._effectList.size(); ++savedIndex )
+            for ( size_t savedIndex = 0; savedIndex < state._effects.size(); ++savedIndex )
             {
-                const SavedAbilityEffect& saved           = state._effectList[savedIndex];
+                const SavedAbilityEffect& saved           = state._effects[savedIndex];
                 const AbilityEffectDef&   def             = *defs[savedIndex];
                 unique_ptr<ActiveEffect>  pNewEffect      = make_unique<ActiveEffect>();
                 pNewEffect->_handle                       = ActiveEffectHandle{ _handleIDAllocator.allocate() };

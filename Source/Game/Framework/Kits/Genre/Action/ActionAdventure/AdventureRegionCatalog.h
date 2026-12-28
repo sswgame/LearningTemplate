@@ -110,7 +110,7 @@ namespace sw
         vector<AdventureSpawnDef>   _bossSpawns{};
         vector<AdventurePropDef>    _props{};    ///< `<Prop>` — 유물 능력이 다루는 물체(`AdventureRelicState`)
         vector<AdventurePuzzleDef>  _plates{};   ///< `<Plate>` — 작은 퍼즐(무게 · 불 · 전기 · 달리기)
-        vector<AdventureCellDef>    _cellList{}; ///< `<Cell>` — 풀밭 격자의 금속 · 물 칸
+        vector<AdventureCellDef>    _cells{};    ///< `<Cell>` — 풀밭 격자의 금속 · 물 칸
         vector<AdventureBarrierDef> _barriers{}; ///< `<Barrier>` — 도구로 여는 막힌 길
 
         bool contains( const float2& position ) const { return AABB2D{ _min, _max }.contains( position ); }

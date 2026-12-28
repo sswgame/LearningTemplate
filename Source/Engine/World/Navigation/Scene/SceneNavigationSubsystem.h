@@ -431,12 +431,12 @@ namespace sw
         vector<NavMeshSurfaceComponent*>  _surfaces;
         vector<hashed_string>             _surfaceAgentTypeScratchList; ///< 갱신이 `collectSurfaceAgentTypes` 로 채우는 칸(프레임마다 할당하지 않게 둔다)
         vector<NavMeshObstacleComponent*> _obstacles;
-        vector<NavMeshLinkComponent*>     _linkList; ///< 링크 컴포넌트(등록 · 해제는 `_navIndex` 로 O(1)). 순회는 매 갱신 `applyLinkStates` 의 켜짐 표지 확인과 `findLink`(에이전트가 링크에 오른 첫 갱신) 뿐이다. 링크는 문 · 사다리 · 점프 지점이라 씬당 수십 ~ 수백이어서 선형으로 충분하다. 수천이 되면 껐다 켠 링크만 모으는 목록과 id 색인으로 바꾼다
+        vector<NavMeshLinkComponent*>     _links; ///< 링크 컴포넌트(등록 · 해제는 `_navIndex` 로 O(1)). 순회는 매 갱신 `applyLinkStates` 의 켜짐 표지 확인과 `findLink`(에이전트가 링크에 오른 첫 갱신) 뿐이다. 링크는 문 · 사다리 · 점프 지점이라 씬당 수십 ~ 수백이어서 선형으로 충분하다. 수천이 되면 껐다 켠 링크만 모으는 목록과 id 색인으로 바꾼다
 
         uint64                               _streamingChangeSerial{ 0 };   ///< 셀이 오르내린 번호(`SceneStreamingSubsystem::getChangeSerial`)를 스트리밍 타일이 어디까지 반영했는가
         uint64                               _streamingSubLevelSerial{ 0 }; ///< 하위 레벨이 오르내린 번호(`SceneSubLevelSubsystem::getContentSerial`)를 스트리밍 타일이 어디까지 반영했는가
         uint64                               _contentSerial{ 0 };           ///< 데이터 레이어 · 하위 레벨 · 셀 번호의 합을 나머지 내비메시가 어디까지 반영했는가(`refreshSceneContentGeometry`)
-        RegistrationList<INavGeometrySource> _geometrySourceList;           ///< 구독으로 올린다. 등록 순서(빼도 순서 유지) — 한 주인을 여러 소스가 맡으면 먼저 등록한 것이 이긴다. 순서가 뜻이라 순서를 버리는 `unordered_set` 으로 바꾸지 않는다(소스가 수천이 되면 순서 보존 색인이 필요하다)
+        RegistrationList<INavGeometrySource> _geometrySources;              ///< 구독으로 올린다. 등록 순서(빼도 순서 유지) — 한 주인을 여러 소스가 맡으면 먼저 등록한 것이 이긴다. 순서가 뜻이라 순서를 버리는 `unordered_set` 으로 바꾸지 않는다(소스가 수천이 되면 순서 보존 색인이 필요하다)
         vector<hashed_string>                _failedAgentTypes;             ///< 마련하지 못한 종류(모름 · 표면 없음 · 쿠킹본 거절) — 로그를 한 번만. 그 종류를 맡는 표면이 들어오면 뺀다
         vector<AreaCostOverride>             _areaCostOverrides;            ///< 에이전트 종류별 영역 비용 · 통행 덮어쓰기(씬을 비울 때까지)
         NavTileRebaker                       _tileRebaker;

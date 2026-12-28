@@ -6,25 +6,25 @@
 			<_inputs>
 				<item>Source</item>
 			</_inputs>
-			<_parameterList>
+			<_parameters>
 				<AudioGraphParameterDef _name="frequencyHz" _value="900" />
-			</_parameterList>
+			</_parameters>
 		</AudioGraphNodeDef>
 		<AudioGraphNodeDef _name="Tone" _type="LowPass">
 			<_inputs>
 				<item>Body</item>
 			</_inputs>
-			<_parameterList>
+			<_parameters>
 				<AudioGraphParameterDef _name="frequencyHz" _value="7000" />
-			</_parameterList>
+			</_parameters>
 		</AudioGraphNodeDef>
 		<AudioGraphNodeDef _name="Level" _type="Gain">
 			<_inputs>
 				<item>Tone</item>
 			</_inputs>
-			<_parameterList>
+			<_parameters>
 				<AudioGraphParameterDef _name="volumeDb" _value="-14" />
-			</_parameterList>
+			</_parameters>
 		</AudioGraphNodeDef>
 	</_nodes>
 </AudioGraphDef>

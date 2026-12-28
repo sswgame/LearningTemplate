@@ -27,7 +27,7 @@ SW_TEST_CASE( ContentRulesScreenTest, RuleRowsArePressableWithAuthority )
     ContentRuleDef rule;
     rule._id       = hashed_string( "auto_play" );
     rule._maxValue = 1;
-    test::ReflectedFieldRead::edit<vector<ContentRuleDef>>( *pRules, "_ruleList" ).push_back( rule );
+    test::ReflectedFieldRead::edit<vector<ContentRuleDef>>( *pRules, "_rules" ).push_back( rule );
 
     vector<PanelRow> rows;
     pScreen->populateRows( rows );
@@ -52,7 +52,7 @@ SW_TEST_CASE( ContentRulesScreenTest, RuleRowsAreLockedWithoutAuthority )
     ContentRuleDef rule;
     rule._id       = hashed_string( "auto_play" );
     rule._maxValue = 1;
-    test::ReflectedFieldRead::edit<vector<ContentRuleDef>>( *pRules, "_ruleList" ).push_back( rule );
+    test::ReflectedFieldRead::edit<vector<ContentRuleDef>>( *pRules, "_rules" ).push_back( rule );
     manager.getSubsystem<SceneNetContextSubsystem>().markServerWorld();
 
     vector<PanelRow> rows;

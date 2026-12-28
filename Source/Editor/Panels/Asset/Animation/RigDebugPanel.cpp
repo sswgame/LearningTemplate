@@ -135,9 +135,9 @@ namespace sw::editor
     bool RigDebugPanel::tryGetSelectedNodeBone( uint32& outBone ) const
     {
         const bool bNoNode = _viewState._selectedNode.has_value() == false || *_viewState._selectedNode >= _viewState._nodes.size();
-        if ( bNoNode || _viewState._nodes[*_viewState._selectedNode]._boneList.empty() )
+        if ( bNoNode || _viewState._nodes[*_viewState._selectedNode]._bones.empty() )
             return false;
-        outBone = _viewState._nodes[*_viewState._selectedNode]._boneList[0];
+        outBone = _viewState._nodes[*_viewState._selectedNode]._bones[0];
         return true;
     }
 

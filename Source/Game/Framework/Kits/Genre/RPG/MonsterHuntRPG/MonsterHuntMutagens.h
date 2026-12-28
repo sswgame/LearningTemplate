@@ -49,7 +49,7 @@ namespace sw
         void                  clearSlot( int32 group, int32 slot );
 
         bool          isGroupOpen( int32 group ) const;
-        int32         getGroupCount() const { return static_cast<int32>( _groupList.size() ); }
+        int32         getGroupCount() const { return static_cast<int32>( _groups.size() ); }
         hashed_string getSkill( int32 group, int32 slot ) const;
         hashed_string getMutagen( int32 group ) const;
         /** @brief 그 그룹에서 변이원과 색이 맞는 스킬 수를 반환합니다. */
@@ -71,7 +71,7 @@ namespace sw
             REFLECT_BODY();
 
             PROPERTY()
-            vector<hashed_string> _skillList{};
+            vector<hashed_string> _skills{};
             PROPERTY()
             hashed_string _mutagenID{};
         };
@@ -81,7 +81,7 @@ namespace sw
 
     private:
         PROPERTY( RuntimeState )
-        vector<Group>             _groupList{};
+        vector<Group>             _groups{};
         const MonsterHuntCatalog* _pCatalog;
         PROPERTY( RuntimeState )
         int32 _characterLevel{ 1 };

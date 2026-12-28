@@ -74,7 +74,7 @@ namespace sw::editor
     {
         if ( _pState == nullptr || _pState->_graphIndex >= _pState->_graphs.size() )
             return 0;
-        return static_cast<uint32>( _pState->_graphs[_pState->_graphIndex]._passList.size() );
+        return static_cast<uint32>( _pState->_graphs[_pState->_graphIndex]._passes.size() );
     }
 
     uint32 RenderDebuggerPanel::getBufferRowCount() const
@@ -246,7 +246,7 @@ namespace sw::editor
         ImGui::SameLine();
         ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EditorRenderDebug", "GraphSummary",
                                                     TextArgumentList()
-                                                        .addInteger( "passCount", static_cast<int64>( graph._passList.size() ) )
+                                                        .addInteger( "passCount", static_cast<int64>( graph._passes.size() ) )
                                                         .addInteger( "levelCount", static_cast<int64>( graph._levelCount ) )
                                                         .addInteger( "resourceCount", static_cast<int64>( graph._resources.size() ) )
                                                         .addInteger( "transitionCount", static_cast<int64>( graph._transitionCount ) ) )
@@ -266,7 +266,7 @@ namespace sw::editor
         uint32     drawn  = 0;
         for ( const RenderGraphLayoutNode& node : layout._nodes )
         {
-            const RenderGraphSnapshotPass& pass = graph._passList[node._pass];
+            const RenderGraphSnapshotPass& pass = graph._passes[node._pass];
             _nodeGraph.beginNode( RenderGraphLayout::getNodeID( node._pass ) );
             // 이번 실행 계획에서 빠진 패스는 흐리게 쓰고 줄에 적는다(언리얼 RDG Insights 가 컬링된 패스를 가려 보이는 자리) — 선언한 접근의 선은 그대로 둔다
             const bool bSkipped = pass._bSkipped != SW_FALSE;
@@ -300,9 +300,9 @@ namespace sw::editor
                 ed::SetNodePosition( EditorNodeGraphID::toNodeID( RenderGraphLayout::getNodeID( node._pass ) ), ImVec2( node._position._x, node._position._y ) );
             ++drawn;
         }
-        for ( uint32 linkIndex = 0; linkIndex < static_cast<uint32>( layout._linkList.size() ); ++linkIndex )
+        for ( uint32 linkIndex = 0; linkIndex < static_cast<uint32>( layout._links.size() ); ++linkIndex )
         {
-            const RenderGraphLayoutLink& link = layout._linkList[linkIndex];
+            const RenderGraphLayoutLink& link = layout._links[linkIndex];
             ed::Link( EditorNodeGraphID::toLinkID( RenderGraphLayout::makeLinkID( linkIndex ) ), EditorNodeGraphID::toPinID( RenderGraphLayout::makeOutputPinID( link._fromPass ) ),
                       EditorNodeGraphID::toPinID( RenderGraphLayout::makeInputPinID( link._toPass ) ) );
         }

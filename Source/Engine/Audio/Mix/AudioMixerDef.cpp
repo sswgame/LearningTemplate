@@ -24,21 +24,21 @@ namespace sw
             /** @brief 버스의 이펙트를 검사합니다. 알 수 없는 종류 · 겹치는 이름 · 모르는 파라미터를 알립니다. */
             static void validateEffects( const AudioBusDef& bus, ValidationContext& context )
             {
-                for ( size_t effectIndex = 0; effectIndex < bus._effectList.size(); ++effectIndex )
+                for ( size_t effectIndex = 0; effectIndex < bus._effects.size(); ++effectIndex )
                 {
-                    const AudioEffectDef&      effect    = bus._effectList[effectIndex];
+                    const AudioEffectDef&      effect    = bus._effects[effectIndex];
                     const AudioEffectTypeInfo* pTypeInfo = AudioEffectRegistry::findType( effect._type );
                     if ( pTypeInfo == nullptr )
                     {
                         context.addError( "AudioMixerDef.BusNamesUnknownEffect", "bus '%#' names unknown effect type '%#'", bus._name.c_str(), effect._type.c_str() );
                         continue;
                     }
-                    if ( VectorUtil::hasLaterDuplicateBy<&AudioEffectDef::getEffectName>( bus._effectList, effectIndex ) )
+                    if ( VectorUtil::hasLaterDuplicateBy<&AudioEffectDef::getEffectName>( bus._effects, effectIndex ) )
                         context.addError( "AudioMixerDef.BusTwoEffectsNamed", "bus '%#' has two effects named '%#' - give one a _name", bus._name.c_str(), effect.getEffectName().c_str() );
                     // 컨볼루션 리버브의 임펄스 응답은 이 종류에만 필수라 PROPERTY( Required ) 로 못 쓴다(모든 이펙트가 같은 서술 형식). 읽는 단계에서 막는다.
                     if ( effect._type == hashed_string( "ConvolutionReverb" ) && effect._impulse.isSet() == false )
                         context.addError( "AudioMixerDef.EffectBusNeedsImpulse", "effect '%#' on bus '%#' needs an impulse response clip (_impulse)", effect.getEffectName().c_str(), bus._name.c_str() );
-                    for ( const AudioEffectParameterDef& parameter : effect._parameterList )
+                    for ( const AudioEffectParameterDef& parameter : effect._parameters )
                     {
                         if ( AudioEffectParameterInfo::findIndex( pTypeInfo->_pParameter, pTypeInfo->_parameterCount, parameter._name ).has_value() == false )
                             context.addError( "AudioMixerDef.EffectBusNoParameter", "effect '%#' on bus '%#' has no parameter '%#'", effect._type.c_str(), bus._name.c_str(), parameter._name.c_str() );
@@ -152,7 +152,7 @@ namespace sw
 
     const AudioEffectDef* AudioMixerDef::findEffect( uint32 busIndex, const hashed_string& effectName ) const
     {
-        return VectorUtil::findBy<&AudioEffectDef::getEffectName>( _buses[busIndex]._effectList, effectName );
+        return VectorUtil::findBy<&AudioEffectDef::getEffectName>( _buses[busIndex]._effects, effectName );
     }
 
     void AudioMixerDef::validateSnapshots( ValidationContext& context ) const

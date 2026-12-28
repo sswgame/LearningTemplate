@@ -144,7 +144,7 @@ namespace sw
                     _state.setError( toString( encoded.error() ) );
                     return SQLResult::Error;
                 }
-                ScopedResult result{ PQexecPrepared( _pConnection, pStatement->_name.c_str(), pStatement->_paramCount, parameters._valueList.data(), parameters._lengths.data(),
+                ScopedResult result{ PQexecPrepared( _pConnection, pStatement->_name.c_str(), pStatement->_paramCount, parameters._values.data(), parameters._lengths.data(),
                                                      parameters._formats.data(), 1 ) };
                 StringUtil::wipeSecret( parameters._texts );
                 const SQLResult sqlResult = toSQLResult( result.get(), _pConnection );

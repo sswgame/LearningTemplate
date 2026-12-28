@@ -124,8 +124,8 @@ namespace sw
                 string_view line;
                 if ( StringUtil::takeLine( text, inoutOffset, line ) == false )
                     return false;
-                const vector<string_view> fieldList = StringUtil::split( line, "\t" ); // 빈 칸도 칸이다
-                return fieldList.size() == 2 && fieldList[0] == name && readEscaped( fieldList[1], outValue );
+                const vector<string_view> fields = StringUtil::split( line, "\t" ); // 빈 칸도 칸이다
+                return fields.size() == 2 && fields[0] == name && readEscaped( fields[1], outValue );
             }
 
             /** @brief 같은 키의 줄을 더한 값입니다(비교의 한 쪽). */
@@ -141,7 +141,7 @@ namespace sw
                 vector<string> keyTexts;
                 for ( const MemoryRow& row : sheet._rows )
                 {
-                    if ( row._cellList.size() != schema._columnCount )
+                    if ( row._cells.size() != schema._columnCount )
                         continue;
                     row.collectKeyText( schema, keyTexts );
                     StringBuilder<constant::buffer::kMax512> key;
@@ -153,7 +153,7 @@ namespace sw
                     KeyedValue& value = outKeyToValue[key.toString()];
                     if ( value._keyTexts.empty() )
                         value._keyTexts = keyTexts;
-                    value._value += row._cellList[schema._sizeColumn]._value;
+                    value._value += row._cells[schema._sizeColumn]._value;
                 }
             }
         };
@@ -191,7 +191,7 @@ namespace sw
                 {
                     if ( column > 0 )
                         text.append( '\t' );
-                    const MemoryCell* pCell = column < row._cellList.size() ? &row._cellList[column] : nullptr;
+                    const MemoryCell* pCell = column < row._cells.size() ? &row._cells[column] : nullptr;
                     if ( schema._pColumn[column]._type == MemoryColumnType::Text )
                         MemorySnapshotInternal::appendEscaped( text, pCell != nullptr ? string_view{ pCell->_text } : string_view{} );
                     else
@@ -221,15 +221,15 @@ namespace sw
         if ( bLiveBytesRead == false )
             return false;
 
-        vector<string_view> fieldList;
+        vector<string_view> fields;
         for ( uint32 sheetIndex = 0; sheetIndex < kEnumCount<MemorySheetType>; ++sheetIndex )
         {
             const MemorySheetSchema& schema = MemorySnapshotInternal::kSchemas[static_cast<MemorySheetType>( sheetIndex )];
             if ( StringUtil::takeLine( text, offset, line ) == false )
                 return false;
-            fieldList = StringUtil::split( line, "\t" );
+            fields = StringUtil::split( line, "\t" );
             uint64     rowCount{ 0 };
-            const bool bSheetHeader = fieldList.size() == 3 && fieldList[0] == "sheet" && fieldList[1] == schema._pName && StringUtil::parseUint64( fieldList[2], rowCount );
+            const bool bSheetHeader = fields.size() == 3 && fields[0] == "sheet" && fields[1] == schema._pName && StringUtil::parseUint64( fields[2], rowCount );
             if ( bSheetHeader == false )
                 return false;
             MemorySheet& sheet = outSnapshot._sheets[sheetIndex];
@@ -240,16 +240,16 @@ namespace sw
             {
                 if ( StringUtil::takeLine( text, offset, line ) == false )
                     return false;
-                fieldList = StringUtil::split( line, "\t" );
-                if ( fieldList.size() != schema._columnCount )
+                fields = StringUtil::split( line, "\t" );
+                if ( fields.size() != schema._columnCount )
                     return false;
                 MemoryRow& row = sheet._rows.emplace_back();
-                row._cellList.resize( schema._columnCount );
+                row._cells.resize( schema._columnCount );
                 for ( uint32 column = 0; column < schema._columnCount; ++column )
                 {
-                    MemoryCell& cell   = row._cellList[column];
-                    const bool  bValid = schema._pColumn[column]._type == MemoryColumnType::Text ? MemorySnapshotInternal::readEscaped( fieldList[column], cell._text )
-                                                                                                 : StringUtil::parseUint64( fieldList[column], cell._value );
+                    MemoryCell& cell   = row._cells[column];
+                    const bool  bValid = schema._pColumn[column]._type == MemoryColumnType::Text ? MemorySnapshotInternal::readEscaped( fields[column], cell._text )
+                                                                                                 : StringUtil::parseUint64( fields[column], cell._value );
                     if ( bValid == false )
                         return false;
                 }
@@ -261,10 +261,10 @@ namespace sw
     void MemoryRow::collectKeyText( const MemorySheetSchema& schema, vector<string>& outKeyTexts ) const
     {
         outKeyTexts.clear();
-        for ( uint32 column = 0; column < schema._columnCount && column < _cellList.size(); ++column )
+        for ( uint32 column = 0; column < schema._columnCount && column < _cells.size(); ++column )
         {
             if ( schema._pColumn[column]._role == MemoryColumnRole::Key )
-                outKeyTexts.push_back( _cellList[column]._text );
+                outKeyTexts.push_back( _cells[column]._text );
         }
     }
 

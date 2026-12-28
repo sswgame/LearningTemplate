@@ -258,7 +258,7 @@ namespace sw
         /** @brief 퍼뮤테이션 디스크립터를 반환합니다. */
         MaterialPermutationDef& getPermutations() { return _desc._permutations; }
         /** @brief 프로퍼티 목록을 반환합니다. */
-        const vector<MaterialProperty>& getProperties() const { return _data._propertyList; }
+        const vector<MaterialProperty>& getProperties() const { return _data._properties; }
         /** @brief 패킹된 상수 버퍼를 반환합니다. */
         const vector<uint8>& getBuffer() const { return _data._bytes; }
         /**
@@ -460,7 +460,7 @@ namespace sw
         IRHIDevice*                              _pRHIDevice;
         vector<TextureSlot>                      _textureSlots;       ///< 텍스처 프로퍼티 칸(자리 = 서수, 빈 칸 포함). `resolveTextureAssets` 가 채우고 `releaseTextureAssets` 가 비운다
         vector<CollectionBinding>                _collectionBindings; ///< 묶음을 가리키는 프로퍼티(`MaterialParameterCollection`)
-        vector<hashed_string>                    _propertyNames;      ///< `_data._propertyList` 와 같은 순서의 이름. `findProperty` 가 프로퍼티마다 intern 하지 않고 정수로 비교한다
+        vector<hashed_string>                    _propertyNames;      ///< `_data._properties` 와 같은 순서의 이름. `findProperty` 가 프로퍼티마다 intern 하지 않고 정수로 비교한다
 
         mutable MaterialDefineCache _defineCache;
         uint64                      _shaderPathHash;          ///< `getShaderPathHash`

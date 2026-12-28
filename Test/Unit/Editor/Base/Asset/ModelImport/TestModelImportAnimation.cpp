@@ -27,7 +27,7 @@ namespace
     /** @brief 실수 배열 하나를 가리키는 glTF 접근자입니다. 칸끼리 주소로 이어지므로 `bindFloats` 로 자리에서 묶고 옮기지 않는다. */
     struct FloatAccessor
     {
-        vector<float32>   _valueList;
+        vector<float32>   _values;
         cgltf_buffer      _buffer{};
         cgltf_buffer_view _view{};
         cgltf_accessor    _accessor{};
@@ -36,14 +36,14 @@ namespace
     /** @brief @p inoutAccessor 의 값 목록을 원소당 @p componentCount 개(@p type)인 접근자로 묶습니다. */
     void bindFloats( FloatAccessor& inoutAccessor, cgltf_type type, cgltf_size componentCount )
     {
-        const cgltf_size byteCount              = inoutAccessor._valueList.size() * sizeof( float32 );
-        inoutAccessor._buffer.data              = inoutAccessor._valueList.data();
+        const cgltf_size byteCount              = inoutAccessor._values.size() * sizeof( float32 );
+        inoutAccessor._buffer.data              = inoutAccessor._values.data();
         inoutAccessor._buffer.size              = byteCount;
         inoutAccessor._view.buffer              = &inoutAccessor._buffer;
         inoutAccessor._view.size                = byteCount;
         inoutAccessor._accessor.component_type  = cgltf_component_type_r_32f;
         inoutAccessor._accessor.type            = type;
-        inoutAccessor._accessor.count           = inoutAccessor._valueList.size() / componentCount;
+        inoutAccessor._accessor.count           = inoutAccessor._values.size() / componentCount;
         inoutAccessor._accessor.stride          = sizeof( float32 ) * componentCount;
         inoutAccessor._accessor.buffer_view     = &inoutAccessor._view;
     }
@@ -52,10 +52,10 @@ namespace
     bool readTranslation( vector<float32> times )
     {
         FloatAccessor input;
-        input._valueList = std::move( times );
+        input._values = std::move( times );
         bindFloats( input, cgltf_type_scalar, 1 );
         FloatAccessor output;
-        output._valueList.assign( input._valueList.size() * 3, 0.0f );
+        output._values.assign( input._values.size() * 3, 0.0f );
         bindFloats( output, cgltf_type_vec3, 3 );
         cgltf_animation_sampler sampler{};
         sampler.input         = &input._accessor;
@@ -70,10 +70,10 @@ namespace
                            float32 lastTime = 1.0f )
     {
         FloatAccessor input;
-        input._valueList = vector<float32>{ 0.0f, lastTime };
+        input._values = vector<float32>{ 0.0f, lastTime };
         bindFloats( input, cgltf_type_scalar, 1 );
         FloatAccessor output;
-        output._valueList = std::move( weights );
+        output._values = std::move( weights );
         bindFloats( output, cgltf_type_scalar, 1 );
 
         cgltf_primitive primitive{};
@@ -104,10 +104,10 @@ namespace
     float32 resampleStepEnd( float32 lastTime )
     {
         FloatAccessor input;
-        input._valueList = vector<float32>{ 0.0f, lastTime };
+        input._values = vector<float32>{ 0.0f, lastTime };
         bindFloats( input, cgltf_type_scalar, 1 );
         FloatAccessor output;
-        output._valueList = vector<float32>{ 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f };
+        output._values = vector<float32>{ 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f };
         bindFloats( output, cgltf_type_vec3, 3 );
 
         cgltf_node              node{};

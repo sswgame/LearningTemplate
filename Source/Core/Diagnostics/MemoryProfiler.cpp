@@ -770,8 +770,8 @@ namespace sw
             collectTagTotals( report );
         }
 
-        VectorUtil::sort( report._entryList, Descending<&LeakSpanEntry::_bytes>{} );
-        for ( const LeakSpanEntry& entry : report._entryList )
+        VectorUtil::sort( report._entries, Descending<&LeakSpanEntry::_bytes>{} );
+        for ( const LeakSpanEntry& entry : report._entries )
         {
             report._totalBytes += entry._bytes;
             report._totalBlockCount += entry._blockCount;
@@ -857,7 +857,7 @@ namespace sw
             entry._bornRound  = 1;
             entry._bytes      = bytes;
             entry._blockCount = count;
-            outReport._entryList.push_back( std::move( entry ) );
+            outReport._entries.push_back( std::move( entry ) );
         }
     }
 
@@ -903,8 +903,8 @@ namespace sw
         unordered_map<uint64, string> firstFrameMap;
         for ( const LeakBlockSample& sample : samples )
         {
-            const bool bSameGroup = outReport._entryList.empty() == false && outReport._entryList.back()._tag == sample._tag &&
-                                    outReport._entryList.back()._stackHash == sample._stackHash && outReport._entryList.back()._bornRound == sample._round;
+            const bool bSameGroup = outReport._entries.empty() == false && outReport._entries.back()._tag == sample._tag &&
+                                    outReport._entries.back()._stackHash == sample._stackHash && outReport._entries.back()._bornRound == sample._round;
             if ( bSameGroup == false )
             {
                 if ( ContainerUtil::contains( firstFrameMap, sample._stackHash ) == false )
@@ -917,9 +917,9 @@ namespace sw
                 entry._bornRound  = sample._round;
                 entry._stackHash  = sample._stackHash;
                 entry._firstFrame = firstFrameMap.find( sample._stackHash )->second;
-                outReport._entryList.push_back( std::move( entry ) );
+                outReport._entries.push_back( std::move( entry ) );
             }
-            LeakSpanEntry& group = outReport._entryList.back();
+            LeakSpanEntry& group = outReport._entries.back();
             group._bytes += sample._size;
             ++group._blockCount;
         }
@@ -971,19 +971,19 @@ namespace sw
             MemoryProfilerInternal::printLeakMessage( "[MemoryLeak] %# - ERROR: no leak window was open, so leaks cannot be told from live startup blocks", pPhase );
             return 0;
         }
-        if ( _entryList.empty() )
+        if ( _entries.empty() )
         {
             MemoryProfilerInternal::printLeakMessage( "[MemoryLeak] %# - nothing born in the leak window is still alive (%# rounds).", pPhase, _roundCount );
             return 0;
         }
 
         uint32 printedCount{ 0 };
-        for ( const LeakSpanEntry& entry : _entryList )
+        for ( const LeakSpanEntry& entry : _entries )
         {
             if ( printedCount == maxPrintedEntry )
             {
                 MemoryProfilerInternal::printLeakMessage( "[MemoryLeak] %# - ... %# more lines not shown.", pPhase,
-                                                          static_cast<uint32>( _entryList.size() ) - printedCount );
+                                                          static_cast<uint32>( _entries.size() ) - printedCount );
                 break;
             }
             ++printedCount;
@@ -1003,6 +1003,6 @@ namespace sw
             MemoryProfilerInternal::printLeakMessage( "[MemoryLeak] %# - %# of these blocks (%# bytes) were allocated by threads other than the one that opened the window.", pPhase,
                                                       _foreignThreadBlockCount, _foreignThreadBytes );
         }
-        return static_cast<uint32>( _entryList.size() );
+        return static_cast<uint32>( _entries.size() );
     }
 } // namespace sw

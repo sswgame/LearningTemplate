@@ -317,7 +317,7 @@ namespace sw
             [[nodiscard]] static EconomyServiceResult prepareRedeemRequest( const OfferCatalog& offers, const ReceiptValidationResult& receipt, const LedgerHolder& account,
                                                                             const EconomyReceiptRecord& pending, LedgerTransferRequest& inoutRequest, EconomyReceiptRecord& outRecord )
             {
-                vector<ReceiptLineItem> items = receipt._itemList;
+                vector<ReceiptLineItem> items = receipt._items;
                 if ( items.empty() )
                     return EconomyResult::ReceiptInvalid;
                 VectorUtil::sort<SortStability::Stable>( items, []( const ReceiptLineItem& left, const ReceiptLineItem& right )
@@ -525,7 +525,7 @@ namespace sw
             static int64 computePaidAmount( const OfferCatalog& offers, const ReceiptValidationResult& receipt )
             {
                 int64 total = 0;
-                for ( const auto& item : receipt._itemList )
+                for ( const auto& item : receipt._items )
                 {
                     const OfferDef* pOffer = offers.findOfferByProduct( receipt._storeName, item._productID );
                     if ( pOffer == nullptr || item._quantity <= 0 )
@@ -716,15 +716,15 @@ namespace sw
         if ( instanceID.has_value() == false )
             return nullopt;
         DeterministicRandom32 random{ DeterministicRandom32::deriveSeed( static_cast<uint32>( seed ), static_cast<uint32>( seed >> 32 ) ) };
-        vector<RolledOption>  optionList;
-        ItemOptionDef::reroll( def._optionList, def._optionCount, 0, random, optionList );
+        vector<RolledOption>  options;
+        ItemOptionDef::reroll( def._options, def._optionCount, 0, random, options );
         LedgerItem item{ *instanceID, {} };
         item._state._bBound       = def._bBound ? SW_TRUE : SW_FALSE;
         item._state._durability   = def._maxDurability;
         item._state._transferLeft = def._transferLimit;
-        for ( const RolledOption& option : optionList )
+        for ( const RolledOption& option : options )
         {
-            item._state._optionList.push_back( LedgerItemOption{ string( option._id.c_str() ), option._value } );
+            item._state._options.push_back( LedgerItemOption{ string( option._id.c_str() ), option._value } );
         }
         return item;
     }
@@ -1160,7 +1160,7 @@ namespace sw
     {
         outReply                               = EconomyRedeemReply{};
         const ReceiptValidationResult& receipt = input._receipt;
-        outReply._productID                    = receipt._itemList.empty() ? string{} : receipt._itemList.front()._productID;
+        outReply._productID                    = receipt._items.empty() ? string{} : receipt._items.front()._productID;
         switch ( receipt._status )
         {
             case ReceiptStatus::Valid:
@@ -1229,7 +1229,7 @@ namespace sw
         if ( page.isOk() == false )
             return page._result;
         outPage._nextCursor                   = page._nextCursor;
-        vector<ReceiptDeliveryTask>& outTasks = outPage._itemList;
+        vector<ReceiptDeliveryTask>& outTasks = outPage._items;
         for ( const ServiceRecord& record : records )
         {
             // 읽을 수 없는 레코드는 표가 오류 로그를 남긴다 — 건너뛰면 스토어가 기한 뒤 그 구매를 환불한다
@@ -1583,7 +1583,7 @@ namespace sw
             const ServiceStoreResult itemRead = LedgerStore::readItem( connection, balance._assetID, item._state );
             if ( itemRead != ServiceStoreResult::Ok )
                 return EconomyStoreLogicInternal::finish( outReply, EconomyServiceResult::fail( OnlineError::kUnavailable ) ); // 잔액이 있는 개체는 레코드가 있다
-            outReply._itemList.push_back( std::move( item ) );
+            outReply._items.push_back( std::move( item ) );
         }
         return EconomyStoreLogicInternal::finish( outReply, EconomyResult::Ok );
     }

@@ -244,36 +244,36 @@ namespace sw
         template <typename... Args, typename = std::enable_if_t<( sizeof...( Args ) > 0 )>>
         explicit TaskArgs( Args&&... args )
         {
-            _valueList.reserve( sizeof...( Args ) );
-            ( _valueList.emplace_back( std::forward<Args>( args ) ), ... );
+            _values.reserve( sizeof...( Args ) );
+            ( _values.emplace_back( std::forward<Args>( args ) ), ... );
         }
 
         /**
          * @brief 값 목록으로 채웁니다(`TaskArgs{ a, b }`).
-         * @note 반복자 쌍은 소괄호로 넘긴다. `_valueList{ begin, end }` 면 vector 의 initializer_list 생성자가 이겨 반복자
+         * @note 반복자 쌍은 소괄호로 넘긴다. `_values{ begin, end }` 면 vector 의 initializer_list 생성자가 이겨 반복자
          *       (`const TaskValue*`) 둘이 그대로 TaskValue 두 개로 담긴다(`Style/IteratorPairBraces` 가 막는다).
          */
         TaskArgs( std::initializer_list<TaskValue> valueList )
-            : _valueList( valueList.begin(), valueList.end() ) {}
+            : _values( valueList.begin(), valueList.end() ) {}
 
         template <typename T>
         /** @brief 값을 하나 추가합니다. */
         void add( T&& argument )
         {
-            _valueList.emplace_back( std::forward<T>( argument ) );
+            _values.emplace_back( std::forward<T>( argument ) );
         }
 
         /** @brief 인자 개수를 반환합니다. */
-        uint32 getCount() const { return static_cast<uint32>( _valueList.size() ); }
+        uint32 getCount() const { return static_cast<uint32>( _values.size() ); }
 
         /** @brief index 번째 인자를 반환합니다. */
-        const TaskValue& get( uint32 index ) const { return _valueList[index]; }
+        const TaskValue& get( uint32 index ) const { return _values[index]; }
 
         template <typename T>
         const T* getPointer( uint32 index ) const
         {
-            if ( index < _valueList.size() )
-                return _valueList[index].getPointer<T>();
+            if ( index < _values.size() )
+                return _values[index].getPointer<T>();
             return nullptr;
         }
 
@@ -295,7 +295,7 @@ namespace sw
         }
 
     private:
-        vector<TaskValue> _valueList;
+        vector<TaskValue> _values;
     };
 
     /** @brief 위치 기반 TaskArgs 를 받는 태스크 델리게이트입니다. */

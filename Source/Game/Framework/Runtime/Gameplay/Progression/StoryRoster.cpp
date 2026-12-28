@@ -8,7 +8,7 @@ namespace sw
 {
     const StoryCharacterDef* StoryRules::findCharacter( const hashed_string& id ) const
     {
-        return VectorUtil::findBy<&StoryCharacterDef::_id>( _characterList, id );
+        return VectorUtil::findBy<&StoryCharacterDef::_id>( _characters, id );
     }
 
     bool StoryRoster::switchTo( const StoryRules& rules, const hashed_string& characterID )
@@ -33,7 +33,7 @@ namespace sw
 
     bool StoryRoster::isChapterDone( const StoryRules& rules, const hashed_string& chapterID ) const
     {
-        for ( const StoryCharacterDef& def : rules._characterList )
+        for ( const StoryCharacterDef& def : rules._characters )
         {
             const int32 done = getCompletedCount( def._id );
             for ( int32 index = 0; index < done && index < static_cast<int32>( def._chapters.size() ); ++index )

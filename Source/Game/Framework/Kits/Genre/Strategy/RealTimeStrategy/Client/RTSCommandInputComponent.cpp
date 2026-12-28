@@ -318,7 +318,7 @@ namespace sw
                 {
                     RTSCommand command;
                     command._type      = RTSCommandType::Stance;
-                    command._unitList  = _selection.getSelected();
+                    command._units     = _selection.getSelected();
                     command._stance    = pPrimary->_stance == RTSStance::Passive ? RTSStance::Aggressive : static_cast<RTSStance>( static_cast<uint8>( pPrimary->_stance ) + 1 );
                     const uint8 stance = static_cast<uint8>( command._stance );
                     (void)director.submitCommand( std::move( command ) );
@@ -335,7 +335,7 @@ namespace sw
             {
                 RTSCommand command;
                 command._type     = bUnload ? RTSCommandType::Unload : RTSCommandType::Gate;
-                command._unitList = _selection.getSelected();
+                command._units    = _selection.getSelected();
                 const int32 count = director.submitCommand( std::move( command ) );
                 if ( bUnload )
                     SW_LOG_INFO_ID( "RTSCommandInput.Unload", "[Skirmish] unloaded %# units", count );
@@ -345,8 +345,8 @@ namespace sw
             if ( inputMap.wasActionTriggered( _tradeAction ) )
             {
                 RTSCommand command;
-                command._type     = RTSCommandType::Trade;
-                command._unitList = _selection.getSelected();
+                command._type  = RTSCommandType::Trade;
+                command._units = _selection.getSelected();
                 if ( director.getWorld().tryGetTradeOffer( director.getLocalPlayer(), command._defID, command._boughtResource ) )
                 {
                     const hashed_string sold   = command._defID;
@@ -360,8 +360,8 @@ namespace sw
             {
                 _bAttackMovePending = SW_FALSE;
                 RTSCommand command;
-                command._type     = bHold ? RTSCommandType::Hold : RTSCommandType::Stop;
-                command._unitList = _selection.getSelected();
+                command._type  = bHold ? RTSCommandType::Hold : RTSCommandType::Stop;
+                command._units = _selection.getSelected();
                 (void)director.submitCommand( std::move( command ) ); // 받은 수는 쓰지 않는다
             }
             for ( size_t productIndex = 0; productIndex < _trainActions.size(); ++productIndex )
@@ -419,7 +419,7 @@ namespace sw
                 RTSCommand           command;
                 const bool           bPatrol = _bPatrolPending == SW_TRUE;
                 command._type                = bLaunch ? RTSCommandType::Launch : ( bPatrol ? RTSCommandType::Patrol : RTSCommandType::GroupMove );
-                command._unitList            = _selection.getSelected();
+                command._units               = _selection.getSelected();
                 command._target              = point;
                 command._bAttackMove         = SW_TRUE;
                 command._bFormation          = _bFormation;
@@ -503,15 +503,15 @@ namespace sw
             if ( pUnit == nullptr )
                 continue;
             if ( pUnit->isBuilding() )
-                rally._unitList.push_back( unitID );
+                rally._units.push_back( unitID );
             else if ( targetID.isValid() && targetID != unitID )
-                smart._unitList.push_back( unitID );
+                smart._units.push_back( unitID );
             else
-                groupMove._unitList.push_back( unitID );
+                groupMove._units.push_back( unitID );
         }
         for ( RTSCommand* pCommand : { &rally, &smart, &groupMove } )
         {
-            if ( pCommand->_unitList.empty() == false )
+            if ( pCommand->_units.empty() == false )
                 (void)director.submitCommand( std::move( *pCommand ) ); // 받은 수는 쓰지 않는다
         }
     }
@@ -544,7 +544,7 @@ namespace sw
         }
         RTSCommand command;
         command._type     = RTSCommandType::Build;
-        command._unitList = { workerID };
+        command._units    = { workerID };
         command._defID    = pDef->_id;
         command._cell     = cell;
         const int32 count = director.submitCommand( std::move( command ) );
@@ -563,7 +563,7 @@ namespace sw
         const RTSUnitDef& product = *products[static_cast<size_t>( productIndex )];
         RTSCommand        command;
         command._type     = RTSCommandType::Train;
-        command._unitList = { pPrimary->_id };
+        command._units    = { pPrimary->_id };
         command._defID    = product._id;
         const int32 count = director.submitCommand( std::move( command ) );
         SW_LOG_INFO_ID( "RTSCommandInput.Train", "[Skirmish] train %# at %#: %#", product._name.c_str(), pPrimary->_pDef->_name.c_str(), RTSCommandInputComponentInternal::describeSubmit( count ) );
@@ -576,7 +576,7 @@ namespace sw
             return;
         RTSCommand command;
         command._type     = RTSCommandType::CancelTrain;
-        command._unitList = { pPrimary->_id };
+        command._units    = { pPrimary->_id };
         const int32 count = director.submitCommand( std::move( command ) );
         SW_LOG_INFO_ID( "RTSCommandInput.CancelTrain", "[Skirmish] cancel the last training at %#: %#", pPrimary->_pDef->_name.c_str(), RTSCommandInputComponentInternal::describeSubmit( count ) );
     }

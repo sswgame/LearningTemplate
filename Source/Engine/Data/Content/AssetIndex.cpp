@@ -27,7 +27,7 @@ namespace sw
             {
                 unordered_set<AssetGUID>  guidSet;
                 unordered_set<AssetIDKey> pathSet;
-                for ( const AssetIndexEntry& entry : layer._entryList )
+                for ( const AssetIndexEntry& entry : layer._entries )
                 {
                     if ( guidSet.insert( entry._guid ).second == false )
                         return unexpected( Error{ ErrorType::AlreadyExists, "two assets of one index layer carry the same GUID", entry._assetID } );
@@ -128,7 +128,7 @@ namespace sw
                 formatTruncated( detail, "%#: %#", layer._sourceName, checked.error().detail() );
                 return unexpected( Error{ checked.error().type(), checked.error().messageText(), detail } );
             }
-            for ( const AssetIndexEntry& entry : layer._entryList )
+            for ( const AssetIndexEntry& entry : layer._entries )
             {
                 registry.assign( entry._guid, entry._assetID );
             }

@@ -64,7 +64,7 @@ namespace sw::editor
     {
         vector<SequenceDebuggerPlayerRow>   _players;     ///< 비면 활성 씬에 플레이어가 없다
         vector<string>                      _activeItems; ///< 지금 프레임에 걸린 항목 글(`이름 (바인딩) 시작..끝`)
-        vector<SequenceDebuggerBindingRow>  _bindingList;
+        vector<SequenceDebuggerBindingRow>  _bindings;
         vector<SequenceDebuggerHistoryRow>  _histories;
         vector<SequenceDebuggerProviderRow> _providers;
         string                              _watchedName;       ///< 고른 플레이어 이름(없으면 `-`)

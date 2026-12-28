@@ -214,12 +214,12 @@ SW_TEST_CASE( FakeAdminProviderTest, SanctionRules )
     provider.setActingRole( AdminRole::Super );
     SW_EXPECT_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::SetSanction::kID, FakeAdminProviderTestUtil::makeSanction( ServiceSanctionType::Ban, kNow + Duration::fromMilliseconds( 5 ) ) ) == AdminResult::Ok );
     const FakeAdminAccount* pAccount = provider.findAccount( FakeAdminProvider::kSeedPlayerID );
-    SW_EXPECT_TRUE( pAccount->_sanction._untilArray[ServiceSanctionType::Ban] == ServiceSanctionState::kPermanent ); // 영구 정지는 길이를 보지 않는다
+    SW_EXPECT_TRUE( pAccount->_sanction._untilByType[ServiceSanctionType::Ban] == ServiceSanctionState::kPermanent ); // 영구 정지는 길이를 보지 않는다
 
     AdminRequest lift = FakeAdminProviderTestUtil::makeSanction( ServiceSanctionType::Ban, UnixMilliseconds{ 0 } );
     lift._reasonCode  = "";
     SW_EXPECT_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::SetSanction::kID, lift ) == AdminResult::Ok );
-    SW_EXPECT_TRUE( pAccount->_sanction._untilArray[ServiceSanctionType::Ban] == UnixMilliseconds{} );
+    SW_EXPECT_TRUE( pAccount->_sanction._untilByType[ServiceSanctionType::Ban] == UnixMilliseconds{} );
     SW_EXPECT_EQUAL( string( "gm.notice" ), pAccount->_sanction._reasonCode ); // 결함: 사유 없는 해제가 앞의 사유를 지웠다(서버는 남긴다)
 
     SW_EXPECT_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::SetSanction::kID, FakeAdminProviderTestUtil::makeSanction( ServiceSanctionType::Suspend, UnixMilliseconds{ -1 } ) ).hasError( OnlineError::kInvalidRequest ) );

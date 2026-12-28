@@ -29,12 +29,12 @@ using namespace sw;
 struct TickBatchRegistryTestAccess
 {
     static constexpr const utf8* kMutexField     = "_mutex";
-    static constexpr const utf8* kEntryFieldList = "_entryList";
+    static constexpr const utf8* kEntryFields = "_entries";
 
     static uint32 getRegisteredCount( TickBatchRegistrySubsystem& registry )
     {
         ScopedLock<mutex> lock{ test::ReflectedFieldRead::edit<mutex>( registry, kMutexField ) };
-        return test::ReflectedFieldRead::edit<RegistrationList<TickBatchRegistrySubsystem::Entry>>( registry, kEntryFieldList ).getCount();
+        return test::ReflectedFieldRead::edit<RegistrationList<TickBatchRegistrySubsystem::Entry>>( registry, kEntryFields ).getCount();
     }
 };
 
@@ -116,7 +116,7 @@ namespace
     {
         for ( const TickStage& stage : registry.getStages() )
         {
-            if ( stage._group == group && stage._itemList.empty() == false )
+            if ( stage._group == group && stage._items.empty() == false )
                 return &stage;
         }
         return nullptr;
@@ -240,7 +240,7 @@ namespace
         static constexpr float32 kDeltaTime       = 1.0f / 60.0f;
 
         GameObjectManager                   _manager;
-        vector<TickModeChainTestComponent*> _linkList;
+        vector<TickModeChainTestComponent*> _links;
         TickModeChainTestComponent*         _pSecond{ nullptr }; ///< 2 번 오브젝트의 둘째 고리(3 번을 기다린다)
 
         TickChainFixture( const SceneEngineSubsystems& services, bool bBatchPath )
@@ -251,20 +251,20 @@ namespace
             {
                 TickModeChainTestComponent* pLink = _manager.createGameObject( hashed_string( "Link" ) )->addComponent<TickModeChainTestComponent>();
                 pLink->_gain                      = 1.0f + static_cast<float32>( index ) * 0.25f;
-                pLink->_pPrevious                 = index > 0 ? _linkList[index - 1] : nullptr;
-                _linkList.push_back( pLink );
+                pLink->_pPrevious                 = index > 0 ? _links[index - 1] : nullptr;
+                _links.push_back( pLink );
             }
-            _pSecond             = _linkList[2]->getOwner().addComponent<TickModeChainTestComponent>();
+            _pSecond             = _links[2]->getOwner().addComponent<TickModeChainTestComponent>();
             _pSecond->_gain      = 7.0f;
-            _pSecond->_pPrevious = _linkList[3];
+            _pSecond->_pPrevious = _links[3];
             _manager.beginPlay();
             // 선행 조건은 고리마다 서브틱 핸들이 생긴 뒤(beginPlay) 건다.
             for ( uint32 index = 1; index < kLinkCount; ++index )
             {
                 const TickPrerequisiteType type = index == kReadsWritesLink ? TickPrerequisiteType::ReadsWrites : TickPrerequisiteType::OrderOnly;
-                SW_EXPECT_TRUE( _linkList[index]->addTickPrerequisite( TickModeChainTestComponent::kChainSubTick, _linkList[index - 1]->_chainHandle, type ) );
+                SW_EXPECT_TRUE( _links[index]->addTickPrerequisite( TickModeChainTestComponent::kChainSubTick, _links[index - 1]->_chainHandle, type ) );
             }
-            SW_EXPECT_TRUE( _pSecond->addTickPrerequisite( TickModeChainTestComponent::kChainSubTick, _linkList[3]->_chainHandle, TickPrerequisiteType::OrderOnly ) );
+            SW_EXPECT_TRUE( _pSecond->addTickPrerequisite( TickModeChainTestComponent::kChainSubTick, _links[3]->_chainHandle, TickPrerequisiteType::OrderOnly ) );
         }
 
         void run( uint32 frameCount )
@@ -278,8 +278,8 @@ namespace
         /** @brief 사슬 값과 둘째 고리(3 번 값을 읽는다)를 봅니다. */
         void expectChainValues() const
         {
-            expectChainOrder( _linkList, kDeltaTime );
-            SW_EXPECT_NEAR( _linkList[3]->_value * 0.5f + _pSecond->_gain + kDeltaTime, _pSecond->_value, 1e-4f );
+            expectChainOrder( _links, kDeltaTime );
+            SW_EXPECT_NEAR( _links[3]->_value * 0.5f + _pSecond->_gain + kDeltaTime, _pSecond->_value, 1e-4f );
         }
     };
 
@@ -290,7 +290,7 @@ namespace
     {
         for ( const TickStage& stage : registry.getStages() )
         {
-            for ( const TickStageItem& entry : stage._itemList )
+            for ( const TickStageItem& entry : stage._items )
             {
                 if ( entry._item._pComponent == pComponent && entry._item._subTickID == 0 )
                     return &stage;
@@ -309,7 +309,7 @@ namespace
         static constexpr uint32 kReadsWritesLink = 2;
 
         GameObjectManager                       _manager;
-        vector<TickModeMainChainTestComponent*> _linkList;
+        vector<TickModeMainChainTestComponent*> _links;
 
         MainTickChainFixture( const SceneEngineSubsystems& services, bool bBatchPath )
             : _manager{ services }
@@ -319,14 +319,14 @@ namespace
             {
                 TickModeMainChainTestComponent* pLink = _manager.createGameObject( hashed_string( "MainLink" ) )->addComponent<TickModeMainChainTestComponent>();
                 pLink->_gain                          = 1.0f + static_cast<float32>( index ) * 0.25f;
-                pLink->_pPrevious                     = index > 0 ? _linkList[index - 1] : nullptr;
-                _linkList.push_back( pLink );
+                pLink->_pPrevious                     = index > 0 ? _links[index - 1] : nullptr;
+                _links.push_back( pLink );
             }
             // 주 틱 핸들은 오브젝트에 붙자마자 있다 — 플레이 전에 건다.
             for ( uint32 index = 1; index < kLinkCount; ++index )
             {
                 const TickPrerequisiteType type = index == kReadsWritesLink ? TickPrerequisiteType::ReadsWrites : TickPrerequisiteType::OrderOnly;
-                SW_EXPECT_TRUE( _linkList[index]->addTickPrerequisite( Component::kMainTickID, _linkList[index - 1]->getTickHandle(), type ) );
+                SW_EXPECT_TRUE( _links[index]->addTickPrerequisite( Component::kMainTickID, _links[index - 1]->getTickHandle(), type ) );
             }
             _manager.beginPlay();
         }
@@ -339,7 +339,7 @@ namespace
             }
         }
 
-        void expectChainValues() const { expectChainOrder( _linkList, kMainChainDeltaTime ); }
+        void expectChainValues() const { expectChainOrder( _links, kMainChainDeltaTime ); }
     };
 
     /** @brief 뒤 그룹(PostPhysics)의 주 틱 리더와, 그 리더를 주 틱 선행 조건으로 기다리는 기본 그룹(DuringPhysics) 팔로워입니다. */
@@ -877,7 +877,7 @@ SW_TEST_CASE( TickModesTest, StageNeighborBatchesMatchOldOrder )
     const TickStage* pBatchedStage   = findFirstStage( batched._manager.getTickRegistry(), group );
     const TickStage* pReferenceStage = findFirstStage( reference._manager.getTickRegistry(), group );
     SW_REQUIRE_TRUE( pBatchedStage != nullptr && pReferenceStage != nullptr );
-    SW_EXPECT_EQUAL( pReferenceStage->_itemList.size(), pBatchedStage->_itemList.size() );
+    SW_EXPECT_EQUAL( pReferenceStage->_items.size(), pBatchedStage->_items.size() );
     SW_EXPECT_EQUAL( size_t{ 2 }, pBatchedStage->_batches.size() );
     SW_EXPECT_TRUE( pReferenceStage->_batches.size() > 2 );
 
@@ -892,7 +892,7 @@ SW_TEST_CASE( TickModesTest, StageNeighborBatchesMatchOldOrder )
     SW_EXPECT_EQUAL( reference.computeHash(), batched.computeHash() );
     pBatchedStage = findFirstStage( batched._manager.getTickRegistry(), group );
     SW_REQUIRE_TRUE( pBatchedStage != nullptr );
-    SW_EXPECT_EQUAL( batched._followers.size(), pBatchedStage->_itemList.size() );
+    SW_EXPECT_EQUAL( batched._followers.size(), pBatchedStage->_items.size() );
     SW_EXPECT_EQUAL( size_t{ 2 }, pBatchedStage->_batches.size() );
 }
 
@@ -909,7 +909,7 @@ SW_TEST_CASE( TickModesTest, StageSlotsFollowComponentOrder )
         const vector<TickStage>& stages = registry.getStages();
         for ( size_t index = 0; index < stages.size(); ++index )
         {
-            for ( const TickStageItem& entry : stages[index]._itemList )
+            for ( const TickStageItem& entry : stages[index]._items )
             {
                 if ( entry._item._pComponent == pComponent )
                     return index;
@@ -965,7 +965,7 @@ SW_TEST_CASE( TickModesTest, OrderOnlyPrerequisitesBecomeTaskEdges )
     reference.expectChainValues();
     for ( uint32 index = 0; index < TickChainFixture::kLinkCount; ++index )
     {
-        SW_EXPECT_EQUAL( reference._linkList[index]->_value, batched._linkList[index]->_value );
+        SW_EXPECT_EQUAL( reference._links[index]->_value, batched._links[index]->_value );
     }
     SW_EXPECT_EQUAL( reference._pSecond->_value, batched._pSecond->_value );
 
@@ -974,19 +974,19 @@ SW_TEST_CASE( TickModesTest, OrderOnlyPrerequisitesBecomeTaskEdges )
     vector<TickStage> stages; // 복사본 — 아래에서 종류를 바꾸면 레지스트리가 다시 짓는다
     for ( const TickStage& stage : batched._manager.getTickRegistry().getStages() )
     {
-        if ( stage._group == group && stage._itemList.empty() == false )
+        if ( stage._group == group && stage._items.empty() == false )
             stages.push_back( stage );
     }
     SW_REQUIRE_EQUAL( size_t{ 3 }, stages.size() );
     SW_EXPECT_EQUAL( uint32{ 0 }, stages[0]._level );
-    SW_EXPECT_EQUAL( size_t{ 3 }, stages[0]._itemList.size() );
+    SW_EXPECT_EQUAL( size_t{ 3 }, stages[0]._items.size() );
     SW_EXPECT_EQUAL( size_t{ 2 }, stages[0]._edges.size() );
     SW_EXPECT_EQUAL( size_t{ 3 }, stages[0]._batches.size() ); // 간선 있는 스테이지는 항목마다 목록 하나
     SW_EXPECT_EQUAL( uint32{ 0 }, stages[1]._level );
-    SW_EXPECT_EQUAL( size_t{ 1 }, stages[1]._itemList.size() );
+    SW_EXPECT_EQUAL( size_t{ 1 }, stages[1]._items.size() );
     SW_EXPECT_TRUE( stages[1]._edges.empty() );
     SW_EXPECT_EQUAL( uint32{ 1 }, stages[2]._level );
-    SW_EXPECT_EQUAL( size_t{ 4 }, stages[2]._itemList.size() );
+    SW_EXPECT_EQUAL( size_t{ 4 }, stages[2]._items.size() );
     SW_EXPECT_EQUAL( size_t{ 3 }, stages[2]._edges.size() );
     SW_EXPECT_TRUE( stages[0]._bApplyBefore == SW_FALSE ); // 순서만 — 머리의 쓰기를 기다리지 않는다
     SW_EXPECT_TRUE( stages[2]._bApplyBefore == SW_TRUE );  // 쓰기를 보는 간선이 넘는 레벨
@@ -994,16 +994,16 @@ SW_TEST_CASE( TickModesTest, OrderOnlyPrerequisitesBecomeTaskEdges )
     // 종류를 바꾸면 스테이지가 다시 갈린다 — 모두 쓰기를 보면 고리마다 레벨 하나(간선 없는 스테이지, 2b 는 4 와 같은 레벨).
     for ( uint32 index = 1; index < TickChainFixture::kLinkCount; ++index )
     {
-        SW_REQUIRE_TRUE( batched._linkList[index]->addTickPrerequisite( TickModeChainTestComponent::kChainSubTick, batched._linkList[index - 1]->_chainHandle,
+        SW_REQUIRE_TRUE( batched._links[index]->addTickPrerequisite( TickModeChainTestComponent::kChainSubTick, batched._links[index - 1]->_chainHandle,
                                                                         TickPrerequisiteType::ReadsWrites ) );
     }
-    SW_REQUIRE_TRUE( batched._pSecond->addTickPrerequisite( TickModeChainTestComponent::kChainSubTick, batched._linkList[3]->_chainHandle, TickPrerequisiteType::ReadsWrites ) );
+    SW_REQUIRE_TRUE( batched._pSecond->addTickPrerequisite( TickModeChainTestComponent::kChainSubTick, batched._links[3]->_chainHandle, TickPrerequisiteType::ReadsWrites ) );
     batched.run( 2 );
     batched.expectChainValues();
     uint32 maxLevel = 0;
     for ( const TickStage& stage : batched._manager.getTickRegistry().getStages() )
     {
-        if ( stage._group != group || stage._itemList.empty() )
+        if ( stage._group != group || stage._items.empty() )
             continue;
         SW_EXPECT_TRUE( stage._edges.empty() );
         maxLevel = stage._level > maxLevel ? stage._level : maxLevel;
@@ -1026,17 +1026,17 @@ SW_TEST_CASE( TickModesTest, MainTickPrerequisitesOrderTheMainTick )
     reference.expectChainValues();
     for ( uint32 index = 0; index < MainTickChainFixture::kLinkCount; ++index )
     {
-        SW_EXPECT_EQUAL( reference._linkList[index]->_value, batched._linkList[index]->_value );
+        SW_EXPECT_EQUAL( reference._links[index]->_value, batched._links[index]->_value );
     }
 
     const TickRegistry& registry = batched._manager.getTickRegistry();
-    SW_EXPECT_TRUE( findMainTickStage( registry, batched._linkList[0] ) == nullptr ); // 선행 조건이 없는 머리는 기본 경로(파도)에서 돈다
-    const TickStage* pFirst = findMainTickStage( registry, batched._linkList[1] );
+    SW_EXPECT_TRUE( findMainTickStage( registry, batched._links[0] ) == nullptr ); // 선행 조건이 없는 머리는 기본 경로(파도)에서 돈다
+    const TickStage* pFirst = findMainTickStage( registry, batched._links[1] );
     SW_REQUIRE_TRUE( pFirst != nullptr );
     SW_EXPECT_EQUAL( uint32{ 0 }, pFirst->_level );
-    const TickStage* pSecond = findMainTickStage( registry, batched._linkList[2] );
+    const TickStage* pSecond = findMainTickStage( registry, batched._links[2] );
     SW_REQUIRE_TRUE( pSecond != nullptr );
-    SW_EXPECT_TRUE( pSecond == findMainTickStage( registry, batched._linkList[3] ) ); // 순서만 간선은 같은 스테이지 안의 태스크 간선
+    SW_EXPECT_TRUE( pSecond == findMainTickStage( registry, batched._links[3] ) ); // 순서만 간선은 같은 스테이지 안의 태스크 간선
     SW_EXPECT_EQUAL( uint32{ 1 }, pSecond->_level );
     SW_EXPECT_EQUAL( size_t{ 1 }, pSecond->_edges.size() );
     SW_EXPECT_TRUE( pSecond->_bApplyBefore == SW_TRUE ); // 쓰기를 보는 간선이 넘는 레벨

@@ -53,8 +53,8 @@ namespace sw::editor
     {
         hashed_string         _type{};
         hashed_string         _name{};
-        hashed_string         _target{};   ///< 종류가 대상을 받을 때 그 이름. 비었는데 종류가 대상을 요구하면 만들지 못한다
-        vector<hashed_string> _boneList{}; ///< 고른 본부터 조상 차례(0 = 고른 본, 1 = 부모 …). 틀이 쓰는 깊이보다 짧으면 만들지 못한다
+        hashed_string         _target{}; ///< 종류가 대상을 받을 때 그 이름. 비었는데 종류가 대상을 요구하면 만들지 못한다
+        vector<hashed_string> _bones{};  ///< 고른 본부터 조상 차례(0 = 고른 본, 1 = 부모 …). 틀이 쓰는 깊이보다 짧으면 만들지 못한다
     };
 
     /** @brief 노드 속성이 가리키는 것입니다 — 편집 칸을 글로 칠지 본 · 대상 목록에서 고를지 정한다(`RigSaveParams::collectNodeAttributes`). */

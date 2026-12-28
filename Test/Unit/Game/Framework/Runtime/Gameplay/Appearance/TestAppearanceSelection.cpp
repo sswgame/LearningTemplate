@@ -365,7 +365,7 @@ SW_TEST_CASE_F( AppearanceSelectionTest, MakePresetDefRefusesWhatItCannotCarry )
     SW_REQUIRE_EQUAL( size_t( 2 ), def._slots.size() );
     SW_EXPECT_EQUAL( SW_FALSE, def._slots[0]._bClear );
     SW_EXPECT_EQUAL( SW_TRUE, def._slots[1]._bClear );
-    SW_EXPECT_EQUAL( selection._customization.getValues().size(), def._valueList.size() );
+    SW_EXPECT_EQUAL( selection._customization.getValues().size(), def._values.size() );
 
     SW_EXPECT_FALSE( AppearanceSelection::makePresetDef( _database, selection, hashed_string{}, def ) );
 

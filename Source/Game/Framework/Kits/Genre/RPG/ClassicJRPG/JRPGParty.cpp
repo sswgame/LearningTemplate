@@ -350,7 +350,7 @@ namespace sw
 
     void JRPGParty::pushUnlockedTechniques( int32 memberIndex, const JRPGSkillBookDef& manual, int32 before, int32 after )
     {
-        for ( const JRPGSkillBookLevel& stage : manual._stageList )
+        for ( const JRPGSkillBookLevel& stage : manual._stages )
         {
             if ( before < stage._proficiency && stage._proficiency <= after )
                 pushEvent( JRPGPartyEvent::Type::TechniqueUnlocked, memberIndex, stage._proficiency, stage._techniqueID );
@@ -422,7 +422,7 @@ namespace sw
         const optional<int32>   proficiency = _members[static_cast<size_t>( memberIndex )].findProficiency( pSpell->_manualID );
         if ( pManual == nullptr || proficiency.has_value() == false )
             return false;
-        for ( const JRPGSkillBookLevel& stage : pManual->_stageList )
+        for ( const JRPGSkillBookLevel& stage : pManual->_stages )
         {
             if ( stage._techniqueID == techniqueID )
                 return *proficiency >= stage._proficiency;

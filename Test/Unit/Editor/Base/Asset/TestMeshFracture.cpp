@@ -96,7 +96,7 @@ namespace
                 const uint32 leaf = stacks.back();
                 stacks.pop_back();
                 ++count;
-                for ( const FractureLink& link : graph._linkList )
+                for ( const FractureLink& link : graph._links )
                 {
                     const uint32 other = link._leafA == leaf ? link._leafB : ( link._leafB == leaf ? link._leafA : leaf );
                     if ( seenList[other] == 0 )
@@ -124,7 +124,7 @@ SW_TEST_CASE( MeshFractureTest, ClosedChecks )
     SW_EXPECT_FALSE( MeshFractureUtil::isClosedWithinTolerance( openList ) );
 
     vector<MeshVertex> shiftedList = vertices;
-    shiftedList[0]._positionArray[0] += 1.0e-6f; // 비트 검사는 열렸다고 보고, 허용 오차 검사는 닫혔다고 본다
+    shiftedList[0]._positions[0] += 1.0e-6f; // 비트 검사는 열렸다고 보고, 허용 오차 검사는 닫혔다고 본다
     SW_EXPECT_FALSE( MeshFractureUtil::isClosedMesh( shiftedList ) );
     SW_EXPECT_TRUE( MeshFractureUtil::isClosedWithinTolerance( shiftedList ) );
 
@@ -173,7 +173,7 @@ SW_TEST_CASE( MeshFractureTest, ConvexHullDropsInnerPoints )
     SW_EXPECT_NEAR( MeshFractureUtil::computeVolume( hulls, centroid ), 8.0f, 1.0e-3f );
     for ( const MeshVertex& vertex : hulls )
     {
-        SW_EXPECT_NEAR( MathUtil::abs( vertex._positionArray[0] ), 1.0f, 1.0e-5f );
+        SW_EXPECT_NEAR( MathUtil::abs( vertex._positions[0] ), 1.0f, 1.0e-5f );
     }
 
     const vector<MeshVertex> planarList{ Util::makeVertex( float3{ 0.0f, 0.0f, 0.0f } ), Util::makeVertex( float3{ 1.0f, 0.0f, 0.0f } ), Util::makeVertex( float3{ 0.0f, 1.0f, 0.0f } ),
@@ -260,8 +260,8 @@ SW_TEST_CASE( MeshFractureTest, SlicesCutAlongTheGrid )
     SW_REQUIRE_EQUAL( asset.getPieceCount(), 2u );
     SW_EXPECT_NEAR( asset._graph._nodes[0]._volume, 4.0f, 1.0e-3f );
     SW_EXPECT_NEAR( asset._graph._nodes[1]._volume, 4.0f, 1.0e-3f );
-    SW_REQUIRE_EQUAL( asset._graph._linkList.size(), size_t{ 1 } );
-    SW_EXPECT_NEAR( asset._graph._linkList[0]._area, 4.0f, 1.0e-3f );
+    SW_REQUIRE_EQUAL( asset._graph._links.size(), size_t{ 1 } );
+    SW_EXPECT_NEAR( asset._graph._links[0]._area, 4.0f, 1.0e-3f );
     SW_EXPECT_EQUAL( asset.countTriangles( FractureSurfaceSlot::Interior ) % 2, 0u ); // 두 조각이 같은 면을 하나씩 막는다
 }
 
@@ -405,7 +405,7 @@ SW_TEST_CASE( FractureAssetTest, BytesRoundTrip )
     SW_REQUIRE_TRUE( read.readFromBytes( bytes.data(), bytes.size() ) );
     SW_EXPECT_EQUAL( read.getPieceCount(), asset.getPieceCount() );
     SW_EXPECT_EQUAL( read._seed, asset._seed );
-    SW_EXPECT_EQUAL( read._graph._linkList.size(), asset._graph._linkList.size() );
+    SW_EXPECT_EQUAL( read._graph._links.size(), asset._graph._links.size() );
     SW_EXPECT_EQUAL( read.countTriangles( FractureSurfaceSlot::Interior ), asset.countTriangles( FractureSurfaceSlot::Interior ) );
 
     vector<uint8> again;

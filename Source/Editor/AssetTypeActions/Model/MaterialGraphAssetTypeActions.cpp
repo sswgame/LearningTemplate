@@ -16,14 +16,14 @@ namespace sw::editor
 <MaterialGraphDef formatVersion="0">
 	<_nodes>
 		<MaterialGraphNodeDef _name="BaseColor" _type="ColorParameter" _position="0,0">
-			<_valueList>
+			<_values>
 				<MaterialGraphValue _name="Parameter" _value="_baseColor" />
-			</_valueList>
+			</_values>
 		</MaterialGraphNodeDef>
 		<MaterialGraphNodeDef _name="Out" _type="Output" _position="280,0">
-			<_linkList>
+			<_links>
 				<MaterialGraphLink _pin="BaseColor" _fromNode="BaseColor" _fromPin="RGB" />
-			</_linkList>
+			</_links>
 		</MaterialGraphNodeDef>
 	</_nodes>
 </MaterialGraphDef>

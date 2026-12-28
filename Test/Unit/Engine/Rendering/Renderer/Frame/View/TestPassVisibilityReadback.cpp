@@ -122,8 +122,8 @@ SW_TEST_CASE( PassVisibilityReadbackTest, EveryCulledViewReportsItsOwnCounts )
     meta._candidateInstances = 11;
     meta._statsArgumentIndex = 2;
     meta._argsPerSlot        = kArgsPerSlot;
-    meta._viewList.push_back( PassVisibilityReadback::CullViewSlot{ 0, RenderCullViewType::SceneView, 0 } );
-    meta._viewList.push_back( PassVisibilityReadback::CullViewSlot{ kCascadeSlot, RenderCullViewType::SunCascade, 1 } );
+    meta._views.push_back( PassVisibilityReadback::CullViewSlot{ 0, RenderCullViewType::SceneView, 0 } );
+    meta._views.push_back( PassVisibilityReadback::CullViewSlot{ kCascadeSlot, RenderCullViewType::SunCascade, 1 } );
 
     PassVisibilityReadback      readback;
     vector<RenderViewCullStats> views;

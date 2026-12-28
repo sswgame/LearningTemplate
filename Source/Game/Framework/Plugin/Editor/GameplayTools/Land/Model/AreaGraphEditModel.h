@@ -55,7 +55,7 @@ namespace sw::editor
         explicit AreaGraphEditModel( CommandStack& stack, CatalogDocument::InteractionDelegate readInteraction = {} );
 
         const vector<AreaRow>&     getAreaRows() const { return _areas; }
-        const vector<AreaLinkRow>& getLinkRows() const { return _linkList; }
+        const vector<AreaLinkRow>& getLinkRows() const { return _links; }
         /** @brief 연결 @p link 의 두 방이 변을 맞댔거나 겹치면 true 입니다. 아니면 사각형 걷기로는 지날 수 없는 연결이다(환풍구 · 순간 이동은 게임이 옮긴다). */
         [[nodiscard]] bool isTouching( const AreaLinkRow& link ) const;
 
@@ -87,7 +87,7 @@ namespace sw::editor
         [[nodiscard]] optional<uint32> findArea( string_view id ) const;
 
     private:
-        vector<AreaRow>     _areas;    ///< 방(문서 순서)
-        vector<AreaLinkRow> _linkList; ///< 연결(문서 순서)
+        vector<AreaRow>     _areas; ///< 방(문서 순서)
+        vector<AreaLinkRow> _links; ///< 연결(문서 순서)
     };
 } // namespace sw::editor

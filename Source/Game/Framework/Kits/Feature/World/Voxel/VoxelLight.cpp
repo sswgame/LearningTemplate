@@ -61,7 +61,7 @@ namespace sw
                 const VoxelChunk* const pChunk = world.findChunk( chunkX, chunkZ );
                 for ( int32 y = kVoxelChunkHeight - 1; y >= 0; --y )
                 {
-                    const VoxelBlockIndex block              = pChunk != nullptr ? pChunk->_blockList[VoxelChunk::computeLocalIndex( x - chunkX * kVoxelChunkSize, y, z - chunkZ * kVoxelChunkSize )] : kVoxelAirBlock;
+                    const VoxelBlockIndex block              = pChunk != nullptr ? pChunk->_blocks[VoxelChunk::computeLocalIndex( x - chunkX * kVoxelChunkSize, y, z - chunkZ * kVoxelChunkSize )] : kVoxelAirBlock;
                     const int32           index              = computeIndex( localX, y, localZ );
                     opaqueList[static_cast<size_t>( index )] = opaqueArray[block];
                     bOpenSky                                 = bOpenSky && opaqueArray[block] == false;

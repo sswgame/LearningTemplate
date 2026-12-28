@@ -67,7 +67,7 @@ namespace
                 if ( sw::StringUtil::startsWith( entry._message, kCapturePrefix ) )
                 {
                     sw::ScopedLock<sw::mutex> lock{ _mutex };
-                    _entryList.push_back( entry );
+                    _entries.push_back( entry );
                 }
             } ) );
         }
@@ -85,14 +85,14 @@ namespace
         [[maybe_unused]] sw::vector<sw::LogEntry> getEntries() const
         {
             sw::ScopedLock<sw::mutex> lock{ _mutex };
-            return _entryList;
+            return _entries;
         }
 
         /** @brief 수집된 로그 개수입니다. */
         uint32 getCount() const
         {
             sw::ScopedLock<sw::mutex> lock{ _mutex };
-            return static_cast<uint32>( _entryList.size() );
+            return static_cast<uint32>( _entries.size() );
         }
 
         /** @brief 수집된 줄 가운데 id 가 @p pID 인 줄 수입니다(id 없는 줄은 세지 않는다). */
@@ -100,7 +100,7 @@ namespace
         {
             sw::ScopedLock<sw::mutex> lock{ _mutex };
             uint32                    count = 0;
-            for ( const sw::LogEntry& entry : _entryList )
+            for ( const sw::LogEntry& entry : _entries )
             {
                 if ( entry._pID != nullptr && sw::StringUtil::equals( entry._pID, pID ) )
                     ++count;
@@ -110,7 +110,7 @@ namespace
 
     private:
         mutable sw::mutex        _mutex;
-        sw::vector<sw::LogEntry> _entryList;
+        sw::vector<sw::LogEntry> _entries;
         sw::Subscription         _subscription; ///< 마지막 멤버라 먼저 풀린다(목록 · 잠금보다 먼저)
     };
 

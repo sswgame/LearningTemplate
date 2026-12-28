@@ -516,7 +516,7 @@ namespace sw::test
     TestCaseEachAutoRegister::TestCaseEachAutoRegister( const utf8* pBaseName, size_t count, TestIndexedFunction pfnRun, TestParamNameFunction pfnName, source_location location,
                                                   const TestCaseParams& params ) noexcept
     {
-        _nameList.reserve( count );
+        _names.reserve( count );
         _registrations.reserve( count ); // 크기를 먼저 정한다 — 등록표가 원소의 주소를 쥔다
         for ( size_t index = 0; index < count; ++index )
         {
@@ -526,18 +526,18 @@ namespace sw::test
             {
                 StringBuilder<constant::buffer::kMax256> textBuilder2;
                 textBuilder2.appendFormat( "%#/%#", string( pBaseName ), string( pParamName != nullptr ? pParamName : "" ) );
-                _nameList.push_back( textBuilder2.toString() );
+                _names.push_back( textBuilder2.toString() );
             }
             else
             {
                 StringBuilder<constant::buffer::kMax256> textBuilder;
                 textBuilder.appendFormat( "%#/%#", string( pBaseName ), index );
-                _nameList.push_back( textBuilder.toString() );
+                _names.push_back( textBuilder.toString() );
             }
         }
         for ( size_t index = 0; index < count; ++index )
         {
-            _registrations.push_back( TestCaseRegistration{ _nameList[index].c_str(), nullptr, location, params, pfnRun, index } );
+            _registrations.push_back( TestCaseRegistration{ _names[index].c_str(), nullptr, location, params, pfnRun, index } );
         }
         for ( const TestCaseRegistration& registration : _registrations )
         {

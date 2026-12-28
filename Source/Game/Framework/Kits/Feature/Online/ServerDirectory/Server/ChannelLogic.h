@@ -96,7 +96,7 @@ namespace sw
 
         /**
          * @class WaitingLineTable
-         * @brief 채널마다 하나인 대기열과, 계정이 선 대기열의 색인입니다. 줄 번호는 `_policy._channelList` 의 순서입니다.
+         * @brief 채널마다 하나인 대기열과, 계정이 선 대기열의 색인입니다. 줄 번호는 `_policy._channels` 의 순서입니다.
          * @details 줄 · 사람 수 · 색인을 함께 고친다. 따로 들면 한쪽만 고친 자리가 없는 줄을 가리킨다. 계정은 한 줄에만 선다.
          */
         class WaitingLineTable
@@ -114,7 +114,7 @@ namespace sw
             void removeFront( size_t lineIndex, size_t groupCount );
 
             /** @brief 줄 @p lineIndex 의 묶음들입니다. 앞이 먼저 선 것이다. */
-            const vector<Waiting>& getGroups( size_t lineIndex ) const { return _lines[lineIndex]._groupList; }
+            const vector<Waiting>& getGroups( size_t lineIndex ) const { return _lines[lineIndex]._groups; }
             int32                  getMemberCount( size_t lineIndex ) const { return _lines[lineIndex]._memberCount; }
             /** @brief 계정이 선 줄 번호입니다. 서지 않았으면 비어 있습니다. */
             optional<size_t> findLine( AccountID accountID ) const;
@@ -122,8 +122,8 @@ namespace sw
         private:
             struct Line
             {
-                vector<Waiting> _groupList{};
-                int32           _memberCount{ 0 }; ///< `_groupList` 의 사람 수다
+                vector<Waiting> _groups{};
+                int32           _memberCount{ 0 }; ///< `_groups` 의 사람 수다
             };
 
         private:
@@ -149,8 +149,8 @@ namespace sw
 
     private:
         ChannelSettings                        _policy;
-        vector<Channel>                        _channelList; ///< `_policy._channelList` 과 같은 순서
-        vector<ChannelMove>                    _moveList;
+        vector<Channel>                        _channels; ///< `_policy._channels` 과 같은 순서
+        vector<ChannelMove>                    _moves;
         vector<AccountID>                      _rechecks; ///< 이번 회차에 제재를 아직 다시 읽지 않은 계정이다
         unordered_map<AccountID, uint32>       _accountToChannel;
         WaitingLineTable                       _waitingLines;

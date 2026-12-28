@@ -399,7 +399,7 @@ namespace sw::editor
         RigNodeTemplateParams templateParams;
         templateParams._type           = hashed_string( typeName );
         templateParams._target         = hashed_string( targetName );
-        templateParams._boneList       = Internal::collectBoneChain( pUnit->getSkeleton(), boneName );
+        templateParams._bones          = Internal::collectBoneChain( pUnit->getSkeleton(), boneName );
         templateParams._name           = EditorNaming::makeUniqueInterned( typeName, "", [&instance]( const hashed_string& name )
         { return instance.findNode( name ) != nullptr; } );
         const expected<string> itemXML = RigSaveParams::makeNodeXML( editor::getSubsystem<RigNodeRegistrySubsystem>(), templateParams );

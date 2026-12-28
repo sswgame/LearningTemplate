@@ -79,7 +79,7 @@ namespace sw
                 continue;
             const float32 step = ObjectiveUtil::computePayloadStep( _pusherCount, _blockerCount, _idleTime, seconds, _speed, _rollbackSpeed );
             _distance          = MathUtil::clamp( _distance + step, _checkpointDistance, length );
-            for ( const float32 checkpoint : _checkpointList )
+            for ( const float32 checkpoint : _checkpoints )
             {
                 if ( checkpoint <= _distance )
                     _checkpointDistance = MathUtil::max( _checkpointDistance, checkpoint );

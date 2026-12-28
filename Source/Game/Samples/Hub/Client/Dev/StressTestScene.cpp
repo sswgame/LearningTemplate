@@ -144,7 +144,7 @@ namespace sw
                 vector<MeshSkinVertex>    skins( vertices.size() );
                 for ( size_t index = 0; index < vertices.size() && boneCount >= 2; ++index )
                 {
-                    const float32 y     = vertices[index]._positionArray[1];
+                    const float32 y     = vertices[index]._positions[1];
                     uint32        lower = 0;
                     while ( lower + 2 < boneCount && y < models[lower + 1].getTranslation()._y )
                     {
@@ -154,8 +154,8 @@ namespace sw
                     const float32   bottom   = models[lower + 1].getTranslation()._y;
                     const float32   fraction = MathUtil::saturate( ( top - y ) / MathUtil::max( top - bottom, MathUtil::kLooseEpsilon ) );
                     MeshSkinVertex& skin     = skins[index];
-                    skin._jointArray[0]      = static_cast<uint16>( lower );
-                    skin._jointArray[1]      = static_cast<uint16>( lower + 1 );
+                    skin._joints[0]          = static_cast<uint16>( lower );
+                    skin._joints[1]          = static_cast<uint16>( lower + 1 );
                     skin._weights[0]         = 1.0f - fraction;
                     skin._weights[1]         = fraction;
                 }
@@ -500,7 +500,7 @@ namespace sw
         , _transformWrites{}
         , _keyLight{}
         , _benchExtraList{}
-        , _characterList{}
+        , _characters{}
         , _characterChurnCursor{ 0 }
         , _prefabField{}
         , _glassMaterial{ nullptr }
@@ -586,7 +586,7 @@ namespace sw
                     ++removedCount;
                 }
             }
-            for ( BenchCharacter& character : _characterList )
+            for ( BenchCharacter& character : _characters )
             {
                 removedCount += destroyCharacter( *pObjects, character );
             }
@@ -596,13 +596,13 @@ namespace sw
         // 만든 수와 정리한 수가 같아야 합니다. 리로드와 백엔드 교체는 despawn 과 spawn 을 한 쌍으로
         // 실행하는데, 정리되지 않은 오브젝트는 그때마다 한 벌씩 쌓여서 다음 측정을 오염시킵니다.
         SW_LOG_INFO_ID( "StressTestScene.CleanedUpObjectsCubes", "[Bench] Cleaned up %# objects (cubes %#, characters %#, others %#).",
-                        removedCount, static_cast<uint32>( _benchMeshes.size() ), static_cast<uint32>( _characterList.size() ),
+                        removedCount, static_cast<uint32>( _benchMeshes.size() ), static_cast<uint32>( _characters.size() ),
                         static_cast<uint32>( _benchExtraList.size() ) );
         _benchMeshes.clear();
         _instanceBatches.clear(); // 소멸자가 레지스트리에서 빠진다
         _instanceCubeCount = 0;
         _benchExtraList.clear();
-        _characterList.clear();
+        _characters.clear();
         _churnCursor          = 0; // 다시 세운 목록이 짧으면 남은 번호가 목록 밖을 가리킨다
         _characterChurnCursor = 0;
         _rigBodies.clear();
@@ -895,11 +895,11 @@ namespace sw
             SW_LOG_ERROR_ID( "StressTestScene.CharacterPrefabNoAssets", "[Bench] Character prefab '%#' cannot be spawned - there is no asset manager", prefabPath );
             return;
         }
-        _characterList.reserve( characterCount );
+        _characters.reserve( characterCount );
         for ( uint32 index = 0; index < characterCount; ++index )
         {
-            _characterList.emplace_back();
-            if ( spawnCharacter( *pObjects, index, _characterList.back() ) == false )
+            _characters.emplace_back();
+            if ( spawnCharacter( *pObjects, index, _characters.back() ) == false )
                 return;
         }
 
@@ -1333,10 +1333,10 @@ namespace sw
             return;
 
         _prefabField.churn( *pObjects, churnCount );
-        const uint32 characterCount = static_cast<uint32>( _characterList.size() );
+        const uint32 characterCount = static_cast<uint32>( _characters.size() );
         for ( uint32 step = 0; step < MathUtil::min( churnCount, characterCount ); ++step )
         {
-            BenchCharacter& character = _characterList[_characterChurnCursor];
+            BenchCharacter& character = _characters[_characterChurnCursor];
             (void)destroyCharacter( *pObjects, character );
             (void)spawnCharacter( *pObjects, _characterChurnCursor, character ); // 지면 까닭을 남겼다 — 그 로그가 시나리오를 떨어뜨린다
             _characterChurnCursor = ( _characterChurnCursor + 1 ) % characterCount;
@@ -1371,9 +1371,9 @@ namespace sw
         if ( ( _appearanceChurnFrame % every ) != 0 )
             return;
         const uint64 round = _appearanceChurnFrame / every;
-        for ( size_t index = 0; index < _characterList.size(); ++index )
+        for ( size_t index = 0; index < _characters.size(); ++index )
         {
-            Component*                    pComponent  = pObjects->resolveComponent( _characterList[index]._body );
+            Component*                    pComponent  = pObjects->resolveComponent( _characters[index]._body );
             CharacterAppearanceComponent* pAppearance = pComponent != nullptr ? pComponent->getOwner().getComponent<CharacterAppearanceComponent>() : nullptr;
             if ( pAppearance == nullptr )
                 continue; // 외형 없는 프리팹

@@ -89,7 +89,7 @@ namespace sw
      * @brief 강체 칸 256 개의 바디 핸들 · 앞뒤 스텝 자세 · 속도 · 명령입니다. 값마다 배열 하나라, 스텝마다 움직인 바디를 읽는 일괄 쓰기(`ScenePhysicsSubsystem::readMovedBodies`)가
      *        컴포넌트를 거치지 않고 칸에 바로 쓴다(`applySteppedPose`).
      * @details 칸은 강체 컴포넌트의 수명(만들어질 때 받고 없어질 때 놓는다)이라 바디를 다시 지어도(속성 변경 · 끄고 켜기) 쌓인 명령이 남는다 — 바디 칸 번호로
-     *          두면 다시 지을 때 명령을 옮겨야 한다. 바디 칸 → 강체 칸 표는 씬(`ScenePhysicsSubsystem::registerBodyOwner`)이 들고, 세대 확인은 이 페이지의 `_bodyArray` 로 한다.
+     *          두면 다시 지을 때 명령을 옮겨야 한다. 바디 칸 → 강체 칸 표는 씬(`ScenePhysicsSubsystem::registerBodyOwner`)이 들고, 세대 확인은 이 페이지의 `_bodies` 로 한다.
      *
      *          스레드 계약: 자세 · 속도 · 바디 핸들은 게임 스레드(물리 프레임)와 그 프레임의 일괄 읽기 워커(칸끼리 겹치지 않는다)만 쓴다. 명령은 어느 틱
      *          워커든 칸의 스핀락 아래에서 쌓는다.
@@ -107,7 +107,7 @@ namespace sw
 
         static constexpr uint32 kSlotCount = CommandBase::kSlotCount;
 
-        PhysicsBodyHandle _bodyArray[kSlotCount];         ///< 칸 주인의 바디(없으면 무효). 움직인 바디 목록의 세대 확인에 쓴다
+        PhysicsBodyHandle _bodies[kSlotCount];            ///< 칸 주인의 바디(없으면 무효). 움직인 바디 목록의 세대 확인에 쓴다
         Vector            _previousPositions[kSlotCount]; ///< 보간의 앞 스텝 자리
         Vector            _currentPositions[kSlotCount];  ///< 마지막 스텝 자리
         Rotation          _previousRotations[kSlotCount];
@@ -119,7 +119,7 @@ namespace sw
         /** @brief 받은 칸을 기본값으로 채웁니다(`ComponentDataPool` 페이지 계약). */
         void initializeSlot( uint32 pageIndex, PhysicsComponent* pOwner )
         {
-            _bodyArray[pageIndex]         = PhysicsBodyHandle{};
+            _bodies[pageIndex]            = PhysicsBodyHandle{};
             _previousPositions[pageIndex] = Vector{};
             _currentPositions[pageIndex]  = Vector{};
             _previousRotations[pageIndex] = Rotation{};
@@ -132,7 +132,7 @@ namespace sw
         /** @brief 놓은 칸이 누구의 것으로도 읽히지 않게 비웁니다. */
         void releaseSlot( uint32 pageIndex )
         {
-            _bodyArray[pageIndex] = PhysicsBodyHandle{};
+            _bodies[pageIndex] = PhysicsBodyHandle{};
             CommandBase::releaseSlot( pageIndex );
         }
         /** @brief 앞뒤 스텝 자세를 둘 다 @p position · @p rotation 으로 둡니다(바디를 만들거나 순간이동 — 보간을 끊는다). */

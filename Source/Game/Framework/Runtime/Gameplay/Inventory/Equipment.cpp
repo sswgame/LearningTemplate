@@ -444,7 +444,7 @@ namespace sw
             const EnhanceLevelDef* pLevel = _pCatalog->findEnhanceLevel( *pDef, equipSlot._item._enhanceLevel );
             if ( pLevel != nullptr )
                 outStats.merge( pLevel->_stats );
-            for ( const RolledOption& option : equipSlot._item._optionList )
+            for ( const RolledOption& option : equipSlot._item._options )
             {
                 outStats.addValue( option._id, static_cast<float32>( option._value ) );
             }

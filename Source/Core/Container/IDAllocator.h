@@ -126,7 +126,7 @@ namespace sw
 
     public:
         IDAllocator()
-            : _indexList{}
+            : _indices{}
         {
         }
 
@@ -137,10 +137,10 @@ namespace sw
          */
         [[nodiscard]] bool tryPop( TID& outIndex )
         {
-            if ( _indexList.empty() )
+            if ( _indices.empty() )
                 return false;
-            outIndex = _indexList.back();
-            _indexList.pop_back();
+            outIndex = _indices.back();
+            _indices.pop_back();
             return true;
         }
 
@@ -190,7 +190,7 @@ namespace sw
 
             T old                 = std::move( registeredList[index] );
             registeredList[index] = clearValue;
-            _indexList.push_back( index );
+            _indices.push_back( index );
             return old;
         }
 
@@ -199,19 +199,19 @@ namespace sw
          * @details "이미 비었는가" 를 등록 값으로 물을 수 없는 표(세대 · 점유 비트를 슬롯에 따로 드는 표, 등록 값이 여럿으로 갈린 표)가
          *          점유를 푼 바로 그 자리에서 부릅니다. 이중 반납은 그 표의 세대 · 점유 검사가 막습니다. 등록 값으로 물을 수 있으면 `release` 를 씁니다.
          */
-        void push( TID index ) { _indexList.push_back( index ); }
+        void push( TID index ) { _indices.push_back( index ); }
 
-        size_t size() const { return _indexList.size(); }
-        bool   empty() const { return _indexList.empty(); }
+        size_t size() const { return _indices.size(); }
+        bool   empty() const { return _indices.empty(); }
         /** @brief 빈 슬롯을 모두 잊습니다(등록 컨테이너를 함께 비우는 쪽이 부릅니다). */
-        void clear() { _indexList.clear(); }
+        void clear() { _indices.clear(); }
 
         /** @brief 빈 슬롯 스택(아래가 먼저 반납된 것)입니다. 저장 · 검사가 읽습니다. */
-        const vector<TID>& getIndices() const { return _indexList; }
+        const vector<TID>& getIndices() const { return _indices; }
         /** @brief 저장본에서 읽은 스택으로 바꿉니다. 등록 컨테이너와 맞는지(범위 · 중복 · 빈 칸)는 부르는 쪽이 먼저 확인합니다. */
-        void restore( vector<TID>&& indices ) { _indexList = std::move( indices ); }
+        void restore( vector<TID>&& indices ) { _indices = std::move( indices ); }
 
     private:
-        vector<TID> _indexList; ///< 빈 슬롯 인덱스. 끝이 다음에 나갈 것이다(LIFO)
+        vector<TID> _indices; ///< 빈 슬롯 인덱스. 끝이 다음에 나갈 것이다(LIFO)
     };
 } // namespace sw

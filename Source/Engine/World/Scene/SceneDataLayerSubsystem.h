@@ -103,20 +103,20 @@ namespace sw
         /** @brief 켜진 레이어 이름을 정렬해 채웁니다(비우고 채웁니다). */
         void collectActiveLayers( vector<string>& outLayers ) const;
         /** @brief 묶음 목록입니다(레이어 수 · 이름 순서). */
-        const vector<Group>& getGroups() const { return _groupList; }
+        const vector<Group>& getGroups() const { return _groups; }
         /** @brief 묶음이 든 씬 오브젝트(문서 몫 · 떠 둔 몫)를 고치며 돕니다. 짓지 않은 묶음은 저장이 문서 몫을 그대로 쓰므로 에셋 경로 바꾸기(`Scene::remapAssetPaths`)가 함께 고친다. */
         template <typename FnVisit>
-        void forEachHeldNode( FnVisit&& fnVisit )
+        void forEachHeldNode( FnVisit&& visitFunction )
         {
-            for ( Group& group : _groupList )
+            for ( Group& group : _groups )
             {
                 for ( SceneDocument::GameObjectNode& node : group._nodes )
                 {
-                    fnVisit( node );
+                    visitFunction( node );
                 }
                 for ( SceneDocument::GameObjectNode& node : group._heldNodes )
                 {
-                    fnVisit( node );
+                    visitFunction( node );
                 }
             }
         }
@@ -134,7 +134,7 @@ namespace sw
         struct SW_API SaveState
         {
             vector<string>     _activeLayers;
-            vector<SavedGroup> _groupList;
+            vector<SavedGroup> _groups;
 
             SW_DECLARE_STATE_IO();
         };
@@ -171,7 +171,7 @@ namespace sw
     private:
         Scene*                       _pScene; ///< 받은 씬(빌림)
         SceneSettings                _settings;
-        vector<Group>                _groupList;
+        vector<Group>                _groups;
         unordered_set<string>        _activeLayerSet;
         GameObjectGroupTable<uint32> _objectGroups; ///< 지은 묶음 오브젝트 id → 묶음 번호(`isGroupObject`)
         Subscription                 _layerTags;    ///< 켜진 레이어를 에셋 태그 `layer` 축에 더한 몫(`publishActiveLayers`)

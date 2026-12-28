@@ -49,7 +49,7 @@ namespace sw
         PROPERTY( Required )
         string _name{};
         PROPERTY( Name = "checkpoints" )
-        vector<hashed_string> _checkpointList{}; ///< 지나가는 순서(앞쪽 체크포인트로 되돌아가지 않는다, 속성 `checkpoints`)
+        vector<hashed_string> _checkpoints{}; ///< 지나가는 순서(앞쪽 체크포인트로 되돌아가지 않는다, 속성 `checkpoints`)
         PROPERTY( Name = "secrets" )
         vector<hashed_string> _secrets{}; ///< 숨은 수집품(속성 `secrets`)
         PROPERTY( Min = 0.1, Units = s )

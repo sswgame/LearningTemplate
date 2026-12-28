@@ -107,7 +107,7 @@ namespace sw
     {
         hashed_string               _minigame;   ///< 끝난 미니게임 이름
         hashed_string               _resultName; ///< 결과 이름(미니게임이 정한다 — 예: `win` · `lose`). 비었으면 결과 없이 나왔다
-        vector<MinigameResultValue> _valueList;  ///< 바탕 판에 넘길 값(디렉터의 `collectMinigameResult`). 비었으면 넘길 것이 없다
+        vector<MinigameResultValue> _values;     ///< 바탕 판에 넘길 값(디렉터의 `collectMinigameResult`). 비었으면 넘길 것이 없다
     };
 
     /** @brief 세이브에 실린 칸 하나입니다(아래부터 위로) — 정의는 이름으로 다시 읽는다. */

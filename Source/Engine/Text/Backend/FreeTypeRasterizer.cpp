@@ -59,33 +59,33 @@ namespace sw
             {
                 FreeTypeOutlineBuilder& builder = *static_cast<FreeTypeOutlineBuilder*>( pUser );
                 MSDFEdge                edge{};
-                edge._type          = MSDFEdgeType::Linear;
-                edge._pointArray[0] = builder._current;
-                edge._pointArray[1] = toPoint( pTo );
-                builder.appendEdge( edge, edge._pointArray[1] );
+                edge._type      = MSDFEdgeType::Linear;
+                edge._points[0] = builder._current;
+                edge._points[1] = toPoint( pTo );
+                builder.appendEdge( edge, edge._points[1] );
                 return 0;
             }
             static int32 conicTo( const FT_Vector* pControl, const FT_Vector* pTo, void* pUser )
             {
                 FreeTypeOutlineBuilder& builder = *static_cast<FreeTypeOutlineBuilder*>( pUser );
                 MSDFEdge                edge{};
-                edge._type          = MSDFEdgeType::Quadratic;
-                edge._pointArray[0] = builder._current;
-                edge._pointArray[1] = toPoint( pControl );
-                edge._pointArray[2] = toPoint( pTo );
-                builder.appendEdge( edge, edge._pointArray[2] );
+                edge._type      = MSDFEdgeType::Quadratic;
+                edge._points[0] = builder._current;
+                edge._points[1] = toPoint( pControl );
+                edge._points[2] = toPoint( pTo );
+                builder.appendEdge( edge, edge._points[2] );
                 return 0;
             }
             static int32 cubicTo( const FT_Vector* pControl1, const FT_Vector* pControl2, const FT_Vector* pTo, void* pUser )
             {
                 FreeTypeOutlineBuilder& builder = *static_cast<FreeTypeOutlineBuilder*>( pUser );
                 MSDFEdge                edge{};
-                edge._type          = MSDFEdgeType::Cubic;
-                edge._pointArray[0] = builder._current;
-                edge._pointArray[1] = toPoint( pControl1 );
-                edge._pointArray[2] = toPoint( pControl2 );
-                edge._pointArray[3] = toPoint( pTo );
-                builder.appendEdge( edge, edge._pointArray[3] );
+                edge._type      = MSDFEdgeType::Cubic;
+                edge._points[0] = builder._current;
+                edge._points[1] = toPoint( pControl1 );
+                edge._points[2] = toPoint( pControl2 );
+                edge._points[3] = toPoint( pTo );
+                builder.appendEdge( edge, edge._points[3] );
                 return 0;
             }
             void appendEdge( const MSDFEdge& edge, const float2& end )
@@ -101,7 +101,7 @@ namespace sw
             VectorUtil::reverse( inoutContour._edges );
             for ( MSDFEdge& edge : inoutContour._edges )
             {
-                std::reverse( edge._pointArray, edge._pointArray + MSDFEdge::getPointCount( edge._type ) );
+                std::reverse( edge._points, edge._points + MSDFEdge::getPointCount( edge._type ) );
             }
         }
     } // namespace

@@ -22,7 +22,7 @@ namespace sw::editor
             /** @brief 트리에서 id 가 @p id 인 스킬의 번호입니다. 없으면 비어 있습니다. */
             static optional<uint32> findSkillIndex( const SkillTreeRow& tree, string_view id )
             {
-                return VectorUtil::findIndexIf<uint32>( tree._skillList, [id]( const SkillRow& skill )
+                return VectorUtil::findIndexIf<uint32>( tree._skills, [id]( const SkillRow& skill )
                 { return string_view( skill._id ) == id; } );
             }
         };
@@ -81,10 +81,10 @@ namespace sw::editor
                 row._requiredSpent = pSkill->_requiredSpent;
                 row._depth         = pTree->computeDepth( pSkill->_id );
                 row._element       = skillElement;
-                tree._skillList.push_back( std::move( row ) );
+                tree._skills.push_back( std::move( row ) );
             }
             // 선행은 뒤에 적힌 스킬도 가리킨다 — 스킬을 다 모은 뒤 번호로 푼다
-            for ( SkillRow& row : tree._skillList )
+            for ( SkillRow& row : tree._skills )
             {
                 const SkillDef* pSkill = pTree->findSkill( hashed_string( row._id ) );
                 for ( const SkillRequirement& requirement : pSkill->_requirements )
@@ -100,8 +100,8 @@ namespace sw::editor
 
     const SkillRow* SkillTreeEditModel::findSkill( uint32 tree, uint32 skill ) const
     {
-        const bool bKnown = tree < _trees.size() && skill < _trees[tree]._skillList.size();
-        return bKnown ? &_trees[tree]._skillList[skill] : nullptr;
+        const bool bKnown = tree < _trees.size() && skill < _trees[tree]._skills.size();
+        return bKnown ? &_trees[tree]._skills[skill] : nullptr;
     }
 
     string SkillTreeEditModel::makeRequirementText( const SkillTreeRow& tree, const vector<SkillRequirementRow>& requirements )
@@ -111,7 +111,7 @@ namespace sw::editor
         {
             if ( text.empty() == false )
                 text += ",";
-            text += tree._skillList[requirement._skill]._id;
+            text += tree._skills[requirement._skill]._id;
             if ( requirement._rank == 1 )
                 continue;
             fixed_string<constant::buffer::kMax32> rank;
@@ -124,7 +124,7 @@ namespace sw::editor
     bool SkillTreeEditModel::setRequirements( uint32 tree, uint32 skill, const vector<SkillRequirementRow>& requirements )
     {
         const SkillTreeRow& row = _trees[tree];
-        return setText( row._skillList[skill]._element, XMLFields::getFieldAttributeName( &SkillDef::_requirements ), makeRequirementText( row, requirements ) );
+        return setText( row._skills[skill]._element, XMLFields::getFieldAttributeName( &SkillDef::_requirements ), makeRequirementText( row, requirements ) );
     }
 
     optional<uint32> SkillTreeEditModel::addSkill( uint32 tree )
@@ -134,7 +134,7 @@ namespace sw::editor
             return nullopt;
         const SkillTreeRow&                    row = _trees[tree];
         fixed_string<constant::buffer::kMax32> id;
-        for ( size_t number = row._skillList.size() + 1;; ++number )
+        for ( size_t number = row._skills.size() + 1;; ++number )
         {
             formatstring( id, "skill%#", number );
             if ( Internal::findSkillIndex( row, id.c_str() ).has_value() == false )
@@ -160,7 +160,7 @@ namespace sw::editor
         if ( removedElements.empty() )
             return false;
         vector<SkillRequirementLink> links;
-        const vector<SkillRow>&      rows = _trees[tree]._skillList;
+        const vector<SkillRow>&      rows = _trees[tree]._skills;
         for ( uint32 skill = 0; skill < static_cast<uint32>( rows.size() ); ++skill )
         {
             if ( VectorUtil::contains( skills, skill ) )
@@ -178,9 +178,9 @@ namespace sw::editor
     {
         const SkillTreeRow&             row = _trees[tree];
         vector<CatalogElementAttribute> attributes;
-        for ( uint32 skill = 0; skill < static_cast<uint32>( row._skillList.size() ); ++skill )
+        for ( uint32 skill = 0; skill < static_cast<uint32>( row._skills.size() ); ++skill )
         {
-            const SkillRow&             other = row._skillList[skill];
+            const SkillRow&             other = row._skills[skill];
             vector<SkillRequirementRow> leftList;
             for ( const SkillRequirementRow& requirement : other._requirements )
             {

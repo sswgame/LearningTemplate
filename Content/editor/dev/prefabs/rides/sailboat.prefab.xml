@@ -20,7 +20,7 @@
 			                    _bContinuous="false"
 			                    _bLockRotation="false"
 			                    _bInterpolate="false">
-				<_shapeList>
+				<_shapes>
 					<PhysicsShapeDesc3D _type="Box"
 					                    _halfExtents="1,0.35,3"
 					                    _radius="0.5"
@@ -28,10 +28,10 @@
 					                    _localPosition="0,0,0"
 					                    _localRotation="0,0,0"
 					                    _material="None">
-						<_pointList />
-						<_indexList />
+						<_points />
+						<_indices />
 					</PhysicsShapeDesc3D>
-				</_shapeList>
+				</_shapes>
 			</RigidBodyComponent>
 			<MeshComponent _localID="163493842152903304" _localPosition="0,0,0"
 			               _localRotation="0,0,0"

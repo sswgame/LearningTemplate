@@ -107,7 +107,7 @@ namespace sw
         template <size_t TCapacity>
         struct KitNameList
         {
-            const utf8* _nameArray[TCapacity]{};
+            const utf8* _names[TCapacity]{};
             size_t      _count{ 0 };
 
             template <size_t TCount>
@@ -115,7 +115,7 @@ namespace sw
             {
                 for ( size_t index = 0; index < TCount; ++index )
                 {
-                    _nameArray[_count++] = nameArray[index];
+                    _names[_count++] = nameArray[index];
                 }
             }
         };
@@ -127,7 +127,7 @@ namespace sw
             static constexpr KitNameList<sizeof...( TInterface ) + 1> makeMultiServerKitNames()
             {
                 KitNameList<sizeof...( TInterface ) + 1> names{};
-                ( ( kIsRequiredInMultiServer<TInterface> ? (void)( names._nameArray[names._count++] = std::remove_const_t<TInterface>::kProviderKit ) : (void)0 ), ... );
+                ( ( kIsRequiredInMultiServer<TInterface> ? (void)( names._names[names._count++] = std::remove_const_t<TInterface>::kProviderKit ) : (void)0 ), ... );
                 return names;
             }
 
@@ -137,7 +137,7 @@ namespace sw
             {
                 constexpr size_t       kCapacity = sizeof...( TOptional ) + ( size_t{ 0 } + ... + std::size( std::remove_const_t<TImplementation>::kProviderKits ) ) + 1;
                 KitNameList<kCapacity> names{};
-                ( (void)( names._nameArray[names._count++] = std::remove_const_t<TOptional>::kProviderKit ), ... );
+                ( (void)( names._names[names._count++] = std::remove_const_t<TOptional>::kProviderKit ), ... );
                 ( names.append( std::remove_const_t<TImplementation>::kProviderKits ), ... );
                 return names;
             }
@@ -391,11 +391,11 @@ namespace sw
         span<const utf8* const> getOptionalKits() const final
         {
             const auto& names = internal::kOptionalKitNames<OnlineKitOptional<TOptional...>, OnlineKitImplementationList<TImplementation...>>;
-            return { names._nameArray, names._count };
+            return { names._names, names._count };
         }
         span<const utf8* const> getMultiServerKits() const final
         {
-            return { internal::kMultiServerKitNames<TOptional...>._nameArray, internal::kMultiServerKitNames<TOptional...>._count };
+            return { internal::kMultiServerKitNames<TOptional...>._names, internal::kMultiServerKitNames<TOptional...>._count };
         }
 
     protected:

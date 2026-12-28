@@ -104,7 +104,7 @@ namespace sw
                                       static_cast<uint32>( params._tableValues.size() ), kMaxLevelTableCount );
                     return false;
                 }
-                outModifier._scalableMagnitude._valueList = std::move( params._tableValues );
+                outModifier._scalableMagnitude._values = std::move( params._tableValues );
 
                 // 빠진 칸 · 모르는 값은 그 모디파이어만 빼고 이펙트를 남기지 않는다 — 피해 이펙트가 조용히 아무것도 하지 않게 된다.
                 const bool bUnknownFrom = params._from.empty() == false && StringUtil::equals( params._from, "Target" ) == false && StringUtil::equals( params._from, "Source" ) == false;
@@ -569,7 +569,7 @@ namespace sw
                 context.addError( "AbilityCatalog.AbilitySetGrantsAbility", "ability set '%#' has an <Ability> with invalid fields - skipped", pID );
                 return false;
             }
-            outDef._abilityList.push_back( abilityEntry );
+            outDef._abilities.push_back( abilityEntry );
         }
 
         for ( const XMLNode effectNode : node.children( "Effect" ) )
@@ -580,7 +580,7 @@ namespace sw
                 context.addError( "AbilityCatalog.AbilitySetAppliesEffect", "ability set '%#' has an <Effect> with invalid fields - skipped", pID );
                 return false;
             }
-            outDef._effectList.push_back( effectEntry );
+            outDef._effects.push_back( effectEntry );
         }
 
         AbilityCatalogInternal::readTagChildren( node, "Tag", outDef._looseTags, context );

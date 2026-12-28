@@ -21,7 +21,7 @@ namespace sw
 
     /**
      * @class ContentRuleCatalog
-     * @brief `<ContentRuleCatalog><Rule id="difficulty" minValue="0" maxValue="2" defaultValue="1" choiceList="Easy, Normal, Hard"/></ContentRuleCatalog>` 를 읽습니다. 연령 제한은 `<Rule>` 의 `<AgeLimit belowAge maxValue/>` 자식입니다.
+     * @brief `<ContentRuleCatalog><Rule id="difficulty" minValue="0" maxValue="2" defaultValue="1" choices="Easy, Normal, Hard"/></ContentRuleCatalog>` 를 읽습니다. 연령 제한은 `<Rule>` 의 `<AgeLimit belowAge maxValue/>` 자식입니다.
      */
     class SW_GAME_API ContentRuleCatalog : public GameCatalog<ContentRuleDef, XMLCatalog<ContentRuleCatalog>>
     {

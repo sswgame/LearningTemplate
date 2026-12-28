@@ -148,7 +148,7 @@ namespace sw
                 const auto systemIt = numberingSystemMap.find( info._numberingSystem );
                 if ( systemIt == numberingSystemMap.end() )
                     return unexpected( Error{ ErrorType::NotFound, "unknown _numberingSystem (declare it in <numberingSystems>)", code }.appendDetail( ": " ).appendDetail( info._numberingSystem ) );
-                info._digitList = systemIt->second;
+                info._digits = systemIt->second;
                 for ( const ListFieldRow& row : kListFieldRows )
                 {
                     const vector<string>& list = info.*row._pMember;
@@ -273,7 +273,7 @@ namespace sw
     }
 
     CultureInfo::CultureInfo()
-        : _digitList{ "0", "1", "2", "3", "4", "5", "6", "7", "8", "9" }
+        : _digits{ "0", "1", "2", "3", "4", "5", "6", "7", "8", "9" }
         , _pluralRuleSet{}
         , _ordinalRuleSet{}
         , _pCurrencyList{}
@@ -298,11 +298,11 @@ namespace sw
 
     void CultureInfo::appendDigits( string& inoutText, string_view asciiDigits ) const
     {
-        SW_ASSERT( _digitList.size() == kDigitCount && "the culture table reads exactly ten digits per numbering system" );
+        SW_ASSERT( _digits.size() == kDigitCount && "the culture table reads exactly ten digits per numbering system" );
         for ( const utf8 character : asciiDigits )
         {
             if ( CharUtil::isDigit( character ) )
-                inoutText.append( _digitList[static_cast<size_t>( character - '0' )] );
+                inoutText.append( _digits[static_cast<size_t>( character - '0' )] );
             else
                 inoutText.push_back( character );
         }

@@ -150,7 +150,7 @@ namespace sw
                 hasher.add( bounds._max );
                 for ( const NavConvexVolume& volume : volumes )
                 {
-                    for ( const float3& point : volume._pointList )
+                    for ( const float3& point : volume._points )
                     {
                         hasher.add( point );
                     }
@@ -302,8 +302,8 @@ namespace sw
         , _agents{}
         , _surfaces{}
         , _obstacles{}
-        , _linkList{}
-        , _geometrySourceList{ "SceneNavigationSubsystem.GeometrySource", SW_DELEGATE_METHOD( RegistrationList<INavGeometrySource>::ReleaseFunction, &SceneNavigationSubsystem::releaseGeometrySource, this ) }
+        , _links{}
+        , _geometrySources{ "SceneNavigationSubsystem.GeometrySource", SW_DELEGATE_METHOD( RegistrationList<INavGeometrySource>::ReleaseFunction, &SceneNavigationSubsystem::releaseGeometrySource, this ) }
         , _failedAgentTypes{}
         , _areaCostOverrides{}
         , _tileRebaker{}
@@ -453,7 +453,7 @@ namespace sw
         {
             pAgent->applyWorldOffset( delta );
         }
-        for ( NavMeshLinkComponent* pLink : _linkList )
+        for ( NavMeshLinkComponent* pLink : _links )
         {
             if ( pLink->_reportedBounds.isValid() )
                 pLink->_reportedBounds = AABB{ pLink->_reportedBounds._min + delta, pLink->_reportedBounds._max + delta };
@@ -465,7 +465,7 @@ namespace sw
         const WorldOrigin& origin = _pManager->getWorldOrigin();
         if ( origin.isZero() )
             return;
-        for ( vector<float3>* pPoints : { &inoutPath._pointList, &inoutPath._coarsePoints } )
+        for ( vector<float3>* pPoints : { &inoutPath._points, &inoutPath._coarsePoints } )
         {
             for ( float3& point : *pPoints )
             {
@@ -585,37 +585,37 @@ namespace sw
     Subscription SceneNavigationSubsystem::registerGeometrySource( INavGeometrySource* pSource )
     {
         // nullptr · 이미 등록한 소스는 목록이 거절한다(같은 소스가 두 번 들면 빼기가 하나만 지워 죽은 포인터가 남는다).
-        return _geometrySourceList.subscribe( pSource, "Navigation geometry source" );
+        return _geometrySources.subscribe( pSource, "Navigation geometry source" );
     }
 
     void SceneNavigationSubsystem::releaseGeometrySource( INavGeometrySource* pSource )
     {
-        (void)_geometrySourceList.remove( pSource ); // 구독 하나가 등록 하나라 늘 있다
+        (void)_geometrySources.remove( pSource ); // 구독 하나가 등록 하나라 늘 있다
     }
 
     Subscription SceneNavigationSubsystem::registerLink( NavMeshLinkComponent* pLink )
     {
-        if ( addIndexed( _linkList, pLink ) == false )
+        if ( addIndexed( _links, pLink ) == false )
             return {};
         return _linkSubscriptions.issue( pLink );
     }
 
     void SceneNavigationSubsystem::unregisterLink( NavMeshLinkComponent* pLink )
     {
-        if ( isIndexed( _linkList, pLink ) )
-            VectorUtil::removeAtSwapTracked( _linkList, *pLink, &NavMeshLinkComponent::_navIndex, kNotRegistered );
+        if ( isIndexed( _links, pLink ) )
+            VectorUtil::removeAtSwapTracked( _links, *pLink, &NavMeshLinkComponent::_navIndex, kNotRegistered );
     }
 
     const NavMeshLinkComponent* SceneNavigationSubsystem::findLink( uint32 linkID ) const
     {
         if ( linkID == 0 )
             return nullptr;
-        return VectorUtil::findBy<&NavMeshLinkComponent::computeCurrentLinkID>( _linkList, linkID );
+        return VectorUtil::findBy<&NavMeshLinkComponent::computeCurrentLinkID>( _links, linkID );
     }
 
     void SceneNavigationSubsystem::applyLinkStates( const NavMeshWriteAccess& /*access*/ )
     {
-        for ( NavMeshLinkComponent* pLink : _linkList )
+        for ( NavMeshLinkComponent* pLink : _links )
         {
             if ( pLink->_bEnabledDirty == SW_FALSE )
                 continue;
@@ -859,7 +859,7 @@ namespace sw
         pRuntime->_searchExtent = float3{ reach, MathUtil::max( 1.0f, pType->_height ), reach };
 
         shared_ptr<NavMeshGeometry> pGeometry        = make_shared<NavMeshGeometry>();
-        const uint32                pendingMeshCount = NavGeometryCollector::collectGeometry( SceneIterationKey{}, *_pManager, pRuntime->_pSurface, _settings, _geometrySourceList.getItems(), arrival, *pGeometry );
+        const uint32                pendingMeshCount = NavGeometryCollector::collectGeometry( SceneIterationKey{}, *_pManager, pRuntime->_pSurface, _settings, _geometrySources.getItems(), arrival, *pGeometry );
         // 메시를 아직 읽는 중이다 — 덜 모인 기하로 굽지 않는다(쿠킹본의 입력 해시도 맞지 않는다). 실패가 아니라 다음 갱신이 다시 마련한다.
         if ( pendingMeshCount > 0 )
         {
@@ -947,7 +947,7 @@ namespace sw
         if ( bObstacleCache )
             NavTileRebaker::addCarvedObstaclesToCache( *pRuntime, _obstacles );
         // 막힌 링크(닫힌 문)는 새 내비메시에도 막는다.
-        for ( const NavMeshLinkComponent* pLink : _linkList )
+        for ( const NavMeshLinkComponent* pLink : _links )
         {
             if ( pLink->_bLinkEnabled == false )
                 pRuntime->_pNavMesh->setOffMeshLinkEnabled( pLink->computeCurrentLinkID(), false );
@@ -1193,7 +1193,7 @@ namespace sw
     void SceneNavigationSubsystem::update( GameSeconds deltaTime )
     {
         const bool bAnything = _agents.empty() == false || _obstacles.empty() == false || _surfaces.empty() == false || _runtimes.empty() == false ||
-                               _linkList.empty() == false;
+                               _links.empty() == false;
         _waitingMeshCount    = 0; // 이번 갱신에 미룬 마련만 센다(사라진 표면 · 에이전트의 옛 기다림이 남지 않게)
         SW_PROFILE_SCOPE( "GT.Navigation.tick" );
         // ⓪ 지난 프레임에 넘긴 경로 질의를 수확한다 — 내비메시가 없어도 돈다(요청자는 `Failed` 결과를 받아야 기다림이 끝난다).
@@ -1251,7 +1251,7 @@ namespace sw
 
     void SceneNavigationSubsystem::processDirtyAreas( NavPendingMeshPolicy arrival )
     {
-        _tileRebaker.processDirtyAreas( _runtimes, _obstacles, *_pManager, _settings, _geometrySourceList.getItems(), arrival );
+        _tileRebaker.processDirtyAreas( _runtimes, _obstacles, *_pManager, _settings, _geometrySources.getItems(), arrival );
     }
 
     void SceneNavigationSubsystem::refreshSceneContentGeometry()
@@ -1268,7 +1268,7 @@ namespace sw
             if ( runtime._streamTiles.empty() == false || runtime._pGeometry == nullptr )
                 continue; // 스트리밍 타일은 `updateTileStreaming` 이 맞춘다
             shared_ptr<NavMeshGeometry> pGeometry        = make_shared<NavMeshGeometry>();
-            const uint32                pendingMeshCount = NavGeometryCollector::collectGeometry( SceneIterationKey{}, *_pManager, runtime._pSurface, _settings, _geometrySourceList.getItems(),
+            const uint32                pendingMeshCount = NavGeometryCollector::collectGeometry( SceneIterationKey{}, *_pManager, runtime._pSurface, _settings, _geometrySources.getItems(),
                                                                                                   NavPendingMeshPolicy::Defer, *pGeometry );
             if ( pendingMeshCount > 0 )
             {
@@ -1336,7 +1336,7 @@ namespace sw
             if ( changedBoundsList.empty() == false )
             {
                 shared_ptr<NavMeshGeometry> pGeometry        = make_shared<NavMeshGeometry>();
-                const uint32                pendingMeshCount = NavGeometryCollector::collectGeometry( SceneIterationKey{}, *_pManager, runtime._pSurface, _settings, _geometrySourceList.getItems(),
+                const uint32                pendingMeshCount = NavGeometryCollector::collectGeometry( SceneIterationKey{}, *_pManager, runtime._pSurface, _settings, _geometrySources.getItems(),
                                                                                                       NavPendingMeshPolicy::Defer, *pGeometry );
                 if ( pendingMeshCount > 0 )
                 {
@@ -1677,10 +1677,10 @@ namespace sw
         {
             if ( pObstacle->_bCarved == SW_FALSE || pObstacle->makeVolume( volume ) == false )
                 continue;
-            for ( size_t pointIndex = 0; pointIndex < volume._pointList.size(); ++pointIndex )
+            for ( size_t pointIndex = 0; pointIndex < volume._points.size(); ++pointIndex )
             {
-                const float3& from = volume._pointList[pointIndex];
-                const float3& to   = volume._pointList[( pointIndex + 1 ) % volume._pointList.size()];
+                const float3& from = volume._points[pointIndex];
+                const float3& to   = volume._points[( pointIndex + 1 ) % volume._points.size()];
                 renderer.drawLine( float3{ from._x, volume._minY, from._z }, float3{ to._x, volume._minY, to._z }, kObstacleColor );
                 renderer.drawLine( float3{ from._x, volume._maxY, from._z }, float3{ to._x, volume._maxY, to._z }, kObstacleColor );
             }

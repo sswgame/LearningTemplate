@@ -138,9 +138,9 @@ SW_TEST_CASE( NetReplayWindowTest, SessionKeysBindSaltsProtocolAndSessionSecret 
     test::FakeNetSecurityProvider::deriveFakeKey( provider._lastDeriveSecret.data(), static_cast<int32>( provider._lastDeriveSecret.size() ), provider._lastDeriveSalt.data(),
                                                   static_cast<int32>( provider._lastDeriveSalt.size() ), provider._lastDeriveInfo.data(),
                                                   static_cast<int32>( provider._lastDeriveInfo.size() ), expectedArray, static_cast<int32>( sizeof( expectedArray ) ) );
-    SW_EXPECT_TRUE( Memory::compare( keys._clientToServer._keyArray, expectedArray, kKeySize ) == 0 );
+    SW_EXPECT_TRUE( Memory::compare( keys._clientToServer._keys, expectedArray, kKeySize ) == 0 );
     SW_EXPECT_TRUE( Memory::compare( keys._clientToServer._ivs, expectedArray + kKeySize, kIvSize ) == 0 );
-    SW_EXPECT_TRUE( Memory::compare( keys._serverToClient._keyArray, expectedArray + kKeySize + kIvSize, kKeySize ) == 0 );
+    SW_EXPECT_TRUE( Memory::compare( keys._serverToClient._keys, expectedArray + kKeySize + kIvSize, kKeySize ) == 0 );
     SW_EXPECT_TRUE( Memory::compare( keys._serverToClient._ivs, expectedArray + 2 * kKeySize + kIvSize, kIvSize ) == 0 );
 
     // 세션 비밀이 있으면 그것이 소금이다 — 비밀을 모르는 중간자는 같은 키를 못 만든다.

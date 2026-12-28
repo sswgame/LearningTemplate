@@ -47,7 +47,7 @@ namespace sw
     private:
         const TypeInfo*           _pTypeInfo;
         vector<SchemaOrphanValue> _orphans;
-        vector<string>            _missingList; ///< 빠졌거나 빈 필수 칸의 경로(`_boneList[2]._parentIndex`)
+        vector<string>            _missingList; ///< 빠졌거나 빈 필수 칸의 경로(`_bones[2]._parentIndex`)
         SerializeReadResult       _result;
     };
 } // namespace sw

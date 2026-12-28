@@ -31,9 +31,9 @@
 			                 _fireInterval="0.5"
 			                 _damage="10">
 				<_targetTags>
-					<_tagList>
+					<_tags>
 						<item>Player</item>
-					</_tagList>
+					</_tags>
 				</_targetTags>
 			</TurretComponent>
 		</_components>

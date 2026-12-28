@@ -31,8 +31,8 @@ namespace
     {
         const sw::MeshVertex& bottomLeft = vertices[quadIndex * 6 + 0];
         const sw::MeshVertex& topRight   = vertices[quadIndex * 6 + 1];
-        return QuadBounds{ bottomLeft._positionArray[0], bottomLeft._positionArray[1], topRight._positionArray[0], topRight._positionArray[1],
-                           bottomLeft._uvArray[0], topRight._uvArray[1], topRight._uvArray[0], bottomLeft._uvArray[1] };
+        return QuadBounds{ bottomLeft._positions[0], bottomLeft._positions[1], topRight._positions[0], topRight._positions[1],
+                           bottomLeft._uvs[0], topRight._uvs[1], topRight._uvs[0], bottomLeft._uvs[1] };
     }
 
     constexpr float32 kTolerance = 1e-5f;
@@ -82,11 +82,11 @@ SW_TEST_CASE( SpriteMeshBuilderTest, SlicedCornersKeepTheirSizeAndTheCenterStret
     SW_EXPECT_NEAR( 1.0f, bottomRight._vBottom, kTolerance );
 
     // 앞면은 -Z, 뒷면은 X 거울 · +Z 이고 같은 UV 다(뒤에서 봐도 뒤집히지 않는다).
-    SW_EXPECT_NEAR( -1.0f, vertices[0]._normalArray[2], kTolerance );
+    SW_EXPECT_NEAR( -1.0f, vertices[0]._normals[2], kTolerance );
     const sw::MeshVertex& backFirst = vertices[size_t{ 9 } * 6];
-    SW_EXPECT_NEAR( 1.0f, backFirst._normalArray[2], kTolerance );
-    SW_EXPECT_NEAR( -vertices[0]._positionArray[0], backFirst._positionArray[0], kTolerance );
-    SW_EXPECT_NEAR( vertices[0]._uvArray[0], backFirst._uvArray[0], kTolerance );
+    SW_EXPECT_NEAR( 1.0f, backFirst._normals[2], kTolerance );
+    SW_EXPECT_NEAR( -vertices[0]._positions[0], backFirst._positions[0], kTolerance );
+    SW_EXPECT_NEAR( vertices[0]._uvs[0], backFirst._uvs[0], kTolerance );
 }
 
 /**

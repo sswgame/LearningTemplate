@@ -77,7 +77,7 @@ namespace sw
         /** @brief 칸 @p slot 이 배치 @p batchIndex 에 들어갑니다. */
         void addEnter( uint32 batchIndex, uint32 slot );
         /** @brief 칸마다의 표시(`kLeave` · `kEnter`)입니다. 칸 수만큼입니다. */
-        const vector<uint8>& getFlags() const { return _flagList; }
+        const vector<uint8>& getFlags() const { return _flags; }
         /** @brief 들어오는 칸입니다(`rewriteOrder` 뒤에는 배치 번호 오름차순). */
         const vector<GPUBatchMemberEntry>& getEntries() const { return _enters; }
 
@@ -94,7 +94,7 @@ namespace sw
         void rewriteOrder( GPUMeshBatch* pBatch, uint32 batchCount, uint32 freshBatchBegin, GPUInstanceOrder& inoutOrder );
 
     private:
-        vector<uint8>               _flagList;
+        vector<uint8>               _flags;
         vector<GPUBatchMemberEntry> _enters;
         vector<GPUBatchMemberEntry> _leaves;
         /// @brief `rewriteOrder` 가 새 차례를 짓는 작업 배열과 바뀐 구간입니다(프레임마다 할당하지 않는다).

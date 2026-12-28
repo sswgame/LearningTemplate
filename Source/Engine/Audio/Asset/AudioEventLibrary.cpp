@@ -34,12 +34,12 @@ namespace sw
     void AudioEventLibrary::validate( ValidationContext& context ) const
     {
         AudioMixerDef::validateAttenuations( _attenuations, context );
-        for ( size_t parameterIndex = 0; parameterIndex < _parameterList.size(); ++parameterIndex )
+        for ( size_t parameterIndex = 0; parameterIndex < _parameters.size(); ++parameterIndex )
         {
-            const AudioParameterDef& parameter = _parameterList[parameterIndex];
+            const AudioParameterDef& parameter = _parameters[parameterIndex];
             if ( parameter._name.empty() )
                 context.addError( "AudioEventLibrary.ParameterNoName", "parameter %# has no name", parameterIndex );
-            if ( VectorUtil::hasLaterDuplicateBy<&AudioParameterDef::_name>( _parameterList, parameterIndex ) )
+            if ( VectorUtil::hasLaterDuplicateBy<&AudioParameterDef::_name>( _parameters, parameterIndex ) )
                 context.addError( "AudioEventLibrary.ParameterDeclaredTwice", "parameter '%#' is declared twice", parameter._name.c_str() );
             const bool bRangeOrdered = parameter._minValue <= parameter._defaultValue && parameter._defaultValue <= parameter._maxValue;
             if ( bRangeOrdered == false )
@@ -169,7 +169,7 @@ namespace sw
 
     const AudioParameterDef* AudioEventLibrary::findParameter( const hashed_string& name ) const
     {
-        return VectorUtil::findBy<&AudioParameterDef::_name>( _parameterList, name );
+        return VectorUtil::findBy<&AudioParameterDef::_name>( _parameters, name );
     }
 
     const AudioAttenuationDef* AudioEventLibrary::findAttenuation( const hashed_string& name ) const

@@ -149,7 +149,7 @@ namespace sw
         PROPERTY( Transient )
         NotificationBuffer<WesternHorseEvent> _eventBuffer;
         PROPERTY( RuntimeState )
-        vector<hashed_string> _abilityList{}; ///< 지금 단계까지 열린 능력
+        vector<hashed_string> _abilities{}; ///< 지금 단계까지 열린 능력
         const WesternCatalog* _pCatalog;
         const ItemCatalog*    _pItemCatalog; ///< 먹이 조각
         PROPERTY( Transient )

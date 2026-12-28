@@ -61,7 +61,7 @@ namespace sw::editor
     struct EditorDocumentAutosaveBatch
     {
         AbsolutePath                        _sessionFolder;
-        vector<EditorDocumentAutosaveEntry> _entryList;
+        vector<EditorDocumentAutosaveEntry> _entries;
 
         /** @brief 워커 본문(`EditorBackgroundJob::start`): 사본을 모두 쓰고 쓴 사본(글은 비운 항목)을 돌려줍니다. 못 쓴 사본은 결과에 없다. 종료 신호를 보지 않고 늘 싣는다. */
         static optional<vector<EditorDocumentAutosaveEntry>> writeAll( const EditorDocumentAutosaveBatch& batch, const StopToken& stopToken );

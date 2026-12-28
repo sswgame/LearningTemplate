@@ -254,10 +254,10 @@ namespace sw
             pControl->collectEventJSON( jsons );
             for ( string& definitionJSON : jsons )
             {
-                if ( static_cast<int32>( inoutReply._liveEventList.size() ) >= AdminProtocol::kMaxLiveEventCount )
+                if ( static_cast<int32>( inoutReply._liveEvents.size() ) >= AdminProtocol::kMaxLiveEventCount )
                     break; // 응답 상한이다. 운영 화면은 이 수보다 많은 이벤트를 두지 않는다
                 if ( definitionJSON.size() <= static_cast<size_t>( AdminProtocol::kMaxEventJSONSize ) )
-                    inoutReply._liveEventList.push_back( AdminLiveEventView{ std::move( definitionJSON ) } );
+                    inoutReply._liveEvents.push_back( AdminLiveEventView{ std::move( definitionJSON ) } );
             }
             return false;
         }

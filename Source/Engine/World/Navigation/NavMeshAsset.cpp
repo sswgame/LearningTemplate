@@ -66,7 +66,7 @@ namespace sw
     } // namespace
 
     NavMeshAsset::NavMeshAsset()
-        : _entryList{}
+        : _entries{}
         , _bHeadOnly{ SW_FALSE }
     {
     }
@@ -92,9 +92,9 @@ namespace sw
         writer.writePod( uint64{ 0 } ); // 머리 길이 — 머리를 다 쓴 뒤 채운다
         writer.writeString( NavMeshBackend::getBackendName() );
         writer.writePod( NavMeshBackend::getBackendFormatVersion() );
-        writer.writePod( static_cast<uint32>( _entryList.size() ) );
+        writer.writePod( static_cast<uint32>( _entries.size() ) );
         uint64 contentOffset = 0;
-        for ( const NavMeshAssetEntry& entry : _entryList )
+        for ( const NavMeshAssetEntry& entry : _entries )
         {
             writer.writeString( entry._agentType.view() );
             writer.writePod( entry._settingsHash );
@@ -115,7 +115,7 @@ namespace sw
         }
         writer.writePodAt( NavMeshAssetInternal::kHeadSizeOffset, static_cast<uint64>( writer.getByteCount() ) );
         // 머리 뒤에 타일 바이트를 머리의 순서대로 빈틈없이 잇는다.
-        for ( const NavMeshAssetEntry& entry : _entryList )
+        for ( const NavMeshAssetEntry& entry : _entries )
         {
             for ( const NavTileData& tile : entry._tiles )
             {
@@ -127,7 +127,7 @@ namespace sw
 
     bool NavMeshAsset::readBytes( const uint8* pData, size_t size, string_view sourceLabel )
     {
-        _entryList.clear();
+        _entries.clear();
         _bHeadOnly = SW_FALSE;
         ByteReader reader{ pData, size };
         if ( kFormat.read( reader, sourceLabel, NavMeshAssetInternal::kFixedHeadBytes ) == false )
@@ -143,7 +143,7 @@ namespace sw
 
     bool NavMeshAsset::readHead( const uint8* pHead, size_t headSize, uint64 contentSize, const uint8* pContent, string_view sourceLabel )
     {
-        _entryList.clear();
+        _entries.clear();
         ByteReader reader{ pHead, headSize };
         if ( kFormat.read( reader, sourceLabel ) == false )
             return false;
@@ -168,7 +168,7 @@ namespace sw
             return false;
         }
         uint64     nextContentOffset = 0;
-        const bool bEntriesRead      = reader.readList( _entryList, entryCount, NavMeshAssetInternal::kMinEntryBytes, [&]( NavMeshAssetEntry& entry ) -> bool
+        const bool bEntriesRead      = reader.readList( _entries, entryCount, NavMeshAssetInternal::kMinEntryBytes, [&]( NavMeshAssetEntry& entry ) -> bool
         {
             string agentType;
             uint32 tileCount    = 0;
@@ -214,7 +214,7 @@ namespace sw
         if ( bFullyRead == false || bSizesMatch == false )
         {
             NavMeshAssetInternal::logTruncated( sourceLabel );
-            _entryList.clear();
+            _entries.clear();
             return false;
         }
         return true;
@@ -229,7 +229,7 @@ namespace sw
 
     bool NavMeshAsset::loadHeadFromAsset( const AssetID& assetID )
     {
-        _entryList.clear();
+        _entries.clear();
         _bHeadOnly                      = SW_FALSE;
         const string_view      label    = assetID.view();
         const optional<uint64> fileSize = AssetIO::findAssetSize( assetID );
@@ -267,16 +267,16 @@ namespace sw
 
     const NavMeshAssetEntry* NavMeshAsset::findEntry( const hashed_string& agentType ) const
     {
-        return VectorUtil::findBy<&NavMeshAssetEntry::_agentType>( _entryList, agentType );
+        return VectorUtil::findBy<&NavMeshAssetEntry::_agentType>( _entries, agentType );
     }
 
     void NavMeshAsset::setEntry( NavMeshAssetEntry entry )
     {
-        NavMeshAssetEntry* pExisting = VectorUtil::findBy<&NavMeshAssetEntry::_agentType>( _entryList, entry._agentType );
+        NavMeshAssetEntry* pExisting = VectorUtil::findBy<&NavMeshAssetEntry::_agentType>( _entries, entry._agentType );
         if ( pExisting != nullptr )
             *pExisting = std::move( entry );
         else
-            _entryList.push_back( std::move( entry ) );
+            _entries.push_back( std::move( entry ) );
     }
 
     bool NavMeshAsset::bakeAllTiles( INavMesh& navMesh, NavMeshGeometry& geometry, const vector<NavConvexVolume>* pExtraVolume, NavMeshBakeStats* pOutStats,

@@ -263,7 +263,7 @@ namespace sw
         public:
             DebugHUDGraphWidget()
                 : Widget{}
-                , _valueList{}
+                , _values{}
                 , _maxValue{ 1.0f }
             {
             }
@@ -271,8 +271,8 @@ namespace sw
             /** @brief 값을 바꿉니다(그리기만 다시). */
             void setValues( const vector<float32>& values, float32 maxValue )
             {
-                _valueList = values;
-                _maxValue  = maxValue > 0.0f ? maxValue : 1.0f;
+                _values   = values;
+                _maxValue = maxValue > 0.0f ? maxValue : 1.0f;
                 invalidate( WidgetDirty::kPaint );
             }
 
@@ -288,20 +288,20 @@ namespace sw
                 CanvasBrush   background{};
                 background._color = DebugHUDSubsystemInternal::kGraphBackground;
                 painter.fillRect( float2{}, size, background );
-                if ( _valueList.empty() )
+                if ( _values.empty() )
                     return;
                 CanvasBrush bar{};
                 bar._color             = DebugHUDSubsystemInternal::kGraphColor;
-                const float32 barWidth = size._x / static_cast<float32>( _valueList.size() );
-                for ( size_t index = 0; index < _valueList.size(); ++index )
+                const float32 barWidth = size._x / static_cast<float32>( _values.size() );
+                for ( size_t index = 0; index < _values.size(); ++index )
                 {
-                    const float32 height = size._y * MathUtil::saturate( _valueList[index] / _maxValue );
+                    const float32 height = size._y * MathUtil::saturate( _values[index] / _maxValue );
                     painter.fillRect( float2{ barWidth * static_cast<float32>( index ), size._y - height }, float2{ barWidth, height }, bar );
                 }
             }
 
         private:
-            vector<float32> _valueList;
+            vector<float32> _values;
             float32         _maxValue;
         };
 
@@ -317,7 +317,7 @@ namespace sw
             DebugHUDScreen( const UIScreenDef& desc, unique_ptr<Widget> root, WidgetID panel, WidgetID column )
                 : UIScreen{ desc, std::move( root ) }
                 , _writer{ DevSceneIterationAccess::getKey() }
-                , _viewList{}
+                , _views{}
                 , _shownScratchList{}
                 , _seenRevision{ constant::invalid_index::kUint64 }
                 , _panel{ std::move( panel ) }
@@ -374,7 +374,7 @@ namespace sw
             uint32 getSectionViewCount() const
             {
                 uint32 count = 0;
-                for ( const SectionView& view : _viewList )
+                for ( const SectionView& view : _views )
                 {
                     count += view._bUserSection == SW_TRUE ? 1u : 0u;
                 }
@@ -383,7 +383,7 @@ namespace sw
             /** @brief 섹션 @p name 의 상자를 그리고 있으면 true 입니다(감시 값). */
             bool hasSectionView( string_view name ) const
             {
-                return ContainerUtil::containsIf( _viewList, [&]( const SectionView& view )
+                return ContainerUtil::containsIf( _views, [&]( const SectionView& view )
                 { return StringUtil::equals( view._name, name, TextCase::IgnoreCase ); } );
             }
 
@@ -438,18 +438,18 @@ namespace sw
                 {
                     _writer.reset();
                     DebugHUDSectionLines::write( *_shownScratchList[index], _writer );
-                    writeSectionView( _viewList[index], *_shownScratchList[index] );
+                    writeSectionView( _views[index], *_shownScratchList[index] );
                 }
                 _shownScratchList.clear(); // 등록 포인터는 이 호출 안에서만 쓴다. 다음 갱신 전에 모듈이 언로드될 수 있기 때문이다
             }
 
             bool matchesShownSections() const
             {
-                if ( _viewList.size() != _shownScratchList.size() )
+                if ( _views.size() != _shownScratchList.size() )
                     return false;
-                for ( size_t index = 0; index < _viewList.size(); ++index )
+                for ( size_t index = 0; index < _views.size(); ++index )
                 {
-                    if ( StringUtil::equals( _viewList[index]._name, _shownScratchList[index]->_pName, TextCase::IgnoreCase ) == false )
+                    if ( StringUtil::equals( _views[index]._name, _shownScratchList[index]->_pName, TextCase::IgnoreCase ) == false )
                         return false;
                 }
                 return true;
@@ -461,7 +461,7 @@ namespace sw
                 if ( pColumn == nullptr )
                     return;
                 pColumn->clearChildren();
-                _viewList.clear();
+                _views.clear();
                 for ( const DebugHUDSectionRegistration* pRegistration : _shownScratchList )
                 {
                     unique_ptr<BoxPanel> box = make_unique<BoxPanel>();
@@ -469,7 +469,7 @@ namespace sw
                     box->setOrientation( UIOrientation::Vertical );
                     box->setSpacing( 2.0f );
                     (void)box->addChild( DebugHUDSubsystemInternal::makeText( pRegistration->_pTitle, DebugHUDSubsystemInternal::kTitleFontSize, DebugHUDSubsystemInternal::kTitleColor ) );
-                    _viewList.push_back( SectionView{ string( pRegistration->_pName ), box->getID(), WidgetID{}, 0, static_cast<uint8>( pRegistration->isUserSection() ? SW_TRUE : SW_FALSE ) } );
+                    _views.push_back( SectionView{ string( pRegistration->_pName ), box->getID(), WidgetID{}, 0, static_cast<uint8>( pRegistration->isUserSection() ? SW_TRUE : SW_FALSE ) } );
                     (void)pColumn->addChild( std::move( box ) );
                 }
             }
@@ -534,7 +534,7 @@ namespace sw
 
         private:
             DebugHUDSectionWriter                      _writer;
-            vector<SectionView>                        _viewList;
+            vector<SectionView>                        _views;
             vector<const DebugHUDSectionRegistration*> _shownScratchList; ///< 이번 갱신에서 켜진 섹션입니다(호출 안에서만 쓰며, 모듈이 언로드되면 빠집니다).
             uint64                                     _seenRevision;     ///< 마지막으로 본 레지스트리 버전입니다.
             WidgetID                                   _panel;

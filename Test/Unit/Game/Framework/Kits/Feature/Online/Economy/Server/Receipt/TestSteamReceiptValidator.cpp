@@ -306,11 +306,11 @@ SW_TEST_CASE( SteamReceiptValidatorTest, SucceededOrderIsValid )
     SW_EXPECT_TRUE( result._status == ReceiptStatus::Valid );
     SW_EXPECT_EQUAL( string( "steam" ), result._storeName );
     SW_EXPECT_EQUAL( string( kOrder ), result._transactionID );
-    SW_REQUIRE_EQUAL( size_t( 2 ), result._itemList.size() ); // 결함: 첫 항목만 읽어 나머지를 지급하지 않았다
-    SW_EXPECT_EQUAL( string( "100" ), result._itemList[0]._productID );
-    SW_EXPECT_EQUAL( int64( 1 ), result._itemList[0]._quantity );
-    SW_EXPECT_EQUAL( string( "200" ), result._itemList[1]._productID );
-    SW_EXPECT_EQUAL( int64( 3 ), result._itemList[1]._quantity );
+    SW_REQUIRE_EQUAL( size_t( 2 ), result._items.size() ); // 결함: 첫 항목만 읽어 나머지를 지급하지 않았다
+    SW_EXPECT_EQUAL( string( "100" ), result._items[0]._productID );
+    SW_EXPECT_EQUAL( int64( 1 ), result._items[0]._quantity );
+    SW_EXPECT_EQUAL( string( "200" ), result._items[1]._productID );
+    SW_EXPECT_EQUAL( int64( 3 ), result._items[1]._quantity );
     SW_EXPECT_EQUAL( kNow.count(), result._purchaseTime.count() );
     SW_EXPECT_EQUAL( kTicket, result._ticket );
     SW_EXPECT_EQUAL( kBuyer, result._accountID );
@@ -418,9 +418,9 @@ SW_TEST_CASE( SteamReceiptValidatorTest, LoosePropertiesStayReadable )
     fixture._queryBody                 = R"({"response":{"result":"OK","params":{"orderid":1234,"status":"Succeeded","items":[{"itemid":100,"qty":"2"}]}}})";
     ReceiptValidationResult second = fixture.validate();
     SW_EXPECT_TRUE( second._status == ReceiptStatus::Valid );
-    SW_REQUIRE_EQUAL( size_t( 1 ), second._itemList.size() );
-    SW_EXPECT_EQUAL( string( "100" ), second._itemList[0]._productID );
-    SW_EXPECT_EQUAL( int64( 2 ), second._itemList[0]._quantity );
+    SW_REQUIRE_EQUAL( size_t( 1 ), second._items.size() );
+    SW_EXPECT_EQUAL( string( "100" ), second._items[0]._productID );
+    SW_EXPECT_EQUAL( int64( 2 ), second._items[0]._quantity );
 }
 
 /** @brief [SteamReceiptValidatorTest] 상태 코드: 5xx · 429 는 Retry, 4xx 는 주문이 없다는 답이라 Invalid 다(몸이 성공처럼 보여도) */

@@ -28,7 +28,7 @@ namespace sw
         uint32                 _netObjectID{ 0 };
         uint32                 _frameNumber{ 0 };   ///< 자리의 기준 — 0 이면 절대, 아니면 게임이 매긴 움직이는 바닥의 번호다(다른 두 틱 사이는 잇지 않는다). 판정 앞에 게임이 절대 자리로 바꾼다
         uint32                 _teleportCount{ 0 }; ///< 순간 이동 · 다시 태어남마다 바뀌는 번호. 다른 두 틱 사이는 잇지 않는다
-        vector<RigidTransform> _bodyList{};         ///< 히트박스 바디의 자세(에셋 바디 순서). 비었으면 캡슐이 곧 맞음 상자다
+        vector<RigidTransform> _bodies{};           ///< 히트박스 바디의 자세(에셋 바디 순서). 비었으면 캡슐이 곧 맞음 상자다
 
         /** @brief 몸 전체(캡슐 또는 바디들)를 덮는 구에 광선이 닿을 수 있는가입니다(먼저 거르기). */
         [[nodiscard]] SW_KIT_API bool mayIntersect( const Ray& ray, float32 maxDistance ) const;

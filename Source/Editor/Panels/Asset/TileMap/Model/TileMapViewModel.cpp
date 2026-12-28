@@ -315,7 +315,7 @@ namespace sw::editor
             {
                 if ( isDataLayerSelected() == false )
                     break;
-                const vector<int32>& values = _map._dataLayerList[static_cast<size_t>( _dataLayerIndex )]._valueList;
+                const vector<int32>& values = _map._dataLayers[static_cast<size_t>( _dataLayerIndex )]._values;
                 for ( size_t cellIndex = 0; cellIndex < cellCount && cellIndex < values.size(); ++cellIndex )
                 {
                     outValues[cellIndex] = static_cast<uint64>( static_cast<uint32>( values[cellIndex] ) );
@@ -391,7 +391,7 @@ namespace sw::editor
                 return false;
             }
             _layer          = PaintLayer::Data;
-            _dataLayerIndex = static_cast<int32>( _map._dataLayerList.size() ) - 1;
+            _dataLayerIndex = static_cast<int32>( _map._dataLayers.size() ) - 1;
             return true;
         } );
     }
@@ -402,8 +402,8 @@ namespace sw::editor
         {
             if ( isDataLayerSelected() == false )
                 return false;
-            VectorUtil::removeAt( _map._dataLayerList, _dataLayerIndex );
-            _dataLayerIndex = MathUtil::min( _dataLayerIndex, static_cast<int32>( _map._dataLayerList.size() ) - 1 );
+            VectorUtil::removeAt( _map._dataLayers, _dataLayerIndex );
+            _dataLayerIndex = MathUtil::min( _dataLayerIndex, static_cast<int32>( _map._dataLayers.size() ) - 1 );
             if ( _dataLayerIndex < 0 )
                 fallBackToFlagLayer();
             return true;
@@ -445,9 +445,9 @@ namespace sw::editor
     uint32 TileMapViewModel::countDataCells() const
     {
         uint32 count{ 0 };
-        for ( const TileMapData::DataLayer& dataLayer : _map._dataLayerList )
+        for ( const TileMapData::DataLayer& dataLayer : _map._dataLayers )
         {
-            for ( const int32 value : dataLayer._valueList )
+            for ( const int32 value : dataLayer._values )
             {
                 if ( value != dataLayer._defaultValue )
                     ++count;
@@ -486,9 +486,9 @@ namespace sw::editor
                     _map.getFlagLayer( info._layer )[newIndex] = oldMap.getFlagLayer( info._layer )[oldIndex];
                 }
                 _map._visualList[newIndex] = oldMap._visualList[oldIndex];
-                for ( size_t layerIndex = 0; layerIndex < _map._dataLayerList.size(); ++layerIndex )
+                for ( size_t layerIndex = 0; layerIndex < _map._dataLayers.size(); ++layerIndex )
                 {
-                    _map._dataLayerList[layerIndex]._valueList[newIndex] = oldMap._dataLayerList[layerIndex]._valueList[oldIndex];
+                    _map._dataLayers[layerIndex]._values[newIndex] = oldMap._dataLayers[layerIndex]._values[oldIndex];
                 }
                 if ( oldIndex < oldMap._tileCells.size() )
                     _map._tileCells[newIndex] = oldMap._tileCells[oldIndex];
@@ -542,7 +542,7 @@ namespace sw::editor
 
     bool TileMapViewModel::isDataLayerSelected() const
     {
-        return _layer == PaintLayer::Data && _dataLayerIndex >= 0 && static_cast<size_t>( _dataLayerIndex ) < _map._dataLayerList.size();
+        return _layer == PaintLayer::Data && _dataLayerIndex >= 0 && static_cast<size_t>( _dataLayerIndex ) < _map._dataLayers.size();
     }
 
     void TileMapViewModel::fallBackToFlagLayer()
@@ -619,7 +619,7 @@ namespace sw::editor
                 if ( isDataLayerSelected() == false )
                     return false;
                 // 지우기는 그 레이어의 기본값으로 되돌린다(0 이 아니다 — 기본값은 맵 데이터가 정한다).
-                const int32 value = _bErase == SW_TRUE ? _map._dataLayerList[static_cast<size_t>( _dataLayerIndex )]._defaultValue : _paintDataValue;
+                const int32 value = _bErase == SW_TRUE ? _map._dataLayers[static_cast<size_t>( _dataLayerIndex )]._defaultValue : _paintDataValue;
                 int32       current{ 0 };
                 if ( _map.tryGetCellData( _dataLayerIndex, x, y, current ) && current == value )
                     return false; // 끌어 칠할 때 같은 셀을 프레임마다 되돌리기 기록에 넣지 않는다
@@ -761,7 +761,7 @@ namespace sw::editor
         {
             outNames.push_back( info._pName );
         }
-        for ( const TileMapData::DataLayer& dataLayer : _map._dataLayerList )
+        for ( const TileMapData::DataLayer& dataLayer : _map._dataLayers )
         {
             outNames.push_back( dataLayer._name.c_str() );
         }

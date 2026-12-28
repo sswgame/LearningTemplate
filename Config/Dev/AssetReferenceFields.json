@@ -15,7 +15,7 @@
         { "_filePattern": "Config/Engine/PackConfig.json", "_keyPath": "_split._scenePatterns", "_type": "AssetID", "_withinKey": "", "_bMayMatchNothing": false },
         { "_filePattern": "Config/Engine/PackConfig.json", "_keyPath": "_split._chunkRules._patterns", "_type": "DomainRelative", "_withinKey": "", "_bMayMatchNothing": false },
         { "_filePattern": "Config/Engine/PackConfig.json", "_keyPath": "_globalExcludePatterns", "_type": "FileName", "_withinKey": "", "_bMayMatchNothing": true },
-        { "_filePattern": "Config/Engine/PackConfig.json", "_keyPath": "_ruleList._excludePatterns", "_type": "FileName", "_withinKey": "", "_bMayMatchNothing": true },
+        { "_filePattern": "Config/Engine/PackConfig.json", "_keyPath": "_rules._excludePatterns", "_type": "FileName", "_withinKey": "", "_bMayMatchNothing": true },
         { "_filePattern": "Config/Game/*.json", "_keyPath": "_cookRules._alwaysCooks._patterns", "_type": "AssetID", "_withinKey": "", "_bMayMatchNothing": false },
         { "_filePattern": "Config/Game/*.json", "_keyPath": "_cookRules._alwaysCooks._excludePatterns", "_type": "AssetID", "_withinKey": "_patterns", "_bMayMatchNothing": false },
         { "_filePattern": "Config/Editor/ModelImportConfig.json", "_keyPath": "rules.filter.includePatterns", "_type": "AssetID", "_withinKey": "", "_bMayMatchNothing": false },

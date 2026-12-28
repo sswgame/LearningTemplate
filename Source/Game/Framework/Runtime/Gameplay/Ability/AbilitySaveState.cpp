@@ -28,7 +28,7 @@ namespace sw
         saved._level      = spec._level;
         SavedAttributeValue::collectSorted( spec._setByCallerMap, saved._setByCallers );
         SavedAttributeValue::collectSorted( spec._sourceAttributeMap, saved._sourceAttributes );
-        saved._dynamicGrantedTagList = spec._dynamicGrantedTags.getTags();
+        saved._dynamicGrantedTags = spec._dynamicGrantedTags.getTags();
         return saved;
     }
 
@@ -46,7 +46,7 @@ namespace sw
         {
             spec._sourceAttributeMap.insert_or_assign( value._attribute, value._value );
         }
-        for ( const TagID tag : _dynamicGrantedTagList )
+        for ( const TagID tag : _dynamicGrantedTags )
         {
             spec._dynamicGrantedTags.addTag( tag ); // 표에 없는 이름은 상태 읽기(`StateIO::declaredName`)가 이미 거절했다
         }
@@ -71,7 +71,7 @@ namespace sw
         // 이름 칸은 범위로 적을 수 없다 — 빈 이름을 거절한다
         bool bNamed = VectorUtil::allOf( _baseValues, []( const SavedAttributeValue& value )
         { return value._attribute.empty() == false; } );
-        for ( const SavedAbilityEffect& effect : _effectList )
+        for ( const SavedAbilityEffect& effect : _effects )
         {
             bNamed = bNamed && effect._spec._effectID.empty() == false && effect._spec.hasNamedValues();
             for ( const EvaluatedModifier& modifier : effect._modifiers )
@@ -79,7 +79,7 @@ namespace sw
                 bNamed = bNamed && modifier._attribute.empty() == false;
             }
         }
-        for ( const SavedAbilityTag& tag : _looseTagList )
+        for ( const SavedAbilityTag& tag : _looseTags )
         {
             bNamed = bNamed && tag._tag.empty() == false;
         }
@@ -87,7 +87,7 @@ namespace sw
         {
             bNamed = bNamed && active._abilityID.empty() == false;
         }
-        for ( const SavedGrantedAbility& ability : _abilityList )
+        for ( const SavedGrantedAbility& ability : _abilities )
         {
             bNamed = bNamed && ability._abilityID.empty() == false;
         }

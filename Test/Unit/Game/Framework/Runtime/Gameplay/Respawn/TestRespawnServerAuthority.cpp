@@ -28,7 +28,7 @@ namespace
         sw::RespawnFlow                   _flow{};
         sw::RespawnTestWorld              _world{};
         sw::CheckpointState               _checkpoints{};
-        sw::vector<sw::RespawnSpawnPoint> _pointList{};
+        sw::vector<sw::RespawnSpawnPoint> _points{};
         sw::Wallet                        _wallet{};
         sw::RespawnRemoteTarget           _target{};
         int32                             _notifiedCount{ 0 };
@@ -53,15 +53,15 @@ namespace
 
             _world._grounds.push_back( sw::RespawnTestGround{ 0.0f, 10.0f } );
             _world._groundY = 1.0f;
-            _pointList.push_back( sw::RespawnSpawnPoint{
+            _points.push_back( sw::RespawnSpawnPoint{
                 sw::hashed_string( "town" ), sw::float3{ 0.0f, 1.0f, 0.0f },
                 0.0f, -1
             } );
-            _pointList.push_back( sw::RespawnSpawnPoint{
+            _points.push_back( sw::RespawnSpawnPoint{
                 sw::hashed_string( "redBase" ), sw::float3{ 50.0f, 1.0f, 0.0f },
                 0.0f, 1
             } );
-            _pointList.push_back( sw::RespawnSpawnPoint{
+            _points.push_back( sw::RespawnSpawnPoint{
                 sw::hashed_string( "blueBase" ), sw::float3{ -50.0f, 1.0f, 0.0f },
                 0.0f, 2
             } );
@@ -74,7 +74,7 @@ namespace
                 return false;
             _target._pFlow                 = &_flow;
             _target._context._pCheckpoints = &_checkpoints;
-            _target._context._pSpawnPoints = &_pointList;
+            _target._context._pSpawnPoints = &_points;
             _target._context._pWorld       = &_world;
             _target._context._pWallet      = &_wallet;
             _target._context._team         = 1;

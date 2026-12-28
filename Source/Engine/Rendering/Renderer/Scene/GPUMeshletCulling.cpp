@@ -45,7 +45,7 @@ namespace sw
     void GPUMeshletCulling::clear()
     {
         _jobs.clear();
-        _meshletList.clear();
+        _meshlets.clear();
         _meshletRangeMap.clear();
         _argsCount = 0;
     }
@@ -72,8 +72,8 @@ namespace sw
         MeshletRange& range = _meshletRangeMap[meshlets.data()];
         if ( range._count < meshletCount )
         {
-            range = MeshletRange{ static_cast<uint32>( _meshletList.size() ), meshletCount };
-            _meshletList.insert( _meshletList.end(), meshlets.begin(), meshlets.end() );
+            range = MeshletRange{ static_cast<uint32>( _meshlets.size() ), meshletCount };
+            _meshlets.insert( _meshlets.end(), meshlets.begin(), meshlets.end() );
         }
 
         job._meshletBase = range._base;

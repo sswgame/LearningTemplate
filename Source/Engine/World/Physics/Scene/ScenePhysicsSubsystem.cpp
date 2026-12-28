@@ -64,21 +64,21 @@ namespace sw
                 { return MathUtil::max( extent - kFloorSweepSkin, extent * kFloorSweepMinRatio ); };
                 inoutShape._halfExtents = float3{ shrink( inoutShape._halfExtents._x ), shrink( inoutShape._halfExtents._y ), shrink( inoutShape._halfExtents._z ) };
                 inoutShape._radius      = shrink( inoutShape._radius );
-                if ( inoutShape._pointList.empty() )
+                if ( inoutShape._points.empty() )
                     return;
                 float3 center{};
-                for ( const float3& point : inoutShape._pointList )
+                for ( const float3& point : inoutShape._points )
                 {
                     center = center + point;
                 }
-                center        = center * ( 1.0f / static_cast<float32>( inoutShape._pointList.size() ) );
+                center        = center * ( 1.0f / static_cast<float32>( inoutShape._points.size() ) );
                 float32 reach = 0.0f;
-                for ( const float3& point : inoutShape._pointList )
+                for ( const float3& point : inoutShape._points )
                 {
                     reach = MathUtil::max( reach, float3::getDistance( point, center ) );
                 }
                 const float32 ratio = reach > 0.0f ? shrink( reach ) / reach : 1.0f;
-                for ( float3& point : inoutShape._pointList )
+                for ( float3& point : inoutShape._points )
                 {
                     point = center + ( point - center ) * ratio;
                 }
@@ -206,14 +206,14 @@ namespace sw
                 uint64        _componentID{ 0 };
                 vector<uint8> _bytes;
             };
-            vector<Entry> _entryList;
+            vector<Entry> _entries;
 
             SW_DECLARE_STATE_IO();
         };
 
         void PhysicsComponentStates::serializeState( StateIO& io )
         {
-            io.list( _entryList, []( StateIO& entryIO, Entry& entry )
+            io.list( _entries, []( StateIO& entryIO, Entry& entry )
             {
                 entryIO.value( entry._objectID );
                 entryIO.value( entry._componentID );
@@ -243,7 +243,7 @@ namespace sw
 
     struct ScenePhysicsSubsystem::ContactLog
     {
-        RingBuffer<PhysicsContactLogEntry, kContactLogCapacity> _entryList{};
+        RingBuffer<PhysicsContactLogEntry, kContactLogCapacity> _entries{};
     };
 
     ScenePhysicsSubsystem::ScenePhysicsSubsystem( GameObjectManager& manager )
@@ -503,11 +503,11 @@ namespace sw
                     return false;
                 if ( archive.getSize() == begin )
                     continue; // 실을 것이 없다(정적 · 잠든 바디, 관절)
-                states._entryList.push_back( PhysicsComponentStates::Entry{ pComponent->getOwner().getObjectID(), ComponentStableKey::getLocalID( pComponent ),
-                                                                            vector<uint8>( archive.getData() + begin, archive.getData() + archive.getSize() ) } );
+                states._entries.push_back( PhysicsComponentStates::Entry{ pComponent->getOwner().getObjectID(), ComponentStableKey::getLocalID( pComponent ),
+                                                                          vector<uint8>( archive.getData() + begin, archive.getData() + archive.getSize() ) } );
             }
         }
-        VectorUtil::sort( states._entryList, []( const PhysicsComponentStates::Entry& lhs, const PhysicsComponentStates::Entry& rhs )
+        VectorUtil::sort( states._entries, []( const PhysicsComponentStates::Entry& lhs, const PhysicsComponentStates::Entry& rhs )
         { return lhs._objectID != rhs._objectID ? lhs._objectID < rhs._objectID : lhs._componentID < rhs._componentID; } );
         return StateIO::writeBytes( states, outBytes );
     }
@@ -526,7 +526,7 @@ namespace sw
                 ownerComponentMap[pComponent->getOwner().getObjectID()].push_back( pComponent );
             }
         }
-        for ( const PhysicsComponentStates::Entry& entry : states._entryList )
+        for ( const PhysicsComponentStates::Entry& entry : states._entries )
         {
             const auto mappedIt = objectIDMap.find( entry._objectID );
             if ( mappedIt == objectIDMap.end() )
@@ -900,7 +900,7 @@ namespace sw
         using Pool = PhysicsPoseStorageSubsystem::Pool<TDimension>;
         using Page = PhysicsBodyPage<TDimension>;
         Pool& pool = engine::getSubsystem<PhysicsPoseStorageSubsystem>().getPool<TDimension>();
-        buffer._bodyList.clear();
+        buffer._bodies.clear();
         buffer._poseSlots.clear();
         for ( const PhysicsBodyHandle body : scene.getMovedBodies() )
         {
@@ -910,13 +910,13 @@ namespace sw
                 continue;
             // 칸 번호가 같아도 세대가 다르면 다른 바디다(파괴 · 래그돌이 만든 주인 없는 바디도 이 목록에 든다).
             const Page* pPage = pool.findPage( poseSlot );
-            if ( pPage != nullptr && pPage->_bodyArray[poseSlot & Page::kSlotMask] == body )
+            if ( pPage != nullptr && pPage->_bodies[poseSlot & Page::kSlotMask] == body )
             {
-                buffer._bodyList.push_back( body );
+                buffer._bodies.push_back( body );
                 buffer._poseSlots.push_back( poseSlot );
             }
         }
-        const uint32 count = static_cast<uint32>( buffer._bodyList.size() );
+        const uint32 count = static_cast<uint32>( buffer._bodies.size() );
         if ( count == 0 )
             return;
         buffer._states.resize( count );
@@ -944,7 +944,7 @@ namespace sw
         PoseReadJob job{};
         job._pScene    = &scene;
         job._pPool     = &pool;
-        job._pBody     = buffer._bodyList.data();
+        job._pBody     = buffer._bodies.data();
         job._pPoseSlot = buffer._poseSlots.data();
         job._stepCount = _stepSerial;
         engine::parallelFor( count, ParallelSchedule::byCost(), job, span<PhysicsBodyState<TDimension>>( buffer._states ) );
@@ -1349,7 +1349,7 @@ namespace sw
         {
             if ( phase == PhysicsContactPhase::Stay )
                 return;
-            _pContactLog->_entryList.push(
+            _pContactLog->_entries.push(
                 PhysicsContactLogEntry{ _stepSerial, objectA, objectB, point, normal, impulse, phase, static_cast<uint8>( bOverlap ? SW_TRUE : SW_FALSE ), static_cast<uint8>( bIs2D ? SW_TRUE : SW_FALSE ) } );
         };
         // 겹침은 바디 쌍으로 나누지 않는다 — 추적기가 오브젝트 쌍으로 세어 아래에서 한 번에 낸다(트리거 계약: 몸이 여럿이어도 한 번, 이탈 먼저).
@@ -1448,7 +1448,7 @@ namespace sw
     void ScenePhysicsSubsystem::collectContactLog( vector<PhysicsContactLogEntry>& outEntries ) const
     {
         outEntries.clear();
-        for ( const PhysicsContactLogEntry& entry : _pContactLog->_entryList )
+        for ( const PhysicsContactLogEntry& entry : _pContactLog->_entries )
         {
             outEntries.push_back( entry );
         }

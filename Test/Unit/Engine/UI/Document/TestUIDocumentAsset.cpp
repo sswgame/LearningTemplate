@@ -143,17 +143,17 @@ SW_TEST_CASE( UIDocumentTest, ParsesEverything )
     SW_EXPECT_TRUE( asset._animations[0]._name == hashed_string( "fade" ) );
     SW_REQUIRE_EQUAL( size_t( 3 ), asset._nodes.size() );
     SW_EXPECT_EQUAL( size_t( 2 ), asset._nodes[0]._childIndices.size() );
-    SW_REQUIRE_EQUAL( size_t( 1 ), asset._nodes[2]._bindingList.size() );
-    SW_EXPECT_EQUAL( string( "_text" ), asset._nodes[2]._bindingList[0]._propertyPath );
+    SW_REQUIRE_EQUAL( size_t( 1 ), asset._nodes[2]._bindings.size() );
+    SW_EXPECT_EQUAL( string( "_text" ), asset._nodes[2]._bindings[0]._propertyPath );
     SW_EXPECT_EQUAL( uint32( 9 ), asset._nodes[2]._sourceLine );
 }
 
 /** @brief [UIDocumentTest] 문서에 적은 항목 · 고른 인덱스가 콤보 · 넘김 상자의 보이는 글이 되고, 항목 밖의 인덱스는 세터처럼 없음이 된다 */
 SW_TEST_CASE( UIDocumentTest, SelectedOptionShowsItsText )
 {
-    UIDocumentWidgets     document( "<ComboBoxWidget _name=\"Combo\" _selectedIndex=\"1\"><_optionList><item>Low</item><item>High</item></_optionList></ComboBoxWidget>"
-                                        "<RotatorWidget _name=\"Rotator\" _selectedIndex=\"0\"><_optionList><item>Near</item><item>Far</item></_optionList></RotatorWidget>"
-                                        "<ComboBoxWidget _name=\"OutOfRange\" _selectedIndex=\"5\"><_optionList><item>Low</item></_optionList></ComboBoxWidget>" );
+    UIDocumentWidgets     document( "<ComboBoxWidget _name=\"Combo\" _selectedIndex=\"1\"><_options><item>Low</item><item>High</item></_options></ComboBoxWidget>"
+                                        "<RotatorWidget _name=\"Rotator\" _selectedIndex=\"0\"><_options><item>Near</item><item>Far</item></_options></RotatorWidget>"
+                                        "<ComboBoxWidget _name=\"OutOfRange\" _selectedIndex=\"5\"><_options><item>Low</item></_options></ComboBoxWidget>" );
     const ComboBoxWidget* pCombo      = document.find<ComboBoxWidget>( "Combo" );
     const RotatorWidget*  pRotator    = document.find<RotatorWidget>( "Rotator" );
     const ComboBoxWidget* pOutOfRange = document.find<ComboBoxWidget>( "OutOfRange" );

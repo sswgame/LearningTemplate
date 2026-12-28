@@ -138,7 +138,7 @@ namespace sw
         , _linkBrokenList{}
         , _leafLinkStarts{}
         , _leafLinkIndices{}
-        , _groupList{}
+        , _groups{}
         , _groupIDAllocator{}
         , _eventCount{ 0 }
         , _scratchStrains{}
@@ -158,7 +158,7 @@ namespace sw
 
         // 잎에서 연결로 가는 테이블(CSR)을 만든다.
         _leafLinkStarts.assign( graph._leafCount + 1, 0 );
-        for ( const FractureLink& link : graph._linkList )
+        for ( const FractureLink& link : graph._links )
         {
             ++_leafLinkStarts[link._leafA + 1];
             ++_leafLinkStarts[link._leafB + 1];
@@ -167,12 +167,12 @@ namespace sw
         {
             _leafLinkStarts[leaf + 1] += _leafLinkStarts[leaf];
         }
-        _leafLinkIndices.assign( graph._linkList.size() * 2, 0 );
+        _leafLinkIndices.assign( graph._links.size() * 2, 0 );
         vector<uint32> cursors( _leafLinkStarts.begin(), _leafLinkStarts.end() - 1 );
-        for ( uint32 link = 0; link < static_cast<uint32>( graph._linkList.size() ); ++link )
+        for ( uint32 link = 0; link < static_cast<uint32>( graph._links.size() ); ++link )
         {
-            _leafLinkIndices[cursors[graph._linkList[link]._leafA]++] = link;
-            _leafLinkIndices[cursors[graph._linkList[link]._leafB]++] = link;
+            _leafLinkIndices[cursors[graph._links[link]._leafA]++] = link;
+            _leafLinkIndices[cursors[graph._links[link]._leafB]++] = link;
         }
         reset();
     }
@@ -188,10 +188,10 @@ namespace sw
         _leafActiveList.assign( graph._leafCount, root );
         _leafGroups.assign( graph._leafCount, 1 );
         _leafAnchoredList = _initialAnchors;
-        _linkStrains.assign( graph._linkList.size(), 0.0f );
-        _linkLoads.assign( graph._linkList.size(), 0.0f );
-        _linkBrokenList.assign( graph._linkList.size(), SW_FALSE );
-        _groupList.clear();
+        _linkStrains.assign( graph._links.size(), 0.0f );
+        _linkLoads.assign( graph._links.size(), 0.0f );
+        _linkBrokenList.assign( graph._links.size(), SW_FALSE );
+        _groups.clear();
         DestructionGroup group;
         group._nodes.push_back( root );
         group._id        = 1;
@@ -201,7 +201,7 @@ namespace sw
         {
             group._bAnchored = ( group._bAnchored == SW_TRUE || bAnchored != SW_FALSE ) ? SW_TRUE : SW_FALSE;
         }
-        _groupList.push_back( std::move( group ) );
+        _groups.push_back( std::move( group ) );
         _groupIDAllocator.restore( 2 );
         _eventCount = 0;
     }
@@ -214,15 +214,15 @@ namespace sw
     const DestructionGroup* DestructionState::findGroup( uint32 groupID ) const
     {
         const optional<uint32> index = findGroupIndex( groupID );
-        return index.has_value() ? &_groupList[*index] : nullptr;
+        return index.has_value() ? &_groups[*index] : nullptr;
     }
 
     optional<uint32> DestructionState::findGroupIndex( uint32 groupID ) const
     {
-        const auto found = VectorUtil::lowerBoundBy<&DestructionGroup::_id>( _groupList, groupID );
-        if ( found == _groupList.end() || found->_id != groupID )
+        const auto found = VectorUtil::lowerBoundBy<&DestructionGroup::_id>( _groups, groupID );
+        if ( found == _groups.end() || found->_id != groupID )
             return nullopt;
-        return static_cast<uint32>( found - _groupList.begin() );
+        return static_cast<uint32>( found - _groups.begin() );
     }
 
     bool DestructionState::hasAnchoredLeaf( uint32 node ) const
@@ -253,7 +253,7 @@ namespace sw
         const optional<uint32> groupIndex = findGroupIndex( _leafGroups[graph._nodes[node]._firstLeaf] );
         if ( groupIndex.has_value() == false )
             return;
-        vector<uint32>& nodes = _groupList[*groupIndex]._nodes;
+        vector<uint32>& nodes = _groups[*groupIndex]._nodes;
         const auto      iter  = std::lower_bound( nodes.begin(), nodes.end(), node );
         if ( iter != nodes.end() && *iter == node )
             nodes.erase( iter );
@@ -307,10 +307,10 @@ namespace sw
 
     bool DestructionState::breakLink( uint32 link, DestructionChange& outChange )
     {
-        const bool bCannotBreakLink = _pGraph == nullptr || link >= _pGraph->_linkList.size() || _linkBrokenList[link] != SW_FALSE;
+        const bool bCannotBreakLink = _pGraph == nullptr || link >= _pGraph->_links.size() || _linkBrokenList[link] != SW_FALSE;
         if ( bCannotBreakLink )
             return false;
-        const FractureLink& data = _pGraph->_linkList[link];
+        const FractureLink& data = _pGraph->_links[link];
         if ( _leafActiveList[data._leafA] == _leafActiveList[data._leafB] )
             return false;
         _linkBrokenList[link] = SW_TRUE;
@@ -335,7 +335,7 @@ namespace sw
                 {
                     if ( _linkBrokenList[link] != SW_FALSE )
                         continue;
-                    const FractureLink&    linkData = graph._linkList[link];
+                    const FractureLink&    linkData = graph._links[link];
                     const uint32           other    = linkData._leafA == leaf ? linkData._leafB : linkData._leafA;
                     const optional<uint32> otherAt  = DestructionStateInternal::findSorted( nodes, _leafActiveList[other] );
                     if ( otherAt.has_value() && *otherAt != index )
@@ -371,7 +371,7 @@ namespace sw
             {
                 for ( const uint32 link : getLeafLinks( leaf ) )
                 {
-                    const FractureLink& linkData = graph._linkList[link];
+                    const FractureLink& linkData = graph._links[link];
                     if ( _linkBrokenList[link] != SW_FALSE || linkData._leafA != leaf )
                         continue;
                     const optional<uint32> otherAt = DestructionStateInternal::findSorted( nodes, _leafActiveList[linkData._leafB] );
@@ -499,7 +499,7 @@ namespace sw
             const optional<uint32> groupIndex = findGroupIndex( groupID );
             if ( groupIndex.has_value() == false )
                 continue;
-            const DestructionGroup old = _groupList[*groupIndex];
+            const DestructionGroup old = _groups[*groupIndex];
             vector<vector<uint32>> componentList;
             splitComponents( old._nodes, componentList );
             // 붙은 덩어리는 무게로 끊길 수 있다. 끊기면 다시 나누고 지지를 다시 계산한다. 나누기가 끊은 뒤에 오므로 상한에 닿은 회차의 끊김도 그룹에 반영된다.
@@ -538,12 +538,12 @@ namespace sw
             // 한 덩어리 그대로면(묶음이 갈라졌을 뿐이면) 번호를 유지한다. 바디도 렌더링도 바뀌지 않는다.
             if ( parts.size() == 1 && parts[0]._bAnchored == old._bAnchored )
             {
-                DestructionGroup& kept = _groupList[*groupIndex];
+                DestructionGroup& kept = _groups[*groupIndex];
                 kept._nodes            = std::move( parts[0]._nodes );
                 continue;
             }
             outChange._removedGroups.push_back( old._id );
-            VectorUtil::removeAt( _groupList, static_cast<size_t>( *groupIndex ) );
+            VectorUtil::removeAt( _groups, static_cast<size_t>( *groupIndex ) );
             for ( DestructionGroup& part : parts )
             {
                 newGroups.push_back( std::move( part ) );
@@ -561,7 +561,7 @@ namespace sw
                 }
             }
             outChange._createdGroups.push_back( group._id );
-            _groupList.push_back( std::move( group ) );
+            _groups.push_back( std::move( group ) );
         }
     }
 
@@ -599,7 +599,7 @@ namespace sw
         }
         builder.add( _eventCount );
         builder.add( _groupIDAllocator.getNextValue() ); // 스냅숏이 싣는 다음 그룹 번호다 — 어긋나면 다음 분리부터 그룹 id 가 갈린다
-        for ( const DestructionGroup& group : _groupList )
+        for ( const DestructionGroup& group : _groups )
         {
             builder.add( group._id );
             builder.add( group._bAnchored );
@@ -628,8 +628,8 @@ namespace sw
         Internal::writeFlagBits( writer, _leafAnchoredList );
         Internal::writeSparseFloats( writer, _nodeStrains );
         Internal::writeSparseFloats( writer, _linkStrains );
-        writer.writeVarUint( _groupList.size() );
-        for ( const DestructionGroup& group : _groupList )
+        writer.writeVarUint( _groups.size() );
+        for ( const DestructionGroup& group : _groups )
         {
             writer.writeVarUint( group._id );
             writer.writeVarUint( group._parentID );
@@ -662,7 +662,7 @@ namespace sw
         const uint64 nodeCount           = reader.readVarUint();
         const uint64 linkCount           = reader.readVarUint();
         const uint64 leafCount           = reader.readVarUint();
-        const bool   bGraphShapeMismatch = nodeCount != graph._nodes.size() || linkCount != graph._linkList.size() || leafCount != graph._leafCount;
+        const bool   bGraphShapeMismatch = nodeCount != graph._nodes.size() || linkCount != graph._links.size() || leafCount != graph._leafCount;
         if ( bGraphShapeMismatch )
             return false;
         const uint32 eventCount  = reader.readVarUint<uint32>();
@@ -676,10 +676,10 @@ namespace sw
         vector<float32> nodeStrains;
         vector<float32> linkStrains;
         Internal::readFlagBits( reader, nodeBrokenList, graph._nodes.size() );
-        Internal::readFlagBits( reader, linkBrokenList, graph._linkList.size() );
+        Internal::readFlagBits( reader, linkBrokenList, graph._links.size() );
         Internal::readFlagBits( reader, leafAnchoredList, graph._leafCount );
         const bool bNodeStrainRead = Internal::readSparseFloats( reader, nodeStrains, graph._nodes.size() );
-        const bool bLinkStrainRead = Internal::readSparseFloats( reader, linkStrains, graph._linkList.size() );
+        const bool bLinkStrainRead = Internal::readSparseFloats( reader, linkStrains, graph._links.size() );
         if ( bNodeStrainRead == false || bLinkStrainRead == false )
             return false;
 
@@ -738,10 +738,10 @@ namespace sw
         _leafAnchoredList = std::move( leafAnchoredList );
         _nodeStrains      = std::move( nodeStrains );
         _linkStrains      = std::move( linkStrains );
-        _linkLoads.assign( graph._linkList.size(), 0.0f );
+        _linkLoads.assign( graph._links.size(), 0.0f );
         _leafActiveList = std::move( leafActiveList );
         _leafGroups     = std::move( leafGroups );
-        _groupList      = std::move( groups );
+        _groups         = std::move( groups );
         _groupIDAllocator.restore( nextGroupID );
         _eventCount = eventCount;
         return true;
@@ -832,7 +832,7 @@ namespace sw
         VectorUtil::sortUnique( touchedLinks );
         for ( const uint32 link : touchedLinks )
         {
-            const FractureLink& data = graph._linkList[link];
+            const FractureLink& data = graph._links[link];
             if ( _linkBrokenList[link] != SW_FALSE || _leafActiveList[data._leafA] == _leafActiveList[data._leafB] )
                 continue;
             _linkStrains[link] += 0.5f * ( _scratchStrains[data._leafA] + _scratchStrains[data._leafB] );

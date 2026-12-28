@@ -35,9 +35,9 @@ namespace sw
      */
     struct MeshAssetData
     {
-        vector<MeshVertex>      _vertexList;
-        vector<uint32>          _indexList;                                        ///< 삼각형마다 정점 번호 셋(`Mesh::getIndices`). 비면 쓰기 · 읽기가 거절합니다
-        vector<MeshSkinVertex>  _skinVertices;                                     ///< 비었거나 `_vertexList` 와 같은 길이입니다.
+        vector<MeshVertex>      _vertices;
+        vector<uint32>          _indices;                                          ///< 삼각형마다 정점 번호 셋(`Mesh::getIndices`). 비면 쓰기 · 읽기가 거절합니다
+        vector<MeshSkinVertex>  _skinVertices;                                     ///< 비었거나 `_vertices` 와 같은 길이입니다.
         vector<MeshMorphTarget> _morphTargets;                                     ///< 모프 타깃(블렌드 셰이프). 없으면 비어 있습니다
         vector<MeshSection>     _sections;                                         ///< 구간(머티리얼 구간 · 시점 가시성). 없으면 비어 있습니다(`SECT` 덩어리)
         vector<MeshLODLevel>    _lods;                                             ///< LOD 1 이상(낮은 상세 단계). 없으면 비어 있습니다(`LODS` 덩어리)
@@ -46,7 +46,7 @@ namespace sw
         MeshVertexColorEncoding _colorEncoding{ MeshVertexColorEncoding::Unorm8 }; ///< 정점 색을 담는 꼴(`DCOL` 덩어리가 있으면 `Float32`)
 
         /** @brief 스킨이 있으면 true 입니다. */
-        bool hasSkin() const { return _skinBinding.hasSkinFor( _skinVertices.size(), _vertexList.size() ); }
+        bool hasSkin() const { return _skinBinding.hasSkinFor( _skinVertices.size(), _vertices.size() ); }
     };
 
     /**

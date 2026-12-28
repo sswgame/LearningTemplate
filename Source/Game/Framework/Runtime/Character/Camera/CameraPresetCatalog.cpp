@@ -127,16 +127,16 @@ namespace sw
                 PropertyReadResult<CameraDollyDef> read  = XMLFields::readProperties<CameraDollyDef>( node, context );
                 CameraDollyDef&                    dolly = read._value;
                 if ( node.findChild( "Point" ).isValid() )
-                    dolly._pointList.clear();
+                    dolly._points.clear();
                 for ( const XMLNode pointNode : node.children( "Point" ) )
                 {
                     auto [point, bPointRead] = XMLFields::readProperties<CameraDollyPointParams>( pointNode, context );
                     if ( bPointRead )
-                        dolly._pointList.push_back( point._position );
+                        dolly._points.push_back( point._position );
                     else
                         read._bValid = false;
                 }
-                if ( dolly._pointList.size() < 2 )
+                if ( dolly._points.size() < 2 )
                 {
                     context.addError( "CameraPreset.DollyNeedsLeastTwo", "<Dolly> needs at least two <Point>" );
                     read._bValid = false;

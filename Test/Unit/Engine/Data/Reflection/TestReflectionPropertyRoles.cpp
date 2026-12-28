@@ -376,7 +376,7 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, EveryRegisteredRolePropertyIsUsable )
     sw::string failures;
     sw::engine::getSubsystem<sw::TypeRegistry>().forEachType( [&failures]( const sw::TypeInfo& type )
     {
-        for ( const sw::PropertyInfo& prop : type._propertyList )
+        for ( const sw::PropertyInfo& prop : type._properties )
         {
             if ( prop._metadata->_repNotify.empty() == false && prop._pRepNotify == nullptr )
             {

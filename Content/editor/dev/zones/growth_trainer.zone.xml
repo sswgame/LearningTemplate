@@ -3,10 +3,10 @@
 <ZoneProfile>
 	<_modules>
 		<ZoneBehaviorDef _name="strength" _type="Action">
-			<_paramList>
+			<_params>
 				<ZoneParamDef _name="on" _value="Enter" />
 				<ZoneParamDef _name="do" _value="growth.allocateStat(statID=strength, points=3)" />
-			</_paramList>
+			</_params>
 		</ZoneBehaviorDef>
 	</_modules>
 </ZoneProfile>

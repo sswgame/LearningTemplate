@@ -66,7 +66,7 @@ namespace sw
             {         cli::kModule,          &ParserParams::_moduleName,                  "<name>",                                       "runtime module the types register under (the CMake target's module)"},
             {cli::kEmitBuiltinsGen, &ParserParams::_emitBuiltinsGenPath,              "<file.cpp>",                                                               "only write ReflectBuiltins.gen.cpp and exit"},
             { cli::kTargetArgument,     &ParserParams::_targetArguments,             "<clang arg>", "clang argument describing the build target: -D target macro, --target=, --sysroot=, -isystem (repeatable)"},
-            {   cli::kTargetOption,    &ParserParams::_targetOptionList,        "<compile option>",      "the target's compile option as CMake has it; target_options maps it to a clang argument (repeatable)"},
+            {   cli::kTargetOption,       &ParserParams::_targetOptions,        "<compile option>",      "the target's compile option as CMake has it; target_options maps it to a clang argument (repeatable)"},
             {        cli::kDepfile,         &ParserParams::_depfilePath,                "<file.d>",                                          "write the headers the inputs include as a Makefile-style depfile"},
         };
 
@@ -344,7 +344,7 @@ namespace sw
              *        그대로 넘기는 접두어(`target_option_pass_prefixes`: `-march=` 같은 대상 기능), 파싱 뜻이 없어 버리는 접두어(`target_option_ignored_prefixes`: 경고 · 최적화 · `/FI`).
              * @details 어느 표에도 없는 옵션은 생성 오류다. 조용히 버리면 뜻 있는 옵션(매크로를 정의하거나 언어 규칙을 바꾸는 것)이 새로 생겨도 파서만 옛 규칙으로 읽는다.
              */
-            [[nodiscard]] static bool appendTargetArgs( const nlohmann::json& configDoc, const string& configPath, const vector<string>& targetOptionList, vector<string>& outArguments )
+            [[nodiscard]] static bool appendTargetArgs( const nlohmann::json& configDoc, const string& configPath, const vector<string>& targetOptions, vector<string>& outArguments )
             {
                 const auto mapIt          = configDoc.find( jsonkey::kTargetOptionMap );
                 const auto passIt         = configDoc.find( jsonkey::kTargetOptionPass );
@@ -358,7 +358,7 @@ namespace sw
                     return false;
                 }
                 bool bAllKnown = true;
-                for ( const string& targetOption : targetOptionList )
+                for ( const string& targetOption : targetOptions )
                 {
                     const auto rowIt = mapIt->find( targetOption.c_str() );
                     if ( rowIt != mapIt->end() )
@@ -451,13 +451,13 @@ namespace sw
     {
     }
 
-    bool ParserConfig::load( const AbsolutePath& configPath, const vector<string>& targetArguments, const vector<string>& targetOptionList )
+    bool ParserConfig::load( const AbsolutePath& configPath, const vector<string>& targetArguments, const vector<string>& targetOptions )
     {
         return StagedRead::into( *this, [&]( ParserConfig& staged )
-        { return staged.readDocument( configPath, targetArguments, targetOptionList ); } );
+        { return staged.readDocument( configPath, targetArguments, targetOptions ); } );
     }
 
-    bool ParserConfig::readDocument( const AbsolutePath& configPath, const vector<string>& targetArguments, const vector<string>& targetOptionList )
+    bool ParserConfig::readDocument( const AbsolutePath& configPath, const vector<string>& targetArguments, const vector<string>& targetOptions )
     {
         if ( configPath.empty() )
         {
@@ -503,7 +503,7 @@ namespace sw
             }
             // 타깃의 컴파일 옵션(clang-cl 의 `/GR-` · `/EHsc` · `-clang:…` 등)은 표 `target_options` 가 libclang 이 받는 꼴로 바꾼다. 표에 없는 옵션
             // (경고 · 최적화 · 코드 생성 · `/FI`)은 파싱 뜻이 없어 버린다 — 옵션마다 손으로 파서 설정에 다시 적지 않는다.
-            if ( ParserConfigInternal::appendTargetArgs( configDoc, configPath.str(), targetOptionList, _baseArguments ) == false )
+            if ( ParserConfigInternal::appendTargetArgs( configDoc, configPath.str(), targetOptions, _baseArguments ) == false )
                 return false;
             _baseArguments.emplace_back( "-DSW_COMPILER_CLANG" );
         }

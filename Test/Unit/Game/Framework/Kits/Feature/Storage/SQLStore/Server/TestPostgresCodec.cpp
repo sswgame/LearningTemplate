@@ -107,17 +107,17 @@ SW_TEST_CASE( PostgresCodecTest, ParametersKeepTheirFormats )
     PostgresParameters parameters;
     string             error;
     SW_REQUIRE_TRUE( PostgresCodec::encodeParameters( params, 6, 6, parameters ) );
-    SW_EXPECT_NULL( parameters._valueList[0] ); // NULL
-    SW_EXPECT_EQUAL( string( "-9223372036854775808" ), string( parameters._valueList[1] ) );
+    SW_EXPECT_NULL( parameters._values[0] ); // NULL
+    SW_EXPECT_EQUAL( string( "-9223372036854775808" ), string( parameters._values[1] ) );
     SW_EXPECT_EQUAL( PostgresCodec::kFormatText, parameters._formats[1] );
-    SW_EXPECT_EQUAL( string( "key'; DROP TABLE t; --" ), string( parameters._valueList[2] ) ); // 값 칸으로 간다 — SQL 문에 이어 붙이지 않는다
+    SW_EXPECT_EQUAL( string( "key'; DROP TABLE t; --" ), string( parameters._values[2] ) ); // 값 칸으로 간다 — SQL 문에 이어 붙이지 않는다
     SW_EXPECT_EQUAL( PostgresCodec::kFormatText, parameters._formats[2] );
-    SW_EXPECT_TRUE( parameters._valueList[3] == params[3]._bytes.revealText().data() );
+    SW_EXPECT_TRUE( parameters._values[3] == params[3]._bytes.revealText().data() );
     SW_EXPECT_EQUAL( 2, parameters._lengths[3] );
     SW_EXPECT_EQUAL( PostgresCodec::kFormatBinary, parameters._formats[3] );
-    SW_EXPECT_NOT_NULL( parameters._valueList[4] ); // 빈 바이트는 NULL 이 아니다(NOT NULL 칸에 들어간다)
+    SW_EXPECT_NOT_NULL( parameters._values[4] ); // 빈 바이트는 NULL 이 아니다(NOT NULL 칸에 들어간다)
     SW_EXPECT_EQUAL( 0, parameters._lengths[4] );
-    SW_EXPECT_NOT_NULL( parameters._valueList[5] ); // 빈 글도 NULL 이 아니다
+    SW_EXPECT_NOT_NULL( parameters._values[5] ); // 빈 글도 NULL 이 아니다
 }
 
 /**

@@ -70,7 +70,7 @@ namespace sw
         MaterialGraphValueType _type{ MaterialGraphValueType::Invalid };
     };
 
-    /** @brief 설정 선언 하나입니다. `Name:type=기본값`. 잇지 못하는 값이고 노드 값(`_valueList`)에 적습니다. */
+    /** @brief 설정 선언 하나입니다. `Name:type=기본값`. 잇지 못하는 값이고 노드 값(`_values`)에 적습니다. */
     struct MaterialGraphSettingInfo
     {
         string_view            _name;

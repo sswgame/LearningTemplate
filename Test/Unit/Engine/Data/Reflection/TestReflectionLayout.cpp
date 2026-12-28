@@ -773,7 +773,7 @@ SW_TEST_CASE( ReflectionContainersTest, EnumArrayRoundTripsAsEnumeratorMap )
 {
     const sw::TypeInfo* pType = sw::EnumArraySubject::StaticType();
     SW_REQUIRE_NOT_NULL( pType );
-    const sw::PropertyInfo* pScore = pType->findProperty( "_scoreArray" );
+    const sw::PropertyInfo* pScore = pType->findProperty( "_scores" );
     SW_REQUIRE_NOT_NULL( pScore );
     SW_REQUIRE_NOT_NULL( pScore->_container._pWrapper );
     const sw::IMapContainerWrapper* pMap = pScore->_container._pWrapper->asMap();
@@ -781,17 +781,17 @@ SW_TEST_CASE( ReflectionContainersTest, EnumArrayRoundTripsAsEnumeratorMap )
     SW_EXPECT_TRUE( pMap->isFixedSize() );
 
     sw::EnumArraySubject source;
-    source._scoreArray[sw::TestTrailingCountEnum::Alpha] = 5;
-    source._scoreArray[sw::TestTrailingCountEnum::Beta]  = -2;
-    source._scoreArray[sw::TestTrailingCountEnum::Gamma] = 900;
+    source._scores[sw::TestTrailingCountEnum::Alpha] = 5;
+    source._scores[sw::TestTrailingCountEnum::Beta]  = -2;
+    source._scores[sw::TestTrailingCountEnum::Gamma] = 900;
     source._after                                      = 42;
-    SW_EXPECT_EQUAL( size_t( 3 ), pMap->getSize( &source._scoreArray ) );
-    SW_EXPECT_FALSE( pMap->removeAt( &source._scoreArray, 0 ) );
+    SW_EXPECT_EQUAL( size_t( 3 ), pMap->getSize( &source._scores ) );
+    SW_EXPECT_FALSE( pMap->removeAt( &source._scores, 0 ) );
 
     const auto isSame = []( const sw::EnumArraySubject& subject )
     {
-        return subject._scoreArray[sw::TestTrailingCountEnum::Alpha] == 5 && subject._scoreArray[sw::TestTrailingCountEnum::Beta] == -2 &&
-               subject._scoreArray[sw::TestTrailingCountEnum::Gamma] == 900 && subject._after == 42;
+        return subject._scores[sw::TestTrailingCountEnum::Alpha] == 5 && subject._scores[sw::TestTrailingCountEnum::Beta] == -2 &&
+               subject._scores[sw::TestTrailingCountEnum::Gamma] == 900 && subject._after == 42;
     };
 
     const sw::string     xml = sw::XMLSerializer::serialize( &source, *pType );
@@ -820,10 +820,10 @@ SW_TEST_CASE( ReflectionContainersTest, EnumArrayRoundTripsAsEnumeratorMap )
     SW_REQUIRE_TRUE( nextEntry != sw::string::npos );
     partial.erase( alphaBegin, nextEntry - alphaBegin );
     sw::EnumArraySubject fromPartial;
-    fromPartial._scoreArray[sw::TestTrailingCountEnum::Alpha] = 77;
+    fromPartial._scores[sw::TestTrailingCountEnum::Alpha] = 77;
     SW_EXPECT_TRUE_MSG( sw::XMLSerializer::deserialize( &fromPartial, *pType, partial ).isRead(), partial.c_str() );
-    SW_EXPECT_EQUAL( 0, fromPartial._scoreArray[sw::TestTrailingCountEnum::Alpha] );
-    SW_EXPECT_EQUAL( 900, fromPartial._scoreArray[sw::TestTrailingCountEnum::Gamma] );
+    SW_EXPECT_EQUAL( 0, fromPartial._scores[sw::TestTrailingCountEnum::Alpha] );
+    SW_EXPECT_EQUAL( 900, fromPartial._scores[sw::TestTrailingCountEnum::Gamma] );
 }
 
 /**
@@ -836,18 +836,18 @@ SW_TEST_CASE( ReflectionContainersTest, RequiredEnumArrayNeedsEveryKey )
     SW_REQUIRE_NOT_NULL( pType );
 
     sw::RequiredEnumArraySubject source;
-    source._nameArray[sw::TestTrailingCountEnum::Alpha] = sw::hashed_string( "AlphaSound" );
-    source._nameArray[sw::TestTrailingCountEnum::Gamma] = sw::hashed_string( "GammaSound" ); // Beta 는 빈 값 = 소리 없음
+    source._names[sw::TestTrailingCountEnum::Alpha] = sw::hashed_string( "AlphaSound" );
+    source._names[sw::TestTrailingCountEnum::Gamma] = sw::hashed_string( "GammaSound" ); // Beta 는 빈 값 = 소리 없음
     const auto isSame                                 = []( const sw::RequiredEnumArraySubject& subject )
     {
-        return subject._nameArray[sw::TestTrailingCountEnum::Alpha] == sw::hashed_string( "AlphaSound" ) && subject._nameArray[sw::TestTrailingCountEnum::Beta].empty() &&
-               subject._nameArray[sw::TestTrailingCountEnum::Gamma] == sw::hashed_string( "GammaSound" );
+        return subject._names[sw::TestTrailingCountEnum::Alpha] == sw::hashed_string( "AlphaSound" ) && subject._names[sw::TestTrailingCountEnum::Beta].empty() &&
+               subject._names[sw::TestTrailingCountEnum::Gamma] == sw::hashed_string( "GammaSound" );
     };
 
     const sw::string xml = sw::XMLSerializer::serialize( &source, *pType );
     SW_EXPECT_TRUE_MSG( xml.find( "key=\"Beta\"" ) != sw::string::npos, xml.c_str() ); // 빈 칸도 키를 쓴다
     sw::RequiredEnumArraySubject fromXML;
-    fromXML._nameArray[sw::TestTrailingCountEnum::Beta] = sw::hashed_string( "Stale" );
+    fromXML._names[sw::TestTrailingCountEnum::Beta] = sw::hashed_string( "Stale" );
     SW_EXPECT_TRUE_MSG( sw::XMLSerializer::deserialize( &fromXML, *pType, xml ).isRead(), xml.c_str() );
     SW_EXPECT_TRUE_MSG( isSame( fromXML ), xml.c_str() );
 
@@ -869,7 +869,7 @@ SW_TEST_CASE( ReflectionContainersTest, RequiredEnumArrayNeedsEveryKey )
     SW_EXPECT_FALSE_MSG( sw::XMLSerializer::deserialize( &fromMissingXML, *pType, xmlMissing ).isRead(), xmlMissing.c_str() );
 
     sw::RequiredEnumArraySubject jsonSource              = source;
-    jsonSource._nameArray[sw::TestTrailingCountEnum::Beta] = sw::hashed_string( "BetaSound" );
+    jsonSource._names[sw::TestTrailingCountEnum::Beta] = sw::hashed_string( "BetaSound" );
     sw::string   jsonMissing                             = sw::JSONSerializer::serialize( &jsonSource, *pType ).value();
     const size_t betaMember                              = jsonMissing.find( "\"Beta\"" );
     SW_REQUIRE_TRUE( betaMember != sw::string::npos );
@@ -1066,15 +1066,15 @@ SW_TEST_CASE( ReflectionContainersTest, AttributeTextListReadsStructsVectorsAndF
     sw::ValidationContext context( "Row" );
     const auto [read, bRead] = sw::XMLFields::readProperties<sw::TextListSubject>( root, context );
     SW_REQUIRE_TRUE( bRead );
-    SW_REQUIRE_EQUAL( size_t( 2 ), read._unitList.size() );
-    SW_EXPECT_TRUE( read._unitList[0]._id == sw::hashed_string( "spearman" ) && read._unitList[0]._count == 3 );
-    SW_EXPECT_TRUE( read._unitList[1]._id == sw::hashed_string( "archer" ) && read._unitList[1]._count == 1 );
-    SW_REQUIRE_EQUAL( size_t( 2 ), read._pointList.size() );
-    SW_EXPECT_NEAR( 2.0f, read._pointList[1]._x, 1e-6f );
-    SW_EXPECT_NEAR( 3.0f, read._pointList[1]._y, 1e-6f );
+    SW_REQUIRE_EQUAL( size_t( 2 ), read._units.size() );
+    SW_EXPECT_TRUE( read._units[0]._id == sw::hashed_string( "spearman" ) && read._units[0]._count == 3 );
+    SW_EXPECT_TRUE( read._units[1]._id == sw::hashed_string( "archer" ) && read._units[1]._count == 1 );
+    SW_REQUIRE_EQUAL( size_t( 2 ), read._points.size() );
+    SW_EXPECT_NEAR( 2.0f, read._points[1]._x, 1e-6f );
+    SW_EXPECT_NEAR( 3.0f, read._points[1]._y, 1e-6f );
     SW_EXPECT_TRUE( read._slots[0] == 4 && read._slots[1] == 5 && read._slots[2] == 6 );
-    SW_REQUIRE_EQUAL( size_t( 2 ), read._names._nameList.size() );
-    SW_EXPECT_TRUE( read._names._nameList[1] == sw::hashed_string( "blue" ) );
+    SW_REQUIRE_EQUAL( size_t( 2 ), read._names._names.size() );
+    SW_EXPECT_TRUE( read._names._names[1] == sw::hashed_string( "blue" ) );
     SW_REQUIRE_EQUAL( size_t( 2 ), read._waits.size() );
     SW_EXPECT_TRUE( read._waits[0] == sw::Duration::fromMilliseconds( 1500 ) );
 
@@ -1124,9 +1124,9 @@ SW_TEST_CASE( ReflectionContainersTest, ExtraAttributesCollectUndeclaredNames )
     SW_EXPECT_FALSE( bRead );
     SW_EXPECT_EQUAL( 1u, sw::ValidationContextTestAccess::countWithLogID( context, "XMLFields.ValueUnreadable" ) );
     SW_EXPECT_EQUAL( 7, read._limit );
-    SW_REQUIRE_EQUAL( size_t( 2 ), read._entryList.size() );
-    SW_EXPECT_TRUE( read._entryList[0]._id == sw::hashed_string( "wood" ) && read._entryList[0]._count == 2 );
-    SW_EXPECT_TRUE( read._entryList[1]._id == sw::hashed_string( "type" ) && read._entryList[1]._count == 4 );
+    SW_REQUIRE_EQUAL( size_t( 2 ), read._entries.size() );
+    SW_EXPECT_TRUE( read._entries[0]._id == sw::hashed_string( "wood" ) && read._entries[0]._count == 2 );
+    SW_EXPECT_TRUE( read._entries[1]._id == sw::hashed_string( "type" ) && read._entries[1]._count == 4 );
 
     // 쓰기는 원소마다 제 이름의 속성이다. 결함이면 열린 이름을 읽은 형식이 저장에서 그 값을 말없이 잃는다.
     sw::XMLDocument   written;
@@ -1206,8 +1206,8 @@ SW_TEST_CASE( ReflectionContainersTest, ChildElementsRoundTrip )
         SW_EXPECT_FALSE( read._target.has_value() );
         SW_REQUIRE_EQUAL( size_t( 2 ), read._nodes.size() );
         SW_EXPECT_TRUE( read._nodes[0]._name == sw::hashed_string( "a" ) && read._nodes[0]._count == 2 );
-        SW_REQUIRE_EQUAL( size_t( 2 ), read._nodes[1]._tagList.size() );
-        SW_EXPECT_TRUE( read._nodes[1]._tagList[1] == sw::hashed_string( "blue" ) );
+        SW_REQUIRE_EQUAL( size_t( 2 ), read._nodes[1]._tags.size() );
+        SW_EXPECT_TRUE( read._nodes[1]._tags[1] == sw::hashed_string( "blue" ) );
         SW_REQUIRE_EQUAL( size_t( 1 ), read._frames.size() );
         SW_REQUIRE_EQUAL( size_t( 2 ), read._frames[0]._weights.size() );
         SW_EXPECT_NEAR( 0.25f, read._frames[0]._weights[1], 1e-6f );
@@ -1343,9 +1343,9 @@ SW_TEST_CASE( ReflectionContainersTest, ElementTextReadsAndWritesTheBody )
     sw::PropertyWrittenSet written;
     const auto [read, bRead] = sw::XMLFields::readProperties<sw::ElementTextSubject>( document.getRoot(), context, written );
     SW_REQUIRE_TRUE_MSG( bRead, context.joinMessages().c_str() );
-    SW_REQUIRE_EQUAL( size_t{ 3 }, read._valueList.size() );
-    SW_EXPECT_EQUAL( -3, read._valueList[2] );
-    SW_EXPECT_TRUE( written.isWritten( read, read._valueList ) );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, read._values.size() );
+    SW_EXPECT_EQUAL( -3, read._values[2] );
+    SW_EXPECT_TRUE( written.isWritten( read, read._values ) );
 
     // 쓴 글을 다시 읽으면 같다. 빈 목록은 본문을 쓰지 않는다.
     sw::XMLDocument   writtenDocument;
@@ -1354,7 +1354,7 @@ SW_TEST_CASE( ReflectionContainersTest, ElementTextReadsAndWritesTheBody )
     sw::ValidationContext rereadContext( "Row" );
     const auto [reread, bReread] = sw::XMLFields::readProperties<sw::ElementTextSubject>( root, rereadContext );
     SW_REQUIRE_TRUE_MSG( bReread, writtenDocument.saveToString().c_str() );
-    SW_EXPECT_TRUE( reread._name == sw::hashed_string( "cost" ) && reread._valueList == read._valueList );
+    SW_EXPECT_TRUE( reread._name == sw::hashed_string( "cost" ) && reread._values == read._values );
     sw::XMLDocument   emptyDocument;
     const sw::XMLNode emptyRoot = emptyDocument.appendRoot( "Row" );
     sw::XMLFields::writeProperties( emptyRoot, sw::ElementTextSubject{} );
@@ -1368,7 +1368,7 @@ SW_TEST_CASE( ReflectionContainersTest, ElementTextReadsAndWritesTheBody )
     };
     const BadRow badRows[] = {
         {           "<Row>1 x</Row>", "XMLFields.ValueUnreadable" }, // 숫자가 아닌 낱말
-        { "<Row valueList=\"1 2\"/>",    "XMLFields.UnknownField" }, // 본문 칸은 속성으로 적지 않는다
+        { "<Row values=\"1 2\"/>",    "XMLFields.UnknownField" }, // 본문 칸은 속성으로 적지 않는다
     };
     for ( const BadRow& bad : badRows )
     {
@@ -1408,11 +1408,11 @@ SW_TEST_CASE( ReflectionContainersTest, TypeKeyedRowReadsItsOpenNamesAsAStruct )
     SW_EXPECT_TRUE( children[0]._type == "leaf" && children[0]._arguments.size() == 1 && children[1]._arguments.empty() );
 
     // 나머지 열린 이름은 종류가 고른 구조체의 칸이다 — 필수 · 범위 · 모르는 이름은 속성 읽기와 같은 오류다.
-    sw::vector<sw::NamedText> fieldList;
-    fieldList.push_back( row._arguments[0] );
-    fieldList.push_back( row._arguments[1] );
+    sw::vector<sw::NamedText> fields;
+    fields.push_back( row._arguments[0] );
+    fields.push_back( row._arguments[1] );
     sw::ValidationContext context( "Row" );
-    const auto [params, bParamsRead] = sw::XMLFields::readNamedValues<sw::ElementRowSubject>( "bone", fieldList, context );
+    const auto [params, bParamsRead] = sw::XMLFields::readNamedValues<sw::ElementRowSubject>( "bone", fields, context );
     SW_REQUIRE_TRUE_MSG( bParamsRead, context.joinMessages().c_str() );
     SW_EXPECT_TRUE( params._name == sw::hashed_string( "hips" ) && params._count == 5 );
 
@@ -1688,11 +1688,11 @@ SW_TEST_CASE( ReflectionContainersTest, JSONExternalReadsStructElements )
     sw::vector<sw::string> ignoredList;
     auto [list, bRead] = sw::JSONFields::readExternal<sw::ExternalListSubject>( document.getRoot(), "Answer", ignoredList );
     SW_REQUIRE_TRUE( bRead );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, list._itemList.size() );
-    SW_EXPECT_TRUE( list._itemList[0]._itemID == "100" );
-    SW_EXPECT_EQUAL( int64{ 1 }, list._itemList[0]._quantity );
-    SW_EXPECT_TRUE( list._itemList[1]._itemID == "200" );
-    SW_EXPECT_EQUAL( int64{ 3 }, list._itemList[1]._quantity );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, list._items.size() );
+    SW_EXPECT_TRUE( list._items[0]._itemID == "100" );
+    SW_EXPECT_EQUAL( int64{ 1 }, list._items[0]._quantity );
+    SW_EXPECT_TRUE( list._items[1]._itemID == "200" );
+    SW_EXPECT_EQUAL( int64{ 3 }, list._items[1]._quantity );
     SW_REQUIRE_EQUAL( size_t{ 1 }, ignoredList.size() );
     SW_EXPECT_TRUE( ignoredList[0] == "Answer.items[0].vat" );
 
@@ -1833,10 +1833,10 @@ SW_TEST_CASE( ReflectionContainersTest, JSONVectorShapesAndSecretContainer )
 SW_TEST_CASE( ReflectionContainersTest, JSONExternalKeyKeepsLeadingUnderscore )
 {
     const sw::TypeInfo& typeInfo = *sw::ExternalKeySubject::StaticType();
-    SW_REQUIRE_EQUAL( size_t{ 3 }, typeInfo._propertyList.size() );
-    SW_EXPECT_TRUE( sw::XMLFields::getAttributeName( typeInfo._propertyList[0] ) == "_Color" );
-    SW_EXPECT_TRUE( sw::XMLFields::getAttributeName( typeInfo._propertyList[1] ) == "_minWait" );
-    SW_EXPECT_TRUE( sw::XMLFields::getAttributeName( typeInfo._propertyList[2] ) == "plain" );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, typeInfo._properties.size() );
+    SW_EXPECT_TRUE( sw::XMLFields::getAttributeName( typeInfo._properties[0] ) == "_Color" );
+    SW_EXPECT_TRUE( sw::XMLFields::getAttributeName( typeInfo._properties[1] ) == "_minWait" );
+    SW_EXPECT_TRUE( sw::XMLFields::getAttributeName( typeInfo._properties[2] ) == "plain" );
 
     sw::JSONDocument document;
     SW_REQUIRE_TRUE( document.parse( R"({ "_Color": [1, 0.5, 0, 1], "_minWait": 20, "plain": 2 })" ) );

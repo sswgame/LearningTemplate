@@ -2,9 +2,9 @@
 	<!-- 에디터 시나리오 data_layers_panel 의 무대. Snow 는 처음에 꺼진 Winter 레이어에 있다. -->
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0" _bEditorOnly="true">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
-		<_dataLayerList>
+		<_dataLayers>
 			<SceneDataLayerDef _name="Winter" _bInitiallyActive="false" />
-		</_dataLayerList>
+		</_dataLayers>
 	</SceneSettings>
 	<gameObjects>
 		<node id="1" name="GameCamera">

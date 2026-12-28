@@ -133,7 +133,7 @@ namespace sw
         writer.addLineFormat( "shadow views", "%#", pStats->_shadowViewCount );
         uint32 passCount = 0;
         uint64 drawCount = 0;
-        for ( const RenderPassStats& pass : pStats->_passList )
+        for ( const RenderPassStats& pass : pStats->_passes )
         {
             if ( string_view( pass._passName ).find( "Shadow" ) == string_view::npos )
                 continue;

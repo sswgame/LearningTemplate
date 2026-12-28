@@ -52,7 +52,7 @@ namespace sw
     DialogueChapterStats DialogueRecord::computeStats() const
     {
         DialogueChapterStats stats;
-        for ( const DialogueChoiceRecord& choice : _choiceList )
+        for ( const DialogueChoiceRecord& choice : _choices )
         {
             ++stats._choiceCount;
             if ( choice._choiceIndex < 0 )
@@ -76,7 +76,7 @@ namespace sw
     {
         _backlogs.clear();
         _seenNodes.clear();
-        _choiceList.clear();
+        _choices.clear();
         _checks.clear();
         _evidence.clear();
         _lostTrust         = 0;

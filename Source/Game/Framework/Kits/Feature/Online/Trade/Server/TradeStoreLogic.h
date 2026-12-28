@@ -129,9 +129,9 @@ namespace sw
         [[nodiscard]] bool stageClose( const SessionRead& session, const TradeSnapshot& closed, ServiceTransaction& inoutTransaction );
         /** @brief 잠그는 쪽의 항목을 원장 잔액과 비교합니다. 미리 확인하는 것이며 정산할 때 다시 확인합니다. */
         TradeServiceResult evaluateFunds( ServiceCommitAttempt& attempt, const TradeSide& side );
-        /** @brief 올린 장비 개체마다 소유를 보고 원장의 상태를 `_itemList` 에 채웁니다. 가지지 않았으면 kInsufficientFunds, 상태가 없거나 귀속 · 이전 횟수 0 이면 NotTradable 입니다. */
+        /** @brief 올린 장비 개체마다 소유를 보고 원장의 상태를 `_items` 에 채웁니다. 가지지 않았으면 kInsufficientFunds, 상태가 없거나 귀속 · 이전 횟수 0 이면 NotTradable 입니다. */
         TradeServiceResult fillOfferedItems( ServiceCommitAttempt& attempt, TradeSide& inoutSide );
-        /** @brief 올린 장비마다 `_itemList` 의 상태가 지금 원장과 같은지 @p bOutSame 에 담습니다(강화된 장비를 보이고 확정 직전에 상태를 바꾸는 바꿔치기를 막는다). 읽지 못하면 false 입니다. */
+        /** @brief 올린 장비마다 `_items` 의 상태가 지금 원장과 같은지 @p bOutSame 에 담습니다(강화된 장비를 보이고 확정 직전에 상태를 바꾸는 바꿔치기를 막는다). 읽지 못하면 false 입니다. */
         [[nodiscard]] static bool hasSameOfferedItems( ServiceCommitAttempt& attempt, const TradeSnapshot& snapshot, bool& bOutSame );
 
     private:

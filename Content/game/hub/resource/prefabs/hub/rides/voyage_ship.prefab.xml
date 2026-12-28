@@ -4,12 +4,12 @@
 	<GameObject _schemaVersion="0" _name="VoyageShip" _bActive="true">
 		<_components>
 			<RigidBodyComponent _localID="7198733165449302788" _localPosition="0,0.3,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Dynamic" _layer="Default" _material="None" _mass="600" _linearDamping="0" _angularDamping="0.05" _gravityFactor="1" _bTrigger="false" _bContinuous="false" _bLockRotation="false" _bInterpolate="false">
-				<_shapeList>
+				<_shapes>
 					<PhysicsShapeDesc3D _type="Box" _halfExtents="1,0.35,3" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="None">
-						<_pointList />
-						<_indexList />
+						<_points />
+						<_indices />
 					</PhysicsShapeDesc3D>
-				</_shapeList>
+				</_shapes>
 			</RigidBodyComponent>
 			<MeshComponent _localID="163493842152903304" _localPosition="0,2,0" _localRotation="0,0,0" _localScale="2,4.7,6" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="guid:60d654d8b7b41d4f418ddb6fc1a3290b" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
 			<MaskVolumeComponent _localID="2263299199624982555" _localPosition="0,0.25,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#63e709ac676dd304" _channels="WaterSurface|Underwater">

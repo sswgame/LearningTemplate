@@ -1,11 +1,11 @@
 <Scene formatVersion="0" name="ClassicJRPGTrail">
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
-		<_dataLayerList>
+		<_dataLayers>
 			<SceneDataLayerDef _name="TiltShift" _bInitiallyActive="true" />
 			<SceneDataLayerDef _name="Painterly" _bInitiallyActive="true" />
 			<SceneDataLayerDef _name="Grading" _bInitiallyActive="true" />
-		</_dataLayerList>
+		</_dataLayers>
 	</SceneSettings>
 	<gameObjects>
 		<!-- 화면 카메라 — 디렉터가 답하는 초점(파티)을 비스듬히 위에서 따라간다. -->
@@ -50,12 +50,12 @@
 					               _meshID="guid:2246b2737e3c00aee471875cce5963ad" _materialPath="guid:e5d1f198c53b359e15bf4f83fbe191a3" _boundsRadius="1.03" _bVisible="true" />
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025"
 					                    _bodyType="Static" _layer="Static" _material="None" _mass="0">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.5,0.5,0.5" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="None">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 				</_components>
 			</GameObject>
@@ -68,12 +68,12 @@
 					               _meshID="guid:2246b2737e3c00aee471875cce5963ad" _materialPath="guid:e5d1f198c53b359e15bf4f83fbe191a3" _boundsRadius="1.03" _bVisible="true" />
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025"
 					                    _bodyType="Static" _layer="Static" _material="None" _mass="0">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.5,0.5,0.5" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="None">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 				</_components>
 			</GameObject>
@@ -155,7 +155,7 @@
 						</_bosses>
 						<!-- 주인공별 장: 길 끝의 보스는 조종하는 주인공의 다음 장이 정한다. 마친 장은 계정 진행 파일에 남는다. -->
 						<_storyRules>
-							<_characterList>
+							<_characters>
 								<StoryCharacterDef _id="lantern_guard">
 									<_chapters>
 										<item>guard_stag</item>
@@ -167,7 +167,7 @@
 										<item>mage_moths</item>
 									</_chapters>
 								</StoryCharacterDef>
-							</_characterList>
+							</_characters>
 							<_chats>
 								<PartyChatDef _id="lantern_oath">
 									<_members>

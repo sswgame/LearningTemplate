@@ -6,13 +6,13 @@
                _cameraBlendIn="0"
                _cameraBlendOut="0"
                _cameraPrerollFrames="0">
-	<_bindingList>
+	<_bindings>
 		<SequenceBinding _id="1" _name="Mover" />
-	</_bindingList>
-	<_itemList />
+	</_bindings>
+	<_items />
 	<_tracks>
 		<SequenceKeyTrack _name="Move" _propertyPath="" _binding="1" _type="Transform">
-			<_channelList>
+			<_channels>
 				<FloatCurve>
 					<_keys />
 				</FloatCurve>
@@ -40,7 +40,7 @@
 				<FloatCurve>
 					<_keys />
 				</FloatCurve>
-			</_channelList>
+			</_channels>
 		</SequenceKeyTrack>
 	</_tracks>
 </SequenceAsset>

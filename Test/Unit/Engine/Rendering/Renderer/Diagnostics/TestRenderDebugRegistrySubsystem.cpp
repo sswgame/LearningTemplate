@@ -65,11 +65,11 @@ SW_TEST_CASE( RenderDebugRegistryTest, FrameRecordsDrawsInPassOrder )
     const RenderFrameStats stats = registry.getStats();
     SW_EXPECT_EQUAL( uint64{ 3 }, stats._drawCount ); // 그린 셋만
     SW_EXPECT_EQUAL( uint64{ 40 }, stats._triangleCount );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, stats._passList.size() ); // 낸 드로우가 없는 Forward 는 빠지고 삼각형 많은 것 먼저
-    SW_EXPECT_EQUAL( string( "GBuffer" ), stats._passList[0]._passName );
-    SW_EXPECT_EQUAL( uint64{ 2 }, stats._passList[0]._drawCount );
-    SW_EXPECT_EQUAL( uint64{ 30 }, stats._passList[0]._triangleCount );
-    SW_EXPECT_EQUAL( string( "DepthPrepass" ), stats._passList[1]._passName );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, stats._passes.size() ); // 낸 드로우가 없는 Forward 는 빠지고 삼각형 많은 것 먼저
+    SW_EXPECT_EQUAL( string( "GBuffer" ), stats._passes[0]._passName );
+    SW_EXPECT_EQUAL( uint64{ 2 }, stats._passes[0]._drawCount );
+    SW_EXPECT_EQUAL( uint64{ 30 }, stats._passes[0]._triangleCount );
+    SW_EXPECT_EQUAL( string( "DepthPrepass" ), stats._passes[1]._passName );
 }
 
 /**

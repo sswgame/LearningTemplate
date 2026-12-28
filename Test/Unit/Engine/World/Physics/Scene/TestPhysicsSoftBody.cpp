@@ -46,7 +46,7 @@ namespace
             {
                 for ( uint32 column = 0; column < kColumnCount; ++column )
                 {
-                    desc._vertexList.push_back( float3{ static_cast<float32>( column ) * kSpacing, -static_cast<float32>( row ) * kSpacing, 0.0f } );
+                    desc._vertices.push_back( float3{ static_cast<float32>( column ) * kSpacing, -static_cast<float32>( row ) * kSpacing, 0.0f } );
                 }
             }
             for ( uint32 row = 0; row + 1 < kRowCount; ++row )
@@ -150,7 +150,7 @@ SW_TEST_CASE( PhysicsSoftBodyTest, NonFiniteAndOutOfRangeValuesAreRefused )
     nanMass._vertexMass         = nan;
     SW_EXPECT_FALSE( pScene->createSoftBody( nanMass ).isValid() );
     PhysicsSoftBodyDesc nanVertex = Internal::makeSheet( float3{}, false );
-    nanVertex._vertexList[1]._y   = nan;
+    nanVertex._vertices[1]._y   = nan;
     SW_EXPECT_FALSE( pScene->createSoftBody( nanVertex ).isValid() );
     PhysicsSoftBodyDesc negativeCompliance = Internal::makeSheet( float3{}, false );
     negativeCompliance._stretchCompliance  = -1.0f;
@@ -162,7 +162,7 @@ SW_TEST_CASE( PhysicsSoftBodyTest, NonFiniteAndOutOfRangeValuesAreRefused )
     pinnedTwice._pinnedVertices.push_back( 0u );
     SW_EXPECT_FALSE( pScene->createSoftBody( pinnedTwice ).isValid() );
     PhysicsSoftBodyDesc tooLarge = Internal::makeSheet( float3{}, false );
-    tooLarge._vertexList.resize( 65537, float3{} );
+    tooLarge._vertices.resize( 65537, float3{} );
     SW_EXPECT_FALSE( pScene->createSoftBody( tooLarge ).isValid() );
     SW_EXPECT_LOG( "PhysicsScene.SoftBodySkinnedVertex2" ); // NaN 가중치는 합 검사를 통과했다
     PhysicsSoftBodyDesc nanWeight = Internal::makeSheet( float3{}, false );
@@ -233,9 +233,9 @@ SW_TEST_CASE( PhysicsSoftBodyTest, FreeSheetRestsOnTheFloor )
     const unique_ptr<IPhysicsScene3D> pScene = Internal::createScene();
     SW_REQUIRE_NOT_NULL( pScene.get() );
     PhysicsBodyDesc3D floor;
-    floor._shapeList.push_back( PhysicsShapeDesc3D{} );
-    floor._shapeList[0]._type        = PhysicsShapeType3D::Box;
-    floor._shapeList[0]._halfExtents = float3{ 20.0f, 0.5f, 20.0f };
+    floor._shapes.push_back( PhysicsShapeDesc3D{} );
+    floor._shapes[0]._type        = PhysicsShapeType3D::Box;
+    floor._shapes[0]._halfExtents = float3{ 20.0f, 0.5f, 20.0f };
     floor._position                  = float3{ 0.0f, -0.5f, 0.0f };
     floor._type                      = PhysicsBodyType::Static;
     SW_REQUIRE_TRUE( pScene->createBody( floor ).isValid() );
@@ -260,18 +260,18 @@ SW_TEST_CASE( PhysicsSoftBodyTest, DestroyingASheetWakesTheBodyBesideIt )
     const unique_ptr<IPhysicsScene3D> pScene = Internal::createScene();
     SW_REQUIRE_NOT_NULL( pScene.get() );
     PhysicsBodyDesc3D floor;
-    floor._shapeList.push_back( PhysicsShapeDesc3D{} );
-    floor._shapeList[0]._type        = PhysicsShapeType3D::Box;
-    floor._shapeList[0]._halfExtents = float3{ 20.0f, 0.5f, 20.0f };
+    floor._shapes.push_back( PhysicsShapeDesc3D{} );
+    floor._shapes[0]._type        = PhysicsShapeType3D::Box;
+    floor._shapes[0]._halfExtents = float3{ 20.0f, 0.5f, 20.0f };
     floor._position                  = float3{ 0.0f, -0.5f, 0.0f };
     floor._type                      = PhysicsBodyType::Static;
     SW_REQUIRE_TRUE( pScene->createBody( floor ).isValid() );
     constexpr float32 kBoxHalf  = 0.25f;
     constexpr float32 kSheetGap = 0.015f;
     PhysicsBodyDesc3D box;
-    box._shapeList.push_back( PhysicsShapeDesc3D{} );
-    box._shapeList[0]._type        = PhysicsShapeType3D::Box;
-    box._shapeList[0]._halfExtents = float3{ kBoxHalf, kBoxHalf, kBoxHalf };
+    box._shapes.push_back( PhysicsShapeDesc3D{} );
+    box._shapes[0]._type        = PhysicsShapeType3D::Box;
+    box._shapes[0]._halfExtents = float3{ kBoxHalf, kBoxHalf, kBoxHalf };
     box._position                  = float3{ kBoxHalf, kBoxHalf, -( kBoxHalf + kSheetGap ) };
     const PhysicsBodyHandle boxBody = pScene->createBody( box );
     SW_REQUIRE_TRUE( boxBody.isValid() );
@@ -363,9 +363,9 @@ SW_TEST_CASE( PhysicsSoftBodyTest, SimulationStateReplaysClothExactly )
     const auto       build          = []( IPhysicsScene3D& scene, uint64 floorUserData, uint64 clothUserData, bool bOtherRun )
     {
         PhysicsBodyDesc3D floor;
-        floor._shapeList.push_back( PhysicsShapeDesc3D{} );
-        floor._shapeList[0]._type        = PhysicsShapeType3D::Box;
-        floor._shapeList[0]._halfExtents = float3{ 20.0f, 0.5f, 20.0f };
+        floor._shapes.push_back( PhysicsShapeDesc3D{} );
+        floor._shapes[0]._type        = PhysicsShapeType3D::Box;
+        floor._shapes[0]._halfExtents = float3{ 20.0f, 0.5f, 20.0f };
         floor._position                  = float3{ 0.0f, -0.5f, 0.0f };
         floor._type                      = PhysicsBodyType::Static;
         floor._userData                  = floorUserData;

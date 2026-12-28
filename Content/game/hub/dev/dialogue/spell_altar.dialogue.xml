@@ -8,7 +8,7 @@
 	<_nodes>
 		<DialogueAssetNode _id="1" _type="Start" _position="40,200" />
 		<DialogueAssetNode _id="2" _type="Choice" _speaker="1" _text="What shall the spell hold?" _position="220,200">
-			<_choiceList>
+			<_choices>
 				<item>Haste.</item>
 				<item>Fire.</item>
 				<item>Restore.</item>
@@ -22,7 +22,7 @@
 				<item>Drink the vigor potion.</item>
 				<item>Wear the knight sword.</item>
 				<item>Step away.</item>
-			</_choiceList>
+			</_choices>
 		</DialogueAssetNode>
 		<DialogueAssetNode _id="3" _type="Action" _actionCommand="spell.compose(haste, 50, 10)" _position="460,40" />
 		<DialogueAssetNode _id="4" _type="Action" _actionCommand="spell.compose(fire, 20)" _position="460,140" />
@@ -38,7 +38,7 @@
 		<DialogueAssetNode _id="15" _type="Action" _actionCommand="equipment.wear(sword_knight_merged)" _position="460,1140" />
 		<DialogueAssetNode _id="8" _type="End" _position="700,340" />
 	</_nodes>
-	<_linkList>
+	<_links>
 		<DialogueAssetLink _id="1" _fromPin="102" _toPin="201" />
 		<DialogueAssetLink _id="2" _fromPin="210" _toPin="301" />
 		<DialogueAssetLink _id="3" _fromPin="211" _toPin="401" />
@@ -65,5 +65,5 @@
 		<DialogueAssetLink _id="24" _fromPin="221" _toPin="1501" />
 		<DialogueAssetLink _id="25" _fromPin="1502" _toPin="201" />
 		<DialogueAssetLink _id="26" _fromPin="222" _toPin="801" />
-	</_linkList>
+	</_links>
 </DialogueGraphAsset>

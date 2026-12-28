@@ -24,13 +24,13 @@ namespace sw
         {
             for ( Series& series : _seriesList )
             {
-                series._valueList.erase( series._valueList.begin() );
+                series._values.erase( series._values.begin() );
             }
             --_sampleCount;
         }
         for ( Series& series : _seriesList )
         {
-            series._valueList.push_back( optional<float32>{} );
+            series._values.push_back( optional<float32>{} );
         }
         ++_sampleCount;
         for ( uint32 index = 0; index < writer.getLineCount(); ++index )
@@ -52,11 +52,11 @@ namespace sw
             {
                 _seriesList.push_back( Series{ line._label, {} } );
                 pSeries = &_seriesList.back();
-                pSeries->_valueList.resize( _sampleCount );
+                pSeries->_values.resize( _sampleCount );
             }
             // 같은 이름 줄이 둘이면 먼저 적힌 것을 담는다.
-            if ( pSeries->_valueList.back().has_value() == false )
-                pSeries->_valueList.back() = number;
+            if ( pSeries->_values.back().has_value() == false )
+                pSeries->_values.back() = number;
         }
     }
 
@@ -67,7 +67,7 @@ namespace sw
         {
             if ( string_view( series._label ) != label )
                 continue;
-            for ( const optional<float32>& value : series._valueList )
+            for ( const optional<float32>& value : series._values )
             {
                 if ( value.has_value() )
                     outValues.push_back( *value );
@@ -93,7 +93,7 @@ namespace sw
             rows.push_back( cell.toString() );
             for ( const Series& series : _seriesList )
             {
-                const optional<float32>& value = series._valueList[sample];
+                const optional<float32>& value = series._values[sample];
                 if ( value.has_value() == false )
                 {
                     rows.push_back( string{} );

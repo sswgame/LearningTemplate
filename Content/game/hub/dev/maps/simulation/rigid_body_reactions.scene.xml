@@ -17,12 +17,12 @@
 			<GameObject _schemaVersion="0" _name="Ground" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="0,-0.25,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Static" _material="Default" _mass="0">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="20,0.25,20" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Default">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 				</_components>
 			</GameObject>
@@ -31,12 +31,12 @@
 			<GameObject _schemaVersion="0" _name="StoneBox" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-4,0.2,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Dynamic" _bNotifyContactStay="true" _layer="Default" _material="Stone" _mass="5">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.4,0.2,0.4" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Stone">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 				</_components>
 			</GameObject>
@@ -45,12 +45,12 @@
 			<GameObject _schemaVersion="0" _name="WoodBox" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="0,0.2,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Dynamic" _bNotifyContactStay="true" _layer="Default" _material="Wood" _mass="5">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.4,0.2,0.4" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Wood">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 				</_components>
 			</GameObject>
@@ -59,12 +59,12 @@
 			<GameObject _schemaVersion="0" _name="MetalBox" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="4,0.2,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Dynamic" _bNotifyContactStay="true" _layer="Default" _material="Metal" _mass="5">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.4,0.2,0.4" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Metal">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 				</_components>
 			</GameObject>
@@ -73,12 +73,12 @@
 			<GameObject _schemaVersion="0" _name="StoneBall" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-4,0.2,-3" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Dynamic" _bNotifyContactStay="true" _layer="Default" _material="Stone" _mass="3" _linearDamping="0.8" _angularDamping="0.8">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Sphere" _halfExtents="0.5,0.5,0.5" _radius="0.2" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Stone">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 				</_components>
 			</GameObject>
@@ -87,12 +87,12 @@
 			<GameObject _schemaVersion="0" _name="WoodBall" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="0,0.2,-3" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Dynamic" _bNotifyContactStay="true" _layer="Default" _material="Wood" _mass="3" _linearDamping="0.8" _angularDamping="0.8">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Sphere" _halfExtents="0.5,0.5,0.5" _radius="0.2" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Wood">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 				</_components>
 			</GameObject>
@@ -101,12 +101,12 @@
 			<GameObject _schemaVersion="0" _name="MetalBall" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="4,0.2,-3" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Dynamic" _bNotifyContactStay="true" _layer="Default" _material="Metal" _mass="3" _linearDamping="0.8" _angularDamping="0.8">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Sphere" _halfExtents="0.5,0.5,0.5" _radius="0.2" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Metal">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 				</_components>
 			</GameObject>

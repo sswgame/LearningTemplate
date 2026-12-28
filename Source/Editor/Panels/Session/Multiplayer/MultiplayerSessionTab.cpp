@@ -236,7 +236,7 @@ namespace sw::editor
 
     void MultiplayerSessionTab::drawProcessTable( const MultiplayerSessionViewState& state )
     {
-        const int32 processCount = static_cast<int32>( state._processList.size() );
+        const int32 processCount = static_cast<int32>( state._processes.size() );
         if ( processCount == 0 )
         {
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EditorMultiplayer", "NoProcesses" ) );
@@ -255,7 +255,7 @@ namespace sw::editor
             return;
         for ( int32 processIndex = 0; processIndex < processCount; ++processIndex )
         {
-            const MultiplayerProcessRow& status = state._processList[static_cast<size_t>( processIndex )];
+            const MultiplayerProcessRow& status = state._processes[static_cast<size_t>( processIndex )];
             ImGui::TableNextRow();
             ImGui::TableNextColumn();
             ImGui::TextUnformatted( status._label.c_str() );
@@ -285,17 +285,17 @@ namespace sw::editor
 
     void MultiplayerSessionTab::drawLog( MultiplayerSessionViewModel& viewModel, const MultiplayerSessionViewState& state )
     {
-        const int32 processCount = static_cast<int32>( state._processList.size() );
+        const int32 processCount = static_cast<int32>( state._processes.size() );
         if ( _logSource >= processCount )
             _logSource = constant::invalid_index::kInt32;
         EditorWidth::em( SW_THEME_METRIC( "Layout", "FieldMediumEm" ) ).applyToNextItem();
-        if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##LogSource", _logSource < 0 ? "All processes" : state._processList[static_cast<size_t>( _logSource )]._label.c_str() ) )
+        if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##LogSource", _logSource < 0 ? "All processes" : state._processes[static_cast<size_t>( _logSource )]._label.c_str() ) )
         {
             if ( EditorWidgets::drawSelectable( { EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "AllProcesses" ), "All processes" ), _logSource < 0 } ) )
                 _logSource = constant::invalid_index::kInt32;
             for ( int32 processIndex = 0; processIndex < processCount; ++processIndex )
             {
-                if ( EditorWidgets::drawSelectable( { state._processList[static_cast<size_t>( processIndex )]._label.c_str(), _logSource == processIndex } ) )
+                if ( EditorWidgets::drawSelectable( { state._processes[static_cast<size_t>( processIndex )]._label.c_str(), _logSource == processIndex } ) )
                     _logSource = processIndex;
             }
         }
@@ -320,7 +320,7 @@ namespace sw::editor
                 for ( int32 rowIndex = virtualList.getBegin(); rowIndex < virtualList.getEnd(); ++rowIndex )
                 {
                     const EditorNetPlayLogLine& line = _logRows[static_cast<size_t>( rowIndex )];
-                    ImGui::TextDisabled( "[%s]", line._processIndex < processCount ? state._processList[static_cast<size_t>( line._processIndex )]._label.c_str() : "?" );
+                    ImGui::TextDisabled( "[%s]", line._processIndex < processCount ? state._processes[static_cast<size_t>( line._processIndex )]._label.c_str() : "?" );
                     ImGui::SameLine();
                     ImGui::TextUnformatted( line._text.c_str() );
                 }

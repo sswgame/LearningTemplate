@@ -70,7 +70,7 @@ namespace sw
     // CoasterTrack
     // ------------------------------------------------------------------------------
     CoasterTrack::CoasterTrack()
-        : _pointList{}
+        : _points{}
         , _length{ 0.0f }
         , _maxHeight{ 0.0f }
         , _minHeight{ 0.0f }
@@ -80,7 +80,7 @@ namespace sw
 
     void CoasterTrack::clear()
     {
-        _pointList.clear();
+        _points.clear();
         _length    = 0.0f;
         _maxHeight = 0.0f;
         _minHeight = 0.0f;
@@ -89,44 +89,44 @@ namespace sw
 
     void CoasterTrack::appendPoint( const float3& position, const float3& up, uint8 flags )
     {
-        const bool bDuplicate = _pointList.empty() == false &&
-                                float3::getDistance( _pointList.back()._position, position ) < MathUtil::kLooseEpsilon;
+        const bool bDuplicate = _points.empty() == false &&
+                                float3::getDistance( _points.back()._position, position ) < MathUtil::kLooseEpsilon;
         if ( bDuplicate )
             return;
         Point point;
         point._position = position;
         point._up       = up;
         point._flags    = flags;
-        _pointList.push_back( point );
+        _points.push_back( point );
     }
 
     void CoasterTrack::finalize( bool bClosed )
     {
         _bClosed = bClosed ? SW_TRUE : SW_FALSE;
         // 닫힌 회로에서 마지막 점이 첫 점과 같으면 한 점으로 본다.
-        const bool bLastIsFirst = bClosed && _pointList.size() > 2 &&
-                                  float3::getDistance( _pointList.back()._position, _pointList.front()._position ) < MathUtil::kLooseEpsilon * CoasterTrackInternal::kClosedLoopSlack;
+        const bool bLastIsFirst = bClosed && _points.size() > 2 &&
+                                  float3::getDistance( _points.back()._position, _points.front()._position ) < MathUtil::kLooseEpsilon * CoasterTrackInternal::kClosedLoopSlack;
         if ( bLastIsFirst )
-            _pointList.pop_back();
+            _points.pop_back();
 
-        const size_t pointCount = _pointList.size();
+        const size_t pointCount = _points.size();
         _length                 = 0.0f;
         if ( pointCount < 2 )
             return;
 
-        _maxHeight = _pointList[0]._position._y;
-        _minHeight = _pointList[0]._position._y;
+        _maxHeight = _points[0]._position._y;
+        _minHeight = _points[0]._position._y;
         for ( size_t pointIndex = 0; pointIndex < pointCount; ++pointIndex )
         {
-            Point& point    = _pointList[pointIndex];
+            Point& point    = _points[pointIndex];
             point._distance = _length;
             if ( pointIndex + 1 < pointCount )
-                _length += float3::getDistance( point._position, _pointList[pointIndex + 1]._position );
+                _length += float3::getDistance( point._position, _points[pointIndex + 1]._position );
             _maxHeight = MathUtil::max( _maxHeight, point._position._y );
             _minHeight = MathUtil::min( _minHeight, point._position._y );
         }
         if ( bClosed )
-            _length += float3::getDistance( _pointList.back()._position, _pointList.front()._position );
+            _length += float3::getDistance( _points.back()._position, _points.front()._position );
 
         // 접선은 이웃 점의 중심 차분으로 구한다. 닫힌 회로는 감아서 구하고, 열린 트랙의 끝은 한쪽 차분으로 구한다.
         float3 previousUp{ 0.0f, 1.0f, 0.0f };
@@ -136,8 +136,8 @@ namespace sw
             const bool   bLast         = pointIndex + 1 == pointCount;
             const size_t previousIndex = bFirst ? ( bClosed ? pointCount - 1 : 0 ) : pointIndex - 1;
             const size_t nextIndex     = bLast ? ( bClosed ? 0 : pointIndex ) : pointIndex + 1;
-            Point&       point         = _pointList[pointIndex];
-            point._tangent             = ( _pointList[nextIndex]._position - _pointList[previousIndex]._position ).normalizedOr( float3{ 0.0f, 0.0f, 1.0f }, MathUtil::kEpsilon );
+            Point&       point         = _points[pointIndex];
+            point._tangent             = ( _points[nextIndex]._position - _points[previousIndex]._position ).normalizedOr( float3{ 0.0f, 0.0f, 1.0f }, MathUtil::kEpsilon );
             point._up                  = CoasterTrackInternal::orthogonalize( point._up, point._tangent, previousUp );
             previousUp                 = point._up;
         }
@@ -151,17 +151,17 @@ namespace sw
     CoasterTrackFrame CoasterTrack::sample( float32 distance ) const
     {
         CoasterTrackFrame frame;
-        const size_t      pointCount = _pointList.size();
+        const size_t      pointCount = _points.size();
         if ( pointCount < 2 )
         {
             if ( pointCount == 1 )
-                frame._position = _pointList[0]._position;
+                frame._position = _points[0]._position;
             return frame;
         }
 
-        const ArcLengthSpan span  = ArcLengthSpan::findSpan( _pointList, &Point::_distance, wrapDistance( distance ), _length, _bClosed == SW_TRUE );
-        const Point&        from  = _pointList[span._index];
-        const Point&        to    = _pointList[span._nextIndex];
+        const ArcLengthSpan span  = ArcLengthSpan::findSpan( _points, &Point::_distance, wrapDistance( distance ), _length, _bClosed == SW_TRUE );
+        const Point&        from  = _points[span._index];
+        const Point&        to    = _points[span._nextIndex];
         const float32       alpha = span._alpha;
 
         frame._position = from._position + ( to._position - from._position ) * alpha;
@@ -177,7 +177,7 @@ namespace sw
     // CoasterTrackBuilder
     // ------------------------------------------------------------------------------
     CoasterTrackBuilder::CoasterTrackBuilder()
-        : _pointList{}
+        : _points{}
         , _startPosition{}
         , _position{}
         , _startHeading{ 0.0f }
@@ -188,7 +188,7 @@ namespace sw
 
     void CoasterTrackBuilder::reset( const float3& startPosition, float32 startHeadingDegrees )
     {
-        _pointList.clear();
+        _points.clear();
         _startPosition = startPosition;
         _position      = startPosition;
         _startHeading  = startHeadingDegrees * MathUtil::kDegreeToRadian;
@@ -199,8 +199,8 @@ namespace sw
     void CoasterTrackBuilder::appendPiece( const CoasterTrackPiece& piece )
     {
         // 시작점은 첫 조각의 구간이다. 스테이션에서 멈춰 출발하는 열차가 그 위치의 표시(스테이션 구동)를 받아야 움직인다.
-        if ( _pointList.size() == 1 )
-            _pointList[0]._flags = CoasterTrackInternal::getFlagsOf( piece._type );
+        if ( _points.size() == 1 )
+            _points[0]._flags = CoasterTrackInternal::getFlagsOf( piece._type );
         switch ( piece._type )
         {
             case CoasterPieceType::TurnLeft:
@@ -243,22 +243,22 @@ namespace sw
     CoasterTrack CoasterTrackBuilder::makeTrack( bool bCloseCircuit ) const
     {
         CoasterTrack track;
-        for ( const CoasterTrack::Point& point : _pointList )
+        for ( const CoasterTrack::Point& point : _points )
         {
             track.appendPoint( point._position, point._up, point._flags );
         }
 
-        const size_t pointCount = _pointList.size();
+        const size_t pointCount = _points.size();
         if ( bCloseCircuit && pointCount >= 3 )
         {
             // 끝에서 시작으로 가는 에르미트 연결이다. 끝과 시작의 접선을 그대로 이어 꺾임 없이 닫는다.
-            const float3  endPosition   = _pointList.back()._position;
-            const float3  startPosition = _pointList.front()._position;
+            const float3  endPosition   = _points.back()._position;
+            const float3  startPosition = _points.front()._position;
             const float32 gap           = float3::getDistance( endPosition, startPosition );
             if ( gap > 0.5f )
             {
-                const float3 endTangent   = ( endPosition - _pointList[pointCount - 2]._position ).normalizedOr( computeForward(), MathUtil::kEpsilon );
-                const float3 startTangent = ( _pointList[1]._position - startPosition ).normalizedOr( float3{ 0.0f, 0.0f, 1.0f }, MathUtil::kEpsilon );
+                const float3 endTangent   = ( endPosition - _points[pointCount - 2]._position ).normalizedOr( computeForward(), MathUtil::kEpsilon );
+                const float3 startTangent = ( _points[1]._position - startPosition ).normalizedOr( float3{ 0.0f, 0.0f, 1.0f }, MathUtil::kEpsilon );
                 // 끝이 시작점을 이미 지나 있으면(시작점이 끝의 뒤) 연결 곡선이 되접혀 날카롭게 꺾인다. 레이아웃이 틀렸다고 알린다.
                 if ( ( startPosition - endPosition ).dot( endTangent ) < 0.0f )
                     SW_LOG_WARNING_ID( "CoasterTrack.CoasterLayoutEndsM", "Coaster layout ends %# m past its station - the closing connector folds back; end the layout behind the station", gap );
@@ -389,7 +389,7 @@ namespace sw
             point._position = position;
             point._up       = forward * ( -MathUtil::sin( angle ) ) + worldUp * MathUtil::cos( angle );
             point._flags    = CoasterSegmentFlag::kNone;
-            _pointList.push_back( point );
+            _points.push_back( point );
         }
         _position = start + forward * along + right * width;
     }
@@ -409,7 +409,7 @@ namespace sw
         point._position = position;
         point._up       = up;
         point._flags    = flags;
-        _pointList.push_back( point );
+        _points.push_back( point );
     }
 
     // ------------------------------------------------------------------------------

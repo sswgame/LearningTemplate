@@ -50,7 +50,7 @@ SW_TEST_CASE( SkillTreeEditModelTest, RowsComeFromTheRuntime )
     SkillTreeEditModel model{ modelStack };
     SW_REQUIRE_TRUE( model.load( kSkillXML ) );
     SW_REQUIRE_EQUAL( size_t( 2 ), model.getTreeRows().size() );
-    SW_REQUIRE_EQUAL( size_t( 4 ), model.getTreeRows()[kCombat]._skillList.size() );
+    SW_REQUIRE_EQUAL( size_t( 4 ), model.getTreeRows()[kCombat]._skills.size() );
 
     const SkillRow* pPower = model.findSkill( kCombat, kPower );
     SW_REQUIRE_NOT_NULL( pPower );
@@ -136,7 +136,7 @@ SW_TEST_CASE( SkillTreeEditModelTest, RemovingASkillTakesItsRequirementsInOneSte
     SW_REQUIRE_TRUE( model.load( kSkillXML ) );
 
     SW_REQUIRE_TRUE( model.removeSkills( kCombat, { kStance } ) );
-    SW_REQUIRE_EQUAL( size_t( 3 ), model.getTreeRows()[kCombat]._skillList.size() );
+    SW_REQUIRE_EQUAL( size_t( 3 ), model.getTreeRows()[kCombat]._skills.size() );
     SW_EXPECT_TRUE( model.getDocument().getText().find( "requires=\"basic:2\"" ) != string::npos );
     SW_EXPECT_TRUE( model.getDocument().getText().find( "<Stats attack=\"5\"/>" ) != string::npos );
     SW_REQUIRE_TRUE( modelStack.undo() );
@@ -157,7 +157,7 @@ SW_TEST_CASE( SkillTreeEditModelTest, RemovingSeveralIsOneStep )
     SW_REQUIRE_TRUE( model.load( kSkillXML ) );
 
     SW_REQUIRE_TRUE( model.removeSkills( kCombat, { kBasic, kStance } ) );
-    SW_REQUIRE_EQUAL( size_t( 2 ), model.getTreeRows()[kCombat]._skillList.size() );
+    SW_REQUIRE_EQUAL( size_t( 2 ), model.getTreeRows()[kCombat]._skills.size() );
     SW_EXPECT_TRUE( model.findSkill( kCombat, 0 )->_requirements.empty() ); // power 의 선행 둘이 함께 빠졌다
     SW_EXPECT_EQUAL( size_t( 1 ), model.findSkill( kCombat, 1 )->_requirements.size() );
     SW_REQUIRE_TRUE( modelStack.undo() );
@@ -182,7 +182,7 @@ SW_TEST_CASE( SkillTreeEditModelTest, AddedSkillTakesItsValues )
     const optional<uint32> added = model.addSkill( kCraft );
     SW_REQUIRE_TRUE( added.has_value() );
     SW_EXPECT_EQUAL( 1u, *added );
-    SW_EXPECT_EQUAL( size_t( 4 ), model.getTreeRows()[kCombat]._skillList.size() );
+    SW_EXPECT_EQUAL( size_t( 4 ), model.getTreeRows()[kCombat]._skills.size() );
     SW_REQUIRE_TRUE( model.setSkillInteger( kCraft, *added, XMLFields::getFieldAttributeName( &SkillDef::_maxRank ), 5 ) );
     SW_REQUIRE_TRUE( model.setSkillText( kCraft, *added, XMLFields::getFieldAttributeName( &SkillDef::_name ), "Temper" ) );
     SW_EXPECT_EQUAL( 5, model.findSkill( kCraft, *added )->_maxRank );

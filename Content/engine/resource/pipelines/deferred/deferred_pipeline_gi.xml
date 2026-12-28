@@ -9,7 +9,7 @@
 	<_unsupportedFeatures>
 		<item _op="Remove">ScreenSpaceGI</item>
 	</_unsupportedFeatures>
-	<_passList>
+	<_passes>
 		<RenderGraphPassDesc _name="SSAO" _shaderPath="guid:f5e2c9d9a4ce22c73185a420d0f8f0e6">
 			<_permutations>
 				<item>SW_GTAO_RADIUS=0.6</item>
@@ -46,5 +46,5 @@
 				<item>SW_SSGI_INTENSITY=1.0</item>
 			</_permutations>
 		</RenderGraphPassDesc>
-	</_passList>
+	</_passes>
 </RenderPipelineDesc>

@@ -505,7 +505,7 @@ namespace sw
         unordered_map<uint64, string>       _sceneInstancePathMap; ///< 앵커 오브젝트 id → 넣은 씬
         /** @brief 멤버 오브젝트 id → 기록입니다. 프리팹 경로표처럼 오브젝트 id 로 들고 있어 되돌리기 · 플레이 복원이 같은 id 로 돌아오면 그대로 맞습니다. */
         unordered_map<uint64, InstanceMember> _instanceMemberMap;
-        GameObjectDataLayerTable              _objectDataLayerTable; ///< 레이어가 붙은 오브젝트 id → 레이어(`GameObjectNode::_dataLayerList`)
+        GameObjectDataLayerTable              _objectDataLayerTable; ///< 레이어가 붙은 오브젝트 id → 레이어(`GameObjectNode::_dataLayers`)
         /**
          * @brief 런타임 오브젝트 id → 파일 id 입니다. 읽을 때 씬 오브젝트의 id 로 채우고 저장 때 없는 것을 새로 줍니다(`collectSavedIDMap`).
          * @details 새 id 를 주는 함수(저장 · 셀 뜨기 · 참조 만들기)는 const 가 아니다 — 준 id 가 다음 저장 · 참조에 남는 씬 상태라서다.

@@ -473,10 +473,10 @@ namespace sw
         batch._fence = _frameFenceRing.getRecordingSerial();
         if ( _onlineRecyclePools.empty() == false )
         {
-            batch._blockList.swap( _onlineRecyclePools.back() );
+            batch._blocks.swap( _onlineRecyclePools.back() );
             _onlineRecyclePools.pop_back();
         }
-        batch._blockList.swap( state._onlineBlocks );
+        batch._blocks.swap( state._onlineBlocks );
         _pendingOnlineRecycles.push_back( std::move( batch ) );
     }
 
@@ -496,12 +496,12 @@ namespace sw
                 ++index;
                 continue;
             }
-            for ( const uint32 block : batch._blockList )
+            for ( const uint32 block : batch._blocks )
             {
                 _freeOnlineBlock.push( block );
             }
-            batch._blockList.clear();
-            _onlineRecyclePools.push_back( std::move( batch._blockList ) );
+            batch._blocks.clear();
+            _onlineRecyclePools.push_back( std::move( batch._blocks ) );
             VectorUtil::removeAtSwap( _pendingOnlineRecycles, index );
         }
     }

@@ -151,7 +151,7 @@ namespace sw
             optional<vector<GimmickFlagBinding>> flagList = GimmickFlagBinding::collect( runtime._circuit, context );
             if ( flagList.has_value() )
             {
-                runtime._flagList = std::move( *flagList );
+                runtime._flags = std::move( *flagList );
                 continue;
             }
             (void)context.report();   // 까닭은 collect 가 노드마다 적었다
@@ -336,7 +336,7 @@ namespace sw
             {
                 circuit.step();
                 // 플래그를 스텝 끝의 출력 수준에 맞춘다. 세이브에서 따로 돌아온 플래그와 회로가 어긋나도 다음 스텝에 다시 맞는다.
-                for ( const GimmickFlagBinding& binding : runtime._flagList )
+                for ( const GimmickFlagBinding& binding : runtime._flags )
                 {
                     if ( binding.apply( circuit, flags ) == false )
                         continue;

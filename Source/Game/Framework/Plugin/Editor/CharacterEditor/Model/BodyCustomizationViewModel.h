@@ -109,7 +109,7 @@ namespace sw::editor
         };
 
         vector<SlotRow>       _slots{};
-        vector<ChannelRow>    _channelList{};
+        vector<ChannelRow>    _channels{};
         vector<SectionRow>    _sections{};
         vector<LayerRow>      _layers{};
         vector<hashed_string> _availableLayers{}; ///< 더할 수 있는 층 종류
@@ -139,7 +139,7 @@ namespace sw::editor
         {
             BodyCustomizationViewState cleared{};
             keepStorage( _slots, cleared._slots );
-            keepStorage( _channelList, cleared._channelList );
+            keepStorage( _channels, cleared._channels );
             keepStorage( _sections, cleared._sections );
             keepStorage( _layers, cleared._layers );
             keepStorage( _availableLayers, cleared._availableLayers );

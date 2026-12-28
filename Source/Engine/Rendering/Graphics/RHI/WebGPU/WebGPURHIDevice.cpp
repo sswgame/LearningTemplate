@@ -140,7 +140,7 @@ namespace sw
         vector<CachedGroup>& buckets = _groupMap[makeKeyHash( layout, entryList )];
         for ( CachedGroup& cached : buckets )
         {
-            if ( cached._layout.get() == layout && isSameEntryList( cached._entryList, entryList ) )
+            if ( cached._layout.get() == layout && isSameEntryList( cached._entries, entryList ) )
             {
                 ++_hitCount;
                 cached._unusedFrameCount = 0;
@@ -156,8 +156,8 @@ namespace sw
             return nullptr;
         // 키가 된 핸들의 참조를 쥔다 — 캐시에 있는 동안 그 값이 다른 객체로 다시 나가지 않는다. 놓는 것은 소유자의 소멸이다.
         CachedGroup cached;
-        cached._layout    = WebGPURHIUtil::share( layout );
-        cached._entryList = entryList;
+        cached._layout  = WebGPURHIUtil::share( layout );
+        cached._entries = entryList;
         cached._refs.reserve( entryList.size() );
         for ( const WGPUBindGroupEntry& entry : entryList )
         {

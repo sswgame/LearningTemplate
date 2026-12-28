@@ -209,7 +209,7 @@ namespace sw
         PROPERTY()
         int32 _averageRating{ 0 };
         PROPERTY( MaxCount = PartyLobbyLimit::kMaxLobbySetting )
-        vector<LobbySetting> _settingList{}; ///< 로비 경기의 방 설정이다. 매치 서버가 검사한 값이고 게임 서버가 규칙에 적용한다
+        vector<LobbySetting> _settings{}; ///< 로비 경기의 방 설정이다. 매치 서버가 검사한 값이고 게임 서버가 규칙에 적용한다
         PROPERTY()
         AccountID _ownerID{ kInvalidAccountID }; ///< 로비 경기의 방장이다. 게임 서버가 방장 추방을 판정한다. 큐 경기 · 백필 명단은 0 이다
     };
@@ -311,7 +311,7 @@ namespace sw
         PROPERTY( MaxCount = PartyLobbyLimit::kMaxLobbySize )
         vector<LobbyMember> _members{}; ///< 첫 항목이 방장이다
         PROPERTY( MaxCount = PartyLobbyLimit::kMaxLobbySetting )
-        vector<LobbySetting> _settingList{};
+        vector<LobbySetting> _settings{};
         PROPERTY( MaxCount = PartyLobbyLimit::kMaxLobbyNameSize )
         string _name{};
         PROPERTY( MaxCount = MatchmakingLimit::kMaxIDSize )

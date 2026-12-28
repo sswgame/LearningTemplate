@@ -19,9 +19,9 @@ namespace sw
 {
     float32& StatBlock::getOrCreateValue( const hashed_string& name )
     {
-        if ( StatValue* const pValue = VectorUtil::findBy<&StatValue::_name>( _valueList, name ) )
+        if ( StatValue* const pValue = VectorUtil::findBy<&StatValue::_name>( _values, name ) )
             return pValue->_value;
-        return _valueList.emplace_back( StatValue{ name, 0.0f } )._value;
+        return _values.emplace_back( StatValue{ name, 0.0f } )._value;
     }
 
     void StatBlock::setValue( const hashed_string& name, float32 value )
@@ -48,14 +48,14 @@ namespace sw
 
     optional<float32> StatBlock::findValue( const hashed_string& name ) const
     {
-        if ( const StatValue* const pValue = VectorUtil::findBy<&StatValue::_name>( _valueList, name ) )
+        if ( const StatValue* const pValue = VectorUtil::findBy<&StatValue::_name>( _values, name ) )
             return pValue->_value;
         return nullopt;
     }
 
     bool StatBlock::hasValue( const hashed_string& name ) const
     {
-        return VectorUtil::containsBy<&StatValue::_name>( _valueList, name );
+        return VectorUtil::containsBy<&StatValue::_name>( _values, name );
     }
 
     bool StatBlock::canAfford( const StatBlock& cost ) const
@@ -78,7 +78,7 @@ namespace sw
 
     void StatBlock::merge( const StatBlock& other, float32 scale )
     {
-        for ( const StatValue& value : other._valueList )
+        for ( const StatValue& value : other._values )
         {
             addValue( value._name, value._value * scale );
         }
@@ -94,7 +94,7 @@ namespace sw
     bool StatBlock::validateNames( vector_reference<const utf8* const> names, const utf8* pOwnerName, ValidationContext& context ) const
     {
         bool bValid = true;
-        for ( const StatValue& value : _valueList )
+        for ( const StatValue& value : _values )
         {
             bool bKnown = false;
             for ( const utf8* pName : names )
@@ -116,13 +116,13 @@ namespace sw
 
     void StatBlock::validateRead( ValidationContext& context ) const
     {
-        for ( const StatValue& value : _valueList )
+        for ( const StatValue& value : _values )
         {
             if ( value._name.empty() )
                 context.addError( "stat block holds a value without a name" );
         }
         // 조회 · 더하기는 이름마다 첫 값 하나만 본다 — 겹친 이름이면 비용 { gold:5, gold:5 } 가 하나씩 `canAfford` 를 지나고 `trySpend` 가 10 을 뺀다.
-        if ( const StatValue* const pRepeated = VectorUtil::findDuplicateBy<&StatValue::_name>( _valueList ) )
+        if ( const StatValue* const pRepeated = VectorUtil::findDuplicateBy<&StatValue::_name>( _values ) )
             context.addError( "StatBlock.RepeatedName", "stat block holds the name '%#' twice", pRepeated->_name.c_str() );
     }
 

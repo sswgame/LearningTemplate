@@ -1458,7 +1458,7 @@ SW_TEST_CASE( JRPGTest, CatalogReadsDefinitions )
     SW_EXPECT_TRUE( catalog.findEnemy( "boss" )->_bBoss );
     SW_EXPECT_EQUAL( sw::JRPGSpellType::Heal, catalog.findSpell( "mend" )->_type );
     SW_EXPECT_EQUAL( sw::JRPGTargetType::All, catalog.findSpell( "blaze" )->_target );
-    SW_EXPECT_EQUAL( 3u, catalog.findSkillBook( "pine" )->_stageList.size() );
+    SW_EXPECT_EQUAL( 3u, catalog.findSkillBook( "pine" )->_stages.size() );
     SW_EXPECT_NEAR( 1.0, catalog.findArea( "field" )->_rate, 1.0e-5 );
 
     catalog.clear();

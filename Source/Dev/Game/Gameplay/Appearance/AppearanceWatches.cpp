@@ -255,7 +255,7 @@ namespace sw
                 pAppearance->captureSelection( selection );
                 if ( query._key == "count" )
                 {
-                    outValue.setNumber( static_cast<float64>( selection._skinLayerList.size() ) );
+                    outValue.setNumber( static_cast<float64>( selection._skinLayers.size() ) );
                     return true;
                 }
                 string_view layerName;
@@ -265,7 +265,7 @@ namespace sw
                     outValue.setText( "key must be 'count' or '<layer>.<u|v|size|angle>'" );
                     return false;
                 }
-                const SkinLayerValue* pValue = VectorUtil::findBy<&SkinLayerValue::_layer>( selection._skinLayerList, hashed_string( layerName ) );
+                const SkinLayerValue* pValue = VectorUtil::findBy<&SkinLayerValue::_layer>( selection._skinLayers, hashed_string( layerName ) );
                 if ( pValue == nullptr )
                 {
                     outValue.setText( "(absent)" );

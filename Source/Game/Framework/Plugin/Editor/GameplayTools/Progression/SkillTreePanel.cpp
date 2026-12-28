@@ -64,8 +64,8 @@ namespace sw::editor
 
         uint32        getEntryCount() const override { return static_cast<uint32>( _model.getTreeRows().size() ); }
         const string& getEntryID( uint32 entry ) const override { return _model.getTreeRows()[entry]._id; }
-        uint32        getNodeCount( uint32 entry ) const override { return static_cast<uint32>( _model.getTreeRows()[entry]._skillList.size() ); }
-        const string& getNodeID( uint32 entry, uint32 node ) const override { return _model.getTreeRows()[entry]._skillList[node]._id; }
+        uint32        getNodeCount( uint32 entry ) const override { return static_cast<uint32>( _model.getTreeRows()[entry]._skills.size() ); }
+        const string& getNodeID( uint32 entry, uint32 node ) const override { return _model.getTreeRows()[entry]._skills[node]._id; }
         void          collectGraph( uint32 entry, vector<CatalogGraphNode>& outNodes, vector<CatalogGraphLink>& outLinks ) const override;
         const utf8*   getAddNodeLabel() const override { return SW_LOCKEY( "EdSkillTree", "AddSkill" ); }
         const utf8*   getSelectHint() const override { return SW_LOCKEY( "EdSkillTree", "PickSkillHint" ); }
@@ -132,7 +132,7 @@ namespace sw::editor
 
     void SkillTreePanel::collectGraph( uint32 entry, vector<CatalogGraphNode>& outNodes, vector<CatalogGraphLink>& outLinks ) const
     {
-        const vector<SkillRow>& skills = _model.getTreeRows()[entry]._skillList;
+        const vector<SkillRow>& skills = _model.getTreeRows()[entry]._skills;
         for ( uint32 skill = 0; skill < static_cast<uint32>( skills.size() ); ++skill )
         {
             const SkillRow&  row = skills[skill];

@@ -456,13 +456,13 @@ SW_TEST_CASE( AdminStoreLogicTest, ChannelOperatorNeedsSuperAndScopedSanctionKee
     ServiceChannelOperatorRecord record;
     uint64                       version = 0;
     SW_EXPECT_TRUE( ServiceSanctionStore::readOperator( fixture.database, assign._request._accountID, record, version ) == ServiceStoreResult::Ok );
-    SW_EXPECT_TRUE( record._channelList.empty() );
+    SW_EXPECT_TRUE( record._channels.empty() );
 
     assign._adminID         = kSuper;
     assign._keyLow          = 62;
     SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, assign, reply ) == AdminResult::Ok );
     SW_EXPECT_TRUE( ServiceSanctionStore::readOperator( fixture.database, assign._request._accountID, record, version ) == ServiceStoreResult::Ok );
-    SW_EXPECT_EQUAL( size_t( 1 ), record._channelList.size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), record._channels.size() );
 
     // 범위 제재 — Operator 상한(픽스처) 안은 되고, Super 가 건 더 긴 제재는 Operator 가 못 줄인다
     AdminCommand ban              = makeAdjust( kSuper, 0, 63 );

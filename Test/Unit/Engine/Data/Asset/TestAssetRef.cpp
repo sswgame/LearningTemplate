@@ -27,13 +27,13 @@ namespace
         static const SerializeContext& getContext() { return SerializeContext::getDefault( SerializePurpose::Authoring ); }
         static const PropertyInfo&     getReference()
         {
-            for ( const PropertyInfo& prop : AssetRefSample::StaticType()->_propertyList )
+            for ( const PropertyInfo& prop : AssetRefSample::StaticType()->_properties )
             {
                 if ( prop._name == hashed_string( "_reference" ) )
                     return prop;
             }
             SW_ASSERT( false && "_reference is declared on AssetRefSample" );
-            return AssetRefSample::StaticType()->_propertyList.front();
+            return AssetRefSample::StaticType()->_properties.front();
         }
 
         /** @brief GUID 하나를 경로 하나로 푸는 색인입니다(`test::ScopedAssetIndex` 로 건다). */
@@ -194,7 +194,7 @@ SW_TEST_CASE( AssetRefTest, ValueComparisonFollowsTheSavedText )
     SW_REQUIRE_NOT_NULL( context.findTextEqual( hashed_string( AssetRefBase::kTypeName ) ) );
 
     const PropertyInfo* pList = nullptr;
-    for ( const PropertyInfo& prop : AssetRefSample::StaticType()->_propertyList )
+    for ( const PropertyInfo& prop : AssetRefSample::StaticType()->_properties )
     {
         if ( prop._name == hashed_string( "_references" ) )
             pList = &prop;

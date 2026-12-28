@@ -184,7 +184,7 @@ SW_TEST_CASE( SkirmishMatchTest, IncompleteMapRefusesTheMatch )
     {
         SW_EXPECT_LOG( "SkirmishMatch.MapLayerMissing" );
         SkirmishTestMap map;
-        map._tileMap._dataLayerList.clear();
+        map._tileMap._dataLayers.clear();
         SW_EXPECT_TRUE( isRefused( map ) );
     }
     {
@@ -363,7 +363,7 @@ SW_TEST_CASE( SkirmishMatchTest, ReplayReproducesTheMatch )
     { return unit._owner == 0 && unit.isMobile(); }, workers );
     RTSCommand command;
     command._type     = RTSCommandType::GroupMove;
-    command._unitList = workers;
+    command._units = workers;
     command._target   = float3{ 14.0f, 0.0f, 14.0f };
     SW_REQUIRE_TRUE( played.applyCommand( 0, command ) > 0 );
     run( played, 60 );

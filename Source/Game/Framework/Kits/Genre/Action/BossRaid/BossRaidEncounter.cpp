@@ -91,9 +91,9 @@ namespace sw
             if ( member._health.initialize( rules ) == false )
                 return false;
 
-            for ( int32 slot = 0; slot < static_cast<int32>( classDef._skillList.size() ); ++slot )
+            for ( int32 slot = 0; slot < static_cast<int32>( classDef._skills.size() ); ++slot )
             {
-                const BossRaidSkillDef& skill = classDef._skillList[static_cast<size_t>( slot )];
+                const BossRaidSkillDef& skill = classDef._skills[static_cast<size_t>( slot )];
                 StatBlock               stats = engraving;
                 BossRaidGemType         gem   = BossRaidGemType::None;
                 if ( bPlayer )
@@ -118,9 +118,9 @@ namespace sw
                 value._cooldown    = skill._cooldown.scaledBy( cooldown * gemCooldown );
                 value._destruction = skill._destruction + stats.getValue( hashed_string( BossRaidStat::kDestruction ) );
                 value._bCounter    = skill._bCounter || stats.getValue( hashed_string( BossRaidStat::kCounter ) ) > 0.0f;
-                member._skillList.push_back( value );
+                member._skills.push_back( value );
             }
-            member._cooldowns.resize( member._skillList.size() );
+            member._cooldowns.resize( member._skills.size() );
             member._position = float2{ ( static_cast<float32>( index ) - Internal::kPartyCenter ) * Internal::kStartSpacing, -Internal::kStartDistance };
         }
 
@@ -168,10 +168,10 @@ namespace sw
         for ( BossRaidMember& member : _members )
         {
             const bool bClassValid = 0 <= member._classIndex && member._classIndex < static_cast<int32>( catalog.getClasses().size() );
-            if ( bClassValid == false || member._skillList.size() != catalog.getClasses()[static_cast<size_t>( member._classIndex )]._skillList.size() )
+            if ( bClassValid == false || member._skills.size() != catalog.getClasses()[static_cast<size_t>( member._classIndex )]._skills.size() )
                 return false;
             HealthRules rules = HealthRules::fromMaxHealth( member._maxHealth );
-            if ( member._cooldowns.size() != member._skillList.size() || member._health.replaceSettings( rules ) == false )
+            if ( member._cooldowns.size() != member._skills.size() || member._health.replaceSettings( rules ) == false )
                 return false;
         }
         return hasValidIndices();
@@ -329,14 +329,14 @@ namespace sw
         float2 goal        = _bossPosition - _bossFacing * ( kBossRadius + 1.0f ) + right * side;
         int32  counterSlot = BossRaidCommand::kNoSlot;
         int32  attackSlot  = BossRaidCommand::kNoSlot;
-        for ( int32 slot = 0; slot < static_cast<int32>( member._skillList.size() ); ++slot )
+        for ( int32 slot = 0; slot < static_cast<int32>( member._skills.size() ); ++slot )
         {
-            const BossRaidSkillStats& value = member._skillList[static_cast<size_t>( slot )];
+            const BossRaidSkillStats& value = member._skills[static_cast<size_t>( slot )];
             if ( member._cooldowns[static_cast<size_t>( slot )].isActive() )
                 continue;
             if ( value._bCounter )
                 counterSlot = slot;
-            else if ( attackSlot < 0 || value._damage > member._skillList[static_cast<size_t>( attackSlot )]._damage )
+            else if ( attackSlot < 0 || value._damage > member._skills[static_cast<size_t>( attackSlot )]._damage )
                 attackSlot = slot;
         }
         // 선두의 카운터 스킬은 전투 중엔 카운터 창에만 쓴다(채움 공격으로 쓰면 장판이 뜰 때 늘 재사용 대기다). 기믹 중엔 패턴이 없어 무력화에 쓴다.
@@ -456,9 +456,9 @@ namespace sw
     void BossRaidEncounter::useSkill( int32 index, int32 slot )
     {
         BossRaidMember& member = _members[static_cast<size_t>( index )];
-        if ( slot >= static_cast<int32>( member._skillList.size() ) || member._cooldowns[static_cast<size_t>( slot )].isActive() )
+        if ( slot >= static_cast<int32>( member._skills.size() ) || member._cooldowns[static_cast<size_t>( slot )].isActive() )
             return;
-        const BossRaidSkillStats& value = member._skillList[static_cast<size_t>( slot )];
+        const BossRaidSkillStats& value = member._skills[static_cast<size_t>( slot )];
         if ( float2::getDistance( member._position, _bossPosition ) > value._range + kBossRadius )
             return;
         member._cooldowns[static_cast<size_t>( slot )].start( value._cooldown );

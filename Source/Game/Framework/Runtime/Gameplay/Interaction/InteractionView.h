@@ -69,7 +69,7 @@ namespace sw
             candidate._objectID             = objectID;
             candidate._maxDistance          = reach;
             candidate._bRequiresLineOfSight = SW_FALSE;
-            _itemList.push_back( &item );
+            _items.push_back( &item );
             _candidates.push_back( candidate );
         }
 
@@ -79,11 +79,11 @@ namespace sw
             InteractionView viewer;
             viewer._position           = viewerPosition;
             const optional<int32> pick = InteractionView::selectBest( viewer, _candidates, nullptr );
-            return pick.has_value() ? _itemList[static_cast<size_t>( *pick )] : nullptr;
+            return pick.has_value() ? _items[static_cast<size_t>( *pick )] : nullptr;
         }
 
     private:
-        vector<T*>                   _itemList;
+        vector<T*>                   _items;
         vector<InteractionCandidate> _candidates;
     };
 } // namespace sw

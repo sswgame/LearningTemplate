@@ -134,7 +134,7 @@ SW_TEST_CASE( RaisingTest, ContentRuleGatesForm )
     rule._id           = hashed_string( "evolution" );
     rule._defaultValue = 0;
     rule._flag         = test::declareTestFlag( "rules.evolution" );
-    test::ReflectedFieldRead::edit<vector<ContentRuleDef>>( *pRules, "_ruleList" ).push_back( rule );
+    test::ReflectedFieldRead::edit<vector<ContentRuleDef>>( *pRules, "_rules" ).push_back( rule );
     test::ReflectedMethod<void()>::call( *pRules, "mirrorFlags" );
 
     RaisingComponent* const pSubject = Util::spawn( manager, "Pupil" );

@@ -21,37 +21,37 @@ namespace sw
         /** @brief 모두 비웁니다. 용량은 남겨 프레임마다 다시 할당하지 않습니다. */
         void clear()
         {
-            _nameList.clear();
-            _valueList.clear();
+            _names.clear();
+            _values.clear();
             _indexMap.clear();
         }
 
         /** @brief @p name 의 값에 @p value 를 더합니다. 처음 보는 이름이면 목록 끝에 새로 둡니다. */
         void add( const hashed_string& name, float32 value )
         {
-            const auto [found, bInserted] = _indexMap.try_emplace( name, _nameList.size() );
+            const auto [found, bInserted] = _indexMap.try_emplace( name, _names.size() );
             if ( bInserted )
             {
-                _nameList.push_back( name );
-                _valueList.push_back( value );
+                _names.push_back( name );
+                _values.push_back( value );
                 return;
             }
-            _valueList[found->second] += value;
+            _values[found->second] += value;
         }
 
         /** @brief @p name 의 값입니다. 없으면 0 입니다. */
         [[nodiscard]] float32 getValue( const hashed_string& name ) const
         {
             const auto found = _indexMap.find( name );
-            return found == _indexMap.end() ? 0.0f : _valueList[found->second];
+            return found == _indexMap.end() ? 0.0f : _values[found->second];
         }
 
-        [[nodiscard]] const vector<hashed_string>& getNames() const { return _nameList; }
-        [[nodiscard]] const vector<float32>&       getValues() const { return _valueList; }
+        [[nodiscard]] const vector<hashed_string>& getNames() const { return _names; }
+        [[nodiscard]] const vector<float32>&       getValues() const { return _values; }
 
     private:
-        vector<hashed_string>                _nameList;
-        vector<float32>                      _valueList; ///< `_nameList` 과 인덱스가 같은 값
+        vector<hashed_string>                _names;
+        vector<float32>                      _values; ///< `_names` 과 인덱스가 같은 값
         unordered_map<hashed_string, size_t> _indexMap;
     };
 } // namespace sw

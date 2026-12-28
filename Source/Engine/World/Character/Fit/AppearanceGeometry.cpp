@@ -28,7 +28,7 @@ namespace sw
             {
                 vector<uint32> pointIndices;
                 PositionWelder welder;
-                welder.weldAll( span<const float3>{ geometry._positionList.data(), geometry._positionList.size() }, pointIndices );
+                welder.weldAll( span<const float3>{ geometry._positions.data(), geometry._positions.size() }, pointIndices );
                 // 대표 점 번호는 처음 본 순서로 매겨지므로, 새 번호가 나올 때의 정점이 그 점의 첫 정점이다.
                 vector<uint32> firstVertices;
                 firstVertices.reserve( welder.getPointCount() );
@@ -84,7 +84,7 @@ namespace sw
             if ( _weights[slot] > bestWeight )
             {
                 bestWeight = _weights[slot];
-                bestJoint  = static_cast<uint32>( _jointArray[slot] );
+                bestJoint  = static_cast<uint32>( _joints[slot] );
             }
         }
         return bestJoint;
@@ -92,11 +92,11 @@ namespace sw
 
     bool AppearanceGeometry::isValid() const
     {
-        const size_t vertexCount = _positionList.size();
-        if ( _indexList.size() % 3 != 0 )
+        const size_t vertexCount = _positions.size();
+        if ( _indices.size() % 3 != 0 )
             return false;
-        const bool bNormalMismatch             = _normalList.empty() == false && _normalList.size() != vertexCount;
-        const bool bUVMismatch                 = _uvList.empty() == false && _uvList.size() != vertexCount;
+        const bool bNormalMismatch             = _normals.empty() == false && _normals.size() != vertexCount;
+        const bool bUVMismatch                 = _uvs.empty() == false && _uvs.size() != vertexCount;
         const bool bSkinMismatch               = _skins.empty() == false && _skins.size() != vertexCount;
         const bool bGroupMismatch              = _vertexGroups.empty() == false && _vertexGroups.size() != vertexCount;
         const bool bPartMismatch               = _triangleParts.empty() == false && _triangleParts.size() != getTriangleCount();
@@ -108,8 +108,8 @@ namespace sw
 
     bool AppearanceGeometry::hasValidVertexIndices() const
     {
-        const size_t vertexCount = _positionList.size();
-        for ( const uint32 index : _indexList )
+        const size_t vertexCount = _positions.size();
+        for ( const uint32 index : _indices )
         {
             if ( index >= vertexCount )
                 return false;
@@ -134,16 +134,16 @@ namespace sw
 
     void AppearanceGeometry::computeVertexNormals()
     {
-        CharacterGeometryUtil::computeVertexNormals( _positionList,
-                                                     _indexList, _normalList );
+        CharacterGeometryUtil::computeVertexNormals( _positions,
+                                                     _indices, _normals );
     }
 
     void AppearanceGeometry::clear()
     {
-        _positionList.clear();
-        _normalList.clear();
-        _uvList.clear();
-        _indexList.clear();
+        _positions.clear();
+        _normals.clear();
+        _uvs.clear();
+        _indices.clear();
         _skins.clear();
         _vertexGroups.clear();
         _groupNames.clear();
@@ -153,13 +153,13 @@ namespace sw
 
     expected<int32> CharacterBoneArray::addBone( const hashed_string& name, int32 parentIndex, const float4x4& localTransform )
     {
-        const int32 boneCount = static_cast<int32>( _nameList.size() );
+        const int32 boneCount = static_cast<int32>( _names.size() );
         if ( parentIndex < constant::invalid_index::kInt32 || parentIndex >= boneCount )
             return unexpected( Error{ ErrorType::InvalidArgument, "the parent is not an already-added bone", name.c_str() } );
         // `findBone` 은 첫 일치다 — 같은 이름의 뒤 본은 소켓 · 맞춤이 찾지 못한다(`Skeleton::addBone` 과 같은 규칙).
         if ( findBone( name ).has_value() )
             return unexpected( Error{ ErrorType::InvalidArgument, "a bone with this name already exists", name.c_str() } );
-        _nameList.push_back( name );
+        _names.push_back( name );
         _parents.push_back( parentIndex );
         _localList.push_back( localTransform );
         _models.push_back( parentIndex < 0 ? localTransform : localTransform * _models[static_cast<size_t>( parentIndex )] );
@@ -168,7 +168,7 @@ namespace sw
 
     optional<uint32> CharacterBoneArray::findBone( const hashed_string& name ) const
     {
-        return VectorUtil::findIndex<uint32>( _nameList, name );
+        return VectorUtil::findIndex<uint32>( _names, name );
     }
 
     optional<float4x4> CharacterBoneArray::findModelTransform( const hashed_string& name ) const
@@ -318,20 +318,20 @@ namespace sw
                 continue;
             for ( uint32 vertex = 0; vertex < vertexCount; ++vertex )
             {
-                _positionList[vertex] += pMorph->_positionDeltas[vertex] * morphWeight._weight;
+                _positions[vertex] += pMorph->_positionDeltas[vertex] * morphWeight._weight;
             }
-            if ( pMorph->_normalDeltas.size() == vertexCount && _normalList.size() == vertexCount )
+            if ( pMorph->_normalDeltas.size() == vertexCount && _normals.size() == vertexCount )
             {
                 for ( uint32 vertex = 0; vertex < vertexCount; ++vertex )
                 {
-                    _normalList[vertex] += pMorph->_normalDeltas[vertex] * morphWeight._weight;
+                    _normals[vertex] += pMorph->_normalDeltas[vertex] * morphWeight._weight;
                 }
                 bNormalsChanged = true;
             }
         }
         if ( bNormalsChanged == false )
             return;
-        for ( float3& normal : _normalList )
+        for ( float3& normal : _normals )
         {
             normal = CharacterGeometryUtil::makeUnitOr( normal, float3::UnitY );
         }
@@ -347,7 +347,7 @@ namespace sw
         {
             skinMatrices[boneIndex] = bindBones._models[boneIndex].inverse() * poseBones._models[boneIndex];
         }
-        const bool bHasNormal = _normalList.size() == _positionList.size();
+        const bool bHasNormal = _normals.size() == _positions.size();
         for ( uint32 vertex = 0; vertex < getVertexCount(); ++vertex )
         {
             const SkinInfluence& influence = _skins[vertex];
@@ -357,19 +357,19 @@ namespace sw
             for ( uint32 slot = 0; slot < CharacterGeometryConstant::kMaxSkinInfluence; ++slot )
             {
                 const float32 weight = influence._weights[slot];
-                const uint16  joint  = influence._jointArray[slot];
+                const uint16  joint  = influence._joints[slot];
                 if ( weight <= 0.0f || joint >= skinMatrices.size() )
                     continue;
-                position += float3::transform( _positionList[vertex], skinMatrices[joint] ) * weight;
+                position += float3::transform( _positions[vertex], skinMatrices[joint] ) * weight;
                 if ( bHasNormal )
-                    normal += float3::transformVector( _normalList[vertex], skinMatrices[joint] ) * weight;
+                    normal += float3::transformVector( _normals[vertex], skinMatrices[joint] ) * weight;
                 total += weight;
             }
             if ( total <= 0.0f )
                 continue;
-            outGeometry._positionList[vertex] = position * ( 1.0f / total );
+            outGeometry._positions[vertex] = position * ( 1.0f / total );
             if ( bHasNormal )
-                outGeometry._normalList[vertex] = CharacterGeometryUtil::makeUnitOr( normal, _normalList[vertex] );
+                outGeometry._normals[vertex] = CharacterGeometryUtil::makeUnitOr( normal, _normals[vertex] );
         }
     }
 
@@ -408,22 +408,22 @@ namespace sw
                 continue;
             for ( uint32 corner = 0; corner < 3; ++corner )
             {
-                outGeometry._indexList.push_back( remaps[source.getCornerVertexIndex( triangle, corner )] );
+                outGeometry._indices.push_back( remaps[source.getCornerVertexIndex( triangle, corner )] );
             }
             if ( source._triangleParts.size() == source.getTriangleCount() )
                 outGeometry._triangleParts.push_back( source._triangleParts[triangle] );
         }
-        const bool bHasNormal = source._normalList.size() == vertexCount;
-        const bool bHasUV     = source._uvList.size() == vertexCount;
+        const bool bHasNormal = source._normals.size() == vertexCount;
+        const bool bHasUV     = source._uvs.size() == vertexCount;
         const bool bHasSkin   = source._skins.size() == vertexCount;
         const bool bHasGroup  = source._vertexGroups.size() == vertexCount;
         for ( const uint32 vertex : keptVertices )
         {
-            outGeometry._positionList.push_back( source._positionList[vertex] );
+            outGeometry._positions.push_back( source._positions[vertex] );
             if ( bHasNormal )
-                outGeometry._normalList.push_back( source._normalList[vertex] );
+                outGeometry._normals.push_back( source._normals[vertex] );
             if ( bHasUV )
-                outGeometry._uvList.push_back( source._uvList[vertex] );
+                outGeometry._uvs.push_back( source._uvs[vertex] );
             if ( bHasSkin )
                 outGeometry._skins.push_back( source._skins[vertex] );
             if ( bHasGroup )
@@ -471,14 +471,14 @@ namespace sw
         const uint32 sourceVertexCount = source.getVertexCount();
         const uint32 targetTriangles   = inoutTarget.getTriangleCount();
         // 선택 필드는 한쪽에만 있어도 맞춰 채운다(없는 쪽은 기본값).
-        const bool bAnyNormal = inoutTarget._normalList.empty() == false || source._normalList.empty() == false;
-        const bool bAnyUV     = inoutTarget._uvList.empty() == false || source._uvList.empty() == false;
+        const bool bAnyNormal = inoutTarget._normals.empty() == false || source._normals.empty() == false;
+        const bool bAnyUV     = inoutTarget._uvs.empty() == false || source._uvs.empty() == false;
         const bool bAnySkin   = inoutTarget._skins.empty() == false || source._skins.empty() == false;
         const bool bAnyGroup  = inoutTarget._vertexGroups.empty() == false || source._vertexGroups.empty() == false;
         if ( bAnyNormal )
-            inoutTarget._normalList.resize( baseVertex, float3::UnitY );
+            inoutTarget._normals.resize( baseVertex, float3::UnitY );
         if ( bAnyUV )
-            inoutTarget._uvList.resize( baseVertex, float2::Zero );
+            inoutTarget._uvs.resize( baseVertex, float2::Zero );
         if ( bAnySkin )
             inoutTarget._skins.resize( baseVertex, SkinInfluence{} );
         if ( bAnyGroup )
@@ -490,11 +490,11 @@ namespace sw
 
         for ( uint32 vertex = 0; vertex < sourceVertexCount; ++vertex )
         {
-            inoutTarget._positionList.push_back( source._positionList[vertex] );
+            inoutTarget._positions.push_back( source._positions[vertex] );
             if ( bAnyNormal )
-                inoutTarget._normalList.push_back( source._normalList.size() == sourceVertexCount ? source._normalList[vertex] : float3::UnitY );
+                inoutTarget._normals.push_back( source._normals.size() == sourceVertexCount ? source._normals[vertex] : float3::UnitY );
             if ( bAnyUV )
-                inoutTarget._uvList.push_back( source._uvList.size() == sourceVertexCount ? source._uvList[vertex] : float2::Zero );
+                inoutTarget._uvs.push_back( source._uvs.size() == sourceVertexCount ? source._uvs[vertex] : float2::Zero );
             if ( bAnySkin )
                 inoutTarget._skins.push_back( source._skins.size() == sourceVertexCount ? source._skins[vertex] : SkinInfluence{} );
             if ( bAnyGroup )
@@ -505,9 +505,9 @@ namespace sw
                 inoutTarget._vertexGroups.push_back( group );
             }
         }
-        for ( const uint32 index : source._indexList )
+        for ( const uint32 index : source._indices )
         {
-            inoutTarget._indexList.push_back( baseVertex + index );
+            inoutTarget._indices.push_back( baseVertex + index );
         }
         if ( bAnyPart )
         {
@@ -617,38 +617,38 @@ namespace sw
             float3 center = float3::Zero;
             for ( const uint32 vertex : loopVertices )
             {
-                center += geometry._positionList[vertex];
+                center += geometry._positions[vertex];
             }
             center *= 1.0f / static_cast<float32>( loopVertices.size() );
             // 뉴웰 법선이다. 경계 감음(원래 면 기준)의 반대가 캡의 바깥쪽이다.
             float3 newell = float3::Zero;
             for ( size_t corner = 0; corner < loopVertices.size(); ++corner )
             {
-                const float3& current = geometry._positionList[loopVertices[corner]];
-                const float3& next    = geometry._positionList[loopVertices[( corner + 1 ) % loopVertices.size()]];
+                const float3& current = geometry._positions[loopVertices[corner]];
+                const float3& next    = geometry._positions[loopVertices[( corner + 1 ) % loopVertices.size()]];
                 newell += ( current - center ).cross( next - center );
             }
             const float3 capNormal = CharacterGeometryUtil::makeUnitOr( -newell, float3::UnitY );
-            const float3 tangent   = CharacterGeometryUtil::makeUnitOr( geometry._positionList[loopVertices.front()] - center, float3::UnitX );
+            const float3 tangent   = CharacterGeometryUtil::makeUnitOr( geometry._positions[loopVertices.front()] - center, float3::UnitX );
             const float3 bitangent = capNormal.cross( tangent );
             float32      radius    = 0.0f;
             for ( const uint32 vertex : loopVertices )
             {
-                radius = MathUtil::max( radius, float3::getDistance( geometry._positionList[vertex], center ) );
+                radius = MathUtil::max( radius, float3::getDistance( geometry._positions[vertex], center ) );
             }
             const float32 uvScale    = radius > 0.0f ? 0.5f / radius : 0.0f;
             const uint32  baseVertex = outCap.getVertexCount();
-            outCap._positionList.push_back( center );
-            outCap._normalList.push_back( capNormal );
-            outCap._uvList.push_back( float2( 0.5f, 0.5f ) );
+            outCap._positions.push_back( center );
+            outCap._normals.push_back( capNormal );
+            outCap._uvs.push_back( float2( 0.5f, 0.5f ) );
             if ( bHasSkin )
                 outCap._skins.push_back( geometry._skins[loopVertices.front()] );
             for ( const uint32 vertex : loopVertices )
             {
-                const float3 offset = geometry._positionList[vertex] - center;
-                outCap._positionList.push_back( geometry._positionList[vertex] );
-                outCap._normalList.push_back( capNormal );
-                outCap._uvList.push_back( float2( 0.5f + offset.dot( tangent ) * uvScale, 0.5f + offset.dot( bitangent ) * uvScale ) );
+                const float3 offset = geometry._positions[vertex] - center;
+                outCap._positions.push_back( geometry._positions[vertex] );
+                outCap._normals.push_back( capNormal );
+                outCap._uvs.push_back( float2( 0.5f + offset.dot( tangent ) * uvScale, 0.5f + offset.dot( bitangent ) * uvScale ) );
                 if ( bHasSkin )
                     outCap._skins.push_back( geometry._skins[vertex] );
             }
@@ -658,9 +658,9 @@ namespace sw
                 // 경계 모서리 (a → b) 를 캡은 (b → a) 로 지나야 원래 면과 맞물려 닫힌다.
                 const uint32 vertexA = baseVertex + 1 + corner;
                 const uint32 vertexB = baseVertex + 1 + ( corner + 1 ) % loopCount;
-                outCap._indexList.push_back( vertexB );
-                outCap._indexList.push_back( vertexA );
-                outCap._indexList.push_back( baseVertex );
+                outCap._indices.push_back( vertexB );
+                outCap._indices.push_back( vertexA );
+                outCap._indices.push_back( baseVertex );
             }
         }
         return cappedCount;

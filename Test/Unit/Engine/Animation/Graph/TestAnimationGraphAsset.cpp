@@ -67,13 +67,13 @@ SW_TEST_CASE( AnimationGraphAssetTest, ReadsElementsThroughSchemas )
     SW_EXPECT_TRUE( graph._nodes[1]._blendSpace._notifyMode == sw::AnimationBlendSpaceNotifyMode::HighestWeight );
     SW_EXPECT_EQUAL( uint32{ 3 }, graph._nodes[1]._blendSpace._space.getSampleCount() );
     SW_EXPECT_TRUE( graph._nodes[2]._poseNode._type == sw::hashed_string( "BlendPoses" ) );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, graph._linkList.size() );
-    SW_EXPECT_TRUE( graph._linkList[0]._condition == sw::AnimationConditionType::Compare );
-    SW_EXPECT_TRUE( graph._linkList[0]._compare == sw::CompareOp::GreaterEqual );
-    SW_EXPECT_TRUE( graph._linkList[1]._condition == sw::AnimationConditionType::Trigger );
-    SW_EXPECT_TRUE( graph._linkList[1]._parameter == sw::hashed_string( "Hit" ) );
-    SW_EXPECT_FALSE( graph._linkList[1]._blend.has_value() ); // 적지 않음 — 플레이어 기본값
-    SW_EXPECT_TRUE( graph._linkList[1]._blendMode == sw::AnimationBlendMode::Inertialization );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, graph._links.size() );
+    SW_EXPECT_TRUE( graph._links[0]._condition == sw::AnimationConditionType::Compare );
+    SW_EXPECT_TRUE( graph._links[0]._compare == sw::CompareOp::GreaterEqual );
+    SW_EXPECT_TRUE( graph._links[1]._condition == sw::AnimationConditionType::Trigger );
+    SW_EXPECT_TRUE( graph._links[1]._parameter == sw::hashed_string( "Hit" ) );
+    SW_EXPECT_FALSE( graph._links[1]._blend.has_value() ); // 적지 않음 — 플레이어 기본값
+    SW_EXPECT_TRUE( graph._links[1]._blendMode == sw::AnimationBlendMode::Inertialization );
     SW_REQUIRE_EQUAL( size_t{ 1 }, graph._layers.size() );
     SW_EXPECT_TRUE( graph._layers[0]._blend == sw::AnimationLayerBlend::Additive );
     SW_EXPECT_TRUE( graph._layers[0]._loopMode == sw::LoopMode::Once );
@@ -98,11 +98,11 @@ SW_TEST_CASE( AnimationGraphAssetTest, WriteReadRoundTrips )
     SW_EXPECT_TRUE( written.find( "<AnimationGraphAsset entry=\"Idle\">" ) != sw::string::npos );
 
     // 적은 0(바로 바꾼다)은 칸의 기본값이어도 쓴다. 빼면 다시 읽을 때 플레이어 기본값이 된다.
-    graph._linkList[0]._blend = sw::Duration::zero();
+    graph._links[0]._blend = sw::Duration::zero();
     sw::AnimationGraphAsset instant;
     SW_REQUIRE_TRUE( instant.loadFromDetachedText( graph.toXML() ) );
-    SW_EXPECT_TRUE( instant._linkList[0]._blend == sw::Duration::zero() );
-    SW_EXPECT_FALSE( instant._linkList[1]._blend.has_value() );
+    SW_EXPECT_TRUE( instant._links[0]._blend == sw::Duration::zero() );
+    SW_EXPECT_FALSE( instant._links[1]._blend.has_value() );
 }
 
 /**
@@ -208,9 +208,9 @@ SW_TEST_CASE( AnimationGraphAssetTest, ChildMergesByKeys )
     SW_EXPECT_TRUE( graph._nodes[1]._blendSpace._parameterX == sw::hashed_string( "Pace" ) );
     SW_REQUIRE_EQUAL( uint32{ 1 }, graph._nodes[1]._blendSpace._space.getSampleCount() );
     SW_EXPECT_TRUE( graph._nodes[1]._blendSpace._space.getSamples()[0]._clipName == sw::hashed_string( "Run" ) );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, graph._linkList.size() );
-    SW_EXPECT_TRUE( graph._linkList[0]._blend == sw::Duration::fromMilliseconds( 400 ) );
-    SW_EXPECT_TRUE( graph._linkList[0]._compare == sw::CompareOp::Greater ); // 조건은 물려받음
+    SW_REQUIRE_EQUAL( size_t{ 2 }, graph._links.size() );
+    SW_EXPECT_TRUE( graph._links[0]._blend == sw::Duration::fromMilliseconds( 400 ) );
+    SW_EXPECT_TRUE( graph._links[0]._compare == sw::CompareOp::Greater ); // 조건은 물려받음
     SW_REQUIRE_EQUAL( size_t{ 1 }, graph._layers.size() );
     SW_EXPECT_TRUE( graph._layers[0]._slotName == sw::hashed_string( "UpperBody" ) );
     SW_EXPECT_EQUAL( 0.25f, graph._layers[0]._weight );
@@ -226,7 +226,7 @@ SW_TEST_CASE( AnimationGraphAssetTest, ChildClearsConditionAndReplacesLayer )
     SW_REQUIRE_TRUE( AnimationGraphTestUtil::parseChild( graph, domain,
                                                          "<links><link id=\"1\"><condition/></link></links>"
                                                          "<layers><layer name=\"Breath\" _op=\"Replace\" slot=\"Chest\" weight=\"1\" blend=\"Additive\"/></layers>" ) );
-    SW_EXPECT_TRUE( graph._linkList[0]._condition == sw::AnimationConditionType::None );
+    SW_EXPECT_TRUE( graph._links[0]._condition == sw::AnimationConditionType::None );
     SW_EXPECT_TRUE( graph._layers[0]._clipName.empty() );
     SW_EXPECT_TRUE( graph._layers[0]._slotName == sw::hashed_string( "Chest" ) );
 
@@ -235,7 +235,7 @@ SW_TEST_CASE( AnimationGraphAssetTest, ChildClearsConditionAndReplacesLayer )
     SW_EXPECT_LOG( "AnimationGraphAsset.AnimationGraphLinkBothConditions" );
     SW_EXPECT_FALSE( AnimationGraphTestUtil::parseChild( graph, domain, "<links><link id=\"1\"><trigger param=\"Hit\"/></link></links>" ) );
     SW_REQUIRE_TRUE( AnimationGraphTestUtil::parseChild( graph, domain, "<parameters><parameter name=\"Hit\" type=\"Trigger\"/></parameters><links><link id=\"1\"><condition/><trigger param=\"Hit\"/></link></links>" ) );
-    SW_EXPECT_TRUE( graph._linkList[0]._condition == sw::AnimationConditionType::Trigger );
+    SW_EXPECT_TRUE( graph._links[0]._condition == sw::AnimationConditionType::Trigger );
 
     SW_EXPECT_LOG( "AnimationGraphAsset.AnimationGraphRepeatsLayer" );
     SW_EXPECT_FALSE( AnimationGraphTestUtil::parseChild( graph, domain, "<layers><layer name=\"Breath\" slot=\"Chest\"/></layers>" ) );
@@ -296,7 +296,7 @@ SW_TEST_CASE( AnimationGraphAssetTest, SaveWritesOnlyTheDifference )
     SW_REQUIRE_TRUE( reread.loadFromFile( childPath ) );
     SW_EXPECT_EQUAL( graph.toXML(), reread.toXML() );
 
-    graph._linkList[0]._blend = sw::nullopt; // 적지 않음은 쓸 글이 없으므로 부모의 0.2 를 덮을 수 없다
+    graph._links[0]._blend = sw::nullopt; // 적지 않음은 쓸 글이 없으므로 부모의 0.2 를 덮을 수 없다
     SW_EXPECT_LOG( "AssetSave.DeltaNotSaved" );
     SW_EXPECT_FALSE( graph.saveToFile( *absPath ) ); // 부모 없는 한 벌로 끊지 않는다
     SW_REQUIRE_TRUE( sw::FileUtil::readTextFile( childPath, written ).has_value() );
@@ -454,9 +454,9 @@ SW_TEST_CASE( AnimationGraphAssetTest, ParameterUsesMatchTheDeclaration )
 {
     sw::AnimationGraphAsset graph;
     SW_REQUIRE_TRUE( graph.loadFromDetachedText( kGraph ) );
-    SW_REQUIRE_EQUAL( size_t{ 5 }, graph._parameterList.size() );
-    SW_EXPECT_TRUE( graph._parameterList[3]._type == sw::AnimationParameterType::Trigger );
-    SW_EXPECT_EQUAL( 0.5f, graph._parameterList[2]._value );
+    SW_REQUIRE_EQUAL( size_t{ 5 }, graph._parameters.size() );
+    SW_EXPECT_TRUE( graph._parameters[3]._type == sw::AnimationParameterType::Trigger );
+    SW_EXPECT_EQUAL( 0.5f, graph._parameters[2]._value );
     SW_EXPECT_TRUE( graph.toXML().find( "<parameter name=\"Hit\" type=\"Trigger\"" ) != sw::string::npos );
 
     SW_EXPECT_LOG( "AnimationGraphAsset.ParameterUndeclared" );

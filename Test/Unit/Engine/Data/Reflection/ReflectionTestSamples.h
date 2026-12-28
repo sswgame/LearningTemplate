@@ -377,7 +377,7 @@ namespace sw
         int32 _slots[3] = { 1, 2, 3 };
 
         PROPERTY()
-        float3 _pointArray[2]{};
+        float3 _points[2]{};
 
         PROPERTY()
         int32 _after = 0; ///< 배열 뒤의 칸 — 배열을 읽다 스트림이 어긋나면 여기가 틀린다
@@ -523,7 +523,7 @@ namespace sw
         DummyBitFlag _flags = static_cast<DummyBitFlag>( static_cast<int64>( DummyBitFlag::OptionA ) | static_cast<int64>( DummyBitFlag::OptionC ) );
 
         PROPERTY()
-        vector<int32> _scoreList;
+        vector<int32> _scores;
 
         PROPERTY()
         map<string, int32> _statMap;
@@ -1088,7 +1088,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY()
-        EnumArray<TestTrailingCountEnum, int32> _scoreArray{};
+        EnumArray<TestTrailingCountEnum, int32> _scores{};
 
         PROPERTY()
         int32 _after{ 0 }; ///< 맵 뒤의 칸 — 칸을 읽다 스트림이 어긋나면 여기가 틀린다
@@ -1101,7 +1101,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Required )
-        EnumArray<TestTrailingCountEnum, hashed_string> _nameArray{};
+        EnumArray<TestTrailingCountEnum, hashed_string> _names{};
     };
 
     /** @brief optional 칸 샘플입니다(`ReflectionContainersTest.Optional…`). 빈 값 · 0 · 값이 세 형식 모두에서 서로 다르게 왕복해야 한다. */
@@ -1183,7 +1183,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Required, Name = "items" )
-        vector<ExternalLineSubject> _itemList{};
+        vector<ExternalLineSubject> _items{};
     };
 
     /** @brief 벡터 칸의 숫자 꼴(배열 · 축 객체)과 비밀 컨테이너 거절 샘플입니다(`ReflectionContainersTest.JSONVectorShapesAndSecretContainer`). */
@@ -1233,7 +1233,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY()
-        vector<hashed_string> _nameList{};
+        vector<hashed_string> _names{};
     };
 
     /** @brief 속성 하나에 적는 목록 샘플입니다(`ReflectionContainersTest.AttributeTextListReadsStructsVectorsAndFixedArrays`). */
@@ -1243,9 +1243,9 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Name = "units" )
-        vector<TextListEntrySubject> _unitList{};
+        vector<TextListEntrySubject> _units{};
         PROPERTY( Name = "points" )
-        vector<float2> _pointList{};
+        vector<float2> _points{};
         PROPERTY( Name = "slots", Min = 0 )
         int32 _slots[3]{ 1, 1, 1 };
         PROPERTY( Name = "names" )
@@ -1263,7 +1263,7 @@ namespace sw
         PROPERTY()
         int32 _limit{ 1 };
         PROPERTY( ExtraAttributes )
-        vector<TextListEntrySubject> _entryList{};
+        vector<TextListEntrySubject> _entries{};
     };
 
     /** @brief 칸이 수 목록 하나뿐인 줄 샘플입니다(`<Frame>0.1; 0.2</Frame>`). */
@@ -1297,7 +1297,7 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _count{ 1 };
         PROPERTY( ChildElement, Name = "tags" )
-        vector<hashed_string> _tagList{};
+        vector<hashed_string> _tags{};
     };
 
     /** @brief 자식 원소로 적는 칸 샘플입니다(`ReflectionContainersTest.ChildElementsRoundTrip`). */
@@ -1395,7 +1395,7 @@ namespace sw
         PROPERTY()
         hashed_string _name{};
         PROPERTY( ElementText )
-        vector<int32> _valueList{};
+        vector<int32> _values{};
     };
 
     /** @brief 본문 칸이 필수인 원소 샘플입니다 — 빈 본문은 적지 않은 것이다. */

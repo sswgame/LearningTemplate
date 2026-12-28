@@ -142,7 +142,7 @@ namespace sw
         WebGPUOwned<WGPURenderPipeline>  _renderPipeline{};
         WebGPUOwned<WGPUComputePipeline> _computePipeline{};
         WebGPUOwned<WGPUBindGroupLayout> _groupLayout{}; ///< 셰이더가 자원을 하나도 쓰지 않으면 빈 칸이다(그룹을 걸지 않는다)
-        vector<WebGPUPipelineBinding>    _bindingList{};
+        vector<WebGPUPipelineBinding>    _bindings{};
         RHIVertexLayout                  _vertexLayout{};
         uint8                            _stencilRef{ 0 };
     };
@@ -208,7 +208,7 @@ namespace sw
         struct CachedGroup
         {
             WebGPUOwned<WGPUBindGroupLayout> _layout{};
-            vector<WGPUBindGroupEntry>       _entryList{}; ///< 키(항목 값). 핸들은 `_refs` 가 참조를 하나씩 쥐고 있어 다른 객체로 다시 나가지 않는다
+            vector<WGPUBindGroupEntry>       _entries{}; ///< 키(항목 값). 핸들은 `_refs` 가 참조를 하나씩 쥐고 있어 다른 객체로 다시 나가지 않는다
             vector<EntryRef>                 _refs{};
             WebGPUOwned<WGPUBindGroup>       _group{};
             uint32                           _unusedFrameCount{ 0 }; ///< 걸지 않고 지난 프레임 수

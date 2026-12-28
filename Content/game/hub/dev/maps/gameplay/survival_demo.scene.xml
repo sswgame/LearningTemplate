@@ -11,9 +11,9 @@
 			<GameObject _schemaVersion="0" _name="Rules" _bActive="true">
 				<_components>
 					<ContentRulesComponent _localID="7310147000000000002">
-						<_ruleList>
+						<_rules>
 							<ContentRuleDef _id="survival.needs" _name="Survival needs" _category="Survival" _minValue="0" _maxValue="1" _defaultValue="1" />
-						</_ruleList>
+						</_rules>
 					</ContentRulesComponent>
 				</_components>
 			</GameObject>
@@ -112,12 +112,12 @@
 			<GameObject _schemaVersion="0" _name="DiveFloor" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="240,-0.25,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Stone" _mass="0">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="6,0.25,12" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Stone">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 				</_components>
 			</GameObject>
@@ -126,12 +126,12 @@
 			<GameObject _schemaVersion="0" _name="Diver" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="240,0.5,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Dynamic" _layer="Default" _material="Default" _mass="70">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.25,0.5,0.25" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Default">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<NeedsComponent _localID="8802144070180012009" _catalog="guid:3b8e1f6a2c9d4750a4f10d7e9c52b813" _secondsPerUnit="1" />
 				</_components>

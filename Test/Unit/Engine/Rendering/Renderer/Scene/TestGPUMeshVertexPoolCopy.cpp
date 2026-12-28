@@ -209,8 +209,8 @@ SW_TEST_CASE( GPUMeshVertexPoolCopyTest, NewContentAtSameAddressIsNotACacheHit )
 
     const Mesh* const  pAddress = mesh.get();
     vector<MeshVertex> vertices( 3 );
-    vertices[1]._positionArray[0] = 2.0f;
-    vertices[2]._positionArray[1] = 2.0f;
+    vertices[1]._positions[0] = 2.0f;
+    vertices[2]._positions[1] = 2.0f;
     SW_REQUIRE_TRUE( mesh->setGeometry( std::move( vertices ), vector<uint32>{ 0, 1, 2 } ) );
     SW_REQUIRE_TRUE( mesh.get() == pAddress );
     SW_EXPECT_TRUE( pool.update( &device, vector<Mesh*>{ mesh.get() }, kMaxPoolVertices ) );
@@ -284,8 +284,8 @@ SW_TEST_CASE( GPUMeshVertexPoolCopyTest, DynamicMeshKeepsItsFirstGeometry )
     SW_REQUIRE_TRUE( mesh->setDynamicVertices( vector<MeshVertex>( vertices ) ) );
     vertices[0].setPosition( float3{ 1.0f, 0.0f, 0.0f } );
     SW_REQUIRE_TRUE( mesh->setDynamicVertices( std::move( vertices ) ) );
-    SW_EXPECT_NEAR( 0.0f, mesh->getCPUView().getVertices()[0]._positionArray[0], 1.0e-6f );
-    SW_EXPECT_NEAR( 1.0f, mesh->getCPUView().getCurrentVertices()[0]._positionArray[0], 1.0e-6f );
+    SW_EXPECT_NEAR( 0.0f, mesh->getCPUView().getVertices()[0]._positions[0], 1.0e-6f );
+    SW_EXPECT_NEAR( 1.0f, mesh->getCPUView().getCurrentVertices()[0]._positions[0], 1.0e-6f );
 
     SW_EXPECT_LOG( "Mesh.DynamicMeshRefusesChange" );
     const IdentityToken contentID = mesh->getContentID();

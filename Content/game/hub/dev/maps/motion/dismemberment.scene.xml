@@ -10,9 +10,9 @@
 			<GameObject _schemaVersion="0" _name="Rules" _bActive="true">
 				<_components>
 					<ContentRulesComponent _localID="7310147000000000003">
-						<_ruleList>
+						<_rules>
 							<ContentRuleDef _id="content.dismemberment" _name="Dismemberment" _category="Content" _minValue="0" _maxValue="1" _defaultValue="1" />
-						</_ruleList>
+						</_rules>
 					</ContentRulesComponent>
 				</_components>
 			</GameObject>
@@ -35,12 +35,12 @@
 			<GameObject _schemaVersion="0" _name="Ground" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="0,-0.5,0" _localRotation="0,0,0" _localScale="30,1,30" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="None" _mass="0">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.5,0.5,0.5" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="None">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="25" />
 				</_components>

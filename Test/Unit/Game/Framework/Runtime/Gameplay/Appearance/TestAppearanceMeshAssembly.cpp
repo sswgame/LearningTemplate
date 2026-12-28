@@ -36,13 +36,13 @@ namespace
                 for ( uint32 corner = 0; corner < 4u; ++corner )
                 {
                     MeshVertex& vertex     = vertices[first + corner];
-                    vertex._positionArray[0] = static_cast<float>( first + corner );
+                    vertex._positions[0] = static_cast<float>( first + corner );
                     const uint32 cornerRow = corner / 2u;
-                    vertex._positionArray[1] = static_cast<float>( cornerRow );
-                    vertex._normalArray[2]   = 1.0f;
-                    vertex._colorArray[3]    = 1.0f;
+                    vertex._positions[1] = static_cast<float>( cornerRow );
+                    vertex._normals[2]   = 1.0f;
+                    vertex._colors[3]    = 1.0f;
                     MeshSkinVertex& skin   = skins[first + corner];
-                    skin._jointArray[0]      = static_cast<uint16>( ( first + corner ) % 4u );
+                    skin._joints[0]      = static_cast<uint16>( ( first + corner ) % 4u );
                     skin._weights[0]     = 1.0f;
                 }
                 indices.insert( indices.end(), { first, first + 1u, first + 2u, first, first + 2u, first + 3u } );
@@ -93,7 +93,7 @@ SW_TEST_CASE( AppearanceMeshAssemblyTest, BakesBodyShapeThenMergesPartsIntoOneMe
     SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( bakedList.size() ) );
     SW_REQUIRE_TRUE( bakedList[0] != nullptr );
     SW_EXPECT_TRUE( bakedList[1] == nullptr );                                                     // 옷에는 그 이름의 모프가 없다 — 바꿀 것이 없어 원본을 그린다
-    SW_EXPECT_NEAR( 1.0f, bakedList[0]->getCPUView().getVertices()[0]._positionArray[2], 1e-5f );    // 2 × 0.5 를 레스트에 구웠다
+    SW_EXPECT_NEAR( 1.0f, bakedList[0]->getCPUView().getVertices()[0]._positions[2], 1e-5f );    // 2 × 0.5 를 레스트에 구웠다
     SW_EXPECT_FALSE( bakedList[0]->findMorphTargetIndex( hashed_string( "Heavy" ) ).has_value() ); // 구운 모프는 사본에서 빠진다
 
     vector<MeshMergePart>           mergePartList;
@@ -112,7 +112,7 @@ SW_TEST_CASE( AppearanceMeshAssemblyTest, BakesBodyShapeThenMergesPartsIntoOneMe
     SW_EXPECT_TRUE( mesh.getSections()[0]._name == hashed_string( "Body" ) );
     SW_EXPECT_TRUE( mesh.getSections()[1]._name == hashed_string( "Torso.Shirt" ) );
     SW_EXPECT_EQUAL( 12u, mesh.getVertexCount() );
-    SW_EXPECT_NEAR( 1.0f, mesh.getCPUView().getVertices()[0]._positionArray[2], 1e-5f );
+    SW_EXPECT_NEAR( 1.0f, mesh.getCPUView().getVertices()[0]._positions[2], 1e-5f );
 
     // 합칠 조각이 없으면 까닭과 함께 거절한다.
     const vector<MeshMergePart>      emptyList;

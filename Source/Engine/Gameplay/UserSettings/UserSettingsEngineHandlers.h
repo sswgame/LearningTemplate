@@ -103,8 +103,8 @@ namespace sw
         [[nodiscard]] bool applyWindowMode( const UserSettingApplyParams& context );
         [[nodiscard]] bool applyResolution( const UserSettingApplyParams& context );
         [[nodiscard]] bool applyVSync( const UserSettingApplyParams& context );
-        void               collectLanguages( vector<UserSettingOption>& outOptionList ) const;
-        void               collectResolutions( vector<UserSettingOption>& outOptionList );
+        void               collectLanguages( vector<UserSettingOption>& outOptions ) const;
+        void               collectResolutions( vector<UserSettingOption>& outOptions );
 
         static bool isWindowModeName( string_view value );
         static bool isResolutionText( string_view value );

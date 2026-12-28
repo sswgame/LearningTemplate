@@ -231,7 +231,7 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( MaxCount = SocialLimit::kMaxLinkPage )
-        vector<SocialLink> _linkList{}; ///< 상한은 `SocialLimit::kMaxLinkPage` 와 같다
+        vector<SocialLink> _links{}; ///< 상한은 `SocialLimit::kMaxLinkPage` 와 같다
     };
 
     /** @brief 친구 접속 상태(`FriendPresence`)의 응답입니다. */

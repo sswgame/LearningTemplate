@@ -109,7 +109,7 @@ namespace sw
 
     HotReloadTrackerSubsystem::HotReloadTrackerSubsystem()
         : _mutex{}
-        , _entryList{}
+        , _entries{}
         , _sequenceAllocator{}
         , _attemptCounts{}
         , _lastElapsedArray{}
@@ -125,7 +125,7 @@ namespace sw
         ScopedLock<mutex>      lock{ _mutex };
         const uint64           sequence = _sequenceAllocator.allocate();
         HotReloadTrackerEntry* pEntry   = nullptr;
-        for ( HotReloadTrackerEntry& entry : _entryList )
+        for ( HotReloadTrackerEntry& entry : _entries )
         {
             if ( entry._source == source && entry._path == path )
             {
@@ -135,19 +135,19 @@ namespace sw
         }
         if ( pEntry == nullptr )
         {
-            if ( _entryList.size() >= kMaxPathCount )
+            if ( _entries.size() >= kMaxPathCount )
             {
                 // 고정 용량 — 가장 오래 소식이 없던 경로를 밀어낸다(낡은 경로도 오래 묵으면 밀린다: 다시 바뀌면 다시 적힌다).
-                auto itOldest = _entryList.begin();
-                for ( auto it = _entryList.begin(); it != _entryList.end(); ++it )
+                auto itOldest = _entries.begin();
+                for ( auto it = _entries.begin(); it != _entries.end(); ++it )
                 {
                     if ( it->_lastRequestSequence < itOldest->_lastRequestSequence )
                         itOldest = it;
                 }
-                _entryList.erase( itOldest );
+                _entries.erase( itOldest );
             }
-            _entryList.push_back( HotReloadTrackerEntry{} );
-            pEntry          = &_entryList.back();
+            _entries.push_back( HotReloadTrackerEntry{} );
+            pEntry          = &_entries.back();
             pEntry->_source = source;
             pEntry->_path   = string( path );
         }
@@ -203,7 +203,7 @@ namespace sw
     bool HotReloadTrackerSubsystem::isStale( HotReloadType source, string_view path ) const
     {
         ScopedLock<mutex> lock{ _mutex };
-        for ( const HotReloadTrackerEntry& entry : _entryList )
+        for ( const HotReloadTrackerEntry& entry : _entries )
         {
             if ( entry._source == source && entry._path == path )
                 return entry.isStale();
@@ -252,7 +252,7 @@ namespace sw
         vector<HotReloadTrackerEntry> copies;
         {
             ScopedLock<mutex> lock{ _mutex };
-            copies = _entryList;
+            copies = _entries;
         }
         VectorUtil::sort( copies, &HotReloadTrackerSubsystemInternal::isLaterRequest );
         return copies;
@@ -262,7 +262,7 @@ namespace sw
     {
         ScopedLock<mutex> lock{ _mutex };
         uint32            count = 0;
-        for ( const HotReloadTrackerEntry& entry : _entryList )
+        for ( const HotReloadTrackerEntry& entry : _entries )
         {
             if ( entry.isStale() )
                 ++count;
@@ -274,7 +274,7 @@ namespace sw
     {
         ScopedLock<mutex> lock{ _mutex };
         uint32            count = 0;
-        for ( const HotReloadTrackerEntry& entry : _entryList )
+        for ( const HotReloadTrackerEntry& entry : _entries )
         {
             if ( entry._source == source )
                 ++count;
@@ -311,7 +311,7 @@ namespace sw
     void HotReloadTrackerSubsystem::clear()
     {
         ScopedLock<mutex> lock{ _mutex };
-        _entryList.clear();
+        _entries.clear();
         for ( uint32 index = 0; index < kTypeCount; ++index )
         {
             _attemptCounts[index]    = 0;

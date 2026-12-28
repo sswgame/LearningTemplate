@@ -5,10 +5,10 @@
 <ZoneProfile>
 	<_modules>
 		<ZoneBehaviorDef _name="water" _type="PhysicsField">
-			<_paramList>
+			<_params>
 				<ZoneParamDef _name="drag" _value="2" />
 				<ZoneParamDef _name="fluidDensity" _value="1" />
-			</_paramList>
+			</_params>
 		</ZoneBehaviorDef>
 	</_modules>
 </ZoneProfile>

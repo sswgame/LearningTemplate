@@ -551,7 +551,7 @@ namespace sw::editor
         pointValue._x = selected._x;
         pointValue._y = selected._y;
         pointValue._z = selected._z;
-        drawFieldRows( "pointValue", pTrack->_pointList[_selectedPoint], *KartTrackPointDef::StaticType(), &pointValue );
+        drawFieldRows( "pointValue", pTrack->_points[_selectedPoint], *KartTrackPointDef::StaticType(), &pointValue );
     }
 
     void KartTrackPanel::drawLapTimeline( uint32 track )

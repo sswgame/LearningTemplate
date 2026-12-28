@@ -643,17 +643,17 @@ SW_TEST_CASE( MatchQueueLogicTest, LobbySettingsMustMatchTheDeclaredRoomRules )
     LobbySnapshot          lobby;
     lobby._maxMemberCount = 2;
     lobby._modeID         = "room";
-    lobby._settingList    = vector<LobbySetting>{ LobbySetting{ "difficulty", "2" } };
+    lobby._settings    = vector<LobbySetting>{ LobbySetting{ "difficulty", "2" } };
     SW_EXPECT_TRUE( queue.validateLobby( lobby ) == MatchmakingResult::Ok );
     for ( const LobbySetting& rejected : { LobbySetting{ "difficulty", "3" }, LobbySetting{ "difficulty", "-1" }, LobbySetting{ "difficulty", "hard" }, LobbySetting{ "map", "1" } } )
     {
-        lobby._settingList = vector<LobbySetting>{ rejected };
+        lobby._settings = vector<LobbySetting>{ rejected };
         SW_EXPECT_TRUE( queue.validateLobby( lobby ).hasError( OnlineError::kInvalidRequest ) );
     }
-    lobby._settingList = vector<LobbySetting>{ LobbySetting{ "difficulty", "0" }, LobbySetting{ "difficulty", "2" } };
+    lobby._settings = vector<LobbySetting>{ LobbySetting{ "difficulty", "0" }, LobbySetting{ "difficulty", "2" } };
     SW_EXPECT_TRUE( queue.validateLobby( lobby ).hasError( OnlineError::kInvalidRequest ) );
     lobby._modeID      = "duel";
-    lobby._settingList = vector<LobbySetting>{ LobbySetting{ "difficulty", "1" } };
+    lobby._settings = vector<LobbySetting>{ LobbySetting{ "difficulty", "1" } };
     SW_EXPECT_TRUE( queue.validateLobby( lobby ).hasError( OnlineError::kInvalidRequest ) );
 }
 
@@ -1030,7 +1030,7 @@ SW_TEST_CASE( MatchQueueLogicTest, LobbySettingsReachTheGameServerSeat )
     lobby._modeID  = "duel";
     lobby._members.push_back( LobbyMember{ kAlice, 0, SW_TRUE } );
     lobby._members.push_back( LobbyMember{ kBob, 1, SW_TRUE } );
-    lobby._settingList = vector<LobbySetting>{ LobbySetting{ "difficulty", "2" } };
+    lobby._settings = vector<LobbySetting>{ LobbySetting{ "difficulty", "2" } };
     world._server._queue.placeLobby( lobby, kNow );
     world._server.poll( kNow );
     agent.update( kNow + Duration::fromMilliseconds( 1 ) );
@@ -1038,8 +1038,8 @@ SW_TEST_CASE( MatchQueueLogicTest, LobbySettingsReachTheGameServerSeat )
 
     const MatchPlayerSlot* const pSeat = agent.findSeat( kAlice );
     SW_REQUIRE_NOT_NULL( pSeat );
-    SW_REQUIRE_EQUAL( size_t( 1 ), pSeat->_settingList.size() );
-    SW_EXPECT_TRUE( pSeat->_settingList[0]._value == "2" );
+    SW_REQUIRE_EQUAL( size_t( 1 ), pSeat->_settings.size() );
+    SW_EXPECT_TRUE( pSeat->_settings[0]._value == "2" );
     agent.shutdown();
 }
 
@@ -1347,7 +1347,7 @@ SW_TEST_CASE( MatchQueueLogicTest, StoreSanctionSourceReadsActiveBan )
     MemoryServiceDatabase database;
     MemoryServiceStore    store( &database );
     ServiceSanctionState  state;
-    state._untilArray[ServiceSanctionType::MatchBan] = kNow + Duration::fromMilliseconds( 100 );
+    state._untilByType[ServiceSanctionType::MatchBan] = kNow + Duration::fromMilliseconds( 100 );
     ServiceTransaction transaction;
     ServiceSanctionStore::stageWrite( transaction, kBob, state );
     SW_REQUIRE_TRUE( database.commit( transaction ) == ServiceStoreResult::Ok );

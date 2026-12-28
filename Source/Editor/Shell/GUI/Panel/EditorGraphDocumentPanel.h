@@ -10,7 +10,7 @@
  * 이유로 뼈대도 여기에 모읍니다.
  *
  * [애셋에 요구하는 것]
- * `AssetType` 은 `_nodes` 와 `_linkList` 를 가지고 `toXML()` 과 `loadFromDetachedText()` 을 제공해야 합니다. 노드와 링크 타입은
+ * `AssetType` 은 `_nodes` 와 `_links` 를 가지고 `toXML()` 과 `loadFromDetachedText()` 을 제공해야 합니다. 노드와 링크 타입은
  * 그 목록에서 추론하므로 애셋이 따로 별칭을 노출할 필요는 없습니다.
  * 패널은 애셋을 통째로 보관하고 있습니다(`_graph`). 노드와 링크만 따로 들면 캔버스에 없는 필드(애니메이션 그래프의 레이어와 본 마스크)가
  * 읽기 → 저장 · Undo 를 한 번 지날 때마다 조용히 사라집니다.
@@ -105,7 +105,7 @@ namespace sw::editor
     {
     protected:
         using NodeList = decltype( AssetType::_nodes );
-        using LinkList = decltype( AssetType::_linkList );
+        using LinkList = decltype( AssetType::_links );
         using NodeType = typename NodeList::value_type;
         using LinkType = typename LinkList::value_type;
         /** @brief 링크 양 끝의 노드 id 를 꺼내는 함수입니다(복사 · 붙여 넣기 · 복제). */
@@ -159,7 +159,7 @@ namespace sw::editor
         }
 
         /** @brief 다음에 쓸 링크 ID 입니다. */
-        uint32 computeNextLinkID() const { return nextItemID( _graph._linkList ); }
+        uint32 computeNextLinkID() const { return nextItemID( _graph._links ); }
 
         /** @brief 편집 중인 애셋의 사본입니다. */
         AssetType captureGraphData() const { return _graph; }
@@ -266,7 +266,7 @@ namespace sw::editor
             const utf8* pLabel = nullptr; // 한 번의 지우기(고른 것 전부)는 되돌리기 한 단계다 — 지운 것마다 알리면 그때마다 문서 글 전체를 지었다
             for ( const uint32 id : removal._linkIDs )
             {
-                VectorUtil::removeIf( _graph._linkList, [id]( const LinkType& link )
+                VectorUtil::removeIf( _graph._links, [id]( const LinkType& link )
                 { return link._id == id; } );
                 pLabel = pDeleteLinkLabel;
             }
@@ -276,7 +276,7 @@ namespace sw::editor
             {
                 VectorUtil::removeIf( _graph._nodes, [id]( const NodeType& node )
                 { return node._id == id; } );
-                VectorUtil::removeIf( _graph._linkList, [id, &linkTouchesNode]( const LinkType& link )
+                VectorUtil::removeIf( _graph._links, [id, &linkTouchesNode]( const LinkType& link )
                 { return linkTouchesNode( link, id ); } );
                 onNodeDeleted( id );
                 pLabel = pDeleteNodeLabel;
@@ -382,13 +382,13 @@ namespace sw::editor
                 if ( ContainerUtil::contains( nodeIDSet, node._id ) )
                     copied._nodes.push_back( node );
             }
-            for ( const LinkType& link : _graph._linkList )
+            for ( const LinkType& link : _graph._links )
             {
                 uint32 fromNode = 0;
                 uint32 toNode   = 0;
                 linkNodes( link, fromNode, toNode );
                 if ( ContainerUtil::contains( nodeIDSet, fromNode ) && ContainerUtil::contains( nodeIDSet, toNode ) )
-                    copied._linkList.push_back( link );
+                    copied._links.push_back( link );
             }
             applyNodeRules( copied );
             return copied;
@@ -418,14 +418,14 @@ namespace sw::editor
                 return iter != newIDMap.end() ? iter->second : 0;
             };
             uint32 newLinkID = computeNextLinkID();
-            for ( LinkType& link : pieces._linkList )
+            for ( LinkType& link : pieces._links )
             {
                 uint32 fromNode = 0;
                 uint32 toNode   = 0;
                 linkNodes( link, fromNode, toNode );
                 link._id = newLinkID++;
                 remapLink( link, mapID( fromNode ), mapID( toNode ) );
-                _graph._linkList.push_back( link );
+                _graph._links.push_back( link );
             }
             applyNodeRules( _graph );
             _nodeGraph.clearSelectionOnNextDraw();

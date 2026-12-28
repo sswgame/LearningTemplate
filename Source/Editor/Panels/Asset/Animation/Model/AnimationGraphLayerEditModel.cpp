@@ -97,16 +97,16 @@ namespace sw::editor
 
     void AnimationGraphLayerEditModel::addMaskEntry( AnimationBoneMaskDef& inoutMask, const hashed_string& firstBoneName )
     {
-        if ( inoutMask._entryList.empty() == false )
+        if ( inoutMask._entries.empty() == false )
         {
-            const AnimationBoneMaskEntry last = inoutMask._entryList.back(); // push_back 이 저장소를 옮길 수 있어 값으로 먼저 뜬다
-            inoutMask._entryList.push_back( last );
+            const AnimationBoneMaskEntry last = inoutMask._entries.back(); // push_back 이 저장소를 옮길 수 있어 값으로 먼저 뜬다
+            inoutMask._entries.push_back( last );
             return;
         }
         AnimationBoneMaskEntry entry{};
         entry._bone   = firstBoneName.empty() ? hashed_string( AnimationGraphLayerEditModelInternal::kNewBoneName ) : firstBoneName;
         entry._weight = 1.0f;
-        inoutMask._entryList.push_back( entry );
+        inoutMask._entries.push_back( entry );
     }
 
     const AnimationGraphLayerDef* AnimationGraphLayerEditModel::findLayerUsingMask( const AnimationGraphAsset& graph, const hashed_string& maskName )

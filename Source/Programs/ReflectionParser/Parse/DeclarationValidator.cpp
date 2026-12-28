@@ -93,7 +93,7 @@ namespace sw
             /** @brief @p type 이 부모를 가리키는 칸(`InheritParent`)을 선언했는지 봅니다. */
             static bool hasInheritParent( const ParsedTypeInfo& type )
             {
-                return ContainerUtil::containsIf( type._propertyList, []( const ParsedPropertyInfo& prop )
+                return ContainerUtil::containsIf( type._properties, []( const ParsedPropertyInfo& prop )
                 { return prop._bInheritParent == SW_TRUE; } );
             }
         };
@@ -123,7 +123,7 @@ namespace sw
                                     type._fullyQualifiedName, type._readValidate );
             bValid = false;
         }
-        for ( ParsedPropertyInfo& prop : type._propertyList )
+        for ( ParsedPropertyInfo& prop : type._properties )
         {
             if ( prop._repNotify.empty() )
                 continue;
@@ -147,7 +147,7 @@ namespace sw
     bool DeclarationValidator::validatePropertyFlags( const ParsedTypeInfo& type )
     {
         bool bValid = true;
-        for ( const ParsedPropertyInfo& prop : type._propertyList )
+        for ( const ParsedPropertyInfo& prop : type._properties )
         {
             const string owner = TypeSpelling::joinScope( type._fullyQualifiedName, prop._name );
             // 기본값은 칸 하나에 넣는 대입으로 생성된다(`_pApplyDefault`) — 컨테이너는 읽기가 원소를 채우므로 기본값 자리가 없다.
@@ -270,7 +270,7 @@ namespace sw
     bool DeclarationValidator::validatePropertyRedirects( const ParsedTypeInfo& type )
     {
         bool                              bValid     = true;
-        const vector<ParsedPropertyInfo>& properties = type._propertyList;
+        const vector<ParsedPropertyInfo>& properties = type._properties;
         vector<string_view>               seenAliases{};
         // 직접 적은 이름(`PROPERTY( Name = "type" )`)이 다른 칸의 속성 이름(`_type` → `type`)과 겹치면 속성으로 읽는 문서(`XMLFields`)에서 한 속성이 두 칸으로 읽힌다.
         // 칸 이름끼리(`_glide` 와 `_bGlide`)는 보지 않는다 — 씬 · 프리팹 문서는 `_` 를 떼지 않은 이름으로 적어 겹치지 않는다.

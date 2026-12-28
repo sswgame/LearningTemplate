@@ -10,7 +10,7 @@
 namespace sw
 {
     GameFeatureComponentSubsystem::GameFeatureComponentSubsystem()
-        : _ruleList{}
+        : _rules{}
         , _receivers{}
         , _ruleIDAllocator{}
     {
@@ -31,7 +31,7 @@ namespace sw
         rule._receiver      = receiver;
         rule._componentType = componentType;
         rule._pConfigure    = pConfigure;
-        _ruleList.push_back( rule );
+        _rules.push_back( rule );
         for ( GameFeatureReceiverComponent* pReceiver : _receivers )
         {
             if ( pReceiver->getReceiver() == receiver )
@@ -42,7 +42,7 @@ namespace sw
 
     void GameFeatureComponentSubsystem::removeRule( uint32 ruleID )
     {
-        (void)VectorUtil::removeIf( _ruleList, [ruleID]( const GameFeatureComponentRule& rule ) // 없는 번호면 붙인 것도 없다
+        (void)VectorUtil::removeIf( _rules, [ruleID]( const GameFeatureComponentRule& rule ) // 없는 번호면 붙인 것도 없다
         { return rule._ruleID == ruleID; } );
         for ( GameFeatureReceiverComponent* pReceiver : _receivers )
         {
@@ -55,7 +55,7 @@ namespace sw
         if ( VectorUtil::addUnique( _receivers, &receiver ) == false )
             return;
         receiver.linkComponents( this );
-        for ( const GameFeatureComponentRule& rule : _ruleList )
+        for ( const GameFeatureComponentRule& rule : _rules )
         {
             if ( receiver.getReceiver() == rule._receiver )
                 receiver.addFeatureComponent( rule );

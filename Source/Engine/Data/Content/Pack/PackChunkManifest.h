@@ -68,7 +68,7 @@ namespace sw
     struct PackSceneEntry
     {
         string         _sceneID;
-        vector<string> _chunkList;
+        vector<string> _chunks;
     };
 
     /**

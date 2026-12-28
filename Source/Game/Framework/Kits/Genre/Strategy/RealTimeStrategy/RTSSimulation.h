@@ -450,7 +450,7 @@ namespace sw
         template <typename TFunction>
         void forEachUnit( TFunction&& function ) const
         {
-            for ( const RTSUnit& unit : _unitList )
+            for ( const RTSUnit& unit : _units )
             {
                 if ( unit._bAlive )
                     function( unit );
@@ -617,7 +617,7 @@ namespace sw
         GridPathfinder                          _waterPathfinder; ///< 해상 유닛은 수가 적어 요청 줄 없이 그 자리에서 경로를 구한다
         GridPathSolver                          _pathSolver;      ///< 땅 격자 경로 풀이(레인마다 탐색기) — `_pathQueue` 보다 먼저 선언한다
         PathRequestQueue<GridPathSolver>        _pathQueue;       ///< 이번 걸음의 땅 경로 요청 — 걸음 끝에 한 번 워커로 풀고 요청 순서대로 적용한다
-        PagedArray<RTSUnit, PagedArraySequence> _unitList;        ///< 슬롯 번호가 id 의 index 이다(주소가 고정된 줄이라 걸음 중에 유닛이 생겨도 다른 유닛 참조가 유지된다)
+        PagedArray<RTSUnit, PagedArraySequence> _units;           ///< 슬롯 번호가 id 의 index 이다(주소가 고정된 줄이라 걸음 중에 유닛이 생겨도 다른 유닛 참조가 유지된다)
         vector<uint32>                          _generations;     ///< 슬롯마다의 세대
         IDAllocator<uint32, IDPolicy::Reuse>    _freeSlot;
         vector<RTSPlayer>                       _players;

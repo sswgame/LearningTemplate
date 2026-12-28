@@ -85,7 +85,7 @@ namespace sw
         uint64                   _drawCount{ 0 };     ///< 낸 드로우(멀티 드로우는 한 번)
         uint64                   _triangleCount{ 0 }; ///< 삼각형 상한의 합
         uint64                   _serial{ 0 };        ///< 공개 번호(0 이면 아직 없다)
-        vector<RenderPassStats>  _passList;           ///< 드로우를 낸 패스만, 삼각형이 많은 것 먼저(같으면 이름순)
+        vector<RenderPassStats>  _passes;             ///< 드로우를 낸 패스만, 삼각형이 많은 것 먼저(같으면 이름순)
         vector<RenderBatchStats> _meshes;             ///< 낸 배치의 메시별 합, 삼각형이 많은 것 먼저(같으면 이름순)
         vector<RenderBatchStats> _materials;          ///< 낸 배치의 머티리얼별 합, 같은 순서
         /** @brief 까닭(`DrawGroupBreak` 번호)마다, 앞 묶음에 붙지 못하고 새 멀티 드로우가 시작된 횟수입니다. */

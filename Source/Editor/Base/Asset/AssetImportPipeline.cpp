@@ -80,7 +80,7 @@ namespace sw::editor
                 {
                     paths.push_back( PathUtil::normalizePath( reference ).str() );
                 }
-                for ( const AbsolutePath& file : input._fileList )
+                for ( const AbsolutePath& file : input._files )
                 {
                     const string assetID = toImportAssetID( contentRoot, file.str() );
                     if ( assetID.empty() == false )
@@ -1370,7 +1370,7 @@ namespace sw::editor
         vector<AbsolutePath> roots;
         for ( const AssetSourceBatchEntry& entry : entries )
         {
-            AssetSourceBatchItem& item = batch._itemList[entry._itemIndex];
+            AssetSourceBatchItem& item = batch._items[entry._itemIndex];
             item._bRan                 = true;
             item._bHandled             = true;
             VectorUtil::addUnique( roots, batch._assetPaths.getRootFolderPathFor( item._relativePath ) );
@@ -1386,7 +1386,7 @@ namespace sw::editor
             vector<string> sourcePaths;
             for ( const AssetSourceBatchEntry& entry : entries )
             {
-                if ( batch._assetPaths.getRootFolderPathFor( batch._itemList[entry._itemIndex]._relativePath ) == root )
+                if ( batch._assetPaths.getRootFolderPathFor( batch._items[entry._itemIndex]._relativePath ) == root )
                     sourcePaths.insert( sourcePaths.end(), entry._sourcePaths.begin(), entry._sourcePaths.end() );
             }
             // 대조한 원본 폴더의 기록 파일 — 잡이 입력 역참조(`AssetImportInputIndex::refreshRecord`)를 이것으로 고친다.
@@ -1420,7 +1420,7 @@ namespace sw::editor
             }
             for ( const AssetSourceBatchEntry& entry : entries )
             {
-                AssetSourceBatchItem& item = batch._itemList[entry._itemIndex];
+                AssetSourceBatchItem& item = batch._items[entry._itemIndex];
                 for ( const string& sourcePath : entry._sourcePaths )
                 {
                     const string key       = PathUtil::normalizePath( sourcePath ).str();

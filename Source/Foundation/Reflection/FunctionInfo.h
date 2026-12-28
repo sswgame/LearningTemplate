@@ -51,7 +51,7 @@ namespace sw
         string                               _name;
         hashed_string                        _hashName;
         string                               _returnTypeName; ///< 정규 타입 이름(예: void, int32)
-        vector<FunctionParameterInfo>        _parameterList;  ///< 선언 순서대로 나열한 인자다. 이름, 타입, 기본 인자를 담는다
+        vector<FunctionParameterInfo>        _parameters;     ///< 선언 순서대로 나열한 인자다. 이름, 타입, 기본 인자를 담는다
         ReflectMetadataBox<FunctionMetadata> _metadata;       ///< `FUNCTION()` 에 적은 메타데이터(`PropertyMetadata.h`)
         /**
          * @brief 인자 묶음을 받아 메서드를 부르는 함수입니다.
@@ -68,7 +68,7 @@ namespace sw
         explicit FunctionInfo( const FunctionDesc& desc );
 
         /** @brief 인자 개수입니다. */
-        uint32 getParameterCount() const noexcept { return static_cast<uint32>( _parameterList.size() ); }
+        uint32 getParameterCount() const noexcept { return static_cast<uint32>( _parameters.size() ); }
 
         /** @brief 커스텀 메타데이터 태그를 조회합니다. */
         const string* findCustomMeta( const hashed_string& key ) const noexcept;
@@ -82,8 +82,8 @@ namespace sw
     struct SW_API EventInfo
     {
         hashed_string                        _name;
-        vector<FunctionParameterInfo>        _parameterList; ///< 이름은 선언에서 가져오고, 변환 테이블은 `setOps` 가 템플릿 인자에서 채운다
-        ReflectMetadataBox<PropertyMetadata> _metadata;      ///< 표시용 메타(Category, DisplayName, Tooltip, Meta, HideInInspector)만 쓴다
+        vector<FunctionParameterInfo>        _parameters; ///< 이름은 선언에서 가져오고, 변환 테이블은 `setOps` 가 템플릿 인자에서 채운다
+        ReflectMetadataBox<PropertyMetadata> _metadata;   ///< 표시용 메타(Category, DisplayName, Tooltip, Meta, HideInInspector)만 쓴다
         /** @brief 바인딩, 해제, 호출, 인자 변환을 담은 테이블입니다(`ReflectEventOpsOf<필드 타입>::kOps`). */
         const ReflectEventOps* _pOps;
         size_t                 _offset; ///< 인스턴스 안에서 델리게이트 필드가 있는 오프셋이다
@@ -100,6 +100,6 @@ namespace sw
         /** @brief 인스턴스 안 델리게이트 필드의 주소입니다. */
         const void* getEventPointer( const void* pInstance ) const noexcept { return reinterpret_cast<const utf8*>( pInstance ) + _offset; }
         /** @brief 인자 개수입니다. */
-        uint32 getParameterCount() const noexcept { return static_cast<uint32>( _parameterList.size() ); }
+        uint32 getParameterCount() const noexcept { return static_cast<uint32>( _parameters.size() ); }
     };
 } // namespace sw

@@ -80,9 +80,9 @@ namespace sw::editor
                 const optional<size_t> depth = findBoneDepth( value );
                 if ( depth.has_value() == false )
                     return string{ value };
-                if ( *depth >= params._boneList.size() )
+                if ( *depth >= params._bones.size() )
                     return unexpected( Error{ ErrorType::InvalidArgument, "the picked bone has too few ancestors for this node type", params._type.view() } );
-                return string{ params._boneList[*depth].view() };
+                return string{ params._bones[*depth].view() };
             }
 
             /** @brief 틀에서 복사한 원소 @p element 와 그 아래 원소의 속성 값 · 잎 원소 글에 든 자리 표시를 풉니다. */

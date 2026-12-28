@@ -203,7 +203,7 @@ namespace sw
                 const bool           bDialLock  = pLock != nullptr && pLock->isDial();
                 const bool           bCodeKnown = spot._clue.empty() || requireSession().hasClue( spot._clue );
                 if ( bDialLock && bCodeKnown )
-                    (void)requireSession().enterDialCode( spot._id, pLock->_digitList ); // 단서가 번호를 알려 준다
+                    (void)requireSession().enterDialCode( spot._id, pLock->_digits ); // 단서가 번호를 알려 준다
                 break;
             }
             case SurvivalHorrorInteractionPointType::Deduction:

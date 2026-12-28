@@ -37,12 +37,12 @@ namespace sw
             if ( recorder._pDevice == nullptr )
                 return;
             // 주 시점과 추가 뷰: 장면 깊이 첨부는 프레임 사이에 그대로 남아 있다(이번 프레임 뷰 그래프가 쓰기 전이다). 칸은 HZB 와 같다(뷰 번호, 주 시점이 0).
-            for ( uint32 viewIndex = 0; viewIndex < static_cast<uint32>( recorder._state._viewList.size() ); ++viewIndex )
+            for ( uint32 viewIndex = 0; viewIndex < static_cast<uint32>( recorder._state._views.size() ); ++viewIndex )
             {
-                recorder.recordDepthHistory( graphContext, *recorder._state._viewList[viewIndex], viewIndex );
+                recorder.recordDepthHistory( graphContext, *recorder._state._views[viewIndex], viewIndex );
             }
             // 비 가림 맵 — 지난 프레임에 그린 맵을 GPU 강수가 읽는 R32 로 옮긴다(뷰 다음 칸). 상태 규칙은 장면 깊이와 같다.
-            const uint32 rainSlot = static_cast<uint32>( recorder._state._viewList.size() );
+            const uint32 rainSlot = static_cast<uint32>( recorder._state._views.size() );
             if ( recorder.canCopyRainOcclusion() && graphContext.isRegistered( ViewGraphResource::getDepthHistory(), rainSlot ) )
             {
                 recorder.drawDepthCopy( cmd, recorder._state._rainOcclusion.getDepth()._srv, recorder._state._rainOcclusion.getParticleDepth() );
@@ -73,9 +73,9 @@ namespace sw
                                                    view._depthHistoryViewProj, bWriteTiles, view );
             };
             // 주 시점만 가림 타일(16 px 밉)도 쓴다 — 게임 스레드의 가림 질의가 되읽는다(복사는 그래프 뒤 `endFrame`).
-            for ( uint32 viewIndex = 0; viewIndex < static_cast<uint32>( recorder._state._viewList.size() ); ++viewIndex )
+            for ( uint32 viewIndex = 0; viewIndex < static_cast<uint32>( recorder._state._views.size() ); ++viewIndex )
             {
-                FrameViewTarget& view = *recorder._state._viewList[viewIndex];
+                FrameViewTarget& view = *recorder._state._views[viewIndex];
                 if ( view._bRenderThisFrame == SW_FALSE )
                     continue;
                 const bool bMainView = &view == &recorder._state.getMainView();

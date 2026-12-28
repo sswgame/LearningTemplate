@@ -72,7 +72,7 @@ namespace sw
         outVolumes.clear();
         for ( const NavMeshObstacleComponent* pObstacle : obstacles )
         {
-            if ( pObstacle->_bCarved == SW_TRUE && pObstacle->_volume._pointList.empty() == false )
+            if ( pObstacle->_bCarved == SW_TRUE && pObstacle->_volume._points.empty() == false )
                 outVolumes.push_back( pObstacle->_volume );
         }
     }
@@ -150,12 +150,12 @@ namespace sw
             if ( bVolumeChanged == false && pObstacle->_bCarved == SW_TRUE )
                 continue;
             const NavConvexVolume& volume = pObstacle->_volume;
-            if ( volume._pointList.size() < 2 )
+            if ( volume._points.size() < 2 )
                 continue;
             const AABB    bounds   = volume.computeBounds();
             const float3  center   = ( bounds._min + bounds._max ) * 0.5f;
-            const float3& first    = volume._pointList[0];
-            const float3& second   = volume._pointList[1];
+            const float3& first    = volume._points[0];
+            const float3& second   = volume._points[1];
             const float32 yaw      = OrientationUtil::computeYaw( second - first );
             const bool    bMoved   = ( center - pObstacle->_carvedPosition ).getLength() > moveThreshold;
             const bool    bTurned  = MathUtil::abs( MathUtil::wrapAngle( yaw - pObstacle->_carvedYaw ) ) > Internal::kObstacleTurnThreshold;

@@ -57,8 +57,8 @@ namespace sw
                 ServiceSanctionState state;
                 if ( ServiceSanctionStore::readState( connection, identity._accountID, state ) != ServiceStoreResult::Ok )
                     return;
-                state._untilArray[ServiceSanctionType::Suspend] = ServiceSanctionState::kPermanent;
-                state._reasonCode                               = "dev.suspend";
+                state._untilByType[ServiceSanctionType::Suspend] = ServiceSanctionState::kPermanent;
+                state._reasonCode                                = "dev.suspend";
                 ServiceTransaction transaction;
                 ServiceSanctionStore::stageWrite( transaction, identity._accountID, state );
                 _bSuspended = ServiceCommitRunner::commitOnce( connection, transaction ) == ServiceStoreResult::Ok ? SW_TRUE : SW_FALSE;
@@ -108,7 +108,7 @@ namespace sw
                 uint64                       version = 0;
                 if ( ServiceSanctionStore::readOperator( connection, instigator._accountID, record, version ) != ServiceStoreResult::Ok )
                     return;
-                record._channelList = { _channelNumber };
+                record._channels = { _channelNumber };
                 ServiceTransaction transaction;
                 ServiceSanctionStore::stageOperator( transaction, instigator._accountID, record, version );
                 _targetID  = target._accountID;

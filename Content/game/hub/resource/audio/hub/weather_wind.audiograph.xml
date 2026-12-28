@@ -6,22 +6,22 @@
 			<_inputs>
 				<item>Source</item>
 			</_inputs>
-			<_parameterList>
+			<_parameters>
 				<AudioGraphParameterDef _name="frequencyHz" _value="300" _parameter="WeatherWind">
 					<_curve><_keys>
 						<FloatCurveKey _interpolation="Linear" _time="0" _value="180" />
 						<FloatCurveKey _interpolation="Linear" _time="1" _value="620" />
 					</_keys></_curve>
 				</AudioGraphParameterDef>
-			</_parameterList>
+			</_parameters>
 		</AudioGraphNodeDef>
 		<AudioGraphNodeDef _name="Level" _type="Gain">
 			<_inputs>
 				<item>Howl</item>
 			</_inputs>
-			<_parameterList>
+			<_parameters>
 				<AudioGraphParameterDef _name="volumeDb" _value="-10" />
-			</_parameterList>
+			</_parameters>
 		</AudioGraphNodeDef>
 	</_nodes>
 </AudioGraphDef>

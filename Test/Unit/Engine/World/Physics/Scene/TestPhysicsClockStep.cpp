@@ -211,7 +211,7 @@ namespace
             box._type        = PhysicsShapeType3D::Box;
             box._halfExtents = halfExtents;
             PhysicsBodyDesc3D desc;
-            desc._shapeList.push_back( box );
+            desc._shapes.push_back( box );
             desc._position               = position;
             desc._type                   = type;
             desc._userData               = userData;
@@ -226,7 +226,7 @@ namespace
             box._type        = PhysicsShapeType2D::Box;
             box._halfExtents = halfExtents;
             PhysicsBodyDesc2D desc;
-            desc._shapeList.push_back( box );
+            desc._shapes.push_back( box );
             desc._position               = position;
             desc._type                   = type;
             desc._userData               = userData;

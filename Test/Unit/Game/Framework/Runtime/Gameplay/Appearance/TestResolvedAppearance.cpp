@@ -740,8 +740,8 @@ SW_TEST_CASE( CharacterAppearanceCatalogTest, SameSourceReloadReplacesThePreset 
     SW_REQUIRE_EQUAL( catalog.getPresets().size(), size_t{ 1 } );
     const CharacterAppearanceDef* pPreset = catalog.findPreset( hashed_string( "Soldier" ) );
     SW_REQUIRE_NOT_NULL( pPreset );
-    SW_REQUIRE_EQUAL( pPreset->_faceList.size(), size_t{ 1 } );
-    SW_EXPECT_TRUE( pPreset->_faceList[0] == hashed_string( "face_b" ) );
+    SW_REQUIRE_EQUAL( pPreset->_faces.size(), size_t{ 1 } );
+    SW_EXPECT_TRUE( pPreset->_faces[0] == hashed_string( "face_b" ) );
 }
 
 // 다른 파일(카탈로그 파일 · 다른 프리셋 에셋)이 같은 id 를 쓰면 오류를 남기고 먼저 읽은 것을 둔다. 오류에는 두 파일 이름이 다 있다(데이터 작성자가 겹친 쪽을 찾는다).
@@ -771,7 +771,7 @@ SW_TEST_CASE( CharacterAppearanceCatalogTest, OtherSourceWithTheSameIDIsRejected
     SW_REQUIRE_EQUAL( catalog.getPresets().size(), size_t{ 2 } );
     const CharacterAppearanceDef* pSoldier = catalog.findPreset( hashed_string( "Soldier" ) );
     SW_REQUIRE_NOT_NULL( pSoldier );
-    SW_EXPECT_TRUE( pSoldier->_faceList[0] == hashed_string( "face_a" ) );
+    SW_EXPECT_TRUE( pSoldier->_faces[0] == hashed_string( "face_a" ) );
     SW_EXPECT_TRUE( pSoldier->_source == string( "presets.xml" ) );
 }
 
@@ -790,7 +790,7 @@ SW_TEST_CASE( CharacterAppearanceCatalogTest, RepeatedIDInOneFileIsRejected )
     SW_EXPECT_EQUAL( context.getIssues()[0]._message, string( "presets.xml:1: id 'Soldier' is defined twice (first in 'presets.xml')" ) );
     SW_EXPECT_TRUE( context.getIssues()[0]._sourceLabel.empty() ); // 파일 이름은 글 머리에 달고 문맥의 출처 이름은 바꾸지 않는다
     SW_REQUIRE_EQUAL( catalog.getPresets().size(), size_t{ 1 } );
-    SW_EXPECT_TRUE( catalog.getPresets()[0]._faceList[0] == hashed_string( "face_a" ) );
+    SW_EXPECT_TRUE( catalog.getPresets()[0]._faces[0] == hashed_string( "face_a" ) );
 }
 
 // 정의 하나 안의 자식 목록(프리셋 값 · 견본)에 같은 키를 두 번 적으면 오류에 파일 · 원소 · 주인 id 가 다 있고 먼저 적은 것이 남는다.
@@ -807,8 +807,8 @@ SW_TEST_CASE( CharacterAppearanceCatalogTest, RepeatedChildEntryNamesItsOwner )
     SW_EXPECT_EQUAL( context.getIssues()[0]._message, string( "presets.xml:1: <Value> 'Height' is listed twice in 'Soldier'" ) );
     const CharacterAppearanceDef* pSoldier = catalog.findPreset( hashed_string( "Soldier" ) );
     SW_REQUIRE_NOT_NULL( pSoldier );
-    SW_REQUIRE_EQUAL( pSoldier->_valueList.size(), size_t{ 1 } );
-    SW_EXPECT_NEAR( pSoldier->_valueList[0]._min, 0.5f, MathUtil::kEpsilon );
+    SW_REQUIRE_EQUAL( pSoldier->_values.size(), size_t{ 1 } );
+    SW_EXPECT_NEAR( pSoldier->_values[0]._min, 0.5f, MathUtil::kEpsilon );
 
     CustomizationSchemaCatalog schemas;
     ValidationContext          schemaContext;

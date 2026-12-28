@@ -101,8 +101,8 @@ namespace sw::editor
             KartTrackRow&       row = _tracks[index];
             const KartTrackDef& def = _runtime.getAt( index );
             row._element            = tracks[index];
-            collectChildren( row._element, Internal::kPointElement, row._pointList );
-            if ( matchRuntimeCount( row._pointList.size(), def._controlPoints.size() ) == false )
+            collectChildren( row._element, Internal::kPointElement, row._points );
+            if ( matchRuntimeCount( row._points.size(), def._controlPoints.size() ) == false )
             {
                 _tracks.clear();
                 return;
@@ -171,17 +171,17 @@ namespace sw::editor
     bool KartTrackEditModel::setPointPosition( uint32 track, uint32 point, float32 x, float32 z )
     {
         const KartTrackRow* pTrack = findTrack( track );
-        if ( pTrack == nullptr || point >= pTrack->_pointList.size() )
+        if ( pTrack == nullptr || point >= pTrack->_points.size() )
             return false;
-        return setAttributes( pTrack->_pointList[point], { makeNumber( XMLFields::getFieldAttributeName( &KartTrackPointDef::_x ), x ),
-                                                           makeNumber( XMLFields::getFieldAttributeName( &KartTrackPointDef::_z ), z ) } );
+        return setAttributes( pTrack->_points[point], { makeNumber( XMLFields::getFieldAttributeName( &KartTrackPointDef::_x ), x ),
+                                                        makeNumber( XMLFields::getFieldAttributeName( &KartTrackPointDef::_z ), z ) } );
     }
 
     bool KartTrackEditModel::addPoint( uint32 track )
     {
         using Internal             = KartTrackEditModelInternal;
         const KartTrackRow* pTrack = findTrack( track );
-        if ( pTrack == nullptr || pTrack->_pointList.size() < kMinPointCount )
+        if ( pTrack == nullptr || pTrack->_points.size() < kMinPointCount )
             return false;
         // 새 `<Point>` 는 트랙의 마지막 자식이라 조절점 순서의 끝이다 — 마지막 점과 첫 점을 잇는 닫는 구간의 가운데에 놓는다.
         const vector<float3>&          points = _runtime.getAt( track )._controlPoints;
@@ -197,8 +197,8 @@ namespace sw::editor
     bool KartTrackEditModel::removePoint( uint32 track, uint32 point )
     {
         const KartTrackRow* pTrack     = findTrack( track );
-        const bool          bRemovable = pTrack != nullptr && point < pTrack->_pointList.size() && pTrack->_pointList.size() > kMinPointCount;
-        return bRemovable && removeElement( pTrack->_pointList[point] );
+        const bool          bRemovable = pTrack != nullptr && point < pTrack->_points.size() && pTrack->_points.size() > kMinPointCount;
+        return bRemovable && removeElement( pTrack->_points[point] );
     }
 
     optional<uint32> KartTrackEditModel::addMarker( uint32 track, KartMarkerType type, float32 at )

@@ -98,7 +98,7 @@ namespace sw::editor
     /** @brief 계층 창이 한 프레임 그릴 값입니다. 포인터 · 참조를 두지 않는다(MVVM 계약). */
     struct HierarchyViewState
     {
-        vector<HierarchyRowEntry> _entryList{};         ///< 위에서 아래 순서의 행 · 묶음
+        vector<HierarchyRowEntry> _entries{};           ///< 위에서 아래 순서의 행 · 묶음
         vector<uint64>            _selectedObjectIDs{}; ///< 메인 선택의 오브젝트 id(맥락 메뉴의 대상 스냅숏)
         string                    _renameStartText{};   ///< 이번 프레임에 시작한 이름 바꾸기의 처음 글(`_bRenameStarted`)
         uint64                    _selectedComponentID{ 0 };
@@ -122,7 +122,7 @@ namespace sw::editor
     /** @brief "모두 선택" 하위 메뉴(이 오브젝트의 컴포넌트 종류 · 태그를 가진 오브젝트 모두)입니다. 앞 `_typeCount` 개가 종류, 나머지가 태그입니다. */
     struct HierarchySelectSameMenu
     {
-        vector<HierarchySelectSameItem> _itemList{};
+        vector<HierarchySelectSameItem> _items{};
         uint32                          _typeCount{ 0 };
     };
 

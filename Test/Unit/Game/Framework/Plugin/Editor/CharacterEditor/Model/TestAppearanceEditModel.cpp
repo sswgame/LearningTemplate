@@ -81,7 +81,7 @@ SW_TEST_CASE( AppearanceEditModelTest, SnapshotBytesGrowWithNestedLists )
     SW_EXPECT_TRUE( slotBytes > emptyBytes );
     SkinLayerValue rose;
     rose._layer = hashed_string( "rose_tattoo" );
-    selection._skinLayerList.push_back( rose );
+    selection._skinLayers.push_back( rose );
     SW_EXPECT_TRUE( EditSnapshotBytes::measure( selection ) > slotBytes );
 }
 

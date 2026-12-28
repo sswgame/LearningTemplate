@@ -63,7 +63,7 @@ namespace sw
         , _bActivateOnBeginPlay{ SW_FALSE }
         , _bPlaying{ SW_FALSE }
         , _reserved{ 0 }
-        , _pointList{}
+        , _points{}
         , _baseObject{}
         , _fillObject{}
     {
@@ -104,7 +104,7 @@ namespace sw
             pManager->destroyGameObject( _baseObject );
             pManager->destroyGameObject( _fillObject );
         }
-        _pointList.clear();
+        _points.clear();
         _bPlaying     = SW_FALSE;
         _shownFillRow = kNotShown;
         Component::onEndPlay();
@@ -131,7 +131,7 @@ namespace sw
         _elapsed      = 0.0f;
         _bPlaying     = SW_TRUE;
         _shownFillRow = kNotShown;
-        _pointList.clear();
+        _points.clear();
     }
 
     AreaShape AreaIndicatorComponent::makeShape() const
@@ -165,7 +165,7 @@ namespace sw
         const bool   bSamePlace = float3::getDistance( origin, _previewOrigin ) < MathUtil::kCoarseEpsilon && float3::getDistance( ahead, _previewAhead ) < MathUtil::kCoarseEpsilon;
         const bool   bSameAngle = shape._halfAngle.radians() == _halfAngle.radians();
         const bool   bSameLook  = bSameShape && bSameAngle;
-        const bool   bBuilt     = bSamePlace && _pointList.empty() == false;
+        const bool   bBuilt     = bSamePlace && _points.empty() == false;
         if ( bSameLook && bBuilt )
             return;
         _shapeType     = shape._type;
@@ -175,16 +175,16 @@ namespace sw
         _width         = shape._width;
         _previewOrigin = origin;
         _previewAhead  = ahead;
-        _pointList.clear();
+        _points.clear();
         computeGroundPoints( manager );
         showLayer( manager, _baseObject, kRowCount, kBaseAlpha );
     }
 
     void AreaIndicatorComponent::hidePreview( GameObjectManager& manager )
     {
-        if ( _bPlaying == SW_TRUE || _pointList.empty() )
+        if ( _bPlaying == SW_TRUE || _points.empty() )
             return;
-        _pointList.clear();
+        _points.clear();
         showLayer( manager, _baseObject, 0, 0.0f );
     }
 
@@ -222,7 +222,7 @@ namespace sw
         const AreaShape                shape = makeShape();
         const ScenePhysicsRaycastQuery query{ manager };
         const float3                   reach{ 0.0f, _height, 0.0f };
-        _pointList.reserve( kPointCount );
+        _points.reserve( kPointCount );
         for ( uint32 row = 0; row <= kRowCount; ++row )
         {
             for ( uint32 column = 0; column <= kColumnCount; ++column )
@@ -231,7 +231,7 @@ namespace sw
                 float3       point = origin + right * local._x + ahead * local._y;
                 (void)tryGetGround( manager, query, point + reach, point - reach, point._y );
                 point._y += kGroundLift;
-                _pointList.push_back( point );
+                _points.push_back( point );
             }
         }
     }
@@ -263,7 +263,7 @@ namespace sw
     {
         if ( _bPlaying == SW_FALSE )
             return;
-        if ( _pointList.empty() )
+        if ( _points.empty() )
             computeGroundPoints( manager );
         const float32 fillTime = _fillTime.toSecondsFloat32();
         const float32 fill     = fillTime > 0.0f ? MathUtil::saturate( _elapsed / fillTime ) : 1.0f;
@@ -319,7 +319,7 @@ namespace sw
             return;
         vector<MeshVertex> vertices;
         if ( rowCount > 0 )
-            rebuildVertices( _pointList, rowCount, vertices );
+            rebuildVertices( _points, rowCount, vertices );
         if ( vertices.empty() )
         {
             pLayer->setActive( false );

@@ -201,7 +201,7 @@ namespace sw
         if ( acquireBoundCatalog( _pCatalog ) == false || validateCampaignData() == false )
             return false;
         RunMapRules mapRules;
-        mapRules._ruleList    = _nodeRules;
+        mapRules._rules       = _nodeRules;
         mapRules._floorCount  = _floorCount;
         mapRules._columnCount = SRPGGameModeComponentInternal::kMapColumnCount;
         mapRules._pathCount   = SRPGGameModeComponentInternal::kMapPathCount;
@@ -295,7 +295,7 @@ namespace sw
     {
         const SRPGUnit* pUnit   = requireField().findUnit( _selectedUnit );
         const SRPGUnit* pTarget = requireField().findUnit( targetIndex );
-        for ( int32 weaponIndex = 0; pUnit != nullptr && pTarget != nullptr && weaponIndex < static_cast<int32>( pUnit->_weaponList.size() ); ++weaponIndex )
+        for ( int32 weaponIndex = 0; pUnit != nullptr && pTarget != nullptr && weaponIndex < static_cast<int32>( pUnit->_weapons.size() ); ++weaponIndex )
         {
             // 무기를 쓸 수 있는지(EN · 탄 · 사거리)는 executeAttack · executeMapAttack 의 예보 한 곳이 가른다. 거절은 상태를 바꾸지 않아 다음 무기로 넘어간다.
             // 단일 대상 무기가 닿지 않을 때 MAP 병기(범위 · 맞을 적이 있어야 쏜다)가 이어 받는다.

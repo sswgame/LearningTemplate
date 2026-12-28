@@ -240,7 +240,7 @@ namespace sw
         outValue                    = AnimatedValue{};
         for ( uint32 index = 0; index < property._componentCount; ++index )
         {
-            outValue._channelArray[index] = static_cast<float64>( value._components[index] );
+            outValue._channels[index] = static_cast<float64>( value._components[index] );
         }
         outValue._channelCount = property._componentCount;
         return true;
@@ -257,7 +257,7 @@ namespace sw
         UIAnimatedValue widgetValue = property.readValue( *pWidget );
         for ( uint32 index = 0; index < property._componentCount && index < value._channelCount; ++index )
         {
-            widgetValue._components[index] = static_cast<float32>( value._channelArray[index] );
+            widgetValue._components[index] = static_cast<float32>( value._channels[index] );
         }
         return property.writeValue( *pWidget, widgetValue );
     }

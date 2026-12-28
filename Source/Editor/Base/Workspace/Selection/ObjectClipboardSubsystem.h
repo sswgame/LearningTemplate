@@ -48,13 +48,13 @@ namespace sw::editor
         void shutdownSubsystem() override;
 
         /** @brief 버퍼를 @p entries 로 바꿉니다. */
-        void setEntries( vector<ObjectClipboardEntry>&& entries ) { _entryList = std::move( entries ); }
+        void setEntries( vector<ObjectClipboardEntry>&& entries ) { _entries = std::move( entries ); }
         /** @brief 지금 담긴 오브젝트들입니다. 비어 있으면 복사한 것이 없습니다. */
-        [[nodiscard]] const vector<ObjectClipboardEntry>& getEntries() const { return _entryList; }
+        [[nodiscard]] const vector<ObjectClipboardEntry>& getEntries() const { return _entries; }
         /** @brief 버퍼를 비웁니다. */
-        void clear() { _entryList.clear(); }
+        void clear() { _entries.clear(); }
 
     private:
-        vector<ObjectClipboardEntry> _entryList;
+        vector<ObjectClipboardEntry> _entries;
     };
 } // namespace sw::editor

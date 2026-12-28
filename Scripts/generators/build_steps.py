@@ -36,8 +36,8 @@ from generators.third_party_notices import read_installed_status, read_manifest_
 
 GAME_OWNER_PREFIX = "game:"   # 게임 주인 `game:<폴더>`(CMake CONTENT_OWNER)
 GENERATOR_PATH = "Scripts/generators/build_steps.py"
-KEY_FIELD = "fieldList"                     # 경로 칸 이름 전부(검사 · 옮기기가 읽는다)
-KEY_WRITE_TARGET = "writeTargetFieldList"   # 그중 값이 쓰는 자리(PROPERTY(WriteTarget)). 참조 검사가 있는지 보지 않는다
+KEY_FIELD = "fields"                     # 경로 칸 이름 전부(검사 · 옮기기가 읽는다)
+KEY_WRITE_TARGET = "writeTargetFields"   # 그중 값이 쓰는 자리(PROPERTY(WriteTarget)). 참조 검사가 있는지 보지 않는다
 USE_READ = "read"                           # 파서 목록 셋째 열(`ReflectionPipeline` 이 쓴다)
 USE_WRITE = "write"
 

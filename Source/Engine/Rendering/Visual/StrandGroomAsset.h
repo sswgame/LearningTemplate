@@ -31,10 +31,10 @@ namespace sw
         /** @brief 이 에셋 종류입니다(등록은 `StrandGroomAsset.cpp`). */
         static constexpr AssetTypeDesc kAssetType{ "StrandGroomAsset", kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} };
 
-        vector<float3> _pointList;       ///< 가닥 × 점, 가닥 순서
+        vector<float3> _points;          ///< 가닥 × 점, 가닥 순서
         uint32         _pointCount{ 0 }; ///< 가닥 하나의 점 수(뿌리 포함)
 
-        uint32 getStrandCount() const { return _pointCount == 0 ? 0u : static_cast<uint32>( _pointList.size() ) / _pointCount; }
+        uint32 getStrandCount() const { return _pointCount == 0 ? 0u : static_cast<uint32>( _points.size() ) / _pointCount; }
         /** @brief 점 수 · 가닥 수가 `StrandHairShape` 의 범위 안이고 점이 모두 유한하면 true 입니다. */
         bool isValid() const;
         /** @brief 쉬는 점(xyz 로컬 자리, w 뿌리 0 → 끝 1)을 채웁니다(`StrandHairShape::buildRestPoints` 와 같은 배치). */

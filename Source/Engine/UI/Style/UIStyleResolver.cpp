@@ -38,8 +38,8 @@ namespace sw
 
     UIStyleResolver::UIStyleResolver()
         : _sheets{}
-        , _ruleList{}
-        , _entryList{}
+        , _rules{}
+        , _entries{}
         , _hashToEntry{}
         , _matchScratchList{}
     {
@@ -50,21 +50,21 @@ namespace sw
     void UIStyleResolver::setSheets( vector<shared_ptr<const UIStyleSheetAsset>> sheets )
     {
         _sheets = std::move( sheets );
-        _ruleList.clear();
-        _entryList.clear();
+        _rules.clear();
+        _entries.clear();
         _hashToEntry.clear();
         uint32 order = 0;
         for ( const shared_ptr<const UIStyleSheetAsset>& sheet : _sheets )
         {
             if ( sheet == nullptr )
                 continue;
-            for ( const UIStyleRule& rule : sheet->_ruleList )
+            for ( const UIStyleRule& rule : sheet->_rules )
             {
-                _ruleList.push_back( RuleRef{ &rule, order++ } );
+                _rules.push_back( RuleRef{ &rule, order++ } );
             }
         }
         // 순서 번호가 모두 달라 비교가 전순서이므로 안정 정렬이 필요 없다.
-        VectorUtil::sort( _ruleList, []( const RuleRef& lhs, const RuleRef& rhs )
+        VectorUtil::sort( _rules, []( const RuleRef& lhs, const RuleRef& rhs )
         { return UIStyleResolverInternal::isAppliedBefore( lhs._pRule, lhs._order, rhs._pRule, rhs._order ); } );
     }
 
@@ -73,9 +73,9 @@ namespace sw
         // 맞는 규칙(적용 순서)과 조상 쪽 조각 열쇠.
         _matchScratchList.clear();
         uint64 ancestorKey{ 0 };
-        for ( uint32 ruleIndex = 0; ruleIndex < static_cast<uint32>( _ruleList.size() ); ++ruleIndex )
+        for ( uint32 ruleIndex = 0; ruleIndex < static_cast<uint32>( _rules.size() ); ++ruleIndex )
         {
-            const UIStyleSelector& selector = _ruleList[ruleIndex]._pRule->_selector;
+            const UIStyleSelector& selector = _rules[ruleIndex]._pRule->_selector;
             if ( selector.matches( widget, bNavigationMode ) )
                 _matchScratchList.push_back( ruleIndex );
             for ( uint32 partIndex = 0; partIndex + 1 < static_cast<uint32>( selector._parts.size() ); ++partIndex )
@@ -92,7 +92,7 @@ namespace sw
         {
             for ( const uint32 entryIndex : iter->second )
             {
-                const Entry& entry = _entryList[entryIndex];
+                const Entry& entry = _entries[entryIndex];
                 if ( entry._pParent == pParentStyle && entry._ruleIndices == _matchScratchList )
                     return entry._style;
             }
@@ -112,15 +112,15 @@ namespace sw
         }
         for ( const uint32 ruleIndex : _matchScratchList )
         {
-            for ( const UIStyleAssignment& assignment : _ruleList[ruleIndex]._pRule->_assignments )
+            for ( const UIStyleAssignment& assignment : _rules[ruleIndex]._pRule->_assignments )
             {
                 UIStyleSheetAsset::applyAssignment( assignment, style->_value );
                 style->_setMask |= UIStyleFieldTable::makeBit( assignment._field );
             }
         }
 
-        const uint32 entryIndex = static_cast<uint32>( _entryList.size() );
-        _entryList.push_back( Entry{ _matchScratchList, pParentStyle, style } );
+        const uint32 entryIndex = static_cast<uint32>( _entries.size() );
+        _entries.push_back( Entry{ _matchScratchList, pParentStyle, style } );
         _hashToEntry[hash].push_back( entryIndex );
         return style;
     }

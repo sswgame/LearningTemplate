@@ -38,14 +38,14 @@ namespace
     struct ResponseLog
     {
         vector<NetRequestStatus> _statuses{};
-        vector<vector<uint8>>    _bodyList{};
+        vector<vector<uint8>>    _bodies{};
 
         explicit ResponseLog( const ResponseLogKey& ) {}
 
         void onResponse( const NetResponse& response )
         {
             _statuses.push_back( response._status );
-            _bodyList.emplace_back( response._pBody, response._pBody + response._bodySize );
+            _bodies.emplace_back( response._pBody, response._pBody + response._bodySize );
         }
 
         Delegate<void( const NetResponse& )> makeCallback() { return SW_DELEGATE_METHOD( Delegate<void( const NetResponse& )>, &ResponseLog::onResponse, this ); }
@@ -168,7 +168,7 @@ SW_TEST_CASE( NetRequestTest, ResponseMatchesRequestAndUnknownMethodIsRefused )
     fixture._pair.step( 4 );
     SW_REQUIRE_EQUAL( 1, static_cast<int32>( echoLog._statuses.size() ) );
     SW_EXPECT_TRUE( echoLog._statuses[0] == NetRequestStatus::Ok );
-    SW_EXPECT_TRUE( echoLog._bodyList[0] == ( vector<uint8>{ 1, 2, 3 } ) );
+    SW_EXPECT_TRUE( echoLog._bodies[0] == ( vector<uint8>{ 1, 2, 3 } ) );
     SW_REQUIRE_EQUAL( 1, static_cast<int32>( unknownLog._statuses.size() ) );
     SW_EXPECT_TRUE( unknownLog._statuses[0] == NetRequestStatus::UnknownMethod );
     SW_EXPECT_EQUAL( 0, fixture._clientSide._client.getPendingCount() );
@@ -272,7 +272,7 @@ SW_TEST_CASE( NetRequestTest, IdempotentRetryAfterReconnectIsProcessedOnce )
     SW_EXPECT_EQUAL( 1, fixture._echo._callCount );
     SW_REQUIRE_EQUAL( 1, static_cast<int32>( retryLog._statuses.size() ) );
     SW_EXPECT_TRUE( retryLog._statuses[0] == NetRequestStatus::Ok );
-    SW_EXPECT_TRUE( retryLog._bodyList[0] == ( vector<uint8>{ 7 } ) );
+    SW_EXPECT_TRUE( retryLog._bodies[0] == ( vector<uint8>{ 7 } ) );
 
     SW_EXPECT_TRUE( fixture.send( second, 2, vector<uint8>{ 9 }, NetRequestParams{}, freshLog ) != 0 );
     fixture._pair.step( 2 );
@@ -296,7 +296,7 @@ SW_TEST_CASE( NetRequestTest, InFlightDuplicateKeyWaitsForFirstResponse )
     SW_REQUIRE_EQUAL( 1, static_cast<int32>( firstLog._statuses.size() ) );
     SW_REQUIRE_EQUAL( 1, static_cast<int32>( secondLog._statuses.size() ) );
     SW_EXPECT_TRUE( firstLog._statuses[0] == NetRequestStatus::Ok && secondLog._statuses[0] == NetRequestStatus::Ok );
-    SW_EXPECT_TRUE( secondLog._bodyList[0] == ( vector<uint8>{ 3, 4 } ) );
+    SW_EXPECT_TRUE( secondLog._bodies[0] == ( vector<uint8>{ 3, 4 } ) );
 }
 
 SW_TEST_CASE( NetRequestTest, ConnectionLossAndOverloadComplete )
@@ -383,8 +383,8 @@ SW_TEST_CASE( NetRequestTest, ForgottenResponseLetsTheSameKeyRetry )
     SW_EXPECT_TRUE( fixture.send( fixture._pair._clientHandle, 2, vector<uint8>{}, params, replayLog ) != 0 );
     fixture._pair.step( 4 );
     SW_EXPECT_EQUAL( 2, fixture._echo._callCount ); // 끝난 결과는 기억한 답이다
-    SW_REQUIRE_EQUAL( 1, static_cast<int32>( replayLog._bodyList.size() ) );
-    SW_EXPECT_TRUE( replayLog._bodyList[0] == ( vector<uint8>{ 2 } ) );
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( replayLog._bodies.size() ) );
+    SW_EXPECT_TRUE( replayLog._bodies[0] == ( vector<uint8>{ 2 } ) );
 }
 
 /**
@@ -506,8 +506,8 @@ SW_TEST_CASE( NetRequestTest, OneOwnerCannotEvictAnotherOwnersRememberedResponse
     SW_EXPECT_TRUE( fixture.send( victim, 1, vector<uint8>{ 9 }, params, replayLog ) != 0 );
     fixture._pair.step( 4 );
     SW_EXPECT_EQUAL( 3, fixture._echo._callCount ); // 기억한 답 — 처리기를 다시 돌리지 않는다
-    SW_REQUIRE_EQUAL( 1, static_cast<int32>( replayLog._bodyList.size() ) );
-    SW_EXPECT_TRUE( replayLog._bodyList[0] == ( vector<uint8>{ 5 } ) );
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( replayLog._bodies.size() ) );
+    SW_EXPECT_TRUE( replayLog._bodies[0] == ( vector<uint8>{ 5 } ) );
 }
 
 /**

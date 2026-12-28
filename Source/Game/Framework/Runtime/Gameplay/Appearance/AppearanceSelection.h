@@ -47,7 +47,7 @@ namespace sw
         PROPERTY()
         vector<AppearanceSlotRequest> _slots{};
         PROPERTY()
-        vector<SkinLayerValue> _skinLayerList{}; ///< 피부 층(화장 · 문신) — 순서가 그리기 순서. 카테고리는 층 종류의 `category`
+        vector<SkinLayerValue> _skinLayers{}; ///< 피부 층(화장 · 문신) — 순서가 그리기 순서. 카테고리는 층 종류의 `category`
         PROPERTY()
         vector<hashed_string> _categories{};
         PROPERTY()

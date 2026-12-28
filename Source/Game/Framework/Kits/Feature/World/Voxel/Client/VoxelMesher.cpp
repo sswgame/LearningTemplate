@@ -29,7 +29,7 @@ namespace sw
             static constexpr int32 kSizeXZ = kVoxelChunkSize + 2;
             static constexpr int32 kSizeY  = kVoxelChunkHeight + 2;
 
-            array<VoxelBlockIndex, static_cast<size_t>( kSizeXZ * kSizeY * kSizeXZ )> _blockArray;
+            array<VoxelBlockIndex, static_cast<size_t>( kSizeXZ * kSizeY * kSizeXZ )> _blocks;
 
             static constexpr int32 computeIndex( int32 localX, int32 y, int32 localZ ) { return ( ( y + 1 ) * kSizeXZ + ( localZ + 1 ) ) * kSizeXZ + ( localX + 1 ); }
             /** @brief 축(0 X, 1 Y, 2 Z)을 한 칸 가는 인덱스 걸음입니다. */
@@ -101,7 +101,7 @@ namespace sw
                     }
                 }
                 int32 solidHeight = 0;
-                outVolume._blockArray.fill( kVoxelAirBlock );
+                outVolume._blocks.fill( kVoxelAirBlock );
                 // y 바깥, z, x 안쪽 — 볼륨과 청크 모두 x 줄이 이어져 있어 한 줄(16칸)을 이어서 옮긴다.
                 for ( int32 y = 0; y < kVoxelChunkHeight; ++y )
                 {
@@ -110,14 +110,14 @@ namespace sw
                         const int32              neighborZ = localZ < 0 ? -kBorder : ( localZ >= kVoxelChunkSize ? kBorder : 0 );
                         const int32              sourceZ   = localZ - neighborZ * kVoxelChunkSize;
                         const VoxelChunk* const* rows      = chunks[neighborZ + kBorder];
-                        VoxelBlockIndex* const   pRow      = outVolume._blockArray.data() + VoxelMesherVolume::computeIndex( -kBorder, y, localZ ); // x = -1 칸
+                        VoxelBlockIndex* const   pRow      = outVolume._blocks.data() + VoxelMesherVolume::computeIndex( -kBorder, y, localZ ); // x = -1 칸
                         if ( rows[0] != nullptr )
-                            pRow[0] = rows[0]->_blockList[VoxelChunk::computeLocalIndex( kVoxelChunkSize - 1, y, sourceZ )];
+                            pRow[0] = rows[0]->_blocks[VoxelChunk::computeLocalIndex( kVoxelChunkSize - 1, y, sourceZ )];
                         if ( rows[2] != nullptr )
-                            pRow[kVoxelChunkSize + kBorder] = rows[2]->_blockList[VoxelChunk::computeLocalIndex( 0, y, sourceZ )];
+                            pRow[kVoxelChunkSize + kBorder] = rows[2]->_blocks[VoxelChunk::computeLocalIndex( 0, y, sourceZ )];
                         if ( rows[1] == nullptr )
                             continue;
-                        const VoxelBlockIndex* const pSource = rows[1]->_blockList.data() + VoxelChunk::computeLocalIndex( 0, y, sourceZ );
+                        const VoxelBlockIndex* const pSource = rows[1]->_blocks.data() + VoxelChunk::computeLocalIndex( 0, y, sourceZ );
                         bool                         bSolid  = false;
                         for ( int32 localX = 0; localX < kVoxelChunkSize; ++localX )
                         {
@@ -247,7 +247,7 @@ namespace sw
                 const int32                  strideV     = VoxelMesherVolume::computeAxisStride( frame._axisV );
                 const int32                  strideSlice = VoxelMesherVolume::computeAxisStride( frame._normalAxis );
                 const int32                  normalStep  = strideSlice * ( normal._x + normal._y + normal._z ); // 노멀은 축 단위 벡터다
-                const VoxelBlockIndex* const pOrigin     = volume._blockArray.data() + VoxelMesherVolume::computeIndex( 0, 0, 0 );
+                const VoxelBlockIndex* const pOrigin     = volume._blocks.data() + VoxelMesherVolume::computeIndex( 0, 0, 0 );
                 // y 축(1)은 가장 높은 블록까지만 훑는다 — 그 위는 모두 공기라 면이 없다.
                 const auto axisExtent = [solidHeight]( int32 axisIndex )
                 { return axisIndex == 1 ? solidHeight : kAxisSizes[axisIndex]; };

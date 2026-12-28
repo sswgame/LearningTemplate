@@ -427,7 +427,7 @@ namespace sw
         template <typename TDimension>
         struct PoseReadBuffer
         {
-            vector<PhysicsBodyHandle>            _bodyList;
+            vector<PhysicsBodyHandle>            _bodies;
             vector<uint32>                       _poseSlots; ///< 강체 칸 번호(`PhysicsPoseStorageSubsystem`)
             vector<PhysicsBodyState<TDimension>> _states;
         };

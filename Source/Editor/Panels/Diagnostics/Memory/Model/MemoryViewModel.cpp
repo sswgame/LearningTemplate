@@ -45,7 +45,7 @@ namespace sw::editor
             /** @brief 정렬 · 거르기 전의 줄 하나입니다. */
             struct SortRow
             {
-                vector<SortCell> _cellList;
+                vector<SortCell> _cells;
                 string           _keyText; ///< 이름 거르기가 보는 글(키 칸을 이은 글)
                 string           _filterText;
                 string           _assetPath;
@@ -71,8 +71,8 @@ namespace sw::editor
                     const bool bNumeric = columns[sortColumn]._bNumeric != SW_FALSE;
                     VectorUtil::sort<SortStability::Stable>( keptList, [sortColumn, bNumeric, order]( const SortRow* pLhs, const SortRow* pRhs )
                     {
-                        const SortCell& lhs = ( order == SortOrder::Descending ? pRhs : pLhs )->_cellList[sortColumn];
-                        const SortCell& rhs = ( order == SortOrder::Descending ? pLhs : pRhs )->_cellList[sortColumn];
+                        const SortCell& lhs = ( order == SortOrder::Descending ? pRhs : pLhs )->_cells[sortColumn];
+                        const SortCell& rhs = ( order == SortOrder::Descending ? pLhs : pRhs )->_cells[sortColumn];
                         return bNumeric ? lhs._value < rhs._value : lhs._text < rhs._text;
                     } );
                 }
@@ -81,10 +81,10 @@ namespace sw::editor
                 for ( const SortRow* pRow : keptList )
                 {
                     MemoryTableRow& row = outRows.emplace_back();
-                    row._cellList.reserve( pRow->_cellList.size() );
-                    for ( const SortCell& cell : pRow->_cellList )
+                    row._cells.reserve( pRow->_cells.size() );
+                    for ( const SortCell& cell : pRow->_cells )
                     {
-                        row._cellList.push_back( cell._text );
+                        row._cells.push_back( cell._text );
                     }
                     row._assetPath = pRow->_assetPath;
                     row._status    = pRow->_status;
@@ -110,7 +110,7 @@ namespace sw::editor
         {
             const expected<MemoryExportResult> result = MemorySnapshotExport::writeSnapshot( *input._pSnapshot, input._folder );
             if ( result.has_value() )
-                jobResult._fileCount = static_cast<uint32>( result->_fileList.size() );
+                jobResult._fileCount = static_cast<uint32>( result->_files.size() );
             else
                 jobResult._error = toString( result.error() );
         }
@@ -167,16 +167,16 @@ namespace sw::editor
         rows.reserve( snapshot.getSheet( sheet )._rows.size() );
         for ( const MemoryRow& source : snapshot.getSheet( sheet )._rows )
         {
-            if ( source._cellList.size() != schema._columnCount )
+            if ( source._cells.size() != schema._columnCount )
                 continue;
             Internal::SortRow& row = rows.emplace_back();
             for ( uint32 column = 0; column < schema._columnCount; ++column )
             {
                 const MemoryColumn& columnSchema = schema._pColumn[column];
-                const MemoryCell&   cell         = source._cellList[column];
+                const MemoryCell&   cell         = source._cells[column];
                 if ( columnSchema._type == MemoryColumnType::Text )
                 {
-                    row._cellList.push_back( Internal::SortCell{ cell._text, 0 } );
+                    row._cells.push_back( Internal::SortCell{ cell._text, 0 } );
                     if ( columnSchema._role == MemoryColumnRole::Key )
                     {
                         row._keyText += cell._text;
@@ -185,13 +185,13 @@ namespace sw::editor
                 }
                 else
                 {
-                    row._cellList.push_back( Internal::SortCell{ Internal::formatValue( columnSchema._type, cell._value ), static_cast<int64>( cell._value ) } );
+                    row._cells.push_back( Internal::SortCell{ Internal::formatValue( columnSchema._type, cell._value ), static_cast<int64>( cell._value ) } );
                 }
             }
             if ( schema._filterColumn != kMemoryNoColumn )
-                row._filterText = source._cellList[schema._filterColumn]._text;
+                row._filterText = source._cells[schema._filterColumn]._text;
             if ( sheet == MemorySheetType::Assets )
-                row._assetPath = source._cellList[1]._text; // Path 칸
+                row._assetPath = source._cells[1]._text; // Path 칸
         }
         Internal::sortAndEmit( rows, outColumns, sortColumn, order, nameFilter, filterText, outRows );
     }
@@ -230,12 +230,12 @@ namespace sw::editor
             Internal::SortRow& row = rows.emplace_back();
             for ( const string& keyText : source._keyTexts )
             {
-                row._cellList.push_back( Internal::SortCell{ keyText, 0 } );
+                row._cells.push_back( Internal::SortCell{ keyText, 0 } );
                 row._keyText += keyText;
                 row._keyText += ' ';
             }
-            row._cellList.push_back( Internal::SortCell{ Internal::formatValue( type, source._before ), static_cast<int64>( source._before ) } );
-            row._cellList.push_back( Internal::SortCell{ Internal::formatValue( type, source._after ), static_cast<int64>( source._after ) } );
+            row._cells.push_back( Internal::SortCell{ Internal::formatValue( type, source._before ), static_cast<int64>( source._before ) } );
+            row._cells.push_back( Internal::SortCell{ Internal::formatValue( type, source._after ), static_cast<int64>( source._after ) } );
             string deltaText = type == MemoryColumnType::Bytes ? formatSignedBytes( source._delta ) : string{};
             if ( type != MemoryColumnType::Bytes )
             {
@@ -243,8 +243,8 @@ namespace sw::editor
                     deltaText += '+';
                 StringUtil::appendNumber( deltaText, source._delta );
             }
-            row._cellList.push_back( Internal::SortCell{ std::move( deltaText ), source._delta } );
-            row._cellList.push_back( Internal::SortCell{ getEnumName( source._status ), static_cast<int64>( source._status ) } );
+            row._cells.push_back( Internal::SortCell{ std::move( deltaText ), source._delta } );
+            row._cells.push_back( Internal::SortCell{ getEnumName( source._status ), static_cast<int64>( source._status ) } );
             row._status = source._status;
             if ( filterKeyIndex < source._keyTexts.size() )
                 row._filterText = source._keyTexts[filterKeyIndex];
@@ -254,9 +254,9 @@ namespace sw::editor
         Internal::sortAndEmit( rows, outColumns, sortColumn, order, nameFilter, filterText, outRows );
     }
 
-    void MemoryViewModel::collectFilterChoices( vector<string>& outOptionList ) const
+    void MemoryViewModel::collectFilterChoices( vector<string>& outOptions ) const
     {
-        outOptionList.clear();
+        outOptions.clear();
         const MemorySheetSchema& schema = MemorySheetSchema::find( _sheet );
         if ( schema._filterColumn == kMemoryNoColumn || _currentIndex.isSet() == false )
             return;
@@ -265,14 +265,14 @@ namespace sw::editor
         vector<string> values;
         for ( const MemoryRow& row : _snapshots[static_cast<size_t>( _currentIndex.get() )]->getSheet( _sheet )._rows )
         {
-            if ( schema._filterColumn < row._cellList.size() )
-                values.push_back( row._cellList[schema._filterColumn]._text );
+            if ( schema._filterColumn < row._cells.size() )
+                values.push_back( row._cells[schema._filterColumn]._text );
         }
         VectorUtil::sortUnique( values );
-        outOptionList.push_back( SW_LOCKEY( "EditorMemory", "AllTypes" ) );
+        outOptions.push_back( SW_LOCKEY( "EditorMemory", "AllTypes" ) );
         for ( string& value : values )
         {
-            outOptionList.push_back( std::move( value ) );
+            outOptions.push_back( std::move( value ) );
         }
     }
 
@@ -319,7 +319,7 @@ namespace sw::editor
         outState._tagBars.clear();
         outState._columns.clear();
         outState._rows.clear();
-        outState._filterOptionList.clear();
+        outState._filterOptions.clear();
         outState._sheetRowCount = 0;
         _visibleRowCount        = 0;
         if ( _currentIndex.isSet() == false )
@@ -342,21 +342,21 @@ namespace sw::editor
             tags.push_back( &row );
         }
         VectorUtil::sort<SortStability::Stable>( tags, []( const MemoryRow* pLhs, const MemoryRow* pRhs )
-        { return pLhs->_cellList[1]._value > pRhs->_cellList[1]._value; } );
+        { return pLhs->_cells[1]._value > pRhs->_cells[1]._value; } );
         for ( size_t index = 0; index < tags.size() && index < MemoryViewModelInternal::kTagBarCount; ++index )
         {
-            const uint64 bytes = tags[index]->_cellList[1]._value;
+            const uint64 bytes = tags[index]->_cells[1]._value;
             if ( bytes == 0 )
                 break;
             const float32 fraction = snapshot._cpuLiveBytes == 0 ? 0.0f : static_cast<float32>( static_cast<float64>( bytes ) / static_cast<float64>( snapshot._cpuLiveBytes ) );
-            outState._tagBars.push_back( MemoryTagBar{ tags[index]->_cellList[0]._text, StringUtil::formatByteSize( bytes ), fraction } );
+            outState._tagBars.push_back( MemoryTagBar{ tags[index]->_cells[0]._text, StringUtil::formatByteSize( bytes ), fraction } );
         }
 
-        collectFilterChoices( outState._filterOptionList );
-        if ( _filterIndex >= outState._filterOptionList.size() )
+        collectFilterChoices( outState._filterOptions );
+        if ( _filterIndex >= outState._filterOptions.size() )
             _filterIndex = 0;
         outState._filterIndex        = _filterIndex;
-        const string_view filterText = _filterIndex > 0 ? string_view{ outState._filterOptionList[_filterIndex] } : string_view{};
+        const string_view filterText = _filterIndex > 0 ? string_view{ outState._filterOptions[_filterIndex] } : string_view{};
         if ( isCompareMode() )
         {
             const MemorySheetDiff diff = MemorySheetDiff::compare( *_snapshots[static_cast<size_t>( _compareIndex.get() )], snapshot, _sheet );

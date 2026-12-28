@@ -373,7 +373,7 @@ namespace sw::editor
             if ( addNode( inoutDef, source._type, source._editorPosition + offset, newIndex ) == false )
                 break; // 노드 수 상한
             AudioGraphNodeDef& copy = inoutDef._nodes[newIndex];
-            copy._parameterList     = source._parameterList;
+            copy._parameters        = source._parameters;
             copy._clip              = source._clip;
             sources.push_back( name );
             newList.push_back( copy._name );

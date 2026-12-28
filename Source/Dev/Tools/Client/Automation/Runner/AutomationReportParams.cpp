@@ -58,7 +58,7 @@ namespace sw
         PROPERTY( Required )
         AutomationReportFileRun _run{};
         PROPERTY( Name = "items", Required )
-        vector<AutomationReportFileItem> _itemList{};
+        vector<AutomationReportFileItem> _items{};
     };
 
     namespace
@@ -258,10 +258,10 @@ namespace sw
             return unexpected( Error{ ErrorType::InvalidArgument, "the stage report is not JSON", document.getLastError() } );
         vector<string> ignoredKeys;
         auto [file, bRead]      = JSONFields::readExternal<AutomationReportFile>( document.getRoot(), reportPath.str(), ignoredKeys );
-        const bool bScenarioRun = bRead && file._type == TestReportWriter::getTypeName( &TestReportTypes::_pScenario ) && file._itemList.size() == 1;
+        const bool bScenarioRun = bRead && file._type == TestReportWriter::getTypeName( &TestReportTypes::_pScenario ) && file._items.size() == 1;
         if ( bScenarioRun == false )
             return unexpected( Error{ ErrorType::InvalidArgument, "the stage report is not a scenario test report (an older app wrote it - run it again)", reportPath.str() } );
-        AutomationReportFileItem& item = file._itemList.front();
+        AutomationReportFileItem& item = file._items.front();
         return AutomationStageReport{ std::move( item._name ), std::move( item._failureType ), std::move( item._reason ), std::move( item._records ), file._run._exitCode };
     }
 } // namespace sw

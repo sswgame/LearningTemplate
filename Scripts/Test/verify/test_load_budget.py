@@ -249,7 +249,7 @@ class DeviceProfileRunTest(unittest.TestCase):
                 if return_code == 0:
                     path = root / f"{SCENARIO.name}/{index}/profile.report.json"
                     path.parent.mkdir(parents=True)
-                    path.write_text(json.dumps({**_make_report(50), ReportField._worstFrameMicroList: [int(list_worst[index] * 1000)] * 2}), encoding="utf-8")
+                    path.write_text(json.dumps({**_make_report(50), ReportField._worstFrameMicros: [int(list_worst[index] * 1000)] * 2}), encoding="utf-8")
                 return ProcessResult(return_code)
 
             items = [CtestItem(SCENARIO.test, ("App", "-unattended"), folder)]
@@ -448,7 +448,7 @@ def _make_report(scale: int, pacing_micro: int = 9000, mesh_bytes: int = 0, trac
     scopes = [{ScopeField._name: SCOPE, ScopeField._p50Micro: 1500, ScopeField._callsPerFrameX10: 10}, {ScopeField._name: SCOPE, ScopeField._p50Micro: 700, ScopeField._callsPerFrameX10: 25}]
     return {ReportField._build: CONDITION[0], ReportField._platform: CONDITION[1], ReportField._rhiBackend: CONDITION[2], ReportField._scale: scale,
             ReportField._allocationTracked: tracked, ReportField._bMemoryBaseline: True, ReportField._pacingMedianMicro: pacing_micro, ReportField._p95FrameMicro: 16650,
-            ReportField._microPerFrame: 9500, ReportField._worstFrameMicroList: [40000, 20000], ReportField._peakResidentBytes: 700 * 1024 * 1024,
+            ReportField._microPerFrame: 9500, ReportField._worstFrameMicros: [40000, 20000], ReportField._peakResidentBytes: 700 * 1024 * 1024,
             ReportField._allocationsPerFrameX10: 1234, ReportField._memoryTags: rows, ReportField._scopes: scopes}
 
 

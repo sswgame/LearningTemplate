@@ -85,9 +85,9 @@ namespace
         void applyDisplacementToInner()
         {
             FitPartState& inner = _state._parts[0];
-            for ( size_t vertex = 0; vertex < inner._positionList.size(); ++vertex )
+            for ( size_t vertex = 0; vertex < inner._positions.size(); ++vertex )
             {
-                inner._positionList[vertex] += inner._displacements[vertex];
+                inner._positions[vertex] += inner._displacements[vertex];
                 inner._displacements[vertex]      = float3::Zero;
                 inner._displacementCounts[vertex] = 0;
             }
@@ -97,9 +97,9 @@ namespace
         void buildPart( uint32 partIndex, const AppearanceGeometry& geometry, const FitPartInput& input, const FitProfileDef& profile )
         {
             FitPartState& part     = _state._parts[partIndex];
-            part._bindPositions = geometry._positionList;
-            part._positionList     = geometry._positionList;
-            part._normalList       = geometry._normalList;
+            part._bindPositions = geometry._positions;
+            part._positions     = geometry._positions;
+            part._normals       = geometry._normals;
             part._displacements.assign( geometry.getVertexCount(), float3::Zero );
             part._displacementCounts.assign( geometry.getVertexCount(), 0u );
             part._coveredList.assign( geometry.getTriangleCount(), static_cast<uint8>( SW_FALSE ) );
@@ -108,7 +108,7 @@ namespace
             part._pProfile      = &profile;
             part._layerIndex    = partIndex;
             SurfaceBVH& surface = _state._layerSurfaces[partIndex];
-            part._surfaceIndex  = surface.addSurface( static_cast<uint16>( partIndex ), part._positionList, geometry._indexList );
+            part._surfaceIndex  = surface.addSurface( static_cast<uint16>( partIndex ), part._positions, geometry._indices );
             surface.build();
         }
     };
@@ -123,8 +123,8 @@ namespace
             AppearanceGeometry geometry;
             for ( const float3& position : positions )
             {
-                geometry._positionList.push_back( position );
-                geometry._normalList.push_back( float3::UnitZ );
+                geometry._positions.push_back( position );
+                geometry._normals.push_back( float3::UnitZ );
             }
             return geometry;
         }
@@ -133,14 +133,14 @@ namespace
         static void addQuad( AppearanceGeometry& inoutGeometry, float32 minimum, float32 maximum, float32 z )
         {
             const uint32 base = inoutGeometry.getVertexCount();
-            inoutGeometry._positionList.insert( inoutGeometry._positionList.end(), {
+            inoutGeometry._positions.insert( inoutGeometry._positions.end(), {
                                                                                        float3{minimum, minimum, z},
                                                                                        float3{maximum, minimum, z},
                                                                                        float3{maximum, maximum, z},
                                                                                        float3{minimum, maximum, z}
             } );
-            inoutGeometry._normalList.insert( inoutGeometry._normalList.end(), 4, float3::UnitZ );
-            inoutGeometry._indexList.insert( inoutGeometry._indexList.end(), { base, base + 1u, base + 2u, base, base + 2u, base + 3u } );
+            inoutGeometry._normals.insert( inoutGeometry._normals.end(), 4, float3::UnitZ );
+            inoutGeometry._indices.insert( inoutGeometry._indices.end(), { base, base + 1u, base + 2u, base, base + 2u, base + 3u } );
         }
 
         /** @brief 안쪽 부품 정점 @p vertex 에 변위가 쌓이지 않았는지 봅니다. */
@@ -275,7 +275,7 @@ SW_TEST_CASE( FitOperatorTest, ShrinkRingIsIdempotentAcrossIterations )
     scene.applyDisplacementToInner();
     scene.run( "Shrink" );
     Util::expectUntouched( scene._state._parts[0], 0 );
-    SW_EXPECT_NEAR( 0.098f, scene._state._parts[0]._positionList[0]._x, Util::kTolerance );
+    SW_EXPECT_NEAR( 0.098f, scene._state._parts[0]._positions[0]._x, Util::kTolerance );
 }
 
 /**
@@ -409,8 +409,8 @@ SW_TEST_CASE( FitOperatorTest, ShrinkSurfaceSpreadMatchesExhaustiveNearest )
     using Util         = FitOperatorTestUtil;
     const auto addPoint = []( AppearanceGeometry& geometry, float32 x, float32 y, float32 z )
     {
-        geometry._positionList.push_back( float3{ x, y, z } );
-        geometry._normalList.push_back( float3::UnitZ );
+        geometry._positions.push_back( float3{ x, y, z } );
+        geometry._normals.push_back( float3::UnitZ );
     };
     const auto expectSpread = []( const AppearanceGeometry& points, uint32 constrainedCount )
     {
@@ -426,18 +426,18 @@ SW_TEST_CASE( FitOperatorTest, ShrinkSurfaceSpreadMatchesExhaustiveNearest )
         for ( uint32 vertex = constrainedCount; vertex < points.getVertexCount(); ++vertex )
         {
             uint32  nearest         = 0;
-            float32 nearestDistance = float3::getDistanceSquared( points._positionList[vertex], points._positionList[0] );
+            float32 nearestDistance = float3::getDistanceSquared( points._positions[vertex], points._positions[0] );
             for ( uint32 constrained = 1; constrained < constrainedCount; ++constrained )
             {
-                const float32 distance = float3::getDistanceSquared( points._positionList[vertex], points._positionList[constrained] );
+                const float32 distance = float3::getDistanceSquared( points._positions[vertex], points._positions[constrained] );
                 if ( distance < nearestDistance )
                 {
                     nearestDistance = distance;
                     nearest         = constrained;
                 }
             }
-            const float32 amount = points._positionList[nearest]._z - kQuadZ + kMargin;
-            const float32 gap    = ( points._positionList[vertex] - points._positionList[nearest] ).getLength();
+            const float32 amount = points._positions[nearest]._z - kQuadZ + kMargin;
+            const float32 gap    = ( points._positions[vertex] - points._positions[nearest] ).getLength();
             const float32 spread = amount * CharacterGeometryUtil::computeFalloff( gap / kFalloffWidth );
             if ( spread > 0.0f )
                 Util::expectDisplacement( inner, vertex, float3{ 0.0f, 0.0f, -spread } );
@@ -528,14 +528,14 @@ SW_TEST_CASE( FitOperatorTest, CutMarksOnlyFullyCoveredTriangles )
         {
             for ( uint32 row = 0; row <= 1u; ++row )
             {
-                geometry._positionList.push_back( float3{ 0.1f * static_cast<float32>( column ), 0.1f * static_cast<float32>( row ), 0.0f } );
-                geometry._normalList.push_back( float3::UnitZ );
+                geometry._positions.push_back( float3{ 0.1f * static_cast<float32>( column ), 0.1f * static_cast<float32>( row ), 0.0f } );
+                geometry._normals.push_back( float3::UnitZ );
             }
         }
         for ( uint32 quad = 0; quad < 2u; ++quad )
         {
             const uint32 corner = quad * 2u;
-            geometry._indexList.insert( geometry._indexList.end(), { corner, corner + 2u, corner + 3u, corner, corner + 3u, corner + 1u } );
+            geometry._indices.insert( geometry._indices.end(), { corner, corner + 2u, corner + 3u, corner, corner + 3u, corner + 1u } );
         }
         return geometry;
     };
@@ -583,7 +583,7 @@ SW_TEST_CASE( FitOperatorTest, ReportCountsPenetrationWithoutMoving )
         float3{0.01f,  0.0f, -0.005f},
         float3{ 0.0f, 0.01f, -0.005f},
     } );
-    scene._innerGeometry._indexList = { 0u, 1u, 2u };
+    scene._innerGeometry._indices = { 0u, 1u, 2u };
     Util::addQuad( scene._outerGeometry, -0.1f, 0.1f, 0.0f );
     scene.build();
     scene.run( "Report" );
@@ -594,7 +594,7 @@ SW_TEST_CASE( FitOperatorTest, ReportCountsPenetrationWithoutMoving )
     SW_EXPECT_EQUAL( 1u, penetration._partB );
     SW_EXPECT_EQUAL( 3u, penetration._vertexCount );
     SW_EXPECT_NEAR( 0.005f, penetration._maxDepth, Util::kTolerance );
-    SW_EXPECT_EQUAL( 3u, static_cast<uint32>( penetration._pointList.size() ) );
+    SW_EXPECT_EQUAL( 3u, static_cast<uint32>( penetration._points.size() ) );
     SW_EXPECT_EQUAL( 1u, scene._report.countWithID( "Character.FitRigidPenetration" ) );
     for ( uint32 vertex = 0; vertex < 3u; ++vertex )
     {

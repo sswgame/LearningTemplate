@@ -257,7 +257,7 @@ namespace sw
             for ( ; stageIndex < stages.size() && stages[stageIndex]._group == group; ++stageIndex )
             {
                 const TickStage& stage = stages[stageIndex];
-                if ( stage._itemList.empty() ) // 증분 갱신이 비워 둔 스테이지는 돌 것도 적용할 것도 없다
+                if ( stage._items.empty() ) // 증분 갱신이 비워 둔 스테이지는 돌 것도 적용할 것도 없다
                     continue;
                 // 앞에서 돈 선행 조건(앞 스테이지 · 모드)이 쓴 트랜스폼을 이 스테이지가 같은 프레임에 읽게 한다. 기다리는 스테이지 앞에서만.
                 if ( stage._bApplyBefore == SW_TRUE )
@@ -369,7 +369,7 @@ namespace sw
     {
         SW_PROFILE_SCOPE( "GT.Scene.tick.stageGraph" );
         const uint32 itemCount = static_cast<uint32>( stage._batches.size() );
-        SW_ASSERT( itemCount == stage._itemList.size() ); // 간선 있는 스테이지는 항목마다 목록 하나다(`TickStageGraph::refreshStageBatches`)
+        SW_ASSERT( itemCount == stage._items.size() ); // 간선 있는 스테이지는 항목마다 목록 하나다(`TickStageGraph::refreshStageBatches`)
 
         const vector<uint32>& orders = stage._runOrders; // 위상 순서는 스테이지를 고칠 때 한 번 정했다(`TickStageGraph::refreshStageBatches`)
         SW_ASSERT( orders.size() == itemCount );

@@ -5,10 +5,10 @@
 <ZoneProfile>
 	<_modules>
 		<ZoneBehaviorDef _name="field" _type="PhysicsField">
-			<_paramList>
+			<_params>
 				<ZoneParamDef _name="gravityScale" _value="0" />
 				<ZoneParamDef _name="drag" _value="0.8" />
-			</_paramList>
+			</_params>
 		</ZoneBehaviorDef>
 	</_modules>
 </ZoneProfile>

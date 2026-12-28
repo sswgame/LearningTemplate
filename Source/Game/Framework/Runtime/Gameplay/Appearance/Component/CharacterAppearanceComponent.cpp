@@ -485,7 +485,7 @@ namespace sw
         if ( _assembleCount == 0 )
             return false;
         const bool bSkinBaked = _skinBake.getAppliedKey() != 0 || _skinBake.getPendingKey() != 0;
-        return hasSurfaceState() || bSkinBaked || _state.getResolved()._skinLayerList.empty() == false;
+        return hasSurfaceState() || bSkinBaked || _state.getResolved()._skinLayers.empty() == false;
     }
 
     bool CharacterAppearanceComponent::isReloadChecked( uint32 reloadEpoch ) const
@@ -650,15 +650,15 @@ namespace sw
             SW_LOG_WARNING_ID( "CharacterAppearance.SkinLayerRejected", "Appearance of '%#' cannot place skin layer '%#' (not dressed, unknown or not placeable)", getOwnerName().c_str(), layer.c_str() );
             return false;
         }
-        SkinLayerValue* pValue = VectorUtil::findBy<&SkinLayerValue::_layer>( selection._skinLayerList, layer );
+        SkinLayerValue* pValue = VectorUtil::findBy<&SkinLayerValue::_layer>( selection._skinLayers, layer );
         if ( pValue == nullptr )
         {
             SkinLayerValue added;
             added._layer   = layer;
             added._color   = pDef->_defaultColor;
             added._opacity = pDef->_defaultOpacity;
-            selection._skinLayerList.push_back( added );
-            pValue = &selection._skinLayerList.back();
+            selection._skinLayers.push_back( added );
+            pValue = &selection._skinLayers.back();
         }
         const float32 size = MathUtil::clamp( scale, SkinLayerValue::kMinScale, SkinLayerValue::kMaxScale );
         pValue->_offset    = float2{ MathUtil::clamp( u, 0.0f, 1.0f ), MathUtil::clamp( v, 0.0f, 1.0f ) };
@@ -673,10 +673,10 @@ namespace sw
     {
         AppearanceSelection selection;
         captureSelection( selection );
-        const size_t countBefore = selection._skinLayerList.size();
-        VectorUtil::removeIf( selection._skinLayerList, [&layer]( const SkinLayerValue& value )
+        const size_t countBefore = selection._skinLayers.size();
+        VectorUtil::removeIf( selection._skinLayers, [&layer]( const SkinLayerValue& value )
         { return value._layer == layer; } );
-        if ( selection._skinLayerList.size() == countBefore )
+        if ( selection._skinLayers.size() == countBefore )
             return false;
         applySelection( selection );
         return true;
@@ -802,7 +802,7 @@ namespace sw
         CustomizationValueSet values;
         if ( pSchema->normalize( selection._customization, values, nullptr ).has_value() == false )
             return hashed_string{};
-        for ( const CustomizationParamDef& param : pSchema->_parameterList )
+        for ( const CustomizationParamDef& param : pSchema->_parameters )
         {
             const CustomizationValue*     pValue  = values.findValue( param._name );
             const CustomizationOptionDef* pOption = pValue != nullptr ? param.findOption( pValue->_option ) : nullptr;
@@ -1063,12 +1063,12 @@ namespace sw
             const vector<float32>        noWeights{};
             BodySurfacePick&             surface = surfaces.front();
             surface.refresh( *pMesh, pUnit != nullptr ? pUnit->getMorphWeights() : noWeights, pUnit != nullptr ? pUnit->getSkinPalette() : noPalettes, pScene->getWorldMatrix() );
-            surface._indexList              = pMesh->getIndices();
+            surface._indices                = pMesh->getIndices();
             const hashed_string sectionName = mesh.getSectionName();
             for ( const MeshSection& section : pMesh->getSections() )
             {
                 if ( section._name == sectionName )
-                    surface._indexList = vector_reference<const uint32>{ pMesh->getIndices().data() + section._firstIndex, section._indexCount };
+                    surface._indices = vector_reference<const uint32>{ pMesh->getIndices().data() + section._firstIndex, section._indexCount };
             }
             BodySurfaceHit hit{};
             if ( BodySurfaceHit::pick( surfaces, origin, direction, hit ) == false || hit._distance > maxDistance )
@@ -1977,7 +1977,7 @@ namespace sw
         SkeletalMeshComponent* pBody = getOwner().getComponent<SkeletalMeshComponent>();
         if ( pBody == nullptr )
             return;
-        const vector<ResolvedSkinLayer>& layers  = _state.getResolved()._skinLayerList;
+        const vector<ResolvedSkinLayer>& layers  = _state.getResolved()._skinLayers;
         const bool                       bNoBake = _skinBake.getAppliedKey() == 0 && _skinBake.getPendingKey() == 0;
         if ( layers.empty() && bNoBake )
             return; // 층이 없고 건 것도 없다 — 머티리얼 인스턴스를 만들지 않는다

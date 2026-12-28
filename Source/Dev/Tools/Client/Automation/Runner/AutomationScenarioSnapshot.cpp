@@ -24,12 +24,12 @@ namespace sw
         {
             static void addState( AutomationScenarioSnapshot& snapshot, string_view name, string_view state )
             {
-                snapshot._entryList.push_back( AutomationScenarioSnapshotEntry{ string( name ), string( state ), nullopt } );
+                snapshot._entries.push_back( AutomationScenarioSnapshotEntry{ string( name ), string( state ), nullopt } );
             }
 
             static void addCount( AutomationScenarioSnapshot& snapshot, string_view name, uint64 count )
             {
-                snapshot._entryList.push_back( AutomationScenarioSnapshotEntry{ string( name ), string{}, count } );
+                snapshot._entries.push_back( AutomationScenarioSnapshotEntry{ string( name ), string{}, count } );
             }
         };
     } // namespace
@@ -72,13 +72,13 @@ namespace sw
 
     const AutomationScenarioSnapshotEntry* AutomationScenarioSnapshot::findEntry( string_view name ) const
     {
-        return VectorUtil::findBy<&AutomationScenarioSnapshotEntry::_name>( _entryList, name );
+        return VectorUtil::findBy<&AutomationScenarioSnapshotEntry::_name>( _entries, name );
     }
 
     vector<string> AutomationScenarioSnapshot::describeLeaks( const AutomationScenarioSnapshot& baseline, const AutomationScenarioSnapshot& current )
     {
         vector<string> leaks;
-        for ( const AutomationScenarioSnapshotEntry& entry : current._entryList )
+        for ( const AutomationScenarioSnapshotEntry& entry : current._entries )
         {
             const AutomationScenarioSnapshotEntry* const pBefore = baseline.findEntry( entry._name );
             StringBuilder<constant::buffer::kMax256>     line;

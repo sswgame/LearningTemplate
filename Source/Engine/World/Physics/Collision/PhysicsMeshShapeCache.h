@@ -38,15 +38,15 @@ namespace sw
     /** @brief 메시 하나에서 만든 셰이프 기하입니다. 허용 오차(`PositionWelder`) 안의 위치를 한 점으로 합쳤고(점 순서는 처음 본 순서), 퇴화 삼각형(세 점 중 둘이 같다)은 뺐습니다. */
     struct PhysicsMeshShapeData
     {
-        vector<float3> _pointList; ///< 합친 점(메시 로컬). 볼록 껍질은 이것만 쓴다.
-        vector<uint32> _indexList; ///< 삼각형마다 점 번호 셋(삼각 메시).
+        vector<float3> _points;  ///< 합친 점(메시 로컬). 볼록 껍질은 이것만 쓴다.
+        vector<uint32> _indices; ///< 삼각형마다 점 번호 셋(삼각 메시).
     };
 
     /** @brief 셰이프 하나의 점과 인덱스를 보는 창입니다. 서술자 자신의 것이거나, 메시에서 왔으면 그 데이터를 붙들고 가리킵니다. */
     struct PhysicsShapeGeometry
     {
-        span<const float3>                     _pointList;
-        span<const uint32>                     _indexList;
+        span<const float3>                     _points;
+        span<const uint32>                     _indices;
         shared_ptr<const PhysicsMeshShapeData> _pMeshData; ///< 메시에서 왔을 때만 있다. 창이 살아 있는 동안 데이터를 붙든다.
     };
 

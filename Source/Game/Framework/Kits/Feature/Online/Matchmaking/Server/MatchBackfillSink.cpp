@@ -75,6 +75,6 @@ namespace sw
         const MatchPlayerSlot* const pSeat = _pAgent->findSeat( accountID );
         if ( pSeat == nullptr )
             return nullopt;
-        return pSeat->_settingList;
+        return pSeat->_settings;
     }
 } // namespace sw

@@ -417,7 +417,7 @@ namespace sw
             if ( packet._screenshot.getExposure() == PacketScreenshotExposure::Instant )
             {
                 packet._mainView._bInstantExposure = SW_TRUE;
-                for ( RenderViewRequest& request : packet._viewList )
+                for ( RenderViewRequest& request : packet._views )
                 {
                     request._settings._bInstantExposure = SW_TRUE;
                 }

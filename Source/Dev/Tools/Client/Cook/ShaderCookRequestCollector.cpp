@@ -337,11 +337,11 @@ namespace sw
                 }
                 // 패스 XML 이 지오메트리 · 헐 · 도메인을 적은 PSO 는 그 스테이지가 없는 백엔드가 만들지 않으니 VS · PS 도 그 형식에 굽지 않는다.
                 PipelineUse use;
-                for ( const RenderPassShaderStage& stage : stages._stageList )
+                for ( const RenderPassShaderStage& stage : stages._stages )
                 {
                     use._stages |= ShaderStageInfo::toFlag( stage._stage );
                 }
-                for ( const RenderPassShaderStage& stage : stages._stageList )
+                for ( const RenderPassShaderStage& stage : stages._stages )
                 {
                     outRequests.addUniqueRequest( stage._shaderPath, stage._entryPoint, stage._stage, stage._defines, origins, roleMask, use );
                 }
@@ -379,7 +379,7 @@ namespace sw
                         bAllRead = false;
                     }
 
-                    for ( const RenderGraphPassDesc& pass : pipelineAsset.getDesc()._passList )
+                    for ( const RenderGraphPassDesc& pass : pipelineAsset.getDesc()._passes )
                     {
                         // 셰이더 경로와 define 은 런타임 PSO 생성(FramePSOManager::makePassPSODesc)과 같은 함수로 정한다. 경로는 XML 의
                         // `_shaderPath`, 비어 있으면 패스 종류 표의 기본 셰이더다. define 은 XML 퍼뮤테이션 + 패스 define(G버퍼의
@@ -471,7 +471,7 @@ namespace sw
                     if ( info.usesWaveOperations() )
                     {
                         RenderPassShaderStages noWaveStages = tableStages;
-                        for ( RenderPassShaderStage& stage : noWaveStages._stageList )
+                        for ( RenderPassShaderStage& stage : noWaveStages._stages )
                         {
                             RenderPassTypeInfo::appendWaveOperationDefine( passType, false, stage._defines );
                         }

@@ -234,14 +234,14 @@ namespace sw::editor
         , _lockedObjectID{ 0 }
         , _objectName{}
         , _parentName{}
-        , _tagList{}
+        , _tags{}
         , _prefabPath{}
         , _outerName{}
         , _outerPrefabPath{}
         , _instanceLabel{}
-        , _dataLayerList{}
+        , _dataLayers{}
         , _components{}
-        , _favoriteList{}
+        , _favorites{}
         , _previewSceneName{}
         , _selectedCount{ 0 }
         , _unsharedCount{ 0 }
@@ -285,9 +285,9 @@ namespace sw::editor
         outState._lockedObjectID     = _lockedObjectID;
         outState._bSceneEditsAllowed = EditorPlaySessionSubsystem::getUIState().allowsSceneEdits() ? SW_TRUE : SW_FALSE;
         outState._components.clear();
-        outState._favoriteList.clear();
-        outState._dataLayerList.clear();
-        outState._tagList.clear();
+        outState._favorites.clear();
+        outState._dataLayers.clear();
+        outState._tags.clear();
         _pMultiEdit->_bShown = SW_FALSE;
         _shownObjectID       = 0;
         _shownScope          = EditorPropertyGridScope::None;
@@ -372,7 +372,7 @@ namespace sw::editor
             const GameObject* pParent = pObject->getParent();
             outState._bHasParent      = pParent != nullptr ? SW_TRUE : SW_FALSE;
             outState._parentName      = pParent != nullptr ? pParent->getName().c_str() : "";
-            InspectorComponentEditModel::collectTags( pObject->getTags(), outState._tagList );
+            InspectorComponentEditModel::collectTags( pObject->getTags(), outState._tags );
             _shownObjectID = shownObjectID;
             _shownScope    = EditorPropertyGridScope::MainScene;
 
@@ -401,12 +401,12 @@ namespace sw::editor
                         objectLayerSet.insert( string_view{ objectLayer } );
                     }
                 }
-                for ( const SceneDataLayerDef& layer : pScene->getSceneSettings()._dataLayerList )
+                for ( const SceneDataLayerDef& layer : pScene->getSceneSettings()._dataLayers )
                 {
                     InspectorDataLayerRow row;
                     row._name = layer._name;
                     row._bOn  = objectLayerSet.find( string_view{ layer._name } ) != objectLayerSet.end() ? SW_TRUE : SW_FALSE;
-                    outState._dataLayerList.push_back( std::move( row ) );
+                    outState._dataLayers.push_back( std::move( row ) );
                 }
             }
 
@@ -418,12 +418,12 @@ namespace sw::editor
         if ( pShown == nullptr || _favorites.isEmpty() )
             return;
         if ( pShown->getTypeInfo() != nullptr && _favorites.hasAnyForTypeOrBase( *pShown->getTypeInfo() ) )
-            outState._favoriteList.push_back( EditorPropertyGridTarget::makeSceneTarget( EditorPropertyGridScope::MainScene, _shownObjectID, 0 ) );
+            outState._favorites.push_back( EditorPropertyGridTarget::makeSceneTarget( EditorPropertyGridScope::MainScene, _shownObjectID, 0 ) );
         for ( const Component* pComp : pShown->getComponents() )
         {
             const bool bFavoriteComponent = pComp != nullptr && pComp->getTypeInfo() != nullptr && _favorites.hasAnyForTypeOrBase( *pComp->getTypeInfo() );
             if ( bFavoriteComponent )
-                outState._favoriteList.push_back( EditorPropertyGridTarget::makeSceneTarget( EditorPropertyGridScope::MainScene, _shownObjectID, pComp->getComponentID() ) );
+                outState._favorites.push_back( EditorPropertyGridTarget::makeSceneTarget( EditorPropertyGridScope::MainScene, _shownObjectID, pComp->getComponentID() ) );
         }
     }
 

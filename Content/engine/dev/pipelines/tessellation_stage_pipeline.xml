@@ -21,7 +21,7 @@
 		<RenderPassAttachment _name="SceneColor" _role="SourceColor" _format="R16G16B16A16_FLOAT" _clearColor="0.12,0.15,0.18,1" _loadOp="Clear" />
 		<RenderPassAttachment _name="TonemapColor" _role="SourceColor" _format="R16G16B16A16_FLOAT" _clearColor="0.15,0.4,0.35,1" _loadOp="Clear" />
 	</_attachments>
-	<_passList>
+	<_passes>
 		<RenderGraphPassDesc _name="ForwardOpaque" _type="ForwardOpaque" _depthAttachment="SceneDepth" _cullMode="Back" _bEnableDepthTest="true" _bEnableDepthWrite="true">
 			<_outputs>
 				<item>SceneColor</item>
@@ -49,7 +49,7 @@
 				<item>Swapchain</item>
 			</_outputs>
 		</RenderGraphPassDesc>
-	</_passList>
+	</_passes>
 	<_renderFeatureRefs>
 		<item>guid:57bd09488b11feda78cbced691b416fe</item>
 		<item>guid:3bbe483ea09c587a0612ffacd7007d3d</item>

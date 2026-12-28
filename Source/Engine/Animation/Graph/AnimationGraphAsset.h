@@ -295,9 +295,9 @@ namespace sw
          * @details 그래프 안의 이름(전이 조건 · 트리거 · 블렌드 축 · 레이어 가중치 · 포즈 노드 가중치 · 몽타주 분기)은 로드에서 이 목록과 대조해 없거나 종류가 틀리면 로드 오류다.
          *          애니메이터가 이 목록으로 `AnimationParameterSet::declare` 를 부르므로 코드가 선언에 없는 키를 쓰면 오류다.
          */
-        vector<AnimationParameterEntry>  _parameterList;
+        vector<AnimationParameterEntry>  _parameters;
         vector<AnimationGraphNode>       _nodes;     /**< 노드 목록입니다. */
-        vector<AnimationStateTransition> _linkList;  /**< 링크 목록입니다. */
+        vector<AnimationStateTransition> _links;     /**< 링크 목록입니다. */
         vector<AnimationBoneMaskDef>     _boneMasks; /**< 본 마스크 목록입니다(XML "bone_masks"). 레이어가 이름으로 가리킵니다. */
         vector<AnimationGraphLayerDef>   _layers;    /**< 레이어 목록입니다(XML "layers"). 적은 순서대로 얹습니다. */
         vector<GraphCommentBox>          _comments;  /**< 그래프 에디터의 주석 상자입니다(XML "comments", 선택 — 실행에는 쓰지 않는다). */
@@ -362,7 +362,7 @@ namespace sw
             constexpr AnimationParameterType kFloat   = AnimationParameterType::Float;
             constexpr AnimationParameterType kBool    = AnimationParameterType::Bool;
             constexpr AnimationParameterType kTrigger = AnimationParameterType::Trigger;
-            for ( auto& link : graph._linkList )
+            for ( auto& link : graph._links )
             {
                 if ( link._condition == AnimationConditionType::Compare )
                     fn( link._parameter, kFloat, kBool, "link", string_view{}, link._id );

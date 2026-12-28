@@ -608,7 +608,7 @@ namespace sw
         SocialCompletion completion;
         completion._requestTag = requestTag;
         completion._result     = bReadOk ? SocialResult::Ok : SocialServiceResult::fail( OnlineError::kUnavailable );
-        completion._linkList   = std::move( linkList );
+        completion._links      = std::move( linkList );
         _completionBuffer.push( std::move( completion ) );
     }
 
@@ -617,7 +617,7 @@ namespace sw
         const auto localIt = _accountToLocal.find( ownerID );
         if ( localIt == _accountToLocal.end() || localIt->second._bLoaded == SW_FALSE )
             return AccountBlockState::Unknown; // 읽기 전에는 막음이 있는지 모른다 — 막지 않음으로 답하면 로그인 직후에 막은 사람의 말이 샌다
-        const SocialLink* pLink = VectorUtil::findBy<&SocialLink::_otherID>( localIt->second._linkList, otherID );
+        const SocialLink* pLink = VectorUtil::findBy<&SocialLink::_otherID>( localIt->second._links, otherID );
         return pLink != nullptr && pLink->_state == SocialLinkState::Blocked ? AccountBlockState::Blocked : AccountBlockState::NotBlocked;
     }
 
@@ -655,7 +655,7 @@ namespace sw
         PresenceQuery       query;
         query._requestTag = requestTag;
         vector<AccountID> cachedFriends;
-        for ( const SocialLink& link : local._linkList )
+        for ( const SocialLink& link : local._links )
         {
             if ( link._state != SocialLinkState::Friend )
                 continue;
@@ -702,7 +702,7 @@ namespace sw
             if ( _dependencies._pRouter != nullptr )
                 _dependencies._pRouter->submit( CacheRequest::makeErase( SocialPresenceKey{ accountID }.view() ) );
         }
-        removeFriendWatcher( accountID, localIt->second._linkList );
+        removeFriendWatcher( accountID, localIt->second._links );
         _presenceRefreshQueue.erase( accountID );
         _loadRetryQueue.erase( accountID );
         _accountToLocal.erase( localIt );
@@ -752,9 +752,9 @@ namespace sw
 
     void SocialLogic::replaceLinks( AccountID accountID, LocalAccount& local, const vector<SocialLink>& linkList )
     {
-        removeFriendWatcher( accountID, local._linkList );
-        local._linkList = linkList;
-        addFriendWatcher( accountID, local._linkList );
+        removeFriendWatcher( accountID, local._links );
+        local._links = linkList;
+        addFriendWatcher( accountID, local._links );
     }
 
     void SocialLogic::addFriendWatcher( AccountID accountID, const vector<SocialLink>& linkList )

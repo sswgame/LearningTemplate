@@ -38,7 +38,7 @@ SW_TEST_CASE( FriendListTest, LinksThenPresenceSortsOnlineFirst )
 {
     FriendList       model;
     SocialLinksReply links;
-    links._linkList = { Util::makeLink( 30, SocialLinkState::Friend ), Util::makeLink( 10, SocialLinkState::Friend ), Util::makeLink( 20, SocialLinkState::Incoming ),
+    links._links = { Util::makeLink( 30, SocialLinkState::Friend ), Util::makeLink( 10, SocialLinkState::Friend ), Util::makeLink( 20, SocialLinkState::Incoming ),
                         Util::makeLink( 40, SocialLinkState::Friend ), Util::makeLink( 50, SocialLinkState::Blocked ) };
     model.applyLinks( links );
     SW_REQUIRE_EQUAL( size_t( 3 ), model.getEntries().size() );
@@ -69,13 +69,13 @@ SW_TEST_CASE( FriendListTest, RefreshKeepsThePresenceUntilItsReply )
 {
     FriendList       model;
     SocialLinksReply links;
-    links._linkList = { Util::makeLink( 10, SocialLinkState::Friend ) };
+    links._links = { Util::makeLink( 10, SocialLinkState::Friend ) };
     model.applyLinks( links );
     OnlineResult<SocialPresenceReply> presence;
     presence._reply._presences = { Util::makePresence( 10, SocialPresenceStatus::InGame ) };
     model.onPresenceReply( presence );
 
-    links._linkList.push_back( Util::makeLink( 20, SocialLinkState::Friend ) );
+    links._links.push_back( Util::makeLink( 20, SocialLinkState::Friend ) );
     model.applyLinks( links );
     SW_REQUIRE_EQUAL( size_t( 2 ), model.getEntries().size() );
     SW_EXPECT_TRUE( model.getEntries()[0]._status == SocialPresenceStatus::InGame );
@@ -90,7 +90,7 @@ SW_TEST_CASE( FriendListTest, ErrorReplyClearsTheList )
 {
     FriendList       model;
     SocialLinksReply links;
-    links._linkList = { Util::makeLink( 10, SocialLinkState::Friend ), Util::makeLink( 20, SocialLinkState::Incoming ) };
+    links._links = { Util::makeLink( 10, SocialLinkState::Friend ), Util::makeLink( 20, SocialLinkState::Incoming ) };
     model.applyLinks( links );
 
     OnlineResult<SocialPresenceReply> failed;
@@ -110,7 +110,7 @@ SW_TEST_CASE( FriendListTest, ReplyWithoutAClientFails )
 {
     FriendList                     model;
     OnlineResult<SocialLinksReply> links;
-    links._reply._linkList = { Util::makeLink( 10, SocialLinkState::Friend ) };
+    links._reply._links = { Util::makeLink( 10, SocialLinkState::Friend ) };
     model.onLinksReply( links );
     SW_EXPECT_TRUE( model.getState() == AsyncLoadState::Failed );
     SW_EXPECT_EQUAL( OnlineError::kUnavailable, model.getErrorCode() );

@@ -99,7 +99,7 @@ SW_TEST_CASE( DebugSceneStatLinesTest, LightLines )
     manager.mergePendingAdds();
 
     sw::RenderFrameStats stats;
-    stats._passList = {
+    stats._passes = {
         sw::RenderPassStats{"ShadowAtlas",  4, 40},
         sw::RenderPassStats{  "CSMShadow",  6, 60},
         sw::RenderPassStats{    "GBuffer", 10, 90}

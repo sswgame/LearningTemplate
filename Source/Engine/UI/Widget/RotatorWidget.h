@@ -17,7 +17,7 @@ namespace sw
      * @class RotatorWidget
      * @brief 고른 항목의 글을 가운데에 보이고 양옆에 화살표를 그립니다. 포커스를 가진 채 `UI.NavigateLeft` / `UI.NavigateRight` 가 항목을 하나씩 넘기고(끝에서 반대쪽 끝으로 돈다),
      *        `UI.Accept` 는 다음 항목입니다. 포인터는 왼쪽 화살표 쪽을 누르면 이전, 그 밖은 다음입니다. 오른쪽에서 왼쪽 위젯에서는 화면 기준 왼쪽 키가 다음 항목입니다.
-     * @details 콤보 상자(`ComboBoxWidget`)는 펼쳐서 고르는 마우스 중심 위젯이고, 이 위젯은 패드 중심의 "좌우로 고르기"입니다. 설정 바인딩의 규약이 같아서(`_optionList`, `_selectedIndex`)
+     * @details 콤보 상자(`ComboBoxWidget`)는 펼쳐서 고르는 마우스 중심 위젯이고, 이 위젯은 패드 중심의 "좌우로 고르기"입니다. 설정 바인딩의 규약이 같아서(`_options`, `_selectedIndex`)
      *          옵션 메뉴의 열거형 행 견본(`engine/ui/parts/setting/setting_enum.ui.xml`)에서 콤보 상자를 이 위젯으로 바꾸면 그대로 동작합니다. 항목이 둘보다 적으면 좌우 입력을 처리하지 않아
      *          포커스가 옆으로 떠납니다(항목이 하나뿐인 것은 고를 것이 없다).
      */

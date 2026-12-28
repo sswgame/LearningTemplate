@@ -174,7 +174,7 @@ namespace sw
                 continue;
             for ( uint32 faceIndex = 0; faceIndex < requests[requestIndex]._faceCount; ++faceIndex )
             {
-                _lastCellMap.insert_or_assign( makeTileKey( requests[requestIndex]._lightID, faceIndex ), _cellList[firstCell + faceIndex] );
+                _lastCellMap.insert_or_assign( makeTileKey( requests[requestIndex]._lightID, faceIndex ), _cells[firstCell + faceIndex] );
             }
         }
     }
@@ -192,7 +192,7 @@ namespace sw
             cellCount += requests[requestIndex]._faceCount;
             _unit = MathUtil::min( _unit, _sizes[requestIndex] );
         }
-        _cellList.assign( cellCount, ShadowAtlasCell{} );
+        _cells.assign( cellCount, ShadowAtlasCell{} );
         _unit     = MathUtil::max( _unit, 1u );
         _gridSize = _atlasResolution / _unit;
         _occupiedList.assign( static_cast<size_t>( _gridSize ) * _gridSize, 0 );
@@ -211,7 +211,7 @@ namespace sw
                     bKept         = it != _lastCellMap.end() && it->second._size == _sizes[requestIndex] && isFree( it->second._x / _unit, it->second._y / _unit, units );
                     if ( bKept )
                     {
-                        _cellList[_offsets[requestIndex] + faceIndex] = it->second;
+                        _cells[_offsets[requestIndex] + faceIndex] = it->second;
                         // 면끼리 겹치지 않게 지금 채운다(못 지키면 아래에서 비운다).
                         mark( it->second._x / _unit, it->second._y / _unit, units, true );
                     }
@@ -223,10 +223,10 @@ namespace sw
                 }
                 for ( uint32 faceIndex = 0; faceIndex < request._faceCount; ++faceIndex )
                 {
-                    const ShadowAtlasCell& cell = _cellList[_offsets[requestIndex] + faceIndex];
+                    const ShadowAtlasCell& cell = _cells[_offsets[requestIndex] + faceIndex];
                     if ( cell._size != 0 )
                         mark( cell._x / _unit, cell._y / _unit, units, false );
-                    _cellList[_offsets[requestIndex] + faceIndex] = ShadowAtlasCell{};
+                    _cells[_offsets[requestIndex] + faceIndex] = ShadowAtlasCell{};
                 }
             }
         }
@@ -250,8 +250,8 @@ namespace sw
                         if ( isFree( unitX, unitY, units ) == false )
                             continue;
                         mark( unitX, unitY, units, true );
-                        _cellList[_offsets[requestIndex] + placedFaces] = ShadowAtlasCell{ unitX * _unit, unitY * _unit, _sizes[requestIndex] };
-                        bFound                                          = true;
+                        _cells[_offsets[requestIndex] + placedFaces] = ShadowAtlasCell{ unitX * _unit, unitY * _unit, _sizes[requestIndex] };
+                        bFound                                       = true;
                     }
                 }
                 if ( bFound == false )
@@ -265,7 +265,7 @@ namespace sw
             // 면 일부만 들어갔다 — 빛 하나는 면을 다 받거나 하나도 받지 않는다.
             for ( uint32 faceIndex = 0; faceIndex < placedFaces; ++faceIndex )
             {
-                const ShadowAtlasCell& cell = _cellList[_offsets[requestIndex] + faceIndex];
+                const ShadowAtlasCell& cell = _cells[_offsets[requestIndex] + faceIndex];
                 mark( cell._x / _unit, cell._y / _unit, units, false );
             }
             bAllPlaced = false;

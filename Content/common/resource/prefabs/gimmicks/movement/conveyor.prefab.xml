@@ -20,7 +20,7 @@
 			                      _bContinuous="false"
 			                      _bLockRotation="false"
 			                      _bInterpolate="true">
-				<_shapeList>
+				<_shapes>
 					<PhysicsShapeDesc2D _type="Box"
 					                    _halfExtents="3,0.3"
 					                    _radius="0.5"
@@ -29,9 +29,9 @@
 					                    _localAngle="0"
 					                    _material="None"
 					                    _bLoop="false">
-						<_pointList />
+						<_points />
 					</PhysicsShapeDesc2D>
-				</_shapeList>
+				</_shapes>
 			</RigidBody2DComponent>
 			<RigidBody2DComponent _localID="10571893520918274433" _componentName="CarryTrigger"
 			                      _bActive="true"
@@ -52,7 +52,7 @@
 			                      _bContinuous="false"
 			                      _bLockRotation="false"
 			                      _bInterpolate="true">
-				<_shapeList>
+				<_shapes>
 					<PhysicsShapeDesc2D _type="Box"
 					                    _halfExtents="3,0.5"
 					                    _radius="0.5"
@@ -61,9 +61,9 @@
 					                    _localAngle="0"
 					                    _material="None"
 					                    _bLoop="false">
-						<_pointList />
+						<_points />
 					</PhysicsShapeDesc2D>
-				</_shapeList>
+				</_shapes>
 			</RigidBody2DComponent>
 			<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 			               _bActive="true"
@@ -83,7 +83,7 @@
 			                        _defaultWeight="1"
 			                        _bCountTriggers="false">
 				<_requiredTags>
-					<_tagList />
+					<_tags />
 				</_requiredTags>
 				<_occupants />
 			</GimmickTriggerComponent>

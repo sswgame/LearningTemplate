@@ -56,7 +56,7 @@ namespace sw
     {
         _teams[kPlayerTeam] = TeamState{};
         _teams[kEnemyTeam]  = TeamState{};
-        for ( PositionState& entry : _positionArray )
+        for ( PositionState& entry : _positions )
         {
             entry = PositionState{};
         }
@@ -88,7 +88,7 @@ namespace sw
             for ( int32 slot = 0; slot < _slotCount; ++slot )
             {
                 // 앞 자리가 이미 선 개체는 교체 대상이 아니라서 다음 개체가 잡힌다.
-                PositionState& entry = _positionArray[computePosition( team, slot )];
+                PositionState& entry = _positions[computePosition( team, slot )];
                 for ( int32 index = 0; index < static_cast<int32>( _teams[team]._monsters.size() ); ++index )
                 {
                     if ( isSwitchTarget( team, index ) )
@@ -131,7 +131,7 @@ namespace sw
     {
         static const MonsterInstance   s_empty{};
         const vector<MonsterInstance>& monsters    = _teams[computeTeam( position )]._monsters;
-        const int32                    activeIndex = _positionArray[position]._activeIndex;
+        const int32                    activeIndex = _positions[position]._activeIndex;
         if ( activeIndex < 0 || activeIndex >= static_cast<int32>( monsters.size() ) )
             return s_empty;
         return monsters[static_cast<size_t>( activeIndex )];
@@ -140,7 +140,7 @@ namespace sw
     bool MonsterBattle::isStanding( int32 position ) const
     {
         // NOLINTNEXTLINE(clang-analyzer-security.ArrayBound): `_slotCount` 는 `kMaxSlotCount` 이하다(`start` 가 자르고 상태 읽기는 PROPERTY 범위로 거절한다). `isPositionUsed` 가 참이면 배열 안이다
-        const bool bOccupied = isPositionUsed( position ) && _positionArray[position]._activeIndex >= 0;
+        const bool bOccupied = isPositionUsed( position ) && _positions[position]._activeIndex >= 0;
         return bOccupied && getActive( position ).isFainted() == false;
     }
 
@@ -159,7 +159,7 @@ namespace sw
     {
         for ( int32 slot = 0; slot < _slotCount; ++slot )
         {
-            if ( _positionArray[computePosition( team, slot )]._bNeedsSwitch )
+            if ( _positions[computePosition( team, slot )]._bNeedsSwitch )
                 return computePosition( team, slot );
         }
         return nullopt;
@@ -170,7 +170,7 @@ namespace sw
         for ( int32 slot = 0; slot < _slotCount; ++slot )
         {
             const int32 position = computePosition( team, slot );
-            if ( isStanding( position ) && _positionArray[position]._action._type == MonsterActionType::None )
+            if ( isStanding( position ) && _positions[position]._action._type == MonsterActionType::None )
                 return position;
         }
         return nullopt;
@@ -188,16 +188,16 @@ namespace sw
 
     bool MonsterBattle::setAction( int32 position, const MonsterAction& action )
     {
-        const bool bActionRejected = isPositionUsed( position ) == false || isInProgress() == false || _positionArray[position]._bNeedsSwitch;
+        const bool bActionRejected = isPositionUsed( position ) == false || isInProgress() == false || _positions[position]._bNeedsSwitch;
         if ( bActionRejected || canUseAction( position, action ) == false )
             return false;
-        _positionArray[position]._action = action;
+        _positions[position]._action = action;
         return true;
     }
 
     bool MonsterBattle::canUseAction( int32 position, const MonsterAction& action ) const
     {
-        const PositionState& entry = _positionArray[position];
+        const PositionState& entry = _positions[position];
         const int32          team  = computeTeam( position );
         if ( action._type != MonsterActionType::None && entry._activeIndex < 0 )
             return false;
@@ -226,7 +226,7 @@ namespace sw
                 for ( int32 slot = 0; slot < _slotCount; ++slot )
                 {
                     const int32          other        = computePosition( team, slot );
-                    const MonsterAction& otherAction  = _positionArray[other]._action;
+                    const MonsterAction& otherAction  = _positions[other]._action;
                     const bool           bSameReserve = other != position && otherAction._type == MonsterActionType::Switch && otherAction._index == action._index;
                     if ( bSameReserve )
                         return false;
@@ -249,7 +249,7 @@ namespace sw
 
     bool MonsterBattle::isPositionStateValid( int32 position ) const
     {
-        const PositionState& entry       = _positionArray[position];
+        const PositionState& entry       = _positions[position];
         const int32          team        = computeTeam( position );
         const int32          partySize   = static_cast<int32>( _teams[team]._monsters.size() );
         const bool           bNoCommand  = entry._action._type == MonsterActionType::None;
@@ -262,7 +262,7 @@ namespace sw
         const bool bActiveInRange = 0 <= entry._activeIndex && entry._activeIndex < partySize;
         if ( bActiveInRange == false || canUseAction( position, entry._action ) == false )
             return false;
-        if ( position >= kTeamCount && _positionArray[position - kTeamCount]._activeIndex == entry._activeIndex )
+        if ( position >= kTeamCount && _positions[position - kTeamCount]._activeIndex == entry._activeIndex )
             return false;
         if ( _result != MatchResult::Ongoing )
             return true;
@@ -282,7 +282,7 @@ namespace sw
         const int32 positionCount = kTeamCount * _slotCount;
         for ( int32 position = 0; position < positionCount; ++position )
         {
-            const MonsterAction& action   = _positionArray[position]._action;
+            const MonsterAction& action   = _positions[position]._action;
             int32                priority = kNonMovePriority;
             if ( action._type == MonsterActionType::Move )
             {
@@ -304,7 +304,7 @@ namespace sw
 
         if ( _result == MatchResult::Ongoing )
             applyEndOfRound();
-        for ( PositionState& entry : _positionArray )
+        for ( PositionState& entry : _positions )
         {
             entry._action = MonsterAction{};
         }
@@ -312,8 +312,8 @@ namespace sw
 
     void MonsterBattle::executeAction( int32 position )
     {
-        const MonsterAction action       = _positionArray[position]._action;
-        _positionArray[position]._action = MonsterAction{};
+        const MonsterAction action   = _positions[position]._action;
+        _positions[position]._action = MonsterAction{};
         switch ( action._type )
         {
             case MonsterActionType::None:
@@ -523,12 +523,12 @@ namespace sw
     {
         if ( isSwitchTarget( computeTeam( position ), partyIndex ) == false )
             return;
-        PositionState& entry = _positionArray[position];
+        PositionState& entry = _positions[position];
         // 능력 변화는 나간 개체와 함께 사라지고, 맹독의 n 은 1로 돌아간다.
         MonsterInstance& leaving = getActiveMutable( position );
         if ( leaving._status == MonsterStatus::Toxic )
             leaving._statusTurns = 1;
-        for ( int32& stage : entry._stageArray )
+        for ( int32& stage : entry._stages )
         {
             stage = 0;
         }
@@ -540,7 +540,7 @@ namespace sw
 
     bool MonsterBattle::switchFainted( int32 position, int32 partyIndex )
     {
-        const bool bInvalidSwitchRequest = isPositionUsed( position ) == false || _positionArray[position]._bNeedsSwitch == false;
+        const bool bInvalidSwitchRequest = isPositionUsed( position ) == false || _positions[position]._bNeedsSwitch == false;
         if ( bInvalidSwitchRequest )
             return false;
         if ( isSwitchTarget( computeTeam( position ), partyIndex ) == false )
@@ -569,7 +569,7 @@ namespace sw
     {
         if ( getActive( targetPosition ).isFainted() )
             return;
-        int32&      stage  = _positionArray[targetPosition]._stageArray[static_cast<size_t>( stat )];
+        int32&      stage  = _positions[targetPosition]._stages[static_cast<size_t>( stat )];
         const int32 before = stage;
         stage              = MathUtil::clamp( stage + stages, kMinStage, kMaxStage );
         pushEvent( MonsterBattleEvent::Type::StatChanged, targetPosition, stage - before,
@@ -656,12 +656,12 @@ namespace sw
             _result = team == kPlayerTeam ? MatchResult::Lose : MatchResult::Win;
             return;
         }
-        PositionState& entry = _positionArray[position];
+        PositionState& entry = _positions[position];
         entry._action        = MonsterAction{};
         int32 awaitingCount  = 0;
         for ( int32 slot = 0; slot < _slotCount; ++slot )
         {
-            if ( _positionArray[computePosition( team, slot )]._bNeedsSwitch )
+            if ( _positions[computePosition( team, slot )]._bNeedsSwitch )
                 ++awaitingCount;
         }
         if ( countSwitchTargets( team ) > awaitingCount )
@@ -692,7 +692,7 @@ namespace sw
             else if ( growth._type == MonsterGrowthEvent::Type::CanEvolve )
                 continue; // 진화는 전투 뒤에 게임이 조건을 다시 보고 한다(`MonsterInstance::findEvolution`)
             pushEvent( type, position, growth._level, growth._id );
-            _eventBuffer.getLast()._partyIndex = _positionArray[position]._activeIndex;
+            _eventBuffer.getLast()._partyIndex = _positions[position]._activeIndex;
         }
     }
 
@@ -702,7 +702,7 @@ namespace sw
         const MonsterWeatherDef*  pWeather = _weatherID.empty() ? nullptr : _pCatalog->findWeather( _weatherID );
         for ( int32 position = 0; position < kTeamCount * _slotCount && _result == MatchResult::Ongoing; ++position )
         {
-            if ( _positionArray[position]._bNeedsSwitch || isStanding( position ) == false )
+            if ( _positions[position]._bNeedsSwitch || isStanding( position ) == false )
                 continue;
             const bool bWeatherChips = pWeather != nullptr && pWeather->_chipDivisor > 0 &&
                                        MonsterCollectorCatalog::hasSharedType( MonsterBattleInternal::findTypes( *_pCatalog, getActive( position ) ), pWeather->_chipImmuneTypes ) == false;
@@ -909,7 +909,7 @@ namespace sw
             return false;
         for ( int32 slot = 0; slot < _slotCount; ++slot )
         {
-            if ( _positionArray[computePosition( team, slot )]._activeIndex == partyIndex )
+            if ( _positions[computePosition( team, slot )]._activeIndex == partyIndex )
                 return false;
         }
         return true;

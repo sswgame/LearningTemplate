@@ -33,8 +33,8 @@ namespace
         vector<MeshSkinVertex> skins( 3 );
         for ( uint32 index = 0; index < 3; ++index )
         {
-            vertices[index]._positionArray[0] = static_cast<float32>( index );
-            vertices[index]._normalArray[2]   = 1.0f;
+            vertices[index]._positions[0] = static_cast<float32>( index );
+            vertices[index]._normals[2]   = 1.0f;
             skins[index]._weights[0]     = 1.0f;
         }
         shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );

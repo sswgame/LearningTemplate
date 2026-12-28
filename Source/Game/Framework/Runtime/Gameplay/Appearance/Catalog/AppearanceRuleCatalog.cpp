@@ -59,8 +59,8 @@ namespace sw
                 }
                 else
                 {
-                    outCondition._type     = bBodyShape ? AppearanceRuleConditionType::BodyShape : AppearanceRuleConditionType::BodyType;
-                    outCondition._nameList = std::move( bBodyShape ? params._bodyShapes : params._bodyTypes );
+                    outCondition._type  = bBodyShape ? AppearanceRuleConditionType::BodyShape : AppearanceRuleConditionType::BodyType;
+                    outCondition._names = std::move( bBodyShape ? params._bodyShapes : params._bodyTypes );
                 }
                 // 속성은 공통 조건 · 동작의 줄임말이다.
                 StringBuilder<constant::buffer::kMax256> text;
@@ -92,7 +92,7 @@ namespace sw
                     case AppearanceRuleConditionType::BodyType:
                     {
                         text.append( outCondition._type == AppearanceRuleConditionType::BodyShape ? "bodyShape(" : "bodyType(" );
-                        StringUtil::appendJoined( text, outCondition._nameList, ", ", []( const hashed_string& name )
+                        StringUtil::appendJoined( text, outCondition._names, ", ", []( const hashed_string& name )
                         { return name.c_str(); } );
                         text.append( ')' );
                         break;
@@ -192,7 +192,7 @@ namespace sw
                 outAction._part              = params._part;
                 outAction._section           = params._section;
                 outAction._name              = params._name;
-                const optional<float4> value = AppearanceMaterialValueDef::makeValue( params._valueList );
+                const optional<float4> value = AppearanceMaterialValueDef::makeValue( params._values );
                 if ( value.has_value() )
                     outAction._materialValue = *value;
                 else if ( bRead )
@@ -263,7 +263,7 @@ namespace sw
 
     bool AppearanceRuleCondition::isSameQuestion( const AppearanceRuleCondition& other ) const
     {
-        return _type == other._type && _target == other._target && _tag == other._tag && _nameList == other._nameList;
+        return _type == other._type && _target == other._target && _tag == other._tag && _names == other._names;
     }
 
     bool AppearanceRuleAction::isHide() const

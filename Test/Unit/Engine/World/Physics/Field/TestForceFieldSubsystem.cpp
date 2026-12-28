@@ -131,16 +131,16 @@ SW_TEST_CASE( ForceFieldTest, PublishReplacesAndKeepsTheNearest )
 {
     GameObjectManager    manager;
     ForceFieldSubsystem& forceField = manager.getSubsystem<ForceFieldSubsystem>();
-    vector<shadermath::VFXForceField> fieldList( SW_VFX_MAX_FORCE_FIELD + 2u );
-    for ( size_t index = 0; index < fieldList.size(); ++index )
+    vector<shadermath::VFXForceField> fields( SW_VFX_MAX_FORCE_FIELD + 2u );
+    for ( size_t index = 0; index < fields.size(); ++index )
     {
         // 먼 것부터 게시한다 — 고르기가 순서를 뒤집어야 한다
-        fieldList[index]._center      = float3{ static_cast<float32>( fieldList.size() - 1u - index ) * 10.0f, 0.0f, 0.0f };
-        fieldList[index]._halfExtents = float3{ 1.0f, 1.0f, 1.0f };
+        fields[index]._center      = float3{ static_cast<float32>( fields.size() - 1u - index ) * 10.0f, 0.0f, 0.0f };
+        fields[index]._halfExtents = float3{ 1.0f, 1.0f, 1.0f };
     }
-    forceField.publishFieldList( 1u, vector<shadermath::VFXForceField>( fieldList ) );
-    forceField.publishFieldList( 1u, vector<shadermath::VFXForceField>( fieldList ) );
-    SW_EXPECT_EQUAL( static_cast<uint32>( fieldList.size() ), forceField.getFieldCount() );
+    forceField.publishFieldList( 1u, vector<shadermath::VFXForceField>( fields ) );
+    forceField.publishFieldList( 1u, vector<shadermath::VFXForceField>( fields ) );
+    SW_EXPECT_EQUAL( static_cast<uint32>( fields.size() ), forceField.getFieldCount() );
     forceField.update( GameSeconds{ 1.0f / 60.0f } );
 
     vector<shadermath::VFXForceField> collectedList;

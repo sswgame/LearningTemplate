@@ -42,7 +42,7 @@ namespace sw
             , _clearCount{ 0 }
             , _itemCount{ 0 }
             , _bItemCountReported{ SW_FALSE }
-            , _nameArray{}
+            , _names{}
         {
         }
 
@@ -73,13 +73,13 @@ namespace sw
         {
             if ( name.empty() || kMaxNameLength < name.size() )
                 return false;
-            Memory::copy( _nameArray, name.data(), name.size() );
-            _nameArray[name.size()] = '\0';
+            Memory::copy( _names, name.data(), name.size() );
+            _names[name.size()] = '\0';
             return true;
         }
 
         /** @brief 이 칸의 이름입니다. */
-        string_view getName() const { return string_view{ _nameArray }; }
+        string_view getName() const { return string_view{ _names }; }
         /** @brief 지금까지 센 적중 수입니다. */
         uint64 getHitCount() const { return _hitCount.load( std::memory_order_relaxed ); }
         /** @brief 지금까지 센 실패 수입니다. */
@@ -95,7 +95,7 @@ namespace sw
         atomic<uint64> _clearCount;
         atomic<int64>  _itemCount;
         atomic<uint8>  _bItemCountReported;
-        utf8           _nameArray[kMaxNameLength + 1];
+        utf8           _names[kMaxNameLength + 1];
     };
 
     /**

@@ -16,14 +16,14 @@
 			<GameObject _schemaVersion="0" _name="Director" _bActive="true">
 				<_components>
 					<ContentRulesComponent _localID="731520000000000102">
-						<_ruleList>
+						<_rules>
 							<ContentRuleDef _id="friendly_fire" _name="Friendly fire" _category="Game" _minValue="0" _maxValue="1" _defaultValue="0">
-								<_choiceList>
+								<_choices>
 									<item>Off</item>
 									<item>On</item>
-								</_choiceList>
+								</_choices>
 							</ContentRuleDef>
-						</_ruleList>
+						</_rules>
 					</ContentRulesComponent>
 					<SRPGGameModeComponent _localID="731520000000000103" _componentName="SRPGGameModeComponent"
 					                       _bActive="true"

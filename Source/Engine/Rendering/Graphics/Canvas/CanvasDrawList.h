@@ -83,7 +83,7 @@ namespace sw
         /** @brief 일괄 하나가 묶는 텍스처 수 한도입니다(클래스 설명). */
         static constexpr uint32 kMaxTextureCount = 4;
 
-        CanvasTextureRef _textureArray[kMaxTextureCount]{};
+        CanvasTextureRef _textures[kMaxTextureCount]{};
         RHILogicalRect   _scissor{}; ///< `_bScissor` 일 때만 쓴다(렌더 타깃 논리 픽셀. 렌더러가 `mapLogicalRect` 로 옮긴다).
         uint32           _firstQuad{ 0 };
         uint32           _quadCount{ 0 };

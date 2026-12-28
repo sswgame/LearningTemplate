@@ -123,7 +123,7 @@ namespace sw
                 const TransientAttachmentPool::Attachment& source = recorder.getActivePool().find( sourceInput._attachment );
                 pushNamed( source._texture != nullptr, source._srv );
             }
-            for ( const RenderPassValue& value : passDesc._valueList )
+            for ( const RenderPassValue& value : passDesc._values )
             {
                 push( BitUtil::floatToBits( value._resolvedValue ) );
             }

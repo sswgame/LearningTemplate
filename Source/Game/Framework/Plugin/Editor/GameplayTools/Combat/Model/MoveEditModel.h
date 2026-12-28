@@ -48,7 +48,7 @@ namespace sw::editor
         /** @brief 런타임 로더가 읽은 기술 표입니다. `getMoveCount` 가 0 이면(읽지 못한 문서) 보지 않는다. */
         const MoveCatalog& getCatalog() const { return _runtime; }
         /** @brief 고칠 수 있는 기술 수입니다. 읽지 못한 문서는 0 입니다. */
-        uint32 getMoveCount() const { return static_cast<uint32>( _moveList.size() ); }
+        uint32 getMoveCount() const { return static_cast<uint32>( _moves.size() ); }
         /** @brief 기술 @p move 의 전체 길이와 프레임 이득입니다. */
         MoveFrameSummary computeSummary( uint32 move ) const;
 
@@ -89,6 +89,6 @@ namespace sw::editor
         [[nodiscard]] bool setFrameSpan( int32 element, string_view fromName, string_view toName, int32 fromFrame, int32 toFrame );
 
     private:
-        vector<MoveElements> _moveList; ///< 기술마다 원문 자리(`_runtime.getAll()` 과 같은 순서)
+        vector<MoveElements> _moves; ///< 기술마다 원문 자리(`_runtime.getAll()` 과 같은 순서)
     };
 } // namespace sw::editor

@@ -23,7 +23,7 @@ namespace sw
 
     const SceneDataLayerDef* SceneSettings::findDataLayer( string_view name ) const
     {
-        return VectorUtil::findBy<&SceneDataLayerDef::_name>( _dataLayerList, name );
+        return VectorUtil::findBy<&SceneDataLayerDef::_name>( _dataLayers, name );
     }
 
     const string* SceneSettings::findUndeclaredDataLayer( const vector<string>& layers ) const
@@ -35,7 +35,7 @@ namespace sw
     void SceneSettings::validate( ValidationContext& context ) const
     {
         unordered_set<string_view> nameSet; // 이름마다 목록을 찾으면 레이어 수의 제곱이다
-        for ( const SceneDataLayerDef& layer : _dataLayerList )
+        for ( const SceneDataLayerDef& layer : _dataLayers )
         {
             const string& name = layer._name;
             // 쉼표는 씬 오브젝트의 `layers` 칸을 가르고, 앞뒤 공백 · 제어 문자는 그 칸을 다시 읽거나 손으로 고칠 때 같은 글로 남지 않는다. 이름에 들면 다른 레이어가 된다.

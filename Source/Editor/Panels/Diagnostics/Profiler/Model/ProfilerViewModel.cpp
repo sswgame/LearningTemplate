@@ -44,7 +44,7 @@ namespace sw::editor
 
     bool ProfilerViewModel::gatherMemory( ProfilerMemoryViewState& outState )
     {
-        outState._tagList.clear(); // 행 저장소는 다시 쓴다
+        outState._tags.clear(); // 행 저장소는 다시 쓴다
         MemoryProfiler* pProfiler = findMemoryProfiler();
         if ( pProfiler == nullptr )
             return false;
@@ -57,7 +57,7 @@ namespace sw::editor
             const MemoryProfileStats stats = pProfiler->getStats( tag );
             if ( tag != MemoryTag::Unknown && stats._totalAllocatedBytes == 0 )
                 continue;
-            outState._tagList.push_back( ProfilerMemoryTagRow{ tag, stats } );
+            outState._tags.push_back( ProfilerMemoryTagRow{ tag, stats } );
         }
         return true;
     }

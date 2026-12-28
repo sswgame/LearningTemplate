@@ -99,7 +99,7 @@ namespace sw::editor
         // 순위 범위와 줄 수 — 수만 적는다(칸 이름은 데이터 철자라 번역하지 않는다)
         const KartRankRangeDef                  range = _model.makeRange( index );
         StringBuilder<constant::buffer::kMax64> label;
-        label.appendFormat( "%# - %#   (%#)", range._fromPlace, range._toPlace, _model.getRankRows()[index]._entryList.size() );
+        label.appendFormat( "%# - %#   (%#)", range._fromPlace, range._toPlace, _model.getRankRows()[index]._entries.size() );
         outLabel = label.toString();
     }
 
@@ -129,7 +129,7 @@ namespace sw::editor
     bool KartItemTablePanel::drawEntries()
     {
         constexpr float64 kPercent   = 100.0;
-        const uint32      entryCount = static_cast<uint32>( _model.getRankRows()[_selectedRank]._entryList.size() );
+        const uint32      entryCount = static_cast<uint32>( _model.getRankRows()[_selectedRank]._entries.size() );
         _selectedEntry               = MathUtil::min( _selectedEntry, MathUtil::max( entryCount, 1u ) - 1 ); // 다른 구간 · 되돌리기로 줄이 줄었을 수 있다
         string label;
         for ( uint32 entry = 0; entry < entryCount; ++entry )

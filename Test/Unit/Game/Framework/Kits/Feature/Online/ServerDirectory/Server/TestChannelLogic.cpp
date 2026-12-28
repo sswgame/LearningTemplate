@@ -33,7 +33,7 @@ namespace
             def._number            = number;
             def._capacity          = 2;
             def._experiencePercent = 100;
-            policy._channelList.push_back( def );
+            policy._channels.push_back( def );
         }
         return policy;
     }
@@ -68,16 +68,16 @@ SW_TEST_CASE( ChannelLogicTest, ClientChannelStateForScreen )
         sw::ChannelEntry entry;
         entry._number = number;
         entry._bOpen  = number == 3 ? SW_FALSE : SW_TRUE;
-        list._channelList.push_back( entry );
+        list._channels.push_back( entry );
     }
     list._currentNumber = 1;
 
     const uint64 before = client.getChannelRevision();
     client.onCallSucceeded( sw::ServerDirectoryMethod::ListChannels{}, sw::OnlineNoBody{}, list );
     SW_EXPECT_TRUE( client.getChannelRevision() > before );
-    SW_EXPECT_FALSE( client.getChannelList()._channelList[0].canEnterFrom( client.getChannelNumber() ) );
-    SW_EXPECT_TRUE( client.getChannelList()._channelList[1].canEnterFrom( client.getChannelNumber() ) );
-    SW_EXPECT_FALSE( client.getChannelList()._channelList[2].canEnterFrom( client.getChannelNumber() ) );
+    SW_EXPECT_FALSE( client.getChannelList()._channels[0].canEnterFrom( client.getChannelNumber() ) );
+    SW_EXPECT_TRUE( client.getChannelList()._channels[1].canEnterFrom( client.getChannelNumber() ) );
+    SW_EXPECT_FALSE( client.getChannelList()._channels[2].canEnterFrom( client.getChannelNumber() ) );
 
     sw::ChannelReply moved;
     moved._number        = 2;
@@ -175,9 +175,9 @@ SW_TEST_CASE( ChannelLogicTest, QueuesAreSeparatePerChannel )
 SW_TEST_CASE( ChannelLogicTest, ExperienceEventAppliesOnlyWhileOpen )
 {
     sw::ChannelSettings policy                       = makePolicy();
-    policy._channelList[1]._experiencePercent      = 150;
-    policy._channelList[1]._experienceEvent        = "bonus";
-    policy._channelList[1]._eventExperiencePercent = 200;
+    policy._channels[1]._experiencePercent      = 150;
+    policy._channels[1]._experienceEvent        = "bonus";
+    policy._channels[1]._eventExperiencePercent = 200;
     sw::ChannelLogic logic;
     SW_REQUIRE_TRUE( logic.initialize( policy ).has_value() );
     sw::test::FakeLiveEventQuery events;
@@ -188,7 +188,7 @@ SW_TEST_CASE( ChannelLogicTest, ExperienceEventAppliesOnlyWhileOpen )
     SW_EXPECT_EQUAL( 100, logic.computeExperiencePercent( 0, 1, kNow, &events ) ); // 채널 밖
     SW_EXPECT_EQUAL( 150, logic.computeExperiencePercent( 2, 1, kNow, nullptr ) ); // 라이브 운영이 없는 서버
 
-    policy._channelList[1]._eventExperiencePercent = 0;
+    policy._channels[1]._eventExperiencePercent = 0;
     sw::ChannelLogic refused;
     SW_EXPECT_FALSE( refused.initialize( policy ).has_value() );
 }
@@ -197,7 +197,7 @@ SW_TEST_CASE( ChannelLogicTest, ExperienceEventAppliesOnlyWhileOpen )
 SW_TEST_CASE( ChannelLogicTest, PlayerKillNeedsSameKillChannel )
 {
     sw::ChannelSettings policy             = makePolicy();
-    policy._channelList[1]._bPlayerKill  = true;
+    policy._channels[1]._bPlayerKill  = true;
     sw::ChannelLogic logic;
     SW_REQUIRE_TRUE( logic.initialize( policy ).has_value() );
     int32 position = 0;
@@ -239,7 +239,7 @@ SW_TEST_CASE( ChannelLogicTest, KickAndDrain )
 SW_TEST_CASE( ChannelLogicTest, DrainKeepsEntryChecks )
 {
     sw::ChannelSettings policy             = makePolicy();
-    policy._channelList[1]._requiredStat = "arena_kills";
+    policy._channels[1]._requiredStat = "arena_kills";
     sw::ChannelLogic logic;
     SW_REQUIRE_TRUE( logic.initialize( policy ).has_value() );
     int32 position = 0;
@@ -260,7 +260,7 @@ SW_TEST_CASE( ChannelLogicTest, DrainKeepsEntryChecks )
 SW_TEST_CASE( ChannelLogicTest, RefusesBadSettings )
 {
     sw::ChannelSettings duplicated          = makePolicy();
-    duplicated._channelList[1]._number    = 1;
+    duplicated._channels[1]._number    = 1;
     sw::ChannelSettings noSpan              = makePolicy();
     noSpan._queueTimeout                  = sw::Duration::zero();
     sw::ChannelLogic logic;
@@ -296,7 +296,7 @@ SW_TEST_CASE( ChannelLogicTest, OnlyChannelOperatorModerates )
     constexpr uint64              kTargetID   = 20;
     sw::MemoryServiceDatabase     database;
     sw::ServiceChannelOperatorRecord record;
-    record._channelList.push_back( 1 );
+    record._channels.push_back( 1 );
     sw::ServiceTransaction assign;
     sw::ServiceSanctionStore::stageOperator( assign, kOperatorID, record, 0 );
     SW_REQUIRE_TRUE( database.commit( assign ) == sw::ServiceStoreResult::Ok );

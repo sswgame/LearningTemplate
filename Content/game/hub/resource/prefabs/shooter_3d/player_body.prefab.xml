@@ -19,7 +19,7 @@
 			                       _bFollowParentPose="false"
 			                       _visibilityBasedTickOption="AlwaysTickPose" />
 			<TagComponent _localID="6620915487213350917" _componentName="TagComponent" _bActive="true">
-				<_tags><_tagList><item>Tread.Walker</item></_tagList></_tags>
+				<_tags><_tags><item>Tread.Walker</item></_tags></_tags>
 			</TagComponent>
 			<SkeletalAnimatorComponent _localID="6157124105282015569" _componentName="SkeletalAnimatorComponent"
 			                           _bActive="true"

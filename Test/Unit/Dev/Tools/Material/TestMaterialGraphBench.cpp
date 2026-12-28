@@ -60,14 +60,14 @@ namespace
                     link._pin      = bLast ? "BaseColor" : "A";
                     link._fromNode = makeNodeName( index - 1 );
                     link._fromPin  = "Out";
-                    node._linkList.push_back( std::move( link ) );
+                    node._links.push_back( std::move( link ) );
                 }
                 if ( bLast == false )
                 {
                     MaterialGraphValue value;
                     value._name  = bFirst ? "Value" : "B";
                     value._value = bFirst ? "0.5" : "0.01";
-                    node._valueList.push_back( std::move( value ) );
+                    node._values.push_back( std::move( value ) );
                 }
             }
             return graph;

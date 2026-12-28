@@ -100,7 +100,7 @@ namespace sw
         size_t         _defaultCapacity;
         atomic<size_t> _blockCount;
         atomic<size_t> _currentBlockIndex;
-        atomic<Block*> _blockArray[kMaxBlockCount];
+        atomic<Block*> _blocks[kMaxBlockCount];
         mutex          _mutex;
     };
 

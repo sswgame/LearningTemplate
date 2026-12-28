@@ -206,7 +206,7 @@
 					                        _defaultWeight="1"
 					                        _bCountTriggers="false">
 						<_requiredTags>
-							<_tagList />
+							<_tags />
 						</_requiredTags>
 						<_occupants />
 					</GimmickTriggerComponent>
@@ -272,7 +272,7 @@
 					                        _defaultWeight="1"
 					                        _bCountTriggers="false">
 						<_requiredTags>
-							<_tagList />
+							<_tags />
 						</_requiredTags>
 						<_occupants />
 					</GimmickTriggerComponent>
@@ -370,7 +370,7 @@
 					                        _defaultWeight="1"
 					                        _bCountTriggers="false">
 						<_requiredTags>
-							<_tagList />
+							<_tags />
 						</_requiredTags>
 						<_occupants />
 					</GimmickTriggerComponent>
@@ -412,11 +412,11 @@
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
 					<ItemBoxComponent _localID="811355330383306693" _componentName="ItemBoxComponent" _bActive="true" _respawnDelay="3" _seed="1">
-						<_choiceList>
+						<_choices>
 							<ItemBoxChoice _item="potion_health" _weight="3" _count="1" />
 							<ItemBoxChoice _item="herb_wild" _weight="2" _count="1" />
 							<ItemBoxChoice _item="fish_trout" _weight="1" _count="1" />
-						</_choiceList>
+						</_choices>
 					</ItemBoxComponent>
 				</_components>
 			</GameObject>
@@ -460,9 +460,9 @@
 					<GameStateComponent _localID="6673597520240684436" _componentName="GameStateComponent" _bActive="true" _bOpenAtBeginPlay="true" />
 					<!-- 콘텐츠 규칙의 적용 값을 월드 플래그에도 적는다(`_flag`) — 조건식 flag(showcase.rule) 이 읽는다 -->
 					<ContentRulesComponent _localID="7310148000000000031">
-						<_ruleList>
+						<_rules>
 							<ContentRuleDef _id="showcase.rule" _name="Showcase rule" _category="Game" _minValue="0" _maxValue="1" _defaultValue="1" _flag="showcase.rule" />
-						</_ruleList>
+						</_rules>
 					</ContentRulesComponent>
 					<GimmickComponent _localID="12667660158642495557" _componentName="GimmickComponent" _bActive="true" _stepTime="0.016666668">
 						<_nodes>

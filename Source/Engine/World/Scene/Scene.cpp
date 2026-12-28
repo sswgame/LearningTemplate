@@ -568,16 +568,16 @@ namespace sw
         SceneDataLayerSubsystem&              dataLayers = _objectManager->getSubsystem<SceneDataLayerSubsystem>();
         vector<SceneDocument::GameObjectNode> alwaysList;
         vector<SceneDocument::GameObjectNode> layeredList;
-        if ( doc._sceneSettings._dataLayerList.empty() == false )
+        if ( doc._sceneSettings._dataLayers.empty() == false )
         {
             for ( const SceneDocument::GameObjectNode& node : doc._gameObjectNodes )
             {
-                ( node._dataLayerList.empty() ? alwaysList : layeredList ).push_back( node );
+                ( node._dataLayers.empty() ? alwaysList : layeredList ).push_back( node );
             }
         }
-        if ( instantiateNodes( doc._sceneSettings._dataLayerList.empty() ? doc._gameObjectNodes : alwaysList, NodeBuild::Document, nullptr, stopToken ) == false )
+        if ( instantiateNodes( doc._sceneSettings._dataLayers.empty() ? doc._gameObjectNodes : alwaysList, NodeBuild::Document, nullptr, stopToken ) == false )
             return false;
-        if ( doc._sceneSettings._dataLayerList.empty() == false )
+        if ( doc._sceneSettings._dataLayers.empty() == false )
             dataLayers.beginScene( *this, doc._sceneSettings, std::move( layeredList ), _bBuildAllDataLayers );
         // 셀로 나눈 쿠킹본이면 셀은 지금 짓지 않는다 — 스트리밍 원점이 다가올 때 서비스가 나눠 짓는다(`beginCellBuild`).
         if ( doc._streamingCells.empty() )
@@ -874,7 +874,7 @@ namespace sw
             }
             const vector<string>* const pLayers = _objectDataLayerTable.find( objectID );
             if ( pLayers != nullptr )
-                node._dataLayerList = *pLayers;
+                node._dataLayers = *pLayers;
             const auto memberIt = _instanceMemberMap.find( objectID );
             if ( memberIt != _instanceMemberMap.end() )
                 node._instanceAnchorFileID = memberIt->second._anchorFileID; // 앵커에 붙는 자리는 상태의 부착이 이미 들고 있다
@@ -1006,8 +1006,8 @@ namespace sw
             _sceneInstancePathMap[pGo->getObjectID()] = gameObjectNode._sceneInstance;
         if ( gameObjectNode._instanceAnchorFileID != 0 )
             _instanceMemberMap[pGo->getObjectID()] = InstanceMember{ gameObjectNode._instanceAnchorFileID, gameObjectNode._idScope, gameObjectNode._instancePartPath };
-        if ( gameObjectNode._dataLayerList.empty() == false )
-            _objectDataLayerTable.set( pGo->getObjectID(), gameObjectNode._dataLayerList );
+        if ( gameObjectNode._dataLayers.empty() == false )
+            _objectDataLayerTable.set( pGo->getObjectID(), gameObjectNode._dataLayers );
         const SceneInternal::StateApply applied = SceneInternal::applyGameObjectState( pGo, gameObjectNode, prefabInstanceState, context._batch );
         if ( applied == SceneInternal::StateApply::Failed )
             context._bStateFailed = true;
@@ -1155,7 +1155,7 @@ namespace sw
             {
                 const vector<string>* const pLayers = _objectDataLayerTable.find( pGo->getObjectID() );
                 if ( pLayers != nullptr )
-                    node._dataLayerList = *pLayers;
+                    node._dataLayers = *pLayers;
                 const auto instanceIt = _sceneInstancePathMap.find( pGo->getObjectID() );
                 if ( instanceIt != _sceneInstancePathMap.end() )
                 {

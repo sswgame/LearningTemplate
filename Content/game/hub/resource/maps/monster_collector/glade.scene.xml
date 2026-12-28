@@ -34,12 +34,12 @@
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="2,0.75,3.4" _localRotation="0,0,0" _localScale="0.8,1.5,0.8" _attachOwner="None" _attachOwnerID="0" _attachComponent="None"
 					                    _bodyType="Static" _layer="Static" _material="None" _mass="0">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.5,0.5,0.5" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="None">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<!-- 모델은 바닥 가운데가 원점이라 몸(상자) 밑면으로 내리고, 부모 배율을 나눠 실제 배율 0.4 로 맞춘다 -->
 					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.5,0" _localRotation="0,0,0" _localScale="0.5,0.266667,0.5" _attachOwner="None" _attachComponent="#63e709ac676dd304"
@@ -53,12 +53,12 @@
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="10,0.75,-3.4" _localRotation="0,0,0" _localScale="0.8,1.5,0.8" _attachOwner="None" _attachOwnerID="0" _attachComponent="None"
 					                    _bodyType="Static" _layer="Static" _material="None" _mass="0">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.5,0.5,0.5" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="None">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.5,0" _localRotation="0,0,0" _localScale="0.5,0.266667,0.5" _attachOwner="None" _attachComponent="#63e709ac676dd304"
 					               _meshID="common/models/quaternius/nature/common_tree_2.mesh" _materialPath="common/materials/quaternius/nature/common_tree_2/bark_normaltree.material" _sectionName="bark_normaltree" _boundsRadius="7.9" _bVisible="true" />

@@ -42,7 +42,7 @@ namespace sw::editor
         {
             const bool bSameKey = pSlot->_pType == &type && pSlot->_filterText == filterText && pSlot->_drawnNames == drawnNames;
             if ( bSameKey )
-                return pSlot->_groupList;
+                return pSlot->_groups;
         }
 
         if ( bMayEvict && _slots.size() >= kMaxSlotCount )
@@ -52,17 +52,17 @@ namespace sw::editor
         slot._pType      = &type;
         slot._drawnNames = drawnNames;
         slot._filterText = string{ filterText };
-        PropertyGridLayout::collectPropertyGroups( type, drawnNames, filter, slot._groupList );
+        PropertyGridLayout::collectPropertyGroups( type, drawnNames, filter, slot._groups );
         size_t itemCount = 0;
-        for ( const PropertyGridGroup& group : slot._groupList )
+        for ( const PropertyGridGroup& group : slot._groups )
         {
-            itemCount += group._itemList.size();
+            itemCount += group._items.size();
         }
         slot._displays.resize( itemCount ); // 줄이 주소를 들므로 채우기 전에 한 번만 잡는다
         size_t displayIndex = 0;
-        for ( PropertyGridGroup& group : slot._groupList )
+        for ( PropertyGridGroup& group : slot._groups )
         {
-            for ( PropertyGridItem& item : group._itemList )
+            for ( PropertyGridItem& item : group._items )
             {
                 PropertyGridDisplay& display = slot._displays[displayIndex++];
                 display._unit                = PropertyGridLayout::getDisplayUnit( *item._pProperty );
@@ -70,6 +70,6 @@ namespace sw::editor
                 item._pDisplay               = &display;
             }
         }
-        return slot._groupList;
+        return slot._groups;
     }
 } // namespace sw::editor

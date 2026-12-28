@@ -321,7 +321,7 @@ SW_TEST_CASE( ModSetDigestTest, ForgedTextWithDuplicatesOrTooManyEntriesIsRefuse
     }
     SW_EXPECT_LOG( "ModSetDigest.TooManyEntries" );
     SW_EXPECT_FALSE( ModSetDigest::parseText( many, parsed ) );
-    SW_EXPECT_TRUE( parsed._entryList.empty() );
+    SW_EXPECT_TRUE( parsed._entries.empty() );
 }
 
 // 제거된 모드가 든 세이브는 읽지 않는다. 새로 켠 모드는 받는다.

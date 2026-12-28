@@ -250,10 +250,10 @@ namespace
             // 품종 id(손) 뒤에 리플렉션 상태 칸(능력, 코어 둘, 유대, 나머지 수, 난수)은 말 하나의 칸을 바꿔 리플렉션 코덱으로 쓴다
             sw::WesternHorse          reflected = requireHorse( _catalog, _items, "steady", 7 );
             sw::test::ReflectedFieldRead::edit<sw::DeterministicRandom32>( reflected, "_random" ).setSeed( 7 );
-            sw::test::ReflectedFieldRead::edit<sw::vector<sw::hashed_string>>( reflected, "_abilityList" ) = abilities;
+            sw::test::ReflectedFieldRead::edit<sw::vector<sw::hashed_string>>( reflected, "_abilities" ) = abilities;
             sw::NeedSet& needs         = sw::test::ReflectedFieldRead::edit<sw::NeedSet>( reflected, "_needs" );
-            needs._valueList[0]._value = healthCore;
-            needs._valueList[1]._value = staminaCore;
+            needs._values[0]._value = healthCore;
+            needs._values[1]._value = staminaCore;
             sw::test::ReflectedFieldRead::edit<float32>( reflected, "_hoursSinceBrush" )                   = hoursSinceBrush;
             sw::BondValue bond;
             bond._value                                                                      = static_cast<int32>( _catalog.getBondCurve().computeTotalXP( bondLevel ) );
@@ -277,7 +277,7 @@ namespace
             // 판 수 칸(옷, 표시, 코어, 단계, 켜짐)은 생존 하나의 칸을 바꿔 리플렉션 코덱으로 쓴다
             sw::WesternSurvival       reflected                                                    = requireSurvival( _catalog, _items );
             sw::test::ReflectedFieldRead::edit<sw::vector<uint64>>( reflected, "_marks" ) = marks;
-            sw::test::ReflectedFieldRead::edit<sw::NeedSet>( reflected, "_needs" )._valueList.front()._value = healthCore; // 첫 수치가 체력 코어다
+            sw::test::ReflectedFieldRead::edit<sw::NeedSet>( reflected, "_needs" )._values.front()._value = healthCore; // 첫 수치가 체력 코어다
             sw::test::ReflectedFieldRead::edit<int32>( reflected, "_deadEyeLevel" )          = deadEyeLevel;
             sw::test::ReflectedFieldRead::edit<uint8>( reflected, "_bSlowAimActive" )        = bSlowAimActive;
             sw::RegenGauge* const pGauge                                                           = &sw::test::ReflectedFieldRead::edit<sw::RegenGauge>( reflected, "_gauges" ); // 고정 배열의 첫 칸

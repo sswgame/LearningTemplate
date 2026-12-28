@@ -66,7 +66,7 @@ namespace sw
          */
         [[nodiscard]] bool tryGetDynamicBodyPose( const IPhysicsScene3D& scene, PhysicsBodyHandle& outBody, float3& outPosition, quaternion& outRotation ) const;
 
-        const vector<PhysicsShapeDesc3D>& getShapes() const { return _shapeList; }
+        const vector<PhysicsShapeDesc3D>& getShapes() const { return _shapes; }
         /** @brief 셰이프를 바꿉니다(바디를 다시 짓는다). */
         void setShapes( const vector<PhysicsShapeDesc3D>& shapes );
         /** @brief 셰이프 하나로 바꿉니다. */
@@ -143,7 +143,7 @@ namespace sw
 
     private:
         PROPERTY( Category = "Body", Tooltip = "Collision shapes; more than one makes a compound body" )
-        vector<PhysicsShapeDesc3D> _shapeList{ PhysicsShapeDesc3D{} };
+        vector<PhysicsShapeDesc3D> _shapes{ PhysicsShapeDesc3D{} };
 
         PROPERTY( Transient )
         RigidBodyMotion<PhysicsDimension3D> _motion; ///< 바디 몸통(강체 칸 · 키네마틱 목표 · 읽어 둔 월드 자세)

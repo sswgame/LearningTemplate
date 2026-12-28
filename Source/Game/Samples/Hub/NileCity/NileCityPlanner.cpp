@@ -90,7 +90,7 @@ namespace sw
             bKnown = bKnown && index.has_value();
             rows.push_back( index.value_or( constant::invalid_index::kInt32 ) );
         }
-        const vector<int32>& values = tileMap._dataLayerList[*layer]._valueList;
+        const vector<int32>& values = tileMap._dataLayers[*layer]._values;
         for ( size_t cell = 0; cell < values.size(); ++cell )
         {
             if ( 0 <= values[cell] && values[cell] < static_cast<int32>( rows.size() ) )

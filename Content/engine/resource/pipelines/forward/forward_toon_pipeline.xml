@@ -17,7 +17,7 @@
 		<RenderPassAttachment _name="BloomMip5" _op="Remove" />
 		<RenderPassAttachment _name="BloomMip6" _op="Remove" />
 	</_attachments>
-	<_passList>
+	<_passes>
 		<RenderGraphPassDesc _name="DepthOfField" _op="Remove" />
 		<!-- 블룸을 하지 않아 피라미드도 뺀다. -->
 		<RenderGraphPassDesc _name="BloomDownsample" _op="Remove" />
@@ -56,5 +56,5 @@
 				<item>SW_POST_DISPLAY_ENCODE=1</item>
 			</_permutations>
 		</RenderGraphPassDesc>
-	</_passList>
+	</_passes>
 </RenderPipelineDesc>

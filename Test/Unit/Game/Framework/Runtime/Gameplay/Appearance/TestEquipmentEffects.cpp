@@ -250,7 +250,7 @@ SW_TEST_CASE( EquipmentEffectsTest, WearingFromAnotherBagKeepsTheRolledOption )
     RolledOption option;
     option._id    = hashed_string( "armor" );
     option._value = 4;
-    helm._optionList.push_back( option );
+    helm._options.push_back( option );
     SW_REQUIRE_TRUE( source.addStack( helm ) );
 
     SW_EXPECT_FALSE( pEquipment->wearFrom( source, hashed_string( "gem_missing" ) ) );

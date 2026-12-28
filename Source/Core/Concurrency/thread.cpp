@@ -216,7 +216,7 @@ namespace sw
         if ( pName == nullptr || pName[0] == '\0' )
             SW_LOW_LEVEL_FATAL( "sw::thread 에 이름이 없다 - 디버거 · 프로파일러 · 크래시 보고가 같은 이름으로 보도록 생성자에 이름을 준다" );
         StartContext context;
-        ThreadName::copyTruncatedAtCharacter( pName, context._nameArray, ThreadName::kMaxLength );
+        ThreadName::copyTruncatedAtCharacter( pName, context._names, ThreadName::kMaxLength );
         context._memoryTag = Memory::getCurrentMemoryTag();
         return context;
     }
@@ -224,7 +224,7 @@ namespace sw
     void thread::notifyStarted( const StartContext& context )
     {
         Memory::setCurrentMemoryTag( context._memoryTag ); // 스레드가 끝날 때까지다 — 되돌릴 바깥 태그가 없다
-        ThreadName::setCurrentThreadName( context._nameArray );
+        ThreadName::setCurrentThreadName( context._names );
         ThreadCrashStack::initializeCurrentThread();
         ThreadUtil::setSimulationFloatingPointMode();
         threadInternal::notifyAcquired( threadInternal::getJoinKey( ThreadUtil::getCurrentThreadID() ) );

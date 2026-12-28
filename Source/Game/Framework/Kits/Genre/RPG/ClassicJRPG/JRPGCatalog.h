@@ -252,7 +252,7 @@ namespace sw
         hashed_string _id{};
         PROPERTY( Required )
         string                     _name{};
-        vector<JRPGSkillBookLevel> _stageList{};
+        vector<JRPGSkillBookLevel> _stages{};
     };
 
     /** @brief 적 연속 공격의 한 타가 어떤 공격인지입니다. 받는 방법이 다르다(33 원정대). */
@@ -331,7 +331,7 @@ namespace sw
 
         PROPERTY( Required )
         hashed_string              _id{};
-        vector<JRPGEncounterGroup> _groupList{};
+        vector<JRPGEncounterGroup> _groups{};
         PROPERTY( Min = 0.0, Max = 1.0 )
         float32 _rate{ 0.0625f }; ///< 걸음 하나당 조우 확률
         PROPERTY( Name = "grace", Min = 0 )

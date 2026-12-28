@@ -364,20 +364,20 @@ namespace sw
     bool WesternOutlaw::buyProperty( const hashed_string& id )
     {
         const WesternBusinessDef* const pBusiness = _pCatalog->findBusiness( id );
-        if ( pBusiness == nullptr || VectorUtil::findBy<&NamedCount::_id>( _propertyList, id ) != nullptr )
+        if ( pBusiness == nullptr || VectorUtil::findBy<&NamedCount::_id>( _properties, id ) != nullptr )
             return false;
         if ( pBusiness->_owner.empty() == false && pBusiness->_owner != _protagonist )
             return false;
         if ( _pWallet->trySpend( _pCatalog->getCurrency(), pBusiness->_price ) == false )
             return false;
-        NamedCount::edit( _propertyList, id ) = getDay();
+        NamedCount::edit( _properties, id ) = getDay();
         return true;
     }
 
     void WesternOutlaw::payIncome()
     {
         const int32 today = getDay();
-        for ( NamedCount& owned : _propertyList )
+        for ( NamedCount& owned : _properties )
         {
             const WesternBusinessDef* const pBusiness = _pCatalog->findBusiness( owned._id );
             if ( pBusiness == nullptr )
@@ -542,7 +542,7 @@ namespace sw
         {
             io.validate( _pCatalog->findAnimal( pelt._animalID ) != nullptr );
         }
-        for ( const NamedCount& owned : _propertyList )
+        for ( const NamedCount& owned : _properties )
         {
             io.validate( _pCatalog->findBusiness( owned._id ) != nullptr );
         }

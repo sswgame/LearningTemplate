@@ -91,7 +91,7 @@ namespace sw
                     return false;
                 }
                 _pMesh = Mesh::create( MeshCPUAccess::Keep );
-                if ( _pMesh->setGeometry( std::move( meshData._vertexList ), std::move( meshData._indexList ) ) == false )
+                if ( _pMesh->setGeometry( std::move( meshData._vertices ), std::move( meshData._indices ) ) == false )
                     return false;                                                                                  // 읽기가 범위를 봤다 — 여기서 지면 메시가 오류를 남겼다
                 return _pMesh->setSkin( std::move( meshData._skinVertices ), std::move( meshData._skinBinding ) ); // 메시가 까닭을 남겼다
             }

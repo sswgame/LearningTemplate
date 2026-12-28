@@ -207,7 +207,7 @@ SW_TEST_CASE( TileMapCollisionTest, SetTileKeepsUnrelatedContacts )
     PhysicsShapeDesc2D crateShape;
     crateShape._type        = PhysicsShapeType2D::Box;
     crateShape._halfExtents = float2{ 0.4f, 0.4f };
-    crateDesc._shapeList.push_back( crateShape );
+    crateDesc._shapes.push_back( crateShape );
     const PhysicsBodyHandle crate = fixture._pScene->createBody( crateDesc );
     SW_REQUIRE_TRUE( fixture._pScene->isBodyValid( crate ) );
 
@@ -262,7 +262,7 @@ SW_TEST_CASE( TileMapCollisionTest, RescaleKeepsBodiesAndContacts )
     PhysicsShapeDesc2D crateShape;
     crateShape._type        = PhysicsShapeType2D::Box;
     crateShape._halfExtents = float2{ 0.4f, 0.4f };
-    crateDesc._shapeList.push_back( crateShape );
+    crateDesc._shapes.push_back( crateShape );
     const PhysicsBodyHandle crate = fixture._pScene->createBody( crateDesc );
     SW_REQUIRE_TRUE( fixture._pScene->isBodyValid( crate ) );
     bool bResting = false;

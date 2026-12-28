@@ -102,7 +102,7 @@ namespace sw
             struct StickTrack
             {
                 const hashed_string* _pAction{ nullptr };
-                float32              _valueArray[2]{};   ///< 열린 구간의 값(x, y)
+                float32              _values[2]{};       ///< 열린 구간의 값(x, y)
                 float32              _pendingArray[2]{}; ///< 이번 프레임까지 받은 최신 값(x, y)
                 uint32               _runStart{ 0 };     ///< 열린 구간이 시작한 녹화 프레임
                 uint8                _pad{ 0 };
@@ -171,8 +171,8 @@ namespace sw
                 XMLWriter&        writer = *inoutBodies[inoutTrack._runStart];
                 const StepElement step{ writer, outResult, "ActionAxis" };
                 writer.attribute( "name", inoutTrack._pAction->view() );
-                writeFloatAttribute( writer, "x", inoutTrack._valueArray[0] );
-                writeFloatAttribute( writer, "y", inoutTrack._valueArray[1] );
+                writeFloatAttribute( writer, "x", inoutTrack._values[0] );
+                writeFloatAttribute( writer, "y", inoutTrack._values[1] );
                 writer.attributeInt( "frames", endFrame > inoutTrack._runStart ? endFrame - inoutTrack._runStart : 1u );
                 writer.attribute( "device", getEnumName( InputDeviceType::Gamepad ) );
             }
@@ -189,10 +189,10 @@ namespace sw
                         continue;
                     track._bChanged = SW_FALSE;
                     closeStickRun( inoutBodies, track, frameIndex, outResult );
-                    track._valueArray[0] = track._pendingArray[0];
-                    track._valueArray[1] = track._pendingArray[1];
-                    track._runStart      = frameIndex;
-                    track._bOpen         = track._valueArray[0] != 0.0f || track._valueArray[1] != 0.0f;
+                    track._values[0] = track._pendingArray[0];
+                    track._values[1] = track._pendingArray[1];
+                    track._runStart  = frameIndex;
+                    track._bOpen     = track._values[0] != 0.0f || track._values[1] != 0.0f;
                 }
             }
 
@@ -465,7 +465,7 @@ namespace sw
                 lastFrame = settings._firstFrame + static_cast<uint32>( index );
         }
         // 검사점은 마지막 녹화 프레임(값을 읽은 프레임)에 둔다 — 재생도 그 프레임의 씬 틱 뒤에 같은 값을 내야 한다.
-        const bool   bCheckpoints    = settings._checkpointList.empty() == false && frames.empty() == false;
+        const bool   bCheckpoints    = settings._checkpoints.empty() == false && frames.empty() == false;
         const uint32 checkpointFrame = settings._firstFrame + static_cast<uint32>( frames.size() ) - ( frames.empty() ? 0u : 1u );
         const uint32 passFrame       = bCheckpoints ? checkpointFrame + 1 : lastFrame + Internal::kTailFrameCount;
 
@@ -505,7 +505,7 @@ namespace sw
         if ( bCheckpoints )
         {
             waitUntilFrame( checkpointFrame );
-            for ( const ScenarioRecordCheckpoint& checkpoint : settings._checkpointList )
+            for ( const ScenarioRecordCheckpoint& checkpoint : settings._checkpoints )
             {
                 writer.whitespace( "\n\t" );
                 writer.beginElement( "Expect" );

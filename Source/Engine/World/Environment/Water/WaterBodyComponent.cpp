@@ -66,9 +66,9 @@ namespace sw
 
             static const hashed_string& getWaveName( uint32 waveIndex )
             {
-                static const hashed_string s_nameArray[WaterWaveMath::kMaxWaveCount] = { hashed_string( "_wave0" ), hashed_string( "_wave1" ), hashed_string( "_wave2" ),
-                                                                                         hashed_string( "_wave3" ) };
-                return s_nameArray[waveIndex];
+                static const hashed_string s_names[WaterWaveMath::kMaxWaveCount] = { hashed_string( "_wave0" ), hashed_string( "_wave1" ), hashed_string( "_wave2" ),
+                                                                                     hashed_string( "_wave3" ) };
+                return s_names[waveIndex];
             }
 
             /** @brief 폰툰을 적지 않은 강체의 물 저항 계수(N·s/m³, 폰툰 단면적 π r² 에 곱한다). 사과(r 0.15 m)가 0.3 초쯤에 흐름을 따라잡는다. */
@@ -593,7 +593,7 @@ namespace sw
         if ( pPreview->buildSurface( *this, _surfaceOrigin, pField, data ) == false )
             return nullptr;
         shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
-        if ( mesh->setGeometryWithTangents( std::move( data._vertexList ), std::move( data._indexList ) ) == false )
+        if ( mesh->setGeometryWithTangents( std::move( data._vertices ), std::move( data._indices ) ) == false )
             return nullptr; // 까닭은 메시가 남겼다
         return mesh;
     }

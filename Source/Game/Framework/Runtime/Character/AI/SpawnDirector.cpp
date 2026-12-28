@@ -25,7 +25,7 @@ namespace sw
 {
     bool SpawnEntryDef::hasAnyTag( const vector<TagID>& tags ) const
     {
-        for ( const TagID& tag : _tagList )
+        for ( const TagID& tag : _tags )
         {
             if ( VectorUtil::contains( tags, tag ) )
                 return true;
@@ -117,7 +117,7 @@ namespace sw
         const SpawnEntryDef& entry       = _pTable->getEntries()[static_cast<size_t>( entryIndex )];
         const bool           bTimeOk     = entry._minTime.toSecondsFloat32() <= _time;
         const bool           bCountOk    = entry.canSpawnMore( _aliveCounts[static_cast<size_t>( entryIndex )] );
-        const bool           bTagOk      = _allowedTags.empty() || entry._tagList.empty() || entry.hasAnyTag( _allowedTags );
+        const bool           bTagOk      = _allowedTags.empty() || entry._tags.empty() || entry.hasAnyTag( _allowedTags );
         const bool           bAffordable = _pTable->getPacing() == SpawnPacing::Interval || entry._cost <= _pTable->getMaxBudget();
         return entry._weight > 0.0f && bTimeOk && bCountOk && bTagOk && bAffordable;
     }

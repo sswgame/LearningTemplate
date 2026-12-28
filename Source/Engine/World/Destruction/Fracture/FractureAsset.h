@@ -42,7 +42,7 @@ namespace sw
     {
         float3 _boundsMin{}; ///< 메시 공간 경계다.
         float3 _boundsMax{};
-        uint32 _firstVertex{ 0 };    ///< `FractureAsset::_vertexList` 안의 첫 정점이다(3 의 배수).
+        uint32 _firstVertex{ 0 };    ///< `FractureAsset::_vertices` 안의 첫 정점이다(3 의 배수).
         uint32 _vertexCount{ 0 };    ///< 정점 수다(3 의 배수).
         uint32 _firstHullPoint{ 0 }; ///< `FractureAsset::_hullPoints` 안의 첫 점이다.
         uint32 _hullPointCount{ 0 };
@@ -67,7 +67,7 @@ namespace sw
 
         FractureGraph         _graph;
         vector<FracturePiece> _pieces;        ///< 잎마다 하나다.
-        vector<MeshVertex>    _vertexList;    ///< 모든 조각의 삼각형 목록이다(조각 순서).
+        vector<MeshVertex>    _vertices;      ///< 모든 조각의 삼각형 목록이다(조각 순서).
         vector<uint8>         _triangleSlots; ///< 삼각형마다 `FractureSurfaceSlot` 값이다.
         vector<float3>        _hullPoints;    ///< 조각 무게 중심 기준 볼록 껍질 점이다.
         float3                _boundsMin{};   ///< 전체 경계다(메시 공간).

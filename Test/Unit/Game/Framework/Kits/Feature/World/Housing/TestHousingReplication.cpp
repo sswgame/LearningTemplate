@@ -88,7 +88,7 @@ namespace
         FakeNetPeers                        _serverPeers;
         HousingReplicationServer            _server;
         unique_ptr<HousingNetTestPlotState> _pServerPlot;
-        vector<unique_ptr<Client>>          _clientList;
+        vector<unique_ptr<Client>>          _clients;
 
         explicit HousingNetFixture( int64 serverFunds, int32 maxRequestsPerTick = 16, float32 maxReach = 0.0f, const HousingCallerLocator& locator = HousingCallerLocator{}, int32 plotSize = 6 )
             : _catalog{}
@@ -96,7 +96,7 @@ namespace
             , _serverPeers{ NetPeerRole::Server }
             , _server{}
             , _pServerPlot{}
-            , _clientList{}
+            , _clients{}
         {
             SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( R"(<HousingPartCatalog currency="Gold" cellSize="1" levelHeight="3" socketSnapRadius="0.6">
                 <Part id="floor" name="Floor" prefab="dev/editor/prefabs/housing/floor.prefab.xml" layer="Floor" height="0.1" cost="5" refundRatio="0.5"/>
@@ -119,9 +119,9 @@ namespace
         /** @brief 클라이언트를 새 연결로 붙입니다(@p principal 은 그 연결의 계정, 0 은 계정 없음). 클라이언트 지갑은 서버와 다르게 크다 — 판정이 서버 지갑으로만 되는지 본다. */
         Client& connect( uint64 principal = 0 )
         {
-            _clientList.push_back( make_unique<Client>() );
-            Client&     client       = *_clientList.back();
-            const int32 connectionID = static_cast<int32>( _clientList.size() ) - 1;
+            _clients.push_back( make_unique<Client>() );
+            Client&     client       = *_clients.back();
+            const int32 connectionID = static_cast<int32>( _clients.size() ) - 1;
             client._pPlot            = make_unique<HousingNetTestPlotState>( _settings, _catalog, 100000 );
             client._replication.initialize( &client._peers );
             client._peers.setWorldGeneration( kGeneration );
@@ -170,14 +170,14 @@ namespace
         }
 
         /** @brief 요청을 보냅니다. */
-        void send( size_t clientIndex, const HousingEditRequest& request ) { SW_EXPECT_TRUE( _clientList[clientIndex]->_replication.sendEdit( _settings._plotID, request ) != 0 ); }
+        void send( size_t clientIndex, const HousingEditRequest& request ) { SW_EXPECT_TRUE( _clients[clientIndex]->_replication.sendEdit( _settings._plotID, request ) != 0 ); }
 
         /** @brief 서버 틱 하나: 클라이언트 → 서버를 나르고, 서버가 판정 · 방송하고, 서버 → 클라이언트를 나르고, 클라이언트가 적용합니다. */
         void update()
         {
-            for ( size_t index = 0; index < _clientList.size(); ++index )
+            for ( size_t index = 0; index < _clients.size(); ++index )
             {
-                const vector<FakeNetPeers::Sent> sentList = _clientList[index]->_peers.takeSent();
+                const vector<FakeNetPeers::Sent> sentList = _clients[index]->_peers.takeSent();
                 for ( const FakeNetPeers::Sent& sent : sentList )
                 {
                     (void)_server.handleMessage( static_cast<int32>( index ), sent._bytes.data(), static_cast<int32>( sent._bytes.size() ), NetChannelType::ReliableOrdered );
@@ -187,10 +187,10 @@ namespace
             const vector<FakeNetPeers::Sent> outList = _serverPeers.takeSent();
             for ( const FakeNetPeers::Sent& sent : outList )
             {
-                Client& client = *_clientList[static_cast<size_t>( sent._connectionID )];
+                Client& client = *_clients[static_cast<size_t>( sent._connectionID )];
                 SW_EXPECT_TRUE( client._replication.handleMessage( 0, sent._bytes.data(), static_cast<int32>( sent._bytes.size() ), NetChannelType::ReliableOrdered ) == NetHandleResult::Handled );
             }
-            for ( unique_ptr<Client>& pClient : _clientList )
+            for ( unique_ptr<Client>& pClient : _clients )
             {
                 pClient->_replies.clear();
                 pClient->_replication.update( vector<HousingNetPlotRef>{ pClient->_pPlot->makeNetPlot() }, pClient->_replies );
@@ -207,7 +207,7 @@ namespace
         /** @brief 클라이언트의 마지막 판정입니다(이번 틱에 하나 이상 받았어야 한다). */
         HousingPlaceResult lastReply( size_t clientIndex ) const
         {
-            const vector<HousingEditReply>& replies = _clientList[clientIndex]->_replies;
+            const vector<HousingEditReply>& replies = _clients[clientIndex]->_replies;
             SW_EXPECT_FALSE( replies.empty() );
             return replies.empty() ? HousingPlaceResult::Pending : replies.back()._result;
         }
@@ -260,8 +260,8 @@ SW_TEST_CASE( HousingReplicationTest, VisitsAreCountedOncePerGuestAndReplicated 
     fixture.update();
     fixture.update();
     SW_EXPECT_EQUAL( 1, fixture._pServerPlot->_layout.getVisitCount() );
-    SW_EXPECT_TRUE( fixture._clientList[1]->_pPlot->_layout.isOpenToVisitors() );
-    SW_EXPECT_EQUAL( 1, fixture._clientList[1]->_pPlot->_layout.getVisitCount() );
+    SW_EXPECT_TRUE( fixture._clients[1]->_pPlot->_layout.isOpenToVisitors() );
+    SW_EXPECT_EQUAL( 1, fixture._clients[1]->_pPlot->_layout.getVisitCount() );
     fixture.disconnect( 0 ); // 세션 주인이 나가면 닫힌다
     fixture.update();
     SW_EXPECT_FALSE( fixture._pServerPlot->_layout.isOpenToVisitors() );
@@ -286,16 +286,16 @@ SW_TEST_CASE( HousingReplicationTest, ServerRefusesOthersPlotOverlapAndBudget )
     SW_EXPECT_TRUE( fixture.lastReply( 0 ) == HousingPlaceResult::Ok );
     SW_EXPECT_TRUE( fixture.lastReply( 1 ) == HousingPlaceResult::NotOwner );
     SW_EXPECT_TRUE( fixture._pServerPlot->_owner == HousingOwnerID::makeForConnection( 0, 0 ) ); // 계정 없는 연결 — 세션 주체
-    SW_EXPECT_TRUE( fixture._clientList[0]->_replication.findOwner( hashed_string( "home" ) ) == HousingPlotOwner::Self );
-    SW_EXPECT_TRUE( fixture._clientList[1]->_replication.findOwner( hashed_string( "home" ) ) == HousingPlotOwner::Other );
+    SW_EXPECT_TRUE( fixture._clients[0]->_replication.findOwner( hashed_string( "home" ) ) == HousingPlotOwner::Self );
+    SW_EXPECT_TRUE( fixture._clients[1]->_replication.findOwner( hashed_string( "home" ) ) == HousingPlotOwner::Other );
 
     // 남의 부지: 클라이언트 1 의 놓기 · 되돌리기는 판정 전에 거절된다.
     fixture.send( 1, HousingNetFixture::makePlace( "floor", 0.5f, 0.5f ) );
     fixture.send( 1, HousingNetFixture::makeOp( HousingEditOp::Undo ) );
     fixture.update();
-    SW_REQUIRE_EQUAL( size_t{ 2 }, fixture._clientList[1]->_replies.size() );
-    SW_EXPECT_TRUE( fixture._clientList[1]->_replies[0]._result == HousingPlaceResult::NotOwner );
-    SW_EXPECT_TRUE( fixture._clientList[1]->_replies[1]._result == HousingPlaceResult::NotOwner );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, fixture._clients[1]->_replies.size() );
+    SW_EXPECT_TRUE( fixture._clients[1]->_replies[0]._result == HousingPlaceResult::NotOwner );
+    SW_EXPECT_TRUE( fixture._clients[1]->_replies[1]._result == HousingPlaceResult::NotOwner );
     SW_EXPECT_TRUE( fixture._pServerPlot->_layout.getPlacements().empty() );
 
     // 주인의 놓기 — 서버가 스냅하고 값을 서버 지갑에서 받는다. 같은 칸은 겹침, 둘째 바닥은 예산 초과.
@@ -303,14 +303,14 @@ SW_TEST_CASE( HousingReplicationTest, ServerRefusesOthersPlotOverlapAndBudget )
     fixture.send( 0, HousingNetFixture::makePlace( "floor", 0.5f, 0.5f ) );
     fixture.send( 0, HousingNetFixture::makePlace( "floor", 1.5f, 0.5f ) );
     fixture.update();
-    SW_REQUIRE_EQUAL( size_t{ 3 }, fixture._clientList[0]->_replies.size() );
-    SW_EXPECT_TRUE( fixture._clientList[0]->_replies[0]._result == HousingPlaceResult::Ok );
-    SW_EXPECT_EQUAL( 1u, fixture._clientList[0]->_replies[0]._placementID );
-    SW_EXPECT_TRUE( fixture._clientList[0]->_replies[1]._result == HousingPlaceResult::Overlap );
-    SW_EXPECT_TRUE( fixture._clientList[0]->_replies[2]._result == HousingPlaceResult::NotEnoughFunds );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, fixture._clients[0]->_replies.size() );
+    SW_EXPECT_TRUE( fixture._clients[0]->_replies[0]._result == HousingPlaceResult::Ok );
+    SW_EXPECT_EQUAL( 1u, fixture._clients[0]->_replies[0]._placementID );
+    SW_EXPECT_TRUE( fixture._clients[0]->_replies[1]._result == HousingPlaceResult::Overlap );
+    SW_EXPECT_TRUE( fixture._clients[0]->_replies[2]._result == HousingPlaceResult::NotEnoughFunds );
     SW_EXPECT_EQUAL( int64{ 2 }, fixture._pServerPlot->getFunds() );
     // 방송된 상태 — 두 클라이언트 모두 서버의 배치 · 잔액을 받는다(클라이언트의 큰 지갑은 서버 값으로 바뀐다).
-    for ( const unique_ptr<HousingNetFixture::Client>& pClient : fixture._clientList )
+    for ( const unique_ptr<HousingNetFixture::Client>& pClient : fixture._clients )
     {
         SW_REQUIRE_EQUAL( size_t{ 1 }, pClient->_pPlot->_layout.getPlacements().size() );
         const HousingPlacement& placement = pClient->_pPlot->_layout.getPlacements()[0];
@@ -320,11 +320,11 @@ SW_TEST_CASE( HousingReplicationTest, ServerRefusesOthersPlotOverlapAndBudget )
         SW_EXPECT_EQUAL( int64{ 2 }, pClient->_pPlot->getFunds() );
     }
     // 모르는 부지 · 모르는 부품.
-    SW_EXPECT_TRUE( fixture._clientList[0]->_replication.sendEdit( hashed_string( "elsewhere" ), HousingNetFixture::makeOp( HousingEditOp::Undo ) ) != 0 );
+    SW_EXPECT_TRUE( fixture._clients[0]->_replication.sendEdit( hashed_string( "elsewhere" ), HousingNetFixture::makeOp( HousingEditOp::Undo ) ) != 0 );
     fixture.send( 0, HousingNetFixture::makePlace( "throne", 2.5f, 2.5f ) );
     fixture.update();
-    SW_REQUIRE_EQUAL( size_t{ 1 }, fixture._clientList[0]->_replies.size() ); // 모르는 부지의 답은 클라이언트가 버린다(그 부지가 없다)
-    SW_EXPECT_TRUE( fixture._clientList[0]->_replies[0]._result == HousingPlaceResult::UnknownPart );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, fixture._clients[0]->_replies.size() ); // 모르는 부지의 답은 클라이언트가 버린다(그 부지가 없다)
+    SW_EXPECT_TRUE( fixture._clients[0]->_replies[0]._result == HousingPlaceResult::UnknownPart );
     SW_EXPECT_EQUAL( uint64{ 2 }, getStats( fixture._server )._appliedCount ); // 적용은 차지 하나 + 놓기 하나
 }
 
@@ -346,8 +346,8 @@ SW_TEST_CASE( HousingReplicationTest, ServerChecksReachRateAndRawValues )
         fixture.send( 0, HousingNetFixture::makeOp( HousingEditOp::Claim ) );
         fixture.send( 0, HousingNetFixture::makePlace( "floor", 0.5f, 0.5f ) );
         fixture.update();
-        SW_REQUIRE_EQUAL( size_t{ 2 }, fixture._clientList[0]->_replies.size() );
-        SW_EXPECT_TRUE( fixture._clientList[0]->_replies[1]._result == HousingPlaceResult::OutOfReach );
+        SW_REQUIRE_EQUAL( size_t{ 2 }, fixture._clients[0]->_replies.size() );
+        SW_EXPECT_TRUE( fixture._clients[0]->_replies[1]._result == HousingPlaceResult::OutOfReach );
         SW_EXPECT_TRUE( fixture._pServerPlot->_layout.getPlacements().empty() );
     }
     {
@@ -359,9 +359,9 @@ SW_TEST_CASE( HousingReplicationTest, ServerChecksReachRateAndRawValues )
         fixture.send( 0, HousingNetFixture::makePlace( "floor", 0.5f, 0.5f ) );
         fixture.send( 0, HousingNetFixture::makePlace( "floor", 1.5f, 0.5f ) );
         fixture.update();
-        SW_REQUIRE_EQUAL( size_t{ 3 }, fixture._clientList[0]->_replies.size() );
-        SW_EXPECT_TRUE( fixture._clientList[0]->_replies[1]._result == HousingPlaceResult::OutOfReach );
-        SW_EXPECT_TRUE( fixture._clientList[0]->_replies[2]._result == HousingPlaceResult::OutOfReach );
+        SW_REQUIRE_EQUAL( size_t{ 3 }, fixture._clients[0]->_replies.size() );
+        SW_EXPECT_TRUE( fixture._clients[0]->_replies[1]._result == HousingPlaceResult::OutOfReach );
+        SW_EXPECT_TRUE( fixture._clients[0]->_replies[2]._result == HousingPlaceResult::OutOfReach );
     }
     {
         // 틱당 두 요청 — 셋째는 판정하지 않고 RateLimited.
@@ -371,10 +371,10 @@ SW_TEST_CASE( HousingReplicationTest, ServerChecksReachRateAndRawValues )
         fixture.send( 0, HousingNetFixture::makePlace( "floor", 0.5f, 0.5f ) );
         fixture.send( 0, HousingNetFixture::makePlace( "floor", 1.5f, 0.5f ) );
         fixture.update();
-        SW_REQUIRE_EQUAL( size_t{ 3 }, fixture._clientList[0]->_replies.size() );
-        SW_EXPECT_TRUE( fixture._clientList[0]->_replies[0]._result == HousingPlaceResult::RateLimited ); // 바로 답했다 — 줄의 둘보다 먼저 온다
-        SW_EXPECT_TRUE( fixture._clientList[0]->_replies[1]._result == HousingPlaceResult::Ok );
-        SW_EXPECT_TRUE( fixture._clientList[0]->_replies[2]._result == HousingPlaceResult::Ok );
+        SW_REQUIRE_EQUAL( size_t{ 3 }, fixture._clients[0]->_replies.size() );
+        SW_EXPECT_TRUE( fixture._clients[0]->_replies[0]._result == HousingPlaceResult::RateLimited ); // 바로 답했다 — 줄의 둘보다 먼저 온다
+        SW_EXPECT_TRUE( fixture._clients[0]->_replies[1]._result == HousingPlaceResult::Ok );
+        SW_EXPECT_TRUE( fixture._clients[0]->_replies[2]._result == HousingPlaceResult::Ok );
         SW_EXPECT_EQUAL( size_t{ 1 }, fixture._pServerPlot->_layout.getPlacements().size() );
         // 다음 틱에는 다시 받는다.
         fixture.send( 0, HousingNetFixture::makePlace( "floor", 1.5f, 0.5f ) );
@@ -451,7 +451,7 @@ SW_TEST_CASE( HousingReplicationTest, LateJoinerReceivesTheSamePlotState )
     SW_EXPECT_EQUAL( serverLayout.getNextPlacementID(), lateLayout.getNextPlacementID() );
     SW_EXPECT_EQUAL( fixture._pServerPlot->getFunds(), late._pPlot->getFunds() );
     SW_EXPECT_TRUE( late._replication.findOwner( hashed_string( "home" ) ) == HousingPlotOwner::Other );
-    SW_EXPECT_TRUE( fixture._clientList[0]->_replies.empty() ); // 첫 클라이언트는 이번 틱에 새 답이 없다
+    SW_EXPECT_TRUE( fixture._clients[0]->_replies.empty() ); // 첫 클라이언트는 이번 틱에 새 답이 없다
 
     // 주인이 떠나면 주인 없음 — 늦게 들어온 쪽이 차지하고, 앞 주인의 편집은 되돌리지 못한다(이력을 비웠다).
     fixture.disconnect( 0 );

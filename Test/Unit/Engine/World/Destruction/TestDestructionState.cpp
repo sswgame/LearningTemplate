@@ -40,8 +40,8 @@ namespace
         {
             FractureGraph graph;
             graph._leafCount = leafCount;
-            graph._linkList  = links;
-            FractureGraph::normalizeLinks( graph._linkList );
+            graph._links  = links;
+            FractureGraph::normalizeLinks( graph._links );
             for ( uint32 leaf = 0; leaf < leafCount; ++leaf )
             {
                 FractureNode node;
@@ -132,11 +132,11 @@ namespace
             StateFormatDesc{ "SWDS" }.write( writer ); // 파괴 상태 스냅샷의 머리다
             writer.writeFloat( kGravity );
             writer.writeVarUint( graph._nodes.size() );
-            writer.writeVarUint( graph._linkList.size() );
+            writer.writeVarUint( graph._links.size() );
             writer.writeVarUint( graph._leafCount );
             writer.writeVarUint( 0u );
             writer.writeVarUint( nextGroupID );
-            for ( size_t bit = 0; bit < graph._nodes.size() + graph._linkList.size() + graph._leafCount; ++bit )
+            for ( size_t bit = 0; bit < graph._nodes.size() + graph._links.size() + graph._leafCount; ++bit )
             {
                 writer.writeBits( 0u, 1 );
             }

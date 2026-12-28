@@ -22,7 +22,7 @@ namespace
             groom._pointCount = 3;
             for ( uint32 pointIndex = 0; pointIndex < 6; ++pointIndex )
             {
-                groom._pointList.push_back( float3{ static_cast<float32>( pointIndex ), 1.5f, -2.0f } );
+                groom._points.push_back( float3{ static_cast<float32>( pointIndex ), 1.5f, -2.0f } );
             }
             return groom;
         }
@@ -42,13 +42,13 @@ SW_TEST_CASE( StrandGroomAssetTest, RoundTripsAndRefusesDamagedBytes )
     SW_REQUIRE_TRUE( read.readFromBytes( bytes.data(), bytes.size(), "good" ) );
     SW_EXPECT_EQUAL( 3u, read._pointCount );
     SW_EXPECT_EQUAL( 2u, read.getStrandCount() );
-    SW_EXPECT_TRUE( read._pointList == source._pointList );
+    SW_EXPECT_TRUE( read._points == source._points );
 
     for ( size_t length = 0; length < bytes.size(); ++length )
     {
         StrandGroomAsset truncated;
         SW_EXPECT_FALSE( truncated.readFromBytes( bytes.data(), length, "truncated" ) );
-        SW_EXPECT_TRUE( truncated._pointList.empty() );
+        SW_EXPECT_TRUE( truncated._points.empty() );
     }
 
     // 머리 8 바이트 뒤가 점 수, 가닥 수다. 큰 개수는 버퍼를 잡기 전에 거절한다.
@@ -63,7 +63,7 @@ SW_TEST_CASE( StrandGroomAssetTest, RoundTripsAndRefusesDamagedBytes )
     vector<uint8> longer = bytes;
     longer.push_back( 0 );
     SW_EXPECT_FALSE( read.readFromBytes( longer.data(), longer.size(), "longer" ) );
-    SW_EXPECT_TRUE( read._pointList == source._pointList );
+    SW_EXPECT_TRUE( read._points == source._points );
 }
 
 SW_TEST_CASE( StrandGroomAssetTest, RestPointsCarryRootToTipRatio )

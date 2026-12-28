@@ -52,15 +52,15 @@ namespace sw::editor
         {
             PathFrameCache cache;
             cache.populate( context, getText( _pathParam ), _space );
-            if ( cache._positionList.empty() )
+            if ( cache._positions.empty() )
             {
                 outValues.push_back( float4{ 0.0f, 0.0f, 0.0f, 0.0f } );
                 return true;
             }
             outValues.push_back( float4{ 1.0f, cache._length, 0.0f, 0.0f } );
-            for ( size_t index = 0; index < cache._positionList.size(); ++index )
+            for ( size_t index = 0; index < cache._positions.size(); ++index )
             {
-                outValues.push_back( float4{ cache._positionList[index]._x, cache._positionList[index]._y, cache._positionList[index]._z, 0.0f } );
+                outValues.push_back( float4{ cache._positions[index]._x, cache._positions[index]._y, cache._positions[index]._z, 0.0f } );
                 outValues.push_back( float4{ cache._tangents[index]._x, cache._tangents[index]._y, cache._tangents[index]._z, 0.0f } );
                 outValues.push_back( float4{ cache._axisVs[index]._x, cache._axisVs[index]._y, cache._axisVs[index]._z, 0.0f } );
             }
@@ -135,7 +135,7 @@ namespace sw::editor
             static constexpr uint32 kSegmentCount = MeshModifier::kGPUPathSegmentCount; ///< 표본 구간 수(표본은 하나 더). GPU 표와 같은 수다
 
             MeshModifierCurve _curve{};
-            vector<float3>    _positionList;
+            vector<float3>    _positions;
             vector<float3>    _tangents;
             vector<float3>    _axisUs;
             vector<float3>    _axisVs;
@@ -165,23 +165,23 @@ namespace sw::editor
                 clear();
                 if ( resolve( context, reference, space ) == false )
                     return;
-                _positionList.reserve( kSegmentCount + 1 );
+                _positions.reserve( kSegmentCount + 1 );
                 _tangents.reserve( kSegmentCount + 1 );
                 for ( uint32 index = 0; index <= kSegmentCount; ++index )
                 {
                     float3 position{ 0.0f, 0.0f, 0.0f };
                     float3 tangent{ 0.0f, 1.0f, 0.0f };
                     sample( static_cast<float32>( index ) / static_cast<float32>( kSegmentCount ), position, tangent );
-                    _positionList.push_back( position );
+                    _positions.push_back( position );
                     _tangents.push_back( tangent );
                 }
-                computeRotationMinimizingFrames( _positionList, _tangents, context._axisIndex, _axisUs, _axisVs );
+                computeRotationMinimizingFrames( _positions, _tangents, context._axisIndex, _axisUs, _axisVs );
             }
 
             void clear()
             {
                 _curve = MeshModifierCurve{};
-                _positionList.clear();
+                _positions.clear();
                 _tangents.clear();
                 _axisUs.clear();
                 _axisVs.clear();
@@ -203,7 +203,7 @@ namespace sw::editor
             {
                 const float32 scaled = MathUtil::saturate( fraction ) * static_cast<float32>( kSegmentCount );
                 const size_t  index  = MathUtil::min( static_cast<size_t>( MathUtil::max( MathUtil::floor( scaled ), 0.0f ) ), _axisVs.size() - 1 );
-                transportFrame( _positionList[index], _tangents[index], _axisVs[index], position, tangent, outAxisU, outAxisV );
+                transportFrame( _positions[index], _tangents[index], _axisVs[index], position, tangent, outAxisU, outAxisV );
             }
         };
 

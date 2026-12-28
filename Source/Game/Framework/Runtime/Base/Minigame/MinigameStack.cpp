@@ -39,7 +39,7 @@ namespace sw
                 serializeScene( io, inoutPending._scenePath );
                 io.value( inoutPending._result._minigame );
                 io.value( inoutPending._result._resultName );
-                io.list( inoutPending._result._valueList, kMinBytesPerValue, [&io]( MinigameResultValue& value )
+                io.list( inoutPending._result._values, kMinBytesPerValue, [&io]( MinigameResultValue& value )
                 {
                     io.value( value._name );
                     io.value( value._amount );

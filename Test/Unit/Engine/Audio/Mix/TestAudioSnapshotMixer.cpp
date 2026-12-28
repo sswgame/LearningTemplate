@@ -226,7 +226,7 @@ SW_TEST_CASE( AudioSnapshotMixerTest, EffectParameterBlendsThroughResolvedSlots 
     AudioMixerDef desc = Util::makeDesc();
     AudioEffectDef compressor{};
     compressor._type = hashed_string( "Compressor" );
-    desc._buses[1]._effectList.push_back( compressor );
+    desc._buses[1]._effects.push_back( compressor );
     AudioSnapshotEffectDef snapshotEffect{};
     snapshotEffect._bus       = hashed_string( "music" );
     snapshotEffect._effect    = hashed_string( "Compressor" );

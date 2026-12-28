@@ -21,7 +21,7 @@ namespace sw
             static float32 getBaseEffectValue( const AudioEffectDef& effect, const AudioEffectTypeInfo& typeInfo, uint32 parameterIndex )
             {
                 const hashed_string parameterName( typeInfo._pParameter[parameterIndex]._pName );
-                for ( const AudioEffectParameterDef& parameter : effect._parameterList )
+                for ( const AudioEffectParameterDef& parameter : effect._parameters )
                 {
                     if ( parameter._name == parameterName )
                         return parameter._value;

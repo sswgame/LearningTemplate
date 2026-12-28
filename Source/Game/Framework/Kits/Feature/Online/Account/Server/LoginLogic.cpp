@@ -593,7 +593,7 @@ namespace sw
         if ( bReadOk == false || _pSecretVault == nullptr )
             return;                               // 저장소에 문제가 있으므로 다음 주기에 같은 자리부터 다시 읽는다
         _revocationScanCursor = page._nextCursor; // 비면 다음 읽기는 처음부터다
-        for ( LoginRevocationEntry& entry : page._itemList )
+        for ( LoginRevocationEntry& entry : page._items )
         {
             IPlatformLoginProvider* pProvider = _registeredPlatformProvider.findByName( entry._provider );
             if ( pProvider == nullptr || pProvider->supportsRevocation() == false )

@@ -37,7 +37,7 @@ namespace sw
             float3 skinnedNormal{};
             for ( uint32 influence = 0; influence < 4; ++influence )
             {
-                const uint32    bone   = static_cast<uint32>( skins[vertexIndex]._jointArray[influence] );
+                const uint32    bone   = static_cast<uint32>( skins[vertexIndex]._joints[influence] );
                 const float32   weight = skins[vertexIndex]._weights[influence];
                 const float4x4& matrix = palettes[bone];
                 skinnedPosition        = skinnedPosition + float3::transform( position, matrix ) * weight;
@@ -78,7 +78,7 @@ namespace sw
         const vector<MeshSkinVertex>& skins         = skinMesh.getSkinVertices();
         for ( const MeshSkinVertex& skin : skins )
         {
-            for ( const uint16 joint : skin._jointArray )
+            for ( const uint16 joint : skin._joints )
             {
                 if ( static_cast<size_t>( joint ) >= bindBoneCount )
                 {

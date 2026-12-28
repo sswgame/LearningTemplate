@@ -10,9 +10,9 @@ namespace sw
     {
         io.enumValue( _type, RTSCommandType::Count );
         io.validate( _type != RTSCommandType::Count );
-        io.list( _unitList, sizeof( uint64 ), [&io]( RTSUnitID& unitID )
+        io.list( _units, sizeof( uint64 ), [&io]( RTSUnitID& unitID )
         { io.value( unitID ); } );
-        io.validate( static_cast<int32>( _unitList.size() ) <= kMaxUnitCount );
+        io.validate( static_cast<int32>( _units.size() ) <= kMaxUnitCount );
         io.value( _target );
         io.value( _targetID );
         io.value( _defID );
@@ -30,9 +30,9 @@ namespace sw
         // `serializeState` 의 상한 검사는 읽을 때만 걸린다(`StateIO::validate`). 쓰기에서 거르지 않으면 상대가 거절할 바이트를 보낸다.
         for ( const RTSCommand& command : commands )
         {
-            if ( static_cast<int32>( command._unitList.size() ) <= kMaxUnitCount )
+            if ( static_cast<int32>( command._units.size() ) <= kMaxUnitCount )
                 continue;
-            SW_LOG_ERROR_ID( "RTSCommand.WriteTooManyUnits", "RTS command holds %# units, over the limit %# - the command list is not written", command._unitList.size(), kMaxUnitCount );
+            SW_LOG_ERROR_ID( "RTSCommand.WriteTooManyUnits", "RTS command holds %# units, over the limit %# - the command list is not written", command._units.size(), kMaxUnitCount );
             return false;
         }
         Archive archive;

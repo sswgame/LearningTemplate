@@ -1302,8 +1302,8 @@ SW_TEST_CASE( LootCatalogTest, UnwrittenMaxIsEmpty )
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<LootCatalog><Table id="chest"><Entry item="gem" min="2"/></Table></LootCatalog>)", "LootCatalogTest" ) );
     const sw::LootTableDef* pTable = catalog.find( sw::hashed_string{ "chest" } );
     SW_REQUIRE_TRUE( pTable != nullptr );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, pTable->_entryList.size() );
-    SW_EXPECT_EQUAL( pTable->_entryList[0]._minCount, pTable->_entryList[0]._maxCount );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, pTable->_entries.size() );
+    SW_EXPECT_EQUAL( pTable->_entries[0]._minCount, pTable->_entries[0]._maxCount );
 }
 
 /**

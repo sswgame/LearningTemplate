@@ -1,4 +1,4 @@
-// PackEntryIDPropertiesTest — 쓰는 것만 담는 쿠킹의 항목 id 칸 표(`PackConfig::_cookRules._entryIDFieldList`)를 저장소의 데이터와 대조한다(nogpu).
+// PackEntryIDPropertiesTest — 쓰는 것만 담는 쿠킹의 항목 id 칸 표(`PackConfig::_cookRules._entryIDFields`)를 저장소의 데이터와 대조한다(nogpu).
 #include "pch.h"
 
 #include "Core/Algorithm/ContainerUtil.h"
@@ -137,7 +137,7 @@ namespace
                     return;
                 const string                             token = findIDToken( value, _idSet );
                 fixed_string<constant::buffer::kMax1024> text;
-                formatTruncated( text, "%#: field '%#' holds catalog entry id '%#' but is neither a CatalogKey<Tag> field nor in _entryIDFieldList (Config/Engine/PackConfig.json) - the cook would drop that "
+                formatTruncated( text, "%#: field '%#' holds catalog entry id '%#' but is neither a CatalogKey<Tag> field nor in _entryIDFields (Config/Engine/PackConfig.json) - the cook would drop that "
                                             "entry's assets. Declare it CatalogKey<Tag>, or if it is not a reference, add it to %#",
                                             _relativePath, field, token, kExemptionPath );
                 SW_EXPECT_TRUE_MSG( token.empty(), text );
@@ -188,7 +188,7 @@ SW_TEST_CASE( PackEntryIDPropertiesTest, EveryFieldHoldingAnEntryIDIsListed )
     const expected<PackConfig> loadedConfig = ConfigSubsystem::readConfig( PackConfig::kConfigFile );
     SW_REQUIRE_TRUE( loadedConfig.has_value() );
     PackConfig config = *loadedConfig;
-    // 쿠커와 같이 모든 게임 프리셋의 규칙을 엔진 규칙 뒤에 합친다. 게임만 쓰는 손 칸은 그 게임 설정의 `_entryIDFieldList` 에 둔다.
+    // 쿠커와 같이 모든 게임 프리셋의 규칙을 엔진 규칙 뒤에 합친다. 게임만 쓰는 손 칸은 그 게임 설정의 `_entryIDFields` 에 둔다.
     const AbsolutePath   gameConfigFolder = ProcessRoots::get()._project.join( sw::config::kDirRuntimeGamePreset );
     vector<AbsolutePath> gameConfigs;
     SW_REQUIRE_TRUE( FileUtil::collectFiles( gameConfigFolder, ".json", gameConfigs, ScanDepth::TopOnly ) );
@@ -257,11 +257,11 @@ SW_TEST_CASE( PackEntryIDPropertiesTest, EveryFieldHoldingAnEntryIDIsListed )
 
     Util::Scan scan{ rules, idSet, catalogKeys, {}, {}, {}, nullptr };
     scan._allowedSet.insert( "_base" ); // 항목 부모 칸은 고르기가 따로 따라간다(`kEntryBaseAttribute`)
-    for ( const PackEntryIDField& field : rules._entryIDFieldList )
+    for ( const PackEntryIDField& field : rules._entryIDFields )
     {
         scan._allowedSet.insert( field._field );
         fixed_string<constant::buffer::kMax256> text;
-        formatTruncated( text, "_entryIDFieldList row '%#' names unknown type '%#'", field._field, field._type );
+        formatTruncated( text, "_entryIDFields row '%#' names unknown type '%#'", field._field, field._type );
         SW_EXPECT_TRUE_MSG( ContainerUtil::containsIf( rules._entryCatalogs, [&field]( const PackEntryCatalog& rule )
         { return rule._type == field._type; } ),
                             text );

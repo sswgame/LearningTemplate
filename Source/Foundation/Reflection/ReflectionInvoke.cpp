@@ -51,7 +51,7 @@ namespace sw
 
     ReflectCallResult ReflectionInvoke::makeArguments( const FunctionInfo& function, const vector<ReflectedValue>& arguments, TaskArgs& outArgs )
     {
-        const vector<FunctionParameterInfo>& parameters = function._parameterList;
+        const vector<FunctionParameterInfo>& parameters = function._parameters;
         if ( arguments.size() > parameters.size() )
             return ReflectCallResult::TooManyArguments;
 
@@ -143,16 +143,16 @@ namespace sw
 
     bool ReflectionInvoke::canBindEventToFunction( const EventInfo& event, const FunctionInfo& function )
     {
-        for ( size_t paramIndex = 0; paramIndex < function._parameterList.size(); ++paramIndex )
+        for ( size_t paramIndex = 0; paramIndex < function._parameters.size(); ++paramIndex )
         {
-            const FunctionParameterInfo& parameter = function._parameterList[paramIndex];
-            if ( paramIndex >= event._parameterList.size() )
+            const FunctionParameterInfo& parameter = function._parameters[paramIndex];
+            if ( paramIndex >= event._parameters.size() )
             {
                 if ( parameter.hasDefaultValue() == false )
                     return false;
                 continue;
             }
-            if ( ReflectionInvokeInternal::canPassArgument( event._parameterList[paramIndex], parameter ) == false )
+            if ( ReflectionInvokeInternal::canPassArgument( event._parameters[paramIndex], parameter ) == false )
                 return false;
         }
         return true;

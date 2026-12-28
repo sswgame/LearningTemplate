@@ -44,14 +44,14 @@ namespace sw
         Component::onBeginPlay();
         if ( _catalog.empty() )
             return;
-        if ( _ruleList.empty() == false )
+        if ( _rules.empty() == false )
             SW_LOG_ERROR_ID( "ContentRules.TwoRuleSources", "'%#' declares inline rules and a rule catalog - the inline rules are not used", getOwner().getName().c_str() );
         _pCatalog = _catalog.acquire(); // 읽지 못하면 캐시가 오류를 남기고 이 컴포넌트는 인라인 선언을 본다
     }
 
     const vector<ContentRuleDef>& ContentRulesComponent::getRules() const
     {
-        return _pCatalog != nullptr ? _pCatalog->getAll() : _ruleList;
+        return _pCatalog != nullptr ? _pCatalog->getAll() : _rules;
     }
 
     void ContentRulesComponent::resetRules()

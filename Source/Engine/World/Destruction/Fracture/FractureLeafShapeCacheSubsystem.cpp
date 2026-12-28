@@ -80,14 +80,14 @@ namespace sw
         : _pScene3D{ pScene3D }
         , _pScene2D{ pScene2D }
         , _asset{ std::move( asset ) }
-        , _shapeList{}
+        , _shapes{}
         , _material{ material }
         , _scale{ scale }
         , _shrink{ shrink }
         , _pendingCount{ _asset->getPieceCount() }
         , _nextWarmLeaf{ 0 }
     {
-        _shapeList.assign( _pendingCount, PhysicsShapeHandle{} );
+        _shapes.assign( _pendingCount, PhysicsShapeHandle{} );
     }
 
     FractureLeafShapeManager::FractureLeafShapeManager( IPhysicsScene3D& scene, shared_ptr<const FractureAsset> asset, float32 scale, float32 shrink, const hashed_string& material )
@@ -102,7 +102,7 @@ namespace sw
 
     FractureLeafShapeManager::~FractureLeafShapeManager()
     {
-        for ( const PhysicsShapeHandle& shape : _shapeList )
+        for ( const PhysicsShapeHandle& shape : _shapes )
         {
             if ( shape.isValid() == false )
                 continue;
@@ -115,7 +115,7 @@ namespace sw
 
     PhysicsShapeHandle FractureLeafShapeManager::getOrCreateShape( uint32 leaf )
     {
-        PhysicsShapeHandle& slot = _shapeList[leaf];
+        PhysicsShapeHandle& slot = _shapes[leaf];
         if ( slot.isValid() )
             return slot;
         vector<float3> points;
@@ -123,15 +123,15 @@ namespace sw
         if ( _pScene3D != nullptr )
         {
             PhysicsShapeDesc3D shape;
-            shape._type      = PhysicsShapeType3D::ConvexHull;
-            shape._pointList = std::move( points );
-            slot             = _pScene3D->createShape( vector_reference<const PhysicsShapeDesc3D>{ &shape, 1 }, _material );
+            shape._type   = PhysicsShapeType3D::ConvexHull;
+            shape._points = std::move( points );
+            slot          = _pScene3D->createShape( vector_reference<const PhysicsShapeDesc3D>{ &shape, 1 }, _material );
         }
         else
         {
             PhysicsShapeDesc2D shape;
             shape._type = PhysicsShapeType2D::Polygon;
-            FractureLeafShapeManager::makeConvexPolygon( points, PhysicsShapeDesc2D::kMaxPolygonPointCount, shape._pointList );
+            FractureLeafShapeManager::makeConvexPolygon( points, PhysicsShapeDesc2D::kMaxPolygonPointCount, shape._points );
             slot = _pScene2D->createShape( vector_reference<const PhysicsShapeDesc2D>{ &shape, 1 }, _material );
         }
         if ( slot.isValid() )
@@ -142,11 +142,11 @@ namespace sw
     uint32 FractureLeafShapeManager::warm( const FrameTimeBudget& budget )
     {
         const uint32 pendingBefore = _pendingCount;
-        const uint32 leafCount     = static_cast<uint32>( _shapeList.size() );
+        const uint32 leafCount     = static_cast<uint32>( _shapes.size() );
         while ( _pendingCount > 0 && _nextWarmLeaf < leafCount )
         {
             const uint32 leaf = _nextWarmLeaf++;
-            if ( _shapeList[leaf].isValid() )
+            if ( _shapes[leaf].isValid() )
                 continue;
             (void)getOrCreateShape( leaf ); // 모양을 있게만 한다 — 쓰는 쪽이 다시 찾는다
             if ( budget.isExhausted() )

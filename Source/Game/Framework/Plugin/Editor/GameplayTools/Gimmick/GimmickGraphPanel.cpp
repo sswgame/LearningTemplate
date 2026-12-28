@@ -429,7 +429,7 @@ namespace sw::editor
 
         if ( pType != nullptr )
         {
-            for ( const GimmickParamInfo& paramInfo : pType->_paramList )
+            for ( const GimmickParamInfo& paramInfo : pType->_params )
             {
                 ImGui::TextUnformatted( paramInfo._name.c_str() );
                 if ( ImGui::IsItemHovered() )

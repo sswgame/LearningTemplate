@@ -28,7 +28,7 @@ namespace sw
         PROPERTY( Required, Tooltip = "Item id in the ItemCatalog" )
         hashed_string _item{};
         PROPERTY( Name = "effects", Tooltip = "Effects hidden in the ingredient; tasting shows the first one" )
-        vector<hashed_string> _effectList{};
+        vector<hashed_string> _effects{};
     };
 
     /** @brief 효과 하나가 빚어 내는 물약입니다. */
@@ -100,7 +100,7 @@ namespace sw
     /**
      * @class ArcanaComponent
      * @brief 가방(`InventoryComponent`)의 아이템으로 물약을 빚고 장비에 마법을 겁니다. 대화가 `arcana.*` 행동으로 부릅니다.
-     * @details 건 마법은 장비 개체의 부옵션(`InventorySlot::_optionList`)이라 `Equipment::computeStats` 가 그대로 더한다. 부옵션이 이미 있거나 재설정하는
+     * @details 건 마법은 장비 개체의 부옵션(`InventorySlot::_options`)이라 `Equipment::computeStats` 가 그대로 더한다. 부옵션이 이미 있거나 재설정하는
      *          아이템(`ItemDef::_optionCount`)에는 걸지 않는다(스카이림: 마법 걸린 물건에는 다시 못 건다, 재설정이 마법을 지우지 않는다).
      *          분해로 배운 마법은 뽑아낼 수 있는 아이템이 아니다.
      */

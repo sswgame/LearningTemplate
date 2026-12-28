@@ -486,7 +486,7 @@ namespace sw
     {
         const bool bLevel  = 0 <= _enhanceLevel && _enhanceLevel <= kMaxEnhanceLevel;
         const bool bCounts = _socketedList.size() <= static_cast<size_t>( kMaxSockets ) && _enhanceFailCount >= 0;
-        const bool bLists  = _optionList.size() <= static_cast<size_t>( kMaxOptionLines ) && _pastForms.size() <= static_cast<size_t>( kMaxPastForms );
+        const bool bLists  = _options.size() <= static_cast<size_t>( kMaxOptionLines ) && _pastForms.size() <= static_cast<size_t>( kMaxPastForms );
         const bool bWear   = 0.0f <= _durability && _durability <= kMaxDurability; // NaN 도 여기서 걸린다
         const bool bLimits = _declinedLevel >= 0 && _transferLeft >= kUnlimitedTransfer;
         if ( bLevel == false || bCounts == false )
@@ -499,7 +499,7 @@ namespace sw
             if ( socketed.isEmpty() == false && socketed.getType() != LedgerAssetType::Item )
                 return false;
         }
-        for ( const LedgerItemOption& option : _optionList )
+        for ( const LedgerItemOption& option : _options )
         {
             if ( option._id.empty() || option._id.size() > static_cast<size_t>( LedgerItemOption::kMaxIDSize ) )
                 return false;
@@ -522,8 +522,8 @@ namespace sw
         outWriter.writeVarInt( state._enhanceLevel );
         outWriter.writeVarInt( state._enhanceFailCount );
         outWriter.writeBool( state._bBound == SW_TRUE );
-        outWriter.writeVarUint( state._optionList.size() );
-        for ( const LedgerItemOption& option : state._optionList )
+        outWriter.writeVarUint( state._options.size() );
+        for ( const LedgerItemOption& option : state._options )
         {
             ServiceKeyUtil::writeString( outWriter, option._id );
             outWriter.writeVarInt( option._value );

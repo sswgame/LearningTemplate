@@ -4,7 +4,7 @@
  * @details 씬 형식 판(`SceneDocument::kAssetType._formatVersion`)보다 옛 XML 은 등록된 판 올림 단계(`SW_ASSET_FORMAT_UPGRADE`)로 올려 읽고, 사슬이 끊기거나 새 판이면
  *          읽지 않습니다. 판을 올릴 때 저장소의 씬도 한 번에 다시 쓴다(판 3 — 형제 순서 칸 이름, 설계 E-6).
  *
- *          조립 칸(씬 인스턴스 `scene` · 씬 상속 `_base` · 데이터 레이어 `layers` · `<SceneSettings>` 의 `_dataLayerList`)은 없어도 되는 칸이라 판을 올리지 않았다 — 이미 있는 씬은 그대로 읽힌다.
+ *          조립 칸(씬 인스턴스 `scene` · 씬 상속 `_base` · 데이터 레이어 `layers` · `<SceneSettings>` 의 `_dataLayers`)은 없어도 되는 칸이라 판을 올리지 않았다 — 이미 있는 씬은 그대로 읽힌다.
  *          씬 인스턴스는 읽을 때 평평한 씬 오브젝트 목록으로 펼치고(`expandSceneInstances`) 쿠킹본도 펼친 것을 담는다. 그래서 런타임의 짓는 길은 하나이고, 저장만 앵커 + 덮어쓴 것으로 되돌린다.
  *          셀과 같은 모델이다: 문서는 씬 오브젝트 목록이고, 문서를 나눈 조각을 `Scene::instantiateNodes` 한 길로 짓는다.
  */
@@ -138,7 +138,7 @@ namespace sw
              */
             string _prefabOverrideXML;
             /** @brief 이 씬 오브젝트가 붙은 데이터 레이어 이름(정렬, 겹침 없음)입니다. 모두 켜졌을 때 오릅니다(`SceneDataLayerSubsystem`). 인스턴스 멤버는 앵커의 레이어를 더해 가집니다. */
-            vector<string> _dataLayerList;
+            vector<string> _dataLayers;
             /** @brief 씬 인스턴스의 앵커면 넣은 씬의 에셋 id 입니다. 저작 칸 — 쿠킹본은 펼친 결과만 싣고 이 칸을 비웁니다. */
             string _sceneInstance;
             /**
@@ -219,7 +219,7 @@ namespace sw
         {
             StreamingCellCoord     _cell{};
             vector<GameObjectNode> _gameObjectNodes;    ///< 쿠커가 메모리에서 나눈 셀의 씬 오브젝트. 쿠킹본에서 읽은 셀은 비어 있다 — 내용은 파일의 구간(`_contentOffset` · `_contentSize`)에 남는다
-            vector<string>         _dataLayerList;      ///< 이 셀 조각의 데이터 레이어(비면 레이어 없는 씬 오브젝트). 언리얼 World Partition 처럼 좌표 + 레이어 집합이 런타임 셀 하나다 — 켜고 끌 때 이 조각만 오르내린다
+            vector<string>         _dataLayers;         ///< 이 셀 조각의 데이터 레이어(비면 레이어 없는 씬 오브젝트). 언리얼 World Partition 처럼 좌표 + 레이어 집합이 런타임 셀 하나다 — 켜고 끌 때 이 조각만 오르내린다
             uint64                 _contentOffset{ 0 }; ///< 쿠킹본 안 셀 내용(씬 오브젝트 목록)의 시작 바이트(`readStreamingCellContent` 로 푼다)
             uint64                 _contentSize{ 0 };   ///< 셀 내용의 바이트 수. 0 이면 내용이 `_gameObjectNodes` 에 있다(메모리에서 나눈 문서)
             /// 이 조각의 HLOD 대리 씬 오브젝트(기본 목록 `_gameObjectNodes` 에 든 늘 올라 있는 씬 오브젝트)의 파일 id — 쿠커가 조각의 정적 메시를 인스턴스 메시로 모아 굽는다

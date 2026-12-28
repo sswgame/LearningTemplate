@@ -5,9 +5,9 @@
 <ZoneProfile>
 	<_modules>
 		<ZoneBehaviorDef _name="gravity" _type="PhysicsField">
-			<_paramList>
+			<_params>
 				<ZoneParamDef _name="up" _value="FromCenter" />
-			</_paramList>
+			</_params>
 		</ZoneBehaviorDef>
 	</_modules>
 </ZoneProfile>

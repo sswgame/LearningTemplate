@@ -918,7 +918,7 @@ SW_TEST_CASE_F( FightingRulesTest, SaveRejectsBytesThatDoNotFitTheDefinition )
     SW_EXPECT_FALSE( readInto( weak, def( "basic" ) ) );
 
     FighterDef shortList = def( "basic" );
-    shortList._moveList.resize( 1 );
+    shortList._moves.resize( 1 );
     SW_EXPECT_FALSE( readInto( shortList, def( "basic" ) ) );
 
     FightingMatch target;
@@ -975,9 +975,9 @@ SW_TEST_CASE( FightingTest, CatalogReadsPropertiesAndCollectsStances )
     SW_EXPECT_EQUAL( 120, pDef->_health );
     SW_EXPECT_EQUAL( 8, pDef->_sidestepFrames );
     SW_EXPECT_NEAR( 0.05f, pDef->_walkSpeed, kFightingTolerance );
-    SW_REQUIRE_EQUAL( size_t( 3 ), pDef->_moveList.size() );
+    SW_REQUIRE_EQUAL( size_t( 3 ), pDef->_moves.size() );
 
-    const FighterMove& one = pDef->_moveList[0];
+    const FighterMove& one = pDef->_moves[0];
     SW_EXPECT_TRUE( one._frame._id == hashed_string( "one" ) ); // 기술 id 는 자기 이름이고 수치는 jab 의 것이다
     SW_EXPECT_EQUAL( 3, one._frame._startup );
     SW_EXPECT_EQUAL( 3, one._command._priority );
@@ -988,9 +988,9 @@ SW_TEST_CASE( FightingTest, CatalogReadsPropertiesAndCollectsStances )
     SW_EXPECT_TRUE( one._bTracking );
     SW_EXPECT_NEAR( 0.5f, one._pushback, kFightingTolerance );
 
-    SW_EXPECT_EQUAL( 3, static_cast<int32>( pDef->_moveList[1]._breakButtons ) ); // LP + RP
-    SW_EXPECT_TRUE( pDef->_moveList[2].allowsPosture( FighterPosture::Stance ) );
-    SW_EXPECT_FALSE( pDef->_moveList[2].allowsPosture( FighterPosture::Standing ) );
+    SW_EXPECT_EQUAL( 3, static_cast<int32>( pDef->_moves[1]._breakButtons ) ); // LP + RP
+    SW_EXPECT_TRUE( pDef->_moves[2].allowsPosture( FighterPosture::Stance ) );
+    SW_EXPECT_FALSE( pDef->_moves[2].allowsPosture( FighterPosture::Standing ) );
 
     SW_EXPECT_EQUAL( 1, pDef->findMoveIndex( hashed_string( "grab" ) ).value() );
     SW_EXPECT_FALSE( pDef->findMoveIndex( hashed_string( "none" ) ).has_value() );
@@ -1036,7 +1036,7 @@ SW_TEST_CASE( FightingTest, BrokenMoveFailsTheWholeCatalog )
                                                    moves, "FightingTest" ) );
     const FighterDef* pDef = catalog.find( hashed_string( "kaz" ) );
     SW_REQUIRE_NOT_NULL( pDef );
-    SW_REQUIRE_EQUAL( size_t( 1 ), pDef->_moveList.size() );
+    SW_REQUIRE_EQUAL( size_t( 1 ), pDef->_moves.size() );
     SW_EXPECT_EQUAL( 0, pDef->findMoveIndex( hashed_string( "good" ) ).value() );
 }
 
@@ -1373,10 +1373,10 @@ SW_TEST_CASE_F( FightingRulesTest, ChainLimitRefusesFightersWithTooManyMoves )
 {
     SW_EXPECT_LOG( "FightingMatch.ChainMoveLimit" );
     FighterDef        many  = def( "beater" );
-    const FighterMove first = many._moveList[0];
-    while ( many._moveList.size() <= FightingMatch::kChainMoveLimit )
+    const FighterMove first = many._moves[0];
+    while ( many._moves.size() <= FightingMatch::kChainMoveLimit )
     {
-        many._moveList.push_back( first );
+        many._moves.push_back( first );
     }
     SW_EXPECT_TRUE( _match.initialize( many, def( "basic" ), _settings ) );
     _settings._bChainMoveOnce = SW_TRUE;
@@ -1593,8 +1593,8 @@ SW_TEST_CASE( FightingTest, CatalogRefusesBrokenPlanarAndProjectileData )
     SW_REQUIRE_TRUE( pDuelist != nullptr && pBasic != nullptr );
     SW_EXPECT_TRUE( pDuelist->_bPlanar );
     SW_EXPECT_FALSE( pBasic->_bPlanar );
-    SW_EXPECT_TRUE( pDuelist->_moveList[2].isProjectile() );
-    SW_EXPECT_TRUE( pDuelist->_moveList[3]._bShield );
+    SW_EXPECT_TRUE( pDuelist->_moves[2].isProjectile() );
+    SW_EXPECT_TRUE( pDuelist->_moves[3]._bShield );
     FightingMatch match;
     SW_EXPECT_FALSE( match.initialize( *pBasic, *pDuelist, FightingRules{} ) );
 }

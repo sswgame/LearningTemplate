@@ -96,7 +96,7 @@ namespace sw
         struct EmitterRecord
         {
             AudioEmitterState        _state{};
-            vector<EmitterParameter> _parameterList{};
+            vector<EmitterParameter> _parameters{};
             bool                     _bRemoved{ false }; ///< 지워 달라고 요청했다. 이 에미터의 보이스가 끝나면 지운다.
         };
 

@@ -64,10 +64,10 @@ namespace sw
         /** @brief 굳힌 노드 하나입니다(처리 순서). */
         struct Node
         {
-            float32            _parameterArray[AudioGraphRegistry::kMaxParameterCount]{}; ///< 상수 값(종류 표 순서, 범위로 묶었다)이다.
-            vector<uint32>     _inputs{};                                                 ///< 입력 노드의 번호(처리 순서)다.
-            vector<float32>    _sourceSamples{};                                          ///< 그래뉼러 소스의 모노 샘플이다(다른 종류는 비어 있다).
-            float64            _sourceRate{ 1.0 };                                        ///< 그래뉼러 소스의 샘플레이트 / 출력 샘플레이트다.
+            float32            _parameters[AudioGraphRegistry::kMaxParameterCount]{}; ///< 상수 값(종류 표 순서, 범위로 묶었다)이다.
+            vector<uint32>     _inputs{};                                             ///< 입력 노드의 번호(처리 순서)다.
+            vector<float32>    _sourceSamples{};                                      ///< 그래뉼러 소스의 모노 샘플이다(다른 종류는 비어 있다).
+            float64            _sourceRate{ 1.0 };                                    ///< 그래뉼러 소스의 샘플레이트 / 출력 샘플레이트다.
             AudioGraphNodeType _type{ AudioGraphNodeType::Sine };
         };
 
@@ -94,13 +94,13 @@ namespace sw
         /** @brief 소리 하나의 길이(48 kHz 프레임)입니다. */
         uint32 getFrameCount() const { return _frameCount; }
         /** @brief 게임 파라미터 연결입니다. */
-        const vector<Binding>& getBindings() const { return _bindingList; }
+        const vector<Binding>& getBindings() const { return _bindings; }
         /** @brief 그래프가 읽는 게임 파라미터 이름입니다(겹치지 않음). 엔진이 블록마다 이 순서로 값을 넣습니다. */
         const vector<hashed_string>& getParameterNames() const { return _parameterNames; }
 
     private:
         vector<Node>          _nodes{};
-        vector<Binding>       _bindingList{};
+        vector<Binding>       _bindings{};
         vector<hashed_string> _parameterNames{};
         uint32                _outputIndex{ 0 };
         uint32                _frameCount{ 0 };

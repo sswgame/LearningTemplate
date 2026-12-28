@@ -55,14 +55,14 @@ namespace
             return _asset._nodes.back();
         }
 
-        void connect( uint32 from, uint32 to ) { _asset._linkList.push_back( DialogueAssetLink{ _nextLinkID++, DialogueGraphAsset::encodePin( from, DialogueGraphAsset::kPinOffsetOut ), DialogueGraphAsset::encodePin( to, DialogueGraphAsset::kPinOffsetIn ) } ); }
+        void connect( uint32 from, uint32 to ) { _asset._links.push_back( DialogueAssetLink{ _nextLinkID++, DialogueGraphAsset::encodePin( from, DialogueGraphAsset::kPinOffsetOut ), DialogueGraphAsset::encodePin( to, DialogueGraphAsset::kPinOffsetIn ) } ); }
 
-        void connectChoice( uint32 from, int32 choice, uint32 to ) { _asset._linkList.push_back( DialogueAssetLink{ _nextLinkID++, DialogueGraphAsset::encodeChoicePin( from, choice ), DialogueGraphAsset::encodePin( to, DialogueGraphAsset::kPinOffsetIn ) } ); }
+        void connectChoice( uint32 from, int32 choice, uint32 to ) { _asset._links.push_back( DialogueAssetLink{ _nextLinkID++, DialogueGraphAsset::encodeChoicePin( from, choice ), DialogueGraphAsset::encodePin( to, DialogueGraphAsset::kPinOffsetIn ) } ); }
 
         void connectBranch( uint32 from, bool bTrue, uint32 to )
         {
             const uint32 pinOffset = bTrue ? DialogueGraphAsset::kPinOffsetTrue : DialogueGraphAsset::kPinOffsetFalse;
-            _asset._linkList.push_back( DialogueAssetLink{ _nextLinkID++, DialogueGraphAsset::encodePin( from, pinOffset ), DialogueGraphAsset::encodePin( to, DialogueGraphAsset::kPinOffsetIn ) } );
+            _asset._links.push_back( DialogueAssetLink{ _nextLinkID++, DialogueGraphAsset::encodePin( from, pinOffset ), DialogueGraphAsset::encodePin( to, DialogueGraphAsset::kPinOffsetIn ) } );
         }
     };
 
@@ -77,7 +77,7 @@ namespace
         line._text                                                  = "Hello";
         DialogueAssetNode& ask                                      = builder.add( kChoice, DialogueAssetNodeType::Choice );
         ask._text                                                   = "Where?";
-        ask._choiceList                                             = { "Left", "Right" };
+        ask._choices                                             = { "Left", "Right" };
         builder.add( kLeft, DialogueAssetNodeType::Dialogue )._text = "Went left";
         (void)builder.add( kEnd, DialogueAssetNodeType::End );
         builder.connect( kStart, kLine );
@@ -123,8 +123,8 @@ namespace
         builder.connect( kFirst, kSecond );
         builder.connect( kSecond, kFirst );
         builder.connect( kPressed, kSecond );
-        builder._asset._linkList.push_back( DialogueAssetLink{ builder._nextLinkID++, DialogueGraphAsset::encodePin( kFirst, DialogueGraphAsset::kPinOffsetPress ), DialogueGraphAsset::encodeInputPin( kPressed ) } );
-        builder._asset._linkList.push_back( DialogueAssetLink{ builder._nextLinkID++, DialogueGraphAsset::encodePin( kSecond, DialogueGraphAsset::kPinOffsetPresent ), DialogueGraphAsset::encodeInputPin( kBroken ) } );
+        builder._asset._links.push_back( DialogueAssetLink{ builder._nextLinkID++, DialogueGraphAsset::encodePin( kFirst, DialogueGraphAsset::kPinOffsetPress ), DialogueGraphAsset::encodeInputPin( kPressed ) } );
+        builder._asset._links.push_back( DialogueAssetLink{ builder._nextLinkID++, DialogueGraphAsset::encodePin( kSecond, DialogueGraphAsset::kPinOffsetPresent ), DialogueGraphAsset::encodeInputPin( kBroken ) } );
         return builder._asset;
     }
 
@@ -134,7 +134,7 @@ namespace
         DialogueRunnerComponent* _pRunner{ nullptr };
         vector<string>           _lines{};
         vector<string>           _events{};
-        vector<string>           _choiceList{};
+        vector<string>           _choices{};
         Subscription             _lineSubscription{};
         Subscription             _choiceSubscription{};
         Subscription             _eventSubscription{};
@@ -166,7 +166,7 @@ namespace
             }
         }
 
-        void onChoices( const vector<string>& choices ) { _choiceList = choices; }
+        void onChoices( const vector<string>& choices ) { _choices = choices; }
 
         void onEvent( const string& command )
         {
@@ -223,7 +223,7 @@ SW_TEST_CASE( DialogueRunnerTest, WalksLinesAndChoices )
 
     SW_REQUIRE_TRUE( runner.advance() );
     SW_EXPECT_TRUE( runner.getState() == DialogueRunnerState::WaitingForChoice );
-    SW_EXPECT_EQUAL( size_t( 2 ), testState._choiceList.size() );
+    SW_EXPECT_EQUAL( size_t( 2 ), testState._choices.size() );
     SW_EXPECT_EQUAL( size_t( 2 ), runner.getCurrentChoices().size() );
     SW_EXPECT_FALSE( runner.advance() ); // 선택을 기다린다
 
@@ -500,7 +500,7 @@ SW_TEST_CASE( DialogueRunnerTest, CurrentLineStaysAKey )
     (void)builder.add( kStart, DialogueAssetNodeType::Start );
     DialogueAssetNode& ask = builder.add( kChoice, DialogueAssetNodeType::Choice );
     ask._text              = "Talk.Where";
-    ask._choiceList        = { "Talk.Left" };
+    ask._choices        = { "Talk.Left" };
     builder.connect( kStart, kChoice );
     GameObject runnerOwner;
     DialogueRunnerComponent runner{ runnerOwner };
@@ -620,7 +620,7 @@ SW_TEST_CASE( DialogueRunnerTest, OnlyTimedChoiceFallsSilent )
         if ( node._id == kChoice )
             node._timeLimit = Duration::fromSeconds( 1.0 );
     }
-    graph._linkList.push_back( DialogueAssetLink{ 100, DialogueGraphAsset::encodeOutputPin( kChoice ), DialogueGraphAsset::encodeInputPin( kLeft ) } );
+    graph._links.push_back( DialogueAssetLink{ 100, DialogueGraphAsset::encodeOutputPin( kChoice ), DialogueGraphAsset::encodeInputPin( kLeft ) } );
     runner.setGraph( graph );
     SW_REQUIRE_TRUE( runner.startDialogue( kChoice ) );
     runner.update( GameSeconds{ 100.0f } ); // 타자 출력 — 제한 시간은 아직 흐르지 않는다
@@ -675,8 +675,8 @@ SW_TEST_CASE( DialogueRunnerTest, ContrastingConflictStatements )
     third._text      = "The window was lit";
     third._conflictNode = kFirst;
     asset._nodes.push_back( third );
-    asset._linkList.push_back( DialogueAssetLink{ 100, DialogueGraphAsset::encodePin( kThird, DialogueGraphAsset::kPinOffsetOut ), DialogueGraphAsset::encodeInputPin( kFirst ) } );
-    asset._linkList.push_back( DialogueAssetLink{ 101, DialogueGraphAsset::encodePin( kThird, DialogueGraphAsset::kPinOffsetPresent ), DialogueGraphAsset::encodeInputPin( kBroken ) } );
+    asset._links.push_back( DialogueAssetLink{ 100, DialogueGraphAsset::encodePin( kThird, DialogueGraphAsset::kPinOffsetOut ), DialogueGraphAsset::encodeInputPin( kFirst ) } );
+    asset._links.push_back( DialogueAssetLink{ 101, DialogueGraphAsset::encodePin( kThird, DialogueGraphAsset::kPinOffsetPresent ), DialogueGraphAsset::encodeInputPin( kBroken ) } );
 
     GameObject              runnerOwner;
     DialogueRunnerComponent runner{ runnerOwner };

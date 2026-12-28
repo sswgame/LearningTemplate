@@ -39,22 +39,22 @@ namespace sw
                 if ( MeshAssetFormat::loadFromAsset( assetID, data ) == false )
                     return false;
                 outPositions.clear();
-                outPositions.reserve( data._vertexList.size() );
-                for ( const MeshVertex& vertex : data._vertexList )
+                outPositions.reserve( data._vertices.size() );
+                for ( const MeshVertex& vertex : data._vertices )
                 {
                     outPositions.push_back( vertex.getPosition() );
                 }
                 if ( section.empty() )
                 {
-                    outIndices = std::move( data._indexList );
+                    outIndices = std::move( data._indices );
                     return true;
                 }
                 for ( const MeshSection& meshSection : data._sections )
                 {
-                    const bool bInRange = meshSection._firstIndex <= data._indexList.size() && meshSection._indexCount <= data._indexList.size() - meshSection._firstIndex;
+                    const bool bInRange = meshSection._firstIndex <= data._indices.size() && meshSection._indexCount <= data._indices.size() - meshSection._firstIndex;
                     if ( meshSection._name != section || bInRange == false )
                         continue;
-                    outIndices.assign( data._indexList.begin() + meshSection._firstIndex, data._indexList.begin() + meshSection._firstIndex + meshSection._indexCount );
+                    outIndices.assign( data._indices.begin() + meshSection._firstIndex, data._indices.begin() + meshSection._firstIndex + meshSection._indexCount );
                     return true;
                 }
                 return false;
@@ -146,25 +146,25 @@ namespace sw
     PhysicsShapeGeometry PhysicsMeshShapeCache::acquireGeometry( const PhysicsShapeDesc3D& shape )
     {
         PhysicsShapeGeometry geometry;
-        const bool           bFromMesh = shape._meshPath.empty() == false && shape._pointList.empty();
+        const bool           bFromMesh = shape._meshPath.empty() == false && shape._points.empty();
         if ( bFromMesh == false )
         {
-            geometry._pointList = span<const float3>{ shape._pointList.data(), shape._pointList.size() };
-            geometry._indexList = span<const uint32>{ shape._indexList.data(), shape._indexList.size() };
+            geometry._points  = span<const float3>{ shape._points.data(), shape._points.size() };
+            geometry._indices = span<const uint32>{ shape._indices.data(), shape._indices.size() };
             return geometry;
         }
         geometry._pMeshData = acquire( shape._meshPath, shape._meshSection );
         if ( geometry._pMeshData == nullptr )
             return geometry;
-        geometry._pointList = span<const float3>{ geometry._pMeshData->_pointList.data(), geometry._pMeshData->_pointList.size() };
-        geometry._indexList = span<const uint32>{ geometry._pMeshData->_indexList.data(), geometry._pMeshData->_indexList.size() };
+        geometry._points  = span<const float3>{ geometry._pMeshData->_points.data(), geometry._pMeshData->_points.size() };
+        geometry._indices = span<const uint32>{ geometry._pMeshData->_indices.data(), geometry._pMeshData->_indices.size() };
         return geometry;
     }
 
     void PhysicsMeshShapeCache::makeShapeData( span<const float3> positions, span<const uint32> indices, PhysicsMeshShapeData& outData )
     {
-        outData._pointList.clear();
-        outData._indexList.clear();
+        outData._points.clear();
+        outData._indices.clear();
         const size_t indexCount = indices.size() - indices.size() % 3;
         if ( indexCount == 0 )
             return;
@@ -173,9 +173,9 @@ namespace sw
         PositionWelder welder;
         vector<uint32> remaps;
         welder.weldAll( positions, remaps );
-        outData._pointList = welder.getPoints();
+        outData._points = welder.getPoints();
 
-        outData._indexList.reserve( indexCount );
+        outData._indices.reserve( indexCount );
         for ( size_t triangleStart = 0; triangleStart < indexCount; triangleStart += 3 )
         {
             const bool bInRange = indices[triangleStart] < remaps.size() && indices[triangleStart + 1] < remaps.size() && indices[triangleStart + 2] < remaps.size();
@@ -187,9 +187,9 @@ namespace sw
             const bool   bDegenerate = indexA == indexB || indexB == indexC || indexA == indexC;
             if ( bDegenerate )
                 continue;
-            outData._indexList.push_back( indexA );
-            outData._indexList.push_back( indexB );
-            outData._indexList.push_back( indexC );
+            outData._indices.push_back( indexA );
+            outData._indices.push_back( indexB );
+            outData._indices.push_back( indexC );
         }
     }
 

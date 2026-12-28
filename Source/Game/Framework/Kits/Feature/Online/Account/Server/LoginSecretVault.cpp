@@ -16,7 +16,7 @@ namespace sw
 
     LoginSecretVault::LoginSecretVault()
         : _pSecurity{ nullptr }
-        , _keyArray{}
+        , _keys{}
     {
     }
 
@@ -28,12 +28,12 @@ namespace sw
     void LoginSecretVault::initialize( INetSecurityProvider* pSecurity, const uint8 ( &keys )[kKeySize] )
     {
         _pSecurity = pSecurity;
-        Memory::copy( _keyArray, keys, kKeySize );
+        Memory::copy( _keys, keys, kKeySize );
     }
 
     void LoginSecretVault::shutdown()
     {
-        Memory::secureZero( _keyArray, sizeof( _keyArray ) );
+        Memory::secureZero( _keys, sizeof( _keys ) );
         _pSecurity = nullptr;
     }
 
@@ -41,7 +41,7 @@ namespace sw
     {
         if ( _pSecurity == nullptr )
             return false;
-        unique_ptr<INetAEAD> aead = _pSecurity->createAEAD( NetAEADAlgorithm::AES256Gcm, _keyArray );
+        unique_ptr<INetAEAD> aead = _pSecurity->createAEAD( NetAEADAlgorithm::AES256Gcm, _keys );
         if ( aead == nullptr )
             return false;
         uint8 nonces[NetSecurityConstant::kAEADNonceSize];
@@ -67,7 +67,7 @@ namespace sw
         ByteReader reader{ sealedList.data(), sealedList.size() };
         if ( kFormat.check( reader ).has_value() == false )
             return false;
-        unique_ptr<INetAEAD> aead = _pSecurity->createAEAD( NetAEADAlgorithm::AES256Gcm, _keyArray );
+        unique_ptr<INetAEAD> aead = _pSecurity->createAEAD( NetAEADAlgorithm::AES256Gcm, _keys );
         if ( aead == nullptr )
             return false;
         const int32   cipherSize = static_cast<int32>( sealedList.size() - kCipherOffset );

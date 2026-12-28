@@ -74,7 +74,7 @@ namespace sw
         void add( IRHIDevice* pDevice, const RHIBindlessTexture& resource )
         {
             ScopedLock<mutex> lock{ _mutex };
-            _itemList.push_back( Item{ pDevice, resource } );
+            _items.push_back( Item{ pDevice, resource } );
         }
 
         /** @brief @p pDevice 의 것을 모두 `releaseHandle` 로 해제합니다(게임 스레드 — 이미 만든 패킷이 끝날 때까지 미룬다). */
@@ -83,15 +83,15 @@ namespace sw
             vector<Item> releases;
             {
                 ScopedLock<mutex> lock{ _mutex };
-                for ( size_t index = 0; index < _itemList.size(); )
+                for ( size_t index = 0; index < _items.size(); )
                 {
-                    if ( _itemList[index]._pDevice != pDevice )
+                    if ( _items[index]._pDevice != pDevice )
                     {
                         ++index;
                         continue;
                     }
-                    releases.push_back( _itemList[index] );
-                    VectorUtil::removeAtSwap( _itemList, index );
+                    releases.push_back( _items[index] );
+                    VectorUtil::removeAtSwap( _items, index );
                 }
             }
             for ( const Item& item : releases )
@@ -108,13 +108,13 @@ namespace sw
         void clearRHI( IRHIDevice* pDevice ) override
         {
             ScopedLock<mutex> lock{ _mutex };
-            VectorUtil::removeIf( _itemList, [pDevice]( const Item& item )
+            VectorUtil::removeIf( _items, [pDevice]( const Item& item )
             { return item._pDevice == pDevice; } );
         }
 
     private:
-        mutable mutex          _mutex;
-        vector<Item> _itemList SW_GUARDED_BY( _mutex );
+        mutable mutex       _mutex;
+        vector<Item> _items SW_GUARDED_BY( _mutex );
     };
 
     struct TextureCache::Impl

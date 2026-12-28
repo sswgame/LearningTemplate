@@ -192,7 +192,7 @@ namespace sw::editor
         {
             if ( type != ServiceSanctionType{} )
                 ImGui::SameLine();
-            const string state = AdminToolSubsystem::formatSanction( lookup._sanction._untilArray[type], now );
+            const string state = AdminToolSubsystem::formatSanction( lookup._sanction._untilByType[type], now );
             ImGui::Text( "%s: %s", getEnumName( type ), state.c_str() );
         }
     }

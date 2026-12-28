@@ -185,7 +185,7 @@ namespace sw
         string _actionCommand;
         /** @brief Choice 노드의 선택지입니다. 순서가 곧 핀 번호입니다. */
         PROPERTY( Tooltip = "Choices of the Choice node; the order is the pin number" )
-        vector<string> _choiceList;
+        vector<string> _choices;
         PROPERTY( Units = s, Tooltip = "Choice node: seconds to answer; when it runs out the default Out pin is taken as silence (0: no limit)" )
         Duration _timeLimit{};
         PROPERTY( Tooltip = "Choice node: the speaker remembers what was chosen" )
@@ -254,7 +254,7 @@ namespace sw
      * @class DialogueGraphAsset
      * @brief 대화 그래프 XML 입니다. 노드 text 는 로컬라이즈 키로 해석합니다.
      * @details 파일은 리플렉션 구조체로 읽고 쓴다(`ConfigSubsystem::readConfigXMLDocument` — 모르는 속성 · 자식 · 읽지 못한 값 · 모르는 노드 종류 · 빠진 필수 칸은 오류).
-     *          키는 PROPERTY 이름(`_nodes`, `_linkList`)이 기준이다. 읽은 뒤 id · 링크 끝점과 핀 · 기다림 없는 고리를 따로 본다(`validate`).
+     *          키는 PROPERTY 이름(`_nodes`, `_links`)이 기준이다. 읽은 뒤 id · 링크 끝점과 핀 · 기다림 없는 고리를 따로 본다(`validate`).
      */
     REFLECT()
     class SW_API DialogueGraphAsset
@@ -334,7 +334,7 @@ namespace sw
         PROPERTY( Tooltip = "Nodes of the graph" )
         vector<DialogueAssetNode> _nodes;
         PROPERTY( Tooltip = "Links between node pins" )
-        vector<DialogueAssetLink> _linkList;
+        vector<DialogueAssetLink> _links;
         /** @brief 그래프 에디터의 주석 상자입니다(실행에는 쓰지 않는 배치 데이터 — `GraphCommentBox`). */
         PROPERTY( Tooltip = "Comment boxes of the graph editor" )
         vector<GraphCommentBox> _comments;

@@ -36,7 +36,7 @@ namespace sw
         _engravingLevels.assign( catalog.getEngravings().size(), 0 );
         _gems.clear();
         if ( catalog.getClasses().empty() == false )
-            _gems.assign( catalog.getClasses().front()._skillList.size(), BossRaidGemType::None );
+            _gems.assign( catalog.getClasses().front()._skills.size(), BossRaidGemType::None );
     }
 
     void BossRaidBuild::cycleClass( const BossRaidCatalog& catalog, int32 step )
@@ -46,7 +46,7 @@ namespace sw
             return;
         _classIndex = MathUtil::wrapIndex( _classIndex + step, count );
         _tripods.clear();
-        _gems.assign( catalog.getClasses()[static_cast<size_t>( _classIndex )]._skillList.size(), BossRaidGemType::None );
+        _gems.assign( catalog.getClasses()[static_cast<size_t>( _classIndex )]._skills.size(), BossRaidGemType::None );
     }
 
     void BossRaidBuild::collectTripodGroups( const BossRaidSkillDef& skill, const SkillTreeDef& tree, vector<hashed_string>& outGroups )
@@ -75,28 +75,28 @@ namespace sw
     bool BossRaidBuild::cycleSkillModifier( const BossRaidCatalog& catalog, const SkillTreeDef& tree, int32 skillIndex, const hashed_string& group )
     {
         const BossRaidClassDef& classDef = catalog.getClasses()[static_cast<size_t>( _classIndex )];
-        if ( skillIndex < 0 || skillIndex >= static_cast<int32>( classDef._skillList.size() ) )
+        if ( skillIndex < 0 || skillIndex >= static_cast<int32>( classDef._skills.size() ) )
             return false;
-        const BossRaidSkillDef& skill = classDef._skillList[static_cast<size_t>( skillIndex )];
+        const BossRaidSkillDef& skill = classDef._skills[static_cast<size_t>( skillIndex )];
 
         // 선택지: 없음 + 이 묶음의 마디(스킬이 적은 순서)
-        vector<hashed_string> optionList{ hashed_string{} };
+        vector<hashed_string> options{ hashed_string{} };
         for ( const hashed_string& nodeID : skill._tripods )
         {
             const SkillDef* const pNode = tree.findSkill( nodeID );
             if ( pNode != nullptr && pNode->_group == group )
-                optionList.push_back( nodeID );
+                options.push_back( nodeID );
         }
         const hashed_string picked  = findSelectedSkillModifier( skill, tree, group );
         size_t              current = 0;
-        for ( size_t index = 1; index < optionList.size(); ++index )
+        for ( size_t index = 1; index < options.size(); ++index )
         {
-            if ( optionList[index] == picked )
+            if ( options[index] == picked )
                 current = index;
         }
-        for ( size_t offset = 1; offset < optionList.size(); ++offset )
+        for ( size_t offset = 1; offset < options.size(); ++offset )
         {
-            const hashed_string&  next = optionList[( current + offset ) % optionList.size()];
+            const hashed_string&  next = options[( current + offset ) % options.size()];
             vector<hashed_string> candidates;
             for ( const hashed_string& nodeID : _tripods )
             {

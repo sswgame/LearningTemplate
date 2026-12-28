@@ -586,10 +586,10 @@ SW_TEST_CASE( ScenarioFilesTest, RequiredModulesAreCommaSeparated )
 {
     AutomationScenario scenario;
     SW_REQUIRE_TRUE( scenario.parse( "<Scenario name=\"test.module\"><Pass/></Scenario>", "test.scenario.xml" ).has_value() );
-    SW_EXPECT_TRUE( scenario.getTestParams()._requiredModuleList.empty() );
+    SW_EXPECT_TRUE( scenario.getTestParams()._requiredModules.empty() );
     SW_REQUIRE_TRUE( scenario.parse( "<Scenario name=\"test.module\" needsModule=\"A, B\"><Pass/></Scenario>", "test.scenario.xml" ).has_value() );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, scenario.getTestParams()._requiredModuleList.size() );
-    SW_EXPECT_EQUAL( string( "B" ), scenario.getTestParams()._requiredModuleList[1] );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, scenario.getTestParams()._requiredModules.size() );
+    SW_EXPECT_EQUAL( string( "B" ), scenario.getTestParams()._requiredModules[1] );
     SW_EXPECT_FALSE( scenario.parse( "<Scenario name=\"test.module\" needsModule=\"\"><Pass/></Scenario>", "test.scenario.xml" ).has_value() );
 }
 

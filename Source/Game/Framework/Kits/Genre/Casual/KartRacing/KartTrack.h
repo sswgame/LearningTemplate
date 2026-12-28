@@ -156,8 +156,8 @@ namespace sw
         hashed_string _id{};
         PROPERTY( Required )
         string                  _name{};
-        vector<float3>          _controlPoints{};  ///< 닫힌 Catmull-Rom 의 조절점이다(3개 이상, 진행 순서). 씬 스플라인을 중심선으로 쓰는 트랙은 비운다
-        vector<float32>         _checkpointList{}; ///< 체크포인트 위치이다(비율 0..1이며 오름차순으로 정리된다)
+        vector<float3>          _controlPoints{}; ///< 닫힌 Catmull-Rom 의 조절점이다(3개 이상, 진행 순서). 씬 스플라인을 중심선으로 쓰는 트랙은 비운다
+        vector<float32>         _checkpoints{};   ///< 체크포인트 위치이다(비율 0..1이며 오름차순으로 정리된다)
         vector<KartItemBoxDef>  _itemBoxes{};
         vector<KartBoostPadDef> _boostPads{};
         vector<KartCoinDef>     _coins{};

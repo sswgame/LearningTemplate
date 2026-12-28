@@ -229,7 +229,7 @@ namespace sw
             for ( const auto& [passName, pass] : _passMap )
             {
                 if ( pass._issuedCount > 0 )
-                    stats._passList.push_back( RenderPassStats{ passName.c_str(), pass._issuedCount, pass._triangleCount } );
+                    stats._passes.push_back( RenderPassStats{ passName.c_str(), pass._issuedCount, pass._triangleCount } );
             }
             for ( const auto& [meshHash, mesh] : _meshMap )
             {
@@ -253,7 +253,7 @@ namespace sw
         // 병렬 기록 워커가 패스마다 따로 적었다 — 실행 순서 · 패스 안 번호로 다시 줄 세운다(그래프에 없는 패스는 끝).
         VectorUtil::sort<SortStability::Stable>( events, []( const FrameDebugDrawEvent& lhs, const FrameDebugDrawEvent& rhs )
         { return lhs._passOrder != rhs._passOrder ? lhs._passOrder < rhs._passOrder : lhs._drawIndex < rhs._drawIndex; } );
-        VectorUtil::sort( stats._passList, []( const RenderPassStats& lhs, const RenderPassStats& rhs )
+        VectorUtil::sort( stats._passes, []( const RenderPassStats& lhs, const RenderPassStats& rhs )
         { return lhs._triangleCount != rhs._triangleCount ? lhs._triangleCount > rhs._triangleCount : lhs._passName < rhs._passName; } );
         const auto heavierFirst = []( const RenderBatchStats& lhs, const RenderBatchStats& rhs )
         { return lhs._triangleCount != rhs._triangleCount ? lhs._triangleCount > rhs._triangleCount : lhs._name < rhs._name; };

@@ -207,20 +207,20 @@ namespace sw::editor
                     inoutDesc._alphaMode = ToonAlphaMode::Transparent;
                 else
                     return unexpected( Error{ ErrorType::InvalidArgument, "unknown alphaMode", alphaMode } );
-                return readTextureIndex( pbr.get( "baseColorTexture" ), "baseColorTexture", inoutDesc._textureArray[ToonTextureSlot::BaseColor], pOutIgnoredList )
+                return readTextureIndex( pbr.get( "baseColorTexture" ), "baseColorTexture", inoutDesc._textures[ToonTextureSlot::BaseColor], pOutIgnoredList )
                     .and_then( [&]
-                { return readTextureIndex( gltfMaterial.get( "emissiveTexture" ), "emissiveTexture", inoutDesc._textureArray[ToonTextureSlot::Emissive], pOutIgnoredList ); } )
+                { return readTextureIndex( gltfMaterial.get( "emissiveTexture" ), "emissiveTexture", inoutDesc._textures[ToonTextureSlot::Emissive], pOutIgnoredList ); } )
                     .and_then( [&]
-                { return readTextureIndex( normalTexture, "normalTexture", inoutDesc._textureArray[ToonTextureSlot::Normal], pOutIgnoredList ); } );
+                { return readTextureIndex( normalTexture, "normalTexture", inoutDesc._textures[ToonTextureSlot::Normal], pOutIgnoredList ); } );
             }
 
             /** @brief 그림자 없이 기본색 하나로 칠하는 평면 툰입니다. 언릿과 glTF 셰이더가 해당합니다. */
             static void makeFlat( ToonMaterialDef& inoutDesc )
             {
-                inoutDesc._shadeColor                           = inoutDesc._baseColor;
-                inoutDesc._textureArray[ToonTextureSlot::Shade] = inoutDesc._textureArray[ToonTextureSlot::BaseColor];
-                inoutDesc._shadingToony                         = 1.0f;
-                inoutDesc._outlineMode                          = ToonOutlineMode::None;
+                inoutDesc._shadeColor                       = inoutDesc._baseColor;
+                inoutDesc._textures[ToonTextureSlot::Shade] = inoutDesc._textures[ToonTextureSlot::BaseColor];
+                inoutDesc._shadingToony                     = 1.0f;
+                inoutDesc._outlineMode                      = ToonOutlineMode::None;
             }
 
             /**
@@ -326,7 +326,7 @@ namespace sw::editor
                 for ( const ToonTextureSlot slot : EnumRange<ToonTextureSlot>{} )
                 {
                     int32 Vrm0MtoonTextureParams::* const pTexture = kTextureSources[slot]._pVrm0Texture;
-                    inoutDesc._textureArray[slot]                  = pTexture != nullptr ? toTexture( textures.*pTexture ) : nullopt;
+                    inoutDesc._textures[slot]                      = pTexture != nullptr ? toTexture( textures.*pTexture ) : nullopt;
                 }
                 // 0.x 셰이더는 두께 · UV 마스크를 모두 r 에서 읽는다(1.0 은 g · b).
                 // 출처: https://github.com/Santarh/MToon/blob/master/MToon/Resources/Shaders/MToonCore.cginc
@@ -457,7 +457,7 @@ namespace sw::editor
             const string_view key = Internal::kTextureSources[slot]._mtoon1Key;
             if ( key.empty() )
                 continue; // glTF 기본 머티리얼의 칸은 위 readGltfBase 가 읽었다
-            const expected<void> textureRead = Internal::readTextureIndex( mtoon.get( key ), key, desc._textureArray[slot], pOutIgnoredList );
+            const expected<void> textureRead = Internal::readTextureIndex( mtoon.get( key ), key, desc._textures[slot], pOutIgnoredList );
             if ( textureRead.has_value() == false )
                 return unexpected( Internal::withContext( textureRead.error(), context ) );
         }
@@ -490,7 +490,7 @@ namespace sw::editor
     {
         const MaterialRootParams rootShape{};
         _root       = document.parse( templateText ) ? document.getRoot( "MaterialDef" ) : XMLNode{};
-        _properties = _root.isValid() ? XMLFields::findFieldChild( _root, rootShape, rootShape._propertyList ) : XMLNode{};
+        _properties = _root.isValid() ? XMLFields::findFieldChild( _root, rootShape, rootShape._properties ) : XMLNode{};
         return _properties.isValid();
     }
 

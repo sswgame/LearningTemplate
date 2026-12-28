@@ -66,7 +66,7 @@
 					<SkeletalAnimatorComponent _localID="6157124105282015569" _animationGraphPath="guid:afc8082939b10b841fc07700d309fd09" _animationSetPath="guid:594f05e80f63e6d0d710fedaa21bc48e" _initialState="Locomotion" _bPlayOnBegin="true" />
 					<CharacterAppearanceComponent _localID="13827364293183997314" _presetID="TownsfolkMale" _seed="3" _bMergeParts="true" _surfaceChannelsPath="guid:480309ac75a2431aeb227f392cf1e577" />
 					<MoveAnimationComponent _localID="16603661262427416962" _speedParameter="Speed" />
-					<TagComponent _localID="5249839963692551013"><_tags><_tagList><item>Team.Enemy</item></_tagList></_tags></TagComponent>
+					<TagComponent _localID="5249839963692551013"><_tags><_tags><item>Team.Enemy</item></_tags></_tags></TagComponent>
 				</_components>
 			</GameObject>
 		</node>
@@ -313,7 +313,7 @@
 						</_weaponIDs>
 					</ShooterPlayerComponent>
 					<PointLightComponent _localID="5108273946153820477" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#f5c571168b1146be" _radius="3" />
-					<ThreatProximityComponent _localID="3904817265108827341" _range="12" _peakIntensity="1"><_threatTags><_tagList><item>Team.Enemy</item></_tagList></_threatTags></ThreatProximityComponent>
+					<ThreatProximityComponent _localID="3904817265108827341" _range="12" _peakIntensity="1"><_threatTags><_tags><item>Team.Enemy</item></_tags></_threatTags></ThreatProximityComponent>
 					<ShooterWardComponent _localID="6917529027641081856" _componentName="ShooterWardComponent" _bActive="true" _gameMode="51" _ally="60" _guardian="63" _child="64" _terminal="61" _door="62" _realWall="67" _otherWall="68" _guardianDamage="30">
 						<_elementObjects>
 							<item>65</item>

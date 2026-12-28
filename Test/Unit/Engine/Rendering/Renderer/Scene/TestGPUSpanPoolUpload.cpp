@@ -87,7 +87,7 @@ namespace
         {
             MeshSkinVertex skin{};
             skin._weights[0] = static_cast<float32>( 1u + drawIndex );
-            skin._jointArray[0]  = static_cast<uint16>( drawIndex % 2u );
+            skin._joints[0]  = static_cast<uint16>( drawIndex % 2u );
             return skin;
         }
 
@@ -101,8 +101,8 @@ namespace
             vector<MeshSkinVertex> skins( vertexCount );
             for ( uint32 index = 0; index < vertexCount; ++index )
             {
-                vertices[index]._positionArray[0] = getRestX( tag, index );
-                vertices[index]._normalArray[2]   = 1.0f;
+                vertices[index]._positions[0] = getRestX( tag, index );
+                vertices[index]._normals[2]   = 1.0f;
                 skins[index]                   = makeSkinVertex( index );
             }
             shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
@@ -111,16 +111,16 @@ namespace
             if ( lodVertexCount > 0 )
             {
                 MeshLODLevel level{};
-                level._vertexList.resize( lodVertexCount );
+                level._vertices.resize( lodVertexCount );
                 level._skinVertices.resize( lodVertexCount );
                 for ( uint32 index = 0; index < lodVertexCount; ++index )
                 {
-                    level._vertexList[index]._positionArray[0] = getRestX( tag, vertexCount + index );
-                    level._vertexList[index]._normalArray[2]   = 1.0f;
+                    level._vertices[index]._positions[0] = getRestX( tag, vertexCount + index );
+                    level._vertices[index]._normals[2]   = 1.0f;
                     level._skinVertices[index]             = makeSkinVertex( vertexCount + index );
                 }
-                Mesh::computeTangents( level._vertexList );
-                level._indexList = { 0, 1, 2 };
+                Mesh::computeTangents( level._vertices );
+                level._indices = { 0, 1, 2 };
                 level._error     = 0.5f;
                 vector<MeshLODLevel> levels;
                 levels.push_back( std::move( level ) );
@@ -182,7 +182,7 @@ namespace
             {
                 const MeshVertex&    vertex = drawIndex < vertexCount ? cpuView.getVertices()[drawIndex] : cpuView.getLODVertices()[drawIndex - vertexCount];
                 const GPUMorphVertex rest   = device.read<GPUMorphVertex>( restBuffer, static_cast<size_t>( row._restBase + drawIndex ) * sizeof( GPUMorphVertex ) );
-                SW_EXPECT_EQUAL( vertex._positionArray[0], rest._position._x );
+                SW_EXPECT_EQUAL( vertex._positions[0], rest._position._x );
 
                 const size_t weightOffset = static_cast<size_t>( row._sourceBase + drawIndex ) * kWeightStride;
                 const float4 weight       = device.read<float4>( weightBuffer, weightOffset );

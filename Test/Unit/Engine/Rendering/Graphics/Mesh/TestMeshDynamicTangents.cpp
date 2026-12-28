@@ -29,9 +29,9 @@ namespace
         static constexpr uint32 kFirstParticle = 0;
         static constexpr uint32 kFarParticle   = kColumnCount + 1;
 
-        vector<float3> _positionList;
-        vector<float3> _normalList;
-        vector<float2> _uvList;
+        vector<float3> _positions;
+        vector<float3> _normals;
+        vector<float2> _uvs;
 
         /** @brief @p phase 만큼 휜 격자입니다(0 이면 평면). 높이가 열의 제곱을 따라 면마다 기울기가 다르다. */
         static TangentTestGrid makeBent( float32 phase )
@@ -43,9 +43,9 @@ namespace
                 {
                     const float32 x = static_cast<float32>( column );
                     const float32 y = static_cast<float32>( row );
-                    grid._positionList.push_back( float3{ x, y, phase * ( x * x + y ) * 0.125f } );
-                    grid._normalList.push_back( float3{ -phase * x * 0.25f, -phase * 0.125f, 1.0f }.normalized() );
-                    grid._uvList.push_back( float2{ x / static_cast<float32>( kColumnCount - 1 ), y / static_cast<float32>( kRowCount - 1 ) } );
+                    grid._positions.push_back( float3{ x, y, phase * ( x * x + y ) * 0.125f } );
+                    grid._normals.push_back( float3{ -phase * x * 0.25f, -phase * 0.125f, 1.0f }.normalized() );
+                    grid._uvs.push_back( float2{ x / static_cast<float32>( kColumnCount - 1 ), y / static_cast<float32>( kRowCount - 1 ) } );
                 }
             }
             return grid;
@@ -69,8 +69,8 @@ namespace
                     {
                         for ( const uint32 index : faceIndices[face] )
                         {
-                            const float3 normal = face == 0 ? _normalList[index] : _normalList[index] * -1.0f;
-                            vertices.push_back( MeshVertex::make( _positionList[index], normal, _uvList[index] ) );
+                            const float3 normal = face == 0 ? _normals[index] : _normals[index] * -1.0f;
+                            vertices.push_back( MeshVertex::make( _positions[index], normal, _uvs[index] ) );
                         }
                     }
                 }
@@ -86,7 +86,7 @@ namespace
         Mesh::computeTangents( expectedList );
         if ( mesh.setDynamicVertices( std::move( vertices ) ) == false )
             return false;
-        const vector<MeshVertex>& actualList = mesh.getDynamicVertices()->_vertexList;
+        const vector<MeshVertex>& actualList = mesh.getDynamicVertices()->_vertices;
         return actualList.size() == expectedList.size() && Memory::compare( actualList.data(), expectedList.data(), expectedList.size() * sizeof( MeshVertex ) ) == 0;
     }
 } // namespace
@@ -108,7 +108,7 @@ SW_TEST_CASE( MeshDynamicTangentsTest, MovingClothKeepsFullTangents )
     SW_EXPECT_NEAR( 1.0f, mesh->getCPUView().getVertices()[0]._tangents[0], 1e-5f );
 
     Grid folded                            = Grid::makeBent( 2.0f );
-    folded._normalList[Grid::kFarParticle] = float3{ 0.0f, 0.0f, 0.0f };
+    folded._normals[Grid::kFarParticle] = float3{ 0.0f, 0.0f, 0.0f };
     SW_EXPECT_TRUE( updateMatchesFullTangents( *mesh, folded.makeTriangleList( 2 ) ) );
     SW_EXPECT_TRUE( updateMatchesFullTangents( *mesh, Grid::makeBent( 2.5f ).makeTriangleList( 2 ) ) );
     SW_EXPECT_TRUE( updateMatchesFullTangents( *mesh, Grid::makeBent( 3.0f ).makeTriangleList( 2 ) ) );
@@ -131,7 +131,7 @@ SW_TEST_CASE( MeshDynamicTangentsTest, WeldsThatAppearAndLeaveAreFollowed )
 
     // 떨어진 두 입자가 한 자리에 온다 — 노멀 · UV 가 다른 정점이 한 위치에 모여 그 정점들이 이음매가 된다.
     Grid touching                              = Grid::makeBent( 2.0f );
-    touching._positionList[Grid::kFarParticle] = touching._positionList[Grid::kFirstParticle];
+    touching._positions[Grid::kFarParticle] = touching._positions[Grid::kFirstParticle];
     SW_EXPECT_TRUE( updateMatchesFullTangents( *mesh, touching.makeTriangleList( 1 ) ) );
     SW_EXPECT_TRUE( mesh->getCPUView().getCurrentVertices()[0].isOnSeam() );
     SW_EXPECT_TRUE( updateMatchesFullTangents( *mesh, Grid::makeBent( 2.5f ).makeTriangleList( 1 ) ) );
@@ -139,9 +139,9 @@ SW_TEST_CASE( MeshDynamicTangentsTest, WeldsThatAppearAndLeaveAreFollowed )
 
     // 위치 · 노멀 · UV 가 모두 같아진다 — 두 입자의 정점이 한 묶음으로 더해진다.
     Grid merged                              = Grid::makeBent( 3.0f );
-    merged._positionList[Grid::kFarParticle] = merged._positionList[Grid::kFirstParticle];
-    merged._normalList[Grid::kFarParticle]   = merged._normalList[Grid::kFirstParticle];
-    merged._uvList[Grid::kFarParticle]       = merged._uvList[Grid::kFirstParticle];
+    merged._positions[Grid::kFarParticle] = merged._positions[Grid::kFirstParticle];
+    merged._normals[Grid::kFarParticle]   = merged._normals[Grid::kFirstParticle];
+    merged._uvs[Grid::kFarParticle]       = merged._uvs[Grid::kFirstParticle];
     SW_EXPECT_TRUE( updateMatchesFullTangents( *mesh, merged.makeTriangleList( 1 ) ) );
     SW_EXPECT_TRUE( updateMatchesFullTangents( *mesh, Grid::makeBent( 3.5f ).makeTriangleList( 1 ) ) );
 }

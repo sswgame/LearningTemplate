@@ -30,7 +30,7 @@ namespace sw
                 if ( pSession == nullptr )
                     return DevCommandFailure::make( "mods: no mod session" );
                 const ModSetDigest& digest = pSession->getDigest();
-                return DevCommandReply::okFormat( "mods: %# active [%#] config %#", digest._entryList.size(), digest.toText(), digest._configHash );
+                return DevCommandReply::okFormat( "mods: %# active [%#] config %#", digest._entries.size(), digest.toText(), digest._configHash );
             }
 
             static DevCommandResult runRead( const vector<string>& arguments )
@@ -73,7 +73,7 @@ namespace sw
                 const ModSession* const pSession = game::findSubsystem<ModSession>();
                 if ( pSession == nullptr )
                     return false;
-                outValue = static_cast<float64>( pSession->getDigest()._entryList.size() );
+                outValue = static_cast<float64>( pSession->getDigest()._entries.size() );
                 return true;
             }
         };

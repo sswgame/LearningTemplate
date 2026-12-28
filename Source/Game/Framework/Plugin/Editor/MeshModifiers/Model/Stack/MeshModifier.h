@@ -57,17 +57,17 @@ namespace sw::editor
      */
     struct MeshModifierMesh
     {
-        vector<float3>  _positionList;
-        vector<float3>  _normalList;
-        vector<float2>  _uvList;    ///< UV 채널 0
-        vector<float4>  _colorList; ///< 정점 색(RGBA)
-        vector<float32> _weights;   ///< 선택 가중치 [0,1]. 비었으면 모두 1 입니다
+        vector<float3>  _positions;
+        vector<float3>  _normals;
+        vector<float2>  _uvs;     ///< UV 채널 0
+        vector<float4>  _colors;  ///< 정점 색(RGBA)
+        vector<float32> _weights; ///< 선택 가중치 [0,1]. 비었으면 모두 1 입니다
 
-        size_t getVertexCount() const { return _positionList.size(); }
-        bool   hasNormal() const { return _normalList.size() == _positionList.size(); }
-        bool   hasUV() const { return _uvList.size() == _positionList.size(); }
-        bool   hasColor() const { return _colorList.size() == _positionList.size(); }
-        bool   hasWeight() const { return _weights.size() == _positionList.size(); }
+        size_t getVertexCount() const { return _positions.size(); }
+        bool   hasNormal() const { return _normals.size() == _positions.size(); }
+        bool   hasUV() const { return _uvs.size() == _positions.size(); }
+        bool   hasColor() const { return _colors.size() == _positions.size(); }
+        bool   hasWeight() const { return _weights.size() == _positions.size(); }
         /** @brief 정점의 선택 가중치입니다. 가중치 채널이 없으면 1 입니다. */
         float32 getWeight( size_t vertexIndex ) const { return hasWeight() ? _weights[vertexIndex] : 1.0f; }
     };

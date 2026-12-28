@@ -105,10 +105,10 @@ SW_TEST_CASE( CanvasDrawListTest, PathImagesShareSlotsByPath )
 
     SW_REQUIRE_EQUAL( size_t{ 1 }, list._batches.size() );
     SW_REQUIRE_EQUAL( 3u, static_cast<uint32>( list._batches[0]._textureCount ) );
-    SW_EXPECT_TRUE( list._batches[0]._textureArray[0]._texturePath == crosshair._imagePath );
-    SW_EXPECT_TRUE( list._batches[0]._textureArray[0]._texture == nullptr );
-    SW_EXPECT_TRUE( list._batches[0]._textureArray[1]._texturePath == hitMarker._imagePath );
-    SW_EXPECT_TRUE( list._batches[0]._textureArray[2]._texturePath.empty() );
+    SW_EXPECT_TRUE( list._batches[0]._textures[0]._texturePath == crosshair._imagePath );
+    SW_EXPECT_TRUE( list._batches[0]._textures[0]._texture == nullptr );
+    SW_EXPECT_TRUE( list._batches[0]._textures[1]._texturePath == hitMarker._imagePath );
+    SW_EXPECT_TRUE( list._batches[0]._textures[2]._texturePath.empty() );
     SW_EXPECT_EQUAL( static_cast<uint32>( sw::CanvasQuadType::Image ), list._quads[0]._type );
     SW_EXPECT_EQUAL( 0u, list._quads[0]._textureSlot );
     SW_EXPECT_EQUAL( 1u, list._quads[1]._textureSlot );
@@ -299,7 +299,7 @@ SW_TEST_CASE( CanvasDrawListTest, GlyphQuadUsesAtlasRect )
     SW_EXPECT_NEAR( static_cast<float32>( pGlyph->_rect._x ) / page, quad._uvRect._x, 1e-6f );
     SW_EXPECT_NEAR( static_cast<float32>( pGlyph->_rect._y + pGlyph->_rect._height ) / page, quad._uvRect._w, 1e-6f );
     SW_REQUIRE_EQUAL( size_t{ 1 }, list._batches.size() );
-    SW_EXPECT_EQUAL( pGlyph->_rect._page, list._batches[0]._textureArray[0]._atlasPage );
+    SW_EXPECT_EQUAL( pGlyph->_rect._page, list._batches[0]._textures[0]._atlasPage );
     SW_EXPECT_EQUAL( 0u, quad._textureSlot );
     SW_EXPECT_EQUAL( 0u, painter.getDeferredGlyphCount() );
 }

@@ -112,7 +112,7 @@ namespace sw
     struct SW_GAME_API SkillTreeDef
     {
         hashed_string    _id{};
-        vector<SkillDef> _skillList{};
+        vector<SkillDef> _skills{};
         int64            _resetCost{ 0 };
 
         const SkillDef* findSkill( const hashed_string& skillID ) const;

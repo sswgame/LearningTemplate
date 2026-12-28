@@ -13,14 +13,14 @@ namespace sw
         : _generation{ 1 }
     {
         ScopedLock<SpinLock> guard( _lock );
-        _entryList.resize( kCapacity );
+        _entries.resize( kCapacity );
     }
 
     void MaterialChangeLog::record( const void* pOwner )
     {
         ScopedLock<SpinLock> guard( _lock );
-        const uint64         generation    = _generation.load( std::memory_order_relaxed ) + 1u;
-        _entryList[generation % kCapacity] = Entry{ generation, pOwner };
+        const uint64         generation  = _generation.load( std::memory_order_relaxed ) + 1u;
+        _entries[generation % kCapacity] = Entry{ generation, pOwner };
         _generation.store( generation, std::memory_order_release ); // 칸을 쓴 뒤에 세대를 낸다 — 세대를 본 쪽은 그 칸까지 읽을 수 있다
     }
 
@@ -35,7 +35,7 @@ namespace sw
             ScopedLock<SpinLock> guard( _lock );
             for ( uint64 generation = sinceGeneration + 1u; generation <= untilGeneration; ++generation )
             {
-                const Entry& entry = _entryList[generation % kCapacity];
+                const Entry& entry = _entries[generation % kCapacity];
                 if ( entry._generation != generation || entry._pOwner == nullptr )
                     return false; // 덮인 칸이거나 "모두" 변경이다
                 outOwners.push_back( entry._pOwner );
@@ -49,12 +49,12 @@ namespace sw
     {
         SW_ASSERT( pOwner != nullptr && poll != nullptr );
         ScopedLock<SpinLock> guard( _lock );
-        for ( const Entry& entry : _entryList )
+        for ( const Entry& entry : _entries )
         {
             if ( entry._pOwner == pOwner )
                 return;
         }
-        _entryList.push_back( Entry{ pOwner, poll } );
+        _entries.push_back( Entry{ pOwner, poll } );
     }
 
     void MaterialPendingLoadTracker::untrack( const void* pOwner )
@@ -64,7 +64,7 @@ namespace sw
             uint32 pollEndCount = 0;
             {
                 ScopedLock<SpinLock> guard( _lock );
-                VectorUtil::removeIf( _entryList, [pOwner]( const Entry& entry )
+                VectorUtil::removeIf( _entries, [pOwner]( const Entry& entry )
                 { return entry._pOwner == pOwner; } );
                 if ( _pPolling != pOwner )
                     return;
@@ -82,7 +82,7 @@ namespace sw
         vector<Entry> entries;
         {
             ScopedLock<SpinLock> guard( _lock );
-            entries = _entryList;
+            entries = _entries;
         }
         uint32 completeCount = 0;
         for ( const Entry& entry : entries )
@@ -91,7 +91,7 @@ namespace sw
                 ScopedLock<SpinLock> guard( _lock );
                 SW_ASSERT( _pPolling == nullptr ); // 묻는 스레드는 하나다
                 // 사본을 뜬 뒤 `untrack` 된 주인은 이미 사라졌을 수 있다. 목록에 남은 주인만 묻는다.
-                if ( VectorUtil::containsBy<&Entry::_pOwner>( _entryList, entry._pOwner ) == false )
+                if ( VectorUtil::containsBy<&Entry::_pOwner>( _entries, entry._pOwner ) == false )
                     continue;
                 _pPolling = entry._pOwner;
             }
@@ -102,7 +102,7 @@ namespace sw
                 _pPolling = nullptr;
                 _pollEndCount.fetch_add( 1u, std::memory_order_release );
                 if ( result == PollResult::Complete )
-                    bRemoved = VectorUtil::extractBy<&Entry::_pOwner>( _entryList, entry._pOwner ).has_value();
+                    bRemoved = VectorUtil::extractBy<&Entry::_pOwner>( _entries, entry._pOwner ).has_value();
             }
             Futex::wakeAll( _pollEndCount );
             // 기록은 주소만 적는다(주인을 읽지 않는다). 잠금 밖에서 적어 두 잠금이 겹치지 않는다.
@@ -118,6 +118,6 @@ namespace sw
     uint32 MaterialPendingLoadTracker::getTrackedCount() const
     {
         ScopedLock<SpinLock> guard( _lock );
-        return static_cast<uint32>( _entryList.size() );
+        return static_cast<uint32>( _entries.size() );
     }
 } // namespace sw

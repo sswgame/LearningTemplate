@@ -33,7 +33,7 @@ namespace sw
     struct WebGPUBindGroupMemo
     {
         WGPUBindGroupLayout        _layout{ nullptr };
-        vector<WGPUBindGroupEntry> _entryList{};
+        vector<WGPUBindGroupEntry> _entries{};
         WGPUBindGroup              _group{ nullptr };
         uint32                     _generation{ 0 };
         uint64                     _bindlessSerial{ 0 }; ///< 항목을 풀 때의 `WebGPURHIDevice::findBindlessChangeSerial`

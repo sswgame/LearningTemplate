@@ -208,7 +208,7 @@ namespace sw
         const EstateRootDef&           getRoot() const { return _rootDef; }
         const EstateNodeDef*           findNode( const hashed_string& id ) const { return _nodeCatalog.find( id ); }
         const vector<EstateNodeDef>&   getNodes() const { return _nodeCatalog.getAll(); }
-        const vector<EstateLinkDef>&   getLinks() const { return _linkList; }
+        const vector<EstateLinkDef>&   getLinks() const { return _links; }
         const EstateWorkerDef*         findWorker( const hashed_string& id ) const { return _workerCatalog.find( id ); }
         const vector<EstateWorkerDef>& getWorkers() const { return _workerCatalog.getAll(); }
         const vector<EstateFoodDef>&   getFoods() const { return _foods; }
@@ -232,7 +232,7 @@ namespace sw
         GameCatalog<EstateWorkerDef> _workerCatalog;
         GameCatalog<EstateTopicDef>  _topicCatalog;
         GameCatalog<EstatePersonDef> _personCatalog;
-        vector<EstateLinkDef>        _linkList;
+        vector<EstateLinkDef>        _links;
         vector<EstateFoodDef>        _foods;
         vector<EstateGoodDef>        _goodList;
         vector<EstateJobDef>         _jobs;

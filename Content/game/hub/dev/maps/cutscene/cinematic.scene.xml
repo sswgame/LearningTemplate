@@ -39,12 +39,12 @@
 			<GameObject _schemaVersion="0" _name="Director" _bActive="true">
 				<_components>
 					<SequencePlayerComponent _localID="7060533932593436227" _sequencePath="guid:189bde9ad80a13304074f20ba179d003" _framesPerSecond="30" _loopMode="Once" _bAutoPlay="false">
-						<_bindingList>
+						<_bindings>
 							<SequenceBindingSlot _binding="1" _object="3" />
 							<SequenceBindingSlot _binding="2" _object="4" />
 							<SequenceBindingSlot _binding="3" _object="10" />
 							<SequenceBindingSlot _binding="4" _object="11" />
-						</_bindingList>
+						</_bindings>
 					</SequencePlayerComponent>
 					<CinematicCameraComponent _localID="9401995068095844899" _localPlayerIndex="0" />
 					<SequenceAppearanceComponent _localID="10456476008552116682" />

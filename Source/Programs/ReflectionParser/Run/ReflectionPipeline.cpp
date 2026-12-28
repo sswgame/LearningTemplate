@@ -394,7 +394,7 @@ namespace sw
             {
                 for ( const AnnotationOutput& output : { AnnotationOutput::collectRuntime( parsed ), AnnotationOutput::collectEditor( parsed ) } )
                 {
-                    for ( const string& flag : output._flagList )
+                    for ( const string& flag : output._flags )
                     {
                         outValue.appendFormat( "  [%#]", flag );
                     }
@@ -426,7 +426,7 @@ namespace sw
                     if ( type._readValidate.empty() == false )
                         out.appendFormat( "  ReadValidate=%#", type._readValidate );
                     out.append( "\n" );
-                    for ( const ParsedPropertyInfo& prop : type._propertyList )
+                    for ( const ParsedPropertyInfo& prop : type._properties )
                     {
                         out.appendFormat( "  PROPERTY %# : %#", prop._name, prop._typeName );
                         if ( prop._bIsBitField == SW_TRUE )
@@ -477,7 +477,7 @@ namespace sw
                     for ( const ParsedFunctionInfo& method : type._methods )
                     {
                         out.appendFormat( "  FUNCTION %#(", method._name );
-                        appendParameterList( out, method._parameterList );
+                        appendParameterList( out, method._parameters );
                         out.appendFormat( ") -> %#", method._returnTypeName.empty() ? "void" : method._returnTypeName.c_str() );
                         if ( method._bStatic == SW_TRUE )
                             out.append( "  [static]" );
@@ -497,7 +497,7 @@ namespace sw
                     for ( const ParsedEventInfo& event : type._events )
                     {
                         out.appendFormat( "  EVENT %#(", event._annotation._name );
-                        appendParameterList( out, event._parameterList );
+                        appendParameterList( out, event._parameters );
                         out.append( ")\n" );
                     }
                     out.appendFormat( "%#\n", layoutSchema.makeDumpLine( typeIndex ) );
@@ -895,7 +895,7 @@ namespace sw
                 continue;
             manifest._typeLines.push_back( ReflectionPipelineInternal::makeTypeLine( parsed._types[typeIndex]._fullyQualifiedName, parsed._types[typeIndex]._name ) );
             manifest._layoutSchemas.push_back( layoutSchema.makeSchemaLine( typeIndex ) );
-            for ( const ParsedPropertyInfo& prop : parsed._types[typeIndex]._propertyList )
+            for ( const ParsedPropertyInfo& prop : parsed._types[typeIndex]._properties )
             {
                 if ( prop._bAssetPath == SW_FALSE )
                     continue;
@@ -915,7 +915,7 @@ namespace sw
                 {
                     StringBuilder<constant::buffer::kMax256> textBuilder;
                     textBuilder.appendFormat( "%#\t%#\t%#", name, target, use );
-                    manifest._assetFieldList.push_back( textBuilder.toString() );
+                    manifest._assetFields.push_back( textBuilder.toString() );
                 }
             }
         }
@@ -1025,7 +1025,7 @@ namespace sw
     bool ReflectionPipeline::writeAssetFieldList( const vector<InputRecord>& inputs ) const
     {
         vector<string> lines;
-        if ( ReflectionPipelineInternal::collectManifestLines( inputs, &GeneratedManifest::_assetFieldList, sw::config::kFileAssetReferenceFieldList, lines ) == false )
+        if ( ReflectionPipelineInternal::collectManifestLines( inputs, &GeneratedManifest::_assetFields, sw::config::kFileAssetReferenceFieldList, lines ) == false )
             return false;
         VectorUtil::sortUnique( lines );
         return GeneratedFileUtil::writeIfChanged( _pParams->_intermediateDir.join( sw::config::kFileAssetReferenceFieldList ), lines );

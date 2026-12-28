@@ -49,7 +49,7 @@ namespace sw
             {
                 vector<const uint8*>   _layers;
                 vector<int32>          _layerSizes;
-                vector<NavOffMeshLink> _linkList;
+                vector<NavOffMeshLink> _links;
             };
 
             /** @brief 층 격자 하나가 싣는 칸 배열 수(높이 · 영역 · 연결 차례)와 그 가운데 연결 배열의 번호입니다(`dtBuildTileCacheLayer`). */
@@ -154,7 +154,7 @@ namespace sw
                         if ( RecastUtil::isCoordinate( value ) == false )
                             return false;
                     }
-                    outPack._linkList.push_back( link );
+                    outPack._links.push_back( link );
                 }
                 return reader.isFullyRead();
             }
@@ -226,8 +226,8 @@ namespace sw
                 RecastTileCacheInternal::ParsedPack parsed;
                 const bool                          bLinksHere = pParams->tileLayer == 0 && RecastTileCacheInternal::parsePack( ( *_pPacks )[_pGrid->getTileIndex( pParams->tileX, pParams->tileY )], parsed );
                 if ( bLinksHere == false )
-                    parsed._linkList.clear(); // 읽다 만 팩이 반쯤 채웠을 수 있다
-                _links.assign( parsed._linkList );
+                    parsed._links.clear(); // 읽다 만 팩이 반쯤 채웠을 수 있다
+                _links.assign( parsed._links );
                 _links.applyTo( *pParams );
             }
         };

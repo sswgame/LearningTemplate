@@ -20,7 +20,7 @@
 			                    _bContinuous="false"
 			                    _bLockRotation="false"
 			                    _bInterpolate="true">
-				<_shapeList>
+				<_shapes>
 					<PhysicsShapeDesc3D _type="Box"
 					                    _halfExtents="1.5,1.5,1.5"
 					                    _radius="0.5"
@@ -28,10 +28,10 @@
 					                    _localPosition="0,0,0"
 					                    _localRotation="0,0,0"
 					                    _material="None">
-						<_pointList />
-						<_indexList />
+						<_points />
+						<_indices />
 					</PhysicsShapeDesc3D>
-				</_shapeList>
+				</_shapes>
 			</RigidBodyComponent>
 			<TriggerComponent _localID="13286275202855313659" _componentName="TriggerComponent"
 			                       _bActive="true"

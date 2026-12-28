@@ -55,8 +55,8 @@ namespace sw
     uint32 SurfaceBVH::addSurface( uint16 part, vector_reference<const float3> positions, vector_reference<const uint32> indices )
     {
         Surface surface;
-        surface._positionList.assign( positions.begin(), positions.end() );
-        surface._indexList.assign( indices.begin(), indices.end() );
+        surface._positions.assign( positions.begin(), positions.end() );
+        surface._indices.assign( indices.begin(), indices.end() );
         surface._part = part;
         _surfaces.push_back( std::move( surface ) );
         return static_cast<uint32>( _surfaces.size() - 1 );
@@ -67,9 +67,9 @@ namespace sw
         if ( surfaceIndex >= _surfaces.size() )
             return;
         Surface& surface = _surfaces[surfaceIndex];
-        if ( surface._positionList.size() != positions.size() )
+        if ( surface._positions.size() != positions.size() )
             return;
-        surface._positionList.assign( positions.begin(), positions.end() );
+        surface._positions.assign( positions.begin(), positions.end() );
     }
 
     void SurfaceBVH::build()
@@ -79,7 +79,7 @@ namespace sw
         size_t totalTriangleCount = 0;
         for ( const Surface& surface : _surfaces )
         {
-            totalTriangleCount += surface._indexList.size() / 3;
+            totalTriangleCount += surface._indices.size() / 3;
         }
         _triangleSurfaces.reserve( totalTriangleCount );
         _triangleLocalList.reserve( totalTriangleCount );
@@ -88,7 +88,7 @@ namespace sw
         const float3 padding( SurfaceBVHInternal::kBoundsPadding );
         for ( uint32 surfaceIndex = 0; surfaceIndex < _surfaces.size(); ++surfaceIndex )
         {
-            const uint32 triangleCount = static_cast<uint32>( _surfaces[surfaceIndex]._indexList.size() / 3 );
+            const uint32 triangleCount = static_cast<uint32>( _surfaces[surfaceIndex]._indices.size() / 3 );
             for ( uint32 triangle = 0; triangle < triangleCount; ++triangle )
             {
                 const uint32 globalTriangle = static_cast<uint32>( _triangleSurfaces.size() );
@@ -111,16 +111,16 @@ namespace sw
     {
         const Surface& surface = _surfaces[_triangleSurfaces[globalTriangle]];
         const size_t   first   = static_cast<size_t>( _triangleLocalList[globalTriangle] ) * 3;
-        outA                   = surface._positionList[surface._indexList[first]];
-        outB                   = surface._positionList[surface._indexList[first + 1]];
-        outC                   = surface._positionList[surface._indexList[first + 2]];
+        outA                   = surface._positions[surface._indices[first]];
+        outB                   = surface._positions[surface._indices[first + 1]];
+        outC                   = surface._positions[surface._indices[first + 2]];
     }
 
     bool SurfaceBVH::rebuildFromTriangles( vector_reference<const float3> triangles )
     {
         const size_t vertexCount = triangles.size() - triangles.size() % 3;
-        const bool   bSame       = _surfaces.size() == 1 && getTriangleCount() * size_t{ 3 } == vertexCount && _surfaces[0]._positionList.size() == vertexCount &&
-                                   ( vertexCount == 0 || Memory::compare( _surfaces[0]._positionList.data(), triangles.data(), vertexCount * sizeof( float3 ) ) == 0 );
+        const bool   bSame       = _surfaces.size() == 1 && getTriangleCount() * size_t{ 3 } == vertexCount && _surfaces[0]._positions.size() == vertexCount &&
+                                   ( vertexCount == 0 || Memory::compare( _surfaces[0]._positions.data(), triangles.data(), vertexCount * sizeof( float3 ) ) == 0 );
         if ( bSame )
             return false;
         clear();

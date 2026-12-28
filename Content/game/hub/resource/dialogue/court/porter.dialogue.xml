@@ -9,12 +9,12 @@
 	<_nodes>
 		<DialogueAssetNode _id="1" _type="Start" _position="40,200" />
 		<DialogueAssetNode _id="2" _type="Choice" _speaker="1" _text="Nobody reads the gate ledger. What do you want?" _position="220,200">
-			<_choiceList>
+			<_choices>
 				<item>Praise his watch.</item>
 				<item>Tell a joke.</item>
 				<item>Boast about your cases.</item>
 				<item>Threaten him.</item>
-			</_choiceList>
+			</_choices>
 		</DialogueAssetNode>
 		<DialogueAssetNode _id="3" _type="Action" _actionCommand="persuade.pick(court.porterFavor, court.porterRound, Admire, 1)" _position="460,40" />
 		<DialogueAssetNode _id="4" _type="Action" _actionCommand="persuade.pick(court.porterFavor, court.porterRound, Joke, 2)" _position="460,140" />
@@ -24,7 +24,7 @@
 		<DialogueAssetNode _id="8" _type="Dialogue" _speaker="1" _text="Very well. The witness left by the side gate at eleven." _position="920,200" />
 		<DialogueAssetNode _id="9" _type="End" _position="1140,200" />
 	</_nodes>
-	<_linkList>
+	<_links>
 		<DialogueAssetLink _id="1" _fromPin="102" _toPin="201" />
 		<DialogueAssetLink _id="2" _fromPin="210" _toPin="301" />
 		<DialogueAssetLink _id="3" _fromPin="211" _toPin="401" />
@@ -37,5 +37,5 @@
 		<DialogueAssetLink _id="10" _fromPin="703" _toPin="801" />
 		<DialogueAssetLink _id="11" _fromPin="704" _toPin="201" />
 		<DialogueAssetLink _id="12" _fromPin="802" _toPin="901" />
-	</_linkList>
+	</_links>
 </DialogueGraphAsset>

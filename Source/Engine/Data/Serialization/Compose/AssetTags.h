@@ -90,13 +90,13 @@ namespace sw
          */
         void overrideAxes( const AssetTagSet& overrideTags );
         /** @brief 켜진 태그가 모두 같으면 true 입니다. */
-        bool operator==( const AssetTagSet& other ) const { return _tagList == other._tagList; }
+        bool operator==( const AssetTagSet& other ) const { return _tags == other._tags; }
         bool operator!=( const AssetTagSet& other ) const { return ( *this == other ) == false; }
         /** @brief 켜진 태그입니다(이름 순). */
-        const vector<string>& getTags() const { return _tagList; }
+        const vector<string>& getTags() const { return _tags; }
 
     private:
-        vector<string> _tagList;
+        vector<string> _tags;
     };
 
     /** @brief 조건 문맥(`GameplayContext`)에서 태그 조건이 읽는 칸입니다. */
@@ -252,7 +252,7 @@ namespace sw
         struct Contribution
         {
             uint64         _id{ 0 };
-            vector<string> _tagList{}; ///< `축.값`
+            vector<string> _tags{}; ///< `축.값`
         };
 
         /** @brief 더한 몫의 구독 @p id 가 풀렸습니다. 그 몫을 빼고 바뀐 태그를 알립니다(로드 워커에서도 온다). */

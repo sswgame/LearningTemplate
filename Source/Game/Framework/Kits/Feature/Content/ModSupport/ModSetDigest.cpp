@@ -15,11 +15,11 @@ namespace sw
     ModSetDigest ModSetDigest::make( vector<ModDigestEntry> entries )
     {
         ModSetDigest digest;
-        digest._entryList = std::move( entries );
-        if ( digest._entryList.empty() )
+        digest._entries = std::move( entries );
+        if ( digest._entries.empty() )
             return digest;
         Hasher hasher;
-        for ( const ModDigestEntry& entry : digest._entryList )
+        for ( const ModDigestEntry& entry : digest._entries )
         {
             hasher.add( entry._id, TextCase::Exact )
                 .add( entry._version._major )
@@ -34,7 +34,7 @@ namespace sw
 
     bool ModSetDigest::validateSaveCompatible( const ModSetDigest& saved ) const
     {
-        for ( const ModDigestEntry& savedEntry : saved._entryList )
+        for ( const ModDigestEntry& savedEntry : saved._entries )
         {
             const ModDigestEntry* pActive = findEntry( savedEntry._id );
             if ( pActive == nullptr )
@@ -58,7 +58,7 @@ namespace sw
     string ModSetDigest::toText() const
     {
         StringBuilder<constant::buffer::kMax1024> text;
-        for ( const ModDigestEntry& entry : _entryList )
+        for ( const ModDigestEntry& entry : _entries )
         {
             // 해시는 16 진수 64 자리(소문자)다.
             text.appendFormat( "%#%#@%##%#", text.size() == 0 ? "" : ";", entry._id, entry._version.toString(), HexUtil::encodeBytes( entry._contentHash._byteArray, sizeof( entry._contentHash._byteArray ) ) );
@@ -92,9 +92,9 @@ namespace sw
                 SW_LOG_ERROR_ID( "ModSetDigest.DuplicateID", "Mod set text lists mod '%#' twice", entry._id );
                 return false;
             }
-            parsed._entryList.push_back( std::move( entry ) );
+            parsed._entries.push_back( std::move( entry ) );
         }
-        outDigest = make( std::move( parsed._entryList ) );
+        outDigest = make( std::move( parsed._entries ) );
         return true;
     }
 
@@ -114,6 +114,6 @@ namespace sw
 
     const ModDigestEntry* ModSetDigest::findEntry( string_view id ) const
     {
-        return VectorUtil::findBy<&ModDigestEntry::_id>( _entryList, id );
+        return VectorUtil::findBy<&ModDigestEntry::_id>( _entries, id );
     }
 } // namespace sw

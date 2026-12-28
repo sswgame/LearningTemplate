@@ -15,7 +15,7 @@
 				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="0,0,4" _localRotation="0,0,0" _attachOwner="None" _localScale="1,1,1" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _attachOwner="None" _localScale="1,0.1,1" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" />
-					<HideSeekComponent _localID="7301592846105370002" _arenaRadius="20" _catchRadius="2.5" _seekTime="6" _wrongPenalty="0" _roundCount="2" _intermission="0.2"><_playerTags><_tagList><item>HideSeek.Player</item></_tagList></_playerTags><_decoyTags><_tagList><item>HideSeek.Decoy</item></_tagList></_decoyTags></HideSeekComponent>
+					<HideSeekComponent _localID="7301592846105370002" _arenaRadius="20" _catchRadius="2.5" _seekTime="6" _wrongPenalty="0" _roundCount="2" _intermission="0.2"><_playerTags><_tags><item>HideSeek.Player</item></_tags></_playerTags><_decoyTags><_tags><item>HideSeek.Decoy</item></_tags></_decoyTags></HideSeekComponent>
 				</_components>
 			</GameObject>
 		</node>
@@ -24,7 +24,7 @@
 				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="0,1,0" _localRotation="0,0,0" _attachOwner="None" _localScale="1,1,1" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _attachOwner="None" _localScale="0.8,0.8,0.8" _attachComponent="#ae80bcb72e918025" _meshID="Sphere" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
-					<TagComponent _localID="5249839963692551013"><_tags><_tagList><item>HideSeek.Player</item></_tagList></_tags></TagComponent>
+					<TagComponent _localID="5249839963692551013"><_tags><_tags><item>HideSeek.Player</item></_tags></_tags></TagComponent>
 				</_components>
 			</GameObject>
 		</node>
@@ -33,7 +33,7 @@
 				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="2,1,0" _localRotation="0,0,0" _attachOwner="None" _localScale="1,1,1" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _attachOwner="None" _localScale="0.8,0.8,0.8" _attachComponent="#ae80bcb72e918025" _meshID="Sphere" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
-					<TagComponent _localID="5249839963692551013"><_tags><_tagList><item>HideSeek.Player</item></_tagList></_tags></TagComponent>
+					<TagComponent _localID="5249839963692551013"><_tags><_tags><item>HideSeek.Player</item></_tags></_tags></TagComponent>
 				</_components>
 			</GameObject>
 		</node>
@@ -42,7 +42,7 @@
 				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="4,1,0" _localRotation="0,0,0" _attachOwner="None" _localScale="1,1,1" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _attachOwner="None" _localScale="0.8,0.8,0.8" _attachComponent="#ae80bcb72e918025" _meshID="Sphere" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
-					<TagComponent _localID="5249839963692551013"><_tags><_tagList><item>HideSeek.Player</item></_tagList></_tags></TagComponent>
+					<TagComponent _localID="5249839963692551013"><_tags><_tags><item>HideSeek.Player</item></_tags></_tags></TagComponent>
 				</_components>
 			</GameObject>
 		</node>
@@ -51,7 +51,7 @@
 				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="105,0,4" _localRotation="0,0,0" _attachOwner="None" _localScale="1,1,1" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _attachOwner="None" _localScale="1,0.1,1" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" />
-					<HideSeekComponent _localID="7301592846105370002" _arenaRadius="20" _catchRadius="2.5" _seekTime="6" _wrongPenalty="5" _roundCount="1" _intermission="0.2"><_playerTags><_tagList><item>HideSeek.Player</item></_tagList></_playerTags><_decoyTags><_tagList><item>HideSeek.Decoy</item></_tagList></_decoyTags></HideSeekComponent>
+					<HideSeekComponent _localID="7301592846105370002" _arenaRadius="20" _catchRadius="2.5" _seekTime="6" _wrongPenalty="5" _roundCount="1" _intermission="0.2"><_playerTags><_tags><item>HideSeek.Player</item></_tags></_playerTags><_decoyTags><_tags><item>HideSeek.Decoy</item></_tags></_decoyTags></HideSeekComponent>
 				</_components>
 			</GameObject>
 		</node>
@@ -60,7 +60,7 @@
 				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="100,1,0" _localRotation="0,0,0" _attachOwner="None" _localScale="1,1,1" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _attachOwner="None" _localScale="0.8,0.8,0.8" _attachComponent="#ae80bcb72e918025" _meshID="Sphere" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
-					<TagComponent _localID="5249839963692551013"><_tags><_tagList><item>HideSeek.Player</item></_tagList></_tags></TagComponent>
+					<TagComponent _localID="5249839963692551013"><_tags><_tags><item>HideSeek.Player</item></_tags></_tags></TagComponent>
 				</_components>
 			</GameObject>
 		</node>
@@ -69,7 +69,7 @@
 				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="101,1,0" _localRotation="0,0,0" _attachOwner="None" _localScale="1,1,1" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _attachOwner="None" _localScale="0.8,0.8,0.8" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="0.866" />
-					<TagComponent _localID="5249839963692551013"><_tags><_tagList><item>HideSeek.Decoy</item></_tagList></_tags></TagComponent>
+					<TagComponent _localID="5249839963692551013"><_tags><_tags><item>HideSeek.Decoy</item></_tags></_tags></TagComponent>
 				</_components>
 			</GameObject>
 		</node>
@@ -78,7 +78,7 @@
 				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="110,1,0" _localRotation="0,0,0" _attachOwner="None" _localScale="1,1,1" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _attachOwner="None" _localScale="0.8,0.8,0.8" _attachComponent="#ae80bcb72e918025" _meshID="Sphere" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
-					<TagComponent _localID="5249839963692551013"><_tags><_tagList><item>HideSeek.Player</item></_tagList></_tags></TagComponent>
+					<TagComponent _localID="5249839963692551013"><_tags><_tags><item>HideSeek.Player</item></_tags></_tags></TagComponent>
 				</_components>
 			</GameObject>
 		</node>
@@ -86,7 +86,7 @@
 			<GameObject _schemaVersion="0" _name="GamePaint" _bActive="true">
 				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="0,0,100" _localRotation="0,0,0" _attachOwner="None" _localScale="1,1,1" _attachComponent="None" />
-					<HideSeekComponent _localID="7301592846105370002" _arenaRadius="20" _catchRadius="2.5" _hideTime="8" _seekTime="30" _wrongPenalty="0" _revealTime="1" _roundCount="1" _clonePrefab="guid:b41d7e0c9a2f4f6b8c35d1a7e9046b52" _propPrefab="guid:d8a26f4157bc4e0d9b7a3c5e12f80964"><_playerTags><_tagList><item>HideSeek.Player</item></_tagList></_playerTags><_decoyTags><_tagList><item>HideSeek.Decoy</item></_tagList></_decoyTags><_surfaceTags><_tagList><item>HideSeek.Surface</item></_tagList></_surfaceTags></HideSeekComponent>
+					<HideSeekComponent _localID="7301592846105370002" _arenaRadius="20" _catchRadius="2.5" _hideTime="8" _seekTime="30" _wrongPenalty="0" _revealTime="1" _roundCount="1" _clonePrefab="guid:b41d7e0c9a2f4f6b8c35d1a7e9046b52" _propPrefab="guid:d8a26f4157bc4e0d9b7a3c5e12f80964"><_playerTags><_tags><item>HideSeek.Player</item></_tags></_playerTags><_decoyTags><_tags><item>HideSeek.Decoy</item></_tags></_decoyTags><_surfaceTags><_tags><item>HideSeek.Surface</item></_tags></_surfaceTags></HideSeekComponent>
 					<HideSeekNetSessionComponent _localID="5011000000000000003" />
 				</_components>
 			</GameObject>
@@ -95,12 +95,12 @@
 			<GameObject _schemaVersion="0" _name="PaintGround" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="0,-0.5,100" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Default" _mass="0">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="20,0.5,20" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Default">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0.5,0" _localRotation="0,0,0" _localScale="40,1,40" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Plane" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="0.866" />
 				</_components>
@@ -113,7 +113,7 @@
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0.9,0" _localRotation="0,0,0" _localScale="0.6,0.9,0.6" _attachOwner="None" _attachComponent="#19b3407eb1f9cd74" _meshID="Capsule" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
 					<PawnComponent _localID="11149290121538025405" _moveAction="Move" _lookAction="None" _upAction="None" _aiControllerPrefab="" _maxPitch="80" _autoPossess="None" _bLockMouse="false"><_buttons /><_analogList /><_inputLayers><item>Movement</item></_inputLayers></PawnComponent>
 					<CharacterMovementComponent _localID="14594004469458933705" _sprintButton="None" _jumpButton="None" _walkSpeed="4" _sprintSpeed="4" _acceleration="30" _deceleration="40" _jumpSpeed="5" _turnRate="12" _facingMode="MoveDirection" />
-					<TagComponent _localID="5249839963692551013"><_tags><_tagList><item>HideSeek.Player</item></_tagList></_tags></TagComponent>
+					<TagComponent _localID="5249839963692551013"><_tags><_tags><item>HideSeek.Player</item></_tags></_tags></TagComponent>
 				</_components>
 			</GameObject>
 		</node>
@@ -124,7 +124,7 @@
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0.9,0" _localRotation="0,0,0" _localScale="0.6,0.9,0.6" _attachOwner="None" _attachComponent="#19b3407eb1f9cd74" _meshID="Capsule" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
 					<PawnComponent _localID="11149290121538025405" _moveAction="Move" _lookAction="None" _upAction="None" _aiControllerPrefab="" _maxPitch="80" _autoPossess="Player0" _bLockMouse="false"><_buttons><item>HS.Pick</item><item>HS.Paint</item><item>HS.Pose</item><item>HS.Clone</item><item>HS.Whistle</item><item>HS.Place</item><item>HS.SaveMap</item><item>HS.LoadMap</item><item>HS.Brush</item></_buttons><_analogList /><_inputLayers><item>Movement</item><item>HideSeek</item></_inputLayers></PawnComponent>
 					<CharacterMovementComponent _localID="14594004469458933705" _sprintButton="None" _jumpButton="None" _walkSpeed="3.5" _sprintSpeed="3.5" _acceleration="30" _deceleration="40" _jumpSpeed="5" _turnRate="12" _facingMode="MoveDirection" />
-					<TagComponent _localID="5249839963692551013"><_tags><_tagList><item>HideSeek.Player</item></_tagList></_tags></TagComponent>
+					<TagComponent _localID="5249839963692551013"><_tags><_tags><item>HideSeek.Player</item></_tags></_tags></TagComponent>
 					<PaintColorComponent _localID="5011000000000000001" _colorParameter="_color" />
 					<HideSeekViewComponent _localID="5011000000000000002"><_poseScales><item>1.6,0.4,1.6</item></_poseScales></HideSeekViewComponent>
 				</_components>
@@ -135,7 +135,7 @@
 				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="2.8,1,101" _localRotation="0,0,0" _attachOwner="None" _localScale="1,1,1" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _attachOwner="None" _localScale="1,2,0.2" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:8a294f6743a2c3d9e9b1df598f2575d5" _boundsRadius="0.866" />
-					<TagComponent _localID="5249839963692551013"><_tags><_tagList><item>HideSeek.Surface</item></_tagList></_tags></TagComponent>
+					<TagComponent _localID="5249839963692551013"><_tags><_tags><item>HideSeek.Surface</item></_tags></_tags></TagComponent>
 					<PaintColorComponent _localID="5011000000000000001" _color="0.8,0.2,0.2" />
 				</_components>
 			</GameObject>
@@ -144,7 +144,7 @@
 			<GameObject _schemaVersion="0" _name="GameClone" _bActive="true">
 				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="0,0,-100" _localRotation="0,0,0" _attachOwner="None" _localScale="1,1,1" _attachComponent="None" />
-					<HideSeekComponent _localID="7301592846105370002" _arenaRadius="20" _catchRadius="2.5" _hideTime="6" _seekTime="30" _wrongPenalty="0" _roundCount="1" _clonePrefab="guid:b41d7e0c9a2f4f6b8c35d1a7e9046b52"><_playerTags><_tagList><item>HideSeek.Player</item></_tagList></_playerTags><_surfaceTags><_tagList><item>HideSeek.Surface</item></_tagList></_surfaceTags></HideSeekComponent>
+					<HideSeekComponent _localID="7301592846105370002" _arenaRadius="20" _catchRadius="2.5" _hideTime="6" _seekTime="30" _wrongPenalty="0" _roundCount="1" _clonePrefab="guid:b41d7e0c9a2f4f6b8c35d1a7e9046b52"><_playerTags><_tags><item>HideSeek.Player</item></_tags></_playerTags><_surfaceTags><_tags><item>HideSeek.Surface</item></_tags></_surfaceTags></HideSeekComponent>
 				</_components>
 			</GameObject>
 		</node>
@@ -152,12 +152,12 @@
 			<GameObject _schemaVersion="0" _name="CloneGround" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="0,-0.5,-100" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Default" _mass="0">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="20,0.5,20" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Default">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0.5,0" _localRotation="0,0,0" _localScale="40,1,40" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Plane" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="0.866" />
 				</_components>
@@ -168,7 +168,7 @@
 				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="0,1,-100" _localRotation="0,0,0" _attachOwner="None" _localScale="1,1,1" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _attachOwner="None" _localScale="0.8,0.8,0.8" _attachComponent="#ae80bcb72e918025" _meshID="Sphere" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
-					<TagComponent _localID="5249839963692551013"><_tags><_tagList><item>HideSeek.Player</item></_tagList></_tags></TagComponent>
+					<TagComponent _localID="5249839963692551013"><_tags><_tags><item>HideSeek.Player</item></_tags></_tags></TagComponent>
 				</_components>
 			</GameObject>
 		</node>
@@ -179,7 +179,7 @@
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0.9,0" _localRotation="0,0,0" _localScale="0.6,0.9,0.6" _attachOwner="None" _attachComponent="#19b3407eb1f9cd74" _meshID="Capsule" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
 					<PawnComponent _localID="11149290121538025405" _moveAction="Move" _lookAction="None" _upAction="None" _aiControllerPrefab="" _maxPitch="80" _autoPossess="None" _bLockMouse="false"><_buttons><item>HS.Pick</item><item>HS.Clone</item></_buttons><_analogList /><_inputLayers /></PawnComponent>
 					<CharacterMovementComponent _localID="14594004469458933705" _sprintButton="None" _jumpButton="None" _walkSpeed="3.5" _sprintSpeed="3.5" _acceleration="30" _deceleration="40" _jumpSpeed="5" _turnRate="12" _facingMode="MoveDirection" />
-					<TagComponent _localID="5249839963692551013"><_tags><_tagList><item>HideSeek.Player</item></_tagList></_tags></TagComponent>
+					<TagComponent _localID="5249839963692551013"><_tags><_tags><item>HideSeek.Player</item></_tags></_tags></TagComponent>
 					<PaintColorComponent _localID="5011000000000000001" _colorParameter="_color" />
 					<HideSeekViewComponent _localID="5011000000000000002" />
 				</_components>
@@ -190,7 +190,7 @@
 				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="8,1,-100" _localRotation="0,0,0" _attachOwner="None" _localScale="1,1,1" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _attachOwner="None" _localScale="0.2,2,1" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:8a294f6743a2c3d9e9b1df598f2575d5" _boundsRadius="0.866" />
-					<TagComponent _localID="5249839963692551013"><_tags><_tagList><item>HideSeek.Surface</item></_tagList></_tags></TagComponent>
+					<TagComponent _localID="5249839963692551013"><_tags><_tags><item>HideSeek.Surface</item></_tags></_tags></TagComponent>
 					<PaintColorComponent _localID="5011000000000000001" _color="0.2,0.3,0.9" />
 				</_components>
 			</GameObject>

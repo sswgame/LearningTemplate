@@ -44,14 +44,14 @@ namespace sw
         string        _requires{};  ///< 참이어야 열리는 `GameFlags` 조건식(갈고리 · 폭탄 등. 예: `flag(hasHookshot)`, `flag(bombs)>=1`). 그냥 이름은 읽기 오류다
         ConditionExpr _condition{}; ///< 읽을 때 `_requires` 를 컴파일한 식(빈 식은 참)
         PROPERTY( Name = "code" )
-        vector<int32> _digitList{}; ///< 다이얼 번호(`code="3 1 4"`)
+        vector<int32> _digits{}; ///< 다이얼 번호(`code="3 1 4"`)
         PROPERTY( Name = "attempts", Min = 0 )
         int32 _maxAttempts{ 0 }; ///< 다이얼 시도 상한. 0 이면 제한이 없고, 넘으면 잠겨 버린다
         PROPERTY()
         bool _bConsumeKey{ true }; ///< 연 뒤 열쇠가 없어진다(바이오하자드의 "더는 필요 없다")
 
         bool needsKey() const { return _keyItem.empty() == false; }
-        bool isDial() const { return _digitList.empty() == false; }
+        bool isDial() const { return _digits.empty() == false; }
         /** @brief 조건식이 참인지 봅니다. 조건식을 적지 않았으면 참입니다. */
         bool isConditionMet( const GameFlags& flags ) const;
 

@@ -134,7 +134,7 @@ namespace sw
 
     private:
         vector<Slot>                           _slots;
-        vector<Unit>                           _unitList;
+        vector<Unit>                           _units;
         unordered_map<hashed_string, SocketID> _nameToSocket;
     };
 } // namespace sw

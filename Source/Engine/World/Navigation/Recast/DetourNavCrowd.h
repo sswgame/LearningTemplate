@@ -129,11 +129,11 @@ namespace sw
         vector<StepScratch>   _stepScratchList;
         vector<uint8>         _failedList;                    ///< 에이전트마다 기록한다. 마지막 요청의 목적지를 찾지 못했다.
         vector<float3>        _targets;                       ///< 에이전트마다 기록한다. 마지막으로 지정한 목적지다(붙이기 전의 값).
-        vector<LinkTraversal> _linkList;                      ///< 에이전트마다 기록한다.
+        vector<LinkTraversal> _links;                         ///< 에이전트마다 기록한다.
         vector<float3>        _pushedPositions;               ///< 에이전트마다 기록한다. 바깥이 옮긴 자리(`syncAgentPosition`) — `_pushedList` 가 선 칸만 뜻이 있다
         vector<uint8>         _pushedList;                    ///< 에이전트마다 기록한다. 바깥이 옮긴 자리를 다음 갱신의 준비 단계가 받아야 한다
         uint32                _pushedCount;                   ///< `_pushedList` 가 선 칸 수 — 준비 단계를 얼마나 잘게 나눌지 정한다
-        uint32                _maxAgentCount;                 ///< 데이터의 상한. 지금 칸 수는 `_linkList.size()` 다
+        uint32                _maxAgentCount;                 ///< 데이터의 상한. 지금 칸 수는 `_links.size()` 다
         uint32                _activeAgentCount;              ///< 쓰는 중인 에이전트 수. 넣고 뺄 때 센다 — 묻는 쪽(갱신마다 `SceneNavigationSubsystem::launchCrowdUpdates`)이 칸을 훑지 않는다
         int32                 _pathSearchIterationsPerUpdate; ///< 에이전트 종류의 값(`NavAgentTypeDef::_pathSearchIterationsPerUpdate`)
         uint32                _searchedRevision;              ///< 줄의 탐색이 도는 내비메시의 판(`RecastNavMesh::getRevision`). 갱신이 견줘 달라졌으면 기다리는 탐색을 다시 세운다

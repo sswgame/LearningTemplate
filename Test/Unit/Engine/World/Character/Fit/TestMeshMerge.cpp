@@ -36,13 +36,13 @@ namespace
                 for ( uint32 corner = 0; corner < 4u; ++corner )
                 {
                     MeshVertex& vertex     = vertices[first + corner];
-                    vertex._positionArray[0] = static_cast<float>( first + corner );
+                    vertex._positions[0] = static_cast<float>( first + corner );
                     const uint32 cornerRow = corner / 2u;
-                    vertex._positionArray[1] = static_cast<float>( cornerRow );
-                    vertex._normalArray[2]   = 1.0f;
-                    vertex._colorArray[3]    = 1.0f;
+                    vertex._positions[1] = static_cast<float>( cornerRow );
+                    vertex._normals[2]   = 1.0f;
+                    vertex._colors[3]    = 1.0f;
                     MeshSkinVertex& skin   = skins[first + corner];
-                    skin._jointArray[0]      = static_cast<uint16>( ( first + corner ) % 4u );
+                    skin._joints[0]      = static_cast<uint16>( ( first + corner ) % 4u );
                     skin._weights[0]     = 1.0f;
                 }
                 const uint32 firstIndex = static_cast<uint32>( indices.size() );
@@ -103,8 +103,8 @@ SW_TEST_CASE( MeshMergeTest, SectionedPartsMergeOnlyThePickedSections )
     SW_EXPECT_EQUAL( 18u, merged.getIndexCount() );
     // 첫 구간의 첫 정점은 몸의 정점 8(s2 의 첫 정점)이고 스킨도 그 정점 것이다.
     const uint32 firstCorner = merged.getIndices()[merged.getSections()[0]._firstIndex];
-    SW_EXPECT_NEAR( 8.0f, merged.getCPUView().getVertices()[firstCorner]._positionArray[0], 1e-6f );
-    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( merged.getSkinVertices()[firstCorner]._jointArray[0] ) );
+    SW_EXPECT_NEAR( 8.0f, merged.getCPUView().getVertices()[firstCorner]._positions[0], 1e-6f );
+    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( merged.getSkinVertices()[firstCorner]._joints[0] ) );
     SW_EXPECT_EQUAL( 4u, merged.getSkinBoneCount() );
 
     // 고른 구간이 메시에 없으면 · 훅 없이 조각 이름이 겹치면 까닭과 함께 거절한다.
@@ -143,9 +143,9 @@ SW_TEST_CASE( MeshMergeTest, PartsWithAnotherBindPoseMoveToTheFirstPose )
     SW_EXPECT_TRUE( result->_mesh->getSkinBinding().matches( body->getSkinBinding() ) );
     const vector<MeshVertex>& vertices = result->_mesh->getCPUView().getVertices();
     SW_REQUIRE_TRUE( vertices.size() == 8u );
-    SW_EXPECT_NEAR( 0.0f, vertices[1]._positionArray[2], 1e-4f ); // 몸은 그대로다
-    SW_EXPECT_NEAR( 5.0f, vertices[5]._positionArray[2], 1e-4f ); // 옷의 본 1 정점은 옮겼다
-    SW_EXPECT_NEAR( 0.0f, vertices[4]._positionArray[2], 1e-4f ); // 옷의 본 0 정점은 바인드가 같아 그대로다
+    SW_EXPECT_NEAR( 0.0f, vertices[1]._positions[2], 1e-4f ); // 몸은 그대로다
+    SW_EXPECT_NEAR( 5.0f, vertices[5]._positions[2], 1e-4f ); // 옷의 본 1 정점은 옮겼다
+    SW_EXPECT_NEAR( 0.0f, vertices[4]._positions[2], 1e-4f ); // 옷의 본 0 정점은 바인드가 같아 그대로다
 }
 
 /**
@@ -175,10 +175,10 @@ SW_TEST_CASE( MeshMergeTest, RefusesMixingSkinnedAndUnskinnedParts )
     SW_EXPECT_EQUAL( 4u, merged.getSkinBoneCount() ); // 뼈대는 첫 부품의 것이다
     for ( uint32 vertex = 4u; vertex < 8u; ++vertex )
     {
-        SW_EXPECT_EQUAL( 2u, static_cast<uint32>( merged.getSkinVertices()[vertex]._jointArray[0] ) );
+        SW_EXPECT_EQUAL( 2u, static_cast<uint32>( merged.getSkinVertices()[vertex]._joints[0] ) );
         SW_EXPECT_NEAR( 1.0f, merged.getSkinVertices()[vertex]._weights[0], 1e-6f );
     }
-    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( merged.getSkinVertices()[1]._jointArray[0] ) ); // 몸의 스킨은 그대로다
+    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( merged.getSkinVertices()[1]._joints[0] ) ); // 몸의 스킨은 그대로다
 
     // 강체 부품의 거절: 소켓 본이 첫 부품의 본 수 밖 · 제 스킨이 있는 메시 · 뼈대를 줄 스킨 부품보다 앞.
     parts[1]._socketBone = 4u;
@@ -221,13 +221,13 @@ SW_TEST_CASE( MeshMergeTest, SocketPartMovesToRestAndExtractsBackToPartSpace )
     {
         const float3 expectedPosition = float3::transform( props[vertex].getPosition(), rest );
         const float3 mergedPosition   = mergedList[4 + vertex].getPosition();
-        SW_EXPECT_NEAR( props[vertex]._positionArray[0] + 5.0f, mergedPosition._x, 1e-4f );
+        SW_EXPECT_NEAR( props[vertex]._positions[0] + 5.0f, mergedPosition._x, 1e-4f );
         SW_EXPECT_NEAR( 0.0f, ( mergedPosition - expectedPosition ).getLengthSquared(), 1e-6f );
         // 노멀 +Z 는 X 축 회전으로 Y 축에 눕는다.
-        SW_EXPECT_NEAR( 1.0f, MathUtil::abs( mergedList[4 + vertex]._normalArray[1] ), 1e-4f );
-        SW_EXPECT_NEAR( 0.0f, mergedList[4 + vertex]._normalArray[2], 1e-4f );
+        SW_EXPECT_NEAR( 1.0f, MathUtil::abs( mergedList[4 + vertex]._normals[1] ), 1e-4f );
+        SW_EXPECT_NEAR( 0.0f, mergedList[4 + vertex]._normals[2], 1e-4f );
     }
-    SW_EXPECT_NEAR( 1.0f, mergedList[0]._normalArray[2], 1e-6f ); // 몸은 그대로다
+    SW_EXPECT_NEAR( 1.0f, mergedList[0]._normals[2], 1e-6f ); // 몸은 그대로다
 
     const expected<shared_ptr<Mesh>> extracted = result->extractPart( hashed_string( "Prop" ) );
     SW_REQUIRE_TRUE( extracted.has_value() );
@@ -239,7 +239,7 @@ SW_TEST_CASE( MeshMergeTest, SocketPartMovesToRestAndExtractsBackToPartSpace )
     {
         const float3 difference = part.getCPUView().getVertices()[vertex].getPosition() - props[vertex].getPosition();
         SW_EXPECT_NEAR( 0.0f, difference.getLengthSquared(), 1e-6f );
-        SW_EXPECT_NEAR( 1.0f, part.getCPUView().getVertices()[vertex]._normalArray[2], 1e-4f );
+        SW_EXPECT_NEAR( 1.0f, part.getCPUView().getVertices()[vertex]._normals[2], 1e-4f );
     }
     for ( size_t corner = 0; corner < prop->getIndices().size(); ++corner )
     {
@@ -274,15 +274,15 @@ SW_TEST_CASE( MeshMergeTest, BakedPartDropsHiddenTrianglesAndAddsFitDeltasBefore
     fit.initialize( outfit->getIndexCount() / 3u, welded.getVertexCount() );
     fit.setTriangleVisible( 2u, false );
     fit.setTriangleVisible( 3u, false );
-    fit._vertexDeltas[welded._indexList[1]] = float3{ 0.0f, 0.0f, 3.0f }; // 삼각형 0 의 둘째 모서리(메시 정점 1)
+    fit._vertexDeltas[welded._indices[1]] = float3{ 0.0f, 0.0f, 3.0f }; // 삼각형 0 의 둘째 모서리(메시 정점 1)
 
     const shared_ptr<Mesh> baked = CharacterMeshUtil::createBakedMesh( *outfit, vector_reference<const BodyMorphWeight>{}, &welded, &fit );
     SW_REQUIRE_TRUE( baked != nullptr );
     SW_REQUIRE_EQUAL( 4u, baked->getVertexCount() ); // 덮인 사각형의 정점 넷이 빠졌다
     SW_EXPECT_EQUAL( 6u, baked->getIndexCount() );
     SW_EXPECT_EQUAL( 4u, static_cast<uint32>( baked->getSkinVertices().size() ) );
-    SW_EXPECT_NEAR( 3.0f, baked->getCPUView().getVertices()[1]._positionArray[2], 1e-5f );
-    SW_EXPECT_NEAR( 0.0f, baked->getCPUView().getVertices()[0]._positionArray[2], 1e-5f );
+    SW_EXPECT_NEAR( 3.0f, baked->getCPUView().getVertices()[1]._positions[2], 1e-5f );
+    SW_EXPECT_NEAR( 0.0f, baked->getCPUView().getVertices()[0]._positions[2], 1e-5f );
 
     vector<MeshMergePart> parts( 2 );
     parts[0]._name  = hashed_string( "Body" );
@@ -293,7 +293,7 @@ SW_TEST_CASE( MeshMergeTest, BakedPartDropsHiddenTrianglesAndAddsFitDeltasBefore
     SW_REQUIRE_TRUE( result.has_value() );
     SW_EXPECT_EQUAL( 8u, result->_mesh->getVertexCount() );
     SW_EXPECT_EQUAL( 12u, result->_mesh->getIndexCount() );
-    SW_EXPECT_NEAR( 3.0f, result->_mesh->getCPUView().getVertices()[5]._positionArray[2], 1e-5f );
+    SW_EXPECT_NEAR( 3.0f, result->_mesh->getCPUView().getVertices()[5]._positions[2], 1e-5f );
 }
 
 /**
@@ -322,17 +322,17 @@ SW_TEST_CASE( MeshMergeTest, MorphedWeldedGeometryMatchesWeldThenApply )
     CharacterMeshUtil::makeMorphedWeldedGeometry( *mesh, weights, morphed );
 
     SW_REQUIRE_EQUAL( expectedGeometry.getVertexCount(), morphed.getVertexCount() );
-    SW_REQUIRE_EQUAL( expectedGeometry._indexList.size(), morphed._indexList.size() );
-    for ( size_t corner = 0; corner < morphed._indexList.size(); ++corner )
+    SW_REQUIRE_EQUAL( expectedGeometry._indices.size(), morphed._indices.size() );
+    for ( size_t corner = 0; corner < morphed._indices.size(); ++corner )
     {
-        SW_EXPECT_EQUAL( expectedGeometry._indexList[corner], morphed._indexList[corner] );
+        SW_EXPECT_EQUAL( expectedGeometry._indices[corner], morphed._indices[corner] );
     }
     for ( uint32 vertex = 0; vertex < morphed.getVertexCount(); ++vertex )
     {
-        SW_EXPECT_TRUE( Memory::compare( &expectedGeometry._positionList[vertex], &morphed._positionList[vertex], sizeof( float3 ) ) == 0 );
-        SW_EXPECT_TRUE( Memory::compare( &expectedGeometry._normalList[vertex], &morphed._normalList[vertex], sizeof( float3 ) ) == 0 );
+        SW_EXPECT_TRUE( Memory::compare( &expectedGeometry._positions[vertex], &morphed._positions[vertex], sizeof( float3 ) ) == 0 );
+        SW_EXPECT_TRUE( Memory::compare( &expectedGeometry._normals[vertex], &morphed._normals[vertex], sizeof( float3 ) ) == 0 );
     }
-    SW_EXPECT_NEAR( 1.0f, morphed._positionList[1]._z, 1e-6f );
+    SW_EXPECT_NEAR( 1.0f, morphed._positions[1]._z, 1e-6f );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( morphed._morphs.size() ) );
     SW_EXPECT_TRUE( morphed._morphs[0]._name == hashed_string( "Belly" ) );
 }

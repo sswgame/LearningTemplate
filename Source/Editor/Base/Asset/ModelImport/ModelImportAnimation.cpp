@@ -168,7 +168,7 @@ namespace sw::editor
         if ( sampler.input == nullptr || sampler.output == nullptr )
             return true; // 샘플러가 가리키는 접근자가 없는 채널은 키가 없다(레스트 값을 쓴다)
         // 접근자 하나를 통째로 읽는다 — 키 하나씩 읽다 실패한 키를 0 으로 남기지 않는다.
-        return ModelImportAnimationInternal::readKeyTimes( sampler.input, outChannel._times ) && ModelImportUtil::unpackFloats( sampler.output, componentCount, outChannel._valueList );
+        return ModelImportAnimationInternal::readKeyTimes( sampler.input, outChannel._times ) && ModelImportUtil::unpackFloats( sampler.output, componentCount, outChannel._values );
     }
 
     bool ModelImportAnimation::evaluateChannel( const ChannelData& channel, float32 time, bool bRotation, float32* pOutValue )
@@ -180,7 +180,7 @@ namespace sw::editor
         const bool   bCubic      = channel._interpolation == cgltf_interpolation_type_cubic_spline;
         const size_t valueStride = bCubic ? width * 3u : width;
         const size_t valueOffset = bCubic ? width : 0u;
-        if ( channel._valueList.size() < keyCount * valueStride )
+        if ( channel._values.size() < keyCount * valueStride )
             return false;
 
         // 키 시각은 순증가다(glTF 명세) — 표본마다 앞에서부터 훑으면 긴 클립의 비용이 표본 수 × 키 수다.
@@ -188,14 +188,14 @@ namespace sw::editor
         if ( nextKey == 0 || nextKey == keyCount )
         {
             const size_t key = nextKey == 0 ? 0 : keyCount - 1;
-            Memory::copy( pOutValue, &channel._valueList[key * valueStride + valueOffset], width * sizeof( float32 ) );
+            Memory::copy( pOutValue, &channel._values[key * valueStride + valueOffset], width * sizeof( float32 ) );
             return true;
         }
         const size_t   previousKey = nextKey - 1;
         const float32  span        = channel._times[nextKey] - channel._times[previousKey];
         const float32  alpha       = span > 0.0f ? ( time - channel._times[previousKey] ) / span : 0.0f;
-        const float32* pFrom       = &channel._valueList[previousKey * valueStride + valueOffset];
-        const float32* pTo         = &channel._valueList[nextKey * valueStride + valueOffset];
+        const float32* pFrom       = &channel._values[previousKey * valueStride + valueOffset];
+        const float32* pTo         = &channel._values[nextKey * valueStride + valueOffset];
         if ( channel._interpolation == cgltf_interpolation_type_step )
         {
             Memory::copy( pOutValue, pFrom, width * sizeof( float32 ) );
@@ -203,8 +203,8 @@ namespace sw::editor
         }
         if ( bCubic )
         {
-            const float32* pOutTangent = &channel._valueList[static_cast<size_t>( previousKey ) * valueStride + static_cast<size_t>( width ) * 2u];
-            const float32* pInTangent  = &channel._valueList[static_cast<size_t>( nextKey ) * valueStride];
+            const float32* pOutTangent = &channel._values[static_cast<size_t>( previousKey ) * valueStride + static_cast<size_t>( width ) * 2u];
+            const float32* pInTangent  = &channel._values[static_cast<size_t>( nextKey ) * valueStride];
             const float32  alpha2      = alpha * alpha;
             const float32  alpha3      = alpha2 * alpha;
             for ( uint32 component = 0; component < width; ++component )
@@ -334,7 +334,7 @@ namespace sw::editor
             data._componentCount = static_cast<uint32>( targetCount );
             data._interpolation  = channel.sampler->interpolation;
             // 접근자 하나를 통째로 읽는다 — 키 하나씩 읽다 실패한 키를 0 으로 남기지 않는다.
-            if ( ModelImportAnimationInternal::readKeyTimes( channel.sampler->input, data._times ) == false || ModelImportUtil::unpackFloats( channel.sampler->output, 1, data._valueList ) == false )
+            if ( ModelImportAnimationInternal::readKeyTimes( channel.sampler->input, data._times ) == false || ModelImportUtil::unpackFloats( channel.sampler->output, 1, data._values ) == false )
                 return false;
             const float32 lastTime = findLastTime( data );
             duration               = MathUtil::max( duration, lastTime );
@@ -380,7 +380,7 @@ namespace sw::editor
                 if ( evaluateChannel( data, time, false, valueList.data() ) == false )
                 {
                     SW_LOG_ERROR_ID( "ModelImporter.MorphWeightValuesShort", "애니메이션 '%#' 의 모프 가중치 값 %# 개가 키 %# 개 × 타깃 %# 개에 모자랍니다", animation.name != nullptr ? animation.name : "",
-                                     static_cast<uint32>( data._valueList.size() ), static_cast<uint32>( data._times.size() ), static_cast<uint32>( targetCount ) );
+                                     static_cast<uint32>( data._values.size() ), static_cast<uint32>( data._times.size() ), static_cast<uint32>( targetCount ) );
                     return false;
                 }
                 for ( size_t curveIndex = 0; curveIndex < targets.size(); ++curveIndex )

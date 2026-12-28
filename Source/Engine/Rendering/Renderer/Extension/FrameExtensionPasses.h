@@ -93,7 +93,7 @@ namespace sw
         void markBound() { _boundSignature = _frameSignature; }
 
         /** @brief 이번 프레임에 받아들인 패스입니다. 모듈 구간 밖에서는 비어 있습니다. */
-        const vector<ExtensionFramePass>& getPasses() const { return _passList; }
+        const vector<ExtensionFramePass>& getPasses() const { return _passes; }
         /** @brief 이번 프레임에 프록시들이 낸 요소입니다. */
         const vector<ExtensionDrawElement>& getDrawElements() const { return _drawCollector.getElements(); }
         /** @brief 셋업이 읽고 올린 요소 메시입니다. 없으면(아직 읽는 중이거나, 읽지 못했다 — 셋업이 이유를 남겼다) nullptr 입니다. 기록 중에는 이 표를 읽기만 합니다. */
@@ -143,7 +143,7 @@ namespace sw
         const RenderPipelineAsset& _pipeline;
         FramePSOManager&           _psoManager;
         /// @brief 이번 프레임의 모듈 확장 패스입니다. 모듈 구간 안(`collectFrame` ~ `releaseFrame`)에서만 비지 않습니다.
-        vector<ExtensionFramePass> _passList;
+        vector<ExtensionFramePass> _passes;
         /// @brief 이번 프레임의 합친 선언입니다(레지스트리 것, `collectFrame` ~ `releaseFrame` 에서만 가리킨다). 임시 텍스처 요청(`ExtensionPassBuilder::createTexture`)도 여기 있다.
         const ExtensionPassBuilder* _pDeclaration{ nullptr };
         /// @brief 받아들일 패스 · 프로그램 서술 · 프록시를 고르는 프레임마다의 임시 목록입니다(용량을 남겨 쓴다).

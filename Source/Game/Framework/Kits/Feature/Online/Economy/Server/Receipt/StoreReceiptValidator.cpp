@@ -165,9 +165,9 @@ namespace sw
         inoutResult._storeBuyerID = info._storeBuyerID;
         inoutResult._purchaseTime = info._purchaseTime;
         inoutResult._bSandbox     = info._bSandbox;
-        if ( info._itemList.empty() == false )
-            inoutResult._itemList = info._itemList;
-        for ( ReceiptLineItem& item : inoutResult._itemList )
+        if ( info._items.empty() == false )
+            inoutResult._items = info._items;
+        for ( ReceiptLineItem& item : inoutResult._items )
         {
             if ( item._productID.empty() )
                 item._productID = query._productID; // 상품을 정해 물었으면 답은 상품을 되풀이하지 않을 수 있다
@@ -189,7 +189,7 @@ namespace sw
             Internal::reject( inoutResult, "the store answered for another order" ); // 묻지 않은 주문의 답으로 지급하지 않는다
             return;
         }
-        for ( const ReceiptLineItem& item : inoutResult._itemList )
+        for ( const ReceiptLineItem& item : inoutResult._items )
         {
             if ( query._productID.empty() == false && item._productID != query._productID )
             {
@@ -199,12 +199,12 @@ namespace sw
         }
         if ( info._status != ReceiptStatus::Valid )
             return; // 환불은 지급할 것을 고르지 않는다
-        if ( info._itemList.empty() )
+        if ( info._items.empty() )
         {
             Internal::reject( inoutResult, "the store order has no product" ); // 상품이 없는 주문은 지급할 것이 없다
             return;
         }
-        for ( const ReceiptLineItem& item : inoutResult._itemList )
+        for ( const ReceiptLineItem& item : inoutResult._items )
         {
             if ( item.isValid() )
                 continue;
@@ -240,7 +240,7 @@ namespace sw
         result._transactionID = call._query._transactionID;
         result._buyerRule     = _buyerRule;
         if ( call._query._productID.empty() == false )
-            result._itemList.push_back( ReceiptLineItem{ call._query._productID, 0 } ); // 수는 답이 정한다
+            result._items.push_back( ReceiptLineItem{ call._query._productID, 0 } ); // 수는 답이 정한다
         return result;
     }
 
@@ -263,7 +263,7 @@ namespace sw
             // 요청에 실을 수 없는 영수증은 스토어에 묻지 않고 거절한다(다른 인자를 끼워 넣는 길을 막는다).
             ReceiptValidationResult result = makeResult( call );
             result._transactionID.clear();
-            result._itemList.clear();
+            result._items.clear();
             result._status      = ReceiptStatus::Invalid;
             result._failureText = string( read.error().message() );
             _completionBuffer.push( std::move( result ) );

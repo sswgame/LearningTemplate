@@ -192,7 +192,7 @@ namespace sw
         PROPERTY()
         optional<float32> _max{};
         PROPERTY( Name = "options" )
-        vector<hashed_string> _optionList{}; ///< 선택지 이름 목록(대상 매개변수의 항목인지는 읽은 뒤 본다)
+        vector<hashed_string> _options{}; ///< 선택지 이름 목록(대상 매개변수의 항목인지는 읽은 뒤 본다)
     };
 
     /** @brief 고르기와 부착의 항목 하나입니다. 비워 둔 항목은 그 효과가 없다는 뜻입니다. */
@@ -211,7 +211,7 @@ namespace sw
     /** @brief 다른 매개변수에 건 조건입니다. 맞지 않으면 이 매개변수는 꺼지고 값이 쓰이지 않습니다. */
     struct CustomizationConditionDef
     {
-        vector<hashed_string> _optionList{}; ///< 고르기와 부착: 이 항목들 중 하나
+        vector<hashed_string> _options{}; ///< 고르기와 부착: 이 항목들 중 하나
         hashed_string         _parameter{};
         float32               _min{ 0.0f }; ///< 슬라이더: [min, max]
         float32               _max{ 0.0f };
@@ -251,7 +251,7 @@ namespace sw
     struct SW_GAME_API CustomizationParamDef
     {
         vector<CustomizationDriveDef>     _drives{};
-        vector<CustomizationOptionDef>    _optionList{};
+        vector<CustomizationOptionDef>    _options{};
         vector<CustomizationConditionDef> _conditions{};
         vector<float4>                    _swatches{}; ///< 견본 묶음의 색(`palette` — 읽기가 채운다). 있으면 정규화가 가장 가까운 견본으로 맞춘다
         float4                            _defaultColor{ 1.0f, 1.0f, 1.0f, 1.0f };
@@ -296,7 +296,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        vector<CustomizationParamDef>     _parameterList{};
+        vector<CustomizationParamDef>     _parameters{};
         vector<CustomizationMigrationDef> _migrations{}; ///< 판 1..`_version` 의 단계(`_migrations[n]` 은 판 n+1 로 올린다 — 읽기가 빈 판 없이 맞춘다)
         PROPERTY( Required )
         hashed_string _id{};

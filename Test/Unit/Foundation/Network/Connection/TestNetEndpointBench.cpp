@@ -45,7 +45,7 @@ namespace
     {
         LoopbackNetwork                             _network{};
         NetEndpoint                                 _server{};
-        PagedArray<NetEndpoint, PagedArraySequence> _clientList{};
+        PagedArray<NetEndpoint, PagedArraySequence> _clients{};
         MonotonicNanoseconds                        _time{};
         int64                                       _updateNanos{ 0 };
 
@@ -59,7 +59,7 @@ namespace
                 return false;
             for ( int32 index = 0; index < clientCount; ++index )
             {
-                NetEndpoint& client = _clientList.emplace_back();
+                NetEndpoint& client = _clients.emplace_back();
                 if ( client.initialize( _network.createEndpoint( static_cast<uint16>( 5000 + index ) ), settings ) == false )
                     return false;
                 if ( client.connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ) == false )
@@ -76,7 +76,7 @@ namespace
         void step()
         {
             _time += NetEndpointBenchInternal::kFrame;
-            for ( NetEndpoint& client : _clientList )
+            for ( NetEndpoint& client : _clients )
             {
                 client.update( _time );
             }
@@ -90,7 +90,7 @@ namespace
         void sendFromEveryClient()
         {
             const uint8 messages[NetEndpointBenchInternal::kMessageSize] = { NetMessageRange::kGame };
-            for ( NetEndpoint& client : _clientList )
+            for ( NetEndpoint& client : _clients )
             {
                 (void)client.send( NetSendTarget::connection( 0 ), NetChannelType::Unreliable, messages, NetEndpointBenchInternal::kMessageSize );
             }

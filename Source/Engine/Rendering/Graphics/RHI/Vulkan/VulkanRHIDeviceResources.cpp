@@ -1268,7 +1268,7 @@ namespace sw
         VkPipelineColorBlendAttachmentState colorBlendAttachments[kMaxColorAttachments]{};
         for ( uint32 blendIndex = 0; blendIndex < blendCount; ++blendIndex )
         {
-            const BlendTargetState& source                   = renderState._blendTargetArray[blendIndex];
+            const BlendTargetState& source                   = renderState._blendTargets[blendIndex];
             colorBlendAttachments[blendIndex].colorWriteMask = static_cast<VkColorComponentFlags>( source._colorWriteMask ); // 비트가 같다(ColorWriteMask)
             // 블렌드 지원은 형식마다 선택이다(R16G16_SNORM 등, lavapipe 는 없다). 못 섞는 첨부는 덮어쓴다 - 겹침 보기가 G버퍼 전체에 블렌드를 켜도 값을 보는 것은 알베도 칸이다.
             // 형식이 없으면 ensurePipelineRenderPass 가 R8G8B8A8_UNORM 으로 두며 그 형식은 블렌드가 필수다.

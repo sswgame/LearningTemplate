@@ -237,7 +237,7 @@ namespace sw
         static uint64  loadValue( const BlackboardValue& value, const uint64* ) { return value._object; }
 
     private:
-        vector<Entry> _entryList; ///< 선언 차례. 키가 수십 개 이하라 해시 비교로 훑는 쪽이 해시 표보다 싸고, 값을 두고 지울 때 할당이 없다
+        vector<Entry> _entries; ///< 선언 차례. 키가 수십 개 이하라 해시 비교로 훑는 쪽이 해시 표보다 싸고, 값을 두고 지울 때 할당이 없다
         uint32        _revision;
     };
 } // namespace sw

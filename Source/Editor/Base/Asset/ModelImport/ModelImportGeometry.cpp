@@ -227,7 +227,7 @@ namespace sw::editor
     bool ModelImportGeometry::appendMorphTargets( const cgltf_primitive& primitive, const cgltf_mesh* pSourceMesh, const float32 ( &worlds )[ModelImportUtil::kMatrixFloatCount], uint32 baseVertex,
                                                   cgltf_size vertexCount, ModelImportUtil::ImportMesh& inoutMesh )
     {
-        const size_t totalCount = inoutMesh._vertexList.size();
+        const size_t totalCount = inoutMesh._vertices.size();
         // 이름 → 번호를 한 번 색인한다 — 모프마다 이름 목록을 훑지 않는다(모프 수의 제곱). 새 이름은 목록 끝에 붙는다(순서 그대로).
         unordered_map<hashed_string, size_t> morphIndexMap;
         for ( size_t morphIndex = 0; morphIndex < inoutMesh._morphNames.size(); ++morphIndex )
@@ -390,9 +390,9 @@ namespace sw::editor
             }
             else if ( pSkin != nullptr )
             {
-                vertex._jointArray[0] = pSkin->_rigidBone;
+                vertex._joints[0] = pSkin->_rigidBone;
             }
-            inoutMesh._vertexList.push_back( vertex );
+            inoutMesh._vertices.push_back( vertex );
         }
         return true;
     }
@@ -414,7 +414,7 @@ namespace sw::editor
             ++inoutMesh._skippedPrimitiveCount;
             return true;
         }
-        const uint32     baseVertex  = static_cast<uint32>( inoutMesh._vertexList.size() );
+        const uint32     baseVertex  = static_cast<uint32>( inoutMesh._vertices.size() );
         const cgltf_size vertexCount = accessors._pPosition->count;
         if ( appendPrimitiveVertices( primitive, accessors, worlds, pSkin, inoutMesh ) == false )
             return false;
@@ -445,9 +445,9 @@ namespace sw::editor
                 ++brokenCount;
                 continue;
             }
-            inoutMesh._indexList.push_back( corners[0] );
-            inoutMesh._indexList.push_back( bSwapWinding ? corners[2] : corners[1] );
-            inoutMesh._indexList.push_back( bSwapWinding ? corners[1] : corners[2] );
+            inoutMesh._indices.push_back( corners[0] );
+            inoutMesh._indices.push_back( bSwapWinding ? corners[2] : corners[1] );
+            inoutMesh._indices.push_back( bSwapWinding ? corners[1] : corners[2] );
             inoutMesh._triangleMaterials.push_back( primitive.material );
             inoutMesh._triangleSourceMeshes.push_back( pSourceMesh );
         }
@@ -470,15 +470,15 @@ namespace sw::editor
         float32 weightSum = 0.0f;
         for ( uint32 influence = 0; influence < ModelImportUtil::kInfluenceCount; ++influence )
         {
-            const bool bValid                  = joints[influence] < skin._jointToBone.size() && skin._jointToBone[joints[influence]] >= 0;
-            inoutVertex._jointArray[influence] = bValid ? static_cast<uint16>( skin._jointToBone[joints[influence]] ) : 0u;
-            inoutVertex._weights[influence]    = bValid ? MathUtil::max( pWeight[influence], 0.0f ) : 0.0f;
+            const bool bValid               = joints[influence] < skin._jointToBone.size() && skin._jointToBone[joints[influence]] >= 0;
+            inoutVertex._joints[influence]  = bValid ? static_cast<uint16>( skin._jointToBone[joints[influence]] ) : 0u;
+            inoutVertex._weights[influence] = bValid ? MathUtil::max( pWeight[influence], 0.0f ) : 0.0f;
             weightSum += inoutVertex._weights[influence];
         }
         if ( weightSum <= MathUtil::kEpsilon )
         {
-            inoutVertex._jointArray[0] = skin._rigidBone;
-            inoutVertex._weights[0]    = 1.0f;
+            inoutVertex._joints[0]  = skin._rigidBone;
+            inoutVertex._weights[0] = 1.0f;
             for ( uint32 influence = 1; influence < ModelImportUtil::kInfluenceCount; ++influence )
             {
                 inoutVertex._weights[influence] = 0.0f;
@@ -554,26 +554,26 @@ namespace sw::editor
         const float3 translation = ModelImportUtil::convertToEngineSpace( float3{ rule._translations } );
         if ( translation.getLength() > 0.0f )
         {
-            for ( ModelImportUtil::ImportVertex& vertex : inoutMesh._vertexList )
+            for ( ModelImportUtil::ImportVertex& vertex : inoutMesh._vertices )
             {
                 vertex._position = vertex._position + translation;
             }
         }
 
         const ModelRecenter recenter = rule._recenter;
-        if ( recenter == ModelRecenter::None || inoutMesh._indexList.empty() )
+        if ( recenter == ModelRecenter::None || inoutMesh._indices.empty() )
             return;
 
-        float3 minimum = inoutMesh._vertexList[inoutMesh._indexList[0]]._position;
+        float3 minimum = inoutMesh._vertices[inoutMesh._indices[0]]._position;
         float3 maximum = minimum;
-        for ( const uint32 index : inoutMesh._indexList )
+        for ( const uint32 index : inoutMesh._indices )
         {
-            minimum = float3::min( minimum, inoutMesh._vertexList[index]._position );
-            maximum = float3::max( maximum, inoutMesh._vertexList[index]._position );
+            minimum = float3::min( minimum, inoutMesh._vertices[index]._position );
+            maximum = float3::max( maximum, inoutMesh._vertices[index]._position );
         }
         const float32 offsetY = recenter == ModelRecenter::BottomCenter ? -minimum._y : 0.0f;
         const float3  offset{ -( minimum._x + maximum._x ) * 0.5f, offsetY, -( minimum._z + maximum._z ) * 0.5f };
-        for ( ModelImportUtil::ImportVertex& vertex : inoutMesh._vertexList )
+        for ( ModelImportUtil::ImportVertex& vertex : inoutMesh._vertices )
         {
             vertex._position = vertex._position + offset;
         }
@@ -629,50 +629,50 @@ namespace sw::editor
         MeshSkinVertex skin{};
         for ( uint32 influence = 0; influence < ModelImportUtil::kInfluenceCount; ++influence )
         {
-            skin._jointArray[influence] = source._jointArray[influence];
-            skin._weights[influence]    = source._weights[influence];
+            skin._joints[influence]  = source._joints[influence];
+            skin._weights[influence] = source._weights[influence];
         }
         return skin;
     }
 
     void ModelImportGeometry::optimizeTriangleRange( ModelImportUtil::ImportMesh& inoutMesh, size_t begin, size_t end )
     {
-        if ( end <= begin || inoutMesh._vertexList.empty() )
+        if ( end <= begin || inoutMesh._vertices.empty() )
             return;
-        uint32*      pIndex      = inoutMesh._indexList.data() + begin * 3;
+        uint32*      pIndex      = inoutMesh._indices.data() + begin * 3;
         const size_t indexCount  = ( end - begin ) * 3;
-        const size_t vertexCount = inoutMesh._vertexList.size();
+        const size_t vertexCount = inoutMesh._vertices.size();
         meshopt_optimizeVertexCache( pIndex, pIndex, indexCount, vertexCount );
-        meshopt_optimizeOverdraw( pIndex, pIndex, indexCount, inoutMesh._vertexList[0]._position.data(), vertexCount, sizeof( ModelImportUtil::ImportVertex ), kOverdrawThreshold );
+        meshopt_optimizeOverdraw( pIndex, pIndex, indexCount, inoutMesh._vertices[0]._position.data(), vertexCount, sizeof( ModelImportUtil::ImportVertex ), kOverdrawThreshold );
     }
 
     void ModelImportGeometry::makeMeshData( ModelImportUtil::ImportMesh& inoutMesh, uint32 skinBoneCount, MeshAssetData& outData )
     {
         // 메시 전체를 한 묶음으로 최적화한다 — 구간이 있는 메시는 묶음마다 최적화하고 순서를 지켜 펼친다(populateMaterialSections · makeMeshDataInOrder).
-        optimizeTriangleRange( inoutMesh, 0, inoutMesh._indexList.size() / 3 );
+        optimizeTriangleRange( inoutMesh, 0, inoutMesh._indices.size() / 3 );
         makeMeshDataInOrder( inoutMesh, skinBoneCount, outData );
     }
 
     void ModelImportGeometry::makeMeshDataInOrder( const ModelImportUtil::ImportMesh& inoutMesh, uint32 skinBoneCount, MeshAssetData& outData )
     {
         outData = MeshAssetData{};
-        if ( inoutMesh._indexList.empty() )
+        if ( inoutMesh._indices.empty() )
             return;
-        const vector<uint32>& indexList = inoutMesh._indexList;
+        const vector<uint32>& indexList = inoutMesh._indices;
 
         // 원본 정점을 처음 쓰인 순서로 한 번씩 싣는다(정점 읽기 순서가 삼각형 순서를 따른다 — meshopt 의 정점 가져오기 최적화와 같은 순서).
         // 노멀이 없는 원본 정점만 삼각형마다 나눈다 — 면 노멀이 삼각형마다 다르다. 형상 정점 순서(`CharacterMeshUtil::makeWeldedGeometry`)는
         // 풀어 쓰던 때와 같다: 위치가 처음 나오는 모서리에서 그 정점이 처음 만들어진다.
-        vector<uint32> sourceToOutput( inoutMesh._vertexList.size(), constant::invalid_index::kUint32 );
+        vector<uint32> sourceToOutput( inoutMesh._vertices.size(), constant::invalid_index::kUint32 );
         vector<uint32> outputSources; // 출력 정점마다 원본 정점(모프 차이를 옮길 때 쓴다)
-        outData._vertexList.reserve( inoutMesh._vertexList.size() );
-        outData._indexList.reserve( indexList.size() );
+        outData._vertices.reserve( inoutMesh._vertices.size() );
+        outData._indices.reserve( indexList.size() );
         if ( skinBoneCount > 0 )
-            outData._skinVertices.reserve( inoutMesh._vertexList.size() );
+            outData._skinVertices.reserve( inoutMesh._vertices.size() );
         for ( size_t triangleStart = 0; triangleStart + 2 < indexList.size(); triangleStart += 3 )
         {
-            const ModelImportUtil::ImportVertex* corners[3] = { &inoutMesh._vertexList[indexList[triangleStart]], &inoutMesh._vertexList[indexList[triangleStart + 1]],
-                                                                &inoutMesh._vertexList[indexList[triangleStart + 2]] };
+            const ModelImportUtil::ImportVertex* corners[3] = { &inoutMesh._vertices[indexList[triangleStart]], &inoutMesh._vertices[indexList[triangleStart + 1]],
+                                                                &inoutMesh._vertices[indexList[triangleStart + 2]] };
             const float3                         faceNormal = ( corners[1]->_position - corners[0]->_position ).cross( corners[2]->_position - corners[0]->_position ).normalizedOr( float3{}, MathUtil::kEpsilon );
             for ( uint32 corner = 0; corner < 3; ++corner )
             {
@@ -680,14 +680,14 @@ namespace sw::editor
                 const bool   bShared = corners[corner]->_bHasNormal;
                 if ( bShared && sourceToOutput[source] != constant::invalid_index::kUint32 )
                 {
-                    outData._indexList.push_back( sourceToOutput[source] );
+                    outData._indices.push_back( sourceToOutput[source] );
                     continue;
                 }
-                const uint32 output = static_cast<uint32>( outData._vertexList.size() );
+                const uint32 output = static_cast<uint32>( outData._vertices.size() );
                 if ( bShared )
                     sourceToOutput[source] = output;
-                outData._indexList.push_back( output );
-                outData._vertexList.push_back( makeMeshVertex( *corners[corner], faceNormal ) );
+                outData._indices.push_back( output );
+                outData._vertices.push_back( makeMeshVertex( *corners[corner], faceNormal ) );
                 outputSources.push_back( source );
                 if ( skinBoneCount > 0 )
                     outData._skinVertices.push_back( makeSkinVertex( *corners[corner] ) );
@@ -717,10 +717,10 @@ namespace sw::editor
         outLevels.clear();
         if ( rule._lods.empty() )
             return true;
-        const size_t sourceIndexCount = mesh._indexList.size();
-        const size_t vertexCount      = mesh._vertexList.size();
+        const size_t sourceIndexCount = mesh._indices.size();
+        const size_t vertexCount      = mesh._vertices.size();
         // meshopt 의 오차는 메시 크기에 대한 비율이다. 이 배율을 곱해 메시 공간 거리로 싣는다(meshoptimizer.h `meshopt_simplifyScale`).
-        const float32 errorScale    = meshopt_simplifyScale( mesh._vertexList[0]._position.data(), vertexCount, sizeof( ModelImportUtil::ImportVertex ) );
+        const float32 errorScale    = meshopt_simplifyScale( mesh._vertices[0]._position.data(), vertexCount, sizeof( ModelImportUtil::ImportVertex ) );
         float32       previousError = 0.0f;
         for ( size_t lodIndex = 0; lodIndex < rule._lods.size(); ++lodIndex )
         {
@@ -729,10 +729,10 @@ namespace sw::editor
             const size_t              targetIndexCount    = MathUtil::max( static_cast<size_t>( static_cast<float32>( sourceTriangleCount ) * lodRule._triangleRatio ), size_t{ 1 } ) * 3;
             // 펼치기는 인덱스 메시를 받는다 — 정점은 원본 그대로, 인덱스만 단순화한 것으로 바꾼다(단순화는 정점을 옮기지 않고 고른다).
             ModelImportUtil::ImportMesh simplified{};
-            simplified._vertexList = mesh._vertexList;
-            simplified._indexList.resize( sourceIndexCount );
+            simplified._vertices = mesh._vertices;
+            simplified._indices.resize( sourceIndexCount );
             float32      resultError = 0.0f;
-            const size_t indexCount  = meshopt_simplify( simplified._indexList.data(), mesh._indexList.data(), sourceIndexCount, mesh._vertexList[0]._position.data(), vertexCount,
+            const size_t indexCount  = meshopt_simplify( simplified._indices.data(), mesh._indices.data(), sourceIndexCount, mesh._vertices[0]._position.data(), vertexCount,
                                                          sizeof( ModelImportUtil::ImportVertex ), targetIndexCount, lodRule._maxError, 0, &resultError );
             const bool   bReduced    = 0 < indexCount && indexCount < sourceIndexCount;
             if ( bReduced == false )
@@ -742,13 +742,13 @@ namespace sw::editor
                 outLevels.clear();
                 return false;
             }
-            simplified._indexList.resize( indexCount );
+            simplified._indices.resize( indexCount );
             optimizeTriangleRange( simplified, 0, indexCount / 3 );
             MeshAssetData expanded{};
             makeMeshDataInOrder( simplified, skinBoneCount, expanded );
             MeshLODLevel level{};
-            level._vertexList   = std::move( expanded._vertexList );
-            level._indexList    = std::move( expanded._indexList );
+            level._vertices     = std::move( expanded._vertices );
+            level._indices      = std::move( expanded._indices );
             level._skinVertices = std::move( expanded._skinVertices );
             // 단계는 원본에서 따로 줄여 거친 단계의 오차가 앞 단계보다 작게 나올 수 있다. 앞 단계와의 최대를 적어 단계 순서와 오차 순서를 맞춘다(`Mesh::setLODs`).
             level._error  = MathUtil::max( resultError * errorScale, previousError );

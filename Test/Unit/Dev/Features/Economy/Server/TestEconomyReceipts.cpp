@@ -138,7 +138,7 @@ namespace
             input._accountID              = accountID;
             input._now                    = kNow;
             input._bAcceptSandbox         = bAcceptSandbox ? SW_TRUE : SW_FALSE;
-            input._receipt._itemList.push_back( ReceiptLineItem{ string( productID ), 1 } );
+            input._receipt._items.push_back( ReceiptLineItem{ string( productID ), 1 } );
             return redeemInput( connection, input );
         }
 
@@ -148,7 +148,7 @@ namespace
             EconomyRedeemInput input;
             input._receipt._storeName     = "fake";
             input._receipt._transactionID = "tx1";
-            input._receipt._itemList      = std::move( items );
+            input._receipt._items      = std::move( items );
             input._receipt._status        = ReceiptStatus::Valid;
             input._accountID              = accountID;
             input._now                    = kNow;
@@ -177,7 +177,7 @@ namespace
             input._pExternalLinks                    = pLinks;
             input._accountID                         = accountID;
             input._now                               = kNow;
-            input._receipt._itemList.push_back( ReceiptLineItem{ "com.x.gem100", 1 } );
+            input._receipt._items.push_back( ReceiptLineItem{ "com.x.gem100", 1 } );
             EconomyRedeemReply reply;
             return EconomyStoreLogic::redeemReceipt( _database, _currencies, _offers, input, reply );
         }
@@ -362,7 +362,7 @@ namespace
             ReceiptValidationResult& result = _results.emplace_back();
             result._storeName               = "fake";
             result._transactionID           = request._payload;
-            result._itemList.push_back( ReceiptLineItem{ "com.x.gem100", 1 } );
+            result._items.push_back( ReceiptLineItem{ "com.x.gem100", 1 } );
             StringBuilder<constant::buffer::kMax256> deliveryKey;
             deliveryKey.appendFormat( "key.%#", request._payload );
             result._deliveryKey      = deliveryKey.toString();
@@ -594,7 +594,7 @@ namespace
             input._pItemCatalog           = &_items;
             input._randomRoll             = randomRoll;
             input._bRandomReady           = SW_TRUE;
-            input._receipt._itemList.push_back( ReceiptLineItem{ "com.x.blade", quantity } );
+            input._receipt._items.push_back( ReceiptLineItem{ "com.x.blade", quantity } );
             return redeemInput( _database, input );
         }
 
@@ -1618,7 +1618,7 @@ SW_TEST_CASE( EconomyReceiptsTest, DeliveryRecordRules )
     SW_EXPECT_TRUE( fixture._database.commit( broken ) == ServiceStoreResult::Ok );
     ServiceScanPage<ReceiptDeliveryTask> page;
     SW_EXPECT_TRUE( EconomyStoreLogic::listDeliveries( fixture._database, "", 10, page ) == ServiceStoreResult::Ok );
-    SW_EXPECT_TRUE( page._itemList.empty() );
+    SW_EXPECT_TRUE( page._items.empty() );
     SW_EXPECT_FALSE( page.hasMore() );
     SW_EXPECT_TRUE( EconomyStoreLogic::removeDelivery( fixture._database, "a" ) == ServiceStoreResult::Ok );
 }

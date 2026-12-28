@@ -33,8 +33,8 @@ namespace sw
     /** @brief 프리셋의 꾸미기 값 하나입니다. 고정 값이거나 범위, 후보 목록입니다. 종류는 스키마가 정합니다. */
     struct CharacterAppearanceValueDef
     {
-        vector<hashed_string> _optionList{}; ///< 고르기와 부착의 후보(하나면 고정)
-        vector<float4>        _colorList{};  ///< 색 후보(하나면 고정)
+        vector<hashed_string> _options{}; ///< 고르기와 부착의 후보(하나면 고정)
+        vector<float4>        _colors{};  ///< 색 후보(하나면 고정)
         hashed_string         _parameter{};
         float32               _min{ 0.0f }; ///< 슬라이더 값. [min, max] 에서 뽑으며, 같으면 고정이다
         float32               _max{ 0.0f };
@@ -45,7 +45,7 @@ namespace sw
     struct CharacterAppearanceSlotDef
     {
         CustomizationValueSet _customization{}; ///< 그 아이템 인스턴스의 꾸미기 값
-        vector<hashed_string> _itemList{};      ///< 후보(하나면 고정). 비어 있고 `_bClear` 가 켜져 있으면 슬롯을 비운다
+        vector<hashed_string> _items{};         ///< 후보(하나면 고정). 비어 있고 `_bClear` 가 켜져 있으면 슬롯을 비운다
         hashed_string         _slot{};
         hashed_string         _visibleVisual{}; ///< 형상 변경
         hashed_string         _state{};
@@ -59,19 +59,19 @@ namespace sw
     {
         REFLECT_BODY();
 
-        vector<CharacterAppearanceValueDef> _valueList{};
+        vector<CharacterAppearanceValueDef> _values{};
         vector<CharacterAppearanceSlotDef>  _slots{};
         vector<AppearanceSocketOverride>    _socketOverrides{};
-        vector<SkinLayerValue>              _skinLayerList{}; ///< 피부 층(`<SkinLayer>` — NPC 화장 · 문신). 적으면 부모의 층 목록을 통째로 바꾼다(쌓는 순서가 뜻이다)
-        vector<hashed_string>               _setList{};
+        vector<SkinLayerValue>              _skinLayers{}; ///< 피부 층(`<SkinLayer>` — NPC 화장 · 문신). 적으면 부모의 층 목록을 통째로 바꾼다(쌓는 순서가 뜻이다)
+        vector<hashed_string>               _sets{};
         PROPERTY( Name = "bodyType" )
         vector<hashed_string> _bodyTypes{}; ///< 후보
         PROPERTY( Name = "bodyShape" )
         vector<hashed_string> _bodyShapes{}; ///< 후보
         PROPERTY( Name = "face" )
-        vector<hashed_string> _faceList{}; ///< 후보
+        vector<hashed_string> _faces{}; ///< 후보
         PROPERTY( Name = "body" )
-        vector<hashed_string> _bodyList{}; ///< 몸 외형(ItemVisual id) 후보
+        vector<hashed_string> _bodies{}; ///< 몸 외형(ItemVisual id) 후보
         PROPERTY()
         TagContainer _tags{};
         PROPERTY( Required )
@@ -94,7 +94,7 @@ namespace sw
         CustomizationValueSet            _customization{};
         vector<AppearanceSlotRequest>    _slots{};
         vector<AppearanceSocketOverride> _socketOverrides{};
-        vector<SkinLayerValue>           _skinLayerList{}; ///< 피부 층(화장 · 문신) — 선택이 준다. 프리셋 데이터에는 아직 없다
+        vector<SkinLayerValue>           _skinLayers{}; ///< 피부 층(화장 · 문신) — 선택이 준다. 프리셋 데이터에는 아직 없다
         TagContainer                     _tags{};
         hashed_string                    _presetID{};
         hashed_string                    _schema{};
@@ -108,7 +108,7 @@ namespace sw
         /** @brief 모든 칸이 같은 사양인지입니다. 같은 사양은 같은 해석을 낸다(`CharacterAppearanceState::setSpec` 이 이것으로 다시 해석을 건너뛴다) — 칸을 더하면 여기에도 더한다. */
         bool operator==( const ExpandedAppearance& other ) const
         {
-            return _customization == other._customization && _slots == other._slots && _socketOverrides == other._socketOverrides && _skinLayerList == other._skinLayerList &&
+            return _customization == other._customization && _slots == other._slots && _socketOverrides == other._socketOverrides && _skinLayers == other._skinLayers &&
                    _tags.getTags() == other._tags.getTags() && _presetID == other._presetID && _schema == other._schema && _bodyType == other._bodyType && _bodyShape == other._bodyShape &&
                    _face == other._face && _bodyVisual == other._bodyVisual && _bodyProfile == other._bodyProfile && _seed == other._seed;
         }

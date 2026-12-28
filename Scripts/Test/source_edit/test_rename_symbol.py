@@ -585,8 +585,8 @@ class TextReaderTest(unittest.TestCase):
     def test_localization_rule_must_hit_data(self) -> None:
         """34228342b47: 데이터의 속성은 `choiceList` 인데 현지화 규칙은 `choices` 를 가리켰다."""
         project = '<LocalizationProject>\n<assetRules><rule files=".rules.xml" attribute="{}"><elements><item>Rule</item></elements></rule></assetRules>\n</LocalizationProject>'
-        data = {"Content/hub.rules.xml": '<Rules><Rule choiceList="a, b"/></Rules>'}
-        assert self._find({"Content/hub.locproject.xml": project.format("choiceList"), **data}) == []
+        data = {"Content/hub.rules.xml": '<Rules><Rule choices="a, b"/></Rules>'}
+        assert self._find({"Content/hub.locproject.xml": project.format("choices"), **data}) == []
         problem, = self._find({"Content/hub.locproject.xml": project.format("choices"), **data})
         assert problem.startswith("Content/hub.locproject.xml:2: ") and "<Rule> choices" in problem, problem
 

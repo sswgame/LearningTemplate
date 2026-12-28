@@ -111,7 +111,7 @@ namespace sw
             {
                 UIStyleTransition::Entry entry = source;
                 entry._field                   = field;
-                VectorUtil::upsertBy<&UIStyleTransition::Entry::_field>( inoutTransition._entryList, entry );
+                VectorUtil::upsertBy<&UIStyleTransition::Entry::_field>( inoutTransition._entries, entry );
             }
 
             /** @brief 필드 @p field 의 진행 중인 채널이 있으면 그 지금 값을 @p outFrom 에 담고 채널을 뺍니다(새 채널이 그 값에서 이어 간다). */
@@ -119,7 +119,7 @@ namespace sw
             {
                 if ( pState == nullptr )
                     return false;
-                vector<UIStyleTransitionState::Channel>& channels = pState->_channelList;
+                vector<UIStyleTransitionState::Channel>& channels = pState->_channels;
                 for ( size_t channelIndex = 0; channelIndex < channels.size(); ++channelIndex )
                 {
                     if ( channels[channelIndex]._field != field )
@@ -135,7 +135,7 @@ namespace sw
 
     const UIStyleTransition::Entry* UIStyleTransition::findEntry( UIStyleField field ) const
     {
-        return VectorUtil::findBy<&Entry::_field>( _entryList, field );
+        return VectorUtil::findBy<&Entry::_field>( _entries, field );
     }
 
     expected<void> UIStyleTransition::parse( string_view text, UIStyleTransition& outTransition )
@@ -166,7 +166,7 @@ namespace sw
         const PanelWidget* pParent = widget.getParent();
         if ( pParent == nullptr || pParent->_styleTransition == nullptr )
             return false;
-        for ( const UIStyleTransitionState::Channel& channel : pParent->_styleTransition->_channelList )
+        for ( const UIStyleTransitionState::Channel& channel : pParent->_styleTransition->_channels )
         {
             if ( channel._field != field )
                 continue;
@@ -187,7 +187,7 @@ namespace sw
         using Internal = UIStyleTransitionStateInternal;
         // 보이는 값은 새 목표에 도는 필드의 지금 값을 반영한 것이다. 새로 들어온 위젯이면 트리의 전환 목록에 올린다.
         state._shown = newStyle;
-        for ( const UIStyleTransitionState::Channel& channel : state._channelList )
+        for ( const UIStyleTransitionState::Channel& channel : state._channels )
         {
             float32 values[WidgetStyle::kComponentCount]{};
             Internal::evaluateChannel( channel, values );
@@ -277,12 +277,12 @@ namespace sw
                 continue;
             if ( state == nullptr )
                 state = make_unique<UIStyleTransitionState>();
-            state->_channelList.push_back( channel );
+            state->_channels.push_back( channel );
         }
 
         if ( state == nullptr )
             return;
-        if ( state->_channelList.empty() )
+        if ( state->_channels.empty() )
         {
             state.reset();
             return;
@@ -309,7 +309,7 @@ namespace sw
             }
             UIStyleTransitionState& state             = *pWidget->_styleTransition;
             uint32                  changedProperties = 0;
-            for ( UIStyleTransitionState::Channel& channel : state._channelList )
+            for ( UIStyleTransitionState::Channel& channel : state._channels )
             {
                 channel._elapsed = bReduceMotion ? ( channel._delay + channel._duration ).toSecondsFloat32() : channel._elapsed + step;
                 float32 values[WidgetStyle::kComponentCount]{};
@@ -320,10 +320,10 @@ namespace sw
                 state._shown._value.writeComponents( channel._field, values );
                 changedProperties |= UIStyleFieldTable::makeBit( channel._field );
             }
-            VectorUtil::removeIf( state._channelList, Internal::isFinished ); // 끝난 채널은 한 번에 지운다(남은 순서는 그대로)
+            VectorUtil::removeIf( state._channels, Internal::isFinished ); // 끝난 채널은 한 번에 지운다(남은 순서는 그대로)
             ++updatedCount;
             pWidget->invalidate( UIStylePass::makeDirtyReason( changedProperties ) );
-            if ( state._channelList.empty() )
+            if ( state._channels.empty() )
             {
                 // 끝: 보이는 값이 목표와 같으므로 위젯은 다시 (공유하는) 계산된 스타일을 읽는다.
                 pWidget->_styleTransition.reset();

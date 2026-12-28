@@ -97,7 +97,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( ExtraAttributes )
-        vector<UserSettingsFileValue> _valueList;
+        vector<UserSettingsFileValue> _values;
     };
 
     /** @brief 사용자 파일(`usersettings.json`)의 뿌리 스키마입니다. */
@@ -118,7 +118,7 @@ namespace sw
     /** @brief 사용자 파일 하나의 내용입니다. 읽기 결과이자, 다시 쓸 때 원문 그대로 보관할 몫(모르는 키 · 주인)입니다. */
     struct UserSettingsFileContent
     {
-        vector<UserSettingsFileEntry>        _entryList;
+        vector<UserSettingsFileEntry>        _entries;
         vector<UserSettingsFileOwnerVersion> _foreignOwners; ///< 이 빌드의 스키마에 없는 주인의 판입니다(예: Shipping 이 읽은 Dev 의 `debughud`).
     };
 

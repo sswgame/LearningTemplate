@@ -384,8 +384,8 @@ namespace sw::editor
             string _attribute{};
             int32  _value{ 0 };
         };
-        const MoveFrameData& data         = _model.getCatalog().getAt( move );
-        const IntegerField   fieldArray[] = {
+        const MoveFrameData& data     = _model.getCatalog().getAt( move );
+        const IntegerField   fields[] = {
             {  XMLFields::getFieldAttributeName( &MoveFrameData::_startup ),   data._startup},
             {   XMLFields::getFieldAttributeName( &MoveFrameData::_active ),    data._active},
             { XMLFields::getFieldAttributeName( &MoveFrameData::_recovery ),  data._recovery},
@@ -393,7 +393,7 @@ namespace sw::editor
             {XMLFields::getFieldAttributeName( &MoveFrameData::_blockstun ), data._blockstun},
             {  XMLFields::getFieldAttributeName( &MoveFrameData::_hitstop ),   data._hitstop},
         };
-        for ( const IntegerField& field : fieldArray )
+        for ( const IntegerField& field : fields )
         {
             const ScopedEditorID idScope( field._attribute.c_str() );
             int32                value = field._value;

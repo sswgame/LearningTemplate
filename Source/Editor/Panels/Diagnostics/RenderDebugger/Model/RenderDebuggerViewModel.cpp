@@ -195,7 +195,7 @@ namespace sw::editor
         _state._graphLayout              = RenderGraphLayout::make( graph );
         // 패스 GPU 시간(프로파일러 · gpu.timings 와 같은 구간). 재지 않은 패스(계측 꺼짐 · 슬롯 밖)는 음수로 둔다.
         FrameProfilerSubsystem* const pProfiler = _sources._pProfiler;
-        for ( const RenderGraphSnapshotPass& pass : graph._passList )
+        for ( const RenderGraphSnapshotPass& pass : graph._passes )
         {
             float64    milliseconds = -1.0;
             const bool bTimeFound   = pProfiler != nullptr && GPUTimingRow::findMilliseconds( *pProfiler, pass._name.c_str(), milliseconds );
@@ -313,10 +313,10 @@ namespace sw::editor
     {
         RenderGraphLayout layout{};
         vector<uint32>    rowsInColumn( snapshot._levelCount, 0u );
-        layout._nodes.reserve( snapshot._passList.size() );
-        for ( uint32 passIndex = 0; passIndex < static_cast<uint32>( snapshot._passList.size() ); ++passIndex )
+        layout._nodes.reserve( snapshot._passes.size() );
+        for ( uint32 passIndex = 0; passIndex < static_cast<uint32>( snapshot._passes.size() ); ++passIndex )
         {
-            const uint32 column = snapshot._passList[passIndex]._level;
+            const uint32 column = snapshot._passes[passIndex]._level;
             if ( column >= rowsInColumn.size() )
                 rowsInColumn.resize( column + 1, 0u );
             RenderGraphLayoutNode node{};
@@ -331,9 +331,9 @@ namespace sw::editor
         // 자원마다 마지막으로 쓴 패스 — 읽기(쓰기 아닌 접근)는 그 패스에서 잇는다. 한 패스 안에서는 읽기를 먼저 본다(읽고 쓰는 UAV 가 자기 자신을 잇지 않게).
         vector<optional<uint32>> lastWriters( snapshot._resources.size() );
         unordered_set<uint64>    linkedSet;
-        for ( uint32 passIndex = 0; passIndex < static_cast<uint32>( snapshot._passList.size() ); ++passIndex )
+        for ( uint32 passIndex = 0; passIndex < static_cast<uint32>( snapshot._passes.size() ); ++passIndex )
         {
-            const RenderGraphSnapshotPass& pass = snapshot._passList[passIndex];
+            const RenderGraphSnapshotPass& pass = snapshot._passes[passIndex];
             for ( const RenderGraphSnapshotAccess& access : pass._accesses )
             {
                 const bool bRead        = isRenderGraphWriteAccess( access._access ) == false || access._access == RenderGraphAccess::UnorderedAccess;
@@ -346,7 +346,7 @@ namespace sw::editor
                 // 같은 (앞 패스, 뒤 패스) 쌍은 첫 자원 하나로 한 줄이다 — 이어진 줄을 훑으면 줄 수의 제곱이다.
                 const uint64 linkKey = ( static_cast<uint64>( fromPass ) << 32u ) | passIndex;
                 if ( linkedSet.insert( linkKey ).second )
-                    layout._linkList.push_back( RenderGraphLayoutLink{ fromPass, passIndex, access._resource } );
+                    layout._links.push_back( RenderGraphLayoutLink{ fromPass, passIndex, access._resource } );
             }
             for ( const RenderGraphSnapshotAccess& access : pass._accesses )
             {

@@ -69,7 +69,7 @@ namespace sw::editor
         bool                  isParsed() const { return _parsed.isParsed(); }
         const string&         getError() const { return _error; }
         const CatalogXMLText& getParsed() const { return _parsed; }
-        const vector<Group>&  getGroups() const { return _groupList; }
+        const vector<Group>&  getGroups() const { return _groups; }
         /** @brief 모든 표의 행 수입니다. */
         uint32 countRows() const;
         /** @brief 문서 루트 원소의 이름입니다. 훑지 못했으면 빈 문자열입니다. */
@@ -183,7 +183,7 @@ namespace sw::editor
         EditorDocumentState<string> _state; ///< 저장된 원문 · 되돌리기
         string                      _error;
         CatalogXMLText              _parsed;
-        vector<Group>               _groupList;
+        vector<Group>               _groups;
         CatalogInheritanceView      _inheritance;
         Delegate<void()>            _onUndoApplied; ///< `setUndoAppliedDelegate`
         uint32                      _generation;    ///< `rebuildFromText` 마다 하나 오른다

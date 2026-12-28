@@ -473,7 +473,7 @@ namespace sw
                 file._projectName = project._name;
                 for ( const auto& [key, pSource] : sourceMap )
                 {
-                    PortableObjectEntry& entry = file._entryList.emplace_back();
+                    PortableObjectEntry& entry = file._entries.emplace_back();
                     entry._context             = key;
                     entry._source              = pSource->_source;
                     if ( pSource->_context.empty() == false )
@@ -763,7 +763,7 @@ namespace sw
                     gatherer.addTextOrKey( node._text, "Dialogue line", origin );
                 if ( node._shout.empty() == false )
                     gatherer.addTextOrKey( node._shout, "Dialogue shout", origin );
-                for ( const string& choice : node._choiceList )
+                for ( const string& choice : node._choices )
                 {
                     if ( choice.empty() == false )
                         gatherer.addTextOrKey( choice, "Dialogue choice", origin );
@@ -1063,7 +1063,7 @@ namespace sw
         if ( LocalizationToolsInternal::loadMemoryOrLog( memoryPath, culture, "ImportPo", memory ) == false )
             return false;
 
-        for ( const PortableObjectEntry& poEntry : file._entryList )
+        for ( const PortableObjectEntry& poEntry : file._entries )
         {
             ++outResult._entryCount;
             const auto sourceIt = sourceMap.find( poEntry._context );

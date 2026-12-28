@@ -34,7 +34,7 @@ namespace sw
         /** @param base 사슬의 맨 안쪽(이 칸보다 오래 산다) */
         explicit DecoratorSlotImpl( T& base )
             : _pBase{ &base }
-            , _entryList{}
+            , _entries{}
             , _builtList{}
             , _lastID{ 0 }
             , _builtEntryCount{ 0 }
@@ -55,7 +55,7 @@ namespace sw
         [[nodiscard]] Subscription add( FactoryDelegate make )
         {
             SW_ASSERT( make.isBound() );
-            _entryList.push_back( Entry{ std::move( make ), ++_lastID } );
+            _entries.push_back( Entry{ std::move( make ), ++_lastID } );
             _bDirty = SW_TRUE;
             return issueSubscription( _lastID );
         }
@@ -71,15 +71,15 @@ namespace sw
             if ( _bDirty == SW_FALSE )
                 return false;
             T* pInner = _builtList.empty() ? _pBase : _builtList.back()._pDecorator.get();
-            for ( size_t index = _builtEntryCount; index < _entryList.size(); ++index )
+            for ( size_t index = _builtEntryCount; index < _entries.size(); ++index )
             {
-                unique_ptr<T> pDecorator = _entryList[index]._make( *pInner );
+                unique_ptr<T> pDecorator = _entries[index]._make( *pInner );
                 if ( pDecorator == nullptr )
                     continue;
                 pInner = pDecorator.get();
-                _builtList.push_back( BuiltLayer{ std::move( pDecorator ), _entryList[index]._id } );
+                _builtList.push_back( BuiltLayer{ std::move( pDecorator ), _entries[index]._id } );
             }
-            _builtEntryCount = _entryList.size();
+            _builtEntryCount = _entries.size();
             _bDirty          = SW_FALSE;
             return true;
         }
@@ -90,11 +90,11 @@ namespace sw
 
         void releaseSubscription( uint64 id ) override
         {
-            const optional<size_t> found = VectorUtil::findIndexBy<&Entry::_id>( _entryList, id );
+            const optional<size_t> found = VectorUtil::findIndexBy<&Entry::_id>( _entries, id );
             if ( found.has_value() == false )
                 return;
             const size_t index = *found;
-            VectorUtil::removeAt( _entryList, index );
+            VectorUtil::removeAt( _entries, index );
             // 놓는 DLL 이 아직 올라 있을 때 그 코드의 객체를 지운다. 그 바깥은 뺀 것을 안쪽으로 참조하므로 함께 허물고, 안쪽은 남긴다.
             removeLayersFrom( id );
             _builtEntryCount = MathUtil::min( _builtEntryCount, index );
@@ -125,7 +125,7 @@ namespace sw
         };
 
         T*                 _pBase;
-        vector<Entry>      _entryList; ///< 더한 차례(안쪽 → 바깥)
+        vector<Entry>      _entries;   ///< 더한 차례(안쪽 → 바깥)
         vector<BuiltLayer> _builtList; ///< 지은 사슬(안쪽 → 바깥)
         uint64             _lastID;
         size_t             _builtEntryCount; ///< 사슬에 든 앞쪽 항목 수(그 뒤 항목은 다음 경계에 짓는다)

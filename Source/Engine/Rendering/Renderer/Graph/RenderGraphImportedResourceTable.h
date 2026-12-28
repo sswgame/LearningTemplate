@@ -82,7 +82,7 @@ namespace sw
             return pEntry != nullptr ? pEntry->getTexture() : RHITextureHandle{};
         }
         /** @brief 등록 전부입니다(등록 순서). */
-        const vector<Entry>& getEntries() const { return _entryList; }
+        const vector<Entry>& getEntries() const { return _entries; }
         /** @brief 이름마다 처음 등록한 원소의 번호(`getEntries`)입니다. 이름마다 한 번 할 일(그래프에 들이기)이 이것만 돈다. */
         const vector<uint32>& getFirstEntries() const { return _firstEntries; }
         /** @brief 이름 @p name 의 칸마다 원소 번호입니다(`getEntries`, 등록하지 않은 칸은 `constant::invalid_index::kUint32`). 등록이 없으면 nullptr 입니다. 레벨 콜백이 이름의 모든 칸을 한 묶음으로 옮긴다. */
@@ -97,7 +97,7 @@ namespace sw
         void registerBufferEntry( Entry entry, const RHIStructuredBuffer& buffer );
 
     private:
-        vector<Entry>                                _entryList;
+        vector<Entry>                                _entries;
         vector<uint32>                               _firstEntries;
         unordered_map<hashed_string, vector<uint32>> _slotEntryMap; ///< 이름 → 칸마다 원소 번호. 방출기 수백이 이름 하나를 나눠 써도 찾기가 칸 수와 무관하다. 프레임마다 칸만 비운다(이름은 남긴다)
     };

@@ -789,7 +789,7 @@ namespace sw
             }
             else if ( event._type == BattleRoyaleEvent::Type::SupplyDropLanded )
             {
-                const vector<BattleRoyaleGroundItem>& droppedList = requireMatch().getSupplyDrops()[static_cast<size_t>( event._value )]._itemList;
+                const vector<BattleRoyaleGroundItem>& droppedList = requireMatch().getSupplyDrops()[static_cast<size_t>( event._value )]._items;
                 _groundItems.insert( _groundItems.end(), droppedList.begin(), droppedList.end() );
                 ++_groundItemRevision;
                 if ( const GameObjectManager* const pManager = findManager() )

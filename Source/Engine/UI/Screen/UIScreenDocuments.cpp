@@ -114,7 +114,7 @@ namespace sw
     void UIScreenDocuments::assignDocument( UIScreen& screen, string_view documentPath, vector<UIBindingDef> bindings, vector<string> styleSheets )
     {
         screen._documentPath = PathUtil::normalizePath( documentPath ).str();
-        screen._bindingList  = std::move( bindings );
+        screen._bindings     = std::move( bindings );
         screen._styleSheets  = std::move( styleSheets );
         applyAnimations( screen );
     }
@@ -226,7 +226,7 @@ namespace sw
         }
 
         tree.setRoot( std::move( root ) );
-        screen._bindingList = std::move( bindings );
+        screen._bindings    = std::move( bindings );
         screen._styleSheets = std::move( styleSheets );
         screen._lastFocused = kInvalidWidgetID;
         // 뷰모델은 화면이 그대로 가진다. 식이 새 위젯 번호를 가리키므로 다음 바인딩 단계가 다시 연결하고 모든 필드를 쓴다.

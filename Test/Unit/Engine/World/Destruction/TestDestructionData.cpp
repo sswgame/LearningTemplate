@@ -312,7 +312,7 @@ SW_TEST_CASE( FractureGraphTest, PopulateHierarchyKeepsLeavesAndLinks )
     }
     for ( uint32 leaf = 0; leaf + 1 < 8; ++leaf )
     {
-        graph._linkList.push_back( FractureLink{ leaf, leaf + 1, 1.0f + static_cast<float32>( leaf ) } );
+        graph._links.push_back( FractureLink{ leaf, leaf + 1, 1.0f + static_cast<float32>( leaf ) } );
     }
     const FractureGraph source = graph;
 
@@ -337,8 +337,8 @@ SW_TEST_CASE( FractureGraphTest, PopulateHierarchyKeepsLeavesAndLinks )
     {
         SW_EXPECT_EQUAL( seen, static_cast<uint8>( 1 ) );
     }
-    SW_REQUIRE_EQUAL( graph._linkList.size(), source._linkList.size() );
-    for ( const FractureLink& link : graph._linkList )
+    SW_REQUIRE_EQUAL( graph._links.size(), source._links.size() );
+    for ( const FractureLink& link : graph._links )
     {
         const uint32 oldA = orders[link._leafA];
         const uint32 oldB = orders[link._leafB];
@@ -352,8 +352,8 @@ SW_TEST_CASE( FractureGraphTest, PopulateHierarchyKeepsLeavesAndLinks )
 SW_TEST_CASE( FractureGraphTest, DisconnectedLeavesAreNotClusteredTogether )
 {
     FractureGraph graph = DestructionDataTestUtil::makeLeaves( 4 );
-    graph._linkList.push_back( FractureLink{ 0, 1, 1.0f } );
-    graph._linkList.push_back( FractureLink{ 2, 3, 1.0f } );
+    graph._links.push_back( FractureLink{ 0, 1, 1.0f } );
+    graph._links.push_back( FractureLink{ 2, 3, 1.0f } );
     graph._nodes[2]._centroid = float3{ 0.5f, 0.0f, 0.0f }; // 가까워도 이어지지 않으면 갈린다
 
     vector<uint32>       orders;
@@ -399,11 +399,11 @@ SW_TEST_CASE( FractureGraphTest, IsValidExplainsWhatIsWrong )
     FractureGraph  base = DestructionDataTestUtil::makeLeaves( 2 );
     vector<uint32> orders;
     FractureGraph::populateHierarchy( base, {}, orders );
-    base._linkList.push_back( FractureLink{ 0, 1, 1.0f } );
+    base._links.push_back( FractureLink{ 0, 1, 1.0f } );
     SW_EXPECT_TRUE( ValidationContext::validateToExpected( base, {} ).has_value() );
 
     FractureGraph badLink = base;
-    badLink._linkList[0]  = FractureLink{ 1, 0, 1.0f };
+    badLink._links[0]  = FractureLink{ 1, 0, 1.0f };
     SW_EXPECT_EQUAL( getReasonOf( badLink ), string( "bad link" ) );
 
     FractureGraph badRoot               = base;
@@ -448,11 +448,11 @@ SW_TEST_CASE( FractureAssetValidationTest, PieceVertexRangesDoNotWrap )
         piece._hullPointCount = 3;
         asset._pieces.push_back( piece );
     }
-    asset._vertexList.resize( static_cast<size_t>( kLeafCount ) * 3 );
+    asset._vertices.resize( static_cast<size_t>( kLeafCount ) * 3 );
     asset._triangleSlots.resize( kLeafCount );
     SW_EXPECT_TRUE( ValidationContext::validateToExpected( asset, {} ).has_value() ); // 맞는 조각들
 
-    asset._vertexList.resize( 3 );
+    asset._vertices.resize( 3 );
     asset._triangleSlots.resize( 1 );
     const uint32 firstArray[kLeafCount] = { 0u, 0xFFFFFFFFu, 0xFFFFFFFEu, 0xFFFFFFFDu };
     const uint32 counts[kLeafCount] = { 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu, 6u };

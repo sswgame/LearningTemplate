@@ -24,7 +24,7 @@ namespace sw
         {
             const GameObjectManager*        _pManager{ nullptr };
             StructuralChangeBuffer*         _pCommandBuffer{ nullptr };
-            const FrameSystemParallelEntry* _entryArray{ nullptr };
+            const FrameSystemParallelEntry* _entries{ nullptr };
             GameSeconds                     _deltaTime;
 
             void runRange( uint32 start, uint32 end ) const
@@ -32,8 +32,8 @@ namespace sw
                 SceneJobContext context{ *_pManager, *_pCommandBuffer, _deltaTime };
                 for ( uint32 jobIndex = start; jobIndex < end; ++jobIndex )
                 {
-                    const ScopedFrameProfile systemScope{ _entryArray[jobIndex]._scopeID };
-                    _entryArray[jobIndex]._pSystem->runOnAnyThread( context );
+                    const ScopedFrameProfile systemScope{ _entries[jobIndex]._scopeID };
+                    _entries[jobIndex]._pSystem->runOnAnyThread( context );
                 }
             }
         };
@@ -69,7 +69,7 @@ namespace sw
     }
 
     SceneFrameSystemList::SceneFrameSystemList()
-        : _entryList{}
+        : _entries{}
         , _parallelPlan{}
         , _accesses{}
         , _parallelJobs{}
@@ -84,14 +84,14 @@ namespace sw
 
     ISceneFrameSystem* SceneFrameSystemList::find( const hashed_string& key ) const
     {
-        const Entry* const pEntry = VectorUtil::findIf( _entryList, [&key]( const Entry& entry )
+        const Entry* const pEntry = VectorUtil::findIf( _entries, [&key]( const Entry& entry )
         { return entry._pSystem != nullptr && entry._key == key; } );
         return pEntry != nullptr ? pEntry->_pSystem.get() : nullptr;
     }
 
     ISceneFrameSystem* SceneFrameSystemList::findLast() const
     {
-        return _entryList.empty() ? nullptr : _entryList.back()._pSystem.get();
+        return _entries.empty() ? nullptr : _entries.back()._pSystem.get();
     }
 
     bool SceneFrameSystemList::add( const hashed_string& key, unique_ptr<ISceneFrameSystem> pSystem )
@@ -107,7 +107,7 @@ namespace sw
             return false;
         }
         const SceneDataTypeSet newWrites = newAccess._writes;
-        for ( const Entry& entry : _entryList )
+        for ( const Entry& entry : _entries )
         {
             if ( entry._pSystem == nullptr )
                 continue;
@@ -118,14 +118,14 @@ namespace sw
                              key.c_str(), getEnumName( *conflictType ), entry._key.c_str() );
             return false;
         }
-        _entryList.push_back( Entry{ key, std::move( pSystem ), FrameProfilerSubsystem::registerEngineNamedScope( "GT.Scene.frameSystem.", key.c_str(), nullptr ) } );
+        _entries.push_back( Entry{ key, std::move( pSystem ), FrameProfilerSubsystem::registerEngineNamedScope( "GT.Scene.frameSystem.", key.c_str(), nullptr ) } );
         _bPlanDirty = SW_TRUE; // 도는 중에 붙였으면 이번 계획은 그대로 돌고(새 칸은 계획 밖) 다음 프레임에 든다
         return true;
     }
 
     void SceneFrameSystemList::remove( const hashed_string& key )
     {
-        for ( auto it = _entryList.begin(); it != _entryList.end(); ++it )
+        for ( auto it = _entries.begin(); it != _entries.end(); ++it )
         {
             if ( it->_pSystem == nullptr || it->_key != key )
                 continue;
@@ -137,7 +137,7 @@ namespace sw
             }
             else
             {
-                _entryList.erase( it );
+                _entries.erase( it );
             }
             _bPlanDirty = SW_TRUE;
             return;
@@ -146,7 +146,7 @@ namespace sw
 
     void SceneFrameSystemList::clear()
     {
-        _entryList.clear();
+        _entries.clear();
         _retiredList.clear();
         _bPlanDirty = SW_TRUE;
     }
@@ -161,11 +161,11 @@ namespace sw
         if ( _bPlanDirty == SW_TRUE )
         {
             _bPlanDirty        = SW_FALSE;
-            const size_t count = _entryList.size();
+            const size_t count = _entries.size();
             _accesses.clear();
             for ( size_t systemIndex = 0; systemIndex < count; ++systemIndex )
             {
-                const ISceneFrameSystem* pSystem = _entryList[systemIndex]._pSystem.get();
+                const ISceneFrameSystem* pSystem = _entries[systemIndex]._pSystem.get();
                 _accesses.push_back( pSystem != nullptr ? pSystem->getFrameAccess() : SceneFrameAccess{} );
             }
             _parallelPlan.build( span<const SceneFrameAccess>( _accesses.data(), _accesses.size() ) );
@@ -176,11 +176,11 @@ namespace sw
             bool bParallelReadsTransform = false;
             for ( const uint32 systemIndex : waveSystems )
             {
-                ISceneFrameSystem* pSystem = _entryList[systemIndex]._pSystem.get();
+                ISceneFrameSystem* pSystem = _entries[systemIndex]._pSystem.get();
                 if ( pSystem == nullptr )
                     continue;
                 // 워커로 보내지 않는 것은 이 스레드가 먼저 돈다 — 같은 파도의 다른 시스템과 접근이 겹치지 않으므로 순서는 결과에 영향이 없다.
-                const ProfileScopeID       scopeID         = _entryList[systemIndex]._scopeID;
+                const ProfileScopeID       scopeID         = _entries[systemIndex]._scopeID;
                 ISceneParallelFrameSystem* pParallelSystem = pSystem->findParallelSystem();
                 if ( pParallelSystem != nullptr )
                 {
@@ -214,7 +214,7 @@ namespace sw
     {
         if ( _retiredList.empty() )
             return;
-        VectorUtil::removeIf( _entryList, []( const Entry& entry )
+        VectorUtil::removeIf( _entries, []( const Entry& entry )
         { return entry._pSystem == nullptr; } );
         _retiredList.clear();
     }

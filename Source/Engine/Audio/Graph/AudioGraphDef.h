@@ -6,7 +6,7 @@
  *          - 이벤트가 고르는 길. 이벤트 클립(`AudioClipEntry::_path`)에 이 파일을 적으면 클립 대신 그래프가 소리를 낸다. 컨테이너 · 피치 · 감쇠 · 가상화 ·
  *            버스는 클립과 같다(클립 캐시가 그래프를 읽어 `AudioClipData::_pGraph` 를 단 소리로 만든다). 출력은 모노 48 kHz 이고 3D 패닝 · HRTF 가 그대로 걸린다.
  *          - 노드 형식. 노드는 이름과 종류(`AudioGraphNodeType`)를 가지고, 신호 입력은 앞 노드 이름의 목록(`_inputs`, 합한다)이다. 값은 이펙트처럼 이름과 값의
- *            목록(`_parameterList`)이며 종류마다 받는 이름 · 범위 · 기본값은 코드의 종류 표(`AudioGraphRegistry`)에 있다. 모르는 이름 · 고리 · 없는 노드는 읽기 오류다.
+ *            목록(`_parameters`)이며 종류마다 받는 이름 · 범위 · 기본값은 코드의 종류 표(`AudioGraphRegistry`)에 있다. 모르는 이름 · 고리 · 없는 노드는 읽기 오류다.
  *          - 파라미터 갱신 경로. 값 하나에 게임 파라미터(`_parameter`)와 곡선(`_curve`)을 달면 엔진이 블록(5.3 ms)마다 그 에미터에서 본 파라미터 값을 곡선으로 바꿔
  *            넣는다(`AudioEngine::updateVoiceTargets`). 이벤트의 RTPC 곡선과 같은 모양이고, 늦음은 한 블록 안이다. 엔진이 모르는 파라미터를 읽는 그래프는 시작할 때 오류로 멈춘다.
  *          - 길이. `_duration` 가 소리 하나의 길이(필수)이고 엔벨로프의 릴리스가 그 끝에 맞춰진다. 반복 이벤트는 끝에서 그래프를 처음부터 다시 시작한다.
@@ -16,11 +16,11 @@
  *     <AudioGraphDef _output="Amp" _duration="3">
  *         <_nodes>
  *             <AudioGraphNodeDef _name="Grains" _type="Granular" _clip="game/x/sounds/rain_loop.ogg">
- *                 <_parameterList>
+ *                 <_parameters>
  *                     <AudioGraphParameterDef _name="grainsPerSecond" _value="30" _parameter="RainIntensity">
  *                         <_curve><_keys><FloatCurveKey _interpolation="Linear" _time="0" _value="5" /><FloatCurveKey _interpolation="Linear" _time="1" _value="80" /></_keys></_curve>
  *                     </AudioGraphParameterDef>
- *                 </_parameterList>
+ *                 </_parameters>
  *             </AudioGraphNodeDef>
  *             <AudioGraphNodeDef _name="Tone" _type="LowPass"><_inputs><item>Grains</item></_inputs></AudioGraphNodeDef>
  *             <AudioGraphNodeDef _name="Amp" _type="Envelope"><_inputs><item>Tone</item></_inputs></AudioGraphNodeDef>
@@ -100,7 +100,7 @@ namespace sw
         PROPERTY( Tooltip = "Earlier nodes whose signals are summed into this node (not for oscillators, noise and granular)" )
         vector<hashed_string> _inputs{};
         PROPERTY( Tooltip = "Node values; values left out keep the type's default" )
-        vector<AudioGraphParameterDef> _parameterList{};
+        vector<AudioGraphParameterDef> _parameters{};
         PROPERTY( Tooltip = "Source clip of a Granular node (in memory: shorter than the streaming threshold, not a graph)" )
         DataPath _clip;
         PROPERTY( HideInInspector, Tooltip = "Position of the node on the editor canvas; the sound does not read it" ) // 캔버스에서 끌어 옮긴다

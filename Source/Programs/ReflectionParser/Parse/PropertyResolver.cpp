@@ -492,7 +492,7 @@ namespace sw
 
     bool PropertyResolver::resolveComponentHandleParameters( ParsedFunctionInfo& method, bool bComponentOwner, const string& owner, const string& site )
     {
-        for ( ParsedParameterInfo& parameter : method._parameterList )
+        for ( ParsedParameterInfo& parameter : method._parameters )
         {
             if ( parameter._bHoldsTypedHandle == false )
                 continue;

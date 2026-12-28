@@ -5,9 +5,9 @@
 <ZoneProfile _base="guid:017ad72b980733a1bee80ffb4478a86a">
 	<_modules>
 		<ZoneBehaviorDef _name="sink">
-			<_paramList>
+			<_params>
 				<ZoneParamDef _name="interval" _value="1" />
-			</_paramList>
+			</_params>
 		</ZoneBehaviorDef>
 	</_modules>
 </ZoneProfile>

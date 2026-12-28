@@ -127,7 +127,7 @@ namespace sw
         void applyStepChanges();
 
     private:
-        vector<Cell>                     _cellList;
+        vector<Cell>                     _cells;
         NotificationBuffer<ElementEvent> _eventBuffer;
         vector<PendingChange>            _pendingList; ///< 스텝 안에서 다시 쓰는 버퍼
         GridSearchScratch                _floodSearch; ///< 번짐(`Flood` 규칙)에 쓰는 버퍼. 셀 표시와 큐를 규칙마다 다시 쓴다

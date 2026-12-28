@@ -97,7 +97,7 @@ namespace sw
         , _managerIndex{ constant::invalid_index::kUint32 }
         , _pPrimaryScene{ nullptr }
         , _pEvents{}
-        , _tickItemList{}
+        , _tickItems{}
         , _tickIndices{ TickRegistry::kNotInList, TickRegistry::kNotInList, TickRegistry::kNotInList, TickRegistry::kNotInList }
         , _tickPrerequisiteCount{ 0 }
         , _bTickDirty{ SW_FALSE }
@@ -265,7 +265,7 @@ namespace sw
             return;
         // 그룹 사이는 장벽이다 — 이 오브젝트가 지금 그룹에서 틱하지 않으면 같은 순간 쓰는 워커가 없다(항목 목록은 틱 전에만 다시 짓는다).
         bool bTicksInGroup = false;
-        for ( const TickItem& item : _tickItemList )
+        for ( const TickItem& item : _tickItems )
         {
             bTicksInGroup = bTicksInGroup || item._group == group;
         }
@@ -415,7 +415,7 @@ namespace sw
             // 틱 목록은 켜진 오브젝트만 가진다(`TickRegistry`. 언리얼과 유니티처럼 꺼진 것은 목록에서 뺀다). 다음 틱 전에 항목을 넣거나 뺀다.
             // 틱 항목이 없는 오브젝트는 목록에 항목이 없으니 알릴 것도 없다(깊은 계층을 켜고 끌 때 오브젝트마다 잠금을 잡지 않는다). 항목이 막
             // 생겨 아직 만들어지지 않았다면 그 오브젝트는 이미 표시되어 있고, 다시 만들 때 현재의 활성을 읽는다.
-            if ( pObject->_tickItemList.empty() == false )
+            if ( pObject->_tickItems.empty() == false )
                 pObject->markTickOrderDirty();
 
             // 이 값이 곧 렌더 스냅샷의 포함 여부다. 자기 컴포넌트에만 알린다. 메시가 자기 슬롯을 더티로 표시한다. 프리미티브 집합 세대를
@@ -499,7 +499,7 @@ namespace sw
             GameObject* const pObject = stacks.back();
             stacks.pop_back();
             // 항목이 없는 오브젝트는 다시 지을 것이 없다(`refreshActiveInHierarchy` 와 같은 까닭).
-            if ( pObject->_tickItemList.empty() == false )
+            if ( pObject->_tickItems.empty() == false )
                 pObject->markTickOrderDirty();
             (void)pObject->visitChildObjects( [&stacks]( GameObject& child )
             {

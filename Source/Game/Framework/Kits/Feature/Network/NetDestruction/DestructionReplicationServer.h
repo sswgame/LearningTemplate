@@ -305,7 +305,7 @@ namespace sw
 
         struct Entry
         {
-            vector<ChunkSendState>                  _chunkList{};
+            vector<ChunkSendState>                  _chunks{};
             TComponentHandle<FractureBaseComponent> _component{};
             NetObjectID                             _netID{ 0 };
             uint32                                  _sentEventCount{ 0 };
@@ -347,14 +347,14 @@ namespace sw
         int32 broadcastMessage();
 
     private:
-        vector<Entry>                                            _entryList;
+        vector<Entry>                                            _entries;
         vector<Request>                                          _requests;        ///< 보낼 스냅숏 요청 — (연결, netID) 하나에 하나(`queueRequest`)
-        unordered_map<NetObjectID, size_t>                       _entryIndexMap;   ///< netID → `_entryList` 칸(사라진 오브젝트를 지우면 다시 적는다)
+        unordered_map<NetObjectID, size_t>                       _entryIndexMap;   ///< netID → `_entries` 칸(사라진 오브젝트를 지우면 다시 적는다)
         unordered_map<int32, unordered_map<NetObjectID, size_t>> _requestIndexMap; ///< 연결 → netID → `_requests` 칸. 보내는 차례는 목록이 지킨다
         /** @brief 연결 → netID → 스냅숏을 마지막으로 보낸 서버 틱입니다. 작은 요청 하나가 64 KB 를 부르므로 간격(`_snapshotInterval`)을 둔다. 연결이 월드를 떠나면 지운다 */
         unordered_map<int32, unordered_map<NetObjectID, uint32>> _sentSnapshotTickMap;
         unordered_map<NetObjectID, vector<uint8>>                _tickSnapshotMap; ///< 이번 `update` 에 만든 스냅숏 바이트(오브젝트마다 한 번). `update` 가 요청을 다 보낸 뒤 비운다
-        // `sendPoses` 가 틱 · 오브젝트마다 쓰는 목록 — 용량을 틱 사이에 재사용한다(게임 스레드 하나만 쓴다). `_keepScratchList` 는 끝에서 `Entry::_chunkList` 와 맞바꿔 버퍼가 오브젝트 사이를 돈다
+        // `sendPoses` 가 틱 · 오브젝트마다 쓰는 목록 — 용량을 틱 사이에 재사용한다(게임 스레드 하나만 쓴다). `_keepScratchList` 는 끝에서 `Entry::_chunks` 와 맞바꿔 버퍼가 오브젝트 사이를 돈다
         vector<FractureGroupPose>        _poseScratchList;
         vector<const FractureGroupPose*> _movingScratchList;
         vector<const FractureGroupPose*> _restScratchList;
@@ -432,7 +432,7 @@ namespace sw
         {
             vector<BufferedEvent>                   _futureEvents{}; ///< 번호가 앞서 도착한 이벤트와 스냅숏을 기다리는 동안 도착한 이벤트(번호 오름차순). 번호 순서로 이어서 적용한다
             vector<HashCheck>                       _hashChecks{};
-            vector<ChunkTrack>                      _chunkList{};
+            vector<ChunkTrack>                      _chunks{};
             TComponentHandle<FractureBaseComponent> _component{};
             NetObjectID                             _netID{ 0 };
             uint32                                  _nextEventIndex{ 0 };
@@ -459,8 +459,8 @@ namespace sw
         [[nodiscard]] bool sendSnapshotRequest( const Entry& entry );
 
     private:
-        vector<Entry>                      _entryList;
-        unordered_map<NetObjectID, size_t> _entryIndexMap; ///< netID → `_entryList` 칸(메시지마다 목록을 훑지 않는다)
+        vector<Entry>                      _entries;
+        unordered_map<NetObjectID, size_t> _entryIndexMap; ///< netID → `_entries` 칸(메시지마다 목록을 훑지 않는다)
         DestructionReplicationDesc         _settings;
         DestructionReplicationStats        _stats;
         NetMessageWriter                   _writer;

@@ -48,7 +48,7 @@ namespace sw
 
     PositionWelder::PositionWelder( float32 tolerance )
         : _tolerance{ tolerance }
-        , _pointList{}
+        , _points{}
         , _nextInCells{}
         , _cellToChain{}
     {
@@ -77,14 +77,14 @@ namespace sw
                         continue;
                     for ( uint32 pointIndex = found->second._first; pointIndex != constant::invalid_index::kUint32; pointIndex = _nextInCells[pointIndex] )
                     {
-                        if ( float3::getDistanceSquared( _pointList[pointIndex], position ) <= toleranceSquared )
+                        if ( float3::getDistanceSquared( _points[pointIndex], position ) <= toleranceSquared )
                             return pointIndex;
                     }
                 }
             }
         }
-        const uint32 newIndex = static_cast<uint32>( _pointList.size() );
-        _pointList.push_back( position );
+        const uint32 newIndex = static_cast<uint32>( _points.size() );
+        _points.push_back( position );
         _nextInCells.push_back( constant::invalid_index::kUint32 );
         const auto [found, bNewCell] = _cellToChain.try_emplace( Internal::makeCellKey( cellX, cellY, cellZ ), CellChain{ newIndex, newIndex } );
         if ( bNewCell == false )
@@ -106,7 +106,7 @@ namespace sw
 
     void PositionWelder::clear()
     {
-        _pointList.clear();
+        _points.clear();
         _nextInCells.clear();
         _cellToChain.clear();
     }

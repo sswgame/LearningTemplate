@@ -40,7 +40,7 @@ namespace sw
             /** @brief @p parent 아래의 `<Weapon>` 을 모두 읽어 @p inoutMode 의 무기 목록에 붙입니다. 하나라도 오류면 false 이고, 오류인 무기는 넣지 않습니다. */
             [[nodiscard]] static bool readWeapons( const XMLNode& parent, ValidationContext& context, MechModeDef& inoutMode )
             {
-                return GameDataXML::readChildrenInto( parent, "Weapon", inoutMode._weaponList, [&]( const XMLNode& node )
+                return GameDataXML::readChildrenInto( parent, "Weapon", inoutMode._weapons, [&]( const XMLNode& node )
                 { return readWeapon( node, context ); } );
             }
 
@@ -59,7 +59,7 @@ namespace sw
         int32 offset = 0;
         for ( int32 index = 0; index < mode && index < static_cast<int32>( _modes.size() ); ++index )
         {
-            offset += static_cast<int32>( _modes[static_cast<size_t>( index )]._weaponList.size() );
+            offset += static_cast<int32>( _modes[static_cast<size_t>( index )]._weapons.size() );
         }
         return offset;
     }
@@ -74,9 +74,9 @@ namespace sw
         int32 offset = 0;
         for ( const MechModeDef& mode : _modes )
         {
-            const int32 count = static_cast<int32>( mode._weaponList.size() );
+            const int32 count = static_cast<int32>( mode._weapons.size() );
             if ( 0 <= slotIndex - offset && slotIndex - offset < count )
-                return &mode._weaponList[static_cast<size_t>( slotIndex - offset )];
+                return &mode._weapons[static_cast<size_t>( slotIndex - offset )];
             offset += count;
         }
         return nullptr;

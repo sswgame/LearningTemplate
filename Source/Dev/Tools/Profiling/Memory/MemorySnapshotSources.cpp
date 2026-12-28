@@ -101,7 +101,7 @@ namespace sw
         const uint32 liveColumn = MemorySheetSchema::find( MemorySheetType::Tags )._sizeColumn;
         for ( const MemoryRow& row : snapshot.getSheet( MemorySheetType::Tags )._rows )
         {
-            snapshot._cpuLiveBytes += row._cellList[liveColumn]._value;
+            snapshot._cpuLiveBytes += row._cells[liveColumn]._value;
         }
         if ( _pGPUTracker != nullptr )
         {

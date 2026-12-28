@@ -59,7 +59,7 @@ namespace sw
                     SW_LOG_ERROR_ID( "FightingMatch.PlanarMismatch", "격투 대전: 캐릭터 '%#' 와 '%#' 의 평면 여부가 다르다 - 대전을 열지 않는다", fighter0._id.c_str(), fighter1._id.c_str() );
                     return false;
                 }
-                const bool bTooManyMoves = fighter0._moveList.size() > FightingMatch::kChainMoveLimit || fighter1._moveList.size() > FightingMatch::kChainMoveLimit;
+                const bool bTooManyMoves = fighter0._moves.size() > FightingMatch::kChainMoveLimit || fighter1._moves.size() > FightingMatch::kChainMoveLimit;
                 if ( settings._bChainMoveOnce == SW_TRUE && bTooManyMoves )
                 {
                     SW_LOG_ERROR_ID( "FightingMatch.ChainMoveLimit", "격투 대전: 연쇄 제한을 켠 대전의 캐릭터 기술은 %# 개까지다('%#' · '%#') - 대전을 열지 않는다",
@@ -107,7 +107,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     const FighterMove* FighterInstance::findCurrentMove() const
     {
-        return _pDef != nullptr ? VectorUtil::findAt( _pDef->_moveList, _moveIndex ) : nullptr;
+        return _pDef != nullptr ? VectorUtil::findAt( _pDef->_moves, _moveIndex ) : nullptr;
     }
 
     // ------------------------------------------------------------------------------
@@ -429,7 +429,7 @@ namespace sw
         FighterProjectile& projectile = fighter._projectile;
         if ( projectile.isActive() == false )
             return;
-        const FighterMove& move = fighter._pDef->_moveList[static_cast<size_t>( projectile._moveIndex )];
+        const FighterMove& move = fighter._pDef->_moves[static_cast<size_t>( projectile._moveIndex )];
         projectile._x += projectile._dirX * move._projectileSpeed;
         projectile._z += projectile._dirZ * move._projectileSpeed;
         --projectile._framesLeft;
@@ -557,7 +557,7 @@ namespace sw
         const FighterInstance& fighter = _fighters[player];
         if ( fighter._state != FighterState::Attacking || fighter._timeline.isPlaying() == false )
             return false;
-        const hashed_string& moveID = fighter._pDef->_moveList[static_cast<size_t>( moveIndex )]._frame._id;
+        const hashed_string& moveID = fighter._pDef->_moves[static_cast<size_t>( moveIndex )]._frame._id;
         for ( const MoveCancelWindow& window : fighter._timeline.getMove()._cancels )
         {
             if ( window._toFrame >= fighter._timeline.getFrame() && VectorUtil::contains( window._moveIDs, moveID ) )
@@ -570,7 +570,7 @@ namespace sw
     {
         const FighterInstance& fighter = _fighters[player];
         const FighterInstance& other   = _fighters[1 - player];
-        const FighterMove&     move    = fighter._pDef->_moveList[static_cast<size_t>( moveIndex )];
+        const FighterMove&     move    = fighter._pDef->_moves[static_cast<size_t>( moveIndex )];
 
         if ( fighter._state == FighterState::Attacking && bAsIfFree == false )
         {
@@ -621,15 +621,15 @@ namespace sw
     {
         const FighterInstance& fighter = _fighters[player];
         optional<int32>        bestIndex;
-        for ( size_t index = 0; index < fighter._pDef->_moveList.size(); ++index )
+        for ( size_t index = 0; index < fighter._pDef->_moves.size(); ++index )
         {
             const int32        moveIndex = static_cast<int32>( index );
-            const FighterMove& move      = fighter._pDef->_moveList[index];
+            const FighterMove& move      = fighter._pDef->_moves[index];
             const bool         bCandidate =
                 isMoveAllowed( player, moveIndex, bBufferCandidates );
             if ( bCandidate == false || fighter._inputBuffer.isCompleted( move._command, fighter._side ) == false )
                 continue;
-            const bool bBetter = bestIndex.has_value() == false || InputCommandBuffer::isHigherPriority( move._command, fighter._pDef->_moveList[static_cast<size_t>( *bestIndex )]._command );
+            const bool bBetter = bestIndex.has_value() == false || InputCommandBuffer::isHigherPriority( move._command, fighter._pDef->_moves[static_cast<size_t>( *bestIndex )]._command );
             if ( bBetter )
                 bestIndex = moveIndex;
         }
@@ -639,7 +639,7 @@ namespace sw
     void FightingMatch::startMove( int32 player, int32 moveIndex )
     {
         FighterInstance&   fighter  = _fighters[player];
-        const FighterMove& move     = fighter._pDef->_moveList[static_cast<size_t>( moveIndex )];
+        const FighterMove& move     = fighter._pDef->_moves[static_cast<size_t>( moveIndex )];
         const bool         bChained = fighter._state == FighterState::Attacking; // 캔슬로 이어 낸 기술이다
         if ( fighter._timeline.start( move._frame ) == false )
             return;
@@ -667,7 +667,7 @@ namespace sw
         const optional<int32> enteredWeapon = fighter._pDef->findWeaponEnteredBy( move._frame._id );
         if ( enteredWeapon.has_value() )
         {
-            const MoveComboDef& weapon    = fighter._pDef->_weaponList[static_cast<size_t>( *enteredWeapon )];
+            const MoveComboDef& weapon    = fighter._pDef->_weapons[static_cast<size_t>( *enteredWeapon )];
             fighter._weaponIndex          = *enteredWeapon;
             fighter._switchCooldownFrames = weapon._switchCooldownFrames;
             pushEvent( FightingEvent::Type::WeaponSwitched, player, *enteredWeapon, weapon._id );
@@ -942,7 +942,7 @@ namespace sw
         const FighterProjectile& projectile = fighter._projectile;
         if ( projectile.isActive() == false )
             return false;
-        const FighterMove& move = fighter._pDef->_moveList[static_cast<size_t>( projectile._moveIndex )];
+        const FighterMove& move = fighter._pDef->_moves[static_cast<size_t>( projectile._moveIndex )];
         if ( canHitOpponent( attacker, move ) == false )
             return false;
         MoveHitbox hitbox = move._frame._hitboxes.front(); // 상자의 크기만 쓴다 — 자리는 투사체가 든다
@@ -1062,7 +1062,7 @@ namespace sw
             if ( contacts[player] != nullptr && throws[player] == false )
                 applyHit( player, *contacts[player], nullptr );
             if ( projectiles[player] )
-                applyHit( player, fighter._pDef->_moveList[static_cast<size_t>( fighter._projectile._moveIndex )], &fighter._projectile );
+                applyHit( player, fighter._pDef->_moves[static_cast<size_t>( fighter._projectile._moveIndex )], &fighter._projectile );
         }
         // 잡기는 그다음이다. 타격에 맞아 끊겼으면 들어가지 않고, 잡기끼리는 둘 다 헛친다 — 순서로 정하면 0 번이 늘 잡는다.
         if ( throws[0] && throws[1] )
@@ -1401,16 +1401,16 @@ namespace sw
                 context.addError( "fighter side is neither left nor right" );
             if ( fighter._state == FighterState::ThrowBreak && _fighters[1 - player]._state != FighterState::Throwing )
                 context.addError( "a thrown fighter has no thrower" );
-            const int32 moveCount   = static_cast<int32>( fighter._pDef->_moveList.size() );
+            const int32 moveCount   = static_cast<int32>( fighter._pDef->_moves.size() );
             const int32 stanceCount = static_cast<int32>( fighter._pDef->_stances.size() );
             const bool  bBadIndex   = fighter._moveIndex >= moveCount || fighter._bufferedMove >= moveCount || fighter._stanceIndex >= stanceCount;
             if ( bBadIndex )
                 context.addError( "move or stance index is outside the fighter definition" );
-            const int32 weaponCount = static_cast<int32>( fighter._pDef->_weaponList.size() );
+            const int32 weaponCount = static_cast<int32>( fighter._pDef->_weapons.size() );
             if ( fighter._weaponIndex >= MathUtil::max( 1, weaponCount ) )
                 context.addError( "weapon index is outside the fighter definition" );
             const int32 projectileMove  = fighter._projectile._moveIndex;
-            const bool  bProjectileMove = 0 <= projectileMove && projectileMove < moveCount && fighter._pDef->_moveList[static_cast<size_t>( projectileMove )].isProjectile();
+            const bool  bProjectileMove = 0 <= projectileMove && projectileMove < moveCount && fighter._pDef->_moves[static_cast<size_t>( projectileMove )].isProjectile();
             if ( fighter._projectile.isActive() && bProjectileMove == false )
                 context.addError( "날아가는 투사체가 그 캐릭터의 투사체 기술을 가리키지 않는다" );
             FighterInstance relinked = fighter; // 붙여 볼 수 있는지만 본다

@@ -57,7 +57,7 @@ namespace
             sample._mode          = LayoutSampleMode::Crouch;
             sample._flags         = static_cast<LayoutSampleFlags>( BitUtil::bit( 0 ) | BitUtil::bit( 2 ) );
             sample._name          = "pilot";
-            sample._valueList     = { -5, 0, 300 };
+            sample._values     = { -5, 0, 300 };
             sample._byteArray       = { 1, 2, 255 };
             sample._point._offset = -9;
             sample._point._weight = 0.125f;
@@ -103,11 +103,11 @@ namespace
                 SW_EXPECT_TRUE( LayoutFieldCodec::writeString( writer, "seventeen-letters", 31 ) ); // [0, 16] 과 같은 5 비트
             else
                 SW_EXPECT_TRUE( LayoutFieldCodec::writeString( writer, sample._name, 16 ) );
-            const size_t listCount = fault == LayoutSampleFault::ListOverMax ? 5 : sample._valueList.size();
+            const size_t listCount = fault == LayoutSampleFault::ListOverMax ? 5 : sample._values.size();
             SW_EXPECT_TRUE( LayoutFieldCodec::writeCount( writer, listCount, 7 ) ); // [0, 4] 와 같은 3 비트
             for ( size_t index = 0; index < listCount; ++index )
             {
-                const int16 value = index < sample._valueList.size() ? sample._valueList[index] : int16{ 0 };
+                const int16 value = index < sample._values.size() ? sample._values[index] : int16{ 0 };
                 SW_EXPECT_TRUE( LayoutFieldCodec::writeVarInteger( writer, value, kNoLower, kNoUpper ) );
             }
             for ( const uint8 byte : sample._byteArray )
@@ -182,7 +182,7 @@ SW_TEST_CASE( LayoutSerializerTest, DescriptorCodecRoundTripsAndCompares )
     LayoutSample read;
     SW_REQUIRE_TRUE( LayoutSerializer::read( bytes.data(), static_cast<int32>( bytes.size() ), read ) == LayoutReadResult::Ok );
     SW_EXPECT_EQUAL( 3.5f, read._quantized ); // 0.5 간격 칸으로 내려앉는다(3.7 → 7 번 칸)
-    SW_EXPECT_TRUE( read._valueList == sample._valueList );
+    SW_EXPECT_TRUE( read._values == sample._values );
     SW_EXPECT_EQUAL( -9, read._point._offset );
 
     LayoutSample expected = sample;
@@ -239,7 +239,7 @@ SW_TEST_CASE( LayoutSerializerTest, DescriptorCodecRefusesOutOfBoundValuesOnWrit
                 bad._used = static_cast<uint32>( bad._limit + 1 );
                 break;
             case 1:
-                bad._valueList.resize( 5 );
+                bad._values.resize( 5 );
                 break;
             case 2:
                 bad._mode = static_cast<LayoutSampleMode>( 7 );
@@ -274,11 +274,11 @@ SW_TEST_CASE( LayoutSerializerTest, QuantizedRangeRefusesIndexCountThatRoundsPas
 SW_TEST_CASE( LayoutSerializerTest, EnumArrayMatchesStaticArrayBytes )
 {
     LayoutPlainArraySample plain;
-    plain._valueArray = { -7, 0, 300000 };
+    plain._values = { -7, 0, 300000 };
     LayoutEnumArraySample byMode;
-    byMode._valueArray[LayoutSampleMode::Idle]   = -7;
-    byMode._valueArray[LayoutSampleMode::Crouch] = 0;
-    byMode._valueArray[LayoutSampleMode::Run]    = 300000;
+    byMode._values[LayoutSampleMode::Idle]   = -7;
+    byMode._values[LayoutSampleMode::Crouch] = 0;
+    byMode._values[LayoutSampleMode::Run]    = 300000;
 
     BitWriter plainWriter;
     BitWriter enumWriter;
@@ -294,8 +294,8 @@ SW_TEST_CASE( LayoutSerializerTest, EnumArrayMatchesStaticArrayBytes )
     const vector<uint8>   bytes = enumWriter.getBytes();
     LayoutEnumArraySample read;
     SW_REQUIRE_TRUE( LayoutSerializer::read( bytes.data(), static_cast<int32>( bytes.size() ), read ) == LayoutReadResult::Ok );
-    SW_EXPECT_EQUAL( -7, read._valueArray[LayoutSampleMode::Idle] );
-    SW_EXPECT_EQUAL( 300000, read._valueArray[LayoutSampleMode::Run] );
+    SW_EXPECT_EQUAL( -7, read._values[LayoutSampleMode::Idle] );
+    SW_EXPECT_EQUAL( 300000, read._values[LayoutSampleMode::Run] );
     SW_EXPECT_TRUE( LayoutSerializer::equals( byMode, read ) );
 }
 

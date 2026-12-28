@@ -66,7 +66,7 @@ namespace sw
     /** @brief 요청 하나의 완료입니다. */
     struct SocialCompletion
     {
-        vector<SocialLink>     _linkList{};  ///< 관계 목록이다
+        vector<SocialLink>     _links{};     ///< 관계 목록이다
         vector<SocialPresence> _presences{}; ///< 친구의 접속 상태이다
         uint64                 _requestTag{ 0 };
         AccountID              _otherID{ kInvalidAccountID }; ///< 관계를 바꾼 상대이다. 이름으로 찾았으면 찾은 계정이다
@@ -150,7 +150,7 @@ namespace sw
         void applyLinksLoaded( AccountID accountID, uint64 requestTag, bool bReadOk, vector<SocialLink>&& linkList );
         struct LocalAccount
         {
-            vector<SocialLink>   _linkList{}; ///< `replaceLinks` 로만 바꾼다(떠날 때는 `removeFriendWatcher` 뒤 항목째 지운다) — 친구 역색인이 함께 바뀐다
+            vector<SocialLink>   _links{}; ///< `replaceLinks` 로만 바꾼다(떠날 때는 `removeFriendWatcher` 뒤 항목째 지운다) — 친구 역색인이 함께 바뀐다
             string               _activity{};
             SocialPresenceStatus _status{ SocialPresenceStatus::Offline };
             uint8                _bLoaded{ SW_FALSE };
@@ -173,7 +173,7 @@ namespace sw
         LocalAccount& ensureLocal( AccountID accountID );
         void          startLoad( AccountID accountID, uint64 requestTag );
         void          reloadIfLocal( AccountID accountID );
-        /** @brief 관계 목록을 바꾸고 친구 역색인을 함께 고칩니다. `_linkList` 를 쓰는 유일한 입구입니다. */
+        /** @brief 관계 목록을 바꾸고 친구 역색인을 함께 고칩니다. `_links` 를 쓰는 유일한 입구입니다. */
         void replaceLinks( AccountID accountID, LocalAccount& local, const vector<SocialLink>& linkList );
         void addFriendWatcher( AccountID accountID, const vector<SocialLink>& linkList );
         void removeFriendWatcher( AccountID accountID, const vector<SocialLink>& linkList );

@@ -425,7 +425,7 @@ namespace sw
         PROPERTY( Transient )
         TerrainChunkLayout _layout;
         PROPERTY( Transient )
-        vector<Chunk> _chunkList;
+        vector<Chunk> _chunks;
         PROPERTY( Transient )
         vector<uint32> _wantedLODs; ///< updateLODs 의 스크래치(청크마다 고른 LOD)
         PROPERTY( Transient )

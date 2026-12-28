@@ -26,12 +26,12 @@
 			<GameObject _schemaVersion="0" _name="Ground" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="0,-0.5,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Default" _mass="0">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="50,0.5,50" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Default">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0.5,0" _localRotation="0,0,0" _localScale="100,1,100" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Plane" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="0.866" />
 				</_components>
@@ -49,9 +49,9 @@
 					<CharacterMovementComponent _localID="14594004469458933705" _sprintButton="None" _jumpButton="None" _walkSpeed="3.5" _sprintSpeed="3.5" _acceleration="30" _deceleration="40" _jumpSpeed="5" _turnRate="12" _facingMode="MoveDirection" />
 					<TagComponent _localID="5249839963692551013">
 						<_tags>
-							<_tagList>
+							<_tags>
 								<item>Player</item>
-							</_tagList>
+							</_tags>
 						</_tags>
 					</TagComponent>
 				</_components>
@@ -68,12 +68,12 @@
 			<GameObject _schemaVersion="0" _name="Landing" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="0,1,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Trigger" _material="Default" _mass="0" _bTrigger="true">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="2,1,2" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Default">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<SequenceTriggerComponent _localID="15862126103743289456" _activatorTag="Player" _bOnce="false" _sequence="7" />
 				</_components>
@@ -83,7 +83,7 @@
 			<GameObject _schemaVersion="0" _name="LandingDirector" _bActive="true">
 				<_components>
 					<SequencePlayerComponent _localID="7060533932593436227" _sequencePath="guid:7a1e1c6a2dfdf3fd57c2fc67b59af525" _framesPerSecond="30" _loopMode="Once" _playerMovement="Free" _bAutoPlay="false" _bHideHUD="false" _bSkippable="false" _bAllowFastForward="false">
-						<_bindingList />
+						<_bindings />
 					</SequencePlayerComponent>
 				</_components>
 			</GameObject>
@@ -92,12 +92,12 @@
 			<GameObject _schemaVersion="0" _name="Gate" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="0,1,10" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Trigger" _material="Default" _mass="0" _bTrigger="true">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="2,1,2" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Default">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<SequenceTriggerComponent _localID="15862126103743289456" _activatorTag="Player" _bOnce="true" _sequence="9" />
 				</_components>
@@ -107,9 +107,9 @@
 			<GameObject _schemaVersion="0" _name="GateDirector" _bActive="true">
 				<_components>
 					<SequencePlayerComponent _localID="7060533932593436227" _sequencePath="guid:20c53d3e350d4cff11f78a38533353d3" _framesPerSecond="30" _loopMode="Once" _playerMovement="Blocked" _confineTarget="4" _confineCenter="8" _confineRadius="3" _bAutoPlay="false" _bHideHUD="true" _bSkippable="true" _bAllowFastForward="true">
-						<_bindingList>
+						<_bindings>
 							<SequenceBindingSlot _binding="1" _object="10" />
-						</_bindingList>
+						</_bindings>
 					</SequencePlayerComponent>
 					<CinematicCameraComponent _localID="9401995068095844899" _localPlayerIndex="0" />
 				</_components>

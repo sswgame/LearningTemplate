@@ -63,8 +63,8 @@ namespace sw::editor
 
     private:
         vector<CatalogFileRow>   _rows;
-        vector<CatalogFileGroup> _groupList;   ///< `_groupFilter` 로 거른 묶음
-        string                   _groupFilter; ///< `_groupList` 을 모은 거르개
+        vector<CatalogFileGroup> _groups;      ///< `_groupFilter` 로 거른 묶음
+        string                   _groupFilter; ///< `_groups` 을 모은 거르개
         uint32                   _groupRebuildCount;
         uint8                    _bGroupsStale : 1; ///< 목록이 바뀌어 거르개가 같아도 다시 모은다
     };

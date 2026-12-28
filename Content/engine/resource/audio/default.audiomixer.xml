@@ -11,15 +11,15 @@
 <AudioMixerDef _maxVoiceCount="256" _maxRealVoiceCount="64" _inaudibleDb="-60" _voiceStealFade="0.01" _maxStealFadeVoiceCount="16">
 	<_buses>
 		<AudioBusDef _name="master">
-			<_effectList>
+			<_effects>
 				<AudioEffectDef _type="LowPass" _name="Muffle" />
 				<AudioEffectDef _type="Limiter">
-					<_parameterList>
+					<_parameters>
 						<AudioEffectParameterDef _name="ceilingDb" _value="-1" />
 						<AudioEffectParameterDef _name="lookaheadMs" _value="2" />
-					</_parameterList>
+					</_parameters>
 				</AudioEffectDef>
-			</_effectList>
+			</_effects>
 		</AudioBusDef>
 		<AudioBusDef _name="music" _parent="master" _bPlaysInGamePause="true" />
 		<AudioBusDef _name="sfx" _parent="master">
@@ -39,16 +39,16 @@
 		</AudioBusDef>
 		<AudioBusDef _name="ui" _parent="master" _channels="Stereo" _bPlaysInGamePause="true" />
 		<AudioBusDef _name="reverb" _parent="master">
-			<_effectList>
+			<_effects>
 				<AudioEffectDef _type="Reverb">
-					<_parameterList>
+					<_parameters>
 						<AudioEffectParameterDef _name="roomSize" _value="0.6" />
 						<AudioEffectParameterDef _name="damping" _value="0.5" />
 						<AudioEffectParameterDef _name="wet" _value="0.33" />
 						<AudioEffectParameterDef _name="dry" _value="0" />
-					</_parameterList>
+					</_parameters>
 				</AudioEffectDef>
-			</_effectList>
+			</_effects>
 		</AudioBusDef>
 	</_buses>
 	<_attenuations>

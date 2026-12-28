@@ -138,9 +138,9 @@ SW_TEST_CASE( PackSceneChunkPlanTest, AppendedScenesDoNotMovePlacedAssets )
     const vector<PackSceneEntry> entries = PackSceneChunkPlan::makeSceneChunks( dlcScenes, plan._assetChunkMap );
     SW_REQUIRE_TRUE( entries.size() == 2 );
     SW_EXPECT_EQUAL( caveScene, entries[0]._sceneID );
-    SW_EXPECT_TRUE( VectorUtil::contains( entries[0]._chunkList, PackSceneChunkPlan::makeSceneChunkName( Util::kSceneA ) ) );
-    SW_EXPECT_TRUE( VectorUtil::contains( entries[0]._chunkList, PackSceneChunkPlan::makeSceneChunkName( caveScene ) ) );
-    SW_EXPECT_FALSE( VectorUtil::contains( entries[1]._chunkList, PackSceneChunkPlan::makeSceneChunkName( Util::kSceneA ) ) );
+    SW_EXPECT_TRUE( VectorUtil::contains( entries[0]._chunks, PackSceneChunkPlan::makeSceneChunkName( Util::kSceneA ) ) );
+    SW_EXPECT_TRUE( VectorUtil::contains( entries[0]._chunks, PackSceneChunkPlan::makeSceneChunkName( caveScene ) ) );
+    SW_EXPECT_FALSE( VectorUtil::contains( entries[1]._chunks, PackSceneChunkPlan::makeSceneChunkName( Util::kSceneA ) ) );
 }
 
 /**
@@ -162,7 +162,7 @@ SW_TEST_CASE( PackSceneChunkPlanTest, UncoveredAssetsAreReported )
     const vector<PackSceneEntry> sceneChunks = PackSceneChunkPlan::makeSceneChunks( scenes, placedMap );
     SW_REQUIRE_EQUAL( size_t{ 2 }, sceneChunks.size() );
     SW_EXPECT_EQUAL( string( Util::kSceneA ), sceneChunks[0]._sceneID );
-    SW_EXPECT_TRUE( sceneChunks[0]._chunkList == ( vector<string>{ "scene_hub_alpha", "shared" } ) );
+    SW_EXPECT_TRUE( sceneChunks[0]._chunks == ( vector<string>{ "scene_hub_alpha", "shared" } ) );
     SW_EXPECT_TRUE( PackSceneChunkPlan::findUncovered( scenes, placedMap, sceneChunks ).empty() );
 
     // 알파만 쓰는 텍스처가 베타의 청크에 놓였다(잘못 놓음) · 공유 메시가 팩에서 빠졌다.

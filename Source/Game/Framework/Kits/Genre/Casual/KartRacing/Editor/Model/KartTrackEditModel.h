@@ -52,7 +52,7 @@ namespace sw::editor
     /** @brief 트랙 하나의 원문 원소와 달리는 길입니다. 번호는 런타임 카탈로그(`KartTrackCatalog::getAt`)와 같다. */
     struct KartTrackRow
     {
-        vector<int32>          _pointList;    ///< `<Point>` 원소 번호(조절점 순서)
+        vector<int32>          _points;       ///< `<Point>` 원소 번호(조절점 순서)
         vector<KartMarkerRow>  _markers;      ///< 표지(종류 순, 같은 종류는 문서 순서)
         vector<KartSurfaceRow> _surfaces;     ///< 노면 구간(문서 순서)
         KartTrack              _path;         ///< 조절점으로 세운 길. 조절점이 없는 트랙(씬 스플라인을 쓴다)은 비어 있다(`isValid` 가 false)
@@ -61,7 +61,7 @@ namespace sw::editor
 
     /**
      * @class KartTrackEditModel
-     * @brief 파일 머리말 참고. 표지 번호는 그 트랙의 `_markers` 번호, 조절점 번호는 `_pointList` 번호다.
+     * @brief 파일 머리말 참고. 표지 번호는 그 트랙의 `_markers` 번호, 조절점 번호는 `_points` 번호다.
      */
     class KartTrackEditModel final : public CatalogRuntimeEditModel<KartTrackCatalog>
     {

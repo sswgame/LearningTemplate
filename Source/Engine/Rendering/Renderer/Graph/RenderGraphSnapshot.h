@@ -51,7 +51,7 @@ namespace sw
     struct SW_API RenderGraphSnapshot
     {
         string                              _graphName;            ///< 어느 그래프인가(뷰 그래프 · 프레임 그래프)
-        vector<RenderGraphSnapshotPass>     _passList;             ///< 실행 순서
+        vector<RenderGraphSnapshotPass>     _passes;               ///< 실행 순서
         vector<RenderGraphSnapshotResource> _resources;            ///< 처음 쓰이는 차례
         uint32                              _levelCount{ 0 };      ///< 레벨 수
         uint32                              _transitionCount{ 0 }; ///< 모든 패스의 전이 수 합

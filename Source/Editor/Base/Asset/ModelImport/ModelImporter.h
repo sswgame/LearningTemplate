@@ -135,7 +135,7 @@ namespace sw::editor
         float32 _emissiveStrength{ 1.0f }; ///< KHR_materials_emissive_strength
         uint8   _bPresent{ SW_FALSE };     ///< PBR 머티리얼을 읽었다
         /** @brief 칸마다의 원본 이미지입니다. */
-        EnumArray<PBRTextureSlot, ModelImportTexture> _textureArray;
+        EnumArray<PBRTextureSlot, ModelImportTexture> _textures;
 
         [[nodiscard]] bool isEmissive() const { return _emissiveColor._x > 0.0f || _emissiveColor._y > 0.0f || _emissiveColor._z > 0.0f; }
     };
@@ -160,7 +160,7 @@ namespace sw::editor
         /** @brief 구간으로 나누는 일반 glTF 이면 glTF 머티리얼마다의 PBR 머티리얼입니다(glTF 순서). 아니면 비어 있습니다. */
         vector<ModelImportPBRMaterial> _pbrMaterials;
         /** @brief glTF 텍스처 번호에서 원본 이미지로의 대응입니다. 툰 구간 머티리얼이 쓰는 텍스처만 채워지고 나머지는 비어 있습니다. */
-        vector<ModelImportTexture> _textureList;
+        vector<ModelImportTexture> _textures;
         /** @brief 구간 없는 일반 glTF 의 PBR 머티리얼입니다(텍스처나 발광이 있을 때). 임포트가 그 모델의 `<x>/materials/<y>/` 에 PBR 머티리얼로 쓴다. */
         ModelImportPBRMaterial _pbrMaterial;
         /** @brief 머티리얼이 지원하지 않는 VRM 키의 이름입니다. 값이 효과 없는 기본값이면 빠집니다. 임포트가 경고로 알립니다. */

@@ -27,7 +27,6 @@
     "Sim": "Simulation(한 판 규칙 · 흉내 — NamingCpp 동사 · 명사 한 벌)",
     "Verdict": "Result",
     "Outcome": "Result",
-    "Fields": "Params(리플렉션으로 읽는 칸 묶음)",
     "Work": "Job",
     "Judgement": "Result(판정의 결과 — 금지어 Verdict 와 같은 자리)",
     "Tally": "Stats · Count(형식은 이미 …Stats 다)",
@@ -36,7 +35,6 @@
     "Bundle": "내용 이름으로(원본 파일 차례 SourceList, 함께 묶인 것 Bundled)",
     "Ephemeral": "Cache(캐시 낱말은 하나). IANA 임시 포트만 _keepTerms",
     "Purge": "지우기는 remove(하나 빼기) · clear(모두 비우기) · delete(계정 · 에셋 등 사용자 삭제) · evict(캐시 축출). 함수 · 설정 키 · 열거 값 모두",
-    "Options": "Params(형식 · 인자 · 변수에 묶음 접미 Options 를 쓰지 않는다 — 언리얼 FXxxParams · 유니티 XxxParams · Godot 의 Params). 선택지 목록은 Choices, 사용자에게 보이는 옵션 메뉴만 _keepTerms",
     "Actor": "뜻 이름으로(전투원 Combatant · 턴 참가자 Participant · 행위자 Instigator · 대상 Subject, NamingCpp.md 객체 줄 — 엔진 객체는 GameObject)",
     "Entity": "GameObject · NetObject",
     "Entities": "GameObject · NetObject",
@@ -9357,6 +9355,33 @@
     "DescribeReason": "toString( const Error& ) — 오류 글은 formatString 정본 하나(옛 AutomationStep::describeReason)"
   },
   "_suffixRules": {
+    "Fields": {
+      "bannedUnder": [
+        "Source",
+        "Test"
+      ],
+      "keepCompounds": [
+        "XMLFields",
+        "JSONFields",
+        "JSONLogFields",
+        "AssetReferenceFields",
+        "UnknownFields"
+      ],
+      "hint": "리플렉션으로 읽는 칸 묶음 형식은 …Params(Fields 는 칸 자체를 다루는 도구만). 변수 · 멤버의 칸 목록은 fields 로 적는다"
+    },
+    "Options": {
+      "bannedUnder": [
+        "Source",
+        "Test"
+      ],
+      "keepCompounds": [
+        "BuildOptions",
+        "DerivedOptions",
+        "OptionsPopup",
+        "OpenOptions"
+      ],
+      "hint": "묶음 형식의 끝말은 …Params(언리얼 FXxxParams · 유니티 XxxParams · Godot Params). 변수 · 멤버의 선택지 목록은 options 로 적는다"
+    },
     "Scope": {
       "raiiPrefix": "Scoped",
       "hint": "만들 때 걸고 파괴될 때 푸는 RAII 객체는 Scoped…(ScopedLock — 언리얼 FScopeLock) — …Scope 는 적용 범위 개념(PackRuleScope)만"

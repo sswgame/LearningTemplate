@@ -71,9 +71,9 @@ namespace sw
             static JPH::Ref<JPH::SoftBodySharedSettings> makeSharedSettings( const PhysicsSoftBodyDesc& desc )
             {
                 JPH::Ref<JPH::SoftBodySharedSettings> pShared = JoltUtil::createObject<JPH::SoftBodySharedSettings>(); // Jolt 참조 카운트 객체다. 바디가 들고 Ref 가 해제한다.
-                pShared->mVertices.reserve( desc._vertexList.size() );
+                pShared->mVertices.reserve( desc._vertices.size() );
                 const float32 inverseMass = 1.0f / desc._vertexMass;
-                for ( const float3& position : desc._vertexList )
+                for ( const float3& position : desc._vertices )
                 {
                     pShared->mVertices.push_back( JPH::SoftBodySharedSettings::Vertex{
                         JPH::Float3{position._x, position._y, position._z},
@@ -126,10 +126,10 @@ namespace sw
         record._pinnedRestLocalList.reserve( desc._pinnedVertices.size() );
         for ( const uint32 vertexIndex : desc._pinnedVertices )
         {
-            record._pinnedRestLocalList.push_back( desc._vertexList[vertexIndex] );
+            record._pinnedRestLocalList.push_back( desc._vertices[vertexIndex] );
         }
         record._jointCount  = desc._skinnedVertices.empty() ? 0u : static_cast<uint32>( desc._inverseBinds.size() );
-        record._vertexCount = static_cast<uint32>( desc._vertexList.size() );
+        record._vertexCount = static_cast<uint32>( desc._vertices.size() );
         _vertexCount += record._vertexCount;
         return PhysicsSoftBodyHandle::fromSlot( _softBodies.insert( std::move( record ) ) );
     }

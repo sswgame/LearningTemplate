@@ -231,7 +231,7 @@ namespace sw
         : _name{}
         , _returnTypeName{}
         , _optionalValueTypeName{}
-        , _parameterList{}
+        , _parameters{}
         , _category{ annotation::kDefaultMethodCategory }
         , _displayName{}
         , _tooltip{}
@@ -269,13 +269,13 @@ namespace sw
         , _displayName{}
         , _tooltip{}
         , _aliases{}
-        , _removedFieldList{}
+        , _removedFields{}
         , _removedTypes{}
         , _readValidate{}
         , _tickMode{}
         , _versionName{}
         , _customMetas{}
-        , _propertyList{}
+        , _properties{}
         , _devProperties{}
         , _methods{}
         , _devMethods{}
@@ -301,7 +301,7 @@ namespace sw
 
     const ParsedPropertyInfo* ParsedTypeInfo::findProperty( const string_view memberName ) const
     {
-        return VectorUtil::findBy<&ParsedPropertyInfo::_memberName>( _propertyList, memberName );
+        return VectorUtil::findBy<&ParsedPropertyInfo::_memberName>( _properties, memberName );
     }
 
     bool ParsedTypeInfo::needsTickRegistration() const noexcept

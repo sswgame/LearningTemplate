@@ -37,7 +37,7 @@ namespace sw::editor
         struct ChannelData
         {
             vector<float32>          _times;
-            vector<float32>          _valueList;
+            vector<float32>          _values;
             uint32                   _componentCount{ 0 };
             cgltf_interpolation_type _interpolation{ cgltf_interpolation_type_linear };
         };

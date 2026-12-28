@@ -147,7 +147,7 @@ namespace sw::editor
                                OutputLogPanel, &OutputLogPanel::getRowCount, Simulation );
 
     OutputLogPanel::OutputLogPanel()
-        : _entryList{}
+        : _entries{}
         , _drawSnapshots{}
         , _tagCaches{}
         , _visibleList{}
@@ -239,14 +239,14 @@ namespace sw::editor
             {
                 // 새 줄만 덧붙이고 넘친 앞줄을 뺀다. 통째로 다시 담으면 새 로그가 올 때마다 최대 2048 줄(글자열마다 할당)을 복사한다.
                 const uint64 newCount = _entrySerial - _snapshotSerial;
-                if ( newCount >= _entryList.size() )
+                if ( newCount >= _entries.size() )
                 {
-                    _drawSnapshots.assign( _entryList.begin(), _entryList.end() );
+                    _drawSnapshots.assign( _entries.begin(), _entries.end() );
                 }
                 else
                 {
-                    _drawSnapshots.insert( _drawSnapshots.end(), _entryList.end() - static_cast<ptrdiff_t>( newCount ), _entryList.end() );
-                    while ( _drawSnapshots.size() > _entryList.size() )
+                    _drawSnapshots.insert( _drawSnapshots.end(), _entries.end() - static_cast<ptrdiff_t>( newCount ), _entries.end() );
+                    while ( _drawSnapshots.size() > _entries.size() )
                     {
                         _drawSnapshots.pop_front();
                     }
@@ -601,7 +601,7 @@ namespace sw::editor
     {
         _uiThread.assertHeld(); // 패널을 그리는 UI 스레드에서 불린다
         ScopedLock<mutex> lock{ _entriesMutex };
-        _entryList.clear();
+        _entries.clear();
         _drawSnapshots.clear();
         _visibleList.clear();
         _rows.clear();
@@ -720,11 +720,11 @@ namespace sw::editor
         ScopedLock<mutex> lock{ _entriesMutex };
         if ( entry._level == LogLevel::Error && consoleEntry._bExpected == false )
             ++_errorSerial; // 오류 때 멈춤은 진짜 오류에만
-        _entryList.push_back( std::move( consoleEntry ) );
+        _entries.push_back( std::move( consoleEntry ) );
         ++_entrySerial;
-        while ( _entryList.size() > constant::buffer::kMax2048 )
+        while ( _entries.size() > constant::buffer::kMax2048 )
         {
-            _entryList.pop_front();
+            _entries.pop_front();
         }
         _bHasNewLogs = true;
     }

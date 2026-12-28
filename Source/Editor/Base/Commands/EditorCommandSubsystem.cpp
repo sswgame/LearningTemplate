@@ -161,9 +161,9 @@ namespace sw::editor
             }
 
             const bool bSeparatorBefore =
-                pMenu->_itemList.empty() == false &&
-                EditorCommandSubsystemInternal::isGroupBoundary( _commands[pMenu->_itemList.back()._commandIndex]._menuOrder, desc._menuOrder );
-            pMenu->_itemList.push_back( EditorMenuItem{ commandIndex, bSeparatorBefore } );
+                pMenu->_items.empty() == false &&
+                EditorCommandSubsystemInternal::isGroupBoundary( _commands[pMenu->_items.back()._commandIndex]._menuOrder, desc._menuOrder );
+            pMenu->_items.push_back( EditorMenuItem{ commandIndex, bSeparatorBefore } );
         }
     }
 
@@ -373,11 +373,11 @@ namespace sw::editor
 
     void EditorCommandSubsystem::gatherContextMenu( const EditorCommandTarget& target, EditorContextMenuState& outState ) const
     {
-        collectContextMenuItems( target._type, outState._itemList );
-        outState._enabledList.resize( outState._itemList.size() );
-        for ( size_t index = 0; index < outState._itemList.size(); ++index )
+        collectContextMenuItems( target._type, outState._items );
+        outState._enabledList.resize( outState._items.size() );
+        for ( size_t index = 0; index < outState._items.size(); ++index )
         {
-            outState._enabledList[index] = isEnabled( _commands[outState._itemList[index]._commandIndex], target ) ? uint8{ 1 } : uint8{ 0 };
+            outState._enabledList[index] = isEnabled( _commands[outState._items[index]._commandIndex], target ) ? uint8{ 1 } : uint8{ 0 };
         }
     }
 
@@ -449,7 +449,7 @@ namespace sw::editor
             outReport += " (부모가 ";
             outReport += commandmenu::kMainMenuBar;
             outReport += " 도 아니고 commandmenu::kHostedMenuPaths 에도 없다): ";
-            outReport += _commands[menu._itemList.front()._commandIndex]._id;
+            outReport += _commands[menu._items.front()._commandIndex]._id;
             outReport += "\n";
         }
 

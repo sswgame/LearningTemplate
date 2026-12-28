@@ -209,7 +209,7 @@ namespace sw
         const HealthStateMachine&    getMonsterHealth() const { return _quarry; }
         const StrikeState&           getStrike() const { return _strike; }
         const BeastHuntEffects&      getEffects() const { return _effects; }
-        const vector<BeastHuntAlly>& getAllies() const { return _allyList; }
+        const vector<BeastHuntAlly>& getAllies() const { return _allies; }
         const vector<hashed_string>& getHaul() const { return _hauls; }
         const float2&                getHunterPosition() const { return _hunterPosition; }
         const float2&                getMonsterPosition() const { return _quarryPosition; }
@@ -247,7 +247,7 @@ namespace sw
         int32    countOpenWound() const;
         int32    countBrokenParts() const;
         int32    countSeveredParts() const;
-        int32    getMembers() const { return static_cast<int32>( _allyList.size() ) + 1; }
+        int32    getMembers() const { return static_cast<int32>( _allies.size() ) + 1; }
         /** @brief 지금 남은 예리도의 단계 번호(0 이 가장 날카롭다)입니다. 원거리 무기면 0 입니다. */
         int32                      findSharpnessLevel() const;
         const BeastHuntMonsterDef* findMonster() const;
@@ -310,7 +310,7 @@ namespace sw
         PROPERTY( RuntimeState )
         BeastHuntEffects _effects{};
         PROPERTY( RuntimeState )
-        vector<BeastHuntAlly> _allyList{};
+        vector<BeastHuntAlly> _allies{};
         PROPERTY( RuntimeState )
         vector<hashed_string> _hauls{};
         PROPERTY( RuntimeState )

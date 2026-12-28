@@ -31,7 +31,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Name = "items" )
-        vector<hashed_string> _itemList{}; ///< `items="a,b"`
+        vector<hashed_string> _items{}; ///< `items="a,b"`
         PROPERTY( Required )
         hashed_string _slot{};
     };
@@ -54,7 +54,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Name = "effects" )
-        vector<CatalogKey<AbilityEffectDef>> _effectList{}; ///< 어빌리티 카탈로그의 지속 이펙트 id(`effects="a,b"`)
+        vector<CatalogKey<AbilityEffectDef>> _effects{}; ///< 어빌리티 카탈로그의 지속 이펙트 id(`effects="a,b"`)
     };
 
     /** @brief 세트 하나입니다. */
@@ -141,7 +141,7 @@ namespace sw
                 const hashed_string itemID = findItemInSlot( piece._slot );
                 if ( itemID.empty() )
                     continue;
-                for ( const hashed_string& pieceItem : piece._itemList )
+                for ( const hashed_string& pieceItem : piece._items )
                 {
                     if ( pieceItem == itemID )
                     {

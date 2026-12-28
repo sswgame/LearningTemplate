@@ -94,7 +94,7 @@ namespace sw
         , _pendingList{}
         , _pendingBytes{ 0 }
         , _diskEntries{}
-        , _blockList{}
+        , _blocks{}
         , _blockDigests{}
         , _stringPoolBytes{}
         , _storedPayloadMap{}
@@ -271,7 +271,7 @@ namespace sw
                 slots.push_back( std::move( slot ) );
             }
         }
-        if ( _blockList.size() + slots.size() > MathUtil::kMaxUInt32 )
+        if ( _blocks.size() + slots.size() > MathUtil::kMaxUInt32 )
             return unexpected( Error{ ErrorType::InvalidArgument, "pack block count does not fit the 32-bit entry fields", _packPath.str() } );
 
         // 2. 압축 · CRC 는 블록마다 독립이라 병렬이다. 작은 창은 나누지 않는다 — 서비스가 없거나 워커가 없으면 `parallelFor` 이 이 스레드에서 차례로 돈다.
@@ -309,7 +309,7 @@ namespace sw
             const bool bKeepSlot  = storedSize > 0 && slotIt != _previousSlotMap.end() && storedSize <= slotIt->second._capacity;
             if ( bKeepSlot )
                 dataOffset = slotIt->second._offset;
-            StoredPayload        payload{ 0, static_cast<uint32>( storedSize ), static_cast<uint32>( entry._bytes.size() ), static_cast<uint32>( _blockList.size() ) };
+            StoredPayload        payload{ 0, static_cast<uint32>( storedSize ), static_cast<uint32>( entry._bytes.size() ), static_cast<uint32>( _blocks.size() ) };
             const bool           bShareable = storedSize > 0 && _desc._layoutMode == PackLayoutMode::Sorted;
             const StoredPayload* pShared    = bShareable ? findStoredPayload( storedHash, payload, &slots[slotIndex], blockCount ) : nullptr;
             if ( pShared != nullptr )
@@ -333,7 +333,7 @@ namespace sw
                 return unexpected( Error{ ErrorType::InvalidArgument, "pack payload offset does not fit the 56-bit placement field", entry._relativePath } );
             diskEntry._compressedSize   = static_cast<uint32>( storedSize );
             diskEntry._uncompressedSize = static_cast<uint32>( entry._bytes.size() );
-            diskEntry._firstBlock       = static_cast<uint32>( _blockList.size() );
+            diskEntry._firstBlock       = static_cast<uint32>( _blocks.size() );
             diskEntry._stringPoolOffset = static_cast<uint32>( _stringPoolBytes.size() );
             uint32 compressedEnd        = 0;
             for ( size_t blockIndex = 0; blockIndex < blockCount; ++blockIndex, ++slotIndex )
@@ -345,7 +345,7 @@ namespace sw
                 if ( written.has_value() == false )
                     return written;
                 compressedEnd += static_cast<uint32>( size );
-                _blockList.push_back( PackBlockEntryOnDisk{ compressedEnd, slot._crc32 } );
+                _blocks.push_back( PackBlockEntryOnDisk{ compressedEnd, slot._crc32 } );
                 if ( _desc._pDigestProvider != nullptr )
                 {
                     // 블록 요약은 저장 바이트에 건다 — 읽는 쪽이 풀기 전에 견준다(바뀐 바이트가 코덱에 닿지 않는다). 블록은 256 KiB 이하라 32 비트 크기에 든다.
@@ -381,7 +381,7 @@ namespace sw
         for ( size_t index = 0; index < blockCount; ++index )
         {
             storedEnd += static_cast<uint32>( pSlot[index].getStoredSize() );
-            const PackBlockEntryOnDisk& block = _blockList[iter->second._firstBlock + index];
+            const PackBlockEntryOnDisk& block = _blocks[iter->second._firstBlock + index];
             if ( block._compressedEnd != storedEnd || block._crc32 != pSlot[index]._crc32 )
                 return nullptr;
         }
@@ -479,9 +479,9 @@ namespace sw
         header._indexOffset        = _file.getSize();
         header._indexSize          = static_cast<uint64>( _diskEntries.size() ) * sizeof( PackFileEntryOnDisk );
         header._blockTableOffset   = header._indexOffset + header._indexSize;
-        header._blockCount         = static_cast<uint32>( _blockList.size() );
+        header._blockCount         = static_cast<uint32>( _blocks.size() );
         header._blockSize          = _desc._blockSize;
-        const uint64 blockTableEnd = header._blockTableOffset + static_cast<uint64>( _blockList.size() ) * sizeof( PackBlockEntryOnDisk );
+        const uint64 blockTableEnd = header._blockTableOffset + static_cast<uint64>( _blocks.size() ) * sizeof( PackBlockEntryOnDisk );
         header._blockHashOffset    = bBlockHash ? blockTableEnd : 0;
         header._stringPoolOffset   = blockTableEnd + static_cast<uint64>( _blockDigests.size() ) * sizeof( PackDigest );
         header._stringPoolSize     = _stringPoolBytes.size();
@@ -494,7 +494,7 @@ namespace sw
             indexBytes.insert( indexBytes.end(), pByte, pByte + size );
         };
         appendIndex( _diskEntries.data(), static_cast<size_t>( header._indexSize ) );
-        appendIndex( _blockList.data(), _blockList.size() * sizeof( PackBlockEntryOnDisk ) );
+        appendIndex( _blocks.data(), _blocks.size() * sizeof( PackBlockEntryOnDisk ) );
         appendIndex( _blockDigests.data(), _blockDigests.size() * sizeof( PackDigest ) );
         appendIndex( _stringPoolBytes.data(), _stringPoolBytes.size() );
         appendIndex( &header, sizeof( PackHeader ) );

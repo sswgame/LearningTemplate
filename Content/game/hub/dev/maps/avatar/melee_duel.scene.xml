@@ -16,11 +16,11 @@
 			<GameObject _schemaVersion="0" _name="Fighter" _bActive="true">
 				<_components>
 					<RigidBody2DComponent _localID="16928963239031648910" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Kinematic" _layer="Default" _material="None" _mass="0" _linearDamping="0.05" _angularDamping="0.05" _gravityFactor="0" _bTrigger="false" _bContinuous="false" _bLockRotation="true" _bInterpolate="false">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc2D _type="Box" _halfExtents="0.25,0.5" _localPosition="0,0" _localAngle="0" _material="None" _bLoop="false">
-								<_pointList />
+								<_points />
 							</PhysicsShapeDesc2D>
-						</_shapeList>
+						</_shapes>
 					</RigidBody2DComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.5,1,0.5" _attachOwner="None" _attachComponent="#eaefc25f5620b28e" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="1" />
 					<MeleeHitboxComponent _localID="15280292073756994683" _bladeStart="0.3,0,0" _bladeEnd="1.4,0,0" _bladeRadius="0.1" _damage="10" _duration="0.2" _currentDuration="0" _bIsAttacking="false">
@@ -34,11 +34,11 @@
 			<GameObject _schemaVersion="0" _name="Dummy" _bActive="true">
 				<_components>
 					<RigidBody2DComponent _localID="16928963239031648910" _localPosition="1,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Kinematic" _layer="Default" _material="None" _mass="0" _linearDamping="0.05" _angularDamping="0.05" _gravityFactor="0" _bTrigger="false" _bContinuous="false" _bLockRotation="true" _bInterpolate="false">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc2D _type="Box" _halfExtents="0.25,0.5" _localPosition="0,0" _localAngle="0" _material="None" _bLoop="false">
-								<_pointList />
+								<_points />
 							</PhysicsShapeDesc2D>
-						</_shapeList>
+						</_shapes>
 					</RigidBody2DComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.5,1,0.5" _attachOwner="None" _attachComponent="#eaefc25f5620b28e" _meshID="Cube" _materialPath="guid:a475fbe06e97f84b16b8333ffad1ed79" _boundsRadius="1" />
 					<AbilitySystemComponent _localID="12219589951101575178" _abilitySetID="MeleeDuel.Dummy" _healthAttribute="Health" _maxHealthAttribute="MaxHealth" _damageNumberOffset="0,0.6,0" _bShowDamageNumbers="false" />

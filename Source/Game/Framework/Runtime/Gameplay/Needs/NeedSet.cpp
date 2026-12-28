@@ -32,25 +32,25 @@ namespace sw
 
     void NeedSet::reset( const NeedCatalog& catalog )
     {
-        _valueList.clear();
+        _values.clear();
         for ( const NeedDef& def : catalog.getNeeds() )
         {
             NeedValue value{};
             value._id        = def._id;
             value._value     = def._max * def._startRatio;
             value._sinceLoss = def._recoveryDelayUnits;
-            _valueList.push_back( value );
+            _values.push_back( value );
         }
     }
 
     bool NeedSet::isMatching( const NeedCatalog& catalog ) const
     {
         const vector<NeedDef>& defs = catalog.getNeeds();
-        if ( _valueList.size() != defs.size() )
+        if ( _values.size() != defs.size() )
             return false;
         for ( size_t index = 0; index < defs.size(); ++index )
         {
-            const NeedValue& value        = _valueList[index];
+            const NeedValue& value        = _values[index];
             const NeedDef&   def          = defs[index];
             const bool       bWithinMax   = value._value <= def._max + value._maxBonus && value._buffer <= def._bufferMax;
             const bool       bLockAllowed = value._bExhausted == SW_FALSE || def._exhaustRecover > 0.0f;
@@ -63,7 +63,7 @@ namespace sw
 
     const NeedValue* NeedSet::find( const hashed_string& needID ) const
     {
-        return VectorUtil::findBy<&NeedValue::_id>( _valueList, needID );
+        return VectorUtil::findBy<&NeedValue::_id>( _values, needID );
     }
 
     NeedValue* NeedSet::findMutable( const hashed_string& needID )
@@ -76,11 +76,11 @@ namespace sw
         if ( elapsed <= 0.0f )
             return;
         // 다른 수치를 바꾸는 단계 속도는 걸음을 시작할 때의 값으로 모은다 — 적은 순서에 결과가 달라지지 않게.
-        for ( NeedValue& value : _valueList )
+        for ( NeedValue& value : _values )
         {
             value._drift = 0.0f;
         }
-        for ( const NeedValue& value : _valueList )
+        for ( const NeedValue& value : _values )
         {
             const NeedLevelDef* pStage = findStage( catalog, value._id );
             if ( pStage == nullptr )
@@ -92,7 +92,7 @@ namespace sw
                     pTarget->_drift += drift._rate;
             }
         }
-        for ( NeedValue& value : _valueList )
+        for ( NeedValue& value : _values )
         {
             const NeedDef* pDef = catalog.findNeed( value._id );
             if ( pDef == nullptr )
@@ -242,7 +242,7 @@ namespace sw
     float32 NeedSet::getLowestRatio( const NeedCatalog& catalog ) const
     {
         float32 lowest = 1.0f;
-        for ( const NeedValue& value : _valueList )
+        for ( const NeedValue& value : _values )
         {
             lowest = MathUtil::min( lowest, getRatio( catalog, value._id ) );
         }
@@ -255,7 +255,7 @@ namespace sw
         if ( pDef == nullptr || find( needID ) == nullptr )
             return nullptr;
         const float32 ratio = getRatio( catalog, needID );
-        for ( const NeedLevelDef& stage : pDef->_stageList )
+        for ( const NeedLevelDef& stage : pDef->_stages )
         {
             if ( stage._from <= ratio && ratio <= stage._to )
                 return &stage;
@@ -266,7 +266,7 @@ namespace sw
     float32 NeedSet::computeModifier( const NeedCatalog& catalog, const hashed_string& name ) const
     {
         float32 result = 1.0f;
-        for ( const NeedValue& value : _valueList )
+        for ( const NeedValue& value : _values )
         {
             const NeedLevelDef* pStage = findStage( catalog, value._id );
             if ( pStage == nullptr )

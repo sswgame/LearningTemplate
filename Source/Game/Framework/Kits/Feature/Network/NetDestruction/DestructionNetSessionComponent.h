@@ -117,8 +117,8 @@ namespace sw
 
         DestructionReplicationServer       _server;
         DestructionReplicationClient       _client;
-        vector<Entry>                      _entryList;
-        unordered_map<NetObjectID, uint32> _entryIndexMap; ///< 번호 → `_entryList` 위치(`_entryList` 와 함께 고친다)
+        vector<Entry>                      _entries;
+        unordered_map<NetObjectID, uint32> _entryIndexMap; ///< 번호 → `_entries` 위치(`_entries` 와 함께 고친다)
         vector<DestructionHashBody>        _records;
         GameObjectManager*                 _pManager;           ///< 번호표가 있는 씬(빌린 것)
         Subscription                       _routerSubscription; ///< 라우터에 단 처리기(`_server` 또는 `_client`)의 등록. 처리기보다 뒤에 선언한다 — 먼저 풀린다

@@ -32,16 +32,16 @@ namespace sw
 
             const float3& origin  = heightfield.getOrigin();
             const uint32  columns = cellEndX - cellMinX + 1; // 점 한 줄의 수
-            outShape._pointList.reserve( static_cast<size_t>( columns ) * ( cellEndZ - cellMinZ + 1 ) );
+            outShape._points.reserve( static_cast<size_t>( columns ) * ( cellEndZ - cellMinZ + 1 ) );
             for ( uint32 sampleZ = cellMinZ; sampleZ <= cellEndZ; ++sampleZ )
             {
                 for ( uint32 sampleX = cellMinX; sampleX <= cellEndX; ++sampleX )
                 {
-                    outShape._pointList.push_back( heightfield.getSamplePosition( sampleX, sampleZ ) - origin );
+                    outShape._points.push_back( heightfield.getSamplePosition( sampleX, sampleZ ) - origin );
                 }
             }
 
-            outShape._indexList.reserve( static_cast<size_t>( cellEndX - cellMinX ) * ( cellEndZ - cellMinZ ) * 6 );
+            outShape._indices.reserve( static_cast<size_t>( cellEndX - cellMinX ) * ( cellEndZ - cellMinZ ) * 6 );
             for ( uint32 cellZ = cellMinZ; cellZ < cellEndZ; ++cellZ )
             {
                 for ( uint32 cellX = cellMinX; cellX < cellEndX; ++cellX )
@@ -53,17 +53,17 @@ namespace sw
                     const uint32 b = a + 1;
                     const uint32 c = a + columns;
                     const uint32 d = c + 1;
-                    outShape._indexList.push_back( a );
-                    outShape._indexList.push_back( d );
-                    outShape._indexList.push_back( b );
-                    outShape._indexList.push_back( a );
-                    outShape._indexList.push_back( c );
-                    outShape._indexList.push_back( d );
+                    outShape._indices.push_back( a );
+                    outShape._indices.push_back( d );
+                    outShape._indices.push_back( b );
+                    outShape._indices.push_back( a );
+                    outShape._indices.push_back( c );
+                    outShape._indices.push_back( d );
                 }
             }
-            if ( outShape._indexList.empty() )
+            if ( outShape._indices.empty() )
             {
-                outShape._pointList.clear();
+                outShape._points.clear();
                 return false;
             }
             return true;
@@ -85,7 +85,7 @@ namespace sw
 
     TerrainColliderComponent::TerrainColliderComponent( GameObject& owner )
         : PhysicsComponent{ owner, PhysicsComponentPhase::Body }
-        , _bodyList{}
+        , _bodies{}
         , _builtGenerations{}
         , _triangleCounts{}
         , _triangleCount{ 0 }
@@ -96,7 +96,7 @@ namespace sw
     uint32 TerrainColliderComponent::getBodyCount() const
     {
         uint32 count{ 0 };
-        for ( const PhysicsBodyHandle& body : _bodyList )
+        for ( const PhysicsBodyHandle& body : _bodies )
         {
             count += body.isValid() ? 1u : 0u;
         }
@@ -145,10 +145,10 @@ namespace sw
         }
         // 청크 배치가 바뀌었으면(다시 읽기로 해상도 · 청크 크기가 달라짐) 모두 버리고 새로 만든다.
         const vector<uint32>& generations = pTerrain->getChunkGenerations();
-        if ( _bodyList.size() != generations.size() )
+        if ( _bodies.size() != generations.size() )
         {
             releasePhysics( physics );
-            _bodyList.resize( generations.size() );
+            _bodies.resize( generations.size() );
             _builtGenerations.assign( generations.size(), 0u );
             _triangleCounts.assign( generations.size(), 0u );
         }
@@ -163,7 +163,7 @@ namespace sw
         bool              bFailed{ false };
         for ( uint32 chunkIndex = 0; chunkIndex < generations.size(); ++chunkIndex )
         {
-            PhysicsBodyHandle& body      = _bodyList[chunkIndex];
+            PhysicsBodyHandle& body      = _bodies[chunkIndex];
             const bool         bBodyGood = body.isValid() == false || pScene->isBodyValid( body ); // 모두 구멍인 청크는 바디 없이도 최신이다
             const bool         bUpToDate = _builtGenerations[chunkIndex] != 0 && _builtGenerations[chunkIndex] == generations[chunkIndex];
             if ( bUpToDate && bBodyGood )
@@ -174,11 +174,11 @@ namespace sw
             _builtGenerations[chunkIndex] = generations[chunkIndex];
             _chunkBuildCount.add();
             // 모두 구멍인 청크는 바디가 없다(무효 핸들로 남는다).
-            const bool bSolid = TerrainColliderComponent::makeChunkCollisionMesh( heightfield, layout, layout.getChunkX( chunkIndex ), layout.getChunkZ( chunkIndex ), desc._shapeList[0] );
+            const bool bSolid = TerrainColliderComponent::makeChunkCollisionMesh( heightfield, layout, layout.getChunkX( chunkIndex ), layout.getChunkZ( chunkIndex ), desc._shapes[0] );
             // 높이를 고친 청크는 바디를 두고 셰이프만 간다 — 다시 만들면 그 청크에 서 있던 쌍마다 끝 → 시작이 난다(감사 S-4). 레이어 · 재질이 바뀌면
             // 속성 변경(`consumeRebuild`)이 바디를 먼저 놓아 이 길에 오지 않는다.
             const bool bReshaped = bSolid && body.isValid() && pScene->isBodyValid( body ) &&
-                                   pScene->setBodyShape( body, span<const PhysicsShapeDesc3D>{ desc._shapeList.data(), desc._shapeList.size() }, _material, 0.0f );
+                                   pScene->setBodyShape( body, span<const PhysicsShapeDesc3D>{ desc._shapes.data(), desc._shapes.size() }, _material, 0.0f );
             if ( bReshaped )
             {
                 pScene->setBodyTransform( body, desc._position, desc._rotation ); // 다시 읽기로 원점이 옮겨졌을 수 있다
@@ -199,7 +199,7 @@ namespace sw
                 }
                 continue;
             }
-            _triangleCounts[chunkIndex] = static_cast<uint32>( desc._shapeList[0]._indexList.size() / 3 );
+            _triangleCounts[chunkIndex] = static_cast<uint32>( desc._shapes[0]._indices.size() / 3 );
             _triangleCount += _triangleCounts[chunkIndex];
         }
         const bool bNoSolidCell = bBuiltAny && _triangleCount == 0;
@@ -216,7 +216,7 @@ namespace sw
         desc._material = _material;
         desc._type     = PhysicsBodyType::Static;
         desc._layer    = layer;
-        desc._shapeList.resize( 1 );
+        desc._shapes.resize( 1 );
         return desc;
     }
 
@@ -234,7 +234,7 @@ namespace sw
         PhysicsBodyDesc3D desc = makeChunkBodyDesc( *layer, heightfield.getOrigin() );
         for ( uint32 chunkIndex = 0; chunkIndex < chunkCount; ++chunkIndex )
         {
-            if ( TerrainColliderComponent::makeChunkCollisionMesh( heightfield, layout, layout.getChunkX( chunkIndex ), layout.getChunkZ( chunkIndex ), desc._shapeList[0] ) )
+            if ( TerrainColliderComponent::makeChunkCollisionMesh( heightfield, layout, layout.getChunkX( chunkIndex ), layout.getChunkZ( chunkIndex ), desc._shapes[0] ) )
                 outBodies.push_back( desc );
         }
     }
@@ -243,7 +243,7 @@ namespace sw
     {
         _triangleCount          = 0;
         IPhysicsScene3D* pScene = physics.findScene3D();
-        for ( PhysicsBodyHandle& body : _bodyList )
+        for ( PhysicsBodyHandle& body : _bodies )
         {
             if ( body.isValid() && pScene != nullptr )
                 pScene->destroyBody( body );

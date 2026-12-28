@@ -25,7 +25,7 @@ namespace sw
          * @brief 빈 비트셋입니다. 암시적이어야 이 타입을 필드로 둔 구조체를 `T value{}` 로 값 초기화할 수 있습니다(리플렉션 필드).
          */
         DynamicBitset()
-            : _blockList{}
+            : _blocks{}
             , _bitCount{ 0 }
         {
         }
@@ -62,13 +62,13 @@ namespace sw
         bool empty() const { return _bitCount == 0; }
 
         /** @brief 현재 용량(비트 수)을 반환합니다. */
-        uint32 capacity() const { return static_cast<uint32>( _blockList.capacity() ) * kBitsPerBlock; }
+        uint32 capacity() const { return static_cast<uint32>( _blocks.capacity() ) * kBitsPerBlock; }
 
         /** @brief 용량을 크기에 맞게 줄입니다. */
-        void shrink_to_fit() { _blockList.shrink_to_fit(); }
+        void shrink_to_fit() { _blocks.shrink_to_fit(); }
 
         /** @brief 용량을 미리 확보합니다. */
-        void reserve( const uint32 newCapacity ) { _blockList.reserve( computeBlockCount( newCapacity ) ); }
+        void reserve( const uint32 newCapacity ) { _blocks.reserve( computeBlockCount( newCapacity ) ); }
         /**
          * @brief 크기를 바꿉니다. 새로 생긴 비트는 value 로 채웁니다.
          */
@@ -90,7 +90,7 @@ namespace sw
                 reportOutOfRange( bitPosition, _bitCount );
                 return false; // 단언은 배포본에서 로그만 남기고 이어진다 — 블록 밖을 읽지 않는다
             }
-            return ( _blockList[getBlockIndex( bitPosition )] & bitMask( bitPosition ) ) != 0;
+            return ( _blocks[getBlockIndex( bitPosition )] & bitMask( bitPosition ) ) != 0;
         }
 
         /** @brief bitPosition 비트가 켜져 있으면 true 입니다. */
@@ -110,7 +110,7 @@ namespace sw
                 reportOutOfRange( bitPosition, _bitCount );
                 return *this; // 단언은 배포본에서 로그만 남기고 이어진다 — 힙의 남의 메모리 · 쓰지 않는 꼬리 비트를 건드리지 않는다
             }
-            BlockType&      block = _blockList[getBlockIndex( bitPosition )];
+            BlockType&      block = _blocks[getBlockIndex( bitPosition )];
             const BlockType mask  = bitMask( bitPosition );
             block                 = value ? ( block | mask ) : ( block & ~mask );
             return *this;
@@ -138,7 +138,7 @@ namespace sw
                 reportOutOfRange( bitPosition, _bitCount );
                 return *this;
             }
-            _blockList[getBlockIndex( bitPosition )] ^= bitMask( bitPosition );
+            _blocks[getBlockIndex( bitPosition )] ^= bitMask( bitPosition );
             return *this;
         }
 
@@ -222,7 +222,7 @@ namespace sw
         void sanitize();
 
     private:
-        vector<BlockType> _blockList;
+        vector<BlockType> _blocks;
         uint32            _bitCount;
     };
 } // namespace sw

@@ -132,12 +132,12 @@ SW_TEST_CASE( PackedValueSerializationTest, BinaryRoundTripKeepsEveryBit )
     Test::expectBinaryRoundTrip( context, "snorm8", snorm8::fromRaw( -128 ) );
     Test::expectBinaryRoundTrip( context, "snorm16", snorm16::fromRaw( -32768 ) );
     unorm8x4 color{};
-    color._valueArray[0] = unorm8::fromRaw( 1 );
-    color._valueArray[3] = unorm8::fromRaw( 255 );
+    color._values[0] = unorm8::fromRaw( 1 );
+    color._values[3] = unorm8::fromRaw( 255 );
     Test::expectBinaryRoundTrip( context, "unorm8x4", color );
     snorm16x4 vector4{};
-    vector4._valueArray[1] = snorm16::fromRaw( -32768 );
-    vector4._valueArray[2] = snorm16::fromRaw( 32767 );
+    vector4._values[1] = snorm16::fromRaw( -32768 );
+    vector4._values[2] = snorm16::fromRaw( 32767 );
     Test::expectBinaryRoundTrip( context, "snorm16x4", vector4 );
     Test::expectBinaryRoundTrip( context, "OctahedralNormal", OctahedralNormal{ snorm16::fromRaw( -32768 ), snorm16::fromRaw( 7 ) } );
     Test::expectBinaryRoundTrip( context, "RGB10A2", RGB10A2::fromPacked( 0xDEADBEEFu ) );
@@ -203,21 +203,21 @@ SW_TEST_CASE( PackedValueSerializationTest, TextRoundTripKeepsNormalizedAndPacke
     for ( uint32 sampleIndex = 0; sampleIndex < 500; ++sampleIndex )
     {
         unorm8x4 color{};
-        for ( unorm8& channel : color._valueArray )
+        for ( unorm8& channel : color._values )
         {
             channel = unorm8::fromRaw( static_cast<uint8>( random.nextUint() % 256u ) );
         }
         Test::expectTextRoundTrip( context, "unorm8x4", color );
 
         snorm8x4 signedColor{};
-        for ( snorm8& channel : signedColor._valueArray )
+        for ( snorm8& channel : signedColor._values )
         {
             channel = snorm8::fromRaw( static_cast<int8>( static_cast<int32>( random.nextUint() % 255u ) - 127 ) );
         }
         Test::expectTextRoundTrip( context, "snorm8x4", signedColor );
 
         snorm16x4 vector4{};
-        for ( snorm16& component : vector4._valueArray )
+        for ( snorm16& component : vector4._values )
         {
             component = snorm16::fromRaw( static_cast<int16>( static_cast<int32>( random.nextUint() % 65535u ) - 32767 ) );
         }

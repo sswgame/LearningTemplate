@@ -172,7 +172,7 @@ namespace sw
         RenderPSOCache _cache;
         /// @brief 찾고 넣는 저장소입니다. 주 렌더러는 자기 `_cache`, 미리보기 씬 렌더러는 주 렌더러의 것입니다(`shareCache`).
         RenderPSOCache* _pCache;
-        /// @brief 파이프라인 패스(`_passList` 차례)마다 그 PSO 를 가진 패스의 이름입니다 — 자기 이름이거나, 서술 · 머티리얼 필터가 같은 앞 패스의 이름이다. 비면 PSO 가 없다(`createPassPSOs` 가 정한다).
+        /// @brief 파이프라인 패스(`_passes` 차례)마다 그 PSO 를 가진 패스의 이름입니다 — 자기 이름이거나, 서술 · 머티리얼 필터가 같은 앞 패스의 이름이다. 비면 PSO 가 없다(`createPassPSOs` 가 정한다).
         vector<hashed_string> _passPSOOwners;
         /// @brief 머티리얼 PSO 변형(배치 조건 · 변형 생성 · 비동기 빌더 · 배치 PSO 표)입니다. 위 저장소 · 패스 PSO 주인을 참조로 읽는다.
         MaterialPSOVariantManager _variants;
@@ -278,7 +278,7 @@ namespace sw
             RHIPipelineStateDesc& desc = outDesc;
             desc                       = RHIPipelineStateDesc{};
             applyPassRenderState( desc, passType, pPassDesc );
-            for ( const RenderPassShaderStage& stage : stages._stageList )
+            for ( const RenderPassShaderStage& stage : stages._stages )
             {
                 desc._shaderDefines = stage._defines; // 그래픽스 스테이지는 같은 define 을 쓴다
                 if ( stage._stage == ShaderStage::Vertex )
@@ -458,12 +458,12 @@ namespace sw
                 continue; // 능력이 없는 백엔드는 이 디스패치를 쓰지 않는다(능력 질의로 가린 것이지 실패가 아니다)
             // 셰이더 경로 · 진입점 · define 은 쿠커와 같은 함수가 정한다(셰이더 assert 변형이 define 으로 온다). 컴퓨트 종류는 CS 하나다.
             RenderPassShaderStages stages = RenderPassTypeInfo::enumerateShaderStages( passType, nullptr, nullptr, _impl->_pipeline.getDesc()._attachments, engineDefaultAssets );
-            if ( stages._stageList.empty() )
+            if ( stages._stages.empty() )
                 continue;
             Impl::ComputePSOJob& computeJob = computeJobs.emplace_back();
-            computeJob._shaderPath          = std::move( stages._stageList.front()._shaderPath );
-            computeJob._entryPoint          = std::move( stages._stageList.front()._entryPoint );
-            computeJob._defines             = std::move( stages._stageList.front()._defines );
+            computeJob._shaderPath          = std::move( stages._stages.front()._shaderPath );
+            computeJob._entryPoint          = std::move( stages._stages.front()._entryPoint );
+            computeJob._defines             = std::move( stages._stages.front()._defines );
             computeJob._passType            = passType;
             computeJob._parameters          = info.getComputeParameterTable();
             // 웨이브 없는 장치는 같은 커널의 원자 연산 변형을 쓴다(쿠커가 두 변형을 모두 굽는다).
@@ -472,7 +472,7 @@ namespace sw
 
         // 파이프라인 그래픽스 패스는 패스마다 제 서술로 PSO 를 만든다(열쇠 = 패스 이름). 서술이 앞 패스와 같은 같은 종류의 패스(방향광 · 점광 그림자)는
         // 그 패스의 PSO 를 함께 쓴다. 같은 PSO 와 그 위의 머티리얼 변형(열쇠가 패스 PSO 핸들이다)을 두 벌 만들지 않는다.
-        const vector<RenderGraphPassDesc>& graphPasses = _impl->_pipeline.getDesc()._passList;
+        const vector<RenderGraphPassDesc>& graphPasses = _impl->_pipeline.getDesc()._passes;
         _impl->_passPSOOwners.assign( graphPasses.size(), hashed_string{} );
         vector<uint64> passDescHashes( graphPasses.size(), 0 );
         for ( size_t passIndex = 0; passIndex < graphPasses.size(); ++passIndex )
@@ -516,7 +516,7 @@ namespace sw
 
         // 파이프라인 컴퓨트 패스는 셰이더가 패스마다 달라 표가 아니라 그래프를 돈다. 컴퓨트 능력이 없는 백엔드는 이 패스를 돌리지 못한다.
         // 이미 있는 패스는 만들지 않는다 — 다시 부르는 자리(백버퍼 형식 변경 · 셰이더 핫 리로드)에서 덮어쓰면 옛 PSO 가 파괴되지 않고 남는다.
-        for ( const RenderGraphPassDesc& pass : _impl->_pipeline.getDesc()._passList )
+        for ( const RenderGraphPassDesc& pass : _impl->_pipeline.getDesc()._passes )
         {
             ComputePipeline existingCompute{};
             if ( _impl->_pCache->findPipelineComputePSO( pass._name, existingCompute ) )
@@ -526,9 +526,9 @@ namespace sw
             if ( bComputeImplementation == false && RenderPassTypeInfo::find( pass._type ).isPipelineComputePass() == false )
                 continue;
             RenderPassShaderStages stages = RenderPassTypeInfo::enumerateShaderStages( pass._type, &pass, &pass, _impl->_pipeline.getDesc()._attachments, engineDefaultAssets );
-            if ( bComputeImplementation ? stages._computeImplementation.has_value() == false : stages._stageList.empty() )
+            if ( bComputeImplementation ? stages._computeImplementation.has_value() == false : stages._stages.empty() )
                 continue; // 셰이더가 없는 패스는 로드 검증이 거절했다
-            RenderPassShaderStage& stage      = bComputeImplementation ? *stages._computeImplementation : stages._stageList.front();
+            RenderPassShaderStage& stage      = bComputeImplementation ? *stages._computeImplementation : stages._stages.front();
             Impl::ComputePSOJob&   computeJob = computeJobs.emplace_back();
             computeJob._shaderPath            = std::move( stage._shaderPath );
             computeJob._entryPoint            = std::move( stage._entryPoint );
@@ -684,7 +684,7 @@ namespace sw
 
     RHIPipelineStateHandle FramePSOManager::getPassPSO( const RenderGraphPassDesc& pass ) const
     {
-        const vector<RenderGraphPassDesc>& passes = _impl->_pipeline.getDesc()._passList;
+        const vector<RenderGraphPassDesc>& passes = _impl->_pipeline.getDesc()._passes;
         // 이 파이프라인의 패스 서술만 받는다 — 순번은 서술의 자리에서 나온다(이름으로 찾지 않는다).
         const bool bOutsideList = passes.empty() || &pass < passes.data() || &pass >= passes.data() + passes.size();
         if ( bOutsideList )

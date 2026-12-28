@@ -129,12 +129,12 @@ namespace sw
         }
         for ( uint32 index = 0; index < desc._removedFieldCount; ++index )
         {
-            _removedFieldList.push_back( hashed_string( desc._ppRemovedField[index] ) );
+            _removedFields.push_back( hashed_string( desc._ppRemovedField[index] ) );
         }
-        _propertyList.reserve( desc._propertyCount );
+        _properties.reserve( desc._propertyCount );
         for ( uint32 index = 0; index < desc._propertyCount; ++index )
         {
-            _propertyList.emplace_back( desc._pProperty[index] );
+            _properties.emplace_back( desc._pProperty[index] );
         }
         _devProperties.reserve( desc._devPropertyCount );
         for ( uint32 index = 0; index < desc._devPropertyCount; ++index )
@@ -220,10 +220,10 @@ namespace sw
         , _fullyQualifiedName{}
         , _parentFullyQualifiedName{}
         , _moduleName{}
-        , _propertyList{}
+        , _properties{}
         , _methods{}
         , _events{}
-        , _removedFieldList{}
+        , _removedFields{}
         , _devProperties{}
         , _devMethods{}
         , _ownInterfaces{}
@@ -265,9 +265,9 @@ namespace sw
         {
             _derived._nameToProperty.clear();
             _derived._nameToMethod.clear();
-            _derived._nameToProperty.reserve( _propertyList.size() * 2 );
+            _derived._nameToProperty.reserve( _properties.size() * 2 );
             _derived._nameToMethod.reserve( _methods.size() );
-            for ( const PropertyInfo& propertyInfo : _propertyList )
+            for ( const PropertyInfo& propertyInfo : _properties )
             {
                 TypeInfoInternal::addPropertyNames( _derived._nameToProperty, propertyInfo );
             }
@@ -288,11 +288,11 @@ namespace sw
         const TypeChain                                 chain     = getTypeChain();
         const uint32                                    depth     = chain.isLoop() ? 1 : chain.size();
 
-        vector<const PropertyInfo*>&         properties = pSnapshot->_propertyList;
+        vector<const PropertyInfo*>&         properties = pSnapshot->_properties;
         unordered_map<hashed_string, uint32> nameToIndex;
         for ( uint32 level = depth; level > 0; --level )
         {
-            for ( const PropertyInfo& prop : chain[level - 1]->_propertyList )
+            for ( const PropertyInfo& prop : chain[level - 1]->_properties )
             {
                 const auto [iter, bInserted] = nameToIndex.emplace( prop._name, static_cast<uint32>( properties.size() ) );
                 if ( bInserted )
@@ -344,10 +344,10 @@ namespace sw
         _fullyQualifiedName       = other._fullyQualifiedName;
         _parentFullyQualifiedName = other._parentFullyQualifiedName;
         _moduleName               = other._moduleName;
-        _propertyList             = std::forward<TSource>( source )._propertyList;
+        _properties               = std::forward<TSource>( source )._properties;
         _methods                  = std::forward<TSource>( source )._methods;
         _events                   = std::forward<TSource>( source )._events;
-        _removedFieldList         = std::forward<TSource>( source )._removedFieldList;
+        _removedFields            = std::forward<TSource>( source )._removedFields;
         _devProperties            = std::forward<TSource>( source )._devProperties;
         _devMethods               = std::forward<TSource>( source )._devMethods;
         _ownInterfaces            = other._ownInterfaces;
@@ -464,9 +464,9 @@ namespace sw
     PropertyListView TypeInfo::getProperties( TypeScope scope ) const
     {
         if ( scope == TypeScope::Own || _parentFullyQualifiedName.empty() )
-            return PropertyListView{ _propertyList.data(), _propertyList.size() };
+            return PropertyListView{ _properties.data(), _properties.size() };
         const TypeInheritedPropertySlot::Snapshot& snapshot = loadInheritedProperties();
-        return PropertyListView{ snapshot._propertyList.data(), snapshot._propertyList.size() };
+        return PropertyListView{ snapshot._properties.data(), snapshot._properties.size() };
     }
 
     const TypeInterfaceTable& TypeInfo::getInterfaces( TypeScope scope ) const
@@ -593,7 +593,7 @@ namespace sw
 
     void TypeInfo::clearContent()
     {
-        _propertyList.clear();
+        _properties.clear();
         _devProperties.clear(); // 비트 필드 · 컨테이너 함수가 내린 모듈 코드를 가리킨다
         _devMethods.clear();    // 호출 함수가 내린 모듈 코드를 가리킨다
         _methods.clear();
@@ -707,9 +707,9 @@ namespace sw
         // 부모가 없으면 기반까지 보는 조회도 자기 목록만 본다.
         if ( scope == TypeScope::Own || _parentFullyQualifiedName.empty() )
         {
-            if ( _derived._bIsCacheBuilt == SW_FALSE || _propertyList.size() <= constant::reflection::kLinearSearchThreshold )
+            if ( _derived._bIsCacheBuilt == SW_FALSE || _properties.size() <= constant::reflection::kLinearSearchThreshold )
             {
-                return VectorUtil::findIf( _propertyList, [&]( const PropertyInfo& propertyInfo )
+                return VectorUtil::findIf( _properties, [&]( const PropertyInfo& propertyInfo )
                 { return propertyInfo.matchesName( propertyNameOrAlias ); } );
             }
 
@@ -718,7 +718,7 @@ namespace sw
         }
         // 목록과 맵을 같은 판에서 읽는다 — 그 사이 다른 판이 발행돼도 섞이지 않는다.
         const TypeInheritedPropertySlot::Snapshot& snapshot = loadInheritedProperties();
-        const PropertyListView                     withBaseList{ snapshot._propertyList.data(), snapshot._propertyList.size() };
+        const PropertyListView                     withBaseList{ snapshot._properties.data(), snapshot._properties.size() };
 
         // 작으면 선형으로 찾는다. 뒤(파생)부터 보아 병합 규칙(파생이 이긴다)과 같은 결과를 낸다.
         if ( withBaseList.size() <= constant::reflection::kLinearSearchThreshold )

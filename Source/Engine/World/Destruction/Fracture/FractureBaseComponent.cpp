@@ -191,7 +191,7 @@ namespace sw
             {
                 PhysicsShapeDesc3D shape;
                 shape._type = PhysicsShapeType3D::ConvexHull;
-                FractureLeafShapeManager::makeLeafHull( asset, leaf, scale, -FractureBaseComponentInternal::kLeafHullInset, shape._pointList );
+                FractureLeafShapeManager::makeLeafHull( asset, leaf, scale, -FractureBaseComponentInternal::kLeafHullInset, shape._points );
                 return shape;
             }
         };
@@ -212,7 +212,7 @@ namespace sw
                 FractureLeafShapeManager::makeLeafHull( asset, leaf, scale, -FractureBaseComponentInternal::kLeafHullInset, points );
                 PhysicsShapeDesc2D shape;
                 shape._type = PhysicsShapeType2D::Polygon;
-                FractureLeafShapeManager::makeConvexPolygon( points, PhysicsShapeDesc2D::kMaxPolygonPointCount, shape._pointList );
+                FractureLeafShapeManager::makeConvexPolygon( points, PhysicsShapeDesc2D::kMaxPolygonPointCount, shape._points );
                 return shape;
             }
         };

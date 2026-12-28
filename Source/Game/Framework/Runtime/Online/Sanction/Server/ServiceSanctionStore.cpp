@@ -25,7 +25,7 @@ namespace sw
 
             static bool isEmpty( const ServiceSanctionState& state )
             {
-                for ( const UnixMilliseconds until : state._untilArray )
+                for ( const UnixMilliseconds until : state._untilByType )
                 {
                     if ( until != UnixMilliseconds{} )
                         return false;
@@ -61,14 +61,14 @@ namespace sw
         const int32 typeIndex = static_cast<int32>( type );
         if ( typeIndex < 0 || typeIndex >= ServiceSanctionStoreInternal::kTypeCount )
             return false;
-        return state._untilArray[type] > now;
+        return state._untilByType[type] > now;
     }
 
     UnixMilliseconds ServiceSanctionStore::getLoginBlockedUntil( const ServiceSanctionState& state, UnixMilliseconds now, string_view serverScope )
     {
         UnixMilliseconds until = getScopedUntil( state, ServiceScopedSanctionType::EntryBan, serverScope, {}, now );
-        if ( isActive( state, ServiceSanctionType::Suspend, now ) && until < state._untilArray[ServiceSanctionType::Suspend] )
-            until = state._untilArray[ServiceSanctionType::Suspend];
+        if ( isActive( state, ServiceSanctionType::Suspend, now ) && until < state._untilByType[ServiceSanctionType::Suspend] )
+            until = state._untilByType[ServiceSanctionType::Suspend];
         if ( isActive( state, ServiceSanctionType::Ban, now ) )
             until = ServiceSanctionState::kPermanent;
         return until;
@@ -128,7 +128,7 @@ namespace sw
     void ServiceSanctionStore::stageOperator( ServiceTransaction& inoutTransaction, uint64 accountID, const ServiceChannelOperatorRecord& record, uint64 version )
     {
         const ServiceSanctionKey key{ accountID };
-        if ( record._channelList.empty() )
+        if ( record._channels.empty() )
         {
             if ( version != ServiceRecord::kAbsentVersion )
                 inoutTransaction.erase( getOperatorTable(), key.view(), version );

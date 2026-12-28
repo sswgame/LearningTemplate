@@ -38,9 +38,9 @@ namespace sw
         }
         for ( const FontFamilyDef& family : _families )
         {
-            if ( family._faceList.empty() )
+            if ( family._faces.empty() )
                 context.addError( "FontCatalog.FontFamilyNoFaces", "[Text] Font family '%#' has no faces", family._name.c_str() );
-            for ( const FontFaceDef& face : family._faceList )
+            for ( const FontFaceDef& face : family._faces )
             {
                 if ( face._path.empty() )
                     context.addError( "FontCatalog.FontFamilyFaceWithout", "[Text] Font family '%#' has a face without a path", family._name.c_str() );

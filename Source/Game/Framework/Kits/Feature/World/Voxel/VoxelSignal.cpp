@@ -66,7 +66,7 @@ namespace sw
 
     VoxelSignal::VoxelSignal()
         : _blocks{}
-        , _cellList{}
+        , _cells{}
         , _movableList{}
         , _stepBlocks{}
         , _stepInputs{}
@@ -146,11 +146,11 @@ namespace sw
     void VoxelSignal::notifyEdit( const VoxelWorld& world, const VoxelCoord& coord )
     {
         const bool             bSignal = isSignalBlock( world.getBlock( coord ) );
-        const optional<size_t> found   = VoxelSignalInternal::findCell( _cellList, coord );
+        const optional<size_t> found   = VoxelSignalInternal::findCell( _cells, coord );
         if ( bSignal && found.has_value() == false )
-            _cellList.push_back( coord );
+            _cells.push_back( coord );
         else if ( bSignal == false && found.has_value() )
-            _cellList.erase( _cellList.begin() + static_cast<ptrdiff_t>( *found ) );
+            _cells.erase( _cells.begin() + static_cast<ptrdiff_t>( *found ) );
     }
 
     void VoxelSignal::collectCells( const VoxelWorld& world )
@@ -159,14 +159,14 @@ namespace sw
         world.forEachStoredBlock( [this]( const VoxelCoord& coord, VoxelBlockIndex block )
         {
             if ( isSignalBlock( block ) )
-                _cellList.push_back( coord );
+                _cells.push_back( coord );
         } );
-        VectorUtil::sort( _cellList, &VoxelSignalInternal::isBefore ); // 저장본 사전의 차례가 상태 바이트에 들지 않게
+        VectorUtil::sort( _cells, &VoxelSignalInternal::isBefore ); // 저장본 사전의 차례가 상태 바이트에 들지 않게
     }
 
     void VoxelSignal::clear()
     {
-        _cellList.clear();
+        _cells.clear();
         _poweredCount = 0;
         _bEvaluated   = SW_FALSE;
     }
@@ -175,7 +175,7 @@ namespace sw
     {
         _stepBlocks.clear();
         _stepInputs.clear();
-        for ( const VoxelCoord& coord : _cellList )
+        for ( const VoxelCoord& coord : _cells )
         {
             const VoxelBlockIndex block = world.getBlock( coord );
             _stepBlocks.push_back( block );
@@ -201,7 +201,7 @@ namespace sw
     void VoxelSignal::step( VoxelWorld& world, const VoxelCoord& feetCell, vector<VoxelCoord>& outMovedList )
     {
         outMovedList.clear();
-        if ( _cellList.empty() )
+        if ( _cells.empty() )
         {
             _poweredCount = 0;
             return;
@@ -216,7 +216,7 @@ namespace sw
         _bEvaluated   = SW_TRUE;
         _poweredCount = 0;
 
-        const size_t                   cellCount = _cellList.size();
+        const size_t                   cellCount = _cells.size();
         const vector<VoxelBlockIndex>& blocks    = _stepBlocks;
         vector<int32>                  networks( cellCount, VoxelSignalInternal::kNoNetwork );
         _stepOrders.resize( cellCount );
@@ -225,7 +225,7 @@ namespace sw
             _stepOrders[index] = index;
         }
         VectorUtil::sort( _stepOrders, [this]( size_t left, size_t right )
-        { return VoxelSignalInternal::isBefore( _cellList[left], _cellList[right] ); } );
+        { return VoxelSignalInternal::isBefore( _cells[left], _cells[right] ); } );
 
         const auto isWire = [this]( VoxelBlockIndex block )
         { return block != kVoxelAirBlock && ( block == _blocks._wire || block == _blocks._wireOn ); };
@@ -236,7 +236,7 @@ namespace sw
             outList.clear();
             for ( int32 face = 0; face < kVoxelFaceCount; ++face )
             {
-                const optional<size_t> other = VoxelSignalInternal::findOrderedCell( _cellList, _stepOrders, _cellList[index] + VoxelCoord::getFaceOffset( static_cast<VoxelFace>( face ) ) );
+                const optional<size_t> other = VoxelSignalInternal::findOrderedCell( _cells, _stepOrders, _cells[index] + VoxelCoord::getFaceOffset( static_cast<VoxelFace>( face ) ) );
                 if ( other.has_value() )
                     outList.push_back( *other );
             }
@@ -327,7 +327,7 @@ namespace sw
         }
         const auto isSourceOn = [this, &blocks, &feetCell]( size_t index )
         {
-            const bool bOccupied = _cellList[index] == feetCell || _cellList[index] + VoxelCoord{ 0, 1, 0 } == feetCell;
+            const bool bOccupied = _cells[index] == feetCell || _cells[index] + VoxelCoord{ 0, 1, 0 } == feetCell;
             const bool bSensorOn = blocks[index] == _blocks._sensor && bOccupied;
             return blocks[index] == _blocks._leverOn || bSensorOn;
         };
@@ -352,11 +352,11 @@ namespace sw
                 continue;
             const bool bOn = isNetworkOn( networks[index] );
             _poweredCount += bOn ? 1u : 0u;
-            (void)world.setBlock( _cellList[index], bOn ? _blocks._wireOn : _blocks._wire );
+            (void)world.setBlock( _cells[index], bOn ? _blocks._wireOn : _blocks._wire );
         }
         for ( size_t index = 0; index < cellCount; ++index )
         {
-            const VoxelCoord&     coord   = _cellList[index];
+            const VoxelCoord&     coord   = _cells[index];
             const VoxelBlockIndex current = world.getBlock( coord ); // 앞 피스톤이 옮겼을 수 있다
             const bool            bPiston = current == _blocks._piston || current == _blocks._pistonOn;
             if ( bPiston == false )
@@ -399,14 +399,14 @@ namespace sw
     void VoxelSignal::serializeState( StateIO& io )
     {
         io.header( kStateFormat );
-        uint32 count = static_cast<uint32>( _cellList.size() );
+        uint32 count = static_cast<uint32>( _cells.size() );
         io.count( VoxelSignalInternal::kCellBytes, count );
         if ( io.isOk() == false )
             return;
         if ( io.isReading() )
             _bEvaluated = SW_FALSE; // 되돌린 월드는 마지막 계산 뒤의 블록이 아닐 수 있다 — 다음 걸음이 다시 계산한다
-        _cellList.resize( count );
-        for ( VoxelCoord& coord : _cellList )
+        _cells.resize( count );
+        for ( VoxelCoord& coord : _cells )
         {
             io.value( coord._x );
             io.value( coord._y );

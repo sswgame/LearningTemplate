@@ -138,7 +138,7 @@ SW_TEST_CASE( ModSessionTest, SourceModOverridesAndReleases )
         SW_REQUIRE_TRUE( session.apply( ContentPreparationTestAccess::getToken(), request, Internal::makeSettings() ) );
         SW_EXPECT_EQUAL( string( "modded" ), Internal::read( Internal::kBasePath ) ); // 패치 팩이 붙인 디스크 도메인의 낱개 파일 위에 선다
         SW_EXPECT_EQUAL( string( "lamp" ), Internal::read( "mods/lantern/data/lamp.txt" ) );
-        SW_REQUIRE_EQUAL( size_t{ 1 }, session.getDigest()._entryList.size() );
+        SW_REQUIRE_EQUAL( size_t{ 1 }, session.getDigest()._entries.size() );
         SW_EXPECT_TRUE( session.getDigest()._configHash != 0 );
 
         SW_EXPECT_LOG( "ModSession.AppliedTwice" ); // 구성은 세션 시작 때 한 번 고정한다
@@ -230,7 +230,7 @@ SW_TEST_CASE( ModSessionTest, PackedModMatchesItsSourceHash )
         SW_REQUIRE_TRUE( session.apply( ContentPreparationTestAccess::getToken(), request, Internal::makeSettings() ) );
         SW_EXPECT_EQUAL( sourceHash, session.getDigest()._configHash );
         SW_EXPECT_EQUAL( string( "modded" ), Internal::read( Internal::kBasePath ) );
-        allowList._entryList = session.getDigest()._entryList; // 운영자가 이 내용을 허락한다
+        allowList._entries = session.getDigest()._entries; // 운영자가 이 내용을 허락한다
     }
     // 내용 요약은 팩 파일 1 MiB 조각마다의 SHA-256 을 이어 다시 SHA-256 한 값이다(이 팩은 조각 하나다). 운영자가 서버 밖에서 같은 값을 셀 수 있다.
     INetSecurityProvider* const pProvider = game::findSubsystem<INetSecurityProvider>();
@@ -241,11 +241,11 @@ SW_TEST_CASE( ModSessionTest, PackedModMatchesItsSourceHash )
     PackDigest expectedDigest;
     SW_REQUIRE_TRUE( pProvider->tryComputeSHA256( packBytes.data(), static_cast<int32>( packBytes.size() ), chunkDigest._byteArray ) );
     SW_REQUIRE_TRUE( pProvider->tryComputeSHA256( chunkDigest._byteArray, static_cast<int32>( kPackDigestSize ), expectedDigest._byteArray ) );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, allowList._entryList.size() );
-    SW_EXPECT_TRUE( allowList._entryList[0]._contentHash == expectedDigest );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, allowList._entries.size() );
+    SW_EXPECT_TRUE( allowList._entries[0]._contentHash == expectedDigest );
 
     // 서버: 허용 목록과 다른 내용은 올리지 않는다.
-    allowList._entryList[0]._contentHash._byteArray[0] ^= 1u;
+    allowList._entries[0]._contentHash._byteArray[0] ^= 1u;
     ModSessionRequest serverRequest = request;
     serverRequest._pAllowList       = &allowList;
     ModSession server( assets );

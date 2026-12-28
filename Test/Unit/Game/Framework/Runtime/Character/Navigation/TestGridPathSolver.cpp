@@ -61,11 +61,11 @@ SW_TEST_CASE( GridPathSolverTest, QueuedPathsMatchSynchronousPaths )
         sw::vector<sw::float3>   expectedList;
         const sw::GridPathResult expected = sw::NavAgent::planPath( grid, pathfinder, fromList[index], targets[index], expectedList );
         SW_EXPECT_TRUE( job._result == expected );
-        SW_REQUIRE_EQUAL( expectedList.size(), job._pointList.size() );
+        SW_REQUIRE_EQUAL( expectedList.size(), job._points.size() );
         for ( size_t pointIndex = 0; pointIndex < expectedList.size(); ++pointIndex )
         {
-            SW_EXPECT_NEAR( expectedList[pointIndex]._x, job._pointList[pointIndex]._x, 1.0e-6f );
-            SW_EXPECT_NEAR( expectedList[pointIndex]._z, job._pointList[pointIndex]._z, 1.0e-6f );
+            SW_EXPECT_NEAR( expectedList[pointIndex]._x, job._points[pointIndex]._x, 1.0e-6f );
+            SW_EXPECT_NEAR( expectedList[pointIndex]._z, job._points[pointIndex]._z, 1.0e-6f );
         }
     }
 }
@@ -88,7 +88,7 @@ SW_TEST_CASE( GridPathSolverTest, BlockedStartReportsNoPath )
     sw::GridPathJob job;
     SW_REQUIRE_TRUE( queue.takeResult( handle, job ) == sw::PathRequestState::Ready );
     SW_EXPECT_TRUE( job._result == sw::GridPathResult::InvalidStart );
-    SW_EXPECT_TRUE( job._pointList.empty() );
+    SW_EXPECT_TRUE( job._points.empty() );
 }
 
 SW_TEST_FILE_END()

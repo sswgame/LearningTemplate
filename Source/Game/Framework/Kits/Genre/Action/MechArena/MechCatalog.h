@@ -124,7 +124,7 @@ namespace sw
 
         PROPERTY( Required )
         hashed_string             _id{};
-        vector<MechWeaponSlotDef> _weaponList{};
+        vector<MechWeaponSlotDef> _weapons{};
         PROPERTY( Min = 0.0 )
         float32 _speed{ 8.0f };
         PROPERTY( Min = 0.0 )

@@ -6,31 +6,31 @@
 <ZoneProfile>
 	<_modules>
 		<ZoneBehaviorDef _name="water" _type="PhysicsField">
-			<_paramList>
+			<_params>
 				<ZoneParamDef _name="direction" _value="Uniform" />
 				<ZoneParamDef _name="axis" _value="1,0,0" />
 				<ZoneParamDef _name="flowSpeed" _value="0.5" />
 				<ZoneParamDef _name="drag" _value="1.2" />
 				<ZoneParamDef _name="fluidDensity" _value="1.03" />
-			</_paramList>
+			</_params>
 		</ZoneBehaviorDef>
 		<ZoneBehaviorDef _name="wet" _type="SurfaceChannel">
-			<_paramList>
+			<_params>
 				<ZoneParamDef _name="channel" _value="Wet" />
 				<ZoneParamDef _name="rate" _value="0.5" />
-			</_paramList>
+			</_params>
 		</ZoneBehaviorDef>
 		<ZoneBehaviorDef _name="afloat" _type="Action" _target="Vehicle">
-			<_paramList>
+			<_params>
 				<ZoneParamDef _name="on" _value="Enter" />
 				<ZoneParamDef _name="do" _value="flag.add(flag=afloatVehicles)" />
-			</_paramList>
+			</_params>
 		</ZoneBehaviorDef>
 		<ZoneBehaviorDef _name="npcSwim" _type="Blackboard">
-			<_paramList>
+			<_params>
 				<ZoneParamDef _name="key" _value="Swimming" />
 				<ZoneParamDef _name="value" _value="immersion" />
-			</_paramList>
+			</_params>
 		</ZoneBehaviorDef>
 	</_modules>
 </ZoneProfile>

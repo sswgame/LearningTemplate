@@ -76,7 +76,7 @@ namespace
             def._width             = 12.0f;
             def._lapCount          = lapCount;
             def._samplesPerSegment = 16;
-            def._checkpointList    = checkpoints;
+            def._checkpoints    = checkpoints;
             def._controlPoints.push_back( sw::float3{ 100.0f, 0.0f, 0.0f } );
             def._controlPoints.push_back( sw::float3{ 0.0f, 0.0f, 100.0f } );
             def._controlPoints.push_back( sw::float3{ -100.0f, 0.0f, 0.0f } );

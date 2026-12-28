@@ -29,11 +29,11 @@ namespace sw::test
             xml.append( rootAttributes );
             xml += "><_attachments><RenderPassAttachment _name=\"SceneColor\" _role=\"SourceColor\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"Clear\"/>";
             xml.append( attachments );
-            xml += "</_attachments><_passList><RenderGraphPassDesc _name=\"Pass\" ";
+            xml += "</_attachments><_passes><RenderGraphPassDesc _name=\"Pass\" ";
             xml.append( passAttributes );
             xml += "><_inputs/><_outputs><item>SceneColor</item></_outputs><_permutations>";
             xml.append( permutations );
-            xml += "</_permutations></RenderGraphPassDesc></_passList>";
+            xml += "</_permutations></RenderGraphPassDesc></_passes>";
             xml.append( pipelineExtra );
             xml += "</RenderPipelineDesc>";
             return xml;

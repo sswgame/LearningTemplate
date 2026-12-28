@@ -271,7 +271,7 @@ namespace sw
             uint64       _frameIndex{ 0 };
             uint64       _updateFrame{ 0 };
             uint32       _nextUpdatePhase{ 0 };
-            vector<Unit> _unitList;
+            vector<Unit> _units;
 
             SW_DECLARE_STATE_IO();
         };
@@ -281,7 +281,7 @@ namespace sw
             io.value( _frameIndex );
             io.value( _updateFrame );
             io.value( _nextUpdatePhase );
-            io.list( _unitList, []( StateIO& entryIO, Unit& unit )
+            io.list( _units, []( StateIO& entryIO, Unit& unit )
             {
                 entryIO.value( unit._objectID );
                 entryIO.value( unit._componentIndex );
@@ -314,10 +314,10 @@ namespace sw
             const uint64 rhsID = pRhs->getOwner().getObjectID();
             return lhsID != rhsID ? lhsID < rhsID : AnimationSubsystemInternal::getComponentOrderIndex( *pLhs ) < AnimationSubsystemInternal::getComponentOrderIndex( *pRhs );
         } );
-        state._unitList.reserve( skeletalMeshes.size() );
+        state._units.reserve( skeletalMeshes.size() );
         for ( const SkeletalMeshComponent* pSkeletalMesh : skeletalMeshes )
         {
-            state._unitList.push_back( AnimationSimulationState::Unit{ pSkeletalMesh->getOwner().getObjectID(), AnimationSubsystemInternal::getComponentOrderIndex( *pSkeletalMesh ), pSkeletalMesh->getUpdatePhase() } );
+            state._units.push_back( AnimationSimulationState::Unit{ pSkeletalMesh->getOwner().getObjectID(), AnimationSubsystemInternal::getComponentOrderIndex( *pSkeletalMesh ), pSkeletalMesh->getUpdatePhase() } );
         }
         return StateIO::writeBytes( state, outBytes );
     }
@@ -343,8 +343,8 @@ namespace sw
             uint32                 _phase;
         };
         vector<RestoredPhase> phases; // 다 맞춘 뒤에 입힌다(없는 유닛이 하나라도 있으면 아무것도 바꾸지 않게)
-        phases.reserve( state._unitList.size() );
-        for ( const AnimationSimulationState::Unit& unit : state._unitList )
+        phases.reserve( state._units.size() );
+        for ( const AnimationSimulationState::Unit& unit : state._units )
         {
             const uint64 componentIndex = unit._componentIndex;
             const auto   mappedIt       = context._objectIDMap.find( unit._objectID );
@@ -504,8 +504,8 @@ namespace sw
 
     void AnimationSubsystem::setLODViews( const vector<LODView>& views )
     {
-        _lodViews._viewList = views;
-        _bLODViewsSet       = SW_TRUE;
+        _lodViews._views = views;
+        _bLODViewsSet    = SW_TRUE;
         // 주 시점 위치도 함께 기록한다. 뷰를 넣는 쪽이 따로 넣지 않아도 같은 카메라를 본다.
         if ( views.empty() == false )
             setLODViewPosition( views.front()._position );
@@ -513,7 +513,7 @@ namespace sw
 
     void AnimationSubsystem::clearLODViews()
     {
-        _lodViews._viewList.clear();
+        _lodViews._views.clear();
         _bLODViewsSet = SW_FALSE;
     }
 
@@ -1031,7 +1031,7 @@ namespace sw
         SW_PROFILE_SCOPE( "GT.Animation.syncGroups" );
         vector<AnimationPlayer*>& players = _groupSyncScratch._players;
         vector<float32>&          weights = _groupSyncScratch._weights;
-        vector<hashed_string>&    groups  = _groupSyncScratch._groupList;
+        vector<hashed_string>&    groups  = _groupSyncScratch._groups;
         players.clear();
         weights.clear();
         groups.clear();

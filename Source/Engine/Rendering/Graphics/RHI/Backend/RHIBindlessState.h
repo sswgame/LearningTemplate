@@ -77,23 +77,23 @@ namespace sw
             static_assert( TReuse == RHIBindlessReuse::Immediately, "AfterFence 표는 펜스 뒤 회수 콜백을 받는 꼴을 쓴다" );
             return releaseIn( _uav, index, []( RHIDescriptorIndex ) {} );
         }
-        /** @brief 텍스처 번호를 비우고, 비웠으면 같은 배타 잠금 아래에서 @p fnFreed( index ) 를 부릅니다(`AfterFence` 의 회수 예약). */
+        /** @brief 텍스처 번호를 비우고, 비웠으면 같은 배타 잠금 아래에서 @p freedFunction( index ) 를 부릅니다(`AfterFence` 의 회수 예약). */
         template <typename FnFreed>
-        [[nodiscard]] bool unregisterTexture( RHIDescriptorIndex index, FnFreed&& fnFreed )
+        [[nodiscard]] bool unregisterTexture( RHIDescriptorIndex index, FnFreed&& freedFunction )
         {
-            return releaseIn( _texture, index, fnFreed );
+            return releaseIn( _texture, index, freedFunction );
         }
         /** @brief 버퍼 번호 판입니다. */
         template <typename FnFreed>
-        [[nodiscard]] bool unregisterBuffer( RHIDescriptorIndex index, FnFreed&& fnFreed )
+        [[nodiscard]] bool unregisterBuffer( RHIDescriptorIndex index, FnFreed&& freedFunction )
         {
-            return releaseIn( _buffer, index, fnFreed );
+            return releaseIn( _buffer, index, freedFunction );
         }
         /** @brief UAV 번호 판입니다. */
         template <typename FnFreed>
-        [[nodiscard]] bool unregisterUAV( RHIDescriptorIndex index, FnFreed&& fnFreed )
+        [[nodiscard]] bool unregisterUAV( RHIDescriptorIndex index, FnFreed&& freedFunction )
         {
-            return releaseIn( _uav, index, fnFreed );
+            return releaseIn( _uav, index, freedFunction );
         }
         /** @brief 산 텍스처 번호 @p index 가 @p entry 를 가리키게 합니다(`RHIBindlessRegistry::rebind`). */
         [[nodiscard]] bool rebindTexture( RHIDescriptorIndex index, const TTextureEntry& entry )
@@ -139,21 +139,21 @@ namespace sw
             _uav.unregisterTexture( TReuse, texture, ignore );
             ++_ownerReleaseSerial;
         }
-        /** @brief 버퍼의 번호를 모두 비우며 비운 칸마다 @p fnFreedBuffer · @p fnFreedUAV( index ) 를 배타 잠금 아래에서 부릅니다(`AfterFence` 의 회수 예약). */
+        /** @brief 버퍼의 번호를 모두 비우며 비운 칸마다 @p freedBufferFunction · @p freedUAVFunction( index ) 를 배타 잠금 아래에서 부릅니다(`AfterFence` 의 회수 예약). */
         template <typename FnFreedBuffer, typename FnFreedUAV>
-        void releaseOwnedBy( RHIBufferHandle buffer, FnFreedBuffer&& fnFreedBuffer, FnFreedUAV&& fnFreedUAV )
+        void releaseOwnedBy( RHIBufferHandle buffer, FnFreedBuffer&& freedBufferFunction, FnFreedUAV&& freedUAVFunction )
         {
             UniqueLock<RHIBindlessMutex> lock{ _mutex };
-            _buffer.unregisterBuffer( TReuse, buffer, fnFreedBuffer );
-            _uav.unregisterBuffer( TReuse, buffer, fnFreedUAV );
+            _buffer.unregisterBuffer( TReuse, buffer, freedBufferFunction );
+            _uav.unregisterBuffer( TReuse, buffer, freedUAVFunction );
         }
         /** @brief 텍스처 판입니다. */
         template <typename FnFreedTexture, typename FnFreedUAV>
-        void releaseOwnedBy( RHITextureHandle texture, FnFreedTexture&& fnFreedTexture, FnFreedUAV&& fnFreedUAV )
+        void releaseOwnedBy( RHITextureHandle texture, FnFreedTexture&& freedTextureFunction, FnFreedUAV&& freedUAVFunction )
         {
             UniqueLock<RHIBindlessMutex> lock{ _mutex };
-            _texture.unregisterTexture( TReuse, texture, fnFreedTexture );
-            _uav.unregisterTexture( TReuse, texture, fnFreedUAV );
+            _texture.unregisterTexture( TReuse, texture, freedTextureFunction );
+            _uav.unregisterTexture( TReuse, texture, freedUAVFunction );
         }
         /** @brief 텍스처 번호 하나만 받습니다(칸 값은 그대로라 기록 경로의 풀이에 닿지 않는다 — 어느 스레드든). 표가 차면 kInvalidDescriptorIndex 다. */
         [[nodiscard]] RHIDescriptorIndex reserveTextureIndex()
@@ -199,12 +199,12 @@ namespace sw
             return registry.get( index );
         }
         template <typename TRegistry, typename FnFreed>
-        bool releaseIn( TRegistry& registry, RHIDescriptorIndex index, FnFreed&& fnFreed )
+        bool releaseIn( TRegistry& registry, RHIDescriptorIndex index, FnFreed&& freedFunction )
         {
             UniqueLock<RHIBindlessMutex> lock{ _mutex };
             if ( registry.release( index, TReuse ) == false )
                 return false;
-            fnFreed( index );
+            freedFunction( index );
             return true;
         }
 

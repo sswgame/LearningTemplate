@@ -9,7 +9,7 @@
 -->
 <PhysicsSettings _gravity="0,-9.81,0" _gravity2D="0,-9.81" _subStepCount2D="4" _maxBodyCount="65536" _maxBodyPairCount="65536" _maxContactCount="32768" _tempAllocatorBytes="20971520" _maxDebrisBodyCount="512" _streamingFloorProbeDistance="1" _characterChunkCount="16" _characterChunkTempBytes="262144" _defaultMaterial="Default">
 	<!-- 채널 — 오브젝트 채널(바디의 종류)과 트레이스 채널(질의의 종류). 프로필이 적지 않은 채널은 _defaultResponse 다. -->
-	<_channelList>
+	<_channels>
 		<CollisionChannelDef _name="WorldStatic" _type="Object" _defaultResponse="Ignore" />
 		<CollisionChannelDef _name="WorldDynamic" _type="Object" _defaultResponse="Ignore" />
 		<CollisionChannelDef _name="Pawn" _type="Object" _defaultResponse="Ignore" />
@@ -19,7 +19,7 @@
 		<CollisionChannelDef _name="Projectile" _type="Object" _defaultResponse="Ignore" />
 		<CollisionChannelDef _name="Visibility" _type="Trace" _defaultResponse="Block" />
 		<CollisionChannelDef _name="Camera" _type="Trace" _defaultResponse="Ignore" />
-	</_channelList>
+	</_channels>
 	<!-- 프로필 — 차례가 바디의 레이어 번호(0..31), 바디 · 콜라이더는 이름으로 고른다. 두 프로필의 응답은 서로의 오브젝트 채널에 준 응답 중 약한 쪽이다. -->
 	<_profiles>
 		<CollisionProfileDef _name="Default" _objectChannel="WorldDynamic">

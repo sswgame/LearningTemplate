@@ -64,7 +64,7 @@ namespace sw
     /** @brief 한 방향(보내는 쪽 기준)의 키와 IV 입니다. */
     struct NetDirectionKeys
     {
-        uint8 _keyArray[NetSecurityConstant::kAEADKeySize]{};
+        uint8 _keys[NetSecurityConstant::kAEADKeySize]{};
         uint8 _ivs[NetSecurityConstant::kAEADNonceSize]{};
     };
 

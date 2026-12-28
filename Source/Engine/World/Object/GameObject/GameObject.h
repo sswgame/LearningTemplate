@@ -517,7 +517,7 @@ namespace sw
          * @brief 틱 레지스트리의 항목 목록입니다. 그룹과 순서 키 순으로 정렬되어 있습니다. `TickRegistry` 가 만들고, 디스패치는 레지스트리의 슬롯(`TickObjectEntry`)으로 읽습니다.
          * @details 레지스트리 TU 의 지역 도우미는 `ReflectAccess<GameObjectTickAccessTag>` 로 읽는다.
          */
-        const TickItemList& getTickItems() const { return _tickItemList; }
+        const TickItemList& getTickItems() const { return _tickItems; }
         /**
          * @brief 직렬화 직전에 SceneComponent 의 부착 필드를 `_pParent` 에서 채웁니다.
          * @details 읽은 부착 필드로 계층을 연결하는 곳은 `ObjectStateBatch::finish` 하나다.
@@ -671,7 +671,7 @@ namespace sw
         /** @brief 사건 델리게이트 묶음입니다(`findEvents`). 첫 구독 때 만든다 — 듣는 쪽이 없는 오브젝트는 포인터 하나만 든다. */
         unique_ptr<GameObjectEvents> _pEvents;
         /** @brief 틱 레지스트리의 항목 목록입니다. 그룹과 순서 키 순이며, `TickRegistry` 만 만듭니다. 틱할 것이 없는 오브젝트는 비어 있습니다. */
-        TickItemList _tickItemList;
+        TickItemList _tickItems;
         /** @brief 레지스트리의 그룹 목록에서 자기가 있는 인덱스입니다. 없으면 `TickRegistry::kNotInList` 입니다. */
         uint32 _tickIndices[static_cast<uint32>( TickGroup::Count )];
         /** @brief 이 오브젝트의 서브틱에 등록된 선행 조건 수입니다. 레지스트리가 총수를 유지하는 데 씁니다. */

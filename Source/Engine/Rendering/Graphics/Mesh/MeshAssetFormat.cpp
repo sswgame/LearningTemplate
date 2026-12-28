@@ -53,7 +53,7 @@ namespace sw
                     {
                         for ( uint32 axis = 0; axis < 2; ++axis )
                         {
-                            const float32 value = vertex._uvArray[axis];
+                            const float32 value = vertex._uvs[axis];
                             if ( MathUtil::isFinite( value ) == false )
                                 continue;
                             bounds._minArray[axis] = bAny ? MathUtil::min( bounds._minArray[axis], value ) : value;
@@ -65,7 +65,7 @@ namespace sw
                 include( firstList );
                 for ( const MeshLODLevel& level : levels )
                 {
-                    include( level._vertexList );
+                    include( level._vertices );
                 }
                 return bounds;
             }
@@ -160,7 +160,7 @@ namespace sw
                 size_t count = vertices.size();
                 for ( const MeshLODLevel& level : levels )
                 {
-                    count += level._vertexList.size();
+                    count += level._vertices.size();
                 }
                 return count;
             }
@@ -175,16 +175,16 @@ namespace sw
                 {
                     for ( const MeshVertex& vertex : vertices )
                     {
-                        for ( const float32 value : vertex._colorArray )
+                        for ( const float32 value : vertex._colors )
                         {
                             ByteOrderCodec::appendFloat32( outBytes, value );
                         }
                     }
                 };
-                append( data._vertexList );
+                append( data._vertices );
                 for ( const MeshLODLevel& level : data._lods )
                 {
-                    append( level._vertexList );
+                    append( level._vertices );
                 }
                 finishChunk( outBytes, lengthOffset );
             }
@@ -192,22 +192,22 @@ namespace sw
             /** @brief float 정점 색 덩어리 내용으로 이미 읽은 정점(기본 · LOD)의 색을 바꿉니다. 길이가 정점 수와 맞지 않거나 유한하지 않은 값이 있으면 false 입니다. */
             [[nodiscard]] static bool readDataColorChunk( ByteReader& chunk, uint32 chunkLength, MeshAssetData& inoutData )
             {
-                if ( static_cast<uint64>( chunkLength ) != static_cast<uint64>( countAllVertices( inoutData._vertexList, inoutData._lods ) ) * kDataColorSize )
+                if ( static_cast<uint64>( chunkLength ) != static_cast<uint64>( countAllVertices( inoutData._vertices, inoutData._lods ) ) * kDataColorSize )
                     return false;
                 const auto read = [&chunk]( vector<MeshVertex>& vertices )
                 {
                     for ( MeshVertex& vertex : vertices )
                     {
-                        for ( float32& value : vertex._colorArray )
+                        for ( float32& value : vertex._colors )
                         {
                             value = chunk.readFloat32();
                         }
                     }
                 };
-                read( inoutData._vertexList );
+                read( inoutData._vertices );
                 for ( MeshLODLevel& level : inoutData._lods )
                 {
-                    read( level._vertexList );
+                    read( level._vertices );
                 }
                 if ( chunk.hasFailed() || chunk.isFullyRead() == false )
                     return false;
@@ -258,9 +258,9 @@ namespace sw
                     appendOctahedral( outBytes, vertex.getTangent() );
                     for ( uint32 axis = 0; axis < 2; ++axis )
                     {
-                        ByteOrderCodec::appendUint16( outBytes, packUV( vertex._uvArray[axis], uvBounds._minArray[axis], uvBounds._maxArray[axis] ) );
+                        ByteOrderCodec::appendUint16( outBytes, packUV( vertex._uvs[axis], uvBounds._minArray[axis], uvBounds._maxArray[axis] ) );
                     }
-                    for ( const float32 value : vertex._colorArray )
+                    for ( const float32 value : vertex._colors )
                     {
                         outBytes.push_back( unorm8::fromFloat( value ).getRaw() );
                     }
@@ -304,10 +304,10 @@ namespace sw
                 for ( const MeshLODLevel& level : levels )
                 {
                     ByteOrderCodec::appendFloat32( outBytes, level._error );
-                    ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( level._vertexList.size() ) );
-                    ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( level._indexList.size() ) );
-                    appendVertices( outBytes, level._vertexList, level._indexList, uvBounds );
-                    appendIndices( outBytes, level._indexList, static_cast<uint32>( level._vertexList.size() ) );
+                    ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( level._vertices.size() ) );
+                    ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( level._indices.size() ) );
+                    appendVertices( outBytes, level._vertices, level._indices, uvBounds );
+                    appendIndices( outBytes, level._indices, static_cast<uint32>( level._vertices.size() ) );
                 }
                 finishChunk( outBytes, lengthOffset );
             }
@@ -323,7 +323,7 @@ namespace sw
                     level._error             = chunk.readFloat32();
                     const uint32 vertexCount = chunk.readUint32();
                     const uint32 indexCount  = chunk.readUint32();
-                    return readVertices( chunk, vertexCount, uvBounds, level._vertexList ) && readIndices( chunk, indexCount, vertexCount, level._indexList );
+                    return readVertices( chunk, vertexCount, uvBounds, level._vertices ) && readIndices( chunk, indexCount, vertexCount, level._indices );
                 } );
                 return bRead && chunk.isFullyRead();
             }
@@ -333,7 +333,7 @@ namespace sw
             {
                 for ( const MeshSkinVertex& skin : skins )
                 {
-                    for ( const uint16 joint : skin._jointArray )
+                    for ( const uint16 joint : skin._joints )
                     {
                         ByteOrderCodec::appendUint16( outBytes, joint );
                     }
@@ -376,7 +376,7 @@ namespace sw
                 for ( MeshLODLevel& level : inoutLevels )
                 {
                     const uint32 vertexCount = chunk.readUint32();
-                    if ( chunk.hasFailed() || vertexCount != level._vertexList.size() )
+                    if ( chunk.hasFailed() || vertexCount != level._vertices.size() )
                         return false;
                     if ( readSkinVertices( chunk, vertexCount, skinBoneCount, level._skinVertices ) == false )
                         return false;
@@ -501,9 +501,9 @@ namespace sw
                     vertex.setNormal( normal );
                     for ( uint32 axis = 0; axis < 2; ++axis )
                     {
-                        vertex._uvArray[axis] = unpackUV( reader.readUint16(), uvBounds._minArray[axis], uvBounds._maxArray[axis] );
+                        vertex._uvs[axis] = unpackUV( reader.readUint16(), uvBounds._minArray[axis], uvBounds._maxArray[axis] );
                     }
-                    for ( float32& value : vertex._colorArray )
+                    for ( float32& value : vertex._colors )
                     {
                         value = unorm8::fromRaw( reader.readUint8() ).toFloat();
                     }
@@ -556,7 +556,7 @@ namespace sw
             {
                 return reader.readList( outSkins, vertexCount, MeshAssetFormat::kSkinVertexSize, [&]( MeshSkinVertex& skin ) -> bool
                 {
-                    for ( uint16& joint : skin._jointArray )
+                    for ( uint16& joint : skin._joints )
                     {
                         joint = reader.readUint16();
                         if ( joint >= skinBoneCount )
@@ -727,25 +727,25 @@ namespace sw
         const uint32 skinBoneCount = bSkin ? data._skinBinding.getBoneCount() : 0u;
         const size_t skinByteCount = bSkin ? data._skinVertices.size() * kSkinVertexSize + sizeof( uint64 ) + static_cast<size_t>( skinBoneCount ) * kInverseBindSize : 0u;
         outBytes.clear();
-        outBytes.reserve( kHeaderSize + data._vertexList.size() * kVertexSize + skinByteCount + data._indexList.size() * getIndexBytes( static_cast<uint32>( data._vertexList.size() ) ) );
+        outBytes.reserve( kHeaderSize + data._vertices.size() * kVertexSize + skinByteCount + data._indices.size() * getIndexBytes( static_cast<uint32>( data._vertices.size() ) ) );
         MeshAssetFormatInternal::kFormat.write( outBytes );
-        ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( data._vertexList.size() ) );
-        ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( data._indexList.size() ) );
+        ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( data._vertices.size() ) );
+        ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( data._indices.size() ) );
         ByteOrderCodec::appendUint32( outBytes, kVertexSize );
         // 머리 칸은 원점에서 가장 먼 정점까지의 거리다(`Mesh::getBoundingRadius` 는 상자 중심 기준). 런타임은 이 칸을 읽지 않고, 칸을 지우면 모든 `.mesh` 를 다시 임포트해야 하므로 형식을 다시 바꿀 때 함께 지운다.
-        ByteOrderCodec::appendFloat32( outBytes, Mesh::computeBoundingRadius( data._vertexList, float3{} ) );
+        ByteOrderCodec::appendFloat32( outBytes, Mesh::computeBoundingRadius( data._vertices, float3{} ) );
         ByteOrderCodec::appendUint32( outBytes, skinBoneCount );
         // UV 경계는 기본 정점과 모든 LOD 를 덮는다(LOD 의 UV 가 같은 사각형으로 정규화된다).
-        const MeshAssetFormatInternal::UVBounds uvBounds = MeshAssetFormatInternal::computeUVBounds( data._vertexList, data._lods );
+        const MeshAssetFormatInternal::UVBounds uvBounds = MeshAssetFormatInternal::computeUVBounds( data._vertices, data._lods );
         MeshAssetFormatInternal::appendUVBounds( outBytes, uvBounds );
 
-        MeshAssetFormatInternal::appendVertices( outBytes, data._vertexList, data._indexList, uvBounds );
+        MeshAssetFormatInternal::appendVertices( outBytes, data._vertices, data._indices, uvBounds );
         if ( bSkin )
         {
             MeshAssetFormatInternal::appendSkinVertices( outBytes, data._skinVertices );
             MeshAssetFormatInternal::appendSkinBinding( outBytes, data._skinBinding );
         }
-        MeshAssetFormatInternal::appendIndices( outBytes, data._indexList, static_cast<uint32>( data._vertexList.size() ) );
+        MeshAssetFormatInternal::appendIndices( outBytes, data._indices, static_cast<uint32>( data._vertices.size() ) );
         // 선택 덩어리 — 저마다 내용이 있을 때만 쓴다.
         MeshAssetFormatInternal::appendMorphChunk( outBytes, data._morphTargets );
         MeshAssetFormatInternal::appendSectionChunk( outBytes, data._sections );
@@ -806,10 +806,10 @@ namespace sw
         }
 
         // 본문이 하나라도 깨졌으면 반쯤 읽은 데이터를 남기지 않는다.
-        bool bRead = Internal::readVertices( reader, vertexCount, uvBounds, outData._vertexList );
+        bool bRead = Internal::readVertices( reader, vertexCount, uvBounds, outData._vertices );
         if ( bRead && skinBoneCount > 0 )
             bRead = Internal::readSkinVertices( reader, vertexCount, skinBoneCount, outData._skinVertices ) && Internal::readSkinBinding( reader, skinBoneCount, outData._skinBinding );
-        if ( bRead && Internal::readIndices( reader, indexCount, vertexCount, outData._indexList ) == false )
+        if ( bRead && Internal::readIndices( reader, indexCount, vertexCount, outData._indices ) == false )
         {
             SW_LOG_WARNING_ID( "MeshAssetFormat.MeshAssetIndexOutOfRange", "Mesh asset has an index past its %# vertices - re-import the model", vertexCount );
             bRead = false;

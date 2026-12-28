@@ -91,7 +91,7 @@ namespace sw
     } // namespace
 
     RigSpringChain::RigSpringChain()
-        : _positionList{}
+        : _positions{}
         , _previousPositions{}
         , _animatedList{}
         , _lengths{}
@@ -114,28 +114,28 @@ namespace sw
         if ( _bInitialized == SW_FALSE || _lastStep <= 0.0f )
             return 0.0f;
         float32 largest = 0.0f;
-        for ( size_t index = 1; index < _positionList.size(); ++index )
+        for ( size_t index = 1; index < _positions.size(); ++index )
         {
-            largest = MathUtil::max( largest, ( _positionList[index] - _previousPositions[index] ).getLength() );
+            largest = MathUtil::max( largest, ( _positions[index] - _previousPositions[index] ).getLength() );
         }
         return largest / _lastStep;
     }
 
     float32 RigSpringChain::computeMaxOffset() const
     {
-        if ( _bInitialized == SW_FALSE || _animatedList.size() != _positionList.size() )
+        if ( _bInitialized == SW_FALSE || _animatedList.size() != _positions.size() )
             return 0.0f;
         float32 largest = 0.0f;
-        for ( size_t index = 1; index < _positionList.size(); ++index )
+        for ( size_t index = 1; index < _positions.size(); ++index )
         {
-            largest = MathUtil::max( largest, ( _positionList[index] - _animatedList[index] ).getLength() );
+            largest = MathUtil::max( largest, ( _positions[index] - _animatedList[index] ).getLength() );
         }
         return largest;
     }
 
     void RigSpringChain::addVelocity( const float3& worldVelocity, float32 fixedStep )
     {
-        const size_t count = _positionList.size();
+        const size_t count = _positions.size();
         if ( _bInitialized == SW_FALSE || count < 2 )
             return;
         for ( size_t index = 1; index < count; ++index )
@@ -147,9 +147,9 @@ namespace sw
 
     void RigSpringChain::applyWorldOffset( const float3& delta )
     {
-        for ( uint32 index = 0; index < static_cast<uint32>( _positionList.size() ); ++index )
+        for ( uint32 index = 0; index < static_cast<uint32>( _positions.size() ); ++index )
         {
-            _positionList[index] += delta;
+            _positions[index] += delta;
             _previousPositions[index] += delta;
         }
         _lastRootPosition += delta;
@@ -179,10 +179,10 @@ namespace sw
 
         const float3 root              = _animatedList[0];
         const bool   bTeleport         = _bInitialized == SW_TRUE && ( root - _lastRootPosition ).getLength() > settings._teleportDistance;
-        const bool   bNeedsSpringReset = _bInitialized == SW_FALSE || bTeleport || _positionList.size() != count;
+        const bool   bNeedsSpringReset = _bInitialized == SW_FALSE || bTeleport || _positions.size() != count;
         if ( bNeedsSpringReset )
         {
-            _positionList      = _animatedList;
+            _positions         = _animatedList;
             _previousPositions = _animatedList;
             _stepAccumulator.reset();
             _bInitialized     = SW_TRUE;
@@ -212,28 +212,28 @@ namespace sw
         {
             // 루트는 애니메이션을 따른다. 스텝마다 지난 프레임 위치에서 이번 위치까지 나눠 옮겨서, 빠른 움직임에도 끝이 튀지 않게 한다.
             const float32 ratio   = static_cast<float32>( stepIndex + 1 ) / static_cast<float32>( stepCount );
-            _positionList[0]      = float3::lerp( previousRoot, root, ratio );
-            _previousPositions[0] = _positionList[0];
+            _positions[0]         = float3::lerp( previousRoot, root, ratio );
+            _previousPositions[0] = _positions[0];
             for ( uint32 index = 1; index < count; ++index )
             {
                 const RigSpringParticleSettings particle = particleAt( index );
                 const float32                   retain   = 1.0f - MathUtil::saturate( particle._damping );
-                const float3                    velocity = ( _positionList[index] - _previousPositions[index] ) * retain;
-                _previousPositions[index]                = _positionList[index];
-                float3 next                              = _positionList[index] + velocity + particle._gravity * ( step * step );
+                const float3                    velocity = ( _positions[index] - _previousPositions[index] ) * retain;
+                _previousPositions[index]                = _positions[index];
+                float3 next                              = _positions[index] + velocity + particle._gravity * ( step * step );
                 // 애니메이션 자세 쪽으로: 부모 입자에서 애니메이션의 상대 방향만큼(비율), 그리고 그 방향으로 미는 속도(VRM stiffness — 스텝마다 속도 × 스텝).
                 const float3 animatedOffset = _animatedList[index] - _animatedList[index - 1];
-                const float3 goal           = _positionList[index - 1] + animatedOffset;
+                const float3 goal           = _positions[index - 1] + animatedOffset;
                 next                        = next + ( goal - next ) * MathUtil::saturate( particle._stiffness );
                 if ( particle._axisPull != 0.0f && _lengths[index] > RigSpringChainInternal::kMinLength )
                     next = next + animatedOffset * ( particle._axisPull * step / _lengths[index] );
                 if ( space._bPlanar == SW_TRUE )
                     next = next - planeNormal * ( next - root ).dot( planeNormal );
-                next = RigSpringChainInternal::keepLength( _positionList[index - 1], next, _lengths[index] );
+                next = RigSpringChainInternal::keepLength( _positions[index - 1], next, _lengths[index] );
                 next = RigSpringChainInternal::pushOutOfColliders( next, particle._radius, _worldColliders );
                 if ( settings._maxSwing > Radians{} )
-                    next = RigSpringChainInternal::limitSwing( _positionList[index - 1], next, animatedOffset, settings._maxSwing.radians() );
-                _positionList[index] = RigSpringChainInternal::keepLength( _positionList[index - 1], next, _lengths[index] );
+                    next = RigSpringChainInternal::limitSwing( _positions[index - 1], next, animatedOffset, settings._maxSwing.radians() );
+                _positions[index] = RigSpringChainInternal::keepLength( _positions[index - 1], next, _lengths[index] );
             }
         }
         _lastRootPosition = root;
@@ -243,7 +243,7 @@ namespace sw
         const float4x4& modelFromWorld = context.getModelFromWorld();
         for ( uint32 index = 0; index + 1 < count; ++index )
         {
-            pose.aimBoneAt( bones[index], bones[index + 1], float3::transform( _positionList[index + 1], modelFromWorld ) );
+            pose.aimBoneAt( bones[index], bones[index + 1], float3::transform( _positions[index + 1], modelFromWorld ) );
         }
     }
 } // namespace sw

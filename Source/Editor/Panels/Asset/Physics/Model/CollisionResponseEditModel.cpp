@@ -121,16 +121,16 @@ namespace sw::editor
 
     CollisionResponse CollisionResponseEditModel::getResponse( uint32 profileIndex, uint32 channelIndex ) const
     {
-        if ( profileIndex >= _physicsSettings._profiles.size() || channelIndex >= _physicsSettings._channelList.size() )
+        if ( profileIndex >= _physicsSettings._profiles.size() || channelIndex >= _physicsSettings._channels.size() )
             return CollisionResponse::Ignore;
-        return _physicsSettings.getProfileResponse( _physicsSettings._profiles[profileIndex], _physicsSettings._channelList[channelIndex]._name );
+        return _physicsSettings.getProfileResponse( _physicsSettings._profiles[profileIndex], _physicsSettings._channels[channelIndex]._name );
     }
 
     bool CollisionResponseEditModel::isDefaultResponse( uint32 profileIndex, uint32 channelIndex ) const
     {
-        if ( profileIndex >= _physicsSettings._profiles.size() || channelIndex >= _physicsSettings._channelList.size() )
+        if ( profileIndex >= _physicsSettings._profiles.size() || channelIndex >= _physicsSettings._channels.size() )
             return true;
-        const hashed_string& channel = _physicsSettings._channelList[channelIndex]._name;
+        const hashed_string& channel = _physicsSettings._channels[channelIndex]._name;
         for ( const CollisionResponseDef& response : _physicsSettings._profiles[profileIndex]._responses )
         {
             if ( response._channel == channel )
@@ -142,11 +142,11 @@ namespace sw::editor
     bool CollisionResponseEditModel::setResponse( uint32 profileIndex, uint32 channelIndex, CollisionResponse response )
     {
         using Internal      = CollisionResponseEditModelInternal;
-        const bool bInRange = profileIndex < _physicsSettings._profiles.size() && channelIndex < _physicsSettings._channelList.size();
+        const bool bInRange = profileIndex < _physicsSettings._profiles.size() && channelIndex < _physicsSettings._channels.size();
         if ( bInRange == false )
             return false;
         const CollisionProfileDef& profile  = _physicsSettings._profiles[profileIndex];
-        const CollisionChannelDef& channel  = _physicsSettings._channelList[channelIndex];
+        const CollisionChannelDef& channel  = _physicsSettings._channels[channelIndex];
         const bool                 bWritten = response != channel._defaultResponse; // 기본과 같은 값은 줄을 두지 않는다
         // 값이 같아도 기본값을 적은 줄이 파일에 남아 있으면 지운다(`resetResponse`).
         const bool bStaleLine = bWritten == false && isDefaultResponse( profileIndex, channelIndex ) == false;
@@ -232,7 +232,7 @@ namespace sw::editor
     {
         if ( isDefaultResponse( profileIndex, channelIndex ) ) // 범위 밖도 기본으로 답한다
             return false;
-        return setResponse( profileIndex, channelIndex, _physicsSettings._channelList[channelIndex]._defaultResponse );
+        return setResponse( profileIndex, channelIndex, _physicsSettings._channels[channelIndex]._defaultResponse );
     }
 
     bool CollisionResponseEditModel::acceptText( string text )

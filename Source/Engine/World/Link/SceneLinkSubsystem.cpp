@@ -52,7 +52,7 @@ namespace sw
         , _heldList{}
         , _sources{}
         , _requests{}
-        , _linkList{}
+        , _links{}
         , _openDoors{}
         , _streamingSources{}
         , _clocks{}
@@ -81,7 +81,7 @@ namespace sw
         _heldList.clear();
         _sources.clear();
         _requests.clear();
-        _linkList.clear();
+        _links.clear();
         _streamingSources.clear();
         for ( const SubLevelClock& entry : _clocks )
         {
@@ -95,7 +95,7 @@ namespace sw
     void SceneLinkSubsystem::applyStraddles()
     {
         _openDoors.clear();
-        for ( const LinkFrame& frame : _linkList )
+        for ( const LinkFrame& frame : _links )
         {
             if ( frame._pLink->_state == SceneLinkState::Open && frame._pLink->getBoundary() == SceneLinkBoundary::Rectangle )
                 _openDoors.push_back( frame._pLink );
@@ -121,13 +121,13 @@ namespace sw
 
     void SceneLinkSubsystem::advance( Scene& scene )
     {
-        _linkList.clear();
+        _links.clear();
         for ( SceneLinkComponent* pLink : _manager.getComponentRegistry().getAll<SceneLinkComponent>() )
         {
-            _linkList.push_back( LinkFrame{ pLink, false } );
+            _links.push_back( LinkFrame{ pLink, false } );
         }
         // 링크가 없어도 세계별 환경은 고른다 — 영역 선포의 새 세계는 링크 없이 옮긴다
-        const bool bNoWorld = _linkList.empty() && _heldList.empty() && _clocks.empty() && _declaredScales.empty();
+        const bool bNoWorld = _links.empty() && _heldList.empty() && _clocks.empty() && _declaredScales.empty();
         const bool bIdle    = bNoWorld && _manager.getComponentRegistry().getAll<SubLevelEnvironmentComponent>().empty();
         if ( bIdle && _bFedSources == SW_FALSE )
         {
@@ -150,7 +150,7 @@ namespace sw
     void SceneLinkSubsystem::applySignificance()
     {
         SignificanceSubsystem& significance = _manager.getSubsystem<SignificanceSubsystem>();
-        for ( const LinkFrame& frame : _linkList )
+        for ( const LinkFrame& frame : _links )
         {
             const SceneLinkComponent& link = *frame._pLink;
             if ( link._state != SceneLinkState::Open )
@@ -229,7 +229,7 @@ namespace sw
     {
         // 세이브 복원은 하위 레벨을 다시 세우지만 `_heldList` 는 비어 있다 — 링크의 세계 이름으로 선 것은 이어받아야 멀어지면 놓는다
         const SceneSubLevelSubsystem& subLevels = _manager.getSubsystem<SceneSubLevelSubsystem>();
-        for ( const LinkFrame& frame : _linkList )
+        for ( const LinkFrame& frame : _links )
         {
             const SceneLinkComponent& link = *frame._pLink;
             SubLevelState             state{ SubLevelState::Queued };
@@ -282,7 +282,7 @@ namespace sw
     void SceneLinkSubsystem::collectRequests()
     {
         _requests.clear();
-        for ( LinkFrame& frame : _linkList )
+        for ( LinkFrame& frame : _links )
         {
             SceneLinkComponent& link = *frame._pLink;
             if ( link.isActiveInHierarchy() == false )
@@ -365,7 +365,7 @@ namespace sw
         for ( size_t index = 0; index < keptList.size(); ++index ) // 돌아갈 곳의 돌아갈 곳까지 — 새로 든 것도 훑는다
         {
             const string world = keptList[index];
-            for ( const LinkFrame& frame : _linkList )
+            for ( const LinkFrame& frame : _links )
             {
                 const SceneLinkComponent& link    = *frame._pLink;
                 const bool                bReturn = link.isWorldLink() == false && isHeld( link._worldName );
@@ -441,7 +441,7 @@ namespace sw
         for ( const string& world : _heldList )
         {
             SceneLinkComponent* pLink{ nullptr };
-            for ( const LinkFrame& frame : _linkList )
+            for ( const LinkFrame& frame : _links )
             {
                 if ( frame._pLink->isWorldLink() && frame._pLink->_worldName == world )
                 {
@@ -558,7 +558,7 @@ namespace sw
         vector<SceneLinkComponent*>   arrivedList;
         _streamingSources.clear();
 
-        for ( const LinkFrame& frame : _linkList )
+        for ( const LinkFrame& frame : _links )
         {
             SceneLinkComponent& link = *frame._pLink;
             if ( link._exitName.empty() == false )

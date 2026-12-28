@@ -125,7 +125,7 @@ namespace sw
         /// @brief `_slotKeys` 에서 거르지 않는 슬롯입니다.
         static constexpr uint32 kUnfiltered = ~0u;
 
-        vector<uint32>                _entryList;  ///< 걸 목록: 앞 차례 수만큼은 차례 → 칸 그대로, 그 뒤로 열쇠마다 배치 순으로 거른 칸. 거르는 슬롯이 없으면 비어 있다
+        vector<uint32>                _entries;    ///< 걸 목록: 앞 차례 수만큼은 차례 → 칸 그대로, 그 뒤로 열쇠마다 배치 순으로 거른 칸. 거르는 슬롯이 없으면 비어 있다
         vector<uint32>                _slotKeys;   ///< 슬롯마다 열쇠 번호(`_keys`), 거르지 않으면 `kUnfiltered`
         vector<GPUCullSlotVisibility> _keys;       ///< 거르는 (패스, 레이어)
         vector<Range>                 _keyBatches; ///< 열쇠 × 배치 수 — 열쇠 k 의 배치 b 구간은 `k × _batchCount + b`
@@ -133,7 +133,7 @@ namespace sw
 
         void clear()
         {
-            _entryList.clear();
+            _entries.clear();
             _slotKeys.clear();
             _keys.clear();
             _keyBatches.clear();
@@ -145,7 +145,7 @@ namespace sw
          */
         void skipFilteredSlots()
         {
-            _entryList.clear();
+            _entries.clear();
             for ( Range& range : _keyBatches )
             {
                 range = Range{};
@@ -383,9 +383,9 @@ namespace sw
         /**
          * @brief 컬링이 없는 길에서 가시 목록 자리(`g_SwVisibleInstanceIDs`)에 거는 버퍼입니다. 거르는 슬롯이 있으면 슬롯별 목록, 없으면 차례 → 칸 목록(`getInstanceOrderBuffer`)이다.
          */
-        const RHIStructuredBuffer& getCPUFilteredInstanceList() const { return _cpuFiltered._entryList.empty() ? _instanceOrder : _cpuFilteredList; }
+        const RHIStructuredBuffer& getCPUFilteredInstanceList() const { return _cpuFiltered._entries.empty() ? _instanceOrder : _cpuFilteredList; }
         /** @brief `getCPUFilteredInstanceList` 의 원소 수입니다. */
-        uint32 getCPUFilteredInstanceListCount() const { return _cpuFiltered._entryList.empty() ? getInstanceOrderCount() : static_cast<uint32>( _cpuFiltered._entryList.size() ); }
+        uint32 getCPUFilteredInstanceListCount() const { return _cpuFiltered._entries.empty() ? getInstanceOrderCount() : static_cast<uint32>( _cpuFiltered._entries.size() ); }
         /**
          * @brief 컬링이 없는 길의 슬롯별 목록을 만듭니다. 슬롯마다 차례 구간 [배치 인스턴스 시작, + 개수) 에서 `GPUCullSlotVisibility::isVisible` 를 통과한 칸만 차례대로 남긴다(투명 순서 그대로).
          * @details 모든 인스턴스가 함께 가진 비트로 슬롯을 먼저 본다 — 기본 장면(모든 패스 · 레이어 0, 카메라 모든 레이어)은 목록을 만들지 않고 끝난다.
@@ -674,7 +674,7 @@ namespace sw
         vector<RHIDrawIndexedIndirectCommand> _scratchSlotArgsList;                                                                          ///< 모든 슬롯의 간접 인자(스크래치, `uploadIndirectArgs`)
         vector<GPUCullSlotVisibility>         _slotVisibilities = vector<GPUCullSlotVisibility>( static_cast<size_t>( kCullSlotsPerView ) ); ///< 슬롯마다의 패스 · 레이어(`setCullSlots`, 길이가 슬롯 수)
         CPUFilteredSlotLists                  _cpuFiltered;                                                                                  ///< 컬링이 없는 길의 슬롯별 목록(`refreshCPUFilteredSlotLists`)
-        RHIStructuredBuffer                   _cpuFilteredList;                                                                              ///< `_cpuFiltered._entryList` 를 올린 버퍼(`getCPUFilteredInstanceList`)
+        RHIStructuredBuffer                   _cpuFilteredList;                                                                              ///< `_cpuFiltered._entries` 를 올린 버퍼(`getCPUFilteredInstanceList`)
         /// @brief 컬링이 없는 길에서 슬롯의 패스 · 레이어가 바뀌어 다음 업로드가 목록을 다시 걸러야 하면 1 입니다.
         uint8               _bCPUFilteredListsDirty{ SW_TRUE };
         RHIStructuredBuffer _batchInfo;

@@ -26,7 +26,7 @@ namespace
     struct AudioDataVariantTestUtil
     {
         static constexpr string_view kLibrary = R"(<AudioEventLibrary>
-            <_parameterList><AudioParameterDef _name="Speed" _maxValue="10" /></_parameterList>
+            <_parameters><AudioParameterDef _name="Speed" _maxValue="10" /></_parameters>
             <_events>
                 <AudioEventDef _name="Step" _bus="sfx" _pitchMax="2" _priority="40">
                     <_clips><AudioClipEntry _path="a.ogg" /></_clips>

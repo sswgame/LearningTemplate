@@ -182,7 +182,7 @@ namespace sw
         if ( type._pReadValidate != nullptr )
             out.append( "- 읽기 검사 함수가 있다(배포에서도 읽은 값을 거절한다)\n" );
 
-        if ( type._propertyList.empty() == false )
+        if ( type._properties.empty() == false )
         {
             out.append( "\n| 프로퍼티 | 타입 | 기본값 | 범위 | 플래그 | 설명 |\n|---|---|---|---|---|---|\n" );
             // 타입마다 절이 따로라 선언한 칸만 적는다(기반 칸은 기반 타입의 절) — 걷기 한 곳(`ReflectPropertyVisitor`)의 선언 칸 걷기다.
@@ -211,7 +211,7 @@ namespace sw
                 bFunctionHeader = true;
             }
             out.appendFormat( "- `%# %#(", function._returnTypeName.empty() ? string_view( "void" ) : string_view( function._returnTypeName ), function._name );
-            ReflectionDocWriterInternal::appendParameterList( out, function._parameterList );
+            ReflectionDocWriterInternal::appendParameterList( out, function._parameters );
             out.append( ")`" );
             if ( function._metadata->_netRole != FunctionNetRole::Local )
                 out.appendFormat( " — %#", toString( function._metadata->_netRole ) );
@@ -224,7 +224,7 @@ namespace sw
             for ( const EventInfo& event : type._events )
             {
                 out.appendFormat( "- `%#(", event._name.c_str() );
-                ReflectionDocWriterInternal::appendParameterList( out, event._parameterList );
+                ReflectionDocWriterInternal::appendParameterList( out, event._parameters );
                 out.append( ")`\n" );
             }
         }

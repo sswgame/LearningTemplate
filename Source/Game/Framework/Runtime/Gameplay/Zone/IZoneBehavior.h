@@ -131,10 +131,10 @@ namespace sw
         /** @brief 대상이 나갔습니다(입력이 끝나도 남은 대상마다 불린다). */
         virtual void onExit( ZoneEventContext& /*context*/ ) const {}
         /**
-         * @brief 볼륨이 거는 힘을 대상 없이 읽어 이펙트 · 천이 볼 힘장으로 @p outFieldList 에 더합니다. @p volume 은 자리 · 크기 · 모양만 채운 틀입니다.
+         * @brief 볼륨이 거는 힘을 대상 없이 읽어 이펙트 · 천이 볼 힘장으로 @p outFields 에 더합니다. @p volume 은 자리 · 크기 · 모양만 채운 틀입니다.
          * @details 대상 속성 · 태그를 읽는 식은 값이 없어 칸의 기본값이 됩니다(바디는 지역이 대상마다 직접 주므로 영향이 없다).
          */
-        virtual void appendForceField( const ZoneCompiledBehavior& /*module*/, const shadermath::VFXForceField& /*volume*/, vector<shadermath::VFXForceField>& /*outFieldList*/ ) const
+        virtual void appendForceField( const ZoneCompiledBehavior& /*module*/, const shadermath::VFXForceField& /*volume*/, vector<shadermath::VFXForceField>& /*outFields*/ ) const
         {
         }
     };

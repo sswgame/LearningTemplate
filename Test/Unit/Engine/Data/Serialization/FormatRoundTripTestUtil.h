@@ -175,11 +175,11 @@ namespace sw
                 }
                 if ( prop._metadata->hasFlag( PropertyMetadataFlag::kExtraAttributes ) )
                 {
-                    const PropertyListView entryFieldList = pStruct->getProperties();
+                    const PropertyListView entryFields = pStruct->getProperties();
                     for ( size_t index = 0; index < field.size(); ++index )
                     {
                         const JSONValue entry = field.at( index );
-                        destination.set( entry.get( entryFieldList[0]._name.view() ).asString() ).assignFrom( entry.get( entryFieldList[1]._name.view() ) );
+                        destination.set( entry.get( entryFields[0]._name.view() ).asString() ).assignFrom( entry.get( entryFields[1]._name.view() ) );
                     }
                     continue;
                 }

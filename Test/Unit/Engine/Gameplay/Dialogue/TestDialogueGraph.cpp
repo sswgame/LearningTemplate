@@ -37,7 +37,7 @@ namespace
         choiceNode._id         = 2;
         choiceNode._type       = DialogueAssetNodeType::Choice;
         choiceNode._text       = "어디로 갈까?";
-        choiceNode._choiceList = { "왼쪽", "오른쪽" };
+        choiceNode._choices = { "왼쪽", "오른쪽" };
         DialogueAssetNode leftNode{};
         leftNode._id   = 3;
         leftNode._type = DialogueAssetNodeType::Dialogue;
@@ -49,13 +49,13 @@ namespace
 
         asset._nodes = { startNode, choiceNode, leftNode, rightNode };
 
-        asset._linkList.push_back( DialogueAssetLink{ 1,
+        asset._links.push_back( DialogueAssetLink{ 1,
                                                       DialogueGraphAsset::encodePin( 1, DialogueGraphAsset::kPinOffsetOut ),
                                                       DialogueGraphAsset::encodePin( 2, DialogueGraphAsset::kPinOffsetIn ) } );
-        asset._linkList.push_back( DialogueAssetLink{ 2,
+        asset._links.push_back( DialogueAssetLink{ 2,
                                                       DialogueGraphAsset::encodeChoicePin( 2, 0 ),
                                                       DialogueGraphAsset::encodePin( 3, DialogueGraphAsset::kPinOffsetIn ) } );
-        asset._linkList.push_back( DialogueAssetLink{ 3,
+        asset._links.push_back( DialogueAssetLink{ 3,
                                                       DialogueGraphAsset::encodeChoicePin( 2, 1 ),
                                                       DialogueGraphAsset::encodePin( 4, DialogueGraphAsset::kPinOffsetIn ) } );
         return asset;
@@ -84,7 +84,7 @@ namespace
         probeNode._type          = type;
         probeNode._text          = "probe";
         probeNode._actionCommand = "noop";
-        probeNode._choiceList    = { "a", "b" };
+        probeNode._choices    = { "a", "b" };
         asset._nodes.push_back( probeNode );
 
         const uint32 targetIDs[] = { 10, 11, 12, 13, 14 };
@@ -107,7 +107,7 @@ namespace
         for ( uint32 linkIndex = 0; linkIndex < static_cast<uint32>( SW_COUNT_OF( fromPinArray ) ); ++linkIndex )
         {
             const uint32 toPin = DialogueGraphAsset::encodePin( targetIDs[linkIndex], DialogueGraphAsset::kPinOffsetIn );
-            asset._linkList.push_back( DialogueAssetLink{ linkIndex + 1, fromPinArray[linkIndex], toPin } );
+            asset._links.push_back( DialogueAssetLink{ linkIndex + 1, fromPinArray[linkIndex], toPin } );
         }
         return asset;
     }
@@ -197,11 +197,11 @@ SW_TEST_CASE( DialogueGraphTest, MissingRequiredOrDuplicateIDIsRejected )
     SW_EXPECT_LOG( "Serialization.OrphanValue" );     // 옛 키 이름
     DialogueGraphAsset asset;
     SW_EXPECT_FALSE( asset.loadFromDetachedText( R"(<DialogueGraphAsset><_nodes><DialogueAssetNode _type="Start" /></_nodes></DialogueGraphAsset>)" ) );
-    SW_EXPECT_FALSE( asset.loadFromDetachedText( R"(<DialogueGraphAsset><_nodes><DialogueAssetNode _id="1" _type="Start" /></_nodes><_linkList><DialogueAssetLink _fromPin="102" _toPin="201" /></_linkList></DialogueGraphAsset>)" ) );
+    SW_EXPECT_FALSE( asset.loadFromDetachedText( R"(<DialogueGraphAsset><_nodes><DialogueAssetNode _id="1" _type="Start" /></_nodes><_links><DialogueAssetLink _fromPin="102" _toPin="201" /></_links></DialogueGraphAsset>)" ) );
     SW_EXPECT_FALSE( asset.loadFromDetachedText( R"(<DialogueGraphAsset><_nodes><DialogueAssetNode _id="1" _type="Start" /><DialogueAssetNode _id="1" _type="End" /></_nodes></DialogueGraphAsset>)" ) );
     SW_EXPECT_FALSE( asset.loadFromDetachedText( R"(<DialogueGraphAsset><nodes><node id="1" type="Start" /></nodes><links /></DialogueGraphAsset>)" ) );
     SW_EXPECT_TRUE( asset._nodes.empty() );
-    SW_EXPECT_TRUE( asset._linkList.empty() );
+    SW_EXPECT_TRUE( asset._links.empty() );
 }
 
 /**
@@ -236,9 +236,9 @@ SW_TEST_CASE( DialogueGraphTest, XMLRoundTripAndLoadFromFileAgree )
     DialogueGraphAsset parsed;
     SW_EXPECT_TRUE( parsed.loadFromDetachedText( source.toXML() ) );
     SW_EXPECT_EQUAL( 4u, static_cast<uint32>( parsed._nodes.size() ) );
-    SW_EXPECT_EQUAL( 3u, static_cast<uint32>( parsed._linkList.size() ) );
+    SW_EXPECT_EQUAL( 3u, static_cast<uint32>( parsed._links.size() ) );
     SW_EXPECT_TRUE( parsed._nodes[1]._type == DialogueAssetNodeType::Choice );
-    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( parsed._nodes[1]._choiceList.size() ) );
+    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( parsed._nodes[1]._choices.size() ) );
     SW_EXPECT_TRUE( parsed.findChoiceNextNodeID( 2, 0 ) == 3 );
 
     const AbsolutePath filePath = test::makeScratchPath( "graph.dialogue.xml" );
@@ -247,7 +247,7 @@ SW_TEST_CASE( DialogueGraphTest, XMLRoundTripAndLoadFromFileAgree )
     DialogueGraphAsset loaded;
     SW_REQUIRE_TRUE( loaded.loadFromFile( filePath ) );
     SW_EXPECT_EQUAL( static_cast<uint32>( parsed._nodes.size() ), static_cast<uint32>( loaded._nodes.size() ) );
-    SW_EXPECT_EQUAL( static_cast<uint32>( parsed._linkList.size() ), static_cast<uint32>( loaded._linkList.size() ) );
+    SW_EXPECT_EQUAL( static_cast<uint32>( parsed._links.size() ), static_cast<uint32>( loaded._links.size() ) );
     SW_EXPECT_EQUAL( parsed._nodes[1]._text, loaded._nodes[1]._text );
     SW_EXPECT_TRUE( loaded.findChoiceNextNodeID( 2, 1 ) == 4 );
 }
@@ -293,7 +293,7 @@ SW_TEST_CASE( DialogueGraphTest, UnlinkedChoiceAndBranchPinsFallBackToOut )
     for ( DialogueAssetNodeType type : types )
     {
         DialogueGraphAsset asset = makeProbeGraph( type );
-        asset._linkList.resize( 1 ); // Out(→10) 만 남긴다
+        asset._links.resize( 1 ); // Out(→10) 만 남긴다
         const DialogueAssetNode* pProbe = asset.findNode( 2 );
         SW_REQUIRE_NOT_NULL( pProbe );
         SW_EXPECT_TRUE( DialogueCursor::step( asset, *pProbe, makeProbeInput() ) == 10 );
@@ -333,8 +333,8 @@ SW_TEST_CASE( DialogueGraphTest, MakeNodeFillsTheBodyField )
     SW_EXPECT_TRUE( actionNode._text.empty() );
 
     const DialogueAssetNode choiceNode = DialogueCursor::makeNode( DialogueAssetNodeType::Choice, 9 );
-    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( choiceNode._choiceList.size() ) );
-    SW_EXPECT_EQUAL( "Option 1", choiceNode._choiceList[0] );
+    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( choiceNode._choices.size() ) );
+    SW_EXPECT_EQUAL( "Option 1", choiceNode._choices[0] );
 
     const DialogueAssetNode dialogueNode = DialogueCursor::makeNode( DialogueAssetNodeType::Dialogue, 10 );
     SW_EXPECT_EQUAL( kDialogueNoSpeaker, dialogueNode._speaker ); // 화자는 그래프의 목록에서 고른다(에디터가 첫 화자를 넣는다)
@@ -405,9 +405,9 @@ SW_TEST_CASE( DialogueGraphTest, RejectsDanglingLink )
     for ( const auto& badLink : badLinks )
     {
         DialogueGraphAsset broken = valid;
-        broken._linkList.push_back( DialogueAssetLink{ 99, badLink[0], badLink[1] } );
+        broken._links.push_back( DialogueAssetLink{ 99, badLink[0], badLink[1] } );
         SW_EXPECT_FALSE( asset.loadFromDetachedText( broken.toXML() ) );
-        SW_EXPECT_EQUAL( valid._linkList.size(), asset._linkList.size() ); // 진 다시 읽기는 앞 그래프를 지킨다
+        SW_EXPECT_EQUAL( valid._links.size(), asset._links.size() ); // 진 다시 읽기는 앞 그래프를 지킨다
     }
 }
 
@@ -426,14 +426,14 @@ SW_TEST_CASE( DialogueGraphTest, RejectsChoicesAndNodeIDsThatDoNotFitThePinNumbe
     DialogueGraphAsset       asset;
 
     DialogueGraphAsset tooManyChoices = valid;
-    tooManyChoices._nodes[1]._choiceList.resize( static_cast<size_t>( DialogueGraphAsset::getMaxChoiceCount() ), string{ "선택지" } );
+    tooManyChoices._nodes[1]._choices.resize( static_cast<size_t>( DialogueGraphAsset::getMaxChoiceCount() ), string{ "선택지" } );
     SW_EXPECT_TRUE( asset.loadFromDetachedText( tooManyChoices.toXML() ) ); // 담기는 마지막 수까지는 읽힌다
-    tooManyChoices._nodes[1]._choiceList.push_back( "넘친 선택지" );
+    tooManyChoices._nodes[1]._choices.push_back( "넘친 선택지" );
     SW_EXPECT_FALSE( asset.loadFromDetachedText( tooManyChoices.toXML() ) );
 
     DialogueGraphAsset hugeNodeID  = valid;
     hugeNodeID._nodes[3]._id    = DialogueGraphAsset::kMaxNodeID + 1;
-    hugeNodeID._linkList[2]._toPin = DialogueGraphAsset::encodePin( 3, DialogueGraphAsset::kPinOffsetIn ); // 링크는 남은 노드로 돌려 id 검사만 지게 한다
+    hugeNodeID._links[2]._toPin = DialogueGraphAsset::encodePin( 3, DialogueGraphAsset::kPinOffsetIn ); // 링크는 남은 노드로 돌려 id 검사만 지게 한다
     SW_EXPECT_FALSE( asset.loadFromDetachedText( hugeNodeID.toXML() ) );
 }
 
@@ -455,9 +455,9 @@ SW_TEST_CASE( DialogueGraphTest, RejectsInfiniteLoop )
             node._type = types[index];
             asset._nodes.push_back( node );
         }
-        asset._linkList.push_back( DialogueAssetLink{ 1, DialogueGraphAsset::encodePin( 1, DialogueGraphAsset::kPinOffsetOut ), DialogueGraphAsset::encodePin( 2, DialogueGraphAsset::kPinOffsetIn ) } );
-        asset._linkList.push_back( DialogueAssetLink{ 2, DialogueGraphAsset::encodePin( 2, DialogueGraphAsset::kPinOffsetTrue ), DialogueGraphAsset::encodePin( 3, DialogueGraphAsset::kPinOffsetIn ) } );
-        asset._linkList.push_back( DialogueAssetLink{ 3, DialogueGraphAsset::encodePin( 3, DialogueGraphAsset::kPinOffsetOut ), DialogueGraphAsset::encodePin( 2, DialogueGraphAsset::kPinOffsetIn ) } );
+        asset._links.push_back( DialogueAssetLink{ 1, DialogueGraphAsset::encodePin( 1, DialogueGraphAsset::kPinOffsetOut ), DialogueGraphAsset::encodePin( 2, DialogueGraphAsset::kPinOffsetIn ) } );
+        asset._links.push_back( DialogueAssetLink{ 2, DialogueGraphAsset::encodePin( 2, DialogueGraphAsset::kPinOffsetTrue ), DialogueGraphAsset::encodePin( 3, DialogueGraphAsset::kPinOffsetIn ) } );
+        asset._links.push_back( DialogueAssetLink{ 3, DialogueGraphAsset::encodePin( 3, DialogueGraphAsset::kPinOffsetOut ), DialogueGraphAsset::encodePin( 2, DialogueGraphAsset::kPinOffsetIn ) } );
         return asset;
     };
     DialogueGraphAsset asset;
@@ -478,7 +478,7 @@ SW_TEST_CASE( DialogueGraphTest, AcceptsALongImmediateChain )
         source._nodes.push_back( node );
         if ( nodeID > 1 )
         {
-            source._linkList.push_back( DialogueAssetLink{ static_cast<uint32>( nodeID - 1 ), DialogueGraphAsset::encodePin( nodeID - 1, DialogueGraphAsset::kPinOffsetOut ),
+            source._links.push_back( DialogueAssetLink{ static_cast<uint32>( nodeID - 1 ), DialogueGraphAsset::encodePin( nodeID - 1, DialogueGraphAsset::kPinOffsetOut ),
                                                            DialogueGraphAsset::encodePin( nodeID, DialogueGraphAsset::kPinOffsetIn ) } );
         }
     }

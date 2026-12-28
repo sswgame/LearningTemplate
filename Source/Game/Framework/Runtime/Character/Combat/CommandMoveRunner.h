@@ -62,20 +62,20 @@ namespace sw
          */
         optional<int32> step( const InputFrame& frame, int32 facing );
 
-        bool                  hasMoves() const { return _moveList.empty() == false; }
-        const CommandMoveDef& getMove( int32 index ) const { return _moveList[static_cast<size_t>( index )]; }
+        bool                  hasMoves() const { return _moves.empty() == false; }
+        const CommandMoveDef& getMove( int32 index ) const { return _moves[static_cast<size_t>( index )]; }
         /** @brief 지금 진행 중인 기술입니다. 없으면 nullptr 입니다. */
         const CommandMoveDef* getPlayingMove() const;
         /** @brief 후딜을 캔슬해 끼어든 횟수입니다. */
         int32 getCancelCount() const { return _cancelCount; }
 
     private:
-        vector<CommandMoveDef> _moveList;
-        vector<InputCommand>   _commands; ///< `_moveList` 와 같은 순서
-        vector<MoveFrameData>  _frames;   ///< `_moveList` 와 같은 순서
+        vector<CommandMoveDef> _moves;
+        vector<InputCommand>   _commands; ///< `_moves` 와 같은 순서
+        vector<MoveFrameData>  _frames;   ///< `_moves` 와 같은 순서
         InputCommandBuffer     _buffer;
         MoveTimeline           _timeline;
-        int32                  _playing; ///< `_moveList` 의 순번. 진행 중이 아니면 -1
+        int32                  _playing; ///< `_moves` 의 순번. 진행 중이 아니면 -1
         int32                  _cancelCount;
         uint16                 _heldButtons; ///< 지난 걸음의 누름. 한 걸음 어긋난 동시 누름(1+2)을 함께 눌린 것으로 본다
     };

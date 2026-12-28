@@ -25,7 +25,7 @@ SW_TEST_CASE( PhysicsScene2DJointTest, BodyTypeChangeKeepsTheAuthoredMass )
     box._type        = PhysicsShapeType2D::Box;
     box._halfExtents = float2{ 0.5f, 0.5f };
     PhysicsBodyDesc2D bodyDesc;
-    bodyDesc._shapeList.push_back( box );
+    bodyDesc._shapes.push_back( box );
     bodyDesc._type               = PhysicsBodyType::Dynamic;
     bodyDesc._mass               = kMass;
     const PhysicsBodyHandle body = pScene->createBody( bodyDesc );
@@ -46,7 +46,7 @@ SW_TEST_CASE( PhysicsScene2DJointTest, ReusedCastHitDropsTheOldMaterialName )
     box._type        = PhysicsShapeType2D::Box;
     box._halfExtents = float2{ 0.5f, 0.5f };
     PhysicsBodyDesc2D bodyDesc;
-    bodyDesc._shapeList.push_back( box );
+    bodyDesc._shapes.push_back( box );
     bodyDesc._type = PhysicsBodyType::Static;
     SW_REQUIRE_TRUE( pScene->createBody( bodyDesc ).isValid() );
     pScene->step( 1.0f / 60.0f );
@@ -75,7 +75,7 @@ SW_TEST_CASE( PhysicsScene2DJointTest, JointDescIsValidatedBeforeBox2D )
     box._type        = PhysicsShapeType2D::Box;
     box._halfExtents = float2{ 0.5f, 0.5f };
     PhysicsBodyDesc2D bodyDesc;
-    bodyDesc._shapeList.push_back( box );
+    bodyDesc._shapes.push_back( box );
     bodyDesc._position           = float2{ 0.0f, 2.0f };
     bodyDesc._type               = PhysicsBodyType::Dynamic;
     const PhysicsBodyHandle body = pScene->createBody( bodyDesc );
@@ -161,7 +161,7 @@ SW_TEST_CASE( PhysicsScene2DJointTest, BodyAndCharacterValuesAreValidated )
     box._type        = PhysicsShapeType2D::Box;
     box._halfExtents = float2{ 0.5f, 0.5f };
     PhysicsBodyDesc2D valid;
-    valid._shapeList.push_back( box );
+    valid._shapes.push_back( box );
     valid._type = PhysicsBodyType::Dynamic;
 
     PhysicsBodyDesc2D badLayer = valid;
@@ -174,20 +174,20 @@ SW_TEST_CASE( PhysicsScene2DJointTest, BodyAndCharacterValuesAreValidated )
     negativeMass._mass             = -1.0f;
     SW_EXPECT_FALSE( pScene->createBody( negativeMass ).isValid() );
     PhysicsBodyDesc2D negativeExtent        = valid;
-    negativeExtent._shapeList[0]._halfExtents = float2{ -0.5f, 0.5f };
+    negativeExtent._shapes[0]._halfExtents = float2{ -0.5f, 0.5f };
     SW_EXPECT_FALSE( pScene->createBody( negativeExtent ).isValid() );
     SW_EXPECT_LOG( "PhysicsScene.PolygonTooManyPoints" ); // 9 점 다각형은 8 점으로 자르지 않는다
     PhysicsBodyDesc2D tooManyPoints = valid;
-    tooManyPoints._shapeList[0]._type = PhysicsShapeType2D::Polygon;
+    tooManyPoints._shapes[0]._type = PhysicsShapeType2D::Polygon;
     for ( uint32 index = 0; index <= PhysicsShapeDesc2D::kMaxPolygonPointCount; ++index )
     {
         const float32 x = static_cast<float32>( index ) * 0.25f;
-        tooManyPoints._shapeList[0]._pointList.push_back( float2{ x, x * x } ); // 포물선 위의 점은 모두 볼록 껍질에 든다
+        tooManyPoints._shapes[0]._points.push_back( float2{ x, x * x } ); // 포물선 위의 점은 모두 볼록 껍질에 든다
     }
     SW_EXPECT_FALSE( pScene->createBody( tooManyPoints ).isValid() );
     SW_EXPECT_LOG( "PhysicsScene.OverlapShapeUnusable" ); // 질의 셰이프도 잘라서 답하지 않는다
     vector<PhysicsBodyHandle> overlaps;
-    SW_EXPECT_EQUAL( pScene->overlapShape( tooManyPoints._shapeList[0], float2{}, 0.0f, PhysicsQueryFilter{}, overlaps ), 0u );
+    SW_EXPECT_EQUAL( pScene->overlapShape( tooManyPoints._shapes[0], float2{}, 0.0f, PhysicsQueryFilter{}, overlaps ), 0u );
     SW_EXPECT_EQUAL( pScene->getBodyCount(), 0u );
 
     PhysicsCharacterDesc2D nanRadius;
@@ -210,7 +210,7 @@ SW_TEST_CASE( PhysicsScene2DJointTest, FailedBodyKeepsTheBodyCount )
     box._type        = PhysicsShapeType2D::Box;
     box._halfExtents = float2{ 0.5f, 0.5f };
     PhysicsBodyDesc2D desc;
-    desc._shapeList.push_back( box );
+    desc._shapes.push_back( box );
     desc._material = hashed_string( "NoSuchPhysicsMaterial" );
     SW_EXPECT_FALSE( pScene->createBody( desc ).isValid() );
     SW_EXPECT_EQUAL( pScene->getBodyCount(), 0u );
@@ -231,7 +231,7 @@ SW_TEST_CASE( PhysicsScene2DJointTest, QueriesReturnTheCurrentGeneration )
     box._type        = PhysicsShapeType2D::Box;
     box._halfExtents = float2{ 0.5f, 0.5f };
     PhysicsBodyDesc2D desc;
-    desc._shapeList.push_back( box );
+    desc._shapes.push_back( box );
     desc._type = PhysicsBodyType::Dynamic;
     pScene->destroyBody( pScene->createBody( desc ) ); // 같은 칸을 다음 바디가 다음 세대로 쓴다
     const PhysicsBodyHandle body = pScene->createBody( desc );

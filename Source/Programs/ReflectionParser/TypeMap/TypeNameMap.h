@@ -132,6 +132,6 @@ namespace sw
         void registerRule( const ContainerTypeRule& rule );
 
     private:
-        vector<ContainerTypeRule> _ruleList;
+        vector<ContainerTypeRule> _rules;
     };
 } // namespace sw

@@ -124,16 +124,16 @@ SW_TEST_CASE( ProjectSettingsJSONDocumentTest, HandLayoutIsKeptOnEdit )
 {
     CommandStack                documentStack{ kTestLimit };
     ProjectSettingsJSONDocument document{ documentStack };
-    SW_REQUIRE_TRUE( document.openText( ProcessRoots::get()._project.join( "Config/Dev/Rules.json" ), "{\n    \"_ruleList\": [\n        { \"_folder\": \"Logs\", \"_keepCount\": 30 }\n    ]\n}\n" ).has_value() );
+    SW_REQUIRE_TRUE( document.openText( ProcessRoots::get()._project.join( "Config/Dev/Rules.json" ), "{\n    \"_rules\": [\n        { \"_folder\": \"Logs\", \"_keepCount\": 30 }\n    ]\n}\n" ).has_value() );
     SW_EXPECT_FALSE( document.isReadOnly() );
     const uint32 listRule = document.getNode( ProjectSettingsJSONDocument::kRootNode )._children[0];
     const uint32 rule     = document.getNode( listRule )._children[0];
     SW_EXPECT_TRUE( document.setLeafText( document.getNode( rule )._children[1], "40" ) );
     SW_EXPECT_TRUE( document.addObjectMember( rule, "_note" ) );
-    SW_EXPECT_EQUAL( document.makeText(), string( "{\n    \"_ruleList\": [\n        { \"_folder\": \"Logs\", \"_keepCount\": 40, \"_note\": \"\" }\n    ]\n}\n" ) );
+    SW_EXPECT_EQUAL( document.makeText(), string( "{\n    \"_rules\": [\n        { \"_folder\": \"Logs\", \"_keepCount\": 40, \"_note\": \"\" }\n    ]\n}\n" ) );
     SW_EXPECT_TRUE( document.removeChild( rule, 2 ) );
     SW_REQUIRE_TRUE( document.addArrayItem( listRule ).has_value() );
-    SW_EXPECT_EQUAL( document.makeText(), string( "{\n    \"_ruleList\": [\n        { \"_folder\": \"Logs\", \"_keepCount\": 40 },\n        {\n            \"_folder\": \"\",\n"
+    SW_EXPECT_EQUAL( document.makeText(), string( "{\n    \"_rules\": [\n        { \"_folder\": \"Logs\", \"_keepCount\": 40 },\n        {\n            \"_folder\": \"\",\n"
                                                   "            \"_keepCount\": 0\n        }\n    ]\n}\n" ) );
 }
 

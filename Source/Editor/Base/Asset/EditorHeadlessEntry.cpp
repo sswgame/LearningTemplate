@@ -201,7 +201,7 @@ namespace sw::editor
                 uint32 problemCount{ 0 };
                 editor::getSubsystem<TypeRegistry>().forEachType( [&params, &problemCount]( const TypeInfo& type )
                 {
-                    for ( const PropertyInfo& property : type._propertyList )
+                    for ( const PropertyInfo& property : type._properties )
                     {
                         if ( property._metadata->hasFlag( PropertyMetadataFlag::kAssetPath ) == false || params.isField( property._name.c_str() ) )
                             continue;

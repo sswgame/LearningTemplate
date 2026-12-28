@@ -7,7 +7,7 @@
 		<RenderPassAttachment _name="TonemapColor" _op="Remove" />
 		<RenderPassAttachment _name="SwappedColor" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="Load" _role="SourceColor" _resolutionDivisor="1" />
 	</_attachments>
-	<_passList>
+	<_passes>
 		<RenderGraphPassDesc _name="Tonemap" _op="Remove" />
 		<RenderGraphPassDesc _name="ChannelSwap" _after="ForwardOpaque" _type="Compute" _depthAttachment="" _shaderPath="guid:4d848aec9505af4e9f03f30b2c27cde3" _vertexEntryPoint="" _pixelEntryPoint="" _computeEntryPoint="CSMain" _geometryEntryPoint="" _hullEntryPoint="" _domainEntryPoint="" _cullMode="None" _bEnableDepthTest="false" _bEnableDepthWrite="false" _minPostQuality="0">
 			<_inputs>
@@ -26,5 +26,5 @@
 				<item>SW_POST_TONEMAP=1</item>
 			</_permutations>
 		</RenderGraphPassDesc>
-	</_passList>
+	</_passes>
 </RenderPipelineDesc>

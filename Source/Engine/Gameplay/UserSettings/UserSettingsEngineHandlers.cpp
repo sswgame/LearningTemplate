@@ -329,22 +329,22 @@ namespace sw
         return true;
     }
 
-    void UserSettingsEngineHandlers::collectLanguages( vector<UserSettingOption>& outOptionList ) const
+    void UserSettingsEngineHandlers::collectLanguages( vector<UserSettingOption>& outOptions ) const
     {
-        outOptionList.clear();
+        outOptions.clear();
         if ( _targets._pLocalizationManager == nullptr )
             return;
         for ( const string& language : _targets._pLocalizationManager->getAvailableLanguages() )
         {
             UserSettingOption option;
             option._value = language;
-            outOptionList.push_back( option );
+            outOptions.push_back( option );
         }
     }
 
-    void UserSettingsEngineHandlers::collectResolutions( vector<UserSettingOption>& outOptionList )
+    void UserSettingsEngineHandlers::collectResolutions( vector<UserSettingOption>& outOptions )
     {
-        outOptionList.clear();
+        outOptions.clear();
         // 창이 없는 호스트(서버 · 테스트)는 물을 곳이 없다 - 빈 목록이면 스키마의 고정 선택지가 쓰인다(`UserSettingsSubsystem::collectChoicesOf`).
         const MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
         const GenericWindow* const       pWindow     = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
@@ -368,7 +368,7 @@ namespace sw
         {
             UserSettingOption option;
             option._value = UserSettingsEngineHandlersInternal::formatResolution( resolution._x, resolution._y );
-            outOptionList.push_back( option );
+            outOptions.push_back( option );
         }
     }
 

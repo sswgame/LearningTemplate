@@ -506,7 +506,7 @@
 	<CatalogKey tag="RecipeDef" catalog="RecipeCatalog" entry="Recipe"/>
 	<Field owner="MonsterHuntGameModeComponent" field="_brewRecipe" tag="RecipeDef"/>
 	<Field owner="MonsterHuntGameModeComponent" field="_brewItems" tag="ItemDef"/>
-	<Field owner="MonsterHuntGameModeComponent" field="_mutagenList" tag="MonsterHuntMutagenDef"/>
+	<Field owner="MonsterHuntGameModeComponent" field="_mutagens" tag="MonsterHuntMutagenDef"/>
 	<Field owner="MonsterHuntGameModeComponent" field="_monster" tag="MonsterHuntMonsterDef"/>
 	<Field owner="MonsterHuntGameModeComponent" field="_oil" tag="ItemDef"/>
 	<Field owner="MonsterHuntGameModeComponent" field="_bomb" tag="ItemDef"/>

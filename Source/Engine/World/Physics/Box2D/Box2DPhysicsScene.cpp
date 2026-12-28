@@ -234,7 +234,7 @@ namespace sw
                     }
                     case PhysicsShapeType2D::Polygon:
                     {
-                        const vector<b2Vec2> pointList = toBox2DPoints( shape._pointList, b2Transform_identity );
+                        const vector<b2Vec2> pointList = toBox2DPoints( shape._points, b2Transform_identity );
                         static_assert( PhysicsShapeDesc2D::kMaxPolygonPointCount == B2_MAX_POLYGON_VERTICES, "polygon point limit follows Box2D" );
                         // 질의 셰이프는 `validateShapes` 를 지나지 않고, Box2D 는 넘는 점을 말없이 버린다.
                         const bool bBadCount = pointList.empty() || PhysicsShapeDesc2D::kMaxPolygonPointCount < pointList.size();
@@ -578,12 +578,12 @@ namespace sw
         const b2Vec2 center    = Box2DUtil::toBox2D( shape._localPosition );
         const b2Rot  rotation  = b2MakeRot( shape._localAngle.radians() );
         void* const  pUserData = Box2DUtil::toUserData( handle );
-        if ( shape._pointList.size() < 4 )
+        if ( shape._points.size() < 4 )
         {
             SW_LOG_ERROR_ID( "PhysicsScene.ChainShapeNeedsLeast", "A chain shape needs at least 4 points (Box2D)" );
             return false;
         }
-        const vector<b2Vec2> pointList = Box2DPhysicsSceneInternal::toBox2DPoints( shape._pointList, b2Transform{ center, rotation } );
+        const vector<b2Vec2> pointList = Box2DPhysicsSceneInternal::toBox2DPoints( shape._points, b2Transform{ center, rotation } );
         b2SurfaceMaterial    surface   = b2DefaultSurfaceMaterial();
         surface.friction               = material._friction;
         surface.restitution            = material._restitution;
@@ -667,7 +667,7 @@ namespace sw
             }
             case PhysicsShapeType2D::Polygon:
             {
-                const vector<b2Vec2> pointList = Box2DPhysicsSceneInternal::toBox2DPoints( shape._pointList, b2Transform_identity );
+                const vector<b2Vec2> pointList = Box2DPhysicsSceneInternal::toBox2DPoints( shape._points, b2Transform_identity );
                 const b2Hull         hull      = b2ComputeHull( pointList.data(), static_cast<int32>( pointList.size() ) );
                 if ( hull.count == 0 )
                 {
@@ -771,7 +771,7 @@ namespace sw
         }
         else
         {
-            pShapes = make_shared<const ShapeDescList>( desc._shapeList );
+            pShapes = make_shared<const ShapeDescList>( desc._shapes );
         }
 
         b2BodyDef bodyDef            = b2DefaultBodyDef();
@@ -1452,7 +1452,7 @@ namespace sw
         if ( desc._bInnerBody )
         {
             PhysicsBodyDesc2D body;
-            body._shapeList.push_back( makeInnerShape( desc ) );
+            body._shapes.push_back( makeInnerShape( desc ) );
             body._position      = desc._position;
             body._userData      = desc._userData;
             body._type          = PhysicsBodyType::Kinematic;

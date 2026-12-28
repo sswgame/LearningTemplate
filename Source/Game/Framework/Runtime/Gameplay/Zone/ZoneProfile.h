@@ -13,7 +13,7 @@
  * @code
  *   <ZoneProfile _base="common/zones/sand.zone.xml">
  *     <_modules>
- *       <ZoneBehaviorDef _name="sink"><_paramList><ZoneParamDef _name="interval" _value="0.5"/></_paramList></ZoneBehaviorDef>   <!-- 느린 사구: 칸 하나만 -->
+ *       <ZoneBehaviorDef _name="sink"><_params><ZoneParamDef _name="interval" _value="0.5"/></_params></ZoneBehaviorDef>   <!-- 느린 사구: 칸 하나만 -->
  *       <ZoneBehaviorDef _name="npcAvoid" _op="Remove"/>                                                                      <!-- NPC 가 반응하지 않는 사구 -->
  *       <ZoneBehaviorDef _name="poison" _modulePath="common/zones/poison_damage.zonebehavior.xml"/>                               <!-- 독 피해 모듈을 더한다 -->
  *     </_modules>
@@ -107,7 +107,7 @@ namespace sw
         PROPERTY( Tooltip = "Who the module acts on" )
         ZoneTargetRole _target{ ZoneTargetRole::Inherit };
         PROPERTY( Tooltip = "Parameters by name" )
-        vector<ZoneParamDef> _paramList;
+        vector<ZoneParamDef> _params;
         PROPERTY( Tooltip = "First-match cases (Action modules)" )
         vector<ZoneCaseDef> _cases;
         PROPERTY( Tooltip = "Placement overrides only: merge, replace or remove the inherited module" )

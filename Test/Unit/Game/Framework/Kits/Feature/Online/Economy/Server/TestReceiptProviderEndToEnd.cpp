@@ -310,9 +310,9 @@ SW_TEST_CASE_F( ReceiptEndToEndTest, AppleReachesTheEndpointAndVerifiesTheChain 
     const ReceiptValidationResult result = validate( "apple", kAppleOrder );
     SW_EXPECT_TRUE_MSG( result._status == ReceiptStatus::Valid, result._failureText.c_str() );
     SW_EXPECT_EQUAL( string( kAppleOrder ), result._transactionID );
-    SW_REQUIRE_EQUAL( size_t( 1 ), result._itemList.size() );
-    SW_EXPECT_EQUAL( string( "gem100" ), result._itemList[0]._productID );
-    SW_EXPECT_EQUAL( int64( 1 ), result._itemList[0]._quantity );
+    SW_REQUIRE_EQUAL( size_t( 1 ), result._items.size() );
+    SW_EXPECT_EQUAL( string( "gem100" ), result._items[0]._productID );
+    SW_EXPECT_EQUAL( int64( 1 ), result._items[0]._quantity );
     SW_EXPECT_EQUAL( string( "tok" ), result._storeBuyerID );
     SW_REQUIRE_EQUAL( size_t( 1 ), _endpoint._appleAuthorizations.size() );
     SW_EXPECT_TRUE( StringUtil::startsWith( _endpoint._appleAuthorizations[0], "Bearer " ) );

@@ -773,7 +773,7 @@ namespace sw
             (void)io.validate( 0 <= socketed._quality && ( socketed._quality == 0 || socketed.isEmpty() == false ) ); // 빈 칸에는 품질이 없다
         } );
         io.list( slot._evolution._pastForms );
-        io.list( slot._optionList, InventoryInternal::kOptionStateMinBytes, [&io]( RolledOption& option )
+        io.list( slot._options, InventoryInternal::kOptionStateMinBytes, [&io]( RolledOption& option )
         {
             io.value( option._id );
             io.value( option._value );

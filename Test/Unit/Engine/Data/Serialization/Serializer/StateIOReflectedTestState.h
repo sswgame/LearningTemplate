@@ -104,9 +104,9 @@ namespace sw
         PROPERTY( RuntimeState )
         quaternion _facing{ 0.0f, 0.0f, 0.0f, 1.0f };
         PROPERTY( RuntimeState )
-        vector<int2> _cellList;
+        vector<int2> _cells;
         PROPERTY( RuntimeState )
-        vector<hashed_string> _tagList;
+        vector<hashed_string> _tags;
     };
 
     /** @brief 싣지 못하는 칸(런타임 id 인 오브젝트 핸들)을 가진 상태입니다 — 싣는 순간 멈춘다. */

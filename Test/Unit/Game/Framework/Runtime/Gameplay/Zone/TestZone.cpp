@@ -124,7 +124,7 @@ namespace
                 ZoneParamDef def;
                 def._name  = hashed_string( param.first );
                 def._value = param.second;
-                module._paramList.push_back( def );
+                module._params.push_back( def );
             }
             return module;
         }
@@ -497,21 +497,21 @@ SW_TEST_CASE( ZoneTest, PhysicsFieldPublishesForceFieldSamples )
 
     shadermath::VFXForceField volume{};
     volume._halfExtents = float3{ 2.0f, 2.0f, 2.0f };
-    vector<shadermath::VFXForceField> fieldList;
+    vector<shadermath::VFXForceField> fields;
     for ( const ZoneCompiledBehavior& module : compiled.getModules() )
     {
-        module._pProcessor->appendForceField( module, volume, fieldList );
+        module._pProcessor->appendForceField( module, volume, fields );
     }
-    SW_REQUIRE_TRUE( fieldList.size() == 2 );
-    SW_EXPECT_EQUAL( static_cast<uint32>( SW_VFX_FIELD_DIRECTION_UNIFORM ), fieldList[0]._direction );
-    SW_EXPECT_NEAR( 1.0f, fieldList[0]._axis._y, 1.0e-6f );
-    SW_EXPECT_NEAR( 3.0f, fieldList[0]._strength._x, 1.0e-6f );
-    SW_EXPECT_NEAR( 0.0f, fieldList[0]._gravityScale, 1.0e-6f );
-    SW_EXPECT_NEAR( 0.8f, fieldList[0]._drag, 1.0e-6f );
-    SW_EXPECT_EQUAL( static_cast<uint32>( SW_VFX_FIELD_DIRECTION_SWIRL ), fieldList[1]._direction );
-    SW_EXPECT_NEAR( 6.0f, fieldList[1]._strength._x, 1.0e-6f );
-    SW_EXPECT_NEAR( 9.0f, fieldList[1]._strength._y, 1.0e-6f );
-    SW_EXPECT_NEAR( 12.0f, fieldList[1]._strength._z, 1.0e-6f );
+    SW_REQUIRE_TRUE( fields.size() == 2 );
+    SW_EXPECT_EQUAL( static_cast<uint32>( SW_VFX_FIELD_DIRECTION_UNIFORM ), fields[0]._direction );
+    SW_EXPECT_NEAR( 1.0f, fields[0]._axis._y, 1.0e-6f );
+    SW_EXPECT_NEAR( 3.0f, fields[0]._strength._x, 1.0e-6f );
+    SW_EXPECT_NEAR( 0.0f, fields[0]._gravityScale, 1.0e-6f );
+    SW_EXPECT_NEAR( 0.8f, fields[0]._drag, 1.0e-6f );
+    SW_EXPECT_EQUAL( static_cast<uint32>( SW_VFX_FIELD_DIRECTION_SWIRL ), fields[1]._direction );
+    SW_EXPECT_NEAR( 6.0f, fields[1]._strength._x, 1.0e-6f );
+    SW_EXPECT_NEAR( 9.0f, fields[1]._strength._y, 1.0e-6f );
+    SW_EXPECT_NEAR( 12.0f, fields[1]._strength._z, 1.0e-6f );
 }
 
 /** @brief [ZoneTest] 경우 목록은 처음 맞는 하나만 하고, 수치 칸의 식은 대상 속성을 읽는다(저항 0.25 → 20 × 0.75 = 15) */
@@ -916,7 +916,7 @@ SW_TEST_CASE( ZoneOverrideTest, ParamOverrideAndRevertLeaveNoEmptyEntry )
     SW_EXPECT_EQUAL( sw::string( "12" ), overrides[0].findParam( kDamage )->_value );
 
     SW_REQUIRE_TRUE( sw::ZoneBehaviorDef::setOverrideParam( overrides, kModule, kDamage, "20 * immersion" ) ); // 같은 매개변수는 고친다
-    SW_EXPECT_EQUAL( size_t( 1 ), overrides[0]._paramList.size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), overrides[0]._params.size() );
 
     SW_EXPECT_TRUE( sw::ZoneBehaviorDef::revertOverrideParam( overrides, kModule, kDamage ) );
     SW_EXPECT_TRUE( overrides.empty() );

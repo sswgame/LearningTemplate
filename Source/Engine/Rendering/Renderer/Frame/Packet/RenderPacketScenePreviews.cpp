@@ -13,7 +13,7 @@
 namespace sw
 {
     RenderPacketScenePreviews::RenderPacketScenePreviews()
-        : _entryList{}
+        : _entries{}
         , _pDevice{ nullptr }
     {
     }
@@ -23,7 +23,7 @@ namespace sw
     void RenderPacketScenePreviews::initialize( IRHIDevice& device )
     {
         _pDevice = &device;
-        for ( ScenePreviewEntry& entry : _entryList )
+        for ( ScenePreviewEntry& entry : _entries )
         {
             entry._collector->initialize( device );
         }
@@ -31,24 +31,24 @@ namespace sw
 
     void RenderPacketScenePreviews::clear()
     {
-        for ( ScenePreviewEntry& entry : _entryList )
+        for ( ScenePreviewEntry& entry : _entries )
         {
             entry._collector->shutdown();
         }
-        _entryList.clear();
+        _entries.clear();
     }
 
     RenderPacketScenePreviews::ScenePreviewEntry& RenderPacketScenePreviews::getOrCreateEntry( SceneKey sceneKey )
     {
-        ScenePreviewEntry* pFound = VectorUtil::findBy<&ScenePreviewEntry::_sceneKey>( _entryList, sceneKey );
+        ScenePreviewEntry* pFound = VectorUtil::findBy<&ScenePreviewEntry::_sceneKey>( _entries, sceneKey );
         if ( pFound != nullptr )
             return *pFound;
         ScenePreviewEntry created;
         created._collector = make_unique<RenderPacketSceneCollector>();
         created._collector->initialize( *_pDevice );
         created._sceneKey = sceneKey;
-        _entryList.push_back( std::move( created ) );
-        return _entryList.back();
+        _entries.push_back( std::move( created ) );
+        return _entries.back();
     }
 
     void RenderPacketScenePreviews::populate( RenderFramePacket& packet, const FrameViewports& views, const SceneSubsystem& sceneManager, GPUUploadQueue* pUploadQueue )
@@ -89,7 +89,7 @@ namespace sw
         }
 
         // 사라진 씬의 채우기를 내리고(머티리얼 · 인스턴스 소유를 놓는다) 렌더 스레드에 그 씬의 렌더러를 내리게 한다. 요청만 끊긴 씬(창을 가렸다)은 남긴다 — 다시 보일 때 다시 짓지 않는다.
-        VectorUtil::removeIf( _entryList, [&packet, &sceneManager]( ScenePreviewEntry& entry )
+        VectorUtil::removeIf( _entries, [&packet, &sceneManager]( ScenePreviewEntry& entry )
         {
             if ( sceneManager.findScene( entry._sceneKey ) != nullptr )
                 return false;

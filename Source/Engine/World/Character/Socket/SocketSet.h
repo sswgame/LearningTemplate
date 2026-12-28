@@ -250,7 +250,7 @@ namespace sw
          */
         void applyOverride( const SocketSet& upper );
         /**
-         * @brief 부모 이름(본 또는 이 에셋의 가상 본)과 가상 본의 두 본이 @p boneNames(`CharacterBoneArray::_nameList`)에 있는지 검사합니다. 없으면 문제(종류 id 와 글)를 @p pOutIssues 에 추가하고 false 를 반환합니다.
+         * @brief 부모 이름(본 또는 이 에셋의 가상 본)과 가상 본의 두 본이 @p boneNames(`CharacterBoneArray::_names`)에 있는지 검사합니다. 없으면 문제(종류 id 와 글)를 @p pOutIssues 에 추가하고 false 를 반환합니다.
          * @details 이름만 받는다 — 본 이름 표만 든 에디터가 변환까지 든 `CharacterBoneArray` 를 검사 때마다 지어 복사하지 않게 한다.
          */
         bool validateBones( const vector<hashed_string>& boneNames, ValidationContext* pOutIssues ) const;

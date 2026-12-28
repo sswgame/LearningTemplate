@@ -96,7 +96,7 @@ namespace sw
                 duck._release     = duckDesc._release;
                 bus._ducks.push_back( duck );
             }
-            for ( const AudioEffectDef& effectDesc : busDesc._effectList )
+            for ( const AudioEffectDef& effectDesc : busDesc._effects )
             {
                 // 지원하지 않는 레이아웃 · 읽지 못한 자원(임펄스 응답)은 조용히 건너뛰지 않고 그래프 전체를 오류로 멈춘다(오류는 createEffect 가 남긴다).
                 unique_ptr<AudioEffect> pEffect = AudioEffectRegistry::createEffect( effectDesc, bus._layout );
@@ -106,7 +106,7 @@ namespace sw
                     _busStates.clear();
                     return false;
                 }
-                bus._effectList.push_back( std::move( pEffect ) );
+                bus._effects.push_back( std::move( pEffect ) );
             }
             if ( bus._parentIndex.has_value() == false )
                 _masterIndex = static_cast<uint32>( busIndex );
@@ -151,12 +151,12 @@ namespace sw
 
     AudioEffect* AudioMixer::findEffect( uint32 busIndex, const hashed_string& effectName ) const
     {
-        // 이펙트 이름은 데이터가 안다(`_effectList[i]` 는 `_desc` 의 i 번째 이펙트 정의로 만들었다 — 하나라도 못 만들면 `initialize` 가 실패한다). 이름 사본을 따로 들지 않는다.
-        const vector<AudioEffectDef>& effectDescs = _desc._buses[busIndex]._effectList;
+        // 이펙트 이름은 데이터가 안다(`_effects[i]` 는 `_desc` 의 i 번째 이펙트 정의로 만들었다 — 하나라도 못 만들면 `initialize` 가 실패한다). 이름 사본을 따로 들지 않는다.
+        const vector<AudioEffectDef>& effectDescs = _desc._buses[busIndex]._effects;
         for ( size_t effectIndex = 0; effectIndex < effectDescs.size(); ++effectIndex )
         {
             if ( effectDescs[effectIndex].getEffectName() == effectName )
-                return _busStates[busIndex]._effectList[effectIndex].get();
+                return _busStates[busIndex]._effects[effectIndex].get();
         }
         return nullptr;
     }
@@ -250,7 +250,7 @@ namespace sw
             const AudioBlockView input = bus._input.makeView( blockFrames );
 
             // 인서트 이펙트는 센드와 페이더 앞에서 처리한다(채널 스트립과 같은 위치).
-            for ( const unique_ptr<AudioEffect>& pEffect : bus._effectList )
+            for ( const unique_ptr<AudioEffect>& pEffect : bus._effects )
             {
                 pEffect->process( input );
             }

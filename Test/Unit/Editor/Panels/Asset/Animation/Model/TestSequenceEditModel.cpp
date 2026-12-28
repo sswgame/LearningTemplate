@@ -112,7 +112,7 @@ SW_TEST_CASE( SequenceEditModelTest, RestoreClampsTheSelection )
     document._curveTrack = 1;
 
     SequenceAsset smaller;
-    smaller._itemList.push_back( SequenceTrackItem{} );
+    smaller._items.push_back( SequenceTrackItem{} );
     smaller._tracks.push_back( SequenceKeyTrack{} );
     document.restoreAsset( smaller );
     SW_EXPECT_EQUAL( 0, document.getSelectedItem() );
@@ -136,18 +136,18 @@ SW_TEST_CASE( SequenceEditModelTest, EaseFramesCommitAndStayInsideTheSpan )
     document._itemEdit._easeInFrames  = 6;
     document._itemEdit._easeOutFrames = 4;
     SW_EXPECT_TRUE( document.commitItemEdit() );
-    SW_EXPECT_EQUAL( 6, document._asset._itemList[0]._easeInFrames );
-    SW_EXPECT_EQUAL( 4, document._asset._itemList[0]._easeOutFrames );
+    SW_EXPECT_EQUAL( 6, document._asset._items[0]._easeInFrames );
+    SW_EXPECT_EQUAL( 4, document._asset._items[0]._easeOutFrames );
 
     document._itemEdit._easeInFrames = maxFrames + 1;
     SW_EXPECT_FALSE( document.commitItemEdit() );
-    SW_EXPECT_EQUAL( 6, document._asset._itemList[0]._easeInFrames );
+    SW_EXPECT_EQUAL( 6, document._asset._items[0]._easeInFrames );
     SW_EXPECT_EQUAL( 6, document._itemEdit._easeInFrames );
 
     // 컷을 3 프레임에서 나누면 앞 컷은 0..2 라 섞임이 2 로 잘린다.
     SW_EXPECT_TRUE( document.splitCameraCut( 3 ).has_value() );
-    SW_EXPECT_EQUAL( 2, document._asset._itemList[0]._easeInFrames );
-    SW_EXPECT_EQUAL( 2, document._asset._itemList[0]._easeOutFrames );
+    SW_EXPECT_EQUAL( 2, document._asset._items[0]._easeInFrames );
+    SW_EXPECT_EQUAL( 2, document._asset._items[0]._easeOutFrames );
     SequenceAsset reloaded;
     SW_EXPECT_TRUE( reloaded.loadFromDetachedText( document._asset.toXML() ) );
 }
@@ -179,14 +179,14 @@ SW_TEST_CASE( SequenceEditModelTest, EveryTypeCanBeCreatedAndSurvivesSaveAndLoad
         SequenceEditModelTestUtil::fillRequiredProperties( document._itemEdit, spawnBinding );
         SW_EXPECT_TRUE( document.commitItemDraft().has_value() );
     }
-    SW_REQUIRE_EQUAL( size_t{ SequenceAsset::getItemTypeCount() }, document._asset._itemList.size() );
+    SW_REQUIRE_EQUAL( size_t{ SequenceAsset::getItemTypeCount() }, document._asset._items.size() );
     SequenceAsset readBack;
     SW_REQUIRE_TRUE( readBack.loadFromDetachedText( document._asset.toXML() ) );
-    const SequenceTrackItem& spawn = readBack._itemList[static_cast<size_t>( SequenceItemType::Spawn )];
+    const SequenceTrackItem& spawn = readBack._items[static_cast<size_t>( SequenceItemType::Spawn )];
     SW_EXPECT_TRUE( spawn._type == SequenceItemType::Spawn );
     SW_EXPECT_TRUE( spawn._spawnPrefab == "a.prefab.xml" );
-    SW_EXPECT_TRUE( readBack._itemList[static_cast<size_t>( SequenceItemType::Appearance )]._preset == "wet" );
-    SW_EXPECT_TRUE( readBack._itemList[static_cast<size_t>( SequenceItemType::Audio )]._sound == "Cinematic.Hit" );
+    SW_EXPECT_TRUE( readBack._items[static_cast<size_t>( SequenceItemType::Appearance )]._preset == "wet" );
+    SW_EXPECT_TRUE( readBack._items[static_cast<size_t>( SequenceItemType::Audio )]._sound == "Cinematic.Hit" );
 }
 
 SW_TEST_CASE( SequenceEditModelTest, TypesThatNeedPropertiesOpenADraftInsteadOfAnItem )
@@ -198,11 +198,11 @@ SW_TEST_CASE( SequenceEditModelTest, TypesThatNeedPropertiesOpenADraftInsteadOfA
         SW_EXPECT_TRUE( document.isDraftingItem() );
         SW_EXPECT_TRUE( document._itemEdit._type == type );
     }
-    SW_EXPECT_TRUE( document._asset._itemList.empty() );
+    SW_EXPECT_TRUE( document._asset._items.empty() );
 
     SW_EXPECT_FALSE( document.addItem( SequenceItemType::Count, "Count" ).has_value() );
     SW_EXPECT_FALSE( document.isDraftingItem() );
-    SW_EXPECT_TRUE( document._asset._itemList.empty() );
+    SW_EXPECT_TRUE( document._asset._items.empty() );
 }
 
 // 초안이 열려 있어도 문서는 언제나 저장 · 되돌리기 스냅숏으로 읽힌다 - 이 불변식이 설계의 전부다.
@@ -227,14 +227,14 @@ SW_TEST_CASE( SequenceEditModelTest, DraftWithEmptyPropertiesNeverEntersTheDocum
     SW_REQUIRE_TRUE( document.commitItemDraft() == 0 );
     SW_EXPECT_FALSE( document.isDraftingItem() );
     SW_EXPECT_EQUAL( 0, document.getSelectedItem() );
-    const SequenceTrackItem& item = document._asset._itemList[0];
+    const SequenceTrackItem& item = document._asset._items[0];
     SW_EXPECT_TRUE( item._name == "Spawn 0" );
     SW_EXPECT_TRUE( item._type == SequenceItemType::Spawn );
     SW_EXPECT_EQUAL( 5, item._start );
     SW_EXPECT_EQUAL( 8, item._end );
     SW_EXPECT_EQUAL( SequenceAsset::findItemTypeInfo( SequenceItemType::Spawn )->_defaultColor, item._color );
     SW_EXPECT_FALSE( document.commitItemDraft().has_value() ); // 닫힌 초안을 두 번 더하지 않는다
-    SW_EXPECT_EQUAL( size_t{ 1 }, document._asset._itemList.size() );
+    SW_EXPECT_EQUAL( size_t{ 1 }, document._asset._items.size() );
 }
 
 SW_TEST_CASE( SequenceEditModelTest, DraftClosesOnCancelPlainAddAndNewDocument )
@@ -243,7 +243,7 @@ SW_TEST_CASE( SequenceEditModelTest, DraftClosesOnCancelPlainAddAndNewDocument )
     SW_EXPECT_FALSE( document.addItem( SequenceItemType::Audio, "Audio" ).has_value() );
     document.cancelItemDraft();
     SW_EXPECT_FALSE( document.isDraftingItem() );
-    SW_EXPECT_TRUE( document._asset._itemList.empty() );
+    SW_EXPECT_TRUE( document._asset._items.empty() );
 
     SW_EXPECT_FALSE( document.addItem( SequenceItemType::Audio, "Audio" ).has_value() );
     SW_EXPECT_TRUE( document.addItem( SequenceItemType::Clip, "Clip" ) == 0 );
@@ -269,29 +269,29 @@ SW_TEST_CASE( SequenceEditModelTest, UndoKeepsTheOpenDraft )
     SW_EXPECT_TRUE( document._itemEdit._type == SequenceItemType::Audio );
     SW_EXPECT_TRUE( document._itemEdit._sound == "Cinematic.Hit" );
     SW_EXPECT_FALSE( document.commitItemEdit() ); // 초안은 고른 항목에 적용되지 않는다
-    SW_EXPECT_TRUE( document._asset._itemList[0]._sound.empty() );
+    SW_EXPECT_TRUE( document._asset._items[0]._sound.empty() );
 }
 
 // 결함: 파일에서 온 스폰 항목의 대상 칸을 패널에서 비우면 문서가 그대로 비어 저장 · 되돌리기 스냅숏이 읽기 오류가 됐다.
 SW_TEST_CASE( SequenceEditModelTest, ClearingARequiredFieldIsRefusedAndRestored )
 {
     SequenceEditModel document = SequenceEditModelTestUtil::makeDocument();
-    document._asset._itemList.push_back( SequenceEditModelTestUtil::makeFilledItem( SequenceItemType::Spawn ) );
+    document._asset._items.push_back( SequenceEditModelTestUtil::makeFilledItem( SequenceItemType::Spawn ) );
     document.selectItem( 0 );
     document.syncItemEdit();
 
     document._itemEdit._binding = kSequenceNoBinding;
     SW_EXPECT_FALSE( document.commitItemEdit() );
-    SW_EXPECT_EQUAL( 1u, document._asset._itemList[0]._binding );
+    SW_EXPECT_EQUAL( 1u, document._asset._items[0]._binding );
     SW_EXPECT_EQUAL( 1u, document._itemEdit._binding ); // 칸이 앞 값으로 돌아온다
 
     document._itemEdit._spawnPrefab.clear();
     SW_EXPECT_FALSE( document.commitItemEdit() );
-    SW_EXPECT_TRUE( document._asset._itemList[0]._spawnPrefab == "a.prefab.xml" );
+    SW_EXPECT_TRUE( document._asset._items[0]._spawnPrefab == "a.prefab.xml" );
 
     document._itemEdit._spawnPrefab = "b.prefab.xml";
     SW_EXPECT_TRUE( document.commitItemEdit() );
-    SW_EXPECT_TRUE( document._asset._itemList[0]._spawnPrefab == "b.prefab.xml" );
+    SW_EXPECT_TRUE( document._asset._items[0]._spawnPrefab == "b.prefab.xml" );
     SequenceAsset readBack;
     SW_EXPECT_TRUE( readBack.loadFromDetachedText( document._asset.toXML() ) );
 }
@@ -322,13 +322,13 @@ SW_TEST_CASE( SequenceEditModelTest, ItemEditKeepsTheTimelineSpan )
     (void)document.addItem( SequenceItemType::Event, "Event" );
     document.selectItem( 0 );
     document.syncItemEdit();
-    document._asset._itemList[0]._start = 3;
-    document._asset._itemList[0]._end   = 7;
+    document._asset._items[0]._start = 3;
+    document._asset._items[0]._end   = 7;
     document._itemEdit._name            = "Cut";
     SW_EXPECT_TRUE( document.commitItemEdit() );
-    SW_EXPECT_TRUE( document._asset._itemList[0]._name == "Cut" );
-    SW_EXPECT_EQUAL( 3, document._asset._itemList[0]._start );
-    SW_EXPECT_EQUAL( 7, document._asset._itemList[0]._end );
+    SW_EXPECT_TRUE( document._asset._items[0]._name == "Cut" );
+    SW_EXPECT_EQUAL( 3, document._asset._items[0]._start );
+    SW_EXPECT_EQUAL( 7, document._asset._items[0]._end );
 }
 
 SW_TEST_CASE( SequenceEditModelTest, ItemEditFollowsTheSelection )
@@ -358,7 +358,7 @@ SW_TEST_CASE( SequenceEditModelTest, NewItemStaysInsideTheTimeline )
     document._asset._frameMax  = 8;
     const int32 itemIndex      = document.addItem( SequenceItemType::Event, "Event" ).value();
     SW_REQUIRE_EQUAL( 0, itemIndex );
-    const SequenceTrackItem& item = document._asset._itemList[0];
+    const SequenceTrackItem& item = document._asset._items[0];
     SW_EXPECT_EQUAL( 5, item._start );
     SW_EXPECT_EQUAL( 8, item._end );
     SW_EXPECT_TRUE( item._type == SequenceItemType::Event );
@@ -371,10 +371,10 @@ SW_TEST_CASE( SequenceEditModelTest, NewNamesDoNotCollideAfterRemoval )
     SequenceEditModel document = SequenceEditModelTestUtil::makeDocument();
     (void)document.addItem( SequenceItemType::Clip, "Clip" );
     (void)document.addItem( SequenceItemType::Clip, "Clip" );
-    SW_EXPECT_TRUE( document._asset._itemList[1]._name == "Clip 1" );
+    SW_EXPECT_TRUE( document._asset._items[1]._name == "Clip 1" );
     SW_EXPECT_TRUE( document.removeItem( 0 ) );
     (void)document.addItem( SequenceItemType::Clip, "Clip" );
-    SW_EXPECT_TRUE( document._asset._itemList[1]._name == "Clip 2" );
+    SW_EXPECT_TRUE( document._asset._items[1]._name == "Clip 2" );
 
     (void)document.addTrack( SequenceTrackType::Transform );
     (void)document.addTrack( SequenceTrackType::Transform );
@@ -395,7 +395,7 @@ SW_TEST_CASE( SequenceEditModelTest, RemoveItemKeepsTheSelectedItem )
     document.selectItem( 2 );
     SW_EXPECT_TRUE( document.removeItem( 0 ) );
     SW_EXPECT_EQUAL( 1, document.getSelectedItem() );
-    SW_EXPECT_TRUE( document._asset._itemList[1]._name == "C 2" );
+    SW_EXPECT_TRUE( document._asset._items[1]._name == "C 2" );
     SW_EXPECT_TRUE( document.removeItem( 0 ) );
     SW_EXPECT_EQUAL( 0, document.getSelectedItem() );
     SW_EXPECT_TRUE( document.removeItem( 0 ) );
@@ -408,14 +408,14 @@ SW_TEST_CASE( SequenceEditModelTest, DuplicateCopiesTheItemWithANewName )
 {
     SequenceEditModel document = SequenceEditModelTestUtil::makeDocument();
     (void)document.addItem( SequenceItemType::Event, "Event" );
-    document._asset._itemList[0]._name  = "Cut";
-    document._asset._itemList[0]._start = 3;
+    document._asset._items[0]._name  = "Cut";
+    document._asset._items[0]._start = 3;
     SW_EXPECT_TRUE( document.duplicateItem( 0 ) == 1 );
-    SW_EXPECT_TRUE( document._asset._itemList[1]._name == "Cut Copy" );
-    SW_EXPECT_EQUAL( 3, document._asset._itemList[1]._start );
-    SW_EXPECT_TRUE( document._asset._itemList[1]._type == SequenceItemType::Event );
+    SW_EXPECT_TRUE( document._asset._items[1]._name == "Cut Copy" );
+    SW_EXPECT_EQUAL( 3, document._asset._items[1]._start );
+    SW_EXPECT_TRUE( document._asset._items[1]._type == SequenceItemType::Event );
     SW_EXPECT_TRUE( document.duplicateItem( 0 ) == 2 );
-    SW_EXPECT_TRUE( document._asset._itemList[2]._name == "Cut Copy 2" );
+    SW_EXPECT_TRUE( document._asset._items[2]._name == "Cut Copy 2" );
     SW_EXPECT_FALSE( document.duplicateItem( 9 ).has_value() );
     SW_EXPECT_FALSE( document.duplicateItem( -1 ).has_value() );
 }
@@ -427,10 +427,10 @@ SW_TEST_CASE( SequenceEditModelTest, AddTrackFitsChannelsAndSelects )
     (void)document.addTrack( SequenceTrackType::RigSlot );
     SW_EXPECT_EQUAL( 1, document.getSelectedTrack() );
     const vector<SequenceKeyTrack>& tracks = document._asset._tracks;
-    SW_EXPECT_EQUAL( kSequenceTransformChannelCount, static_cast<uint32>( tracks[0]._channelList.size() ) );
+    SW_EXPECT_EQUAL( kSequenceTransformChannelCount, static_cast<uint32>( tracks[0]._channels.size() ) );
     SW_EXPECT_EQUAL( 1u, tracks[0]._binding );
     SW_EXPECT_TRUE( tracks[0]._name == "Transform 0" );
-    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( tracks[1]._channelList.size() ) );
+    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( tracks[1]._channels.size() ) );
     SW_EXPECT_TRUE( tracks[1]._name == "Rig Slot 1" );
 }
 
@@ -613,13 +613,13 @@ SW_TEST_CASE( SequenceEditModelTest, RejectedCameraCutLeavesTheLane )
     document._asset._frameMin  = 0;
     document._asset._frameMax  = 100;
     SW_REQUIRE_TRUE( document.addCameraCut( 0 ) == 0 );
-    SequenceTrackItem overlapping = document._asset._itemList[0]; // 0..100 과 겹치는 40..60
+    SequenceTrackItem overlapping = document._asset._items[0]; // 0..100 과 겹치는 40..60
     overlapping._start            = 40;
     overlapping._end              = 60;
-    document._asset._itemList.push_back( overlapping );
+    document._asset._items.push_back( overlapping );
     SW_EXPECT_FALSE( document.addCameraCut( 40 ).has_value() );
-    SW_EXPECT_EQUAL( 100, document._asset._itemList[0]._end );
-    SW_EXPECT_EQUAL( size_t{ 2 }, document._asset._itemList.size() );
+    SW_EXPECT_EQUAL( 100, document._asset._items[0]._end );
+    SW_EXPECT_EQUAL( size_t{ 2 }, document._asset._items.size() );
 }
 
 // 컷 차선: 컷을 더하면 앞 컷은 그 프레임 앞에서 끝나고 새 컷은 다음 컷 앞까지다(언리얼 Camera Cut 트랙).
@@ -629,16 +629,16 @@ SW_TEST_CASE( SequenceEditModelTest, AddCameraCutSplitsTheLane )
     document._asset._frameMin  = 0;
     document._asset._frameMax  = 100;
     SW_REQUIRE_TRUE( document.addCameraCut( 0 ) == 0 );
-    SW_EXPECT_EQUAL( 100, document._asset._itemList[0]._end );
+    SW_EXPECT_EQUAL( 100, document._asset._items[0]._end );
     const uint32 secondCamera = document.addBinding( "CamB" );
     SW_REQUIRE_TRUE( document.addCameraCut( 40 ) == 1 );
-    SW_EXPECT_EQUAL( 39, document._asset._itemList[0]._end );
-    SW_EXPECT_EQUAL( 100, document._asset._itemList[1]._end );
-    SW_EXPECT_EQUAL( secondCamera, document._asset._itemList[1]._binding );
+    SW_EXPECT_EQUAL( 39, document._asset._items[0]._end );
+    SW_EXPECT_EQUAL( 100, document._asset._items[1]._end );
+    SW_EXPECT_EQUAL( secondCamera, document._asset._items[1]._binding );
     SW_EXPECT_EQUAL( 1, document.getSelectedItem() );
     SW_REQUIRE_TRUE( document.addCameraCut( 20 ) == 2 );
-    SW_EXPECT_EQUAL( 19, document._asset._itemList[0]._end );
-    SW_EXPECT_EQUAL( 39, document._asset._itemList[2]._end );   // 다음 컷 앞까지
+    SW_EXPECT_EQUAL( 19, document._asset._items[0]._end );
+    SW_EXPECT_EQUAL( 39, document._asset._items[2]._end );   // 다음 컷 앞까지
     SW_EXPECT_FALSE( document.addCameraCut( 40 ).has_value() ); // 같은 프레임에서 두 컷이 시작하지 않는다
     SW_EXPECT_FALSE( document.addCameraCut( 200 ).has_value() );
 
@@ -697,7 +697,7 @@ SW_TEST_CASE( SequenceEditModelTest, MoveSelectedKeysKeepsEveryKey )
     SW_EXPECT_TRUE( document.moveSelectedKeys( 10 ) );
     SW_EXPECT_NEAR( 1.0f, first.evaluateChannel( 0, 20.0f ).value(), 1e-5f ); // 10 → 20, 20 → 30 이 서로 덮지 않았다
     SW_EXPECT_NEAR( 2.0f, first.evaluateChannel( 0, 30.0f ).value(), 1e-5f );
-    SW_EXPECT_EQUAL( size_t{ 2 }, first._channelList[0]._keys.size() );
+    SW_EXPECT_EQUAL( size_t{ 2 }, first._channels[0]._keys.size() );
     SW_EXPECT_TRUE( second.hasKeyAt( 20.0f ) );
     SW_EXPECT_TRUE( document.isKeySelected( 0, 30.0f ) );
 
@@ -706,7 +706,7 @@ SW_TEST_CASE( SequenceEditModelTest, MoveSelectedKeysKeepsEveryKey )
     SW_EXPECT_EQUAL( 2, document.computeFrameDelta( 20.0f, 1000.0f ) ); // 1000 px 에 100 프레임 — 20 px 는 2 프레임
 
     SW_EXPECT_EQUAL( 3u, document.removeSelectedKeys() );
-    SW_EXPECT_TRUE( first._channelList[0]._keys.empty() );
+    SW_EXPECT_TRUE( first._channels[0]._keys.empty() );
     SW_EXPECT_TRUE( document.getSelectedKeys().empty() );
 }
 
@@ -771,7 +771,7 @@ SW_TEST_CASE( SequenceEditModelTest, PasteKeysKeepsTrackAndFrameOffsets )
     // 둘째 키는 트랜스폼 트랙(채널 9)으로 가므로 건너뛴다. 타임라인 밖도 건너뛴다.
     document.selectTrack( 1 );
     SW_EXPECT_EQUAL( 1u, document.pasteKeys( 20 ) );
-    SW_EXPECT_TRUE( document._asset._tracks[2]._channelList[0]._keys.empty() );
+    SW_EXPECT_TRUE( document._asset._tracks[2]._channels[0]._keys.empty() );
     document.selectTrack( 0 );
     SW_EXPECT_EQUAL( 0u, document.pasteKeys( 200 ) );
 }
@@ -785,19 +785,19 @@ SW_TEST_CASE( SequenceEditModelTest, PasteItemShiftsTheSpanAndRenames )
     clip._name                 = "Walk";
     clip._start                = 0;
     clip._end                  = 20;
-    document._asset._itemList.push_back( clip );
+    document._asset._items.push_back( clip );
     SW_EXPECT_FALSE( document.copySelectedItem() );
     document.selectItem( 0 );
     SW_REQUIRE_TRUE( document.copySelectedItem() );
     SW_REQUIRE_TRUE( document.pasteItem( 90 ) == 1 );
-    const SequenceTrackItem& copy = document._asset._itemList[1];
+    const SequenceTrackItem& copy = document._asset._items[1];
     SW_EXPECT_EQUAL( 90, copy._start );
     SW_EXPECT_EQUAL( 100, copy._end ); // 끝은 타임라인 안으로 자른다
     SW_EXPECT_TRUE( copy._name != "Walk" );
     SW_EXPECT_EQUAL( 1, document.getSelectedItem() );
     SW_EXPECT_FALSE( document.pasteItem( 150 ).has_value() );
 
-    document._asset._itemList.push_back( SequenceEditModelTestUtil::makeFilledItem( SequenceItemType::Spawn ) );
+    document._asset._items.push_back( SequenceEditModelTestUtil::makeFilledItem( SequenceItemType::Spawn ) );
     document.selectItem( 2 );
     SW_REQUIRE_TRUE( document.copySelectedItem() );
     SW_EXPECT_FALSE( document.pasteItem( 10 ).has_value() );
@@ -851,7 +851,7 @@ SW_TEST_CASE( SequenceEditModelTest, TrackIssuesFollowTheTypeTable )
 
     (void)document._asset._tracks[0].setChannelKey( 0, 150.0f, 1.0f );
     SW_EXPECT_TRUE( document.findTrackIssue( 0 ) == SequenceTrackIssue::KeysOutsideTimeline );
-    document._asset._tracks[0]._channelList.pop_back();
+    document._asset._tracks[0]._channels.pop_back();
     SW_EXPECT_TRUE( document.findTrackIssue( 0 ) == SequenceTrackIssue::ChannelCount );
     document._asset._tracks[1]._binding = 99;
     SW_EXPECT_TRUE( document.findTrackIssue( 1 ) == SequenceTrackIssue::MissingBinding );
@@ -879,21 +879,21 @@ SW_TEST_CASE( SequenceEditModelTest, ShotToolsSplitRemoveAndRebindCuts )
     SW_REQUIRE_TRUE( document.addCameraCut( 60 ) == 1 );
 
     SW_REQUIRE_TRUE( document.splitCameraCut( 30 ) == 2 );
-    SW_EXPECT_EQUAL( 29, document._asset._itemList[0]._end );
-    SW_EXPECT_EQUAL( 30, document._asset._itemList[2]._start );
-    SW_EXPECT_EQUAL( 59, document._asset._itemList[2]._end );
-    SW_EXPECT_EQUAL( document._asset._itemList[0]._binding, document._asset._itemList[2]._binding );
+    SW_EXPECT_EQUAL( 29, document._asset._items[0]._end );
+    SW_EXPECT_EQUAL( 30, document._asset._items[2]._start );
+    SW_EXPECT_EQUAL( 59, document._asset._items[2]._end );
+    SW_EXPECT_EQUAL( document._asset._items[0]._binding, document._asset._items[2]._binding );
     SW_EXPECT_FALSE( document.splitCameraCut( 30 ).has_value() ); // 컷의 첫 프레임 — 나눌 것이 없다
 
     SW_EXPECT_TRUE( document.setCutCamera( 2, secondCamera ) );
-    SW_EXPECT_EQUAL( secondCamera, document._asset._itemList[2]._binding );
+    SW_EXPECT_EQUAL( secondCamera, document._asset._items[2]._binding );
     SW_EXPECT_FALSE( document.setCutCamera( 2, 99 ) );
 
     SW_EXPECT_TRUE( document.removeCameraCut( 2 ) );
-    SW_EXPECT_EQUAL( size_t{ 2 }, document._asset._itemList.size() );
-    SW_EXPECT_EQUAL( 59, document._asset._itemList[0]._end ); // 앞 컷이 빈 자리를 덮는다
+    SW_EXPECT_EQUAL( size_t{ 2 }, document._asset._items.size() );
+    SW_EXPECT_EQUAL( 59, document._asset._items[0]._end ); // 앞 컷이 빈 자리를 덮는다
 
-    document._asset._itemList.push_back( SequenceEditModelTestUtil::makeFilledItem( SequenceItemType::Event ) );
+    document._asset._items.push_back( SequenceEditModelTestUtil::makeFilledItem( SequenceItemType::Event ) );
     SW_EXPECT_FALSE( document.removeCameraCut( 2 ) ); // 컷이 아니다
     SW_EXPECT_FALSE( document.setCutCamera( 2, secondCamera ) );
     SequenceAsset readBack;

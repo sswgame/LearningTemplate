@@ -46,7 +46,7 @@ namespace sw
      * @brief 컴퓨트 패스(`_type="Compute"`)와 풀스크린 패스(`_type="Fullscreen"`)가 첨부를 셰이더에 거는 방식입니다. 파이프라인 XML 의 `_inputBinding` 이 적는다.
      * @details Role 은 RW 칸 셋(출력 + 입력 둘, `compute_pass.hlsli` 의 `g_ComputeInput0Index`)이고 모든 백엔드에서 돈다. Name 은 셰이더의 루트 상수를 선언 차례로 채운다 —
      *          `g_ComputeWidth` · `g_ComputeHeight` · `g_<출력>Index`(RW) · 출력이 기록 첨부면 `g_<출력>HistoryIndex`(지난 프레임, 셰이더 읽기) · 입력마다 `g_<입력>Index`(셰이더 읽기) ·
-     *          `_valueList` 마다 `g_<이름>`(실수). 입력 수는 루트 상수 칸(`SW_ROOT_DWORD_COUNT`)이 정하고 깊이 형식도 읽는다. 셰이더 읽기를 번호로 하므로 네이티브 bindless(DX12 · Vulkan)에서만 돈다
+     *          `_values` 마다 `g_<이름>`(실수). 입력 수는 루트 상수 칸(`SW_ROOT_DWORD_COUNT`)이 정하고 깊이 형식도 읽는다. 셰이더 읽기를 번호로 하므로 네이티브 bindless(DX12 · Vulkan)에서만 돈다
      *          (유니티 Fullscreen Pass · Godot Compositor Effect 가 셰이더 프로퍼티 이름으로 텍스처를 거는 자리).
      *          풀스크린 패스는 Name 만 받는다. 크기 · 출력 칸이 없고 같은 이름들(기록 · 입력 · 값)이 루트 상수 대신 PassCB 끝 칸으로 간다 — 차례가 아니라 이름으로 맞춘다.
      */
@@ -85,7 +85,7 @@ namespace sw
 
     /**
      * @struct RenderPassValue
-     * @brief 이름 바인딩 패스의 이름 있는 실수 값 하나입니다(`_valueList`). 컴퓨트는 루트 상수, 풀스크린은 PassCB 의 `g_<이름>` 으로 간다(언리얼 RDG 패스 파라미터 · 유니티 머티리얼 프로퍼티 자리).
+     * @brief 이름 바인딩 패스의 이름 있는 실수 값 하나입니다(`_values`). 컴퓨트는 루트 상수, 풀스크린은 PassCB 의 `g_<이름>` 으로 간다(언리얼 RDG 패스 파라미터 · 유니티 머티리얼 프로퍼티 자리).
      * @details 실행은 `_resolvedValue` 만 읽는다. 적은 값 `_value` 를 셰이더에 바로 넘기면 sRGB 로 적은 색이 풀리지 않은 채 간다.
      */
     REFLECT()
@@ -495,7 +495,7 @@ namespace sw
         MaterialPassFilter _resolvedMaterialFilter;
 
         /**
-         * @brief 모든 렌더 타깃의 블렌드 프리셋 이름입니다(`engine/render/blend_presets/default.blendpresets.xml`). 비면 불투명입니다. `_blendTargetList` 과 함께 적을 수 없습니다(검증).
+         * @brief 모든 렌더 타깃의 블렌드 프리셋 이름입니다(`engine/render/blend_presets/default.blendpresets.xml`). 비면 불투명입니다. `_blendTargets` 과 함께 적을 수 없습니다(검증).
          * @details 셰이더의 출력 규약(알파를 곱했는가)에 맞춰 고른다 — 캔버스 · 안개는 `Premultiplied` 다.
          */
         PROPERTY( SkipIfEmpty )
@@ -503,7 +503,7 @@ namespace sw
 
         /** @brief 렌더 타깃마다 따로 적는 블렌드입니다. 하나면 모든 타깃에 같은 값이고, 둘 이상이면 컬러 출력 수와 같아야 합니다(검증). */
         PROPERTY( SkipIfEmpty )
-        vector<BlendTargetState> _blendTargetList;
+        vector<BlendTargetState> _blendTargets;
 
         /** @brief `FixedRenderState` 칸과 블렌드를 합친 PSO 값입니다. XML 로드 시 RenderPipelineAsset 가 채웁니다(직렬화 대상이 아니다). */
         RenderState _resolvedRenderState;
@@ -535,7 +535,7 @@ namespace sw
 
         /** @brief 이름 바인딩 패스의 값입니다 — 컴퓨트는 선언 차례로 입력 번호 뒤의 루트 상수, 풀스크린은 PassCB 칸 `g_<이름>` 이 된다. 이름이 열쇠라 `_base` 자식은 값 하나씩 고친다. 이름 바인딩 패스만 적는다(검증). */
         PROPERTY( SkipIfEmpty )
-        vector<RenderPassValue> _valueList;
+        vector<RenderPassValue> _values;
 
         /**
          * @brief 첫 컬러 출력의 지난 프레임 기록을 걸 엔진 역할 칸입니다(`EngineTextureRole` 이름. TAA · 볼륨 구름은 `GBufferAlbedo`). 비면 종류 표의 기본값(`RenderPassTypeInfo::_defaultHistoryRole`)이다.
@@ -624,7 +624,7 @@ namespace sw
         [[nodiscard]] uint32 countNamedParams() const
         {
             const bool bOutputHistory = _resolvedColorOutputs.empty() == false && _resolvedColorOutputs[0]._historyResource.empty() == false;
-            return ( bOutputHistory ? 1u : 0u ) + static_cast<uint32>( _resolvedInputs.size() + _valueList.size() );
+            return ( bOutputHistory ? 1u : 0u ) + static_cast<uint32>( _resolvedInputs.size() + _values.size() );
         }
 
         /**

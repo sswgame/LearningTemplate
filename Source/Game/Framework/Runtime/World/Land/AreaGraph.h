@@ -221,7 +221,7 @@ namespace sw
         bool                    isDiscovered( const hashed_string& areaID ) const;
         const AreaDef*          findArea( const hashed_string& areaID ) const { return _catalog.find( areaID ); }
         const vector<AreaDef>&  getAreas() const { return _catalog.getAll(); }
-        const vector<AreaLink>& getLinks() const { return _linkList; }
+        const vector<AreaLink>& getLinks() const { return _links; }
         int32                   getVisitedCount() const { return _visitedCount; }
 
     private:
@@ -237,7 +237,7 @@ namespace sw
 
     private:
         GameCatalog<AreaDef>  _catalog;
-        vector<AreaLink>      _linkList;
+        vector<AreaLink>      _links;
         vector<vector<int32>> _adjacencies;    ///< 방마다 닿은 연결의 인덱스(읽은 순서)
         vector<uint8>         _visitedList;    ///< 방마다 SW_TRUE/SW_FALSE
         vector<uint8>         _discoveredList; ///< 방마다

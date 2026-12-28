@@ -230,7 +230,7 @@ namespace sw
         {
             expected<ScenarioRecordCheckpoint> checkpoint = ScenarioRecorder::readCheckpoint( checkpointText, pManager );
             if ( checkpoint.has_value() )
-                settings._checkpointList.push_back( std::move( *checkpoint ) );
+                settings._checkpoints.push_back( std::move( *checkpoint ) );
             else
                 SW_LOG_WARNING_ID( "AutomationSessionSubsystem.CheckpointSkipped", "[ScenarioRecord] checkpoint %# skipped: %#", checkpointText.c_str(), checkpoint.error() );
         }
@@ -242,7 +242,7 @@ namespace sw
             return;
         }
         SW_LOG_INFO_ID( "AutomationSessionSubsystem.WroteStepCheckpointEvent", "[ScenarioRecord] wrote %# (%# step(s), %# checkpoint(s), %# event(s) skipped) - replay with -scenario=%#", _recordPath.c_str(),
-                        output._writtenStepCount, static_cast<uint32>( settings._checkpointList.size() ), output._skippedEventCount,
+                        output._writtenStepCount, static_cast<uint32>( settings._checkpoints.size() ), output._skippedEventCount,
                         ScenarioRecorder::makeReplayID( _recordPath ).c_str() );
     }
 
@@ -831,7 +831,7 @@ namespace sw
             params._split = *split;
         const expected<vector<string>> backendList = AutomationPerBackend::parseBackendList( backends );
         if ( backendList.has_value() )
-            params._backendList = *backendList;
+            params._backends = *backendList;
         const bool bParamsValid = params._scenarioPath.empty() == false && backendList.has_value() && split.has_value();
         if ( bParamsValid == false )
         {

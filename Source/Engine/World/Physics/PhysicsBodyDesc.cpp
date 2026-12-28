@@ -34,9 +34,9 @@ namespace sw
                 bool bUsable = isNonNegative( shape._halfExtents ) && isNonNegative( shape._radius ) && isNonNegative( shape._halfHeight ) && isFiniteValue( shape._localPosition );
                 if constexpr ( std::is_same_v<TShapeDesc, PhysicsShapeDesc3D> )
                     bUsable = bUsable && isFiniteValue( shape._localRotation );
-                for ( size_t pointIndex = 0; pointIndex < shape._pointList.size() && bUsable; ++pointIndex )
+                for ( size_t pointIndex = 0; pointIndex < shape._points.size() && bUsable; ++pointIndex )
                 {
-                    bUsable = isFiniteValue( shape._pointList[pointIndex] );
+                    bUsable = isFiniteValue( shape._points[pointIndex] );
                 }
                 return bUsable;
             }
@@ -64,7 +64,7 @@ namespace sw
                 }
                 for ( const PhysicsSoftBodySkinnedVertex& skinned : desc._skinnedVertices )
                 {
-                    const bool bBadVertex        = desc._vertexList.size() <= skinned._vertex || pinnedList[skinned._vertex] != SW_FALSE;
+                    const bool bBadVertex        = desc._vertices.size() <= skinned._vertex || pinnedList[skinned._vertex] != SW_FALSE;
                     const bool bBadCount         = skinned._weightCount == 0 || skinned._weightCount > PhysicsSoftBodySkinnedVertex::kMaxWeightCount;
                     const bool bBadSkinnedVertex = bBadVertex || bBadCount || isNonNegative( skinned._maxDistance ) == false;
                     if ( bBadSkinnedVertex )
@@ -97,7 +97,7 @@ namespace sw
     bool PhysicsSoftBodyDesc::validate() const
     {
         using Internal                = PhysicsBodyDescInternal;
-        const size_t vertexCount      = _vertexList.size();
+        const size_t vertexCount      = _vertices.size();
         const bool   bWholeTriangles  = _triangleIndices.empty() == false && ( _triangleIndices.size() % 3 ) == 0;
         const bool   bInvalidSoftBody = vertexCount == 0 || bWholeTriangles == false || Internal::isNonNegative( _vertexMass ) == false || _vertexMass == 0.0f;
         // 0 번 풀면 구속이 없는 점 무더기로 흩어진다 — 뒤에 바꾸는 길(`setSoftBodyIterationCount`)과 같은 규칙으로 거절한다.
@@ -127,7 +127,7 @@ namespace sw
             SW_LOG_ERROR_ID( "PhysicsScene.SoftBodyValuesInvalid", "Soft body has a non-finite pose, a negative or non-finite compliance, damping, friction or radius, or layer %# out of range", _layer );
             return false;
         }
-        for ( const float3& vertex : _vertexList )
+        for ( const float3& vertex : _vertices )
         {
             if ( Internal::isFiniteValue( vertex ) == false )
             {
@@ -196,11 +196,11 @@ namespace sw
         }
         if ( _sharedShape.isValid() )
             return true;
-        if ( validateShapes( span<const ShapeDesc>{ _shapeList.data(), _shapeList.size() } ) == false )
+        if ( validateShapes( span<const ShapeDesc>{ _shapes.data(), _shapes.size() } ) == false )
             return false;
         if constexpr ( std::is_same_v<TDimension, PhysicsDimension3D> )
         {
-            for ( const PhysicsShapeDesc3D& shape : _shapeList )
+            for ( const PhysicsShapeDesc3D& shape : _shapes )
             {
                 if ( _type == PhysicsBodyType::Dynamic && shape.isTriangleSurface() )
                 {
@@ -230,11 +230,11 @@ namespace sw
             if constexpr ( std::is_same_v<TDimension, PhysicsDimension2D> )
             {
                 const PhysicsShapeDesc2D& shape          = shapes[shapeIndex];
-                const bool                bTooManyPoints = shape._type == PhysicsShapeType2D::Polygon && PhysicsShapeDesc2D::kMaxPolygonPointCount < shape._pointList.size();
+                const bool                bTooManyPoints = shape._type == PhysicsShapeType2D::Polygon && PhysicsShapeDesc2D::kMaxPolygonPointCount < shape._points.size();
                 if ( bTooManyPoints )
                 {
                     // 잘라서 지으면 저작한 것과 다른 충돌이 난다.
-                    SW_LOG_ERROR_ID( "PhysicsScene.PolygonTooManyPoints", "셰이프 %# 의 다각형 점이 %# 개입니다(최대 %#)", shapeIndex, shape._pointList.size(), PhysicsShapeDesc2D::kMaxPolygonPointCount );
+                    SW_LOG_ERROR_ID( "PhysicsScene.PolygonTooManyPoints", "셰이프 %# 의 다각형 점이 %# 개입니다(최대 %#)", shapeIndex, shape._points.size(), PhysicsShapeDesc2D::kMaxPolygonPointCount );
                     return false;
                 }
             }

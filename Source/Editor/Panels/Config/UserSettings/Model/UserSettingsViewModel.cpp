@@ -34,7 +34,7 @@ namespace sw::editor
             }
 
             /** @brief 설정 @p def 의 한 줄을 @p outRow 에 채웁니다. 줄은 프레임마다 다시 쓰므로 종류에 없는 칸도 비운다. */
-            static void fillRow( const UserSettingsSubsystem& userSettings, const UserSettingDef& def, vector<UserSettingOption>& optionList, UserSettingsRow& outRow )
+            static void fillRow( const UserSettingsSubsystem& userSettings, const UserSettingDef& def, vector<UserSettingOption>& options, UserSettingsRow& outRow )
             {
                 outRow._id          = def._id;
                 outRow._label       = resolveText( def._textKey, def._id );
@@ -75,9 +75,9 @@ namespace sw::editor
                 else if ( traits._bChoices )
                 {
                     // 선택지도 스키마의 현지화 이름(`Borderless`)으로 보인다. 저장 · 비교는 값으로 한다.
-                    userSettings.collectChoices( def._id, optionList );
+                    userSettings.collectChoices( def._id, options );
                     outRow._valueLabel = outRow._value.empty() ? "(default)" : outRow._value.c_str();
-                    for ( const UserSettingOption& option : optionList )
+                    for ( const UserSettingOption& option : options )
                     {
                         if ( option._value == outRow._value )
                             outRow._valueLabel = resolveText( option._textKey, option._value );
@@ -107,7 +107,7 @@ namespace sw::editor
     UserSettingsViewModel::UserSettingsViewModel()
         : _status{}
         , _defs{}
-        , _optionList{}
+        , _options{}
     {
     }
 
@@ -126,7 +126,7 @@ namespace sw::editor
             row._rows.resize( _defs.size() );
             for ( uint32 rowIndex = 0; rowIndex < static_cast<uint32>( _defs.size() ); ++rowIndex )
             {
-                UserSettingsViewModelInternal::fillRow( userSettings, *_defs[rowIndex], _optionList, row._rows[rowIndex] );
+                UserSettingsViewModelInternal::fillRow( userSettings, *_defs[rowIndex], _options, row._rows[rowIndex] );
             }
         }
         outState._status             = _status;
@@ -138,11 +138,11 @@ namespace sw::editor
 
     void UserSettingsViewModel::collectChoices( const hashed_string& id, vector<UserSettingsChoiceRow>& outChoices )
     {
-        getUserSettings().collectChoices( id, _optionList );
-        outChoices.resize( _optionList.size() );
-        for ( uint32 optionIndex = 0; optionIndex < static_cast<uint32>( _optionList.size() ); ++optionIndex )
+        getUserSettings().collectChoices( id, _options );
+        outChoices.resize( _options.size() );
+        for ( uint32 optionIndex = 0; optionIndex < static_cast<uint32>( _options.size() ); ++optionIndex )
         {
-            const UserSettingOption& option = _optionList[optionIndex];
+            const UserSettingOption& option = _options[optionIndex];
             outChoices[optionIndex]._value  = option._value;
             outChoices[optionIndex]._label  = UserSettingsViewModelInternal::resolveText( option._textKey, option._value );
         }

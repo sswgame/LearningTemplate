@@ -179,7 +179,7 @@ namespace sw
         // HZB · 가림 타일 표시는 짓는 쪽(HZBBuild 패스 · 프리패스 뒤 · 반사 앞)이 다시 켠다. 패스가 없는 파이프라인에서 지난 프레임의 표시가 남아 컬링이 낡은 피라미드를 읽지 않게 비운다.
         _bLatePhasePending = 0;
         _bLatePhaseRan     = 0;
-        for ( unique_ptr<FrameViewTarget>& pView : _state._viewList )
+        for ( unique_ptr<FrameViewTarget>& pView : _state._views )
         {
             pView->_bOcclusionTilesThisFrame = SW_FALSE;
             pView->_bHZBValid                = SW_FALSE;
@@ -187,9 +187,9 @@ namespace sw
         // 컬링 일감은 프레임 시작에 모은다 — 등록(아래 `registerCullResources`)과 디스패치(GPUCull 패스)가 같은 목록을 본다. 준비되지 않은 추가 뷰를 쉬게 하므로 HZB 등록보다 앞이다.
         collectCullJobs( _state._gpuScene.getInstanceOrderCount() );
         // 이번 프레임에 짓는 뷰의 피라미드 · 가림 타일 — 그래프가 짓기 앞(UAV) · 컬링 앞(SRV) 전이를 낸다. 칸 번호는 `recordFrameHZBs` 와 같다.
-        for ( uint32 viewIndex = 0; viewIndex < static_cast<uint32>( _state._viewList.size() ); ++viewIndex )
+        for ( uint32 viewIndex = 0; viewIndex < static_cast<uint32>( _state._views.size() ); ++viewIndex )
         {
-            const FrameViewTarget& view = *_state._viewList[viewIndex];
+            const FrameViewTarget& view = *_state._views[viewIndex];
             if ( view._bRenderThisFrame == SW_TRUE && shouldBuildFrameHZB( view ) )
                 HZBOcclusion::registerFrameResources( table, viewIndex, view );
         }
@@ -537,9 +537,9 @@ namespace sw
         const bool bMainShadowSlotUnused =
             _state._cascadeCullCount > 0 && _state._localShadowCullCount == static_cast<uint32>( _state._frameShadow._localTiles.size() );
         // 슬롯마다의 패스 · 레이어는 슬롯을 나눌 때 정했다(`FrameRenderer::assignCullSlotVisibility` — 컬링이 없는 길과 같은 값).
-        for ( uint32 viewIndex = 0; viewIndex < static_cast<uint32>( _state._viewList.size() ); ++viewIndex )
+        for ( uint32 viewIndex = 0; viewIndex < static_cast<uint32>( _state._views.size() ); ++viewIndex )
         {
-            unique_ptr<FrameViewTarget>& pView = _state._viewList[viewIndex];
+            unique_ptr<FrameViewTarget>& pView = _state._views[viewIndex];
             // 그림자 패스도 이 뷰의 그림자 볼륨으로 따로 거른다 — 주 시점의 그림자 슬롯을 쓰면 이 뷰만 보는 곳의 가리는 물체가 빠진다.
             if ( pView->_bRenderThisFrame == SW_FALSE )
                 continue;
@@ -680,9 +680,9 @@ namespace sw
     {
         // 깊이 히스토리 패스가 이번 프레임에 옮기는 뷰만(`canCopyDepthHistory` — 짓기 · 복사가 같은 판정을 본다). 처음 접근: 지난 장면 깊이는 뷰 그래프가 남긴 깊이 쓰기,
         // 히스토리는 읽는 쪽 상태(RW 텍스처) — 그래프 끝에 그 상태로 되돌린다(`RenderGraph::importResources`).
-        for ( uint32 viewIndex = 0; viewIndex < static_cast<uint32>( _state._viewList.size() ); ++viewIndex )
+        for ( uint32 viewIndex = 0; viewIndex < static_cast<uint32>( _state._views.size() ); ++viewIndex )
         {
-            const FrameViewTarget& view = *_state._viewList[viewIndex];
+            const FrameViewTarget& view = *_state._views[viewIndex];
             if ( canCopyDepthHistory( view ) == false )
                 continue;
             table.registerTexture( FrameGraphResource::getPreviousSceneDepth()._name, viewIndex, view.findSceneDepth()._texture, RenderGraphAccess::DepthWrite );
@@ -691,7 +691,7 @@ namespace sw
         // 비 가림 맵 — 깊이는 지난 프레임의 그리기가 셰이더 읽기로 남겼다(뷰 다음 칸).
         if ( canCopyRainOcclusion() )
         {
-            const uint32 rainSlot = static_cast<uint32>( _state._viewList.size() );
+            const uint32 rainSlot = static_cast<uint32>( _state._views.size() );
             table.registerTexture( FrameGraphResource::getRainOcclusionDepth()._name, 0, _state._rainOcclusion.getDepth()._texture, RenderGraphAccess::ShaderRead );
             table.registerTexture( ViewGraphResource::getDepthHistory()._name, rainSlot, _state._rainOcclusion.getParticleDepth()._texture, RenderGraphAccess::UnorderedAccessRead );
         }
@@ -742,7 +742,7 @@ namespace sw
     void FramePassRecorder::rememberDepthHistoryViews()
     {
         // 장면 깊이 첨부가 있는 뷰만 — 히스토리가 없으면(2D 파이프라인) 짝을 적을 필요가 없다.
-        for ( unique_ptr<FrameViewTarget>& pView : _state._viewList )
+        for ( unique_ptr<FrameViewTarget>& pView : _state._views )
         {
             if ( pView->_bRenderThisFrame == SW_FALSE || pView->_depthHistory.isValid() == false )
                 continue;

@@ -37,7 +37,7 @@ namespace sw::editor
 
         const vector<string>& getCases() const { return _cases; }
         /** @brief 검색에 맞는 케이스의 묶음입니다. 목록에서 떨어져 있는 같은 스위트도 한 묶음입니다(묶음은 처음 나온 순서). */
-        const vector<EditorTestGroup>& getGroups() const { return _groupList; }
+        const vector<EditorTestGroup>& getGroups() const { return _groups; }
         /** @brief 체크했고 검색에 맞는 케이스를 쉼표로 이은 실행 패턴입니다. 비면 돌릴 것이 없습니다. */
         const string& getSelectedPattern() const { return _selectedPattern; }
         /** @brief 검색에 맞는 모든 케이스를 쉼표로 이은 실행 패턴입니다. 비면 돌릴 것이 없습니다. */
@@ -52,7 +52,7 @@ namespace sw::editor
 
     private:
         vector<string>          _cases;
-        vector<EditorTestGroup> _groupList;
+        vector<EditorTestGroup> _groups;
         unordered_set<string>   _selectedSet;
         string                  _filter;
         string                  _selectedPattern;

@@ -255,7 +255,7 @@ namespace sw::editor
         { return search._bShared == bShared; } );
         VectorUtil::removeIf( _collections, [bShared]( const ContentBrowserCollection& collection )
         { return collection.isShared() == bShared; } );
-        vector<string_view> fieldList;
+        vector<string_view> fields;
         bool                bAllKnown = true;
         for ( string_view line : StringUtil::split( text, "\n" ) )
         {
@@ -263,20 +263,20 @@ namespace sw::editor
                 line = line.substr( 0, line.size() - 1 );
             if ( line.empty() )
                 continue;
-            fieldList                  = StringUtil::split( line, string_view( &ContentBrowserCollectionStoreInternal::kSeparator, 1 ) ); // 빈 칸도 남는다
-            const bool bSearchLine     = fieldList.size() == 4 && fieldList[0] == "search" && fieldList[1].empty() == false;
-            const bool bCollectionLine = fieldList.size() == 3 && fieldList[0] == "collection" && fieldList[1].empty() == false;
+            fields                     = StringUtil::split( line, string_view( &ContentBrowserCollectionStoreInternal::kSeparator, 1 ) ); // 빈 칸도 남는다
+            const bool bSearchLine     = fields.size() == 4 && fields[0] == "search" && fields[1].empty() == false;
+            const bool bCollectionLine = fields.size() == 3 && fields[0] == "collection" && fields[1].empty() == false;
             if ( bSearchLine )
             {
-                (void)saveSearch( ContentBrowserSavedSearch{ string( fieldList[1] ), string( fieldList[2] ), string( fieldList[3] ), bShared } );
+                (void)saveSearch( ContentBrowserSavedSearch{ string( fields[1] ), string( fields[2] ), string( fields[3] ), bShared } );
                 continue;
             }
             if ( bCollectionLine )
             {
-                if ( findCollection( fieldList[1], bShared ) == nullptr )
-                    (void)createCollection( fieldList[1], bShared );
-                if ( fieldList[2].empty() == false )
-                    (void)addToCollection( fieldList[1], bShared, fieldList[2] ); // 옛 경로 줄은 여기서 GUID 가 된다
+                if ( findCollection( fields[1], bShared ) == nullptr )
+                    (void)createCollection( fields[1], bShared );
+                if ( fields[2].empty() == false )
+                    (void)addToCollection( fields[1], bShared, fields[2] ); // 옛 경로 줄은 여기서 GUID 가 된다
                 continue;
             }
             bAllKnown = false;

@@ -334,9 +334,9 @@ namespace sw
         }
         PackBuildRecord record;
         record._build = string( build );
-        if ( collectBuildEntries( packsFolder, record._entryList ) == false || PackPatchBuilderInternal::writeRecord( record, recordPath ) == false )
+        if ( collectBuildEntries( packsFolder, record._entries ) == false || PackPatchBuilderInternal::writeRecord( record, recordPath ) == false )
             return false;
-        SW_LOG_INFO_ID( "PackPatchBuilder.PackBuildRecordBuild", "Pack build record: build %# lists %# files -> %#", build, record._entryList.size(), recordPath.str() );
+        SW_LOG_INFO_ID( "PackPatchBuilder.PackBuildRecordBuild", "Pack build record: build %# lists %# files -> %#", build, record._entries.size(), recordPath.str() );
         return true;
     }
 
@@ -363,10 +363,10 @@ namespace sw
         if ( Internal::scanPacks( params._packsFolder, packPaths, readers, sources ) == false )
             return false;
         PackBuildRecord current;
-        current._build     = params._newBuild;
-        current._entryList = Internal::makeEntries( sources );
+        current._build   = params._newBuild;
+        current._entries = Internal::makeEntries( sources );
         PackDelta delta;
-        if ( PackDelta::compute( previous._entryList, current._entryList, delta ) == false )
+        if ( PackDelta::compute( previous._entries, current._entries, delta ) == false )
             return false;
         if ( delta._changedPaths.empty() && delta._removedPaths.empty() )
         {

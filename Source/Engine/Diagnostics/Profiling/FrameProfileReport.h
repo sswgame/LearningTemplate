@@ -82,7 +82,7 @@ namespace sw
 
         /** @brief 보고 판입니다. */
         static constexpr uint32 kSchemaVersion = 0;
-        /** @brief 기록 하나가 싣는 가장 긴 프레임 수입니다. 측정 창(`_worstFrameMicroList`)과 시나리오 구간 기록(`FrameStatsSummary::_worstMillisecondsList`)이 같은 수를 싣고, 읽는 쪽은 이보다 적은 끊김만 셀 수 있다. */
+        /** @brief 기록 하나가 싣는 가장 긴 프레임 수입니다. 측정 창(`_worstFrameMicros`)과 시나리오 구간 기록(`FrameStatsSummary::_worstMillisecondsList`)이 같은 수를 싣고, 읽는 쪽은 이보다 적은 끊김만 셀 수 있다. */
         static constexpr uint32 kWorstFrameCount = 5;
 
         PROPERTY()
@@ -108,9 +108,9 @@ namespace sw
         PROPERTY()
         int64 _microPerFrame{ 0 };
         PROPERTY()
-        vector<int64> _worstFrameMicroList; ///< 가장 긴 프레임 간격(큰 순)
+        vector<int64> _worstFrameMicros; ///< 가장 긴 프레임 간격(큰 순)
         PROPERTY()
-        vector<FrameProfileHitchCount> _hitchCountList; ///< 히치 문턱마다(작은 문턱부터)
+        vector<FrameProfileHitchCount> _hitchCounts; ///< 히치 문턱마다(작은 문턱부터)
         PROPERTY()
         int64 _pacingMedianMicro{ 0 };
         PROPERTY()

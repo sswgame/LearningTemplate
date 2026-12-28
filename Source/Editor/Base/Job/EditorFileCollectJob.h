@@ -44,7 +44,7 @@ namespace sw::editor
     public:
         EditorFileCollectList()
             : _job{}
-            , _fileList{}
+            , _files{}
             , _bStale{ SW_TRUE }
             , _reserved{ 0 }
         {
@@ -52,7 +52,7 @@ namespace sw::editor
 
         /** @brief 다음 `poll` 이 다시 훑게 합니다. 지금 훑는 중이면 그 결과를 받은 뒤 한 번 더 훑는다. */
         void                    markStale() { _bStale = SW_TRUE; }
-        const vector<DiskPath>& getFiles() const { return _fileList; }
+        const vector<DiskPath>& getFiles() const { return _files; }
 
         /**
          * @brief 끝난 훑기 결과를 받고, 낡았으면 @p makeInput() 이 준 입력으로 다시 훑기를 겁니다. 메뉴가 열린 동안 그리기마다 부른다.
@@ -64,7 +64,7 @@ namespace sw::editor
             vector<DiskPath>    newFiles;
             const EditorJobPoll state = _job.take( newFiles );
             if ( state == EditorJobPoll::Ready )
-                _fileList = std::move( newFiles );
+                _files = std::move( newFiles );
             if ( state == EditorJobPoll::Running )
                 return true;
             if ( _bStale == SW_FALSE )
@@ -77,7 +77,7 @@ namespace sw::editor
 
     private:
         EditorFileCollectJob   _job;
-        vector<DiskPath>       _fileList;
+        vector<DiskPath>       _files;
         uint8                  _bStale   : 1;
         [[maybe_unused]] uint8 _reserved : 7;
     };

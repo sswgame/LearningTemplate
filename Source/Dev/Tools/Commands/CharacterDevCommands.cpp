@@ -43,9 +43,9 @@ namespace sw
                 if ( pAsset == nullptr )
                     return DevCommandFailure::makeFormat( "'%#' has no ragdoll physics asset", objectName );
                 const hashed_string bone( boneName );
-                for ( size_t bodyIndex = 0; bodyIndex < pAsset->_bodyList.size(); ++bodyIndex )
+                for ( size_t bodyIndex = 0; bodyIndex < pAsset->_bodies.size(); ++bodyIndex )
                 {
-                    if ( pAsset->_bodyList[bodyIndex]._bone != bone )
+                    if ( pAsset->_bodies[bodyIndex]._bone != bone )
                         continue;
                     HitInfo hit;
                     hit._bodyIndex = static_cast<uint32>( bodyIndex );

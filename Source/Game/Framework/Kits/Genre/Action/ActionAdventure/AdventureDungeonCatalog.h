@@ -227,7 +227,7 @@ namespace sw
         {
             AdventureDungeonProgress   _progress{};
             Gimmick                    _circuit{};
-            vector<GimmickFlagBinding> _flagList{}; ///< 회로를 지을 때 모은다(노드 순서)
+            vector<GimmickFlagBinding> _flags{}; ///< 회로를 지을 때 모은다(노드 순서)
         };
 
         /** @brief 던전의 지금 상태입니다. @p ppOutDef 가 있으면 정의도 줍니다. 모르는 던전이면 nullptr 입니다. */

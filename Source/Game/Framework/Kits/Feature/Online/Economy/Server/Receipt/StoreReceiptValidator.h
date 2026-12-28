@@ -56,7 +56,7 @@ namespace sw
     struct ReceiptOrderInfo
     {
         string                  _transactionID{};
-        vector<ReceiptLineItem> _itemList{};     ///< 답이 말한 산 것 전부. 상품을 정해 물었으면(`ReceiptQuery::_productID`) 상품 칸은 비어도 된다
+        vector<ReceiptLineItem> _items{};        ///< 답이 말한 산 것 전부. 상품을 정해 물었으면(`ReceiptQuery::_productID`) 상품 칸은 비어도 된다
         string                  _answeredKey{};  ///< 답이 되풀이한 물음의 키(없으면 비어 있다)
         string                  _storeBuyerID{}; ///< 답이 말한 구매자(없으면 비어 있다)
         string                  _failureText{};  ///< `_status` 가 Valid 가 아닐 때의 까닭(영어)

@@ -56,8 +56,8 @@ namespace sw
     private:
         struct Surface
         {
-            vector<float3> _positionList{};
-            vector<uint32> _indexList{};
+            vector<float3> _positions{};
+            vector<uint32> _indices{};
             uint16         _part{ 0 };
         };
 

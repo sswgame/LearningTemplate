@@ -148,7 +148,7 @@ namespace sw
         /** @brief 진입점에 값으로 넘기는 것 — 스레드 이름 사본(`ThreadName::kMaxLength` 바이트 + 종료 문자)과 만든 스레드의 할당 태그입니다. */
         struct StartContext
         {
-            utf8      _nameArray[ThreadName::kMaxLength + 1]{};
+            utf8      _names[ThreadName::kMaxLength + 1]{};
             MemoryTag _memoryTag{};
         };
 

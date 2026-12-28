@@ -297,7 +297,7 @@ namespace sw
                    bValid;
         }
         auto [rawParams, bRaw] = XMLFields::readProperties<BehaviorRawActionParams>( node, context, &Internal::isTaskOwnAttribute );
-        inoutData._rawParams   = rawParams._paramList;
+        inoutData._rawParams   = rawParams._params;
         return bValid && bRaw;
     }
 

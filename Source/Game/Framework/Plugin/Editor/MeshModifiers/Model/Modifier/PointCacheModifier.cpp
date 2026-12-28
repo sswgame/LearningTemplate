@@ -107,7 +107,7 @@ namespace sw::editor
                 const float32 weight = MathUtil::saturate( inoutMesh.getWeight( index ) );
                 if ( weight <= 0.0f )
                     continue;
-                inoutMesh._positionList[index] += ( targets[index] - inoutMesh._positionList[index] ) * weight;
+                inoutMesh._positions[index] += ( targets[index] - inoutMesh._positions[index] ) * weight;
             }
         }
 

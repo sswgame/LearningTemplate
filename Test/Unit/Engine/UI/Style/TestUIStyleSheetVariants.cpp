@@ -33,7 +33,7 @@ namespace
         static const UIStyleRule* findRule( const UIStyleSheetAsset& sheet, const utf8* pClassName, uint32 stateMask )
         {
             const hashed_string className( pClassName );
-            for ( const UIStyleRule& rule : sheet._ruleList )
+            for ( const UIStyleRule& rule : sheet._rules )
             {
                 const UIStyleSelectorPart& part = rule._selector._parts.back();
                 for ( const hashed_string& written : part._classes )
@@ -74,7 +74,7 @@ SW_TEST_CASE( UIStyleSheetVariantTest, ChildSheetMergesByKey )
 
     UIStyleSheetAsset sheet;
     SW_REQUIRE_TRUE( UIStyleSheetAsset::parse( flat, "child.uistyle.xml", AssetComposeContext::forDocument(), sheet ).has_value() );
-    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( sheet._ruleList.size() ) );
+    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( sheet._rules.size() ) );
     const UIStyleRule* pPrimary = Util::findRule( sheet, "primary", 0u );
     SW_REQUIRE_NOT_NULL( pPrimary );
     SW_EXPECT_EQUAL( string( "1,0,0,1" ), Util::findValue( *pPrimary, UIStyleField::BackgroundColor ) );
@@ -97,7 +97,7 @@ SW_TEST_CASE( UIStyleSheetVariantTest, TypeVariationClonesRulesBeforeItsOwn )
                                                "sheet.uistyle.xml", AssetComposeContext::forDocument(), sheet )
                          .has_value() );
     // 적은 넷 + danger 의 복제 둘(primary 둘) + dangerSmall 의 복제 셋(danger 하나, danger 복제 둘)
-    SW_REQUIRE_EQUAL( 9u, static_cast<uint32>( sheet._ruleList.size() ) );
+    SW_REQUIRE_EQUAL( 9u, static_cast<uint32>( sheet._rules.size() ) );
 
     const UIStyleRule* pHover = Util::findRule( sheet, "danger", UIStyleState::kHover );
     SW_REQUIRE_NOT_NULL( pHover );
@@ -106,7 +106,7 @@ SW_TEST_CASE( UIStyleSheetVariantTest, TypeVariationClonesRulesBeforeItsOwn )
     // 같은 특정도면 뒤가 이긴다 — 마지막 danger 규칙이 시트에 적은 자기 규칙이어야 한다.
     const hashed_string danger( "danger" );
     const UIStyleRule*  pLast = nullptr;
-    for ( const UIStyleRule& rule : sheet._ruleList )
+    for ( const UIStyleRule& rule : sheet._rules )
     {
         const UIStyleSelectorPart& part = rule._selector._parts.back();
         const bool                 bPlainClassRule = part._stateMask == 0u && part._classes.empty() == false;

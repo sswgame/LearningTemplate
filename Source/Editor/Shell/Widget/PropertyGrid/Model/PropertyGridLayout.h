@@ -76,7 +76,7 @@ namespace sw::editor
     struct PropertyGridGroup
     {
         string                   _category;
-        vector<PropertyGridItem> _itemList;
+        vector<PropertyGridItem> _items;
     };
 
     /**

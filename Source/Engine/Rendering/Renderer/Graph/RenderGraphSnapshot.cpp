@@ -64,7 +64,7 @@ namespace sw
         } );
 
         const vector<hashed_string>& orders = graph.getExecutionOrder();
-        snapshot._passList.reserve( orders.size() );
+        snapshot._passes.reserve( orders.size() );
         for ( const hashed_string& passName : orders )
         {
             const RenderGraphNode* const pNode = graph.findNode( passName );
@@ -92,7 +92,7 @@ namespace sw
                 pass._accesses.push_back( RenderGraphSnapshotAccess{ it->second, access._access } );
             }
             snapshot._transitionCount += pass._transitionCount;
-            snapshot._passList.push_back( std::move( pass ) );
+            snapshot._passes.push_back( std::move( pass ) );
         }
         return snapshot;
     }

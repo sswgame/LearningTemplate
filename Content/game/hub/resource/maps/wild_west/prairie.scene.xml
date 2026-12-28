@@ -43,12 +43,12 @@
 					                    _layer="Debris"
 					                    _material="None"
 					                    _mass="8">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.25,0.25,0.25" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="None">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 					               _bActive="true"
@@ -65,9 +65,9 @@
 					               _bVisible="true" />
 					<TagComponent _localID="5249839963692551013">
 						<_tags>
-							<_tagList>
+							<_tags>
 								<item>West.Carryable</item>
-							</_tagList>
+							</_tags>
 						</_tags>
 					</TagComponent>
 				</_components>
@@ -155,7 +155,7 @@
 					                    _bContinuous="false"
 					                    _bLockRotation="false"
 					                    _bInterpolate="false">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box"
 							                    _halfExtents="80,0.5,80"
 							                    _radius="0.5"
@@ -163,10 +163,10 @@
 							                    _localPosition="0,0,0"
 							                    _localRotation="0,0,0"
 							                    _material="None">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 					               _bActive="true"
@@ -280,9 +280,9 @@
 					                  _reach="1.5"
 					                  _throwSpeed="0">
 						<_grabbableTags>
-							<_tagList>
+							<_tags>
 								<item>West.Carryable</item>
-							</_tagList>
+							</_tags>
 						</_grabbableTags>
 					</GrabberComponent>
 					<GoodsDisplayComponent _localID="720000000000000001" _componentName="GoodsDisplayComponent" _bActive="true" />
@@ -1651,10 +1651,10 @@
 					                         _bHideHUD="true"
 					                         _bSkippable="true"
 					                         _bAllowFastForward="true">
-						<_bindingList>
+						<_bindings>
 							<SequenceBindingSlot _binding="1" _object="110" />
 							<SequenceBindingSlot _binding="2" _object="111" />
-						</_bindingList>
+						</_bindings>
 					</SequencePlayerComponent>
 					<CinematicCameraComponent _localID="9401995068095844899" _componentName="CinematicCameraComponent" _bActive="true" _localPlayerIndex="0" />
 				</_components>
@@ -1700,12 +1700,12 @@
 			<GameObject _schemaVersion="0" _name="NavPlatform" _bActive="true" _bAlwaysLoaded="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="3,1,-42" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="None" _mass="0">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="2,1,2" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="None">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 				</_components>
 			</GameObject>
@@ -1798,9 +1798,9 @@
 			<GameObject _schemaVersion="0" _name="SandDune" _bActive="true">
 				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="62,2,-60" _localRotation="0.35,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Sand" _mass="0">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="3,0.2,8" _material="Sand" />
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="6,0.4,16" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:ea6841dfdce71923d283e1300ce309ec" _boundsRadius="10" />
 				</_components>

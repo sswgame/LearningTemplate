@@ -16,10 +16,10 @@ namespace
     /** @brief 동적 표의 항목 수와 크기를 `PROPERTY( Transient )` 개발 구성 칸으로 읽는 테스트 창구입니다. */
     struct HPACKDecoderTestAccess
     {
-        static constexpr const utf8* kDynamicFieldList = "_dynamicList";
+        static constexpr const utf8* kDynamicFields = "_dynamicList";
         static constexpr const utf8* kDynamicSizeField = "_dynamicSize";
 
-        static size_t getDynamicTableCount( const sw::HPACKDecoder& decoder ) { return sw::test::ReflectedFieldRead::readReference<sw::deque<sw::HTTPHeader>>( decoder, kDynamicFieldList ).size(); }
+        static size_t getDynamicTableCount( const sw::HPACKDecoder& decoder ) { return sw::test::ReflectedFieldRead::readReference<sw::deque<sw::HTTPHeader>>( decoder, kDynamicFields ).size(); }
         static uint32 getDynamicTableSize( const sw::HPACKDecoder& decoder ) { return sw::test::ReflectedFieldRead::read<uint32>( decoder, kDynamicSizeField ); }
     };
 

@@ -68,7 +68,7 @@ namespace sw::editor
         hashed_string  _partB{};
         uint32         _vertexCount{ 0 };
         float32        _maxDepth{ 0.0f };
-        vector<float3> _pointList{}; ///< 파고든 정점의 바인드 공간 위치(앞쪽 일부) — 뷰포트에 점으로 찍는다
+        vector<float3> _points{}; ///< 파고든 정점의 바인드 공간 위치(앞쪽 일부) — 뷰포트에 점으로 찍는다
     };
 
     /** @brief 피팅 요약 전체입니다. */

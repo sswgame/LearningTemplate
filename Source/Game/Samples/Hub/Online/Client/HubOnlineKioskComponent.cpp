@@ -534,7 +534,7 @@ namespace sw
             return;
         // 판정(가득 참 · 입장 조건 · 밴)은 서버가 한다. 화면은 마지막으로 받은 목록을 보이고 옮기기를 청할 뿐이다
         const uint32 current = pDirectory->getChannelNumber();
-        for ( const ChannelEntry& entry : pDirectory->getChannelList()._channelList )
+        for ( const ChannelEntry& entry : pDirectory->getChannelList()._channels )
         {
             const uint8    level = entry._level <= ChannelEntry::kCrowdedLevel ? entry._level : ChannelEntry::kCrowdedLevel;
             vector<string> parts;

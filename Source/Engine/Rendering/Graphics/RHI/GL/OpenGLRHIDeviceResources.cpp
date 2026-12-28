@@ -649,7 +649,7 @@ namespace sw
             bool bUsesTexture = ( compIt->first._depth == texture );
             for ( uint32 colorIndex = 0; colorIndex < compIt->first._colorCount && bUsesTexture == false; ++colorIndex )
             {
-                bUsesTexture = ( compIt->first._colorArray[colorIndex] == texture );
+                bUsesTexture = ( compIt->first._colors[colorIndex] == texture );
             }
 
             if ( bUsesTexture )

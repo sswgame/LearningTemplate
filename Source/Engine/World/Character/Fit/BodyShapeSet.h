@@ -82,9 +82,9 @@ namespace sw
         /** @brief 본의 보정입니다. 없으면 nullptr 입니다. */
         const BoneProportionEntry* findBone( const hashed_string& bone ) const;
         /** @brief 보정들입니다. */
-        const vector<BoneProportionEntry>& getEntries() const { return _entryList; }
+        const vector<BoneProportionEntry>& getEntries() const { return _entries; }
         /** @brief 모두 비웁니다. */
-        void clear() { _entryList.clear(); }
+        void clear() { _entries.clear(); }
         /**
          * @brief 본 배열의 지금 로컬 변환(애니메이션이 정한 것) 위에 보정을 겹치고 모델 변환을 다시 계산합니다.
          * @details 매 프레임 애니메이션 평가 뒤, 스키닝 앞에서 부릅니다(가산 층이라 애니메이션과 겹친다). 배열에 없는 본은 건너뜁니다.
@@ -102,7 +102,7 @@ namespace sw
         BoneProportionEntry& getOrCreateEntry( const hashed_string& bone );
 
     private:
-        vector<BoneProportionEntry> _entryList;
+        vector<BoneProportionEntry> _entries;
     };
 
     /** @brief 축의 한쪽(양쪽 또는 음쪽) 끝에서 적용하는 모프와 본 비율입니다. */
@@ -113,7 +113,7 @@ namespace sw
 
         PROPERTY()
         hashed_string               _morph{};
-        vector<BoneProportionEntry> _boneList{};
+        vector<BoneProportionEntry> _bones{};
     };
 
     /** @brief 체형 축 하나(슬라이더)입니다. 값이 `_max` 면 양쪽이 1, `_min` 이면 음쪽이 1 입니다(0 은 기본 체형). */

@@ -75,9 +75,9 @@ namespace sw
         {
             const int32 cost       = unit._bMoved == SW_FALSE ? reach.getCost( stand ) : 0;
             const bool  bAfterMove = unit._bMoved == SW_TRUE || stand != unit._cell;
-            for ( int32 weaponIndex = 0; weaponIndex < static_cast<int32>( unit._weaponList.size() ); ++weaponIndex )
+            for ( int32 weaponIndex = 0; weaponIndex < static_cast<int32>( unit._weapons.size() ); ++weaponIndex )
             {
-                if ( unit._weaponList[static_cast<size_t>( weaponIndex )]->isMap() )
+                if ( unit._weapons[static_cast<size_t>( weaponIndex )]->isMap() )
                     continue;
                 for ( int32 targetIndex = 0; targetIndex < static_cast<int32>( field.getUnits().size() ); ++targetIndex )
                 {

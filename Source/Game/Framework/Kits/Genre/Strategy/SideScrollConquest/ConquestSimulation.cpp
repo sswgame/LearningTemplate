@@ -46,7 +46,7 @@ namespace sw
     ConquestSimulation::ConquestSimulation( const ConquestCatalog& catalog )
         : _sites{}
         , _buildings{}
-        , _unitList{}
+        , _units{}
         , _eventBuffer{}
         , _orderXs{}
         , _orderSlots{}
@@ -126,7 +126,7 @@ namespace sw
     void ConquestSimulation::issueOrder( ConquestOrder order )
     {
         const float32 spacing = _pCatalog->getRules()._formationSpacing;
-        for ( ConquestUnit& unit : _unitList )
+        for ( ConquestUnit& unit : _units )
         {
             if ( unit._bAlive == SW_FALSE || unit._squadSlot < 0 )
                 continue;
@@ -217,18 +217,18 @@ namespace sw
         unit._team      = team;
         unit._order     = order;
         unit._squadSlot = team == kPlayerTeam ? getSquadSize() : constant::invalid_index::kInt32;
-        _unitList.push_back( unit );
+        _units.push_back( unit );
         return unit._unitID;
     }
 
     int32 ConquestSimulation::removeUnits( int32 team, int32 count )
     {
         int32 removedCount = 0;
-        for ( size_t index = _unitList.size(); index > 0 && removedCount < count; --index )
+        for ( size_t index = _units.size(); index > 0 && removedCount < count; --index )
         {
-            if ( _unitList[index - 1]._team != team )
+            if ( _units[index - 1]._team != team )
                 continue;
-            _unitList.erase( _unitList.begin() + static_cast<ptrdiff_t>( index - 1 ) );
+            _units.erase( _units.begin() + static_cast<ptrdiff_t>( index - 1 ) );
             ++removedCount;
         }
         refreshSquadSlots(); // 병사 색인은 다음 걸음 머리가 다시 짓는다
@@ -323,7 +323,7 @@ namespace sw
             }
         } );
         // 병사마다 이름(4) + 위치, 체력, 쿨다운, 대기 위치, 준 피해(20) + 번호, 부대 슬롯(8) + 편, 명령, 생존, 사다리(4)
-        io.list( _unitList, ConquestSimulationInternal::kMinUnitStateBytes, [&]( ConquestUnit& unit )
+        io.list( _units, ConquestSimulationInternal::kMinUnitStateBytes, [&]( ConquestUnit& unit )
         {
             hashed_string unitID = io.isWriting() ? unit._pDef->_id : hashed_string{};
             io.value( unitID );
@@ -389,9 +389,9 @@ namespace sw
         }
 
         // 병사 번호는 겹치지 않고 다음 번호보다 작다 — 겹치면 `findUnit` 이 다른 병사를 돌려주고, 새 병사가 옛 번호를 받는다.
-        if ( VectorUtil::findDuplicateBy<&ConquestUnit::_unitID>( _unitList ) != nullptr || _nextUnitID == ConquestUnit::kNoUnit )
+        if ( VectorUtil::findDuplicateBy<&ConquestUnit::_unitID>( _units ) != nullptr || _nextUnitID == ConquestUnit::kNoUnit )
             return false;
-        for ( const ConquestUnit& unit : _unitList )
+        for ( const ConquestUnit& unit : _units )
         {
             if ( unit._unitID >= _nextUnitID )
                 return false;
@@ -407,7 +407,7 @@ namespace sw
     int32 ConquestSimulation::computePopulation() const
     {
         int32 population = 0;
-        for ( const ConquestUnit& unit : _unitList )
+        for ( const ConquestUnit& unit : _units )
         {
             if ( unit._bAlive == SW_TRUE && unit._team == kPlayerTeam )
                 population += unit._pDef->_population;
@@ -456,13 +456,13 @@ namespace sw
 
     int32 ConquestSimulation::computeUnitCount( int32 team ) const
     {
-        return VectorUtil::countBy<&ConquestUnit::_team>( _unitList, team ); // 걸음 사이의 목록에는 산 병사만 있다
+        return VectorUtil::countBy<&ConquestUnit::_team>( _units, team ); // 걸음 사이의 목록에는 산 병사만 있다
     }
 
     int32 ConquestSimulation::computeMoraleBuffCount() const
     {
         int32 buffCount = 0;
-        for ( const ConquestUnit& unit : _unitList )
+        for ( const ConquestUnit& unit : _units )
         {
             buffCount += hasMoraleBuff( unit._team, unit._x ) ? 1 : 0;
         }
@@ -516,13 +516,13 @@ namespace sw
 
     const ConquestUnit* ConquestSimulation::findUnit( uint32 unitID ) const
     {
-        return VectorUtil::findBy<&ConquestUnit::_unitID>( _unitList, unitID );
+        return VectorUtil::findBy<&ConquestUnit::_unitID>( _units, unitID );
     }
 
     int32 ConquestSimulation::getSquadSize() const
     {
         int32 squadSize = 0;
-        for ( const ConquestUnit& unit : _unitList )
+        for ( const ConquestUnit& unit : _units )
         {
             if ( unit._bAlive == SW_TRUE && unit._squadSlot >= 0 )
                 ++squadSize;
@@ -538,11 +538,11 @@ namespace sw
         _elapsed += deltaTime;
         rebuildUnitIndex(); // 지난 걸음 뒤 · 읽기 · 생성으로 병사 목록이 바뀌었다
         stepCommander( step );
-        for ( int32 unitIndex = 0; unitIndex < static_cast<int32>( _unitList.size() ); ++unitIndex )
+        for ( int32 unitIndex = 0; unitIndex < static_cast<int32>( _units.size() ); ++unitIndex )
         {
             stepUnit( unitIndex, step );
         }
-        const size_t removedCount = VectorUtil::removeIf( _unitList, []( const ConquestUnit& unit )
+        const size_t removedCount = VectorUtil::removeIf( _units, []( const ConquestUnit& unit )
         { return unit._bAlive == SW_FALSE; } );
         // 지운 만큼 병사 번호가 밀렸다 - 점령이 `isLaddered` 를 부른다. 죽은 병사가 없는 걸음은 번호와 순서(움직일 때마다 고쳐 둔다)가 그대로라 다시 줄 세우지 않는다.
         if ( removedCount > 0 )
@@ -604,7 +604,7 @@ namespace sw
     void ConquestSimulation::stepUnit( int32 unitIndex, StepSeconds step )
     {
         const float32 deltaTime = step.count();
-        ConquestUnit& unit      = _unitList[static_cast<size_t>( unitIndex )];
+        ConquestUnit& unit      = _units[static_cast<size_t>( unitIndex )];
         if ( unit._bAlive == SW_FALSE )
             return;
         const ConquestRules&   rules     = _pCatalog->getRules();
@@ -836,7 +836,7 @@ namespace sw
     void ConquestSimulation::refreshSquadSlots()
     {
         int32 slot = 0;
-        for ( ConquestUnit& unit : _unitList )
+        for ( ConquestUnit& unit : _units )
         {
             if ( unit._squadSlot >= 0 )
                 unit._squadSlot = slot++;
@@ -895,7 +895,7 @@ namespace sw
             {
                 Target candidate;
                 candidate._unitIndex = *nearestUnit;
-                candidate._x         = _unitList[static_cast<size_t>( *nearestUnit )]._x;
+                candidate._x         = _units[static_cast<size_t>( *nearestUnit )]._x;
                 offerTarget( candidate );
             }
             if ( team == kEnemyTeam && _commander._bAlive == SW_TRUE )
@@ -940,7 +940,7 @@ namespace sw
         const float32 plantX    = computeGateX( _sites[static_cast<size_t>( siteIndex )], attacker ) - direction * ConquestSimulationInternal::kGateStandOff;
         for ( const int32 unitIndex : _ladders )
         {
-            const ConquestUnit& unit           = _unitList[static_cast<size_t>( unitIndex )];
+            const ConquestUnit& unit           = _units[static_cast<size_t>( unitIndex )];
             const bool          bLadderReaches = unit._bAlive == SW_TRUE && unit._team == attacker && unit._bPlanted == SW_TRUE && MathUtil::abs( unit._x - plantX ) <= ConquestSimulationInternal::kLadderReach;
             if ( bLadderReaches )
                 return true;
@@ -952,10 +952,10 @@ namespace sw
     {
         _orderXs.clear();
         _ladders.clear();
-        _orderSlots.assign( _unitList.size(), constant::invalid_index::kInt32 );
-        for ( int32 unitIndex = 0; unitIndex < static_cast<int32>( _unitList.size() ); ++unitIndex )
+        _orderSlots.assign( _units.size(), constant::invalid_index::kInt32 );
+        for ( int32 unitIndex = 0; unitIndex < static_cast<int32>( _units.size() ); ++unitIndex )
         {
-            const ConquestUnit& unit = _unitList[static_cast<size_t>( unitIndex )];
+            const ConquestUnit& unit = _units[static_cast<size_t>( unitIndex )];
             if ( unit._bAlive == SW_FALSE )
                 continue;
             _orderXs.push_back( unitIndex );
@@ -972,8 +972,8 @@ namespace sw
 
     bool ConquestSimulation::isOrderedBefore( int32 first, int32 second ) const
     {
-        const ConquestUnit& a = _unitList[static_cast<size_t>( first )];
-        const ConquestUnit& b = _unitList[static_cast<size_t>( second )];
+        const ConquestUnit& a = _units[static_cast<size_t>( first )];
+        const ConquestUnit& b = _units[static_cast<size_t>( second )];
         if ( a._team != b._team )
             return a._team < b._team;
         if ( a._x != b._x )
@@ -983,8 +983,8 @@ namespace sw
 
     void ConquestSimulation::moveUnitX( int32 unitIndex, float32 x )
     {
-        _unitList[static_cast<size_t>( unitIndex )]._x = x;
-        int32 position                                 = _orderSlots[static_cast<size_t>( unitIndex )];
+        _units[static_cast<size_t>( unitIndex )]._x = x;
+        int32 position                              = _orderSlots[static_cast<size_t>( unitIndex )];
         while ( position > 0 && isOrderedBefore( unitIndex, _orderXs[static_cast<size_t>( position - 1 )] ) )
         {
             const int32 neighbor                         = _orderXs[static_cast<size_t>( position - 1 )];
@@ -1010,7 +1010,7 @@ namespace sw
         while ( low < high )
         {
             const int32         mid     = low + ( high - low ) / 2;
-            const ConquestUnit& unit    = _unitList[static_cast<size_t>( _orderXs[static_cast<size_t>( mid )] )];
+            const ConquestUnit& unit    = _units[static_cast<size_t>( _orderXs[static_cast<size_t>( mid )] )];
             const bool          bBefore = unit._team < team || ( unit._team == team && unit._x < key );
             if ( bBefore )
                 low = mid + 1;
@@ -1026,7 +1026,7 @@ namespace sw
         const int32 count = static_cast<int32>( _orderXs.size() );
         for ( int32 position = findOrderPosition( team, x - radius - MathUtil::kLooseEpsilon ); position < count; ++position )
         {
-            const ConquestUnit& unit = _unitList[static_cast<size_t>( _orderXs[static_cast<size_t>( position )] )];
+            const ConquestUnit& unit = _units[static_cast<size_t>( _orderXs[static_cast<size_t>( position )] )];
             if ( unit._team != team || unit._x > x + radius + MathUtil::kLooseEpsilon )
                 break;
             if ( MathUtil::abs( unit._x - x ) <= radius )
@@ -1042,7 +1042,7 @@ namespace sw
         // 거리가 같으면 번호가 작은 쪽이 이긴다 - 병사 목록을 번호 순으로 훑으며 더 가까울 때만 바꾸던 것과 같다.
         const auto offerUnit = [&]( int32 unitIndex ) -> bool
         {
-            const ConquestUnit& unit     = _unitList[static_cast<size_t>( unitIndex )];
+            const ConquestUnit& unit     = _units[static_cast<size_t>( unitIndex )];
             const float32       distance = MathUtil::abs( unit._x - x );
             if ( distance > bestDistance )
                 return false; // x 에서 멀어지는 쪽으로 훑으므로 뒤는 더 멀다
@@ -1063,7 +1063,7 @@ namespace sw
             for ( int32 position = right; position < end; ++position )
             {
                 const int32 unitIndex = _orderXs[static_cast<size_t>( position )];
-                if ( _unitList[static_cast<size_t>( unitIndex )]._bAlive == SW_FALSE )
+                if ( _units[static_cast<size_t>( unitIndex )]._bAlive == SW_FALSE )
                     continue;
                 if ( offerUnit( unitIndex ) == false )
                     break;
@@ -1071,7 +1071,7 @@ namespace sw
             for ( int32 position = right - 1; position >= 0; --position )
             {
                 const int32         unitIndex = _orderXs[static_cast<size_t>( position )];
-                const ConquestUnit& unit      = _unitList[static_cast<size_t>( unitIndex )];
+                const ConquestUnit& unit      = _units[static_cast<size_t>( unitIndex )];
                 if ( unit._team != enemyTeam )
                     break;
                 if ( unit._bAlive == SW_FALSE )
@@ -1127,7 +1127,7 @@ namespace sw
         const ConquestRules& rules = _pCatalog->getRules();
         if ( target._unitIndex >= 0 )
         {
-            ConquestUnit& victim = _unitList[static_cast<size_t>( target._unitIndex )];
+            ConquestUnit& victim = _units[static_cast<size_t>( target._unitIndex )];
             float32       damage = baseDamage;
             for ( const ConquestSite& site : _sites )
             {

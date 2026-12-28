@@ -93,7 +93,7 @@ namespace sw
     void RealtimeReflectionCapture::storeFace( FrameViewCaptureResult&& result )
     {
         // 렌더 타깃은 먼저 만든 쪽이 크기를 정하므로 받은 크기를 그대로 쓴다. 면은 정사각이어야 접힌다.
-        ReflectionProbeFaceCapture& face = _faceSet._faceArray[_faceIndex];
+        ReflectionProbeFaceCapture& face = _faceSet._faces[_faceIndex];
         face._bytes                      = std::move( result._bytes );
         face._rowBytes                   = result._rowBytes;
         face._size                       = MathUtil::min( result._width, result._height );
@@ -142,18 +142,18 @@ namespace sw
     void RealtimeReflectionCapture::fillRequest( RenderViewRequest& outRequest ) const
     {
         const uint32                      faceIndex = MathUtil::min( _faceIndex, ReflectionProbeAsset::kFaceCount - 1u );
-        const ReflectionProbeFaceCapture& face      = _faceSet._faceArray[faceIndex];
+        const ReflectionProbeFaceCapture& face      = _faceSet._faces[faceIndex];
         // 면 크기마다 렌더 타깃이 하나다 - 크기가 다른 프로브가 같은 이름을 나눠 쓰면 먼저 만든 크기로 찍힌다.
         StringBuilder<constant::buffer::kMax64> pathBuilder;
-        pathBuilder.appendFormat( "%#reflection_capture_%#", IRenderTargetDeclarationSink::kPathPrefix, _faceSet._faceArray[0]._size );
+        pathBuilder.appendFormat( "%#reflection_capture_%#", IRenderTargetDeclarationSink::kPathPrefix, _faceSet._faces[0]._size );
 
         outRequest                             = RenderViewRequest{};
         outRequest._viewProj                   = face._viewProj;
         outRequest._position                   = _faceSet._capturePosition;
         outRequest._renderTexture              = hashed_string( pathBuilder.view() );
         outRequest._outputType                 = RenderViewOutputType::RenderTexture;
-        outRequest._outputWidth                = _faceSet._faceArray[0]._size;
-        outRequest._outputHeight               = _faceSet._faceArray[0]._size;
+        outRequest._outputWidth                = _faceSet._faces[0]._size;
+        outRequest._outputHeight               = _faceSet._faces[0]._size;
         outRequest._viewID                     = kViewID;
         outRequest._captureSerial              = _serial;
         outRequest._settings._projectionScaleY = 1.0f; // 1 / tan( 90° / 2 )

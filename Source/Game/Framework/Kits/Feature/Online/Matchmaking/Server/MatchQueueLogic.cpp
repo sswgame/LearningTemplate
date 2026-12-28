@@ -252,9 +252,9 @@ namespace sw
         if ( lobby._maxMemberCount > pMode->computeMatchCapacity() )
             return MatchmakingServiceResult::fail( OnlineError::kInvalidRequest );
         // 방 설정은 클라이언트가 보낸 값이다 — 모드가 선언한 규칙의 범위 안 정수만 받고 모르는 키 · 겹친 키는 거절한다.
-        for ( size_t index = 0; index < lobby._settingList.size(); ++index )
+        for ( size_t index = 0; index < lobby._settings.size(); ++index )
         {
-            const LobbySetting& setting = lobby._settingList[index];
+            const LobbySetting& setting = lobby._settings[index];
             bool                bAccepted{ false };
             for ( const ContentRuleDef& rule : pMode->_roomRuleList )
             {
@@ -266,7 +266,7 @@ namespace sw
             }
             for ( size_t other = 0; other < index; ++other )
             {
-                bAccepted = bAccepted && lobby._settingList[other]._key != setting._key;
+                bAccepted = bAccepted && lobby._settings[other]._key != setting._key;
             }
             if ( bAccepted == false )
                 return MatchmakingServiceResult::fail( OnlineError::kInvalidRequest );
@@ -853,10 +853,10 @@ namespace sw
     MatchFormed MatchQueueLogic::UnplacedLobby::makeMatch( int32 rating ) const
     {
         MatchFormed match;
-        match._modeID      = _lobby._modeID;
-        match._matchID     = _matchID;
-        match._ownerID     = _lobby.getOwnerID();
-        match._settingList = _lobby._settingList;
+        match._modeID   = _lobby._modeID;
+        match._matchID  = _matchID;
+        match._ownerID  = _lobby.getOwnerID();
+        match._settings = _lobby._settings;
         match._teams.resize( static_cast<size_t>( PartyLobbyLimit::kLobbyTeamCount ) );
         for ( const LobbyMember& member : _lobby._members )
         {

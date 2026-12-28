@@ -66,7 +66,7 @@ namespace sw
          */
         uint32 schedule( float64 now, const Candidate* pCandidate, uint32 candidateCount, uint32 maxListed, const RenderViewBudget& budget, uint8* pOutListed, uint8* pOutRender );
         /** @brief 모든 기록을 잊습니다. */
-        void clear() { _entryList.clear(); }
+        void clear() { _entries.clear(); }
 
         /** @brief 뷰마다의 기록입니다(테스트가 기록 목록을 `readReference` 로 읽으려고 이름을 쓴다). */
         struct Entry
@@ -85,7 +85,7 @@ namespace sw
 
     private:
         PROPERTY( Transient )
-        vector<Entry>                     _entryList;
+        vector<Entry>                     _entries;
         vector<float64>                   _scratchListOverdueList; ///< 후보마다의 늦은 정도(처음 보는 뷰는 아주 크다, 아직 때가 아니면 음수)
         vector<uint64>                    _scratchRenderCounts;    ///< 후보마다 그린 횟수(정렬 비교가 기록을 선형 탐색하지 않게 미리 옮겨 둔다)
         vector<uint32>                    _scratchEntryIndices;    ///< 후보마다 기록 번호(그린 뒤 시각을 적을 때 다시 찾지 않는다)

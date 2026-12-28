@@ -151,7 +151,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        vector<BodyChannelLayerDef>  _channelList{};
+        vector<BodyChannelLayerDef>  _channels{};
         vector<RigJiggleGroupParams> _jiggles{};
         vector<BodyActionScaleDef>   _actionScales{};
         vector<WrinkleRegionDef>     _wrinkles{};

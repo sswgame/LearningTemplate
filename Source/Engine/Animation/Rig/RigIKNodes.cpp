@@ -56,22 +56,22 @@ namespace sw
                 }
                 // 입자마다의 물성(VRM 관절마다 값) — 적지 않은 키는 사슬 값이다. 길이는 본 수 − 1 이어야 한다(입자 하나에 하나).
                 _settings._particles.clear();
-                for ( const RigSpringJointParams& joint : _params._jointList )
+                for ( const RigSpringJointParams& joint : _params._joints )
                 {
                     // 덮어쓰기 사슬은 관절 중력이 사슬 중력을 갈아 끼우므로 적지 않은 관절은 사슬 값에서 시작한다. 덮어쓰지 않는 사슬은 더하는 값이라 0 이 사슬 값이다.
                     _settings._particles.push_back( RigSpringParticleSettings{ joint._gravity.value_or( _settings._gravityOverride ), joint._stiffness.value_or( _settings._stiffness ),
                                                                                joint._axisPull.value_or( _settings._axisPull ), joint._damping.value_or( _settings._damping ),
                                                                                joint._radius.value_or( _settings._particleRadius ) } );
                 }
-                if ( _params._boneList.size() < 2 )
+                if ( _params._bones.size() < 2 )
                     return failParse( issues, "'bones' needs at least two bones" );
-                const bool bJointCountMismatch = _settings._particles.empty() == false && _settings._particles.size() + 1 != _params._boneList.size();
+                const bool bJointCountMismatch = _settings._particles.empty() == false && _settings._particles.size() + 1 != _params._bones.size();
                 return bJointCountMismatch == false || failParse( issues, "'joints' needs one entry per bone after the first" );
             }
 
             [[nodiscard]] bool bind( const RigBindContext& context ) override
             {
-                if ( context.findBones( _params._boneList, _boneList, true ) == false )
+                if ( context.findBones( _params._bones, _bones, true ) == false )
                     return false;
                 _colliders.clear();
                 _targetColliders.clear();
@@ -99,7 +99,7 @@ namespace sw
                 const bool                       bShared    = _params._bUseSharedColliders && sharedList.empty() == false;
                 if ( bShared == false && _targetColliders.empty() )
                 {
-                    _chain.simulate( _boneList, _settings, _colliders, context );
+                    _chain.simulate( _bones, _settings, _colliders, context );
                     recordMotion();
                     return;
                 }
@@ -118,7 +118,7 @@ namespace sw
                     collider._bone             = RigSpringCollider::kModelSpaceBone;
                     _scratchColliders.push_back( collider );
                 }
-                _chain.simulate( _boneList, _settings, _scratchColliders, context );
+                _chain.simulate( _bones, _settings, _scratchColliders, context );
                 recordMotion();
             }
 
@@ -129,7 +129,7 @@ namespace sw
                 _outputOffset = _offset;
             }
 
-            void collectWrittenBones( vector<uint32>& inoutBones ) const override { inoutBones.insert( inoutBones.end(), _boneList.begin(), _boneList.end() ); }
+            void collectWrittenBones( vector<uint32>& inoutBones ) const override { inoutBones.insert( inoutBones.end(), _bones.begin(), _bones.end() ); }
 
             void reset() override
             {
@@ -176,7 +176,7 @@ namespace sw
                 uint32            _target{ 0 };
             };
 
-            vector<uint32>            _boneList{};
+            vector<uint32>            _bones{};
             vector<RigSpringCollider> _colliders{};
             vector<TargetCollider>    _targetColliders{}; ///< 리그 목표(다른 유닛의 본)에 붙은 충돌체
             vector<RigSpringCollider> _scratchColliders{};
@@ -277,9 +277,9 @@ namespace sw
                         morph._weight = morphParams._weight;
                         pose._morphs.push_back( morph );
                     }
-                    for ( const RigCorrectiveBoneParams& boneParams : poseParams._boneList )
+                    for ( const RigCorrectiveBoneParams& boneParams : poseParams._bones )
                     {
-                        CorrectiveBone& corrective = pose._boneList.emplace_back();
+                        CorrectiveBone& corrective = pose._bones.emplace_back();
                         corrective._name           = boneParams._bone;
                         corrective._rotation       = quaternion::makeFromYawPitchRoll( boneParams._rotation.radians() );
                         corrective._translation    = boneParams._translation;
@@ -295,7 +295,7 @@ namespace sw
                 _driverReference = context._pSkeleton->getBone( _driver )._referencePose._rotation;
                 for ( DriverPose& pose : _poses )
                 {
-                    for ( CorrectiveBone& corrective : pose._boneList )
+                    for ( CorrectiveBone& corrective : pose._bones )
                     {
                         if ( context.findBone( corrective._name, corrective._bone ) == false )
                             return false;
@@ -350,7 +350,7 @@ namespace sw
                     {
                         context._pInstance->addMorphWeight( morph._name, morph._weight * weight * context._nodeWeight );
                     }
-                    for ( const CorrectiveBone& corrective : driverPose._boneList )
+                    for ( const CorrectiveBone& corrective : driverPose._bones )
                     {
                         BoneTransform local = pose.getLocal( corrective._bone );
                         local._rotation     = ( local._rotation * quaternion::slerp( quaternion::Identity, corrective._rotation, weight ) ).normalized();
@@ -364,7 +364,7 @@ namespace sw
             {
                 for ( const DriverPose& pose : _poses )
                 {
-                    for ( const CorrectiveBone& corrective : pose._boneList )
+                    for ( const CorrectiveBone& corrective : pose._bones )
                     {
                         VectorUtil::addUnique( inoutBones, corrective._bone );
                     }
@@ -384,7 +384,7 @@ namespace sw
             struct DriverPose
             {
                 vector<RigNamedWeight> _morphs{};
-                vector<CorrectiveBone> _boneList{};
+                vector<CorrectiveBone> _bones{};
                 quaternion             _rotation{};
                 hashed_string          _name{};
             };
@@ -874,7 +874,7 @@ namespace sw
                 if ( readParams( element, issues, _params ) == false )
                     return false;
                 _axis = _params._axis.normalized();
-                for ( const RigBoneWeightParams& entryParams : _params._boneList )
+                for ( const RigBoneWeightParams& entryParams : _params._bones )
                 {
                     TwistBone& entry = _twists.emplace_back();
                     entry._name      = entryParams._bone;
@@ -1096,16 +1096,16 @@ namespace sw
                 _settings._iterationCount = _params._iterations;
                 _settings._tolerance      = _params._tolerance;
                 _settings._maxStepAngle   = _params._maxStep.radians();
-                if ( _params._boneList.size() < 2 )
+                if ( _params._bones.size() < 2 )
                     return failParse( issues, "'bones' needs at least two bones" );
-                const bool bFABRIKTooLong = _bFABRIK == SW_TRUE && _params._boneList.size() > RigIKSolver::kMaxChainBone;
+                const bool bFABRIKTooLong = _bFABRIK == SW_TRUE && _params._bones.size() > RigIKSolver::kMaxChainBone;
                 return bFABRIKTooLong == false || failParse( issues, "'bones' has more bones than a FABRIK chain holds (RigIKSolver::kMaxChainBone)" );
             }
 
             [[nodiscard]] bool bind( const RigBindContext& context ) override
             {
-                return context.findBones( _params._boneList, _boneList, true ) && context.tryGetTarget( _params._target, _target ) &&
-                       RigIKNodesInternal::bindLimits( context, _namedLimits, _boneList, _limits );
+                return context.findBones( _params._bones, _bones, true ) && context.tryGetTarget( _params._target, _target ) &&
+                       RigIKNodesInternal::bindLimits( context, _namedLimits, _bones, _limits );
             }
 
             void evaluate( RigEvaluateContext& context ) override
@@ -1115,20 +1115,20 @@ namespace sw
                 if ( context._pInstance->tryResolveTarget( _target, pose, target ) == false )
                     return;
                 if ( _bFABRIK == SW_TRUE )
-                    (void)RigIKSolver::solveFABRIK( pose, _boneList, target._position, _limits, _settings, *context._pSpace );
+                    (void)RigIKSolver::solveFABRIK( pose, _bones, target._position, _limits, _settings, *context._pSpace );
                 else
-                    (void)RigIKSolver::solveCCD( pose, _boneList, target._position, _limits, _settings, *context._pSpace );
-                _reachError = ( pose.getModelPosition( _boneList.back() ) - target._position ).getLength();
+                    (void)RigIKSolver::solveCCD( pose, _bones, target._position, _limits, _settings, *context._pSpace );
+                _reachError = ( pose.getModelPosition( _bones.back() ) - target._position ).getLength();
                 if ( _params._bMatchRotation )
-                    pose.setModelRotation( _boneList.back(), target._rotation );
+                    pose.setModelRotation( _bones.back(), target._rotation );
             }
 
-            void collectWrittenBones( vector<uint32>& inoutBones ) const override { inoutBones.insert( inoutBones.end(), _boneList.begin(), _boneList.end() ); }
+            void collectWrittenBones( vector<uint32>& inoutBones ) const override { inoutBones.insert( inoutBones.end(), _bones.begin(), _bones.end() ); }
 
         private:
             RigCCDChainParams                           _params{}; ///< 파일 키 · 기본값 · 범위(RigNodeParams.h)
             vector<RigIKNodesInternal::NamedJointLimit> _namedLimits{};
-            vector<uint32>                              _boneList{};
+            vector<uint32>                              _bones{};
             vector<RigJointLimit>                       _limits{};
             RigChainSettings                            _settings{};
             uint32                                      _target{ 0 };
@@ -1685,12 +1685,12 @@ namespace sw
                 _settings._tolerance      = _params._tolerance;
                 for ( const RigFullBodyChainParams& chainParams : _params._chains )
                 {
-                    if ( chainParams._boneList.size() < 2 )
+                    if ( chainParams._bones.size() < 2 )
                         return failParse( issues, "each chain needs at least two 'bones'" );
-                    if ( chainParams._boneList.size() > RigIKSolver::kMaxChainBone )
+                    if ( chainParams._bones.size() > RigIKSolver::kMaxChainBone )
                         return failParse( issues, "a chain has more 'bones' than a FABRIK chain holds (RigIKSolver::kMaxChainBone)" );
                     Chain& chain          = _chains.emplace_back();
-                    chain._boneNames      = chainParams._boneList;
+                    chain._boneNames      = chainParams._bones;
                     chain._targetName     = chainParams._target;
                     chain._pelvisWeight   = chainParams._weight;
                     chain._bMatchRotation = chainParams._bMatchRotation ? SW_TRUE : SW_FALSE;
@@ -1704,10 +1704,10 @@ namespace sw
                     return false;
                 for ( Chain& chain : _chains )
                 {
-                    if ( context.findBones( chain._boneNames, chain._boneList, true ) == false || context.tryGetTarget( chain._targetName, chain._target ) == false )
+                    if ( context.findBones( chain._boneNames, chain._bones, true ) == false || context.tryGetTarget( chain._targetName, chain._target ) == false )
                         return false;
                     // 골반을 옮겨 사슬 루트가 따라와야 한다 — 루트가 골반의 자손이 아니면 골반 풀이가 그 사슬에 닿지 않는다.
-                    if ( context._pSkeleton->hasAncestor( chain._boneList[0], _pelvis ) == false )
+                    if ( context._pSkeleton->hasAncestor( chain._bones[0], _pelvis ) == false )
                     {
                         SW_LOG_ERROR_ID( "RigIKNodes.RigFullBodyIKChainMust", "Rig '%#': FullBodyIK chain '%#' must start below pelvis '%#'", context._label, chain._boneNames[0].c_str(), _params._pelvis.c_str() );
                         return false;
@@ -1723,9 +1723,9 @@ namespace sw
                 for ( Chain& chain : _chains )
                 {
                     chain._length = 0.0f;
-                    for ( size_t index = 1; index < chain._boneList.size(); ++index )
+                    for ( size_t index = 1; index < chain._bones.size(); ++index )
                     {
-                        chain._length += ( pose.getModelPosition( chain._boneList[index] ) - pose.getModelPosition( chain._boneList[index - 1] ) ).getLength();
+                        chain._length += ( pose.getModelPosition( chain._bones[index] ) - pose.getModelPosition( chain._bones[index - 1] ) ).getLength();
                     }
                 }
                 const float3 animatedPelvis = pose.getModelPosition( _pelvis );
@@ -1738,7 +1738,7 @@ namespace sw
                         chain._bHasTarget = context._pInstance->tryResolveTarget( chain._target, pose, chain._targetPose ) ? SW_TRUE : SW_FALSE;
                         if ( chain._bHasTarget == SW_FALSE )
                             continue;
-                        const float3  toTarget = context._pSpace->projectVector( chain._targetPose._position - pose.getModelPosition( chain._boneList[0] ) );
+                        const float3  toTarget = context._pSpace->projectVector( chain._targetPose._position - pose.getModelPosition( chain._bones[0] ) );
                         const float32 distance = toTarget.getLength();
                         const float32 shortBy  = distance - chain._length;
                         if ( shortBy > 0.0f && distance > MathUtil::kEpsilon )
@@ -1761,10 +1761,10 @@ namespace sw
                 {
                     if ( context._pInstance->tryResolveTarget( chain._target, pose, chain._targetPose ) == false )
                         continue;
-                    (void)RigIKSolver::solveFABRIK( pose, chain._boneList, chain._targetPose._position, span<const RigJointLimit>{}, _settings, *context._pSpace );
-                    _reachError = MathUtil::max( _reachError, ( pose.getModelPosition( chain._boneList.back() ) - chain._targetPose._position ).getLength() );
+                    (void)RigIKSolver::solveFABRIK( pose, chain._bones, chain._targetPose._position, span<const RigJointLimit>{}, _settings, *context._pSpace );
+                    _reachError = MathUtil::max( _reachError, ( pose.getModelPosition( chain._bones.back() ) - chain._targetPose._position ).getLength() );
                     if ( chain._bMatchRotation == SW_TRUE )
-                        pose.setModelRotation( chain._boneList.back(), chain._targetPose._rotation );
+                        pose.setModelRotation( chain._bones.back(), chain._targetPose._rotation );
                 }
             }
 
@@ -1773,7 +1773,7 @@ namespace sw
                 inoutBones.push_back( _pelvis );
                 for ( const Chain& chain : _chains )
                 {
-                    inoutBones.insert( inoutBones.end(), chain._boneList.begin(), chain._boneList.end() );
+                    inoutBones.insert( inoutBones.end(), chain._bones.begin(), chain._bones.end() );
                 }
             }
 
@@ -1782,7 +1782,7 @@ namespace sw
             struct Chain
             {
                 vector<hashed_string> _boneNames{};
-                vector<uint32>        _boneList{};
+                vector<uint32>        _bones{};
                 hashed_string         _targetName{};
                 RigidTransform        _targetPose{};
                 float32               _pelvisWeight{ 1.0f };

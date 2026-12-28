@@ -11,7 +11,7 @@
 					<SceneComponent _localID="12574257654564749349" _localPosition="0,0,-7.5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<DeformableGroundComponent _localID="2938471150467120533" _halfExtents="2,2,1.5" _depth="0.4" _burstEffect="guid:ec621ac7a096485c8dc855a2d40cfe1e">
 						<_footprint _shape="Print" _size="0.6,0.6" _depth="0.15" _rimHeight="0.04" _rimWidth="0.12" _fillSpeed="0.005" />
-						<_targetTags><_tagList><item>Tread.Walker</item></_tagList></_targetTags>
+						<_targetTags><_tags><item>Tread.Walker</item></_tags></_targetTags>
 					</DeformableGroundComponent>
 				</_components>
 			</GameObject>
@@ -38,7 +38,7 @@
 					                    _bContinuous="false"
 					                    _bLockRotation="false"
 					                    _bInterpolate="false">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box"
 							                    _halfExtents="0.8,0.06,1.1"
 							                    _radius="0.5"
@@ -46,10 +46,10 @@
 							                    _localPosition="0,0,0"
 							                    _localRotation="0,0,0"
 							                    _material="None">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 					               _bActive="true"
@@ -89,7 +89,7 @@
 					                    _bContinuous="false"
 					                    _bLockRotation="false"
 					                    _bInterpolate="false">
-						<_shapeList>
+						<_shapes>
 							<PhysicsShapeDesc3D _type="Box"
 							                    _halfExtents="0.8,0.12,1.1"
 							                    _radius="0.5"
@@ -97,10 +97,10 @@
 							                    _localPosition="0,0,0"
 							                    _localRotation="0,0,0"
 							                    _material="None">
-								<_pointList />
-								<_indexList />
+								<_points />
+								<_indices />
 							</PhysicsShapeDesc3D>
-						</_shapeList>
+						</_shapes>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 					               _bActive="true"

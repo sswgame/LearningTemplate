@@ -85,31 +85,31 @@ namespace sw::editor
     }
 
     ContentBrowserHistory::ContentBrowserHistory()
-        : _entryList{}
+        : _entries{}
         , _currentIndex{ constant::invalid_index::kInt32 }
     {
     }
 
     void ContentBrowserHistory::record( const AbsolutePath& folderAbs, const vector<ContentBrowserBreadcrumb>& breadcrumbs )
     {
-        const bool bSameAsCurrent = VectorUtil::isValidIndex( _entryList, _currentIndex ) &&
-                                    _entryList[static_cast<size_t>( _currentIndex )]._folderPathAbs.isSamePath( folderAbs );
+        const bool bSameAsCurrent = VectorUtil::isValidIndex( _entries, _currentIndex ) &&
+                                    _entries[static_cast<size_t>( _currentIndex )]._folderPathAbs.isSamePath( folderAbs );
         if ( bSameAsCurrent )
             return;
 
         if ( canNavigateForward() )
-            _entryList.erase( _entryList.begin() + ( _currentIndex + 1 ), _entryList.end() );
+            _entries.erase( _entries.begin() + ( _currentIndex + 1 ), _entries.end() );
         ContentBrowserHistoryEntry newEntry;
         newEntry._folderPathAbs = folderAbs;
         newEntry._breadcrumbs   = breadcrumbs;
-        _entryList.push_back( std::move( newEntry ) );
+        _entries.push_back( std::move( newEntry ) );
 
-        if ( _entryList.size() > kMaxEntryCount )
+        if ( _entries.size() > kMaxEntryCount )
         {
-            const size_t dropCount = _entryList.size() - kMaxEntryCount;
-            _entryList.erase( _entryList.begin(), _entryList.begin() + static_cast<std::ptrdiff_t>( dropCount ) );
+            const size_t dropCount = _entries.size() - kMaxEntryCount;
+            _entries.erase( _entries.begin(), _entries.begin() + static_cast<std::ptrdiff_t>( dropCount ) );
         }
-        _currentIndex = static_cast<int32>( _entryList.size() ) - 1;
+        _currentIndex = static_cast<int32>( _entries.size() ) - 1;
     }
 
     const ContentBrowserHistoryEntry* ContentBrowserHistory::stepBack()
@@ -117,7 +117,7 @@ namespace sw::editor
         if ( canNavigateBack() == false )
             return nullptr;
         --_currentIndex;
-        return &_entryList[static_cast<size_t>( _currentIndex )];
+        return &_entries[static_cast<size_t>( _currentIndex )];
     }
 
     const ContentBrowserHistoryEntry* ContentBrowserHistory::stepForward()
@@ -125,6 +125,6 @@ namespace sw::editor
         if ( canNavigateForward() == false )
             return nullptr;
         ++_currentIndex;
-        return &_entryList[static_cast<size_t>( _currentIndex )];
+        return &_entries[static_cast<size_t>( _currentIndex )];
     }
 } // namespace sw::editor

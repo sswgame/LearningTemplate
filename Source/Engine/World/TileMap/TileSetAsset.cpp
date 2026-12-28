@@ -193,7 +193,7 @@ namespace sw
                 if ( visual.has_value() == false )
                     return false;
                 rule._visual = *visual;
-                inoutBrush._ruleList.push_back( rule );
+                inoutBrush._rules.push_back( rule );
                 return true;
             }
 
@@ -228,7 +228,7 @@ namespace sw
                 if ( XMLElementReadResult::readChildren( brush, node, context, kRows, source ).isClean() == false )
                     return false;
                 // 규칙 없는 규칙 타일은 형식 오류다 — 내용(`TileSetContent`)에는 "규칙 타일" 표시가 따로 없어 규칙이 비면 그냥 타일이 된다.
-                if ( brush._ruleList.empty() )
+                if ( brush._rules.empty() )
                 {
                     context.addError( "TileSet.Invalid", "rule tile '%#' has no <Rule>", name );
                     return false;
@@ -294,7 +294,7 @@ namespace sw
         if ( brushIndex.has_value() )
             builder.appendFormat( "_brushes[%#]", *brushIndex );
         if ( brushIndex.has_value() && ruleIndex.has_value() )
-            builder.appendFormat( "._ruleList[%#]", *ruleIndex );
+            builder.appendFormat( "._rules[%#]", *ruleIndex );
         return builder.toString();
     }
 
@@ -336,9 +336,9 @@ namespace sw
                 Internal::addIssue( context, index, nullopt, textBuilder.view() );
             }
             Internal::validateVisual( *this, brush._defaultVisual, index, nullopt, context );
-            for ( size_t ruleIndex = 0; ruleIndex < brush._ruleList.size(); ++ruleIndex )
+            for ( size_t ruleIndex = 0; ruleIndex < brush._rules.size(); ++ruleIndex )
             {
-                Internal::validateVisual( *this, brush._ruleList[ruleIndex]._visual, index, static_cast<int32>( ruleIndex ), context );
+                Internal::validateVisual( *this, brush._rules[ruleIndex]._visual, index, static_cast<int32>( ruleIndex ), context );
             }
         }
     }
@@ -372,7 +372,7 @@ namespace sw
             brushParams._outside = brush._bOutsideIsSame == SW_TRUE ? "same" : "";
             XMLFields::writeProperties( node, brushParams );
             Internal::writeVisual( node, brush._defaultVisual );
-            for ( const TileRule& rule : brush._ruleList )
+            for ( const TileRule& rule : brush._rules )
             {
                 const XMLNode  ruleNode = node.appendChild( "Rule" );
                 TileRuleParams ruleParams;
@@ -499,7 +499,7 @@ namespace sw
             const optional<size_t> neighborIndex = grid.findOffset( x + kNeighborOffset[neighbor][0], y + kNeighborOffset[neighbor][1] );
             sameArray[neighbor]                  = neighborIndex.has_value() ? brushIndices[*neighborIndex] == brushValue : brush._bOutsideIsSame != SW_FALSE;
         }
-        for ( const TileRule& rule : brush._ruleList )
+        for ( const TileRule& rule : brush._rules )
         {
             bool bMatch = true;
             for ( uint32 neighbor = 0; neighbor < 8 && bMatch; ++neighbor )

@@ -178,20 +178,20 @@ namespace sw
         const AbsolutePath output    = ProcessRoots::get()._output;
         const auto         isOutside = [&output]( const RetentionRule& rule )
         { return OutputCleanupSubsystemInternal::resolveOutputFolder( output, rule._folder ).has_value() == false; };
-        if ( OutputCleanupSubsystemInternal::isTrashFolderName( _trashFolder ) == false || ContainerUtil::containsIf( _ruleList, isOutside ) )
+        if ( OutputCleanupSubsystemInternal::isTrashFolderName( _trashFolder ) == false || ContainerUtil::containsIf( _rules, isOutside ) )
             context.addError( "OutputCleanup.Invalid", "_trashFolder must be one dot folder and every _folder an output folder (Automation, Logs, Crashes, ...) or below one" );
     }
 
     vector<OutputCleanupSubsystem::RetentionRule> OutputCleanupSubsystem::RetentionSettings::makeFolderRules() const
     {
         const AbsolutePath    output = ProcessRoots::get()._output;
-        vector<RetentionRule> rules  = _ruleList;
+        vector<RetentionRule> rules  = _rules;
         for ( const utf8* pName : constant::path::kOutputFolders )
         {
             const AbsolutePath folder      = output.join( pName );
             const auto         isForFolder = [&output, &folder]( const RetentionRule& rule )
             { return output.join( rule._folder ) == folder; };
-            if ( ContainerUtil::containsIf( _ruleList, isForFolder ) )
+            if ( ContainerUtil::containsIf( _rules, isForFolder ) )
                 continue;
             RetentionRule rule;
             rule._folder    = pName;

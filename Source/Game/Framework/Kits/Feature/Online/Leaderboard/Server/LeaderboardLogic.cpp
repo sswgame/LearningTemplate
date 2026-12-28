@@ -1447,15 +1447,15 @@ namespace sw
                 continue;
             entry._score = toCacheScore( order, reply._members[memberIndex]._score ); // 같은 함수로 부호를 되돌린다
             entry._rank  = query._read._offset + static_cast<int32>( memberIndex ) + 1;
-            query._entryList.push_back( std::move( entry ) );
+            query._entries.push_back( std::move( entry ) );
         }
-        if ( query._entryList.empty() )
+        if ( query._entries.empty() )
         {
             finishQuery( queryID );
             return;
         }
         vector<AccountID> accounts;
-        for ( const LeaderboardEntry& entry : query._entryList )
+        for ( const LeaderboardEntry& entry : query._entries )
         {
             accounts.push_back( entry._accountID );
         }
@@ -1475,7 +1475,7 @@ namespace sw
         RankQuery&                 query = queryIt->second;
         LeaderboardNameCacheRecord name;
         if ( CacheRecordTable<LeaderboardNameCacheRecord>{}.decode( reply, name ) )
-            query._entryList[entryIndex]._displayName = std::move( name._displayName );
+            query._entries[entryIndex]._displayName = std::move( name._displayName );
         if ( --query._outstandingNameCount == 0 )
             finishQuery( queryID );
     }
@@ -1487,7 +1487,7 @@ namespace sw
             return;
         LeaderboardCompletion completion = LeaderboardCompletion::make( queryIt->second._read._requestTag, queryIt->second._read._operation, LeaderboardResult::Ok );
         completion._periodID             = queryIt->second._read._periodID;
-        completion._entryList            = std::move( queryIt->second._entryList );
+        completion._entries              = std::move( queryIt->second._entries );
         _completionBuffer.push( std::move( completion ) );
         _queryMap.erase( queryIt );
     }
@@ -1631,7 +1631,7 @@ namespace sw
         {
             LeaderboardCompletion completion = LeaderboardCompletion::make( requestTag, LeaderboardOperation::ScoresOf, read._result );
             completion._periodID             = periodID;
-            completion._entryList            = std::move( read._value );
+            completion._entries              = std::move( read._value );
             _completionBuffer.push( std::move( completion ) );
         } );
     }
@@ -1657,7 +1657,7 @@ namespace sw
             LeaderboardCompletion completion = LeaderboardCompletion::make( requestTag, LeaderboardOperation::SeasonResult, read._result );
             completion._periodID             = seasonID;
             if ( read._result == LeaderboardResult::Ok )
-                completion._entryList.push_back( read._value );
+                completion._entries.push_back( read._value );
             _completionBuffer.push( std::move( completion ) );
         } );
     }

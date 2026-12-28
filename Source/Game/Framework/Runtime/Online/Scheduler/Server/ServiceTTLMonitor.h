@@ -52,7 +52,7 @@ namespace sw
         void onSweepCompleted( vector<ServiceTTLRule> rules, ServiceStoreResult result, int64 deletedCount );
 
     private:
-        vector<ServiceTTLRule> _ruleList;
+        vector<ServiceTTLRule> _rules;
         ServiceScheduler*      _pScheduler;
         PROPERTY( Transient )
         int64 _lastDeletedCount;

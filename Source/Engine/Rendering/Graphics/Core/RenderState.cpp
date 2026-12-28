@@ -119,13 +119,13 @@ namespace sw
     {
         Hasher hasher;
         RenderStateInternal::hashCombineValueBytes( hasher, static_cast<const FixedRenderState&>( *this ) ); // 블렌드 칸은 아래에서 따로 접는다
-        RenderStateInternal::foldBytes( hasher, _blendTargetArray );
+        RenderStateInternal::foldBytes( hasher, _blendTargets );
         return hasher.finish();
     }
 
     void RenderState::setAllBlendTargets( const BlendTargetState& target ) noexcept
     {
-        for ( BlendTargetState& entry : _blendTargetArray )
+        for ( BlendTargetState& entry : _blendTargets )
         {
             entry = target;
         }
@@ -133,14 +133,14 @@ namespace sw
 
     bool RenderState::isAnyBlendEnabled() const noexcept
     {
-        return ContainerUtil::containsIf( _blendTargetArray, []( const BlendTargetState& entry )
+        return ContainerUtil::containsIf( _blendTargets, []( const BlendTargetState& entry )
         { return entry._bEnableBlend != SW_FALSE; } );
     }
 
     RenderStateOverride::RenderStateOverride() noexcept
         : _values{ makeFilledState( 0 ) }
         , _mask{ makeFilledState( 0 ) }
-        , _blendTargetArray{}
+        , _blendTargets{}
         , _blendTargetCount{ 0 }
         , _reservedArray{ 0, 0, 0 }
     {
@@ -180,7 +180,7 @@ namespace sw
         const RenderState state = applyTo( RenderState{}, Scope::FixedAndBlend );
         // 색: 모든 타깃이 RGB 를 다 덮어쓰면(알파만 빼는 것은 덮어쓰기다) 순서와 상관없다. 아무 채널도 쓰지 않는 타깃은 깊이 · 스텐실만 남기는 가리개다.
         bool bReadsTarget = false;
-        for ( const BlendTargetState& target : state._blendTargetArray )
+        for ( const BlendTargetState& target : state._blendTargets )
         {
             const uint8 rgbBits  = static_cast<uint8>( target._colorWriteMask ) & static_cast<uint8>( ColorWriteMask::RGB );
             const bool  bPartial = target._colorWriteMask != ColorWriteMask::None && rgbBits != static_cast<uint8>( ColorWriteMask::RGB );
@@ -242,7 +242,7 @@ namespace sw
         {
             for ( uint32 targetIndex = 0; targetIndex < kMaxColorAttachments; ++targetIndex )
             {
-                merged._blendTargetArray[targetIndex] = _blendTargetArray[_blendTargetCount == 1 ? 0u : ( targetIndex < _blendTargetCount ? targetIndex : _blendTargetCount - 1u )];
+                merged._blendTargets[targetIndex] = _blendTargets[_blendTargetCount == 1 ? 0u : ( targetIndex < _blendTargetCount ? targetIndex : _blendTargetCount - 1u )];
             }
         }
         return merged;
@@ -254,7 +254,7 @@ namespace sw
         Hasher hasher;
         RenderStateInternal::hashCombineValueBytes( hasher, _values );
         RenderStateInternal::foldBytes( hasher, _mask ); // 마스크의 실수 칸은 비트 마스크라 -0 · NaN 으로 맞추면 다른 마스크가 겹친다
-        RenderStateInternal::foldBytes( hasher, _blendTargetArray );
+        RenderStateInternal::foldBytes( hasher, _blendTargets );
         return hasher.add( _blendTargetCount ).finish();
     }
 } // namespace sw

@@ -208,7 +208,7 @@
             "_comment": "옮기기가 게임 설정의 에셋 id 패턴을 새 자리로 고친다. 와일드카드 앞 앞머리만 맞춘다.",
             "_path": "Config/Game/x.json",
             "_text": "{\n    \"_packRoot\": \"game/x\",\n    \"_cookRules\": {\n        \"_alwaysCooks\": [\n            { \"_name\": \"Units\", \"_patterns\": [ \"game/x/unit/models/**\", \"game/x/other/**\" ], \"_bAutomationOnly\": false,\n              \"_excludePatterns\": [ \"game/x/unit/models/b/**\" ] }\n        ]\n    }\n}\n",
-            "_ruleList": [
+            "_rules": [
                 [
                     "game/x/unit/models",
                     "game/x/units/models",
@@ -222,7 +222,7 @@
             "_comment": "게임 설정의 패턴은 에셋 id 라(뿌리 칸이 없다) 다른 팩(game/y)으로 옮겨도 고쳐 쓴다. 그 팩이 게임 몫의 팩 밖이면 쿠킹의 규칙 합치기가 멈춘다(PackCookRules.PatternOutsideGamePacks).",
             "_path": "Config/Game/x.json",
             "_text": "{\n    \"_packRoot\": \"game/x\",\n    \"_cookRules\": {\n        \"_alwaysCooks\": [\n            { \"_name\": \"Units\", \"_patterns\": [ \"game/x/unit/models/**\", \"game/x/other/**\" ], \"_bAutomationOnly\": false,\n              \"_excludePatterns\": [ \"game/x/unit/models/b/**\" ] }\n        ]\n    }\n}\n",
-            "_ruleList": [
+            "_rules": [
                 [
                     "game/x/unit/models",
                     "game/y/unit/models",
@@ -238,7 +238,7 @@
             "_comment": "선언 밖 경로 모양 칸 — 값이 도메인 경로이거나 * 가 든 글인데 리플렉션 경로 칸(_splashImage)도 _configPatterns 도 아닌 칸만 걸린다. 빈칸이 든 설명 글과 도메인 없는 글은 보지 않는다.",
             "_path": "Config/Engine/x.json",
             "_text": "{\n    \"_splashImage\": \"editor/textures/a.dds\",\n    \"_newTexture\": \"common/textures/b.dds\",\n    \"_newGlobs\": [ \"engine/**/*.xml\", \"data/items.xml\" ],\n    \"_note\": \"see engine/x for * details\"\n}\n",
-            "_valueList": [
+            "_values": [
                 {
                     "_keyPath": "_newTexture",
                     "_value": "common/textures/b.dds"
@@ -253,7 +253,7 @@
             "_comment": "결함: 원본 뿌리 id(raw/…)는 참조 도메인 목록에 없어 경로로 보지 않았다 — 모델 임포트 규칙처럼 원본 경로를 든 새 칸이 선언을 비켜 갔다. 원본 뿌리 id 도 경로 모양이다. 도메인 이름만 든 값(raw)은 형식 이름일 수 있어 경로로 보지 않는다.",
             "_path": "Config/Engine/x.json",
             "_text": "{\n    \"_sourceModel\": \"raw/game/x/models/a.glb\",\n    \"_rawName\": \"rawhide\",\n    \"_format\": \"raw\"\n}\n",
-            "_valueList": [
+            "_values": [
                 {
                     "_keyPath": "_sourceModel",
                     "_value": "raw/game/x/models/a.glb"

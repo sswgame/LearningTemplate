@@ -185,7 +185,7 @@ namespace sw
                 return false;
             }
         }
-        outTrack._valueList.resize( track._keys.size() );
+        outTrack._values.resize( track._keys.size() );
         for ( size_t index = 0; index < track._keys.size(); ++index )
         {
             const UIAnimationKey& key = track._keys[index];
@@ -195,7 +195,7 @@ namespace sw
                                    track._property.c_str() );
                 return false;
             }
-            if ( outTrack._property.parseValue( key._value, outTrack._valueList[index] ) == false )
+            if ( outTrack._property.parseValue( key._value, outTrack._values[index] ) == false )
             {
                 SW_LOG_WARNING_ID( "UIAnimationPlayer.AnimationKeyValueCannot", "[UI] Animation '%#': key value '%#' cannot be read as '%#.%#' — the track is skipped", animation._name.c_str(), key._value.c_str(),
                                    track._widget.c_str(), track._property.c_str() );
@@ -439,7 +439,7 @@ namespace sw
     {
         const vector<UIAnimationKey>& keys = track._pTrack->_keys;
         if ( time <= keys.front()._time )
-            return track._valueList.front();
+            return track._values.front();
         for ( size_t index = 1; index < keys.size(); ++index )
         {
             const UIAnimationKey& next = keys[index];
@@ -449,8 +449,8 @@ namespace sw
             const float32         span     = next._time - previous._time;
             const float32         progress = span > 0.0f ? ( time - previous._time ) / span : 1.0f;
             const float32         weight   = track._property._type == UIAnimatedValueType::Float ? UIAnimatedProperty::evaluateCurve( next._curve, progress ) : progress;
-            return UIAnimatedValue::blend( track._valueList[index - 1], track._valueList[index], weight, track._property._componentCount );
+            return UIAnimatedValue::blend( track._values[index - 1], track._values[index], weight, track._property._componentCount );
         }
-        return track._valueList.back();
+        return track._values.back();
     }
 } // namespace sw

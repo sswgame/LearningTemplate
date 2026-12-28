@@ -49,10 +49,10 @@ namespace
                     for ( int32 x = 0; x < kGridCount; ++x )
                     {
                         const float32 step = 2.0f / static_cast<float32>( kGridCount - 1 );
-                        mesh._positionList.push_back( float3{ -1.0f + step * static_cast<float32>( x ), -1.0f + step * static_cast<float32>( y ), -1.0f + step * static_cast<float32>( z ) } );
-                        mesh._normalList.push_back( float3{ 0.0f, 1.0f, 0.0f } );
-                        mesh._uvList.push_back( float2{ static_cast<float32>( x ) * 0.25f, static_cast<float32>( y ) * 0.25f } );
-                        mesh._colorList.push_back( float4{ 1.0f, 1.0f, 1.0f, 1.0f } );
+                        mesh._positions.push_back( float3{ -1.0f + step * static_cast<float32>( x ), -1.0f + step * static_cast<float32>( y ), -1.0f + step * static_cast<float32>( z ) } );
+                        mesh._normals.push_back( float3{ 0.0f, 1.0f, 0.0f } );
+                        mesh._uvs.push_back( float2{ static_cast<float32>( x ) * 0.25f, static_cast<float32>( y ) * 0.25f } );
+                        mesh._colors.push_back( float4{ 1.0f, 1.0f, 1.0f, 1.0f } );
                     }
                 }
             }
@@ -79,11 +79,11 @@ namespace
 
         static bool isSamePositions( const MeshModifierMesh& lhs, const MeshModifierMesh& rhs )
         {
-            if ( lhs._positionList.size() != rhs._positionList.size() )
+            if ( lhs._positions.size() != rhs._positions.size() )
                 return false;
-            for ( size_t index = 0; index < lhs._positionList.size(); ++index )
+            for ( size_t index = 0; index < lhs._positions.size(); ++index )
             {
-                const float3 delta  = lhs._positionList[index] - rhs._positionList[index];
+                const float3 delta  = lhs._positions[index] - rhs._positions[index];
                 const bool   bMoved = MathUtil::abs( delta._x ) > 1e-4f || MathUtil::abs( delta._y ) > 1e-4f || MathUtil::abs( delta._z ) > 1e-4f;
                 if ( bMoved )
                     return false;
@@ -154,11 +154,11 @@ namespace
         for ( int32 corner = 0; corner < 3; ++corner )
         {
             MeshVertex vertex{};
-            vertex._positionArray[0] = corner == 1 ? 1.0f : 0.0f;
-            vertex._positionArray[1] = corner == 2 ? 1.0f : 0.0f;
-            vertex._positionArray[2] = 0.0f;
-            data._vertexList.push_back( vertex );
-            data._indexList.push_back( static_cast<uint32>( corner ) );
+            vertex._positions[0] = corner == 1 ? 1.0f : 0.0f;
+            vertex._positions[1] = corner == 2 ? 1.0f : 0.0f;
+            vertex._positions[2] = 0.0f;
+            data._vertices.push_back( vertex );
+            data._indices.push_back( static_cast<uint32>( corner ) );
         }
         return data;
     }
@@ -185,7 +185,7 @@ SW_TEST_CASE( MeshModifierSweepTest, EveryModifierIsFiniteAndDeterministic )
         const string context{ contextBuilder.view() };
         SW_EXPECT_TRUE_MSG( count == first.getVertexCount(), context.c_str() );
         SW_EXPECT_TRUE_MSG( MeshModifierSweepTestUtil::isSamePositions( first, again ), context.c_str() );
-        for ( const float3& position : first._positionList )
+        for ( const float3& position : first._positions )
         {
             const bool bFinite = position.isFinite();
             SW_EXPECT_TRUE_MSG( bFinite, context.c_str() );
@@ -276,10 +276,10 @@ SW_TEST_CASE( MeshModifierSweepTest, TwistKeepsHeightAndRadius )
     MeshModifierMesh       mesh     = original;
     stack.apply( mesh, MeshModifierEvaluation{} );
     SW_EXPECT_FALSE( MeshModifierSweepTestUtil::isSamePositions( mesh, original ) );
-    for ( size_t index = 0; index < mesh._positionList.size(); ++index )
+    for ( size_t index = 0; index < mesh._positions.size(); ++index )
     {
-        const float3& before       = original._positionList[index];
-        const float3& after        = mesh._positionList[index];
+        const float3& before       = original._positions[index];
+        const float3& after        = mesh._positions[index];
         const float32 radiusBefore = MathUtil::sqrt( before._x * before._x + before._z * before._z );
         const float32 radiusAfter  = MathUtil::sqrt( after._x * after._x + after._z * after._z );
         SW_EXPECT_TRUE( MathUtil::abs( before._y - after._y ) < 1e-3f );
@@ -294,22 +294,22 @@ SW_TEST_CASE( MeshModifierSweepTest, CollisionDeformPushesOutOfEachShape )
     const MeshModifierMesh original = MeshModifierSweepTestUtil::makeGridMesh();
     // 반지름 2 구: 격자는 모두 안(가장 먼 꼭짓점이 √3)이라 겉면으로 나가고, 중심과 겹친 원점은 +Y 로 간다
     const MeshModifierMesh sphere = MeshModifierSweepTestUtil::applyNumberList( "collisiondeform", "Colliders", { 0.0f, 0.0f, 0.0f, 0.0f, 2.0f, 0.0f, 0.0f } );
-    for ( const float3& position : sphere._positionList )
+    for ( const float3& position : sphere._positions )
     {
         SW_EXPECT_TRUE( MathUtil::abs( position.getLength() - 2.0f ) < 1e-4f );
     }
-    SW_EXPECT_TRUE( MeshModifierSweepTestUtil::isNear( sphere._positionList[62], float3{ 0.0f, 2.0f, 0.0f } ) );
+    SW_EXPECT_TRUE( MeshModifierSweepTestUtil::isNear( sphere._positions[62], float3{ 0.0f, 2.0f, 0.0f } ) );
     // 반 크기 0.5 상자: 안에 든 점은 원점뿐이다. 세 축 깊이가 같아 첫 축(X)의 + 면으로 가고, 면 위의 점(0.5, 0, 0)은 밖이라 그대로다
     const MeshModifierMesh box = MeshModifierSweepTestUtil::applyNumberList( "collisiondeform", "Colliders", { 1.0f, 0.0f, 0.0f, 0.0f, 0.5f, 0.5f, 0.5f } );
-    SW_EXPECT_TRUE( MeshModifierSweepTestUtil::isNear( box._positionList[62], float3{ 0.5f, 0.0f, 0.0f } ) );
-    SW_EXPECT_TRUE( MeshModifierSweepTestUtil::isNear( box._positionList[63], original._positionList[63] ) );
+    SW_EXPECT_TRUE( MeshModifierSweepTestUtil::isNear( box._positions[62], float3{ 0.5f, 0.0f, 0.0f } ) );
+    SW_EXPECT_TRUE( MeshModifierSweepTestUtil::isNear( box._positions[63], original._positions[63] ) );
     // +Y 법선 평면: 아래 점은 y = 0 으로 오르고 x · z 는 그대로다
     const MeshModifierMesh plane = MeshModifierSweepTestUtil::applyNumberList( "collisiondeform", "Colliders", { 2.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f } );
-    for ( size_t index = 0; index < plane._positionList.size(); ++index )
+    for ( size_t index = 0; index < plane._positions.size(); ++index )
     {
-        const float3& before = original._positionList[index];
+        const float3& before = original._positions[index];
         const float3  lifted{ before._x, MathUtil::max( before._y, 0.0f ), before._z };
-        SW_EXPECT_TRUE( MeshModifierSweepTestUtil::isNear( plane._positionList[index], lifted ) );
+        SW_EXPECT_TRUE( MeshModifierSweepTestUtil::isNear( plane._positions[index], lifted ) );
     }
 }
 
@@ -349,9 +349,9 @@ SW_TEST_CASE( MeshModifierSweepTest, HitDeformFallsOffWithDistance )
 {
     const MeshModifierMesh original = MeshModifierSweepTestUtil::makeGridMesh();
     const MeshModifierMesh mesh     = MeshModifierSweepTestUtil::applyNumberList( "hitdeform", "Hits", { 0.0f, 0.0f, 0.0f, 0.0f, -1.0f, 0.0f, 1.0f, 1.0f, 0.0f } );
-    SW_EXPECT_TRUE( MeshModifierSweepTestUtil::isNear( mesh._positionList[62], float3{ 0.0f, -1.0f, 0.0f } ) );
-    SW_EXPECT_TRUE( MeshModifierSweepTestUtil::isNear( mesh._positionList[63], float3{ 0.5f, -0.5f, 0.0f } ) );
-    SW_EXPECT_TRUE( MeshModifierSweepTestUtil::isNear( mesh._positionList[0], original._positionList[0] ) );
+    SW_EXPECT_TRUE( MeshModifierSweepTestUtil::isNear( mesh._positions[62], float3{ 0.0f, -1.0f, 0.0f } ) );
+    SW_EXPECT_TRUE( MeshModifierSweepTestUtil::isNear( mesh._positions[63], float3{ 0.5f, -0.5f, 0.0f } ) );
+    SW_EXPECT_TRUE( MeshModifierSweepTestUtil::isNear( mesh._positions[0], original._positions[0] ) );
 }
 
 // 묶음 깊이 상한: 상한만큼 겹친 묶음 안의 Scale 은 걸리고, 한 단계 더 깊으면 하위를 걸지 않는다(저를 가리키는 워프가 끝없이 돌지 않는다).
@@ -444,7 +444,7 @@ SW_TEST_CASE( MeshModifierEditorSubsystemTest, PaintedGPUPreviewKeepsOneMesh )
     MeshComponent* const pMeshComp = pObject->addComponent<MeshComponent>();
     SW_REQUIRE_NOT_NULL( pMeshComp );
     const shared_ptr<Mesh> original = Mesh::create( MeshCPUAccess::Keep );
-    SW_REQUIRE_TRUE( original->setGeometry( makeTriangleData()._vertexList, vector<uint32>{ 0, 1, 2 } ) );
+    SW_REQUIRE_TRUE( original->setGeometry( makeTriangleData()._vertices, vector<uint32>{ 0, 1, 2 } ) );
     pMeshComp->setMesh( original );
 
     MeshModifierEditorSubsystem session;

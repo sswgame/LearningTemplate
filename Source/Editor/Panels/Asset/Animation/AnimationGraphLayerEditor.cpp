@@ -275,7 +275,7 @@ namespace sw::editor
         {
             const AnimationBoneMaskDef&             mask = masks[index];
             fixed_string<constant::buffer::kMax128> label;
-            formatTruncated( label, "%#  (bones %#%#)", mask._name.c_str(), static_cast<uint64>( mask._entryList.size() ),
+            formatTruncated( label, "%#  (bones %#%#)", mask._name.c_str(), static_cast<uint64>( mask._entries.size() ),
                              mask._filePath.empty() ? "" : ", preset" );
             const ScopedEditorID idScope( static_cast<int32>( index ) );
             if ( EditorWidgets::drawSelectable( { label.c_str(), _selectedMask.isSelected( static_cast<int32>( index ) ) } ) )
@@ -335,7 +335,7 @@ namespace sw::editor
         {
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bPreset );
             string                   committed;
-            size_t                   removeIndex = inoutMask._entryList.size();
+            size_t                   removeIndex = inoutMask._entries.size();
             if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##maskEntries",
                                                                                   {
                                                                                       EditorTableColumn::stretch( "Bone", AnimationGraphLayerEditorInternal::kBoneColumnWeight ),
@@ -345,9 +345,9 @@ namespace sw::editor
             },
                                                                                   ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_RowBg ) )
             {
-                for ( size_t entryIndex = 0; entryIndex < inoutMask._entryList.size(); ++entryIndex )
+                for ( size_t entryIndex = 0; entryIndex < inoutMask._entries.size(); ++entryIndex )
                 {
-                    AnimationBoneMaskEntry& entry = inoutMask._entryList[entryIndex];
+                    AnimationBoneMaskEntry& entry = inoutMask._entries[entryIndex];
                     const ScopedEditorID    idScope( static_cast<int32>( entryIndex ) );
                     ImGui::TableNextRow();
                     ImGui::TableNextColumn();
@@ -379,15 +379,15 @@ namespace sw::editor
                     ImGui::TableNextColumn();
                     // 항목이 없는 마스크는 로드 오류다 — 마지막 하나는 지우지 못한다.
                     {
-                        const ScopedEditorChrome disabledInnerScope = EditorChrome::beginDisabled( inoutMask._entryList.size() <= 1 );
+                        const ScopedEditorChrome disabledInnerScope = EditorChrome::beginDisabled( inoutMask._entries.size() <= 1 );
                         if ( EditorWidgets::drawButton( { EditorButtonType::SmallText, "x" } ) )
                             removeIndex = entryIndex;
                     }
                 }
             }
-            if ( removeIndex < inoutMask._entryList.size() )
+            if ( removeIndex < inoutMask._entries.size() )
             {
-                VectorUtil::removeAt( inoutMask._entryList, removeIndex );
+                VectorUtil::removeAt( inoutMask._entries, removeIndex );
                 pInoutEdit = "Edit Bone Mask";
             }
             if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdText", "AddBone" ) } ) )
@@ -461,8 +461,8 @@ namespace sw::editor
         // 스켈레톤 · 마스크 항목이 그대로면 펼친 줄도 그대로다 — 마스크를 고른 동안 프레임마다 본 수 × 항목 수를 다시 셈하지 않는다.
         Hasher          maskKey;
         const Skeleton& skeleton = *_pSkeleton;
-        maskKey.add( static_cast<uint64>( reinterpret_cast<uintptr_t>( &skeleton ) ) ).add( skeleton.getBoneCount() ).add( inoutMask._name ).add( static_cast<uint32>( inoutMask._entryList.size() ) );
-        for ( const AnimationBoneMaskEntry& entry : inoutMask._entryList )
+        maskKey.add( static_cast<uint64>( reinterpret_cast<uintptr_t>( &skeleton ) ) ).add( skeleton.getBoneCount() ).add( inoutMask._name ).add( static_cast<uint32>( inoutMask._entries.size() ) );
+        for ( const AnimationBoneMaskEntry& entry : inoutMask._entries )
         {
             maskKey.add( entry._bone ).add( entry._weight ).add( entry._bPropagate );
         }

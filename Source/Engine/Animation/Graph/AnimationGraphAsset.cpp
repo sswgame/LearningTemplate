@@ -110,13 +110,13 @@ namespace sw
             {
                 DataInheritanceSchema schema{ "AnimationGraphAsset" };
                 schema._bEmptyClears = SW_FALSE;
-                schema._fieldList.push_back( makeKeyedList( "parameters", "name" ) );
-                schema._fieldList.push_back( makeKeyedList( "nodes", "name" ) );
-                schema._fieldList.push_back( makeKeyedList( "links", "id" ) );
-                schema._fieldList.back()._identityAttributes = { "from", "to" }; // 전이 id 는 숫자라 자식이 새로 더한 전이가 부모 id 와 우연히 겹친다 — 끝점이 다르면 오류다
-                schema._fieldList.push_back( makeKeyedList( "bone_masks", "name" ) );
-                schema._fieldList.push_back( makeKeyedList( "layers", "name" ) );
-                schema._fieldList.push_back( makeKeyedList( "comments", "id" ) );
+                schema._fields.push_back( makeKeyedList( "parameters", "name" ) );
+                schema._fields.push_back( makeKeyedList( "nodes", "name" ) );
+                schema._fields.push_back( makeKeyedList( "links", "id" ) );
+                schema._fields.back()._identityAttributes = { "from", "to" }; // 전이 id 는 숫자라 자식이 새로 더한 전이가 부모 id 와 우연히 겹친다 — 끝점이 다르면 오류다
+                schema._fields.push_back( makeKeyedList( "bone_masks", "name" ) );
+                schema._fields.push_back( makeKeyedList( "layers", "name" ) );
+                schema._fields.push_back( makeKeyedList( "comments", "id" ) );
                 return schema;
             }
         };
@@ -304,7 +304,7 @@ namespace sw
     bool AnimationGraphAsset::addParameters( const AnimationGraphRootParams& params, ValidationContext& context )
     {
         bool bValid = true;
-        for ( const AnimationGraphParameterParams& parameter : params._parameterList )
+        for ( const AnimationGraphParameterParams& parameter : params._parameters )
         {
             if ( findParameter( parameter._name ) != nullptr )
             {
@@ -325,7 +325,7 @@ namespace sw
             entry._name  = parameter._name;
             entry._type  = parameter._type;
             entry._value = parameter._value;
-            _parameterList.push_back( entry );
+            _parameters.push_back( entry );
         }
         return bValid;
     }
@@ -360,9 +360,9 @@ namespace sw
             context.addError( "AnimationGraphAsset.NodeIDRepeats", "node '%#' repeats id %#", node._name.c_str(), node._id );
             bValid = false;
         }
-        for ( const AnimationStateTransition& link : _linkList )
+        for ( const AnimationStateTransition& link : _links )
         {
-            if ( VectorUtil::findBy<&AnimationStateTransition::_id>( _linkList, link._id ) != &link )
+            if ( VectorUtil::findBy<&AnimationStateTransition::_id>( _links, link._id ) != &link )
             {
                 context.addError( "AnimationGraphAsset.LinkIDRepeats", "link id %# repeats", link._id );
                 bValid = false;
@@ -445,7 +445,7 @@ namespace sw
     bool AnimationGraphAsset::addTransitions( const AnimationGraphRootParams& params, ValidationContext& context )
     {
         bool bValid = true;
-        for ( const AnimationGraphLinkParams& linkParams : params._linkList )
+        for ( const AnimationGraphLinkParams& linkParams : params._links )
         {
             AnimationStateTransition link = static_cast<const AnimationStateTransition&>( linkParams ); // 바탕 칸만 옮긴다 — 조건 칸은 아래에서 푼다
             if ( link._blendMode == AnimationBlendMode::Inertialization && link._halfLife <= Duration::zero() )
@@ -470,7 +470,7 @@ namespace sw
                 link._parameter = linkParams._triggerCondition->_param;
                 link._condition = AnimationConditionType::Trigger;
             }
-            _linkList.push_back( link );
+            _links.push_back( link );
         }
         return bValid;
     }
@@ -504,7 +504,7 @@ namespace sw
             }
             // 프리셋 파일("file")이나 바로 적은 본문(<roots>, <bones>) 중 하나다. 둘 다 적으면 어느 쪽이 기준인지 모르므로 오류다.
             const bool bFromFile = maskParams._file.empty() == false;
-            const bool bInline   = maskParams._roots.empty() == false || maskParams._boneList.empty() == false;
+            const bool bInline   = maskParams._roots.empty() == false || maskParams._bones.empty() == false;
             if ( bFromFile && bInline )
             {
                 context.addError( "AnimationGraphAsset.AnimationGraphBoneMask2", "bone mask '%#' has both 'file' and inline bones", maskParams._name.c_str() );
@@ -565,7 +565,7 @@ namespace sw
 
     const AnimationParameterEntry* AnimationGraphAsset::findParameter( const hashed_string& name ) const
     {
-        return VectorUtil::findBy<&AnimationParameterEntry::_name>( _parameterList, name );
+        return VectorUtil::findBy<&AnimationParameterEntry::_name>( _parameters, name );
     }
 
     void AnimationGraphAsset::declareParameter( const hashed_string& name, AnimationParameterType type )
@@ -575,16 +575,16 @@ namespace sw
         AnimationParameterEntry entry{};
         entry._name = name;
         entry._type = type;
-        _parameterList.push_back( entry );
+        _parameters.push_back( entry );
     }
 
     string AnimationGraphAsset::toXML() const
     {
         AnimationGraphRootParams params;
         params._entry = _entryNode;
-        for ( const AnimationParameterEntry& parameter : _parameterList )
+        for ( const AnimationParameterEntry& parameter : _parameters )
         {
-            AnimationGraphParameterParams& parameterParams = params._parameterList.emplace_back();
+            AnimationGraphParameterParams& parameterParams = params._parameters.emplace_back();
             parameterParams._name                          = parameter._name;
             parameterParams._type                          = parameter._type;
             parameterParams._value                         = parameter._value;
@@ -593,9 +593,9 @@ namespace sw
         {
             params._nodes.push_back( AnimationGraphAssetInternal::makeNodeParams( node ) );
         }
-        for ( const AnimationStateTransition& link : _linkList )
+        for ( const AnimationStateTransition& link : _links )
         {
-            params._linkList.push_back( AnimationGraphAssetInternal::makeLinkParams( link ) );
+            params._links.push_back( AnimationGraphAssetInternal::makeLinkParams( link ) );
         }
         for ( const AnimationBoneMaskDef& mask : _boneMasks )
         {
@@ -643,7 +643,7 @@ namespace sw
 
     const AnimationStateTransition* AnimationGraphAsset::findFinishTransition( uint32 fromNodeID ) const
     {
-        return VectorUtil::findIf( _linkList, [&]( const AnimationStateTransition& link )
+        return VectorUtil::findIf( _links, [&]( const AnimationStateTransition& link )
         { return link._fromNode == fromNodeID && link._condition == AnimationConditionType::None; } );
     }
 

@@ -54,7 +54,7 @@ namespace sw
         EngineTextureRole  _role{ EngineTextureRole::Invalid };
         RHIFormat          _format{ RHIFormat::Unknown };
         float4             _clearColor;
-        GBufferChannelDesc _channelArray[4]{};
+        GBufferChannelDesc _channels[4]{};
         uint32             _channelCount{};
         uint8              _bPipelineClear{}; ///< 1 이면 클리어 값은 파이프라인의 것이다(장면 색 — 배경색). 0 이면 표의 클리어 값이어야 한다
     };

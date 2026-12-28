@@ -56,7 +56,7 @@ namespace sw::editor
                         row._mapping = BodyChannelMapping::Unsupported;
                     else
                         row._mapping = BodyChannelMapping::Missing;
-                    outState._channelList.push_back( row );
+                    outState._channels.push_back( row );
                 }
             }
 
@@ -77,7 +77,7 @@ namespace sw::editor
                         row._section  = section._name;
                         row._alias    = section._alias;
                         row._bDyeable = section._bDyeable ? SW_TRUE : SW_FALSE;
-                        StringUtil::appendJoined( row._groups, section._groupList, ", ", []( const hashed_string& group )
+                        StringUtil::appendJoined( row._groups, section._groups, ", ", []( const hashed_string& group )
                         { return group.c_str(); } );
                         for ( const ResolvedMaterialValue& value : resolved._materialValues )
                         {
@@ -97,7 +97,7 @@ namespace sw::editor
                 const CustomizationDriveDef* pHighlight = nullptr;
                 for ( const CustomizationSchemaDef& schema : database.getSchemas().getSchemas() )
                 {
-                    for ( const CustomizationParamDef& param : schema._parameterList )
+                    for ( const CustomizationParamDef& param : schema._parameters )
                     {
                         for ( uint32 drive = 0; drive < static_cast<uint32>( param._drives.size() ); ++drive )
                         {
@@ -166,7 +166,7 @@ namespace sw::editor
         {
             outState._slots.push_back( BodyCustomizationViewState::SlotRow{ request._slot, request._itemID, request._bHiddenByPlayer } );
         }
-        for ( const SkinLayerValue& value : selection._skinLayerList )
+        for ( const SkinLayerValue& value : selection._skinLayers )
         {
             BodyCustomizationViewState::LayerRow row;
             row._value               = value;
@@ -339,7 +339,7 @@ namespace sw::editor
 
     bool BodyCustomizationViewModel::placeSkinLayer( AppearanceEditModel& model, uint32 index, const float2& uv )
     {
-        const vector<SkinLayerValue>& layers = model.getSelection()._skinLayerList;
+        const vector<SkinLayerValue>& layers = model.getSelection()._skinLayers;
         if ( index >= layers.size() )
             return false;
         SkinLayerValue value = layers[index];

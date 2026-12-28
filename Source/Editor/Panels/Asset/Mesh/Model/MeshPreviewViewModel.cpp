@@ -132,14 +132,14 @@ namespace sw::editor
 
     bool MeshPreviewViewModel::tryGetGroomFrameSphere( float3& outCenter, float32& outRadius )
     {
-        if ( _groom == nullptr || _groom->_pointList.empty() )
+        if ( _groom == nullptr || _groom->_points.empty() )
         {
             _status = SW_LOCTEXT( "EditorMeshPreview", "GroomReadFailed", "The groom could not be read - see the log" );
             return false;
         }
-        float3 boundsMin = _groom->_pointList[0];
-        float3 boundsMax = _groom->_pointList[0];
-        for ( const float3& point : _groom->_pointList )
+        float3 boundsMin = _groom->_points[0];
+        float3 boundsMax = _groom->_points[0];
+        for ( const float3& point : _groom->_points )
         {
             boundsMin = float3{ MathUtil::min( boundsMin._x, point._x ), MathUtil::min( boundsMin._y, point._y ), MathUtil::min( boundsMin._z, point._z ) };
             boundsMax = float3{ MathUtil::max( boundsMax._x, point._x ), MathUtil::max( boundsMax._y, point._y ), MathUtil::max( boundsMax._z, point._z ) };

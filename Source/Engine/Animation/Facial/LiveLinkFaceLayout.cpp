@@ -69,10 +69,10 @@ namespace sw
             static unordered_map<hashed_string, uint32> makeChannelIndexMap( const LiveLinkFaceLayout& layout )
             {
                 unordered_map<hashed_string, uint32> channelIndexMap;
-                channelIndexMap.reserve( layout._channelList.size() );
-                for ( size_t channelIndex = 0; channelIndex < layout._channelList.size(); ++channelIndex )
+                channelIndexMap.reserve( layout._channels.size() );
+                for ( size_t channelIndex = 0; channelIndex < layout._channels.size(); ++channelIndex )
                 {
-                    channelIndexMap.emplace( layout._channelList[channelIndex], static_cast<uint32>( channelIndex ) );
+                    channelIndexMap.emplace( layout._channels[channelIndex], static_cast<uint32>( channelIndex ) );
                 }
                 return channelIndexMap;
             }
@@ -98,16 +98,16 @@ namespace sw
     void LiveLinkFaceLayout::validate( ValidationContext& context ) const
     {
         unordered_set<hashed_string> seenSet;
-        seenSet.reserve( _channelList.size() );
-        for ( size_t channelIndex = 0; channelIndex < _channelList.size(); ++channelIndex )
+        seenSet.reserve( _channels.size() );
+        for ( size_t channelIndex = 0; channelIndex < _channels.size(); ++channelIndex )
         {
-            if ( _channelList[channelIndex].empty() || seenSet.insert( _channelList[channelIndex] ).second == false )
+            if ( _channels[channelIndex].empty() || seenSet.insert( _channels[channelIndex] ).second == false )
             {
                 context.addError( "LiveLinkFace.LiveLinkFaceLayout", "channel %# needs a unique, non-empty name", channelIndex );
                 return;
             }
         }
-        if ( _channelList.empty() )
+        if ( _channels.empty() )
         {
             context.addError( "LiveLinkFace.LiveLinkFaceLayout2", "Live Link Face layout has no channels" );
             return;
@@ -116,7 +116,7 @@ namespace sw
 
     optional<uint32> LiveLinkFaceLayout::findChannelIndex( const hashed_string& channel ) const
     {
-        return VectorUtil::findIndex<uint32>( _channelList, channel );
+        return VectorUtil::findIndex<uint32>( _channels, channel );
     }
 
     bool LiveLinkFaceMapping::postLoad( string_view sourceLabel )
@@ -133,13 +133,13 @@ namespace sw
         unordered_set<hashed_string>               seenSet;
         for ( const LiveLinkFaceExpression& expression : _expressions )
         {
-            const bool bBadExpression = expression._expression.empty() || expression._channelList.empty() || seenSet.insert( expression._expression ).second == false;
+            const bool bBadExpression = expression._expression.empty() || expression._channels.empty() || seenSet.insert( expression._expression ).second == false;
             if ( bBadExpression )
             {
                 SW_LOG_ERROR_ID( "LiveLinkFace.LiveLinkFaceMapping2", "Live Link Face mapping '%#': expression '%#' needs a unique name and at least one channel", sourceLabel, expression._expression.c_str() );
                 return false;
             }
-            for ( const LiveLinkFaceChannelWeight& channel : expression._channelList )
+            for ( const LiveLinkFaceChannelWeight& channel : expression._channels )
             {
                 if ( channelIndexMap.find( channel._channel ) == channelIndexMap.end() )
                 {
@@ -170,14 +170,14 @@ namespace sw
         frame._frameNumber = reader.readInt32();
         reader.skipBytes( sizeof( float32 ) + 2 * sizeof( int32 ) ); // 서브프레임 · 프레임 속도(분자 · 분모) — 얼굴 값만 쓴다
         const uint8 channelCount = reader.readUint8();
-        if ( reader.hasFailed() == false && channelCount != layout._channelList.size() )
+        if ( reader.hasFailed() == false && channelCount != layout._channels.size() )
         {
-            formatTruncated( details, constant::buffer::kMax64, "packet %#, layout %#", static_cast<uint32>( channelCount ), static_cast<uint32>( layout._channelList.size() ) );
+            formatTruncated( details, constant::buffer::kMax64, "packet %#, layout %#", static_cast<uint32>( channelCount ), static_cast<uint32>( layout._channels.size() ) );
             return unexpected( Error{ ErrorType::InvalidArgument, "packet channel count differs from the layout", details } );
         }
-        frame._valueList.resize( channelCount );
+        frame._values.resize( channelCount );
         bool bAllFinite = true;
-        for ( float32& value : frame._valueList )
+        for ( float32& value : frame._values )
         {
             const float32 raw = reader.readFloat32();
             bAllFinite        = bAllFinite && MathUtil::isFinite( raw );
@@ -206,8 +206,8 @@ namespace sw
         ByteOrderCodec::appendUint32<ByteOrder::Big>( outBytes, BitUtil::floatToBits( 0.0f ) );
         ByteOrderCodec::appendUint32<ByteOrder::Big>( outBytes, LiveLinkFaceLayoutInternal::kPacketFrameRate );
         ByteOrderCodec::appendUint32<ByteOrder::Big>( outBytes, 1u );
-        outBytes.push_back( static_cast<uint8>( frame._valueList.size() ) );
-        for ( const float32 value : frame._valueList )
+        outBytes.push_back( static_cast<uint8>( frame._values.size() ) );
+        for ( const float32 value : frame._values )
         {
             ByteOrderCodec::appendUint32<ByteOrder::Big>( outBytes, BitUtil::floatToBits( value ) );
         }
@@ -217,7 +217,7 @@ namespace sw
     {
         _expressions.clear();
         _expressionIndexMap.clear();
-        _channelCount = static_cast<uint32>( layout._channelList.size() );
+        _channelCount = static_cast<uint32>( layout._channels.size() );
         _bHasFrame    = SW_FALSE;
         ++_generation;
         const unordered_map<hashed_string, uint32> channelIndexMap = LiveLinkFaceLayoutInternal::makeChannelIndexMap( layout );
@@ -225,7 +225,7 @@ namespace sw
         {
             ExpressionInput input{};
             input._expression = expression._expression;
-            for ( const LiveLinkFaceChannelWeight& channel : expression._channelList )
+            for ( const LiveLinkFaceChannelWeight& channel : expression._channels )
             {
                 // 읽기(`LiveLinkFaceMapping::postLoad`)가 같은 배치로 이미 걸렀다 — 다른 배치와 짝지어 넘기면 그 채널은 알리고 뺀다.
                 const auto channelIt = channelIndexMap.find( channel._channel );
@@ -245,14 +245,14 @@ namespace sw
 
     void LiveLinkFaceSource::applyFrame( const LiveLinkFaceFrame& frame )
     {
-        if ( frame._valueList.size() != _channelCount )
+        if ( frame._values.size() != _channelCount )
             return;
         for ( ExpressionInput& input : _expressions )
         {
             input._value = 0.0f;
             for ( size_t index = 0; index < input._channelIndices.size(); ++index )
             {
-                input._value += frame._valueList[input._channelIndices[index]] * input._scales[index];
+                input._value += frame._values[input._channelIndices[index]] * input._scales[index];
             }
         }
         _bHasFrame = SW_TRUE;

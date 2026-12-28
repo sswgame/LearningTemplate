@@ -654,10 +654,10 @@ namespace sw
     void SkeletalAnimatorComponent::declareParameters()
     {
         // 연결 레이어 그래프도 같은 파라미터 칸을 읽는다 — 선언을 합친다. 같은 이름이 다른 종류면 declare 가 오류를 남긴다.
-        vector<AnimationParameterEntry> declaredList = _graph._parameterList;
+        vector<AnimationParameterEntry> declaredList = _graph._parameters;
         for ( const unique_ptr<LinkedLayerGraph>& linked : _linkedGraphs )
         {
-            for ( const AnimationParameterEntry& parameter : linked->_graph._parameterList )
+            for ( const AnimationParameterEntry& parameter : linked->_graph._parameters )
             {
                 declaredList.push_back( parameter );
             }

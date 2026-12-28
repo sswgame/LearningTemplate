@@ -275,6 +275,6 @@ namespace sw
         PROPERTY( RuntimeState )
         vector<PartyMember> _members{};
         PROPERTY( Transient )
-        vector<CompiledRule> _ruleList{}; ///< `_definitions` 과 같은 차례(`onBeginPlay`)
+        vector<CompiledRule> _rules{}; ///< `_definitions` 과 같은 차례(`onBeginPlay`)
     };
 } // namespace sw

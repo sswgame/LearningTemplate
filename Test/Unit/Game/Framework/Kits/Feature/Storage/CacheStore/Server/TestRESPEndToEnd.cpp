@@ -71,7 +71,7 @@ namespace
             int32             count = 0;
             for ( const auto& [packed, pPeer] : _peerMap )
             {
-                for ( const string& subscribed : pPeer->_channelList )
+                for ( const string& subscribed : pPeer->_channels )
                 {
                     if ( subscribed == channel )
                         ++count;
@@ -120,7 +120,7 @@ namespace
         struct Peer
         {
             RESPParser     _parser{};
-            vector<string> _channelList{};
+            vector<string> _channels{};
         };
 
         void reply( StreamConnectionHandle handle, string_view text ) { (void)_transport->send( handle, reinterpret_cast<const uint8*>( text.data() ), static_cast<int32>( text.size() ) ); }
@@ -159,7 +159,7 @@ namespace
             }
             else if ( name == "SUBSCRIBE" && arguments.size() == 2 )
             {
-                peer._channelList.push_back( arguments[1] );
+                peer._channels.push_back( arguments[1] );
                 StringBuilder<constant::buffer::kMax256> text;
                 text.appendFormat( "*3\r\n$9\r\nsubscribe\r\n%#:1\r\n", makeBulk( arguments[1] ) );
                 reply( handle, text.view() );
@@ -187,7 +187,7 @@ namespace
             int32 receiverCount = 0;
             for ( const auto& [packed, pPeer] : _peerMap )
             {
-                for ( const string& subscribed : pPeer->_channelList )
+                for ( const string& subscribed : pPeer->_channels )
                 {
                     if ( subscribed != channel )
                         continue;

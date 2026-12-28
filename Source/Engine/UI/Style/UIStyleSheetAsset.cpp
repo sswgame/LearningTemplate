@@ -64,7 +64,7 @@ namespace sw
                     if ( def._name == def._extends )
                         return fail( context, element, "TypeVariation needs _name and a different _extends" );
                     vector<UIStyleRule> rules;
-                    for ( const UIStyleRule& rule : _pSheet->_ruleList )
+                    for ( const UIStyleRule& rule : _pSheet->_rules )
                     {
                         UIStyleRule clone = rule;
                         bool        bUses{ false };
@@ -84,11 +84,11 @@ namespace sw
                     }
                     if ( rules.empty() )
                         return failFormat( context, element, "TypeVariation '%#' extends class '%#' that no rule uses", def._name.c_str(), def._extends.c_str() );
-                    for ( UIStyleRule& rule : _pSheet->_ruleList )
+                    for ( UIStyleRule& rule : _pSheet->_rules )
                     {
                         rules.push_back( std::move( rule ) );
                     }
-                    _pSheet->_ruleList = std::move( rules );
+                    _pSheet->_rules = std::move( rules );
                     return true;
                 }
 
@@ -156,7 +156,7 @@ namespace sw
                 {
                     UIStyleRule rule{};
                     rule._sourceLine = findLine( element );
-                    // 선택자 밖의 속성은 스타일 필드라 열린 이름 목록(`UIStyleRuleDef::_entryList`)이 받는다.
+                    // 선택자 밖의 속성은 스타일 필드라 열린 이름 목록(`UIStyleRuleDef::_entries`)이 받는다.
                     const auto [def, bRead] = XMLFields::readProperties<UIStyleRuleDef>( element, _source, context );
                     if ( bRead == false )
                         return false;
@@ -167,7 +167,7 @@ namespace sw
                         return failFormat( context, element, "%#", selector.error() );
 
                     const TypeInfo& styleType = *WidgetStyle::StaticType();
-                    for ( const NamedText& entry : def._entryList )
+                    for ( const NamedText& entry : def._entries )
                     {
                         const utf8*         pName = entry._name.c_str();
                         UIStyleField        field{};
@@ -188,7 +188,7 @@ namespace sw
                         const auto [nested, bNestedRead] = XMLFields::readProperties<UIStyleNestedDef>( child, _source, context );
                         if ( bNestedRead == false )
                             return false;
-                        for ( const NamedText& entry : nested._entryList )
+                        for ( const NamedText& entry : nested._entries )
                         {
                             const PropertyInfo* pInner = pNested->findPropertyByNameText( entry._name.c_str() );
                             if ( pInner == nullptr )
@@ -197,7 +197,7 @@ namespace sw
                                 return false;
                         }
                     }
-                    _pSheet->_ruleList.push_back( std::move( rule ) );
+                    _pSheet->_rules.push_back( std::move( rule ) );
                     return true;
                 }
             };

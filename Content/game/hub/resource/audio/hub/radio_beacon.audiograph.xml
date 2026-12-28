@@ -2,17 +2,17 @@
 <AudioGraphDef _output="Level" _duration="20">
 	<_nodes>
 		<AudioGraphNodeDef _name="Source" _type="Sine">
-			<_parameterList>
+			<_parameters>
 				<AudioGraphParameterDef _name="frequencyHz" _value="660" />
-			</_parameterList>
+			</_parameters>
 		</AudioGraphNodeDef>
 		<AudioGraphNodeDef _name="Level" _type="Gain">
 			<_inputs>
 				<item>Source</item>
 			</_inputs>
-			<_parameterList>
+			<_parameters>
 				<AudioGraphParameterDef _name="volumeDb" _value="-22" />
-			</_parameterList>
+			</_parameters>
 		</AudioGraphNodeDef>
 	</_nodes>
 </AudioGraphDef>

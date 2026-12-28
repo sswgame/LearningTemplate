@@ -4,7 +4,7 @@
 // EXPECT-GEN: #if !defined( SW_SHIPPING )
 // EXPECT-GEN: PropertyMetadataDesc kMeta2{ PropertyMetadataFlag::kTransient }
 // EXPECT-GEN: static constexpr PropertyDesc kDevProperties[] =
-// EXPECT-GEN: { "_entryList",
+// EXPECT-GEN: { "_entries",
 // EXPECT-GEN: { "_scratchList",
 // EXPECT-GEN: { "_bDirty",
 // EXPECT-GEN: offsetof( Self, _pOwned )
@@ -39,7 +39,7 @@ namespace sw::fixture
         PROPERTY( Transient, ReadOnly )
         int32 _shown{ 0 };
         PROPERTY( CustomState )
-        vector<int32> _entryList{};
+        vector<int32> _entries{};
         PROPERTY( Transient )
         vector<int32> _scratchList{};
         PROPERTY( Transient )

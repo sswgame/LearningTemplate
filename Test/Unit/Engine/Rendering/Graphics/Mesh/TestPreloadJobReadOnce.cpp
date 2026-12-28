@@ -68,7 +68,7 @@ namespace
     MeshAssetData makeTriangle()
     {
         MeshAssetData data{};
-        data._vertexList.resize( 3 );
+        data._vertices.resize( 3 );
         const float32 positions[3][2] = {
             {0.0f, 0.0f},
             {1.0f, 0.0f},
@@ -76,12 +76,12 @@ namespace
         };
         for ( uint32 index = 0; index < 3; ++index )
         {
-            data._vertexList[index]._positionArray[0] = positions[index][0];
-            data._vertexList[index]._positionArray[1] = positions[index][1];
-            data._vertexList[index]._normalArray[2]   = 1.0f;
-            data._vertexList[index]._colorArray[3]    = 1.0f;
+            data._vertices[index]._positions[0] = positions[index][0];
+            data._vertices[index]._positions[1] = positions[index][1];
+            data._vertices[index]._normals[2]   = 1.0f;
+            data._vertices[index]._colors[3]    = 1.0f;
         }
-        data._indexList = vector<uint32>{ 0, 1, 2 };
+        data._indices = vector<uint32>{ 0, 1, 2 };
         return data;
     }
 } // namespace

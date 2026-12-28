@@ -209,7 +209,7 @@ namespace sw
     {
         const auto isKnownEnemy = [this]( const CatalogKey<JRPGEnemyDef>& enemy )
         { return _pCatalog->findEnemy( enemy.key() ) != nullptr; };
-        for ( const StoryCharacterDef& character : _storyRules._characterList )
+        for ( const StoryCharacterDef& character : _storyRules._characters )
         {
             const bool bHero = VectorUtil::findIf( _heroes, [&character]( const CatalogKey<JRPGClassDef>& hero )
             { return hero.key() == character._id; } ) != nullptr;
@@ -272,8 +272,8 @@ namespace sw
 
     void JRPGGameModeComponent::prepareProgress()
     {
-        if ( _progress._roster.getCurrent().empty() && _storyRules._characterList.empty() == false )
-            (void)_progress._roster.switchTo( _storyRules, _storyRules._characterList.front()._id ); // 목록의 주인공이라 거절되지 않는다
+        if ( _progress._roster.getCurrent().empty() && _storyRules._characters.empty() == false )
+            (void)_progress._roster.switchTo( _storyRules, _storyRules._characters.front()._id ); // 목록의 주인공이라 거절되지 않는다
         advanceDungeonDay();
     }
 
@@ -300,7 +300,7 @@ namespace sw
     int32 JRPGGameModeComponent::getStoryHeroIndex() const
     {
         const StoryCharacterDef* pCharacter = _storyRules.findCharacter( _progress._roster.getCurrent() );
-        return pCharacter != nullptr ? static_cast<int32>( pCharacter - _storyRules._characterList.data() ) : constant::invalid_index::kInt32;
+        return pCharacter != nullptr ? static_cast<int32>( pCharacter - _storyRules._characters.data() ) : constant::invalid_index::kInt32;
     }
 
     int32 JRPGGameModeComponent::getDungeonEntries() const
@@ -320,10 +320,10 @@ namespace sw
 
     bool JRPGGameModeComponent::submitNextHero()
     {
-        const int32 count = static_cast<int32>( _storyRules._characterList.size() );
+        const int32 count = static_cast<int32>( _storyRules._characters.size() );
         if ( count < 2 )
             return false;
-        return submitHero( _storyRules._characterList[static_cast<size_t>( MathUtil::wrapIndex( getStoryHeroIndex() + 1, count ) )]._id );
+        return submitHero( _storyRules._characters[static_cast<size_t>( MathUtil::wrapIndex( getStoryHeroIndex() + 1, count ) )]._id );
     }
 
     bool JRPGGameModeComponent::submitDungeon()

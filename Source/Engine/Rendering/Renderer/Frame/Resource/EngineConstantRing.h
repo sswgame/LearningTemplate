@@ -80,8 +80,8 @@ namespace sw
             ScopedLock<mutex> lock{ _mutex };
             for ( uint32 index = 0; index < _entryCount; ++index )
             {
-                if ( _entryArray[index]._layoutHash == layoutHash )
-                    return _entryArray[index];
+                if ( _entries[index]._layoutHash == layoutHash )
+                    return _entries[index];
             }
             return nullopt;
         }
@@ -97,19 +97,19 @@ namespace sw
             ScopedLock<mutex>       lock{ _mutex };
             for ( uint32 index = 0; index < _entryCount; ++index )
             {
-                if ( _entryArray[index]._layoutHash == layoutHash )
-                    return _entryArray[index];
+                if ( _entries[index]._layoutHash == layoutHash )
+                    return _entries[index];
             }
             Entry made       = make();
             made._layoutHash = layoutHash;
             if ( made._index != kInvalidDescriptorIndex && _entryCount < kMaxEntryCount )
-                _entryArray[_entryCount++] = made;
+                _entries[_entryCount++] = made;
             return made;
         }
 
     private:
         mutable mutex _mutex;
-        Entry         _entryArray[kMaxEntryCount]{};
+        Entry         _entries[kMaxEntryCount]{};
         uint32        _entryCount{ 0 };
         uint32        _generation{ 1 }; ///< 0 은 "찾은 적 없음" 이라 1 부터다
     };
@@ -206,7 +206,7 @@ namespace sw
         /** @brief 한 프레임이 쓰는 덩어리 묶음입니다. 덩어리 버퍼와, 그것을 자른 슬롯(구간 · 디스크립터)이다. */
         struct FrameSlots
         {
-            vector<RHIBufferHandle> _chunkList;
+            vector<RHIBufferHandle> _chunks;
             vector<Slot>            _slots;
         };
 

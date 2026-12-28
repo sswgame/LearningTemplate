@@ -42,7 +42,7 @@ namespace sw
         for ( int32 floor = 0; floor < _floorCount; ++floor )
         {
             const hashed_string forcedType = getForcedType( floor );
-            const bool          bAllowed   = ContainerUtil::containsIf( _ruleList, [&type, floor]( const RunNodeRule& rule )
+            const bool          bAllowed   = ContainerUtil::containsIf( _rules, [&type, floor]( const RunNodeRule& rule )
             { return rule._type == type && RunMapInternal::allowsType( rule, floor, hashed_string{} ); } );
             if ( forcedType.empty() ? bAllowed : forcedType == type )
                 return true;
@@ -70,7 +70,7 @@ namespace sw
         {
             RunMapRules& _settings;
 
-            bool loadNode( const XMLNode& node, ValidationContext& context ) { return GameDataXML::readInto( node, context, _settings._ruleList ); }
+            bool loadNode( const XMLNode& node, ValidationContext& context ) { return GameDataXML::readInto( node, context, _settings._rules ); }
             bool loadFloor( const XMLNode& node, ValidationContext& context )
             {
                 auto [forced, bForcedRead] = XMLFields::readProperties<RunForcedFloorDef>( node, context );
@@ -91,7 +91,7 @@ namespace sw
         };
         RunMapElementReader reader{ settings };
         bValid = XMLCatalogLoader::readInDocumentOrder( reader, XMLCatalogRoot{ document, root }, context, kElements ).isClean();
-        if ( settings._ruleList.empty() )
+        if ( settings._rules.empty() )
         {
             context.addError( "RunMap.RunMapNeedsLeastOne", "<RunMap> needs at least one <Node type=\"...\"/>" );
             bValid = false;
@@ -102,7 +102,7 @@ namespace sw
 
     int32 RunMap::getOrCreateNode( int32 floor, int32 column )
     {
-        int32& cell = _cellList[MathUtil::multiplySize( floor, _columnCount ) + static_cast<size_t>( column )];
+        int32& cell = _cells[MathUtil::multiplySize( floor, _columnCount ) + static_cast<size_t>( column )];
         if ( cell < 0 )
         {
             RunNode node;
@@ -119,10 +119,10 @@ namespace sw
         if ( fromColumn == toColumn )
             return false;
         // 옆 열에서 거꾸로 이어진 선이 있으면 X 자로 엇갈린다.
-        const int32 neighborIndex = _cellList[MathUtil::multiplySize( floor, _columnCount ) + static_cast<size_t>( toColumn )];
+        const int32 neighborIndex = _cells[MathUtil::multiplySize( floor, _columnCount ) + static_cast<size_t>( toColumn )];
         if ( neighborIndex < 0 )
             return false;
-        const int32 targetIndex = _cellList[MathUtil::multiplySize( floor + 1, _columnCount ) + static_cast<size_t>( fromColumn )];
+        const int32 targetIndex = _cells[MathUtil::multiplySize( floor + 1, _columnCount ) + static_cast<size_t>( fromColumn )];
         if ( targetIndex < 0 )
             return false;
         const vector<int32>& nextList = _nodes[static_cast<size_t>( neighborIndex )]._nextList;
@@ -140,7 +140,7 @@ namespace sw
         for ( int32 attempt = 0; attempt < 2 && total <= 0.0f; ++attempt )
         {
             blockedType = attempt == 0 ? previousType : hashed_string{};
-            for ( const RunNodeRule& rule : settings._ruleList )
+            for ( const RunNodeRule& rule : settings._rules )
             {
                 total += RunMapInternal::allowsType( rule, floor, blockedType ) ? rule._weight : 0.0f;
             }
@@ -148,7 +148,7 @@ namespace sw
         SW_ASSERT( total > 0.0f );
         float32       pick = random.nextFloat() * total;
         hashed_string lastAllowed;
-        for ( const RunNodeRule& rule : settings._ruleList )
+        for ( const RunNodeRule& rule : settings._rules )
         {
             if ( RunMapInternal::allowsType( rule, floor, blockedType ) == false )
                 continue;
@@ -173,7 +173,7 @@ namespace sw
         for ( int32 floor = 0; floor < settings._floorCount; ++floor )
         {
             const bool bForced  = settings.getForcedType( floor ).empty() == false;
-            const bool bCovered = ContainerUtil::containsIf( settings._ruleList, [floor]( const RunNodeRule& rule )
+            const bool bCovered = ContainerUtil::containsIf( settings._rules, [floor]( const RunNodeRule& rule )
             { return RunMapInternal::allowsType( rule, floor, hashed_string{} ); } );
             if ( bForced || bCovered )
                 continue;
@@ -185,7 +185,7 @@ namespace sw
         _columnCount = settings._columnCount;
         _current     = kStart;
         _nodes.clear();
-        _cellList.assign( MathUtil::multiplySize( _floorCount, _columnCount ), constant::invalid_index::kInt32 );
+        _cells.assign( MathUtil::multiplySize( _floorCount, _columnCount ), constant::invalid_index::kInt32 );
 
         // 길을 아래에서 위로 긋는다. 마지막 층 바로 아래까지 긋는다. 첫 두 길은 서로 다른 열에서 시작한다.
         const int32 lastFloor  = _floorCount - 1;
@@ -257,7 +257,7 @@ namespace sw
         {
             for ( int32 column = 0; column < _columnCount; ++column )
             {
-                const int32 index = _cellList.empty() ? constant::invalid_index::kInt32 : _cellList[static_cast<size_t>( column )];
+                const int32 index = _cells.empty() ? constant::invalid_index::kInt32 : _cells[static_cast<size_t>( column )];
                 if ( index >= 0 )
                     outNodes.push_back( index );
             }
@@ -295,8 +295,8 @@ namespace sw
     {
         // 칸의 번호는 고를 수 있는 노드가 되어 `_current` 로 들어간다. 노드 밖이면 다음 조회가 범위 밖을 읽는다.
         const int32 nodeCount = static_cast<int32>( _nodes.size() );
-        bool        bValid    = static_cast<int64>( _floorCount ) * _columnCount == static_cast<int64>( _cellList.size() ) && _current < nodeCount;
-        for ( const int32 cell : _cellList )
+        bool        bValid    = static_cast<int64>( _floorCount ) * _columnCount == static_cast<int64>( _cells.size() ) && _current < nodeCount;
+        for ( const int32 cell : _cells )
         {
             bValid = bValid && cell < nodeCount;
         }

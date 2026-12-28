@@ -78,7 +78,7 @@ namespace sw
     DestructionNetSession::DestructionNetSession()
         : _server{}
         , _client{}
-        , _entryList{}
+        , _entries{}
         , _entryIndexMap{}
         , _records{}
         , _pManager{ nullptr }
@@ -101,7 +101,7 @@ namespace sw
         shutdown();
         _side       = side;
         _serverTick = 0;
-        _entryList.clear();
+        _entries.clear();
         _entryIndexMap.clear();
         _records.clear();
         _pManager    = &manager;
@@ -132,7 +132,7 @@ namespace sw
         registerNumberedObjects();
         INetMessageHandler* pHandler = side == NetPeerRole::Server ? static_cast<INetMessageHandler*>( &_server ) : static_cast<INetMessageHandler*>( &_client );
         _routerSubscription          = router.registerHandler( pHandler ); // 앞의 `shutdown` 이 이전 등록을 풀었다 — 다시 시작해도 겹치지 않는다
-        SW_LOG_INFO_ID( "DestructionNetSession.DestructionNetSessionStarted", "Destruction net session started as %# with %# objects", side == NetPeerRole::Server ? "server" : "client", static_cast<uint32>( _entryList.size() ) );
+        SW_LOG_INFO_ID( "DestructionNetSession.DestructionNetSessionStarted", "Destruction net session started as %# with %# objects", side == NetPeerRole::Server ? "server" : "client", static_cast<uint32>( _entries.size() ) );
     }
 
     void DestructionNetSession::registerNumberedObjects()
@@ -141,20 +141,20 @@ namespace sw
         _pManager->getSubsystem<NetObjectTableSubsystem>().collectObjects( objects );
         const NetObjectTableSubsystem& table = _pManager->getSubsystem<NetObjectTableSubsystem>();
         // 등록된 번호는 멤버 색인(`_entryIndexMap`)으로 가린다 — 오브젝트마다 항목 목록을 훑지 않는다. 항목 순서는 오브젝트를 만나는 순서 그대로다.
-        _entryIndexMap.reserve( _entryList.size() + objects.size() );
+        _entryIndexMap.reserve( _entries.size() + objects.size() );
         for ( GameObject* pObject : objects )
         {
             FractureComponent* pFracture = pObject->getComponent<FractureComponent>();
             if ( pFracture == nullptr )
                 continue;
             const NetObjectID netID = table.findID( *pObject );
-            if ( netID == 0 || _entryIndexMap.emplace( netID, static_cast<uint32>( _entryList.size() ) ).second == false )
+            if ( netID == 0 || _entryIndexMap.emplace( netID, static_cast<uint32>( _entries.size() ) ).second == false )
                 continue;
             Entry entry{};
             entry._fracture = TComponentHandle<FractureComponent>{ pFracture };
             entry._name     = string{ pObject->getName().c_str() };
             entry._netID    = netID;
-            _entryList.push_back( entry );
+            _entries.push_back( entry );
             if ( _side == NetPeerRole::Server )
                 _server.registerObject( netID, *pFracture );
             else
@@ -164,21 +164,21 @@ namespace sw
 
     void DestructionNetSession::removeDestroyedObjects()
     {
-        const size_t removedCount = VectorUtil::removeIf( _entryList, [this]( const Entry& entry )
+        const size_t removedCount = VectorUtil::removeIf( _entries, [this]( const Entry& entry )
         { return _pManager->resolveComponent( entry._fracture ) == nullptr; } );
         if ( removedCount == 0 )
             return;
         _entryIndexMap.clear();
-        for ( size_t index = 0; index < _entryList.size(); ++index )
+        for ( size_t index = 0; index < _entries.size(); ++index )
         {
-            _entryIndexMap.emplace( _entryList[index]._netID, static_cast<uint32>( index ) );
+            _entryIndexMap.emplace( _entries[index]._netID, static_cast<uint32>( index ) );
         }
     }
 
     void DestructionNetSession::collectObjectIDs( vector<NetObjectID>& outNetIDs ) const
     {
         outNetIDs.clear();
-        for ( const Entry& entry : _entryList )
+        for ( const Entry& entry : _entries )
         {
             outNetIDs.push_back( entry._netID );
         }
@@ -232,8 +232,8 @@ namespace sw
     {
         // 등록 순서가 아니라 번호 순으로 접는다 — 서버와 클라이언트가 번호를 받는 순서가 달라도 같은 값이다.
         vector<DestructionHashBody> entryHashes;
-        entryHashes.reserve( _entryList.size() );
-        for ( const Entry& entry : _entryList )
+        entryHashes.reserve( _entries.size() );
+        for ( const Entry& entry : _entries )
         {
             const FractureComponent* const pFracture = _pManager->resolveComponent( entry._fracture );
             if ( pFracture == nullptr )
@@ -262,7 +262,7 @@ namespace sw
     string_view DestructionNetSession::findObjectName( NetObjectID netID ) const
     {
         const auto it = _entryIndexMap.find( netID );
-        return it != _entryIndexMap.end() ? string_view{ _entryList[it->second]._name } : string_view{};
+        return it != _entryIndexMap.end() ? string_view{ _entries[it->second]._name } : string_view{};
     }
 
     string DestructionNetSession::formatHashLine( NetPeerRole side, const DestructionHashBody& record, string_view objectName )
@@ -279,7 +279,7 @@ namespace sw
 
     void DestructionNetSession::recordChangedHashes()
     {
-        for ( Entry& entry : _entryList )
+        for ( Entry& entry : _entries )
         {
             const FractureComponent* const pFracture = _pManager->resolveComponent( entry._fracture );
             if ( pFracture == nullptr )

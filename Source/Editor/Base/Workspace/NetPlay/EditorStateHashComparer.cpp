@@ -15,7 +15,7 @@ namespace sw::editor
 {
     EditorStateHashComparer::EditorStateHashComparer()
         : _sources{}
-        , _channelArray{}
+        , _channels{}
         , _clientProcesses{ constant::invalid_index::kInt32, constant::invalid_index::kInt32 }
         , _comparison{}
         , _differingObjects{}
@@ -85,7 +85,7 @@ namespace sw::editor
         EditorStateHashSource& source = _sources[sourceIndex];
         source._label                 = string( label );
         source._samples.swap( samples );
-        _channelArray[sourceIndex]    = ChannelOrigin{};                 // 채널에서 읽었으면 loadFromChannel 이 곧 다시 채운다
+        _channels[sourceIndex]        = ChannelOrigin{};                 // 채널에서 읽었으면 loadFromChannel 이 곧 다시 채운다
         _clientProcesses[sourceIndex] = constant::invalid_index::kInt32; // 클라이언트에서 읽었으면 탭이 setClientOrigin 으로 다시 적는다
         _bComparisonCurrent           = SW_FALSE;
         _bObjectComparison            = SW_FALSE;
@@ -136,7 +136,7 @@ namespace sw::editor
             labelBuilder.appendFormat( "%# [%#]", remote.toString(), _hashChannel );
         if ( loadFromReport( sourceIndex, labelBuilder.view(), body ) == false )
             return false;
-        _channelArray[sourceIndex] = ChannelOrigin{ remote, SecretText( token ), true };
+        _channels[sourceIndex] = ChannelOrigin{ remote, SecretText( token ), true };
         return true;
     }
 
@@ -144,7 +144,7 @@ namespace sw::editor
     {
         if ( validateSourceIndex( sourceIndex ) == false )
             return false;
-        const ChannelOrigin& origin = _channelArray[sourceIndex];
+        const ChannelOrigin& origin = _channels[sourceIndex];
         if ( origin._bValid == false )
         {
             StringBuilder<constant::buffer::kMax256> lastErrorBuilder;
@@ -188,7 +188,7 @@ namespace sw::editor
 
     bool EditorStateHashComparer::hasChannelOrigin( int32 sourceIndex ) const
     {
-        return 0 <= sourceIndex && sourceIndex < kSourceCount && _channelArray[sourceIndex]._bValid;
+        return 0 <= sourceIndex && sourceIndex < kSourceCount && _channels[sourceIndex]._bValid;
     }
 
     bool EditorStateHashComparer::compareObjects( uint64 leftTick, const vector<GameObjectHash>& leftList, uint64 rightTick, const vector<GameObjectHash>& rightList )
@@ -239,7 +239,7 @@ namespace sw::editor
         if ( validateSourceIndex( sourceIndex ) == false )
             return;
         _sources[sourceIndex]         = EditorStateHashSource{};
-        _channelArray[sourceIndex]    = ChannelOrigin{};
+        _channels[sourceIndex]        = ChannelOrigin{};
         _clientProcesses[sourceIndex] = constant::invalid_index::kInt32;
         _bComparisonCurrent           = SW_FALSE;
         _bObjectComparison            = SW_FALSE;

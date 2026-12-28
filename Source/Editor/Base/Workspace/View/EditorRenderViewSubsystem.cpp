@@ -115,13 +115,13 @@ namespace sw::editor
 
     const EditorPreviewTargetState* EditorRenderViewSubsystem::findUIPreviewTargetState( uint32 id ) const
     {
-        return VectorUtil::findBy<&EditorPreviewTargetState::_id>( _uiTargets._previewList, id );
+        return VectorUtil::findBy<&EditorPreviewTargetState::_id>( _uiTargets._previews, id );
     }
 
     void EditorRenderViewSubsystem::applyReadyAndPublishTargets()
     {
         EditorTargetSnapshot& states = _gameTargets;
-        states._previewList.clear();
+        states._previews.clear();
         for ( const EditorViewType type : EnumRange<EditorViewType>{} )
         {
             applyIfReady( _viewTargets[type] );
@@ -130,7 +130,7 @@ namespace sw::editor
         for ( EditorPreviewViewTarget& preview : _previewTargets )
         {
             applyIfReady( preview._target );
-            states._previewList.push_back( EditorPreviewTargetState{ EditorViewTargetState::capture( preview._target ), preview._id } );
+            states._previews.push_back( EditorPreviewTargetState{ EditorViewTargetState::capture( preview._target ), preview._id } );
         }
         ScopedLock<mutex> lock{ _targetStatesMutex };
         _publishedTargets = states; // 복사 대입이라 게시 쪽 저장 공간도 다시 쓴다
@@ -185,7 +185,7 @@ namespace sw::editor
             _bPreviewOverflowLogged = SW_TRUE;
             return;
         }
-        EditorUIFrameOutput::PreviewRequest& submit = _uiFrame._previewArray[_uiFrame._previewCount++];
+        EditorUIFrameOutput::PreviewRequest& submit = _uiFrame._previews[_uiFrame._previewCount++];
         submit._id                                  = id;
         submit._sceneKey                            = sceneKey;
         submit._viewProj                            = viewProj;
@@ -197,7 +197,7 @@ namespace sw::editor
         uint32 count = 0;
         for ( uint32 submitIndex = 0; submitIndex < frame._previewCount && count < capacity; ++submitIndex )
         {
-            const EditorUIFrameOutput::PreviewRequest& submit   = frame._previewArray[submitIndex];
+            const EditorUIFrameOutput::PreviewRequest& submit   = frame._previews[submitIndex];
             const EditorPreviewViewTarget* const       pPreview = findPreviewTarget( submit._id ); // 넘긴 뒤 창이 닫혔으면 없다
             const bool                                 bVisible = pPreview != nullptr && pPreview->_target._renderTarget != nullptr;
             if ( bVisible == false )

@@ -76,12 +76,12 @@ namespace sw::editor
             if ( bWeight && inoutMesh.hasWeight() == false )
                 inoutMesh._weights.assign( vertexCount, 0.0f );
             if ( bWeight == false && inoutMesh.hasColor() == false )
-                inoutMesh._colorList.assign( vertexCount, float4{ 1.0f, 1.0f, 1.0f, 1.0f } );
+                inoutMesh._colors.assign( vertexCount, float4{ 1.0f, 1.0f, 1.0f, 1.0f } );
 
             const float3& paintColor = getVector3( _colorParam );
             for ( size_t vertexIndex = 0; vertexIndex < vertexCount; ++vertexIndex )
             {
-                const float3& point = inoutMesh._positionList[vertexIndex];
+                const float3& point = inoutMesh._positions[vertexIndex];
                 for ( size_t brushIndex = 0; brushIndex < brushCount; ++brushIndex )
                 {
                     const float32* pBrush   = numbers.data() + brushIndex * kBrushStride;
@@ -96,7 +96,7 @@ namespace sw::editor
                     }
                     else
                     {
-                        float4&      color  = inoutMesh._colorList[vertexIndex];
+                        float4&      color  = inoutMesh._colors[vertexIndex];
                         const float3 target = bErase ? float3{ 1.0f, 1.0f, 1.0f } : paintColor;
                         color._x            = MathUtil::lerpDelta( color._x, target._x, coverage );
                         color._y            = MathUtil::lerpDelta( color._y, target._y, coverage );

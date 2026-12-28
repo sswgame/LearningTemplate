@@ -491,8 +491,8 @@ SW_TEST_CASE( CoopPawnNetSimulationTest, DroppedPickupStateOutsideItsRangeIsReje
 SW_TEST_CASE( CoopPawnNetSimulationTest, StateOutsideItsRangeIsRejected )
 {
     CoopPawnNetState state;
-    state._bodyList.resize( 2 );
-    state._bodyList[1]._position = float3{ 1.0f, 2.0f, 3.0f };
+    state._bodies.resize( 2 );
+    state._bodies[1]._position = float3{ 1.0f, 2.0f, 3.0f };
     state._ownSeat               = 1;
 
     const auto readBack = []( const CoopPawnNetState& source )
@@ -504,7 +504,7 @@ SW_TEST_CASE( CoopPawnNetSimulationTest, StateOutsideItsRangeIsRejected )
     SW_EXPECT_TRUE( readBack( state ) );
 
     CoopPawnNetState farBody      = state;
-    farBody._bodyList[0]._position = float3{ CoopPawnNetState::kMaxPosition * 2.0f, 0.0f, 0.0f };
+    farBody._bodies[0]._position = float3{ CoopPawnNetState::kMaxPosition * 2.0f, 0.0f, 0.0f };
     SW_EXPECT_FALSE( readBack( farBody ) );
 
     CoopPawnNetState badSeat = state;
@@ -512,7 +512,7 @@ SW_TEST_CASE( CoopPawnNetSimulationTest, StateOutsideItsRangeIsRejected )
     SW_EXPECT_FALSE( readBack( badSeat ) );
 
     CoopPawnNetState manyBodies = state;
-    manyBodies._bodyList.resize( CoopGroupComponent::kMaxSeat + 1u );
+    manyBodies._bodies.resize( CoopGroupComponent::kMaxSeat + 1u );
     SW_EXPECT_FALSE( readBack( manyBodies ) );
 
     CoopPickupNetState manyPickups;

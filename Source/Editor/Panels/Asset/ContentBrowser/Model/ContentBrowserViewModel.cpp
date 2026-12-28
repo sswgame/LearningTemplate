@@ -203,7 +203,7 @@ namespace sw::editor
 
     ContentBrowserViewModel::ContentBrowserViewModel() noexcept
         : _roots{}
-        , _entryList{}
+        , _entries{}
         , _selectedFolderAbs{}
         , _breadcrumbs{}
         , _selectedAssetAbs{}
@@ -225,7 +225,7 @@ namespace sw::editor
         , _visibleCache{}
         , _expandedSourceIDs{}
         , _gamePackRoots{}
-        , _favoriteList{}
+        , _favorites{}
         , _favoriteFolders{}
         , _gameRootCount{ 0 }
         , _bRootsDirty{ SW_TRUE }
@@ -270,7 +270,7 @@ namespace sw::editor
     void ContentBrowserViewModel::refreshAll()
     {
         _folderCache.clear();
-        _entryList.clear();
+        _entries.clear();
         ++_visibleInputRevision;
         _selectedAssetAbs = {};
         refreshRoots();
@@ -304,7 +304,7 @@ namespace sw::editor
         const bool bHasActiveGame = editor::getSubsystem<const GameConfig>()._packRoot.get().empty() == false;
         _gamePackRoots            = EditorPaths::collectGamePackRoots();
         _favoriteFolders.clear();
-        for ( const ContentBrowserFavorite& favorite : _favoriteList.acquire() )
+        for ( const ContentBrowserFavorite& favorite : _favorites.acquire() )
         {
             _favoriteFolders.push_back( favorite.findFolder( _gamePackRoots ) );
         }
@@ -359,14 +359,14 @@ namespace sw::editor
 
     void ContentBrowserViewModel::applyFolderListing( vector<EditorFolderListingEntry>& entries )
     {
-        _entryList = std::move( entries );
+        _entries = std::move( entries );
         ++_visibleInputRevision;
         // 폴더 먼저, 그다음 이름 순이다. 하위 에셋은 원본 바로 뒤에 둔다 — 원본의 이름 · id 로 줄을 세우고 같은 원본 안에서는 원본이 먼저다.
         const auto findGroupID = []( const AssetEntry& entry ) -> const string&
         { return entry._ownerSourceID.empty() ? entry._relativePath : entry._ownerSourceID; };
         const auto findGroupName = [&findGroupID]( const AssetEntry& entry ) -> string_view
         { return PathUtil::getFileNamePart( findGroupID( entry ) ); };
-        VectorUtil::sort( _entryList, [&]( const AssetEntry& entryA, const AssetEntry& entryB )
+        VectorUtil::sort( _entries, [&]( const AssetEntry& entryA, const AssetEntry& entryB )
         {
             if ( entryA._bIsFolder != entryB._bIsFolder )
                 return entryA._bIsFolder > entryB._bIsFolder;
@@ -465,8 +465,8 @@ namespace sw::editor
         vector<const AssetEntry*>& outVisibleList = cache._visibleList;
         const EditorListFilter     filter{ searchText };
         outVisibleList.clear();
-        outVisibleList.reserve( _entryList.size() );
-        for ( const AssetEntry& entry : _entryList )
+        outVisibleList.reserve( _entries.size() );
+        for ( const AssetEntry& entry : _entries )
         {
             const bool bPassesType = entry._bIsFolder || _typeFilter.matches( entry._relativePath ); // 보이는 종류(`findEntryType`)와 같은 입력 — 폴더 자리로 가르는 종류가 있다
             const bool bFolded     = entry._ownerSourceID.empty() == false && filter.isActive() == false && isSourceExpanded( entry._ownerSourceID ) == false;
@@ -481,7 +481,7 @@ namespace sw::editor
 
     void ContentBrowserViewModel::toggleSubAssets( const AbsolutePath& sourceAbs )
     {
-        for ( const AssetEntry& entry : _entryList )
+        for ( const AssetEntry& entry : _entries )
         {
             if ( entry._subAssetCount == 0 || entry._absolutePath.isSamePath( sourceAbs ) == false )
                 continue;
@@ -569,7 +569,7 @@ namespace sw::editor
 
     void ContentBrowserViewModel::selectAssetPath( const AbsolutePath& absolutePath )
     {
-        for ( const AssetEntry& entry : _entryList )
+        for ( const AssetEntry& entry : _entries )
         {
             if ( entry._absolutePath.isSamePath( absolutePath ) )
             {

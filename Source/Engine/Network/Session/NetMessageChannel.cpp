@@ -19,7 +19,7 @@ namespace sw
     } // namespace
 
     NetMessageChannel::NetMessageChannel()
-        : _entryList{}
+        : _entries{}
         , _bSealed{ SW_FALSE }
     {
     }
@@ -31,7 +31,7 @@ namespace sw
             SW_LOG_ERROR_ID( "NetMessageChannel.MessageTypeXRegistered", "message type 0x%02x is registered after the channel was sealed - the handshake version would not cover it", type );
             return false;
         }
-        for ( const Entry& entry : _entryList )
+        for ( const Entry& entry : _entries )
         {
             if ( entry._type == type && entry._role == role )
             {
@@ -43,16 +43,16 @@ namespace sw
                 return false;
             }
         }
-        _entryList.push_back( Entry{ schemaHash, type, role } );
+        _entries.push_back( Entry{ schemaHash, type, role } );
         return true;
     }
 
     uint64 NetMessageChannel::computeSchemaHash() const
     {
-        if ( _entryList.empty() )
+        if ( _entries.empty() )
             return 0;
         // 등록 순서가 아니라 (역할, 번호) 순이다 — 두 빌드가 같은 것을 다른 순서로 등록해도 같은 값이다.
-        vector<Entry> sortedList = _entryList;
+        vector<Entry> sortedList = _entries;
         VectorUtil::sort( sortedList, Entry::isBefore );
         Hasher hasher;
         for ( const Entry& entry : sortedList )
@@ -65,16 +65,16 @@ namespace sw
 
     bool NetMessageChannel::seal( const NetEndpointDesc& baseSettings, NetEndpointDesc& outSettings )
     {
-        if ( _bSealed == SW_TRUE || _entryList.empty() )
+        if ( _bSealed == SW_TRUE || _entries.empty() )
         {
             SW_LOG_ERROR_ID( "NetMessageChannel.ChannelCannotSealedSeal", "the channel cannot be sealed (%#) - seal once, after registering at least one message", _bSealed == SW_TRUE ? "already sealed" : "nothing registered" );
             return false;
         }
         // 등록 순서가 아니라 종류 순이다 — 두 빌드가 같은 메시지를 다른 순서로 등록해도 같은 버전이 된다.
-        VectorUtil::sort( _entryList, Entry::isBefore );
+        VectorUtil::sort( _entries, Entry::isBefore );
         Hasher hasher;
         hasher.add( static_cast<uint32>( baseSettings._wireVersion ) );
-        for ( const Entry& entry : _entryList )
+        for ( const Entry& entry : _entries )
         {
             // 복제 타입만 역할을 더 섞는다 — 메시지만 든 채널의 버전은 예전과 같다.
             if ( entry._role == EntryRole::Replicated )
@@ -94,7 +94,7 @@ namespace sw
             SW_LOG_ERROR_ID( "NetMessageChannel.MessageTypeXUsed", "message type 0x%02x is used before the channel was sealed - the peer has not confirmed the schema", type );
             return false;
         }
-        for ( const Entry& entry : _entryList )
+        for ( const Entry& entry : _entries )
         {
             const bool bSameEntry = entry._role == role && entry._type == type && entry._schemaHash == schemaHash;
             if ( bSameEntry )

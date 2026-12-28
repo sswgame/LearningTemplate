@@ -407,7 +407,7 @@ namespace sw
         names.clear(); // 몸 종류 · 체형 · 얼굴은 열린 이름이라 데이터에 나오는 것 전부가 후보다
         for ( const CharacterAppearanceDef& preset : _content._presets.getPresets() )
         {
-            for ( const vector<hashed_string>* pList : { &preset._bodyTypes, &preset._bodyShapes, &preset._faceList } )
+            for ( const vector<hashed_string>* pList : { &preset._bodyTypes, &preset._bodyShapes, &preset._faces } )
             {
                 names.insert( names.end(), pList->begin(), pList->end() );
             }
@@ -429,9 +429,9 @@ namespace sw
         }
         for ( const CustomizationSchemaDef& schema : _content._schemas.getSchemas() )
         {
-            for ( const CustomizationParamDef& param : schema._parameterList )
+            for ( const CustomizationParamDef& param : schema._parameters )
             {
-                collect( param._optionList, &CustomizationOptionDef::_name );
+                collect( param._options, &CustomizationOptionDef::_name );
                 reportHashClashes( "options", names );
             }
         }
@@ -525,12 +525,12 @@ namespace sw
     {
         for ( const CustomizationSchemaDef& schema : _content._schemas.getSchemas() )
         {
-            for ( const CustomizationParamDef& param : schema._parameterList )
+            for ( const CustomizationParamDef& param : schema._parameters )
             {
                 // 고르기가 추가하는 외형의 주인은 매개변수 이름이다. 슬롯 이름과 겹치면 규칙 대상과 소켓 접두어가 둘 다 가리키게 되어 모호해진다.
                 if ( _content._slotCatalog.hasSlot( param._name ) )
                     _content._loadIssues.addError( "Appearance.ParameterNameIsSlot", "schema '%#' parameter '%#' has the name of a slot - owner names must be unique", schema._id.c_str(), param._name.c_str() );
-                for ( const CustomizationOptionDef& option : param._optionList )
+                for ( const CustomizationOptionDef& option : param._options )
                 {
                     if ( option._visual.empty() == false && _content._visuals.findVisual( option._visual ) == nullptr )
                         _content._loadIssues.addError( "Appearance.VisualUnknown", "schema '%#' option '%#.%#' names unknown visual '%#'", schema._id.c_str(), param._name.c_str(), option._name.c_str(), option._visual.c_str() );
@@ -575,7 +575,7 @@ namespace sw
 
     void AppearanceDatabase::validateSectionTags( const CustomizationSchemaDef& schema, const ItemVisualDef& visual, string_view where )
     {
-        for ( const CustomizationParamDef& param : schema._parameterList )
+        for ( const CustomizationParamDef& param : schema._parameters )
         {
             for ( const CustomizationDriveDef& drive : param._drives )
             {
@@ -606,7 +606,7 @@ namespace sw
         {
             for ( const hashed_string& tag : *pList )
             {
-                const bool bListed = ContainerUtil::containsIf( pOwner->_optionList, [this, &tag]( const CustomizationOptionDef& option )
+                const bool bListed = ContainerUtil::containsIf( pOwner->_options, [this, &tag]( const CustomizationOptionDef& option )
                 {
                     const ItemVisualDef* pVisual = _content._visuals.findVisual( option._visual );
                     return pVisual != nullptr && pVisual->hasSectionTag( tag );
@@ -662,20 +662,20 @@ namespace sw
                 _content._loadIssues.addError( "Appearance.SchemaUnknown", "%# names unknown schema '%#'", where, preset._schema.c_str() );
             if ( preset._bodyProfile.empty() == false && _content._bodyProfiles.findProfile( preset._bodyProfile ) == nullptr )
                 _content._loadIssues.addError( "Appearance.BodyProfileUnknown", "%# names unknown body profile '%#'", where, preset._bodyProfile.c_str() );
-            for ( const SkinLayerValue& layer : preset._skinLayerList )
+            for ( const SkinLayerValue& layer : preset._skinLayers )
             {
                 if ( _content._skinLayers.findLayer( layer._layer ) == nullptr )
                     _content._loadIssues.addError( "Appearance.SkinLayerUnknown", "%# names unknown skin layer '%#'", where, layer._layer.c_str() );
             }
             const CustomizationSchemaDef* pSchema = _content._schemas.findSchema( merged._schema );
             // 몸 외형의 구간 별칭도 캐릭터 스키마의 머티리얼 드라이브(피부 화장 · 홍채 · 머리 색)가 고른다.
-            for ( const hashed_string& bodyVisual : merged._bodyList )
+            for ( const hashed_string& bodyVisual : merged._bodies )
             {
                 const ItemVisualDef* pBody = _content._visuals.findVisual( bodyVisual );
                 if ( pSchema != nullptr && pBody != nullptr )
                     validateSectionTags( *pSchema, *pBody, where );
             }
-            for ( const CharacterAppearanceValueDef& value : preset._valueList )
+            for ( const CharacterAppearanceValueDef& value : preset._values )
             {
                 const CustomizationParamDef* pParam = pSchema != nullptr ? pSchema->findParameter( value._parameter ) : nullptr;
                 if ( pParam == nullptr )
@@ -684,21 +684,21 @@ namespace sw
                     continue;
                 }
                 const bool bOptionType = CustomizationParamDef::isOptionType( pParam->_type );
-                const bool bFits       = ( pParam->_type == CustomizationType::Slider && value._bHasNumber == SW_TRUE ) || ( pParam->_type == CustomizationType::Color && value._colorList.empty() == false ) || ( bOptionType && value._optionList.empty() == false );
+                const bool bFits       = ( pParam->_type == CustomizationType::Slider && value._bHasNumber == SW_TRUE ) || ( pParam->_type == CustomizationType::Color && value._colors.empty() == false ) || ( bOptionType && value._options.empty() == false );
                 if ( bFits == false )
                     _content._loadIssues.addError( "Appearance.ValueDoesNotFit", "%# value '%#' does not fit its %# parameter", where, value._parameter.c_str(), getEnumName( pParam->_type ) );
-                for ( const hashed_string& option : value._optionList )
+                for ( const hashed_string& option : value._options )
                 {
                     if ( bOptionType && pParam->findOption( option ) == nullptr )
                         _content._loadIssues.addError( "Appearance.OptionUnknown", "%# value '%#' names unknown option '%#'", where, value._parameter.c_str(), option.c_str() );
                 }
             }
-            for ( const hashed_string& setID : preset._setList )
+            for ( const hashed_string& setID : preset._sets )
             {
                 if ( _content._sets.hasSet( setID ) == false )
                     _content._loadIssues.addError( "Appearance.SetUnknown", "%# equips unknown set '%#'", where, setID.c_str() );
             }
-            for ( const hashed_string& body : preset._bodyList )
+            for ( const hashed_string& body : preset._bodies )
             {
                 if ( _content._visuals.findVisual( body ) == nullptr )
                     _content._loadIssues.addError( "Appearance.BodyVisualUnknown", "%# names unknown body visual '%#'", where, body.c_str() );
@@ -709,7 +709,7 @@ namespace sw
                     _content._loadIssues.addError( "Appearance.SlotUnknown", "%# equips unknown slot '%#'", where, slot._slot.c_str() );
                 if ( slot._visibleVisual.empty() == false && _content._visuals.findVisual( slot._visibleVisual ) == nullptr )
                     _content._loadIssues.addError( "Appearance.VisualUnknown", "%# slot '%#' shows unknown visual '%#'", where, slot._slot.c_str(), slot._visibleVisual.c_str() );
-                for ( const hashed_string& itemID : slot._itemList )
+                for ( const hashed_string& itemID : slot._items )
                 {
                     const ItemDef*       pItem   = requireItemCatalog().find( itemID );
                     const ItemVisualDef* pVisual = pItem != nullptr ? _content._visuals.findVisual( pItem->_visualID ) : nullptr;

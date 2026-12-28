@@ -69,13 +69,13 @@ namespace
             if ( pScene == nullptr )
                 return false;
             PhysicsBodyDesc3D floor;
-            floor._shapeList.push_back( PhysicsShapeDesc3D{} );
-            floor._shapeList[0]._type        = PhysicsShapeType3D::Box;
-            floor._shapeList[0]._halfExtents = float3{ 20.0f, 0.5f, 20.0f };
+            floor._shapes.push_back( PhysicsShapeDesc3D{} );
+            floor._shapes[0]._type        = PhysicsShapeType3D::Box;
+            floor._shapes[0]._halfExtents = float3{ 20.0f, 0.5f, 20.0f };
             floor._position                  = float3{ 0.0f, -0.5f, 0.0f };
             floor._type                      = PhysicsBodyType::Static;
             PhysicsBodyDesc3D crate          = floor;
-            crate._shapeList[0]._halfExtents = float3{ 0.5f, 0.5f, 0.5f };
+            crate._shapes[0]._halfExtents = float3{ 0.5f, 0.5f, 0.5f };
             crate._position                  = float3{ 0.5f, 0.5f, 0.0f }; // 가운데에서 비켜 둔다 — 둘레의 미는 힘이 서로 지우지 않게
             crate._type                      = PhysicsBodyType::Dynamic;
             crate._mass                      = 20.0f;
@@ -142,9 +142,9 @@ namespace
         static bool createStack( IPhysicsScene3D& scene, bool bOtherRun, vector<PhysicsBodyHandle>& outBoxes )
         {
             PhysicsBodyDesc3D floor;
-            floor._shapeList.push_back( PhysicsShapeDesc3D{} );
-            floor._shapeList[0]._type        = PhysicsShapeType3D::Box;
-            floor._shapeList[0]._halfExtents = float3{ 20.0f, 0.5f, 20.0f };
+            floor._shapes.push_back( PhysicsShapeDesc3D{} );
+            floor._shapes[0]._type        = PhysicsShapeType3D::Box;
+            floor._shapes[0]._halfExtents = float3{ 20.0f, 0.5f, 20.0f };
             floor._position                  = float3{ 0.0f, -0.5f, 0.0f };
             floor._type                      = PhysicsBodyType::Static;
             floor._userData                  = toRunUserData( kFloorID, bOtherRun );
@@ -158,7 +158,7 @@ namespace
             {
                 const uint32      index        = bOtherRun ? kBoxCount - 1 - order : order;
                 PhysicsBodyDesc3D box          = floor;
-                box._shapeList[0]._halfExtents = float3{ 0.5f, 0.5f, 0.5f };
+                box._shapes[0]._halfExtents = float3{ 0.5f, 0.5f, 0.5f };
                 box._position                  = float3{ 0.1f * static_cast<float32>( index ), 0.5f + 1.05f * static_cast<float32>( index ), 0.0f };
                 box._type                      = PhysicsBodyType::Dynamic;
                 box._mass                      = 1.0f;
@@ -240,9 +240,9 @@ namespace
         static bool createPile( IPhysicsScene3D& scene, vector<PhysicsBodyHandle>& outCrates )
         {
             PhysicsBodyDesc3D floor;
-            floor._shapeList.push_back( PhysicsShapeDesc3D{} );
-            floor._shapeList[0]._type        = PhysicsShapeType3D::Box;
-            floor._shapeList[0]._halfExtents = float3{ 20.0f, 0.5f, 20.0f };
+            floor._shapes.push_back( PhysicsShapeDesc3D{} );
+            floor._shapes[0]._type        = PhysicsShapeType3D::Box;
+            floor._shapes[0]._halfExtents = float3{ 20.0f, 0.5f, 20.0f };
             floor._position                  = float3{ 0.0f, -0.5f, 0.0f };
             floor._type                      = PhysicsBodyType::Static;
             floor._userData                  = kFloorID;
@@ -254,7 +254,7 @@ namespace
                 for ( uint32 level = 0; level < kLevelCount; ++level )
                 {
                     PhysicsBodyDesc3D crate          = floor;
-                    crate._shapeList[0]._halfExtents = float3{ 0.5f, 0.5f, 0.5f };
+                    crate._shapes[0]._halfExtents = float3{ 0.5f, 0.5f, 0.5f };
                     crate._position                  = float3{ static_cast<float32>( column ) * 2.5f + static_cast<float32>( level ) * 0.3f, 0.5f + static_cast<float32>( level ), 0.0f };
                     crate._type                      = PhysicsBodyType::Dynamic;
                     crate._mass                      = 1.0f;
@@ -318,9 +318,9 @@ namespace
         static bool createChain( IPhysicsScene3D& scene, bool bOtherRun, vector<PhysicsBodyHandle>& outLinks, PhysicsCharacterHandle& outCharacter )
         {
             PhysicsBodyDesc3D floor;
-            floor._shapeList.push_back( PhysicsShapeDesc3D{} );
-            floor._shapeList[0]._type        = PhysicsShapeType3D::Box;
-            floor._shapeList[0]._halfExtents = float3{ 20.0f, 0.5f, 20.0f };
+            floor._shapes.push_back( PhysicsShapeDesc3D{} );
+            floor._shapes[0]._type        = PhysicsShapeType3D::Box;
+            floor._shapes[0]._halfExtents = float3{ 20.0f, 0.5f, 20.0f };
             floor._position                  = float3{ 0.0f, -0.5f, 0.0f };
             floor._type                      = PhysicsBodyType::Static;
             floor._userData                  = PhysicsScene3DTestInternal::toRunUserData( kFloorID, bOtherRun );
@@ -330,7 +330,7 @@ namespace
             for ( uint32 index = 0; index < kLinkCount; ++index )
             {
                 PhysicsBodyDesc3D link          = floor;
-                link._shapeList[0]._halfExtents = float3{ 0.2f, 0.4f, 0.2f };
+                link._shapes[0]._halfExtents = float3{ 0.2f, 0.4f, 0.2f };
                 link._position                  = float3{ 0.3f * static_cast<float32>( index + 1 ), 3.5f - static_cast<float32>( index ), 0.0f };
                 link._type                      = PhysicsBodyType::Dynamic;
                 link._mass                      = 1.0f;
@@ -417,11 +417,11 @@ SW_TEST_CASE( PhysicsScene3DTest, MissingCapacityIsLoadError )
     SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
     PhysicsSettings settings;
     SW_EXPECT_FALSE( settings.loadFromDetachedText( R"(<PhysicsSettings>
-        <_channelList><CollisionChannelDef _name="WorldDynamic" /></_channelList><_profiles><CollisionProfileDef _name="Default" _objectChannel="WorldDynamic" /></_profiles>
+        <_channels><CollisionChannelDef _name="WorldDynamic" /></_channels><_profiles><CollisionProfileDef _name="Default" _objectChannel="WorldDynamic" /></_profiles>
         <_materials><PhysicsMaterialDef _name="Default" /></_materials>
     </PhysicsSettings>)" ) );
     SW_EXPECT_TRUE( settings.loadFromDetachedText( R"(<PhysicsSettings _maxBodyCount="1024" _maxBodyPairCount="1024" _maxContactCount="1024" _tempAllocatorBytes="65536" _maxDebrisBodyCount="64" _streamingFloorProbeDistance="1" _defaultMaterial="Default">
-        <_channelList><CollisionChannelDef _name="WorldDynamic" /></_channelList><_profiles><CollisionProfileDef _name="Default" _objectChannel="WorldDynamic" /></_profiles>
+        <_channels><CollisionChannelDef _name="WorldDynamic" /></_channels><_profiles><CollisionProfileDef _name="Default" _objectChannel="WorldDynamic" /></_profiles>
         <_materials><PhysicsMaterialDef _name="Default" /></_materials>
         <_groundQueryLayers><item>Default</item></_groundQueryLayers>
     </PhysicsSettings>)" ) );
@@ -440,9 +440,9 @@ SW_TEST_CASE( PhysicsScene3DTest, UnnamedMaterialUsesDefaultMaterial )
     SW_REQUIRE_NOT_NULL( pScene.get() );
 
     PhysicsBodyDesc3D cube;
-    cube._shapeList.push_back( PhysicsShapeDesc3D{} );
-    cube._shapeList[0]._type        = PhysicsShapeType3D::Box;
-    cube._shapeList[0]._halfExtents = float3{ 0.5f, 0.5f, 0.5f }; // 부피 1 m3 — 질량 = 밀도
+    cube._shapes.push_back( PhysicsShapeDesc3D{} );
+    cube._shapes[0]._type        = PhysicsShapeType3D::Box;
+    cube._shapes[0]._halfExtents = float3{ 0.5f, 0.5f, 0.5f }; // 부피 1 m3 — 질량 = 밀도
     cube._type                      = PhysicsBodyType::Dynamic;
     const PhysicsBodyHandle body    = pScene->createBody( cube );
     SW_REQUIRE_TRUE( body.isValid() );
@@ -468,8 +468,8 @@ SW_TEST_CASE( PhysicsScene3DTest, LargeActivePileDoesNotAbort )
     box._halfExtents = float3{ 0.5f, 0.5f, 0.5f };
     vector<PhysicsBodyDesc3D> descs;
     PhysicsBodyDesc3D         floor;
-    floor._shapeList.push_back( box );
-    floor._shapeList[0]._halfExtents = float3{ 20.0f, 0.5f, 20.0f };
+    floor._shapes.push_back( box );
+    floor._shapes[0]._halfExtents = float3{ 20.0f, 0.5f, 20.0f };
     floor._position                  = float3{ 0.0f, -0.5f, 0.0f };
     floor._type                      = PhysicsBodyType::Static;
     descs.push_back( floor );
@@ -481,7 +481,7 @@ SW_TEST_CASE( PhysicsScene3DTest, LargeActivePileDoesNotAbort )
             for ( uint32 z = 0; z < kSide; ++z )
             {
                 PhysicsBodyDesc3D crate;
-                crate._shapeList.push_back( box );
+                crate._shapes.push_back( box );
                 crate._position = float3{ static_cast<float32>( x ), 0.5f + static_cast<float32>( y ), static_cast<float32>( z ) };
                 descs.push_back( crate );
             }
@@ -521,15 +521,15 @@ SW_TEST_CASE( PhysicsScene3DTest, SerialStepMatchesWorkerStep )
         box._halfExtents = float3{ 0.5f, 0.5f, 0.5f };
         vector<PhysicsBodyDesc3D> descs;
         PhysicsBodyDesc3D         floor;
-        floor._shapeList.push_back( box );
-        floor._shapeList[0]._halfExtents = float3{ 20.0f, 0.5f, 20.0f };
+        floor._shapes.push_back( box );
+        floor._shapes[0]._halfExtents = float3{ 20.0f, 0.5f, 20.0f };
         floor._position                  = float3{ 0.0f, -0.5f, 0.0f };
         floor._type                      = PhysicsBodyType::Static;
         descs.push_back( floor );
         for ( uint32 level = 0; level < 8; ++level )
         {
             PhysicsBodyDesc3D crate;
-            crate._shapeList.push_back( box );
+            crate._shapes.push_back( box );
             crate._position = float3{ 0.3f * static_cast<float32>( level ), 0.5f + 1.01f * static_cast<float32>( level ), 0.0f };
             descs.push_back( crate );
         }
@@ -839,9 +839,9 @@ SW_TEST_CASE( PhysicsCharacterTest, CharactersAreNotStairStepped )
     const unique_ptr<IPhysicsScene3D> pScene = system.createScene3D();
     SW_REQUIRE_NOT_NULL( pScene.get() );
     PhysicsBodyDesc3D floor;
-    floor._shapeList.push_back( PhysicsShapeDesc3D{} );
-    floor._shapeList[0]._type        = PhysicsShapeType3D::Box;
-    floor._shapeList[0]._halfExtents = float3{ 20.0f, 0.5f, 20.0f };
+    floor._shapes.push_back( PhysicsShapeDesc3D{} );
+    floor._shapes[0]._type        = PhysicsShapeType3D::Box;
+    floor._shapes[0]._halfExtents = float3{ 20.0f, 0.5f, 20.0f };
     floor._position                  = float3{ 0.0f, -0.5f, 0.0f };
     floor._type                      = PhysicsBodyType::Static;
     SW_REQUIRE_TRUE( pScene->createBody( floor ).isValid() );
@@ -1024,9 +1024,9 @@ SW_TEST_CASE( PhysicsCharacterTest, RestingCharacterWakesWhenItsSurroundingsChan
     const unique_ptr<IPhysicsScene3D> pScene = system.createScene3D();
     SW_REQUIRE_NOT_NULL( pScene.get() );
     PhysicsBodyDesc3D floor;
-    floor._shapeList.push_back( PhysicsShapeDesc3D{} );
-    floor._shapeList[0]._type         = PhysicsShapeType3D::Box;
-    floor._shapeList[0]._halfExtents  = float3{ 20.0f, 0.5f, 20.0f };
+    floor._shapes.push_back( PhysicsShapeDesc3D{} );
+    floor._shapes[0]._type         = PhysicsShapeType3D::Box;
+    floor._shapes[0]._halfExtents  = float3{ 20.0f, 0.5f, 20.0f };
     floor._position                   = float3{ 0.0f, -0.5f, 0.0f };
     floor._type                       = PhysicsBodyType::Static;
     const PhysicsBodyHandle floorBody = pScene->createBody( floor );
@@ -1080,7 +1080,7 @@ SW_TEST_CASE( PhysicsCharacterTest, RestingCharacterWakesWhenItsSurroundingsChan
 
     // 쉬는 캐릭터에 깨어 있는 상자가 겹치면 캐릭터가 물러나거나 상자를 민다.
     PhysicsBodyDesc3D crate          = floor;
-    crate._shapeList[0]._halfExtents = float3{ 0.2f, 0.2f, 0.2f };
+    crate._shapes[0]._halfExtents = float3{ 0.2f, 0.2f, 0.2f };
     crate._position                  = float3{ landed._position._x + 0.5f * desc._radius + 0.2f, landed._position._y + 0.2f, landed._position._z };
     crate._type                      = PhysicsBodyType::Dynamic;
     crate._mass                      = 1.0f;
@@ -1157,7 +1157,7 @@ SW_TEST_CASE( PhysicsScene3DTest, JointDescIsValidatedBeforeJolt )
     box._type        = PhysicsShapeType3D::Box;
     box._halfExtents = float3{ 0.5f, 0.5f, 0.5f };
     PhysicsBodyDesc3D bodyDesc;
-    bodyDesc._shapeList.push_back( box );
+    bodyDesc._shapes.push_back( box );
     bodyDesc._position           = float3{ 0.0f, 2.0f, 0.0f };
     const PhysicsBodyHandle body = pScene->createBody( bodyDesc );
     SW_REQUIRE_TRUE( body.isValid() );
@@ -1233,7 +1233,7 @@ SW_TEST_CASE( PhysicsScene3DTest, DistanceJointUsesSharedRule )
     box._type        = PhysicsShapeType3D::Box;
     box._halfExtents = float3{ 0.5f, 0.5f, 0.5f };
     PhysicsBodyDesc3D bodyDesc;
-    bodyDesc._shapeList.push_back( box );
+    bodyDesc._shapes.push_back( box );
     bodyDesc._position           = float3{ 0.0f, 2.0f, 0.0f };
     const PhysicsBodyHandle body = pScene->createBody( bodyDesc );
     SW_REQUIRE_TRUE( body.isValid() );
@@ -1287,7 +1287,7 @@ SW_TEST_CASE( PhysicsScene3DTest, SliderJointUsesSharedRule )
     box._type        = PhysicsShapeType3D::Box;
     box._halfExtents = float3{ 0.5f, 0.5f, 0.5f };
     PhysicsBodyDesc3D bodyDesc;
-    bodyDesc._shapeList.push_back( box );
+    bodyDesc._shapes.push_back( box );
     bodyDesc._position           = float3{ 0.0f, 2.0f, 0.0f };
     const PhysicsBodyHandle body = pScene->createBody( bodyDesc );
     SW_REQUIRE_TRUE( body.isValid() );
@@ -1442,9 +1442,9 @@ SW_TEST_CASE( PhysicsScene3DTest, WheeledVehicleRefusesExtraWheelsAndSecondVehic
     const unique_ptr<IPhysicsScene3D> pScene = system.createScene3D( system.getSettings() );
     SW_REQUIRE_TRUE( pScene != nullptr );
     PhysicsBodyDesc3D chassis;
-    chassis._shapeList.push_back( PhysicsShapeDesc3D{} );
-    chassis._shapeList[0]._type        = PhysicsShapeType3D::Box;
-    chassis._shapeList[0]._halfExtents = float3{ 1.0f, 0.5f, 2.0f };
+    chassis._shapes.push_back( PhysicsShapeDesc3D{} );
+    chassis._shapes[0]._type        = PhysicsShapeType3D::Box;
+    chassis._shapes[0]._halfExtents = float3{ 1.0f, 0.5f, 2.0f };
     chassis._position                  = float3{ 0.0f, 2.0f, 0.0f };
     chassis._type                      = PhysicsBodyType::Dynamic;
     const PhysicsBodyHandle body       = pScene->createBody( chassis );
@@ -1523,9 +1523,9 @@ SW_TEST_CASE( PhysicsScene3DTest, SimulationStateKeepsBodiesBuiltAfterSave )
     SW_REQUIRE_TRUE( pReplay != nullptr );
     // 바닥에서 먼 진자 하나(월드에 경첩으로 매단 동적 바디). 먼저 지어 뜬 씬의 첫 Jolt 번호를 쥔다.
     PhysicsBodyDesc3D hingeBodyDesc;
-    hingeBodyDesc._shapeList.push_back( PhysicsShapeDesc3D{} );
-    hingeBodyDesc._shapeList[0]._type        = PhysicsShapeType3D::Box;
-    hingeBodyDesc._shapeList[0]._halfExtents = float3{ 0.2f, 0.4f, 0.2f };
+    hingeBodyDesc._shapes.push_back( PhysicsShapeDesc3D{} );
+    hingeBodyDesc._shapes[0]._type        = PhysicsShapeType3D::Box;
+    hingeBodyDesc._shapes[0]._halfExtents = float3{ 0.2f, 0.4f, 0.2f };
     hingeBodyDesc._position                  = float3{ 60.5f, 10.0f, 0.0f };
     hingeBodyDesc._type                      = PhysicsBodyType::Dynamic;
     hingeBodyDesc._mass                      = 1.0f;
@@ -1724,9 +1724,9 @@ SW_TEST_CASE( PhysicsScene3DTest, SingleLoadPulleySurvivesNaNHeap )
     const unique_ptr<IPhysicsScene3D> pScene = engine::getSubsystem<PhysicsSubsystem>().createScene3D();
     SW_REQUIRE_NOT_NULL( pScene.get() );
     PhysicsBodyDesc3D box;
-    box._shapeList.push_back( PhysicsShapeDesc3D{} );
-    box._shapeList[0]._type        = PhysicsShapeType3D::Box;
-    box._shapeList[0]._halfExtents = float3{ 0.5f, 0.5f, 0.5f };
+    box._shapes.push_back( PhysicsShapeDesc3D{} );
+    box._shapes[0]._type        = PhysicsShapeType3D::Box;
+    box._shapes[0]._halfExtents = float3{ 0.5f, 0.5f, 0.5f };
     box._type                      = PhysicsBodyType::Dynamic;
     box._mass                      = 10.0f;
     const PhysicsBodyHandle load   = pScene->createBody( box );

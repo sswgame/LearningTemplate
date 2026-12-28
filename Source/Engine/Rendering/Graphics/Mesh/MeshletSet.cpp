@@ -47,8 +47,8 @@ namespace sw
         const uint32     drawIndexCount     = lod0IndexCount + static_cast<uint32>( lodIndices.size() );
         const uint32     lod0VertexCount    = static_cast<uint32>( vertices.size() );
 
-        _meshletList.clear();
-        _meshletList.reserve( drawIndexCount / kMeshletIndexCount + boundaries.size() + 1u );
+        _meshlets.clear();
+        _meshlets.reserve( drawIndexCount / kMeshletIndexCount + boundaries.size() + 1u );
         size_t boundaryCursor = 0;
         uint32 rangeStart     = 0;
         while ( rangeStart < drawIndexCount )
@@ -72,7 +72,7 @@ namespace sw
             {
                 indexArray[index] = pSource[index] - vertexBase;
             }
-            const meshopt_Bounds bounds = meshopt_computeClusterBounds( indexArray, indexCount, positions[0]._positionArray, positions.size(), sizeof( MeshVertex ) );
+            const meshopt_Bounds bounds = meshopt_computeClusterBounds( indexArray, indexCount, positions[0]._positions, positions.size(), sizeof( MeshVertex ) );
 
             shadermath::GPUMeshlet meshlet{};
             meshlet._center     = float3{ bounds.center[0], bounds.center[1], bounds.center[2] };
@@ -81,29 +81,29 @@ namespace sw
             meshlet._coneCutoff = bounds.cone_cutoff;
             meshlet._firstIndex = rangeStart;
             meshlet._indexCount = indexCount;
-            _meshletList.push_back( meshlet );
+            _meshlets.push_back( meshlet );
             rangeStart = rangeEnd;
         }
     }
 
     span<const shadermath::GPUMeshlet> MeshletSet::find( uint32 firstIndex, uint32 indexCount ) const
     {
-        const auto   itFirst = std::lower_bound( _meshletList.begin(), _meshletList.end(), firstIndex,
+        const auto   itFirst = std::lower_bound( _meshlets.begin(), _meshlets.end(), firstIndex,
                                                  []( const shadermath::GPUMeshlet& meshlet, uint32 value )
         { return meshlet._firstIndex < value; } );
-        const size_t first   = static_cast<size_t>( itFirst - _meshletList.begin() );
+        const size_t first   = static_cast<size_t>( itFirst - _meshlets.begin() );
         const uint32 end     = firstIndex + indexCount;
         uint32       covered = firstIndex;
         size_t       last    = first;
-        while ( last < _meshletList.size() && covered < end )
+        while ( last < _meshlets.size() && covered < end )
         {
-            if ( _meshletList[last]._firstIndex != covered )
+            if ( _meshlets[last]._firstIndex != covered )
                 break;
-            covered += _meshletList[last]._indexCount;
+            covered += _meshlets[last]._indexCount;
             ++last;
         }
         if ( indexCount == 0 || covered != end )
             return {};
-        return span<const shadermath::GPUMeshlet>( _meshletList.data() + first, last - first );
+        return span<const shadermath::GPUMeshlet>( _meshlets.data() + first, last - first );
     }
 } // namespace sw

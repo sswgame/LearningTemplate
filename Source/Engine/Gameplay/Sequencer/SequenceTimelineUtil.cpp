@@ -82,14 +82,14 @@ namespace sw
             static void applyTransformTrack( GameObject* pTarget, const SequenceKeyTrack& track, float32 frame )
             {
                 SceneComponent* pScene = pTarget->getPrimarySceneComponent();
-                if ( pScene == nullptr || track._channelList.size() < kSequenceTransformChannelCount )
+                if ( pScene == nullptr || track._channels.size() < kSequenceTransformChannelCount )
                     return;
                 float3 values[3]     = { pScene->getZeroOriginPosition(), pScene->getLocalRotation(), pScene->getLocalScale() };
                 bool   keyedArray[3] = { false, false, false };
                 for ( uint32 channelIndex = 0; channelIndex < kSequenceTransformChannelCount; ++channelIndex )
                 {
                     // 키가 없는 채널은 지금 값을 둔다.
-                    const optional<float32> value = track._channelList[channelIndex].evaluate( frame );
+                    const optional<float32> value = track._channels[channelIndex].evaluate( frame );
                     if ( value.has_value() == false )
                         continue;
                     const uint32 groupIndex                           = channelIndex / 3;
@@ -128,15 +128,15 @@ namespace sw
                 AnimatedValue value{};
                 if ( SequenceTimelineUtil::readProperty( pTarget, track, pComponent, path, value ) == false )
                     return;
-                const uint32 count = MathUtil::min( value._channelCount, static_cast<uint32>( track._channelList.size() ) );
+                const uint32 count = MathUtil::min( value._channelCount, static_cast<uint32>( track._channels.size() ) );
                 bool         bKeyed{ false };
                 for ( uint32 channelIndex = 0; channelIndex < count; ++channelIndex )
                 {
-                    const optional<float32> keyed = evaluateChannel( track._channelList[channelIndex], frame, value._bStep );
+                    const optional<float32> keyed = evaluateChannel( track._channels[channelIndex], frame, value._bStep );
                     if ( keyed.has_value() == false )
                         continue;
-                    value._channelArray[channelIndex] = static_cast<float64>( *keyed );
-                    bKeyed                            = true;
+                    value._channels[channelIndex] = static_cast<float64>( *keyed );
+                    bKeyed                        = true;
                 }
                 if ( bKeyed == false )
                     return;
@@ -147,7 +147,7 @@ namespace sw
             /** @brief 리그 슬롯 트랙의 가중치를 대상의 `PoseModifierComponent` 에 씁니다. 키나 슬롯 이름이 없으면 건드리지 않습니다. */
             static void applyRigSlotTrack( GameObject* pTarget, const SequenceKeyTrack& track, float32 frame )
             {
-                const bool bNoRigKeys = track._propertyPath.empty() || track._channelList.empty() || track._channelList[0]._keys.empty();
+                const bool bNoRigKeys = track._propertyPath.empty() || track._channels.empty() || track._channels[0]._keys.empty();
                 if ( bNoRigKeys )
                     return;
                 PoseModifierComponent* pModifier = pTarget->getComponent<PoseModifierComponent>();
@@ -186,14 +186,14 @@ namespace sw
             static void applyLensTrack( GameObject* pTarget, const SequenceKeyTrack& track, float32 frame )
             {
                 CameraComponent* pCamera = pTarget->getComponent<CameraComponent>();
-                if ( pCamera == nullptr || track._channelList.size() < kSequenceLensChannelCount )
+                if ( pCamera == nullptr || track._channels.size() < kSequenceLensChannelCount )
                     return;
                 float64 values[kSequenceLensChannelCount]{};
                 bool    keyedArray[kSequenceLensChannelCount]{};
                 bool    bAnyKey = false;
                 for ( uint32 channelIndex = 0; channelIndex < kSequenceLensChannelCount; ++channelIndex )
                 {
-                    const optional<float32> value = track._channelList[channelIndex].evaluate( frame );
+                    const optional<float32> value = track._channels[channelIndex].evaluate( frame );
                     keyedArray[channelIndex]      = value.has_value();
                     values[channelIndex]          = static_cast<float64>( value.value_or( 0.0f ) );
                     bAnyKey                       = bAnyKey || value.has_value();
@@ -242,9 +242,9 @@ namespace sw
                 AnimatedValue value{};
                 if ( SequenceTimelineUtil::readProperty( pTarget, track, pComponent, path, value ) == false )
                     return false;
-                for ( size_t channelIndex = 0; channelIndex < track._channelList.size(); ++channelIndex )
+                for ( size_t channelIndex = 0; channelIndex < track._channels.size(); ++channelIndex )
                 {
-                    pOutValues[channelIndex] = channelIndex < value._channelCount ? value._channelArray[channelIndex] : 0.0;
+                    pOutValues[channelIndex] = channelIndex < value._channelCount ? value._channels[channelIndex] : 0.0;
                 }
                 return true;
             }
@@ -256,10 +256,10 @@ namespace sw
                 AnimatedValue value{};
                 if ( SequenceTimelineUtil::readProperty( pTarget, track, pComponent, path, value ) == false )
                     return;
-                value._channelCount = MathUtil::min( value._channelCount, static_cast<uint32>( track._channelList.size() ) );
+                value._channelCount = MathUtil::min( value._channelCount, static_cast<uint32>( track._channels.size() ) );
                 for ( uint32 channelIndex = 0; channelIndex < value._channelCount; ++channelIndex )
                 {
-                    value._channelArray[channelIndex] = pValues[channelIndex];
+                    value._channels[channelIndex] = pValues[channelIndex];
                 }
                 value._bUnset = false;
                 (void)pComponent->writeAnimatedValue( path, value );
@@ -341,7 +341,7 @@ namespace sw
     }
 
     SequenceRestoreEntry::SequenceRestoreEntry()
-        : _valueArray{}
+        : _values{}
         , _sourceIndex{ 0 }
         , _bFromTrack{ SW_FALSE }
         , _bActive{ SW_FALSE }
@@ -376,7 +376,7 @@ namespace sw
         {
             const SequenceSpawnedObject* pSpawned = VectorUtil::findIf( *_pSpawnedList, [this, bindingID]( const SequenceSpawnedObject& spawned )
             {
-                return spawned._itemIndex < _pAsset->_itemList.size() && _pAsset->_itemList[spawned._itemIndex]._binding == bindingID;
+                return spawned._itemIndex < _pAsset->_items.size() && _pAsset->_items[spawned._itemIndex]._binding == bindingID;
             } );
             if ( pSpawned != nullptr )
                 return pSpawned->_object;
@@ -397,10 +397,10 @@ namespace sw
         {
             for ( const SequenceSpawnedObject& spawned : *_pSpawnedList )
             {
-                if ( spawned._itemIndex < _pAsset->_itemList.size() )
-                    outHandleMap.emplace( _pAsset->_itemList[spawned._itemIndex]._binding, spawned._object );
+                if ( spawned._itemIndex < _pAsset->_items.size() )
+                    outHandleMap.emplace( _pAsset->_items[spawned._itemIndex]._binding, spawned._object );
             }
-            for ( const SequenceTrackItem& item : _pAsset->_itemList )
+            for ( const SequenceTrackItem& item : _pAsset->_items )
             {
                 const SequenceItemTypeInfo* pInfo = SequenceAsset::findItemTypeInfo( item._type );
                 if ( pInfo != nullptr && pInfo->_bSpawns )
@@ -428,9 +428,9 @@ namespace sw
     {
         if ( pManager == nullptr )
             return;
-        for ( uint32 itemIndex = 0; itemIndex < static_cast<uint32>( asset._itemList.size() ); ++itemIndex )
+        for ( uint32 itemIndex = 0; itemIndex < static_cast<uint32>( asset._items.size() ); ++itemIndex )
         {
-            const SequenceTrackItem&    item  = asset._itemList[itemIndex];
+            const SequenceTrackItem&    item  = asset._items[itemIndex];
             const SequenceItemTypeInfo* pInfo = SequenceAsset::findItemTypeInfo( item._type );
             if ( pInfo == nullptr || pInfo->_bSpawns == false )
                 continue;
@@ -509,7 +509,7 @@ namespace sw
 
         // 대상마다 원하는 상태는 하나다. 그 대상을 덮는 활성 클립이 있으면 켜짐이다. 바뀔 때만 설정한다(클립마다 끄고 켜면
         // 클립이 둘인 대상이 매 프레임 꺼졌다 켜져 렌더 집합이 두 번 흔들린다).
-        for ( const SequenceTrackItem& item : asset._itemList )
+        for ( const SequenceTrackItem& item : asset._items )
         {
             if ( SequenceTimelineUtilInternal::affectsTarget( item ) == false )
                 continue;
@@ -538,7 +538,7 @@ namespace sw
 
     void SequenceTimelineUtil::appendCrossedEvents( const SequenceAsset& asset, const PlaybackSegment<int32>& segment, vector<const SequenceTrackItem*>* pOutCrossedEvents )
     {
-        for ( const SequenceTrackItem& item : asset._itemList )
+        for ( const SequenceTrackItem& item : asset._items )
         {
             if ( SequenceTimelineUtilInternal::shouldFireOnCross( item ) == false || segment.hasCrossed( item._start ) == false )
                 continue;
@@ -572,7 +572,7 @@ namespace sw
     {
         outBindingIDs.clear();
         vector<uint32> usedList;
-        for ( const SequenceTrackItem& item : asset._itemList )
+        for ( const SequenceTrackItem& item : asset._items )
         {
             usedList.push_back( item._binding );
         }
@@ -604,7 +604,7 @@ namespace sw
     bool SequenceTimelineUtil::readTrackValues( GameObject* pTarget, const SequenceKeyTrack& track, float64* pOutValues, uint32 valueCapacity )
     {
         // 트랜스폼 · 렌즈는 채널 목록이 아니라 종류가 정한 수를 쓴다(프로퍼티는 목록 수).
-        const size_t requiredCount         = MathUtil::max( track._channelList.size(), static_cast<size_t>( SequenceKeyTrack::getChannelCount( track._type ) ) );
+        const size_t requiredCount         = MathUtil::max( track._channels.size(), static_cast<size_t>( SequenceKeyTrack::getChannelCount( track._type ) ) );
         const bool   bInvalidSampleRequest = pTarget == nullptr || pOutValues == nullptr || valueCapacity < requiredCount;
         if ( bInvalidSampleRequest )
             return false;
@@ -642,9 +642,9 @@ namespace sw
     void SequenceTimelineUtil::applySpans( GameObjectManager* pManager, const SequenceAsset& asset, const SequenceBindingView& bindings, int32 frame, float32 framesPerSecond,
                                            float32 playRate, vector<SequenceSpanState>& inoutSpans, vector<const SequenceTrackItem*>* pOutEnteredList )
     {
-        for ( uint32 itemIndex = 0; itemIndex < static_cast<uint32>( asset._itemList.size() ); ++itemIndex )
+        for ( uint32 itemIndex = 0; itemIndex < static_cast<uint32>( asset._items.size() ); ++itemIndex )
         {
-            const SequenceTrackItem&    item  = asset._itemList[itemIndex];
+            const SequenceTrackItem&    item  = asset._items[itemIndex];
             const SequenceItemTypeInfo* pInfo = SequenceAsset::findItemTypeInfo( item._type );
             if ( pInfo == nullptr || pInfo->_pSpanHandler == nullptr )
                 continue;
@@ -691,10 +691,10 @@ namespace sw
     {
         for ( SequenceSpanState& state : inoutSpans )
         {
-            const bool bLive = state._bInside == SW_TRUE && state._itemIndex < asset._itemList.size();
+            const bool bLive = state._bInside == SW_TRUE && state._itemIndex < asset._items.size();
             if ( bLive == false )
                 continue;
-            const SequenceTrackItem&    item      = asset._itemList[state._itemIndex];
+            const SequenceTrackItem&    item      = asset._items[state._itemIndex];
             const SequenceItemTypeInfo* pInfo     = SequenceAsset::findItemTypeInfo( item._type );
             const bool                  bHasLeave = pInfo != nullptr && pInfo->_pSpanHandler != nullptr && pInfo->_pSpanHandler->_pExit != nullptr;
             if ( bHasLeave == false )
@@ -714,9 +714,9 @@ namespace sw
     void SequenceTimelineUtil::captureRestoreState( GameObjectManager* pManager, const SequenceAsset& asset, const SequenceBindingView& bindings, vector<SequenceRestoreEntry>& outRestores )
     {
         outRestores.clear();
-        for ( uint32 itemIndex = 0; itemIndex < static_cast<uint32>( asset._itemList.size() ); ++itemIndex )
+        for ( uint32 itemIndex = 0; itemIndex < static_cast<uint32>( asset._items.size() ); ++itemIndex )
         {
-            const SequenceTrackItem& item = asset._itemList[itemIndex];
+            const SequenceTrackItem& item = asset._items[itemIndex];
             if ( SequenceTimelineUtilInternal::affectsTarget( item ) == false )
                 continue;
             const GameObject* pTarget = findTarget( pManager, bindings, item._binding );
@@ -739,7 +739,7 @@ namespace sw
             AnimatedValue value{};
             if ( track._type == SequenceTrackType::Property && readProperty( pTarget, track, pComponent, path, value ) )
                 entry._bUnset = value._bUnset ? SW_TRUE : SW_FALSE;
-            if ( readTrackValues( pTarget, track, entry._valueArray, kSequenceMaxChannelCount ) )
+            if ( readTrackValues( pTarget, track, entry._values, kSequenceMaxChannelCount ) )
                 outRestores.push_back( entry );
         }
     }
@@ -759,13 +759,13 @@ namespace sw
                     if ( entry._bUnset == SW_TRUE )
                         clearProperty( pTarget, track ); // 재생 전에 덮어쓰지 않던 값은 덮어쓰기를 지운다
                     else
-                        writeTrackValues( pTarget, track, entry._valueArray );
+                        writeTrackValues( pTarget, track, entry._values );
                 }
                 continue;
             }
-            if ( entry._sourceIndex >= asset._itemList.size() )
+            if ( entry._sourceIndex >= asset._items.size() )
                 continue;
-            GameObject* pTarget = findTarget( pManager, bindings, asset._itemList[entry._sourceIndex]._binding );
+            GameObject* pTarget = findTarget( pManager, bindings, asset._items[entry._sourceIndex]._binding );
             const bool  bActive = entry._bActive == SW_TRUE;
             if ( pTarget != nullptr && pTarget->isActiveSelf() != bActive )
                 pTarget->setActive( bActive );
@@ -824,7 +824,7 @@ namespace sw
 
     void SequenceTimelineUtil::appendCrossingSignals( const SequenceAsset& asset, const PlaybackSegment<int32>& segment, vector<SequenceCameraSignal>& outSignals )
     {
-        for ( const SequenceTrackItem& item : asset._itemList )
+        for ( const SequenceTrackItem& item : asset._items )
         {
             const SequenceItemTypeInfo* pInfo = SequenceAsset::findItemTypeInfo( item._type );
             if ( pInfo == nullptr )

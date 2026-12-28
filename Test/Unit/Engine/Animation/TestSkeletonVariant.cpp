@@ -294,7 +294,7 @@ SW_TEST_CASE( SkeletonVariantTest, FilesRoundTrip )
 
     // 소켓의 본이 없는 파일은 읽기 오류다.
     Skeleton     bad;
-    const string badXML = "<Skeleton><_boneList><SkeletonBone _name=\"a\" _parentIndex=\"-1\"><_referencePose _translation=\"0,0,0\" _rotation=\"0,0,0,1\" _scale=\"1,1,1\" /></SkeletonBone></_boneList><_attachments />"
+    const string badXML = "<Skeleton><_bones><SkeletonBone _name=\"a\" _parentIndex=\"-1\"><_referencePose _translation=\"0,0,0\" _rotation=\"0,0,0,1\" _scale=\"1,1,1\" /></SkeletonBone></_bones><_attachments />"
                           "<_sockets><SkeletonSocket _name=\"s\" _parentBone=\"nope\"><_localTransform _translation=\"0,0,0\" _rotation=\"0,0,0,1\" _scale=\"1,1,1\" /></SkeletonSocket></_sockets></Skeleton>";
     SW_EXPECT_LOG( "Skeleton.SocketNamesUnknownBone" );
     SW_EXPECT_FALSE( bad.loadFromDetachedText( badXML, "test" ) );

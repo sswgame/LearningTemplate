@@ -101,7 +101,7 @@ namespace sw
                 void applyRules( Slot& inoutSlot, uint32 states ) const
                 {
                     const hashed_string typeName( inoutSlot._pTypeName );
-                    for ( const UIStyleRule& rule : _sheet._ruleList )
+                    for ( const UIStyleRule& rule : _sheet._rules )
                     {
                         if ( rule._selector._parts.size() != 1 )
                             continue;

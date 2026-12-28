@@ -24,7 +24,7 @@ namespace
         /** @brief @p state 의 @p objectID 오브젝트 행입니다. 없으면 nullptr 입니다. */
         static sw::editor::HierarchyRowEntry* findObjectEntry( sw::editor::HierarchyViewState& state, uint64 objectID )
         {
-            for ( sw::editor::HierarchyRowEntry& entry : state._entryList )
+            for ( sw::editor::HierarchyRowEntry& entry : state._entries )
             {
                 if ( entry._id == objectID && entry._type == sw::editor::HierarchyRowType::Object )
                     return &entry;
@@ -35,7 +35,7 @@ namespace
         /** @brief @p state 에서 @p objectID 행이 이름 칸을 열고 있으면 true 입니다. */
         static bool isRenaming( const sw::editor::HierarchyViewState& state, uint64 objectID )
         {
-            for ( const sw::editor::HierarchyRowEntry& entry : state._entryList )
+            for ( const sw::editor::HierarchyRowEntry& entry : state._entries )
             {
                 if ( entry._id == objectID && entry._type == sw::editor::HierarchyRowType::Object )
                     return entry._bRenaming != 0;
@@ -156,11 +156,11 @@ SW_TEST_CASE( HierarchyViewModelTest, DeferredRebuildSkipsDestroyedRowsAndRename
     SW_REQUIRE_TRUE( lateID != 0 );
 
     // 미룬 사이에 지운 오브젝트 — 행 트리에는 남아 있지만 세부 없이 빈 줄이 된다
-    const size_t entryCountBefore = state._entryList.size();
+    const size_t entryCountBefore = state._entries.size();
     pManager->destroyGameObject( pProbe->getHandle() );
     viewModel.gather( "", window, state );
     SW_EXPECT_TRUE( Internal::findObjectEntry( state, probeID ) == nullptr );
-    SW_EXPECT_EQUAL( state._entryList.size(), entryCountBefore ); // 자리는 그대로 — 아래 행이 밀리지 않는다
+    SW_EXPECT_EQUAL( state._entries.size(), entryCountBefore ); // 자리는 그대로 — 아래 행이 밀리지 않는다
 
     // 이름 바꾸기 요청은 그 행이 이번 프레임에 있어야 한다
     viewModel.requestRename( lateID );

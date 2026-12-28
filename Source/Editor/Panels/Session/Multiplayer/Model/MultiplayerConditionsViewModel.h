@@ -118,9 +118,9 @@ namespace sw::editor
 
     private:
         PROPERTY( Transient )
-        vector<ProcessLink>     _linkList;
+        vector<ProcessLink>     _links;
         NetEmulationPresetTable _presetTable;
-        uint16                  _sessionPort;               ///< `_linkList` 가 맞춰진 세션(포트) — 바뀌면 지운다
+        uint16                  _sessionPort;               ///< `_links` 가 맞춰진 세션(포트) — 바뀌면 지운다
         uint8                   _bPresetTableAttempted : 1; ///< 표를 읽어 봤다(실패도 한 번만 알린다)
         uint8                   _bPresetTableFailed    : 1;
     };

@@ -220,15 +220,15 @@ namespace sw
                 else if ( prefab.empty() == false && sprite.empty() == false )
                     context.addError( "Appearance.OptionAssetTypeInvalid", "%#: schema '%#' option '%#' names both a prefab and a sprite", source._path, schemaID.c_str(), option._name.c_str() );
                 else
-                    inoutParam._optionList.push_back( option );
+                    inoutParam._options.push_back( option );
             }
 
             static void readCondition( const XMLNode& node, const CustomizationSchemaDef& schema, CustomizationParamDef& inoutParam, ValidationContext& context, const XMLSourceText& source )
             {
                 const CustomizationConditionParams params = GameDataXML::readLeafDef<CustomizationConditionParams>( node, source, context )._value; // 구간은 대상을 안 뒤에 채운다
                 CustomizationConditionDef          condition;
-                condition._parameter  = params._parameter;
-                condition._optionList = params._optionList;
+                condition._parameter = params._parameter;
+                condition._options   = params._options;
                 // 조건은 앞에 선언한 매개변수만 가리킬 수 있다. 아직 목록에 들어가지 않은 자기 자신도 가리킬 수 없으므로 순환이 생길 수 없다.
                 const CustomizationParamDef* pTarget = schema.findParameter( condition._parameter );
                 if ( pTarget == nullptr )
@@ -255,13 +255,13 @@ namespace sw
                     context.addError( "Appearance.ConditionShape", "%#: schema '%#' parameter '%#' condition on non-slider '%#' cannot have min/max", source._path, schema._id.c_str(), inoutParam._name.c_str(), condition._parameter.c_str() );
                     return;
                 }
-                else if ( pTarget->_type == CustomizationType::Color || condition._optionList.empty() )
+                else if ( pTarget->_type == CustomizationType::Color || condition._options.empty() )
                 {
                     context.addError( "Appearance.ConditionShape", "%#: schema '%#' parameter '%#' condition on '%#' needs options (choice) or min/max (slider)", source._path, schema._id.c_str(), inoutParam._name.c_str(),
                                       condition._parameter.c_str() );
                     return;
                 }
-                for ( const hashed_string& option : condition._optionList )
+                for ( const hashed_string& option : condition._options )
                 {
                     if ( pTarget->findOption( option ) == nullptr )
                     {
@@ -328,13 +328,13 @@ namespace sw
                     XMLElementReadResult::readChildren( reader, node, context, kDriveElements, source ).relayTo( context );
                 if ( bOptionType )
                 {
-                    if ( param._optionList.empty() )
+                    if ( param._options.empty() )
                     {
                         context.addError( "Appearance.ParameterNoOption", "%#: schema '%#' parameter '%#' has no <Option>", source._path, inoutSchema._id.c_str(), param._name.c_str() );
                     }
                     else if ( param._defaultOption.empty() )
                     {
-                        param._defaultOption = param._optionList.front()._name;
+                        param._defaultOption = param._options.front()._name;
                     }
                     else if ( param.findOption( param._defaultOption ) == nullptr )
                     {
@@ -342,7 +342,7 @@ namespace sw
                                           param._defaultOption.c_str() );
                     }
                 }
-                inoutSchema._parameterList.push_back( param );
+                inoutSchema._parameters.push_back( param );
             }
 
             /** @brief 견본 묶음의 `<Swatch name color/>` 를 읽는 쪽입니다. */
@@ -530,7 +530,7 @@ namespace sw
 
     const CustomizationOptionDef* CustomizationParamDef::findOption( const hashed_string& option ) const
     {
-        return VectorUtil::findBy<&CustomizationOptionDef::_name>( _optionList, option );
+        return VectorUtil::findBy<&CustomizationOptionDef::_name>( _options, option );
     }
 
     CustomizationValue CustomizationParamDef::makeDefaultValue() const
@@ -561,7 +561,7 @@ namespace sw
 
     const CustomizationParamDef* CustomizationSchemaDef::findParameter( const hashed_string& name ) const
     {
-        return VectorUtil::findBy<&CustomizationParamDef::_name>( _parameterList, name );
+        return VectorUtil::findBy<&CustomizationParamDef::_name>( _parameters, name );
     }
 
     bool CustomizationSchemaCatalog::load( const XMLNode& root, ValidationContext& context, const XMLSourceText& source )
@@ -611,14 +611,14 @@ namespace sw
                                       schema._migrations.size(), schema._version );
                 }
                 // 공유 코드와 네트워크는 매개변수 이름을 32 비트 해시로 싣는다. 한 스키마 안에서 해시가 겹치면 안 된다.
-                for ( size_t lhs = 0; lhs < schema._parameterList.size(); ++lhs )
+                for ( size_t lhs = 0; lhs < schema._parameters.size(); ++lhs )
                 {
-                    for ( size_t rhs = lhs + 1; rhs < schema._parameterList.size(); ++rhs )
+                    for ( size_t rhs = lhs + 1; rhs < schema._parameters.size(); ++rhs )
                     {
-                        if ( static_cast<uint32>( schema._parameterList[lhs]._name.getHash() ) == static_cast<uint32>( schema._parameterList[rhs]._name.getHash() ) )
+                        if ( static_cast<uint32>( schema._parameters[lhs]._name.getHash() ) == static_cast<uint32>( schema._parameters[rhs]._name.getHash() ) )
                         {
                             context.addError( "Appearance.IDHashClash", "%#: schema '%#' parameters '%#' and '%#' share a 32-bit name hash - rename one", _source._path, schema._id.c_str(),
-                                              schema._parameterList[lhs]._name.c_str(), schema._parameterList[rhs]._name.c_str() );
+                                              schema._parameters[lhs]._name.c_str(), schema._parameters[rhs]._name.c_str() );
                         }
                     }
                 }
@@ -656,7 +656,7 @@ namespace sw
                     }
                 }
             }
-            for ( CustomizationParamDef& param : schema._parameterList )
+            for ( CustomizationParamDef& param : schema._parameters )
             {
                 // 드라이브의 주인은 같은 스키마의 고르기여야 한다 — 그 고르기가 낸 부품만 그 이름을 주인으로 가진다.
                 for ( const CustomizationDriveDef& drive : param._drives )
@@ -727,7 +727,7 @@ namespace sw
         if ( result.has_value() == false )
             upgraded.clear();
         outValues.clear();
-        for ( const CustomizationParamDef& param : _parameterList )
+        for ( const CustomizationParamDef& param : _parameters )
         {
             CustomizationValue        value       = param.makeDefaultValue();
             const CustomizationValue* pGiven      = upgraded.findValue( param._name );
@@ -832,7 +832,7 @@ namespace sw
                 if ( bInRange == false )
                     return false;
             }
-            else if ( VectorUtil::contains( condition._optionList, pValue->_option ) == false )
+            else if ( VectorUtil::contains( condition._options, pValue->_option ) == false )
             {
                 return false;
             }
@@ -852,7 +852,7 @@ namespace sw
         inoutValues.setValue( value );
         if ( bSymmetric == false || pParam->_symmetry.empty() )
             return true;
-        for ( const CustomizationParamDef& partner : _parameterList )
+        for ( const CustomizationParamDef& partner : _parameters )
         {
             const bool bNotMirrorPartner = partner._symmetry != pParam->_symmetry || partner._name == pParam->_name || partner._type != pParam->_type;
             if ( bNotMirrorPartner )

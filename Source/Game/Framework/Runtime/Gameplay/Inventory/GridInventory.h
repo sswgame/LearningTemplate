@@ -101,7 +101,7 @@ namespace sw
         int32                   getItemCount( const hashed_string& itemID ) const;
         bool                    hasItem( const hashed_string& itemID, int32 count = 1 ) const { return getItemCount( itemID ) >= count; }
         int32                   countFreeCells() const;
-        const vector<GridItem>& getItems() const { return _itemList; }
+        const vector<GridItem>& getItems() const { return _items; }
         int32                   getWidth() const { return _topology._width; }
         int32                   getHeight() const { return _topology._height; }
 
@@ -122,9 +122,9 @@ namespace sw
 
     private:
         PROPERTY( RuntimeState )
-        vector<GridItem> _itemList{}; ///< 놓은 순서
+        vector<GridItem> _items{}; ///< 놓은 순서
         PROPERTY( Transient )
-        vector<uint32> _cellList; ///< 셀마다 차지한 번호(`kNoInstance` 면 빔), 줄 단위로 나열. 아이템에서 나오는 값이라 싣지 않는다
+        vector<uint32> _cells; ///< 셀마다 차지한 번호(`kNoInstance` 면 빔), 줄 단위로 나열. 아이템에서 나오는 값이라 싣지 않는다
         ShapeDelegate  _shapeLookup;
         PROPERTY( RuntimeState )
         GridTopology _topology{}; ///< 격자의 너비, 높이, 셀 번호 계산(상태는 제 값 코덱 `GridTopology::serializeState` 로 크기만 싣는다)

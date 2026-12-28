@@ -242,7 +242,7 @@ SW_TEST_CASE( MaterialXMLTest, ChildPermutationsMergeByName )
         SW_EXPECT_TRUE( permutations._staticSwitches[0]._bShaderFeature == 0 );
         SW_REQUIRE_EQUAL( size_t{ 1 }, permutations._multiCompiles.size() );
         SW_EXPECT_EQUAL( sw::string( "FOG_EXP" ), permutations._multiCompiles[0]._selected );
-        SW_EXPECT_EQUAL( size_t{ 2 }, permutations._multiCompiles[0]._optionList.size() );
+        SW_EXPECT_EQUAL( size_t{ 2 }, permutations._multiCompiles[0]._options.size() );
     };
     sw::shared_ptr<sw::Material> material = sw::Material::create();
     SW_REQUIRE_TRUE( material->loadFromAsset( sw::test::ScopedScratchDomain::makeID( "permchild.material" ) ) );

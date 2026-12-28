@@ -247,8 +247,8 @@ namespace sw::editor
             return;
         DebugLevelMapData data;
         data.collect( _pWriter->getSceneIterationKey(), *pManager );
-        const DebugLevelMapBounds bounds = DebugLevelMapBounds::compute( data._pointList, DebugLevelMapBounds::kNoPoint );
-        for ( const DebugLevelMapPoint& point : data._pointList )
+        const DebugLevelMapBounds bounds = DebugLevelMapBounds::compute( data._points, DebugLevelMapBounds::kNoPoint );
+        for ( const DebugLevelMapPoint& point : data._points )
         {
             const float2 position = bounds.toMapPosition( point._position );
             outState._mapDots.push_back( { position, point._levelIndex } );

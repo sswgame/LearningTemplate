@@ -26,14 +26,14 @@ namespace
             {
                 for ( uint32 row = 0; row <= 1u; ++row )
                 {
-                    geometry._positionList.push_back( float3{ static_cast<float32>( column ), static_cast<float32>( row ), 0.0f } );
+                    geometry._positions.push_back( float3{ static_cast<float32>( column ), static_cast<float32>( row ), 0.0f } );
                     geometry._vertexGroups.push_back( column <= 2u ? 0u : 1u );
                 }
             }
             for ( uint32 quad = 0; quad < 4u; ++quad )
             {
                 const uint32 corner = quad * 2u; // (x, 0) 이 2x, (x, 1) 이 2x + 1
-                geometry._indexList.insert( geometry._indexList.end(), { corner, corner + 2u, corner + 3u, corner, corner + 3u, corner + 1u } );
+                geometry._indices.insert( geometry._indices.end(), { corner, corner + 2u, corner + 3u, corner, corner + 3u, corner + 1u } );
             }
             return geometry;
         }
@@ -42,13 +42,13 @@ namespace
         static AppearanceGeometry makeFarShirt()
         {
             AppearanceGeometry geometry;
-            geometry._positionList = {
+            geometry._positions = {
                 float3{0.0f, 0.0f, 5.0f},
                 float3{1.0f, 0.0f, 5.0f},
                 float3{1.0f, 1.0f, 5.0f},
                 float3{0.0f, 1.0f, 5.0f}
             };
-            geometry._indexList = { 0u, 1u, 2u, 0u, 2u, 3u };
+            geometry._indices = { 0u, 1u, 2u, 0u, 2u, 3u };
             return geometry;
         }
     };

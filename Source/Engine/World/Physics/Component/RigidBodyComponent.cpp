@@ -70,13 +70,13 @@ namespace sw
 
     void RigidBodyComponent::setShapes( const vector<PhysicsShapeDesc3D>& shapes )
     {
-        _shapeList = shapes;
+        _shapes = shapes;
         requestRebuild();
     }
 
     void RigidBodyComponent::setShape( const PhysicsShapeDesc3D& shape )
     {
-        _shapeList.assign( 1, shape );
+        _shapes.assign( 1, shape );
         requestRebuild();
     }
 
@@ -115,10 +115,10 @@ namespace sw
     {
         const float4x4 world  = getWorldMatrix();
         AABB           bounds = AABB::empty();
-        for ( const PhysicsShapeDesc3D& shape : _shapeList )
+        for ( const PhysicsShapeDesc3D& shape : _shapes )
         {
             const float4x4 shapeWorld = float4x4::makeTrs( shape._localPosition, shape._localRotation, float3{ 1.0f, 1.0f, 1.0f } ) * world;
-            for ( const float3& point : shape._pointList ) // 볼록 껍질 · 삼각 메시는 점으로 잰다
+            for ( const float3& point : shape._points ) // 볼록 껍질 · 삼각 메시는 점으로 잰다
             {
                 const float3 worldPoint = float3::transform( point, shapeWorld );
                 bounds                  = bounds.unionWith( AABB{ worldPoint, worldPoint } );
@@ -135,7 +135,7 @@ namespace sw
 
     void RigidBodyComponent::collectStreamingFloorShapes( const float3& scale, vector<PhysicsShapeDesc3D>& outShapes ) const
     {
-        for ( const PhysicsShapeDesc3D& shape : _shapeList )
+        for ( const PhysicsShapeDesc3D& shape : _shapes )
         {
             if ( shape.isTriangleSurface() == false )
                 outShapes.push_back( PhysicsComponent::makeScaledShape( shape, scale ) );
@@ -144,7 +144,7 @@ namespace sw
 
     void RigidBodyComponent::appendStaticBodies3D( const ScenePhysicsSubsystem& physics, vector<PhysicsBodyDesc3D>& outBodies ) const
     {
-        const bool bStaticBlocker = getBodyType() == PhysicsBodyType::Static && isTrigger() == false && _shapeList.empty() == false;
+        const bool bStaticBlocker = getBodyType() == PhysicsBodyType::Static && isTrigger() == false && _shapes.empty() == false;
         if ( bStaticBlocker == false )
             return;
         float3     position{};
@@ -155,7 +155,7 @@ namespace sw
         const optional<uint8> layer = physics.resolveLayer( getLayer() );
         if ( layer.has_value() == false )
             return; // 프로필 이름이 없거나 틀렸다(`resolveLayer` 가 알렸다)
-        outBodies.push_back( _motion.makeBodyDesc( span<const PhysicsShapeDesc3D>{ _shapeList.data(), _shapeList.size() }, *layer, position, rotation, scale ) );
+        outBodies.push_back( _motion.makeBodyDesc( span<const PhysicsShapeDesc3D>{ _shapes.data(), _shapes.size() }, *layer, position, rotation, scale ) );
     }
 
     void RigidBodyComponent::onLinkTraversed( const GameObject& traveler, const SceneLinkTransform& link )
@@ -176,7 +176,7 @@ namespace sw
 
     void RigidBodyComponent::onPhysicsFrameBegin( const FixedStepContext& context )
     {
-        IPhysicsScene3D* pScene = _motion.beginFrame( context.getPhysics(), span<const PhysicsShapeDesc3D>{ _shapeList.data(), _shapeList.size() } );
+        IPhysicsScene3D* pScene = _motion.beginFrame( context.getPhysics(), span<const PhysicsShapeDesc3D>{ _shapes.data(), _shapes.size() } );
         if ( pScene == nullptr )
             return;
         {

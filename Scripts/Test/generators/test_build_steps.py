@@ -52,7 +52,7 @@ class AssetReferenceFieldListTest(unittest.TestCase):
     def test_parallel_updates_keep_every_owner(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             table_path = Path(folder) / "AssetReferenceFields.generated.json"
-            table_path.write_text(json.dumps({"owners": [{"owner": "", "fieldList": ["Engine._path"]}]}) + "\n", encoding="utf-8")
+            table_path.write_text(json.dumps({"owners": [{"owner": "", "fields": ["Engine._path"]}]}) + "\n", encoding="utf-8")
             context = multiprocessing.get_context("spawn")
             with concurrent.futures.ProcessPoolExecutor(max_workers=OWNER_COUNT, mp_context=context) as pool:
                 list(pool.map(_update_one_owner, [(str(table_path), index) for index in range(OWNER_COUNT)]))
@@ -75,7 +75,7 @@ class AssetReferenceFieldListTest(unittest.TestCase):
             self.assertTrue(update_table(table_path, {"game:a": ({"A._x", "A._render"}, {"A._render"})}, {"a"}))
             self.assertFalse(update_table(table_path, {"game:a": ({"A._x"}, set())}, {"a"}, add_only=True))
             self.assertTrue(update_table(table_path, {"game:a": ({"A._x"}, set())}, {"a"}))
-            self.assertEqual(json.loads(table_path.read_text(encoding="utf-8"))["owners"], [{"owner": "game:a", "fieldList": ["A._x"]}])
+            self.assertEqual(json.loads(table_path.read_text(encoding="utf-8"))["owners"], [{"owner": "game:a", "fields": ["A._x"]}])
 
     def test_table_of_older_key_shape_is_rebuilt(self) -> None:
         """키 이름을 바꾸기 전 빌드가 남긴 표(`listOwner` · `listField`)는 읽다 멈추지 않고 이 구성의 줄로 다시 쓴다."""
@@ -84,7 +84,7 @@ class AssetReferenceFieldListTest(unittest.TestCase):
             for old_table in ({"listOwner": [{"owner": "game:a", "listField": ["A._old"]}]}, {"owners": [{"owner": "game:a", "listField": ["A._old"]}]}):
                 table_path.write_text(json.dumps(old_table) + "\n", encoding="utf-8")
                 self.assertTrue(update_table(table_path, {"game:a": ({"A._x"}, set())}, {"a"}, add_only=True))
-                self.assertEqual(json.loads(table_path.read_text(encoding="utf-8"))["owners"], [{"owner": "game:a", "fieldList": ["A._x"]}])
+                self.assertEqual(json.loads(table_path.read_text(encoding="utf-8"))["owners"], [{"owner": "game:a", "fields": ["A._x"]}])
 
     def test_table_carries_the_generated_marker(self) -> None:
         """표는 머리 칸 `_generated` 로 생성물임을 적는다 — 편집기 · 훅이 파일 이름 대신 이 칸을 본다."""
@@ -105,8 +105,8 @@ class AssetReferenceFieldListTest(unittest.TestCase):
             list_path.write_text("_mesh\tMesh\tread\n_base\t-\tread\n_mesh\tMesh\tread\n", encoding="utf-8")
             inputs_path = Path(folder) / "inputs.txt"
             inputs_path.write_text(f"game:a\t{list_path}\n", encoding="utf-8")
-            list_owner = merge_owners([{"owner": "game:b", "fieldList": ["_x"], "listTextField": ["_y"]}, {"owner": "game:c", "fieldList": []}], read_built_owners(inputs_path))
-            self.assertEqual(list_owner, [{"owner": "game:a", "fieldList": ["_base", "_mesh"]}, {"owner": "game:b", "fieldList": ["_x"]}])
+            list_owner = merge_owners([{"owner": "game:b", "fields": ["_x"], "listTextField": ["_y"]}, {"owner": "game:c", "fields": []}], read_built_owners(inputs_path))
+            self.assertEqual(list_owner, [{"owner": "game:a", "fields": ["_base", "_mesh"]}, {"owner": "game:b", "fields": ["_x"]}])
 
     def test_write_targets_come_from_the_use_column(self) -> None:
         """쓰는 자리(`write`)는 경로 칸 목록에도 남고 따로 한 목록이 된다. 이 구성이 짓지 않은 주인의 쓰는 자리 목록은 그대로다."""
@@ -115,10 +115,10 @@ class AssetReferenceFieldListTest(unittest.TestCase):
             list_path.write_text("_outputFolder\t-\twrite\noutputFolder\t-\twrite\n_mesh\tMesh\tread\n", encoding="utf-8")
             inputs_path = Path(folder) / "inputs.txt"
             inputs_path.write_text(f"game:a\t{list_path}\n", encoding="utf-8")
-            list_owner = merge_owners([{"owner": "game:b", "fieldList": ["_x", "_y"], "writeTargetFieldList": ["_y"]}], read_built_owners(inputs_path))
+            list_owner = merge_owners([{"owner": "game:b", "fields": ["_x", "_y"], "writeTargetFields": ["_y"]}], read_built_owners(inputs_path))
             self.assertEqual(list_owner, [
-                {"owner": "game:a", "fieldList": ["_mesh", "_outputFolder", "outputFolder"], "writeTargetFieldList": ["_outputFolder", "outputFolder"]},
-                {"owner": "game:b", "fieldList": ["_x", "_y"], "writeTargetFieldList": ["_y"]},
+                {"owner": "game:a", "fields": ["_mesh", "_outputFolder", "outputFolder"], "writeTargetFields": ["_outputFolder", "outputFolder"]},
+                {"owner": "game:b", "fields": ["_x", "_y"], "writeTargetFields": ["_y"]},
             ])
 
     def test_lines_of_other_parser_versions_are_refused(self) -> None:

@@ -151,7 +151,7 @@ namespace sw::editor
         for ( const VrmSpring& spring : result._avatar._springs )
         {
             Internal::collectMissingBone( skeleton, spring._centerBone, missingList );
-            for ( const VrmSpringJoint& joint : spring._jointList )
+            for ( const VrmSpringJoint& joint : spring._joints )
             {
                 Internal::collectMissingBone( skeleton, joint._bone, missingList );
             }
