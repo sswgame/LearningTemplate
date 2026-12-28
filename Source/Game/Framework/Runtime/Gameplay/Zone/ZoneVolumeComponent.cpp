@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/Zone/ZoneVolumeComponent.h"
 
+#include "Core/Container/EnumArray.h"
 #include "Core/Math/AABB.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/FormatString.h"
@@ -31,6 +32,63 @@ namespace sw
             static constexpr float32 kMinCellHalfSize = 0.01f; ///< 셀을 정하는 반 크기 하한(m) — 속성 하한(Half Extents Min)과 같고, 코드로 0 을 넣어도 셀이 0 이 되지 않게 한다
             static constexpr float32 kRigidBodyHeight = 1.0f;  ///< 강체의 잠긴 비율 분모(m) — 상자 · 통 · 파편 크기. 부피 정밀도는 바디의 부력 계산(밀도)이 맡는다
         };
+
+        /** @brief 모양 하나의 로컬 반 크기 · 안팎과 깊이 판정 · 힘장 모양 값입니다. 퍼짐 @p growth 는 수평으로만 — 독가스가 땅을 따라 번진다. */
+        struct ZoneVolumeShapeRow
+        {
+            float3 ( *_pComputeHalfExtents )( const float3& halfExtents, float32 growth );
+            /** @brief 로컬 위치 @p offset 이 안이면 깊이(0..1)를 냅니다. 꼭대기 높이가 반 높이가 아닌 모양만 @p outTopLocal 을 고칩니다. */
+            bool ( *_pTrySample )( const float3& offset, const float3& half, float32& outDepth01, float32& outTopLocal );
+            uint32 _fieldShape;
+        };
+
+        struct ZoneVolumeShapeOps
+        {
+            // 상자는 반 크기, 구는 반지름 x, 원기둥은 반지름 x · 반 높이 y 다.
+            static float3 computeBoxHalfExtents( const float3& halfExtents, float32 growth ) { return halfExtents + float3{ growth, 0.0f, growth }; }
+            static float3 computeSphereHalfExtents( const float3& halfExtents, float32 growth )
+            {
+                return float3{ halfExtents._x + growth, halfExtents._x, halfExtents._x + growth };
+            }
+            static float3 computeCylinderHalfExtents( const float3& halfExtents, float32 growth )
+            {
+                return float3{ halfExtents._x + growth, halfExtents._y, halfExtents._x + growth };
+            }
+
+            static bool trySampleBox( const float3& offset, const float3& half, float32& outDepth01, float32& )
+            {
+                const bool bInside = MathUtil::abs( offset._x ) <= half._x && MathUtil::abs( offset._y ) <= half._y && MathUtil::abs( offset._z ) <= half._z;
+                if ( bInside == false )
+                    return false;
+                outDepth01 = MathUtil::min( 1.0f - MathUtil::abs( offset._x ) / half._x, 1.0f - MathUtil::abs( offset._z ) / half._z );
+                return true;
+            }
+            static bool trySampleSphere( const float3& offset, const float3& half, float32& outDepth01, float32& outTopLocal )
+            {
+                const float32 radius = half._x;
+                const float32 length = offset.getLength();
+                if ( length > radius )
+                    return false;
+                outDepth01  = 1.0f - length / radius;
+                outTopLocal = radius;
+                return true;
+            }
+            static bool trySampleCylinder( const float3& offset, const float3& half, float32& outDepth01, float32& )
+            {
+                const float32 radius     = half._x;
+                const float32 horizontal = offset.getHorizontal().getLength();
+                if ( horizontal > radius || MathUtil::abs( offset._y ) > half._y )
+                    return false;
+                outDepth01 = 1.0f - horizontal / radius;
+                return true;
+            }
+        };
+
+        constexpr EnumArray<ZoneVolumeShape, ZoneVolumeShapeRow> kZoneVolumeShapeRows = EnumArray<ZoneVolumeShape, ZoneVolumeShapeRow>::makeKeyed( {
+            {     ZoneVolumeShape::Box,                { &ZoneVolumeShapeOps::computeBoxHalfExtents, &ZoneVolumeShapeOps::trySampleBox, SW_VFX_FIELD_SHAPE_BOX }},
+            {  ZoneVolumeShape::Sphere,       { &ZoneVolumeShapeOps::computeSphereHalfExtents, &ZoneVolumeShapeOps::trySampleSphere, SW_VFX_FIELD_SHAPE_SPHERE }},
+            {ZoneVolumeShape::Cylinder, { &ZoneVolumeShapeOps::computeCylinderHalfExtents, &ZoneVolumeShapeOps::trySampleCylinder, SW_VFX_FIELD_SHAPE_CYLINDER }},
+        } );
     } // namespace
 
     ZoneVolumeComponent::ZoneVolumeComponent( GameObject& owner )
@@ -118,17 +176,7 @@ namespace sw
 
     float3 ZoneVolumeComponent::computeLocalHalfExtents() const
     {
-        // 상자는 반 크기, 구는 반지름 x, 원기둥은 반지름 x · 반 높이 y 다. 퍼짐은 수평으로 — 독가스가 땅을 따라 번진다.
-        switch ( _shape )
-        {
-            case ZoneVolumeShape::Box:
-                return _halfExtents + float3{ _growth, 0.0f, _growth };
-            case ZoneVolumeShape::Sphere:
-                return float3{ _halfExtents._x + _growth, _halfExtents._x, _halfExtents._x + _growth };
-            case ZoneVolumeShape::Cylinder:
-                return float3{ _halfExtents._x + _growth, _halfExtents._y, _halfExtents._x + _growth };
-        }
-        return _halfExtents;
+        return kZoneVolumeShapeRows[_shape]._pComputeHalfExtents( _halfExtents, _growth );
     }
 
     bool ZoneVolumeComponent::composeProfile( ZoneProfile& outProfile ) const
@@ -168,8 +216,10 @@ namespace sw
         _bOpened                = SW_TRUE;
         const GameObject& owner = getOwner();
         // 깊이는 반 크기 · 반지름으로 나눈다(`trySampleInWorld`). 칸 하한(Half Extents Min)은 데이터만 보므로 코드로 정한 크기(`configure`)도 여기서 본다.
-        const float32 minHalf     = ZoneVolumeComponentInternal::kMinCellHalfSize;
-        const bool    bShapeEmpty = _halfExtents._x < minHalf || _halfExtents._y < minHalf || ( _shape == ZoneVolumeShape::Box && _halfExtents._z < minHalf );
+        const float32 minHalf = ZoneVolumeComponentInternal::kMinCellHalfSize;
+        // z 반 크기는 모양의 것이다(구 · 원기둥은 반지름 x)
+        const float32 shapeHalfZ  = kZoneVolumeShapeRows[_shape]._pComputeHalfExtents( _halfExtents, 0.0f )._z;
+        const bool    bShapeEmpty = _halfExtents._x < minHalf || _halfExtents._y < minHalf || shapeHalfZ < minHalf;
         if ( bShapeEmpty )
         {
             SW_LOG_ERROR_ID( "Zone.VolumeShapeEmpty", "지역 볼륨 '%#' 는 돌지 않는다: 반 크기(%#, %#, %#)가 %# m 보다 작다", owner.getName().c_str(), _halfExtents._x, _halfExtents._y,
@@ -205,40 +255,12 @@ namespace sw
     bool ZoneVolumeComponent::trySampleInWorld( const float4x4& world, const float4x4& worldInverse, const float3& position, float32 bodyHeight, ZoneSample& outSample ) const
     {
         // 모양은 오너 로컬 공간에서 잰다 — 회전 · 배율이 든다(언리얼 볼륨 브러시 · 유니티 트리거 콜라이더가 트랜스폼을 따르는 것과 같다).
-        const float3  offset     = float3::transform( position, worldInverse );
-        const float3  half       = _halfExtents + float3{ _growth, 0.0f, _growth }; // 퍼짐은 수평으로 — 독가스가 땅을 따라 번진다
-        const float32 horizontal = offset.getHorizontal().getLength();
-        float32       depth01    = 0.0f;
-        float32       topLocal   = half._y;
-        switch ( _shape )
-        {
-            case ZoneVolumeShape::Box:
-            {
-                const bool bInside = MathUtil::abs( offset._x ) <= half._x && MathUtil::abs( offset._y ) <= half._y && MathUtil::abs( offset._z ) <= half._z;
-                if ( bInside == false )
-                    return false;
-                depth01 = MathUtil::min( 1.0f - MathUtil::abs( offset._x ) / half._x, 1.0f - MathUtil::abs( offset._z ) / half._z );
-                break;
-            }
-            case ZoneVolumeShape::Sphere:
-            {
-                const float32 radius = half._x;
-                const float32 length = offset.getLength();
-                if ( length > radius )
-                    return false;
-                depth01  = 1.0f - length / radius;
-                topLocal = radius;
-                break;
-            }
-            case ZoneVolumeShape::Cylinder:
-            {
-                const float32 radius = half._x;
-                if ( horizontal > radius || MathUtil::abs( offset._y ) > half._y )
-                    return false;
-                depth01 = 1.0f - horizontal / radius;
-                break;
-            }
-        }
+        const float3 offset   = float3::transform( position, worldInverse );
+        const float3 half     = _halfExtents + float3{ _growth, 0.0f, _growth }; // 퍼짐은 수평으로 — 독가스가 땅을 따라 번진다
+        float32      depth01  = 0.0f;
+        float32      topLocal = half._y;
+        if ( kZoneVolumeShapeRows[_shape]._pTrySample( offset, half, depth01, topLocal ) == false )
+            return false;
         const float3 pullCenter     = float3::transform( _pullCenterOffset, world );
         const float3 top            = float3::transform( float3{ 0.0f, topLocal, 0.0f }, world );
         outSample                   = ZoneSample{};
@@ -288,7 +310,7 @@ namespace sw
         const float4x4 world        = getWorldMatrix();
         const float4x4 worldInverse = world.inverse(); // 후보마다 풀지 않고 프레임에 한 번
         const AABB     worldBox     = computeWorldBounds( world );
-        const float32  halfZ        = _shape == ZoneVolumeShape::Box ? _halfExtents._z : _halfExtents._x;
+        const float32  halfZ        = kZoneVolumeShapeRows[_shape]._pComputeHalfExtents( _halfExtents, 0.0f )._z;
         // 셀은 퍼짐을 뺀 반 크기의 두 배다 — 퍼지는 볼륨이 셀을 프레임마다 키워 색인을 다시 짓지 않게(셀은 성능만 바꾼다).
         const float32 cellSize = MathUtil::max( MathUtil::max( _halfExtents._x, halfZ ), ZoneVolumeComponentInternal::kMinCellHalfSize ) * 2.0f;
         ZoneOccupantIndex::queryCandidates( manager, cellSize, worldBox._min._x, worldBox._min._z, worldBox._max._x, worldBox._max._z, _keyScratchList, _candidateScratchList );
@@ -320,18 +342,7 @@ namespace sw
         const AABB                worldBox = computeWorldBounds( world );
         volume._center                     = ( worldBox._min + worldBox._max ) * 0.5f;
         volume._halfExtents                = ( worldBox._max - worldBox._min ) * 0.5f;
-        switch ( _shape )
-        {
-            case ZoneVolumeShape::Box:
-                volume._shape = SW_VFX_FIELD_SHAPE_BOX;
-                break;
-            case ZoneVolumeShape::Sphere:
-                volume._shape = SW_VFX_FIELD_SHAPE_SPHERE;
-                break;
-            case ZoneVolumeShape::Cylinder:
-                volume._shape = SW_VFX_FIELD_SHAPE_CYLINDER;
-                break;
-        }
+        volume._shape                      = kZoneVolumeShapeRows[_shape]._fieldShape;
 
         vector<shadermath::VFXForceField> fieldList;
         for ( const ZoneCompiledBehavior& module : _compiled.getModules() )
