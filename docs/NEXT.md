@@ -23,10 +23,7 @@
 
 ## 00-1. 병합 대기 갈래
 
-- `w-localid`(`2c023b47e56`, 프리팹 · 씬의 로컬 id — push 뒤 다음 묶음에서 합친다. 보고 `reports/w-localid.md`). 합친 뒤 할 일:
-  - 프리팹 덮어쓰기 가운데 대상이 없는 것을 버리지 않고 남긴다(결정: 유니티처럼 보존 — 인스턴스마다 쓰이지 않은 덮어쓰기 원문을 들었다가 `Scene.cpp` 의 인스턴스 저장이 다시 얹는다).
-  - 덮어쓰기 키 글이 숫자 꼴로 적히는 것 · 로드 오류에 파일 이름이 없는 것(`ObjectLoadContext` 에 출처 칸) · 린트가 건너뛰는 덮어쓰기 키 15 개(`_base` 씬의 오브젝트에 얹는 14 · `<Part>` 안 1)를 고친다.
-- 병렬 틱 중에는 자기 상태만 — 남을 삭제 · 소비 · 읽는 일은 게임 스레드에서 정해진 순서로 도는 서브틱(등록에서 실행 자리를 고른다)에서 하고, 병렬 틱 중의 그런 호출은 막는다(사용자 지시 2026-12-28, 갈래 w-destroyview 병합 대기).
+없다.
 
 ## 2. 개명 · 구조 정리
 
@@ -73,7 +70,14 @@
 - 값이 안 풀리는 탈퇴 줄을 건너뛰는 귓속말 정리의 속도(`_deleteCount` 32)를 감사 표 크기에 맞춰 설정으로 올릴지 본다.
 - 태그가 바뀔 때마다 조건 · 층을 푼 지문이 모두 낡는 것을 지문이 기댄 태그를 적어 좁힌다(`AssetComposition` 의 에셋별 태그 목록을 쓴다). 언어 바꿈도 같은 읽기 문맥 번호를 올려, 언어를 바꾼 뒤의 첫 게임 재시작이 게임 현지화 프로젝트와 쥐어 둔 것을 한 번 다시 읽는다(`LocalizationManagerEngineTest.InitializeKeepsAnUnchangedGameProject`).
 - 윈치 거리 구속의 지름길 표시 등 `w-gpufix` 가 남긴 9 건을 고친다(`reports/w-gpufix.md` — NaN 을 되살리는 회귀 테스트 포함).
-- Gimmick 의 다른 컴포넌트 13 파일 29 곳이 틱 본문에서 남의 상태를 읽는지 확인한다(`reports/w-spawner.md`).
+- 병렬 틱의 자기 상태 규칙(Gameplay 6 번)의 남은 몫(`reports/w-destroyview.md` 남긴 것):
+  - `GameObject::destroy` 를 없애고 쓰기 가능한 매니저로만 지우게 해 병렬 틱의 파괴를 형식으로 막는다(Source 8 · Test 8 곳, 지금은 검사 구성의 단언뿐이다. 1 절의 단언 확인이 조용한 것을 본 뒤).
+  - Gimmick 의 다른 컴포넌트 13 파일 29 곳이 틱 본문에서 남의 상태(위치 · 값)를 읽는지 확인한다(`reports/w-spawner.md`). 삭제 표시는 병렬 틱 동안 서지 않아 답이 고정이다.
+  - 틱 뒤 큐의 순서 키를 병렬 프레임 시스템(`FrameSystemParallelJob::runRange` 가 시스템마다)과 틱 본문의 중첩 `parallelFor` 에서도 채운다(지금은 넣은 순서다. 닿는 병렬 프레임 시스템 0 곳, 중첩 `parallelFor` 는 찾지 않았다).
+  - Main 모드 칸의 순서(`TickRegistry::removeEntry` 가 끝 칸을 빈 자리로 옮긴다)를 오브젝트 id 순으로 맞출지 정한다.
+- 컴포넌트 지역 id 의 남은 몫(`reports/w-localid.md` 남긴 것):
+  - 프리팹 덮어쓰기 가운데 대상이 없는 것을 버리지 않고 남긴다(결정: 유니티처럼 보존 — 인스턴스마다 쓰이지 않은 덮어쓰기 원문을 들었다가 `Scene.cpp` 의 인스턴스 저장이 다시 얹는다).
+  - 남긴 핸들의 키 글이 숫자 꼴로 적히는 것 · 로드 오류에 파일 이름이 없는 것(`ObjectLoadContext` 에 출처 칸) · 린트가 건너뛰는 덮어쓰기 키 15 개(`_base` 씬의 오브젝트에 얹는 14 · `<Part>` 안 1)를 고친다.
 - 독립 검토(`reports/verify3-review-a.md` · `verify3-review-b.md`)의 Medium 을 고친다: 묘비 백필이 감사 표 전체를 분당 32 줄로 훑는다(`LoginStoreLogic.cpp:561` — 접두를 `acct.` 로 좁히고 쪽 크기를 따로 준다) · 명령 함수 이름이 식별자와 글 리터럴 두 곳(`submitCommand( "moveItem", … )` 20 곳 — `__func__`) · 구매의 라이브 길이 적은 바이트를 되읽지 않는다 · 백필의 읽기 집합이 다음 커밋 조건에 붙는다 · 옛 세이브의 예약 자리 (0,0,0)(`SmartObjectScheduleSlotProvider.cpp:202-214`) · `AssetIO.cpp` 의 `CookJob` / `AssetReadTrace` 기록 두 벌 6 쌍 · `acquireRetained` 전제가 주석뿐(카탈로그 30 여 종 — `AssetTypeDesc` 에 적고 `static_assert`) · `MountMovementComponent.cpp:74` 줄 표가 빠진 열거자 컴파일 검사를 잃었다(`EnumArray::makeKeyed`) · 리플렉션 파서의 `ENUMERATOR( Text )` 검사와 w-switch 에 테스트가 없다. Optional 5 건은 `verify3-review-b.md`.
 - 이름 없는 네임스페이스에 구조체 밖으로 둔 같은 이름 상수 3 곳을 Internal 구조체로 옮긴다: `kInitialSize` · `kMipColumns`(`TexturePreviewPanel.cpp` · `RenderTargetPanel.cpp`), `kTriangleCornerCount`(`PrimitiveMeshBuilder.cpp` · `CharacterSurfaceState.cpp`) — 유니티 묶음 나누기가 바뀌면 재정의로 진다.
 - 속성으로 읽는 문서(`XMLFields`)에서 칸 이름끼리 속성 이름이 겹치는 것(`_glide` 와 `_bGlide` 가 한 카탈로그 형식에 있을 때)을 리플렉션 파서가 보게 한다(지금은 직접 적은 `Name` 이 낀 겹침만 본다 — 문서 꼴을 파서가 모른다).
@@ -115,7 +119,7 @@
 - 전체 검증을 20 분 안으로 줄인다(어림은 `reports/testspeed2.md` 1 절):
   - 게임 인스턴스가 설 때마다 다시 읽는 남은 2 곳을 없앤다: gamesettings(로더를 읽기와 입력 맵 묶음 검사로 가르면 `acquireRetained` 한 줄이 된다) · 로딩 팁(팁 파일을 적은 게임에서만 읽는다 — 허브는 0 파일). 오디오는 엔진 쪽 검사 · 사본 · 클립 요청(`AudioEngine::loadEventLibrary`)이 단계마다 남는다.
   - 씬을 켤 때마다 도는 내비메시 굽기 146 ~ 235 ms 를 줄인다.
-  - 혼자 도는 항목(`RUN_SERIAL`)의 남은 8 곳과 load 단계(5 ~ 10 분, `_preflightLoadFirstPassSeconds`)를 줄인다.
+  - 혼자 도는 항목(`RUN_SERIAL`)의 남은 8 곳을 줄인다.
   - `Render` 등록으로 남은 감시 값 115 곳 가운데 CPU 가 세는 값을 `DrawnFrame` 으로 옮긴다(`VFX.ParticlesInBox` 는 묶음 표가 `VFX` 를 이름으로 세는 것과 함께 본다).
 - 시나리오 실행 시간을 줄인다(`EditorWaitStable` · `WaitUntil` · OpenGL 시작 멈춤 · 작은 시나리오 모으기). 긴 시나리오부터(`hub_portals` 가 전체의 8%, 상위 50 개가 39%).
 - `gv_timeScale` 을 직접 거는 시나리오 4 곳을 옮긴다: `character_surface` 는 골든 `rain` · `snow` 를 다시 기록하며, `auto_exposure` 는 그린 대기에 배율을 거는 기능을 실행기에 낸 뒤.
@@ -131,7 +135,7 @@
 - 옛 표지 이름을 적은 `.material` 을 오류로 거절한다(지금은 표지 없는 머티리얼로 읽힌다).
 - 셰이더 편집 도우미(`shader-assist`): 변형을 켠 상태의 오진 수를 잰다(서버 확장에 변형을 켜는 명령이 없다 — `d83bed918d9` 본문의 남은 것).
 - clang-tidy 진단을 고친다: 지난 결과 `TIDY_RESULT=FAILED 진단 1000`(`c9407c2125e`)의 새 실행을 보고, 남긴 것(`App.cpp` 의 단계 표 함수 포인터 2 곳 · `ServerDebugControl.cpp` 1 곳 · 다시 돌리지 않은 TU 약 2770 · `NOLINT(bugprone-branch-clone)` 7 곳 · `const optional<기본형>&` 128 곳)을 고친다. 끈 검사 셋은 끈 채 둔다.
-- tidy 단계의 남은 것을 고친다(`reports/w-tidystage.md`): 생성 헤더를 사본으로 고정하지 않아 도는 중 빌드가 생성 헤더를 고치면 결과가 `STALE` 이다 · 고정 트리를 실행마다 새로 푼다(136 초) · `WINDOWS_OK` 뒤 load · linux 가 도는 동안 HEAD 가 옮겨 가도 안 걸린다(`_run_after_push` 가 단계마다 `find_head_drift`) · 묶음 검증이 도는 중 `merge-branch` 를 띄워도 막지 않는다(`build/Verify/lock`).
+- tidy 단계의 남은 것을 고친다(`reports/w-tidystage.md`): 생성 헤더를 사본으로 고정하지 않아 도는 중 빌드가 생성 헤더를 고치면 결과가 `STALE` 이다 · 고정 트리를 실행마다 새로 푼다(136 초) · `WINDOWS_OK` 뒤 linux 가 도는 동안 HEAD 가 옮겨 가도 안 걸린다(`_run_after_push` 가 단계마다 `find_head_drift`) · 묶음 검증이 도는 중 `merge-branch` 를 띄워도 막지 않는다(`build/Verify/lock`).
 - 묶음 검증이 진 빌드의 경고 수도 찍게 한다(`Scripts/verify/stage_context.py` 의 build 결과 줄 — 다음 실행이 그 TU 를 다시 컴파일하지 않으면 `build warnings: 0` 이 나온다).
 - CMake 구성 시간을 재고 줄인다: `cmake --preset Ninja-Release` 다섯 번과 `--profiling-format=google-trace` 로 소스마다 도는 고리 10 곳 · `Generating done` 을 잰다.
 - 예산 50 ms 를 넘는 린트 규칙 넷(cpp-style · layers · feature-refs · naming-words)의 시간을 줄인다: 색인 하나를 여는 데 저장소 크기만큼 도는 일(트리 덩어리 약 15 ms × 색인 열 개 — `open_facts` 를 "지난 린트 뒤 바뀐 경로" 로 다시 짠다) · 파일마다의 inspect 와 naming-words 표 준비 약 45 ms. 조용한 기계에서 `ab.py` 로 다시 잰다(`reports/w-tools2.md`).
@@ -152,7 +156,7 @@
 
 보류: 사용자가 성능 최적화를 지시할 때(사용자 결정 2026-12-28 — 줄은 지우지 않는다).
 
-- load 초과를 가려 고치거나 예산을 다시 채우고 `_loadBlocksPush` 를 1 로 되돌린다(검증 `0c5f0240298` 에서 초과 119 건 · 미룬 항목 37 — 거의 모든 시나리오에 `Audio 최고치 43.1 MB > 예산 0.8 MB` 가 있다. 원인은 보지 않았다. 계측 정의가 바뀐 것인지부터 가린다).
+- load 초과를 가려 고치거나 예산을 다시 채운다(`bash Scripts/verify/preflight.sh --from load --until load` — 고르면 부하 항목 전부를 재고 초과는 실패로 끝난다. 검증 `0c5f0240298` 에서 초과 119 건 · 재지 않은 항목 37 — 거의 모든 시나리오에 `Audio 최고치 43.1 MB > 예산 0.8 MB` 가 있다. 원인은 보지 않았다. 계측 정의가 바뀐 것인지부터 가린다).
 - 끊김 · 증가율이 있어 `load-budget fill` 이 채우지 않는 시나리오 4 개를 고친다: kit_round_action(구간 안 kit_nightswarm 60.0 ms — p95 32.5 ms 로 고르게 느리다 · kit_ruintrial 62.0 ms. 빌드 뒤 구간 기록의 `worstFrameScopes` 로 스코프를 얻은 뒤 고친다 — 명령은 1 절의 구간 기록 줄) · fracture_warm(파괴 적용 29 ms — 안쪽 구간 넷 `fractureApply.solve` · `.renderUnits` · `.groupBodies` · `.staticBodies` 로 가른다) · cloth x16(`FrameEnd` 천 하나 0.3 ~ 0.4 ms 를 기대한다) · instance_churn(증가율). kit_round 의 kit_voxelcraft 는 구간 최대 32.7 ms 로 문턱까지 0.6 ms 다.
 - 새 끊김 판정으로 재지 못한 시나리오를 잰다: ui_screens(구간 없이 창 안에서 연다) · kit_round_story · kit_round_strategy.
 - UI 글 배치를 태스크로 나눈 뒤 2.15 → 3.41 ~ 4.19 ms 다: 본문의 잠금 한 곳(문화권 언어 조회)은 고쳤다. push 뒤 1 절의 UI 글 배치 줄 명령으로 재고 손해면 나눈 커밋 둘을 되돌린다. 남은 공유 자리 2(`TextLayoutEngine.cpp` 의 `shapeSegment` · `FontSubsystem.cpp` 의 면 조회).
@@ -166,7 +170,7 @@
 - 태그 없는 메모리를 고치고 `Unknown` 비율 상한을 더한다.
 - 1 ms 넘는 구간을 줄인다: 내비 군중 · 에디터 그리기 스냅숏 · 패널 · 캐릭터 이동 · 애니메이션 평가 · `submitGraph` · `PrepareHook` · 외형 틱 · `updateUI` · GPUScene.
 - load 가 밟지 않는 키트 · 에디터 패널 · 온라인 · UI 를 잰다.
-- `TickDispatchOrderBench` · `BodyDataEditBench` · `ui_widgets` 의 `Job.UI.Paint` 를 잰다.
+- `TickDispatchOrderBench` · `TickRegistryBench`(게임 스레드 서브틱을 더한 뒤 — 칸 길에 서브틱 항목마다 목록 훑기 하나) · `BodyDataEditBench` · `ui_widgets` 의 `Job.UI.Paint` 를 잰다.
 - 천 부하: 병합 빌드에서 `testbed.load.cloth` 의 `GT.Scene.fixedStep.FrameEnd` · `GT.Mesh.dynamicTangents` 를 재고 `LoadBudgets.json` 의 `_minFramesPerSecond` 30 → 60 을 올린다.
 - 동적 메시가 고유 정점 + 인덱스를 받게 한다(천 3072 → 578 정점. 정렬을 뺀 뒤에도 `GT.Mesh.dynamicTangents` 가 0.1 ms 를 넘으면).
 - `WeaponTrailComponent::rebuildVertices` 가 UV 의 u 를 정점마다 나눗셈으로 구하는 것을 줄인다.
@@ -205,7 +209,9 @@
 - 하나씩 도는 체인을 본다: 범위 실행에서 건너뜀(13)으로 끝나는 체인 항목의 단계 표시, `scenario-bisect --chain` · `golden-review` 를 `.onebackend` 이름으로 돌려 본다.
 - `reports/w-left7.md` 의 빌드 · 장비가 필요한 9 건을 본다.
 - tidy 단계(`w-tidy` · `w-tidystage`)를 본다: `.clang-tidy` 가 바뀌어 `TidyCache` 가 모두 무효다(첫 전체 tidy 의 캐시 적중 0), tidy 가 `%TEMP%/sw-pinned-tree` 의 고정 트리에서 돈다(만들기 136 초 — git-lfs 가 PATH 에 없으면 `FAILED 고정한 트리를 만들지 못했다`), 시작 줄 `[tidy] 진단 N 건 가운데 K 건은 <sha> 뒤 바뀐 파일의 것이라 가린다` 와 `STALE` 결과.
-- 장부 고침(`w-left10`)의 남은 확인: 인벤토리 상태 바이트의 칸 차례가 바뀐 옛 세이브(판 0 그대로 — 검증 · 개발 기계의 옛 세이브 · 진행 파일을 지운다), `bash Scripts/verify/preflight.sh --until load`, LaneBattle HUD 를 눈으로 본다.
+- 장부 고침(`w-left10`)의 남은 확인: 인벤토리 상태 바이트의 칸 차례가 바뀐 옛 세이브(판 0 그대로 — 검증 · 개발 기계의 옛 세이브 · 진행 파일을 지운다), LaneBattle HUD 를 눈으로 본다.
+- 병렬 틱의 파괴 금지(`w-destroyview`)를 본다: `TickModesTest.*` · `GimmickTest.*` · `TestTickInterval.cpp` · `TestObjectLifetime.cpp` · `TestGimmickSpawnerReplayKey.cpp` 의 묶음, 시나리오에서 새 단언(`병렬 틱(…)에서 … 을 파괴했다`)이 걸리지 않는지, 페이드 아웃 · 데미지 숫자의 골든(삭제 표시가 같은 프레임의 적용 단계에서 선다).
+- 지역 id 판정(`w-localid`)을 본다: `ObjectStateSerializerTest.*` · `ObjectStateHierarchyTest.*` · `PrefabSpawnTemplateTest.*`, 배포 쿠킹이 `SceneCooker.SceneCookEntitiesUnresolved` 로 서지 않는지(서면 그 씬에 원래 빠진 프리팹이 있던 것이다).
 - 저장소 밖 서버 설정을 옮긴다: Trade 의 `_inviteTimeout` · `_idleTimeout` 이 `_session` 아래로, `admin` 이 `_roleLimit` 꼴로 갔다(`Hub.online.json` · `LoadBot.online.json` 은 옮겼다).
 - 게임 기능(`w-feat7`)의 남은 확인: 적 상태 바이트의 SENM 칸 셋(호환), 에디터 UI PSO 의 다시 만들기 · 되돌리기(`imgui.hlsl` 을 고쳐 Ctrl+F8 한 번).
 - 대시 · 자기 몸 예측 · `imported` 제거 재임포트를 확인한다(시나리오 이름으로 통과 줄을 찾지 못했다).
