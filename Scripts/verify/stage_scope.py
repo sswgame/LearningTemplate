@@ -16,8 +16,8 @@ Scripts/verify/stage_scope.py
           그대로인 항목 · 시나리오도 이 sha 의 기록에 이어 적는다(changed_tests.accumulate_passed).
   뺀 단계 같은 sha 에서 changed 가 통과시킨 시나리오(체인의 나누기 이상으로 돌았다) — changed 가 돈 것을 gpu-release 가 다시 돌지 않는다. changed 의 닿음 상한
           (`_changedReachPerFile` · `_changedReachTotal`)을 넘은 시나리오만 여기서 처음 돈다.
-  진 체인 통과가 유효한 단계를 진 이름과 함께 진 커밋에 적는다(`verify_record.write_failed_tests`): 진 체인의 부모 보고가 통과를 확인한 단계(`list_stage_results`)와,
-          앞선 통과가 덮어 이번 범위에서 뺀 단계다. 다음 실행은 그 체인에서 진 단계 · 돌지 못한 단계와 진 커밋 뒤 바뀐 것이 닿는 단계만 돈다(`merge_pending`). 앞 단계가 남긴 상태 때문에 지는 단계
+  진 체인 통과가 유효한 단계를 진 이름과 함께 진 커밋에 적는다(`verify_record.write_failed_tests`): 진 체인의 부모 보고가 통과를 확인한 단계(`list_stage_results`),
+          같은 목록의 다른 몫(`<이름>.onebackend` 와 그 짝)이 통과로 끝낸 실행의 단계, 앞선 통과가 덮어 이번 범위에서 뺀 단계다. 다음 실행은 그 체인에서 진 단계 · 돌지 못한 단계와 진 커밋 뒤 바뀐 것이 닿는 단계만 돈다(`merge_pending`). 앞 단계가 남긴 상태 때문에 지는 단계
           (체인에서만 진다)는 이 실행이 보지 못한다. 그것은 `scenario-bisect --rerun-failed` 가 앞 단계를 붙여 가른다.
 """
 
@@ -292,10 +292,13 @@ def list_stage_results(list_run: Sequence[BackendRun], list_mismatch: Sequence[s
 def read_failed_chain_stages(automation_dir: Path, since: float) -> dict[str, bool]:
     """
     @p since(ctest 시작 표지의 수정 시각) 뒤에 쓰인 체인 부모 보고(`<Automation>/<시나리오>/per-backend-<pid>/parent.json`) 가운데 진 단계가 있는 것의 단계 → 통과했나(`list_stage_results`).
-    통과한 체인은 다음 실행이 다시 돌지 않아 싣지 않는다. 보고를 못 읽었거나 진 단계를 짚지 못한 체인(모든 단계가 참)도 싣지 않아, 그 체인이 지면 이번에 돈 단계를 모두 다시 돈다.
+    통과한 체인은 다음 실행이 다시 돌지 않아 싣지 않는다. 다만 진 체인과 선언 목록이 같은 통과 실행은 통과 단계를 싣는다 — `<이름>` 과 `<이름>.onebackend` 는 같은 목록을
+    한 몫씩 돌아, 빼면 다음 실행이 통과한 짝의 몫까지 돌 단계로 센다. 보고를 못 읽었거나 진 단계를 짚지 못한 체인(모든 단계가 참)은 싣지 않아, 그 체인이 지면 이번에 돈 단계를 모두 다시 돈다.
     두 보고에 나온 단계는 하나라도 거짓이면 거짓이다.
     """
     map_result: dict[str, bool] = {}
+    set_failed_list: set[str] = set()                           # 진 단계가 있는 체인의 선언 목록(`-scenario=`)
+    list_passed_chain: list[tuple[str, dict[str, bool]]] = []   # 통과로 끝난 실행의 (선언 목록, 단계 → 통과)
     for parent_path in automation_dir.glob(f"*/per-backend-*/{PARENT_REPORT_NAME}"):
         try:
             if parent_path.stat().st_mtime < since:
@@ -303,12 +306,21 @@ def read_failed_chain_stages(automation_dir: Path, since: float) -> dict[str, bo
             list_run = read_parent_report(parent_path)
         except (OSError, ValueError, KeyError):   # 쓰는 중이거나 옛 앱의 보고 — 통과로 읽지 않는다
             continue
-        document = read_json_object(parent_path) or {}
-        map_stage = list_stage_results(list_run, document.get(ReportKey.run, {}).get(ReportKey.recordMismatches, []))
+        run = (read_json_object(parent_path) or {}).get(ReportKey.run, {})
+        map_stage = list_stage_results(list_run, run.get(ReportKey.recordMismatches, []))
+        listed = str(run.get(ReportKey.scenario, ""))
+        if run.get(ReportKey.exitCode) == 0:
+            list_passed_chain.append((listed, map_stage))
+            continue
         if all(map_stage.values()):
             continue
+        set_failed_list.add(listed)
         for path, passed in map_stage.items():
             map_result[path] = passed and map_result.get(path, True)
+    for listed, map_stage in list_passed_chain:
+        if listed in set_failed_list:
+            for path in (path for path, passed in map_stage.items() if passed):
+                map_result.setdefault(path, True)
     return map_result
 
 
