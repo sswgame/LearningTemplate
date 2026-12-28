@@ -9,6 +9,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
+#include "Engine/World/Physics/Collision/PhysicsCastHit.h"
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
 
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
@@ -62,7 +63,7 @@ namespace sw
             return pGrabber->throwHeld( direction * _launchSpeed );
         const float3 origin = pSelf->getWorldPosition();
         WorldRayHit  hit;
-        if ( ScenePhysicsRaycastQuery{ *pManager }.raycast( origin, origin + direction * _range, getOwnerObjectID(), hit ) == false )
+        if ( ScenePhysicsRaycastQuery{ *pManager }.raycast( origin, origin + direction * _range, PhysicsLayerMask::makeAll(), getOwnerObjectID(), hit ) == false )
             return false;
         GameObject* const               pTarget = pManager->findGameObjectByID( hit._objectID );
         const RigidBodyComponent* const pBody   = pTarget != nullptr ? pTarget->getComponent<RigidBodyComponent>() : nullptr;

@@ -44,4 +44,32 @@ SW_TEST_CASE( WeatherShelterTest, RoofClosesTheSky )
     SW_EXPECT_TRUE( 0.0f < edgeOpenness && edgeOpenness < 1.0f );
 }
 
+/** @brief [WeatherShelterTest] 머리 위의 캐릭터 · 래그돌 · 파편 몸은 지붕이 아니다. 결함이면 위층의 남 · 날아가는 잔해 밑에서 비가 그치고 그늘이 진다 */
+SW_TEST_CASE( WeatherShelterTest, BodiesOverheadAreNotARoof )
+{
+    GameObjectManager manager;
+    float32           x = 0.0f;
+    for ( const utf8* pProfile : { "Character", "Ragdoll", "Debris", "Static" } )
+    {
+        RigidBodyComponent* pBody = manager.createGameObject( hashed_string( pProfile ) )->addComponent<RigidBodyComponent>();
+        PhysicsShapeDesc3D  box;
+        box._type        = PhysicsShapeType3D::Box;
+        box._halfExtents = float3{ 1.0f, 0.5f, 1.0f };
+        pBody->setShape( box );
+        pBody->setBodyType( PhysicsBodyType::Static );
+        pBody->setLayer( hashed_string( pProfile ) );
+        pBody->setLocalPosition( float3{ x, 3.0f, 0.0f } );
+        x += 100.0f;
+    }
+    manager.beginPlay();
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
+    for ( const float32 bodyX : { 0.0f, 100.0f, 200.0f } )
+    {
+        const float3 below{ bodyX, 1.0f, 0.0f };
+        SW_EXPECT_FALSE( WeatherShelter::isSheltered( manager, below, WeatherShelter::kShelterDistance, 0 ) );
+        SW_EXPECT_NEAR( 1.0f, WeatherShelter::computeSkyOpenness( manager, below, WeatherShelter::kShelterDistance ), 1.0e-6f );
+    }
+    SW_EXPECT_TRUE( WeatherShelter::isSheltered( manager, float3{ 300.0f, 1.0f, 0.0f }, WeatherShelter::kShelterDistance, 0 ) ); // 같은 자리의 세상 몸은 지붕이다
+}
+
 SW_TEST_FILE_END()

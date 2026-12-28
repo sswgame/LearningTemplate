@@ -10,6 +10,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
+#include "Engine/World/Physics/Collision/PhysicsCastHit.h"
 
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/World/Query/ScenePhysicsRaycastQuery.h"
@@ -67,7 +68,7 @@ namespace sw
             return false;
         const float3 origin = pSelf->getWorldPosition() + float3{ 0.0f, _muzzleHeight, 0.0f };
         WorldRayHit  hit;
-        if ( ScenePhysicsRaycastQuery{ *pManager }.raycast( origin, origin + direction * _range, getOwnerObjectID(), hit ) == false )
+        if ( ScenePhysicsRaycastQuery{ *pManager }.raycast( origin, origin + direction * _range, PhysicsLayerMask::makeAll(), getOwnerObjectID(), hit ) == false )
             return false;
         if ( _surfaceMaterial.empty() == false && hit._material != _surfaceMaterial )
             return false;

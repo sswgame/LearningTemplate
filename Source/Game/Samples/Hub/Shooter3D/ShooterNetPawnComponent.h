@@ -212,14 +212,14 @@ namespace sw
          * @param maxDistance 막는 상자 · 바닥까지의 거리입니다.
          * @return 맞았으면 true 이고 @p outHit 에 맞은 바디입니다(거리는 옮긴 광선 기준이며 옮긴 길이와 같은 방향의 값이다).
          */
-        [[nodiscard]] bool raycastRewound( const GameObjectManager& manager, const GameObject& shooter, const Ray& ray, float32 maxDistance, uint32 layerMask, uint64 ignoreObjectID, ControlViewTick viewTick, CharacterHitResult& outHit );
+        [[nodiscard]] bool raycastRewound( const GameObjectManager& manager, const GameObject& shooter, const Ray& ray, float32 maxDistance, PhysicsLayerMask layerMask, uint64 ignoreObjectID, ControlViewTick viewTick, CharacterHitResult& outHit );
         /** @brief 지금 서버 틱에서 @p viewTick 까지의 틱 수입니다(서버). 날아가는 탄은 쏠 때의 이 값을 비행 내내 쓴다. */
         float64 computeRewindTicks( ControlViewTick viewTick ) const;
         /**
          * @brief `raycastRewound` 의 판정만 합니다 — 지금에서 @p rewindTicks 앞의 몸에 묻고 감시 값은 세지 않습니다. 날아가는 탄이 걸음의 선분마다 부릅니다.
          * @details 쏜 사람의 화면은 남을 늘 같은 지연으로 보므로, 비행 중에도 지연을 고정해야 예측 탄도와 서버 판정이 같은 그림이 된다.
          */
-        [[nodiscard]] bool traceRewound( const GameObjectManager& manager, const GameObject& shooter, const Ray& ray, float32 maxDistance, uint32 layerMask, uint64 ignoreObjectID, float64 rewindTicks, CharacterHitResult& outHit );
+        [[nodiscard]] bool traceRewound( const GameObjectManager& manager, const GameObject& shooter, const Ray& ray, float32 maxDistance, PhysicsLayerMask layerMask, uint64 ignoreObjectID, float64 rewindTicks, CharacterHitResult& outHit );
         /**
          * @brief 서버의 근접 판정 가운데 다른 플레이어 몫입니다 — 이번 프레임의 칼날(@p previousList → @p currentList 의 점마다, 그리고 지금 칼날)이 닿은 몸을 모읍니다(씬 자리, 틱 뒤 · 게임 스레드).
          * @details 사격과 같은 되감은 캡슐이다(휘두른 클라이언트가 보던 틱). 적은 물리 히트박스(`MeleeHit::sweep`)가 맡으므로 들지 않는다. 같은 몸이 겹쳐 들 수 있다.
@@ -403,7 +403,7 @@ namespace sw
         /** @brief 적 @p object 의 히트박스 바디 자세를 지금 물리 씬에서 읽습니다(절대 자리, 에셋 바디 순서). 바디가 아직 없으면 비웁니다. */
         static void collectBodyPoses( const GameObjectManager& manager, const GameObject& object, vector<RigidTransform>& outBodies );
         /** @brief 되감은 적 하나의 바디들에 광선을 물어 가장 가까운 맞음을 찾습니다. */
-        [[nodiscard]] static bool         raycastRewoundBodies( const GameObjectManager& manager, const GameObject& object, const LagRecord& past, const Ray& ray, float32 maxDistance, uint32 layerMask,
+        [[nodiscard]] static bool         raycastRewoundBodies( const GameObjectManager& manager, const GameObject& object, const LagRecord& past, const Ray& ray, float32 maxDistance, PhysicsLayerMask layerMask,
                                                                 vector<PhysicsCastHit3D>& inoutCastScratchList, CharacterHitResult& outHit );
         static RemoteControllerComponent* findRemoteController( const GameObjectManager& manager, const ServerPawn& pawn );
         /** @brief 입력 틱이 없는 프레임의 발동까지 놓치지 않게 이번 프레임 폰 의도의 발동을 모읍니다(클라이언트, 프레임마다). */

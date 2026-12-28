@@ -336,7 +336,7 @@ namespace sw
             {
                 const typename TDimension::ShapeDesc shape = TAxes::makeQueryShape( asset, leaf, scale );
                 vector<PhysicsBodyHandle>            bodies;
-                (void)_scene.overlapShape( shape, TAxes::toVector( position ), TAxes::toRotation( rotation ), PhysicsQueryFilter{}, bodies );
+                (void)_scene.overlapShape( shape, TAxes::toVector( position ), TAxes::toRotation( rotation ), PhysicsQueryFilter{ PhysicsLayerMask::makeAll() }, bodies );
                 return ContainerUtil::containsIf( bodies, [&]( const PhysicsBodyHandle& body )
                 { return _scene.getBodyType( body ) == PhysicsBodyType::Static && _scene.getBodyUserData( body ) != ignoreUserData; } );
             }
@@ -465,7 +465,7 @@ namespace sw
         if ( pScene == nullptr )
             return false;
         PhysicsCastHit3D hit;
-        if ( pScene->raycast( origin, direction.normalized(), maxDistance, PhysicsQueryFilter{}, hit ) == false )
+        if ( pScene->raycast( origin, direction.normalized(), maxDistance, PhysicsQueryFilter{ PhysicsLayerMask::makeAll() }, hit ) == false ) // 앞에 선 것이 무엇이든 피해를 막는다
             return false;
         GameObject*            pObject   = manager.findGameObjectByID( hit._userData );
         FractureBaseComponent* pFracture = pObject != nullptr ? pObject->getComponent<FractureBaseComponent>() : nullptr;

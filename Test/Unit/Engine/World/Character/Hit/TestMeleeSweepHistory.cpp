@@ -10,12 +10,16 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+#include <type_traits>
+
 SW_TEST_FILE_BEGIN( TestMeleeSweepHistory )
 
 using namespace sw;
 
 namespace
 {
+    static_assert( std::is_default_constructible_v<MeleeHitParams> == false ); // 볼 층을 빠뜨린 스윕은 컴파일되지 않는다
+
     /** @brief 장부 하나와 프레임 넘기기입니다. 칼날은 X 축 위 (0,0,0) → (1,0,0) 입니다. */
     struct MeleeSweepHistoryTestFixture
     {
@@ -35,7 +39,7 @@ namespace
 
         void recordSweep()
         {
-            MeleeHitParams params;
+            MeleeHitParams params{ PhysicsLayerMask::makeAll() };
             params._radius = 0.2f;
             params._damage = 12.0f;
             params._step   = kStep;
@@ -54,7 +58,7 @@ SW_TEST_CASE( MeleeSweepHistoryTest, ConfirmsAClaimTheBladeCovers )
     MeleeSweepHistoryTestFixture fixture;
     fixture.advance( 5 );
     fixture.recordSweep();
-    MeleeHitParams params;
+    MeleeHitParams params{ PhysicsLayerMask::makeAll() };
     MeleeHitClaim  claim{ MeleeSweepHistoryTestFixture::kStep + MeleeSweepHistory::kClaimSlackSteps, 3 };
     SW_EXPECT_TRUE( fixture._history.verify( MeleeSweepHistoryTestFixture::kAttackerID, claim, float3{ 0.5f, 0.6f, 0.0f }, 0.4f, &params ) == MeleeClaimResult::Confirmed );
     SW_EXPECT_NEAR( 12.0f, params._damage, 1e-5f );
@@ -98,7 +102,7 @@ SW_TEST_CASE( MeleeSweepHistoryTest, ClaimHitAddsTheTargetOncePerWindow )
     MeleeSweepHistoryTestFixture fixture;
     GameObject*              pAttacker = fixture._manager.createGameObject( hashed_string( "Attacker" ) );
     GameObject*              pTarget   = fixture._manager.createGameObject( hashed_string( "Target" ) );
-    MeleeHitParams           params;
+    MeleeHitParams           params{ PhysicsLayerMask::makeAll() };
     params._radius = 0.2f;
     params._damage = 5.0f;
     params._step   = MeleeSweepHistoryTestFixture::kStep;
@@ -130,7 +134,7 @@ SW_TEST_CASE( MeleeSweepHistoryTest, ClaimHitBuildsTheHitLikeTheSweep )
     MeleeSweepHistoryTestFixture fixture;
     GameObject*              pAttacker = fixture._manager.createGameObject( hashed_string( "Attacker" ) );
     GameObject*              pTarget   = fixture._manager.createGameObject( hashed_string( "Target" ) );
-    MeleeHitParams           params;
+    MeleeHitParams           params{ PhysicsLayerMask::makeAll() };
     params._type   = hashed_string( "Slash" );
     params._radius = 0.2f;
     params._damage = 7.0f;

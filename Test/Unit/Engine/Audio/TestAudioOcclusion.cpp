@@ -58,19 +58,19 @@ SW_TEST_CASE( AudioOcclusionTest, Physics2DRayQueryCountsBlockedRays )
     SW_EXPECT_NEAR( 0.0f, query.computePropagation( sw::float3( 0.0f, 0.0f, 0.0f ), sw::float3( 10.0f, 0.0f, 0.0f ) )._occlusion, 1e-6f ); // 씬 없음
 
     const WallQueryScene2D fullWall( 5.0f, -10.0f, 10.0f );
-    query.setScene( &fullWall, 0xFFFFFFFFu );
+    query.setScene( &fullWall, sw::PhysicsLayerMask::makeAll() );
     SW_EXPECT_NEAR( 1.0f, query.computePropagation( sw::float3( 0.0f, 0.0f, 0.0f ), sw::float3( 10.0f, 0.0f, 0.0f ) )._occlusion, 1e-6f );
     SW_EXPECT_NEAR( 0.0f, query.computePropagation( sw::float3( 0.0f, 0.0f, 0.0f ), sw::float3( 4.0f, 0.0f, 0.0f ) )._occlusion, 1e-6f );  // 벽 앞
     SW_EXPECT_NEAR( 0.0f, query.computePropagation( sw::float3( 0.0f, 0.0f, 0.0f ), sw::float3( 0.0f, 0.0f, 50.0f ) )._occlusion, 1e-6f ); // Z 는 평면 밖이라 무시한다
 
     // 벽이 위쪽 레이(+0.4)만 가린다.
     const WallQueryScene2D partialWall( 5.0f, 0.2f, 5.0f );
-    query.setScene( &partialWall, 0xFFFFFFFFu );
+    query.setScene( &partialWall, sw::PhysicsLayerMask::makeAll() );
     SW_EXPECT_NEAR( 1.0f / 3.0f, query.computePropagation( sw::float3( 0.0f, 0.0f, 0.0f ), sw::float3( 10.0f, 0.0f, 0.0f ) )._occlusion, 1e-5f );
 
     // 리스너 껍질(0.3 m) 안의 벽은 세지 않는다 — 서 있는 캐릭터 자신이다.
     const WallQueryScene2D nearWall( 0.1f, -10.0f, 10.0f );
-    query.setScene( &nearWall, 0xFFFFFFFFu );
+    query.setScene( &nearWall, sw::PhysicsLayerMask::makeAll() );
     SW_EXPECT_NEAR( 0.0f, query.computePropagation( sw::float3( 0.0f, 0.0f, 0.0f ), sw::float3( 10.0f, 0.0f, 0.0f ) )._occlusion, 1e-6f );
 }
 

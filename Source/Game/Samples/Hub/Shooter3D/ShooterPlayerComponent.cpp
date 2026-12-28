@@ -240,8 +240,8 @@ namespace sw
                 return hashed_string{};
             }
 
-            /** @brief 씬 물리 설정 표에서 레이어 이름의 질의 비트입니다. 표가 없거나 이름이 없으면 값이 없습니다. */
-            [[nodiscard]] static optional<uint32> findLayerMask( const GameObjectManager& manager, const hashed_string& layer )
+            /** @brief 씬 물리 설정 표에서 레이어 이름의 질의 층입니다. 표가 없거나 이름이 없으면 값이 없습니다. */
+            [[nodiscard]] static optional<PhysicsLayerMask> findLayerMask( const GameObjectManager& manager, const hashed_string& layer )
             {
                 const PhysicsSettings* pSettings = manager.getSubsystem<ScenePhysicsSubsystem>().findSettings();
                 return pSettings != nullptr ? pSettings->findLayerMask( layer ) : nullopt;
@@ -255,7 +255,7 @@ namespace sw
         class ShooterShotWorld final : public IProjectileWorld
         {
         public:
-            ShooterShotWorld( GameObjectManager& manager, const ShooterGameModeComponent& gameMode, uint32 hitboxMask, const GameObject& owner, const float3& wind, ShooterNetPawnComponent* pRewindPawn,
+            ShooterShotWorld( GameObjectManager& manager, const ShooterGameModeComponent& gameMode, PhysicsLayerMask hitboxMask, const GameObject& owner, const float3& wind, ShooterNetPawnComponent* pRewindPawn,
                               const vector<ShooterBulletRewind>& rewinds )
                 : _manager{ manager }
                 , _gameMode{ gameMode }
@@ -290,7 +290,7 @@ namespace sw
                 float3        normal{};
                 uint64        blockerID = 0;
                 const float32 solid     = ShooterPlayerComponentInternal::traceSolid( _gameMode, ray, length, normal, blockerID );
-                if ( projectile._payload < ShooterPlayerComponentInternal::kThrowPayload && _hitboxMask != 0 )
+                if ( projectile._payload < ShooterPlayerComponentInternal::kThrowPayload && _hitboxMask.isEmpty() == false )
                 {
                     CharacterHitResult rayHit;
                     const bool         bFound  = traceBody( ray, solid, projectile._id, rayHit );
@@ -326,7 +326,7 @@ namespace sw
             const GameObject&                  _owner;
             const vector<ShooterBulletRewind>& _rewinds;
             ShooterNetPawnComponent*           _pRewindPawn;
-            uint32                             _hitboxMask;
+            PhysicsLayerMask                   _hitboxMask;
             float3                             _wind;
         };
     } // namespace
@@ -1221,9 +1221,9 @@ namespace sw
         const ResolvedShot&               loaded     = _weapons[_weaponIndex].getShot();
         const float3                      origin     = computeAimOrigin();
         ProjectileState                   projectile = ProjectileState::launch( loaded, origin, direction, PhysicsSubsystem::getConfiguredGravityMagnitude() );
-        const optional<uint32>            mask       = Internal::findLayerMask( manager, _hitboxLayer );
+        const optional<PhysicsLayerMask>  mask       = Internal::findLayerMask( manager, _hitboxLayer );
         const vector<ShooterBulletRewind> noRewinds; // 예상 탄착은 지금의 몸을 본다
-        const ShooterShotWorld            world( manager, *pGameMode, mask.value_or( 0u ), getOwner(), computeBulletWind( manager, Duration{} ), nullptr, noRewinds );
+        const ShooterShotWorld            world( manager, *pGameMode, mask.value_or( PhysicsLayerMask::makeEmpty() ), getOwner(), computeBulletWind( manager, Duration{} ), nullptr, noRewinds );
         projectile._payload = static_cast<uint32>( _weaponIndex );
         // shortcut: 숨 참는 동안 프레임마다 탄 걸음 전체를 광선으로 묻는다. 비용이 보이면 조준선이 움직였을 때만 다시 잰다.
         const optional<float3> impact = ProjectileSimulation::predictImpact( projectile, Duration::fromSeconds( Internal::kBulletStep ), Internal::kPredictHorizon, world );
@@ -1246,14 +1246,14 @@ namespace sw
         const bool                bIdle     = pGameMode == nullptr || seconds <= 0.0f || _bullets.getProjectiles().empty();
         if ( bIdle )
             return;
-        const optional<uint32>   mask       = Internal::findLayerMask( manager, _hitboxLayer );
-        const float3             wind       = computeBulletWind( manager, Duration::fromSeconds( _timeSinceShot ) );
-        ShooterNetPawnComponent* pNetPawn   = findNetPawn( manager );
-        const bool               bRewound   = pNetPawn != nullptr && pNetPawn->isServer();
-        const bool               bPredicted = pNetPawn != nullptr && pNetPawn->isClient();
-        GameObject&              owner      = getOwner();
-        const ShooterShotWorld   world( manager, *pGameMode, mask.value_or( 0u ), owner, wind, bRewound ? pNetPawn : nullptr, _bulletRewinds );
-        float32                  left = seconds; // 남은 시간을 걸음만큼씩 덜며 돈다(셈을 바꾸지 않아 걸음 길이가 그대로다)
+        const optional<PhysicsLayerMask> mask       = Internal::findLayerMask( manager, _hitboxLayer );
+        const float3                     wind       = computeBulletWind( manager, Duration::fromSeconds( _timeSinceShot ) );
+        ShooterNetPawnComponent*         pNetPawn   = findNetPawn( manager );
+        const bool                       bRewound   = pNetPawn != nullptr && pNetPawn->isServer();
+        const bool                       bPredicted = pNetPawn != nullptr && pNetPawn->isClient();
+        GameObject&                      owner      = getOwner();
+        const ShooterShotWorld           world( manager, *pGameMode, mask.value_or( PhysicsLayerMask::makeEmpty() ), owner, wind, bRewound ? pNetPawn : nullptr, _bulletRewinds );
+        float32                          left = seconds; // 남은 시간을 걸음만큼씩 덜며 돈다(셈을 바꾸지 않아 걸음 길이가 그대로다)
         while ( left > 0.0f )
         {
             for ( const ProjectileEvent& event : _bullets.step( MathUtil::min( left, Internal::kBulletStep ), world ) )
@@ -1627,9 +1627,9 @@ namespace sw
         using Internal = ShooterPlayerComponentInternal;
         if ( _pendingShots.empty() )
             return;
-        const optional<uint32> foundHitboxMask = Internal::findLayerMask( manager, _hitboxLayer );
-        const bool             bHasMask        = foundHitboxMask.has_value();
-        const uint32           hitboxMask      = foundHitboxMask.value_or( 0u ); // 없으면 광선을 쏘지 않는다(`bHasMask`)
+        const optional<PhysicsLayerMask> foundHitboxMask = Internal::findLayerMask( manager, _hitboxLayer );
+        const bool                       bHasMask        = foundHitboxMask.has_value();
+        const PhysicsLayerMask           hitboxMask      = foundHitboxMask.value_or( PhysicsLayerMask::makeEmpty() ); // 없으면 광선을 쏘지 않는다(`bHasMask`)
         if ( bHasMask == false )
             SW_LOG_ERROR_ID( "ShooterPlayer.HitboxLayerNotPhysics", "Hitbox layer '%#' is not in the physics settings - shots cannot hit enemies", _hitboxLayer.c_str() );
         GameObject&                              owner         = getOwner();
@@ -1815,7 +1815,7 @@ namespace sw
         GameObject& owner = getOwner();
         if ( _pendingSwings.empty() )
             return;
-        const optional<uint32> foundHitboxMask = Internal::findLayerMask( manager, _hitboxLayer );
+        const optional<PhysicsLayerMask> foundHitboxMask = Internal::findLayerMask( manager, _hitboxLayer );
         if ( foundHitboxMask.has_value() == false )
         {
             SW_LOG_ERROR_ID( "ShooterPlayer.MeleeHitboxLayerNotPhysics", "Hitbox layer '%#' is not in the physics settings - melee cannot hit enemies", _hitboxLayer.c_str() );
@@ -1832,12 +1832,11 @@ namespace sw
             const float3  forward = OrientationUtil::computeLookDirection( yaw, swing._pitch );
             MeleeHit::makeBlade( swing._eye + forward * ( _meleeReach * ShooterPlayerComponentInternal::kMeleeBladeStartRatio ), swing._eye + forward * _meleeReach, Internal::kMeleeBladeSamples, _meleeCurrentList );
 
-            MeleeHitParams params;
+            MeleeHitParams params{ *foundHitboxMask };
             params._type          = hashed_string( Internal::kMeleeButton );
             params._radius        = _meleeRadius;
             params._damage        = _meleeDamage;
             params._impulse       = _meleeImpulse;
-            params._layerMask     = *foundHitboxMask;
             params._step          = swing._step;
             const uint32 hitCount = MeleeHit::sweep( owner, _meleePreviousList, _meleeCurrentList, params, bPredicted ? MeleeHitAuthority::Predicted : MeleeHitAuthority::Authority, _meleeHitTargets, _meleeScratch );
             for ( const MeleeHit& hit : _meleeScratch._hits )

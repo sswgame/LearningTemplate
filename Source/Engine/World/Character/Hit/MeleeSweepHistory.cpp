@@ -72,7 +72,7 @@ namespace sw
 
     void MeleeSweepHistory::record( uint64 attackerID, const MeleeHitParams& params, vector_reference<const float3> previousList, vector_reference<const float3> currentList )
     {
-        SweepRecord& entry = _records.emplace_back();
+        SweepRecord entry{ params };
         if ( _spareList.empty() == false )
         {
             entry = std::move( _spareList.back() );
@@ -86,6 +86,7 @@ namespace sw
         // 지난 칼날은 길이가 같을 때만 쓴다(`MeleeHit::sweep` 와 같은 규칙).
         if ( previousList.size() == currentList.size() )
             entry._previousList.assign( previousList.begin(), previousList.end() );
+        _records.push_back( std::move( entry ) );
     }
 
     bool MeleeSweepHistory::tryGetCoveringSegment( const SweepRecord& record, const float3& center, float32 radius, float3& outFrom, float3& outTo )

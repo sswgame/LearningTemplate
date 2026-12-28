@@ -25,10 +25,9 @@ namespace sw
         {
             static constexpr float32 kMinDirectionSquared = 1.0e-12f;
 
-            static PhysicsQueryFilter makeFilter( uint32 layerMask, uint64 ignoreObjectID )
+            static PhysicsQueryFilter makeFilter( PhysicsLayerMask layerMask, uint64 ignoreObjectID )
             {
-                PhysicsQueryFilter filter;
-                filter._layerMask      = layerMask;
+                PhysicsQueryFilter filter{ layerMask };
                 filter._ignoreUserData = ignoreObjectID;
                 return filter;
             }
@@ -155,14 +154,14 @@ namespace sw
         };
     } // namespace
 
-    bool CharacterHitResult::raycast3D( const GameObjectManager& manager, const float3& origin, const float3& direction, float32 maxDistance, uint32 layerMask,
+    bool CharacterHitResult::raycast3D( const GameObjectManager& manager, const float3& origin, const float3& direction, float32 maxDistance, PhysicsLayerMask layerMask,
                                         uint64 ignoreObjectID, CharacterHitResult& outHit )
     {
         return CharacterHitResultInternal::tryCast<CharacterHitResultInternal::Spatial>( manager, origin, direction, maxDistance, 0.0f, CharacterHitResultInternal::makeFilter( layerMask, ignoreObjectID ),
                                                                                          outHit );
     }
 
-    bool CharacterHitResult::raycast2D( const GameObjectManager& manager, const float3& origin, const float3& direction, float32 maxDistance, uint32 layerMask,
+    bool CharacterHitResult::raycast2D( const GameObjectManager& manager, const float3& origin, const float3& direction, float32 maxDistance, PhysicsLayerMask layerMask,
                                         uint64 ignoreObjectID, CharacterHitResult& outHit )
     {
         return CharacterHitResultInternal::tryCast<CharacterHitResultInternal::Planar>( manager, origin, direction, maxDistance, 0.0f, CharacterHitResultInternal::makeFilter( layerMask, ignoreObjectID ),
@@ -170,20 +169,20 @@ namespace sw
     }
 
     bool CharacterHitResult::sphereCast3D( const GameObjectManager& manager, const float3& origin, const float3& direction, float32 maxDistance, float32 radius,
-                                           uint32 layerMask, uint64 ignoreObjectID, CharacterHitResult& outHit )
+                                           PhysicsLayerMask layerMask, uint64 ignoreObjectID, CharacterHitResult& outHit )
     {
         return CharacterHitResultInternal::tryCast<CharacterHitResultInternal::Spatial>( manager, origin, direction, maxDistance, radius, CharacterHitResultInternal::makeFilter( layerMask, ignoreObjectID ),
                                                                                          outHit );
     }
 
     bool CharacterHitResult::circleCast2D( const GameObjectManager& manager, const float3& origin, const float3& direction, float32 maxDistance, float32 radius,
-                                           uint32 layerMask, uint64 ignoreObjectID, CharacterHitResult& outHit )
+                                           PhysicsLayerMask layerMask, uint64 ignoreObjectID, CharacterHitResult& outHit )
     {
         return CharacterHitResultInternal::tryCast<CharacterHitResultInternal::Planar>( manager, origin, direction, maxDistance, radius, CharacterHitResultInternal::makeFilter( layerMask, ignoreObjectID ),
                                                                                         outHit );
     }
 
-    uint32 CharacterHitResult::sweepAll( const GameObjectManager& manager, const float3& from, const float3& to, float32 radius, uint32 layerMask, uint64 ignoreObjectID,
+    uint32 CharacterHitResult::sweepAll( const GameObjectManager& manager, const float3& from, const float3& to, float32 radius, PhysicsLayerMask layerMask, uint64 ignoreObjectID,
                                          bool bIs2D, CharacterSweepScratch& inoutScratch, vector<CharacterHitResult>& outHits )
     {
         const PhysicsQueryFilter filter = CharacterHitResultInternal::makeFilter( layerMask, ignoreObjectID );
@@ -265,7 +264,7 @@ namespace sw
         return _pObject != nullptr ? manager.findGameObjectByID( _pObject->getObjectID() ) : nullptr;
     }
 
-    bool CharacterHitResult::traceWeaponHit( GameObjectManager& manager, const float3& origin, const float3& direction, float32 maxDistance, uint32 layerMask,
+    bool CharacterHitResult::traceWeaponHit( GameObjectManager& manager, const float3& origin, const float3& direction, float32 maxDistance, PhysicsLayerMask layerMask,
                                              GameObject* pInstigator, float32 damage, float32 impulse, bool bIs2D, HitInfo& outHit )
     {
         const uint64       ignoreID = pInstigator != nullptr ? pInstigator->getObjectID() : 0;

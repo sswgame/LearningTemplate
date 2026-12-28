@@ -15,6 +15,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Registry/CameraRegistry.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
+#include "Engine/World/Physics/Collision/PhysicsCastHit.h"
 
 #include "Game/Framework/Client/HUD/MinimapMarkerComponent.h"
 #include "Game/Framework/Client/Marker/ObjectiveMarkerComponent.h"
@@ -289,7 +290,7 @@ namespace sw
             const float3                   eye = pCamera->getCameraPosition();
             const ScenePhysicsRaycastQuery query{ *pManager };
             WorldRayHit                    hit;
-            if ( query.raycast( eye, eye + pCamera->getCameraForward() * _rules._aimDistance, getOwner().getObjectID(), hit ) )
+            if ( query.raycast( eye, eye + pCamera->getCameraForward() * _rules._aimDistance, PhysicsLayerMask::makeAll(), getOwner().getObjectID(), hit ) )
             {
                 const GameObject* const pHit = pManager->findGameObjectByID( hit._objectID );
                 if ( pHit != nullptr && CoopGroupComponent::canTag( *pHit ) )

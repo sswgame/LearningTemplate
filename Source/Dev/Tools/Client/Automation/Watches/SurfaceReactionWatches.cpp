@@ -54,7 +54,8 @@ namespace sw
                 }
                 const float3     upUnit = float3{ up }.normalized();
                 PhysicsCastHit3D hit;
-                if ( pPhysics->raycast( origin + upUnit * kProbeLength, upUnit * -1.0f, kProbeLength * 2.0f, PhysicsQueryFilter{}, hit ) == false )
+                // 데칼은 어느 층의 바디에든 붙는다 — 붙은 면을 그대로 다시 찾는다
+                if ( pPhysics->raycast( origin + upUnit * kProbeLength, upUnit * -1.0f, kProbeLength * 2.0f, PhysicsQueryFilter{ PhysicsLayerMask::makeAll() }, hit ) == false )
                 {
                     outValue.setText( "no surface under the last decal" );
                     return false;

@@ -10,6 +10,7 @@
 #include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Data/Serialization/XML/ReflectedXMLFile.h"
+#include "Engine/World/Physics/Collision/PhysicsCastHit.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 
@@ -80,12 +81,13 @@ namespace sw
             context.addError( "PhysicsSettings.DefaultMaterialUnknown", "PhysicsSettings _defaultMaterial '%#' is not one of the declared physics materials", _defaultMaterial.c_str() );
     }
 
-    uint32 PhysicsSettings::makeGroundQueryLayerMask() const
+    PhysicsLayerMask PhysicsSettings::makeGroundQueryLayerMask() const
     {
-        uint32 mask = 0;
+        PhysicsLayerMask mask = PhysicsLayerMask::makeEmpty();
         for ( const hashed_string& groundName : _groundQueryLayers )
         {
-            mask |= findLayerMask( groundName ).value_or( 0u );
+            if ( const optional<PhysicsLayerMask> layer = findLayerMask( groundName ) ) // 모르는 이름은 `validate` 가 오류로 알린다
+                mask = mask | *layer;
         }
         return mask;
     }
@@ -101,10 +103,9 @@ namespace sw
         return nullopt;
     }
 
-    optional<uint32> PhysicsSettings::findLayerMask( const hashed_string& name ) const
+    optional<PhysicsLayerMask> PhysicsSettings::findLayerMask( const hashed_string& name ) const
     {
-        return findLayerIndex( name ).transform( []( uint8 layer )
-        { return 1u << layer; } );
+        return findLayerIndex( name ).transform( &PhysicsLayerMask::makeLayer );
     }
 
     const CollisionChannelDef* PhysicsSettings::findChannel( const hashed_string& name ) const
@@ -120,7 +121,7 @@ namespace sw
         return pChannel != nullptr ? pChannel->_defaultResponse : CollisionResponse::Ignore;
     }
 
-    optional<uint32> PhysicsSettings::makeTraceLayerMask( const hashed_string& traceChannel ) const
+    optional<PhysicsLayerMask> PhysicsSettings::makeTraceLayerMask( const hashed_string& traceChannel ) const
     {
         const CollisionChannelDef* pChannel = findChannel( traceChannel );
         if ( pChannel == nullptr || pChannel->_type != CollisionChannelType::Trace )
@@ -128,13 +129,13 @@ namespace sw
             SW_LOG_ERROR_ID( "PhysicsSettings.UnknownTraceChannel", "'%#' is not a trace channel of the physics settings", traceChannel.c_str() );
             return nullopt;
         }
-        uint32       mask  = 0;
-        const size_t count = MathUtil::min<size_t>( _profiles.size(), kMaxLayerCount );
+        PhysicsLayerMask mask  = PhysicsLayerMask::makeEmpty();
+        const size_t     count = MathUtil::min<size_t>( _profiles.size(), kMaxLayerCount );
         for ( size_t layerIndex = 0; layerIndex < count; ++layerIndex )
         {
             const CollisionProfileDef& profile = _profiles[layerIndex];
             if ( profile._bQueryEnabled && getProfileResponse( profile, traceChannel ) == CollisionResponse::Block )
-                mask |= 1u << layerIndex;
+                mask = mask | PhysicsLayerMask::makeLayer( static_cast<uint8>( layerIndex ) );
         }
         return mask;
     }

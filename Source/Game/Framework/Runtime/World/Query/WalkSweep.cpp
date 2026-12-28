@@ -32,7 +32,7 @@ namespace sw
             const float2       direction = remaining * ( 1.0f / length );
             const float3       planar{ direction._x, 0.0f, direction._y };
             CharacterHitResult hit;
-            if ( CharacterHitResult::sphereCast3D( manager, position, planar, length + kSkin, radius, PhysicsQueryFilter::kAllLayers, 0, hit ) == false )
+            if ( CharacterHitResult::sphereCast3D( manager, position, planar, length + kSkin, radius, PhysicsLayerMask::makeAll(), 0, hit ) == false )
                 return position + planar * length;
             // 벽에서 멀어지는 걸음은 그대로 걷는다. 아니면 닿는 데까지 걷고 벽 쪽 성분만 지운다.
             const float2  normal = float2{ hit._normal._x, hit._normal._z }.normalizedOr( float2{ 0.0f, 0.0f }, Internal::kMinStep );

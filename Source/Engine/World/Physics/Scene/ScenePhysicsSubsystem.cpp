@@ -86,11 +86,10 @@ namespace sw
 
             /** @brief @p component 의 몸(@p inoutShapes, 제자리에서 줄인다)을 아래로 @p distance 쓸어 받쳐 줄 충돌(위를 보는 면)이 닿으면 true 입니다. */
             [[nodiscard]] static bool hasFloorBelow( const PhysicsComponent& component, vector<PhysicsShapeDesc3D>& inoutShapes, const float3& position, const quaternion& rotation,
-                                                     const IPhysicsScene3D& scene, uint32 layerMask, float32 distance, vector<PhysicsCastHit3D>& inoutHits )
+                                                     const IPhysicsScene3D& scene, PhysicsLayerMask layerMask, float32 distance, vector<PhysicsCastHit3D>& inoutHits )
             {
-                PhysicsQueryFilter filter{};
+                PhysicsQueryFilter filter{ layerMask };
                 filter._ignoreUserData = component.getOwnerObjectID(); // 제 몸(바디 · 히트 박스)은 바닥이 아니다
-                filter._layerMask      = layerMask;
                 for ( PhysicsShapeDesc3D& shape : inoutShapes )
                 {
                     shrinkForFloorSweep( shape );
@@ -381,7 +380,7 @@ namespace sw
                 {
                     _floorShapes.clear();
                     pComponent->collectStreamingFloorShapes( bodyScale, _floorShapes );
-                    bSupported = ScenePhysicsSubsystemInternal::hasFloorBelow( *pComponent, _floorShapes, bodyPosition, bodyRotation, *pQuery, pSettings->makeGroundQueryLayerMask(),
+                    bSupported = ScenePhysicsSubsystemInternal::hasFloorBelow( *pComponent, _floorShapes, bodyPosition, bodyRotation, *pQuery, getGroundQueryLayerMask(),
                                                                                pSettings->_streamingFloorProbeDistance, _castScratch3Ds );
                 }
             }
@@ -697,18 +696,20 @@ namespace sw
 
     optional<PhysicsQueryFilter> ScenePhysicsSubsystem::makeTraceFilter( const hashed_string& traceChannel ) const
     {
-        const PhysicsSettings* pSettings = findSettings();
-        if ( pSettings == nullptr )
+        const PhysicsSubsystem* pSystem = findInitializedPhysicsSystem();
+        if ( pSystem == nullptr )
         {
             SW_LOG_ERROR_ID( "ScenePhysicsSubsystem.TraceWithoutSettings", "Trace channel '%#' asked for but the scene has no physics settings", traceChannel.c_str() );
             return nullopt;
         }
-        const optional<uint32> mask = pSettings->makeTraceLayerMask( traceChannel );
-        if ( mask.has_value() == false )
-            return nullopt;
-        PhysicsQueryFilter filter;
-        filter._layerMask = *mask;
-        return filter;
+        return pSystem->findTraceLayerMask( traceChannel ).transform( []( PhysicsLayerMask layers )
+        { return PhysicsQueryFilter{ layers }; } );
+    }
+
+    PhysicsLayerMask ScenePhysicsSubsystem::getGroundQueryLayerMask() const
+    {
+        const PhysicsSubsystem* pSystem = findInitializedPhysicsSystem();
+        return pSystem != nullptr ? pSystem->getGroundQueryLayerMask() : PhysicsLayerMask::makeEmpty();
     }
 
     void ScenePhysicsSubsystem::configureOnce()

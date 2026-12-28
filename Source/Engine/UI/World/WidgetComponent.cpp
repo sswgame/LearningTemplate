@@ -589,7 +589,7 @@ namespace sw
         const IPhysicsScene3D* pPhysics = pManager->getSubsystem<ScenePhysicsSubsystem>().findScene3D();
         if ( pPhysics == nullptr )
             return false;
-        PhysicsQueryFilter filter{};
+        PhysicsQueryFilter filter{ PhysicsLayerMask::makeAll() }; // 앞에 선 캐릭터도 화면을 가린다
         filter._ignoreUserData = owner.getObjectID();
         PhysicsCastHit3D hit{};
         if ( pPhysics->raycast( origin, direction, distance, filter, hit ) == false )

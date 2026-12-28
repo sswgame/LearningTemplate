@@ -36,6 +36,7 @@
 #include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/AppearanceDatabase.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/CharacterBodyProfileCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterAppearanceComponent.h"
+#include "Game/Framework/Runtime/World/Environment/WeatherShelter.h"
 
 namespace sw
 {
@@ -391,10 +392,8 @@ namespace sw
             if ( pSun == nullptr || pSun->isActiveInHierarchy() == false )
                 continue;
             // 해 쪽으로 쏜 광선이 막히면 그늘 · 실내다 — 주변광만 받는다. 시간대(`DaylightComponent`) · 날씨(카탈로그의 SunIntensity 바인딩)는 해 세기에 이미 들어 있다.
-            const float3       towardSun = -pSun->getLightDirection();
-            CharacterHitResult blocker;
-            const bool         bShaded = _sunTraceDistance > 0.0f && CharacterHitResult::raycast3D( manager, eye, towardSun, _sunTraceDistance, PhysicsQueryFilter::kAllLayers, ownerID, blocker );
-            const float32      ambient = pSun->getAmbient() * pSun->getIntensity();
+            const bool    bShaded = _sunTraceDistance > 0.0f && WeatherShelter::isSkyBlocked( manager, eye, -pSun->getLightDirection(), _sunTraceDistance, ownerID );
+            const float32 ambient = pSun->getAmbient() * pSun->getIntensity();
             luminance += ( bShaded ? 0.0f : pSun->getIntensity() ) + ambient;
         }
         for ( LightComponent* pLight : manager.getComponentRegistry().getAll<LightComponent>( LightComponent::getRegistryIndex( LightType::Point ) ) )

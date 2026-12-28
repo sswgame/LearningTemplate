@@ -2,6 +2,7 @@
 
 #include "Engine/World/Physics/PhysicsSubsystem.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Task/TaskSubsystem.h"
 
@@ -20,6 +21,8 @@ namespace sw
 {
     PhysicsSubsystem::PhysicsSubsystem()
         : _settings{}
+        , _groundQueryLayerMask{ PhysicsLayerMask::makeEmpty() } // 설정이 없으면 물리 씬도 없다
+        , _traceLayerMasks{}
         , _bInitialized{ SW_FALSE }
     {
     }
@@ -59,7 +62,7 @@ namespace sw
             SW_LOG_ERROR_ID( "PhysicsSubsystem.PhysicsSettingsCouldNot", "Physics settings '%#' could not be loaded", settingsPath );
             return false;
         }
-        _settings = settings;
+        applySettings( settings );
 
         if ( PhysicsBackend::initialize3D() == false )
             return false;
@@ -122,11 +125,25 @@ namespace sw
         return PhysicsSettings{}._gravity;
     }
 
-    uint32 PhysicsSubsystem::getGroundQueryLayerMask()
+    optional<PhysicsLayerMask> PhysicsSubsystem::findTraceLayerMask( const hashed_string& traceChannel ) const
     {
-        if ( engine::isEveryEngineSubsystemBound() )
-            return engine::getSubsystem<PhysicsSubsystem>().getSettings().makeGroundQueryLayerMask();
-        return PhysicsQueryFilter::kAllLayers;
+        if ( const TraceLayerMask* pMask = VectorUtil::findBy<&TraceLayerMask::_channel>( _traceLayerMasks, traceChannel ) )
+            return pMask->_layers;
+        return _settings.makeTraceLayerMask( traceChannel ); // 트레이스 채널이 아니다 — 오류는 이 함수가 남긴다
+    }
+
+    void PhysicsSubsystem::applySettings( const PhysicsSettings& settings )
+    {
+        _settings             = settings;
+        _groundQueryLayerMask = _settings.makeGroundQueryLayerMask();
+        _traceLayerMasks.clear();
+        for ( const CollisionChannelDef& channel : _settings._channels )
+        {
+            if ( channel._type != CollisionChannelType::Trace )
+                continue;
+            if ( const optional<PhysicsLayerMask> layers = _settings.makeTraceLayerMask( channel._name ) )
+                _traceLayerMasks.push_back( TraceLayerMask{ channel._name, *layers } );
+        }
     }
 
     float32 PhysicsSubsystem::getConfiguredGravityMagnitude()
@@ -138,7 +155,7 @@ namespace sw
     {
         if ( ValidationContext::validateAndReport( settings, "setSettings" ) == false )
             return false;
-        _settings = settings;
+        applySettings( settings );
         return true;
     }
 

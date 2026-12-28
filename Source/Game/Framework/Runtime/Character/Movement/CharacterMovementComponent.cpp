@@ -52,18 +52,17 @@ namespace sw
             class SceneTraversalWorld final : public ITraversalWorld
             {
             public:
-                SceneTraversalWorld( const IPhysicsScene3D* pScene, uint64 ownerObjectID )
-                    : _pScene{ pScene }
+                SceneTraversalWorld( const ScenePhysicsSubsystem& physics, uint64 ownerObjectID )
+                    : _pScene{ physics.findScene3D() }
                     , _ownerObjectID{ ownerObjectID }
-                    , _layerMask{ PhysicsSubsystem::getGroundQueryLayerMask() }
+                    , _layerMask{ physics.getGroundQueryLayerMask() }
                 {
                 }
 
                 [[nodiscard]] bool tryRaycast( const float3& origin, const float3& direction, float32 maxDistance, TraversalHit& outHit ) const override
                 {
-                    PhysicsQueryFilter filter{};
+                    PhysicsQueryFilter filter{ _layerMask };
                     filter._ignoreUserData = _ownerObjectID;
-                    filter._layerMask      = _layerMask;
                     PhysicsCastHit3D hit{};
                     if ( _pScene == nullptr || _pScene->raycast( origin, direction, maxDistance, filter, hit ) == false )
                         return false;
@@ -74,7 +73,7 @@ namespace sw
             private:
                 const IPhysicsScene3D* _pScene;
                 uint64                 _ownerObjectID;
-                uint32                 _layerMask;
+                PhysicsLayerMask       _layerMask;
             };
         };
     } // namespace
@@ -263,7 +262,7 @@ namespace sw
         body._bGrounded = motion._bGrounded == SW_TRUE;
 
         const ScenePhysicsSubsystem&                                  physics = pManager->getSubsystem<ScenePhysicsSubsystem>();
-        const CharacterMovementComponentInternal::SceneTraversalWorld world{ physics.findScene3D(), getOwner().getObjectID() };
+        const CharacterMovementComponentInternal::SceneTraversalWorld world{ physics, getOwner().getObjectID() };
         const TraversalOutput                                         output = _traversalDef.step( world, input, body, inoutState._traversal, deltaTime );
         if ( output._bDrive == false )
             return false;

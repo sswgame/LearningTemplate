@@ -14,6 +14,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 #include "Engine/World/Object/GameObject/Tick/TickSchedule.h"
+#include "Engine/World/Physics/Collision/PhysicsCastHit.h"
 
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractableComponent.h"
 #include "Game/Framework/Runtime/World/Query/ScenePhysicsRaycastQuery.h"
@@ -98,7 +99,7 @@ namespace sw
             return false;
         const float3 from = pScene->getWorldPosition();
         WorldRayHit  hit;
-        if ( ScenePhysicsRaycastQuery{ *pManager }.raycast( from, from + cellStep, owner.getObjectID(), hit ) )
+        if ( ScenePhysicsRaycastQuery{ *pManager }.raycast( from, from + cellStep, PhysicsLayerMask::makeAll(), owner.getObjectID(), hit ) )
             return false;
         _from      = pManager->getWorldOrigin().toAbsolute( from ); // 저장하는 자리라 절대다 — 되돌릴 때의 원점이 다를 수 있다
         _to        = pManager->getWorldOrigin().toAbsolute( from + cellStep );

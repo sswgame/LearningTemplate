@@ -413,7 +413,7 @@ namespace sw
         if ( pScene == nullptr || PhysicsComponent::readWorldPose( *pBody, position, rotation, scale ) == false )
             return false;
         const float3       target = position + ( pose._position - pRoot->getZeroOriginPosition() );
-        PhysicsQueryFilter filter{};
+        PhysicsQueryFilter filter{ PhysicsLayerMask::makeAll() }; // 막는 것은 아래에서 바디 종류로 가른다
         filter._ignoreBody = pBody->getBodyHandle();
         vector<PhysicsBodyHandle> bodies;
         for ( const PhysicsShapeDesc3D& shape : pBody->getShapes() )

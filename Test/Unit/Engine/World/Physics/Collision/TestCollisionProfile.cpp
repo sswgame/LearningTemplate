@@ -143,18 +143,44 @@ SW_TEST_CASE( CollisionProfileTest, ProfilesResolveWeakerResponseAndTraceMasks )
     SW_EXPECT_TRUE( layers.getResponse( queryOnly, solid ) == CollisionResponse::Ignore ); // 물리 꺼짐
     SW_EXPECT_TRUE( layers.getResponse( probe, solid ) == CollisionResponse::Block );      // 질의만 꺼짐
 
-    const optional<uint32> lookMask = settings.makeTraceLayerMask( hashed_string( "Look" ) );
+    const optional<PhysicsLayerMask> lookMask = settings.makeTraceLayerMask( hashed_string( "Look" ) );
     SW_REQUIRE_TRUE( lookMask.has_value() );
-    SW_EXPECT_TRUE( ( *lookMask & ( 1u << floor ) ) != 0 );
-    SW_EXPECT_TRUE( ( *lookMask & ( 1u << ignored ) ) == 0 ); // 겹침은 광선을 막지 않는다
-    SW_EXPECT_TRUE( ( *lookMask & ( 1u << probe ) ) == 0 );   // 질의 꺼짐
-    SW_EXPECT_TRUE( ( *lookMask & ( 1u << queryOnly ) ) != 0 );
-    const optional<uint32> cameraMask = settings.makeTraceLayerMask( hashed_string( "Camera" ) );
+    SW_EXPECT_TRUE( lookMask->contains( floor ) );
+    SW_EXPECT_FALSE( lookMask->contains( ignored ) ); // 겹침은 광선을 막지 않는다
+    SW_EXPECT_FALSE( lookMask->contains( probe ) );   // 질의 꺼짐
+    SW_EXPECT_TRUE( lookMask->contains( queryOnly ) );
+    const optional<PhysicsLayerMask> cameraMask = settings.makeTraceLayerMask( hashed_string( "Camera" ) );
     SW_REQUIRE_TRUE( cameraMask.has_value() );
-    SW_EXPECT_EQUAL( 1u << floor, *cameraMask ); // 기본 무시 — Floor 만 적었다
+    SW_EXPECT_EQUAL( 1u << floor, cameraMask->getBits() ); // 기본 무시 — Floor 만 적었다
 
     SW_EXPECT_LOG( "PhysicsSettings.UnknownTraceChannel" );
     SW_EXPECT_FALSE( settings.makeTraceLayerMask( hashed_string( "Solid" ) ).has_value() ); // 오브젝트 채널은 트레이스가 아니다
+}
+
+/** @brief [CollisionProfileTest] 서비스가 만들어 둔 땅 · 트레이스 층 마스크는 설정을 바꾸면 따라 바뀐다. 결함이면 바꾼 설정과 다른 옛 층으로 질의한다 */
+SW_TEST_CASE( CollisionProfileTest, CachedMasksFollowTheSettings )
+{
+    using Internal = CollisionProfileTestInternal;
+    PhysicsSubsystem physics; // 엔진 서비스가 아닌 따로 세운 것 — 백엔드를 올리지 않는다
+    SW_EXPECT_TRUE( physics.getGroundQueryLayerMask().isEmpty() );
+
+    PhysicsSettings settings;
+    SW_REQUIRE_TRUE( settings.loadFromDetachedText( Internal::getSettingsText() ) );
+    const uint8 floor = Internal::findLayer( settings, "Floor" );
+    const uint8 solid = Internal::findLayer( settings, "Solid" );
+    SW_REQUIRE_TRUE( physics.setSettings( settings ) );
+    SW_EXPECT_TRUE( physics.getGroundQueryLayerMask() == PhysicsLayerMask::makeLayer( floor ) );
+    const optional<PhysicsLayerMask> look = physics.findTraceLayerMask( hashed_string( "Look" ) );
+    SW_REQUIRE_TRUE( look.has_value() );
+    SW_EXPECT_TRUE( look->contains( solid ) );
+
+    settings._groundQueryLayers = { hashed_string( "Solid" ) };
+    settings._channels.back()._defaultResponse = CollisionResponse::Block; // Camera — 적지 않은 프로필도 막는다
+    SW_REQUIRE_TRUE( physics.setSettings( settings ) );
+    SW_EXPECT_TRUE( physics.getGroundQueryLayerMask() == PhysicsLayerMask::makeLayer( solid ) );
+    const optional<PhysicsLayerMask> camera = physics.findTraceLayerMask( hashed_string( "Camera" ) );
+    SW_REQUIRE_TRUE( camera.has_value() );
+    SW_EXPECT_TRUE( camera->contains( solid ) );
 }
 
 /** @brief [CollisionProfileTest] 프로필의 오브젝트 채널이 트레이스 채널이거나 응답이 모르는 채널을 가리키면 읽기 오류다(폴백 없음) */
@@ -235,9 +261,13 @@ SW_TEST_CASE( CollisionProfileTest, ShippedSettingsKeepTheOldLayerTable )
     SW_EXPECT_TRUE( layers.getResponse( 0, trigger ) == CollisionResponse::Overlap );
     SW_EXPECT_TRUE( layers.getResponse( projectile, trigger ) == CollisionResponse::Overlap );
     SW_EXPECT_TRUE( layers.getResponse( projectile, character ) == CollisionResponse::Block );
-    const optional<uint32> cameraMask = settings.makeTraceLayerMask( hashed_string( "Camera" ) );
-    SW_REQUIRE_TRUE( cameraMask.has_value() );
-    SW_EXPECT_EQUAL( ( 1u << 0 ) | ( 1u << 1 ), *cameraMask ); // 카메라는 세상(Default · Static)만 본다 — 캐릭터 · 래그돌 · 파편은 무시
+    // 카메라 · 하늘 가림(지붕 · 그늘)은 세상(Default · Static)만 본다 — 캐릭터 · 래그돌 · 파편은 무시
+    for ( const utf8* pChannel : { "Camera", "Sky" } )
+    {
+        const optional<PhysicsLayerMask> mask = settings.makeTraceLayerMask( hashed_string( pChannel ) );
+        SW_REQUIRE_TRUE( mask.has_value() );
+        SW_EXPECT_EQUAL( ( 1u << 0 ) | ( 1u << 1 ), mask->getBits() );
+    }
 }
 
 /** @brief [CollisionProfileTest] 3D: 바닥 위에 떨어진 상자 — 막음 프로필은 바닥에 서고(막는 접촉), 겹침 프로필은 지나가며 겹침 이벤트를 내고, 무시 프로필은 이벤트 없이 지나간다 */

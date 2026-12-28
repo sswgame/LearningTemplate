@@ -165,7 +165,7 @@ namespace sw
         HitInfo      hit;
         if ( bFatal == false )
         {
-            if ( CharacterHitResult::traceWeaponHit( manager, muzzle, float3{ 0.0f, 0.0f, 1.0f }, StressTestCombatComponentInternal::kShotReach, 0xFFFFFFFFu, &getOwner(), StressTestCombatComponentInternal::kShotDamage, StressTestCombatComponentInternal::kShotImpulse, false, hit ) )
+            if ( CharacterHitResult::traceWeaponHit( manager, muzzle, float3{ 0.0f, 0.0f, 1.0f }, StressTestCombatComponentInternal::kShotReach, PhysicsLayerMask::makeAll(), &getOwner(), StressTestCombatComponentInternal::kShotDamage, StressTestCombatComponentInternal::kShotImpulse, false, hit ) )
             {
                 SW_LOG_INFO_ID( "StressTestCombat.THitZoneX", "[StressTestCombat] t=%# hit '%#' zone '%#' x%# (body %#)", _elapsed, pBone, hit._zone.c_str(), hit._damageMultiplier,
                                 hit._bodyIndex.has_value() ? to_string( *hit._bodyIndex ).c_str() : "none" );
@@ -173,7 +173,7 @@ namespace sw
             return;
         }
         CharacterHitResult rayHit;
-        if ( CharacterHitResult::raycast3D( manager, muzzle, float3{ 0.0f, 0.0f, 1.0f }, StressTestCombatComponentInternal::kShotReach, 0xFFFFFFFFu, 0, rayHit ) == false || rayHit._pObject == nullptr )
+        if ( CharacterHitResult::raycast3D( manager, muzzle, float3{ 0.0f, 0.0f, 1.0f }, StressTestCombatComponentInternal::kShotReach, PhysicsLayerMask::makeAll(), 0, rayHit ) == false || rayHit._pObject == nullptr )
             return;
         hit._pInstigator = &getOwner();
         hit._body        = rayHit._body;

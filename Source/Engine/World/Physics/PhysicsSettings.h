@@ -27,6 +27,7 @@
 
 namespace sw
 {
+    class PhysicsLayerMask;
     class ValidationContext;
     /**
      * @brief 물리 재질 하나입니다. 두 셰이프가 닿으면 마찰은 기하 평균(√(a·b))을, 반발은 큰 쪽을 씁니다(Jolt 와 Box2D 의 기본과 같습니다).
@@ -223,8 +224,8 @@ namespace sw
 
         /** @brief 충돌 프로필 이름의 레이어 번호(프로필 차례)를 찾습니다. */
         [[nodiscard]] optional<uint8> findLayerIndex( const hashed_string& name ) const;
-        /** @brief 충돌 프로필 이름의 질의 비트(`1 << 레이어 번호`)입니다. 레이어 마스크를 받는 질의에 넘긴다. 없는 이름이면 값이 없다. */
-        [[nodiscard]] optional<uint32> findLayerMask( const hashed_string& name ) const;
+        /** @brief 충돌 프로필 이름 하나의 질의 층입니다. 없는 이름이면 값이 없다. */
+        [[nodiscard]] optional<PhysicsLayerMask> findLayerMask( const hashed_string& name ) const;
         /** @brief 채널을 찾습니다. 없으면 nullptr 입니다. */
         const CollisionChannelDef* findChannel( const hashed_string& name ) const;
         /** @brief 프로필 @p profile 이 채널 @p channel 에 주는 응답입니다(적지 않았으면 채널 기본 응답, 모르는 채널이면 무시). */
@@ -232,8 +233,9 @@ namespace sw
         /**
          * @brief 트레이스 채널 @p traceChannel 질의가 맞는 레이어 마스크입니다 — 질의가 켜졌고 그 채널을 막는 프로필만(언리얼 트레이스 응답).
          * @details 모르는 이름 · 오브젝트 채널이면 오류를 남기고 nullopt 입니다(모두 맞는 마스크로 대신하지 않는다).
+         *          프로필을 모두 훑는다. 질의는 `PhysicsSubsystem` 이 설정을 적용할 때 만들어 둔 것을 읽는다(`ScenePhysicsSubsystem::makeTraceFilter`).
          */
-        [[nodiscard]] optional<uint32> makeTraceLayerMask( const hashed_string& traceChannel ) const;
+        [[nodiscard]] optional<PhysicsLayerMask> makeTraceLayerMask( const hashed_string& traceChannel ) const;
         /** @brief 재질을 찾습니다. 없으면 nullptr 입니다. */
         const PhysicsMaterialDef* findMaterial( const hashed_string& name ) const;
         /**
@@ -243,7 +245,7 @@ namespace sw
         [[nodiscard]] const PhysicsMaterialDef* resolveMaterial( const hashed_string& name, const hashed_string& fallback ) const;
         /** @brief 프로필 쌍의 응답 표를 만듭니다 — 서로의 오브젝트 채널에 준 응답 중 약한 쪽, 물리가 꺼진 프로필은 모두 무시. 표에 없는 레이어 번호는 아무것과도 부딪히지 않습니다. */
         CollisionLayers makeCollisionLayers() const;
-        /** @brief 땅 광선의 층 마스크입니다(`_groundQueryLayers`). */
-        uint32 makeGroundQueryLayerMask() const;
+        /** @brief 땅 광선의 층 마스크를 만듭니다(`_groundQueryLayers`). 질의는 만들어 둔 것(`ScenePhysicsSubsystem::getGroundQueryLayerMask`)을 읽는다. */
+        PhysicsLayerMask makeGroundQueryLayerMask() const;
     };
 } // namespace sw

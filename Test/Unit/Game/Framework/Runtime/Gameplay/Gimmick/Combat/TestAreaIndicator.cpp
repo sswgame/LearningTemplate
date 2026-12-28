@@ -1,12 +1,19 @@
 #include "pch.h"
 
 #include "Core/Container/vector.h"
+#include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Rendering/Graphics/Mesh/MeshVertex.h"
+#include "Engine/World/Object/Component/SceneComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Physics/Collision/PhysicsShapeDesc3D.h"
+#include "Engine/World/Physics/Component/RigidBodyComponent.h"
 
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Combat/AreaIndicatorComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestAreaIndicator )
 
@@ -48,6 +55,40 @@ SW_TEST_CASE( AreaIndicatorTest, BuildKeepsVertexCount )
     SW_EXPECT_EQUAL( static_cast<size_t>( AreaIndicatorComponent::kRowCount * AreaIndicatorComponent::kVerticesPerRow ), vertices.size() );
     // 채우지 않은 행은 첫 점에 접는다.
     SW_EXPECT_NEAR( 0.0f, vertices.back().getPosition()._x, 0.0001f );
+}
+
+/** @brief [AreaIndicatorTest] 범위 표시의 바닥은 땅 층이다 — 대상 태그가 없는 캐릭터가 서 있어도 그 몸 위로 올라가지 않는다 */
+SW_TEST_CASE( AreaIndicatorTest, GroundSkipsUntaggedCharacters )
+{
+    GameObjectManager manager;
+    const auto        addBox = [&manager]( const utf8* pName, const float3& position, const float3& halfExtents, const utf8* pProfile )
+    {
+        RigidBodyComponent* pBody = manager.createGameObject( hashed_string( pName ) )->addComponent<RigidBodyComponent>();
+        PhysicsShapeDesc3D  box;
+        box._type        = PhysicsShapeType3D::Box;
+        box._halfExtents = halfExtents;
+        pBody->setShape( box );
+        pBody->setBodyType( PhysicsBodyType::Static );
+        pBody->setLayer( hashed_string( pProfile ) );
+        pBody->setLocalPosition( position );
+    };
+    addBox( "Floor", float3{ 0.0f, -1.0f, 0.0f }, float3{ 10.0f, 0.5f, 10.0f }, "Static" ); // 윗면 y -0.5
+    addBox( "Bystander", float3{ 0.0f, 0.5f, 0.0f }, float3{ 0.5f, 1.0f, 0.5f }, "Character" );
+    manager.beginPlay();
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
+
+    GameObject* pObject = manager.createGameObject( hashed_string( "Area" ) );
+    (void)pObject->addComponent<SceneComponent>();
+    AreaIndicatorComponent* pIndicator = pObject->addComponent<AreaIndicatorComponent>(); // 시작 전이라 띠 메시는 없고 바닥 점만 찾는다
+    AreaShape               shape{};
+    shape._radius = 2.0f;
+    pIndicator->showPreview( manager, shape );
+    const vector<float3>& points = test::ReflectedFieldRead::readReference<vector<float3>>( *pIndicator, "_points" );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( AreaIndicatorComponent::kPointCount ), points.size() );
+    for ( const float3& point : points )
+    {
+        SW_EXPECT_NEAR( -0.5f, point._y, 0.05f ); // 바닥 + 띄움. 몸 위면 1.5
+    }
 }
 
 SW_TEST_FILE_END()

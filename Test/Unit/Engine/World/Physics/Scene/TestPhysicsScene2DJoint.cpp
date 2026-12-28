@@ -52,12 +52,12 @@ SW_TEST_CASE( PhysicsScene2DJointTest, ReusedCastHitDropsTheOldMaterialName )
     pScene->step( 1.0f / 60.0f );
 
     PhysicsCastHit2D hit;
-    SW_REQUIRE_TRUE( pScene->raycast( float2{ -5.0f, 0.0f }, float2{ 1.0f, 0.0f }, 10.0f, PhysicsQueryFilter{}, hit ) );
+    SW_REQUIRE_TRUE( pScene->raycast( float2{ -5.0f, 0.0f }, float2{ 1.0f, 0.0f }, 10.0f, PhysicsQueryFilter{ PhysicsLayerMask::makeAll() }, hit ) );
     SW_REQUIRE_FALSE( hit._material.empty() ); // 기본 재질 이름 — 비면 이 테스트는 결함 자리를 지나지 않는다
     PhysicsShapeDesc2D probe;
     probe._type   = PhysicsShapeType2D::Circle;
     probe._radius = 0.25f;
-    SW_REQUIRE_TRUE( pScene->shapeCast( probe, float2{ -5.0f, 0.0f }, 0.0f, float2{ 1.0f, 0.0f }, 10.0f, PhysicsQueryFilter{}, hit ) );
+    SW_REQUIRE_TRUE( pScene->shapeCast( probe, float2{ -5.0f, 0.0f }, 0.0f, float2{ 1.0f, 0.0f }, 10.0f, PhysicsQueryFilter{ PhysicsLayerMask::makeAll() }, hit ) );
     SW_EXPECT_TRUE( hit._material.empty() );
 }
 
@@ -187,7 +187,7 @@ SW_TEST_CASE( PhysicsScene2DJointTest, BodyAndCharacterValuesAreValidated )
     SW_EXPECT_FALSE( pScene->createBody( tooManyPoints ).isValid() );
     SW_EXPECT_LOG( "PhysicsScene.OverlapShapeUnusable" ); // 질의 셰이프도 잘라서 답하지 않는다
     vector<PhysicsBodyHandle> overlaps;
-    SW_EXPECT_EQUAL( pScene->overlapShape( tooManyPoints._shapes[0], float2{}, 0.0f, PhysicsQueryFilter{}, overlaps ), 0u );
+    SW_EXPECT_EQUAL( pScene->overlapShape( tooManyPoints._shapes[0], float2{}, 0.0f, PhysicsQueryFilter{ PhysicsLayerMask::makeAll() }, overlaps ), 0u );
     SW_EXPECT_EQUAL( pScene->getBodyCount(), 0u );
 
     PhysicsCharacterDesc2D nanRadius;
@@ -239,10 +239,10 @@ SW_TEST_CASE( PhysicsScene2DJointTest, QueriesReturnTheCurrentGeneration )
     SW_REQUIRE_TRUE( body.getSlot().generation() > 1u );
 
     vector<PhysicsBodyHandle> bodies;
-    SW_EXPECT_EQUAL( pScene->overlapShape( box, float2{}, 0.0f, PhysicsQueryFilter{}, bodies ), 1u );
+    SW_EXPECT_EQUAL( pScene->overlapShape( box, float2{}, 0.0f, PhysicsQueryFilter{ PhysicsLayerMask::makeAll() }, bodies ), 1u );
     SW_EXPECT_TRUE( bodies.size() == 1 && bodies[0] == body );
     PhysicsCastHit2D hit;
-    SW_REQUIRE_TRUE( pScene->raycast( float2{ -5.0f, 0.0f }, float2{ 1.0f, 0.0f }, 10.0f, PhysicsQueryFilter{}, hit ) );
+    SW_REQUIRE_TRUE( pScene->raycast( float2{ -5.0f, 0.0f }, float2{ 1.0f, 0.0f }, 10.0f, PhysicsQueryFilter{ PhysicsLayerMask::makeAll() }, hit ) );
     SW_EXPECT_TRUE( hit._body == body );
     pScene->step( 1.0f / 60.0f );
     const vector<PhysicsBodyHandle>& movedList = pScene->getMovedBodies();

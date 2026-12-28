@@ -107,9 +107,9 @@ namespace sw
         /** @brief 스윕 하나의 기록입니다. 두 줄이 같은 길이일 때만 지난 칼날 토막을 쓴다(창의 첫 프레임은 지난 칼날이 없다). */
         struct SweepRecord
         {
+            MeleeHitParams _params;
             vector<float3> _previousList{};
             vector<float3> _currentList{};
-            MeleeHitParams _params{};
             uint64         _attackerID{ 0 };
             uint32         _frame{ 0 };
         };

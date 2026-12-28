@@ -24,6 +24,7 @@
 #include "Engine/World/Object/GameObject/Registry/TagIndex.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 #include "Engine/World/Object/GameObject/Tick/TickSchedule.h"
+#include "Engine/World/Physics/Collision/PhysicsCastHit.h"
 #include "Engine/World/Physics/PhysicsFieldSample.h"
 #include "Engine/World/Physics/PhysicsSubsystem.h"
 #include "Engine/World/Physics/Smoke/SmokeHoleQueueSubsystem.h"
@@ -200,7 +201,7 @@ namespace sw
         // 비행 중에도 막는 것을 본다 — 쏜 뒤 생긴 벽 · 닫힌 문에 탄이 맞는다. 대상(태그를 가진 것)의 몸은 막지 않는다(그 대상은 구로 맞힌다).
         WorldRayHit  blocker;
         const float3 end = from + ray._direction * best;
-        if ( _blockers.raycast( from, end, _ownerID, blocker ) == false || isTarget( blocker._objectID ) )
+        if ( _blockers.raycast( from, end, PhysicsLayerMask::makeAll(), _ownerID, blocker ) == false || isTarget( blocker._objectID ) )
             return bFound;
         outHit._other    = ProjectileTargetID{};
         outHit._position = blocker._point;

@@ -28,18 +28,18 @@ namespace sw
         _ignoredObjectID = ignoredObjectID;
     }
 
-    uint32 SceneCameraProbe::computeLayerMask( const vector<hashed_string>& layers ) const
+    PhysicsLayerMask SceneCameraProbe::computeLayerMask( const vector<hashed_string>& layers ) const
     {
-        // 프리셋이 적은 레이어(보통 세상의 막는 것)만 — 래그돌 뼈 · 파편 · 캐릭터 캡슐에 암이 걸리지 않게 한다. 물리 설정이 없는 씬은 레이어가 없어 모두 본다.
+        // 프리셋이 적은 레이어(보통 세상의 막는 것)만 — 래그돌 뼈 · 파편 · 캐릭터 캡슐에 암이 걸리지 않게 한다. 물리 설정이 없는 씬은 바디도 없다.
+        PhysicsLayerMask       layerMask = PhysicsLayerMask::makeEmpty();
         const PhysicsSettings* pSettings = _pManager->getSubsystem<sw::ScenePhysicsSubsystem>().findSettings();
         if ( pSettings == nullptr )
-            return MathUtil::kMaxUInt32;
-        uint32 layerMask = 0;
+            return layerMask;
         for ( const hashed_string& layerID : layers )
         {
-            if ( const optional<uint32> layerBit = pSettings->findLayerMask( layerID ) )
+            if ( const optional<PhysicsLayerMask> layer = pSettings->findLayerMask( layerID ) )
             {
-                layerMask |= *layerBit;
+                layerMask = layerMask | *layer;
                 continue;
             }
             const string_view layerName( layerID.c_str() );
@@ -54,8 +54,8 @@ namespace sw
         const float32 length       = displacement.getLength();
         if ( length <= MathUtil::kEpsilon )
             return false;
-        const uint32 layerMask = computeLayerMask( layers );
-        if ( layerMask == 0 )
+        const PhysicsLayerMask layerMask = computeLayerMask( layers );
+        if ( layerMask.isEmpty() )
             return false;
         float32            nearest = length;
         bool               bHit    = false;
@@ -85,11 +85,11 @@ namespace sw
     {
         const float3  displacement = to - from;
         const float32 length       = displacement.getLength();
-        const uint32  layerMask    = length > MathUtil::kEpsilon ? computeLayerMask( layers ) : 0u;
-        if ( layerMask == 0 )
+        if ( length <= MathUtil::kEpsilon )
             return;
-        PhysicsQueryFilter filter;
-        filter._layerMask      = layerMask;
+        PhysicsQueryFilter filter{ computeLayerMask( layers ) };
+        if ( filter._layerMask.isEmpty() )
+            return;
         filter._ignoreUserData = _ignoredObjectID;
         const size_t first     = inoutObjectIDs.size();
         // 물리 질의가 바디마다 가장 가까운 닿음 하나를 가까운 순으로 남긴다. 오브젝트 하나가 바디 여럿이어도 한 번만 넣는다.

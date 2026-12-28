@@ -8,6 +8,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+#include <type_traits>
+
 SW_TEST_FILE_BEGIN( TestPhysics )
 
 using namespace sw;
@@ -66,20 +68,27 @@ SW_TEST_CASE( PhysicsTest, CollisionLayersFilter )
 }
 
 /**
- * @brief [PhysicsTest] 질의 필터는 마스크에 켜진 레이어만 받는다 — 기본은 모든 레이어, 32 이상의 레이어 번호는 받지 않는다
+ * @brief [PhysicsTest] 층 마스크는 고른 레이어만 담고, 32 이상의 레이어 번호는 어느 마스크에도 없다
+ * @details 앞의 `static_assert` 가 층을 빠뜨린 질의를 막는다 — 필터를 층 없이 만들거나 정수를 층으로 넘기면 컴파일되지 않는다.
  */
-SW_TEST_CASE( PhysicsTest, QueryFilterAcceptsOnlyMaskedLayers )
+SW_TEST_CASE( PhysicsTest, LayerMaskHoldsOnlyChosenLayers )
 {
-    PhysicsQueryFilter filter;
-    SW_EXPECT_TRUE( filter.canAcceptLayer( 0 ) );
-    SW_EXPECT_TRUE( filter.canAcceptLayer( 31 ) );
-    SW_EXPECT_FALSE( filter.canAcceptLayer( 32 ) ); // 마스크 폭 밖
+    static_assert( std::is_default_constructible_v<PhysicsLayerMask> == false );
+    static_assert( std::is_default_constructible_v<PhysicsQueryFilter> == false );
+    static_assert( std::is_convertible_v<uint32, PhysicsLayerMask> == false && std::is_constructible_v<PhysicsLayerMask, uint32> == false );
 
-    filter._layerMask = ( 1u << 3 ) | ( 1u << 5 );
-    SW_EXPECT_TRUE( filter.canAcceptLayer( 3 ) );
-    SW_EXPECT_TRUE( filter.canAcceptLayer( 5 ) );
-    SW_EXPECT_FALSE( filter.canAcceptLayer( 4 ) );
-    SW_EXPECT_FALSE( filter.canAcceptLayer( 0 ) );
+    SW_EXPECT_TRUE( PhysicsLayerMask::makeAll().contains( 0 ) );
+    SW_EXPECT_TRUE( PhysicsLayerMask::makeAll().contains( 31 ) );
+    SW_EXPECT_FALSE( PhysicsLayerMask::makeAll().contains( 32 ) ); // 마스크 폭 밖
+    SW_EXPECT_TRUE( PhysicsLayerMask::makeEmpty().isEmpty() );
+    SW_EXPECT_TRUE( PhysicsLayerMask::makeLayer( 32 ).isEmpty() );
+
+    const PhysicsLayerMask mask = PhysicsLayerMask::makeLayer( 3 ) | PhysicsLayerMask::makeLayer( 5 );
+    SW_EXPECT_TRUE( mask.contains( 3 ) );
+    SW_EXPECT_TRUE( mask.contains( 5 ) );
+    SW_EXPECT_FALSE( mask.contains( 4 ) );
+    SW_EXPECT_FALSE( mask.contains( 0 ) );
+    SW_EXPECT_TRUE( mask == PhysicsLayerMask::makeFromBits( ( 1u << 3 ) | ( 1u << 5 ) ) );
 }
 
 /**

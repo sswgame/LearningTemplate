@@ -171,15 +171,15 @@ namespace sw
             class LayerMaskFilter final : public JPH::ObjectLayerFilter
             {
             public:
-                explicit LayerMaskFilter( uint32 layerMask )
+                explicit LayerMaskFilter( PhysicsLayerMask layerMask )
                     : _layerMask{ layerMask }
                 {
                 }
 
-                bool ShouldCollide( JPH::ObjectLayer layer ) const override { return ( _layerMask & ( 1u << JoltLayerUtil::getLayer( layer ) ) ) != 0; }
+                bool ShouldCollide( JPH::ObjectLayer layer ) const override { return _layerMask.contains( JoltLayerUtil::getLayer( layer ) ); }
 
             private:
-                uint32 _layerMask;
+                PhysicsLayerMask _layerMask;
             };
 
             /** @brief 쏘는 쪽 바디와 쏘는 오브젝트의 모든 바디(사용자 값 기준), 그리고 원하면 트리거를 결과에서 뺍니다. */

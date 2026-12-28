@@ -15,6 +15,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Registry/TagIndex.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
+#include "Engine/World/Physics/Scene/ScenePhysicsSubsystem.h"
 
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickUtil.h"
 #include "Game/Framework/Runtime/World/Query/ScenePhysicsRaycastQuery.h"
@@ -239,13 +240,14 @@ namespace sw
 
     bool AreaIndicatorComponent::tryGetGround( const GameObjectManager& manager, const IRaycastQuery& query, const float3& from, const float3& to, float32& outHeight ) const
     {
-        // 범위 안에 선 대상의 몸은 바닥이 아니다 — 그 아래를 다시 쏜다(겹쳐 선 수만큼만)
-        float3 start  = from;
-        uint64 ignore = getOwnerObjectID();
+        // 캐릭터 · 파편은 땅 층이 거른다. 대상이 세상 층의 몸(허수아비 · 움직이는 표적)이면 그것도 바닥이 아니다 — 그 아래를 다시 쏜다(겹쳐 선 수만큼만)
+        const PhysicsLayerMask groundLayer = manager.getSubsystem<ScenePhysicsSubsystem>().getGroundQueryLayerMask();
+        float3                 start       = from;
+        uint64                 ignore      = getOwnerObjectID();
         for ( uint32 attempt = 0; attempt < kMaxGroundAttempts; ++attempt )
         {
             WorldRayHit hit;
-            if ( query.raycast( start, to, ignore, hit ) == false )
+            if ( query.raycast( start, to, groundLayer, ignore, hit ) == false )
                 return false;
             const GameObject*   pHit = manager.findGameObjectByID( hit._objectID );
             const TagComponent* pTag = pHit != nullptr ? pHit->getComponent<TagComponent>() : nullptr;
