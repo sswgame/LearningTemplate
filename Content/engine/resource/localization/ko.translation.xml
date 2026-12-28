@@ -8,6 +8,7 @@
 		<entry key="ActionPlatformer.ChoicePrice" text="{name} (금화 {price})" sourceHash="551efc16ae3dc92c" />
 		<entry key="ActionPlatformer.ChoiceSlot" text="{slot}. {choice}" sourceHash="01eb634e627aef1e" />
 		<entry key="ActionPlatformer.FoodCount" text="{name} x{count}" sourceHash="cd429dd45196e3bb" />
+		<entry key="ActionPlatformer.MaskWithRank" text="{name}  랭크 {rank}" sourceHash="6f40d38267506860" />
 		<entry key="ActionPlatformer.Status"
 		       text="{phase}  HP {health}  마나 {mana}  골드 {gold}  {combo} {spell}"
 		       sourceHash="d0647fbbc651362a" />

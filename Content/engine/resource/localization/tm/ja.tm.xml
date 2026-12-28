@@ -1030,6 +1030,7 @@
 		<entry source="{moves} WIN" text="{moves} 勝利" />
 		<entry source="{name}  HP {hp}/{maxHp}  EN {en}  Morale {morale} (tier {tier})"
 		       text="{name}  HP {hp}/{maxHp}  EN {en}  気力 {morale} (段階 {tier})" />
+		<entry source="{name}  Rank {rank}" text="{name}  ランク {rank}" />
 		<entry source="{name}  unit Lv {level}" text="{name}  機体 Lv {level}" />
 		<entry source="{name} (cursed for {rooms} rooms)" text="{name}({rooms}部屋のあいだ呪い)" />
 		<entry source="{name} ({price} gold)" text="{name}(金貨 {price})" />

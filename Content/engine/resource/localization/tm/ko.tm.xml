@@ -1046,6 +1046,7 @@
 		<entry source="{moves} WIN" text="{moves} 승리" />
 		<entry source="{name}  HP {hp}/{maxHp}  EN {en}  Morale {morale} (tier {tier})"
 		       text="{name}  HP {hp}/{maxHp}  EN {en}  기력 {morale} ({tier}단계)" />
+		<entry source="{name}  Rank {rank}" text="{name}  랭크 {rank}" />
 		<entry source="{name}  unit Lv {level}" text="{name}  기체 Lv {level}" />
 		<entry source="{name} (cursed for {rooms} rooms)" text="{name} ({rooms}개 방 동안 저주)" />
 		<entry source="{name} ({price} gold)" text="{name} (금화 {price})" />
