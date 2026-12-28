@@ -7,17 +7,22 @@
 #include "Core/Serialization/BitWriter.h"
 #include "Core/String/fixed_string.h"
 
+#include "Engine/Platform/Input/InputSubsystem.h"
+#include "Engine/Platform/Input/Map/GameInputView.h"
+#include "Engine/World/Object/Component/CameraComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
 #include "Game/Framework/Client/View/RunHUDViewModel.h"
 #include "Game/Framework/Runtime/Base/GameMode/MatchHUDViewModel.h"
+#include "Game/Framework/Runtime/Character/Camera/CameraPose.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Platform/Input/InputTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/GameModeTestComponent.h"
 
 namespace sw
@@ -361,6 +366,46 @@ SW_TEST_CASE( GameModeViewTest, MoreEventActionsThanButtonBitsKeepTheirSlots )
     ControlIntent replayed;
     SW_REQUIRE_TRUE( replayed.read( reader ) );
     SW_EXPECT_TRUE( replayed.wasTriggered( kPressedIndex ) );
+}
+
+/**
+ * @brief [GameModeViewTest] 고정 카메라의 겨눔 포인터는 고른 평면 위의 점이고, 게임패드를 쓰는 동안은 없다
+ * @details 창이 없으면 화면 점은 왼쪽 위다. 앞(+Z)을 보는 카메라의 광선은 바닥 평면과 나란해 옆에서 보는 판은 x · y 평면을 골라야 한다.
+ */
+SW_TEST_CASE( GameModeViewTest, PointerAimUsesTheChosenPlaneAndYieldsToTheGamepad )
+{
+    InputSubsystem input;
+    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
+    {
+        CursorCommandWorld     world;
+        GameObject* const      pCameraObject = world._manager.createGameObject( hashed_string( "Camera" ) );
+        CameraComponent* const pCamera       = pCameraObject->addComponent<CameraComponent>();
+        SW_REQUIRE_NOT_NULL( pCamera );
+        pCamera->setOrthographic( true );
+        pCamera->setOrthoHeight( 10.0f );
+        pCamera->setWorldPosition( float3{ 0.0f, 0.0f, -10.0f } );
+        const GameObjectHandle camera = pCameraObject->getHandle();
+        const GameInputView    view( input.getInputMap(), nullptr );
+        float3                 point{};
+
+        ControlIntent       groundAnswered;
+        const GameModeInput ground( view, groundAnswered, &input, world._manager, 0 );
+        SW_EXPECT_FALSE( ground.tryGetCursorPoint( camera, float3::Up, point ) );
+
+        ControlIntent       sideAnswered;
+        const GameModeInput side( view, sideAnswered, &input, world._manager, 0 );
+        SW_REQUIRE_TRUE( side.tryGetCursorPoint( camera, float3::UnitZ, point ) );
+        SW_EXPECT_NEAR( -5.0f * CameraPose::computeAspectRatio( *pCamera ), point._x, 0.001f );
+        SW_EXPECT_NEAR( 5.0f, point._y, 0.001f );
+        SW_EXPECT_NEAR( 0.0f, point._z, 0.001f );
+
+        input.setActiveGlyphStyle( InputGlyphStyle::GamepadXbox );
+        ControlIntent       padAnswered;
+        const GameModeInput pad( view, padAnswered, &input, world._manager, 0 );
+        SW_EXPECT_FALSE( pad.tryGetCursorPoint( camera, float3::UnitZ, point ) );
+        SW_EXPECT_FALSE( padAnswered._cursorPoint.has_value() ); // 재생도 같은 틱에 포인터가 없다
+    }
+    input.shutdown();
 }
 
 SW_TEST_FILE_END()

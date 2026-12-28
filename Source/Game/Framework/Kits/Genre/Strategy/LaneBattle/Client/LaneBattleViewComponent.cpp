@@ -13,7 +13,6 @@
 #include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/Text/Localization/LocalizedText.h"
-#include "Engine/World/Object/Component/CameraComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -35,7 +34,7 @@ namespace sw
      * @details 겨눔은 마우스가 가리키는 땅이다(카메라가 없으면 가장 가까운 보이는 적). 대상 겨눔은 그 지점에서 가장 가까운 보이는 적이다.
      *          어빌리티 키를 누르고 있으면 범위를 보이고 떼면 쓴다(LoL 의 표시 뒤 빠른 시전). 밴픽에서는 Q 가 남은 첫 챔피언을 금지하거나 고르고, W 가 내 자리와 다음 자리를 바꾼다.
      *          상점 화면(상점 액션)이 열려 있으면 Q 가 다음 아이템, W 가 사기, E 가 팔기이고 어빌리티는 쓰지 않는다(LoL 의 상점 화면 · 추천 아이템).
-     *          shortcut: 게임패드 겨눔은 없다(마우스 자리를 읽는다). 패드 조작을 다듬을 때 오른쪽 스틱 겨눔을 더한다.
+     *          shortcut: 게임패드 겨눔은 없다(패드를 쓰는 동안은 포인터가 없어 가까운 적을 겨눈다). 패드 조작을 다듬을 때 오른쪽 스틱 겨눔을 더한다.
      */
     REFLECT( Category = "LaneBattle", DisplayName = "Lane Battle View", Tooltip = "Client side of a lane battle: aims and sends input commands to the Lane Battle Game Mode, places unit markers, draws the range preview and the HUD" )
     class LaneBattleViewComponent : public GameModeViewComponent
@@ -512,10 +511,8 @@ namespace sw
             return;
         }
 
-        GameObject* const            pCameraObject = _cameraObject.isValid() ? input.getManager().resolveGameObject( _cameraObject ) : nullptr;
-        const CameraComponent* const pCamera       = pCameraObject != nullptr ? pCameraObject->getComponent<CameraComponent>() : nullptr;
-        float3                       cursor{};
-        _bCursorAim  = pCamera != nullptr && input.tryGetCursorPoint( *pCamera, cursor ) ? 1 : 0;
+        float3 cursor{};
+        _bCursorAim  = input.tryGetCursorPoint( _cameraObject, float3::Up, cursor ) ? 1 : 0;
         int32 target = kNoLaneIndex;
         if ( _bCursorAim != 0 )
         {

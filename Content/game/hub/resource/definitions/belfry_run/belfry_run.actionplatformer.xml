@@ -375,23 +375,37 @@
 		</Panel>
 	</Cutscene>
 	<!-- 쓰러지면 판을 진다(endsOnDeath). 금화 · 구한 이웃 · 산 강화는 남아 다음 판의 준비 단계에 선다 -->
-	<Rogue id="belfry" combos="hatchet,maul,pike" spells="wick_dart,peal,hand_chime" health="10" mana="6" manaPerKill="1" gold="15" satietyMax="100" satietyPerRoom="25" endsOnDeath="true">
-		<Chapter floors="4" columns="3" paths="3">
-			<Node type="Stairwell" weight="2"/>
-			<Node type="Armory" weight="1"/>
+	<!-- 손도끼를 들고 시작한다. 병기고(Armory)를 지나면 들지 않은 무기 하나를 고르고, 두 무기를 든 뒤의 병기고에서는 하나를 버린다. 구역마다 병기고 층이 하나씩 있다 -->
+	<Rogue id="belfry" startMask="hatchet" maskRooms="Armory" health="10" mana="6" manaPerKill="1" gold="15" satietyMax="100" satietyPerRoom="25" endsOnDeath="true">
+		<Chapter floors="5" columns="3" paths="3">
+			<Node type="Stairwell"/>
 			<Floor index="0" type="Gate"/>
-			<Floor index="2" type="Kitchen"/>
+			<Floor index="1" type="Armory"/>
+			<Floor index="3" type="Kitchen"/>
 			<Floor index="-1" type="Steward"/>
 		</Chapter>
-		<Chapter floors="4" columns="3" paths="3">
+		<Chapter floors="5" columns="3" paths="3">
 			<Node type="Rafters" weight="2"/>
 			<Node type="Kitchen" weight="1" minFloor="1"/>
 			<Node type="Vault" weight="1" minFloor="1"/>
 			<Floor index="0" type="Rafters"/>
+			<Floor index="3" type="Armory"/>
 			<Floor index="-1" type="Bell"/>
 		</Chapter>
 		<!-- 준비 단계의 칸은 셋(시작 + 둘)이라 시설 하나가 강화 하나를 판다 -->
 		<Facility npc="smith" room="Steward" upgrades="tempered_edge"/>
 		<Facility npc="chandler" room="Vault" upgrades="lucky_knot"/>
+		<!-- 무기 셋(<Mask> = 들고 바꾸는 칸). 콤보는 id 와 같은 이름이고, 바꿔 드는 순간 swapSpell 이 마나 없이 나간다. 버린 무기는 남은 무기의 랭크를 올린다 -->
+		<Mask id="hatchet" name="Rope Hatchet" combo="hatchet" spell="wick_dart" swapSpell="hand_chime" maxRank="3">
+			<PerRank melee="1"/>
+		</Mask>
+		<Mask id="maul" name="Clapper Maul" combo="maul" spell="hand_chime" swapSpell="peal" maxRank="3">
+			<Stats health="2"/>
+			<PerRank health="1"/>
+		</Mask>
+		<Mask id="pike" name="Bellrope Pike" combo="pike" spell="peal" swapSpell="wick_dart" maxRank="3">
+			<Stats mana="2"/>
+			<PerRank spell="1"/>
+		</Mask>
 	</Rogue>
 </ActionPlatformer>

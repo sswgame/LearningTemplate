@@ -132,6 +132,21 @@ SW_TEST_CASE( RayMathTest, HorizontalPlaneHit )
 }
 
 /**
+ * @brief [RayMathTest] 임의 평면(옆에서 보는 판의 x · y 무대): 양면 모두 앞쪽 거리, 나란하거나 뒤면 놓친다
+ */
+SW_TEST_CASE( RayMathTest, PlaneHitWithAnyNormal )
+{
+    const sw::float3 planePoint{ 0.0f, 0.0f, 2.0f };
+    float32          distance = -1.0f;
+    SW_REQUIRE_TRUE( sw::Ray::intersectPlane( RayInput::make( sw::float3{ 3.0f, 4.0f, -8.0f }, sw::float3{ 0.0f, 0.0f, 1.0f } ), planePoint, sw::float3::UnitZ, 100.0f, distance ) );
+    SW_EXPECT_NEAR( 10.0, distance, kTolerance );
+    SW_REQUIRE_TRUE( sw::Ray::intersectPlane( RayInput::make( sw::float3{ 3.0f, 4.0f, 7.0f }, sw::float3{ 0.0f, 0.0f, -1.0f } ), planePoint, sw::float3::UnitZ, 100.0f, distance ) );
+    SW_EXPECT_NEAR( 5.0, distance, kTolerance );
+    SW_EXPECT_FALSE( sw::Ray::intersectPlane( RayInput::make( sw::float3{ 3.0f, 4.0f, -8.0f }, sw::float3{ 1.0f, 0.0f, 0.0f } ), planePoint, sw::float3::UnitZ, 100.0f, distance ) );
+    SW_EXPECT_FALSE( sw::Ray::intersectPlane( RayInput::make( sw::float3{ 3.0f, 4.0f, -8.0f }, sw::float3{ 0.0f, 0.0f, -1.0f } ), planePoint, sw::float3::UnitZ, 100.0f, distance ) );
+}
+
+/**
  * @brief [RayMathTest] 삼각형: 양면 모두 앞쪽 거리, 공유 모서리를 지나는 광선은 맞고, 비켜 가거나 나란하거나 뒤 · 최대 거리 밖이면 놓친다
  */
 SW_TEST_CASE( RayMathTest, TriangleBothSidesAndSharedEdge )

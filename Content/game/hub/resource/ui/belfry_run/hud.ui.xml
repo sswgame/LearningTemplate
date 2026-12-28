@@ -1,5 +1,5 @@
 <UIDocument _schemaVersion="0">
-	<!-- 종루 HUD(ActionPlatformerHUDViewModel) — 체력 · 마나 · 배부름 막대와 맨 앞 음식, 오른쪽에 금화, 가운데 아래에 고르기, 끝나면 승패. -->
+	<!-- 종루 HUD(ActionPlatformerHUDViewModel) — 체력 · 마나 · 배부름 막대와 맨 앞 음식, 손에 든 무기와 허리에 찬 무기(이름과 랭크)와 다시 바꿔 들 수 있기까지 차는 막대, 오른쪽에 금화, 가운데 아래에 고르기, 끝나면 승패. -->
 	<UIScreenDef _layer="HUD" _bTakesFocus="false" _bShowCursor="false" />
 	<SafeZonePanel _visibility="SelfHitTestInvisible">
 		<CanvasPanel _visibility="SelfHitTestInvisible">
@@ -24,6 +24,24 @@
 			<TextWidget _name="Food" _text="{bind:_food}" _styleClass="hud" _visibility="HitTestInvisible">
 				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="148,128" _offsetMax="548,164" />
 			</TextWidget>
+			<TextWidget _name="WeaponHeldLabel" _text="In hand" _styleClass="hud" _visibility="HitTestInvisible">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="48,160" _offsetMax="140,196" />
+			</TextWidget>
+			<TextWidget _name="WeaponHeld" _text="{bind:_maskWorn}" _styleClass="hud" _visibility="HitTestInvisible">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="148,160" _offsetMax="580,196" />
+			</TextWidget>
+			<TextWidget _name="WeaponStowedLabel" _text="At hip" _styleClass="hud" _visibility="HitTestInvisible">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="48,192" _offsetMax="140,228" />
+			</TextWidget>
+			<TextWidget _name="WeaponStowed" _text="{bind:_maskSpare}" _styleClass="hud" _visibility="HitTestInvisible">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="148,192" _offsetMax="580,228" />
+			</TextWidget>
+			<TextWidget _name="SwapLabel" _text="Swap" _styleClass="hud" _visibility="HitTestInvisible">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="48,224" _offsetMax="140,260" />
+			</TextWidget>
+			<ProgressBarWidget _name="SwapReady" _percent="{bind:_swapReadyRatio}" _visibility="HitTestInvisible" _fillColor="0.9,0.8,0.35,1" _backgroundColor="0,0,0,0.55">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="148,232" _offsetMax="368,250" />
+			</ProgressBarWidget>
 			<TextWidget _name="GoldLabel" _text="Gold" _styleClass="hud" _visibility="HitTestInvisible">
 				<_slot _anchorMin="1,0" _anchorMax="1,0" _offsetMin="-288,40" _offsetMax="-168,76" />
 				<_style _alignment="End" />

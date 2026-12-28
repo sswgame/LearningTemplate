@@ -74,6 +74,8 @@ namespace sw
          *          셰이더 짝은 mesh_modifier.hlsli 의 `MeshDeform::intersectRayTriangle` 이다.
          */
         [[nodiscard]] static bool intersectTriangle( const Ray& ray, const float3& a, const float3& b, const float3& c, float32 maxDistance, RayTriangleHit& outHit );
+        /** @brief 광선이 점 @p planePoint 를 지나는 법선 @p planeNormal 의 평면(양면)과 만나는 앞쪽 거리를 구합니다. 평면과 나란하거나 뒤쪽이면 false 입니다. */
+        [[nodiscard]] static bool intersectPlane( const Ray& ray, const float3& planePoint, const float3& planeNormal, float32 maxDistance, float32& outDistance );
         /** @brief 광선이 평면(y 가 @p height)과 만나는 앞쪽 거리를 구합니다. 바닥 클릭과 탄착에 씁니다. */
         [[nodiscard]] static bool intersectHorizontalPlane( const Ray& ray, float32 height, float32 maxDistance, float32& outDistance );
         /**

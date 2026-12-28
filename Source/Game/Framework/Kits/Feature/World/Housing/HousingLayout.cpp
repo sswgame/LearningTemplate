@@ -8,6 +8,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/OrientationUtil.h"
+#include "Core/Math/Ray.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Game/Framework/Runtime/Gameplay/Inventory/Currency/Wallet.h"
@@ -215,13 +216,15 @@ namespace sw
 
     bool HousingLayout::projectRay( const float3& localOrigin, const float3& direction, int32 level, float2& outPosition ) const
     {
-        if ( _pCatalog == nullptr || MathUtil::abs( direction._y ) < MathUtil::kEpsilon )
+        if ( _pCatalog == nullptr )
             return false;
-        const float32 planeY   = static_cast<float32>( level ) * _pCatalog->getRoot()._levelHeight;
-        const float32 distance = ( planeY - localOrigin._y ) / direction._y;
-        if ( distance < 0.0f )
+        const float32 planeY = static_cast<float32>( level ) * _pCatalog->getRoot()._levelHeight;
+        const Ray     ray{ localOrigin, direction };
+        float32       distance = 0.0f;
+        if ( Ray::intersectHorizontalPlane( ray, planeY, MathUtil::kMaxFloat, distance ) == false )
             return false;
-        outPosition = float2{ localOrigin._x + direction._x * distance, localOrigin._z + direction._z * distance };
+        const float3 hit = ray.getPoint( distance );
+        outPosition      = float2{ hit._x, hit._z };
         return true;
     }
 

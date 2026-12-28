@@ -182,15 +182,13 @@ namespace sw
                     }
                 }
                 // 바닥
-                if ( ray._direction._y < -MathUtil::kLooseEpsilon )
+                float32    floorDistance = 0.0f;
+                const bool bHitsFloor    = ray._direction._y < -MathUtil::kLooseEpsilon && Ray::intersectHorizontalPlane( absoluteRay, 0.0f, nearest, floorDistance );
+                if ( bHitsFloor )
                 {
-                    const float32 floorDistance = -absoluteRay._origin._y / ray._direction._y;
-                    if ( floorDistance < nearest )
-                    {
-                        nearest      = floorDistance;
-                        outNormal    = float3{ 0.0f, 1.0f, 0.0f };
-                        outBlockerID = 0;
-                    }
+                    nearest      = floorDistance;
+                    outNormal    = float3::Up;
+                    outBlockerID = 0;
                 }
                 return nearest;
             }

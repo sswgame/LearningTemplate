@@ -7,6 +7,7 @@
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/ModifierGizmoMath.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/Ray.h"
 
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
 
@@ -50,13 +51,11 @@ namespace sw::editor
     bool ModifierGizmoMath::tryIntersectRayPlane( const float3& rayOrigin, const float3& rayDirection, const float3& planePoint, const float3& planeNormal,
                                                   float3& outPoint )
     {
-        const float32 facing = rayDirection.dot( planeNormal );
-        if ( MathUtil::abs( facing ) <= MathUtil::kEpsilon )
+        const Ray ray{ rayOrigin, rayDirection };
+        float32   distance = 0.0f;
+        if ( Ray::intersectPlane( ray, planePoint, planeNormal, MathUtil::kMaxFloat, distance ) == false )
             return false;
-        const float32 distance = ( planePoint - rayOrigin ).dot( planeNormal ) / facing;
-        if ( distance < 0.0f )
-            return false;
-        outPoint = rayOrigin + rayDirection * distance;
+        outPoint = ray.getPoint( distance );
         return true;
     }
 

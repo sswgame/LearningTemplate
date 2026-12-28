@@ -212,6 +212,11 @@
 				<item>common/definitions/catalogs/common.items.xml</item>
 			</origins>
 		</entry>
+		<entry key="At hip" source="At hip" context="TextWidget._text">
+			<origins>
+				<item>game/ui/belfry_run/hud.ui.xml</item>
+			</origins>
+		</entry>
 		<entry key="Atomic Age" source="Atomic Age" context="RTS unit name">
 			<origins>
 				<item>game/definitions/star_skirmish/star_skirmish.rtsunits.xml</item>
@@ -344,6 +349,11 @@
 		<entry key="Bellow" source="Bellow" context="Action platformer name">
 			<origins>
 				<item>game/definitions/mask_relay/mask_relay.actionplatformer.xml</item>
+			</origins>
+		</entry>
+		<entry key="Bellrope Pike" source="Bellrope Pike" context="Action platformer name">
+			<origins>
+				<item>game/definitions/belfry_run/belfry_run.actionplatformer.xml</item>
 			</origins>
 		</entry>
 		<entry key="Beloved" source="Beloved" context="Friendship tier name">
@@ -666,6 +676,11 @@
 		<entry key="Cinderhold Vault" source="Cinderhold Vault" context="Area name">
 			<origins>
 				<item>game/definitions/velmora/velmora.areas.xml</item>
+			</origins>
+		</entry>
+		<entry key="Clapper Maul" source="Clapper Maul" context="Action platformer name">
+			<origins>
+				<item>game/definitions/belfry_run/belfry_run.actionplatformer.xml</item>
 			</origins>
 		</entry>
 		<entry key="Claw marks on the window ledge. Someone leaned out from here."
@@ -2881,6 +2896,11 @@
 				<item>game/definitions/card_game/card_run.deckbattle.xml</item>
 			</origins>
 		</entry>
+		<entry key="In hand" source="In hand" context="TextWidget._text">
+			<origins>
+				<item>game/ui/belfry_run/hud.ui.xml</item>
+			</origins>
+		</entry>
 		<entry key="In orbit - Move and Use buy from the terminal, the lever lands"
 		       source="In orbit - Move and Use buy from the terminal, the lever lands"
 		       context="TextWidget._text">
@@ -4210,6 +4230,11 @@
 				<item>game/definitions/monster_collector/glade.monstercollector.xml</item>
 			</origins>
 		</entry>
+		<entry key="Rope Hatchet" source="Rope Hatchet" context="Action platformer name">
+			<origins>
+				<item>game/definitions/belfry_run/belfry_run.actionplatformer.xml</item>
+			</origins>
+		</entry>
 		<entry key="Rough Cottage" source="Rough Cottage" context="City name">
 			<origins>
 				<item>game/definitions/nile_city/nile_city.city.xml</item>
@@ -4979,6 +5004,7 @@
 		</entry>
 		<entry key="Swap" source="Swap" context="TextWidget._text">
 			<origins>
+				<item>game/ui/belfry_run/hud.ui.xml</item>
 				<item>game/ui/mask_relay/hud.ui.xml</item>
 			</origins>
 		</entry>

@@ -236,6 +236,12 @@ msgctxt "Assault Rifle"
 msgid "Assault Rifle"
 msgstr "돌격 소총"
 
+#. Context: TextWidget._text
+#: game/ui/belfry_run/hud.ui.xml
+msgctxt "At hip"
+msgid "At hip"
+msgstr "허리춤"
+
 #. Context: RTS unit name
 #: game/definitions/star_skirmish/star_skirmish.rtsunits.xml
 msgctxt "Atomic Age"
@@ -390,6 +396,12 @@ msgstr "종탑"
 msgctxt "Bellow"
 msgid "Bellow"
 msgstr "고함"
+
+#. Context: Action platformer name
+#: game/definitions/belfry_run/belfry_run.actionplatformer.xml
+msgctxt "Bellrope Pike"
+msgid "Bellrope Pike"
+msgstr "종줄 창"
 
 #. Context: Friendship tier name
 #: game/definitions/restaurant_sim/restaurant_sim.friendship.xml
@@ -763,6 +775,12 @@ msgstr "신더홀드 성채"
 msgctxt "Cinderhold Vault"
 msgid "Cinderhold Vault"
 msgstr "신더홀드 금고"
+
+#. Context: Action platformer name
+#: game/definitions/belfry_run/belfry_run.actionplatformer.xml
+msgctxt "Clapper Maul"
+msgid "Clapper Maul"
+msgstr "종추 망치"
 
 #. Context: Dialogue line
 #: game/dialogue/court/bell.dialogue.xml
@@ -3186,6 +3204,12 @@ msgid "Imp"
 msgstr "임프"
 
 #. Context: TextWidget._text
+#: game/ui/belfry_run/hud.ui.xml
+msgctxt "In hand"
+msgid "In hand"
+msgstr "든 무기"
+
+#. Context: TextWidget._text
 #: game/ui/coop_scavenger/hud.ui.xml
 msgctxt "In orbit - Move and Use buy from the terminal, the lever lands"
 msgid "In orbit - Move and Use buy from the terminal, the lever lands"
@@ -4729,6 +4753,12 @@ msgctxt "Root Grip"
 msgid "Root Grip"
 msgstr "뿌리 잡기"
 
+#. Context: Action platformer name
+#: game/definitions/belfry_run/belfry_run.actionplatformer.xml
+msgctxt "Rope Hatchet"
+msgid "Rope Hatchet"
+msgstr "밧줄 손도끼"
+
 #. Context: City name
 #: game/definitions/nile_city/nile_city.city.xml
 msgctxt "Rough Cottage"
@@ -5638,6 +5668,7 @@ msgid "Surge"
 msgstr "쇄도"
 
 #. Context: TextWidget._text
+#: game/ui/belfry_run/hud.ui.xml
 #: game/ui/mask_relay/hud.ui.xml
 msgctxt "Swap"
 msgid "Swap"
