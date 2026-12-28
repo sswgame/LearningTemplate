@@ -393,6 +393,10 @@ namespace sw
                 _deviceGyro._z = value;
                 break;
             }
+            case Axis::Count:
+            {
+                break;
+            }
         }
     }
 

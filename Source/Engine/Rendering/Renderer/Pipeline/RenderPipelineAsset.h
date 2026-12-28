@@ -7,6 +7,7 @@
  * - Pipeline   = 프레임 그래프 + 패스별 PSO(셰이더, 진입점, 블렌드 · 깊이 · 컬, 퍼뮤테이션)
  */
 #pragma once
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/CoreFwd.h"
@@ -277,14 +278,14 @@ namespace sw
         /** @brief 패스 목록으로 짓는 조회 표 묶음입니다. 서술이 바뀔 때 통째로 새로 지어(`rebuildPassSlots`) 표 하나만 옛 번호를 쥐는 일이 없다. */
         struct PassLookup
         {
-            vector<PassSlot> _typeSlots;                                                               ///< 뷰 패스 종류마다(번호는 종류 표의 줄 번호 `RenderPassTypeInfo::getIndex`, `_passes`). 길이는 표의 줄 수다(`rebuildPassSlots`)
-            vector<PassSlot> _frameTypeSlots;                                                          ///< 프레임 패스 종류마다(`_framePasses`). 종류는 한 번만 선언할 수 있다(검증 `FramePassTypeDuplicated`)
-            PassSlot         _shadowDepthRoleSlots[static_cast<size_t>( EngineTextureRole::Count )]{}; ///< 그림자 패스를 깊이 첨부의 역할(`_resolvedDepthRole`)마다. 해석 값이라 `validate` 가 해석 뒤에 다시 짓는다
-            PassSlot         _blendableSlots[kPostProcessBlendableLocationCount]{};                    ///< 후처리 머티리얼 패스(`PostProcessMaterial`)를 자리(`_blendableLocation`)마다
-            bool             _bHasOutputSpaceAttachment{ false };                                      ///< 출력 해상도 공간(`RenderResolutionSpace::Output`) 첨부가 하나라도 있다
-            PassSlot         _tonemapSlot;                                                             ///< `RenderGraphPassDesc::usesTonemap` 인 뷰 패스
-            PassSlot         _temporalJitterSlot;                                                      ///< `RenderGraphPassDesc::_bTemporalJitter` 인 뷰 패스
-            PassSlot         _deferredTileSlot;                                                        ///< 종류가 `RenderPassTypeInfo::usesDeferredTiles` 인 뷰 패스
+            vector<PassSlot>                                  _typeSlots;                                                               ///< 뷰 패스 종류마다(번호는 종류 표의 줄 번호 `RenderPassTypeInfo::getIndex`, `_passes`). 길이는 표의 줄 수다(`rebuildPassSlots`)
+            vector<PassSlot>                                  _frameTypeSlots;                                                          ///< 프레임 패스 종류마다(`_framePasses`). 종류는 한 번만 선언할 수 있다(검증 `FramePassTypeDuplicated`)
+            PassSlot                                          _shadowDepthRoleSlots[static_cast<size_t>( EngineTextureRole::Count )]{}; ///< 그림자 패스를 깊이 첨부의 역할(`_resolvedDepthRole`)마다. 해석 값이라 `validate` 가 해석 뒤에 다시 짓는다
+            EnumArray<PostProcessBlendableLocation, PassSlot> _blendableSlots;                                                          ///< 후처리 머티리얼 패스(`PostProcessMaterial`)를 자리(`_blendableLocation`)마다
+            bool                                              _bHasOutputSpaceAttachment{ false };                                      ///< 출력 해상도 공간(`RenderResolutionSpace::Output`) 첨부가 하나라도 있다
+            PassSlot                                          _tonemapSlot;                                                             ///< `RenderGraphPassDesc::usesTonemap` 인 뷰 패스
+            PassSlot                                          _temporalJitterSlot;                                                      ///< `RenderGraphPassDesc::_bTemporalJitter` 인 뷰 패스
+            PassSlot                                          _deferredTileSlot;                                                        ///< 종류가 `RenderPassTypeInfo::usesDeferredTiles` 인 뷰 패스
 
             /** @brief 종류 @p type 의 칸입니다. 표를 아직 짓지 않은 에셋(읽기 전)은 빈 칸입니다. */
             static PassSlot getTypeSlot( const vector<PassSlot>& slots, const RenderPassTypeInfo& type )

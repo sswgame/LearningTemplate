@@ -210,7 +210,7 @@ namespace sw
             return false;
         PackBuildRecord record;
         const uint8     patchingByte = reader.readUint8();
-        const bool      bKnown       = patchingByte <= static_cast<uint8>( PackPatchMode::None );
+        const bool      bKnown       = patchingByte < static_cast<uint8>( PackPatchMode::Count );
         if ( reader.hasFailed() == false && bKnown == false )
         {
             SW_LOG_ERROR_ID( "PackPatch.PackBuildRecordPatching", "빌드 기록 %# 의 패치 방식 %# 를 모릅니다 — 다시 쿠킹하세요", sourceLabel, patchingByte );

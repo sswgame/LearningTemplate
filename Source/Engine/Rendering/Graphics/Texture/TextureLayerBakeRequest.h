@@ -88,7 +88,7 @@ namespace sw
             Count,
         };
         static constexpr uint32 kRootDwordCount = static_cast<uint32>( RootDword::Count );
-        static constexpr uint32 kTextureCount   = static_cast<uint32>( RootDword::Smear ) + 1; ///< 텍스처 칸(밑 알베도 · 밑 표면 · 마스크 · 번짐)
+        static constexpr uint32 kTextureCount   = static_cast<uint32>( RootDword::Color ); ///< 색 앞의 텍스처 칸(밑 알베도 · 밑 표면 · 마스크 · 번짐)
 
         static constexpr float32 kMinScale    = SW_LAYER_BAKE_MIN_SCALE;
         static constexpr float32 kMaxScale    = SW_LAYER_BAKE_MAX_SCALE;

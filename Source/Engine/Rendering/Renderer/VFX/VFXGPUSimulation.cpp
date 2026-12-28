@@ -137,6 +137,7 @@ namespace sw
                         break;
                     }
                     case CurveInterpolation::Cubic:
+                    case CurveInterpolation::Count:
                     {
                         break;
                     }

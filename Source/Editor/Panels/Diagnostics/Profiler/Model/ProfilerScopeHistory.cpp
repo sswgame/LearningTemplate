@@ -224,7 +224,7 @@ namespace sw::editor
                 continue;
             const vector<string_view> columns = StringUtil::split( line, "\t", StringUtil::kSplitDropEmpty );
             uint64                    type{ 0 };
-            const bool                bMalformedTrackLine = columns.size() != 3 || StringUtil::parseUint64( columns[0], type ) == false || type > static_cast<uint64>( ProfilerScopeType::Counter );
+            const bool                bMalformedTrackLine = columns.size() != 3 || StringUtil::parseUint64( columns[0], type ) == false || type >= static_cast<uint64>( ProfilerScopeType::Count );
             if ( bMalformedTrackLine )
                 return false;
             ScopeTrack track;

@@ -39,6 +39,7 @@ namespace sw::editor
             Overwrite, ///< `_path` 를 덮어쓰거나 만들었다. 있던 파일이면 `_backup` 이 원본이다
             Remove,    ///< `_path` 를 지웠다. `_backup` 이 원본이다
             Fill,      ///< 폴더 `_path` 아래에 이름을 미리 모르는 파일을 만든다. `_keeps` 의 자취(남의 결과) 밖은 이 트랜잭션이 만든 것이다
+            Count,
         };
         struct Step
         {

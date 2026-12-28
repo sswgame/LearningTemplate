@@ -98,9 +98,8 @@ namespace sw
             const size_t depthRoleIndex     = static_cast<size_t>( pass._resolvedDepthRole );
             if ( bShadowDepthRole && depthRoleIndex < static_cast<size_t>( EngineTextureRole::Count ) )
                 _lookup._shadowDepthRoleSlots[depthRoleIndex].add( passIndex );
-            const uint32 locationIndex = static_cast<uint32>( pass._blendableLocation );
-            if ( bBlendableLocation && locationIndex < kPostProcessBlendableLocationCount )
-                _lookup._blendableSlots[locationIndex].add( passIndex );
+            if ( bBlendableLocation && pass._blendableLocation < PostProcessBlendableLocation::Count )
+                _lookup._blendableSlots[pass._blendableLocation].add( passIndex );
             if ( pass.usesTonemap() )
                 _lookup._tonemapSlot.add( passIndex );
             if ( pass._bTemporalJitter != SW_FALSE )
@@ -2284,8 +2283,7 @@ namespace sw
 
     const RenderGraphPassDesc* RenderPipelineAsset::findPostProcessMaterialPass( PostProcessBlendableLocation location ) const
     {
-        const uint32 locationIndex = static_cast<uint32>( location );
-        return locationIndex < kPostProcessBlendableLocationCount ? findSlotPass( _lookup._blendableSlots[locationIndex], "post process material pass at one location" ) : nullptr;
+        return location < PostProcessBlendableLocation::Count ? findSlotPass( _lookup._blendableSlots[location], "post process material pass at one location" ) : nullptr;
     }
 
     const RenderGraphPassDesc* RenderPipelineAsset::findTonemapPass() const
@@ -2399,12 +2397,11 @@ namespace sw
                                  _desc._passes[_lookup._temporalJitterSlot._firstIndex]._name );
                 ++issueCount;
             }
-            const uint32 locationIndex    = static_cast<uint32>( pass._blendableLocation );
-            const bool   bTrackedLocation = RenderPassTypeInfo::find( pass._type ).hasRule( RenderPassRule::BlendableLocation ) && locationIndex < kPostProcessBlendableLocationCount;
-            if ( bTrackedLocation && passIndex != _lookup._blendableSlots[locationIndex]._firstIndex )
+            const bool bTrackedLocation = RenderPassTypeInfo::find( pass._type ).hasRule( RenderPassRule::BlendableLocation ) && pass._blendableLocation < PostProcessBlendableLocation::Count;
+            if ( bTrackedLocation && passIndex != _lookup._blendableSlots[pass._blendableLocation]._firstIndex )
             {
                 SW_LOG_ERROR_ID( "RenderPipelineAsset.PassPostMaterialLocationTwice", "[%#] passes '%#' and '%#' both take blendable location %# - one PostProcessMaterial pass per location", sourcePath,
-                                 _desc._passes[_lookup._blendableSlots[locationIndex]._firstIndex]._name, pass._name, getEnumName( pass._blendableLocation ) );
+                                 _desc._passes[_lookup._blendableSlots[pass._blendableLocation]._firstIndex]._name, pass._name, getEnumName( pass._blendableLocation ) );
                 ++issueCount;
             }
             const RenderPassTypeInfo* const pType      = RenderPassTypeInfo::tryGet( pass._type );

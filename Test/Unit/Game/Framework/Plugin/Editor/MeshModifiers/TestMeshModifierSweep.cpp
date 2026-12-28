@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/FormatString.h"
@@ -217,6 +218,36 @@ SW_TEST_CASE( MeshModifierSweepTest, EveryModifierSurvivesTheDocumentRoundTrip )
         stack.apply( original, evaluation );
         loaded.apply( reread, evaluation );
         SW_EXPECT_TRUE_MSG( MeshModifierSweepTestUtil::isSamePositions( original, reread ), context.c_str() );
+    }
+}
+
+// 곡선 매개변수는 보간마다(`CurveInterpolation` 전부) 저장 문서로 왕복한다 — 이징 키가 든 곡선은 쓰인 뒤 다시 읽히지 않았다.
+SW_TEST_CASE( MeshModifierSweepTest, EveryCurveInterpolationSurvivesTheDocumentRoundTrip )
+{
+    MeshModifierStack stack;
+    MeshModifierSweepTestUtil::makeStack( stack, "rubber" );
+    MeshModifier* const pModifier  = stack.findModifier( 0 );
+    uint32              paramIndex = 0;
+    SW_REQUIRE_TRUE( pModifier->tryGetParamIndex( "Falloff", paramIndex ) );
+    MeshModifierParamValue value = pModifier->getParamValue( paramIndex );
+    value._curve._keys.clear();
+    for ( const CurveInterpolation interpolation : EnumRange<CurveInterpolation>{} )
+    {
+        (void)value._curve.addKey( 0.25f * static_cast<float32>( value._curve._keys.size() ), 0.5f, interpolation );
+        value._curve._keys.back()._easing = interpolation == CurveInterpolation::Eased ? BlendCurve::BackOut : BlendCurve::Linear;
+    }
+    pModifier->setParamValue( paramIndex, value );
+
+    const expected<string> text = stack.makeJSONText( -1 );
+    SW_REQUIRE_TRUE( text.has_value() );
+    MeshModifierStack loaded;
+    SW_REQUIRE_TRUE( loaded.readJSONText( *text ) );
+    const vector<FloatCurveKey>& keys = loaded.findModifier( 0 )->getParamValue( paramIndex )._curve._keys;
+    SW_REQUIRE_EQUAL( kEnumCount<CurveInterpolation>, keys.size() );
+    for ( size_t index = 0; index < keys.size(); ++index )
+    {
+        SW_EXPECT_TRUE( keys[index]._interpolation == value._curve._keys[index]._interpolation );
+        SW_EXPECT_TRUE( keys[index]._easing == value._curve._keys[index]._easing );
     }
 }
 

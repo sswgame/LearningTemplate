@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/File/FileSession.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
@@ -33,7 +34,7 @@ namespace sw::editor
 
             /** @brief 단계 종류의 저널 글자입니다. `StepType` 의 차례(Move · Overwrite · Remove · Fill)로 한 글자씩. */
             static constexpr string_view kStepCodes = "MWDF";
-            static_assert( static_cast<size_t>( EditorFileTransaction::StepType::Fill ) + 1 == kStepCodes.size(), "StepType 마다 저널 글자 하나" );
+            static_assert( kEnumCount<EditorFileTransaction::StepType> == kStepCodes.size(), "StepType 마다 저널 글자 하나" );
 
             static utf8 toCode( EditorFileTransaction::StepType type ) { return kStepCodes[static_cast<size_t>( type )]; }
 
@@ -101,6 +102,10 @@ namespace sw::editor
                         const vector<AbsolutePath> createdList = collectFilled( step );
                         vector<uint8>              removedList;
                         return engine::PathRemovalUtil::removePaths( createdList, engine::PathRemovalType::File, removedList ) == createdList.size();
+                    }
+                    case EditorFileTransaction::StepType::Count:
+                    {
+                        break;
                     }
                 }
                 return false;

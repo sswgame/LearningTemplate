@@ -172,6 +172,8 @@ namespace sw
                     return bStateBytesOnly == false;
                 case SerializePurpose::SaveGame:
                     return bStateBytesOnly == false && ( prop._metadata->hasFlag( PropertyMetadataFlag::kSaveGame ) || owner.hasSaveGameProperty() == false );
+                case SerializePurpose::Count:
+                    break;
             }
             return false;
         }

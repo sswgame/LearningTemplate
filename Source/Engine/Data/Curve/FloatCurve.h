@@ -21,6 +21,7 @@ namespace sw
         Linear,   ///< 직선
         Cubic,    ///< 에르미트 — 이 키의 나가는 접선과 다음 키의 들어오는 접선
         Eased,    ///< 다음 키까지 이 키의 이징 곡선(`FloatCurveKey::_easing`, `BlendCurve`)으로 섞는다 — `Back` · `Elastic` 은 두 키 사이를 넘는다(언리얼 섹션 Easing · 트윈의 키 사이 이징)
+        Count,
     };
 
     /** @brief 커브 키 하나입니다. */

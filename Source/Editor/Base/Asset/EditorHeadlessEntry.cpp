@@ -331,7 +331,7 @@ namespace sw::editor
 
     int32 EditorHeadlessEntry::importAssets( uint32 type, uint32 writeMode, const ISubsystemLocator* pService )
     {
-        if ( writeMode > static_cast<uint32>( WriteMode::CheckOnly ) )
+        if ( writeMode >= static_cast<uint32>( WriteMode::Count ) )
         {
             SW_LOG_ERROR_ID( "AssetImportEntry.UnknownWriteMode", "Unknown asset import write mode %#", writeMode );
             return EditorHeadlessEntryInternal::kFailed;

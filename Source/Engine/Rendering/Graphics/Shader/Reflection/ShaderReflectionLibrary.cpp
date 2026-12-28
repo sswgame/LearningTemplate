@@ -145,7 +145,7 @@ namespace sw
                 archive >> resource._name;
                 uint8 type{ 0 };
                 archive >> type;
-                if ( type > static_cast<uint8>( ShaderBindingType::Unknown ) )
+                if ( type >= static_cast<uint8>( ShaderBindingType::Count ) )
                     return false; // 모르는 종류 — 읽기 실패로 센다(조용히 Unknown 으로 두지 않는다)
                 resource._type = static_cast<ShaderBindingType>( type );
                 archive >> resource._registerSpace;

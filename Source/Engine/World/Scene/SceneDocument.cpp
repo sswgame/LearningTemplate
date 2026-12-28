@@ -919,7 +919,7 @@ namespace sw
         {
             uint8 purpose{ 0 };
             arch >> purpose >> node._cookedStateIDScope >> node._worldOrigin._x >> node._worldOrigin._y >> node._worldOrigin._z;
-            if ( arch.isError() || purpose > static_cast<uint8>( SerializePurpose::SaveGame ) )
+            if ( arch.isError() || purpose >= static_cast<uint8>( SerializePurpose::Count ) )
             {
                 SW_LOG_ERROR_ID( "SceneDocument.SavedNodePurposeInvalid", "Saved entity '%#' has no readable state purpose (%#) in %# - it is not used", node._name, static_cast<uint32>( purpose ),
                                  sourcePath );

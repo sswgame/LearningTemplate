@@ -29,6 +29,7 @@ namespace sw::editor
         CPU,     ///< 시간 구간(`SW_PROFILE_SCOPE`). 값의 단위는 마이크로초
         GPU,     ///< GPU 타임스탬프 구간(`ProfileDevice::GPU`). 값의 단위는 마이크로초
         Counter, ///< 카운터(`SW_PROFILE_COUNT`). 값은 프레임당 합계
+        Count,
     };
 
     /** @brief 테이블의 행 하나입니다. 값의 단위는 종류를 따르며, 시간은 마이크로초이고 카운터는 개수입니다. 샘플이 없는 값은 음수입니다. */
