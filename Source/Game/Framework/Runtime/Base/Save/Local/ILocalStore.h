@@ -39,6 +39,7 @@ namespace sw
         Write,
         Erase,
         List, ///< 그룹 접두로 슬롯 이름, 크기, 쓴 시각을 나열한다
+        Count,
     };
 
     /** @brief 봉투의 봉인 방식입니다. */
