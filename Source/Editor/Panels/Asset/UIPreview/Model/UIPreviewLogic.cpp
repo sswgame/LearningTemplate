@@ -474,63 +474,37 @@ namespace sw::editor
 
     bool UIPreviewLogic::applySlotDrag( WidgetLayoutSlot& inoutSlot, UIPreviewSlotHandle handle, const float2& deltaUI )
     {
-        if ( deltaUI._x == 0.0f && deltaUI._y == 0.0f )
+        const UIPreviewSlotHandleRow& row = UIPreviewSlotHandleRow::get( handle );
+        if ( inoutSlot._bAutoSize && row._bLockedByAutoSize )
             return false;
-        switch ( handle )
-        {
-            case UIPreviewSlotHandle::Move:
-            {
-                inoutSlot._offsetMin._x += deltaUI._x;
-                inoutSlot._offsetMin._y += deltaUI._y;
-                inoutSlot._offsetMax._x += deltaUI._x;
-                inoutSlot._offsetMax._y += deltaUI._y;
-                return true;
-            }
-            case UIPreviewSlotHandle::Left:
-            {
-                inoutSlot._offsetMin._x += deltaUI._x;
-                return deltaUI._x != 0.0f;
-            }
-            case UIPreviewSlotHandle::Top:
-            {
-                inoutSlot._offsetMin._y += deltaUI._y;
-                return deltaUI._y != 0.0f;
-            }
-            case UIPreviewSlotHandle::Right:
-            {
-                if ( inoutSlot._bAutoSize )
-                    return false;
-                inoutSlot._offsetMax._x += deltaUI._x;
-                return deltaUI._x != 0.0f;
-            }
-            case UIPreviewSlotHandle::Bottom:
-            {
-                if ( inoutSlot._bAutoSize )
-                    return false;
-                inoutSlot._offsetMax._y += deltaUI._y;
-                return deltaUI._y != 0.0f;
-            }
-        }
-        return false;
+        const float2 minDelta{ deltaUI._x * row._minMask._x, deltaUI._y * row._minMask._y };
+        const float2 maxDelta{ deltaUI._x * row._maxMask._x, deltaUI._y * row._maxMask._y };
+        inoutSlot._offsetMin._x += minDelta._x;
+        inoutSlot._offsetMin._y += minDelta._y;
+        inoutSlot._offsetMax._x += maxDelta._x;
+        inoutSlot._offsetMax._y += maxDelta._y;
+        return minDelta._x != 0.0f || minDelta._y != 0.0f || maxDelta._x != 0.0f || maxDelta._y != 0.0f;
     }
 
     float2 UIPreviewLogic::getSlotHandleCenter( UIPreviewSlotHandle handle, const UIRect& box )
     {
-        const float2 center = box.getCenter();
-        switch ( handle )
-        {
-            case UIPreviewSlotHandle::Move:
-                return center;
-            case UIPreviewSlotHandle::Left:
-                return float2{ box._left, center._y };
-            case UIPreviewSlotHandle::Top:
-                return float2{ center._x, box._top };
-            case UIPreviewSlotHandle::Right:
-                return float2{ box._right, center._y };
-            case UIPreviewSlotHandle::Bottom:
-                return float2{ center._x, box._bottom };
-        }
-        return center;
+        const float2& anchor = UIPreviewSlotHandleRow::get( handle )._anchor;
+        const float2  center = box.getCenter();
+        const float32 edgeX  = anchor._x < 0.5f ? box._left : box._right;
+        const float32 edgeY  = anchor._y < 0.5f ? box._top : box._bottom;
+        return float2{ anchor._x == 0.5f ? center._x : edgeX, anchor._y == 0.5f ? center._y : edgeY };
+    }
+
+    const UIPreviewSlotHandleRow& UIPreviewSlotHandleRow::get( UIPreviewSlotHandle handle )
+    {
+        static constexpr EnumArray<UIPreviewSlotHandle, UIPreviewSlotHandleRow> kRows = EnumArray<UIPreviewSlotHandle, UIPreviewSlotHandleRow>::makeKeyed( {
+            {  UIPreviewSlotHandle::Move,  { "move", float2{ 0.5f, 0.5f }, float2{ 1.0f, 1.0f }, float2{ 1.0f, 1.0f }, false }},
+            {  UIPreviewSlotHandle::Left,  { "left", float2{ 0.0f, 0.5f }, float2{ 1.0f, 0.0f }, float2{ 0.0f, 0.0f }, false }},
+            {   UIPreviewSlotHandle::Top,   { "top", float2{ 0.5f, 0.0f }, float2{ 0.0f, 1.0f }, float2{ 0.0f, 0.0f }, false }},
+            { UIPreviewSlotHandle::Right,  { "right", float2{ 1.0f, 0.5f }, float2{ 0.0f, 0.0f }, float2{ 1.0f, 0.0f }, true }},
+            {UIPreviewSlotHandle::Bottom, { "bottom", float2{ 0.5f, 1.0f }, float2{ 0.0f, 0.0f }, float2{ 0.0f, 1.0f }, true }},
+        } );
+        return kRows[handle];
     }
 
     optional<UIPreviewAnchorPreset> UIPreviewLogic::findAnchorPreset( const WidgetLayoutSlot& slot )
