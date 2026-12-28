@@ -246,7 +246,7 @@ namespace sw
         , _extensionHost{ extensionHost }
         , _pCapture{ pCapture }
         , _displayEncode{ displayEncode }
-        , _framePassRecorder{ pDevice, state, psoManager }
+        , _framePassRecorder{ pDevice, pipeline, state, psoManager }
         , _frameGraphContext{}
         , _pActiveView{ &state.getMainView() }
         , _pMainView{ &state.getMainView() }

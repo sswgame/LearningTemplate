@@ -4,6 +4,7 @@
   ① 가림 판정을 켠 채 시작한다 — 2 단계를 쓸 수 있는 백엔드(컬링 · 간접 멀티 드로우: DX12 · Vulkan · GL)는 깊이 프리패스 뒤 뒤 단계가 돈다
      (Render.OcclusionLatePhase = Render.OcclusionTwoPhase. DX11 · WebGPU 는 둘 다 0). 켜고 끄기 · 문턱은 EngineConfig _render._occlusionCulling.
   ② 켠 그림을 찍고, 끄고 찍는다. 두 그림이 같아야 한다 — 앞 단계(지난 HZB)가 뺀 것을 뒤 단계(이번 프리패스 깊이)가 돌려놓고, 판정이 보수적이다.
+  ③ 뒤 단계 패스가 없는 포워드로 바꾸면 가림 판정을 켜도 한 단계다.
   실행: ctest -R Scenario.game.testbed.occlusion_twophase
 -->
 <Scenario name="game.rendering.occlusion_two_phase" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
@@ -24,5 +25,11 @@
 	<Screenshot file="occlusion_off.ppm"/>
 	<Expect watch="Render.OcclusionLatePhase" equals="0"/>
 	<ExpectImagesDiffer first="occlusion_on.ppm" second="occlusion_off.ppm" region="0,0,1,1" minDiffering="0" maxDiffering="0.001"/>
+	<!-- ③ 뒤 단계 패스가 없는 파이프라인(포워드)은 2 단계를 쓰지 않는다 -->
+	<Variable name="gv_renderPipeline" value="guid:a75d4f411b530b43612e42001606bcec"/>
+	<Variable name="gv_occlusionCulling" value="true"/>
+	<WaitRenderStable/>
+	<Expect watch="Render.OcclusionTwoPhase" equals="0"/>
+	<Expect watch="Render.OcclusionLatePhase" equals="0"/>
 	<Pass/>
 </Scenario>
