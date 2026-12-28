@@ -348,10 +348,7 @@ namespace sw
                 _strikeElapsed = 0.0f;
                 break;
             }
-            case AdventureSong::Homeward:
-            {
-                break; // 자리를 옮기는 것은 디렉터다
-            }
+            case AdventureSong::Homeward: // 자리를 옮기는 것은 디렉터다
             case AdventureSong::Count:
             {
                 break;
