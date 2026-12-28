@@ -19,7 +19,7 @@ from typing import Callable, Iterable, Iterator, Mapping, Sequence
 from common.key_tables import ReportKey, read_script_time_limit
 from common.script_command import COMMANDS, run_command
 from common.run_process import CancellationToken, ExitCode, run_process, spawn_process
-from common.git import get_main_working_tree
+from common.git import get_main_working_tree, run_git
 from common.host_platform import create_named_semaphore, is_windows_host
 from common.app_run import PASSED_RESULTS, find_result_lines, is_passed_result, read_last_result_line, read_stage_report
 from common.project_constants import DIR_AUTOMATION, DIR_BUILD, PUSHED_BASE
@@ -384,23 +384,38 @@ class StageContext:
         구성 → 빌드. 겹쳐 도는 빌드와 코어를 나눈다(`_share_build_tokens`).
         구성에는 build 단계가 마지막으로 통과한 커밋(범위 기준)을 `SW_UNITY_VERIFIED_COMMIT` 으로 넘긴다. 그 뒤 바뀐 소스는 유니티 묶음 밖에서 따로 컴파일돼,
         묶음이 가리는 빠진 include 가 이 묶음의 Windows 빌드에서 멈춘다(cmake/Modules/Build/UnityBuild.cmake 1-1).
+        바뀐 소스가 있으면 이어서 빈 커밋으로 구성해 묶어서도 짓는다. build 기록이 옮겨 가면 그 소스가 묶음에 들어, 묶음 안에서만 나는 재정의를 다음 실행에서야 봤다.
+        다시 짓는 묶음은 다음 실행이 어차피 지을 것이라 더 드는 것은 구성과 링크 한 번씩이다.
         """
-        logs = f"build/{preset}/Testing/Logs"
-        configure = ["cmake", "--preset", preset, f"-DSW_UNITY_VERIFIED_COMMIT={self.find_scope_base(BUILD_RECORD)}"]
+        base = self.find_scope_base(BUILD_RECORD)
         self.announce(f"{preset} build")
+        self._configure_and_build(preset, base, "verify")
+        if self.has_source_change(base):
+            self.announce(f"{preset} build 유니티 묶음 안")
+            self._configure_and_build(preset, "", "verify.unity")
+
+    def has_source_change(self, base: str) -> bool:
+        """@p base 뒤에(작업 트리까지) `Source/` · `Test/` 가 바뀌었다 — 그때만 유니티 묶음 밖에서 컴파일되는 소스가 있다(`sw_list_changed_sources_internal`). 테스트는 이것만 갈아 끼운다."""
+        return run_git(["diff", "--quiet", base, "--", "Source", "Test"], cwd=self.root).return_code != 0
+
+    def _configure_and_build(self, preset: str, unity_base: str, log_name: str) -> None:
+        logs = f"build/{preset}/Testing/Logs"
+        configure_log, build_log = f"{logs}/{log_name}.configure.log", f"{logs}/{log_name}.build.log"
+        configure = ["cmake", "--preset", preset, f"-DSW_UNITY_VERIFIED_COMMIT={unity_base}"]
         # 재압축이 바깥 프로세스(백신 검사)에 막혀 지면 — 이 문구일 때만 한 번 더 구성한다. 구성 시작이 기록을 제자리에 돌린다(cmake/Modules/Build/NinjaBuildLogs.cmake).
-        if self.run(configure, f"{logs}/verify.configure.log") != 0 and not (
-                any(NINJA_DENIED_TEXT in line for line in read_lines(self.root / logs / "verify.configure.log")) and self.run(configure, f"{logs}/verify.configure.log") == 0):
-            self.record_failure(f"{preset} configure", "Build", "구성이 졌다", log=f"{logs}/verify.configure.log", rerun=" ".join(configure))
+        if self.run(configure, configure_log) != 0 and not (
+                any(NINJA_DENIED_TEXT in line for line in read_lines(self.root / configure_log)) and self.run(configure, configure_log) == 0):
+            self.record_failure(f"{preset} configure", "Build", "구성이 졌다", log=configure_log, rerun=" ".join(configure))
             raise StageFailedError(f"{preset} configure")
         build = ["cmake", "--build", "--preset", preset, "--", "-k", "0"]
-        if self.run(build, f"{logs}/verify.build.log", extra_environment=self._share_build_tokens()) != 0:
-            self.show_matches(f"{logs}/verify.build.log", "error|FAILED", MAX_SHOWN_LINES)
-            first = next((line for line in read_lines(self.root / logs / "verify.build.log") if re.search("error|FAILED", line)), "빌드가 졌다")
-            self.record_failure(f"{preset} build", "Build", first, log=f"{logs}/verify.build.log", rerun=" ".join(build))
+        code = self.run(build, build_log, extra_environment=self._share_build_tokens())
+        if not self.options.dry_run:   # 진 빌드도 센다 — 컴파일된 TU 는 다음 실행이 다시 컴파일하지 않아 그 경고가 여기에만 나온다
+            self.write_line(f"build warnings: {sum('warning:' in line for line in read_lines(self.root / build_log))}")
+        if code != 0:
+            self.show_matches(build_log, "error|FAILED", MAX_SHOWN_LINES)
+            first = next((line for line in read_lines(self.root / build_log) if re.search("error|FAILED", line)), "빌드가 졌다")
+            self.record_failure(f"{preset} build", "Build", first, log=build_log, rerun=" ".join(build))
             raise StageFailedError(f"{preset} build")
-        if not self.options.dry_run:
-            self.write_line(f"build warnings: {sum('warning:' in line for line in read_lines(self.root / logs / 'verify.build.log'))}")
 
     def run_tests(self, preset: str, name: str, *filters: str, exclude: Sequence[str] = (), skip_scenarios: Sequence[str] = (),
                   on_passed: Callable[[str], None] | None = None, hides_windows: bool = False) -> bool:

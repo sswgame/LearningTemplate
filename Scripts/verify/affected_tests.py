@@ -42,7 +42,7 @@ from common.include_graph import INCLUDE_CACHE_RACY_NS, INCLUDE_INDEX_CACHE_DIR,
 from common.config_file import read_json
 from common.cpp_text import DEV_COMMAND, DEV_HUD, DEV_STEP, DEV_WATCH, find_dev_registrations, find_reflected_dev_entries
 from common.git import get_main_working_tree
-from common.content_layout import SCENARIO_SUFFIX, SCENARIO_WATCH_USE
+from common.content_layout import SCENARIO_SUFFIX, find_scenario_uses
 from common.project_constants import CPP_TEXT_SUFFIXES
 from common.project_paths import is_test_path, UNIT_TEST_ROOT
 from common.file_store import replace_text_atomically
@@ -62,10 +62,7 @@ GUID_TOKEN = re.compile(r"\b[0-9a-f]{32}\b")
 LOG_DEFINITION = re.compile(r'\bSW_LOG_\w+_ID\(\s*"([^"]+)"')
 #: `FUNCTION( …, Exec )` 가 붙은 메서드의 이름 — 시나리오가 `exec <오브젝트> <이름> …` 으로 부른다(`ExecFunctionCommand::run` 이 메서드 이름으로 찾는다). 글 안의 `Exec` 은 건너뛴다.
 EXEC_FUNCTION = re.compile(r'\bFUNCTION\((?:[^()"]|"(?:[^"\\\n]|\\.)*")*\bExec\s*(?:,(?:[^()"]|"(?:[^"\\\n]|\\.)*")*)?\)[^;{(]*?\b(\w+)\s*\(')
-STEP_USE = re.compile(r"<([A-Za-z]\w*)\b")
 SHADER_INCLUDE_ROOTS = ("engine/shaders", "common/shaders")   # 자기 폴더 다음에 찾는 자리(C++ ShaderSourceResolver 의 include 루트 도메인)
-LOG_USE = re.compile(r'<(?:ExpectLog|AllowLog)\b[^>]*\bid="([^"]+)"')
-COMMAND_LINE_USE = re.compile(r'\bline="([^"]+)"')
 LOG = "log"
 COMPONENT = "component"
 #: 씬 · 프리팹은 컴포넌트를 클래스 이름 태그로 놓는다.
@@ -74,9 +71,7 @@ COMPONENT_TAG = re.compile(r"<([A-Za-z0-9_]+Component)\b")
 COMPONENT_CLASS = re.compile(r"\bclass\s+(?:SW_\w+\s+)?(\w+Component)\s*(?:final\s*)?:(?!:)")
 #: 키트(`Kits/<갈래>/<장르>/<키트>`) · 샘플 게임(`Samples/<게임 묶음>/<게임>`) 폴더. 그 안 파일은 폴더가 정의한 컴포넌트에 함께 닿는다.
 FEATURE_FOLDER = re.compile(r"Source/Game/(?:Framework/Kits/[^/]+/[^/]+|Samples/[^/]+)/[^/]+(?=/)")
-#: 시나리오 글이 쓰는 이름의 (종류, 꼴) — 맞은 글의 낱말마다 이름 하나다(명령 줄 `line="exec Shop pickRow 2"` 은 낱말 넷 — 넘기는 줄 `netplay.command clients hud.print x` 의 뒤 낱말도 명령이다).
-USE_PATTERNS = ((DEV_WATCH, SCENARIO_WATCH_USE), (DEV_STEP, STEP_USE), (LOG, LOG_USE), (DEV_COMMAND, COMMAND_LINE_USE))
-#: 소스의 등록 종류 → 시나리오가 그 이름을 쓰는 종류(`USE_PATTERNS`). 디버그 HUD 섹션 · 분류도 명령 줄의 낱말이다(`line="hud.print physics"`).
+#: 소스의 등록 종류 → 시나리오가 그 이름을 쓰는 종류(`extract_tokens`). 디버그 HUD 섹션 · 분류도 명령 줄의 낱말이다(`line="hud.print physics"`).
 REGISTRATION_USES = {DEV_WATCH: DEV_WATCH, DEV_STEP: DEV_STEP, DEV_COMMAND: DEV_COMMAND, DEV_HUD: DEV_COMMAND}
 SHADER_SUFFIXES = (".hlsl", ".hlsli")
 #: 글에서 낱말을 뽑는 코드(`extract_tokens` 와 그것이 쓰는 메타 읽기 · 정규식)가 있는 파일. 내용이 낱말 캐시의 지문에 든다. 메타 칸 이름은 `ScriptMember.<형식>.<칸>` 의
@@ -99,7 +94,7 @@ class FileTokens:
     paths: tuple[str, ...]                # 주석 밖의 경로 낱말
     guids: tuple[str, ...]                # 주석 밖의 GUID 낱말. 메타는 원본 GUID 와 산출물 표의 GUID
     includes: tuple[str, ...]             # 셰이더의 따옴표 include
-    uses: tuple[tuple[str, str], ...]     # 시나리오가 쓰는 (종류, 이름)(`USE_PATTERNS`), 다른 XML 은 놓은 컴포넌트(`COMPONENT`)
+    uses: tuple[tuple[str, str], ...]     # 시나리오가 쓰는 (종류, 이름)(`content_layout.find_scenario_uses`), 다른 XML 은 놓은 컴포넌트(`COMPONENT`)
 
 
 def _strip_comments(text: str) -> str:
@@ -113,7 +108,10 @@ def extract_tokens(path: str, text: str) -> FileTokens:
         return FileTokens((), () if meta is None else (meta[0], *(output_guid for _, output_guid in meta[3])), (), ())
     plain = _strip_comments(text)
     if path.endswith(SCENARIO_SUFFIX):
-        list_use = [(kind, name) for kind, pattern in USE_PATTERNS for found in pattern.findall(plain) for name in found.split()]
+        uses = find_scenario_uses(text)
+        # 맞은 글의 낱말마다 이름 하나다 — 명령 줄 `line="exec Shop pickRow 2"` 은 낱말 넷이고, 넘기는 줄 `netplay.command clients hud.print x` 의 뒤 낱말도 명령이다.
+        list_use = [(kind, name) for kind, list_found in ((DEV_WATCH, uses.watch), (DEV_STEP, uses.step), (LOG, uses.log_id), (DEV_COMMAND, uses.command_line))
+                    for found in list_found for name in found.split()]
     else:
         list_use = [(COMPONENT, name) for name in COMPONENT_TAG.findall(plain)] if path.endswith(".xml") else []
     return FileTokens(tuple(dict.fromkeys(PATH_TOKEN.findall(plain))), tuple(dict.fromkeys(GUID_TOKEN.findall(plain))),

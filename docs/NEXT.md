@@ -69,7 +69,6 @@
   - 프리팹 덮어쓰기 가운데 대상이 없는 것을 버리지 않고 남긴다(결정: 유니티처럼 보존 — 인스턴스마다 쓰이지 않은 덮어쓰기 원문을 들었다가 `Scene.cpp` 의 인스턴스 저장이 다시 얹는다).
   - 남긴 핸들의 키 글이 숫자 꼴로 적히는 것 · 로드 오류에 파일 이름이 없는 것(`ObjectLoadContext` 에 출처 칸) · 린트가 건너뛰는 덮어쓰기 키 15 개(`_base` 씬의 오브젝트에 얹는 14 · `<Part>` 안 1)를 고친다.
 - 속성으로 읽는 문서(`XMLFields`)에서 칸 이름끼리 속성 이름이 겹치는 것(`_glide` 와 `_bGlide` 가 한 카탈로그 형식에 있을 때)을 리플렉션 파서가 보게 한다(지금은 직접 적은 `Name` 이 낀 겹침만 본다 — 문서 꼴을 파서가 모른다).
-- 허브 현지화 프로젝트의 `.weapons.xml` `name` 규칙 줄이 데이터에 없는 속성을 가리킨다 — 지우거나 무기 이름의 출처에 맞춘다.
 
 ## 3. 게임
 
@@ -123,7 +122,6 @@
 - 셰이더 편집 도우미(`shader-assist`): 변형을 켠 상태의 오진 수를 잰다(서버 확장에 변형을 켜는 명령이 없다 — `d83bed918d9` 본문의 남은 것).
 - clang-tidy 진단을 고친다: 지난 결과 `TIDY_RESULT=FAILED 진단 1000`(`c9407c2125e`)의 새 실행을 보고, 남긴 것(`App.cpp` 의 단계 표 함수 포인터 2 곳 · `ServerDebugControl.cpp` 1 곳 · 다시 돌리지 않은 TU 약 2770 · `NOLINT(bugprone-branch-clone)` 7 곳 · `const optional<기본형>&` 128 곳)을 고친다. 끈 검사 셋은 끈 채 둔다.
 - tidy 단계의 남은 것을 고친다(`reports/w-tidystage.md`): 생성 헤더를 사본으로 고정하지 않아 도는 중 빌드가 생성 헤더를 고치면 결과가 `STALE` 이다 · 고정 트리를 실행마다 새로 푼다(136 초) · `WINDOWS_OK` 뒤 linux 가 도는 동안 HEAD 가 옮겨 가도 안 걸린다(`_run_after_push` 가 단계마다 `find_head_drift`) · 묶음 검증이 도는 중 `merge-branch` 를 띄워도 막지 않는다(`build/Verify/lock`).
-- 묶음 검증이 진 빌드의 경고 수도 찍게 한다(`Scripts/verify/stage_context.py` 의 build 결과 줄 — 다음 실행이 그 TU 를 다시 컴파일하지 않으면 `build warnings: 0` 이 나온다).
 - CMake 구성 시간을 재고 줄인다: `cmake --preset Ninja-Release` 다섯 번과 `--profiling-format=google-trace` 로 소스마다 도는 고리 10 곳 · `Generating done` 을 잰다.
 - 예산 50 ms 를 넘는 린트 규칙 넷(cpp-style · layers · feature-refs · naming-words)의 시간을 줄인다: 색인 하나를 여는 데 저장소 크기만큼 도는 일(트리 덩어리 약 15 ms × 색인 열 개 — `open_facts` 를 "지난 린트 뒤 바뀐 경로" 로 다시 짠다) · 파일마다의 inspect 와 naming-words 표 준비 약 45 ms. 조용한 기계에서 `ab.py` 로 다시 잰다(`reports/w-tools2.md`).
 - `Scripts/verify/changed_tests.py`(1,237 줄) · `load_budget.py`(877 줄)를 하는 일별로 나눌지 정한다.
@@ -133,10 +131,6 @@
 - 구간 기록의 남은 것을 채운다(`reports/w-framestats.md`): 구간 전체의 스코프 요약 · 창 전체 보고의 가장 긴 다섯 프레임의 스코프 표 · 구간이 많은 시나리오의 JSON 할당(`toJSON` 의 reserve).
 - 정전 뒤 린트 색인이 깨졌는지 가리는 길을 둔다(fsync 를 뺐다 — 지금은 의심되면 `build/Cache/Lint/<이름>` 을 지운다).
 - 범위 선택(`Scripts/verify/affected_tests.py`)이 못 닿는 길을 잇는다(`reports/w-affected.md` 남긴 것): Dev · Editor 의 등록 파일이 런타임 형식의 값을 읽어 내는 감시 값 709 개(시나리오가 쓰는 2446 개의 29 % — 그 런타임 형식의 `.cpp` 가 바뀌어도 시나리오를 고르지 못한다) · 코드가 붙이는 컴포넌트(씬 · 프리팹에 태그로 놓인 것은 닿는다) · 도우미를 거쳐 나가는 로그 id 9 개 · 이름이 다른 파일에 나눠 둔 몸통. 넓게 닿는 파일(40 개 초과)은 gpu-release 에서도 표본 3 개만 돈다.
-- 시나리오 명령 줄 · 로그 id 를 읽는 정규식이 `affected_tests.py` 와 린트 `feature-refs`(`COMMAND_LINE_PATTERN` · `SCENARIO_LOG_PATTERN`) 두 곳에 있다 — `common/content_layout.py` 한 곳으로 모은다.
-- 묶음 밖 컴파일만 통과한 묶음이 build 기록을 옮긴 다음 실행에서야 유니티 묶음 안 컴파일(재정의 · 가려진 include)을 처음 본다 — build 단계가 기준 커밋을 옮기기 전에 묶음 안 컴파일도 한 번 보게 한다(이번 묶음은 2 차 실행에서 `kActionColumnWidth` 재정의로 졌다).
-- 개명 도구가 닿지 않아 옛 글로 남는 자리를 `rename-symbol --verify` 가 보게 한다: 현지화 프로젝트의 `attribute=` · 현지화 호출의 인자 이름과 원문 자리표시자 · `Tools` 의 JS 가 글로 읽는 C++ 상수와 원소 이름 · `Source` 아래 JSON 설정 키 · 테스트의 기대 글(이번 묶음에서 12 곳이 빌드 · 테스트에서야 드러났다).
-- 범위 계획이 `.onebackend` 항목과 그 짝 항목이 같은 시나리오 목록을 받는 것을 알게 한다(진 `.onebackend` 체인에 짝 몫의 단계를 "돌 단계" 로 센다 — `stage_scope.merge_pending`).
 - `editor.self_tests` 의 `sceneView.resizeEveryFrame` 이 dx11 에서 가끔 `RHI.ValidationHazard`(`OMSetRenderTargets: Resource being set to OM RenderTarget slot 0 is still bound on input`)로 진다(이력 11 실행 가운데 1 번) — 크기를 바꾼 프레임에 렌더 타깃으로 묶기 전에 입력 칸을 비우는지 본다.
 
 ## 0. 1 ms 측정(전후 값을 커밋에 적는다)
@@ -206,6 +200,7 @@
 - 값 표 정리(`w-tables`)를 본다: `PhysicsShapeScaleTest` · `BuoyancyTest` · `CompressionTest` · `CompressionCodecTest` · 기믹 · 원소 규칙 · 입력 맵 · 로컬 저장소 계약 테스트, 입력을 쓰는 시나리오(`source="Key"` 가 `source="Keyboard"` 로 바뀌었고 저장해 둔 사용자 바인딩은 기본값으로 돌아간다).
 - 남은 열거 줄 표(`w-switch4`)를 본다: 시나리오 녹화 · 재생(`ActionAxis` · `device=`) · 설정 창 · 원격 호출 인자 · 범위 성분(Min · Max) 단위 테스트. `device="Any"` 는 이제 거절한다(쓰는 콘텐츠 0 곳).
 - 익명 네임스페이스 모으기(`w-anon`)를 본다: 블록을 옮긴 147 파일은 구문 검사만 했다 — 묶음 안 컴파일(이름 겹침)과 전체 단위 테스트. `kInitialSize` · `kMipColumns` 를 클래스 상수로 옮긴 텍스처 미리보기 · 렌더 타깃 창과 ImGui 창 id `##EditorSelfTestWindow` 는 `editor.self_tests` 로 본다.
+- 검증 도구 고침(`w-verifytools`)을 본다: 바뀐 소스를 유니티 묶음 안에서 한 번 더 짓는 시간(로그 `verify.unity.build.log`, `_preflightBuildSeconds` 상한에 닿으면 그 값을 고친다), 규칙 줄을 지운 허브 현지화 프로젝트의 `App --gather-text` · `--check-text`(`reports/w-verifytools.md`).
 - 저장소 밖 서버 설정을 옮긴다: Trade 의 `_inviteTimeout` · `_idleTimeout` 이 `_session` 아래로, `admin` 이 `_roleLimit` 꼴로 갔다(`Hub.online.json` · `LoadBot.online.json` 은 옮겼다).
 - 게임 기능(`w-feat7`)의 남은 확인: 적 상태 바이트의 SENM 칸 셋(호환), 에디터 UI PSO 의 다시 만들기 · 되돌리기(`imgui.hlsl` 을 고쳐 Ctrl+F8 한 번).
 - 대시 · 자기 몸 예측 · `imported` 제거 재임포트를 확인한다(시나리오 이름으로 통과 줄을 찾지 못했다).

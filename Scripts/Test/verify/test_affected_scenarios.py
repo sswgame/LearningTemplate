@@ -272,7 +272,7 @@ def _backend(backend: str, *stages: tuple[str, str | None], result: str = "faile
                                                for path, stage_result in stages])
 
 
-def _write_chain_report(automation: Path, folder: str, map_backend: dict[str, tuple[str, list[tuple[str, str]]]]) -> Path:
+def _write_chain_report(automation: Path, folder: str, map_backend: dict[str, tuple[str, list[tuple[str, str]]]], run: dict | None = None) -> Path:
     """체인 실행 하나의 부모 보고와 단계 보고를 App 이 쓰는 꼴로 쓴다(@p map_backend: 백엔드 → (자식 결과 이름, 단계마다 (경로, 결과))). 부모 보고 경로를 돌려준다."""
     run_folder = automation / folder
     run_folder.mkdir(parents=True)
@@ -285,7 +285,7 @@ def _write_chain_report(automation: Path, folder: str, map_backend: dict[str, tu
         list_entry.append({ReportKey.name: backend, ReportKey.result: label, ReportKey.exitCode: 0, ReportKey.log: "", ReportKey.report: report.as_posix(),
                            ReportKey.startedAtUnixMs: 1, ReportKey.stages: [{ReportKey.path: path, ReportKey.name: path} for path, _ in list_stage]})
     parent = run_folder / PARENT_REPORT_NAME
-    parent.write_text(json.dumps(make_test_report(ReportKind.ScenarioParent, {}, list_entry)), encoding="utf-8")
+    parent.write_text(json.dumps(make_test_report(ReportKind.ScenarioParent, run or {}, list_entry)), encoding="utf-8")
     return parent
 
 
@@ -459,6 +459,20 @@ class GpuScopeTest(unittest.TestCase):
             _write_chain_report(automation, "hub/per-backend-4", {"vk": ("failed", [(A, "Failed"), (B, "Passed")])})
             self.assertEqual(read_failed_chain_stages(automation, 100.0), {A: False, B: False, N: False}, "두 보고에 나온 단계는 하나라도 지면 진 것이다")
             self.assertEqual(read_failed_chain_stages(automation / "none", 100.0), {}, "보고 폴더가 없으면 통과한 단계도 없다")
+
+    def test_passed_partner_part_of_a_split_chain_is_not_run_again(self) -> None:
+        """`<이름>` 과 `<이름>.onebackend` 는 같은 목록을 한 몫씩 돈다. 한쪽만 졌으면 통과한 짝의 몫은 돌 단계가 아니다."""
+        listed = f"{A},{B},{D}"
+        with tempfile.TemporaryDirectory() as folder:
+            automation = Path(folder)
+            _write_chain_report(automation, "hub/per-backend-1", {"dx12": ("failed", [(B, "Failed")])}, {ReportKey.scenario: listed, ReportKey.exitCode: 1})
+            _write_chain_report(automation, "hub/per-backend-2", {"dx12": ("passed", [(A, "Passed"), (D, "Passed")])}, {ReportKey.scenario: listed, ReportKey.exitCode: 0})
+            _write_chain_report(automation, "net/per-backend-3", {"dx12": ("passed", [(N, "Passed")])}, {ReportKey.scenario: N, ReportKey.exitCode: 0})
+            map_stage = read_failed_chain_stages(automation, 0.0)
+        self.assertEqual(map_stage, {A: True, B: False, D: True}, "목록이 다른 통과 체인(n)은 싣지 않는다")
+        one_part = CtestItem("Scenario.hub.onebackend", (*CHAIN3.command, "-scenario-backend-split=one-backend"), "", labels=("hostgpu",))
+        _, list_skip, _ = merge_pending([], [], [one_part.name], [CHAIN3, one_part], NET_TESTS, set_passed_stage={path for path, passed in map_stage.items() if passed})
+        self.assertEqual(list_skip, [A, D])
 
     def test_moved_golden_is_read_at_its_new_path_only(self) -> None:
         """옮긴 골든의 옛 경로는 메타가 없다 - 범위 입력에 들면 시나리오를 묻다가 단계가 진다."""

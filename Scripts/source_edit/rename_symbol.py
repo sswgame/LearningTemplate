@@ -7,7 +7,7 @@
   py -3 -m Scripts rename-symbol --pairs <scratchpad>/<표>.json   # 쌍 표는 저장소 밖(scratchpad · 임시 파일)에만 둔다
   py -3 -m Scripts rename-symbol --reapply                         # 옛 바탕 갈래를 합친 뒤: 금지 이름 표의 안내로 남은 옛 이름을 바꾼다
   py -3 -m Scripts rename-symbol MonsterStatsDef._radius=_bodyRadius   # 한 형식의 칸(또는 `열거형.값=새값`)만 — 다른 형식의 같은 이름은 둔다
-  py -3 -m Scripts rename-symbol --verify                          # 바꾸지 않고 데이터 문서 전부의 이름이 선언과 맞는지만 본다(CTest `Scripts.RenameSymbol`)
+  py -3 -m Scripts rename-symbol --verify                          # 바꾸지 않고 데이터 문서 · 글로 읽는 자리(`text_readers.py`)의 이름만 본다(CTest `Scripts.RenameSymbol`)
 
 안전 규칙(기본은 안전한 쪽, 풀려면 옵션):
 - 낱말 경계로만 바꾼다(부분 일치 없음). 옛 이름을 일부러 적은 줄은 `keep-old-name` 표지로 남고, 금지 이름 표의 키 · 이름 기준선은 지킨다(`source_edit/move_source.py`).
@@ -65,6 +65,7 @@ from source_edit.move_source import (
 )
 from source_edit.serialized_rename import (DataMigration, MigrationResult, Rename, Schema, find_data_name_problems, group_places, is_data_path, make_field_rename,
                                            make_serialized_name, make_serialized_pattern, migrate_texts, read_schema, rename_list_macro_enumerator, replace_serialized_name)
+from source_edit.text_readers import find_text_reader_problems
 from common.cpp_text import CPP_COMMENT_PATTERN, CPP_IDENTIFIER, CPP_LITERAL_PATTERN, get_line_of
 from lint.lint_rule import get_banned_new_name
 
@@ -531,10 +532,11 @@ def _read_code_schema(map_relative: dict[str, str]) -> Schema:
 
 
 def _find_new_data_problems(root: Path, map_before: dict[Path, str], map_after: dict[Path, str]) -> list[str]:
-    """이 개명 뒤 읽는 곳이 없는 데이터 이름 가운데 전에는 없던 것."""
+    """이 개명 뒤 읽는 곳이 없는 데이터 이름 · 어긋난 글 이름(`text_readers`) 가운데 전에는 없던 것."""
     def find_problems(map_text: dict[Path, str]) -> list[str]:
         map_relative = {path.relative_to(root).as_posix(): text for path, text in map_text.items()}
-        return find_data_name_problems(_read_code_schema(map_relative), map_relative)
+        schema = _read_code_schema(map_relative)
+        return find_data_name_problems(schema, map_relative) + find_text_reader_problems(schema, map_relative)
 
     list_problem = find_problems(map_after)
     set_before = set(find_problems(map_before)) if list_problem else set()
@@ -714,7 +716,7 @@ def _rename_all(root: Path, list_pair: Sequence[dict], options: argparse.Namespa
               + ", ".join(list_skipped[:20]) + (" …" if len(list_skipped) > 20 else ""))
     map_write = {path: map_text[path] for path in sorted(set_changed) if map_text[path] != map_original.get(map_origin.get(path, path))}
     if not problems and (list_data_problem := _find_new_data_problems(root, map_original, map_text)):
-        print(f"{TAG} 거절: 바꾸면 읽는 곳이 없어지는 데이터 이름 {len(list_data_problem)} 곳", file=sys.stderr)
+        print(f"{TAG} 거절: 바꾸면 읽는 곳이 없어지는 이름 {len(list_data_problem)} 곳(글자열이 한쪽만 남으면 --include-strings, 그 밖은 그 자리를 먼저 고친다)", file=sys.stderr)
         for line in list_data_problem:
             print(f"    {line}", file=sys.stderr)
         problems += len(list_data_problem)
@@ -745,7 +747,7 @@ class RenameSymbolCommand(Command):
         parser.add_argument("--include-strings", action="store_true", help="C 계열 · 파이썬 소스의 문자열 리터럴 안도 바꾼다")
         parser.add_argument("--allow-common-name", action="store_true", help="짧거나 흔한 이름도 바꾼다")
         parser.add_argument("--include-shader-code", action="store_true", help="셰이더(.hlsl · .hlsli) 코드의 같은 철자도 C++ 와 같은 이름으로 보고 바꾼다")
-        parser.add_argument("--verify", action="store_true", help="바꾸지 않고 데이터 문서 전부의 이름이 선언과 맞는지만 본다")
+        parser.add_argument("--verify", action="store_true", help="바꾸지 않고 데이터 문서와 이름을 글로 읽는 자리가 선언과 맞는지만 본다")
         parser.add_argument("--no-ban", action="store_true", help="옛 이름을 금지 이름 표에 올리지 않는다(지역 변수 — 옛 철자가 다른 뜻으로 다시 쓰일 수 있다)")
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
@@ -753,7 +755,7 @@ class RenameSymbolCommand(Command):
             list_problem = _find_new_data_problems(context.root, {}, _read_texts(list_tracked_text(context.root, RENAME_TEXT_SUFFIX)))
             for line in list_problem:
                 print(f"    {line}", file=sys.stderr)
-            print(f"{TAG} 선언과 맞지 않는 데이터 이름 {len(list_problem)} 곳")
+            print(f"{TAG} 선언 · 글과 맞지 않는 이름 {len(list_problem)} 곳")
             return ExitCode.FAILURE if list_problem else ExitCode.PASSED
         list_pair: list[dict] = _read_pair_table(Path(args.pairs), [context.root, context.main_root]) if args.pairs else []
         for text in args.pair:

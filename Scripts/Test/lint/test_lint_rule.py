@@ -158,7 +158,7 @@ class LintRuleTest(unittest.TestCase):
         """여러 규칙이 import 하는 모듈에서 한 규칙만 쓰는 정의를 고치면 그 규칙이 저장소 전체를 보고, 함께 쓰는 정의면 아무도 넓히지 않는다."""
         map_rule = find_rules(PROJECT_ROOT)
         for path, name, list_expected in (("Scripts/common/cpp_text.py", "find_function_spans", ["code-patterns"]), ("Scripts/common/cpp_text.py", "find_gap_list", ["cpp-style"]),
-                                          ("Scripts/common/content_layout.py", "SCENARIO_WATCH_USE", ["feature-refs"]), ("Scripts/common/config_file.py", "wrap_long_line", ["assets"]),
+                                          ("Scripts/common/content_layout.py", "find_scenario_uses", ["feature-refs"]), ("Scripts/common/config_file.py", "wrap_long_line", ["assets"]),
                                           ("Scripts/common/cpp_text.py", "strip_comments_and_strings", [])):
             with self.subTest(path=path, name=name), mock.patch.object(lint_rule, "find_changed_definitions", return_value=frozenset({name})):
                 self.assertIn((path, name), lint_rule.count_definition_users())

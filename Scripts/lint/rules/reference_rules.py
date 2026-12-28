@@ -17,7 +17,7 @@ from xml.etree import ElementTree
 from common import cpp_text, project_constants
 from common.config_file import read_json
 from common.key_tables import ScriptMember
-from common.content_layout import (AUTHORED, AssetIDParts, ContentLayout, DEVELOPMENT, LAYOUT, SCENARIO_WATCH_USE, SOURCE, find_layout_of, list_content_layouts,
+from common.content_layout import (AUTHORED, AssetIDParts, ContentLayout, DEVELOPMENT, LAYOUT, SOURCE, find_layout_of, find_scenario_uses, list_content_layouts,
                                    load_content_layout)
 from common.cpp_text import (CPP_TOKEN, DEV_COMMAND, DEV_HUD, DEV_STEP, DEV_WATCH, DevRegistration, REFLECTED_ENTRY, find_dev_registrations, find_reflected_dev_entries,
                              get_line_of, is_reflection_input, match_brace, match_paren, read_xml_catalog_roots, strip_code)
@@ -948,9 +948,6 @@ CLASS_PATTERN = re.compile(r'^\s*class\s+(?:SW_\w+\s+)?(\w+Component)\b[^;{]*?:\
 BASE_PATTERN = re.compile(r'^\s*(?:class|struct)\s+(?:SW_\w+\s+)?\w+\b[^;{(]*?:\s*(?:public|private|protected)\s+(?:\w+::)*(\w+Component)\b', re.M)
 ADD_COMPONENT_PATTERN = re.compile(r'addComponent<\s*(?:\w+::)*(\w+Component)\s*>')
 COMMAND_RUNNER_PATTERN =re.compile(r'static\s+DevCommandResult\s+(\w+)\(\s*const\s+vector<string>&\s*\w+\s*\)')
-COMMAND_LINE_PATTERN = re.compile(r'\bline="([^"]+)"')
-SCENARIO_COMMENT_PATTERN = re.compile(r"<!--.*?-->", re.S)
-STEP_TAG_PATTERN = re.compile(r"<([A-Za-z]\w*)\b")
 HUD_COMMAND_PREFIX = "hud"   # `hud` · `hud.print` · `hud.csv` · `hud.sort` — 뒤 낱말이 섹션 · 분류 이름이다
 WORD_PATTERN = re.compile(r'[A-Za-z_]\w*')
 LITERAL_PATTERN = re.compile(r'"([A-Za-z][\w.]*)(?:[ "])')
@@ -958,7 +955,6 @@ REFLECT_LOOK_BACK_LINES = 6
 LOG_ID_SHAPE = re.compile(r'[A-Za-z]\w*(?:\.\w+)+')
 LOG_ID_CALL_PATTERN = re.compile(r'\bSW_\w+_ID\(\s*"([^"]*)"')
 EXPECT_LOG_PATTERN = re.compile(r'\bSW_EXPECT_LOG\(\s*"([^"]*)"\s*\)')
-SCENARIO_LOG_PATTERN = re.compile(r'<(?:ExpectLog|AllowLog)\b[^>]*?\bid="([^"]*)"')
 
 
 @dataclass
@@ -1028,18 +1024,18 @@ def _extract_facts(bucket: str, path: str, text: str) -> dict[str, list[str]]:
         facts["logID"] = LOG_ID_CALL_PATTERN.findall(text)   # 테스트가 스스로 내는 로그만 — 테스트 글자 표는 정의가 아니다
         facts["logReference"] = EXPECT_LOG_PATTERN.findall(text)
         # 테스트가 시나리오 글을 글자로 지어 단계를 돌린다(`"<Fail reason=…/>"` · 원시 문자열) — 글자 안의 태그만 본다(`vector<string>` 은 태그가 아니다).
-        facts["stepUse"] = sorted({tag for match in CPP_TOKEN.finditer(text) if match.group(0)[0] in '"R' for tag in STEP_TAG_PATTERN.findall(match.group(0))})
+        facts["stepUse"] = sorted({tag for match in CPP_TOKEN.finditer(text) if match.group(0)[0] in '"R' for tag in find_scenario_uses(match.group(0)).step})
     if bucket in ("dict_header", "dict_test_code", "dict_script"):
         facts["literal"] = sorted(set(LITERAL_PATTERN.findall(_strip_registrations(text, list_registration))))
     if bucket == "dict_content":
         facts["componentReference"] = sorted({word for word in WORD_PATTERN.findall(text) if word.endswith("Component")})
         if path.endswith(".scenario.xml"):
-            list_command_line = COMMAND_LINE_PATTERN.findall(text)
-            facts["scenarioWatch"] = SCENARIO_WATCH_USE.findall(text)
-            facts["commandWord"] = [word for line in list_command_line for word in line.split()]
-            facts["hudWord"] = _find_hud_words(list_command_line)
-            facts["stepUse"] = sorted(set(STEP_TAG_PATTERN.findall(SCENARIO_COMMENT_PATTERN.sub("", text))))
-            facts["logReference"] = SCENARIO_LOG_PATTERN.findall(text)
+            uses = find_scenario_uses(text)
+            facts["scenarioWatch"] = uses.watch
+            facts["commandWord"] = [word for line in uses.command_line for word in line.split()]
+            facts["hudWord"] = _find_hud_words(uses.command_line)
+            facts["stepUse"] = sorted(set(uses.step))
+            facts["logReference"] = uses.log_id
     return facts
 
 
