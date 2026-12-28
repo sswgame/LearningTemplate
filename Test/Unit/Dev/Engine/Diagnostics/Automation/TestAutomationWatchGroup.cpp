@@ -93,7 +93,7 @@ SW_TEST_CASE( AutomationWatchGroupTest, NonFiniteNumberIsNoValue )
     const AutomationWatchRegistration notANumber{ "WatchFiniteTest.B", "", &readNaN, nullptr, false, false, false, nullptr, nullptr, false, AutomationReadSource::Simulation };
     SW_EXPECT_FALSE( AutomationWatchRegistry::read( notANumber, query, value ) );
     SW_EXPECT_TRUE( value._bText );
-    SW_EXPECT_TRUE( value._text.find( "유한하지 않은" ) != string::npos );
+    SW_EXPECT_TRUE( value.getText().find( "유한하지 않은" ) != string::npos );
 
     const AutomationWatchRegistration infinite{ "WatchFiniteTest.C", "", nullptr, &readInfinity, false, false, false, nullptr, nullptr, false, AutomationReadSource::Simulation };
     AutomationWatchValue              infiniteValue;
@@ -107,10 +107,25 @@ SW_TEST_CASE( AutomationWatchGroupTest, EnumValueIsEnumeratorName )
     AutomationWatchValue value;
     value.setEnum( CompressionCodecType::Zlib );
     SW_EXPECT_TRUE( value._bText );
-    SW_EXPECT_EQUAL( string( "Zlib" ), value._text );
+    SW_EXPECT_EQUAL( string( "Zlib" ), value.getText() );
     value.setEnum( static_cast<CompressionCodecType>( 7 ) );
     SW_EXPECT_TRUE( value._bText );
-    SW_EXPECT_TRUE( value._text.find( "no ENUM() name" ) != string::npos );
+    SW_EXPECT_TRUE( value.getText().find( "no ENUM() name" ) != string::npos );
+}
+
+/**
+ * @brief [AutomationWatchGroupTest] 글 칸은 뷰모델 글 칸과 같은 꼴을 받는다 — 현지화 메시지는 화면처럼 풀고, `literal` 은 그 글이며, 맨 글(식별자)은 그대로다
+ * @details 변이: `setText` 가 메시지를 그대로 담으면 구분 문자가 든 본문이 시나리오의 `is` 와 어긋난다.
+ */
+SW_TEST_CASE( AutomationWatchGroupTest, TextSlotResolvesLocalizedMessages )
+{
+    AutomationWatchValue value;
+    value.setText( LocalizedMessage( "Test.Unlisted" ).str() );
+    SW_EXPECT_EQUAL( string( "Test.Unlisted" ), value.getText() ); // 표에 없는 키는 키다
+    value.setText( LocalizedMessage::literal( "Menu.Resume" ) );
+    SW_EXPECT_EQUAL( string( "Menu.Resume" ), value.getText() );
+    value.setText( "Resume" );
+    SW_EXPECT_EQUAL( string( "Resume" ), value.getText() );
 }
 
 SW_TEST_FILE_END()

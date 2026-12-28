@@ -552,13 +552,13 @@ namespace sw
         {
             Error error{ ErrorType::NotFound, "the watch has no value", checkpointText };
             if ( value._bText )
-                error.appendDetail( " (" ).appendDetail( value._text ).appendDetail( ")" );
+                error.appendDetail( " (" ).appendDetail( value.getText() ).appendDetail( ")" );
             return unexpected( error );
         }
         checkpoint._bText = value._bText;
         if ( value._bText )
         {
-            checkpoint._value = value._text;
+            checkpoint._value = value.getText();
             return checkpoint;
         }
         utf8 digits[constant::buffer::kMax64]{};

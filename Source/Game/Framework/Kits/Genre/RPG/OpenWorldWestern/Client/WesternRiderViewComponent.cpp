@@ -52,7 +52,7 @@ namespace sw
 
         /** @brief @p director 의 무법자 글입니다. 아무 일도 없으면(시작 명예 · 수배 없음 · 가죽 없음 · 코어 멀쩡) 비어 있어 HUD 에 아무것도 그리지 않습니다. */
         string formatOutlawStatus( const WesternGameModeComponent& director ) const;
-        /** @brief 같은 오브젝트 디렉터의 무법자 글을 지금 언어로 풀어 돌려줍니다. 디렉터가 없으면 값이 없습니다. */
+        /** @brief 같은 오브젝트 디렉터의 무법자 글(현지화 메시지)입니다. 감시 값이 화면처럼 풀어 냅니다. 디렉터가 없으면 값이 없습니다. */
         FUNCTION( Watch = "Western.OutlawStatus", Tooltip = "Outlaw line the rider view on target writes to the HUD (empty when nothing happened)" )
         optional<string> findOutlawStatus() const;
 
@@ -159,7 +159,7 @@ namespace sw
         const WesternGameModeComponent* const pDirector = getOwner().getComponent<WesternGameModeComponent>();
         if ( pDirector == nullptr )
             return nullopt;
-        return LocalizedText::resolveNow( formatOutlawStatus( *pDirector ) );
+        return formatOutlawStatus( *pDirector );
     }
 
     string WesternRiderViewComponent::formatOutlawStatus( const WesternGameModeComponent& director ) const

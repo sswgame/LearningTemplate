@@ -177,6 +177,6 @@ namespace sw
 
     string AutomationStepArgsUtil::makeValueText( const AutomationWatchValue& value )
     {
-        return value._bText ? value._text : to_string( value._number ); // 가장 짧은 표기라 끝의 0 이 없고 지수의 0 도 남는다(1.5e-10)
+        return value._bText ? value.getText() : to_string( value._number ); // 가장 짧은 표기라 끝의 0 이 없고 지수의 0 도 남는다(1.5e-10)
     }
 } // namespace sw

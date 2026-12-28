@@ -96,11 +96,6 @@ namespace sw
             .str();
     }
 
-    string LifeCareerComponent::describeSummary() const
-    {
-        return LocalizedText::resolveNow( makeSummary() );
-    }
-
     int32 LifeCareerComponent::advanceDay( int32 day )
     {
         if ( day <= _lastDay )

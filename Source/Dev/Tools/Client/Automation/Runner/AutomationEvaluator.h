@@ -213,7 +213,7 @@ namespace sw
 
         /** @brief 시작할 때 `<ExpectVisited>` 가 보는 감시 값마다 이력을 만듭니다. */
         void prepareWatches( const AutomationScenario& scenario );
-        /** @brief 등록된 감시 값 @p registration 을 읽습니다. 글(까닭 · 주어)은 짓지 않는다 — 프레임마다 읽는 이력 모으기가 쓴다. 값이 없으면 false 이고 `outValue._text` 에 이유가 있을 수 있다. */
+        /** @brief 등록된 감시 값 @p registration 을 읽습니다. 글(까닭 · 주어)은 짓지 않는다 — 프레임마다 읽는 이력 모으기가 쓴다. 값이 없으면 false 이고 `outValue.getText()` 에 이유가 있을 수 있다. */
         [[nodiscard]] bool readRegistered( const IAutomationStepContext& context, const AutomationWatchRegistration& registration, string_view target, string_view key,
                                            AutomationWatchValue& outValue ) const;
         /** @brief (감시 값, 대상, 키)의 이력입니다. 없으면 nullptr 입니다. */

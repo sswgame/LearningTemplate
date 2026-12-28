@@ -12,6 +12,7 @@
 #include "Core/Container/string.h"
 
 #include "Engine/Base/SceneIterationKey.h"
+#include "Engine/Text/Localization/LocalizedText.h"
 
 #include "Foundation/Reflection/ReflectTypeName.h"
 
@@ -27,14 +28,17 @@ namespace sw
      * @details 수 값도 `is` 로 비교할 수 있다(실행기가 끝의 0 을 정리한 글로 바꿔 비교한다). 글 값은 수 비교를 할 수 없다.
      *          열거는 `setEnum` 으로 열거자 이름(`ENUM()`)만 낸다. 번호를 내면 열거자가 끼거나 빠질 때 시나리오의 `equals="N"` 이 조용히 다른 값을 기다린다
      *          (언리얼 Automation 도 열거를 `UEnum::GetNameStringByValue` 글로 견준다). 그래서 열거를 `setNumber` 에 넘기는 호출은 컴파일되지 않는다.
+     *          글의 종류는 글 스스로 말한다(뷰모델 글 칸과 같은 꼴). 표의 글은 현지화 메시지(`LocalizedMessage`)라 `setText` 가 화면의 글 위젯처럼 풀고, 그대로 보일 글은
+     *          `LocalizedMessage::literal` 이나 맨 글이다. 맨 글은 키로 찾지 않는다 — 감시 글은 대부분 식별자(위젯 · 상태 이름)라 원문이 곧 키인 표와 겹친다.
+     *          글 칸은 비공개라 `setText` 를 지나지 않은 메시지 본문은 감시 값이 될 수 없다.
      */
     struct AutomationWatchValue
     {
-        string  _text{};
         float64 _number{ 0.0 };
         bool    _bText{ false };
 
-        void setNumber( float64 number )
+        const string& getText() const { return _text; }
+        void          setNumber( float64 number )
         {
             _number = number;
             _bText  = false;
@@ -49,7 +53,10 @@ namespace sw
         void setNumber( E ) = delete; // 열거는 setEnum — 번호는 열거자가 끼면 밀린다
         void setText( string_view text )
         {
-            _text.assign( text ); // 임시 string 을 짓지 않고 기존 버퍼를 재사용한다(대기 프레임마다 읽는 값)
+            if ( LocalizedMessage::isMessage( text ) )
+                _text = LocalizedText::resolveNow( text );
+            else
+                _text.assign( text ); // 임시 string 을 짓지 않고 기존 버퍼를 재사용한다(대기 프레임마다 읽는 값)
             _bText = true;
         }
         /** @brief 열거자 @p value 의 이름(`ENUM()`)을 글로 냅니다. `ENUM()` 이 없거나 범위 밖이면 그 사실을 적은 글이라 `is` 비교가 진다. */
@@ -107,5 +114,8 @@ namespace sw
 
     private:
         SW_DEV_ENGINE_API void setEnumValue( const hashed_string& enumTypeFullyQualifiedName, int64 value );
+
+    private:
+        string _text{};
     };
 } // namespace sw

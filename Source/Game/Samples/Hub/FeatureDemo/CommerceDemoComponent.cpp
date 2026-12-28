@@ -130,8 +130,7 @@ namespace sw
     string CommerceDemoComponent::describePanelRow( int32 row ) const
     {
         const bool bInRange = 0 <= row && row < static_cast<int32>( _counterRows.size() );
-        // 줄 글은 현지화 메시지일 수 있다 — 감시 값은 화면의 글 위젯처럼 풀어서 낸다(풀지 않으면 구분 문자가 든 메시지 본문이 나간다)
-        return bInRange ? LocalizedText::resolveNow( _counterRows[static_cast<size_t>( row )]._label ) : string{};
+        return bInRange ? _counterRows[static_cast<size_t>( row )]._label : string{};
     }
 
     void CommerceDemoComponent::addHeaderRow( string label )
@@ -228,7 +227,7 @@ namespace sw
         addCommandRow( SW_LOCALIZED_MESSAGE( "Commerce", "Withdraw" ).addInteger( "amount", kStep ).str(), SW_FUNCTION_NAME_TEXT( CommerceDemoComponent, withdraw ), kStep );
         addCommandRow( SW_LOCALIZED_MESSAGE( "Commerce", "Borrow" ).addInteger( "amount", kStep ).str(), SW_FUNCTION_NAME_TEXT( CommerceDemoComponent, borrow ), kStep );
         addCommandRow( SW_LOCALIZED_MESSAGE( "Commerce", "Repay" ).addInteger( "amount", kStep ).str(), SW_FUNCTION_NAME_TEXT( CommerceDemoComponent, repay ), kStep );
-        addCommandRow( SW_LOCKEYREF( "Commerce", "BuyTab" ), SW_FUNCTION_NAME_TEXT( CommerceDemoComponent, buyTab ) );
+        addCommandRow( SW_LOCALIZED_MESSAGE( "Commerce", "BuyTab" ).str(), SW_FUNCTION_NAME_TEXT( CommerceDemoComponent, buyTab ) );
         for ( int32 slot = 0; slot < bag.getSlotCount(); ++slot )
         {
             const InventorySlot* const pPiece = bag.findFilledSlot( slot );
@@ -269,8 +268,8 @@ namespace sw
             {
                 const string walk = SW_LOCALIZED_MESSAGE( "Commerce", "Walk" ).addText( "carrier", _contract.getCarrier()._name.c_str() ).addInteger( "percent", getCargoProgress() ).str();
                 addCommandRow( walk, SW_FUNCTION_NAME_TEXT( CommerceDemoComponent, moveCargo ), static_cast<int32>( DeliveryMovement::Walk ) );
-                addCommandRow( SW_LOCKEYREF( "Commerce", "Run" ), SW_FUNCTION_NAME_TEXT( CommerceDemoComponent, moveCargo ), static_cast<int32>( DeliveryMovement::Run ) );
-                addCommandRow( SW_LOCKEYREF( "Commerce", "Stop" ), SW_FUNCTION_NAME_TEXT( CommerceDemoComponent, moveCargo ), static_cast<int32>( DeliveryMovement::Stop ) );
+                addCommandRow( SW_LOCALIZED_MESSAGE( "Commerce", "Run" ).str(), SW_FUNCTION_NAME_TEXT( CommerceDemoComponent, moveCargo ), static_cast<int32>( DeliveryMovement::Run ) );
+                addCommandRow( SW_LOCALIZED_MESSAGE( "Commerce", "Stop" ).str(), SW_FUNCTION_NAME_TEXT( CommerceDemoComponent, moveCargo ), static_cast<int32>( DeliveryMovement::Stop ) );
             }
             else
             {
@@ -282,7 +281,7 @@ namespace sw
         }
         else
         {
-            addCommandRow( SW_LOCKEYREF( "Commerce", "TakeJob" ), SW_FUNCTION_NAME_TEXT( CommerceDemoComponent, acceptJob ) );
+            addCommandRow( SW_LOCALIZED_MESSAGE( "Commerce", "TakeJob" ).str(), SW_FUNCTION_NAME_TEXT( CommerceDemoComponent, acceptJob ) );
         }
         if ( countAuctionMail() > 0 )
             addCommandRow( SW_LOCALIZED_MESSAGE( "Commerce", "ClaimAuctionMail" ).addInteger( "count", countAuctionMail() ).str(), SW_FUNCTION_NAME_TEXT( CommerceDemoComponent, auctionClaim ) );
@@ -331,7 +330,7 @@ namespace sw
             addCommandRow( SW_LOCALIZED_MESSAGE( "Commerce", "Sell" ).addText( "item", pPiece->_itemID.c_str() ).addInteger( "start", start ).addInteger( "buyout", buyout ).str(), SW_FUNCTION_NAME_TEXT( CommerceDemoComponent, auctionList ), slot, start, buyout );
         }
         if ( countAuctionMail() > 0 )
-            addCommandRow( SW_LOCKEYREF( "Commerce", "ClaimMail" ), SW_FUNCTION_NAME_TEXT( CommerceDemoComponent, auctionClaim ) );
+            addCommandRow( SW_LOCALIZED_MESSAGE( "Commerce", "ClaimMail" ).str(), SW_FUNCTION_NAME_TEXT( CommerceDemoComponent, auctionClaim ) );
     }
 
     void CommerceDemoComponent::collectGuildKioskRows()
