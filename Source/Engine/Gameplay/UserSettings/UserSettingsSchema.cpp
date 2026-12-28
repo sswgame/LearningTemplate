@@ -38,8 +38,8 @@ namespace sw
     {
         struct UserSettingsSchemaInternal
         {
-            static constexpr float64 kClampTolerance = 1.0e-6; ///< 범위에 맞춘 값이 원래 값과 달라졌는가
-            static constexpr float64 kRoundTolerance = 1.0e-9; ///< 정수로 맞춘 값이 원래 값과 달라졌는가
+            static constexpr float64 kClampTolerance = MathUtil::kEpsilon; ///< 범위에 맞춘 값이 원래 값과 달라졌는가
+            static constexpr float64 kRoundTolerance = 1.0e-9;             ///< 정수로 맞춘 값이 원래 값과 달라졌는가
 
             static constexpr uint32 kBooleanVariable = EnumUtil::bit<uint32>( GlobalVariableType::Boolean );
             static constexpr uint32 kInt32Variable   = EnumUtil::bit<uint32>( GlobalVariableType::Int32 );

@@ -8,7 +8,7 @@ namespace sw
 {
     namespace
     {
-        constexpr float64 kNetClockRounding = 1.0e-3; ///< 프레임 길이를 더한 실수가 정수 틱 바로 아래에 걸린 것을 그 틱으로 본다
+        constexpr float64 kNetClockRounding = MathUtil::kCoarseEpsilon; ///< 프레임 길이를 더한 실수가 정수 틱 바로 아래에 걸린 것을 그 틱으로 본다
     } // namespace
 
     NetClock::NetClock()

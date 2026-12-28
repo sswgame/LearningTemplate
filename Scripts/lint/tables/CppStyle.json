@@ -132,6 +132,7 @@
                             "heldSeconds$", "shownSeconds$", "^_?(?:age|hover|press|listen|stickRepeat|preview|history|input|now|emitter)Seconds$",
                             "^_?(?:start|end)Seconds$", "(?-i:[a-z](?:Start|End)Seconds$)", "beatToSeconds$"],
     "_facilityOwner": {
+    "Source/Core/Math/MathUtil.h|epsilon": "허용 오차 값을 정하는 곳",
         "Source/Core/Algorithm/VectorUtil.h|sort": "VectorUtil::sortRange · VectorUtil::sortUnique 자신이다",
         "Source/Core/Base/Macros.cpp|bytes": "Base 층은 그 위인 Memory 층의 Memory::copy 를 쓸 수 없다",
         "Source/Core/Base/source_location.h|location": "sw::source_location 자신이다. std 구성(SW_ENABLE_STL_SOURCE_LOCATION)에서는 std::source_location 의 형식 별칭이다",

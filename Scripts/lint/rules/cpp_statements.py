@@ -311,7 +311,10 @@ BANNED_FACILITY = {
     "sort": ("std::sort · std::stable_sort", "VectorUtil::sort · VectorUtil::sortRange(안정 정렬은 SortStability::Stable)"),
     "range": ("목록 전체를 도는 표준 알고리즘", "ContainerUtil::containsIf · countIf · VectorUtil::allOf · reverse · removeIf · removeValue"),
     "contains": ("`x.find( k ) != x.end()` 비교", "ContainerUtil::contains( x, k )"),
+    "epsilon": ("MathUtil 값과 같은 지역 허용 오차", "MathUtil::kEpsilon · kLooseEpsilon · kCoarseEpsilon"),
 }
+#: 이름이 허용 오차이고 값이 1e-6 · 1e-4 · 1e-3 인 지역 상수(규칙 23 `epsilon`, CppStyle.md Constants). 다른 값 · 하한 · 틈은 걸리지 않는다.
+LOCAL_EPSILON = re.compile(r"\bk\w*(?:Epsilon|Tolerance|Slack|Rounding)\w*\s*=\s*(?:1(?:\.0*)?[eE]-0?[346]|0\.000001|0\.0001|0\.001)f?\s*;")
 #: 찾은 반복자를 `end()` 와 견주고 버리는 꼴(규칙 23 `contains`). 반복자를 받아 쓰는 자리는 견줌의 앞이 이름 하나라 걸리지 않는다.
 _CHAIN_LINK = r"[\w:]+(?:\[[^\[\]]*\]|\(\))?"
 DISCARDED_FIND = re.compile(rf"(?<![\w.>:\]\)])(?P<receiver>(?:{_CHAIN_LINK}(?:\.|->))*?{_CHAIN_LINK})(?:\.|->)find\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)\s*(?:!=|==)\s*(?P=receiver)(?:\.|->)c?end\(\)")
@@ -349,6 +352,7 @@ def find_facility_ban_problems(code: str, relative: str) -> list[Finding]:
     matches = [(match.lastgroup, match.start()) for match in BANNED_CALL.finditer(code)]
     if "find(" in code and "end()" in code:
         matches += [("contains", match.start()) for match in DISCARDED_FIND.finditer(code)]
+    matches += [("epsilon", match.start()) for match in LOCAL_EPSILON.finditer(code)]
     for kind, start in matches:
         name, facility = BANNED_FACILITY[kind]
         findings.append((get_line_of(code, start), f"{name} 대신 {facility} 를 쓴다{hint}", "_facilityOwner", f"{relative}|{kind}"))
@@ -1003,6 +1007,8 @@ class CppStyleRule(LintRule):
         assert [key for *_, key in find_paren_init_problems(strip_code(ctor), ["A"], "Source/X/A.h")] == ["Source/X/A.h|_x"], "a parenthesised member is flagged, braces and an iterator pair pass"
         discarded = "if ( _map.find( key ) != _map.end() ) {} bool b = p->_sets[0].find( f( a ) ) == p->_sets[0].end(); auto it = _map.find( key ); if ( it != _map.end() ) {}"
         assert [key for *_, key in find_facility_ban_problems(discarded, "Source/X/A.cpp")] == ["Source/X/A.cpp|contains"] * 2, "a discarded find is a contains, a kept iterator passes"
+        local_epsilons = "constexpr float32 kMoveTolerance = 0.001f; constexpr float64 kTimeSlack = 1.0e-4; constexpr float32 kWideTolerance = 0.01f; constexpr float32 kMinLength = 0.001f;"
+        assert [key for *_, key in find_facility_ban_problems(local_epsilons, "Source/X/A.cpp")] == ["Source/X/A.cpp|epsilon"] * 2, "only a tolerance with a MathUtil value"
         prefixed = "void f( const utf8* str, int32** ppOut, void* pData, bool value, bool& bOutDone, const bool bX );\ntemplate <bool TFlag> struct A { float32* _values; bool _bOn; x = a && &boolValue; };\n"
         assert [message.split("'")[1] for _, message in _find_prefix_problems(prefixed)] == ["str", "_values", "value"], "pointers need p and bools need b"
         internal = "namespace\n{\n    struct FooInternal\n    {\n    };\n}\n"

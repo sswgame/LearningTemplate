@@ -19,7 +19,7 @@ namespace sw
     {
         constexpr float32 kClockHoursPerDay    = 24.0f;
         constexpr float64 kClockHoursPerDay64  = 24.0;
-        constexpr float64 kHourBoundaryEpsilon = 1.0e-6;
+        constexpr float64 kHourBoundaryEpsilon = MathUtil::kEpsilon;
     } // namespace
 
     WorldClock::WorldClock()

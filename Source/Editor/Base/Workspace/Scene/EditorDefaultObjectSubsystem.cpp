@@ -25,7 +25,7 @@ namespace sw::editor
 {
     namespace
     {
-        constexpr float64 kDefaultValueCompareEpsilon = 1e-6;
+        constexpr float64 kDefaultValueCompareEpsilon = MathUtil::kEpsilon;
     } // namespace
 
     /** @brief 프리팹 하나의 씬 밖 원형입니다. 에셋이 바뀌면(다시 읽음) 매니저째 새로 짓는다. */
