@@ -36,7 +36,8 @@ from verify import pinned_tree, preflight_stages, verify_record  # noqa: E402
 from verify.pinned_tree import find_head_drift, find_pinned_tree, hold_pinned_tree, list_include_folders  # noqa: E402
 from verify.preflight_run import BackgroundStage, Job, PreflightRun, Stage, list_start_names  # noqa: E402
 from verify.stage_context import (  # noqa: E402
-    NINJA_DENIED_TEXT, SCRIPTS, PreflightParams, StageContext, StageFailedError, TimeLimit, collect_results, count_out_of_memory, list_failed_ctest, list_pending_ctest,
+    NINJA_DENIED_TEXT, SCRIPTS, PreflightParams, StageContext, StageFailedError, TimeLimit, collect_results, count_out_of_memory, is_failed_ctest_kind, list_failed_ctest,
+    list_pending_ctest,
 )
 from verify.preflight_stages import (  # noqa: E402
     COOKED_PACKS, AppStartup, AssetReferenceLint, BuildStage, ChangedStage, FlakyStage, GpuReleaseStage, ImportedAssets, LintJob, LinuxStage, LoadStage, ServerUnitJob, ExtensionTestsJob, WARMED_SHADERS,
@@ -549,6 +550,14 @@ class StageTest(PreflightTest):
         self.assertIn(f"py -3 -m Scripts verify-history failed gpu-release {SHA} Scenario.hub --passed-stages {b} {c}", shell.list_call)
         folder = self.root / "build" / "Ninja-Release"
         read_stages.assert_called_once_with(folder / "Bin" / DIR_AUTOMATION, (folder / "Testing/Logs/verify.ctest.all.log.start").stat().st_mtime)
+
+    def test_chain_with_no_stage_left_is_not_failed_in_range_run(self) -> None:
+        """범위가 단계를 뺀 실행에서 돌 단계가 남지 않아 건너뜀(종료 13)으로 끝난 체인은 진 것이 아니다. 진 것으로 적으면 다음 실행도 같은 항목을 돌 것 없이 다시 띄운다."""
+        self.assertFalse(is_failed_ctest_kind(None, False), "통과 줄")
+        self.assertFalse(is_failed_ctest_kind("Skipped", True), "범위 실행의 건너뜀")
+        self.assertTrue(is_failed_ctest_kind("Skipped", False), "범위 없는 실행의 건너뜀은 전제를 못 맞춘 것이다")
+        self.assertTrue(is_failed_ctest_kind("Failed", True))
+        self.assertTrue(is_failed_ctest_kind("Timeout", True))
 
     def test_gpu_release_cut_by_time_limit_keeps_unfinished_items(self) -> None:
         """단계 시한이 ctest 를 끊어 끝 요약이 없으면 범위에서 통과한 줄이 없는 항목을 모두 적는다. 칸을 지우면 다음 실행이 통과한 항목까지 범위 전체를 다시 돈다."""
