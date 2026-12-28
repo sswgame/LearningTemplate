@@ -8,15 +8,16 @@
   <!-- 굽 높이(m) — 발 디딤이 발바닥을 그만큼 띄운다. 발목 굽힘 뼈 회전은 아직 없다.
        shortcut: UBC 발 뼈의 로컬 축을 사진 없이 정할 수 없어 높이만 준다. 굽 신발 그림을 붙일 때 사진 시나리오(body_dynamics)로 각을 맞춘다. -->
   <Axis name="Heel.Height" min="0" max="0.12" default="0"/>
-  <!-- 어깨 폭 — 쇄골을 부모(spine_03) 공간 x 로 벌린다. spine_03 을 키우면 목 · 머리까지 넓어진다. 넓은 쪽 2.5 cm 는 짧은 팔(-1)과 겹쳐도 3인칭 두 손 견착이 총에 닿는 범위다(bodyshapehands ③). -->
+  <!-- 어깨 폭 — 쇄골을 부모(spine_03) 공간 x 로 벌린다(임포트가 glTF x 를 뒤집어 왼쇄골이 -x 다: 넓히면 왼쪽이 -, 오른쪽이 +). spine_03 을 키우면 목 · 머리까지 넓어진다.
+       짧은 팔(-1)과 겹친 3인칭 두 손 견착은 리그가 견착 자리를 팔 길이 비만큼 당겨 잡는다(RightHandHold 의 scale_reach). -->
   <Axis name="Shoulder.Width" min="-1" max="1" default="0">
     <Positive>
-      <Bone name="clavicle_l" offset="0.025 0 0"/>
-      <Bone name="clavicle_r" offset="-0.025 0 0"/>
+      <Bone name="clavicle_l" offset="-0.03 0 0"/>
+      <Bone name="clavicle_r" offset="0.03 0 0"/>
     </Positive>
     <Negative>
-      <Bone name="clavicle_l" offset="-0.015 0 0"/>
-      <Bone name="clavicle_r" offset="0.015 0 0"/>
+      <Bone name="clavicle_l" offset="0.015 0 0"/>
+      <Bone name="clavicle_r" offset="-0.015 0 0"/>
     </Negative>
   </Axis>
   <Axis name="Arm.Length" min="-1" max="1" default="0">

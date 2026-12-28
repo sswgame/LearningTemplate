@@ -201,6 +201,9 @@ namespace sw
         bool _bMatchRotation{ false };
         PROPERTY( Name = "keep_end_rotation" )
         bool _bKeepEndRotation{ true };
+        /** @brief 체형이 사슬을 줄인 비만큼 목표를 뿌리 쪽으로 당깁니다(사슬에 맞춰 잡는 자리 — 두 손 견착). 길어진 사슬은 밀지 않습니다. */
+        PROPERTY( Name = "scale_reach" )
+        bool _bScaleReach{ false };
     };
 
     /**

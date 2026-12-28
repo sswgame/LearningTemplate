@@ -237,6 +237,31 @@ SW_TEST_CASE_F( RigIKTest, TwoBoneReachesAndKeepsSegmentLengths )
     SW_EXPECT_NEAR( position( kFootR )._y, 0.1f, 1.0e-4f ); // 다른 다리는 건드리지 않는다
 }
 
+// `scale_reach` 를 켠 노드는 체형으로 짧아진 사슬의 목표를 뿌리 쪽으로 길이 비만큼 당긴다. 끈 노드는 목표 그대로이고, 길어진 사슬은 밀지 않는다.
+SW_TEST_CASE_F( RigIKTest, ScaleReachPullsTheTargetByTheShortLimbRatio )
+{
+    SW_REQUIRE_TRUE( load( R"(<item type="TwoBoneIK" name="Leg" root="hip.l" mid="knee.l" end="foot.l" target="Goal" scale_reach="true" />)" ) );
+    const float3 goal{ -0.2f, 0.3f, 0.3f };
+    const float3 root = position( kHipL );
+    setBone( kGoal, goal );
+    stretchSegments( kHipL, kKneeL, 0.9f );
+    run();
+    SW_EXPECT_NEAR( ( position( kFootL ) - ( root + ( goal - root ) * 0.9f ) ).getLength(), 0.0f, 1.0e-3f );
+
+    _pose.setToReference( _skeleton );
+    setBone( kGoal, goal );
+    stretchSegments( kHipL, kKneeL, 1.1f );
+    run();
+    SW_EXPECT_NEAR( ( position( kFootL ) - goal ).getLength(), 0.0f, 1.0e-3f );
+
+    SW_REQUIRE_TRUE( load( R"(<item type="TwoBoneIK" name="Leg" root="hip.l" mid="knee.l" end="foot.l" target="Goal" />)" ) );
+    _pose.setToReference( _skeleton );
+    setBone( kGoal, goal );
+    stretchSegments( kHipL, kKneeL, 0.9f );
+    run();
+    SW_EXPECT_NEAR( ( position( kFootL ) - goal ).getLength(), 0.0f, 1.0e-3f );
+}
+
 // 점 대상(`point`)은 호스트 값이 없으면 노드가 쉬고, 값의 가중치만큼 애니메이션 끝 본에서 점으로 섞는다.
 SW_TEST_CASE_F( RigIKTest, PointTargetBlendsByTheHostWeight )
 {

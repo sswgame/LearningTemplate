@@ -32,7 +32,7 @@
 	<AdvanceSimulation frames="60"/> <!-- 걷는 1 초 동안 손이 닿는다(시간이 내용) -->
 	<Expect watch="Shooter.HandReachError" atMost="0.03"/>
 	<Release slot="Key.S"/>
-	<!-- ⑶ 어깨 폭 극값(짧은 팔 그대로 — 가장 멀다. 넓은 쪽 2.5 cm 가 이 조합에서 닿는 한도다) -->
+	<!-- ⑶ 어깨 폭 극값(짧은 팔 그대로 — 견착 자리를 팔 길이 비만큼 당겨 두 극값 모두 닿는다) -->
 	<DevCommand line="exec PlayerBody applySliderValue ShoulderWidth 1"/>
 	<WaitUntil watch="Appearance.Value" target="PlayerBody" key="ShoulderWidth" near="1" timeoutFrames="2"/>
 	<WaitUntil watch="Appearance.Idle" target="PlayerBody" equals="1" timeoutFrames="300"/>

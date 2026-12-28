@@ -4,6 +4,7 @@
 
 #include "Engine/Animation/Skeletal/Pose.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
+#include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/World/Character/Fit/BodyShapeSet.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -120,6 +121,39 @@ SW_TEST_CASE( BodyShapeChannelsTest, ProportionScaleStaysOnItsSegment )
     sw::vector<sw::float4x4> models;
     pose.computeModelSpace( skeleton.getParentIndices(), models );
     SW_EXPECT_NEAR( 0.94f, sw::BoneTransform::makeFromMatrix( models[1] )._scale._y, 1e-5f ); // 0.94 × 0.94 가 아니다
+}
+
+/**
+ * @brief [BodyShapeChannelsTest] UBC 몸 데이터의 `Shoulder.Width` 는 + 가 두 어깨를 벌리고 - 가 좁힌다 — 임포트가 x 를 뒤집어 왼쇄골이 -x 라 부호를 거꾸로 적기 쉽다
+ */
+SW_TEST_CASE( BodyShapeChannelsTest, UbcShoulderWidthSignFollowsTheSliderDirection )
+{
+    const sw::shared_ptr<const sw::BodyShapeSet> pShapes   = sw::SharedAssetCache<sw::BodyShapeSet>::acquire( "common/characters/ubc/body/ubc.bodyshape.xml" ).snapshot();
+    const sw::shared_ptr<const sw::Skeleton>     pSkeleton = sw::SharedAssetCache<sw::Skeleton>::acquire( "common/rigs/quaternius/bodies/superhero_male_full_body/superhero_male_full_body.skeleton.xml" ).snapshot();
+    SW_REQUIRE_TRUE( pShapes != nullptr && pSkeleton != nullptr );
+    const sw::optional<uint32> leftArm  = pSkeleton->findBoneIndex( sw::hashed_string( "upperarm_l" ) );
+    const sw::optional<uint32> rightArm = pSkeleton->findBoneIndex( sw::hashed_string( "upperarm_r" ) );
+    SW_REQUIRE_TRUE( leftArm.has_value() && rightArm.has_value() );
+
+    const auto measureWidth = [&]( float32 value )
+    {
+        const sw::BodyShapeValue values[] = {
+            { sw::hashed_string( "Shoulder.Width" ), value }
+        };
+        sw::vector<sw::BodyMorphWeight> morphs;
+        sw::BoneProportion              proportion;
+        sw::ValidationContext           issues;
+        (void)pShapes->evaluate( sw::vector_reference<const sw::BodyShapeValue>( values, 1 ), morphs, proportion, issues );
+        sw::Pose pose;
+        pose.setToReference( *pSkeleton );
+        proportion.applyToPose( *pSkeleton, pose );
+        sw::vector<sw::float4x4> models;
+        pose.computeModelSpace( pSkeleton->getParentIndices(), models );
+        return ( models[*leftArm].getTranslation() - models[*rightArm].getTranslation() ).getLength();
+    };
+    const float32 restWidth = measureWidth( 0.0f );
+    SW_EXPECT_TRUE( measureWidth( 1.0f ) > restWidth + 0.05f );
+    SW_EXPECT_TRUE( measureWidth( -1.0f ) < restWidth - 0.02f );
 }
 
 SW_TEST_FILE_END()
