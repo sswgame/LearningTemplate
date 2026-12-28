@@ -28,6 +28,7 @@
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Character/Movement/CharacterTraversalDef.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterAppearanceComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Gimmick/Combat/ExplosiveBarrelComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Vehicle/DismountOnDeathComponent.h"
 
 namespace sw
@@ -212,6 +213,12 @@ namespace sw
         {
             context.deferPostTickOnComponent( *this, []( VehicleSeatComponent& seat )
             { seat.restoreRider(); } );
+            return;
+        }
+        if ( isFree() == false && isVehicleDestroyed() )
+        {
+            context.deferPostTickOnComponent( *this, []( VehicleSeatComponent& seat )
+            { seat.ejectRider(); } );
             return;
         }
         const SceneComponent* pRoot    = findOwnerScene();
@@ -421,6 +428,8 @@ namespace sw
             return MountResult::SeatTaken;
         if ( seat.allowsRider( owner.getHandle() ) == false )
             return MountResult::NotAllowed;
+        if ( seat.isVehicleDestroyed() )
+            return MountResult::Destroyed;
         const float3 riderPosition   = pRiderRoot->getWorldPosition();
         const float3 vehiclePosition = pVehicleRoot->getWorldPosition();
         if ( float3::getHorizontalDistance( riderPosition, vehiclePosition ) > seat.getEnterDistance() )
@@ -497,6 +506,21 @@ namespace sw
     {
         VehicleSeatComponent* pSeat = findSeatOf( riderPawn );
         return pSeat != nullptr && pSeat->releaseRider( riderPawn, bForced );
+    }
+
+    bool VehicleSeatComponent::isVehicleDestroyed() const
+    {
+        const ExplosiveBarrelComponent* const pBarrel = getOwner().getComponent<ExplosiveBarrelComponent>();
+        return pBarrel != nullptr && pBarrel->hasExploded();
+    }
+
+    void VehicleSeatComponent::ejectRider()
+    {
+        GameObjectManager* const pManager = findMutableManager();
+        GameObject* const        pRider   = pManager != nullptr && _occupant.isValid() ? pManager->resolveGameObject( _occupant ) : nullptr;
+        PawnComponent* const     pPawn    = pRider != nullptr ? pRider->getComponent<PawnComponent>() : nullptr;
+        if ( pPawn != nullptr )
+            (void)releaseRider( *pPawn, true );
     }
 
     bool VehicleSeatComponent::releaseRider( PawnComponent& riderPawn, bool bForced )

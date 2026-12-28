@@ -141,6 +141,8 @@ namespace sw
         void stepProjectiles( GameObject& owner );
         /** @brief 탄 사건 하나를 피해 · 셈 · 표면 반응으로 옮깁니다. */
         void handleProjectileEvent( GameObject& owner, const TurretShotWorld& world, const ProjectileEvent& event );
+        /** @brief @p owner 의 좌석 가운데 누가 앉은 것이 있는지입니다. */
+        static bool hasRider( const GameObject& owner );
         /** @brief 지금 겨눈 쪽으로 한 발 쏩니다. */
         void fireAt( GameObject& owner, const GameObject& victim, const float3& origin, const float3& direction );
         /** @brief 날아가는 탄 한 발을 @p direction 으로 띄웁니다. */
@@ -180,6 +182,8 @@ namespace sw
         float32 _recoverRadius{ 3.0f };
         PROPERTY( Category = "Turret", DisplayName = "Fire Forward", Tooltip = "Fire along the forward axis every interval instead of at tagged targets" )
         uint8 _bFireForward : 1;
+        PROPERTY( Category = "Turret", DisplayName = "Needs Rider", Tooltip = "Vehicle gun: acts only while a seat on this object is occupied" )
+        uint8 _bNeedsRider : 1;
         PROPERTY( RuntimeState, Category = "Turret", DisplayName = "Stick Count", Tooltip = "Runtime" )
         int32 _stickCount{ 0 };
         PROPERTY( RuntimeState, Category = "Turret", DisplayName = "Bounce Count", Tooltip = "Runtime" )
