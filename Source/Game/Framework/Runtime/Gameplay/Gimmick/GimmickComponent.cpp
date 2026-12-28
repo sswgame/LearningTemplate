@@ -22,6 +22,7 @@
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Base/Trigger/OccupantIndex.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickDef.h"
+#include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickSceneOps.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Trigger/GimmickTriggerComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Trigger/LaserRedirectComponent.h"
@@ -62,6 +63,15 @@ namespace sw
                 context.setSource( 0, context.getSourceLabel() );
             }
 
+            /** @brief 틱 뒤로 미룬 스폰 하나입니다. 칸을 값으로 캡처하면 인라인 버퍼(40 B)를 넘어 공유 사본 하나로 넘긴다. */
+            struct SpawnRequest
+            {
+                AssetID          _prefab;
+                float3           _position;
+                GameObjectHandle _spawner; ///< 세우는 기믹의 오브젝트
+                hashed_string    _node;    ///< 세우는 Spawner 노드의 id
+            };
+
             /** @brief 무버가 따르는 스플라인입니다. 대상에 없으면 회로 주인의 것입니다. */
             static const SplineComponent* findMoverSpline( const GameObject& target, const Component& self )
             {
@@ -74,290 +84,237 @@ namespace sw
         const StatefulComponentAutoRegister<GimmickComponent> s_gimmickComponentStateRegistration{ "GimmickComponent" };
     } // namespace
 
-    struct GimmickComponent::BindingInfo
+    // ------------------------------------------------------------------------------
+    // 묶기
+    // ------------------------------------------------------------------------------
+    /** @brief 근접 노드의 태그를 한 번 찾습니다. 선언되지 않은 이름이면 노드를 묶지 않는다 — 빈 태그 거르기는 모든 오브젝트에 맞는다. */
+    bool GimmickSceneOps::bindProximity( GimmickComponent& self, int32 node, const GameObject* /*pTarget*/ )
     {
-        /** @brief 노드의 대상에 있어야 하는 것입니다. 뒤 값은 앞 값을 포함한다. */
-        enum class TargetNeed : uint8
-        {
-            Nothing = 0,
-            Trigger,       ///< `GimmickTriggerComponent`
-            OverlapSensor, ///< 트리거와 겹침 감지체(겹친 것을 읽는다)
-        };
-
-        /** @brief 트리거 읽기 한 번이 받는 것입니다. */
-        struct TriggerContext
-        {
-            const GameObjectManager&       _manager;
-            const GameObject&              _target;
-            const GimmickTriggerComponent* _pTrigger; ///< `_targetNeed` 가 `Nothing` 인 줄은 찾지 않는다(nullptr)
-            int32                          _node;
-            bool                           _bFirstStep; ///< 이번 틱의 첫 스텝(충격은 여기서만 읽는다)
-        };
-
-        /** @brief 액추에이터 적용 한 번이 받는 것입니다. */
-        struct ActuatorContext
-        {
-            GameObjectManager&     _manager;
-            GameObject&            _target;
-            SceneComponent*        _pScene;
-            const GimmickRestPose& _pose;
-            int32                  _node;
-            float32                _value; ///< `Gimmick::getActuatorValue`(열림 · 거리 · 높이 · 각도)
-        };
-
-        using BindFunction          = bool ( * )( GimmickComponent& self, int32 node, const GameObject* pTarget );
-        using ReadFunction          = void ( * )( GimmickComponent& self, const TriggerContext& context );
-        using ApplyFunction         = void ( * )( GimmickComponent& self, const ActuatorContext& context );
-        using OffTickSampleFunction = float32 ( GimmickTriggerComponent::* )() const;
-
-        const utf8*           _pType;
-        const utf8*           _paramNames[kMaxBoundParam]; ///< 줄의 함수가 읽는 매개변수 이름(빈 칸은 nullptr). `getBoundParam` 의 칸 순서다
-        const utf8*           _pOutput;                    ///< 작동기가 읽는 출력 이름(없으면 nullptr)
-        bool                  _bPulse;                     ///< 출력이 켜진 스텝마다 한 번씩 도는 펄스 작동기(`recordPulse`). 아니면 틱의 마지막 값만 적용한다
-        TargetNeed            _targetNeed;
-        BindFunction          _pBind;          ///< 노드를 묶을 때 한 번 부른다(대상이 없으면 nullptr 을 받는다). false 면 그 노드를 묶지 않는다
-        OffTickSampleFunction _pSampleOffTick; ///< 틱 밖에서 받아 두는 값(`_plateWeights`). 남의 컴포넌트를 읽어 틱의 스텝이 바로 부를 수 없는 것
-        ReadFunction          _pRead;          ///< 트리거: 스텝마다 대상에서 읽어 회로에 넣는다
-        ApplyFunction         _pApply;         ///< 액추에이터: 회로 값을 대상에 적용한다
-
-        // ------------------------------------------------------------------------------
-        // 묶기
-        // ------------------------------------------------------------------------------
-        /** @brief 근접 노드의 태그를 한 번 찾습니다. 선언되지 않은 이름이면 노드를 묶지 않는다 — 빈 태그 거르기는 모든 오브젝트에 맞는다. */
-        static bool bindProximity( GimmickComponent& self, int32 node, const GameObject* /*pTarget*/ )
-        {
-            const string& tagText = self._circuit.getParamText( self.getBoundParam( node, 0 ) );
-            if ( tagText.empty() )
-                return true;
-            const expected<TagID> tag = TagRegistry::resolve( tagText, self._circuit.getNodeID( node ).c_str() );
-            if ( tag.has_value() )
-                self._nodeTags[static_cast<size_t>( node )].addTag( *tag );
-            return tag.has_value();
-        }
-
-        /** @brief 무버가 따르는 스플라인의 길이를 회로에 넣습니다. */
-        static bool bindMover( GimmickComponent& self, int32 node, const GameObject* pTarget )
-        {
-            const SplineComponent* pSpline = pTarget != nullptr ? GimmickComponentInternal::findMoverSpline( *pTarget, self ) : nullptr;
-            if ( pSpline != nullptr && pSpline->getWorldPath().isValid() )
-                self._circuit.setPathLength( node, pSpline->getWorldPath().getLength() );
+        const string& tagText = self._circuit.getParamText( self.getBoundParam( node, 0 ) );
+        if ( tagText.empty() )
             return true;
-        }
+        const expected<TagID> tag = TagRegistry::resolve( tagText, self._circuit.getNodeID( node ).c_str() );
+        if ( tag.has_value() )
+            self._nodeTags[static_cast<size_t>( node )].addTag( *tag );
+        return tag.has_value();
+    }
 
-        // ------------------------------------------------------------------------------
-        // 트리거 읽기
-        // ------------------------------------------------------------------------------
-        static void readVolume( GimmickComponent& self, const TriggerContext& context )
-        {
-            if ( context._pTrigger != nullptr )
-                self._circuit.setTriggerValue( context._node, static_cast<float32>( context._pTrigger->getOccupantCount() ) );
-        }
+    /** @brief 무버가 따르는 스플라인의 길이를 회로에 넣습니다. */
+    bool GimmickSceneOps::bindMover( GimmickComponent& self, int32 node, const GameObject* pTarget )
+    {
+        const SplineComponent* pSpline = pTarget != nullptr ? GimmickComponentInternal::findMoverSpline( *pTarget, self ) : nullptr;
+        if ( pSpline != nullptr && pSpline->getWorldPath().isValid() )
+            self._circuit.setPathLength( node, pSpline->getWorldPath().getLength() );
+        return true;
+    }
 
-        /** @brief 무게는 틱 밖에서 받은 사본이다(`_pSampleOffTick`). */
-        static void readPressurePlate( GimmickComponent& self, const TriggerContext& context )
-        {
-            const size_t index = static_cast<size_t>( context._node );
-            if ( context._pTrigger != nullptr && index < self._plateWeights.size() )
-                self._circuit.setTriggerValue( context._node, self._plateWeights[index] );
-        }
+    float32 GimmickSceneOps::samplePlateWeight( const GimmickTriggerComponent& trigger )
+    { return trigger.computeOccupantWeight(); }
 
-        static void readDamage( GimmickComponent& self, const TriggerContext& context )
-        {
-            if ( context._pTrigger == nullptr )
-                return;
-            const float32 impulse = self.readTriggerImpulse( *context._pTrigger, &GimmickTriggerComponent::peekDamage, &GimmickTriggerComponent::acknowledgeDamage, context._bFirstStep );
-            self._circuit.addTriggerImpulse( context._node, impulse );
-        }
+    // ------------------------------------------------------------------------------
+    // 트리거 읽기
+    // ------------------------------------------------------------------------------
+    void GimmickSceneOps::readVolume( GimmickComponent& self, const GimmickTriggerContext& context )
+    {
+        if ( context._pTrigger != nullptr )
+            self._circuit.setTriggerValue( context._node, static_cast<float32>( context._pTrigger->getOccupantCount() ) );
+    }
 
-        static void readInteraction( GimmickComponent& self, const TriggerContext& context )
-        {
-            if ( context._pTrigger == nullptr )
-                return;
-            const float32 impulse = self.readTriggerImpulse( *context._pTrigger, &GimmickTriggerComponent::peekUses, &GimmickTriggerComponent::acknowledgeUses, context._bFirstStep );
-            self._circuit.addTriggerImpulse( context._node, impulse );
-        }
+    /** @brief 무게는 틱 밖에서 받은 사본이다(`_pSampleOffTick`). */
+    void GimmickSceneOps::readPressurePlate( GimmickComponent& self, const GimmickTriggerContext& context )
+    {
+        const size_t index = static_cast<size_t>( context._node );
+        if ( context._pTrigger != nullptr && index < self._plateWeights.size() )
+            self._circuit.setTriggerValue( context._node, self._plateWeights[index] );
+    }
 
-        static void readSignal( GimmickComponent& self, const TriggerContext& context )
-        {
-            if ( context._pTrigger != nullptr )
-                self._circuit.setTriggerValue( context._node, context._pTrigger->getSignal() );
-        }
+    void GimmickSceneOps::readDamage( GimmickComponent& self, const GimmickTriggerContext& context )
+    {
+        if ( context._pTrigger == nullptr )
+            return;
+        const float32 impulse = self.readTriggerImpulse( *context._pTrigger, &GimmickTriggerComponent::peekDamage, &GimmickTriggerComponent::acknowledgeDamage, context._bFirstStep );
+        self._circuit.addTriggerImpulse( context._node, impulse );
+    }
 
-        /** @brief 대상 위치에서 `direction`(대상 회전 적용) × `range` 광선이 막혔으면 1 입니다. */
-        static void readLaser( GimmickComponent& self, const TriggerContext& context )
-        {
-            const SceneComponent* pScene   = context._target.getPrimarySceneComponent();
-            bool                  bBlocked = false;
-            if ( pScene != nullptr )
-            {
-                const float4x4                 world     = pScene->getWorldMatrix();
-                const float3                   origin    = pScene->getWorldPosition();
-                const float3                   direction = float3::transformVector( self._circuit.getParamVector( self.getBoundParam( context._node, 0 ) ), world ).normalized();
-                const float32                  range     = self._circuit.getParamNumber( self.getBoundParam( context._node, 1 ) );
-                const ScenePhysicsRaycastQuery query{ context._manager };
-                bBlocked = LaserRedirectComponent::traceBlocked( query, context._manager, origin, direction, range, context._target.getObjectID() );
-            }
-            self._circuit.setTriggerValue( context._node, bBlocked ? 1.0f : 0.0f );
-        }
+    void GimmickSceneOps::readInteraction( GimmickComponent& self, const GimmickTriggerContext& context )
+    {
+        if ( context._pTrigger == nullptr )
+            return;
+        const float32 impulse = self.readTriggerImpulse( *context._pTrigger, &GimmickTriggerComponent::peekUses, &GimmickTriggerComponent::acknowledgeUses, context._bFirstStep );
+        self._circuit.addTriggerImpulse( context._node, impulse );
+    }
 
-        /** @brief `tag` 를 가진 가장 가까운 오브젝트까지의 거리입니다(`planar` 면 Z 를 뺀다). 태그가 없거나 아무도 없으면 먼 값이다. */
-        static void readProximity( GimmickComponent& self, const TriggerContext& context )
-        {
-            const size_t          index        = static_cast<size_t>( context._node );
-            const SceneComponent* pScene       = context._target.getPrimarySceneComponent();
-            const bool            bNoTagFilter = index >= self._nodeTags.size() || self._nodeTags[index].getTagCount() == 0 || pScene == nullptr;
-            float32               distance     = GimmickComponentInternal::kFarDistance;
-            if ( bNoTagFilter == false )
-            {
-                const bool              bPlanar = self._circuit.getParamNumber( self.getBoundParam( context._node, 1 ) ) != 0.0f;
-                const optional<float32> nearest = GimmickUtil::findNearestTaggedDistance( context._manager, self._nodeTags[index], pScene->getWorldPosition(),
-                                                                                          context._target.getObjectID(), bPlanar, self._taggedList );
-                if ( nearest.has_value() )
-                    distance = *nearest;
-            }
-            self._circuit.setTriggerValue( context._node, distance );
-        }
+    void GimmickSceneOps::readSignal( GimmickComponent& self, const GimmickTriggerContext& context )
+    {
+        if ( context._pTrigger != nullptr )
+            self._circuit.setTriggerValue( context._node, context._pTrigger->getSignal() );
+    }
 
-        /** @brief Spawner 는 제 노드가 세워 지금 살아 있는 수를 읽는다(maxAlive 가 본다). */
-        static void readSpawner( GimmickComponent& self, const TriggerContext& context )
+    /** @brief 대상 위치에서 `direction`(대상 회전 적용) × `range` 광선이 막혔으면 1 입니다. */
+    void GimmickSceneOps::readLaser( GimmickComponent& self, const GimmickTriggerContext& context )
+    {
+        const SceneComponent* pScene   = context._target.getPrimarySceneComponent();
+        bool                  bBlocked = false;
+        if ( pScene != nullptr )
         {
-            self._circuit.setTriggerValue( context._node, static_cast<float32>( self.countLiveSpawns( context._manager, context._node ) ) );
+            const float4x4                 world     = pScene->getWorldMatrix();
+            const float3                   origin    = pScene->getWorldPosition();
+            const float3                   direction = float3::transformVector( self._circuit.getParamVector( self.getBoundParam( context._node, 0 ) ), world ).normalized();
+            const float32                  range     = self._circuit.getParamNumber( self.getBoundParam( context._node, 1 ) );
+            const ScenePhysicsRaycastQuery query{ context._manager };
+            bBlocked = LaserRedirectComponent::traceBlocked( query, context._manager, origin, direction, range, context._target.getObjectID() );
         }
+        self._circuit.setTriggerValue( context._node, bBlocked ? 1.0f : 0.0f );
+    }
 
-        // ------------------------------------------------------------------------------
-        // 액추에이터 적용
-        // ------------------------------------------------------------------------------
-        static void applyDoor( GimmickComponent& self, const ActuatorContext& context )
+    /** @brief `tag` 를 가진 가장 가까운 오브젝트까지의 거리입니다(`planar` 면 Z 를 뺀다). 태그가 없거나 아무도 없으면 먼 값이다. */
+    void GimmickSceneOps::readProximity( GimmickComponent& self, const GimmickTriggerContext& context )
+    {
+        const size_t          index        = static_cast<size_t>( context._node );
+        const SceneComponent* pScene       = context._target.getPrimarySceneComponent();
+        const bool            bNoTagFilter = index >= self._nodeTags.size() || self._nodeTags[index].getTagCount() == 0 || pScene == nullptr;
+        float32               distance     = GimmickComponentInternal::kFarDistance;
+        if ( bNoTagFilter == false )
         {
-            if ( context._pScene == nullptr )
-                return;
-            using Internal = GimmickComponentInternal;
+            const bool              bPlanar = self._circuit.getParamNumber( self.getBoundParam( context._node, 1 ) ) != 0.0f;
+            const optional<float32> nearest = GimmickUtil::findNearestTaggedDistance( context._manager, self._nodeTags[index], pScene->getWorldPosition(),
+                                                                                      context._target.getObjectID(), bPlanar, self._taggedList );
+            if ( nearest.has_value() )
+                distance = *nearest;
+        }
+        self._circuit.setTriggerValue( context._node, distance );
+    }
+
+    /** @brief Spawner 는 제 노드가 세워 지금 살아 있는 수를 읽는다(maxAlive 가 본다). */
+    void GimmickSceneOps::readSpawner( GimmickComponent& self, const GimmickTriggerContext& context )
+    {
+        self._circuit.setTriggerValue( context._node, static_cast<float32>( self.countLiveSpawns( context._manager, context._node ) ) );
+    }
+
+    // ------------------------------------------------------------------------------
+    // 액추에이터 적용
+    // ------------------------------------------------------------------------------
+    void GimmickSceneOps::applyDoor( GimmickComponent& self, const GimmickActuatorContext& context )
+    {
+        if ( context._pScene == nullptr )
+            return;
+        using Internal = GimmickComponentInternal;
+        context._pScene->setZeroOriginPosition( context._pose._position + self._circuit.getParamVector( self.getBoundParam( context._node, 0 ) ) * context._value );
+        context._pScene->setLocalRotation( context._pose._rotation + Internal::toRadians( self._circuit.getParamVector( self.getBoundParam( context._node, 1 ) ) ) * context._value );
+    }
+
+    void GimmickSceneOps::applyElevator( GimmickComponent& self, const GimmickActuatorContext& context )
+    {
+        if ( context._pScene != nullptr )
             context._pScene->setZeroOriginPosition( context._pose._position + self._circuit.getParamVector( self.getBoundParam( context._node, 0 ) ) * context._value );
-            context._pScene->setLocalRotation( context._pose._rotation + Internal::toRadians( self._circuit.getParamVector( self.getBoundParam( context._node, 1 ) ) ) * context._value );
-        }
+    }
 
-        static void applyElevator( GimmickComponent& self, const ActuatorContext& context )
-        {
-            if ( context._pScene != nullptr )
-                context._pScene->setZeroOriginPosition( context._pose._position + self._circuit.getParamVector( self.getBoundParam( context._node, 0 ) ) * context._value );
-        }
+    void GimmickSceneOps::applyRotator( GimmickComponent& self, const GimmickActuatorContext& context )
+    {
+        using Internal = GimmickComponentInternal;
+        if ( context._pScene != nullptr )
+            context._pScene->setLocalRotation( context._pose._rotation + Internal::toRadians( self._circuit.getParamVector( self.getBoundParam( context._node, 0 ) ) * context._value ) );
+    }
 
-        static void applyRotator( GimmickComponent& self, const ActuatorContext& context )
-        {
-            using Internal = GimmickComponentInternal;
-            if ( context._pScene != nullptr )
-                context._pScene->setLocalRotation( context._pose._rotation + Internal::toRadians( self._circuit.getParamVector( self.getBoundParam( context._node, 0 ) ) * context._value ) );
-        }
+    /** @brief 무버는 대상(없으면 회로 주인)의 스플라인에서 값(거리) 위치로 옮깁니다. `faceForward` 면 진행 방향으로 돌립니다. */
+    void GimmickSceneOps::applyMover( GimmickComponent& self, const GimmickActuatorContext& context )
+    {
+        const SplineComponent* pSpline            = GimmickComponentInternal::findMoverSpline( context._target, self );
+        const bool             bSplineUnavailable = context._pScene == nullptr || pSpline == nullptr || pSpline->getWorldPath().isValid() == false;
+        if ( bSplineUnavailable )
+            return;
+        const SplineSample sample = pSpline->getWorldPath().sampleAtDistance( context._value );
+        context._pScene->setWorldPosition( sample._position );
+        if ( self._circuit.getParamNumber( self.getBoundParam( context._node, 0 ) ) != 0.0f )
+            context._pScene->setLocalRotation( float3{ context._pose._rotation._x, OrientationUtil::computeYaw( sample._tangent ), context._pose._rotation._z } );
+    }
 
-        /** @brief 무버는 대상(없으면 회로 주인)의 스플라인에서 값(거리) 위치로 옮깁니다. `faceForward` 면 진행 방향으로 돌립니다. */
-        static void applyMover( GimmickComponent& self, const ActuatorContext& context )
+    /** @brief 피해 틱 출력이 켜진 스텝마다(`recordPulse`) 대상 트리거 안의 오브젝트마다 피해를 줍니다. */
+    void GimmickSceneOps::applyHazard( GimmickComponent& self, const GimmickActuatorContext& context )
+    {
+        const GimmickTriggerComponent* pTrigger = context._target.getComponent<GimmickTriggerComponent>();
+        if ( pTrigger == nullptr )
+            return;
+        static const hashed_string type( "Hazard" ); // 틱마다 불린다 — 이름은 한 번만 만든다
+        const float32              damage = self._circuit.getParamNumber( self.getBoundParam( context._node, 0 ) );
+        for ( const GameObjectHandle& handle : pTrigger->getOccupants() )
         {
-            const SplineComponent* pSpline            = GimmickComponentInternal::findMoverSpline( context._target, self );
-            const bool             bSplineUnavailable = context._pScene == nullptr || pSpline == nullptr || pSpline->getWorldPath().isValid() == false;
-            if ( bSplineUnavailable )
+            GameObject* pVictim = context._manager.resolveGameObject( handle );
+            if ( pVictim != nullptr )
+                GimmickUtil::applyDamage( *pVictim, &context._target, type, damage );
+        }
+    }
+
+    /** @brief 라이트 세기를 `Lit` 출력에 맞춥니다. 컴포넌트 상태를 바꾸므로 틱 뒤로 미룹니다. */
+    void GimmickSceneOps::applyLight( GimmickComponent& self, const GimmickActuatorContext& context )
+    {
+        LightComponent* pLight = context._target.getComponent<LightComponent>();
+        if ( pLight == nullptr )
+            return;
+        const bool    bLit      = self._circuit.getOutput( context._node, self.getBoundOutput( context._node ) );
+        const float32 intensity = bLit ? context._pose._intensity * self._circuit.getParamNumber( self.getBoundParam( context._node, 0 ) ) : 0.0f;
+        if ( pLight->getIntensity() == intensity )
+            return;
+        const TComponentHandle<LightComponent> light{ pLight };
+        GameObjectManager*                     pManager = &context._manager;
+        context._manager.executeOrDeferPostTick( [pManager, light, intensity]
+        {
+            LightComponent* pResolved = pManager->resolveComponent( light );
+            if ( pResolved != nullptr )
+                pResolved->setIntensity( intensity );
+        } );
+    }
+
+    /** @brief 대상을 `Enabled` 출력에 맞춰 켜고 끕니다. 회로 주인은 끄지 않습니다. 활성 상태 변경은 틱 뒤로 미룹니다. */
+    void GimmickSceneOps::applyEnable( GimmickComponent& self, const GimmickActuatorContext& context )
+    {
+        const bool bEnabled = self._circuit.getOutput( context._node, self.getBoundOutput( context._node ) );
+        if ( context._target.isActiveSelf() == bEnabled || &context._target == &self.getOwner() )
+            return;
+        const GameObjectHandle object   = context._target.getHandle();
+        GameObjectManager*     pManager = &context._manager;
+        context._manager.executeOrDeferPostTick( [pManager, object, bEnabled]
+        {
+            GameObject* pResolved = pManager->resolveGameObject( object );
+            if ( pResolved != nullptr )
+                pResolved->setActive( bEnabled );
+        } );
+    }
+
+    /**
+     * @brief 스폰 출력이 켜진 스텝마다(`recordPulse`) 프리팹을 대상 위치(오프셋 더함)에 스폰합니다. 스폰은 틱 뒤로 미룹니다.
+     * @details 세운 오브젝트에 표지(`GimmickSpawnedComponent`)를 달아 이 기믹의 이 노드가 살아 있는 수를 센다(`readSpawner`).
+     */
+    void GimmickSceneOps::applySpawner( GimmickComponent& self, const GimmickActuatorContext& context )
+    {
+        const AssetID& prefab       = self._circuit.getParamAsset( self.getBoundParam( context._node, 0 ) );
+        const bool     bCannotSpawn = prefab.isEmpty() || context._pScene == nullptr;
+        if ( bCannotSpawn )
+            return;
+        const float3                                 position = context._pScene->getWorldPosition() + self._circuit.getParamVector( self.getBoundParam( context._node, 1 ) );
+        GameObjectManager*                           pManager = &context._manager;
+        const GimmickComponentInternal::SpawnRequest request{ prefab, position, self.getOwner().getHandle(), self._circuit.getNodeID( context._node ) };
+        context._manager.executeOrDeferPostTick( [pManager, pRequest = sw::make_shared<const GimmickComponentInternal::SpawnRequest>( request )]
+        {
+            GameObject* pSpawned = PrefabCache::spawnInScene( *pManager, pRequest->_prefab.view(), SpawnLifetime::Persistent );
+            if ( pSpawned == nullptr )
                 return;
-            const SplineSample sample = pSpline->getWorldPath().sampleAtDistance( context._value );
-            context._pScene->setWorldPosition( sample._position );
-            if ( self._circuit.getParamNumber( self.getBoundParam( context._node, 0 ) ) != 0.0f )
-                context._pScene->setLocalRotation( float3{ context._pose._rotation._x, OrientationUtil::computeYaw( sample._tangent ), context._pose._rotation._z } );
-        }
+            SceneComponent* pSpawnedScene = pSpawned->getPrimarySceneComponent();
+            if ( pSpawnedScene != nullptr )
+                pSpawnedScene->setWorldPosition( pRequest->_position );
+            GimmickSpawnedComponent::mark( *pSpawned, pRequest->_spawner, pRequest->_node );
+        } );
+    }
 
-        /** @brief 피해 틱 출력이 켜진 스텝마다(`recordPulse`) 대상 트리거 안의 오브젝트마다 피해를 줍니다. */
-        static void applyHazard( GimmickComponent& self, const ActuatorContext& context )
-        {
-            const GimmickTriggerComponent* pTrigger = context._target.getComponent<GimmickTriggerComponent>();
-            if ( pTrigger == nullptr )
-                return;
-            static const hashed_string type( "Hazard" ); // 틱마다 불린다 — 이름은 한 번만 만든다
-            const float32              damage = self._circuit.getParamNumber( self.getBoundParam( context._node, 0 ) );
-            for ( const GameObjectHandle& handle : pTrigger->getOccupants() )
-            {
-                GameObject* pVictim = context._manager.resolveGameObject( handle );
-                if ( pVictim != nullptr )
-                    GimmickUtil::applyDamage( *pVictim, &context._target, type, damage );
-            }
-        }
-
-        /** @brief 라이트 세기를 `Lit` 출력에 맞춥니다. 컴포넌트 상태를 바꾸므로 틱 뒤로 미룹니다. */
-        static void applyLight( GimmickComponent& self, const ActuatorContext& context )
-        {
-            LightComponent* pLight = context._target.getComponent<LightComponent>();
-            if ( pLight == nullptr )
-                return;
-            const bool    bLit      = self._circuit.getOutput( context._node, self.getBoundOutput( context._node ) );
-            const float32 intensity = bLit ? context._pose._intensity * self._circuit.getParamNumber( self.getBoundParam( context._node, 0 ) ) : 0.0f;
-            if ( pLight->getIntensity() == intensity )
-                return;
-            const TComponentHandle<LightComponent> light{ pLight };
-            GameObjectManager*                     pManager = &context._manager;
-            context._manager.executeOrDeferPostTick( [pManager, light, intensity]
-            {
-                LightComponent* pResolved = pManager->resolveComponent( light );
-                if ( pResolved != nullptr )
-                    pResolved->setIntensity( intensity );
-            } );
-        }
-
-        /** @brief 대상을 `Enabled` 출력에 맞춰 켜고 끕니다. 회로 주인은 끄지 않습니다. 활성 상태 변경은 틱 뒤로 미룹니다. */
-        static void applyEnable( GimmickComponent& self, const ActuatorContext& context )
-        {
-            const bool bEnabled = self._circuit.getOutput( context._node, self.getBoundOutput( context._node ) );
-            if ( context._target.isActiveSelf() == bEnabled || &context._target == &self.getOwner() )
-                return;
-            const GameObjectHandle object   = context._target.getHandle();
-            GameObjectManager*     pManager = &context._manager;
-            context._manager.executeOrDeferPostTick( [pManager, object, bEnabled]
-            {
-                GameObject* pResolved = pManager->resolveGameObject( object );
-                if ( pResolved != nullptr )
-                    pResolved->setActive( bEnabled );
-            } );
-        }
-
-        /** @brief 틱 뒤로 미룬 스폰 하나입니다. 칸을 값으로 캡처하면 인라인 버퍼(40 B)를 넘어 공유 사본 하나로 넘긴다. */
-        struct SpawnRequest
-        {
-            AssetID          _prefab;
-            float3           _position;
-            GameObjectHandle _spawner; ///< 세우는 기믹의 오브젝트
-            hashed_string    _node;    ///< 세우는 Spawner 노드의 id
-        };
-
-        /**
-         * @brief 스폰 출력이 켜진 스텝마다(`recordPulse`) 프리팹을 대상 위치(오프셋 더함)에 스폰합니다. 스폰은 틱 뒤로 미룹니다.
-         * @details 세운 오브젝트에 표지(`GimmickSpawnedComponent`)를 달아 이 기믹의 이 노드가 살아 있는 수를 센다(`readSpawner`).
-         */
-        static void applySpawner( GimmickComponent& self, const ActuatorContext& context )
-        {
-            const AssetID& prefab       = self._circuit.getParamAsset( self.getBoundParam( context._node, 0 ) );
-            const bool     bCannotSpawn = prefab.isEmpty() || context._pScene == nullptr;
-            if ( bCannotSpawn )
-                return;
-            const float3       position = context._pScene->getWorldPosition() + self._circuit.getParamVector( self.getBoundParam( context._node, 1 ) );
-            GameObjectManager* pManager = &context._manager;
-            const SpawnRequest request{ prefab, position, self.getOwner().getHandle(), self._circuit.getNodeID( context._node ) };
-            context._manager.executeOrDeferPostTick( [pManager, pRequest = sw::make_shared<const SpawnRequest>( request )]
-            {
-                GameObject* pSpawned = PrefabCache::spawnInScene( *pManager, pRequest->_prefab.view(), SpawnLifetime::Persistent );
-                if ( pSpawned == nullptr )
-                    return;
-                SceneComponent* pSpawnedScene = pSpawned->getPrimarySceneComponent();
-                if ( pSpawnedScene != nullptr )
-                    pSpawnedScene->setWorldPosition( pRequest->_position );
-                GimmickSpawnedComponent::mark( *pSpawned, pRequest->_spawner, pRequest->_node );
-            } );
-        }
-
-        /** @brief 재생 출력이 켜진 스텝마다(`recordPulse`) 소리를 냅니다. 재생은 틱 뒤로 미룹니다. */
-        static void applySound( GimmickComponent& self, const ActuatorContext& context )
-        {
-            const AssetID& sound = self._circuit.getParamAsset( self.getBoundParam( context._node, 0 ) );
-            if ( sound.isEmpty() )
-                return;
-            context._manager.executeOrDeferPostTick( [pSound = sw::make_shared<const AssetID>( sound )]
-            { (void)GameSound::play( *pSound ); } );
-        }
-    };
+    /** @brief 재생 출력이 켜진 스텝마다(`recordPulse`) 소리를 냅니다. 재생은 틱 뒤로 미룹니다. */
+    void GimmickSceneOps::applySound( GimmickComponent& self, const GimmickActuatorContext& context )
+    {
+        const AssetID& sound = self._circuit.getParamAsset( self.getBoundParam( context._node, 0 ) );
+        if ( sound.isEmpty() )
+            return;
+        context._manager.executeOrDeferPostTick( [pSound = sw::make_shared<const AssetID>( sound )]
+        { (void)GameSound::play( *pSound ); } );
+    }
 
     void GimmickSpawnedComponent::mark( GameObject& spawned, GameObjectHandle spawner, const hashed_string& node )
     {
@@ -387,38 +344,6 @@ namespace sw
     {
     }
 
-    const GimmickComponent::BindingInfo* GimmickComponent::findBinding( const hashed_string& type )
-    {
-        // 매개변수 · 출력 이름은 `GimmickNodeRegistry::registerBuiltinTypes` 의 선언과 같아야 한다. 어긋나면 `linkParams` 가 회로를 멈춘다.
-        // 하나를 더할 때 고치는 곳은 이 표의 한 줄과 그 줄의 함수(`BindingInfo` 의 정적 함수)다.
-        using Need                               = BindingInfo::TargetNeed;
-        using Info                               = BindingInfo;
-        static constexpr BindingInfo kBindings[] = {
-            {       "Volume",             { nullptr, nullptr },        nullptr, false, Need::OverlapSensor,              nullptr,                                         nullptr,        &Info::readVolume,              nullptr},
-            {"PressurePlate",             { nullptr, nullptr },        nullptr, false, Need::OverlapSensor,              nullptr, &GimmickTriggerComponent::computeOccupantWeight, &Info::readPressurePlate,              nullptr},
-            {        "Laser",         { "direction", "range" },        nullptr, false,       Need::Nothing,              nullptr,                                         nullptr,         &Info::readLaser,              nullptr},
-            {    "Proximity",              { "tag", "planar" },        nullptr, false,       Need::Nothing, &Info::bindProximity,                                         nullptr,     &Info::readProximity,              nullptr},
-            {       "Damage",             { nullptr, nullptr },        nullptr, false,       Need::Trigger,              nullptr,                                         nullptr,        &Info::readDamage,              nullptr},
-            {  "Interaction",             { nullptr, nullptr },        nullptr, false,       Need::Trigger,              nullptr,                                         nullptr,   &Info::readInteraction,              nullptr},
-            {       "Signal",             { nullptr, nullptr },        nullptr, false,       Need::Trigger,              nullptr,                                         nullptr,        &Info::readSignal,              nullptr},
-            {         "Door", { "openOffset", "openRotation" },        nullptr, false,       Need::Nothing,              nullptr,                                         nullptr,                  nullptr,     &Info::applyDoor},
-            {        "Mover",       { "faceForward", nullptr },        nullptr, false,       Need::Nothing,     &Info::bindMover,                                         nullptr,                  nullptr,    &Info::applyMover},
-            {     "Elevator",              { "axis", nullptr },        nullptr, false,       Need::Nothing,              nullptr,                                         nullptr,                  nullptr, &Info::applyElevator},
-            {      "Rotator",              { "axis", nullptr },        nullptr, false,       Need::Nothing,              nullptr,                                         nullptr,                  nullptr,  &Info::applyRotator},
-            {      "Spawner",           { "prefab", "offset" },      "OnSpawn",  true,       Need::Nothing,              nullptr,                                         nullptr,       &Info::readSpawner,  &Info::applySpawner},
-            {       "Hazard",            { "damage", nullptr }, "OnDamageTick",  true, Need::OverlapSensor,              nullptr,                                         nullptr,                  nullptr,   &Info::applyHazard},
-            {        "Light",         { "intensity", nullptr },          "Lit", false,       Need::Nothing,              nullptr,                                         nullptr,                  nullptr,    &Info::applyLight},
-            {        "Sound",             { "sound", nullptr },       "OnPlay",  true,       Need::Nothing,              nullptr,                                         nullptr,                  nullptr,    &Info::applySound},
-            {       "Enable",             { nullptr, nullptr },      "Enabled", false,       Need::Nothing,              nullptr,                                         nullptr,                  nullptr,   &Info::applyEnable},
-        };
-        for ( const BindingInfo& entry : kBindings )
-        {
-            if ( type == hashed_string( entry._pType ) )
-                return &entry;
-        }
-        return nullptr;
-    }
-
     bool GimmickComponent::linkParams()
     {
         _boundParams.assign( static_cast<size_t>( _circuit.getNodeCount() ), BoundParams{} );
@@ -433,11 +358,11 @@ namespace sw
         };
         for ( int32 node = 0; node < _circuit.getNodeCount(); ++node )
         {
-            const BindingInfo* pInfo = findBinding( _circuit.getType( node )._name );
+            const GimmickSceneBinding* pInfo = _circuit.getType( node ).findScene();
             if ( pInfo == nullptr )
                 continue;
             BoundParams& bound = _boundParams[static_cast<size_t>( node )];
-            for ( uint32 index = 0; index < kMaxBoundParam; ++index )
+            for ( uint32 index = 0; index < GimmickSceneBinding::kMaxParam; ++index )
             {
                 const utf8* pName = pInfo->_paramNames[index];
                 if ( pName == nullptr )
@@ -645,7 +570,7 @@ namespace sw
             return;
         for ( int32 node = 0; node < _circuit.getNodeCount(); ++node )
         {
-            const BindingInfo* pInfo                  = findBinding( _circuit.getType( node )._name );
+            const GimmickSceneBinding* pInfo          = _circuit.getType( node ).findScene();
             _bindingList[static_cast<size_t>( node )] = pInfo;
             // 펄스 작동기는 켜진 스텝마다 한 번씩 돈다(`recordPulse`). 상태 작동기는 틱의 마지막 값만 적용한다.
             if ( pInfo != nullptr && pInfo->_bPulse )
@@ -663,9 +588,9 @@ namespace sw
                     SW_LOG_ERROR_ID( "GimmickComponent.GimmickNodePointsObject", "Logic circuit node '%#' points at an object that is not loaded", _circuit.getNodeID( node ).c_str() );
                 continue;
             }
-            const BindingInfo::TargetNeed targetNeed  = pInfo != nullptr ? pInfo->_targetNeed : BindingInfo::TargetNeed::Nothing;
-            const bool                    bHasTrigger = targetNeed != BindingInfo::TargetNeed::Nothing && pTarget->getComponent<GimmickTriggerComponent>() != nullptr;
-            if ( targetNeed != BindingInfo::TargetNeed::Nothing && bHasTrigger == false )
+            const GimmickSceneBinding::TargetNeed targetNeed  = pInfo != nullptr ? pInfo->_targetNeed : GimmickSceneBinding::TargetNeed::Nothing;
+            const bool                            bHasTrigger = targetNeed != GimmickSceneBinding::TargetNeed::Nothing && pTarget->getComponent<GimmickTriggerComponent>() != nullptr;
+            if ( targetNeed != GimmickSceneBinding::TargetNeed::Nothing && bHasTrigger == false )
             {
                 StringBuilder<constant::buffer::kMax512> error;
                 error.appendFormat( "Logic circuit node '%#' (%#) needs a GimmickTriggerComponent on '%#'", _circuit.getNodeID( node ).c_str(), _circuit.getType( node )._name.c_str(),
@@ -674,7 +599,7 @@ namespace sw
                 GimmickComponentInternal::addNodeError( _issues, _circuit.getNodeID( node ), "GimmickComponent.TriggerMissing", error.view() );
             }
             // 겹친 것을 읽는 노드는 대상에 감지 트리거도 있어야 한다(트리거 컴포넌트가 없는 것은 위에서 알렸다).
-            if ( targetNeed == BindingInfo::TargetNeed::OverlapSensor && bHasTrigger )
+            if ( targetNeed == GimmickSceneBinding::TargetNeed::OverlapSensor && bHasTrigger )
                 OccupantIndex::requireOverlapSensor( *pTarget, _circuit.getType( node )._name.c_str() );
             GimmickRestPose&      pose   = _restPoses[static_cast<size_t>( node )];
             const SceneComponent* pScene = pTarget->getPrimarySceneComponent();
@@ -735,17 +660,17 @@ namespace sw
     {
         for ( int32 node = 0; node < _circuit.getNodeCount() && static_cast<size_t>( node ) < _bindingList.size(); ++node )
         {
-            const BindingInfo* pInfo  = _bindingList[static_cast<size_t>( node )];
-            const bool         bReads = pInfo != nullptr && pInfo->_pRead != nullptr;
+            const GimmickSceneBinding* pInfo  = _bindingList[static_cast<size_t>( node )];
+            const bool                 bReads = pInfo != nullptr && pInfo->_pRead != nullptr;
             if ( bReads == false )
                 continue;
             const GameObject* pTarget = resolveTarget( manager, node );
             if ( pTarget == nullptr )
                 continue;
             // 트리거는 남의 오브젝트지만 틱 중에 읽어도 되는 형식이다(`GimmickTriggerComponent::kTickReadSafe`).
-            const bool                     bUsesTrigger = pInfo->_targetNeed != BindingInfo::TargetNeed::Nothing;
+            const bool                     bUsesTrigger = pInfo->_targetNeed != GimmickSceneBinding::TargetNeed::Nothing;
             const GimmickTriggerComponent* pTrigger     = bUsesTrigger ? pTarget->getTickSafeComponent<GimmickTriggerComponent>() : nullptr;
-            pInfo->_pRead( *this, BindingInfo::TriggerContext{ manager, *pTarget, pTrigger, node, bFirstStep } );
+            pInfo->_pRead( *this, GimmickTriggerContext{ manager, *pTarget, pTrigger, node, bFirstStep } );
         }
     }
 
@@ -760,13 +685,13 @@ namespace sw
         _plateWeights.resize( _bindingList.size(), 0.0f );
         for ( size_t node = 0; node < _bindingList.size(); ++node )
         {
-            const BindingInfo* pInfo    = _bindingList[node];
-            const bool         bSamples = pInfo != nullptr && pInfo->_pSampleOffTick != nullptr;
+            const GimmickSceneBinding* pInfo    = _bindingList[node];
+            const bool                 bSamples = pInfo != nullptr && pInfo->_pSampleOffTick != nullptr;
             if ( bSamples == false )
                 continue;
             const GameObject*              pTarget  = resolveTarget( manager, static_cast<int32>( node ) );
             const GimmickTriggerComponent* pTrigger = pTarget != nullptr ? pTarget->getComponent<GimmickTriggerComponent>() : nullptr;
-            _plateWeights[node]                     = pTrigger != nullptr ? ( pTrigger->*pInfo->_pSampleOffTick )() : 0.0f;
+            _plateWeights[node]                     = pTrigger != nullptr ? pInfo->_pSampleOffTick( *pTrigger ) : 0.0f;
         }
     }
 
@@ -827,15 +752,15 @@ namespace sw
 
     void GimmickComponent::applyActuator( GameObjectManager& manager, int32 node )
     {
-        const BindingInfo* pInfo     = _bindingList[static_cast<size_t>( node )];
-        const bool         bActuator = pInfo != nullptr && pInfo->_pApply != nullptr;
+        const GimmickSceneBinding* pInfo     = _bindingList[static_cast<size_t>( node )];
+        const bool                 bActuator = pInfo != nullptr && pInfo->_pApply != nullptr;
         if ( bActuator == false )
             return;
         GameObject* pTarget = resolveTarget( manager, node );
         if ( pTarget == nullptr )
             return;
-        pInfo->_pApply( *this, BindingInfo::ActuatorContext{ manager, *pTarget, pTarget->getPrimarySceneComponent(), _restPoses[static_cast<size_t>( node )], node,
-                                                             _circuit.getActuatorValue( node ) } );
+        pInfo->_pApply( *this, GimmickActuatorContext{ manager, *pTarget, pTarget->getPrimarySceneComponent(), _restPoses[static_cast<size_t>( node )], node,
+                                                       _circuit.getActuatorValue( node ) } );
     }
 
     void GimmickComponent::storeState()

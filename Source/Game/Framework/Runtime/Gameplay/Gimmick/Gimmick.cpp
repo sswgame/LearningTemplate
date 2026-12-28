@@ -751,18 +751,17 @@ namespace sw
     optional<vector<GimmickFlagBinding>> GimmickFlagBinding::collect( const Gimmick& circuit, ValidationContext& context )
     {
         vector<GimmickFlagBinding> bindings;
-        const hashed_string        flagType( "Flag" );
-        const hashed_string        flagParam( "flag" );
         bool                       bAllBound = true;
         for ( int32 node = 0; node < circuit.getNodeCount(); ++node )
         {
-            if ( circuit.getType( node )._name != flagType )
+            const utf8* pFlagParam = circuit.getType( node )._scene._pWorldFlagParam;
+            if ( pFlagParam == nullptr )
                 continue;
-            const optional<GimmickParamSlot> flag = circuit.resolveParam( node, flagParam );
+            const optional<GimmickParamSlot> flag = circuit.resolveParam( node, hashed_string( pFlagParam ) );
             if ( flag.has_value() == false )
             {
                 StringBuilder<constant::buffer::kMax256> message;
-                message.appendFormat( "Logic circuit node '%#': the Flag kind does not declare parameter 'flag'", circuit.getNodeID( node ).c_str() );
+                message.appendFormat( "Logic circuit node '%#': its kind does not declare the world flag parameter '%#'", circuit.getNodeID( node ).c_str(), pFlagParam );
                 GimmickInternal::addError( context, circuit.getNodeID( node ), message.view() );
                 bAllBound = false;
                 continue;

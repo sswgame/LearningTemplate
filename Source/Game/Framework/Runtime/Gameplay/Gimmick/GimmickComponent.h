@@ -178,25 +178,18 @@ namespace sw
         const IdentityToken& getContentRevision() const { return _contentRevision; }
 
     private:
-        /** @brief 바인딩 하나가 읽는 매개변수 수의 상한입니다. */
-        static constexpr uint32 kMaxBoundParam = 2;
-
-        /**
-         * @brief 종류 이름 하나가 트리거로서 무엇을 읽고 액추에이터로서 무엇을 적용하는지 적은 줄입니다(표와 줄의 함수는 .cpp 의 `findBinding`). 게임이 추가한 종류는 줄이 없습니다.
-         * @details 종류를 가리키는 열거는 두지 않는다 — 줄의 주소가 종류다. 트리거 · 액추에이터를 하나 더하면 표 한 줄과 그 줄의 함수만 더한다.
-         */
-        struct BindingInfo;
+        friend struct GimmickSceneOps;
 
         /** @brief 충격 트리거(피해 · 사용)를 읽은 몫만큼 비우는 `GimmickTriggerComponent` 함수입니다. */
         using ImpulseAcknowledgeFunction = void ( GimmickTriggerComponent::* )( const GimmickTriggerImpulse& );
         /** @brief 충격 트리거를 비우지 않고 읽는 `GimmickTriggerComponent` 함수입니다. */
         using ImpulsePeekFunction = GimmickTriggerImpulse ( GimmickTriggerComponent::* )() const;
 
-        /** @brief 노드 하나에서 바인딩이 읽는 매개변수 칸과 출력 포트 번호입니다. 칸 순서는 `BindingInfo::_paramNames` 과 같다. */
+        /** @brief 노드 하나에서 바인딩이 읽는 매개변수 칸과 출력 포트 번호입니다. 칸 순서는 `GimmickSceneBinding::_paramNames` 과 같다. */
         struct BoundParams
         {
-            GimmickParamSlot _slots[kMaxBoundParam]{};
-            int32            _outputPort{ constant::invalid_index::kInt32 }; ///< `BindingInfo::_pOutput` 의 포트 번호(`Gimmick::resolveOutput`). 읽는 출력이 없으면 무효 값(음수)
+            GimmickParamSlot _slots[GimmickSceneBinding::kMaxParam]{};
+            int32            _outputPort{ constant::invalid_index::kInt32 }; ///< `GimmickSceneBinding::_pOutput` 의 포트 번호(`Gimmick::resolveOutput`). 읽는 출력이 없으면 무효 값(음수)
         };
 
         /** @brief 이번 틱에 읽은 충격 트리거 몫 하나입니다(틱 뒤에 그만큼 비운다). */
@@ -244,8 +237,6 @@ namespace sw
         void              commitRestoredState();
         const GameObject* resolveTarget( const GameObjectManager& manager, int32 node ) const;
         GameObject*       resolveTarget( GameObjectManager& manager, int32 node ) const;
-        /** @brief 종류 이름의 바인딩 줄입니다. 게임이 추가한 종류는 nullptr 입니다. */
-        static const BindingInfo* findBinding( const hashed_string& type );
         /**
          * @brief 노드마다 바인딩이 읽는 매개변수를 칸으로, 출력을 포트 번호로 바꿔 `_boundParams` 에 둡니다. 종류가 선언하지 않은 이름이 있으면 `_issues` 에 오류를 적고 false 입니다.
          * @details `rebuild` 가 회로를 만든 직후 부른다(핫 리로드 · 속성 변경도 `rebuild` 를 거친다). 이름은 여기서 한 번만 대조하고, 그 뒤에는 칸 · 번호로만 읽으므로 오타가 기본값으로 바뀌지 않는다.
@@ -279,7 +270,7 @@ namespace sw
         PROPERTY( CustomState )
         DeferredStateRestore _restore; ///< 시작 전에 받은 상태
         PROPERTY( Transient )
-        vector<const BindingInfo*> _bindingList; ///< 노드마다 바인딩 줄(`resolveNodeBindings`). 줄이 없는 종류 · 묶지 못한 노드는 nullptr
+        vector<const GimmickSceneBinding*> _bindingList; ///< 노드마다 바인딩 줄(`resolveNodeBindings`). 씬에서 할 일이 없는 종류 · 묶지 못한 노드는 nullptr
         PROPERTY( Transient )
         vector<BoundParams> _boundParams; ///< 노드마다 바인딩이 읽는 매개변수 칸(`linkParams`)
         PROPERTY( Transient )
