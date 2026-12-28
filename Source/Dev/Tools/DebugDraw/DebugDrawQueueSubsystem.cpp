@@ -90,7 +90,7 @@ namespace sw
                     if ( bPaused == false )
                         (void)item._lifetime.update( deltaTime );
                     const bool bAlive   = bPaused || item._lifetime.isActive();
-                    const bool bVisible = disabledSet.find( item._category ) == disabledSet.end();
+                    const bool bVisible = ContainerUtil::contains( disabledSet, item._category ) == false;
                     if ( bAlive == false )
                     {
                         if ( bVisible )
@@ -428,7 +428,7 @@ namespace sw
     bool DebugDrawQueueSubsystem::isCategoryEnabledLocked( const hashed_string& category ) const
     {
         const unordered_set<hashed_string>& disabledSet = _disabledCategorySet.get();
-        return disabledSet.find( category ) == disabledSet.end();
+        return ContainerUtil::contains( disabledSet, category ) == false;
     }
 
     // 큐는 개발 도구가 들고, 엔진 창구 칸(`IDebugDrawQueue` — 정의는 Engine.cpp)에 엔진이 보는 면을 건다. 배포 구성은 이 줄이 없어 칸이 빈다.

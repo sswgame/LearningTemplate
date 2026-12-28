@@ -135,7 +135,7 @@ namespace sw
         // 범위를 넘으면 놓인 것의 id 와 겹친다 — 처음으로 돌아간다. 빈 번호가 있어야 아래 반복이 끝난다.
         SW_ASSERT( _avatarMap.size() < HubNetIDs::kHubAvatarIDs.getCount() );
         uint32 avatarID = _avatarIDAllocator.allocate();
-        while ( HubNetIDs::kHubAvatarIDs.contains( avatarID ) == false || _avatarMap.find( avatarID ) != _avatarMap.end() )
+        while ( HubNetIDs::kHubAvatarIDs.contains( avatarID ) == false || ContainerUtil::contains( _avatarMap, avatarID ) )
         {
             if ( HubNetIDs::kHubAvatarIDs.contains( avatarID ) == false )
                 _avatarIDAllocator.restore( HubNetIDs::kHubAvatarIDs._first );

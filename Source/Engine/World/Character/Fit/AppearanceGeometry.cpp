@@ -572,7 +572,7 @@ namespace sw
             {
                 const uint32 from = weldedList[geometry.getCornerVertexIndex( triangle, corner )];
                 const uint32 to   = weldedList[geometry.getCornerVertexIndex( triangle, ( corner + 1 ) % 3 )];
-                if ( edgeCountMap.find( AppearanceGeometryInternal::makeEdgeKey( to, from ) ) != edgeCountMap.end() )
+                if ( ContainerUtil::contains( edgeCountMap, AppearanceGeometryInternal::makeEdgeKey( to, from ) ) )
                     continue;
                 if ( nextMap.try_emplace( from, to ).second == false )
                     continue; // 나비 모양(한 정점에 경계 둘)이면 첫 것만 잇는다.

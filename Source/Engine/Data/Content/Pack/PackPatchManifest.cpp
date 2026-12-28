@@ -95,7 +95,7 @@ namespace sw
         }
         for ( const PackContentEntry& entry : bases )
         {
-            if ( targetMap.find( PackContentEntry::makePathKey( entry._path ) ) == targetMap.end() )
+            if ( ContainerUtil::contains( targetMap, PackContentEntry::makePathKey( entry._path ) ) == false )
                 outDelta._removedPaths.push_back( entry._path );
         }
         VectorUtil::sort( outDelta._changedPaths );

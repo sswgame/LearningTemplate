@@ -180,9 +180,9 @@ SW_TEST_CASE( ReflectVisitTest, LeafRemapReachesEveryDepth )
     SW_EXPECT_EQUAL( nested._innerList[1]._x, 105 );
     SW_EXPECT_EQUAL( nested._innerMap["k"]._x, 106 );
     SW_EXPECT_EQUAL( nested._inner._x, 7 ); // 거른 칸
-    SW_EXPECT_TRUE( shapes._idSet.size() == 1 && shapes._idSet.find( 108 ) != shapes._idSet.end() );
-    SW_EXPECT_TRUE( shapes._idToName.size() == 1 && shapes._idToName.find( 109 ) != shapes._idToName.end() );
-    SW_EXPECT_TRUE( shapes._groupToID["g"].size() == 1 && shapes._groupToID["g"].find( 110 ) != shapes._groupToID["g"].end() );
+    SW_EXPECT_TRUE( shapes._idSet.size() == 1 && ContainerUtil::contains( shapes._idSet, 108 ) );
+    SW_EXPECT_TRUE( shapes._idToName.size() == 1 && ContainerUtil::contains( shapes._idToName, 109 ) );
+    SW_EXPECT_TRUE( shapes._groupToID["g"].size() == 1 && ContainerUtil::contains( shapes._groupToID["g"], 110 ) );
     SW_EXPECT_EQUAL( shapes._after, 111 );
 }
 

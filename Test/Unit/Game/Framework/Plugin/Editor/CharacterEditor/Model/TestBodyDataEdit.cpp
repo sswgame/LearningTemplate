@@ -187,7 +187,8 @@ SW_TEST_CASE( BodyDataEditTest, FluidPathAxisAndAliasEdits )
         BodyDataElementKey{      "Fluid", "name", "TearL"}
     };
     const string path = profiles.readAttribute( fluids, "path" );
-    SW_EXPECT_EQUAL( size_t{ 2 }, static_cast<size_t>( std::count( path.begin(), path.end(), ';' ) ) ); // 점 셋 = 구분 둘
+    SW_EXPECT_EQUAL( 2, ContainerUtil::countIf( path, []( const utf8 character )
+                        { return character == ';'; } ) ); // 점 셋 = 구분 둘
     SW_EXPECT_NEAR( 0.25f, readNumber( path.substr( 0, path.find( ' ' ) ) ), 1e-5f );
     SW_EXPECT_FALSE( BodyCustomizationViewModel::setFluidPath( profiles, hashed_string( "Base" ), hashed_string( "TearL" ), vector_reference<const float2>( points, 1 ) ) );
 

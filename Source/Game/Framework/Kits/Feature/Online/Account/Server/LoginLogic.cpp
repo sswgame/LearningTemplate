@@ -1567,7 +1567,7 @@ namespace sw
     void LoginLogic::removeIdentityIfOffline( AccountID accountID )
     {
         const auto identityIt = _accountToIdentity.find( accountID );
-        if ( identityIt == _accountToIdentity.end() || _accountToSession.find( accountID ) != _accountToSession.end() )
+        if ( identityIt == _accountToIdentity.end() || ContainerUtil::contains( _accountToSession, accountID ) )
             return;
         _nameKeyToAccount.erase( LoginLogicInternal::makeNameKey( identityIt->second._displayName ) );
         _accountToIdentity.erase( identityIt );

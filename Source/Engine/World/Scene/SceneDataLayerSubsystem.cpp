@@ -143,7 +143,7 @@ namespace sw
     {
         for ( const string& layer : layers )
         {
-            if ( _activeLayerSet.find( layer ) == _activeLayerSet.end() )
+            if ( ContainerUtil::contains( _activeLayerSet, layer ) == false )
                 return false;
         }
         return true;

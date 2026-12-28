@@ -264,7 +264,7 @@ namespace sw
     bool Crafter::isLearned( const hashed_string& recipeID ) const
     {
         const RecipeDef* pRecipe = _pCatalog->find( recipeID );
-        return pRecipe != nullptr && ( pRecipe->_bStartsKnown == SW_TRUE || _learnedRecipeSet.find( recipeID ) != _learnedRecipeSet.end() );
+        return pRecipe != nullptr && ( pRecipe->_bStartsKnown == SW_TRUE || ContainerUtil::contains( _learnedRecipeSet, recipeID ) );
     }
 
     CraftResult Crafter::evaluate( const hashed_string& recipeID, const Inventory& inventory, const hashed_string& station, int32 level, int32 count ) const

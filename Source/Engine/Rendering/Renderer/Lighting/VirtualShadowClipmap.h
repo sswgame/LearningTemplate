@@ -88,7 +88,7 @@ namespace sw
 
         uint32 getResidentPageCount() const { return static_cast<uint32>( _slotMap.size() ); }
         /** @brief 빛 공간 페이지 (@p pageX, @p pageY) 가 풀에 있는지입니다. */
-        bool isPageResident( uint32 level, int32 pageX, int32 pageY ) const { return _slotMap.find( makeKey( level, pageX, pageY ) ) != _slotMap.end(); }
+        bool isPageResident( uint32 level, int32 pageX, int32 pageY ) const { return ContainerUtil::contains( _slotMap, makeKey( level, pageX, pageY ) ); }
         /** @brief 레벨 @p level 의 페이지 한 변(월드 단위, 테두리 제외)입니다. */
         static float32 computePageWorldSize( uint32 level, float32 shadowDistance );
         /**

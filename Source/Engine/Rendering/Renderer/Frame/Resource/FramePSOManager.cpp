@@ -787,7 +787,7 @@ namespace sw
         {
             const uint64           descHash = desc.computeHash();
             RHIPipelineStateHandle existing{ 0 };
-            const bool             bPending = _impl->_preparedGlobalPSOMap.find( descHash ) != _impl->_preparedGlobalPSOMap.end();
+            const bool             bPending = ContainerUtil::contains( _impl->_preparedGlobalPSOMap, descHash );
             const bool             bKnown   = bPending || _impl->_pCache->findGlobalPSO( descHash, existing );
             if ( bKnown || queuedSet.insert( descHash ).second == false )
                 continue; // 이미 PSO 나 앞단이 있거나 이번 목록에 먼저 나왔다

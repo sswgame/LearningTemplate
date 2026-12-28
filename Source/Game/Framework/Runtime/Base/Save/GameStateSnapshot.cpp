@@ -341,7 +341,7 @@ namespace sw
                 manager.getSubsystem<SceneSubLevelSubsystem>().instantiateRestoredSubLevels();
                 for ( const Scene::SavedFileID& entry : savedFileIDs )
                 {
-                    if ( inoutObjectIDMap.find( entry._objectID ) != inoutObjectIDMap.end() )
+                    if ( ContainerUtil::contains( inoutObjectIDMap, entry._objectID ) )
                         continue;
                     const uint64 liveObjectID = scene.findObjectIDByFileID( entry._fileID );
                     if ( liveObjectID != 0 )

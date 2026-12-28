@@ -99,7 +99,7 @@ namespace sw
             return;
 
         ensureHandleMap();
-        if ( _handleToNode.find( handle ) != _handleToNode.end() )
+        if ( ContainerUtil::contains( _handleToNode, handle ) )
             remove( handle );
 
         const int32 leafIndex = allocateNode();

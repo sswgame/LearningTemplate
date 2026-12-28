@@ -824,7 +824,7 @@ namespace sw::editor
                     file._byteCount    = itBytes != byteCountMap.end() ? itBytes->second : 0; // 저장소 주소만 적은 원본은 크기를 모른다 — 순서에만 쓰는 값이다
                     // 두 원본이 한 결과에 쓰면(`a.jpg` · `a.png` → `a.dds`) 돌 때마다 서로 덮어 둘 다 영원히 어긋난다 — 뒤의 것을 문제로 알리고 임포트하지 않는다.
                     const auto owner       = folder._importedOwnerMap.emplace( PathUtil::normalizePath( file._importedPath.str() ).str(), file._assetPath );
-                    const bool bOutOfScope = pScope != nullptr && pScope->find( PathUtil::normalizePath( file._assetPath ).str() ) == pScope->end();
+                    const bool bOutOfScope = pScope != nullptr && ContainerUtil::contains( *pScope, PathUtil::normalizePath( file._assetPath ).str() ) == false;
                     if ( bOutOfScope )
                         continue;
                     if ( file._importedPath.empty() == false && owner.second == false )
@@ -961,7 +961,7 @@ namespace sw::editor
                 bool                  bLiveAncestorBuilt = false;
                 for ( const auto& [relativePath, entry] : folder._recordedMap )
                 {
-                    const bool bAlreadyChecked = currentMap.find( relativePath ) != currentMap.end() || ContainerUtil::contains( checkedSet, relativePath );
+                    const bool bAlreadyChecked = ContainerUtil::contains( currentMap, relativePath ) || ContainerUtil::contains( checkedSet, relativePath );
                     if ( pScope != nullptr || bAlreadyChecked )
                         continue;
                     const AbsolutePath sourcePath = rawFolder.join( relativePath );

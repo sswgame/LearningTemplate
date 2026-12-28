@@ -278,7 +278,7 @@ namespace sw
                 for ( const AbsolutePath& filePath : files )
                 {
                     const string fileName{ PathUtil::getFileNamePart( filePath.str() ) };
-                    if ( fileName == ShaderReflectionLibrary::getManifestFileName() || manifest.find( fileName ) != manifest.end() )
+                    if ( fileName == ShaderReflectionLibrary::getManifestFileName() || ContainerUtil::contains( manifest, fileName ) )
                         continue;
                     staleList.push_back( filePath );
                 }
@@ -337,7 +337,7 @@ namespace sw
                     const ShaderCookRequest& request = *requestIt->second;
                     cookedSourceSet.insert( request._shaderPath );
                     // 리플렉션 없이 바인딩한 DX12 가 DEVICE_HUNG 으로 죽었다 — 매니페스트 키는 바이너리 파일 이름이다.
-                    if ( manifestMap.find( fileName ) == manifestMap.end() )
+                    if ( ContainerUtil::contains( manifestMap, fileName ) == false )
                         StringBuilder<>::emplaceFormatTo( outProblems, "%#: the manifest misses '%#' - cook again", label, fileName );
                     const auto hashIt = bytecodeHashMap.find( &request );
                     if ( hashIt == bytecodeHashMap.end() )
@@ -495,7 +495,7 @@ namespace sw
 
                     // 새로 쿠킹했든 이미 최신이든 매니페스트에는 항상 넣는다. 같은 바이너리를 만드는 뒤 작업은 이미 든 항목을 건너뛴다.
                     ShaderReflectionLibrary::EntryMap& manifest = inoutState._manifestMap[task._outDir.str()];
-                    if ( manifest.find( task._fileName ) != manifest.end() )
+                    if ( ContainerUtil::contains( manifest, task._fileName ) )
                         continue;
                     if ( result._pReflection != nullptr )
                     {

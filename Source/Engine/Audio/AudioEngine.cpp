@@ -1135,7 +1135,7 @@ namespace sw
         {
             for ( const hashed_string& parameterName : pClip->_pGraph->getParameterNames() )
             {
-                if ( _parameterMap.find( parameterName ) == _parameterMap.end() )
+                if ( ContainerUtil::contains( _parameterMap, parameterName ) == false )
                 {
                     SW_LOG_ERROR_ID( "AudioEngine.AudioGraphReadsGame", "Audio graph '%#' reads game parameter '%#', which no loaded event library declares", slot._clipPath.c_str(), parameterName.c_str() );
                     AudioVoicePool::free( slot );
@@ -1532,7 +1532,7 @@ namespace sw
     {
         for ( const AudioParameterDef& desc : library._parameters )
         {
-            const bool      bNew      = _parameterMap.find( desc._name ) == _parameterMap.end();
+            const bool      bNew      = ContainerUtil::contains( _parameterMap, desc._name ) == false;
             ParameterState& parameter = _parameterMap[desc._name];
             parameter._minValue       = desc._minValue;
             parameter._maxValue       = desc._maxValue;

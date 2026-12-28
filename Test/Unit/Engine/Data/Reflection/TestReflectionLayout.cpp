@@ -160,7 +160,7 @@ SW_TEST_CASE( ReflectionContainersTest, MapValuesAreEditableAndEntriesErasable )
     SW_EXPECT_TRUE( sortedMap["a"] == 11 && sortedMap["b"] == 12 && sortedMap["c"] == 13 );
     SW_EXPECT_TRUE( sortedWrapper.removeAt( &sortedMap, 1 ) ); // 순회 순서 두 번째 = "b"
     SW_EXPECT_EQUAL( size_t( 2 ), sortedMap.size() );
-    SW_EXPECT_TRUE( sortedMap.find( sw::string( "b" ) ) == sortedMap.end() );
+    SW_EXPECT_FALSE( ContainerUtil::contains( sortedMap, sw::string( "b" ) ) );
     SW_EXPECT_FALSE( sortedWrapper.removeAt( &sortedMap, 2 ) );
 
     sw::unordered_map<int32, sw::string> hashMap = {

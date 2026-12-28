@@ -82,7 +82,7 @@ namespace sw
 
     bool GameFlags::hasFlag( const FlagName& flag ) const
     {
-        return _flagMap.find( flag ) != _flagMap.end();
+        return ContainerUtil::contains( _flagMap, flag );
     }
 
     bool GameFlags::clearFlag( const FlagName& flag )

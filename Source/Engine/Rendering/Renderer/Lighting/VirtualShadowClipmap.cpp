@@ -388,7 +388,7 @@ namespace sw
             if ( bCoarsest )
                 ++coarseRequested;
             const uint64 key = makeKey( request._level, request._pageX, request._pageY );
-            if ( _slotMap.find( key ) != _slotMap.end() )
+            if ( ContainerUtil::contains( _slotMap, key ) )
             {
                 if ( bCoarsest )
                     ++coarseResident;

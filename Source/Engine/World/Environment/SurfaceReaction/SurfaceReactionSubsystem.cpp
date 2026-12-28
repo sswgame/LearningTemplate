@@ -233,7 +233,7 @@ namespace sw
             }
             const float3  velocity    = pScene->getLinearVelocity( body );
             const float32 fallSpeed   = -velocity._y;
-            const bool    bCrossed    = _aboveWaterSet.find( body.getPacked() ) != _aboveWaterSet.end();
+            const bool    bCrossed    = ContainerUtil::contains( _aboveWaterSet, body.getPacked() );
             const bool    bFastEnough = fallSpeed > 0.0f && fallSpeed >= minSpeed;
             if ( bCrossed == false || bFastEnough == false )
                 continue;

@@ -624,7 +624,7 @@ SW_TEST_CASE( LocalizationBinaryTableTest, ManagerCooksAndLoadsWithoutAuthoringF
     const auto startIt = cooked.getTexts().find( sw::LocalizationKeyIndex::computeHash( "ui.start" ) );
     SW_REQUIRE_TRUE( startIt != cooked.getTexts().end() );
     SW_EXPECT_EQUAL( sw::string( "시작" ), startIt->second );
-    SW_EXPECT_TRUE( cooked.getTexts().find( sw::LocalizationKeyIndex::computeHash( "ui.quit" ) ) == cooked.getTexts().end() ); // 낡은 번역은 베이크하지 않았다
+    SW_EXPECT_FALSE( ContainerUtil::contains( cooked.getTexts(), sw::LocalizationKeyIndex::computeHash( "ui.quit" ) ) ); // 낡은 번역은 베이크하지 않았다
 
     sw::vector<uint8> broken = bytes;
     broken[broken.size() - 1] ^= 0xFFu;

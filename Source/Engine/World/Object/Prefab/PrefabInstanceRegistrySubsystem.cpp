@@ -161,7 +161,7 @@ namespace sw
         for ( const uint64 objectID : objectIDs )
         {
             const PrefabNestedPart& part    = _nestedPartMap.find( objectID )->second;
-            const bool              bPartOf = inoutObjectIDSet.find( part._ownerObjectID ) != inoutObjectIDSet.end() && inoutObjectIDSet.find( objectID ) == inoutObjectIDSet.end();
+            const bool              bPartOf = ContainerUtil::contains( inoutObjectIDSet, part._ownerObjectID ) && ContainerUtil::contains( inoutObjectIDSet, objectID ) == false;
             if ( bPartOf == false || isAttachedNestedPart( _pManager->findGameObjectByID( objectID ) ) == false )
                 continue;
             inoutObjectIDSet.insert( objectID );

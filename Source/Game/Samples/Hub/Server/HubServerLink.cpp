@@ -193,7 +193,7 @@ namespace sw
     void HubServerLink::acceptConnection( int32 connectionID, uint64 accountID )
     {
         // 이미 들였거나 읽는 중인 연결은 다시 들이지 않는다(열림 사건과 핫 리로드의 `collectConnected` 가 겹칠 수 있다).
-        const bool bKnownConnection = _agentMap.find( connectionID ) != _agentMap.end() || _pendingAccountMap.find( connectionID ) != _pendingAccountMap.end();
+        const bool bKnownConnection = ContainerUtil::contains( _agentMap, connectionID ) || ContainerUtil::contains( _pendingAccountMap, connectionID );
         if ( _pPeers == nullptr || bKnownConnection )
             return;
         // 앞서 거절해 끊는 중인 연결의 늦은 열림 사건도 들이지 않는다 — 다시 들이면 같은 연결을 두 번 거절한다.

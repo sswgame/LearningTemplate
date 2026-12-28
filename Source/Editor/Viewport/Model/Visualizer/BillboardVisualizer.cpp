@@ -51,7 +51,7 @@ namespace sw::editor
                 if ( bObjectNotVisible )
                     return;
                 const uint64 objectID = owner.getObjectID();
-                if ( inoutBadgeObjectSet.find( objectID ) != inoutBadgeObjectSet.end() )
+                if ( ContainerUtil::contains( inoutBadgeObjectSet, objectID ) )
                     return;
                 const EditorComponentIconRow row = EditorComponentIconRow::findRow( pComponent->getTypeInfo() );
                 float3                       position{};

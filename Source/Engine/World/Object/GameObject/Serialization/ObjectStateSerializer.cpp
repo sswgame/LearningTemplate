@@ -405,7 +405,7 @@ namespace sw
                 if ( StringUtil::parseUint64( second, componentID, StringUtil::kDecimalBase ) == false )
                 {
                     componentID = hashComponentKey( second );
-                    if ( pOutKeyTexts != nullptr && pOutKeyTexts->find( componentID ) == pOutKeyTexts->end() )
+                    if ( pOutKeyTexts != nullptr && ContainerUtil::contains( *pOutKeyTexts, componentID ) == false )
                         pOutKeyTexts->emplace( componentID, string( second ) );
                 }
                 *static_cast<ComponentHandle*>( pPointer ) = ComponentHandle::makeOwned( objectID, componentID );
@@ -993,7 +993,7 @@ namespace sw
     {
         for ( auto& [keyHash, keyText] : keyTextMap )
         {
-            if ( _componentKeyTextMap.find( keyHash ) == _componentKeyTextMap.end() )
+            if ( ContainerUtil::contains( _componentKeyTextMap, keyHash ) == false )
                 _componentKeyTextMap.emplace( keyHash, std::move( keyText ) );
         }
     }

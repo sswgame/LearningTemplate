@@ -619,7 +619,7 @@ namespace sw
             if ( unmergedSet.empty() == false )
             {
                 const auto isUnmerged = [&unmergedSet]( GameObject* pTarget )
-                { return unmergedSet.find( pTarget ) != unmergedSet.end(); };
+                { return ContainerUtil::contains( unmergedSet, pTarget ); };
                 (void)VectorUtil::removeIf( _pendingAdds, isUnmerged );
                 (void)VectorUtil::removeIf( _stagedObjects, isUnmerged ); // 둘 다에 없으면 이미 빠진 것이다
             }
@@ -733,7 +733,7 @@ namespace sw
         unordered_set<GameObject*> foundSet;
         (void)VectorUtil::removeIf( inoutFromList, [&listedSet, &foundSet]( GameObject* pTarget )
         {
-            if ( listedSet.find( pTarget ) == listedSet.end() )
+            if ( ContainerUtil::contains( listedSet, pTarget ) == false )
                 return false;
             foundSet.insert( pTarget );
             return true;

@@ -259,7 +259,7 @@ BANNED_CALL = re.compile(r"(?=[:acdefgltuCFGLmnpQrsSvw_])(?:std::(?<!\wstd::)(?:
                          r"|(?P<thread>(?:thread|jthread|this_thread)\b)|(?P<condition>(?:condition_variable(?:_any)?|cv_status)\b)|(?P<once>(?:call_once|once_flag)\b)"
                          r"|(?P<view>w?string_view\b)|(?P<pair>(?:make_)?pair\b)|(?P<location>source_location\b)|(?P<sort>(?:stable_)?sort\s*\()"
                          r"|(?P<smartptr>(?:unique_ptr|shared_ptr|weak_ptr|make_unique|make_shared|enable_shared_from_this|(?:static|const)_pointer_cast)\b)"
-                         r"|(?P<range>(?:any_of|all_of|none_of|count_if|reverse|remove(?:_if)?)\s*\(\s*(?P<list>[\w.:>()\[\]-]+?)(?:\.|->)begin\(\)\s*,\s*(?P=list)(?:\.|->)end\(\)))"
+                         r"|(?P<range>(?:any_of|all_of|none_of|count(?:_if)?|reverse|remove(?:_if)?)\s*\(\s*(?P<list>[\w.:>()\[\]-]+?)(?:\.|->)begin\(\)\s*,\s*(?P=list)(?:\.|->)end\(\)))"
                          r"|(?<![\w.>])(?:(?P<getenv>(?:(?:secure_|_w?)?getenv(?:_s)?|_w?dupenv_s|GetEnvironmentVariable\w*)\s*\()"
                          r"|(?P<setenv>(?:(?:un)?setenv|_?w?putenv(?:_s)?|SetEnvironmentVariable\w*)\s*\()|(?P<atoi>(?:ato(?:i|l|ll|f)|(?:str|wcs)to(?:u?ll?|[fd]|ld|u?imax))\s*\()"
                          r"|(?P<printf>(?:f|v|vf|w|fw)?printf\s*\()|(?P<bytes>mem(?:cpy|move|set|cmp)\s*\()|(?P<stderr>stderr\b)|(?P<stdout>stdout\b)|(?P<assert>assert\s*\()|(?P<rand>s?rand\s*\()"
@@ -310,7 +310,11 @@ BANNED_FACILITY = {
     "bytes": ("memcpy · memmove · memset · memcmp", "Memory::copy · Memory::move · Memory::set · Memory::compare"),
     "sort": ("std::sort · std::stable_sort", "VectorUtil::sort · VectorUtil::sortRange(안정 정렬은 SortStability::Stable)"),
     "range": ("목록 전체를 도는 표준 알고리즘", "ContainerUtil::containsIf · countIf · VectorUtil::allOf · reverse · removeIf · removeValue"),
+    "contains": ("`x.find( k ) != x.end()` 비교", "ContainerUtil::contains( x, k )"),
 }
+#: 찾은 반복자를 `end()` 와 견주고 버리는 꼴(규칙 23 `contains`). 반복자를 받아 쓰는 자리는 견줌의 앞이 이름 하나라 걸리지 않는다.
+_CHAIN_LINK = r"[\w:]+(?:\[[^\[\]]*\]|\(\))?"
+DISCARDED_FIND = re.compile(rf"(?<![\w.>:\]\)])(?P<receiver>(?:{_CHAIN_LINK}(?:\.|->))*?{_CHAIN_LINK})(?:\.|->)find\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)\s*(?:!=|==)\s*(?P=receiver)(?:\.|->)c?end\(\)")
 # 손으로 쓴 split 반복(규칙 26): 반복문 안에서 구분자를 find 로 찾고(`end = text.find( … )`) `substr( start, end - start )` 로 자른 뒤 `start = end + 1` 로 넘어간다.
 HAND_SPLIT_SUBSTR = re.compile(r"\.substr\s*\(\s*(?P<start>\w+)\s*,\s*(?P<end>\w+)\s*-\s*(?P=start)\s*\)")
 
@@ -342,9 +346,12 @@ def find_facility_ban_problems(code: str, relative: str) -> list[Finding]:
     파일 하나를 통째로 빼지 않는다 — 한 종류의 구현이라는 까닭이 그 파일의 다른 금지까지 덮었다."""
     hint = f"(CppStyle.md Existing facilities). 그 시설의 구현이면 {HINT.format('_facilityOwner')} `경로|종류` 로 적는다"
     findings: list[Finding] = []
-    for match in BANNED_CALL.finditer(code):
-        name, facility = BANNED_FACILITY[match.lastgroup]
-        findings.append((get_line_of(code, match.start()), f"{name} 대신 {facility} 를 쓴다{hint}", "_facilityOwner", f"{relative}|{match.lastgroup}"))
+    matches = [(match.lastgroup, match.start()) for match in BANNED_CALL.finditer(code)]
+    if "find(" in code and "end()" in code:
+        matches += [("contains", match.start()) for match in DISCARDED_FIND.finditer(code)]
+    for kind, start in matches:
+        name, facility = BANNED_FACILITY[kind]
+        findings.append((get_line_of(code, start), f"{name} 대신 {facility} 를 쓴다{hint}", "_facilityOwner", f"{relative}|{kind}"))
     findings += [(get_line_of(code, start), f"손으로 쓴 split 반복 대신 StringUtil::split · forEachToken · forEachLine 을 쓴다{hint}", "_facilityOwner", f"{relative}|split")
                      for start in _find_hand_split_loops(code)]
     return findings
@@ -994,6 +1001,8 @@ class CppStyleRule(LintRule):
         assert _find_long_condition_problems(short_conditions) == [], "two parts · range checks · return expressions · lambda bodies pass"
         ctor = "struct A\n{\n    A( int32 n ) : _x( n ), _y{ n }, _list( other.begin(), other.end() ) {}\n};\n"
         assert [key for *_, key in find_paren_init_problems(strip_code(ctor), ["A"], "Source/X/A.h")] == ["Source/X/A.h|_x"], "a parenthesised member is flagged, braces and an iterator pair pass"
+        discarded = "if ( _map.find( key ) != _map.end() ) {} bool b = p->_sets[0].find( f( a ) ) == p->_sets[0].end(); auto it = _map.find( key ); if ( it != _map.end() ) {}"
+        assert [key for *_, key in find_facility_ban_problems(discarded, "Source/X/A.cpp")] == ["Source/X/A.cpp|contains"] * 2, "a discarded find is a contains, a kept iterator passes"
         prefixed = "void f( const utf8* str, int32** ppOut, void* pData, bool value, bool& bOutDone, const bool bX );\ntemplate <bool TFlag> struct A { float32* _values; bool _bOn; x = a && &boolValue; };\n"
         assert [message.split("'")[1] for _, message in _find_prefix_problems(prefixed)] == ["str", "_values", "value"], "pointers need p and bools need b"
         internal = "namespace\n{\n    struct FooInternal\n    {\n    };\n}\n"

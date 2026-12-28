@@ -405,7 +405,7 @@ namespace sw::editor
                 {
                     InspectorDataLayerRow row;
                     row._name = layer._name;
-                    row._bOn  = objectLayerSet.find( string_view{ layer._name } ) != objectLayerSet.end() ? SW_TRUE : SW_FALSE;
+                    row._bOn  = ContainerUtil::contains( objectLayerSet, string_view{ layer._name } ) ? SW_TRUE : SW_FALSE;
                     outState._dataLayers.push_back( std::move( row ) );
                 }
             }

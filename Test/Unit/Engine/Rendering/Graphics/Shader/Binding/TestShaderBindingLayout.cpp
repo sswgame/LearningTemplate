@@ -464,7 +464,7 @@ SW_TEST_CASE( ShaderBindingLayoutTest, RebuiltLayoutAtSameAddressIsNewIdentity )
     layout = ShaderBindingLayout::make( Util::StageList{} );
     SW_REQUIRE_TRUE( &layout == pAddress ); // 같은 주소
     SW_EXPECT_TRUE( layout.getIdentity().isValid() );
-    SW_EXPECT_TRUE( byLayoutMap.find( layout.getIdentity() ) == byLayoutMap.end() );
+    SW_EXPECT_FALSE( ContainerUtil::contains( byLayoutMap, layout.getIdentity() ) );
 }
 
 /**

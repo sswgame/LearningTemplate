@@ -219,7 +219,10 @@ namespace sw
                     {
                         const VoxelChunk* const pChunk = world.findChunk( chunkX, chunkZ );
                         if ( pChunk != nullptr )
-                            count += std::count( pChunk->_blocks.begin(), pChunk->_blocks.end(), *block );
+                        {
+                            count += ContainerUtil::countIf( pChunk->_blocks, [&block]( const VoxelBlockIndex blockIndex )
+                            { return blockIndex == *block; } );
+                        }
                     }
                 }
                 outValue.setNumber( static_cast<float64>( count ) );

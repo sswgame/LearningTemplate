@@ -249,7 +249,7 @@ namespace sw
                     expected<CultureInfo> read = readCulture( element, _numberingSystemMap );
                     if ( read.has_value() == false )
                         return fail( context, element, "%#", read.error() );
-                    if ( _cultureMap.find( read->_code ) != _cultureMap.end() )
+                    if ( ContainerUtil::contains( _cultureMap, read->_code ) )
                         return fail( context, element, "culture '%#' is written twice", read->_code );
                     string code = read->_code;
                     _cultureMap.emplace( std::move( code ), std::move( *read ) );

@@ -281,7 +281,7 @@ namespace sw
             // 더 새 빌드는 앞 번호를 모두 적용했다 — 이 빌드의 것이 빠져 있으면 목록이 갈라진 것이다.
             for ( const SQLMigration& migration : migrations )
             {
-                if ( appliedChecksumMap.find( migration._version ) == appliedChecksumMap.end() )
+                if ( ContainerUtil::contains( appliedChecksumMap, migration._version ) == false )
                 {
                     return unexpected( SQLMigrationRunnerInternal::makeError( ErrorType::Unsupported, "the database is newer but misses a migration of this build - the migration lists diverged",
                                                                               migration._version, migration._name ) );

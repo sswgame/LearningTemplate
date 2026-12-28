@@ -709,7 +709,7 @@ namespace sw
             return _rankTieAddressSet.empty() == false && ( isRankTieAddress( key._pMaterial ) || isRankTieAddress( key._pMesh ) || isRankTieAddress( key._pInstance ) );
         }
         /** @brief 주소 @p pAddress(머티리얼 · 메시 · 인스턴스)가 지난 나누기에서 순위로 차례를 갈랐으면 true 입니다(`_rankTieAddressSet`). */
-        bool isRankTieAddress( const void* pAddress ) const { return _rankTieAddressSet.find( pAddress ) != _rankTieAddressSet.end(); }
+        bool isRankTieAddress( const void* pAddress ) const { return ContainerUtil::contains( _rankTieAddressSet, pAddress ); }
         /** @brief 더티 칸만 제자리에서 다시 채웁니다(더하기 · 지우기 · 실릴지 바뀜도 그 칸만 고친다). 칸이 번호 공간 밖이면 되돌리고 `_bPartialDone == false` 입니다. */
         [[nodiscard]] MeshCollectResult collectDirtyCandidatesInPlace( const MeshCollectInput& input );
         /** @brief 모든 슬롯을 다시 채우고(임계값을 넘으면 병렬) 지난 프레임과 칸마다 비교한 뒤 칸 표를 새로 씁니다(후보 번호 = 칸 번호). */

@@ -201,7 +201,7 @@ namespace
                 return false;
             for ( const VoxelFaceCell& cell : expectedSet )
             {
-                if ( actualSet.find( cell ) == actualSet.end() )
+                if ( ContainerUtil::contains( actualSet, cell ) == false )
                     return false;
             }
             return true;

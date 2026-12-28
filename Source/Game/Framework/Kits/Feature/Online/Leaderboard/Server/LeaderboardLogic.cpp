@@ -1723,7 +1723,7 @@ namespace sw
 
     void LeaderboardLogic::applySettlementPage( uint64 settlementID, bool bCommitted )
     {
-        if ( _settlementMap.find( settlementID ) == _settlementMap.end() )
+        if ( ContainerUtil::contains( _settlementMap, settlementID ) == false )
             return;
         if ( bCommitted == false )
         {

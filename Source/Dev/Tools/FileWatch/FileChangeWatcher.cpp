@@ -235,7 +235,7 @@ namespace sw
                 if ( key[index] != '/' )
                     continue;
                 probe.assign( key, 0, index );
-                if ( folderKeySet.find( probe ) != folderKeySet.end() )
+                if ( ContainerUtil::contains( folderKeySet, probe ) )
                     return true;
             }
             return false;

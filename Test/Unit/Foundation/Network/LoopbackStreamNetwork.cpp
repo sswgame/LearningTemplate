@@ -181,7 +181,7 @@ namespace sw
             {
                 ScopedLock<mutex> lock{ _pState->_mutex };
                 const uint16      listenPort = bindAddress._port != 0 ? bindAddress._port : _localPort;
-                if ( _pState->_listenerMap.find( listenPort ) != _pState->_listenerMap.end() )
+                if ( ContainerUtil::contains( _pState->_listenerMap, listenPort ) )
                     return false;
                 _pState->_listenerMap[listenPort] = this;
                 _listenPort                       = listenPort;

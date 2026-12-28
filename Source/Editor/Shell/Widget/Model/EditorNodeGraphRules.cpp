@@ -128,7 +128,7 @@ namespace sw::editor
         }
         for ( const uint32 nodeID : nodes )
         {
-            if ( reachedSet.find( nodeID ) != reachedSet.end() )
+            if ( ContainerUtil::contains( reachedSet, nodeID ) )
                 continue;
             EditorGraphNodeIssue issue{};
             issue._nodeID  = nodeID;

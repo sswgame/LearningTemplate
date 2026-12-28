@@ -67,7 +67,7 @@ namespace sw::editor
         {
             for ( const cgltf_node* pParent = node.parent; pParent != nullptr; pParent = pParent->parent )
             {
-                if ( jointMap.find( pParent ) != jointMap.end() )
+                if ( ContainerUtil::contains( jointMap, pParent ) )
                     return pParent;
             }
             return nullptr;

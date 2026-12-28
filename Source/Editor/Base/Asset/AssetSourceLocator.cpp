@@ -98,7 +98,7 @@ namespace sw::editor
         for ( const AbsolutePath& metaPath : metaPaths )
         {
             const AbsolutePath sourcePath = metaPath.removeExtension(); // `.meta` 를 뗀 원본
-            if ( listedSet.find( sourcePath.str() ) != listedSet.end() || FileUtil::isRegularFile( sourcePath ) )
+            if ( ContainerUtil::contains( listedSet, sourcePath.str() ) || FileUtil::isRegularFile( sourcePath ) )
                 continue; // 파일이 있다(거의 모든 원본 — 서술을 열지 않는다)
             if ( AssetSourceLocatorInternal::findStoredAddress( sourcePath ).has_value() )
                 inoutSourcePaths.push_back( sourcePath );

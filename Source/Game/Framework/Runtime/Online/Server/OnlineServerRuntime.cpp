@@ -556,7 +556,7 @@ namespace sw
                     dependencies.push_back( pName );
             };
             const auto isKitListed = [&parts]( const utf8* pName )
-            { return parts._config._kitMap.find( string_view( pName ) ) != parts._config._kitMap.end(); };
+            { return ContainerUtil::contains( parts._config._kitMap, string_view( pName ) ); };
             for ( const utf8* pRequired : kit->getRequiredKits() )
             {
                 if ( isKitListed( pRequired ) == false )

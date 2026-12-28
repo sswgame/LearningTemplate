@@ -161,7 +161,7 @@ namespace sw
             {
                 // 쥐지 않기로 한 로드(`dropRetention`)와, 살아 있는데 표가 쥐지 않던 값(떼어 낸 낡은 것)은 유예에 넣지 않는다.
                 const bool bDropped = _keyNotToHoldSet.erase( key ) > 0;
-                const bool bWeak    = _keyToHeld.find( key ) == _keyToHeld.end() && _table.findLive( key ) != nullptr;
+                const bool bWeak    = ContainerUtil::contains( _keyToHeld, key ) == false && _table.findLive( key ) != nullptr;
                 bHold               = bDropped == false && bWeak == false;
             }
             if ( loaded == nullptr )
@@ -270,7 +270,7 @@ namespace sw
                 bool bHeld = false;
                 {
                     ScopedLock<mutex> lock{ _loadingMutex };
-                    bHeld = _keyToHeld.find( key ) != _keyToHeld.end(); // 쥐지 않는 값(`dropRetention`)은 뺄 몫이 없다
+                    bHeld = ContainerUtil::contains( _keyToHeld, key ); // 쥐지 않는 값(`dropRetention`)은 뺄 몫이 없다
                 }
                 func( key, value, bHeld && referenceCount > 0 ? referenceCount - 1 : referenceCount );
             } );

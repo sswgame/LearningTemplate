@@ -209,7 +209,7 @@ SW_TEST_CASE( ClipTrackEditModelTest, SavedClipDataIsWhatTheImporterReads )
     SW_REQUIRE_TRUE( reopened.save( writer ).has_value() );
     SW_REQUIRE_TRUE( ModelImportAnimation::readClipData( sourcePath, extraMap ) );
     SW_EXPECT_EQUAL( size_t{ 1 }, extraMap.size() );
-    SW_EXPECT_TRUE( extraMap.find( string( "run" ) ) != extraMap.end() );
+    SW_EXPECT_TRUE( ContainerUtil::contains( extraMap, string( "run" ) ) );
     SW_EXPECT_TRUE( FileUtil::removeFolder( sourcePath.getParent() ).has_value() );
 }
 

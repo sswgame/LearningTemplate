@@ -40,7 +40,7 @@ namespace sw
                 for ( AbsolutePath& filePath : filePaths )
                 {
                     const string key = StringUtil::toLower( PathUtil::getFileNamePart( filePath.str() ) );
-                    if ( _fileNameToPath.find( key ) == _fileNameToPath.end() )
+                    if ( ContainerUtil::contains( _fileNameToPath, key ) == false )
                         _fileNameToPath.emplace( key, std::move( filePath ) );
                 }
             }

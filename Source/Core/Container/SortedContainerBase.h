@@ -9,6 +9,7 @@
  *          세대 칸이 힙 버퍼를 따라가므로 컨테이너를 옮기거나 맞바꿔도 std 처럼 이터레이터가 산다. 배포 구성은 `T*` 하나다.
  */
 #pragma once
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Concurrency/RaceDetectContext.h"
 #include "Core/Container/is_bitwise_relocatable.h"
@@ -455,7 +456,7 @@ namespace sw::internal
         size_type count( const K& key ) const
         {
             SW_SCOPED_RACE_READ();
-            return _storage.find( key ) != _storage.end() ? 1 : 0;
+            return ContainerUtil::contains( _storage, key ) ? 1 : 0;
         }
 
         template <typename K>

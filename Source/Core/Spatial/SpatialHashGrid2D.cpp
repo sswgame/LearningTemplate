@@ -113,7 +113,7 @@ namespace sw
         if ( handle.isValid() == false )
             return;
 
-        if ( _handleBoundMap.find( handle ) != _handleBoundMap.end() )
+        if ( ContainerUtil::contains( _handleBoundMap, handle ) )
             remove( handle );
 
         const AABB2D bounds     = SpatialHashGrid2DInternal::makeBounds( minX, minY, maxX, maxY );

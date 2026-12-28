@@ -78,7 +78,7 @@ namespace sw
             morphTargetNameSet.insert( targetName );
         }
         auto hasTarget = [&morphTargetNameSet]( const hashed_string& name )
-        { return morphTargetNameSet.find( name ) != morphTargetNameSet.end(); };
+        { return ContainerUtil::contains( morphTargetNameSet, name ); };
         bool bValid          = true;
         auto validateTargets = [&]( const vector<FacialPose>& poses )
         {

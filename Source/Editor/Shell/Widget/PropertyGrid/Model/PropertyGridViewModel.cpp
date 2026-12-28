@@ -1012,7 +1012,7 @@ namespace sw::editor
 
     bool PropertyGridViewModel::isExpanded( uint64 key, bool bDefaultOpen ) const
     {
-        return ( _flippedKeySet.find( key ) != _flippedKeySet.end() ) != bDefaultOpen;
+        return ( ContainerUtil::contains( _flippedKeySet, key ) ) != bDefaultOpen;
     }
 
     void PropertyGridViewModel::storeExpanded( uint64 key, bool bDefaultOpen, bool bExpanded )

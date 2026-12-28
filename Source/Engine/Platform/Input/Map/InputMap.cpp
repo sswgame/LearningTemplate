@@ -758,7 +758,7 @@ namespace sw
 
     bool InputMap::hasLayer( const hashed_string& layer ) const
     {
-        return _def._layerMap.find( layer ) != _def._layerMap.end();
+        return ContainerUtil::contains( _def._layerMap, layer );
     }
 
     bool InputMap::canLayersFireTogether( const hashed_string& layerA, const hashed_string& layerB ) const
@@ -812,7 +812,7 @@ namespace sw
 
     bool InputMap::hasAction( const hashed_string& action ) const
     {
-        return _def._actionMap.find( action ) != _def._actionMap.end();
+        return ContainerUtil::contains( _def._actionMap, action );
     }
 
     bool InputMap::hasAllActions( std::initializer_list<const hashed_string*> actions, string_view ownerName ) const

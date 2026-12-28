@@ -130,8 +130,8 @@ SW_TEST_CASE( PropertyEditRequestTest, MapEntryIsRemovedByKeyText )
 
     const sw::TypeRegistry& registry = sw::editor::PropertyGridViewModel::getTypeRegistry();
     SW_EXPECT_TRUE( remove.applyTo( sw::MutableObjectAddress{ &data }, *pType, registry ) == sw::editor::PropertyEditResult::Applied );
-    SW_EXPECT_TRUE( data._statMap.find( sw::string{ "b" } ) == data._statMap.end() );
-    SW_EXPECT_FALSE( data._statMap.find( sw::string{ "a" } ) == data._statMap.end() );
+    SW_EXPECT_FALSE( ContainerUtil::contains( data._statMap, sw::string{ "b" } ) );
+    SW_EXPECT_TRUE( ContainerUtil::contains( data._statMap, sw::string{ "a" } ) );
     SW_EXPECT_EQUAL( size_t{ 3 }, data._statMap.size() );
     SW_EXPECT_TRUE( remove.applyTo( sw::MutableObjectAddress{ &data }, *pType, registry ) == sw::editor::PropertyEditResult::Rejected ); // 이미 없다
 }

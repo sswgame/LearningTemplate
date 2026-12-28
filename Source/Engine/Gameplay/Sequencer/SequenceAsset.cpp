@@ -344,7 +344,7 @@ namespace sw
         if ( _frameMax <= _frameMin )
             context.addError( "Sequence.FrameOrder", "_frameMax %# must be after _frameMin %#", _frameMax, _frameMin );
         const auto isKnownBinding = [&bindingIDSet]( uint32 bindingID )
-        { return bindingIDSet.find( bindingID ) != bindingIDSet.end(); };
+        { return ContainerUtil::contains( bindingIDSet, bindingID ); };
         for ( const SequenceTrackItem& item : _items )
         {
             validateItemFrames( *this, item, context );

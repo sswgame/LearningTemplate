@@ -787,7 +787,7 @@ namespace sw
                 for ( const RenderGraphResourceAccess& access : source._accesses )
                 {
                     const bool bTextureRead = access._viewable == RenderGraphViewableType::Texture && isRenderGraphWriteAccess( access._access ) == false;
-                    if ( bTextureRead == false || forwardMap.find( access._resource ) == forwardMap.end() )
+                    if ( bTextureRead == false || ContainerUtil::contains( forwardMap, access._resource ) == false )
                         pass._accesses.push_back( access );
                 }
                 // 가리키는 이름으로 바뀐 읽기는 그 뒤에 — 같은 이름의 선언(쓰기 · 같은 읽기)이 이미 있으면 그것 하나다.

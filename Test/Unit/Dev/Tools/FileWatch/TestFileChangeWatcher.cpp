@@ -116,7 +116,7 @@ namespace
             return false;
         for ( const string& item : lhsSet )
         {
-            if ( rhsSet.find( item ) == rhsSet.end() )
+            if ( ContainerUtil::contains( rhsSet, item ) == false )
                 return false;
         }
         return true;

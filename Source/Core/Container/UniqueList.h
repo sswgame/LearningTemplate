@@ -97,7 +97,7 @@ namespace sw
             if ( removedSet.empty() == false )
             {
                 (void)VectorUtil::removeIf( _list, [&removedSet]( const T& value )
-                { return removedSet.find( value ) != removedSet.end(); } );
+                { return ContainerUtil::contains( removedSet, value ); } );
             }
         }
 

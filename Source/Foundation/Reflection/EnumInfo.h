@@ -161,7 +161,7 @@ namespace sw
             if ( isValidValue( value ) == false )
                 return false;
             if ( _bIsBitFlag == SW_FALSE )
-                return _valueToName.find( value ) != _valueToName.end();
+                return ContainerUtil::contains( _valueToName, value );
             return ( value & ~collectDeclaredBits() ) == 0;
         }
 
@@ -362,7 +362,7 @@ namespace sw
             {
                 if ( StringUtil::parseInt64( trimmed, parsed ) == false )
                     return false;
-                const bool bDeclared = _bIsBitFlag != SW_FALSE ? ( parsed & ~collectDeclaredBits() ) == 0 : _valueToName.find( parsed ) != _valueToName.end();
+                const bool bDeclared = _bIsBitFlag != SW_FALSE ? ( parsed & ~collectDeclaredBits() ) == 0 : ContainerUtil::contains( _valueToName, parsed );
                 if ( bDeclared == false )
                     return false;
             }
