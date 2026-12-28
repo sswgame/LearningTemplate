@@ -51,16 +51,7 @@ namespace sw
              */
             [[nodiscard]] static bool shouldChasePlayer( MonsterArchetype archetype )
             {
-                switch ( archetype )
-                {
-                    case MonsterArchetype::RangedShooter:
-                        return false;
-                    case MonsterArchetype::MeleePatrol:
-                    case MonsterArchetype::FlyingPursuer:
-                    case MonsterArchetype::ChargerRush:
-                        return true;
-                }
-                return true;
+                return archetype != MonsterArchetype::RangedShooter;
             }
 
             /**

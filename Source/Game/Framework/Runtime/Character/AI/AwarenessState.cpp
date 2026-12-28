@@ -4,6 +4,8 @@
 
 #include "Core/Math/MathUtil.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
+
 namespace sw
 {
     namespace
@@ -93,17 +95,6 @@ namespace sw
 
     hashed_string AwarenessState::getStageName() const
     {
-        switch ( _stage )
-        {
-            case AwarenessLevel::Unaware:
-                return hashed_string( "Unaware" );
-            case AwarenessLevel::Suspicious:
-                return hashed_string( "Suspicious" );
-            case AwarenessLevel::Searching:
-                return hashed_string( "Searching" );
-            case AwarenessLevel::Alerted:
-                return hashed_string( "Alerted" );
-        }
-        return hashed_string{}; // 열거자는 위가 전부다(covered-switch) — 닿지 않는다
+        return hashed_string( getEnumName( _stage ) );
     }
 } // namespace sw

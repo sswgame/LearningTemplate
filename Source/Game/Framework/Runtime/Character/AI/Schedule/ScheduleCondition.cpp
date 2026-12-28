@@ -187,38 +187,6 @@ namespace sw
         };
     } // namespace
 
-    const utf8* toString( ScheduleConditionClause clause )
-    {
-        switch ( clause )
-        {
-            case ScheduleConditionClause::Weekday:
-                return "days";
-            case ScheduleConditionClause::DayOfSeason:
-                return "daysOfSeason";
-            case ScheduleConditionClause::Season:
-                return "seasons";
-            case ScheduleConditionClause::Weather:
-                return "weathers";
-            case ScheduleConditionClause::Phase:
-                return "phases";
-            case ScheduleConditionClause::Flags:
-                return "flags";
-            case ScheduleConditionClause::Tags:
-                return "tags";
-            case ScheduleConditionClause::Chance:
-                return "chance";
-            case ScheduleConditionClause::Week:
-                return "weeks";
-            case ScheduleConditionClause::DateRange:
-                return "fromSeason/toSeason";
-            case ScheduleConditionClause::Affinity:
-                return "minAffinity/maxAffinity";
-            case ScheduleConditionClause::Count:
-                return "count";
-        }
-        return "unknown";
-    }
-
     bool ScheduleCondition::load( const XMLNode& node, const ScheduleConditionSchema& conditionSchema, ValidationContext& context, string_view ownerName )
     {
         using Internal = ScheduleConditionInternal;
@@ -256,7 +224,7 @@ namespace sw
             const expected<void> appended = inoutEntry._expr.appendCall( pName, arguments, bNegate );
             if ( appended.has_value() )
                 return;
-            context.addError( "Schedule.ConditionInvalid", "'%#' has an invalid %# condition: %#", ownerName, toString( inoutEntry._clause ), appended.error() );
+            context.addError( "Schedule.ConditionInvalid", "'%#' has an invalid %# condition: %#", ownerName, getEnumText( inoutEntry._clause ), appended.error() );
             bValid = false;
         };
         const auto addCall = [&]( ScheduleConditionClause clause, const utf8* pName, const vector<string_view>& arguments )

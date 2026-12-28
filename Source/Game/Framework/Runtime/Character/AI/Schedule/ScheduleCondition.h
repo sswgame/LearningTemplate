@@ -30,24 +30,23 @@ namespace sw
     class ValidationContext;
     class XMLNode;
 
-    /** @brief 조건의 절입니다. 비트로 결과를 담습니다. */
+    /** @brief 조건의 절입니다. 비트로 결과를 담습니다. 글(`getEnumText`)은 그 절을 적는 XML 속성 이름이다. */
+    ENUM()
     enum class ScheduleConditionClause : uint8
     {
-        Weekday = 0,
-        DayOfSeason,
-        Season,
-        Weather,
-        Phase,
-        Flags,
-        Tags,
-        Chance,
-        Week,      ///< 계절의 몇째 주인지(`weeks`). 1 부터 세며 1 ~ 7 일이 첫째 주다
-        DateRange, ///< 계절을 넘나드는 날짜 범위(`fromSeason` · `fromDay`, `toSeason` · `toDay`)
-        Affinity,  ///< NPC 의 호감도(관계 단계) 범위(`minAffinity`, `maxAffinity`)
+        Weekday     ENUMERATOR( Text = "days" ) = 0,
+        DayOfSeason ENUMERATOR( Text = "daysOfSeason" ),
+        Season      ENUMERATOR( Text = "seasons" ),
+        Weather     ENUMERATOR( Text = "weathers" ),
+        Phase       ENUMERATOR( Text = "phases" ),
+        Flags       ENUMERATOR( Text = "flags" ),
+        Tags        ENUMERATOR( Text = "tags" ),
+        Chance      ENUMERATOR( Text = "chance" ),
+        Week        ENUMERATOR( Text = "weeks" ),                   ///< 계절의 몇째 주인지. 1 부터 세며 1 ~ 7 일이 첫째 주다
+        DateRange   ENUMERATOR( Text = "fromSeason/toSeason" ),     ///< 계절을 넘나드는 날짜 범위(`fromSeason` · `fromDay`, `toSeason` · `toDay`)
+        Affinity    ENUMERATOR( Text = "minAffinity/maxAffinity" ), ///< NPC 의 호감도(관계 단계) 범위
         Count,
     };
-
-    SW_GAME_API const utf8* toString( ScheduleConditionClause clause );
 
     /** @brief 조건을 판정할 때의 세계 상태입니다. 빈 필드(널 포인터나 빈 이름)는 "모름" 이고, 그 절을 요구하는 조건은 거짓입니다. */
     struct SW_GAME_API ScheduleConditionContext
