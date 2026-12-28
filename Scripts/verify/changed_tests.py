@@ -827,13 +827,14 @@ def _select_new_scenario_runs(item_list: Sequence[CtestItem], scenario_map: Mapp
 
     바뀐 시나리오는 빼고 새것만, 백엔드 하나에서 돈다 — 앞 단계에 달린 값은 게임 쪽에서 생겨 백엔드와 무관하고, 시나리오 하나에 기동 하나 · 단계 넷이 든다.
     나머지 시나리오는 체인이 위치를 섞어 돌므로 골든이 본다."""
+    from verify.scenario_bisect import takes_compared_photo
     new_list: list[tuple[str, CtestItem]] = []
     for scenario, list_changed in sorted(scenario_map.items()):
         if not _is_new_scenario(scenario, list_changed):
             continue   # 새 시나리오만 — 바뀐 시나리오는 파일을 읽지도 않는다
         item = _find_chain_item(item_list, scenario)
         text = (project_root / make_source_disk_path(scenario)).read_text(encoding="utf-8")
-        if item is None or ("<Screenshot" not in text and "<ExpectImage" not in text) or item.name in quarantine_map or item.evaluated_by_output:
+        if item is None or not takes_compared_photo(text) or item.name in quarantine_map or item.evaluated_by_output:
             continue
         new_list.append((scenario, item))
     return new_list

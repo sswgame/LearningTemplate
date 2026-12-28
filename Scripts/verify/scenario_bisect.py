@@ -386,7 +386,10 @@ def _print_golden_margins(folders: Sequence[str], preset: str) -> int:
 # ------------------------------------------------------------------------------
 #: 묶음 하나(단계 둘까지)의 시한 — 단일 시나리오 프로세스 시한(`key_tables.get_chain_kill_seconds( 1 )`)의 두 배에 기동 여유(그보다 긴지는 생성기 time_limits 가 본다).
 SEQUENCE_TIMEOUT_SECONDS = int(read_script_time_limit("_sequenceCtestSeconds"))
-IMAGE_SUFFIXES = frozenset({".ppm", ".png"})
+#: 견주는 사진은 `<Screenshot>` 이 쓰는 `.ppm` 뿐이다. `<CaptureEditorUI>` 의 `.png` 는 출력 로그의 벽시계 시각 · FPS 글이 든 창 전체라 실행마다 다르고, 사람이 읽는 산출물이다(docs/agents/Testing.md "시나리오").
+COMPARED_PHOTO_SUFFIX = ".ppm"
+#: 견줄 사진을 남기는 단계. 이 단계가 없는 시나리오는 결정성을 보지 않는다.
+COMPARED_PHOTO_STEPS = frozenset({'Screenshot', 'ExpectImage'})
 
 
 class SequenceResult(NamedTuple):
@@ -407,6 +410,11 @@ class DeterminismResult(NamedTuple):
 
 #: (돌릴 단계 경로들) → 실행 판정.
 SequenceRunner = Callable[[Sequence[str]], SequenceResult]
+
+
+def takes_compared_photo(scenario_text: str) -> bool:
+    """시나리오 글에 견줄 사진을 남기는 단계가 있으면 True. 주석 안의 단계 이름은 세지 않는다."""
+    return any(match.group(1) in COMPARED_PHOTO_STEPS for match in STEP_TAG.finditer(scenario_text))
 
 
 def make_stage_runs(path_list: Sequence[str], target_index: int) -> tuple[list[str], list[str]]:
@@ -433,7 +441,7 @@ def list_stage_output_folders(report_list: Sequence[dict], stage_name: str) -> t
 def _read_images(folder: Path) -> dict[str, str]:
     """폴더의 사진(상대 경로 → 내용 해시)."""
     return {path.relative_to(folder).as_posix(): file_sha256(path)
-            for path in sorted(folder.rglob("*")) if path.suffix.lower() in IMAGE_SUFFIXES}
+            for path in sorted(folder.rglob("*")) if path.suffix.lower() == COMPARED_PHOTO_SUFFIX}
 
 
 def _describe_differences(list_run: Iterable[tuple[str, dict[str, str]]]) -> list[str]:
