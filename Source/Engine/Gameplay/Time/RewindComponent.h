@@ -146,7 +146,7 @@ namespace sw
         PROPERTY( Interface = IDestroyHandler )
         DestroyHandlerPort<RewindComponent> _destroyPort{ *this };
         PROPERTY( Transient )
-        mutable atomic<bool> _bDestroyRequested{ false }; ///< `destroy`(틱 뒤 작업 · 틱 밖)가 세우고 병렬 틱의 `isDestroyed` 가 읽어 원자값이다
+        mutable atomic<bool> _bDestroyRequested{ false }; ///< `handleDestroy`(틱 뒤 작업 · 틱 밖)가 세우고 병렬 틱의 `isDestroyed` 가 읽어 원자값이다
         PROPERTY( Transient )
         Duration _retiredTime{}; ///< 꺼 둔 뒤 앞으로 흐른 시간
         PROPERTY( Transient )

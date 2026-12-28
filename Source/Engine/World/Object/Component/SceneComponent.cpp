@@ -335,6 +335,21 @@ namespace sw
     void SceneComponent::teleportTo( const float3& worldPosition, TeleportType type )
     {
         setWorldPosition( worldPosition );
+        if ( isInParallelTick() == false )
+        {
+            markTeleported( type );
+            return;
+        }
+        // 틱 중의 자리는 단계 경계에서야 보인다. 번호만 먼저 서면 같은 틱에 뒤이어 읽는 쪽이 커서를 옛 자리에서 먹고, 자리가 뛰는 프레임에는 걸어간 것으로 본다.
+        if ( _pManager->getTransformHierarchy().queueTeleportParallel( *this, type ) )
+            return;
+        // 스크래치 슬롯을 받지 못한 드문 스레드다. 쓰기(`GameObjectManager::queueTransformWrite`)와 같은 지연 경로로 간다.
+        _pManager->deferHierarchyChange( getHandle(), [type]( Component& self )
+        { static_cast<SceneComponent&>( self ).markTeleported( type ); } );
+    }
+
+    void SceneComponent::markTeleported( TeleportType type )
+    {
         // 이 아래에 붙은 모두가 함께 옮겨졌다 — 재귀 없이 스택으로 돈다(깊은 계층에서도 스택이 자라지 않는다).
         small_vector<SceneComponent*, SceneComponentInternal::kInlineChainDepth> pendingList;
         pendingList.push_back( this );

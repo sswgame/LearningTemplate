@@ -1178,6 +1178,8 @@ namespace sw
         const float32           worldScale = clocks.computeScale( SceneTimeClocks::kWorldClock );
         const uint32            stepCount  = clocks.beginUpdate( hostDeltaTime );
         ScopedRepeatedStepInput repeatedInput;
+        // 병렬 프레임 시스템 · 씬 서브시스템 · 게임 스레드 서브틱의 병렬 for 가 미룬 일도 항목 번호 순으로 돌게 한다. 틱 청크는 워커에서도 돌아 제 구간에서 따로 건다.
+        const ScopedParallelForHook parallelForHook{ &StructuralChangeBuffer::runParallelWithTickState };
         for ( uint32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
         {
             // 눌림 · 뗌은 프레임의 첫 걸음(늘 세계 걸음)만 본다.
@@ -1374,10 +1376,7 @@ namespace sw
 
     void GameObjectManager::queueTransformWrite( const SceneTransformWrite& write )
     {
-        // 순서 키는 이 쓰기를 낸 틱의 주인 오브젝트다 — 여러 오브젝트의 틱이 한 컴포넌트에 쓰면 id 가 큰 쪽이 이긴다. 같은 주인의 건끼리는 디스패치 순번이 선후다.
-        const TickThreadState& threadState = StructuralChangeBuffer::getThreadState();
-        const uint64           writerID    = ( threadState._pTickWriter != nullptr ) ? threadState._pTickWriter->getObjectID() : 0;
-        if ( _pState->_transformHierarchy.queueWriteParallel( write, writerID, threadState._dispatchOrdinal ) )
+        if ( _pState->_transformHierarchy.queueWriteParallel( write ) )
             return;
 
         // 이 스레드가 스크래치 슬롯을 받지 못했다(도우미 칸이 다 찬 드문 경우). 계층 변경과 같은 지연 경로로 가서, 틱 뒤에 한 건짜리 배치로 적용한다.

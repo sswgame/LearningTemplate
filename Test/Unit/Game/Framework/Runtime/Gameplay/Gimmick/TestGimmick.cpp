@@ -1190,7 +1190,7 @@ SW_TEST_CASE( GimmickTest, SpawnerCountsLiveSpawnsByTheirMark )
 
     const expected<string> state = ObjectStateSerializer::save( pSpawned, SerializeFormat::XML, ObjectSaveParams{ SerializePurpose::Snapshot } );
     SW_REQUIRE_TRUE( state.has_value() );
-    pSpawned->destroy();
+    manager.destroyGameObject( pSpawned );
     SW_EXPECT_TRUE( press() ); // 사라졌다 — 다시 낸다
     GameObject* pRevived = manager.createGameObject( hashed_string( "Revived" ) );
     SW_REQUIRE_TRUE( ObjectStateSerializer::load( pRevived, *state, SerializeFormat::XML, ObjectLoadContext{ SerializePurpose::Snapshot } ) );

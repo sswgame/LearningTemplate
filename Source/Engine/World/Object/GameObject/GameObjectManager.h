@@ -703,7 +703,8 @@ namespace sw
 
         /**
          * @brief 게임플레이의 파괴입니다. GameObject 를 자식과 함께 지연 삭제 큐에 넣습니다(언리얼 `DestroyActor` 가 붙은 액터를 함께 없애는 것과 같다).
-         * @details 대상의 `IDestroyHandler` 컴포넌트(되감기의 파괴 취소)가 맡으면 지우지 않습니다. `GameObject::destroy` · 핸들 · 목록 판이 모두 여기를 지납니다. 부모가 사라져도 남길 자식은 그 자식이 표시한다(`GameObject::setKeptWhenParentDestroyed`) — 부르는 쪽 깃발로 자식 전부를 남기는 길은 두지 않는다.
+         * @details 대상의 `IDestroyHandler` 컴포넌트(되감기의 파괴 취소)가 맡으면 지우지 않습니다. 핸들 · 목록 판도 여기를 지납니다. 오브젝트 쪽에는 지우는 함수를 두지 않는다 — 병렬 틱이 받는 매니저는 const 라
+         *          제 오브젝트도 그 자리에서 지우는 호출이 컴파일되지 않고, 틱 뒤 작업 · 게임 스레드 서브틱이 받는 쓰기 가능한 매니저로만 지운다. 부모가 사라져도 남길 자식은 그 자식이 표시한다(`GameObject::setKeptWhenParentDestroyed`) — 부르는 쪽 깃발로 자식 전부를 남기는 길은 두지 않는다.
          * @param pTarget 삭제할 게임 오브젝트
          */
         void destroyGameObject( GameObject* pTarget );

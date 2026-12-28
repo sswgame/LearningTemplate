@@ -54,7 +54,7 @@ namespace sw
         {
             SW_LOG_ERROR_ONCE_ID( "Decal.SpawnFailed", "Decal prefab '%#' could not be spawned or has no scene component", prefabPath.c_str() );
             if ( pDecal != nullptr )
-                pDecal->destroy(); // nullptr 를 돌려주면 호출자가 지울 손잡이가 없다
+                manager.destroyGameObject( pDecal ); // nullptr 를 돌려주면 호출자가 지울 손잡이가 없다
             return nullptr;
         }
         pScene->setWorldTransform( world );
@@ -119,17 +119,14 @@ namespace sw
 
     void DecalComponent::destroyIfFullyFaded()
     {
-        GameObject& owner = getOwner();
+        GameObject&              owner    = getOwner();
+        GameObjectManager* const pManager = owner.getMutableManager();
+        if ( pManager == nullptr )
+            return;
         if ( owner.getPrimarySceneComponent() == this )
-        {
-            owner.destroy(); // 데칼 액터 — 오브젝트째(언리얼 DecalActor LifeSpan)
-        }
+            pManager->destroyGameObject( &owner ); // 데칼 액터 — 오브젝트째(언리얼 DecalActor LifeSpan)
         else
-        {
-            GameObjectManager* const pManager = owner.getMutableManager();
-            if ( pManager != nullptr )
-                pManager->destroyComponent( this );
-        }
+            pManager->destroyComponent( this );
     }
 
     void DecalComponent::writeDrawData( DecalDrawData& outData ) const

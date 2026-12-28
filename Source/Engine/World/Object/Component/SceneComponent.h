@@ -116,7 +116,7 @@ namespace sw
 
         /**
          * @brief 이 컴포넌트(또는 조상)가 순간이동했을 때 불립니다(`teleportTo`). 물리 바디를 가진 파생 타입이 다음 step 에서 이동 경로를 쓸지 않게 표시합니다.
-         * @details 틱 중에도 불린다(자식 오브젝트가 붙어 있으면 그 오브젝트의 컴포넌트에도). 원자적으로 표시만 하고, 물리는 step 직전에 읽는다.
+         * @details 틱 중의 순간이동은 자리가 반영되는 단계 경계에서 불린다(자식 오브젝트가 붙어 있으면 그 오브젝트의 컴포넌트에도). 표시만 하고, 물리는 step 직전에 읽는다.
          *          @p type 이 `ResetPhysics` 면 물리 컴포넌트가 운동도 지운다.
          */
         virtual void onTeleported( TeleportType /*type*/ ) {}
@@ -161,6 +161,7 @@ namespace sw
          *          아래에 붙은 모든 것(자식 오브젝트 포함)이 순간이동한 것으로 취급한다(`onTeleported`). 그냥 옮기면(`setWorldPosition`) 빠른 바디가 그 경로에
          *          놓인 것과 겹친다. 리스폰이나 문 통과처럼 실제로 지나가지 않은 이동은 이 함수를 쓴다.
          *          @p type 이 `ResetPhysics` 면 아래 물리 컴포넌트의 운동도 지운다(언리얼 `ETeleportType::ResetPhysics`, 고도 `teleport`).
+         *          틱 중이면 자리와 순간이동 표시(횟수 · `onTeleported`)가 같은 단계 경계에서 함께 보인다.
          */
         void teleportTo( const float3& worldPosition, TeleportType type = TeleportType::TeleportPhysics );
         /** @brief 이 컴포넌트(또는 조상)가 순간이동한 횟수입니다(감긴다, 원점 이동은 세지 않는다). 지난 자리를 든 쪽은 `SceneTeleportCursor` 로 바뀜을 본다 — 거리로 짐작하지 않는다. */
@@ -336,6 +337,8 @@ namespace sw
          * @details 큐에 쌓인 건은 같은 `tick()` 안에서 적용되므로 대상 포인터를 믿어도 된다(파괴는 틱 밖에서만 메모리를 해제한다).
          */
         void queueTickWrite( SceneTransformWrite& write );
+        /** @brief 이 컴포넌트와 아래에 붙은 모두에 순간이동을 표시합니다(횟수와 `onTeleported`). 새 자리가 읽히는 때에 부릅니다(`teleportTo`, 틱 중이면 `SceneTransformHierarchy::applyTickWrites`). */
+        void markTeleported( TeleportType type );
         /**
          * @brief 병렬 틱이 끝난 뒤 이 컴포넌트의 @p pMethod 를 다시 부르도록 미룹니다. 핸들로 다시 찾으므로 그 사이에 파괴돼도 안전합니다.
          * @details 인자 없는 메서드(`markTransformDirty`)용이다. 인자가 있는 `attachToComponent` 와 `detachFromComponent` 는 부모 핸들과 부착 규칙을
@@ -436,7 +439,7 @@ namespace sw
          */
         PROPERTY( Transient )
         atomic<uint8> _bQueuedDirtyRoot;
-        /** @brief 순간이동 횟수 · 그중 운동까지 지운 횟수 · 원점 이동 횟수입니다(`teleportTo` — 틱 중 워커가 남의 자식 것도 올린다). 저장하지 않습니다. */
+        /** @brief 순간이동 횟수 · 그중 운동까지 지운 횟수 · 원점 이동 횟수입니다(`markTeleported`). 저장하지 않습니다. */
         PROPERTY( Transient )
         atomic<uint16> _teleportSerial;
         PROPERTY( Transient )

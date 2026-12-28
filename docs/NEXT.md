@@ -59,11 +59,7 @@
 - 기여 에디터 서브시스템의 초기화가 제 메모리 용도로 돌게 한다(지금은 부르는 쪽 용도 그대로다).
 - 값이 안 풀리는 탈퇴 줄을 건너뛰는 귓속말 정리의 속도(`_deleteCount` 32)를 감사 표 크기에 맞춰 설정으로 올릴지 본다.
 - 태그가 바뀔 때마다 조건 · 층을 푼 지문이 모두 낡는 것을 지문이 기댄 태그를 적어 좁힌다(`AssetComposition` 의 에셋별 태그 목록을 쓴다). 언어 바꿈도 같은 읽기 문맥 번호를 올려, 언어를 바꾼 뒤의 첫 게임 재시작이 게임 현지화 프로젝트와 쥐어 둔 것을 한 번 다시 읽는다(`LocalizationManagerEngineTest.InitializeKeepsAnUnchangedGameProject`).
-- 병렬 틱의 자기 상태 규칙(Gameplay 6 번)의 남은 몫(`reports/w-destroyview.md` 남긴 것):
-  - `GameObject::destroy` 를 없애고 쓰기 가능한 매니저로만 지우게 해 병렬 틱의 파괴를 형식으로 막는다(Source 8 · Test 8 곳, 지금은 검사 구성의 단언뿐이다. 묶음 검증 197 항목에서는 걸리지 않았다).
-  - Gimmick 의 다른 컴포넌트 13 파일 29 곳이 틱 본문에서 남의 상태(위치 · 값)를 읽는지 확인한다(`reports/w-spawner.md`). 삭제 표시는 병렬 틱 동안 서지 않아 답이 고정이다.
-  - 틱 뒤 큐의 순서 키를 병렬 프레임 시스템(`FrameSystemParallelJob::runRange` 가 시스템마다)과 틱 본문의 중첩 `parallelFor` 에서도 채운다(지금은 넣은 순서다. 닿는 병렬 프레임 시스템 0 곳, 중첩 `parallelFor` 는 찾지 않았다).
-  - Main 모드 칸의 순서(`TickRegistry::removeEntry` 가 끝 칸을 빈 자리로 옮긴다)를 오브젝트 id 순으로 맞출지 정한다.
+- 틱이 멤버나 람다 캡처로 든 쓰기 가능한 `GameObjectManager` 로 지우는 우회를 형식으로 막을지 정한다(지금은 단언 `assertDestroyOutsideParallelTick` 이 검사 구성에서만 잡는다 — `reports/w-selfstate.md` 남긴 것).
 - 런타임 칸 이름을 글자로 다시 적은 남은 곳을 `SW_PROPERTY_NAME_TEXT` · `XMLFields::getFieldAttributeName` 으로 옮긴다(`reports/w-names.md` 남긴 것): 런타임의 멤버 이름 상수 24(`SceneCellSplitter.h` 16 · `UIDocumentAsset.cpp` 3 · `AudioEventPresetText.cpp` 3 · `MaterialGraphCompileResult.cpp` · `LoadBotScenario.cpp`) · 창의 이름표 13(AreaGraphPanel 5 · QuestFlowPanel 5 · ScheduleCatalogPanel 3) · CharacterEditor 의 `BodyData` 속성 글자(수를 세지 않았다).
 - 컴포넌트 지역 id 의 남은 몫(`reports/w-localid.md` 남긴 것):
   - 프리팹 덮어쓰기 가운데 대상이 없는 것을 버리지 않고 남긴다(결정: 유니티처럼 보존 — 인스턴스마다 쓰이지 않은 덮어쓰기 원문을 들었다가 `Scene.cpp` 의 인스턴스 저장이 다시 얹는다).
@@ -201,6 +197,7 @@
 - 남은 열거 줄 표(`w-switch4`)를 본다: 시나리오 녹화 · 재생(`ActionAxis` · `device=`) · 설정 창 · 원격 호출 인자 · 범위 성분(Min · Max) 단위 테스트. `device="Any"` 는 이제 거절한다(쓰는 콘텐츠 0 곳).
 - 익명 네임스페이스 모으기(`w-anon`)를 본다: 블록을 옮긴 147 파일은 구문 검사만 했다 — 묶음 안 컴파일(이름 겹침)과 전체 단위 테스트. `kInitialSize` · `kMipColumns` 를 클래스 상수로 옮긴 텍스처 미리보기 · 렌더 타깃 창과 ImGui 창 id `##EditorSelfTestWindow` 는 `editor.self_tests` 로 본다.
 - 검증 도구 고침(`w-verifytools`)을 본다: 바뀐 소스를 유니티 묶음 안에서 한 번 더 짓는 시간(로그 `verify.unity.build.log`, `_preflightBuildSeconds` 상한에 닿으면 그 값을 고친다), 규칙 줄을 지운 허브 현지화 프로젝트의 `App --gather-text` · `--check-text`(`reports/w-verifytools.md`).
+- 병렬 틱의 자기 상태와 RHI 잠금 계약(`w-selfstate`)을 본다: 처음 도는 새 테스트 다섯(`TickModesTest` 의 `ParallelFrameSystemsDeferInAttachOrder` · `NestedParallelForInTickDefersInItemOrder` · `DeferInsideDoublyNestedParallelForAsserts` · `MainEntriesStayInObjectIDOrder`, `SceneTeleportCursorTest.TeleportDuringTickShowsWithThePosition`)와 `RewindComponentTest` · `LootGrantTest` · `SmartObjectTest` · `RHIDescriptorRingMirrorTest` · 병렬 for · RHI 전송 테스트, Vulkan · DX12 의 텍스처 업로드 · 되읽기 시나리오와 종료 때 검증 레이어 오류(커맨드 풀을 놓는 차례가 바뀌었다), Main 틱이 오브젝트 id 순으로 바뀐 뒤의 골든 · 결정성 시나리오.
 - 저장소 밖 서버 설정을 옮긴다: Trade 의 `_inviteTimeout` · `_idleTimeout` 이 `_session` 아래로, `admin` 이 `_roleLimit` 꼴로 갔다(`Hub.online.json` · `LoadBot.online.json` 은 옮겼다).
 - 게임 기능(`w-feat7`)의 남은 확인: 적 상태 바이트의 SENM 칸 셋(호환), 에디터 UI PSO 의 다시 만들기 · 되돌리기(`imgui.hlsl` 을 고쳐 Ctrl+F8 한 번).
 - 대시 · 자기 몸 예측 · `imported` 제거 재임포트를 확인한다(시나리오 이름으로 통과 줄을 찾지 못했다).

@@ -627,7 +627,10 @@ namespace sw
     {
         // 잃은 장치의 큐는 제출을 받지 못하고 펜스는 끝나지 않는다.
         const bool bDeviceReady = _device.isValid() && _graphicsQueue != VK_NULL_HANDLE;
-        return bDeviceReady && _objects._transferCommandPool.get() != VK_NULL_HANDLE && isDeviceLost() == false;
+        if ( bDeviceReady == false || isDeviceLost() )
+            return false;
+        ScopedLock<mutex> transferLock{ _transferMutex };
+        return _transferCommandPool.get() != VK_NULL_HANDLE;
     }
 
     // 전송(RHIAsyncUploads U6): 소스를 업로드 링에 복사하고, 전송 작업 하나에 기록해 펜스와 함께 낸 뒤 기다리지 않고 티켓을 준다. 완료는 pollTransfer 가 펜스로 본다.
@@ -680,11 +683,11 @@ namespace sw
         const ScopedDeferredLog deferredLog;
         ScopedLock<mutex>       transferLock{ _transferMutex };
         // 처음 올리는 텍스처는 전송 전용 패밀리의 복사 큐로 낸다(언리얼 Vulkan RHI 의 전송 큐 업로드 자리). 그래픽스 큐는 다음 제출 앞에서 acquire 로 넘겨받는다.
-        const bool bCopyQueue = shouldUploadOnCopyQueue( *pRecord );
-        return RHITextureTransferUtil::runJob<VulkanRHIDevice::VulkanTransferJob>(
-            ring, span, _transferSerials, [this, bCopyQueue]( VulkanRHIDevice::VulkanTransferJob& job )
-        { return beginTransferJob( job, bCopyQueue ); },
-            [&]( VulkanRHIDevice::VulkanTransferJob& job )
+        const bool                         bCopyQueue = shouldUploadOnCopyQueue( *pRecord );
+        VulkanRHIDevice::VulkanTransferJob transferJob{};
+        const bool                         bOpened = beginTransferJob( transferJob, bCopyQueue );
+        return RHITextureTransferUtil::runJob(
+            ring, span, _transferSerials, transferJob, bOpened, [&]( VulkanRHIDevice::VulkanTransferJob& job )
         {
             if ( bCopyQueue )
             {
@@ -703,10 +706,8 @@ namespace sw
             vkCmdCopyBufferToImage( job._commandBuffer, ring.getSpanBuffer( span )._buffer, pRecord->_image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, mipCount, regionArray );
             // 뒤에 낼 프레임의 셰이더 읽기가 이 쓰기를 본다(배리어의 두 번째 범위는 제출 순서상 뒤의 모든 명령이다 — 계약 3).
             recordWholeLayoutBarrier( job._commandBuffer, pRecord->_image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT );
-        },
-            [this]( VulkanRHIDevice::VulkanTransferJob& job )
-        { return submitTransferJob( job, "submitTextureUpload: vkQueueSubmit" ); },
-            [&]( uint64 serial )
+        }, [this]( VulkanRHIDevice::VulkanTransferJob& job )
+        { return submitTransferJob( job, "submitTextureUpload: vkQueueSubmit" ); }, [&]( uint64 serial )
         {
             // 레이아웃 기록은 제출 순서를 따른다 — 뒤에 기록 · 제출하는 명령은 이 전송 뒤에 실행되므로 지금 바꿔 둔다.
             pRecord->_layout.storeWhole( static_cast<uint32>( VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL ) );
@@ -738,12 +739,12 @@ namespace sw
         Memory::copy( ring.getSpanBuffer( span )._memory._pMapped + ringOffset, desc._pData, static_cast<size_t>( usedBytes ) );
         _memoryAllocator.flush( ring.getSpanBuffer( span )._memory, ringOffset, usedBytes );
 
-        const ScopedDeferredLog deferredLog;
-        ScopedLock<mutex>       transferLock{ _transferMutex };
-        return RHITextureTransferUtil::runJob<VulkanRHIDevice::VulkanTransferJob>(
-            ring, span, _transferSerials, [this]( VulkanRHIDevice::VulkanTransferJob& job )
-        { return beginTransferJob( job, false ); },
-            [&]( VulkanRHIDevice::VulkanTransferJob& job )
+        const ScopedDeferredLog            deferredLog;
+        ScopedLock<mutex>                  transferLock{ _transferMutex };
+        VulkanRHIDevice::VulkanTransferJob transferJob{};
+        const bool                         bOpened = beginTransferJob( transferJob, false );
+        return RHITextureTransferUtil::runJob(
+            ring, span, _transferSerials, transferJob, bOpened, [&]( VulkanRHIDevice::VulkanTransferJob& job )
         {
             // 이미지 전체를 TRANSFER_DST 로 옮긴다(추적 레이아웃이 서브리소스마다면 서브리소스마다). 구간 밖 픽셀은 지금 레이아웃에서 보존된다(UNDEFINED 였다면 원래 정의되지 않았다).
             recordTemporaryLayoutTransition( job._commandBuffer, *pRecord, VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, true );
@@ -760,10 +761,8 @@ namespace sw
             region.imageExtent                     = { desc._width, desc._height, 1 };
             vkCmdCopyBufferToImage( job._commandBuffer, ring.getSpanBuffer( span )._buffer, pRecord->_image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region );
             recordWholeLayoutBarrier( job._commandBuffer, pRecord->_image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT );
-        },
-            [this]( VulkanRHIDevice::VulkanTransferJob& job )
-        { return submitTransferJob( job, "submitTextureRegionUpload: vkQueueSubmit" ); },
-            [&]( uint64 serial )
+        }, [this]( VulkanRHIDevice::VulkanTransferJob& job )
+        { return submitTransferJob( job, "submitTextureRegionUpload: vkQueueSubmit" ); }, [&]( uint64 serial )
         {
             pRecord->_layout.storeWhole( static_cast<uint32>( VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL ) );
             pRecord->_transferSerials.recordWrite( serial );
@@ -850,10 +849,10 @@ namespace sw
         ScopedLock<mutex>       transferLock{ _transferMutex };
         VkImageLayout           layoutAfter{ VK_IMAGE_LAYOUT_UNDEFINED }; // 기록이 정하고 레코드 갱신이 읽는다
         // 구간에는 시리얼을 붙이지 않는다 — 가져가거나 버릴 때까지 결과가 링에 남아야 한다(`runReadbackJob`).
-        return RHITextureTransferUtil::runReadbackJob<VulkanRHIDevice::VulkanTransferJob>(
-            ring, span, _transferSerials, [this]( VulkanRHIDevice::VulkanTransferJob& job )
-        { return beginTransferJob( job, false ); },
-            [&]( VulkanRHIDevice::VulkanTransferJob& job )
+        VulkanRHIDevice::VulkanTransferJob transferJob{};
+        const bool                         bOpened = beginTransferJob( transferJob, false );
+        return RHITextureTransferUtil::runReadbackJob(
+            ring, span, _transferSerials, transferJob, bOpened, [&]( VulkanRHIDevice::VulkanTransferJob& job )
         {
             // 읽기는 요청 시점까지 낸 프레임의 쓰기를 본다(계약 3). 그 쓰기는 추적 레이아웃의 쓰임 단계에서 끝났다(쓴 뒤 옮겼으면 그 전이가 이 단계로 이어 준다).
             // 추적 레이아웃이 갈라졌으면 서브리소스마다 옮기고 되돌린다(R-10).
@@ -890,10 +889,8 @@ namespace sw
                 recordTemporaryLayoutTransition( job._commandBuffer, *pRecord, aspect, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, false );
                 layoutAfter = VK_IMAGE_LAYOUT_UNDEFINED;
             }
-        },
-            [this]( VulkanRHIDevice::VulkanTransferJob& job )
-        { return submitTransferJob( job, "submitTextureReadback: vkQueueSubmit" ); },
-            [&]( uint64 serial )
+        }, [this]( VulkanRHIDevice::VulkanTransferJob& job )
+        { return submitTransferJob( job, "submitTextureReadback: vkQueueSubmit" ); }, [&]( uint64 serial )
         {
             if ( layoutAfter != VK_IMAGE_LAYOUT_UNDEFINED )
                 pRecord->_layout.storeWhole( static_cast<uint32>( layoutAfter ) );
@@ -985,12 +982,10 @@ namespace sw
         // 등록마다 새 번호다(DX11 · DX12 · GL 과 같다). 같은 텍스처의 번호를 나눠 주면 한쪽의 해제(에디터의 ImGui 등록)가 다른 쪽(엔진)이 쓰는 번호를 놓는다.
         const ScopedDeferredLog      deferredLog;
         UniqueLock<RHIBindlessMutex> registryLock{ _bindless._mutex };
-        VulkanRHIDevice* const       pDevice = this;
-        return RHITextureSRVIndex{ _bindless._texture.allocate( texture, [pDevice, sampleView, sampleLayout]( RHIDescriptorIndex index )
-        {
-            pDevice->writeBindlessTextureSlot( index, sampleView, sampleLayout );
-            return true;
-        } ) };
+        const RHIDescriptorIndex     index = _bindless._texture.allocate( texture );
+        if ( index != kInvalidDescriptorIndex )
+            writeBindlessTextureSlot( index, sampleView, sampleLayout );
+        return RHITextureSRVIndex{ index };
     }
 
     RHIBufferSRVIndex VulkanRHIDevice::registerBindlessBufferSRVNative( RHIBufferHandle buffer )

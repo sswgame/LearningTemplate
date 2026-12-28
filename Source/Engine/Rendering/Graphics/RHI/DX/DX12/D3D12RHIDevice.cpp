@@ -1108,6 +1108,7 @@ namespace sw
             _device->CreateShaderResourceView( nullptr, &nullTexture, shaderVisibleCPUAt( kNullTextureBindlessIndex ) );
             _device->CreateShaderResourceView( nullptr, &nullTexture, offlineDescriptorAt( kNullTextureBindlessIndex ) );
             copyBindlessDescriptorToAllRingSlots( RHIDescriptorIndex{ kNullTextureBindlessIndex } );
+            UniqueLock<RHIBindlessMutex> registryLock{ _bindless._mutex };
             _bindlessIndexAllocator.reset( kNullTextureBindlessIndex + 1 );
         }
         {
@@ -1325,8 +1326,8 @@ namespace sw
         {
             UniqueLock<RHIBindlessMutex> registryLock{ _bindless._mutex };
             _bindlessRingMirror.clear();
+            _bindlessIndexAllocator.reset( kNullTextureBindlessIndex + 1 );
         }
-        _bindlessIndexAllocator.reset( kNullTextureBindlessIndex + 1 );
         _bindlessReadSlots = makeFixedCountArray<RHIBindlessReadSlot, kBindlessDescriptorCapacity>(); // 읽는 쪽은 앞 단계(`detachCommandRecordingInternal`)에서 떼었다
         _gpuBuffers.clear();
         _gpuTextures.clear();

@@ -7,6 +7,7 @@
 #include "Engine/World/Object/GameObject/Tick/SceneTickScheduler.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
@@ -70,22 +71,27 @@ namespace sw
             }
 
             /**
-             * @brief 청크 하나의 틱 상태 구간입니다 — 이 스레드의 틱 상태에 대기 칸 목록 · 디스패치 순번을 넣고, 끝날 때 들어올 때의 상태로 되돌립니다.
+             * @brief 청크 하나의 틱 상태 구간입니다 — 이 스레드의 틱 상태에 대기 칸 목록 · 디스패치 순번을 넣고, 끝날 때 들어올 때의 상태로 되돌립니다. 틱 본문이 부르는 병렬 for 도 이 상태를 물려받는다.
              * @details 틱 본문 안의 중첩 `parallelFor` 이 기다리며 다른 틱 청크를 도울 수 있다. 예전에는 그 청크의 끝이 상태를 비워, 돌아온 바깥 틱의 남은
              *          세터가 주인 없는 쓰기(writerID 0)가 되어 순서 키가 틀어졌다. 되돌리기로 중첩이 바깥 상태를 지우는 모양 자체를 없앤다.
              */
             struct ScopedTickThread
             {
-                TickThreadState& _threadState;
-                TickThreadState  _saved;
+                TickThreadState&      _threadState;
+                TickThreadState       _saved;
+                ScopedParallelForHook _parallelForHook;
 
                 explicit ScopedTickThread( const TickDispatchContext& dispatch )
                     : _threadState{ StructuralChangeBuffer::getThreadState() }
                     , _saved{ _threadState }
+                    , _parallelForHook{ &StructuralChangeBuffer::runParallelWithTickState }
                 {
-                    _threadState._pPendingSlotList  = dispatch._pHierarchy->findPendingSlotList();
-                    _threadState._dispatchOrdinal   = dispatch._dispatchOrdinal;
-                    _threadState._parallelTickGroup = dispatch._group;
+                    _threadState._pPendingSlotList   = dispatch._pHierarchy->findPendingSlotList();
+                    _threadState._pHierarchy         = dispatch._pHierarchy;
+                    _threadState._dispatchOrdinal    = dispatch._dispatchOrdinal;
+                    _threadState._parallelTickGroup  = dispatch._group;
+                    _threadState._parallelBlockStart = TickThreadState::kNoParallelBlock; // 청크를 나눈 병렬 for 는 틱이 부른 것이 아니다
+                    _threadState._parallelForDepth   = 0;
                 }
                 ~ScopedTickThread() { _threadState = _saved; }
 

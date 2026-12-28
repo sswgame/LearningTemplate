@@ -279,7 +279,13 @@ namespace sw
 
         /** @brief 이 그룹의 Task 모드 오브젝트 칸입니다(일괄 경로를 끄면 모든 오브젝트). 칸마다 태스크 하나가 그 오브젝트의 항목을 순서대로 돕니다. */
         const vector<TickObjectEntry>& getEntries( uint32 group ) const { return _entryLists[group]; }
-        /** @brief 이 그룹의 Main 모드 오브젝트 칸입니다. 게임 스레드가 차례로 돕니다. */
+        /**
+         * @brief 이 그룹의 Main 모드 오브젝트 칸입니다. 게임 스레드가 오브젝트 id 순으로 차례로 돕니다(`refresh` 뒤에 맞다).
+         * @details Main 틱은 남을 읽고 그 자리에서 파괴할 수 있어 앞뒤가 결과에 든다. 넣고 뺀 이력으로 순서가 정해지면, 같은 오브젝트를 가진 두 씬(상태 복원 · 되감기 뒤와 계속 돈 씬,
+         *          리플레이)이 다르게 갈린다. 그래서 순서를 지금 있는 오브젝트만으로 정한다. Godot 은 트리 순서로 이렇게 하고, 언리얼(틱 그룹 안)과 유니티(같은 스크립트의 `Update`)는 순서를
+         *          약속하지 않는다. 결정성이 필요한 리플레이 · 되감기가 있어 Godot 쪽을 고른다. 정렬은 목록이 바뀐 프레임에만 한다.
+         *          뜻 있는 앞뒤를 id 에 기대지 않는다 — 그것은 틱 선행 조건(`addTickPrerequisite`)으로 건다.
+         */
         const vector<TickObjectEntry>& getMainEntries( uint32 group ) const { return _mainEntryLists[group]; }
         /** @brief 이 그룹의 파도(Batch 모드)입니다. 파도 키 순이며, 디스패치는 파도마다 한 번의 포크-조인(사이가 장벽)으로 돕니다. 빈 파도 · 목록은 `refresh` 가 걷는다. */
         const vector<TickWave>& getWaves( uint32 group ) const { return _waveLists[group]; }
@@ -310,6 +316,8 @@ namespace sw
         void addMembership( TickBatchRegistrySubsystem* pBatchRegistry, GameObject* pObject, uint32 group, uint32 begin, uint32 end );
         /** @brief 칸 목록에서 오브젝트 칸을 뺍니다(끝 칸을 그 자리로 옮기고 옮긴 오브젝트의 위치를 고친다). */
         static void removeEntry( vector<TickObjectEntry>& entries, uint32 group, uint32 index );
+        /** @brief 바뀐 Main 칸 목록을 오브젝트 id 순으로 정렬하고 오브젝트가 든 위치를 고칩니다(`getMainEntries`). */
+        void sortMainEntries();
         /** @brief 파도 원소 하나를 뺍니다(자리만 비운다 — `commitBatchLists` 가 메운다). */
         void removeWaveElement( GameObject* pObject, TickItem& item );
         /** @brief 빈 자리를 순서를 지켜 메우고 모은 원소를 키 순으로 병합합니다. 디스패치는 이 뒤의 목록만 봅니다. */
@@ -332,6 +340,7 @@ namespace sw
         atomic<uint8>                  _bAllDirty;                   ///< 전부 다시 훑을지 여부
         uint32                         _prerequisiteCount;           ///< 등록된 틱(주 틱 · 서브틱) 선행 조건의 총수
         uint8                          _bBatchListDirty;             ///< 빈 자리나 병합을 기다리는 원소가 있다
+        uint8                          _bMainEntryDirty;             ///< Main 칸을 넣거나 빼서 id 순이 깨졌을 수 있다
         unique_ptr<TickStageGraph>     _pStageGraph;                 ///< 선행 조건을 가진 항목의 스테이지(늘 있다 — 생성자가 만든다)
     };
 } // namespace sw

@@ -360,7 +360,7 @@ SW_TEST_CASE( LootGrantTest, DestroyedPickupHeldByRewindCannotBeTaken )
     manager.beginPlay();
     manager.update( GameSeconds{ 0.1f } );
 
-    pWorldItem->destroy();
+    manager.destroyGameObject( pWorldItem );
     SW_REQUIRE_TRUE( pWorldItem->isDestroyed() );
     SW_REQUIRE_FALSE( pWorldItem->isPendingDestroy() ); // 되감기가 맡았다
     SW_REQUIRE_FALSE( pPickup->getItem().isEmpty() );

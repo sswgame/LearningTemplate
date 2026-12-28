@@ -5,6 +5,7 @@
 
 #include "Core/Hash/Hash.h"
 
+#include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
@@ -496,6 +497,42 @@ SW_TEST_CASE( TickModesTest, DeclaredModesRunWhereDeclared )
 }
 
 /**
+ * @brief [TickModesTest] Main 모드 칸은 넣고 뺀 이력과 무관하게 오브젝트 id 순이다 — 앞쪽을 파괴하고 새로 만들고 껐다 켜도 같다
+ */
+SW_TEST_CASE( TickModesTest, MainEntriesStayInObjectIDOrder )
+{
+    GameObjectManager   manager{ SceneEngineSubsystems::makeFromBoundEngine() };
+    vector<GameObject*> objects;
+    for ( uint32 index = 0; index < 6; ++index )
+    {
+        objects.push_back( manager.createGameObject( hashed_string( "Main" ) ) );
+        (void)objects.back()->addComponent<TickModeMainTestComponent>();
+    }
+    manager.beginPlay();
+    const GameSeconds deltaTime{ TickModeFixture::kDeltaTime };
+    manager.update( deltaTime );
+
+    manager.destroyGameObject( objects[0] ); // 끝 칸이 앞자리로 옮겨진다
+    objects[2]->setActive( false );
+    (void)manager.createGameObject( hashed_string( "Late" ) )->addComponent<TickModeMainTestComponent>();
+    manager.update( deltaTime );
+    objects[2]->setActive( true ); // 뺐다가 다시 넣는다
+    manager.update( deltaTime );
+
+    const vector<TickObjectEntry>& entries = manager.getTickRegistry().getMainEntries( static_cast<uint32>( TickGroup::DuringPhysics ) );
+    SW_REQUIRE_EQUAL( size_t{ 6 }, entries.size() );
+    for ( size_t index = 1; index < entries.size(); ++index )
+    {
+        SW_EXPECT_TRUE( entries[index - 1]._pObject->getObjectID() < entries[index]._pObject->getObjectID() );
+    }
+
+    // 정렬 뒤에도 오브젝트가 든 위치가 맞아야 뺄 수 있다.
+    manager.destroyGameObject( objects[3] );
+    manager.update( deltaTime );
+    SW_EXPECT_EQUAL( size_t{ 5 }, entries.size() );
+}
+
+/**
  * @brief [TickModesTest] 미룬 일은 (디스패치 순번, 쓴 오브젝트, 넣은 순서) 순으로 돈다 — 틱 밖의 일이 맨 앞, 같은 디스패치 안은 쓴 오브젝트 id 순(워커 순이 아니다)
  */
 // 모드를 적지 않은 컴포넌트의 일괄 등록은 틱 함수를 직접 선언한 형식만이다 — 판정은 생성기의 메서드 이름 · 인자 수가 아니라 컴파일(`ReflectAccess<TickAccessTag>::hasDeclaredTick`).
@@ -599,6 +636,164 @@ SW_TEST_CASE( TickModesTest, ParallelFrameSystemRunsThroughJobContext )
     SW_EXPECT_EQUAL( uint32{ 1 }, pProbe->_runCount );
     SW_EXPECT_EQUAL( uint32{ 1 }, pProbe->_deferredCount ); // 같은 프레임의 `ApplyPrePhysics` 가 돌렸다
 }
+
+namespace
+{
+    /**
+     * @brief 병렬 for 본문이 미룬 일의 번호를 도는 차례대로 적습니다.
+     * @details 첫 항목은 다른 스레드가 먼저 넣기를 잠깐 기다린다. 넣은 시간 순으로 도는 큐라면 차례가 뒤집혀 드러난다. 기다림이 헛되어도(워커가 바쁘거나 없다) 기대값은 같다.
+     */
+    struct ParallelOrderTestState
+    {
+        static constexpr uint32 kItemCount    = 64;
+        static constexpr uint32 kMaxYieldLoop = 20000;
+
+        vector<uint32> _runs{};
+        atomic<uint32> _pushedCount{ 0 };
+
+        void waitForOtherThread( uint32 index ) const
+        {
+            for ( uint32 loop = 0; index == 0 && loop < kMaxYieldLoop && _pushedCount.load( std::memory_order_relaxed ) == 0; ++loop )
+            {
+                ThreadUtil::yield();
+            }
+        }
+
+        DeferredDelegateQueue::Callback makeRecord( uint32 tag )
+        {
+            return SW_DELEGATE_LAMBDA( DeferredDelegateQueue::Callback, [this, tag]()
+            { _runs.push_back( tag ); } );
+        }
+
+        /** @brief @p first 부터 하나씩 커지는 번호 @p count 개만 적혔는지입니다. */
+        bool isAscending( uint32 first, uint32 count ) const
+        {
+            bool bAscending = _runs.size() == count;
+            for ( uint32 index = 0; bAscending && index < count; ++index )
+            {
+                bAscending = _runs[index] == first + index;
+            }
+            return bAscending;
+        }
+    };
+
+    /** @brief 제 번호를 미루는 병렬 시스템입니다. */
+    class ParallelOrderTestSystem final : public ISceneParallelFrameSystem
+    {
+    public:
+        ParallelOrderTestSystem( ParallelOrderTestState& probe, uint32 index )
+            : _pProbe{ &probe }
+            , _index{ index }
+        {
+        }
+
+        void runOnAnyThread( SceneJobContext& context ) override
+        {
+            _pProbe->waitForOtherThread( _index );
+            context.deferPostTick( _pProbe->makeRecord( _index ) );
+            _pProbe->_pushedCount.fetch_add( 1, std::memory_order_relaxed );
+        }
+
+        SceneFrameAccess getFrameAccess() const override { return SceneFrameAccess{}; }
+
+    private:
+        ParallelOrderTestState* _pProbe;
+        uint32                  _index;
+    };
+} // namespace
+
+/**
+ * @brief [TickModesTest] 한 파도의 병렬 프레임 시스템이 미룬 일은 어느 스레드가 먼저 넣었든 붙인 차례로 돈다
+ */
+SW_TEST_CASE( TickModesTest, ParallelFrameSystemsDeferInAttachOrder )
+{
+    ParallelOrderTestState probe;
+    GameObjectManager      manager;
+    for ( uint32 index = 0; index < ParallelOrderTestState::kItemCount; ++index )
+    {
+        utf8 key[constant::buffer::kMax32]{};
+        formatTruncated( key, constant::buffer::kMax32, "ParallelOrder%#", index );
+        SW_REQUIRE_TRUE( manager.addFrameSystem( hashed_string( key ), make_unique<ParallelOrderTestSystem>( probe, index ) ) );
+    }
+    (void)manager.createGameObject( hashed_string( "Anchor" ) );
+    manager.beginPlay();
+    manager.update( GameSeconds{ TickModeFixture::kDeltaTime } );
+    SW_EXPECT_TRUE( probe.isAscending( 0, ParallelOrderTestState::kItemCount ) );
+}
+
+/**
+ * @brief [TickModesTest] 틱 본문의 병렬 for 가 미룬 일은 항목 번호 순이고, 그 앞뒤로 틱이 미룬 일 사이에 선다 — 남의 트랜스폼에 쓴 값도 번호가 큰 항목이 이긴다
+ */
+SW_TEST_CASE( TickModesTest, NestedParallelForInTickDefersInItemOrder )
+{
+    struct TickBody
+    {
+        ParallelOrderTestState _probe;
+        GameObjectManager      _manager{ SceneEngineSubsystems::makeFromBoundEngine() };
+        SceneComponent*        _pShared{ nullptr };
+        const GameObject*      _pOwner{ nullptr };
+        atomic<uint32>         _foreignBlockCount{ 0 }; ///< 부른 틱의 표지를 물려받지 못한 블록 수
+
+        void deferItems( uint32 start, uint32 end )
+        {
+            if ( StructuralChangeBuffer::getTickingObject() != _pOwner )
+                _foreignBlockCount.fetch_add( 1, std::memory_order_relaxed );
+            for ( uint32 index = start; index < end; ++index )
+            {
+                _probe.waitForOtherThread( index );
+                _manager.deferPostTick( _probe.makeRecord( index + 1 ) );
+                _pShared->setLocalPosition( float3{ static_cast<float32>( index + 1 ), 0.0f, 0.0f } );
+                _probe._pushedCount.fetch_add( 1, std::memory_order_relaxed );
+            }
+        }
+    };
+    TickBody body;
+    body._pShared                            = body._manager.createGameObject( hashed_string( "Shared" ) )->addComponent<SceneComponent>();
+    GameObject*                       pOwner = body._manager.createGameObject( hashed_string( "Owner" ) );
+    DeferredSetterProbeTestComponent* pProbe = pOwner->addComponent<DeferredSetterProbeTestComponent>();
+    body._pOwner                             = pOwner;
+    SW_REQUIRE_TRUE( body._pShared != nullptr && pProbe != nullptr );
+    body._manager.beginPlay();
+    pProbe->_onFirstTick = Delegate<void( Component& )>( [&body]( Component& /*self*/ )
+    {
+        body._manager.deferPostTick( body._probe.makeRecord( 0 ) );
+        engine::parallelFor( ParallelOrderTestState::kItemCount, ParallelSchedule::serialBelow( 2 ), SW_DELEGATE_METHOD( ParallelBlockDelegate, &TickBody::deferItems, &body ) );
+        body._manager.deferPostTick( body._probe.makeRecord( ParallelOrderTestState::kItemCount + 1 ) );
+    } );
+    body._manager.update( GameSeconds{ TickModeFixture::kDeltaTime } );
+    SW_EXPECT_TRUE( pProbe->_bRanFrozen == SW_TRUE );
+    SW_EXPECT_TRUE( body._probe.isAscending( 0, ParallelOrderTestState::kItemCount + 2 ) );
+    SW_EXPECT_EQUAL( 0u, body._foreignBlockCount.load( std::memory_order_relaxed ) );
+    SW_EXPECT_EQUAL( static_cast<float32>( ParallelOrderTestState::kItemCount ), body._pShared->getLocalPosition()._x );
+}
+
+#if defined( SW_DO_CHECKS )
+/**
+ * @brief [TickModesTest] 겹친 병렬 for 의 안쪽 본문에서 일을 미루면 단언한다 — 순서 키가 블록 하나만 담는다. 바깥 본문은 허용한다
+ */
+SW_TEST_CASE( TickModesTest, DeferInsideDoublyNestedParallelForAsserts )
+{
+    SW_EXPECT_LOG( SW_ASSERT_LOG_ID );
+    struct NestedBody
+    {
+        DeferredDelegateQueue  _queue;
+        ParallelOrderTestState _probe;
+
+        void pushItem( uint32 start, uint32 /*end*/ ) { _queue.push( _probe.makeRecord( start ) ); }
+        void runOuter( uint32 start, uint32 end )
+        {
+            pushItem( start, end );
+            TaskSubsystem::parallelFor( nullptr, 1, ParallelSchedule::serialBelow( 2 ), SW_DELEGATE_METHOD( ParallelBlockDelegate, &NestedBody::pushItem, this ) );
+        }
+    };
+    NestedBody                body;
+    test::ScopedAssertCapture assertCapture;
+    StructuralChangeBuffer::runParallelWithTickState( nullptr, 1, ParallelSchedule::serialBelow( 2 ), SW_DELEGATE_METHOD( ParallelBlockDelegate, &NestedBody::runOuter, &body ) );
+    if constexpr ( test::ScopedAssertCapture::kAssertsAreActive )
+        SW_EXPECT_EQUAL( 1u, assertCapture.getCount() );
+    body._queue.clear();
+}
+#endif
 
 /**
  * @brief [TickModesTest] `attachFrameSystem` 은 붙은 시스템을 돌려준다. 거절은 멈춤이라(`reportFatalError`) 해제된 시스템의 참조가 나갈 길이 없다
@@ -1043,23 +1238,23 @@ SW_TEST_CASE( TickModesTest, DestroyInParallelTickAsserts )
     {
         test::ScopedAssertCapture assertCapture;
         threadState._parallelTickGroup = static_cast<uint8>( TickGroup::DuringPhysics );
-        pOther->destroy();   // 단언 1 — 남의 오브젝트
-        pTicking->destroy(); // 단언 2 — 제 오브젝트도 남이 조회한다
+        manager.destroyGameObject( pOther );   // 단언 1 — 남의 오브젝트
+        manager.destroyGameObject( pTicking ); // 단언 2 — 제 오브젝트도 남이 조회한다
         {
             const ScopedStructuralFreeze freeze = manager.freezeComponentDestroy(); // 틱 중처럼 컴포넌트 제거가 지연 파괴로 간다
             SW_EXPECT_TRUE( pKeeper->removeComponent( pOwnScene ) );                // 단언 3
         }
         threadState._parallelTickGroup = TickThreadState::kNoParallelTick; // Main 모드 · 틱 뒤 큐 · 틱 밖
-        pOffTick->destroy();
+        manager.destroyGameObject( pOffTick );
         if constexpr ( test::ScopedAssertCapture::kAssertsAreActive )
             SW_EXPECT_EQUAL( 3u, assertCapture.getCount() );
     }
     threadState = saved;
     SW_EXPECT_TRUE( pOffTick->isPendingDestroy() );
 
-    // 실제 디스패치 — 틱 본문의 파괴는 디스패치가 세운 표지로 걸린다.
-    pProbe->_onFirstTick = Delegate<void( Component& )>( [pVictim]( Component& /*self*/ )
-    { pVictim->destroy(); } );
+    // 실제 디스패치 — 멤버 · 캡처로 든 쓰기 가능한 매니저(형식이 못 막는 우회)로 지우면 디스패치가 세운 표지로 걸린다.
+    pProbe->_onFirstTick = Delegate<void( Component& )>( [pVictim, &manager]( Component& /*self*/ )
+    { manager.destroyGameObject( pVictim ); } );
     {
         test::ScopedAssertCapture assertCapture;
         manager.update( GameSeconds{ TickModeFixture::kDeltaTime } );
