@@ -249,6 +249,31 @@ class IndexCacheTest(unittest.TestCase):
             self.assertEqual(count_extracted(worktree, tree_other), 0, "제 트리 줄로 다시 연다")
             self.assertEqual(count_extracted(main, tree_other), 0, "다른 워크트리가 이미 뽑은 내용은 뽑지 않고 읽는다")
 
+    def test_same_tree_still_claims_its_own_row(self) -> None:
+        """트리가 다른 워크트리의 줄과 같아도 제 줄을 쓴다 — 그 뒤 다른 워크트리가 쓴 줄을 시작점으로 삼아 차이를 다시 읽지 않는다."""
+        with tempfile.TemporaryDirectory() as folder:
+            main = Path(folder) / "main"
+            main.mkdir()
+            run_git(["init", "-q"], cwd=main)
+            run_fixture_git(main, "commit", "-q", "--allow-empty", "-m", "t")
+            same, other = (Path(folder) / name for name in ("same", "other"))
+            for worktree in (same, other):
+                run_git(["worktree", "add", "-q", str(worktree)], cwd=main)
+            map_text = {f"f{index}.txt": f"a w{index}" for index in range(5)}
+            _open_words(main, map_text, [])
+            _open_words(same, map_text, [])
+            _open_words(other, dict(map_text, **{"f0.txt": "b"}), [])
+            list_row: list[tuple[str, str]] = []
+            original_read = repo_index.FactsStore.read
+
+            def recording_read(store: repo_index.FactsStore, rows: list[tuple[str, str]]) -> dict[str, object]:
+                list_row.extend(rows)
+                return original_read(store, rows)
+
+            with mock.patch.object(repo_index.FactsStore, "read", recording_read):
+                self.assertEqual(_open_words(same, map_text, []).summary, _count_words(map_text))
+            self.assertEqual(list_row, [], "제 줄이 있어 읽을 차이가 없다")
+
     def test_removed_worktree_rows_are_dropped(self) -> None:
         """지운 워크트리가 남긴 트리 줄(요약 한 벌이 딸린다)은 새 워크트리가 제 줄을 만들 때 지운다. 있는 워크트리의 줄은 남는다."""
         with tempfile.TemporaryDirectory() as folder:
@@ -260,7 +285,7 @@ class IndexCacheTest(unittest.TestCase):
             for worktree in (gone, kept, new):
                 run_git(["worktree", "add", "-q", str(worktree)], cwd=main)
             map_text = {f"f{index}.txt": f"a w{index}" for index in range(5)}
-            for root in (main, gone, kept):   # 트리가 남의 줄과 같으면 제 줄을 쓰지 않는다. 작업 폴더마다 한 파일씩 다르게 둔다
+            for root in (main, gone, kept):
                 _open_words(root, dict(map_text, **{"own.txt": root.name}), [])
             run_git(["worktree", "remove", "--force", str(gone)], cwd=main)
             facts_path, = (main / CACHE_FOLDER / "probe").glob(f"*/{FACTS_FILE}")
