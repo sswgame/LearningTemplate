@@ -648,6 +648,7 @@
 		<entry key="HubKiosk.StorageTake"
 		       text="길드 창고에서 {asset} {amount} 꺼내기 (보유 {held})"
 		       sourceHash="48a387c2b2ed2b45" />
+		<entry key="HubKiosk.VoteRemove" text="플레이어 {account} 내보내기 투표" sourceHash="ef0fd2742e492b68" />
 		<entry key="HubShop.Buy" text="구매 {item}   {price} {currency}" sourceHash="d1842fd9140ec51a" />
 		<entry key="HubShop.BuyListing" text="구매 {item} x{amount}   {price} {currency}" sourceHash="e7da42bfa71430e2" />
 		<entry key="HubShop.ClaimMail" text="선물 · 우편 첨부 받기" sourceHash="b448c6b86234e1a9" />

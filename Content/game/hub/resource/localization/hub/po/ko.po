@@ -2970,6 +2970,11 @@ msgctxt "HubKiosk.StorageTake"
 msgid "Take {amount} {asset} from the guild storage (holds {held})"
 msgstr "길드 창고에서 {asset} {amount} 꺼내기 (보유 {held})"
 
+#: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
+msgctxt "HubKiosk.VoteRemove"
+msgid "Vote to remove player {account}"
+msgstr "플레이어 {account} 내보내기 투표"
+
 #: Source/Game/Samples/Hub/Online/Client/HubCashShopComponent.cpp
 msgctxt "HubShop.Buy"
 msgid "Buy {item}   {price} {currency}"

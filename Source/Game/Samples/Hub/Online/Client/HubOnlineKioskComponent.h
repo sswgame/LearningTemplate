@@ -131,6 +131,8 @@ namespace sw
         bool lobbyReady( const hashed_string& id, int32 argument );
         FUNCTION( Category = "Online Counter Row", Tooltip = "Start the room's match (owner)" )
         bool lobbyStart( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Online Counter Row", Tooltip = "Remove the room member of number argument (owner), or vote to remove" )
+        bool lobbyKick( const hashed_string& id, int32 argument );
         FUNCTION( Category = "Online Counter Row", Tooltip = "Leave the room" )
         bool lobbyLeave( const hashed_string& id, int32 argument );
 

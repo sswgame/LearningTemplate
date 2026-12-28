@@ -2664,6 +2664,11 @@
 				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
 			</origins>
 		</entry>
+		<entry key="HubKiosk.VoteRemove" source="Vote to remove player {account}">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
+			</origins>
+		</entry>
 		<entry key="HubShop.Buy" source="Buy {item}   {price} {currency}">
 			<origins>
 				<item>Source/Game/Samples/Hub/Online/Client/HubCashShopComponent.cpp</item>

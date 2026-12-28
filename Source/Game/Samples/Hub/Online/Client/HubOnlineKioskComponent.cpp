@@ -586,17 +586,26 @@ namespace sw
             }
             return;
         }
-        for ( const LobbyMember& member : lobby._members )
+        const AccountClient* const pAccount = session.find<AccountClient>();
+        const AccountID            myID     = pAccount != nullptr ? pAccount->getIdentity()._accountID : kInvalidAccountID;
+        const bool                 bOwner   = myID == lobby.getOwnerID();
+        for ( int32 index = 0; index < static_cast<int32>( lobby._members.size() ); ++index )
         {
+            const LobbyMember& member  = lobby._members[static_cast<size_t>( index )];
+            const int64        account = static_cast<int64>( member._accountID );
             addRow( SW_LOCALIZED_MESSAGE( "HubKiosk", "RoomMember" )
-                        .addInteger( "account", static_cast<int64>( member._accountID ) )
+                        .addInteger( "account", account )
                         .addKey( "state", member._bReady == SW_TRUE ? SW_LOCKEYREF( "HubKiosk", "RoomMemberReady" ) : SW_LOCKEYREF( "HubKiosk", "RoomMemberWaiting" ) )
                         .str(),
                     nullptr, 0 );
+            // 방장(번호 0)은 내보낼 수 없고 자기를 내보내지 않는다. 방장은 바로, 손님은 투표 한 표다
+            if ( index == 0 || member._accountID == myID )
+                continue;
+            LocalizedMessage kickLabel = bOwner ? SW_LOCALIZED_MESSAGE( "HubKiosk", "Remove" ) : SW_LOCALIZED_MESSAGE( "HubKiosk", "VoteRemove" );
+            addRow( kickLabel.addInteger( "account", account ).str(), SW_FUNCTION_NAME_TEXT( HubOnlineKioskComponent, lobbyKick ), index );
         }
         // 방장은 준비 대신 시작한다(서버가 방장의 준비를 보지 않는다)
-        const AccountClient* const pAccount = session.find<AccountClient>();
-        if ( pAccount != nullptr && pAccount->getIdentity()._accountID == lobby.getOwnerID() )
+        if ( bOwner )
             addRow( SW_LOCKEYREF( "HubKiosk", "StartRoom" ), SW_FUNCTION_NAME_TEXT( HubOnlineKioskComponent, lobbyStart ), 0 );
         else
             addRow( SW_LOCKEYREF( "HubKiosk", "ReadyRoom" ), SW_FUNCTION_NAME_TEXT( HubOnlineKioskComponent, lobbyReady ), 0 );
@@ -687,6 +696,17 @@ namespace sw
             return false;
         pFlow->requestStartLobby( *pSession );
         return true;
+    }
+
+    bool HubOnlineKioskComponent::lobbyKick( const hashed_string& /*id*/, int32 argument )
+    {
+        OnlineSessionSubsystem* const pSession = AccountClient::findSignedSession();
+        HubOnlineFlow* const          pFlow    = pSession != nullptr ? game::findSubsystem<HubOnlineFlow>() : nullptr;
+        if ( pFlow == nullptr )
+            return false;
+        const AccountClient* const pAccount = pSession->find<AccountClient>();
+        const bool                 bVote    = pAccount == nullptr || pAccount->getIdentity()._accountID != pFlow->getLobby().getOwnerID();
+        return pFlow->requestKickMember( *pSession, argument, KickReason::Other, bVote ); // 창구에는 사유를 고르는 자리가 없다
     }
 
     bool HubOnlineKioskComponent::lobbyLeave( const hashed_string& /*id*/, int32 /*argument*/ )
