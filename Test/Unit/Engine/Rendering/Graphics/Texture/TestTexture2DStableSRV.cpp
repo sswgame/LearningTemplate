@@ -558,9 +558,9 @@ SW_TEST_CASE( Texture2DStableSRVTest, StreamInSurvivesRequestsThatGrowTheCache )
     FakeBindlessFactory device;
     TextureCache        cache;
     cache.linkDevice( &device );
-    TextureHandle               load     = cache.request( test::ScopedScratchDomain::makeID( "streamed.dds" ).str(), TaskExecutionThread::Worker, TextureStreamingGroup::Streamable );
-    const shared_ptr<Texture2D> pTexture = load.wait();
-    SW_REQUIRE_NOT_NULL( pTexture.get() );
+    TextureHandle          load     = cache.request( test::ScopedScratchDomain::makeID( "streamed.dds" ).str(), TaskExecutionThread::Worker, TextureStreamingGroup::Streamable );
+    const Texture2D* const pTexture = load.wait().get(); // `load` 가 쥔다 — 여기서 함께 쥐면 캐시가 장치를 놓을 때 GPU 텍스처가 남는다
+    SW_REQUIRE_NOT_NULL( pTexture );
     (void)cache.completePendingLoads( &device, FrameCountLimit::fromCount( 4 ) );
     SW_REQUIRE_FALSE( pTexture->isFullyResident() );
 
