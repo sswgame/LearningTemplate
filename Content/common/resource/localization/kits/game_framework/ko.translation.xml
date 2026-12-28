@@ -252,6 +252,13 @@
 		       sourceHash="40c325e044993b3a" />
 		<entry key="LifeCareer.SummaryNoJob" text="{stage} {generation}세대  무직" sourceHash="836e617eca8f75f8" />
 		<entry key="Notification.GameSaved" text="게임을 저장했습니다" sourceHash="820b2b70b4c9f0c4" />
+		<entry key="PlayerStats.Discard" text="버리기" sourceHash="c00a88b90cd60661" />
+		<entry key="PlayerStats.UnreadableMessage"
+		       text="저장된 통계 · 업적 파일이 손상됐거나 다른 버전의 것입니다. 파일은 그대로 두며 그 위에는 저장하지 않습니다. 버리고 지금 진행을 저장할까요? 되돌릴 수 없습니다."
+		       sourceHash="7b78943a65ebf577" />
+		<entry key="PlayerStats.UnreadableTitle"
+		       text="진행 기록을 읽지 못했습니다"
+		       sourceHash="44a0bb31b9a6559d" />
 		<entry key="ReplayBar.Pause" text="일시정지" sourceHash="061cc20e3432dead" />
 		<entry key="ReplayBar.Play" text="재생" sourceHash="cd105819b5a10243" />
 		<entry key="SaveGame.LoadFailedMessage"

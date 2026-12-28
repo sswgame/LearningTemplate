@@ -817,6 +817,22 @@
 				<item>Source/Game/Framework/Runtime/Base/Save/AutosaveController.cpp</item>
 			</origins>
 		</entry>
+		<entry key="PlayerStats.Discard" source="Discard">
+			<origins>
+				<item>Source/Game/Framework/Client/Flow/GameInstanceClientHook.cpp</item>
+			</origins>
+		</entry>
+		<entry key="PlayerStats.UnreadableMessage"
+		       source="Your saved statistics or achievements are damaged or from a different version. The files are kept as they are and nothing is saved over them. Discard them and save your current progress? This cannot be undone.">
+			<origins>
+				<item>Source/Game/Framework/Client/Flow/GameInstanceClientHook.cpp</item>
+			</origins>
+		</entry>
+		<entry key="PlayerStats.UnreadableTitle" source="Progress Could Not Be Read">
+			<origins>
+				<item>Source/Game/Framework/Client/Flow/GameInstanceClientHook.cpp</item>
+			</origins>
+		</entry>
 		<entry key="ReplayBar.Pause" source="Pause">
 			<origins>
 				<item>Source/Game/Framework/Client/Replay/ReplayBar.cpp</item>

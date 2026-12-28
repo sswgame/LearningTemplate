@@ -6,6 +6,8 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
+#include "Engine/Text/Localization/LocalizedText.h"
+#include "Engine/UI/Menu/ConfirmDialogScreen.h"
 #include "Engine/UI/Screen/UIGlobalCommandRegistrySubsystem.h"
 #include "Engine/UI/Screen/UIOwnedScreen.h"
 #include "Engine/UI/Style/UIThemeSubsystem.h"
@@ -21,6 +23,7 @@
 #include "Game/Framework/Runtime/Base/Minigame/MinigameDef.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameSubsystem.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/PlayerStatsSubsystem.h"
 
 namespace sw
 {
@@ -50,6 +53,30 @@ namespace sw
                 if ( game::findSubsystem<UISubsystem>() == nullptr )
                     return;
                 GameSessionCommands::registerCommands( flow, game::getSubsystem<UIGlobalCommandRegistrySubsystem>() );
+            }
+
+            void offerRefusedStatsDiscard() override
+            {
+                UISubsystem* const                pUI      = game::findSubsystem<UISubsystem>();
+                const PlayerStatsSubsystem* const pStats   = game::findSubsystem<PlayerStatsSubsystem>();
+                const bool                        bRefused = pStats != nullptr && pStats->hasRefusedStats();
+                if ( pUI == nullptr || bRefused == false )
+                    return;
+                ConfirmDialogDesc desc;
+                desc._title        = SW_LOCKEYREF( "PlayerStats", "UnreadableTitle" );
+                desc._message      = SW_LOCKEYREF( "PlayerStats", "UnreadableMessage" );
+                desc._acceptText   = SW_LOCKEYREF( "PlayerStats", "Discard" );
+                desc._cancelText   = SW_LOCKEYREF( "UIMenu", "Cancel" );
+                desc._bFocusCancel = true; // 버린 기록은 되돌릴 수 없다
+                // 창은 답하면 스스로 닫고, 게임 인스턴스가 끝나면 UI 시스템이 닫는다 — 핸들을 쥘 쪽이 없다.
+                (void)ConfirmDialogScreen::open( *pUI, desc, SW_DELEGATE_LAMBDA( ConfirmDialogScreen::ResultDelegate, []( ConfirmDialogResult result )
+                {
+                    PlayerStatsSubsystem* const pAnswered = game::findSubsystem<PlayerStatsSubsystem>();
+                    if ( result != ConfirmDialogResult::Accepted || pAnswered == nullptr )
+                        return;
+                    pAnswered->discardRefusedStats();
+                    (void)pAnswered->save(); // 실패는 save 가 알린다
+                } ) );
             }
 
             bool openMinigameUI( ScopedGameFeature& scope, const MinigameDef& definition ) override

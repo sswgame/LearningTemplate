@@ -6,7 +6,6 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
-#include "Game/Framework/Runtime/Base/GameData/GamePackDataUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/PlayerStatsSubsystem.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/RunAccountProgress.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/RunUpgradeCatalog.h"
@@ -174,10 +173,7 @@ SW_TEST_CASE( ProgressFileRefusalTest, UnreadableStatsFileIsOverwrittenOnlyAfter
 {
     const hashed_string       bestWave{ "best_wave" }; // 최대 통계 — 이 값들로는 업적이 풀리지 않아 저장은 종료 때 한 번뿐이다
     test::ProgressFileFixture fixture{ "progress_stats_discard" };
-    string                    hubSettingsPath;
-    SW_REQUIRE_TRUE( GamePackDataUtil::tryMakeTypePath( "game", "gamesettings", hubSettingsPath ) );
-    SW_REQUIRE_TRUE( fixture._settings.loadFromAsset( AssetID{ hubSettingsPath } ) ); // 통계 카탈로그를 적은 설정(Hub)이라 통계 · 업적이 선다
-    SW_REQUIRE_TRUE( fixture._settings._statCatalog.isSet() );
+    SW_REQUIRE_TRUE( fixture.loadStatSettings() );
     {
         const unique_ptr<PlayerStatsSubsystem> stats = fixture.makeStats();
         SW_REQUIRE_TRUE( stats->initializeSubsystem() == SubsystemInitResult::Succeeded );
@@ -185,16 +181,11 @@ SW_TEST_CASE( ProgressFileRefusalTest, UnreadableStatsFileIsOverwrittenOnlyAfter
         SW_REQUIRE_TRUE( stats->requireStats().submit( bestWave, 1.0 ) );
     } // 소멸이 통계 · 업적 파일을 한 번 쓴다
 
-    // 한 번만 쓴 슬롯이라 직전 세대가 없다 — 지금 봉투를 깨면 저장소는 Corrupt 로 답한다.
-    string slot( LocalPlatformServices::kCloudSlotPrefix );
-    slot.append( PlayerStatsSubsystem::kStatsCloudFile );
-    const AbsolutePath  slotPath = FileLocalStoreBackend{ fixture._root }.makeSlotPath( slot );
-    const vector<uint8> garbage{ 0xDE, 0xAD, 0xBE, 0xEF };
-    SW_REQUIRE_TRUE( FileUtil::writeFile( slotPath, garbage.data(), garbage.size() ).has_value() );
+    vector<uint8> garbage;
+    SW_REQUIRE_TRUE( fixture.corruptCloudFile( PlayerStatsSubsystem::kStatsCloudFile, garbage ) );
+    const AbsolutePath slotPath = fixture.makeCloudPath( PlayerStatsSubsystem::kStatsCloudFile );
     // 업적 파일을 지워 둔다 — 통계 파일을 덮지 않는 실행도 업적 파일은 쓴다.
-    string achievementsSlot( LocalPlatformServices::kCloudSlotPrefix );
-    achievementsSlot.append( PlayerStatsSubsystem::kAchievementsCloudFile );
-    const AbsolutePath achievementsPath = FileLocalStoreBackend{ fixture._root }.makeSlotPath( achievementsSlot );
+    const AbsolutePath achievementsPath = fixture.makeCloudPath( PlayerStatsSubsystem::kAchievementsCloudFile );
     SW_REQUIRE_TRUE( FileUtil::removeFile( achievementsPath ).has_value() );
 
     SW_EXPECT_LOG( "LocalPlatformServices.CloudFileUnreadable" );

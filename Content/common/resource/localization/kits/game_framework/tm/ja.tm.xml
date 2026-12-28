@@ -51,6 +51,7 @@
 		<entry source="Delay -" text="遅延 -" />
 		<entry source="Disassemble" text="分解する" />
 		<entry source="Disassemble item?" text="アイテムを分解しますか?" />
+		<entry source="Discard" text="破棄" />
 		<entry source="Done." text="完了しました。" />
 		<entry source="Drop how many?" text="いくつ捨てますか?" />
 		<entry source="Dye clothes" text="服を染める" />
@@ -137,6 +138,7 @@
 		<entry source="Previous statement" text="前の証言" />
 		<entry source="Prints" text="指紋" />
 		<entry source="Priority" text="優先順位" />
+		<entry source="Progress Could Not Be Read" text="進行状況を読み込めませんでした" />
 		<entry source="Purchasing..." text="購入中..." />
 		<entry source="Put on quick slot" text="クイックスロットに登録" />
 		<entry source="Ranger gear" text="レンジャー装備" />
@@ -223,6 +225,8 @@
 		<entry source="You cannot buy this any more." text="これ以上購入できません。" />
 		<entry source="You cannot equip this there." text="そこには装備できません。" />
 		<entry source="Your bag is full." text="バッグがいっぱいです。" />
+		<entry source="Your saved statistics or achievements are damaged or from a different version. The files are kept as they are and nothing is saved over them. Discard them and save your current progress? This cannot be undone."
+		       text="保存された統計・実績のファイルが壊れているか、別のバージョンのものです。ファイルはそのまま残し、上書き保存はしません。破棄して現在の進行状況を保存しますか?この操作は元に戻せません。" />
 		<entry source="[reward claimed]" text="[報酬受取済み]" />
 		<entry source="draining" text="退出中" />
 		<entry source="maintenance" text="メンテナンス中" />

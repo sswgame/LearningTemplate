@@ -1,6 +1,6 @@
 /**
  * @file IGameInstanceClientHook.h
- * @brief 게임 인스턴스에 클라이언트 전용 부분(로딩 화면 · UI 전역 명령)을 붙이는 자리입니다 — 게임 인스턴스는 UI 를 모르고 이 창구만 부릅니다.
+ * @brief 게임 인스턴스에 클라이언트 전용 부분(로딩 화면 · UI 전역 명령 · 기동 때 묻는 창)을 붙이는 자리입니다 — 게임 인스턴스는 UI 를 모르고 이 창구만 부릅니다.
  * @details 구현은 클라이언트 전용 소스(`Game/Framework/Client/Flow`)가 정적 등록으로 하나 건다. 전용 서버는 그 소스를 짓지 않아 창구가 없고, 게임 인스턴스는 로딩 화면 없이 선다.
  *          언리얼의 `UGameInstance` 가 로딩 화면 모듈(클라이언트에만 싣는 MoviePlayer · CommonLoadingScreen)을 몰라도 도는 갈림과 같다(기억).
  *          GameFramework 는 리로드하지 않는 공유 모듈이라 등록은 이미지 수명 동안 하나다.
@@ -33,6 +33,8 @@ namespace sw
         virtual void emplaceReplayBarHost( SubsystemCollection& gameScope, ReplaySubsystem& replay ) = 0;
         /** @brief UI 가 있으면 씬 흐름 @p flow 의 세션 명령(타이틀로)을 UI 전역 명령 표에 겁니다(`onInitialize` 뒤). 거둘 때는 `GameSceneSubsystem::unregisterSessionCommands`. */
         virtual void registerSessionCommands( GameSceneSubsystem& flow ) = 0;
+        /** @brief 읽지 못한 통계 · 업적 파일이 있고(`PlayerStatsSubsystem::hasRefusedStats`) UI 가 있으면 버릴지 묻는 창을 엽니다(`onInitialize` 뒤). 버리기를 고르면 지금 값으로 덮어 쓴다. */
+        virtual void offerRefusedStatsDiscard() = 0;
         /**
          * @brief 미니게임 @p definition 의 UI 테마(`MinigameDef::_uiTheme`)를 걸고 UI 문서(`MinigameDef::_uis`)를 열고 "미니게임 나가기" 명령(`UIGlobalCommandRegistrySubsystem::kLeaveMinigame`)을 걸며, 닫기 · 풀기를 @p scope 의 되돌릴 일로 겁니다(`MinigameSubsystem` 가 켤 때). UI 가 없는 호스트(헤드리스)는 열 화면이 없어 true 다.
          * @return 테마가 목록에 없거나 문서를 열지 못하면 알리고 false 입니다(미니게임 켜기가 진다).

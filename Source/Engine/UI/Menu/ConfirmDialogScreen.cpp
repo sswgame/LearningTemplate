@@ -85,6 +85,8 @@ namespace sw
             return;
         _viewModel.apply( desc );
         _onResult = onResult;
+        if ( desc._bFocusCancel )
+            setDefaultFocus( hashed_string( kCancelCommand ) ); // 단추 이름이 명령 글과 같다
     }
 
     void ConfirmDialogScreen::answer( ConfirmDialogResult result )
