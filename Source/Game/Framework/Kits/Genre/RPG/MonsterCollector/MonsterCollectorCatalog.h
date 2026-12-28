@@ -143,9 +143,11 @@ namespace sw
         PROPERTY( Name = "types" )
         vector<hashed_string> _types{}; ///< 1~2개
         PROPERTY( Name = "eggGroups" )
-        vector<hashed_string>     _eggGroups{}; ///< 알 그룹(포켓몬). 하나라도 겹치는 둘이 알을 낳고, 없으면 낳지 못한다
-        vector<MonsterLearnEntry> _learns{};    ///< 레벨 오름차순
-        vector<EvolutionDef>      _evolutions{};
+        vector<hashed_string> _eggGroups{}; ///< 알 그룹(포켓몬). 하나라도 겹치는 둘이 알을 낳고, 없으면 낳지 못한다
+        PROPERTY( RepeatedElement, Name = "Learn" )
+        vector<MonsterLearnEntry> _learns{}; ///< 레벨 오름차순
+        PROPERTY( RepeatedElement, Name = "Evolve" )
+        vector<EvolutionDef> _evolutions{};
         // 능력치 여섯 칸은 HP · 공격 · 방어 · 특공 · 특방 · 스피드 차례다(`MonsterStat`).
         PROPERTY( Required, Name = "stats", Min = 1 )
         int32 _baseStats[kMonsterStatCount]{ 50, 50, 50, 50, 50, 50 };
@@ -356,7 +358,8 @@ namespace sw
         PROPERTY( Required )
         hashed_string _area{};
         PROPERTY( Name = "time" )
-        vector<hashed_string>        _times{}; ///< 비어 있으면 아무 때나
+        vector<hashed_string> _times{}; ///< 비어 있으면 아무 때나
+        PROPERTY( RepeatedElement, Name = "Slot" )
         vector<MonsterEncounterSlot> _slots{};
     };
 
@@ -444,15 +447,16 @@ namespace sw
         [[nodiscard]] bool           loadEncounter( const XMLNode& node, ValidationContext& context );
 
     private:
+        XMLCatalogFieldList<MonsterCollectorCatalog> _elementRows{};
         PROPERTY( Transient )
         GameCatalog<MonsterSpeciesDef>   _speciesCatalog;
         GameCatalog<MonsterMoveDef>      _moveCatalog;
-        GameCatalog<MonsterNatureDef>    _natureCatalog;
-        GameCatalog<MonsterWeatherDef>   _weatherCatalog;
+        GameCatalog<MonsterNatureDef>    _natureCatalog{ _elementRows.add<&MonsterCollectorCatalog::_natureCatalog>( "Nature" ) }; ///< up 과 down 이 같으면(적지 않으면 둘 다 Attack) 보정이 없는 성격이다
+        GameCatalog<MonsterWeatherDef>   _weatherCatalog{ _elementRows.add<&MonsterCollectorCatalog::_weatherCatalog>( "Weather" ) };
         GameCatalog<MonsterEncounterDef> _encounterCatalog;
         GameCatalog<MonsterTraitDef>     _traitCatalog;
         vector<MonsterStatusImmunityDef> _statusImmunities;
-        MonsterBattleRules               _battleRules;
+        MonsterBattleRules               _battleRules{ _elementRows.add<&MonsterCollectorCatalog::_battleRules>( "Rules" ) };
         BondRules                        _friendshipRules;
         ExperienceCurve                  _expCurves[3]; ///< `MonsterExperienceGroup` 순서(빠름 · 보통 · 느림)
     };

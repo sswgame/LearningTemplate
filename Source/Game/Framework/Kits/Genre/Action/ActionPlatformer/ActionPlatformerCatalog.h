@@ -67,6 +67,7 @@ namespace sw
     {
         REFLECT_BODY();
 
+        PROPERTY( RepeatedElement, Name = "Grade" )
         vector<GradeThreshold> _grades{}; ///< 자식 `<Grade id=".." min=".."/>`, 순서는 상관없다(`GradeThreshold::find`)
         PROPERTY( Name = "time", Min = 0.0 )
         float32 _timeWeight{ 1.0f };
@@ -180,8 +181,10 @@ namespace sw
         PROPERTY( Required )
         hashed_string _id{};
         PROPERTY( Required )
-        hashed_string              _pool{};
-        vector<ActionRoomRowDef>   _rows{};
+        hashed_string _pool{};
+        PROPERTY( RepeatedElement, Name = "Row" )
+        vector<ActionRoomRowDef> _rows{};
+        PROPERTY( RepeatedElement, Name = "Enemy" )
         vector<ActionRoomEnemyDef> _enemies{};
     };
 
@@ -206,8 +209,10 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _pieceCount{ 0 }; ///< 이어 붙이는 조각 수
         PROPERTY( Name = "foods" )
-        vector<hashed_string>      _foods{};   ///< 지나면 이 가운데 하나를 받는 `<Food>` id
-        vector<ActionRoomRowDef>   _rows{};    ///< 자식 `<Row>`, 위 줄부터
+        vector<hashed_string> _foods{}; ///< 지나면 이 가운데 하나를 받는 `<Food>` id
+        PROPERTY( RepeatedElement, Name = "Row" )
+        vector<ActionRoomRowDef> _rows{}; ///< 자식 `<Row>`, 위 줄부터
+        PROPERTY( RepeatedElement, Name = "Enemy" )
         vector<ActionRoomEnemyDef> _enemies{}; ///< 자식 `<Enemy>`
     };
 
@@ -232,7 +237,8 @@ namespace sw
         PROPERTY( Required )
         string _text{};
         PROPERTY( Required, Min = 0.1, Units = s )
-        Duration                 _time{ Duration::fromSeconds( 1 ) };
+        Duration _time{ Duration::fromSeconds( 1 ) };
+        PROPERTY( RepeatedElement, Name = "Row" )
         vector<ActionRoomRowDef> _rows{};
     };
 
@@ -243,9 +249,11 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Required )
-        hashed_string                         _id{};
+        hashed_string _id{};
+        PROPERTY( RepeatedElement, Name = "Ink" )
         vector<ActionCutscenePaletteColorDef> _inks{};
-        vector<ActionCutscenePanelDef>        _panels{};
+        PROPERTY( RepeatedElement, Name = "Panel" )
+        vector<ActionCutscenePanelDef> _panels{};
 
         /** @brief 시작에서 @p elapsed 초 뒤에 보이는 그림 번호입니다. 다 지났으면 비어 있습니다. */
         [[nodiscard]] optional<int32> findPanelIndex( float32 elapsed ) const;
@@ -349,8 +357,10 @@ namespace sw
         PROPERTY( Name = "columns", Min = 1 )
         int32 _columnCount{ 1 };
         PROPERTY( Name = "paths", Min = 1 )
-        int32                     _pathCount{ 1 };
-        vector<RunNodeRule>       _nodeRules{};
+        int32 _pathCount{ 1 };
+        PROPERTY( RepeatedElement, Name = "Node" )
+        vector<RunNodeRule> _nodeRules{};
+        PROPERTY( RepeatedElement, Name = "Floor" )
         vector<RunForcedFloorDef> _forcedFloors{};
 
         /** @brief 이 챕터의 갈림길 설정입니다(음수 층 번호는 끝에서 센다). */
@@ -477,20 +487,21 @@ namespace sw
         [[nodiscard]] bool loadMotor( const XMLNode& node, ValidationContext& context );
 
     private:
-        GameCatalog<ActionStageDef>     _stageCatalog;
-        GameCatalog<AIPatternDef>       _patternCatalog;
-        GameCatalog<ActionRoomDef>      _roomCatalog;
-        GameCatalog<ActionRoomPieceDef> _roomPieceCatalog;
-        GameCatalog<ActionFoodDef>      _foodCatalog;
-        GameCatalog<ActionSpellDef>     _spellCatalog;
-        GameCatalog<ActionCutsceneDef>  _cutsceneCatalog;
-        GameCatalog<ActionRogueDef>     _rogueCatalog;
-        ActionGradingRules              _grading;
-        ActionMotorDef                  _actionMotorSettings;
-        ActionGrapplingHookDef          _hook;
-        DefenseRules                    _defense;
-        PlatformerSettings              _motorSettings;
-        int32                           _motorCount; ///< 읽은 `<Motor>` 줄 수(1 이상이어야 로드가 성공한다)
+        XMLCatalogFieldList<ActionPlatformerCatalog> _elementRows{};
+        GameCatalog<ActionStageDef>                  _stageCatalog;
+        GameCatalog<AIPatternDef>                    _patternCatalog;
+        GameCatalog<ActionRoomDef>                   _roomCatalog;
+        GameCatalog<ActionRoomPieceDef>              _roomPieceCatalog;
+        GameCatalog<ActionFoodDef>                   _foodCatalog;
+        GameCatalog<ActionSpellDef>                  _spellCatalog;
+        GameCatalog<ActionCutsceneDef>               _cutsceneCatalog;
+        GameCatalog<ActionRogueDef>                  _rogueCatalog;
+        ActionGradingRules                           _grading;
+        ActionMotorDef                               _actionMotorSettings{ _elementRows.add<&ActionPlatformerCatalog::_actionMotorSettings>( "Body" ) };
+        ActionGrapplingHookDef                       _hook;
+        DefenseRules                                 _defense;
+        PlatformerSettings                           _motorSettings;
+        int32                                        _motorCount; ///< 읽은 `<Motor>` 줄 수(1 이상이어야 로드가 성공한다)
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<ActionPlatformerCatalog>::load` 로 한 벌을 받습니다. */

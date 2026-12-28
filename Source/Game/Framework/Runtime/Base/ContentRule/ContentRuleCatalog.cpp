@@ -11,17 +11,15 @@
 
 namespace sw
 {
+    ContentRuleCatalog::ContentRuleCatalog() = default;
+
     XMLElementReadResult ContentRuleCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         using Element                        = XMLCatalogElement<ContentRuleCatalog>;
         static constexpr Element kElements[] = {
             Element::of<&ContentRuleCatalog::loadRule>( "Rule" ),
-            Element::of<&ContentRuleCatalog::_ratings>( "Rating" ),
-            Element::of<&ContentRuleCatalog::_bands>( "Band" ),
-            Element::of<&ContentRuleCatalog::_policy>( "Policy" ),
-            Element::of<&ContentRuleCatalog::_profanities>( "Profanity" ),
         };
-        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kElements );
+        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, _elementRows.with( kElements ) );
     }
 
     bool ContentRuleCatalog::loadRule( const XMLNode& node, ValidationContext& context )

@@ -117,7 +117,7 @@ namespace sw
             _levelLooks[level]      = MaterialInstance::create( pMesh->getMaterial() );
             const float4 levelColor = _color.toEncoded() + _colorPerLevel * step; // 적은 sRGB 끼리 더한 뒤 한 번 푼다
             if ( _levelLooks[level] != nullptr )
-                _levelLooks[level]->setLinearColorParameter( MaterialStandardPropertyInfo::makeName( MaterialStandardProperty::Color ), SRGBColor{ levelColor._x, levelColor._y, levelColor._z, levelColor._w }.toLinear() );
+                _levelLooks[level]->setLinearColorParameter( kMaterialStandardProperties._color.makeName(), SRGBColor{ levelColor._x, levelColor._y, levelColor._z, levelColor._w }.toLinear() );
         }
         _level = constant::invalid_index::kInt32;
         pMesh->setVisible( false );

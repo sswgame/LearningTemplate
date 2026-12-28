@@ -177,7 +177,7 @@ namespace sw
             {
                 unique_ptr<EnvironmentMaterial> pMaterial = sw::make_unique<EnvironmentMaterial>();
                 (void)pMaterial->acquire( path );
-                pMaterial->setVector( MaterialStandardPropertyInfo::makeName( MaterialStandardProperty::Tint ), tint.toLinear() );
+                pMaterial->setVector( kMaterialStandardProperties._tint.makeName(), tint.toLinear() );
                 return pMaterial;
             }
 
@@ -368,7 +368,7 @@ namespace sw
                 return false;
         }
         // 페이드 · 바람 반응 · 휘는 세기는 `updateView` 가 틱마다 레이어에서 읽는다. 색만 여기서 싣는다. 메시를 기다리는 중이면 다시 짓기가 새 값을 읽는다.
-        const hashed_string tintName = MaterialStandardPropertyInfo::makeName( MaterialStandardProperty::Tint );
+        const hashed_string tintName = kMaterialStandardProperties._tint.makeName();
         for ( size_t layerIndex = 0; layerIndex < MathUtil::min( _layers.size(), _layerMaterials.size() ); ++layerIndex )
         {
             const float4    tint      = _layers[layerIndex]._tint.toLinear();

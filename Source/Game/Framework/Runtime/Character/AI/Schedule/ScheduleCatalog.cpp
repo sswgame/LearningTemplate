@@ -340,7 +340,7 @@ namespace sw
         if ( npc._idleActivity.empty() )
             npc._idleActivity = hashed_string( "StayHome" ); // 적지 않으면 집에 머문다
         const ScheduleActivityDef* pIdle = getActivityRegistry().findActivity( npc._idleActivity );
-        if ( pIdle == nullptr || pIdle->_target != ScheduleActivityTarget::Home )
+        if ( pIdle == nullptr || pIdle->_target._bGoesToPlace )
         {
             context.addError( "ScheduleCatalog.NpcIdleActivityNot", "npc '%#' has idle activity '%#' that is not a home activity - the catalog does not load", pID, npc._idleActivity.c_str() );
             _bUnknownIdleActivity = SW_TRUE; // 코드 등록 이름이라 표가 보지 못한다 — 블록의 활동과 같은 정책(로드 실패)
@@ -423,8 +423,8 @@ namespace sw
         if ( pActivity == nullptr || bUnknownPlace )
             return false;
 
-        bool                              bValid = true;
-        const ScheduleActivityTargetInfo& target = ScheduleActivityTargetInfo::get( pActivity->_target );
+        bool                          bValid = true;
+        const ScheduleActivityTarget& target = pActivity->_target;
         if ( target._bNeedsPlace && outBlock._place.empty() )
         {
             context.addError( "Schedule.BlockWithoutPlace", "'%#' has a %# block without a place", ownerName, outBlock._activity.c_str() );

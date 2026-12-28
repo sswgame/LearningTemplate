@@ -174,11 +174,12 @@ namespace sw
         XMLElementReadResult         loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
 
     private:
-        SurvivalRulesDef                    _rules;
-        GameCatalog<SurvivalAreaDef>        _areaCatalog;
-        GameCatalog<SurvivalWildlifeDef>    _wildCatalog;
-        GameCatalog<SurvivalGearDef>        _gearCatalog;
-        GameCatalog<SurvivalRestrictionDef> _restrictCatalog;
+        XMLCatalogFieldList<AreaSurvivalCatalog> _elementRows{};
+        SurvivalRulesDef                         _rules;
+        GameCatalog<SurvivalAreaDef>             _areaCatalog{ _elementRows.add<&AreaSurvivalCatalog::_areaCatalog>( "Area" ) };
+        GameCatalog<SurvivalWildlifeDef>         _wildCatalog{ _elementRows.add<&AreaSurvivalCatalog::_wildCatalog>( "Wild" ) };
+        GameCatalog<SurvivalGearDef>             _gearCatalog{ _elementRows.add<&AreaSurvivalCatalog::_gearCatalog>( "Gear" ) };
+        GameCatalog<SurvivalRestrictionDef>      _restrictCatalog{ _elementRows.add<&AreaSurvivalCatalog::_restrictCatalog>( "Restrict" ) };
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. */

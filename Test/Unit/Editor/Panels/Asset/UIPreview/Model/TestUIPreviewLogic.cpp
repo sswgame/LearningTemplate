@@ -223,24 +223,24 @@ SW_TEST_CASE( UIPreviewLogicTest, SlotDragMovesOnlyWhatTheHandleOwns )
     slot._offsetMin = float2{ 10.0f, 10.0f };
     slot._offsetMax = float2{ 20.0f, 20.0f };
 
-    SW_EXPECT_FALSE( UIPreviewLogic::applySlotDrag( slot, UIPreviewSlotHandle::Move, float2{} ) );
-    SW_EXPECT_TRUE( UIPreviewLogic::applySlotDrag( slot, UIPreviewSlotHandle::Move, float2{ 1.0f, 2.0f } ) );
+    SW_EXPECT_FALSE( UIPreviewLogic::applySlotDrag( slot, kUIPreviewSlotHandles._move, float2{} ) );
+    SW_EXPECT_TRUE( UIPreviewLogic::applySlotDrag( slot, kUIPreviewSlotHandles._move, float2{ 1.0f, 2.0f } ) );
     SW_EXPECT_EQUAL( 11.0f, slot._offsetMin._x );
     SW_EXPECT_EQUAL( 22.0f, slot._offsetMax._y );
 
-    SW_EXPECT_TRUE( UIPreviewLogic::applySlotDrag( slot, UIPreviewSlotHandle::Left, float2{ 1.0f, 5.0f } ) );
+    SW_EXPECT_TRUE( UIPreviewLogic::applySlotDrag( slot, kUIPreviewSlotHandles._left, float2{ 1.0f, 5.0f } ) );
     SW_EXPECT_EQUAL( 12.0f, slot._offsetMin._x );
     SW_EXPECT_EQUAL( 12.0f, slot._offsetMin._y ); // 세로는 왼쪽 손잡이의 것이 아니다
-    SW_EXPECT_FALSE( UIPreviewLogic::applySlotDrag( slot, UIPreviewSlotHandle::Left, float2{ 0.0f, 5.0f } ) );
+    SW_EXPECT_FALSE( UIPreviewLogic::applySlotDrag( slot, kUIPreviewSlotHandles._left, float2{ 0.0f, 5.0f } ) );
 
-    SW_EXPECT_TRUE( UIPreviewLogic::applySlotDrag( slot, UIPreviewSlotHandle::Bottom, float2{ 0.0f, 1.0f } ) );
+    SW_EXPECT_TRUE( UIPreviewLogic::applySlotDrag( slot, kUIPreviewSlotHandles._bottom, float2{ 0.0f, 1.0f } ) );
     SW_EXPECT_EQUAL( 23.0f, slot._offsetMax._y );
 
     // 자동 크기면 오른쪽 · 아래 변은 원하는 크기가 정한다.
     slot._bAutoSize = true;
-    SW_EXPECT_FALSE( UIPreviewLogic::applySlotDrag( slot, UIPreviewSlotHandle::Right, float2{ 1.0f, 0.0f } ) );
-    SW_EXPECT_FALSE( UIPreviewLogic::applySlotDrag( slot, UIPreviewSlotHandle::Bottom, float2{ 0.0f, 1.0f } ) );
-    SW_EXPECT_TRUE( UIPreviewLogic::applySlotDrag( slot, UIPreviewSlotHandle::Top, float2{ 0.0f, 1.0f } ) );
+    SW_EXPECT_FALSE( UIPreviewLogic::applySlotDrag( slot, kUIPreviewSlotHandles._right, float2{ 1.0f, 0.0f } ) );
+    SW_EXPECT_FALSE( UIPreviewLogic::applySlotDrag( slot, kUIPreviewSlotHandles._bottom, float2{ 0.0f, 1.0f } ) );
+    SW_EXPECT_TRUE( UIPreviewLogic::applySlotDrag( slot, kUIPreviewSlotHandles._top, float2{ 0.0f, 1.0f } ) );
 }
 
 // 프리셋을 고른 직후 위젯은 제자리다(여백을 빼먹으면 여백만큼 밀리고 줄어든다).
@@ -444,13 +444,13 @@ SW_TEST_CASE( UIPreviewLogicTest, SafeZoneRectIsTheViewportMinusItsInsets )
 SW_TEST_CASE( UIPreviewLogicTest, SlotHandlesSitOnTheEdgeCenters )
 {
     const UIRect box{ 10.0f, 20.0f, 30.0f, 60.0f };
-    SW_EXPECT_EQUAL( 20.0f, UIPreviewLogic::getSlotHandleCenter( UIPreviewSlotHandle::Move, box )._x );
-    SW_EXPECT_EQUAL( 40.0f, UIPreviewLogic::getSlotHandleCenter( UIPreviewSlotHandle::Move, box )._y );
-    SW_EXPECT_EQUAL( 10.0f, UIPreviewLogic::getSlotHandleCenter( UIPreviewSlotHandle::Left, box )._x );
-    SW_EXPECT_EQUAL( 40.0f, UIPreviewLogic::getSlotHandleCenter( UIPreviewSlotHandle::Left, box )._y );
-    SW_EXPECT_EQUAL( 20.0f, UIPreviewLogic::getSlotHandleCenter( UIPreviewSlotHandle::Top, box )._y );
-    SW_EXPECT_EQUAL( 30.0f, UIPreviewLogic::getSlotHandleCenter( UIPreviewSlotHandle::Right, box )._x );
-    SW_EXPECT_EQUAL( 60.0f, UIPreviewLogic::getSlotHandleCenter( UIPreviewSlotHandle::Bottom, box )._y );
+    SW_EXPECT_EQUAL( 20.0f, UIPreviewLogic::getSlotHandleCenter( kUIPreviewSlotHandles._move, box )._x );
+    SW_EXPECT_EQUAL( 40.0f, UIPreviewLogic::getSlotHandleCenter( kUIPreviewSlotHandles._move, box )._y );
+    SW_EXPECT_EQUAL( 10.0f, UIPreviewLogic::getSlotHandleCenter( kUIPreviewSlotHandles._left, box )._x );
+    SW_EXPECT_EQUAL( 40.0f, UIPreviewLogic::getSlotHandleCenter( kUIPreviewSlotHandles._left, box )._y );
+    SW_EXPECT_EQUAL( 20.0f, UIPreviewLogic::getSlotHandleCenter( kUIPreviewSlotHandles._top, box )._y );
+    SW_EXPECT_EQUAL( 30.0f, UIPreviewLogic::getSlotHandleCenter( kUIPreviewSlotHandles._right, box )._x );
+    SW_EXPECT_EQUAL( 60.0f, UIPreviewLogic::getSlotHandleCenter( kUIPreviewSlotHandles._bottom, box )._y );
 }
 
 SW_TEST_CASE( UIPreviewLogicTest, AnchorPresetIsFoundFromTheSlotOrNotAtAll )

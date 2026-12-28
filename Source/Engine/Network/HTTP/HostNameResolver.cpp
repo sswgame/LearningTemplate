@@ -8,9 +8,9 @@
 
 namespace sw
 {
-    HostNameResolver::HostNameResolver( const utf8* pThreadName, const ResolvedDelegate& onResolved )
+    HostNameResolver::HostNameResolver( const utf8* pThreadName, ResolvedDelegate onResolved )
         : _worker{}
-        , _onResolved{ onResolved }
+        , _onResolved{ std::move( onResolved ) }
         , _pThreadName{ pThreadName }
     {
     }

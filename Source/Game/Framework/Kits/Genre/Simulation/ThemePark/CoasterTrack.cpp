@@ -456,7 +456,6 @@ namespace sw
     bool CoasterLayoutCatalog::loadLayout( const XMLNode& node, ValidationContext& context )
     {
         auto [layout, bValid] = XMLFields::readProperties<CoasterLayoutDef>( node, context );
-        bValid                = GameDataXML::readChildrenInto( node, "Piece", context, layout._pieces ) && bValid;
         if ( layout._pieces.empty() )
         {
             context.addError( "CoasterTrack.LayoutNoPieces", "layout '%#' has no pieces", layout._id.c_str() );

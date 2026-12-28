@@ -71,24 +71,11 @@ namespace sw
     } // namespace
 
     WesternCatalog::WesternCatalog()
-        : _horseCatalog{}
-        , _animalCatalog{}
-        , _hitZoneCatalog{}
-        , _honorActionCatalog{}
-        , _businessCatalog{}
-        , _raiderCatalog{}
+        : _honorActionCatalog{}
         , _honorTiers{}
-        , _bondLevels{}
-        , _slowAimLevels{}
         , _gradeScales{}
         , _honorReputation{}
-        , _bondExperience{}
-        , _breeding{}
         , _bondCurve{}
-        , _survival{}
-        , _weaponCare{}
-        , _store{}
-        , _haul{}
         , _law{} // 화폐는 루트 `currency` 가 필수다(WesternCatalogRootDef)
         , _extraHitPenalty{ 1 }
     {
@@ -164,24 +151,11 @@ namespace sw
         static constexpr Element kElements[] = {
             Element::of<&WesternCatalog::loadPursuit>( "Pursuit" ),
             Element::of<&WesternCatalog::loadHonor>( "Honor" ),
-            Element::of<&WesternCatalog::_bondLevels>( "Bond" ),
-            Element::of<&WesternCatalog::_bondExperience>( "BondExperience" ),
-            Element::of<&WesternCatalog::_breeding>( "Breeding" ),
-            Element::of<&WesternCatalog::_survival>( "Survival" ),
-            Element::of<&WesternCatalog::_slowAimLevels>( "SlowAim" ),
             Element::of<&WesternCatalog::loadPeltGrade>( "PeltGrade" ),
             Element::of<&WesternCatalog::loadCrime>( "Crime" ),
             Element::of<&WesternCatalog::loadRegion>( "Region" ),
-            Element::of<&WesternCatalog::_horseCatalog>( "Horse" ),
-            Element::of<&WesternCatalog::_animalCatalog>( "Animal" ),
-            Element::of<&WesternCatalog::_hitZoneCatalog>( "HitZone" ),
-            Element::of<&WesternCatalog::_weaponCare>( "WeaponCare" ),
-            Element::of<&WesternCatalog::_store>( "Store" ),
-            Element::of<&WesternCatalog::_businessCatalog>( "Business" ),
-            Element::of<&WesternCatalog::_haul>( "Haul" ),
-            Element::of<&WesternCatalog::_raiderCatalog>( "Raider" ),
         };
-        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kElements );
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, _elementRows.with( kElements ) );
 
         _law.finishLoad( context );
         VectorUtil::sort<SortStability::Stable>( _bondLevels, WesternCatalogInternal::isLowerLevel<WesternBondLevelDef> );

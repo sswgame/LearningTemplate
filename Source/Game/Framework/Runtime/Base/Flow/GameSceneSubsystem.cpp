@@ -250,6 +250,7 @@ namespace sw
     void GameSceneSubsystem::onSceneActivated( Scene& scene )
     {
         // 이 활성화가 답인 요청만 부른다 — 이미 답이 난 요청(밀려남 · 실패)은 이 씬의 것이 아니고, 답은 활성화가 끝난 뒤에 온다. 부른 쪽이 새 로드를 맡기면 목록이 자라므로 칸을 쥐지 않는다.
+        // NOLINTNEXTLINE(modernize-loop-convert): 위 주석대로 부른 쪽이 새 로드를 맡기면 목록이 자란다
         for ( size_t index = 0; index < _pendingSceneLoads.size(); ++index )
         {
             const PendingSceneLoad& pending   = _pendingSceneLoads[index];

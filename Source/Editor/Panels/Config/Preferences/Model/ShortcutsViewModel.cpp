@@ -20,7 +20,7 @@ namespace sw::editor
 
     uint32 ShortcutsViewModel::countModifiedShortcuts()
     {
-        return static_cast<uint32>( getShortcuts().countModifiedShortcuts() );
+        return getShortcuts().countModifiedShortcuts();
     }
 
     bool ShortcutsViewModel::rebindShortcut( string_view action, Key key, uint8 modifierMask, hashed_string& outConflictAction )

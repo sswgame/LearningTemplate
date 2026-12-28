@@ -2,23 +2,10 @@
 
 #include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleActivityRegistry.h"
 
-#include "Core/Container/EnumArray.h"
 #include "Core/Registry/RegistrationList.h"
 
 namespace sw
 {
-    const ScheduleActivityTargetInfo& ScheduleActivityTargetInfo::get( ScheduleActivityTarget target )
-    {
-        static constexpr auto kInfos = EnumArray<ScheduleActivityTarget, ScheduleActivityTargetInfo>::makeKeyed( {
-            {      ScheduleActivityTarget::Place,   { true, false, false, true, false, false }},
-            {       ScheduleActivityTarget::Home, { false, false, false, false, false, false }},
-            {ScheduleActivityTarget::SmartObject,    { false, true, false, true, true, false }},
-            {ScheduleActivityTarget::Appointment,   { false, false, true, true, false, false }},
-            {     ScheduleActivityTarget::Wander,    { true, false, false, true, false, true }},
-        } );
-        return kInfos[target];
-    }
-
     ScheduleActivityRegistry::ScheduleActivityRegistry()
         : _registry{ "ScheduleActivityRegistry", RegistrationOrder::Insertion, TextCase::IgnoreCase }
     {
@@ -44,14 +31,14 @@ namespace sw
     void ScheduleActivityRegistry::registerBuiltinActivities()
     {
         const ScheduleActivityDef builtinArray[] = {
-            {     hashed_string( "GoTo" ),  hashed_string( "Idle" ),       ScheduleActivityTarget::Place},
-            {   hashed_string( "WorkAt" ),  hashed_string( "Work" ),       ScheduleActivityTarget::Place},
-            {   hashed_string( "Attend" ), hashed_string( "Cheer" ),       ScheduleActivityTarget::Place},
-            { hashed_string( "StayHome" ),  hashed_string( "Idle" ),        ScheduleActivityTarget::Home},
-            {    hashed_string( "Sleep" ), hashed_string( "Sleep" ),        ScheduleActivityTarget::Home},
-            {hashed_string( "UseObject" ),   hashed_string( "Use" ), ScheduleActivityTarget::SmartObject},
-            {     hashed_string( "Meet" ),  hashed_string( "Talk" ), ScheduleActivityTarget::Appointment},
-            {   hashed_string( "Wander" ),  hashed_string( "Walk" ),      ScheduleActivityTarget::Wander},
+            {     hashed_string( "GoTo" ),  hashed_string( "Idle" ),       ScheduleActivityTargets::kPlace},
+            {   hashed_string( "WorkAt" ),  hashed_string( "Work" ),       ScheduleActivityTargets::kPlace},
+            {   hashed_string( "Attend" ), hashed_string( "Cheer" ),       ScheduleActivityTargets::kPlace},
+            { hashed_string( "StayHome" ),  hashed_string( "Idle" ),        ScheduleActivityTargets::kHome},
+            {    hashed_string( "Sleep" ), hashed_string( "Sleep" ),        ScheduleActivityTargets::kHome},
+            {hashed_string( "UseObject" ),   hashed_string( "Use" ), ScheduleActivityTargets::kSmartObject},
+            {     hashed_string( "Meet" ),  hashed_string( "Talk" ), ScheduleActivityTargets::kAppointment},
+            {   hashed_string( "Wander" ),  hashed_string( "Walk" ),      ScheduleActivityTargets::kWander},
         };
         for ( const ScheduleActivityDef& def : builtinArray )
         {

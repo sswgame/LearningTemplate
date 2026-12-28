@@ -775,10 +775,9 @@ namespace sw
             segment._pBlock     = pCandidate->_pBlock;
             segment._source     = pCandidate->_source;
         }
-        const SchedulePlaceDef*           pPlace        = pBlock != nullptr ? _pCatalog->findPlace( pBlock->_place ) : nullptr;
-        const ScheduleLocation            placeLocation = pPlace != nullptr ? pPlace->getLocation() : home;
-        const ScheduleActivityTarget      target        = pDef != nullptr ? pDef->_target : ScheduleActivityTarget::Home;
-        const ScheduleActivityTargetInfo& info          = ScheduleActivityTargetInfo::get( target );
+        const SchedulePlaceDef*      pPlace        = pBlock != nullptr ? _pCatalog->findPlace( pBlock->_place ) : nullptr;
+        const ScheduleLocation       placeLocation = pPlace != nullptr ? pPlace->getLocation() : home;
+        const ScheduleActivityTarget info          = pDef != nullptr ? pDef->_target : ScheduleActivityTargets::kHome;
         if ( info._bGoesToPlace )
             segment._target = placeLocation;
         if ( info._bReservesSlot )

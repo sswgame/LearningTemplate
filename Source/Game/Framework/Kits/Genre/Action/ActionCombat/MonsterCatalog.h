@@ -153,8 +153,11 @@ namespace sw
         PROPERTY( Name = "pattern" )
         hashed_string _patternID{};
 
-        MonsterStatsDef        _stats{}; ///< `<Stats>`
-        MonsterAIDef           _ai{};    ///< `<AI>`
+        PROPERTY( ChildElement, Name = "Stats" )
+        MonsterStatsDef _stats{}; ///< `<Stats>`
+        PROPERTY( ChildElement, Name = "AI" )
+        MonsterAIDef _ai{}; ///< `<AI>`
+        PROPERTY( RepeatedElement, Name = "Shot" )
         vector<MonsterShotDef> _shots{}; ///< 한 번 쏠 때 나가는 탄 목록. 비어 있으면 쏘지 않는다
 
         /** @brief 모습 프리팹입니다(`<Monster prefab="guid:...">`). 프리팹의 첫 메시가 몸 반지름으로 늘어 보입니다. 비면 뷰의 공통 프리팹을 씁니다. */
@@ -196,7 +199,7 @@ namespace sw
         /** @brief 데이터 종류 이름입니다. 액션 룸이 게임 서비스로 찾으므로 게임은 `GameInstance::loadRequiredCatalog` 로 팩의 `*.monsters.xml` 을 건다(탄 `ProjectileCatalog` 와 같은 길). */
         SW_PACK_CATALOG_TYPE( monsters );
 
-        MonsterCatalog() = default;
+        MonsterCatalog();
 
         MonsterCatalog( const MonsterCatalog& )            = delete;
         MonsterCatalog& operator=( const MonsterCatalog& ) = delete;
@@ -226,8 +229,9 @@ namespace sw
         [[nodiscard]] bool validatePatternShots( ValidationContext& context ) const;
 
     private:
-        MonsterCombatantDef       _combatant{};
-        GameCatalog<AIPatternDef> _patternCatalog{};
+        XMLCatalogFieldList<MonsterCatalog> _elementRows{};
+        MonsterCombatantDef                 _combatant{ _elementRows.addOnce<&MonsterCatalog::_combatant>( "Combatant" ) };
+        GameCatalog<AIPatternDef>           _patternCatalog{};
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<MonsterCatalog>::load` 로 한 벌을 받습니다. */

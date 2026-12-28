@@ -2,7 +2,6 @@
 
 #include "Game/Framework/Kits/Genre/Action/BossRaid/Component/BossRaidGameModeComponent.h"
 
-#include "Core/Container/EnumArray.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/OrientationUtil.h"
@@ -47,17 +46,19 @@ namespace sw
         };
     } // namespace
 
-    /** @brief 준비 화면 칸 종류마다의 글 · 넘기기입니다. 글은 현지화 키 · 메시지로 돌려주고 글 위젯이 그릴 때 풉니다. */
+    /** @brief 준비 화면 칸 종류 하나의 글 · 넘기기입니다. 글은 현지화 키 · 메시지로 돌려주고 글 위젯이 그릴 때 풉니다. */
+    struct BossRaidRowOps
+    {
+        string ( *_findLabel )( const BossRaidGameModeComponent& self, const BossRaidRow& entry, const BossRaidClassDef& classDef );
+        /** @brief 칸의 값을 @p step 방향으로 넘깁니다. 바뀐 것이 있어 고르기 소리를 낼 때 true 입니다. */
+        bool ( *_change )( BossRaidGameModeComponent& self, const BossRaidRow& entry, int32 step );
+        bool _bStartsRaid; ///< 확인하면 판을 연다
+    };
+
+    /** @brief 칸 종류의 줄들입니다. 종류를 더하면 줄 하나를 두고 `collectRows` 가 그 줄로 칸을 만듭니다. */
     struct BossRaidGameModeComponent::RowOps
     {
         using Component = BossRaidGameModeComponent;
-
-        struct Row
-        {
-            string ( *_findLabel )( const Component& self, const BossRaidRow& entry, const BossRaidClassDef& classDef );
-            /** @brief 칸의 값을 @p step 방향으로 넘깁니다. 바뀐 것이 있어 고르기 소리를 낼 때 true 입니다. */
-            bool ( *_change )( Component& self, const BossRaidRow& entry, int32 step );
-        };
 
         static string findGateLabel( const Component& self, const BossRaidRow&, const BossRaidClassDef& )
         {
@@ -144,18 +145,12 @@ namespace sw
 
         static bool changeStart( Component&, const BossRaidRow&, int32 ) { return false; }
 
-        static const Row& getRow( BossRaidRowType type )
-        {
-            static constexpr EnumArray<BossRaidRowType, Row> kRows = EnumArray<BossRaidRowType, Row>::makeKeyed( {
-                {     BossRaidRowType::Gate,           { &RowOps::findGateLabel, &RowOps::changeGate }},
-                {    BossRaidRowType::Class,         { &RowOps::findClassLabel, &RowOps::changeClass }},
-                {   BossRaidRowType::Tripod,       { &RowOps::findTripodLabel, &RowOps::changeTripod }},
-                {BossRaidRowType::Engraving, { &RowOps::findEngravingLabel, &RowOps::changeEngraving }},
-                {      BossRaidRowType::Gem,             { &RowOps::findGemLabel, &RowOps::changeGem }},
-                {    BossRaidRowType::Start,         { &RowOps::findStartLabel, &RowOps::changeStart }},
-            } );
-            return kRows[type];
-        }
+        static constexpr BossRaidRowOps kGate{ &findGateLabel, &changeGate, false };
+        static constexpr BossRaidRowOps kClass{ &findClassLabel, &changeClass, false };
+        static constexpr BossRaidRowOps kTripod{ &findTripodLabel, &changeTripod, false };
+        static constexpr BossRaidRowOps kEngraving{ &findEngravingLabel, &changeEngraving, false };
+        static constexpr BossRaidRowOps kGem{ &findGemLabel, &changeGem, false };
+        static constexpr BossRaidRowOps kStart{ &findStartLabel, &changeStart, true };
     };
 
     BossRaidGameModeComponent::BossRaidGameModeComponent( GameObject& owner )
@@ -223,8 +218,8 @@ namespace sw
         vector<BossRaidRow> rows;
         if ( hasRun() == false )
             return rows;
-        rows.push_back( BossRaidRow{ hashed_string{}, 0, BossRaidRowType::Gate } );
-        rows.push_back( BossRaidRow{ hashed_string{}, 0, BossRaidRowType::Class } );
+        rows.push_back( BossRaidRow{ hashed_string{}, 0, &RowOps::kGate } );
+        rows.push_back( BossRaidRow{ hashed_string{}, 0, &RowOps::kClass } );
 
         const BossRaidClassDef&   classDef = _pCatalog->getClasses()[static_cast<size_t>( _build.getClassIndex() )];
         const SkillTreeDef* const pTree    = _pTrees->find( classDef._tripodTree );
@@ -234,18 +229,18 @@ namespace sw
             BossRaidBuild::collectTripodGroups( classDef._skills[static_cast<size_t>( slot )], *pTree, groups );
             for ( const hashed_string& group : groups )
             {
-                rows.push_back( BossRaidRow{ group, slot, BossRaidRowType::Tripod } );
+                rows.push_back( BossRaidRow{ group, slot, &RowOps::kTripod } );
             }
         }
         for ( int32 slot = 0; slot < static_cast<int32>( _pCatalog->getEngravings().size() ); ++slot )
         {
-            rows.push_back( BossRaidRow{ hashed_string{}, slot, BossRaidRowType::Engraving } );
+            rows.push_back( BossRaidRow{ hashed_string{}, slot, &RowOps::kEngraving } );
         }
         for ( int32 slot = 0; slot < static_cast<int32>( classDef._skills.size() ); ++slot )
         {
-            rows.push_back( BossRaidRow{ hashed_string{}, slot, BossRaidRowType::Gem } );
+            rows.push_back( BossRaidRow{ hashed_string{}, slot, &RowOps::kGem } );
         }
-        rows.push_back( BossRaidRow{ hashed_string{}, 0, BossRaidRowType::Start } );
+        rows.push_back( BossRaidRow{ hashed_string{}, 0, &RowOps::kStart } );
         return rows;
     }
 
@@ -256,7 +251,7 @@ namespace sw
             return string{};
         const BossRaidRow&      entry    = rows[static_cast<size_t>( row )];
         const BossRaidClassDef& classDef = _pCatalog->getClasses()[static_cast<size_t>( _build.getClassIndex() )];
-        return RowOps::getRow( entry._type )._findLabel( *this, entry, classDef );
+        return entry._pOps->_findLabel( *this, entry, classDef );
     }
 
     void BossRaidGameModeComponent::moveRow( int32 step )
@@ -277,7 +272,7 @@ namespace sw
         if ( bEditable == false || bRowValid == false )
             return;
         const BossRaidRow& entry = rows[static_cast<size_t>( _row )];
-        if ( RowOps::getRow( entry._type )._change( *this, entry, step ) )
+        if ( entry._pOps->_change( *this, entry, step ) )
             getSoundQueue().queueEvent( _chooseSound );
     }
 
@@ -288,7 +283,7 @@ namespace sw
         const bool                bOwnScreen = _bPreparing == SW_TRUE && _bFollowingHost == SW_FALSE;
         if ( bOwnScreen == false || bRowValid == false )
             return;
-        if ( rows[static_cast<size_t>( _row )]._type == BossRaidRowType::Start )
+        if ( rows[static_cast<size_t>( _row )]._pOps->_bStartsRaid )
             startRaid();
     }
 

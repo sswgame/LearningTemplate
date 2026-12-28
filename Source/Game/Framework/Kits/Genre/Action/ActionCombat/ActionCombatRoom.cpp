@@ -369,7 +369,7 @@ namespace sw
             combatant._attackTimer.start( def._ai._firstAttackDelay );
         }
         _combatants.push_back( combatant );
-        _brains.push_back( std::move( brain ) );
+        _brains.push_back( brain );
     }
 
     int32 ActionCombatRoom::getOrCreateMonsterDef( const hashed_string& monsterID )

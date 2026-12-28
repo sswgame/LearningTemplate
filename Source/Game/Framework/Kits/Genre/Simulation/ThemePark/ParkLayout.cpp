@@ -62,9 +62,10 @@ namespace sw
         /** 코스터는 설계 카탈로그를 받아야 해서 문맥을 든 읽는 쪽을 둔다. 함수 안의 형식이라 이 클래스의 비공개를 볼 수 있다. */
         struct ParkElementReader
         {
-            ParkLayout&                 _layout;
-            const CoasterLayoutCatalog& _layouts;
-            ThemeParkRules              _rules; ///< 참조 칸은 멤버 포인터로 못 적어 사본을 읽고 끝나면 배치에 옮긴다
+            ParkLayout&                            _layout;
+            const CoasterLayoutCatalog&            _layouts;
+            XMLCatalogFieldList<ParkElementReader> _elementRows{};
+            ThemeParkRules                         _rules{ _elementRows.addRequired<&ParkElementReader::_rules>( "Rules" ) }; ///< 공원 규칙은 데이터에만 있다(C++ 기본값으로 열리지 않는다). 참조 칸은 멤버 포인터로 못 적어 여기 읽고 끝나면 배치에 옮긴다
 
             bool loadFlatRide( const XMLNode& node, ValidationContext& context ) { return _layout.loadFlatRide( node, context ); }
             bool loadCoaster( const XMLNode& node, ValidationContext& context ) { return _layout.loadCoaster( node, _layouts, context ); }
@@ -75,10 +76,9 @@ namespace sw
             Element::of<&ParkElementReader::loadFlatRide>( "FlatRide" ),
             Element::of<&ParkElementReader::loadCoaster>( "Coaster" ),
             Element::of<&ParkElementReader::loadExhibit>( "Exhibit" ),
-            Element::of<&ParkElementReader::_rules>( "Rules" ).uncounted().required(), // 공원 규칙은 데이터에만 있다(C++ 기본값으로 열리지 않는다)
         };
-        ParkElementReader          reader{ *this, layouts, _rules };
-        const XMLElementReadResult result = XMLCatalogLoader::readInTableOrder( reader, root, context, kElements ); // 놀이기구가 하나도 없는 배치는 실패다
+        ParkElementReader          reader{ *this, layouts };
+        const XMLElementReadResult result = XMLCatalogLoader::readInTableOrder( reader, root, context, reader._elementRows.with( kElements ) ); // 놀이기구가 하나도 없는 배치는 실패다
         _rules                            = reader._rules;
         return bRoot ? result : XMLElementReadResult::makeFailed();
     }

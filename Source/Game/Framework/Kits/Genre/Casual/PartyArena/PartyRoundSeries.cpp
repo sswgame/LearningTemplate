@@ -29,8 +29,7 @@ namespace sw
     } // namespace
 
     PartyRoundSeries::PartyRoundSeries()
-        : _rounds{}
-        , _seriesSettings{ makeDefaultSettings() }
+        : _seriesSettings{ makeDefaultSettings() }
     {
     }
 
@@ -51,11 +50,7 @@ namespace sw
             }
         }
         // 틀린 판은 readProperties 가 알리고, 하나라도 있으면 파일째 읽지 않는다.
-        using Element                        = XMLCatalogElement<PartyRoundSeries>;
-        static constexpr Element kElements[] = {
-            Element::of<&PartyRoundSeries::_rounds>( "Round" ),
-        };
-        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kElements );
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, _elementRows );
         if ( result.isLoaded() == false )
             return result;
         _seriesSettings._winScore = params._winScore;

@@ -10,6 +10,8 @@
 
 namespace sw
 {
+    FarmLifeCatalog::FarmLifeCatalog() = default;
+
     XMLElementReadResult FarmLifeCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 기반(`XMLCatalog`)이 새 값에 읽고 통과해야 옮기므로 여기서 비우지 않는다.
@@ -17,18 +19,9 @@ namespace sw
         static constexpr Element kElements[] = {
             Element::of<&FarmLifeCatalog::loadMine>( "Mine" ),
             Element::of<&FarmLifeCatalog::loadFamily>( "Family" ),
-            Element::of<&FarmLifeCatalog::_forages>( "Forage" ),
-            Element::of<&FarmLifeCatalog::_fishes>( "Fish" ),
-            Element::of<&FarmLifeCatalog::_ores>( "Ore" ),
-            Element::of<&FarmLifeCatalog::_stocks>( "Stock" ),
-            Element::of<&FarmLifeCatalog::_foods>( "Food" ),
-            Element::of<&FarmLifeCatalog::_animalCatalog>( "Animal" ),
             Element::of<&FarmLifeCatalog::loadProject>( "Project" ),
-            Element::of<&FarmLifeCatalog::_orchardTreeCatalog>( "OrchardTree" ),
-            Element::of<&FarmLifeCatalog::_letterCatalog>( "Letter" ),
-            Element::of<&FarmLifeCatalog::_fairCatalog>( "Fair" ),
         };
-        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kElements );
+        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, _elementRows.with( kElements ) );
     }
 
     bool FarmLifeCatalog::loadMine( const XMLNode& node, ValidationContext& context )

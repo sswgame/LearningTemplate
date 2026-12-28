@@ -127,18 +127,13 @@ namespace sw
 
     bool InteractionCatalog::loadSmartObject( const XMLNode& node, ValidationContext& context )
     {
-        auto [def, bRead]                    = XMLFields::readProperties<SmartObjectDef>( node, context );
-        using Element                        = XMLCatalogElement<SmartObjectDef>;
-        static constexpr Element kElements[] = {
-            Element::of<&SmartObjectDef::_slots>( "Slot" ),
-        };
-        const bool bChildrenRead = XMLElementReadResult::readChildren( def, node, context, kElements, XMLSourceText{} ).isClean();
+        auto [def, bRead] = XMLFields::readProperties<SmartObjectDef>( node, context );
         if ( def._id.empty() )
         {
             context.addWarning( "InteractionCatalog.SmartObjectWithoutIdSkipped", "<SmartObject> without an id - skipped" );
             return false;
         }
-        return GameDataXML::validateAdded( _smartObjectCatalog.tryAdd( def ), context ) && bRead && bChildrenRead;
+        return GameDataXML::validateAdded( _smartObjectCatalog.tryAdd( def ), context ) && bRead;
     }
 
 } // namespace sw

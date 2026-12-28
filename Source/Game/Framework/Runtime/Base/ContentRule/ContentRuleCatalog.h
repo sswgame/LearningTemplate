@@ -28,6 +28,8 @@ namespace sw
         friend class XMLCatalog<ContentRuleCatalog>;
 
     public:
+        ContentRuleCatalog();
+
         /** @brief 이 에셋 종류의 접미사입니다(`AssetRef<ContentRuleCatalog>` 가 접미사로 가른다). */
         static constexpr AssetSuffix kAssetSuffixes[] = {
             { ".contentrules.xml", AssetSuffixRole::Plain },
@@ -47,10 +49,11 @@ namespace sw
         [[nodiscard]] bool loadRule( const XMLNode& node, ValidationContext& context );
 
     private:
-        vector<ContentRegionRating>  _ratings{};
-        vector<ContentAgeBand>       _bands{};
-        vector<ContentProfanityWord> _profanities{};
-        ContentRatingPolicy          _policy{};
+        XMLCatalogFieldList<ContentRuleCatalog> _elementRows{};
+        vector<ContentRegionRating>             _ratings{ _elementRows.add<&ContentRuleCatalog::_ratings>( "Rating" ) };
+        vector<ContentAgeBand>                  _bands{ _elementRows.add<&ContentRuleCatalog::_bands>( "Band" ) };
+        vector<ContentProfanityWord>            _profanities{ _elementRows.add<&ContentRuleCatalog::_profanities>( "Profanity" ) };
+        ContentRatingPolicy                     _policy{ _elementRows.add<&ContentRuleCatalog::_policy>( "Policy" ) };
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. */

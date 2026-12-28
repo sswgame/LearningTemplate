@@ -48,6 +48,7 @@ namespace sw
     {
         REFLECT_BODY();
 
+        PROPERTY( RepeatedElement, Name = "Phase" )
         vector<BattleRoyaleZonePhaseDef> _phases{};
         PROPERTY( Min = 0.0 )
         float32 _startRadius{ 0.0f }; ///< 첫 원 반지름(0이면 맵을 덮는 반 대각선)
@@ -348,6 +349,7 @@ namespace sw
     {
         REFLECT_BODY();
 
+        PROPERTY( RepeatedElement, Name = "Reward" )
         vector<BattleRoyaleSeasonRewardDef> _rewards{};
         PROPERTY( Required )
         hashed_string _matchesStat{}; ///< 마친 판을 세는 통계 id(`StatCatalog`)
@@ -429,18 +431,19 @@ namespace sw
         [[nodiscard]] bool           loadSeason( const XMLNode& node, ValidationContext& context );
 
     private:
-        GameCatalog<BattleRoyaleThrowableDef>      _throwableCatalog;
-        GameCatalog<BattleRoyaleConsumableDef>     _consumableCatalog;
-        BattleRoyaleStanceDef                      _stance;
-        BattleRoyaleSenseDef                       _sense;
+        XMLCatalogFieldList<BattleRoyaleCatalog>   _elementRows{};
+        GameCatalog<BattleRoyaleThrowableDef>      _throwableCatalog{ _elementRows.add<&BattleRoyaleCatalog::_throwableCatalog>( "Throwable" ) };
+        GameCatalog<BattleRoyaleConsumableDef>     _consumableCatalog{ _elementRows.add<&BattleRoyaleCatalog::_consumableCatalog>( "Consumable" ) };
+        BattleRoyaleStanceDef                      _stance{ _elementRows.add<&BattleRoyaleCatalog::_stance>( "Stance" ) };
+        BattleRoyaleSenseDef                       _sense{ _elementRows.add<&BattleRoyaleCatalog::_sense>( "Sense" ) };
         BattleRoyaleBombingDef                     _bombing;
-        BattleRoyaleVehicleDef                     _vehicle;
+        BattleRoyaleVehicleDef                     _vehicle{ _elementRows.add<&BattleRoyaleCatalog::_vehicle>( "Vehicle" ) };
         BattleRoyaleSeasonDef                      _season;
-        GameCatalog<BattleRoyaleLootSpawnPointDef> _lootSpotCatalog;
+        GameCatalog<BattleRoyaleLootSpawnPointDef> _lootSpotCatalog{ _elementRows.add<&BattleRoyaleCatalog::_lootSpotCatalog>( "LootSpot" ) };
         BattleRoyaleZoneDef                        _zone;
-        BattleRoyaleFlightDef                      _flight;
-        SkydiveDef                                 _fall;
-        BattleRoyalePlayerDef                      _player;
+        BattleRoyaleFlightDef                      _flight{ _elementRows.add<&BattleRoyaleCatalog::_flight>( "Flight" ) };
+        SkydiveDef                                 _fall{ _elementRows.add<&BattleRoyaleCatalog::_fall>( "Fall" ) };
+        BattleRoyalePlayerDef                      _player{ _elementRows.add<&BattleRoyaleCatalog::_player>( "Player" ) };
         BattleRoyaleSupplyDropDef                  _supplyDrop;
         float32                                    _mapSize;
     };

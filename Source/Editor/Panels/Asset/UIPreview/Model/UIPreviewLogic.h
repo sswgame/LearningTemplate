@@ -38,28 +38,51 @@ namespace sw
 
 namespace sw::editor
 {
-    /** @brief 캔버스 자식의 슬롯 손잡이 하나입니다(디자이너). 가운데는 옮기기, 나머지는 그 변만 옮깁니다. 손잡이마다의 성질은 `UIPreviewSlotHandleRow` 하나입니다. */
-    enum class UIPreviewSlotHandle : uint8
-    {
-        Move = 0,
-        Left,
-        Top,
-        Right,
-        Bottom,
-        Count,
-    };
-
-    /** @brief 슬롯 손잡이 하나의 성질 줄입니다. */
-    struct UIPreviewSlotHandleRow
+    /** @brief 캔버스 자식의 슬롯 손잡이 하나입니다(디자이너). */
+    struct UIPreviewSlotHandle
     {
         const utf8* _pName{ nullptr };           ///< 자동화 태그 · 위젯 id
         float2      _anchor{};                   ///< 선택 상자 안의 자리(0 = 왼 · 위, 1 = 오른 · 아래)
         float2      _minMask{};                  ///< 끈 거리를 `_offsetMin` 에 더하는 축(1 · 0)
         float2      _maxMask{};                  ///< 끈 거리를 `_offsetMax` 에 더하는 축
         bool        _bLockedByAutoSize{ false }; ///< 크기를 내용이 정하는 슬롯에서는 끌 수 없다
-
-        static const UIPreviewSlotHandleRow& get( UIPreviewSlotHandle handle );
     };
+
+    /** @brief 슬롯 손잡이들입니다. 가운데는 옮기기, 나머지는 그 변만 옮깁니다. 손잡이를 더하면 멤버 한 줄입니다(`StructRows` 로 돈다). */
+    struct UIPreviewSlotHandles
+    {
+        UIPreviewSlotHandle _move{
+            "move", float2{0.5f, 0.5f},
+            float2{1.0f, 1.0f},
+            float2{1.0f, 1.0f},
+            false
+        };
+        UIPreviewSlotHandle _left{
+            "left", float2{0.0f, 0.5f},
+            float2{1.0f, 0.0f},
+            float2{0.0f, 0.0f},
+            false
+        };
+        UIPreviewSlotHandle _top{
+            "top", float2{0.5f, 0.0f},
+            float2{0.0f, 1.0f},
+            float2{0.0f, 0.0f},
+            false
+        };
+        UIPreviewSlotHandle _right{
+            "right", float2{1.0f, 0.5f},
+            float2{0.0f, 0.0f},
+            float2{1.0f, 0.0f},
+            true
+        };
+        UIPreviewSlotHandle _bottom{
+            "bottom", float2{0.5f, 1.0f},
+            float2{0.0f, 0.0f},
+            float2{0.0f, 1.0f},
+            true
+        };
+    };
+    inline constexpr UIPreviewSlotHandles kUIPreviewSlotHandles{};
 
     /**
      * @brief 캔버스 슬롯의 앵커 프리셋입니다(UMG 디자이너의 앵커 드롭다운). 아홉 점 앵커와 가로 · 세로 · 전체 늘이기입니다.
@@ -271,9 +294,9 @@ namespace sw::editor
          * @brief 손잡이 @p handle 을 UI 단위 @p deltaUI 만큼 끈 결과를 슬롯에 적용합니다. 가운데는 두 오프셋을 함께, 변은 그 변의 오프셋만 옮깁니다(자동 크기이면 오른쪽 · 아래 오프셋은 쓰이지 않아 옮기지 않는다).
          * @return 슬롯이 바뀌었으면 true 입니다.
          */
-        [[nodiscard]] static bool applySlotDrag( WidgetLayoutSlot& inoutSlot, UIPreviewSlotHandle handle, const float2& deltaUI );
+        [[nodiscard]] static bool applySlotDrag( WidgetLayoutSlot& inoutSlot, const UIPreviewSlotHandle& handle, const float2& deltaUI );
         /** @brief 사각형 @p box 위 손잡이 @p handle 의 가운데입니다. 옮기기는 사각형 가운데, 나머지는 그 변의 가운데입니다. */
-        static float2 getSlotHandleCenter( UIPreviewSlotHandle handle, const UIRect& box );
+        static float2 getSlotHandleCenter( const UIPreviewSlotHandle& handle, const UIRect& box );
         /** @brief 슬롯의 앵커와 똑같은 프리셋입니다. 맞는 것이 없으면 비어 있습니다. */
         [[nodiscard]] static optional<UIPreviewAnchorPreset> findAnchorPreset( const WidgetLayoutSlot& slot );
         /** @brief 위젯의 지금 사각형을 부모 왼쪽 위 원점으로 옮깁니다(`applyAnchorPreset` 의 입력). 부모가 있어야 합니다. */

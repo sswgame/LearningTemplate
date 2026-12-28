@@ -30,7 +30,7 @@ namespace sw
          * @param pThreadName 디버거 · 프로파일러에 보일 스레드 이름(이 객체보다 오래 사는 글).
          * @param onResolved 결과를 받는 주인의 함수입니다. 주인은 자기가 사라지기 전에 `stop` 을 부른다(이 객체의 소멸자도 부른다).
          */
-        HostNameResolver( const utf8* pThreadName, const ResolvedDelegate& onResolved );
+        HostNameResolver( const utf8* pThreadName, ResolvedDelegate onResolved );
         ~HostNameResolver();
 
         HostNameResolver( const HostNameResolver& )            = delete;

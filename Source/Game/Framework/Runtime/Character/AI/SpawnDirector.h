@@ -158,9 +158,10 @@ namespace sw
         [[nodiscard]] bool           loadCurve( const XMLNode& node, ValidationContext& context );
 
     private:
-        GameCatalog<SpawnEntryDef> _catalog;
-        FloatCurve                 _curve;
-        SpawnTableRootParams       _params;
+        XMLCatalogFieldList<SpawnTable> _elementRows{};
+        GameCatalog<SpawnEntryDef>      _catalog{ _elementRows.add<&SpawnTable::_catalog>( "Entry" ) };
+        FloatCurve                      _curve;
+        SpawnTableRootParams            _params;
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<SpawnTable>::load` 로 한 벌을 받습니다. */

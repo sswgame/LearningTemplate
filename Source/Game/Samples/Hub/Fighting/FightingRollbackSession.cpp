@@ -111,7 +111,7 @@ namespace sw
                 continue;
             }
             if ( keptCount != index )
-                _heldEvents[keptCount] = std::move( _heldEvents[index] );
+                _heldEvents[keptCount] = _heldEvents[index];
             ++keptCount;
         }
         _heldEvents.resize( keptCount );
@@ -175,7 +175,7 @@ namespace sw
             if ( _heldEvents[index]._frame >= frame )
                 continue;
             if ( keptCount != index )
-                _heldEvents[keptCount] = std::move( _heldEvents[index] );
+                _heldEvents[keptCount] = _heldEvents[index];
             ++keptCount;
         }
         _heldEvents.resize( keptCount );
@@ -213,7 +213,7 @@ namespace sw
             HeldEvent held;
             held._frame = _nextFrame;
             held._event = event;
-            _heldEvents.push_back( std::move( held ) );
+            _heldEvents.push_back( held );
         }
         ++_nextFrame;
     }

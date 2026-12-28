@@ -85,7 +85,8 @@ namespace sw
         XMLElementReadResult         loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
 
     private:
-        GameCatalog<DomainDef> _catalog;
+        XMLCatalogFieldList<DomainCatalog> _elementRows{};
+        GameCatalog<DomainDef>             _catalog{ _elementRows.add<&DomainCatalog::_catalog>( "Entry" ) };
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. */

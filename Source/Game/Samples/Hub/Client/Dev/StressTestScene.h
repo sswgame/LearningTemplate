@@ -24,19 +24,6 @@
 
 namespace sw
 {
-    /** @brief 벤치가 카메라를 맞추는 보기 모드입니다. 여러 벤치를 함께 켜면 열거 순서가 높은 모드가 정합니다. `despawn` 이 격자로 되돌립니다. */
-    enum class FramingMode : uint32
-    {
-        Grid,      ///< 큐브 격자(기본).
-        Prefab,    ///< `-gv_stressTestPrefab` 프리팹 격자.
-        Character, ///< `-gv_stressTestCharacters` 캐릭터 줄(또는 격자).
-        Combat,    ///< `-gv_stressTestCombat` 전투 연출.
-        Ragdoll,   ///< `-gv_stressTestRagdolls` 래그돌 군중.
-        Rig,       ///< `-gv_stressTestRig` 후처리 리그 기사.
-        Face,      ///< `-gv_stressTestFaces` 테스트 머리 줄.
-        Count,
-    };
-
     /**
      * @struct FramingInput
      * @brief 카메라 맞춤이 읽는 입력 값을 모은 구조입니다. 마지막으로 맞춘 값과 달라지면 다시 맞춥니다.
@@ -46,25 +33,19 @@ namespace sw
      */
     struct FramingInput
     {
-        FramingMode mode{ FramingMode::Grid };
-        uint32      cameraSerial{ 0 }; ///< 씬 카메라 레지스트리의 변경 일련번호. 맞춘 뒤에 생기거나 교체된 카메라(늦게 만들어지는 에디터 씬 뷰 카메라)도 맞추게 합니다.
-        uint32      gridSide{ 0 };     ///< 격자 한 변의 큐브 수(Grid).
-        int32       characters{ 0 };   ///< `-gv_stressTestCharacters`(Character · Combat · Ragdoll 의 깊이 계산이 읽습니다).
-        int32       columns{ 0 };      ///< `-gv_stressTestCharacterColumns`(위와 같음).
-        int32       faces{ 0 };        ///< `-gv_stressTestFaces`(Face).
-        uint32      rigCount{ 0 };     ///< 리그 기사 수(Rig).
-        int32       rigView{ 0 };      ///< `-gv_stressTestRigView`(Rig).
+        uint32 mode{ 0 };         ///< 보기 모드의 순번(`StressTestScene::FramingRows` 의 줄).
+        uint32 cameraSerial{ 0 }; ///< 씬 카메라 레지스트리의 변경 일련번호. 맞춘 뒤에 생기거나 교체된 카메라(늦게 만들어지는 에디터 씬 뷰 카메라)도 맞추게 합니다.
+        uint32 gridSide{ 0 };     ///< 격자 한 변의 큐브 수(Grid).
+        int32  characters{ 0 };   ///< `-gv_stressTestCharacters`(Character · Combat · Ragdoll 의 깊이 계산이 읽습니다).
+        int32  columns{ 0 };      ///< `-gv_stressTestCharacterColumns`(위와 같음).
+        int32  faces{ 0 };        ///< `-gv_stressTestFaces`(Face).
+        uint32 rigCount{ 0 };     ///< 리그 기사 수(Rig).
+        int32  rigView{ 0 };      ///< `-gv_stressTestRigView`(Rig).
 
         bool operator==( const FramingInput& other ) const { return Memory::compare( this, &other, sizeof( FramingInput ) ) == 0; }
         bool operator!=( const FramingInput& other ) const { return operator==( other ) == false; }
     };
     static_assert( std::has_unique_object_representations_v<FramingInput>, "FramingInput 은 빈틈 · 부동소수점 없이 정수 필드만 가져야 바이트 비교가 맞다." );
-
-    /** @brief 지금 모드 @p current 와 새 스폰이 요청한 @p requested 중 카메라를 정할 모드를 고릅니다(열거 순서가 높은 쪽). */
-    inline FramingMode selectFramingMode( FramingMode current, FramingMode requested )
-    {
-        return static_cast<uint32>( requested ) > static_cast<uint32>( current ) ? requested : current;
-    }
 
     class CameraComponent;
     class DirectionalLightComponent;
@@ -116,9 +97,12 @@ namespace sw
         void update( GameSeconds deltaTime );
 
         /** @brief 벤치가 씬을 만들어 두었으면 true 를 반환합니다. */
-        bool isActive() const { return _benchMeshes.empty() == false || _instanceBatches.empty() == false || _framingMode != FramingMode::Grid; }
+        bool isActive() const;
 
     private:
+        struct FramingOps;  ///< 보기 모드 하나의 입력 채우기와 맞추기
+        struct FramingRows; ///< 보기 모드들의 줄. 여러 벤치를 함께 켜면 뒤에 선언한 모드가 정한다
+
         /** @brief 씬을 확보하고 큐브 meshCount 개를 격자로 채웁니다. */
         void spawn( uint32 meshCount );
         /** @brief 활성 씬을 반환합니다. 없으면 빈 씬을 만들고 기본 카메라를 보장합니다. 만들지 못하면 오류를 남기고 nullptr 입니다. */
@@ -140,7 +124,7 @@ namespace sw
          * @brief @p requested 가 지금 모드보다 높으면 모드를 올리고, 모드에 맞는 맞춤 함수를 불러 @p pScene 의 카메라를 맞추고 그때의 입력을 `_framedInput` 에 적습니다.
          * @details 모든 모드의 맞춤은 이 한 곳을 지납니다. 스폰은 자기 모드를 @p requested 로 넘깁니다.
          */
-        void applyFraming( Scene* pScene, FramingMode requested );
+        void applyFraming( Scene* pScene, const FramingOps& requested );
         /** @brief 지금의 보기 모드, 그 모드의 맞춤이 읽는 입력 값(`-gv_stressTest…`), @p pScene 의 카메라 일련번호를 모읍니다. 일련번호를 담아 맞춘 뒤에 생긴 카메라를 놓치지 않습니다. */
         FramingInput captureFramingInput( const Scene* pScene ) const;
         /** @brief @p pScene 의 카메라 레지스트리 변경 일련번호입니다(없으면 0). 수가 아니라 번호라 한 프레임의 교체도 잡습니다. */
@@ -163,7 +147,6 @@ namespace sw
         /** @brief 기사에게 붙는 망토 유닛을 만듭니다. 루트 뼈는 가슴 위치를 따라가고, 나머지 사슬 뼈는 스프링으로 움직입니다. */
         void spawnRigCape( GameObjectManager& objects, GameObject* pKnight, SkeletalMeshComponent* pBody, bool bRig );
         struct BenchCharacter;
-        struct FramingOps; ///< 화면 맞춤 방식 하나의 입력 채우기와 맞추기(cpp 의 줄 표)
         /** @brief `-gv_stressTestCharacters=N`: 스킨드 캐릭터 N 명을 한 줄로 스폰하고 Idle 과 Walking_A 를 번갈아 재생합니다. */
         void spawnCharacters( uint32 characterCount );
         /**
@@ -356,6 +339,6 @@ namespace sw
         /** @brief 마지막으로 카메라를 맞출 때의 입력입니다. `captureFramingInput()` 이 이와 달라지면(시나리오가 `-gv_stressTest…` 를 도중에 바꾼 경우) `update` 가 다시 맞춥니다. */
         FramingInput _framedInput;
         /** @brief 지금의 보기 모드입니다. 스폰이 정하고 `despawn` 이 격자로 되돌립니다. */
-        FramingMode _framingMode;
+        const FramingOps* _pFraming;
     };
 } // namespace sw

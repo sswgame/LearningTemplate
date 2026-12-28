@@ -8,18 +8,11 @@
 
 namespace sw
 {
-    DomainCatalog::DomainCatalog()
-        : _catalog{}
-    {
-    }
+    DomainCatalog::DomainCatalog() = default;
 
     XMLElementReadResult DomainCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
-        using Element                        = XMLCatalogElement<DomainCatalog>;
-        static constexpr Element kElements[] = {
-            Element::of<&DomainCatalog::_catalog>( "Entry" ),
-        };
-        const XMLElementReadResult result    = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kElements );
+        const XMLElementReadResult result    = XMLCatalogLoader::readInDocumentOrder( *this, root, context, _elementRows );
         bool                       bAllValid = true;
         for ( const DomainDef& def : getEntries() )
         {

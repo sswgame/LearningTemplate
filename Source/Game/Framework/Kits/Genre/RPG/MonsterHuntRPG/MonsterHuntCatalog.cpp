@@ -34,16 +34,9 @@ namespace sw
 
     MonsterHuntCatalog::MonsterHuntCatalog()
         : _monsterCatalog{}
-        , _signCatalog{}
-        , _statusCatalog{}
-        , _mutagenCatalog{}
         , _contractCatalog{}
-        , _skillColorCatalog{}
         , _jobCatalog{}
         , _jobTree{}
-        , _slotGroups{}
-        , _combat{}
-        , _alchemy{}
     {
     }
 
@@ -58,18 +51,11 @@ namespace sw
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
         using Element                        = XMLCatalogElement<MonsterHuntCatalog>;
         static constexpr Element kElements[] = {
-            Element::of<&MonsterHuntCatalog::_alchemy>( "Alchemy" ),
-            Element::of<&MonsterHuntCatalog::_combat>( "Combat" ),
-            Element::of<&MonsterHuntCatalog::_slotGroups>( "SlotGroup" ),
-            Element::of<&MonsterHuntCatalog::_skillColorCatalog>( "SkillColor" ),
             Element::of<&MonsterHuntCatalog::loadMonster>( "Monster" ),
-            Element::of<&MonsterHuntCatalog::_signCatalog>( "Sign" ),
-            Element::of<&MonsterHuntCatalog::_statusCatalog>( "Status" ),
-            Element::of<&MonsterHuntCatalog::_mutagenCatalog>( "Mutagen" ),
             Element::of<&MonsterHuntCatalog::loadContract>( "Contract" ),
             Element::of<&MonsterHuntCatalog::loadJob>( "Job" ),
         };
-        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kElements );
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, _elementRows.with( kElements ) );
         // 약점은 종류(`type`)에 따라 표식 · 연금술 아이템을 가리킨다. 갈래가 값에 달려 참조 표 한 줄로 적을 수 없어 여기서 본다. 깨진 필수 참조는 로드 실패다(표와 같은 정책).
         // 오일 · 폭탄은 아이템 카탈로그(다른 파일)라 판을 열 때 `validateItems` 가 본다.
         bool bReferenced = true;
@@ -160,20 +146,12 @@ namespace sw
     bool MonsterHuntCatalog::loadContract( const XMLNode& node, ValidationContext& context )
     {
         auto [contract, bValid] = XMLFields::readProperties<MonsterHuntContractDef>( node, context );
-        for ( const XMLNode stepNode : node.children( "Step" ) )
-        {
-            auto [step, bStepRead] = XMLFields::readProperties<MonsterHuntContractStepDef>( stepNode, context );
-            bValid                 = bStepRead && bValid;
-            bValid                 = GameDataXML::readChildrenInto( stepNode, "Clue", context, step._clues ) && bValid;
-            contract._steps.push_back( step );
-        }
         return bValid && GameDataXML::addUnique( contract, context, _contractCatalog );
     }
 
     bool MonsterHuntCatalog::loadJob( const XMLNode& node, ValidationContext& context )
     {
         auto [job, bValid] = XMLFields::readProperties<MonsterHuntJobDef>( node, context );
-        bValid             = GameDataXML::readChildrenInto( node, "Require", context, job._requires ) && bValid;
         if ( bValid == false || GameDataXML::addUnique( job, context, _jobCatalog ) == false )
             return false;
         _jobTree._jobs.push_back( JobDef{ job._id, job._requires } );

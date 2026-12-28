@@ -1,9 +1,11 @@
-// CursorShapeTest — 엔진 커서 모양을 브라우저 CSS cursor 이름으로 옮기는 표(nogpu). 웹 창(`WebWindow::setCursorShape`)이 캔버스 style.cursor 에 이 이름을 건다.
+// CursorShapeTest — 엔진 커서 모양을 브라우저 CSS cursor 이름으로 옮기는 글(열거자의 `Text`, nogpu). 웹 창(`WebWindow::setCursorShape`)이 캔버스 style.cursor 에 이 이름을 건다.
 #include "pch.h"
 
 #include "Core/Container/string.h"
 
 #include "Engine/Platform/Window/CursorShape.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -17,12 +19,12 @@ using namespace sw;
  */
 SW_TEST_CASE( CursorShapeTest, EveryShapeHasACSSName )
 {
-    SW_EXPECT_TRUE( string_view( toCursorCSSName( CursorShape::Arrow ) ) == "default" );
-    SW_EXPECT_TRUE( string_view( toCursorCSSName( CursorShape::Hand ) ) == "pointer" );
-    SW_EXPECT_TRUE( string_view( toCursorCSSName( CursorShape::TextBeam ) ) == "text" );
-    SW_EXPECT_TRUE( string_view( toCursorCSSName( CursorShape::ResizeHorizontal ) ) == "ew-resize" );
-    SW_EXPECT_TRUE( string_view( toCursorCSSName( CursorShape::ResizeVertical ) ) == "ns-resize" );
-    SW_EXPECT_TRUE( string_view( toCursorCSSName( CursorShape::NotAllowed ) ) == "not-allowed" );
+    SW_EXPECT_TRUE( string_view( getEnumText( CursorShape::Arrow ) ) == "default" );
+    SW_EXPECT_TRUE( string_view( getEnumText( CursorShape::Hand ) ) == "pointer" );
+    SW_EXPECT_TRUE( string_view( getEnumText( CursorShape::TextBeam ) ) == "text" );
+    SW_EXPECT_TRUE( string_view( getEnumText( CursorShape::ResizeHorizontal ) ) == "ew-resize" );
+    SW_EXPECT_TRUE( string_view( getEnumText( CursorShape::ResizeVertical ) ) == "ns-resize" );
+    SW_EXPECT_TRUE( string_view( getEnumText( CursorShape::NotAllowed ) ) == "not-allowed" );
     SW_EXPECT_TRUE( string_view( kHiddenCursorCSSName ) == "none" );
 }
 

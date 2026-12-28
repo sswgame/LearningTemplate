@@ -293,6 +293,8 @@ namespace sw
         friend class XMLCatalog<ItemCatalog>;
 
     public:
+        ItemCatalog();
+
         /** @brief 데이터 종류 이름입니다(`SW_ASSET_TYPE` 등록 줄과 팩 경로 `GamePackDataUtil::tryMakeTypePath` 가 이것을 쓴다). */
         static constexpr const utf8* kDataType = "items";
         /** @brief 이 에셋 종류입니다(등록은 `ItemCatalog.cpp` 의 줄이 로더를 더한다). 타입 있는 참조 `AssetRef<ItemCatalog>` 가 경로 규칙으로 가른다. */
@@ -335,8 +337,9 @@ namespace sw
         [[nodiscard]] bool           loadEnhanceTable( const XMLNode& node, ValidationContext& context );
 
     private:
+        XMLCatalogFieldList<ItemCatalog>  _elementRows{};
         GameCatalog<EnhanceTableDef>      _enhanceCatalog{};
-        GameCatalog<ItemStatAttributeDef> _statAttributeCatalog{};
+        GameCatalog<ItemStatAttributeDef> _statAttributeCatalog{ _elementRows.addUncounted<&ItemCatalog::_statAttributeCatalog>( "StatAttribute" ) };
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<ItemCatalog>::load` 로 한 벌을 받습니다. */

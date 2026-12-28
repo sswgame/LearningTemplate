@@ -28,7 +28,7 @@ namespace sw
         entry._instance = MaterialInstance::create( pMaterial );
         if ( entry._instance == nullptr )
             return nullptr;
-        entry._instance->setLinearColorParameter( MaterialStandardPropertyInfo::makeName( MaterialStandardProperty::Color ), linearColor );
+        entry._instance->setLinearColorParameter( kMaterialStandardProperties._color.makeName(), linearColor );
         entry._linearColor = linearColor;
         _entries.push_back( std::move( entry ) );
         return &_entries.back()._instance;

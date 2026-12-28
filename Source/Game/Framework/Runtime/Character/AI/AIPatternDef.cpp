@@ -14,13 +14,12 @@ namespace sw
     {
         PropertyReadResult<AIPatternDef> read    = XMLFields::readProperties<AIPatternDef>( node, context );
         AIPatternDef&                    pattern = read._value;
-        bool                             bValid  = GameDataXML::readChildrenInto( node, "State", context, pattern._states ) && read._bValid;
+        bool                             bValid  = read._bValid;
         if ( pattern._states.empty() )
         {
             context.addError( "AIPatternDef.NoState", "<Pattern id=\"%#\"> has no <State>", pattern._id.c_str() );
             bValid = false;
         }
-        bValid = GameDataXML::readChildrenInto( node, "Phase", context, pattern._phases ) && bValid;
         for ( size_t index = 1; index < pattern._phases.size(); ++index )
         {
             if ( pattern._phases[index]._below < pattern._phases[index - 1]._below )

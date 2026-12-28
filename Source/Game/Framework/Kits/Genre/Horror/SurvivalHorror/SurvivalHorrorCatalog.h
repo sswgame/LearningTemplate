@@ -249,13 +249,14 @@ namespace sw
         [[nodiscard]] bool           loadDeduction( const XMLNode& node, ValidationContext& context );
 
     private:
-        GameCatalog<SurvivalHorrorMonsterDef>   _monsterCatalog;
-        GameCatalog<LockDef>                    _lockCatalog;
-        GameCatalog<SurvivalHorrorSequenceDef>  _sequenceCatalog;
-        GameCatalog<SurvivalHorrorDocumentDef>  _documentCatalog;
-        GameCatalog<SurvivalHorrorDeductionDef> _deductionCatalog;
-        RecipeCatalog                           _recipeCatalog;
-        SurvivalHorrorRules                     _rules;
+        XMLCatalogFieldList<SurvivalHorrorCatalog> _elementRows{};
+        GameCatalog<SurvivalHorrorMonsterDef>      _monsterCatalog{ _elementRows.add<&SurvivalHorrorCatalog::_monsterCatalog>( "Monster" ) };
+        GameCatalog<LockDef>                       _lockCatalog{ _elementRows.add<&SurvivalHorrorCatalog::_lockCatalog>( "Lock" ) };
+        GameCatalog<SurvivalHorrorSequenceDef>     _sequenceCatalog;
+        GameCatalog<SurvivalHorrorDocumentDef>     _documentCatalog{ _elementRows.add<&SurvivalHorrorCatalog::_documentCatalog>( "Document" ) };
+        GameCatalog<SurvivalHorrorDeductionDef>    _deductionCatalog;
+        RecipeCatalog                              _recipeCatalog;
+        SurvivalHorrorRules                        _rules{ _elementRows.add<&SurvivalHorrorCatalog::_rules>( "Rules" ) };
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<SurvivalHorrorCatalog>::load` 로 한 벌을 받습니다. */

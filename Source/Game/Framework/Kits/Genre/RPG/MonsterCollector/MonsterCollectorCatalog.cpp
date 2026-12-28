@@ -88,12 +88,9 @@ namespace sw
     MonsterCollectorCatalog::MonsterCollectorCatalog()
         : _speciesCatalog{}
         , _moveCatalog{}
-        , _natureCatalog{}
-        , _weatherCatalog{}
         , _encounterCatalog{}
         , _traitCatalog{}
         , _statusImmunities{}
-        , _battleRules{}
         , _friendshipRules{ MonsterCollectorCatalogInternal::makeFriendshipRules() }
         , _expCurves{}
     {
@@ -176,17 +173,14 @@ namespace sw
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
         using Element                        = XMLCatalogElement<MonsterCollectorCatalog>;
         static constexpr Element kElements[] = {
-            Element::of<&MonsterCollectorCatalog::_battleRules>( "Rules" ),
             Element::of<&MonsterCollectorCatalog::loadFriendship>( "Friendship" ),
             Element::of<&MonsterCollectorCatalog::loadStatusImmunity>( "StatusImmunity" ),
             Element::of<&MonsterCollectorCatalog::loadMove>( "Move" ),
             Element::of<&MonsterCollectorCatalog::loadSpecies>( "Species" ),
-            Element::of<&MonsterCollectorCatalog::_natureCatalog>( "Nature" ), // up 과 down 이 같으면(적지 않으면 둘 다 Attack) 보정이 없는 성격이다
-            Element::of<&MonsterCollectorCatalog::_weatherCatalog>( "Weather" ),
             Element::of<&MonsterCollectorCatalog::loadEncounter>( "Encounter" ),
             Element::of<&MonsterCollectorCatalog::loadTrait>( "Trait" ),
         };
-        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kElements );
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, _elementRows.with( kElements ) );
 
         // 서로 가리키는 id 는 데이터 표(`engine/settings/data_catalog_references.xml`)가 정하고 카탈로그 읽기가 이 뒤에 본다 — 쿠커도 같은 표로 본다.
         return result;
@@ -296,13 +290,6 @@ namespace sw
             context.addError( "MonsterCollectorCatalog.SpeciesTypesNeeds", "species '%#' has %# types - needs 1 or 2", def._id.c_str(), static_cast<uint32>( def._types.size() ) );
             bValid = false;
         }
-
-        using Element                        = XMLCatalogElement<MonsterSpeciesDef>;
-        static constexpr Element kElements[] = {
-            Element::of<&MonsterSpeciesDef::_learns>( "Learn" ),
-            Element::of<&MonsterSpeciesDef::_evolutions>( "Evolve" ),
-        };
-        bValid = XMLElementReadResult::readChildren( def, node, context, kElements, XMLSourceText{} ).isClean() && bValid;
         // 이 키트에는 가방이 없어 재료를 뺄 곳이 없다.
         constexpr uint32 kSupported = EvolutionDef::kItem | EvolutionDef::kLevel | EvolutionDef::kFriendship | EvolutionDef::kTime | EvolutionDef::kPlace | EvolutionDef::kTrade;
         for ( const EvolutionDef& evolution : def._evolutions )
@@ -324,7 +311,6 @@ namespace sw
     bool MonsterCollectorCatalog::loadEncounter( const XMLNode& node, ValidationContext& context )
     {
         auto [def, bValid] = XMLFields::readProperties<MonsterEncounterDef>( node, context );
-        bValid             = GameDataXML::readChildrenInto( node, "Slot", context, def._slots ) && bValid;
         return bValid && GameDataXML::addUnique( def, context, _encounterCatalog );
     }
 

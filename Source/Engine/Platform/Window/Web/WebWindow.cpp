@@ -10,6 +10,8 @@
 
 #include "Engine/Platform/Window/WindowPlatform.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
+
 #include <emscripten/emscripten.h>
 
 // 숨은 글 칸의 본문은 WebTextInput.js, 모션 센서 권한은 WebMotion.js, 프레임 기다림은 WebFrame.js(Emscripten JS 라이브러리)다.
@@ -168,7 +170,7 @@ namespace sw
 
     void WebWindow::applyCursor() const
     {
-        swWebCursorSet( kCanvasSelector, _bCursorHidden != SW_FALSE ? kHiddenCursorCSSName : toCursorCSSName( _cursorShape ) );
+        swWebCursorSet( kCanvasSelector, _bCursorHidden != SW_FALSE ? kHiddenCursorCSSName : getEnumText( _cursorShape ) );
     }
 
     void WebWindow::onTextInput( void* pUserData, int type, const char* pText )

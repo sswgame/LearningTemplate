@@ -49,8 +49,8 @@ namespace sw
             void onParameterChanged() override
             {
                 const float32 frequency = _parameters[0];
-                const bool    bOpenLow  = _type == AudioBiquadType::LowPass && frequency >= AudioMath::kFilterOpenHz;
-                const bool    bOpenHigh = _type == AudioBiquadType::HighPass && frequency <= AudioMath::kHighPassOpenHz;
+                const bool    bOpenLow  = _type == &AudioBiquadRaw::makeLowPass && frequency >= AudioMath::kFilterOpenHz;
+                const bool    bOpenHigh = _type == &AudioBiquadRaw::makeHighPass && frequency <= AudioMath::kHighPassOpenHz;
                 _bBypass                = bOpenLow || bOpenHigh;
                 _filter._coefficients   = AudioBiquadCoefficients::make( _type, frequency, _parameters[1], _parameters[2], static_cast<float32>( AudioBlockView::kSampleRate ) );
             }
@@ -798,17 +798,17 @@ namespace sw
              * @details 모든 종류가 채널 수에 상관없이 처리한다(스테레오 · 5.1 · 7.1 · 바이노럴, 언리얼 서브믹스 이펙트와 같다). 레이아웃을 가리는 종류가 생기면 그때 칸을 둔다.
              */
             inline static const AudioEffectTypeInfo kEffectTypes[] = {
-                {          "LowPass",     kLowPassParameters,     SW_COUNT_OF( kLowPassParameters ),   &createFilter<AudioBiquadType::LowPass>},
-                {         "HighPass",    kHighPassParameters,    SW_COUNT_OF( kHighPassParameters ),  &createFilter<AudioBiquadType::HighPass>},
-                {         "BandPass",        kBandParameters,        SW_COUNT_OF( kBandParameters ),  &createFilter<AudioBiquadType::BandPass>},
-                {          "Peaking",        kBandParameters,        SW_COUNT_OF( kBandParameters ),   &createFilter<AudioBiquadType::Peaking>},
-                {         "LowShelf",        kBandParameters,        SW_COUNT_OF( kBandParameters ),  &createFilter<AudioBiquadType::LowShelf>},
-                {        "HighShelf",        kBandParameters,        SW_COUNT_OF( kBandParameters ), &createFilter<AudioBiquadType::HighShelf>},
-                {       "Compressor",  kCompressorParameters,  SW_COUNT_OF( kCompressorParameters ),      &createEffect<AudioCompressorEffect>},
-                {          "Limiter",     kLimiterParameters,     SW_COUNT_OF( kLimiterParameters ),         &createEffect<AudioLimiterEffect>},
-                {           "Reverb",      kReverbParameters,      SW_COUNT_OF( kReverbParameters ),          &createEffect<AudioReverbEffect>},
-                {            "Delay",       kDelayParameters,       SW_COUNT_OF( kDelayParameters ),           &createEffect<AudioDelayEffect>},
-                {"ConvolutionReverb", kConvolutionParameters, SW_COUNT_OF( kConvolutionParameters ),                        &createConvolution},
+                {          "LowPass",     kLowPassParameters,     SW_COUNT_OF( kLowPassParameters ),   &createFilter<&AudioBiquadRaw::makeLowPass>},
+                {         "HighPass",    kHighPassParameters,    SW_COUNT_OF( kHighPassParameters ),  &createFilter<&AudioBiquadRaw::makeHighPass>},
+                {         "BandPass",        kBandParameters,        SW_COUNT_OF( kBandParameters ),  &createFilter<&AudioBiquadRaw::makeBandPass>},
+                {          "Peaking",        kBandParameters,        SW_COUNT_OF( kBandParameters ),   &createFilter<&AudioBiquadRaw::makePeaking>},
+                {         "LowShelf",        kBandParameters,        SW_COUNT_OF( kBandParameters ),  &createFilter<&AudioBiquadRaw::makeLowShelf>},
+                {        "HighShelf",        kBandParameters,        SW_COUNT_OF( kBandParameters ), &createFilter<&AudioBiquadRaw::makeHighShelf>},
+                {       "Compressor",  kCompressorParameters,  SW_COUNT_OF( kCompressorParameters ),          &createEffect<AudioCompressorEffect>},
+                {          "Limiter",     kLimiterParameters,     SW_COUNT_OF( kLimiterParameters ),             &createEffect<AudioLimiterEffect>},
+                {           "Reverb",      kReverbParameters,      SW_COUNT_OF( kReverbParameters ),              &createEffect<AudioReverbEffect>},
+                {            "Delay",       kDelayParameters,       SW_COUNT_OF( kDelayParameters ),               &createEffect<AudioDelayEffect>},
+                {"ConvolutionReverb", kConvolutionParameters, SW_COUNT_OF( kConvolutionParameters ),                            &createConvolution},
             };
         };
     } // namespace

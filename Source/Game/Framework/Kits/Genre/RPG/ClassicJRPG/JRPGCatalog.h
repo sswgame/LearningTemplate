@@ -251,7 +251,8 @@ namespace sw
         PROPERTY( Required )
         hashed_string _id{};
         PROPERTY( Required )
-        string                     _name{};
+        string _name{};
+        PROPERTY( RepeatedElement, Name = "Stage" )
         vector<JRPGSkillBookLevel> _stages{};
     };
 
@@ -292,9 +293,10 @@ namespace sw
         PROPERTY( Name = "element" )
         vector<hashed_string> _elements{}; ///< 방어 속성. 약점 · 저항은 상성표(`ElementChart`)가 정한다
         PROPERTY( Name = "locks" )
-        vector<hashed_string> _locks{};                       ///< 시전 중에 적용되는 잠금(피해 유형 하나씩이며, 같은 유형이 여럿일 수 있다)
-        vector<JRPGEnemyHit>  _hits{};                        ///< `<Hit>` 자식들. 있으면 보통 공격이 이 연속 공격이다
-        JRPGStats             _stats{ 10, 0, 5, 5, 5, 5, 5 }; ///< 원소의 속성
+        vector<hashed_string> _locks{}; ///< 시전 중에 적용되는 잠금(피해 유형 하나씩이며, 같은 유형이 여럿일 수 있다)
+        PROPERTY( RepeatedElement, Name = "Hit" )
+        vector<JRPGEnemyHit> _hits{};                        ///< `<Hit>` 자식들. 있으면 보통 공격이 이 연속 공격이다
+        JRPGStats            _stats{ 10, 0, 5, 5, 5, 5, 5 }; ///< 원소의 속성
         PROPERTY( Min = 0 )
         int32 _exp{ 1 };
         PROPERTY( Min = 0 )
@@ -402,16 +404,17 @@ namespace sw
         [[nodiscard]] bool           loadPassive( const XMLNode& node, ValidationContext& context );
 
     private:
-        GameCatalog<JRPGClassDef>     _classCatalog;
-        GameCatalog<JRPGSpellDef>     _spellCatalog;
-        GameCatalog<JRPGComboDef>     _comboCatalog;
-        GameCatalog<JRPGSkillBookDef> _manualCatalog;
-        GameCatalog<JRPGEnemyDef>     _enemyCatalog;
-        GameCatalog<JRPGAreaDef>      _areaCatalog;
-        ExperienceCurve               _curve;
-        GameCatalog<JRPGPassiveDef>   _passiveCatalog;
-        PassiveRules                  _passiveRules;
-        hashed_string                 _currency;
+        XMLCatalogFieldList<JRPGCatalog> _elementRows{};
+        GameCatalog<JRPGClassDef>        _classCatalog;
+        GameCatalog<JRPGSpellDef>        _spellCatalog{ _elementRows.add<&JRPGCatalog::_spellCatalog>( "Spell" ) };
+        GameCatalog<JRPGComboDef>        _comboCatalog;
+        GameCatalog<JRPGSkillBookDef>    _manualCatalog;
+        GameCatalog<JRPGEnemyDef>        _enemyCatalog;
+        GameCatalog<JRPGAreaDef>         _areaCatalog;
+        ExperienceCurve                  _curve{ _elementRows.add<&JRPGCatalog::_curve>( "ExperienceCurve" ) };
+        GameCatalog<JRPGPassiveDef>      _passiveCatalog;
+        PassiveRules                     _passiveRules;
+        hashed_string                    _currency;
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<JRPGCatalog>::load` 로 한 벌을 받습니다. */

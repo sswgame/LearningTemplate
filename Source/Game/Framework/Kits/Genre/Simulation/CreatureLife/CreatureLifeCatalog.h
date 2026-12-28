@@ -165,6 +165,7 @@ namespace sw
         PROPERTY( Name = "friendship", Min = 0.0 )
         float32 _friendshipWeight{ 0.1f };
 
+        PROPERTY( RepeatedElement, Name = "Tier" )
         vector<TownAppealTier> _tiers{}; ///< 낮은 점수부터 나열한다(`<Tier>` 자식에서 읽는다)
     };
 
@@ -244,12 +245,13 @@ namespace sw
         void               rebuildHabitatOrder();
 
     private:
-        GameCatalog<HabitatDef>         _habitatCatalog;
-        GameCatalog<CreatureSpeciesDef> _speciesCatalog;
-        GameCatalog<CreatureAbilityDef> _abilityCatalog;
-        vector<int32>                   _habitatOrders;
-        TownAppealDef                   _appeal;
-        CreatureTownRules               _rules;
+        XMLCatalogFieldList<CreatureLifeCatalog> _elementRows{};
+        GameCatalog<HabitatDef>                  _habitatCatalog;
+        GameCatalog<CreatureSpeciesDef>          _speciesCatalog;
+        GameCatalog<CreatureAbilityDef>          _abilityCatalog;
+        vector<int32>                            _habitatOrders;
+        TownAppealDef                            _appeal;
+        CreatureTownRules                        _rules{ _elementRows.addRequired<&CreatureLifeCatalog::_rules>( "Rules" ) }; ///< 규칙만 적은 파일은 서식지 · 종이 없어 읽기 실패다. 덧씌우는 파일(합치기)은 규칙 전체를 바꾼다
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<CreatureLifeCatalog>::load` 로 한 벌을 받습니다. */

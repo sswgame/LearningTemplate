@@ -80,9 +80,9 @@ namespace sw
         return bFocused;
     }
 
-    bool UIAccessibilityActions::setRangeValue( UISubsystem& ui, uint32 screen, WidgetID widget, float32 value )
+    bool UIAccessibilityActions::setRangeValue( UISubsystem& ui, uint32 screen, const WidgetID& widget, float32 value )
     {
-        SliderWidget* pSlider = castTo<SliderWidget>( UIAccessibilityActionsInternal::findEnabledWidget( ui, screen, std::move( widget ) ) );
+        SliderWidget* pSlider = castTo<SliderWidget>( UIAccessibilityActionsInternal::findEnabledWidget( ui, screen, widget ) );
         if ( pSlider == nullptr )
             return false;
         pSlider->setValueFromUser( value );

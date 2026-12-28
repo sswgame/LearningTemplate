@@ -15,10 +15,8 @@ namespace sw::editor
     {
         struct LeaderboardEditModelInternal
         {
-            // 원소 이름은 런타임 로더(`LeaderboardCatalog::loadRoot` · `readBoard`)가 읽는 철자다.
+            // 루트 원소의 이름은 런타임 로더(`LeaderboardCatalog::loadRoot`)가 읽는 철자다. 그 안의 원소(`<Season>` · `<Reward>`)는 정의의 칸에서 이름을 얻는다.
             static constexpr const utf8* kBoardElement       = "Board";
-            static constexpr const utf8* kSeasonElement      = "Season";
-            static constexpr const utf8* kRewardElement      = "Reward";
             static constexpr const utf8* kAchievementElement = "Achievement";
             static constexpr const utf8* kSeasonReset        = "Season"; ///< `LeaderboardResetPeriod::Season` 의 데이터 철자
 
@@ -52,6 +50,8 @@ namespace sw::editor
         const int32                   root   = getDocument().getParsed().getRootIndex();
         vector<int32>                 boardElements;
         vector<int32>                 seasonElements;
+        const string                  seasonName = XMLFields::getFieldAttributeName( &LeaderboardDef::_seasons );
+        const string                  rewardName = XMLFields::getFieldAttributeName( &LeaderboardSeason::_rewardTiers );
         collectChildren( root, Internal::kBoardElement, boardElements );
         collectChildren( root, Internal::kAchievementElement, _achievementElements );
         bool bMatched = matchRuntimeCount( boardElements.size(), boards.size() ) && matchRuntimeCount( _achievementElements.size(), _runtime.getAchievements().size() );
@@ -61,14 +61,14 @@ namespace sw::editor
             const vector<LeaderboardSeason>& seasons = boards[boardIndex]._seasons;
             LeaderboardBoardRow&             board   = _boards.emplace_back();
             board._element                           = boardElements[boardIndex];
-            collectChildren( board._element, Internal::kSeasonElement, seasonElements );
+            collectChildren( board._element, seasonName, seasonElements );
             bMatched = matchRuntimeCount( seasonElements.size(), seasons.size() );
             board._seasons.reserve( seasonElements.size() );
             for ( size_t seasonIndex = 0; bMatched && seasonIndex < seasonElements.size(); ++seasonIndex )
             {
                 LeaderboardSeasonRow& season = board._seasons.emplace_back();
                 season._element              = seasonElements[seasonIndex];
-                collectChildren( season._element, Internal::kRewardElement, season._rewardElements );
+                collectChildren( season._element, rewardName, season._rewardElements );
                 bMatched = matchRuntimeCount( season._rewardElements.size(), seasons[seasonIndex]._rewardTiers.size() );
             }
         }
@@ -130,7 +130,6 @@ namespace sw::editor
 
     bool LeaderboardEditModel::addSeason( uint32 board, UnixMilliseconds now )
     {
-        using Internal = LeaderboardEditModelInternal;
         if ( board >= _boards.size() )
             return false;
         // 시즌은 문서 순서와 시간 순서가 다를 수 있다 — 가장 늦게 끝나는 시즌에 잇고, 번호는 가장 큰 것 다음이다
@@ -146,7 +145,7 @@ namespace sw::editor
             }
             seasonID = MathUtil::max( seasonID, season._seasonID );
         }
-        return addElement( _boards[board]._element, Internal::kSeasonElement,
+        return addElement( _boards[board]._element, XMLFields::getFieldAttributeName( &LeaderboardDef::_seasons ),
                            {
                                makeInteger( XMLFields::getFieldAttributeName( &LeaderboardSeason::_seasonID ), static_cast<int64>( seasonID ) + 1 ),
                                makeInteger( XMLFields::getFieldAttributeName( &LeaderboardSeason::_start ), start.count() ),
@@ -179,7 +178,7 @@ namespace sw::editor
             asset                             = last._assetID.getText();
             mailTitle                         = last._mailTitleKey;
         }
-        return addElement( pSeason->_element, Internal::kRewardElement,
+        return addElement( pSeason->_element, XMLFields::getFieldAttributeName( &LeaderboardSeason::_rewardTiers ),
                            {
                                makeInteger( XMLFields::getFieldAttributeName( &LeaderboardRewardTier::_rankFrom ), rank ),
                                makeInteger( XMLFields::getFieldAttributeName( &LeaderboardRewardTier::_rankTo ), rank ),

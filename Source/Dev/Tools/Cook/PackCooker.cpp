@@ -1219,7 +1219,7 @@ namespace sw
                     SW_LOG_ERROR_ID( "PackCooker.PackWriteFailed", "Pack cook: could not write %# - %#", outputPath.str(), closed.error() );
                     return false;
                 }
-                outResult = std::move( *closed );
+                outResult = *closed;
                 return true;
             }
 

@@ -394,17 +394,18 @@ namespace sw
         [[nodiscard]] bool           loadDisaster( const XMLNode& node, ValidationContext& context );
 
     private:
-        GameCatalog<CityTerrainDef>  _terrainCatalog;
-        GameCatalog<CityServiceDef>  _serviceCatalog;
-        GameCatalog<CityBuildingDef> _buildingCatalog;
-        GameCatalog<CityGoodDef>     _goodCatalog;
-        GameCatalog<CityTradeDef>    _tradeCatalog;
-        GameCatalog<CityZoneDef>     _zoneCatalog;
-        GameCatalog<CityUtilityDef>  _utilityCatalog;
-        GameCatalog<CityDisasterDef> _disasterCatalog;
-        vector<CityHouseLevelDef>    _houseLevels;
-        int32                        _roadCost;
-        CityRules                    _rules;
+        XMLCatalogFieldList<CityCatalog> _elementRows{};
+        GameCatalog<CityTerrainDef>      _terrainCatalog{ _elementRows.addUncounted<&CityCatalog::_terrainCatalog>( "Terrain" ) };
+        GameCatalog<CityServiceDef>      _serviceCatalog{ _elementRows.addUncounted<&CityCatalog::_serviceCatalog>( "Service" ) };
+        GameCatalog<CityBuildingDef>     _buildingCatalog;
+        GameCatalog<CityGoodDef>         _goodCatalog{ _elementRows.addUncounted<&CityCatalog::_goodCatalog>( "Good" ) };
+        GameCatalog<CityTradeDef>        _tradeCatalog;
+        GameCatalog<CityZoneDef>         _zoneCatalog;
+        GameCatalog<CityUtilityDef>      _utilityCatalog{ _elementRows.addUncounted<&CityCatalog::_utilityCatalog>( "Utility" ) };
+        GameCatalog<CityDisasterDef>     _disasterCatalog;
+        vector<CityHouseLevelDef>        _houseLevels;
+        int32                            _roadCost;
+        CityRules                        _rules{ _elementRows.addRequired<&CityCatalog::_rules>( "Rules" ) }; ///< 덧씌우는 파일(합치기)은 규칙 전체를 바꾼다
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<CityCatalog>::load` 로 한 벌을 받습니다. */

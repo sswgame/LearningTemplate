@@ -21,7 +21,6 @@ namespace sw
     AsymmetricHorrorRulesCatalog::AsymmetricHorrorRulesCatalog()
         : _rules{}
         , _judge{}
-        , _catalogKiller{}
         , _scoreRules{}
         , _categoryCap{}
     {
@@ -51,11 +50,10 @@ namespace sw
             Element::of<&Catalog::_rules, &Rules::_window>( "Window" ).uncounted(),
             Element::of<&Catalog::_rules, &Rules::_locker>( "Locker" ).uncounted(),
             Element::of<&Catalog::_rules, &Rules::_endgame>( "Endgame" ).uncounted(),
-            Element::of<&Catalog::_catalogKiller>( "Killer" ),
             Element::of<&Catalog::loadCategory>( "Category" ).uncounted(),
             Element::of<&Catalog::loadScore>( "Score" ).uncounted(),
         };
-        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kElements );
+        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, _elementRows.with( kElements ) );
     }
 
     bool AsymmetricHorrorRulesCatalog::loadCategory( const XMLNode& node, ValidationContext& context )

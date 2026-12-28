@@ -178,14 +178,15 @@ namespace sw
         [[nodiscard]] bool loadCustomer( const XMLNode& node, ValidationContext& context );
 
     private:
-        GameCatalog<DishDef>              _dishCatalog;
-        GameCatalog<CustomerTypeDef>      _customerCatalog;
-        GameCatalog<RestaurantWeatherDef> _weatherCatalog;
-        optional<ExperienceCurve>         _staffCurve;
-        float32                           _arrivalRates[kHoursPerDay];
-        int32                             _openHour;
-        int32                             _closeHour;
-        int32                             _ratingWindow;
+        XMLCatalogFieldList<RestaurantCatalog> _elementRows{};
+        GameCatalog<DishDef>                   _dishCatalog;
+        GameCatalog<CustomerTypeDef>           _customerCatalog;
+        GameCatalog<RestaurantWeatherDef>      _weatherCatalog{ _elementRows.addUncounted<&RestaurantCatalog::_weatherCatalog>( "Weather" ) };
+        optional<ExperienceCurve>              _staffCurve;
+        float32                                _arrivalRates[kHoursPerDay];
+        int32                                  _openHour;
+        int32                                  _closeHour;
+        int32                                  _ratingWindow;
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<RestaurantCatalog>::load` 로 한 벌을 받습니다. */

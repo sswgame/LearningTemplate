@@ -95,6 +95,7 @@ namespace sw
         PROPERTY( Min = 1 )
         int32 _rewardCount{ 1 };
 
+        PROPERTY( RepeatedElement, Name = "Condition" )
         vector<AchievementCondition> _conditions{}; ///< 자식 `<Condition>`
     };
 

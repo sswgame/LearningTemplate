@@ -262,7 +262,8 @@ namespace sw
         PROPERTY( Name = "stat" )
         hashed_string _statID{}; ///< 능력치 이름
         PROPERTY( Name = "value" )
-        float32                _valuePerLevel{ 0.0f }; ///< 직업 레벨 하나가 주는 능력치
+        float32 _valuePerLevel{ 0.0f }; ///< 직업 레벨 하나가 주는 능력치
+        PROPERTY( RepeatedElement, Name = "Require" )
         vector<JobRequirement> _requires{};
     };
 
@@ -289,7 +290,8 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Required )
-        hashed_string              _id{};
+        hashed_string _id{};
+        PROPERTY( RepeatedElement, Name = "Clue" )
         vector<MonsterHuntClueDef> _clues{};
     };
 
@@ -302,7 +304,8 @@ namespace sw
         PROPERTY( Required )
         hashed_string _id{};
         PROPERTY( Name = "quest" )
-        hashed_string                      _questID{};
+        hashed_string _questID{};
+        PROPERTY( RepeatedElement, Name = "Step" )
         vector<MonsterHuntContractStepDef> _steps{};
         PROPERTY( Min = 0 )
         int32 _reward{ 100 }; ///< 처음 제시하는 보상
@@ -382,17 +385,18 @@ namespace sw
         [[nodiscard]] bool           loadJob( const XMLNode& node, ValidationContext& context );
 
     private:
-        GameCatalog<MonsterHuntMonsterDef>    _monsterCatalog;
-        GameCatalog<MonsterHuntSignDef>       _signCatalog;
-        GameCatalog<MonsterHuntStatusDef>     _statusCatalog;
-        GameCatalog<MonsterHuntMutagenDef>    _mutagenCatalog;
-        GameCatalog<MonsterHuntContractDef>   _contractCatalog;
-        GameCatalog<MonsterHuntSkillColorDef> _skillColorCatalog;
-        GameCatalog<MonsterHuntJobDef>        _jobCatalog;
-        JobTreeRules                          _jobTree;
-        vector<MonsterHuntSlotGroupDef>       _slotGroups; ///< 읽은 순서(그룹 번호)
-        MonsterHuntCombatDef                  _combat;
-        MonsterHuntAlchemyRuleDef             _alchemy;
+        XMLCatalogFieldList<MonsterHuntCatalog> _elementRows{};
+        GameCatalog<MonsterHuntMonsterDef>      _monsterCatalog;
+        GameCatalog<MonsterHuntSignDef>         _signCatalog{ _elementRows.add<&MonsterHuntCatalog::_signCatalog>( "Sign" ) };
+        GameCatalog<MonsterHuntStatusDef>       _statusCatalog{ _elementRows.add<&MonsterHuntCatalog::_statusCatalog>( "Status" ) };
+        GameCatalog<MonsterHuntMutagenDef>      _mutagenCatalog{ _elementRows.add<&MonsterHuntCatalog::_mutagenCatalog>( "Mutagen" ) };
+        GameCatalog<MonsterHuntContractDef>     _contractCatalog;
+        GameCatalog<MonsterHuntSkillColorDef>   _skillColorCatalog{ _elementRows.add<&MonsterHuntCatalog::_skillColorCatalog>( "SkillColor" ) };
+        GameCatalog<MonsterHuntJobDef>          _jobCatalog;
+        JobTreeRules                            _jobTree;
+        vector<MonsterHuntSlotGroupDef>         _slotGroups{ _elementRows.add<&MonsterHuntCatalog::_slotGroups>( "SlotGroup" ) }; ///< 읽은 순서(그룹 번호)
+        MonsterHuntCombatDef                    _combat{ _elementRows.add<&MonsterHuntCatalog::_combat>( "Combat" ) };
+        MonsterHuntAlchemyRuleDef               _alchemy{ _elementRows.add<&MonsterHuntCatalog::_alchemy>( "Alchemy" ) };
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<MonsterHuntCatalog>::load` 로 한 벌을 받습니다. */

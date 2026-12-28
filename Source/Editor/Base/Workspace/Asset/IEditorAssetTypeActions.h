@@ -79,7 +79,7 @@ namespace sw::editor
     {
         None,         ///< 이미지가 없다 — 종류 그림(`drawThumbnail`)이나 종류 아이콘을 그린다
         ColorTexture, ///< 이 에셋이 처음 적은 텍스처를 그대로 그린다(스프라이트 클립의 시트 · 타일 세트의 아틀라스)
-        MaterialBall, ///< 머티리얼이 기본색 칸(`MaterialStandardProperty` 의 `AlbedoMap` · `BaseColorMap`)에 적은 텍스처를 공 모양으로 그린다
+        MaterialBall, ///< 머티리얼이 기본색 칸(`MaterialStandardProperties` 의 `_albedoMap` · `_baseColorMap`)에 적은 텍스처를 공 모양으로 그린다
     };
 
     /** @brief 썸네일만 정하는 종류의 동작입니다(오디오 · 머티리얼 · 셰이더 · 스프라이트 클립 · 타일 세트). 그리기 함수와 이미지 고르기 가운데 필요한 것만 준다. 나머지 동작은 일반 동작으로 넘어간다. */

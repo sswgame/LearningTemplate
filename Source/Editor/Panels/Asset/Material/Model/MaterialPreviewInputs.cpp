@@ -32,7 +32,7 @@ namespace sw::editor
             /** @brief 표준 칸 @p property 의 프로퍼티입니다. 엔진 셰이더가 선언한 이름만 보고 비슷한 이름으로 짐작하지 않는다. 없으면 nullptr 입니다. */
             static const MaterialProperty* findStandard( const vector<MaterialProperty>& properties, MaterialStandardProperty property )
             {
-                const string_view name = MaterialStandardPropertyInfo::getName( property );
+                const string_view name = property._name;
                 for ( const MaterialProperty& prop : properties )
                 {
                     if ( string_view{ prop._name } == name )
@@ -95,9 +95,9 @@ namespace sw::editor
         using Internal = MaterialPreviewInputsInternal;
         MaterialPreviewInputs inputs{};
         // 기본색은 셰이더 계열마다 표준 칸 둘 가운데 하나다(`pbr_lit` 계열 Color, 툰 · 표면 계열 BaseColor). 둘 다 없으면 선언한 형식이 색인 첫 칸이다.
-        const MaterialProperty* pBase = Internal::findStandard( properties, MaterialStandardProperty::Color );
+        const MaterialProperty* pBase = Internal::findStandard( properties, kMaterialStandardProperties._color );
         if ( pBase == nullptr )
-            pBase = Internal::findStandard( properties, MaterialStandardProperty::BaseColor );
+            pBase = Internal::findStandard( properties, kMaterialStandardProperties._baseColor );
         if ( pBase == nullptr )
         {
             for ( const MaterialProperty& prop : properties )
@@ -111,9 +111,9 @@ namespace sw::editor
         }
         if ( pBase != nullptr )
             Internal::parseLinearColor( *pBase, inputs._baseColor );
-        const MaterialProperty* pEmissive  = Internal::findStandard( properties, MaterialStandardProperty::EmissiveColor );
-        const MaterialProperty* pRoughness = Internal::findStandard( properties, MaterialStandardProperty::Roughness );
-        const MaterialProperty* pMetallic  = Internal::findStandard( properties, MaterialStandardProperty::Metallic );
+        const MaterialProperty* pEmissive  = Internal::findStandard( properties, kMaterialStandardProperties._emissiveColor );
+        const MaterialProperty* pRoughness = Internal::findStandard( properties, kMaterialStandardProperties._roughness );
+        const MaterialProperty* pMetallic  = Internal::findStandard( properties, kMaterialStandardProperties._metallic );
         if ( pEmissive != nullptr )
             Internal::parseLinearColor( *pEmissive, inputs._emissive );
         if ( pRoughness != nullptr )

@@ -27,8 +27,6 @@
 #include "Engine/Data/Serialization/Compose/AssetFieldWrite.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 
-#include "Foundation/Reflection/ReflectionEnumMacros.h"
-
 namespace sw
 {
     /** @brief 차이 글을 다시 읽어 펼친 글을 돌려줍니다. 읽지 못하면 빈 글입니다(`AssetComposer::saveDelta`). */
@@ -47,25 +45,16 @@ namespace sw
      */
     struct SW_API AssetComposeContext
     {
-        /** @brief 부모 단계가 규칙을 어디서 찾는가입니다. */
-        ENUM()
-        enum class ParentRule : uint8
-        {
-            CatalogTable, ///< 카탈로그 표에 있는 루트만 펼친다. 나머지 `_base` 는 읽는 쪽 몫이다(`XMLDocument::parseData`)
-            KnownSchema,  ///< 읽는 쪽이 아는 손 규칙으로 펼친다
-            KnownType,    ///< 읽는 쪽이 아는 리플렉션 형식으로 펼친다
-            KnownMerge,   ///< 읽는 쪽이 아는 합치기 함수로 펼친다(칸 규칙으로 풀리지 않는 형식)
-            RootName,     ///< 루트 이름으로 규칙을 찾아 펼친다(팩 쿠커)
-            Count,        ///< 끝 표식(문맥 수). 값으로 쓰지 않는다
-        };
+        /** @brief 부모 단계가 규칙을 찾아 합치는 법 하나입니다(.cpp). 문맥을 더하면 줄 하나와 그 줄을 고르는 `for…` 함수를 둡니다. */
+        struct ParentRule;
 
-        ParentRule                          _parentRule{ ParentRule::CatalogTable };
-        DataInheritance::MakeSchemaFunction _pfnMakeSchema{}; ///< `KnownSchema` 의 규칙
-        const TypeInfo*                     _pTypeInfo{};     ///< `KnownType` 의 형식
-        DataInheritance::MergeFunction      _pfnMerge{};      ///< `KnownMerge` 의 함수
-        DataInheritanceSource*              _pSource{};       ///< `RootName` 이 부모를 읽는 곳. 나머지는 에셋이다
-        AssetID                             _assetID;         ///< 에셋 id 로 읽을 때의 id(`withAsset`). 덮어쓰기 층 · 다시 읽기 기록 · 접속 대조가 쓴다. 비면 글 읽기다
-        const AssetTagSet*                  _pTagOverride{};  ///< 엔진 태그에서 바꿔 끼울 축(`withTagOverride`, 부르는 쪽이 합치는 동안 든다). nullptr 이면 엔진 태그 그대로다
+        const ParentRule*                   _pParentRule{ nullptr }; ///< `for…` 함수가 고른다
+        DataInheritance::MakeSchemaFunction _pfnMakeSchema{};        ///< `forSchema` 의 규칙
+        const TypeInfo*                     _pTypeInfo{};            ///< `forType` 의 형식
+        DataInheritance::MergeFunction      _pfnMerge{};             ///< `forMerge` 의 함수
+        DataInheritanceSource*              _pSource{};              ///< `forPackCook` 이 부모를 읽는 곳. 나머지는 에셋이다
+        AssetID                             _assetID;                ///< 에셋 id 로 읽을 때의 id(`withAsset`). 덮어쓰기 층 · 다시 읽기 기록 · 접속 대조가 쓴다. 비면 글 읽기다
+        const AssetTagSet*                  _pTagOverride{};         ///< 엔진 태그에서 바꿔 끼울 축(`withTagOverride`, 부르는 쪽이 합치는 동안 든다). nullptr 이면 엔진 태그 그대로다
 
         /** @brief 이 문맥으로 에셋 @p assetID 를 읽습니다 — 덮어쓰기 층을 얹고, 로드 축 조건에 기댄 결과를 기록합니다(`AssetComposition`). 팩 쿠킹 문맥에는 쓰지 않습니다. */
         [[nodiscard]] AssetComposeContext withAsset( const AssetID& assetID ) const;

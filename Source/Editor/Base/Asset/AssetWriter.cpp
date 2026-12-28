@@ -181,7 +181,7 @@ namespace sw::editor
         expected<uint64> hash = ContentHash::computeFile( path );
         if ( hash.has_value() && *hash == pEntry->_hash )
             return nullopt;
-        return DiskChange{ static_cast<size_t>( pEntry - _entries.data() ), std::move( hash ) }; // 읽지 못하면 바뀐 것으로 본다 — 모르는 내용을 말없이 덮지 않는다
+        return DiskChange{ static_cast<size_t>( pEntry - _entries.data() ), hash }; // 읽지 못하면 바뀐 것으로 본다 — 모르는 내용을 말없이 덮지 않는다
     }
 
     bool AssetWriter::isChangedOnDisk( const DiskPath& path ) const

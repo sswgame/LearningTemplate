@@ -23,7 +23,6 @@ namespace sw
         , _produceIndexMap{}
         , _knownSeasons{}
         , _currency{}
-        , _qualityTiers{}
     {
     }
 
@@ -98,10 +97,9 @@ namespace sw
         using Element                        = XMLCatalogElement<CropCatalog>;
         static constexpr Element kElements[] = {
             Element::of<&CropCatalog::loadCrop>( "Crop" ),
-            Element::of<&CropCatalog::_qualityTiers>( "HarvestQuality" ),
         };
         rebuildItemIndex(); // 작물이 없는 파일도 앞 읽기의 인덱스를 비운다. 읽는 작물은 `addCrop` 이 하나씩 더하며 인덱스를 맞춘다
-        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kElements );
+        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, _elementRows.with( kElements ) );
     }
 
     bool CropCatalog::loadCrop( const XMLNode& node, ValidationContext& context )

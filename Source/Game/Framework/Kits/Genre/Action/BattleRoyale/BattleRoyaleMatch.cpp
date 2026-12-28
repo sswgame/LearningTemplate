@@ -461,8 +461,8 @@ namespace sw
         BattleRoyaleEvent event;
         event._type   = type;
         event._player = player;
-        event._other  = std::move( other );
-        event._team   = std::move( team );
+        event._other  = other;
+        event._team   = team;
         event._value  = value;
         if ( player.has_value() && VectorUtil::isValidIndex( _players, *player ) )
             event._position = _players[static_cast<size_t>( *player )]._position;

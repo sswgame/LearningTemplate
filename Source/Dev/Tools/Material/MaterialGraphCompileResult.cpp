@@ -622,7 +622,7 @@ namespace sw
                 {
                     const string localName       = readSettingText( nodeType, node, "Parameter" );
                     const bool   bUnderscoreName = StringUtil::isIdentifier( localName ) && localName.front() == '_';
-                    const bool   bReservedName   = bUnderscoreName && ( shaderslot::ShaderFieldNameUtil::isMaterialPaddingField( localName ) || localName == MaterialStandardPropertyInfo::getName( MaterialStandardProperty::AlphaCutoff ) );
+                    const bool   bReservedName   = bUnderscoreName && ( shaderslot::ShaderFieldNameUtil::isMaterialPaddingField( localName ) || localName == kMaterialStandardProperties._alphaCutoff._name );
                     if ( bUnderscoreName == false || bReservedName )
                     {
                         reportFormat( scope, node._name, "BadParameter", "parameter name '%#' must be an identifier starting with '_' and not _alphaCutoff or %#<number>", localName, shaderslot::kMaterialPaddingFieldPrefix );
@@ -1432,7 +1432,7 @@ namespace sw
         MaterialGraphCompileResultInternal::Session session;
         // 문턱값 칸은 늘 있다 — `alphaMode="Mask"` 는 자식 머티리얼이 적는 칸이고 셰이더는 그때도 같아야 한다(pbr_lit 과 같다).
         MaterialGraphField cutoff;
-        cutoff._name         = string( MaterialStandardPropertyInfo::getName( MaterialStandardProperty::AlphaCutoff ) );
+        cutoff._name         = string( kMaterialStandardProperties._alphaCutoff._name );
         cutoff._hlslType     = "float";
         cutoff._propertyType = MaterialPropertyType::Range;
         cutoff._defaultValue = "0.5";

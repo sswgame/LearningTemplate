@@ -381,19 +381,20 @@ namespace sw
         [[nodiscard]] bool loadPattern( const XMLNode& node, ValidationContext& context );
 
     private:
-        GameCatalog<MetroidvaniaAbilityDef>   _abilityCatalog;
-        GameCatalog<MetroidvaniaRegionMapDef> _mapCatalog;
-        GameCatalog<MetroidvaniaSiteDef>      _siteCatalog;
-        GameCatalog<MetroidvaniaPickupDef>    _pickupCatalog;
-        GameCatalog<MetroidvaniaEnemyDef>     _enemyCatalog;
-        GameCatalog<MetroidvaniaCrestDef>     _crestCatalog;
-        GameCatalog<MetroidvaniaToolDef>      _toolCatalog;
-        GameCatalog<MetroidvaniaSynergyDef>   _synergyCatalog;
-        GameCatalog<MetroidvaniaQuestDef>     _questCatalog;
-        GameCatalog<MetroidvaniaRushDef>      _rushCatalog;
-        GameCatalog<AIPatternDef>             _patternCatalog;
-        MetroidvaniaRules                     _rules;
-        PlatformerSettings                    _baseMotor;
+        XMLCatalogFieldList<MetroidvaniaCatalog> _elementRows{};
+        GameCatalog<MetroidvaniaAbilityDef>      _abilityCatalog;
+        GameCatalog<MetroidvaniaRegionMapDef>    _mapCatalog{ _elementRows.add<&MetroidvaniaCatalog::_mapCatalog>( "Map" ) };
+        GameCatalog<MetroidvaniaSiteDef>         _siteCatalog{ _elementRows.add<&MetroidvaniaCatalog::_siteCatalog>( "Site" ) };
+        GameCatalog<MetroidvaniaPickupDef>       _pickupCatalog{ _elementRows.add<&MetroidvaniaCatalog::_pickupCatalog>( "Pickup" ) };
+        GameCatalog<MetroidvaniaEnemyDef>        _enemyCatalog;
+        GameCatalog<MetroidvaniaCrestDef>        _crestCatalog{ _elementRows.add<&MetroidvaniaCatalog::_crestCatalog>( "Crest" ) };
+        GameCatalog<MetroidvaniaToolDef>         _toolCatalog{ _elementRows.add<&MetroidvaniaCatalog::_toolCatalog>( "Tool" ) };
+        GameCatalog<MetroidvaniaSynergyDef>      _synergyCatalog{ _elementRows.add<&MetroidvaniaCatalog::_synergyCatalog>( "Synergy" ) };
+        GameCatalog<MetroidvaniaQuestDef>        _questCatalog{ _elementRows.add<&MetroidvaniaCatalog::_questCatalog>( "Quest" ) };
+        GameCatalog<MetroidvaniaRushDef>         _rushCatalog;
+        GameCatalog<AIPatternDef>                _patternCatalog;
+        MetroidvaniaRules                        _rules;
+        PlatformerSettings                       _baseMotor;
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<MetroidvaniaCatalog>::load` 로 한 벌을 받습니다. */

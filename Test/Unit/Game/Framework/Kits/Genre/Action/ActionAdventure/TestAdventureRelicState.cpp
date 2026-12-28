@@ -249,19 +249,19 @@ SW_TEST_CASE( AdventureRelicStateTest, StaminaActionFollowsTheBody )
     RelicFixture fixture;
     SW_REQUIRE_TRUE( fixture.open() );
     AdventureBodyInput input;
-    SW_EXPECT_TRUE( fixture._relicState.chooseStaminaAction( input ) == AdventureStaminaAction::Idle );
+    SW_EXPECT_TRUE( fixture._relicState.chooseStaminaAction( input ) == &AdventureStaminaActions::_idle );
     input._bSprint = true;
-    SW_EXPECT_TRUE( fixture._relicState.chooseStaminaAction( input ) == AdventureStaminaAction::Sprint );
+    SW_EXPECT_TRUE( fixture._relicState.chooseStaminaAction( input ) == &AdventureStaminaActions::_sprint );
     input._bInWater = true;
-    SW_EXPECT_TRUE( fixture._relicState.chooseStaminaAction( input ) == AdventureStaminaAction::Swim );
+    SW_EXPECT_TRUE( fixture._relicState.chooseStaminaAction( input ) == &AdventureStaminaActions::_swim );
     fixture._lift._bUpdraft = true;
     fixture.run( 0.2f );
-    SW_EXPECT_TRUE( fixture._relicState.chooseStaminaAction( input ) == AdventureStaminaAction::Glide );
+    SW_EXPECT_TRUE( fixture._relicState.chooseStaminaAction( input ) == &AdventureStaminaActions::_glide );
     input._bClimbing = true;
-    SW_EXPECT_TRUE( fixture._relicState.chooseStaminaAction( input ) == AdventureStaminaAction::Climb );
+    SW_EXPECT_TRUE( fixture._relicState.chooseStaminaAction( input ) == &AdventureStaminaActions::_climb );
     fixture._relicState.land();
     input._bClimbing = false;
-    SW_EXPECT_TRUE( fixture._relicState.chooseStaminaAction( input ) == AdventureStaminaAction::Swim );
+    SW_EXPECT_TRUE( fixture._relicState.chooseStaminaAction( input ) == &AdventureStaminaActions::_swim );
 }
 
 /** @brief [AdventureRelicStateTest] 정해진 날수가 지나면 물체가 처음 자리로 돌아간다 */

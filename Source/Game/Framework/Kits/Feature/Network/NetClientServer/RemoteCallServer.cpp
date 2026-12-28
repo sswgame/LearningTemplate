@@ -124,10 +124,10 @@ namespace sw
                 }
                 for ( const FunctionParameterInfo& parameter : function._parameters )
                 {
-                    const RemoteCallCodec::ArgumentType argumentType = RemoteCallCodec::findArgumentType( parameter );
-                    const bool                          bWire        = argumentType == RemoteCallCodec::ArgumentType::Enum
+                    const RemoteCallCodec::ArgumentOps* pArgumentOps = RemoteCallCodec::findArgumentOps( parameter );
+                    const bool                          bWire        = pArgumentOps == &RemoteCallCodec::kEnumArgument
                                                                          ? game::getSubsystem<TypeRegistry>().findEnum( parameter._pType->_pGetTypeName() ) != nullptr
-                                                                         : argumentType != RemoteCallCodec::ArgumentType::None;
+                                                                         : pArgumentOps != nullptr;
                     // 서버가 받는 이름 인자(`hashed_string`)는 받은 글을 전역 이름 풀에 넣는다 — 풀은 지우지 않으므로 클라이언트가 고른 글마다 메모리가 영영 는다.
                     const bool bInternedFromClient = function._metadata->_netRole == FunctionNetRole::Server && parameter._pType->_builtinIndex == ReflectBuiltinIndex::khashed_string;
                     if ( bInternedFromClient )

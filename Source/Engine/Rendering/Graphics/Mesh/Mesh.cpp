@@ -1796,12 +1796,12 @@ namespace sw
 
     void MeshImpostor::applyMaterialParameters( MaterialInstance& material, string_view meshPath, const float4& linearTint ) const
     {
-        material.setVectorParameter( MaterialStandardPropertyInfo::makeName( MaterialStandardProperty::Tint ), linearTint );
+        material.setVectorParameter( kMaterialStandardProperties._tint.makeName(), linearTint );
         material.setVectorParameter( hashed_string( "_impostorSphere" ), float4{ _center._x, _center._y, _center._z, _radius } );
         material.setVectorParameter( hashed_string( "_impostorGrid" ),
                                      float4{ static_cast<float32>( _framesPerAxis ), MathUtil::log2( static_cast<float32>( _frameResolution ) ), 0.0f, 0.0f } );
-        material.setTextureParameter( MaterialStandardPropertyInfo::makeName( MaterialStandardProperty::AlbedoMap ), makeAlbedoPath( meshPath ) );
-        material.setTextureParameter( MaterialStandardPropertyInfo::makeName( MaterialStandardProperty::NormalMap ), makeNormalDepthPath( meshPath ) );
+        material.setTextureParameter( kMaterialStandardProperties._albedoMap.makeName(), makeAlbedoPath( meshPath ) );
+        material.setTextureParameter( kMaterialStandardProperties._normalMap.makeName(), makeNormalDepthPath( meshPath ) );
     }
 
     bool MeshImpostor::selectByScreenSize( bool bShowingImpostor, float32 screenSize, float32 threshold, float32 hysteresis )

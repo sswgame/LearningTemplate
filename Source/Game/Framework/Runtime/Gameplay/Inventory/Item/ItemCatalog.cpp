@@ -367,15 +367,16 @@ namespace sw
         } );
     }
 
+    ItemCatalog::ItemCatalog() = default;
+
     XMLElementReadResult ItemCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         using Element                        = XMLCatalogElement<ItemCatalog>;
         static constexpr Element kElements[] = {
             Element::of<&ItemCatalog::loadItem>( "Item" ),
             Element::of<&ItemCatalog::loadEnhanceTable>( "EnhanceTable" ).uncounted(),
-            Element::of<&ItemCatalog::_statAttributeCatalog>( "StatAttribute" ).uncounted(),
         };
-        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kElements );
+        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, _elementRows.with( kElements ) );
     }
 
     bool ItemCatalog::loadEnhanceTable( const XMLNode& node, ValidationContext& context )

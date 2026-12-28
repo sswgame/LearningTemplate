@@ -528,12 +528,12 @@ namespace sw
                 SW_LOG_ERROR_ID( "ActionPlatformer.UnknownPattern", "Action platformer game mode: enemy pattern '%#' is not in the catalog or has no start state - the stage does not open", placement._patternID.c_str() );
                 return false;
             }
-            ActionPlatformerEnemy enemy{ std::move( brain ) };
+            ActionPlatformerEnemy enemy{ brain };
             enemy._patternID = placement._patternID;
             enemy._position  = placement._position;
             enemy._health    = placement._health;
             enemy._maxHealth = placement._health;
-            _enemies.push_back( std::move( enemy ) );
+            _enemies.push_back( enemy );
         }
         return true;
     }

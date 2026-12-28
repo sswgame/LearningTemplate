@@ -3,7 +3,7 @@
 #include "Game/Samples/Hub/Client/Dev/StressTestScene.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Container/EnumArray.h"
+#include "Core/Container/StructRows.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/PackedValues.h"
@@ -491,6 +491,63 @@ namespace sw
     /** @brief `-gv_stressTestRigView=N` — 리그 데모 카메라(기사 한 명일 때): 0 왼쪽 앞(시선 · 왼손 · 발) · 1 정면 · 2 오른쪽 옆(쇠뇌 · 망토) · 3 오른쪽 뒤(망토 · 발). */
     SW_TEST_GLOBAL_VARIABLE_RANGE( int32, gv_stressTestRigView, 0, "리그 데모 카메라 (0 왼쪽 앞 · 1 정면 · 2 오른쪽 옆 · 3 오른쪽 뒤)", 0, 3 );
 
+    struct StressTestScene::FramingOps
+    {
+        void ( *_pCapture )( const StressTestScene& self, FramingInput& outInput ); ///< 맞춤 함수가 읽는 값만 채운다
+        void ( *_pFrame )( StressTestScene& self, Scene* pScene );
+
+        static void captureNothing( const StressTestScene&, FramingInput& ) {} ///< 배치는 세울 때 정해지고 바뀌지 않는다(`StressTestPrefabField::getLayout`)
+        static void captureGrid( const StressTestScene& self, FramingInput& outInput ) { outInput.gridSide = self._benchGridSide; }
+        /** @brief 줄 · 격자의 깊이를 gv_stressTestCharacters · gv_stressTestCharacterColumns 에서 계산합니다(frameCharacterCameras). */
+        static void captureCharacterRows( const StressTestScene&, FramingInput& outInput )
+        {
+            outInput.characters = gv_stressTestCharacters;
+            outInput.columns    = gv_stressTestCharacterColumns;
+        }
+        static void captureFaces( const StressTestScene&, FramingInput& outInput ) { outInput.faces = gv_stressTestFaces; }
+        static void captureRig( const StressTestScene& self, FramingInput& outInput )
+        {
+            outInput.rigCount = static_cast<uint32>( self._rigBodies.size() );
+            outInput.rigView  = gv_stressTestRigView;
+        }
+
+        static void frameGrid( StressTestScene& self, Scene* pScene ) { self.frameCameras( pScene, self._benchGridSide, self._settings._cubeSpacing ); }
+        static void framePrefab( StressTestScene& self, Scene* pScene )
+        {
+            const StressTestGridLayout& layout = self._prefabField.getLayout();
+            self.frameCharacterCameras( pScene, layout.computeHalfExtent( self._settings._characterMinHalfExtent ), layout.computeDepth() );
+        }
+        static void frameCharacters( StressTestScene& self, Scene* pScene )
+        {
+            const StressTestGridLayout layout = self.makeCharacterLayout();
+            self.frameCharacterCameras( pScene, layout.computeHalfExtent( self._settings._characterMinHalfExtent ), layout.computeDepth() );
+        }
+        static void frameCombat( StressTestScene& self, Scene* pScene ) { self.frameCharacterCameras( pScene, self._settings._combatHalfExtent, self.makeCharacterLayout().computeDepth() ); }
+        static void frameRagdolls( StressTestScene& self, Scene* pScene ) { self.frameCharacterCameras( pScene, self._ragdollHalfExtent, self.makeCharacterLayout().computeDepth() ); }
+        static void frameFaces( StressTestScene& self, Scene* pScene ) { self.frameFaceCameras( pScene ); }
+        static void frameRig( StressTestScene& self, Scene* pScene ) { self.frameRigCameras( pScene ); }
+    };
+
+    struct StressTestScene::FramingRows
+    {
+        FramingOps _grid{ &FramingOps::captureGrid, &FramingOps::frameGrid };                     ///< 큐브 격자(기본).
+        FramingOps _prefab{ &FramingOps::captureNothing, &FramingOps::framePrefab };              ///< `-gv_stressTestPrefab` 프리팹 격자.
+        FramingOps _character{ &FramingOps::captureCharacterRows, &FramingOps::frameCharacters }; ///< `-gv_stressTestCharacters` 캐릭터 줄(또는 격자).
+        FramingOps _combat{ &FramingOps::captureCharacterRows, &FramingOps::frameCombat };        ///< `-gv_stressTestCombat` 전투 연출.
+        FramingOps _ragdoll{ &FramingOps::captureCharacterRows, &FramingOps::frameRagdolls };     ///< `-gv_stressTestRagdolls` 래그돌 군중.
+        FramingOps _rig{ &FramingOps::captureRig, &FramingOps::frameRig };                        ///< `-gv_stressTestRig` 후처리 리그 기사.
+        FramingOps _face{ &FramingOps::captureFaces, &FramingOps::frameFaces };                   ///< `-gv_stressTestFaces` 테스트 머리 줄.
+
+        static const FramingRows& get()
+        {
+            static constexpr FramingRows kRows{};
+            return kRows;
+        }
+
+        /** @brief @p framing 이 몇째 줄인지입니다. 큰 쪽이 카메라를 정한다. */
+        static uint32 getOrder( const FramingOps& framing ) { return static_cast<uint32>( &framing - StructRows<FramingRows, FramingOps>::view( get() ).data() ); }
+    };
+
     StressTestScene::StressTestScene()
         : _settings{}
         , _benchMeshes{}
@@ -521,11 +578,16 @@ namespace sw
         , _ragdollFrame{ 0 }
         , _rigLookTarget{}
         , _framedInput{}
-        , _framingMode{ FramingMode::Grid }
+        , _pFraming{ &FramingRows::get()._grid }
     {
     }
 
     StressTestScene::~StressTestScene() = default;
+
+    bool StressTestScene::isActive() const
+    {
+        return _benchMeshes.empty() == false || _instanceBatches.empty() == false || _pFraming != &FramingRows::get()._grid;
+    }
 
     bool StressTestScene::spawnFromGlobals()
     {
@@ -613,7 +675,7 @@ namespace sw
         _rigLookTarget = {};
         _churnInstances.clear();
         // 정리한 뒤에는 맞출 장면이 없습니다. 격자 모드로 되돌리고 입력도 지금 값으로 맞춰 두어 update 가 헛맞춤을 하지 않게 합니다.
-        _framingMode = FramingMode::Grid;
+        _pFraming    = &FramingRows::get()._grid;
         _framedInput = captureFramingInput( pScene );
         _keyLight    = {};
     }
@@ -711,7 +773,7 @@ namespace sw
             const SRGBColor              tint     = makeBenchColor( slot * StressTestSceneInternal::kGlassTintStride + StressTestSceneInternal::kGlassTintOffset );
             // 알파를 눈에 띄게 낮춥니다. 1.0 에 가까우면 블렌딩이 적용됐는지 이미지로 구분할 수 없습니다.
             const float32 alpha = _settings._transparentAlphaBase + _settings._transparentAlphaStep * static_cast<float32>( slot );
-            instance->setLinearColorParameter( MaterialStandardPropertyInfo::makeName( MaterialStandardProperty::Color ), SRGBColor{ tint._r, tint._g, tint._b, alpha }.toLinear() );
+            instance->setLinearColorParameter( kMaterialStandardProperties._color.makeName(), SRGBColor{ tint._r, tint._g, tint._b, alpha }.toLinear() );
             _churnInstances.push_back( instance );
             outList[slot] = std::move( instance );
         }
@@ -771,9 +833,9 @@ namespace sw
                 shared_ptr<MaterialInstance>       instance = MaterialInstance::create( pCubeMaterial );
                 const vector<AssetRef<Texture2D>>& textures = _settings._benchTextures;
                 if ( gv_stressTestMaterialTextures != 0 && textures.empty() == false )
-                    instance->setTextureParameter( MaterialStandardPropertyInfo::makeName( MaterialStandardProperty::AlbedoMap ), textures[index % textures.size()].path() ); // 씬 기본 머티리얼의 알베도 맵
+                    instance->setTextureParameter( kMaterialStandardProperties._albedoMap.makeName(), textures[index % textures.size()].path() ); // 씬 기본 머티리얼의 알베도 맵
                 else
-                    instance->setLinearColorParameter( MaterialStandardPropertyInfo::makeName( MaterialStandardProperty::Color ), makeBenchColor( index ).toLinear() );
+                    instance->setLinearColorParameter( kMaterialStandardProperties._color.makeName(), makeBenchColor( index ).toLinear() );
                 _churnInstances.push_back( instance );
                 pMesh->setMaterialInstance( std::move( instance ) );
             }
@@ -795,7 +857,7 @@ namespace sw
         spawnBenchLights( pScene, halfExtent );
         spawnGround( pScene, halfExtent );
         _benchGridSide = side;
-        applyFraming( pScene, FramingMode::Grid );
+        applyFraming( pScene, FramingRows::get()._grid );
         spawnBenchViews( pScene, halfExtent );
     }
 
@@ -907,7 +969,7 @@ namespace sw
         const float32 halfExtent = makeCharacterLayout().computeHalfExtent( _settings._characterMinHalfExtent );
         spawnLight( pScene, halfExtent );
         spawnGround( pScene, halfExtent );
-        applyFraming( pScene, FramingMode::Character );
+        applyFraming( pScene, FramingRows::get()._character );
         SW_LOG_INFO_ID( "StressTestScene.ScenePlacedSkinnedCharacters", "[Bench] In scene '%#', placed %# skinned characters (%#).", pScene->getName(), characterCount,
                         prefabPath.empty() ? string_view( _settings._knightMesh ) : prefabPath );
     }
@@ -989,7 +1051,7 @@ namespace sw
         const float32 halfExtent = _prefabField.getLayout().computeHalfExtent( _settings._characterMinHalfExtent );
         spawnLight( pScene, halfExtent );
         spawnGround( pScene, halfExtent );
-        applyFraming( pScene, FramingMode::Prefab );
+        applyFraming( pScene, FramingRows::get()._prefab );
     }
 
     StressTestGridLayout StressTestScene::makeCharacterLayout() const
@@ -1071,7 +1133,7 @@ namespace sw
                 _benchExtraList.push_back( pFirst->getHandle() );
         }
         spawnLight( pScene, _settings._combatHalfExtent );
-        applyFraming( pScene, FramingMode::Combat );
+        applyFraming( pScene, FramingRows::get()._combat );
         SW_LOG_INFO_ID( "StressTestScene.SceneSetUpCombat", "[Bench] In scene '%#', set up the combat staging (KayKit skeletons, swords, floor).", pScene->getName() );
     }
 
@@ -1121,7 +1183,7 @@ namespace sw
         spawnLight( pScene, halfExtent );
         spawnGround( pScene, halfExtent );
         _ragdollHalfExtent = halfExtent;
-        applyFraming( pScene, FramingMode::Ragdoll );
+        applyFraming( pScene, FramingRows::get()._ragdoll );
         SW_LOG_INFO_ID( "StressTestScene.ScenePlacedRagdollCrowd", "[Bench] In scene '%#', placed a ragdoll crowd of %# in a %#x%# grid (period %# frames).", pScene->getName(), ragdollCount, columns, rows, static_cast<int32>( gv_stressTestRagdollPeriod ) );
     }
 
@@ -1204,7 +1266,7 @@ namespace sw
         }
 
         spawnLight( pScene, _settings._faceLightHalfExtent );
-        applyFraming( pScene, FramingMode::Face );
+        applyFraming( pScene, FramingRows::get()._face );
         SW_LOG_INFO_ID( "StressTestScene.SceneSpawnedTestHeads", "[Bench] In scene '%#', spawned %# test heads (%#).", pScene->getName(), faceCount, _settings._faceMesh.c_str() );
     }
 
@@ -1618,7 +1680,7 @@ namespace sw
         Scene* const pScene = game::ActiveSceneUtil::findActiveScene();
         if ( pScene == nullptr )
             return;
-        applyFraming( pScene, _framingMode );
+        applyFraming( pScene, *_pFraming );
     }
 
     uint32 StressTestScene::getCameraSerial( const Scene* pScene )
@@ -1628,72 +1690,22 @@ namespace sw
         return pScene->getObjectManager()->getCameraRegistry().getRegistrySerial();
     }
 
-    struct StressTestScene::FramingOps
-    {
-        void ( *_pCapture )( const StressTestScene& self, FramingInput& outInput ); ///< 맞춤 함수가 읽는 값만 채운다
-        void ( *_pFrame )( StressTestScene& self, Scene* pScene );
-
-        static void captureNothing( const StressTestScene&, FramingInput& ) {} ///< 배치는 세울 때 정해지고 바뀌지 않는다(`StressTestPrefabField::getLayout`)
-        static void captureGrid( const StressTestScene& self, FramingInput& outInput ) { outInput.gridSide = self._benchGridSide; }
-        /** @brief 줄 · 격자의 깊이를 gv_stressTestCharacters · gv_stressTestCharacterColumns 에서 계산합니다(frameCharacterCameras). */
-        static void captureCharacterRows( const StressTestScene&, FramingInput& outInput )
-        {
-            outInput.characters = gv_stressTestCharacters;
-            outInput.columns    = gv_stressTestCharacterColumns;
-        }
-        static void captureFaces( const StressTestScene&, FramingInput& outInput ) { outInput.faces = gv_stressTestFaces; }
-        static void captureRig( const StressTestScene& self, FramingInput& outInput )
-        {
-            outInput.rigCount = static_cast<uint32>( self._rigBodies.size() );
-            outInput.rigView  = gv_stressTestRigView;
-        }
-
-        static void frameGrid( StressTestScene& self, Scene* pScene ) { self.frameCameras( pScene, self._benchGridSide, self._settings._cubeSpacing ); }
-        static void framePrefab( StressTestScene& self, Scene* pScene )
-        {
-            const StressTestGridLayout& layout = self._prefabField.getLayout();
-            self.frameCharacterCameras( pScene, layout.computeHalfExtent( self._settings._characterMinHalfExtent ), layout.computeDepth() );
-        }
-        static void frameCharacters( StressTestScene& self, Scene* pScene )
-        {
-            const StressTestGridLayout layout = self.makeCharacterLayout();
-            self.frameCharacterCameras( pScene, layout.computeHalfExtent( self._settings._characterMinHalfExtent ), layout.computeDepth() );
-        }
-        static void frameCombat( StressTestScene& self, Scene* pScene ) { self.frameCharacterCameras( pScene, self._settings._combatHalfExtent, self.makeCharacterLayout().computeDepth() ); }
-        static void frameRagdolls( StressTestScene& self, Scene* pScene ) { self.frameCharacterCameras( pScene, self._ragdollHalfExtent, self.makeCharacterLayout().computeDepth() ); }
-        static void frameFaces( StressTestScene& self, Scene* pScene ) { self.frameFaceCameras( pScene ); }
-        static void frameRig( StressTestScene& self, Scene* pScene ) { self.frameRigCameras( pScene ); }
-
-        static const FramingOps& get( FramingMode mode )
-        {
-            static constexpr auto kRows = EnumArray<FramingMode, FramingOps>::makeKeyed( {
-                {     FramingMode::Grid,                { &captureGrid, &frameGrid }},
-                {   FramingMode::Prefab,           { &captureNothing, &framePrefab }},
-                {FramingMode::Character, { &captureCharacterRows, &frameCharacters }},
-                {   FramingMode::Combat,     { &captureCharacterRows, &frameCombat }},
-                {  FramingMode::Ragdoll,   { &captureCharacterRows, &frameRagdolls }},
-                {      FramingMode::Rig,                  { &captureRig, &frameRig }},
-                {     FramingMode::Face,              { &captureFaces, &frameFaces }},
-            } );
-            return kRows[mode];
-        }
-    };
-
     FramingInput StressTestScene::captureFramingInput( const Scene* pScene ) const
     {
         // 모드마다 그 맞춤 함수가 읽는 값만 채웁니다(나머지는 0). 새 입력을 읽게 되면 FramingInput 에 필드를 더하고 여기서 채웁니다.
         FramingInput input;
-        input.mode         = _framingMode;
+        input.mode         = FramingRows::getOrder( *_pFraming );
         input.cameraSerial = getCameraSerial( pScene );
-        FramingOps::get( _framingMode )._pCapture( *this, input );
+        _pFraming->_pCapture( *this, input );
         return input;
     }
 
-    void StressTestScene::applyFraming( Scene* pScene, FramingMode requested )
+    void StressTestScene::applyFraming( Scene* pScene, const FramingOps& requested )
     {
-        _framingMode = selectFramingMode( _framingMode, requested );
+        if ( FramingRows::getOrder( requested ) > FramingRows::getOrder( *_pFraming ) )
+            _pFraming = &requested;
         _framedInput = captureFramingInput( pScene );
-        FramingOps::get( _framingMode )._pFrame( *this, pScene );
+        _pFraming->_pFrame( *this, pScene );
     }
 
     void StressTestScene::update( GameSeconds deltaTime )
@@ -1716,7 +1728,7 @@ namespace sw
 
         // 시나리오가 `-gv_stressTest…` 를 도중에 바꾸면 카메라가 따라간다. 맞춤은 장면을 세울 때와 지연 뒤 두 번뿐이라 늦은 변경이 반영되지 않았다.
         if ( captureFramingInput( pScene ) != _framedInput )
-            applyFraming( pScene, _framingMode );
+            applyFraming( pScene, *_pFraming );
 
         updateProbes( pObjects );
         updateMaterialChurn( pObjects );
@@ -1820,12 +1832,12 @@ namespace sw
             const SRGBColor tint   = makeBenchColor( _churnRandom.nextUint() );
             const bool      bGlass = ( pInstance->getParent() != nullptr ) && ( pInstance->getParent() == _glassMaterial.get() );
             const float32   alpha  = bGlass ? ( StressTestSceneInternal::kGlassAlphaFloor + StressTestSceneInternal::kGlassAlphaSpan * static_cast<float32>( _churnRandom.nextUint() & 0xFFu ) / StressTestSceneInternal::kByteMax ) : 1.0f;
-            pInstance->setLinearColorParameter( MaterialStandardPropertyInfo::makeName( MaterialStandardProperty::Color ), SRGBColor{ tint._r, tint._g, tint._b, alpha }.toLinear() );
+            pInstance->setLinearColorParameter( kMaterialStandardProperties._color.makeName(), SRGBColor{ tint._r, tint._g, tint._b, alpha }.toLinear() );
         }
         else
         {
             const float32 roughness = unorm16::fromRaw( static_cast<uint16>( _churnRandom.nextUint() & 0xFFFFu ) ).toFloat();
-            pInstance->setScalarParameter( MaterialStandardPropertyInfo::makeName( MaterialStandardProperty::Roughness ), roughness );
+            pInstance->setScalarParameter( kMaterialStandardProperties._roughness.makeName(), roughness );
         }
     }
 
@@ -2086,7 +2098,7 @@ namespace sw
 
         const float32 halfExtent = MathUtil::max( _settings._rigMinHalfExtent, halfWidth );
         spawnLight( pScene, halfExtent );
-        applyFraming( pScene, FramingMode::Rig );
+        applyFraming( pScene, FramingRows::get()._rig );
         SW_LOG_INFO_ID( "StressTestScene.PlacedRigKnightsSlope", "[Bench] Placed %# rig knights on the slope (rig %#).", characterCount, bRig ? "on" : "off" );
     }
 

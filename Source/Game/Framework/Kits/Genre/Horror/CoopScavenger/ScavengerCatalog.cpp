@@ -16,17 +16,7 @@
 namespace sw
 {
     ScavengerCatalog::ScavengerCatalog()
-        : _moonCatalog{}
-        , _scrapCatalog{}
-        , _threatCatalog{}
-        , _buyRates{}
-        , _quota{}
-        , _day{}
-        , _carry{}
-        , _penalty{}
-        , _facility{}
-        , _senses{}
-        , _terminalShopID{ ScavengerRootDef{}._terminalShopID }
+        : _terminalShopID{ ScavengerRootDef{}._terminalShopID }
         , _currency{ ScavengerRootDef{}._currency }
         , _crewHealth{ ScavengerRootDef{}._crewHealth }
     {
@@ -61,20 +51,7 @@ namespace sw
             _crewHealth     = rootDef._crewHealth;
         }
         _buyRates.clear();
-        using Element                        = XMLCatalogElement<ScavengerCatalog>;
-        static constexpr Element kElements[] = {
-            Element::of<&ScavengerCatalog::_quota>( "Quota" ),
-            Element::of<&ScavengerCatalog::_buyRates>( "BuyRate" ),
-            Element::of<&ScavengerCatalog::_day>( "Day" ),
-            Element::of<&ScavengerCatalog::_carry>( "Carry" ),
-            Element::of<&ScavengerCatalog::_penalty>( "Penalty" ),
-            Element::of<&ScavengerCatalog::_facility>( "Facility" ),
-            Element::of<&ScavengerCatalog::_scrapCatalog>( "Scrap" ),
-            Element::of<&ScavengerCatalog::_moonCatalog>( "Moon" ),
-            Element::of<&ScavengerCatalog::_threatCatalog>( "Threat" ),
-            Element::of<&ScavengerCatalog::_senses>( "Senses" ),
-        };
-        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kElements );
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, _elementRows );
 
         // 매입률 점은 남은 날 순서로 둔다. 같은 날이 두 번이면 어느 값인지 모르므로 오류다.
         VectorUtil::sort<SortStability::Stable>( _buyRates, []( const ScavengerBuyRatePoint& lhs, const ScavengerBuyRatePoint& rhs )

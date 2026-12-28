@@ -548,7 +548,7 @@ namespace sw
         for ( int32 wordIndex = 0; wordIndex < LoadBotInternal::kSecretWordCount; ++wordIndex )
         {
             const uint64 word = RandomMix::mix64( botKey + RandomMix::kGoldenRatio64 * static_cast<uint64>( wordIndex + 1 ) );
-            Memory::copy( secrets + wordIndex * static_cast<int32>( sizeof( uint64 ) ), &word, sizeof( uint64 ) );
+            Memory::copy( secrets + static_cast<size_t>( wordIndex ) * sizeof( uint64 ), &word, sizeof( uint64 ) );
         }
         _pendingAccountOperation = AccountMethodID::GuestLogin;
         (void)_accountClient.guestLogin( secrets );

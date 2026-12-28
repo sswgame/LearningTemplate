@@ -66,17 +66,6 @@ namespace sw
     class Archive;
     class ValidationContext;
 
-    /** @brief 지금 스태미나를 쓰는 행동입니다. 행동마다의 소모 · 탈진 결과는 `AdventureVitals.cpp` 의 줄 하나입니다. */
-    enum class AdventureStaminaAction : uint8
-    {
-        Idle = 0, ///< 아무것도 쓰지 않는다. 스태미나가 다시 찬다
-        Climb,
-        Sprint,
-        Glide,
-        Swim,
-        Count,
-    };
-
     /** @brief 스태미나 한 틱의 결과입니다. 게임이 그 행동을 어떻게 끝낼지 알려 줍니다. */
     ENUM()
     enum class AdventureStaminaResult : uint8
@@ -86,6 +75,26 @@ namespace sw
         Fall,  ///< 오르기나 활공 중 바닥나서 떨어진다
         Drown, ///< 수영 중 바닥나서 피해를 입고 물가로 돌아간다(게임이 옮긴다)
     };
+
+    /** @brief 행동 하나가 쓰는 스태미나와, 다 썼을 때의 결과입니다. 소모 칸이 nullptr 이면 쓰지 않고 다시 찹니다. */
+    struct AdventureStaminaRow
+    {
+        float32 AdventureVitalsRules::* _pDrain;
+        AdventureStaminaResult          _exhausted;
+    };
+
+    /** @brief 스태미나를 쓰는 행동마다의 줄입니다. 행동을 더하면 멤버 한 줄을 둔다. */
+    struct AdventureStaminaActions
+    {
+        AdventureStaminaRow _idle{ nullptr, AdventureStaminaResult::Continue }; ///< 아무것도 쓰지 않는다. 스태미나가 다시 찬다
+        AdventureStaminaRow _climb{ &AdventureVitalsRules::_climbDrain, AdventureStaminaResult::Fall };
+        AdventureStaminaRow _sprint{ &AdventureVitalsRules::_sprintDrain, AdventureStaminaResult::Stop };
+        AdventureStaminaRow _glide{ &AdventureVitalsRules::_glideDrain, AdventureStaminaResult::Fall };
+        AdventureStaminaRow _swim{ &AdventureVitalsRules::_swimDrain, AdventureStaminaResult::Drown };
+    };
+
+    /** @brief 지금 스태미나를 쓰는 행동입니다(`&AdventureStaminaActions::_climb`). */
+    using AdventureStaminaAction = const AdventureStaminaRow AdventureStaminaActions::*;
 
     /**
      * @class AdventureVitals

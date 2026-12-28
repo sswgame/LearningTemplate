@@ -28,6 +28,6 @@ namespace sw
         /** @brief 위젯으로 포커스를 옮깁니다. 받을 수 없는 위젯이거나 없으면 false 입니다. */
         [[nodiscard]] static bool focus( UISubsystem& ui, uint32 screen, const WidgetID& widget );
         /** @brief 슬라이더 값을 사용자 입력처럼 바꿉니다(범위로 제한된다). 슬라이더가 아니거나 꺼졌거나 없으면 false 입니다. */
-        [[nodiscard]] static bool setRangeValue( UISubsystem& ui, uint32 screen, WidgetID widget, float32 value );
+        [[nodiscard]] static bool setRangeValue( UISubsystem& ui, uint32 screen, const WidgetID& widget, float32 value );
     };
 } // namespace sw

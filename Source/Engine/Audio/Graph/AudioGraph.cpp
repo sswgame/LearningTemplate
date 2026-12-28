@@ -66,7 +66,7 @@ namespace sw
             template <typename TParameters>
             static span<const AudioEffectParameterInfo> getParameters()
             {
-                static_assert( ( StructRows<TParameters, AudioEffectParameterInfo>::kCount ) <= AudioGraphRegistry::kMaxParameterCount, "a node type declares more values than a node can hold" );
+                static_assert( StructRows<TParameters, AudioEffectParameterInfo>::kCount <= AudioGraphRegistry::kMaxParameterCount, "a node type declares more values than a node can hold" );
                 return StructRows<TParameters, AudioEffectParameterInfo>::view( kParameters<TParameters> );
             }
 
@@ -158,10 +158,10 @@ namespace sw
             static AudioBiquadType getBiquadType( AudioGraphNodeType type )
             {
                 if ( type == AudioGraphNodeType::HighPass )
-                    return AudioBiquadType::HighPass;
+                    return &AudioBiquadRaw::makeHighPass;
                 if ( type == AudioGraphNodeType::BandPass )
-                    return AudioBiquadType::BandPass;
-                return AudioBiquadType::LowPass;
+                    return &AudioBiquadRaw::makeBandPass;
+                return &AudioBiquadRaw::makeLowPass;
             }
         };
     } // namespace

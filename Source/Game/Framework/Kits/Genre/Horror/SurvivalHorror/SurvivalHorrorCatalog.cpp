@@ -19,13 +19,9 @@
 namespace sw
 {
     SurvivalHorrorCatalog::SurvivalHorrorCatalog()
-        : _monsterCatalog{}
-        , _lockCatalog{}
-        , _sequenceCatalog{}
-        , _documentCatalog{}
+        : _sequenceCatalog{}
         , _deductionCatalog{}
         , _recipeCatalog{}
-        , _rules{}
     {
     }
 
@@ -53,15 +49,11 @@ namespace sw
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
         using Element                        = XMLCatalogElement<SurvivalHorrorCatalog>;
         static constexpr Element kElements[] = {
-            Element::of<&SurvivalHorrorCatalog::_rules>( "Rules" ),
             Element::of<&SurvivalHorrorCatalog::loadCombine>( "Combine" ),
-            Element::of<&SurvivalHorrorCatalog::_monsterCatalog>( "Monster" ),
-            Element::of<&SurvivalHorrorCatalog::_lockCatalog>( "Lock" ),
             Element::of<&SurvivalHorrorCatalog::loadSequence>( "Sequence" ),
-            Element::of<&SurvivalHorrorCatalog::_documentCatalog>( "Document" ),
             Element::of<&SurvivalHorrorCatalog::loadDeduction>( "Deduction" ),
         };
-        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kElements );
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, _elementRows.with( kElements ) );
         // 자물쇠 · 순서 퍼즐 · 추리는 세션의 풀린 집합 하나를 id 로 함께 쓴다. id 가 겹치면 하나를 풀 때 다른 것도 풀린 것이 되므로 파일째 거절한다.
         bool bSharedID = false;
         for ( const SurvivalHorrorSequenceDef& sequence : _sequenceCatalog.getAll() )

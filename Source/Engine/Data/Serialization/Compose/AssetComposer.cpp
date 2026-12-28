@@ -4,7 +4,6 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/expected.h"
-#include "Core/Container/EnumArray.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Registry/RegistrationList.h"
@@ -30,6 +29,15 @@
 
 namespace sw
 {
+    /** @brief 문맥 종류 하나가 부모를 합치고 층을 얹는 법입니다. */
+    struct AssetComposeContext::ParentRule
+    {
+        bool ( *_pComposeParents )( string_view text, string_view id, const AssetComposeContext& context, string& outText, bool& bOutComposed );
+        /** @brief 층 파일(부모를 적었다)을 @p source 의 부모 위에 얹습니다. 규칙은 읽는 쪽의 형식에서 옵니다. */
+        bool ( *_pFlattenLayer )( string_view layerText, string_view layerID, const AssetComposeContext& context, DataInheritanceSource& source, string& outText );
+        bool _bPackCook; ///< 팩 쿠킹 문맥이다 — 쿠킹 축 조건만 풀고 층을 얹지 않는다
+    };
+
     namespace
     {
         /** @brief 층 파일의 부모(@p baseID)는 지금까지 합친 글로 답하고, 나머지 부모(다른 파일의 카탈로그 항목)는 에셋으로 읽습니다. */
@@ -675,30 +683,13 @@ namespace sw
                 return false;
             }
 
-            /** @brief 문맥 종류 하나가 부모를 합치고 층을 얹는 법입니다. */
-            struct ParentRuleOps
-            {
-                bool ( *_pComposeParents )( string_view text, string_view id, const AssetComposeContext& context, string& outText, bool& bOutComposed );
-                /** @brief 층 파일(부모를 적었다)을 @p source 의 부모 위에 얹습니다. 규칙은 읽는 쪽의 형식에서 옵니다. */
-                bool ( *_pFlattenLayer )( string_view layerText, string_view layerID, const AssetComposeContext& context, DataInheritanceSource& source, string& outText );
-            };
-
-            /**
-             * @brief 문맥 종류의 표 한 줄입니다. 줄 순서가 열거자 순서입니다(순서 · 줄 수가 틀리면 컴파일되지 않는다).
-             * @details 리플렉션 형식의 층은 리플렉션에서 규칙을 만든다(코드가 곁에 있으니 표를 읽지 않는다). 표와 리플렉션이 같은지는
-             *          `AssetComposerTest.DocumentTableMatchesReflection` 이 본다. 카탈로그 표 문맥(`forDocument`)은 표를 읽는다 — 표는 엔진 팩에 담겨 배포 런타임의 층(DLC · 모드)도 읽는다.
-             */
-            [[nodiscard]] static const ParentRuleOps& getParentRuleOps( AssetComposeContext::ParentRule rule )
-            {
-                static constexpr EnumArray<AssetComposeContext::ParentRule, ParentRuleOps> kOps = EnumArray<AssetComposeContext::ParentRule, ParentRuleOps>::makeKeyed( {
-                    {AssetComposeContext::ParentRule::CatalogTable, { &composeByCatalogTable, &layerByCatalogTable }},
-                    { AssetComposeContext::ParentRule::KnownSchema,             { &composeBySchema, &layerBySchema }},
-                    {   AssetComposeContext::ParentRule::KnownType,                 { &composeByType, &layerByType }},
-                    {  AssetComposeContext::ParentRule::KnownMerge,               { &composeByMerge, &layerByMerge }},
-                    {    AssetComposeContext::ParentRule::RootName,         { &composeByRootName, &layerInPackCook }},
-                } );
-                return kOps[rule];
-            }
+            // 문맥마다의 줄이다. 리플렉션 형식의 층은 리플렉션에서 규칙을 만든다(코드가 곁에 있으니 표를 읽지 않는다). 표와 리플렉션이 같은지는
+            // `AssetComposerTest.DocumentTableMatchesReflection` 이 본다. 카탈로그 표 문맥은 표를 읽는다 — 표는 엔진 팩에 담겨 배포 런타임의 층(DLC · 모드)도 읽는다.
+            static constexpr AssetComposeContext::ParentRule kCatalogTable{ &composeByCatalogTable, &layerByCatalogTable, false }; ///< 카탈로그 표에 있는 루트만 펼친다. 나머지 `_base` 는 읽는 쪽 몫이다(`XMLDocument::parseData`)
+            static constexpr AssetComposeContext::ParentRule kKnownSchema{ &composeBySchema, &layerBySchema, false };              ///< 읽는 쪽이 아는 손 규칙으로 펼친다
+            static constexpr AssetComposeContext::ParentRule kKnownType{ &composeByType, &layerByType, false };                    ///< 읽는 쪽이 아는 리플렉션 형식으로 펼친다
+            static constexpr AssetComposeContext::ParentRule kKnownMerge{ &composeByMerge, &layerByMerge, false };                 ///< 읽는 쪽이 아는 합치기 함수로 펼친다(칸 규칙으로 풀리지 않는 형식)
+            static constexpr AssetComposeContext::ParentRule kRootName{ &composeByRootName, &layerInPackCook, true };              ///< 루트 이름으로 규칙을 찾아 펼친다(팩 쿠커)
 
             /** @brief 에셋 id 로 읽는 문맥에 얹을 층 파일이 하나라도 있으면 true 입니다. */
             [[nodiscard]] static bool hasLayer( const AssetComposeContext& context )
@@ -743,7 +734,7 @@ namespace sw
 
     AssetComposeContext AssetComposeContext::withAsset( const AssetID& assetID ) const
     {
-        SW_ASSERT( _parentRule != ParentRule::RootName && "the pack cook reads files, not resources - layers are composed at load" );
+        SW_ASSERT( _pParentRule->_bPackCook == false && "the pack cook reads files, not resources - layers are composed at load" );
         AssetComposeContext context = *this;
         context._assetID            = assetID;
         return context;
@@ -751,7 +742,7 @@ namespace sw
 
     AssetComposeContext AssetComposeContext::withTagOverride( const AssetTagSet& overrideTags ) const
     {
-        SW_ASSERT( _parentRule != ParentRule::RootName && "the pack cook resolves cook axes only - a preview context never reaches it" );
+        SW_ASSERT( _pParentRule->_bPackCook == false && "the pack cook resolves cook axes only - a preview context never reaches it" );
         AssetComposeContext context = *this;
         context._pTagOverride       = overrideTags.getTags().empty() ? nullptr : &overrideTags;
         return context;
@@ -759,27 +750,27 @@ namespace sw
 
     AssetComposeContext AssetComposeContext::forDocument()
     {
-        return AssetComposeContext{ ParentRule::CatalogTable, nullptr, nullptr, nullptr, nullptr, AssetID{}, nullptr };
+        return AssetComposeContext{ &AssetComposerInternal::kCatalogTable, nullptr, nullptr, nullptr, nullptr, AssetID{}, nullptr };
     }
 
     AssetComposeContext AssetComposeContext::forSchema( DataInheritance::MakeSchemaFunction pfnMakeSchema )
     {
-        return AssetComposeContext{ ParentRule::KnownSchema, pfnMakeSchema, nullptr, nullptr, nullptr, AssetID{}, nullptr };
+        return AssetComposeContext{ &AssetComposerInternal::kKnownSchema, pfnMakeSchema, nullptr, nullptr, nullptr, AssetID{}, nullptr };
     }
 
     AssetComposeContext AssetComposeContext::forType( const TypeInfo& typeInfo )
     {
-        return AssetComposeContext{ ParentRule::KnownType, nullptr, &typeInfo, nullptr, nullptr, AssetID{}, nullptr };
+        return AssetComposeContext{ &AssetComposerInternal::kKnownType, nullptr, &typeInfo, nullptr, nullptr, AssetID{}, nullptr };
     }
 
     AssetComposeContext AssetComposeContext::forMerge( DataInheritance::MergeFunction pfnMerge )
     {
-        return AssetComposeContext{ ParentRule::KnownMerge, nullptr, nullptr, pfnMerge, nullptr, AssetID{}, nullptr };
+        return AssetComposeContext{ &AssetComposerInternal::kKnownMerge, nullptr, nullptr, pfnMerge, nullptr, AssetID{}, nullptr };
     }
 
     AssetComposeContext AssetComposeContext::forPackCook( DataInheritanceSource& source )
     {
-        return AssetComposeContext{ ParentRule::RootName, nullptr, nullptr, nullptr, &source, AssetID{}, nullptr };
+        return AssetComposeContext{ &AssetComposerInternal::kRootName, nullptr, nullptr, nullptr, &source, AssetID{}, nullptr };
     }
 
     bool AssetComposer::compose( string_view text, string_view id, const AssetComposeContext& context, string& outText, bool& bOutComposed )
@@ -812,13 +803,13 @@ namespace sw
         // 1. 부모
         string parentText;
         bool   bParents = false;
-        if ( AssetComposerInternal::getParentRuleOps( context._parentRule )._pComposeParents( text, id, context, parentText, bParents ) == false )
+        if ( context._pParentRule->_pComposeParents( text, id, context, parentText, bParents ) == false )
             return false;
         string current = bParents ? std::move( parentText ) : string{};
         bool   bText   = bParents; // `current` 가 글을 들었는가(아니면 원문 `text` 그대로다)
 
         // 2. 조건 — 팩 쿠킹은 쿠킹 축만 풀고, 읽기는 모두 푼다(쿠킹 축 값은 런타임도 같다).
-        const bool        bCook = context._parentRule == AssetComposeContext::ParentRule::RootName;
+        const bool        bCook = context._pParentRule->_bPackCook;
         const AssetTagSet tags  = context._pTagOverride != nullptr ? engine::getSubsystem<AssetTags>().captureWith( *context._pTagOverride ) : engine::getSubsystem<AssetTags>().capture();
         vector<string>    loadTags;
         string            conditionText;
@@ -879,7 +870,7 @@ namespace sw
         root.setAttribute( DataInheritance::kBaseAttribute, assetID ); // GUID 로 적은 부모도 아래 출처가 아는 id 로 맞춘다
         AssetLayerBaseSource source{ assetID, inoutText };
         string               mergedText;
-        if ( AssetComposerInternal::getParentRuleOps( context._parentRule )._pFlattenLayer( layerDoc.saveToString(), layerID, context, source, mergedText ) == false )
+        if ( context._pParentRule->_pFlattenLayer( layerDoc.saveToString(), layerID, context, source, mergedText ) == false )
         {
             SW_LOG_ERROR_ID( "AssetLayer.NotMerged", "Asset layer '%#' could not be laid over '%#' - the asset is not loaded", layerID, assetID );
             return false;

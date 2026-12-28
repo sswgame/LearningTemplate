@@ -160,11 +160,12 @@ namespace sw
         XMLElementReadResult         loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
 
     private:
-        GameCatalog<SeaShipDef>    _ships;
-        GameCatalog<SeaSiteDef>    _sites;
-        GameCatalog<SeaIslandDef>  _islands;
-        GameCatalog<SeaUpgradeDef> _upgrades;
-        hashed_string              _currency;
+        XMLCatalogFieldList<SeaVoyageCatalog> _elementRows{};
+        GameCatalog<SeaShipDef>               _ships{ _elementRows.add<&SeaVoyageCatalog::_ships>( "Ship" ) };
+        GameCatalog<SeaSiteDef>               _sites{ _elementRows.add<&SeaVoyageCatalog::_sites>( "Site" ) };
+        GameCatalog<SeaIslandDef>             _islands{ _elementRows.add<&SeaVoyageCatalog::_islands>( "Island" ) };
+        GameCatalog<SeaUpgradeDef>            _upgrades{ _elementRows.add<&SeaVoyageCatalog::_upgrades>( "Upgrade" ) };
+        hashed_string                         _currency;
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 `SharedAssetCache<SeaVoyageCatalog>::load` 로 한 벌을 받습니다. */
