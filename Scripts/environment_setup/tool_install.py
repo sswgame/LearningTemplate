@@ -330,18 +330,10 @@ def _prune_bin(root: Path) -> None:
         if not path.is_file():
             continue
         name = path.name
-        if name in _POSIX_KEEP_BIN_NAMES or name.startswith("clang-"):
-            # clang-format · clang-tidy 는 유지. clangd 등만 제거.
-            if name.startswith(("clang-format", "clang-tidy")):
-                continue
-            if name.startswith(
-                ("clangd", "clang-check", "clang-doc")
-            ):
-                path.unlink(missing_ok=True)
-            continue
-        if name.startswith(("lld", "ld.lld", "llvm-rc")):
-            continue
-        path.unlink(missing_ok=True)
+        # 컴파일러 · 링커는 판 접미사가 붙은 이름까지 남긴다. `clang-` 접두여도 clang-check · clang-doc 은 쓰지 않는다.
+        kept = name in _POSIX_KEEP_BIN_NAMES or name.startswith(("clang-", "lld", "ld.lld", "llvm-rc"))
+        if not kept or name.startswith(("clang-check", "clang-doc")):
+            path.unlink(missing_ok=True)
 
 def _prune_lib_include(root: Path) -> None:
     lib_dir = root / "lib"
