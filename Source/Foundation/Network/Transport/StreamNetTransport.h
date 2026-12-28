@@ -82,11 +82,11 @@ namespace sw
         unordered_map<NetAddress, StreamConnectionHandle> _handleByAddress;
         StreamConnectionMap<Peer>                         _peerMap;
         deque<NetReceivedDatagram>                        _inboxes;
-        unordered_map<NetAddress, int32>                  _inboxCountByAddress; ///< 주소(연결)마다 편지함에 둔 데이터그램 수 — 연결 몫(`kMaxInboxPacketsPerConnection`)과 견준다
-        NetAddress                                        _localAddress;        ///< `_mutex` 아래에서 쓰고 읽는다(네트워크 스레드가 읽는다)
-        NetAddress                                        _serverAddress;       ///< 클라이언트 — 걸 서버(서버면 무효 주소)
-        uint8                                             _bOpen          : 1;  ///< `listen` · `connect` 뒤 `close` 전
-        uint8                                             _bConnecting    : 1;  ///< 클라이언트 — 건 연결이 있다(열리는 중이거나 열렸다)
+        unordered_map<NetAddress, int32>                  _inboxCountByAddress;    ///< 주소(연결)마다 편지함에 둔 데이터그램 수 — 연결 몫(`kMaxInboxPacketsPerConnection`)과 견준다
+        NetAddress _localAddress                          SW_GUARDED_BY( _mutex ); ///< `_mutex` 아래에서 쓰고 읽는다(네트워크 스레드가 읽는다)
+        NetAddress                                        _serverAddress;          ///< 클라이언트 — 걸 서버(서버면 무효 주소)
+        uint8                                             _bOpen          : 1;     ///< `listen` · `connect` 뒤 `close` 전
+        uint8                                             _bConnecting    : 1;     ///< 클라이언트 — 건 연결이 있다(열리는 중이거나 열렸다)
         uint8                                             _bWakeRequested : 1;
         unique_ptr<IStreamTransport>                      _pStream; ///< 마지막 멤버라 맨 먼저 사라진다 — 닫힘 콜백이 위 멤버를 만진다
     };

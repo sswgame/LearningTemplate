@@ -615,8 +615,7 @@ namespace sw
         WebGPUBufferRecord record{};
         if ( _buffers.take( buffer, record ) == false )
             return false;
-        _bindless.releaseOwnedBy( buffer, [this]
-        { ++_resourceDestroySerial; } ); // 빌린 번호가 이 버퍼를 가리켰을 수 있다(`findBindlessChangeSerial`)
+        _bindless.releaseOwnedBy( buffer );
         // 소유자는 날 핸들로 꺼내 람다 안에서 다시 감싼다(델리게이트는 복사되는 함수 객체만 받는다). Destroy 는 명시한다 — 놓기만으로는 GPU 메모리가 바로 돌아오지 않는다.
         const WGPUBuffer native = record._buffer.release();
         outReleased._release    = SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, [native]()
@@ -724,8 +723,7 @@ namespace sw
         WebGPUTextureRecord record{};
         if ( _textures.take( texture, record ) == false )
             return false;
-        _bindless.releaseOwnedBy( texture, [this]
-        { ++_resourceDestroySerial; } ); // 빌린 번호가 이 텍스처를 가리켰을 수 있다(`findBindlessChangeSerial`)
+        _bindless.releaseOwnedBy( texture );
         // 레코드 하나를 공유 상태로 감싸 델리게이트(복사되는 함수 객체만 받는다 · 인라인 40 B)에 싣는다. 놓는 차례는 `destroyObjects` 가 정한다(뷰 → 텍스처 · 사본).
         const shared_ptr<WebGPUTextureRecord> pRecord = make_shared<WebGPUTextureRecord>( std::move( record ) );
         outReleased._release                          = SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, [pRecord]()

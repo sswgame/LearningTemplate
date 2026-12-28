@@ -1059,7 +1059,10 @@ namespace sw
         // 전송 전용 펜스: 전송 작업(복사 리스트 하나)을 낼 때마다 한 값을 올린다. 프레임 펜스와 따로라 전송 완료를 프레임 없이도 알 수 있다(RHIAsyncUploads).
         if ( isHrSuccess( _device->CreateFence( 0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS( _transferFence.GetAddressOf() ) ), "CreateFence" ) == false )
             return false;
-        _transferFenceValue = 0;
+        {
+            ScopedLock<mutex> lock{ _transferSubmitMutex };
+            _transferFenceValue = 0;
+        }
         if ( initializeTransfers( deviceDesc ) == false )
             return false;
 

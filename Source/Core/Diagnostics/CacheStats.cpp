@@ -12,12 +12,21 @@ namespace sw
     {
         struct CacheStatsInternal
         {
+            /** @brief 칸 하나의 측정 창 시작 때 값입니다(`CacheStats::markWindowStart`). */
+            struct WindowBase
+            {
+                uint64 _hitCount{ 0 };
+                uint64 _missCount{ 0 };
+                uint64 _clearCount{ 0 };
+            };
+
             /** @brief 프로세스에 하나인 칸 배열입니다. 힙이 아니라 정적 저장소라 핸들이 쥔 포인터가 엔진을 다시 세워도 살아 있다(파일 머리말). */
             struct Registry
             {
                 mutex              _mutex{};
-                uint32             _entryCount{ 0 };
-                CacheStatsCounters _entryArray[CacheStats::kMaxCacheCount]{};
+                uint32 _entryCount SW_GUARDED_BY( _mutex ){ 0 };
+                WindowBase         _windowBaseArray[CacheStats::kMaxCacheCount] SW_GUARDED_BY( _mutex ){};
+                CacheStatsCounters _entryArray[CacheStats::kMaxCacheCount]{}; ///< 핸들이 잠금 없이 센다(원자 값). 이름은 핸들을 내주기 전에 한 번 적는다
             };
 
             /** @brief 레지스트리입니다. 함수 정적 변수라 첫 사용 때 서고, 소멸자가 하는 일이 없어 정적 소멸 뒤의 기록도 안전하다. */
@@ -27,8 +36,8 @@ namespace sw
                 return s_registry;
             }
 
-            /** @brief 이름의 칸 번호입니다(잠금 아래). */
-            [[nodiscard]] static optional<uint32> findIndex( const Registry& registry, string_view name )
+            /** @brief 이름의 칸 번호입니다. */
+            [[nodiscard]] static optional<uint32> findIndex( const Registry& registry, string_view name ) SW_REQUIRES_LOCK( registry._mutex )
             {
                 for ( uint32 index = 0; index < registry._entryCount; ++index )
                 {
@@ -46,8 +55,8 @@ namespace sw
                 BadName,
             };
 
-            /** @brief 새 칸을 올립니다(잠금 아래). 이름이 비었거나 길거나 칸이 없으면 nullptr 이고 까닭을 @p outFailure 에 적습니다. */
-            static CacheStatsCounters* addEntry( Registry& registry, string_view name, AddFailure& outFailure )
+            /** @brief 새 칸을 올립니다. 이름이 비었거나 길거나 칸이 없으면 nullptr 이고 까닭을 @p outFailure 에 적습니다. */
+            static CacheStatsCounters* addEntry( Registry& registry, string_view name, AddFailure& outFailure ) SW_REQUIRES_LOCK( registry._mutex )
             {
                 outFailure = AddFailure::None;
                 if ( registry._entryCount >= CacheStats::kMaxCacheCount )
@@ -96,10 +105,8 @@ namespace sw
         ScopedLock<mutex>             lock{ registry._mutex };
         for ( uint32 index = 0; index < registry._entryCount; ++index )
         {
-            CacheStatsCounters& entry = registry._entryArray[index];
-            entry._windowHitBase      = entry.getHitCount();
-            entry._windowMissBase     = entry.getMissCount();
-            entry._windowClearBase    = entry.getClearCount();
+            const CacheStatsCounters& entry  = registry._entryArray[index];
+            registry._windowBaseArray[index] = { entry.getHitCount(), entry.getMissCount(), entry.getClearCount() };
         }
     }
 
@@ -111,12 +118,13 @@ namespace sw
         outSnapshots.reserve( registry._entryCount );
         for ( uint32 index = 0; index < registry._entryCount; ++index )
         {
-            const CacheStatsCounters& entry = registry._entryArray[index];
-            CacheStatsSnapshot        snapshot{};
+            const CacheStatsCounters&             entry      = registry._entryArray[index];
+            const CacheStatsInternal::WindowBase& windowBase = registry._windowBaseArray[index];
+            CacheStatsSnapshot                    snapshot{};
             snapshot._name            = string( entry.getName() );
-            snapshot._hitCount        = entry.getHitCount() - entry._windowHitBase;
-            snapshot._missCount       = entry.getMissCount() - entry._windowMissBase;
-            snapshot._clearCount      = entry.getClearCount() - entry._windowClearBase;
+            snapshot._hitCount        = entry.getHitCount() - windowBase._hitCount;
+            snapshot._missCount       = entry.getMissCount() - windowBase._missCount;
+            snapshot._clearCount      = entry.getClearCount() - windowBase._clearCount;
             snapshot._itemCount       = entry._itemCount.load( std::memory_order_relaxed );
             snapshot._bItemCountKnown = entry._bItemCountReported.load( std::memory_order_relaxed ) == SW_TRUE;
             outSnapshots.push_back( std::move( snapshot ) );

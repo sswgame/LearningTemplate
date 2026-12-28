@@ -1126,7 +1126,7 @@ namespace sw
         UINT64                              _idleFenceValue; ///< 마지막으로 Signal 한 유휴 대기 값(렌더 스레드 역할만 올린다)
         /// @brief 전송 전용 펜스입니다. 프레임 펜스와 따로 두어 전송 완료를 프레임 없이도 알 수 있습니다. 전송마다 한 값을 올립니다(`submitTransferJob`).
         Microsoft::WRL::ComPtr<ID3D12Fence> _transferFence;
-        UINT64                              _transferFenceValue; ///< 마지막으로 올린 전송 펜스 값(`_transferSubmitMutex` 안에서만 올린다)
+        UINT64 _transferFenceValue          SW_GUARDED_BY( _transferSubmitMutex ); ///< 마지막으로 올린 전송 펜스 값(`_transferSubmitMutex` 안에서만 올린다)
         /**
          * @brief 전송의 큐 제출 · 펜스 올리기 · 시리얼 발급을 직렬화합니다(계약 5). 프레임 제출 락(`_uploadSlotMutex`)과 서로 잡지 않습니다.
          * @details 잡는 순서는 `_transferSubmitMutex` → `_transferFenceQueue` 의 잎 락 하나입니다. 링 할당, 소스 복사, 리스트 기록은 이 락 밖에서 합니다.

@@ -201,7 +201,8 @@ namespace sw
         _actionGlyphs._pInput      = &inputManager;
         _actionGlyphs._pUIInputMap = nullptr;
         _documents->bind( engine::getSubsystem<UIDocumentCacheSubsystem>(), engine::getSubsystem<UIWidgetSkinSubsystem>(), engine::getSubsystem<UIThemeSubsystem>() );
-        _textLayout = pFontSubsystem != nullptr ? make_unique<TextLayoutEngine>( *pFontSubsystem ) : nullptr;
+        _textLayout           = pFontSubsystem != nullptr ? make_unique<TextLayoutEngine>( *pFontSubsystem ) : nullptr;
+        _pEngineDefaultAssets = &engine::getSubsystem<EngineDefaultAssets>(); // 확인 창 · 알림 문서의 표 — 창 없이 세우는 테스트도 같은 문서를 연다
         if ( _input->initialize( inputManager, assetID ) == false )
             return false; // 오류는 UIInputRouter::initialize 가 남겼다
         _actionGlyphs._pUIInputMap = _input->getUIInputMap();
@@ -258,7 +259,6 @@ namespace sw
             _uiKeyBindingRegistration = userSettings.addKeyBindingInputMap( *pUIInputMap );
         // 엔진 UI 문서(행 견본 · 확인 창 · 알림 · 자막 · 디버그 HUD)는 엔진 기본 에셋 표가 기준이다.
         // 메뉴(옵션 · 일시정지)는 팩 설정이 고른다. 일시정지 메뉴는 팩이 문서를 적었을 때만 연다.
-        _pEngineDefaultAssets = &defaultAssets;
         setOptionsMenuDocument( packSettings._uiOptionsMenu.get() );
         if ( packSettings._uiPauseMenu.isSet() )
             setPauseMenuDocument( packSettings._uiPauseMenu.get() );

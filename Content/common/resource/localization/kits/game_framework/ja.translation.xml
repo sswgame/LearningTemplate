@@ -260,6 +260,13 @@
 		       sourceHash="40c325e044993b3a" />
 		<entry key="LifeCareer.SummaryNoJob" text="{stage} {generation}代目  無職" sourceHash="836e617eca8f75f8" />
 		<entry key="Notification.GameSaved" text="ゲームを保存しました" sourceHash="820b2b70b4c9f0c4" />
+		<entry key="PlayerStats.Discard" text="破棄" sourceHash="c00a88b90cd60661" />
+		<entry key="PlayerStats.UnreadableMessage"
+		       text="保存された統計・実績のファイルが壊れているか、別のバージョンのものです。ファイルはそのまま残し、上書き保存はしません。破棄して現在の進行状況を保存しますか?この操作は元に戻せません。"
+		       sourceHash="7b78943a65ebf577" />
+		<entry key="PlayerStats.UnreadableTitle"
+		       text="進行状況を読み込めませんでした"
+		       sourceHash="44a0bb31b9a6559d" />
 		<entry key="ReplayBar.Pause" text="一時停止" sourceHash="061cc20e3432dead" />
 		<entry key="ReplayBar.Play" text="再生" sourceHash="cd105819b5a10243" />
 		<entry key="SaveGame.LoadFailedMessage"

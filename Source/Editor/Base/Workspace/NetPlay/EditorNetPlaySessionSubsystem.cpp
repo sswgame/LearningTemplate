@@ -49,11 +49,11 @@ namespace sw::editor
     /** @brief 자식 프로세스 하나입니다. 읽기 스레드가 로그 줄을 쌓고, 게임 스레드가 `update` 에서 꺼냅니다. */
     struct EditorNetPlaySessionSubsystem::ChildProcess
     {
-        Process        _process{};
-        sw::thread     _reader{};
-        EventCount*    _pActivity{ nullptr }; ///< 세션의 `_childActivity` — 읽기 스레드가 줄을 쌓거나 끝남을 적은 뒤 알린다(세션이 읽기 스레드보다 오래 산다)
-        mutex          _mutex{};
-        vector<string> _pendingLines{}; ///< 읽기 스레드가 넣는다(_mutex)
+        Process                      _process{};
+        sw::thread                   _reader{};
+        EventCount*                  _pActivity{ nullptr }; ///< 세션의 `_childActivity` — 읽기 스레드가 줄을 쌓거나 끝남을 적은 뒤 알린다(세션이 읽기 스레드보다 오래 산다)
+        mutex                        _mutex{};
+        vector<string> _pendingLines SW_GUARDED_BY( _mutex ){}; ///< 읽기 스레드가 넣는다(_mutex)
         /// 패널이 읽는 상태(게임 스레드가 쓴다). `getProcessStatus` 는 이 칸을 빌려준다 — 프로세스마다 이력 수천 칸을 프레임마다 복사하지 않는다.
         EditorNetPlayProcessStatus _status{};
         uint64                     _objectHashMinTick{ 0 };    ///< `requestObjectHashes` 가 바란 가장 이른 틱 — 이보다 이른 답은 받지 않고 다시 묻는다

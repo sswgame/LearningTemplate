@@ -58,17 +58,17 @@ namespace sw
         };
         using EntryTable = AssetRefCountTable<EntryPolicy>;
 
-        EntryTable                   _entryTable;
-        vector<string>               _pendingKeys;             ///< `requestInitialize` 가 등록한, GPU 자원을 초기화할 경로(`_mutex` 아래)
-        atomic<IRHIDevice*>          _pBoundDevice{ nullptr }; ///< 엔진이 붙인 디바이스(`linkDevice`) — 다시 로드가 쓴다
-        unordered_set<string>        _psoWarmKeySet;           ///< 고정(`pinAsset`)이 넣은, 초기화를 기다리는 PSO 미리 만들기 경로(`_mutex` 아래)
-        vector<MaterialPSOWarmEntry> _psoWarmEntries;          ///< 초기화를 마쳐 렌더 스레드가 꺼내 갈 PSO 미리 만들기 값(`_mutex` 아래)
-        atomic<uint32>               _pendingCount;            ///< `_pendingKeys` 의 크기. 0 이면 `initializePending` 이 잠그지 않는다(매 프레임 불린다)
-        atomic<uint32>               _psoWarmCount;            ///< `_psoWarmKeySet` 의 크기. 0 이면 `initializePending` 이 줄을 보지 않는다
-        atomic<uint32>               _psoWarmEntryCount;       ///< `_psoWarmEntries` 의 크기. 0 이면 `takePSOWarmEntries` 가 잠그지 않는다(매 프레임 불린다)
-        MaterialQualityLevel         _qualityLevel;            ///< `setQualityCap`(`_mutex` 아래). 렌더러가 넣기 전에는 상한 없음(Epic)이고, 넣을 때 쥔 머티리얼도 함께 바뀐다
-        uint32                       _maxShaderLOD;            ///< `setQualityCap`(`_mutex` 아래). 렌더러가 넣기 전에는 `kNoShaderLODCap`
-        shared_mutex                 _mutex;
+        EntryTable                                   _entryTable;
+        vector<string> _pendingKeys                  SW_GUARDED_BY( _mutex );  ///< `requestInitialize` 가 등록한, GPU 자원을 초기화할 경로(`_mutex` 아래)
+        atomic<IRHIDevice*>                          _pBoundDevice{ nullptr }; ///< 엔진이 붙인 디바이스(`linkDevice`) — 다시 로드가 쓴다
+        unordered_set<string> _psoWarmKeySet         SW_GUARDED_BY( _mutex );  ///< 고정(`pinAsset`)이 넣은, 초기화를 기다리는 PSO 미리 만들기 경로(`_mutex` 아래)
+        vector<MaterialPSOWarmEntry> _psoWarmEntries SW_GUARDED_BY( _mutex );  ///< 초기화를 마쳐 렌더 스레드가 꺼내 갈 PSO 미리 만들기 값(`_mutex` 아래)
+        atomic<uint32>                               _pendingCount;            ///< `_pendingKeys` 의 크기. 0 이면 `initializePending` 이 잠그지 않는다(매 프레임 불린다)
+        atomic<uint32>                               _psoWarmCount;            ///< `_psoWarmKeySet` 의 크기. 0 이면 `initializePending` 이 줄을 보지 않는다
+        atomic<uint32>                               _psoWarmEntryCount;       ///< `_psoWarmEntries` 의 크기. 0 이면 `takePSOWarmEntries` 가 잠그지 않는다(매 프레임 불린다)
+        MaterialQualityLevel _qualityLevel           SW_GUARDED_BY( _mutex );  ///< `setQualityCap`(`_mutex` 아래). 렌더러가 넣기 전에는 상한 없음(Epic)이고, 넣을 때 쥔 머티리얼도 함께 바뀐다
+        uint32 _maxShaderLOD                         SW_GUARDED_BY( _mutex );  ///< `setQualityCap`(`_mutex` 아래). 렌더러가 넣기 전에는 `kNoShaderLODCap`
+        shared_mutex                                 _mutex;
         /// @brief 디바이스로 머티리얼을 초기화하는 구간(`ScopedDeviceInit`)을 지금 쥔 스레드입니다. 비어 있으면 아무도 안 쥐었습니다.
         atomic<thread::id> _initOwner;
         uint32             _initDepth; ///< 쥔 스레드의 중첩 깊이입니다. 쥔 스레드만 읽고 씁니다

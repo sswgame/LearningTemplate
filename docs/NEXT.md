@@ -54,9 +54,6 @@
   - Gimmick 종류 이름 두 표(`registerBuiltinTypes` · `findBinding`) · `ElementStepRule` 의 XML 원소 이름 줄 · `PropertyMetadata.h` 의 플래그 22 개와 이름 배열을 한 곳씩으로 모은다.
   - 읽고 남긴 값 표 후보를 옮긴다: `ContentBrowserFileDropRules.cpp` 등 6 · `RenderDebuggerViewModel.cpp` · `MultiplayerConditionsViewModel.cpp` · `AutosaveController.cpp` 2 · `ContainerVisitor.cpp` 2(자리는 `reports/w-switch.md`).
 - `CompressionCodecInfo::registerAll` 과 `EngineCoreSubsystemSlots.cpp` 의 구독 짝을 지우고 코덱 레지스트리의 생성자가 외부 라이브러리 코덱을 넣게 한다(호출처 4 곳과 "외부 코덱 없는 레지스트리" 를 전제한 테스트를 함께 본다).
-- 주석만 있고 잠금 계약이 없는 칸 4 곳(`Connection::_bClosedQueued` · `PrimitiveRegistry` 의 `_liveSlotCount` · `WebGPURHIDevice` 의 `_resourceDestroySerial` · `CacheStats` 의 `_windowHitBase`)에 계약을 붙인다.
-- 읽지 못한 통계 · 업적 파일을 버리는 `discardRefusedStats` 를 부르는 배포 화면을 둔다.
-- 글로 `PROPERTY` 를 읽는 도구 넷(`cpp_statements.py` 의 기본값 자리 검사 · `asset_reference_scan.py` · `serialization_compat_check.py` · `hot_reload_debug_check.py`)이 목록 매크로가 낸 칸을 읽게 한다.
 - 금지 이름 표를 줄인다: 병합 안 된 갈래가 없을 때 개명 이력 줄을 비우고 `CLAUDE.md` · `NamingCpp.md` · `preflight` 문장을 고친다.
 - 게임 프리셋의 `_packRoot` 칸을 지울지 통합 빌드에서 정한다.
 - 빌드 폴더의 옛 산출물(`ImportLibraryStage`, 옛 `generated` · `Lib` · `Bin/Packs` · `LocalState` · `DerivedData`, `CookedPacks.txt`)을 지우고 다시 쿠킹한다.
@@ -211,6 +208,7 @@
 - 줄 표로 모은 열거(`w-switch3`)를 본다: 입력(InputMap · InputDevice) · UI 바인딩 · 사용자 설정 · 직렬화(Layout · Container · AssetComposer · AssetDatabase) · 표면 도장 · 값 트랙 단위 테스트, 옵션 메뉴 행과 키 다시 잡기 시나리오, 끝 표식 `Count` 를 더한 열거 11 개의 생성 코드 · 스키마 덤프.
 - 독립 검토 고침(`w-review`)을 본다: `LocalPlatformServicesTest.EmptySlotIsNotTakenAsAFirstRun` · `ServiceCommitRunnerTest.BackfillPageReadsStayInThePage` · `RTSPlayerColorTest.FewerColorsThanPlayersIsRefused` · `LaneBattleTest.BotThinkShorterThanOneStepDoesNotOpen` · 상점 · 스마트 오브젝트 · 로그인 저장소 묶음과 파서 픽스처 `EnumeratorText*`, 리플레이 시나리오에서 `GameCommand.CallUnknown` 이 없는지(파서를 다시 지어야 `FUNCTION( Command )` 가 실린다), `acquireRetained` 의 게임 스레드 단언이 걸리지 않는지.
 - TU 도우미 구조체 개명(`w-internal`)을 본다: Linux 만 짓는 `X11Window.cpp` · `TestFilePosix.cpp` · `TestServiceManagerChannelSocket.cpp` 의 첫 컴파일.
+- 잠금 계약과 거절한 통계 창(`w-contracts`)을 본다: `RefusedStatsDialogTest` · `ProgressFileRefusalTest` · `RHIBindlessStateTest`. 사용자 설정 폴더에 깨진 `stats.bin` 이 남은 기계는 기동 때 모달 창이 떠 시나리오의 입력 단계가 질 수 있다.
 - 저장소 밖 서버 설정을 옮긴다: Trade 의 `_inviteTimeout` · `_idleTimeout` 이 `_session` 아래로, `admin` 이 `_roleLimit` 꼴로 갔다(`Hub.online.json` · `LoadBot.online.json` 은 옮겼다).
 - 게임 기능(`w-feat7`)의 남은 확인: 적 상태 바이트의 SENM 칸 셋(호환), 에디터 UI PSO 의 다시 만들기 · 되돌리기(`imgui.hlsl` 을 고쳐 Ctrl+F8 한 번).
 - 대시 · 자기 몸 예측 · `imported` 제거 재임포트를 확인한다(시나리오 이름으로 통과 줄을 찾지 못했다).
@@ -233,7 +231,7 @@
 
 - `linux-verify` 를 돌려 진 것을 고친다(TestNetTransport · include 대소문자 · dzn · 시퀀서 · 에디터 입력 초점 · theme_park · lavapipe blend · screen_rect_view · 오디오 3 TU · Debug 긴 테스트 시한).
 - `.linux` 골든을 다시 뜨고 editor.flowterrain GL 크래시를 본다.
-- Linux · Android clang 빌드에서 `-Wthread-safety` 경고가 없는지 본다(`SW_GUARDED_BY` 를 붙인 `LoopbackNetworkState` · `StreamMessageEndpoint::Connection`).
+- Linux · Android clang 빌드에서 `-Wthread-safety` 경고가 없는지 본다(`SW_GUARDED_BY` 를 붙인 `LoopbackNetworkState` · `StreamMessageEndpoint::Connection` · 스트림 전송). `EpollStreamTransport.cpp` 는 잠금 계약을 붙인 뒤(`w-contracts`) 처음 컴파일된다.
 - 스킬 `linux-verify` 의 "머리 상수" 자리가 지금 파일과 맞는지 본다.
 
 ## 8. 플랫폼 · 실기기

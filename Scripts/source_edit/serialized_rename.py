@@ -12,7 +12,7 @@ from functools import cached_property
 from pathlib import Path
 from typing import Callable, Collection, Iterable, Iterator, Mapping, Sequence
 
-from common.cpp_text import CPP_COMMENT, STATE_ONLY_PROPERTY, match_brace, match_paren, strip_comments_and_strings
+from common.cpp_text import CPP_COMMENT, STATE_ONLY_PROPERTY, find_macro_match, iter_property_list_macros, match_brace, match_paren, strip_comments_and_strings
 from common.project_paths import CODE_ROOTS
 
 
@@ -143,8 +143,6 @@ MARKER = re.compile(r"^[ \t]*(?:REFLECT|ENUM)\s*\(", re.M)
 TYPE_HEAD = re.compile(r"\s*(?:template\s*<[^>]*>\s*)?(struct|class|enum(?:\s+class|\s+struct)?)\s+"
                        r"(?:(?:SW_\w+|alignas\s*\([^()]*\)|\[\[[^\]]*\]\])\s+)*(\w+)\s*(?:final\s*)?(?::(?!:)\s*([^{;]+?))?\s*\{")
 PROPERTY_OPEN = re.compile(r"\bPROPERTY\s*\(")
-LIST_MACRO_USE = re.compile(r"\b([A-Z][A-Z0-9_]*)\s*\(\s*([A-Z][A-Z0-9_]*)\s*\)")   # `<목록>( <줄 매크로> )`
-MACRO_PARAMETER = re.compile(r"((?<!#)#(?!#)\s*)?\b([A-Za-z_]\w*)\b")   # 앞의 `#` 하나는 글로 만들기다(`##` 는 잇기)
 FIELD_DECL = re.compile(r"\s*([\w:<>,\s*&()]+?[\s*&>])\s*([A-Za-z_]\w*)\s*(?=[{=;\[:]|SW_)")   # `타입 이름` 뒤에 초기값 · 배열 · 비트필드 · 스레드 주석 · 끝
 ACCESSOR_DECL = re.compile(r"\s*([\w:<>,\s*&]+?[\s*&>])\s*([A-Za-z_]\w*)\s*\(")   # `Name = "x"` 를 적은 접근자 함수 칸
 EXPLICIT_NAME = re.compile(r'\bName\s*=\s*"([^"]+)"')
@@ -284,14 +282,9 @@ def read_schema(map_source: Mapping[str, str], map_shared_list: Mapping[str, str
     return schema
 
 
-def _find_macro_match(code: str, name: str) -> re.Match[str] | None:
-    """`#define <name>( 매개변수 … ) 몸통`(줄 이음 포함). 묶음 1 은 매개변수 글, 묶음 2 는 몸통이다."""
-    return re.search(r"^[ \t]*#[ \t]*define[ \t]+" + re.escape(name) + r"[ \t]*\(([^()]*)\)((?:\\\r?\n|[^\r\n])*)", code, re.M)
-
-
 def _find_macro(code: str, name: str) -> tuple[list[str], str] | None:
     """`#define <name>( 매개변수 … ) 몸통`(줄 이음 포함)의 매개변수 이름들과 몸통. 그 파일에 없으면 None."""
-    match = _find_macro_match(code, name)
+    match = find_macro_match(code, name)
     return None if match is None else ([parameter.strip() for parameter in match.group(1).split(",")], match.group(2))
 
 
@@ -340,7 +333,7 @@ def rename_list_macro_enumerator(text: str, list_use: Sequence[tuple[str, int]],
     code = strip_comments_and_strings(text)   # 같은 길이다 — 주석 · 글 안의 괄호 · 쉼표를 건너뛴다
     list_span: list[tuple[int, int]] = []
     for name, index in list_use:
-        macro = _find_macro_match(code, name) if name in code else None
+        macro = find_macro_match(code, name) if name in code else None
         if macro is None or "," in macro.group(1):
             continue
         for row in re.finditer(r"\b" + re.escape(macro.group(1).strip()) + r"\s*\(", code[macro.start(2):macro.end(2)]):
@@ -363,45 +356,10 @@ def _read_values(body: str) -> list[str]:
     return [match.group(1) for part in body.split(",") if (match := re.match(r"\s*([A-Za-z_]\w*)", part))]
 
 
-def _split_macro_arguments(raw: str, code: str) -> list[str]:
-    """매크로 호출의 인자 글 @p raw 를 쉼표로 가른다. 괄호 안의 쉼표는 가르지 않고, 글 안의 쉼표 · 괄호는 @p code(글을 지운 같은 길이의 글)로 건너뛴다."""
-    depth, start, parts = 0, 0, []
-    for index, char in enumerate(code):
-        depth += (char in "([{") - (char in ")]}")
-        if char == "," and depth == 0:
-            parts.append(raw[start:index].strip())
-            start = index + 1
-    return [*parts, raw[start:].strip()]
-
-
-def _expand_member_macros(raw: str, code: str, body: tuple[int, int]) -> str:
-    """형식 몸통의 목록 매크로 호출 `<목록>( <줄 매크로> )` 가운데 줄 매크로가 `PROPERTY` 칸을 내는 것을 줄마다 편 선언 글.
-
-    열거자와 그 값을 든 칸을 한 목록에서 내는 형식(`AutomationExpectParams` 의 비교 칸)은 몸통에 칸 선언 글자가 없다. 펴지 않으면 데이터가 적은
-    그 칸이 모두 "선언에 없는 이름" 으로 걸린다. 목록 · 줄 매크로는 같은 파일에서 찾는다. 줄 매크로의 `##`(잇기) · `#`(글로 만들기)만 안다.
-    """
-    list_text = []
-    for use in LIST_MACRO_USE.finditer(code, body[0], body[1]):
-        rows, entry = _find_macro_match(code, use.group(1)), _find_macro_match(code, use.group(2))
-        if rows is None or entry is None or "PROPERTY" not in entry.group(2):
-            continue
-        list_parameter = [parameter.strip() for parameter in entry.group(1).split(",")]
-        row_name = rows.group(1).strip()
-        template = re.sub(r"\s*##\s*", "##", raw[entry.start(2):entry.end(2)].replace("\\\n", " ").replace("\\\r\n", " "))
-        for row in re.finditer(r"\b" + re.escape(row_name) + r"\s*\(", code[rows.start(2):rows.end(2)]):
-            open_index = rows.start(2) + row.end() - 1
-            close_index = match_paren(code, open_index)
-            list_argument = _split_macro_arguments(raw[open_index + 1:close_index], code[open_index + 1:close_index])
-            map_argument = dict(zip(list_parameter, list_argument))
-            list_text.append(MACRO_PARAMETER.sub(
-                lambda found: found.group() if found.group(2) not in map_argument
-                else (f'"{map_argument[found.group(2)]}"' if found.group(1) else map_argument[found.group(2)]), template).replace("##", ""))
-    return "\n".join(list_text)
-
-
 def _read_members(raw: str, code: str, body: tuple[int, int]) -> list[Field]:
     list_field = _read_declared_members(raw, code, body)
-    expanded = _expand_member_macros(raw, code, body)
+    # 열거자와 그 값을 든 칸을 한 목록에서 내는 형식(`AutomationExpectParams` 의 비교 칸)은 펴야 데이터가 적은 그 칸이 선언에 있다.
+    expanded = "\n".join(rows for _, _, rows in iter_property_list_macros(raw, code, *body))
     if expanded:
         list_field += _read_declared_members(expanded, strip_comments_and_strings(expanded), (0, len(expanded)))
     return list_field

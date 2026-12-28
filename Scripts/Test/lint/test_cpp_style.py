@@ -48,7 +48,7 @@ private:
 def _problem_lines(source: str, header: str = HEADER) -> list[int]:
     """`.cpp` 는 짝 헤더의 색인 사실로, 헤더는 그 파일만으로 판정한 줄."""
     is_header = source is header
-    list_local, list_pending = inspect_property_ctor_constants("Source/Engine/Turret.h" if is_header else "Source/Engine/Turret.cpp", strip_code(source))
+    list_local, list_pending = inspect_property_ctor_constants("Source/Engine/Turret.h" if is_header else "Source/Engine/Turret.cpp", strip_code(source), source)
     classes = extract_header_property_defaults("Source/Engine/Turret.h", header)
     list_constant = [(line, *key.split("|", 2)) for line, key, _, _ in list_pending]
     return sorted([line for line, _ in list_local] + [line for line, _ in find_property_ctor_problems(list_constant, classes)])
@@ -70,6 +70,15 @@ class PropertyCtorDefaultTest(unittest.TestCase):
         source = ("Turret::Turret( float32 speed )\n    : _speed{ speed * 2.0f }\n    , _count{ 5 }\n    , _bOn{ SW_TRUE }\n    , _plain{ 1.0f }\n{\n}\n"
                   "Turret::Turret() : _index{ makeIndex() } {}\nvoid aim() { const int32 a = b ? Turret( 1.0f ) : Turret(); }\n")
         self.assertEqual(_problem_lines(source), [])
+
+    def test_field_emitted_by_a_list_macro_is_a_data_field(self) -> None:
+        """목록 매크로의 줄이 낸 칸(`SW_AUTOMATION_WATCH_RULE_LIST`)은 몸통에 `PROPERTY` 글자가 없다. 짝 헤더 · 헤더 안 생성자 둘 다 그 칸을 본다."""
+        rows = ("#define TURRET_LIST( X ) \\\n    X( charge, float32, () ) \\\n    X( label, string, ( Tooltip = \"a, b\" ) )\n"
+                "#define TURRET_FIELD( name, Type, propertyArguments ) \\\n    PROPERTY propertyArguments                 \\\n        Type _##name{};\n")
+        header = rows + "class Turret\n{\n    Turret();\n\n    TURRET_LIST( TURRET_FIELD )\n};\n"
+        self.assertEqual(_problem_lines("Turret::Turret()\n    : _charge{}\n    , _label{}\n{\n}\n", header), [2, 3])
+        inline = header.replace("    Turret();\n", "    Turret() : _charge{} {}\n")
+        self.assertEqual(_problem_lines(inline, inline), [9])
 
     def test_state_only_property_is_not_a_data_field(self) -> None:
         """인자가 `Transient` · `CustomState` 하나뿐이면 칸이 아니라 생성자가 값을 준다. 쓰임을 함께 적은 `Transient` 는 칸이다."""

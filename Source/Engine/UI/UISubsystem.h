@@ -205,7 +205,7 @@ namespace sw
         // --- 엔진 기본 메뉴(옵션, 일시정지) ---------------------------------------------------
         /**
          * @brief 엔진 UI 문서 경로(행 견본 · 확인 창 · 알림 · 자막 · 디버그 HUD — `_ui*` 칸)가 든 엔진 기본 에셋 표입니다. 팩이 덮어쓰는 메뉴(옵션 · 일시정지)는 따로 받는다.
-         * @details 기동(`initializeSubsystem`)이 엔진 서비스의 표를 든다. 기동 전에 부르면 단언한다(코드에 기본 경로가 없다).
+         * @details `initialize` 가 엔진 서비스의 표를 든다. 그 전에 부르면 단언한다(코드에 기본 경로가 없다).
          */
         const EngineDefaultAssets& getEngineDefaultAssets() const
         {
@@ -498,7 +498,7 @@ namespace sw
         UIScreenHandle                                                 _activeScreen;
         vector<UIScreenHandle>                                         _tickScratchList;          ///< `updateScreens` 가 도는 번호입니다(프레임마다 다시 씁니다).
         vector<SwitchScreen>                                           _switchScreens;            ///< 화면 스위치(`UIScreenSwitches`)마다 연 화면입니다(이름으로 찾습니다).
-        const EngineDefaultAssets*                                     _pEngineDefaultAssets;     ///< 엔진 UI 문서 경로가 든 엔진 서비스의 표입니다(기동이 든다).
+        const EngineDefaultAssets*                                     _pEngineDefaultAssets;     ///< 엔진 UI 문서 경로가 든 엔진 서비스의 표입니다(`initialize` 가 든다).
         string                                                         _optionsMenuDocument;      ///< 옵션 메뉴 문서입니다.
         string                                                         _pauseMenuDocument;        ///< 일시정지 메뉴 문서입니다(비면 일시정지 메뉴가 없습니다).
         uint32                                                         _textRevision;             ///< 마지막 바인딩 단계가 본 텍스트 버전입니다.

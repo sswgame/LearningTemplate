@@ -51,6 +51,7 @@
 		<entry source="Delay -" text="지연 -" />
 		<entry source="Disassemble" text="분해" />
 		<entry source="Disassemble item?" text="아이템을 분해할까요?" />
+		<entry source="Discard" text="버리기" />
 		<entry source="Done." text="완료했습니다." />
 		<entry source="Drop how many?" text="몇 개를 버릴까요?" />
 		<entry source="Dye clothes" text="옷 염색" />
@@ -136,6 +137,7 @@
 		<entry source="Previous statement" text="앞 증언" />
 		<entry source="Prints" text="지문" />
 		<entry source="Priority" text="우선순위" />
+		<entry source="Progress Could Not Be Read" text="진행 기록을 읽지 못했습니다" />
 		<entry source="Purchasing..." text="구매 중..." />
 		<entry source="Put on quick slot" text="퀵슬롯에 등록" />
 		<entry source="Ranger gear" text="레인저 장비" />
@@ -222,6 +224,8 @@
 		<entry source="You cannot buy this any more." text="더 이상 구매할 수 없습니다." />
 		<entry source="You cannot equip this there." text="그 자리에는 장착할 수 없습니다." />
 		<entry source="Your bag is full." text="가방이 가득 찼습니다." />
+		<entry source="Your saved statistics or achievements are damaged or from a different version. The files are kept as they are and nothing is saved over them. Discard them and save your current progress? This cannot be undone."
+		       text="저장된 통계 · 업적 파일이 손상됐거나 다른 버전의 것입니다. 파일은 그대로 두며 그 위에는 저장하지 않습니다. 버리고 지금 진행을 저장할까요? 되돌릴 수 없습니다." />
 		<entry source="[reward claimed]" text="[보상 받음]" />
 		<entry source="draining" text="비우는 중" />
 		<entry source="maintenance" text="점검 중" />

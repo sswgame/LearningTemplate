@@ -42,9 +42,6 @@ namespace sw
             , _clearCount{ 0 }
             , _itemCount{ 0 }
             , _bItemCountReported{ SW_FALSE }
-            , _windowHitBase{ 0 }
-            , _windowMissBase{ 0 }
-            , _windowClearBase{ 0 }
             , _nameArray{}
         {
         }
@@ -98,9 +95,6 @@ namespace sw
         atomic<uint64> _clearCount;
         atomic<int64>  _itemCount;
         atomic<uint8>  _bItemCountReported;
-        uint64         _windowHitBase;   ///< `CacheStats::markWindowStart` 때의 적중 수(레지스트리 잠금 아래)
-        uint64         _windowMissBase;  ///< 같은 때의 실패 수
-        uint64         _windowClearBase; ///< 같은 때의 비우기 수
         utf8           _nameArray[kMaxNameLength + 1];
     };
 

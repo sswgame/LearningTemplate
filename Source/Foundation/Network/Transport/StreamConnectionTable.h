@@ -270,12 +270,12 @@ namespace sw
         }
 
     private:
-        mutable SlotArray                    _slots{};          ///< 찾기는 잠금 없이, 청크 발행(`getOrCreate`)은 `_mutex` 아래에서
-        mutex                                _mutex{};          ///< 빈 칸 목록과 청크 발행만 지킨다(패킷 길은 잡지 않는다)
-        IDAllocator<uint32, IDPolicy::Reuse> _freeSlot{};       ///< `_mutex` 아래
-        unordered_map<uint64, int32>         _remoteCountMap{}; ///< 주소 키(`NetAddress::makeLimitKey`) → 센 연결 수. `_mutex` 아래
-        atomic<uint32>                       _slotCount{ 0 };   ///< 만든 슬롯 수(청크 발행 뒤 release 로 늘린다)
-        atomic<int32>                        _openCount{ 0 };
-        StreamTransportCounters              _counters{};
+        mutable SlotArray                              _slots{};                  ///< 찾기는 잠금 없이, 청크 발행(`getOrCreate`)은 `_mutex` 아래에서
+        mutex                                          _mutex{};                  ///< 빈 칸 목록과 청크 발행만 지킨다(패킷 길은 잡지 않는다)
+        IDAllocator<uint32, IDPolicy::Reuse> _freeSlot SW_GUARDED_BY( _mutex ){}; ///< `_mutex` 아래
+        unordered_map<uint64, int32> _remoteCountMap   SW_GUARDED_BY( _mutex ){}; ///< 주소 키(`NetAddress::makeLimitKey`) → 센 연결 수. `_mutex` 아래
+        atomic<uint32>                                 _slotCount{ 0 };           ///< 만든 슬롯 수(청크 발행 뒤 release 로 늘린다)
+        atomic<int32>                                  _openCount{ 0 };
+        StreamTransportCounters                        _counters{};
     };
 } // namespace sw

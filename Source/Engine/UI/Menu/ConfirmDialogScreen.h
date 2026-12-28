@@ -26,7 +26,7 @@ namespace sw
 
     /**
      * @struct ConfirmDialogDesc
-     * @brief 대화 상자에 보일 글입니다. 넷 모두 필수이며 현지화 키 · 메시지(`LocalizedMessage`) · 원문입니다(`TextWidget::setText` 와 같은 규칙 — 바인딩이 문화권으로 해석한다).
+     * @brief 대화 상자에 보일 글과 성격입니다. 글 넷은 모두 필수이며 현지화 키 · 메시지(`LocalizedMessage`) · 원문입니다(`TextWidget::setText` 와 같은 규칙 — 바인딩이 문화권으로 해석한다).
      */
     struct ConfirmDialogDesc
     {
@@ -34,6 +34,7 @@ namespace sw
         string _message{};
         string _acceptText{};
         string _cancelText{};
+        bool   _bFocusCancel{ false }; ///< 기본 포커스를 [취소]에 둔다 — [확인]이 되돌릴 수 없는 일일 때(연달아 누른 확인 키가 지우지 않게)
     };
 
     /** @class ConfirmDialogViewModel @brief 대화 상자 문서가 `{bind:_title}` · `_message` · `_acceptText` · `_cancelText` 로 읽는 값입니다. */

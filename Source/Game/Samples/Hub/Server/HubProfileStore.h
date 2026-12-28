@@ -95,8 +95,8 @@ namespace sw
         };
         struct Inbox
         {
-            mutex              _mutex;
-            vector<Completion> _completions{}; ///< `_mutex` 아래 — 완료는 저장소를 거두는 스레드가, 꺼내기는 링크가 한다
+            mutex                           _mutex;
+            vector<Completion> _completions SW_GUARDED_BY( _mutex ){}; ///< `_mutex` 아래 — 완료는 저장소를 거두는 스레드가, 꺼내기는 링크가 한다
 
             void push( Completion completion )
             {

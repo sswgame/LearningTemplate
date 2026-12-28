@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from typing import Iterator
 
 from common.project_constants import REFLECTION_INPUT_EXTENSIONS, REFLECTION_MACRO_LINE_PATTERN, XML_CATALOG_ROOT_LINE_PATTERN
 from common.project_paths import CODE_ROOTS
@@ -180,6 +181,52 @@ def find_reflected_dev_entries(text: str, key: str) -> list[str]:
 # 인자가 `Transient` · `CustomState` 하나뿐인 PROPERTY 는 리플렉션 칸을 만들지 않는 상태 선언이다(ReflectionParser 의 `annotation::kTransientKey` · `kCustomStateKey`).
 # 리플렉션 칸을 보는 규칙 · 도구(선언 자리 기본값 · 직렬화 이름 개명 · 새 이름 목록)는 이 꼴을 칸으로 세지 않는다. `PROPERTY` 가 시작하는 자리에서 `match` 한다.
 STATE_ONLY_PROPERTY = re.compile(r"\s*PROPERTY\s*\(\s*(?:Transient|CustomState)\s*\)")
+
+
+# 목록 매크로가 낸 칸 — `<목록>( <줄 매크로> )` 의 줄 매크로가 `PROPERTY` 칸을 내면(`SW_AUTOMATION_WATCH_RULE_LIST`) 몸통에 칸 선언 글자가 없다.
+# 글로 칸을 읽는 도구는 `iter_property_list_macros` 로 편 글을 읽는다(C++ 파서는 전개를 그대로 본다).
+LIST_MACRO_USE = re.compile(r"\b([A-Z][A-Z0-9_]*)\s*\(\s*([A-Z][A-Z0-9_]*)\s*\)")
+_MACRO_PARAMETER = re.compile(r"((?<!#)#(?!#)\s*)?\b([A-Za-z_]\w*)\b")   # 앞의 `#` 하나는 글로 만들기다(`##` 는 잇기)
+
+
+def find_macro_match(code: str, name: str) -> re.Match[str] | None:
+    """`#define <name>( 매개변수 … ) 몸통`(줄 이음 포함). 묶음 1 은 매개변수 글, 묶음 2 는 몸통이다."""
+    return re.search(r"^[ \t]*#[ \t]*define[ \t]+" + re.escape(name) + r"[ \t]*\(([^()]*)\)((?:\\\r?\n|[^\r\n])*)", code, re.M)
+
+
+def _split_macro_arguments(raw: str, code: str) -> list[str]:
+    """매크로 호출의 인자 글 @p raw 를 쉼표로 가른다. 괄호 안의 쉼표는 가르지 않고, 글 안의 쉼표 · 괄호는 @p code(글을 지운 같은 길이의 글)로 건너뛴다."""
+    depth, start, parts = 0, 0, []
+    for index, char in enumerate(code):
+        depth += (char in "([{") - (char in ")]}")
+        if char == "," and depth == 0:
+            parts.append(raw[start:index].strip())
+            start = index + 1
+    return [*parts, raw[start:].strip()]
+
+
+def iter_property_list_macros(raw: str, code: str, start: int, end: int) -> Iterator[tuple[int, int, str]]:
+    """[@p start, @p end) 의 목록 매크로 호출 가운데 줄 매크로가 `PROPERTY` 칸을 내는 것마다 (호출 시작, 호출 끝, 줄마다 편 선언을 한 줄로 이은 글).
+
+    @p code 는 @p raw 의 주석 · 글을 지운 같은 길이의 글이다. 목록 · 줄 매크로는 같은 파일에서 찾는다. 줄 매크로의 `##`(잇기) · `#`(글로 만들기)만 안다.
+    """
+    for use in LIST_MACRO_USE.finditer(code, start, end):
+        rows, entry = find_macro_match(code, use.group(1)), find_macro_match(code, use.group(2))
+        if rows is None or entry is None or "PROPERTY" not in entry.group(2):
+            continue
+        list_parameter = [parameter.strip() for parameter in entry.group(1).split(",")]
+        row_name = rows.group(1).strip()
+        template = re.sub(r"\s*##\s*", "##", re.sub(r"\\\r?\n", " ", raw[entry.start(2):entry.end(2)]))
+        list_text = []
+        for row in re.finditer(r"\b" + re.escape(row_name) + r"\s*\(", code[rows.start(2):rows.end(2)]):
+            open_index = rows.start(2) + row.end() - 1
+            close_index = match_paren(code, open_index)
+            list_argument = _split_macro_arguments(raw[open_index + 1:close_index], code[open_index + 1:close_index])
+            map_argument = dict(zip(list_parameter, list_argument))
+            list_text.append(_MACRO_PARAMETER.sub(
+                lambda found: found.group() if found.group(2) not in map_argument
+                else (f'"{map_argument[found.group(2)]}"' if found.group(1) else map_argument[found.group(2)]), template).replace("##", ""))
+        yield use.start(), use.end(), " ".join(list_text)
 
 
 def _blank_text(text: str) -> str:

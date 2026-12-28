@@ -175,6 +175,8 @@ namespace sw
          *          처리한 것으로 답해 문서 · 배선 결함이 조용히 묻힌다. 일부러 버리는 누름(중복 누름)은 부르지 않는다.
          */
         void refuseCommand() { _bCommandRefused = SW_TRUE; }
+        /** @brief 문서가 정한 기본 포커스 위젯을 바꿉니다(여는 값에 따라 다른 화면 — 위험한 확인 창). 화면 스택에 올리기 전에 부른다. */
+        void setDefaultFocus( const hashed_string& widgetName ) { _desc._defaultFocus = widgetName; }
 
     private:
         /** @brief 닫는 중으로 적고 처음이면 `onClosing` 을 부릅니다. `_bClosing` 을 세우는 길은 모두 여기를 지납니다. */
