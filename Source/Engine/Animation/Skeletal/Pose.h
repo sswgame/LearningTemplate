@@ -107,6 +107,11 @@ namespace sw
          * @param parents 본마다 부모 인덱스입니다(루트는 -1). 길이는 본 수입니다.
          */
         void computeModelSpace( const vector<int32>& parents, vector<float4x4>& outModels ) const;
+        /**
+         * @brief 본 @p boneIndex 의 자식이 놓이는 틀입니다 — 그 본의 모델 변환에서 마디 비율을 뺀다(마디 비율은 자식의 자리만 옮기고 물려주지 않는다).
+         * @details 모델 공간의 방향 · 변환을 자식의 로컬로 옮길 때는 `models[parent]` 가 아니라 이것의 역을 쓴다.
+         */
+        float4x4 computeChildFrame( uint32 boneIndex, const vector<float4x4>& models ) const;
         /** @brief `computeModelSpace` 의 역입니다. 모델 공간 행렬(래그돌 물리 자세)에서 본 하나의 로컬 변환을 이 포즈의 마디 비율을 걷고 구합니다. */
         BoneTransform computeLocalTransform( uint32 boneIndex, const vector<int32>& parents, const vector<float4x4>& models ) const;
         /**

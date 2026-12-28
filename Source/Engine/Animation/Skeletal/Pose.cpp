@@ -309,15 +309,22 @@ namespace sw
                                         _translations[static_cast<uint32>( mid )], _translations[endBone] );
     }
 
+    float4x4 Pose::computeChildFrame( uint32 boneIndex, const vector<float4x4>& models ) const
+    {
+        if ( _segmentScales.empty() )
+            return models[boneIndex];
+        return float4x4::makeScale( PoseInternal::computeScaleRatio( float3{ 1.0f, 1.0f, 1.0f }, _segmentScales[boneIndex] ) ) * models[boneIndex];
+    }
+
     BoneTransform Pose::computeLocalTransform( uint32 boneIndex, const vector<int32>& parents, const vector<float4x4>& models ) const
     {
         const int32    parentIndex = parents[boneIndex];
-        const float4x4 local       = parentIndex < 0 ? models[boneIndex] : models[boneIndex] * models[static_cast<uint32>( parentIndex )].inverse();
+        const float4x4 local       = parentIndex < 0 ? models[boneIndex] : models[boneIndex] * computeChildFrame( static_cast<uint32>( parentIndex ), models ).inverse();
         if ( _segmentScales.empty() )
             return BoneTransform::makeFromMatrix( local );
         const float3   one{ 1.0f, 1.0f, 1.0f };
         const float3   parentScale = parentIndex < 0 ? one : _segmentScales[static_cast<uint32>( parentIndex )];
-        const float4x4 stripped    = float4x4::makeScale( PoseInternal::computeScaleRatio( one, _segmentScales[boneIndex] ) ) * local * float4x4::makeScale( parentScale );
+        const float4x4 stripped    = float4x4::makeScale( PoseInternal::computeScaleRatio( one, _segmentScales[boneIndex] ) ) * local;
         BoneTransform  transform   = BoneTransform::makeFromMatrix( stripped );
         transform._translation     = PoseInternal::computeScaleRatio( transform._translation, parentScale );
         return transform;

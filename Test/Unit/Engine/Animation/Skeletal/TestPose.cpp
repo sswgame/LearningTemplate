@@ -194,6 +194,8 @@ SW_TEST_CASE( PoseTest, SegmentScaleStretchesOnlyItsOwnSegment )
     const float3 handScale = BoneTransform::makeFromMatrix( models[2] )._scale;
     SW_EXPECT_NEAR( 1.0f, handScale._x, 1.0e-5f );
     SW_EXPECT_NEAR( 1.0f, handScale._y, 1.0e-5f );
+    // 자식이 놓이는 틀은 부모의 마디 비율을 뺀 것이다 — 손의 로컬을 옮길 때 팔꿈치의 0.9 가 섞이지 않는다.
+    SW_EXPECT_NEAR( 1.0f, BoneTransform::makeFromMatrix( pose.computeChildFrame( 1, models ) )._scale._y, 1.0e-5f );
     // 끝 본에서 잰 두 마디의 길이 비(굽은 채) — 조부모가 없으면 값이 없다.
     const optional<float32> limbRatio = pose.findLimbLengthRatio( parents, models, 2 );
     SW_EXPECT_NEAR( 0.9f, limbRatio.value_or( 0.0f ), 1.0e-4f );
