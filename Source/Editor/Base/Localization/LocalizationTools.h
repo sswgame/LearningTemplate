@@ -77,7 +77,7 @@ namespace sw
          */
         static void collectProjectPaths( vector<string>& outProjectPaths, bool bAllGames = false );
         /**
-         * @brief 프로젝트 하나를 수집합니다. @p mode 가 Apply 면 바뀐 원문 테이블과 번역 테이블을 쓰고, CheckOnly 면 다르다는 것만 기록합니다(`_bOutOfDate`).
+         * @brief 프로젝트 하나를 수집합니다. @p mode 가 Apply 면 바뀐 원문 테이블 · 번역 테이블과 있는 PO 를 쓰고, CheckOnly 면 다르다는 것만 기록합니다(`_bOutOfDate`).
          * @return 프로젝트나 테이블을 읽지 못했으면 false 입니다. 수집 오류는 결과의 보고에 있습니다.
          */
         [[nodiscard]] static bool gatherProject( string_view projectPath, const DiskPath& repositoryRoot, WriteMode mode, LocalizationGatherResult& outResult );
@@ -91,7 +91,7 @@ namespace sw
         /**
          * @brief `--gather-text`(Apply) 와 `--check-text`(CheckOnly) 의 본문입니다. @p projectArgument 가 비어 있으면 기본 대상을 모두 처리합니다.
          * @return 오류가 없고 모든 프로젝트를 읽었으면 true 입니다. 프로세스 종료 코드가 됩니다.
-         * @details 확인 모드(`--check-text`, CI 에서는 `nogpu` 의 `ToolCheckText` 가 돌린다)는 더 엄격하다. 원문 테이블 · 번역 테이블 · 번역 메모리가 수집 결과와 같아야 하고,
+         * @details 확인 모드(`--check-text`, CI 에서는 `nogpu` 의 `ToolCheckText` 가 돌린다)는 더 엄격하다. 원문 테이블 · 번역 테이블 · 번역 메모리 · PO 가 수집 결과와 같아야 하고,
          *          경고 수준 문제(자리 표시자 · 태그 · 길이)도 없어야 하며, 출시 문화권(`stagedCultures`)은 빠지거나 낡은 번역이 없어야 한다.
          *          새 키를 번역 없이 넣거나 수집을 다시 돌리지 않은 변경은 여기서 걸린다. 목록 밖 문화권(번역가에게 PO 만 낸 것)은 개수만 보고한다.
          */
@@ -101,6 +101,15 @@ namespace sw
 
         /** @brief 프로젝트의 문화권마다 `po/<culture>.po` 를 씁니다. 원문, 맥락, 설명, 최대 길이, 자리 표시자, 번역, 번역가 메모, fuzzy, 이전 원문을 담습니다. */
         [[nodiscard]] static bool exportProjectPo( string_view projectPath, vector<LocalizationExchangeResult>& outResults );
+        /** @brief 문화권의 PO 자리(`<프로젝트 폴더>/po/<culture>.po`)입니다. */
+        static DiskPath makePortableObjectPath( const DiskPath& projectPath, string_view culture );
+        /**
+         * @brief 이미 있는 PO 를 디스크의 표 · 번역 메모리에서 다시 씁니다. 표를 쓰는 길(수집 · PO 가져오기 · 에디터 저장)이 모두 불러 표와 PO 가 함께 새것이 된다.
+         * @param culture 비었으면 프로젝트의 모든 문화권
+         * @param mode CheckOnly 면 쓰지 않고, 다른 PO 가 있으면 @p bOutDiffers 를 켠다
+         * @return 표 · 번역 메모리를 못 읽었거나 PO 를 못 썼으면 false 입니다(까닭은 로그).
+         */
+        [[nodiscard]] static bool refreshProjectPo( string_view projectPath, string_view culture, WriteMode mode, bool& bOutDiffers );
         /**
          * @brief PO 하나를 프로젝트의 번역 테이블로 가져옵니다. 문화권은 PO 헤더의 `Language` 이고, 번역의 해시는 그 msgid(번역가가 본 원문)의 해시입니다.
          *        그 사이 원문이 바뀌었으면 가져온 번역은 오래된 것으로 남습니다. `#, fuzzy` 는 검토 표시이고, `# ` 줄은 번역가 메모입니다.

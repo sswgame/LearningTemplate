@@ -45,6 +45,31 @@ SW_TEST_CASE( LocalizationToolsTest, AnUnwrittenSourceTableIsAGatherError )
     (void)FileUtil::removeFolder( folder );
 }
 
+/** @brief [LocalizationToolsTest] 수집은 표와 함께 있는 PO 를 다시 쓰고, 확인 모드는 낡은 PO 를 낡음으로 본다 — 표만 새것인 PO 는 출처 · 원문이 뒤처진 채 커밋됐다 */
+SW_TEST_CASE( LocalizationToolsTest, GatherRewritesTheExistingPortableObject )
+{
+    const AbsolutePath folder      = test::makeScratchPath( "SwGatherRefreshPo" );
+    const AbsolutePath projectPath = folder.join( "t.locproject.xml" );
+    const AbsolutePath poPath      = folder.join( "po/ko.po" );
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( folder.join( "po" ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( projectPath, "<LocalizationProject name=\"t\" sourceCulture=\"en\"><cultures><item>ko</item></cultures><stringTables><item>t.strings.xml</item></stringTables></LocalizationProject>" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( folder.join( "t.strings.xml" ), "<SourceStringTable culture=\"en\"><entries><entry key=\"a\" source=\"Open\"/></entries></SourceStringTable>" ).has_value() );
+
+    LocalizationGatherResult result;
+    SW_REQUIRE_TRUE( LocalizationTools::gatherProject( projectPath.str(), folder, WriteMode::Apply, result ) ); // 원문 표를 수집 꼴로 맞춘다
+    SW_REQUIRE_TRUE( FileUtil::writeFile( poPath, "stale" ).has_value() );
+    SW_REQUIRE_TRUE( LocalizationTools::gatherProject( projectPath.str(), folder, WriteMode::CheckOnly, result ) );
+    SW_EXPECT_TRUE( result._bOutOfDate );
+
+    SW_REQUIRE_TRUE( LocalizationTools::gatherProject( projectPath.str(), folder, WriteMode::Apply, result ) );
+    string poText;
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( poPath, poText ).has_value() );
+    SW_EXPECT_TRUE( StringUtil::contains( poText, "msgid \"Open\"" ) );
+    SW_REQUIRE_TRUE( LocalizationTools::gatherProject( projectPath.str(), folder, WriteMode::CheckOnly, result ) );
+    SW_EXPECT_FALSE( result._bOutOfDate );
+    (void)FileUtil::removeFolder( folder );
+}
+
 /** @brief [LocalizationToolsTest] 대화 그래프의 증거 이름 · 설명(Localizable)도 모은다 — 빠지면 법정 기록이 번역되지 않는다 */
 SW_TEST_CASE( LocalizationToolsTest, DialogueEvidenceTextIsGathered )
 {

@@ -12,6 +12,7 @@ Scripts/assets/rewrite_localization.py
   - 번역 표(`<culture>.translation.xml`): sourceHash 가 없는 줄은 지금 원문의 해시로 채우고(`reconcileTranslation`), 원문에 없는 키는 빼고, 키 순서로 쓴다.
   - 번역 메모리(`tm/<culture>.tm.xml`): 지금 원문과 맞는 번역(검토 표시 없음 · 해시 일치)을 더하고 원문 순서로 쓴다.
   - PO(`po/<culture>.po`): 있는 파일만 표에서 다시 만든다(`makePortableObject`).
+표를 쓰는 App 의 길(수집 · PO 가져오기 · 에디터 저장)도 PO 를 함께 쓴다(`LocalizationTools::refreshProjectPo`). 손으로 표를 고친 커밋은 `lint` 가 잡는다(`list_lint_problems`).
 코드 · 에셋을 훑어 출처를 모으는 일과 메모리로 번역을 미리 채우는 일은 하지 않는다. 그 일은 빌드한 App 의 `--gather-text` 가 하고, 이 명령이 쓴 표를 그대로 이어받는다.
 쓰는 꼴은 C++ 직렬화기와 바이트까지 같다(pugixml 들여쓰기 · 이스케이프, `XMLDocument` 의 120 바이트 줄 접기). 새 파일은 만들지 않는다(GUID 를 받는 첫 수집이 만든다).
 """
@@ -25,6 +26,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from common.content_layout import AUTHORED, DEVELOPMENT
+from common.repo_index import LintScope, list_staged_with_unstaged_changes
 from common.run_process import ExitCode
 from common.script_command import Command, CommandError, ScriptContext
 from common.config_file import escape_xml, wrap_long_line
@@ -255,6 +257,42 @@ def find_changed_files(project_list: list[Path]) -> dict[Path, str]:
     return changed_map
 
 
+def _list_projects(root: Path) -> list[Path]:
+    """Content 의 모든 `*.locproject.xml`."""
+    return sorted(path for folder in LAYOUT.list_type_folders(root, AUTHORED, DEVELOPMENT) for path in (root / folder).rglob("*.locproject.xml"))
+
+
+def _list_touched_projects(root: Path, relative_list: tuple[str, ...]) -> list[Path]:
+    """@p relative_list 의 현지화 파일이 든 프로젝트 — 파일에서 위로 올라가며 처음 만나는 `*.locproject.xml` 이다(표 · `tm/` · `po/` 는 프로젝트 파일 폴더 아래다)."""
+    found: set[Path] = set()
+    for relative in relative_list:
+        if "/localization/" not in relative:
+            continue
+        for folder in (root / relative).parents:
+            project_list = list(folder.glob("*.locproject.xml"))
+            if project_list or folder.name == "localization":
+                found.update(project_list)
+                break
+    return sorted(found)
+
+
+def list_lint_problems(root: Path, scope: LintScope) -> list[str]:
+    """
+    `lint` 의 현지화 단계(`--check` 와 같은 판정). 저장소 전체가 아니면 @p scope 가 닿은 프로젝트만 본다.
+    린트는 작업 폴더 글을 읽으므로, 다시 쓴 PO 를 git add 하지 않은 커밋(표만 새것)은 스테이지 안 된 변경으로 잡는다.
+    """
+    whole = scope.whole_repo or "Scripts/assets/rewrite_localization.py" in scope.file_list
+    project_list = _list_projects(root) if whole else _list_touched_projects(root, (*scope.file_list, *scope.removed_list))
+    output_map: dict[Path, str] = {}
+    for project_path in project_list:
+        output_map.update(make_project_files(project_path))
+    problem_list = [f"{path.relative_to(root).as_posix()}: 표에서 다시 쓴 글과 다르다" for path, text in sorted(output_map.items()) if path.read_bytes() != text.encode("utf-8")]
+    if not scope.whole_repo:
+        outputs = LintScope(tuple(sorted(path.relative_to(root).as_posix() for path in output_map)), (), False)
+        problem_list += [f"{relative}: 스테이지 안 된 변경이 있다 — 표와 PO 를 함께 git add 한다" for relative in list_staged_with_unstaged_changes(root, outputs)]
+    return problem_list
+
+
 class RewriteLocalizationCommand(Command):
     name = "rewrite-localization"
 
@@ -265,8 +303,7 @@ class RewriteLocalizationCommand(Command):
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
         """바뀔 파일을 대고 `--check` 가 아니면 쓴다."""
-        project_list = [path if path.is_absolute() else context.root / path for path in args.projects] or sorted(
-            path for folder in LAYOUT.list_type_folders(context.root, AUTHORED, DEVELOPMENT) for path in (context.root / folder).rglob("*.locproject.xml"))
+        project_list = [path if path.is_absolute() else context.root / path for path in args.projects] or _list_projects(context.root)
         changed_map = find_changed_files(project_list)
         for path in sorted(changed_map):
             print(f"{'다름' if args.check else '씀'}: {path.relative_to(context.root).as_posix()}")

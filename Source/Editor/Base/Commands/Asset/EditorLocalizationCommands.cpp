@@ -11,6 +11,7 @@
 #include "Editor/Base/Asset/EditorContentScan.h"
 #include "Editor/Base/Asset/EditorFileTransaction.h"
 #include "Editor/Base/Config/EditorPaths.h"
+#include "Editor/Base/Localization/LocalizationTools.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 
 #include "Engine/Base/EngineConstants.h"
@@ -262,6 +263,9 @@ namespace sw::editor
         for ( const string& culture : sheet._cultures )
         {
             outPaths.push_back( LocalizationProject::makeTranslationPath( sheet._projectPath, culture ) );
+            DiskPath poPath = LocalizationTools::makePortableObjectPath( sheet._projectPath, culture );
+            if ( FileUtil::exists( poPath ) )
+                outPaths.push_back( std::move( poPath ) ); // 저장이 함께 다시 쓴다 — 잠금 · 읽기 전용 확인에 든다
         }
     }
 
@@ -321,6 +325,10 @@ namespace sw::editor
         Internal::applySheetEdits( inoutSheet, tables, translations );
         if ( Internal::writeSheetTables( writer, inoutSheet, tables, translations ) == false )
             return false; // 고친 표시를 남겨 다시 저장할 수 있게 한다
+
+        bool bPoDiffers{ false };
+        if ( LocalizationTools::refreshProjectPo( inoutSheet._projectPath.str(), {}, WriteMode::Apply, bPoDiffers ) == false )
+            SW_LOG_WARNING_ID( "EditorLocalizationCommands.PoNotRefreshed", "'%#' 의 표는 저장했지만 PO 를 다시 쓰지 못했다(까닭은 위 로그)", inoutSheet._projectPath.c_str() );
 
         for ( LocalizationRecord& record : inoutSheet._records )
         {
