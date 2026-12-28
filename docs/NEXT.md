@@ -91,8 +91,7 @@
 - 부하 테스트: 누수 한도 실측, 애니메이션 LOD 끄고 다시 재기, 미루는 길 시나리오.
 - 빈 캐시 셰이더 굽기 시간을 줄인다(다음 후보: 리플렉션용 레이아웃 변형을 조명 없이 컴파일 — appearance_lit DX11 픽셀 시간의 18 %. 리플렉션 결과가 같은지 실행으로 본다).
 - 셰이더 편집 도우미(`shader-assist`): 변형을 켠 상태의 오진 수를 잰다(서버 확장에 변형을 켜는 명령이 없다 — `d83bed918d9` 본문의 남은 것).
-- clang-tidy 진단을 고친다: 전체 실행(`b9149fb5643`, TU 3062)의 진단 30 건 가운데 24 건은 `w-integ` 의 `1643e388aca` · `9b101064144` 가 고쳤다(다음 묶음이 처음 빌드한다). 남은 6 건: `App.cpp` 의 단계 표 함수 2(`updateGame` · `updateEditorUI`) · `ServerDebugControl.cpp:267` 1 · `vector.h:1391` · `1397` 의 `bugprone-multi-level-implicit-pointer-conversion` 2(오탐인지 먼저 본다) · `PropertyMetadataFlag` 1(아래 줄). 그 밖에 `NOLINT(bugprone-branch-clone)` 7 곳 · `const optional<기본형>&` 128 곳. 끈 검사 셋은 끈 채 둔다.
-- 생성기의 표 이름 하나를 마저 바꾼다: `LayoutSchemaGenerator.cpp` 가 아직 `s_layoutFields` · `s_replicatedFields` 를 낸다(주석은 `…Properties`). 형식 글 `%#Fields` 와 픽스처 `ReplicatedSchemaOnIneligibleType.h` 를 한 커밋에서 옮긴다. 생성 코드 전체가 다시 지어지므로 큰 묶음에 싣는다.
+- clang-tidy 를 다시 돌려 진단 0 건인지 본다: 전체 실행(`b9149fb5643`, TU 3062)의 30 건은 모두 고쳤고(24 건은 `1643e388aca` · `9b101064144`, 6 건은 `w-metaflags` 와 그 병합 뒤 커밋) 고친 뒤로 돌리지 않았다. 그 밖에 `NOLINT(bugprone-branch-clone)` 7 곳 · `const optional<기본형>&` 128 곳. 끈 검사 셋은 끈 채 둔다.
 - CMake 구성 시간을 재고 줄인다: `cmake --preset Ninja-Release` 다섯 번과 `--profiling-format=google-trace` 로 소스마다 도는 고리 10 곳 · `Generating done` 을 잰다.
 - 예산 50 ms 를 넘는 린트 규칙 넷(cpp-style · layers · feature-refs · naming-words)의 시간을 줄인다: 색인 하나를 여는 데 저장소 크기만큼 도는 일(트리 덩어리 약 15 ms × 색인 열 개 — `open_facts` 를 "지난 린트 뒤 바뀐 경로" 로 다시 짠다) · 파일마다의 inspect 와 naming-words 표 준비 약 45 ms. 조용한 기계에서 `ab.py` 로 다시 잰다(`reports/w-tools2.md`).
 - `Scripts/verify/changed_tests.py`(1,237 줄) · `load_budget.py`(877 줄)를 하는 일별로 나눌지 정한다.

@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Dev/Tools/Host/ServerDebugControl.h"
+
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
@@ -7,72 +9,18 @@
 #include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
-#include "Dev/Tools/Console/DevConsole.h"
 #include "Dev/Tools/DevToolsVariables.h"
 
-#include "Engine/Base/Module/IServerDebugControl.h"
 #include "Engine/Diagnostics/Observability/DebugChannel.h"
 
 #include "Foundation/Network/NetAddress.h"
 #include "Foundation/Network/Transport/IStreamTransport.h"
 #include "Foundation/Process/ShutdownSignal.h"
-#include "Foundation/Reflection/ReflectionMacros.h"
 
 // 개발 구성에만 있다 — 배포는 짓지 않고 `ServerApp` 이 `build::kShipping` 이 아닐 때만 만든다.
 
 namespace sw
 {
-    /**
-     * @class ServerDebugControl
-     * @brief 전용 서버의 개발 조종입니다. 파일 머리말 참고.
-     */
-    class ServerDebugControl final : public IServerDebugControl
-    {
-    private:
-        /** @brief Dev 서버 루프의 명령(`executePauseCommand`)입니다. 표준 입력 `help` 와 디버그 채널 `help` 가 같은 줄을 보입니다. */
-        static constexpr const utf8* kLoopCommandHelp = "pause | resume | step [N]";
-
-    public:
-        explicit ServerDebugControl( ServerTickCountDelegate tickCount );
-        ~ServerDebugControl() override;
-        ServerDebugControl( const ServerDebugControl& )            = delete;
-        ServerDebugControl& operator=( const ServerDebugControl& ) = delete;
-
-        const utf8*        getHelpSuffix() const override;
-        void               startConsole() override;
-        void               stopConsole() override;
-        [[nodiscard]] bool startChannel() override;
-        void               stopChannel() override;
-        void               poll() override;
-        [[nodiscard]] bool executeCommand( string_view command ) override;
-        bool               isHoldingTick() const override { return _bPaused && _pendingStepCount == 0; }
-        bool               isPaused() const override { return _bPaused; }
-        void               onTickFinished() override;
-
-    private:
-        /** @brief `executePauseCommand` 의 결과입니다. 틀린 인자를 처리한 것으로 답하지 않게 셋으로 가른다. */
-        ENUM()
-        enum class LoopCommandResult : uint8
-        {
-            NotLoopCommand, ///< 서버 루프 명령이 아니다(개발 콘솔로 넘긴다)
-            Applied,        ///< 처리했다
-            Rejected,       ///< 서버 루프 명령이지만 인자가 틀렸다(경고를 남겼다)
-        };
-        /** @brief 일시정지 명령(`pause` · `resume` · `step [N]`)이면 처리합니다. */
-        [[nodiscard]] LoopCommandResult executePauseCommand( string_view command );
-        /** @brief 토큰(`gv_debugChannelToken`)이 있을 때 디버그 채널을 엽니다. 열지 못하면 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool openChannel();
-
-    private:
-        ServerTickCountDelegate      _tickCount;
-        optional<DevConsole>         _console;               ///< 개발 콘솔(`startConsole` 이 세우고 `stopConsole` 이 지운다)
-        unique_ptr<IStreamTransport> _transport;             ///< 디버그 채널의 스트림 전송(채널을 종료한 뒤 지운다)
-        unique_ptr<DebugChannel>     _channel;               ///< 읽기 중심의 원격 개발 명령 채널(`gv_debugChannelPort` 가 0 이 아닐 때만)
-        uint32                       _pendingStepCount{ 0 }; ///< 일시정지 중 더 돌 틱 수(`step N`)
-        uint8                        _bPaused         : 1;   ///< 게임 틱을 멈춘다(콘솔, 종료 신호, 네트워크 스레드는 돈다)
-        uint8                        _bChannelPending : 1;   ///< 포트는 받았고 토큰을 표준 입력에서 기다린다(`poll` 이 연다)
-    };
-
     /** @brief `-gv_debugChannelPort=N`: 디버그 채널(개발 명령 원격 실행, 루프백 TCP)을 이 포트에 엽니다(0=끄기). 토큰(`gv_debugChannelToken`)이 있어야 열립니다. Shipping 에는 없습니다. */
     SW_TEST_GLOBAL_VARIABLE_RANGE( int32, gv_debugChannelPort, 0, "디버그 채널 포트 (0=끄기, 루프백 전용, 토큰 필요)", 0, constant::network::kMaxPort );
     SW_TEST_GLOBAL_VARIABLE( sw::GlobalSecret, gv_debugChannelToken, "", "디버그 채널 접속 토큰" );
@@ -263,11 +211,4 @@ namespace sw
         _pendingStepCount = static_cast<uint32>( stepCount );
         return LoopCommandResult::Applied;
     }
-
-    unique_ptr<IServerDebugControl> createServerDebugControl( const ServerTickCountDelegate& tickCount ) // 선언은 DevToolsModule.cpp(IDevToolsModule::createServerDebugControl)
-    {
-        return make_unique<ServerDebugControl>( tickCount );
-    }
 } // namespace sw
-
-#include "ServerDebugControl.cpp.gen.inl"

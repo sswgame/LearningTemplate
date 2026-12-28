@@ -5,18 +5,13 @@
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Memory/Memory.h"
 
+#include "Dev/Tools/Host/ServerDebugControl.h"
+
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
-#include "Engine/Base/Module/IServerDebugControl.h"
 
 #include "Foundation/Process/ShutdownSignal.h"
 #include "Framework/ScopedGlobalVariableValue.h"
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    // 구현 형식은 `Dev/Tools/Host/ServerDebugControl.cpp` 안에 있다 — 개발 계층(`DevToolsModule.cpp`)과 같은 선언으로 만든다.
-    unique_ptr<IServerDebugControl> createServerDebugControl( const ServerTickCountDelegate& tickCount );
-} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestServerDebugControl )
 
@@ -31,7 +26,7 @@ namespace
         unique_ptr<IServerDebugControl> _control;
 
         ControlFixture()
-            : _control{ createServerDebugControl( SW_DELEGATE_METHOD( ServerTickCountDelegate, &ControlFixture::getTickCount, this ) ) }
+            : _control{ make_unique<ServerDebugControl>( SW_DELEGATE_METHOD( ServerTickCountDelegate, &ControlFixture::getTickCount, this ) ) }
         {
         }
 

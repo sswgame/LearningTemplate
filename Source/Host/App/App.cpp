@@ -681,12 +681,12 @@ namespace sw
             pDevToolsModule->pollShellActions( _frameTime._unscaledDeltaTime ); // 셸 단축키도 게임 입력 맵처럼 실제 시간으로 돈다
     }
 
-    void App::Frame::updateGame()
+    void App::Frame::updateGame() // NOLINT(readability-make-member-function-const): 프레임 단계 표(`FrameStep`)의 함수이고 게임을 한 프레임 진행한다 — const 프레임으로 부를 수 있으면 안 된다
     {
         _app.getHostLoop()->updateGameFrame( _frameTime._fixedDeltaTime, _frameTime._fixedStepCount, _frameTime._deltaTime );
     }
 
-    void App::Frame::updateEditorUI()
+    void App::Frame::updateEditorUI() // NOLINT(readability-make-member-function-const): 프레임 단계 표의 함수이고 에디터 상태를 바꾼다(`updateGame` 과 같다)
     {
         // 에디터가 없으면 바로 돌아온다. 이 호출이 게임 뷰와 씬 뷰 RT, 씬 틱 여부를 확정한다.
         SW_PROFILE_SCOPE( "GT.Editor.updateUI" );

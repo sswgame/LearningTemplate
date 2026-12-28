@@ -399,7 +399,8 @@ namespace sw
         {
             const ScopedMemoryTag memoryScope{ kMemoryTag };
             // 지우는 함수는 여기서 정한다 — 소유를 넘기는 자리라 T 가 완전한 객체 형식이다.
-            _ownedList.emplace_back( pItem.release(), []( void* pOwned )
+            // T 가 포인터(함수 포인터 표)면 다단 포인터가 되므로 `void*` 로 바꾸는 것을 드러내 적는다.
+            _ownedList.emplace_back( static_cast<void*>( pItem.release() ), []( void* pOwned )
             { default_delete<T>{}( static_cast<T*>( pOwned ) ); } );
         }
 

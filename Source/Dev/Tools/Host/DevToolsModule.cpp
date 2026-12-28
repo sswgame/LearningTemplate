@@ -16,6 +16,7 @@
 #include "Dev/Tools/DevToolsHostSubsystem.h"
 #include "Dev/Tools/FileWatch/FileChangeWatcher.h"
 #include "Dev/Tools/Host/EditorModuleHeadlessSession.h"
+#include "Dev/Tools/Host/ServerDebugControl.h"
 #include "Dev/Tools/IDevToolsClientSubsystem.h"
 
 #include "Engine/Base/Module/IDevToolsModule.h"
@@ -35,9 +36,6 @@
 
 namespace sw
 {
-    /** @brief 전용 서버의 개발 조종을 만듭니다. 정의는 같은 DevTools 의 `ServerDebugControl.cpp` 이고 내보내지 않는다(호스트는 `IDevToolsModule` 로 만든다). */
-    unique_ptr<IServerDebugControl> createServerDebugControl( const ServerTickCountDelegate& tickCount );
-
     namespace
     {
         /** @brief 개발 콘솔(게임 창 콘솔과 표준 입력 채널)입니다. 명령이 게임이 올린 개발 명령 · 변수를 부른다 — 게임 뒤에 서고 게임보다 먼저 내려간다. */
@@ -173,7 +171,7 @@ namespace sw
                 const ScopedMemoryTag memoryScope{ DevConsoleHostSubsystem::kSubsystemMemoryTag };
                 (void)hostSubsystems.add( make_unique<DevConsoleHostSubsystem>( _pDevTools, pGameServiceName, _hostType ) );
             }
-            unique_ptr<IServerDebugControl> createServerDebugControl( const ServerTickCountDelegate& tickCount ) override { return sw::createServerDebugControl( tickCount ); } // 한정하지 않으면 같은 이름의 이 멤버를 불러 끝없이 돈다
+            unique_ptr<IServerDebugControl> createServerDebugControl( const ServerTickCountDelegate& tickCount ) override { return make_unique<ServerDebugControl>( tickCount ); }
             void                            detach() override
             {
                 // 자동화 실행기는 엔진 범위와 함께 내려간다(스스로 프레임에서 뗀다) — 빌린 포인터만 놓는다.

@@ -98,7 +98,7 @@ namespace sw
                 string fieldArgs = "nullptr, 0u";
                 if ( entries.empty() == false )
                 {
-                    emit.linef( "static constexpr ::sw::LayoutFieldDesc %#Fields[] =", tablePrefix );
+                    emit.linef( "static constexpr ::sw::LayoutFieldDesc %#Properties[] =", tablePrefix );
                     emit.line( "{" ).push();
                     for ( const string& entry : entries )
                     {
@@ -106,7 +106,7 @@ namespace sw
                     }
                     emit.pop().line( "};" );
                     StringBuilder<constant::buffer::kMax128> args;
-                    args.appendFormat( "%#Fields, %#u", tablePrefix, static_cast<int64>( rootNodes.size() ) );
+                    args.appendFormat( "%#Properties, %#u", tablePrefix, static_cast<int64>( rootNodes.size() ) );
                     fieldArgs = args.toString();
                 }
 
