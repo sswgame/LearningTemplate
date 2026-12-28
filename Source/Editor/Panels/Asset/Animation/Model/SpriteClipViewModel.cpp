@@ -424,39 +424,15 @@ namespace sw::editor
         float4 bounds{};
         if ( findSelectedFrameBounds( bounds ) == false )
             return false;
-        const CoordinateAxis axis    = edge == SpriteFrameEdge::Left || edge == SpriteFrameEdge::Right ? CoordinateAxis::X : CoordinateAxis::Y;
-        const float32        snapped = snapToAtlasPixel( position, axis );
-        float4               moved   = bounds;
-        switch ( edge )
-        {
-            case SpriteFrameEdge::Left:
-            {
-                moved._x = snapped;
-                break;
-            }
-            case SpriteFrameEdge::Top:
-            {
-                moved._y = snapped;
-                break;
-            }
-            case SpriteFrameEdge::Right:
-            {
-                moved._z = snapped;
-                break;
-            }
-            case SpriteFrameEdge::Bottom:
-            {
-                moved._w = snapped;
-                break;
-            }
-        }
+        const uint32         component = static_cast<uint32>( edge ); // 경계의 성분 번호다
+        const CoordinateAxis axis      = component % 2 == 0 ? CoordinateAxis::X : CoordinateAxis::Y;
+        const float32        snapped   = snapToAtlasPixel( position, axis );
+        float4               moved     = bounds;
+        moved.data()[component]        = snapped;
         // 맞은편을 넘거나 닿으면 폭 · 높이가 0 이하라 읽기가 버리는 프레임이 된다 — 옮기지 않는다.
         const bool bCollapsed = moved._z - moved._x <= 0.0f || moved._w - moved._y <= 0.0f;
         // 같은지는 픽셀에 맞춘 옛 가장자리와 비교한다 — 경계는 uv 에서 다시 셈해(0.5 + -0.3) 픽셀 경계와 몇 ulp 어긋나 그대로 둔 가장자리도 바뀐 것으로 보였다.
-        const float32 oldEdge = edge == SpriteFrameEdge::Left ? bounds._x : edge == SpriteFrameEdge::Top ? bounds._y
-                                                                      : edge == SpriteFrameEdge::Right   ? bounds._z
-                                                                                                         : bounds._w;
-        const bool    bSame   = snapToAtlasPixel( oldEdge, axis ) == snapped;
+        const bool bSame = snapToAtlasPixel( bounds.data()[component], axis ) == snapped;
         if ( bCollapsed || bSame )
             return false;
         float4&       uv        = _clip._frames[static_cast<size_t>( _frameSelection.get() )]._uvRect;

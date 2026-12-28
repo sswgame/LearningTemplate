@@ -104,11 +104,7 @@ namespace sw
             }
 
             /** @brief @p type 이 float ~ float4 면 true 입니다(Custom 핀 · 출력, 하위 그래프 입력이 받는 형식). */
-            [[nodiscard]] static bool isVectorType( MaterialGraphValueType type )
-            {
-                const uint32 width = static_cast<uint32>( type );
-                return 1 <= width && width <= 4;
-            }
+            [[nodiscard]] static bool isVectorType( MaterialGraphValueType type ) { return MaterialGraphNodeRegistry::getComponentCount( type ) != 0; }
 
             /** @brief @p value 를 @p type 으로 편 식입니다. float 만 넓어지고, 다른 벡터 크기는 false 입니다. */
             [[nodiscard]] static bool coerce( const Value& value, MaterialGraphValueType type, string& outExpression )

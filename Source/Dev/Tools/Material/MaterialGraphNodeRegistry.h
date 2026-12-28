@@ -201,6 +201,8 @@ namespace sw
         [[nodiscard]] SW_DEV_TOOLS_API static bool parseInputInfo( string_view entry, MaterialGraphInputInfo& outPin );
         /** @brief 형식 이름(`float3`)의 형식입니다. 모르면 `Invalid` 입니다. */
         [[nodiscard]] SW_DEV_TOOLS_API static MaterialGraphValueType parseValueType( string_view name );
+        /** @brief float ~ float4 의 칸 수입니다. 실수 형식이 아니면 0 입니다. */
+        [[nodiscard]] static constexpr uint32 getComponentCount( MaterialGraphValueType type ) { return type <= MaterialGraphValueType::Float4 ? static_cast<uint32>( type ) : 0; }
         /** @brief 형식의 HLSL 이름입니다(`float3`). */
         [[nodiscard]] SW_DEV_TOOLS_API static const utf8* getHLSLTypeName( MaterialGraphValueType type );
     };
