@@ -71,7 +71,7 @@
 - 태그가 바뀔 때마다 조건 · 층을 푼 지문이 모두 낡는 것을 지문이 기댄 태그를 적어 좁힌다(`AssetComposition` 의 에셋별 태그 목록을 쓴다). 언어 바꿈도 같은 읽기 문맥 번호를 올려, 언어를 바꾼 뒤의 첫 게임 재시작이 게임 현지화 프로젝트와 쥐어 둔 것을 한 번 다시 읽는다(`LocalizationManagerEngineTest.InitializeKeepsAnUnchangedGameProject`).
 - 윈치 거리 구속의 지름길 표시 등 `w-gpufix` 가 남긴 9 건을 고친다(`reports/w-gpufix.md` — NaN 을 되살리는 회귀 테스트 포함).
 - 병렬 틱의 자기 상태 규칙(Gameplay 6 번)의 남은 몫(`reports/w-destroyview.md` 남긴 것):
-  - `GameObject::destroy` 를 없애고 쓰기 가능한 매니저로만 지우게 해 병렬 틱의 파괴를 형식으로 막는다(Source 8 · Test 8 곳, 지금은 검사 구성의 단언뿐이다. 1 절의 단언 확인이 조용한 것을 본 뒤).
+  - `GameObject::destroy` 를 없애고 쓰기 가능한 매니저로만 지우게 해 병렬 틱의 파괴를 형식으로 막는다(Source 8 · Test 8 곳, 지금은 검사 구성의 단언뿐이다. 묶음 검증 197 항목에서는 걸리지 않았다).
   - Gimmick 의 다른 컴포넌트 13 파일 29 곳이 틱 본문에서 남의 상태(위치 · 값)를 읽는지 확인한다(`reports/w-spawner.md`). 삭제 표시는 병렬 틱 동안 서지 않아 답이 고정이다.
   - 틱 뒤 큐의 순서 키를 병렬 프레임 시스템(`FrameSystemParallelJob::runRange` 가 시스템마다)과 틱 본문의 중첩 `parallelFor` 에서도 채운다(지금은 넣은 순서다. 닿는 병렬 프레임 시스템 0 곳, 중첩 `parallelFor` 는 찾지 않았다).
   - Main 모드 칸의 순서(`TickRegistry::removeEntry` 가 끝 칸을 빈 자리로 옮긴다)를 오브젝트 id 순으로 맞출지 정한다.
@@ -198,7 +198,7 @@
 
 - 전체 로그에서 `Serialization.*` · `XMLFields.DefaultUnrestored` · `Xml.ElementReadFailed` 를 보고, `-scenario-backends=all -rhi-validation` 에서 장치 소실 · `RHI.AllocationLeak` 0 을 본다.
 - 골든을 `golden-review` 로 보고 `regen-goldens` 로 다시 뜬다.
-- 주기 검증(`0c5f0240298`)에서 진 결정성 20 건('혼자' 와 '두 번 이어' 의 바이트가 다르다)을 고친다: 에디터 4(screen_rect_view · mesh_modifiers · ui_capture · terrain_brush) · hdr_output(둘째 실행에 `Display.OutputUnsupported` 가 없다) · material_switch(둘째 실행에 그림이 바뀌지 않는다) · character_surface · hub_card_table_foil · hub_moving_floor · bone_lod · auto_exposure · wild_west 2(arrival_cut · sand) · shooter_3d 7(lens_blood · leaking_pane · lens_water · cctv_monitor · enemy_death · hit_decals · slice). 이 묶음을 push 한 뒤의 주기 검증 결과로 다시 본다.
+- 주기 검증(`0c5f0240298`)에서 진 결정성 20 건('혼자' 와 '두 번 이어' 의 바이트가 다르다)을 고친다: 에디터 4(screen_rect_view · mesh_modifiers · ui_capture · terrain_brush) · hdr_output(둘째 실행에 `Display.OutputUnsupported` 가 없다) · material_switch(둘째 실행에 그림이 바뀌지 않는다) · character_surface · hub_card_table_foil · hub_moving_floor · bone_lod · auto_exposure · wild_west 2(arrival_cut · sand) · shooter_3d 7(lens_blood · leaking_pane · lens_water · cctv_monitor · enemy_death · hit_decals · slice). `b613f3d5855` 의 주기 검증(2026-12-28 12:54 시작, 부하 없음) 결과로 다시 본다. 그 실행이 병렬 틱 파괴 단언(`병렬 틱(…)에서 … 을 파괴했다`)을 묶음 검증 범위 밖의 시나리오에서도 본다.
 - 겹친 미니게임에서 돌아온 바로 다음 프레임의 누름이 발동으로 잡히지 않는 까닭을 찾는다(`card_room` 이 두 걸음을 지나 누르게 피해 갔다 — 입력 맵 다시 읽기 · `resetFrameState` · 게임 레이어 켜고 끄기는 그 구간에 없고, 4 프레임을 눌러도 잡히지 않는다. 가상 입력이 그 프레임에 장치 상태를 비우는지부터 본다).
 - 경주를 지은 뒤에 켠 자동 플레이가 카트의 사람 차에 닿지 않는 것(`KartGameModeComponent.cpp` 의 `addRacer` — 다른 디렉터는 걸음마다 `isAutoPlayOn` 을 읽는다)을 결함으로 볼지 정하고, `kart_battle` 의 `<Variable>` 을 `<Launch>` 로 맞춘다.
 - Linux · Android · 웹만 짓는 코드를 처음 컴파일한다(이 묶음의 개명 · 상수화 뒤 한 번도 짓지 않았다): `GL/Linux` · `Backend/Linux` · `Device/Web`, `InputSubsystemX11.cpp` · `LinuxGamepadBackend.cpp` · `PlatformInputSubsystem.cpp` 의 Android 갈래, GCC · emcc · NDK 의 `StructRows` 단언 · `RHIPlatformBackendTable` · `getEnumText`, Linux 의 libEngine.so 링크(`undefined reference to inflate` 류) · Vulkan 백엔드의 `VulkanRHIBarrier.h`.
@@ -210,8 +210,6 @@
 - `reports/w-left7.md` 의 빌드 · 장비가 필요한 9 건을 본다.
 - tidy 단계(`w-tidy` · `w-tidystage`)를 본다: `.clang-tidy` 가 바뀌어 `TidyCache` 가 모두 무효다(첫 전체 tidy 의 캐시 적중 0), tidy 가 `%TEMP%/sw-pinned-tree` 의 고정 트리에서 돈다(만들기 136 초 — git-lfs 가 PATH 에 없으면 `FAILED 고정한 트리를 만들지 못했다`), 시작 줄 `[tidy] 진단 N 건 가운데 K 건은 <sha> 뒤 바뀐 파일의 것이라 가린다` 와 `STALE` 결과.
 - 장부 고침(`w-left10`)의 남은 확인: 인벤토리 상태 바이트의 칸 차례가 바뀐 옛 세이브(판 0 그대로 — 검증 · 개발 기계의 옛 세이브 · 진행 파일을 지운다), LaneBattle HUD 를 눈으로 본다.
-- 병렬 틱의 파괴 금지(`w-destroyview`)를 본다: `TickModesTest.*` · `GimmickTest.*` · `TestTickInterval.cpp` · `TestObjectLifetime.cpp` · `TestGimmickSpawnerReplayKey.cpp` 의 묶음, 시나리오에서 새 단언(`병렬 틱(…)에서 … 을 파괴했다`)이 걸리지 않는지, 페이드 아웃 · 데미지 숫자의 골든(삭제 표시가 같은 프레임의 적용 단계에서 선다).
-- 지역 id 판정(`w-localid`)을 본다: `ObjectStateSerializerTest.*` · `ObjectStateHierarchyTest.*` · `PrefabSpawnTemplateTest.*`, 배포 쿠킹이 `SceneCooker.SceneCookEntitiesUnresolved` 로 서지 않는지(서면 그 씬에 원래 빠진 프리팹이 있던 것이다).
 - 저장소 밖 서버 설정을 옮긴다: Trade 의 `_inviteTimeout` · `_idleTimeout` 이 `_session` 아래로, `admin` 이 `_roleLimit` 꼴로 갔다(`Hub.online.json` · `LoadBot.online.json` 은 옮겼다).
 - 게임 기능(`w-feat7`)의 남은 확인: 적 상태 바이트의 SENM 칸 셋(호환), 에디터 UI PSO 의 다시 만들기 · 되돌리기(`imgui.hlsl` 을 고쳐 Ctrl+F8 한 번).
 - 대시 · 자기 몸 예측 · `imported` 제거 재임포트를 확인한다(시나리오 이름으로 통과 줄을 찾지 못했다).
