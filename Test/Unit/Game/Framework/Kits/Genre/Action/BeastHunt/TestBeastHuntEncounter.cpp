@@ -311,7 +311,7 @@ SW_TEST_CASE( BeastHuntEncounterTest, ArmorSetMealAndPartySizeChangeTheNumbers )
     SW_EXPECT_EQUAL( 4, encounter.getMembers() );
     SW_EXPECT_EQUAL( 5000.0f, encounter.getMonsterHealth().getHealth() );
     SW_EXPECT_EQUAL( 125.0f, encounter.getHunterHealth().getHealth() );
-    SW_EXPECT_TRUE( encounter.getEffects()._attack > 0.19f && encounter.getEffects()._attack < 0.21f );
+    SW_EXPECT_TRUE( encounter.getEffects().get( BeastHuntSkillEffect::Attack ) > 0.19f && encounter.getEffects().get( BeastHuntSkillEffect::Attack ) < 0.21f );
 }
 
 SW_TEST_CASE( BeastHuntEncounterTest, FaintingPastTheLimitFailsTheHunt )
@@ -567,10 +567,10 @@ SW_TEST_CASE( BeastHuntEncounterTest, TimedMealWearsOffDuringTheHunt )
     SW_REQUIRE_TRUE( hunt.open( build ) );
     BeastHuntEncounter& encounter = hunt._encounter;
     encounter.setPacified( true );
-    SW_EXPECT_TRUE( encounter.getEffects()._attack > 0.19f );
+    SW_EXPECT_TRUE( encounter.getEffects().get( BeastHuntSkillEffect::Attack ) > 0.19f );
     hunt.wait( 2.0f );
     SW_EXPECT_FALSE( encounter.isMealActive() );
-    SW_EXPECT_EQUAL( 0.0f, encounter.getEffects()._attack );
+    SW_EXPECT_EQUAL( 0.0f, encounter.getEffects().get( BeastHuntSkillEffect::Attack ) );
     SW_EXPECT_TRUE( encounter.getMealTimeLeft() == Duration{} );
 }
 

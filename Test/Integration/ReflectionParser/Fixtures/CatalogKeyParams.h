@@ -1,7 +1,7 @@
 // EXPECT-TYPE: sw::fixture::FixtureCatalogKeyUser
 // EXPECT-GEN: "_single", "CatalogKey"
 // EXPECT-GEN: "_manyList", "vector<CatalogKey>"
-// EXPECT-GEN: PropertyMetadataTextType::CatalogKeyTag, "FixtureEntryDef"
+// EXPECT-GEN: &PropertyMetadata::_catalogKeyTag,"FixtureEntryDef"
 // EXPECT-NOT-GEN: CatalogKey<FixtureEntryDef>"
 #pragma once
 #include "Core/Container/vector.h"

@@ -157,17 +157,6 @@ namespace sw
     template <typename TRecord>
     class ServiceRecordTable;
 
-    /** @brief 분개를 운영 롤백으로 거꾸로 적지 못하는 까닭입니다. `None` 이면 적을 수 있습니다. */
-    ENUM()
-    enum class LedgerRevertBlockReason : uint8
-    {
-        None = 0,
-        Rollback,        ///< 이미 롤백이 적은 분개다(되돌린 것을 다시 되돌리지 않는다)
-        AccountDeletion, ///< 탈퇴 소각
-        Escrow,          ///< 맡김 다리 — 우편 · 거래 레코드는 남는데 맡긴 자산만 빠진다
-        ItemInstance,    ///< 인스턴스 아이템 — 소유 · 장착 · 상태 레코드가 따로 있다
-    };
-
     /** @brief 원장 함수 모음입니다. 저장소 스레드에서 부릅니다. */
     struct SW_GAME_API LedgerStore
     {

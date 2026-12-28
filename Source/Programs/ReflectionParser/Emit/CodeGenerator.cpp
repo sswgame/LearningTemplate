@@ -1171,9 +1171,9 @@ namespace sw
             StringBuilder<constant::buffer::kMax64> tableName;
             tableName.appendFormat( "kMetaText%#", propIndex );
             StringBuilder<constant::buffer::kMax1024> rows;
-            for ( const auto& [type, text] : output._texts )
+            for ( const auto& [member, text] : output._texts )
             {
-                rows.appendFormat( "{ PropertyMetadataTextType::%#, %# }, ", type, CodeEmit::quoted( text ) );
+                rows.appendFormat( "{ &PropertyMetadata::%#, %# }, ", member, CodeEmit::quoted( text ) );
             }
             emit.linef( "static constexpr PropertyMetadataText %#[] = { %#};", tableName.view(), rows.view() );
             textTable = tableName.toString();

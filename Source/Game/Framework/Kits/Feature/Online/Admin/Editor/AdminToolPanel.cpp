@@ -245,7 +245,8 @@ namespace sw::editor
         const AdminReply& rollback = session.getRollback();
         for ( const AdminRollbackLine& line : rollback._rollbacks )
         {
-            ImGui::Text( "%s %s: %s", AdminToolSubsystem::formatClock( line._time ).c_str(), line._reason.c_str(), getEnumName( line._status ) );
+            const utf8* const pStatusName = line._status == AdminRollbackStatus::Blocked ? getEnumName( line._blockReason ) : getEnumName( line._status );
+            ImGui::Text( "%s %s: %s", AdminToolSubsystem::formatClock( line._time ).c_str(), line._reason.c_str(), pStatusName );
             for ( const LedgerPosting& posting : line._postings )
             {
                 ImGui::BulletText( "%s -> %s: %s %lld", getEnumName( posting._from._type ), getEnumName( posting._to._type ), posting._assetID.getText().c_str(), static_cast<long long>( posting._amount ) );

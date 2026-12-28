@@ -41,22 +41,23 @@ namespace sw
     // ------------------------------------------------------------------------------
     // 1) 프로퍼티
     // ------------------------------------------------------------------------------
-    /** @brief 런타임 프로퍼티 메타데이터의 글 칸입니다. 이름은 멤버 `_x` 의 X 다(`PropertyMetadataFlag` 와 같은 약속). */
-    enum class PropertyMetadataTextType : uint8
-    {
-        DefaultValue,
-        AssetType,
-        CatalogKeyTag,
-        RepNotify,
-        NameSource,
-        ItemElement,
-    };
-
-    /** @brief 글 칸 하나입니다. */
+    /** @brief 글 칸 하나입니다. 넣을 자리를 `PropertyMetadata` 의 멤버 포인터로 적는다 — 칸 목록을 열거로 한 번 더 적지 않는다. */
     struct PropertyMetadataText
     {
-        PropertyMetadataTextType _type;
-        const utf8*              _pText;
+        string PropertyMetadata::* _pString{ nullptr };      ///< 글로 담는 칸. 이름 칸이면 nullptr
+        hashed_string PropertyMetadata::* _pName{ nullptr }; ///< 이름으로 담는 칸. 글 칸이면 nullptr
+        const utf8*                       _pText{ nullptr };
+
+        constexpr PropertyMetadataText( string PropertyMetadata::* pString, const utf8* pText ) noexcept
+            : _pString{ pString }
+            , _pText{ pText }
+        {
+        }
+        constexpr PropertyMetadataText( hashed_string PropertyMetadata::* pName, const utf8* pText ) noexcept
+            : _pName{ pName }
+            , _pText{ pText }
+        {
+        }
     };
 
     /** @brief `PROPERTY( … )` 에 적은 런타임 메타데이터입니다. 적은 것이 없는 프로퍼티는 표가 없고 공유 기본값을 쓴다(힙 없음, `ReflectMetadataBox`). */

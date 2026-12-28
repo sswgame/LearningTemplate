@@ -837,32 +837,13 @@ namespace sw
              * @details 자산이 줄어드는 계정마다 관리자 위계를 본다(`validateTargetRole` 과 같은 규칙). 시도 연결로 읽으면 등급과 "아직 안 되돌렸다" 가 커밋 조건이 된다.
              */
             static bool classifyRollback( IServiceStoreConnection& connection, const AdminCommand& command, AdminRole instigatorRole, const LedgerJournalEntry& entry,
-                                          const LedgerTransferRequest& transfer, AdminRollbackStatus& outStatus )
+                                          const LedgerTransferRequest& transfer, AdminRollbackLine& outLine )
             {
-                outStatus = AdminRollbackStatus::Ready;
-                switch ( LedgerStore::findRevertBlock( entry ) )
-                {
-                    case LedgerRevertBlockReason::AccountDeletion:
-                    {
-                        outStatus = AdminRollbackStatus::AccountDeletion;
-                        return true;
-                    }
-                    case LedgerRevertBlockReason::Escrow:
-                    {
-                        outStatus = AdminRollbackStatus::Escrow;
-                        return true;
-                    }
-                    case LedgerRevertBlockReason::ItemInstance:
-                    {
-                        outStatus = AdminRollbackStatus::ItemInstance;
-                        return true;
-                    }
-                    case LedgerRevertBlockReason::Rollback:
-                    case LedgerRevertBlockReason::None:
-                    {
-                        break;
-                    }
-                }
+                AdminRollbackStatus& outStatus = outLine._status;
+                outLine._blockReason           = LedgerStore::findRevertBlock( entry );
+                outStatus                      = outLine._blockReason == LedgerRevertBlockReason::None ? AdminRollbackStatus::Ready : AdminRollbackStatus::Blocked;
+                if ( outStatus == AdminRollbackStatus::Blocked )
+                    return true;
                 LedgerJournalEntry       reversed;
                 const ServiceStoreResult found = LedgerStore::findJournal( connection, transfer._journalKey, reversed );
                 if ( found == ServiceStoreResult::Ok )
@@ -947,10 +928,11 @@ namespace sw
                 return true;
             }
 
-            /** @brief 분개 하나를 되돌립니다. 되돌림과 감사 줄이 한 트랜잭션이다. 되돌리지 못한 까닭은 @p outStatus 이고 명령은 다음 분개로 간다. */
+            /** @brief 분개 하나를 되돌립니다. 되돌림과 감사 줄이 한 트랜잭션이다. 되돌리지 못한 까닭은 @p outLine 에 적고 명령은 다음 분개로 간다. */
             static AdminServiceResult revertJournal( IServiceStoreConnection& connection, const AdminCommand& command, AdminRole required, const LedgerJournalEntry& entry,
-                                                     AdminRollbackStatus& outStatus, AdminReply& outReply )
+                                                     AdminRollbackLine& outLine, AdminReply& outReply )
             {
+                AdminRollbackStatus& outStatus = outLine._status;
                 return ServiceCommitRunner::run<AdminServiceResult>( connection, "Admin.Rollback", [&]( ServiceCommitAttempt& attempt ) -> optional<AdminServiceResult>
                 {
                     AdminRole attemptRole = AdminRole::None;
@@ -963,7 +945,7 @@ namespace sw
                     if ( targetCheck != AdminResult::Ok )
                         return targetCheck;
                     const LedgerTransferRequest transfer = makeRevertTransfer( command, entry );
-                    if ( classifyRollback( attempt, command, attemptRole, entry, transfer, outStatus ) == false )
+                    if ( classifyRollback( attempt, command, attemptRole, entry, transfer, outLine ) == false )
                         return AdminServiceResult::fail( OnlineError::kUnavailable );
                     if ( outStatus != AdminRollbackStatus::Ready )
                         return AdminServiceResult{ AdminResult::Ok };
@@ -1034,12 +1016,12 @@ namespace sw
                     line._postings                       = transfer._postings;
                     if ( bApply )
                     {
-                        const AdminServiceResult reverted = revertJournal( connection, command, required, entry, line._status, outReply );
+                        const AdminServiceResult reverted = revertJournal( connection, command, required, entry, line, outReply );
                         if ( reverted != AdminResult::Ok )
                             return reverted; // 앞서 되돌린 분개는 남는다. 같은 요약으로 다시 적용하면 마저 한다
                         continue;
                     }
-                    if ( classifyRollback( connection, command, instigatorRole, entry, transfer, line._status ) == false )
+                    if ( classifyRollback( connection, command, instigatorRole, entry, transfer, line ) == false )
                         return AdminServiceResult::fail( OnlineError::kUnavailable );
                     if ( line._status == AdminRollbackStatus::Ready && simulateRollback( connection, transfer, balances, line._status ) == false )
                         return AdminServiceResult::fail( OnlineError::kUnavailable );

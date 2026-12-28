@@ -39,9 +39,9 @@ namespace
     // 영웅이 늘 먼저 움직이고(민첩) 풀숲의 적은 한 번, 보스(HP 100)는 두 라운드에 쓰러진다 — 물리 피해는 (공격 / 2) × 0.875..1.125 라 80 은 35..45, 60 은 26..33 이다.
     constexpr const utf8* kJRPGGameModeXML = R"(<JRPGCatalog currency="Gold">
   <ExperienceCurve base="1000" exponent="0" maxLevel="10"/>
-  <Class id="guard" name="Guard" hp="100" mp="0" str="80" agi="50" vit="20" fieldCommand="Challenge"/>
-  <Class id="lamp" name="Lamp" hp="80" mp="10" str="60" agi="40" vit="20" manual="lore" fieldCommand="Ask"/>
-  <Class id="sage" name="Sage" hp="70" mp="20" str="30" agi="36" vit="10" requires="tome" manual="tome_lore"/>
+  <Class id="guard" name="Guard" hp="100" mp="0" str="80" agi="50" vit="20" intellect="5" luck="5" fieldCommand="Challenge"><Growth hp="5" str="2" agi="2" vit="2" intellect="1" luck="1"/></Class>
+  <Class id="lamp" name="Lamp" hp="80" mp="10" str="60" agi="40" vit="20" intellect="5" luck="5" manual="lore" fieldCommand="Ask"><Growth hp="5" str="2" agi="2" vit="2" intellect="1" luck="1"/></Class>
+  <Class id="sage" name="Sage" hp="70" mp="20" str="30" agi="36" vit="10" intellect="5" luck="5" requires="tome" manual="tome_lore"><Growth hp="5" str="2" agi="2" vit="2" intellect="1" luck="1"/></Class>
   <Spell id="glow" name="Glow" manual="lore" power="10"/>
   <Spell id="page" name="Page" manual="tome_lore" power="10"/>
   <Manual id="lore" name="Lore"><Stage proficiency="0" technique="glow"/></Manual>

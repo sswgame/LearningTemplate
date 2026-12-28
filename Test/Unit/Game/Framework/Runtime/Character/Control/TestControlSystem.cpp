@@ -647,6 +647,15 @@ SW_TEST_CASE( ControlSystemTest, SchemaNamesPastTheIntentSlotsAreNotFound )
     SW_EXPECT_FALSE( fixture._pPawn->findAnalog( analogList[ControlIntent::kAnalogCount] ).has_value() );
 }
 
+SW_TEST_CASE( ControlSystemTest, AutoPossessPlayersCountFromPlayer0 )
+{
+    // 플레이어가 아닌 값이 Player0 뒤에 끼면 그 뒤 플레이어의 번호가 밀린다.
+    SW_EXPECT_FALSE( PawnComponent::findPlayerIndex( PawnAutoPossess::None ).has_value() );
+    SW_EXPECT_FALSE( PawnComponent::findPlayerIndex( PawnAutoPossess::AI ).has_value() );
+    SW_EXPECT_TRUE( PawnComponent::findPlayerIndex( PawnAutoPossess::Player0 ) == 0u );
+    SW_EXPECT_TRUE( PawnComponent::findPlayerIndex( PawnAutoPossess::Player3 ) == 3u );
+}
+
 SW_TEST_CASE( ControlSystemTest, AutoPossessSpawnsAnAIThatDiesWithThePawn )
 {
     GameObjectManager manager;

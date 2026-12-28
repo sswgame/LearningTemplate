@@ -114,9 +114,9 @@ namespace sw
         member._classID = classID;
         member._name    = string( name );
         member._equipment.emplace( *_pItemCatalog, _equipLayout, nullptr, nullptr );
-        for ( int32 index = 0; index < kJRPGStatCount; ++index )
+        for ( const JRPGStat stat : EnumRange<JRPGStat>{} )
         {
-            member._stats[index] = pClass->_base.get( static_cast<JRPGStat>( index ) );
+            member._stats[static_cast<size_t>( stat )] = pClass->_base[stat];
         }
         const int32 targetLevel = MathUtil::clamp( level, 1, _pCatalog->getCurve().getMaxLevel() );
         member._level.setLevel( _pCatalog->getCurve(), targetLevel );
@@ -468,15 +468,15 @@ namespace sw
     void JRPGParty::growOneLevel( int32 memberIndex, const JRPGClassDef& classDef )
     {
         JRPGMember& member = _members[static_cast<size_t>( memberIndex )];
-        for ( int32 index = 0; index < kJRPGStatCount; ++index )
+        for ( const JRPGStat stat : EnumRange<JRPGStat>{} )
         {
-            member._stats[index] += classDef._growth.get( static_cast<JRPGStat>( index ) );
+            member._stats[static_cast<size_t>( stat )] += classDef._growth[stat];
         }
         // 오른 최대치만큼 지금 HP 와 MP 도 오른다(쓰러진 멤버는 그대로 둔다).
         if ( member.isAlive() )
         {
-            DepletionUtil::restore( member._hp, classDef._growth._maxHP, member.getStat( JRPGStat::MaxHP ) );
-            DepletionUtil::restore( member._mp, classDef._growth._maxMP, member.getStat( JRPGStat::MaxMP ) );
+            DepletionUtil::restore( member._hp, classDef._growth[JRPGStat::MaxHP], member.getStat( JRPGStat::MaxHP ) );
+            DepletionUtil::restore( member._mp, classDef._growth[JRPGStat::MaxMP], member.getStat( JRPGStat::MaxMP ) );
         }
     }
 

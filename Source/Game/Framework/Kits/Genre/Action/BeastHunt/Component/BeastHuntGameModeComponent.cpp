@@ -316,7 +316,7 @@ namespace sw
 
     optional<float32> BeastHuntGameModeComponent::findAttackBonus() const
     {
-        return isEncounterOpen() ? optional<float32>{ _encounter.getEffects()._attack } : nullopt;
+        return isEncounterOpen() ? optional<float32>{ _encounter.getEffects().get( BeastHuntSkillEffect::Attack ) } : nullopt;
     }
 
     optional<int32> BeastHuntGameModeComponent::findSharpness() const

@@ -221,6 +221,7 @@ namespace sw
         Trapper,    ///< 덫 비율
         Health,     ///< 최대 체력
         Carve,      ///< 갈무리 횟수
+        Count,
     };
 
     /** @brief 방어구 스킬 하나입니다(`<Skill id="attack" effect="Attack" …/>`). 포인트 `perLevel` 마다 한 단계, 효과는 단계 × `value` 입니다. */

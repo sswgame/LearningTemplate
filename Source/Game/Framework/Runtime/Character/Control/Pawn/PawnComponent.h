@@ -38,11 +38,12 @@ namespace sw
     enum class PawnAutoPossess : uint8
     {
         None = 0, ///< 아무도 빙의하지 않는다. 의도는 0(멈춤, 대기)이다. 탑승자가 내린 탈것이나 관전 대상에 쓴다
-        Player0,  ///< 로컬 플레이어 0 의 조종자(없으면 조종 시스템이 하나 생성한다)
         AI,       ///< `_aiControllerPrefab` 을 생성해 빙의시킨다. 비었으면 기본 AI 조종자이고 가만히 서 있다
-        Player1,  ///< 로컬 플레이어 1 의 조종자(로컬 멀티 — `InputSubsystem::openLocalUsers` 가 연 사용자의 장치로 조종한다)
-        Player2,  ///< 로컬 플레이어 2
-        Player3,  ///< 로컬 플레이어 3
+        // 로컬 플레이어는 끝에 번호 차례로 잇는다 — `PawnComponent::findPlayerIndex` 가 `Player0` 부터 센다. 플레이어가 아닌 값은 `Player0` 앞에 더한다.
+        Player0, ///< 로컬 플레이어 0 의 조종자(없으면 조종 시스템이 하나 생성한다)
+        Player1, ///< 로컬 플레이어 1 의 조종자(로컬 멀티 — `InputSubsystem::openLocalUsers` 가 연 사용자의 장치로 조종한다)
+        Player2, ///< 로컬 플레이어 2
+        Player3, ///< 로컬 플레이어 3
     };
 
     /**

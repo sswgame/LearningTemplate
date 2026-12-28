@@ -16,11 +16,11 @@ namespace sw
 {
     struct ReflectAnnotationDesc;
 
-    /** @brief 필드 줄들이 모은 코드젠 값입니다 — 생성 코드의 상수 표(플래그 비트 · 글 줄)가 된다. 이름은 엔진 쪽 상수 이름이다(멤버 `_b<X>` · `_<x>` 의 X). */
+    /** @brief 필드 줄들이 모은 코드젠 값입니다 — 생성 코드의 상수 표(플래그 비트 · 글 줄)가 된다. 플래그 이름은 엔진 쪽 상수 이름이다(멤버 `_b<X>` 의 X). */
     struct AnnotationOutput
     {
         vector<string>               _flags; ///< 켜진 플래그의 이름
-        vector<pair<string, string>> _texts; ///< 글 칸의 이름 → 글
+        vector<pair<string, string>> _texts; ///< 글 칸 → 글. 칸은 Runtime 이면 `PropertyMetadata` 의 멤버 이름(`_x`), Editor 면 `EditorMetadataField` 의 이름(X)
         vector<pair<string, string>> _customMetas;
         FunctionNetRole              _netRole{ FunctionNetRole::Local };
 
@@ -40,7 +40,7 @@ namespace sw
     {
         Display, ///< Editor 와 같은 자리에 쓰는 표시 메타 — 어느 멤버(이벤트 포함)에나 붙는다
         Editor,  ///< 개발 전용 단위(`<이름>.gen.meta.cpp`)의 에디터 메타데이터 줄(엔진 `EditorMetadataField`)
-        Runtime, ///< 등록 단위(.gen.cpp)의 런타임 메타데이터 칸(엔진 `PropertyMetadataFlag` · `PropertyMetadataTextType` · `FunctionMetadataFlag`)
+        Runtime, ///< 등록 단위(.gen.cpp)의 런타임 메타데이터 칸(엔진 `PropertyMetadataFlag` · `PropertyMetadataText` · `FunctionMetadataFlag`)
         Manual,  ///< CodeGenerator 가 직접 쓴다(템플릿 변수 · 별칭 등록 · 범위처럼 메타데이터 멤버가 아닌 자리)
     };
 

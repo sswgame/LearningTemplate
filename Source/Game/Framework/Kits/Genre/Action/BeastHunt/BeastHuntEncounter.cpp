@@ -87,7 +87,7 @@ namespace sw
 
         HealthRules quarryRules = pDef->_health;
         quarryRules._maxHealth *= *healthScale;
-        HealthRules hunterRules = HealthRules::fromMaxHealth( rules._hunterHealth + _effects._health );
+        HealthRules hunterRules = HealthRules::fromMaxHealth( rules._hunterHealth + _effects.get( BeastHuntSkillEffect::Health ) );
         if ( _quarry.initialize( quarryRules ) == false || _hunter.initialize( hunterRules ) == false )
             return false;
         _strike.reset( pDef->_strike );
@@ -153,7 +153,7 @@ namespace sw
 
         HealthRules quarryRules = pDef->_health;
         quarryRules._maxHealth *= *healthScale;
-        HealthRules hunterRules = HealthRules::fromMaxHealth( catalog.getRules()._hunterHealth + _effects._health );
+        HealthRules hunterRules = HealthRules::fromMaxHealth( catalog.getRules()._hunterHealth + _effects.get( BeastHuntSkillEffect::Health ) );
         HealthRules allyRules   = HealthRules::fromMaxHealth( catalog.getRules()._allyHealth );
         if ( _quarry.replaceSettings( quarryRules ) == false || _hunter.replaceSettings( hunterRules ) == false )
             return false;
@@ -195,41 +195,8 @@ namespace sw
         _effects = BeastHuntEffects{};
         for ( const BeastHuntSkillDef& skill : _pCatalog->getSkills() )
         {
-            const int32   level = MathUtil::min( skill._maxLevel, static_cast<int32>( points.getValue( skill._id ) ) / skill._perLevel );
-            const float32 value = static_cast<float32>( level ) * skill._value;
-            switch ( skill._effect )
-            {
-                case BeastHuntSkillEffect::Attack:
-                {
-                    _effects._attack += value;
-                    break;
-                }
-                case BeastHuntSkillEffect::Guard:
-                {
-                    _effects._guard += value;
-                    break;
-                }
-                case BeastHuntSkillEffect::Sharpness:
-                {
-                    _effects._sharpness += value;
-                    break;
-                }
-                case BeastHuntSkillEffect::Trapper:
-                {
-                    _effects._trapper += value;
-                    break;
-                }
-                case BeastHuntSkillEffect::Health:
-                {
-                    _effects._health += value;
-                    break;
-                }
-                case BeastHuntSkillEffect::Carve:
-                {
-                    _effects._carve += static_cast<int32>( value );
-                    break;
-                }
-            }
+            const int32 level = MathUtil::min( skill._maxLevel, static_cast<int32>( points.getValue( skill._id ) ) / skill._perLevel );
+            _effects.add( skill._effect, static_cast<float32>( level ) * skill._value );
         }
     }
 
@@ -466,7 +433,7 @@ namespace sw
             _heavyAmmo = MathUtil::max( 0, _heavyAmmo - 1 );
             ++_heavyShots;
             if ( _stage == BeastHuntPhase::Hunt && float2::getDistance( _hunterPosition, _quarryPosition ) <= heavy._reach + Internal::kQuarryRadius )
-                strikeMonster( heavy._damage * ( 1.0f + _effects._attack ), heavy._poise, findZone( _hunterPosition ), heavy._type, true, nullopt );
+                strikeMonster( heavy._damage * ( 1.0f + _effects.get( BeastHuntSkillEffect::Attack ) ), heavy._poise, findZone( _hunterPosition ), heavy._type, true, nullopt );
             return;
         }
         const BeastHuntWeaponDef&     weapon = *findWeapon();
@@ -488,7 +455,7 @@ namespace sw
         const bool            bJump  = _swing == BeastHuntMoveType::Jump;
         const HitZone         zone   = bJump ? HitZone::High : findZone( _hunterPosition );
         const optional<int32> aimed  = _swing == BeastHuntMoveType::Focus ? _strike.findWoundedPart( findMonster()->_strike, zone ) : nullopt;
-        float32               damage = move._damage * ( 1.0f + _effects._attack );
+        float32               damage = move._damage * ( 1.0f + _effects.get( BeastHuntSkillEffect::Attack ) );
         if ( weapon._sharpnesses.empty() == false )
         {
             const BeastHuntSharpnessDef& level = weapon._sharpnesses[static_cast<size_t>( findSharpnessLevel() )];
@@ -513,7 +480,7 @@ namespace sw
             }
             // 예리도 절약 스킬은 소수로 모아 두고 온전한 1 이 될 때마다 한 번 덜 깎는다
             const int32 cost = bBounce ? 2 : 1;
-            _sharpnessSaved += static_cast<float32>( cost ) * _effects._sharpness;
+            _sharpnessSaved += static_cast<float32>( cost ) * _effects.get( BeastHuntSkillEffect::Sharpness );
             const int32 saved = static_cast<int32>( _sharpnessSaved );
             _sharpnessSaved -= static_cast<float32>( saved );
             _sharpness = MathUtil::max( 0, _sharpness - MathUtil::max( 0, cost - saved ) );
@@ -606,7 +573,7 @@ namespace sw
                 _bSwingLanded = true;
                 _actionTimer.start( pMove->_recovery );
                 ++_mountProgress;
-                strikeMonster( pMove->_damage * ( 1.0f + _effects._attack ), 0.0f, HitZone::High, findWeapon()->_type, false, nullopt );
+                strikeMonster( pMove->_damage * ( 1.0f + _effects.get( BeastHuntSkillEffect::Attack ) ), 0.0f, HitZone::High, findWeapon()->_type, false, nullopt );
             }
         }
         if ( _stage != BeastHuntPhase::Hunt || _mountProgress < def._mountAttacks )
@@ -794,7 +761,7 @@ namespace sw
             _tranqHits   = 0;
             ++_trapCatches;
             _windup.clear();
-            _moodTimer.start( def._trapDuration.scaledBy( 1.0f + _effects._trapper ) );
+            _moodTimer.start( def._trapDuration.scaledBy( 1.0f + _effects.get( BeastHuntSkillEffect::Trapper ) ) );
             return;
         }
         const bool bWireArmed = _tripwireState == BeastHuntTripwireState::Armed && ( _mood == BeastHuntMonsterState::Fight || _mood == BeastHuntMonsterState::Flee );
@@ -907,7 +874,7 @@ namespace sw
     {
         using Internal = BeastHuntEncounterInternal;
 
-        const float32 guard = 1.0f - MathUtil::min( _effects._guard, Internal::kMaxGuard );
+        const float32 guard = 1.0f - MathUtil::min( _effects.get( BeastHuntSkillEffect::Guard ), Internal::kMaxGuard );
         if ( _hunter.applyDamage( damage * guard )._bDied != SW_TRUE )
             return;
         _action = BeastHuntAction::None;
@@ -947,7 +914,7 @@ namespace sw
         _bRivalPresent = false;
         _bRivalDone    = true;
         _windup.clear();
-        _corpseCarves = findMonster()->_carveCount + _effects._carve;
+        _corpseCarves = findMonster()->_carveCount + static_cast<int32>( _effects.get( BeastHuntSkillEffect::Carve ) );
         _carveTimer.start( _pCatalog->getRules()._carveTime );
     }
 
