@@ -189,7 +189,7 @@ namespace sw
     SW_AUTOMATION_WATCH( sceneHLODCount, "Scene.HLODCount", "Streaming cell fragments that have an HLOD proxy (static meshes merged into instanced meshes at cook time)",
                          (&tryGetSceneSubsystemCount<SceneStreamingSubsystem, &SceneStreamingSubsystem::getHLODCount>), Simulation );
     SW_AUTOMATION_WATCH( sceneHLODShownCount, "Scene.HLODShownCount", "HLOD proxies drawn in place of a cell fragment that is not loaded",
-                         (&tryGetSceneSubsystemCount<SceneStreamingSubsystem, &SceneStreamingSubsystem::getShownHLODCount>), Render );
+                         (&tryGetSceneSubsystemCount<SceneStreamingSubsystem, &SceneStreamingSubsystem::getShownHLODCount>), DrawnFrame );
     SW_AUTOMATION_WATCH( sceneSubLevelCount, "Scene.SubLevelCount", "Runtime sub-levels of the active scene, including ones still building or being removed",
                          (&tryGetSceneSubsystemCount<SceneSubLevelSubsystem, &SceneSubLevelSubsystem::getSubLevelCount>), Simulation );
     SW_AUTOMATION_WATCH( sceneLoadedSubLevelCount, "Scene.LoadedSubLevelCount", "Runtime sub-levels of the active scene that are built and shown",

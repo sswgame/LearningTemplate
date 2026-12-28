@@ -42,5 +42,5 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_QUERY_WATCH( hitDecalCount, "Hit.DecalCount", "Hit decals the target spawned so far", &HitDecalComponentWatchesInternal::tryGetDecalCount, true, false, Render );
+    SW_AUTOMATION_QUERY_WATCH( hitDecalCount, "Hit.DecalCount", "Hit decals the target spawned so far", &HitDecalComponentWatchesInternal::tryGetDecalCount, true, false, DrawnFrame );
 } // namespace sw

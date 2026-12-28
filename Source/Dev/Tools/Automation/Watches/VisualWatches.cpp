@@ -234,7 +234,7 @@ namespace sw
     SW_AUTOMATION_QUERY_WATCH( vfxPoolSize, "VFX.PoolSize", "Objects the pool of the one-shot effect at path key has made", &VisualWatchesInternal::tryGetPoolSize, false, true, Simulation );
 
     SW_AUTOMATION_QUERY_WATCH( vfxParticlesInBox, "VFX.ParticlesInBox", "CPU particles of the target's effect inside the world box key 'minX minY minZ maxX maxY maxZ'",
-                               &VisualWatchesInternal::tryGetParticlesInBox, true, true, Render );
+                               &VisualWatchesInternal::tryGetParticlesInBox, true, true, DrawnFrame );
 
     SW_AUTOMATION_WATCH( textureStreamingQueueCount, "Texture.StreamingQueueCount",
                          "Texture mip requests waiting, reading or uploading (the texture load queue, ordered by streaming priority then screen size; world.streamqueue lists them)",

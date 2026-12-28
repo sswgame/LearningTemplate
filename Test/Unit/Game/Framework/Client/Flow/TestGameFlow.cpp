@@ -1,7 +1,9 @@
 // GameFlowTest — 게임 흐름의 화면 없이 도는 규칙: 팁 파일 읽기, UI 시스템이 없을 때의 로딩 화면, 타이틀 씬이 없는 게임, 내용을 갈아 끼우는 씬 요청(nogpu). 화면이 뜨는 길은 시나리오 `loading_screen` 이 맡는다.
 #include "pch.h"
 
+#include "Core/Diagnostics/CacheStats.h"
 #include "Core/Event/EventDispatcherSubsystem.h"
+#include "Core/File/FileUtil.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -95,6 +97,34 @@ SW_TEST_CASE( GameFlowTest, TipsFileRejectsEmptyText )
     vector<string> tips;
     SW_EXPECT_FALSE( LoadingScreenSubsystem::loadTipsFromDetachedText( "<LoadingTips><Tip text=\"ok\"/><Tip text=\"\"/><Tip/></LoadingTips>", "tips", tips ) );
     SW_EXPECT_TRUE( tips.empty() );
+}
+
+/**
+ * @brief [GameFlowTest] 팁 파일 읽기는 파일이 그대로면 다시 읽지 않고 읽어 둔 것을 베끼며, 파일이 바뀌면 새로 읽는다
+ * @details 게임 인스턴스가 다시 설 때마다 같은 파일을 읽던 자리다. "다시 읽지 않았다" 는 공유 캐시의 실패(miss) 수로 본다.
+ */
+SW_TEST_CASE( GameFlowTest, TipsAssetIsReadOnceUntilTheFileChanges )
+{
+    const test::ScopedScratchDomain domain;
+    const AbsolutePath              tipsPath = domain.makeDiskPath( "tips.loadingtips.xml" );
+    const AssetID                   tipsID   = test::ScopedScratchDomain::makeID( "tips.loadingtips.xml" );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( tipsPath, string_view( R"(<LoadingTips><Tip text="first"/></LoadingTips>)" ) ).has_value() );
+
+    vector<string> tips;
+    SW_REQUIRE_TRUE( LoadingScreenSubsystem::loadTipsFromAsset( tipsID, tips ) );
+    const CacheStatsCounters* const pStats = CacheStats::getOrCreate( "LoadingTipsRead" ).getCounters();
+    SW_REQUIRE_TRUE( pStats != nullptr );
+    const uint64 missCount = pStats->getMissCount();
+
+    tips.clear();
+    SW_REQUIRE_TRUE( LoadingScreenSubsystem::loadTipsFromAsset( tipsID, tips ) );
+    SW_EXPECT_EQUAL( missCount, pStats->getMissCount() );
+    SW_EXPECT_EQUAL( size_t( 1 ), tips.size() );
+
+    SW_REQUIRE_TRUE( FileUtil::writeFile( tipsPath, string_view( R"(<LoadingTips><Tip text="first"/><Tip text="second"/></LoadingTips>)" ) ).has_value() );
+    SW_REQUIRE_TRUE( LoadingScreenSubsystem::loadTipsFromAsset( tipsID, tips ) );
+    SW_EXPECT_EQUAL( missCount + 1, pStats->getMissCount() );
+    SW_EXPECT_EQUAL( size_t( 2 ), tips.size() );
 }
 
 /** @brief [GameFlowTest] UI 시스템이 없으면(전용 서버) 로딩 화면은 뜨지 않고, 넘겨받은 페이드를 건드리지 않으며 표시 시간도 흐르지 않는다 */

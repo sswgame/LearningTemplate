@@ -7,10 +7,14 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Base/Subsystem/DeterministicRunSubsystem.h"
+#include "Engine/Data/Asset/Cache/SharedAssetRef.h"
+#include "Engine/Data/Content/AssetTypeAutoRegister.h"
+#include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
 #include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
+#include "Engine/System/Module/ModuleSharedAssetCacheMacros.h"
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/UI/Menu/ConfirmDialogScreen.h"
 #include "Engine/UI/Screen/UIScreen.h"
@@ -105,6 +109,28 @@ namespace sw
             }
         };
     } // namespace
+
+    /**
+     * @brief 팁 파일을 읽은 그대로를 쥐어 두는 캐시 종류입니다. 게임 인스턴스가 다시 설 때 파일을 다시 읽지 않고 베낍니다(`loadTipsFromAsset`).
+     * @details 읽은 파일이 바뀌면 `SharedAssetCache::acquireRetained` 가 새로 읽는다.
+     */
+    struct SW_GAME_API LoadingTipsRead
+    {
+        /** @brief 이 에셋 종류입니다(파일 규칙 없이 공유 캐시로만 찾는다). */
+        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makeCacheOnly( "LoadingTipsRead", {} );
+
+        vector<string> _tips{};
+
+        /** @brief @p assetID 의 팁 파일을 읽습니다. 읽지 못하면 오류를 남기고 false 이며 캐시는 값을 두지 않는다. */
+        [[nodiscard]] bool loadFromAsset( const AssetID& assetID )
+        {
+            return XMLReadUtil::loadAssetDocument( assetID, "LoadingTips", [this]( const XMLDocument& document, const XMLNode& root, ValidationContext& context )
+            { return LoadingScreenSubsystemInternal::readTips( document, root, context, _tips ); } );
+        }
+    };
+
+    SW_DECLARE_SHARED_ASSET_CACHE( SW_GAME_API_EXTERN_TEMPLATE, LoadingTipsRead );
+    SW_MODULE_SHARED_ASSET_CACHE( LoadingTipsRead, LoadingTipsRead, SW_GAME_API, LoadingTipsRead::kAssetType.withLoader( AssetTypeLoader::of<LoadingTipsRead>( MemoryTag::Game ) ) );
 
     LoadingScreenSubsystem::LoadingScreenSubsystem()
         : _loadingScreenPort{ *this }
@@ -297,8 +323,11 @@ namespace sw
     bool LoadingScreenSubsystem::loadTipsFromAsset( const AssetID& assetID, vector<string>& outTips )
     {
         outTips.clear();
-        return XMLReadUtil::loadAssetDocument( assetID, "LoadingTips", [&outTips]( const XMLDocument& document, const XMLNode& root, ValidationContext& context )
-        { return LoadingScreenSubsystemInternal::readTips( document, root, context, outTips ); } );
+        const shared_ptr<const LoadingTipsRead> pRead = SharedAssetCache<LoadingTipsRead>::acquireRetained( assetID.view() ).snapshot();
+        if ( pRead == nullptr )
+            return false; // 읽기가 까닭을 남겼다
+        outTips = pRead->_tips;
+        return true;
     }
 
     bool LoadingScreenSubsystem::loadTipsFromDetachedText( string_view xmlText, string_view sourceName, vector<string>& outTips )

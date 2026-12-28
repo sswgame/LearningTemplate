@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Diagnostics/CacheStats.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 
@@ -12,6 +13,7 @@
 
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Serialization/Serializer/PropertyTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestGameSettings )
 
@@ -155,6 +157,30 @@ SW_TEST_CASE( GameSettingsTest, WrittenValuesRoundTrip )
     SW_EXPECT_TRUE( read._gameFeatures == again._gameFeatures );
     SW_EXPECT_TRUE( read._onlineHubReconnect == again._onlineHubReconnect );
     SW_EXPECT_EQUAL( read._minSessionKickVote, again._minSessionKickVote );
+}
+
+/**
+ * @brief [GameSettingsTest] 게임 팩을 다시 읽으면 gamesettings 파일을 다시 읽지 않고 쥐어 둔 것을 베낀다 — 앞에서 고친 값은 남지 않는다
+ * @details 게임 인스턴스가 다시 설 때마다 같은 파일을 읽던 자리다. "다시 읽지 않았다" 는 공유 캐시의 실패(miss) 수로 본다.
+ */
+SW_TEST_CASE( GameSettingsTest, PackSettingsAreReadOnceAndCopied )
+{
+    sw::GamePack first;
+    SW_REQUIRE_TRUE( sw::PropertyTestUtil::applyText( first, "_packRoot", "game" ) );
+    SW_REQUIRE_TRUE( first.load() );
+    const sw::CacheStatsCounters* const pStats = sw::CacheStats::getOrCreate( "GameSettingsRead" ).getCounters();
+    SW_REQUIRE_TRUE( pStats != nullptr );
+    const uint64 missCount = pStats->getMissCount();
+
+    const sw::string language    = first._data._defaultLanguage;
+    first._data._defaultLanguage = "changed_by_the_instance";
+
+    sw::GamePack second;
+    SW_REQUIRE_TRUE( sw::PropertyTestUtil::applyText( second, "_packRoot", "game" ) );
+    SW_REQUIRE_TRUE( second.load() );
+    SW_EXPECT_EQUAL( missCount, pStats->getMissCount() );
+    SW_EXPECT_EQUAL( language, second._data._defaultLanguage );
+    SW_EXPECT_TRUE( second._data._startMap.isSet() );
 }
 
 SW_TEST_FILE_END()

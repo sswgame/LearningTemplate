@@ -31,9 +31,9 @@ namespace sw
         constexpr auto kReadShadowLocalCullSlotLimit     = &tryGetEngineConfigNumber<&EngineConfig::_render, &RenderSettings::_shadowLocalCullSlotLimit>;
     } // namespace
 
-    SW_AUTOMATION_WATCH( renderQualityTexturePoolMegabytes, "RenderQuality.TexturePoolMegabytes", "Texture streaming pool budget (MB) the renderer reads each frame", kReadTexturePoolMegabytes, Render );
+    SW_AUTOMATION_WATCH( renderQualityTexturePoolMegabytes, "RenderQuality.TexturePoolMegabytes", "Texture streaming pool budget (MB) the renderer reads each frame", kReadTexturePoolMegabytes, DrawnFrame );
     SW_AUTOMATION_WATCH( renderQualityShadowLocalMinTileResolution, "RenderQuality.ShadowLocalMinTileResolution",
-                         "Smallest local shadow atlas tile side (texels) the renderer reads each frame", kReadShadowLocalMinTileResolution, Render );
+                         "Smallest local shadow atlas tile side (texels) the renderer reads each frame", kReadShadowLocalMinTileResolution, DrawnFrame );
     SW_AUTOMATION_WATCH( renderQualityShadowLocalCullSlotLimit, "RenderQuality.ShadowLocalCullSlotLimit", "Local shadow lights that get their own culling slot each frame",
-                         kReadShadowLocalCullSlotLimit, Render );
+                         kReadShadowLocalCullSlotLimit, DrawnFrame );
 } // namespace sw
