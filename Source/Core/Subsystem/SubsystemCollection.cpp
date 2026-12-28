@@ -75,11 +75,12 @@ namespace sw
         , _initializedList{}
         , _stoppedList{}
         , _initTimings{}
-        , _shutdownTimings{}
         , _error{}
         , _entries{}
         , _mountedList{}
         , _pParent{ pParent }
+        , _pShutdownOwnerName{ nullptr }
+        , _pfnShutdownStep{ nullptr }
         , _bSorted{ SW_FALSE }
         , _bTimingEnabled{ SW_FALSE }
     {
@@ -296,27 +297,24 @@ namespace sw
     void SubsystemCollection::shutdownOwned()
     {
         // 모두를 멈춘 뒤에 놓는다 — 한 서브시스템이 비우는 남은 일(완료 콜백)이 먼저 놓인 다른 서브시스템을 부르지 않게.
-        // 시계가 없는 범위(코어)는 재지 않고 목록도 잡지 않는다 — 코어 범위의 소멸이 종료 누수 보고를 하므로 그때 산 목록이 보고에 찍힌다.
-        _shutdownTimings.clear();
-        const size_t ownedCount = _initializedList.size();
-        if ( _bTimingEnabled )
-            _shutdownTimings.resize( ownedCount );
-        for ( size_t order = ownedCount; order > 0; --order )
+        for ( size_t order = _initializedList.size(); order > 0; --order )
         {
-            Subsystem* const           pSubsystem = _ownedList[_initializedList[order - 1]]._pSubsystem;
-            const MonotonicNanoseconds start      = _bTimingEnabled ? MonotonicClock::now() : MonotonicNanoseconds{};
+            Subsystem* const pSubsystem = _ownedList[_initializedList[order - 1]]._pSubsystem;
             pSubsystem->stopSubsystem();
-            if ( _bTimingEnabled )
-                _shutdownTimings[ownedCount - order] = { pSubsystem->getSubsystemName(), ( MonotonicClock::now() - start ).toMicroseconds() };
+            if ( _pfnShutdownStep != nullptr )
+            {
+                StringBuilder<constant::buffer::kMax128> stepName;
+                stepName.append( pSubsystem->getSubsystemName() ).append( " stop" );
+                _pfnShutdownStep( _pShutdownOwnerName, stepName.c_str() );
+            }
         }
         while ( _initializedList.empty() == false )
         {
-            const uint32 index = _initializedList.back();
+            Subsystem* const pSubsystem = _ownedList[_initializedList.back()]._pSubsystem;
             _initializedList.pop_back();
-            const MonotonicNanoseconds start = _bTimingEnabled ? MonotonicClock::now() : MonotonicNanoseconds{};
-            _ownedList[index]._pSubsystem->shutdownSubsystem();
-            if ( _bTimingEnabled )
-                _shutdownTimings[ownedCount - 1 - _initializedList.size()]._micros += ( MonotonicClock::now() - start ).toMicroseconds();
+            pSubsystem->shutdownSubsystem();
+            if ( _pfnShutdownStep != nullptr )
+                _pfnShutdownStep( _pShutdownOwnerName, pSubsystem->getSubsystemName() );
         }
     }
 
@@ -354,8 +352,6 @@ namespace sw
         _stoppedList.shrink_to_fit();
         _initTimings.clear();
         _initTimings.shrink_to_fit();
-        _shutdownTimings.clear();
-        _shutdownTimings.shrink_to_fit();
         _bSorted = SW_FALSE;
     }
 

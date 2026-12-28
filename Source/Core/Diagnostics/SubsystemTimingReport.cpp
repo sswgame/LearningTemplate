@@ -5,14 +5,18 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/BuildConfig.h"
 #include "Core/Base/Constants.h"
+#include "Core/Diagnostics/ShutdownPhaseLog.h"
 #include "Core/String/StringBuilder.h"
 
 namespace sw
 {
-    void SubsystemTimingReport::enableTiming( [[maybe_unused]] SubsystemCollection& collection )
+    void SubsystemTimingReport::enableTiming( [[maybe_unused]] SubsystemCollection& collection, [[maybe_unused]] const utf8* pOwnerName )
     {
         if constexpr ( build::kShipping == false )
+        {
             collection.setTimingEnabled( true );
+            collection.setShutdownStepListener( pOwnerName, &ShutdownPhaseLog::write );
+        }
     }
 
     string SubsystemTimingReport::describe( vector<SubsystemCollection::SubsystemTiming> timings )

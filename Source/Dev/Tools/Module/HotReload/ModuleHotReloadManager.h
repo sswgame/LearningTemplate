@@ -41,7 +41,6 @@
 namespace sw
 {
     class FileChangeWatcher;
-    class PhaseTimings;
     class Subscription;
 
     enum class ModuleOpenMode : uint8; // 헤드리스 작업 등록 줄이 고르는 값이라 Engine/Base/CommandletRegistration.h 에 정의한다
@@ -273,10 +272,10 @@ namespace sw
         /** @brief @p context 의 섀도 복사본을 쓰는 데 필요한 입력(의존 모듈과 등록된 모듈의 라이브러리 이름)을 채웁니다. */
         void populateShadowCopyParams( const ModuleRecord& context, ShadowCopyParams& outParams ) const;
         /**
-         * @brief 모듈 핸들을 언로드하고 단계(flush · unregisterTypes · freeLibrary) 시간을 @p pTimings 에 더합니다(nullptr 이면 재지 않는다).
+         * @brief 모듈 핸들을 언로드하고 단계(flush · unregisterTypes · freeLibrary)가 끝날 때마다 한 줄을 남깁니다(`ShutdownPhaseLog`).
          * @details 섀도 사본은 지우지 않는다 — 종료는 모두 내린 뒤 폴더를 한 번 훑고(`removeCopies`), 등록 실패는 부른 쪽이 그 사본을 지운다.
          */
-        void unloadModule( ModuleRecord& context, PhaseTimings* pTimings );
+        void unloadModule( ModuleRecord& context );
         /**
          * @brief `loadSharedModule` 로 올린 공용 모듈을 올린 순서의 거꾸로 내립니다(등록을 제 이름으로 해제하고 라이브러리를 놓는다).
          * @details 공용 모듈은 그것을 링크하는 모듈보다 오래 살아야 하므로 `shutdown` 이 리로드 대상을 모두 내린 뒤에 부른다. 라이브러리는 프로세스 전역이라 매니저가 놓지 않으면

@@ -9,7 +9,7 @@
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Diagnostics/PhaseTimings.h"
+#include "Core/Diagnostics/ShutdownPhaseLog.h"
 #include "Core/Event/EventDispatcherSubsystem.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Module/DynamicLibrary.h"
@@ -17,6 +17,7 @@
 #include "Core/Process/Process.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/FormatString.h"
+#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 #include "Core/Task/TaskSubsystem.h"
@@ -75,13 +76,6 @@ namespace sw
                 return nullptr;
             }
 #endif
-
-            /** @brief 단계표가 있을 때만 @p pPhaseName 단계를 찍습니다(`unloadModule` — 시간을 남기지 않는 호출은 표를 넘기지 않는다). */
-            static void markPhase( PhaseTimings* pTimings, const utf8* pPhaseName )
-            {
-                if ( pTimings != nullptr )
-                    pTimings->mark( pPhaseName );
-            }
 
             /**
              * @brief 두 모듈 이름이 같은 모듈 파일을 가리키는지 봅니다.
@@ -192,17 +186,21 @@ namespace sw
         _onBeforeCommitBatch.removeAll();
         _reloadHolds.removeAll();
 
-        // 단계마다 걸린 시간을 한 줄로 남긴다(ModuleUnloadStage 의 몫을 가른다). `SW_PROFILE_SCOPE` 는 쓰지 않는다 — 종료 뒤에는 프레임 표가 다시 접히지 않고,
-        // 소멸자의 두 번째 호출 · 엔진 없는 테스트에서는 구간이 찾는 프로파일러 서비스가 없다.
-        PhaseTimings timings;
-        timings.begin();
+        // 단계가 끝날 때마다 한 줄을 남긴다(ModuleUnloadStage 의 몫은 줄의 시각 차이로 가른다). `SW_PROFILE_SCOPE` 는 쓰지 않는다 — 종료 뒤에는 프레임 표가 다시 접히지 않고,
+        // 소멸자의 두 번째 호출 · 엔진 없는 테스트에서는 구간이 찾는 프로파일러 서비스가 없다. 모듈이 없는 호출(그 두 번째 호출)은 남기지 않는다.
+        const bool bHasModules = _moduleMap.empty() == false;
+        const auto logPhase    = [bHasModules]( const utf8* pPhaseName )
+        {
+            if ( bHasModules )
+                ShutdownPhaseLog::write( "ModuleHotReload", pPhaseName );
+        };
         _buildWatch.stopWatching();
-        timings.mark( "stopWatching" );
+        logPhase( "stopWatching" );
 
         // 언로드를 미룬 옛 라이브러리를 먼저 언로드한다. 그것들은 같은 배치의 미룬 라이브러리나 지금 살아 있는 라이브러리에 바인딩돼 있으므로, 살아
         // 있는 모듈을 먼저 언로드하면 옛 라이브러리의 정적 소멸자가 언로드된 코드로 점프할 수 있다.
         _deferredUnloadQueue.unloadAll();
-        timings.mark( "deferredUnload" );
+        logPhase( "deferredUnload" );
 
         vector<string> names;
         names.reserve( _moduleMap.size() );
@@ -217,23 +215,21 @@ namespace sw
         if ( bSorted == false && _bReloadGraphBroken == SW_FALSE )
             SW_LOG_ERROR_ID( "ModuleHotReloadManager.TopologicalSortFailedDuring", "Topological sort failed during shutdown — unloading in arbitrary order" );
         const vector<string>& unloads = bSorted ? orders : names;
-        timings.mark( "sortOrder" );
+        logPhase( "sortOrder" );
         for ( size_t index = 0; index < unloads.size(); ++index )
         {
             const string& name = bSorted ? unloads[unloads.size() - 1 - index] : unloads[index];
             if ( ModuleRecord* const pRecord = findRecord( name ) )
-                unloadModule( *pRecord, &timings );
+                unloadModule( *pRecord );
         }
         clearRecords();
         unloadSharedModules();
-        timings.mark( "sharedModules" );
+        logPhase( "sharedModules" );
 
         // 사본은 모두 내린 뒤 한 번 훑어 지운다. 내리기 전에 훑으면 Windows 는 매핑된 사본마다 지우기가 지고, 모듈마다 또 지웠다.
         // 공용 모듈은 원본을 바로 연다(`loadSharedModule`) — 이 폴더에 사본이 없다. 지운 수일 뿐이고, 못 지운 것(프로세스 끝까지 둔 라이브러리)은 실행 뿌리째 주인 정리(`OutputCleanup`)가 거둔다.
         (void)ModuleShadowCopy::removeCopies( ModuleShadowCopy::getCopyFolder() );
-        timings.mark( "removeCopies" );
-        if ( unloads.empty() == false )
-            SW_LOG_INFO_ID( "ModuleHotReloadManager.ShutdownPhases", "모듈 종료 단계(모듈 %# 개): %#", unloads.size(), timings.describe() );
+        logPhase( "removeCopies" );
     }
 
     bool ModuleHotReloadManager::loadSharedModule( string_view moduleName )
@@ -314,7 +310,7 @@ namespace sw
         // 섀도 파일이 프로세스 끝까지 남으므로, 등록을 거두기 전에 평소처럼 내린다.
         if ( moduleRecord._library.isValid() )
         {
-            unloadModule( moduleRecord, nullptr ); // 등록 실패의 정리라 시간을 남기지 않는다
+            unloadModule( moduleRecord );
             ModuleShadowCopy::removeArtifacts( moduleRecord._tempModulePath );
         }
         const auto recordIt = ContainerUtil::find( _moduleMap, moduleName );
@@ -870,7 +866,7 @@ namespace sw
         prepared._sourceStat = FileStat{};
     }
 
-    void ModuleHotReloadManager::unloadModule( ModuleRecord& context, PhaseTimings* pTimings )
+    void ModuleHotReloadManager::unloadModule( ModuleRecord& context )
     {
         if ( context._client.isBound() && context._library.isValid() )
             context._client.get()->onBeforeReload();
@@ -878,16 +874,18 @@ namespace sw
         if ( context._library.isValid() == false )
             return;
         SW_LOG_INFO_ID( "ModuleHotReloadManager.UnloadingModuleHandle", "Unloading module %# (handle=%#)", context._moduleName.c_str(), context._library.getView().getOSHandle() );
+        StringBuilder<constant::buffer::kMax128> owner;
+        owner.append( "Module " ).append( context._moduleName.c_str() );
         flushTasksBeforeUnload();
-        ModuleHotReloadManagerInternal::markPhase( pTimings, "flush" ); // onBeforeReload 도 이 칸에 든다
-        // 등록 걷기와 이미지 내리기를 따로 잰다. 서비스가 없으면 `ModuleLibrary::unload` 가 등록을 걷지 않고 라이브러리를 둔다 — 같은 조건에서만 먼저 걷는다.
+        ShutdownPhaseLog::write( owner.c_str(), "flush" ); // onBeforeReload 도 이 칸에 든다
+        // 등록 걷기와 이미지 내리기를 따로 남긴다. 서비스가 없으면 `ModuleLibrary::unload` 가 등록을 걷지 않고 라이브러리를 둔다 — 같은 조건에서만 먼저 걷는다.
         if ( engine::isEveryEngineSubsystemBound() )
         {
             context._library.unregisterTypes();
-            ModuleHotReloadManagerInternal::markPhase( pTimings, "unregisterTypes" );
+            ShutdownPhaseLog::write( owner.c_str(), "unregisterTypes" );
         }
         context._library.unload();
-        ModuleHotReloadManagerInternal::markPhase( pTimings, "freeLibrary" );
+        ShutdownPhaseLog::write( owner.c_str(), "freeLibrary" );
     }
 
     void ModuleHotReloadManager::unloadSharedModules()

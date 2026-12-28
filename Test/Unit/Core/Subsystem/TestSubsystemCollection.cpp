@@ -2,6 +2,7 @@
 #include "pch.h"
 
 #include "Core/Diagnostics/SubsystemTimingReport.h"
+#include "Core/Log/Backend/AsyncLogBackend.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -9,6 +10,8 @@
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/Log/FormattedLogCapture.h"
+#include "Unit/Core/Log/ScopedGlobalLogBackend.h"
 
 SW_TEST_FILE_BEGIN( TestSubsystemCollection )
 
@@ -499,29 +502,52 @@ SW_TEST_CASE( SubsystemCollectionTest, DetachedSubsystemInitializesUnderItsMemor
 }
 
 /**
- * @brief [SubsystemTimingReportTest] 켠 목록만 초기화 · 종료 시간을 이름과 함께 남기고, 켜지 않은 목록은 비어 있다
+ * @brief [SubsystemTimingReportTest] 켠 목록만 초기화 시간을 이름과 함께 남기고 종료 단계마다 한 줄을 적는다. 켜지 않은 목록은 비어 있고 조용하다
+ * @details 변이: 줄을 끝에 모아 한 번 적거나 멈춤 패스를 빼면 줄 수와 순서가 달라진다.
  */
-SW_TEST_CASE( SubsystemTimingReportTest, EnabledCollectionRecordsEverySubsystem )
+SW_TEST_CASE( SubsystemTimingReportTest, EnabledCollectionRecordsInitTimeAndLogsEachShutdownStep )
 {
-    SubsystemRecorder   recorder;
-    SubsystemCollection collection;
-    collection.add( sw::make_unique<RecordingSubsystem>( recorder, "Second", vector<const utf8*>{ "First" } ) );
-    collection.add( sw::make_unique<RecordingSubsystem>( recorder, "First", vector<const utf8*>{} ) );
-    SubsystemTimingReport::enableTiming( collection );
-    SW_REQUIRE_TRUE( collection.initializeAll( kTestClient ) );
-    const vector<SubsystemCollection::SubsystemTiming>& initTimings = collection.getInitTimings();
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), initTimings.size() );
-    SW_EXPECT_EQUAL( string( "First" ), string( initTimings[0]._pName ) ); // 초기화한 순서
-    SW_EXPECT_EQUAL( string( "Second" ), string( initTimings[1]._pName ) );
-    SW_EXPECT_TRUE( initTimings[0]._micros >= 0 && initTimings[1]._micros >= 0 );
-    collection.shutdownAll();
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), collection.getShutdownTimings().size() );
-    SW_EXPECT_EQUAL( string( "Second" ), string( collection.getShutdownTimings()[0]._pName ) ); // 내린 순서
+    AsyncLogBackend                       logger;
+    unique_ptr<test::FormattedLogCapture> output   = make_unique<test::FormattedLogCapture>();
+    test::FormattedLogCapture* const      pCapture = output.get();
+    SW_REQUIRE_TRUE( logger.addOutput( std::move( output ) ) );
+    logger.initialize();
+    {
+        const test::ScopedGlobalLogBackend globalBackendSwap{ logger };
 
-    SubsystemCollection untimed;
-    untimed.add( sw::make_unique<RecordingSubsystem>( recorder, "Untimed", vector<const utf8*>{} ) );
-    SW_REQUIRE_TRUE( untimed.initializeAll( kTestClient ) );
-    SW_EXPECT_TRUE( untimed.getInitTimings().empty() );
+        SubsystemRecorder   recorder;
+        SubsystemCollection collection;
+        collection.add( sw::make_unique<RecordingSubsystem>( recorder, "Second", vector<const utf8*>{ "First" } ) );
+        collection.add( sw::make_unique<RecordingSubsystem>( recorder, "First", vector<const utf8*>{} ) );
+        SubsystemTimingReport::enableTiming( collection, "Timed" );
+        SW_REQUIRE_TRUE( collection.initializeAll( kTestClient ) );
+        const vector<SubsystemCollection::SubsystemTiming>& initTimings = collection.getInitTimings();
+        SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), initTimings.size() );
+        SW_EXPECT_EQUAL( string( "First" ), string( initTimings[0]._pName ) ); // 초기화한 순서
+        SW_EXPECT_EQUAL( string( "Second" ), string( initTimings[1]._pName ) );
+        SW_EXPECT_TRUE( initTimings[0]._micros >= 0 && initTimings[1]._micros >= 0 );
+        collection.shutdownAll();
+
+        SubsystemCollection untimed;
+        untimed.add( sw::make_unique<RecordingSubsystem>( recorder, "Untimed", vector<const utf8*>{} ) );
+        SW_REQUIRE_TRUE( untimed.initializeAll( kTestClient ) );
+        SW_EXPECT_TRUE( untimed.getInitTimings().empty() );
+        untimed.shutdownAll();
+    }
+    logger.shutdown();
+
+    vector<string> stepLines;
+    for ( const string& line : pCapture->_formattedList )
+    {
+        if ( StringUtil::contains( line, "Shutdown.PhaseEnded" ) )
+            stepLines.push_back( line );
+    }
+    const utf8* const expectedArray[] = { "Timed 종료 단계 끝: Second stop", "Timed 종료 단계 끝: First stop", "Timed 종료 단계 끝: Second", "Timed 종료 단계 끝: First" };
+    SW_REQUIRE_EQUAL( SW_COUNT_OF( expectedArray ), stepLines.size() );
+    for ( size_t index = 0; index < SW_COUNT_OF( expectedArray ); ++index )
+    {
+        SW_EXPECT_TRUE_MSG( StringUtil::contains( stepLines[index], expectedArray[index] ), stepLines[index].c_str() );
+    }
 }
 
 /** @brief [SubsystemTimingReportTest] 요약 글은 오래 걸린 순 `이름=ms` 이고 1 ms 미만은 뺀다 */

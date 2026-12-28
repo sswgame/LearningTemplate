@@ -297,7 +297,7 @@ namespace sw
             // 모듈 서브시스템의 자식 범위를 매다는 자리 — 기동 단계(모듈을 올리고 내리는 단계)보다 오래 살아야 해 공용 범위에 둔다. 프로세스 범위는 범위 사슬의
             // 뿌리다: 호스트가 범위를 넘겼으면 그것, 넘기지 않은 실행(테스트 하네스)은 코어 범위가 뿌리다.
             _sharedScope.emplaceSubsystem<ModuleRegistrationHostSubsystem>( pHostScope != nullptr ? *pHostScope : _coreScope, _startup, hostMask );
-            SubsystemTimingReport::enableTiming( _sharedScope ); // 시동 요약 로그의 서브시스템별 시간
+            SubsystemTimingReport::enableTiming( _sharedScope, "EngineShared" ); // 시동 요약의 서브시스템별 시간 · 종료 단계 줄
             if ( _sharedScope.initializeAll( hostMask ) == false )
             {
                 SW_LOG_ERROR_ID( "Engine.EngineServicesFailed", "Engine services failed: %#", _sharedScope.getError().c_str() );
@@ -345,7 +345,7 @@ namespace sw
         TelemetrySubsystem& telemetryService = _startup.get<TelemetrySubsystem>();
 
         // 초기화의 순서는 손으로 적지 않는다. 서브시스템마다 먼저 서야 하는 것을 적고, 여기서는 위상 순서로 부른다. 종료와 해제는 그 역순이다(`shutdown`).
-        SubsystemTimingReport::enableTiming( _startup );
+        SubsystemTimingReport::enableTiming( _startup, "Engine" );
         const bool bStarted = _startup.initializeAll( hostMask );
         // 서지 않은 것(전용 서버 · 헤드리스 · 실패)은 nullptr 다. 실패의 이유는 App 이 종료 코드를 고를 때 읽는다.
         // Server 타깃 — 렌더러 창구가 없다. RHI 는 nullptr 로 남고, 아래 루프는 그것을 보고 건너뛴다.
@@ -419,8 +419,6 @@ namespace sw
         // 초기화한 단계만 역순으로 내린다: UI → 텔레메트리 → 씬의 디바이스 → 렌더 스레드 → 렌더러 → RHI → 씬 → 입력 · 오디오 → 모듈 라이브러리 → 태스크 → 셰이더 캐시.
         // 범위째 내린다 — 모듈 서브시스템의 자식 범위(배포는 정적 링크한 모듈이 여기 남아 있다)가 기동 단계보다 먼저 내려간다.
         _startup.shutdownAll();
-        // 서브시스템마다의 종료 시간 — 로그 없이 오래 걸린 종료가 어느 것인지 보인다(시동 줄 `App.StartupPhasesHostScopeMs` 의 짝). 공용 범위는 아래 소멸이 내린다.
-        SW_LOG_INFO_ID( "Engine.ShutdownSubsystemsMs", "Shutdown subsystems (ms): %#", SubsystemTimingReport::describe( _startup.getShutdownTimings() ).c_str() );
         // 디버그 키 액션 맵은 입력 매니저를 가리킨다 — 매니저가 소멸하기(Input 의 해제 자리) 전에 놓는다(호스트 루프가 처음 돌릴 때 만든다).
         // 기동이 공용 범위 전에 멈췄으면(크래시 보고 프로세스 · 코어 실패) 맵이 없다.
         if ( _pDebugKeyActions != nullptr )

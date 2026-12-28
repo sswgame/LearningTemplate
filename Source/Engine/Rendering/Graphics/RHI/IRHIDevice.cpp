@@ -14,10 +14,12 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Diagnostics/CallStackCapture.h"
+#include "Core/Diagnostics/ShutdownPhaseLog.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Process/Process.h"
+#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Time/BusyTimeAccumulator.h"
 
@@ -517,8 +519,11 @@ namespace sw
 
     void IRHIDevice::logShutdownPhase( const utf8* pPhaseName ) const
     {
-        if ( _bShutDown == SW_FALSE )
-            SW_LOG_INFO_ID( "RHI.ShutdownPhase", "RHI %# 종료 단계 끝: %#", getBackendName(), pPhaseName );
+        if ( _bShutDown == SW_TRUE )
+            return;
+        StringBuilder<constant::buffer::kMax64> owner;
+        owner.append( "RHI " ).append( getBackendName() );
+        ShutdownPhaseLog::write( owner.c_str(), pPhaseName );
     }
 
     void IRHIDevice::releaseAfterGPUWait( bool bIdle )
