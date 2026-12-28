@@ -65,22 +65,31 @@ function(sw_get_scenario_file_internal scenario_id out)
 	sw_log(Test FATAL_ERROR "Scenario: '${scenario_id}' is not a dev/<domain>/… asset id (domains: ${list_scenario_domain})")
 endfunction()
 
-# 체인 구성의 선언 표 — 차례로 도는 체인(`_sequentialChains`)과 맨 뒤에 둘 시나리오(`_runLast`). 이름 · 접두로 고르면 이름을 바꾼 시나리오가 조용히 다른 체인 · 다른 차례로 간다.
+# 체인 구성의 선언 표 — 차례로 도는 체인(`_sequentialChains`) · 맨 뒤에 둘 시나리오(`_runLast`) · 혼자 도는 항목 가운데 겹쳐 돌아도 되는 것(`_overlap`).
+# 이름 · 접두로 고르면 이름을 바꾼 시나리오가 조용히 다른 체인 · 다른 차례로 간다.
 set(scenario_chains_file "${CMAKE_SOURCE_DIR}/Config/Verify/ScenarioChains.json")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${scenario_chains_file}")
-sw_require_json_value(run_last_count "${scenario_chains_file}" LENGTH _runLast)
-set(list_run_last_scenario "")
-if(run_last_count GREATER 0)
-	math(EXPR run_last_index_last "${run_last_count} - 1")
-	foreach(run_last_index RANGE ${run_last_index_last})
-		sw_require_json_value(run_last_path "${scenario_chains_file}" _runLast ${run_last_index})
-		sw_get_scenario_file_internal("${run_last_path}" run_last_file)
-		if(NOT EXISTS "${run_last_file}")
-			sw_log(Test FATAL_ERROR "Scenario: ${scenario_chains_file}: _runLast '${run_last_path}' does not exist - drop or fix the line")
-		endif()
-		list(APPEND list_run_last_scenario "${run_last_path}")
-	endforeach()
-endif()
+
+# 선언 표의 시나리오 목록 @p key 를 읽는다. 가리키는 시나리오가 없으면 구성을 세운다.
+function(sw_read_scenario_list_internal key out)
+	sw_require_json_value(entry_count "${scenario_chains_file}" LENGTH ${key})
+	set(list_entry "")
+	if(entry_count GREATER 0)
+		math(EXPR entry_index_last "${entry_count} - 1")
+		foreach(entry_index RANGE ${entry_index_last})
+			sw_require_json_value(entry_path "${scenario_chains_file}" ${key} ${entry_index})
+			sw_get_scenario_file_internal("${entry_path}" entry_file)
+			if(NOT EXISTS "${entry_file}")
+				sw_log(Test FATAL_ERROR "Scenario: ${scenario_chains_file}: ${key} '${entry_path}' does not exist - drop or fix the line")
+			endif()
+			list(APPEND list_entry "${entry_path}")
+		endforeach()
+	endif()
+	set(${out} "${list_entry}" PARENT_SCOPE)
+endfunction()
+
+sw_read_scenario_list_internal(_runLast list_run_last_scenario)
+sw_read_scenario_list_internal(_overlap list_overlap_scenario)
 # 백엔드 하나에서만 도는 몫(SPLIT all 체인 전체 · SPLIT independent 체인의 돌아가며 도는 시나리오)이 함께 띄우는 자식 수. 이 플랫폼의 백엔드 수 이상이면 몫을 떼지 않는다.
 sw_require_json_value(one_backend_slots "${scenario_chains_file}" _oneBackendSlots)
 if(NOT one_backend_slots MATCHES "^[1-9][0-9]*$")
@@ -227,16 +236,16 @@ function(sw_add_load_scenario_internal load_path)
 	endif()
 endfunction()
 
-# 혼자 도는 시나리오 항목 하나 — 기본 백엔드 한 프로세스(RUN_SERIAL). App 인자는 나머지 인자(`-EnableEditor` …) · `-scenario=` · 그 시나리오의 `<Launch>` 차례다.
+# 혼자 도는 시나리오 항목 하나 — 기본 백엔드 한 프로세스. App 인자는 나머지 인자(`-EnableEditor` …) · `-scenario=` · 그 시나리오의 `<Launch>` 차례다.
 # SCALE <규모>: 부하 시나리오의 규모. `<Launch>` 값의 `{scale}` 을 그 수로 바꾼다(ScenarioLaunch.cmake).
-# OVERLAP: 체인에 넣지 못할 뿐 프로세스 밖 상태(전경 · 커서 · 빌드 트리)를 쓰지 않고 시간도 재지 않는 시나리오 — RUN_SERIAL 을 걸지 않아 다른 항목과 겹쳐 돈다(슬롯 하나).
+# RUN_SERIAL 을 건다. 선언 표 `_overlap` 에 적은 것(프로세스 밖 상태를 쓰지 않고 시간도 재지 않는다)만 빼서 다른 항목과 겹쳐 돈다(슬롯 하나).
 function(sw_add_serial_scenario_internal test_name label timeout scenario_path)
-	cmake_parse_arguments(PARSE_ARGV 4 ARG "OVERLAP" "SCALE" "")
+	cmake_parse_arguments(PARSE_ARGV 4 ARG "" "SCALE" "")
 	sw_get_scenario_file_internal("${scenario_path}" scenario_file)
 	sw_read_scenario_launch(list_launch "${scenario_file}" ${ARG_SCALE})
 	sw_register_scenarios("${scenario_path}")
 	set(list_serial_property RUN_SERIAL TRUE)
-	if(ARG_OVERLAP)
+	if(scenario_path IN_LIST list_overlap_scenario)
 		set(list_serial_property "")
 	endif()
 	sw_add_app_test(${test_name} LABEL ${label} TIMEOUT ${timeout}
@@ -244,17 +253,13 @@ function(sw_add_serial_scenario_internal test_name label timeout scenario_path)
 		PROPERTIES ${list_serial_property} SKIP_RETURN_CODE ${SW_EXIT_CODE_Skipped})
 endfunction()
 
-# 혼자 도는 시나리오 묶음 — SCENARIOS(에셋 id)마다 `hostgpu` 항목 `<test_prefix>.<파일 줄기>` 하나. ARGS 는 App 에 더 줄 인자다. OVERLAP 은 항목마다 그대로 넘긴다.
+# 혼자 도는 시나리오 묶음 — SCENARIOS(에셋 id)마다 `hostgpu` 항목 `<test_prefix>.<파일 줄기>` 하나. ARGS 는 App 에 더 줄 인자다.
 function(sw_add_serial_scenarios_internal test_prefix timeout)
-	cmake_parse_arguments(PARSE_ARGV 2 ARG "OVERLAP" "" "SCENARIOS;ARGS")
-	set(list_overlap "")
-	if(ARG_OVERLAP)
-		set(list_overlap OVERLAP)
-	endif()
+	cmake_parse_arguments(PARSE_ARGV 2 ARG "" "" "SCENARIOS;ARGS")
 	foreach(scenario_path IN LISTS ARG_SCENARIOS)
 		get_filename_component(scenario_name "${scenario_path}" NAME)
 		string(REGEX REPLACE "\\.scenario\\.xml$" "" scenario_name "${scenario_name}")
-		sw_add_serial_scenario_internal(${test_prefix}.${scenario_name} hostgpu ${timeout} "${scenario_path}" ${list_overlap} ${ARG_ARGS})
+		sw_add_serial_scenario_internal(${test_prefix}.${scenario_name} hostgpu ${timeout} "${scenario_path}" ${ARG_ARGS})
 	endforeach()
 endfunction()
 
@@ -356,12 +361,12 @@ if(active_game_target)
 	sw_add_scenario_chain_internal(Scenario.${pack} 300 LINUX SPLIT independent SCENARIOS ${list_scenario})
 
 	# 데스크톱 시나리오 — OS 전역 상태(커서 클립 · 전경)를 쓰거나, 프로세스를 끝내거나, 다시 시작해야 반영되는 설정을 보므로 체인에 넣지 못하고(백엔드 넷이 동시에 돈다)
-	# 하나씩 기본 백엔드 한 프로세스로 혼자 돈다(RUN_SERIAL — 다른 항목의 창이 전경을 빼앗지 않게). 언리얼 Gauntlet 이 데스크톱 테스트를 따로 도는 것과 같다.
+	# 기본 백엔드 한 프로세스로 따로 돈다. 다른 항목의 창이 전경을 빼앗지 않게 RUN_SERIAL 이고, 그럴 것이 없는 것만 `_overlap` 에 적어 겹쳐 돈다. 언리얼 Gauntlet 이 데스크톱 테스트를 따로 도는 것과 같다.
 	list(TRANSFORM list_automation_dir APPEND "/desktop/*.scenario.xml" OUTPUT_VARIABLE list_desktop_glob)
 	sw_glob_scenarios_internal(list_desktop_scenario ${list_desktop_glob})
 	sw_add_serial_scenarios_internal(Scenario.${pack}.desktop 300 SCENARIOS ${list_desktop_scenario})
 	# 편집기를 켠 데스크톱 시나리오 — 프로세스 밖 상태(빌드 트리의 모듈 판 머리 · 다시 지은 모듈 · Config/Editor)를 바꾸므로 백엔드 넷이 함께 도는 체인에 넣지 못한다.
-	# 하나씩 기본 백엔드 한 프로세스로 혼자 돈다(RUN_SERIAL). 모듈을 다시 짓는 동안을 담아 시한이 길다. 예: 플레이 중 리로드(`play_reload`).
+	# 기본 백엔드 한 프로세스로 따로 돈다(RUN_SERIAL, 실행 폴더에만 쓰는 것은 `_overlap`). 모듈을 다시 짓는 동안을 담아 시한이 길다. 예: 플레이 중 리로드(`play_reload`).
 	if(TARGET EditorModule)
 		list(TRANSFORM list_automation_dir APPEND "/desktop/editor/*.scenario.xml" OUTPUT_VARIABLE list_desktop_editor_glob)
 		sw_glob_scenarios_internal(list_desktop_editor_scenario ${list_desktop_editor_glob})
@@ -413,16 +418,16 @@ if(TARGET EditorModule)
 endif()
 
 # 백엔드 교체 — 한 프로세스가 네 백엔드를 차례로 건넌다. 넷이 모두 있는 Windows 에서만 통과하므로 체인(백엔드마다 자식)에 넣지 않고 제 항목으로 돈다.
-# 장치와 스왑 체인만 갈아 끼우고 프로세스 밖 상태를 쓰지 않으므로 다른 항목과 겹쳐 돈다(OVERLAP) — 혼자 돌던 때는 88 초(2026-12-27, 창을 보인 실행) 동안 슬롯 여섯이 모두 섰다.
+# 장치와 스왑 체인만 갈아 끼우고 프로세스 밖 상태를 쓰지 않으므로 다른 항목과 겹쳐 돈다(`_overlap`) — 혼자 돌던 때는 88 초(2026-12-27, 창을 보인 실행) 동안 슬롯 여섯이 모두 섰다.
 if(WIN32)
 	sw_glob_scenarios_internal(list_swap_scenario "automation/engine/rhi_swap/*.scenario.xml")
-	sw_add_serial_scenarios_internal(Scenario.engine.rhiswap 600 OVERLAP SCENARIOS ${list_swap_scenario})
+	sw_add_serial_scenarios_internal(Scenario.engine.rhiswap 600 SCENARIOS ${list_swap_scenario})
 	# 음성 시나리오: 일부러 지는 판정을 본다. 종료 코드는 보지 않고 실패 이유 글(실행기가 로그 · 표준 출력에 남긴다)이 나와야 통과다(언리얼 AddExpectedError 자리).
-	# 이유 글이 없으면(다른 까닭으로 졌다 · 통과했다) 진다. 창 최소화가 OS 에 달려 Windows 만 돈다.
+	# 이유 글이 없으면(다른 까닭으로 졌다 · 통과했다) 진다. 창 최소화가 OS 에 달려 Windows 만 돈다. 제 창을 내리고 이유 글로 판정해 전경이 필요 없으므로 다른 항목과 겹쳐 돈다.
 	sw_register_scenarios("dev/engine/automation/engine/negative/capture_window_minimized.scenario.xml")
 	sw_add_app_test(Scenario.engine.negative.capturewindowminimized LABEL hostgpu TIMEOUT 300
 		ARGS -scenario=dev/engine/automation/engine/negative/capture_window_minimized.scenario.xml
-		PROPERTIES RUN_SERIAL TRUE SKIP_RETURN_CODE ${SW_EXIT_CODE_Skipped} PASS_REGULAR_EXPRESSION "<CaptureWindow> #[0-9]+: the window is not in front")
+		PROPERTIES SKIP_RETURN_CODE ${SW_EXIT_CODE_Skipped} PASS_REGULAR_EXPRESSION "<CaptureWindow> #[0-9]+: the window is not in front")
 endif()
 
 # 어느 항목도 띄우지 않는 시나리오 — 새 하위 폴더 · 새 이름 규칙을 만들고 등록을 잊으면 아무도 돌리지 않아 썩는다(여러 프로세스 시나리오가 그랬다). 모든 항목이 서는 구성

@@ -119,7 +119,7 @@
 | `Scenario.engine.negative.capturewindowminimized` | 일부러 지는 판정을 보는 음성 시나리오(Windows) |
 | `Net.<세션>.<하위 명령>` | `net_pair/`(라벨 `net`) — 실행기(`Scripts/network_sessions`)의 `CTEST_ITEMS` |
 | `Scenario.<게임>.showcase` | Windows 밖의 묶음 `showcase/`. Windows 는 `Scenario.<게임>` 에 든다(골든 `Fixtures/golden/dev/<도메인>/automation/<묶음>/showcase/`) |
-| `Scenario.<게임>.desktop.<이름>` | 팩의 `desktop/` — OS 전역 상태를 쓰거나 프로세스를 끝낸다, 하나씩 혼자. `desktop/editor/` 는 편집기로 빌드 트리 · 모듈 · `Config/Editor` 를 바꾼다(`…desktop.editor.<이름>`) |
+| `Scenario.<게임>.desktop.<이름>` | 팩의 `desktop/` — OS 전역 상태를 쓰거나 프로세스를 끝낸다. 하나씩 혼자(RUN_SERIAL) 돌고, `Config/Verify/ScenarioChains.json` 의 `_overlap` 에 적은 것만 겹쳐 돈다. `desktop/editor/` 는 편집기를 켠다(`…desktop.editor.<이름>`) |
 | `Scenario.<게임>.sequence.<묶음>` | 팩의 `sequence/<묶음>.1` · `.2` — 같은 사용자 설정 파일로 두 번 기동 |
 | `Scenario.editor` | `automation/engine/editor/` 바로 아래와 팩의 `editor/` 를 도는 편집기 체인. 첫 씬을 적지 않으면 editor_test 에서 시작하므로 팩의 시나리오는 `<Launch gv_firstScene>` 이나 `gv_firstMinigame` 을 적는다 |
 | `Scenario.editor.statedir.<묶음>` | `dev/editor/automation/engine/editor/state_dir/<묶음>.1` · `.2` — 같은 편집기 상태 폴더로 두 번 기동 |
@@ -128,7 +128,7 @@
 | `Scenario.<팩>.load.<이름>.soak` | `Config/Verify/ScenarioChains.json` 의 `_soak` 에 적은 부하 시나리오를 `_soakFrames` 프레임 돈다. 라벨 `soak`, 묶음 검증에 없고 `py -3 -m Scripts load-budget soak` 가 돌려 메모리만 본다 |
 
 - 어느 항목도 띄우지 않는 시나리오가 있으면 Windows Release 구성이 멈춘다. 항목이 띄울 수 없는 것(디버거 · 브라우저)만 까닭 · 명령과 함께 `Config/Verify/ManualScenarios.json` 에 적는다.
-- 게임 체인에서 떼어 백엔드를 차례로 도는 무거운 시나리오와 체인 맨 뒤에 둘 시나리오(모듈 리로드)는 `Config/Verify/ScenarioChains.json` 에 적는다. 시나리오 이름 · 접두로 고르지 않는다.
+- 게임 체인에서 떼어 백엔드를 차례로 도는 무거운 시나리오, 체인 맨 뒤에 둘 시나리오(모듈 리로드), 겹쳐 돌 혼자 도는 시나리오(`_overlap` — 전경 · 커서 · OS 입력 · 빌드 트리 · 장치 제거 · 벽시계 판정에 닿지 않는 것)는 `Config/Verify/ScenarioChains.json` 에 적는다. 시나리오 이름 · 접두로 고르지 않는다.
 - 항목은 프로세스 인자가 다를 때만 나눈다. 단계마다 다시 걸 수 있는 값(전역 변수 · 첫 씬 · 부하 규모)은 `<Launch>` · `<Load>` 에 적고 같은 체인에 둔다.
 - 체인 하나가 시나리오 모두를 `-scenario=a,b,c -scenario-keep-going` 으로 돌리고, `-scenario-backends=all` 이 백엔드마다 자식 App 하나를 띄운다(창은 2×2 바둑판). 단계마다 세션이 빈 씬 → 전역 변수 되돌리기 → `<Launch>` → 게임 인스턴스를 새로 세운다(`AutomationSessionSubsystem::startStage`). 단계별 결과는 `Testing/Logs/<체인 이름>.<백엔드>.log` 의 `chain stage i/n`.
 - 게임 · 편집기 체인은 `independent` 나누기로 돈다: 판정이 백엔드에 달린 시나리오만 모든 백엔드에서 돌고 나머지는 날마다 돌아가며 하나에서 돈다(전부 × 모든 백엔드는 주기 검증). 달린 것은 `<ExpectImage>` · `<ExpectImagesDiffer>` · `<Record>` · `<SimulateAppSuspend>`(표면을 놓고 다시 짓는다), `everyBackend="true"`, 렌더 감시 값(`Render` 로 등록한 값과 `RHI.*` · `GPU.*` · `Render.*` · `RenderView.*` · `VFX.*` · `Texture.*` · `Display.*` · `Shader.*` · `Window.*`)을 읽는 단계다. `<WaitUntil watch="Assets.Pending">` 은 준비라 세지 않는다(`AutomationPerBackend::assignScenarios`).
