@@ -64,6 +64,7 @@ namespace sw
         , _bExternalSources{ SW_FALSE }
         , _floorSerial{ 0 }
         , _changeSerial{ 0 }
+        , _pChangeSerialOwner{ this }
         , _scratchCells{}
         , _scratchLoads{}
         , _scratchUnloads{}
@@ -91,6 +92,7 @@ namespace sw
                 cell._hlodFileID ^= scope;
         }
         unique_ptr<SceneStreamingSubsystem> pWorld = sw::make_unique<SceneStreamingSubsystem>( *_pManager );
+        pWorld->_pChangeSerialOwner                = this;
         pWorld->_worldName                         = desc._name;
         pWorld->_placement                         = desc._placement;
         pWorld->_memberAnchorFileID                = desc._anchorFileID;
@@ -254,10 +256,10 @@ namespace sw
         }
         resetCells();
         // 올라 있던 셀이 모두 내려갔다 — 셀 구역을 따라 다시 재는 쪽(내비메시 타일)이 모든 셀을 다시 본다.
-        _changeSerial += 1;
+        const uint64 changeSerial = takeChangeSerial();
         for ( unique_ptr<CellSlot>& pSlot : _cellList )
         {
-            pSlot->_changeSerial = _changeSerial;
+            pSlot->_changeSerial = changeSerial;
         }
         // 카메라 원점은 지우지 않는다 — 보는 자리이지 씬 오브젝트가 아니다. 지우면 복원 직후 카메라가 서기 전 프레임에 원점이 없어 복원이 세운 셀을 모두 내렸다
         // (배포 리플레이 재생 tick 1). 다음 `Scene::update` 가 카메라가 서는 대로 원점을 갈아 끼운다.
@@ -750,6 +752,18 @@ namespace sw
             if ( pSlot->_changeSerial > serial )
                 outBoundsList.push_back( pSlot->_bounds );
         }
+        // 하위 레벨 격자의 경계는 놓은 자리 기준이다 — 호스트의 절대 좌표로 옮겨 낸다.
+        for ( const unique_ptr<SceneStreamingSubsystem>& pWorld : _worlds )
+        {
+            for ( const unique_ptr<CellSlot>& pSlot : pWorld->_cellList )
+            {
+                if ( pSlot->_changeSerial <= serial )
+                    continue;
+                const StreamingCellBounds& local = pSlot->_bounds;
+                const float3&              at    = pWorld->_placement;
+                outBoundsList.push_back( StreamingCellBounds{ local._minX + at._x, local._minZ + at._z, local._maxX + at._x, local._maxZ + at._z } );
+            }
+        }
     }
 
     void SceneStreamingSubsystem::collectLoadedCellKeysSince( const uint64 serial, vector<uint64>& outCellKeys ) const
@@ -926,7 +940,7 @@ namespace sw
         if ( bEmptyAddedSlot && bInRange )
         {
             setSlotState( to, CellState::Loaded );
-            to._changeSerial = ++_changeSerial;
+            to._changeSerial = takeChangeSerial();
         }
         const bool bKeepAlive = to._state == CellState::Loaded;
         // 실패한 조각에는 넘기지 않는다(주인과 함께 떠 둔다). 주인이 남고 옮길 조각이 반경 안인데 아직 오르지 않았으면 오른 뒤에 넘긴다.
@@ -1111,7 +1125,7 @@ namespace sw
             _objectSlots.set( objectID, slotIndex );
         }
         setSlotState( slot, CellState::Loaded );
-        slot._changeSerial = ++_changeSerial;
+        slot._changeSerial = takeChangeSerial();
         if ( slot._heldSince.has_value() )
         {
             const Duration away = _pScene->getWorldTime() - *slot._heldSince;
@@ -1167,7 +1181,7 @@ namespace sw
                 }
                 _pScene->unloadCell( slot._objectIDs );
                 slot._objectIDs.clear();
-                slot._changeSerial = ++_changeSerial;
+                slot._changeSerial = takeChangeSerial();
                 break;
             }
             case CellState::Unloaded:

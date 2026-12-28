@@ -35,6 +35,7 @@ namespace sw
         , _subLevels{}
         , _heldSubLevels{}
         , _objectSubLevels{}
+        , _contentSerial{ 0 }
     {
     }
 
@@ -238,6 +239,7 @@ namespace sw
         _subLevels.clear();
         _heldSubLevels.clear();
         _objectSubLevels.clear();
+        ++_contentSerial;
     }
 
     void SceneSubLevelSubsystem::onModuleUnloading( string_view /*moduleName*/ )
@@ -458,6 +460,7 @@ namespace sw
             if ( result == Scene::CellBuildResult::Done )
             {
                 subLevel._state = SubLevelState::Loaded;
+                ++_contentSerial;
 #if defined( SW_DO_CHECKS )
                 subLevel._loadDuration = MonotonicClock::now() - subLevel._loadStart;
 #endif
@@ -534,6 +537,7 @@ namespace sw
             _pScene->unloadCell( subLevel._objectIDs );
         subLevel._objectIDs.clear();
         subLevel._anchorObjectID = 0;
+        ++_contentSerial;
     }
 
     void SceneSubLevelSubsystem::rebuildObjectMap()
@@ -802,5 +806,6 @@ namespace sw
             subLevel._state          = SubLevelState::Loaded;
         }
         rebuildObjectMap();
+        ++_contentSerial;
     }
 } // namespace sw
