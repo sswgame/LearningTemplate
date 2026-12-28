@@ -425,6 +425,15 @@ namespace sw
         Scene source{ "SceneCooker.Source", services };
         if ( source.instantiateAllDataLayers( inoutDoc ) == false ) // 끈 레이어의 씬 오브젝트도 굽는다
             return nullopt;                                         // 짓기가 까닭을 남겼다 — 0 이면 XML 그대로 쓰여 배포본이 그 씬을 열지 못한다
+        // 프리팹을 찾지 못했거나 상태를 얹지 못한(읽기 오류 · 겹친 컴포넌트 지역 id) 씬 오브젝트가 있으면 굽지 않는다. 상태를 얹지 못한 오브젝트는 컴포넌트 없이 서 있어,
+        // 그대로 구우면 빈 상태가 아래 왕복 검증을 지나 원문 대신 실린다. 스트리밍 셀 나누기 · 정적 메시 묶기와 같은 판정이다.
+        const uint32 unresolvedCount = static_cast<uint32>( source.getUnresolvedGameObjectCount() );
+        if ( unresolvedCount > 0 )
+        {
+            SW_LOG_ERROR_ID( "SceneCooker.SceneCookEntitiesUnresolved", "씬 쿠킹: '%#' 에 프리팹을 찾지 못했거나 상태를 얹지 못한 씬 오브젝트가 %# 개 있다 - 굽지 않는다(까닭은 짓기가 남겼다)",
+                             inoutDoc._name, unresolvedCount );
+            return nullopt;
+        }
         const uint32 missingComponentCount = SceneCookerInternal::reportMissingComponents( DevSceneIterationAccess::getKey(), source );
         if ( pOutMissingComponentCount != nullptr )
             *pOutMissingComponentCount = missingComponentCount;

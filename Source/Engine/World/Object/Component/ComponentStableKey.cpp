@@ -106,6 +106,24 @@ namespace sw
         }
     }
 
+    const Component* ComponentStableKey::findDuplicateLocalID( const GameObject& owner )
+    {
+        // 오브젝트의 컴포넌트는 몇 개라 집합을 만들지 않고 앞 형제와 견준다 — 상태 로드마다 도는 길이라 할당이 없어야 한다.
+        for ( const Component* pComp : owner.getComponents() )
+        {
+            if ( pComp == nullptr || pComp->getStoredLocalID() == 0 )
+                continue;
+            for ( const Component* pEarlier : owner.getComponents() )
+            {
+                if ( pEarlier == pComp )
+                    break;
+                if ( pEarlier != nullptr && pEarlier->getStoredLocalID() == pComp->getStoredLocalID() )
+                    return pComp;
+            }
+        }
+        return nullptr;
+    }
+
     uint64 ComponentStableKey::getLocalID( const Component* pComp )
     {
         if ( pComp == nullptr )

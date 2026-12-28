@@ -185,4 +185,89 @@ SW_TEST_CASE( ObjectStateSerializerTest, SavedHandleSurvivesSiblingInsertion )
     SW_EXPECT_TRUE( ComponentStableKey::getLocalID( targets[0] ) != ComponentStableKey::getLocalID( targets[1] ) );
 }
 
+/**
+ * @brief [ObjectStateSerializerTest] 대상의 지역 id(`_localID`)가 파일에서 바뀌어도 핸들은 지워지지 않고, id 를 되돌리면 다시 그 컴포넌트를 찾는다
+ * @details 예전에는 대상 오브젝트에 모르는 타입의 자리가 없으면 핸들을 비워 다음 저장이 `0:0` 을 적었다 — 손 · 병합으로 id 하나가 바뀐 파일을 한 번 저장하면
+ *          id 를 되돌려도 참조가 돌아오지 않았다.
+ */
+SW_TEST_CASE( ObjectStateSerializerTest, HandleSurvivesAChangedTargetLocalID )
+{
+    SW_EXPECT_LOG( "Object.HandleTargetGone" );
+    GameObjectManager manager;
+    GameObject*       pObject = createHolderObject( manager );
+    SW_REQUIRE_NOT_NULL( pObject );
+    ObjectSaveParams fileParams{ SerializePurpose::Authoring };
+    fileParams._bOmitExternalParent   = SW_TRUE;
+    const expected<string> savedState = ObjectStateSerializer::save( pObject, SerializeFormat::XML, fileParams );
+    SW_REQUIRE_TRUE( savedState.has_value() );
+
+    // 대상의 id 만 다른 값으로 바꾼다(핸들 글은 옛 키 그대로다).
+    const uint64 targetID  = pObject->getComponent<HandleTargetTestComponent>()->getStoredLocalID();
+    const uint64 changedID = targetID + 1;
+    SW_REQUIRE_TRUE( targetID != 0 );
+    SW_REQUIRE_TRUE( changedID != 0 && changedID != pObject->getComponent<HandleHolderTestComponent>()->getStoredLocalID() );
+    StringBuilder<constant::buffer::kMax128> savedAttribute;
+    savedAttribute.appendFormat( "_localID=\"%#\"", targetID );
+    StringBuilder<constant::buffer::kMax128> changedAttribute;
+    changedAttribute.appendFormat( "_localID=\"%#\"", changedID );
+    SW_REQUIRE_TRUE( savedState->find( savedAttribute.c_str() ) != string::npos );
+    const string changed = StringUtil::replace( *savedState, savedAttribute.view(), changedAttribute.view() );
+
+    SW_REQUIRE_TRUE( ObjectStateSerializer::load( pObject, changed, SerializeFormat::XML, ObjectLoadContext{ SerializePurpose::Authoring } ) );
+    HandleHolderTestComponent* pHolder = pObject->getComponent<HandleHolderTestComponent>();
+    SW_REQUIRE_NOT_NULL( pHolder );
+    SW_EXPECT_TRUE( pHolder->_target.isValid() );                   // 비우지 않았다
+    SW_EXPECT_NULL( manager.resolveComponent( pHolder->_target ) ); // 다만 찾으면 아무것도 아니다(id 가 바뀐 컴포넌트를 대신 가리키지 않는다)
+
+    const expected<string> resavedState = ObjectStateSerializer::save( pObject, SerializeFormat::XML, fileParams );
+    SW_REQUIRE_TRUE( resavedState.has_value() );
+    SW_EXPECT_TRUE( resavedState->find( "_target=\"0:0\"" ) == string::npos ); // 저장이 참조를 지우지 않는다
+
+    // id 를 되돌리면 다시 저장한 글의 핸들이 원래 컴포넌트를 찾는다.
+    const string restored = StringUtil::replace( *resavedState, changedAttribute.view(), savedAttribute.view() );
+    SW_REQUIRE_TRUE( ObjectStateSerializer::load( pObject, restored, SerializeFormat::XML, ObjectLoadContext{ SerializePurpose::Authoring } ) );
+    pHolder = pObject->getComponent<HandleHolderTestComponent>();
+    SW_REQUIRE_NOT_NULL( pHolder );
+    const HandleTargetTestComponent* pTarget = manager.resolveComponent( pHolder->_target );
+    SW_EXPECT_NOT_NULL( pTarget );
+    SW_EXPECT_TRUE( pTarget == pObject->getComponent<HandleTargetTestComponent>() );
+}
+
+/**
+ * @brief [ObjectStateSerializerTest] 한 오브젝트의 컴포넌트 둘에 같은 지역 id(`_localID`)가 적힌 상태는 읽지 않는다
+ * @details 예전에는 조용히 읽혔고 키(`#<16진>`)로 찾으면 앞의 것만 나왔다 — 컴포넌트 줄을 복사해 붙이거나 병합이 겹친 파일에서 부착 · 덮어쓰기 · 핸들이 뒤의 것을 가리키지 못했다.
+ */
+SW_TEST_CASE( ObjectStateSerializerTest, DuplicateComponentLocalIDIsRefused )
+{
+    SW_EXPECT_LOG( "ObjectStateSerializer.DuplicateComponentLocalID" );
+    GameObjectManager manager;
+    GameObject*       pObject = createHolderObject( manager );
+    SW_REQUIRE_NOT_NULL( pObject );
+    ObjectSaveParams fileParams{ SerializePurpose::Authoring };
+    fileParams._bOmitExternalParent   = SW_TRUE;
+    const expected<string> savedState = ObjectStateSerializer::save( pObject, SerializeFormat::XML, fileParams );
+    SW_REQUIRE_TRUE( savedState.has_value() );
+
+    // 대상 컴포넌트의 원소(값이 속성뿐이라 `<… />` 한 토막이다)를 id 째 한 번 더 넣는다.
+    const string                             typeName = HandleTargetTestComponent::StaticType()->_name.c_str();
+    StringBuilder<constant::buffer::kMax128> typeOpen;
+    typeOpen.appendFormat( "<%# ", typeName );
+    const size_t first = savedState->find( typeOpen.c_str() );
+    SW_REQUIRE_TRUE( first != string::npos );
+    const size_t last = savedState->find( "/>", first );
+    SW_REQUIRE_TRUE( last != string::npos );
+    const string_view element = string_view( *savedState ).substr( first, last + 2 - first );
+    SW_REQUIRE_TRUE( element.find( "_localID=" ) != string_view::npos );
+    string duplicated = *savedState;
+    duplicated.insert( first, element.data(), element.size() );
+
+    GameObject* pLoaded = manager.createGameObject( hashed_string( "Loaded" ) );
+    SW_REQUIRE_NOT_NULL( pLoaded );
+    SW_EXPECT_FALSE( ObjectStateSerializer::load( pLoaded, duplicated, SerializeFormat::XML, ObjectLoadContext{ SerializePurpose::Authoring } ) );
+    SW_EXPECT_TRUE( pLoaded->getComponents().empty() ); // 겹친 채 살아 있는 컴포넌트를 남기지 않는다
+
+    // 같은 글에서 겹친 원소만 빼면 읽힌다 — 거절한 까닭이 겹친 id 하나다.
+    SW_EXPECT_TRUE( ObjectStateSerializer::load( pLoaded, *savedState, SerializeFormat::XML, ObjectLoadContext{ SerializePurpose::Authoring } ) );
+}
+
 SW_TEST_FILE_END()

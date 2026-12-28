@@ -19,6 +19,8 @@
 #include "Engine/World/Object/GameObject/Serialization/ObjectStateSerializer.h"
 #include "Engine/World/Object/GameObject/Tick/SceneTimeClocks.h"
 
+#include "sw/config/ScriptReadMembers/SceneComponent.gen.h" // 스크립트가 쓰는 멤버 이름을 바꾸면 여기서 컴파일이 멈춘다
+
 #include "Foundation/Reflection/HasStaticType.h"
 #include "Foundation/Reflection/TypeInfo.h"
 
@@ -734,10 +736,12 @@ namespace sw
         _attachOwner     = {};
         _attachOwnerID   = 0;
         _attachComponent = {};
-        if ( _pParent == nullptr )
+        // 찾지 못한 참조는 지우지 않는다 — 여기서 비우면 부모가 아직 없는(쿠커는 씬 오브젝트를 하나씩 읽는다) · 프리팹이 없는 부모의
+        // 자식이 저장할 때마다 연결을 잃는다. 다른 공간으로 옮겨 적을 때는 id 가 엉뚱한 오브젝트를 가리킬 수 있으니 이름만 남긴다.
+        // 지금 부모가 있어도 남긴 참조가 먼저다. 둘째 씬 컴포넌트는 만들 때 primary 아래에 붙으므로(`GameObject::attachCreatedComponent`) 부모의 지역 id 가 바뀌어 풀지 못한
+        // 부착은 primary 에 붙은 채 남는다 — 그 부모를 적으면 저장 한 번에 원래 부착 키가 사라진다. 붙이기 · 떼기가 남긴 참조를 지우므로 남아 있으면 그 뒤로 부모를 정한 적이 없다.
+        if ( _unresolvedAttach != nullptr || _pParent == nullptr )
         {
-            // 찾지 못한 참조는 지우지 않는다 — 여기서 비우면 부모가 아직 없는(쿠커는 씬 오브젝트를 하나씩 읽는다) · 프리팹이 없는 부모의
-            // 자식이 저장할 때마다 연결을 잃는다. 다른 공간으로 옮겨 적을 때는 id 가 엉뚱한 오브젝트를 가리킬 수 있으니 이름만 남긴다.
             if ( _unresolvedAttach == nullptr )
                 return;
             const SceneAttachReference& kept           = *_unresolvedAttach;
