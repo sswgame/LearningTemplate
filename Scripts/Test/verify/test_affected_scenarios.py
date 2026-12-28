@@ -182,6 +182,26 @@ class ScenarioReachTest(unittest.TestCase):
                 reaches = affected_tests.read_reach(root, [type_body, part_body, unread_body, self_test], [])
         self.assertEqual({reach.path: reach.scenario_list for reach in reaches}, {type_body: (idle,), part_body: (ranch,), self_test: (idle,)})
 
+    def test_changed_type_reaches_a_registration_with_a_constant_getter(self) -> None:
+        """게터를 상수에 담아 등록하면 형식 이름은 상수의 식 · 그 식이 부르는 함수에만 있다(`RenderQuality.*` 셋이 설정 형식을 바꿔도 닿지 않았다)."""
+        idle = "dev/game/automation/g/idle.scenario.xml"
+        use_map = {idle: extract_tokens(idle, TEXT[idle]).uses}
+        settings, config, nav = "Source/Engine/Config/RenderSettings.h", "Source/Engine/Config/EngineConfig.h", "Source/Engine/Nav/NavSystem.h"
+        getter = ('namespace\n{\ntemplate <auto... TPath>\nbool tryGetNumber( float64& out ) { const EngineConfig& config = getConfig(); return true; }\n'
+                  'constexpr auto kReadPool = &tryGetNumber<&RenderSettings::_pool>;\n'
+                  'constexpr auto kReadAgents = []( float64& out ) { int32 count = 0; const NavSystem* nav = findNav(); return true; };\n}\n'
+                  'SW_AUTOMATION_WATCH( pool, "Nav.Agents", "x", kReadPool, DrawnFrame );\n'
+                  'SW_AUTOMATION_WATCH( agents, "Nav.Agents", "x", kReadAgents, DrawnFrame );\n')
+        text_map = {settings: "struct RenderSettings\n{\n};\n", config: "class EngineConfig\n{\n};\n", nav: "class NavSystem\n{\n};\n",
+                    "Source/Dev/Nav/NavWatches.cpp": getter}
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            for path, text in text_map.items():
+                write_fixture_file(root / path, text)
+            with mock.patch.object(affected_tests, "read_reference_map", return_value=(use_map, {})):
+                reaches = affected_tests.read_reach(root, [settings, config, nav], [])
+        self.assertEqual({reach.path: reach.scenario_list for reach in reaches}, {settings: (idle,), config: (idle,), nav: (idle,)})
+
     def test_changed_kit_file_reaches_the_scenario_of_a_scene_with_its_components(self) -> None:
         """키트의 뷰 · 규칙 .cpp 만 바꾼 커밋은 이름(감시 값 · 로그 id)을 정의하지 않아 키트 시나리오를 하나도 뽑지 않았다(2026-12-28 HUD 현지화 결함이 gpu-release 끝에서야 나왔다).
         씬이 그 컴포넌트를 태그로 놓으면 씬을 여는 시나리오에 닿는다."""

@@ -17,7 +17,8 @@ Scripts/verify/affected_tests.py
          규칙 · 뷰모델처럼 컴포넌트가 없어도 그 폴더의 컴포넌트가 놓인 곳에 닿는다.
          간접 닿음(파일마다 따로 센다 — 직접 닿음에 섞으면 넓어져 gpu-release 가 직접 닿는 것까지 표본만 돈다): 다른 파일의 등록 줄이 그 형식을 읽는 이름(`Dev` 의 감시 값 파일 → 런타임 형식,
          `SourceUses.reads`), 그 형식의 컴포넌트를 코드로 붙이는 파일의 컴포넌트가 놓인 곳(`SourceUses.attaches`).
-         보지 못하는 것: 등록 콜백이 형식 이름을 적지 않고 읽는 값(다른 파일의 함수 · `auto` 로 받은 것), 두 번 건넌 부착(붙이는 컴포넌트도 코드가 붙인 것).
+         보지 못하는 것: 등록 콜백이 형식 이름을 적지 않고 읽는 값(다른 파일의 함수 · `auto` 로 받은 것).
+         두 번 건넌 부착(붙이는 컴포넌트도 코드가 붙인 것)은 잇지 않는다 — 끝까지 건너도 시나리오가 더 붙는 파일이 없다(2026-12-28, 부착 대상 형식의 파일 99 개 가운데 0 개).
   상한   파일 하나가 닿는 시나리오가 `_changedReachPerFile` 을 넘으면(공통 셰이더 · `Assets.Pending`) 고르게 뽑은 그 수만, 모두 합쳐 `_changedReachTotal` 까지만 고른다
          (`Scripts/verify/Verify.json`). 빼 놓은 수는 줄로 남기고 gpu-release 가 돈다(에셋은 전부, 소스는 `select_source_scenarios`).
   캐시   에셋 글에서 뽑은 낱말(`FileTokens`)과 소스에서 뽑은 낱말(`SourceUses`)은 파일마다 고친 시각 · 크기와 함께 본 트리 `build/Cache/IncludeIndexCache` 에 둔다(`_read_by_stat`).
@@ -43,8 +44,8 @@ from assets import asset_guid
 from common import content_layout, cpp_text, include_graph
 from common.include_graph import INCLUDE_CACHE_RACY_NS, INCLUDE_INDEX_CACHE_DIR, QUOTED_INCLUDE, HEADER_EXTENSIONS, SOURCE_EXTENSIONS, IncludeIndex
 from common.config_file import read_json
-from common.cpp_text import (CPP_IDENTIFIER, DEV_COMMAND, DEV_HUD, DEV_STEP, DEV_WATCH, find_dev_registrations, find_function_spans, find_reflected_dev_entries, strip_code,
-                             strip_comments_and_strings)
+from common.cpp_text import (CPP_IDENTIFIER, DEV_COMMAND, DEV_HUD, DEV_STEP, DEV_WATCH, find_dev_registrations, find_function_spans, find_reflected_dev_entries, match_brace,
+                             strip_code, strip_comments_and_strings)
 from common.git import get_main_working_tree
 from common.content_layout import SCENARIO_SUFFIX, find_scenario_uses
 from common.project_constants import CPP_TEXT_SUFFIXES
@@ -85,6 +86,9 @@ SOURCE_USE_HINT = re.compile(r"SW_AUTOMATION_|SW_DEV_|SW_DEBUG_HUD_|ddComponent"
 #: 소스의 등록 종류 → 시나리오가 그 이름을 쓰는 종류(`extract_tokens`). 디버그 HUD 섹션 · 분류도 명령 줄의 낱말이다(`line="hud.print physics"`).
 REGISTRATION_USES = {DEV_WATCH: DEV_WATCH, DEV_STEP: DEV_STEP, DEV_COMMAND: DEV_COMMAND, DEV_HUD: DEV_COMMAND}
 SHADER_SUFFIXES = (".hlsl", ".hlsli")
+#: `constexpr` 상수 · 표의 정의(함수는 이름 앞의 `(` 에 걸려 맞지 않는다). 맞은 끝이 초기화 식의 시작이다.
+CONSTANT_DEFINITION = re.compile(r"\bconstexpr\b[^;=(){}]*?\b(\w+)\s*(?:\[[^\]\n]*\]\s*)?(?==|\{)")
+STATEMENT_STOP = re.compile(r"[{;]")
 #: 글에서 낱말을 뽑는 코드(`extract_tokens` · `_extract_source_uses` 와 그것이 쓰는 메타 읽기 · 정규식)가 있는 파일. 내용이 캐시의 지문에 든다. 메타 칸 이름은
 #: `ScriptMember.<형식>.<칸>` 의 철자가 곧 값이라 바뀌면 asset_guid.py 도 바뀐다.
 TOKEN_CODE_FILES = tuple(Path(file) for file in (__file__, asset_guid.__file__, include_graph.__file__, content_layout.__file__, cpp_text.__file__))
@@ -112,13 +116,21 @@ class FileTokens:
 class SourceUses:
     """소스 파일 하나에서 뽑은 낱말 — 바뀐 형식의 간접 닿음에 쓴다."""
 
-    reads: tuple[tuple[str, str, tuple[str, ...]], ...]   # 등록 줄마다 (시나리오가 쓰는 종류, 이름, 등록 인자와 같은 파일의 콜백 몸통이 적은 형식 낱말)
+    reads: tuple[tuple[str, str, tuple[str, ...]], ...]   # 등록 줄마다 (시나리오가 쓰는 종류, 이름, 등록 인자와 같은 파일의 콜백 몸통 · 상수가 적은 형식 낱말)
     attaches: tuple[str, ...]                              # 코드가 붙이는 컴포넌트 이름
+
+
+def _find_statement_end(code: str, index: int) -> int:
+    """@p index 가 든 문장의 `;` 자리. 중괄호(묶음 초기화 · 람다 몸통) 안의 `;` 는 건너뛴다."""
+    while (found := STATEMENT_STOP.search(code, index)) is not None and found.group() == "{":
+        index = match_brace(code, found.start()) + 1
+    return len(code) if found is None else found.start()
 
 
 def _find_registration_reads(text: str) -> list[tuple[str, str, tuple[str, ...]]]:
     """
-    등록 줄마다 그것이 읽는 형식 낱말 — 인자 목록과, 인자가 부르는 같은 파일의 함수(그 함수가 부르는 같은 파일의 함수까지)의 머리 · 몸통에 적은 대문자 낱말.
+    등록 줄마다 그것이 읽는 형식 낱말 — 인자 목록과, 거기서 이름으로 이어지는 같은 파일의 함수(머리 · 몸통) · `constexpr` 상수(선언 문장)에 적은 대문자 낱말. 끝까지 따라간다.
+    게터를 상수에 담아 등록하면(`constexpr auto kRead = &tryGet<&EngineConfig::_render>;`) 형식 이름은 그 식에만 있다.
     포함 관계로 넓히면 감시 값 파일 하나가 포함하는 헤더 전부에 닿아 지난 100 커밋에서 시나리오 7092 개를 더 골랐다.
     """
     list_registration = find_dev_registrations(text)
@@ -129,6 +141,8 @@ def _find_registration_reads(text: str) -> list[tuple[str, str, tuple[str, ...]]
     for span in find_function_spans(code):
         head = max(code.rfind(character, 0, span.open_index) for character in ";{}") + 1
         map_body.setdefault(span.name.rsplit("::", 1)[-1], []).append(code[head:span.close_index])
+    for match in CONSTANT_DEFINITION.finditer(code):
+        map_body.setdefault(match.group(1), []).append(code[match.start():_find_statement_end(code, match.end())])
     list_read: list[tuple[str, str, tuple[str, ...]]] = []
     for registration in list_registration:
         set_name = set(CPP_IDENTIFIER.findall(code[registration.start:registration.end]))
