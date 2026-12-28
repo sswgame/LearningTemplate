@@ -93,7 +93,7 @@ namespace sw
 
     void MarkComponent::onEndPlay()
     {
-        _screen                           = UIOwnedScreen{};
+        _screen.reset();
         GameObjectManager* const pManager = findMutableManager();
         if ( pManager != nullptr )
         {

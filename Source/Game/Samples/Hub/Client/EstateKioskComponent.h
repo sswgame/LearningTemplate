@@ -80,7 +80,6 @@ namespace sw
 
     private:
         EstateGameModeComponent* findDirector() const;
-        void                     handleRow( int32 row );
 
     private:
         PROPERTY( Category = "UI", DisplayName = "Panel Document" )

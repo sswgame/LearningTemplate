@@ -13,6 +13,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/UI/Screen/UIOwnedScreen.h"
 #include "Engine/UI/Screen/UIScreen.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -68,10 +69,27 @@ namespace sw
         RowPanelScreen( const UIScreenDef& desc, unique_ptr<Widget> root );
         ~RowPanelScreen() override;
 
-        /** @brief 문서 @p documentPath 로 화면을 엽니다. 열지 못하면 무효 핸들입니다. 두 함수의 주인은 화면보다 오래 살아야 합니다. */
-        static UIScreenHandle open( UISubsystem& ui, string_view documentPath, const FillRowsDelegate& source, const RowClickedDelegate& action );
-        /** @brief 줄이 누름 밖에서도 바뀌는 화면(비동기 답)입니다. @p revision 이 달라지면 다시 그립니다. */
-        static UIScreenHandle open( UISubsystem& ui, string_view documentPath, const FillRowsDelegate& source, const RowClickedDelegate& action, const RowRevisionDelegate& revision );
+        /**
+         * @brief 문서 @p documentPath 로 화면을 열어 쥔 값을 돌려줍니다. 줄은 @p owner 의 @p kFillRows 가 만들고 누른 번호는 @p kRowClicked 가 받습니다.
+         * @details 돌려받은 값은 @p owner 의 멤버에 둡니다(화면이 주인보다 오래 살지 않는다). 열지 못하면 빈 값입니다.
+         *          줄이 누름 밖에서도 바뀌는 화면(비동기 답)은 @p revision 을 줍니다. 그 수가 달라지면 다시 그립니다.
+         */
+        template <auto kFillRows, auto kRowClicked, typename TOwner>
+        [[nodiscard]] static UIOwnedScreen openOwned( UISubsystem& ui, string_view documentPath, TOwner& owner, const RowRevisionDelegate& revision = RowRevisionDelegate{} )
+        {
+            const FillRowsDelegate   source = SW_DELEGATE_METHOD( FillRowsDelegate, kFillRows, &owner );
+            const RowClickedDelegate action = SW_DELEGATE_METHOD( RowClickedDelegate, kRowClicked, &owner );
+            return UIOwnedScreen( ui, open( ui, documentPath, source, action, revision ) );
+        }
+        /** @brief 누른 줄의 명령을 @p owner 에 부르는 화면입니다(`pressRow`). 거절되면 다시 만든 줄이 지금 상태를 보입니다. */
+        template <auto kFillRows, typename TOwner>
+        [[nodiscard]] static UIOwnedScreen openOwned( UISubsystem& ui, string_view documentPath, TOwner& owner )
+        {
+            const FillRowsDelegate   source = SW_DELEGATE_METHOD( FillRowsDelegate, kFillRows, &owner );
+            const RowClickedDelegate action = SW_DELEGATE_LAMBDA( RowClickedDelegate, [&owner]( int32 row )
+            { (void)pressRow<kFillRows>( owner, row ); } );
+            return UIOwnedScreen( ui, open( ui, documentPath, source, action, RowRevisionDelegate{} ) );
+        }
 
         /** @brief 화면 명령(`UIScreen::runCommand`)입니다. 누른 줄 단추(`getCommandSource`)의 번호를 연 쪽에 알리고 줄을 다시 채웁니다. 줄의 일 자체는 연 쪽 컴포넌트의 줄 명령이다(아래 `runCommand`). */
         FUNCTION( Category = "Row Panel Command", Tooltip = "Tell the opener which row was pressed" )
@@ -91,6 +109,14 @@ namespace sw
          * @return 누를 수 없는 줄이거나 명령이 거절하면 false 입니다. 명령이 @p rows 를 다시 만들어도 됩니다.
          */
         [[nodiscard]] static bool pressRow( Component& owner, const vector<PanelRow>& rows, int32 row );
+        /** @brief @p owner 의 @p kFillRows 로 지금 줄을 다시 만들어 줄 @p row 를 누릅니다(개발 명령 · 시나리오의 `pick…Row`). */
+        template <auto kFillRows, typename TOwner>
+        [[nodiscard]] static bool pressRow( TOwner& owner, int32 row )
+        {
+            vector<PanelRow> rows;
+            ( owner.*kFillRows )( rows );
+            return pressRow( owner, rows, row );
+        }
 
         /** @brief 문서의 글 칸 `Input`(`TextInputWidget`) 글입니다. 글 칸이 없는 문서면 빈 글입니다. */
         string getInputText() const;
@@ -98,8 +124,10 @@ namespace sw
         [[nodiscard]] bool setInputText( string_view text );
 
     private:
-        [[nodiscard]] bool populateList();
-        void               refresh();
+        /** @brief 화면을 엽니다. 열지 못하면 무효 핸들입니다. */
+        static UIScreenHandle open( UISubsystem& ui, string_view documentPath, const FillRowsDelegate& source, const RowClickedDelegate& action, const RowRevisionDelegate& revision );
+        [[nodiscard]] bool    populateList();
+        void                  refresh();
 
     private:
         FillRowsDelegate    _source;

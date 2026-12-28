@@ -62,7 +62,7 @@ namespace sw
 
     void EstateKioskComponent::onEndPlay()
     {
-        _screen = UIOwnedScreen{};
+        _screen.reset();
         Component::onEndPlay();
     }
 
@@ -83,11 +83,7 @@ namespace sw
         const bool         bReady = pUI != nullptr && findDirector() != nullptr;
         if ( bReady == false || isScreenOpen() )
             return false;
-        // 화면은 `_screen` 이 쥐고 이 컴포넌트와 함께 닫히므로 this 를 그대로 붙인다.
-        const RowPanelScreen::FillRowsDelegate   source = SW_DELEGATE_METHOD( RowPanelScreen::FillRowsDelegate, &EstateKioskComponent::populateRows, this );
-        const RowPanelScreen::RowClickedDelegate action = SW_DELEGATE_METHOD( RowPanelScreen::RowClickedDelegate, &EstateKioskComponent::handleRow, this );
-
-        _screen = UIOwnedScreen( *pUI, RowPanelScreen::open( *pUI, _panelDocument.path(), source, action ) );
+        _screen = RowPanelScreen::openOwned<&EstateKioskComponent::populateRows>( *pUI, _panelDocument.path(), *this );
         return _screen.isHeld();
     }
 
@@ -194,9 +190,7 @@ namespace sw
 
     bool EstateKioskComponent::pickEstateRow( int32 row )
     {
-        vector<PanelRow> rows;
-        populateRows( rows );
-        return RowPanelScreen::pressRow( *this, rows, row );
+        return RowPanelScreen::pressRow<&EstateKioskComponent::populateRows>( *this, row );
     }
 
     bool EstateKioskComponent::connectNode( const hashed_string& id, int32 /*argument*/ )
@@ -287,10 +281,5 @@ namespace sw
         const GameObjectManager* const pManager = findManager();
         const GameObject* const        pObject  = pManager != nullptr ? pManager->resolveGameObject( _gameMode ) : nullptr;
         return pObject != nullptr ? pObject->getComponent<EstateGameModeComponent>() : nullptr;
-    }
-
-    void EstateKioskComponent::handleRow( int32 row )
-    {
-        (void)pickEstateRow( row ); // 거절 까닭은 디렉터가 남긴다
     }
 } // namespace sw

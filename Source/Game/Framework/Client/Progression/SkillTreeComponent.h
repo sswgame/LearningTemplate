@@ -69,9 +69,6 @@ namespace sw
         bool devolve( const hashed_string& id, int32 argument );
 
     private:
-        void handleRow( int32 row );
-
-    private:
         PROPERTY( Category = "UI", DisplayName = "Panel Document" )
         AssetRef<UIDocumentAsset> _panelDocument{};
         PROPERTY( Category = "UI", DisplayName = "Open Button", Tooltip = "Pawn button that opens the skill tree (empty: opened by code only)" )

@@ -109,11 +109,6 @@ namespace sw
         return pDone != nullptr && *pDone;
     }
 
-    UIScreenHandle RowPanelScreen::open( UISubsystem& ui, string_view documentPath, const FillRowsDelegate& source, const RowClickedDelegate& action )
-    {
-        return open( ui, documentPath, source, action, RowRevisionDelegate{} );
-    }
-
     UIScreenHandle RowPanelScreen::open( UISubsystem& ui, string_view documentPath, const FillRowsDelegate& source, const RowClickedDelegate& action, const RowRevisionDelegate& revision )
     {
         return ui.openScreen<RowPanelScreen>( documentPath, [&source, &action, &revision]( RowPanelScreen& screen )

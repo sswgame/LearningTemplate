@@ -85,7 +85,7 @@ namespace sw
 
     void SkillTreeComponent::onEndPlay()
     {
-        _screen = UIOwnedScreen{};
+        _screen.reset();
         Component::onEndPlay();
     }
 
@@ -95,11 +95,7 @@ namespace sw
         const bool         bCanOpen = pUI != nullptr && getOwner().getComponent<CharacterGrowthComponent>() != nullptr;
         if ( bCanOpen == false || isScreenOpen() )
             return false;
-        // 화면은 `_screen` 이 쥐고 이 컴포넌트와 함께 닫히므로 this 를 그대로 붙인다.
-        const RowPanelScreen::FillRowsDelegate   source = SW_DELEGATE_METHOD( RowPanelScreen::FillRowsDelegate, &SkillTreeComponent::populateRows, this );
-        const RowPanelScreen::RowClickedDelegate action = SW_DELEGATE_METHOD( RowPanelScreen::RowClickedDelegate, &SkillTreeComponent::handleRow, this );
-
-        _screen = UIOwnedScreen( *pUI, RowPanelScreen::open( *pUI, _panelDocument.path(), source, action ) );
+        _screen = RowPanelScreen::openOwned<&SkillTreeComponent::populateRows>( *pUI, _panelDocument.path(), *this );
         return _screen.isHeld();
     }
 
@@ -193,9 +189,7 @@ namespace sw
 
     bool SkillTreeComponent::pickSkillRow( int32 row )
     {
-        vector<PanelRow> rows;
-        populateRows( rows );
-        return RowPanelScreen::pressRow( *this, rows, row );
+        return RowPanelScreen::pressRow<&SkillTreeComponent::populateRows>( *this, row );
     }
 
     bool SkillTreeComponent::rankUp( const hashed_string& id, int32 /*argument*/ )
@@ -240,10 +234,5 @@ namespace sw
     {
         CharacterGrowthComponent* const pGrowth = getOwner().getComponent<CharacterGrowthComponent>();
         return pGrowth != nullptr && pGrowth->devolveSkill( id );
-    }
-
-    void SkillTreeComponent::handleRow( int32 row )
-    {
-        (void)pickSkillRow( row ); // 거절된 까닭은 다시 만든 줄이 보여 준다
     }
 } // namespace sw

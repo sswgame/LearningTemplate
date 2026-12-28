@@ -47,8 +47,8 @@ namespace sw
     void ContentRulesScreenComponent::onEndPlay()
     {
         _pauseMenuCommand = Subscription{};
-        _screen           = UIOwnedScreen{};
-        _entry            = Entry::None;
+        _screen.reset();
+        _entry = Entry::None;
         _digits.clear();
         _oldPin.clear();
         Component::onEndPlay();
@@ -77,11 +77,7 @@ namespace sw
         const bool         bReady = pUI != nullptr && getOwner().getComponent<ContentRulesComponent>() != nullptr;
         if ( bReady == false || isScreenOpen() )
             return false;
-        // 화면은 `_screen` 이 쥐고 이 컴포넌트와 함께 닫히므로 this 를 그대로 붙인다.
-        const RowPanelScreen::FillRowsDelegate   source = SW_DELEGATE_METHOD( RowPanelScreen::FillRowsDelegate, &ContentRulesScreenComponent::populateRows, this );
-        const RowPanelScreen::RowClickedDelegate action = SW_DELEGATE_METHOD( RowPanelScreen::RowClickedDelegate, &ContentRulesScreenComponent::handleRow, this );
-
-        _screen = UIOwnedScreen( *pUI, RowPanelScreen::open( *pUI, _panelDocument.path(), source, action ) );
+        _screen = RowPanelScreen::openOwned<&ContentRulesScreenComponent::populateRows>( *pUI, _panelDocument.path(), *this );
         return _screen.isHeld();
     }
 
@@ -286,14 +282,7 @@ namespace sw
 
     bool ContentRulesScreenComponent::pickRuleRow( int32 row )
     {
-        vector<PanelRow> rows;
-        populateRows( rows ); // 규칙 선언이 없으면 줄도 없다
-        return RowPanelScreen::pressRow( *this, rows, row );
-    }
-
-    void ContentRulesScreenComponent::handleRow( int32 row )
-    {
-        (void)pickRuleRow( row ); // 거절되면(권한 없는 월드) 다시 만든 줄에 값이 그대로다
+        return RowPanelScreen::pressRow<&ContentRulesScreenComponent::populateRows>( *this, row ); // 규칙 선언이 없으면 줄도 없다
     }
 
     void ContentRulesScreenComponent::handleOpenCommand( const hashed_string&, Widget& )

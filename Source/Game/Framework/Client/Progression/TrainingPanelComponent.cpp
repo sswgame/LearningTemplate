@@ -29,7 +29,7 @@ namespace sw
 
     void TrainingPanelComponent::onEndPlay()
     {
-        _screen = UIOwnedScreen{};
+        _screen.reset();
         Component::onEndPlay();
     }
 
@@ -39,11 +39,7 @@ namespace sw
         const bool         bCanOpen = pUI != nullptr && getOwner().getComponent<TrainingComponent>() != nullptr;
         if ( bCanOpen == false || isScreenOpen() )
             return false;
-        // 화면은 `_screen` 이 쥐고 이 컴포넌트와 함께 닫히므로 this 를 그대로 붙인다.
-        const RowPanelScreen::FillRowsDelegate   source = SW_DELEGATE_METHOD( RowPanelScreen::FillRowsDelegate, &TrainingPanelComponent::populateRows, this );
-        const RowPanelScreen::RowClickedDelegate action = SW_DELEGATE_METHOD( RowPanelScreen::RowClickedDelegate, &TrainingPanelComponent::handleRow, this );
-
-        _screen = UIOwnedScreen( *pUI, RowPanelScreen::open( *pUI, _panelDocument.path(), source, action ) );
+        _screen = RowPanelScreen::openOwned<&TrainingPanelComponent::populateRows>( *pUI, _panelDocument.path(), *this );
         return _screen.isHeld();
     }
 
@@ -96,9 +92,7 @@ namespace sw
 
     bool TrainingPanelComponent::pickTrainingRow( int32 row )
     {
-        vector<PanelRow> rows;
-        populateRows( rows );
-        return RowPanelScreen::pressRow( *this, rows, row );
+        return RowPanelScreen::pressRow<&TrainingPanelComponent::populateRows>( *this, row );
     }
 
     bool TrainingPanelComponent::startDrill( const hashed_string& id, int32 /*argument*/ )
@@ -120,10 +114,5 @@ namespace sw
     {
         TrainingComponent* const pTraining = getOwner().getComponent<TrainingComponent>();
         return pTraining != nullptr && pTraining->cancel();
-    }
-
-    void TrainingPanelComponent::handleRow( int32 row )
-    {
-        (void)pickTrainingRow( row ); // 거절된 까닭은 다시 만든 줄이 보여 준다
     }
 } // namespace sw
