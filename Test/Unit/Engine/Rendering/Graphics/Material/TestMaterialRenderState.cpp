@@ -438,7 +438,7 @@ SW_TEST_CASE( MaterialRenderStateTest, RenamedTagNamesAreLoadErrors )
     const utf8* const kKeyword      = "<_permutations><_staticSwitches><item name=\"Outline\" keyword=\"MATERIAL_OUTLINE\"/></_staticSwitches></_permutations>";
     const utf8* const kKeywordOff   = "<_permutations><_staticSwitches><item name=\"Outline\" keywordOff=\"MATERIAL_OUTLINE\"/></_staticSwitches></_permutations>";
     const utf8* const kMultiCompile = "<_permutations><_multiCompiles><item name=\"Order\"><_options><item>MATERIAL_ORDER_INDEPENDENT</item></_options></item></_multiCompiles></_permutations>";
-    const utf8* const kProperty     = "<_properties><item name=\"_outline\" type=\"Bool\" shaderKeyword=\"MATERIAL_OUTLINE\"/></_properties>";
+    const utf8* const kProperty     = "<_properties><item name=\"_outline\" type=\"Bool\" defaultValue=\"0\" shaderKeyword=\"MATERIAL_OUTLINE\"/></_properties>";
     for ( const utf8* const pChildren : { kAlways, kValued, kKeyword, kKeywordOff, kMultiCompile, kProperty } )
     {
         SW_EXPECT_FALSE_MSG( RenderStateTestUtil::load( *Material::create(), "", pChildren ), pChildren );
