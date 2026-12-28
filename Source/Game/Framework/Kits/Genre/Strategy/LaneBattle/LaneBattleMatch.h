@@ -49,6 +49,17 @@ namespace sw
         Recall,
         SetBot, ///< `_value` 1 이면 이 챔피언을 봇이 몬다
         Guard,  ///< 가드 · 패리(`<Defense>`). 판정은 판(서버)이 한다
+        Count,
+    };
+
+    /** @brief 명령 종류 하나의 성질입니다. 종류가 하는 일은 `LaneBattleMatch::apply` 에 있다. */
+    struct SW_KIT_API LaneCommandInfo
+    {
+        bool _bUsesBody{ false };      ///< 몸을 쓰는 명령이다(굳은 동안에는 받지 않는다)
+        bool _bNamesChampion{ false }; ///< `_id` 가 챔피언이다(전송은 카탈로그 번호로 보낸다)
+        bool _bNamesItem{ false };     ///< `_id` 가 아이템이다
+
+        static const LaneCommandInfo& get( LaneCommandType type );
     };
 
     /** @brief 챔피언 하나가 내는 명령입니다. */
