@@ -881,16 +881,13 @@ namespace sw
         RHIBufferHandle createReadbackBufferResource( uint32 sizeBytes );
         /**
          * @brief bindless 힙에서 디스크립터 인덱스를 하나 가져옵니다.
-         * @param lock 부르는 쪽이 이미 잡고 있는 `_bindless._mutex` 잠금.
          * @return 힙이 가득 찼으면 `kInvalidDescriptorIndex`.
-         * @details 여기서 잠그지 않고 이미 잡은 잠금을 받는 이유는, 인덱스를 가져오는 것과 그 자리에 뷰를 만드는 것이
-         *          한 임계 구역이어야 합니다. 여기서 잠갔다 풀면 그 틈에 다른 스레드가 같은 인덱스를 받습니다.
-         *          잠금 객체를 인자로 받아 그 전제가 부르는 쪽에게 보입니다.
+         * @details 인덱스를 가져오는 것과 그 자리에 뷰를 만드는 것이 한 임계 구역이라 부르는 쪽이 잠급니다.
          * @note 네 등록 함수(`registerBindlessTexture`, `registerBindlessBufferSRV`, `registerBindlessBufferUAV`,
          *       `registerBindlessTextureUAV`)가 이것을 같이 씁니다. 용량 검사와 프리리스트 정책이 여러 벌이면 한 곳만
          *       고치고 넘어가기 쉽고, 그 결과는 디스크립터가 어긋나 화면이 조용히 깨지는 것입니다.
          */
-        RHIDescriptorIndex acquireBindlessIndex( UniqueLock<RHIBindlessMutex>& lock ); // 잠금 자체를 받는 것이 전제의 증거다 — `requires_capability` 는 capability 형식(뮤텍스)만 받아 std 잠금 객체에는 걸 수 없다
+        RHIDescriptorIndex acquireBindlessIndex() SW_REQUIRES_LOCK( _bindless._mutex );
 
         /** @brief 힙 인덱스 하나가 가리키는 두 디스크립터입니다. 온라인 힙의 CPU 핸들과 오프라인 힙의 CPU 핸들입니다. */
         struct BindlessHandleSet
@@ -1043,8 +1040,8 @@ namespace sw
         SlotHandleTable<TextureRecord, SlotTableSync::Internal, RHIFrameFenceRing, RHITextureHandle> _gpuTextures;
         /// @brief 이 stride 로 적힌 버퍼는 원시 버퍼다(`RHIBufferUsage::Raw` — SRV · UAV 가 R32_TYPELESS RAW 뷰).
         static constexpr uint32 kRawViewStride = 0;
-        /// @brief 구조 버퍼 핸들에서 원소 stride 를 찾는 맵입니다(bindless SRV, UAV 생성용 — `kRawViewStride` 면 RAW 뷰). `_bindless._mutex` 가 보호합니다(등록이 그 배타 락 안에서 읽습니다).
-        unordered_map<RHIBufferHandle, uint32> _structuredStrideMap;
+        /// @brief 구조 버퍼 핸들에서 원소 stride 를 찾는 맵입니다(bindless SRV, UAV 생성용 — `kRawViewStride` 면 RAW 뷰). 등록이 배타 락 안에서 읽습니다.
+        unordered_map<RHIBufferHandle, uint32> _structuredStrideMap SW_GUARDED_BY( _bindless._mutex );
 
         /// @brief 오프스크린 RTV · DSV 힙 칸의 발급기를 지킵니다(텍스처 생성 · 파괴만 잡는다 — 기록 경로는 잡지 않는다).
         mutex                                                  _offscreenViewMutex;
@@ -1101,9 +1098,9 @@ namespace sw
 
         /// @brief 셰이더 가시 힙의 번호 발급기입니다. SRV/CBV 와 UAV 가 같은 힙 인덱스 공간을 나눈다 — 셰이더가 RWStructuredBuffer<T> name[] 을
         /// 그 번호로 고르므로 힙 슬롯 번호와 같아야 한다. 0 번은 null 텍스처 자리라 초기화가 그 다음부터 내게 한다.
-        RHIBindlessIndexAllocator _bindlessIndexAllocator;
+        RHIBindlessIndexAllocator _bindlessIndexAllocator SW_GUARDED_BY( _bindless._mutex );
         /// @brief 텍스처 SRV · 버퍼 SRV/CBV · UAV 표와 잠금입니다(셋이 `_bindlessIndexAllocator` 를 나눈다). 힙 뷰가 GPU 에 읽히므로 비운 번호는 펜스 뒤에 다시 낸다.
-        /// 잠금은 발급기 · 구조 버퍼 stride 맵 · 링 미러도 지킵니다. 구조를 바꾸는 register/unregister 와 파괴만 배타로 잡습니다. 기록 중의 읽기(컨텍스트의
+        /// 구조를 바꾸는 register/unregister 와 파괴만 배타로 잡습니다. 기록 중의 읽기(컨텍스트의
         /// resolveBufferAddress, resolveOfflineView)는 이 락도 등록표도 보지 않고 고정 크기 표 `_bindlessReadSlots` 를 읽습니다. 병렬 기록 중의 등록 ·
         /// 해제는 `requireRegistryMutableNow` 가 멈춥니다.
         RHIBindlessState<BindlessResourceRecord, BindlessResourceRecord, BindlessResourceRecord, RHIBindlessOwnerOf<BindlessResourceRecord>,

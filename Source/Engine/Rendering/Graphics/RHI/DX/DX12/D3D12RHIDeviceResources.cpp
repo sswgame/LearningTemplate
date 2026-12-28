@@ -512,11 +512,11 @@ namespace sw
         }
 
         // 처음 올리는 텍스처는 복사 큐로 낸다(언리얼 D3D12 RHI 의 Copy 큐 업로드 자리). 그래픽스 큐는 다음 제출 앞에서 복사 펜스를 기다린다(`waitForCopyQueue`).
-        const D3D12_COMMAND_LIST_TYPE types = shouldUploadOnCopyQueue( texture ) ? D3D12_COMMAND_LIST_TYPE_COPY : D3D12_COMMAND_LIST_TYPE_DIRECT;
-        return RHITextureTransferUtil::runJob<D3D12RHIDevice::D3D12TransferJob>(
-            ring, span, _transferSerials, [this, types]( D3D12RHIDevice::D3D12TransferJob& job )
-        { return beginTransferJob( job, types ); },
-            [&]( D3D12RHIDevice::D3D12TransferJob& job )
+        const D3D12_COMMAND_LIST_TYPE    types = shouldUploadOnCopyQueue( texture ) ? D3D12_COMMAND_LIST_TYPE_COPY : D3D12_COMMAND_LIST_TYPE_DIRECT;
+        D3D12RHIDevice::D3D12TransferJob transferJob{};
+        const bool                       bOpened = beginTransferJob( transferJob, types );
+        return RHITextureTransferUtil::runJob(
+            ring, span, _transferSerials, transferJob, bOpened, [&]( D3D12RHIDevice::D3D12TransferJob& job )
         {
             ID3D12GraphicsCommandList* pList = job._list.Get();
 
@@ -532,10 +532,8 @@ namespace sw
 
             recordTemporaryStateTransition( pList, texture, pTexture, D3D12_RESOURCE_STATE_COPY_DEST, false );
             // 기록이 끝났다. 즉시 큐에 내고 전송 펜스를 올린다(기다리지 않는다). 시리얼은 큐 제출과 같은 락 안에서 매겨진다.
-        },
-            [this]( D3D12RHIDevice::D3D12TransferJob& job )
-        { return submitTransferJob( std::move( job ), "submitTextureUpload" ); },
-            [&]( uint64 serial )
+        }, [this]( D3D12RHIDevice::D3D12TransferJob& job )
+        { return submitTransferJob( std::move( job ), "submitTextureUpload" ); }, [&]( uint64 serial )
         {
             recordTextureTransfer( texture, serial );
         } );
@@ -567,10 +565,10 @@ namespace sw
             Memory::copy( pDestinationBase + static_cast<uint64>( row ) * rowPitch, pSourceBase + static_cast<uint64>( row ) * rowBytes, rowBytes );
         }
 
-        return RHITextureTransferUtil::runJob<D3D12RHIDevice::D3D12TransferJob>(
-            ring, span, _transferSerials, [this]( D3D12RHIDevice::D3D12TransferJob& job )
-        { return beginTransferJob( job, D3D12_COMMAND_LIST_TYPE_DIRECT ); },
-            [&]( D3D12RHIDevice::D3D12TransferJob& job )
+        D3D12RHIDevice::D3D12TransferJob transferJob{};
+        const bool                       bOpened = beginTransferJob( transferJob, D3D12_COMMAND_LIST_TYPE_DIRECT );
+        return RHITextureTransferUtil::runJob(
+            ring, span, _transferSerials, transferJob, bOpened, [&]( D3D12RHIDevice::D3D12TransferJob& job )
         {
             ID3D12GraphicsCommandList* pList = job._list.Get();
 
@@ -589,10 +587,8 @@ namespace sw
             pList->CopyTextureRegion( &destination, desc._x, desc._y, 0, &sourceLocation, nullptr );
 
             recordTemporaryStateTransition( pList, texture, pTexture, D3D12_RESOURCE_STATE_COPY_DEST, false );
-        },
-            [this]( D3D12RHIDevice::D3D12TransferJob& job )
-        { return submitTransferJob( std::move( job ), "submitTextureRegionUpload" ); },
-            [&]( uint64 serial )
+        }, [this]( D3D12RHIDevice::D3D12TransferJob& job )
+        { return submitTransferJob( std::move( job ), "submitTextureRegionUpload" ); }, [&]( uint64 serial )
         {
             recordTextureTransfer( texture, serial );
         } );
@@ -682,14 +678,12 @@ namespace sw
         footprint.Offset += span.getOffsetBytes(); // 링 안의 실제 위치(구간 시작이 512 의 배수라 BaseOffset 질의와 같은 값이다)
 
         // 구간에는 시리얼을 붙이지 않는다 — 가져가거나 버릴 때까지 결과가 링에 남아야 한다(`runReadbackJob`).
-        return RHITextureTransferUtil::runReadbackJob<D3D12RHIDevice::D3D12TransferJob>(
-            ring, span, _transferSerials, [this]( D3D12RHIDevice::D3D12TransferJob& job )
-        {
-            if ( beginTransferJob( job, D3D12_COMMAND_LIST_TYPE_DIRECT ) )
-                return true;
+        D3D12RHIDevice::D3D12TransferJob transferJob{};
+        const bool                       bOpened = beginTransferJob( transferJob, D3D12_COMMAND_LIST_TYPE_DIRECT );
+        if ( bOpened == false )
             SW_LOG_ERROR_ID( "D3D12RHIDevice.SubmitTextureReadbackFailedOpenCopy", "submitTextureReadback: failed to open the copy command list" );
-            return false;
-        }, [&]( D3D12RHIDevice::D3D12TransferJob& job )
+        return RHITextureTransferUtil::runReadbackJob(
+            ring, span, _transferSerials, transferJob, bOpened, [&]( D3D12RHIDevice::D3D12TransferJob& job )
         {
             ID3D12GraphicsCommandList* pList = job._list.Get();
 
@@ -1063,10 +1057,8 @@ namespace sw
         return handle;
     }
 
-    RHIDescriptorIndex D3D12RHIDevice::acquireBindlessIndex( UniqueLock<RHIBindlessMutex>& /*lock*/ )
+    RHIDescriptorIndex D3D12RHIDevice::acquireBindlessIndex()
     {
-        // 잠금은 부르는 쪽의 것이다(선언의 SW_REQUIRES_LOCK). 인덱스를 집는 것과 그 자리에 뷰를 만드는 것이 한 임계 구역이어야 한다.
-
         // 반납된 슬롯이 있으면 그것부터 쓴다(펜스 뒤에 회수된 것들이다). SRV/CBV 와 UAV 가 등록표 둘에 나뉘어도 힙 인덱스 공간은 하나라 발급기도 하나다.
         uint32 index{ 0 };
         if ( _bindlessIndexAllocator.tryAllocate( index ) == false )
@@ -1113,7 +1105,7 @@ namespace sw
             return kInvalidDescriptorIndex;
 
         UniqueLock<RHIBindlessMutex> lock{ _bindless._mutex };
-        const RHIDescriptorIndex     index = acquireBindlessIndex( lock );
+        const RHIDescriptorIndex     index = acquireBindlessIndex();
         if ( index == kInvalidDescriptorIndex )
             return kInvalidDescriptorIndex;
 
@@ -1133,7 +1125,7 @@ namespace sw
             return kInvalidDescriptorIndex;
 
         UniqueLock<RHIBindlessMutex> lock{ _bindless._mutex };
-        const RHIDescriptorIndex     index = acquireBindlessIndex( lock );
+        const RHIDescriptorIndex     index = acquireBindlessIndex();
         if ( index == kInvalidDescriptorIndex )
             return kInvalidDescriptorIndex;
 
@@ -1187,7 +1179,7 @@ namespace sw
             return kInvalidDescriptorIndex;
 
         UniqueLock<RHIBindlessMutex> lock{ _bindless._mutex };
-        const RHIDescriptorIndex     index = acquireBindlessIndex( lock );
+        const RHIDescriptorIndex     index = acquireBindlessIndex();
         if ( index == kInvalidDescriptorIndex )
             return kInvalidDescriptorIndex;
         writeBindlessRecord( RHIBindlessReadRegistry::ShaderResource, index, pResource, bindlessHandlesAt( index ), slice._buffer, nullptr, RHIBindlessLink::Owned, slice._offset );
@@ -1296,7 +1288,7 @@ namespace sw
         // 고르고, 루트 시그니처의 UAV 무제한 범위가 힙 시작(offset 0)을 가리키므로 인덱스 = 힙 슬롯이어야 한다
         // (UAV 목록 안의 순번을 돌려주면 안 된다).
         UniqueLock<RHIBindlessMutex> lock{ _bindless._mutex };
-        const RHIDescriptorIndex     index = acquireBindlessIndex( lock );
+        const RHIDescriptorIndex     index = acquireBindlessIndex();
         if ( index == kInvalidDescriptorIndex )
             return kInvalidDescriptorIndex;
 
@@ -1336,7 +1328,7 @@ namespace sw
 
         // 텍스처 UAV 도 같은 힙 인덱스 공간이다. 셰이더가 RWTexture2D g_SwBindlessRWTex2D[] (u0 space1) 을 이 인덱스로 고른다.
         UniqueLock<RHIBindlessMutex> lock{ _bindless._mutex };
-        const RHIDescriptorIndex     index = acquireBindlessIndex( lock );
+        const RHIDescriptorIndex     index = acquireBindlessIndex();
         if ( index == kInvalidDescriptorIndex )
             return kInvalidDescriptorIndex;
 

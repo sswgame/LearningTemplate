@@ -426,7 +426,6 @@ namespace sw
             _gpuTextures.clear();
             _bindless._buffer.clear(); // 빈 목록도 함께 — 남기면 다음 장치가 표 밖 번호를 낸다
             _bindless._uav.clear();
-            _textureUAVIndexAllocator.reset( 0 );
             // 기록 쪽은 `detachCommandRecordingInternal` 에서 이미 뗐다 — 읽는 쪽이 없어 표를 새로 만든다.
             _bufferReadSlots    = makeFixedCountArray<atomic<RHIBufferHandle>, kBindlessBufferCapacity>();
             _uavBufferReadSlots = makeFixedCountArray<atomic<RHIBufferHandle>, kBindlessBufferCapacity>();
@@ -441,6 +440,7 @@ namespace sw
             }
             {
                 UniqueLock<RHIBindlessMutex> registryLock{ _bindless._mutex };
+                _textureUAVIndexAllocator.reset( 0 );
                 _bindlessRingMirror.clear();
                 _storageRingMirror.clear();
             }
@@ -467,6 +467,11 @@ namespace sw
             _dummyStorageMemory = VulkanAllocation{};
 
             _timestampPool.reset(); // 계측을 켠 적이 있으면 있다
+            {
+                ScopedLock<mutex> lock{ _oneShotMutex };
+                _clockQueryPool.reset();
+                _oneShotCommandPool.reset();
+            }
             {
                 // 쌍이 풀을 들고 있어 목록을 비우면 풀이 놓인다. 장치 호출은 잎 잠금 밖에서 한다(위 `poolSets` 과 같다).
                 vector<VulkanCommandListEntry> freeEntries;
@@ -1651,11 +1656,15 @@ namespace sw
         poolInfo.flags = VK_COMMAND_POOL_CREATE_TRANSIENT_BIT;
         if ( isVkSuccess( vkCreateCommandPool( _device.get(), &poolInfo, nullptr, &pool ), "vkCreateCommandPool" ) == false )
             return false;
-        _objects._oneShotCommandPool.attach( _device.get(), pool );
+        {
+            ScopedLock<mutex> lock{ _oneShotMutex };
+            _oneShotCommandPool.attach( _device.get(), pool );
+        }
         // 업로드 커맨드버퍼 전용 풀(아무 스레드나 `_uploadMutex` 아래 기록한다) — 프레임 펜스 뒤에 하나씩 놓으므로 TRANSIENT 다.
         if ( isVkSuccess( vkCreateCommandPool( _device.get(), &poolInfo, nullptr, &pool ), "vkCreateCommandPool" ) == false )
             return false;
-        _objects._uploadCommandPool.attach( _device.get(), pool );
+        ScopedLock<mutex> lock{ _uploadMutex };
+        _uploadCommandPool.attach( _device.get(), pool );
         return true;
     }
 
@@ -2302,8 +2311,7 @@ namespace sw
     bool VulkanRHIDevice::readGPUClockNanos( int64& outGPUNanos )
     {
         outGPUNanos                            = 0;
-        const bool bTimestampDeviceUnavailable = _device.isValid() == false || _physicalDevice == VK_NULL_HANDLE || _graphicsQueue == VK_NULL_HANDLE ||
-                                                 _objects._oneShotCommandPool.get() == VK_NULL_HANDLE || isDeviceLost();
+        const bool bTimestampDeviceUnavailable = _device.isValid() == false || _physicalDevice == VK_NULL_HANDLE || _graphicsQueue == VK_NULL_HANDLE || isDeviceLost();
         if ( bTimestampDeviceUnavailable )
             return false;
 
@@ -2311,7 +2319,15 @@ namespace sw
         vkGetPhysicalDeviceProperties( _physicalDevice, &properties );
         if ( properties.limits.timestampPeriod <= 0.0f || properties.limits.timestampComputeAndGraphics == VK_FALSE )
             return false;
-        if ( _objects._clockQueryPool.get() == VK_NULL_HANDLE )
+
+        const ScopedDeferredLog deferredLog; // 풀 잠금보다 먼저 — 잠금을 쥔 동안 남긴 줄은 놓은 뒤에 쓴다
+        // 커맨드 풀은 외부 동기화 대상이다(https://docs.vulkan.org/spec/latest/chapters/cmdbuffers.html 의 vkAllocateCommandBuffers · vkFreeCommandBuffers Host Synchronization).
+        // 이 풀을 쓰는 곳이 여기 하나라 펜스 대기 동안에도 쥔다. 쿼리 슬롯도 하나라 리셋부터 결과를 읽을 때까지 다른 호출이 끼지 못하게 끝까지 쥔다.
+        ScopedLock<mutex>   poolLock{ _oneShotMutex };
+        const VkCommandPool commandPool = _oneShotCommandPool.get();
+        if ( commandPool == VK_NULL_HANDLE )
+            return false;
+        if ( _clockQueryPool.get() == VK_NULL_HANDLE )
         {
             VkQueryPoolCreateInfo poolInfo{};
             poolInfo.sType      = VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO;
@@ -2320,24 +2336,20 @@ namespace sw
             VkQueryPool clockPool{ VK_NULL_HANDLE };
             if ( isVkSuccess( vkCreateQueryPool( _device.get(), &poolInfo, nullptr, &clockPool ), "vkCreateQueryPool" ) == false )
                 return false;
-            _objects._clockQueryPool.attach( _device.get(), clockPool );
+            _clockQueryPool.attach( _device.get(), clockPool );
         }
+        const VkQueryPool queryPool = _clockQueryPool.get();
 
         // 보정 확장(VK_EXT_calibrated_timestamps) 없이 "지금 GPU 시계" 를 얻는 길: 타임스탬프 하나를 일회성 버퍼로 내고 큐가 빌 때까지
         // 기다린다. 돌아오는 순간의 값이 곧 지금이다(관찰 지연만큼 이르다). 큐를 비우므로 컨텍스트를 열 때 한 번만 부른다.
         {
-            const ScopedDeferredLog deferredLog; // 풀 잠금보다 먼저 — 잠금을 쥔 동안 남긴 줄은 놓은 뒤에 쓴다
-            // 커맨드 풀은 외부 동기화 대상이다(https://docs.vulkan.org/spec/latest/chapters/cmdbuffers.html 의 vkAllocateCommandBuffers · vkFreeCommandBuffers Host Synchronization).
-            // 이 풀을 쓰는 곳이 여기 하나라 펜스 대기 동안에도 쥔다.
-            ScopedLock<mutex>                 poolLock{ _oneShotMutex };
-            const VkCommandPool               commandPool = _objects._oneShotCommandPool.get();
-            const VkCommandBufferAllocateInfo allocInfo   = VulkanRHIUtil::makePrimaryCommandBufferAllocateInfo( commandPool );
+            const VkCommandBufferAllocateInfo allocInfo = VulkanRHIUtil::makePrimaryCommandBufferAllocateInfo( commandPool );
             VkCommandBuffer                   commandBuffer{ VK_NULL_HANDLE };
             if ( isVkSuccess( vkAllocateCommandBuffers( _device.get(), &allocInfo, &commandBuffer ), "vkAllocateCommandBuffers (clock)" ) == false )
                 return false;
 
             // 기록 · 제출 · 대기는 어느 갈래로 끝나든 뒤의 해제를 지나야 해 람다 하나로 묶는다.
-            const VkResult result = [this, commandBuffer]() -> VkResult
+            const VkResult result = [this, commandBuffer, queryPool]() -> VkResult
             {
                 VkCommandBufferBeginInfo beginInfo{};
                 beginInfo.sType     = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
@@ -2345,8 +2357,8 @@ namespace sw
                 VkResult stepResult = vkBeginCommandBuffer( commandBuffer, &beginInfo );
                 if ( isVkSuccess( stepResult, "vkBeginCommandBuffer (clock)" ) == false )
                     return stepResult;
-                vkCmdResetQueryPool( commandBuffer, _objects._clockQueryPool.get(), 0, 1 );
-                vkCmdWriteTimestamp( commandBuffer, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, _objects._clockQueryPool.get(), 0 );
+                vkCmdResetQueryPool( commandBuffer, queryPool, 0, 1 );
+                vkCmdWriteTimestamp( commandBuffer, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, queryPool, 0 );
                 stepResult = vkEndCommandBuffer( commandBuffer );
                 if ( isVkSuccess( stepResult, "vkEndCommandBuffer (clock)" ) == false )
                     return stepResult;
@@ -2378,7 +2390,7 @@ namespace sw
             }
         }
         uint64         tick{ 0 };
-        const VkResult clockResult = vkGetQueryPoolResults( _device.get(), _objects._clockQueryPool.get(), 0, 1, sizeof( tick ), &tick, sizeof( tick ), VK_QUERY_RESULT_64_BIT );
+        const VkResult clockResult = vkGetQueryPoolResults( _device.get(), queryPool, 0, 1, sizeof( tick ), &tick, sizeof( tick ), VK_QUERY_RESULT_64_BIT );
         if ( clockResult == VK_ERROR_DEVICE_LOST )
             reportQueueResult( static_cast<int32>( clockResult ), "readGPUClockNanos: vkGetQueryPoolResults" );
         if ( clockResult != VK_SUCCESS )
@@ -2968,8 +2980,7 @@ namespace sw
 
     bool VulkanRHIDevice::recordUploadCopy( const void* pData, uint64 sizeBytes, RHIBufferHandle destination, uint64 destinationOffset )
     {
-        const bool bNoData = pData == nullptr || sizeBytes == 0;
-        if ( bNoData || _objects._uploadCommandPool.get() == VK_NULL_HANDLE )
+        if ( pData == nullptr || sizeBytes == 0 )
             return false;
         // 스테이징을 쓰기 전에 도착 구간을 본다. 넘는 복사는 VUID-vkCmdCopyBuffer-size-00116 위반이다(https://registry.khronos.org/vulkan/specs/latest/man/html/vkCmdCopyBuffer.html).
         const VulkanBufferRecord* const pTarget = resolveAllocatedBuffer( destination );
@@ -2983,9 +2994,11 @@ namespace sw
         constexpr uint64        kCopyAlignment = 4;
         const ScopedDeferredLog deferredLog;
         ScopedLock<mutex>       lock{ _uploadMutex };
+        if ( _uploadCommandPool.get() == VK_NULL_HANDLE )
+            return false; // 종료가 풀을 놓았다
         if ( _openUploadBuffer == VK_NULL_HANDLE )
         {
-            const VkCommandBufferAllocateInfo allocInfo = VulkanRHIUtil::makePrimaryCommandBufferAllocateInfo( _objects._uploadCommandPool.get() );
+            const VkCommandBufferAllocateInfo allocInfo = VulkanRHIUtil::makePrimaryCommandBufferAllocateInfo( _uploadCommandPool.get() );
             if ( isVkSuccess( vkAllocateCommandBuffers( _device.get(), &allocInfo, &_openUploadBuffer ), "vkAllocateCommandBuffers (upload)" ) == false )
             {
                 _openUploadBuffer = VK_NULL_HANDLE;
@@ -2996,7 +3009,7 @@ namespace sw
             beginInfo.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
             if ( isVkSuccess( vkBeginCommandBuffer( _openUploadBuffer, &beginInfo ), "vkBeginCommandBuffer (upload)" ) == false )
             {
-                vkFreeCommandBuffers( _device.get(), _objects._uploadCommandPool.get(), 1, &_openUploadBuffer );
+                vkFreeCommandBuffers( _device.get(), _uploadCommandPool.get(), 1, &_openUploadBuffer );
                 _openUploadBuffer = VK_NULL_HANDLE;
                 return false;
             }
@@ -3067,7 +3080,7 @@ namespace sw
         _openUploadBuffer      = VK_NULL_HANDLE;
         if ( isVkSuccess( vkEndCommandBuffer( buffer ), "vkEndCommandBuffer (upload)" ) == false )
         {
-            vkFreeCommandBuffers( _device.get(), _objects._uploadCommandPool.get(), 1, &buffer );
+            vkFreeCommandBuffers( _device.get(), _uploadCommandPool.get(), 1, &buffer );
             return batch; // 낸 적 없다 — 부르는 쪽의 retire 가 블록을 바로 돌려받는다
         }
         batch._buffer = buffer;
@@ -3095,10 +3108,10 @@ namespace sw
     void VulkanRHIDevice::retireUploadBatch( const UploadBatch& batch )
     {
         ScopedLock<mutex> lock{ _uploadMutex };
-        if ( batch._buffer != VK_NULL_HANDLE && _objects._uploadCommandPool.get() != VK_NULL_HANDLE )
+        if ( batch._buffer != VK_NULL_HANDLE && _uploadCommandPool.get() != VK_NULL_HANDLE )
         {
             VkCommandBuffer buffer = batch._buffer;
-            vkFreeCommandBuffers( _device.get(), _objects._uploadCommandPool.get(), 1, &buffer );
+            vkFreeCommandBuffers( _device.get(), _uploadCommandPool.get(), 1, &buffer );
         }
         for ( UploadStagingBlock block : batch._blockList )
         {
@@ -3144,7 +3157,7 @@ namespace sw
         ScopedLock<mutex> lock{ _uploadMutex };
         // 풀을 놓으면 그 커맨드버퍼도 놓인다. GPU 는 쉬고 있으므로 열린 · 쓴 · 자유 블록 모두 지금 놓는다.
         // 풀은 여기서 먼저 놓는다 — 이 뒤에 도는 `retireUploadBatch` 가 빈 풀을 보고 커맨드버퍼를 다시 놓지 않는다.
-        _objects._uploadCommandPool.reset();
+        _uploadCommandPool.reset();
         _openUploadBuffer = VK_NULL_HANDLE;
         destroyStagingBlock( _openStagingBlock );
         _openStagingBlock = UploadStagingBlock{};
@@ -3302,7 +3315,10 @@ namespace sw
             SW_LOG_ERROR_ID( "Vulkan.FailedCreateVulkanTransfer", "Failed to create the Vulkan transfer command pool" );
             return false;
         }
-        _objects._transferCommandPool.attach( _device.get(), transferPool );
+        {
+            ScopedLock<mutex> transferLock{ _transferMutex };
+            _transferCommandPool.attach( _device.get(), transferPool );
+        }
         if ( _copyQueue != VK_NULL_HANDLE )
         {
             // 복사 큐의 풀과 두 타임라인 세마포어(복사 큐 신호 · acquire 배치 신호)다. https://docs.vulkan.org/spec/latest/chapters/synchronization.html#synchronization-semaphores
@@ -3320,15 +3336,20 @@ namespace sw
             VkSemaphore   acquireTimeline{ VK_NULL_HANDLE };
             bool          bCopyReady = vkCreateCommandPool( _device.get(), &poolInfo, nullptr, &copyPool ) == VK_SUCCESS;
             if ( bCopyReady )
-                _objects._copyCommandPool.attach( _device.get(), copyPool );
+            {
+                ScopedLock<mutex> transferLock{ _transferMutex };
+                _copyCommandPool.attach( _device.get(), copyPool );
+            }
             bCopyReady = bCopyReady && vkCreateSemaphore( _device.get(), &semaphoreInfo, nullptr, &copyTimeline ) == VK_SUCCESS;
             if ( bCopyReady )
                 _objects._copyTimeline.attach( _device.get(), copyTimeline );
             bCopyReady = bCopyReady && vkCreateSemaphore( _device.get(), &semaphoreInfo, nullptr, &acquireTimeline ) == VK_SUCCESS;
             if ( bCopyReady )
                 _objects._acquireTimeline.attach( _device.get(), acquireTimeline );
-            ScopedLock<mutex> queueLock{ _queueMutex };
-            _copyTimelineValue = 0;
+            {
+                ScopedLock<mutex> queueLock{ _queueMutex };
+                _copyTimelineValue = 0;
+            }
             if ( bCopyReady == false )
             {
                 destroyCopyQueueObjects();
@@ -3342,7 +3363,10 @@ namespace sw
     void VulkanRHIDevice::destroyCopyQueueObjects()
     {
         // 종료 말고도 부른다(복사 큐 객체를 만들다 실패했을 때) — 장치는 살아 있고 업로드는 그래픽스 큐로 간다.
-        _objects._copyCommandPool.reset();
+        {
+            ScopedLock<mutex> transferLock{ _transferMutex };
+            _copyCommandPool.reset();
+        }
         _objects._copyTimeline.reset();
         _objects._acquireTimeline.reset();
         _copyQueue = VK_NULL_HANDLE; // 큐는 장치가 놓는다 — 능력 · 업로드 고르기가 복사 큐를 더 보지 않게 한다
@@ -3362,9 +3386,14 @@ namespace sw
         }
         {
             ScopedLock<mutex> queueLock{ _queueMutex };
-            _pendingAcquires.clear(); // acquire 버퍼는 전송 풀과 함께 놓인다(종료가 `_objects` 를 비울 때)
+            _pendingAcquires.clear(); // acquire 버퍼는 아래에서 전송 풀과 함께 놓인다
         }
         destroyCopyQueueObjects();
+        {
+            // 풀이 낸 버퍼도 함께 놓인다. 이 뒤의 전송 제출은 빈 풀을 보고 거절된다(`pollTextureTransferReadyNative`).
+            ScopedLock<mutex> transferLock{ _transferMutex };
+            _transferCommandPool.reset();
+        }
         // 가져가지 않은 읽기는 링과 함께 사라진다. 그 뒤의 가져가기 · 버리기는 업로드 티켓처럼 아무 일도 하지 않는다.
         _readbackTable.clear();
         destroyStagingRing( _uploadRing );
@@ -3445,12 +3474,12 @@ namespace sw
         if ( _transferJobPool.tryAcquire( bCopyQueue, outJob ) == false )
         {
             // 복사 큐 작업은 전송 패밀리 풀의 복사 버퍼와 그래픽스 패밀리 풀의 acquire 버퍼를 함께 든다. 끝은 acquire 타임라인으로 보므로 펜스가 없다.
-            const VkCommandPool         copyPool  = bCopyQueue ? _objects._copyCommandPool.get() : _objects._transferCommandPool.get();
+            const VkCommandPool         copyPool  = bCopyQueue ? _copyCommandPool.get() : _transferCommandPool.get();
             VkCommandBufferAllocateInfo allocInfo = VulkanRHIUtil::makePrimaryCommandBufferAllocateInfo( copyPool );
             result                                = vkAllocateCommandBuffers( _device.get(), &allocInfo, &outJob._commandBuffer );
             if ( result == VK_SUCCESS && bCopyQueue )
             {
-                allocInfo.commandPool = _objects._transferCommandPool.get();
+                allocInfo.commandPool = _transferCommandPool.get();
                 result                = vkAllocateCommandBuffers( _device.get(), &allocInfo, &outJob._acquireCommandBuffer );
             }
             else if ( result == VK_SUCCESS )
@@ -3953,7 +3982,7 @@ namespace sw
     void VulkanRHIDevice::writeBindlessTextureSlot( RHIDescriptorIndex index, VkImageView view, uint32 imageLayout )
     {
         // 새 번호(등록) · 펜스 뒤 더미 되돌리기다. 기능이 있으면 모든 링 슬롯 세트에 바로 쓴다 — 진행 중 커맨드가 그 원소를 쓰지 않는다(UPDATE_UNUSED_WHILE_PENDING).
-        // 없으면 지금 기록 슬롯 세트(아직 제출 전 — UPDATE_AFTER_BIND)만 쓰고 나머지 슬롯은 그 차례에 등록표 값으로 쓴다. 부르는 쪽이 `_bindless._mutex` 를 쥐었다.
+        // 없으면 지금 기록 슬롯 세트(아직 제출 전 — UPDATE_AFTER_BIND)만 쓰고 나머지 슬롯은 그 차례에 등록표 값으로 쓴다.
         if ( _bWriteAllRingSetsNow == SW_TRUE )
         {
             for ( uint32 slot = 0; slot < constant::render::kMaxFrameCountInFlight; ++slot )
@@ -4277,14 +4306,19 @@ namespace sw
 
     void VulkanRHIDevice::restoreDroppedFrameLayouts()
     {
-        ScopedLock<mutex> lock{ _droppedLayoutMutex };
-        if ( _droppedFrameLayouts.empty() )
+        // 목록만 잠금 아래에서 꺼낸다 — 되돌리는 레이아웃은 레코드의 원자값이라 이 잠금이 지키지 않는다.
+        vector<VulkanPendingLayout> droppedLayouts;
+        {
+            ScopedLock<mutex> lock{ _droppedLayoutMutex };
+            droppedLayouts.swap( _droppedFrameLayouts );
+        }
+        if ( droppedLayouts.empty() )
             return;
         // 그 사이 지워진 텍스처는 찾지 못하고 넘어간다.
-        _gpuTextures.forEach( [this]( VulkanTextureRecord& record )
+        _gpuTextures.forEach( [&droppedLayouts]( VulkanTextureRecord& record )
         {
             // 같은 이미지를 여러 리스트가 바꿨으면 가장 먼저 기록된 옛 값이 원래 값이다.
-            for ( const VulkanPendingLayout& entry : _droppedFrameLayouts )
+            for ( const VulkanPendingLayout& entry : droppedLayouts )
             {
                 if ( entry._image == record._image )
                 {
@@ -4293,7 +4327,6 @@ namespace sw
                 }
             }
         } );
-        _droppedFrameLayouts.clear();
     }
 
     void VulkanRHIDevice::transitionImageLayout( VkCommandBuffer cmd, VkImage image, uint32 oldLayoutU32, uint32 newLayoutU32, uint32 aspectU32 )

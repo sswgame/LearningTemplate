@@ -4,7 +4,7 @@
  * @details 실패 갈래마다 스테이징 구간을 돌려줘야 하고(놓치면 링이 샌다), 업로드는 제출 시리얼을 구간에 붙인 뒤에 레코드를 고쳐야 하며
  *          (앞서면 폴링이 끝나지 않은 전송을 끝났다고 본다), 되읽기는 구간을 결과를 가져가거나 버릴 때까지 쥔다(버릴 때 복사가 아직 돌면 시리얼을 붙여
  *          워터마크 뒤에 돌아오게 한다). 폴링 · 가져가기 · 버리기의 판정 · 세대 검사 · 보관표 꺼내기 · 오류 로그는 다섯 백엔드가 같다. 그 순서를 템플릿이 지킨다.
- *          백엔드는 작업 열기 · 네이티브 기록 · 큐 제출 · 레코드 갱신, 끝난 전송 걷기(펜스 확인), 맵 · 행 복사, 구간 놓기만 훅으로 준다.
+ *          백엔드는 작업을 열어 넘기고, 네이티브 기록 · 큐 제출 · 레코드 갱신, 끝난 전송 걷기(펜스 확인), 맵 · 행 복사, 구간 놓기만 훅으로 준다.
  *          언리얼 `FRHICommandListImmediate::UpdateTexture2D` 뒤의 업로드 배처와 `FRHIGPUTextureReadback`(스테이징 + 펜스 + 나중에 Lock)과 같은 자리다(기억에 의존한 비교).
  */
 #pragma once
@@ -24,25 +24,26 @@ namespace sw
     {
     public:
         /**
-         * @brief 업로드: 작업을 열고(@p fnBegin), 기록하고(@p fnRecord), 내고(@p fnSubmit → 시리얼, 0 이면 실패), 구간에 시리얼을 붙인 뒤 @p fnCommit( serial ) 로 레코드를 고칩니다.
-         * @details 열기 · 제출이 실패하면 구간을 돌려주고 `Rejected` 다. 큐 제출 잠금이 필요한 백엔드(Vulkan `_transferMutex`)는 부르기 전에 잡아 둔다.
+         * @brief 업로드: 부르는 쪽이 연 작업 @p job 에 기록하고(@p fnRecord), 내고(@p fnSubmit → 시리얼, 0 이면 실패), 구간에 시리얼을 붙인 뒤 @p fnCommit( serial ) 로 레코드를 고칩니다.
+         * @param bOpened 작업을 열었는지입니다. 거짓이거나 제출이 실패하면 구간을 돌려주고 `Rejected` 다.
+         * @details 열기를 훅으로 받지 않는다 — 큐 제출 잠금이 필요한 백엔드(Vulkan `_transferMutex`)는 부르기 전에 잡아 두는데, 훅 안의 열기는 그 잠금을 쥐었는지 clang 이 보지 못한다.
          */
-        template <typename TJob, typename TRing, typename FnBegin, typename FnRecord, typename FnSubmit, typename FnCommit>
-        static RHITransferSubmit runJob( TRing& ring, RHIStagingSpan& span, RHITransferSerials& serials, FnBegin&& fnBegin, FnRecord&& fnRecord, FnSubmit&& fnSubmit,
+        template <typename TJob, typename TRing, typename FnRecord, typename FnSubmit, typename FnCommit>
+        static RHITransferSubmit runJob( TRing& ring, RHIStagingSpan& span, RHITransferSerials& serials, TJob& job, bool bOpened, FnRecord&& fnRecord, FnSubmit&& fnSubmit,
                                          FnCommit&& fnCommit )
         {
-            return run<TJob>( ring, span, serials, true, fnBegin, fnRecord, fnSubmit, fnCommit );
+            return run( ring, span, serials, true, job, bOpened, fnRecord, fnSubmit, fnCommit );
         }
 
         /**
          * @brief 되읽기: `runJob` 과 같은 순서지만 구간에 시리얼을 붙이지 않습니다 — 결과가 가져갈 때까지 구간에 남아야 한다.
          *        @p fnCommit( serial ) 이 보관표에 구간을 옮긴다(`std::move`). 구간은 `releaseTakenReadback` · `releaseDiscardedReadback` 가 돌려준다.
          */
-        template <typename TJob, typename TRing, typename FnBegin, typename FnRecord, typename FnSubmit, typename FnCommit>
-        static RHITransferSubmit runReadbackJob( TRing& ring, RHIStagingSpan& span, RHITransferSerials& serials, FnBegin&& fnBegin, FnRecord&& fnRecord,
+        template <typename TJob, typename TRing, typename FnRecord, typename FnSubmit, typename FnCommit>
+        static RHITransferSubmit runReadbackJob( TRing& ring, RHIStagingSpan& span, RHITransferSerials& serials, TJob& job, bool bOpened, FnRecord&& fnRecord,
                                                  FnSubmit&& fnSubmit, FnCommit&& fnCommit )
         {
-            return run<TJob>( ring, span, serials, false, fnBegin, fnRecord, fnSubmit, fnCommit );
+            return run( ring, span, serials, false, job, bOpened, fnRecord, fnSubmit, fnCommit );
         }
 
         /**
@@ -119,12 +120,11 @@ namespace sw
         static void reportReadbackNotCompleted( RHITransferTicket ticket, const utf8* pBackendName );
         static void reportNotPendingReadback( RHITransferTicket ticket, const utf8* pBackendName );
 
-        template <typename TJob, typename TRing, typename FnBegin, typename FnRecord, typename FnSubmit, typename FnCommit>
-        static RHITransferSubmit run( TRing& ring, RHIStagingSpan& span, RHITransferSerials& serials, bool bReleaseSpanAtSerial, FnBegin& fnBegin, FnRecord& fnRecord,
+        template <typename TJob, typename TRing, typename FnRecord, typename FnSubmit, typename FnCommit>
+        static RHITransferSubmit run( TRing& ring, RHIStagingSpan& span, RHITransferSerials& serials, bool bReleaseSpanAtSerial, TJob& job, bool bOpened, FnRecord& fnRecord,
                                       FnSubmit& fnSubmit, FnCommit& fnCommit )
         {
-            TJob job{};
-            if ( fnBegin( job ) == false )
+            if ( bOpened == false )
             {
                 ring.getAllocator().free( std::move( span ) );
                 return RHITransferSubmit::makeRejected();
