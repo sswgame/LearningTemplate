@@ -15,7 +15,7 @@
   다음 실행이 그 sha 뒤 바뀐 파일의 것을 가리고 찍는다. 도는 동안 읽는 것이 바뀐 실행의 결과 줄은 STALE 이다(tidy 는 생성 헤더 사본을 뜨는 사이 옮겨 간 HEAD, 주기 검증은 도는 동안 옮겨 간 HEAD — 버린 결과라 통과도 실패도 아니다).
 - 하위 명령 `periodic --sha <sha>`: 주기 검증(시나리오 전부 × 모든 백엔드 · 결정성 전부). 묶음 검증이 Linux 까지 끝낸 뒤 떼어 띄우고 기다리지 않는다. 결과 줄은 PERIODIC_RESULT= 이고
   다음 실행이 시작에서 그 줄과 진 줄을 찍는다. App 을 띄우는 단계라 다음 묶음 검증 · merge-branch 가 시작하면 물러난다(build/Verify/periodic.lock.stop, 결과 INTERRUPTED). 통과한 항목은 남아 다시 띄운 실행이 잇는다.
-- 지면 끝 줄은 WINDOWS_FAILED · CHANGED_FAILED(뒤 단계를 시작하지 않는다), WINDOWS_OK 뒤에는 LINUX_FAILED 다.
+- 지면 끝 줄은 WINDOWS_FAILED · CHANGED_FAILED, WINDOWS_OK 뒤에는 LINUX_FAILED 다. 하나가 져도 입력이 마련된 나머지는 끝까지 돌고, 끝 줄에 진 단계마다 한 줄과 입력이 없어 돌지 않은 단계를 찍는다.
 - load(부하 측정)는 성능 최적화 때만 돈다(사용자 결정 2026-12-28). 기본 실행과 주기 검증에 없고 `--from load` 나 `--until load` 로 고를 때만 gpu-release 뒤에서 부하 항목 전부를 돈다
   (측정만 볼 때는 `--from load --until load`). 부하 시나리오의 profile.report.json 을 `load-budget check` 가 Scripts/verify/LoadBudgets.json 과 견준다(규모마다의 예산 · 증가율 · 메모리 기울기).
 - changed 는 새 · 바뀐 · 옮긴 시나리오를 체인의 백엔드 나누기대로 돈다(`changed_tests.py` — 판정이 백엔드에 달린 시나리오는 나누기에서도 모든 백엔드다). 나머지 백엔드는 주기 검증이 돈다. --full 이면 모두 네 백엔드다.

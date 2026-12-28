@@ -162,6 +162,8 @@ class StageContext:
         self.skipped_records: list[str] = []
         # 단계가 제 차례 앞에서 따로 돌려 이미 통과시킨 ctest 항목(구운 팩 — `preflight_stages.CookedPacks`). 같은 실행의 gpu-release 가 다시 돌지 않는다.
         self.passed_tests: list[str] = []
+        # 이 실행이 지은 프리셋. 함께 돈 다른 일이 져도 뒤 단계가 이 산출물을 쓴다(`preflight_stages.PresetBuild.is_ready`).
+        self.built_presets: set[str] = set()
         # 실패 요약(build/Verify/failures.*)에 적는가. 떼어 낸 단계(`BackgroundStage.run_detached`)는 끈다 — 결과는 제 로그 끝 줄에만 남고 요약에 섞이면 push 를 막지 않는 단계가 묶음의 실패로 읽힌다.
         self.writes_failure_summary = True
         # 물러나라는 요청(`interrupt`)과 지금 도는 자식들의 끊는 표 — 요청이 오면 모두 끊고 그 뒤로는 띄우지 않는다.
@@ -399,6 +401,7 @@ class StageContext:
             self.record_failure(f"{preset} configure", "Build", "구성이 졌다", log=configure_log, rerun=" ".join(configure))
             raise StageFailedError(f"{preset} configure")
         self._run_compile(f"{preset} build", ["cmake", "--build", "--preset", preset, "--", "-k", "0"], f"build/{preset}/Testing/Logs/verify.build.log")
+        self.built_presets.add(preset)
 
     def compile_separate_sources(self, preset: str) -> None:
         """

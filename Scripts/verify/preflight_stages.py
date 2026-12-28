@@ -60,6 +60,13 @@ class PresetBuild(Prerequisite):
     def prepare(self, shell: StageContext) -> None:
         shell.build(self.preset)
 
+    def is_ready(self, shell: StageContext) -> bool:
+        return self.preset in shell.built_presets
+
+
+RELEASE = PresetBuild(RELEASE_PRESET)
+SERVER = PresetBuild(WINDOWS_RELEASE_SERVER_PRESET)
+
 
 @dataclass(frozen=True)
 class ImportedAssets(Prerequisite):
@@ -67,6 +74,8 @@ class ImportedAssets(Prerequisite):
     끝난다). 최적화 App 으로 임포트한다 — Debug 의 BC7 · BC6H 압축기는 큰 텍스처 하나에 몇 분이다(AssetImportEntry.TextureImportDebugBuild). 산출물은 구성과 무관하게 Content 하나다."""
 
     record = "import"
+    inputs = (RELEASE,)
+    is_gate = True   # ctest 의 고정 단계가 같은 임포트를 다시 해, 이것이 지면 시나리오도 돌지 못한다
 
     def prepare(self, shell: StageContext) -> None:
         if not shell.run_tests(RELEASE.preset, "import", "-L", "import"):
@@ -81,6 +90,7 @@ class CookedPacks(Prerequisite):
     build 단계의 갈래(`PackCookJob`)가 굽는다. build 를 건너뛰면 실행기가 changed 앞에서 굽는다."""
 
     test = "Pack.CookedContent"
+    inputs = (RELEASE,)
 
     def prepare(self, shell: StageContext) -> None:
         if not shell.run_tests(RELEASE.preset, "cook", "-R", make_ctest_name_regex((self.test,))):
@@ -95,6 +105,8 @@ class WarmedShaders(Prerequisite):
     지난 실행의 요청 기록은 굽지 않는다 — 기록에 기대면 캐시를 비운 첫 실행이 진다. 임포트한 머티리얼을 읽으므로 임포트 뒤다. build 를 건너뛰면 실행기가 changed 앞에서 굽는다."""
 
     record = "shaderwarm"
+    inputs = (RELEASE,)
+    is_gate = True   # 굽지 못한 셰이더는 실행마다 오류라 시나리오가 같은 까닭으로 진다
 
     def prepare(self, shell: StageContext) -> None:
         logs = f"build/{RELEASE.preset}/Testing/Logs"
@@ -112,6 +124,8 @@ class AppStartup(Prerequisite):
     (셰이더를 바꾼 묶음에서 굽기 전에 띄우면 출력 패스의 PSO 를 만들지 못해 멈춘다)."""
 
     record = "startup"
+    inputs = (RELEASE,)
+    is_gate = True
 
     def prepare(self, shell: StageContext) -> None:
         if shell.run_logged("app startup", [*SCRIPTS, "preflight", "startup-check"], f"{LOG_FOLDER}/startup.log", 4, exit_name="startup-check") != 0:
@@ -122,6 +136,8 @@ class AppStartup(Prerequisite):
 class AssetReferenceLint(Prerequisite):
     """빌드가 만든 경로 칸 표로 에셋 참조를 다시 본다. 함께 도는 `lint --all` 은 첫 빌드 전이라 표가 없거나 옛 꼴이면 참조 검사를 건너뛰므로, 빌드 뒤에는 표가 있어야 한다."""
 
+    inputs = (RELEASE,)
+
     def prepare(self, shell: StageContext) -> None:
         if not shell.options.dry_run and find_field_table(shell.root) is None:
             raise StageFailedError(f"{RELEASE_PRESET} 빌드 뒤에도 {FILE_ASSET_REFERENCE_FIELD_TABLE} 가 없거나 옛 꼴이다")
@@ -129,8 +145,6 @@ class AssetReferenceLint(Prerequisite):
             raise StageFailedError("lint assets")
 
 
-RELEASE = PresetBuild(RELEASE_PRESET)
-SERVER = PresetBuild(WINDOWS_RELEASE_SERVER_PRESET)
 IMPORTED = ImportedAssets()
 COOKED_PACKS = CookedPacks()
 WARMED_SHADERS = WarmedShaders()
@@ -173,6 +187,7 @@ class ShippingBuildJob(Job):
     """배포 프리셋 둘(shipping-check 가 띄우는 것과 같은 목록, 플레이어 Client 와 전용 Server). 쿠킹이 Content 를 읽으므로 임포트 뒤에 띄운다."""
 
     name = "shipping build"
+    inputs = (RELEASE, IMPORTED)
     record = "shipping"   # 배포 빌드와 shipping-check 를 한 기록으로 — 기동 확인은 그 빌드 산출물만 띄운다
     # 배포 팩은 호스트 개발 빌드가 굽는다(CookAssets 가 Ninja-Release · Ninja-Release-Server 를 먼저 짓는다 — HostTools.cmake). 같은 폴더를 두 사슬이 동시에 짓지 않게
     # 서버 개발 빌드는 서버 배포와 한 사슬이다. 플레이어 배포의 호스트(Ninja-Release)는 이 갈래보다 먼저 끝나 두 사슬이 겹쳐도 된다.
@@ -190,6 +205,7 @@ class SeparateCompileJob(Job):
     져도 그 산출물은 쓸 수 있어 뒤의 일을 막지 않는다."""
 
     name = "separate compile"
+    inputs = (RELEASE,)
     record = "separate"
 
     def run(self, shell: StageContext) -> bool:
@@ -214,6 +230,7 @@ class PackCookJob(Job):
 
     name = "cooked packs"
     record = "packs"
+    inputs = COOKED_PACKS.inputs
     provides = (COOKED_PACKS,)
 
     def run(self, shell: StageContext) -> bool:
@@ -288,7 +305,7 @@ class ExtensionTestsJob(Job):
 # 단계 — 적은 차례로 돈다
 # ------------------------------------------------------------------------------
 class BuildStage(Stage):
-    """lint --all · clean-dev-caches(뒤에서) ‖ Release 빌드 → 바뀐 소스의 묶음 밖 컴파일(뒤에서) · 에셋 참조 린트 → 임포트 → 겹쳐서 [배포 Client ‖ 서버(Release) → 배포 Server](빌드 · 쿠킹) → shipping-check ‖ Debug 빌드(테스트 없음) ‖ 셰이더 굽기 → App 기동 확인(지면 팩 굽기 · 테스트를 돌리지 않는다) → changed 의 팩 굽기.
+    """lint --all · clean-dev-caches(뒤에서) ‖ Release 빌드 → 바뀐 소스의 묶음 밖 컴파일(뒤에서) · 에셋 참조 린트 → 임포트 → 겹쳐서 [배포 Client ‖ 서버(Release) → 배포 Server](빌드 · 쿠킹) → shipping-check ‖ Debug 빌드(테스트 없음) ‖ 셰이더 굽기 → App 기동 확인(임포트 · 굽기 · 기동이 지면 Release App 으로 도는 것을 돌리지 않는다) → changed 의 팩 굽기.
     컴파일만 하는 갈래(배포 · Debug)는 굽기 앞에서 띄워 굽는 동안 겹친다(셰이더를 넓게 바꾼 묶음의 굽기는 10 분을 넘는다). 겹친 빌드는 코어 토큰 하나를 나눠 쓴다(`StageContext._share_build_tokens`). 건너뛰면 뒤 단계가 쓸 입력만 증분으로 마련한다 — 배포 프리셋은
     --from 의 cpu 단계 shipping-check 가 직접 짓는다. 단계가 져도 lint 밖의 하위 일은 제 통과 기록(`build.<프리셋>` · `build.separate` · `build.startup` · `build.import` · `build.shaderwarm` · `build.shipping` · `build.packs` · `build.debug`)을 남기고,
     다시 부르면 기록이 이 커밋을 덮는 하위 일은 건너뛴다(판정은 단계 기록과 같은 `verify_record.read_skip_decision`). lint 는 빠르니 늘 다시 돈다."""
@@ -375,7 +392,7 @@ class TidyStage(BackgroundStage):
 
 class ChangedStage(Stage):
     """changed · gpu-release 가 마지막으로 통과한 커밋(없으면 origin/main) 뒤에 들어온 · 바뀐 테스트 · 시나리오와 바뀐 에셋 · 감시 값이 닿는 시나리오 표본(affected_tests.py)만 Release 로 먼저. 없는 골든 · 스냅숏만 쓰고(MissingBaseline) 쓴 것이
-    있으면 멈춘다. 지면 cpu · gpu-release 를 시작하지 않는다."""
+    있으면 진다. 져도 cpu · gpu-release 는 돈다(같은 실행에서 나머지 실패도 드러나게)."""
 
     name = CHANGED_STAGE   # 자식(`verify-history changed`)이 실패 요약 · 이어 돌기 기록에 적는 이름과 같은 상수다
     time_limit = "_preflightChangedSeconds"
@@ -397,7 +414,7 @@ class ChangedStage(Stage):
             raise StageFailedError("changed")
 
     def make_failure(self, reason: str, sha: str) -> str:
-        return f"CHANGED_FAILED sha={sha} - {self.log} (cpu · gpu-release 를 시작하지 않는다)"
+        return f"CHANGED_FAILED sha={sha} - {self.log}"
 
 
 class CpuStage(Stage):

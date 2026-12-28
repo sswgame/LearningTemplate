@@ -502,7 +502,7 @@ class StageTest(PreflightTest):
         ChangedStage().run(shell)
         self.assertEqual(shell.calls, ["py -3 -m Scripts verify-history changed --preset Ninja-Release --base origin/main"])
         self.assertEqual(shell.scopes, [("changed", "gpu-release")], "gpu-release 통과 커밋도 changed 가 고르는 항목을 모두 돌았다")
-        self.expect_failure(ChangedStage(), "changed", f"CHANGED_FAILED sha={SHA} - build/Verify/changed.log (cpu · gpu-release 를 시작하지 않는다)")
+        self.expect_failure(ChangedStage(), "changed", f"CHANGED_FAILED sha={SHA} - build/Verify/changed.log")
 
     def test_gpu_release(self) -> None:
         shell = self.shell()
@@ -1055,8 +1055,11 @@ class RunTest(PreflightTest):
         orphan = type("OrphanStage", (Stage,), {"name": "orphan", "last_start": "orphan", "time_limit": None, "inputs": (COOKED_PACKS,)})()
         with self.assertRaisesRegex(ValueError, "orphan 단계의 입력 CookedPacks"):
             PreflightRun(self.shell(), [orphan])
-        maker = type("MakerStage", (Stage,), {"name": "maker", "last_start": "maker", "time_limit": None, "steps": (COOKED_PACKS,)})()
+        maker = type("MakerStage", (Stage,), {"name": "maker", "last_start": "maker", "time_limit": None, "steps": (*COOKED_PACKS.inputs, COOKED_PACKS)})()
         PreflightRun(self.shell(), [maker, orphan])   # 앞 단계가 만들면 된다
+        unmade = type("UnmadeStage", (Stage,), {"name": "unmade", "last_start": "unmade", "time_limit": None, "steps": (COOKED_PACKS,)})()
+        with self.assertRaisesRegex(ValueError, "unmade 단계의 입력 PresetBuild"):
+            PreflightRun(self.shell(), [unmade])   # 차례 안의 입력도 본다
         with self.assertRaisesRegex(ValueError, "orphan 단계의 입력 CookedPacks"):
             PreflightRun(self.shell(), [orphan, maker])   # 뒤 단계가 만드는 것은 받을 수 없다
 
@@ -1064,18 +1067,47 @@ class RunTest(PreflightTest):
         shell = self.shell(lambda line: "lint --all" in line or "--build --preset Ninja-Shipping " in line)
         self.assertEqual(self.run_all(shell), 1)
         self.assertIn(f"WINDOWS_FAILED (Ninja-Shipping build) - Linux 를 돌리지 않는다 sha={SHA}", shell.line_list, "갈래 안의 까닭")
-        self.assertIn(f"WINDOWS_FAILED (lint --all shipping build) - Linux 를 돌리지 않는다 sha={SHA} · 실패 2 건 build/Verify/failures.md", shell.line_list)
+        self.assertIn(f"WINDOWS_FAILED (lint --all · shipping build) - Linux 를 돌리지 않는다 sha={SHA} · 실패 2 건 build/Verify/failures.md", shell.line_list)
         self.assertEqual([(failure.stage, failure.item, failure.category) for failure in read_failures(self.root)],
                          [("build", "lint --all", "Exit"), ("build", "Ninja-Shipping build", "Build")], "갈래가 적은 줄만 — 단계 줄은 겹쳐 적지 않는다")
         self.assertTrue(all(failure.rerun for failure in read_failures(self.root)), "줄마다 다시 돌릴 명령")
-        self.assertFalse(any(f"verify-history pass build {SHA}" in line or "verify-history changed" in line for line in shell.calls))
+        self.assertFalse(any(f"verify-history pass build {SHA}" in line for line in shell.calls))
         self.assertTrue(any("stage build" in line and "--result failed" in line for line in shell.calls))
 
-    def test_changed_failure_stops_before_cpu(self) -> None:
+    def test_failure_blocks_only_what_needs_it(self) -> None:
+        """하나가 져도 입력이 마련된 나머지는 끝까지 돌아 한 실행에서 실패를 모두 드러낸다. 입력을 만들지 못한 단계는 이름을 찍고 돌지 않으며, 어느 쪽이든 push 표지를 쓰지 않는다."""
+        changed, cpu, gpu, debug = "verify-history changed", "Server.exe", "-LE ^(load|soak)$", "--build --preset Ninja-Debug"
+        for failing, run_list, blocked in (
+                ("lint --all", (debug, changed, cpu, gpu), ""),
+                ("shipping-check --skip-build", (debug, changed, cpu, gpu), ""),   # 서버 빌드는 그 앞에 됐다
+                (changed, (debug, cpu, gpu), ""),
+                ("Server.exe", (debug, changed, gpu), ""),
+                ("--build --preset Ninja-Debug", (changed, cpu, gpu), ""),
+                ("--build --preset Ninja-Release-Server ", (debug, changed, gpu), "cpu"),
+                ("startup-check", (debug,), "changed · cpu · gpu-release"),
+                ("--build --preset Ninja-Release ", (debug,), "changed · cpu · gpu-release")):
+            with self.subTest(failing=failing):
+                shell = self.shell(failing, no_linux=True)
+                self.assertEqual(self.run_all(shell), 1)
+                commands = "\n".join(self.commands(shell)) + "\n".join(line for line in shell.calls if changed in line)
+                for word in (changed, cpu, gpu, debug):
+                    if word not in failing:
+                        self.assertEqual(word in commands, word in run_list, word)
+                self.assertEqual([line for line in "\n".join(shell.line_list).splitlines() if line.startswith("돌지 않은 단계")], [f"돌지 않은 단계(입력이 마련되지 못했다): {blocked}"] if blocked else [])
+                self.assertFalse(any("verify-history ok" in line for line in shell.calls))
+                self.assertFalse(any(line.startswith("WINDOWS_OK=") for line in shell.line_list))
+
+    def test_every_failed_stage_is_named_at_the_end(self) -> None:
+        shell = self.shell(lambda line: "verify-history changed" in line or "-LE ^(load|soak)$" in line, no_linux=True)
+        self.assertEqual(self.run_all(shell), 1)
+        last_lines = shell.line_list[-1].splitlines()
+        self.assertEqual([line.split(" ")[0] for line in last_lines], ["CHANGED_FAILED", "WINDOWS_FAILED"], "진 단계마다 한 줄")
+        self.assertIn("실패 2 건", last_lines[-1])
+
+    def test_changed_failure_records_its_command(self) -> None:
         shell = self.shell("verify-history changed")
         self.assertEqual(self.run_all(shell), 1)
         self.assertTrue(any(line.startswith(f"CHANGED_FAILED sha={SHA}") for line in shell.line_list))
-        self.assertFalse(any("Server.exe" in line for line in shell.calls))
         self.assertEqual([failure.rerun for failure in read_failures(self.root)], ["py -3 -m Scripts verify-history changed --preset Ninja-Release --base origin/main"], "좁은 명령이 없는 줄은 단계가 돌린 명령")
 
     def test_tidy_is_launched_and_never_joined(self) -> None:
@@ -1159,7 +1191,7 @@ class RunTest(PreflightTest):
             self.assertEqual([failure.item for failure in read_failures(self.root)], ["preflight"], "단계 밖에서 멈춘 것도 한 줄")
 
     def test_chosen_load_blocks_push(self) -> None:
-        """고른 load 는 제 통과 기록 · 단계 시간 행을 남긴다. 지면 WINDOWS_OK 를 쓰지 않고 뒤 단계(flaky)를 시작하지 않는다."""
+        """고른 load 는 제 통과 기록 · 단계 시간 행을 남긴다. 지면 WINDOWS_OK 를 쓰지 않는다."""
         shell = self.shell(start="load", no_linux=True)
         self.assertEqual(self.run_all(shell), 0)
         self.assertIn("ctest -j6 --output-on-failure -L ^load$", shell.calls)
@@ -1169,7 +1201,6 @@ class RunTest(PreflightTest):
         self.assertEqual(self.run_all(shell), 1)
         self.assertFalse(any(line.startswith("WINDOWS_OK=") for line in shell.line_list))
         self.assertTrue(shell.line_list[-1].startswith("WINDOWS_FAILED (Ninja-Release ctest load)"), shell.line_list[-1])
-        self.assertFalse(any("verify-history flaky" in line for line in shell.calls), "진 load 뒤 단계는 시작하지 않는다")
         shell = self.shell(skipped=["load"], start="load", no_linux=True)
         self.assertEqual(self.run_all(shell), 0)
         self.assertFalse(any("-L ^load$" in line for line in shell.calls), "기록이 이 커밋을 덮으면(문서만 바뀜) 건너뛴다")
@@ -1295,7 +1326,7 @@ class TimeLimitTest(PreflightTest):
         self.assertEqual(sorted((failure.stage, failure.category, failure.log) for failure in read_failures(self.root)),
                          [("slow", "Timeout", "slow.job.log"), ("slow", "Timeout", "slow.log")], "갈래도 띄운 단계의 시한을 쓴다")
         self.assertFalse(any("verify-history pass" in line or "verify-history ok" in line for line in shell.calls))
-        self.assertTrue(any(line.startswith(f"WINDOWS_FAILED (slow) - Linux 를 돌리지 않는다 sha={SHA}") for line in shell.line_list))
+        self.assertTrue(any(line.startswith(f"WINDOWS_FAILED (slow · slow job) - Linux 를 돌리지 않는다 sha={SHA}") for line in shell.line_list))
 
     def test_expired_limit_fails_a_fake_child_too(self) -> None:
         """시한이 이미 지났으면 돌려받은 종료 코드가 0 이어도 진 것이다."""

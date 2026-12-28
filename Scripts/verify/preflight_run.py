@@ -6,7 +6,8 @@ Buildkite 의 step 과 같은 자리).
 
 - `StageContext`(`stage_context.py`) : 명령 하나를 돌리는 자리(`--dry-run` 은 찍기만) — 빌드 · ctest · 로그 요약처럼 단계가 함께 쓰는 모양.
 - `Stage` · `BackgroundStage` · `Job` · `Prerequisite` : 단계의 형식. 단계 하나 = 클래스 하나, 차례는 파일에 적은 차례다.
-- `PreflightRun` : 단계를 차례로 돌고, 갈래를 겹치고 합류하고, 뒤쪽 단계를 떼어 띄우고, 통과 · 시간을 적고, 지면 끝 줄을 찍고 멈춘다.
+- `PreflightRun` : 단계를 차례로 돌고, 갈래를 겹치고 합류하고, 뒤쪽 단계를 떼어 띄우고, 통과 · 시간을 적는다. 하나가 져도 입력(`inputs`)이 마련된 나머지는 끝까지 돌고 끝 줄을 모아 찍는다
+  (BuildGraph 도 진 노드에 기대는 노드만 건너뛴다). 처음 진 데서 멈추던 때는 한 번에 실패 하나만 드러나 묶음 하나에 다섯 번을 돌렸다(2026-12-28).
 """
 
 from __future__ import annotations
@@ -37,10 +38,16 @@ class Prerequisite(abc.ABC):
     """단계가 도는 데 있어야 하는 것 — 이것을 만드는 단계를 건너뛰면 실행기가 뒤 단계에 필요한 것만 다시 마련한다."""
 
     record: str | None = None   # 단계 차례(`Stage.steps`)에서 따로 적는 하위 통과 기록(`<단계 기록>.<이것>`). 없으면 단계 기록만 따른다
+    inputs: tuple[Prerequisite, ...] = ()   # 이것을 마련하기 전에 있어야 하는 것. 마련되지 못했으면 돌지 않는다
+    is_gate: bool = False                   # 참이면 졌을 때 `inputs` 도 뒤에서 쓰지 못한다(뜨지 않는 App 으로 시나리오를 돌지 않는다)
 
     @abc.abstractmethod
     def prepare(self, shell: StageContext) -> None:
         """마련한다 — 지면 `StageFailedError`."""
+
+    def is_ready(self, shell: StageContext) -> bool:
+        """이것을 함께 마련하는 갈래(`Job.provides`)가 져도 이것은 됐나."""
+        return False
 
 
 class Job(abc.ABC):
@@ -48,6 +55,7 @@ class Job(abc.ABC):
 
     name: str
     record: str | None = None                 # Prerequisite.record 와 같다
+    inputs: tuple[Prerequisite, ...] = ()     # Prerequisite.inputs 와 같다
     provides: tuple[Prerequisite, ...] = ()   # 통과하면 함께 마련된 것 — 뒤 단계의 입력이 된다(배포 빌드 갈래가 사이에 짓는 서버 개발 빌드)
 
     @abc.abstractmethod
@@ -65,7 +73,7 @@ class Stage(abc.ABC):
     is_on_request: bool = False                     # 참이면 기본 실행에 없고 `--from` · `--until` 이 이 이름을 고를 때만 돈다(성능 최적화 때만 재는 load)
     time_limit: str | None                          # 단계와 그 갈래가 띄우는 자식의 시한 칸(TimeLimits.json `_scripts`). None 은 자식을 띄우지 않는 단계뿐이다(`StageContext.run` 이 막는다)
     log: str = ""                                   # 진 단계의 로그(실패 요약에 적는다)
-    inputs: tuple[Prerequisite, ...] = ()           # 앞 단계가 만든 것 가운데 있어야 하는 것. 만드는 앞 단계가 없으면 실행기가 시작에서 멈춘다
+    inputs: tuple[Prerequisite, ...] = ()           # 앞 단계가 만든 것 가운데 있어야 하는 것. 마련되지 못했으면 이 단계를 돌지 않는다. 만드는 앞 단계가 없으면 실행기가 시작에서 멈춘다
     steps: tuple[Prerequisite | Job, ...] = ()      # 차례 — 입력은 앞에서 마련하고 갈래는 뒤에서 띄운다(단계 끝에서 모두 합류). 여기 적은 것이 이 단계가 만드는 것이다
     standing_jobs: tuple[Job, ...] = ()             # 통과 기록으로 건너뛰는 단계여도 도는 갈래
     # 이 단계가 코드 밖에서 실행하는 검증 스크립트(경로 줄 — `/` 로 끝나면 폴더). 코드가 이름 · 명령으로 부르는 것은 적지 않는다(`verify_record._read_stage_scripts` 가 읽는다)
@@ -194,6 +202,8 @@ class PreflightRun:
         self._prepared: set[Prerequisite] = set()
         self._background: set[str] = set()   # 떼어 띄운 단계
         self._current: tuple[str, float] | None = None
+        self._failures: list[str] = []   # 진 단계의 끝 줄
+        self._blocked: list[str] = []    # 입력이 마련되지 못해 돌지 않은 단계
         self._expected: dict[str, float] = {}   # 기록 이름 → 지난 통과 p50(초)
         self._times: list[tuple[str, str, float]] = []   # 끝의 단계 시간 표 — (기록 이름, 결과, 초)
         # WINDOWS_OK 뒤에 차례로 도는 단계. 떼어 띄우는 단계는 push 를 막지 않아도 여기 들지 않는다(기다리지 않는다)
@@ -201,10 +211,12 @@ class PreflightRun:
         made_list: list[Prerequisite] = []
         for stage in stages:   # 시한 칸이 빠졌거나 입력을 만드는 앞 단계가 없으면 그 단계에 닿기 전에 시작에서 멈춘다(--dry-run 도)
             self._start_limit(stage)
-            orphans = [type(item).__name__ for item in stage.inputs if item not in made_list]
-            if orphans:   # 입력으로 적기만 하고 아무도 마련하지 않으면 말없이 옛 산출물로 돈다(구운 팩이 그랬다)
-                raise ValueError(f"{stage.name} 단계의 입력 {' · '.join(orphans)} 을 만드는 앞 단계가 없다 - 그 단계의 steps(갈래면 provides)에 적는다")
-            made_list += stage.list_products()
+            for user in (stage, *stage.steps):
+                orphans = [type(item).__name__ for item in user.inputs if item not in made_list]
+                if orphans:   # 입력으로 적기만 하고 아무도 마련하지 않으면 말없이 옛 산출물로 돈다(구운 팩이 그랬다)
+                    raise ValueError(f"{stage.name} 단계의 입력 {' · '.join(orphans)} 을 만드는 앞 단계가 없다 - 그 단계의 steps(갈래면 provides)에 적는다")
+                if user is not stage:
+                    made_list += user.provides if isinstance(user, Job) else (user,)
 
     @property
     def _dry(self) -> bool:
@@ -222,20 +234,31 @@ class PreflightRun:
                 if not isinstance(stage, BackgroundStage) and (stage not in self._after_pushes or is_until):
                     self._run_stage(stage)
                 if is_until:
-                    return self._stop_after(stage)
+                    return self._write_failures() if self._has_failed else self._stop_after(stage)
+            if self._has_failed:
+                return self._write_failures()
             self._write_ok()
             return self._run_after_push()
         except RunStop as stopped:
             if self._current is not None:
                 self._record_time(self._current[0], "failed", self._current[1])
-            if not self._dry and not read_failures(self.shell.root):   # 기록 쓰기처럼 단계 밖에서 멈췄다
-                self.shell.record_failure("preflight", "Stop", str(stopped))
-            self._write_final(str(stopped))
-            return ExitCode.FAILURE
+            self.shell.record_failure("preflight", "Stop", str(stopped))   # 기록 쓰기처럼 단계 밖에서 멈췄다
+            self._failures.append(str(stopped))
+            return self._write_failures()
         finally:
             # 남은 갈래(배포 빌드 · 쿠킹 등 빌드 폴더에 쓰는 것)는 끝까지 기다린다. 두고 나가면 다음 실행과 같은 빌드 폴더를 다퉈 구성이
             # "failed recompaction: Permission denied" 로 진다(2026-11-17).
             self._executor.shutdown(wait=True)
+
+    @property
+    def _has_failed(self) -> bool:
+        return bool(self._failures or self._blocked)
+
+    def _write_failures(self) -> int:
+        """진 실행의 끝 줄 — 돌지 않은 단계, 진 단계마다의 줄."""
+        blocked = [f"돌지 않은 단계(입력이 마련되지 못했다): {' · '.join(self._blocked)}"] if self._blocked else []
+        self._write_final("\n".join([*blocked, *self._failures]))
+        return ExitCode.FAILURE
 
     # --- 고르기
 
@@ -274,38 +297,70 @@ class PreflightRun:
         self.shell.use_time_limit(None if stage.time_limit is None else TimeLimit.start(stage.time_limit))
 
     def _run_stage(self, stage: Stage) -> None:
+        """단계 하나. 입력이 마련되지 못했으면 돌지 않고, 지면 끝 줄을 모아 두고 돌아간다(뒤 단계는 제 입력으로 돌지 정한다)."""
         self._enter(stage)
         self._start_limit(stage)
-        try:
-            if self._is_in_range(stage):
-                for job in stage.standing_jobs:
-                    self._start_job(job)
-            if stage not in self._selected:
-                for item in stage.list_products():
-                    if item not in self._prepared and any(item in other.inputs for other in self._selected):
-                        self._prepare_as_input(stage, item)
-                self._join_jobs()
-                return
-            if stage.record is not None:
-                self._current = (stage.record, time.monotonic())
-            for step in stage.steps:
-                record = f"{stage.record}.{step.record}" if stage.record and step.record else None
-                if record is not None and self._is_step_covered(record):
-                    for item in (step.provides if isinstance(step, Job) else (step,)):
-                        self._prepared.add(item)
-                    continue
-                if isinstance(step, Job):
-                    self._start_job(step, record)
-                else:
-                    self._prepare(step)
-                    self._pass_step(record)
-            stage.run(self.shell)
-            self._join_jobs()
-        except StageFailedError as failed:
-            self._record_stage_failure(stage, str(failed))
-            raise RunStop(stage.make_failure(str(failed), self.shell.sha)) from failed
-        if self._current is not None:
+        is_selected = stage in self._selected
+        if is_selected and (missing := self._describe_missing(stage)):
+            self.shell.write_line(f"{stage.name} 단계를 돌지 않는다 - 입력 {missing} 이 마련되지 못했다")
+            self._blocked.append(stage.name)
+            return
+        if self._is_in_range(stage):
+            for job in stage.standing_jobs:
+                self._start_job(job)
+        if is_selected and stage.record is not None:
+            self._current = (stage.record, time.monotonic())
+        reason_list = self._run_steps(stage, is_selected)
+        if is_selected and not reason_list:
+            try:
+                stage.run(self.shell)
+            except StageFailedError as failed:
+                self._record_stage_failure(stage, str(failed))
+                reason_list.append(str(failed))
+        reason_list += self._join_jobs()
+        if reason_list:
+            self._failures.append(stage.make_failure(" · ".join(reason_list), self.shell.sha))
+            if self._current is not None:
+                self._record_time(self._current[0], "failed", self._current[1])
+                self._current = None
+        elif self._current is not None:
             self._pass(self._current[0], "passed", self._current[1])
+
+    def _describe_missing(self, user: Stage | Prerequisite | Job) -> str:
+        """@p user 의 입력 가운데 마련되지 못한 것의 이름, 없으면 빈 글."""
+        return " · ".join(type(item).__name__ for item in user.inputs if item not in self._prepared)
+
+    def _run_steps(self, stage: Stage, is_selected: bool) -> list[str]:
+        """
+        단계의 차례를 돌고 진 까닭들을 돌려준다. 하나가 져도 그것에 기대지 않는 것은 끝까지 돈다. 건너뛴 단계(@p is_selected 거짓)는 뒤 단계의 입력에 든 것만 다시 마련한다.
+        """
+        reason_list: list[str] = []
+        needed_list = [item for item in stage.list_products() if any(item in other.inputs for other in self._selected)]
+        for step in stage.steps if is_selected else needed_list:
+            before = self.shell.recorded_count
+            try:
+                self._run_step(stage, step, is_selected)
+            except StageFailedError as failed:
+                reason_list.append(str(failed))
+                if self.shell.recorded_count == before:   # 명령이 제 줄을 적었으면 겹쳐 적지 않는다
+                    self.shell.record_failure(stage.name, "Stage", str(failed), log=stage.log)
+                if isinstance(step, Prerequisite) and step.is_gate:
+                    self._prepared.difference_update(step.inputs)
+        return reason_list
+
+    def _run_step(self, stage: Stage, step: Prerequisite | Job, is_selected: bool) -> None:
+        record = f"{stage.record}.{step.record}" if is_selected and stage.record and step.record else None
+        if record is not None and self._is_step_covered(record):
+            self._prepared.update(step.provides if isinstance(step, Job) else (step,))
+        elif missing := self._describe_missing(step):
+            self.shell.write_line(f"{type(step).__name__} 를 돌지 않는다 - 입력 {missing} 이 마련되지 못했다")
+        elif not is_selected:
+            self._prepare_as_input(stage, step)
+        elif isinstance(step, Job):
+            self._start_job(step, record)
+        else:
+            self._prepare(step)
+            self._pass_step(record)
 
     def _enter(self, stage: Stage) -> None:
         """이 스레드의 줄 머리를 `단계 n/전체 이름` 으로(돌지 않고 입력만 마련하는 단계는 `-`) 하고, 도는 단계면 시작 줄에 지난 p50 을 적는다."""
@@ -465,16 +520,17 @@ class PreflightRun:
             self.shell.record_failure(job.name, "Job", reason)
         return False
 
-    def _join_jobs(self) -> None:
+    def _join_jobs(self) -> list[str]:
+        """띄운 갈래를 모두 기다리고 진 갈래의 이름을 돌려준다. 진 갈래가 마련한 것 가운데 됐다고 아는 것(`Prerequisite.is_ready`)은 뒤에서 쓴다."""
         failed_list: list[str] = []
         for job, future in self._jobs:
             if future.result():
                 self._add_provided(job)
             else:
                 failed_list.append(job.name)
+                self._prepared.update(item for item in job.provides if item.is_ready(self.shell))
         self._jobs = []
-        if failed_list:
-            raise StageFailedError(" ".join(failed_list))
+        return failed_list
 
     def _add_provided(self, job: Job) -> None:
         self._prepared.update(job.provides)

@@ -17,7 +17,7 @@ Scripts/verify/verify_record.py
 - `build/Verify/failed_tests.json`: 기록 칸(`changed` · `cpu.server` · `gpu-release` · `linux`) → {진 커밋 sha, 진 이름(`changed` 는 못 끝낸 몫을 고른 파일 경로), `gpu-release` 는 통과가 유효한 체인 단계도}.
   다음 실행이 같은 단계에서 이어 돈다(`find_resume_point`): 진 커밋이 그 단계의 범위 기준(마지막 통과 커밋)의 자손이고 이 커밋의 조상이면 진 이름과 진 커밋 뒤 바뀐 것만 돈다.
   소스가 바뀌어도 통과한 항목은 다시 돌지 않는다(사용자 결정 2026-11-30: 묶음마다 전체를 돌지 않는다, 바뀐 소스가 깨뜨린 통과 항목은 다음 묶음의 증분 빌드 · 단위가 드러낸다).
-  통과하면 칸을 지운다. 단계 하나가 지면 뒤 단계는 돌지 않으므로 그 단계의 통과한 하위 일은 진 커밋의 통과 기록으로 건너뛴다(`preflight_run._is_step_covered`).
+  통과하면 칸을 지운다. 단계 하나가 져도 그 단계의 통과한 하위 일은 다음 실행에서 진 커밋의 통과 기록으로 건너뛴다(`preflight_run._is_step_covered`).
 - `build/Verify/passed_items.json`: changed 의 항목 → 통과한 입력의 해시(`item_inputs.py`). 해시가 같으면 어느 커밋 · 끊긴 실행이 적었든 다시 돌지 않는다.
 
 - `build/Verify/failures.jsonl` · `.md`: 이번 검증의 실패만 한 줄씩(단계 · 항목 · 백엔드 · 종류 · 까닭 · 로그 · 덤프 · 그 항목 하나만 다시 돌릴 명령). Linux 쪽(`linux_verify.py`)도 WSL 에서 같은 함수로 쓴다. 묶음 검증이 시작에서 비우고, 단계마다 실패가
