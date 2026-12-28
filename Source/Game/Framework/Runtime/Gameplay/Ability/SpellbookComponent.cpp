@@ -8,8 +8,6 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/Gameplay/Behavior/ActionRegistry.h"
 #include "Engine/Gameplay/Behavior/ConditionExpr.h"
-#include "Engine/Platform/Input/InputSubsystem.h"
-#include "Engine/Platform/Input/Map/InputMap.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -19,7 +17,7 @@
 
 #include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
-#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityEffectDef.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 
@@ -110,14 +108,11 @@ namespace sw
     {
         Component::onTick( context );
         advanceShoutCooldown( context.getDeltaTime() );
-        context.deferPostTickOnComponent( *this, []( SpellbookComponent& book, GameObjectManager& )
+        context.deferPostTickOnComponent( *this, []( SpellbookComponent& book, GameObjectManager& manager )
         {
-            const InputSubsystem* const pInput = game::findSubsystem<InputSubsystem>();
-            if ( pInput == nullptr )
-                return;
-            if ( book._castAction.empty() == false && pInput->getInputMap().wasActionTriggered( book._castAction ) )
+            if ( ControlSystem::wasLiveActionTriggered( manager, book._castAction ) )
                 (void)book.cast();
-            if ( book._shoutAction.empty() == false && pInput->getInputMap().wasActionTriggered( book._shoutAction ) )
+            if ( ControlSystem::wasLiveActionTriggered( manager, book._shoutAction ) )
                 (void)book.shout();
         } );
     }

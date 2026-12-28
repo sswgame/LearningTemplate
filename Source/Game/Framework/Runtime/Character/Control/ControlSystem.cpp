@@ -204,6 +204,12 @@ namespace sw
         return pControl->isPlayingBack() ? nullptr : pControl->findInputManager();
     }
 
+    bool ControlSystem::wasLiveActionTriggered( const GameObjectManager& manager, const hashed_string& action )
+    {
+        const InputSubsystem* const pInput = action.empty() ? nullptr : findLiveInput( manager );
+        return pInput != nullptr && GameInputView( pInput->getInputMap(), game::findSubsystem<IInputCaptureQuery>() ).wasActionTriggered( action );
+    }
+
     const IInputCaptureQuery* ControlSystem::findInputCapture() const
     {
         return game::findSubsystem<IInputCaptureQuery>();

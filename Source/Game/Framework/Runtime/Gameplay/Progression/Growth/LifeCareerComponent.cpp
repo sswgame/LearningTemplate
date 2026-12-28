@@ -6,8 +6,6 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
-#include "Engine/Platform/Input/InputSubsystem.h"
-#include "Engine/Platform/Input/Map/InputMap.h"
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -15,7 +13,7 @@
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
-#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Currency/WalletComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Needs/NeedsComponent.h"
@@ -52,10 +50,7 @@ namespace sw
             {
                 (void)pNeeds->applyAction( life._dawnNeedAction );
             }
-            const InputSubsystem* const pInput = game::findSubsystem<InputSubsystem>();
-            if ( pInput == nullptr )
-                return;
-            const bool bJoin = life._joinAction.empty() == false && pInput->getInputMap().wasActionTriggered( life._joinAction );
+            const bool bJoin = ControlSystem::wasLiveActionTriggered( manager, life._joinAction );
             if ( bJoin && life._careers.empty() == false )
             {
                 // 지금 직업 다음 것을 고른다(직업이 없으면 첫 직업).
@@ -63,7 +58,7 @@ namespace sw
                 const size_t               next     = pCurrent != nullptr ? static_cast<size_t>( pCurrent - life._careers.data() ) + 1 : 0;
                 (void)life.joinCareer( life._careers[next % life._careers.size()]._id );
             }
-            if ( life._shiftAction.empty() || pInput->getInputMap().wasActionTriggered( life._shiftAction ) == false )
+            if ( ControlSystem::wasLiveActionTriggered( manager, life._shiftAction ) == false )
                 return;
             const optional<int32> pay    = life.takeShift( life.getMood(), owner.getComponent<LifeSkillComponent>() );
             const bool            bCosts = pNeeds != nullptr && life._shiftNeedAction.empty() == false;

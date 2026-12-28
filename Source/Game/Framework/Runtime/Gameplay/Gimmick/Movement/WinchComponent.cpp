@@ -6,8 +6,6 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
-#include "Engine/Platform/Input/InputSubsystem.h"
-#include "Engine/Platform/Input/Map/InputMap.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
@@ -17,7 +15,7 @@
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
 
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
-#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 
 namespace sw
 {
@@ -38,11 +36,9 @@ namespace sw
         Component::onTick( context );
         // 물리 씬 · 계층 쓰기는 게임 스레드의 틱 뒤에 한다.
         _pendingSeconds += context.getDeltaTime().count();
-        context.deferPostTickOnComponent( *this, []( WinchComponent& winch, GameObjectManager& )
+        context.deferPostTickOnComponent( *this, []( WinchComponent& winch, GameObjectManager& manager )
         {
-            const InputSubsystem* const pInput = game::findSubsystem<InputSubsystem>();
-            const bool                  bBound = pInput != nullptr && winch._hookAction.empty() == false;
-            if ( bBound && pInput->getInputMap().wasActionTriggered( winch._hookAction ) )
+            if ( ControlSystem::wasLiveActionTriggered( manager, winch._hookAction ) )
                 (void)winch.toggleHook();
 
             const float32 seconds  = winch._pendingSeconds;

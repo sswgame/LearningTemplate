@@ -4,8 +4,6 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Platform/Input/InputSubsystem.h"
-#include "Engine/Platform/Input/Map/GameInputView.h"
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -15,7 +13,7 @@
 
 #include "Game/Framework/Client/View/RunHUDViewModel.h"
 #include "Game/Framework/Runtime/Base/GameMode/Interface/IHUDViewModelBinder.h"
-#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Samples/Hub/MatchNet/NetStrangerRoadSessionComponent.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -80,8 +78,8 @@ namespace sw
         if ( pSession == nullptr || pSession->isStarted() == false )
             return; // 링크가 없는 월드(혼자 들어온 무대)는 보일 동행이 없다
 
-        const InputSubsystem* const pInput = game::findSubsystem<InputSubsystem>();
-        if ( pInput != nullptr && GameInputView( pInput->getInputMap(), game::findSubsystem<IInputCaptureQuery>() ).wasActionTriggered( _pingAction ) )
+        const GameObjectManager* const pManager = findManager();
+        if ( pManager != nullptr && ControlSystem::wasLiveActionTriggered( *pManager, _pingAction ) )
             (void)pSession->ping();
 
         if ( _viewModel == nullptr )
