@@ -27,7 +27,7 @@ namespace sw
         const float3 position = pScene->getWorldPosition();
         float32      surfaceHeight{ 0.0f };
         float3       flowVelocity{};
-        const bool   bOnWater = WaterBodyComponent::findSurfaceAt( *pManager, position._x, position._z, surfaceHeight, flowVelocity ) != nullptr;
+        const bool   bOnWater = WaterBodyComponent::findSurfaceAt( *pManager, position, surfaceHeight, flowVelocity ) != nullptr;
         return bOnWater && MathUtil::abs( position._y - surfaceHeight ) <= _surfaceReach ? optional<float3>{ position } : nullopt;
     }
 

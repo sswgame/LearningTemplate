@@ -90,8 +90,7 @@ namespace sw
         }
         if ( health.isPoiseBroken() )
             damage *= rules._brokenDamageScale;
-        // 실드 수 게이지는 배율 없이 약점 타격마다 1 이다.
-        poise = rules._bShieldPoints ? ( attack._bWeakness == SW_TRUE ? 1.0f : 0.0f ) : poise * poiseScale;
+        poise *= poiseScale;
         if ( rules._bBreakNeedsHeavy && bHeavy == false )
             poise = MathUtil::min( poise, MathUtil::max( 0.0f, health.getPoise() - 1.0f ) );
 

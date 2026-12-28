@@ -2746,6 +2746,11 @@ msgid "Create guild {name}"
 msgstr "길드 만들기 {name}"
 
 #: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
+msgctxt "HubKiosk.CreateRoom"
+msgid "Create a room"
+msgstr "방 만들기"
+
+#: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
 msgctxt "HubKiosk.Demote"
 msgid "Demote {account}"
 msgstr "강등 {account}"
@@ -2779,6 +2784,11 @@ msgstr "{name} 가입 (초대받음, {members}명)"
 msgctxt "HubKiosk.LeaveGuild"
 msgid "Leave the guild"
 msgstr "길드 탈퇴"
+
+#: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
+msgctxt "HubKiosk.LeaveRoom"
+msgid "Leave the room"
+msgstr "방 나가기"
 
 #: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
 msgctxt "HubKiosk.LevelCrowded"
@@ -2821,6 +2831,11 @@ msgid "Quest {id}   {progress} / {target}"
 msgstr "퀘스트 {id}   {progress} / {target}"
 
 #: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
+msgctxt "HubKiosk.ReadyRoom"
+msgid "Ready"
+msgstr "준비"
+
+#: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
 msgctxt "HubKiosk.RefreshChannels"
 msgid "Refresh channels"
 msgstr "채널 새로 고침"
@@ -2834,6 +2849,11 @@ msgstr "길드 새로 고침"
 msgctxt "HubKiosk.RefreshMail"
 msgid "Refresh mail"
 msgstr "우편 새로 고침"
+
+#: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
+msgctxt "HubKiosk.RefreshRooms"
+msgid "Refresh the room list"
+msgstr "방 목록 새로 고침"
 
 #: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
 msgctxt "HubKiosk.RefreshStash"
@@ -2876,6 +2896,31 @@ msgid "Officer"
 msgstr "간부"
 
 #: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
+msgctxt "HubKiosk.Room"
+msgid "Room of player {account}   {members}/{limit}"
+msgstr "플레이어 {account} 의 방   {members}/{limit}"
+
+#: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
+msgctxt "HubKiosk.RoomMember"
+msgid "Player {account}: {state}"
+msgstr "플레이어 {account}: {state}"
+
+#: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
+msgctxt "HubKiosk.RoomMemberReady"
+msgid "ready"
+msgstr "준비됨"
+
+#: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
+msgctxt "HubKiosk.RoomMemberWaiting"
+msgid "waiting"
+msgstr "대기 중"
+
+#: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
+msgctxt "HubKiosk.RoomRefused"
+msgid "The room request was refused"
+msgstr "방 요청이 거절됐습니다"
+
+#: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
 msgctxt "HubKiosk.Send"
 msgid "Send {amount} to {name}"
 msgstr "{name} 에게 {amount} 보내기"
@@ -2889,6 +2934,11 @@ msgstr "{name} 에게 {amount} 보내기   착불"
 msgctxt "HubKiosk.SetAnnouncement"
 msgid "Set the typed text as the guild announcement"
 msgstr "입력한 글을 길드 공지로 올리기"
+
+#: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
+msgctxt "HubKiosk.StartRoom"
+msgid "Start the match"
+msgstr "경기 시작"
 
 #: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
 msgctxt "HubKiosk.StashExpand"
@@ -2919,6 +2969,11 @@ msgstr "길드 창고에 {asset} {amount} 넣기"
 msgctxt "HubKiosk.StorageTake"
 msgid "Take {amount} {asset} from the guild storage (holds {held})"
 msgstr "길드 창고에서 {asset} {amount} 꺼내기 (보유 {held})"
+
+#: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
+msgctxt "HubKiosk.VoteRemove"
+msgid "Vote to remove player {account}"
+msgstr "플레이어 {account} 내보내기 투표"
 
 #: Source/Game/Samples/Hub/Online/Client/HubCashShopComponent.cpp
 msgctxt "HubShop.Buy"

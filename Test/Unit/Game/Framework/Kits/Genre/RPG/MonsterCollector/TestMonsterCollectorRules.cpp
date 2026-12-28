@@ -479,6 +479,53 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, Breed )
 }
 
 /**
+ * @brief [MonsterCollectorRulesTest] 알은 HP 0 이라 쉼터가 되살리지 않고 앞에 서지 않으며, 종의 걸음 수를 다 걸으면 태어나 도감에 가진 종이 된다
+ */
+SW_TEST_CASE_F( MonsterCollectorRulesTest, EggHatchesAfterWalking )
+{
+    sw::DeterministicRandom32 random{};
+    random.setSeed( 11 );
+    sw::optional<sw::MonsterStorage> storage = sw::MonsterStorage::make( _catalog, 2 );
+    SW_REQUIRE_TRUE( storage.has_value() );
+    const sw::MonsterInstance parent = make( "flamo", 20 );
+    SW_EXPECT_TRUE( storage->add( parent ) == sw::MonsterStoragePlace::Party );
+    const sw::optional<sw::MonsterInstance> egg = sw::MonsterInstance::breed( _catalog, parent, make( "flamor", 20 ), random );
+    SW_REQUIRE_TRUE( egg.has_value() && egg->isEgg() );
+    SW_EXPECT_EQUAL( 0, egg->_hp );
+    SW_EXPECT_TRUE( egg->isStateConsistent() );
+    SW_EXPECT_TRUE( storage->add( *egg ) == sw::MonsterStoragePlace::Party );
+    SW_EXPECT_FALSE( storage->swapPartyOrder( 0, 1 ) );
+    SW_EXPECT_FALSE( storage->depositToBox( 0 ) );
+    SW_EXPECT_FALSE( sw::MonsterInstance::breed( _catalog, parent, *egg, random ).has_value() );
+
+    const int32 steps = egg->_hatchStepsLeft;
+    for ( int32 step = 0; step + 1 < steps; ++step )
+    {
+        SW_EXPECT_EQUAL( 0, storage->stepEggs() );
+    }
+    storage->restoreParty();
+    SW_EXPECT_TRUE( storage->getParty()[1].isEgg() );
+    SW_EXPECT_EQUAL( 0, storage->getParty()[1]._hp );
+    SW_EXPECT_EQUAL( 1, storage->stepEggs() );
+    SW_EXPECT_FALSE( storage->getParty()[1].isEgg() );
+    SW_EXPECT_EQUAL( storage->getParty()[1].getMaxHP(), storage->getParty()[1]._hp );
+}
+
+/**
+ * @brief [MonsterCollectorRulesTest] 색이 다른 개체는 개체값 · 성격이 정하고 분모 1 이면 모두, 0 이면 아무도 아니다
+ */
+SW_TEST_CASE_F( MonsterCollectorRulesTest, AlternateColorFollowsOdds )
+{
+    const sw::MonsterInstance   monster = make( "flamo", 3 );
+    sw::MonsterCollectorCatalog always{};
+    SW_REQUIRE_TRUE( always.loadFromDetachedText( R"(<MonsterCollectorCatalog><Rules alternateColorOdds="1"/></MonsterCollectorCatalog>)", "AlwaysAlternate" ) );
+    SW_EXPECT_TRUE( monster.isAlternateColor( always ) );
+    sw::MonsterCollectorCatalog never{};
+    SW_REQUIRE_TRUE( never.loadFromDetachedText( R"(<MonsterCollectorCatalog><Rules alternateColorOdds="0"/></MonsterCollectorCatalog>)", "NeverAlternate" ) );
+    SW_EXPECT_FALSE( monster.isAlternateColor( never ) );
+}
+
+/**
  * @brief [MonsterCollectorRulesTest] 진화 막이 물건은 성장 진화만 막고(아이템 진화는 된다), 한쪽 부모만 지니면 알이 그 성격을 받는다
  */
 SW_TEST_CASE_F( MonsterCollectorRulesTest, EvolutionBlockerKeepsSpeciesAndPassesNature )

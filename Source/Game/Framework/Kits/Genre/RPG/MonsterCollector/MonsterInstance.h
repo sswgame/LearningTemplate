@@ -83,10 +83,18 @@ namespace sw
         MonsterStatus _status{ MonsterStatus::None };
         PROPERTY( RuntimeState )
         EvolutionRecord _evolution{}; ///< 되돌리기 기록과 거절한 레벨
+        PROPERTY( RuntimeState, Min = 0 )
+        int32 _hatchStepsLeft{ 0 }; ///< 0 보다 크면 알이고 남은 걸음 수다. 알은 HP 0 이라 싸우지 못하고 쉼터도 되살리지 않는다
 
         int32 getMaxHP() const { return _stats[static_cast<size_t>( MonsterStat::HP )]; }
         int32 getStat( MonsterStat stat ) const { return _stats[static_cast<size_t>( stat )]; }
         bool  isFainted() const { return _hp <= 0; }
+        bool  isEgg() const { return _hatchStepsLeft > 0; }
+        /**
+         * @brief 색이 다른 개체인지입니다(`MonsterBattleRules::_alternateColorOdds`).
+         * @details 개체값과 성격의 해시로 정한다(포켓몬 2 세대의 개체값 판정). 상태 칸 · 난수를 더 쓰지 않고, 진화해도 그대로다.
+         */
+        bool  isAlternateColor( const MonsterCollectorCatalog& catalog ) const;
         int32 countMoves() const;
         /** @brief PP 가 남은 기술이 하나라도 있으면 true 입니다. 없으면 기술 명령이 발버둥이 됩니다(`MonsterBattleRules::makeStruggleMove`). */
         bool hasUsableMove() const;
@@ -141,14 +149,14 @@ namespace sw
         static hashed_string findEvolution( const MonsterCollectorCatalog& catalog, const MonsterInstance& monster, EvolutionContext context );
         /** @brief 종을 바꾸고 능력치를 다시 계산하며 새 종이 지금 레벨에 배우는 기술을 배웁니다(개체값, 노력치, 성격, 경험치는 그대로 둡니다). 배웠거나 슬롯이 차 막힌 기술은 @p outEvents 에 더합니다. */
         [[nodiscard]] static bool evolve( const MonsterCollectorCatalog& catalog, MonsterInstance& inoutMonster, const hashed_string& targetSpeciesID, vector<MonsterGrowthEvent>& outEvents );
-        /** @brief HP, PP, 상태이상을 모두 회복합니다(포켓몬 센터). */
+        /** @brief HP, PP, 상태이상을 모두 회복합니다(포켓몬 센터). 알은 그대로 둡니다. */
         static void restore( MonsterInstance& inoutMonster );
 
         static constexpr int32 kInheritedIvCount = 3; ///< 부모에게서 물려받는 개체값 수(포켓몬 X · Y 이후의 기본)
         /**
          * @brief 두 개체의 알입니다(포켓몬 육아집). 알 그룹(`eggGroups`)이 겹치는 종끼리만 되고, 첫 부모 종의 진화 전 형태가 레벨 1 로 태어납니다.
          * @details 개체값 `kInheritedIvCount` 칸은 부모 가운데 하나에게서 받고 나머지는 새로 굴린다. 성격은 부모 하나의 것이다
-         *          (한쪽만 진화 막이 물건을 지녔으면 그 부모). 맞지 않으면 빈 값입니다.
+         *          (한쪽만 진화 막이 물건을 지녔으면 그 부모). 태어날 종의 `_hatchSteps` 가 0 보다 크면 알이다. 맞지 않거나 부모가 알이면 빈 값입니다.
          */
         [[nodiscard]] static optional<MonsterInstance> breed( const MonsterCollectorCatalog& catalog, const MonsterInstance& first, const MonsterInstance& second,
                                                               DeterministicRandom32& random );
@@ -205,6 +213,11 @@ namespace sw
         [[nodiscard]] bool  swapPartyOrder( int32 firstIndex, int32 secondIndex );
         /** @brief 파티를 모두 회복합니다. */
         void restoreParty();
+        /**
+         * @brief 파티의 알마다 남은 걸음을 하나 줄입니다. 0 이 된 알은 가득 찬 HP 로 태어나 도감에 가진 종으로 적습니다(상자의 알은 그대로입니다).
+         * @return 이번 걸음에 태어난 개체 수입니다.
+         */
+        int32 stepEggs();
         /** @brief 도감에 만난 종으로 적습니다. */
         void markSeen( const hashed_string& speciesID );
         /** @brief 도감에 가진 적 있는 종으로 적습니다(만난 것이기도 하다). `add` 가 부르고, 진화 · 교환처럼 개체의 종이 바뀌는 쪽도 부른다. */

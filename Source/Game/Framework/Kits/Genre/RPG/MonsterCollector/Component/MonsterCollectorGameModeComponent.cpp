@@ -453,7 +453,7 @@ namespace sw
         if ( place == MonsterStoragePlace::Full || place == MonsterStoragePlace::Refused )
             return false;
         ++_eggCount;
-        SW_LOG_INFO_ID( "MonsterCollector.EggHatched", "[MonsterCollector] an egg hatched into '%#'", egg->_speciesID.c_str() );
+        SW_LOG_INFO_ID( "MonsterCollector.EggReceived", "[MonsterCollector] 알을 받았다(부화까지 %# 걸음)", egg->_hatchStepsLeft );
         return true;
     }
 
@@ -605,6 +605,12 @@ namespace sw
         const int32             stepCount = _walkSettings.walkSteps( findManager(), _playerPosition, _commandMove, deltaTime, _stepLength, _stride );
         for ( int32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
         {
+            const int32 hatchCount = requireRun()._storage.stepEggs();
+            if ( hatchCount > 0 )
+            {
+                getSoundQueue().queueEvent( _evolvedSound );
+                SW_LOG_INFO_ID( "MonsterCollector.EggHatched", "[MonsterCollector] 알 %# 개가 부화했다", hatchCount );
+            }
             _encounterCounter.advance();
             if ( _encounterCounter.roll( rule, &_random ) == false )
                 continue;
@@ -787,7 +793,7 @@ namespace sw
         for ( size_t member = 0; member < parties.size() && _pendingEvolution.isActive() == false; ++member )
         {
             const MonsterInstance& monster = parties[member];
-            if ( monster._evolution.isDeclined( monster._level ) == false )
+            if ( monster.isEgg() == false && monster._evolution.isDeclined( monster._level ) == false )
                 (void)startEvolution( static_cast<int32>( member ), makeEvolutionContext( monster, hashed_string{}, false ) ); // 맞는 분기가 없으면 다음 개체
         }
     }

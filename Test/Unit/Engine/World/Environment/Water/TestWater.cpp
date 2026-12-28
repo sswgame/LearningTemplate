@@ -180,6 +180,26 @@ SW_TEST_CASE( WaterTest, LakeQueriesAndUnderwater )
     SW_EXPECT_TRUE( WaterBodyComponent::findWaterAt( manager, 12.0f, -4.0f ) == pWater );
 }
 
+/** @brief [WaterTest] 겹친 물(위 · 아래)은 점 위의 가장 낮은 수면을 고른다 — 예전에는 높이를 보지 않고 첫 물을 골랐다 */
+SW_TEST_CASE( WaterTest, StackedWatersChooseByHeight )
+{
+    GameObjectManager   manager;
+    WaterBodyComponent* pUpper = manager.createGameObject( hashed_string( "Upper" ) )->addComponent<WaterBodyComponent>();
+    WaterBodyComponent* pLower = manager.createGameObject( hashed_string( "Lower" ) )->addComponent<WaterBodyComponent>();
+    pUpper->setLocalPosition( float3{ 0.0f, 10.0f, 0.0f } );
+    pUpper->setSize( float2{ 10.0f, 10.0f } );
+    pUpper->rebuildSurface();
+    pLower->setSize( float2{ 10.0f, 10.0f } );
+    pLower->rebuildSurface();
+
+    float32 height{ 0.0f };
+    float3  flow{};
+    SW_EXPECT_TRUE( WaterBodyComponent::findSurfaceAt( manager, float3{ 1.0f, -1.0f, 1.0f }, height, flow ) == pLower );
+    SW_EXPECT_TRUE( WaterBodyComponent::findSurfaceAt( manager, float3{ 1.0f, 9.0f, 1.0f }, height, flow ) == pUpper );
+    SW_EXPECT_TRUE( WaterBodyComponent::findSurfaceAt( manager, float3{ 1.0f, 20.0f, 1.0f }, height, flow ) == pUpper );
+    SW_EXPECT_NEAR( 10.0f, height, 1.0e-5f );
+}
+
 /**
  * @brief [WaterTest] 바다 — 크기 밖 먼 자리도 덮고, 같은 자리의 호수가 이기며, 그리는 격자 자리는 가장 거친 셀의 배수로 시점을 따른다
  */
@@ -202,7 +222,7 @@ SW_TEST_CASE( WaterTest, OceanCoversEverywhereAndLakesWin )
     SW_EXPECT_TRUE( WaterBodyComponent::findWaterAt( manager, 1.0f, 1.0f ) == pLake );
     float32 height{ 0.0f };
     float3  flow{};
-    SW_EXPECT_TRUE( WaterBodyComponent::findSurfaceAt( manager, 1.0f, 1.0f, height, flow ) == pLake );
+    SW_EXPECT_TRUE( WaterBodyComponent::findSurfaceAt( manager, float3{ 1.0f, 0.0f, 1.0f }, height, flow ) == pLake );
     SW_EXPECT_NEAR( 5.0f, height, 1.0e-5f );
     float32 depth{ 0.0f };
     SW_EXPECT_TRUE( WaterBodyComponent::findUnderwaterAt( manager, float3{ 500.0f, -2.0f, 500.0f }, depth ) == pOcean );
@@ -416,7 +436,7 @@ SW_TEST_CASE( WaterTest, IndexedLookupMatchesEachLake )
         SW_EXPECT_TRUE( WaterBodyComponent::findWaterAt( manager, x, z ) == waterList[index] );
         float32 height{ 0.0f };
         float3  flow{};
-        SW_REQUIRE_TRUE( WaterBodyComponent::findSurfaceAt( manager, x, z, height, flow ) == waterList[index] );
+        SW_REQUIRE_TRUE( WaterBodyComponent::findSurfaceAt( manager, float3{ x, 0.0f, z }, height, flow ) == waterList[index] );
         float32 expectedHeight{ 0.0f };
         float3  expectedFlow{};
         SW_REQUIRE_TRUE( waterList[index]->computeSurfaceHeight( x, z, expectedHeight ) );

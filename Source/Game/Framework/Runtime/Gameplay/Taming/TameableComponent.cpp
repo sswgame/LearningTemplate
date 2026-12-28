@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/Taming/TameableComponent.h"
 
+#include "Core/Event/EventDispatcherSubsystem.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/World/Object/Component/SceneComponent.h"
@@ -12,10 +13,13 @@
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 #include "Engine/World/Object/Prefab/PrefabCache.h"
 
+#include "Game/Framework/Runtime/Base/Flow/GameEventUtil.h"
 #include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
 #include "Game/Framework/Runtime/Character/AI/AIStimulusSourceComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Ability/AbilityEventData.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/Growth/CharacterGrowthComponent.h"
@@ -50,6 +54,41 @@ namespace sw
     {
         Component::onBeginPlay();
         reserveSeats();
+    }
+
+    void TameableComponent::onRegister( GameObjectManager& manager )
+    {
+        Component::onRegister( manager );
+        EventDispatcherSubsystem* const pDispatcher = game::findSubsystem<EventDispatcherSubsystem>();
+        if ( pDispatcher != nullptr )
+            _damageSubscription = pDispatcher->subscribe<DamageAppliedEvent, &TameableComponent::onDamageApplied>( GameEventUtil::getChannel(), this );
+    }
+
+    void TameableComponent::onUnregister( GameObjectManager& manager )
+    {
+        _damageSubscription = Subscription{};
+        Component::onUnregister( manager );
+    }
+
+    void TameableComponent::onDamageApplied( const DamageAppliedEvent& event )
+    {
+        const bool bOwnKill = event._bKilled == SW_TRUE && event._instigator == getOwner().getHandle();
+        const bool bDecides = _bTamed == SW_TRUE && hasAuthority();
+        if ( bOwnKill == false || bDecides == false )
+            return;
+        const auto                    pCatalog = _catalogPath.load();
+        const TamingSpeciesDef* const pSpecies = pCatalog != nullptr ? pCatalog->findSpecies( _speciesID ) : nullptr;
+        if ( pSpecies != nullptr )
+            queueExperience( pSpecies->_experiencePerKill );
+    }
+
+    void TameableComponent::queueExperience( int64 amount )
+    {
+        if ( amount <= 0 )
+            return;
+        if ( _pendingExperience == 0 )
+            _pendingLevel = getGrowthLevel(); // 경험치를 더하기 전까지 기록의 레벨이다(`makeRecord`)
+        _pendingExperience += amount;
     }
 
     void TameableComponent::reserveSeats()
@@ -131,8 +170,7 @@ namespace sw
         if ( pBag->requireInventory().consumeItem( pSpecies->_food.key(), 1 ) == false )
             return finish( TamingResult::NoFood );
         _loyalty = MathUtil::min( _loyalty + pSpecies->_loyaltyPerFeed, TameableComponentInternal::kMaxPoints );
-        if ( pSpecies->_experiencePerFeed > 0 )
-            _pendingExperience += pSpecies->_experiencePerFeed;
+        queueExperience( pSpecies->_experiencePerFeed );
         return finish( TamingResult::Fed );
     }
 

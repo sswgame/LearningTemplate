@@ -67,6 +67,9 @@
 		<entry source="Examine in 3D" text="3D 로 살피기" />
 		<entry source="Extend play time (PIN)" text="이용 시간 연장 (PIN)" />
 		<entry source="Eye color" text="눈 색 방식" />
+		<entry source="Fatigue {fatigue}   Mood {mood}   Slots left {slots}"
+		       text="피로 {fatigue}   기분 {mood}   남은 칸 {slots}" />
+		<entry source="Form: {form}" text="형태: {form}" />
 		<entry source="Gallop" text="질주" />
 		<entry source="Game saved" text="게임을 저장했습니다" />
 		<entry source="Go to  {name}" text="이동  {name}" />
@@ -152,6 +155,7 @@
 		<entry source="Requires" text="선행 필요" />
 		<entry source="Reset age check (PIN)" text="연령 확인 다시 하기 (PIN)" />
 		<entry source="Reset {tree}   cost {cost}" text="{tree} 초기화   비용 {cost}" />
+		<entry source="Resting for {days} more days" text="{days}일 더 쉬어야 합니다" />
 		<entry source="Right iris color" text="오른눈 색" />
 		<entry source="Root color" text="뿌리 색" />
 		<entry source="Rough" text="거친 목소리" />
@@ -234,6 +238,7 @@
 		<entry source="rank {rank}   fatigue {fatigue}/{max}" text="등급 {rank}   피로 {fatigue}/{max}" />
 		<entry source="starting" text="시작 중" />
 		<entry source="training {drill} ({seconds}s left)" text="훈련 중 {drill} ({seconds}초 남음)" />
+		<entry source="{activity}   fatigue {fatigue}" text="{activity}   피로 {fatigue}" />
 		<entry source="{amount} {currency}" text="{amount} {currency}" />
 		<entry source="{category}   {name}: {value}" text="{category}   {name}: {value}" />
 		<entry source="{category}   {name}: {value}   (age limit {age})"
@@ -260,6 +265,7 @@
 		<entry source="{stage} G{generation}  {career} Lv{level} {performance}/{full}"
 		       text="{stage} {generation}세대  {career} Lv{level} {performance}/{full}" />
 		<entry source="{stat} {value}" text="{stat} {value}" />
+		<entry source="{stat}: {value}" text="{stat}: {value}" />
 		<entry source="{type} {x},{y}" text="{type} {x},{y}" />
 		<entry source="{type} {x},{y}  *" text="{type} {x},{y}  *" />
 	</entries>

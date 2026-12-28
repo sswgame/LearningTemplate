@@ -200,11 +200,12 @@ namespace sw
         /** @brief @p manager 의 물 가운데 월드 (x, z) 를 덮는 첫 물입니다. 빌린 포인터입니다. */
         static WaterBodyComponent* findWaterAt( const GameObjectManager& manager, float32 worldX, float32 worldZ );
         /**
-         * @brief `findWaterAt` 이 고를 물과 그 지금 수면 높이 · 흐름 속도를 함께 구합니다. 덮는 물이 없으면 nullptr 입니다.
-         * @details 기준면 찾기(강은 모든 구간을 훑는다)를 물마다 한 번만 한다 — 부력이 폰툰마다 고정 걸음마다 부른다.
+         * @brief @p point 의 (x, z) 를 덮는 물과 그 지금 수면 높이 · 흐름 속도를 구합니다. 덮는 물이 없으면 nullptr 입니다.
+         * @details 겹친 물은 점 위에 있는 수면 가운데 가장 낮은 것이고, 모두 점 아래면 가장 높은 것이다. 바다는 다른 물이 없을 때만 본다.
+         *          기준면 찾기(강은 모든 구간을 훑는다)를 물마다 한 번만 한다 — 부력이 폰툰마다 고정 걸음마다 부른다.
          */
-        static const WaterBodyComponent* findSurfaceAt( const GameObjectManager& manager, float32 worldX, float32 worldZ, float32& outHeight, float3& outFlowVelocity );
-        /** @brief `findWaterAt` 이 고를 물이 @p worldPosition 을 물속에 두면(`isUnderwater` 와 같은 판정) 그 물과 깊이이고, 아니면 nullptr 입니다. 기준면 찾기를 한 번만 합니다. */
+        static const WaterBodyComponent* findSurfaceAt( const GameObjectManager& manager, const float3& point, float32& outHeight, float3& outFlowVelocity );
+        /** @brief `findSurfaceAt` 이 고를 물이 @p worldPosition 을 물속에 두면(`isUnderwater` 와 같은 판정) 그 물과 깊이이고, 아니면 nullptr 입니다. 기준면 찾기를 한 번만 합니다. */
         static const WaterBodyComponent* findUnderwaterAt( const GameObjectManager& manager, const float3& worldPosition, float32& outDepth );
 
         void setShape( WaterBodyShape shape ) { _shape = shape; }

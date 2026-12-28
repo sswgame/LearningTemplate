@@ -638,6 +638,8 @@ namespace sw
         bool rebuildBodyWithID( PhysicsBodyHandle body, const JPH::BodyCreationSettings& settings, const JPH::BodyID& bodyID );
         /** @brief 바디들(`PhysicsBodyHandle::packed`)에 붙은 관절과 바퀴 차를 지웁니다(바디를 지우기 전에 호출합니다). */
         void destroyJoints( const unordered_set<uint64>& bodySet );
+        /** @brief 짐이 둘인 도르래 @p joint 의 바퀴 점(월드)을 @p offset 만큼 옮깁니다(`applyWorldOffset`). */
+        void movePulleyWheels( JointRecord& joint, const JPH::Vec3& offset );
         /** @brief 바디 쌍의 접촉을 받을지 쌍 필터로 정합니다(잡 스레드, `JoltContactListener::OnContactValidate`). */
         JPH::ValidateResult validateContact( const JPH::Body& bodyA, const JPH::Body& bodyB ) const;
         /** @brief 접촉이 생기거나 유지될 때 재질을 섞고 알림을 붙입니다(잡 스레드, `_reportMutex`). */

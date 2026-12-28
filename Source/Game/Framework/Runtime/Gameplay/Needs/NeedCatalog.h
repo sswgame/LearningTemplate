@@ -134,6 +134,8 @@ namespace sw
         float32 _spoilAfter{ 0.0f }; ///< 0 보다 크면 이 나이(시간 단위)를 넘긴 음식은 `spoiled` 행동이 된다
         PROPERTY()
         hashed_string _spoiled{};
+        PROPERTY( Min = 0.0, Tooltip = "Time units an autonomous character spends on the action before it takes effect (0 = at once)" )
+        float32 _timeUnits{ 0.0f };
 
         vector<NeedChangeDef> _changes;
     };

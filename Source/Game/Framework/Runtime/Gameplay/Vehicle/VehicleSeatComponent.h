@@ -33,6 +33,7 @@ namespace sw
         NotPossessed,  ///< 운전석인데 탑승자를 쥔 조종자가 없다. 넘겨줄 빙의가 없는 경우이다
         NoVehiclePawn, ///< 운전석인데 탈것에 폰이 없다
         NotAllowed,    ///< 다른 탑승자에게 내준 좌석이다(`setReservedRider`)
+        Destroyed,     ///< 탈것이 터졌다(같은 오브젝트의 `ExplosiveBarrelComponent`)
     };
 
     struct GameObjectUnloadInfo;
@@ -120,6 +121,8 @@ namespace sw
         explicit VehicleSeatComponent( GameObject& owner );
         ~VehicleSeatComponent() override = default;
 
+        /** @brief 탈것이 터진 것인지입니다. 터진 탈것은 앉은 쪽을 내리고 새로 태우지 않습니다. */
+        bool isVehicleDestroyed() const;
         /** @brief 되살아난 탑승자가 있으면 첫 틱 뒤에 다시 앉힐 것으로 적습니다. */
         void onBeginPlay() override;
         /** @brief 앉은 쪽이 있으면 좌석 가속도를 재고 탑승 가속감을 냅니다. 비어 있으면 잰 값을 비웁니다. */
@@ -186,6 +189,8 @@ namespace sw
          * @details 자동 빙의(`ControlSystem::autoPossess`)가 조종자에게 자기 폰을 쥐여 준 뒤에 부른다 — 그래야 탈 때처럼 조종자와 탈것의 앞 조종자(말 AI)를 다시 안다.
          */
         void restoreRider();
+        /** @brief 터진 탈것에서 앉은 쪽을 강제로 내립니다. 게임 스레드, 틱 밖. */
+        void ejectRider();
         /** @brief 탈것과 탑승자 가운데 한쪽만 셀 · 레이어와 함께 내려갑니다 — 상태를 뜨기 전에 내립니다(`GameObjectEvents::_unloading`). */
         void handleUnloading( const GameObjectUnloadInfo& info );
         /** @brief 탑승자의 소켓 변환에 기울임을 얹고 애니메이터 파라미터를 씁니다. */

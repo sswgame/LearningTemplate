@@ -1465,6 +1465,37 @@ namespace sw
             _characterSnapshot.setPosition( *record._pCharacter, position );
             record._state._position += delta;
         } );
+        // 관절의 월드 점은 바디를 따라오지 않는다. 바디를 옮긴 뒤 함께 옮기지 않으면 관절이 바디를 옛 자리로 끌어당긴다.
+        _joints.forEach( [this, &delta, &offset]( JointRecord& joint )
+        {
+            if ( joint._bodyB.isValid() == false )
+            {
+                // B 가 월드면 Jolt 는 그 점을 `sFixedToWorld`(원점 · 무효 BodyID)의 로컬로 둔다. 셰이프 원점 이동 알림이 그 점을 옮긴다.
+                joint._pConstraint->NotifyShapeChanged( JPH::BodyID{}, -offset );
+                joint._anchorB += delta; // 거리 · 윈치의 현재 길이를 재는 월드 점
+                return;
+            }
+            if ( joint._type == PhysicsJointType::Pulley )
+                movePulleyWheels( joint, offset );
+        } );
+    }
+
+    void JoltPhysicsScene::movePulleyWheels( JointRecord& joint, const JPH::Vec3& offset )
+    {
+        // Jolt 5.7.0 `PulleyConstraint` 는 바퀴 점(월드)을 바꾸는 함수가 없어 지금 설정으로 새로 짓고 풀이 상태(람다 · 법선)를 옮긴다.
+        JPH::TwoBodyConstraint* const           pOld      = joint._pConstraint.GetPtr();
+        const JPH::Ref<JPH::ConstraintSettings> pSettings = pOld->GetConstraintSettings();
+        JPH::PulleyConstraintSettings&          settings  = *static_cast<JPH::PulleyConstraintSettings*>( pSettings.GetPtr() );
+        settings.mFixedPoint1 += offset;
+        settings.mFixedPoint2 += offset;
+        JPH::StateRecorderImpl recorder;
+        pOld->SaveState( recorder );
+        const JPH::Ref<JPH::TwoBodyConstraint> pMoved    = settings.Create( *pOld->GetBody1(), *pOld->GetBody2() );
+        const bool                             bRestored = JoltPhysicsSceneInternal::restoreRecorded( *pMoved, recorder.GetData() );
+        SW_ASSERT( bRestored );
+        _system.RemoveConstraint( pOld );
+        _system.AddConstraint( pMoved.GetPtr() );
+        joint._pConstraint = pMoved;
     }
 
     void JoltPhysicsScene::moveKinematic( PhysicsBodyHandle body, const float3& targetPosition, const quaternion& targetRotation, float32 deltaTime )

@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/String/Name/TagID.h"
 
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
 #include "Engine/Animation/Skeletal/Pose.h"
@@ -17,12 +18,15 @@
 #include "Game/Framework/Runtime/Character/Control/Controller/RemoteControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Character/Movement/CharacterTraversalDef.h"
+#include "Game/Framework/Runtime/Gameplay/Gimmick/Combat/ExplosiveBarrelComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Gimmick/Combat/TurretComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Vehicle/DismountOnDeathComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Vehicle/MountInteractionComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Vehicle/MountMovementComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Vehicle/VehicleSeatComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestTags.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/SceneNetLinkTestBinding.h"
 
@@ -72,6 +76,46 @@ namespace
         return pSources != nullptr ? pSources->size() : 0;
     }
 } // namespace
+
+/** @brief [VehicleSeatTest] 탈것이 터지면 앉은 쪽이 내려지고 다시 탈 수 없습니다. */
+SW_TEST_CASE( VehicleSeatTest, DestroyedVehicleEjectsTheRiderAndRefusesMounting )
+{
+    VehicleFixture                  fixture;
+    ExplosiveBarrelComponent* const pBarrel = fixture._pVehicle->addComponent<ExplosiveBarrelComponent>();
+    test::ReflectedFieldRead::write( *pBarrel, "_fuseTime", Duration::fromMilliseconds( 1 ) );
+    test::ReflectedFieldRead::write( *pBarrel, "_radius", 0.0f );
+    fixture.update();
+    SW_REQUIRE_TRUE( pBarrel->hasExploded() );
+    SW_EXPECT_TRUE( VehicleSeatComponent::mount( *fixture._pRiderPawn, *fixture._pSeat ) == MountResult::Destroyed );
+
+    pBarrel->restore();
+    test::ReflectedFieldRead::write( *pBarrel, "_fuseTime", Duration::zero() );
+    SW_REQUIRE_TRUE( VehicleSeatComponent::mount( *fixture._pRiderPawn, *fixture._pSeat ) == MountResult::Mounted );
+    test::ReflectedFieldRead::write( *pBarrel, "_fuseTime", Duration::fromMilliseconds( 1 ) );
+    fixture.update();
+    fixture.update();
+    SW_EXPECT_TRUE( fixture._pSeat->isFree() );
+}
+
+/** @brief [VehicleSeatTest] 탈것에 단 총(`_bNeedsRider`)은 누가 앉아 있을 때만 쏩니다. */
+SW_TEST_CASE( VehicleSeatTest, MountedGunFiresOnlyWithARider )
+{
+    VehicleFixture         fixture;
+    TurretComponent* const pGun = fixture._pVehicle->addComponent<TurretComponent>();
+    test::ReflectedFieldRead::write( *pGun, "_turnSpeed", 0.0f );
+    test::ReflectedFieldRead::edit<TagContainer>( *pGun, "_targetTags" ).addTag( "Objective.TeamB"_tag );
+    test::ReflectedFieldRead::write( *pGun, "_bNeedsRider", true );
+    GameObject* const pEnemy = fixture._manager.createGameObject( hashed_string( "Enemy" ) );
+    pEnemy->addComponent<SceneComponent>()->setLocalPosition( float3{ 0.0f, 0.0f, 5.0f } );
+    pEnemy->addTag( "Objective.TeamB"_tag );
+    fixture._manager.mergePendingAdds();
+
+    pGun->stepOnce();
+    SW_EXPECT_EQUAL( 0, pGun->getShotCount() );
+    SW_REQUIRE_TRUE( VehicleSeatComponent::mount( *fixture._pRiderPawn, *fixture._pSeat ) == MountResult::Mounted );
+    pGun->stepOnce();
+    SW_EXPECT_EQUAL( 1, pGun->getShotCount() );
+}
 
 SW_TEST_CASE( VehicleSeatTest, DriverTakesTheVehicleAndGivesItBack )
 {

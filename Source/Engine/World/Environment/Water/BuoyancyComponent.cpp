@@ -88,7 +88,7 @@ namespace sw
             const float3           center  = _bodyPosition + offset;
             float32                surfaceHeight{ 0.0f };
             float3                 flowVelocity{};
-            if ( WaterBodyComponent::findSurfaceAt( *_pManager, center._x, center._z, surfaceHeight, flowVelocity ) == nullptr )
+            if ( WaterBodyComponent::findSurfaceAt( *_pManager, center, surfaceHeight, flowVelocity ) == nullptr )
                 continue;
             const float32 fraction = pontoon.computeSubmergedFraction( surfaceHeight - center._y );
             if ( fraction <= 0.0f )

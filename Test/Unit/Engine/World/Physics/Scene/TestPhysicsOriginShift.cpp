@@ -184,4 +184,85 @@ SW_TEST_CASE( PhysicsOriginShiftTest, CharactersMoveWithTheOrigin )
     SW_EXPECT_NEAR( -90.0f, state2D._position._x, 1e-4f );
 }
 
+/**
+ * @brief [PhysicsOriginShiftTest] 결함: 원점을 옮겨도 관절의 월드 점이 옛 자리에 남아 바디를 끌어당겼다 — 월드에 묶은 거리 관절(3D · 2D)과 바퀴 둘 도르래의 길이가 그대로다
+ */
+SW_TEST_CASE( PhysicsOriginShiftTest, WorldJointPointsMoveWithTheOrigin )
+{
+    const PhysicsSubsystem&           system   = engine::getSubsystem<PhysicsSubsystem>();
+    const unique_ptr<IPhysicsScene3D> pScene3D = system.createScene3D();
+    const unique_ptr<IPhysicsScene2D> pScene2D = system.createScene2D();
+    const bool                        bScenes  = pScene3D != nullptr && pScene2D != nullptr;
+    SW_REQUIRE_TRUE( bScenes );
+
+    PhysicsShapeDesc3D box;
+    box._type        = PhysicsShapeType3D::Box;
+    box._halfExtents = float3{ 0.5f, 0.5f, 0.5f };
+    PhysicsBodyDesc3D body3D;
+    body3D._shapes.push_back( box );
+    body3D._type                  = PhysicsBodyType::Dynamic;
+    body3D._position              = float3{ 10.0f, 5.0f, 3.0f };
+    const PhysicsBodyHandle weight  = pScene3D->createBody( body3D );
+    body3D._position              = float3{ 20.0f, 5.0f, 3.0f };
+    const PhysicsBodyHandle loadA = pScene3D->createBody( body3D );
+    body3D._position              = float3{ 24.0f, 5.0f, 3.0f };
+    const PhysicsBodyHandle loadB = pScene3D->createBody( body3D );
+    PhysicsJointDesc3D      rope;
+    rope._type                    = PhysicsJointType::Distance;
+    rope._bodyA                   = weight;
+    rope._anchor                  = float3{ 10.0f, 5.0f, 3.0f };
+    rope._anchorB                 = float3{ 10.0f, 8.0f, 3.0f };
+    const PhysicsJointHandle hang = pScene3D->createJoint( rope );
+    PhysicsJointDesc3D       pulley;
+    pulley._type                    = PhysicsJointType::Pulley;
+    pulley._bodyA                   = loadA;
+    pulley._bodyB                   = loadB;
+    pulley._anchor                  = float3{ 20.0f, 5.0f, 3.0f };
+    pulley._anchorB                 = float3{ 24.0f, 5.0f, 3.0f };
+    pulley._fixedPointA             = float3{ 20.0f, 9.0f, 3.0f };
+    pulley._fixedPointB             = float3{ 24.0f, 9.0f, 3.0f };
+    const PhysicsJointHandle wheels = pScene3D->createJoint( pulley );
+    const bool               bMade  = hang.isValid() && wheels.isValid();
+    SW_REQUIRE_TRUE( bMade );
+
+    PhysicsShapeDesc2D square;
+    square._type        = PhysicsShapeType2D::Box;
+    square._halfExtents = float2{ 0.5f, 0.5f };
+    PhysicsBodyDesc2D body2D;
+    body2D._shapes.push_back( square );
+    body2D._type                   = PhysicsBodyType::Dynamic;
+    body2D._position               = float2{ 10.0f, 5.0f };
+    const PhysicsBodyHandle planar = pScene2D->createBody( body2D );
+    PhysicsJointDesc2D      rope2D;
+    rope2D._type                    = PhysicsJointType::Distance;
+    rope2D._bodyA                   = planar;
+    rope2D._anchor                  = float2{ 10.0f, 5.0f };
+    rope2D._anchorB                 = float2{ 10.0f, 8.0f };
+    const PhysicsJointHandle hang2D = pScene2D->createJoint( rope2D );
+    SW_REQUIRE_TRUE( hang2D.isValid() );
+
+    pScene3D->applyWorldOffset( float3{ -100.0f, 0.0f, 0.0f } );
+    pScene2D->applyWorldOffset( float2{ -100.0f, 0.0f } );
+    for ( int32 frame = 0; frame < 30; ++frame )
+    {
+        pScene3D->step( 1.0f / 60.0f );
+        pScene2D->step( 1.0f / 60.0f );
+    }
+
+    float3     position{};
+    quaternion rotation{};
+    SW_REQUIRE_TRUE( pScene3D->getBodyTransform( weight, position, rotation ) );
+    SW_EXPECT_NEAR( -90.0f, position._x, 1.0e-2f );
+    SW_EXPECT_NEAR( 5.0f, position._y, 1.0e-2f );
+    SW_EXPECT_NEAR( 3.0f, pScene3D->getJointPosition( hang ), 1.0e-2f );
+    SW_REQUIRE_TRUE( pScene3D->getBodyTransform( loadA, position, rotation ) );
+    SW_EXPECT_NEAR( -80.0f, position._x, 1.0e-2f );
+    SW_EXPECT_NEAR( 8.0f, pScene3D->getJointPosition( wheels ), 5.0e-2f );
+    float2  position2D{};
+    float32 rotation2D = 0.0f;
+    SW_REQUIRE_TRUE( pScene2D->getBodyTransform( planar, position2D, rotation2D ) );
+    SW_EXPECT_NEAR( -90.0f, position2D._x, 1.0e-2f );
+    SW_EXPECT_NEAR( 3.0f, pScene2D->getJointPosition( hang2D ), 1.0e-2f );
+}
+
 SW_TEST_FILE_END()

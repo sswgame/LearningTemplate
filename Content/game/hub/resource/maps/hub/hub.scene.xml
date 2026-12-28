@@ -121,6 +121,17 @@
 				</_components>
 			</GameObject>
 		</node>
+		<!-- 방 목록 창구 — 다른 사람의 사격장 방을 보고 들어가거나 방을 만든다(HubOnlineKioskComponent). 온라인 로그인 뒤에만 목록이 선다 -->
+		<node id="324" name="LobbyDesk">
+			<GameObject _schemaVersion="0" _name="LobbyDesk" _bActive="true" _bAlwaysLoaded="true">
+				<_components>
+					<SceneComponent _localID="7310153000000000001" _localPosition="-4.5,0.6,-6" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.6,-0" _localRotation="0,0,0" _localScale="0.25,0.25,0.25" _attachOwner="None" _attachComponent="#6572e16c32c19001" _meshID="guid:f0a224db204f7e8b4b757f5ebd86d5db" _materialPath="guid:013d461677af91548a619d5234951063" _boundsRadius="1.501" />
+					<InteractableComponent _localID="7310153000000000002" _interactionID="Use" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
+					<HubOnlineKioskComponent _localID="7310153000000000003" _panelDocument="guid:b4c8e1f2907a4d6c8e31a5f07b29d4c6" _type="Lobby" _lobbyMode="arena_room" _lobbyMinigame="shooter3d_match" />
+				</_components>
+			</GameObject>
+		</node>
 		<node id="304" name="MinigamePortals">
 			<GameObject _schemaVersion="0" _name="MinigamePortals" _bActive="true" _bAlwaysLoaded="true">
 				<_components>

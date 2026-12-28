@@ -150,6 +150,8 @@ namespace sw
         , _lobbyScratchList{}
         , _lobbyToken{}
         , _lobby{}
+        , _openLobbies{}
+        , _lobbyRevision{ 0 }
         , _lastLobbyResult{ MatchmakingResult::Ok }
         , _lastQueueResult{ MatchmakingResult::Ok }
         , _lobbyRemovedReason{ KickReason::None }
@@ -294,6 +296,8 @@ namespace sw
         _lobby              = LobbySnapshot{};
         _lobbyRemovedReason = KickReason::None;
         _lastLobbyResult    = MatchmakingServiceResult{ MatchmakingResult::Ok };
+        _openLobbies.clear();
+        ++_lobbyRevision;
         _lobbyMinigame      = hashed_string{};
         const bool bWaiting = _matchState == HubMatchState::Queued || _matchState == HubMatchState::RoomQueued;
         if ( bWaiting )
@@ -501,15 +505,36 @@ namespace sw
             SW_LOG_WARNING_ID( "Hub.LobbyNotFound", "[Hub] no lobby to join (error %#)", result._errorCode );
             return;
         }
+        requestJoinLobby( *pSession, result._reply._lobbies.front()._lobbyID, _lobbyMinigame.view() );
+    }
+
+    void HubOnlineFlow::requestJoinLobby( OnlineSessionSubsystem& session, uint64 lobbyID, string_view minigame )
+    {
+        _lobbyMinigame = hashed_string( minigame );
         MatchmakingIDRequest request;
-        request._id = result._reply._lobbies.front()._lobbyID;
-        (void)pSession->get<MatchmakingClient>().call<MatchmakingMethod::LobbyJoin>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<MatchmakingMethod::LobbyJoin>, &HubOnlineFlow::onLobbyReply, this ),
-                                                                                     NetIdempotencyKey::create() );
+        request._id = lobbyID;
+        (void)session.get<MatchmakingClient>().call<MatchmakingMethod::LobbyJoin>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<MatchmakingMethod::LobbyJoin>, &HubOnlineFlow::onLobbyReply, this ),
+                                                                                   NetIdempotencyKey::create() );
+    }
+
+    void HubOnlineFlow::requestLobbyList( OnlineSessionSubsystem& session, string_view modeID )
+    {
+        MatchmakingModeRequest request;
+        request._modeID = string( modeID );
+        (void)session.get<MatchmakingClient>().call<MatchmakingMethod::LobbyList>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<MatchmakingMethod::LobbyList>, &HubOnlineFlow::onOpenLobbies, this ) );
+    }
+
+    void HubOnlineFlow::onOpenLobbies( const OnlineResult<MatchmakingLobbyListReply>& result )
+    {
+        // 받지 못하면 낡은 목록을 새것처럼 보이지 않게 비운다
+        _openLobbies = result.isOk() ? result._reply._lobbies : vector<LobbySnapshot>{};
+        ++_lobbyRevision;
     }
 
     void HubOnlineFlow::onLobbyReply( const OnlineResult<MatchmakingLobbyReply>& result )
     {
         _lastLobbyResult = MatchmakingServiceResult::fromReply( result._errorCode, result._reply._result );
+        ++_lobbyRevision; // 거절도 창구가 다시 그린다
         if ( result.isOk() == false )
         {
             SW_LOG_INFO_ID( "Hub.LobbyRefused", "[Hub] lobby call refused (error %#, result %#)", result._errorCode, static_cast<int32>( result._reply._result ) );
@@ -537,6 +562,7 @@ namespace sw
         const AccountClient* const          pAccount = pSession != nullptr ? pSession->find<AccountClient>() : nullptr;
         if ( pAccount == nullptr )
             return;
+        ++_lobbyRevision;
         if ( lobby.hasMember( pAccount->getIdentity()._accountID ) )
         {
             const bool bEntered = _lobby._lobbyID != lobby._lobbyID;
@@ -1048,7 +1074,7 @@ namespace sw
     {
         const int32 parcel = _parcelSentCount + _parcelClaimedCount + _parcelReturnedCount + _parcelRefusedCount;
         const int32 other  = _stashDoneCount + _stashRefusedCount + _mailListCount;
-        return static_cast<uint64>( parcel ) + static_cast<uint64>( other ) + _guildModel.getRevision();
+        return static_cast<uint64>( parcel ) + static_cast<uint64>( other ) + _guildModel.getRevision() + _lobbyRevision;
     }
 
     void HubOnlineFlow::requestClaimAll( OnlineSessionSubsystem& session )

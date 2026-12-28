@@ -2,6 +2,7 @@
  * @file RaisingComponent.h
  * @brief 시간을 들여 키우는 대상(캐릭터 · 동료 · 펫 · 생물) 하나의 육성입니다. 경험치 · 스킬 성장(`CharacterGrowthComponent`) 위에 얹는 층입니다.
  * @details 하루 일정 칸, 훈련 · 돌봄 · 먹이 선택, 피로 · 기분에 따른 실패 · 부상, 성장 방향에 따른 분기(진화 · 전직), 세대 계승을 씬 데이터로 정합니다.
+ *          능력치 id 가 같은 오브젝트의 어트리뷰트(`AbilitySystemComponent`) 이름과 같으면 기른 만큼이 그 base 값에도 얹힙니다(타고난 값 + 기른 값).
  *          시간은 게임 시계(`GameStateComponent` 의 날 바꿈)를 따릅니다.
  */
 #pragma once
@@ -134,6 +135,8 @@ namespace sw
         /** @brief 날이 바뀌면 `advanceDay` 를 합니다. */
         void onTick( TickContext& context ) override;
 
+        /** @brief 일정(부상 · 남은 칸)이 @p activity 를 허락하면 `Done`, 아니면 `Resting` · `NoSlot` 입니다. 조건 · 재료는 `perform` 이 봅니다. */
+        RaisingResult findScheduleResult( const RaisingActivityDef& activity ) const;
         /** @brief 일정 칸 하나를 써 활동합니다. 게임 스레드에서 부릅니다. */
         RaisingResult perform( const hashed_string& activityID );
         /** @brief 하루를 넘깁니다. 칸이 비고 피로가 줄며 부상 일수가 하나 줍니다. */
@@ -160,9 +163,11 @@ namespace sw
         FUNCTION( Watch = "Raising.Generation", Tooltip = "Generations inherited" )
         int32 getGeneration() const { return _generation; }
 
-        int32                getMood() const { return _mood; }
-        int32                getRestDays() const { return _restDays; }
-        const hashed_string& getForm() const { return _form; }
+        int32                           getMood() const { return _mood; }
+        int32                           getSlotsLeft() const { return _slotsPerDay - _usedSlots; }
+        const vector<RaisingStatValue>& getStats() const { return _stats; }
+        int32                           getRestDays() const { return _restDays; }
+        const hashed_string&            getForm() const { return _form; }
         /** @brief 씬에 적힌 활동 목록입니다(적힌 차례). */
         const vector<RaisingActivityDef>& getActivities() const { return _activities; }
 
@@ -177,6 +182,8 @@ namespace sw
         /** @brief [0, @p bound) 의 다음 주사위입니다. */
         int32 rollNext( int32 bound );
         void  addStat( const hashed_string& statID, int32 amount );
+        /** @brief 같은 오브젝트에 이름이 @p statID 인 어트리뷰트가 있으면 base 값에 @p delta 를 더합니다. */
+        void applyToAttribute( const hashed_string& statID, int32 delta );
 
     private:
         PROPERTY( Category = "Raising", DisplayName = "Activities" )

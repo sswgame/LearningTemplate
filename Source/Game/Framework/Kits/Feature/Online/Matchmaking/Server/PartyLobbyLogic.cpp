@@ -360,7 +360,7 @@ namespace sw
                         return MatchmakingResult::BannedFromLobby;
                     if ( lobby._state != LobbyState::Open )
                         return MatchmakingServiceResult::fail( OnlineError::kInvalidRequest );
-                    if ( static_cast<int32>( lobby._members.size() ) >= lobby._maxMemberCount )
+                    if ( lobby.isFull() )
                         return MatchmakingResult::LobbyFull;
                     lobby._members.push_back( LobbyMember{ _request._instigatorID, PartyLobbyLogicInternal::findSmallerTeam( lobby ), SW_FALSE } );
                     break;

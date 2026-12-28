@@ -60,7 +60,10 @@
 - 게임 요소를 공용 시스템(욕구 · 관계 · 수배 · 체간 · 총기 · 로그라이트 · 렌더)별로 구현한다. 기능마다 단위 테스트 · 콘텐츠 · 시나리오를 만든다.
 - 미니게임 열하나에 전용 모델 · 그림 · 음악을 넣는다.
 - 사격장 보스에 전용 몸(모델)을 준다(전용 공격은 끝났다. 메인 폴더에서 임포트한다 — 미니게임 전용 모델 줄과 함께).
-- 커밋들이 남긴 게임 기능의 남은 21 건을 구현한다(38 건 가운데 하지 않은 20 건과 알 규칙의 색 다른 개체 · 부화 걸음 수. 하위 항목과 이미 들어온 몫은 `reports/w-gamefeat.md` 의 판정 표와 `## 남긴 것`). 표에 "확인하지 않았다" 고 적은 항목은 지금 코드에 있는지 먼저 본다.
+- 커밋들이 남긴 게임 기능의 남은 몫을 구현한다(판정 근거와 막힌 까닭은 `reports/w-gamefeat2.md`):
+  - 지금 할 수 있는 것: 2D 도르래(Box2D 3 에 도르래 관절이 없어 제약을 직접 푼다) · 2D 물과 부력 · 벽을 도는 물 흐름(흐름 지도) · 좀비의 NavAgent 이동(씬이 함께 쓰는 NavGrid 먼저) · 자율 행동이 시설까지 걸어가기와 요리 · 정수(생존 욕구 표의 배고픔 · 목마름 먼저) · 부위 파괴 모습 · 적의 예고 번쩍임과 처치 연출(메트로배니아 적의 보이는 오브젝트 먼저) · 미키리와 점프 반격 · 영웅 역할 상성(영웅끼리 피해를 주는 길 먼저) · 디버그 HUD 의 마우스 누름 고르기와 물체 위 값 표시.
+  - 서버 권위 · 복제가 먼저인 것: 길든 생물의 상태와 성장을 클라이언트에 복제 · 육성(`CreatureLife`)의 서버 권위 · 길드 순위의 서버 검증(서버 권위 분대전이나 리플레이 검증).
+  - 쓰는 곳이 생기면 하는 것: 방 규칙 값의 클라이언트 복제(클라이언트에 읽는 곳이 없다) · 쥔 물건을 남에게 보이기(복제되는 씬에 집을 것이 없다).
 - 승 · 패 시나리오의 남은 판을 채운다: survivalhorde 의 이기는 판(이름 없이 산 감염체를 고르는 수단 먼저) · 넷 매치 셋(shooter3d_floormatch · shooter3d_raid · world_boss)의 지는 판 · kartsplit 의 이기는 판.
 - 고철 원정: 시나리오 시간을 재고 `LoadBudgets.json` 줄을 채운다.
 - 새 미니게임마다: `hub.minigames.xml` · 맵 · 팩 카탈로그 · 입력 레이어 · 디렉터와 뷰 · `<묶음>_slice` 시나리오 · `hub_portals` 자리.
@@ -172,6 +175,7 @@
 - 저장소 밖 서버 설정을 옮긴다: Trade 의 `_inviteTimeout` · `_idleTimeout` 이 `_session` 아래로, `admin` 이 `_roleLimit` 꼴로 갔다(`Hub.online.json` · `LoadBot.online.json` 은 옮겼다).
 - 게임 기능(`w-feat7`)의 남은 확인: 적 상태 바이트의 SENM 칸 셋(호환), 에디터 UI PSO 의 다시 만들기 · 되돌리기(`imgui.hlsl` 을 고쳐 Ctrl+F8 한 번).
 - 게임 기능(`w-gamefeat`)을 본다(`reports/w-gamefeat.md`): 단위 테스트 `AdventureTargetingTest` · `FarmingTest` · `MonsterCollectorRulesTest`, 새 판정이 든 시나리오 `shooter_3d_binoculars`(쌍안경 중 발사 0) · `stomp_radio`(잡음 횟수). 슈터의 엄폐 · 명중 표시 · 때맞춘 장전에는 시나리오 판정이 없다: 한 번 돌려 값을 얻은 뒤 적는다.
+- 게임 기능의 남은 건(`w-gamefeat2`)을 본다(`reports/w-gamefeat2.md`): 단위 테스트 `MonsterCollectorRulesTest` · `PhysicsOriginShiftTest` · `PulleyRigTest` · `WaterTest` · `TamingTest` · `NeedsComponentTest` · `VehicleSeatTest` · `MatchmakingTypesTest` · `RaisingTest` · `RaisingScreenTest` · `StrikeStateTest`, 시나리오 `debug_stats` · `monster_collector_slice`, 허브의 방 창구(`LobbyDesk`) · 초원 마을의 육성 판(`SproutBoard`) · 전장의 전투기 총과 파괴. 방 창구와 육성 판에는 시나리오 판정이 없다.
 - 대시 · 자기 몸 예측 · `imported` 제거 재임포트를 확인한다(시나리오 이름으로 통과 줄을 찾지 못했다).
 - 그림을 본다: camera_shake · mesh_modifiers · rig_debug_panel · kaykit_rig · taa_line_grid · sky_clouds · pixel_town_slice · water_wake · content_thumbnails · wild_west 동물 · TAA 앨리어싱 제외.
 - 비어 있는 시나리오 값을 채운다: 화면 분할 이탈 · 슈터 · JRPG · 사냥 흥정 · 서부 · 서식지 상실 · 틸트 시프트.

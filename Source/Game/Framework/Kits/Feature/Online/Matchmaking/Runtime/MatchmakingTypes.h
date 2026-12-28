@@ -337,6 +337,9 @@ namespace sw
         AccountID getOwnerID() const { return _members.empty() ? kInvalidAccountID : _members.front()._accountID; }
         bool      hasMember( AccountID accountID ) const;
         bool      isBanned( AccountID accountID ) const;
+        bool      isFull() const { return static_cast<int32>( _members.size() ) >= _maxMemberCount; }
+        /** @brief 새 사람이 들어올 수 있는지입니다(열려 있고 자리가 있다). 방 목록 화면이 누를 줄을 고릅니다 — 판정은 서버가 다시 합니다. */
+        bool canJoin() const { return _state == LobbyState::Open && isFull() == false; }
         /** @brief 방장을 뺀 모두가 준비했고 인원이 `_minStartMemberCount` 이상이면 true 입니다. */
         bool isEveryoneReady() const;
         /** @brief 멤버를 빼고 그 사람이 던진 표 · 그 사람을 겨눈 표도 지웁니다. 멤버가 아니면 false 입니다. */

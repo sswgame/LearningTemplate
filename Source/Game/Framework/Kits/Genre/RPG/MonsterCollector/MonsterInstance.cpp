@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
 
@@ -92,7 +93,21 @@ namespace sw
             if ( slot._pp > slot._ppMax )
                 return false;
         }
-        return getEvTotal() <= kMaxEvTotal && _hp <= getMaxHP();
+        const bool bEggAlive = isEgg() && _hp > 0;
+        return getEvTotal() <= kMaxEvTotal && _hp <= getMaxHP() && bEggAlive == false;
+    }
+
+    bool MonsterInstance::isAlternateColor( const MonsterCollectorCatalog& catalog ) const
+    {
+        const int32 odds = catalog.getBattleRules()._alternateColorOdds;
+        if ( odds <= 0 )
+            return false;
+        Hasher hasher;
+        for ( const int32 iv : _ivs )
+        {
+            hasher.add( iv );
+        }
+        return hasher.add( _natureID ).finish() % static_cast<uint64>( odds ) == 0;
     }
 
     int32 MonsterInstance::getEvTotal() const
@@ -318,6 +333,8 @@ namespace sw
 
     void MonsterInstance::restore( MonsterInstance& inoutMonster )
     {
+        if ( inoutMonster.isEgg() )
+            return;
         inoutMonster._hp          = inoutMonster.getMaxHP();
         inoutMonster._status      = MonsterStatus::None;
         inoutMonster._statusTurns = 0;
@@ -330,9 +347,11 @@ namespace sw
     optional<MonsterInstance> MonsterInstance::breed( const MonsterCollectorCatalog& catalog, const MonsterInstance& first, const MonsterInstance& second,
                                                       DeterministicRandom32& random )
     {
-        const MonsterSpeciesDef* pFirst  = catalog.findSpecies( first._speciesID );
-        const MonsterSpeciesDef* pSecond = catalog.findSpecies( second._speciesID );
-        if ( pFirst == nullptr || pSecond == nullptr )
+        const MonsterSpeciesDef* pFirst   = catalog.findSpecies( first._speciesID );
+        const MonsterSpeciesDef* pSecond  = catalog.findSpecies( second._speciesID );
+        const bool               bUnknown = pFirst == nullptr || pSecond == nullptr;
+        const bool               bEgg     = first.isEgg() || second.isEgg();
+        if ( bUnknown || bEgg )
             return nullopt;
         bool bSharedGroup = false;
         for ( const hashed_string& group : pFirst->_eggGroups )
@@ -382,7 +401,9 @@ namespace sw
         child._natureID         = bFromFirst ? first._natureID : second._natureID;
         child._hp               = 1;
         computeStats( catalog, child );
-        child._hp = child.getMaxHP();
+        const MonsterSpeciesDef* const pBase = catalog.findSpecies( baseID ); // createMonster 가 빈 값이 아니면 있다
+        child._hatchStepsLeft                = pBase->_hatchSteps;
+        child._hp                            = child.isEgg() ? 0 : child.getMaxHP();
         return child;
     }
 
@@ -408,19 +429,21 @@ namespace sw
     {
         if ( monster.isKnownTo( *_pCatalog ) == false )
             return MonsterStoragePlace::Refused;
+        MonsterStoragePlace place = MonsterStoragePlace::Full;
         if ( static_cast<int32>( _parties.size() ) < kPartySize )
         {
             _parties.push_back( monster );
-            markCaught( monster._speciesID );
-            return MonsterStoragePlace::Party;
+            place = MonsterStoragePlace::Party;
         }
-        if ( static_cast<int32>( _boxes.size() ) < _boxCapacity )
+        else if ( static_cast<int32>( _boxes.size() ) < _boxCapacity )
         {
             _boxes.push_back( monster );
-            markCaught( monster._speciesID );
-            return MonsterStoragePlace::Box;
+            place = MonsterStoragePlace::Box;
         }
-        return MonsterStoragePlace::Full;
+        // 알의 종은 태어날 때(`stepEggs`) 도감에 적는다.
+        if ( place != MonsterStoragePlace::Full && monster.isEgg() == false )
+            markCaught( monster._speciesID );
+        return place;
     }
 
     void MonsterStorage::markSeen( const hashed_string& speciesID )
@@ -449,7 +472,9 @@ namespace sw
         {
             usableOthers += ( index != partyIndex && _parties[static_cast<size_t>( index )].isFainted() == false ) ? 1 : 0;
         }
-        if ( usableOthers == 0 )
+        // 맨 앞(걷는 개체)은 알이 아니다.
+        const bool bEggWouldLead = partyIndex == 0 && _parties.size() > 1 && _parties[1].isEgg();
+        if ( usableOthers == 0 || bEggWouldLead )
             return false;
         _boxes.push_back( _parties[static_cast<size_t>( partyIndex )] );
         VectorUtil::removeAt( _parties, static_cast<size_t>( partyIndex ) );
@@ -473,6 +498,10 @@ namespace sw
         const bool  bInvalidSwapIndex = firstIndex < 0 || secondIndex < 0 || firstIndex >= count || secondIndex >= count;
         if ( bInvalidSwapIndex )
             return false;
+        const bool bEggWouldLead = ( firstIndex == 0 && _parties[static_cast<size_t>( secondIndex )].isEgg() ) ||
+                                   ( secondIndex == 0 && _parties[static_cast<size_t>( firstIndex )].isEgg() );
+        if ( bEggWouldLead )
+            return false;
         std::swap( _parties[static_cast<size_t>( firstIndex )], _parties[static_cast<size_t>( secondIndex )] );
         return true;
     }
@@ -483,6 +512,22 @@ namespace sw
         {
             MonsterInstance::restore( monster );
         }
+    }
+
+    int32 MonsterStorage::stepEggs()
+    {
+        int32 hatchCount = 0;
+        for ( MonsterInstance& monster : _parties )
+        {
+            if ( monster.isEgg() == false )
+                continue;
+            if ( --monster._hatchStepsLeft > 0 )
+                continue;
+            MonsterInstance::restore( monster );
+            markCaught( monster._speciesID );
+            ++hatchCount;
+        }
+        return hatchCount;
     }
 
     bool MonsterStorage::hasUsableMonster() const

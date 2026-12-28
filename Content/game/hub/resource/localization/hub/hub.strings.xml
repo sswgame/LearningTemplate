@@ -2438,6 +2438,11 @@
 				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
 			</origins>
 		</entry>
+		<entry key="HubKiosk.CreateRoom" source="Create a room">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
+			</origins>
+		</entry>
 		<entry key="HubKiosk.Demote" source="Demote {account}">
 			<origins>
 				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
@@ -2470,6 +2475,11 @@
 			</origins>
 		</entry>
 		<entry key="HubKiosk.LeaveGuild" source="Leave the guild">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubKiosk.LeaveRoom" source="Leave the room">
 			<origins>
 				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
 			</origins>
@@ -2514,6 +2524,11 @@
 				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
 			</origins>
 		</entry>
+		<entry key="HubKiosk.ReadyRoom" source="Ready">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
+			</origins>
+		</entry>
 		<entry key="HubKiosk.RefreshChannels" source="Refresh channels">
 			<origins>
 				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
@@ -2525,6 +2540,11 @@
 			</origins>
 		</entry>
 		<entry key="HubKiosk.RefreshMail" source="Refresh mail">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubKiosk.RefreshRooms" source="Refresh the room list">
 			<origins>
 				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
 			</origins>
@@ -2569,6 +2589,31 @@
 				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
 			</origins>
 		</entry>
+		<entry key="HubKiosk.Room" source="Room of player {account}   {members}/{limit}">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubKiosk.RoomMember" source="Player {account}: {state}">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubKiosk.RoomMemberReady" source="ready">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubKiosk.RoomMemberWaiting" source="waiting">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubKiosk.RoomRefused" source="The room request was refused">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
+			</origins>
+		</entry>
 		<entry key="HubKiosk.Send" source="Send {amount} to {name}">
 			<origins>
 				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
@@ -2580,6 +2625,11 @@
 			</origins>
 		</entry>
 		<entry key="HubKiosk.SetAnnouncement" source="Set the typed text as the guild announcement">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubKiosk.StartRoom" source="Start the match">
 			<origins>
 				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
 			</origins>
@@ -2610,6 +2660,11 @@
 			</origins>
 		</entry>
 		<entry key="HubKiosk.StorageTake" source="Take {amount} {asset} from the guild storage (holds {held})">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubKiosk.VoteRemove" source="Vote to remove player {account}">
 			<origins>
 				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
 			</origins>

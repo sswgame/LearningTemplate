@@ -1,6 +1,7 @@
 // TamingTest — 테이밍의 거절 차례 · 확률 · 카탈로그 읽기, 등록된 자극 원천의 팀 옮기기, 조종자의 주인 바꾸기(nogpu).
 #include "pch.h"
 
+#include "Core/Event/EventDispatcherSubsystem.h"
 #include "Core/String/fixed_string.h"
 
 #include "Engine/Gameplay/Time/RewindComponent.h"
@@ -11,8 +12,11 @@
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Subsystem/SceneNetContextSubsystem.h"
 
+#include "Game/Framework/Runtime/Base/Flow/GameEventUtil.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/AI/AIStimulusSourceComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/FollowOwnerAIControllerComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Ability/AbilityEventData.h"
 #include "Game/Framework/Runtime/Gameplay/Taming/TameableComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Taming/TamingCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Taming/TamingRosterComponent.h"
@@ -161,6 +165,34 @@ SW_TEST_CASE( TamingTest, RestoredCreatureKeepsRecordBeforeFirstTick )
     const TamedCreatureRecord stored = pTameable->makeRecord( *pTameable->findHealthRatio() );
     SW_EXPECT_TRUE( stored._level == 3 );
     SW_EXPECT_TRUE( stored._experience == 120 );
+}
+
+/** @brief [TamingTest] 길든 생물의 피해가 적을 쓰러뜨리면 종의 처치 경험치를 쌓고, 남의 처치와 쓰러뜨리지 못한 피해는 주지 않는다 */
+SW_TEST_CASE( TamingTest, OwnKillGrantsExperience )
+{
+    EventDispatcherSubsystem dispatcher;
+    SubsystemCollection      scope;
+    SW_REQUIRE_TRUE( scope.registerBorrowed<EventDispatcherSubsystem>( &dispatcher ) );
+    game::ScopedGameScope scopedScope( scope );
+
+    GameObjectManager        manager;
+    GameObject* const        pOwner    = manager.createGameObject( hashed_string( "Owner" ) );
+    GameObject* const        pCreature = manager.createGameObject( hashed_string( "Creature" ) );
+    TameableComponent* const pTameable = pCreature->addComponent<TameableComponent>();
+    SW_REQUIRE_TRUE( test::ReflectedFieldRead::edit<AssetRef<TamingCatalog>>( *pTameable, "_catalogPath" ).assign( "dev/editor/definitions/gameplay/taming_demo.taming.xml" ) );
+    test::ReflectedFieldRead::edit<hashed_string>( *pTameable, "_speciesID" ) = hashed_string( "cub" );
+    pTameable->restoreTamed( pOwner->getHandle(), Util::makeRecord( 0, 50 ) );
+
+    DamageAppliedEvent event;
+    event._instigator = pCreature->getHandle();
+    GameEventUtil::send( event ); // 쓰러뜨리지 못한 피해
+    event._bKilled    = SW_TRUE;
+    event._instigator = pOwner->getHandle();
+    GameEventUtil::send( event ); // 남의 처치
+    SW_EXPECT_TRUE( pTameable->makeRecord( 1.0f )._experience == 0 );
+    event._instigator = pCreature->getHandle();
+    GameEventUtil::send( event );
+    SW_EXPECT_TRUE( pTameable->makeRecord( 1.0f )._experience == 50 );
 }
 
 /** @brief [TamingTest] 상태를 정하지 않는 월드(서버의 사본)는 길들이기 · 먹이 · 명령 · 보관을 판정하지 않고 값이 그대로다 */

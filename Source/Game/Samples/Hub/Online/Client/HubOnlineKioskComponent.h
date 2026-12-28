@@ -1,6 +1,6 @@
 /**
  * @file HubOnlineKioskComponent.h
- * @brief 온라인 우편 · 창고 · 길드 창구(NPC · 단말)입니다. 줄은 클라이언트 캐시로 만들고, 누른 줄은 `HubOnlineFlow` 의 요청이 됩니다.
+ * @brief 온라인 우편 · 창고 · 길드 · 채널 · 방 목록 창구(NPC · 단말)입니다. 줄은 클라이언트 캐시로 만들고, 누른 줄은 `HubOnlineFlow` 의 요청이 됩니다.
  * @details 소유 · 잔액 · 요금 · 도착은 서버가 판정합니다. 이 화면은 요청만 내며 로컬 지갑을 고치지 않습니다.
  */
 #pragma once
@@ -31,7 +31,7 @@ namespace sw
 
     /**
      * @class HubOnlineKioskComponent
-     * @brief `_type` 가 `Post` 면 소포 받기 · 반송 · 보내기, `Stash` 면 계정 공유 창고, `Guild` 면 길드(찾기 · 가입 · 멤버 · 창고 · 퀘스트 · 버프 · 거점), `Channel` 이면 게임 채널 고르기 화면을 엽니다.
+     * @brief `_type` 가 `Post` 면 소포 받기 · 반송 · 보내기, `Stash` 면 계정 공유 창고, `Guild` 면 길드(찾기 · 가입 · 멤버 · 창고 · 퀘스트 · 버프 · 거점), `Channel` 이면 게임 채널 고르기, `Lobby` 면 다른 사람의 방 목록 · 만들기 · 참가 화면을 엽니다.
      */
     REFLECT( Category = "FeatureDemo", DisplayName = "Hub Online Counter", Tooltip = "Online mail, account stash or guild counter" )
     class HubOnlineKioskComponent : public Component
@@ -123,6 +123,18 @@ namespace sw
         bool guildRevoke( const hashed_string& id, int32 argument );
         FUNCTION( Category = "Online Counter Row", Tooltip = "Move to the channel of number argument" )
         bool channelMove( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Online Counter Row", Tooltip = "Create a room of the counter's matchmaking mode" )
+        bool lobbyCreate( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Online Counter Row", Tooltip = "Join the shown room" )
+        bool lobbyJoin( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Online Counter Row", Tooltip = "Tell the room you are ready" )
+        bool lobbyReady( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Online Counter Row", Tooltip = "Start the room's match (owner)" )
+        bool lobbyStart( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Online Counter Row", Tooltip = "Remove the room member of number argument (owner), or vote to remove" )
+        bool lobbyKick( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Online Counter Row", Tooltip = "Leave the room" )
+        bool lobbyLeave( const hashed_string& id, int32 argument );
 
     private:
         void handleUsed( const GameObject& user );
@@ -131,6 +143,7 @@ namespace sw
         void populatePostRows( OnlineSessionSubsystem& session );
         void populateStashRows( OnlineSessionSubsystem& session );
         void populateChannelRows( OnlineSessionSubsystem& session );
+        void populateLobbyRows( OnlineSessionSubsystem& session, const HubOnlineFlow& flow );
         void populateGuildRows( OnlineSessionSubsystem& session, const HubGuildModel& model );
         /** @brief 줄 하나를 붙입니다. @p pCommand 는 누르면 부를 줄 명령 함수 이름이고, 없으면 글자 줄입니다. */
         void addRow( string label, const utf8* pCommand, int32 argument );
@@ -145,11 +158,12 @@ namespace sw
         void               requestRefresh( OnlineSessionSubsystem& session, HubOnlineFlow& flow ) const;
         [[nodiscard]] bool isPost() const;
         [[nodiscard]] bool isChannelKiosk() const;
+        [[nodiscard]] bool isLobbyKiosk() const;
 
     private:
         PROPERTY( Category = "UI", DisplayName = "Panel Document", Tooltip = "RowPanelScreen document of the counter screen" )
         AssetRef<UIDocumentAsset> _panelDocument{};
-        PROPERTY( Category = "Counter", DisplayName = "Type", Tooltip = "Post, Stash, Guild or Channel" )
+        PROPERTY( Category = "Counter", DisplayName = "Type", Tooltip = "Post, Stash, Guild, Channel or Lobby" )
         hashed_string _type{};
         PROPERTY( Category = "Counter", DisplayName = "Guild Name", Tooltip = "Name of the guild the Guild counter creates" )
         string _guildName{};
@@ -161,6 +175,12 @@ namespace sw
         int32 _grantLimit{ 10 };
         PROPERTY( Category = "Counter", DisplayName = "Address Book", Tooltip = "Account display names parcels can be sent to" )
         vector<string> _recipients{};
+        PROPERTY( Category = "Counter", DisplayName = "Lobby Mode", Tooltip = "Matchmaking mode id of the rooms the Lobby counter lists" )
+        string _lobbyMode{};
+        PROPERTY( Category = "Counter", DisplayName = "Lobby Capacity", Min = 2, Tooltip = "Member count of a room the Lobby counter creates" )
+        int32 _lobbyCapacity{ 2 };
+        PROPERTY( Category = "Counter", DisplayName = "Lobby Minigame", Tooltip = "Match minigame a room of the Lobby counter goes to" )
+        string _lobbyMinigame{};
         PROPERTY( Transient )
         vector<PanelRow> _rows; ///< 마지막에 만든 줄(누름은 보이는 줄로 푼다)
         PROPERTY( Transient )

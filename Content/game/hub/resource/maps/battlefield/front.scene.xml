@@ -244,6 +244,12 @@
 					<AircraftComponent _localID="4003" _rudderAnalog="Aircraft.Rudder" _pitchAnalog="Aircraft.Pitch" _rollAnalog="Aircraft.Roll">
 						<_flight _type="Spacecraft" _thrust="8" _hoverDamping="2" />
 					</AircraftComponent>
+					<!-- 탑승 무기: 조종석에 사람이 있을 때 앞의 적을 쏜다. 맞아 터지면 조종사를 내린다 -->
+					<TurretComponent _localID="4014" _range="30" _turnSpeed="0" _aimTolerance="10" _fireInterval="0.3" _damage="8" _bNeedsRider="true">
+						<_targetTags><_tags><item>Objective.TeamB</item></_tags></_targetTags>
+					</TurretComponent>
+					<GimmickTriggerComponent _localID="4015" />
+					<ExplosiveBarrelComponent _localID="4016" _health="200" _radius="5" _damage="60" />
 				</_components>
 			</GameObject>
 		</node>

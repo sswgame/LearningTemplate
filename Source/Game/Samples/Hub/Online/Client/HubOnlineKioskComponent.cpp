@@ -35,6 +35,7 @@ namespace sw
             static constexpr const utf8* kStashType     = "Stash";
             static constexpr const utf8* kGuildType     = "Guild";
             static constexpr const utf8* kChannelType   = "Channel";
+            static constexpr const utf8* kLobbyType     = "Lobby";
             static constexpr const utf8* kPartSeparator = "   ";                                                                                                                                ///< 한 줄에 덧붙는 조각 사이
             static constexpr const utf8* kLevelNames[]  = { SW_LOCKEYREF( "HubKiosk", "LevelSmooth" ), SW_LOCKEYREF( "HubKiosk", "LevelNormal" ), SW_LOCKEYREF( "HubKiosk", "LevelCrowded" ) }; ///< `ChannelEntry::_level` 차례의 현지화 키
             static_assert( std::size( kLevelNames ) == ChannelEntry::kCrowdedLevel + 1 );
@@ -91,9 +92,9 @@ namespace sw
         Component::onBeginPlay();
         _usedSubscription       = InteractableComponent::registerCompleted<&HubOnlineKioskComponent::handleUsed>( *this );
         const bool bAccountType = _type == hashed_string( HubOnlineKioskComponentInternal::kStashType ) || _type == hashed_string( HubOnlineKioskComponentInternal::kGuildType );
-        const bool bSingleType  = isPost() || isChannelKiosk();
+        const bool bSingleType  = isPost() || isChannelKiosk() || isLobbyKiosk();
         if ( bSingleType == false && bAccountType == false )
-            SW_LOG_ERROR_ID( "HubOnlineCounter.UnknownType", "Online counter '%#' has the unknown type '%#' (Post, Stash, Guild or Channel)", getOwnerName().c_str(), _type.c_str() );
+            SW_LOG_ERROR_ID( "HubOnlineCounter.UnknownType", "Online counter '%#' has the unknown type '%#' (Post, Stash, Guild, Channel or Lobby)", getOwnerName().c_str(), _type.c_str() );
     }
 
     void HubOnlineKioskComponent::onEndPlay()
@@ -111,6 +112,11 @@ namespace sw
     bool HubOnlineKioskComponent::isChannelKiosk() const
     {
         return _type == hashed_string( HubOnlineKioskComponentInternal::kChannelType );
+    }
+
+    bool HubOnlineKioskComponent::isLobbyKiosk() const
+    {
+        return _type == hashed_string( HubOnlineKioskComponentInternal::kLobbyType );
     }
 
     bool HubOnlineKioskComponent::openPanel()
@@ -148,6 +154,10 @@ namespace sw
         else if ( _type == hashed_string( HubOnlineKioskComponentInternal::kGuildType ) )
         {
             flow.getGuildModel().refresh( session );
+        }
+        else if ( isLobbyKiosk() )
+        {
+            flow.requestLobbyList( session, _lobbyMode );
         }
         else
         {
@@ -242,6 +252,8 @@ namespace sw
             populateChannelRows( *pSession );
         else if ( _type == hashed_string( HubOnlineKioskComponentInternal::kGuildType ) )
             populateGuildRows( *pSession, pFlow->getGuildModel() );
+        else if ( isLobbyKiosk() )
+            populateLobbyRows( *pSession, *pFlow );
         else
             populateStashRows( *pSession );
         outRows = _rows;
@@ -554,6 +566,52 @@ namespace sw
         }
     }
 
+    void HubOnlineKioskComponent::populateLobbyRows( OnlineSessionSubsystem& session, const HubOnlineFlow& flow )
+    {
+        const LobbySnapshot& lobby = flow.getLobby();
+        if ( flow.getLastLobbyResult().isFailed() )
+            addRow( SW_LOCKEYREF( "HubKiosk", "RoomRefused" ), nullptr, 0 );
+        if ( lobby._members.empty() )
+        {
+            addRow( SW_LOCKEYREF( "HubKiosk", "RefreshRooms" ), SW_FUNCTION_NAME_TEXT( HubOnlineKioskComponent, refresh ), 0 );
+            addRow( SW_LOCKEYREF( "HubKiosk", "CreateRoom" ), SW_FUNCTION_NAME_TEXT( HubOnlineKioskComponent, lobbyCreate ), 0 );
+            for ( const LobbySnapshot& room : flow.getOpenLobbies() )
+            {
+                const string label = SW_LOCALIZED_MESSAGE( "HubKiosk", "Room" )
+                                         .addInteger( "account", static_cast<int64>( room.getOwnerID() ) )
+                                         .addInteger( "members", static_cast<int64>( room._members.size() ) )
+                                         .addInteger( "limit", room._maxMemberCount )
+                                         .str();
+                addTargetRow( label, room.canJoin() ? SW_FUNCTION_NAME_TEXT( HubOnlineKioskComponent, lobbyJoin ) : nullptr, room._lobbyID );
+            }
+            return;
+        }
+        const AccountClient* const pAccount = session.find<AccountClient>();
+        const AccountID            myID     = pAccount != nullptr ? pAccount->getIdentity()._accountID : kInvalidAccountID;
+        const bool                 bOwner   = myID == lobby.getOwnerID();
+        for ( int32 index = 0; index < static_cast<int32>( lobby._members.size() ); ++index )
+        {
+            const LobbyMember& member  = lobby._members[static_cast<size_t>( index )];
+            const int64        account = static_cast<int64>( member._accountID );
+            addRow( SW_LOCALIZED_MESSAGE( "HubKiosk", "RoomMember" )
+                        .addInteger( "account", account )
+                        .addKey( "state", member._bReady == SW_TRUE ? SW_LOCKEYREF( "HubKiosk", "RoomMemberReady" ) : SW_LOCKEYREF( "HubKiosk", "RoomMemberWaiting" ) )
+                        .str(),
+                    nullptr, 0 );
+            // 방장(번호 0)은 내보낼 수 없고 자기를 내보내지 않는다. 방장은 바로, 손님은 투표 한 표다
+            if ( index == 0 || member._accountID == myID )
+                continue;
+            LocalizedMessage kickLabel = bOwner ? SW_LOCALIZED_MESSAGE( "HubKiosk", "Remove" ) : SW_LOCALIZED_MESSAGE( "HubKiosk", "VoteRemove" );
+            addRow( kickLabel.addInteger( "account", account ).str(), SW_FUNCTION_NAME_TEXT( HubOnlineKioskComponent, lobbyKick ), index );
+        }
+        // 방장은 준비 대신 시작한다(서버가 방장의 준비를 보지 않는다)
+        if ( bOwner )
+            addRow( SW_LOCKEYREF( "HubKiosk", "StartRoom" ), SW_FUNCTION_NAME_TEXT( HubOnlineKioskComponent, lobbyStart ), 0 );
+        else
+            addRow( SW_LOCKEYREF( "HubKiosk", "ReadyRoom" ), SW_FUNCTION_NAME_TEXT( HubOnlineKioskComponent, lobbyReady ), 0 );
+        addRow( SW_LOCKEYREF( "HubKiosk", "LeaveRoom" ), SW_FUNCTION_NAME_TEXT( HubOnlineKioskComponent, lobbyLeave ), 0 );
+    }
+
     void HubOnlineKioskComponent::populateStashRows( OnlineSessionSubsystem& session )
     {
         const EconomyClient* const pEconomy = session.find<EconomyClient>();
@@ -596,6 +654,68 @@ namespace sw
                 state->recordChannelMove( result._errorCode, result._reply._channelResult );
         };
         (void)pSession->get<ServerDirectoryClient>().call<ServerDirectoryMethod::EnterChannel>( request, SW_DELEGATE_LAMBDA( OnlineReplyDelegate<ServerDirectoryMethod::EnterChannel>, onReply ) );
+        return true;
+    }
+
+    bool HubOnlineKioskComponent::lobbyCreate( const hashed_string& /*id*/, int32 /*argument*/ )
+    {
+        OnlineSessionSubsystem* const pSession = AccountClient::findSignedSession();
+        HubOnlineFlow* const          pFlow    = pSession != nullptr ? game::findSubsystem<HubOnlineFlow>() : nullptr;
+        if ( pFlow == nullptr )
+            return false;
+        pFlow->requestCreateLobby( *pSession, _lobbyMode, _lobbyCapacity, _lobbyMinigame );
+        return true;
+    }
+
+    bool HubOnlineKioskComponent::lobbyJoin( const hashed_string& /*id*/, int32 argument )
+    {
+        OnlineSessionSubsystem* const pSession = AccountClient::findSignedSession();
+        HubOnlineFlow* const          pFlow    = pSession != nullptr ? game::findSubsystem<HubOnlineFlow>() : nullptr;
+        const uint64                  lobbyID  = findShownID( argument );
+        if ( pFlow == nullptr || lobbyID == 0 )
+            return false;
+        pFlow->requestJoinLobby( *pSession, lobbyID, _lobbyMinigame );
+        return true;
+    }
+
+    bool HubOnlineKioskComponent::lobbyReady( const hashed_string& /*id*/, int32 /*argument*/ )
+    {
+        OnlineSessionSubsystem* const pSession = AccountClient::findSignedSession();
+        HubOnlineFlow* const          pFlow    = pSession != nullptr ? game::findSubsystem<HubOnlineFlow>() : nullptr;
+        if ( pFlow == nullptr )
+            return false;
+        pFlow->requestReadyLobby( *pSession );
+        return true;
+    }
+
+    bool HubOnlineKioskComponent::lobbyStart( const hashed_string& /*id*/, int32 /*argument*/ )
+    {
+        OnlineSessionSubsystem* const pSession = AccountClient::findSignedSession();
+        HubOnlineFlow* const          pFlow    = pSession != nullptr ? game::findSubsystem<HubOnlineFlow>() : nullptr;
+        if ( pFlow == nullptr )
+            return false;
+        pFlow->requestStartLobby( *pSession );
+        return true;
+    }
+
+    bool HubOnlineKioskComponent::lobbyKick( const hashed_string& /*id*/, int32 argument )
+    {
+        OnlineSessionSubsystem* const pSession = AccountClient::findSignedSession();
+        HubOnlineFlow* const          pFlow    = pSession != nullptr ? game::findSubsystem<HubOnlineFlow>() : nullptr;
+        if ( pFlow == nullptr )
+            return false;
+        const AccountClient* const pAccount = pSession->find<AccountClient>();
+        const bool                 bVote    = pAccount == nullptr || pAccount->getIdentity()._accountID != pFlow->getLobby().getOwnerID();
+        return pFlow->requestKickMember( *pSession, argument, KickReason::Other, bVote ); // 창구에는 사유를 고르는 자리가 없다
+    }
+
+    bool HubOnlineKioskComponent::lobbyLeave( const hashed_string& /*id*/, int32 /*argument*/ )
+    {
+        OnlineSessionSubsystem* const pSession = AccountClient::findSignedSession();
+        HubOnlineFlow* const          pFlow    = pSession != nullptr ? game::findSubsystem<HubOnlineFlow>() : nullptr;
+        if ( pFlow == nullptr )
+            return false;
+        pFlow->requestLeaveLobby( *pSession );
         return true;
     }
 

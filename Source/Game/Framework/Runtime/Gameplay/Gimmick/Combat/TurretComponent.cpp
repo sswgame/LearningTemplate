@@ -34,6 +34,7 @@
 #include "Game/Framework/Runtime/Character/Combat/Weapon/Ballistics.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractionView.h"
+#include "Game/Framework/Runtime/Gameplay/Vehicle/VehicleSeatComponent.h"
 #include "Game/Framework/Runtime/World/Query/ScenePhysicsRaycastQuery.h"
 
 namespace sw
@@ -124,7 +125,7 @@ namespace sw
             return false;
         float32                         height{ 0.0f };
         float3                          flowVelocity{};
-        const WaterBodyComponent* const pWater   = WaterBodyComponent::findSurfaceAt( *_pManager, to._x, to._z, height, flowVelocity );
+        const WaterBodyComponent* const pWater   = WaterBodyComponent::findSurfaceAt( *_pManager, to, height, flowVelocity );
         const bool                      bCrosses = pWater != nullptr && from._y > height && to._y <= height;
         if ( bCrosses == false )
             return false;
@@ -216,9 +217,18 @@ namespace sw
         { return target._objectID == objectID; } );
     }
 
+    bool TurretComponent::hasRider( const GameObject& owner )
+    {
+        bool bOccupied = false;
+        owner.forEachComponentOfType<VehicleSeatComponent>( [&bOccupied]( const VehicleSeatComponent* pSeat )
+        { bOccupied = bOccupied || pSeat->isFree() == false; } );
+        return bOccupied;
+    }
+
     TurretComponent::TurretComponent( GameObject& owner )
         : Component{ owner }
         , _bFireForward{ SW_FALSE }
+        , _bNeedsRider{ SW_FALSE }
         , _candidates{}
         , _taggedList{}
         , _shotTargets{}
@@ -442,6 +452,13 @@ namespace sw
             return;
         if ( _cooldownSteps > 0 )
             --_cooldownSteps;
+        if ( _bNeedsRider == SW_TRUE && hasRider( owner ) == false )
+        {
+            _target         = GameObjectHandle{};
+            _previousTarget = GameObjectHandle{};
+            stepProjectiles( owner ); // 내리기 전에 쏜 탄은 날아간다
+            return;
+        }
 
         // 대상 고르기: 태그를 가진 것들을 후보로 삼고, 상호작용과 같은 방식(거리, 시야각, 시야)으로 고른다.
         const float3    origin = pScene->getWorldPosition();
@@ -510,7 +527,8 @@ namespace sw
         const float32 delta      = MathUtil::wrapAngle( desiredYaw - rotation._y );
         const float32 maxTurn    = _turnSpeed * constant::time::kDefaultFixedStepSeconds;
         rotation._y += MathUtil::clamp( delta, -maxTurn, maxTurn );
-        pScene->setLocalRotation( rotation );
+        if ( maxTurn > 0.0f ) // 붙박이 총(`_turnSpeed` 0)은 몸을 돌리지 않는다
+            pScene->setLocalRotation( rotation );
 
         const bool bAimed   = MathUtil::abs( delta ) <= _aimTolerance.radians() + maxTurn;
         const bool bCanFire = bAimed && bCanHit;

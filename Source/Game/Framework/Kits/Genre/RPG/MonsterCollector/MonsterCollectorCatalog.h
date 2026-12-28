@@ -144,6 +144,8 @@ namespace sw
         vector<hashed_string> _types{}; ///< 1~2개
         PROPERTY( Name = "eggGroups" )
         vector<hashed_string> _eggGroups{}; ///< 알 그룹(포켓몬). 하나라도 겹치는 둘이 알을 낳고, 없으면 낳지 못한다
+        PROPERTY( Min = 0 )
+        int32 _hatchSteps{ 20 }; ///< 이 종의 알이 부화하기까지 파티에 든 채 걷는 걸음 수. 0 이면 받자마자 태어난다
         PROPERTY( RepeatedElement, Name = "Learn" )
         vector<MonsterLearnEntry> _learns{}; ///< 레벨 오름차순
         PROPERTY( RepeatedElement, Name = "Evolve" )
@@ -325,6 +327,8 @@ namespace sw
         int32 _strugglePower{ 50 }; ///< 쓸 수 있는 기술이 하나도 없을 때 나가는 발버둥의 위력(타입 없음 · 반드시 맞음)
         PROPERTY( Min = 1 )
         int32 _struggleRecoilDivisor{ 4 }; ///< 발버둥을 맞히면 쓴 쪽이 최대 HP 를 이 값으로 나눈 만큼 잃는다
+        PROPERTY( Min = 0 )
+        int32 _alternateColorOdds{ 4096 }; ///< 색이 다른 개체의 확률 분모(1/N, 6 세대 값). 0 이면 없다(`MonsterInstance::isAlternateColor`)
 
         static constexpr const utf8* kStruggleMoveID = "struggle"; ///< 전투 사건에 적는 발버둥의 이름(카탈로그의 기술이 아니다)
         /** @brief 발버둥을 기술 정의로 만듭니다. */

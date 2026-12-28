@@ -215,6 +215,7 @@
 		<entry source="Cracked Glaze" text="갈라진 유약" />
 		<entry source="Cracked Rim" text="금 간 테두리" />
 		<entry source="Crafting Table" text="제작대" />
+		<entry source="Create a room" text="방 만들기" />
 		<entry source="Create guild {name}" text="길드 만들기 {name}" />
 		<entry source="Creature evolution" text="생물 진화" />
 		<entry source="Credits" text="크레딧" />
@@ -573,6 +574,7 @@
 		<entry source="Learn (3)   Mutagen (4)" text="배우기 (3)   변이원 (4)" />
 		<entry source="Leather" text="가죽" />
 		<entry source="Leave the guild" text="길드 탈퇴" />
+		<entry source="Leave the room" text="방 나가기" />
 		<entry source="Leaves" text="나뭇잎" />
 		<entry source="Ledge" text="절벽 턱" />
 		<entry source="Left to buy {left} / {limit}" text="남은 구매 {left} / {limit}" />
@@ -711,6 +713,7 @@
 		<entry source="Planks" text="판자" />
 		<entry source="Play" text="이용 시간" />
 		<entry source="Play time per day (minutes)" text="하루 플레이 시간(분)" />
+		<entry source="Player {account}: {state}" text="플레이어 {account}: {state}" />
 		<entry source="Plaza" text="광장" />
 		<entry source="Points" text="순위 점수" />
 		<entry source="Points to win" text="우승 점수" />
@@ -760,6 +763,7 @@
 		<entry source="Reach wave 3" text="웨이브 3 에 이른다" />
 		<entry source="Reach wave 3 with 25 enemies defeated"
 		       text="적 25 마리를 쓰러뜨리고 웨이브 3 에 이른다" />
+		<entry source="Ready" text="준비" />
 		<entry source="Ready, Your Honor." text="준비됐습니다, 재판장님." />
 		<entry source="Receive gifts and mail attachments" text="선물 · 우편 첨부 받기" />
 		<entry source="Received the island shared by {author}" text="{author} 님이 공유한 섬을 받았습니다" />
@@ -778,6 +782,7 @@
 		<entry source="Refresh guild" text="길드 새로 고침" />
 		<entry source="Refresh mail" text="우편 새로 고침" />
 		<entry source="Refresh stash" text="보관함 새로 고침" />
+		<entry source="Refresh the room list" text="방 목록 새로 고침" />
 		<entry source="Refund {item}" text="{item} 환불" />
 		<entry source="Refuse Yard" text="쓰레기장" />
 		<entry source="Refuse collection" text="쓰레기 수거" />
@@ -813,6 +818,8 @@
 		<entry source="Room" text="방" />
 		<entry source="Room cleared" text="방 정리 완료" />
 		<entry source="Room difficulty" text="방 난이도" />
+		<entry source="Room of player {account}   {members}/{limit}"
+		       text="플레이어 {account} 의 방   {members}/{limit}" />
 		<entry source="Root Grip" text="뿌리 잡기" />
 		<entry source="Rough Cottage" text="거친 작은 집" />
 		<entry source="Round" text="라운드" />
@@ -939,6 +946,7 @@
 		<entry source="Star Reader" text="별 읽는 이" />
 		<entry source="Starfall" text="별내림" />
 		<entry source="Starport" text="우주공항" />
+		<entry source="Start the match" text="경기 시작" />
 		<entry source="Steady Rope" text="든든한 밧줄" />
 		<entry source="Step through the film" text="필름 프레임 분석" />
 		<entry source="Stetson" text="스테트슨 모자" />
@@ -1060,6 +1068,7 @@
 		<entry source="The quiet way worked." text="조용한 방법이 통했습니다." />
 		<entry source="The reagent stays dark: the mark is red clock oil, not blood."
 		       text="시약이 빛나지 않는다. 자국은 피가 아니라 붉은 시계 기름이다." />
+		<entry source="The room request was refused" text="방 요청이 거절됐습니다" />
 		<entry source="The rope is cut clean, and a print is left on the hemp."
 		       text="밧줄이 깔끔하게 잘렸고, 삼실에 지문이 남아 있다." />
 		<entry source="The shared island does not fit this map" text="공유된 섬이 이 지도와 맞지 않습니다" />
@@ -1137,6 +1146,7 @@
 		<entry source="Village Explorer" text="마을 탐험가" />
 		<entry source="Village Seeds" text="마을의 씨앗" />
 		<entry source="Vitality" text="활력" />
+		<entry source="Vote to remove player {account}" text="플레이어 {account} 내보내기 투표" />
 		<entry source="Vulture" text="벌처" />
 		<entry source="W" text="와일드" />
 		<entry source="W+4" text="와일드+4" />
@@ -1247,9 +1257,11 @@
 		<entry source="normal" text="보통" />
 		<entry source="pay {fee}" text="요금 {fee}" />
 		<entry source="player kill" text="PK 가능" />
+		<entry source="ready" text="준비됨" />
 		<entry source="reinforcements have arrived" text="지원군이 도착했다" />
 		<entry source="smooth" text="쾌적" />
 		<entry source="the enemy Command Center is gone" text="적 사령부가 사라졌다" />
+		<entry source="waiting" text="대기 중" />
 		<entry source="war {owner} ({ownerScore}) vs {attacker} ({attackerScore})"
 		       text="전쟁 {owner} ({ownerScore}) 대 {attacker} ({attackerScore})" />
 		<entry source="{color}{value}" text="{color}{value}" />

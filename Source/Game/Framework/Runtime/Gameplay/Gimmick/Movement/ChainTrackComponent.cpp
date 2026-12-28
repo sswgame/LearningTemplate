@@ -3,6 +3,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
+#include "Core/Math/OrientationUtil.h"
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/Rendering/Visual/Component/InstancedMeshComponent.h"
@@ -51,6 +52,8 @@ namespace sw
         float32 _spacing{ 0.5f };
         PROPERTY( Category = "Chain", DisplayName = "Link Scale" )
         float3 _linkScale{ 0.15f, 0.1f, 0.35f };
+        PROPERTY( Category = "Chain", DisplayName = "Side Axis", Tooltip = "Axle direction in this object's space - the normal of the track plane (link +Z). +Z for an XY track, +Y for a flat XZ track" )
+        float3 _sideAxis{ 0.0f, 0.0f, 1.0f };
 
         PROPERTY( RuntimeState )
         float32 _travel{ 0.0f }; ///< 흐른 거리(m)를 링크 간격으로 감은 값
@@ -111,8 +114,9 @@ namespace sw
         {
             const SplineSample sample = path.sampleAtDistance( _travel + pitch * static_cast<float32>( index ) );
             links[index]._position    = sample._position;
-            // shortcut: XY 평면 궤도 전제(Z 회전만), 비틀린 궤도가 생기면 접선에서 쿼터니언을 만든다.
-            links[index]._rotation = float3{ 0.0f, 0.0f, MathUtil::atan2( sample._tangent._y, sample._tangent._x ) };
+            // 링크 +X 는 접선, +Z 는 옆 축에서 접선 성분을 뺀 방향이다. 어느 평면의 궤도든 같은 식이다.
+            const float3 side      = ( _sideAxis - sample._tangent * _sideAxis.dot( sample._tangent ) ).normalizedOr( float3{ 0.0f, 0.0f, 1.0f }, MathUtil::kCoarseEpsilon );
+            links[index]._rotation = OrientationUtil::computeEulerFromForwardUp( side, side.cross( sample._tangent ) );
             links[index]._scale    = _linkScale;
         }
         pLinks->moveInstances( std::move( links ) ); // 링크 메시 · 머티리얼은 인스턴스 메시 컴포넌트의 데이터다

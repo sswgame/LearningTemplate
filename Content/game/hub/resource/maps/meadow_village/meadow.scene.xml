@@ -90,6 +90,17 @@
 				</_components>
 			</GameObject>
 		</node>
+		<!-- 새싹이 육성 게시판 — 쓰면 능력치와 활동을 보이고, 활동을 눌러 일정 칸을 쓴다(RaisingScreenComponent) -->
+		<node id="18" name="SproutBoard">
+			<GameObject _schemaVersion="0" _name="SproutBoard" _bActive="true">
+				<_components>
+					<SceneComponent _localID="12574257654564749360" _localPosition="-5,0,-9" />
+					<MeshComponent _localID="163493842152903307" _localPosition="0,0,0" _localScale="0.4,0.4,0.4" _attachOwner="None" _attachComponent="None" _meshID="guid:66a9e1db6dfcd54925f475adcb572cb2" _materialPath="guid:e837681008a7f34e9fbfa496776fa4fb" _boundsRadius="0.866" />
+					<InteractableComponent _localID="10644522701805113620" _interactionID="Use" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
+					<RaisingScreenComponent _localID="7310154000000000001" _panelDocument="guid:b4c8e1f2907a4d6c8e31a5f07b29d4c6" _subject="PlayerController" />
+				</_components>
+			</GameObject>
+		</node>
 		<!-- 주울 약초 둘 — 협동에서는 받는 사람을 CoopGroupComponent 의 규칙이 정한다. 부탁 meadow_forage 가 센다. -->
 		<node id="14" name="HerbBundleA">
 			<GameObject _schemaVersion="0" _name="HerbBundleA" _bActive="true">
