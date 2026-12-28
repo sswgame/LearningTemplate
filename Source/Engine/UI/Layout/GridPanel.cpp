@@ -249,14 +249,12 @@ namespace sw
         for ( uint32 index = 0; index < static_cast<uint32>( placements.size() ); ++index )
         {
             const GridPlacement& placement       = placements[index];
-            const float4&        padding         = placement._pChild->getLayoutSlot()._padding;
-            const float32        padX            = padding._x + padding._z;
-            const float32        padY            = padding._y + padding._w;
+            const float2         padding         = UILayoutPass::getPaddingSize( placement._pChild->getLayoutSlot()._padding );
             const float32        columnAvailable = GridPanelInternal::computeFixedSpan( columnTracks, placement._column, placement._columnSpan, _cellSpacing._x );
             const float32        rowAvailable    = GridPanelInternal::computeFixedSpan( rowTracks, placement._row, placement._rowSpan, _cellSpacing._y );
             const float2         desired         = UILayoutPass::measure( *placement._pChild, context,
-                                                                          float2{ UILayoutPass::computeRemaining( columnAvailable, padX ), UILayoutPass::computeRemaining( rowAvailable, padY ) } );
-            extents[index]                       = desired._x + padX;
+                                                                          float2{ UILayoutPass::computeRemaining( columnAvailable, padding._x ), UILayoutPass::computeRemaining( rowAvailable, padding._y ) } );
+            extents[index]                       = desired._x + padding._x;
         }
         vector<float32> columnContents;
         GridPanelInternal::resolveContentTracks( columnTracks, _cellSpacing._x, placements, extents, true, columnContents );
@@ -267,15 +265,13 @@ namespace sw
         for ( uint32 index = 0; index < static_cast<uint32>( placements.size() ); ++index )
         {
             const GridPlacement& placement    = placements[index];
-            const float4&        padding      = placement._pChild->getLayoutSlot()._padding;
-            const float32        padX         = padding._x + padding._z;
-            const float32        padY         = padding._y + padding._w;
+            const float2         padding      = UILayoutPass::getPaddingSize( placement._pChild->getLayoutSlot()._padding );
             const float32        columnWidth  = GridPanelInternal::sumSpan( columnSizes, placement._column, placement._columnSpan, _cellSpacing._x );
             const float32        rowAvailable = GridPanelInternal::computeFixedSpan( rowTracks, placement._row, placement._rowSpan, _cellSpacing._y );
             const float32        width        = UILayoutPass::isUnbounded( availableSize._x ) ? kUIUnbounded : columnWidth;
             const float2         desired      = UILayoutPass::measure( *placement._pChild, context,
-                                                                       float2{ UILayoutPass::computeRemaining( width, padX ), UILayoutPass::computeRemaining( rowAvailable, padY ) } );
-            extents[index]                    = desired._y + padY;
+                                                                       float2{ UILayoutPass::computeRemaining( width, padding._x ), UILayoutPass::computeRemaining( rowAvailable, padding._y ) } );
+            extents[index]                    = desired._y + padding._y;
         }
         vector<float32> rowContents;
         GridPanelInternal::resolveContentTracks( rowTracks, _cellSpacing._y, placements, extents, false, rowContents );
@@ -299,10 +295,9 @@ namespace sw
         extentYs.reserve( placements.size() );
         for ( const GridPlacement& placement : placements )
         {
-            const float4& padding = placement._pChild->getLayoutSlot()._padding;
-            const float2  desired = placement._pChild->getDesiredSize();
-            extentXs.push_back( desired._x + padding._x + padding._z );
-            extentYs.push_back( desired._y + padding._y + padding._w );
+            const float2 outer = placement._pChild->getDesiredSize() + UILayoutPass::getPaddingSize( placement._pChild->getLayoutSlot()._padding );
+            extentXs.push_back( outer._x );
+            extentYs.push_back( outer._y );
         }
         // 결과는 멤버에 바로 받아 배치마다 용량을 버리고 다시 잡지 않는다(편집기 미리보기가 마지막 배치 값으로 읽는다).
         GridPanelInternal::resolveContentTracks( columnTracks, _cellSpacing._x, placements, extentXs, true, _arrangedColumnSizes );

@@ -94,9 +94,7 @@ namespace sw
         // 움직임 줄이기이거나 길이가 0 이면 끝 값을 바로 쓰고 이벤트를 모두 보낸다(닫기 애니메이션의 명령도 그대로 간다).
         if ( gv_uiReduceMotion || active._endTime < UIAnimationPlayerInternal::kMinDuration.toSecondsFloat32() ) // 클립 끝 시각이 float 초라 견주는 자리에서 한 번 되돌린다
         {
-            const float32 end = direction == PlayDirection::Reverse ? 0.0f : active._endTime;
-            fireEvents( active, active._time, end, true );
-            active._time = end;
+            jumpToFinish( active );
             applyAnimation( active );
             dispatchPendingEvents();
             return true;
@@ -115,7 +113,7 @@ namespace sw
         active._speed          = speed > 0.0f ? speed : 1.0f;
         active._remainingLoops = loopCount;
         active._direction      = direction;
-        active._time           = direction == PlayDirection::Reverse ? active._endTime : 0.0f;
+        active._time           = active.getStartTime();
         for ( const UIAnimationTrack& track : animation._tracks )
         {
             ResolvedTrack resolved{};
@@ -255,19 +253,11 @@ namespace sw
         {
             bool bFinished{ true };
             if ( active._bPaused && bReduceMotion == false )
-            {
                 bFinished = false; // 멈춘 애니메이션(시간 막대)은 시간이 가지 않고 값만 유지한다
-            }
             else if ( bReduceMotion )
-            {
-                const float32 end = active._direction == PlayDirection::Reverse ? 0.0f : active._endTime;
-                fireEvents( active, active._time, end, true );
-                active._time = end;
-            }
+                jumpToFinish( active );
             else
-            {
                 bFinished = advance( active, step );
-            }
             applyAnimation( active );
             active._bFinished = bFinished;
         }
@@ -330,9 +320,16 @@ namespace sw
                 return true;
             if ( active._remainingLoops > 1 )
                 --active._remainingLoops;
-            active._time = active._direction == PlayDirection::Reverse ? active._endTime : 0.0f;
+            active._time = active.getStartTime();
         }
         return false;
+    }
+
+    void UIAnimationPlayer::jumpToFinish( ActiveAnimation& active )
+    {
+        const float32 finishTime = active._direction == PlayDirection::Reverse ? 0.0f : active._endTime;
+        fireEvents( active, active._time, finishTime, true );
+        active._time = finishTime;
     }
 
     void UIAnimationPlayer::applyAnimation( const ActiveAnimation& active ) const

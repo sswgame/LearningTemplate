@@ -49,10 +49,16 @@ namespace sw
          * @details 장치에 직접 적지 않는다. 장치 상태는 `beginFrame` 이 큐를 재생할 때만 바뀐다. lParam 0 을 "좌표 없음" 으로 보지
          *          않는다. (0, 0) 은 창 왼쪽 위 픽셀이라는 정당한 좌표이기 때문이다.
          */
-        void readMouseEventPosition( LPARAM lParam, int32& outX, int32& outY )
+        int2 readMouseEventPosition( LPARAM lParam )
         {
-            outX = static_cast<int32>( static_cast<int16>( LOWORD( lParam ) ) );
-            outY = static_cast<int32>( static_cast<int16>( HIWORD( lParam ) ) );
+            return int2{ static_cast<int32>( static_cast<int16>( LOWORD( lParam ) ) ), static_cast<int32>( static_cast<int16>( HIWORD( lParam ) ) ) };
+        }
+
+        /** @brief 주 창의 Win32 핸들입니다. 창이 없거나 아직 핸들이 없으면 nullptr 입니다. */
+        HWND findMainWindowHandle()
+        {
+            const GenericWindow* const pWindow = MainWindowSubsystem::findMainWindow();
+            return pWindow != nullptr ? static_cast<HWND>( pWindow->tryGetWin32Handle() ) : nullptr;
         }
 
         /**
@@ -121,11 +127,7 @@ namespace sw
          */
         [[nodiscard]] bool readIMEComposition( LPARAM lParam, string& outUTF8 )
         {
-            const MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
-            GenericWindow*                   pWindow     = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
-            if ( pWindow == nullptr )
-                return false;
-            HWND pHwnd = static_cast<HWND>( pWindow->tryGetWin32Handle() );
+            HWND pHwnd = findMainWindowHandle();
             if ( pHwnd == nullptr || ( lParam & GCS_COMPSTR ) == 0 )
                 return false;
             HIMC hImc = ImmGetContext( pHwnd );
@@ -183,11 +185,7 @@ namespace sw
         /** @brief 활성 창이 마우스를 붙잡게 합니다(창 밖으로 끌어도 뗌이 도착한다). */
         void captureMouseOnActiveWindow()
         {
-            const MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
-            GenericWindow*                   pWindow     = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
-            if ( pWindow == nullptr )
-                return;
-            HWND pHwnd = static_cast<HWND>( pWindow->tryGetWin32Handle() );
+            HWND pHwnd = findMainWindowHandle();
             if ( pHwnd != nullptr )
                 SetCapture( pHwnd );
         }
@@ -256,13 +254,11 @@ namespace sw
                     if ( onPlatformPointerPressed( *btn ) )
                         break;
 
-                    int32 mouseX = 0;
-                    int32 mouseY = 0;
-                    readMouseEventPosition( event._lParam, mouseX, mouseY );
+                    const int2 position = readMouseEventPosition( event._lParam );
 
                     captureMouseOnActiveWindow();
 
-                    postRawEvent( RawInputEvent::makeMouseButtonDown( *btn, mouseX, mouseY ) );
+                    postRawEvent( RawInputEvent::makeMouseButtonDown( *btn, position._x, position._y ) );
                 }
                 break;
             }
@@ -274,10 +270,8 @@ namespace sw
                 const optional<MouseButton> btn = InputKeyTable::mapWin32MouseButton( event._message, event._wParam );
                 if ( btn.has_value() && isMouseButtonConsumed( *btn ) == false )
                 {
-                    int32 mouseX = 0;
-                    int32 mouseY = 0;
-                    readMouseEventPosition( event._lParam, mouseX, mouseY );
-                    postRawEvent( RawInputEvent::makeMouseDoubleClick( *btn, mouseX, mouseY ) );
+                    const int2 position = readMouseEventPosition( event._lParam );
+                    postRawEvent( RawInputEvent::makeMouseDoubleClick( *btn, position._x, position._y ) );
                 }
                 break;
             }
@@ -289,9 +283,7 @@ namespace sw
                 const optional<MouseButton> btn = InputKeyTable::mapWin32MouseButton( event._message, event._wParam );
                 if ( btn.has_value() )
                 {
-                    int32 mouseX = 0;
-                    int32 mouseY = 0;
-                    readMouseEventPosition( event._lParam, mouseX, mouseY );
+                    const int2 position = readMouseEventPosition( event._lParam );
 
                     const bool bNoMouseButtonHeld = ( GetKeyState( VK_LBUTTON ) & kKeyDownStateBit ) == 0 && ( GetKeyState( VK_RBUTTON ) & kKeyDownStateBit ) == 0 && ( GetKeyState( VK_MBUTTON ) & kKeyDownStateBit ) == 0;
                     if ( bNoMouseButtonHeld )
@@ -300,15 +292,13 @@ namespace sw
                     if ( onPlatformPointerReleased( *btn ) )
                         break; // 잠금을 건 누름의 짝이다. 누름을 삼켰으니 뗌도 게임에 전달하지 않는다
 
-                    postRawEvent( RawInputEvent::makeMouseButtonUp( *btn, mouseX, mouseY ) );
+                    postRawEvent( RawInputEvent::makeMouseButtonUp( *btn, position._x, position._y ) );
                 }
                 break;
             }
             case WM_MOUSEMOVE:
             {
-                int32 mouseX = 0;
-                int32 mouseY = 0;
-                readMouseEventPosition( event._lParam, mouseX, mouseY );
+                const int2 position = readMouseEventPosition( event._lParam );
 
                 // 포인터가 창 안으로 들어온 첫 이동이다. 이탈 알림을 요청해 둬야 WM_MOUSELEAVE 가 온다. 요청하지 않으면
                 // `isPointerInside()` 가 늘 false 다.
@@ -326,7 +316,7 @@ namespace sw
                         _bTrackingPointerLeave = false;
                     postWindowStateEvent( RawInputEvent::makePointerCrossing( true ) );
                 }
-                postRawEvent( RawInputEvent::makeMouseMove( mouseX, mouseY ) );
+                postRawEvent( RawInputEvent::makeMouseMove( position._x, position._y ) );
                 break;
             }
             case WM_MOUSELEAVE:
@@ -441,14 +431,9 @@ namespace sw
             POINT cursorPoint{};
             if ( GetCursorPos( &cursorPoint ) )
             {
-                const MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
-                GenericWindow*                   pWindow     = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
-                if ( pWindow != nullptr )
-                {
-                    HWND pHwnd = static_cast<HWND>( pWindow->tryGetWin32Handle() );
-                    if ( pHwnd != nullptr )
-                        ScreenToClient( pHwnd, &cursorPoint );
-                }
+                HWND pHwnd = findMainWindowHandle();
+                if ( pHwnd != nullptr )
+                    ScreenToClient( pHwnd, &cursorPoint );
                 _pMouse->setPosition( static_cast<int32>( cursorPoint.x ), static_cast<int32>( cursorPoint.y ) );
             }
         }
@@ -468,9 +453,7 @@ namespace sw
 
     void InputSubsystem::applyCursorShapePlatform()
     {
-        const MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
-        GenericWindow*                   pWindow     = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
-        HWND                             pHwnd       = pWindow != nullptr ? static_cast<HWND>( pWindow->tryGetWin32Handle() ) : nullptr;
+        HWND pHwnd = findMainWindowHandle();
         if ( pHwnd == nullptr )
             return;
         const LPCWSTR pCursorName = MAKEINTRESOURCEW( kWin32CursorIDs[_cursorShape] );
@@ -485,12 +468,7 @@ namespace sw
         if ( _pMouse == nullptr )
             return;
 
-        const MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
-        GenericWindow*                   pWindow     = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
-        if ( pWindow == nullptr )
-            return;
-
-        HWND pHwnd = static_cast<HWND>( pWindow->tryGetWin32Handle() );
+        HWND pHwnd = findMainWindowHandle();
         // 전경이 아닌 창은 커서를 가두지 않는다. ClipCursor 는 화면 전체에 걸리기 때문이다.
         if ( pHwnd == nullptr || GetForegroundWindow() != pHwnd )
         {
@@ -515,11 +493,7 @@ namespace sw
         if ( _pMouse == nullptr || _pMouse->getLockMode() != MouseLockMode::LockedInCenter )
             return;
 
-        const MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
-        GenericWindow*                   pWindow     = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
-        if ( pWindow == nullptr )
-            return;
-        HWND pHwnd = static_cast<HWND>( pWindow->tryGetWin32Handle() );
+        HWND pHwnd = findMainWindowHandle();
         // 다른 창을 쓰는 동안 커서를 빼앗지 않는다.
         if ( pHwnd == nullptr || GetForegroundWindow() != pHwnd )
             return;
@@ -550,9 +524,7 @@ namespace sw
 
     bool InputSubsystem::isWindowFocusedPlatform() const
     {
-        const MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
-        GenericWindow*                   pWindow     = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
-        HWND                             pHwnd       = pWindow != nullptr ? static_cast<HWND>( pWindow->tryGetWin32Handle() ) : nullptr;
+        HWND pHwnd = findMainWindowHandle();
         if ( pHwnd == nullptr )
             return _bWindowFocused == SW_TRUE;
         return GetForegroundWindow() == pHwnd;

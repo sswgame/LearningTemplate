@@ -79,8 +79,7 @@ namespace sw
                     _motion.release( pad );
                     return;
                 }
-                const MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
-                const GenericWindow* const       pWindow     = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
+                const GenericWindow* const pWindow = MainWindowSubsystem::findMainWindow();
                 _motion.poll( pad, deltaTime, pWindow != nullptr && pWindow->isMotionSensorWanted() );
                 pad.setButtonMask( PlatformGamepadLayout::makeStandardButtonMask( state.digitalButton, static_cast<uint32>( MathUtil::min( state.numButtons, static_cast<int>( PlatformGamepadLayout::kStandardButtonCount ) ) ) ) );
                 if ( state.numAxes >= static_cast<int>( PlatformGamepadLayout::kStandardAxisCount ) )
@@ -293,8 +292,7 @@ namespace sw
     void InputSubsystem::setCursorVisiblePlatform( bool bVisible )
     {
         // 창이 스스로 숨긴다(웹 캔버스 CSS cursor). 커서가 없는 창(Android 손가락)은 할 일이 없다. 커서가 있는데 못 숨기면 한 번 오류로 알린다.
-        const MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
-        GenericWindow* const             pWindow     = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
+        GenericWindow* const pWindow = MainWindowSubsystem::findMainWindow();
         if ( pWindow == nullptr || pWindow->supportsCursorShape() == false )
             return;
         if ( pWindow->setCursorVisible( bVisible ) == false && markUnsupportedReported( UnsupportedWindowFeature::CursorVisible ) )
@@ -303,8 +301,7 @@ namespace sw
 
     void InputSubsystem::applyCursorShapePlatform()
     {
-        const MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
-        GenericWindow* const             pWindow     = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
+        GenericWindow* const pWindow = MainWindowSubsystem::findMainWindow();
         if ( pWindow == nullptr || pWindow->supportsCursorShape() == false )
             return; // 커서가 없는 창(Android 손가락)
         if ( pWindow->setCursorShape( _cursorShape ) == false && markUnsupportedReported( UnsupportedWindowFeature::CursorShape ) )
@@ -314,8 +311,7 @@ namespace sw
     void InputSubsystem::applyMouseLockMode()
     {
         // 창이 포인터를 묶는다 — 웹은 Pointer Lock API(가두기는 브라우저에 없다), Android 는 묶지 않는다. 못 하면 묶지 않은 채로 한 번 오류로 알린다(Wayland 갈래와 같은 규칙).
-        const MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
-        GenericWindow* const             pWindow     = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
+        GenericWindow* const pWindow = MainWindowSubsystem::findMainWindow();
         if ( _pMouse == nullptr || pWindow == nullptr )
             return;
         if ( pWindow->setPointerLock( toWindowPointerLock( _pMouse->getLockMode() ) ) == false && markUnsupportedReported( UnsupportedWindowFeature::PointerLock ) )
@@ -329,8 +325,7 @@ namespace sw
 
     void InputSubsystem::releaseMouseLockMode()
     {
-        const MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
-        GenericWindow* const             pWindow     = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
+        GenericWindow* const pWindow = MainWindowSubsystem::findMainWindow();
         if ( pWindow != nullptr )
             (void)pWindow->setPointerLock( WindowPointerLock::Released ); // 풀기는 항상 된다
     }

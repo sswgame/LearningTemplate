@@ -55,7 +55,7 @@ namespace sw
 
         /**
          * @brief 식 @p text 를 해석합니다.
-         * @return 형식이 틀리면(중괄호, 모르는 종류, 빈 경로, 모르는 키, 모르는 mode) false 이고 @p outError 에 이유(영어)를 둡니다.
+         * @return 형식이 틀리면(중괄호, 모르는 종류, 빈 경로, 모르는 키, 모르는 mode) 그 이유(영어)입니다.
          */
         [[nodiscard]] static expected<void> parse( string_view text, UIBindingExpression& outExpression );
     };
@@ -160,8 +160,8 @@ namespace sw
         void writeSetting( ActiveBinding& binding, const Widget& widget );
         /** @brief 사용자 설정 변경 통보를 등록합니다(다른 서비스면 기존 구독을 풉니다). */
         void registerSettingsListener( UserSettingsSubsystem* pSettings );
-        /** @brief 바인딩 하나의 소스 값을 읽어(변환기와 형식 적용) 위젯 필드에 씁니다. 필드가 바뀌었으면 true 입니다. */
-        [[nodiscard]] bool apply( ActiveBinding& binding, const UIBindingContext& context );
+        /** @brief 바인딩 하나의 소스 값을 읽어(변환기와 형식 적용) 위젯 필드에 씁니다. 필드가 바뀌었으면 위젯에 알립니다(`notifyPropertyWritten`). */
+        void apply( ActiveBinding& binding, const UIBindingContext& context );
         /** @brief 소스 값에 변환기와 형식을 적용합니다. 변환기가 실패하면 false 입니다. */
         [[nodiscard]] bool transform( const ActiveBinding& binding, const UIBindingContext& context, UIBindingValue& inoutValue ) const;
         /** @brief 뷰모델의 관찰자 등록을 해제합니다. */

@@ -166,20 +166,11 @@ namespace sw
         const PanelWidget* pParent = widget.getParent();
         if ( pParent == nullptr || pParent->_styleTransition == nullptr )
             return false;
-        for ( const UIStyleTransitionState::Channel& channel : pParent->_styleTransition->_channels )
-        {
-            if ( channel._field != field )
-                continue;
-            const uint32 componentCount = UIStyleFieldTable::getComponentCount( field );
-            for ( uint32 component = 0; component < componentCount; ++component )
-            {
-                if ( channel._toArray[component] != newArr[component] )
-                    return false;
-            }
-            outChannel = channel;
-            return true;
-        }
-        return false;
+        const UIStyleTransitionState::Channel* pChannel = VectorUtil::findBy<&UIStyleTransitionState::Channel::_field>( pParent->_styleTransition->_channels, field );
+        if ( pChannel == nullptr || std::equal( newArr, newArr + UIStyleFieldTable::getComponentCount( field ), pChannel->_toArray ) == false )
+            return false;
+        outChannel = *pChannel;
+        return true;
     }
 
     void UIStyleTransitionState::refreshShownStyle( Widget& widget, UIStyleTransitionState& state, const UIComputedStyle& newStyle )
@@ -218,10 +209,6 @@ namespace sw
         if ( bMirror )
         {
             channel = mirrored;
-            for ( uint32 component = 0; component < WidgetStyle::kComponentCount; ++component )
-            {
-                inoutFrom[component] = channel._fromArray[component];
-            }
         }
         else
         {
@@ -234,14 +221,9 @@ namespace sw
             channel._duration = pEntry->_duration;
             channel._curve    = pEntry->_curve;
             channel._delay    = pEntry->_delay;
+            std::copy( std::begin( inoutFrom ), std::end( inoutFrom ), std::begin( channel._fromArray ) );
         }
-        bool bSame = true;
-        for ( uint32 component = 0; component < WidgetStyle::kComponentCount; ++component )
-        {
-            channel._fromArray[component] = inoutFrom[component];
-            bSame                         = bSame && inoutFrom[component] == channel._toArray[component];
-        }
-        if ( bSame )
+        if ( std::equal( std::begin( channel._fromArray ), std::end( channel._fromArray ), std::begin( channel._toArray ) ) )
             return false;
         outChannel = channel;
         return true;

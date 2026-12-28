@@ -169,7 +169,7 @@ namespace sw
         static void onQuantityChosen( UISubsystem& ui, UIScreenHandle screen, int32 slot, bool bSplit, ConfirmDialogResult result, int32 count );
         /** @brief 분해 확인의 답입니다. 화면이 남아 있고 확인했으면 칸 @p slot 을 분해합니다. */
         static void onConfirmed( UISubsystem& ui, UIScreenHandle screen, int32 slot, ConfirmDialogResult result );
-        /** @brief 동작 메뉴의 끼우기 · 빼기 · 강화 · 분해 단추를 지금 대상에 맞춰 켜고 끕니다. */
+        /** @brief 동작 메뉴의 공방 단추(끼우기 · 빼기 · 강화 · 분해 · 진화 · 퇴화 · 재굴림)를 지금 대상에 맞춰 켜고 끕니다. */
         void enableWorkshopActions();
         /** @brief 메뉴를 연 칸의 부옵션에서 남길 앞줄 수입니다(`_lockChoice` 를 붙은 줄 · 정의의 줄 수 안으로 돌린다). */
         int32 findChosenLock() const;

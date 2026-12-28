@@ -270,19 +270,17 @@ namespace sw
             return;
 
         string eventName;
-        bool   bFoundEvent = false;
         while ( dirent* pEntry = readdir( pDir ) )
         {
             if ( StringUtil::startsWith( pEntry->d_name, "event" ) )
             {
-                eventName   = pEntry->d_name;
-                bFoundEvent = true;
+                eventName = pEntry->d_name;
                 break;
             }
         }
         closedir( pDir );
 
-        if ( bFoundEvent == false )
+        if ( eventName.empty() )
             return;
 
         const AbsolutePath eventPath = FileUtil::toDiskPath( "/dev/input" ).join( eventName );
@@ -313,19 +311,12 @@ namespace sw
 
     void LinuxGamepadBackend::closeForceFeedback()
     {
+        stopVibration();
         if ( _fdForceFeedback >= 0 )
         {
-            if ( _ffEffectID >= 0 )
-            {
-                ioctl( _fdForceFeedback, EVIOCRMFF, _ffEffectID );
-                _ffEffectID = constant::invalid_index::kInt16;
-            }
             close( _fdForceFeedback );
             _fdForceFeedback = constant::invalid_index::kInt32;
         }
-        _ffStrongMagnitude = 0;
-        _ffWeakMagnitude   = 0;
-        _bHasForceFeedback = SW_FALSE;
     }
 
     void LinuxGamepadBackend::poll( GamepadDevice& pad, float32 deltaTime )
@@ -423,19 +414,9 @@ namespace sw
             return true;
 
         // evdev FF 이펙트는 세기를 직접 갱신하는 API 가 없어, 지우고 다시 만든다.
-        if ( _ffEffectID >= 0 )
-        {
-            ioctl( _fdForceFeedback, EVIOCRMFF, _ffEffectID );
-            _ffEffectID = constant::invalid_index::kInt16;
-        }
-
+        stopVibration();
         if ( strongMagnitude == 0 && weakMagnitude == 0 )
-        {
-            _ffStrongMagnitude = 0;
-            _ffWeakMagnitude   = 0;
-            _bHasForceFeedback = SW_FALSE;
             return true;
-        }
 
         ff_effect effect{};
         effect.type                      = FF_RUMBLE;

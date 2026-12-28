@@ -5,7 +5,6 @@
 #include "Core/Time/IClock.h"
 
 #include "Engine/Base/EnginePlatformHeaders.h"
-#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Platform/Window/GenericWindow.h"
 #include "Engine/Platform/Window/MainWindowSubsystem.h"
 #include "Engine/Platform/Window/PlatformClipboard.h"
@@ -55,8 +54,7 @@ namespace sw
             /** @brief 클립보드 주인으로 둘 창입니다(활성 창). 없으면 nullptr 입니다. */
             static HWND findOwnerWindow()
             {
-                const MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
-                const GenericWindow*             pWindow     = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
+                const GenericWindow* pWindow = MainWindowSubsystem::findMainWindow();
                 return pWindow != nullptr ? static_cast<HWND>( pWindow->tryGetWin32Handle() ) : nullptr;
             }
         };

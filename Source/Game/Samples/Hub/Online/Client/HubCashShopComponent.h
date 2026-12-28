@@ -99,6 +99,8 @@ namespace sw
         void addRow( string label, const utf8* pCommand = nullptr, string id = string{} );
         /** @brief 줄의 @p argument 자리가 가리키는 상품 · 등록 · 내역 키 · 자산 id 입니다. 없는 자리면 빈 글입니다. */
         string findShownID( int32 argument ) const;
+        /** @brief 줄 명령 @p pCommand 가 @p id 에서 확인을 기다리는 중이면 true 입니다. */
+        bool isArmed( const utf8* pCommand, const string& id ) const;
         /** @brief 값을 치르는 줄 명령 @p pCommand 를 @p id 에 두 번째로 눌렀으면 true 입니다. 처음이면 확인을 기다리게 걸고 false 입니다. */
         [[nodiscard]] bool confirmArmed( const utf8* pCommand, const string& id );
         void               requestRefresh( EconomyClient& economy ) const;

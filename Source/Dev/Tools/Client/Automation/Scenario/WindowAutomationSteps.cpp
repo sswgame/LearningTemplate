@@ -123,8 +123,7 @@ namespace sw
 #if defined( SW_PLATFORM_WINDOWS )
             static HWND findWindowHandle()
             {
-                const MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
-                GenericWindow*                   pWindow     = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
+                GenericWindow* pWindow = MainWindowSubsystem::findMainWindow();
                 return pWindow != nullptr ? static_cast<HWND>( pWindow->tryGetWin32Handle() ) : nullptr;
             }
 

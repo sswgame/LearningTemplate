@@ -797,6 +797,8 @@ namespace sw
         bool wasKeyboardKeyPressed( Key key ) const;
         /** @brief 포커스를 무시하는 맵이 지금 키보드를 보지 않아야 하면 true 입니다 — 도구 포커스 동안 도구 맵이 아닌 맵(`setToolKeyboardReader`). */
         bool isToolKeyboardHidden() const;
+        /** @brief 슬롯을 읽을 장치입니다. 붙은 장치가 없거나, 이 맵 사용자의 것이 아니거나, @p read 가 게임 눈인데 콘솔 · 포커스가 가리면 nullptr 입니다. */
+        const IInputDevice* findSlotDevice( const InputKey& slot, SlotRead read ) const;
         /** @brief 슬롯 하나의 눌림입니다. 키보드 슬롯은 `isKeyboardKeyDown` 과 같은 규칙을 따릅니다. */
         bool isSlotDown( const InputKey& slot, SlotRead read = SlotRead::Game ) const;
         /** @brief 이 맵의 사용자가 쓰는 슬롯입니다(`setUserDevices` — 패드는 짝지은 패드로 바꾼다). 사용자의 장치가 아니면 없음입니다. */
@@ -954,9 +956,8 @@ namespace sw
         uint32                             _nextGeneration;
         InputAccessibilitySettings         _accessibility;
         const InputMap*                    _pAccessibilitySource; ///< 설정을 함께 읽는 맵(빌림, 없으면 nullptr — `shareAccessibilitySettings`)
-        float32                            _totalElapsedTime;
-        float32                            _lastDeltaSeconds; ///< 가장 최근 `update` 의 프레임 시간. 프레임 시간 곱 바인딩이 쓴다.
-        optional<InputUserDevices>         _userDevices;      /**< 이 맵이 읽는 사용자 장치입니다. 없음이면 모든 장치입니다(`setUserDevices`). */
+        float32                            _lastDeltaSeconds;     ///< 가장 최근 `update` 의 프레임 시간. 프레임 시간 곱 바인딩이 쓴다.
+        optional<InputUserDevices>         _userDevices;          /**< 이 맵이 읽는 사용자 장치입니다. 없음이면 모든 장치입니다(`setUserDevices`). */
         uint8                              _bSuppressBaseActionOnChord : 1;
         uint8                              _bKeyboardFocusIgnored      : 1; /**< 키보드 포커스와 상관없이 키를 읽습니다(디버그 키 맵). */
         uint8                              _bReadsToolKeyboard         : 1; /**< 도구 포커스 동안에도 키를 읽습니다(에디터 맵). */

@@ -157,6 +157,7 @@ namespace sw
         uint64             computeRevision() const;
         void               requestRefresh( OnlineSessionSubsystem& session, HubOnlineFlow& flow ) const;
         [[nodiscard]] bool isPost() const;
+        [[nodiscard]] bool isGuildKiosk() const;
         [[nodiscard]] bool isChannelKiosk() const;
         [[nodiscard]] bool isLobbyKiosk() const;
 

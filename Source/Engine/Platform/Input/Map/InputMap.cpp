@@ -132,7 +132,6 @@ namespace sw
         , _nextGeneration{ 1 }
         , _accessibility{}
         , _pAccessibilitySource{ nullptr }
-        , _totalElapsedTime{ 0.0f }
         , _lastDeltaSeconds{ 0.0f }
         , _userDevices{}
         , _bSuppressBaseActionOnChord{ SW_TRUE }
@@ -155,7 +154,6 @@ namespace sw
     {
         ++_bindingRevision;
         _actionBuffer.clear();
-        _totalElapsedTime = 0.0f;
         _lastDeltaSeconds = 0.0f;
     }
 
@@ -163,7 +161,7 @@ namespace sw
     {
         if ( action.empty() )
             return;
-        getOrCreateAction( hashed_string( action ), valueType );
+        getOrCreateAction( action, valueType );
     }
 
     ActionBinding InputMap::beginBinding( const hashed_string& action, BindingType type, ActionTrigger trigger, const hashed_string& layer )
@@ -454,13 +452,11 @@ namespace sw
 
     void InputMap::enableOnlyLayer( const hashed_string& layer )
     {
-        const hashed_string hLayer( layer );
-        for ( auto& [name, index] : _def._layerMap )
+        for ( LayerDef& def : _def._layerEntries )
         {
-            LayerDef& def = _def._layerEntries[index];
             if ( def._bAlwaysOn == SW_TRUE )
                 continue;
-            def._bEnabled = ( name == hLayer ) ? SW_TRUE : SW_FALSE;
+            def._bEnabled = ( def._name == layer ) ? SW_TRUE : SW_FALSE;
         }
     }
 
@@ -676,26 +672,20 @@ namespace sw
 
     bool InputMap::findRebindSlot( const hashed_string& action, uint32 bindIndex, InputKey& outSlot ) const
     {
-        const ActionEntry* pEntry = findAction( action );
-        if ( pEntry == nullptr || bindIndex >= pEntry->_bindings.size() )
-            return false;
-        return InputMapInternal::readRebindSlot( pEntry->_bindings[bindIndex]._binding, outSlot );
+        const ActionBinding* pBinding = getBinding( action, bindIndex );
+        return pBinding != nullptr && InputMapInternal::readRebindSlot( *pBinding, outSlot );
     }
 
     bool InputMap::findDefaultRebindSlot( const hashed_string& action, uint32 bindIndex, InputKey& outSlot ) const
     {
-        const ActionEntry* pEntry = findAction( action );
-        if ( pEntry == nullptr || bindIndex >= pEntry->_bindings.size() )
-            return false;
-        return InputMapInternal::readRebindSlot( pEntry->_bindings[bindIndex]._defaultBinding, outSlot );
+        const ActionBinding* pBinding = getDefaultBinding( action, bindIndex );
+        return pBinding != nullptr && InputMapInternal::readRebindSlot( *pBinding, outSlot );
     }
 
     hashed_string InputMap::findBindingLayer( const hashed_string& action, uint32 bindIndex ) const
     {
-        const ActionEntry* pEntry = findAction( action );
-        if ( pEntry == nullptr || bindIndex >= pEntry->_bindings.size() )
-            return {};
-        return pEntry->_bindings[bindIndex]._binding._layer;
+        const ActionBinding* pBinding = getBinding( action, bindIndex );
+        return pBinding != nullptr ? pBinding->_layer : hashed_string{};
     }
 
     bool InputMap::hasBindingConflict( const InputKey& slot, const hashed_string& layer, string& outConflictingAction ) const
@@ -857,10 +847,8 @@ namespace sw
 
     ActionTrigger InputMap::getBindingTrigger( const hashed_string& action, uint32 bindIndex ) const
     {
-        const ActionEntry* pEntry = findAction( action );
-        if ( pEntry == nullptr || bindIndex >= pEntry->_bindings.size() )
-            return ActionTrigger::Pressed;
-        return pEntry->_bindings[bindIndex]._binding._trigger;
+        const ActionBinding* pBinding = getBinding( action, bindIndex );
+        return pBinding != nullptr ? pBinding->_trigger : ActionTrigger::Pressed;
     }
 
     template <class TEdit>
@@ -1963,7 +1951,6 @@ namespace sw
 
     void InputMap::update( float32 deltaSeconds )
     {
-        _totalElapsedTime += deltaSeconds;
         _lastDeltaSeconds = deltaSeconds;
 
         _actionBuffer.update( deltaSeconds ); // 선입력 만료 · 오래된 커맨드 이력 정리
@@ -2217,26 +2204,26 @@ namespace sw
         return userSlot;
     }
 
+    const IInputDevice* InputMap::findSlotDevice( const InputKey& slot, SlotRead read ) const
+    {
+        const optional<InputKey> userSlot  = findUserSlot( slot );
+        const IInputDevice*      pDevice   = _pInput != nullptr && userSlot.has_value() ? _pInput->getDevice( userSlot->_deviceType, userSlot->_deviceIndex ) : nullptr;
+        const bool               bGameRead = pDevice != nullptr && read == SlotRead::Game;
+        if ( bGameRead && isSlotHiddenByConsole( *userSlot ) )
+            return nullptr;
+        return pDevice;
+    }
+
     bool InputMap::isSlotDown( const InputKey& slot, SlotRead read ) const
     {
-        const optional<InputKey> userSlot = findUserSlot( slot );
-        const IInputDevice*      pDevice  = _pInput != nullptr && userSlot.has_value() ? _pInput->getDevice( userSlot->_deviceType, userSlot->_deviceIndex ) : nullptr;
-        if ( pDevice == nullptr )
-            return false;
-        if ( read == SlotRead::Game && isSlotHiddenByConsole( *userSlot ) )
-            return false;
-        return pDevice->isControlDown( slot._controlIndex );
+        const IInputDevice* pDevice = findSlotDevice( slot, read );
+        return pDevice != nullptr && pDevice->isControlDown( slot._controlIndex );
     }
 
     bool InputMap::wasSlotPressed( const InputKey& slot, SlotRead read ) const
     {
-        const optional<InputKey> userSlot = findUserSlot( slot );
-        const IInputDevice*      pDevice  = _pInput != nullptr && userSlot.has_value() ? _pInput->getDevice( userSlot->_deviceType, userSlot->_deviceIndex ) : nullptr;
-        if ( pDevice == nullptr )
-            return false;
-        if ( read == SlotRead::Game && isSlotHiddenByConsole( *userSlot ) )
-            return false;
-        return pDevice->wasControlPressed( slot._controlIndex );
+        const IInputDevice* pDevice = findSlotDevice( slot, read );
+        return pDevice != nullptr && pDevice->wasControlPressed( slot._controlIndex );
     }
 
     bool InputMap::isSlotHeldThisFrame( const InputKey& slot, SlotRead read ) const
@@ -2264,18 +2251,18 @@ namespace sw
         const Key key = static_cast<Key>( binding._slots[0]._controlIndex );
         if ( ModifierKeyTable::findBit( key ) != ModifierKey::None )
             return false;
-        const bool bCtrlHeld  = isKeyboardKeyDown( Key::LeftControl, read ) || isKeyboardKeyDown( Key::RightControl, read );
-        const bool bAltHeld   = isKeyboardKeyDown( Key::LeftAlt, read ) || isKeyboardKeyDown( Key::RightAlt, read );
-        const bool bShiftHeld = isKeyboardKeyDown( Key::LeftShift, read ) || isKeyboardKeyDown( Key::RightShift, read );
-        const bool bSuperHeld = isKeyboardKeyDown( Key::LeftSuper, read ) || isKeyboardKeyDown( Key::RightSuper, read );
-        if ( bCtrlHeld || bAltHeld )
+        ModifierKey heldMask = ModifierKey::None;
+        for ( const ModifierKeyTable::Info& family : ModifierKeyTable::kInfos )
+        {
+            if ( isKeyboardKeyDown( family._left, read ) || isKeyboardKeyDown( family._right, read ) )
+                heldMask = heldMask | family._bit;
+        }
+        if ( EnumUtil::hasAnyFlag( heldMask, ModifierKey::Ctrl | ModifierKey::Alt ) )
             return true;
-        const bool bNoModifierHeld = bShiftHeld == false && bSuperHeld == false;
-        if ( bNoModifierHeld || binding._modifierMask != ModifierKey::None )
+        if ( heldMask == ModifierKey::None || binding._modifierMask != ModifierKey::None )
             return false; // 조합 바인딩 자신은 정확 일치(`isShortcutModifierSetExact`)가 맡는다
         // Shift · Super 는 혼자서는 맨 키를 막지 않는다(Shift 달리기 + WASD). 다만 같은 키에 지금 눌린 수정 키와 꼭 맞는 조합 바인딩이 있으면 그것이 이긴다 —
         // 맨 Z 와 Shift+Z 가 함께 발화해 서로 지웠다(배치 회전). 언리얼 Enhanced Input 의 코드 막기(Chord Blocker)와 같은 자리다.
-        const ModifierKey heldMask = ( bShiftHeld ? ModifierKey::Shift : ModifierKey::None ) | ( bSuperHeld ? ModifierKey::Super : ModifierKey::None );
         for ( const ActionEntry& entry : _def._actionEntries )
         {
             for ( const BindingEntry& otherEntry : entry._bindings )
@@ -2497,12 +2484,10 @@ namespace sw
             }
             case BindingType::MouseDelta2D:
             {
-                const float2  movement = _pInput->getMouse() != nullptr && usesKeyboardMouse() ? _pInput->getMouse()->getMovementDelta() : float2{};
-                const float32 rdx      = movement._x;
-                const float32 rdy      = movement._y;
-                outValue._x            = rdx * binding._scale * getAccessibilitySettings()._mouseSensitivity._x * ( getAccessibilitySettings()._bInvertX ? -1.0f : 1.0f );
-                outValue._y            = rdy * binding._scale * getAccessibilitySettings()._mouseSensitivity._y * ( getAccessibilitySettings()._bInvertY ? -1.0f : 1.0f );
-                return ( rdx != 0.0f || rdy != 0.0f );
+                const float2 movement = _pInput->getMouse() != nullptr && usesKeyboardMouse() ? _pInput->getMouse()->getMovementDelta() : float2{};
+                outValue._x           = movement._x * binding._scale * getAccessibilitySettings()._mouseSensitivity._x * ( getAccessibilitySettings()._bInvertX ? -1.0f : 1.0f );
+                outValue._y           = movement._y * binding._scale * getAccessibilitySettings()._mouseSensitivity._y * ( getAccessibilitySettings()._bInvertY ? -1.0f : 1.0f );
+                return ( movement._x != 0.0f || movement._y != 0.0f );
             }
             case BindingType::MouseWheel1D:
             {
@@ -2659,38 +2644,23 @@ namespace sw
 
         const float32 maxWindowSeconds = maxWindow.toSecondsFloat32(); // 이력 시각은 누적기와 같은 float
 
-        const size_t seqCount   = sequences.size();
-        size_t       matchIndex = seqCount;
-        float32      lastTime   = 0.0f;
-
+        // 최근 이력부터 거꾸로 맞춘다. 창은 마지막 커맨드가 맞은 시각에서 잰다.
+        size_t  remaining = sequences.size();
+        float32 lastTime  = 0.0f;
         for ( int32 index = static_cast<int32>( _commandHistories.size() ) - 1; index >= 0; --index )
         {
             const CommandHistoryEntry& historyEntry = _commandHistories[static_cast<uint32>( index )];
-
-            if ( matchIndex == seqCount )
-            {
-                if ( historyEntry._action == sequences[seqCount - 1] )
-                {
-                    lastTime = historyEntry._timestamp;
-                    --matchIndex;
-                    if ( matchIndex == 0 )
-                        return true;
-                }
-            }
-            else
-            {
-                if ( ( lastTime - historyEntry._timestamp ) > maxWindowSeconds )
-                    return false;
-
-                if ( historyEntry._action == sequences[matchIndex - 1] )
-                {
-                    --matchIndex;
-                    if ( matchIndex == 0 )
-                        return true;
-                }
-            }
+            const bool                 bStarted     = remaining < sequences.size();
+            if ( bStarted && ( lastTime - historyEntry._timestamp ) > maxWindowSeconds )
+                return false;
+            if ( historyEntry._action != sequences[remaining - 1] )
+                continue;
+            if ( bStarted == false )
+                lastTime = historyEntry._timestamp;
+            if ( --remaining == 0 )
+                return true;
         }
-        return matchIndex == 0;
+        return false;
     }
 
     bool InputActionBuffer::wasCommandPatternTriggered( const hashed_string& pattern, Duration maxWindow ) const

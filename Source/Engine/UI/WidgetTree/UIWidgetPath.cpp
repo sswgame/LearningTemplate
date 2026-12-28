@@ -90,10 +90,9 @@ namespace sw
                         inoutBestDistance = distance;
                     }
                 }
-                const PanelWidget* pPanel = castTo<const PanelWidget>( &widget );
-                for ( uint32 index = 0; pPanel != nullptr && index < pPanel->getChildCount(); ++index )
+                for ( const unique_ptr<Widget>& child : widget.getChildren() )
                 {
-                    findNearestTouchTarget( *pPanel->getChild( index ), screenPoint, minTargetSize, pInOutBest, inoutBestDistance );
+                    findNearestTouchTarget( *child, screenPoint, minTargetSize, pInOutBest, inoutBestDistance );
                 }
             }
 

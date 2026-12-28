@@ -1,7 +1,6 @@
 #include "pch.h"
 
 #include "Core/Base/PlatformOSHeaders.h"
-#include "Core/Container/map.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
@@ -58,17 +57,21 @@ namespace sw
             /** @brief X11 버튼 번호를 마우스 버튼으로 바꿉니다. 휠 번호(4 ~ 7)나 모르는 번호면 비어 있습니다. */
             [[nodiscard]] static optional<MouseButton> mapButton( uint32 xButton )
             {
-                static const map<uint32, MouseButton> s_xButtonMap{
-                    {Button1,   MouseButton::Left},
-                    {Button2, MouseButton::Middle},
-                    {Button3,  MouseButton::Right},
-                    {      8,     MouseButton::X1},
-                    {      9,     MouseButton::X2},
-                };
-                const auto iter = s_xButtonMap.find( xButton );
-                if ( iter == s_xButtonMap.end() )
-                    return nullopt;
-                return iter->second;
+                switch ( xButton )
+                {
+                    case Button1:
+                        return MouseButton::Left;
+                    case Button2:
+                        return MouseButton::Middle;
+                    case Button3:
+                        return MouseButton::Right;
+                    case 8:
+                        return MouseButton::X1;
+                    case 9:
+                        return MouseButton::X2;
+                    default:
+                        return nullopt;
+                }
             }
 
             /** @brief 휠 버튼 번호(4 ~ 7)가 눌렸을 때 그에 맞는 휠 이벤트를 큐에 넣습니다. 그 밖의 번호는 무시합니다. */
@@ -110,8 +113,7 @@ namespace sw
         // 키보드는 X11 이벤트(KeyPress/KeyRelease)로 빠짐없이 들어오므로 폴링 폴백이 필요 없다
         // (Win32 의 GetAsyncKeyState 폴백은 메시지 유실을 메우기 위한 것이고, X11 에는 같은 문제가 없다).
         // 마우스는 창 밖에서 버튼을 뗀 경우처럼 이벤트를 놓칠 수 있는 경로가 있어 위치와 버튼을 보조로 폴링한다.
-        const MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
-        GenericWindow*                   pWindow     = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
+        GenericWindow* pWindow = MainWindowSubsystem::findMainWindow();
         if ( pWindow == nullptr || _pMouse == nullptr )
             return;
         // 포인터가 창 안에 있고 포커스도 있으면 MotionNotify/ButtonRelease 가 빠짐없이 들어오므로
@@ -262,8 +264,7 @@ namespace sw
 
     void InputSubsystem::setCursorVisiblePlatform( bool bVisible )
     {
-        const MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
-        GenericWindow*                   pWindow     = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
+        GenericWindow* pWindow = MainWindowSubsystem::findMainWindow();
         if ( pWindow == nullptr )
             return;
         // 창이 스스로 커서를 숨긴다(X11 투명 커서 · Wayland `wl_pointer.set_cursor`). 못 하면 커서가 그대로 보이므로 한 번 오류로 알린다.
@@ -273,8 +274,7 @@ namespace sw
 
     void InputSubsystem::applyCursorShapePlatform()
     {
-        const MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
-        GenericWindow*                   pWindow     = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
+        GenericWindow* pWindow = MainWindowSubsystem::findMainWindow();
         if ( pWindow == nullptr )
             return;
         // 창이 스스로 모양을 바꾼다(X11 글꼴 커서 · Wayland `wp_cursor_shape_manager_v1`). 컴포지터에 그 확장이 없으면 못 바꾸고, 기본 화살표를 청한 것이면 이미 그 모양이라 알릴 일이 없다.
@@ -290,8 +290,7 @@ namespace sw
         if ( _pMouse == nullptr )
             return;
 
-        const MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
-        GenericWindow*                   pWindow     = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
+        GenericWindow* pWindow = MainWindowSubsystem::findMainWindow();
         if ( pWindow == nullptr )
             return;
         Display* pDisplay  = nullptr;
@@ -333,13 +332,9 @@ namespace sw
         if ( bCannotRecenter )
             return;
 
-        const MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
-        GenericWindow*                   pWindow     = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
-        if ( pWindow == nullptr )
-            return;
         Display* pDisplay  = nullptr;
         Window   x11Window = 0;
-        if ( InputSubsystemX11Internal::tryGetX11( pWindow, pDisplay, x11Window ) == false )
+        if ( InputSubsystemX11Internal::tryGetX11( MainWindowSubsystem::findMainWindow(), pDisplay, x11Window ) == false )
             return; // X11 창이 아니면 해당 없음 — Wayland 는 포인터를 옮길 수 없고 잠긴 포인터는 되돌릴 필요가 없다(`applyMouseLockMode`)
 
         XWindowAttributes attrs{};
@@ -357,8 +352,7 @@ namespace sw
 
     void InputSubsystem::releaseMouseLockMode()
     {
-        const MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
-        GenericWindow*                   pWindow     = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
+        GenericWindow* pWindow = MainWindowSubsystem::findMainWindow();
         if ( pWindow == nullptr )
             return;
         Display* pDisplay  = nullptr;
@@ -376,8 +370,7 @@ namespace sw
     bool InputSubsystem::isWindowFocusedPlatform() const
     {
         // X11 포커스는 FocusIn/FocusOut 으로만 알 수 있다(서버에 묻는 XGetInputFocus 는 왕복 호출이다). 창이 뜬 직후 FocusIn 전이면 false 이므로 첫 클릭에 잡는다.
-        const MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
-        const bool                       bHasWindow  = pWindowHost != nullptr && pWindowHost->findWindow() != nullptr;
+        const bool bHasWindow = MainWindowSubsystem::findMainWindow() != nullptr;
         return _bWindowFocused == SW_TRUE && ( bHasWindow == false || _bNativeWindowFocused == SW_TRUE );
     }
 
@@ -386,15 +379,12 @@ namespace sw
         // 이름은 Windows API 시절 이름을 그대로 쓰지만(공용 InputSubsystem.h 의 공개 API), 여기서는 X11
         // AccessX(XKB StickyKeys/SlowKeys/BounceKeys)를 억제한다. 게임 도중 방향키를 연타하다
         // AccessX 팝업이 뜨는 것을 막기 위해서다.
-        const MainWindowSubsystem* const pWindowHost       = engine::findSubsystem<MainWindowSubsystem>();
-        GenericWindow*                   pWindow           = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
-        const bool                       bNothingToDisable = pWindow == nullptr || _bAccessibilityShortcutsDisabled == SW_TRUE;
-        if ( bNothingToDisable )
+        if ( _bAccessibilityShortcutsDisabled == SW_TRUE )
             return;
 
         Display* pDisplay  = nullptr;
         Window   x11Window = 0;
-        if ( InputSubsystemX11Internal::tryGetX11( pWindow, pDisplay, x11Window ) == false )
+        if ( InputSubsystemX11Internal::tryGetX11( MainWindowSubsystem::findMainWindow(), pDisplay, x11Window ) == false )
             return; // X11 창이 아니면 해당 없음 — Wayland 에는 클라이언트가 끌 AccessX 가 없다(컴포지터의 설정이다)
 
         XkbDescPtr pXkb = XkbAllocKeyboard();
@@ -417,15 +407,12 @@ namespace sw
         // 이 함수는 InputSubsystem::shutdown 이 부르는 유일한 플랫폼 훅이다. 입력기 · 커서는 창이 소유하고 창과 함께 내리므로 여기서는 포커스 기록만 지운다.
         _bNativeWindowFocused = SW_FALSE;
 
-        const MainWindowSubsystem* const pWindowHost       = engine::findSubsystem<MainWindowSubsystem>();
-        GenericWindow*                   pWindow           = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
-        const bool                       bNothingToRestore = pWindow == nullptr || _bAccessibilityShortcutsDisabled == SW_FALSE;
-        if ( bNothingToRestore )
+        if ( _bAccessibilityShortcutsDisabled == SW_FALSE )
             return;
 
         Display* pDisplay  = nullptr;
         Window   x11Window = 0;
-        if ( InputSubsystemX11Internal::tryGetX11( pWindow, pDisplay, x11Window ) == false )
+        if ( InputSubsystemX11Internal::tryGetX11( MainWindowSubsystem::findMainWindow(), pDisplay, x11Window ) == false )
             return; // 끈 적이 없는 창(X11 이 아니다)이다
 
         XkbDescPtr pXkb = XkbAllocKeyboard();

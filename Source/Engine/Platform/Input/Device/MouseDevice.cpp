@@ -96,15 +96,11 @@ namespace sw
     {
         _buttons.clearEdges();
 
-        _delta._x                  = _mouse._x - _previousMouse._x;
-        _delta._y                  = _mouse._y - _previousMouse._y;
-        _previousMouse._x          = _mouse._x;
-        _previousMouse._y          = _mouse._y;
-        _rawDelta._x               = 0.0f;
-        _rawDelta._y               = 0.0f;
-        _bRawMotionThisFrame       = SW_FALSE;
-        _mouseWheelDelta           = 0.0f;
-        _mouseWheelHorizontalDelta = 0.0f;
+        _delta._x         = _mouse._x - _previousMouse._x;
+        _delta._y         = _mouse._y - _previousMouse._y;
+        _previousMouse._x = _mouse._x;
+        _previousMouse._y = _mouse._y;
+        clearFrameMotion();
 
         _bPointerEntered = SW_FALSE;
         _bPointerLeft    = SW_FALSE;
@@ -112,44 +108,38 @@ namespace sw
 
     void MouseDevice::onFrameEnd()
     {
-        _previousMouse._x          = _mouse._x;
-        _previousMouse._y          = _mouse._y;
-        _rawDelta._x               = 0.0f;
-        _rawDelta._y               = 0.0f;
+        _previousMouse._x = _mouse._x;
+        _previousMouse._y = _mouse._y;
+        clearFrameMotion();
+        _buttons.clearEdges();
+    }
+
+    void MouseDevice::clearFrameMotion()
+    {
+        _rawDelta                  = float2{};
         _bRawMotionThisFrame       = SW_FALSE;
         _mouseWheelDelta           = 0.0f;
         _mouseWheelHorizontalDelta = 0.0f;
-        _buttons.clearEdges();
     }
 
     void MouseDevice::resetState()
     {
         _buttons.reset();
-        _delta._x                  = 0;
-        _delta._y                  = 0;
-        _rawDelta._x               = 0.0f;
-        _rawDelta._y               = 0.0f;
-        _bRawMotionThisFrame       = SW_FALSE;
-        _smoothDelta._x            = 0.0f;
-        _smoothDelta._y            = 0.0f;
-        _smoothVelocity._x         = 0.0f;
-        _smoothVelocity._y         = 0.0f;
-        _mouseWheelDelta           = 0.0f;
-        _mouseWheelHorizontalDelta = 0.0f;
+        _delta          = int2{};
+        _smoothDelta    = float2{};
+        _smoothVelocity = float2{};
+        clearFrameMotion();
     }
 
     void MouseDevice::hideFrameEdges()
     {
         _hiddenFrame = HiddenFrame{ _buttons, _delta, _rawDelta, _smoothDelta, _mouseWheelDelta, _mouseWheelHorizontalDelta, _bRawMotionThisFrame, _bPointerEntered, _bPointerLeft };
         _buttons.clearEdges();
-        _delta                     = int2{};
-        _rawDelta                  = float2{};
-        _smoothDelta               = float2{};
-        _mouseWheelDelta           = 0.0f;
-        _mouseWheelHorizontalDelta = 0.0f;
-        _bRawMotionThisFrame       = SW_FALSE;
-        _bPointerEntered           = SW_FALSE;
-        _bPointerLeft              = SW_FALSE;
+        _delta       = int2{};
+        _smoothDelta = float2{};
+        clearFrameMotion();
+        _bPointerEntered = SW_FALSE;
+        _bPointerLeft    = SW_FALSE;
     }
 
     void MouseDevice::restoreFrameEdges()

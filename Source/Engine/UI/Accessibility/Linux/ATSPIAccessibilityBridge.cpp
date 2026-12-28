@@ -22,7 +22,6 @@
     #include "Core/Container/string.h"
     #include "Core/Container/vector.h"
     #include "Core/Log/Logger.h"
-    #include "Core/Memory/Memory.h"
     #include "Core/String/StringUtil.h"
 
     #include "Engine/Base/Subsystem/EngineSubsystems.h"
@@ -53,129 +52,126 @@ namespace sw
 
     namespace
     {
+        constexpr const utf8* kPathPrefix  = "/org/a11y/atspi/accessible";
+        constexpr const utf8* kRootPath    = "/org/a11y/atspi/accessible/root";
+        constexpr const utf8* kNullPath    = "/org/a11y/atspi/null";
+        constexpr const utf8* kIfaceAcc    = "org.a11y.atspi.Accessible";
+        constexpr const utf8* kIfaceComp   = "org.a11y.atspi.Component";
+        constexpr const utf8* kIfaceAction = "org.a11y.atspi.Action";
+        constexpr const utf8* kIfaceValue  = "org.a11y.atspi.Value";
+        constexpr const utf8* kIfaceApp    = "org.a11y.atspi.Application";
+        constexpr const utf8* kIfaceProps  = "org.freedesktop.DBus.Properties";
+        constexpr const utf8* kIfaceEvent  = "org.a11y.atspi.Event.Object";
+        constexpr int32       kTimeoutMs   = 1000;
+        constexpr uint32      kRoleApp     = 75; // ATSPI_ROLE_APPLICATION
+        constexpr const utf8* kToolkitName = "SWEngine";
+
+        /** @brief 객체 경로 → 대상. 루트는 `bRoot`, 그 밖은 접근성 트리 노드입니다. */
+        struct Target
+        {
+            bool   _bRoot{ SW_FALSE };
+            uint32 _node{ 0 }; ///< `_bRoot` 가 아닐 때만 뜻이 있다
+        };
+
+        string makeNodePath( uint32 screen, uint64 widgetKey )
+        {
+            StringBuilder<constant::buffer::kMax256> resultBuilder;
+            resultBuilder.appendFormat( "%#/n%#_%#", string( kPathPrefix ), screen, widgetKey );
+            return resultBuilder.toString();
+        }
+
+        string makeNodePath( const AccessibleNode& node )
+        {
+            return makeNodePath( node._screen, node._widget.getKey() );
+        }
+
+        /** @brief `/org/a11y/atspi/accessible/n<화면>_<위젯 키>` 에서 화면 번호와 위젯 토큰 키(`WidgetID::getKey`)를 읽습니다. 모양이 다르면 false. */
+        [[nodiscard]] bool parseNodePath( const utf8* pPath, uint32& outScreen, uint64& outWidgetKey )
+        {
+            StringBuilder<constant::buffer::kMax64> prefixBuilder;
+            prefixBuilder.appendFormat( "%#/n", kPathPrefix );
+            const string_view prefix = prefixBuilder.view();
+            const string      path( pPath );
+            if ( path.size() <= prefix.size() || path.compare( 0, prefix.size(), prefix ) != 0 )
+                return false;
+            const string_view numbers   = string_view( path ).substr( prefix.size() );
+            const size_t      separator = numbers.find( '_' );
+            if ( separator == string_view::npos )
+                return false;
+            uint64 screen = 0;
+            uint64 key    = 0;
+            if ( StringUtil::parseDecimalDigits( numbers.substr( 0, separator ), screen, std::numeric_limits<uint32>::max() ) == false ||
+                 StringUtil::parseDecimalDigits( numbers.substr( separator + 1 ), key ) == false )
+                return false;
+            outScreen    = static_cast<uint32>( screen );
+            outWidgetKey = key;
+            return true;
+        }
+
+        void appendString( DBusMessageIter* pIter, const utf8* pText )
+        {
+            // D-Bus 의 글은 올바른 UTF-8 이어야 한다 — 아니면 덧붙이기가 져 메시지의 서명이 틀어진다(다른 사람이 지은 이름 · 잘린 글이 위젯에 올 수 있다).
+            const utf8* pValid = dbus_validate_utf8( pText, nullptr ) != FALSE ? pText : "";
+            dbus_message_iter_append_basic( pIter, DBUS_TYPE_STRING, &pValid );
+        }
+
+        /** @brief 지금 칸이 글이면 읽고 다음 칸으로 갑니다. 글이 아니면 nullptr 입니다 — 보낸 쪽의 서명은 믿을 수 없고, 다른 형의 칸을 글로 읽으면 엉뚱한 주소를 따라간다. */
+        const utf8* readString( DBusMessageIter* pIter )
+        {
+            if ( dbus_message_iter_get_arg_type( pIter ) != DBUS_TYPE_STRING )
+                return nullptr;
+            const utf8* pText = nullptr;
+            dbus_message_iter_get_basic( pIter, &pText );
+            dbus_message_iter_next( pIter );
+            return pText;
+        }
+
+        void appendRef( DBusMessageIter* pIter, const string& busName, const utf8* pPath )
+        {
+            DBusMessageIter sub;
+            dbus_message_iter_open_container( pIter, DBUS_TYPE_STRUCT, nullptr, &sub );
+            appendString( &sub, busName.c_str() );
+            dbus_message_iter_append_basic( &sub, DBUS_TYPE_OBJECT_PATH, &pPath );
+            dbus_message_iter_close_container( pIter, &sub );
+        }
+
+        void appendInt( DBusMessageIter* pIter, int32 value )
+        {
+            dbus_int32_t wire = value;
+            dbus_message_iter_append_basic( pIter, DBUS_TYPE_INT32, &wire );
+        }
+
+        void appendUint( DBusMessageIter* pIter, uint32 value )
+        {
+            dbus_uint32_t wire = value;
+            dbus_message_iter_append_basic( pIter, DBUS_TYPE_UINT32, &wire );
+        }
+
+        void appendBool( DBusMessageIter* pIter, bool bValue )
+        {
+            dbus_bool_t wire = bValue ? TRUE : FALSE;
+            dbus_message_iter_append_basic( pIter, DBUS_TYPE_BOOLEAN, &wire );
+        }
+
+        void appendDouble( DBusMessageIter* pIter, float64 value )
+        {
+            dbus_message_iter_append_basic( pIter, DBUS_TYPE_DOUBLE, &value );
+        }
+
+        /** @brief 정수 하나를 든 변이(variant)를 덧붙입니다. */
+        void appendVariantInt( DBusMessageIter* pIter, int32 value )
+        {
+            DBusMessageIter variant;
+            dbus_message_iter_open_container( pIter, DBUS_TYPE_VARIANT, "i", &variant );
+            appendInt( &variant, value );
+            dbus_message_iter_close_container( pIter, &variant );
+        }
+
         /**
          * @brief AT-SPI 브리지의 D-Bus 쪽 구현입니다. 이 파일의 모양은 at-spi2-core 의 D-Bus 계약(`org.a11y.atspi.*`)을 따른다 — 객체 경로 · 서명을 바꾸면 Orca 가 읽지 못한다.
          * @details 확인 상태: 이 파일은 Windows 개발 기계에서 지어 보지 못했다(libdbus 가 없다). 리눅스 CI 에서 `-DSW_ENABLE_ATSPI=ON` 으로 짓고 Orca + at-spi2 세션에서
          *          트리 · 포커스 · 누르기를 확인해야 한다. 특히 이벤트 서명(`siiva{sv}`)은 at-spi2-core 판마다 달랐던 부분이라 실기에서 확인한다.
          */
-        namespace
-        {
-            constexpr const utf8* kPathPrefix  = "/org/a11y/atspi/accessible";
-            constexpr const utf8* kRootPath    = "/org/a11y/atspi/accessible/root";
-            constexpr const utf8* kNullPath    = "/org/a11y/atspi/null";
-            constexpr const utf8* kIfaceAcc    = "org.a11y.atspi.Accessible";
-            constexpr const utf8* kIfaceComp   = "org.a11y.atspi.Component";
-            constexpr const utf8* kIfaceAction = "org.a11y.atspi.Action";
-            constexpr const utf8* kIfaceValue  = "org.a11y.atspi.Value";
-            constexpr const utf8* kIfaceApp    = "org.a11y.atspi.Application";
-            constexpr const utf8* kIfaceProps  = "org.freedesktop.DBus.Properties";
-            constexpr const utf8* kIfaceEvent  = "org.a11y.atspi.Event.Object";
-            constexpr int32       kTimeoutMs   = 1000;
-            constexpr uint32      kRoleApp     = 75; // ATSPI_ROLE_APPLICATION
-            constexpr const utf8* kToolkitName = "SWEngine";
-
-            /** @brief 객체 경로 → 대상. 루트는 `bRoot`, 그 밖은 접근성 트리 노드입니다. */
-            struct Target
-            {
-                bool   _bRoot{ SW_FALSE };
-                uint32 _node{ 0 }; ///< `_bRoot` 가 아닐 때만 뜻이 있다
-            };
-
-            string makeNodePath( uint32 screen, uint64 widgetKey )
-            {
-                StringBuilder<constant::buffer::kMax256> resultBuilder;
-                resultBuilder.appendFormat( "%#/n%#_%#", string( kPathPrefix ), screen, widgetKey );
-                return resultBuilder.toString();
-            }
-
-            string makeNodePath( const AccessibleNode& node )
-            {
-                return makeNodePath( node._screen, node._widget.getKey() );
-            }
-
-            /** @brief `/org/a11y/atspi/accessible/n<화면>_<위젯 키>` 에서 화면 번호와 위젯 토큰 키(`WidgetID::getKey`)를 읽습니다. 모양이 다르면 false. */
-            [[nodiscard]] bool parseNodePath( const utf8* pPath, uint32& outScreen, uint64& outWidgetKey )
-            {
-                StringBuilder<constant::buffer::kMax64> prefixBuilder;
-                prefixBuilder.appendFormat( "%#/n", kPathPrefix );
-                const string_view prefix = prefixBuilder.view();
-                const string      path( pPath );
-                if ( path.size() <= prefix.size() || path.compare( 0, prefix.size(), prefix ) != 0 )
-                    return false;
-                const string_view numbers   = string_view( path ).substr( prefix.size() );
-                const size_t      separator = numbers.find( '_' );
-                if ( separator == string_view::npos )
-                    return false;
-                uint64 screen = 0;
-                uint64 key    = 0;
-                if ( StringUtil::parseDecimalDigits( numbers.substr( 0, separator ), screen, std::numeric_limits<uint32>::max() ) == false ||
-                     StringUtil::parseDecimalDigits( numbers.substr( separator + 1 ), key ) == false )
-                    return false;
-                outScreen    = static_cast<uint32>( screen );
-                outWidgetKey = key;
-                return true;
-            }
-
-            void appendString( DBusMessageIter* pIter, const utf8* pText )
-            {
-                // D-Bus 의 글은 올바른 UTF-8 이어야 한다 — 아니면 덧붙이기가 져 메시지의 서명이 틀어진다(다른 사람이 지은 이름 · 잘린 글이 위젯에 올 수 있다).
-                const utf8* pValid = dbus_validate_utf8( pText, nullptr ) != FALSE ? pText : "";
-                dbus_message_iter_append_basic( pIter, DBUS_TYPE_STRING, &pValid );
-            }
-
-            /** @brief 지금 칸이 글이면 읽고 다음 칸으로 갑니다. 글이 아니면 nullptr 입니다 — 보낸 쪽의 서명은 믿을 수 없고, 다른 형의 칸을 글로 읽으면 엉뚱한 주소를 따라간다. */
-            const utf8* readString( DBusMessageIter* pIter )
-            {
-                if ( dbus_message_iter_get_arg_type( pIter ) != DBUS_TYPE_STRING )
-                    return nullptr;
-                const utf8* pText = nullptr;
-                dbus_message_iter_get_basic( pIter, &pText );
-                dbus_message_iter_next( pIter );
-                return pText;
-            }
-
-            void appendRef( DBusMessageIter* pIter, const string& busName, const utf8* pPath )
-            {
-                DBusMessageIter sub;
-                dbus_message_iter_open_container( pIter, DBUS_TYPE_STRUCT, nullptr, &sub );
-                appendString( &sub, busName.c_str() );
-                dbus_message_iter_append_basic( &sub, DBUS_TYPE_OBJECT_PATH, &pPath );
-                dbus_message_iter_close_container( pIter, &sub );
-            }
-
-            void appendInt( DBusMessageIter* pIter, int32 value )
-            {
-                dbus_int32_t wire = value;
-                dbus_message_iter_append_basic( pIter, DBUS_TYPE_INT32, &wire );
-            }
-
-            void appendUint( DBusMessageIter* pIter, uint32 value )
-            {
-                dbus_uint32_t wire = value;
-                dbus_message_iter_append_basic( pIter, DBUS_TYPE_UINT32, &wire );
-            }
-
-            void appendBool( DBusMessageIter* pIter, bool bValue )
-            {
-                dbus_bool_t wire = bValue ? TRUE : FALSE;
-                dbus_message_iter_append_basic( pIter, DBUS_TYPE_BOOLEAN, &wire );
-            }
-
-            void appendDouble( DBusMessageIter* pIter, float64 value )
-            {
-                dbus_message_iter_append_basic( pIter, DBUS_TYPE_DOUBLE, &value );
-            }
-
-            /** @brief 정수 하나를 든 변이(variant)를 덧붙입니다. */
-            void appendVariantInt( DBusMessageIter* pIter, int32 value )
-            {
-                DBusMessageIter variant;
-                dbus_message_iter_open_container( pIter, DBUS_TYPE_VARIANT, "i", &variant );
-                appendInt( &variant, value );
-                dbus_message_iter_close_container( pIter, &variant );
-            }
-        } // namespace
-
         class Bridge final : public IUIAccessibilityBridge
         {
         public:
@@ -314,7 +310,7 @@ namespace sw
             }
 
             /** @brief 지금 접근성 트리입니다(접근성 서비스의 캐시, `UIAccessibilitySubsystem::getOrCreateSnapshot`). */
-            const UIAccessibilitySnapshot* findSnapshot() const { return &engine::getSubsystem<UIAccessibilitySubsystem>().getOrCreateSnapshot(); }
+            const UIAccessibilitySnapshot& getSnapshot() const { return engine::getSubsystem<UIAccessibilitySubsystem>().getOrCreateSnapshot(); }
 
             [[nodiscard]] bool readScreenReaderEnabled()
             {
@@ -467,8 +463,7 @@ namespace sw
                 uint64 widgetKey = 0;
                 if ( parseNodePath( pPath, screen, widgetKey ) == false )
                     return false;
-                const UIAccessibilitySnapshot* pSnapshot = findSnapshot();
-                const optional<uint32>         index     = pSnapshot->findNodeByWidgetKey( screen, widgetKey );
+                const optional<uint32> index = getSnapshot().findNodeByWidgetKey( screen, widgetKey );
                 if ( index.has_value() == false )
                     return false;
                 outTarget._bRoot = SW_FALSE;
@@ -479,11 +474,11 @@ namespace sw
             /** @brief 대상이 스냅샷의 부모 번호로 뜻하는 값입니다(루트는 비어 있다). 잎 노드는 스냅샷이 자식을 두지 않아 따로 거르지 않는다. */
             static optional<uint32> toParentIndex( const Target& target ) { return target._bRoot ? nullopt : optional<uint32>( target._node ); }
 
-            vector<uint32> listChildren( const Target& target ) const { return findSnapshot()->collectChildren( toParentIndex( target ) ); }
+            vector<uint32> listChildren( const Target& target ) const { return getSnapshot().collectChildren( toParentIndex( target ) ); }
 
             void appendNodeRef( DBusMessageIter* pIter, uint32 node )
             {
-                const string path = makeNodePath( findSnapshot()->_nodes[node] );
+                const string path = makeNodePath( getSnapshot()._nodes[node] );
                 appendRef( pIter, _busName, path.c_str() );
             }
 
@@ -494,14 +489,14 @@ namespace sw
                     appendRef( pIter, string{}, kNullPath );
                     return;
                 }
-                const optional<uint32>& parent = findSnapshot()->_nodes[target._node]._parent;
+                const optional<uint32>& parent = getSnapshot()._nodes[target._node]._parent;
                 if ( parent.has_value() == false )
                     appendRef( pIter, _busName, kRootPath );
                 else
                     appendNodeRef( pIter, *parent );
             }
 
-            const AccessibleNode& getNodeOf( const Target& target ) { return findSnapshot()->_nodes[target._node]; }
+            const AccessibleNode& getNodeOf( const Target& target ) { return getSnapshot()._nodes[target._node]; }
 
             /** @brief 속성 @p pName 의 값을 변이로 덧붙입니다. 모르는 속성이면 false. */
             bool appendProperty( DBusMessageIter* pIter, const utf8* pIface, const utf8* pName, const Target& target )
@@ -527,7 +522,7 @@ namespace sw
                     else if ( name == "ChildCount" )
                     {
                         dbus_message_iter_open_container( pIter, DBUS_TYPE_VARIANT, "i", &variant );
-                        appendInt( &variant, static_cast<int32>( findSnapshot()->countChildren( toParentIndex( target ) ) ) );
+                        appendInt( &variant, static_cast<int32>( getSnapshot().countChildren( toParentIndex( target ) ) ) );
                     }
                     else
                     {
@@ -648,7 +643,7 @@ namespace sw
                     {
                         dbus_int32_t index = constant::invalid_index::kInt32;
                         dbus_message_get_args( pMessage, nullptr, DBUS_TYPE_INT32, &index, DBUS_TYPE_INVALID );
-                        const optional<uint32> child = 0 <= index ? findSnapshot()->findChildAt( toParentIndex( target ), static_cast<uint32>( index ) ) : nullopt;
+                        const optional<uint32> child = 0 <= index ? getSnapshot().findChildAt( toParentIndex( target ), static_cast<uint32>( index ) ) : nullopt;
                         if ( child.has_value() )
                             appendNodeRef( &iter, *child );
                         else
@@ -658,7 +653,7 @@ namespace sw
                     {
                         int32 position = constant::invalid_index::kInt32; // AT-SPI 규약: 부모가 없으면 -1
                         if ( target._bRoot == false )
-                            position = static_cast<int32>( findSnapshot()->computeIndexInParent( target._node ) );
+                            position = static_cast<int32>( getSnapshot()._nodes[target._node]._indexInParent );
                         appendInt( &iter, position );
                     }
                     else if ( member == "GetAttributes" )

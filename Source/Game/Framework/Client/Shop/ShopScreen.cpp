@@ -123,12 +123,9 @@ namespace sw
 
     const ShopOffer* ShopScreen::findConfirmedOffer( const vector<ShopOffer>& offers, const ShopOffer& confirmed )
     {
-        for ( const ShopOffer& offer : offers )
-        {
-            if ( offer._offerID == confirmed._offerID )
-                return offer._unitPrice == confirmed._unitPrice && offer._currency == confirmed._currency ? &offer : nullptr;
-        }
-        return nullptr;
+        const ShopOffer* const pOffer = VectorUtil::findBy<&ShopOffer::_offerID>( offers, confirmed._offerID );
+        const bool             bSame  = pOffer != nullptr && pOffer->_unitPrice == confirmed._unitPrice && pOffer->_currency == confirmed._currency;
+        return bSame ? pOffer : nullptr;
     }
 
     void ShopScreen::onConfirmed( UISubsystem& ui, UIScreenHandle shop, const ShopOffer& confirmed, ConfirmDialogResult result )

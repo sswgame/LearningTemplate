@@ -382,7 +382,8 @@ namespace sw
         }
 
         /** @brief 엔진 단계는 실행기 자신의 상태(가상 입력 원천 · 스크린샷 대기열 · 종료 시한)를 만진다. 그래서 문맥을 실행기로 되돌려 쓴다 — 이 단계들은 실행기에만 등록되어 돈다. */
-        static AutomationRunner& asRunner( IAutomationStepContext& context ) { return static_cast<AutomationRunner&>( context ); }
+        static AutomationRunner& asRunner( IAutomationStepContext& context )
+        { return static_cast<AutomationRunner&>( context ); }
 
         // --- 준비(`AutomationStepPrepareFunction`): 입력 단계는 가상 입력 원천으로 옮긴다. 인자는 검사와 같은 `parse*` 로 읽고, 실패하면 버리지 않고 오류다 ---
 
@@ -412,9 +413,11 @@ namespace sw
             return validateSlotAdded( runner._inputScript.addSlot( step._frameIndex, args->_slot, bPressed ) );
         }
 
-        [[nodiscard]] static expected<void> preparePress( IAutomationStepContext& context, const AutomationStep& step ) { return prepareSlotEdge( context, step, true ); }
+        [[nodiscard]] static expected<void> preparePress( IAutomationStepContext& context, const AutomationStep& step )
+        { return prepareSlotEdge( context, step, true ); }
 
-        [[nodiscard]] static expected<void> prepareRelease( IAutomationStepContext& context, const AutomationStep& step ) { return prepareSlotEdge( context, step, false ); }
+        [[nodiscard]] static expected<void> prepareRelease( IAutomationStepContext& context, const AutomationStep& step )
+        { return prepareSlotEdge( context, step, false ); }
 
         [[nodiscard]] static expected<void> prepareTap( IAutomationStepContext& context, const AutomationStep& step )
         {
@@ -456,9 +459,8 @@ namespace sw
          */
         [[nodiscard]] static expected<pair<int32, int32>> findClientPixel( float32 x, float32 y, const utf8* pNoWindowReason )
         {
-            const MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
-            const GenericWindow*             pWindow     = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
-            const bool                       bNoWindow   = pWindow == nullptr || pWindow->getWidth() == 0 || pWindow->getHeight() == 0;
+            const GenericWindow* pWindow   = MainWindowSubsystem::findMainWindow();
+            const bool           bNoWindow = pWindow == nullptr || pWindow->getWidth() == 0 || pWindow->getHeight() == 0;
             if ( bNoWindow )
                 return unexpected( Error{ ErrorType::Unsupported, pNoWindowReason } );
             return pair<int32, int32>{ MathUtil::roundToInt<int32>( x * static_cast<float32>( pWindow->getWidth() - 1 ) ),
@@ -582,8 +584,7 @@ namespace sw
                 runner._run._expectedExitCode = step.readValidatedProperties<AutomationExpectExitWithinParams>()._exitCode;
                 return true;
             }
-            const MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
-            GenericWindow*                   pWindow     = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
+            GenericWindow* pWindow = MainWindowSubsystem::findMainWindow();
             if ( pWindow == nullptr )
                 runner.recordFailure( step, "there is no window to close" );
             else
@@ -591,9 +592,11 @@ namespace sw
             return true;
         }
 
-        static bool runCloseWindow( IAutomationStepContext& context, const AutomationStep& step ) { return startExitDeadline( asRunner( context ), step, true ); }
+        static bool runCloseWindow( IAutomationStepContext& context, const AutomationStep& step )
+        { return startExitDeadline( asRunner( context ), step, true ); }
 
-        static bool runExpectExitWithin( IAutomationStepContext& context, const AutomationStep& step ) { return startExitDeadline( asRunner( context ), step, false ); }
+        static bool runExpectExitWithin( IAutomationStepContext& context, const AutomationStep& step )
+        { return startExitDeadline( asRunner( context ), step, false ); }
 
         static bool runPass( IAutomationStepContext& context, const AutomationStep& /*step*/ )
         {

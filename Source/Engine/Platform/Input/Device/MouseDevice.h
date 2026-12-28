@@ -177,6 +177,10 @@ namespace sw
         void setPointerInsideState( bool bInside );
 
     private:
+        /** @brief 이번 프레임에 쌓인 원시 이동 · 휠을 지웁니다(프레임 시작 · 끝, 리셋, 순간 값 숨기기). */
+        void clearFrameMotion();
+
+    private:
         static constexpr size_t kButtonCount = kEnumCount<MouseButton>;
 
         /** @brief `hideFrameEdges` 가 따로 둔 이번 프레임의 순간 값입니다. */

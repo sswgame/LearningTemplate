@@ -42,8 +42,7 @@ namespace sw
             template <typename TRead>
             [[nodiscard]] static bool readMainWindow( float64& outValue, TRead read )
             {
-                const MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
-                const GenericWindow*             pWindow     = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
+                const GenericWindow* pWindow = MainWindowSubsystem::findMainWindow();
                 if ( pWindow == nullptr )
                     return false;
                 outValue = read( *pWindow );

@@ -141,6 +141,8 @@ namespace sw
     private:
         /** @brief 로딩 화면 · 페이드 화면 · 실패 알림을 닫습니다. */
         void closeScreens();
+        /** @brief 화면을 띄울 수 있는 UI 시스템이 걸려 있으면 true 입니다. */
+        bool isUIReady() const;
         /** @brief 씬 로드가 끝났습니다 — 실패면 알리고, 성공이면 앞선 실패의 알림을 닫습니다. */
         void onSceneLoadCompleted( const SceneLoadCompletedEvent& event );
         /** @brief 저장이 끝났습니다 — 실패면 알리고(다시 저장), 성공이면 앞선 실패의 알림을 닫습니다. */

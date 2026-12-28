@@ -80,24 +80,23 @@ namespace sw
             Widget& child = *getChild( index );
             if ( child.getVisibility() == WidgetVisibility::Collapsed )
                 continue;
-            const WidgetLayoutSlot& slot = child.getLayoutSlot();
-            const float32           padX = slot._padding._x + slot._padding._z;
-            const float32           padY = slot._padding._y + slot._padding._w;
+            const WidgetLayoutSlot& slot    = child.getLayoutSlot();
+            const float2            padding = UILayoutPass::getPaddingSize( slot._padding );
             float2                  childAvailable{ kUIUnbounded, kUIUnbounded };
             if ( slot._bAutoSize == false )
             {
                 childAvailable._x = UILayoutPass::computeRemaining(
-                    CanvasPanelInternal::computeSpan( slot._anchorMin._x, slot._anchorMax._x, slot._offsetMin._x, slot._offsetMax._x, availableSize._x ), padX );
+                    CanvasPanelInternal::computeSpan( slot._anchorMin._x, slot._anchorMax._x, slot._offsetMin._x, slot._offsetMax._x, availableSize._x ), padding._x );
                 childAvailable._y = UILayoutPass::computeRemaining(
-                    CanvasPanelInternal::computeSpan( slot._anchorMin._y, slot._anchorMax._y, slot._offsetMin._y, slot._offsetMax._y, availableSize._y ), padY );
+                    CanvasPanelInternal::computeSpan( slot._anchorMin._y, slot._anchorMax._y, slot._offsetMin._y, slot._offsetMax._y, availableSize._y ), padding._y );
             }
             const float2 desired = UILayoutPass::measure( child, context, childAvailable );
 
             const bool bTopLeftAnchored = slot._anchorMin._x == 0.0f && slot._anchorMin._y == 0.0f && slot._anchorMax._x == 0.0f && slot._anchorMax._y == 0.0f;
             if ( bTopLeftAnchored == false )
                 continue;
-            const float32 right  = slot._bAutoSize ? slot._offsetMin._x + desired._x + padX : slot._offsetMax._x;
-            const float32 bottom = slot._bAutoSize ? slot._offsetMin._y + desired._y + padY : slot._offsetMax._y;
+            const float32 right  = slot._bAutoSize ? slot._offsetMin._x + desired._x + padding._x : slot._offsetMax._x;
+            const float32 bottom = slot._bAutoSize ? slot._offsetMin._y + desired._y + padding._y : slot._offsetMax._y;
             extent._x            = MathUtil::max( extent._x, right );
             extent._y            = MathUtil::max( extent._y, bottom );
         }
@@ -119,9 +118,9 @@ namespace sw
             if ( slot._bAutoSize )
             {
                 // 자동 크기는 패널보다 커지지 않는다. 원하는 크기가 화면보다 크면(작은 해상도 × 큰 배율) 패널에 맞춰 줄이고, 안쪽 스크롤이 나머지를 받는다.
-                const float2  desired = child.getDesiredSize();
-                const float32 width   = MathUtil::min( desired._x + slot._padding._x + slot._padding._z, size._x );
-                const float32 height  = MathUtil::min( desired._y + slot._padding._y + slot._padding._w, size._y );
+                const float2  outer  = child.getDesiredSize() + UILayoutPass::getPaddingSize( slot._padding );
+                const float32 width  = MathUtil::min( outer._x, size._x );
+                const float32 height = MathUtil::min( outer._y, size._y );
                 CanvasPanelInternal::growEdges( slot._growHorizontal, width, left, right );
                 CanvasPanelInternal::growEdges( slot._growVertical, height, top, bottom );
                 // 줄인 상자가 패널 밖으로 나가지 않게 민다(가운데나 끝 기준으로 커진 상자가 변을 넘을 수 있다).

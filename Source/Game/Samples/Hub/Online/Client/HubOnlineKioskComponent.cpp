@@ -29,6 +29,13 @@ namespace sw
 {
     namespace
     {
+        /** @brief 로그인한 세션과 온라인 흐름입니다. `_pFlow` 는 로그인한 세션이 있을 때만 찹니다(비었으면 요청을 내지 않는다). */
+        struct HubSignedFlow
+        {
+            OnlineSessionSubsystem* _pSession{ AccountClient::findSignedSession() };
+            HubOnlineFlow*          _pFlow{ _pSession != nullptr ? game::findSubsystem<HubOnlineFlow>() : nullptr };
+        };
+
         struct HubOnlineKioskComponentInternal
         {
             static constexpr const utf8* kPostType      = "Post";
@@ -45,18 +52,21 @@ namespace sw
 
             static const utf8* getRoleName( GuildRole role )
             {
-                return role == GuildRole::Master ? SW_LOCKEYREF( "HubKiosk", "RoleMaster" ) : ( role == GuildRole::Officer ? SW_LOCKEYREF( "HubKiosk", "RoleOfficer" ) : SW_LOCKEYREF( "HubKiosk", "RoleMember" ) );
+                if ( role == GuildRole::Master )
+                    return SW_LOCKEYREF( "HubKiosk", "RoleMaster" );
+                if ( role == GuildRole::Officer )
+                    return SW_LOCKEYREF( "HubKiosk", "RoleOfficer" );
+                return SW_LOCKEYREF( "HubKiosk", "RoleMember" );
             }
 
             /** @brief 로그인한 세션으로 길드 요청 @p TMethod 를 냅니다. 세션이나 온라인 흐름이 없으면 false 입니다(결과는 서버 답이 알린다). */
             template <typename TMethod>
             static bool sendGuild( const typename TMethod::Request& request )
             {
-                OnlineSessionSubsystem* const pSession = AccountClient::findSignedSession();
-                HubOnlineFlow* const          pFlow    = pSession != nullptr ? game::findSubsystem<HubOnlineFlow>() : nullptr;
-                if ( pFlow == nullptr )
+                const HubSignedFlow online{};
+                if ( online._pFlow == nullptr )
                     return false;
-                pFlow->getGuildModel().send<TMethod>( *pSession, request );
+                online._pFlow->getGuildModel().send<TMethod>( *online._pSession, request );
                 return true;
             }
 
@@ -91,7 +101,7 @@ namespace sw
     {
         Component::onBeginPlay();
         _usedSubscription       = InteractableComponent::registerCompleted<&HubOnlineKioskComponent::handleUsed>( *this );
-        const bool bAccountType = _type == hashed_string( HubOnlineKioskComponentInternal::kStashType ) || _type == hashed_string( HubOnlineKioskComponentInternal::kGuildType );
+        const bool bAccountType = _type == hashed_string( HubOnlineKioskComponentInternal::kStashType ) || isGuildKiosk();
         const bool bSingleType  = isPost() || isChannelKiosk() || isLobbyKiosk();
         if ( bSingleType == false && bAccountType == false )
             SW_LOG_ERROR_ID( "HubOnlineCounter.UnknownType", "Online counter '%#' has the unknown type '%#' (Post, Stash, Guild, Channel or Lobby)", getOwnerName().c_str(), _type.c_str() );
@@ -107,6 +117,11 @@ namespace sw
     bool HubOnlineKioskComponent::isPost() const
     {
         return _type == hashed_string( HubOnlineKioskComponentInternal::kPostType );
+    }
+
+    bool HubOnlineKioskComponent::isGuildKiosk() const
+    {
+        return _type == hashed_string( HubOnlineKioskComponentInternal::kGuildType );
     }
 
     bool HubOnlineKioskComponent::isChannelKiosk() const
@@ -148,7 +163,7 @@ namespace sw
             _replyState->beginRefresh();
             HubReplyState::sendRead<ServerDirectoryMethod::ListChannels>( session.get<ServerDirectoryClient>(), OnlineNoBody{}, _replyState );
         }
-        else if ( _type == hashed_string( HubOnlineKioskComponentInternal::kGuildType ) )
+        else if ( isGuildKiosk() )
         {
             flow.getGuildModel().refresh( session );
         }
@@ -247,7 +262,7 @@ namespace sw
             populatePostRows( *pSession );
         else if ( isChannelKiosk() )
             populateChannelRows( *pSession );
-        else if ( _type == hashed_string( HubOnlineKioskComponentInternal::kGuildType ) )
+        else if ( isGuildKiosk() )
             populateGuildRows( *pSession, pFlow->getGuildModel() );
         else if ( isLobbyKiosk() )
             populateLobbyRows( *pSession, *pFlow );
@@ -633,11 +648,10 @@ namespace sw
 
     bool HubOnlineKioskComponent::refresh( const hashed_string& /*id*/, int32 /*argument*/ )
     {
-        OnlineSessionSubsystem* const pSession = AccountClient::findSignedSession();
-        HubOnlineFlow* const          pFlow    = pSession != nullptr ? game::findSubsystem<HubOnlineFlow>() : nullptr;
-        if ( pFlow == nullptr )
+        const HubSignedFlow online{};
+        if ( online._pFlow == nullptr )
             return false;
-        requestRefresh( *pSession, *pFlow );
+        requestRefresh( *online._pSession, *online._pFlow );
         return true;
     }
 
@@ -660,133 +674,122 @@ namespace sw
 
     bool HubOnlineKioskComponent::lobbyCreate( const hashed_string& /*id*/, int32 /*argument*/ )
     {
-        OnlineSessionSubsystem* const pSession = AccountClient::findSignedSession();
-        HubOnlineFlow* const          pFlow    = pSession != nullptr ? game::findSubsystem<HubOnlineFlow>() : nullptr;
-        if ( pFlow == nullptr )
+        const HubSignedFlow online{};
+        if ( online._pFlow == nullptr )
             return false;
-        pFlow->requestCreateLobby( *pSession, _lobbyMode, _lobbyCapacity, _lobbyMinigame );
+        online._pFlow->requestCreateLobby( *online._pSession, _lobbyMode, _lobbyCapacity, _lobbyMinigame );
         return true;
     }
 
     bool HubOnlineKioskComponent::lobbyJoin( const hashed_string& /*id*/, int32 argument )
     {
-        OnlineSessionSubsystem* const pSession = AccountClient::findSignedSession();
-        HubOnlineFlow* const          pFlow    = pSession != nullptr ? game::findSubsystem<HubOnlineFlow>() : nullptr;
-        const uint64                  lobbyID  = findShownID( argument );
-        if ( pFlow == nullptr || lobbyID == 0 )
+        const HubSignedFlow online{};
+        const uint64        lobbyID = findShownID( argument );
+        if ( online._pFlow == nullptr || lobbyID == 0 )
             return false;
-        pFlow->requestJoinLobby( *pSession, lobbyID, _lobbyMinigame );
+        online._pFlow->requestJoinLobby( *online._pSession, lobbyID, _lobbyMinigame );
         return true;
     }
 
     bool HubOnlineKioskComponent::lobbyReady( const hashed_string& /*id*/, int32 /*argument*/ )
     {
-        OnlineSessionSubsystem* const pSession = AccountClient::findSignedSession();
-        HubOnlineFlow* const          pFlow    = pSession != nullptr ? game::findSubsystem<HubOnlineFlow>() : nullptr;
-        if ( pFlow == nullptr )
+        const HubSignedFlow online{};
+        if ( online._pFlow == nullptr )
             return false;
-        pFlow->requestReadyLobby( *pSession );
+        online._pFlow->requestReadyLobby( *online._pSession );
         return true;
     }
 
     bool HubOnlineKioskComponent::lobbyStart( const hashed_string& /*id*/, int32 /*argument*/ )
     {
-        OnlineSessionSubsystem* const pSession = AccountClient::findSignedSession();
-        HubOnlineFlow* const          pFlow    = pSession != nullptr ? game::findSubsystem<HubOnlineFlow>() : nullptr;
-        if ( pFlow == nullptr )
+        const HubSignedFlow online{};
+        if ( online._pFlow == nullptr )
             return false;
-        pFlow->requestStartLobby( *pSession );
+        online._pFlow->requestStartLobby( *online._pSession );
         return true;
     }
 
     bool HubOnlineKioskComponent::lobbyKick( const hashed_string& /*id*/, int32 argument )
     {
-        OnlineSessionSubsystem* const pSession = AccountClient::findSignedSession();
-        HubOnlineFlow* const          pFlow    = pSession != nullptr ? game::findSubsystem<HubOnlineFlow>() : nullptr;
-        if ( pFlow == nullptr )
+        const HubSignedFlow online{};
+        if ( online._pFlow == nullptr )
             return false;
-        const AccountClient* const pAccount = pSession->find<AccountClient>();
-        const bool                 bVote    = pAccount == nullptr || pAccount->getIdentity()._accountID != pFlow->getLobby().getOwnerID();
-        return pFlow->requestKickMember( *pSession, argument, KickReason::Other, bVote ); // 창구에는 사유를 고르는 자리가 없다
+        const AccountClient* const pAccount = online._pSession->find<AccountClient>();
+        const bool                 bVote    = pAccount == nullptr || pAccount->getIdentity()._accountID != online._pFlow->getLobby().getOwnerID();
+        return online._pFlow->requestKickMember( *online._pSession, argument, KickReason::Other, bVote ); // 창구에는 사유를 고르는 자리가 없다
     }
 
     bool HubOnlineKioskComponent::lobbyLeave( const hashed_string& /*id*/, int32 /*argument*/ )
     {
-        OnlineSessionSubsystem* const pSession = AccountClient::findSignedSession();
-        HubOnlineFlow* const          pFlow    = pSession != nullptr ? game::findSubsystem<HubOnlineFlow>() : nullptr;
-        if ( pFlow == nullptr )
+        const HubSignedFlow online{};
+        if ( online._pFlow == nullptr )
             return false;
-        pFlow->requestLeaveLobby( *pSession );
+        online._pFlow->requestLeaveLobby( *online._pSession );
         return true;
     }
 
     bool HubOnlineKioskComponent::claimParcel( const hashed_string& /*id*/, int32 argument )
     {
-        OnlineSessionSubsystem* const pSession = AccountClient::findSignedSession();
-        HubOnlineFlow* const          pFlow    = pSession != nullptr ? game::findSubsystem<HubOnlineFlow>() : nullptr;
-        if ( pFlow == nullptr || VectorUtil::isValidIndex( _shownParcels, argument ) == false )
+        const HubSignedFlow online{};
+        if ( online._pFlow == nullptr || VectorUtil::isValidIndex( _shownParcels, argument ) == false )
             return false;
-        pFlow->requestClaimParcel( *pSession, _shownParcels[static_cast<size_t>( argument )]._mailKey, _shownParcels[static_cast<size_t>( argument )]._type );
+        const MailView& parcel = _shownParcels[static_cast<size_t>( argument )];
+        online._pFlow->requestClaimParcel( *online._pSession, parcel._mailKey, parcel._type );
         return true;
     }
 
     bool HubOnlineKioskComponent::returnParcel( const hashed_string& /*id*/, int32 argument )
     {
-        OnlineSessionSubsystem* const pSession = AccountClient::findSignedSession();
-        HubOnlineFlow* const          pFlow    = pSession != nullptr ? game::findSubsystem<HubOnlineFlow>() : nullptr;
-        if ( pFlow == nullptr || VectorUtil::isValidIndex( _shownParcels, argument ) == false )
+        const HubSignedFlow online{};
+        if ( online._pFlow == nullptr || VectorUtil::isValidIndex( _shownParcels, argument ) == false )
             return false;
-        pFlow->requestReturnParcel( *pSession, _shownParcels[static_cast<size_t>( argument )]._mailKey, _shownParcels[static_cast<size_t>( argument )]._type );
+        const MailView& parcel = _shownParcels[static_cast<size_t>( argument )];
+        online._pFlow->requestReturnParcel( *online._pSession, parcel._mailKey, parcel._type );
         return true;
     }
 
     bool HubOnlineKioskComponent::send( const hashed_string& /*id*/, int32 argument )
     {
-        OnlineSessionSubsystem* const pSession = AccountClient::findSignedSession();
-        HubOnlineFlow* const          pFlow    = pSession != nullptr ? game::findSubsystem<HubOnlineFlow>() : nullptr;
-        if ( pFlow == nullptr || VectorUtil::isValidIndex( _shownRecipients, argument ) == false )
+        const HubSignedFlow online{};
+        if ( online._pFlow == nullptr || VectorUtil::isValidIndex( _shownRecipients, argument ) == false )
             return false;
-        pFlow->requestSendParcel( *pSession, _shownRecipients[static_cast<size_t>( argument )], _amount, false );
+        online._pFlow->requestSendParcel( *online._pSession, _shownRecipients[static_cast<size_t>( argument )], _amount, false );
         return true;
     }
 
     bool HubOnlineKioskComponent::sendCashOnDelivery( const hashed_string& /*id*/, int32 argument )
     {
-        OnlineSessionSubsystem* const pSession = AccountClient::findSignedSession();
-        HubOnlineFlow* const          pFlow    = pSession != nullptr ? game::findSubsystem<HubOnlineFlow>() : nullptr;
-        if ( pFlow == nullptr || VectorUtil::isValidIndex( _shownRecipients, argument ) == false )
+        const HubSignedFlow online{};
+        if ( online._pFlow == nullptr || VectorUtil::isValidIndex( _shownRecipients, argument ) == false )
             return false;
-        pFlow->requestSendParcel( *pSession, _shownRecipients[static_cast<size_t>( argument )], _amount, true );
+        online._pFlow->requestSendParcel( *online._pSession, _shownRecipients[static_cast<size_t>( argument )], _amount, true );
         return true;
     }
 
     bool HubOnlineKioskComponent::stashAdd( const hashed_string& /*id*/, int32 /*argument*/ ) const
     {
-        OnlineSessionSubsystem* const pSession = AccountClient::findSignedSession();
-        HubOnlineFlow* const          pFlow    = pSession != nullptr ? game::findSubsystem<HubOnlineFlow>() : nullptr;
-        if ( pFlow == nullptr )
+        const HubSignedFlow online{};
+        if ( online._pFlow == nullptr )
             return false;
-        pFlow->requestStashMove( *pSession, _amount, true );
+        online._pFlow->requestStashMove( *online._pSession, _amount, true );
         return true;
     }
 
     bool HubOnlineKioskComponent::stashTake( const hashed_string& /*id*/, int32 /*argument*/ ) const
     {
-        OnlineSessionSubsystem* const pSession = AccountClient::findSignedSession();
-        HubOnlineFlow* const          pFlow    = pSession != nullptr ? game::findSubsystem<HubOnlineFlow>() : nullptr;
-        if ( pFlow == nullptr )
+        const HubSignedFlow online{};
+        if ( online._pFlow == nullptr )
             return false;
-        pFlow->requestStashMove( *pSession, _amount, false );
+        online._pFlow->requestStashMove( *online._pSession, _amount, false );
         return true;
     }
 
     bool HubOnlineKioskComponent::stashExpand( const hashed_string& /*id*/, int32 /*argument*/ )
     {
-        OnlineSessionSubsystem* const pSession = AccountClient::findSignedSession();
-        HubOnlineFlow* const          pFlow    = pSession != nullptr ? game::findSubsystem<HubOnlineFlow>() : nullptr;
-        if ( pFlow == nullptr )
+        const HubSignedFlow online{};
+        if ( online._pFlow == nullptr )
             return false;
-        pFlow->requestStashExpand( *pSession );
+        online._pFlow->requestStashExpand( *online._pSession );
         return true;
     }
 } // namespace sw

@@ -62,27 +62,23 @@ namespace sw
 
     float2 BorderPanel::computeDesiredSize( const UILayoutContext& context, const float2& availableSize ) const
     {
-        const float4  padding = computeEffectivePadding();
-        const float32 padX    = padding._x + padding._z;
-        const float32 padY    = padding._y + padding._w;
+        const float2 padding = UILayoutPass::getPaddingSize( computeEffectivePadding() );
         if ( getChildCount() == 0 )
-            return float2{ padX, padY };
-        Widget&       child        = *getChild( 0 );
-        const float4& childPadding = child.getLayoutSlot()._padding;
-        const float32 childPadX    = childPadding._x + childPadding._z;
-        const float32 childPadY    = childPadding._y + childPadding._w;
-        const float2  childAvailable{ UILayoutPass::computeRemaining( availableSize._x, padX + childPadX ),
-                                      UILayoutPass::computeRemaining( availableSize._y, padY + childPadY ) };
-        const float2  desired = UILayoutPass::measure( child, context, childAvailable );
-        return float2{ desired._x + childPadX + padX, desired._y + childPadY + padY };
+            return padding;
+        Widget&      child        = *getChild( 0 );
+        const float2 childPadding = UILayoutPass::getPaddingSize( child.getLayoutSlot()._padding );
+        const float2 childAvailable{ UILayoutPass::computeRemaining( availableSize._x, padding._x + childPadding._x ),
+                                     UILayoutPass::computeRemaining( availableSize._y, padding._y + childPadding._y ) };
+        return UILayoutPass::measure( child, context, childAvailable ) + childPadding + padding;
     }
 
     void BorderPanel::arrangeChildren( const UILayoutContext& context, const float2& size )
     {
         if ( getChildCount() == 0 )
             return;
-        const float4 padding = computeEffectivePadding();
-        const float2 inner{ MathUtil::max( 0.0f, size._x - padding._x - padding._z ), MathUtil::max( 0.0f, size._y - padding._y - padding._w ) };
+        const float4 padding     = computeEffectivePadding();
+        const float2 paddingSize = UILayoutPass::getPaddingSize( padding );
+        const float2 inner{ MathUtil::max( 0.0f, size._x - paddingSize._x ), MathUtil::max( 0.0f, size._y - paddingSize._y ) };
         arrangeChild( context, *getChild( 0 ), float2{ padding._x, padding._y }, inner );
     }
 

@@ -4,7 +4,6 @@
 
 #include "Core/Base/EnumUtil.h"
 #include "Core/Base/PlatformOSHeaders.h"
-#include "Core/Container/map.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/PackedValues.h"
 #include "Core/Module/DynamicLibrary.h"
@@ -82,6 +81,41 @@ namespace sw
             {
                 static const PFN_XInputGetBatteryInformation s_pfn = reinterpret_cast<PFN_XInputGetBatteryInformation>( findXInputProc( "XInputGetBatteryInformation" ) );
                 return s_pfn;
+            }
+
+            /** @brief XInput 스틱 값(int16)을 [-1, 1] 축 값으로 옮깁니다. */
+            static float32 toStick( SHORT value ) { return MathUtil::clamp( static_cast<float32>( value ) / kThumbAxisMax, -1.0f, 1.0f ); }
+
+            static GamepadBatteryType toBatteryType( BYTE type )
+            {
+                switch ( type )
+                {
+                    case BATTERY_TYPE_WIRED:
+                        return GamepadBatteryType::Wired;
+                    case BATTERY_TYPE_ALKALINE:
+                        return GamepadBatteryType::Alkaline;
+                    case BATTERY_TYPE_NIMH:
+                        return GamepadBatteryType::Nimh;
+                    case BATTERY_TYPE_DISCONNECTED:
+                        return GamepadBatteryType::Disconnected;
+                    default:
+                        return GamepadBatteryType::Unknown;
+                }
+            }
+
+            static GamepadBatteryLevel toBatteryLevel( BYTE level )
+            {
+                switch ( level )
+                {
+                    case BATTERY_LEVEL_LOW:
+                        return GamepadBatteryLevel::Low;
+                    case BATTERY_LEVEL_MEDIUM:
+                        return GamepadBatteryLevel::Medium;
+                    case BATTERY_LEVEL_FULL:
+                        return GamepadBatteryLevel::Full;
+                    default:
+                        return GamepadBatteryLevel::Empty;
+                }
             }
 
             /** @brief XInput 버튼 비트와 엔진 버튼의 짝입니다. */
@@ -175,10 +209,10 @@ namespace sw
 
         // 스틱 축(0 ~ 3)은 데드존 없이 그대로 둔다. 트리거는 `setAxis`(4, 5)를 거쳐 데드존을 적용한다 — 리눅스 조이스틱, 원시 이벤트, 에디터 시뮬레이터와 같은 경로다.
         using Axis = GamepadDevice::Axis;
-        pad.setAxis( Axis::LeftX, MathUtil::clamp( static_cast<float32>( state.Gamepad.sThumbLX ) / XInputGamepadBackendInternal::kThumbAxisMax, -1.0f, 1.0f ) );
-        pad.setAxis( Axis::LeftY, MathUtil::clamp( static_cast<float32>( state.Gamepad.sThumbLY ) / XInputGamepadBackendInternal::kThumbAxisMax, -1.0f, 1.0f ) );
-        pad.setAxis( Axis::RightX, MathUtil::clamp( static_cast<float32>( state.Gamepad.sThumbRX ) / XInputGamepadBackendInternal::kThumbAxisMax, -1.0f, 1.0f ) );
-        pad.setAxis( Axis::RightY, MathUtil::clamp( static_cast<float32>( state.Gamepad.sThumbRY ) / XInputGamepadBackendInternal::kThumbAxisMax, -1.0f, 1.0f ) );
+        pad.setAxis( Axis::LeftX, XInputGamepadBackendInternal::toStick( state.Gamepad.sThumbLX ) );
+        pad.setAxis( Axis::LeftY, XInputGamepadBackendInternal::toStick( state.Gamepad.sThumbLY ) );
+        pad.setAxis( Axis::RightX, XInputGamepadBackendInternal::toStick( state.Gamepad.sThumbRX ) );
+        pad.setAxis( Axis::RightY, XInputGamepadBackendInternal::toStick( state.Gamepad.sThumbRY ) );
         pad.setAxis( Axis::LeftTrigger, unorm8::fromRaw( static_cast<uint8>( state.Gamepad.bLeftTrigger ) ).toFloat() );
         pad.setAxis( Axis::RightTrigger, unorm8::fromRaw( static_cast<uint8>( state.Gamepad.bRightTrigger ) ).toFloat() );
     }
@@ -210,18 +244,18 @@ namespace sw
 
     bool XInputGamepadBackend::setVibration( float32 leftMotor, float32 rightMotor )
     {
+        const float32 clampedLeft  = MathUtil::clamp( leftMotor, 0.0f, 1.0f );
+        const float32 clampedRight = MathUtil::clamp( rightMotor, 0.0f, 1.0f );
         if ( _hidPad.isOpen() )
-            return _hidPad.setVibration( MathUtil::clamp( leftMotor, 0.0f, 1.0f ), MathUtil::clamp( rightMotor, 0.0f, 1.0f ) );
+            return _hidPad.setVibration( clampedLeft, clampedRight );
 
         XInputGamepadBackendInternal::PFN_XInputSetState pfnSetState = XInputGamepadBackendInternal::resolveXInputSetState();
         if ( pfnSetState == nullptr || _xInputUser.has_value() == false )
             return true;
 
         XINPUT_VIBRATION vibration{};
-        const float32    clampedLeft  = MathUtil::clamp( leftMotor, 0.0f, 1.0f );
-        const float32    clampedRight = MathUtil::clamp( rightMotor, 0.0f, 1.0f );
-        vibration.wLeftMotorSpeed     = static_cast<WORD>( clampedLeft * XInputGamepadBackendInternal::kMotorSpeedMax );
-        vibration.wRightMotorSpeed    = static_cast<WORD>( clampedRight * XInputGamepadBackendInternal::kMotorSpeedMax );
+        vibration.wLeftMotorSpeed  = static_cast<WORD>( clampedLeft * XInputGamepadBackendInternal::kMotorSpeedMax );
+        vibration.wRightMotorSpeed = static_cast<WORD>( clampedRight * XInputGamepadBackendInternal::kMotorSpeedMax );
         pfnSetState( *_xInputUser, &vibration );
         return true;
     }
@@ -252,22 +286,8 @@ namespace sw
         XINPUT_BATTERY_INFORMATION batteryInfo{};
         if ( pfnGetBatteryInformation( *_xInputUser, BATTERY_DEVTYPE_GAMEPAD, &batteryInfo ) == ERROR_SUCCESS )
         {
-            static const map<BYTE, GamepadBatteryType> s_batteryTypeMap{
-                {       BATTERY_TYPE_WIRED,        GamepadBatteryType::Wired},
-                {    BATTERY_TYPE_ALKALINE,     GamepadBatteryType::Alkaline},
-                {        BATTERY_TYPE_NIMH,         GamepadBatteryType::Nimh},
-                {BATTERY_TYPE_DISCONNECTED, GamepadBatteryType::Disconnected},
-            };
-            static const map<BYTE, GamepadBatteryLevel> s_batteryLevelMap{
-                { BATTERY_LEVEL_EMPTY,  GamepadBatteryLevel::Empty},
-                {   BATTERY_LEVEL_LOW,    GamepadBatteryLevel::Low},
-                {BATTERY_LEVEL_MEDIUM, GamepadBatteryLevel::Medium},
-                {  BATTERY_LEVEL_FULL,   GamepadBatteryLevel::Full},
-            };
-            const auto iterType  = s_batteryTypeMap.find( batteryInfo.BatteryType );
-            const auto iterLevel = s_batteryLevelMap.find( batteryInfo.BatteryLevel );
-            info._type           = iterType != s_batteryTypeMap.end() ? iterType->second : GamepadBatteryType::Unknown;
-            info._level          = iterLevel != s_batteryLevelMap.end() ? iterLevel->second : GamepadBatteryLevel::Empty;
+            info._type  = XInputGamepadBackendInternal::toBatteryType( batteryInfo.BatteryType );
+            info._level = XInputGamepadBackendInternal::toBatteryLevel( batteryInfo.BatteryLevel );
         }
         return info;
     }

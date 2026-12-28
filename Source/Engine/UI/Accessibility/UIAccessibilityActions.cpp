@@ -59,7 +59,7 @@ namespace sw
         Widget* pWidget = UIAccessibilityActionsInternal::findEnabledWidget( ui, screen, widget );
         if ( pWidget == nullptr )
             return false;
-        WidgetTree&  tree = ui.findScreen( UIScreenHandle{ screen } )->getTree();
+        WidgetTree&  tree = *pWidget->getTree();
         UIWidgetPath path{};
         if ( UIWidgetPath::makePathTo( tree, widget, path ) == false )
             return false;
@@ -73,9 +73,10 @@ namespace sw
 
     bool UIAccessibilityActions::focus( UISubsystem& ui, uint32 screen, const WidgetID& widget )
     {
-        if ( UIAccessibilityActionsInternal::findEnabledWidget( ui, screen, widget ) == nullptr )
+        Widget* pWidget = UIAccessibilityActionsInternal::findEnabledWidget( ui, screen, widget );
+        if ( pWidget == nullptr )
             return false;
-        const bool bFocused = ui.getInputRouter().getFocusManager().setFocus( ui.findScreen( UIScreenHandle{ screen } )->getTree(), widget );
+        const bool bFocused = ui.getInputRouter().getFocusManager().setFocus( *pWidget->getTree(), widget );
         engine::getSubsystem<UIAccessibilitySubsystem>().invalidateSnapshot(); // 포커스 상태가 노드에 들어 있다
         return bFocused;
     }

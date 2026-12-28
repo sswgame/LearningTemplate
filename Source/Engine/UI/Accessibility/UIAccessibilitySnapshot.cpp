@@ -6,7 +6,6 @@
 
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/UI/Widget/TextWidget.h"
-#include "Engine/UI/WidgetTree/PanelWidget.h"
 #include "Engine/UI/WidgetTree/Widget.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
 
@@ -69,12 +68,9 @@ namespace sw
                     if ( bLeaf )
                         return;
                 }
-                PanelWidget* pPanel = widget.asPanel();
-                if ( pPanel == nullptr )
-                    return;
-                for ( uint32 childIndex = 0; childIndex < pPanel->getChildCount(); ++childIndex )
+                for ( const unique_ptr<Widget>& child : widget.getChildren() )
                 {
-                    visit( *pPanel->getChild( childIndex ), nodeIndex, screen, focusedWidget, inoutSnapshot );
+                    visit( *child, nodeIndex, screen, focusedWidget, inoutSnapshot );
                 }
             }
 
@@ -99,12 +95,9 @@ namespace sw
                     }
                     return;
                 }
-                PanelWidget* pPanel = widget.asPanel();
-                if ( pPanel == nullptr )
-                    return;
-                for ( uint32 childIndex = 0; childIndex < pPanel->getChildCount(); ++childIndex )
+                for ( const unique_ptr<Widget>& child : widget.getChildren() )
                 {
-                    appendLabel( *pPanel->getChild( childIndex ), inoutLabel );
+                    appendLabel( *child, inoutLabel );
                 }
             }
         };
@@ -201,11 +194,6 @@ namespace sw
             child = _nodes[*child]._nextSibling;
         }
         return child.has_value() && _nodes[*child]._indexInParent == index ? child : nullopt;
-    }
-
-    uint32 UIAccessibilitySnapshot::computeIndexInParent( uint32 node ) const
-    {
-        return _nodes[node]._indexInParent;
     }
 
     void UIAccessibilitySnapshot::appendTree( const WidgetTree& tree, uint32 screen, const WidgetID& focusedWidget, UIAccessibilitySnapshot& inoutSnapshot )
