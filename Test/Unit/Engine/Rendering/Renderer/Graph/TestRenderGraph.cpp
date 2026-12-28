@@ -99,7 +99,7 @@ namespace
     }
 
     /** @brief @p resource 의 배리어만 고릅니다. */
-    vector<RenderGraphBarrier> findBarriersFor( const vector<RenderGraphBarrier>& barriers, hashed_string resource )
+    vector<RenderGraphBarrier> findBarriersFor( const vector<RenderGraphBarrier>& barriers, const hashed_string& resource )
     {
         vector<RenderGraphBarrier> foundList;
         for ( const RenderGraphBarrier& barrier : barriers )
@@ -122,7 +122,7 @@ namespace
     }
 
     /** @brief @p barriers 에서 자원 @p resource 를 접근 @p access 로 옮기는 전이가 있으면 true 입니다. */
-    bool hasBarrier( const vector<RenderGraphBarrier>& barriers, hashed_string resource, RenderGraphAccess access )
+    bool hasBarrier( const vector<RenderGraphBarrier>& barriers, const hashed_string& resource, RenderGraphAccess access )
     {
         for ( const RenderGraphBarrier& barrier : barriers )
         {
@@ -161,7 +161,7 @@ SW_TEST_CASE( RenderGraphTest, RenderGraphInfersOnlyChangedBarriers )
         }
     } ) );
 
-    auto countFor = [&issuedBarriers]( hashed_string resource ) -> uint32
+    auto countFor = [&issuedBarriers]( const hashed_string& resource ) -> uint32
     {
         uint32 count{ 0 };
         for ( const RenderGraphBarrier& barrier : issuedBarriers )

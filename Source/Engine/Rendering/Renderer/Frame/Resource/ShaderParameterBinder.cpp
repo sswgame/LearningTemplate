@@ -24,7 +24,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     // EngineConstantValues
     // ------------------------------------------------------------------------------
-    void EngineConstantValues::setBytes( hashed_string name, const void* pData, uint32 byteSize )
+    void EngineConstantValues::setBytes( const hashed_string& name, const void* pData, uint32 byteSize )
     {
         const bool bInvalidValueBytes = pData == nullptr || byteSize == 0 || byteSize > kMaxValueBytes;
         if ( bInvalidValueBytes )
@@ -62,27 +62,27 @@ namespace sw
         return constant.has_value() ? EngineConstantInfo::getBuffer( *constant ) : EngineConstantBuffer::Pass;
     }
 
-    void EngineConstantValues::setMatrix( hashed_string name, const float4x4& value )
+    void EngineConstantValues::setMatrix( const hashed_string& name, const float4x4& value )
     {
         setBytes( name, &value, sizeof( float4x4 ) );
     }
 
-    void EngineConstantValues::setFloat4( hashed_string name, const float4& value )
+    void EngineConstantValues::setFloat4( const hashed_string& name, const float4& value )
     {
         setBytes( name, &value, sizeof( float4 ) );
     }
 
-    void EngineConstantValues::setFloat( hashed_string name, float32 value )
+    void EngineConstantValues::setFloat( const hashed_string& name, float32 value )
     {
         setBytes( name, &value, sizeof( float32 ) );
     }
 
-    void EngineConstantValues::setUint( hashed_string name, uint32 value )
+    void EngineConstantValues::setUint( const hashed_string& name, uint32 value )
     {
         setBytes( name, &value, sizeof( uint32 ) );
     }
 
-    const uint8* EngineConstantValues::find( hashed_string name, uint32& outSize ) const
+    const uint8* EngineConstantValues::find( const hashed_string& name, uint32& outSize ) const
     {
         const uint32 found = findIndex( name );
         if ( found == constant::invalid_index::kUint32 )
@@ -94,7 +94,7 @@ namespace sw
         return _entries[found]._data.data();
     }
 
-    void EngineConstantValues::remove( hashed_string name )
+    void EngineConstantValues::remove( const hashed_string& name )
     {
         const uint32 found = findIndex( name );
         if ( found == constant::invalid_index::kUint32 )

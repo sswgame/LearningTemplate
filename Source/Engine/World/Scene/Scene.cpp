@@ -945,7 +945,7 @@ namespace sw
 
     void Scene::registerReferenceResolver( NodeBuildContext& context ) const
     {
-        context._batch.setExternalResolver( SW_DELEGATE_LAMBDA( SavedObjectResolver, [this]( uint64 fileID, hashed_string name )
+        context._batch.setExternalResolver( SW_DELEGATE_LAMBDA( SavedObjectResolver, [this]( uint64 fileID, const hashed_string& name )
         { return findReferenceTarget( fileID, name ); } ) );
     }
 

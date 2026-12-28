@@ -46,15 +46,15 @@ namespace sw
             , _reserved{ 0 } {}
 
         /** @brief float32 값을 넣습니다. */
-        void setFloat( hashed_string key, float32 value );
+        void setFloat( const hashed_string& key, float32 value );
         /** @brief float32 값을 읽습니다. */
-        float32 getFloat( hashed_string key, float32 defaultValue = 0.0f ) const;
+        float32 getFloat( const hashed_string& key, float32 defaultValue = 0.0f ) const;
         /** @brief 문자열 값을 넣습니다. */
-        void setString( hashed_string key, string_view value );
+        void setString( const hashed_string& key, string_view value );
         /** @brief 문자열 값을 읽습니다. */
-        string getString( hashed_string key ) const;
+        string getString( const hashed_string& key ) const;
         /** @brief 키 하나를 지웁니다(float · 문자열 모두). */
-        void remove( hashed_string key );
+        void remove( const hashed_string& key );
         /** @brief 비웁니다. */
         void clear();
         /**

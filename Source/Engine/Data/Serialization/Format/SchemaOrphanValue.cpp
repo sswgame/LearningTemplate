@@ -42,7 +42,7 @@ namespace sw
                 { std::destroy_at( static_cast<T*>( pValue ) ); } };
             }
 
-            static const ScratchValueOps* findScratchOps( const hashed_string typeName )
+            static const ScratchValueOps* findScratchOps( const hashed_string& typeName )
             {
                 static constexpr ScratchValueOps kOps[] = {
                     makeScratchOps<string>( PredefinedNameType::NameType_string ), makeScratchOps<hashed_string>( PredefinedNameType::NameType_hashed_string ),
@@ -127,14 +127,14 @@ namespace sw
                 return true;
             }
 
-            static bool isStringType( hashed_string typeName )
+            static bool isStringType( const hashed_string& typeName )
             {
                 return typeName.isPredefinedType( PredefinedNameType::NameType_string ) ||
                        typeName.isPredefinedType( PredefinedNameType::NameType_hashed_string );
             }
 
             /** @brief 기록 타입이 대상과 다른 enum 이면 그 EnumInfo 를 반환합니다. 같은 enum 을 다른 이름(FQN, 짧은 이름, 별칭)으로 부른 것이면 nullptr 입니다. */
-            static const EnumInfo* findOtherWireEnum( hashed_string targetTypeName, hashed_string wireTypeName )
+            static const EnumInfo* findOtherWireEnum( const hashed_string& targetTypeName, const hashed_string& wireTypeName )
             {
                 if ( wireTypeName.empty() )
                     return nullptr;
@@ -149,7 +149,7 @@ namespace sw
              * @brief 기록 enum 의 payload 를 열거자 이름(텍스트)으로 만듭니다. XML 이 그 필드에 적었을 텍스트입니다(비트플래그는 `A | B`).
              * @details payload 를 끝까지 읽지 못하거나 모르는 열거자면 false 다. enum 은 자기 크기만큼만 쓰이므로 0 으로 둔 int64 위치에 읽는다.
              */
-            static bool formatWireEnumToString( const uint8* pPayload, size_t payloadSize, hashed_string wireTypeName, const SerializeContext& context,
+            static bool formatWireEnumToString( const uint8* pPayload, size_t payloadSize, const hashed_string& wireTypeName, const SerializeContext& context,
                                                 BinaryWireVersion wireVersion, string& outText )
             {
                 int64  wireValue{ 0 };
@@ -167,7 +167,7 @@ namespace sw
              * @brief 글 하나로 읽는 숫자(불리언 · 정수 · 실수 · 성분이 하나인 압축 타입)인지 확인합니다.
              * @details 이름 목록이 아니라 내장 타입 표의 갈래(`ReflectBuiltinType`)로 가른다 — 표에 타입이 늘어도 숫자로 잘못 분류되지 않는다.
              */
-            static bool isNumericTypeName( hashed_string typeName )
+            static bool isNumericTypeName( const hashed_string& typeName )
             {
                 const ReflectBuiltinType builtinClass = ReflectBuiltinInfo::getBuiltinType( ReflectBuiltinInfo::findBuiltinIndex( typeName, engine::getSubsystem<TypeRegistry>() ) ); // 기록 타입의 이름이라 칸 묶음이 없다
                 return builtinClass == ReflectBuiltinType::Bool || builtinClass == ReflectBuiltinType::Number;
@@ -215,7 +215,7 @@ namespace sw
              * @details 미리 정의된 이름만 본다. 타입 레지스트리에 기대지 않으므로 원시 타입을 등록하기 전에도 같은 결과를 낸다.
              *          크기만으로는 타입을 가를 수 없다(`sizeof(float32) == sizeof(int32)`) — 크기로 고르면 `1.5f` 가 비트값 `"1069547520"` 으로 적힌다.
              */
-            static const WireScalar* findWireScalar( const hashed_string typeName )
+            static const WireScalar* findWireScalar( const hashed_string& typeName )
             {
                 static constexpr WireScalar kScalars[] = {
                     { PredefinedNameType::NameType_float32, &formatPODAs<float32, float32> },
@@ -303,7 +303,7 @@ namespace sw
             SchemaOrphanValueInternal::applyToProperties( pInstance, typeInfo, SchemaOrphanValueInternal::ScratchStep::Destroy );
     }
 
-    bool SchemaReadUtil::isValueOnlyCoercion( hashed_string targetTypeName, hashed_string wireTypeName )
+    bool SchemaReadUtil::isValueOnlyCoercion( const hashed_string& targetTypeName, const hashed_string& wireTypeName )
     {
         if ( wireTypeName.empty() || wireTypeName == targetTypeName )
             return false;
@@ -320,8 +320,8 @@ namespace sw
         return engine::getSubsystem<TypeRegistry>().findWireTypeNameByHash( wireTypeHash );
     }
 
-    FieldReadResult SchemaReadUtil::tryCoerceBinaryPayload( MutableValueAddress value, hashed_string targetTypeName, const uint8* pPayload, size_t payloadSize,
-                                                            const SerializeContext& context, hashed_string wireTypeName, BinaryWireVersion wireVersion )
+    FieldReadResult SchemaReadUtil::tryCoerceBinaryPayload( MutableValueAddress value, const hashed_string& targetTypeName, const uint8* pPayload, size_t payloadSize,
+                                                            const SerializeContext& context, const hashed_string& wireTypeName, BinaryWireVersion wireVersion )
     {
         void* const pValuePointer = value.get();
         if ( pValuePointer == nullptr || pPayload == nullptr )
@@ -381,7 +381,7 @@ namespace sw
     }
 
     FieldReadResult SchemaReadUtil::tryCoercePropertyBinary( const PropertyInfo& prop, const MutableObjectAddress instance, const uint8* pPayload, const size_t payloadSize,
-                                                             const SerializeContext& context, const hashed_string wireTypeName, const BinaryWireVersion wireVersion )
+                                                             const SerializeContext& context, const hashed_string& wireTypeName, const BinaryWireVersion wireVersion )
     {
         void* const pInstance = instance.get();
         if ( pInstance == nullptr )
@@ -429,13 +429,13 @@ namespace sw
         return pValue != nullptr && SchemaReadUtil::parseTextValueCoerced( MutableValueAddress{ pValue }, prop._typeName, prop.findValueBinding(), valueString, context );
     }
 
-    bool SchemaReadUtil::parseTextValueCoerced( MutableValueAddress value, hashed_string typeName, string_view valueString,
+    bool SchemaReadUtil::parseTextValueCoerced( MutableValueAddress value, const hashed_string& typeName, string_view valueString,
                                                 const SerializeContext& context )
     {
         return SchemaReadUtil::parseTextValueCoerced( value, typeName, nullptr, valueString, context );
     }
 
-    bool SchemaReadUtil::parseTextValueCoerced( MutableValueAddress value, hashed_string typeName, const ReflectValueBinding* pBinding, string_view valueString,
+    bool SchemaReadUtil::parseTextValueCoerced( MutableValueAddress value, const hashed_string& typeName, const ReflectValueBinding* pBinding, string_view valueString,
                                                 const SerializeContext& context )
     {
         void* const pValuePointer = value.get();
@@ -581,7 +581,7 @@ namespace sw
         return orphan;
     }
 
-    SchemaOrphanValue SchemaOrphanValue::makeBinary( const hashed_string name, const uint32 nameHash, const uint32 wireTypeHash, const uint8* pBytes, const uint32 byteCount,
+    SchemaOrphanValue SchemaOrphanValue::makeBinary( const hashed_string& name, const uint32 nameHash, const uint32 wireTypeHash, const uint8* pBytes, const uint32 byteCount,
                                                      const BinaryWireVersion wireVersion )
     {
         SchemaOrphanValue orphan;

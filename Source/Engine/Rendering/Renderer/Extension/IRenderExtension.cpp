@@ -40,7 +40,7 @@ namespace sw
         return _pExecutor->drawExtensionElements( *_pPassContext, *_pPass, constants );
     }
 
-    ExtensionConstant ExtensionConstant::fromSRGB( hashed_string name, const float4& srgb )
+    ExtensionConstant ExtensionConstant::fromSRGB( const hashed_string& name, const float4& srgb )
     {
         return ExtensionConstant{ name, Color::decodeSRGB( srgb ) };
     }

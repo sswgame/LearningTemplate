@@ -716,7 +716,7 @@ namespace sw
         }
     } // namespace
 
-    ReflectedValue::ReflectedValue( hashed_string typeName, TaskValue value )
+    ReflectedValue::ReflectedValue( const hashed_string& typeName, TaskValue value )
         : _typeName{ typeName }
         , _value{ std::move( value ) }
     {

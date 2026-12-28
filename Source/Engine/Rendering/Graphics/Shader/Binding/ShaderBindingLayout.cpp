@@ -277,7 +277,7 @@ namespace sw
         }
     }
 
-    const ShaderBindingSlot* ShaderBindingLayout::find( hashed_string name ) const
+    const ShaderBindingSlot* ShaderBindingLayout::find( const hashed_string& name ) const
     {
         auto it = _nameToSlot.find( name );
         return it != _nameToSlot.end() ? &_slots[it->second] : nullptr;

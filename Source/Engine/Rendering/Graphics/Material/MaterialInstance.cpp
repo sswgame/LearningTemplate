@@ -54,7 +54,7 @@ namespace sw
             }
 
             /** @brief 값을 넣거나 바꿉니다. 이미 같은 값이면 false 입니다(매 프레임 같은 키워드를 켜는 코드가 퍼뮤테이션 변경을 적지 않게). */
-            static bool insertOrAssign( vector<pair<hashed_string, bool>>& pairs, hashed_string key, bool bState )
+            static bool insertOrAssign( vector<pair<hashed_string, bool>>& pairs, const hashed_string& key, bool bState )
             {
                 for ( pair<hashed_string, bool>& entry : pairs )
                 {
@@ -74,7 +74,7 @@ namespace sw
             static const Texture2D* findLoadedTexture( const TextureHandle& load ) { return load.isValid() && load.hasFailed() == false ? load.getOperation()->getTexture() : nullptr; }
 
             /** @brief 부모의 @p name 칸이 키워드를 내는 Bool · Keyword 칸(`shaderKeyword`)이면 true 입니다 — 그 값 덮어쓰기는 define 을 바꾼다(`Material::computeShaderDefines`). */
-            static bool isKeywordValueProperty( const Material* pParent, hashed_string name )
+            static bool isKeywordValueProperty( const Material* pParent, const hashed_string& name )
             {
                 const MaterialProperty* pProp = pParent != nullptr ? pParent->findProperty( name ) : nullptr;
                 return pProp != nullptr && ( pProp->_type == MaterialPropertyType::Bool || pProp->_type == MaterialPropertyType::Keyword ) && pProp->_shaderKeyword.empty() == false;
@@ -273,17 +273,17 @@ namespace sw
         return _type == ValueType::Text ? _text : MaterialPacking::formatFloats( _values, getFloatCount() );
     }
 
-    const MaterialInstance::ValueOverride* MaterialInstance::findValueOverride( hashed_string name ) const
+    const MaterialInstance::ValueOverride* MaterialInstance::findValueOverride( const hashed_string& name ) const
     {
         return VectorUtil::findBy<&ValueOverride::_name>( _valueOverrides, name );
     }
 
-    MaterialInstance::ValueOverride* MaterialInstance::findValueOverride( hashed_string name )
+    MaterialInstance::ValueOverride* MaterialInstance::findValueOverride( const hashed_string& name )
     {
         return VectorUtil::findBy<&ValueOverride::_name>( _valueOverrides, name );
     }
 
-    void MaterialInstance::assignFloats( hashed_string name, ValueType type, const float32* pValue, uint32 count )
+    void MaterialInstance::assignFloats( const hashed_string& name, ValueType type, const float32* pValue, uint32 count )
     {
         if ( rejectStaticValue( name ) )
             return;
@@ -374,7 +374,7 @@ namespace sw
         markRenderDirty();
     }
 
-    optional<uint32> MaterialInstance::findTextureSlot( hashed_string name ) const
+    optional<uint32> MaterialInstance::findTextureSlot( const hashed_string& name ) const
     {
         if ( _pParentMaterial == nullptr )
             return nullopt;
@@ -420,17 +420,17 @@ namespace sw
         markRenderDirty();
     }
 
-    bool MaterialInstance::enableKeyword( hashed_string keyword )
+    bool MaterialInstance::enableKeyword( const hashed_string& keyword )
     {
         return setRuntimeSwitch( keyword, true );
     }
 
-    bool MaterialInstance::disableKeyword( hashed_string keyword )
+    bool MaterialInstance::disableKeyword( const hashed_string& keyword )
     {
         return setRuntimeSwitch( keyword, false );
     }
 
-    bool MaterialInstance::setRuntimeSwitch( hashed_string keyword, bool bEnabled )
+    bool MaterialInstance::setRuntimeSwitch( const hashed_string& keyword, bool bEnabled )
     {
         const MaterialStaticSwitch* pSwitch = _pParentMaterial != nullptr ? _pParentMaterial->getPermutations().findSwitch( keyword, true ) : nullptr;
         if ( pSwitch == nullptr )
@@ -455,7 +455,7 @@ namespace sw
         return true;
     }
 
-    bool MaterialInstance::rejectStaticValue( hashed_string name ) const
+    bool MaterialInstance::rejectStaticValue( const hashed_string& name ) const
     {
         if ( MaterialInstanceInternal::isKeywordValueProperty( _pParentMaterial, name ) == false )
             return false;
@@ -465,7 +465,7 @@ namespace sw
         return true;
     }
 
-    bool MaterialInstance::setParameter( hashed_string name, string_view value )
+    bool MaterialInstance::setParameter( const hashed_string& name, string_view value )
     {
         if ( rejectStaticValue( name ) )
             return false;
@@ -488,24 +488,24 @@ namespace sw
         return true;
     }
 
-    void MaterialInstance::setScalarParameter( hashed_string name, float32 value )
+    void MaterialInstance::setScalarParameter( const hashed_string& name, float32 value )
     {
         assignFloats( name, ValueType::Scalar, &value, 1 );
     }
 
-    void MaterialInstance::setVectorParameter( hashed_string name, const float4& value )
+    void MaterialInstance::setVectorParameter( const hashed_string& name, const float4& value )
     {
         const float32 values[4] = { value._x, value._y, value._z, value._w };
         assignFloats( name, ValueType::Vector, values, 4 );
     }
 
-    void MaterialInstance::setLinearColorParameter( hashed_string name, const float4& linearColor )
+    void MaterialInstance::setLinearColorParameter( const hashed_string& name, const float4& linearColor )
     {
         const float32 values[4] = { linearColor._x, linearColor._y, linearColor._z, linearColor._w };
         assignFloats( name, ValueType::LinearColor, values, 4 );
     }
 
-    void MaterialInstance::setTextureParameter( hashed_string name, string_view textureAssetPath )
+    void MaterialInstance::setTextureParameter( const hashed_string& name, string_view textureAssetPath )
     {
         const ScopedMaterialChange change( MaterialChangeType::Texture, this, getParentName(), name, [this, name]
         { return describeValue( MaterialChangeType::Texture, name ); } );
@@ -553,7 +553,7 @@ namespace sw
         return permutations;
     }
 
-    uint32 MaterialInstance::readFloatParameter( const Material& parent, const MaterialInstance* pInstance, hashed_string name, float4& outValue, bool& bOutOverridden )
+    uint32 MaterialInstance::readFloatParameter( const Material& parent, const MaterialInstance* pInstance, const hashed_string& name, float4& outValue, bool& bOutOverridden )
     {
         outValue                      = float4{ 0.0f, 0.0f, 0.0f, 0.0f };
         bOutOverridden                = false;
@@ -586,7 +586,7 @@ namespace sw
         return count;
     }
 
-    void MaterialInstance::writeFloatParameter( hashed_string name, const float4& value, uint32 count )
+    void MaterialInstance::writeFloatParameter( const hashed_string& name, const float4& value, uint32 count )
     {
         const ValueOverride* pOverride = findValueOverride( name );
         if ( count == 1 )
@@ -597,7 +597,7 @@ namespace sw
             setVectorParameter( name, value );
     }
 
-    void MaterialInstance::clearParameter( hashed_string name )
+    void MaterialInstance::clearParameter( const hashed_string& name )
     {
         ValueOverride* pOverride = findValueOverride( name );
         if ( pOverride == nullptr )
@@ -610,7 +610,7 @@ namespace sw
         markRenderDirty();
     }
 
-    bool MaterialInstance::getParameter( hashed_string name, string& outValue ) const
+    bool MaterialInstance::getParameter( const hashed_string& name, string& outValue ) const
     {
         const ValueOverride* pOverride = findValueOverride( name );
         if ( pOverride != nullptr )
@@ -630,7 +630,7 @@ namespace sw
         return false;
     }
 
-    string MaterialInstance::describeValue( MaterialChangeType type, hashed_string name ) const
+    string MaterialInstance::describeValue( MaterialChangeType type, const hashed_string& name ) const
     {
         string text;
         if ( type == MaterialChangeType::Permutation )
@@ -707,7 +707,7 @@ namespace sw
         return _defineCache._previousHash;
     }
 
-    bool MaterialInstance::isParameterOverridden( hashed_string name ) const
+    bool MaterialInstance::isParameterOverridden( const hashed_string& name ) const
     {
         if ( VectorUtil::containsBy<&ValueOverride::_name>( _valueOverrides, name ) )
             return true;

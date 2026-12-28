@@ -208,14 +208,14 @@ namespace sw
         GameObjectRegistry& operator=( const GameObjectRegistry& ) = delete;
 
         /** @brief 새 GameObject 를 만들고 등록합니다(`GameObjectManager::createGameObject`). */
-        GameObject* createGameObject( hashed_string name );
+        GameObject* createGameObject( const hashed_string& name );
         /** @brief 앞서 발급한 objectID 를 그대로 써서 오브젝트를 다시 만듭니다(`GameObjectManager::createGameObjectWithID`). */
-        GameObject* createGameObjectWithID( hashed_string name, uint64 objectID );
+        GameObject* createGameObjectWithID( const hashed_string& name, uint64 objectID );
         /** @brief 등록된 GameObject 의 이름이 바뀐 것을 이름 맵에 반영합니다(`GameObject::setName`). */
-        void notifyNameChanged( GameObject* pTarget, hashed_string oldName, hashed_string newName );
+        void notifyNameChanged( GameObject* pTarget, const hashed_string& oldName, const hashed_string& newName );
 
         /** @brief 이름으로 GameObject 를 찾습니다. */
-        GameObject* findGameObjectByName( hashed_string name ) const;
+        GameObject* findGameObjectByName( const hashed_string& name ) const;
         /** @brief 오브젝트 ID 로 GameObject 를 찾습니다. 잠금을 쓰지 않으며, 슬롯이 그 id 를 가지고 있을 때 찾습니다. */
         GameObject* findGameObjectByID( uint64 objectID ) const;
         /** @brief 핸들이 가리키는 오브젝트를 찾습니다. 파괴됐거나 삭제 대기 중이거나 같은 id 의 다른 생이면 nullptr 입니다. */
@@ -230,7 +230,7 @@ namespace sw
          *          @p TObject 는 `GameObject` 와 `const GameObject` 둘이다(GameObjectRegistry.cpp 에서 명시 인스턴스화).
          */
         template <typename TObject>
-        void findGameObjectsByBaseName( hashed_string baseName, vector<TObject*>& outGameObjects ) const;
+        void findGameObjectsByBaseName( const hashed_string& baseName, vector<TObject*>& outGameObjects ) const;
         /** @brief @p name 의 밑 이름입니다. 끝이 `_` + 0 으로 시작하지 않는 숫자면 그것을 뗀다(`Tree_3` → `Tree`, `Tree_03` · `Tree_` 는 그대로). */
         static string_view computeBaseName( string_view name );
         /** @brief 병합된 오브젝트가 하나라도 있으면 true 입니다. 틱이 컴포넌트 단계를 건너뛸지 판단할 때 씁니다(게임 스레드). */
@@ -357,13 +357,13 @@ namespace sw
         /** @brief 새 ObjectID 를 발급합니다(번호 공간 `ObjectIDAllocatorSubsystem` — 씬을 넘어 옮긴 오브젝트가 같은 id 를 유지하도록 엔진의 매니저들이 한 공간을 나눈다). */
         uint64 allocateID();
         /** @brief `_mutex` 를 쥔 채 @p objectID 로 오브젝트를 만들어 이름 맵, id 테이블, 병합 대기 목록에 올립니다. */
-        GameObject* createGameObjectLocked( hashed_string name, uint64 objectID ) SW_REQUIRES_LOCK( _mutex );
+        GameObject* createGameObjectLocked( const hashed_string& name, uint64 objectID ) SW_REQUIRES_LOCK( _mutex );
         /**
          * @brief 잠금 없이 고유 이름을 만듭니다. 번호를 붙였으면 그 밑 이름과 번호를 @p outEntry 에 적습니다(`_pObject` 는 건드리지 않습니다).
          * @details 번호는 밑 이름마다 지운 것부터 재사용한다(`NameSuffixState`). 그래서 intern 되는 이름 수는 같은 이름으로 동시에 살아 있던
          *          오브젝트 수의 최댓값으로 제한된다.
          */
-        hashed_string makeUniqueNameLocked( hashed_string requested, NameEntry& outEntry ) SW_REQUIRES_LOCK( _mutex );
+        hashed_string makeUniqueNameLocked( const hashed_string& requested, NameEntry& outEntry ) SW_REQUIRES_LOCK( _mutex );
         /** @brief 잠금 없이, 지울 이름 테이블 항목이 번호를 붙여 만든 이름이면 그 번호를 밑 이름의 빈 번호로 반납합니다. 항목은 부르는 쪽이 지웁니다. */
         void releaseNameSuffixLocked( const NameEntry& nameEntry ) SW_REQUIRES_LOCK( _mutex );
         /**
@@ -377,13 +377,13 @@ namespace sw
          *          것으로 본다. 모듈 리로드나 RHI 교체 때 새 인스턴스가 옛 오브젝트가 아직 사라지기 전에 같은 이름을 만들기
          *          때문이다. 대신 파괴 쪽은 맵 항목이 자기 것일 때만 지운다.
          */
-        bool isNameTakenLocked( hashed_string name ) const SW_REQUIRES_LOCK( _mutex );
+        bool isNameTakenLocked( const hashed_string& name ) const SW_REQUIRES_LOCK( _mutex );
         /** @brief 이름 @p name 의 밑 이름 색인 키입니다(`computeBaseName` 이 그대로면 이름 자신 — 해시를 다시 만들지 않는다). */
-        static hashed_string makeBaseNameKey( hashed_string name );
+        static hashed_string makeBaseNameKey( const hashed_string& name );
         /** @brief 잠금 안에서 @p pTarget 를 이름 @p name 의 밑 이름 색인에 올립니다. */
-        void addBaseNameLocked( hashed_string name, GameObject* pTarget ) SW_REQUIRES_LOCK( _mutex );
+        void addBaseNameLocked( const hashed_string& name, GameObject* pTarget ) SW_REQUIRES_LOCK( _mutex );
         /** @brief 잠금 안에서 @p pTarget 를 이름 @p name 의 밑 이름 색인에서 뺍니다. 없으면 할 일이 없습니다. */
-        void removeBaseNameLocked( hashed_string name, GameObject* pTarget ) SW_REQUIRES_LOCK( _mutex );
+        void removeBaseNameLocked( const hashed_string& name, GameObject* pTarget ) SW_REQUIRES_LOCK( _mutex );
         /**
          * @brief 잠금 안에서 @p objectIDs 의 오브젝트 중 @p inoutFromList 에 있는 것을 @p inoutToList 끝으로 옮기고 옮긴 것을 id 차례로 @p outMovedList 에 담습니다(비우고 채운다).
          *        옮긴 오브젝트의 컴포넌트는 대기 표시(`Component::_bStaged`)를 @p bStaged 로 둡니다.
@@ -423,6 +423,6 @@ namespace sw
     };
 
     // 정의 · 명시적 인스턴스는 GameObjectRegistry.cpp 다 — 부르는 TU 는 GameObjectManager.cpp
-    extern template void GameObjectRegistry::findGameObjectsByBaseName<GameObject>( hashed_string, vector<GameObject*>& ) const;
-    extern template void GameObjectRegistry::findGameObjectsByBaseName<const GameObject>( hashed_string, vector<const GameObject*>& ) const;
+    extern template void GameObjectRegistry::findGameObjectsByBaseName<GameObject>( const hashed_string&, vector<GameObject*>& ) const;
+    extern template void GameObjectRegistry::findGameObjectsByBaseName<const GameObject>( const hashed_string&, vector<const GameObject*>& ) const;
 } // namespace sw

@@ -106,7 +106,7 @@ namespace sw
                 device.executeCommandList( pCmd->closeCommandList() );
             }
 
-            void publishRenderTargets( RenderTargetRegistrySubsystem& registry, const TransientAttachmentPool& pool, const vector<RenderGraphPassDesc>& passes, hashed_string presented,
+            void publishRenderTargets( RenderTargetRegistrySubsystem& registry, const TransientAttachmentPool& pool, const vector<RenderGraphPassDesc>& passes, const hashed_string& presented,
                                        vector<RenderTargetInfo> extraTargets ) override
             {
                 vector<RenderTargetInfo> targets;

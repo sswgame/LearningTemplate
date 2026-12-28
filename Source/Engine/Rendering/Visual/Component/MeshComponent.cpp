@@ -317,7 +317,7 @@ namespace sw
         } );
     }
 
-    void MeshComponent::setSectionName( hashed_string sectionName )
+    void MeshComponent::setSectionName( const hashed_string& sectionName )
     {
         _sectionName = sectionName;
         validateSectionName();
@@ -506,7 +506,7 @@ namespace sw
         resolveRuntimeMesh();
     }
 
-    void MeshComponent::setMeshIDAndSection( string_view meshID, hashed_string sectionName )
+    void MeshComponent::setMeshIDAndSection( string_view meshID, const hashed_string& sectionName )
     {
         _sectionName                  = sectionName;
         _meshID                       = meshID;

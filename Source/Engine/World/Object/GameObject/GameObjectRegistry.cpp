@@ -122,7 +122,7 @@ namespace sw
         return false;
     }
 
-    GameObject* GameObjectRegistry::createGameObject( hashed_string name )
+    GameObject* GameObjectRegistry::createGameObject( const hashed_string& name )
     {
         SW_ASSERT( ScopedIteration::isIterating() == false );
         const ScopedDeferredLog  deferredLog;
@@ -130,7 +130,7 @@ namespace sw
         return createGameObjectLocked( name, allocateID() );
     }
 
-    GameObject* GameObjectRegistry::createGameObjectWithID( hashed_string name, uint64 objectID )
+    GameObject* GameObjectRegistry::createGameObjectWithID( const hashed_string& name, uint64 objectID )
     {
         SW_ASSERT( ScopedIteration::isIterating() == false );
         const ScopedDeferredLog  deferredLog;
@@ -150,7 +150,7 @@ namespace sw
         return createGameObjectLocked( name, _pIDSpace->reserveObjectID( objectID ) );
     }
 
-    GameObject* GameObjectRegistry::createGameObjectLocked( hashed_string name, uint64 objectID )
+    GameObject* GameObjectRegistry::createGameObjectLocked( const hashed_string& name, uint64 objectID )
     {
         SW_ASSERT( objectID <= GameObjectHandle::kMaxObjectID );
         NameEntry           nameEntry{};
@@ -174,7 +174,7 @@ namespace sw
     /**
      * @brief 게임 오브젝트 이름이 바뀌면 이름 검색 맵을 갱신합니다.
      */
-    void GameObjectRegistry::notifyNameChanged( GameObject* pTarget, hashed_string oldName, hashed_string newName )
+    void GameObjectRegistry::notifyNameChanged( GameObject* pTarget, const hashed_string& oldName, const hashed_string& newName )
     {
         if ( pTarget == nullptr )
             return;
@@ -215,7 +215,7 @@ namespace sw
     }
 
     template <typename TObject>
-    void GameObjectRegistry::findGameObjectsByBaseName( hashed_string baseName, vector<TObject*>& outGameObjects ) const
+    void GameObjectRegistry::findGameObjectsByBaseName( const hashed_string& baseName, vector<TObject*>& outGameObjects ) const
     {
         outGameObjects.clear();
         const RegistryReadLock lock{ _mutex, ScopedIteration::isIterating( *this ) };
@@ -228,8 +228,8 @@ namespace sw
                 outGameObjects.push_back( entry.first );
         }
     }
-    template void GameObjectRegistry::findGameObjectsByBaseName<GameObject>( hashed_string, vector<GameObject*>& ) const;
-    template void GameObjectRegistry::findGameObjectsByBaseName<const GameObject>( hashed_string, vector<const GameObject*>& ) const;
+    template void GameObjectRegistry::findGameObjectsByBaseName<GameObject>( const hashed_string&, vector<GameObject*>& ) const;
+    template void GameObjectRegistry::findGameObjectsByBaseName<const GameObject>( const hashed_string&, vector<const GameObject*>& ) const;
 
     string_view GameObjectRegistry::computeBaseName( string_view name )
     {
@@ -245,19 +245,19 @@ namespace sw
         return name.substr( 0, underscore );
     }
 
-    hashed_string GameObjectRegistry::makeBaseNameKey( hashed_string name )
+    hashed_string GameObjectRegistry::makeBaseNameKey( const hashed_string& name )
     {
         const string_view text{ name.c_str() };
         const string_view base = computeBaseName( text );
         return base.size() == text.size() ? name : hashed_string( base.data(), static_cast<uint32>( base.size() ) );
     }
 
-    void GameObjectRegistry::addBaseNameLocked( hashed_string name, GameObject* pTarget )
+    void GameObjectRegistry::addBaseNameLocked( const hashed_string& name, GameObject* pTarget )
     {
         _baseNameToObject[makeBaseNameKey( name )].insert_or_assign( pTarget, name );
     }
 
-    void GameObjectRegistry::removeBaseNameLocked( hashed_string name, GameObject* pTarget )
+    void GameObjectRegistry::removeBaseNameLocked( const hashed_string& name, GameObject* pTarget )
     {
         const auto it = _baseNameToObject.find( makeBaseNameKey( name ) );
         if ( it == _baseNameToObject.end() )
@@ -267,7 +267,7 @@ namespace sw
             _baseNameToObject.erase( it );
     }
 
-    GameObject* GameObjectRegistry::findGameObjectByName( hashed_string name ) const
+    GameObject* GameObjectRegistry::findGameObjectByName( const hashed_string& name ) const
     {
         const RegistryReadLock lock{ _mutex, ScopedIteration::isIterating( *this ) };
         auto                   it = _nameToObject.find( name );
@@ -834,7 +834,7 @@ namespace sw
         return _pIDSpace->allocateObjectID();
     }
 
-    bool GameObjectRegistry::isNameTakenLocked( hashed_string name ) const
+    bool GameObjectRegistry::isNameTakenLocked( const hashed_string& name ) const
     {
         const auto it = _nameToObject.find( name );
         return it != _nameToObject.end() && it->second._pObject != nullptr && it->second._pObject->isPendingDestroy() == false;
@@ -849,7 +849,7 @@ namespace sw
             stateIt->second._freeSuffix.push( nameEntry._suffix );
     }
 
-    hashed_string GameObjectRegistry::makeUniqueNameLocked( hashed_string requested, NameEntry& outEntry )
+    hashed_string GameObjectRegistry::makeUniqueNameLocked( const hashed_string& requested, NameEntry& outEntry )
     {
         if ( isNameTakenLocked( requested ) == false )
             return requested;

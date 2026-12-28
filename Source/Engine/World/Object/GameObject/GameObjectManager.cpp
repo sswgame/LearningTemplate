@@ -103,7 +103,7 @@ namespace sw
              * @details 짧은 이름 · FQN · 옛 이름(`REFLECT( Alias = Old )`)을 `findType` 이 모두 받는다. 못 찾으면 `이름#번호` 꼬리(같은 타입 둘째 컴포넌트의
              *          저장 이름)를 떼고 한 번 더 찾는다.
              */
-            static const TypeInfo* findComponentType( hashed_string typeName )
+            static const TypeInfo* findComponentType( const hashed_string& typeName )
             {
                 const TypeRegistry& registry = engine::getSubsystem<TypeRegistry>();
                 const TypeInfo*     pType    = registry.findType( typeName );
@@ -137,7 +137,7 @@ namespace sw
             inline static thread_local ComponentTypeCache t_typeCache{};
 
             /** @brief `findComponentType` 의 캐시 앞단입니다. 못 찾은 이름은 적지 않습니다(다음 등록이 세대를 올리기 전이라도 매번 다시 찾는다). */
-            static const TypeInfo* findComponentTypeCached( hashed_string typeName )
+            static const TypeInfo* findComponentTypeCached( const hashed_string& typeName )
             {
                 ComponentTypeCache& cache      = t_typeCache;
                 const uint32        generation = engine::getSubsystem<TypeRegistry>().getGeneration();
@@ -482,7 +482,7 @@ namespace sw
         return _pState->_registry.createGameObject( hashed_string( GameObject::kDefaultName ) );
     }
 
-    GameObject* GameObjectManager::createGameObject( hashed_string name )
+    GameObject* GameObjectManager::createGameObject( const hashed_string& name )
     {
         return _pState->_registry.createGameObject( name );
     }
@@ -512,12 +512,12 @@ namespace sw
         _pState->_registry.visitComponentsOfType( pToType, pVisit, pContext );
     }
 
-    GameObject* GameObjectManager::createGameObjectWithID( hashed_string name, uint64 objectID )
+    GameObject* GameObjectManager::createGameObjectWithID( const hashed_string& name, uint64 objectID )
     {
         return _pState->_registry.createGameObjectWithID( name, objectID );
     }
 
-    void GameObjectManager::notifyNameChanged( GameObject* pTarget, hashed_string oldName, hashed_string newName )
+    void GameObjectManager::notifyNameChanged( GameObject* pTarget, const hashed_string& oldName, const hashed_string& newName )
     {
         _pState->_registry.notifyNameChanged( pTarget, oldName, newName );
     }
@@ -537,12 +537,12 @@ namespace sw
         return GameObjectRegistry::computeBaseName( name );
     }
 
-    GameObject* GameObjectManager::findGameObjectByName( hashed_string name )
+    GameObject* GameObjectManager::findGameObjectByName( const hashed_string& name )
     {
         return _pState->_registry.findGameObjectByName( name );
     }
 
-    const GameObject* GameObjectManager::findGameObjectByName( hashed_string name ) const
+    const GameObject* GameObjectManager::findGameObjectByName( const hashed_string& name ) const
     {
         return _pState->_registry.findGameObjectByName( name );
     }
@@ -1125,7 +1125,7 @@ namespace sw
         _pState->_frameSystems.remove( key );
     }
 
-    Component* GameObjectManager::addComponentByName( GameObject* pGameObject, hashed_string typeName, bool bLogWarning )
+    Component* GameObjectManager::addComponentByName( GameObject* pGameObject, const hashed_string& typeName, bool bLogWarning )
     {
         if ( pGameObject == nullptr )
             return nullptr;

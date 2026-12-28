@@ -64,7 +64,7 @@ namespace sw
     class ScopedMaterialChange
     {
     public:
-        ScopedMaterialChange( MaterialChangeType type, const void* pOwner, string_view ownerName, hashed_string name, TDescribe describe )
+        ScopedMaterialChange( MaterialChangeType type, const void* pOwner, string_view ownerName, const hashed_string& name, TDescribe describe )
             : _pListener{ IMaterialChangeListener::findRecording() }
             , _describe{ describe }
             , _change{ type, pOwner, ownerName, name, {}, {} }

@@ -246,14 +246,14 @@ namespace sw
          * @details 한 메시의 구간마다 컴포넌트가 하나다(머티리얼이 구간마다 다르다). 스킨드 메시는 구간 컴포넌트(`MeshSectionComponent`)가 같은 메시 객체를 그려
          *          포즈 · 스킨 · 모프가 한 벌이다. 메시에 없는 이름이면 그리지 않고 해석할 때 오류를 남긴다.
          */
-        void          setSectionName( hashed_string sectionName );
+        void          setSectionName( const hashed_string& sectionName );
         hashed_string getSectionName() const { return _sectionName; }
         /**
          * @brief 메시 id 와 구간 이름을 함께 바꿉니다. 이름을 먼저 적고 메시를 해석하므로 새 메시를 새 이름으로 한 번만 대조한다.
          * @details `setMeshID` 뒤에 `setSectionName` 을 부르면 그 사이에 새 메시를 옛 이름으로 대조한다. 결정적 실행처럼 메시가 요청한 자리에서 도착하면
          *          `MeshComponent.MeshNoSectionComponent` 오류가 난다. 구간을 그리는 메시를 다른 메시로 바꾸는 쪽(외형의 몸 바꾸기)은 이것을 쓴다.
          */
-        void setMeshIDAndSection( string_view meshID, hashed_string sectionName );
+        void setMeshIDAndSection( string_view meshID, const hashed_string& sectionName );
         /**
          * @brief 그릴 인덱스 범위입니다. 구간 이름이 비면 (0, 0)(메시 전체 = LOD 0)이고 true, 메시에 그 구간이 없거나 구간이 비었으면 false(그리지 않는다)입니다.
          *        LOD 단계(`setLODIndex`)가 1 이상이면 그 단계의 범위(`Mesh::getLODs`, 그릴 인덱스 흐름 기준)입니다.

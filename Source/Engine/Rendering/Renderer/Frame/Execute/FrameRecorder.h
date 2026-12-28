@@ -376,7 +376,7 @@ namespace sw
          * @return 뷰 패스 종류가 아니거나 줄이 적은 이름이 등록부에 없으면 nullptr 입니다.
          */
         FUNCTION( DevOnly )
-        static PassExecutor findPassExecutor( hashed_string type );
+        static PassExecutor findPassExecutor( const hashed_string& type );
         /** @brief 첨부의 이번 프레임 첫 사용이면 Clear, 아니면 Load 입니다(`markAttachmentCleared`). */
         RHIRenderPassLoadOp getColorLoadFor( const hashed_string& name );
         /**
@@ -508,7 +508,7 @@ namespace sw
         /** @brief 이 패스의 `g_Flags` 비트 하나(`shaderslot::PassFlag`)를 켜거나 끕니다. 다른 비트는 그대로 둡니다. */
         static void setPassFlag( FramePassContext& context, shaderslot::PassFlag flag, bool bEnabled );
         /** @brief 파이프라인에서 종류 @p type 인 첫 패스가 그리는 해상도 공간(첫 컬러 출력의 선언)입니다. 그 패스가 없으면 렌더 공간입니다. */
-        RenderResolutionSpace findPassResolutionSpace( hashed_string type ) const;
+        RenderResolutionSpace findPassResolutionSpace( const hashed_string& type ) const;
         /**
          * @brief 트랜지언트 텍스처 @p attachmentName 을 리소스 레지스트리의 엔진 텍스처 역할 @p role 칸에 등록합니다(bindless SRV 자동 매칭). 그 역할에서 나온 패스 값(원본 텍셀)도 맞춘다.
          */

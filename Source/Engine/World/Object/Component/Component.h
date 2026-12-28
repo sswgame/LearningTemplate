@@ -482,7 +482,7 @@ namespace sw
          * @note 풀 키도 아니다. 파괴할 때는 `_pPoolEntry` 로 돌아간다. 이름을 바꾸면 그 컴포넌트를 키로 가리키던 저장된 참조(다른 컴포넌트의 부착,
          *       프리팹 오버라이드)가 다음 로드에서 대상을 잃는다. 언리얼에서 컴포넌트 이름을 바꿀 때와 같다.
          */
-        void setComponentName( hashed_string name ) { _componentName = name; }
+        void setComponentName( const hashed_string& name ) { _componentName = name; }
 
         /** @brief 이 인스턴스의 컴포넌트 핸들을 반환합니다. */
         sw::ComponentHandle getHandle() const;

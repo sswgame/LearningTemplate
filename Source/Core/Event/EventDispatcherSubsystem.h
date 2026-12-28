@@ -79,7 +79,7 @@ namespace sw
          *          해제(구독의 소멸)는 버스 함수라 소유 스레드에서 합니다. `clear` 가 채널을 지우면 구독도 무효가 됩니다.
          */
         template <typename T, auto Method, typename Class>
-        [[nodiscard]] Subscription subscribe( hashed_string channel, Class* pObject )
+        [[nodiscard]] Subscription subscribe( const hashed_string& channel, Class* pObject )
         {
             constexpr auto kDispatch = &dispatchToMethod<T, Method, Class>;
             return subscribeErased( channel, T::kType, SW_DELEGATE_METHOD( Delegate<void( const EventBase& )>, kDispatch, pObject ) );
@@ -94,7 +94,7 @@ namespace sw
 
         /** @brief 지정한 채널에서 이벤트 @p T 를 함수 객체 @p callable 로 구독합니다. 델리게이트를 넘기지 않는다 — 감싸면 델리게이트를 든 람다가 버퍼를 넘는다. */
         template <typename T, typename TCallable>
-        [[nodiscard]] Subscription subscribe( hashed_string channel, const TCallable& callable )
+        [[nodiscard]] Subscription subscribe( const hashed_string& channel, const TCallable& callable )
         {
             static_assert( std::is_invocable_v<const TCallable&, const T&>, "subscribe takes a callable of void( const T& ) - bind members with subscribe<T, &Class::method>( pObject )" );
             return subscribeErased( channel, T::kType, SW_DELEGATE_LAMBDA( Delegate<void( const EventBase& )>, [callable]( const EventBase& eventRef )
@@ -113,7 +113,7 @@ namespace sw
          *          프레임 경계로 미루십시오.
          */
         template <typename T>
-        void publish( hashed_string channel, const T& event )
+        void publish( const hashed_string& channel, const T& event )
         {
             publishErased( channel, T::kType, event );
         }
@@ -124,7 +124,7 @@ namespace sw
 
         /** @brief 큐에 넣고, processEvents 때 넣은 차례로 브로드캐스트합니다. 차례는 채널을 가리지 않는다 — 다른 채널에 먼저 넣은 이벤트가 먼저 나간다. */
         template <typename T>
-        void push( hashed_string channel, const T& event )
+        void push( const hashed_string& channel, const T& event )
         {
             // 이벤트의 복사(문자열 · 배열 칸의 힙 할당)는 잠금 밖에서 하고, 잠금 안에서는 아레나 자리로 옮기기만 한다(C-5).
             // 자리를 잠금 밖에서 만들면 그 사이 `processEvents` 가 아레나를 되감을 수 있어 복사본을 먼저 만든다.
@@ -236,11 +236,11 @@ namespace sw
         }
 
         /** @brief 타입을 지운 구독입니다(`subscribe` 의 본체). */
-        Subscription subscribeErased( hashed_string channel, EventTypeID type, const Delegate<void( const EventBase& )>& delegate );
+        Subscription subscribeErased( const hashed_string& channel, EventTypeID type, const Delegate<void( const EventBase& )>& delegate );
         /** @brief 타입을 지운 즉시 발행입니다(`publish` 의 본체). */
-        void publishErased( hashed_string channel, EventTypeID type, const EventBase& eventRef );
+        void publishErased( const hashed_string& channel, EventTypeID type, const EventBase& eventRef );
         /** @brief 채널 + 타입의 멀티캐스트를 찾거나 만듭니다. `_busSpinLock` 을 잡은 채로 부르십시오. */
-        shared_ptr<ChannelMulticast> getOrCreateChannelLocked( hashed_string channel, EventTypeID type ) SW_REQUIRES_LOCK( _busSpinLock );
+        shared_ptr<ChannelMulticast> getOrCreateChannelLocked( const hashed_string& channel, EventTypeID type ) SW_REQUIRES_LOCK( _busSpinLock );
 
     private:
         mutable SpinLock _busSpinLock;

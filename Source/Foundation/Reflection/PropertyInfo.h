@@ -145,9 +145,9 @@ namespace sw
         PropertyInfo() noexcept;
 
         /** @brief 이름, 타입, 오프셋으로 프로퍼티를 채웁니다. 나머지 칸은 기본 생성과 같다. */
-        PropertyInfo( hashed_string name, hashed_string typeName, size_t offset,
+        PropertyInfo( const hashed_string& name, const hashed_string& typeName, size_t offset,
                       bool bIsContainer = false, ContainerCategory containerCategory = ContainerCategory::None,
-                      hashed_string elementTypeName = {}, hashed_string keyTypeName = {},
+                      const hashed_string& elementTypeName = {}, const hashed_string& keyTypeName = {},
                       const IContainerWrapper* pContainerWrapper = nullptr );
 
         /** @brief 생성 코드의 서술자 한 줄(`PropertyDesc`)로 채웁니다. 비트필드면 이 구성의 레이아웃에서 자리를 찾습니다(`resolveBitField`). */

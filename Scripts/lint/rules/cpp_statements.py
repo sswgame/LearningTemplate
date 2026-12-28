@@ -512,6 +512,8 @@ def _find_long_condition_problems(code: str) -> list[tuple[int, str]]:
 #
 # 36. 원시 포인터는 `p`, bool 은 `b` 접두어(`docs/agents/NamingCpp.md` Pointers and containers). 형식에 이름을 묶는 일은 C++ 가 못 막는다. 예외는 없다.
 #
+# 37. 이름(`hashed_string`)은 `const hashed_string&` 로 받는다(`docs/agents/NamingCpp.md`). 값으로 받는 것도 합법 C++ 이라 형식으로 못 막는다.
+#
 # `py -3 -m Scripts lint cpp-style` 로 돌리고, 커밋 훅이 staged 파일에 돌린다.
 # ------------------------------------------------------------------------------
 ONLINE_CORE_FOLDER = ONLINE_KIT_ROOT + "OnlineCore/"  # 프로토콜 표의 기반(OnlineProtocolService)이 사는 곳 — 기반은 인터페이스를 잇는다
@@ -730,6 +732,17 @@ def _find_prefix_problems(code: str) -> list[tuple[int, str]]:
     return problems
 
 
+# 매개변수 목록 안의 `hashed_string 이름` — `&` · `*` 없이 값으로 받는 꼴이다. 반환 형식 · 지역 선언 · 범위 for 는 뒤가 `,` · `)` 가 아니라 걸리지 않는다.
+HASHED_STRING_BY_VALUE = re.compile(r"(?<=[(,])\s*(?:const\s+)?(?:sw::)?(?P<type>hashed_string)\s+\w+(?=\s*(?:=[^,()]*(?:\([^()]*\))?[^,()]*)?[,)])")
+
+
+def _find_name_by_value_problems(code: str) -> list[tuple[int, str]]:
+    """이름(`hashed_string`)을 값으로 받는 매개변수를 짚는다(규칙 37, NamingCpp.md)."""
+    if "hashed_string" not in code:
+        return []
+    return [(get_line_of(code, match.start("type")), "`hashed_string` 은 `const hashed_string&` 로 받는다(docs/agents/NamingCpp.md)") for match in HASHED_STRING_BY_VALUE.finditer(code)]
+
+
 def _find_not_operator_problems(code: str) -> list[tuple[int, str]]:
     """`!` 부정을 짚는다(규칙 15). `operator!` · `!=` · `(void)!call()` 은 뺀다."""
     code = re.sub(r"\boperator\s*!", lambda match: " " * len(match.group()), code)
@@ -924,6 +937,7 @@ class CppStyleRule(LintRule):
         plains += _find_visible_type_auto_problems(code)
         plains += _find_not_operator_problems(code)
         plains += _find_prefix_problems(code)
+        plains += _find_name_by_value_problems(code)
         if "PROPERTY" in file.text or file.path.endswith(".cpp"):
             local_list, pending_list = inspect_property_ctor_constants(file.path, code, file.text)
             plains += local_list
@@ -1009,6 +1023,8 @@ class CppStyleRule(LintRule):
         assert [key for *_, key in find_facility_ban_problems(discarded, "Source/X/A.cpp")] == ["Source/X/A.cpp|contains"] * 2, "a discarded find is a contains, a kept iterator passes"
         local_epsilons = "constexpr float32 kMoveTolerance = 0.001f; constexpr float64 kTimeSlack = 1.0e-4; constexpr float32 kWideTolerance = 0.01f; constexpr float32 kMinLength = 0.001f;"
         assert [key for *_, key in find_facility_ban_problems(local_epsilons, "Source/X/A.cpp")] == ["Source/X/A.cpp|epsilon"] * 2, "only a tolerance with a MathUtil value"
+        by_value = "void f( hashed_string a, const hashed_string b = {} ); void g( const hashed_string& c ); hashed_string make(); void h() { hashed_string d; for ( hashed_string e : list ) {} }"
+        assert len(_find_name_by_value_problems(by_value)) == 2, "only by-value parameters"
         prefixed = "void f( const utf8* str, int32** ppOut, void* pData, bool value, bool& bOutDone, const bool bX );\ntemplate <bool TFlag> struct A { float32* _values; bool _bOn; x = a && &boolValue; };\n"
         assert [message.split("'")[1] for _, message in _find_prefix_problems(prefixed)] == ["str", "_values", "value"], "pointers need p and bools need b"
         internal = "namespace\n{\n    struct FooInternal\n    {\n    };\n}\n"

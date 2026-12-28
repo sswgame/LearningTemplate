@@ -962,7 +962,7 @@ SW_TEST_CASE( ObjectStateBatchTest, ResolverIsAskedOnlyForWhatTheBatchLacks )
     GameObject*        pOutside = objects.createGameObject( hashed_string( "Outside" ) );
     uint32             askCount = 0;
     ObjectStateBatch   batch{ ObjectIDSpace::Saved };
-    batch.setExternalResolver( SW_DELEGATE_LAMBDA( SavedObjectResolver, [&askCount, pOutside]( uint64 savedID, hashed_string savedName ) -> GameObject*
+    batch.setExternalResolver( SW_DELEGATE_LAMBDA( SavedObjectResolver, [&askCount, pOutside]( uint64 savedID, const hashed_string& savedName ) -> GameObject*
     {
         ++askCount;
         return savedID == 7 || savedName == hashed_string( "Outside" ) ? pOutside : nullptr;

@@ -96,7 +96,7 @@ namespace sw
          *          엔진 PassCB 는 모든 역할의 인덱스 칸을 가지므로 칸이 있는 것이 아니라 읽는 것을 본다. 쓰임을 모르는 리플렉션(SPIR-V · GLSL · 쿠킹 매니페스트)은 건너뛴다 —
          *          DX 백엔드의 개발 실행 · 시나리오가 잡는다(언리얼 RDG 가 패스 파라미터 밖 자원 접근을 검증 단계에서 잡는 자리).
          */
-        bool validatePassInputContract( hashed_string passType, uint64 readableRoleMask, const ShaderBindingLayout& layout )
+        bool validatePassInputContract( const hashed_string& passType, uint64 readableRoleMask, const ShaderBindingLayout& layout )
         {
             if ( readableRoleMask == RenderPassTypeInfo::kAnyRoleMask )
                 return true;
@@ -128,7 +128,7 @@ namespace sw
         }
     } // namespace
 
-    void FramePSOManager::applyPassRenderState( RHIPipelineStateDesc& desc, hashed_string passType, const RenderGraphPassDesc* pPassDesc )
+    void FramePSOManager::applyPassRenderState( RHIPipelineStateDesc& desc, const hashed_string& passType, const RenderGraphPassDesc* pPassDesc )
     {
         const RenderPassTypeInfo& info = RenderPassTypeInfo::find( passType );
         if ( pPassDesc != nullptr )
@@ -202,7 +202,7 @@ namespace sw
         }
 
         /** @brief 패스 PSO 를 만들지 못한 이유를 남긴다. 그 패스는 그리지 않는다(다른 패스의 PSO 로 대신하지 않는다). */
-        static void logPassPSOFailed( hashed_string passType, const utf8* pShaderPath )
+        static void logPassPSOFailed( const hashed_string& passType, const utf8* pShaderPath )
         {
             SW_LOG_ERROR_ID( "FramePSOManager.EnginePSOPassCould", "Engine PSO for pass %# could not be created (shader '%#') - the pass draws nothing", passType, pShaderPath );
         }
@@ -211,7 +211,7 @@ namespace sw
          * @brief 새 PSO 를 만들지 못한 칸에 셰이더 핫 리로드 앞의 PSO 를 되돌렸으면(@p previous 가 0 이 아니다) 그 패스가 옛 PSO 로 계속 돈다고 알리고 true 다.
          * @details 되돌린 값은 `RenderPSOCache::restore*PSO` 의 답이다. 리로드가 아닌 첫 생성은 맡아 둔 것이 없어 늘 false 다. 로그와 함께 저장소의 되돌림 알림(개발 도구의 리로드 알림)에도 싣는다.
          */
-        [[nodiscard]] bool reportPassPSOKept( RHIPipelineStateHandle previous, hashed_string passType, const RHIPipelineStateDesc& desc ) const
+        [[nodiscard]] bool reportPassPSOKept( RHIPipelineStateHandle previous, const hashed_string& passType, const RHIPipelineStateDesc& desc ) const
         {
             if ( previous == nullptr )
                 return false;
@@ -273,7 +273,7 @@ namespace sw
         }
 
         /** @brief @p outputFormat 은 주 출력에 그리는 패스의 대상 포맷입니다 — 대상은 그 하나뿐이라 표의 컬러 대상 수를 읽지 않습니다. */
-        bool makePassPSODesc( hashed_string passType, const RenderGraphPassDesc* pPassDesc, optional<RHIFormat> outputFormat, RHIPipelineStateDesc& outDesc ) const
+        bool makePassPSODesc( const hashed_string& passType, const RenderGraphPassDesc* pPassDesc, optional<RHIFormat> outputFormat, RHIPipelineStateDesc& outDesc ) const
         {
             // 파이프라인 패스는 XML 의 값(셰이더 · 진입점 · 렌더 상태 · 퍼뮤테이션 · 타깃)이 그대로 들어간다. 표는 XML 이 비운 셰이더의 기본값, 패스 define, XML 에 없는 내부 슬롯의 값이다.
             // 셰이더와 define 은 쿠커와 같은 함수(RenderPassTypeInfo::selectShader)로 정한다. 어긋나면 Shipping 에서 매니페스트 미스가 난다.
@@ -372,7 +372,7 @@ namespace sw
             return info.getColorFormats() != nullptr || info.getColorTargetCount() == 0 || bDeclared;
         }
 
-        bool shouldCreatePassPSO( hashed_string passType, const RHICapabilities& caps ) const
+        bool shouldCreatePassPSO( const hashed_string& passType, const RHICapabilities& caps ) const
         {
             const RenderPassTypeInfo& info = RenderPassTypeInfo::find( passType );
             // 진단 패스는 요청한 실행에서만 만든다.
@@ -675,7 +675,7 @@ namespace sw
         return pipeline;
     }
 
-    RHIPipelineStateHandle FramePSOManager::getEnginePSO( hashed_string passType ) const
+    RHIPipelineStateHandle FramePSOManager::getEnginePSO( const hashed_string& passType ) const
     {
         // 프레임 패스는 이 파이프라인이 선언했을 때만 있다 — 함께 쓰는 저장소(미리보기 렌더러)에 주 렌더러가 만든 PSO 가 있어도 0 이다.
         // 그래서 "PSO 가 있으면 준비한다" 고 묻는 모든 곳(간접 인자를 컬링에 맡김 · GPU 라이트 그리드 · 볼륨 안개 · 프로브 · 입자 · 깊이 히스토리)이 선언을 따른다.
@@ -705,7 +705,7 @@ namespace sw
         return _impl->_pCache->findPipelinePassPSO( _impl->_passPSOOwners[passIndex], pso ) ? pso : RHIPipelineStateHandle{ 0 };
     }
 
-    ComputePipeline FramePSOManager::getComputePSO( hashed_string passType ) const
+    ComputePipeline FramePSOManager::getComputePSO( const hashed_string& passType ) const
     {
         // `getEnginePSO` 와 같은 규칙 — 이 파이프라인이 선언하지 않은 프레임 패스는 빈 값이다.
         if ( RenderPassTypeInfo::find( passType ).isFramePass() && _impl->_pipeline.hasFramePass( passType ) == false )
@@ -713,7 +713,7 @@ namespace sw
         return _impl->_pCache->findEngineComputePSO( passType );
     }
 
-    RHIPipelineStateHandle FramePSOManager::findOutputPSO( hashed_string passType, RHIFormat targetFormat ) const
+    RHIPipelineStateHandle FramePSOManager::findOutputPSO( const hashed_string& passType, RHIFormat targetFormat ) const
     {
         // 조회만 한다. 없다고 여기서 만들면 안 된다 — 이 함수는 패스 실행 중 = 태스크 워커에서
         // 불린다. PSO 생성은 장치의 자원 핸들 표(`SlotHandleTable`, 읽기에 락 없음)와 Vulkan 렌더 패스 캐시(락 없음)를 건드리므로, 같은

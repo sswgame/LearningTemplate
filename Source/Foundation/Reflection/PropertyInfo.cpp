@@ -377,9 +377,9 @@ namespace sw
         return pSequence != nullptr && pSequence->allowsInPlaceElementWrite() ? pSequence : nullptr;
     }
 
-    PropertyInfo::PropertyInfo( hashed_string name, hashed_string typeName, size_t offset,
+    PropertyInfo::PropertyInfo( const hashed_string& name, const hashed_string& typeName, size_t offset,
                                 bool bIsContainer, ContainerCategory containerCategory,
-                                hashed_string elementTypeName, hashed_string keyTypeName,
+                                const hashed_string& elementTypeName, const hashed_string& keyTypeName,
                                 const IContainerWrapper* pContainerWrapper )
         : PropertyInfo()
     {

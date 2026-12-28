@@ -94,7 +94,7 @@ namespace sw
         template <typename TFunction>
         void forEachSceneMeshPassPSO( TFunction&& fn ) const;
         /** @brief 변형의 서술을 정해 @p outDeferredDesc 에 담고 `Building` 을 돌려준다. 바꿀 것이 없으면 패스 PSO 그대로, 만들 근거가 없으면 `Failed` 다. */
-        RenderPSOCache::MaterialPSOEntry createMaterialPSOVariant( RHIPipelineStateHandle passPSO, hashed_string passType, const GPUShaderPermutation* pPermutation,
+        RenderPSOCache::MaterialPSOEntry createMaterialPSOVariant( RHIPipelineStateHandle passPSO, const hashed_string& passType, const GPUShaderPermutation* pPermutation,
                                                                    RenderViewMode viewMode, bool bReverseCulling, MeshVertexFormat vertexFormat,
                                                                    RHIPipelineStateDesc& outDeferredDesc ) const;
         void                             collectMaterialPSORequests( vector_reference<const GPUMeshBatch> batches, vector<MaterialPSORequest>& outRequests, vector<uint32>& outVariants );
@@ -105,12 +105,12 @@ namespace sw
          */
         [[nodiscard]] bool tryGetRequestPermutation( const MaterialPSORequest& request, const GPUShaderPermutation*& pOutPermutation ) const;
         /** @param passViewModeMask 이 패스가 그리는 보기 모드 집합입니다(`getPassViewModeMask` 의 값). */
-        void ensureRequestMaterialPSOs( RHIPipelineStateHandle passPSO, hashed_string passType, const MaterialPassFilter& filter, const MaterialPSORequest& request,
+        void ensureRequestMaterialPSOs( RHIPipelineStateHandle passPSO, const hashed_string& passType, const MaterialPassFilter& filter, const MaterialPSORequest& request,
                                         uint32 passViewModeMask );
-        void ensureBaseMaterialPSOVariant( RHIPipelineStateHandle passPSO, hashed_string passType, const MaterialPassFilter& filter, const GPUShaderPermutation& permutation,
+        void ensureBaseMaterialPSOVariant( RHIPipelineStateHandle passPSO, const hashed_string& passType, const MaterialPassFilter& filter, const GPUShaderPermutation& permutation,
                                            bool bReverseCulling, RenderViewMode viewMode, MeshVertexFormat vertexFormat );
         /** @param pBaseFilter 있으면 이 변형 키를 처음 올릴 때 그 기본 변형(`ensureBaseMaterialPSOVariant`)을 먼저 급한 줄에 넣는다. 이 패스의 머티리얼 거르기다. */
-        void                ensureMaterialPSOVariant( RHIPipelineStateHandle passPSO, hashed_string passType, const GPUShaderPermutation* pPermutation, uint64 permutationHash,
+        void                ensureMaterialPSOVariant( RHIPipelineStateHandle passPSO, const hashed_string& passType, const GPUShaderPermutation* pPermutation, uint64 permutationHash,
                                                       bool bReverseCulling, RenderViewMode viewMode, MeshVertexFormat vertexFormat, Priority priority = Priority::High, bool bBaseVariant = false,
                                                       const MaterialPassFilter* pBaseFilter = nullptr );
         TaskExecutionThread getMaterialPSOBuildPlacement() const;

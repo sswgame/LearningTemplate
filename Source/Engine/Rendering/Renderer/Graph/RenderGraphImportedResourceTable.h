@@ -58,25 +58,25 @@ namespace sw
          * @param initialAccess 그래프 실행의 시작에 이 버퍼가 있는 상태이자 그래프가 끝에 되돌려 둘 상태입니다(뒤 그래프 · 다음 프레임이 이 상태를 믿는다 — `RenderGraph::importResources`).
          *        그래서 늘 맞다 — 그래프 밖의 다른 사용자(뷰 그래프의 그리기 · 프레임 끝 되읽기)가 바꾸면 쓰고 나서 이 상태로 되돌린다.
          */
-        void registerBuffer( hashed_string name, uint32 slot, const RHIStructuredBuffer& buffer, RenderGraphAccess initialAccess );
+        void registerBuffer( const hashed_string& name, uint32 slot, const RHIStructuredBuffer& buffer, RenderGraphAccess initialAccess );
         /** @brief 텍스처 @p texture 를 이름 @p name 의 칸 @p slot 으로 등록합니다. 거절 규칙은 `registerBuffer` 와 같다. */
-        void registerTexture( hashed_string name, uint32 slot, RHITextureHandle texture, RenderGraphAccess initialAccess );
+        void registerTexture( const hashed_string& name, uint32 slot, RHITextureHandle texture, RenderGraphAccess initialAccess );
         /**
          * @brief 그래프가 스스로 추적하는 첨부 @p texture 를 칸 0 으로 등록합니다 — 패스 안 전이(`RenderGraphPassContext::transition`)가 핸들을 찾게 할 뿐, 들이지 않는다.
          * @details 첨부의 시작 · 끝 상태는 그래프의 쓰기 사슬이 정한다 — 들이면 처음 쓰기의 전이가 사라지거나 끝에 되돌려진다.
          */
-        void registerAttachment( hashed_string name, RHITextureHandle texture );
+        void registerAttachment( const hashed_string& name, RHITextureHandle texture );
         /** @brief 그래프가 만든 일시 버퍼 @p buffer 를 칸 0 으로 등록합니다 — 첨부처럼 들이지 않는다(시작 상태는 앞 이름의 끝 상태라 그래프의 첫 사용이 늘 전이를 낸다). */
-        void registerGraphBuffer( hashed_string name, const RHIStructuredBuffer& buffer );
+        void registerGraphBuffer( const hashed_string& name, const RHIStructuredBuffer& buffer );
 
         /** @brief 이름 @p name 칸 @p slot 의 버퍼입니다. 없으면 0 입니다. */
-        RHIBufferHandle findBuffer( hashed_string name, uint32 slot ) const
+        RHIBufferHandle findBuffer( const hashed_string& name, uint32 slot ) const
         {
             const Entry* pEntry = findEntry( name, slot, RenderGraphViewableType::Buffer );
             return pEntry != nullptr ? pEntry->getBuffer() : RHIBufferHandle{};
         }
         /** @brief 이름 @p name 칸 @p slot 의 텍스처입니다. 없으면 0 입니다. */
-        RHITextureHandle findTexture( hashed_string name, uint32 slot ) const
+        RHITextureHandle findTexture( const hashed_string& name, uint32 slot ) const
         {
             const Entry* pEntry = findEntry( name, slot, RenderGraphViewableType::Texture );
             return pEntry != nullptr ? pEntry->getTexture() : RHITextureHandle{};
@@ -86,11 +86,11 @@ namespace sw
         /** @brief 이름마다 처음 등록한 원소의 번호(`getEntries`)입니다. 이름마다 한 번 할 일(그래프에 들이기)이 이것만 돈다. */
         const vector<uint32>& getFirstEntries() const { return _firstEntries; }
         /** @brief 이름 @p name 의 칸마다 원소 번호입니다(`getEntries`, 등록하지 않은 칸은 `constant::invalid_index::kUint32`). 등록이 없으면 nullptr 입니다. 레벨 콜백이 이름의 모든 칸을 한 묶음으로 옮긴다. */
-        const vector<uint32>* findSlots( hashed_string name ) const;
+        const vector<uint32>* findSlots( const hashed_string& name ) const;
         /** @brief 이름 @p name 칸 @p slot 의 등록입니다. 없으면 nullptr 입니다. */
-        const Entry* findEntry( hashed_string name, uint32 slot ) const;
+        const Entry* findEntry( const hashed_string& name, uint32 slot ) const;
         /** @brief 이름 @p name 칸 @p slot 의 등록이 종류 @p viewable 이면 그 등록입니다. 없거나 다른 종류면 nullptr 입니다(조회 한 번으로 핸들 · 뷰 번호를 함께 읽는다). */
-        const Entry* findEntry( hashed_string name, uint32 slot, RenderGraphViewableType viewable ) const;
+        const Entry* findEntry( const hashed_string& name, uint32 slot, RenderGraphViewableType viewable ) const;
 
     private:
         void registerEntry( const Entry& entry );

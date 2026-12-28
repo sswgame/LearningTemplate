@@ -107,7 +107,7 @@ namespace sw
             _pBatch->markAllEntriesDirty();
     }
 
-    void InstancedMeshComponent::setInstances( string_view meshID, string_view materialPath, hashed_string sectionName, vector<InstancedMeshTransform> instances )
+    void InstancedMeshComponent::setInstances( string_view meshID, string_view materialPath, const hashed_string& sectionName, vector<InstancedMeshTransform> instances )
     {
         _meshID       = meshID;
         _materialPath = materialPath;

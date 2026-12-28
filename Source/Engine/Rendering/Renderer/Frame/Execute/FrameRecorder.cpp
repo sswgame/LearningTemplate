@@ -123,7 +123,7 @@ namespace sw
          * @brief 뷰 패스의 첨부 접근 하나를 @p inoutAccesses 에 더합니다. 이미 있는 첨부면 쓰기 접근만 덮는다 — 한 첨부를 읽고 쓰는 패스는 쓰기 하나다
          *        (그래프가 레벨에서 하던 합치기와 같고, 접근 판 `addPass` 는 한 패스 한 자원 한 접근이다).
          */
-        void addAttachmentAccess( vector<RenderGraphResourceAccess>& inoutAccesses, hashed_string name, RenderGraphAccess access )
+        void addAttachmentAccess( vector<RenderGraphResourceAccess>& inoutAccesses, const hashed_string& name, RenderGraphAccess access )
         {
             for ( RenderGraphResourceAccess& existing : inoutAccesses )
             {
@@ -797,7 +797,7 @@ namespace sw
         context._passValues.setUint( EngineConstantNames::getBuiltin().get( EngineConstant::Flags ), static_cast<uint32>( flags ) );
     }
 
-    RenderResolutionSpace FrameRecorder::findPassResolutionSpace( hashed_string type ) const
+    RenderResolutionSpace FrameRecorder::findPassResolutionSpace( const hashed_string& type ) const
     {
         // 종류 칸 조회다(부르는 DepthOfField 는 한 번만 두는 종류). 뷰마다 패스 목록을 훑지 않는다.
         const RenderGraphPassDesc* pPass = _pipelineResource.findUniquePass( type );
@@ -3074,7 +3074,7 @@ namespace sw
 
     SW_DEFINE_REGISTRATION_LIST( ViewPassExecuteContext::getPassExecutorEntries, ViewPassExecutorRegistration::EntryList, "View pass executor", RegistrationOrder::Insertion, TextCase::IgnoreCase )
 
-    FrameRecorder::PassExecutor FrameRecorder::findPassExecutor( hashed_string type )
+    FrameRecorder::PassExecutor FrameRecorder::findPassExecutor( const hashed_string& type )
     {
         // 어느 종류가 어느 원형으로 도는지는 패스 종류 표의 줄이 이름으로 고른다(`RenderPassTypeInfo::getExecutorName`). 이름을 적지 않은 일반 풀스크린 종류는 표의 깃발(`GenericFullscreen`)이 고른다.
         const RenderPassTypeInfo& info = RenderPassTypeInfo::find( type );

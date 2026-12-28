@@ -153,7 +153,7 @@ namespace sw
         { return _staticSwitches[switchIndex]._bEnabled != SW_FALSE; } );
     }
 
-    const MaterialStaticSwitch* MaterialPermutationDef::findSwitch( hashed_string name, bool bMatchKeyword ) const
+    const MaterialStaticSwitch* MaterialPermutationDef::findSwitch( const hashed_string& name, bool bMatchKeyword ) const
     {
         return VectorUtil::findIf( _staticSwitches, [name, bMatchKeyword]( const MaterialStaticSwitch& entry )
         { return hashed_string( entry._name.c_str() ) == name || ( bMatchKeyword && hashed_string( entry._keyword.c_str() ) == name ); } );
@@ -379,7 +379,7 @@ namespace sw
         return MaterialInternal::countTextureSlots( _data._properties );
     }
 
-    optional<uint32> Material::findTextureSlot( hashed_string name ) const
+    optional<uint32> Material::findTextureSlot( const hashed_string& name ) const
     {
         return VectorUtil::findIndexBy<&TextureSlot::_name, uint32>( _textureSlots, name );
     }
@@ -814,7 +814,7 @@ namespace sw
         packPropertiesIntoBytes( 0 );
     }
 
-    bool Material::resetParameterToDefault( hashed_string name )
+    bool Material::resetParameterToDefault( const hashed_string& name )
     {
         MaterialProperty* pProp = findProperty( name );
         if ( pProp == nullptr )
@@ -836,7 +836,7 @@ namespace sw
         return true;
     }
 
-    bool Material::setParameter( hashed_string name, string_view value )
+    bool Material::setParameter( const hashed_string& name, string_view value )
     {
         MaterialProperty* pProp = findProperty( name );
         if ( pProp == nullptr )
@@ -861,7 +861,7 @@ namespace sw
         return true;
     }
 
-    bool Material::setTextureParameter( hashed_string name, uint32 shaderTextureIndex )
+    bool Material::setTextureParameter( const hashed_string& name, uint32 shaderTextureIndex )
     {
         MaterialProperty* pProp = findProperty( name );
         if ( pProp == nullptr )
@@ -876,7 +876,7 @@ namespace sw
         return true;
     }
 
-    bool Material::setStaticSwitch( hashed_string name, bool bEnabled )
+    bool Material::setStaticSwitch( const hashed_string& name, bool bEnabled )
     {
         MaterialStaticSwitch* pSwitch = _desc._permutations.findSwitch( name, true );
         if ( pSwitch == nullptr )
@@ -901,7 +901,7 @@ namespace sw
         return true;
     }
 
-    MaterialParameterHandle Material::findParameter( hashed_string name ) const
+    MaterialParameterHandle Material::findParameter( const hashed_string& name ) const
     {
         MaterialParameterHandle handle;
         handle._index            = VectorUtil::findIndex<uint32>( _propertyNames, name ).value_or( constant::invalid_index::kUint32 );
@@ -909,7 +909,7 @@ namespace sw
         return handle;
     }
 
-    const MaterialProperty* Material::resolveProperty( hashed_string name, MaterialParameterHandle& inoutHandle ) const
+    const MaterialProperty* Material::resolveProperty( const hashed_string& name, MaterialParameterHandle& inoutHandle ) const
     {
         if ( inoutHandle._layoutGeneration != _layoutGeneration )
             inoutHandle = findParameter( name );
@@ -922,7 +922,7 @@ namespace sw
         return bCurrent ? &_data._properties[handle._index] : nullptr;
     }
 
-    const MaterialProperty* Material::findProperty( hashed_string name ) const
+    const MaterialProperty* Material::findProperty( const hashed_string& name ) const
     {
         for ( size_t index = 0; index < _propertyNames.size(); ++index )
         {
@@ -932,7 +932,7 @@ namespace sw
         return nullptr;
     }
 
-    MaterialProperty* Material::findProperty( hashed_string name )
+    MaterialProperty* Material::findProperty( const hashed_string& name )
     {
         return const_cast<MaterialProperty*>( static_cast<const Material*>( this )->findProperty( name ) );
     }
@@ -1090,7 +1090,7 @@ namespace sw
         return _defineCache._hash;
     }
 
-    bool Material::getScalarParameter( hashed_string name, float32& outValue ) const
+    bool Material::getScalarParameter( const hashed_string& name, float32& outValue ) const
     {
         const MaterialProperty* pProp = findProperty( name );
         if ( pProp == nullptr || pProp->_offset + sizeof( float32 ) > _data._bytes.size() )

@@ -69,7 +69,7 @@ namespace sw
         return s_spriteMaterial;
     }
 
-    shared_ptr<MaterialInstance> SpriteRenderUtil::getOrCreateTextureInstance( Material* pParent, hashed_string texture, hashed_string normalMap )
+    shared_ptr<MaterialInstance> SpriteRenderUtil::getOrCreateTextureInstance( Material* pParent, const hashed_string& texture, const hashed_string& normalMap )
     {
         const SpriteRenderUtilInternal::TextureInstanceKey key{ pParent, texture, normalMap };
         return SpriteRenderUtilInternal::getTextureInstanceCache().getOrCreate( key, &SpriteRenderUtilInternal::createTextureInstance );

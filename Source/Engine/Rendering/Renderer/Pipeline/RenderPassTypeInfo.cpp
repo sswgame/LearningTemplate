@@ -73,7 +73,7 @@ namespace sw
         return ComputeShaderParameterTable{ _pComputeParameters, _computeParameterCount };
     }
 
-    bool RenderPassTypeInfo::writesVelocityTo( hashed_string type, const RenderGraphPassDesc* pPassDesc )
+    bool RenderPassTypeInfo::writesVelocityTo( const hashed_string& type, const RenderGraphPassDesc* pPassDesc )
     {
         if ( pPassDesc == nullptr || RenderPassTypeInfo::find( type ).writesVelocity() == false )
             return false;
@@ -81,7 +81,7 @@ namespace sw
         { return output._role == EngineTextureRole::Velocity; } );
     }
 
-    RenderPassShaderSelection RenderPassTypeInfo::selectShader( hashed_string type, const RenderGraphPassDesc* pPassDesc, const EngineDefaultAssets& engineDefaultAssets )
+    RenderPassShaderSelection RenderPassTypeInfo::selectShader( const hashed_string& type, const RenderGraphPassDesc* pPassDesc, const EngineDefaultAssets& engineDefaultAssets )
     {
         const RenderPassTypeInfo& info = RenderPassTypeInfo::find( type );
 
@@ -110,7 +110,7 @@ namespace sw
         return selection;
     }
 
-    RenderPassShaderStages RenderPassTypeInfo::enumerateShaderStages( hashed_string type, const RenderGraphPassDesc* pPassDesc, const vector<RenderPassAttachment>& attachments,
+    RenderPassShaderStages RenderPassTypeInfo::enumerateShaderStages( const hashed_string& type, const RenderGraphPassDesc* pPassDesc, const vector<RenderPassAttachment>& attachments,
                                                                       const EngineDefaultAssets& engineDefaultAssets )
     {
         const RenderPassTypeInfo&       info   = RenderPassTypeInfo::find( type );
@@ -152,7 +152,7 @@ namespace sw
         return stages;
     }
 
-    void RenderPassTypeInfo::appendWaveOperationDefine( hashed_string type, bool bWaveOperations, vector<string>& inoutDefines )
+    void RenderPassTypeInfo::appendWaveOperationDefine( const hashed_string& type, bool bWaveOperations, vector<string>& inoutDefines )
     {
         if ( bWaveOperations || RenderPassTypeInfo::find( type ).usesWaveOperations() == false )
             return;
@@ -176,7 +176,7 @@ namespace sw
         return bMerged;
     }
 
-    bool RenderPassTypeInfo::isDiagnosticRequested( hashed_string type )
+    bool RenderPassTypeInfo::isDiagnosticRequested( const hashed_string& type )
     {
         // 배포본은 정책 기본값(끔)이라 PSO 도 디스패치도 없다. 진단 패스가 아닌 줄의 스위치는 None 이라 늘 false 다.
         return RenderDiagnostics::get().isSwitchOn( RenderPassTypeInfo::find( type )._diagnosticRequest );

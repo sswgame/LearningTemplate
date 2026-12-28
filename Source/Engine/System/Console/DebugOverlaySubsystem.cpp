@@ -12,12 +12,12 @@
 
 namespace sw
 {
-    void DebugOverlaySubsystem::setFloat( hashed_string key, float32 value )
+    void DebugOverlaySubsystem::setFloat( const hashed_string& key, float32 value )
     {
         _floatMap[key] = value;
     }
 
-    float32 DebugOverlaySubsystem::getFloat( hashed_string key, float32 defaultValue ) const
+    float32 DebugOverlaySubsystem::getFloat( const hashed_string& key, float32 defaultValue ) const
     {
         const auto it = _floatMap.find( key );
         if ( it == _floatMap.end() )
@@ -25,12 +25,12 @@ namespace sw
         return it->second;
     }
 
-    void DebugOverlaySubsystem::setString( hashed_string key, string_view value )
+    void DebugOverlaySubsystem::setString( const hashed_string& key, string_view value )
     {
         _stringMap[key] = string( value );
     }
 
-    string DebugOverlaySubsystem::getString( hashed_string key ) const
+    string DebugOverlaySubsystem::getString( const hashed_string& key ) const
     {
         const auto it = _stringMap.find( key );
         if ( it == _stringMap.end() )
@@ -38,7 +38,7 @@ namespace sw
         return it->second;
     }
 
-    void DebugOverlaySubsystem::remove( hashed_string key )
+    void DebugOverlaySubsystem::remove( const hashed_string& key )
     {
         _floatMap.erase( key );
         _stringMap.erase( key );

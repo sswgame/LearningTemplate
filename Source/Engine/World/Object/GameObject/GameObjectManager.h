@@ -168,7 +168,7 @@ namespace sw
         /** @brief 새 GameObject 를 기본 이름(`GameObject::kDefaultName`)으로 만들고 등록합니다. 기본 인자 대신 오버로드라 이 헤더가 GameObject 의 정의를 보지 않는다. */
         GameObject* createGameObject();
         /** @brief 새 GameObject 를 @p name 으로 만들고 등록합니다. */
-        GameObject* createGameObject( hashed_string name );
+        GameObject* createGameObject( const hashed_string& name );
 
         /**
          * @brief 앞서 발급한 objectID 를 그대로 써서 오브젝트를 다시 만듭니다. 되돌리기 · 플레이 세션 복원 · 핫 리로드가 씁니다.
@@ -178,13 +178,13 @@ namespace sw
          *          않게 하기 위해서입니다. 발급 카운터는 그 id 뒤로 밀어 앞으로의 발급과 겹치지 않게 합니다.
          * @return 만든 오브젝트입니다. 실제로 받은 id 는 `getObjectID()` 로 확인합니다.
          */
-        GameObject* createGameObjectWithID( hashed_string name, uint64 objectID );
+        GameObject* createGameObjectWithID( const hashed_string& name, uint64 objectID );
 
         /**
          * @brief 등록된 GameObject 의 이름이 바뀐 것을 이름 맵에 반영합니다.
          * @details GameObject::setName 이 부릅니다.
          */
-        void notifyNameChanged( GameObject* pTarget, hashed_string oldName, hashed_string newName );
+        void notifyNameChanged( GameObject* pTarget, const hashed_string& oldName, const hashed_string& newName );
 
         /**
          * @brief 이름으로 GameObject 를 찾습니다.
@@ -192,8 +192,8 @@ namespace sw
          *          쓰기 가능한 포인터는 쓰기 가능한 매니저(`GameObject::getMutableManager` · 틱 뒤 작업의 인자)에서만 나온다 — 읽기 전용으로 받은 씬에서 남의 오브젝트를
          *          바꾸는 길이 형식으로 없다(언리얼 Mass 의 읽기 전용 조각 접근 · 유니티 Jobs `[ReadOnly]` 자리).
          */
-        GameObject*       findGameObjectByName( hashed_string name );
-        const GameObject* findGameObjectByName( hashed_string name ) const;
+        GameObject*       findGameObjectByName( const hashed_string& name );
+        const GameObject* findGameObjectByName( const hashed_string& name ) const;
         /**
          * @brief 밑 이름이 @p baseName 인 살아 있는 오브젝트(`Tree` · `Tree_2` …, 대소문자 무시)를 @p outGameObjects 에 채웁니다(먼저 비운다, 순서는 약속하지 않는다).
          * @details 저장소의 밑 이름 색인을 찾는 좁은 질의라 열쇠(`SceneIterationKey`) 없이 부른다 — 비용은 그 이름의 오브젝트 수다. 상수성은 `findGameObjectByName` 과 같다.
@@ -819,7 +819,7 @@ namespace sw
          * @details 생성 함수는 리플렉션 표 하나에서 찾습니다(`TypeRegistry::findType` → `TypeInfo::_addComponent`). 매니저가 따로 든 팩토리 표는 없으므로
          *          모듈이 올라오거나 내려가면 모든 매니저가 그 즉시 같은 답을 냅니다.
          */
-        Component* addComponentByName( GameObject* pGameObject, hashed_string typeName, bool bLogWarning = true );
+        Component* addComponentByName( GameObject* pGameObject, const hashed_string& typeName, bool bLogWarning = true );
 
         /** @brief 모든 오브젝트의 틱 항목을 다음 틱 전에 다시 짓게 합니다(타입 재바인딩 · 씬 초기화). */
         void markTickStagesDirty();

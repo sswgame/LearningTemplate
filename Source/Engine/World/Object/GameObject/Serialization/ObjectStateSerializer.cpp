@@ -187,7 +187,7 @@ namespace sw
              *          이름으로 찾을 수 없게 된다. 부모 연결, 핸들, 컴포넌트 알림(`onPostLoad`)은 여기서 하지 않는다. 배치
              *          (`ObjectStateBatch::finish`)가 모두 읽은 뒤에 처리한다.
              */
-            static void finishLoad( GameObject* pGameObject, hashed_string oldName )
+            static void finishLoad( GameObject* pGameObject, const hashed_string& oldName )
             {
                 if ( pGameObject->getName() != oldName && pGameObject->getManager() != nullptr )
                     pGameObject->getMutableManager()->notifyNameChanged( pGameObject, oldName, pGameObject->getName() );
@@ -208,7 +208,7 @@ namespace sw
              * @details 모르는 타입(게임 모듈이 로드되지 않았거나, 이름을 바꿨는데 별칭이 없는 경우)은 만들지 못한다. 어느 오브젝트의 어느 타입인지 경고하고,
              *          원문은 `keepMissingComponent` 가 맡는다.
              */
-            static void* createOwnedComponent( void* pOuter, hashed_string typeName )
+            static void* createOwnedComponent( void* pOuter, const hashed_string& typeName )
             {
                 GameObject* pGameObject = static_cast<GameObject*>( pOuter );
                 if ( pGameObject == nullptr || pGameObject->getManager() == nullptr )
@@ -979,12 +979,12 @@ namespace sw
         SW_ASSERT( _entries.empty() || _bFinished );
     }
 
-    void ObjectStateBatch::addReferenceTarget( GameObject* pObject, uint64 savedID, hashed_string savedName )
+    void ObjectStateBatch::addReferenceTarget( GameObject* pObject, uint64 savedID, const hashed_string& savedName )
     {
         addEntry( pObject, savedID, savedName, true, nullopt, 0 );
     }
 
-    void ObjectStateBatch::addLoadedState( GameObject* pObject, uint64 savedID, hashed_string savedName, SerializePurpose purpose, bool bExternalParentAllowed, uint64 savedIDScope )
+    void ObjectStateBatch::addLoadedState( GameObject* pObject, uint64 savedID, const hashed_string& savedName, SerializePurpose purpose, bool bExternalParentAllowed, uint64 savedIDScope )
     {
         addEntry( pObject, savedID, savedName, bExternalParentAllowed, purpose, savedIDScope );
     }
@@ -998,7 +998,7 @@ namespace sw
         }
     }
 
-    void ObjectStateBatch::addEntry( GameObject* pObject, uint64 savedID, hashed_string savedName, bool bExternalParentAllowed,
+    void ObjectStateBatch::addEntry( GameObject* pObject, uint64 savedID, const hashed_string& savedName, bool bExternalParentAllowed,
                                      optional<SerializePurpose> loadedPurpose, uint64 savedIDScope )
     {
         if ( pObject == nullptr )
@@ -1218,7 +1218,7 @@ namespace sw
         return savedID != 0 && _externalResolver.isBound() ? _externalResolver( savedID, hashed_string{} ) : nullptr;
     }
 
-    GameObject* ObjectStateBatch::findBySavedName( hashed_string savedName ) const
+    GameObject* ObjectStateBatch::findBySavedName( const hashed_string& savedName ) const
     {
         const auto mapIt = _savedNameToEntry.find( savedName );
         if ( mapIt != _savedNameToEntry.end() )
@@ -1226,7 +1226,7 @@ namespace sw
         return savedName.empty() == false && _externalResolver.isBound() ? _externalResolver( 0, savedName ) : nullptr;
     }
 
-    GameObject* ObjectStateBatch::findAttachOwner( const Entry& entry, hashed_string ownerName, uint64 ownerID ) const
+    GameObject* ObjectStateBatch::findAttachOwner( const Entry& entry, const hashed_string& ownerName, uint64 ownerID ) const
     {
         if ( ownerID == 0 )
         {

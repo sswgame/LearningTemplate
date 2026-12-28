@@ -70,7 +70,7 @@ namespace sw
         /** @brief 기본 게임 오브젝트를 만듭니다. */
         GameObject();
         /** @brief 이름을 지정해 만듭니다. */
-        explicit GameObject( hashed_string name );
+        explicit GameObject( const hashed_string& name );
 
         /** @brief 복사를 금지합니다. */
         GameObject( const GameObject& ) = delete;
@@ -84,7 +84,7 @@ namespace sw
         void onPropertyChanged( PropertyName propertyName );
 
         /** @brief 이름을 설정하고 매니저 이름 맵도 갱신합니다. */
-        void setName( hashed_string name );
+        void setName( const hashed_string& name );
 
         /** @brief 게임 오브젝트 이름을 반환합니다. */
         hashed_string getName() const { return _name; }
@@ -471,7 +471,7 @@ namespace sw
          * @brief TypeInfo 이름 또는 컴포넌트 이름으로 첫 컴포넌트를 찾습니다.
          * @return 없거나 삭제 예정이면 nullptr 입니다.
          */
-        Component* findComponentByTypeName( hashed_string typeName ) const;
+        Component* findComponentByTypeName( const hashed_string& typeName ) const;
 
         /** @brief 컴포넌트 인스턴스 하나를 제거합니다. 이 오브젝트의 것이 아니면 false 이고, 틱 중이면 지연 제거로 넘기고 true 를 반환합니다. */
         [[nodiscard]] bool removeComponent( Component* pComp );

@@ -226,7 +226,7 @@ namespace sw
         TaskValue     _value;
 
         ReflectedValue() = default;
-        ReflectedValue( hashed_string typeName, TaskValue value );
+        ReflectedValue( const hashed_string& typeName, TaskValue value );
 
         /** @brief T 의 값을 담습니다. */
         template <typename T>

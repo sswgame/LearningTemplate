@@ -53,7 +53,7 @@ namespace sw
          *          컴포넌트를 스스로 붙이는 타입 등) 그 하나만 새 ID 를 받고 나머지 순서는 어긋나지 않는다.
          *          FQN 으로 맞춘다. 짧은 이름이면 이름이 같은 다른 타입이 id 를 가져가 타입 핸들이 다른 타입을 가리킨다. 빈 FQN 은 맞추지 않는다.
          */
-        bool takeRestoredComponentID( const GameObject* pOwner, hashed_string typeFullyQualifiedName, uint64& outComponentID )
+        bool takeRestoredComponentID( const GameObject* pOwner, const hashed_string& typeFullyQualifiedName, uint64& outComponentID )
         {
             ComponentIDRestoreState& state = t_componentIDRestore;
             if ( typeFullyQualifiedName.empty() )
@@ -87,7 +87,7 @@ namespace sw
     {
     }
 
-    GameObject::GameObject( hashed_string name )
+    GameObject::GameObject( const hashed_string& name )
         : _objectID{ 0 }
         , _name{ name }
         , _pOwnerManager{ nullptr }
@@ -193,7 +193,7 @@ namespace sw
     /**
      * @brief 게임 오브젝트 이름을 바꾸고 GameObjectManager 의 이름 검색 인덱스를 갱신합니다.
      */
-    void GameObject::setName( hashed_string name )
+    void GameObject::setName( const hashed_string& name )
     {
         // 틱 중이면 틱 뒤로 미룬다. 다른 워커가 이 이름을 읽고(`getName`), 이름 테이블은 매니저의 것이기 때문이다. addTag, setActive 와 같다.
         // 지금 이름과 견주기 전에 미룬다 — 앞서 미룬 다른 이름(A → B → A)이 큐에 있으면 마지막 요청을 잃는다.
@@ -626,7 +626,7 @@ namespace sw
         return count;
     }
 
-    Component* GameObject::findComponentByTypeName( hashed_string typeName ) const
+    Component* GameObject::findComponentByTypeName( const hashed_string& typeName ) const
     {
 #if defined( SW_DO_CHECKS )
         assertParallelTickRead();

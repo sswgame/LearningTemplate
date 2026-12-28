@@ -60,7 +60,7 @@ namespace sw
         /** @brief 타입에 있는데 읽지 못한 칸 @p prop 의 텍스트 원문입니다(JSON · XML). 칸이 어느 깊이에든 비밀을 품으면(`SecretTypeUtil::hasSecret`) 원문을 지우고 가린 글만 든다. */
         [[nodiscard]] static SchemaOrphanValue makeUnreadableText( const PropertyInfo& prop, const SerializeContext& context, string text );
         /** @brief 바이너리 칸 하나의 값 바이트입니다(모르는 태그 · 읽지 못한 칸). @p nameHash 가 0 이면 @p name 의 해시를 씁니다. */
-        [[nodiscard]] static SchemaOrphanValue makeBinary( hashed_string name, uint32 nameHash, uint32 wireTypeHash, const uint8* pBytes, uint32 byteCount, BinaryWireVersion wireVersion );
+        [[nodiscard]] static SchemaOrphanValue makeBinary( const hashed_string& name, uint32 nameHash, uint32 wireTypeHash, const uint8* pBytes, uint32 byteCount, BinaryWireVersion wireVersion );
     };
 
     /**
@@ -322,7 +322,7 @@ namespace sw
          *          부르는 쪽은 그 실패 뒤에 제 타입으로 다시 읽으면 안 된다. 크기가 같은 스칼라는 비트가 그대로 재해석되고, enum 의 이름 해시는 수로 읽힌다.
          * @param wireTypeName 기록 타입. 비어 있으면(모름) false 입니다.
          */
-        static bool isValueOnlyCoercion( hashed_string targetTypeName, hashed_string wireTypeName );
+        static bool isValueOnlyCoercion( const hashed_string& targetTypeName, const hashed_string& wireTypeName );
 
         /**
          * @brief 바이너리 페이로드를 대상 타입으로 강제 변환해 봅니다(int32↔string 등).
@@ -339,10 +339,10 @@ namespace sw
          *         다른 방법을 더 해 보지 않고 `ObjectRejected` 입니다(`ValueSerializer::deserializeValueBinary`).
          * @warning 비트필드 프로퍼티의 값 주소(그 바이트)를 넘기면 bool 이 같은 바이트의 다른 플래그까지 덮습니다. 프로퍼티는 `SchemaReadUtil::tryCoercePropertyBinary` 로 옮깁니다.
          */
-        [[nodiscard]] static FieldReadResult tryCoerceBinaryPayload( MutableValueAddress value, hashed_string targetTypeName,
+        [[nodiscard]] static FieldReadResult tryCoerceBinaryPayload( MutableValueAddress value, const hashed_string& targetTypeName,
                                                                      const uint8* pPayload, size_t payloadSize,
                                                                      const SerializeContext& context,
-                                                                     hashed_string           wireTypeName,
+                                                                     const hashed_string&    wireTypeName,
                                                                      BinaryWireVersion       wireVersion = kCurrentBinaryWireVersion );
 
         /**
@@ -352,7 +352,7 @@ namespace sw
          * @return `SchemaReadUtil::tryCoerceBinaryPayload` 와 같습니다.
          */
         [[nodiscard]] static FieldReadResult tryCoercePropertyBinary( const PropertyInfo& prop, MutableObjectAddress instance, const uint8* pPayload, size_t payloadSize,
-                                                                      const SerializeContext& context, hashed_string wireTypeName, BinaryWireVersion wireVersion );
+                                                                      const SerializeContext& context, const hashed_string& wireTypeName, BinaryWireVersion wireVersion );
 
         /**
          * @brief 바이너리 태그의 기록 타입 해시를 이름으로 바꿔 반환합니다. 등록된 타입(원본 이름) 또는 enum(FQN)이며, 모르면 빈 이름입니다.
@@ -365,11 +365,11 @@ namespace sw
          * @brief 텍스트 토큰을 대상 타입으로 파싱합니다(따옴표 제거, 숫자와 문자열 사이의 강제 변환).
          * @details 쓰는 곳은 값 하나 자체의 주소입니다(`MutableValueAddress`). 프로퍼티 값에 쓰려면 `SchemaReadUtil::applyPropertyTextCoerced` 를 씁니다(비트필드는 값 주소가 없습니다).
          */
-        [[nodiscard]] static bool parseTextValueCoerced( MutableValueAddress value, hashed_string typeName, string_view valueString,
+        [[nodiscard]] static bool parseTextValueCoerced( MutableValueAddress value, const hashed_string& typeName, string_view valueString,
                                                          const SerializeContext& context );
 
         /** @brief `SchemaReadUtil::parseTextValueCoerced` 의 묶음 판입니다 — @p pBinding 은 @p typeName 에 묶은 사실(프로퍼티 · 컨테이너 원소 · 키)이고 nullptr 이면 이름으로 찾습니다. */
-        [[nodiscard]] static bool parseTextValueCoerced( MutableValueAddress value, hashed_string typeName, const ReflectValueBinding* pBinding, string_view valueString,
+        [[nodiscard]] static bool parseTextValueCoerced( MutableValueAddress value, const hashed_string& typeName, const ReflectValueBinding* pBinding, string_view valueString,
                                                          const SerializeContext& context );
 
         /**

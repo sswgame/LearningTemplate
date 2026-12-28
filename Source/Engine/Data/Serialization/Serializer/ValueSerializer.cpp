@@ -476,7 +476,7 @@ namespace sw
         return typeName;
     }
 
-    bool ValueSerializer::isOwnedPointerElementType( hashed_string elementTypeName )
+    bool ValueSerializer::isOwnedPointerElementType( const hashed_string& elementTypeName )
     {
         // 판정 기준은 이름에 `*` 가 있는지 하나다. 리플렉션이 포인터 원소를 그렇게 적는다.
         const utf8* pName = elementTypeName.c_str();
@@ -791,7 +791,7 @@ namespace sw
         return false;
     }
 
-    bool ValueSerializer::canCarryValueType( hashed_string typeName, const SerializeContext& context )
+    bool ValueSerializer::canCarryValueType( const hashed_string& typeName, const SerializeContext& context )
     {
         if ( typeName.empty() )
             return false;
