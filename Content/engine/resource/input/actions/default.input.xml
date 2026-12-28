@@ -14,58 +14,58 @@
 	</layers>
 
 	<action name="Confirm" layer="Title" trigger="Pressed">
-		<bind source="Key" code="Enter"/>
-		<bind source="Key" code="Space"/>
+		<bind source="Keyboard" code="Enter"/>
+		<bind source="Keyboard" code="Space"/>
 	</action>
 	<action name="Continue" layer="Title" trigger="Pressed">
-		<bind source="Key" code="C"/>
+		<bind source="Keyboard" code="C"/>
 	</action>
 	<action name="Cancel" layer="Title" trigger="Pressed">
-		<bind source="Key" code="Escape"/>
+		<bind source="Keyboard" code="Escape"/>
 	</action>
 	<layer name="Debug" enabled="1" blockLower="0" alwaysOn="1">
 		<action name="ReloadShaders" trigger="Pressed">
-			<bind source="Key" modifier="Ctrl" code="F8"/>
+			<bind source="Keyboard" modifier="Ctrl" code="F8"/>
 		</action>
 		<action name="ReloadEditor" trigger="Pressed">
-			<bind source="Key" modifier="Ctrl" code="F6"/>
+			<bind source="Keyboard" modifier="Ctrl" code="F6"/>
 		</action>
 		<action name="ReloadGame" trigger="Pressed">
-			<bind source="Key" modifier="Ctrl" code="F7"/>
+			<bind source="Keyboard" modifier="Ctrl" code="F7"/>
 		</action>
 		<action name="DevConsoleToggle" trigger="Pressed">
-			<bind source="Key" code="Grave"/>
+			<bind source="Keyboard" code="Grave"/>
 			<bind source="Gamepad" code="Back"/>
-			<bind source="Key" modifier="Ctrl" code="F1"/>
+			<bind source="Keyboard" modifier="Ctrl" code="F1"/>
 		</action>
 		<!-- 디버그 HUD(DebugHUDSubsystem) 마스터 단축키 — 게임의 F1~F12 와 겹치지 않게 Ctrl 조합, 콘솔(Ctrl+F1) · 리로드(Ctrl+F6~F8) · 에디터 버그 리포트(Ctrl+Shift+F12)와도 다르다 -->
 		<action name="DebugHUDToggle" trigger="Pressed">
-			<bind source="Key" modifier="Ctrl" code="F3"/>
+			<bind source="Keyboard" modifier="Ctrl" code="F3"/>
 		</action>
 	</layer>
 	<layer name="DevConsole" enabled="0" blockLower="0">
 		<action name="DevConsoleClose" trigger="Pressed">
-			<bind source="Key" code="Escape"/>
+			<bind source="Keyboard" code="Escape"/>
 			<bind source="Gamepad" code="B"/>
 		</action>
 		<action name="DevConsoleSubmit" trigger="Pressed">
-			<bind source="Key" code="Enter"/>
-			<bind source="Key" code="NumpadEnter"/>
+			<bind source="Keyboard" code="Enter"/>
+			<bind source="Keyboard" code="NumpadEnter"/>
 			<bind source="Gamepad" code="A"/>
 		</action>
 		<action name="DevConsoleComplete" trigger="Pressed">
-			<bind source="Key" code="Tab"/>
+			<bind source="Keyboard" code="Tab"/>
 		</action>
 		<action name="DevConsoleHistoryBack" trigger="Repeat">
-			<bind source="Key" code="Up"/>
+			<bind source="Keyboard" code="Up"/>
 			<bind source="Gamepad" code="DPadUp"/>
 		</action>
 		<action name="DevConsoleHistoryForward" trigger="Repeat">
-			<bind source="Key" code="Down"/>
+			<bind source="Keyboard" code="Down"/>
 			<bind source="Gamepad" code="DPadDown"/>
 		</action>
 		<action name="DevConsoleDeleteBackward" trigger="Repeat">
-			<bind source="Key" code="Backspace"/>
+			<bind source="Keyboard" code="Backspace"/>
 		</action>
 	</layer>
 </InputMap>

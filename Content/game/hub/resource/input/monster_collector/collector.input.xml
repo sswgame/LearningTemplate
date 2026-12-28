@@ -8,58 +8,58 @@
 		<layer name="MonsterCollector" enabled="0" blockLower="0"/>
 	</layers>
 	<action name="MonsterCollector.Attack" layer="MonsterCollector" trigger="Pressed">
-		<bind source="Key" code="J"/>
+		<bind source="Keyboard" code="J"/>
 		<bind source="Gamepad" code="X"/>
 	</action>
 	<action name="MonsterCollector.Target" layer="MonsterCollector" trigger="Pressed">
-		<bind source="Key" code="F"/>
+		<bind source="Keyboard" code="F"/>
 		<bind source="Gamepad" code="DPadUp"/>
 	</action>
 	<action name="MonsterCollector.GiveItem" layer="MonsterCollector" trigger="Pressed">
-		<bind source="Key" code="G"/>
+		<bind source="Keyboard" code="G"/>
 		<bind source="Gamepad" code="DPadDown"/>
 	</action>
 	<action name="MonsterCollector.Ball" layer="MonsterCollector" trigger="Pressed">
-		<bind source="Key" code="K"/>
+		<bind source="Keyboard" code="K"/>
 		<bind source="Gamepad" code="Y"/>
 	</action>
 	<action name="MonsterCollector.Switch" layer="MonsterCollector" trigger="Pressed">
-		<bind source="Key" code="L"/>
+		<bind source="Keyboard" code="L"/>
 		<bind source="Gamepad" code="LeftShoulder"/>
 	</action>
 	<action name="MonsterCollector.Run" layer="MonsterCollector" trigger="Pressed">
-		<bind source="Key" code="R"/>
+		<bind source="Keyboard" code="R"/>
 		<bind source="Gamepad" code="RightShoulder"/>
 	</action>
 	<action name="MonsterCollector.Rest" layer="MonsterCollector" trigger="Pressed">
-		<bind source="Key" code="E"/>
+		<bind source="Keyboard" code="E"/>
 		<bind source="Gamepad" code="A"/>
 	</action>
 	<action name="MonsterCollector.Deposit" layer="MonsterCollector" trigger="Pressed">
-		<bind source="Key" code="Z"/>
+		<bind source="Keyboard" code="Z"/>
 	</action>
 	<action name="MonsterCollector.Withdraw" layer="MonsterCollector" trigger="Pressed">
-		<bind source="Key" code="X"/>
+		<bind source="Keyboard" code="X"/>
 	</action>
 	<action name="MonsterCollector.SwapLead" layer="MonsterCollector" trigger="Pressed">
-		<bind source="Key" code="C"/>
+		<bind source="Keyboard" code="C"/>
 	</action>
 	<action name="MonsterCollector.Challenge" layer="MonsterCollector" trigger="Pressed">
-		<bind source="Key" code="T"/>
+		<bind source="Keyboard" code="T"/>
 	</action>
 	<action name="MonsterCollector.Stone" layer="MonsterCollector" trigger="Pressed">
-		<bind source="Key" code="U"/>
+		<bind source="Keyboard" code="U"/>
 	</action>
 	<action name="MonsterCollector.Trade" layer="MonsterCollector" trigger="Pressed">
-		<bind source="Key" code="Y"/>
+		<bind source="Keyboard" code="Y"/>
 	</action>
 	<action name="MonsterCollector.Breed" layer="MonsterCollector" trigger="Pressed">
-		<bind source="Key" code="B"/>
+		<bind source="Keyboard" code="B"/>
 	</action>
 	<action name="MonsterCollector.ReplaceMove" layer="MonsterCollector" trigger="Pressed">
-		<bind source="Key" code="V"/>
+		<bind source="Keyboard" code="V"/>
 	</action>
 	<action name="MonsterCollector.Devolve" layer="MonsterCollector" trigger="Pressed">
-		<bind source="Key" code="M"/>
+		<bind source="Keyboard" code="M"/>
 	</action>
 </InputMap>

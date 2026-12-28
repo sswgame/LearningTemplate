@@ -9,73 +9,73 @@
 	</layers>
 	<!-- 액션 룸: 공격 · 대시(대시는 액션 플랫포머도 함께 쓴다) -->
 	<action name="KitDemo.Attack" layer="Gameplay" trigger="Pressed">
-		<bind source="Key" code="J"/>
+		<bind source="Keyboard" code="J"/>
 		<bind source="Gamepad" code="X"/>
 	</action>
 	<action name="KitDemo.Dash" layer="Gameplay" trigger="Pressed">
-		<bind source="Key" code="LeftShift"/>
+		<bind source="Keyboard" code="LeftShift"/>
 		<bind source="Gamepad" code="B"/>
 	</action>
 	<!-- 액션 플랫포머: 점프(누르는 동안 높게) -->
 	<action name="KitDemo.Jump" layer="Gameplay" trigger="Down">
-		<bind source="Key" code="Space"/>
+		<bind source="Keyboard" code="Space"/>
 		<bind source="Gamepad" code="A"/>
 	</action>
 	<!-- 액션 플랫포머 싸움 · 이동 모드: 공격은 위 KitDemo.Attack 을 함께 쓴다. 패리 · 사격 · 글라이드 · 갈고리 · 드릴(갈고리 · 드릴은 키보드만) -->
 	<action name="KitDemo.Parry" layer="Gameplay" trigger="Pressed">
-		<bind source="Key" code="L"/>
+		<bind source="Keyboard" code="L"/>
 		<bind source="Gamepad" code="LeftShoulder"/>
 	</action>
 	<action name="KitDemo.Switch" layer="Gameplay" trigger="Pressed">
-		<bind source="Key" code="Comma"/>
+		<bind source="Keyboard" code="Comma"/>
 		<bind source="Gamepad" code="DPadRight"/>
 	</action>
 	<action name="KitDemo.Fire" layer="Gameplay" trigger="Down">
-		<bind source="Key" code="K"/>
+		<bind source="Keyboard" code="K"/>
 		<bind source="Gamepad" code="Back"/>
 	</action>
 	<action name="KitDemo.Glide" layer="Gameplay" trigger="Down">
-		<bind source="Key" code="G"/>
+		<bind source="Keyboard" code="G"/>
 	</action>
 	<action name="KitDemo.Grapple" layer="Gameplay" trigger="Down">
-		<bind source="Key" code="F"/>
+		<bind source="Keyboard" code="F"/>
 	</action>
 	<action name="KitDemo.Aim" layer="Gameplay" trigger="Down">
-		<bind source="Key" code="V"/>
+		<bind source="Keyboard" code="V"/>
 		<bind source="Gamepad" code="Y"/>
 	</action>
 	<action name="KitDemo.Drill" layer="Gameplay" trigger="Down">
-		<bind source="Key" code="R"/>
+		<bind source="Keyboard" code="R"/>
 	</action>
 	<!-- 택틱스: 고르기 · 차례 끝 -->
 	<action name="KitDemo.Confirm" layer="Gameplay" trigger="Pressed">
-		<bind source="Key" code="Enter"/>
+		<bind source="Keyboard" code="Enter"/>
 		<bind source="Gamepad" code="Y"/>
 	</action>
 	<action name="KitDemo.EndTurn" layer="Gameplay" trigger="Pressed">
-		<bind source="Key" code="E"/>
+		<bind source="Keyboard" code="E"/>
 		<bind source="Gamepad" code="RightShoulder"/>
 	</action>
 	<!-- 택틱스: 고른 유닛 개발 -->
 	<action name="KitDemo.Develop" layer="Gameplay" trigger="Pressed">
-		<bind source="Key" code="I"/>
+		<bind source="Keyboard" code="I"/>
 		<bind source="Gamepad" code="Start"/>
 	</action>
 	<!-- 택틱스: 고른 유닛이 커서의 이웃 유닛을 민다(키보드만. 누름 트리거의 패드 버튼이 남아 있지 않다) -->
 	<action name="KitDemo.Shove" layer="Gameplay" trigger="Pressed">
-		<bind source="Key" code="V"/>
+		<bind source="Keyboard" code="V"/>
 	</action>
 	<!-- 액션 플랫포머 갈림길 판: 주문, 선택지 셋 -->
 	<action name="KitDemo.Spell" layer="Gameplay" trigger="Pressed">
-		<bind source="Key" code="U"/>
+		<bind source="Keyboard" code="U"/>
 	</action>
 	<action name="KitDemo.Choice1" layer="Gameplay" trigger="Pressed">
-		<bind source="Key" code="Digit1"/>
+		<bind source="Keyboard" code="Digit1"/>
 	</action>
 	<action name="KitDemo.Choice2" layer="Gameplay" trigger="Pressed">
-		<bind source="Key" code="Digit2"/>
+		<bind source="Keyboard" code="Digit2"/>
 	</action>
 	<action name="KitDemo.Choice3" layer="Gameplay" trigger="Pressed">
-		<bind source="Key" code="Digit3"/>
+		<bind source="Keyboard" code="Digit3"/>
 	</action>
 </InputMap>

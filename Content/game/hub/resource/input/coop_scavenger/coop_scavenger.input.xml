@@ -9,34 +9,34 @@
 	</layers>
 	<!-- 줍기 · 싣기 · 팔기 · 잠긴 문 열기 -->
 	<action name="CoopScavenger.Use" layer="CoopScavenger" trigger="Pressed">
-		<bind source="Key" code="E"/>
+		<bind source="Keyboard" code="E"/>
 		<bind source="Gamepad" code="A"/>
 	</action>
 	<!-- 착륙 · 이륙 -->
 	<action name="CoopScavenger.Lever" layer="CoopScavenger" trigger="Pressed">
-		<bind source="Key" code="Q"/>
+		<bind source="Keyboard" code="Q"/>
 		<bind source="Gamepad" code="Y"/>
 	</action>
 	<!-- 우주선에서 보안 문 여닫기 -->
 	<action name="CoopScavenger.Door" layer="CoopScavenger" trigger="Pressed">
-		<bind source="Key" code="F"/>
+		<bind source="Keyboard" code="F"/>
 		<bind source="Gamepad" code="X"/>
 	</action>
 	<!-- 손전등 · 삽 · 근접 음성(무전) · 보는 승무원 바꾸기(관전 · 안내) -->
 	<action name="CoopScavenger.Light" layer="CoopScavenger" trigger="Pressed">
-		<bind source="Key" code="G"/>
+		<bind source="Keyboard" code="G"/>
 		<bind source="Gamepad" code="LeftShoulder"/>
 	</action>
 	<action name="CoopScavenger.Hit" layer="CoopScavenger" trigger="Pressed">
-		<bind source="Key" code="R"/>
+		<bind source="Keyboard" code="R"/>
 		<bind source="Gamepad" code="RightShoulder"/>
 	</action>
 	<action name="CoopScavenger.Talk" layer="CoopScavenger" trigger="Pressed">
-		<bind source="Key" code="T"/>
+		<bind source="Keyboard" code="T"/>
 		<bind source="Gamepad" code="DPadUp"/>
 	</action>
 	<action name="CoopScavenger.View" layer="CoopScavenger" trigger="Pressed">
-		<bind source="Key" code="V"/>
+		<bind source="Keyboard" code="V"/>
 		<bind source="Gamepad" code="DPadDown"/>
 	</action>
 </InputMap>

@@ -8,27 +8,27 @@
 		<layer name="KartRacing" enabled="0" blockLower="0"/>
 	</layers>
 	<action name="Kart.Drift" layer="KartRacing" trigger="Down">
-		<bind source="Key" code="LeftShift"/>
+		<bind source="Keyboard" code="LeftShift"/>
 		<bind source="Gamepad" code="RightShoulder"/>
 	</action>
 	<action name="Kart.Boost" layer="KartRacing" trigger="Pressed">
-		<bind source="Key" code="J"/>
+		<bind source="Keyboard" code="J"/>
 		<bind source="Gamepad" code="X"/>
 	</action>
 	<action name="Kart.Item" layer="KartRacing" trigger="Pressed">
-		<bind source="Key" code="Space"/>
+		<bind source="Keyboard" code="Space"/>
 		<bind source="Gamepad" code="A"/>
 	</action>
 	<action name="Kart.Knockout" layer="KartRacing" trigger="Pressed">
-		<bind source="Key" code="O"/>
+		<bind source="Keyboard" code="O"/>
 		<bind source="Gamepad" code="Y"/>
 	</action>
 	<action name="Kart.Jump" layer="KartRacing" trigger="Pressed">
-		<bind source="Key" code="K"/>
+		<bind source="Keyboard" code="K"/>
 		<bind source="Gamepad" code="B"/>
 	</action>
 	<action name="Kart.Guard" layer="KartRacing" trigger="Down">
-		<bind source="Key" code="G"/>
+		<bind source="Keyboard" code="G"/>
 		<bind source="Gamepad" code="LeftShoulder"/>
 	</action>
 </InputMap>

@@ -9,12 +9,12 @@
 	</layers>
 	<!-- 핸드브레이크 — 누르는 동안 뒤가 미끄러진다(드리프트). 끄는 동안 니트로가 찬다. -->
 	<action name="HarborRunner.Handbrake" layer="HarborRunner" trigger="Down">
-		<bind source="Key" code="Space"/>
+		<bind source="Keyboard" code="Space"/>
 		<bind source="Gamepad" code="RightShoulder"/>
 	</action>
 	<!-- 모은 니트로 한 칸을 쓴다. -->
 	<action name="HarborRunner.Boost" layer="HarborRunner" trigger="Pressed">
-		<bind source="Key" code="LeftShift"/>
+		<bind source="Keyboard" code="LeftShift"/>
 		<bind source="Gamepad" code="X"/>
 	</action>
 </InputMap>

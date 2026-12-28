@@ -497,8 +497,8 @@ SW_TEST_CASE( InputMapViewModelTest, SourceListSaveRefusesASourceChangedOutside 
     (void)domain.makeDiskFolder( "input" );
     const AbsolutePath commonPath = domain.makeDiskPath( "input/common.input.xml" );
     const AbsolutePath diffPath   = domain.makeDiskPath( "input/diff.input.xml" );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( commonPath, R"(<InputMap><action name="Game.Jump" layer="Gameplay" trigger="Pressed"><bind source="Key" code="Space"/></action></InputMap>)" ).has_value() );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( diffPath, R"(<InputMap><action name="Game.Fire" layer="Gameplay" trigger="Pressed"><bind source="Key" code="F"/></action></InputMap>)" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( commonPath, R"(<InputMap><action name="Game.Jump" layer="Gameplay" trigger="Pressed"><bind source="Keyboard" code="Space"/></action></InputMap>)" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( diffPath, R"(<InputMap><action name="Game.Fire" layer="Gameplay" trigger="Pressed"><bind source="Keyboard" code="F"/></action></InputMap>)" ).has_value() );
     const AssetGUID commonGUID = AssetGUID::create();
     const AssetGUID diffGUID   = AssetGUID::create();
     AssetIndex::record( commonGUID, test::ScopedScratchDomain::makeID( "input/common.input.xml" ).str() );
@@ -517,7 +517,7 @@ SW_TEST_CASE( InputMapViewModelTest, SourceListSaveRefusesASourceChangedOutside 
     SW_REQUIRE_TRUE( FileUtil::readTextFile( commonPath, commonBefore ).has_value() );
 
     // 바깥에서 둘째 원본을 고치고, 편집기는 첫 원본을 고친다.
-    const string outsideText = R"(<InputMap><action name="Game.Fire" layer="Gameplay" trigger="Pressed"><bind source="Key" code="G"/></action></InputMap>)";
+    const string outsideText = R"(<InputMap><action name="Game.Fire" layer="Gameplay" trigger="Pressed"><bind source="Keyboard" code="G"/></action></InputMap>)";
     SW_REQUIRE_TRUE( FileUtil::writeFile( diffPath, outsideText ).has_value() );
     document.selectAction( "Game.Jump" );
     document.beginKeyCapture( 0 );

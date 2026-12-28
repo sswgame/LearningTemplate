@@ -9,7 +9,7 @@
 	</layers>
 	<!-- 누름: 스킬 체크 응답 · 구출 · 문 · 치료 · 수리 · 판자 · 창틀 · 사물함. 누르고 있기: 몸부림 -->
 	<action name="AsymmetricHorror.Use" layer="AsymmetricHorror" trigger="Pressed">
-		<bind source="Key" code="E"/>
+		<bind source="Keyboard" code="E"/>
 		<bind source="Gamepad" code="A"/>
 	</action>
 </InputMap>

@@ -8,19 +8,19 @@
 		<layer name="Rhythm" enabled="0" blockLower="0"/>
 	</layers>
 	<action name="Rhythm.Lane1" layer="Rhythm" trigger="Down">
-		<bind source="Key" code="D"/>
+		<bind source="Keyboard" code="D"/>
 		<bind source="Gamepad" code="DPadLeft"/>
 	</action>
 	<action name="Rhythm.Lane2" layer="Rhythm" trigger="Down">
-		<bind source="Key" code="F"/>
+		<bind source="Keyboard" code="F"/>
 		<bind source="Gamepad" code="DPadDown"/>
 	</action>
 	<action name="Rhythm.Lane3" layer="Rhythm" trigger="Down">
-		<bind source="Key" code="J"/>
+		<bind source="Keyboard" code="J"/>
 		<bind source="Gamepad" code="X"/>
 	</action>
 	<action name="Rhythm.Lane4" layer="Rhythm" trigger="Down">
-		<bind source="Key" code="K"/>
+		<bind source="Keyboard" code="K"/>
 		<bind source="Gamepad" code="B"/>
 	</action>
 </InputMap>

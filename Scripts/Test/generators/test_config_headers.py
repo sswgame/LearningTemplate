@@ -462,7 +462,7 @@ class InputActionNamesTest(unittest.TestCase):
 
     def test_actions_come_in_file_order_and_layers_once(self) -> None:
         body = ('<layers><layer name="Menu" enabled="1"/></layers>'
-                '<layer name="Menu"><action name="UI.Back" trigger="Pressed"><bind source="Key" code="Escape" layer="Global"/></action></layer>'
+                '<layer name="Menu"><action name="UI.Back" trigger="Pressed"><bind source="Keyboard" code="Escape" layer="Global"/></action></layer>'
                 '<action name="UI.Accept" layer="Play"/>')
         self.assertEqual((["UI.Back", "UI.Accept"], ["Menu", "Global", "Play"]), self._read_map(body))
 

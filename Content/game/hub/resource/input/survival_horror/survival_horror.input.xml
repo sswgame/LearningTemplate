@@ -8,15 +8,15 @@
 		<layer name="SurvivalHorror" enabled="0" blockLower="0"/>
 	</layers>
 	<action name="SurvivalHorror.Use" layer="SurvivalHorror" trigger="Pressed">
-		<bind source="Key" code="E"/>
+		<bind source="Keyboard" code="E"/>
 		<bind source="Gamepad" code="A"/>
 	</action>
 	<action name="SurvivalHorror.Light" layer="SurvivalHorror" trigger="Pressed">
-		<bind source="Key" code="F"/>
+		<bind source="Keyboard" code="F"/>
 		<bind source="Gamepad" code="Y"/>
 	</action>
 	<action name="SurvivalHorror.Heal" layer="SurvivalHorror" trigger="Pressed">
-		<bind source="Key" code="Q"/>
+		<bind source="Keyboard" code="Q"/>
 		<bind source="Gamepad" code="X"/>
 	</action>
 </InputMap>

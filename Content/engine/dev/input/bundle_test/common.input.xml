@@ -7,9 +7,9 @@
 		<vector2d up="W" down="S" left="A" right="D"/>
 	</action>
 	<action name="Use" layer="Common" trigger="Pressed">
-		<bind source="Key" code="E"/>
+		<bind source="Keyboard" code="E"/>
 	</action>
 	<action name="Menu" layer="Common" trigger="Pressed">
-		<bind source="Key" code="M"/>
+		<bind source="Keyboard" code="M"/>
 	</action>
 </InputMap>

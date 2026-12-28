@@ -130,9 +130,9 @@ SW_TEST_CASE( InputMapSourceListTest, LaterDiffCanResolveAnEarlierClash )
 SW_TEST_CASE( InputMapSourceListTest, UnchangedSourceListIsCopiedAndChangedSourceListIsReadAgain )
 {
     static constexpr const utf8* kMapWithE = R"(<InputMap><layers><layer name="Common" enabled="1" blockLower="0"/></layers>
-<action name="Use" layer="Common" trigger="Pressed"><bind source="Key" code="E"/></action></InputMap>)";
+<action name="Use" layer="Common" trigger="Pressed"><bind source="Keyboard" code="E"/></action></InputMap>)";
     static constexpr const utf8* kMapWithF = R"(<InputMap><layers><layer name="Common" enabled="1" blockLower="0"/></layers>
-<action name="Use" layer="Common" trigger="Pressed"><bind source="Key" code="F"/></action></InputMap>)";
+<action name="Use" layer="Common" trigger="Pressed"><bind source="Keyboard" code="F"/></action></InputMap>)";
 
     const test::ScopedScratchDomain domain;
     const AbsolutePath              filePath = domain.makeDiskPath( "reload.input.xml" );
@@ -217,7 +217,7 @@ SW_TEST_CASE( InputMapSourceListTest, EveryBindingNamesItsLayer )
     InputMap map;
     SW_EXPECT_FALSE( map.loadFromDetachedText( R"(<InputMap defaultLayer="Gameplay"/>)", "InputMapDefaultLayer" ) );
     SW_EXPECT_FALSE( map.loadFromDetachedText( R"(<InputMap>
-  <action name="Game.Jump" trigger="Pressed"><bind source="Key" code="Space"/></action>
+  <action name="Game.Jump" trigger="Pressed"><bind source="Keyboard" code="Space"/></action>
 </InputMap>)",
                                                "InputMapNoLayer" ) );
     SW_EXPECT_FALSE( map.hasAction( hashed_string( "Game.Jump" ) ) );
@@ -276,7 +276,7 @@ SW_TEST_CASE( InputMapSourceListTest, FailedReloadKeepsThePreviousMap )
 {
     InputMap map;
     SW_REQUIRE_TRUE( map.loadFromDetachedText( R"(<InputMap>
-  <action name="Game.Jump" layer="Gameplay" trigger="Pressed"><bind source="Key" code="Space"/></action>
+  <action name="Game.Jump" layer="Gameplay" trigger="Pressed"><bind source="Keyboard" code="Space"/></action>
 </InputMap>)",
                                                "InputMapOld" ) );
 

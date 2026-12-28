@@ -8,15 +8,15 @@
 		<layer name="PartyArena" enabled="0" blockLower="0"/>
 	</layers>
 	<action name="Party.Jump" layer="PartyArena" trigger="Pressed">
-		<bind source="Key" code="Space"/>
+		<bind source="Keyboard" code="Space"/>
 		<bind source="Gamepad" code="A"/>
 	</action>
 	<action name="Party.Attack" layer="PartyArena" trigger="Pressed">
-		<bind source="Key" code="J"/>
+		<bind source="Keyboard" code="J"/>
 		<bind source="Gamepad" code="X"/>
 	</action>
 	<action name="Party.Pound" layer="PartyArena" trigger="Pressed">
-		<bind source="Key" code="K"/>
+		<bind source="Keyboard" code="K"/>
 		<bind source="Gamepad" code="B"/>
 	</action>
 </InputMap>

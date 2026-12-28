@@ -19,7 +19,6 @@
 namespace sw
 {
     struct RawInputEvent;
-    enum class InputBindSource : uint8; // Map/InputMapParams.h
 
     /** @brief 지금 활성인 입력 장치 타입입니다(UI 글리프 자동 전환용). 입력 매니저를 쥐지 않는 쪽(에디터 View · 글리프 표)도 이 헤더로 읽는다. */
     ENUM()
@@ -106,16 +105,14 @@ namespace sw
         static string toGlyphText( const InputKey& slot, InputGlyphStyle style );
     };
 
-    /** @brief `InputDeviceType` 한 줄입니다 — 슬롯의 글 표기 · 파일 철자 · 컨트롤 이름 · 글리프 · 가상 이벤트. */
+    /** @brief `InputDeviceType` 한 줄입니다 — 슬롯의 글 표기 · 컨트롤 이름 · 글리프 · 가상 이벤트(파일의 `source=` 철자는 열거자 이름이다). */
     struct InputDeviceTypeInfo
     {
-        const utf8*     _pTextPrefix; ///< 슬롯 글 `<접두사>.<컨트롤>` 의 접두사. nullptr 이면 글로 적지 않는 장치
-        InputBindSource _bindSource;  ///< `<bind source=…>` 철자(`_bBindable` 일 때만)
-        bool            _bBindable;
-        bool            _bPadIndex; ///< 접두사 뒤에 패드 번호를 붙이고 그 번호가 슬롯의 장치 번호인지
+        const utf8* _pTextPrefix; ///< 슬롯 글 `<접두사>.<컨트롤>` 의 접두사. nullptr 이면 글로 적지 않는 장치
+        bool        _bPadIndex;   ///< 접두사 뒤에 패드 번호를 붙이고 그 번호가 슬롯의 장치 번호인지
         /** @brief 컨트롤 번호의 이름입니다. 접두사가 있는 장치는 모두 든다. */
         string ( *_pMakeControlName )( uint16 controlIndex );
-        /** @brief 컨트롤 이름을 슬롯으로 읽습니다. 모르는 이름이면 비어 있습니다. */
+        /** @brief 컨트롤 이름을 슬롯으로 읽습니다. 모르는 이름이면 비어 있습니다. nullptr 이면 `<bind source=…>` 로 묶을 수 없는 장치입니다. */
         optional<InputKey> ( *_pFindControl )( string_view name, uint8 padIndex );
         /** @brief 화면 표기입니다. 보일 것이 없으면 "?" 이고, nullptr 이면 늘 "?" 입니다. */
         string ( *_pMakeControlGlyph )( uint16 controlIndex, InputGlyphStyle style );

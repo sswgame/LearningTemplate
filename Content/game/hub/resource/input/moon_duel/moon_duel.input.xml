@@ -9,23 +9,23 @@
 		<layer name="MoonDuel" enabled="0" blockLower="0"/>
 	</layers>
 	<action name="MoonDuel.Light" layer="MoonDuel" trigger="Pressed">
-		<bind source="Key" code="J"/>
+		<bind source="Keyboard" code="J"/>
 		<bind source="Gamepad" code="X"/>
 	</action>
 	<action name="MoonDuel.Medium" layer="MoonDuel" trigger="Pressed">
-		<bind source="Key" code="K"/>
+		<bind source="Keyboard" code="K"/>
 		<bind source="Gamepad" code="A"/>
 	</action>
 	<action name="MoonDuel.Heavy" layer="MoonDuel" trigger="Pressed">
-		<bind source="Key" code="L"/>
+		<bind source="Keyboard" code="L"/>
 		<bind source="Gamepad" code="Y"/>
 	</action>
 	<action name="MoonDuel.Shield" layer="MoonDuel" trigger="Pressed">
-		<bind source="Key" code="U"/>
+		<bind source="Keyboard" code="U"/>
 		<bind source="Gamepad" code="B"/>
 	</action>
 	<action name="MoonDuel.Training" layer="MoonDuel" trigger="Pressed">
-		<bind source="Key" code="T"/>
+		<bind source="Keyboard" code="T"/>
 		<bind source="Gamepad" code="Back"/>
 	</action>
 </InputMap>

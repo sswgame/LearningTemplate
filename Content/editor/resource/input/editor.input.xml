@@ -23,251 +23,251 @@
 		<!-- Property grid (inspector, settings, graph details …): copy / paste the field under the mouse — the row menu's Copy Value / Paste Value. Global because every
 		     panel that hosts the grid takes it; EditorPropertyGrid reads it only while its own window has focus, so a focused panel's Ctrl+C / Ctrl+V (hierarchy, console) is never doubled. -->
 		<action name="property.copyValue" trigger="Pressed">
-			<bind source="Key" modifier="Ctrl" code="C"/>
+			<bind source="Keyboard" modifier="Ctrl" code="C"/>
 		</action>
 		<action name="property.pasteValue" trigger="Pressed">
-			<bind source="Key" modifier="Ctrl" code="V"/>
+			<bind source="Keyboard" modifier="Ctrl" code="V"/>
 		</action>
 		<action name="scene.open" trigger="Pressed">
-			<bind source="Key" modifier="Ctrl" code="O"/>
+			<bind source="Keyboard" modifier="Ctrl" code="O"/>
 		</action>
 		<action name="asset.save" trigger="Pressed">
-			<bind source="Key" modifier="Ctrl" code="S"/>
+			<bind source="Keyboard" modifier="Ctrl" code="S"/>
 		</action>
 		<action name="editor.quickOpen" trigger="Pressed">
-			<bind source="Key" modifier="Ctrl" code="P"/>
+			<bind source="Keyboard" modifier="Ctrl" code="P"/>
 		</action>
 		<action name="editor.commandPalette" trigger="Pressed">
-			<bind source="Key" modifier="Ctrl+Shift" code="P"/>
-			<bind source="Key" modifier="Ctrl" code="Space"/>
+			<bind source="Keyboard" modifier="Ctrl+Shift" code="P"/>
+			<bind source="Keyboard" modifier="Ctrl" code="Space"/>
 		</action>
 		<action name="edit.undo" trigger="Pressed">
-			<bind source="Key" modifier="Ctrl" code="Z"/>
+			<bind source="Keyboard" modifier="Ctrl" code="Z"/>
 		</action>
 		<action name="edit.redo" trigger="Pressed">
-			<bind source="Key" modifier="Ctrl" code="Y"/>
-			<bind source="Key" modifier="Ctrl+Shift" code="Z"/>
+			<bind source="Keyboard" modifier="Ctrl" code="Y"/>
+			<bind source="Keyboard" modifier="Ctrl+Shift" code="Z"/>
 		</action>
 		<action name="build.compileGame" trigger="Pressed">
-			<bind source="Key" modifier="Ctrl+Alt" code="F11"/>
-			<bind source="Key" code="F7"/>
+			<bind source="Keyboard" modifier="Ctrl+Alt" code="F11"/>
+			<bind source="Keyboard" code="F7"/>
 		</action>
 		<action name="build.compileAll" trigger="Pressed">
-			<bind source="Key" modifier="Ctrl+Shift" code="B"/>
+			<bind source="Keyboard" modifier="Ctrl+Shift" code="B"/>
 		</action>
 		<action name="viewport.screenshot" trigger="Pressed">
-			<bind source="Key" code="F9"/>
+			<bind source="Keyboard" code="F9"/>
 		</action>
 		<action name="viewport.renderDocCapture" trigger="Pressed">
-			<bind source="Key" modifier="Ctrl" code="F12"/>
+			<bind source="Keyboard" modifier="Ctrl" code="F12"/>
 		</action>
 		<action name="help.reportBug" trigger="Pressed">
-			<bind source="Key" modifier="Ctrl+Shift" code="F12"/>
+			<bind source="Keyboard" modifier="Ctrl+Shift" code="F12"/>
 		</action>
 		<action name="play.eject" trigger="Pressed">
-			<bind source="Key" code="F8"/>
+			<bind source="Keyboard" code="F8"/>
 		</action>
 		<!-- Frames the view under the pointer: the curve editor (its canvas lives in popups of several panels) and the preview viewports of asset windows read it only while hovered. -->
 		<action name="view.frameHovered" trigger="Pressed">
-			<bind source="Key" code="F"/>
+			<bind source="Keyboard" code="F"/>
 		</action>
 		<!-- Rotate the asset being dragged over the scene view before it is placed. Global: the drag starts in another panel (content browser), so the scene view layer is off. Read only while an asset drag is in flight. -->
 		<action name="viewport.placementRotate" trigger="Pressed">
-			<bind source="Key" code="Z"/>
+			<bind source="Keyboard" code="Z"/>
 		</action>
 		<action name="viewport.placementRotateBack" trigger="Pressed">
-			<bind source="Key" modifier="Shift" code="Z"/>
+			<bind source="Keyboard" modifier="Shift" code="Z"/>
 		</action>
 	</layer>
 
 	<!-- Hierarchy window: scene object commands act on the selection; selectAll / selectPrevious / selectNext are read by the panel (row order). -->
 	<layer name="Editor.Panel.hierarchy">
 		<action name="scene.duplicate" trigger="Pressed">
-			<bind source="Key" modifier="Ctrl" code="D"/>
+			<bind source="Keyboard" modifier="Ctrl" code="D"/>
 		</action>
 		<action name="scene.copy" trigger="Pressed">
-			<bind source="Key" modifier="Ctrl" code="C"/>
+			<bind source="Keyboard" modifier="Ctrl" code="C"/>
 		</action>
 		<action name="scene.paste" trigger="Pressed">
-			<bind source="Key" modifier="Ctrl" code="V"/>
+			<bind source="Keyboard" modifier="Ctrl" code="V"/>
 		</action>
 		<action name="scene.delete" trigger="Pressed">
-			<bind source="Key" code="Delete"/>
+			<bind source="Keyboard" code="Delete"/>
 		</action>
 		<action name="scene.object.rename" trigger="Pressed">
-			<bind source="Key" code="F2"/>
+			<bind source="Keyboard" code="F2"/>
 		</action>
 		<action name="hierarchy.selectAll" trigger="Pressed">
-			<bind source="Key" modifier="Ctrl" code="A"/>
+			<bind source="Keyboard" modifier="Ctrl" code="A"/>
 		</action>
 		<action name="hierarchy.selectPrevious" trigger="Repeat">
-			<bind source="Key" code="Up"/>
+			<bind source="Keyboard" code="Up"/>
 		</action>
 		<action name="hierarchy.selectNext" trigger="Repeat">
-			<bind source="Key" code="Down"/>
+			<bind source="Keyboard" code="Down"/>
 		</action>
 	</layer>
 
 	<!-- Content Browser: asset commands act on the selected asset; navigateBack / navigateForward are read by the panel (folder history). -->
 	<layer name="Editor.Panel.content_browser">
 		<action name="asset.rename" trigger="Pressed">
-			<bind source="Key" code="F2"/>
+			<bind source="Keyboard" code="F2"/>
 		</action>
 		<action name="asset.duplicate" trigger="Pressed">
-			<bind source="Key" modifier="Ctrl" code="D"/>
+			<bind source="Keyboard" modifier="Ctrl" code="D"/>
 		</action>
 		<action name="asset.delete" trigger="Pressed">
-			<bind source="Key" code="Delete"/>
+			<bind source="Keyboard" code="Delete"/>
 		</action>
 		<action name="asset.copyRelativePath" trigger="Pressed">
-			<bind source="Key" modifier="Ctrl" code="C"/>
+			<bind source="Keyboard" modifier="Ctrl" code="C"/>
 		</action>
 		<action name="contentBrowser.navigateBack" trigger="Pressed">
-			<bind source="Key" modifier="Alt" code="Left"/>
-			<bind source="Key" code="Backspace"/>
+			<bind source="Keyboard" modifier="Alt" code="Left"/>
+			<bind source="Keyboard" code="Backspace"/>
 		</action>
 		<action name="contentBrowser.navigateForward" trigger="Pressed">
-			<bind source="Key" modifier="Alt" code="Right"/>
+			<bind source="Keyboard" modifier="Alt" code="Right"/>
 		</action>
 	</layer>
 
 	<!-- Console: copy the selected log rows. -->
 	<layer name="Editor.Panel.console">
 		<action name="console.copySelection" trigger="Pressed">
-			<bind source="Key" modifier="Ctrl" code="C"/>
+			<bind source="Keyboard" modifier="Ctrl" code="C"/>
 		</action>
 	</layer>
 
 	<!-- Tile Map: paint tools (Unity Tile Palette keys). -->
 	<layer name="Editor.Panel.tile_map">
 		<action name="tileMap.brush" trigger="Pressed">
-			<bind source="Key" code="B"/>
+			<bind source="Keyboard" code="B"/>
 		</action>
 		<action name="tileMap.rect" trigger="Pressed">
-			<bind source="Key" code="U"/>
+			<bind source="Keyboard" code="U"/>
 		</action>
 		<action name="tileMap.fill" trigger="Pressed">
-			<bind source="Key" code="G"/>
+			<bind source="Keyboard" code="G"/>
 		</action>
 		<action name="tileMap.picker" trigger="Pressed">
-			<bind source="Key" code="I"/>
+			<bind source="Keyboard" code="I"/>
 		</action>
 		<action name="tileMap.line" trigger="Pressed">
-			<bind source="Key" code="L"/>
+			<bind source="Keyboard" code="L"/>
 		</action>
 	</layer>
 
 	<!-- Scene view: gizmo modes, framing, orthographic views, camera bookmarks (1-9 go, Ctrl+1-9 store), ruler (hold M). Read by the viewport. -->
 	<layer name="Editor.Panel.scene_view">
 		<action name="viewport.frameSelected" trigger="Pressed">
-			<bind source="Key" code="F"/>
+			<bind source="Keyboard" code="F"/>
 		</action>
 		<action name="viewport.gizmoTranslate" trigger="Pressed">
-			<bind source="Key" code="W"/>
+			<bind source="Keyboard" code="W"/>
 		</action>
 		<action name="viewport.gizmoRotate" trigger="Pressed">
-			<bind source="Key" code="E"/>
+			<bind source="Keyboard" code="E"/>
 		</action>
 		<action name="viewport.gizmoScale" trigger="Pressed">
-			<bind source="Key" code="R"/>
+			<bind source="Keyboard" code="R"/>
 		</action>
 		<action name="viewport.gizmoCycle" trigger="Pressed">
-			<bind source="Key" code="Q"/>
-			<bind source="Key" code="Space"/>
+			<bind source="Keyboard" code="Q"/>
+			<bind source="Keyboard" code="Space"/>
 		</action>
 		<action name="viewport.toggleMaximize" trigger="Pressed">
-			<bind source="Key" modifier="Shift" code="Space"/>
+			<bind source="Keyboard" modifier="Shift" code="Space"/>
 		</action>
 		<action name="viewport.viewTop" trigger="Pressed">
-			<bind source="Key" code="Numpad7"/>
+			<bind source="Keyboard" code="Numpad7"/>
 		</action>
 		<action name="viewport.viewFront" trigger="Pressed">
-			<bind source="Key" code="Numpad1"/>
+			<bind source="Keyboard" code="Numpad1"/>
 		</action>
 		<action name="viewport.viewRight" trigger="Pressed">
-			<bind source="Key" code="Numpad3"/>
+			<bind source="Keyboard" code="Numpad3"/>
 		</action>
 		<action name="viewport.toggleOrthographic" trigger="Pressed">
-			<bind source="Key" code="Numpad5"/>
+			<bind source="Keyboard" code="Numpad5"/>
 		</action>
 		<action name="viewport.rulerHold" trigger="Down">
-			<bind source="Key" code="M"/>
+			<bind source="Keyboard" code="M"/>
 		</action>
 		<action name="viewport.bookmark1" trigger="Pressed">
-			<bind source="Key" code="Digit1"/>
+			<bind source="Keyboard" code="Digit1"/>
 		</action>
 		<action name="viewport.setBookmark1" trigger="Pressed">
-			<bind source="Key" modifier="Ctrl" code="Digit1"/>
+			<bind source="Keyboard" modifier="Ctrl" code="Digit1"/>
 		</action>
 		<action name="viewport.bookmark2" trigger="Pressed">
-			<bind source="Key" code="Digit2"/>
+			<bind source="Keyboard" code="Digit2"/>
 		</action>
 		<action name="viewport.setBookmark2" trigger="Pressed">
-			<bind source="Key" modifier="Ctrl" code="Digit2"/>
+			<bind source="Keyboard" modifier="Ctrl" code="Digit2"/>
 		</action>
 		<action name="viewport.bookmark3" trigger="Pressed">
-			<bind source="Key" code="Digit3"/>
+			<bind source="Keyboard" code="Digit3"/>
 		</action>
 		<action name="viewport.setBookmark3" trigger="Pressed">
-			<bind source="Key" modifier="Ctrl" code="Digit3"/>
+			<bind source="Keyboard" modifier="Ctrl" code="Digit3"/>
 		</action>
 		<action name="viewport.bookmark4" trigger="Pressed">
-			<bind source="Key" code="Digit4"/>
+			<bind source="Keyboard" code="Digit4"/>
 		</action>
 		<action name="viewport.setBookmark4" trigger="Pressed">
-			<bind source="Key" modifier="Ctrl" code="Digit4"/>
+			<bind source="Keyboard" modifier="Ctrl" code="Digit4"/>
 		</action>
 		<action name="viewport.bookmark5" trigger="Pressed">
-			<bind source="Key" code="Digit5"/>
+			<bind source="Keyboard" code="Digit5"/>
 		</action>
 		<action name="viewport.setBookmark5" trigger="Pressed">
-			<bind source="Key" modifier="Ctrl" code="Digit5"/>
+			<bind source="Keyboard" modifier="Ctrl" code="Digit5"/>
 		</action>
 		<action name="viewport.bookmark6" trigger="Pressed">
-			<bind source="Key" code="Digit6"/>
+			<bind source="Keyboard" code="Digit6"/>
 		</action>
 		<action name="viewport.setBookmark6" trigger="Pressed">
-			<bind source="Key" modifier="Ctrl" code="Digit6"/>
+			<bind source="Keyboard" modifier="Ctrl" code="Digit6"/>
 		</action>
 		<action name="viewport.bookmark7" trigger="Pressed">
-			<bind source="Key" code="Digit7"/>
+			<bind source="Keyboard" code="Digit7"/>
 		</action>
 		<action name="viewport.setBookmark7" trigger="Pressed">
-			<bind source="Key" modifier="Ctrl" code="Digit7"/>
+			<bind source="Keyboard" modifier="Ctrl" code="Digit7"/>
 		</action>
 		<action name="viewport.bookmark8" trigger="Pressed">
-			<bind source="Key" code="Digit8"/>
+			<bind source="Keyboard" code="Digit8"/>
 		</action>
 		<action name="viewport.setBookmark8" trigger="Pressed">
-			<bind source="Key" modifier="Ctrl" code="Digit8"/>
+			<bind source="Keyboard" modifier="Ctrl" code="Digit8"/>
 		</action>
 		<action name="viewport.bookmark9" trigger="Pressed">
-			<bind source="Key" code="Digit9"/>
+			<bind source="Keyboard" code="Digit9"/>
 		</action>
 		<action name="viewport.setBookmark9" trigger="Pressed">
-			<bind source="Key" modifier="Ctrl" code="Digit9"/>
+			<bind source="Keyboard" modifier="Ctrl" code="Digit9"/>
 		</action>
 	</layer>
 
 	<!-- Fly mode (right mouse button held over the scene view). Shift speeds up (modifier, read by the camera). -->
 	<layer name="Editor.Viewport.Fly">
 		<action name="viewport.flyForward" trigger="Down">
-			<bind source="Key" code="W"/>
+			<bind source="Keyboard" code="W"/>
 		</action>
 		<action name="viewport.flyBack" trigger="Down">
-			<bind source="Key" code="S"/>
+			<bind source="Keyboard" code="S"/>
 		</action>
 		<action name="viewport.flyRight" trigger="Down">
-			<bind source="Key" code="D"/>
+			<bind source="Keyboard" code="D"/>
 		</action>
 		<action name="viewport.flyLeft" trigger="Down">
-			<bind source="Key" code="A"/>
+			<bind source="Keyboard" code="A"/>
 		</action>
 		<action name="viewport.flyUp" trigger="Down">
-			<bind source="Key" code="E"/>
+			<bind source="Keyboard" code="E"/>
 		</action>
 		<action name="viewport.flyDown" trigger="Down">
-			<bind source="Key" code="Q"/>
+			<bind source="Keyboard" code="Q"/>
 		</action>
 	</layer>
 </InputMap>

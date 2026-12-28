@@ -11,12 +11,12 @@
 	</layers>
 	<!-- Jump to the end of the cutscene (UE GoToEndAndStop). -->
 	<action name="Cutscene.Skip" layer="Cutscene" trigger="Pressed">
-		<bind source="Key" code="Backspace"/>
+		<bind source="Keyboard" code="Backspace"/>
 		<bind source="Gamepad" code="Back"/>
 	</action>
 	<!-- Held: play faster (EngineConfig _sequencer._fastForwardRate); released: back to the cutscene's rate. -->
 	<action name="Cutscene.FastForward" layer="Cutscene" trigger="Down">
-		<bind source="Key" code="Period"/>
+		<bind source="Keyboard" code="Period"/>
 		<bind source="Gamepad" code="RightThumb"/>
 	</action>
 </InputMap>

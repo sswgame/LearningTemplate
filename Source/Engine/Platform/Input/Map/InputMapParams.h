@@ -2,7 +2,7 @@
  * @file InputMapParams.h
  * @brief 입력 맵 파일(`*.input.xml`)의 원소마다 적을 수 있는 칸의 스키마입니다(`<InputMap>` · `<layer>` · `<action>` · 바인딩 원소 일곱 — `bind` · `axis1d` · `chord` 는 `layer` · `time` · `negate` · `taps` 를 함께 받는다).
  * @details 속성 이름 · 필수 · 범위 · 기본값은 여기 `PROPERTY` 가 정본이고 `XMLFields::readProperties` · `writeProperties` 가 읽고 쓴다(언리얼 Input Mapping Context 의 UPROPERTY 자리).
- *          열거 값은 열거자 이름 그대로다(`trigger="Pressed"`, `source="Key"`). 키 · 마우스 · 패드 버튼 이름은 `Key` · `MouseButton` · `GamepadButton` 열거자 이름이다.
+ *          열거 값은 열거자 이름 그대로다(`trigger="Pressed"`, `source="Keyboard"`). 키 · 마우스 · 패드 버튼 이름은 `Key` · `MouseButton` · `GamepadButton` 열거자 이름이다.
  *          장치마다 뜻이 다른 `code` · `negative` · `positive` 만 글로 두고 `source` 를 보고 읽는다. 칸 사이 의미(가상 커서 충돌, 같은 레이어 충돌)는 `InputMap` 이 본다.
  */
 #pragma once
@@ -13,22 +13,13 @@
 
 #include "Engine/Platform/Input/Core/GamepadButton.h"
 #include "Engine/Platform/Input/Core/Key.h"
+#include "Engine/Platform/Input/IInputDevice.h"
 #include "Engine/Platform/Input/Map/ActionBinding.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
-    /** @brief `<bind>` · `<axis1d>` 의 장치입니다. */
-    ENUM()
-    enum class InputBindSource : uint8
-    {
-        Key = 0, ///< 키보드
-        Gamepad, ///< 게임패드(`pad` 번호)
-        Mouse,   ///< 마우스 버튼
-        Touch,   ///< 손가락(`code` 는 닿은 순서 번호)
-    };
-
     /**
      * @brief `<InputMap>` 루트입니다. 묶음의 어느 파일이든 적을 수 있고, 두 파일이 함께 적으면 읽기가 거절한다(`InputMap::loadSources`).
      * @details 시간 · 거리 문턱은 맵 파일의 칸이 아니다(언리얼 `UInputSettings` 자리). 액션의 레이어도 맵 전체 기본값 없이 액션 · 바인딩 · `<layer>` 묶음이 적는다.
@@ -106,8 +97,8 @@ namespace sw
         PROPERTY( Min = 2, Max = 255 )
         int32 _taps{ 2 };
         PROPERTY( Required )
-        InputBindSource _source{ InputBindSource::Key };
-        /** @brief 키 이름(`Key`) · 패드 버튼 이름 · 마우스 버튼 이름(`MouseButton`) · 손가락 번호 중 `source` 의 것입니다. 패드의 `LeftStick` · `RightStick` 은 스틱 2D 다. */
+        InputDeviceType _source{ InputDeviceType::Keyboard };
+        /** @brief `source` 는 입력 장치(`InputDeviceType`, 묶을 수 없는 `Custom` 은 오류)다. 키 이름(`Key`) · 패드 버튼 이름 · 마우스 버튼 이름(`MouseButton`) · 손가락 번호 중 `source` 의 것입니다. 패드의 `LeftStick` · `RightStick` 은 스틱 2D 다. */
         PROPERTY( Required )
         string _code{};
         /** @brief 단축키의 수정 키(`Ctrl+Shift`)입니다. */
@@ -139,7 +130,7 @@ namespace sw
         PROPERTY( Min = 2, Max = 255 )
         int32 _taps{ 2 };
         PROPERTY()
-        InputBindSource _source{ InputBindSource::Key };
+        InputDeviceType _source{ InputDeviceType::Keyboard };
         PROPERTY( Required )
         string _negative{};
         PROPERTY( Required )

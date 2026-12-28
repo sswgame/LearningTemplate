@@ -9,39 +9,39 @@
 	</layers>
 
 	<action name="Park.NextRide" layer="ThemePark" trigger="Pressed">
-		<bind source="Key" code="Tab"/>
+		<bind source="Keyboard" code="Tab"/>
 	</action>
 
 	<action name="Park.ToggleOpen" layer="ThemePark" trigger="Pressed">
-		<bind source="Key" code="O"/>
+		<bind source="Keyboard" code="O"/>
 	</action>
 
 	<action name="Park.PriceDown" layer="ThemePark" trigger="Pressed">
-		<bind source="Key" code="LeftBracket"/>
+		<bind source="Keyboard" code="LeftBracket"/>
 	</action>
 
 	<action name="Park.PriceUp" layer="ThemePark" trigger="Pressed">
-		<bind source="Key" code="RightBracket"/>
+		<bind source="Keyboard" code="RightBracket"/>
 	</action>
 
 	<action name="Park.FeeDown" layer="ThemePark" trigger="Pressed">
-		<bind source="Key" code="Minus"/>
+		<bind source="Keyboard" code="Minus"/>
 	</action>
 
 	<action name="Park.FeeUp" layer="ThemePark" trigger="Pressed">
-		<bind source="Key" code="Equal"/>
+		<bind source="Keyboard" code="Equal"/>
 	</action>
 
 	<action name="Park.Build" layer="ThemePark" trigger="Pressed">
-		<bind source="Key" code="B"/>
+		<bind source="Keyboard" code="B"/>
 	</action>
 
 	<action name="Park.Ride" layer="ThemePark" trigger="Pressed">
-		<bind source="Key" code="V"/>
+		<bind source="Keyboard" code="V"/>
 	</action>
 
 	<action name="Park.Thoughts" layer="ThemePark" trigger="Pressed">
-		<bind source="Key" code="G"/>
+		<bind source="Keyboard" code="G"/>
 	</action>
 
 	<action name="Park.Pick" layer="ThemePark" trigger="Pressed">
@@ -49,35 +49,35 @@
 	</action>
 
 	<action name="Park.NextGuest" layer="ThemePark" trigger="Pressed">
-		<bind source="Key" code="N"/>
+		<bind source="Keyboard" code="N"/>
 	</action>
 
 	<action name="Park.HireHandyman" layer="ThemePark" trigger="Pressed">
-		<bind source="Key" code="H"/>
+		<bind source="Keyboard" code="H"/>
 	</action>
 
 	<action name="Park.HireMechanic" layer="ThemePark" trigger="Pressed">
-		<bind source="Key" code="M"/>
+		<bind source="Keyboard" code="M"/>
 	</action>
 
 	<action name="Park.HireEntertainer" layer="ThemePark" trigger="Pressed">
-		<bind source="Key" code="J"/>
+		<bind source="Keyboard" code="J"/>
 	</action>
 
 	<action name="Park.HireZookeeper" layer="ThemePark" trigger="Pressed">
-		<bind source="Key" code="K"/>
+		<bind source="Keyboard" code="K"/>
 	</action>
 
 	<action name="Park.BuildExhibit" layer="ThemePark" trigger="Pressed">
-		<bind source="Key" code="X"/>
+		<bind source="Keyboard" code="X"/>
 	</action>
 
 	<action name="Park.ImproveExhibit" layer="ThemePark" trigger="Pressed">
-		<bind source="Key" code="I"/>
+		<bind source="Keyboard" code="I"/>
 	</action>
 
 	<!-- 현황은 공통 메뉴의 Status 가 아니라 공원 액션이다 — Hub 의 Status 는 Tab(농장)이라 다음 놀이기구와 겹친다. -->
 	<action name="Park.Status" layer="ThemePark" trigger="Pressed">
-		<bind source="Key" code="F1"/>
+		<bind source="Keyboard" code="F1"/>
 	</action>
 </InputMap>

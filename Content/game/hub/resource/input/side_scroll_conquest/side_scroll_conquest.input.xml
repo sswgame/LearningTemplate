@@ -8,31 +8,31 @@
 		<layer name="SideScrollConquest" enabled="0" blockLower="0"/>
 	</layers>
 	<action name="Conquest.Follow" layer="SideScrollConquest" trigger="Pressed">
-		<bind source="Key" code="Digit1"/>
+		<bind source="Keyboard" code="Digit1"/>
 		<bind source="Gamepad" code="X"/>
 	</action>
 	<action name="Conquest.Hold" layer="SideScrollConquest" trigger="Pressed">
-		<bind source="Key" code="Digit2"/>
+		<bind source="Keyboard" code="Digit2"/>
 		<bind source="Gamepad" code="Y"/>
 	</action>
 	<action name="Conquest.Charge" layer="SideScrollConquest" trigger="Pressed">
-		<bind source="Key" code="Digit3"/>
+		<bind source="Keyboard" code="Digit3"/>
 		<bind source="Gamepad" code="B"/>
 	</action>
 	<action name="Conquest.Build" layer="SideScrollConquest" trigger="Pressed">
-		<bind source="Key" code="B"/>
+		<bind source="Keyboard" code="B"/>
 		<bind source="Gamepad" code="DPadUp"/>
 	</action>
 	<action name="Conquest.Train" layer="SideScrollConquest" trigger="Pressed">
-		<bind source="Key" code="T"/>
+		<bind source="Keyboard" code="T"/>
 		<bind source="Gamepad" code="A"/>
 	</action>
 	<action name="Conquest.WorkerAdd" layer="SideScrollConquest" trigger="Pressed">
-		<bind source="Key" code="Digit4"/>
+		<bind source="Keyboard" code="Digit4"/>
 		<bind source="Gamepad" code="RightShoulder"/>
 	</action>
 	<action name="Conquest.WorkerRemove" layer="SideScrollConquest" trigger="Pressed">
-		<bind source="Key" code="Digit5"/>
+		<bind source="Keyboard" code="Digit5"/>
 		<bind source="Gamepad" code="LeftShoulder"/>
 	</action>
 </InputMap>

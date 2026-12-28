@@ -172,9 +172,9 @@ SW_TEST_CASE( InputMapXMLTest, UnwrittenTriggerFallsBackToActionThenType )
 {
     sw::XMLDocument doc;
     SW_REQUIRE_TRUE( doc.parse( "<UserBindings>"
-                                "<action name=\"Plain\" layer=\"Gameplay\"><bind source=\"Key\" code=\"Space\"/></action>"
+                                "<action name=\"Plain\" layer=\"Gameplay\"><bind source=\"Keyboard\" code=\"Space\"/></action>"
                                 "<action name=\"Slide\" layer=\"Gameplay\"><axis1d negative=\"Q\" positive=\"E\"/></action>"
-                                "<action name=\"Tapped\" layer=\"Gameplay\" trigger=\"Tap\"><bind source=\"Key\" code=\"J\"/><bind source=\"Key\" code=\"K\" trigger=\"Released\"/></action>"
+                                "<action name=\"Tapped\" layer=\"Gameplay\" trigger=\"Tap\"><bind source=\"Keyboard\" code=\"J\"/><bind source=\"Keyboard\" code=\"K\" trigger=\"Released\"/></action>"
                                 "</UserBindings>",
                                 "trigger fallback" ) );
     sw::ValidationContext context( "trigger fallback" );
@@ -258,10 +258,10 @@ SW_TEST_CASE( InputMapXMLTest, StaleActionsKeepDefaults )
     SW_EXPECT_LOG( "InputMap.UserBindingsUnknownLayer" );
     const sw::AbsolutePath path = sw::test::makeScratchPath( "stale.xml" );
     SW_REQUIRE_TRUE( sw::FileUtil::writeFile( path, "<UserBindings>"
-                                                    "<action name=\"Ghost\"><bind source=\"Key\" code=\"G\" layer=\"Gameplay\"/></action>"
-                                                    "<action name=\"Jump\"><bind source=\"Key\" code=\"J\" layer=\"Gameplay\"/><bind source=\"Key\" code=\"K\" layer=\"Gameplay\"/></action>"
-                                                    "<action name=\"Fire\"><bind source=\"Key\" code=\"B\" layer=\"Nowhere\"/></action>"
-                                                    "<action name=\"Save\"><bind source=\"Key\" code=\"S\" modifier=\"Ctrl+Alt\" layer=\"Editor\"/></action>"
+                                                    "<action name=\"Ghost\"><bind source=\"Keyboard\" code=\"G\" layer=\"Gameplay\"/></action>"
+                                                    "<action name=\"Jump\"><bind source=\"Keyboard\" code=\"J\" layer=\"Gameplay\"/><bind source=\"Keyboard\" code=\"K\" layer=\"Gameplay\"/></action>"
+                                                    "<action name=\"Fire\"><bind source=\"Keyboard\" code=\"B\" layer=\"Nowhere\"/></action>"
+                                                    "<action name=\"Save\"><bind source=\"Keyboard\" code=\"S\" modifier=\"Ctrl+Alt\" layer=\"Editor\"/></action>"
                                                     "</UserBindings>" )
                          .has_value() );
     const sw::hashed_string jump( "Jump" );
@@ -322,8 +322,8 @@ SW_TEST_CASE( InputMapXMLTest, RejectsUnknownNamesAndProperties )
     const sw::AbsolutePath brokenBinds   = sw::test::makeScratchPath( "brokenbinds.xml" );
     const sw::AbsolutePath brokenElement = sw::test::makeScratchPath( "brokenelement.xml" );
     SW_REQUIRE_TRUE( sw::FileUtil::writeFile( brokenBinds, "<UserBindings><action name=\"Jump\">"
-                                                           "<bind source=\"Key\" code=\"NoSuchKey\" layer=\"Gameplay\"/>"
-                                                           "<bind source=\"Key\" code=\"Space\" layer=\"Gameplay\" colour=\"red\"/>"
+                                                           "<bind source=\"Keyboard\" code=\"NoSuchKey\" layer=\"Gameplay\"/>"
+                                                           "<bind source=\"Keyboard\" code=\"Space\" layer=\"Gameplay\" colour=\"red\"/>"
                                                            "</action></UserBindings>" )
                          .has_value() );
     SW_REQUIRE_TRUE( sw::FileUtil::writeFile( brokenElement, "<UserBindings><action name=\"Jump\"><wiggle/></action></UserBindings>" ).has_value() );
@@ -344,8 +344,8 @@ SW_TEST_CASE( InputMapXMLTest, FailedLoadLeavesTheMapUnchanged )
     SW_EXPECT_LOG( "InputRemapSerializer.UserBindingsInvalidAttribute" );
     const sw::AbsolutePath path = sw::test::makeScratchPath( "partialload.xml" );
     SW_REQUIRE_TRUE( sw::FileUtil::writeFile( path, "<UserBindings>"
-                                                    "<action name=\"Jump\"><bind source=\"Key\" code=\"A\" layer=\"Gameplay\"/></action>"
-                                                    "<action name=\"Broken\"><bind source=\"Key\" code=\"NoSuchKey\" layer=\"Gameplay\"/></action>"
+                                                    "<action name=\"Jump\"><bind source=\"Keyboard\" code=\"A\" layer=\"Gameplay\"/></action>"
+                                                    "<action name=\"Broken\"><bind source=\"Keyboard\" code=\"NoSuchKey\" layer=\"Gameplay\"/></action>"
                                                     "</UserBindings>" )
                          .has_value() );
     const sw::hashed_string jump( "Jump" );

@@ -9,20 +9,20 @@
 	</layers>
 	<!-- 손전등 · 스트로브 · 청소기는 누르는 동안이다(스트로브는 떼면 터진다) -->
 	<action name="GhostHunt.Light" layer="GhostHunt" trigger="Down">
-		<bind source="Key" code="J"/>
+		<bind source="Keyboard" code="J"/>
 		<bind source="Gamepad" code="X"/>
 	</action>
 	<action name="GhostHunt.Strobe" layer="GhostHunt" trigger="Down">
-		<bind source="Key" code="K"/>
+		<bind source="Keyboard" code="K"/>
 		<bind source="Gamepad" code="Y"/>
 	</action>
 	<action name="GhostHunt.Vacuum" layer="GhostHunt" trigger="Down">
-		<bind source="Key" code="L"/>
+		<bind source="Keyboard" code="L"/>
 		<bind source="Gamepad" code="RightShoulder"/>
 	</action>
 	<!-- 서지 · 가구 뒤지기 -->
 	<action name="GhostHunt.Use" layer="GhostHunt" trigger="Pressed">
-		<bind source="Key" code="E"/>
+		<bind source="Keyboard" code="E"/>
 		<bind source="Gamepad" code="A"/>
 	</action>
 </InputMap>

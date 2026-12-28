@@ -5,43 +5,43 @@
 		<layer name="LaneBattle" enabled="0" blockLower="0"/>
 	</layers>
 	<action name="LaneBattle.Q" layer="LaneBattle" trigger="Pressed">
-		<bind source="Key" code="Q"/>
+		<bind source="Keyboard" code="Q"/>
 		<bind source="Gamepad" code="X"/>
 	</action>
 	<action name="LaneBattle.W" layer="LaneBattle" trigger="Pressed">
-		<bind source="Key" code="F"/>
+		<bind source="Keyboard" code="F"/>
 		<bind source="Gamepad" code="Y"/>
 	</action>
 	<action name="LaneBattle.E" layer="LaneBattle" trigger="Pressed">
-		<bind source="Key" code="E"/>
+		<bind source="Keyboard" code="E"/>
 		<bind source="Gamepad" code="B"/>
 	</action>
 	<action name="LaneBattle.R" layer="LaneBattle" trigger="Pressed">
-		<bind source="Key" code="R"/>
+		<bind source="Keyboard" code="R"/>
 		<bind source="Gamepad" code="RightShoulder"/>
 	</action>
 	<action name="LaneBattle.Spell" layer="LaneBattle" trigger="Pressed">
-		<bind source="Key" code="G"/>
+		<bind source="Keyboard" code="G"/>
 		<bind source="Gamepad" code="LeftShoulder"/>
 	</action>
 	<action name="LaneBattle.Ward" layer="LaneBattle" trigger="Pressed">
-		<bind source="Key" code="T"/>
+		<bind source="Keyboard" code="T"/>
 		<bind source="Gamepad" code="DPadUp"/>
 	</action>
 	<action name="LaneBattle.Recall" layer="LaneBattle" trigger="Pressed">
-		<bind source="Key" code="B"/>
+		<bind source="Keyboard" code="B"/>
 		<bind source="Gamepad" code="DPadDown"/>
 	</action>
 	<action name="LaneBattle.Buy" layer="LaneBattle" trigger="Pressed">
-		<bind source="Key" code="V"/>
+		<bind source="Keyboard" code="V"/>
 		<bind source="Gamepad" code="A"/>
 	</action>
 	<action name="LaneBattle.Guard" layer="LaneBattle" trigger="Pressed">
-		<bind source="Key" code="C"/>
+		<bind source="Keyboard" code="C"/>
 		<bind source="Gamepad" code="DPadLeft"/>
 	</action>
 	<action name="LaneBattle.Shop" layer="LaneBattle" trigger="Pressed">
-		<bind source="Key" code="P"/>
+		<bind source="Keyboard" code="P"/>
 		<bind source="Gamepad" code="DPadRight"/>
 	</action>
 </InputMap>

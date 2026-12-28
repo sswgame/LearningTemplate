@@ -12,35 +12,35 @@
 		<stick stick="Right"/>
 	</action>
 	<action name="BelfryRun.Jump" layer="BelfryRun" trigger="Down">
-		<bind source="Key" code="Space"/>
+		<bind source="Keyboard" code="Space"/>
 		<bind source="Gamepad" code="A"/>
 	</action>
 	<action name="BelfryRun.Dash" layer="BelfryRun" trigger="Pressed">
-		<bind source="Key" code="LeftShift"/>
+		<bind source="Keyboard" code="LeftShift"/>
 		<bind source="Gamepad" code="B"/>
 	</action>
 	<action name="BelfryRun.Attack" layer="BelfryRun" trigger="Pressed">
-		<bind source="Key" code="U"/>
+		<bind source="Keyboard" code="U"/>
 		<bind source="Gamepad" code="RightShoulder"/>
 	</action>
 	<action name="BelfryRun.Spell" layer="BelfryRun" trigger="Pressed">
-		<bind source="Key" code="O"/>
+		<bind source="Keyboard" code="O"/>
 		<bind source="Gamepad" code="Y"/>
 	</action>
 	<action name="BelfryRun.Eat" layer="BelfryRun" trigger="Pressed">
-		<bind source="Key" code="F"/>
+		<bind source="Keyboard" code="F"/>
 		<bind source="Gamepad" code="LeftShoulder"/>
 	</action>
 	<action name="BelfryRun.Choice1" layer="BelfryRun" trigger="Pressed">
-		<bind source="Key" code="Digit1"/>
+		<bind source="Keyboard" code="Digit1"/>
 		<bind source="Gamepad" code="DPadLeft"/>
 	</action>
 	<action name="BelfryRun.Choice2" layer="BelfryRun" trigger="Pressed">
-		<bind source="Key" code="Digit2"/>
+		<bind source="Keyboard" code="Digit2"/>
 		<bind source="Gamepad" code="DPadUp"/>
 	</action>
 	<action name="BelfryRun.Choice3" layer="BelfryRun" trigger="Pressed">
-		<bind source="Key" code="Digit3"/>
+		<bind source="Keyboard" code="Digit3"/>
 		<bind source="Gamepad" code="DPadRight"/>
 	</action>
 </InputMap>

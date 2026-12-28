@@ -11,7 +11,6 @@
 #include "Engine/Platform/Input/Device/MouseDevice.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Platform/Input/Map/InputMap.h"
-#include "Engine/Platform/Input/Map/InputMapParams.h"
 #include "Engine/Platform/Input/RawInputEvent.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
@@ -161,18 +160,18 @@ namespace sw
 
         using Device = IInputDeviceInternal;
 
-        // 칸 차례는 `InputDeviceTypeInfo` 선언 차례다: 접두사, 파일 철자, 묶을 수 있나, 패드 번호, 이름, 이름 찾기, 화면 표기, 가상 이벤트
+        // 칸 차례는 `InputDeviceTypeInfo` 선언 차례다: 접두사, 패드 번호, 이름, 이름 찾기, 화면 표기, 가상 이벤트
         // clang-format off
         constexpr auto kDeviceTypeInfos = EnumArray<InputDeviceType, InputDeviceTypeInfo>::makeKeyed( {
-            { InputDeviceType::Keyboard, { "Key", InputBindSource::Key, true, false,
+            { InputDeviceType::Keyboard, { "Key", false,
                                            &Device::makeKeyName, &Device::findKeyControl, &Device::makeKeyGlyph, &Device::tryMakeKeyEvent } },
-            { InputDeviceType::Mouse, { "Mouse", InputBindSource::Mouse, true, false,
+            { InputDeviceType::Mouse, { "Mouse", false,
                                         &Device::makeMouseButtonName, &Device::findMouseControl, &Device::makeMouseButtonGlyph, &Device::tryMakeMouseButtonEvent } },
-            { InputDeviceType::Gamepad, { "Gamepad", InputBindSource::Gamepad, true, true,
+            { InputDeviceType::Gamepad, { "Gamepad", true,
                                           &Device::makeGamepadControlName, &Device::findGamepadControl, &Device::makeGamepadControlGlyph, &Device::tryMakeGamepadButtonEvent } },
-            { InputDeviceType::Touch, { "Touch", InputBindSource::Touch, true, false,
+            { InputDeviceType::Touch, { "Touch", false,
                                         &Device::makeTouchName, &Device::findTouchControl, nullptr, &Device::tryMakeTouchEvent } },
-            { InputDeviceType::Custom, { nullptr, InputBindSource::Key, false, false, nullptr, nullptr, nullptr, nullptr } },
+            { InputDeviceType::Custom, { nullptr, false, nullptr, nullptr, nullptr, nullptr } },
         } );
         // clang-format on
     } // namespace
