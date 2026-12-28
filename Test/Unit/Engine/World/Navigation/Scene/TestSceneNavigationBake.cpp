@@ -346,6 +346,64 @@ SW_TEST_CASE( SceneNavigationBakeTest, DataLayerGeometryRebakesOnlyTheTilesItTou
 }
 
 /**
+ * @brief [SceneNavigationBakeTest] 결함: 쿠킹 실행에서 세이브가 다른 데이터 레이어 구성을 얹으면 전체 입력 해시가 달라 쿠킹본을 통째로 거절했다(내비 없음)
+ *        — 타일 입력 해시가 다른 타일만 다시 굽는다
+ * @details 벽이 `Night` 레이어에 있다. 레이어를 끈 씬으로 쿠킹하고, 켠 씬에 그 쿠킹본을 준다.
+ */
+SW_TEST_CASE( SceneNavigationBakeTest, CookedNavMeshWithOtherLayersRebakesOnlyTheChangedTiles )
+{
+    const NavMeshSettings settings  = test::NavTestSettings::makeSingleAgent();
+    const hashed_string   agentName = settings._agentTypes[0]._name;
+    SceneDocument         doc       = Util::makeDocument();
+    SceneDataLayerDef     night{};
+    night._name = "Night";
+    doc._sceneSettings._dataLayerList.push_back( night );
+    SceneDocument::GameObjectNode wall = test::SceneTestNode::make( 2, "Wall", "0,0,0" );
+    wall._dataLayerList.push_back( "Night" );
+    doc._gameObjectNodes.push_back( wall );
+    PackManager* pPacks = engine::findSubsystem<PackManager>();
+    SW_REQUIRE_NOT_NULL( pPacks );
+
+    shared_ptr<NavMeshAsset> pCooked = make_shared<NavMeshAsset>();
+    {
+        Scene scene{ "NavLayer" };
+        SW_REQUIRE_TRUE( scene.instantiate( doc ) );
+        GameObjectManager&        objects    = *scene.getObjectManager();
+        SceneNavigationSubsystem& navigation = objects.getSubsystem<SceneNavigationSubsystem>();
+        FloorGeometrySource       floor{ objects.findGameObjectByName( hashed_string{ "Ground" } ) };
+        const Subscription        floorSubscription = navigation.registerGeometrySource( &floor );
+        navigation.setSettings( settings );
+        NavMeshAssetEntry entry;
+        SW_REQUIRE_TRUE( navigation.makeCookedEntry( agentName, entry ) );
+        pCooked->setEntry( entry );
+    }
+
+    Scene scene{ "NavLayer" };
+    SW_REQUIRE_TRUE( scene.instantiate( doc ) );
+    GameObjectManager&        objects    = *scene.getObjectManager();
+    SceneNavigationSubsystem& navigation = objects.getSubsystem<SceneNavigationSubsystem>();
+    SceneDataLayerSubsystem&  layers     = objects.getSubsystem<SceneDataLayerSubsystem>();
+    SW_REQUIRE_TRUE( layers.setLayerActive( "Night", true ) );
+    layers.update( GameSeconds{ 0.0f } );
+    GameObject* pWall = objects.findGameObjectByName( hashed_string{ "Wall" } );
+    SW_REQUIRE_NOT_NULL( pWall );
+    FloorGeometrySource floor{ objects.findGameObjectByName( hashed_string{ "Ground" } ) };
+    FloorGeometrySource wallSource{ pWall, float3{ -2.0f, 2.0f, 0.0f }, float3{ 0.5f, 2.0f, 8.0f } };
+    const Subscription  floorSubscription = navigation.registerGeometrySource( &floor );
+    const Subscription  wallSubscription  = navigation.registerGeometrySource( &wallSource );
+    navigation.setSettings( settings );
+    navigation.setCookedAsset( pCooked );
+    const test::ScopedContentSource contentSource{ *pPacks, ContentSource::Cooked };
+    const INavMesh*                 pNavMesh = navigation.ensureNavMesh( agentName );
+    SW_REQUIRE_NOT_NULL( pNavMesh );
+    navigation.flushTileBakes();
+    SW_EXPECT_TRUE( navigation.getRebakedTileCount().get() > 0 );
+    SW_EXPECT_TRUE( navigation.getRebakedTileCount().get() < static_cast<uint64>( pNavMesh->getTileGrid().getTileCount() ) );
+    NavPath blocked;
+    SW_EXPECT_TRUE( navigation.findPath( agentName, float3{ -6.0f, 0.5f, 0.0f }, float3{ 6.0f, 0.5f, 0.0f }, blocked ) != NavPathStatus::Complete );
+}
+
+/**
  * @brief [SceneNavigationBakeTest] 결함: 하위 레벨로 더한 씬의 벽을 내비메시가 몰랐다(데이터 레이어 묶음만 알림이 있었다)
  *        — 다 지으면 그 벽이 닿은 타일만 다시 굽고, 빼면 다시 열린다
  * @details `DataLayerGeometryRebakesOnlyTheTilesItTouches` 와 같은 바닥 · 벽이다. 벽 오브젝트만 하위 레벨 씬 `shop` 에 있다.
