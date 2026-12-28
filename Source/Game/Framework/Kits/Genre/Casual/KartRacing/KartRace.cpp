@@ -1237,7 +1237,7 @@ namespace sw
         KartRaceEvent event;
         event._type  = type;
         event._racer = racer;
-        event._other = std::move( other );
+        event._other = other;
         event._value = value;
         event._time  = time;
         _eventBuffer.push( event );

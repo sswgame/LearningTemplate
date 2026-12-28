@@ -212,7 +212,7 @@ namespace sw
 
     expected<int32> BehaviorTree::addSelector( optional<int32> parent, const utf8* pName, bool bReactive )
     {
-        const expected<int32> index = addNode( std::move( parent ), BehaviorNodeType::Selector, pName );
+        const expected<int32> index = addNode( parent, BehaviorNodeType::Selector, pName );
         if ( index.has_value() )
             _nodes[static_cast<size_t>( *index )]._bReactive = bReactive ? SW_TRUE : SW_FALSE;
         return index;
@@ -220,22 +220,22 @@ namespace sw
 
     expected<int32> BehaviorTree::addSequence( optional<int32> parent, const utf8* pName )
     {
-        return addNode( std::move( parent ), BehaviorNodeType::Sequence, pName );
+        return addNode( parent, BehaviorNodeType::Sequence, pName );
     }
 
     expected<int32> BehaviorTree::addInverter( optional<int32> parent )
     {
-        return addNode( std::move( parent ), BehaviorNodeType::Inverter, "Inverter" );
+        return addNode( parent, BehaviorNodeType::Inverter, "Inverter" );
     }
 
     expected<int32> BehaviorTree::addForceSuccess( optional<int32> parent )
     {
-        return addNode( std::move( parent ), BehaviorNodeType::ForceSuccess, "ForceSuccess" );
+        return addNode( parent, BehaviorNodeType::ForceSuccess, "ForceSuccess" );
     }
 
     expected<int32> BehaviorTree::addRepeat( optional<int32> parent, int32 count )
     {
-        const expected<int32> index = addNode( std::move( parent ), BehaviorNodeType::Repeat, "Repeat" );
+        const expected<int32> index = addNode( parent, BehaviorNodeType::Repeat, "Repeat" );
         if ( index.has_value() )
             _nodes[static_cast<size_t>( *index )]._count = MathUtil::max( 0, count );
         return index;
@@ -245,7 +245,7 @@ namespace sw
     {
         if ( BehaviorTreeInternal::isTimedType( type ) == false )
             return unexpected( Error{ ErrorType::InvalidArgument, "the node type has no duration" } );
-        const expected<int32> index = addNode( std::move( parent ), type, getEnumName( type ) );
+        const expected<int32> index = addNode( parent, type, getEnumName( type ) );
         if ( index.has_value() )
             _nodes[static_cast<size_t>( *index )]._duration = duration > Duration::zero() ? duration : Duration::zero();
         return index;
@@ -259,7 +259,7 @@ namespace sw
         if ( appended.has_value() == false )
             return unexpected( appended.error() );
         condition.appendCompare( compare, value );
-        return addConditionDecorator( std::move( parent ), pKey, condition, abortMode );
+        return addConditionDecorator( parent, pKey, condition, abortMode );
     }
 
     expected<int32> BehaviorTree::addBlackboardPresenceNamed( optional<int32> parent, const utf8* pKey, bool bSet, BehaviorAbortMode abortMode )
@@ -268,12 +268,12 @@ namespace sw
         const expected<void> appended = condition.appendCall( "hasBlackboard", { pKey }, bSet == false );
         if ( appended.has_value() == false )
             return unexpected( appended.error() );
-        return addConditionDecorator( std::move( parent ), pKey, condition, abortMode );
+        return addConditionDecorator( parent, pKey, condition, abortMode );
     }
 
     expected<int32> BehaviorTree::addConditionDecorator( optional<int32> parent, const utf8* pName, const ConditionExpr& condition, BehaviorAbortMode abortMode )
     {
-        const expected<int32> index = addNode( std::move( parent ), BehaviorNodeType::BlackboardCondition, pName );
+        const expected<int32> index = addNode( parent, BehaviorNodeType::BlackboardCondition, pName );
         if ( index.has_value() == false )
             return index;
         BehaviorNode& node = _nodes[static_cast<size_t>( *index )];
@@ -284,7 +284,7 @@ namespace sw
 
     expected<int32> BehaviorTree::addAction( optional<int32> parent, const utf8* pName, const GameActionCall& action )
     {
-        const expected<int32> index = addNode( std::move( parent ), BehaviorNodeType::Action, pName );
+        const expected<int32> index = addNode( parent, BehaviorNodeType::Action, pName );
         if ( index.has_value() )
             _nodes[static_cast<size_t>( *index )]._action = action;
         return index;
@@ -292,7 +292,7 @@ namespace sw
 
     expected<int32> BehaviorTree::addCondition( optional<int32> parent, const utf8* pName, const ConditionExpr& condition )
     {
-        const expected<int32> index = addNode( std::move( parent ), BehaviorNodeType::Condition, pName );
+        const expected<int32> index = addNode( parent, BehaviorNodeType::Condition, pName );
         if ( index.has_value() )
             _nodes[static_cast<size_t>( *index )]._condition = condition;
         return index;
@@ -300,7 +300,7 @@ namespace sw
 
     expected<int32> BehaviorTree::addSubTreeSlot( optional<int32> parent, const utf8* pName, const hashed_string& slot )
     {
-        const expected<int32> index = addNode( std::move( parent ), BehaviorNodeType::SubTree, pName );
+        const expected<int32> index = addNode( parent, BehaviorNodeType::SubTree, pName );
         if ( index.has_value() )
             _nodes[static_cast<size_t>( *index )]._key = slot;
         return index;
@@ -308,7 +308,7 @@ namespace sw
 
     expected<int32> BehaviorTree::addAction( optional<int32> parent, const utf8* pName, BehaviorTaskFunction function )
     {
-        const expected<int32> index = addNode( std::move( parent ), BehaviorNodeType::Action, pName );
+        const expected<int32> index = addNode( parent, BehaviorNodeType::Action, pName );
         if ( index.has_value() )
             _nodes[static_cast<size_t>( *index )]._function = function;
         return index;
@@ -316,7 +316,7 @@ namespace sw
 
     expected<int32> BehaviorTree::addCondition( optional<int32> parent, const utf8* pName, BehaviorTaskFunction function )
     {
-        const expected<int32> index = addNode( std::move( parent ), BehaviorNodeType::Condition, pName );
+        const expected<int32> index = addNode( parent, BehaviorNodeType::Condition, pName );
         if ( index.has_value() )
             _nodes[static_cast<size_t>( *index )]._function = function;
         return index;
@@ -324,7 +324,7 @@ namespace sw
 
     expected<int32> BehaviorTree::addMoveTo( optional<int32> parent, const hashed_string& destinationKey, float32 repathDistance )
     {
-        const expected<int32> index = addNode( std::move( parent ), BehaviorNodeType::MoveTo, destinationKey.c_str() );
+        const expected<int32> index = addNode( parent, BehaviorNodeType::MoveTo, destinationKey.c_str() );
         if ( index.has_value() == false )
             return index;
         BehaviorNode& node   = _nodes[static_cast<size_t>( *index )];

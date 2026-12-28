@@ -172,7 +172,8 @@ namespace sw
         PROPERTY( Transient )
         vector<string> _shownNames; ///< 길드 줄의 `_argument` 가 가리키는 버프 · 거점 · 자산 id
         PROPERTY( Transient )
-        UIOwnedScreen             _screen;
+        UIOwnedScreen _screen;
+        PROPERTY( Transient )
         shared_ptr<HubReplyState> _replyState;       ///< 채널 요청의 답이 약한 참조로 잡는다
         Subscription              _usedSubscription; ///< 같은 오브젝트의 상호작용 완료 구독
     };

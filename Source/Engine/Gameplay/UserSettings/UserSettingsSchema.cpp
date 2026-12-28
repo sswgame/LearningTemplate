@@ -610,7 +610,7 @@ namespace sw
                 }
                 else
                 {
-                    overrides.push_back( std::move( def ) );
+                    overrides.push_back( def );
                 }
             }
             else
