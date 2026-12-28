@@ -320,21 +320,9 @@ namespace sw
 
     optional<uint32> PawnComponent::findPlayerIndex( PawnAutoPossess autoPossess )
     {
-        switch ( autoPossess )
-        {
-            case PawnAutoPossess::None:
-            case PawnAutoPossess::AI:
-                return nullopt;
-            case PawnAutoPossess::Player0:
-                return 0u;
-            case PawnAutoPossess::Player1:
-                return 1u;
-            case PawnAutoPossess::Player2:
-                return 2u;
-            case PawnAutoPossess::Player3:
-                return 3u;
-        }
-        return nullopt;
+        if ( autoPossess < PawnAutoPossess::Player0 )
+            return nullopt;
+        return static_cast<uint32>( autoPossess ) - static_cast<uint32>( PawnAutoPossess::Player0 );
     }
 
     GameObject* PawnComponent::findControllerObject( const GameObjectManager& manager, const GameObject& pawnObject )
