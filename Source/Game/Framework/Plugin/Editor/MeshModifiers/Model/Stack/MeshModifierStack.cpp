@@ -19,6 +19,7 @@
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
 #include "Engine/Data/Serialization/JSON/JSONFields.h"
 
+#include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierParamTypeInfo.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierParamUtil.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
 
@@ -90,231 +91,20 @@ namespace sw::editor
             /** @brief 모디파이어 한 칸에서 주인이 읽는 키(매개변수 · 추가 상태)이면 true 입니다. */
             static bool isOwnerReadEntryKey( const utf8* pName ) { return hashed_string::matchesWrittenName( pName, kParamsKey ) || hashed_string::matchesWrittenName( pName, kExtraKey ); }
 
-            static void writeVector3( const JSONValue& parent, string_view key, const float3& value )
-            {
-                const JSONValue array = parent.set( key );
-                array.setArray();
-                array.appendFloat3( value );
-            }
-
-            /**
-             * @brief 곡선 키 하나를 배열로 씁니다. 선형 키는 [시간, 값](옛 문서와 같다), 상수 · 자동 접선 큐빅은 [시간, 값, 보간],
-             *        접선을 손으로 둔 큐빅은 [시간, 값, 보간, 들어오는 접선, 나가는 접선]입니다.
-             */
-            static void writeCurveKey( const JSONValue& array, const FloatCurveKey& key )
-            {
-                const JSONValue pair = array.pushBack();
-                pair.setArray();
-                pair.pushBack().setFloat( static_cast<float64>( key._time ) );
-                pair.pushBack().setFloat( static_cast<float64>( key._value ) );
-                if ( key._interpolation == CurveInterpolation::Linear )
-                    return;
-                pair.pushBack().setUint( static_cast<uint64>( key._interpolation ) );
-                if ( key._interpolation == CurveInterpolation::Cubic && key._bAutoTangent == false )
-                {
-                    pair.pushBack().setFloat( static_cast<float64>( key._arriveTangent ) );
-                    pair.pushBack().setFloat( static_cast<float64>( key._leaveTangent ) );
-                }
-            }
-
-            static void writeCurve( const JSONValue& array, const FloatCurve& curve )
-            {
-                array.setArray();
-                for ( const FloatCurveKey& key : curve._keys )
-                {
-                    writeCurveKey( array, key );
-                }
-            }
-
-            /**
-             * @brief `writeCurveKey` 의 배열을 읽습니다. 선형이 아닌 키의 자동 접선은 `setParamValue` 의 다듬기가 다시 센다.
-             * @return 모양이 틀린 키(칸 수 · 숫자가 아닌 칸 · 모르는 보간)가 있으면 false 입니다. 그 키만 버리지 않는다(곡선 모양이 말없이 바뀐다).
-             */
-            [[nodiscard]] static bool readCurve( const JSONValue& source, FloatCurve& outCurve )
-            {
-                outCurve._keys.clear();
-                for ( size_t index = 0; index < source.size(); ++index )
-                {
-                    const JSONValue pair     = source.at( index );
-                    const bool      bKeyPair = pair.isArray() && ( pair.size() == 2 || pair.size() == 3 || pair.size() == 5 );
-                    if ( bKeyPair == false )
-                        return false;
-                    const optional<float32> time          = pair.at( 0 ).read<float32>();
-                    const optional<float32> value         = pair.at( 1 ).read<float32>();
-                    const optional<uint32>  interpolation = pair.size() >= 3 ? pair.at( 2 ).read<uint32>() : optional<uint32>{ 0u };
-                    const optional<float32> arrive        = pair.size() == 5 ? pair.at( 3 ).read<float32>() : optional<float32>{ 0.0f };
-                    const optional<float32> leave         = pair.size() == 5 ? pair.at( 4 ).read<float32>() : optional<float32>{ 0.0f };
-                    const bool              bRead         = time.has_value() && value.has_value() && interpolation.has_value() && arrive.has_value() && leave.has_value();
-                    if ( bRead == false || *interpolation > static_cast<uint32>( CurveInterpolation::Cubic ) )
-                        return false;
-                    FloatCurveKey key{};
-                    key._time          = *time;
-                    key._value         = *value;
-                    key._interpolation = pair.size() >= 3 ? static_cast<CurveInterpolation>( *interpolation ) : CurveInterpolation::Linear;
-                    key._bAutoTangent  = pair.size() == 3;
-                    if ( pair.size() == 5 )
-                    {
-                        key._arriveTangent = *arrive;
-                        key._leaveTangent  = *leave;
-                    }
-                    outCurve._keys.push_back( key );
-                }
-                return true;
-            }
-
             static void writeParam( const MeshModifier& modifier, uint32 paramIndex, const JSONValue& params )
             {
-                const MeshModifierParamDef&   def   = modifier.getParamDefs()[paramIndex];
-                const MeshModifierParamValue& value = modifier.getParamValue( paramIndex );
-                switch ( def._type )
-                {
-                    case MeshModifierParamType::Float:
-                    case MeshModifierParamType::Int:
-                    case MeshModifierParamType::Bool:
-                    case MeshModifierParamType::Axis:
-                    {
-                        params.set( def._pName ).setFloat( static_cast<float64>( value._value._x ) );
-                        break;
-                    }
-                    case MeshModifierParamType::Vector3:
-                    {
-                        writeVector3( params, def._pName, value._value );
-                        break;
-                    }
-                    case MeshModifierParamType::Curve:
-                    {
-                        writeCurve( params.set( def._pName ), value._curve );
-                        break;
-                    }
-                    case MeshModifierParamType::CurveList:
-                    {
-                        const JSONValue array = params.set( def._pName );
-                        array.setArray();
-                        for ( const FloatCurve& curve : value._curves )
-                        {
-                            writeCurve( array.pushBack(), curve );
-                        }
-                        break;
-                    }
-                    case MeshModifierParamType::ReferenceList:
-                    {
-                        const JSONValue array = params.set( def._pName );
-                        array.setArray();
-                        for ( const string& text : value._texts )
-                        {
-                            array.pushBack().setString( text );
-                        }
-                        break;
-                    }
-                    case MeshModifierParamType::NumberList:
-                    {
-                        const JSONValue array = params.set( def._pName );
-                        array.setArray();
-                        for ( const float32 number : value._numbers )
-                        {
-                            array.pushBack().setFloat( static_cast<float64>( number ) );
-                        }
-                        break;
-                    }
-                    case MeshModifierParamType::Reference:
-                    case MeshModifierParamType::AssetPath:
-                    {
-                        params.set( def._pName ).setString( value._text );
-                        break;
-                    }
-                }
+                const MeshModifierParamDef& def = modifier.getParamDefs()[paramIndex];
+                MeshModifierStorageInfo::find( def._type )._writeJSON( modifier.getParamValue( paramIndex ), params.set( def._pName ) );
             }
 
             /** @brief 매개변수 하나를 읽습니다. 값의 모양이 매개변수 종류와 다르면 false 입니다(그 매개변수를 기본값으로 두지 않는다). */
             [[nodiscard]] static bool readParam( MeshModifier& modifier, uint32 paramIndex, const JSONValue& source )
             {
-                const MeshModifierParamDef& def = modifier.getParamDefs()[paramIndex];
-                switch ( def._type )
-                {
-                    case MeshModifierParamType::Float:
-                    case MeshModifierParamType::Int:
-                    case MeshModifierParamType::Bool:
-                    case MeshModifierParamType::Axis:
-                    {
-                        const optional<bool>    flag   = source.isBool() ? source.read<bool>() : nullopt;
-                        const optional<float32> number = source.isNumber() ? source.read<float32>() : nullopt;
-                        if ( flag.has_value() == false && number.has_value() == false )
-                            return false;
-                        modifier.setScalar( paramIndex, flag.has_value() ? ( *flag ? 1.0f : 0.0f ) : *number );
-                        return true;
-                    }
-                    case MeshModifierParamType::Vector3:
-                    {
-                        float3 value{};
-                        if ( source.size() != 3 || source.readFloat3( 0, value ) == false )
-                            return false;
-                        modifier.setVector3( paramIndex, value );
-                        return true;
-                    }
-                    case MeshModifierParamType::Curve:
-                    {
-                        MeshModifierParamValue value{};
-                        if ( source.isArray() == false || readCurve( source, value._curve ) == false )
-                            return false;
-                        modifier.setParamValue( paramIndex, value );
-                        return true;
-                    }
-                    case MeshModifierParamType::CurveList:
-                    {
-                        if ( source.isArray() == false )
-                            return false;
-                        MeshModifierParamValue value{};
-                        value._curves.resize( source.size() );
-                        for ( size_t index = 0; index < source.size(); ++index )
-                        {
-                            const JSONValue item = source.at( index );
-                            if ( item.isArray() == false || readCurve( item, value._curves[index] ) == false )
-                                return false;
-                        }
-                        modifier.setParamValue( paramIndex, value );
-                        return true;
-                    }
-                    case MeshModifierParamType::ReferenceList:
-                    {
-                        if ( source.isArray() == false )
-                            return false;
-                        MeshModifierParamValue value{};
-                        for ( size_t index = 0; index < source.size(); ++index )
-                        {
-                            const JSONValue item = source.at( index );
-                            if ( item.isString() == false )
-                                return false;
-                            value._texts.push_back( item.asString() );
-                        }
-                        modifier.setParamValue( paramIndex, value );
-                        return true;
-                    }
-                    case MeshModifierParamType::NumberList:
-                    {
-                        if ( source.isArray() == false )
-                            return false;
-                        vector<float32> numbers;
-                        numbers.reserve( source.size() );
-                        for ( size_t index = 0; index < source.size(); ++index )
-                        {
-                            const optional<float32> number = source.at( index ).read<float32>();
-                            if ( number.has_value() == false )
-                                return false;
-                            numbers.push_back( *number );
-                        }
-                        modifier.setNumberList( paramIndex, numbers );
-                        return true;
-                    }
-                    case MeshModifierParamType::Reference:
-                    case MeshModifierParamType::AssetPath:
-                    {
-                        if ( source.isString() == false )
-                            return false;
-                        modifier.setText( paramIndex, source.asString() );
-                        return true;
-                    }
-                }
-                return false;
+                MeshModifierParamValue value{};
+                if ( MeshModifierStorageInfo::find( modifier.getParamDefs()[paramIndex]._type )._readJSON( source, value ) == false )
+                    return false;
+                modifier.setParamValue( paramIndex, value );
+                return true;
             }
 
             /** @brief 모디파이어 @p modifier 의 공통 칸을 문서 꼴로 뜹니다. 쓰기와, 적지 않은 칸을 지금 값으로 두는 겹쳐 읽기가 함께 쓴다. */
