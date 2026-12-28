@@ -184,7 +184,7 @@ class ResultCache:
         self._main_root = main_root
         self._root_map: dict[str, Path] = {}
         self._digest_map: dict[str, str | None] = {}
-        self._set_current_map: dict[str, bool] = {}
+        self._current_map_set: dict[str, bool] = {}
 
     def set_root(self, placeholder: str, root: Path) -> None:
         """@p root(임시 작업 폴더 · 워크트리 가드 폴더처럼 실행마다 이름이 다른 곳)를 @p placeholder 로 바꿔 적는다. 트리 경로보다 먼저 바꾼다."""
@@ -252,7 +252,7 @@ class ResultCache:
     def _is_current(self, name: str, file_digest: str) -> bool:
         if name != SET_ENTRY_NAME:
             return self.digest(self.from_placeholder(name)) == file_digest
-        if file_digest not in self._set_current_map:
+        if file_digest not in self._current_map_set:
             path = self._path(file_digest, ".set.json")
             try:
                 file_list = read_json(path)
@@ -261,8 +261,8 @@ class ResultCache:
             current = file_list is not None and all(self.digest(self.from_placeholder(name)) == digest for name, digest in file_list)
             if current:
                 os.utime(path)   # 정리의 "마지막 사용" — 묶음을 쓰는 항목보다 먼저 지워지지 않게
-            self._set_current_map[file_digest] = current
-        return self._set_current_map[file_digest]
+            self._current_map_set[file_digest] = current
+        return self._current_map_set[file_digest]
 
     def _make_file_list(self, dependency_list: Sequence[str]) -> list[list[str]] | None:
         """(자리표시자 경로, 내용 해시) 목록. 그새 사라진 파일이 있으면 None."""

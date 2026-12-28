@@ -451,11 +451,11 @@ namespace sw::editor
         if ( bValidKey == false )
             return unexpected( Error{ ErrorType::InvalidArgument, "Curve key needs a finite value and a time within the clip" } );
         // 시각 오름차순 자리 — 임포터는 순증가만 받으므로 같은 시각의 키는 넣지 않는다.
-        const vector<AnimationClipCurveKey>& keyList   = _content._curves[curveIndex]._keys;
-        const optional<uint32>               laterKey  = VectorUtil::findIndexIf<uint32>( keyList, [time]( const AnimationClipCurveKey& key )
+        const vector<AnimationClipCurveKey>& keys      = _content._curves[curveIndex]._keys;
+        const optional<uint32>               laterKey  = VectorUtil::findIndexIf<uint32>( keys, [time]( const AnimationClipCurveKey& key )
         { return key._time >= time; } );
-        const uint32                         insertAt  = laterKey.has_value() ? *laterKey : static_cast<uint32>( keyList.size() );
-        const bool                           bSameTime = laterKey.has_value() && keyList[insertAt]._time == time;
+        const uint32                         insertAt  = laterKey.has_value() ? *laterKey : static_cast<uint32>( keys.size() );
+        const bool                           bSameTime = laterKey.has_value() && keys[insertAt]._time == time;
         if ( bSameTime )
             return unexpected( Error{ ErrorType::AlreadyExists, "The curve already has a key at this time" } );
         commitEdit( "Add Curve Key", [this, curveIndex, insertAt, time, value]
@@ -484,10 +484,10 @@ namespace sw::editor
         expected<void> check = validateCurveKeyIndex( curveIndex, keyIndex );
         if ( check.has_value() == false )
             return check;
-        const vector<AnimationClipCurveKey>& keyList = _content._curves[curveIndex]._keys;
+        const vector<AnimationClipCurveKey>& keys = _content._curves[curveIndex]._keys;
         // 이웃 키 사이에만 머문다 — 순서를 바꾸면 고른 키의 번호와 임포터의 순증가 규칙이 함께 깨진다.
-        const float32 lowerBound = keyIndex > 0 ? keyList[keyIndex - 1]._time : -MathUtil::kMaxFloat;
-        const float32 upperBound = keyIndex + 1 < keyList.size() ? keyList[keyIndex + 1]._time : MathUtil::kMaxFloat;
+        const float32 lowerBound = keyIndex > 0 ? keys[keyIndex - 1]._time : -MathUtil::kMaxFloat;
+        const float32 upperBound = keyIndex + 1 < keys.size() ? keys[keyIndex + 1]._time : MathUtil::kMaxFloat;
         const bool    bInClip    = MathUtil::isFinite( time ) && 0.0f <= time && time <= _clipLength.toSecondsFloat32() + ClipTrackEditModelInternal::kLengthTolerance;
         const bool    bOrdered   = lowerBound < time && time < upperBound;
         const bool    bValidKey  = bInClip && bOrdered && MathUtil::isFinite( value );

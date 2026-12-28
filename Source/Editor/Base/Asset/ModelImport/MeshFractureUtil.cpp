@@ -489,20 +489,20 @@ namespace sw::editor
                 vector<uint8>                         removedList( keptList.size(), 0 );
                 for ( uint32 index = 0; index < static_cast<uint32>( keptList.size() ); ++index )
                 {
-                    uint64 keyArray[3];
+                    uint64 keys[3];
                     for ( uint32 corner = 0; corner < 3; ++corner )
                     {
-                        keyArray[corner] = makePointKey( keptList[index]._vertices[corner].getPosition() );
+                        keys[corner] = makePointKey( keptList[index]._vertices[corner].getPosition() );
                     }
                     uint32 first = 0;
                     for ( uint32 corner = 1; corner < 3; ++corner )
                     {
-                        if ( keyArray[corner] < keyArray[first] )
+                        if ( keys[corner] < keys[first] )
                             first = corner;
                     }
-                    const uint64 key0     = keyArray[first];
-                    const uint64 key1     = keyArray[( first + 1 ) % 3];
-                    const uint64 key2     = keyArray[( first + 2 ) % 3];
+                    const uint64 key0     = keys[first];
+                    const uint64 key1     = keys[( first + 1 ) % 3];
+                    const uint64 key2     = keys[( first + 2 ) % 3];
                     const uint64 forward  = makeEdgeKey( makeEdgeKey( key0, key1 ), key2 );
                     const uint64 backward = makeEdgeKey( makeEdgeKey( key0, key2 ), key1 );
                     const auto   iter     = triangleMap.find( backward );
@@ -1307,17 +1307,17 @@ namespace sw::editor
         if ( vertices.size() < 3 )
             return false;
         unordered_map<uint64, uint32> edgeCountMap;
-        vector<uint64>                keyList( vertices.size() );
+        vector<uint64>                keys( vertices.size() );
         for ( size_t index = 0; index < vertices.size(); ++index )
         {
-            keyList[index] = MeshFractureUtilInternal::makePointKey( vertices[index].getPosition() );
+            keys[index] = MeshFractureUtilInternal::makePointKey( vertices[index].getPosition() );
         }
         for ( size_t index = 0; index + 2 < vertices.size(); index += 3 )
         {
             for ( uint32 corner = 0; corner < 3; ++corner )
             {
-                const uint64 from = keyList[index + corner];
-                const uint64 to   = keyList[index + ( corner + 1 ) % 3];
+                const uint64 from = keys[index + corner];
+                const uint64 to   = keys[index + ( corner + 1 ) % 3];
                 if ( from == to )
                     return false;
                 ++edgeCountMap[MeshFractureUtilInternal::makeEdgeKey( from, to )];
@@ -1327,8 +1327,8 @@ namespace sw::editor
         {
             for ( uint32 corner = 0; corner < 3; ++corner )
             {
-                const uint64 from          = keyList[index + corner];
-                const uint64 to            = keyList[index + ( corner + 1 ) % 3];
+                const uint64 from          = keys[index + corner];
+                const uint64 to            = keys[index + ( corner + 1 ) % 3];
                 const auto   forward       = edgeCountMap.find( MeshFractureUtilInternal::makeEdgeKey( from, to ) );
                 const auto   backward      = edgeCountMap.find( MeshFractureUtilInternal::makeEdgeKey( to, from ) );
                 const bool   bOpenMeshEdge = forward->second != 1 || backward == edgeCountMap.end() || backward->second != 1;

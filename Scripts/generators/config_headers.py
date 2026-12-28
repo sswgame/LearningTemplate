@@ -683,9 +683,9 @@ def _make_list_struct(struct_name: str, name_list: list[str]) -> str:
     return f"    struct {struct_name}\n    {{\n        static constexpr const char* kNames[] = {{\n{rows}\n        }};\n    }};\n"
 
 
-def make_checked_names_header(source: Path, list_map: dict[str, list[str]]) -> str:
+def make_checked_names_header(source: Path, maps: dict[str, list[str]]) -> str:
     """이름 목록 구조체(`<구조체 이름>::kNames`)들을 담은 헤더 글. @p source 는 이름을 읽은 파일이다."""
-    body = "\n".join(_make_list_struct(struct_name, name_list) for struct_name, name_list in list_map.items())
+    body = "\n".join(_make_list_struct(struct_name, name_list) for struct_name, name_list in maps.items())
     return make_generated_header(__file__, describe_path(source), f"\nnamespace sw::editor\n{{\n{body}}} // namespace sw::editor\n")
 
 

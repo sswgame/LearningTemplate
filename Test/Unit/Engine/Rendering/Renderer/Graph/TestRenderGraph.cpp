@@ -974,11 +974,11 @@ SW_TEST_CASE( RenderGraphTest, ChainedUnorderedAccessGetsUAVBarrier )
     collectIssuedBarriers( graph, barriers );
     RenderGraphExecutionContext context;
     SW_REQUIRE_TRUE( graph.execute( context ) );
-    const vector<RenderGraphBarrier> keyList = findBarriersFor( barriers, keys );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, keyList.size() );
-    SW_EXPECT_EQUAL( uint8{ 0 }, keyList[0]._bUAVBarrier ); // 처음 보는 자원 — 전이
-    SW_EXPECT_EQUAL( uint8{ 1 }, keyList[1]._bUAVBarrier );
-    SW_EXPECT_TRUE( keyList[1]._access == RenderGraphAccess::UnorderedAccess );
+    const vector<RenderGraphBarrier> keyBarriers = findBarriersFor( barriers, keys );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, keyBarriers.size() );
+    SW_EXPECT_EQUAL( uint8{ 0 }, keyBarriers[0]._bUAVBarrier ); // 처음 보는 자원 — 전이
+    SW_EXPECT_EQUAL( uint8{ 1 }, keyBarriers[1]._bUAVBarrier );
+    SW_EXPECT_TRUE( keyBarriers[1]._access == RenderGraphAccess::UnorderedAccess );
 }
 
 /**
