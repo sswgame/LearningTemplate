@@ -109,6 +109,17 @@ namespace sw
             }
 
             /**
+             * @brief 파일에서 온 상태를 읽지 못했으면 그 파일을 알립니다. 앞의 오류들은 오브젝트 · 컴포넌트만 적는다 — 까닭이 무엇이든 여기 한 곳이 파일을 적는다.
+             * @return @p bLoaded 그대로
+             */
+            [[nodiscard]] static bool reportSourceOnFailure( const bool bLoaded, const GameObject& gameObject, const ObjectLoadContext& context )
+            {
+                if ( bLoaded == false && context._sourceName.empty() == false )
+                    SW_LOG_ERROR_ID( "ObjectStateSerializer.StateSourceNotRead", "'%#' 에 적힌 오브젝트 '%#' 의 상태를 읽지 못했다", context._sourceName, gameObject.getName().c_str() );
+                return bLoaded;
+            }
+
+            /**
              * @brief 다시 읽기 전에 다른 오브젝트의 자식 연결을 기록합니다.
              * @details 제자리에서 다시 읽으면(되돌리기, 다시 하기, 프리팹으로 되돌리기, 플레이 종료 복원) 컴포넌트를 모두 지우고 새로
              *          만드는데, 씬 컴포넌트의 소멸자가 자식을 분리해서 다른 오브젝트의 자식들이 루트가 된다. 로드는 이 오브젝트 안의
@@ -445,7 +456,8 @@ namespace sw
                  * @brief @p pValue 의 컴포넌트 핸들이 가리키는 컴포넌트를 파일 형태로 바꿉니다.
                  * @details 대상이 없거나(사라졌거나 비었거나), 이 파일에 없는 다른 오브젝트의 컴포넌트면 "대상 없음" 입니다. 프리팹은 바깥 오브젝트를 적지 않습니다.
                  *          핸들이 키 해시를 그대로 들고 있으면 대상 오브젝트에 그 키의 컴포넌트가 없어 로드가 풀지 못하고 남긴 참조다(`ObjectStateBatch::resolveComponentReference`).
-                 *          키 글은 대상 오브젝트의 `MissingComponent` 가 맡고 있다(없으면 빈 글). 비우면 모듈이 안 뜨거나 대상의 지역 id 가 바뀐 채 저장할 때 참조가 사라진다.
+                 *          키 글은 매니저가 기억한다(`GameObjectManager::rememberComponentKey`). 다른 실행의 바이트에서 읽었으면 대상의 `MissingComponent` 가 싣고 온 것을 쓴다.
+                 *          비우면 모듈이 안 뜨거나 대상의 지역 id 가 바뀐 채 저장할 때 참조가 사라진다.
                  */
                 ComponentReference computeComponentReference( const void* pValue ) const
                 {
@@ -461,7 +473,9 @@ namespace sw
                         pTargetObject = pManager->findGameObjectByID( handle.objectID() );
                         if ( pTargetObject == nullptr )
                             return reference;
-                        reference._key     = findKeptComponentKey( *pTargetObject, handle.getComponentID() );
+                        reference._key = string{ pManager->findComponentKey( handle.getComponentID() ) };
+                        if ( reference._key.empty() )
+                            reference._key = findKeptComponentKey( *pTargetObject, handle.getComponentID() );
                         reference._keyHash = handle.getComponentID();
                     }
                     else
@@ -507,8 +521,7 @@ namespace sw
                     const ComponentReference reference = computeComponentReference( pValue );
                     if ( reference._keyHash == 0 )
                         return string{ "0:0" };
-                    // 키 글을 모르는 남긴 참조(바이너리에서 읽음 · 대상이 사라져 글을 맡을 `MissingComponent` 가 없음)는 해시를 숫자로 적는다. 읽기가 표지 비트로 키 해시임을
-                    // 알아봐 같은 값으로 돌아온다 — 값을 잃지 않는다.
+                    // 키 글을 모르는 남긴 참조(다른 실행의 바이너리에서만 읽음)는 해시를 숫자로 적는다. 읽기가 표지 비트로 키 해시임을 알아봐 같은 값으로 돌아온다 — 값을 잃지 않는다.
                     StringBuilder<constant::buffer::kMax128> builder;
                     if ( reference._key.empty() )
                         builder.appendFormat( "%#:%#", reference._objectID, reference._keyHash );
@@ -753,15 +766,16 @@ namespace sw
         // 필수 칸은 합친 상태 글(프리팹 기반 + override · 변형)에서 읽기 전에 본다 — 빠지거나 빈 이름이면 오브젝트를 건드리지 않고 실패다.
         // XML · JSON 이 이 한 자리를 지난다(형식은 문서를 여는 법만 가른다). 떠 둔 상태의 복원(`restore`)은 보지 않는다.
         if ( bRequireComplete && ObjectStateSerializerInternal::reportMissingRequiredOnLoad<TSerializer>( *pTypeInfo, text ) == false )
-            return false;
+            return ObjectStateSerializerInternal::reportSourceOnFailure( false, *pGameObject, context );
 
         // 저작 로드(씬 · 프리팹 파일)는 모르는 속성 · 자식을 거절한다. 칸 이름을 바꾼 뒤 옛 이름이 남은 파일이 기본값으로 조용히 읽히면 안 된다(JSON 읽기와 같은 판정).
         // 떠 둔 상태의 복원(되돌리기 · 플레이 종료 · 핫 리로드)만 지운 칸을 경고하고 버린다. 그 사이 PROPERTY 를 지웠어도 복원은 되어야 한다.
         constexpr ReadStrictness kStrictness = bRequireComplete ? ReadStrictness::Strict : ReadStrictness::Soft;
-        return loadStateInPlace( pGameObject, context, [&]( const SerializeContext& serializeContext )
+        const bool               bLoaded     = loadStateInPlace( pGameObject, context, [&]( const SerializeContext& serializeContext )
         {
             return TSerializer::deserialize( pGameObject, *pTypeInfo, text, SerializeReadParams::versioned( kObjectReflectedSchemaVersion, kStrictness ), serializeContext ).isRead();
         } );
+        return ObjectStateSerializerInternal::reportSourceOnFailure( bLoaded, *pGameObject, context );
     }
 
     template <bool bRequireComplete>
@@ -846,7 +860,7 @@ namespace sw
         {
             return BinarySerializer::deserialize( pGameObject, *pTypeInfo, pBody, bodySize, SerializeReadParams::versioned( kObjectReflectedSchemaVersion, ReadStrictness::Soft ), serializeContext ).isRead();
         } );
-        return bLoaded ? reader.getOffset() : 0;
+        return ObjectStateSerializerInternal::reportSourceOnFailure( bLoaded, *pGameObject, context ) ? reader.getOffset() : 0;
     }
 
     bool ObjectStateSerializer::load( GameObject* pGameObject, string_view text, SerializeFormat format, const ObjectLoadContext& context )
@@ -1126,10 +1140,12 @@ namespace sw
                 // 비우지 않고 키 해시 그대로 남긴다. 비우면 다음 저장이 `0:0` 을 적어 id 를 되돌려도 참조가 돌아오지 않는다(유니티 Missing 참조는 fileID 가 남고, 언리얼은
                 // placeholder 가 경로를 보존한다). 부착의 `keepUnresolvedAttach` 와 같은 규칙이다. 남긴 핸들은 런타임 id 가 아니라 찾으면 nullptr 이므로 다른 타입을 가리키는 일이
                 // 없고, 그 키의 컴포넌트가 돌아오면(id 를 되돌림 · 모듈이 돌아옴) 다음 로드가 푼다.
-                // 키 글은 모르는 타입의 자리가 맡아 다음 저장이 같은 글로 쓴다. 그 자리가 없으면 맡을 곳이 없어 저장은 키 해시를 숫자로 적는다(`ReferenceWriter::writeComponent`).
-                const auto        keyIt    = _componentKeyTextMap.find( savedHandle.getComponentID() );
-                const bool        bKeyText = keyIt != _componentKeyTextMap.end();
-                const utf8*       pKeyText = bKeyText ? keyIt->second.c_str() : "?";
+                // 키 글은 매니저가 기억해 다음 저장이 같은 글로 쓴다. 모르는 타입의 자리가 있으면 그것도 맡는다(다른 실행이 읽는 바이트에 싣는다).
+                const auto  keyIt    = _componentKeyTextMap.find( savedHandle.getComponentID() );
+                const bool  bKeyText = keyIt != _componentKeyTextMap.end();
+                const utf8* pKeyText = bKeyText ? keyIt->second.c_str() : "?";
+                if ( bKeyText && entry._pObject->getMutableManager() != nullptr )
+                    entry._pObject->getMutableManager()->rememberComponentKey( savedHandle.getComponentID(), keyIt->second );
                 MissingComponent* pMissing = pTargetObject->getComponent<MissingComponent>();
                 if ( pMissing != nullptr )
                 {

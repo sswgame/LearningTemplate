@@ -20,6 +20,7 @@ namespace sw
     {
         archive.writeString( snapshot._xml );
         archive << snapshot._identity._objectID << snapshot._prefabSourceHash;
+        archive.writeString( snapshot._prefabOverrideXML );
         archive << static_cast<uint32>( snapshot._identity._components.size() );
         for ( const ObjectIdentity::ComponentEntry& entry : snapshot._identity._components )
         {
@@ -37,6 +38,7 @@ namespace sw
             return false;
         outSnapshot._xml = std::move( loadedXML );
         archive >> outSnapshot._identity._objectID >> outSnapshot._prefabSourceHash;
+        outSnapshot._prefabOverrideXML = archive.readString();
         // 항목 하나는 적어도 이름 길이 · id · 키 길이다.
         componentCount = archive.readCount( sizeof( uint32 ) + sizeof( uint64 ) + sizeof( uint32 ) );
         if ( archive.isError() )
@@ -165,7 +167,7 @@ namespace sw
                 // 프리팹은 정체성으로 들었다가 지금 경로로 푼다. 기록 뒤에 옮긴 프리팹도 연결이 이어지고, 지운 프리팹이면 연결 없이 되살린다(풀기가 경고).
                 const optional<string> prefabPath = prefab.resolve();
                 if ( prefabPath.has_value() )
-                    pScene->setGameObjectPrefabPath( pCreated->getObjectID(), *prefabPath, snapshot._prefabSourceHash );
+                    pScene->setGameObjectPrefab( pCreated->getObjectID(), Scene::PlacedPrefab{ *prefabPath, snapshot._prefabSourceHash, snapshot._prefabOverrideXML } );
                 // 중첩 프리팹 부품이었으면 표시도 같은 id 로 복원한다 — 레지스트리는 놓인 오브젝트의 표시를 거두므로 명령이 값으로 들고 있다.
                 const optional<string> nestedPrefabPath = bNestedPart ? nestedPrefab.resolve() : nullopt;
                 if ( nestedPrefabPath.has_value() )
@@ -190,9 +192,13 @@ namespace sw
             return unexpected( state.error() );
         }
         ObjectSnapshot snapshot;
-        snapshot._xml              = *state;
-        snapshot._identity         = ObjectStateSerializer::captureIdentity( pObject );
-        snapshot._prefabSourceHash = editor::EditorWorkspaceSubsystem::findPrefabSourceHash( *pObject );
+        snapshot._xml                            = *state;
+        snapshot._identity                       = ObjectStateSerializer::captureIdentity( pObject );
+        snapshot._prefabSourceHash               = editor::EditorWorkspaceSubsystem::findPrefabSourceHash( *pObject );
+        const Scene*                     pScene  = editor::EditorSceneUtil::findSceneOf( pObject->getMutableManager() );
+        const Scene::PlacedPrefab* const pPlaced = pScene != nullptr ? pScene->findGameObjectPrefab( pObject->getObjectID() ) : nullptr;
+        if ( pPlaced != nullptr )
+            snapshot._prefabOverrideXML = pPlaced->_loadedOverrideXML;
         return snapshot;
     }
 

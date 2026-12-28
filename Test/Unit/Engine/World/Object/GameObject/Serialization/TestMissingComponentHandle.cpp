@@ -221,7 +221,10 @@ SW_TEST_CASE( ObjectStateSerializerTest, HandleSurvivesAChangedTargetLocalID )
 
     const expected<string> resavedState = ObjectStateSerializer::save( pObject, SerializeFormat::XML, fileParams );
     SW_REQUIRE_TRUE( resavedState.has_value() );
-    SW_EXPECT_TRUE( resavedState->find( "_target=\"0:0\"" ) == string::npos ); // 저장이 참조를 지우지 않는다
+    // 저장이 참조를 지우지 않고, 키 해시의 숫자가 아니라 읽은 키 글(`#<16진>`) 그대로 적는다.
+    StringBuilder<constant::buffer::kMax128> keptHandle;
+    keptHandle.appendFormat( "_target=\"0:%#\"", ComponentStableKey::formatKey( targetID ) );
+    SW_EXPECT_TRUE( resavedState->find( keptHandle.c_str() ) != string::npos );
 
     // id 를 되돌리면 다시 저장한 글의 핸들이 원래 컴포넌트를 찾는다.
     const string restored = StringUtil::replace( *resavedState, changedAttribute.view(), savedAttribute.view() );
@@ -240,6 +243,7 @@ SW_TEST_CASE( ObjectStateSerializerTest, HandleSurvivesAChangedTargetLocalID )
 SW_TEST_CASE( ObjectStateSerializerTest, DuplicateComponentLocalIDIsRefused )
 {
     SW_EXPECT_LOG( "ObjectStateSerializer.DuplicateComponentLocalID" );
+    SW_EXPECT_LOG( "ObjectStateSerializer.StateSourceNotRead" ); // 파일에서 온 상태라 파일 이름도 적는다
     GameObjectManager manager;
     GameObject*       pObject = createHolderObject( manager );
     SW_REQUIRE_NOT_NULL( pObject );
@@ -263,7 +267,9 @@ SW_TEST_CASE( ObjectStateSerializerTest, DuplicateComponentLocalIDIsRefused )
 
     GameObject* pLoaded = manager.createGameObject( hashed_string( "Loaded" ) );
     SW_REQUIRE_NOT_NULL( pLoaded );
-    SW_EXPECT_FALSE( ObjectStateSerializer::load( pLoaded, duplicated, SerializeFormat::XML, ObjectLoadContext{ SerializePurpose::Authoring } ) );
+    ObjectLoadContext fileContext{ SerializePurpose::Authoring };
+    fileContext._sourceName = "duplicated.scene.xml";
+    SW_EXPECT_FALSE( ObjectStateSerializer::load( pLoaded, duplicated, SerializeFormat::XML, fileContext ) );
     SW_EXPECT_TRUE( pLoaded->getComponents().empty() ); // 겹친 채 살아 있는 컴포넌트를 남기지 않는다
 
     // 같은 글에서 겹친 원소만 빼면 읽힌다 — 거절한 까닭이 겹친 id 하나다.

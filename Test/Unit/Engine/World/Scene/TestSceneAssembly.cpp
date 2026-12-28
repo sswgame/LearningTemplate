@@ -202,6 +202,80 @@ SW_TEST_CASE( SceneAssemblyTest, PartOverridesApplyAndSaveAsDifference )
     SW_EXPECT_NEAR( 7.0, pBoxAgain->getPrimarySceneComponent()->getWorldPosition()._x, 1e-4 );
 }
 
+/** @brief [SceneAssemblyTest] 프리팹에 대상이 없는 덮어쓰기(사라진 컴포넌트 · 부품)는 얹지 않고, 씬 저장에 그대로 남는다(유니티의 unused override) */
+SW_TEST_CASE( SceneAssemblyTest, UnusedPrefabOverridesSurviveSaving )
+{
+    SW_EXPECT_LOG( "Prefab.OverrideComponentUnused" );
+    SW_EXPECT_LOG( "Prefab.NestedPartOverrideUnused" );
+    const test::ScopedScratchDomain domain;
+    Util::write( domain, "crate.prefab.xml",
+                 "<Prefab formatVersion=\"0\" name=\"Crate\"><GameObject _schemaVersion=\"0\" _name=\"Crate\" _bActive=\"true\"><_components><SceneComponent _localID=\"1\" /></_components></GameObject></Prefab>" );
+    StringBuilder<constant::buffer::kMax1024> node;
+    node.appendFormat( "<node id=\"1\" name=\"Box\" prefab=\"%#\"><PrefabOverrides><Override key=\"#00000000000000ff\"><SceneComponent _localPosition=\"9,9,9\" /></Override>"
+                       "<Part path=\"#00000000000000aa\"><PrefabOverrides><Remove key=\"#00000000000000bb\" /></PrefabOverrides></Part></PrefabOverrides></node>",
+                       test::ScopedScratchDomain::makeID( "crate.prefab.xml" ).str() );
+    Util::write( domain, "outer.scene.xml", Util::makeScene( "Outer", { node.view() } ) );
+
+    SceneDocument doc{};
+    SW_REQUIRE_TRUE( doc.loadFromFile( domain.makeDiskPath( "outer.scene.xml" ) ) );
+    Scene scene{ "Outer" };
+    SW_REQUIRE_TRUE( scene.instantiate( doc ) );
+    SceneDocument written{};
+    SW_REQUIRE_TRUE( scene.serializeToDocument( written ) );
+    const SceneDocument::GameObjectNode* pBox = Util::findNode( written, "Box" );
+    SW_REQUIRE_TRUE( pBox != nullptr );
+    SW_EXPECT_TRUE( pBox->_prefabOverrideXML.find( "#00000000000000ff" ) != string::npos );
+    SW_EXPECT_TRUE( pBox->_prefabOverrideXML.find( "#00000000000000aa" ) != string::npos );
+    SW_EXPECT_TRUE( pBox->_prefabOverrideXML.find( "#00000000000000bb" ) != string::npos );
+}
+
+/**
+ * @brief [SceneAssemblyTest] 씬 인스턴스의 대상 없는 덮어쓰기(사라진 컴포넌트 · 내부 씬 오브젝트)도 저장에 남고, 레이어를 껐다 켠 뒤의 저장도 인스턴스를 풀지 않는다
+ * @details 변이: 떠 둔 씬 오브젝트에 조립 기록을 싣지 않으면 다시 켠 뒤의 저장에서 `scene` 과 `<Part>` 가 사라진다.
+ */
+SW_TEST_CASE( SceneAssemblyTest, InstanceOverridesSurviveSavingAndLayerToggle )
+{
+    SW_EXPECT_LOG( "SceneDocument.InstancePartUnused" );
+    const test::ScopedScratchDomain domain;
+    Util::write( domain, "inner.scene.xml", Util::makeInnerScene() );
+    string attribute = Util::instanceAttribute( "inner.scene.xml" );
+    attribute.append( " layers=\"Winter\"" );
+    Util::write( domain, "outer.scene.xml",
+                 Util::makeScene( "Outer", { Util::makeGameObject( "1", "House", "0,0,0", attribute.c_str(),
+                                                                   "<PrefabOverrides><Part path=\"1\"><PrefabOverrides><Override key=\"#0000000000000001\"><SceneComponent _localPosition=\"7,7,7\" /></Override>"
+                                                                   "<Remove key=\"#00000000000000ee\" /></PrefabOverrides></Part>"
+                                                                   "<Part path=\"77\"><PrefabOverrides><Remove key=\"#00000000000000dd\" /></PrefabOverrides></Part></PrefabOverrides>" ) },
+                                  "<_dataLayerList><SceneDataLayerDef _name=\"Winter\" _bInitiallyActive=\"true\" /></_dataLayerList>" ) );
+    SceneDocument doc{};
+    SW_REQUIRE_TRUE( doc.loadFromFile( domain.makeDiskPath( "outer.scene.xml" ) ) );
+    Scene scene{ "Outer" };
+    SW_REQUIRE_TRUE( scene.instantiate( doc ) );
+    GameObjectManager&       objects = *scene.getObjectManager();
+    SceneDataLayerSubsystem& layers  = objects.getSubsystem<SceneDataLayerSubsystem>();
+
+    const auto expectKept = [&scene]()
+    {
+        SceneDocument written{};
+        SW_REQUIRE_TRUE( scene.serializeToDocument( written ) );
+        SW_REQUIRE_EQUAL( size_t{ 1 }, written._gameObjectNodes.size() ); // 멤버는 씬 오브젝트로 적지 않는다
+        const SceneDocument::GameObjectNode& house = written._gameObjectNodes.front();
+        SW_EXPECT_FALSE( house._sceneInstance.empty() );
+        for ( const utf8* pKept : { "7,7,7", "#00000000000000ee", "#00000000000000dd" } )
+        {
+            SW_EXPECT_TRUE( house._prefabOverrideXML.find( pKept ) != string::npos );
+        }
+    };
+    expectKept();
+
+    SW_REQUIRE_TRUE( layers.setLayerActive( "Winter", false ) );
+    layers.update( GameSeconds{ 0.0f } );
+    objects.processDeferredDestruction();
+    SW_REQUIRE_TRUE( layers.setLayerActive( "Winter", true ) );
+    layers.update( GameSeconds{ 0.0f } );
+    SW_REQUIRE_TRUE( objects.findGameObjectByName( hashed_string( "House/Box" ) ) != nullptr );
+    expectKept();
+}
+
 /** @brief [SceneAssemblyTest] 씬이 자기를 포함하면 오류다(곧바로든 다른 씬을 거치든) */
 SW_TEST_CASE( SceneAssemblyTest, SelfInclusionIsAnError )
 {
@@ -401,8 +475,8 @@ SW_TEST_CASE( SceneAssemblyTest, RemapAssetPathsFollowsTheMove )
     Scene                   scene{ "RemapProbe" };
     Scene::AssemblySnapshot snapshot = scene.captureAssembly();
     snapshot._baseScenePath          = "scratch/remap/base.scene.xml";
-    snapshot._sceneInstancePathMap.insert_or_assign( uint64{ 7 }, string( "scratch/remap/inner.scene.xml" ) );
-    snapshot._sceneInstancePathMap.insert_or_assign( uint64{ 8 }, string( "scratch/remap/kept.scene.xml" ) );
+    snapshot._sceneInstanceMap.insert_or_assign( uint64{ 7 }, Scene::SceneInstanceAnchor{ "scratch/remap/inner.scene.xml" } );
+    snapshot._sceneInstanceMap.insert_or_assign( uint64{ 8 }, Scene::SceneInstanceAnchor{ "scratch/remap/kept.scene.xml" } );
     scene.restoreAssembly( std::move( snapshot ) );
     scene.setGameObjectPrefabPath( 9, "scratch/remap/crate.prefab.xml", 77 );
 

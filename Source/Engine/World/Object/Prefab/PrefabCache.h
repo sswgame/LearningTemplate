@@ -143,9 +143,12 @@ namespace sw
          *          옮긴 부품(`isAttachedNestedPart` 가 false)과 부품 키가 없는 부품(에디터가 프리팹을 만들며 들인 것)은 적지 않는다.
          *          구조 변경이 막힌 순회(`forEachGameObject`) 안에서는 부르지 않는다 — 임시 매니저에 오브젝트를 만든다.
          * @param pSavedIDMap 부품이 가리키는 다른 오브젝트를 이 표의 id 로 적습니다(씬 저장, 부품의 핸들을 씬 오브젝트로 이은 것). 없으면 바깥 참조를 적지 않습니다(프리팹, 바깥이 없다).
+         * @param loadedParts 이 인스턴스가 읽은 `<Part>` 입니다. 대상 없는 것(사라진 부품 · 부품 안의 사라진 컴포넌트)을 결과 끝에 다시 담는다 —
+         *                    같은 경로가 둘이면 차례로 얹히므로 값은 바뀌지 않는다(`PrefabOverrides::appendUnusedEntries`).
          * @return 기준 스폰이나 비교에 실패하면 false 입니다.
          */
-        [[nodiscard]] bool collectPartOverrides( const GameObject& root, const PrefabAsset& asset, const unordered_map<uint64, uint64>* pSavedIDMap, vector<PrefabPartOverride>& outPartOverrides );
+        [[nodiscard]] bool collectPartOverrides( const GameObject& root, const PrefabAsset& asset, const unordered_map<uint64, uint64>* pSavedIDMap, vector<PrefabPartOverride>& outPartOverrides,
+                                                 const vector<PrefabPartOverride>& loadedParts = {} );
         /**
          * @brief @p inoutAsset 의 중첩 인스턴스를 쿠킹본 형식으로 펼칩니다 — 노드마다 원본에 오버라이드를 얹은 최종 상태를 싣고, 원본의 중첩 인스턴스를 뒤 노드로 덧붙입니다.
          * @details 쿠킹은 펼친다. 로드 시간 기준이다 — 참조를 남기면 배포본이 스폰할 때마다 원본 프리팹을 하나씩 열고 원형 상태를 만들어 오버라이드를

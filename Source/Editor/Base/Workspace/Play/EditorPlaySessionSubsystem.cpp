@@ -159,7 +159,7 @@ namespace sw::editor
                     }
 
                     if ( snap._placedPrefab._path.empty() == false && pScene != nullptr )
-                        pScene->setGameObjectPrefabPath( pGameObject->getObjectID(), snap._placedPrefab._path, snap._placedPrefab._sourceHash );
+                        pScene->setGameObjectPrefab( pGameObject->getObjectID(), snap._placedPrefab );
                     if ( snap._bNestedPart )
                         objects.getSubsystem<PrefabInstanceRegistrySubsystem>().restoreNestedPart( pGameObject->getObjectID(), snap._nestedPart );
 

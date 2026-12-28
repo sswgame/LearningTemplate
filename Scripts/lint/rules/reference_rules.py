@@ -738,9 +738,9 @@ GUID_REFERENCE_PREFIX = "guid:"
 COMPONENT_KEY_SHAPE = re.compile(r"#[0-9a-f]{16}")   # C++ `ComponentStableKey::formatKey`
 HANDLE_SHAPE = re.compile(r"(\d+):(#[0-9a-f]{16})")   # 컴포넌트 핸들 칸의 파일 꼴 — `<대상 오브젝트의 파일 id(0 은 자기 오브젝트)>:<키>`(C++ `ReferenceWriter::writeComponent`)
 VARIANT_DEPTH_LIMIT = 16                             # 변형 사슬이 돌면 멈춘다(엔진은 `findInheritanceMaxDepth` 로 로드를 거절한다)
-# 원소 · 속성 이름 — C++ `SceneDocument`(node · id · name · prefab) · `PrefabAsset`(Prefab · GameObject · PrefabInstance · localID · `_base`) · `PrefabOverrides`(나머지).
+# 원소 · 속성 이름 — C++ `SceneDocument`(node · id · name · prefab · scene) · `PrefabAsset`(Prefab · GameObject · PrefabInstance · localID · `_base`) · `DataInheritance`(`_op`) · `PrefabOverrides`(나머지).
 NODE_LIST_TAG, NODE_TAG, PREFAB_TAG, OBJECT_TAG, NESTED_TAG, OVERRIDES_TAG = "gameObjects", "node", "Prefab", "GameObject", "PrefabInstance", "PrefabOverrides"
-OVERRIDE_TAG, REMOVE_TAG, ADD_TAG = "Override", "Remove", "Add"
+OVERRIDE_TAG, REMOVE_TAG, ADD_TAG, PART_TAG = "Override", "Remove", "Add", "Part"
 _ObjectField, _ComponentField, _SceneField = ScriptMember.GameObject, ScriptMember.Component, ScriptMember.SceneComponent
 
 
@@ -771,19 +771,27 @@ def _read_key_references(component: ElementTree.Element) -> list[list[str]]:
     return list_reference
 
 
-def _read_key_unit(label: str, name: str, node_id: str, prefab: str, holder: ElementTree.Element) -> dict[str, Any] | None:
-    """컴포넌트 목록 하나의 주인(씬 오브젝트 · 프리팹 루트 · 중첩 인스턴스) — 전체 상태(`<GameObject>`)의 id 목록이나, 프리팹 위에 얹는 덮어쓰기의 키."""
+def _read_override_keys(overrides: Iterable[ElementTree.Element]) -> list[list[str]]:
+    """덮어쓰기 항목이 가리키는 컴포넌트 [항목 종류, 키]."""
+    list_key = [[entry.tag, entry.get("after" if entry.tag == ADD_TAG else "key", "")] for entry in overrides if entry.tag in (OVERRIDE_TAG, REMOVE_TAG, ADD_TAG)]
+    return [row for row in list_key if row[1]]
+
+
+def _read_key_unit(label: str, name: str, node_id: str, prefab: str, holder: ElementTree.Element) -> dict[str, Any]:
+    """컴포넌트 목록 하나의 주인(씬 오브젝트 · 프리팹 루트 · 중첩 인스턴스) — 전체 상태(`<GameObject>`)의 id 목록과, 프리팹 위에 얹는 덮어쓰기의 키.
+    적지 않은 것은 None 이다 — 바탕 씬(`_base`)의 같은 id 노드에서 물려받는다."""
     game_object, overrides = holder.find(OBJECT_TAG), holder.find(OVERRIDES_TAG)
-    if game_object is None and not prefab:
-        return None
     list_full = None if game_object is None else list(game_object.iterfind(f"{_ObjectField._components}/*"))
-    list_entry = list(overrides) if overrides is not None and list_full is None else []   # 전체 상태가 실린 인스턴스는 그 상태가 기준이다
-    list_added = [component for entry in list_entry if entry.tag == ADD_TAG for component in entry]
-    list_key = [[entry.tag, entry.get("after" if entry.tag == ADD_TAG else "key", "")] for entry in list_entry if entry.tag in (OVERRIDE_TAG, REMOVE_TAG, ADD_TAG)]
+    list_entry = None if overrides is None else list(overrides)
+    list_added = None if list_entry is None else [component for entry in list_entry if entry.tag == ADD_TAG for component in entry]
+    list_part = None if list_entry is None else [[part.get("path", ""), _read_override_keys(part.find(OVERRIDES_TAG) or [])] for part in list_entry if part.tag == PART_TAG]
     # 가리키는 자리는 칸이 모두 적힌 컴포넌트에서만 읽는다 — `<Override>` 의 컴포넌트는 다른 칸만 적혀 부착의 부모 오브젝트 칸이 빠져 있을 수 있다.
-    return {"label": label, "name": name, "id": node_id, "prefab": prefab, "ids": None if list_full is None else [_read_local_id(component) for component in list_full],
-            "added": [_read_local_id(component) for component in list_added], "keys": [row for row in list_key if row[1]],
-            "references": [reference for component in (list_full or []) + list_added for reference in _read_key_references(component)]}
+    return {"label": label, "name": name or None, "id": node_id, "prefab": prefab or None, "scene": holder.get("scene") or None, "op": holder.get("_op") or None,
+            "ids": None if list_full is None else [_read_local_id(component) for component in list_full],
+            "added": None if list_added is None else [_read_local_id(component) for component in list_added],
+            "keys": None if list_entry is None else _read_override_keys(list_entry), "parts": list_part,
+            "references": None if list_full is None else [reference for component in list_full for reference in _read_key_references(component)],
+            "addedReferences": None if list_added is None else [reference for component in list_added for reference in _read_key_references(component)]}
 
 
 def _find_repeated_node_ids(parent: ElementTree.Element, label: str) -> list[str]:
@@ -796,7 +804,7 @@ def _find_repeated_node_ids(parent: ElementTree.Element, label: str) -> list[str
 
 
 def _read_component_key_facts(path: str, text: str) -> dict[str, Any]:
-    """파일 하나의 사실 — 프리팹 곁 .meta 는 GUID, 씬 · 프리팹은 컴포넌트 목록의 주인들(프리팹은 루트가 첫째)과 파일 안에서 끝나는 문제."""
+    """파일 하나의 사실 — 씬 · 프리팹 곁 .meta 는 GUID, 씬 · 프리팹은 컴포넌트 목록의 주인들(프리팹은 루트가 첫째)과 파일 안에서 끝나는 문제, 씬은 바탕 씬 참조."""
     if path.endswith(META_EXTENSION):
         meta = parse_meta(text)
         return {"guid": meta[0]} if meta is not None else {}
@@ -806,68 +814,134 @@ def _read_component_key_facts(path: str, text: str) -> dict[str, Any]:
         return {}   # 읽히지 않는 글은 엔진 로드가 알린다
     if root.tag == PREFAB_TAG:
         name = root.get("name", "")
-        root_unit = _read_key_unit(f"프리팹 '{name}'", "", "", root.get("_base", ""), root)
-        if root_unit is None:
+        if root.find(OBJECT_TAG) is None and not root.get("_base"):
             return {}   # 상태도 원형도 없는 프리팹은 엔진 로드가 알린다
+        root_unit = _read_key_unit(f"프리팹 '{name}'", "", "", root.get("_base", ""), root)
         list_unit = [_read_key_unit(f"중첩 인스턴스 '{nested.get('name', '')}'", "", "", nested.get("prefab", ""), nested) for nested in root.iter(NESTED_TAG)]
-        return {"units": [root_unit] + [unit for unit in list_unit if unit is not None], "problems": _find_repeated_node_ids(root, f"프리팹 '{name}'")}
+        return {"units": [root_unit] + list_unit, "problems": _find_repeated_node_ids(root, f"프리팹 '{name}'")}
     list_unit = [_read_key_unit(f"오브젝트 '{node.get('name', '')}'(id {node.get('id', '')})", node.get("name", ""), node.get("id", ""), node.get("prefab", ""), node)
                  for node in root.iterfind(f"{NODE_LIST_TAG}/{NODE_TAG}")]
-    return {"units": [unit for unit in list_unit if unit is not None], "problems": []}
+    return {"units": list_unit, "problems": [], "base": root.get("_base", "")}
 
 
 def _find_component_key_problems(map_fact: Mapping[str, Mapping[str, Any]]) -> list[str]:
-    """겹친 지역 id 와 끊긴 키. 프리팹을 건너는 판정은 그 프리팹과 곁 .meta 가 @p map_fact 에 있을 때만 한다(커밋 훅은 바뀐 파일만 준다)."""
-    map_prefab = {fact["guid"]: path[:-len(META_EXTENSION)] for path, fact in map_fact.items() if "guid" in fact}
+    """겹친 지역 id 와 끊긴 키. 파일을 건너는 판정(프리팹 · 바탕 씬 · 내부 씬)은 그 파일과 곁 .meta 가 @p map_fact 에 있을 때만 한다(커밋 훅은 바뀐 파일만 준다)."""
+    map_asset = {fact["guid"]: path[:-len(META_EXTENSION)] for path, fact in map_fact.items() if "guid" in fact}
+
+    def find_asset(reference: str | None) -> Mapping[str, Any]:
+        if not reference or not reference.startswith(GUID_REFERENCE_PREFIX):
+            return {}
+        return map_fact.get(map_asset.get(reference.removeprefix(GUID_REFERENCE_PREFIX), ""), {})
+
+    def make_unit_key(index: int, unit: Mapping[str, Any]) -> str:
+        return unit["id"] or f"?{index}"
+
+    def collect_units(fact: Mapping[str, Any], depth: int = 0) -> dict[str, Mapping[str, Any]] | None:
+        """씬의 주인들(열쇠는 노드 id). 바탕 씬이 있으면 엔진의 상속 합치기처럼 같은 id 의 노드가 적은 것만 덮는다. 바탕이 범위에 없으면 None."""
+        map_unit: dict[str, Mapping[str, Any]] = {}
+        if fact.get("base"):
+            base = find_asset(fact["base"])
+            inherited_units = collect_units(base, depth + 1) if "units" in base and depth < VARIANT_DEPTH_LIMIT else None
+            if inherited_units is None:
+                return None
+            map_unit = inherited_units
+        for index, unit in enumerate(fact.get("units", [])):
+            key = make_unit_key(index, unit)
+            if unit["op"] == "Remove":
+                map_unit.pop(key, None)
+                continue
+            inherited = {} if unit["op"] == "Replace" else map_unit.get(key, {})
+            map_unit[key] = {name: inherited.get(name) if value is None else value for name, value in unit.items()}
+        return map_unit
+
+    def is_state_final(unit: Mapping[str, Any]) -> bool:
+        """프리팹 · 씬 인스턴스 노드에 전체 상태가 실렸으면 그 상태가 기준이라 덮어쓰기를 얹지 않는다. 프리팹 없는 노드는 상태(바탕 씬의 것) 위에 얹는다(`SceneDocument` 의 상태 덮어쓰기)."""
+        return unit["ids"] is not None and bool(unit["prefab"] or unit["scene"])
+
+    def collect_base_keys(unit: Mapping[str, Any], depth: int = 0) -> set[str] | None:
+        """덮어쓰기가 얹히는 바탕의 컴포넌트 키 — 상태가 실렸으면 그 상태, 없으면 프리팹. id 가 적히지 않은 컴포넌트가 있거나 원형을 못 찾으면 None(판정하지 않는다)."""
+        if unit["ids"] is None:
+            return collect_prefab_keys(unit["prefab"], depth + 1)
+        return None if None in unit["ids"] else {_format_component_key(local_id) for local_id in unit["ids"]}
 
     def collect_keys(unit: Mapping[str, Any], depth: int = 0) -> set[str] | None:
-        """주인의 컴포넌트 키 집합. id 가 적히지 않은 컴포넌트가 있거나 원형을 못 찾으면 None(판정하지 않는다)."""
-        if unit["ids"] is not None:
-            return None if None in unit["ids"] else {_format_component_key(local_id) for local_id in unit["ids"]}
-        base = collect_prefab_keys(unit["prefab"], depth + 1)
-        if base is None or None in unit["added"]:
+        """주인의 컴포넌트 키 집합."""
+        base = collect_base_keys(unit, depth)
+        if base is None or is_state_final(unit):
+            return base
+        added = unit["added"] or []
+        if None in added:
             return None
-        return (base - {key for tag, key in unit["keys"] if tag == REMOVE_TAG}) | {_format_component_key(local_id) for local_id in unit["added"]}
+        return (base - {key for tag, key in unit["keys"] or [] if tag == REMOVE_TAG}) | {_format_component_key(local_id) for local_id in added}
 
-    def collect_prefab_keys(reference: str, depth: int) -> set[str] | None:
-        list_unit = map_fact.get(map_prefab.get(reference.removeprefix(GUID_REFERENCE_PREFIX), ""), {}).get("units") if reference.startswith(GUID_REFERENCE_PREFIX) else None
+    def collect_prefab_keys(reference: str | None, depth: int) -> set[str] | None:
+        list_unit = find_asset(reference).get("units")
         return collect_keys(list_unit[0], depth) if list_unit and depth < VARIANT_DEPTH_LIMIT else None
+
+    def find_instance_member(unit: Mapping[str, Any], part_path: str) -> Mapping[str, Any] | None:
+        """씬 인스턴스의 `<Part path="내부 id/…">` 가 가리키는 내부 씬의 주인. 판정할 수 없으면(내부 씬이 범위에 없음 · 프리팹 부품 경로 `#…`) None, 없는 id 면 빈 것."""
+        target = unit
+        for segment in part_path.split("/"):
+            inner = find_asset(target.get("scene"))
+            map_inner = collect_units(inner) if "units" in inner and segment.isdigit() else None
+            if map_inner is None:
+                return None
+            if segment not in map_inner:
+                return {}
+            target = map_inner[segment]
+        return target
 
     list_problem = []
     for path, fact in map_fact.items():
-        list_unit = fact.get("units", [])
+        list_written_unit = fact.get("units", [])
         list_problem += [f"{path}: {problem}" for problem in fact.get("problems", [])]
-        list_name = [unit["name"] for unit in list_unit]
-        map_owner = {f"name:{unit['name']}": unit for unit in list_unit if unit["name"] and list_name.count(unit["name"]) == 1}   # 같은 이름이 둘이면 엔진은 앞의 것을 고른다 — 가리지 않는다
-        map_owner.update({f"id:{unit['id']}": unit for unit in list_unit if unit["id"]})
-        for unit in list_unit:
+        set_own = {make_unit_key(index, unit) for index, unit in enumerate(list_written_unit)}
+        map_unit = collect_units(fact)
+        if map_unit is None:
+            map_unit = {make_unit_key(index, unit): unit for index, unit in enumerate(list_written_unit)}   # 바탕 씬이 범위에 없다 — 이 파일에 적은 것만
+        list_name = [unit["name"] for unit in map_unit.values()]
+        map_owner = {f"name:{unit['name']}": key for key, unit in map_unit.items() if unit["name"] and list_name.count(unit["name"]) == 1}   # 같은 이름이 둘이면 엔진은 앞의 것을 고른다 — 가리지 않는다
+        map_owner.update({f"id:{unit['id']}": key for key, unit in map_unit.items() if unit["id"]})
+        for unit_key, unit in map_unit.items():
             label = unit["label"]
-            base = collect_prefab_keys(unit["prefab"], 0) if unit["ids"] is None else None
-            list_written = [local_id for local_id in (unit["ids"] or []) + unit["added"] if local_id is not None]
-            list_taken = list_written + sorted(int(key[1:], 16) for key in base or ())
-            for local_id in sorted({local_id for local_id in list_written if list_taken.count(local_id) > 1}):
-                list_problem.append(f"{path}: {label} 의 컴포넌트 둘에 같은 {_ComponentField._localID} {local_id}({_format_component_key(local_id)})가 적혀 있다 — 한쪽에 새 id 를 준다"
-                                    "(엔진은 이 오브젝트의 상태를 읽지 않는다)")
-            if base is not None:
-                list_problem += [f"{path}: {label} 의 <{tag}> 가 가리키는 컴포넌트 {key} 가 프리팹에 없다 — 프리팹의 {_ComponentField._localID} 가 바뀌었는지 본다(덮어쓴 것이 다음 저장에서 사라진다)"
-                                 for tag, key in unit["keys"] if key not in base]
-            for owner, key, field_name in unit["references"]:
-                target = unit if not owner else map_owner.get(owner)
-                set_key = collect_keys(target) if target is not None else None
+            bOwn = unit_key in set_own
+            bOverlaid = not is_state_final(unit)
+            if bOwn:   # 물려받기만 한 노드의 자기 문제는 바탕 파일에서 본다
+                base = collect_base_keys(unit) if bOverlaid and unit["keys"] is not None else None
+                prefab_keys = collect_prefab_keys(unit["prefab"], 0) if unit["ids"] is None else None
+                list_written = [local_id for local_id in (unit["ids"] or []) + (unit["added"] or [] if bOverlaid else []) if local_id is not None]
+                list_taken = list_written + sorted(int(key[1:], 16) for key in prefab_keys or ())
+                for local_id in sorted({local_id for local_id in list_written if list_taken.count(local_id) > 1}):
+                    list_problem.append(f"{path}: {label} 의 컴포넌트 둘에 같은 {_ComponentField._localID} {local_id}({_format_component_key(local_id)})가 적혀 있다 — 한쪽에 새 id 를 준다"
+                                        "(엔진은 이 오브젝트의 상태를 읽지 않는다)")
+                if base is not None:
+                    list_problem += [f"{path}: {label} 의 <{tag}> 가 가리키는 컴포넌트 {key} 가 바탕(프리팹 · 바탕 씬의 상태)에 없다 — 대상의 {_ComponentField._localID} 가 바뀌었는지 본다(덮어쓴 것이 얹히지 않는다)"
+                                     for tag, key in unit["keys"] if key not in base]
+                for part_path, list_part_key in unit["parts"] or [] if unit["scene"] else []:
+                    target = find_instance_member(unit, part_path)
+                    set_key = None if target is None else collect_keys(target) if target else set()
+                    if set_key is not None:
+                        list_problem += [f"{path}: {label} 의 <{PART_TAG} path='{part_path}'> <{tag}> 가 가리키는 컴포넌트 {key} 가 내부 씬에 없다 — 내부 씬의 노드 id · {_ComponentField._localID} 가 바뀌었는지 본다"
+                                         for tag, key in list_part_key if key not in set_key]
+            for owner, key, field_name in (unit["references"] or []) + (unit["addedReferences"] or [] if bOverlaid else []):
+                target_key = unit_key if not owner else map_owner.get(owner)
+                if target_key is None or not (bOwn or target_key in set_own):
+                    continue
+                set_key = collect_keys(map_unit[target_key])
                 if set_key is not None and key not in set_key:
-                    list_problem.append(f"{path}: {label} 의 {field_name} 가 가리키는 컴포넌트 {key} 가 {target['label']} 에 없다 — 대상의 {_ComponentField._localID} 가 바뀌었는지 본다")
+                    list_problem.append(f"{path}: {label} 의 {field_name} 가 가리키는 컴포넌트 {key} 가 {map_unit[target_key]['label']} 에 없다 — 대상의 {_ComponentField._localID} 가 바뀌었는지 본다")
     return list_problem
 
 
 class ComponentKeyPart(RulePart):
     """씬 · 프리팹 글의 컴포넌트 지역 id 가 겹치거나, 부착 키 · 컴포넌트 핸들 · 프리팹 덮어쓰기 키가 없는 컴포넌트를 가리키는가. 엔진은 겹친 id 를 로드 오류로, 끊긴 키를 경고로 알리는데
     그때는 이미 커밋된 뒤다. 프리팹을 건너는 판정은 그 프리팹이 범위에 있을 때만 한다 — 커밋 훅은 바뀐 파일만 주므로 프리팹만 고친 커밋은 묶음 검증의 `lint --all` 이 잡는다.
-    shortcut: id 가 적히지 않은 컴포넌트가 있는 오브젝트 · 바탕 씬(`_base`)의 오브젝트에 얹는 덮어쓰기(프리팹 경로가 바탕 씬에 있다) · 부품 덮어쓰기(`<Part>`) 안쪽은 보지 않는다
-    (엔진 해시 · 씬 상속 · 중첩 사슬을 따라가야 한다), 그 자리에서 끊긴 키가 커밋되면 올린다."""
+    shortcut: id 가 적히지 않은 컴포넌트가 있는 오브젝트 · 프리팹 부품 덮어쓰기(`<Part path="#…">`) 안쪽은 보지 않는다(엔진 해시 · 중첩 프리팹 사슬을 따라가야 한다),
+    그 자리에서 끊긴 키가 커밋되면 올린다."""
 
     key = "componentKeys"
     roots = (f"{CONTENT_FOLDER}/",)
-    suffixes = (SCENE_SUFFIX, PREFAB_SUFFIX, PREFAB_META_SUFFIX)
+    suffixes = (SCENE_SUFFIX, SCENE_META_SUFFIX, PREFAB_SUFFIX, PREFAB_META_SUFFIX)
 
     def inspect(self, file: SourceFile) -> dict[str, Any]:
         return _read_component_key_facts(file.path, file.text)
@@ -886,6 +960,7 @@ class ComponentKeyPart(RulePart):
                  f'<Add after="#0000000000000001"><C {local_id}="2"/></Add></PrefabOverrides></node>'
                  f'<node id="3" name="Child"><GameObject><{_ObjectField._components}><A {local_id}="3" {attach_owner}="2" {attach}="#0000000000000003"/>'
                  f'<B {local_id}="4" {attach_owner}="2" {attach}="#0000000000000001"/><C {attach}="#0000000000000004"/></{_ObjectField._components}></GameObject></node>'
+                 f'<node id="8" name="Full"><GameObject><{_ObjectField._components}><A {local_id}="8"/></{_ObjectField._components}></GameObject></node>'
                  '</gameObjects></Scene>')
         map_fact = {"p.prefab.xml": _read_component_key_facts("p.prefab.xml", prefab), "p.prefab.xml.meta": _read_component_key_facts("p.prefab.xml.meta", make_meta_text("p.prefab.xml", guid)),
                     "s.scene.xml": _read_component_key_facts("s.scene.xml", scene)}
@@ -894,6 +969,18 @@ class ComponentKeyPart(RulePart):
         # Child 의 셋째 컴포넌트는 id 가 없어 그 오브젝트 안의 부착(#…04)은 가리지 않는다.
         assert len(list_problem) == 7, list_problem
         assert sum("s.scene.xml" in problem for problem in _find_component_key_problems({"s.scene.xml": map_fact["s.scene.xml"]})) == 3   # 프리팹이 범위에 없으면 파일 안에서 끝나는 것만
+        # 바탕 씬의 노드에 얹는 덮어쓰기(프리팹 · 상태는 바탕이 안다)와 씬 인스턴스의 `<Part>`. 바탕이 범위에 없으면 판정하지 않는다.
+        derived_guid = "f" * 32
+        derived = (f'<Scene _base="guid:{derived_guid}"><gameObjects><node id="2"><PrefabOverrides><Override key="#0000000000000001"/><Remove key="#00000000000000ee"/></PrefabOverrides></node>'
+                   '<node id="8"><PrefabOverrides><Override key="#0000000000000008"/><Remove key="#00000000000000cc"/></PrefabOverrides></node>'
+                   f'<node id="9" name="House" scene="guid:{derived_guid}"><PrefabOverrides><Part path="1"><PrefabOverrides><Override key="#0000000000000005"/><Override key="#00000000000000dd"/>'
+                   '</PrefabOverrides></Part><Part path="77"><PrefabOverrides><Remove key="#0000000000000005"/></PrefabOverrides></Part></PrefabOverrides></node></gameObjects></Scene>')
+        map_fact["d.scene.xml"] = _read_component_key_facts("d.scene.xml", derived)
+        map_fact["s.scene.xml.meta"] = _read_component_key_facts("s.scene.xml.meta", make_meta_text("s.scene.xml", derived_guid))
+        list_derived = [problem for problem in _find_component_key_problems(map_fact) if problem.startswith("d.scene.xml")]
+        # 프리팹에 없는 …ee 를 지움 · 바탕 상태에 없는 …cc 를 지움 · 내부 씬의 1 에 없는 …dd · 내부 씬에 없는 노드 77 · 물려받은 Child 가 다시 쓴 Placed 에 없는 컴포넌트에 붙음.
+        assert len(list_derived) == 5, list_derived
+        assert not _find_component_key_problems({"d.scene.xml": map_fact["d.scene.xml"]})
 
 
 class AssetsRule(LintRule):

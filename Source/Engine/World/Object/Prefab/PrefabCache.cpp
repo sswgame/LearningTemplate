@@ -567,8 +567,8 @@ namespace sw
             }
             if ( VectorUtil::contains( spawnedPaths, part._partPath ) == false )
             {
-                SW_LOG_WARNING_ID( "Prefab.NestedPartOverrideDropped", "Override of nested prefab part '%#' in '%#' is dropped - '%#' no longer spawns that part", part._partPath,
-                                   pRoot != nullptr ? pRoot->getName().c_str() : "?", asset.getName() );
+                SW_LOG_WARNING_ID( "Prefab.NestedPartOverrideUnused", "'%#' 의 부품 '%#' 덮어쓰기를 얹지 않는다 - '%#' 이 그 부품을 스폰하지 않는다(씬 저장은 남긴다)",
+                                   pRoot != nullptr ? pRoot->getName().c_str() : "?", part._partPath, asset.getName() );
             }
         }
         return result;
@@ -632,6 +632,7 @@ namespace sw
             if ( pPart == nullptr )
                 continue;
             ObjectLoadContext context = ObjectLoadContext::makePrefabSpawn(); // 부모는 노드의 자리가 정한다(아래에서 붙인다)
+            context._sourceName       = asset.getName();
             // 덮어쓴 것이 씬의 다른 오브젝트를 가리키면(부품의 핸들) 저장된 id 로 적혀 있다 — 바깥 인스턴스를 읽은 배치에 묻는다. 원형은 바깥 참조가 없다.
             ObjectStateBatch partBatch( ObjectIDSpace::Saved );
             const bool       bLinkOutside = bUseTemplate == false && pOwnerBatch != nullptr;
@@ -675,16 +676,17 @@ namespace sw
         return result;
     }
 
-    bool PrefabCache::collectPartOverrides( const GameObject& root, const PrefabAsset& asset, const unordered_map<uint64, uint64>* pSavedIDMap, vector<PrefabPartOverride>& outPartOverrides )
+    bool PrefabCache::collectPartOverrides( const GameObject& root, const PrefabAsset& asset, const unordered_map<uint64, uint64>* pSavedIDMap, vector<PrefabPartOverride>& outPartOverrides,
+                                            const vector<PrefabPartOverride>& loadedParts )
     {
         outPartOverrides.clear();
         const GameObjectManager* pManager = root.getManager();
-        if ( asset.getNestedInstances().empty() || pManager == nullptr )
+        if ( pManager == nullptr )
             return true;
         const PrefabInstanceRegistrySubsystem& registry = pManager->getSubsystem<PrefabInstanceRegistrySubsystem>();
         vector<uint64>                         partIDs;
         registry.collectPartTreeOf( root.getObjectID(), partIDs );
-        if ( partIDs.empty() )
+        if ( partIDs.empty() && loadedParts.empty() )
             return true;
 
         // 기준: 같은 프리팹을 덮어쓴 것 없이 씬 밖에서 스폰한 부품(스폰과 같은 식이라 고치지 않은 부품은 차이가 없다).
@@ -737,6 +739,18 @@ namespace sw
             }
             if ( part._overrideXML.empty() == false )
                 outPartOverrides.push_back( std::move( part ) );
+        }
+
+        for ( const PrefabPartOverride& loaded : loadedParts )
+        {
+            const auto         baseIt = baseStateMap.find( loaded._partPath );
+            PrefabPartOverride unused{ loaded._partPath, {} };
+            if ( baseIt == baseStateMap.end() )
+                unused._overrideXML = loaded._overrideXML; // 프리팹이 더는 스폰하지 않는 부품 — 통째로 남긴다
+            else if ( PrefabOverrides::appendUnusedEntries( unused._overrideXML, baseIt->second, loaded._overrideXML ) == false )
+                return false;
+            if ( unused._overrideXML.empty() == false )
+                outPartOverrides.push_back( std::move( unused ) );
         }
         return true;
     }

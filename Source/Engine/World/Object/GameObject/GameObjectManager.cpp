@@ -241,6 +241,8 @@ namespace sw
         SceneFrameSystemList _frameSystems;
         /** @brief 지연 파괴가 놓은 오브젝트 id 입니다(`processDeferredDestruction` 이 알린 뒤 비운다 — 용량은 남겨 프레임마다 할당하지 않는다). */
         vector<uint64> _destroyedObjectIDs;
+        /** @brief 남긴 컴포넌트 참조의 키 해시 → 키 글입니다(`rememberComponentKey`). */
+        unordered_map<uint64, string> _componentKeyMap;
 
         State( GameObjectManager& manager, StructuralChangeBuffer& structuralChangeBuffer, ObjectIDAllocatorSubsystem& objectIDAllocator, const SceneEngineSubsystems& services )
             : _timeClocks{}
@@ -258,6 +260,7 @@ namespace sw
             , _derivedSpawns{ _registry }
             , _frameSystems{}
             , _destroyedObjectIDs{}
+            , _componentKeyMap{}
         {
         }
 
@@ -640,6 +643,17 @@ namespace sw
             pComponent->getOwner().assertParallelTickRead(); // 병렬 틱의 남 찾기는 멈춘다 — 남 읽기는 `TickContext::readOther`
 #endif
         return pComponent;
+    }
+
+    void GameObjectManager::rememberComponentKey( uint64 keyHash, string_view key )
+    {
+        _pState->_componentKeyMap.try_emplace( keyHash, string{ key } );
+    }
+
+    string_view GameObjectManager::findComponentKey( uint64 keyHash ) const
+    {
+        const auto iter = _pState->_componentKeyMap.find( keyHash );
+        return iter != _pState->_componentKeyMap.end() ? string_view{ iter->second } : string_view{};
     }
 
     GameObject* GameObjectManager::resolveGameObject( GameObjectHandle handle )

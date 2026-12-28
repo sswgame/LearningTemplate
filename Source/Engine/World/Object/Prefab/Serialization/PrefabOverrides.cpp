@@ -173,6 +173,27 @@ namespace sw
                 { return component.isKey( key ) && component._node.isNamed( pTypeName ); } );
             }
 
+            /** @brief `<Override>` · `<Remove>` 항목 @p entry 가 가리키는 컴포넌트가 @p components 에 있으면 true 입니다(`<Override>` 는 타입도 같아야 한다). */
+            static bool hasTarget( vector<KeyedComponentNode>& components, const XMLNode& entry )
+            {
+                const string_view key = entry.getAttributeText( kKey );
+                if ( entry.isNamed( kRemove ) )
+                {
+                    return VectorUtil::findIf( components, [key]( const KeyedComponentNode& component )
+                    { return component.isKey( key ); } ) != nullptr;
+                }
+                const XMLNode partial = findFirstElement( entry );
+                return partial.isValid() && findComponent( components, key, partial.getName() ) != nullptr;
+            }
+
+            /** @brief @p overrideXML 의 `<PrefabOverrides>` 루트를 @p outDoc 에 엽니다. 비었으면 새로 만들고, 읽지 못하면 무효 노드입니다. */
+            static XMLNode openOverrideRoot( XMLDocument& outDoc, string_view overrideXML )
+            {
+                if ( StringUtil::trim( overrideXML ).empty() )
+                    return outDoc.appendRoot( PrefabOverrides::kRootName );
+                return outDoc.parse( overrideXML ) ? outDoc.getRoot( PrefabOverrides::kRootName ) : XMLNode{};
+            }
+
             /** @brief 오브젝트 루트에서 덮어쓴 것으로 적지 않는 칸입니다 — 이름은 씬 오브젝트가, 판은 직렬화기가, 컴포넌트는 따로 비교한다. */
             static bool isRootOnlyField( const utf8* pName )
             {
@@ -327,7 +348,7 @@ namespace sw
                             appendBaseComponent( outList, component );
                         appendAddedAfter( outList, &component );
                     }
-                    warnDroppedEntries( bases, removedKeys );
+                    warnUnusedEntries( bases, removedKeys );
                     appendAddedWithLostAnchor( outList, bases );
                 }
 
@@ -416,8 +437,8 @@ namespace sw
                     reportEntries( kAdd, kAfter );
                 }
 
-                /** @brief 프리팹에서 사라진(또는 타입이 바뀐) 컴포넌트를 가리키는 항목을 알립니다 — 버려지고 다음 저장에서 빠진다. */
-                void warnDroppedEntries( const vector<KeyedComponentNode>& bases, const vector<string>& removedKeys ) const
+                /** @brief 프리팹에서 사라진(또는 타입이 바뀐) 컴포넌트를 가리키는 항목을 알립니다 — 얹지 않는다(씬 저장은 남긴다, `appendUnusedEntries`). */
+                void warnUnusedEntries( const vector<KeyedComponentNode>& bases, const vector<string>& removedKeys ) const
                 {
                     for ( const XMLNode entry : _overrideRoot.children( kOverride ) )
                     {
@@ -426,8 +447,8 @@ namespace sw
                         { return component.isKey( pKey ) && component._bUsed; } );
                         if ( bMatched == false )
                         {
-                            SW_LOG_WARNING_ID( "Prefab.OverrideComponentDropped", "Prefab override for component '%#' of '%#' is dropped - the prefab no longer has that component", pKey != nullptr ? pKey : "",
-                                               _instanceName.empty() ? string_view( "?" ) : _instanceName );
+                            SW_LOG_WARNING_ID( "Prefab.OverrideComponentUnused", "'%#' 의 컴포넌트 '%#' 덮어쓰기를 얹지 않는다 - 프리팹에 그 컴포넌트가 없다(씬 저장은 남긴다)",
+                                               _instanceName.empty() ? string_view( "?" ) : _instanceName, pKey != nullptr ? pKey : "" );
                         }
                     }
                     for ( const string& removedKey : removedKeys )
@@ -536,6 +557,37 @@ namespace sw
         if ( bAny )
             outOverrideXML = outRoot.toString();
         return {};
+    }
+
+    bool PrefabOverrides::appendUnusedEntries( string& inoutOverrideXML, string_view baseStateXML, string_view loadedOverrideXML )
+    {
+        if ( StringUtil::trim( loadedOverrideXML ).empty() )
+            return true;
+        XMLDocument loadedDoc;
+        XMLDocument baseDoc;
+        if ( loadedDoc.parse( loadedOverrideXML ) == false || baseDoc.parse( baseStateXML ) == false )
+            return false;
+        vector<PrefabOverridesInternal::KeyedComponentNode> bases;
+        PrefabOverridesInternal::collectComponents( PrefabOverridesInternal::findChildElement( baseDoc.getRoot(), PrefabOverridesInternal::kComponentList ), bases );
+        vector<XMLNode> unused;
+        for ( const XMLNode entry : loadedDoc.getRoot( kRootName ).children() )
+        {
+            const bool bTargeted = entry.isNamed( PrefabOverridesInternal::kOverride ) || entry.isNamed( PrefabOverridesInternal::kRemove );
+            if ( bTargeted && PrefabOverridesInternal::hasTarget( bases, entry ) == false )
+                unused.push_back( entry );
+        }
+        if ( unused.empty() )
+            return true;
+        XMLDocument outDoc;
+        XMLNode     outRoot = PrefabOverridesInternal::openOverrideRoot( outDoc, inoutOverrideXML );
+        if ( outRoot.isValid() == false )
+            return false;
+        for ( const XMLNode& entry : unused )
+        {
+            outRoot.appendClone( entry );
+        }
+        inoutOverrideXML = outRoot.toString();
+        return true;
     }
 
     bool PrefabOverrides::makeInstanceState( string_view baseStateXML, string_view overrideXML, string_view instanceName, string& outStateXML )
@@ -739,17 +791,7 @@ namespace sw
         if ( partOverrides.empty() )
             return true;
         XMLDocument outDoc;
-        XMLNode     outRoot;
-        if ( StringUtil::trim( inoutOverrideXML ).empty() )
-        {
-            outRoot = outDoc.appendRoot( kRootName );
-        }
-        else
-        {
-            if ( outDoc.parse( inoutOverrideXML ) == false )
-                return false;
-            outRoot = outDoc.getRoot( kRootName );
-        }
+        XMLNode     outRoot = PrefabOverridesInternal::openOverrideRoot( outDoc, inoutOverrideXML );
         if ( outRoot.isValid() == false )
             return false;
 

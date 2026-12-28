@@ -264,10 +264,13 @@ namespace sw::editor
         /**
          * @brief 놓은 인스턴스의 프리팹 경로와 그것이 나온 판(`Scene::PlacedPrefab::_sourceHash`)을 오브젝트가 사는 씬(활성 씬이나 미리보기 씬)에 기록합니다. 빈 경로는 연결을 끊습니다. 어느 씬에도 없으면 기록하지 않고 오류 로그를 남깁니다.
          * @details 오브젝트 id 만 받으면 활성 씬으로 읽고 써서 미리보기 창(프리팹 창)의 인스턴스를 놓친다 — 그래서 id 가 아니라 오브젝트를 받는다.
+         *          @p loadedOverrideXML 은 사본을 만들 때 원본의 `getPlacedPrefabOverrideXML` 입니다(`Scene::PlacedPrefab::_loadedOverrideXML`).
          */
-        void setPlacedPrefabPath( const GameObject& object, string_view prefabPath, uint64 sourceHash );
+        void setPlacedPrefabPath( const GameObject& object, string_view prefabPath, uint64 sourceHash, string_view loadedOverrideXML = {} );
         /** @brief 놓은 인스턴스로 기록된 프리팹 경로입니다(오브젝트가 사는 씬의 테이블). 중첩 부품은 여기 없습니다(`findPrefabPath`). 없으면 빈 문자열입니다. */
         string_view getPlacedPrefabPath( const GameObject& object ) const;
+        /** @brief 놓은 인스턴스가 읽은 덮어쓰기입니다(`Scene::PlacedPrefab::_loadedOverrideXML`). 없으면 빈 문자열입니다. */
+        string_view getPlacedPrefabOverrideXML( const GameObject& object ) const;
         /**
          * @brief @p pObject 가 인스턴스인 프리팹의 경로입니다 — 아직 바깥 인스턴스 아래에 붙은 중첩 부품이면 그 부품의 원본 프리팹, 아니면 놓은 인스턴스 기록입니다.
          * @details 인스펙터의 프리팹 줄 · 계층의 파란 이름 · Apply/Revert 대상 · 프리팹 격리가 모두 이 판정을 쓴다. 프리팹 인스턴스가 아니면 빈 문자열입니다.

@@ -319,7 +319,7 @@ namespace sw
         [[nodiscard]] bool processHeldRegistration( uint32 maxCount, const FrameTimeBudget& budget );
         /** @brief 활성 게임 카메라를 직접 고릅니다. 그 카메라가 살아 있고 켜져 있는 동안 레지스트리의 선택보다 먼저입니다(nullptr 이면 해제). */
         void setActiveGameCamera( CameraComponent* pCamera );
-        /** @brief 씬 오브젝트가 스폰된 프리팹 에셋 경로와 판(`PlacedPrefab::_sourceHash`)을 설정합니다. 경로를 비우면 연결을 끊습니다. */
+        /** @brief 씬 오브젝트를 프리팹 에셋 경로와 판(`PlacedPrefab::_sourceHash`)에 새로 연결합니다. 경로를 비우면 연결을 끊습니다. */
         void setGameObjectPrefabPath( uint64 objectID, string_view prefabPath, uint64 sourceHash );
         /** @brief 씬 오브젝트의 데이터 레이어를 바꿉니다(에디터). 다음 저장에 적힙니다. 인스턴스 멤버는 바꾸지 않고 false 입니다 — 레이어는 파일의 씬 오브젝트에 붙는다. */
         [[nodiscard]] bool setGameObjectDataLayers( uint64 objectID, vector<string> layers );
@@ -373,7 +373,11 @@ namespace sw
         {
             string _path;            ///< 프리팹 에셋 경로
             uint64 _sourceHash{ 0 }; ///< 이 인스턴스가 나온 프리팹 파일의 판(`PrefabAsset::getSourceHash`). 모르면 0 이다. 씬 파일에는 쓰지 않는다 — 다음 로드는 그때의 프리팹에서 나온다
+            /** @brief 읽은 `<PrefabOverrides>` 입니다. 대상 없는 항목은 살아 있는 값에 없으므로 저장이 여기서 다시 얹습니다(`PrefabOverrides::appendUnusedEntries`). */
+            string _loadedOverrideXML{};
         };
+        /** @brief 떠 둔 프리팹 기록을 오브젝트에 돌려줍니다(플레이 복원 · 되돌리기 · 붙여 넣기). 경로가 비면 연결을 끊습니다. */
+        void setGameObjectPrefab( uint64 objectID, PlacedPrefab placed );
         /** @brief 씬 오브젝트의 프리팹 기록입니다. 놓인 인스턴스가 아니면 nullptr 입니다. */
         const PlacedPrefab* findGameObjectPrefab( uint64 objectID ) const;
         /** @brief 씬 인스턴스 앵커면 넣은 씬의 에셋 id 입니다(없으면 빈 문자열). */
@@ -405,6 +409,15 @@ namespace sw
             uint64 _anchorFileID{ 0 }; ///< 자기를 펼친(가장 가까운) 앵커의 평평한 파일 id
             uint64 _idScope{ 0 };      ///< 내부 파일 id 와의 XOR 값(`GameObjectNode::_idScope`)
             string _partPath;          ///< 문서 뿌리에서의 경로(`GameObjectNode::_instancePartPath`)
+            /** @brief 맨 위 씬이 이 멤버에 덮어쓴 것(`GameObjectNode::_instanceTopOverrideXML`)입니다. 대상 없는 항목은 살아 있는 값에 없으므로 저장이 여기서 다시 얹습니다. */
+            string _loadedOverrideXML{};
+        };
+
+        /** @brief 씬 인스턴스 앵커 하나의 기록입니다. */
+        struct SceneInstanceAnchor
+        {
+            string _scenePath;           ///< 넣은 씬
+            string _loadedOverrideXML{}; ///< 읽은 `<PrefabOverrides>` 입니다. 내부 씬에서 사라진 대상의 `<Part>` 를 저장이 여기서 다시 얹습니다.
         };
 
         /** @brief 오브젝트 상태에 없는 조립 기록을 값으로 찍은 것입니다. 플레이 종료 복원이 씬을 다시 만들어도 인스턴스 · 레이어 · 상속이 저장에서 풀리지 않게 들고 있습니다. */
@@ -412,7 +425,7 @@ namespace sw
         {
             SceneSettings                                        _sceneSettings{};
             string                                               _baseScenePath;
-            unordered_map<uint64, string>                        _sceneInstancePathMap;
+            unordered_map<uint64, SceneInstanceAnchor>           _sceneInstanceMap;
             unordered_map<uint64, InstanceMember>                _instanceMemberMap;
             unordered_map<uint64, vector<string>>                _objectDataLayerMap;
             SceneFileIDTable                                     _fileIDTable;
@@ -446,6 +459,7 @@ namespace sw
         /**
          * @brief 맨 위 앵커의 파일 id 마다 멤버에 덮어쓴 것(`<Part>` 항목)을 모읍니다(비우고 채웁니다).
          * @details 살아 있는 멤버는 내부 씬을 임시로 지어 같은 직렬화기로 쓴 상태와 비교합니다(프리팹 원형 `makeBaseState` 와 같은 까닭 — 손으로 쓴 글과 비교하면 값이 같아도 다르다).
+         *          대상이 없는 항목(사라진 컴포넌트 · 부품 · 내부 씬 오브젝트)은 읽은 것을 그대로 다시 적습니다(프리팹 덮어쓰기와 같다).
          *          올리지 않은 멤버(끈 레이어 · 프리팹을 못 찾음)는 읽은 값을 그대로 다시 적습니다.
          * @param nestedPartMap 멤버마다 프리팹 부품에 덮어쓴 것입니다(오브젝트 id). 멤버의 항목 안에 함께 적습니다.
          */
@@ -500,9 +514,9 @@ namespace sw
         unique_ptr<GameObjectManager> _objectManager;
         Material*                     _pMaterial;
         /** @brief 놓인 인스턴스의 오브젝트 id → 프리팹 기록입니다. */
-        unordered_map<uint64, PlacedPrefab> _prefabSourceMap;
-        string                              _baseScenePath;        ///< 씬 상속의 부모(문서에서 읽고 저장이 차이로 쓴다)
-        unordered_map<uint64, string>       _sceneInstancePathMap; ///< 앵커 오브젝트 id → 넣은 씬
+        unordered_map<uint64, PlacedPrefab>        _prefabSourceMap;
+        string                                     _baseScenePath;    ///< 씬 상속의 부모(문서에서 읽고 저장이 차이로 쓴다)
+        unordered_map<uint64, SceneInstanceAnchor> _sceneInstanceMap; ///< 앵커 오브젝트 id → 기록
         /** @brief 멤버 오브젝트 id → 기록입니다. 프리팹 경로표처럼 오브젝트 id 로 들고 있어 되돌리기 · 플레이 복원이 같은 id 로 돌아오면 그대로 맞습니다. */
         unordered_map<uint64, InstanceMember> _instanceMemberMap;
         GameObjectDataLayerTable              _objectDataLayerTable; ///< 레이어가 붙은 오브젝트 id → 레이어(`GameObjectNode::_dataLayerList`)
