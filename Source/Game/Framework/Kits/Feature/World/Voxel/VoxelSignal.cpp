@@ -80,39 +80,15 @@ namespace sw
 
     void VoxelSignal::setBlocks( const VoxelBlockCatalog& catalog )
     {
-        _blocks = VoxelSignalBlocks{};
+        _blocks.fill( kVoxelAirBlock );
         _movableList.assign( catalog.getBlocks().size() + 1, uint8{ 0 } ); // 번호는 공기(0) 다음부터다
         _bEvaluated = SW_FALSE;
         for ( const VoxelBlockDef& block : catalog.getBlocks() )
         {
             if ( block._index < _movableList.size() )
                 _movableList[block._index] = block._bSolid && block._bBreakable ? uint8{ 1 } : uint8{ 0 };
-            switch ( block._signal )
-            {
-                case VoxelSignalRole::LeverOff:
-                    _blocks._leverOff = block._index;
-                    break;
-                case VoxelSignalRole::LeverOn:
-                    _blocks._leverOn = block._index;
-                    break;
-                case VoxelSignalRole::Wire:
-                    _blocks._wire = block._index;
-                    break;
-                case VoxelSignalRole::WireOn:
-                    _blocks._wireOn = block._index;
-                    break;
-                case VoxelSignalRole::Piston:
-                    _blocks._piston = block._index;
-                    break;
-                case VoxelSignalRole::PistonOn:
-                    _blocks._pistonOn = block._index;
-                    break;
-                case VoxelSignalRole::Sensor:
-                    _blocks._sensor = block._index;
-                    break;
-                case VoxelSignalRole::None:
-                    break;
-            }
+            if ( block._signal != VoxelSignalRole::None )
+                _blocks[block._signal] = block._index;
         }
     }
 
@@ -135,12 +111,7 @@ namespace sw
 
     bool VoxelSignal::isSignalBlock( VoxelBlockIndex block ) const
     {
-        if ( block == kVoxelAirBlock )
-            return false;
-        const bool bLever  = block == _blocks._leverOff || block == _blocks._leverOn;
-        const bool bWire   = block == _blocks._wire || block == _blocks._wireOn;
-        const bool bPiston = block == _blocks._piston || block == _blocks._pistonOn;
-        return bLever || bWire || bPiston || block == _blocks._sensor;
+        return block != kVoxelAirBlock && std::find( _blocks.begin(), _blocks.end(), block ) != _blocks.end();
     }
 
     void VoxelSignal::notifyEdit( const VoxelWorld& world, const VoxelCoord& coord )
@@ -185,12 +156,12 @@ namespace sw
             _stepInputs.push_back( static_cast<int32>( block ) );
             if ( block == kVoxelAirBlock )
                 continue;
-            if ( block == _blocks._sensor )
+            if ( block == _blocks[VoxelSignalRole::Sensor] )
             {
                 const bool bOccupied = coord == feetCell || coord + VoxelCoord{ 0, 1, 0 } == feetCell;
                 _stepInputs.push_back( bOccupied ? 1 : 0 );
             }
-            else if ( block == _blocks._piston || block == _blocks._pistonOn )
+            else if ( block == _blocks[VoxelSignalRole::Piston] || block == _blocks[VoxelSignalRole::PistonOn] )
             {
                 _stepInputs.push_back( static_cast<int32>( world.getBlock( coord + VoxelCoord{ 0, 1, 0 } ) ) );
                 _stepInputs.push_back( static_cast<int32>( world.getBlock( coord + VoxelCoord{ 0, 2, 0 } ) ) );
@@ -228,9 +199,9 @@ namespace sw
         { return VoxelSignalInternal::isBefore( _cells[left], _cells[right] ); } );
 
         const auto isWire = [this]( VoxelBlockIndex block )
-        { return block != kVoxelAirBlock && ( block == _blocks._wire || block == _blocks._wireOn ); };
+        { return block != kVoxelAirBlock && ( block == _blocks[VoxelSignalRole::Wire] || block == _blocks[VoxelSignalRole::WireOn] ); };
         const auto isSource = [this]( VoxelBlockIndex block )
-        { return block != kVoxelAirBlock && ( block == _blocks._leverOff || block == _blocks._leverOn || block == _blocks._sensor ); };
+        { return block != kVoxelAirBlock && ( block == _blocks[VoxelSignalRole::LeverOff] || block == _blocks[VoxelSignalRole::LeverOn] || block == _blocks[VoxelSignalRole::Sensor] ); };
         const auto collectNeighbors = [this]( size_t index, vector<size_t>& outList )
         {
             outList.clear();
@@ -328,8 +299,8 @@ namespace sw
         const auto isSourceOn = [this, &blocks, &feetCell]( size_t index )
         {
             const bool bOccupied = _cells[index] == feetCell || _cells[index] + VoxelCoord{ 0, 1, 0 } == feetCell;
-            const bool bSensorOn = blocks[index] == _blocks._sensor && bOccupied;
-            return blocks[index] == _blocks._leverOn || bSensorOn;
+            const bool bSensorOn = blocks[index] == _blocks[VoxelSignalRole::Sensor] && bOccupied;
+            return blocks[index] == _blocks[VoxelSignalRole::LeverOn] || bSensorOn;
         };
         for ( const size_t index : sources )
         {
@@ -352,13 +323,13 @@ namespace sw
                 continue;
             const bool bOn = isNetworkOn( networks[index] );
             _poweredCount += bOn ? 1u : 0u;
-            (void)world.setBlock( _cells[index], bOn ? _blocks._wireOn : _blocks._wire );
+            (void)world.setBlock( _cells[index], bOn ? _blocks[VoxelSignalRole::WireOn] : _blocks[VoxelSignalRole::Wire] );
         }
         for ( size_t index = 0; index < cellCount; ++index )
         {
             const VoxelCoord&     coord   = _cells[index];
             const VoxelBlockIndex current = world.getBlock( coord ); // 앞 피스톤이 옮겼을 수 있다
-            const bool            bPiston = current == _blocks._piston || current == _blocks._pistonOn;
+            const bool            bPiston = current == _blocks[VoxelSignalRole::Piston] || current == _blocks[VoxelSignalRole::PistonOn];
             if ( bPiston == false )
                 continue;
             bool bPowered = false;
@@ -369,7 +340,7 @@ namespace sw
                 bPowered = bPowered || ( isWire( blocks[other] ) && isNetworkOn( networks[other] ) );
             }
             _poweredCount += bPowered ? 1u : 0u;
-            const bool bExtended = current == _blocks._pistonOn;
+            const bool bExtended = current == _blocks[VoxelSignalRole::PistonOn];
             if ( bPowered == bExtended )
                 continue;
             const VoxelCoord      head{ coord._x, coord._y + 1, coord._z };
@@ -388,7 +359,7 @@ namespace sw
             {
                 continue; // 막혔거나 밀 수 없는 블록(기반암 · 유체)이면 접힌 채다
             }
-            (void)world.setBlock( coord, bPowered ? _blocks._pistonOn : _blocks._piston );
+            (void)world.setBlock( coord, bPowered ? _blocks[VoxelSignalRole::PistonOn] : _blocks[VoxelSignalRole::Piston] );
         }
         for ( const VoxelCoord& coord : outMovedList )
         {

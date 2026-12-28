@@ -19,13 +19,14 @@ namespace sw
 {
     class GameObjectManager;
 
-    /** @brief 고르는 부위입니다. */
+    /** @brief 고르는 부위입니다. 단추를 누를 때마다 적힌 차례로 돈다. */
     ENUM()
     enum class AimPart : uint8
     {
         Torso = 0,
         Head,
         Legs,
+        Count,
     };
 
     /**

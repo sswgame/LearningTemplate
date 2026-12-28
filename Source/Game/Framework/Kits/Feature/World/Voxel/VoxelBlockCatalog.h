@@ -56,7 +56,8 @@ namespace sw
         WireOn,
         Piston,
         PistonOn,
-        Sensor,
+        Sensor, ///< 위에 서 있는 동안 켜지는 감지기(발판)
+        Count,
     };
 
     /** @brief 정수 블록 좌표입니다. 월드 단위이며 블록 하나가 1입니다. */

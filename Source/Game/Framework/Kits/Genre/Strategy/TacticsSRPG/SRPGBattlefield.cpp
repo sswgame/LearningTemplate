@@ -54,18 +54,19 @@ namespace sw
             /** @brief 기대 피해(명중률 x 피해)를 반환합니다. 무기와 지원자를 고르는 점수로 씁니다. */
             static int32 computeExpectedDamage( const SRPGStrikePreview& preview ) { return preview._hit * preview._damage; }
 
-            static SRPGPilotStat findWeaponStat( SRPGWeaponType type )
+            /** @brief 무기 종류의 위력에 더하는 파일럿 능력치의 칸입니다. */
+            static int32 SRPGPilotStats::* findWeaponStat( SRPGWeaponType type )
             {
                 switch ( type )
                 {
                     case SRPGWeaponType::Shooting:
-                        return SRPGPilotStat::Shooting;
+                        return &SRPGPilotStats::_shooting;
                     case SRPGWeaponType::Melee:
-                        return SRPGPilotStat::Melee;
+                        return &SRPGPilotStats::_melee;
                     case SRPGWeaponType::Awaken:
-                        return SRPGPilotStat::Awaken;
+                        return &SRPGPilotStats::_awaken;
                 }
-                return SRPGPilotStat::Shooting;
+                return &SRPGPilotStats::_shooting;
             }
 
             /** @brief @p unitIndex 가 @p targetCell 을 지금 위치에서 칠 때 가장 좋은 무기의 타격을 반환합니다(MAP 병기 제외). */
@@ -332,7 +333,7 @@ namespace sw
                 const SRPGUnit& unit = _units[index];
                 if ( unit._bAlive == SW_FALSE )
                     continue;
-                const int32 speed = unit.computeStat( SRPGPilotStat::Reaction ) + unit._pDef->_mobility;
+                const int32 speed = unit.computeStat( &SRPGPilotStats::_reaction ) + unit._pDef->_mobility;
                 _turnOrder.addCombatant( static_cast<int32>( index ), static_cast<float32>( MathUtil::max( 1, speed ) ) );
             }
             activateNextUnit();
@@ -1082,10 +1083,10 @@ namespace sw
         attackPower             = attackPower * aptitude / kPercent<int32>;
         attackPower             = attackPower * attacker._morale / kPercent<int32>;
         const int32 defensePower =
-            ( defender._pDef->_armor + defender.computeStat( SRPGPilotStat::Defense ) ) * ( kPercent<int32> + ( pTerrain != nullptr ? pTerrain->_defenseBonus : 0 ) ) / kPercent<int32>;
+            ( defender._pDef->_armor + defender.computeStat( &SRPGPilotStats::_defense ) ) * ( kPercent<int32> + ( pTerrain != nullptr ? pTerrain->_defenseBonus : 0 ) ) / kPercent<int32>;
         const int32 damage = MathUtil::max( settings._minimumDamage, attackPower - defensePower ) * MathUtil::max( 0, damagePercent ) / kPercent<int32>;
 
-        int32 hit = settings._baseHit + pWeapon->_hitBonus + attacker.computeStat( SRPGPilotStat::Reaction ) - defender.computeStat( SRPGPilotStat::Reaction ) +
+        int32 hit = settings._baseHit + pWeapon->_hitBonus + attacker.computeStat( &SRPGPilotStats::_reaction ) - defender.computeStat( &SRPGPilotStats::_reaction ) +
                     ( static_cast<int32>( defender._pDef->_size ) - static_cast<int32>( attacker._pDef->_size ) ) * settings._sizeHitStep - ( pTerrain != nullptr ? pTerrain->_evasionBonus : 0 ) -
                     defender._pDef->_mobility - defender._dodge;
         // 사기 단계: 공격자의 기력이 닿은 가장 높은 단계의 보정을 받는다(단계가 없으면 0).
@@ -1099,7 +1100,7 @@ namespace sw
             hit -= settings._heightHitBonus;
         hit = hit * aptitude / kPercent<int32>;
         const int32 crit =
-            settings._baseCrit + pWeapon->_critBonus + MathUtil::max( 0, attacker.computeStat( SRPGPilotStat::Awaken ) - defender.computeStat( SRPGPilotStat::Awaken ) ) / 2 +
+            settings._baseCrit + pWeapon->_critBonus + MathUtil::max( 0, attacker.computeStat( &SRPGPilotStats::_awaken ) - defender.computeStat( &SRPGPilotStats::_awaken ) ) / 2 +
             ( pTier != nullptr ? pTier->_critBonus : 0 );
 
         preview._attacker   = attackerIndex;

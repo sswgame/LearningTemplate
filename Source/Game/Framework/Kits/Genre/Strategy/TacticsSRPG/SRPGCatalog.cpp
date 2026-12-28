@@ -16,29 +16,9 @@
 
 namespace sw
 {
-    int32 SRPGPilotStats::get( SRPGPilotStat stat ) const
+    int32 SRPGPilotDef::computeStat( int32 SRPGPilotStats::* pStat, int32 level ) const
     {
-        switch ( stat )
-        {
-            case SRPGPilotStat::Shooting:
-                return _shooting;
-            case SRPGPilotStat::Melee:
-                return _melee;
-            case SRPGPilotStat::Reaction:
-                return _reaction;
-            case SRPGPilotStat::Awaken:
-                return _awaken;
-            case SRPGPilotStat::Defense:
-                return _defense;
-            case SRPGPilotStat::Count:
-                break;
-        }
-        return 0;
-    }
-
-    int32 SRPGPilotDef::computeStat( SRPGPilotStat stat, int32 level ) const
-    {
-        return _stats.get( stat ) + _growth.get( stat ) * MathUtil::max( 0, level - 1 );
+        return _stats.*pStat + _growth.*pStat * MathUtil::max( 0, level - 1 );
     }
 
     int32 SRPGRules::countMoraleTier( int32 morale ) const

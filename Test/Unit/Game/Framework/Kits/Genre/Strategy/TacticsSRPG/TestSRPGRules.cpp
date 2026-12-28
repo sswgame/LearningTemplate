@@ -1981,17 +1981,16 @@ SW_TEST_CASE_F( SRPGRulesTest, CampaignRewardsCaptureAndDraw )
 }
 
 /**
- * @brief [SRPGCatalogTest] 파일럿 능력치: 레벨 성장, 범위 밖 능력치
+ * @brief [SRPGCatalogTest] 파일럿 능력치: 레벨 성장
  */
 SW_TEST_CASE( SRPGCatalogTest, PilotStats )
 {
     sw::SRPGPilotDef pilot;
     pilot._stats._shooting  = 20;
     pilot._growth._shooting = 3;
-    SW_EXPECT_EQUAL( 20, pilot.computeStat( sw::SRPGPilotStat::Shooting, 1 ) );
-    SW_EXPECT_EQUAL( 29, pilot.computeStat( sw::SRPGPilotStat::Shooting, 4 ) );
-    SW_EXPECT_EQUAL( 20, pilot.computeStat( sw::SRPGPilotStat::Shooting, -5 ) ); // 레벨이 낮아도 깎이지 않는다
-    SW_EXPECT_EQUAL( 0, pilot.computeStat( sw::SRPGPilotStat::Count, 5 ) );
+    SW_EXPECT_EQUAL( 20, pilot.computeStat( &sw::SRPGPilotStats::_shooting, 1 ) );
+    SW_EXPECT_EQUAL( 29, pilot.computeStat( &sw::SRPGPilotStats::_shooting, 4 ) );
+    SW_EXPECT_EQUAL( 20, pilot.computeStat( &sw::SRPGPilotStats::_shooting, -5 ) ); // 레벨이 낮아도 깎이지 않는다
 }
 
 /**
