@@ -8,9 +8,6 @@
 
 #include "Engine/Animation/Scene/AnimationLODState.h"
 #include "Engine/Animation/Scene/AnimationSubsystem.h"
-#include "Engine/Platform/Input/InputSubsystem.h"
-#include "Engine/Platform/Input/Map/GameInputView.h"
-#include "Engine/Platform/Input/Map/InputMap.h"
 #include "Engine/Rendering/Visual/MeshLODSubsystem.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -19,7 +16,6 @@
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
-#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraPose.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraSystem.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraUserSettings.h"
@@ -89,9 +85,7 @@ namespace sw
     {
         Component::onTick( context );
         const GameObjectManager* const pManager = findManager();
-        // 리플레이를 트는 동안은 실제 키로 시점을 돌리지 않는다(`ControlSystem::findLiveInput`).
-        const InputSubsystem* pInput = _cycleAction.empty() == false && pManager != nullptr ? ControlSystem::findLiveInput( *pManager ) : nullptr;
-        if ( pInput != nullptr && GameInputView( pInput->getInputMap(), game::findSubsystem<IInputCaptureQuery>() ).wasActionTriggered( _cycleAction ) )
+        if ( pManager != nullptr && ControlSystem::wasLiveActionTriggered( *pManager, _cycleAction ) )
             (void)cycleViewTarget( _cycleRole );
         updateCamera( context.getDeltaTime().count() );
     }

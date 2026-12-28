@@ -6,9 +6,6 @@
 #include "Core/Math/Color.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Engine/Platform/Input/InputSubsystem.h"
-#include "Engine/Platform/Input/Map/GameInputView.h"
-#include "Engine/Platform/Input/Map/InputMap.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/Rendering/Visual/Component/OcclusionSilhouetteComponent.h"
 #include "Engine/UI/UISubsystem.h"
@@ -25,6 +22,7 @@
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
 #include "Game/Framework/Runtime/Character/Camera/FirstPersonCameraComponent.h"
+#include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/World/Query/ScenePhysicsRaycastQuery.h"
 
@@ -93,7 +91,7 @@ namespace sw
 
     void MarkComponent::onEndPlay()
     {
-        _screen                           = UIOwnedScreen{};
+        _screen.reset();
         GameObjectManager* const pManager = findMutableManager();
         if ( pManager != nullptr )
         {
@@ -195,11 +193,9 @@ namespace sw
         const PawnComponent* const pPawn = getOwner().getComponent<PawnComponent>();
         if ( pPawn != nullptr )
             return pPawn->wasNamedButtonTriggered( action );
-        // 폰이 없는 오브젝트(걷는 캐릭터가 없는 협동 맵의 공유 상태)는 이 기계의 입력 맵을 읽는다. UI 가 먹은 입력은 거른다
-        const InputSubsystem* const pInput = action.empty() ? nullptr : game::findSubsystem<InputSubsystem>();
-        if ( pInput == nullptr )
-            return false;
-        return GameInputView( pInput->getInputMap(), game::findSubsystem<IInputCaptureQuery>() ).wasActionTriggered( action );
+        // 폰이 없는 오브젝트(걷는 캐릭터가 없는 협동 맵의 공유 상태)는 이 기계의 입력을 읽는다
+        const GameObjectManager* const pManager = findManager();
+        return pManager != nullptr && ControlSystem::wasLiveActionTriggered( *pManager, action );
     }
 
     void MarkComponent::refreshTeamMarks( GameObjectManager& manager )

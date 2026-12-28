@@ -25,7 +25,6 @@ namespace sw
     class GameObject;
     class GameObjectHandle;
     class GameObjectManager;
-    class IInputCaptureQuery;
     class InputSubsystem;
     class PawnComponent;
     class PlayerControllerComponent;
@@ -124,8 +123,11 @@ namespace sw
          *          보는 사람의 조작은 재생 자유 시점(`ReplaySubsystem::setFreeCamera`)이 받는다(언리얼 데모 재생의 관전 컨트롤러 자리).
          */
         static InputSubsystem* findLiveInput( const GameObjectManager& manager );
-        /** @brief 플레이어 조종자가 볼 입력 포획 질의를 반환합니다. 없을 수 있습니다(테스트 하네스). */
-        const IInputCaptureQuery* findInputCapture() const;
+        /**
+         * @brief 조종자 없이 자기 액션을 읽는 컴포넌트(폰이 아닌 오브젝트 · 화면 쪽 단축키)가 이 기계에서 @p action 이 이번에 눌렸는지 묻습니다.
+         * @details 실제 입력(`findLiveInput`)을 `GameInputView` 로 읽어 리플레이 · UI 가 먹은 입력 · 모달 화면을 거른다. 빈 이름은 false 다.
+         */
+        [[nodiscard]] static bool wasLiveActionTriggered( const GameObjectManager& manager, const hashed_string& action );
         /** @brief 지금까지 돈 틱 수입니다. 기록과 네트워크 창의 틱 번호로 씁니다. */
         uint32 getTick() const { return _tick; }
         /** @brief 틱 번호를 정합니다. 되감기(`ControlSceneRewindTarget`)가 키 스냅샷으로 되돌린 뒤 키를 찍은 틱으로 맞출 때만 씁니다. */

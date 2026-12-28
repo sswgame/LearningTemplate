@@ -204,9 +204,10 @@ namespace sw
         return pControl->isPlayingBack() ? nullptr : pControl->findInputManager();
     }
 
-    const IInputCaptureQuery* ControlSystem::findInputCapture() const
+    bool ControlSystem::wasLiveActionTriggered( const GameObjectManager& manager, const hashed_string& action )
     {
-        return game::findSubsystem<IInputCaptureQuery>();
+        const InputSubsystem* const pInput = action.empty() ? nullptr : findLiveInput( manager );
+        return pInput != nullptr && GameInputView( pInput->getInputMap(), game::findSubsystem<IInputCaptureQuery>() ).wasActionTriggered( action );
     }
 
     void ControlSystem::setRecording( bool bRecording, int32 capacityTicks )
@@ -303,7 +304,7 @@ namespace sw
 
         ControlFrameContext context{};
         context._pInput        = findInputManager();
-        context._pInputCapture = findInputCapture();
+        context._pInputCapture = game::findSubsystem<IInputCaptureQuery>();
         context._deltaTime     = deltaTime;
         context._tick          = _tick;
         context._viewTick      = _viewTick;

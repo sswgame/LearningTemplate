@@ -34,7 +34,7 @@ namespace sw
     void RaisingScreenComponent::onEndPlay()
     {
         _usedSubscription.reset();
-        _screen = UIOwnedScreen{};
+        _screen.reset();
         Component::onEndPlay();
     }
 
@@ -44,18 +44,13 @@ namespace sw
         const bool         bReady = pUI != nullptr && findSubject() != nullptr;
         if ( bReady == false || _screen.find() != nullptr )
             return false;
-        // 화면은 `_screen` 이 쥐고 이 컴포넌트와 함께 닫히므로 this 를 그대로 붙인다.
-        const RowPanelScreen::FillRowsDelegate   source = SW_DELEGATE_METHOD( RowPanelScreen::FillRowsDelegate, &RaisingScreenComponent::populateRows, this );
-        const RowPanelScreen::RowClickedDelegate action = SW_DELEGATE_METHOD( RowPanelScreen::RowClickedDelegate, &RaisingScreenComponent::handleRow, this );
-        _screen                                         = UIOwnedScreen( *pUI, RowPanelScreen::open( *pUI, _panelDocument.path(), source, action ) );
+        _screen = RowPanelScreen::openOwned<&RaisingScreenComponent::populateRows>( *pUI, _panelDocument.path(), *this );
         return _screen.isHeld();
     }
 
     bool RaisingScreenComponent::pickRow( int32 row )
     {
-        vector<PanelRow> rows;
-        populateRows( rows );
-        return RowPanelScreen::pressRow( *this, rows, row );
+        return RowPanelScreen::pressRow<&RaisingScreenComponent::populateRows>( *this, row );
     }
 
     void RaisingScreenComponent::populateRows( vector<PanelRow>& outRows )
@@ -99,11 +94,6 @@ namespace sw
         const GameObjectManager* const pManager = findManager();
         const GameObject* const        pObject  = pManager != nullptr ? pManager->findGameObjectByName( _subject ) : nullptr;
         return pObject != nullptr ? pObject->getComponent<RaisingComponent>() : nullptr;
-    }
-
-    void RaisingScreenComponent::handleRow( int32 row )
-    {
-        (void)pickRow( row );
     }
 
     void RaisingScreenComponent::handleUsed( const GameObject& /*user*/ )

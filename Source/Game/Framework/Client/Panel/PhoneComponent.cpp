@@ -54,7 +54,7 @@ namespace sw
 
     void PhoneComponent::onEndPlay()
     {
-        _screen = UIOwnedScreen{};
+        _screen.reset();
         Component::onEndPlay();
     }
 
@@ -63,10 +63,7 @@ namespace sw
         UISubsystem* const pUI = game::findSubsystem<UISubsystem>();
         if ( pUI == nullptr || _screen.find() != nullptr )
             return false;
-        // 화면은 `_screen` 이 쥐고 이 컴포넌트와 함께 닫히므로 this 를 그대로 붙인다.
-        const RowPanelScreen::FillRowsDelegate   source = SW_DELEGATE_METHOD( RowPanelScreen::FillRowsDelegate, &PhoneComponent::populateRows, this );
-        const RowPanelScreen::RowClickedDelegate action = SW_DELEGATE_METHOD( RowPanelScreen::RowClickedDelegate, &PhoneComponent::handleRow, this );
-        _screen                                         = UIOwnedScreen( *pUI, RowPanelScreen::open( *pUI, _panelDocument.path(), source, action ) );
+        _screen = RowPanelScreen::openOwned<&PhoneComponent::populateRows, &PhoneComponent::handleRow>( *pUI, _panelDocument.path(), *this );
         return _screen.isHeld();
     }
 

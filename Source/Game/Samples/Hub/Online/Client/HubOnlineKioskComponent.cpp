@@ -100,7 +100,7 @@ namespace sw
     void HubOnlineKioskComponent::onEndPlay()
     {
         _usedSubscription.reset();
-        _screen = UIOwnedScreen{};
+        _screen.reset();
         Component::onEndPlay();
     }
 
@@ -129,12 +129,9 @@ namespace sw
             return false;
         _replyState->_lastResult.clear();
         requestRefresh( *pSession, *pFlow );
-        // 화면은 `_screen` 이 쥐고 이 컴포넌트와 함께 닫히므로 this 를 그대로 붙인다.
-        const RowPanelScreen::FillRowsDelegate    source   = SW_DELEGATE_METHOD( RowPanelScreen::FillRowsDelegate, &HubOnlineKioskComponent::populateRows, this );
-        const RowPanelScreen::RowClickedDelegate  action   = SW_DELEGATE_METHOD( RowPanelScreen::RowClickedDelegate, &HubOnlineKioskComponent::handleRow, this );
         const RowPanelScreen::RowRevisionDelegate revision = SW_DELEGATE_METHOD( RowPanelScreen::RowRevisionDelegate, &HubOnlineKioskComponent::computeRevision, this );
-        _screen                                            = UIOwnedScreen{};
-        _screen                                            = UIOwnedScreen( *pUI, RowPanelScreen::open( *pUI, _panelDocument.path(), source, action, revision ) );
+        _screen.reset(); // 앞 화면을 닫고 연다
+        _screen = RowPanelScreen::openOwned<&HubOnlineKioskComponent::populateRows, &HubOnlineKioskComponent::handleRow>( *pUI, _panelDocument.path(), *this, revision );
         return _screen.isHeld();
     }
 

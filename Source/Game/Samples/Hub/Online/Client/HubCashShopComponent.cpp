@@ -120,7 +120,7 @@ namespace sw
     {
         endPreview();
         _usedSubscription.reset();
-        _screen = UIOwnedScreen{};
+        _screen.reset();
         Component::onEndPlay();
     }
 
@@ -162,12 +162,9 @@ namespace sw
         _notification.clear();
         _replyState->_lastResult.clear();
         requestRefresh( *pEconomy );
-        // 화면은 `_screen` 이 쥐고 이 컴포넌트와 함께 닫히므로 this 를 그대로 붙인다.
-        const RowPanelScreen::FillRowsDelegate    source   = SW_DELEGATE_METHOD( RowPanelScreen::FillRowsDelegate, &HubCashShopComponent::populateRows, this );
-        const RowPanelScreen::RowClickedDelegate  action   = SW_DELEGATE_METHOD( RowPanelScreen::RowClickedDelegate, &HubCashShopComponent::handleRow, this );
         const RowPanelScreen::RowRevisionDelegate revision = SW_DELEGATE_METHOD( RowPanelScreen::RowRevisionDelegate, &HubCashShopComponent::computeRevision, this );
-        _screen                                            = UIOwnedScreen{};
-        _screen                                            = UIOwnedScreen( *pUI, RowPanelScreen::open( *pUI, _panelDocument.path(), source, action, revision ) );
+        _screen.reset(); // 앞 화면을 닫고 연다
+        _screen = RowPanelScreen::openOwned<&HubCashShopComponent::populateRows, &HubCashShopComponent::handleRow>( *pUI, _panelDocument.path(), *this, revision );
         return _screen.isHeld();
     }
 

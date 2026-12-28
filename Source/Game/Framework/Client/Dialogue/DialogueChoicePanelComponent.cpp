@@ -43,7 +43,7 @@ namespace sw
     void DialogueChoicePanelComponent::onEndPlay()
     {
         _choices = Subscription{};
-        _screen  = UIOwnedScreen{};
+        _screen.reset();
         Component::onEndPlay();
     }
 
@@ -117,8 +117,7 @@ namespace sw
         const bool                           bWaiting = pRunner != nullptr && pRunner->getState() == DialogueRunnerState::WaitingForChoice;
         if ( bWaiting == false )
         {
-            if ( _screen.isHeld() )
-                _screen = UIOwnedScreen{};
+            _screen.reset();
             return;
         }
         UISubsystem* const pUI      = game::findSubsystem<UISubsystem>();
@@ -126,11 +125,8 @@ namespace sw
         const bool         bNothing = _choices.isActive() == false || _screen.find() != nullptr;
         if ( bNoUI || bNothing )
             return;
-        // 화면은 `_screen` 이 쥐고 이 컴포넌트와 함께 닫히므로 this 를 그대로 붙인다.
-        const RowPanelScreen::FillRowsDelegate    source   = SW_DELEGATE_METHOD( RowPanelScreen::FillRowsDelegate, &DialogueChoicePanelComponent::populateRows, this );
-        const RowPanelScreen::RowClickedDelegate  action   = SW_DELEGATE_METHOD( RowPanelScreen::RowClickedDelegate, &DialogueChoicePanelComponent::handleRow, this );
         const RowPanelScreen::RowRevisionDelegate revision = SW_DELEGATE_METHOD( RowPanelScreen::RowRevisionDelegate, &DialogueChoicePanelComponent::pollRevision, this );
-        _screen                                            = UIOwnedScreen( *pUI, RowPanelScreen::open( *pUI, _panelDocument.path(), source, action, revision ) );
+        _screen                                            = RowPanelScreen::openOwned<&DialogueChoicePanelComponent::populateRows, &DialogueChoicePanelComponent::handleRow>( *pUI, _panelDocument.path(), *this, revision );
         if ( _screen.isHeld() == false )
             _choices = Subscription{}; // 고를 화면이 없다고 알린다. 쥐고 있으면 판이 열리지 않을 화면을 기다려 주인공이 멈춘다(오류는 연 쪽이 남겼다)
     }

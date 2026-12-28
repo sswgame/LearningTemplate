@@ -37,7 +37,7 @@ namespace sw
 
     void RadialWheelComponent::onEndPlay()
     {
-        _screen = UIOwnedScreen{};
+        _screen.reset();
         Component::onEndPlay();
     }
 

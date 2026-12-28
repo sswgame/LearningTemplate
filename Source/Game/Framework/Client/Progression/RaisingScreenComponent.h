@@ -56,7 +56,6 @@ namespace sw
     private:
         /** @brief `_subject` 의(비면 같은 오브젝트의) 육성 컴포넌트입니다. 없으면 nullptr 입니다. */
         RaisingComponent* findSubject() const;
-        void              handleRow( int32 row );
         void              handleUsed( const GameObject& user );
 
     private:

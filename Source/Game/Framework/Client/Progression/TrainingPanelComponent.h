@@ -57,9 +57,6 @@ namespace sw
         bool cancelDrill( const hashed_string& id, int32 argument );
 
     private:
-        void handleRow( int32 row );
-
-    private:
         PROPERTY( Category = "UI", DisplayName = "Panel Document" )
         AssetRef<UIDocumentAsset> _panelDocument{};
         PROPERTY( Transient )

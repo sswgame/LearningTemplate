@@ -63,7 +63,7 @@ namespace sw
 
     void GameMacroEditorComponent::onEndPlay()
     {
-        _screen = UIOwnedScreen{};
+        _screen.reset();
         Component::onEndPlay();
     }
 
@@ -73,11 +73,7 @@ namespace sw
         const bool         bCanOpen = pUI != nullptr && getOwner().getComponent<GameMacroComponent>() != nullptr;
         if ( bCanOpen == false || isScreenOpen() )
             return false;
-        // 화면은 `_screen` 이 쥐고 이 컴포넌트와 함께 닫히므로 this 를 그대로 붙인다.
-        const RowPanelScreen::FillRowsDelegate   source = SW_DELEGATE_METHOD( RowPanelScreen::FillRowsDelegate, &GameMacroEditorComponent::populateRows, this );
-        const RowPanelScreen::RowClickedDelegate action = SW_DELEGATE_METHOD( RowPanelScreen::RowClickedDelegate, &GameMacroEditorComponent::handleRow, this );
-
-        _screen = UIOwnedScreen( *pUI, RowPanelScreen::open( *pUI, _panelDocument.path(), source, action ) );
+        _screen = RowPanelScreen::openOwned<&GameMacroEditorComponent::populateRows>( *pUI, _panelDocument.path(), *this );
         return _screen.isHeld();
     }
 
@@ -154,9 +150,7 @@ namespace sw
 
     bool GameMacroEditorComponent::pickMacroRow( int32 row )
     {
-        vector<PanelRow> rows;
-        populateRows( rows ); // 매크로 · 퀵슬롯 컴포넌트가 없으면 줄도 없다
-        return RowPanelScreen::pressRow( *this, rows, row );
+        return RowPanelScreen::pressRow<&GameMacroEditorComponent::populateRows>( *this, row ); // 매크로 · 퀵슬롯 컴포넌트가 없으면 줄도 없다
     }
 
     bool GameMacroEditorComponent::nextMacro( const hashed_string& /*id*/, int32 /*argument*/ )
@@ -288,10 +282,5 @@ namespace sw
                 return pQuickSlot->assignMacro( slot, name );
         }
         return false;
-    }
-
-    void GameMacroEditorComponent::handleRow( int32 row )
-    {
-        (void)pickMacroRow( row ); // 거절된 것은 다시 만든 줄이 그대로 보여 준다
     }
 } // namespace sw

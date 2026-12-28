@@ -34,7 +34,7 @@ namespace sw
     void CommerceKioskComponent::onEndPlay()
     {
         _usedSubscription.reset();
-        _screen = UIOwnedScreen{};
+        _screen.reset();
         Component::onEndPlay();
     }
 
@@ -45,11 +45,8 @@ namespace sw
         const bool                   bReady = pUI != nullptr && pDemo != nullptr;
         if ( bReady == false || pDemo->selectKiosk( type, _place ) == false )
             return false;
-        // 화면은 `_screen` 이 쥐고 이 컴포넌트와 함께 닫히므로 this 를 그대로 붙인다.
-        const RowPanelScreen::FillRowsDelegate   source = SW_DELEGATE_METHOD( RowPanelScreen::FillRowsDelegate, &CommerceKioskComponent::populateRows, this );
-        const RowPanelScreen::RowClickedDelegate action = SW_DELEGATE_METHOD( RowPanelScreen::RowClickedDelegate, &CommerceKioskComponent::handleRow, this );
-        _screen                                         = UIOwnedScreen{};
-        _screen                                         = UIOwnedScreen( *pUI, RowPanelScreen::open( *pUI, _panelDocument.path(), source, action ) );
+        _screen.reset(); // 앞 창구의 화면을 닫고 연다
+        _screen = RowPanelScreen::openOwned<&CommerceKioskComponent::populateRows, &CommerceKioskComponent::handleRow>( *pUI, _panelDocument.path(), *this );
         return _screen.isHeld();
     }
 

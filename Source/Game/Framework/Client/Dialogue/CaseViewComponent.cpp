@@ -88,7 +88,7 @@ namespace sw
 
     void CaseViewComponent::onEndPlay()
     {
-        _menu = UIOwnedScreen{};
+        _menu.reset();
         Component::onEndPlay();
     }
 
@@ -102,8 +102,7 @@ namespace sw
     {
         vector<PanelRow> rows;
         populateRows( rows );
-        const bool bInRange = 0 <= row && row < static_cast<int32>( rows.size() );
-        if ( bInRange == false )
+        if ( VectorUtil::isValidIndex( rows, row ) == false )
             return false;
         const PanelRow& picked = rows[static_cast<size_t>( row )];
         return picked._command.empty() == false && submit( picked._command, picked._id, picked._argument );
@@ -411,11 +410,9 @@ namespace sw
         const bool         bNoUI          = pUI == nullptr || pUI->isInitialized() == false;
         if ( bNoUI || bNothingToOpen )
             return;
-        // 메뉴가 이 게임의 조작이라 닫혀도 다시 연다. 화면은 `_menu` 가 쥐고 이 컴포넌트와 함께 닫히므로 this 를 붙인다.
-        const RowPanelScreen::FillRowsDelegate    source   = SW_DELEGATE_METHOD( RowPanelScreen::FillRowsDelegate, &CaseViewComponent::populateRows, this );
-        const RowPanelScreen::RowClickedDelegate  action   = SW_DELEGATE_METHOD( RowPanelScreen::RowClickedDelegate, &CaseViewComponent::handleRow, this );
+        // 메뉴가 이 게임의 조작이라 닫혀도 다시 연다.
         const RowPanelScreen::RowRevisionDelegate revision = SW_DELEGATE_METHOD( RowPanelScreen::RowRevisionDelegate, &CaseViewComponent::pollRevision, this );
-        _menu                                              = UIOwnedScreen( *pUI, RowPanelScreen::open( *pUI, _menuDocument.path(), source, action, revision ) );
+        _menu                                              = RowPanelScreen::openOwned<&CaseViewComponent::populateRows, &CaseViewComponent::handleRow>( *pUI, _menuDocument.path(), *this, revision );
         _bMenuFailed                                       = _menu.isHeld() == false; // 못 연 문서를 틱마다 다시 열지 않는다(오류는 연 쪽이 남겼다)
     }
 
