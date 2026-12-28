@@ -20,7 +20,7 @@ namespace sw
      * @brief 언리얼 Dynamic Resolution · 유니티 Adaptive Performance 의 렌더 배율 쪽에 해당하는 순수 계산입니다. 렌더러 없이 테스트합니다.
      * @details 배율은 1 에서 시작해 `_stepDown` 씩 `_minScale` 까지 내려가고 `_stepUp` 씩 1 까지 올라갑니다. 단계가 바뀐 뒤에는 연속 횟수를 다시 세고,
      *          `_discardSamples` 개의 표본을 버립니다(옛 배율로 그린 프레임의 시간이다). 같은 순번의 표본은 한 번만 셉니다(표본은 몇 프레임 늦고 겹친다).
-     *          사용자 설정 배율(`gv_renderScale`)은 따로 곱해지는 값이고 이 조정기는 그것을 바꾸지 않습니다.
+     *          사용자 설정 배율(`g_renderScale`)은 따로 곱해지는 값이고 이 조정기는 그것을 바꾸지 않습니다.
      *          열 상태(`setThermalStatus`)가 Light 이상이면 그 단계의 `_budgetRatio` 를 예산에 곱하고 배율을 `_maxScale` 아래로 묶습니다. 열 제한이 걸린 뒤
      *          GPU 시간이 늘어 따라 내려가기 전에 먼저 내린다(유니티 Adaptive Performance 의 열 경고 단계 · 언리얼 모바일 열 상태 질의와 같은 입력).
      */

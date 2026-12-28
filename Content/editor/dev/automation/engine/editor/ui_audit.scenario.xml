@@ -88,8 +88,8 @@
 	<DevCommand line="panel.close input_map"/>
 	<EditorWaitStable/>
 	<DevCommand line="panel.focus material"/>
-	<!-- 문서를 열지 않은 도구 창은 패널 아이콘을 크게 곁들인 빈 상태 안내를 그린다(EditorPanel::drawEmptyState — 아이콘은 패널 표의 줄에서 온다). 감시 값은 gv_editorWatchPanel 의 패널만 본다 -->
-	<Variable name="gv_editorWatchPanel" value="material"/>
+	<!-- 문서를 열지 않은 도구 창은 패널 아이콘을 크게 곁들인 빈 상태 안내를 그린다(EditorPanel::drawEmptyState — 아이콘은 패널 표의 줄에서 온다). 감시 값은 g_editorWatchPanel 의 패널만 본다 -->
+	<Variable name="g_editorWatchPanel" value="material"/>
 	<WaitUntil watch="Editor.EmptyStateIconShown" atLeast="1" timeoutFrames="120"/>
 	<CaptureEditorUI file="audit/14_material.png"/>
 	<EditorWaitStable/>

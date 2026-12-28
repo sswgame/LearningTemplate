@@ -17,7 +17,7 @@ SW_TEST_FILE_BEGIN( TestFrameProfileSessionSubsystem )
 
 /**
  * @brief [FrameProfileSessionSubsystemTest] 측정 창은 프레임 목표와 시간 목표 가운데 먼저 닿는 쪽이 닫는다
- * @details 장시간 실행(soak)은 `-gv_profileSeconds` 로 끊는다. 시간 목표만 주면 프레임 목표 0 은 "기준 없음" 이어야 하고
+ * @details 장시간 실행(soak)은 `-g_profileSeconds` 로 끊는다. 시간 목표만 주면 프레임 목표 0 은 "기준 없음" 이어야 하고
  *          (0 프레임에서 바로 닫히면 soak 이 워밍업 직후 끝난다), 둘 다 주면 먼저 닿는 쪽이 닫는다.
  */
 SW_TEST_CASE( FrameProfileSessionSubsystemTest, MeasureWindowClosesOnTheFirstTargetReached )
@@ -159,8 +159,8 @@ namespace FrameProfileSessionTestUtil
     {
         using namespace sw;
         session.resetMeasureWindow();
-        SW_REQUIRE_TRUE( gv_profileFrames.trySet( frameCount ) );
-        gv_profileReportPath.set( path.str() );
+        SW_REQUIRE_TRUE( g_profileFrames.trySet( frameCount ) );
+        g_profileReportPath.set( path.str() );
         const uint64 frameLimit = FrameProfileSessionSubsystem::kWarmupFrames + static_cast<uint64>( frameCount ) + 2; // 여는 프레임 · 워밍업을 버리는 프레임
         for ( uint64 frame = 0; frame < frameLimit && session.isCompleted() == false; ++frame )
         {
@@ -171,8 +171,8 @@ namespace FrameProfileSessionTestUtil
             engine::getSubsystem<FrameProfilerSubsystem>().endFrame();
             SW_EXPECT_FALSE( session.onFrameEnd( "" ).has_value() );
         }
-        SW_EXPECT_TRUE( gv_profileFrames.trySet( 0 ) );
-        gv_profileReportPath.set( "" );
+        SW_EXPECT_TRUE( g_profileFrames.trySet( 0 ) );
+        g_profileReportPath.set( "" );
         SW_REQUIRE_TRUE( session.isCompleted() );
         string text;
         SW_REQUIRE_TRUE( FileUtil::readTextFile( path, text ).has_value() );

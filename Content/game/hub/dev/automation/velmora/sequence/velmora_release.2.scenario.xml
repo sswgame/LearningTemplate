@@ -5,7 +5,7 @@
   CTest 항목 Scenario.hub.sequence.velmora_release 가 ① → ② 를 잇는다.
 -->
 <Scenario name="game.velmora.velmora_release.2" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstMinigame" value="velmora"/>
+	<Launch variable="g_firstMinigame" value="velmora"/>
 	<Expect watch="Mods.ActiveCount" equals="0"/>
 	<WaitUntil watch="Adventure.Region" is="hearth" timeoutFrames="120"/>
 	<DevCommand line="game.load velmora/release"/>

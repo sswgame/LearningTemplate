@@ -44,7 +44,7 @@ namespace sw
         };
     } // namespace
 
-    SW_GLOBAL_VARIABLE_RANGE( int32, gv_linkWorldBudget, SceneLinkSubsystemInternal::kWorldBudget, "링크가 함께 올려 두는 세계 수의 상한 (누가 든 세계는 넘어도 남긴다)", 0,
+    SW_GLOBAL_VARIABLE_RANGE( int32, g_linkWorldBudget, SceneLinkSubsystemInternal::kWorldBudget, "링크가 함께 올려 두는 세계 수의 상한 (누가 든 세계는 넘어도 남긴다)", 0,
                               SceneLinkSubsystemInternal::kMaxWorldBudget );
 
     SceneLinkSubsystem::SceneLinkSubsystem( GameObjectManager& manager )
@@ -347,7 +347,7 @@ namespace sw
                 return left._score < right._score;
             return left._name < right._name;
         } );
-        const size_t budget = static_cast<size_t>( static_cast<int32>( gv_linkWorldBudget ) );
+        const size_t budget = static_cast<size_t>( static_cast<int32>( g_linkWorldBudget ) );
         while ( _requests.size() > budget && _requests.back()._bKeep == false )
         {
             _requests.pop_back();

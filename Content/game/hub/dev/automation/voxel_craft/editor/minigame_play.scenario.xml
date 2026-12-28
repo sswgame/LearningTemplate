@@ -5,7 +5,7 @@
   실행: App -EnableEditor -scenario=dev/game/automation/voxel_craft/editor/minigame_play.scenario.xml -unattended
 -->
 <Scenario name="editor.minigame_play" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="Immediately" input="exclusive">
-	<Launch variable="gv_firstScene" value="guid:57d6125ff94a46bfb947271e54e65b52"/>
+	<Launch variable="g_firstScene" value="guid:57d6125ff94a46bfb947271e54e65b52"/>
 	<EditorWaitStable/>
 	<DevCommand line="scene.open guid:feafd225e659cb5347214199397b981d"/>
 	<EditorWaitStable/>

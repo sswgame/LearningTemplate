@@ -4,10 +4,10 @@
   실행: ctest -R Scenario.hub
 -->
 <Scenario name="game.rendering.compute_pass" fixedDelta="0.0166667" timeoutFrames="300" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="guid:b3fdbd2e29297cae9d6c89508393807e"/>
-	<Launch variable="gv_renderPipeline" value="guid:dad3e5b1d1ea27b312dada505dbcc800"/>
-	<Launch variable="gv_renderScale" value="1"/>
-	<Launch variable="gv_viewDistanceScale" value="1"/>
+	<Launch variable="g_firstScene" value="guid:b3fdbd2e29297cae9d6c89508393807e"/>
+	<Launch variable="g_renderPipeline" value="guid:dad3e5b1d1ea27b312dada505dbcc800"/>
+	<Launch variable="g_renderScale" value="1"/>
+	<Launch variable="g_viewDistanceScale" value="1"/>
 	<Screenshot file="computeswap.ppm"/>
 	<ExpectImage file="computeswap.ppm" golden="computeswap"/>
 	<Pass/>

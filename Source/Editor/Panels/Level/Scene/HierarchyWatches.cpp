@@ -17,16 +17,16 @@
 namespace sw::editor
 {
     /** @brief 감시 값 `Editor.HierarchyRowIndex` 가 볼 오브젝트 이름입니다. 시나리오가 `<Variable>` 로 정합니다. */
-    SW_TEST_GLOBAL_VARIABLE( sw::GlobalString, gv_editorWatchHierarchyObject, "", "감시 값 Editor.HierarchyRowIndex 가 볼 오브젝트 이름 (시나리오용)" );
+    SW_TEST_GLOBAL_VARIABLE( sw::GlobalString, g_editorWatchHierarchyObject, "", "감시 값 Editor.HierarchyRowIndex 가 볼 오브젝트 이름 (시나리오용)" );
 
     namespace
     {
-        /** @brief `gv_editorWatchHierarchyObject` 오브젝트가 오브젝트 행 사이에서 몇 번째인지입니다(0 부터). 행에 없거나 없는 이름이면 -1 이고, 계층 창이 없으면 값을 내지 않습니다. */
+        /** @brief `g_editorWatchHierarchyObject` 오브젝트가 오브젝트 행 사이에서 몇 번째인지입니다(0 부터). 행에 없거나 없는 이름이면 -1 이고, 계층 창이 없으면 값을 내지 않습니다. */
         [[nodiscard]] bool tryGetHierarchyRowIndex( const GameObjectManager* /*pManager*/, float64& outValue )
         {
             return EditorPanelWatch::readPanel<HierarchyPanel, false>( [&outValue]( const HierarchyPanel& panel )
             {
-                const optional<uint32> rowIndex = panel.getViewModel().findObjectRowIndexByName( gv_editorWatchHierarchyObject.get().c_str() );
+                const optional<uint32> rowIndex = panel.getViewModel().findObjectRowIndexByName( g_editorWatchHierarchyObject.get().c_str() );
                 outValue                        = rowIndex.has_value() ? static_cast<float64>( *rowIndex ) : -1.0;
                 return true;
             } );
@@ -42,7 +42,7 @@ namespace sw::editor
             } );
         }
 
-        /** @brief `-gv_editorWatchObject` 이름의 오브젝트가 Hierarchy 행에 그리는 아이콘의 코드 포인트입니다. 그 이름의 오브젝트가 없으면 값을 내지 않습니다. */
+        /** @brief `-g_editorWatchObject` 이름의 오브젝트가 Hierarchy 행에 그리는 아이콘의 코드 포인트입니다. 그 이름의 오브젝트가 없으면 값을 내지 않습니다. */
         [[nodiscard]] bool tryGetHierarchyRowIcon( const GameObjectManager* /*pManager*/, float64& outValue )
         {
             const GameObject* pObject = EditorWatchUtil::findWatchedObject();
@@ -56,11 +56,11 @@ namespace sw::editor
     SW_AUTOMATION_ANY_PANEL_WATCH( editorHierarchyVisibleRoots, "Editor.HierarchyVisibleRoots", "Root rows the Hierarchy showed in the last frame (after its filter)",
                                    HierarchyPanel, &HierarchyPanel::getVisibleRootCount, Simulation );
     SW_AUTOMATION_WATCH( editorHierarchyRowIndex, "Editor.HierarchyRowIndex",
-                         "Row index (from 0) among the Hierarchy object rows (expanded, after the filter) of the object named by gv_editorWatchHierarchyObject (-1 when not listed)",
+                         "Row index (from 0) among the Hierarchy object rows (expanded, after the filter) of the object named by g_editorWatchHierarchyObject (-1 when not listed)",
                          &tryGetHierarchyRowIndex, Simulation );
     SW_AUTOMATION_WATCH( editorHierarchyRowRebuildCount, "Editor.HierarchyRowRebuildCount",
                          "Times the Hierarchy row model was rebuilt (roots and filter matches); rises only when the scene structure, tags or filter text change",
                          &tryGetHierarchyRowRebuildCount, Simulation );
-    SW_AUTOMATION_WATCH( editorHierarchyRowIcon, "Editor.HierarchyRowIcon", "Icon code point of the Hierarchy row of the object named by gv_editorWatchObject",
+    SW_AUTOMATION_WATCH( editorHierarchyRowIcon, "Editor.HierarchyRowIcon", "Icon code point of the Hierarchy row of the object named by g_editorWatchObject",
                          &tryGetHierarchyRowIcon, Simulation );
 } // namespace sw::editor

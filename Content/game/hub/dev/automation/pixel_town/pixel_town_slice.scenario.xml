@@ -4,7 +4,7 @@
   목표 단계는 그 시나리오가 정본이다 — 거기를 고치면 이 파일도 맞춘다. 저장 슬롯은 pixeltown/slice.
 -->
 <Scenario name="game.pixel_town.pixel_town_slice" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstMinigame" value="pixeltown"/>
+	<Launch variable="g_firstMinigame" value="pixeltown"/>
 	<WaitUntil watch="Overworld.HeroTileX" equals="7" timeoutFrames="10"/>
 	<Expect watch="Overworld.HeroTileY" equals="7"/>
 	<!-- 위로 두 칸, 셋째 칸은 집 벽이라 서서 위를 본다(3 = 위). -->

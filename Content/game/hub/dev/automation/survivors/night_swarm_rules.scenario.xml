@@ -5,8 +5,8 @@
   실행: App -scenario=dev/game/automation/survivors/night_swarm_rules.scenario.xml -unattended
 -->
 <Scenario name="game.survivors.night_swarm_rules" fixedDelta="0.0166667" timeoutFrames="9000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstMinigame" value="nightswarm"/>
-	<Launch variable="gv_hubAutoPlay" value="0"/>
+	<Launch variable="g_firstMinigame" value="nightswarm"/>
+	<Launch variable="g_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Survivors.Phase" is="Prepare" timeoutFrames="120"/>
 
 	<!-- 쓰러짐: 첫 대사가 나오고, 지니고 끝낸 장신구의 인연이 오른다 -->

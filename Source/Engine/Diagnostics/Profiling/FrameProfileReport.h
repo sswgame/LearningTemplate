@@ -1,6 +1,6 @@
 /**
  * @file FrameProfileReport.h
- * @brief 프레임 프로파일 한 회분(`-gv_profileFrames` · `-gv_profileSeconds`)의 기계 판독 보고입니다(`-gv_profileReportPath=<경로>` 가 JSON 으로 쓴다).
+ * @brief 프레임 프로파일 한 회분(`-g_profileFrames` · `-g_profileSeconds`)의 기계 판독 보고입니다(`-g_profileReportPath=<경로>` 가 JSON 으로 쓴다).
  * @details 로그 표(`[Profile] …`)는 사람이 읽는 것이라 회귀 스크립트가 글을 긁어야 했다. 같은 값을 칸 이름이 붙은 JSON 한 벌로 남기고,
  *          기준선과 견줄 때 같은 조건인지 가릴 메타데이터(빌드 · 플랫폼 · 타깃 · RHI · 씬)를 같이 적는다. 언리얼 `-csvprofile` 의 CSV 와 같은 자리다.
  *          판정(예산 · 기준선 비교)은 이 파일을 읽는 쪽의 일이다 — 기기 편차가 큰 시간보다 할당 수 · 히치 수 같은 안정된 카운터부터 본다.

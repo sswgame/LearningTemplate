@@ -94,7 +94,7 @@ namespace sw
     } // namespace
 
     /** @brief 기록을 켭니다. 개발 명령 · 도구의 켬 스위치는 전역 변수다 — 자동화 단계가 시작 값으로 되돌린다. */
-    SW_TEST_GLOBAL_VARIABLE( bool, gv_visualLogger, false, "비주얼 로그 기록을 켠다 (개발 명령 vlog 와 같다)" );
+    SW_TEST_GLOBAL_VARIABLE( bool, g_visualLogger, false, "비주얼 로그 기록을 켠다 (개발 명령 vlog 와 같다)" );
 
     VisualLoggerSubsystem::VisualLoggerSubsystem()
         : _mutex{}
@@ -105,12 +105,12 @@ namespace sw
 
     void VisualLoggerSubsystem::setEnabled( bool bEnabled )
     {
-        gv_visualLogger = bEnabled;
+        g_visualLogger = bEnabled;
     }
 
     bool VisualLoggerSubsystem::isEnabled() const
     {
-        return gv_visualLogger;
+        return g_visualLogger;
     }
 
     void VisualLoggerSubsystem::resetGameInstanceState( GameInstanceBoundary boundary )

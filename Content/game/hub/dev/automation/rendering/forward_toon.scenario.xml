@@ -5,11 +5,11 @@
   실행: App -scenario=dev/game/automation/rendering/forward_toon.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.rendering.forward_toon" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="guid:88b0a19ea6a86e1e6b6720b63bc4df0b"/>
-	<Launch variable="gv_renderPipeline" value="guid:a75d4f411b530b43612e42001606bcec"/>
-	<Launch variable="gv_postQuality" value="2"/>
-	<Launch variable="gv_renderScale" value="1"/>
-	<Launch variable="gv_viewDistanceScale" value="1"/>
+	<Launch variable="g_firstScene" value="guid:88b0a19ea6a86e1e6b6720b63bc4df0b"/>
+	<Launch variable="g_renderPipeline" value="guid:a75d4f411b530b43612e42001606bcec"/>
+	<Launch variable="g_postQuality" value="2"/>
+	<Launch variable="g_renderScale" value="1"/>
+	<Launch variable="g_viewDistanceScale" value="1"/>
 	<DevCommand line="gpu.timings on"/> <!-- GPU 패스 구간은 계측이 켜졌을 때만 쌓인다 -->
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="camera.cut"/>
@@ -17,7 +17,7 @@
 	<Screenshot file="forward_toon_base.ppm"/>
 	<!-- GPU 구간은 타임스탬프가 읽힌 창에만 값이 있다(몇 프레임 늦다) — 그 창을 기다린다. 구간은 한 번 돈 뒤에야 등록되므로 툰의 0 은 이것과 견준 값이다 -->
 	<WaitUntil watch="Profile.ScopeCalls" key="GPU.BloomDownsample" atLeast="1" timeoutFrames="60"/>
-	<Variable name="gv_renderPipeline" value="guid:837602e3f0ec0ab81f9dabe06e535ad7"/>
+	<Variable name="g_renderPipeline" value="guid:837602e3f0ec0ab81f9dabe06e535ad7"/>
 	<DevCommand line="camera.cut"/>
 	<WaitRenderStable/>
 	<Screenshot file="forward_toon.ppm"/>

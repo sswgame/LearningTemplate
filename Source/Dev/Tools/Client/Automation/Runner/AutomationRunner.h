@@ -127,7 +127,7 @@ namespace sw
          * @brief 다음 호스트 프레임에 돌 게임 걸음 수입니다(1 = 배속 없음). 진행 구간과 그리지 않는 조건 대기에만 1 을 넘습니다.
          * @details 진행 구간은 남은 프레임을 넘지 않는다(뒤 단계가 도는 프레임이 밀리지 않는다). 조건 대기는 걸음마다 판정해(`recordGameStep`) 조건이 선 걸음에서
          *          프레임을 닫으므로 배율 그대로 건다. 유니티 플레이 모드 테스트가 `Time.timeScale` 을 올려 한 프레임에 `FixedUpdate` 를 여러 번 돌리는 자리다(걸음 크기는 그대로).
-         * @param timeScale 실행의 배속(`gv_scenarioTimeScale`). 1 이하면 늘 1 입니다.
+         * @param timeScale 실행의 배속(`g_scenarioTimeScale`). 1 이하면 늘 1 입니다.
          */
         [[nodiscard]] uint32 planGameSteps( uint32 timeScale ) const
         {
@@ -239,8 +239,8 @@ namespace sw
          */
         void armHangWatchdog() { _bHangWatchArmed = SW_TRUE; }
         /**
-         * @brief 지금 RHI 백엔드의 이름(`DirectX12` · `Vulkan` …, 창 있는 호스트의 `gv_rhiBackend`)입니다. 엔진 서비스가 없거나 창이 없으면(디바이스를 만들지 않은 호스트) 빈 글입니다.
-         * @details 렌더러(`FrameRenderer`)는 이 층보다 위라 읽지 않는다 — 백엔드 교체가 `gv_rhiBackend` 를 갱신하므로 같은 값이다.
+         * @brief 지금 RHI 백엔드의 이름(`DirectX12` · `Vulkan` …, 창 있는 호스트의 `g_rhiBackend`)입니다. 엔진 서비스가 없거나 창이 없으면(디바이스를 만들지 않은 호스트) 빈 글입니다.
+         * @details 렌더러(`FrameRenderer`)는 이 층보다 위라 읽지 않는다 — 백엔드 교체가 `g_rhiBackend` 를 갱신하므로 같은 값이다.
          */
         [[nodiscard]] static string findBackendName();
 
@@ -252,7 +252,7 @@ namespace sw
         void startFromPath( const AssetID& assetID, const AbsolutePath& reportPath, const AutomationLoadRequest& loadRequest = {} );
 
         /**
-         * @brief 시작 조건을 보기 전에 @p scenePath 가 활성 씬이기를 기다립니다 — 게임이 기동하며 그 씬을 열고(`gv_firstScene`), 다른 씬이 서면 이것이 엽니다.
+         * @brief 시작 조건을 보기 전에 @p scenePath 가 활성 씬이기를 기다립니다 — 게임이 기동하며 그 씬을 열고(`g_firstScene`), 다른 씬이 서면 이것이 엽니다.
          * @details 열리기를 시작 시한(`startTimeoutFrames`) 안에서 기다리고, 못 열면 읽기 오류(11)다. `startFromPath` 뒤 첫 `onFrameBegin` 전에 부른다.
          */
         void requireStartScene( string_view scenePath );
@@ -301,7 +301,7 @@ namespace sw
         /** @brief @p scenario 의 `wallTimeout` 에 단계마다 그 종류의 벽시계 예산(`AutomationStepRegistration::_wallBudget`)을 더한 상한입니다. 실행기와 백엔드마다 실행의 부모가 같은 값을 쓴다. */
         [[nodiscard]] static Duration computeWallLimit( const AutomationScenario& scenario );
         /**
-         * @brief 시나리오에 적은 벽시계 시간 @p wallTime 을 이 기계의 배율(`gv_scenarioWallScale`)로 늘린 값입니다. 벽시계 시한(전체 그물 · `WaitUntil timeoutWall` · 종료 시한)은 모두 이 값을 쓴다.
+         * @brief 시나리오에 적은 벽시계 시간 @p wallTime 을 이 기계의 배율(`g_scenarioWallScale`)로 늘린 값입니다. 벽시계 시한(전체 그물 · `WaitUntil timeoutWall` · 종료 시한)은 모두 이 값을 쓴다.
          * @details 벽시계 시한은 멈춘 실행을 잡는 안전 그물이고 통과는 조건이 정한다. 전체 그물만 늘리고 단계 시한을 그대로 두면 느린 기계(소프트웨어 렌더러)에서 옳게 늦은 실행이
          *          단계 시한에서 졌다 — 시간이 정답을 가른 자리다.
          */
@@ -452,8 +452,8 @@ namespace sw
          */
         [[nodiscard]] bool canPackGameSteps( const InputSubsystem& input ) const;
         /**
-         * @brief 다음 호스트 프레임의 게임 걸음 수를 정해 `gv_timeScale` 에 겁니다(`AutomationStepTimeline::planGameSteps`). 프레임 끝에서 부른다 — 프레임 시계는 다음 프레임 맨 앞에서 배율을 읽는다.
-         * @details 배속은 시나리오마다 적지 않고 여기 한 곳에서 건다(`gv_scenarioTimeScale`). 건 프레임이 끝나면 `endPlannedSteps` 가 1 로 되돌린다.
+         * @brief 다음 호스트 프레임의 게임 걸음 수를 정해 `g_timeScale` 에 겁니다(`AutomationStepTimeline::planGameSteps`). 프레임 끝에서 부른다 — 프레임 시계는 다음 프레임 맨 앞에서 배율을 읽는다.
+         * @details 배속은 시나리오마다 적지 않고 여기 한 곳에서 건다(`g_scenarioTimeScale`). 건 프레임이 끝나면 `endPlannedSteps` 가 1 로 되돌린다.
          */
         void planNextFrameSteps( const InputSubsystem& input );
         /** @brief 건 배속(`planNextFrameSteps`)을 되돌립니다. 걸지 않았으면 아무것도 하지 않고, 걸음 안에서 게임이 배율을 바꿨으면(슬로 모션) 그 값을 덮지 않습니다. */

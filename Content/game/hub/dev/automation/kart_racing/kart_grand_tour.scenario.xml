@@ -5,8 +5,8 @@
   실행: App -scenario=dev/game/automation/kart_racing/kart_grand_tour.scenario.xml -unattended
 -->
 <Scenario name="game.kart_racing.kart_grand_tour" fixedDelta="0.0166667" timeoutFrames="9000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstMinigame" value="kartgrandtour"/>
-	<Launch variable="gv_hubAutoPlay" value="0"/>
+	<Launch variable="g_firstMinigame" value="kartgrandtour"/>
+	<Launch variable="g_hubAutoPlay" value="0"/>
 	<WaitUntil watch="KartRacing.EliminatedCount" atLeast="2" timeoutFrames="4200"/>
 	<Expect watch="KartRacing.PlayerFinishPlace" equals="8"/>
 	<WaitUntil watch="KartRacing.EliminatedCount" atLeast="6" timeoutFrames="4200"/>

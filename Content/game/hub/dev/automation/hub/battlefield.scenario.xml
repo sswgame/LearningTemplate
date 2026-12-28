@@ -5,7 +5,7 @@
   실행: ctest -R Scenario.game.hub.battlefield
 -->
 <Scenario name="game.hub.battlefield" fixedDelta="0.0166667" timeoutFrames="4200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstMinigame" value="battlefield"/>
+	<Launch variable="g_firstMinigame" value="battlefield"/>
 	<WaitUntil watch="Minigame.Active" is="battlefield" timeoutWall="60"/>
 	<Expect watch="Object.Property" target="TowerPillarL" key="MeshComponent._meshID" isAsset="guid:d687e9ad1468083b43a5853e622571bf"/>
 	<Expect watch="Object.Property" target="Cart" key="MeshComponent._meshID" isAsset="guid:fcf5995a170542fcb13dfef77727314c"/>

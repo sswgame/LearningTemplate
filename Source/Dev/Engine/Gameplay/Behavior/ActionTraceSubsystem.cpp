@@ -19,7 +19,7 @@
 namespace sw
 {
     /** @brief 범용 Action 추적을 켭니다(개발 명령 `action.trace`). 자동화 단계가 시작 값으로 되돌린다. */
-    SW_TEST_GLOBAL_VARIABLE( bool, gv_actionTrace, false, "게임 동작(Action) 호출을 모두 기록한다 (개발 명령 action.trace 와 같다)" );
+    SW_TEST_GLOBAL_VARIABLE( bool, g_actionTrace, false, "게임 동작(Action) 호출을 모두 기록한다 (개발 명령 action.trace 와 같다)" );
 
     ActionTraceSubsystem::ActionTraceSubsystem()
         : _mutex{}
@@ -43,12 +43,12 @@ namespace sw
 
     void ActionTraceSubsystem::setEnabled( bool bEnabled )
     {
-        gv_actionTrace = bEnabled;
+        g_actionTrace = bEnabled;
     }
 
     bool ActionTraceSubsystem::isEnabled() const
     {
-        return gv_actionTrace;
+        return g_actionTrace;
     }
 
     void ActionTraceSubsystem::record( const ActionEntry& entry, const ActionContext& context, ActionResult result )

@@ -1,6 +1,6 @@
 /**
  * @file StressTestPrefabField.h
- * @brief 아무 프리팹이나 N 개를 격자로 세우고 갈아 끼우는 벤치 부하입니다(`-gv_stressTestPrefab`). 격자 배치는 캐릭터 벤치와 함께 씁니다.
+ * @brief 아무 프리팹이나 N 개를 격자로 세우고 갈아 끼우는 벤치 부하입니다(`-g_stressTestPrefab`). 격자 배치는 캐릭터 벤치와 함께 씁니다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
@@ -55,7 +55,7 @@ namespace sw
 
     /**
      * @class StressTestPrefabField
-     * @brief `-gv_stressTestPrefab=<경로>` 를 `-gv_stressTestPrefabCount=N` 개 세웁니다. 캐릭터 벤치와 달리 골격 메시를 요구하지 않습니다.
+     * @brief `-g_stressTestPrefab=<경로>` 를 `-g_stressTestPrefabCount=N` 개 세웁니다. 캐릭터 벤치와 달리 골격 메시를 요구하지 않습니다.
      * @details 오브젝트는 씬이 갖고 여기에는 핸들만 있습니다 — 씬이 통째로 바뀌어도 해제된 주소를 건드리지 않습니다(`StressTestScene::_benchMeshes` 와 같은 이유).
      */
     class StressTestPrefabField
@@ -68,7 +68,7 @@ namespace sw
 
         /**
          * @brief 인자의 프리팹을 정사각에 가까운 격자로 세웁니다.
-         * @param defaultSpacing `-gv_stressTestPrefabSpacing` 이 0 일 때의 간격(m)입니다.
+         * @param defaultSpacing `-g_stressTestPrefabSpacing` 이 0 일 때의 간격(m)입니다.
          * @return 경로나 개수가 비었거나 프리팹을 세우지 못하면 오류를 남기고 false 입니다. 세운 만큼은 `despawn` 이 치웁니다.
          */
         [[nodiscard]] bool spawn( GameObjectManager& objects, float32 defaultSpacing );

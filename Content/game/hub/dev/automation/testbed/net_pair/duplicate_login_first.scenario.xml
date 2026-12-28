@@ -4,7 +4,7 @@
   나중 로그인이 앞 세션을 밀어낸다. 밀려난 쪽은 까닭을 알고, 다시 붙어도 스스로 로그인하지 않는다(둘이 서로를 끝없이 밀어내지 않는다).
 -->
 <Scenario name="game.testbed.netpair.duplicate_login_first" fixedDelta="0.0166667" timeoutFrames="36000" startAfter="ScenePlaying" startTimeoutFrames="900">
-	<Launch variable="gv_firstScene" value="guid:4cd776aa6dd12caa8c73a82f2577c153"/>
+	<Launch variable="g_firstScene" value="guid:4cd776aa6dd12caa8c73a82f2577c153"/>
 	<DevCommand line="online.connect"/>
 	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeoutWall="30"/>
 	<DevCommand line="hub.online.login 1"/>

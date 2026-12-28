@@ -18,12 +18,12 @@ using namespace sw::editor;
 
 /**
  * @brief [SceneViewOverlayLayoutSubsystemTest] 바꾼 배치는 상태 폴더에 저장되어 새 인스턴스가 읽고, 리셋은 기본 배치를 저장한다
- * @details 상태 폴더는 케이스 스크래치(`gv_editorStateDir`)라 사용자 · 다른 케이스의 배치와 겹치지 않는다.
+ * @details 상태 폴더는 케이스 스크래치(`g_editorStateDir`)라 사용자 · 다른 케이스의 배치와 겹치지 않는다.
  *          변이: 명령이 저장을 빼면 다시 읽은 인스턴스가 기본 배치라 지고, 리셋이 저장을 빼면 세 번째 인스턴스가 숨긴 바를 읽어 진다.
  */
 SW_TEST_CASE( SceneViewOverlayLayoutSubsystemTest, ChangesAreSavedAndReadBack )
 {
-    GlobalVariableInfo* pInfo = editor::getSubsystem<GlobalVariableManager>().findVariableOf( gv_editorStateDir );
+    GlobalVariableInfo* pInfo = editor::getSubsystem<GlobalVariableManager>().findVariableOf( g_editorStateDir );
     SW_REQUIRE_NOT_NULL( pInfo );
     test::ScopedGlobalVariableValue stateDir{ *pInfo, test::makeScratchPath( "SceneViewOverlayLayoutSubsystem" ).str() }; // 케이스가 어떻게 끝나도 앞 값으로 되돌린다
     SW_REQUIRE_TRUE( stateDir.isApplied() );

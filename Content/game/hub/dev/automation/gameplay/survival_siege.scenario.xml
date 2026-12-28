@@ -5,7 +5,7 @@
   실행: App -scenario=dev/game/automation/gameplay/survival_siege.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.gameplay.survival_siege" fixedDelta="0.0166667" timeoutFrames="6000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="guid:5d0e7a1c9b2f4e8ab6c3d4f1a2907e11"/>
+	<Launch variable="g_firstScene" value="guid:5d0e7a1c9b2f4e8ab6c3d4f1a2907e11"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 
 	<!-- ⑦ 앞머리: 둘 다 물림을 걸고 Cured 만 치료한다 — 판정은 ⑦ 에서 -->

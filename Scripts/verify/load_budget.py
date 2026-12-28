@@ -778,7 +778,7 @@ def _run_profile_items(list_item: Iterable[CtestItem], settings: Mapping[str, An
         with tempfile.TemporaryDirectory(prefix="load-profile.", dir=scratch_root) as folder:
             settings_path = Path(folder) / "usersettings.json"
             settings_path.write_text(json.dumps(settings), encoding="utf-8")
-            result = run_process([*item.command, variable("gv_userSettingsFile", settings_path.as_posix())], cwd=Path(item.working_directory), timeout_seconds=item.timeout_seconds)
+            result = run_process([*item.command, variable("g_userSettingsFile", settings_path.as_posix())], cwd=Path(item.working_directory), timeout_seconds=item.timeout_seconds)
         print(f"[load-budget] {item.name}: {'통과' if result.succeeded else f'짐(종료 코드 {result.return_code})'}", flush=True)
         if not result.succeeded:
             list_failed.append(item.name)

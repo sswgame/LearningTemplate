@@ -4,7 +4,7 @@
   실행: py -3 -m Scripts local-store-session ghost (ctest Net.localStore.ghost 의 셋째 실행)
 -->
 <Scenario name="game.kart_racing.local_store.ghost_broken" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstMinigame" value="kartracing"/>
+	<Launch variable="g_firstMinigame" value="kartracing"/>
 	<WaitUntil watch="KartRacing.Phase" is="InProgress" timeoutFrames="1200"/>
 	<WaitUntil watch="Log.Count" key="KartRacing.GhostNotRead" atLeast="1" timeoutFrames="300"/>
 	<Expect watch="KartRacing.GhostRunning" equals="0"/>

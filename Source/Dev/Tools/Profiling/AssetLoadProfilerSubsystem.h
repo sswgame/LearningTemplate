@@ -51,7 +51,7 @@ namespace sw
      *          - 종류별 누적(수 · 바이트 · 단계별 시간 · 가장 긴 로드 · 비동기 수 · 실패 수)
      *          - 가장 느린 로드 `kSlowestCount` 개(경로 · 단계별 시간)
      *          - 엔진 프레임 프로파일러가 있으면 `Asset.<종류>.<단계>` 구간 · `Asset.Bytes` 카운터에도 더한다(`frame breakdown` 표에 로딩이 보인다).
-     *          `-gv_assetLoadProfile=0` 이면 아무것도 모으지 않는다. 보고는 `report`(`-gv_assetLoadReport=1` 이면 엔진 종료 때 `ProfilerLaunchSubsystem` 이 부른다).
+     *          `-g_assetLoadProfile=0` 이면 아무것도 모으지 않는다. 보고는 `report`(`-g_assetLoadReport=1` 이면 엔진 종료 때 `ProfilerLaunchSubsystem` 이 부른다).
      */
     class SW_DEV_TOOLS_API AssetLoadProfilerSubsystem final : public Subsystem
     {
@@ -130,7 +130,7 @@ namespace sw
         vector<AssetLoadRecord> _slowestList   SW_GUARDED_BY( _mutex ); ///< 느린 것부터(최대 kSlowestCount)
         SyncLoadTotal _syncLoadTotal           SW_GUARDED_BY( _mutex );
         unordered_set<string> _syncLoadPathSet SW_GUARDED_BY( _mutex ); ///< 이미 알린 경로
-        atomic<uint8>                          _bEnabled;               ///< `-gv_assetLoadProfile` 의 사본(게임 스레드가 뜬다) — 로드 워커 · 렌더 스레드의 `submit` 이 잠금 없이 읽는다
+        atomic<uint8>                          _bEnabled;               ///< `-g_assetLoadProfile` 의 사본(게임 스레드가 뜬다) — 로드 워커 · 렌더 스레드의 `submit` 이 잠금 없이 읽는다
         atomic<uint8>                          _bSceneUpdateActive;     ///< 게임 스레드가 쓰고, 로드를 끝낸 스레드가 읽는다
         AssetLoadListener                      _assetLoadListener;
 

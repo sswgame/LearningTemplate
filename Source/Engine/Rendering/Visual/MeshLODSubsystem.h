@@ -152,7 +152,7 @@ namespace sw
          */
         [[nodiscard]] optional<float32> computeAllowedError( const MeshComponent& component ) const;
         /**
-         * @brief 이 씬의 모든 메시를 화면 오차와 상관없이 단계 @p lodIndex 로 그립니다(`kPickByScreenError` 면 화면 오차로 고른다). 메시 미리보기 창 · 개발 도구(`-gv_meshLodForce`)가 단계를 고정해 비교한다.
+         * @brief 이 씬의 모든 메시를 화면 오차와 상관없이 단계 @p lodIndex 로 그립니다(`kPickByScreenError` 면 화면 오차로 고른다). 메시 미리보기 창 · 개발 도구(`-g_meshLodForce`)가 단계를 고정해 비교한다.
          * @details 메시의 단계 수를 넘는 값은 가장 낮은 단계로 그려진다(`MeshComponent::setLODIndex`).
          */
         void  setForcedLOD( int32 lodIndex ) { _forcedLOD = lodIndex; }

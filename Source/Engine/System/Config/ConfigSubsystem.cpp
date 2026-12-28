@@ -34,7 +34,7 @@
 
 // 언리얼 스케일러빌리티 그룹(`sg.*`) · 유니티 품질 단계 자리. 기본 단계 high 는 바탕 값 그대로다. 사용자 옵션 `graphics.renderQuality` 가 값을 넣고(명령줄이 이긴다),
 // 바뀌면 엔진 설정을 제자리에서 다시 읽는다(`ConfigSubsystem::applyRenderQuality`).
-SW_GLOBAL_VARIABLE( sw::GlobalString, gv_renderQuality, "high",
+SW_GLOBAL_VARIABLE( sw::GlobalString, g_renderQuality, "high",
                     "렌더 품질 단계 — Config/Engine/RenderQuality.json 의 단계 이름 low · medium · high · ultra (사용자 설정 graphics.renderQuality, 엔진 설정 _render 위에 합친다, 빈 글이면 단계 없음)" );
 
 namespace sw
@@ -46,8 +46,8 @@ namespace sw
         // 그래서 배포 실행이 읽는 엔진 쪽 설정은 모두 엔진 설정의 섹션이다(가림 판정 · 자동 렌더 배율 · 송신 조절 · 메모리 예산). 따로 읽는 파일(`readConfig`)은 개발 도구 몫이다.
         // 구운 글이 역직렬화되지 않으면(정적 링크에서 리플렉션 등록기가 빠졌다) 아래 엄격 읽기가 키 이름과 함께 실패로 드러낸다.
         // 플랫폼 덮어쓰기 층(`PlatformConfigOverride` — 언리얼 플랫폼 ini 자리)이 엔진 설정 위에 선다. 디스크 구성은 이 플랫폼의 파일(없어도 된다), 정적 구성은 구운 글.
-        // 그 위에 고른 품질 단계(`RenderQualityOverride`, `gv_renderQuality`)가 선다 — 디스크 구성은 단계 표 파일, 정적 구성은 구운 표.
-        const string       qualityTier  = gv_renderQuality.get();
+        // 그 위에 고른 품질 단계(`RenderQualityOverride`, `g_renderQuality`)가 선다 — 디스크 구성은 단계 표 파일, 정적 구성은 구운 표.
+        const string       qualityTier  = g_renderQuality.get();
         const ConfigSource engineSource = build::kStaticModules
                                             ? ConfigSource::makeFromBaked( shipping_host::kEngineConfigJSON, shipping_host::kEngineConfigPlatformOverrideJSON )
                                                   .withRenderQuality( shipping_host::kRenderQualityJSON, qualityTier )
@@ -56,10 +56,10 @@ namespace sw
         if ( loadEngineConfig( engineSource ) == nullptr )
             return SubsystemInitResult::Failed;
         // 사용자 설정이 기동 때 저장값을 넣거나 메뉴 · 콘솔이 바꾸면 그 자리에서 다시 읽는다.
-        GlobalVariableInfo* const pRenderQualityVariable = engine::getSubsystem<GlobalVariableManager>().findVariableOf( gv_renderQuality );
+        GlobalVariableInfo* const pRenderQualityVariable = engine::getSubsystem<GlobalVariableManager>().findVariableOf( g_renderQuality );
         if ( pRenderQualityVariable == nullptr )
         {
-            SW_LOG_ERROR_ID( "ConfigSubsystem.RenderQualityVariableMissing", "gv_renderQuality is not registered - the render quality option cannot reach the engine config" );
+            SW_LOG_ERROR_ID( "ConfigSubsystem.RenderQualityVariableMissing", "g_renderQuality is not registered - the render quality option cannot reach the engine config" );
             return SubsystemInitResult::Failed;
         }
         _renderQualitySubscription    = pRenderQualityVariable->registerValueChanged( SW_DELEGATE_METHOD( GlobalVariableChangedDelegate, &ConfigSubsystem::onRenderQualityChanged, this ) );
@@ -164,7 +164,7 @@ namespace sw
 
     void ConfigSubsystem::onRenderQualityChanged( GlobalVariableInfo* /*pInfo*/ )
     {
-        (void)applyRenderQuality( gv_renderQuality.get() );
+        (void)applyRenderQuality( g_renderQuality.get() );
     }
 
     expected<string> ConfigSubsystem::readSectionText( const DiskPath& path, const utf8* pPath, const utf8* pSection )

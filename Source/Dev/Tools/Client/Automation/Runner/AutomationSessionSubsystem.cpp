@@ -119,7 +119,7 @@ namespace sw
         };
 
         /** @brief 시나리오가 첫 씬을 선언하는 `<Launch>` 변수의 이름입니다. 체인의 단계는 이 씬을 새로 열고 시작한다. */
-        constexpr string_view kStartSceneVariable = SW_GLOBAL_VARIABLE_NAME( gv_firstScene );
+        constexpr string_view kStartSceneVariable = SW_GLOBAL_VARIABLE_NAME( g_firstScene );
         /** @brief 단계 사이에 앞 씬을 비우는 빈 씬의 이름입니다. */
         constexpr string_view kStageResetSceneName = "AutomationScenarioReset";
         /** @brief 보이는 실행이 끝 결과를 남기는 기본 프레임 수입니다(60 Hz 로 1.5 초 — HUD 가 4 Hz 로 갱신하므로 몇 번은 읽힌다). */
@@ -127,17 +127,17 @@ namespace sw
     } // namespace
 
     /**
-     * @brief `-gv_scenarioPresentInterval=<N>`: 지켜보는 시나리오(창이 보이는 실행)가 그린 프레임 N 개마다 하나만 화면에 내보낸다(1 = 매 프레임) — 시나리오 배속.
+     * @brief `-g_scenarioPresentInterval=<N>`: 지켜보는 시나리오(창이 보이는 실행)가 그린 프레임 N 개마다 하나만 화면에 내보낸다(1 = 매 프레임) — 시나리오 배속.
      * @details 그리기 · 사진 · 판정은 매 프레임 그대로이고 내보내기(DWM 합성 · VSync 대기)만 준다. 표시 경로를 보는 시나리오(`present="true"`)는 늘 매 프레임이다.
-     *          게임 시간 배율(`gv_timeScale`)은 실행기가 그리지 않는 프레임에만 건다(`gv_scenarioTimeScale`, `AutomationRunner::planNextFrameSteps`) — 그린 프레임에 걸면 프레임마다 흘리는
+     *          게임 시간 배율(`g_timeScale`)은 실행기가 그리지 않는 프레임에만 건다(`g_scenarioTimeScale`, `AutomationRunner::planNextFrameSteps`) — 그린 프레임에 걸면 프레임마다 흘리는
      *          게임 시간이 바뀌어 골든이 달라진다(언리얼 `-benchmark` · 유니티 `captureFramerate` 도 그린 프레임의 시간은 고정한다).
      */
-    SW_TEST_GLOBAL_VARIABLE( int32, gv_scenarioPresentInterval, 1, "Watched scenario runs present one of every N drawn frames (1 = every frame) - scenario fast-forward" );
+    SW_TEST_GLOBAL_VARIABLE( int32, g_scenarioPresentInterval, 1, "Watched scenario runs present one of every N drawn frames (1 = every frame) - scenario fast-forward" );
     /**
-     * @brief `-gv_scenarioResultHoldFrames=<N>`: 창이 보이는 실행은 체인이 끝난 뒤 N 프레임 동안 끝 결과를 남기고 종료한다(0 = 바로 종료). 무인 숨김 실행은 늘 바로 끝낸다.
+     * @brief `-g_scenarioResultHoldFrames=<N>`: 창이 보이는 실행은 체인이 끝난 뒤 N 프레임 동안 끝 결과를 남기고 종료한다(0 = 바로 종료). 무인 숨김 실행은 늘 바로 끝낸다.
      * @details 판정 · 보고는 끝난 뒤라 결과를 바꾸지 않는다. 언리얼 Gauntlet 이 테스트 끝 상태를 화면에 남기고 세션을 닫는 것과 같은 자리다.
      */
-    SW_TEST_GLOBAL_VARIABLE( int32, gv_scenarioResultHoldFrames, kDefaultResultHoldFrames, "Watched scenario runs keep the final result on screen for N frames before exiting (0 = exit at once)" );
+    SW_TEST_GLOBAL_VARIABLE( int32, g_scenarioResultHoldFrames, kDefaultResultHoldFrames, "Watched scenario runs keep the final result on screen for N frames before exiting (0 = exit at once)" );
 
     AutomationSessionSubsystem::AutomationSessionSubsystem()
         : _pLogPolicy{ make_shared<AutomationLogPolicy>() }
@@ -251,10 +251,10 @@ namespace sw
         if ( _pEngineRenderer == nullptr || _pRunner == nullptr )
             return;
         // 보는 사람이 없으면 내보내지 않는다(그림 · 사진은 같다 — `isPresentSkippable`). 표시 경로를 보는 시나리오는 매 프레임 내보낸다. 지켜보는 실행
-        // (-unattended 없음)은 늘 보이고 `gv_scenarioPresentInterval` 프레임마다 내보낸다(배속 — `begin` 이 1 이상인지 확인했다).
+        // (-unattended 없음)은 늘 보이고 `g_scenarioPresentInterval` 프레임마다 내보낸다(배속 — `begin` 이 1 이상인지 확인했다).
         const bool   bPresents       = _pRunner->getScenario().getTestParams()._bPresents;
         const bool   bPresentSkipped = isPresentSkippable( _bUnattended, bPresents, RenderDocCapture::isAvailable() );
-        const uint32 presentInterval = bPresentSkipped ? 0u : ( bPresents || _bUnattended ? 1u : static_cast<uint32>( gv_scenarioPresentInterval ) );
+        const uint32 presentInterval = bPresentSkipped ? 0u : ( bPresents || _bUnattended ? 1u : static_cast<uint32>( g_scenarioPresentInterval ) );
         _pEngineRenderer->setPresentInterval( presentInterval );
         // Present 캡처는 단계마다 정한다(기본 켬). 끈 단계(`presentCapture="false"`)는 사진을 찍는 프레임만 캡처를 켜는 길을 본다 — 다음 단계가 다시 켠다.
         _pEngineRenderer->setScenarioCaptureEnabled( _pRunner->getScenario().getTestParams()._bKeepsPresentCapture );
@@ -267,9 +267,9 @@ namespace sw
 
     bool AutomationSessionSubsystem::begin( string_view scenarioArgument, const AbsolutePath& reportPath, ScenarioFailurePolicy failurePolicy )
     {
-        if ( gv_scenarioPresentInterval < 1 )
+        if ( g_scenarioPresentInterval < 1 )
         {
-            SW_LOG_ERROR_ID( "AutomationSessionSubsystem.PresentIntervalInvalid", "[Scenario] gv_scenarioPresentInterval=%# must be 1 or more (1 = present every frame)", static_cast<int32>( gv_scenarioPresentInterval ) );
+            SW_LOG_ERROR_ID( "AutomationSessionSubsystem.PresentIntervalInvalid", "[Scenario] g_scenarioPresentInterval=%# must be 1 or more (1 = present every frame)", static_cast<int32>( g_scenarioPresentInterval ) );
             return false;
         }
         // 같은 커밋에서 이미 통과한 단계를 뺀다(묶음 검증 gpu-release). 표를 읽지 못하면 아래에서 단계마다 읽기 오류로 진다.
@@ -454,7 +454,7 @@ namespace sw
             const AutomationScenario& scenario = _pRunner->getScenario();
             policy.setFixedFrameDelta( Duration::fromSeconds( scenario.getFixedDelta() ) ); // 시나리오 프레임 시간 — App 이 벽시계 대신 흘린다
             engine::getSubsystem<DeterministicRunSubsystem>().setPolicy( policy );
-            // 둘째 단계부터는 게임을 처음부터 다시 세운다 — 새 게임 인스턴스가 기동 때처럼 첫 씬(`gv_firstScene` > 타이틀 > 시작 맵)을 열거나 벤치를 세운다.
+            // 둘째 단계부터는 게임을 처음부터 다시 세운다 — 새 게임 인스턴스가 기동 때처럼 첫 씬(`g_firstScene` > 타이틀 > 시작 맵)을 열거나 벤치를 세운다.
             // 그래서 단계는 첫 단계와 같은 길로 선다(첫 씬을 선언하지 않은 단계도 체인에 든다). 재시작할 호스트가 없으면 앞 단계의 상태로 돌지 않고 멈춘다.
             if ( bLaterStage )
             {
@@ -615,12 +615,12 @@ namespace sw
     EngineFrameExit AutomationSessionSubsystem::holdFinalExit( EngineFrameExit exitCode )
     {
         // 보이는 실행만 남긴다 — 무인 숨김 실행(`_bUnattended`)과 창 없는 호스트(엔진 렌더러 없음)는 바로 끝낸다.
-        const bool bWatched = _bUnattended == SW_FALSE && _pEngineRenderer != nullptr && gv_scenarioResultHoldFrames > 0;
+        const bool bWatched = _bUnattended == SW_FALSE && _pEngineRenderer != nullptr && g_scenarioResultHoldFrames > 0;
         if ( bWatched == false )
             return exitCode;
         updateRunStatus(); // 끝난 프레임의 결과를 바로 싣는다
         _heldExit       = exitCode;
-        _heldExitFrames = static_cast<uint32>( gv_scenarioResultHoldFrames );
+        _heldExitFrames = static_cast<uint32>( g_scenarioResultHoldFrames );
         return kEngineFrameRunning;
     }
 
@@ -852,7 +852,7 @@ namespace sw
             failLoad();
             return;
         }
-        // 상태 자리 변수(`-gv_editorStateDir` 등)를 그대로 넘기면 자식 모두가 한 자리를 함께 쓴다 — 사용자 데이터 뿌리와 같은 결함이라 띄우지 않는다.
+        // 상태 자리 변수(`-g_editorStateDir` 등)를 그대로 넘기면 자식 모두가 한 자리를 함께 쓴다 — 사용자 데이터 뿌리와 같은 결함이라 띄우지 않는다.
         const optional<string> shared = AutomationUserDataRoot::findSharedStateArgument( params._passThroughArguments );
         if ( shared.has_value() )
         {

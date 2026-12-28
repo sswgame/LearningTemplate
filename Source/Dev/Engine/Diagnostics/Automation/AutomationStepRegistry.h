@@ -316,7 +316,7 @@ namespace sw
         [[nodiscard]] SW_DEV_ENGINE_API static expected<void> configureConditions( const map<string, float64>& thresholdMap );
         /**
          * @brief 지금 찍으면 자리 잡은 주 화면 그림인지입니다 — 캡처를 미루는 조건(`AutomationBlockScope`: 로딩 화면 · 화면 페이드 · 시계 잡기)이 없고 남은 일(`countPendingCaptureJobs`)이 0 입니다. 게임 스레드에서만 씁니다.
-         * @details 시나리오 `<Screenshot>` 의 기다림과 시작 인자 캡처(`-gv_screenshotStableFrames`, 골든 이미지)가 같은 판정을 씁니다(언리얼 자동화 스크린샷이 레벨 로드 · 스트리밍 · 셰이더 컴파일을 기다린 뒤 찍는 자리).
+         * @details 시나리오 `<Screenshot>` 의 기다림과 시작 인자 캡처(`-g_screenshotStableFrames`, 골든 이미지)가 같은 판정을 씁니다(언리얼 자동화 스크린샷이 레벨 로드 · 스트리밍 · 셰이더 컴파일을 기다린 뒤 찍는 자리).
          *          씬이 플레이를 시작했는지는 보지 않는다(편집 모드 시나리오도 찍는다). 첫 씬을 기다려야 하는 시작 인자 캡처는 그것을 따로 본다.
          */
         [[nodiscard]] SW_DEV_ENGINE_API static bool isReadyForCapture( const GameObjectManager* pManager );

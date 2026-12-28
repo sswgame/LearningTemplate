@@ -7,11 +7,11 @@
   실행: ctest -R Scenario.game.testbed.order_independent_transparency
 -->
 <Scenario name="game.rendering.order_independent_transparency" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="guid:912fdd0dc322df0f5e0721d8ddca06d7"/>
-	<Launch variable="gv_renderPipeline" value="guid:da1734a53474a28a418e8e1d61c48e64"/>
-	<Launch variable="gv_postQuality" value="2"/>
-	<Launch variable="gv_renderScale" value="1"/>
-	<Launch variable="gv_viewDistanceScale" value="1"/>
+	<Launch variable="g_firstScene" value="guid:912fdd0dc322df0f5e0721d8ddca06d7"/>
+	<Launch variable="g_renderPipeline" value="guid:da1734a53474a28a418e8e1d61c48e64"/>
+	<Launch variable="g_postQuality" value="2"/>
+	<Launch variable="g_renderScale" value="1"/>
+	<Launch variable="g_viewDistanceScale" value="1"/>
 	<DevCommand line="camera.cut"/> <!-- 비교할 사진들을 같은 누적 출발점(지터 위상)에서 찍는다 -->
 	<Screenshot file="order_independent_on.ppm"/>
 

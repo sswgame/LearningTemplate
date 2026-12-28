@@ -7,8 +7,8 @@
   실행: ctest -R Scenario.hub · App -scenario=dev/game/automation/meadow_village/meadow_village_quest_marker.scenario.xml -unattended
 -->
 <Scenario name="game.meadow_village.meadow_village_quest_marker" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstMinigame" value="meadowvillage"/>
-	<Variable name="gv_hubAutoPlay" value="0"/>
+	<Launch variable="g_firstMinigame" value="meadowvillage"/>
+	<Variable name="g_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Object.Exists" target="OrchardSite" equals="1" timeoutFrames="30"/> <!-- 과수원 자리가 섰다 -->
 	<Expect watch="Quest.Status" target="meadow_request" is="NotStarted"/>
 	<Expect watch="UI.MarkerVisible" target="OrchardSite" equals="0"/>

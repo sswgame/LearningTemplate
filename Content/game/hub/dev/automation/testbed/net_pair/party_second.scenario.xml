@@ -3,7 +3,7 @@
   온라인 파티(파티원) — `party_first` 의 짝. 초대를 받아 들어가고, 파티장이 줄에서 빠지면 취소 알림을 받고, 내보내지면 파티가 없다.
 -->
 <Scenario name="game.testbed.netpair.party_second" fixedDelta="0.0166667" timeoutFrames="36000" startAfter="ScenePlaying" startTimeoutFrames="900">
-	<Launch variable="gv_firstScene" value="guid:4cd776aa6dd12caa8c73a82f2577c153"/>
+	<Launch variable="g_firstScene" value="guid:4cd776aa6dd12caa8c73a82f2577c153"/>
 	<DevCommand line="online.connect"/>
 	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeoutWall="30"/>
 	<DevCommand line="hub.online.login 2"/>

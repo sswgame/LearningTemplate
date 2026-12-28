@@ -3,7 +3,7 @@
 // 출력은 프리멀티플라이 알파다(PSO _bPremultipliedAlpha — One/InvSourceAlpha) — 렌더 텍스처에 그려도 알파가 두 번 곱해지지 않는다.
 // 축 정렬 사각형의 꼭짓점은 정점 단계(VSMain)가 화소 경계에 맞춰, 화면 회전과 상관없이 같은 화소를 덮는다.
 // 사각형 원소는 C++ CanvasQuad(Graphics/Canvas/CanvasDrawList.h)와 같은 배치다(CanvasDrawListTest.QuadLayoutMatchesShader).
-// 색각 보정(gv_colorVisionMode)은 여기서 건다 — UI 는 톤맵 뒤에 그리므로 톤맵 쪽 보정이 닿지 않는다. 함수는 톤맵 쪽과 같은 color_vision.hlsli 하나다.
+// 색각 보정(g_colorVisionMode)은 여기서 건다 — UI 는 톤맵 뒤에 그리므로 톤맵 쪽 보정이 닿지 않는다. 함수는 톤맵 쪽과 같은 color_vision.hlsli 하나다.
 
 // 이 셰이더는 루트 상수 블록을 직접 선언한다(binding.hlsli 의 그래픽스 블록 g_SwMaterialCount 대신).
 #define SW_OWN_ROOT_CONSTANTS 1

@@ -8,9 +8,9 @@
 -->
 <Scenario name="editor.panel_close" fixedDelta="0.0166667" timeoutFrames="800" startAfter="Immediately" input="exclusive">
 	<ResizeWindow width="1920" height="1080"/>
-	<Variable name="gv_editorUiScale" value="1"/>
+	<Variable name="g_editorUiScale" value="1"/>
 	<DevCommand line="layout.reset"/>
-	<Variable name="gv_editorWatchPanel" value="input_map"/>
+	<Variable name="g_editorWatchPanel" value="input_map"/>
 	<EditorWaitStable/>
 	<DevCommand line="panel.focus input_map"/>
 	<EditorWaitStable/>
@@ -70,6 +70,6 @@
 	<WaitUntil watch="Editor.PanelOpen" equals="0" timeoutFrames="300"/>
 	<EditorWaitStable/>
 	<Expect watch="Editor.PanelOpen" equals="0"/>
-	<Variable name="gv_editorUiScale" value="0"/>
+	<Variable name="g_editorUiScale" value="0"/>
 	<Pass/>
 </Scenario>

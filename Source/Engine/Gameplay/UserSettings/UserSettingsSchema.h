@@ -64,7 +64,7 @@ namespace sw
     enum class UserSettingTargetType : uint8
     {
         None,           ///< 대상이 없습니다. 게임 코드가 `UserSettingsSubsystem::getValue` 와 변경 통보로 읽습니다(난이도 등).
-        GlobalVariable, ///< 전역 변수(`target="gv_<이름>"`)입니다. `GlobalVariableInfo::setValueFromString` 으로 넣습니다.
+        GlobalVariable, ///< 전역 변수(`target="g_<이름>"`)입니다. `GlobalVariableInfo::setValueFromString` 으로 넣습니다.
         Handler,        ///< 이름 붙은 핸들러(`target="<이름>"`)입니다. `UserSettingsHandlerRegistry` 에서 찾습니다.
         Count,          ///< 끝 표식(종류 수). 값으로 쓰지 않는다
     };

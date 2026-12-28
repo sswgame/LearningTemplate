@@ -283,7 +283,7 @@ SW_TEST_CASE( MemoryProfilerTest, EveryTagHasAName )
 
 /**
  * @brief 태그 순서는 살아 있는 바이트가 큰 것부터이고, 합은 모든 태그의 합이다
- * @details 보고(`-gv_profileFrames`)와 에디터 프로파일러 패널이 같은 순서로 줄을 낸다.
+ * @details 보고(`-g_profileFrames`)와 에디터 프로파일러 패널이 같은 순서로 줄을 낸다.
  */
 SW_TEST_CASE( MemoryProfilerTest, TagOrderFollowsLiveBytes )
 {

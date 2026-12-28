@@ -11,10 +11,10 @@
   실행: App -scenario=dev/game/automation/shooter_3d/shooter_3d_body_views.scenario.xml -unattended (체인: ctest -R Scenario.hub.shooter3d)
 -->
 <Scenario name="game.shooter_3d.shooter_3d_body_views" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstMinigame" value="shooter3d"/>
-	<Variable name="gv_cameraFieldOfView" value="80"/> <!-- 골든은 시야각 80 으로 찍었다(옛 게임 팩의 기본값) -->
+	<Launch variable="g_firstMinigame" value="shooter3d"/>
+	<Variable name="g_cameraFieldOfView" value="80"/> <!-- 골든은 시야각 80 으로 찍었다(옛 게임 팩의 기본값) -->
 	<DevCommand line="camera.preset firstperson"/>
-	<Variable name="gv_hubAutoPlay" value="0"/>
+	<Variable name="g_hubAutoPlay" value="0"/>
 	<AdvanceSimulation frames="40"/> <!-- 보폭 적용이 쌓인 뒤 사진(시간이 내용) -->
 	<Expect watch="Shooter.StrideAppliedCount" atLeast="10"/>
 	<Screenshot file="firstperson_level.ppm"/>

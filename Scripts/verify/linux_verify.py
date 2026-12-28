@@ -430,7 +430,7 @@ def configure_and_build(run: LinuxRun, preset: str, targets: Sequence[str], tsan
 # Xvfb 와 드라이버 환경
 # ------------------------------------------------------------------------------
 SCREEN = '2560x1440x24'  # 체인의 큰 창이 화면 안에 들어오고, 실제 포인터가 창 밖 가운데에 머문다
-WALL_SCALE = '4'  # 소프트웨어 렌더링이라 벽시계 시한을 늘린다(gv_scenarioWallScale)
+WALL_SCALE = '4'  # 소프트웨어 렌더링이라 벽시계 시한을 늘린다(g_scenarioWallScale)
 
 
 def _make_scenario_env(run: LinuxRun, display: int) -> dict[str, str]:
@@ -496,7 +496,7 @@ class Xvfb:
 
 def _make_window_arguments() -> list[str]:
     """Xvfb 화면 왼쪽 위에 창을 두고, 소프트웨어 렌더링만큼 벽시계 시한을 늘린다."""
-    return [app_run.option('WinX', 0), app_run.option('WinY', 0), app_run.variable('gv_scenarioWallScale', WALL_SCALE)]
+    return [app_run.option('WinX', 0), app_run.option('WinY', 0), app_run.variable('g_scenarioWallScale', WALL_SCALE)]
 
 
 # ------------------------------------------------------------------------------
@@ -842,8 +842,8 @@ def _run_stage_command(command: Sequence[str], env: dict[str, str], log_name: st
 
 def _run_stage_action(run: LinuxRun, arguments: list[str]) -> int:
     record = '--record' in arguments  # 체인 전체가 못 도는 구간(앞 단계가 멈춤)의 골든을 기록할 때
-    # 전역 변수(`-gv_이름=값`)와 테스트 거르개(`-test-filter=…`, 에디터 자체 테스트 하나만)는 앱으로 그대로 넘긴다. 시나리오 사본 없이 좁힐 때 쓴다
-    passthrough = ('-gv_', '-test-filter=')
+    # 전역 변수(`-g_이름=값`)와 테스트 거르개(`-test-filter=…`, 에디터 자체 테스트 하나만)는 앱으로 그대로 넘긴다. 시나리오 사본 없이 좁힐 때 쓴다
+    passthrough = ('-g_', '-test-filter=')
     extra = [a for a in arguments if a.startswith(passthrough)]
     arguments = [a for a in arguments if a != '--record' and not a.startswith(passthrough)]
     require_current_build()
@@ -1010,7 +1010,7 @@ def _verify_all(run: LinuxRun, arguments: list[str]) -> tuple[int, str]:
               # 서버 빌드는 Release 단위 실행과 겹쳐 코어를 절반만 쓴다.
               ('서버 빌드', f'{make_build_command(server_dir, max(1, run.jobs // 2))} > {VERIFY_LOGS}/srv.build.log 2>&1; rc=$?; grep -E "error:|FAILED:|undefined reference" {VERIFY_LOGS}/srv.build.log | head -n 20 | cut -c1-220; exit $rc',
                f'{VERIFY_LOGS}/srv.build.log', ''),
-              ('서버 기동', f'cd {server_dir} && timeout {read_script_time_limit("_linuxServerStartSeconds"):g} ./Bin/Server -gv_serverExitAfterTicks=60 > {VERIFY_LOGS}/srv.run.log 2>&1',
+              ('서버 기동', f'cd {server_dir} && timeout {read_script_time_limit("_linuxServerStartSeconds"):g} ./Bin/Server -g_serverExitAfterTicks=60 > {VERIFY_LOGS}/srv.run.log 2>&1',
                f'{VERIFY_LOGS}/srv.run.log', ''),
               ('서버 단위', f'rm -f {server_unit}.json; cd {server_dir} && timeout {read_script_time_limit("_linuxServerUnitSeconds"):g} ./Bin/Server --test --test-report={server_unit}.json '
                          f'> {server_unit}.log 2>&1; rc=$?; grep -E "case run|FAILED|NO TESTS" {server_unit}.log | cut -c1-140; exit $rc',
@@ -1045,7 +1045,7 @@ def _verify_server(run: LinuxRun, arguments: list[str]) -> tuple[int, str]:
         ('서버 빌드', lambda: run_cmake(['--build', '--preset', LINUX_RELEASE_SERVER_PRESET], cwd=REPO, capture=False)),
         ('서버 단위', lambda: run_process([server, '--test', f'--test-report={build_dir / "server.unit.json"}'], cwd=build_dir, capture=False,
                                       timeout_seconds=read_script_time_limit('_linuxServerUnitSeconds'))),
-        ('서버 기동', lambda: run_process([server, '-gv_serverExitAfterTicks=60'], cwd=build_dir, capture=False,
+        ('서버 기동', lambda: run_process([server, '-g_serverExitAfterTicks=60'], cwd=build_dir, capture=False,
                                       timeout_seconds=read_script_time_limit('_linuxServerStartSeconds'))),
         ('서버 리플레이', lambda: run_process([sys.executable, REPO / 'Scripts', 'replay-session', 'run', '--preset', LINUX_RELEASE_SERVER_PRESET], cwd=REPO, capture=False)),
     )

@@ -25,14 +25,14 @@ test('blankComments keeps strings, positions and line numbers', () => {
 });
 
 test('blankComments does not treat a URL inside a string as a comment', () => {
-    const text = 'SW_GLOBAL_VARIABLE( sw::string, gv_url, "https://example.com", "d" );';
+    const text = 'SW_GLOBAL_VARIABLE( sw::string, g_url, "https://example.com", "d" );';
     assert.equal(CppTextUtil.blankComments(text), text);
 });
 
 test('splitMacroArguments splits on top-level commas only', () => {
-    const text = 'M( int32, gv_x, foo( 1, 2 ), "a, (b)", { 3, 4 } )';
+    const text = 'M( int32, g_x, foo( 1, 2 ), "a, (b)", { 3, 4 } )';
     const result = CppTextUtil.splitMacroArguments(text, text.indexOf('('));
-    assert.deepEqual(result.listArgument, ['int32', 'gv_x', 'foo( 1, 2 )', '"a, (b)"', '{ 3, 4 }']);
+    assert.deepEqual(result.listArgument, ['int32', 'g_x', 'foo( 1, 2 )', '"a, (b)"', '{ 3, 4 }']);
     assert.equal(result.closeIndex, text.length - 1);
     assert.equal(CppTextUtil.splitMacroArguments('M( a, b', 1), null);
 });
@@ -41,15 +41,15 @@ test('findMacroCalls skips preprocessor directives and their continuation lines'
     const text = [
         '#define SW_GLOBAL_VARIABLE( type, name, defaultValue, desc ) \\',
         '    SW_GLOBAL_VARIABLE( type, name, defaultValue, desc )',
-        '// SW_GLOBAL_VARIABLE( int32, gv_comment, 0, "c" );',
-        'SW_GLOBAL_VARIABLE( bool, gv_multi, false,',
+        '// SW_GLOBAL_VARIABLE( int32, g_comment, 0, "c" );',
+        'SW_GLOBAL_VARIABLE( bool, g_multi, false,',
         '                    "first "',
         '                    "second" );',
     ].join('\r\n');
     const listCall = CppTextUtil.findMacroCalls(CppTextUtil.blankComments(text), /\b(SW_GLOBAL_VARIABLE)\s*\(/g);
     assert.equal(listCall.length, 1);
     assert.equal(listCall[0].lineNumber, 4);
-    assert.equal(listCall[0].listArgument[1], 'gv_multi');
+    assert.equal(listCall[0].listArgument[1], 'g_multi');
     assert.equal(CppTextUtil.parseStringLiteralSequence(listCall[0].listArgument[3]), 'first second');
 });
 

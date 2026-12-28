@@ -53,7 +53,7 @@ namespace sw
         /**
          * @brief 게임 다음에 에디터 모듈 · 확장을 리로드 그래프에 올려 에디터 인스턴스를 세우고, 에디터 렌더 훅 · 창 최소 크기를 겁니다.
          * @details 게임이 먼저, 에디터가 나중입니다(`GameHostLoop::initialize`). 게임이 처음 여는 씬(실행 설정의 시작 씬, 타이틀, 시작 맵)을 요청한 뒤에 에디터가 자기 시작 씬
-         *          (`-gv_editorStartupScene`)을 요청해야, 마지막 요청을 남기는 씬 매니저에서 에디터의 씬이 열립니다.
+         *          (`-g_editorStartupScene`)을 요청해야, 마지막 요청을 남기는 씬 매니저에서 에디터의 씬이 열립니다.
          */
         [[nodiscard]] bool start() override;
 

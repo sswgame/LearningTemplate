@@ -8,16 +8,16 @@
   실행: App -scenario=dev/game/automation/shooter_3d/shooter_3d_autoplay.scenario.xml -unattended (체인: ctest -R Scenario.hub.shooter3d)
 -->
 <Scenario name="game.shooter_3d.shooter_3d_autoplay" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstMinigame" value="shooter3d"/>
-	<Variable name="gv_cameraFieldOfView" value="80"/> <!-- 골든은 시야각 80 으로 찍었다(옛 게임 팩의 기본값) -->
-	<Variable name="gv_hubAutoPlay" value="1"/>
+	<Launch variable="g_firstMinigame" value="shooter3d"/>
+	<Variable name="g_cameraFieldOfView" value="80"/> <!-- 골든은 시야각 80 으로 찍었다(옛 게임 팩의 기본값) -->
+	<Variable name="g_hubAutoPlay" value="1"/>
 	<!-- 스위치가 바뀐 틱 뒤 플러시가 빙의를 옮긴다 -->
 	<WaitUntil watch="Shooter.PlayerControllerType" is="AI" timeoutFrames="10"/>
 	<WaitUntil watch="Shooter.ShotCount" atLeast="3" timeout="10"/>
 	<WaitUntil watch="Shooter.EnemyHitCount" atLeast="1" timeout="10"/>
 	<Screenshot file="cctv.ppm"/> <!-- 렌더 정착이 CCTV(초당 열 번)가 다시 그려지기를 기다린다(RenderExtraViewDraw) -->
 	<AdvanceSimulation frames="1"/> <!-- 사진 프레임과 자동 플레이 끄기를 다른 프레임에 둔다(프레임 경계) -->
-	<Variable name="gv_hubAutoPlay" value="0"/>
+	<Variable name="g_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Shooter.PlayerControllerType" is="Player" timeoutFrames="10"/>
 	<!-- 돌려받은 플레이어 조종자에게 키가 먹는다 — 자동 플레이는 권총을 고르지 않으니 3 번 키(Weapon3)로 권총이 되면 사람의 입력이다 -->
 	<Tap slot="Key.Digit3" hold="1"/>

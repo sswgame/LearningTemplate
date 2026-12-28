@@ -1,6 +1,6 @@
 /**
  * @file SceneCellSplitter.h
- * @brief 스트리밍하는 씬 문서(`SceneSettings::_bStreaming`)의 씬 오브젝트를 격자 셀로 나눕니다 — 소스 실행(`gv_sceneStreamSourceCells`) · 에디터 미리보기 · 쿠킹(DevTools `SceneCooker`)이 같은 나누기를 쓴다.
+ * @brief 스트리밍하는 씬 문서(`SceneSettings::_bStreaming`)의 씬 오브젝트를 격자 셀로 나눕니다 — 소스 실행(`g_sceneStreamSourceCells`) · 에디터 미리보기 · 쿠킹(DevTools `SceneCooker`)이 같은 나누기를 쓴다.
  * @details 언리얼 World Partition 의 런타임 해시 생성이 에디터 재생과 쿠킹에서 같은 함수인 자리다. 런타임이 소스 씬도 셀로 열어 엔진에 있고, 쿠커는 부르기만 한다.
  */
 #pragma once

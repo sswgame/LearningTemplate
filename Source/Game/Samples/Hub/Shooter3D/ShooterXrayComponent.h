@@ -1,6 +1,6 @@
 /**
  * @file ShooterXrayComponent.h
- * @brief 킬캠이 명중에서 멈춘 동안 맞은 몸을 뼈대로 보이는 X선 연출입니다(스나이퍼 엘리트의 X선 킬캠). 잔혹 표현을 끄면(`gv_gore`) 하지 않는다.
+ * @brief 킬캠이 명중에서 멈춘 동안 맞은 몸을 뼈대로 보이는 X선 연출입니다(스나이퍼 엘리트의 X선 킬캠). 잔혹 표현을 끄면(`g_gore`) 하지 않는다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
@@ -82,7 +82,7 @@ namespace sw
         PROPERTY( Category = "X-Ray", DisplayName = "Organs", Tooltip = "Organ drawn at a hit in a zone (zones without one show bones only)" )
         vector<ShooterXrayOrgan> _organs{};
 
-        // 아래는 연출 상태라 `RuntimeState` 가 아니다 — 킬캠 연출은 리플레이에 실리지 않는 명령 · 사용자 설정(`gv_gore`)을 따라 달라져, 해시에 접으면 재생이 갈린다.
+        // 아래는 연출 상태라 `RuntimeState` 가 아니다 — 킬캠 연출은 리플레이에 실리지 않는 명령 · 사용자 설정(`g_gore`)을 따라 달라져, 해시에 접으면 재생이 갈린다.
         PROPERTY( Transient )
         GameObjectHandle _hiddenBody{};
         /** @brief 보일 명중이 없다는 `_wantedHit` 값입니다. */

@@ -6,7 +6,7 @@
   실행: App -scenario=dev/game/automation/rendering/impostor_forest.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.rendering.impostor_forest" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="guid:eecff4a389757df1f99601fe6a4a7833"/>
+	<Launch variable="g_firstScene" value="guid:eecff4a389757df1f99601fe6a4a7833"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 
 	<!-- ① 메시 숲 -->

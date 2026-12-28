@@ -796,7 +796,7 @@ namespace sw
             child._bLaunched        = child._process.launch( child._command, child._params );
             if ( child._bLaunched == false )
             {
-                // 명령줄 전체는 적지 않는다 — 넘겨받은 인자에 비밀(`-gv_…` 비밀 변수 · 토큰)이 들 수 있다. 실행 파일과 백엔드면 무엇을 띄우지 못했는지 안다.
+                // 명령줄 전체는 적지 않는다 — 넘겨받은 인자에 비밀(`-g_…` 비밀 변수 · 토큰)이 들 수 있다. 실행 파일과 백엔드면 무엇을 띄우지 못했는지 안다.
                 SW_LOG_ERROR_ID( "ScenarioPerBackend.PerBackendCouldNot2", "[Scenario] per-backend: could not launch %# for %#", params._executablePath.str(), child._backend.c_str() );
                 child._exitCode = AutomationExitCodeUtil::getExitStatus( AutomationResult::Failed ); // 띄우지 못한 자식은 결과가 실패다(숫자 -1 로 남겨 뒤에서 다시 바꾸지 않는다)
                 return;

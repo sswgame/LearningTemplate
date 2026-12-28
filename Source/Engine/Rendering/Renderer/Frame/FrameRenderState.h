@@ -294,11 +294,11 @@ namespace sw
         vector<SmokeHoleDrawData> _frameSmokeHoles{};
         /** @brief 이번 프레임의 가닥 머리카락 그룸입니다(패킷 `_strandHairs`). `_strandHairRenderer` 가 기록 전에 읽습니다. */
         vector<StrandHairDrawData> _frameStrandHairs{};
-        /// @brief 가닥 머리카락의 GPU 상태 · 시뮬레이션 · 그리기입니다(`gv_strandHair`).
+        /// @brief 가닥 머리카락의 GPU 상태 · 시뮬레이션 · 그리기입니다(`g_strandHair`).
         StrandHairRenderer _strandHairRenderer{};
         /** @brief 이번 프레임의 항적 원천입니다(패킷 `_waterWakes`). `_waterRipple` 이 엔진 상수 시드 앞에서 읽습니다. */
         vector<WaterWakeDrawData> _frameWaterWakes{};
-        /// @brief 물 잔물결 층(항적 · 물거품)의 GPU 상태 · 시뮬레이션입니다(`gv_waterRipple`).
+        /// @brief 물 잔물결 층(항적 · 물거품)의 GPU 상태 · 시뮬레이션입니다(`g_waterRipple`).
         WaterRippleRenderer _waterRipple{};
         /** @brief 지역 안개 볼륨 구조 버퍼(volumetric_fog.hlsl `g_SwLocalFogVolumes`)의 원소 하나입니다. 칸은 셰이더와 함께 컴파일하는 local_fog_volume_data.hlsli 에 있다. */
         using GPULocalFogVolume = shadermath::LocalFogVolumeData;
@@ -312,7 +312,7 @@ namespace sw
         TextureHandle             _skyHdriLoad{};                     ///< HDRI 하늘 텍스처의 로드 핸들입니다(참조를 쥔다). 스카이 패스가 준비된 것만 읽는다
         SurfaceDeformBinding      _surfaceDeform{};                   ///< 이번 프레임의 표면 변형 층(패킷에서 — 핸들이 참조를 쥔다). 준비된 텍스처는 모든 패스가 건다(`FrameRecorder::registerSurfaceDeformLayer`), 창은 프레임 시드(`FrameRenderer::updateEngineConstants`)
         FrameRainOcclusion        _rainOcclusion{};                   ///< 비 가림 맵(깊이 · 컬링 입력 · 강수 사본) — 씬이 켜지 않으면 비어 있다
-        FrameVirtualShadow        _virtualShadow{};                   ///< 방향광의 가상 그림자 페이지(풀 · 컬링 입력) — `gv_virtualShadowMap` 이 꺼지면 비어 있다
+        FrameVirtualShadow        _virtualShadow{};                   ///< 방향광의 가상 그림자 페이지(풀 · 컬링 입력) — `g_virtualShadowMap` 이 꺼지면 비어 있다
         MaterialGlobals           _materialGlobals{};                 ///< 이번 프레임의 전역 머티리얼 값(패킷에서) — 프레임 시드가 PassCB `g_MaterialGlobal*` 에 쓴다(`FrameRenderer::updateEngineConstants`)
         float32                   _previousEnvironmentTime{ 0.0f };   ///< 지난번 그린 프레임의 환경 시간(`MaterialGlobals::selectPreviousEnvironmentTime`) — PassCB `g_PreviousEnvironmentTime`
         /** @brief 2D 빛 쿠키 아틀라스입니다(칸 나누기 · 쿠키 텍스처 수명 · 아틀라스 렌더 타깃). */
@@ -347,7 +347,7 @@ namespace sw
          */
         TemporalJitterSequence _temporalJitter{};
         /**
-         * @brief 셰이더 메시지 링(`-gv_gpuMessages`)입니다. 모든 패스의 셰이더가 u7 로 쓴다(명령 컨텍스트가 PSO 마다 건다).
+         * @brief 셰이더 메시지 링(`-g_gpuMessages`)입니다. 모든 패스의 셰이더가 u7 로 쓴다(명령 컨텍스트가 PSO 마다 건다).
          * @details 업로드 단계가 선택을 올리고(`prepareGPUMessageControl`) `FramePassRecorder::beginFrame` 이 앞 프레임들의 기록을 로그로 내며(`poll`), 컴퓨트 뒤에 되읽기를 요청한다(`requestReadback`) — 그래픽스 패스의 기록은 다음 프레임의 사본에 실린다(누적 카운터라 잃지 않는다).
          *          꺼져 있으면 비어 있다.
          */

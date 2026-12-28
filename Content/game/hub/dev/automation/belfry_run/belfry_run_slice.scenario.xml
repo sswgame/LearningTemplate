@@ -6,7 +6,7 @@
   실행: App -scenario=dev/game/automation/belfry_run/belfry_run_slice.scenario.xml -unattended (체인: ctest -R Scenario.game.belfry_run)
 -->
 <Scenario name="game.belfry_run.belfry_run_slice" fixedDelta="0.0166667" timeoutFrames="7200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstMinigame" value="belfryrun"/>
+	<Launch variable="g_firstMinigame" value="belfryrun"/>
 	<WaitUntil watch="ActionPlatformer.State" is="Playing" timeoutFrames="120"/>
 	<!-- 앞 실행의 진행을 지운다 -->
 	<DevCommand line="actionplatformer.reset_rogue BelfryGameMode"/>

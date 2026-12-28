@@ -26,7 +26,7 @@ namespace
         { return interaction; } );
     }
 
-    /** @brief 자기만의 매니저에 변수 넷(테스트용 하나 포함)을 둡니다 — 모듈 · 이름 순은 gv_beta, gv_zeta(ModA), gv_alpha(ModB)입니다. */
+    /** @brief 자기만의 매니저에 변수 넷(테스트용 하나 포함)을 둡니다 — 모듈 · 이름 순은 g_beta, g_zeta(ModA), g_alpha(ModB)입니다. */
     struct GlobalVariablesViewModelTest
     {
         GlobalVariableManager    _manager;
@@ -44,10 +44,10 @@ namespace
             , _model{ _history }
             , _value{ 0 }
         {
-            SW_EXPECT_TRUE( _manager.registerVariable( "gv_zeta", _value, int32{ 0 }, "last letter", "", "ModA" ) );
-            SW_EXPECT_TRUE( _manager.registerVariable( "gv_alpha", _value, int32{ 0 }, "first letter", "", "ModB" ) );
-            SW_EXPECT_TRUE( _manager.registerVariable( "gv_beta", _value, int32{ 0 }, "second letter", "", "ModA" ) );
-            SW_EXPECT_TRUE( _manager.registerVariable( "gv_testOnly", _value, int32{ 0 }, "switch", "", "ModA", true ) );
+            SW_EXPECT_TRUE( _manager.registerVariable( "g_zeta", _value, int32{ 0 }, "last letter", "", "ModA" ) );
+            SW_EXPECT_TRUE( _manager.registerVariable( "g_alpha", _value, int32{ 0 }, "first letter", "", "ModB" ) );
+            SW_EXPECT_TRUE( _manager.registerVariable( "g_beta", _value, int32{ 0 }, "second letter", "", "ModA" ) );
+            SW_EXPECT_TRUE( _manager.registerVariable( "g_testOnly", _value, int32{ 0 }, "switch", "", "ModA", true ) );
         }
 
         /** @brief 훑기가 끝날 때까지 폴링합니다(작업 시스템이 있으면 워커가 돈다). 시한 안에 끝나면 true 입니다. */
@@ -64,9 +64,9 @@ SW_TEST_CASE_F( GlobalVariablesViewModelTest, ListSortsByModuleThenNameAndHidesT
     const vector<GlobalVariableInfo*>& visibleList = _model.refreshVariableList( _manager, "" );
 
     SW_REQUIRE_EQUAL( size_t{ 3 }, visibleList.size() );
-    SW_EXPECT_TRUE( visibleList[0]->_name == "gv_beta" );
-    SW_EXPECT_TRUE( visibleList[1]->_name == "gv_zeta" );
-    SW_EXPECT_TRUE( visibleList[2]->_name == "gv_alpha" );
+    SW_EXPECT_TRUE( visibleList[0]->_name == "g_beta" );
+    SW_EXPECT_TRUE( visibleList[1]->_name == "g_zeta" );
+    SW_EXPECT_TRUE( visibleList[2]->_name == "g_alpha" );
     SW_EXPECT_EQUAL( 3u, _model.getTotalVariableCount() );
 }
 
@@ -75,7 +75,7 @@ SW_TEST_CASE_F( GlobalVariablesViewModelTest, FilterMatchesNameDescriptionAndMod
     SW_EXPECT_EQUAL( size_t{ 1 }, _model.refreshVariableList( _manager, "ALPHA" ).size() );
     SW_EXPECT_EQUAL( size_t{ 1 }, _model.refreshVariableList( _manager, "last letter" ).size() );
     SW_EXPECT_EQUAL( size_t{ 2 }, _model.refreshVariableList( _manager, "moda" ).size() );
-    SW_EXPECT_TRUE( _model.refreshVariableList( _manager, "gv_testOnly" ).empty() );
+    SW_EXPECT_TRUE( _model.refreshVariableList( _manager, "g_testOnly" ).empty() );
     SW_EXPECT_TRUE( _model.refreshVariableList( _manager, "no such variable" ).empty() );
     SW_EXPECT_EQUAL( 3u, _model.getTotalVariableCount() ); // 수는 필터 전이다
 }
@@ -87,11 +87,11 @@ SW_TEST_CASE_F( GlobalVariablesViewModelTest, ListRebuildsOnlyWhenFilterOrRegist
     (void)_model.refreshVariableList( _manager, "gv" );
     SW_EXPECT_EQUAL( 1u, _model.getListRebuildCount() );
 
-    (void)_model.refreshVariableList( _manager, "gv_" );
+    (void)_model.refreshVariableList( _manager, "g_" );
     SW_EXPECT_EQUAL( 2u, _model.getListRebuildCount() );
 
     _manager.unregisterVariablesByModule( "ModB" );
-    SW_EXPECT_EQUAL( size_t{ 2 }, _model.refreshVariableList( _manager, "gv_" ).size() );
+    SW_EXPECT_EQUAL( size_t{ 2 }, _model.refreshVariableList( _manager, "g_" ).size() );
     SW_EXPECT_EQUAL( 3u, _model.getListRebuildCount() );
     SW_EXPECT_EQUAL( 2u, _model.getTotalVariableCount() );
 }
@@ -111,19 +111,19 @@ SW_TEST_CASE_F( GlobalVariablesViewModelTest, ModuleRangesCoverTheFilteredList )
 
 SW_TEST_CASE_F( GlobalVariablesViewModelTest, PinToggleAppliesOnNextRefreshOnly )
 {
-    _model.requestTogglePin( "gv_beta" );
-    SW_EXPECT_FALSE( _model.isPinned( "gv_beta" ) ); // 핀 섹션을 도는 중일 수 있어 미룬다
+    _model.requestTogglePin( "g_beta" );
+    SW_EXPECT_FALSE( _model.isPinned( "g_beta" ) ); // 핀 섹션을 도는 중일 수 있어 미룬다
 
     (void)_model.refreshVariableList( _manager, "" );
-    SW_EXPECT_TRUE( _model.isPinned( "gv_beta" ) );
+    SW_EXPECT_TRUE( _model.isPinned( "g_beta" ) );
     SW_EXPECT_EQUAL( size_t{ 1 }, _model.getPinnedVariables().size() );
 
     (void)_model.refreshVariableList( _manager, "" ); // 요청은 한 번만 적용한다
-    SW_EXPECT_TRUE( _model.isPinned( "gv_beta" ) );
+    SW_EXPECT_TRUE( _model.isPinned( "g_beta" ) );
 
-    _model.requestTogglePin( "gv_beta" );
+    _model.requestTogglePin( "g_beta" );
     (void)_model.refreshVariableList( _manager, "" );
-    SW_EXPECT_FALSE( _model.isPinned( "gv_beta" ) );
+    SW_EXPECT_FALSE( _model.isPinned( "g_beta" ) );
 }
 
 SW_TEST_CASE( GlobalVariablesViewModelPresetTest, DisplayNameDropsFolderAndSuffix )
@@ -209,8 +209,8 @@ SW_TEST_CASE( GlobalVariablesViewModelUndoTest, EditsPresetAndResetAllUndoAsOneS
     EditInteraction          interaction = EditInteraction::Commit;
     EditorStateTextHistory   history{ stack, readInteraction( interaction ) };
     GlobalVariablesViewModel model{ history };
-    GlobalVariableInfo*      pCulling = GlobalVariablesViewModel::findVariable( "gv_shadowCascadeCulling" );
-    GlobalVariableInfo*      pOther   = GlobalVariablesViewModel::findVariable( "gv_motionBlur" );
+    GlobalVariableInfo*      pCulling = GlobalVariablesViewModel::findVariable( "g_shadowCascadeCulling" );
+    GlobalVariableInfo*      pOther   = GlobalVariablesViewModel::findVariable( "g_motionBlur" );
     SW_REQUIRE_TRUE( pCulling != nullptr && pOther != nullptr );
     const bool bCulling = pCulling->getValue<bool>();
     const bool bOther   = pOther->getValue<bool>();
@@ -231,8 +231,8 @@ SW_TEST_CASE( GlobalVariablesViewModelUndoTest, EditsPresetAndResetAllUndoAsOneS
     SW_EXPECT_FALSE( model.takeUndoMoved() );
 
     const AbsolutePath presetPath = test::makeScratchPath( "undo.gvpreset.xml" );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( presetPath, bCulling ? R"(<GlobalVariablesPreset><Var name="gv_shadowCascadeCulling" value="false"/></GlobalVariablesPreset>)"
-                                                               : R"(<GlobalVariablesPreset><Var name="gv_shadowCascadeCulling" value="true"/></GlobalVariablesPreset>)" )
+    SW_REQUIRE_TRUE( FileUtil::writeFile( presetPath, bCulling ? R"(<GlobalVariablesPreset><Var name="g_shadowCascadeCulling" value="false"/></GlobalVariablesPreset>)"
+                                                               : R"(<GlobalVariablesPreset><Var name="g_shadowCascadeCulling" value="true"/></GlobalVariablesPreset>)" )
                          .has_value() );
     SW_REQUIRE_TRUE( model.loadPreset( presetPath ) );
     SW_EXPECT_TRUE( pCulling->getValue<bool>() != bCulling );
@@ -254,8 +254,8 @@ SW_TEST_CASE( GlobalVariablesViewModelUndoTest, EditsPresetAndResetAllUndoAsOneS
  */
 SW_TEST_CASE( GlobalVariablesViewModelScopeTest, FindsVariablesThroughTheEditorScope )
 {
-    SW_EXPECT_TRUE( GlobalVariablesViewModel::findVariable( "gv_editorPanelTimes" ) != nullptr );
-    SW_EXPECT_TRUE( GlobalVariablesViewModel::findVariable( "gv_noSuchVariableForTheScopeTest" ) == nullptr );
+    SW_EXPECT_TRUE( GlobalVariablesViewModel::findVariable( "g_editorPanelTimes" ) != nullptr );
+    SW_EXPECT_TRUE( GlobalVariablesViewModel::findVariable( "g_noSuchVariableForTheScopeTest" ) == nullptr );
 }
 
 SW_TEST_FILE_END()

@@ -5,8 +5,8 @@
   실행: App -scenario=dev/game/automation/meadow_village/meadow_village_coop_party.scenario.xml -unattended
 -->
 <Scenario name="game.meadow_village.meadow_village_coop_party" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstMinigame" value="meadowvillage"/>
-	<Variable name="gv_hubAutoPlay" value="0"/>
+	<Launch variable="g_firstMinigame" value="meadowvillage"/>
+	<Variable name="g_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Clock.Hour" atLeast="5.8" timeoutFrames="10"/> <!-- 디렉터가 첫 틱에 첫 자리의 일지 · 가방을 열었다 -->
 	<!-- 새싹이를 데려가려면 첫 부탁(meadow_request)이 끝나야 한다 — 이틀째에 밭 수입 50G 로 과수원이 선다 -->
 	<AdvanceGameTime hours="24"/>

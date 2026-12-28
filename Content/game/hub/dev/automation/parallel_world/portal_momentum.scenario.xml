@@ -5,7 +5,7 @@
   실행: ctest -R Scenario.parallel_world.portal_momentum
 -->
 <Scenario name="game.parallel_world.portal_momentum" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstMinigame" value="parallelworld"/>
+	<Launch variable="g_firstMinigame" value="parallelworld"/>
 	<WaitUntil watch="Minigame.Active" is="parallelworld" timeoutWall="60"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<!-- 발밑 바닥에 A, 오른쪽 벽에 B. 상자가 지나갈 길에서 플레이어를 비킨다 -->

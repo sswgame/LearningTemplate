@@ -173,7 +173,7 @@ namespace sw
         /** @brief 팩 설정을 읽은 뒤 부르는 파생 초기화 훅입니다. */
         virtual bool onInitialize() { return true; }
         /**
-         * @brief 파생 초기화(`onInitialize`)가 통과한 뒤 첫 씬을 엽니다. 기본은 gamesettings 의 첫 씬입니다(`GameSceneSubsystem::requestFirstScene` — `-gv_firstScene` > 타이틀 씬 > 시작 맵).
+         * @brief 파생 초기화(`onInitialize`)가 통과한 뒤 첫 씬을 엽니다. 기본은 gamesettings 의 첫 씬입니다(`GameSceneSubsystem::requestFirstScene` — `-g_firstScene` > 타이틀 씬 > 시작 맵).
          * @details 언리얼 `UGameInstance::StartGameInstance` 가 설정의 기본 맵을 여는 자리다 — 게임마다 `onInitialize` 끝에 같은 요청을 적지 않는다. 시작 맵은 gamesettings 의 필수 칸이라
          *          없으면 읽기에서 멈춘다(폴백 없음). 요청 실패는 씬 흐름이 알리고, 살아 있는 월드 위에 다시 선 인스턴스(핫 리로드)는 요청하지 않는다. 에디터가 자기 시작 씬을 열면
          *          그 요청이 뒤에 와서 이긴다. 첫 씬 대신 자기 장면을 세우는 게임(벤치)만 오버라이드한다.

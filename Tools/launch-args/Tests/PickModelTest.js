@@ -15,10 +15,10 @@ const PickModel = require('../Source/PickModel');
 
 const { EntryType } = LaunchArgumentUtil;
 
-const kSceneEntry = Object.freeze({ name: 'gv_scene', valueType: ValueType.String, defaultText: '', listEnumerator: [] });
-const kModeEntry = Object.freeze({ name: 'gv_mode', valueType: ValueType.Enum, defaultText: 'Lit', listEnumerator: ['Lit', 'Unlit', 'Wireframe'] });
-const kCountEntry = Object.freeze({ name: 'gv_count', valueType: ValueType.Integer, defaultText: '4', listEnumerator: [] });
-const kFlagEntry = Object.freeze({ name: 'gv_flag', valueType: ValueType.Boolean, defaultText: 'false', listEnumerator: [] });
+const kSceneEntry = Object.freeze({ name: 'g_scene', valueType: ValueType.String, defaultText: '', listEnumerator: [] });
+const kModeEntry = Object.freeze({ name: 'g_mode', valueType: ValueType.Enum, defaultText: 'Lit', listEnumerator: ['Lit', 'Unlit', 'Wireframe'] });
+const kCountEntry = Object.freeze({ name: 'g_count', valueType: ValueType.Integer, defaultText: '4', listEnumerator: [] });
+const kFlagEntry = Object.freeze({ name: 'g_flag', valueType: ValueType.Boolean, defaultText: 'false', listEnumerator: [] });
 
 /** @brief 목록을 `[label, description]` 쌍으로 줄입니다. */
 function summarize(listPick) {
@@ -32,14 +32,14 @@ function makePickContext() {
     });
     const makeArgument = (name, spelling, valueType, defaultText, description, group, label) => ({ name, listSpelling: [spelling], valueType, defaultText, description, group, label });
     const selection = LaunchArgumentUtil.makeEmptySelection();
-    selection.mapGlobalVariable.set('gv_scene', { bEnabled: true, value: 'a.scene' });
+    selection.mapGlobalVariable.set('g_scene', { bEnabled: true, value: 'a.scene' });
     selection.mapArgument.set('WIDTH', { bEnabled: false, value: '800', spelling: 'W' });
     return {
         catalog: {
             listGlobalVariable: [
-                makeVariable('gv_count', 'int32', ValueType.Integer, '4', 'How many'),
-                makeVariable('gv_game', 'int32', ValueType.Integer, '0', 'Other game only', { variantName: 'Other', variantCacheVariable: 'GAME' }),
-                makeVariable('gv_scene', 'sw::GlobalString', ValueType.String, '', 'First scene'),
+                makeVariable('g_count', 'int32', ValueType.Integer, '4', 'How many'),
+                makeVariable('g_game', 'int32', ValueType.Integer, '0', 'Other game only', { variantName: 'Other', variantCacheVariable: 'GAME' }),
+                makeVariable('g_scene', 'sw::GlobalString', ValueType.String, '', 'First scene'),
             ],
             listArgument: [
                 makeArgument('WIDTH', 'W', ValueType.Integer, '1280', 'Window width', kGeneralGroup, 'WIDTH'),
@@ -52,7 +52,7 @@ function makePickContext() {
         },
         selection,
         profile: CatalogProfile.makeEmptyProfile(),
-        options: { commandLine: { prefix: '-', separator: '=' }, namePrefix: 'gv_', mapCacheValue: { GAME: 'Hub' } },
+        options: { commandLine: { prefix: '-', separator: '=' }, namePrefix: 'g_', mapCacheValue: { GAME: 'Hub' } },
         buildContext: { bKnown: true, mapCacheValue: { GAME: 'Hub' } },
         workspaceRoot: '',
     };
@@ -61,19 +61,19 @@ function makePickContext() {
 test('makeEntryPickList lists what is on first, then groups, arguments and variables of this build', () => {
     const pickContext = makePickContext();
     assert.deepEqual(PickModel.makeEntryPickList(pickContext).map((pick) => [pick.entryType, pick.name, pick.label, pick.description, pick.detail]), [
-        [EntryType.GlobalVariable, 'gv_scene', '$(check) -gv_scene', '= a.scene', 'First scene'],
+        [EntryType.GlobalVariable, 'g_scene', '$(check) -g_scene', '= a.scene', 'First scene'],
         [EntryType.ExclusiveGroup, 'rhi', 'RHI', '지정 안 함 · 기본값 DirectX12', ''],
         [EntryType.Argument, 'WIDTH', '-W', 'int · 기본값 1280', 'Window width'],
         [EntryType.Argument, 'EDITOR', '-EnableEditor', '플래그', 'Loads the editor'],
-        [EntryType.GlobalVariable, 'gv_count', '-gv_count', 'int32 · 기본값 4', 'How many'],
-    ], 'gv_game belongs to another game and is left out');
+        [EntryType.GlobalVariable, 'g_count', '-g_count', 'int32 · 기본값 4', 'How many'],
+    ], 'g_game belongs to another game and is left out');
 
     pickContext.selection.mapExclusiveChoice.set('rhi', 'DX11');
     pickContext.selection.mapArgument.set('EDITOR', { bEnabled: true, value: 'true', spelling: 'EnableEditor' });
-    pickContext.selection.mapGlobalVariable.set('gv_game', { bEnabled: true, value: '2' });
+    pickContext.selection.mapGlobalVariable.set('g_game', { bEnabled: true, value: '2' });
     const listOn = PickModel.makeEntryPickList(pickContext).filter((pick) => pick.bEnabled);
-    assert.deepEqual(listOn.map((pick) => [pick.text, pick.description]), [['RHI', '-dx11'], ['-EnableEditor', ''], ['-gv_game', '= 2'], ['-gv_scene', '= a.scene']]);
-    assert.ok(listOn.find((pick) => pick.name === 'gv_game').detail.includes('Other'), 'a variable that is on but not in this build says so');
+    assert.deepEqual(listOn.map((pick) => [pick.text, pick.description]), [['RHI', '-dx11'], ['-EnableEditor', ''], ['-g_game', '= 2'], ['-g_scene', '= a.scene']]);
+    assert.ok(listOn.find((pick) => pick.name === 'g_game').detail.includes('Other'), 'a variable that is on but not in this build says so');
 });
 
 test('makeExclusiveChoicePickList starts with no choice and marks the chosen flag', () => {
@@ -147,8 +147,8 @@ test('makePresetPickList shows what loading passes and marks shared presets', ()
 });
 
 test('makeEntryEdit gives the same intents the view sends', () => {
-    assert.deepEqual(PickModel.makeEntryEdit(EntryType.GlobalVariable, 'gv_count', { action: PickModel.PickAction.Set, value: '8' }),
-        { type: 'setGlobalVariable', name: 'gv_count', value: '8', bEnabled: true });
+    assert.deepEqual(PickModel.makeEntryEdit(EntryType.GlobalVariable, 'g_count', { action: PickModel.PickAction.Set, value: '8' }),
+        { type: 'setGlobalVariable', name: 'g_count', value: '8', bEnabled: true });
     assert.deepEqual(PickModel.makeEntryEdit(EntryType.Argument, 'SCENARIO', { action: PickModel.PickAction.Set, value: 'a,b' }),
         { type: 'setArgument', name: 'SCENARIO', value: 'a,b', bEnabled: true });
     assert.deepEqual(PickModel.makeEntryEdit(EntryType.Argument, 'SCENARIO', { action: PickModel.PickAction.Disable, value: '' }),

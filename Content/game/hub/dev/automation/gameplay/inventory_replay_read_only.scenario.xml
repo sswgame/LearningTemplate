@@ -6,7 +6,7 @@
   실행: App -scenario=dev/game/automation/gameplay/inventory_replay_read_only.scenario.xml -unattended
 -->
 <Scenario name="game.gameplay.inventory_replay_read_only" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="guid:5e4824070a8d6dfc5280c9330cd91a9b"/>
+	<Launch variable="g_firstScene" value="guid:5e4824070a8d6dfc5280c9330cd91a9b"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Appearance.Idle" target="Player" equals="1" timeoutFrames="300"/>
 	<DevCommand line="item.pickup Player PotionPile"/>

@@ -19,12 +19,12 @@
 
 namespace sw
 {
-    /** @brief `-gv_stressTestSurfaceTrailWalkers=N`: 표면 도장 부하(`SurfaceTrailLoadComponent`)에서 자국을 남기며 걷는 것의 수입니다. */
-    SW_TEST_GLOBAL_VARIABLE_RANGE( int32, gv_stressTestSurfaceTrailWalkers, 0, "표면 도장 부하에서 프레임마다 띠 도장 하나를 찍는 걷는 것의 수 (0=사용 안 함)", 0, MathUtil::kMaxInt32 );
+    /** @brief `-g_stressTestSurfaceTrailWalkers=N`: 표면 도장 부하(`SurfaceTrailLoadComponent`)에서 자국을 남기며 걷는 것의 수입니다. */
+    SW_TEST_GLOBAL_VARIABLE_RANGE( int32, g_stressTestSurfaceTrailWalkers, 0, "표면 도장 부하에서 프레임마다 띠 도장 하나를 찍는 걷는 것의 수 (0=사용 안 함)", 0, MathUtil::kMaxInt32 );
 
     /**
      * @class SurfaceTrailLoadComponent
-     * @brief 걷는 것 N 개(`-gv_stressTestSurfaceTrailWalkers`)가 프레임마다 띠 도장 하나씩을 표면 변형 층에 찍게 합니다(부하 시나리오 `load/surface_stamps`).
+     * @brief 걷는 것 N 개(`-g_stressTestSurfaceTrailWalkers`)가 프레임마다 띠 도장 하나씩을 표면 변형 층에 찍게 합니다(부하 시나리오 `load/surface_stamps`).
      * @details 오브젝트를 만들지 않고 자리만 계산해 `SurfaceDeformSubsystem::applySegmentStamp` 를 부른다 — 재는 것은 도장(격자 칸 쓰기 · 바뀐 칸 올리기)의 비용이다.
      *          걷는 것마다 격자 칸 가운데를 중심으로 원을 돈다. 찍기는 틱 뒤 게임 스레드에서 한다(씬 서브시스템은 병렬 틱에서 부르지 않는다).
      *          도장을 컴퓨트로 옮길지는 이 시나리오의 `GT.Scene.service.SurfaceDeformSubsystem` · `GT.SurfaceDeform.stampTrails` 값으로 정한다(docs/NEXT.md 컴퓨트 셰이더 후보).
@@ -69,7 +69,7 @@ namespace sw
     {
         Component::onTick( context );
         _walkedDistance += _walkSpeed * context.getDeltaTime().count();
-        const bool bMoved = gv_stressTestSurfaceTrailWalkers > 0 && _walkedDistance > _markedDistance;
+        const bool bMoved = g_stressTestSurfaceTrailWalkers > 0 && _walkedDistance > _markedDistance;
         if ( bMoved == false )
             return;
         // 변형 층은 씬 서브시스템이다 — 틱 뒤에 찍는다.
@@ -82,7 +82,7 @@ namespace sw
         SW_PROFILE_SCOPE( "GT.SurfaceDeform.stampTrails" );
         const SceneComponent* pScene      = getOwner().getPrimarySceneComponent();
         const float3          center      = pScene != nullptr ? pScene->getWorldPosition() : float3{};
-        const uint32          walkerCount = static_cast<uint32>( static_cast<int32>( gv_stressTestSurfaceTrailWalkers ) );
+        const uint32          walkerCount = static_cast<uint32>( static_cast<int32>( g_stressTestSurfaceTrailWalkers ) );
         // 반폭 `_fieldHalfExtent` 상자를 한 변 ceil(sqrt(N)) 칸으로 나눠 칸 가운데에 세운다.
         const uint32            columns   = MathUtil::max( MathUtil::roundToIntClamped<uint32>( MathUtil::ceil( MathUtil::sqrt( static_cast<float32>( walkerCount ) ) ) ), 1u );
         const float32           spacing   = ( 2.0f * _fieldHalfExtent ) / static_cast<float32>( columns );

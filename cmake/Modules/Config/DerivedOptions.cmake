@@ -10,7 +10,7 @@ include("${CMAKE_CURRENT_LIST_DIR}/Log.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/AutoOption.cmake")
 
 # Tracy 프로파일러 클라이언트(엔진 프로파일러의 두 번째 출력, Source/Engine/Diagnostics/Profiling). Shipping 은 언제나 뺀다.
-# Windows 는 TracyClient.dll 을 링크하지 않고 `-gv_tracy` 로 켤 때 `Bin/ThirdParty` 에서 올린다 — 그전에는 DLL 도, 수집 스레드도 없다.
+# Windows 는 TracyClient.dll 을 링크하지 않고 `-g_tracy` 로 켤 때 `Bin/ThirdParty` 에서 올린다 — 그전에는 DLL 도, 수집 스레드도 없다.
 # 리눅스(vcpkg 정적 라이브러리)는 나중에 올릴 수 없어 링크하면 기동부터 수집 스레드 · 리슨 소켓이 선다 — 그래서 기본 꺼짐이다.
 # 정적 모듈 구성(웹 · Android 개발)은 Tracy 를 잇지 않는다 — DevTools 의 Tracy 링크 방식이 Windows · 리눅스만 정해져 있다.
 set(derived_option OFF)

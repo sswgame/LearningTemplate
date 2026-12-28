@@ -6,13 +6,13 @@
   실행: py -3 -m Scripts web-package-check 의 scenario=dev/game/automation/testbed/web/dom_input.scenario.xml
 -->
 <Scenario name="game.testbed.dom_input" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="1800" input="mixed">
-	<Launch variable="gv_firstScene" value="guid:b3fdbd2e29297cae9d6c89508393807e"/>
+	<Launch variable="g_firstScene" value="guid:b3fdbd2e29297cae9d6c89508393807e"/>
 	<DispatchDOMEvent type="PointerMove" x="0.25" y="0.25"/>
 	<WaitUntil watch="Input.MouseX" atLeast="1" timeoutFrames="60"/>
 	<DispatchDOMEvent type="PointerMove" x="0" y="0.25"/>
 	<WaitUntil watch="Input.MouseX" atMost="0" timeoutFrames="60"/>
 
-	<Variable name="gv_uiDemo" value="1"/>
+	<Variable name="g_uiDemo" value="1"/>
 	<WaitUntil watch="UI.FocusedWidget" is="Start" timeoutFrames="60"/>
 	<DispatchDOMEvent type="KeyDown" value="Tab"/>
 	<WaitUntil watch="UI.FocusedWidget" is="Continue" timeoutFrames="60"/>
@@ -52,6 +52,6 @@
 	<DispatchDOMEvent type="KeyDown" value="Backspace"/>
 	<WaitUntil watch="UI.FocusedText" is="Ann" timeoutFrames="60"/>
 	<DispatchDOMEvent type="KeyUp" value="Backspace"/>
-	<Variable name="gv_uiDemo" value="0"/>
+	<Variable name="g_uiDemo" value="0"/>
 	<Pass/>
 </Scenario>

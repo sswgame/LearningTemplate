@@ -5,8 +5,8 @@
   실행: App -scenario=dev/game/automation/side_scroll_conquest/side_scroll_conquest_ram.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.side_scroll_conquest.side_scroll_conquest_ram" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstMinigame" value="sidescrollconquest"/>
-	<Launch variable="gv_hubAutoPlay" value="0"/>
+	<Launch variable="g_firstMinigame" value="sidescrollconquest"/>
+	<Launch variable="g_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Conquest.Territory" equals="1" timeoutFrames="120"/>
 	<Expect watch="Conquest.WallHP" key="keep" equals="60"/>
 	<DevCommand line="conquest.spawn 0 ram 1 26"/>

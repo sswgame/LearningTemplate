@@ -444,7 +444,7 @@ namespace sw
          * @brief 텍스처를 읽을 때 버리는 위쪽 밉 수입니다. 사용자 설정 `graphics.textureQuality` 선택지의 `targetValue` 가 넣는다(`engine.settings.xml`, 다시 시작해야 반영).
          * @details Graphics 가 UserSettings 보다 아래 층이라 이 변수는 읽는 쪽인 여기에 둔다(설정은 이름으로 넣는다). 언리얼 `r.Streaming.MipBias` 처럼 기동 때 정한다.
          */
-        SW_GLOBAL_VARIABLE( int32, gv_textureMipDrop, 0, "텍스처를 읽을 때 버리는 위쪽 밉 수 (사용자 설정 graphics.textureQuality 의 targetValue, 다시 시작해야 반영)" );
+        SW_GLOBAL_VARIABLE( int32, g_textureMipDrop, 0, "텍스처를 읽을 때 버리는 위쪽 밉 수 (사용자 설정 graphics.textureQuality 의 targetValue, 다시 시작해야 반영)" );
     } // namespace
 
     TextureCache::TextureCache()
@@ -462,7 +462,7 @@ namespace sw
         // 로드 워커 · 렌더 스레드는 변수를 직접 읽지 않는다 — 게임 스레드가 여기서 뜬 사본만 본다(언리얼 콘솔 변수의 렌더 스레드 사본과 같은 생각).
         if ( engine::isEveryEngineSubsystemBound() )
             engine::getSubsystem<TaskSubsystem>().ensureMainThread();
-        _impl->_qualityMipDrop.store( gv_textureMipDrop, std::memory_order_relaxed );
+        _impl->_qualityMipDrop.store( g_textureMipDrop, std::memory_order_relaxed );
     }
 
     TextureCache::~TextureCache() = default;

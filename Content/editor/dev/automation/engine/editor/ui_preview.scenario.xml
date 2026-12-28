@@ -14,7 +14,7 @@
 	<Scratch from="dev/editor/automation/engine/editor/ui_preview" as="scratch/uipreview"/>
 	<EditorWaitStable/>
 	<ResizeWindow width="1920" height="1080"/>
-	<Variable name="gv_editorUiScale" value="1"/>
+	<Variable name="g_editorUiScale" value="1"/>
 	<DevCommand line="layout.reset"/>
 	<!-- 1) 에셋 열기: 기본 문서(pause)가 아닌 문서를 열어 작업공간 포커스가 패널에 전해지는지 본다 -->
 	<EditorWaitStable/>
@@ -188,6 +188,6 @@
 	<EditorWaitStable/>
 	<DevCommand line="panel.close ui_preview"/>
 	<EditorWaitStable/>
-	<Variable name="gv_editorUiScale" value="0"/>
+	<Variable name="g_editorUiScale" value="0"/>
 	<Pass/>
 </Scenario>

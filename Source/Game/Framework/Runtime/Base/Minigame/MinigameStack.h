@@ -46,7 +46,7 @@ namespace sw
         hashed_string _subLevelName; ///< 하위 레벨 이름(미니게임 이름)
     };
 
-    /** @brief 돌아올 씬 없이 들어간 칸입니다(첫 진입이 미니게임, `gv_firstMinigame`). 나가면 gamesettings 입구 씬으로 간다. */
+    /** @brief 돌아올 씬 없이 들어간 칸입니다(첫 진입이 미니게임, `g_firstMinigame`). 나가면 gamesettings 입구 씬으로 간다. */
     struct MinigameEntranceReturn
     {
     };

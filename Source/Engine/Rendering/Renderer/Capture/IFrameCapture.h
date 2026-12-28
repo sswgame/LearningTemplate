@@ -70,7 +70,7 @@ namespace sw
          */
         virtual void copyPresentCaptureFromOutput( IRHIPassCommandList& cmd, RHITextureHandle output, uint32 width, uint32 height, RHIFormat format ) = 0;
         /**
-         * @brief 화면 출력이 끝난 주 스왑체인 이미지(실제 방향 · 이미지 크기)를 사본으로 복사합니다(`-gv_screenshotBackBuffer`). 표시 앞에 부릅니다.
+         * @brief 화면 출력이 끝난 주 스왑체인 이미지(실제 방향 · 이미지 크기)를 사본으로 복사합니다(`-g_screenshotBackBuffer`). 표시 앞에 부릅니다.
          * @details Present 캡처는 논리 방향 그림이라 화면 쓰기가 돌린 결과를 보지 못한다. 표시 뒤의 백버퍼는 FLIP_DISCARD 가 버려 표시 앞에 복사해 둔다(언리얼 `FFrameGrabber`).
          */
         virtual void recordBackBufferCopy( IRHICommandList& cmd ) = 0;

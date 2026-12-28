@@ -10,9 +10,9 @@
   실행: App -scenario=dev/game/automation/voxel_craft/voxel_craft_island.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.voxel_craft.voxel_craft_island" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive" needsModule="Game_Server_UserContent">
-	<Launch variable="gv_firstMinigame" value="voxelcraft"/>
+	<Launch variable="g_firstMinigame" value="voxelcraft"/>
 	<AllowLog id="LoginTicketKey.AccountKitNoTicketKeySecretEnvironment" reason="프로세스 안 개발 서버는 티켓 주 키 없이 개발 키를 쓴다 - 게임 접속 티켓을 쓰지 않는다"/>
-	<Variable name="gv_hubAutoPlay" value="0"/>
+	<Variable name="g_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Expect watch="Voxel.IslandSaves" target="VoxelGameMode" equals="0"/>
 	<Expect watch="Voxel.IslandSlot" target="VoxelGameMode" equals="0"/>

@@ -1827,7 +1827,7 @@ SW_TEST_CASE( ReflectionTypeInfoTest, OneSidedRangeOnlyBoundsThatSide )
 
 /**
  * @brief [ReflectionTypeInfoTest] `describeType` · `describeEnum` 은 등록된 그대로(부모 사슬 · 실제 자리 · 범위 · 열거자 값)를 글로 보여 준다
- * @details 등록 내용을 묻는 창구다. `-gv_dumpReflection` 이 이것을 첫 프레임에 찍는다.
+ * @details 등록 내용을 묻는 창구다. `-g_dumpReflection` 이 이것을 첫 프레임에 찍는다.
  */
 SW_TEST_CASE( ReflectionTypeInfoTest, DescribeTypeShowsTheRegisteredLayout )
 {

@@ -5,7 +5,7 @@
 -->
 <Scenario name="game.hub.online_queue_leave" fixedDelta="0.0166667" timeoutFrames="20000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive" needsModule="Game_Server_Matchmaking">
 	<AllowLog id="LoginTicketKey.AccountKitNoTicketKeySecretEnvironment" reason="프로세스 안 개발 서버는 티켓 주 키 없이 개발 키를 쓴다 - 게임 접속 티켓을 쓰지 않는다"/>
-	<Variable name="gv_hubAutoPlay" value="0"/>
+	<Variable name="g_hubAutoPlay" value="0"/>
 	<DevCommand line="online.local.start Config/Server/Online/Hub.json"/>
 	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeout="20"/>
 	<Expect watch="Online.SessionState" is="Ready"/>

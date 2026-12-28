@@ -10,7 +10,7 @@
 -->
 <Scenario name="game.velmora.velmora_server_weapon" fixedDelta="0.0166667" timeoutFrames="36000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive" needsModule="Game_Server_Mailbox,Game_Server_Economy">
 	<AllowLog id="LoginTicketKey.AccountKitNoTicketKeySecretEnvironment" reason="프로세스 안 개발 서버는 티켓 주 키 없이 개발 키를 쓴다 - 게임 접속 티켓을 쓰지 않는다"/>
-	<Launch variable="gv_firstMinigame" value="velmora"/>
+	<Launch variable="g_firstMinigame" value="velmora"/>
 	<WaitUntil watch="Adventure.Region" is="hearth" timeoutFrames="120"/>
 	<DevCommand line="online.local.start Config/Server/Online/Hub.json"/>
 	<WaitUntil watch="Online.SessionState" is="Ready" timeoutWall="30"/>

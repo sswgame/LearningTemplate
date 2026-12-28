@@ -6,7 +6,7 @@
 -->
 <Scenario name="editor.open_asset" fixedDelta="0.0166667" timeoutFrames="800" startAfter="Immediately" input="exclusive">
 	<EditorWaitStable/>
-	<Variable name="gv_editorWatchPanel" value="tile_map"/>
+	<Variable name="g_editorWatchPanel" value="tile_map"/>
 	<EditorWaitStable/>
 	<Expect watch="Editor.PanelOpen" equals="0"/>
 	<EditorKey key="Ctrl+P"/>

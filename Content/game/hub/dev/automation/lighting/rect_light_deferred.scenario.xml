@@ -4,9 +4,9 @@
   실행: ctest -R Scenario.game.testbed.rectlight_deferred
 -->
 <Scenario name="game.lighting.rect_light_deferred" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="guid:dee2a4ea284449e7b53c66279d9bdc56"/>
-	<Launch variable="gv_deferredShading" value="1"/>
-	<Launch variable="gv_renderScale" value="1"/>
+	<Launch variable="g_firstScene" value="guid:dee2a4ea284449e7b53c66279d9bdc56"/>
+	<Launch variable="g_deferredShading" value="1"/>
+	<Launch variable="g_renderScale" value="1"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="camera.cut"/> <!-- 세 사진을 같은 조건(컷 뒤 같은 TAA 기록)으로 찍는다 -->
 	<Screenshot file="rectlight_deferred_off.ppm"/>

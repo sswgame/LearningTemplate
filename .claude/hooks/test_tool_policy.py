@@ -237,7 +237,7 @@ class AdviceTest(PolicyTestCase):
     def test_commands_pick_their_skills(self) -> None:
         for index, (command, name) in enumerate((("git merge --no-ff w-x", "code-review-and-quality"), ("git push origin a:main", "preflight"), ("bash Scripts/verify/preflight.sh > p.log 2>&1", "preflight"),
                                                  ("py -3 -m Scripts move-asset a b", "deprecation-and-migration"), ("py -3 -m Scripts linux-verify all", "linux-verify"),
-                                                 ("cd build/Bin && ./App.exe -EnableEditor -scenario=a", "scenario-debug"), ("./App.exe -gv_profileFrames=300", "performance-optimization"),
+                                                 ("cd build/Bin && ./App.exe -EnableEditor -scenario=a", "scenario-debug"), ("./App.exe -g_profileFrames=300", "performance-optimization"),
                                                  ("git worktree add -b w-x D:/LT-wt/x main", "Integration.md"))):
             self.assertIn(name, self.find_advice("Bash", {"command": command}, agent_id=f"c{index}"), command)
         for command in ("git merge-base main w-x", "git status", "git log --grep 'App.exe -scenario='"):

@@ -1,22 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   슈터 피격 화면 — 맞으면(여기서는 cheat.shooter.down 의 takeDamage) 플레이어의 Screen Reaction 이 렌즈 피 후처리를 걸고, 유지 시간이 지나면 사라진다.
-  시간을 멈춰(gv_timeScale=0) 맞기 전 · 뒤 두 장을 견준다(_fadeInTime 0 이라 멈춘 채로 바로 걸린다).
+  시간을 멈춰(g_timeScale=0) 맞기 전 · 뒤 두 장을 견준다(_fadeInTime 0 이라 멈춘 채로 바로 걸린다).
   실행: App -scenario=dev/game/automation/shooter_3d/shooter_3d_lens_blood.scenario.xml -unattended
 -->
 <Scenario name="game.shooter_3d.shooter_3d_lens_blood" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="guid:12d39350b79eb1e5903098fceef6374f"/>
-	<Launch variable="gv_renderScale" value="1"/>
+	<Launch variable="g_firstScene" value="guid:12d39350b79eb1e5903098fceef6374f"/>
+	<Launch variable="g_renderScale" value="1"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Expect watch="Zone.ScreenWeight" target="Player" near="0" tolerance="0.001"/>
-	<Variable name="gv_timeScale" value="0"/>
+	<Variable name="g_timeScale" value="0"/>
 	<DevCommand line="camera.cut"/>
 	<Screenshot file="blood_before.ppm"/>
 	<DevCommand line="cheat.shooter.down"/>
 	<WaitUntil watch="Zone.ScreenWeight" target="Player" atLeast="0.9" timeoutWall="30"/>
 	<DevCommand line="camera.cut"/>
 	<Screenshot file="blood_after.ppm"/>
-	<Variable name="gv_timeScale" value="1"/>
+	<Variable name="g_timeScale" value="1"/>
 	<WaitUntil watch="Zone.ScreenWeight" target="Player" atMost="0.01" timeoutWall="30"/>
 
 	<ExpectImagesDiffer first="blood_before.ppm" second="blood_after.ppm" region="0,0,1,1" minDiffering="0.02"/>

@@ -26,7 +26,7 @@ function findEntryInternal(pickContext, entryType, name) {
     return argument === undefined ? null : argument;
 }
 
-/** @brief 항목의 명령줄 글(`-gv_x` · `-scenario`)입니다. */
+/** @brief 항목의 명령줄 글(`-g_x` · `-scenario`)입니다. */
 function makeEntryFlagTextInternal(pickContext, entryType, entry) {
     const key = entryType === EntryType.GlobalVariable ? entry.name : entry.listSpelling[0];
     return LaunchArgumentUtil.makeFlagText(key, pickContext.options.commandLine);

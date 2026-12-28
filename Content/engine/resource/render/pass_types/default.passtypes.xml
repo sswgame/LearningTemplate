@@ -495,7 +495,7 @@
 		</RenderPassTypeInfo>
 		<!-- 모션 블러입니다. 불투명 지오메트리 패스가 쓴 화면 속도(Velocity 역할 입력 — 물체마다 지난 월드 행렬 · 스킨 위치)를 따라 원본을 섞습니다(motion_blur.hlsl).
 		     그리지 않은 픽셀(하늘)은 깊이로 복원한 월드 위치를 지난 프레임 뷰-투영(`g_PreviousViewProj`)으로 다시 투영한 카메라 속도다.
-		     사용자 설정 `graphics.motionBlur`(`gv_motionBlur`)를 끄거나 후처리를 끈 뷰, 컷, 카메라와 물체가 모두 서 있는 프레임(속도가 모두 0)은
+		     사용자 설정 `graphics.motionBlur`(`g_motionBlur`)를 끄거나 후처리를 끈 뷰, 컷, 카메라와 물체가 모두 서 있는 프레임(속도가 모두 0)은
 		     피사계 심도와 같이 패스를 기록하지 않고 출력 이름이 원본을 가리킵니다(`BypassesToSource`).
 		     디퍼드는 피사계 심도와 Tonemap 사이에, 포워드는 피사계 심도와 후처리 체인(Present) 사이에 둡니다. -->
 		<RenderPassTypeInfo _name="MotionBlur" _scope="View" _viewCondition="MotionBlur" _defaultShader="_shaderMotionBlur" _flags="HasInputContract | GenericFullscreen | BypassesToSource">
@@ -630,7 +630,7 @@
 			</_optionalInputs>
 		</RenderPassTypeInfo>
 		<!-- 먼 구름 맵입니다(volumetric_clouds.hlsl 의 `SW_PASS_CLOUD_FAR_BAKE`). 층까지의 거리가 `SW_CLOUD_FAR_START_KM` 보다 먼 낮은 시선의 구름을 방위 × 높이 맵(CloudFarMap)에 굽는다.
-		     볼륨 구름 패스가 선택 입력으로 읽어 그 시선을 걷지 않는다. 구름 · 빛 값과 바람이 흘린 칸이 그대로면 남은 맵을 다시 읽는다(`CloudFarInputs`). `gv_cloudFarBake` 가 끄면(기본) 돌지 않는다.
+		     볼륨 구름 패스가 선택 입력으로 읽어 그 시선을 걷지 않는다. 구름 · 빛 값과 바람이 흘린 칸이 그대로면 남은 맵을 다시 읽는다(`CloudFarInputs`). `g_cloudFarBake` 가 끄면(기본) 돌지 않는다.
 		     입력 없이 구름 상수로 굽는다. 값(`CloudFarInputs`)이 그대로면 남은 맵을 읽힌다.
 		     볼륨 구름 셰이더(volumetric_clouds.hlsl)를 먼 구름 맵 굽기로 만드는 define 입니다(`CloudFarBake`). -->
 		<RenderPassTypeInfo _name="CloudFarBake"
@@ -699,7 +699,7 @@
 			</_requiredInputs>
 		</RenderPassTypeInfo>
 		<!-- 구름 그림자 맵입니다(volumetric_clouds.hlsl 의 `SW_PASS_CLOUD_SHADOW` — 언리얼 Volumetric Cloud 의 Cloud Shadow 자리). 눈을 가운데 둔 구름 층 가운데 평면의 자리마다
-		     해 쪽으로 층을 지나는 전달률을 고정 크기 첨부(CloudShadowMap)에 굽는다. 조명 · 포워드 불투명이 방향광에 곱한다. 볼륨 구름이 없거나 `gv_cloudShadows` 가 끄면 출력이 없다.
+		     해 쪽으로 층을 지나는 전달률을 고정 크기 첨부(CloudShadowMap)에 굽는다. 조명 · 포워드 불투명이 방향광에 곱한다. 볼륨 구름이 없거나 `g_cloudShadows` 가 끄면 출력이 없다.
 		     입력 없이 구름 상수(g_SkyCloud*)로 굽는다.
 		     볼륨 구름 셰이더(volumetric_clouds.hlsl)를 구름 그림자 맵 굽기로 만드는 define 입니다(`CloudShadow`). -->
 		<RenderPassTypeInfo _name="CloudShadow"
@@ -710,7 +710,7 @@
 		                    _flags="HasInputContract | GenericFullscreen | CullWhenUnconsumed | OverlapsAsyncCompute" />
 		<!-- 그림자 모멘트입니다(shadow_moment.hlsl — 지수 · 분산 그림자). 방향광 그림자 맵을 흐릴 수 있는 값으로 바꾸고 한 방향으로 흐려 같은 크기 첨부(ShadowMoment 역할, R32G32_FLOAT)에 쓴다.
 		     두 번 둔다. 첫 패스는 깊이를 읽어 가로로, 둘째는 그 출력을 세로로 흐린다. 조명 · 포워드 불투명은 `ShadowMap` 과 둘째의 출력을 함께 적는다. 도는 뷰에서는 셰이더가
-		     모멘트를 읽고, `gv_shadowFilter` 가 2 · 3 이 아니면 돌지 않아(`CullWhenUnconsumed` 고르기) 칸이 비어 깊이를 읽는다.
+		     모멘트를 읽고, `g_shadowFilter` 가 2 · 3 이 아니면 돌지 않아(`CullWhenUnconsumed` 고르기) 칸이 비어 깊이를 읽는다.
 		     가로 · 세로 두 번 둔다. 첫 패스는 깊이, 둘째는 첫 패스의 출력을 읽는다 — 어느 단계인지는 ShadowMoment 칸이 걸렸는지로 셰이더가 안다. -->
 		<RenderPassTypeInfo _name="ShadowMoment"
 		                    _scope="RepeatableView"
@@ -903,7 +903,7 @@
 		     구조 버퍼 UAV 와 RW 텍스처 읽기만 쓴다 — 간접 인자 능력과 무관하다(DX11 도 화면 공간 반사의 hi-z trace 에 짓는다. 컬링용 짓기는 실행기가 컬링 능력으로 가린다). -->
 		<RenderPassTypeInfo _name="HZBBuild" _scope="Frame" _execution="EngineCompute" _executor="HZBBuild" _defaultShader="_shaderHZBBuild" _computeShader="HZBBuildShader" />
 		<!-- 화면 마커 투영 컴퓨트(canvas_marker.hlsl)입니다. 마커마다 월드 점을 게임 카메라로 투영해 가시 판정과 함께 캔버스 사각형 버퍼의 앵커 원소(x, y, 배율)에 씁니다(`CanvasRenderer::recordMarkerProjection`).
-		     캔버스 업로드 뒤 · 캔버스 그리기 앞의 프레임 그래프에서 `gv_uiMarkerGpuProjection` 로 올린 마커가 있는 프레임에만 돈다.
+		     캔버스 업로드 뒤 · 캔버스 그리기 앞의 프레임 그래프에서 `g_uiMarkerGpuProjection` 로 올린 마커가 있는 프레임에만 돈다.
 		     구조 버퍼 UAV 와 읽기 버퍼만 쓴다 — 간접 인자 능력과 무관하다(컴퓨트 능력이 없는 백엔드는 렌더러가 마커 입력을 오류로 거절한다). -->
 		<RenderPassTypeInfo _name="CanvasMarker"
 		                    _scope="Frame"
@@ -980,7 +980,7 @@
 		                    _computeShader="MeshletCullShader"
 		                    _flags="RequiresGPUCulling" />
 		<!-- 패스 출력의 NaN · Inf 감시 컴퓨트(gpu_nan_check.hlsl)입니다. 부동소수 컬러 출력 텍스처를 텍셀마다 훑어 NaN · Inf 가 든 텍셀 수를 슬롯별 카운터에 더합니다(`GPUNanCheck`, 언리얼 r.CheckNaN 선).
-		     `-gv_nanCheck=1` 일 때만 PSO 가 만들어지고, 그래프가 끝난 뒤 주 시점의 패스 출력마다 한 번 돈다(`FrameRecorder::scanPassOutputsForNan`). 네이티브 bindless(DX12 · Vulkan)만 쓴다.
+		     `-g_nanCheck=1` 일 때만 PSO 가 만들어지고, 그래프가 끝난 뒤 주 시점의 패스 출력마다 한 번 돈다(`FrameRecorder::scanPassOutputsForNan`). 네이티브 bindless(DX12 · Vulkan)만 쓴다.
 		     부동소수 출력 텍스처를 엔진 텍스처(bindless)로 읽는 컴퓨트 — 샘플 텍스처를 컴퓨트에서 읽을 수 없는 에뮬 백엔드(DX11 · GL)에는 만들지 않는다. -->
 		<RenderPassTypeInfo _name="NanCheck" _scope="Internal" _execution="EngineCompute" _defaultShader="_shaderNanCheck" _computeShader="GPUNanCheckShader" _diagnosticRequest="NanCheck" />
 		<!-- 자동 노출의 휘도 히스토그램 컴퓨트(auto_exposure.hlsl 의 `SW_PASS_AUTO_EXPOSURE_HISTOGRAM`)입니다. 한 그룹이 HDR 원본 표본을 그룹 공유 히스토그램(64 칸)에 모으고

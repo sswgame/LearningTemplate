@@ -7,11 +7,11 @@
 -->
 <Scenario name="editor.billboard_pick" fixedDelta="0.0166667" timeoutFrames="300" startAfter="Immediately" input="exclusive">
 	<ResizeWindow width="1920" height="1080"/>
-	<Variable name="gv_editorUiScale" value="1"/>
+	<Variable name="g_editorUiScale" value="1"/>
 	<DevCommand line="layout.reset"/>
 	<EditorWaitStable/>
-	<Variable name="gv_editorWatchProperty" value="CameraComponent._priority"/>
-	<Variable name="gv_editorWatchVisualizer" value="billboard"/>
+	<Variable name="g_editorWatchProperty" value="CameraComponent._priority"/>
+	<Variable name="g_editorWatchVisualizer" value="billboard"/>
 	<Expect watch="Editor.VisualizerOn" equals="1"/>
 	<Expect watch="Editor.SelectionCount" equals="0"/>
 	<EditorWaitStable/>
@@ -25,6 +25,6 @@
 	<EditorWaitStable/>
 	<EditorClick mark="viewport.visualizer.billboard"/>
 	<EditorWaitStable/>
-	<Variable name="gv_editorUiScale" value="0"/>
+	<Variable name="g_editorUiScale" value="0"/>
 	<Pass/>
 </Scenario>

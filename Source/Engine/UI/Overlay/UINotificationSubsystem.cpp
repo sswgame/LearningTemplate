@@ -283,7 +283,7 @@ namespace sw
         Widget*   pWidget = pScreen != nullptr ? pScreen->getTree().findWidgetByID( entry._widget ) : nullptr;
         if ( pWidget == nullptr )
             return; // 위젯을 만들지 못했던 항목이다
-        if ( gv_uiReduceMotion || pScreen->getAnimationPlayer().tween( entry._widget, "_opacity", "0", kFadeSeconds, BlendCurve::EaseIn ) == false )
+        if ( g_uiReduceMotion || pScreen->getAnimationPlayer().tween( entry._widget, "_opacity", "0", kFadeSeconds, BlendCurve::EaseIn ) == false )
         {
             removeEntryWidget( entry._widget );
             return;

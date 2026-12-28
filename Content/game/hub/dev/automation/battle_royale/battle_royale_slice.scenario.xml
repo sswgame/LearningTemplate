@@ -7,8 +7,8 @@
   실행: ctest -R Scenario.hub · App -scenario=dev/game/automation/battle_royale/battle_royale_slice.scenario.xml -unattended
 -->
 <Scenario name="game.battle_royale.battle_royale_slice" fixedDelta="0.0166667" timeoutFrames="9000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstMinigame" value="battleroyale"/>
-	<Variable name="gv_hubAutoPlay" value="0"/>
+	<Launch variable="g_firstMinigame" value="battleroyale"/>
+	<Variable name="g_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Minigame.Active" is="battleroyale" timeoutWall="60"/>
 	<Expect watch="Object.Property" target="Building0" key="MeshComponent._meshID" isAsset="guid:ecfee57df61e013bf69e9dad61bc5c8a"/>
 	<Expect watch="Save.Blocked" equals="1"/>
@@ -37,7 +37,7 @@
 	<WaitUntil watch="BattleRoyale.ZoneRadius" atMost="70" timeoutFrames="180"/>
 	<ExpectLog id="BattleRoyale.ZoneShrinks" atLeast="1"/>
 	<!-- 자동 플레이로 끝까지 — 구역은 44 초 안에 점이 되어 남은 사람도 구역 피해로 끝난다 -->
-	<Variable name="gv_hubAutoPlay" value="1"/>
+	<Variable name="g_hubAutoPlay" value="1"/>
 	<WaitUntil watch="BattleRoyale.Phase" is="Ended" timeoutFrames="5400"/>
 	<Expect watch="Match.Result" isOneOf="Win,Lose"/> <!-- 끝난 판은 결과를 낸다(어느 쪽인지는 씨앗 몫 — 정해진 승 · 패는 battle_royale_armor · battle_royale_revive) -->
 	<ExpectLog id="BattleRoyale.Downed" atLeast="1"/>
@@ -51,7 +51,7 @@
 	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
 	<ExpectLog id="MinigameSubsystem.Finished" contains="'battleroyale' finished" count="1"/>
 	<Expect watch="Minigame.LeakCount" equals="0"/>
-	<Variable name="gv_hubAutoPlay" value="0"/>
+	<Variable name="g_hubAutoPlay" value="0"/>
 	<!-- 월드 씨앗: 넷 서버가 아닌 월드는 씬에 적힌 씨앗 그대로라 다시 연 판의 다음 구역 중심이 첫 판과 같다 -->
 	<DevCommand line="minigame.enter battleroyale"/>
 	<WaitUntil watch="Minigame.Active" is="battleroyale" timeoutWall="60"/>

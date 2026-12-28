@@ -6,8 +6,8 @@
   실행: ctest -R Scenario.hub · App -scenario=dev/game/automation/shooter_3d/shooter_3d_aim_assist.scenario.xml -unattended
 -->
 <Scenario name="game.shooter_3d.shooter_3d_aim_assist" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstMinigame" value="shooter3d"/>
-	<Variable name="gv_hubAutoPlay" value="0"/>
+	<Launch variable="g_firstMinigame" value="shooter3d"/>
+	<Variable name="g_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Pawn.Controller" target="Player" is="PlayerController" timeoutFrames="60"/>
 	<DevCommand line="cheat.shooter.god"/>
 	<WaitUntil watch="Shooter.NearestEnemyDistance" atMost="4" timeoutFrames="1800"/>

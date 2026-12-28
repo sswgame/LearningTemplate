@@ -4,7 +4,7 @@
   값으로 판정한다(골든 없음). 실행: App -scenario=dev/game/automation/world/scene_link_cells.scenario.xml -unattended
 -->
 <Scenario name="game.world.scene_link_cells" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900">
-	<Launch variable="gv_firstScene" value="guid:c4bf818bdb3467c71277fadee1aec9f2"/>
+	<Launch variable="g_firstScene" value="guid:c4bf818bdb3467c71277fadee1aec9f2"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Object.Property" target="Door" key="SceneLinkComponent._state" is="Open" timeoutFrames="300"/>
 	<Expect watch="Object.Property" target="Door" key="SceneLinkComponent._state" is="Open"/>

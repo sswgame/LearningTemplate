@@ -33,8 +33,8 @@ ACRONYM_WORD = re.compile(r"[A-Z]{2,}s(?![a-z])|[A-Z]+(?![a-z])|[A-Z][a-z0-9]*|[
 
 
 def _find_bad_words(name: str, acronyms: set[str]) -> list[str]:
-    """@p name 안에서 약어(`_acronyms`)를 첫 글자만 대문자로 쓴 낱말들(`Json` · `Id` · `FourCc`). `gv_` 이름은 보지 않는다. 규칙은 `docs/agents/NamingCpp.md` Acronyms."""
-    if name.startswith("gv_") or re.search(r"[a-z]", name) is None:
+    """@p name 안에서 약어(`_acronyms`)를 첫 글자만 대문자로 쓴 낱말들(`Json` · `Id` · `FourCc`). `g_` 이름은 보지 않는다. 규칙은 `docs/agents/NamingCpp.md` Acronyms."""
+    if re.match(r"g_[a-z]", name) or re.search(r"[a-z]", name) is None:
         return []
     list_bad = []
     for part in name.split("_"):
@@ -852,7 +852,7 @@ class NamingWordsRule(LintRule):
         assert _find_bad_words("Uint32", acronyms) == []
         assert _find_bad_words("Idle", acronyms) == []
         assert _find_bad_words("_pUiSystem", acronyms) == ["Ui"]
-        assert _find_bad_words("gv_editorUiScale", acronyms) == []
+        assert _find_bad_words("g_editorUiScale", acronyms) == []
         assert _find_bad_words("kArrUv2", acronyms) == ["Uv2"]
 
         # prefix — 접두어 꼴과 컨테이너 형식으로 선언한 이름

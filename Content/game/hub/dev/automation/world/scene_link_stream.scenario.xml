@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   링크 건너편의 셀 스트리밍(maps/world/scene_link_stream). 플레이어를 키로 움직인다(Move W).
-  셀은 쿠킹본에만 있어 소스 콘텐츠로는 gv_sceneStreamSourceCells 로 씬 로드가 메모리에서 나눈다.
+  셀은 쿠킹본에만 있어 소스 콘텐츠로는 g_sceneStreamSourceCells 로 씬 로드가 메모리에서 나눈다.
   ① 문에서 멀면 건너편(x 200) 셀은 내려가 있다. ② 4 m 안: 링크 원천이 건너편 셀을 올려 연다. ③ 문을 넘으면 건너편 바닥 위에 선다.
   값으로 판정한다(골든 없음). 실행: App -scenario=dev/game/automation/world/scene_link_stream.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.world.scene_link_stream" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="guid:b726a20a1ca545778b51cd429cbc6ee7"/>
-	<Launch variable="gv_sceneStreamSourceCells" value="true"/>
+	<Launch variable="g_firstScene" value="guid:b726a20a1ca545778b51cd429cbc6ee7"/>
+	<Launch variable="g_sceneStreamSourceCells" value="true"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Character.MovementMode" target="Player" is="Walking" timeoutFrames="60"/>
 	<WaitUntil watch="Scene.PendingCellCount" equals="0" timeoutFrames="120"/>

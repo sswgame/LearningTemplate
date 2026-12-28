@@ -4,8 +4,8 @@
   실행: App -scenario=dev/game/automation/shooter_3d/shooter_3d_gun_handling.scenario.xml -unattended (체인: ctest -R Scenario.hub.shooter3d)
 -->
 <Scenario name="game.shooter_3d.shooter_3d_gun_handling" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstMinigame" value="shooter3d"/>
-	<Variable name="gv_hubAutoPlay" value="0"/>
+	<Launch variable="g_firstMinigame" value="shooter3d"/>
+	<Variable name="g_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Object.Y" target="Player" near="1.69" tolerance="0.05" timeoutFrames="30"/>
 	<!-- 정조준은 누르고 있는 동안 1 까지 오르고 떼면 0 으로 돌아온다. -->
 	<ActionPress name="Aim"/>

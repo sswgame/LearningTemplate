@@ -6,8 +6,8 @@
   규칙 값 · 적 순서는 definitions/ruin_trial/keep.ruintrial.xml.
 -->
 <Scenario name="game.ruin_trial.ruin_trial" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstMinigame" value="ruintrial"/>
-	<Variable name="gv_hubAutoPlay" value="0"/>
+	<Launch variable="g_firstMinigame" value="ruintrial"/>
+	<Variable name="g_hubAutoPlay" value="0"/>
 	<WaitUntil watch="RuinTrial.Preparing" equals="1" timeoutFrames="120"/>
 	<!-- 장비는 셋을 돌아 처음(결투가)으로 온다 -->
 	<Action name="RuinTrial.Gear"/>

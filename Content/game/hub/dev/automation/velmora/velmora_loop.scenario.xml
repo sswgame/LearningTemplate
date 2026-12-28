@@ -4,7 +4,7 @@
   실행: App -scenario=dev/game/automation/velmora/velmora_loop.scenario.xml -unattended
 -->
 <Scenario name="game.velmora.velmora_loop" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstMinigame" value="velmora"/>
+	<Launch variable="g_firstMinigame" value="velmora"/>
 	<WaitUntil watch="Adventure.Region" is="hearth" timeoutFrames="120"/>
 	<!-- 쇠 궤짝(2,0)을 들고 서쪽으로 2 m 걸어 (-3.5,0)에 내려놓는다 -->
 	<Action name="Velmora.PowerUse"/>

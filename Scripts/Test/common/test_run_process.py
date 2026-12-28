@@ -149,8 +149,8 @@ class AppArgumentsTest(unittest.TestCase):
         assert '-test' in rejected and '-EnableEditor' in rejected and '-unattended' not in rejected and '-log-file=x' not in rejected
         assert flag('scenario-keep-going') == '-scenario-keep-going'
         assert option('scenario', 'a,b') == '-scenario=a,b'
-        assert 'gv_scenarioWallScale' in read_global_variable_names()
-        for bad in (lambda: flag('scenario'), lambda: option('unattended', 1), lambda: flag('no-such-argument'), lambda: variable('gv_noSuchVariable', 1)):
+        assert 'g_scenarioWallScale' in read_global_variable_names()
+        for bad in (lambda: flag('scenario'), lambda: option('unattended', 1), lambda: flag('no-such-argument'), lambda: variable('g_noSuchVariable', 1)):
             try:
                 bad()
             except AppArgumentError:

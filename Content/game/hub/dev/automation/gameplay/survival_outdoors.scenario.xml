@@ -5,7 +5,7 @@
   실행: App -scenario=dev/game/automation/gameplay/survival_outdoors.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.gameplay.survival_outdoors" fixedDelta="0.0166667" timeoutFrames="6000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="guid:b4b064137ffc43ae9919137b79d49536"/>
+	<Launch variable="g_firstScene" value="guid:b4b064137ffc43ae9919137b79d49536"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<AdvanceSimulation frames="10"/>
 

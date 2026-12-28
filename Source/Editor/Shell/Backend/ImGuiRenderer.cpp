@@ -221,7 +221,7 @@ namespace sw::editor
         const DrawSnapshotHandoff* _pDrawHandoff{ nullptr };         ///< 보조 창 스왑체인을 바꾸기 전에 낸 스냅샷이 다 그려지기를 기다린다
         RHIPipelineState           _pso{};                           ///< UI 대상 포맷의 PSO(캡처 텍스처 · 보조 창도 같은 포맷이다)
         RHIFormat                  _psoFormat{ RHIFormat::Unknown }; ///< `_pso` 를 만든 포맷 — 스왑체인을 다시 만들어 UI 대상 포맷이 바뀌면 `prepareFrame` 이 다시 만든다
-        /// @brief 셰이더 재컴파일 알림과 되돌림 보고의 창구입니다(개발 도구 — `gv_shaderHotReload` 이 꺼진 실행 · 자리만 둔 구성에서는 nullptr). 이 렌더러보다 오래 산다.
+        /// @brief 셰이더 재컴파일 알림과 되돌림 보고의 창구입니다(개발 도구 — `g_shaderHotReload` 이 꺼진 실행 · 자리만 둔 구성에서는 nullptr). 이 렌더러보다 오래 산다.
         ShaderHotReloadSubsystem*                  _pShaderHotReload{ nullptr };
         Subscription                               _shaderReloadSubscription{}; ///< `ShaderHotReloadSubsystem::subscribeRendererReload` — `shutdown` 이 놓는다
         bool                                       _bShaderStale{ false };      ///< UI 셰이더가 다시 컴파일됐다 — 다음 `ensurePSO` 가 PSO 를 다시 만든다(렌더 스레드만 쓴다)

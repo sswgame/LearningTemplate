@@ -4,7 +4,7 @@
   실행: App -scenario=dev/game/automation/gameplay/rpg_systems.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.gameplay.rpg_systems" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="guid:8e1c5a7d4b2f49c6a1d3f07e9b54c218"/>
+	<Launch variable="g_firstScene" value="guid:8e1c5a7d4b2f49c6a1d3f07e9b54c218"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 
 	<!-- 일일 피로도 · 주간 입장 · 임무 · 칭호 · 출석 · 방치 -->

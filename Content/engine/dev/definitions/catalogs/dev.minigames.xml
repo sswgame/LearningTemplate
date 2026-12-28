@@ -2,7 +2,7 @@
 <!-- 이 팩의 미니게임 정의(MinigameCatalog) — 한 줄이 미니게임 하나이고 설명은 그 줄 위에 적는다. name 순이다. name 과 portalSlot(허브 입구 자리)은 겹치면 읽기가 실패한다. -->
 <Minigames>
   <!-- 한 화면 두 사람 미니게임 — 로컬 멀티(localPlayers)의 입력 사용자를 켜는 동안 연다. 키트는 게임 기능으로 걸 것이 없다(등록하지 않는다) — 맵의 폰 둘을 로컬 플레이어 0 · 1 이 조종한다.
-       시나리오 automation/localplayers 가 실행 전역 변수 gv_firstMinigame 로 들어간다. -->
+       시나리오 automation/localplayers 가 실행 전역 변수 g_firstMinigame 로 들어간다. -->
   <Minigame name="localplayers" map="guid:02cb87ae09004926a4246e6e63b1ef27" entry="SceneSwitch" localPlayers="2" saveAllowed="false" inputContexts="Movement"/>
   <!-- 가장 작은 미니게임 — 게임 기능 · 입력 문맥 · UI 없이 맵만 연다. 개발 명령 minigame.enter 의 길(읽기 → 검사 → 켜기 → 맵 요청)과
        돌아올 자리 없이 나가기(입구 씬)를 시나리오 automation/minigame.scenario.xml 이 본다. 장르 미니게임이 같은 길을 쓴다. -->

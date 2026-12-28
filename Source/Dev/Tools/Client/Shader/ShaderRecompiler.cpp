@@ -38,7 +38,7 @@ namespace sw
                 return pShaderHotReload != nullptr ? pShaderHotReload->findShaderRecompiler() : nullptr;
             }
 
-            /** @brief 감시 값 `Shader.HotReload`: 이 실행에 셰이더 재컴파일기(Ctrl+F8)가 섰으면 1 입니다(`gv_shaderHotReload`, `ShaderHotReloadSubsystem`). 셰이더 리로드 시나리오가 켰는지 확인한다. */
+            /** @brief 감시 값 `Shader.HotReload`: 이 실행에 셰이더 재컴파일기(Ctrl+F8)가 섰으면 1 입니다(`g_shaderHotReload`, `ShaderHotReloadSubsystem`). 셰이더 리로드 시나리오가 켰는지 확인한다. */
             [[nodiscard]] static bool tryGetHotReloadActive( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 outValue = findRecompiler() != nullptr ? 1.0 : 0.0;
@@ -57,7 +57,7 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_WATCH( shaderHotReload, "Shader.HotReload", "1 when this run has the shader hot reload recompiler (Ctrl+F8 - gv_shaderHotReload), else 0",
+    SW_AUTOMATION_WATCH( shaderHotReload, "Shader.HotReload", "1 when this run has the shader hot reload recompiler (Ctrl+F8 - g_shaderHotReload), else 0",
                          &ShaderRecompilerInternal::tryGetHotReloadActive, Render );
     SW_AUTOMATION_WATCH( shaderRecompilePassCount, "Shader.RecompilePassCount", "Shader recompile passes (Ctrl+F8) that finished in this run",
                          &ShaderRecompilerInternal::tryGetRecompilePassCount, Render );

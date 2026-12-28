@@ -83,10 +83,10 @@ namespace
     /** @brief 움직임 줄이기 설정을 끄고 시험한 뒤 되돌립니다. */
     struct ScopedMotion
     {
-        bool _bSaved{ gv_uiReduceMotion }; ///< NOLINT(sw-bool-flag): 집합체 기본값으로 지금 값을 담는다
+        bool _bSaved{ g_uiReduceMotion }; ///< NOLINT(sw-bool-flag): 집합체 기본값으로 지금 값을 담는다
 
-        explicit ScopedMotion( bool bReduce ) { gv_uiReduceMotion = bReduce; }
-        ~ScopedMotion() { gv_uiReduceMotion = _bSaved; }
+        explicit ScopedMotion( bool bReduce ) { g_uiReduceMotion = bReduce; }
+        ~ScopedMotion() { g_uiReduceMotion = _bSaved; }
     };
 } // namespace
 

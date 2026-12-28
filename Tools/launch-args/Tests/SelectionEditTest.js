@@ -12,11 +12,11 @@ const { ValueType, kGeneralGroup } = require('../Source/CatalogScanner');
 const LaunchArgumentUtil = require('../Source/LaunchArgumentUtil');
 const { findSelectionEdit } = require('../Source/SelectionEdit');
 
-const kOptions = Object.freeze({ commandLine: { prefix: '-', separator: '=' }, namePrefix: 'gv_', mapCacheValue: {} });
+const kOptions = Object.freeze({ commandLine: { prefix: '-', separator: '=' }, namePrefix: 'g_', mapCacheValue: {} });
 const kCatalog = Object.freeze({
     listGlobalVariable: [
-        { name: 'gv_flag', valueType: ValueType.Boolean, defaultText: 'false', variantName: '', variantCacheVariable: '', listEnumerator: [] },
-        { name: 'gv_mode', valueType: ValueType.Integer, defaultText: '3', variantName: '', variantCacheVariable: '', listEnumerator: [] },
+        { name: 'g_flag', valueType: ValueType.Boolean, defaultText: 'false', variantName: '', variantCacheVariable: '', listEnumerator: [] },
+        { name: 'g_mode', valueType: ValueType.Integer, defaultText: '3', variantName: '', variantCacheVariable: '', listEnumerator: [] },
     ],
     listArgument: [
         { name: 'WIDTH', listSpelling: ['W', 'width'], valueType: ValueType.Integer, defaultText: '1280', group: kGeneralGroup },
@@ -43,18 +43,18 @@ test('only selection edits are found - object members are not', () => {
 
 test('setGlobalVariable: a new value turns the entry on, an explicit flag wins, the first check uses the flipped default', () => {
     const selection = LaunchArgumentUtil.makeEmptySelection();
-    assert.equal(applyEdit(selection, { type: 'setGlobalVariable', name: 'gv_flag', bEnabled: true }), true);
-    assert.deepEqual(selection.mapGlobalVariable.get('gv_flag'), { bEnabled: true, value: 'true' }, 'checking a bool passes the opposite of its default');
-    applyEdit(selection, { type: 'setGlobalVariable', name: 'gv_mode', value: '7' });
-    assert.deepEqual(selection.mapGlobalVariable.get('gv_mode'), { bEnabled: true, value: '7' });
-    applyEdit(selection, { type: 'setGlobalVariable', name: 'gv_mode', value: '8', bEnabled: false });
-    assert.deepEqual(selection.mapGlobalVariable.get('gv_mode'), { bEnabled: false, value: '8' });
+    assert.equal(applyEdit(selection, { type: 'setGlobalVariable', name: 'g_flag', bEnabled: true }), true);
+    assert.deepEqual(selection.mapGlobalVariable.get('g_flag'), { bEnabled: true, value: 'true' }, 'checking a bool passes the opposite of its default');
+    applyEdit(selection, { type: 'setGlobalVariable', name: 'g_mode', value: '7' });
+    assert.deepEqual(selection.mapGlobalVariable.get('g_mode'), { bEnabled: true, value: '7' });
+    applyEdit(selection, { type: 'setGlobalVariable', name: 'g_mode', value: '8', bEnabled: false });
+    assert.deepEqual(selection.mapGlobalVariable.get('g_mode'), { bEnabled: false, value: '8' });
 
-    assert.equal(applyEdit(selection, { type: 'resetGlobalVariable', name: 'gv_mode' }), true);
-    assert.equal(selection.mapGlobalVariable.get('gv_mode').value, '3');
-    assert.equal(applyEdit(selection, { type: 'resetGlobalVariable', name: 'gv_unknown' }), false);
-    assert.equal(applyEdit(selection, { type: 'removeGlobalVariable', name: 'gv_mode' }), true);
-    assert.equal(applyEdit(selection, { type: 'removeGlobalVariable', name: 'gv_mode' }), false, 'nothing left to remove');
+    assert.equal(applyEdit(selection, { type: 'resetGlobalVariable', name: 'g_mode' }), true);
+    assert.equal(selection.mapGlobalVariable.get('g_mode').value, '3');
+    assert.equal(applyEdit(selection, { type: 'resetGlobalVariable', name: 'g_unknown' }), false);
+    assert.equal(applyEdit(selection, { type: 'removeGlobalVariable', name: 'g_mode' }), true);
+    assert.equal(applyEdit(selection, { type: 'removeGlobalVariable', name: 'g_mode' }), false, 'nothing left to remove');
 });
 
 test('setArgument keeps the first catalog spelling and a flag always carries true', () => {
@@ -76,12 +76,12 @@ test('exclusive choice, custom arguments and environment follow their intents', 
     assert.equal(selection.mapExclusiveChoice.has('rhi'), false);
 
     assert.equal(applyEdit(selection, { type: 'addCustomArgument', text: '   ' }), false);
-    applyEdit(selection, { type: 'addCustomArgument', text: '-dx12 -gv_mode=5 -free "-path=a b"' });
+    applyEdit(selection, { type: 'addCustomArgument', text: '-dx12 -g_mode=5 -free "-path=a b"' });
     assert.equal(selection.mapExclusiveChoice.get('rhi'), 'DX12', 'pasted known text goes to its own slot');
-    assert.deepEqual(selection.mapGlobalVariable.get('gv_mode'), { bEnabled: true, value: '5' });
+    assert.deepEqual(selection.mapGlobalVariable.get('g_mode'), { bEnabled: true, value: '5' });
     assert.deepEqual(selection.listCustomArgument, [{ text: '-free', bEnabled: true }, { text: '-path=a b', bEnabled: true }]);
-    applyEdit(selection, { type: 'setCustomArgument', index: 0, text: '-gv_flag', bEnabled: false });
-    assert.deepEqual(selection.listCustomArgument[0], { text: '-gv_flag', bEnabled: false }, 'text being edited stays a custom argument');
+    applyEdit(selection, { type: 'setCustomArgument', index: 0, text: '-g_flag', bEnabled: false });
+    assert.deepEqual(selection.listCustomArgument[0], { text: '-g_flag', bEnabled: false }, 'text being edited stays a custom argument');
     assert.equal(applyEdit(selection, { type: 'removeCustomArgument', index: 1 }), true);
     assert.equal(selection.listCustomArgument.length, 1);
 
@@ -109,7 +109,7 @@ test('a list index that is not a valid position changes nothing', () => {
 
 test('disableAll turns everything off and keeps the values', () => {
     const selection = LaunchArgumentUtil.makeEmptySelection();
-    selection.mapGlobalVariable.set('gv_mode', { bEnabled: true, value: '9' });
+    selection.mapGlobalVariable.set('g_mode', { bEnabled: true, value: '9' });
     selection.mapArgument.set('WIDTH', { bEnabled: true, value: '800', spelling: 'W' });
     selection.mapExclusiveChoice.set('rhi', 'DX12');
     selection.listCustomArgument.push({ text: '-x', bEnabled: true });
@@ -117,6 +117,6 @@ test('disableAll turns everything off and keeps the values', () => {
     applyEdit(selection, { type: 'disableAll' });
     assert.deepEqual(LaunchArgumentUtil.composeCommandLine(kCatalog, selection, kOptions).listArgument, []);
     assert.deepEqual(LaunchArgumentUtil.composeEnvironment(selection), []);
-    assert.equal(selection.mapGlobalVariable.get('gv_mode').value, '9');
+    assert.equal(selection.mapGlobalVariable.get('g_mode').value, '9');
     assert.equal(selection.listCustomArgument[0].text, '-x');
 });

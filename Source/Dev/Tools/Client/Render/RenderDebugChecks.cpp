@@ -1,7 +1,7 @@
 /**
  * @file RenderDebugChecks.cpp
  * @brief 주 렌더러의 실행기가 드는 렌더 스레드 검사 셋(`IRenderDebugHook`)입니다. 우편함(`RenderDebugRegistrySubsystem`) 요청을 렌더 스레드에서 처리한다.
- * @details 정점 대조 · RHI 계약 · 버퍼 보기 · NaN 감시 · 렌더 타깃 창 읽기 · `gpu.inspect` 첨부 값 덤프와 bindless 스트리밍 폭주 흉내(`-gv_stressTestBindlessChurn`)를 맡는다.
+ * @details 정점 대조 · RHI 계약 · 버퍼 보기 · NaN 감시 · 렌더 타깃 창 읽기 · `gpu.inspect` 첨부 값 덤프와 bindless 스트리밍 폭주 흉내(`-g_stressTestBindlessChurn`)를 맡는다.
  *          명령 줄은 `GPUDiagnosticsDevCommands.cpp` 가 푼다. 배포 구성 · 전용 서버는 이 소스를 짓지 않아 실행기가 아무것도 부르지 않는다.
  */
 #include "pch.h"
@@ -39,11 +39,11 @@
 namespace sw
 {
     /**
-     * @brief `-gv_stressTestBindlessChurn=N`: 프레임마다 bindless 텍스처 번호 N 개를 놓고 N 개를 새로 등록합니다(장면 S4, 스트리밍 폭주). 0 이면 끈다.
+     * @brief `-g_stressTestBindlessChurn=N`: 프레임마다 bindless 텍스처 번호 N 개를 놓고 N 개를 새로 등록합니다(장면 S4, 스트리밍 폭주). 0 이면 끈다.
      * @details 번호는 GPU 펜스가 지난 뒤에야 다시 나가므로(Vulkan · DX12) 표는 대략 N × (앞서가는 프레임 수 + 1) 칸을 함께 쓴다. N 은 가장 작은 표(Vulkan 텍스처 4096, DX12 는 SRV · UAV 합 32768)를 보고 준다.
      *          예: N = 500 으로 스무 프레임이면 등록 · 해제가 각각 1 만이다. 상한은 가장 큰 표(DX12 힙)다 — 넘는 값은 표가 차서 멈추기 전에 번호 목록만 크게 잡는다.
      */
-    SW_TEST_GLOBAL_VARIABLE_RANGE( int32, gv_stressTestBindlessChurn, 0, "프레임마다 bindless 텍스처 번호 N 개를 놓고 새로 등록한다 (0=끔, 스트리밍 폭주 S4)", 0,
+    SW_TEST_GLOBAL_VARIABLE_RANGE( int32, g_stressTestBindlessChurn, 0, "프레임마다 bindless 텍스처 번호 N 개를 놓고 새로 등록한다 (0=끔, 스트리밍 폭주 S4)", 0,
                                    static_cast<int32>( shaderslot::bindless::kDx12DescriptorHeapSize ) );
 
     namespace
@@ -329,14 +329,14 @@ namespace sw
             }
 
             /**
-             * @brief 텍스처 스트리밍 폭주 흉내(bindless 계획 장면 S4)입니다. 앞 프레임에 등록한 번호를 놓고 `-gv_stressTestBindlessChurn` 개를 새로 등록한다. 0 이면 쥔 것만 놓는다.
+             * @brief 텍스처 스트리밍 폭주 흉내(bindless 계획 장면 S4)입니다. 앞 프레임에 등록한 번호를 놓고 `-g_stressTestBindlessChurn` 개를 새로 등록한다. 0 이면 쥔 것만 놓는다.
              * @details 텍스처 캐시가 로드 · 내림마다 번호를 받고 놓는 길(`registerBindlessTexture` · `unregisterBindlessTexture`)을 같은 잠금 아래에서 돌려
              *          공간별 최고 생존 수(`RT.Bindless.peakTextures`)와 잠금 대기(`RT.Bindless.lockWait`)를 잰다. 프레임 업로드 단계 바로 뒤(병렬 기록 밖)에 부른다.
              */
             void updateBindlessChurnTest( IRHIDevice& device )
             {
                 unregisterChurnTestIndices( &device );
-                if ( gv_stressTestBindlessChurn <= 0 )
+                if ( g_stressTestBindlessChurn <= 0 )
                 {
                     _churnTestTexture.release( &device );
                     return;
@@ -348,10 +348,10 @@ namespace sw
                 desc._bIsShaderResource = SW_TRUE;
                 if ( _churnTestTexture.ensure( device, desc, "BindlessStreamingStorm" ) == RHITextureEnsureResult::Failed )
                 {
-                    SW_LOG_ERROR_ONCE_ID( "BindlessStreamingStorm.NoTexture", "-gv_stressTestBindlessChurn: the 1x1 texture could not be created - no indices are registered" );
+                    SW_LOG_ERROR_ONCE_ID( "BindlessStreamingStorm.NoTexture", "-g_stressTestBindlessChurn: the 1x1 texture could not be created - no indices are registered" );
                     return;
                 }
-                const uint32 count = static_cast<uint32>( gv_stressTestBindlessChurn );
+                const uint32 count = static_cast<uint32>( g_stressTestBindlessChurn );
                 _churnTestIndices.reserve( count );
                 for ( uint32 at = 0; at < count; ++at )
                 {

@@ -5,7 +5,7 @@
   실행: App -scenario=dev/game/automation/simulation/city_population.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.simulation.city_population" fixedDelta="0.0166667" timeoutFrames="6000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="guid:6750d9ba7d0e4e6fbad24d7ed16b1324"/>
+	<Launch variable="g_firstScene" value="guid:6750d9ba7d0e4e6fbad24d7ed16b1324"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<!-- ① 낮 -->
 	<DevCommand line="cheat.hour 12"/>

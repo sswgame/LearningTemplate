@@ -17,13 +17,13 @@ const RecentValue = require('../Source/RecentValue');
 const { SelectionStore, kStateRelativePath } = require('../Source/SelectionStore');
 
 const { EntryType } = LaunchArgumentUtil;
-const kOptions = Object.freeze({ commandLine: { prefix: '-', separator: '=' }, namePrefix: 'gv_', mapCacheValue: {} });
+const kOptions = Object.freeze({ commandLine: { prefix: '-', separator: '=' }, namePrefix: 'g_', mapCacheValue: {} });
 const kCatalog = Object.freeze({
     listGlobalVariable: [
-        { name: 'gv_scene', valueType: ValueType.String, defaultText: '', variantName: '', variantCacheVariable: '', listEnumerator: [] },
-        { name: 'gv_count', valueType: ValueType.Integer, defaultText: '4', variantName: '', variantCacheVariable: '', listEnumerator: [] },
-        { name: 'gv_flag', valueType: ValueType.Boolean, defaultText: 'false', variantName: '', variantCacheVariable: '', listEnumerator: [] },
-        { name: 'gv_mode', valueType: ValueType.Enum, defaultText: 'Lit', variantName: '', variantCacheVariable: '', listEnumerator: ['Lit', 'Unlit'] },
+        { name: 'g_scene', valueType: ValueType.String, defaultText: '', variantName: '', variantCacheVariable: '', listEnumerator: [] },
+        { name: 'g_count', valueType: ValueType.Integer, defaultText: '4', variantName: '', variantCacheVariable: '', listEnumerator: [] },
+        { name: 'g_flag', valueType: ValueType.Boolean, defaultText: 'false', variantName: '', variantCacheVariable: '', listEnumerator: [] },
+        { name: 'g_mode', valueType: ValueType.Enum, defaultText: 'Lit', variantName: '', variantCacheVariable: '', listEnumerator: ['Lit', 'Unlit'] },
     ],
     listArgument: [
         { name: 'WIDTH', listSpelling: ['W'], valueType: ValueType.Integer, defaultText: '1280', group: kGeneralGroup },
@@ -45,29 +45,29 @@ function makeSelection(mapVariableValue, mapArgumentValue = {}) {
 
 test('recordRecentValues keeps the newest first, without duplicates', () => {
     const mapRecentValue = new Map();
-    assert.equal(RecentValue.recordRecentValues(mapRecentValue, kCatalog, makeSelection({ gv_scene: 'a.scene' }, { WIDTH: '800' }), kOptions), true);
-    assert.equal(RecentValue.recordRecentValues(mapRecentValue, kCatalog, makeSelection({ gv_scene: 'a.scene' }, { WIDTH: '800' }), kOptions), false, 'the same launch again changes nothing');
-    RecentValue.recordRecentValues(mapRecentValue, kCatalog, makeSelection({ gv_scene: 'b.scene' }), kOptions);
-    RecentValue.recordRecentValues(mapRecentValue, kCatalog, makeSelection({ gv_scene: 'a.scene' }), kOptions);
-    assert.deepEqual(RecentValue.findRecentValues(mapRecentValue, EntryType.GlobalVariable, 'gv_scene'), ['a.scene', 'b.scene']);
+    assert.equal(RecentValue.recordRecentValues(mapRecentValue, kCatalog, makeSelection({ g_scene: 'a.scene' }, { WIDTH: '800' }), kOptions), true);
+    assert.equal(RecentValue.recordRecentValues(mapRecentValue, kCatalog, makeSelection({ g_scene: 'a.scene' }, { WIDTH: '800' }), kOptions), false, 'the same launch again changes nothing');
+    RecentValue.recordRecentValues(mapRecentValue, kCatalog, makeSelection({ g_scene: 'b.scene' }), kOptions);
+    RecentValue.recordRecentValues(mapRecentValue, kCatalog, makeSelection({ g_scene: 'a.scene' }), kOptions);
+    assert.deepEqual(RecentValue.findRecentValues(mapRecentValue, EntryType.GlobalVariable, 'g_scene'), ['a.scene', 'b.scene']);
     assert.deepEqual(RecentValue.findRecentValues(mapRecentValue, EntryType.Argument, 'WIDTH'), ['800']);
-    assert.deepEqual(RecentValue.findRecentValues(mapRecentValue, EntryType.Argument, 'gv_scene'), [], 'an argument and a variable of one name do not share values');
+    assert.deepEqual(RecentValue.findRecentValues(mapRecentValue, EntryType.Argument, 'g_scene'), [], 'an argument and a variable of one name do not share values');
 });
 
 test('recordRecentValues leaves out what is off, invalid, empty or picked from a fixed list', () => {
     const mapRecentValue = new Map();
-    const selection = makeSelection({ gv_count: 'many', gv_flag: 'true', gv_mode: 'Unlit', gv_scene: '', gv_late: 'x', gv_off: 'y' }, { WIDTH: '640', EDITOR: 'true' });
+    const selection = makeSelection({ g_count: 'many', g_flag: 'true', g_mode: 'Unlit', g_scene: '', g_late: 'x', g_off: 'y' }, { WIDTH: '640', EDITOR: 'true' });
     selection.mapArgument.get('WIDTH').bEnabled = false;
-    selection.mapGlobalVariable.get('gv_off').bEnabled = false;
+    selection.mapGlobalVariable.get('g_off').bEnabled = false;
     assert.equal(RecentValue.recordRecentValues(mapRecentValue, kCatalog, selection, kOptions), true);
-    assert.deepEqual(Array.from(mapRecentValue.keys()), ['globalVariable:gv_late'], 'a variable the catalog does not know is remembered as text');
+    assert.deepEqual(Array.from(mapRecentValue.keys()), ['globalVariable:g_late'], 'a variable the catalog does not know is remembered as text');
 });
 
 test('recordRecentValues keeps at most kMaxRecentValueCount values and stores the normalized text', () => {
     const mapRecentValue = new Map();
     for (let index = 0; index < RecentValue.kMaxRecentValueCount + 3; index += 1)
-        RecentValue.recordRecentValues(mapRecentValue, kCatalog, makeSelection({ gv_count: ` 0${index} ` }), kOptions);
-    const listValue = RecentValue.findRecentValues(mapRecentValue, EntryType.GlobalVariable, 'gv_count');
+        RecentValue.recordRecentValues(mapRecentValue, kCatalog, makeSelection({ g_count: ` 0${index} ` }), kOptions);
+    const listValue = RecentValue.findRecentValues(mapRecentValue, EntryType.GlobalVariable, 'g_count');
     assert.equal(listValue.length, RecentValue.kMaxRecentValueCount);
     assert.equal(listValue[0], String(RecentValue.kMaxRecentValueCount + 2), 'the integer is stored the way it is passed');
 });
@@ -77,16 +77,16 @@ test('SelectionStore writes recent values, presets and the selection and reads t
     try {
         const store = new SelectionStore(root);
         assert.equal(await store.load(), '', 'no file yet is not a problem');
-        const selection = makeSelection({ gv_scene: 'a.scene' }, { WIDTH: '800' });
+        const selection = makeSelection({ g_scene: 'a.scene' }, { WIDTH: '800' });
         assert.equal(store.recordRecentValues(kCatalog, selection, kOptions), true);
         store.putPreset('first', selection);
         await store.save(selection);
 
         const reloaded = new SelectionStore(root);
         assert.equal(await reloaded.load(), '');
-        assert.deepEqual(Array.from(reloaded.getRecentValueMap()), [['globalVariable:gv_scene', ['a.scene']], ['argument:WIDTH', ['800']]]);
+        assert.deepEqual(Array.from(reloaded.getRecentValueMap()), [['globalVariable:g_scene', ['a.scene']], ['argument:WIDTH', ['800']]]);
         assert.deepEqual(reloaded.getPresetList().map((preset) => preset.name), ['first']);
-        assert.deepEqual(reloaded.getSelection().mapGlobalVariable.get('gv_scene'), { bEnabled: true, value: 'a.scene' });
+        assert.deepEqual(reloaded.getSelection().mapGlobalVariable.get('g_scene'), { bEnabled: true, value: 'a.scene' });
         reloaded.getRecentValueMap().get('argument:WIDTH').push('changed');
         assert.deepEqual(reloaded.getRecentValueMap().get('argument:WIDTH'), ['800'], 'the map handed out is a copy');
 

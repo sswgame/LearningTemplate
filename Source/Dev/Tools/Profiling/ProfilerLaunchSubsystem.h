@@ -1,7 +1,7 @@
 /**
  * @file ProfilerLaunchSubsystem.h
- * @brief 프로파일러 출력을 실행 인자로 켜는 개발 도구입니다 — Tracy(`-gv_tracy` · `-gv_tracyMemory`), 종료 트레이스(`-gv_traceSaveOnExit`), 느린 프레임 자동 캡처(`-gv_traceSlowTickMs`),
- *        종료 때 에셋 로드 표(`-gv_assetLoadReport`).
+ * @brief 프로파일러 출력을 실행 인자로 켜는 개발 도구입니다 — Tracy(`-g_tracy` · `-g_tracyMemory`), 종료 트레이스(`-g_traceSaveOnExit`), 느린 프레임 자동 캡처(`-g_traceSlowTickMs`),
+ *        종료 때 에셋 로드 표(`-g_assetLoadReport`).
  * @details 출력 자체(`ProfilerBackend` · `ProfilerTraceFile`)는 엔진에 두고, 실행 인자로 언제 켜고 어디에 쓸지는 개발 도구가 정한다 — 배포 호스트는 DevTools 를 링크하지 않는다
  *          (언리얼 `-tracehost` · `-trace=` 실행 인자가 Developer 쪽 트레이스 모듈에서 읽히는 자리).
  */
@@ -30,7 +30,7 @@ namespace sw
         /** @brief 프레임 앞 — 느린 프레임 판정의 시작 시각을 적습니다(개발 도구의 프레임 앞 훅). */
         void onFrameBegin();
         /**
-         * @brief 프레임 끝 — 프레임 본문(프레임 앞 훅 ~ 프레임 끝 훅)이 `-gv_traceSlowTickMs` 를 넘었으면 그 앞뒤 링 버퍼를 트레이스로 저장합니다(`ProfilerTraceFile::updateSlowFrameCapture`).
+         * @brief 프레임 끝 — 프레임 본문(프레임 앞 훅 ~ 프레임 끝 훅)이 `-g_traceSlowTickMs` 를 넘었으면 그 앞뒤 링 버퍼를 트레이스로 저장합니다(`ProfilerTraceFile::updateSlowFrameCapture`).
          * @details 전용 서버는 한 틱이 한 프레임이다. 꺼져 있으면 정수 비교 하나다.
          */
         void onFrameEnd() const;

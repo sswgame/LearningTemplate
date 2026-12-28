@@ -9,8 +9,8 @@
   실행: ctest -R Scenario.hub
 -->
 <Scenario name="game.classic_jrpg.classic_jrpg_slice" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstMinigame" value="classicjrpg"/>
-	<Variable name="gv_hubAutoPlay" value="0"/>
+	<Launch variable="g_firstMinigame" value="classicjrpg"/>
+	<Variable name="g_hubAutoPlay" value="0"/>
 	<WaitUntil watch="JRPG.Gold" equals="10" timeoutFrames="120"/>
 	<Expect watch="Object.Property" target="LanternWest" key="MeshComponent._meshID" isAsset="guid:2246b2737e3c00aee471875cce5963ad"/>
 	<Expect watch="JRPG.Phase" is="Explore"/>
@@ -107,11 +107,11 @@
 
 	<!-- 둘째 판은 자동 플레이: 입력 없이 길을 걸어 전투를 밟고 판을 끝낸다(이기고 지는 것은 난수 열에 달려 판정하지 않는다) -->
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
-	<Variable name="gv_hubAutoPlay" value="1"/>
+	<Variable name="g_hubAutoPlay" value="1"/>
 	<DevCommand line="minigame.enter classicjrpg"/>
 	<WaitUntil watch="Minigame.Active" is="classicjrpg" timeoutWall="60"/>
 	<WaitUntil watch="JRPG.BattleCount" atLeast="1" timeoutFrames="3600"/>
 	<WaitUntil watch="Match.Result" isOneOf="Win,Lose" timeoutFrames="14400"/>
-	<Variable name="gv_hubAutoPlay" value="0"/>
+	<Variable name="g_hubAutoPlay" value="0"/>
 	<Pass/>
 </Scenario>

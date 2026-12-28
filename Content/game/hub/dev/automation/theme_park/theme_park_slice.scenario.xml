@@ -5,8 +5,8 @@
   공원 맵을 씬으로 바로 연다 — 하위 레벨로 얹은 공원의 세이브 왕복은 theme_park_sublevel 이 본다.
 -->
 <Scenario name="game.theme_park.theme_park_slice" fixedDelta="0.0166667" timeoutFrames="5600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="guid:d23c8112e4cd8e4e73bdbb3575df4281"/>
-	<Variable name="gv_hubAutoPlay" value="1"/>
+	<Launch variable="g_firstScene" value="guid:d23c8112e4cd8e4e73bdbb3575df4281"/>
+	<Variable name="g_hubAutoPlay" value="1"/>
 	<WaitUntil watch="Object.Exists" target="ParkGuest[3]" equals="1" timeoutFrames="60"/>
 	<Expect watch="Object.Property" target="ParkGuest[0]" key="ParkGuestComponent._guestIndex" equals="0"/>
 	<Expect watch="Object.Property" target="ParkGuest[3]" key="ParkGuestComponent._guestIndex" equals="3"/>

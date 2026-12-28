@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   편집기 부하 시나리오 — 첫 패널 멈춤: 편집기가 뜬 뒤 첫 그리기에서 패널이 동기로 준비하는 시간(약 1 초로 보고됨)을 잰다.
-  느린 프레임(100 ms 넘는 것)은 트레이스로 남고(gv_traceSlowTickMs), 측정 창(<Load>)이 프레임 시간을 남긴다. 시나리오의 판정은 기능만이고, 측정 창의 p95 · 메모리는 묶음 검증의 load 단계가 예산(Scripts/verify/LoadBudgets.json) 대비 비율로 본다.
+  느린 프레임(100 ms 넘는 것)은 트레이스로 남고(g_traceSlowTickMs), 측정 창(<Load>)이 프레임 시간을 남긴다. 시나리오의 판정은 기능만이고, 측정 창의 p95 · 메모리는 묶음 검증의 load 단계가 예산(Scripts/verify/LoadBudgets.json) 대비 비율로 본다.
   `build/State/Editor` 를 지운 실행과 둔 실행을 Release 로 세 번씩 돌려 견준다(지우기는 부르는 쪽 몫 — 시나리오는 추적 밖 상태를 지우지 않는다).
   실행: ctest -L ^load$ -R editor.load.startup_time · App -EnableEditor -scenario=dev/editor/automation/engine/editor/load/startup_time.scenario.xml -memory-tracking -unattended
 -->
 <Scenario name="editor.load.startup_time" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="Immediately" input="exclusive">
-	<Launch variable="gv_traceSlowTickMs" value="100"/>
+	<Launch variable="g_traceSlowTickMs" value="100"/>
 	<AllowLog id="ProfilerTraceFile.SlowTickUsBudget" reason="이 측정은 100 ms 넘는 프레임을 트레이스로 남기려고 느린 틱 추적을 켠다 — 그 알림은 측정 산출물이라 나와도 된다(시간 문턱은 판정하지 않는다)"/>
 	<!-- 첫 준비가 창 안에서 메모리를 채운다 -->
 	<Load frames="900" scales="1" scope="GT.Editor.updateUI" steadyMemory="false"/>

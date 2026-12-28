@@ -109,9 +109,9 @@ namespace sw
     } // namespace
 
     /**
-     * @brief `-gv_animationBoneLOD=0` — 본 LOD 마스크(손 표 · 메시 LOD 자동)를 끕니다. 시나리오가 켜고 끈 두 장 · 풀어낸 본 수(`Animation.EvaluatedBones`)를 견줍니다.
+     * @brief `-g_animationBoneLOD=0` — 본 LOD 마스크(손 표 · 메시 LOD 자동)를 끕니다. 시나리오가 켜고 끈 두 장 · 풀어낸 본 수(`Animation.EvaluatedBones`)를 견줍니다.
      */
-    SW_GLOBAL_VARIABLE( int32, gv_animationBoneLOD, 1, "Bone LOD masks: skip bones the drawn mesh LOD does not use (0 = evaluate every bone)" );
+    SW_GLOBAL_VARIABLE( int32, g_animationBoneLOD, 1, "Bone LOD masks: skip bones the drawn mesh LOD does not use (0 = evaluate every bone)" );
 
     SkeletalMeshLODClient::SkeletalMeshLODClient( SkeletalMeshComponent& owner )
         : _owner{ owner }
@@ -454,7 +454,7 @@ namespace sw
     {
         const uint32 level = _lodState._boneLODLevel;
         // 자동 마스크는 이 메시만 보고 지었다 — 이 포즈를 읽는 유닛(리더를 따르는 부품 · 리그 대상)이 있으면 그 유닛이 쓰는 본을 모른다.
-        const bool bOff = gv_animationBoneLOD == 0 || level == 0 || level > getBoneLODMaskCount() || ( _boneLODMaskSet->_bAuto == SW_TRUE && _bHasDependents == SW_TRUE );
+        const bool bOff = g_animationBoneLOD == 0 || level == 0 || level > getBoneLODMaskCount() || ( _boneLODMaskSet->_bAuto == SW_TRUE && _bHasDependents == SW_TRUE );
         if ( bOff )
             return nullptr;
         const vector<uint8>& mask = _boneLODMaskSet->_masks[level - 1];

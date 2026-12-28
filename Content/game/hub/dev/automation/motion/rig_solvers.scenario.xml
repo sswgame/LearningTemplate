@@ -5,7 +5,7 @@
   실행: App -scenario=dev/game/automation/motion/rig_solvers.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.motion.rig_solvers" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="guid:e27b61d0843c4c59970fa4c1d6be3582"/>
+	<Launch variable="g_firstScene" value="guid:e27b61d0843c4c59970fa4c1d6be3582"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Appearance.Idle" target="Solver" equals="1" timeoutFrames="300"/>
 	<WaitUntil watch="Animation.BoneX" target="Solver" key="elbowIK.r" near="0.4535" tolerance="0.01" timeoutFrames="60"/>

@@ -356,7 +356,7 @@ namespace sw
         static void enableMemoryLeakChecks();
         /**
          * @brief 의도적인 수명 할당을 마친 뒤 힙 스냅샷을 저장하고, @p pProfiler 의 누수 창을 엽니다(`MemoryLeakSpan::open`). 프로파일러가 없는 구성(배포본)은 nullptr 를 넘깁니다.
-         * @details 기록 수준은 여기 한 곳이 정한다 — 걸린 질의(`registerLeakBaselineDetailQuery`, 개발 도구의 `-gv_leakWindowFullStacks`)가 답하고, 없으면 `TagTotals` 다
+         * @details 기록 수준은 여기 한 곳이 정한다 — 걸린 질의(`registerLeakBaselineDetailQuery`, 개발 도구의 `-g_leakWindowFullStacks`)가 답하고, 없으면 `TagTotals` 다
          *          (켜면 `FullStacks` — 종료 보고가 줄마다 첫 프레임을 적는다). 예전에는 수준을 부르는 쪽이 골라 헤드리스 작업(`--test` 등)이 그 옵션을 무시했다.
          */
         static void captureMemoryLeakBaseline( MemoryProfiler* pProfiler );

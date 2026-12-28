@@ -1,6 +1,6 @@
 <Scene formatVersion="0" name="NavCrowdLoad">
 	<!-- 내비 부하 시나리오(load/nav_crowd · load/nav_path_budget)와 겹친 장면(load/mixed_scene)의 무대 — 70 m 바닥(Static 강체 + 메시)과 내비메시 표면(Humanoid). 떠돌이는 벤치가 nav_wanderer 프리팹을
-	     규모만큼 1.875 m 격자로 세운다(-gv_stressTestPrefab). 격자가 z 0 에서 +Z 로 자라 1 천이면 60 m 상자라 바닥의 가운데를 z 30 에 둔다. 빛은 벤치가 세운다.
+	     규모만큼 1.875 m 격자로 세운다(-g_stressTestPrefab). 격자가 z 0 에서 +Z 로 자라 1 천이면 60 m 상자라 바닥의 가운데를 z 30 에 둔다. 빛은 벤치가 세운다.
 	     내비메시는 충돌체에서만 굽는다 — 겹친 장면의 벤치 큐브(충돌체 없는 메시)가 바닥에 구멍을 내지 않게.
 	     언리얼 Mass 군중 · 유니티 DOTS 군중 데모와 같은 크기. -->
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">

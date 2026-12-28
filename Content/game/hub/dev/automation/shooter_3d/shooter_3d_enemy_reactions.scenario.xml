@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  사격장 적의 반응 — 감독의 적을 끄고(gv_shooterNoEnemies) shooter.spawn 으로 세운 적 하나씩에 본다.
+  사격장 적의 반응 — 감독의 적을 끄고(g_shooterNoEnemies) shooter.spawn 으로 세운 적 하나씩에 본다.
   ① 제압: 해골을 (8, -14.8) 에 세우고 벽(14.5, -15.5)을 겨눠 쏘면 탄도선이 몸에서 0.9 m 곁을 지나(rifle suppressRadius 1.2) 맞지 않고 움찔한다.
   ② 섬광탄: 터지면 해골의 눈이 멀고 그동안 움찔한 채다. 앞의 상자(Cover_10) 아래로 던져 해골의 시선 옆에서 터진다.
   ③ 소이탄: 불 구역 안의 적은 0.5 초마다 체력이 이어서 준다. 상자와 플레이어 사이에 세워 구역(반경 3 m) 밖으로 나가지 못한다.
@@ -8,9 +8,9 @@
   실행: App -scenario=dev/game/automation/shooter_3d/shooter_3d_enemy_reactions.scenario.xml -unattended (체인: ctest -R Scenario.hub.shooter3d)
 -->
 <Scenario name="game.shooter_3d.shooter_3d_enemy_reactions" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstMinigame" value="shooter3d"/>
-	<Launch variable="gv_hubAutoPlay" value="0"/>
-	<Launch variable="gv_shooterNoEnemies" value="1"/>
+	<Launch variable="g_firstMinigame" value="shooter3d"/>
+	<Launch variable="g_hubAutoPlay" value="0"/>
+	<Launch variable="g_shooterNoEnemies" value="1"/>
 	<WaitUntil watch="Object.Y" target="Player" near="1.69" tolerance="0.05" timeoutFrames="30"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="cheat.shooter.god"/>

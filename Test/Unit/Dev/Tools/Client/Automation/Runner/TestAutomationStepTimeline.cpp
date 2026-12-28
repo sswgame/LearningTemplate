@@ -70,7 +70,7 @@ SW_TEST_CASE( AutomationStepTimelineTest, StepsArePackedOnlyIntoUndrawnFrames )
     SW_EXPECT_EQUAL( 1u, run.planGameSteps( kTimeScale ) );
     run._heldStepTimeoutFrames = 600u;
     SW_EXPECT_EQUAL( kTimeScale, run.planGameSteps( kTimeScale ) );
-    SW_EXPECT_EQUAL( 1u, run.planGameSteps( 1 ) ); // 배속을 끈 실행(`-gv_scenarioTimeScale=1`)
+    SW_EXPECT_EQUAL( 1u, run.planGameSteps( 1 ) ); // 배속을 끈 실행(`-g_scenarioTimeScale=1`)
     run.startDrawnProbe( "0", 600 );               // 시한에 닿아 한 프레임을 그려 본다
     SW_EXPECT_EQUAL( 1u, run.planGameSteps( kTimeScale ) );
     run.clearHeldStepState(); // 놓이거나 포기한 대기의 시한은 남지 않는다

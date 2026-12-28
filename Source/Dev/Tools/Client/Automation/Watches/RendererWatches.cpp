@@ -223,7 +223,7 @@ namespace sw
                          "Atmosphere LUT passes the main view baked last frame (0..4; 0 while the atmosphere, sun and camera stay the same)",
                          &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getPublishedSkyLUTBakedPasses>, Render );
     SW_AUTOMATION_WATCH( renderCloudFarBakes, "Render.CloudFarBakes",
-                         "Distant cloud map bakes by the main view so far (flat while the clouds, lights and quantized wind stay the same; 0 while gv_cloudFarBake is off)",
+                         "Distant cloud map bakes by the main view so far (flat while the clouds, lights and quantized wind stay the same; 0 while g_cloudFarBake is off)",
                          &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getPublishedCloudFarBakes>, Render );
     SW_AUTOMATION_WATCH( renderCullFrustumCulled, "Render.CullFrustumCulled", "Main view instances the GPU cull dropped as outside the frustum (read back a few frames late; reading asks the cull to count)",
                          &RendererWatchesInternal::tryGetCullFrustumCulled, Render );
@@ -240,7 +240,7 @@ namespace sw
     SW_AUTOMATION_WATCH( renderVisibilityHiddenDrawnFrames, "Render.VisibilityHiddenDrawnFrames",
                          "Frames since start where the GPU drew a batch type whose passes were left out that frame (cumulative, must stay 0)",
                          &RendererWatchesInternal::tryGetPassVisibility<&PassVisibilityReadback::getHiddenDrawnFrames>, Render );
-    SW_AUTOMATION_WATCH( renderAutoRenderScale, "Render.AutoRenderScale", "Auto render scale applied to the main view last frame (1 = off; gv_autoRenderScaleForce pins it)",
+    SW_AUTOMATION_WATCH( renderAutoRenderScale, "Render.AutoRenderScale", "Auto render scale applied to the main view last frame (1 = off; g_autoRenderScaleForce pins it)",
                          &RendererWatchesInternal::tryGetPacketValue<&RenderPacketViewSetup::getLastDynamicResolutionScale>, Render );
     SW_AUTOMATION_WATCH( renderViewRectWidth, "Render.ViewRectWidth", "Width (px) of the rectangle the main view drew inside its pool last frame",
                          &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getPublishedViewRectWidth>, Render );
@@ -261,15 +261,15 @@ namespace sw
                          &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getPublishedMeshletDraws>, Render );
     SW_AUTOMATION_WATCH( renderMeshletShadowDraws, "Render.MeshletShadowDraws", "Shadow cascade indirect draws issued from meshlet cull arguments last frame (0 = no sun cascades, off or unsupported)",
                          &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getPublishedMeshletShadowDraws>, Render );
-    SW_AUTOMATION_WATCH( renderVirtualShadowPages, "Render.VirtualShadowPages", "Virtual shadow map pages resident in the pool last frame (0 = gv_virtualShadowMap off, unsupported backend or no shadow-casting sun)",
+    SW_AUTOMATION_WATCH( renderVirtualShadowPages, "Render.VirtualShadowPages", "Virtual shadow map pages resident in the pool last frame (0 = g_virtualShadowMap off, unsupported backend or no shadow-casting sun)",
                          &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getPublishedVirtualShadowPages>, Render );
     SW_AUTOMATION_WATCH( renderVirtualShadowPagesDrawn, "Render.VirtualShadowPagesDrawn", "Virtual shadow map pages drawn last frame (settles to 0 while the camera and static casters stay still)",
                          &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getPublishedVirtualShadowPagesDrawn>, Render );
-    SW_AUTOMATION_WATCH( renderStrandHairStrands, "Render.StrandHairStrands", "Hair strands simulated and drawn last frame (0 = gv_strandHair off, no groom or no compute)",
+    SW_AUTOMATION_WATCH( renderStrandHairStrands, "Render.StrandHairStrands", "Hair strands simulated and drawn last frame (0 = g_strandHair off, no groom or no compute)",
                          &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getPublishedStrandHairStrands>, Render );
-    SW_AUTOMATION_WATCH( renderStrandHairShadowDraws, "Render.StrandHairShadowDraws", "Shadow tiles the hair strands were drawn into last frame (0 = no shadow-casting light, no groom or gv_strandHair off)",
+    SW_AUTOMATION_WATCH( renderStrandHairShadowDraws, "Render.StrandHairShadowDraws", "Shadow tiles the hair strands were drawn into last frame (0 = no shadow-casting light, no groom or g_strandHair off)",
                          &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getPublishedStrandHairShadowDraws>, Render );
-    SW_AUTOMATION_WATCH( renderWaterRippleSources, "Render.WaterRippleSources", "Water wake sources that pressed the ripple layer last frame (0 = nothing moving on water, gv_waterRipple off or no compute)",
+    SW_AUTOMATION_WATCH( renderWaterRippleSources, "Render.WaterRippleSources", "Water wake sources that pressed the ripple layer last frame (0 = nothing moving on water, g_waterRipple off or no compute)",
                          &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getPublishedWaterRippleSources>, Render );
     SW_AUTOMATION_WATCH( renderWaterRippleSteps, "Render.WaterRippleSteps", "Water ripple simulation steps dispatched since start (cumulative)",
                          &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getWaterRippleSteps>, Render );
@@ -279,10 +279,10 @@ namespace sw
                          &RendererWatchesInternal::tryGetPacketValue<&RenderPacketViewSetup::getLastOverflowViewCount>, DrawnFrame );
     SW_AUTOMATION_WATCH( renderViewHiddenCount, "RenderView.HiddenCount", "Extra views the visibility test rested last frame (monitor off screen, behind a wall or too small)",
                          &RendererWatchesInternal::tryGetPacketValue<&RenderPacketViewSetup::getLastHiddenViewCount>, Render );
-    SW_AUTOMATION_WATCH( gpuNanCheckActive, "GPU.NanCheckActive", "1 when the GPU NaN check runs (-gv_nanCheck=1 on a backend with compute)", &RendererWatchesInternal::tryGetNanCheckActive, Render );
+    SW_AUTOMATION_WATCH( gpuNanCheckActive, "GPU.NanCheckActive", "1 when the GPU NaN check runs (-g_nanCheck=1 on a backend with compute)", &RendererWatchesInternal::tryGetNanCheckActive, Render );
     SW_AUTOMATION_WATCH( gpuNanPixelCount, "GPU.NanPixelCount", "NaN and Inf texels found in pass outputs so far (read back a few frames late, no value while the check is off)",
                          &RendererWatchesInternal::tryGetNanPixelCount, Render );
-    SW_AUTOMATION_WATCH( renderViewDrawnCount, "RenderView.DrawnCount", "Extra views drawn last frame after update rates and the budget (gv_renderViewBudget, gv_renderViewMegapixelBudget)",
+    SW_AUTOMATION_WATCH( renderViewDrawnCount, "RenderView.DrawnCount", "Extra views drawn last frame after update rates and the budget (g_renderViewBudget, g_renderViewMegapixelBudget)",
                          &RendererWatchesInternal::tryGetPacketValue<&RenderPacketViewSetup::getLastDrawnViewCount>, Render );
     SW_AUTOMATION_WALL_WATCH( renderRealtimeReflectionUpdates, "Render.RealtimeReflectionUpdates", "Times a realtime reflection probe got newly captured data since the renderer started",
                               &RendererWatchesInternal::tryGetPacketValue<&RenderPacketViewSetup::getRealtimeReflectionUpdateCount>, nullptr, Render );

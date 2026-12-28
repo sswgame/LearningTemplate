@@ -56,7 +56,7 @@ namespace sw
         GlyphCache*                  _pGlyphCache{ nullptr };   ///< 글리프 아틀라스입니다(없으면 텍스트 위젯은 칠하지 않습니다).
         uint64                       _frameIndex{ 0 };          ///< 글리프 캐시의 최근 사용 프레임입니다.
         float32                      _uiScale{ 1.0f };          ///< UI 단위에서 물리 픽셀로의 배율입니다.
-        float32                      _textScale{ 1.0f };        ///< 글자 배율(gv_uiTextScale)입니다. 레이아웃 컨텍스트와 같은 값입니다.
+        float32                      _textScale{ 1.0f };        ///< 글자 배율(g_uiTextScale)입니다. 레이아웃 컨텍스트와 같은 값입니다.
         uint32                       _atlasGeneration{ 0 };     ///< 글리프 아틀라스 세대입니다. 바뀌면 텍스트 위젯을 다시 칠합니다.
         const LocalizationSubsystem* _pLocalization{ nullptr }; ///< 텍스트 위젯이 키를 해석하는 문화권입니다(레이아웃 컨텍스트와 같은 값).
         uint32                       _textRevision{ 0 };        ///< 그 문화권의 텍스트 버전입니다.

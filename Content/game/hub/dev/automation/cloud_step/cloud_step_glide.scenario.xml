@@ -4,7 +4,7 @@
   실행: App -scenario=dev/game/automation/cloud_step/cloud_step_glide.scenario.xml -unattended
 -->
 <Scenario name="game.cloud_step.glide" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstMinigame" value="cloudstep"/>
+	<Launch variable="g_firstMinigame" value="cloudstep"/>
 	<WaitUntil watch="Pawn.Controller" target="Player" is="PlayerController" timeoutFrames="60"/>
 	<Tap slot="Key.A" hold="20"/>
 	<WaitUntil watch="Object.Property" target="Player" key="SizePowerUpComponent._glideCount" atLeast="1" timeoutFrames="90"/>

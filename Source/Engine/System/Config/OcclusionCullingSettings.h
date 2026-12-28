@@ -1,7 +1,7 @@
 /**
  * @file OcclusionCullingSettings.h
  * @brief GPU 컬링의 HZB 가림 판정 설정입니다. 값은 엔진 설정(`Config/Engine/EngineConfig.json` 의 `_render._occlusionCulling`)에 있고 이 헤더는 모양만 둡니다.
- * @details 렌더러 헤더(`FrameRenderState.h`)가 엔진 설정 전체를 끌어오지 않게 섹션 형식만 따로 둔다. 가림 판정을 켜고 끄는 것은 실행 인자 `-gv_occlusionCulling`(프레임 설정)이고,
+ * @details 렌더러 헤더(`FrameRenderState.h`)가 엔진 설정 전체를 끌어오지 않게 섹션 형식만 따로 둔다. 가림 판정을 켜고 끄는 것은 실행 인자 `-g_occlusionCulling`(프레임 설정)이고,
  *          여기는 켜졌을 때의 모양(2 단계 · 문턱)이다.
  */
 #pragma once

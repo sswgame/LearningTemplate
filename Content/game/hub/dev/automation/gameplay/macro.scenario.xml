@@ -5,7 +5,7 @@
   실행: ctest -R Scenario.hub (체인)
 -->
 <Scenario name="game.gameplay.macro" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="guid:27c9e62823327aa89667b1ba985f19f3"/>
+	<Launch variable="g_firstScene" value="guid:27c9e62823327aa89667b1ba985f19f3"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Appearance.Idle" target="Player" equals="1" timeoutFrames="300"/>
 	<DevCommand line="equipment.give Player potion_health"/>

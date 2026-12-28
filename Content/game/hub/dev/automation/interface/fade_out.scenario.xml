@@ -5,7 +5,7 @@
   값으로 판정한다(골든 없음). 실행: App -scenario=dev/game/automation/interface/fade_out.scenario.xml -unattended
 -->
 <Scenario name="game.interface.fade_out" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="guid:00e66edf3b12c891bc46c44d8581b068"/>
+	<Launch variable="g_firstScene" value="guid:00e66edf3b12c891bc46c44d8581b068"/>
 	<Expect watch="Object.Exists" target="FadingEffect" equals="1"/>
 	<Expect watch="Object.Exists" target="EffectReference" equals="1"/>
 	<Store watch="Object.Property" target="FadingEffect" key="FadeOutComponent._currentAlpha" as="alphaAtStart"/>

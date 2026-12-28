@@ -20,8 +20,8 @@ using namespace sw;
 SW_TEST_CASE( FileReadDiagnosticsTest, LatencyAndBandwidthAreLowerBounds )
 {
     GlobalVariableManager& variables = engine::getSubsystem<GlobalVariableManager>();
-    GlobalVariableInfo*    pLatency  = variables.findVariable( "gv_ioEmulationReadLatencyMs" );
-    GlobalVariableInfo*    pRate     = variables.findVariable( "gv_ioEmulationReadKilobytesPerSecond" );
+    GlobalVariableInfo*    pLatency  = variables.findVariable( "g_ioEmulationReadLatencyMs" );
+    GlobalVariableInfo*    pRate     = variables.findVariable( "g_ioEmulationReadKilobytesPerSecond" );
     SW_REQUIRE_NOT_NULL( pLatency );
     SW_REQUIRE_NOT_NULL( pRate );
     test::ScopedGlobalVariableValue latency{ *pLatency, "2" };

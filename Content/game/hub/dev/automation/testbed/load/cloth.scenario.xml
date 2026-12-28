@@ -4,19 +4,19 @@
   실행: ctest -L ^load$ -R testbed.load.cloth · App -scenario=dev/game/automation/testbed/load/cloth.scenario.xml -scenario-scale=64 -memory-tracking -unattended
 -->
 <Scenario name="game.testbed.load.cloth" fixedDelta="0.0166667" startAfter="ScenePlaying" startTimeoutFrames="1800" input="exclusive">
-	<Launch variable="gv_stressTestPrefab" value="guid:c5112602eea34c76a9445e72d40d4140"/>
-	<Launch variable="gv_stressTestPrefabCount" value="{scale}"/>
-	<Launch variable="gv_stressTestPrefabSpacing" value="2"/>
+	<Launch variable="g_stressTestPrefab" value="guid:c5112602eea34c76a9445e72d40d4140"/>
+	<Launch variable="g_stressTestPrefabCount" value="{scale}"/>
+	<Launch variable="g_stressTestPrefabSpacing" value="2"/>
 	<Load frames="900" scales="16,64" scope="GT.Scene.tick.physics,RT.Frame"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Scene.ObjectCount" atLeast="{scale}" timeoutFrames="600"/>
 	<WaitUntil watch="Cloth.LowestY" target="StressTestPrefab_0" atMost="-1" timeoutFrames="60"/> <!-- 정점은 소프트 바디를 만들어 물리 프레임을 끝내야 생긴다. 윗변이 0, 높이가 1.8 m 다 -->
 	<!-- 측정하는 동안 프레임마다 하나를 지우고 새로 만든다. 끄고 나면 개체 수가 돌아와야 한다 -->
 	<Store watch="Scene.ObjectCount" as="objectsWarm"/>
-	<Variable name="gv_stressTestSpawnChurn" value="1"/>
+	<Variable name="g_stressTestSpawnChurn" value="1"/>
 	<BeginLoadWindow/>
 	<AdvanceSimulation frames="960" render="true"/>
-	<Variable name="gv_stressTestSpawnChurn" value="0"/>
+	<Variable name="g_stressTestSpawnChurn" value="0"/>
 	<WaitUntil watch="Scene.ObjectCount" sameAs="objectsWarm" timeoutFrames="60"/>
 	<WaitUntil watch="Scene.ObjectCount" atLeast="{scale}" timeoutFrames="60"/>
 </Scenario>

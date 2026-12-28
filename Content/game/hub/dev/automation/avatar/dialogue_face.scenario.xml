@@ -5,7 +5,7 @@
   실행: ctest -R Scenario.game.hub
 -->
 <Scenario name="game.avatar.dialogue_face" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="guid:3805efe0d674f9f82b80c75e520dfacb"/>
+	<Launch variable="g_firstScene" value="guid:3805efe0d674f9f82b80c75e520dfacb"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Expect watch="Facial.Speaking" target="Head" equals="0"/>
 	<Expect watch="Animation.MorphWeight" target="Head" key="smile" equals="0"/>

@@ -3,7 +3,7 @@
   낯선 플레이어 동행(둘째 사람) — stranger_first 의 짝. 첫 사람의 신호를 받은 뒤 답하고 먼저 나온다.
 -->
 <Scenario name="game.testbed.netpair.stranger_second" fixedDelta="0.0166667" timeoutFrames="120000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Variable name="gv_hubAutoPlay" value="0"/>
+	<Variable name="g_hubAutoPlay" value="0"/>
 	<DevCommand line="online.connect"/>
 	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeoutWall="30"/>
 	<DevCommand line="hub.online.login 2"/>

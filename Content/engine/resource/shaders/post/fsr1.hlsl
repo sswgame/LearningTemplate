@@ -1,7 +1,7 @@
 /**
  * @file fsr1.hlsl
  * @brief AMD FidelityFX Super Resolution 1(FSR 1)입니다 — EASU(가장자리 적응 공간 업샘플)와 RCAS(대비 적응 선명화). Present 가 해상도 배율로 그린 뷰를
- *        출력 크기로 키울 때 선형 블릿 대신 쓴다(사용자 설정 graphics.upscaler = spatial, `gv_upscaler` 1).
+ *        출력 크기로 키울 때 선형 블릿 대신 쓴다(사용자 설정 graphics.upscaler = spatial, `g_upscaler` 1).
  * @details 원본은 AMD GPUOpen-Effects/FidelityFX-FSR v1.20210629 의 ffx_fsr1.h 32 비트 판(FsrEasuCon · FsrEasuF · FsrRcasF)과 ffx_a.h 의 근사 역수(APrx*)이고
  *          MIT 라이선스다(아래 고지, 전문은 ThirdParty/fidelityfx-fsr1/LICENSE.md). 이 엔진의 셰이더 규칙(이름 · 루트 상수 · bindless/에뮬 읽기)에 맞춰 옮겼고 계산은 같다.
  *          두 단계는 퍼뮤테이션으로 고른다 — 기본은 EASU(배율 크기 원본 → 출력 크기 중간 RT), `SW_PASS_FSR_RCAS` 는 RCAS(중간 RT → Present 대상의 뷰포트).

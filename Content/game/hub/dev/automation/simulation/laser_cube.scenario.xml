@@ -4,7 +4,7 @@
   실행: ctest -R Scenario.game.testbed.laser_cube
 -->
 <Scenario name="game.simulation.laser_cube" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="guid:9b6b04335d9c4987af9f7b2408db9c6f"/>
+	<Launch variable="g_firstScene" value="guid:9b6b04335d9c4987af9f7b2408db9c6f"/>
 	<WaitUntil watch="Light.Intensity" target="Receiver" atLeast="1.9" timeoutFrames="120"/>
 	<Expect watch="Light.Intensity" target="NoCube" atMost="0.1"/>
 	<Pass/>

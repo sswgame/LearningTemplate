@@ -68,7 +68,7 @@ namespace sw
             /** @brief 비밀 값을 대신하는 글입니다(셸에서 따옴표 없이 써도 뜻이 변하지 않는 글자만). */
             static constexpr string_view kRedactedValue = "REDACTED";
             /** @brief 백엔드를 고르는 인자 이름인지입니다(원본에 하나라도 있으면 실행기가 백엔드를 덧붙이지 않는다). 백엔드 플래그는 백엔드 기술자 표의 명령줄 이름이다. */
-            static bool isBackendName( string_view name ) { return name == SW_GLOBAL_VARIABLE_NAME( gv_rhiBackend ) || RHIBackendInfoTable::findByCommandLineName( name ) != nullptr; }
+            static bool isBackendName( string_view name ) { return name == SW_GLOBAL_VARIABLE_NAME( g_rhiBackend ) || RHIBackendInfoTable::findByCommandLineName( name ) != nullptr; }
 
             static bool isDropped( string_view name )
             {
@@ -77,7 +77,7 @@ namespace sw
 
             static bool isSecret( string_view name )
             {
-                // 비밀로 등록한 전역 변수(`GlobalVariableType::Secret`)는 이름과 무관하게 가린다 — 이름 조각만 보면 조각이 없는 비밀(`-gv_<이름>Key=…`)이
+                // 비밀로 등록한 전역 변수(`GlobalVariableType::Secret`)는 이름과 무관하게 가린다 — 이름 조각만 보면 조각이 없는 비밀(`-g_<이름>Key=…`)이
                 // 재현 명령(보고 · 행 덤프 · 로그)에 평문으로 남는다. 조각 표는 등록하지 않은 인자(실행 인자 · 키트 옵션)의 그물로 남긴다.
                 GlobalVariableManager* const    pVariables = engine::findSubsystem<GlobalVariableManager>();
                 const GlobalVariableInfo* const pVariable  = pVariables != nullptr ? pVariables->findVariable( name ) : nullptr;
@@ -170,7 +170,7 @@ namespace sw
         if ( input._backendName.empty() == false && bBackendInArgs == false )
         {
             namedArgument.clear();
-            namedArgument.appendFormat( "-%#=%#", SW_GLOBAL_VARIABLE_NAME( gv_rhiBackend ), input._backendName );
+            namedArgument.appendFormat( "-%#=%#", SW_GLOBAL_VARIABLE_NAME( g_rhiBackend ), input._backendName );
             appendArgument( command, namedArgument.view() );
         }
         if ( input._bEditor && hasInOriginal( "EnableEditor" ) == false )
@@ -194,7 +194,7 @@ namespace sw
 
     string AutomationRunTitleInput::makeBenchSummary( vector<string> pairs )
     {
-        static constexpr string_view kPrefix = "gv_stressTest";
+        static constexpr string_view kPrefix = "g_stressTest";
         (void)VectorUtil::removeIf( pairs, []( const string& pair )
         { return string_view{ pair }.substr( 0, kPrefix.size() ) != kPrefix; } ); // 지운 개수는 쓰지 않는다 — 요약에는 남은 쌍만 든다
         VectorUtil::sort( pairs );

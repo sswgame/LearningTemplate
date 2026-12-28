@@ -445,7 +445,7 @@ namespace sw
         if ( entry._state == RenderPSOCache::MaterialPSOState::Building )
         {
             requestShaders( deferredDesc );
-            // 개발 장치(`-gv_psoVariantDelayFrames`)는 기본 변형이 아닌 변형의 생성을 몇 프레임 늦춘다 — 결정적 실행에서도 대신 그리기가 일어나는지 시나리오가 본다.
+            // 개발 장치(`-g_psoVariantDelayFrames`)는 기본 변형이 아닌 변형의 생성을 몇 프레임 늦춘다 — 결정적 실행에서도 대신 그리기가 일어나는지 시나리오가 본다.
             const bool bDelayRequested = _pDelay != nullptr && bBaseVariant == false;
             if ( bDelayRequested && _pDelay->tryHold( key, deferredDesc, priority, _pDevice->getFrameNumber() ) )
                 return;
@@ -473,7 +473,7 @@ namespace sw
             return;
         SW_PROFILE_SCOPE( "RT.PSO.pumpBuilds" );
         submitHeldPSORequests();
-        // 빌더 스레드를 쓰지 않을 때: `-gv_psoAsync=0` 은 전부(옛 동작, A/B 측정), 그 밖(GL)은 프레임당 시간 예산(줄이 있으면 최소 하나)이다.
+        // 빌더 스레드를 쓰지 않을 때: `-g_psoAsync=0` 은 전부(옛 동작, A/B 측정), 그 밖(GL)은 프레임당 시간 예산(줄이 있으면 최소 하나)이다.
         // 예산은 `EngineConfig::_render`(Config/Engine/EngineConfig.json)가 정본이다 — 0 이면 로드의 범위 검사(Min 1)가 막는다.
         const bool   bBuildAll          = _frameSettings._bPSOAsync == SW_FALSE; // 결정적 실행은 캐시의 `FrameTimeBudget` 이 예산을 무제한으로 바꾼다
         const uint32 budgetMicroseconds = bBuildAll ? 0u : engine::getSubsystem<EngineConfig>()._render._psoBuildBudgetMicroseconds;

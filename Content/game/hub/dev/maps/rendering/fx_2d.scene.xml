@@ -1,6 +1,6 @@
 <Scene formatVersion="0" name="Fx2D">
 	<!-- 2D 연출 시나리오(automation/rendering/fx_2d)의 무대 — 격자 벽 앞에 흐림 · 번쩍임 스프라이트와 화면 필터 · 렌즈 · 시야 마스크 볼륨을 레이어마다 둔다.
-	     시나리오가 레이어를 켜고 끈 두 장을 같은 실행에서 견준다. 시간을 멈춰(gv_timeScale=0) 흐르는 효과도 같은 그림이다. -->
+	     시나리오가 레이어를 켜고 끈 두 장을 같은 실행에서 견준다. 시간을 멈춰(g_timeScale=0) 흐르는 효과도 같은 그림이다. -->
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 		<_dataLayers>

@@ -9,7 +9,7 @@
   실행: App -scenario=dev/game/automation/sunken_shrine/sunken_shrine_slice.scenario.xml -unattended (체인: ctest -R Scenario.game.sunken_shrine)
 -->
 <Scenario name="game.sunken_shrine.sunken_shrine_slice" fixedDelta="0.0166667" timeoutFrames="7200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstMinigame" value="sunkenshrine"/>
+	<Launch variable="g_firstMinigame" value="sunkenshrine"/>
 	<WaitUntil watch="Adventure.Region" is="forecourt" timeoutFrames="120"/>
 	<Expect watch="Quest.Status" target="sunken_rite" is="Active"/>
 	<Expect watch="Velmora.Phase" is="Explore"/>

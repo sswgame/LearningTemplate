@@ -31,8 +31,8 @@ def _missing_names(comment: str, path: str = "Source/Engine/Data/Widget.h") -> l
 
 class CommentRefsTest(unittest.TestCase):
     def test_gone_repository_names(self) -> None:
-        comment = "// `_oldName` · `kGone` · `gv_gone` · `SW_GONE` · `Widget::paint` · `Mode::Slow` · `Engine/Gone/Widget.h`"
-        self.assertEqual(_missing_names(comment), ["Engine/Gone/Widget.h", "Mode::Slow", "SW_GONE", "Widget::paint", "_oldName", "gv_gone", "kGone"])
+        comment = "// `_oldName` · `kGone` · `g_gone` · `SW_GONE` · `Widget::paint` · `Mode::Slow` · `Engine/Gone/Widget.h`"
+        self.assertEqual(_missing_names(comment), ["Engine/Gone/Widget.h", "Mode::Slow", "SW_GONE", "Widget::paint", "_oldName", "g_gone", "kGone"])
 
     def test_existing_names_and_paths(self) -> None:
         comment = ("// `_count` · `kLimit` · `Widget::draw` · `Mode::Fast` · `Engine/Data` · `Engine/Data/Widget` · "
@@ -40,7 +40,7 @@ class CommentRefsTest(unittest.TestCase):
         self.assertEqual(_missing_names(comment), [])
 
     def test_outside_names_and_placeholders(self) -> None:
-        comment = ("// `vkCreateDevice` · `UWorld::Tick` · `std::move` · `PascalOnly` · `SW_GONE_*` · `_layer<N>Rule` · `gv_<이름>` · "
+        comment = ("// `vkCreateDevice` · `UWorld::Tick` · `std::move` · `PascalOnly` · `SW_GONE_*` · `_layer<N>Rule` · `g_<이름>` · "
                    "`Source/<폴더>/<이름>.h` · `Widget::with<칸>`")
         self.assertEqual(_missing_names(comment), [])
 

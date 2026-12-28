@@ -73,7 +73,7 @@ namespace sw::editor
         /** @brief 지금 연 문서가 @p assetPath(에셋 id)이고 읽기에 성공했으면 true 입니다. 읽지 못했으면 편집 사본은 앞 문서의 값이다. */
         bool hasDocument( string_view assetPath ) const { return getLoadedAssetPath() == assetPath && isDocumentLoaded() && isDocumentLoadFailed() == false; }
         /**
-         * @brief 감시 값 본문 — 지금 연 문서가 `gv_editorWatchAsset`(`guid:` 참조나 에셋 id)이면 @p outValue 를 1, 아니면 0 으로 하고 true 를 돌려줍니다.
+         * @brief 감시 값 본문 — 지금 연 문서가 `g_editorWatchAsset`(`guid:` 참조나 에셋 id)이면 @p outValue 를 1, 아니면 0 으로 하고 true 를 돌려줍니다.
          *        `guid:` 를 풀지 못하면 false 입니다(값 없음, `EditorWatchUtil::findWatchedAssetPath`).
          */
         [[nodiscard]] bool tryGetDocumentIsWatchAsset( float64& outValue ) const;

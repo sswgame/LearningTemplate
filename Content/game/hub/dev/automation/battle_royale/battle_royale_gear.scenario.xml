@@ -5,8 +5,8 @@
   실행: App -scenario=dev/game/automation/battle_royale/battle_royale_gear.scenario.xml -unattended
 -->
 <Scenario name="game.battle_royale.battle_royale_gear" fixedDelta="0.0166667" timeoutFrames="9000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstMinigame" value="battleroyale"/>
-	<Variable name="gv_hubAutoPlay" value="0"/>
+	<Launch variable="g_firstMinigame" value="battleroyale"/>
+	<Variable name="g_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Minigame.Active" is="battleroyale" timeoutWall="60"/>
 	<WaitUntil watch="BattleRoyale.Remaining" equals="6" timeoutFrames="120"/>
 	<AdvanceSimulation frames="96"/> <!-- 뛰어내릴 수 있는 구간 -->
@@ -108,7 +108,7 @@
 	<WaitUntil watch="BattleRoyale.Killer" equals="4" timeoutFrames="60"/>
 	<Expect watch="BattleRoyale.CameraPerson" equals="4"/>
 	<!-- 끝까지 자동 플레이 → 시즌 경험치와 전적 -->
-	<Variable name="gv_hubAutoPlay" value="1"/>
+	<Variable name="g_hubAutoPlay" value="1"/>
 	<WaitUntil watch="BattleRoyale.Phase" is="Ended" timeoutFrames="5400"/>
 	<Expect watch="BattleRoyale.SeasonXP" atLeast="100"/>
 	<Expect watch="Stats.Value" key="br_matches" atLeast="1"/>
@@ -119,6 +119,6 @@
 	<AdvanceSimulation frames="2"/>
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Western.Money" target="Ranch" atLeast="30" timeoutFrames="60"/>
-	<Variable name="gv_hubAutoPlay" value="0"/>
+	<Variable name="g_hubAutoPlay" value="0"/>
 	<Pass/>
 </Scenario>

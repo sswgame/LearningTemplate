@@ -9,16 +9,16 @@
         (ctest 가 <Launch> 를 명령줄로 옮긴다. Shipping 은 개발 명령이 없어 건너뛴다)
 -->
 <Scenario name="game.rendering.motion_blur" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="guid:b3fdbd2e29297cae9d6c89508393807e"/>
-	<Launch variable="gv_deferredShading" value="1"/>
+	<Launch variable="g_firstScene" value="guid:b3fdbd2e29297cae9d6c89508393807e"/>
+	<Launch variable="g_deferredShading" value="1"/>
 	<!-- 설정 파일이 비어 있으면 App 이 이 PC 에 맞춰 그래픽 프리셋을 고른다(약한 GPU 는 low) — 잰 값의 기준 상태(높음)로 못 박는다 -->
-	<Launch variable="gv_postQuality" value="2"/>
-	<Launch variable="gv_renderScale" value="1"/>
-	<Launch variable="gv_viewDistanceScale" value="1"/>
+	<Launch variable="g_postQuality" value="2"/>
+	<Launch variable="g_renderScale" value="1"/>
+	<Launch variable="g_viewDistanceScale" value="1"/>
 	<Screenshot file="settled.ppm"/>
 
 	<!-- 켬: 정지 → 한 걸음(움직이는 사진) → 정지(멈춘 사진) -->
-	<Variable name="gv_motionBlur" value="1"/>
+	<Variable name="g_motionBlur" value="1"/>
 	<DevCommand line="teleport GameCamera 0 1.6 -6"/>
 	<WaitRenderStable/> <!-- 카메라가 출발점에 그려진 채 서 있다(다음 순간이동이 한 걸음 움직임이 된다) -->
 	<DevCommand line="teleport GameCamera 0.25 1.6 -6"/>
@@ -27,7 +27,7 @@
 	<Screenshot file="still_on.ppm" stability="None"/>
 
 	<!-- 끔: 같은 순서를 64 프레임 뒤에 -->
-	<Variable name="gv_motionBlur" value="0"/>
+	<Variable name="g_motionBlur" value="0"/>
 	<DevCommand line="teleport GameCamera 0 1.6 -6"/>
 	<WaitRenderStable/> <!-- 카메라가 출발점에 그려진 채 서 있다(다음 순간이동이 한 걸음 움직임이 된다) -->
 	<DevCommand line="teleport GameCamera 0.25 1.6 -6"/>
@@ -37,6 +37,6 @@
 
 	<ExpectImage file="moving_on.ppm" golden="moving_on" region="0.05,0.15,0.95,0.75"/>
 	<ExpectImage file="still_on.ppm" golden="still_on" region="0.05,0.15,0.95,0.75"/>
-	<Variable name="gv_motionBlur" value="1"/>
+	<Variable name="g_motionBlur" value="1"/>
 	<Pass/>
 </Scenario>

@@ -13,23 +13,23 @@
 namespace sw
 {
     // 상태 자리(`DevToolsHostSubsystem.cpp`)
-    SW_DEV_TOOLS_API SW_EXTERN_GLOBAL_VARIABLE( GlobalDiskPath, gv_userSettingsFile );
-    SW_DEV_TOOLS_API SW_EXTERN_GLOBAL_VARIABLE( GlobalDiskPath, gv_editorStateDir );
-    SW_DEV_TOOLS_API SW_EXTERN_GLOBAL_VARIABLE( int32, gv_stateHashHistory );
+    SW_DEV_TOOLS_API SW_EXTERN_GLOBAL_VARIABLE( GlobalDiskPath, g_userSettingsFile );
+    SW_DEV_TOOLS_API SW_EXTERN_GLOBAL_VARIABLE( GlobalDiskPath, g_editorStateDir );
+    SW_DEV_TOOLS_API SW_EXTERN_GLOBAL_VARIABLE( int32, g_stateHashHistory );
 
     // 전용 서버의 개발 조종(`ServerDebugControl.cpp`)과 네트워크(`NetListenLaunchSubsystem.cpp`)
-    SW_DEV_TOOLS_API SW_EXTERN_GLOBAL_VARIABLE_RANGE( int32, gv_debugChannelPort );
-    SW_DEV_TOOLS_API SW_EXTERN_GLOBAL_VARIABLE( GlobalSecret, gv_debugChannelToken );
-    SW_DEV_TOOLS_API SW_EXTERN_GLOBAL_VARIABLE( bool, gv_serverStartPaused );
-    SW_DEV_TOOLS_API SW_EXTERN_GLOBAL_VARIABLE_RANGE( int32, gv_netListenPort );
+    SW_DEV_TOOLS_API SW_EXTERN_GLOBAL_VARIABLE_RANGE( int32, g_debugChannelPort );
+    SW_DEV_TOOLS_API SW_EXTERN_GLOBAL_VARIABLE( GlobalSecret, g_debugChannelToken );
+    SW_DEV_TOOLS_API SW_EXTERN_GLOBAL_VARIABLE( bool, g_serverStartPaused );
+    SW_DEV_TOOLS_API SW_EXTERN_GLOBAL_VARIABLE_RANGE( int32, g_netListenPort );
 
     // 콘솔(`DevConsoleHost.cpp`)
-    SW_DEV_TOOLS_API SW_EXTERN_GLOBAL_VARIABLE( GlobalString, gv_devConsoleExec );
-    SW_DEV_TOOLS_API SW_EXTERN_GLOBAL_VARIABLE( int32, gv_standardInputCommands );
+    SW_DEV_TOOLS_API SW_EXTERN_GLOBAL_VARIABLE( GlobalString, g_devConsoleExec );
+    SW_DEV_TOOLS_API SW_EXTERN_GLOBAL_VARIABLE( int32, g_standardInputCommands );
 
     // 측정(`FrameProfileSessionSubsystem.cpp` · `ProfilerLaunchSubsystem.cpp`)과 결정성 진단(`SceneWatches.cpp`)
-    SW_DEV_TOOLS_API SW_EXTERN_GLOBAL_VARIABLE_RANGE( int32, gv_profileFrames );
-    SW_DEV_TOOLS_API SW_EXTERN_GLOBAL_VARIABLE( GlobalDiskPath, gv_profileReportPath );
-    SW_DEV_TOOLS_API SW_EXTERN_GLOBAL_VARIABLE( GlobalDiskPath, gv_traceSaveOnExit );
-    SW_DEV_TOOLS_API SW_EXTERN_GLOBAL_VARIABLE( int32, gv_automationHashDump );
+    SW_DEV_TOOLS_API SW_EXTERN_GLOBAL_VARIABLE_RANGE( int32, g_profileFrames );
+    SW_DEV_TOOLS_API SW_EXTERN_GLOBAL_VARIABLE( GlobalDiskPath, g_profileReportPath );
+    SW_DEV_TOOLS_API SW_EXTERN_GLOBAL_VARIABLE( GlobalDiskPath, g_traceSaveOnExit );
+    SW_DEV_TOOLS_API SW_EXTERN_GLOBAL_VARIABLE( int32, g_automationHashDump );
 } // namespace sw

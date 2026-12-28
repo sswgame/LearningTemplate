@@ -8,8 +8,8 @@
 <Scenario name="editor.character_editor" fixedDelta="0.0166667" timeoutFrames="1300" startAfter="Immediately" input="exclusive">
 	<DevCommand line="layout.reset"/>
 	<ResizeWindow width="1900" height="1200"/>
-	<Variable name="gv_editorUiScale" value="1"/>
-	<Variable name="gv_editorWatchPanel" value="charactereditor.main"/>
+	<Variable name="g_editorUiScale" value="1"/>
+	<Variable name="g_editorWatchPanel" value="charactereditor.main"/>
 	<EditorWaitStable/>
 	<Expect watch="Editor.PanelOpen" equals="0"/>
 	<EditorKey key="Ctrl+Shift+P"/>
@@ -117,6 +117,6 @@
 	<ExpectLog id="CharacterEditor.ThumbnailStored" contains="preset 'MyLook' stored in slot charactereditor/thumb." count="1"/> <!-- 슬롯은 번호로 붙는다(makeThumbnailSlot) -->
 	<ExpectLog id="CharacterEditor.PresetsSaved" contains="charactereditor/presets" count="2"/>
 	<EditorWaitStable/>
-	<Variable name="gv_editorUiScale" value="0"/>
+	<Variable name="g_editorUiScale" value="0"/>
 	<Pass/>
 </Scenario>

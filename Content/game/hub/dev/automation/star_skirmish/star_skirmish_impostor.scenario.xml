@@ -5,8 +5,8 @@
   실행: App -scenario=dev/game/automation/star_skirmish/star_skirmish_impostor.scenario.xml -unattended
 -->
 <Scenario name="game.star_skirmish.star_skirmish_impostor" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstMinigame" value="starskirmish"/>
-	<Launch variable="gv_hubAutoPlay" value="1"/>
+	<Launch variable="g_firstMinigame" value="starskirmish"/>
+	<Launch variable="g_hubAutoPlay" value="1"/>
 	<Expect watch="Skirmish.AIPlayerCount" equals="2"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Impostor.ShownCount" atLeast="1" timeoutFrames="300"/>

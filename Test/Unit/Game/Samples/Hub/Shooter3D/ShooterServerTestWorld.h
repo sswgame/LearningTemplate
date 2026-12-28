@@ -62,7 +62,7 @@ namespace sw
         GameObjectManager        _manager;
         GameObject*              _pPlayer;
         ShooterNetPawnComponent* _pNetPawn;
-        GlobalValue<int32>       _enemiesOff; ///< 감독의 적 끄기 스위치(`gv_shooterNoEnemies` 와 같은 형식)
+        GlobalValue<int32>       _enemiesOff; ///< 감독의 적 끄기 스위치(`g_shooterNoEnemies` 와 같은 형식)
 
         /** @brief 퍼짐 없는 한 방 무기(피해 200) 하나의 표를 읽습니다. */
         [[nodiscard]] static bool loadWeapons( WeaponCatalog& outWeapons, ProjectileCatalog& outProjectiles )

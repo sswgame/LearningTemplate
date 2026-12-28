@@ -8,8 +8,8 @@
   실행: ctest -R Scenario.hub · App -scenario=dev/game/automation/wild_west/wild_west_arrival_cut.scenario.xml -unattended
 -->
 <Scenario name="game.wild_west.wild_west_arrival_cut" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="guid:efba2ec29be47bca685fe4f466e144fa"/>
-	<Variable name="gv_hubAutoPlay" value="0"/>
+	<Launch variable="g_firstScene" value="guid:efba2ec29be47bca685fe4f466e144fa"/>
+	<Variable name="g_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Expect watch="Camera.FrameObject" is="GameCamera"/>
 	<Expect watch="Object.DistanceTo" target="GameCamera" key="GameplayView" atMost="0.01"/>

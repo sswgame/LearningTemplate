@@ -30,8 +30,8 @@ namespace sw::editor
         TracyNotCompiled ENUMERATOR( DisplayName = "Tracy is not linked into this build (SW_ENABLE_TRACY=OFF or Shipping)" ),
         /// 빌드에 Tracy 가 있는데 출력을 켜지 못했다(TracyClient.dll 을 올리지 못함 · 다른 백엔드가 켜져 있음)
         TracyStartFailed ENUMERATOR( DisplayName = "Tracy could not start (see the log)" ),
-        /// 뷰어 실행 파일을 찾지 못했다(`gv_tracyViewerPath` 가 가리키는 경로)
-        ViewerNotFound     ENUMERATOR( DisplayName = "Tracy viewer not found at gv_tracyViewerPath: put tracy-profiler (0.15.1) there or point the variable at it" ),
+        /// 뷰어 실행 파일을 찾지 못했다(`g_tracyViewerPath` 가 가리키는 경로)
+        ViewerNotFound     ENUMERATOR( DisplayName = "Tracy viewer not found at g_tracyViewerPath: put tracy-profiler (0.15.1) there or point the variable at it" ),
         ViewerLaunchFailed ENUMERATOR( DisplayName = "Failed to launch the Tracy viewer (see the log)" ), ///< 뷰어 프로세스를 띄우지 못했다
     };
 
@@ -46,7 +46,7 @@ namespace sw::editor
 
         /**
          * @brief 설정한 경로 @p configuredPath(파일이거나 그 파일이 있는 폴더)에서 뷰어 실행 파일을 찾습니다. 상대 경로면 @p projectRoot 기준입니다.
-         * @details 경로의 원본은 설정(`gv_tracyViewerPath`, 기본 `Tools/Tracy`) 하나다. 그 경로에 없으면 다른 경로를 더 뒤지지 않는다.
+         * @details 경로의 원본은 설정(`g_tracyViewerPath`, 기본 `Tools/Tracy`) 하나다. 그 경로에 없으면 다른 경로를 더 뒤지지 않는다.
          * @return 있는 파일을 찾았으면 true 입니다. @p configuredPath 가 비거나 경로로 풀리지 않으면(`C:foo` 같은 드라이브 상대) false 입니다.
          */
         [[nodiscard]] static bool findViewerPath( string_view configuredPath, const AbsolutePath& projectRoot, string& outPath );
@@ -54,7 +54,7 @@ namespace sw::editor
         /** @brief 뷰어를 localhost 의 @p port 에 붙여 띄우는 명령입니다(실행 파일은 이 OS 의 구분자로). */
         static ProcessCommand makeViewerCommand( string_view viewerPath, uint16 port );
 
-        /** @brief Tracy 출력을 켜고(이미 켜져 있으면 그대로) 뷰어를 띄웁니다. `gv_tracyViewerPath` 와 프로젝트 루트로 찾습니다. */
+        /** @brief Tracy 출력을 켜고(이미 켜져 있으면 그대로) 뷰어를 띄웁니다. `g_tracyViewerPath` 와 프로젝트 루트로 찾습니다. */
         static EditorTracyLaunchResult openViewer();
     };
 } // namespace sw::editor

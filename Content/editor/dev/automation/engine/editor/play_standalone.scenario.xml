@@ -6,7 +6,7 @@
 -->
 <Scenario name="editor.play_standalone" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="Immediately" input="exclusive">
 	<ResizeWindow width="1920" height="1080"/>
-	<Variable name="gv_editorUiScale" value="1"/>
+	<Variable name="g_editorUiScale" value="1"/>
 	<DevCommand line="layout.reset"/>
 	<EditorWaitStable/>
 	<DevCommand line="panel.focus preferences"/>
@@ -31,6 +31,6 @@
 	<EditorKey key="Ctrl+Z"/>
 	<WaitUntil watch="Editor.PreferencesSavedKeyCount" equals="0" timeoutWall="10"/>
 	<EditorWaitStable/>
-	<Variable name="gv_editorUiScale" value="0"/>
+	<Variable name="g_editorUiScale" value="0"/>
 	<Pass/>
 </Scenario>

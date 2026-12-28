@@ -14,7 +14,7 @@ const { EntryType, findGlobalVariable, validateValue } = require('./LaunchArgume
 /** @brief 항목 하나가 기억하는 값의 수입니다. 넘으면 가장 오래된 것을 버립니다. */
 const kMaxRecentValueCount = 8;
 
-/** @brief 최근 값 표의 키입니다(`globalVariable:gv_x` · `argument:WIDTH`). 웹뷰도 같은 글로 찾습니다. */
+/** @brief 최근 값 표의 키입니다(`globalVariable:g_x` · `argument:WIDTH`). 웹뷰도 같은 글로 찾습니다. */
 function makeRecentKey(entryType, name) {
     return `${entryType}:${name}`;
 }

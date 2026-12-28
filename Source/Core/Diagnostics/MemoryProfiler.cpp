@@ -270,7 +270,7 @@ namespace sw
 
     void MemoryProfiler::captureMemoryLeakBaseline( MemoryProfiler* pProfiler )
     {
-        // 긴 창이라 기본은 태그 합계다. 출처를 찾을 때만 개발 도구의 질의(`-gv_leakWindowFullStacks`)가 스택을 고른다 — 기준선을 여는 길(보통 기동 · 헤드리스 작업)이 모두 이 한 곳을 지난다.
+        // 긴 창이라 기본은 태그 합계다. 출처를 찾을 때만 개발 도구의 질의(`-g_leakWindowFullStacks`)가 스택을 고른다 — 기준선을 여는 길(보통 기동 · 헤드리스 작업)이 모두 이 한 곳을 지난다.
         const LeakBaselineDetailQuery query  = MemoryProfilerInternal::s_leakBaselineDetailQuery.get();
         const LeakSpanDetail          detail = query != nullptr ? query() : LeakSpanDetail::TagTotals;
         // 태그별 기준선은 플랫폼 검사와 따로 잡는다 — 기동 뒤부터 종료까지 하나의 누수 창을 열어 두고,

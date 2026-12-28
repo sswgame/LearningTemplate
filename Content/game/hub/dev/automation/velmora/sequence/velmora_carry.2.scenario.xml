@@ -6,8 +6,8 @@
   CTest 항목 Scenario.hub.sequence.velmora_carry 가 ① → ② 를 잇는다.
 -->
 <Scenario name="game.velmora.velmora_carry.2" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstMinigame" value="velmora"/>
-	<Launch variable="gv_modList" value="velmora_tidecaves"/>
+	<Launch variable="g_firstMinigame" value="velmora"/>
+	<Launch variable="g_modList" value="velmora_tidecaves"/>
 	<ExpectLog id="ModSession.Applied" contains="Mods applied: 1 [velmora_tidecaves@1.0.0#" atLeast="1"/>
 	<WaitUntil watch="Mods.ActiveCount" equals="1" timeoutWall="10"/>
 	<WaitUntil watch="Adventure.Region" is="hearth" timeoutFrames="120"/>

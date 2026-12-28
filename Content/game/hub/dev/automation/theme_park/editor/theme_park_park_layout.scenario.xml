@@ -8,10 +8,10 @@
   실행: App -EnableEditor -scenario=dev/game/automation/theme_park/editor/theme_park_park_layout.scenario.xml -unattended
 -->
 <Scenario name="game.theme_park.theme_park_park_layout" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="Immediately" input="exclusive">
-	<Launch variable="gv_firstScene" value="guid:57d6125ff94a46bfb947271e54e65b52"/>
+	<Launch variable="g_firstScene" value="guid:57d6125ff94a46bfb947271e54e65b52"/>
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<ResizeWindow width="1920" height="1080"/>
-	<Variable name="gv_editorUiScale" value="1"/>
+	<Variable name="g_editorUiScale" value="1"/>
 	<EditorWaitStable/>
 	<DevCommand line="layout.reset"/>
 	<EditorWaitStable/>
@@ -42,6 +42,6 @@
 	<EditorClick mark="themepark.layout.gate"/>
 	<WaitUntil watch="Editor.SceneViewCameraX" differsFrom="dropX" timeoutFrames="60"/>
 	<EditorWaitStable/>
-	<Variable name="gv_editorUiScale" value="0"/>
+	<Variable name="g_editorUiScale" value="0"/>
 	<Pass/>
 </Scenario>

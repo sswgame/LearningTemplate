@@ -47,8 +47,8 @@ namespace sw
         static unique_ptr<INetSimulationGame> create();
     };
 
-    /** @brief `-gv_shooterNetSimulationProjectile=1`: 서버 월드의 몸에 날아가는 탄(`marksman_round`)을 장전합니다(네트 탄도 되감기 시나리오). */
-    SW_TEST_GLOBAL_VARIABLE( int32, gv_shooterNetSimulationProjectile, 0, "Hub shooter3d: 네트 재생의 서버 몸에 날아가는 탄 장전 (1=켜기)" );
+    /** @brief `-g_shooterNetSimulationProjectile=1`: 서버 월드의 몸에 날아가는 탄(`marksman_round`)을 장전합니다(네트 탄도 되감기 시나리오). */
+    SW_TEST_GLOBAL_VARIABLE( int32, g_shooterNetSimulationProjectile, 0, "Hub shooter3d: 네트 재생의 서버 몸에 날아가는 탄 장전 (1=켜기)" );
 
     namespace
     {
@@ -124,7 +124,7 @@ namespace sw
             /** @brief 스위치가 켜지면 몸이 소총(슬롯 0)을 든 때에 한 번 장전합니다. 다른 총을 든 틱에는 기다립니다(산탄총은 이 탄을 받지 않는다). */
             void loadFlyingProjectile()
             {
-                if ( gv_shooterNetSimulationProjectile == 0 || _bProjectileLoaded == SW_TRUE )
+                if ( g_shooterNetSimulationProjectile == 0 || _bProjectileLoaded == SW_TRUE )
                     return;
                 GameObject*             pPawn   = _pManager->resolveGameObject( _pawnObject );
                 ShooterPlayerComponent* pPlayer = pPawn != nullptr ? pPawn->getComponent<ShooterPlayerComponent>() : nullptr;

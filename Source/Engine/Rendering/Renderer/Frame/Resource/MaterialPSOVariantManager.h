@@ -143,7 +143,7 @@ namespace sw
         vector<uint64> _ensureKeys;
         /// @brief `warmPinnedMaterialPSOs` 가 줄에서 꺼낸 미리 만들기 값입니다(게임 스레드가 머티리얼에서 읽었다). 프레임마다 비운다(저장소만 재사용한다).
         vector<MaterialPSOWarmEntry> _psoWarmEntryScratchList;
-        /// @brief 개발 도구가 건 요청 붙잡기(`-gv_psoVariantDelayFrames`)입니다. 배포 · 전용 서버는 nullptr 입니다.
+        /// @brief 개발 도구가 건 요청 붙잡기(`-g_psoVariantDelayFrames`)입니다. 배포 · 전용 서버는 nullptr 입니다.
         unique_ptr<IMaterialPSODelayHook> _pDelay;
         IRHIDevice* const&                _pDevice;
         RenderPSOCache* const&            _pCache;

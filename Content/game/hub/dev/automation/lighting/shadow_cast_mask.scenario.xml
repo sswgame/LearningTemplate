@@ -7,12 +7,12 @@
   실행: ctest -R Scenario.game.testbed.shadow_castmask
 -->
 <Scenario name="game.lighting.shadow_cast_mask" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="guid:921ab96a899c233cc3795e7d73dd2f90"/>
-	<Launch variable="gv_postQuality" value="2"/>
-	<Launch variable="gv_renderScale" value="1"/>
-	<Launch variable="gv_viewDistanceScale" value="1"/>
-	<Launch variable="gv_shadowMapResolution" value="2048"/>
-	<Launch variable="gv_shadowFilter" value="0"/>
+	<Launch variable="g_firstScene" value="guid:921ab96a899c233cc3795e7d73dd2f90"/>
+	<Launch variable="g_postQuality" value="2"/>
+	<Launch variable="g_renderScale" value="1"/>
+	<Launch variable="g_viewDistanceScale" value="1"/>
+	<Launch variable="g_shadowMapResolution" value="2048"/>
+	<Launch variable="g_shadowFilter" value="0"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Screenshot file="castmask_off.ppm"/>
 	<LoadScene path="guid:409e9285ca164d6f90ee8a553ef29b88" timeoutFrames="600"/>

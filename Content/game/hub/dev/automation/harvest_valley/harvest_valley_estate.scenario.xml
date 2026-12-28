@@ -4,8 +4,8 @@
   실행: App -scenario=dev/game/automation/harvest_valley/harvest_valley_estate.scenario.xml -unattended
 -->
 <Scenario name="game.harvest_valley.harvest_valley_estate" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstMinigame" value="harvestvalley"/>
-	<Variable name="gv_hubAutoPlay" value="0"/>
+	<Launch variable="g_firstMinigame" value="harvestvalley"/>
+	<Variable name="g_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Object.Exists" target="Villager.pierre" equals="1" timeoutFrames="60"/>
 
 	<!-- 거점: 마을에서 길로 이어진 것만, 기여도 안에서 -->

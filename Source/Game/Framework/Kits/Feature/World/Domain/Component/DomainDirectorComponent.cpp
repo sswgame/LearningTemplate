@@ -87,9 +87,9 @@ namespace sw
         SceneSubsystem* const pScenes = game::findSubsystem<SceneSubsystem>();
         if ( pScenes == nullptr || _preloadScenes.empty() )
             return;
-        // 미리 읽은 세트는 다시 청하지 않으면 놓이므로(`gv_scenePreloadAheadFrames`) 프레임마다 청한다. 디렉터가 사라지면 그 프레임 수 뒤에 놓인다.
+        // 미리 읽은 세트는 다시 청하지 않으면 놓이므로(`g_scenePreloadAheadFrames`) 프레임마다 청한다. 디렉터가 사라지면 그 프레임 수 뒤에 놓인다.
         // 프리로드 목록이 없는 씬(쿠킹 전 Dev 실행)은 선포할 때 읽으니 다시 묻지 않는다.
-        // shortcut: 함께 붙드는 씬은 `gv_scenePreloadAheadCount` 까지고 넘는 씬은 목록 차례로 밀린다. 영역 씬이 그보다 많아지면 가까운 시전자의 것부터 청한다
+        // shortcut: 함께 붙드는 씬은 `g_scenePreloadAheadCount` 까지고 넘는 씬은 목록 차례로 밀린다. 영역 씬이 그보다 많아지면 가까운 시전자의 것부터 청한다
         VectorUtil::removeIf( _preloadScenes, [pScenes]( const string& path )
         { return pScenes->preloadScene( path ) == ScenePreloadResult::NoList; } );
     }

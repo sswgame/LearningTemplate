@@ -102,7 +102,7 @@
         {
             "_syntax": "XML",
             "_path": "Content/engine/dev/automation/x/a.scenario.xml",
-            "_text": "<Scenario>\n\t<Launch variable=\"gv_firstScene\" value=\"game/x/maps/a.scene.xml\"/>\n\t<Launch variable=\"gv_firstMinigame\" value=\"hub\"/>\n\t<Mesh value=\"game/x/maps/b.scene.xml\"/>\n\t<Launch variable=\"gv_renderPipeline\" value=\"guid:0123456789abcdef0000000000000003\"/>\n\t<DevCommand line=\"netplay.start dedicated 1 scene=guid:0123456789abcdef0000000000000004\"/>\n\t<ExpectLog id=\"Scene.Opened\" contains=\"'game/x/maps/c.scene.xml' (2 objects)\" count=\"1\"/>\n\t<Expect watch=\"VFX.PoolPlayed\" key=\"game/x/vfx/d.vfx.xml\" atLeast=\"1\"/>\n\t<Variable name=\"gv_editorWatchAsset\" value=\"game/x/materials/e.material\"/>\n</Scenario>\n",
+            "_text": "<Scenario>\n\t<Launch variable=\"g_firstScene\" value=\"game/x/maps/a.scene.xml\"/>\n\t<Launch variable=\"g_firstMinigame\" value=\"hub\"/>\n\t<Mesh value=\"game/x/maps/b.scene.xml\"/>\n\t<Launch variable=\"g_renderPipeline\" value=\"guid:0123456789abcdef0000000000000003\"/>\n\t<DevCommand line=\"netplay.start dedicated 1 scene=guid:0123456789abcdef0000000000000004\"/>\n\t<ExpectLog id=\"Scene.Opened\" contains=\"'game/x/maps/c.scene.xml' (2 objects)\" count=\"1\"/>\n\t<Expect watch=\"VFX.PoolPlayed\" key=\"game/x/vfx/d.vfx.xml\" atLeast=\"1\"/>\n\t<Variable name=\"g_editorWatchAsset\" value=\"game/x/materials/e.material\"/>\n</Scenario>\n",
             "_references": [
                 {
                     "_line": 2,

@@ -6,8 +6,8 @@
   실행: ctest -R Scenario.hub · App -scenario=dev/game/automation/fighting/fighting_slice.scenario.xml -unattended
 -->
 <Scenario name="game.fighting.fighting_slice" fixedDelta="0.0166667" timeoutFrames="7200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstMinigame" value="fighting"/>
-	<Variable name="gv_hubAutoPlay" value="0"/>
+	<Launch variable="g_firstMinigame" value="fighting"/>
+	<Variable name="g_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Minigame.Active" is="fighting" timeoutWall="60"/>
 	<WaitUntil watch="Fighting.Round" atLeast="1" timeoutFrames="120"/>
 	<Expect watch="Save.Blocked" equals="1"/>
@@ -49,7 +49,7 @@
 	<Action name="Fighting.Low"/>
 	<WaitUntil watch="Fighting.PlayerState" is="Attacking" timeoutFrames="30"/>
 	<!-- 자동 플레이로 대전을 끝까지 — 라운드 20 초 · 두 라운드 선승이라 길어도 세 라운드다 -->
-	<Variable name="gv_hubAutoPlay" value="1"/>
+	<Variable name="g_hubAutoPlay" value="1"/>
 	<WaitUntil watch="Match.Result" isOneOf="Win,Lose,Draw" timeoutFrames="5400"/>
 	<ExpectLog id="Fighting.RoundEnd" atLeast="2"/>
 	<ExpectLog id="Fighting.MatchEnd" count="1"/>
@@ -60,6 +60,6 @@
 	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
 	<ExpectLog id="MinigameSubsystem.Finished" contains="'fighting' finished" count="1"/>
 	<Expect watch="Minigame.LeakCount" equals="0"/>
-	<Variable name="gv_hubAutoPlay" value="0"/>
+	<Variable name="g_hubAutoPlay" value="0"/>
 	<Pass/>
 </Scenario>

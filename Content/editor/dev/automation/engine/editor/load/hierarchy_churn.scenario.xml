@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  편집기 부하 시나리오 — 구조가 프레임마다 바뀌는 큰 씬의 계층 창. 행 다시 짓기가 창 예산(gv_editorRefreshBudgetMicroseconds, gv_editorRefreshWindowMilliseconds 창)에 걸려 앞 행을 그대로 두는 길을 잰다.
+  편집기 부하 시나리오 — 구조가 프레임마다 바뀌는 큰 씬의 계층 창. 행 다시 짓기가 창 예산(g_editorRefreshBudgetMicroseconds, g_editorRefreshWindowMilliseconds 창)에 걸려 앞 행을 그대로 두는 길을 잰다.
   측정 창은 결정적 정책을 끄므로 예산이 실제로 걸린다(hierarchy 는 창 안에서 구조를 바꾸지 않아 이 길을 밟지 않는다). 예산이 듣는다면 프레임마다의 계층 비용은 규모가 커져도 다시 짓기 한 번 값만큼 늘지 않는다.
   씬은 hierarchy 의 트리와 같다: 루트 {scale} × 마디 20 × 잎 20(큐브 {scale*400} 개). 그 끝에 빈 루트 하나를 만들어 고른 채 형제 순서를 한 칸 올렸다 내린다(선택은 그대로라 "따라갈 행" 의 예산 없는 길로 빠지지 않는다).
   되돌리기 기록이 옮길 때마다 쌓여 창 안의 메모리가 오른다.

@@ -156,7 +156,7 @@ namespace sw
         string _reason{};
     };
 
-    /** @brief `<Launch variable value>` 의 인자입니다. `gv_` 앞머리 · 공백 없는 값 · 중복은 읽는 쪽이 본다. */
+    /** @brief `<Launch variable value>` 의 인자입니다. `g_` 앞머리 · 공백 없는 값 · 중복은 읽는 쪽이 본다. */
     REFLECT()
     struct SW_DEV_ENGINE_API AutomationLaunchParams
     {

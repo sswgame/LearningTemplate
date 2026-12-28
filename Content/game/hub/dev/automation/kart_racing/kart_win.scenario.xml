@@ -5,8 +5,8 @@
   실행: App -scenario=dev/game/automation/kart_racing/kart_win.scenario.xml -unattended
 -->
 <Scenario name="game.kart_racing.kart_win" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstMinigame" value="kartreef"/>
-	<Launch variable="gv_hubAutoPlay" value="1"/>
+	<Launch variable="g_firstMinigame" value="kartreef"/>
+	<Launch variable="g_hubAutoPlay" value="1"/>
 	<WaitUntil watch="KartRacing.Phase" is="InProgress" timeoutFrames="600"/>
 	<WaitUntil watch="KartRacing.PlayerLap" equals="1" timeoutFrames="600"/>
 	<AdvanceSimulation frames="120"/> <!-- 뒷줄까지 출발선을 넘는 시간이 내용 -->

@@ -4,9 +4,9 @@
   실행: App -scenario=dev/game/automation/kart_racing/kart_ghost.scenario.xml -unattended
 -->
 <Scenario name="game.kart_racing.kart_ghost" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstMinigame" value="kartracing"/>
+	<Launch variable="g_firstMinigame" value="kartracing"/>
 	<!-- 사람 차를 AI 가 모는지는 경기를 열 때 정한다 -->
-	<Launch variable="gv_hubAutoPlay" value="1"/>
+	<Launch variable="g_hubAutoPlay" value="1"/>
 	<WaitUntil watch="KartRacing.Phase" is="InProgress" timeoutFrames="600"/>
 	<Expect watch="KartRacing.GhostRunning" equals="0"/>
 	<WaitUntil watch="KartRacing.Phase" is="Ended" timeoutFrames="7200"/>

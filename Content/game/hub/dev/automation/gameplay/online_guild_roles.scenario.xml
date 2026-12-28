@@ -6,7 +6,7 @@
 -->
 <Scenario name="game.gameplay.online_guild_roles" fixedDelta="0.0166667" timeoutFrames="36000" startAfter="ScenePlaying" startTimeoutFrames="900" needsModule="Game_Server_Social">
 	<AllowLog id="LoginTicketKey.AccountKitNoTicketKeySecretEnvironment" reason="프로세스 안 개발 서버는 티켓 주 키 없이 개발 키를 쓴다 - 게임 접속 티켓을 쓰지 않는다"/>
-	<Launch variable="gv_firstScene" value="guid:f40da2a37d4e4854a4b3d7a7f9b38f15"/>
+	<Launch variable="g_firstScene" value="guid:f40da2a37d4e4854a4b3d7a7f9b38f15"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="online.local.start Config/Server/Online/Hub.dev.json"/>
 	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeout="20"/>

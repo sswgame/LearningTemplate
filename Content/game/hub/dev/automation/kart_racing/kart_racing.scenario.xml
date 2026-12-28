@@ -6,8 +6,8 @@
   실행: App -scenario=dev/game/automation/kart_racing/kart_racing.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.kart_racing.kart_racing" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstMinigame" value="kartracing"/>
-	<Launch variable="gv_hubAutoPlay" value="0"/>
+	<Launch variable="g_firstMinigame" value="kartracing"/>
+	<Launch variable="g_hubAutoPlay" value="0"/>
 	<WaitUntil watch="KartRacing.Phase" is="InProgress" timeoutFrames="600"/>
 	<Expect watch="KartRacing.PlayerFinishPlace" equals="0"/>
 	<ExpectLog id="KartRacing.Go" count="1"/>

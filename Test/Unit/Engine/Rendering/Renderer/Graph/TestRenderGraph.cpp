@@ -206,7 +206,7 @@ SW_TEST_CASE( RenderGraphTest, RenderGraphInfersOnlyChangedBarriers )
 
 /**
  * @brief [RenderGraphTest] 패스 앞 함수를 걸면 패스마다 그 앞에 한 번씩 불리고(전역 장벽 하나씩), 걸지 않으면 하나도 나가지 않는다
- * @details 장벽 누락 찾기 스위치(`-gv_serializePasses`)의 그래프 쪽이다. 직렬 · 병렬 · 큐 실행이 함께 쓰는 패스 기록 함수(`recordPassBody`)가 부른다.
+ * @details 장벽 누락 찾기 스위치(`-g_serializePasses`)의 그래프 쪽이다. 직렬 · 병렬 · 큐 실행이 함께 쓰는 패스 기록 함수(`recordPassBody`)가 부른다.
  */
 SW_TEST_CASE( RenderGraphTest, PassBarrierRunsBeforeEachPass )
 {

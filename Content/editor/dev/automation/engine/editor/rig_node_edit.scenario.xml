@@ -11,7 +11,7 @@
 <Scenario name="editor.rig_node_edit" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="Immediately" input="exclusive">
 	<Scratch from="dev/editor/automation/engine/editor/knight" as="scratch/rignodeedit"/>
 	<ResizeWindow width="1920" height="1080"/>
-	<Variable name="gv_editorUiScale" value="1"/>
+	<Variable name="g_editorUiScale" value="1"/>
 	<DevCommand line="layout.reset"/>
 	<EditorWaitStable/>
 	<DevCommand line="editor scene.new"/>
@@ -56,6 +56,6 @@
 	<WaitUntil watch="Editor.RigDebugRowCount" equals="2" timeoutFrames="120"/>
 	<EditorWaitStable/>
 	<ExpectLog id="RigDebugPanel.RigSettingsSaved" count="3"/>
-	<Variable name="gv_editorUiScale" value="0"/>
+	<Variable name="g_editorUiScale" value="0"/>
 	<Pass/>
 </Scenario>

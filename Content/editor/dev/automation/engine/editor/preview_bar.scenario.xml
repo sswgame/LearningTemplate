@@ -7,7 +7,7 @@
 -->
 <Scenario name="editor.preview_bar" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="Immediately" input="exclusive">
 	<ResizeWindow width="1920" height="1080"/>
-	<Variable name="gv_editorUiScale" value="1"/>
+	<Variable name="g_editorUiScale" value="1"/>
 	<EditorWaitStable/>
 	<DevCommand line="panel.focus animation_clip_preview"/>
 	<EditorWaitStable/>
@@ -63,6 +63,6 @@
 	<EditorClick mark="AnimationClip.preview.sky.0"/>
 	<WaitUntil watch="Editor.PreviewSkyIsPrefab" equals="0" timeoutFrames="60"/>
 	<EditorWaitStable/>
-	<Variable name="gv_editorUiScale" value="0"/>
+	<Variable name="g_editorUiScale" value="0"/>
 	<Pass/>
 </Scenario>

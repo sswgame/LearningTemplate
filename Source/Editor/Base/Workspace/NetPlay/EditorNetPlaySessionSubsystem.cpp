@@ -351,11 +351,11 @@ namespace sw::editor
     vector<string> EditorNetPlaySessionSubsystem::makeDedicatedServerArguments( uint16 listenPort, uint16 debugChannelPort, bool bStartPaused, string_view firstSceneArgument )
     {
         vector<string> arguments;
-        StringBuilder<>::emplaceFormatTo( arguments, "-%#=%#", SW_GLOBAL_VARIABLE_NAME( gv_netListenPort ), listenPort );
-        StringBuilder<>::emplaceFormatTo( arguments, "-%#=%#", SW_GLOBAL_VARIABLE_NAME( gv_debugChannelPort ), debugChannelPort );
-        StringBuilder<>::emplaceFormatTo( arguments, "-%#=%#", SW_GLOBAL_VARIABLE_NAME( gv_stateHashHistory ), kServerStateHashHistoryTicks );
+        StringBuilder<>::emplaceFormatTo( arguments, "-%#=%#", SW_GLOBAL_VARIABLE_NAME( g_netListenPort ), listenPort );
+        StringBuilder<>::emplaceFormatTo( arguments, "-%#=%#", SW_GLOBAL_VARIABLE_NAME( g_debugChannelPort ), debugChannelPort );
+        StringBuilder<>::emplaceFormatTo( arguments, "-%#=%#", SW_GLOBAL_VARIABLE_NAME( g_stateHashHistory ), kServerStateHashHistoryTicks );
         if ( bStartPaused )
-            StringBuilder<>::emplaceFormatTo( arguments, "-%#=1", SW_GLOBAL_VARIABLE_NAME( gv_serverStartPaused ) );
+            StringBuilder<>::emplaceFormatTo( arguments, "-%#=1", SW_GLOBAL_VARIABLE_NAME( g_serverStartPaused ) );
         if ( firstSceneArgument.empty() == false )
             arguments.push_back( string( firstSceneArgument ) );
         return arguments;
@@ -365,7 +365,7 @@ namespace sw::editor
     {
         // 토큰 생성(`makeDebugChannelToken`)과 같이 크기를 먼저 잡은 힙 글에 짓고 지운다 — 고정 버퍼에 지으면 지우지 않은 사본이 스택에 남는다.
         constexpr string_view kSetCommand = "set ";
-        constexpr string_view kVariable   = SW_GLOBAL_VARIABLE_NAME( gv_debugChannelToken );
+        constexpr string_view kVariable   = SW_GLOBAL_VARIABLE_NAME( g_debugChannelToken );
         string                command;
         command.reserve( kSetCommand.size() + kVariable.size() + 1 + token.size() );
         command += kSetCommand;
@@ -389,7 +389,7 @@ namespace sw::editor
         pChild->_status._label          = label;
         pChild->_status._tracePath      = tracePath;
         if ( tracePath.empty() == false )
-            StringBuilder<>::emplaceFormatTo( arguments, "-%#=%#", SW_GLOBAL_VARIABLE_NAME( gv_traceSaveOnExit ), tracePath.str() );
+            StringBuilder<>::emplaceFormatTo( arguments, "-%#=%#", SW_GLOBAL_VARIABLE_NAME( g_traceSaveOnExit ), tracePath.str() );
         // 자동화 실행의 자식도 자동화 실행이다(ProcessCommand::forEngineChild) — 빠지면 약한 GPU 의 클라이언트가 품질 low 를 골라 서버와 합성이 갈려 접속이 끊겼다(editor.net_asset_digest, Linux).
         const ProcessCommand command     = ProcessCommand::forEngineChild( editor::getSubsystem<CommandLine>(), executablePath, std::move( arguments ) );
         const string         commandText = command.toCommandLine(); // 로그용 — 비밀 값(디버그 채널 토큰)은 명령줄에 없다(표준 입력으로 넘긴다)
@@ -424,7 +424,7 @@ namespace sw::editor
         _bReplayServer                 = SW_FALSE;
         if ( bStarted == false )
             return false;
-        // 서버는 멈춘 채 떴다(`-gv_serverStartPaused`). 틱 0 에서 재생을 건다 — 다음 `step N` 이 목표 틱까지 정확히 진행한다.
+        // 서버는 멈춘 채 떴다(`-g_serverStartPaused`). 틱 0 에서 재생을 건다 — 다음 `step N` 이 목표 틱까지 정확히 진행한다.
         StringBuilder<constant::buffer::kMax512> playCommand; // 서버가 받는 명령이라 경로가 잘리면 다른 파일을 재생한다
         playCommand.appendFormat( "intent.play %#", intentFilePath );
         if ( sendServerCommand( playCommand.view() ) == false )
@@ -504,15 +504,15 @@ namespace sw::editor
         // 클라이언트도 서버 틱 번호로 해시를 남긴다(S7). 포커스는 한 창만 가지므로 나머지 클라이언트가 배경 상한에 걸리지 않게 전속을 명시로 고른다
         // (`FramePacingState::FullSpeed`). 리슨 호스트는 넷 역할로 이미 전속(`Server`)이다.
         vector<string> clientArguments;
-        StringBuilder<>::emplaceFormatTo( clientArguments, "-%#=127.0.0.1:%#", SW_GLOBAL_VARIABLE_NAME( gv_netConnectAddress ), _port );
-        StringBuilder<>::emplaceFormatTo( clientArguments, "-%#=1", SW_GLOBAL_VARIABLE_NAME( gv_standardInputCommands ) );
-        StringBuilder<>::emplaceFormatTo( clientArguments, "-%#=%#", SW_GLOBAL_VARIABLE_NAME( gv_stateHashHistory ), kServerStateHashHistoryTicks );
-        StringBuilder<>::emplaceFormatTo( clientArguments, "-%#=%#", SW_GLOBAL_VARIABLE_NAME( gv_framePacing ), getEnumName( FramePacingRequest::FullSpeed ) );
+        StringBuilder<>::emplaceFormatTo( clientArguments, "-%#=127.0.0.1:%#", SW_GLOBAL_VARIABLE_NAME( g_netConnectAddress ), _port );
+        StringBuilder<>::emplaceFormatTo( clientArguments, "-%#=1", SW_GLOBAL_VARIABLE_NAME( g_standardInputCommands ) );
+        StringBuilder<>::emplaceFormatTo( clientArguments, "-%#=%#", SW_GLOBAL_VARIABLE_NAME( g_stateHashHistory ), kServerStateHashHistoryTicks );
+        StringBuilder<>::emplaceFormatTo( clientArguments, "-%#=%#", SW_GLOBAL_VARIABLE_NAME( g_framePacing ), getEnumName( FramePacingRequest::FullSpeed ) );
         clientArguments.insert( clientArguments.end(), userClientArguments.begin(), userClientArguments.end() );
         // 모든 프로세스가 같은 씬으로 시작한다 — 서버와 클라이언트가 다른 씬을 열면 복제할 것이 맞지 않는다.
         StringBuilder<constant::buffer::kMax256> sceneArgument;
         if ( firstScenePath.empty() == false )
-            sceneArgument.appendFormat( "-%#=%#", SW_GLOBAL_VARIABLE_NAME( gv_firstScene ), firstScenePath );
+            sceneArgument.appendFormat( "-%#=%#", SW_GLOBAL_VARIABLE_NAME( g_firstScene ), firstScenePath );
         const string firstSceneArgument = sceneArgument.toString();
         if ( firstSceneArgument.empty() == false )
             clientArguments.push_back( firstSceneArgument );
@@ -545,8 +545,8 @@ namespace sw::editor
         else
         {
             vector<string> hostArguments;
-            StringBuilder<>::emplaceFormatTo( hostArguments, "-%#=%#", SW_GLOBAL_VARIABLE_NAME( gv_netListenPort ), _port );
-            StringBuilder<>::emplaceFormatTo( hostArguments, "-%#=1", SW_GLOBAL_VARIABLE_NAME( gv_standardInputCommands ) );
+            StringBuilder<>::emplaceFormatTo( hostArguments, "-%#=%#", SW_GLOBAL_VARIABLE_NAME( g_netListenPort ), _port );
+            StringBuilder<>::emplaceFormatTo( hostArguments, "-%#=1", SW_GLOBAL_VARIABLE_NAME( g_standardInputCommands ) );
             hostArguments.insert( hostArguments.end(), userClientArguments.begin(), userClientArguments.end() );
             if ( firstSceneArgument.empty() == false )
                 hostArguments.push_back( firstSceneArgument );

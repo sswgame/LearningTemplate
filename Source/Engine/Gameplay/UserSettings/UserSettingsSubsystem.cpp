@@ -1134,7 +1134,7 @@ namespace sw
         const bool         bAutomatedRun = commandLine.isAutomatedRun();
         // 사용자 폴더의 파일이다(세이브 게임과 별개). 무인 실행은 그 PC 사용자의 파일을 읽지도 쓰지도 않는다 — 실행 뿌리(`ProcessRoots::_run`) 아래 빈 파일 자리를 쓴다.
         // 예전에는 띄우는 쪽이 파일 자리를 빠뜨리면 사람의 설정이 그림을 바꾸고, 시나리오가 바꾼 값이 사람의 파일에 남았다.
-        // 기동 확장이 자리를 이미 정했으면(개발 도구의 `-gv_userSettingsFile` — 실행 짝 · 순서 시나리오가 파일을 이어 쓴다) 그 자리다.
+        // 기동 확장이 자리를 이미 정했으면(개발 도구의 `-g_userSettingsFile` — 실행 짝 · 순서 시나리오가 파일을 이어 쓴다) 그 자리다.
         if ( _userFilePath.empty() )
         {
             const string gameName = engine::getSubsystem<GameConfig>()._gameName;

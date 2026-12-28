@@ -129,7 +129,7 @@
   <inputMap path="guid:ff7260ad1ae54800b254853553658502"/>
   <!-- 고철 원정 미니게임(maps/scrap_run)의 사격 · 꺼내기와 뒤지기 · 치료 · 넣기 · 다음 칸 — 꺼진 레이어 ScrapRun(미니게임이 켠다). 걷기는 공통. -->
   <inputMap path="guid:49a13052c5b05a904475cd9db64b24d1"/>
-  <!-- 벤치 캐릭터 프리팹(-gv_stressTestCharacterPrefab — 부하 시나리오 load/townsfolk)의 외형은 공용 팩(common)의 외형 데이터다. 외형이 장비 아이템을 참조하므로 아이템도 함께 -->
+  <!-- 벤치 캐릭터 프리팹(-g_stressTestCharacterPrefab — 부하 시나리오 load/townsfolk)의 외형은 공용 팩(common)의 외형 데이터다. 외형이 장비 아이템을 참조하므로 아이템도 함께 -->
   <RequiredData type="items" pack="common"/>
   <RequiredData type="appearance" pack="common"/>
   <!-- 게임 기능(HubAbilities · Shooter3D)이 거는 공용 카탈로그. 쿠커는 공용 팩의 데이터 줄 가운데 여기 적은 것만 배포 팩에 담는다 -->

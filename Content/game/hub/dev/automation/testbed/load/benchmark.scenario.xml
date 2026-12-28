@@ -6,7 +6,7 @@
   실행: ctest -L ^load$ -R testbed.load.benchmark · App -scenario=dev/game/automation/testbed/load/benchmark.scenario.xml -memory-tracking -unattended
 -->
 <Scenario name="game.testbed.load.benchmark" fixedDelta="0.0166667" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="guid:b3fdbd2e29297cae9d6c89508393807e"/>
+	<Launch variable="g_firstScene" value="guid:b3fdbd2e29297cae9d6c89508393807e"/>
 	<Load frames="600" scales="1" scope="GT.Frame,RT.Frame,GPU.Frame"/>
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>

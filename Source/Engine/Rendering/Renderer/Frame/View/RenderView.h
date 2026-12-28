@@ -113,7 +113,7 @@ namespace sw
          * @brief 뷰 행렬을 정하고 절두체를 함께 갱신합니다.
          * @details 행렬만 바꾸고 평면을 바꾸지 않으면 컬링이 지난 프레임의 시점으로 판정한다. 둘을 한
          *          함수로 묶어 그런 상태가 존재할 수 없게 한다. 평면은 정규화돼 있다. 셰이더가 `dot( plane.xyz, center ) + plane.w < -radius` 로 바운드 반지름을 그대로 비교한다.
-         *          @p bHoldFrustum(컬링 고정 `-gv_freezeCulling`)이면 절두체만 지난 것으로 둔다. 행렬은 그림 · 깊이 기록이 쓰므로 늘 지금 것이다. 뽑은 적이 없으면 붙잡을 것이 없어 뽑는다.
+         *          @p bHoldFrustum(컬링 고정 `-g_freezeCulling`)이면 절두체만 지난 것으로 둔다. 행렬은 그림 · 깊이 기록이 쓰므로 늘 지금 것이다. 뽑은 적이 없으면 붙잡을 것이 없어 뽑는다.
          */
         void setViewProjection( const float4x4& viewProj, bool bHoldFrustum = false )
         {

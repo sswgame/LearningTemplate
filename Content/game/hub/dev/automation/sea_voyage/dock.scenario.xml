@@ -4,8 +4,8 @@
   실행: App -scenario=dev/game/automation/sea_voyage/dock.scenario.xml -unattended
 -->
 <Scenario name="game.sea_voyage.dock" fixedDelta="0.0166667" timeoutFrames="9600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstMinigame" value="seavoyage"/>
-	<Launch variable="gv_hubAutoPlay" value="0"/>
+	<Launch variable="g_firstMinigame" value="seavoyage"/>
+	<Launch variable="g_hubAutoPlay" value="0"/>
 	<WaitUntil watch="SeaVoyage.Charted" atLeast="1" timeoutFrames="120"/>
 	<Action name="SeaVoyage.Anchor"/>
 	<WaitUntil watch="Boat.ForwardSpeed" target="PlayerShip" near="0" tolerance="0.7" timeoutFrames="600"/>
@@ -26,13 +26,13 @@
 	<Expect watch="SeaVoyage.Gold" atMost="40"/>
 	<Expect watch="Match.Result" is="Ongoing"/>
 	<!-- 북쪽 섬이 보이는 항구에서 시간을 멈춰(파도가 같은 두 장) 물가 원을 켠 장과 지운 장을 견준다 -->
-	<Variable name="gv_timeScale" value="0"/>
+	<Variable name="g_timeScale" value="0"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Screenshot file="seavoyage_shore_on.ppm"/>
 	<DevCommand line="water.clearShore Sea"/>
 	<WaitUntil watch="Water.ShoreCircleCount" target="Sea" equals="0" timeoutFrames="60"/>
 	<Screenshot file="seavoyage_shore_off.ppm"/>
-	<Variable name="gv_timeScale" value="1"/>
+	<Variable name="g_timeScale" value="1"/>
 	<ExpectImagesDiffer first="seavoyage_shore_on.ppm" second="seavoyage_shore_off.ppm" minDiffering="0.002"/>
 	<!-- 항해 저장: 닻을 내린 항구에서 저장하고, 한 번 더 수리한 뒤(입항 2) 후진으로 항구를 나가며 다른 슬롯에 저장한다. 첫 저장을 불러오면 저장 때의 판이다 — 입항 1, 산 강화 1, 금화와 해도가 남아 있고(새 판이면 모두 0), 배는 항구에 닻으로 서 있다 -->
 	<Store watch="Save.Written" as="writtenBefore"/>

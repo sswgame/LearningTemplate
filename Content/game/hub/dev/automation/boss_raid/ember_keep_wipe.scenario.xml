@@ -4,8 +4,8 @@
   실행: App -scenario=dev/game/automation/boss_raid/ember_keep_wipe.scenario.xml -unattended
 -->
 <Scenario name="game.boss_raid.ember_keep_wipe" fixedDelta="0.0166667" timeoutFrames="5400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstMinigame" value="emberkeep"/>
-	<Launch variable="gv_hubAutoPlay" value="0"/>
+	<Launch variable="g_firstMinigame" value="emberkeep"/>
+	<Launch variable="g_hubAutoPlay" value="0"/>
 	<WaitUntil watch="BossRaid.Preparing" equals="1" timeoutFrames="120"/>
 	<Expect watch="BossRaid.Row" equals="0"/>
 	<!-- 직업 칸 → 다음 직업, 첫 갈래 칸에서 갈래 하나. 칸 이동은 축을 놓았다가 다시 기울일 때만 나므로 누른 구간(0.1 초 = 6 프레임)이 끝난 뒤 다음을 낸다 -->

@@ -6,8 +6,8 @@
   실행: App -scenario=dev/game/automation/lighting/ies_profile.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.lighting.ies_profile" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="guid:8c673791346308dcfab18ed6db76e742"/>
-	<Launch variable="gv_renderScale" value="1"/>
+	<Launch variable="g_firstScene" value="guid:8c673791346308dcfab18ed6db76e742"/>
+	<Launch variable="g_renderScale" value="1"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="object.active ProfileSpot 0"/>
 	<DevCommand line="camera.cut"/>

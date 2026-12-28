@@ -17,7 +17,7 @@ namespace sw
     /**
      * @class SceneTimeClocks
      * @brief 시계마다 배속 · 정지 요청 · 부모를 갖고, 실효 배속은 조상의 곱입니다. `GameObjectManager` 가 하나씩 듭니다.
-     * @details 트리의 위쪽은 씬 밖에 있습니다: 실제 시간(UI · 정지 메뉴, `GameTimeScaleSubsystem::getUnscaledDeltaTime`) → 게임 시간(`gv_timeScale` · 정지 요청,
+     * @details 트리의 위쪽은 씬 밖에 있습니다: 실제 시간(UI · 정지 메뉴, `GameTimeScaleSubsystem::getUnscaledDeltaTime`) → 게임 시간(`g_timeScale` · 정지 요청,
      *          호스트가 `update` 에 넘기는 델타) → 여기의 세계 시계. 세계 아래에 기본 묶음이 있고, 자기 시계가 없는 오브젝트는 모두 기본 묶음입니다. 시간 정지
      *          스킬은 기본 묶음을 멈추고 움직일 오브젝트만 세계 바로 아래의 자기 시계에 둡니다 — 세계를 0 으로 하면 곱이라 아무도 못 움직인다(언리얼
      *          `CustomTimeDilation` 도 월드 배율에 곱한다).

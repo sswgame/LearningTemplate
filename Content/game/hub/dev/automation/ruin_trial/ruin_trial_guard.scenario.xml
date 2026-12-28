@@ -5,8 +5,8 @@
   실행: App -scenario=dev/game/automation/ruin_trial/ruin_trial_guard.scenario.xml -unattended
 -->
 <Scenario name="game.ruin_trial.ruin_trial_guard" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstMinigame" value="ruintrial"/>
-	<Variable name="gv_hubAutoPlay" value="0"/>
+	<Launch variable="g_firstMinigame" value="ruintrial"/>
+	<Variable name="g_hubAutoPlay" value="0"/>
 	<WaitUntil watch="RuinTrial.Preparing" equals="1" timeoutFrames="120"/>
 	<Expect watch="RuinTrial.Gear" equals="0"/>
 	<AdvanceSimulation frames="1"/>

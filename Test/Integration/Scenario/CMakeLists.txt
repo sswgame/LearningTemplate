@@ -6,7 +6,7 @@
 #        목록이 없다 — 도메인마다 폴더를 훑는다. `automation/` 아래 `engine` 밖의 모든 묶음(허브 · 미니게임 · testbed)을 고른다. 체인 이름은 게임 이름(소문자)이다.
 #        그 App 은 창 · GPU 없이 백엔드마다 자식 App 을 하나씩 동시에 띄우고 결과를 모은다(`AutomationPerBackend` — 언리얼 Gauntlet 의 컨트롤러 자리).
 #        자식 하나가 시나리오를 차례로 돌고, 단계마다 전역 변수를 되돌리고 `<Launch>` 값을 건 뒤 게임을 처음부터 다시 세운다(`AutomationSessionSubsystem::startStage` — 언리얼 PIE 가
-#        플레이마다 새 GameInstance 를 만들고 CVar 를 되돌리는 것과 같다). 첫 씬을 정하는 것은 게임의 기동 흐름이라 벤치(`gv_stressTest*`)도 체인에 든다. 프로세스는 백엔드 수 + 부모 하나다. 시나리오 하나만 돌리려면 `App -scenario=<경로>` 를 직접 띄운다.
+#        플레이마다 새 GameInstance 를 만들고 CVar 를 되돌리는 것과 같다). 첫 씬을 정하는 것은 게임의 기동 흐름이라 벤치(`g_stressTest*`)도 체인에 든다. 프로세스는 백엔드 수 + 부모 하나다. 시나리오 하나만 돌리려면 `App -scenario=<경로>` 를 직접 띄운다.
 #        골든이 백엔드별이라 자식마다 제 골든과 견준다. 이 PC 에서 못 도는 백엔드는 그 백엔드만 건너뛴다.
 # @details 종료 코드는 표 하나(`Config/Build/ProcessExitCodes.json` → `SW_EXIT_CODE_<이름>`)다 — 건너뜀(`SW_EXIT_CODE_Skipped`)은 CTest 의 건너뜀이다. 행렬은 첫 실패 백엔드의 코드를 낸다.
 #          단계별 결과는 `<빌드>/Testing/Logs/Scenario.<게임>.<백엔드>.log` 의 `chain stage i/n` 줄에 있다.
@@ -171,7 +171,7 @@ function(sw_add_scenario_chain_internal test_name stage_seconds)
 	set(scenario_list_file "${CMAKE_BINARY_DIR}/Testing/ScenarioLists/${test_name}.args")
 	file(CONFIGURE OUTPUT "${scenario_list_file}" CONTENT "-scenario=${scenario_list}\n" @ONLY)
 	set(list_chain_argument ${ARG_ARGS} @${scenario_list_file} -scenario-keep-going -scenario-backends=all)
-	set(list_check_argument -gv_validateBindlessIndex=DeadIndex -rhi-validation -deadlock-detection)
+	set(list_check_argument -g_validateBindlessIndex=DeadIndex -rhi-validation -deadlock-detection)
 	sw_add_app_test(${test_name} LABEL ${list_label} TIMEOUT ${chain_timeout}
 		ARGS ${list_chain_argument} ${list_split_argument} ${list_slot_argument} ${list_check_argument}
 		PROPERTIES SKIP_RETURN_CODE ${SW_EXIT_CODE_Skipped} PROCESSORS ${slot_count})
@@ -384,7 +384,7 @@ if(active_game_target)
 	list(TRANSFORM list_automation_dir APPEND "/sequence/*.1.scenario.xml" OUTPUT_VARIABLE list_sequence_glob)
 	sw_glob_scenarios_internal(list_sequence_first ${list_sequence_glob})
 	sw_add_state_dir_pairs_internal(Scenario.${pack}.sequence STATE_PREFIX "${pack}." USER_DATA_PREFIX "sequence.${pack}."
-		STATE_ARG "-gv_userSettingsFile={state}/usersettings.json" FIRST_PATHS ${list_sequence_first})
+		STATE_ARG "-g_userSettingsFile={state}/usersettings.json" FIRST_PATHS ${list_sequence_first})
 
 	# 게임의 편집기 시나리오 — 그 게임의 데이터를 편집기로 다루는 흐름. 프로세스 인자가 엔진 편집기 체인(아래 `Scenario.editor`)과 같아 그 체인에 든다.
 	if(TARGET EditorModule)
@@ -406,15 +406,15 @@ sw_add_scenario_chain_internal(Scenario.editor.load_check 300 SPLIT all SCENARIO
 # 그린 화소를 판정하지 않는 시나리오(UI 로직 · 문턱 없는 캡처)는 백엔드를 돌아가며 하나에서만 돈다(`-scenario-backend-split=independent`, Debug 는 `all`) — 전부 네 번 돌면 백엔드당 약 1000 초였다.
 if(TARGET EditorModule)
 	sw_glob_scenarios_internal(list_editor_scenario "automation/engine/editor/*.scenario.xml")
-	# 첫 씬을 적지 않은 편집기 시나리오는 editortest 를 작업 씬으로 가정한다(골든 · 선택 · 게임 뷰) — 그 가정을 여기 한 곳에 적는다. 게임의 편집기 시나리오는 제 첫 씬(`<Launch gv_firstScene>` · `gv_firstMinigame`)을 적는다. 게임의 첫 씬(gv_firstScene)으로 준다:
-	# 편집기 시작 씬이 비면 게임의 첫 씬을 열고, 단계 사이 초기화도 게임의 첫 씬을 다시 연다 — 편집기 시작 씬(gv_editorStartupScene)만 주면 둘째 단계부터
+	# 첫 씬을 적지 않은 편집기 시나리오는 editortest 를 작업 씬으로 가정한다(골든 · 선택 · 게임 뷰) — 그 가정을 여기 한 곳에 적는다. 게임의 편집기 시나리오는 제 첫 씬(`<Launch g_firstScene>` · `g_firstMinigame`)을 적는다. 게임의 첫 씬(g_firstScene)으로 준다:
+	# 편집기 시작 씬이 비면 게임의 첫 씬을 열고, 단계 사이 초기화도 게임의 첫 씬을 다시 연다 — 편집기 시작 씬(g_editorStartupScene)만 주면 둘째 단계부터
 	# 팩 시작 맵(지금은 마을 maps/hub)으로 돌아갔다. 시작 맵을 바꾸자 체인 전체가 다른 씬을 봤다(2026-11-21).
-	sw_add_scenario_chain_internal(Scenario.editor 120 LINUX SPLIT independent SCENARIOS ${list_editor_scenario} ${list_game_editor_scenario} ARGS -EnableEditor -gv_firstScene=dev/engine/maps/world/editor_test.scene.xml)
+	sw_add_scenario_chain_internal(Scenario.editor 120 LINUX SPLIT independent SCENARIOS ${list_editor_scenario} ${list_game_editor_scenario} ARGS -EnableEditor -g_firstScene=dev/engine/maps/world/editor_test.scene.xml)
 	# 저장된 상태 쌍(`statedir/<묶음>.1` · `.2`) — 끄고 다시 켜면 상태가 돌아오는지가 검사 대상이라 프로세스를 다시 띄우는 것 자체가 필요하다.
 	# 빈 상태 폴더로 .1 을, 같은 폴더로 .2 를 잇는다(언리얼이 설정 저장을 에디터 재시작으로 보는 것과 같다). 상태 폴더를 같이 쓰므로 기본 백엔드 하나다.
 	sw_glob_scenarios_internal(list_state_dir_first "automation/engine/editor/state_dir/*.1.scenario.xml")
 	sw_add_state_dir_pairs_internal(Scenario.editor.statedir EDITOR USER_DATA_PREFIX "statedir."
-		STATE_ARG "-gv_editorStateDir={state}" FIRST_PATHS ${list_state_dir_first})
+		STATE_ARG "-g_editorStateDir={state}" FIRST_PATHS ${list_state_dir_first})
 endif()
 
 # 백엔드 교체 — 한 프로세스가 네 백엔드를 차례로 건넌다. 넷이 모두 있는 Windows 에서만 통과하므로 체인(백엔드마다 자식)에 넣지 않고 제 항목으로 돈다.

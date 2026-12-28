@@ -95,7 +95,7 @@ namespace sw
 
     string GameSceneSubsystem::getFirstSceneOverride()
     {
-        return gv_firstScene.getPath();
+        return g_firstScene.getPath();
     }
 
     string GameSceneSubsystem::getFirstScene() const

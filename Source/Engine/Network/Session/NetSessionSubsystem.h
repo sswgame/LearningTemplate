@@ -13,11 +13,11 @@
  *            리눅스에서 `_bGamePortReuse` 면 한 포트에 `SO_REUSEPORT` 소켓 N 개(커널이 4-튜플로 나눈다). 키트는 샤드를 모른다 — `getPeers()` 가 연결 ID 에
  *            샤드 번호를 접어 넣은 묶음(`ShardedNetPeers`)이다. 어느 샤드 포트로 붙을지는 서버 배정(`ServerDescriptor::pickPort`)이 계정마다 정한다.
  *            샤드 여럿에 포트 0 은 받지 않는다(연이은 포트가 배정의 계약이다).
- *          - 서버(개발 덮어쓰기): 개발 도구가 건 기동 덮어쓰기(`setLaunchOverride` — `Dev/Tools/Network/NetListenLaunchSubsystem` 의 `-gv_netListenPort`)로 연다. 리슨 호스트(`App`)는
+ *          - 서버(개발 덮어쓰기): 개발 도구가 건 기동 덮어쓰기(`setLaunchOverride` — `Dev/Tools/Network/NetListenLaunchSubsystem` 의 `-g_netListenPort`)로 연다. 리슨 호스트(`App`)는
  *            이 길뿐이고, 전용 서버에서는 설정보다 우선한다. 배포에는 개발 도구가 없어 이 길도 없다 — 평문 리슨은 루프백 · 개발 빌드로만 남긴다(U4).
  *          - 브라우저 클라이언트: UDP 소켓이 없어 스트림(WebSocket)으로 붙는다(`NetSessionParams::_bStreamLink` — UDP 없는 플랫폼의 기본값). 서버는 `ServerConfig::_gameStreamPort` 를
  *            켜면 UDP 샤드 뒤에 스트림 샤드(`StreamNetTransport`)를 더 세운다 — 엔드포인트 · 키트 · 접속 티켓은 UDP 와 같은 길이다. WebTransport 는 서버에 HTTP/3 가 없어 두지 않는다.
- *          - 클라이언트: `-gv_netConnectAddress=<호스트:포트>` 로 붙는다(Shipping 에도 있다). 호스트는 이름이어도 된다(`PlatformSocketUtil::resolveAddress` — HTTP 클라이언트와 같은 해석기,
+ *          - 클라이언트: `-g_netConnectAddress=<호스트:포트>` 로 붙는다(Shipping 에도 있다). 호스트는 이름이어도 된다(`PlatformSocketUtil::resolveAddress` — HTTP 클라이언트와 같은 해석기,
  *            기동 때 한 번 막고 푼다). 포트를 빼면 `kDefaultPort` 를 쓴다. 풀리지 않으면 기동 오류다. 이 길은 자격 없이 붙는다 — 접속 티켓을 요구하는 서버
  *            (`ServerConfig::_bGameConnectTicket`)는 거절한다. 그 서버에는 로그인 뒤 `makeTicketClientParams` 의 인자로 `initialize` 해 붙는다.
  *          - 전용 서버가 아니고 인자도 없으면 세션을 열지 않는다. 혼자 하는 게임은 이전과 같이 동작한다.
@@ -31,7 +31,7 @@
  *          연결과 끊김은 로그를 한 줄씩 남기며(`Net session client N connected`, `Net session connected to …`),
  *          멀티 프로세스 재생과 테스트가 이 줄로 접속을 확인한다.
  *
- *          샤드 전송은 건 데코레이터(`setTransportDecorator`)로 감쌀 수 있다 — 개발 도구가 회선 흉내(`NetEmulationTransport`, 시작 값 `-gv_netEmulation*`,
+ *          샤드 전송은 건 데코레이터(`setTransportDecorator`)로 감쌀 수 있다 — 개발 도구가 회선 흉내(`NetEmulationTransport`, 시작 값 `-g_netEmulation*`,
  *          실행 중 `net.emulation`)를 건다. 개발 명령 `net.disconnect` · `net.reconnect` · `net.traffic` 은 기능 옆 `NetSessionSubsystem.cpp` 다(에디터 Multiplayer 창 Conditions 탭이 표준 입력으로 보낸다).
  *          `net.stats` 는 연결 · 트래픽 수치 한 줄(`NetStatsReport`)을 답한다(Profiler 탭이 0.5 초마다 묻는다).
  *          운영 지표(감사 N-7): 전용 서버가 건 레지스트리(`linkMetricRegistry`)에 샤드 라벨(`shard`)로 연결 수 · 거절 · 인증 실패 · 재생 거절 · 끊김 사유별 수를 올리고 `update` 마다 채운다
@@ -98,8 +98,8 @@ namespace sw
     class MetricGauge;
     class MetricRegistry;
 
-    /** @brief `-gv_netConnectAddress=<주소:포트>`: 클라이언트로 붙을 서버입니다. 에디터 멀티플레이 세션이 자식 클라이언트의 인자를 이 이름으로 짓는다. */
-    SW_API SW_EXTERN_GLOBAL_VARIABLE( GlobalString, gv_netConnectAddress );
+    /** @brief `-g_netConnectAddress=<주소:포트>`: 클라이언트로 붙을 서버입니다. 에디터 멀티플레이 세션이 자식 클라이언트의 인자를 이 이름으로 짓는다. */
+    SW_API SW_EXTERN_GLOBAL_VARIABLE( GlobalString, g_netConnectAddress );
 
     /** @brief 게임 인스턴스의 네트워크 역할입니다. */
     ENUM()
@@ -123,7 +123,7 @@ namespace sw
         uint16           _streamListenPort{ 0 };              ///< 서버 — 열 스트림(TCP · WebSocket) 포트(0 = 열지 않는다). UDP 샤드와 같은 배치로 스트림 샤드가 선다
         NetSessionRole   _role{ NetSessionRole::None };
         NetAddressFamily _listenFamily{ NetAddressFamily::Ipv4 };              ///< 서버 — 리슨 소켓의 주소군(설정 `_listenAddress` 가 정한다). IPv6 는 이중 스택이라 IPv4 클라이언트도 받는다. 클라이언트는 서버 주소의 군을 쓴다
-        bool             _bLoopbackOnly{ true };                               ///< 서버 — 이 기계의 상대만 받는다(설정 `_listenAddress` 또는 `gv_netLoopbackOnly`). 클라이언트는 서버 주소가 정해 읽지 않는다
+        bool             _bLoopbackOnly{ true };                               ///< 서버 — 이 기계의 상대만 받는다(설정 `_listenAddress` 또는 `g_netLoopbackOnly`). 클라이언트는 서버 주소가 정해 읽지 않는다
         bool             _bShardsSharePort{ false };                           ///< 서버(리눅스) — 샤드가 연이은 포트 대신 한 포트를 `SO_REUSEPORT` 로 나눈다(`ServerConfig::_bGamePortReuse`)
         bool             _bDeferListen{ false };                               ///< 서버 — 소켓만 묶고 접속은 `NetSessionSubsystem::startListening` 부터 받는다(서버 설정 세션, 전용 서버의 기동 덮어쓰기)
         bool             _bLocalPlayer{ false };                               ///< 서버 — 이 프로세스에서 플레이하는 사람이 있다(리슨 호스트). 전용 서버가 아닌 프로세스의 기동 덮어쓰기만 켠다(`makeLaunchParams`)
@@ -226,7 +226,7 @@ namespace sw
         using ShutdownNotification = NetMessageBodyDesc<0x01, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, NetShutdownNotification>; ///< 서버 → 모두. 서버가 내려가기 시작한다 — 사유 + 기다려 주는 시간(초)
         /**
          * @brief 클라이언트 → 서버(신뢰 순서). 로드 축 조건 · 덮어쓰기 층에 기댄 합성 한 줄씩 — 에셋 GUID(varuint 둘) + 합성 결과 해시(varuint,`Hash::compute( 글, TextCase::Exact )`). 접속하자마자 모두 보내고, 붙은 뒤 새로 읽거나 바뀐 합성을 그때마다 보낸다.
-         * @details 서버가 같은 에셋을 다르게 합성했고 유예(`gv_netAssetDigestGraceSeconds`)가 지나도 다르면(품질 축이 시뮬레이션 값을 건드렸다 · 다른 모드 층) 그 연결을 끊는다. 일관성 검사이지 부정행위 방지가 아니다(클라이언트가 거짓을 보낼 수 있다).
+         * @details 서버가 같은 에셋을 다르게 합성했고 유예(`g_netAssetDigestGraceSeconds`)가 지나도 다르면(품질 축이 시뮬레이션 값을 건드렸다 · 다른 모드 층) 그 연결을 끊는다. 일관성 검사이지 부정행위 방지가 아니다(클라이언트가 거짓을 보낼 수 있다).
          */
         using AssetDigest = NetLimitedMessageDesc<NetMessageBodyDesc<0x02, NetMessageDirection::ToServer, NetChannelType::ReliableOrdered, NetAssetDigestBody>, kMaxDigestPerPoll>;
         /**
@@ -316,7 +316,7 @@ namespace sw
         NetSessionSubsystem& operator=( const NetSessionSubsystem& ) = delete;
 
         /**
-         * @brief 이 프로세스의 기동 상태에서 세션 인자를 만듭니다. 기동 덮어쓰기(`setLaunchOverride`)와 실행 인자(`-gv_netConnectAddress`)가 먼저이고, 없으면 전용 서버의
+         * @brief 이 프로세스의 기동 상태에서 세션 인자를 만듭니다. 기동 덮어쓰기(`setLaunchOverride`)와 실행 인자(`-g_netConnectAddress`)가 먼저이고, 없으면 전용 서버의
          *        서버 설정(`makeServerParams`)입니다. 어느 것도 없으면 `None` 이며 세션을 열지 않습니다.
          * @details 덮어쓰기와 실행 인자가 둘 다 있거나, 덮어쓰기가 틀렸거나, 주소를 풀지 못하거나, 서버 설정이 틀리면 오류 로그와 `Invalid` 다 — 한쪽을 골라 대신 열지 않는다.
          */
@@ -330,7 +330,7 @@ namespace sw
         /**
          * @brief 접속 티켓을 내밀어 @p serverAddress 에 붙는 클라이언트 세션 인자를 만듭니다(OnlineKits F5 의 클라이언트 쪽).
          * @details 연결을 암호화하고 티켓의 세션 비밀에 묶는다. 주소는 서버 배정(`ServerDescriptor::pickPort`)이 정하고 티켓은 계정 키트의 `AccountClient::makeConnectCredentials` 가 만든다.
-         *          그래서 실행 인자(`-gv_netConnectAddress`, 자격 없이 붙는 길)가 아니라 로그인 뒤 게임 코드가 이 인자로 `initialize` 한다.
+         *          그래서 실행 인자(`-g_netConnectAddress`, 자격 없이 붙는 길)가 아니라 로그인 뒤 게임 코드가 이 인자로 `initialize` 한다.
          *          티켓이 비었거나 암호 제공자가 없으면(`getConnectSecurity().setProvider` 로 넣지 않았다) 오류 로그와 false 다 — 자격 없이 붙는 클라이언트로 대신 만들지 않는다.
          */
         [[nodiscard]] bool makeTicketClientParams( const NetAddress& serverAddress, const NetConnectCredentials& credentials, NetSessionParams& outParams ) const;
@@ -444,7 +444,7 @@ namespace sw
         /**
          * @brief 클라이언트 호스트(App)의 프레임 훅입니다. 엔진이 기동 끝에 붙인다 — 전용 서버는 자기 틱 루프가 같은 일을 하므로(`ServerApp::run`) 붙이지 않는다.
          * @details 프레임 앞: 이 세션이 서버(리슨 호스트)이면 로그 줄마다 `[frame=N]` 을 붙이고(고정 틱이 없어 전용 서버의 `[tick=N]` 과 구분한다), 서버가 아니게 되면 뗀다.
-         *          프레임 끝: 클라이언트 쪽 상태 해시 이력(서버 디버깅 S7, `-gv_stateHashHistory=N`)을 서버가 알린 틱 번호로 남긴다 — 서버 이력과 같은 틱끼리 비교한다(같은 틱은 한 번만 남는다).
+         *          프레임 끝: 클라이언트 쪽 상태 해시 이력(서버 디버깅 S7, `-g_stateHashHistory=N`)을 서버가 알린 틱 번호로 남긴다 — 서버 이력과 같은 틱끼리 비교한다(같은 틱은 한 번만 남는다).
          */
         [[nodiscard]] EngineFrameHooks makeClientHostFrameHooks();
 

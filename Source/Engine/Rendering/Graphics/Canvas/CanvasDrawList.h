@@ -217,7 +217,7 @@ namespace sw
          */
         uint64 _contentRevision{ 0 };
         /**
-         * @brief 주 출력에 적용하는 색각 보정 방식입니다(`gv_colorVisionMode`: 0 끔, 1 적색약, 2 녹색약, 3 청색약, color_vision.hlsli).
+         * @brief 주 출력에 적용하는 색각 보정 방식입니다(`g_colorVisionMode`: 0 끔, 1 적색약, 2 녹색약, 3 청색약, color_vision.hlsli).
          * @details UI 는 톤맵 뒤에 그려 톤맵 쪽 보정이 닿지 않으므로 캔버스 셰이더가 직접 적용한다. 렌더 텍스처 대상(월드 위젯)에는 적용하지 않는다.
          *          그 이미지는 장면을 지나 톤맵 쪽 보정을 받는다.
          */

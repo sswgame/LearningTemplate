@@ -2,7 +2,7 @@
     "_uncheckedDomains": [],
     "_textExtensions": [ ".xml", ".json", ".material" ],
     "_cMakeFiles": [ "Test/Integration/CMakeLists.txt", "Test/Integration/Scenario/CMakeLists.txt" ],
-    "_cMakeArguments": [ "--render-portraits", "-scenario", "-gv_firstScene" ],
+    "_cMakeArguments": [ "--render-portraits", "-scenario", "-g_firstScene" ],
     "_tagAttributes": [
         "Launch.value", "Variable.value", "DevCommand.line", "ExpectLog.contains", "EditorText.value", "ZoneParamDef._value", "ZoneCaseDef._do",
         "GimmickNodeDesc._params", "MaterialGraphValue._value",

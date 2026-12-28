@@ -21,7 +21,7 @@ namespace sw
             static constexpr int32 kMaxTrafficMessageCount = 200;
 
             /** @brief 명령을 받을 세션이 없을 때의 답입니다. */
-            static constexpr const utf8* kNoSessionReply = "net session: none (start with -gv_netListenPort=<port> or -gv_netConnectAddress=<host:port>)";
+            static constexpr const utf8* kNoSessionReply = "net session: none (start with -g_netListenPort=<port> or -g_netConnectAddress=<host:port>)";
 
             /** @brief 명령을 받을 세션입니다 — 없거나 꺼져 있으면 nullptr 이고 부르는 쪽이 `kNoSessionReply` 로 답한다. */
             static NetSessionSubsystem* findCommandSession()

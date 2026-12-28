@@ -6,7 +6,7 @@
   실행: ctest -R Scenario.game.kit_demos.kit_demo_hook
 -->
 <Scenario name="game.kit_demos.kit_demo_hook" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstMinigame" value="kitdemo_hook"/>
+	<Launch variable="g_firstMinigame" value="kitdemo_hook"/>
 	<WaitUntil watch="ActionPlatformer.State" is="Playing" timeoutFrames="120"/>
 	<WaitUntil watch="ActionPlatformer.PlayerY" near="1.45" tolerance="0.05" timeoutFrames="60"/>
 	<Expect watch="ActionPlatformer.EnemiesAlive" equals="4"/>

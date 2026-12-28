@@ -6,7 +6,7 @@
 
 SW_TEST_FILE_BEGIN( TestTexture2DMipDrop )
 
-// Texture2DMipDropTest — 텍스처 품질(gv_textureMipDrop)이 읽을 때 버리는 위쪽 밉의 수와 건너뛸 바이트. 디바이스 없음(nogpu).
+// Texture2DMipDropTest — 텍스처 품질(g_textureMipDrop)이 읽을 때 버리는 위쪽 밉의 수와 건너뛸 바이트. 디바이스 없음(nogpu).
 
 /**
  * @brief [Texture2DMipDropTest] 요청한 수만큼 위쪽 밉을 버리고 건너뛸 바이트는 버린 밉 크기의 합이다

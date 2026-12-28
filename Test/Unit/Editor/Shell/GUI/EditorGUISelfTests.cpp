@@ -434,7 +434,7 @@ namespace sw::editor
                     if ( stepIndex == 0 )
                     {
                         if ( ImGui::GetIO().ConfigDpiScaleFonts == false )
-                            return test::TestStep::Done; // 배율을 직접 정한 실행(gv_editorUiScale)은 모니터를 따르지 않으므로 확인할 것이 없다
+                            return test::TestStep::Done; // 배율을 직접 정한 실행(g_editorUiScale)은 모니터를 따르지 않으므로 확인할 것이 없다
                         testState._baseScale = EditorThemeUtil::getDPIScale();
                         testState._fakeScale = testState._baseScale + 0.5f;
                         testState.installFake( platformIO, &fakeWindowDPIScale );

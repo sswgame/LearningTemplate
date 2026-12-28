@@ -48,10 +48,10 @@ namespace sw::editor
     } // namespace
 
     /**
-     * @brief `-gv_editorPreviewScreenshot=<경로>`: 처음 열린 미리보기 뷰포트가 충분히 그린 뒤 자기 렌더 타깃을 이 경로에 한 번 찍습니다(PPM · PNG).
+     * @brief `-g_editorPreviewScreenshot=<경로>`: 처음 열린 미리보기 뷰포트가 충분히 그린 뒤 자기 렌더 타깃을 이 경로에 한 번 찍습니다(PPM · PNG).
      * @details 시나리오의 `<Screenshot>` 은 주 출력만 찍는다 — 미리보기 씬이 그려지는지, 메인 씬과 섞이지 않는지는 이 그림으로 본다.
      */
-    SW_TEST_GLOBAL_VARIABLE( sw::GlobalDiskPath, gv_editorPreviewScreenshot, "", "미리보기 씬 뷰포트의 렌더 타깃을 이 경로에 한 번 찍는다 (시나리오 눈 확인용, 비우면 안 함)" );
+    SW_TEST_GLOBAL_VARIABLE( sw::GlobalDiskPath, g_editorPreviewScreenshot, "", "미리보기 씬 뷰포트의 렌더 타깃을 이 경로에 한 번 찍는다 (시나리오 눈 확인용, 비우면 안 함)" );
 
     EditorPreviewViewport::EditorPreviewViewport()
         : _pScene{ nullptr }
@@ -271,7 +271,7 @@ namespace sw::editor
     {
         // 다 그려진 그림만 찍는다(`isImageReady`). 프레임 수를 어림하지 않는다.
         // 프레임마다 오는 길이라 요청이 없으면(경로가 빔) 준비 판정(씬 훑기)을 하지 않는다.
-        const AbsolutePath path = gv_editorPreviewScreenshot.getPath();
+        const AbsolutePath path = g_editorPreviewScreenshot.getPath();
         if ( path.empty() )
             return;
         if ( isImageReady() == false )
@@ -279,7 +279,7 @@ namespace sw::editor
         if ( requestImageFile( path ) == 0 )
             return;
         SW_LOG_INFO_ID( "PreviewViewport.Screenshot", "Preview viewport screenshot (scene key %#) -> %#", _sceneKey->getPreviewKey(), path.c_str() );
-        gv_editorPreviewScreenshot.set( {} ); // 한 번만
+        g_editorPreviewScreenshot.set( {} ); // 한 번만
     }
 
     bool EditorPreviewViewport::isImageReady() const

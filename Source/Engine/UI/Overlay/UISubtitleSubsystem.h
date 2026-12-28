@@ -61,8 +61,8 @@ namespace sw
      *          줄은 `_maxVisibleLineCount` 까지 동시에 보이고(오래된 것이 위), 넘치는 줄은 대기열에서 기다렸다가 자리가 나면 그때부터 시간을 센다.
      *          보이는 시간은 준 길이, 0 이면 읽기 시간 max( 최소 표시 시간, 글자 수 × 글자당 시간 ) 이다. 음성이 낸 줄은 그 음성이 끝날 때까지도 남는다
      *          (언리얼 Dialogue Wave 자막이 소리 길이를 따르는 것과 같다 — 짧은 음성도 읽을 시간은 준다).
-     *          사용자 설정은 매 프레임 읽는다. `gv_subtitles` 를 끄면 화면은 닫지만 줄은 계속 받고 시간도 흐른다(켜면 지금 줄부터 보인다).
-     *          `gv_subtitleSize` 는 문서에 적힌 글 크기에 설정의 `_sizeScales` 배율을 곱하고, `gv_subtitleBackgroundOpacity` 는 줄 바탕의 알파다.
+     *          사용자 설정은 매 프레임 읽는다. `g_subtitles` 를 끄면 화면은 닫지만 줄은 계속 받고 시간도 흐른다(켜면 지금 줄부터 보인다).
+     *          `g_subtitleSize` 는 문서에 적힌 글 크기에 설정의 `_sizeScales` 배율을 곱하고, `g_subtitleBackgroundOpacity` 는 줄 바탕의 알파다.
      *          텍스트는 현지화 키 · 메시지 · 원문이고 글 위젯이 그릴 때 푼다 — 푼 글을 들면 보이는 동안 언어를 바꿔도 그대로다. 길이가 늘어나는 언어(의사 문화권 qps-ploc)는 문서의 최대 폭에서 접힌다.
      *          게임 스레드에서만 쓴다.
      */
@@ -118,7 +118,7 @@ namespace sw
 
         /** @brief 텍스트 @p text 의 읽기 시간입니다. max( 최소 표시 시간, 글자(코드 포인트) 수 × 글자당 시간 ) 입니다. */
         Duration computeReadingSeconds( string_view text ) const;
-        /** @brief 크기 설정(`gv_subtitleSize` 0 작게 · 1 보통 · 2 크게)에 해당하는 글 크기 배율입니다. 범위 밖이면 가까운 끝 값을 씁니다. */
+        /** @brief 크기 설정(`g_subtitleSize` 0 작게 · 1 보통 · 2 크게)에 해당하는 글 크기 배율입니다. 범위 밖이면 가까운 끝 값을 씁니다. */
         float32 computeSizeScale( int32 sizeSetting ) const;
 
         /** @brief 지금 보이는(시간이 흐르는) 줄 수입니다. 설정이 꺼져 있어도 셉니다. */

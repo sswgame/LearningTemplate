@@ -40,7 +40,7 @@
  * @brief 이펙트 입자 생성 배율입니다. 사용자 설정 `graphics.effectsQuality` 선택지의 `targetValue` 가 넣는다(`engine.settings.xml`).
  * @details VFX 가 UserSettings 보다 아래 층이라 이 변수는 읽는 쪽인 여기에 둔다(설정은 이름으로 넣는다). 효과를 읽을 때 정하므로 바꾸면 다음에 읽는 효과부터 따른다.
  */
-SW_GLOBAL_VARIABLE_RANGE( float32, gv_effectsSpawnScale, 1.0f, "이펙트 입자 생성 배율 (사용자 설정 graphics.effectsQuality 의 targetValue)", 0.0f, std::numeric_limits<float32>::max() );
+SW_GLOBAL_VARIABLE_RANGE( float32, g_effectsSpawnScale, 1.0f, "이펙트 입자 생성 배율 (사용자 설정 graphics.effectsQuality 의 targetValue)", 0.0f, std::numeric_limits<float32>::max() );
 
 namespace sw
 {
@@ -100,7 +100,7 @@ namespace sw
             }
 
             /** @brief 지금 이펙트 품질의 생성 배율(0 이상)입니다. */
-            static float32 getQualitySpawnScale() { return static_cast<float32>( gv_effectsSpawnScale ); }
+            static float32 getQualitySpawnScale() { return static_cast<float32>( g_effectsSpawnScale ); }
 
             /**
              * @brief 방출기 @p def 의 시뮬레이션 대상입니다. 모듈이 한 곳만 허락하면(`computeSupportedTargets`) 데이터가 정한 그곳이고, 둘 다 허락하면 GPU 입니다

@@ -1,9 +1,9 @@
 /**
  * @file DeterministicRunSwitchSubsystem.cpp
  * @brief 사람이 실행 인자 · 콘솔 · 시나리오 `<Variable>` 로 주는 결정적 실행 스위치를 정책(`DeterministicRunPolicy`)에 옮기는 개발 서브시스템입니다.
- * @details - `-gv_environmentAnimate=0` : 바람 · 파도 시간을 0 에 멈춘다(`setFreezeEnvironmentTime`). 백엔드끼리 사진을 견주는 시나리오가 쓴다(벽시계 시간이 실행마다 달라 같은 프레임도 다른 그림이 된다)
- *          - `-gv_fixedFrameDelta=<초>` : 프레임마다 그 시간을 흘린다(`setFixedFrameDelta`)
- *          - `-gv_frameBarrierAddress` · `-gv_frameBarrierName` · `-gv_frameBarrierUnixTime` : 여러 프로세스가 프레임 · 시각을 맞추는 장벽에 붙는다(`setFrameBarrier` · `startFixedStepClock`)
+ * @details - `-g_environmentAnimate=0` : 바람 · 파도 시간을 0 에 멈춘다(`setFreezeEnvironmentTime`). 백엔드끼리 사진을 견주는 시나리오가 쓴다(벽시계 시간이 실행마다 달라 같은 프레임도 다른 그림이 된다)
+ *          - `-g_fixedFrameDelta=<초>` : 프레임마다 그 시간을 흘린다(`setFixedFrameDelta`)
+ *          - `-g_frameBarrierAddress` · `-g_frameBarrierName` · `-g_frameBarrierUnixTime` : 여러 프로세스가 프레임 · 시각을 맞추는 장벽에 붙는다(`setFrameBarrier` · `startFixedStepClock`)
  *          개발 도구 소스다(DevTools, 배포 구성이 짓지 않는다. 언리얼 Developer 모듈 자리). 런타임은 이 파일을 모르고 정책만 읽는다.
  *          자동화 실행기 · 시나리오 재생기는 이 변수를 거치지 않고 정책에 직접 넣는다. 기동 때 지금 값을 옮기고, 그 뒤의 변경은 변수마다의 변경 콜백으로 받는다.
  */
@@ -23,20 +23,20 @@
 
 namespace sw
 {
-    /** @brief `-gv_environmentAnimate=0` 이면 바람과 파도 시간을 0 에서 멈춥니다(백엔드 스크린샷 비교와 결정적 측정에 씁니다). */
-    SW_TEST_GLOBAL_VARIABLE( int32, gv_environmentAnimate, 1, "바람 · 파도 시간이 흐른다 (0=멈춤, 스크린샷 비교용)" );
+    /** @brief `-g_environmentAnimate=0` 이면 바람과 파도 시간을 0 에서 멈춥니다(백엔드 스크린샷 비교와 결정적 측정에 씁니다). */
+    SW_TEST_GLOBAL_VARIABLE( int32, g_environmentAnimate, 1, "바람 · 파도 시간이 흐른다 (0=멈춤, 스크린샷 비교용)" );
     /**
-     * @brief `-gv_fixedFrameDelta=<초>`: 0 보다 크면 프레임마다 실제 시계 대신 그 시간을 흘립니다(재현 · 픽셀 비교). 0 이면 실시간입니다.
+     * @brief `-g_fixedFrameDelta=<초>`: 0 보다 크면 프레임마다 실제 시계 대신 그 시간을 흘립니다(재현 · 픽셀 비교). 0 이면 실시간입니다.
      * @details 고정 스텝(물리, fixedUpdate)도 이 시간으로 나뉩니다. 1/60 이면 프레임마다 정확히 한 스텝입니다.
      */
-    SW_TEST_GLOBAL_VARIABLE( float32, gv_fixedFrameDelta, 0.0f, "프레임마다 흘릴 고정 시간(초, 0=실시간) — 결정적 실행" );
+    SW_TEST_GLOBAL_VARIABLE( float32, g_fixedFrameDelta, 0.0f, "프레임마다 흘릴 고정 시간(초, 0=실시간) — 결정적 실행" );
 
-    /** @brief `-gv_frameBarrierAddress=<주소:포트>`: 프레임 장벽 조정자 주소입니다. 여러 프로세스 세션 스크립트가 줍니다. 비면 장벽 없이 돕니다. */
-    SW_TEST_GLOBAL_VARIABLE( GlobalString, gv_frameBarrierAddress, "", "프레임 장벽 조정자 주소 (주소:포트, 비면 장벽 없음) — 여러 프로세스 실행" );
-    /** @brief `-gv_frameBarrierName=<이름>`: 조정자가 이 프로세스를 부르는 이름입니다. */
-    SW_TEST_GLOBAL_VARIABLE( GlobalString, gv_frameBarrierName, "", "프레임 장벽의 참가자 이름" );
-    /** @brief `-gv_frameBarrierUnixTime=<밀리초>`: 이 프로세스가 붙는 시뮬레이션 시각의 유닉스 시각입니다(조정자가 정한다). 정수 변수는 32 비트라 글로 받습니다. */
-    SW_TEST_GLOBAL_VARIABLE( GlobalString, gv_frameBarrierUnixTime, "", "프레임 장벽에 붙는 시각의 유닉스 밀리초" );
+    /** @brief `-g_frameBarrierAddress=<주소:포트>`: 프레임 장벽 조정자 주소입니다. 여러 프로세스 세션 스크립트가 줍니다. 비면 장벽 없이 돕니다. */
+    SW_TEST_GLOBAL_VARIABLE( GlobalString, g_frameBarrierAddress, "", "프레임 장벽 조정자 주소 (주소:포트, 비면 장벽 없음) — 여러 프로세스 실행" );
+    /** @brief `-g_frameBarrierName=<이름>`: 조정자가 이 프로세스를 부르는 이름입니다. */
+    SW_TEST_GLOBAL_VARIABLE( GlobalString, g_frameBarrierName, "", "프레임 장벽의 참가자 이름" );
+    /** @brief `-g_frameBarrierUnixTime=<밀리초>`: 이 프로세스가 붙는 시뮬레이션 시각의 유닉스 시각입니다(조정자가 정한다). 정수 변수는 32 비트라 글로 받습니다. */
+    SW_TEST_GLOBAL_VARIABLE( GlobalString, g_frameBarrierUnixTime, "", "프레임 장벽에 붙는 시각의 유닉스 밀리초" );
 
     /** @class DeterministicRunSwitchSubsystem @brief 스위치 변수마다 변경 콜백을 걸고, 기동 때 지금 값(실행 인자)을 정책에 옮깁니다. */
     class DeterministicRunSwitchSubsystem final : public Subsystem
@@ -46,12 +46,12 @@ namespace sw
 
         SubsystemInitResult initializeSubsystem() override
         {
-            const bool bEnvironmentBound = subscribe( gv_environmentAnimate, SW_GLOBAL_VARIABLE_NAME( gv_environmentAnimate ), SW_DELEGATE_FUNCTION( GlobalVariableChangedDelegate, &DeterministicRunSwitchSubsystem::onEnvironmentAnimateChanged ), _environmentSubscription );
-            const bool bFixedDeltaBound  = subscribe( gv_fixedFrameDelta, SW_GLOBAL_VARIABLE_NAME( gv_fixedFrameDelta ), SW_DELEGATE_FUNCTION( GlobalVariableChangedDelegate, &DeterministicRunSwitchSubsystem::onFixedFrameDeltaChanged ), _fixedDeltaSubscription );
+            const bool bEnvironmentBound = subscribe( g_environmentAnimate, SW_GLOBAL_VARIABLE_NAME( g_environmentAnimate ), SW_DELEGATE_FUNCTION( GlobalVariableChangedDelegate, &DeterministicRunSwitchSubsystem::onEnvironmentAnimateChanged ), _environmentSubscription );
+            const bool bFixedDeltaBound  = subscribe( g_fixedFrameDelta, SW_GLOBAL_VARIABLE_NAME( g_fixedFrameDelta ), SW_DELEGATE_FUNCTION( GlobalVariableChangedDelegate, &DeterministicRunSwitchSubsystem::onFixedFrameDeltaChanged ), _fixedDeltaSubscription );
             if ( bEnvironmentBound == false || bFixedDeltaBound == false )
                 return SubsystemInitResult::Failed;
             applyEnvironmentFreeze();
-            if ( gv_fixedFrameDelta > 0.0f )
+            if ( g_fixedFrameDelta > 0.0f )
                 applyFixedFrameDelta(); // 사람이 준 값만 옮긴다. 0 이면 정책(자동화가 넣었을 수 있다)을 덮지 않는다
             return joinFrameBarrier();
         }
@@ -68,18 +68,18 @@ namespace sw
         }
 
     private:
-        /** @brief `gv_frameBarrierAddress` 가 있으면 조정자에 붙어 장벽을 겁니다. 못 붙으면 벽시계로 대신 돌지 않고 실패합니다. */
+        /** @brief `g_frameBarrierAddress` 가 있으면 조정자에 붙어 장벽을 겁니다. 못 붙으면 벽시계로 대신 돌지 않고 실패합니다. */
         [[nodiscard]] SubsystemInitResult joinFrameBarrier()
         {
-            const string address = gv_frameBarrierAddress.get();
+            const string address = g_frameBarrierAddress.get();
             if ( address.empty() )
                 return SubsystemInitResult::Succeeded;
-            const string name             = gv_frameBarrierName.get();
-            const string unixText         = gv_frameBarrierUnixTime.get();
+            const string name             = g_frameBarrierName.get();
+            const string unixText         = g_frameBarrierUnixTime.get();
             int64        unixMilliseconds = 0;
             if ( StringUtil::parseInt64( unixText, unixMilliseconds ) == false || unixMilliseconds <= 0 )
             {
-                SW_LOG_ERROR_ID( "DeterministicRunSwitchSubsystem.FrameBarrierTimeMissing", "프레임 장벽에 붙으려면 gv_frameBarrierUnixTime 에 유닉스 밀리초가 있어야 합니다(받은 값 '%#')", unixText.c_str() );
+                SW_LOG_ERROR_ID( "DeterministicRunSwitchSubsystem.FrameBarrierTimeMissing", "프레임 장벽에 붙으려면 g_frameBarrierUnixTime 에 유닉스 밀리초가 있어야 합니다(받은 값 '%#')", unixText.c_str() );
                 return SubsystemInitResult::Failed;
             }
             _barrier = make_unique<FrameBarrierClient>();
@@ -104,23 +104,23 @@ namespace sw
             run.setPolicy( policy );
         }
 
-        /** @brief `gv_environmentAnimate` 의 지금 값을 정책에 옮깁니다. */
+        /** @brief `g_environmentAnimate` 의 지금 값을 정책에 옮깁니다. */
         static void applyEnvironmentFreeze()
         {
             DeterministicRunSubsystem& run    = engine::getSubsystem<DeterministicRunSubsystem>();
             DeterministicRunPolicy     policy = run.getPolicy();
-            policy.setFreezeEnvironmentTime( gv_environmentAnimate == 0 );
+            policy.setFreezeEnvironmentTime( g_environmentAnimate == 0 );
             run.setPolicy( policy );
         }
 
-        /** @brief `gv_fixedFrameDelta` 의 지금 값을 정책에 옮깁니다. 나노초 범위를 넘는 값은 오류로 알리고 정책을 그대로 둡니다. */
+        /** @brief `g_fixedFrameDelta` 의 지금 값을 정책에 옮깁니다. 나노초 범위를 넘는 값은 오류로 알리고 정책을 그대로 둡니다. */
         static void applyFixedFrameDelta()
         {
             // 명령줄 · 콘솔 값이라 경계 변환을 쓴다. `fromSeconds` 는 범위를 보지 않아 1e30 초가 int64 로 넘치는 미정의 변환이 된다.
             Duration delta;
-            if ( Duration::fromKeyUnit( static_cast<float32>( gv_fixedFrameDelta ), constant::time::kNanosecondsPerSecond, delta ) == false )
+            if ( Duration::fromKeyUnit( static_cast<float32>( g_fixedFrameDelta ), constant::time::kNanosecondsPerSecond, delta ) == false )
             {
-                SW_LOG_ERROR_ID( "DeterministicRunSwitchSubsystem.DeltaOutOfRange", "고정 프레임 시간 '%#' 초가 범위를 넘어 정책을 바꾸지 않았습니다", static_cast<float32>( gv_fixedFrameDelta ) );
+                SW_LOG_ERROR_ID( "DeterministicRunSwitchSubsystem.DeltaOutOfRange", "고정 프레임 시간 '%#' 초가 범위를 넘어 정책을 바꾸지 않았습니다", static_cast<float32>( g_fixedFrameDelta ) );
                 return;
             }
             DeterministicRunSubsystem& run    = engine::getSubsystem<DeterministicRunSubsystem>();
@@ -148,8 +148,8 @@ namespace sw
 
     private:
         unique_ptr<FrameBarrierClient> _barrier;                 ///< 정책에 건 장벽(없으면 nullptr)
-        Subscription                   _environmentSubscription; ///< `gv_environmentAnimate` 변경 콜백의 구독(변수가 먼저 사라져도 무효가 될 뿐이다)
-        Subscription                   _fixedDeltaSubscription;  ///< `gv_fixedFrameDelta` 변경 콜백의 구독
+        Subscription                   _environmentSubscription; ///< `g_environmentAnimate` 변경 콜백의 구독(변수가 먼저 사라져도 무효가 될 뿐이다)
+        Subscription                   _fixedDeltaSubscription;  ///< `g_fixedFrameDelta` 변경 콜백의 구독
     };
 
     // 기동 단계. 서비스 단계 초기화 중에는 엔진 서비스(GlobalVariableManager 조회)가 아직 묶이지 않았다(--test 가 시작 중 멈췄다).

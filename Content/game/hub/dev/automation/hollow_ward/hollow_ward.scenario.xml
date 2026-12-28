@@ -7,7 +7,7 @@
   실행: App -scenario=dev/game/automation/hollow_ward/hollow_ward.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.hollow_ward.hollow_ward" fixedDelta="0.0166667" timeoutFrames="9000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstMinigame" value="hollowward"/>
+	<Launch variable="g_firstMinigame" value="hollowward"/>
 	<WaitUntil watch="Minigame.Active" is="hollowward" timeoutWall="60"/>
 	<Expect watch="Object.Property" target="Warden" key="CharacterAppearanceComponent._presetID" is="TownsfolkMale"/>
 	<Expect watch="Object.Property" target="HuskA" key="CharacterAppearanceComponent._presetID" is="TownsfolkMale"/>

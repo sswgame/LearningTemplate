@@ -251,7 +251,7 @@ namespace sw
     {
         using Internal = UIStyleTransitionStateInternal;
         // 처음 맞추는 위젯, 스타일이 사라진 경우, 움직임 줄이기는 전환 없이 바로 바꾼다.
-        const bool bSnapWithoutTransition = pOld == nullptr || pNew == nullptr || gv_uiReduceMotion;
+        const bool bSnapWithoutTransition = pOld == nullptr || pNew == nullptr || g_uiReduceMotion;
         if ( bSnapWithoutTransition )
         {
             widget._styleTransition.reset();
@@ -295,7 +295,7 @@ namespace sw
         using Internal = UIStyleTransitionStateInternal;
         if ( tree._styleTransitionSet.empty() )
             return 0;
-        const bool    bReduceMotion = gv_uiReduceMotion;
+        const bool    bReduceMotion = g_uiReduceMotion;
         const float32 step          = MathUtil::max( 0.0f, deltaSeconds );
         uint32        updatedCount  = 0;
         // 집합은 지우면 맨 뒤 원소가 그 자리로 와서(순서는 상관없다) 지운 뒤에는 이터레이터를 나아가지 않고 같은 자리를 다시 본다.

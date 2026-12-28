@@ -32,7 +32,7 @@
 		                      _bClearColorSRGB="true"
 		                      _loadOp="Clear"
 		                      _resolutionSpace="Output" />
-		<!-- 방향광 그림자의 모멘트 맵 둘(가로 · 세로 블러) — 역할은 ShadowMoment 이고 한 변은 ShadowMap 과 같다. gv_shadowFilter 가 2 · 3 일 때만 만든다. -->
+		<!-- 방향광 그림자의 모멘트 맵 둘(가로 · 세로 블러) — 역할은 ShadowMoment 이고 한 변은 ShadowMap 과 같다. g_shadowFilter 가 2 · 3 일 때만 만든다. -->
 		<RenderPassAttachment _name="ShadowMomentHorizontal" _role="ShadowMoment" _format="R32G32_FLOAT" _clearColor="0,0,0,0" _loadOp="Clear" />
 		<RenderPassAttachment _name="ShadowMoment" _role="ShadowMoment" _format="R32G32_FLOAT" _clearColor="0,0,0,0" _loadOp="Clear" />
 		<!-- 블룸 피라미드(post_bloom.hlsli 머리말) — BloomBright 가 첫 단계(1/2)이자 마지막 업 단계의 출력이고, BloomMip2..6 이 1/4..1/64 다. 업 단계가 다운 결과 위에 제자리로 섞는다.
@@ -76,7 +76,7 @@
 			</_outputs>
 			<_permutations />
 		</RenderGraphPassDesc>
-		<!-- 지수 · 분산 그림자(shadow_moment.hlsl) — 방향광 깊이를 모멘트로 바꾸며 가로로, 이어서 세로로 흐린다. gv_shadowFilter 가 2 · 3 일 때만 돈다.
+		<!-- 지수 · 분산 그림자(shadow_moment.hlsl) — 방향광 깊이를 모멘트로 바꾸며 가로로, 이어서 세로로 흐린다. g_shadowFilter 가 2 · 3 일 때만 돈다.
 		     읽는 패스는 ShadowMap 과 ShadowMoment 를 함께 적는다. 돌면 셰이더가 ShadowMoment 를 읽고, 돌지 않으면 칸이 비어 깊이를 읽는다. -->
 		<RenderGraphPassDesc _name="ShadowMomentHorizontal"
 		                     _type="ShadowMoment"
@@ -171,7 +171,7 @@
 			<_permutations />
 		</RenderGraphPassDesc>
 		<!-- 구름 그림자 맵(volumetric_clouds.hlsl 의 굽기 — 언리얼 Volumetric Cloud 의 Cloud Shadow 자리) — 볼륨 구름의 밀도로 해 쪽 전달률을 굽는다. 조명이 방향광에 곱한다.
-		     볼륨 구름이 없거나 gv_cloudShadows 가 끄면 돌지 않고 출력도 없다(조명은 1). -->
+		     볼륨 구름이 없거나 g_cloudShadows 가 끄면 돌지 않고 출력도 없다(조명은 1). -->
 		<RenderGraphPassDesc _name="CloudShadow"
 		                     _type="CloudShadow"
 		                     _vertexEntryPoint="VSMain"
@@ -305,7 +305,7 @@
 				<item>SW_HIGHLIGHT_WIDTH=0.004</item>
 			</_permutations>
 		</RenderGraphPassDesc>
-		<!-- 먼 구름 맵(volumetric_clouds.hlsl 의 굽기) — gv_cloudFarBake 가 켠 뷰만. 구름 · 빛 값이 그대로면 남은 맵을 읽는다. 볼륨 구름 패스가 선택 입력으로 읽는다. -->
+		<!-- 먼 구름 맵(volumetric_clouds.hlsl 의 굽기) — g_cloudFarBake 가 켠 뷰만. 구름 · 빛 값이 그대로면 남은 맵을 읽는다. 볼륨 구름 패스가 선택 입력으로 읽는다. -->
 		<RenderGraphPassDesc _name="CloudFarBake"
 		                     _type="CloudFarBake"
 		                     _vertexEntryPoint="VSMain"

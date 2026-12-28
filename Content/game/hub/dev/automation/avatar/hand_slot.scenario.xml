@@ -4,7 +4,7 @@
   실행: ctest -R Scenario.game.testbed.hand_slot
 -->
 <Scenario name="game.avatar.hand_slot" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="guid:1da178bfae0d48728d915563c7f53400"/>
+	<Launch variable="g_firstScene" value="guid:1da178bfae0d48728d915563c7f53400"/>
 	<Expect watch="Hands.Flashlight" target="Hands" equals="0"/>
 	<WaitUntil watch="Object.Property" target="AlwaysOn" key="BatteryLightComponent._emptyCount" atLeast="1" timeoutFrames="180"/>
 	<Expect watch="Object.Property" target="Flashlight" key="BatteryLightComponent._emptyCount" atMost="0"/>

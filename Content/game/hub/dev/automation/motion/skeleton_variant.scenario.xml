@@ -6,7 +6,7 @@
   실행: ctest -R Scenario.game.testbed.skeletonvariant
 -->
 <Scenario name="game.motion.skeleton_variant" fixedDelta="0.0166667" timeoutFrames="300" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="guid:984a82dc313cc4647a6518b5df3523de"/>
+	<Launch variable="g_firstScene" value="guid:984a82dc313cc4647a6518b5df3523de"/>
 	<AdvanceSimulation frames="60"/> <!-- 60 프레임 장면(결정적 애니메이션 시각이 사진 내용) -->
 	<Screenshot file="skeletonvariant.ppm"/>
 	<ExpectImage file="skeletonvariant.ppm" golden="skeletonvariant"/>

@@ -18,10 +18,10 @@
 namespace sw
 {
     /**
-     * @brief `-gv_debugDrawGameView=1`: 디버그 드로우 큐(선 · 구 · 상자 · 화살표 · 글자)를 게임 화면(App 창 · 에디터 게임 뷰) 위에 겹쳐 그립니다. 스크린샷 · 골든에는 들지 않습니다(개발 겹치기 층).
-     * @details 에디터 게임 뷰 툴바의 단추가 켜고 끈다. 권위 고스트(`-gv_serverPoseOverlayPort`)처럼 큐에 그리는 디버그 도구를 게임 화면에서 본다.
+     * @brief `-g_debugDrawGameView=1`: 디버그 드로우 큐(선 · 구 · 상자 · 화살표 · 글자)를 게임 화면(App 창 · 에디터 게임 뷰) 위에 겹쳐 그립니다. 스크린샷 · 골든에는 들지 않습니다(개발 겹치기 층).
+     * @details 에디터 게임 뷰 툴바의 단추가 켜고 끈다. 권위 고스트(`-g_serverPoseOverlayPort`)처럼 큐에 그리는 디버그 도구를 게임 화면에서 본다.
      */
-    SW_TEST_GLOBAL_VARIABLE( bool, gv_debugDrawGameView, false, "디버그 드로우 큐를 게임 화면 위에 겹쳐 그린다 — 선 · 구 · 글자(캔버스)" );
+    SW_TEST_GLOBAL_VARIABLE( bool, g_debugDrawGameView, false, "디버그 드로우 큐를 게임 화면 위에 겹쳐 그린다 — 선 · 구 · 글자(캔버스)" );
 
     namespace
     {
@@ -54,7 +54,7 @@ namespace sw
             /** @brief 캔버스 겹치기: 켜져 있고 주 시점이 카메라에서 왔으면 큐의 도형을 칠한다. 칠한 것이 있으면 내용 번호 없이 올린다(도형은 프레임마다 바뀐다). */
             static void paintOverlay( const CanvasOverlayContext& context, CanvasOverlayTarget& target )
             {
-                if ( gv_debugDrawGameView == false || context._pViewProj == nullptr )
+                if ( g_debugDrawGameView == false || context._pViewProj == nullptr )
                     return;
                 const uint32 paintedCount = DebugDrawCanvasOverlay::paint( engine::getSubsystem<DebugDrawQueueSubsystem>(), *context._pViewProj, context._targetSize, context._pFontSubsystem,
                                                                            context._glyphFrameIndex, target.acquire() );
@@ -69,12 +69,12 @@ namespace sw
 
     bool DebugDrawCanvasOverlay::isGameViewOverlayEnabled()
     {
-        return gv_debugDrawGameView;
+        return g_debugDrawGameView;
     }
 
     void DebugDrawCanvasOverlay::setGameViewOverlayEnabled( bool bEnabled )
     {
-        gv_debugDrawGameView = bEnabled;
+        g_debugDrawGameView = bEnabled;
     }
 
     uint32 DebugDrawCanvasOverlay::paint( const DebugDrawQueueSubsystem& queue, const float4x4& viewProj, const float2& targetSize, FontSubsystem* pFontSubsystem, uint64 frameIndex,

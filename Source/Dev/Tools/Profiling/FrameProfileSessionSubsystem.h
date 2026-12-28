@@ -1,6 +1,6 @@
 /**
  * @file FrameProfileSessionSubsystem.h
- * @brief `-gv_profileFrames=N` · `-gv_profileSeconds=S` 계측 한 회분입니다(워밍업 버리기 → 측정 → 보고 → 종료 요청). 개발 도구(`DevTools`)에 있다 — 배포 호스트는 DevTools 를 링크하지 않는다.
+ * @brief `-g_profileFrames=N` · `-g_profileSeconds=S` 계측 한 회분입니다(워밍업 버리기 → 측정 → 보고 → 종료 요청). 개발 도구(`DevTools`)에 있다 — 배포 호스트는 DevTools 를 링크하지 않는다.
  * @details 엔진이 들면 배포 바이너리에 계측 실행 · 테스트용 변수가 실린다. 계측의 재료(`FrameProfilerSubsystem` · 보고 형식
  *          `FrameProfileReport` · GPU 메모리 표)는 엔진에 두고, 언제 재고 언제 끝낼지는 개발 도구가 프레임 끝 훅(`DevToolsHostSubsystem::onFrameEnd`)에서 정한다 —
  *          언리얼 `stat startfile` · `-benchmark` 처럼 계측 실행은 개발 쪽의 일이다.
@@ -27,7 +27,7 @@ namespace sw
      * @class FrameProfileSessionSubsystem
      * @brief 프레임 프로파일 한 회분의 진행 상태를 들고 판정합니다. 개발 도구가 기동 단계 범위에 하나 둔다(`DevToolsHostSubsystem::addStartupSubsystems`).
      * @details 목표는 프레임 끝마다 읽는다 — 실행 인자로 준 목표는 첫 프레임 끝에, 부하 시나리오의 `<BeginLoadWindow/>` 프레임에
-     *          넣은 목표(`<Load frames>` → `gv_profileFrames`)는 그 프레임 끝에 측정을 연다. 목표를 채우면 보고하고 종료 코드(통과)를 낸다.
+     *          넣은 목표(`<Load frames>` → `g_profileFrames`)는 그 프레임 끝에 측정을 연다. 목표를 채우면 보고하고 종료 코드(통과)를 낸다.
      * @note `FrameProfilerSubsystem` 의 프레임 마감(`endFrame`)은 여기서 부르지 않습니다. 프레임 경계는 엔진 루프의 일이고 이 타입은 판정만 합니다. 루프가 먼저 마감한 뒤 훅이 부릅니다.
      */
     class FrameProfileSessionSubsystem final : public Subsystem
@@ -100,13 +100,13 @@ namespace sw
 
         /**
          * @brief 프레임 마감 뒤 한 번 부릅니다(개발 도구의 프레임 끝 훅). 목표가 새로 생겼으면 측정을 열고, 채우면 보고(로그 · GPU 메모리 표 · 캐시 표 ·
-         *        `-gv_profileReportPath` JSON)를 낸 뒤 종료 코드(통과)를 돌려줍니다.
+         *        `-g_profileReportPath` JSON)를 낸 뒤 종료 코드(통과)를 돌려줍니다.
          * @param activeSceneID 보고에 적을 활성 씬 식별자(`EngineFrameContext::_activeSceneID`)
          */
         EngineFrameExit onFrameEnd( string_view activeSceneID );
 
         /**
-         * @brief 보고를 낸 프레임에 종료 코드를 낼지 정합니다(기본 true — 실행 인자 `-gv_profileFrames` · `-gv_profileSeconds` 계측은 측정이 곧 실행 전체다).
+         * @brief 보고를 낸 프레임에 종료 코드를 낼지 정합니다(기본 true — 실행 인자 `-g_profileFrames` · `-g_profileSeconds` 계측은 측정이 곧 실행 전체다).
          * @details 부하 시나리오는 끄고 끝을 실행기가 정한다 — 측정 창(벽시계)과 판정 단계(시뮬레이션 시계)가 따로 흘러, 느린 기계에서 창이 먼저 닫히면
          *          판정이 돌기 전에 프로세스가 끝났다. 언리얼 CSV 프로파일러의 `-csvExitOnCompletion` 과 같은 자리다(끝은 테스트 컨트롤러가 쥔다).
          */
@@ -115,7 +115,7 @@ namespace sw
         void setLoadScale( uint32 loadScale ) { _loadScale = loadScale; }
         /**
          * @brief 새 측정 창을 받을 수 있게 합니다. 열려 있던 창은 보고 없이 닫습니다. 한 프로세스가 부하 규모를 차례로 잴 때 규모마다 부른다(`AutomationRunner::startLoadWindow`).
-         * @details 목표(`gv_profileFrames`)를 넣은 프레임의 끝에 새 창이 열린다. 부르지 않으면 보고를 한 번 낸 세션은 다시 열리지 않는다(실행 인자 계측은 창 하나가 실행 전체다).
+         * @details 목표(`g_profileFrames`)를 넣은 프레임의 끝에 새 창이 열린다. 부르지 않으면 보고를 한 번 낸 세션은 다시 열리지 않는다(실행 인자 계측은 창 하나가 실행 전체다).
          */
         void resetMeasureWindow();
         /** @brief 측정 창을 닫고 보고를 냈는가입니다. */
@@ -124,7 +124,7 @@ namespace sw
         /**
          * @brief 측정 창을 닫을 때인가입니다. 프레임 목표와 시간 목표 가운데 먼저 닿는 쪽이 닫습니다(0 인 목표는 보지 않습니다).
          * @details 프레임 상한이 없는 실행은 초당 프레임 수가 장면마다 수십 배 달라 "N 프레임" 이 몇 초인지 모릅니다 — 오래 도는 테스트(soak)은
-         *          시간으로 끊습니다(`-gv_profileSeconds`).
+         *          시간으로 끊습니다(`-g_profileSeconds`).
          */
         static bool isMeasureWindowDone( uint64 frames, uint64 frameTarget, int64 elapsedMicro, int64 secondsTarget );
         /**
@@ -141,13 +141,13 @@ namespace sw
 
     private:
         /**
-         * @brief `-gv_profileFrames` · `-gv_profileSeconds` 를 읽어 계측을 시작합니다. 앱 루프가 포커스와 상관없이 전속으로 돌도록 페이싱 요청이 `Auto` 면 `FullSpeed` 로 둔다
-         *        (`gv_framePacing` — 배경 창의 상한이 측정을 흐리지 않게).
+         * @brief `-g_profileFrames` · `-g_profileSeconds` 를 읽어 계측을 시작합니다. 앱 루프가 포커스와 상관없이 전속으로 돌도록 페이싱 요청이 `Auto` 면 `FullSpeed` 로 둔다
+         *        (`g_framePacing` — 배경 창의 상한이 측정을 흐리지 않게).
          */
         void begin();
         /** @brief 측정 창 하나를 진행합니다. 보고를 냈으면 true 입니다. */
         bool advance();
-        /** @brief 보고를 낸 프레임에 엔진 쪽 표(GPU 메모리 · 캐시 적중)를 남기고 `-gv_profileReportPath` 에 JSON 을 씁니다(경로가 비면 쓰지 않는다). */
+        /** @brief 보고를 낸 프레임에 엔진 쪽 표(GPU 메모리 · 캐시 적중)를 남기고 `-g_profileReportPath` 에 JSON 을 씁니다(경로가 비면 쓰지 않는다). */
         void reportEngineTables( string_view activeSceneID );
         /** @brief 측정 창의 프레임당 할당 수(`_report` 의 값)와(켰다면) 콜스택별 상위 자리를 로그로 남깁니다. `fillReport` 뒤에 부른다. */
         void reportAllocations( uint64 frames ) const;
@@ -187,7 +187,7 @@ namespace sw
             MemoryCurve          _gpuCurve{};                                               ///< GPU 자원의 회차 곡선(디바이스가 없으면 비어 있다)
             bool                 _bWarmedUp{ false };                                       ///< 워밍업 구간을 이미 버렸다
             bool                 _bAllocationTrackingStarted{ false };                      ///< 측정 구간에서 할당 추적을 켰다(보고 뒤 세부 추적을 끈다)
-            bool                 _bTraceRecordingStarted{ false };                          ///< 트레이스 기록(`-gv_profileTracePath`)을 이 창이 열었다(그것만 닫는다)
+            bool                 _bTraceRecordingStarted{ false };                          ///< 트레이스 기록(`-g_profileTracePath`)을 이 창이 열었다(그것만 닫는다)
             bool                 _bTrackingWasEnabled{ false };                             ///< 측정 전 할당 추적이 켜져 있었다(보고 뒤 그대로 돌린다)
             bool                 _bDetailedTrackingWasOn{ false };                          ///< 측정 전 콜스택 추적이 켜져 있었다
         };
@@ -209,7 +209,7 @@ namespace sw
         uint8                      _bActive           : 1; ///< 계측을 시작했다(프레임 · 시간 목표 가운데 하나라도 있었다)
         uint8                      _bReported         : 1; ///< 보고를 이미 냈다 — 프레임마다 다시 찍지 않는다
         uint8                      _bExitOnCompletion : 1; ///< 보고를 낸 프레임에 종료 코드(통과)를 낸다(`setExitOnCompletion`)
-        uint8                      _bPacingOverridden : 1; ///< `begin` 이 `gv_framePacing` 을 `Auto` 에서 `FullSpeed` 로 바꿨다(보고 뒤 되돌린다)
+        uint8                      _bPacingOverridden : 1; ///< `begin` 이 `g_framePacing` 을 `Auto` 에서 `FullSpeed` 로 바꿨다(보고 뒤 되돌린다)
         [[maybe_unused]] uint8     _reserved          : 4;
     };
 } // namespace sw

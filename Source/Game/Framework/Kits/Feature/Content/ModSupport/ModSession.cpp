@@ -45,8 +45,8 @@
 
 namespace sw
 {
-    /** @brief `-gv_modList=a,b`: 이 세션에 켤 모드 id(쉼표로 가른다). 비면 모드 없이 돈다. 배포 구성에도 있다 — 모드를 고르는 것은 플레이어다. */
-    SW_GLOBAL_VARIABLE( sw::GlobalString, gv_modList, "", "이 세션에 켤 모드 id 목록 (쉼표로 가른다, 비우면 모드 없음)" );
+    /** @brief `-g_modList=a,b`: 이 세션에 켤 모드 id(쉼표로 가른다). 비면 모드 없이 돈다. 배포 구성에도 있다 — 모드를 고르는 것은 플레이어다. */
+    SW_GLOBAL_VARIABLE( sw::GlobalString, g_modList, "", "이 세션에 켤 모드 id 목록 (쉼표로 가른다, 비우면 모드 없음)" );
 
     namespace
     {
@@ -304,7 +304,7 @@ namespace sw
     bool ModSession::applyForGame( const ContentPreparationKey& token, string_view packRoot )
     {
         ModSessionRequest request;
-        request._enabledIDs = StringUtil::splitToStrings( gv_modList.get(), ",", StringUtil::kSplitTrimDropEmpty ); // 쉼표 목록을 id 로 가른다(형식 검사는 `loadManifests` 가 한다)
+        request._enabledIDs = StringUtil::splitToStrings( g_modList.get(), ",", StringUtil::kSplitTrimDropEmpty ); // 쉼표 목록을 id 로 가른다(형식 검사는 `loadManifests` 가 한다)
         if ( request._enabledIDs.empty() )
             return true;
         ModSupportSettings settings;

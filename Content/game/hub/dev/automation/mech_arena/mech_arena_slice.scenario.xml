@@ -7,8 +7,8 @@
   실행: ctest -R Scenario.hub · App -scenario=dev/game/automation/mech_arena/mech_arena_slice.scenario.xml -unattended
 -->
 <Scenario name="game.mech_arena.mech_arena_slice" fixedDelta="0.0166667" timeoutFrames="9000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstMinigame" value="mecharena"/>
-	<Variable name="gv_hubAutoPlay" value="0"/>
+	<Launch variable="g_firstMinigame" value="mecharena"/>
+	<Variable name="g_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Minigame.Active" is="mecharena" timeoutWall="60"/>
 	<Expect watch="Object.Property" target="WallNorth" key="MeshComponent._meshID" isAsset="guid:1c1b37dd678fbd61b745135b7ce96a09"/>
 	<Expect watch="Save.Blocked" equals="1"/>
@@ -21,7 +21,7 @@
 	<WaitUntil watch="MechArena.PlayerAmmo" atMost="7" timeoutFrames="30"/>
 	<Release slot="Key.J"/>
 	<!-- 자동 플레이로 판을 끝까지 -->
-	<Variable name="gv_hubAutoPlay" value="1"/>
+	<Variable name="g_hubAutoPlay" value="1"/>
 	<WaitUntil watch="MechArena.Ended" equals="1" timeoutFrames="6000"/>
 	<Expect watch="Match.Result" isOneOf="Win,Lose,Draw"/> <!-- 끝난 판은 결과를 낸다(어느 쪽인지는 씨앗 몫) -->
 	<ExpectLog id="MechArena.Destroyed" atLeast="1"/>
@@ -33,6 +33,6 @@
 	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
 	<ExpectLog id="MinigameSubsystem.Finished" contains="'mecharena' finished" count="1"/>
 	<Expect watch="Minigame.LeakCount" equals="0"/>
-	<Variable name="gv_hubAutoPlay" value="0"/>
+	<Variable name="g_hubAutoPlay" value="0"/>
 	<Pass/>
 </Scenario>

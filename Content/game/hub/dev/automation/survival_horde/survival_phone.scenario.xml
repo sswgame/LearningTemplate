@@ -4,8 +4,8 @@
   실행: App -scenario=dev/game/automation/survival_horde/survival_phone.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.survival_horde.survival_phone" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstMinigame" value="survivalhorde"/>
-	<Variable name="gv_hubAutoPlay" value="0"/>
+	<Launch variable="g_firstMinigame" value="survivalhorde"/>
+	<Variable name="g_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Tap slot="Key.O" hold="1"/>
 	<AdvanceSimulation frames="5"/>

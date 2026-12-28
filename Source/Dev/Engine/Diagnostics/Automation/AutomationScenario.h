@@ -316,7 +316,7 @@ namespace sw
          */
         bool _bRequiresForeground{ false };
 
-        /** @brief `_launchVariables` 을 명령줄 인자(`-gv_a=1 -gv_b=x`)로 씁니다. 선언이 없으면 빈 글입니다. 띄우는 쪽(ctest, 손 실행)이 명령줄에 붙이고, 실행기는 시작할 때 값이 같은지 보고 다르면 읽기 오류로 멈춘다. */
+        /** @brief `_launchVariables` 을 명령줄 인자(`-g_a=1 -g_b=x`)로 씁니다. 선언이 없으면 빈 글입니다. 띄우는 쪽(ctest, 손 실행)이 명령줄에 붙이고, 실행기는 시작할 때 값이 같은지 보고 다르면 읽기 오류로 멈춘다. */
         string makeLaunchArguments() const;
     };
 

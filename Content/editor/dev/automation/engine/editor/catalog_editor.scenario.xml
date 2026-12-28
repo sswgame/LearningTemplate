@@ -7,7 +7,7 @@
 -->
 <Scenario name="editor.catalog_editor" fixedDelta="0.0166667" timeoutFrames="1700" startAfter="Immediately" input="exclusive">
 	<ResizeWindow width="1920" height="1080"/>
-	<Variable name="gv_editorUiScale" value="1"/>
+	<Variable name="g_editorUiScale" value="1"/>
 	<DevCommand line="layout.reset"/>
 	<EditorWaitStable/>
 	<DevCommand line="panel.focus catalog_editor"/>
@@ -91,6 +91,6 @@
 	<EditorClick mark="catalog.validate"/>
 	<EditorWaitStable/>
 	<ExpectLog id="Catalog.ValidationPassed" count="4"/>
-	<Variable name="gv_editorUiScale" value="0"/>
+	<Variable name="g_editorUiScale" value="0"/>
 	<Pass/>
 </Scenario>

@@ -5,12 +5,12 @@
   실행: ctest -R Scenario.game.testbed.taalinegrid
 -->
 <Scenario name="game.rendering.taa_line_grid" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="guid:6018538b26af4095ba68e2183d5ddc13"/>
-	<Launch variable="gv_deferredShading" value="1"/>
-	<Launch variable="gv_postQuality" value="2"/>
-	<Launch variable="gv_renderScale" value="1"/>
-	<Launch variable="gv_viewDistanceScale" value="1"/>
-	<Launch variable="gv_environmentAnimate" value="0"/>
+	<Launch variable="g_firstScene" value="guid:6018538b26af4095ba68e2183d5ddc13"/>
+	<Launch variable="g_deferredShading" value="1"/>
+	<Launch variable="g_postQuality" value="2"/>
+	<Launch variable="g_renderScale" value="1"/>
+	<Launch variable="g_viewDistanceScale" value="1"/>
+	<Launch variable="g_environmentAnimate" value="0"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Screenshot file="taalinegrid.ppm"/>
 	<ExpectImage file="taalinegrid.ppm" golden="taalinegrid"/>

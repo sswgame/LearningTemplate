@@ -6,7 +6,7 @@
   실행: App -scenario=dev/game/automation/interface/accessibility.scenario.xml -unattended
 -->
 <Scenario name="game.interface.accessibility" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="guid:ac9a07ae3c134a3f76c5d51792e7e6cd"/>
+	<Launch variable="g_firstScene" value="guid:ac9a07ae3c134a3f76c5d51792e7e6cd"/>
 	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:bf80ccef202c6b984f26e57be78425bd" timeoutFrames="60"/>
 	<AdvanceSimulation frames="2"/> <!-- 글을 해석한 배치 뒤 -->
 	<Expect watch="UI.AccessibleNodeCount" atLeast="4"/> <!-- 제목과 단추 셋 -->

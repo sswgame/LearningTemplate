@@ -8,8 +8,8 @@
   값으로 판정한다(골든 없음). 실행: App -scenario=dev/game/automation/pixel_town/pixel_town_warp.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.pixel_town.pixel_town_warp" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="guid:fea4e65b8c97426883b1bdd5c61b3e41"/>
-	<Launch variable="gv_hubAutoPlay" value="0"/>
+	<Launch variable="g_firstScene" value="guid:fea4e65b8c97426883b1bdd5c61b3e41"/>
+	<Launch variable="g_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Overworld.HeroTileX" equals="1" timeoutFrames="30"/>
 	<Expect watch="Overworld.HeroTileY" equals="2"/>

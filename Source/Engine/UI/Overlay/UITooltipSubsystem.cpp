@@ -20,7 +20,7 @@
 
 namespace sw
 {
-    SW_GLOBAL_VARIABLE( float32, gv_uiTooltipDelay, 0.5f, "런타임 UI 툴팁이 뜨기까지 위젯 위에 머무는 시간(초)" );
+    SW_GLOBAL_VARIABLE( float32, g_uiTooltipDelay, 0.5f, "런타임 UI 툴팁이 뜨기까지 위젯 위에 머무는 시간(초)" );
 
     namespace
     {
@@ -123,7 +123,7 @@ namespace sw
         if ( ownerID != _hoverOwner )
         {
             _hoverOwner = ownerID;
-            _hoverDelay.start( Duration::fromSeconds( static_cast<float32>( gv_uiTooltipDelay ) ) );
+            _hoverDelay.start( Duration::fromSeconds( static_cast<float32>( g_uiTooltipDelay ) ) );
             if ( _shownOwner != kInvalidWidgetID )
                 hide();
         }

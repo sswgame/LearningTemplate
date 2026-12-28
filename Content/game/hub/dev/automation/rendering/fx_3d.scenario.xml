@@ -6,8 +6,8 @@
   실행: ctest -R Scenario.game.testbed.fx_3d
 -->
 <Scenario name="game.rendering.fx_3d" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="guid:14b7c67ee3e598843768a840d954bdc9"/>
-	<Launch variable="gv_renderScale" value="1"/>
+	<Launch variable="g_firstScene" value="guid:14b7c67ee3e598843768a840d954bdc9"/>
+	<Launch variable="g_renderScale" value="1"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="camera.cut"/>
 	<Screenshot file="fx3d_base.ppm"/>

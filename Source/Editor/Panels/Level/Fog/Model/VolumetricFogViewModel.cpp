@@ -39,8 +39,8 @@ namespace sw::editor
     void VolumetricFogViewModel::gather( VolumetricFogViewState& outState ) const
     {
         outState._volumeState = FrameFog::getLastMainVolumeState();
-        outState._debugView   = getEnumName( static_cast<FogDebugView>( gv_fogDebugView ) );
-        outState._slice       = gv_fogDebugSlice;
+        outState._debugView   = getEnumName( static_cast<FogDebugView>( g_fogDebugView ) );
+        outState._slice       = g_fogDebugSlice;
         outState._fogObjectID = 0;
         outState._fogObjectName.clear();
 
@@ -62,12 +62,12 @@ namespace sw::editor
 
     void VolumetricFogViewModel::setDebugView( FogDebugView view )
     {
-        gv_fogDebugView = view;
+        g_fogDebugView = view;
     }
 
     void VolumetricFogViewModel::setSlice( int32 slice )
     {
-        if ( gv_fogDebugSlice.trySet( slice ) == false )
+        if ( g_fogDebugSlice.trySet( slice ) == false )
             SW_LOG_WARNING_ID( "VolumetricFogPanel.VariableNotSet", "The fog debug slice did not take %#", slice );
     }
 

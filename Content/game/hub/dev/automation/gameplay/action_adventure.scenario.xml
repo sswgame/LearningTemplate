@@ -4,7 +4,7 @@
   실행: App -scenario=dev/game/automation/gameplay/action_adventure.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.gameplay.action_adventure" fixedDelta="0.0166667" timeoutFrames="6000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="guid:8185b424d6ae49b69346e1988d9b367c"/>
+	<Launch variable="g_firstScene" value="guid:8185b424d6ae49b69346e1988d9b367c"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<AdvanceSimulation frames="10"/>
 	<Expect watch="Object.Property" target="Director" key="CinematicActionDemoComponent._weaponPhase" is="Held"/>
@@ -89,13 +89,13 @@
 
 	<!-- 마이크: 동의가 기본 꺼짐이고, 켜도 14 세 미만이면 안 된다. 실제 장치는 열지 않는다 -->
 	<Expect watch="Cine.MicrophoneAllowed" target="Director" equals="0"/>
-	<Variable name="gv_microphoneConsent" value="1"/>
+	<Variable name="g_microphoneConsent" value="1"/>
 	<Expect watch="Cine.MicrophoneAllowed" target="Director" equals="1"/>
 	<DevCommand line="rating.reset"/>
 	<DevCommand line="rating.answer 2020 1"/>
 	<Expect watch="Cine.MicrophoneAllowed" target="Director" equals="0"/>
 	<DevCommand line="rating.reset"/> <!-- 나이 답은 기기 저장이라 뒤 단계로 남기지 않는다 -->
-	<Variable name="gv_microphoneConsent" value="0"/>
+	<Variable name="g_microphoneConsent" value="0"/>
 
 	<!-- 입김: 장치 없이 세기를 넣어 바람이 작은 물체를 민다 -->
 	<DevCommand line="object.place Hero 10 0 9.3"/>

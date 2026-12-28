@@ -11,17 +11,17 @@
 namespace sw
 {
     /**
-     * @brief `-gv_backgroundFrameRate=<초당 프레임>`: 포커스 없는 창의 프레임 상한입니다(0 이하 = 상한 없음).
+     * @brief `-g_backgroundFrameRate=<초당 프레임>`: 포커스 없는 창의 프레임 상한입니다(0 이하 = 상한 없음).
      * @details 배경 창이 전속으로 돌며 CPU · GPU 를 태우지 않게 한다. 자동화 · 리슨 호스트 · `FullSpeed` 는 이 값과 상관없이 전속이다(`FramePacingState`).
      */
-    SW_GLOBAL_VARIABLE( int32, gv_backgroundFrameRate, 30, "포커스 없는 창의 초당 프레임 상한 (0=상한 없음)" );
+    SW_GLOBAL_VARIABLE( int32, g_backgroundFrameRate, 30, "포커스 없는 창의 초당 프레임 상한 (0=상한 없음)" );
 
     /**
-     * @brief `-gv_framePacing=<Auto|FullSpeed|WindowState>`: 앱 루프 페이싱을 실행 인자로 고릅니다(`FramePacingRequest`).
+     * @brief `-g_framePacing=<Auto|FullSpeed|WindowState>`: 앱 루프 페이싱을 실행 인자로 고릅니다(`FramePacingRequest`).
      * @details 에디터 멀티플레이는 자식 프로세스에 `FullSpeed` 를 준다(포커스 없는 클라이언트가 배경 상한에 걸리지 않게). 시나리오는 `WindowState` 로
      *          자동화 중에도 배경 · 유휴 페이싱을 본다(`editor.idle`).
      */
-    SW_GLOBAL_VARIABLE( FramePacingRequest, gv_framePacing, FramePacingRequest::Auto, "앱 루프 페이싱 요청 (Auto=실행 방식과 창 상태대로, FullSpeed=늘 전속, WindowState=자동화여도 창 상태대로)" );
+    SW_GLOBAL_VARIABLE( FramePacingRequest, g_framePacing, FramePacingRequest::Auto, "앱 루프 페이싱 요청 (Auto=실행 방식과 창 상태대로, FullSpeed=늘 전속, WindowState=자동화여도 창 상태대로)" );
 
     FramePacingState FramePacer::resolve( const FramePacingInputs& inputs, FramePacingRequest request, uint32 editorQuietFrames )
     {
@@ -53,10 +53,10 @@ namespace sw
     void FramePacer::beginFrame( const FramePacingInputs& inputs )
     {
         _editorQuietFrames = inputs._bEditorQuiet ? MathUtil::min( _editorQuietFrames + 1, kEditorIdleStabilityFrames ) : 0;
-        _state             = resolve( inputs, gv_framePacing, _editorQuietFrames );
+        _state             = resolve( inputs, g_framePacing, _editorQuietFrames );
         _frameRateLimit    = 0;
         if ( _state == FramePacingState::Background )
-            _frameRateLimit = gv_backgroundFrameRate;
+            _frameRateLimit = g_backgroundFrameRate;
     }
 
     void FramePacer::endFrame( GenericWindow& window ) const

@@ -30,7 +30,7 @@ from common.run_process import run_process
 # App 명령줄 인자를 만들고 · 읽고 · 고치는 한 곳 — 스크립트는 인자 철자를 직접 적지 않고 여기를 거친다(`-name` · `--name` 모두).
 #
 # 정본은 C++ 이다: 인자는 층마다의 표(`ARGUMENT_TABLES` — 핵심 `Source/Core/CommandLine/ArgumentList.xxx`, 읽는 층의 `EngineDevArgumentList.xxx` · `DevToolsArgumentList.xxx` · `FileServeArgumentList.xxx` · `ServerArgumentList.xxx`)의
-# `SW_REGISTER_ARGUMENT` 줄과 RHI 백엔드 줄(`SW_RHI_BACKEND_TABLE`, 철자는 쿠킹 표), 전역 변수(`-gv_…`)는 `SW_*GLOBAL_VARIABLE( 형, 이름, …)`.
+# `SW_REGISTER_ARGUMENT` 줄과 RHI 백엔드 줄(`SW_RHI_BACKEND_TABLE`, 철자는 쿠킹 표), 전역 변수(`-g_…`)는 `SW_*GLOBAL_VARIABLE( 형, 이름, …)`.
 # 여기는 그 표를 읽어 이름이 있는지, 값을 받는 인자인지(기본값이 bool 이면 `-key` 만, 아니면 `-key=value`)를 확인하고 틀리면 멈춘다 —
 # 인자 이름을 바꾸면 스크립트가 엉뚱한 명령을 조용히 만드는 대신(예: 걸러야 할 `-scenario-backends=` 를 못 걸러 백엔드 넷이 돈다) 시작에서 진다.
 # ctest 의 체인 명령(`Scenario.<체인>`)을 읽는 것도 여기 하나다.
@@ -52,7 +52,7 @@ RHI_BACKEND_ARGUMENT_LINE = re.compile(r'^#define SW_REGISTER_RHI_BACKEND_ARGUME
 RHI_BACKEND_TABLE_LINE = re.compile(r'^SW_RHI_BACKEND_TABLE\(\s*SW_REGISTER_RHI_BACKEND_ARGUMENT\s*\)\s*$', re.MULTILINE)
 #: 배포 구성이 철자를 등록하지 않는 범위 — 배포 App 에 주면 기동이 멈춘다.
 SHIPPING_REJECTED_SCOPE_SET = frozenset({'Dev', 'AndroidDev'})
-GLOBAL_VARIABLE = re.compile(r'SW_[A-Z_]*GLOBAL_VARIABLE[A-Z_]*\(\s*[\w:<> ]+?\s*,\s*(gv_\w+)\s*,')
+GLOBAL_VARIABLE = re.compile(r'SW_[A-Z_]*GLOBAL_VARIABLE[A-Z_]*\(\s*[\w:<> ]+?\s*,\s*(g_\w+)\s*,')
 
 
 class AppArgumentError(RuntimeError):
@@ -102,7 +102,7 @@ def read_shipping_rejected_arguments() -> list[str]:
 
 @functools.cache
 def read_global_variable_names() -> frozenset[str]:
-    """`Source/` 가 등록하는 전역 변수 이름(`gv_…`)."""
+    """`Source/` 가 등록하는 전역 변수 이름(`g_…`)."""
     # 파일 1 만 9 천 개를 하나씩 열면 실행기마다 1 분이었다 — git 색인으로 그 글이 든 줄만 읽는다(아직 추적하지 않은 새 파일도).
     grepped = search_tracked_files(get_project_root(), '--untracked', '-h', 'GLOBAL_VARIABLE', '--', 'Source')
     return frozenset(GLOBAL_VARIABLE.findall(grepped))
@@ -129,7 +129,7 @@ def option(name: str, value: object, dash: str = '-') -> str:
 
 
 def variable(name: str, value: object) -> str:
-    """전역 변수 `-gv_<이름>=<값>`."""
+    """전역 변수 `-g_<이름>=<값>`."""
     if name not in read_global_variable_names():
         raise AppArgumentError(f'-{name}: Source/ 에 등록된 전역 변수가 아니다(SW_*GLOBAL_VARIABLE)')
     return f'-{name}={value}'

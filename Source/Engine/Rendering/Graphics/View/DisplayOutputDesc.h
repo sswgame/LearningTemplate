@@ -25,7 +25,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        /// @brief 휘도 칸의 범위(nits)입니다. 편집 범위(PROPERTY)와 콘솔 · 명령줄 변수(`gv_displayPaperWhite` · `gv_displayMaxLuminance`)가 함께 쓴다. 최대 휘도의 상한은 PQ 가 나타내는 끝이다.
+        /// @brief 휘도 칸의 범위(nits)입니다. 편집 범위(PROPERTY)와 콘솔 · 명령줄 변수(`g_displayPaperWhite` · `g_displayMaxLuminance`)가 함께 쓴다. 최대 휘도의 상한은 PQ 가 나타내는 끝이다.
         static constexpr float32 kMinPaperWhiteNits   = 80.0f;
         static constexpr float32 kMaxPaperWhiteNits   = 500.0f;
         static constexpr float32 kMinMaxLuminanceNits = 100.0f;

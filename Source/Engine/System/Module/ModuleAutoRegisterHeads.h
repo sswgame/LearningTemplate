@@ -65,7 +65,7 @@ namespace sw
             [[nodiscard]] static bool registerHostLibraryTypes();
 
             /**
-             * @brief enum 전역 변수가 열거자 이름(`-gv_rhiBackend=Vulkan`)을 받도록 리플렉션 enum 표를 파서로 겁니다. 엔진 타입을 등록한 뒤 부릅니다.
+             * @brief enum 전역 변수가 열거자 이름(`-g_rhiBackend=Vulkan`)을 받도록 리플렉션 enum 표를 파서로 겁니다. 엔진 타입을 등록한 뒤 부릅니다.
              * @return 명령줄에서 받아 둔 이름 가운데 모르는 열거자가 있으면 false 입니다 — 기동은 멈춥니다(모르는 값으로 기본값을 쓰며 돌지 않게).
              */
             [[nodiscard]] static bool registerGlobalVariableEnumNames();

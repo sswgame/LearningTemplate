@@ -11,7 +11,7 @@
 	<Scratch from="dev/editor/automation/engine/editor/tileset_edit" as="scratch/tilesetedit"/>
 	<EditorWaitStable/>
 	<ResizeWindow width="1920" height="1080"/>
-	<Variable name="gv_editorUiScale" value="1"/>
+	<Variable name="g_editorUiScale" value="1"/>
 	<DevCommand line="layout.reset"/>
 	<EditorWaitStable/>
 	<DevCommand line="panel.focus tileset_editor"/>
@@ -60,6 +60,6 @@
 	<EditorWaitStable/>
 	<CaptureEditorUI file="tileset/map.png"/>
 	<EditorWaitStable/>
-	<Variable name="gv_editorUiScale" value="0"/>
+	<Variable name="g_editorUiScale" value="0"/>
 	<Pass/>
 </Scenario>

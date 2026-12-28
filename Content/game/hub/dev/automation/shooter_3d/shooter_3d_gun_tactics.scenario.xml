@@ -4,8 +4,8 @@
   실행: App -scenario=dev/game/automation/shooter_3d/shooter_3d_gun_tactics.scenario.xml -unattended (체인: ctest -R Scenario.hub.shooter3d)
 -->
 <Scenario name="game.shooter_3d.shooter_3d_gun_tactics" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstMinigame" value="shooter3d"/>
-	<Variable name="gv_hubAutoPlay" value="0"/>
+	<Launch variable="g_firstMinigame" value="shooter3d"/>
+	<Variable name="g_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Object.Y" target="Player" near="1.69" tolerance="0.05" timeoutFrames="30"/>
 	<!-- 기울이기는 누르고 있는 동안이다. -->
 	<ActionPress name="LeanRight"/>

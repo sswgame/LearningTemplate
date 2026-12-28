@@ -24,7 +24,7 @@
 
 설정은 코드가 만들지 않고 파일을 쓴다(`Config/Server/Online/<게임>.json` 과 옆 `.online.json`) — 포트만 빈 것으로 바꾼 사본을 출력 폴더에 쓴다. 저장 키트(`Game_Server_SQLStore` · `Game_Server_CacheStore`)는 Hub 매니페스트가 켠다(`_moduleOverrides`).
 `Config/Server/Online/Hub.external.json` 이 Postgres · RESP · 영수증 · 푸시를 모두 고른 견본이다 - 끝점과 환경 변수의 값은 운영자가 준다. 없으면 서버가 까닭을 남기고 기동하지 못한다.
-서버는 매치 서버다(`gv_firstMinigame` 이 매치 맵을 첫 씬으로 띄운다). 매칭은 허브에서 매치형 미니게임(`shooter3d_match`)으로 들어가 선다 - 혼자 서는 모드(`arena_solo`)라 줄을 서면 바로 이 서버
+서버는 매치 서버다(`g_firstMinigame` 이 매치 맵을 첫 씬으로 띄운다). 매칭은 허브에서 매치형 미니게임(`shooter3d_match`)으로 들어가 선다 - 혼자 서는 모드(`arena_solo`)라 줄을 서면 바로 이 서버
 (`_publicAddress` 로 디렉터리에 등록한 게임 서버)로 배정되고, 접속 티켓으로 그 게임 포트(암호화 UDP)에 붙은 뒤 매치에 들어간다. 나오면 서버가 순위표 `arena_kills` 에 점수를 내고, 클라이언트가 내는 점수는 거절된다.
 판정: 값은 클라이언트 시나리오(`net_pair/online_run` · `people_first` · `people_second` · `lobby_owner` · `lobby_voter` · `lobby_target` · `appeal` · `online_room` · `channels` · `channel_operator` · `channel_target` · `raid_first` · `raid_second` · `raid_coop_first` · `raid_coop_second` · `stranger_first` · `stranger_second`)가 감시 값으로 본다. 여기는 종료 코드, 서버가 점수를 내고 저장한 사건(로그 id), 허용 밖 Error · Warning 줄을 본다.
 허용: 개발 티켓 키 경고(기본 설정은 주 키를 두지 않고 개발 키로 티켓을 만든다).
@@ -151,7 +151,7 @@ def _make_server_launch(group: MultiProcessSession, server_exe: Path, server_con
     copied, service_port = write_server_config(group.out_dir, (get_project_root() / server_config).resolve(), extra_accounts, request_burst, server_type,
                                                store, cache, server_fields, edit_kits)
     launch = Launch("server", [server_exe, app_run.option("server-config", copied), *extra], environment, ready_log_id="OnlineServerRuntime.OnlineServicesListeningPort")
-    return launch, {"gv_onlineServerAddress": f"127.0.0.1:{service_port}"}
+    return launch, {"g_onlineServerAddress": f"127.0.0.1:{service_port}"}
 
 
 def _finish(server: ChildProcess, list_client: list[ChildProcess], problems: list[str], ok_message: str) -> int:
@@ -190,7 +190,7 @@ def _run_login_to_leaderboard(argument: argparse.Namespace, item: CtestItem, out
             store_field = ScriptMember.ServerStoreEntry
             store = {store_field._driver: "sqlite", store_field._connection: database.as_posix()}
             cache = cache_server.make_config_entry("online", group.clock)
-        server_launch, variables = _make_server_launch(group, list_exe[0], argument.server_config, app_run.variable("gv_firstMinigame", MATCH_MINIGAME), store=store, cache=cache)
+        server_launch, variables = _make_server_launch(group, list_exe[0], argument.server_config, app_run.variable("g_firstMinigame", MATCH_MINIGAME), store=store, cache=cache)
         server, client = group.start_together(server_launch, group.make_scenario_launch("client", list_exe[1], _RUN_SCENARIO, variables))
         # 서버가 점수를 저장한 뒤라야 순위표에 있다 — 그 사건을 보고 순위표를 읽게 한다(값은 시나리오가 본다). 클라이언트가 먼저 끝났으면 기다리지 않는다.
         if server.wait_for_log("Leaderboard.ServerScoreStored", SESSION_SCENARIO_SECONDS, while_running=client):
@@ -283,7 +283,7 @@ def _run_room(argument: argparse.Namespace) -> int:
         list_exe = group.require("Server", "App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
-        server_launch, variables = _make_server_launch(group, list_exe[0], argument.server_config, app_run.variable("gv_firstMinigame", MATCH_MINIGAME))
+        server_launch, variables = _make_server_launch(group, list_exe[0], argument.server_config, app_run.variable("g_firstMinigame", MATCH_MINIGAME))
         server, client = group.start_together(server_launch, group.make_scenario_launch("client", list_exe[1], _ROOM_SCENARIO, variables))
         client.wait(SESSION_SCENARIO_SECONDS)
         server.stop()
@@ -362,7 +362,7 @@ def _run_raid(argument: argparse.Namespace) -> int:
 
 def _run_raid_coop(argument: argparse.Namespace) -> int:
     # 감독의 적을 끈다 — 보스와 실행기가 세운 졸개뿐이라 이름과 수가 정해진다.
-    return _run_raid_pair(argument, _RAID_COOP_ITEM, _RAID_COOP_SCENARIOS, (app_run.variable("gv_shooterNoEnemies", 1),), _relay_raid_fight,
+    return _run_raid_pair(argument, _RAID_COOP_ITEM, _RAID_COOP_SCENARIOS, (app_run.variable("g_shooterNoEnemies", 1),), _relay_raid_fight,
                           "two players see the same boss health -> the enemies one of them kills are gone for both, no unexpected errors or warnings")
 
 
@@ -373,7 +373,7 @@ def _run_raid_pair(argument: argparse.Namespace, item: CtestItem, scenarios: tup
         list_exe = group.require("Server", "App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
-        server_launch, variables = _make_server_launch(group, list_exe[0], argument.server_config, app_run.variable("gv_firstMinigame", _RAID_MINIGAME), *server_arguments, server_type=_RAID_SERVER_TYPE)
+        server_launch, variables = _make_server_launch(group, list_exe[0], argument.server_config, app_run.variable("g_firstMinigame", _RAID_MINIGAME), *server_arguments, server_type=_RAID_SERVER_TYPE)
         server, *list_client = group.start_together(server_launch, *(group.make_scenario_launch(f"client{index + 1}", list_exe[1], scenario, variables)
                                                                      for index, scenario in enumerate(scenarios)))
         problems = relay(server, list_client)
@@ -389,7 +389,7 @@ def _run_stranger_road(argument: argparse.Namespace) -> int:
         list_exe = group.require("Server", "App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
-        server_launch, variables = _make_server_launch(group, list_exe[0], argument.server_config, app_run.variable("gv_firstMinigame", _STRANGER_MINIGAME), server_type=_STRANGER_SERVER_TYPE)
+        server_launch, variables = _make_server_launch(group, list_exe[0], argument.server_config, app_run.variable("g_firstMinigame", _STRANGER_MINIGAME), server_type=_STRANGER_SERVER_TYPE)
         server, *list_client = group.start_together(server_launch, *(group.make_scenario_launch(f"client{index + 1}", list_exe[1], scenario, variables)
                                                                      for index, scenario in enumerate(_STRANGER_SCENARIOS)))
         for client in list_client:
@@ -567,7 +567,7 @@ def _run_server_exit(argument: argparse.Namespace) -> int:
         list_exe = group.require("Server", "App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
-        server_launch, variables = _make_server_launch(group, list_exe[0], argument.server_config, app_run.variable("gv_firstMinigame", MATCH_MINIGAME),
+        server_launch, variables = _make_server_launch(group, list_exe[0], argument.server_config, app_run.variable("g_firstMinigame", MATCH_MINIGAME),
                                                        server_fields={field._adminChannelPort: admin_port, field._drainWait: _SERVER_EXIT_WAIT_SECONDS}, environment={_ADMIN_TOKEN_ENVIRONMENT: token})
         server, client = group.start_together(server_launch, group.make_scenario_launch("client", list_exe[1], _SERVER_EXIT_SCENARIO, variables))
         if client.wait_for_log("Hub.OnlineServiceStatus", SESSION_SCENARIO_SECONDS):

@@ -5,8 +5,8 @@
   실행: App -scenario=dev/game/automation/meadow_village/meadow_village_bond_quest.scenario.xml -unattended
 -->
 <Scenario name="game.meadow_village.meadow_village_bond_quest" fixedDelta="0.0166667" timeoutFrames="3000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstMinigame" value="meadowvillage"/>
-	<Variable name="gv_hubAutoPlay" value="0"/>
+	<Launch variable="g_firstMinigame" value="meadowvillage"/>
+	<Variable name="g_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Clock.Hour" atLeast="5.8" timeoutFrames="10"/> <!-- 시계가 첫 틱을 돌았다 -->
 	<AdvanceGameTime hours="24"/>
 	<WaitUntil watch="Clock.Day" equals="1" timeoutFrames="10"/>

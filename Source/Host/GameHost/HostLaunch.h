@@ -116,8 +116,8 @@ namespace sw
          */
         void addGameHostSubsystem( GenericWindow* pWindow, span<const utf8* const> dependencies );
         /**
-         * @brief 더한 호스트 서브시스템을 의존 순서로 세웁니다. 서면 선 순서를 로그로 남기고, 모듈 · 게임이 모두 선 지금까지 가져간 곳이 없는 `-gv_*` 를 경고합니다.
-         * @details 모든 모듈과 게임을 세운 뒤에도 남은 `-gv_*` 키는 오타이므로 경고한다. App · Server 가 같은 순서를 쓰도록 초기화 단계를 한곳에 둔다.
+         * @brief 더한 호스트 서브시스템을 의존 순서로 세웁니다. 서면 선 순서를 로그로 남기고, 모듈 · 게임이 모두 선 지금까지 가져간 곳이 없는 `-g_*` 를 경고합니다.
+         * @details 모든 모듈과 게임을 세운 뒤에도 남은 `-g_*` 키는 오타이므로 경고한다. App · Server 가 같은 순서를 쓰도록 초기화 단계를 한곳에 둔다.
          * @return 하나라도 서지 못하면(모르는 의존 포함) 오류를 남기고 false 이고, 선 것은 `stopHostSubsystems` 가 내립니다.
          */
         [[nodiscard]] bool startHostSubsystems();

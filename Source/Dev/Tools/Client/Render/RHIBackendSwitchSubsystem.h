@@ -1,6 +1,6 @@
 /**
  * @file RHIBackendSwitchSubsystem.h
- * @brief 실행 중 백엔드 교체 요청(`gv_rhiBackend` · 시나리오 단계 `SwapBackend`)과 장치 제거 시험(`rhi.removeDevice`)의 개발 창구입니다.
+ * @brief 실행 중 백엔드 교체 요청(`g_rhiBackend` · 시나리오 단계 `SwapBackend`)과 장치 제거 시험(`rhi.removeDevice`)의 개발 창구입니다.
  * @details 실행 중 교체 · 디바이스 제거 테스트는 개발 기능이라 개발 도구에 두고 배포는 짓지 않는다(언리얼도 RHI 변경은 재시작). 교체기는 요청만 RHI 에 예약하고,
  *          적용(모듈 내리기 → 장치 → 모듈 세우기)은 배포도 쓰는 게임 호스트 루프 하나가 프레임 경계에서 한다(`GameHostLoop::applyPendingDeviceChange`). 그래서 App 의
  *          게임 호스트 루프를 몰라도 되고, 기동 단계 서브시스템으로 스스로 선다(렌더러가 있는 클라이언트만 — `RHIBackendSwitchSubsystem.cpp` 의 등록).
@@ -27,8 +27,8 @@ namespace sw
 
     /**
      * @class RHIBackendSwitchSubsystem
-     * @brief `gv_rhiBackend` 변경을 받아 백엔드 교체를 RHI 에 예약하고, 시나리오 · 개발 명령의 교체 · 장치 제거 창구를 듭니다.
-     * @details 요청은 메뉴 · 콘솔(`gv_rhiBackend`)과 시나리오 단계 `SwapBackend` 가 같은 길로 합니다. 단계와 감시 값은 `engine::findSubsystem<RHIBackendSwitchSubsystem>()` 로 찾습니다.
+     * @brief `g_rhiBackend` 변경을 받아 백엔드 교체를 RHI 에 예약하고, 시나리오 · 개발 명령의 교체 · 장치 제거 창구를 듭니다.
+     * @details 요청은 메뉴 · 콘솔(`g_rhiBackend`)과 시나리오 단계 `SwapBackend` 가 같은 길로 합니다. 단계와 감시 값은 `engine::findSubsystem<RHIBackendSwitchSubsystem>()` 로 찾습니다.
      *          RHI · 렌더 스레드 단계를 참조로 들어(공장이 받는다) 그 둘에 기대므로 백엔드 교체(`shutdownDependents`)가 이것도 내렸다 세운다 — 변경 훅은 다시 세울 때 다시 건다.
      */
     class SW_DEV_TOOLS_API RHIBackendSwitchSubsystem final : public Subsystem
@@ -44,7 +44,7 @@ namespace sw
         RHIBackendSwitchSubsystem( const RHIBackendSwitchSubsystem& )            = delete;
         RHIBackendSwitchSubsystem& operator=( const RHIBackendSwitchSubsystem& ) = delete;
 
-        /** @brief `gv_rhiBackend` 변경 훅을 겁니다. 변수가 없으면 기동을 멈춘다(교체 요청이 조용히 사라지지 않게). */
+        /** @brief `g_rhiBackend` 변경 훅을 겁니다. 변수가 없으면 기동을 멈춘다(교체 요청이 조용히 사라지지 않게). */
         SubsystemInitResult initializeSubsystem() override;
         /** @brief 변경 훅 · 렌더 스레드 훅을 뗍니다. */
         void              shutdownSubsystem() override;
@@ -64,7 +64,7 @@ namespace sw
         bool isSwapPending() const;
 #if SW_WITH_DYNAMIC_MODULES
         /**
-         * @brief 백엔드 교체를 요청합니다 — 메뉴 · 콘솔과 같은 길(`gv_rhiBackend` 의 `setValue<int32>` → 변경 콜백)이며, 적용은 이 프레임 끝의 게임 호스트 루프입니다.
+         * @brief 백엔드 교체를 요청합니다 — 메뉴 · 콘솔과 같은 길(`g_rhiBackend` 의 `setValue<int32>` → 변경 콜백)이며, 적용은 이 프레임 끝의 게임 호스트 루프입니다.
          * @details 동적 모듈 구성에만 있다 — 정적 모듈 구성(`SW_STATIC_MODULES`)은 백엔드 하나를 Engine 에 링크해 교체할 곳이 없다. 그 구성에는 시나리오 단계 `SwapBackend` 도
          *          등록되지 않아, 그 단계를 쓴 시나리오는 불러올 때 "unknown step" 오류로 멈춘다(조용히 지지 않는다).
          * @return 요청했으면(이미 그 백엔드이면 요청 없이도) true 입니다. 변수를 찾지 못하면 false 입니다.
@@ -85,7 +85,7 @@ namespace sw
     private:
         /** @brief 선 RHI 입니다(서지 않았으면 nullptr). */
         RHI* findRHI() const;
-        /** @brief gv_rhiBackend 변경 이벤트 훅입니다. 동적 모듈 구성은 교체를 예약하고, 정적 모듈 구성은 오류를 남기고 값을 지금 백엔드로 되돌린다(콘솔 · 메뉴가 조용히 무시되지 않게). */
+        /** @brief g_rhiBackend 변경 이벤트 훅입니다. 동적 모듈 구성은 교체를 예약하고, 정적 모듈 구성은 오류를 남기고 값을 지금 백엔드로 되돌린다(콘솔 · 메뉴가 조용히 무시되지 않게). */
         void onBackendVariableChanged( GlobalVariableInfo* pInfo );
         /** @brief 렌더 스레드 프레임 시작 훅입니다(`RenderThread::setBeginFrameHook`). 걸린 대기가 있으면 잠든 뒤 디바이스를 제거한다. */
         void onBeginFrameOnRenderThread( IRHIDevice& device );
@@ -93,7 +93,7 @@ namespace sw
     private:
         RHISubsystem&          _rhiSubsystem;          // 소유하지 않는다
         RenderThreadSubsystem& _renderThreadSubsystem; // 소유하지 않는다
-        /** @brief `gv_rhiBackend` 변경 훅의 구독입니다(`initializeSubsystem` 이 건다 — 변수가 먼저 사라져도 무효가 될 뿐이다). */
+        /** @brief `g_rhiBackend` 변경 훅의 구독입니다(`initializeSubsystem` 이 건다 — 변수가 먼저 사라져도 무효가 될 뿐이다). */
         Subscription _backendVariableSubscription;
         /// @brief `removeDeviceAfterDriverWaitForTest` 가 건 대기(0 = 요청 없음)입니다. 개발 명령이 쓰고 렌더 스레드가 비운다.
         atomic<uint32> _pendingDeviceLossWaitMilliseconds;

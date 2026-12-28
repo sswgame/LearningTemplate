@@ -6,8 +6,8 @@
 -->
 <Scenario name="game.star_skirmish.load.star_skirmish_ai_skirmish" fixedDelta="0.0166667" startAfter="ScenePlaying" startTimeoutFrames="1800" input="exclusive">
 	<!-- 자동 플레이는 판을 열 때 한 번 읽는다 — 시나리오 중간의 <Variable> 은 이미 열린 사람 대 컴퓨터 판을 바꾸지 못했다. 기동 값으로 건다. -->
-	<Launch variable="gv_firstMinigame" value="starskirmish"/>
-	<Launch variable="gv_hubAutoPlay" value="1"/>
+	<Launch variable="g_firstMinigame" value="starskirmish"/>
+	<Launch variable="g_hubAutoPlay" value="1"/>
 	<!-- 유닛 · 건물이 계속 늘어나는 것이 내용이다 -->
 	<Load frames="1140" scales="1" scope="GT.Scene.tick,GT.Scene.tick.type.RTSUnitViewComponent" steadyMemory="false"/>
 	<!-- 측정 경로를 탔는지 스스로 본다 — 두 진영 모두 컴퓨터이고, 시간이 지나며 유닛이 늘어난다. -->

@@ -1515,7 +1515,7 @@
 			</origins>
 		</entry>
 		<entry key="EdCommon.PlayTimeScale"
-		       source="Game time scale (gv_timeScale). Drag to change it; right-click to reset it to x1.00.">
+		       source="Game time scale (g_timeScale). Drag to change it; right-click to reset it to x1.00.">
 			<origins>
 				<item>Source/Editor/Shell/GUI/EditorPlayToolbar.cpp</item>
 			</origins>
@@ -6873,7 +6873,7 @@
 				<item>Source/Editor/Panels/Diagnostics/OutputLog/OutputLogPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorConsole.CommandHint" source="> command or gv_name [value] (Tab completes, Up/Down history, help)">
+		<entry key="EditorConsole.CommandHint" source="> command or g_name [value] (Tab completes, Up/Down history, help)">
 			<origins>
 				<item>Source/Editor/Panels/Diagnostics/OutputLog/OutputLogPanel.cpp</item>
 			</origins>
@@ -8793,7 +8793,7 @@
 			</origins>
 		</entry>
 		<entry key="EditorMultiplayer.InspectorAttach"
-		       source="Attach to a server that is already running: its debug channel address (127.0.0.1:port) and token, as given with -gv_debugChannelPort and -gv_debugChannelToken">
+		       source="Attach to a server that is already running: its debug channel address (127.0.0.1:port) and token, as given with -g_debugChannelPort and -g_debugChannelToken">
 			<origins>
 				<item>Source/Editor/Panels/Session/Multiplayer/MultiplayerInspectorTab.cpp</item>
 			</origins>
@@ -8978,7 +8978,7 @@
 			</origins>
 		</entry>
 		<entry key="EditorMultiplayer.SyncReadServer"
-		       source="Read the history of another server through its debug channel (it must run with -gv_stateHashHistory)">
+		       source="Read the history of another server through its debug channel (it must run with -g_stateHashHistory)">
 			<origins>
 				<item>Source/Editor/Panels/Session/Multiplayer/MultiplayerSyncTab.cpp</item>
 			</origins>
@@ -9342,7 +9342,7 @@
 			</origins>
 		</entry>
 		<entry key="EditorRenderDebug.NoOcclusion"
-		       source="No occlusion tiles. Occlusion culling is off (-gv_occlusionCulling) or this backend has no GPU culling.">
+		       source="No occlusion tiles. Occlusion culling is off (-g_occlusionCulling) or this backend has no GPU culling.">
 			<origins>
 				<item>Source/Editor/Panels/Diagnostics/RenderDebugger/RenderDebuggerPanel.cpp</item>
 			</origins>
@@ -11918,7 +11918,7 @@
 			</origins>
 		</entry>
 		<entry key="Enum.EditorTracyLaunchResult.ViewerNotFound"
-		       source="Tracy viewer not found at gv_tracyViewerPath: put tracy-profiler (0.15.1) there or point the variable at it">
+		       source="Tracy viewer not found at g_tracyViewerPath: put tracy-profiler (0.15.1) there or point the variable at it">
 			<origins>
 				<item>Source/Editor/Panels/Diagnostics/Profiler/Model/EditorTracyLauncher.h</item>
 			</origins>

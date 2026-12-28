@@ -507,7 +507,7 @@
 		       text="게임을 중지하고 초기 씬 상태로 복원합니다"
 		       sourceHash="0edecdc99c558bdd" />
 		<entry key="EdCommon.PlayTimeScale"
-		       text="게임 시간 배율 (gv_timeScale) — 끌어서 바꾸고, 오른쪽 클릭으로 x1.00 으로 되돌립니다"
+		       text="게임 시간 배율 (g_timeScale) — 끌어서 바꾸고, 오른쪽 클릭으로 x1.00 으로 되돌립니다"
 		       sourceHash="2efa1b3f4c4ce135" />
 		<entry key="EdCommon.PreviewAxes" text="축" sourceHash="b0429f8b24295498" />
 		<entry key="EdCommon.PreviewAxesTip"
@@ -2268,7 +2268,7 @@
 		       text="같은 로그 줄을 한 줄로 접고 앞에 횟수를 적습니다"
 		       sourceHash="43ae64223b4dba7c" />
 		<entry key="EditorConsole.CommandHint"
-		       text="> 명령 또는 gv_name [value] (Tab 자동 완성, 위/아래 기록, help)"
+		       text="> 명령 또는 g_name [value] (Tab 자동 완성, 위/아래 기록, help)"
 		       sourceHash="5c94d2fbf05bc3dc" />
 		<entry key="EditorConsole.CopyAll"
 		       text="필터링된 모든 콘솔 로그를 클립보드에 복사합니다"
@@ -3145,7 +3145,7 @@
 		       text="가장 최근 로그 줄을 따라 스크롤합니다"
 		       sourceHash="ee7ed38c9f8e1ebd" />
 		<entry key="EditorMultiplayer.InspectorAttach"
-		       text="이미 돌고 있는 서버에 붙습니다. -gv_debugChannelPort · -gv_debugChannelToken 으로 준 디버그 채널 주소(127.0.0.1:포트)와 토큰을 넣습니다"
+		       text="이미 돌고 있는 서버에 붙습니다. -g_debugChannelPort · -g_debugChannelToken 으로 준 디버그 채널 주소(127.0.0.1:포트)와 토큰을 넣습니다"
 		       sourceHash="b00b64c553758e70" />
 		<entry key="EditorMultiplayer.InspectorConsoleHint"
 		       text="서버에 보낼 개발 명령(help 가 목록을 보이고, Tab 이 이름을 채웁니다)"
@@ -3236,7 +3236,7 @@
 		       text="두 칸(디버그 채널로 읽은 서버, 또는 세션 클라이언트)에 지금의 오브젝트별 해시를 물어 다른 오브젝트를 나열합니다(어긋난 틱 가까이에서 서버를 먼저 멈춥니다. 두 답은 같은 틱이어야 합니다)"
 		       sourceHash="e3810baa43b50923" />
 		<entry key="EditorMultiplayer.SyncReadServer"
-		       text="다른 서버의 기록을 디버그 채널로 읽습니다(그 서버는 -gv_stateHashHistory 로 돌아야 합니다)"
+		       text="다른 서버의 기록을 디버그 채널로 읽습니다(그 서버는 -g_stateHashHistory 로 돌아야 합니다)"
 		       sourceHash="6cc468820cd249ee" />
 		<entry key="EditorMultiplayer.SyncSessionServer"
 		       text="이 세션이 시작한 전용 서버의 틱별 상태 해시 기록을 읽습니다"
@@ -3390,7 +3390,7 @@
 		       text="기록된 머티리얼 변경이 없습니다. 기록을 켜고 게임을 돌리십시오."
 		       sourceHash="f4cbbf2bbe41bba1" />
 		<entry key="EditorRenderDebug.NoOcclusion"
-		       text="가림 타일이 없습니다. 가림 컬링이 꺼져 있거나(-gv_occlusionCulling) 이 백엔드에 GPU 컬링이 없습니다."
+		       text="가림 타일이 없습니다. 가림 컬링이 꺼져 있거나(-g_occlusionCulling) 이 백엔드에 GPU 컬링이 없습니다."
 		       sourceHash="2938fe7758c0f6af" />
 		<entry key="EditorRenderDebug.NoRenderer"
 		       text="이 프로세스에는 렌더러 디버그 데이터가 없습니다."
@@ -4477,7 +4477,7 @@
 		       text="Tracy 뷰어를 띄우지 못했습니다(로그를 보세요)"
 		       sourceHash="2f7c0d6caaeb55e1" />
 		<entry key="Enum.EditorTracyLaunchResult.ViewerNotFound"
-		       text="gv_tracyViewerPath 에서 Tracy 뷰어를 찾지 못했습니다. 그 자리에 tracy-profiler(0.15.1)를 두거나 변수가 뷰어를 가리키게 하세요"
+		       text="g_tracyViewerPath 에서 Tracy 뷰어를 찾지 못했습니다. 그 자리에 tracy-profiler(0.15.1)를 두거나 변수가 뷰어를 가리키게 하세요"
 		       sourceHash="64ec190c0dbb38b8" />
 		<entry key="Enum.SequenceTrackIssue.ChannelCount"
 		       text="종류에 맞지 않는 채널 수입니다. 파일이 읽히지 않습니다 — 트랙을 지우고 다시 더하세요."

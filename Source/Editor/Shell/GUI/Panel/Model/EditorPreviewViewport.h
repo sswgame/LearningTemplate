@@ -106,7 +106,7 @@ namespace sw::editor
         uint32 getSubmittedFrameCount() const { return _submittedFrameCount; }
         /**
          * @brief 이 뷰포트의 렌더 타깃을 @p path(디스크 경로)에 이미지로 씁니다 — 확장자가 `.png` 면 PNG, 아니면 PPM 입니다(`ScreenshotRequestQueueSubsystem::requestScreenshot`). 파일은 몇 프레임 뒤에 생깁니다.
-         * @details 한 번이라도 그린 뷰포트만 쓸 수 있다. 시나리오 눈 확인(`-gv_editorPreviewScreenshot`)이 쓴다.
+         * @details 한 번이라도 그린 뷰포트만 쓸 수 있다. 시나리오 눈 확인(`-g_editorPreviewScreenshot`)이 쓴다.
          * @return 이 요청의 표입니다 — 결과는 `findImageFileResult` 로 읽는다(같은 실행의 다른 요청과 섞이지 않는다). 렌더 타깃이 없거나 아직 그리지 않았거나
          *         경로가 절대 경로가 아니면 0 이고 아무것도 요청하지 않습니다.
          */
@@ -171,7 +171,7 @@ namespace sw::editor
          * @details 렌더한 그림을 읽어 오거나 복사하지 않고 썸네일 텍스처로 쓰는 길이다(`EditorRenderedThumbnailCache`). 뷰를 더 내지 않는 타깃은 마지막 그림을 그대로 든다.
          */
         [[nodiscard]] uint32 takeRenderTarget();
-        /** @brief `-gv_editorPreviewScreenshot` 이 있으면 충분히 그린 뒤 이 타깃을 한 번 찍습니다(시나리오 눈 확인). 창의 뷰포트만 부른다 — 썸네일 렌더가 요청을 가로채지 않게. */
+        /** @brief `-g_editorPreviewScreenshot` 이 있으면 충분히 그린 뒤 이 타깃을 한 번 찍습니다(시나리오 눈 확인). 창의 뷰포트만 부른다 — 썸네일 렌더가 요청을 가로채지 않게. */
         void requestScreenshotIfAsked();
         /**
          * @brief 환경 프리셋(방향광, 바닥, 하늘)을 이 뷰포트의 씬에 오브젝트로 스폰합니다. 프리셋이 청한 것을 모두 만들었으면 true 입니다(청한 것이 없어도 true).

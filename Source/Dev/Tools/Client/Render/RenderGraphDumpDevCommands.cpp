@@ -18,7 +18,7 @@ namespace sw
             /**
              * @brief `render.graph`: 주 렌더러의 컴파일된 렌더 그래프(레벨 · 패스 · 읽고 쓰는 자원, `RenderGraph::describeCompiledOrder`)를 답합니다.
              * @details "왜 이 패스가 저것보다 먼저 도나" 에 답한다. 그래프는 렌더 스레드의 것이라 그 스레드에서 읽는다(`RenderThread::executeAndWait`).
-             *          예전에는 전역 변수 하나가 런타임 패스 실행기 안에서 파이프라인을 묶을 때마다 로그로 남겼다 — 기동 때 보려면 `-gv_devConsoleExec=render.graph`.
+             *          예전에는 전역 변수 하나가 런타임 패스 실행기 안에서 파이프라인을 묶을 때마다 로그로 남겼다 — 기동 때 보려면 `-g_devConsoleExec=render.graph`.
              */
             static DevCommandResult runDump( const vector<string>& /*arguments*/ )
             {

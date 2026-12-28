@@ -6,7 +6,7 @@
   실행: ctest -R Scenario.hub (체인)
 -->
 <Scenario name="game.avatar.customization_screen" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="guid:560cee68a60e2a751acb6541c9ecd326"/>
+	<Launch variable="g_firstScene" value="guid:560cee68a60e2a751acb6541c9ecd326"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Appearance.Idle" target="Player" equals="1" timeoutFrames="300"/>
 	<Expect watch="Appearance.Value" target="Player" key="Hair" is="SimpleParted"/>

@@ -163,7 +163,7 @@ namespace sw
         const bool bChanged = _spans.sweep( onRemove ) || bUploadRetry;
         if ( _spans.isEmpty() )
         {
-            // 풀을 끄거나(gv_vertexPool=false) 씬이 비었다 — 버퍼를 놓는다. 배치는 자기 정점 · 인덱스 버퍼로 돌아간다.
+            // 풀을 끄거나(g_vertexPool=false) 씬이 비었다 — 버퍼를 놓는다. 배치는 자기 정점 · 인덱스 버퍼로 돌아간다.
             const bool bHadBuffer = _vertexBuffer.isValid();
             release( pDevice );
             return bChanged || bHadBuffer;

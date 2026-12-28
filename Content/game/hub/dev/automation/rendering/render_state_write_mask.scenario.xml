@@ -5,11 +5,11 @@
   실행: ctest -R Scenario.hub
 -->
 <Scenario name="game.rendering.render_state_write_mask" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="guid:8779ab675da34f23645278eee4f303b6"/>
-	<Launch variable="gv_deferredShading" value="0"/>
-	<Launch variable="gv_postQuality" value="2"/>
-	<Launch variable="gv_renderScale" value="1"/>
-	<Launch variable="gv_viewDistanceScale" value="1"/>
+	<Launch variable="g_firstScene" value="guid:8779ab675da34f23645278eee4f303b6"/>
+	<Launch variable="g_deferredShading" value="0"/>
+	<Launch variable="g_postQuality" value="2"/>
+	<Launch variable="g_renderScale" value="1"/>
+	<Launch variable="g_viewDistanceScale" value="1"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Screenshot file="renderstate_writemask_off.ppm"/>
 	<LoadScene path="guid:21e42fc2390b2528dd65d57b3b295f3a" timeoutFrames="600"/>

@@ -197,7 +197,7 @@ namespace sw
 
         /**
          * @brief 실행 중에 움직이지 않는 메시인지 반환합니다(언리얼 `EComponentMobility::Static` 자리, 기본은 움직인다).
-         * @details 정적 메시는 서 있는 점광 · 스폿의 그림자 캐시(`gv_shadowCache`)에 한 번 그려지고 프레임마다 다시 그려지지 않는다. 정적 메시를 움직이거나
+         * @details 정적 메시는 서 있는 점광 · 스폿의 그림자 캐시(`g_shadowCache`)에 한 번 그려지고 프레임마다 다시 그려지지 않는다. 정적 메시를 움직이거나
          *          더하고 빼면 캐시가 다시 그려지므로 틀린 그림은 나지 않지만 이득이 사라진다(`GPUSceneBuilder` 의 정적 그림자 세대). 배치 키라 정적과 움직이는 메시는 다른 배치다.
          */
         bool isStatic() const { return _bStatic == SW_TRUE; }
@@ -484,7 +484,7 @@ namespace sw
         uint8 _bSkinResultOptional : 1; ///< `setSkinResultOptional`(저장하지 않음) — 게임 스레드만 쓴다
         PROPERTY( Category = "Rendering", DisplayName = "Appear On Teleport", Tooltip = "Dither in again after teleportTo (respawn); off for network corrections and camera cuts" )
         uint8 _bAppearOnTeleport : 1;
-        PROPERTY( Category = "Rendering", DisplayName = "Static", Tooltip = "Never moves at runtime; drawn once into the shadow cache of stationary point and spot lights (gv_shadowCache)" )
+        PROPERTY( Category = "Rendering", DisplayName = "Static", Tooltip = "Never moves at runtime; drawn once into the shadow cache of stationary point and spot lights (g_shadowCache)" )
         uint8 _bStatic : 1;
         PROPERTY( Category = "Rendering", DisplayName = "Render Flags", Tooltip = "Shadow, main pass and capture visibility, render layers and lighting channels of this mesh" )
         PrimitiveRenderFlags _renderFlags{};

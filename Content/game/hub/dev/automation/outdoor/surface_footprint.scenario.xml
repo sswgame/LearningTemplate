@@ -8,7 +8,7 @@
   실행: App -scenario=dev/game/automation/outdoor/surface_footprint.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.outdoor.surface_footprint" fixedDelta="0.0166667" timeoutFrames="12000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="guid:9cb9fa1f20546c963c99f1ac5b977697"/>
+	<Launch variable="g_firstScene" value="guid:9cb9fa1f20546c963c99f1ac5b977697"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="object.place Walker -3 0.05 0"/>
 	<WaitUntil watch="Surface.FootstepCount" key="Stone" atLeast="2" timeout="5"/>
@@ -23,7 +23,7 @@
 	<Expect watch="Surface.FootprintPlaced" atLeast="2"/>
 	<Expect watch="Surface.DeformDeepestNear" key="0 0 3.2" atLeast="0.05"/>
 	<AdvanceSimulation frames="1"/> <!-- 판정과 다음 자리 옮기기를 다른 프레임에 둔다(프레임 경계) -->
-	<!-- 자국 쌓기는 그리지 않는 구간이라 배속은 실행기가 건다(gv_scenarioTimeScale). 자리마다 60 프레임 = 게임 시간 1 초다. -->
+	<!-- 자국 쌓기는 그리지 않는 구간이라 배속은 실행기가 건다(g_scenarioTimeScale). 자리마다 60 프레임 = 게임 시간 1 초다. -->
 	<DevCommand line="object.place Walker -1.2 0.05 -1.8"/>
 	<AdvanceSimulation frames="60"/> <!-- 자리마다 게임 시간 1 초 서서 발자국을 쌓는다(시간이 내용) -->
 	<DevCommand line="object.place Walker -1.2 0.05 -1.2"/>

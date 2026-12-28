@@ -4,7 +4,7 @@
   실행: ctest -R Scenario.game.testbed.gel
 -->
 <Scenario name="game.simulation.gel" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="guid:1dd2006f3ae84ca29a318d923ae1615a"/>
+	<Launch variable="g_firstScene" value="guid:1dd2006f3ae84ca29a318d923ae1615a"/>
 	<WaitUntil watch="Object.Property" target="RepulsionGel" key="SurfaceModifierComponent._applyCount" atLeast="1" timeoutFrames="180"/>
 	<WaitUntil watch="Object.Property" target="SpeedGel" key="SurfaceModifierComponent._applyCount" atLeast="1" timeoutFrames="240"/>
 	<Expect watch="Object.Property" target="SpeedGel" key="SurfaceModifierComponent._exitSpeed" atLeast="11.9"/>
