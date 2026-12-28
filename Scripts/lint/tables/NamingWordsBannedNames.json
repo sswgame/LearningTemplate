@@ -3336,7 +3336,7 @@
     "RHIRenderPassRegistry": "지움 — 렌더 패스 객체를 만드는 곳이 없었다",
     "MaterialTextureIndex": "RHIDescriptorIndex — SRV 번호는 강타입, 셰이더가 읽는 값(번호 또는 칸 서수)은 uint32 다",
     "SkirmishUnitComponent": "RTSUnitViewComponent — RTS 유닛 뷰는 키트 클라이언트(Game_Client_RealTimeStrategy)의 것이다 — 게임 접두를 뗀다",
-    "SkirmishDragComponent": "RTSDragBoxComponent — 끌어 고르기 상자는 키트 클라이언트(Game_Client_RealTimeStrategy)의 것이다 — 게임 접두를 뗀다",
+    "SkirmishDragComponent": "GroundBoxViewComponent — 끌어 고르기 상자는 키트 클라이언트(Game_Client_RealTimeStrategy)의 것이다 — 게임 접두를 뗀다",
     "StarSkirmishGame": "HubGame — 게임 StarSkirmish 를 Playground 미니게임 starskirmish 로 흡수했다(NEXT 7 절 13 단계)",
     "gv_skirmishAutoPlay": "gv_hubAutoPlay — 게임 StarSkirmish 를 Playground 미니게임 starskirmish 로 흡수했다(NEXT 7 절 13 단계)",
     "NileCityGame": "HubGame — 게임 NileCity(Source/Game/Samples/NileCity · Config/Game/NileCity.json · game/nilecity)를 Playground 미니게임 nilecity(Game/Samples/Hub/NileCity · game/nilecity)로 흡수했다(NEXT 7 절 허브 흡수)",
@@ -3417,7 +3417,7 @@
     "MeadowFarmGameModeComponent": "FarmPlotGameModeComponent — 한 키트만 쓰는 밭 디렉터를 Farming 키트로 옮겼다(흡수 8 의 남은 몫)",
     "NileBuildingComponent": "CityBuildingViewComponent — 도시 건물 뷰는 키트 클라이언트(Game_Client_CityBuilder)의 것이다 — 게임 접두를 뗀다",
     "NileWalkerComponent": "CityWalkerViewComponent — 도시 일꾼 뷰는 키트 클라이언트(Game_Client_CityBuilder)의 것이다 — 게임 접두를 뗀다",
-    "NileCursorComponent": "CityBuildCursorComponent — 도시 짓기 뷰는 키트 클라이언트(Game_Client_CityBuilder)의 것이다 — 게임 접두를 뗀다",
+    "NileCursorComponent": "GroundBoxViewComponent — 도시 짓기 뷰는 키트 클라이언트(Game_Client_CityBuilder)의 것이다 — 게임 접두를 뗀다",
     "HostSubsystemNames": "ModuleLoaderSubsystem::kSubsystemName — 쓰는 곳이 주인 하나뿐이라 헤더째 접었다",
     "ClassicJRPGDemoComponent": "JRPGGameModeComponent — 클래식 JRPG 시연을 허브 미니게임 classicjrpg 로 — 디렉터는 키트 Component/, 입력 · HUD 는 Game_Client_ClassicJRPG",
     "MonsterCollectorDemoComponent": "MonsterCollectorGameModeComponent — 몬스터 수집 시연을 허브 미니게임 monstercollector 로 — 디렉터는 키트 Component/, 입력 · HUD 는 Game_Client_MonsterCollector",
@@ -12398,6 +12398,8 @@
     "acquireLinear": "getOrCreateLinearInstance — 없으면 메모리에서 만들어 얻는 일은 getOrCreate 다(acquire 는 release 로 돌려주는 빌림)",
     "getOrBuildFunctionTable": "getOrCreateFunctionTable — 없으면 메모리에서 만들어 얻는 일은 getOrCreate 다(acquire 는 release 로 돌려주는 빌림)",
     "acquireClaim": "renewClaim — 소유자가 매 프레임 쥔 것을 다시 알리는 일은 renew 다(놓는 쪽은 mouseCapture.release)",
+    "CityBuildCursorComponent": "GroundBoxViewComponent — 땅 위 상자 표시는 전략 키트의 짓기 커서 · 끌기 상자가 함께 쓴다(Game_Client_StrategyBase)",
+    "RTSDragBoxComponent": "GroundBoxViewComponent — 땅 위 상자 표시는 전략 키트의 짓기 커서 · 끌기 상자가 함께 쓴다(Game_Client_StrategyBase)",
     "~": "끝 표지 —이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

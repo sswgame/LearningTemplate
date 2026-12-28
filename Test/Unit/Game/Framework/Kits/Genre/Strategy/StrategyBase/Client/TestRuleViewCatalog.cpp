@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Game/Framework/Runtime/Base/GameMode/RuleViewCatalog.h"
+#include "Game/Framework/Kits/Genre/Strategy/StrategyBase/Client/RuleViewCatalog.h"
 
 #include "Framework/TestCaseRegistration.h"
 

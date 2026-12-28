@@ -13,10 +13,10 @@
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
+#include "Game/Framework/Runtime/Base/ContentRule/ContentRuleCatalog.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
 #include "Game/Framework/Runtime/Base/GameMode/MatchGameModeComponent.h"
-#include "Game/Framework/Runtime/Base/GameMode/RuleViewCatalog.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -24,7 +24,7 @@ namespace sw
 {
     /**
      * @brief 판을 열 때 라운드를 하나 더하고, `_bWins` 면 우승자 · 점수 · 보너스를 적는 디렉터입니다.
-     * @details `_viewPath` 를 적으면 뷰 표를 받아, 키트 규칙 객체처럼 날 포인터(`_pBound`)와 항목(`_pView`)을 빌린다 — 읽기가 다시 묶는다.
+     * @details `_catalogPath` 를 적으면 콘텐츠 규칙 표를 받아, 키트 규칙 객체처럼 날 포인터(`_pBound`)와 항목(`_pEntry`)을 빌린다 — 읽기가 다시 묶는다.
      */
     REFLECT( HideInMenu )
     struct GameModeTestComponent : public GameModeComponent
@@ -36,14 +36,14 @@ namespace sw
         PROPERTY( RuntimeState )
         int32 _winner{ -1 }; ///< 우승자 번호(-1 없음)
         PROPERTY( RuntimeState )
-        vector<int32>                  _scores{};
-        int32                          _handValue; ///< 손 본문이 멤버에 바로 읽는 값 — 음수는 읽은 뒤 거절한다
-        string                         _viewPath;
-        BoundAssetRef<RuleViewCatalog> _pViews;
-        const RuleViewCatalog*         _pBound; ///< 규칙 객체가 빌린 판
-        const RuleViewDef*             _pView;  ///< 규칙 객체가 빌린 항목
-        uint32                         _restoredCount;
-        uint32                         _refusedCount;
+        vector<int32>                     _scores{};
+        int32                             _handValue; ///< 손 본문이 멤버에 바로 읽는 값 — 음수는 읽은 뒤 거절한다
+        string                            _catalogPath;
+        BoundAssetRef<ContentRuleCatalog> _pCatalog;
+        const ContentRuleCatalog*         _pBound; ///< 규칙 객체가 빌린 판
+        const ContentRuleDef*             _pEntry; ///< 규칙 객체가 빌린 항목
+        uint32                            _restoredCount;
+        uint32                            _refusedCount;
         PROPERTY( RuntimeState )
         uint8                  _bBonus          : 1;
         uint8                  _bWins           : 1; ///< 다음 판이 우승자를 적는다 — 상태 칸이 아니라 되돌리지 않는다
@@ -52,11 +52,11 @@ namespace sw
 
         explicit GameModeTestComponent( GameObject& owner )
             : GameModeComponent{ owner }
-        , _handValue{ 0 }
-            , _viewPath{}
-            , _pViews{}
+            , _handValue{ 0 }
+            , _catalogPath{}
+            , _pCatalog{}
             , _pBound{ nullptr }
-            , _pView{ nullptr }
+            , _pEntry{ nullptr }
             , _restoredCount{ 0 }
             , _refusedCount{ 0 }
             , _bBonus{ SW_FALSE }
@@ -74,12 +74,12 @@ namespace sw
     protected:
         bool startGame() override
         {
-            if ( _viewPath.empty() == false )
+            if ( _catalogPath.empty() == false )
             {
-                if ( loadRequired( _viewPath, _pViews ) == false )
+                if ( loadRequired( _catalogPath, _pCatalog ) == false )
                     return false;
-                _pBound = _pViews.get();
-                _pView  = _pBound->find( hashed_string( "marine" ) );
+                _pBound = _pCatalog.get();
+                _pEntry = _pBound->find( hashed_string( "marine" ) );
             }
             ++_roundCount;
             if ( _bWins == SW_TRUE )
@@ -97,13 +97,13 @@ namespace sw
             io.validate( _handValue >= 0 );
             io.end();
             const bool bReadOk = io.isWriting() == false && io.isOk();
-            if ( bReadOk == false || _viewPath.empty() )
+            if ( bReadOk == false || _catalogPath.empty() )
                 return;
-            const RuleViewDef* const pView = _pViews->find( hashed_string( "marine" ) );
-            if ( io.validate( pView != nullptr ) == false )
+            const ContentRuleDef* const pEntry = _pCatalog->find( hashed_string( "marine" ) );
+            if ( io.validate( pEntry != nullptr ) == false )
                 return;
-            _pBound = _pViews.get();
-            _pView  = pView;
+            _pBound = _pCatalog.get();
+            _pEntry = pEntry;
         }
         void onStateRestored( bool bRestored ) override
         {

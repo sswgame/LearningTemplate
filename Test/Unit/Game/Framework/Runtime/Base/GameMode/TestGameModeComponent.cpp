@@ -8,15 +8,15 @@
 #include "Framework/TestCaseRegistration.h"
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처(`ScopedScratchDomain`)가 엔진 서비스를 직접 쓴다
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
+#include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
-#include "Engine/Data/Serialization/Serializer/Archive.h"
-#include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Foundation/Reflection/PropertyMetadata.h"
-#include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/ReflectTypeName.h"
+#include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
@@ -174,51 +174,51 @@ SW_TEST_CASE( GameModeTest, MissingPlayerStateIsAnError )
 SW_TEST_CASE( GameModeTest, ReloadedCatalogRebindsTheRunningGame )
 {
     const test::ScopedScratchDomain domain;
-    const string                    id         = test::ScopedScratchDomain::makeID( "reload.views.xml" ).str();
-    const auto                      writeViews = [&domain]( string_view xml )
-    { return FileUtil::writeFile( domain.makeDiskPath( "reload.views.xml" ), xml ).has_value(); };
-    SW_REQUIRE_TRUE( writeViews( R"(<RuleViewCatalog><View id="marine" mesh="game/x/a.mesh" width="3"/></RuleViewCatalog>)" ) );
+    const string                    id         = test::ScopedScratchDomain::makeID( "reload.contentrules.xml" ).str();
+    const auto                      writeRules = [&domain]( string_view xml )
+    { return FileUtil::writeFile( domain.makeDiskPath( "reload.contentrules.xml" ), xml ).has_value(); };
+    SW_REQUIRE_TRUE( writeRules( R"(<ContentRuleCatalog><Rule id="marine" maxValue="3"/></ContentRuleCatalog>)" ) );
 
     GameObjectManager      manager;
     GameModeTestComponent* pGameMode = manager.createGameObject( hashed_string( "Director" ) )->addComponent<GameModeTestComponent>();
     SW_REQUIRE_NOT_NULL( pGameMode );
-    pGameMode->_viewPath = id;
+    pGameMode->_catalogPath = id;
     manager.beginPlay();
     SW_REQUIRE_TRUE( pGameMode->isStarted() );
-    const RuleViewCatalog* const pFirst     = pGameMode->_pBound;
-    const RuleViewDef* const     pFirstView = pGameMode->_pView;
-    SW_REQUIRE_NOT_NULL( pFirstView );
+    const ContentRuleCatalog* const pFirst      = pGameMode->_pBound;
+    const ContentRuleDef* const     pFirstEntry = pGameMode->_pEntry;
+    SW_REQUIRE_NOT_NULL( pFirstEntry );
     manager.update( GameSeconds{ 1.0f / 60.0f } );
     SW_EXPECT_EQUAL( 0u, pGameMode->_restoredCount );
 
-    SW_REQUIRE_TRUE( writeViews( R"(<RuleViewCatalog><View id="marine" mesh="game/x/a.mesh" width="5"/></RuleViewCatalog>)" ) );
-    SW_REQUIRE_TRUE( SharedAssetCache<RuleViewCatalog>::reloadShared( id ) );
-    SW_EXPECT_TRUE( pGameMode->_pViews.get() == pFirst ); // 다시 읽혔지만 아직 묶지 않았다
+    SW_REQUIRE_TRUE( writeRules( R"(<ContentRuleCatalog><Rule id="marine" maxValue="5"/></ContentRuleCatalog>)" ) );
+    SW_REQUIRE_TRUE( SharedAssetCache<ContentRuleCatalog>::reloadShared( id ) );
+    SW_EXPECT_TRUE( pGameMode->_pCatalog.get() == pFirst ); // 다시 읽혔지만 아직 묶지 않았다
     manager.update( GameSeconds{ 1.0f / 60.0f } );
     SW_EXPECT_EQUAL( 1u, pGameMode->_restoredCount );
     SW_EXPECT_TRUE( pGameMode->_pBound != pFirst );
-    SW_EXPECT_TRUE( pGameMode->_pViews.get() == pGameMode->_pBound );
-    const shared_ptr<const RuleViewCatalog> pSecond = pGameMode->_pViews.snapshot();
-    SW_REQUIRE_NOT_NULL( pGameMode->_pView );
-    SW_EXPECT_NEAR( 5.0f, pGameMode->_pView->_width, 1.0e-5f );
-    SW_EXPECT_NEAR( 3.0f, pFirstView->_width, 1.0e-5f ); // 앞 판은 다음 판을 열 때까지 산다
+    SW_EXPECT_TRUE( pGameMode->_pCatalog.get() == pGameMode->_pBound );
+    const shared_ptr<const ContentRuleCatalog> pSecond = pGameMode->_pCatalog.snapshot();
+    SW_REQUIRE_NOT_NULL( pGameMode->_pEntry );
+    SW_EXPECT_EQUAL( 5, pGameMode->_pEntry->_maxValue );
+    SW_EXPECT_EQUAL( 3, pFirstEntry->_maxValue ); // 앞 판은 다음 판을 열 때까지 산다
     SW_EXPECT_EQUAL( 1, pGameMode->_roundCount );
     SW_EXPECT_EQUAL( 1, pGameMode->_winner );
     manager.update( GameSeconds{ 1.0f / 60.0f } );
     SW_EXPECT_EQUAL( 1u, pGameMode->_restoredCount ); // 한 번 읽기에 한 번
 
     SW_EXPECT_LOG( "GameMode.ReloadedAssetRefused" );
-    SW_REQUIRE_TRUE( writeViews( R"(<RuleViewCatalog><View id="tank" mesh="game/x/a.mesh" width="5"/></RuleViewCatalog>)" ) );
-    SW_REQUIRE_TRUE( SharedAssetCache<RuleViewCatalog>::reloadShared( id ) );
-    const RuleViewDef* const pKept = pGameMode->_pView;
+    SW_REQUIRE_TRUE( writeRules( R"(<ContentRuleCatalog><Rule id="tank" maxValue="5"/></ContentRuleCatalog>)" ) );
+    SW_REQUIRE_TRUE( SharedAssetCache<ContentRuleCatalog>::reloadShared( id ) );
+    const ContentRuleDef* const pKept = pGameMode->_pEntry;
     manager.update( GameSeconds{ 1.0f / 60.0f } );
     SW_EXPECT_EQUAL( 1u, pGameMode->_refusedCount );
-    SW_EXPECT_TRUE( pGameMode->_pView == pKept );
-    SW_EXPECT_TRUE( pGameMode->_pViews.get() == pSecond.get() ); // 거절한 판을 뷰에도 보이지 않는다
+    SW_EXPECT_TRUE( pGameMode->_pEntry == pKept );
+    SW_EXPECT_TRUE( pGameMode->_pCatalog.get() == pSecond.get() ); // 거절한 판을 뷰에도 보이지 않는다
     SW_EXPECT_TRUE( pGameMode->_pBound == pSecond.get() );
     manager.update( GameSeconds{ 1.0f / 60.0f } );
     SW_EXPECT_EQUAL( 1u, pGameMode->_refusedCount ); // 거절한 판은 다시 시도하지 않는다
-    SW_EXPECT_NEAR( 5.0f, pKept->_width, 1.0e-5f );
+    SW_EXPECT_EQUAL( 5, pKept->_maxValue );
     SW_EXPECT_EQUAL( 1, pGameMode->_winner );
     manager.endPlay();
 }

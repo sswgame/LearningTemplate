@@ -1,0 +1,20 @@
+{
+    "_name": "Game_Client_StrategyBase",
+    "_type": "Kit",
+    "_description": "전략 장르 바탕(클라이언트) — 규칙 id → 모델 표와 땅 위 상자 표시처럼 전략 키트 둘 이상의 뷰가 쓰는 것. 규칙 몫은 Game_StrategyBase",
+    "_dependencies": [
+        {
+            "_name": "GameFramework"
+        },
+        {
+            "_name": "Game_StrategyBase"
+        }
+    ],
+    "_configurations": [
+        "Dev",
+        "Shipping"
+    ],
+    "_targets": [
+        "Client"
+    ]
+}

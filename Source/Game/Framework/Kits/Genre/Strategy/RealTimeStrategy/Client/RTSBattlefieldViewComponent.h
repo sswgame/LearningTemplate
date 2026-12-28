@@ -14,15 +14,15 @@
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Data/Asset/AssetHandle.h"
 #include "Engine/Data/Asset/AssetRef.h"
-#include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
 
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSSimulation.h"
+#include "Game/Framework/Kits/Genre/Strategy/StrategyBase/Client/MaterialTintTable.h"
+#include "Game/Framework/Kits/Genre/Strategy/StrategyBase/Client/RuleViewBinding.h"
+#include "Game/Framework/Kits/Genre/Strategy/StrategyBase/Client/RuleViewCatalog.h"
 #include "Game/Framework/Runtime/Base/GameMode/PrefabPool.h"
-#include "Game/Framework/Runtime/Base/GameMode/RuleViewCatalog.h"
 #include "Game/Framework/Runtime/Base/GameMode/SimulationViewSync.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/MaterialTintCache.h"
 
@@ -76,7 +76,7 @@ namespace sw
         };
 
     protected:
-        /** @brief 플레이가 끝날 때 세운 모습을 걷고 유닛 모델 표를 놓습니다. */
+        /** @brief 플레이가 끝날 때 세운 모습을 걷고 유닛 모델을 놓습니다. */
         void destroyViews( GameObjectManager& manager ) override;
 
     private:
@@ -120,10 +120,8 @@ namespace sw
         PROPERTY( Required, Category = "Look", DisplayName = "Gas Color" )
         SRGBColor _gasColor{};
 
-        SharedAssetRef<RuleViewCatalog>   _pUnitModelCatalog;
-        shared_ptr<const RuleViewCatalog> _shownUnitModels; ///< 세운 모습이 쓴 모델 표의 판 — 다시 읽히면 모습을 새 판으로 다시 세운다
         PROPERTY( Transient )
-        AssetReadySet _unitModels; ///< 모든 유닛 모델 — 판이 열리면 워커가 읽어 둔다(처음 짓는 건물 · 유닛이 게임 스레드에서 디스크를 읽지 않게). 집합이 핸들을 쥐어 약한 참조 캐시에 남긴다.
+        RuleViewBinding _unitModels; ///< 세운 모습이 쓴 모델 표와 그 모델 — 표가 다시 읽히면 모습을 새 판으로 다시 세운다
         PROPERTY( Transient )
         optional<PrefabPool> _unitViewPool;
         PROPERTY( Transient )
@@ -133,7 +131,7 @@ namespace sw
         PROPERTY( Transient )
         MaterialTintCache _tintCache; ///< 유닛 색(같은 색은 나눠 쓴다).
         PROPERTY( Transient )
-        vector<shared_ptr<MaterialInstance>> _unitLooks; ///< (팀 또는 자원 종류) x 2 + 선택 여부로 만든 유닛 모습 인스턴스.
+        MaterialTintTable _unitLooks; ///< (팀 또는 자원 종류) x 2 + 선택 여부로 만든 유닛 모습 인스턴스.
         PROPERTY( Transient )
         uint8 _bModelsChecked : 1;
         PROPERTY( Transient )

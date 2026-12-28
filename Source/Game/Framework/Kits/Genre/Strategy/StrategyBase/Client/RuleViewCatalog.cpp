@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Game/Framework/Runtime/Base/GameMode/RuleViewCatalog.h"
+#include "Game/Framework/Kits/Genre/Strategy/StrategyBase/Client/RuleViewCatalog.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 
@@ -46,5 +46,5 @@ namespace sw
     }
 
     /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<RuleViewCatalog>::load`). */
-    SW_MODULE_SHARED_ASSET_CACHE( RuleViews, RuleViewCatalog, SW_GAME_API, RuleViewCatalog::kAssetType.withSuffixPathRule().withLoader( AssetTypeLoader::of<RuleViewCatalog>( MemoryTag::Game ) ) );
+    SW_MODULE_SHARED_ASSET_CACHE( RuleViews, RuleViewCatalog, SW_KIT_BASE_CLIENT_API, RuleViewCatalog::kAssetType.withSuffixPathRule().withLoader( AssetTypeLoader::of<RuleViewCatalog>( MemoryTag::Game ) ) );
 } // namespace sw

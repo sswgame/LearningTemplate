@@ -15,15 +15,15 @@
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Data/Asset/AssetHandle.h"
 #include "Engine/Data/Asset/AssetRef.h"
-#include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
 
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
 #include "Game/Framework/Kits/Genre/Strategy/CityBuilder/CityCatalog.h"
 #include "Game/Framework/Kits/Genre/Strategy/CityBuilder/CitySimulation.h"
-#include "Game/Framework/Runtime/Base/GameMode/RuleViewCatalog.h"
+#include "Game/Framework/Kits/Genre/Strategy/StrategyBase/Client/MaterialTintTable.h"
+#include "Game/Framework/Kits/Genre/Strategy/StrategyBase/Client/RuleViewBinding.h"
+#include "Game/Framework/Kits/Genre/Strategy/StrategyBase/Client/RuleViewCatalog.h"
 #include "Game/Framework/Runtime/Base/GameMode/SimulationViewSync.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/MaterialTintCache.h"
 
@@ -63,7 +63,7 @@ namespace sw
 
         // ---- 건물 · 일꾼 뷰가 읽는 것(병렬 틱) ----
         /** @brief 건물 id → 모델 표입니다. 표를 적지 않았거나 아직 읽지 않았으면 nullptr 입니다. */
-        const RuleViewCatalog* getBuildingViews() const { return _shownBuildingViews.get(); }
+        const RuleViewCatalog* getBuildingViews() const { return _buildingModels.findViews(); }
         /** @brief 일꾼 종류와 서비스의 모습을 반환합니다. 아직 없으면 비어 있습니다. */
         const shared_ptr<MaterialInstance>& findWalkerLook( const CityWalker& walker ) const;
 
@@ -71,7 +71,7 @@ namespace sw
         int32 countZoneMarkers() const;
 
     protected:
-        /** @brief 플레이가 끝날 때 세운 모습을 걷고 건물 모델 표를 놓습니다. */
+        /** @brief 플레이가 끝날 때 세운 모습을 걷고 건물 모델을 놓습니다. */
         void destroyViews( GameObjectManager& manager ) override;
 
     private:
@@ -134,10 +134,8 @@ namespace sw
                   Tooltip = "Colour per walker type; a service walker with a service row takes that row's colour, so Service is the colour of one without a service (every key must be written)" )
         EnumArray<CityWalkerType, SRGBColor> _walkerColors{};
 
-        SharedAssetRef<RuleViewCatalog>   _pBuildingViewCatalog;
-        shared_ptr<const RuleViewCatalog> _shownBuildingViews; ///< 세운 모습이 쓴 모델 표의 판 — 다시 읽히면 모습을 새 판으로 다시 세운다
         PROPERTY( Transient )
-        AssetReadySet _buildingModels; ///< 모든 건물 모델 — 판이 열리면 워커가 읽어 둔다(집 단계가 바뀔 때 뷰가 게임 스레드에서 디스크를 읽지 않게)
+        RuleViewBinding _buildingModels; ///< 세운 모습이 쓴 모델 표와 그 모델 — 표가 다시 읽히면 모습을 새 판으로 다시 세운다
         PROPERTY( Transient )
         MaterialTintCache _tintCache; ///< 땅, 도로, 건물, 일꾼 색(같은 색은 나눠 쓴다)
         PROPERTY( Transient )
@@ -151,8 +149,8 @@ namespace sw
         PROPERTY( Transient )
         vector<GameObjectHandle> _walkerObjects;
         PROPERTY( Transient )
-        vector<shared_ptr<MaterialInstance>> _walkerLooks;  ///< 일꾼 종류 × `_walkerLookStride` + 서비스 행 번호 + 1
-        shared_ptr<const CityCatalog>        _shownCatalog; ///< 세운 모습이 색을 읽은 카탈로그의 판 — 도시가 새 판에 묶이면 모습을 다시 세운다
+        MaterialTintTable             _walkerLooks;  ///< 일꾼 종류 × `_walkerLookStride` + 서비스 행 번호 + 1
+        shared_ptr<const CityCatalog> _shownCatalog; ///< 세운 모습이 색을 읽은 카탈로그의 판 — 도시가 새 판에 묶이면 모습을 다시 세운다
         PROPERTY( Transient )
         int32 _walkerLookStride; ///< 서비스 행 수 + 1(서비스 없음)
         PROPERTY( Transient )

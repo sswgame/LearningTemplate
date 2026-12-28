@@ -7,6 +7,9 @@
             "_name": "GameFramework"
         },
         {
+            "_name": "Game_Client_StrategyBase"
+        },
+        {
             "_name": "Game_RealTimeStrategy"
         }
     ],
