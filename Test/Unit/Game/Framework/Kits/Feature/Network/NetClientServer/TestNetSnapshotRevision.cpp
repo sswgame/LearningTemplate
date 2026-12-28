@@ -563,14 +563,13 @@ SW_TEST_CASE( NetSnapshotRevisionTest, PartialBaselinelessSnapshotKeepsWhatTheCl
  */
 SW_TEST_CASE( NetSnapshotRevisionTest, AckOutageLongerThanTheSentHistoryKeepsEveryRemote )
 {
-    using Rig = NetSnapshotOutageTestFixture;
-    Rig    fixture;
+    NetSnapshotOutageTestFixture    fixture;
     uint32 tick = 0;
     // 확인이 오가는 동안 예산(틱마다 몇 개)으로 열 개가 모두 건너간다.
     const auto hasEveryNetObject = [&fixture]
     {
         const NetSnapshot* pLatest = fixture._client.getLatest();
-        return pLatest != nullptr && pLatest->_netObjects.size() == Rig::kNetObjectCount;
+        return pLatest != nullptr && pLatest->_netObjects.size() == NetSnapshotOutageTestFixture::kNetObjectCount;
     };
     for ( uint32 round = 0; round < 30 && hasEveryNetObject() == false; ++round )
     {
@@ -578,19 +577,19 @@ SW_TEST_CASE( NetSnapshotRevisionTest, AckOutageLongerThanTheSentHistoryKeepsEve
     }
     SW_REQUIRE_TRUE( hasEveryNetObject() );
     fixture.syncRemoteTable();
-    SW_REQUIRE_EQUAL( size_t{ Rig::kNetObjectCount }, fixture._table.getCount() );
+    SW_REQUIRE_EQUAL( size_t{ NetSnapshotOutageTestFixture::kNetObjectCount }, fixture._table.getCount() );
 
     // 확인이 끊긴다. 객체는 틱마다 모두 바뀐다. 기록(4 틱)이 밀려난 뒤로는 서버가 기준 없이 예산만큼만 싣는다.
     const uint32 ackedBeforeOutage = fixture._server.getAckedTick( fixture._connectionID );
     uint32       carriedTickCount  = 0;
-    for ( int32 outageTick = 0; outageTick < Rig::kHistorySize + 6; ++outageTick )
+    for ( int32 outageTick = 0; outageTick < NetSnapshotOutageTestFixture::kHistorySize + 6; ++outageTick )
     {
         ++tick;
         fixture.sendTickOfValue( tick, static_cast<uint8>( 100u + tick ), false );
         const NetSnapshot* pLatest = fixture._client.getLatest();
         SW_REQUIRE_NOT_NULL( pLatest );
         SW_EXPECT_EQUAL( tick, pLatest->_tick );                                                // 스냅샷은 계속 닿는다(끊긴 것은 확인 쪽이다)
-        SW_EXPECT_EQUAL( size_t{ Rig::kNetObjectCount }, pLatest->_netObjects.size() ); // 못 실린 것도 남아 있다
+        SW_EXPECT_EQUAL( size_t{ NetSnapshotOutageTestFixture::kNetObjectCount }, pLatest->_netObjects.size() ); // 못 실린 것도 남아 있다
         carriedTickCount += fixture.countCarried() > 0 ? 1u : 0u;
         fixture.syncRemoteTable();
     }
@@ -603,7 +602,7 @@ SW_TEST_CASE( NetSnapshotRevisionTest, AckOutageLongerThanTheSentHistoryKeepsEve
     const auto      hasFinalValues     = [&fixture]
     {
         const NetSnapshot* pLatest  = fixture._client.getLatest();
-        bool               bFinal = pLatest != nullptr && pLatest->_netObjects.size() == Rig::kNetObjectCount && fixture.countCarried() == 0;
+        bool               bFinal = pLatest != nullptr && pLatest->_netObjects.size() == NetSnapshotOutageTestFixture::kNetObjectCount && fixture.countCarried() == 0;
         for ( size_t index = 0; bFinal && index < pLatest->_netObjects.size(); ++index )
         {
             bFinal = pLatest->_netObjects[index]._buffer == NetSnapshotRevisionTestInternal::makeBytes( kFinalValue, 32 );
@@ -618,7 +617,7 @@ SW_TEST_CASE( NetSnapshotRevisionTest, AckOutageLongerThanTheSentHistoryKeepsEve
     SW_EXPECT_TRUE( hasFinalValues() );
     SW_EXPECT_TRUE( fixture._server.getAckedTick( fixture._connectionID ) > ackedBeforeOutage );
     SW_EXPECT_EQUAL( 0u, fixture._destroyedCount ); // 끊겼다 돌아오는 내내 하나도 거두지 않았다
-    SW_REQUIRE_EQUAL( size_t{ Rig::kNetObjectCount }, fixture._table.getCount() );
+    SW_REQUIRE_EQUAL( size_t{ NetSnapshotOutageTestFixture::kNetObjectCount }, fixture._table.getCount() );
     for ( const OutageRemote& remote : fixture._table.getEntries() )
     {
         SW_EXPECT_EQUAL( 1u, remote._spawnCount ); // 다시 세운 것도 없다

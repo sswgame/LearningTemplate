@@ -71,30 +71,28 @@ namespace
 SW_TEST_CASE( ReplicationDormancyTest, QuietNetObjectsLeaveEvaluationButStayOnClient )
 {
     ReplicationDormancyTestFixture fixture;
-    using Rig = ReplicationDormancyTestFixture;
-    SW_EXPECT_EQUAL( size_t{ Rig::kNetObjectCount }, fixture.sendTick( 1, 0 ) ); // 새 연결의 첫 스냅샷은 전부 평가한다
+    SW_EXPECT_EQUAL( size_t{ ReplicationDormancyTestFixture::kNetObjectCount }, fixture.sendTick( 1, 0 ) ); // 새 연결의 첫 스냅샷은 전부 평가한다
     size_t lastEvaluated = 0;
     for ( uint32 tick = 2; tick <= 10; ++tick )
     {
         lastEvaluated = fixture.sendTick( tick, 0 );
     }
-    SW_EXPECT_EQUAL( size_t{ Rig::kChangedCount }, lastEvaluated ); // 연결당 평가 수 = 깨어 있는(바뀐) 수(전체 100 이 아니다)
+    SW_EXPECT_EQUAL( size_t{ ReplicationDormancyTestFixture::kChangedCount }, lastEvaluated ); // 연결당 평가 수 = 깨어 있는(바뀐) 수(전체 100 이 아니다)
     const NetSnapshot* pLatest = fixture._client.getLatest();
     SW_REQUIRE_NOT_NULL( pLatest );
-    SW_EXPECT_EQUAL( size_t{ Rig::kNetObjectCount }, pLatest->_netObjects.size() ); // 휴면 복제 객체는 받는 쪽 기준에 그대로 있다
+    SW_EXPECT_EQUAL( size_t{ ReplicationDormancyTestFixture::kNetObjectCount }, pLatest->_netObjects.size() ); // 휴면 복제 객체는 받는 쪽 기준에 그대로 있다
 }
 
 /** @brief [ReplicationDormancyTest] 휴면 복제 객체는 상태를 쓰는 창구(`setNetObject` → `endTick` 의 판 오름)만으로 깨어 그 틱 스냅샷에 실린다. */
 SW_TEST_CASE( ReplicationDormancyTest, ChangedNetObjectWakesAndIsSentNextSnapshot )
 {
     ReplicationDormancyTestFixture fixture;
-    using Rig = ReplicationDormancyTestFixture;
     for ( uint32 tick = 1; tick <= 10; ++tick )
     {
         (void)fixture.sendTick( tick, 0 );
     }
     const size_t evaluated = fixture.sendTick( 11, 50 ); // 휴면이던 50 이 바뀐다 — 깨우는 호출은 없다
-    SW_EXPECT_EQUAL( size_t{ Rig::kChangedCount + 1 }, evaluated );
+    SW_EXPECT_EQUAL( size_t{ ReplicationDormancyTestFixture::kChangedCount + 1 }, evaluated );
     const NetSnapshot* pLatest = fixture._client.getLatest();
     SW_REQUIRE_NOT_NULL( pLatest );
     SW_EXPECT_EQUAL( uint32{ 11 }, pLatest->_tick );
@@ -102,7 +100,7 @@ SW_TEST_CASE( ReplicationDormancyTest, ChangedNetObjectWakesAndIsSentNextSnapsho
     SW_REQUIRE_NOT_NULL( pWoken );
     SW_REQUIRE_EQUAL( size_t{ 2 }, pWoken->_buffer.size() );
     SW_EXPECT_EQUAL( uint8{ 11 }, pWoken->_buffer[0] );
-    SW_EXPECT_EQUAL( size_t{ Rig::kNetObjectCount }, pLatest->_netObjects.size() );
+    SW_EXPECT_EQUAL( size_t{ ReplicationDormancyTestFixture::kNetObjectCount }, pLatest->_netObjects.size() );
 }
 
 SW_TEST_FILE_END()

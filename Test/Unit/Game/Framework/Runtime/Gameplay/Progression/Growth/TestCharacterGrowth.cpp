@@ -132,13 +132,12 @@ namespace
         static float32 maxHealth( const AbilitySystemComponent& ability ) { return current( ability, CombatAttributes::maxHealth() ); }
         static float32 attack( const AbilitySystemComponent& ability ) { return current( ability, CombatAttributes::attackPower() ); }
     };
-    using Rig = GrowthFixture;
 } // namespace
 
 /** @brief [CharacterGrowthTest] 스킬 진화는 숙련 레벨을 보고 어빌리티를 바꾸며, 저장 · 랭크 되돌리기를 건너 남고, 되돌릴 수 있다 */
 SW_TEST_CASE( CharacterGrowthTest, SkillEvolutionSwapsTheAbilityAndReverts )
 {
-    Rig              fixture;
+    GrowthFixture              fixture;
     SkillTreeCatalog forms;
     SW_REQUIRE_TRUE( forms.loadFromDetachedText( R"(<SkillTreeCatalog>
         <Tree id="hero">
@@ -169,7 +168,7 @@ SW_TEST_CASE( CharacterGrowthTest, SkillEvolutionSwapsTheAbilityAndReverts )
     AbilitySystemComponent* const   pOther   = fixture.makeHero( "Other" );
     CharacterGrowthComponent* const pRestore = fixture.addGrowth( *pOther );
     pRestore->setSkillTreeCatalog( &forms );
-    SW_REQUIRE_TRUE( Rig::read( Rig::write( *pGrowth ), *pRestore ) );
+    SW_REQUIRE_TRUE( GrowthFixture::read( GrowthFixture::write( *pGrowth ), *pRestore ) );
     SW_EXPECT_TRUE( pRestore->canDevolveSkill( patience ) );
 
     SW_REQUIRE_TRUE( pGrowth->devolveSkill( patience ) );
@@ -181,7 +180,7 @@ SW_TEST_CASE( CharacterGrowthTest, SkillEvolutionSwapsTheAbilityAndReverts )
 /** @brief [CharacterGrowthTest] 재료가 드는 스킬 진화는 가방에 없으면 거절하고, 진화할 때 빼며, 되돌려도 돌려주지 않는다 */
 SW_TEST_CASE( CharacterGrowthTest, SkillEvolutionSpendsMaterialsFromTheBag )
 {
-    Rig              fixture;
+    GrowthFixture              fixture;
     SkillTreeCatalog forms;
     SW_REQUIRE_TRUE( forms.loadFromDetachedText( R"(<SkillTreeCatalog>
         <Tree id="hero">
@@ -212,71 +211,71 @@ SW_TEST_CASE( CharacterGrowthTest, SkillEvolutionSpendsMaterialsFromTheBag )
 
 SW_TEST_CASE( AbilityLevelTest, ActiveEffectLevelRecomputesInPlace )
 {
-    Rig                           fixture;
+    GrowthFixture                           fixture;
     AbilitySystemComponent* const pHero  = fixture.makeHero( "Hero" );
     const ActiveEffectHandle      handle = pHero->applyEffectToSelf( hashed_string( "GE_Grow" ), 2 );
     SW_REQUIRE_TRUE( handle.isValid() );
-    SW_EXPECT_NEAR( 120.0f, Rig::maxHealth( *pHero ), 1.0e-4f );
+    SW_EXPECT_NEAR( 120.0f, GrowthFixture::maxHealth( *pHero ), 1.0e-4f );
     SW_REQUIRE_TRUE( pHero->setAttributeBaseValue( CombatAttributes::health(), 120.0f ) );
 
     SW_REQUIRE_TRUE( pHero->setActiveEffectLevel( handle, 3 ) );
-    SW_EXPECT_NEAR( 150.0f, Rig::maxHealth( *pHero ), 1.0e-4f );
-    SW_EXPECT_NEAR( 120.0f, Rig::current( *pHero, CombatAttributes::health() ), 1.0e-4f ); // 뗐다 다시 걸면 100 으로 잘린다
+    SW_EXPECT_NEAR( 150.0f, GrowthFixture::maxHealth( *pHero ), 1.0e-4f );
+    SW_EXPECT_NEAR( 120.0f, GrowthFixture::current( *pHero, CombatAttributes::health() ), 1.0e-4f ); // 뗐다 다시 걸면 100 으로 잘린다
     SW_REQUIRE_TRUE( pHero->setActiveEffectLevel( handle, 9 ) );                           // 표보다 높으면 마지막 값
-    SW_EXPECT_NEAR( 150.0f, Rig::maxHealth( *pHero ), 1.0e-4f );
+    SW_EXPECT_NEAR( 150.0f, GrowthFixture::maxHealth( *pHero ), 1.0e-4f );
     SW_EXPECT_EQUAL( 1u, pHero->getActiveEffectCount() );
 }
 
 SW_TEST_CASE( AbilityLevelTest, StackingKeepsTheHigherLevel )
 {
-    Rig                           fixture;
+    GrowthFixture                           fixture;
     AbilitySystemComponent* const pHero = fixture.makeHero( "Hero" );
     (void)pHero->applyEffectToSelf( hashed_string( "GE_Stack" ), 2 );
     (void)pHero->applyEffectToSelf( hashed_string( "GE_Stack" ), 1 );
-    SW_EXPECT_NEAR( 12.0f, Rig::attack( *pHero ), 1.0e-4f );
+    SW_EXPECT_NEAR( 12.0f, GrowthFixture::attack( *pHero ), 1.0e-4f );
     (void)pHero->applyEffectToSelf( hashed_string( "GE_Stack" ), 4 );
-    SW_EXPECT_NEAR( 14.0f, Rig::attack( *pHero ), 1.0e-4f );
+    SW_EXPECT_NEAR( 14.0f, GrowthFixture::attack( *pHero ), 1.0e-4f );
     SW_EXPECT_EQUAL( 1u, pHero->getActiveEffectCount() );
 }
 
 SW_TEST_CASE( AbilityLevelTest, LearnedAbilityAndItsLevelSurviveSaveAndRewind )
 {
-    Rig                           fixture;
+    GrowthFixture                           fixture;
     AbilitySystemComponent* const pSource = fixture.makeHero( "Source" );
     AbilitySystemComponent* const pTarget = fixture.makeHero( "Target" );
-    const Archive                 before  = Rig::write( *pSource );
+    const Archive                 before  = GrowthFixture::write( *pSource );
 
     SW_REQUIRE_TRUE( pSource->learnAbility( hashed_string( "GA_Tough" ) ).isValid() );
-    SW_EXPECT_NEAR( 110.0f, Rig::maxHealth( *pSource ), 1.0e-4f );
+    SW_EXPECT_NEAR( 110.0f, GrowthFixture::maxHealth( *pSource ), 1.0e-4f );
     SW_REQUIRE_TRUE( pSource->setAbilityLevel( pSource->findAbilitySpecHandle( hashed_string( "GA_Tough" ) ), 2 ) );
-    SW_EXPECT_NEAR( 120.0f, Rig::maxHealth( *pSource ), 1.0e-4f );
+    SW_EXPECT_NEAR( 120.0f, GrowthFixture::maxHealth( *pSource ), 1.0e-4f );
 
-    SW_REQUIRE_TRUE( Rig::read( Rig::write( *pSource ), *pTarget ) );
+    SW_REQUIRE_TRUE( GrowthFixture::read( GrowthFixture::write( *pSource ), *pTarget ) );
     SW_EXPECT_EQUAL( 2, pTarget->findAbilityLevel( hashed_string( "GA_Tough" ) ) );
-    SW_EXPECT_NEAR( 120.0f, Rig::maxHealth( *pTarget ), 1.0e-4f );
+    SW_EXPECT_NEAR( 120.0f, GrowthFixture::maxHealth( *pTarget ), 1.0e-4f );
     SW_EXPECT_EQUAL( 1u, pTarget->getActiveEffectCount() ); // 다시 준 패시브가 이펙트를 한 번 더 걸지 않는다
 
     // 배우기 전으로 되감으면 어빌리티와 패시브 이펙트가 함께 없어진다.
-    SW_REQUIRE_TRUE( Rig::read( before, *pTarget ) );
+    SW_REQUIRE_TRUE( GrowthFixture::read( before, *pTarget ) );
     SW_EXPECT_EQUAL( 0, pTarget->findAbilityLevel( hashed_string( "GA_Tough" ) ) );
-    SW_EXPECT_NEAR( 100.0f, Rig::maxHealth( *pTarget ), 1.0e-4f );
+    SW_EXPECT_NEAR( 100.0f, GrowthFixture::maxHealth( *pTarget ), 1.0e-4f );
     SW_EXPECT_EQUAL( 0u, pTarget->getActiveEffectCount() );
 
     SW_REQUIRE_TRUE( pSource->removeLearnedAbility( hashed_string( "GA_Tough" ) ) );
-    SW_EXPECT_NEAR( 100.0f, Rig::maxHealth( *pSource ), 1.0e-4f );
+    SW_EXPECT_NEAR( 100.0f, GrowthFixture::maxHealth( *pSource ), 1.0e-4f );
     SW_EXPECT_EQUAL( 0u, pSource->getActiveEffectCount() );
 }
 
 SW_TEST_CASE( AbilityLevelTest, RunningLearnedAbilityResumesAfterLoad )
 {
-    Rig                           fixture;
+    GrowthFixture                           fixture;
     AbilitySystemComponent* const pSource = fixture.makeHero( "Source" );
     AbilitySystemComponent* const pTarget = fixture.makeHero( "Target" );
     const AbilitySpecHandle       handle  = pSource->learnAbility( hashed_string( "GA_Wait" ) );
     SW_REQUIRE_TRUE( pSource->tryActivateAbility( handle ) == AbilityActivationResult::Activated );
     pSource->advanceTime( GameSeconds{ 0.2f } );
 
-    SW_REQUIRE_TRUE( Rig::read( Rig::write( *pSource ), *pTarget ) );
+    SW_REQUIRE_TRUE( GrowthFixture::read( GrowthFixture::write( *pSource ), *pTarget ) );
     const AbilitySpecHandle targetHandle = pTarget->findAbilitySpecHandle( hashed_string( "GA_Wait" ) );
     SW_EXPECT_TRUE( pTarget->isAbilityActive( targetHandle ) );
     pTarget->advanceTime( GameSeconds{ 0.4f } );
@@ -285,7 +284,7 @@ SW_TEST_CASE( AbilityLevelTest, RunningLearnedAbilityResumesAfterLoad )
 
 SW_TEST_CASE( CharacterGrowthTest, LevelAndStatPointsChangeAttributes )
 {
-    Rig                             fixture;
+    GrowthFixture                             fixture;
     AbilitySystemComponent* const   pHero   = fixture.makeHero( "Hero" );
     CharacterGrowthComponent* const pGrowth = fixture.addGrowth( *pHero );
     SW_EXPECT_FALSE( pGrowth->allocateStat( hashed_string( "strength" ), 1 ) ); // 점수가 아직 없다
@@ -294,20 +293,20 @@ SW_TEST_CASE( CharacterGrowthTest, LevelAndStatPointsChangeAttributes )
     SW_EXPECT_EQUAL( 3, pGrowth->getLevel() );
     SW_EXPECT_EQUAL( 6, pGrowth->getStatPoints() );
     SW_EXPECT_EQUAL( 4, pGrowth->getSkillPoints() );
-    SW_EXPECT_NEAR( 150.0f, Rig::maxHealth( *pHero ), 1.0e-4f );
+    SW_EXPECT_NEAR( 150.0f, GrowthFixture::maxHealth( *pHero ), 1.0e-4f );
 
     SW_EXPECT_TRUE( pGrowth->allocateStat( hashed_string( "strength" ), 2 ) );
     SW_EXPECT_TRUE( pGrowth->allocateStat( hashed_string( "strength" ), 1 ) );
     SW_EXPECT_FALSE( pGrowth->allocateStat( hashed_string( "strength" ), 4 ) );
     SW_EXPECT_FALSE( pGrowth->allocateStat( hashed_string( "luck" ), 1 ) );
     SW_EXPECT_EQUAL( 3, pGrowth->getStatPoints() );
-    SW_EXPECT_NEAR( 16.0f, Rig::attack( *pHero ), 1.0e-4f );
+    SW_EXPECT_NEAR( 16.0f, GrowthFixture::attack( *pHero ), 1.0e-4f );
     SW_EXPECT_EQUAL( 2u, pHero->getActiveEffectCount() ); // 성장 · 힘 — 레벨이 바뀌어도 더 쌓이지 않는다
 }
 
 SW_TEST_CASE( CharacterGrowthTest, SkillRankGrantsAbilityLevelAndRefundRemovesIt )
 {
-    Rig                             fixture;
+    GrowthFixture                             fixture;
     AbilitySystemComponent* const   pHero   = fixture.makeHero( "Hero" );
     CharacterGrowthComponent* const pGrowth = fixture.addGrowth( *pHero );
     (void)pGrowth->addExperience( 100 );
@@ -317,19 +316,19 @@ SW_TEST_CASE( CharacterGrowthTest, SkillRankGrantsAbilityLevelAndRefundRemovesIt
     SW_EXPECT_EQUAL( 0, pGrowth->getSkillPoints() );
     SW_EXPECT_EQUAL( 2, pGrowth->findSkillRank( hashed_string( "toughness" ) ) );
     SW_EXPECT_EQUAL( 2, pHero->findAbilityLevel( hashed_string( "GA_Tough" ) ) );
-    SW_EXPECT_NEAR( 140.0f, Rig::maxHealth( *pHero ), 1.0e-4f ); // 100 + 성장 20 + 패시브 20
+    SW_EXPECT_NEAR( 140.0f, GrowthFixture::maxHealth( *pHero ), 1.0e-4f ); // 100 + 성장 20 + 패시브 20
 
     SW_REQUIRE_TRUE( pGrowth->rankDownSkill( hashed_string( "toughness" ) ) == SkillResult::Ok );
-    SW_EXPECT_NEAR( 130.0f, Rig::maxHealth( *pHero ), 1.0e-4f );
+    SW_EXPECT_NEAR( 130.0f, GrowthFixture::maxHealth( *pHero ), 1.0e-4f );
     SW_REQUIRE_TRUE( pGrowth->rankDownSkill( hashed_string( "toughness" ) ) == SkillResult::Ok );
     SW_EXPECT_EQUAL( 0, pHero->findAbilityLevel( hashed_string( "GA_Tough" ) ) );
-    SW_EXPECT_NEAR( 120.0f, Rig::maxHealth( *pHero ), 1.0e-4f );
+    SW_EXPECT_NEAR( 120.0f, GrowthFixture::maxHealth( *pHero ), 1.0e-4f );
     SW_EXPECT_EQUAL( 2, pGrowth->getSkillPoints() );
 }
 
 SW_TEST_CASE( CharacterGrowthTest, UsingAbilityRaisesItsProficiencyLevel )
 {
-    Rig                             fixture;
+    GrowthFixture                             fixture;
     AbilitySystemComponent* const   pHero   = fixture.makeHero( "Hero" );
     CharacterGrowthComponent* const pGrowth = fixture.addGrowth( *pHero );
     (void)pGrowth->addExperience( 100 );
@@ -349,7 +348,7 @@ SW_TEST_CASE( CharacterGrowthTest, UsingAbilityRaisesItsProficiencyLevel )
 /** @brief [CharacterGrowthTest] 랭크 0 인 트리 어빌리티를 다른 경로로 배웠으면 숙련 레벨이 올라도 남고 레벨만 맞춘다 */
 SW_TEST_CASE( CharacterGrowthTest, ProficiencyKeepsAnAbilityLearnedOutsideTheTree )
 {
-    Rig                             fixture;
+    GrowthFixture                             fixture;
     AbilitySystemComponent* const   pHero   = fixture.makeHero( "Hero" );
     CharacterGrowthComponent* const pGrowth = fixture.addGrowth( *pHero );
     SW_REQUIRE_TRUE( pHero->learnAbility( hashed_string( "GA_Wait" ) ).isValid() );
@@ -361,7 +360,7 @@ SW_TEST_CASE( CharacterGrowthTest, ProficiencyKeepsAnAbilityLearnedOutsideTheTre
 
 SW_TEST_CASE( CharacterGrowthTest, SaveRoundTripGivesTheSameBytesAndAttributes )
 {
-    Rig                             fixture;
+    GrowthFixture                             fixture;
     AbilitySystemComponent* const   pSource       = fixture.makeHero( "Source" );
     CharacterGrowthComponent* const pSourceGrowth = fixture.addGrowth( *pSource );
     (void)pSourceGrowth->addExperience( 250 );
@@ -371,23 +370,23 @@ SW_TEST_CASE( CharacterGrowthTest, SaveRoundTripGivesTheSameBytesAndAttributes )
 
     AbilitySystemComponent* const   pTarget       = fixture.makeHero( "Target" );
     CharacterGrowthComponent* const pTargetGrowth = fixture.addGrowth( *pTarget );
-    const Archive                   ability       = Rig::write( *pSource );
-    const Archive                   growth        = Rig::write( *pSourceGrowth );
-    SW_REQUIRE_TRUE( Rig::read( ability, *pTarget ) );
-    SW_REQUIRE_TRUE( Rig::read( growth, *pTargetGrowth ) );
+    const Archive                   ability       = GrowthFixture::write( *pSource );
+    const Archive                   growth        = GrowthFixture::write( *pSourceGrowth );
+    SW_REQUIRE_TRUE( GrowthFixture::read( ability, *pTarget ) );
+    SW_REQUIRE_TRUE( GrowthFixture::read( growth, *pTargetGrowth ) );
 
-    SW_EXPECT_EQUAL( Rig::maxHealth( *pSource ), Rig::maxHealth( *pTarget ) );
-    SW_EXPECT_EQUAL( Rig::attack( *pSource ), Rig::attack( *pTarget ) );
+    SW_EXPECT_EQUAL( GrowthFixture::maxHealth( *pSource ), GrowthFixture::maxHealth( *pTarget ) );
+    SW_EXPECT_EQUAL( GrowthFixture::attack( *pSource ), GrowthFixture::attack( *pTarget ) );
     SW_EXPECT_EQUAL( 1, pTargetGrowth->findSkillRank( hashed_string( "toughness" ) ) );
     SW_EXPECT_EQUAL( 2, pTargetGrowth->findProficiencyLevel( hashed_string( "GA_Wait" ) ) );
-    SW_EXPECT_TRUE( Rig::isSameBytes( ability, Rig::write( *pTarget ) ) );
-    SW_EXPECT_TRUE( Rig::isSameBytes( growth, Rig::write( *pTargetGrowth ) ) );
+    SW_EXPECT_TRUE( GrowthFixture::isSameBytes( ability, GrowthFixture::write( *pTarget ) ) );
+    SW_EXPECT_TRUE( GrowthFixture::isSameBytes( growth, GrowthFixture::write( *pTargetGrowth ) ) );
 }
 
 /** @brief [CharacterGrowthTest] 트리 둘이 점수를 나눠 쓰고, 되돌리기 비용을 못 내면 그대로이며, 프리셋 적용도 랭크를 내리면 같은 비용을 낸다 */
 SW_TEST_CASE( CharacterGrowthTest, ExtraTreeResetCostAndPresets )
 {
-    Rig                             fixture;
+    GrowthFixture                             fixture;
     AbilitySystemComponent* const   pHero   = fixture.makeHero( "Hero" );
     CharacterGrowthComponent* const pGrowth = fixture.addGrowth( *pHero );
     pGrowth->addExtraSkillTreeID( hashed_string( "scout" ) );
@@ -418,7 +417,7 @@ SW_TEST_CASE( CharacterGrowthTest, ExtraTreeResetCostAndPresets )
 /** @brief [CharacterGrowthTest] 전수는 점수를 쓰지 않고, 되돌려도 점수가 늘지 않으며 다시 전수받을 수 있다 */
 SW_TEST_CASE( CharacterGrowthTest, GrantedSkillDoesNotFarmPoints )
 {
-    Rig                             fixture;
+    GrowthFixture                             fixture;
     AbilitySystemComponent* const   pHero   = fixture.makeHero( "Hero" );
     CharacterGrowthComponent* const pGrowth = fixture.addGrowth( *pHero );
     (void)pGrowth->addExperience( 100 );
@@ -444,22 +443,22 @@ SW_TEST_CASE( CharacterGrowthTest, LinkSkillFollowsAnotherCharactersLevel )
     PlayerStats                 stats( catalog ); // 컴포넌트가 빌려 쓰므로 무대보다 먼저 선언한다
     const vector<GrowthLinkDef> links{ GrowthLinkDef{ hashed_string( "link_donor" ), CatalogKey<AbilityEffectDef>( hashed_string( "GE_Strength" ) ), 3, 2 } };
 
-    Rig                             fixture;
+    GrowthFixture                             fixture;
     AbilitySystemComponent* const   pDonor       = fixture.makeHero( "Donor" );
     CharacterGrowthComponent* const pDonorGrowth = fixture.addGrowth( *pDonor, &stats, hashed_string( "link_donor" ), links );
     (void)pDonorGrowth->addExperience( 200 ); // 레벨 3 = 연계 1
     AbilitySystemComponent* const   pReceiver   = fixture.makeHero( "Receiver" );
-    const float32                   baseAttack  = Rig::attack( *pReceiver );
+    const float32                   baseAttack  = GrowthFixture::attack( *pReceiver );
     CharacterGrowthComponent* const pLinkGrowth = fixture.addGrowth( *pReceiver, &stats, hashed_string{}, links );
-    SW_EXPECT_NEAR( baseAttack + 2.0f, Rig::attack( *pReceiver ), 1.0e-4f );
+    SW_EXPECT_NEAR( baseAttack + 2.0f, GrowthFixture::attack( *pReceiver ), 1.0e-4f );
     const uint32 effectCount = static_cast<uint32>( pReceiver->getActiveEffectCount() );
 
     (void)pDonorGrowth->addExperience( 700 ); // 레벨 10 = 연계 3 → 상한 2
-    SW_EXPECT_NEAR( baseAttack + 2.0f, Rig::attack( *pReceiver ), 1.0e-4f ); // 플레이 중에는 따라가지 않는다
+    SW_EXPECT_NEAR( baseAttack + 2.0f, GrowthFixture::attack( *pReceiver ), 1.0e-4f ); // 플레이 중에는 따라가지 않는다
     pLinkGrowth->refreshLinks();
-    SW_EXPECT_NEAR( baseAttack + 4.0f, Rig::attack( *pReceiver ), 1.0e-4f );
+    SW_EXPECT_NEAR( baseAttack + 4.0f, GrowthFixture::attack( *pReceiver ), 1.0e-4f );
     SW_EXPECT_EQUAL( effectCount, static_cast<uint32>( pReceiver->getActiveEffectCount() ) );
-    SW_EXPECT_NEAR( baseAttack, Rig::attack( *pDonor ), 1.0e-4f ); // 제 기록은 제게 걸지 않는다
+    SW_EXPECT_NEAR( baseAttack, GrowthFixture::attack( *pDonor ), 1.0e-4f ); // 제 기록은 제게 걸지 않는다
 }
 
 SW_TEST_FILE_END()

@@ -159,7 +159,6 @@ namespace
             return tags;
         }
     };
-    using Rig  = AbilityFixture;
     using Util = AbilityTestUtil;
 } // namespace
 
@@ -167,8 +166,8 @@ namespace
 
 SW_TEST_CASE( AbilityAttributeTest, UnknownAttributesHaveNoValue )
 {
-    Rig fixture;
-    SW_EXPECT_TRUE( fixture._pAbilities->hasAttribute( Rig::kHealth ) );
+    AbilityFixture fixture;
+    SW_EXPECT_TRUE( fixture._pAbilities->hasAttribute( AbilityFixture::kHealth ) );
     SW_EXPECT_FALSE( fixture._pAbilities->hasAttribute( hashed_string( "Nope" ) ) );
     SW_EXPECT_FALSE( fixture._pAbilities->getAttributeValue( hashed_string( "Nope" ) ).has_value() );
     SW_EXPECT_FALSE( fixture._pAbilities->setAttributeBaseValue( hashed_string( "Nope" ), 1.0f ) );
@@ -176,33 +175,33 @@ SW_TEST_CASE( AbilityAttributeTest, UnknownAttributesHaveNoValue )
 
 SW_TEST_CASE( AbilityAttributeTest, BaseChangesReachCurrentAndListeners )
 {
-    Rig          fixture;
+    AbilityFixture          fixture;
     float32      seenOld      = 0.0f;
     float32      seenNew      = 0.0f;
     uint32       count        = 0;
-    Subscription subscription = fixture._pAbilities->registerAttributeChanged( Rig::kMana, SW_DELEGATE_LAMBDA( AbilitySystemComponent::AttributeChangedDelegate, [&]( const AttributeChangeData& data )
+    Subscription subscription = fixture._pAbilities->registerAttributeChanged( AbilityFixture::kMana, SW_DELEGATE_LAMBDA( AbilitySystemComponent::AttributeChangedDelegate, [&]( const AttributeChangeData& data )
     {
         seenOld = data._oldValue;
         seenNew = data._newValue;
         ++count;
     } ) );
-    SW_EXPECT_TRUE( fixture._pAbilities->setAttributeBaseValue( Rig::kMana, 30.0f ) );
-    SW_EXPECT_EQUAL( 30.0f, fixture.current( Rig::kMana ) );
+    SW_EXPECT_TRUE( fixture._pAbilities->setAttributeBaseValue( AbilityFixture::kMana, 30.0f ) );
+    SW_EXPECT_EQUAL( 30.0f, fixture.current( AbilityFixture::kMana ) );
     SW_EXPECT_EQUAL( 1u, count );
     SW_EXPECT_EQUAL( 50.0f, seenOld );
     SW_EXPECT_EQUAL( 30.0f, seenNew );
-    SW_EXPECT_TRUE( fixture._pAbilities->setAttributeBaseValue( Rig::kMana, 30.0f ) );
+    SW_EXPECT_TRUE( fixture._pAbilities->setAttributeBaseValue( AbilityFixture::kMana, 30.0f ) );
     SW_EXPECT_EQUAL( 1u, count ); // 값이 그대로면 알리지 않는다
 }
 
 SW_TEST_CASE( AbilityAttributeTest, RangeClampsBothValues )
 {
-    Rig fixture;
-    fixture._pSet->setAttributeRange( Rig::kMana, 0.0f, 60.0f );
-    SW_EXPECT_TRUE( fixture._pAbilities->setAttributeBaseValue( Rig::kMana, 500.0f ) );
-    SW_EXPECT_EQUAL( 60.0f, fixture.base( Rig::kMana ) );
-    SW_EXPECT_TRUE( fixture._pAbilities->setAttributeBaseValue( Rig::kMana, -5.0f ) );
-    SW_EXPECT_EQUAL( 0.0f, fixture.base( Rig::kMana ) );
+    AbilityFixture fixture;
+    fixture._pSet->setAttributeRange( AbilityFixture::kMana, 0.0f, 60.0f );
+    SW_EXPECT_TRUE( fixture._pAbilities->setAttributeBaseValue( AbilityFixture::kMana, 500.0f ) );
+    SW_EXPECT_EQUAL( 60.0f, fixture.base( AbilityFixture::kMana ) );
+    SW_EXPECT_TRUE( fixture._pAbilities->setAttributeBaseValue( AbilityFixture::kMana, -5.0f ) );
+    SW_EXPECT_EQUAL( 0.0f, fixture.base( AbilityFixture::kMana ) );
 }
 
 /** @brief [AbilityAttributeTest] 어빌리티 세트의 어트리뷰트 세트 하나라도 클래스가 없거나 값이 빠지면 아무 세트도 붙이지 않는다(앞 세트만 붙은 반쪽 주인이 남지 않는다) */
@@ -285,15 +284,15 @@ SW_TEST_CASE( AbilityAttributeTest, GiveAbilitySetTakesRowValues )
 
 SW_TEST_CASE( AbilityAttributeTest, HealthReadingNeedsBothAttributes )
 {
-    Rig           fixture;
+    AbilityFixture           fixture;
     HealthReading reading = fixture._pAbilities->getHealthReading();
     SW_EXPECT_TRUE( reading._bHasHealth == SW_TRUE );
     SW_EXPECT_EQUAL( 100.0f, reading._health );
     SW_EXPECT_TRUE( reading._bDead == SW_FALSE );
-    SW_EXPECT_TRUE( fixture._pAbilities->setAttributeBaseValue( Rig::kHealth, 0.0f ) );
+    SW_EXPECT_TRUE( fixture._pAbilities->setAttributeBaseValue( AbilityFixture::kHealth, 0.0f ) );
     SW_EXPECT_TRUE( fixture._pAbilities->getHealthReading()._bDead == SW_TRUE );
 
-    fixture._pAbilities->setHealthAttributes( Rig::kHealth, hashed_string( "NoSuchMax" ) );
+    fixture._pAbilities->setHealthAttributes( AbilityFixture::kHealth, hashed_string( "NoSuchMax" ) );
     SW_EXPECT_TRUE( fixture._pAbilities->getHealthReading()._bHasHealth == SW_FALSE );
 }
 
@@ -301,36 +300,36 @@ SW_TEST_CASE( AbilityAttributeTest, HealthReadingNeedsBothAttributes )
 
 SW_TEST_CASE( AbilityEffectTest, InstantEffectsWriteTheBase )
 {
-    Rig  fixture;
-    shared_ptr<AbilityEffectDef> pAdd = Rig::makeEffect( EffectDurationPolicy::Instant );
-    Rig::addModifier( *pAdd, Rig::kHealth, AttributeModOp::Add, -10.0f, -5.0f );
+    AbilityFixture  fixture;
+    shared_ptr<AbilityEffectDef> pAdd = AbilityFixture::makeEffect( EffectDurationPolicy::Instant );
+    AbilityFixture::addModifier( *pAdd, AbilityFixture::kHealth, AttributeModOp::Add, -10.0f, -5.0f );
     (void)fixture.apply( pAdd, 3 ); // 레벨 3 = -10 + -5 × 2
-    SW_EXPECT_EQUAL( 80.0f, fixture.base( Rig::kHealth ) );
-    SW_EXPECT_EQUAL( 80.0f, fixture.current( Rig::kHealth ) );
+    SW_EXPECT_EQUAL( 80.0f, fixture.base( AbilityFixture::kHealth ) );
+    SW_EXPECT_EQUAL( 80.0f, fixture.current( AbilityFixture::kHealth ) );
     SW_EXPECT_EQUAL( 0u, fixture._pAbilities->getActiveEffectCount() ); // 즉시 이펙트는 남지 않는다
 
-    shared_ptr<AbilityEffectDef> pMultiply = Rig::makeEffect( EffectDurationPolicy::Instant );
-    Rig::addModifier( *pMultiply, Rig::kMana, AttributeModOp::Multiply, 2.0f );
+    shared_ptr<AbilityEffectDef> pMultiply = AbilityFixture::makeEffect( EffectDurationPolicy::Instant );
+    AbilityFixture::addModifier( *pMultiply, AbilityFixture::kMana, AttributeModOp::Multiply, 2.0f );
     (void)fixture.apply( pMultiply );
-    SW_EXPECT_EQUAL( 100.0f, fixture.base( Rig::kMana ) );
+    SW_EXPECT_EQUAL( 100.0f, fixture.base( AbilityFixture::kMana ) );
 
-    shared_ptr<AbilityEffectDef> pDivide = Rig::makeEffect( EffectDurationPolicy::Instant );
-    Rig::addModifier( *pDivide, Rig::kMana, AttributeModOp::Divide, 4.0f );
+    shared_ptr<AbilityEffectDef> pDivide = AbilityFixture::makeEffect( EffectDurationPolicy::Instant );
+    AbilityFixture::addModifier( *pDivide, AbilityFixture::kMana, AttributeModOp::Divide, 4.0f );
     (void)fixture.apply( pDivide );
-    SW_EXPECT_EQUAL( 25.0f, fixture.base( Rig::kMana ) );
+    SW_EXPECT_EQUAL( 25.0f, fixture.base( AbilityFixture::kMana ) );
 
-    shared_ptr<AbilityEffectDef> pOverride = Rig::makeEffect( EffectDurationPolicy::Instant );
-    Rig::addModifier( *pOverride, Rig::kPower, AttributeModOp::Override, 7.0f );
+    shared_ptr<AbilityEffectDef> pOverride = AbilityFixture::makeEffect( EffectDurationPolicy::Instant );
+    AbilityFixture::addModifier( *pOverride, AbilityFixture::kPower, AttributeModOp::Override, 7.0f );
     (void)fixture.apply( pOverride );
-    SW_EXPECT_EQUAL( 7.0f, fixture.base( Rig::kPower ) );
+    SW_EXPECT_EQUAL( 7.0f, fixture.base( AbilityFixture::kPower ) );
 }
 
 SW_TEST_CASE( AbilityEffectTest, MissingAttributeIsWarnedAndSkipped )
 {
     SW_EXPECT_LOG( "AbilitySystemComponent.EffectModifiesWhichObject" );
-    Rig  fixture;
-    shared_ptr<AbilityEffectDef> pDef = Rig::makeEffect( EffectDurationPolicy::Instant );
-    Rig::addModifier( *pDef, hashed_string( "Nope" ), AttributeModOp::Add, 1.0f );
+    AbilityFixture  fixture;
+    shared_ptr<AbilityEffectDef> pDef = AbilityFixture::makeEffect( EffectDurationPolicy::Instant );
+    AbilityFixture::addModifier( *pDef, hashed_string( "Nope" ), AttributeModOp::Add, 1.0f );
     (void)fixture.apply( pDef );
 }
 
@@ -338,60 +337,60 @@ SW_TEST_CASE( AbilityEffectTest, MissingAttributeIsWarnedAndSkipped )
 SW_TEST_CASE( AbilityEffectTest, MissingBackingAttributeIsWarnedAndSkipped )
 {
     SW_EXPECT_LOG( "AbilitySystemComponent.EffectBackingAttributeMissing" );
-    Rig                          fixture;
-    shared_ptr<AbilityEffectDef> pDef = Rig::makeEffect( EffectDurationPolicy::Instant );
+    AbilityFixture                          fixture;
+    shared_ptr<AbilityEffectDef> pDef = AbilityFixture::makeEffect( EffectDurationPolicy::Instant );
     AbilityEffectModifier        modifier;
-    modifier._attribute        = Rig::kMana;
+    modifier._attribute        = AbilityFixture::kMana;
     modifier._magnitudeSource  = EffectMagnitudeSource::AttributeBased;
     modifier._backingAttribute = hashed_string( "Nope" );
     pDef->_modifiers.push_back( modifier );
     modifier._bFromSource = SW_FALSE;
     pDef->_modifiers.push_back( modifier );
     (void)fixture.apply( pDef );
-    SW_EXPECT_EQUAL( 50.0f, fixture.base( Rig::kMana ) );
+    SW_EXPECT_EQUAL( 50.0f, fixture.base( AbilityFixture::kMana ) );
 }
 
 SW_TEST_CASE( AbilityEffectTest, MagnitudeComesFromAttributesAndCallers )
 {
-    Rig                   fixture;
-    shared_ptr<AbilityEffectDef> pDef = Rig::makeEffect( EffectDurationPolicy::Instant );
+    AbilityFixture                   fixture;
+    shared_ptr<AbilityEffectDef> pDef = AbilityFixture::makeEffect( EffectDurationPolicy::Instant );
     AbilityEffectModifier fromSource;
-    fromSource._attribute            = Rig::kHealth;
+    fromSource._attribute            = AbilityFixture::kHealth;
     fromSource._magnitudeSource      = EffectMagnitudeSource::AttributeBased;
-    fromSource._backingAttribute     = Rig::kPower;
+    fromSource._backingAttribute     = AbilityFixture::kPower;
     fromSource._preMultiplyAdditive  = 2.0f;
     fromSource._coefficient          = -1.0f;
     fromSource._postMultiplyAdditive = -3.0f; // ( 10 + 2 ) × -1 - 3 = -15
     pDef->_modifiers.push_back( fromSource );
     AbilityEffectModifier byCaller;
-    byCaller._attribute       = Rig::kMana;
+    byCaller._attribute       = AbilityFixture::kMana;
     byCaller._magnitudeSource = EffectMagnitudeSource::SetByCaller;
     byCaller._setByCallerName = hashed_string( "Spent" );
     pDef->_modifiers.push_back( byCaller );
 
     AbilityEffectSpec spec = fixture._pAbilities->makeOutgoingSpec( pDef );
     spec.setSetByCallerMagnitude( hashed_string( "Spent" ), -20.0f );
-    SW_EXPECT_TRUE( fixture._pAbilities->setAttributeBaseValue( Rig::kPower, 999.0f ) ); // 쏜 쪽 값은 스펙을 만든 순간의 것이다
+    SW_EXPECT_TRUE( fixture._pAbilities->setAttributeBaseValue( AbilityFixture::kPower, 999.0f ) ); // 쏜 쪽 값은 스펙을 만든 순간의 것이다
     (void)fixture._pAbilities->applyEffectSpecToSelf( spec );
-    SW_EXPECT_EQUAL( 85.0f, fixture.base( Rig::kHealth ) );
-    SW_EXPECT_EQUAL( 30.0f, fixture.base( Rig::kMana ) );
+    SW_EXPECT_EQUAL( 85.0f, fixture.base( AbilityFixture::kHealth ) );
+    SW_EXPECT_EQUAL( 30.0f, fixture.base( AbilityFixture::kMana ) );
 }
 
 /** @brief [AbilityEffectTest] 결함: 넣지 않은 SetByCaller 를 0 으로 채워 Override 모디파이어가 어트리뷰트를 0 으로 만들었다 — 오류를 남기고 그 모디파이어를 뺀다 */
 SW_TEST_CASE( AbilityEffectTest, UnsetCallerMagnitudeSkipsTheModifier )
 {
     SW_EXPECT_LOG( "AbilitySystemComponent.EffectSetByCallerNotSet" );
-    Rig                   fixture;
-    shared_ptr<AbilityEffectDef> pDef = Rig::makeEffect( EffectDurationPolicy::Instant );
+    AbilityFixture                   fixture;
+    shared_ptr<AbilityEffectDef> pDef = AbilityFixture::makeEffect( EffectDurationPolicy::Instant );
     AbilityEffectModifier byCaller;
-    byCaller._attribute       = Rig::kMana;
+    byCaller._attribute       = AbilityFixture::kMana;
     byCaller._magnitudeSource = EffectMagnitudeSource::SetByCaller;
     byCaller._setByCallerName = hashed_string( "Unset" );
     pDef->_modifiers.push_back( byCaller );
     byCaller._op = AttributeModOp::Override;
     pDef->_modifiers.push_back( byCaller );
     (void)fixture.apply( pDef );
-    SW_EXPECT_EQUAL( 50.0f, fixture.base( Rig::kMana ) );
+    SW_EXPECT_EQUAL( 50.0f, fixture.base( AbilityFixture::kMana ) );
 }
 
 /** @brief [AbilityEffectTest] 결함: NaN 크기 · 값이 base 에 그대로 들어가 클램프 · 죽음 판정을 지나 체력에 남았다 — 유한하지 않은 base 는 쓰지 않는다 */
@@ -399,30 +398,30 @@ SW_TEST_CASE( AbilityEffectTest, NonFiniteBaseValueIsRefused )
 {
     SW_EXPECT_LOG( "AbilitySystemComponent.AttributeValueNotFinite" );
     SW_EXPECT_LOG( "AbilitySystemComponent.EffectValueNotFinite" );
-    Rig fixture;
-    SW_EXPECT_FALSE( fixture._pAbilities->setAttributeBaseValue( Rig::kMana, std::nanf( "" ) ) );
-    shared_ptr<AbilityEffectDef> pDef = Rig::makeEffect( EffectDurationPolicy::Instant );
+    AbilityFixture fixture;
+    SW_EXPECT_FALSE( fixture._pAbilities->setAttributeBaseValue( AbilityFixture::kMana, std::nanf( "" ) ) );
+    shared_ptr<AbilityEffectDef> pDef = AbilityFixture::makeEffect( EffectDurationPolicy::Instant );
     AbilityEffectModifier byCaller;
-    byCaller._attribute       = Rig::kMana;
+    byCaller._attribute       = AbilityFixture::kMana;
     byCaller._magnitudeSource = EffectMagnitudeSource::SetByCaller;
     byCaller._setByCallerName = hashed_string( "Spent" );
     pDef->_modifiers.push_back( byCaller );
     AbilityEffectSpec spec = fixture._pAbilities->makeOutgoingSpec( pDef );
     spec.setSetByCallerMagnitude( hashed_string( "Spent" ), std::nanf( "" ) );
     (void)fixture._pAbilities->applyEffectSpecToSelf( spec );
-    SW_EXPECT_EQUAL( 50.0f, fixture.base( Rig::kMana ) );
+    SW_EXPECT_EQUAL( 50.0f, fixture.base( AbilityFixture::kMana ) );
 }
 
 // ---------------------------------------------------------------------- 지속 이펙트
 
 SW_TEST_CASE( AbilityEffectTest, DurationEffectChangesCurrentUntilItExpires )
 {
-    Rig  fixture;
-    shared_ptr<AbilityEffectDef> pDef = Rig::makeEffect( EffectDurationPolicy::HasDuration, Duration::fromSeconds( 1.0f ) );
-    Rig::addModifier( *pDef, Rig::kPower, AttributeModOp::Add, 5.0f );
+    AbilityFixture  fixture;
+    shared_ptr<AbilityEffectDef> pDef = AbilityFixture::makeEffect( EffectDurationPolicy::HasDuration, Duration::fromSeconds( 1.0f ) );
+    AbilityFixture::addModifier( *pDef, AbilityFixture::kPower, AttributeModOp::Add, 5.0f );
     const ActiveEffectHandle handle = fixture.apply( pDef );
-    SW_EXPECT_EQUAL( 15.0f, fixture.current( Rig::kPower ) );
-    SW_EXPECT_EQUAL( 10.0f, fixture.base( Rig::kPower ) );
+    SW_EXPECT_EQUAL( 15.0f, fixture.current( AbilityFixture::kPower ) );
+    SW_EXPECT_EQUAL( 10.0f, fixture.base( AbilityFixture::kPower ) );
     SW_EXPECT_NEAR( 1.0f, fixture._pAbilities->getActiveEffectRemainingTime( handle ), 1e-4f );
 
     fixture._pAbilities->advanceTime( GameSeconds{ 0.6f } );
@@ -430,15 +429,15 @@ SW_TEST_CASE( AbilityEffectTest, DurationEffectChangesCurrentUntilItExpires )
     SW_EXPECT_TRUE( fixture._pAbilities->isActiveEffect( handle ) );
     fixture._pAbilities->advanceTime( GameSeconds{ 0.6f } );
     SW_EXPECT_FALSE( fixture._pAbilities->isActiveEffect( handle ) );
-    SW_EXPECT_EQUAL( 10.0f, fixture.current( Rig::kPower ) );
+    SW_EXPECT_EQUAL( 10.0f, fixture.current( AbilityFixture::kPower ) );
     SW_EXPECT_EQUAL( 0u, fixture._pAbilities->getActiveEffectCount() );
 }
 
 /** @brief [AbilityEffectTest] 플레이 시작 전에 받은 따라잡을 시간은 시작할 때 흘러 지속 이펙트를 만료시킵니다. */
 SW_TEST_CASE( AbilityEffectTest, CatchUpBeforeBeginPlayExpiresDurationEffects )
 {
-    Rig                          fixture;
-    shared_ptr<AbilityEffectDef> pDef   = Rig::makeEffect( EffectDurationPolicy::HasDuration, Duration::fromSeconds( 1.0f ) );
+    AbilityFixture                          fixture;
+    shared_ptr<AbilityEffectDef> pDef   = AbilityFixture::makeEffect( EffectDurationPolicy::HasDuration, Duration::fromSeconds( 1.0f ) );
     const ActiveEffectHandle     handle = fixture.apply( pDef );
     fixture._pAbilities->catchUpTime( GameSeconds{ 2.0f } );
     SW_EXPECT_TRUE( fixture._pAbilities->isActiveEffect( handle ) );
@@ -448,58 +447,58 @@ SW_TEST_CASE( AbilityEffectTest, CatchUpBeforeBeginPlayExpiresDurationEffects )
 
 SW_TEST_CASE( AbilityEffectTest, InfiniteEffectLastsUntilRemoved )
 {
-    Rig  fixture;
-    shared_ptr<AbilityEffectDef> pDef = Rig::makeEffect( EffectDurationPolicy::Infinite );
-    Rig::addModifier( *pDef, Rig::kPower, AttributeModOp::Add, 5.0f );
+    AbilityFixture  fixture;
+    shared_ptr<AbilityEffectDef> pDef = AbilityFixture::makeEffect( EffectDurationPolicy::Infinite );
+    AbilityFixture::addModifier( *pDef, AbilityFixture::kPower, AttributeModOp::Add, 5.0f );
     const ActiveEffectHandle handle = fixture.apply( pDef );
     fixture._pAbilities->advanceTime( GameSeconds{ 1000.0f } );
-    SW_EXPECT_EQUAL( 15.0f, fixture.current( Rig::kPower ) );
+    SW_EXPECT_EQUAL( 15.0f, fixture.current( AbilityFixture::kPower ) );
     SW_EXPECT_TRUE( fixture._pAbilities->removeActiveEffect( handle ) );
-    SW_EXPECT_EQUAL( 10.0f, fixture.current( Rig::kPower ) );
+    SW_EXPECT_EQUAL( 10.0f, fixture.current( AbilityFixture::kPower ) );
     SW_EXPECT_FALSE( fixture._pAbilities->removeActiveEffect( handle ) );
 }
 
 // 더하기 → 곱하기 → 나누기 순이고, 덮어쓰기가 있으면 그 값이다.
 SW_TEST_CASE( AbilityEffectTest, ModifiersAggregateInAFixedOrder )
 {
-    Rig  fixture;
-    shared_ptr<AbilityEffectDef> pMultiply = Rig::makeEffect( EffectDurationPolicy::Infinite );
-    Rig::addModifier( *pMultiply, Rig::kPower, AttributeModOp::Multiply, 2.0f );
-    shared_ptr<AbilityEffectDef> pAdd = Rig::makeEffect( EffectDurationPolicy::Infinite );
-    Rig::addModifier( *pAdd, Rig::kPower, AttributeModOp::Add, 5.0f );
+    AbilityFixture  fixture;
+    shared_ptr<AbilityEffectDef> pMultiply = AbilityFixture::makeEffect( EffectDurationPolicy::Infinite );
+    AbilityFixture::addModifier( *pMultiply, AbilityFixture::kPower, AttributeModOp::Multiply, 2.0f );
+    shared_ptr<AbilityEffectDef> pAdd = AbilityFixture::makeEffect( EffectDurationPolicy::Infinite );
+    AbilityFixture::addModifier( *pAdd, AbilityFixture::kPower, AttributeModOp::Add, 5.0f );
     (void)fixture.apply( pMultiply );
     (void)fixture.apply( pAdd );
-    SW_EXPECT_EQUAL( 30.0f, fixture.current( Rig::kPower ) ); // ( 10 + 5 ) × 2
+    SW_EXPECT_EQUAL( 30.0f, fixture.current( AbilityFixture::kPower ) ); // ( 10 + 5 ) × 2
 
-    shared_ptr<AbilityEffectDef> pDivide = Rig::makeEffect( EffectDurationPolicy::Infinite );
-    Rig::addModifier( *pDivide, Rig::kPower, AttributeModOp::Divide, 3.0f );
+    shared_ptr<AbilityEffectDef> pDivide = AbilityFixture::makeEffect( EffectDurationPolicy::Infinite );
+    AbilityFixture::addModifier( *pDivide, AbilityFixture::kPower, AttributeModOp::Divide, 3.0f );
     (void)fixture.apply( pDivide );
-    SW_EXPECT_EQUAL( 10.0f, fixture.current( Rig::kPower ) );
+    SW_EXPECT_EQUAL( 10.0f, fixture.current( AbilityFixture::kPower ) );
 
-    shared_ptr<AbilityEffectDef> pOverride = Rig::makeEffect( EffectDurationPolicy::Infinite );
-    Rig::addModifier( *pOverride, Rig::kPower, AttributeModOp::Override, 1.0f );
+    shared_ptr<AbilityEffectDef> pOverride = AbilityFixture::makeEffect( EffectDurationPolicy::Infinite );
+    AbilityFixture::addModifier( *pOverride, AbilityFixture::kPower, AttributeModOp::Override, 1.0f );
     const ActiveEffectHandle handle = fixture.apply( pOverride );
-    SW_EXPECT_EQUAL( 1.0f, fixture.current( Rig::kPower ) );
+    SW_EXPECT_EQUAL( 1.0f, fixture.current( AbilityFixture::kPower ) );
     SW_EXPECT_TRUE( fixture._pAbilities->removeActiveEffect( handle ) );
-    SW_EXPECT_EQUAL( 10.0f, fixture.current( Rig::kPower ) );
+    SW_EXPECT_EQUAL( 10.0f, fixture.current( AbilityFixture::kPower ) );
 }
 
 // ---------------------------------------------------------------------- 스택
 
 SW_TEST_CASE( AbilityEffectTest, StacksAggregateUpToTheLimit )
 {
-    Rig  fixture;
-    shared_ptr<AbilityEffectDef> pDef = Rig::makeEffect( EffectDurationPolicy::HasDuration, Duration::fromSeconds( 2.0f ) );
+    AbilityFixture  fixture;
+    shared_ptr<AbilityEffectDef> pDef = AbilityFixture::makeEffect( EffectDurationPolicy::HasDuration, Duration::fromSeconds( 2.0f ) );
     pDef->_id             = hashed_string( "Buff" );
     pDef->_stackingPolicy = EffectStackingPolicy::AggregateByTarget;
     pDef->_stackLimit     = 2;
-    Rig::addModifier( *pDef, Rig::kPower, AttributeModOp::Add, 5.0f );
+    AbilityFixture::addModifier( *pDef, AbilityFixture::kPower, AttributeModOp::Add, 5.0f );
     const ActiveEffectHandle first = fixture.apply( pDef );
     fixture._pAbilities->advanceTime( GameSeconds{ 1.0f } );
     const ActiveEffectHandle second = fixture.apply( pDef );
     SW_EXPECT_TRUE( first == second );
     SW_EXPECT_EQUAL( 2, fixture._pAbilities->getActiveEffectStackCount( first ) );
-    SW_EXPECT_EQUAL( 20.0f, fixture.current( Rig::kPower ) );
+    SW_EXPECT_EQUAL( 20.0f, fixture.current( AbilityFixture::kPower ) );
     SW_EXPECT_NEAR( 2.0f, fixture._pAbilities->getActiveEffectRemainingTime( first ), 1e-4f ); // 시간을 새로 잰다
 
     (void)fixture.apply( pDef );
@@ -507,22 +506,22 @@ SW_TEST_CASE( AbilityEffectTest, StacksAggregateUpToTheLimit )
     SW_EXPECT_EQUAL( 1u, fixture._pAbilities->getActiveEffectCount() );
 
     SW_EXPECT_TRUE( fixture._pAbilities->removeActiveEffect( first, 1 ) );
-    SW_EXPECT_EQUAL( 15.0f, fixture.current( Rig::kPower ) );
+    SW_EXPECT_EQUAL( 15.0f, fixture.current( AbilityFixture::kPower ) );
 }
 
 SW_TEST_CASE( AbilityEffectTest, SingleStackExpiryKeepsTheRest )
 {
-    Rig  fixture;
-    shared_ptr<AbilityEffectDef> pDef = Rig::makeEffect( EffectDurationPolicy::HasDuration, Duration::fromSeconds( 1.0f ) );
+    AbilityFixture  fixture;
+    shared_ptr<AbilityEffectDef> pDef = AbilityFixture::makeEffect( EffectDurationPolicy::HasDuration, Duration::fromSeconds( 1.0f ) );
     pDef->_stackingPolicy        = EffectStackingPolicy::AggregateByTarget;
     pDef->_stackLimit            = 3;
     pDef->_stackExpirationPolicy = EffectStackExpirationPolicy::RemoveSingleStackAndRefreshDuration;
-    Rig::addModifier( *pDef, Rig::kPower, AttributeModOp::Add, 5.0f );
+    AbilityFixture::addModifier( *pDef, AbilityFixture::kPower, AttributeModOp::Add, 5.0f );
     const ActiveEffectHandle handle = fixture.apply( pDef );
     (void)fixture.apply( pDef );
     fixture._pAbilities->advanceTime( GameSeconds{ 1.1f } );
     SW_EXPECT_EQUAL( 1, fixture._pAbilities->getActiveEffectStackCount( handle ) );
-    SW_EXPECT_EQUAL( 15.0f, fixture.current( Rig::kPower ) );
+    SW_EXPECT_EQUAL( 15.0f, fixture.current( AbilityFixture::kPower ) );
     fixture._pAbilities->advanceTime( GameSeconds{ 1.1f } );
     SW_EXPECT_FALSE( fixture._pAbilities->isActiveEffect( handle ) );
 }
@@ -531,43 +530,43 @@ SW_TEST_CASE( AbilityEffectTest, SingleStackExpiryKeepsTheRest )
 
 SW_TEST_CASE( AbilityEffectTest, PeriodicEffectWritesTheBaseEachPeriod )
 {
-    Rig  fixture;
-    shared_ptr<AbilityEffectDef> pDef = Rig::makeEffect( EffectDurationPolicy::HasDuration, Duration::fromSeconds( 1.0f ) );
+    AbilityFixture  fixture;
+    shared_ptr<AbilityEffectDef> pDef = AbilityFixture::makeEffect( EffectDurationPolicy::HasDuration, Duration::fromSeconds( 1.0f ) );
     pDef->_period = Duration::fromSeconds( 0.25 );
-    Rig::addModifier( *pDef, Rig::kHealth, AttributeModOp::Add, -1.0f );
+    AbilityFixture::addModifier( *pDef, AbilityFixture::kHealth, AttributeModOp::Add, -1.0f );
     (void)fixture.apply( pDef );
-    SW_EXPECT_EQUAL( 99.0f, fixture.base( Rig::kHealth ) ); // 걸리는 순간 한 번
+    SW_EXPECT_EQUAL( 99.0f, fixture.base( AbilityFixture::kHealth ) ); // 걸리는 순간 한 번
     fixture._pAbilities->advanceTime( GameSeconds{ 0.26f } );
-    SW_EXPECT_EQUAL( 98.0f, fixture.base( Rig::kHealth ) );
+    SW_EXPECT_EQUAL( 98.0f, fixture.base( AbilityFixture::kHealth ) );
     // 한 프레임이 주기를 여럿 넘어도 순서대로 돌고, 만료 뒤의 주기는 돌지 않는다.
     fixture._pAbilities->advanceTime( GameSeconds{ 100.0f } );
-    SW_EXPECT_TRUE( fixture.base( Rig::kHealth ) >= 95.0f );
+    SW_EXPECT_TRUE( fixture.base( AbilityFixture::kHealth ) >= 95.0f );
     SW_EXPECT_EQUAL( 0u, fixture._pAbilities->getActiveEffectCount() );
 }
 
 SW_TEST_CASE( AbilityEffectTest, PeriodicEffectCanWaitForTheFirstPeriod )
 {
-    Rig  fixture;
-    shared_ptr<AbilityEffectDef> pDef    = Rig::makeEffect( EffectDurationPolicy::Infinite );
+    AbilityFixture  fixture;
+    shared_ptr<AbilityEffectDef> pDef    = AbilityFixture::makeEffect( EffectDurationPolicy::Infinite );
     pDef->_period                        = Duration::fromSeconds( 1 );
     pDef->_bExecutePeriodicOnApplication = SW_FALSE;
-    Rig::addModifier( *pDef, Rig::kHealth, AttributeModOp::Add, -1.0f );
+    AbilityFixture::addModifier( *pDef, AbilityFixture::kHealth, AttributeModOp::Add, -1.0f );
     (void)fixture.apply( pDef );
-    SW_EXPECT_EQUAL( 100.0f, fixture.base( Rig::kHealth ) );
+    SW_EXPECT_EQUAL( 100.0f, fixture.base( AbilityFixture::kHealth ) );
     fixture._pAbilities->advanceTime( GameSeconds{ 2.5f } );
-    SW_EXPECT_EQUAL( 98.0f, fixture.base( Rig::kHealth ) );
+    SW_EXPECT_EQUAL( 98.0f, fixture.base( AbilityFixture::kHealth ) );
 }
 
 // ---------------------------------------------------------------------- 태그 조건
 
 SW_TEST_CASE( AbilityEffectTest, ApplicationTagsDecideWhetherItApplies )
 {
-    Rig         fixture;
+    AbilityFixture         fixture;
     const TagID wet                  = "Test.State.Wet"_tag;
-    shared_ptr<AbilityEffectDef> pNeeds               = Rig::makeEffect( EffectDurationPolicy::Infinite );
+    shared_ptr<AbilityEffectDef> pNeeds               = AbilityFixture::makeEffect( EffectDurationPolicy::Infinite );
     pNeeds->_applicationRequiredTags = Util::makeTags( { wet } );
     SW_EXPECT_FALSE( fixture.apply( pNeeds ).isValid() );
-    shared_ptr<AbilityEffectDef> pBlocked = Rig::makeEffect( EffectDurationPolicy::Infinite );
+    shared_ptr<AbilityEffectDef> pBlocked = AbilityFixture::makeEffect( EffectDurationPolicy::Infinite );
     pBlocked->_applicationBlockedTags = Util::makeTags( { wet } );
     SW_EXPECT_TRUE( fixture.apply( pBlocked ).isValid() );
 
@@ -588,8 +587,8 @@ SW_TEST_CASE( AbilityEffectTest, ApplicationTagsDecideWhetherItApplies )
 // 디버거 기록: 건 길이 적히고, 제거 원인이 남으며, 고정 용량을 넘으면 오래된 것이 밀린다.
 SW_TEST_CASE( AbilityEffectTest, EffectLogKeepsSourceAndRemovalCause )
 {
-    Rig               fixture;
-    shared_ptr<AbilityEffectDef> pEffect       = Rig::makeEffect( EffectDurationPolicy::Infinite );
+    AbilityFixture               fixture;
+    shared_ptr<AbilityEffectDef> pEffect       = AbilityFixture::makeEffect( EffectDurationPolicy::Infinite );
     AbilityEffectSpec spec          = fixture._pAbilities->makeOutgoingSpec( pEffect );
     spec._context._sourceName       = hashed_string( "volume:Swamp" );
     const ActiveEffectHandle handle = fixture._pAbilities->applyEffectSpecToSelf( spec );
@@ -603,7 +602,7 @@ SW_TEST_CASE( AbilityEffectTest, EffectLogKeepsSourceAndRemovalCause )
 
     for ( uint32 index = 0; index < AbilitySystemComponent::kEffectLogCapacity; ++index )
     {
-        (void)fixture.apply( Rig::makeEffect( EffectDurationPolicy::Infinite ) );
+        (void)fixture.apply( AbilityFixture::makeEffect( EffectDurationPolicy::Infinite ) );
     }
     fixture._pAbilities->collectEffectLog( logs );
     SW_EXPECT_EQUAL( size_t( AbilitySystemComponent::kEffectLogCapacity ), logs.size() );
@@ -612,9 +611,9 @@ SW_TEST_CASE( AbilityEffectTest, EffectLogKeepsSourceAndRemovalCause )
 
 SW_TEST_CASE( AbilityEffectTest, GrantedTagsLastAsLongAsTheEffect )
 {
-    Rig         fixture;
+    AbilityFixture         fixture;
     const TagID slow   = "Test.State.Slow"_tag;
-    shared_ptr<AbilityEffectDef> pDef   = Rig::makeEffect( EffectDurationPolicy::HasDuration, Duration::fromSeconds( 1.0f ) );
+    shared_ptr<AbilityEffectDef> pDef   = AbilityFixture::makeEffect( EffectDurationPolicy::HasDuration, Duration::fromSeconds( 1.0f ) );
     pDef->_grantedTags = Util::makeTags( { slow } );
     (void)fixture.apply( pDef );
     SW_EXPECT_TRUE( fixture._pAbilities->getOwnedTagCounts().hasMatchingTag( slow ) );
@@ -627,14 +626,14 @@ SW_TEST_CASE( AbilityEffectTest, GrantedTagsLastAsLongAsTheEffect )
 // 이동 제약 계약: 속박 · 기절 태그는 계층으로 이동 차단이 되고, 겹친 효과 하나가 풀려도 다른 것의 차단은 남는다(소유 수명으로 합성).
 SW_TEST_CASE( AbilityEffectTest, MovementConstraintComposesByEffectLifetime )
 {
-    Rig fixture;
+    AbilityFixture fixture;
     const GameObject& owner = fixture._pAbilities->getOwner();
     SW_EXPECT_FALSE( MovementConstraint::read( owner )._bMoveBlocked == SW_TRUE );
     SW_EXPECT_EQUAL( 1.0f, MovementConstraint::read( owner )._speedScale ); // 배율 속성이 없는 개체
 
-    shared_ptr<AbilityEffectDef> pRoot = Rig::makeEffect( EffectDurationPolicy::Infinite );
+    shared_ptr<AbilityEffectDef> pRoot = AbilityFixture::makeEffect( EffectDurationPolicy::Infinite );
     pRoot->_grantedTags           = Util::makeTags( { "State.MoveBlocked.Rooted"_tag } );
-    shared_ptr<AbilityEffectDef> pStun = Rig::makeEffect( EffectDurationPolicy::HasDuration, Duration::fromSeconds( 1.0f ) );
+    shared_ptr<AbilityEffectDef> pStun = AbilityFixture::makeEffect( EffectDurationPolicy::HasDuration, Duration::fromSeconds( 1.0f ) );
     pStun->_grantedTags           = Util::makeTags( { "State.MoveBlocked.Stunned"_tag } );
     const ActiveEffectHandle root = fixture.apply( pRoot );
     (void)fixture.apply( pStun );
@@ -649,14 +648,14 @@ SW_TEST_CASE( AbilityEffectTest, MovementConstraintComposesByEffectLifetime )
 
 SW_TEST_CASE( AbilityEffectTest, EffectsCanRemoveOthersByTag )
 {
-    Rig         fixture;
+    AbilityFixture         fixture;
     const TagID poison  = "Test.Effect.Poison"_tag;
-    shared_ptr<AbilityEffectDef> pPoison = Rig::makeEffect( EffectDurationPolicy::Infinite );
+    shared_ptr<AbilityEffectDef> pPoison = AbilityFixture::makeEffect( EffectDurationPolicy::Infinite );
     pPoison->_assetTags = Util::makeTags( { poison } );
     (void)fixture.apply( pPoison );
     SW_EXPECT_EQUAL( 1u, fixture._pAbilities->getActiveEffectCount() );
 
-    shared_ptr<AbilityEffectDef> pCure = Rig::makeEffect( EffectDurationPolicy::Instant );
+    shared_ptr<AbilityEffectDef> pCure = AbilityFixture::makeEffect( EffectDurationPolicy::Instant );
     pCure->_removeEffectsWithTags = Util::makeTags( { poison } );
     (void)fixture.apply( pCure );
     SW_EXPECT_EQUAL( 0u, fixture._pAbilities->getActiveEffectCount() );
@@ -666,24 +665,24 @@ SW_TEST_CASE( AbilityEffectTest, EffectsCanRemoveOthersByTag )
 // 걸린 동안의 조건이 깨지면 효과만 멈췄다가, 조건이 돌아오면 다시 든다.
 SW_TEST_CASE( AbilityEffectTest, OngoingTagsInhibitAndResume )
 {
-    Rig         fixture;
+    AbilityFixture         fixture;
     const TagID rage           = "Test.State.Rage"_tag;
     const TagID hot            = "Test.State.Hot"_tag;
-    shared_ptr<AbilityEffectDef> pDef           = Rig::makeEffect( EffectDurationPolicy::Infinite );
+    shared_ptr<AbilityEffectDef> pDef           = AbilityFixture::makeEffect( EffectDurationPolicy::Infinite );
     pDef->_ongoingRequiredTags = Util::makeTags( { rage } );
     pDef->_grantedTags         = Util::makeTags( { hot } );
-    Rig::addModifier( *pDef, Rig::kPower, AttributeModOp::Add, 5.0f );
+    AbilityFixture::addModifier( *pDef, AbilityFixture::kPower, AttributeModOp::Add, 5.0f );
     const ActiveEffectHandle handle = fixture.apply( pDef );
     SW_REQUIRE_TRUE( fixture._pAbilities->isActiveEffect( handle ) ); // 조건이 없어도 멈춘 채로 걸린다
-    SW_EXPECT_EQUAL( 10.0f, fixture.current( Rig::kPower ) );
+    SW_EXPECT_EQUAL( 10.0f, fixture.current( AbilityFixture::kPower ) );
     SW_EXPECT_FALSE( fixture._pAbilities->getOwnedTagCounts().hasMatchingTag( hot ) );
 
     fixture._pAbilities->getOwnedTagCounts().updateCount( rage, 1 );
-    SW_EXPECT_EQUAL( 15.0f, fixture.current( Rig::kPower ) );
+    SW_EXPECT_EQUAL( 15.0f, fixture.current( AbilityFixture::kPower ) );
     SW_EXPECT_TRUE( fixture._pAbilities->getOwnedTagCounts().hasMatchingTag( hot ) );
 
     fixture._pAbilities->getOwnedTagCounts().updateCount( rage, -1 );
-    SW_EXPECT_EQUAL( 10.0f, fixture.current( Rig::kPower ) );
+    SW_EXPECT_EQUAL( 10.0f, fixture.current( AbilityFixture::kPower ) );
     SW_EXPECT_FALSE( fixture._pAbilities->getOwnedTagCounts().hasMatchingTag( hot ) );
     SW_EXPECT_TRUE( fixture._pAbilities->isActiveEffect( handle ) );
 }
@@ -691,36 +690,36 @@ SW_TEST_CASE( AbilityEffectTest, OngoingTagsInhibitAndResume )
 // 무적이 체력 내림을 막으면 맞은 것이 아니다 — 큐도 나가지 않는다. 회복은 막지 않는다.
 SW_TEST_CASE( AbilityEffectTest, InvulnerabilityBlocksHealthLossAndItsCue )
 {
-    Rig          fixture;
+    AbilityFixture          fixture;
     const TagID  cue          = "Test.Cue.Hit"_tag;
     uint32       cues         = 0;
     Subscription subscription = fixture._pAbilities->registerAbilityCue( SW_DELEGATE_LAMBDA( AbilitySystemComponent::AbilityCueDelegate, [&]( const AbilityCueEvent& )
     { ++cues; } ) );
-    shared_ptr<AbilityEffectDef> pHit         = Rig::makeEffect( EffectDurationPolicy::Instant );
+    shared_ptr<AbilityEffectDef> pHit         = AbilityFixture::makeEffect( EffectDurationPolicy::Instant );
     pHit->_cueTags            = Util::makeTags( { cue } );
-    Rig::addModifier( *pHit, Rig::kHealth, AttributeModOp::Add, -10.0f );
+    AbilityFixture::addModifier( *pHit, AbilityFixture::kHealth, AttributeModOp::Add, -10.0f );
     (void)fixture.apply( pHit );
     SW_EXPECT_EQUAL( 1u, cues );
 
     fixture._pAbilities->getOwnedTagCounts().updateCount( AbilitySystemComponent::getInvulnerableTag(), 1 );
     SW_EXPECT_TRUE( fixture._pAbilities->isInvulnerable() );
     (void)fixture.apply( pHit );
-    SW_EXPECT_EQUAL( 90.0f, fixture.base( Rig::kHealth ) );
+    SW_EXPECT_EQUAL( 90.0f, fixture.base( AbilityFixture::kHealth ) );
     SW_EXPECT_EQUAL( 1u, cues );
 
-    shared_ptr<AbilityEffectDef> pHeal = Rig::makeEffect( EffectDurationPolicy::Instant );
-    Rig::addModifier( *pHeal, Rig::kHealth, AttributeModOp::Add, 5.0f );
+    shared_ptr<AbilityEffectDef> pHeal = AbilityFixture::makeEffect( EffectDurationPolicy::Instant );
+    AbilityFixture::addModifier( *pHeal, AbilityFixture::kHealth, AttributeModOp::Add, 5.0f );
     (void)fixture.apply( pHeal );
-    SW_EXPECT_EQUAL( 95.0f, fixture.base( Rig::kHealth ) );
+    SW_EXPECT_EQUAL( 95.0f, fixture.base( AbilityFixture::kHealth ) );
 }
 
 SW_TEST_CASE( AbilityEffectTest, CuesFollowThePhases )
 {
-    Rig                              fixture;
+    AbilityFixture                              fixture;
     vector<AbilityCuePhase> phases;
     Subscription                     subscription = fixture._pAbilities->registerAbilityCue( SW_DELEGATE_LAMBDA( AbilitySystemComponent::AbilityCueDelegate, [&]( const AbilityCueEvent& event )
                         { phases.push_back( event._phase ); } ) );
-    shared_ptr<AbilityEffectDef>     pDef         = Rig::makeEffect( EffectDurationPolicy::Infinite );
+    shared_ptr<AbilityEffectDef>     pDef         = AbilityFixture::makeEffect( EffectDurationPolicy::Infinite );
     pDef->_cueTags                                = Util::makeTags( { "Test.Cue.Aura"_tag } );
     const ActiveEffectHandle handle               = fixture.apply( pDef );
     SW_EXPECT_TRUE( fixture._pAbilities->removeActiveEffect( handle ) );
@@ -733,26 +732,26 @@ SW_TEST_CASE( AbilityEffectTest, CuesFollowThePhases )
 
 SW_TEST_CASE( AbilityEffectTest, CostChecksTheCurrentValue )
 {
-    Rig  fixture;
-    shared_ptr<AbilityEffectDef> pCost = Rig::makeEffect( EffectDurationPolicy::Instant );
-    Rig::addModifier( *pCost, Rig::kMana, AttributeModOp::Add, -60.0f );
+    AbilityFixture  fixture;
+    shared_ptr<AbilityEffectDef> pCost = AbilityFixture::makeEffect( EffectDurationPolicy::Instant );
+    AbilityFixture::addModifier( *pCost, AbilityFixture::kMana, AttributeModOp::Add, -60.0f );
     SW_EXPECT_FALSE( fixture._pAbilities->canApplyAttributeModifiers( fixture._pAbilities->makeOutgoingSpec( pCost ) ) );
-    SW_EXPECT_TRUE( fixture._pAbilities->setAttributeBaseValue( Rig::kMana, 60.0f ) );
+    SW_EXPECT_TRUE( fixture._pAbilities->setAttributeBaseValue( AbilityFixture::kMana, 60.0f ) );
     SW_EXPECT_TRUE( fixture._pAbilities->canApplyAttributeModifiers( fixture._pAbilities->makeOutgoingSpec( pCost ) ) );
-    shared_ptr<AbilityEffectDef> pMissing = Rig::makeEffect( EffectDurationPolicy::Instant );
-    Rig::addModifier( *pMissing, hashed_string( "Nope" ), AttributeModOp::Add, -1.0f );
+    shared_ptr<AbilityEffectDef> pMissing = AbilityFixture::makeEffect( EffectDurationPolicy::Instant );
+    AbilityFixture::addModifier( *pMissing, hashed_string( "Nope" ), AttributeModOp::Add, -1.0f );
     SW_EXPECT_FALSE( fixture._pAbilities->canApplyAttributeModifiers( fixture._pAbilities->makeOutgoingSpec( pMissing ) ) );
 }
 
 // 같은 어트리뷰트에 비용이 둘이면 합으로 본다. 하나씩 보면 통과한 뒤 음수가 된다.
 SW_TEST_CASE( AbilityEffectTest, CostSumsModifiersOfTheSameAttribute )
 {
-    Rig  fixture;
-    shared_ptr<AbilityEffectDef> pCost = Rig::makeEffect( EffectDurationPolicy::Instant );
-    Rig::addModifier( *pCost, Rig::kMana, AttributeModOp::Add, -30.0f );
-    Rig::addModifier( *pCost, Rig::kMana, AttributeModOp::Add, -30.0f );
+    AbilityFixture  fixture;
+    shared_ptr<AbilityEffectDef> pCost = AbilityFixture::makeEffect( EffectDurationPolicy::Instant );
+    AbilityFixture::addModifier( *pCost, AbilityFixture::kMana, AttributeModOp::Add, -30.0f );
+    AbilityFixture::addModifier( *pCost, AbilityFixture::kMana, AttributeModOp::Add, -30.0f );
     SW_EXPECT_FALSE( fixture._pAbilities->canApplyAttributeModifiers( fixture._pAbilities->makeOutgoingSpec( pCost ) ) );
-    SW_EXPECT_TRUE( fixture._pAbilities->setAttributeBaseValue( Rig::kMana, 60.0f ) );
+    SW_EXPECT_TRUE( fixture._pAbilities->setAttributeBaseValue( AbilityFixture::kMana, 60.0f ) );
     SW_EXPECT_TRUE( fixture._pAbilities->canApplyAttributeModifiers( fixture._pAbilities->makeOutgoingSpec( pCost ) ) );
 }
 
@@ -760,7 +759,7 @@ SW_TEST_CASE( AbilityEffectTest, CostSumsModifiersOfTheSameAttribute )
 
 SW_TEST_CASE( AbilityTest, GrantActivateEndAndClear )
 {
-    Rig           fixture;
+    AbilityFixture           fixture;
     ProbeAbility& ability = fixture.give();
     SW_EXPECT_EQUAL( 1u, ability._grantedCount );
     SW_EXPECT_EQUAL( 1u, fixture._pAbilities->getAbilityCount() );
@@ -786,7 +785,7 @@ SW_TEST_CASE( AbilityTest, GrantActivateEndAndClear )
 
 SW_TEST_CASE( AbilityTest, ClearingARunningAbilityCancelsIt )
 {
-    Rig                     fixture;
+    AbilityFixture                     fixture;
     uint32                  endedLater   = 0;
     Subscription            subscription = fixture._pAbilities->registerAbilityEnded( SW_DELEGATE_LAMBDA( AbilitySystemComponent::AbilityEndedDelegate, [&]( const Ability&, bool bCancelled )
                { endedLater += bCancelled ? 1u : 0u; } ) );
@@ -799,7 +798,7 @@ SW_TEST_CASE( AbilityTest, ClearingARunningAbilityCancelsIt )
 
 SW_TEST_CASE( AbilityTest, RetriggerRestartsARunningAbility )
 {
-    Rig        fixture;
+    AbilityFixture        fixture;
     AbilityDef config;
     config._bRetriggerInstancedAbility = SW_TRUE;
     ProbeAbility&           ability    = fixture.give( config );
@@ -812,7 +811,7 @@ SW_TEST_CASE( AbilityTest, RetriggerRestartsARunningAbility )
 
 SW_TEST_CASE( AbilityTest, PassiveActivatesWhenGranted )
 {
-    Rig        fixture;
+    AbilityFixture        fixture;
     AbilityDef config;
     config._bActivateOnGranted = SW_TRUE;
     SW_EXPECT_EQUAL( 1u, fixture.give( config )._activatedCount );
@@ -820,7 +819,7 @@ SW_TEST_CASE( AbilityTest, PassiveActivatesWhenGranted )
 
 SW_TEST_CASE( AbilityTest, TagConditionsDecideActivation )
 {
-    Rig         fixture;
+    AbilityFixture         fixture;
     const TagID stunned = "Test.State.Stunned"_tag;
     const TagID armed   = "Test.State.Armed"_tag;
     AbilityDef  config;
@@ -840,7 +839,7 @@ SW_TEST_CASE( AbilityTest, TagConditionsDecideActivation )
 
 SW_TEST_CASE( AbilityTest, RunningAbilityOwnsTagsBlocksAndCancelsOthers )
 {
-    Rig         fixture;
+    AbilityFixture         fixture;
     const TagID melee   = "Test.Ability.Melee"_tag;
     const TagID casting = "Test.State.Casting"_tag;
     AbilityDef  meleeConfig;
@@ -866,10 +865,10 @@ SW_TEST_CASE( AbilityTest, RunningAbilityOwnsTagsBlocksAndCancelsOthers )
 
 SW_TEST_CASE( AbilityTest, CostAndCooldownApplyOnCommit )
 {
-    Rig  fixture;
-    shared_ptr<AbilityEffectDef> pCost = Rig::makeEffect( EffectDurationPolicy::Instant );
-    Rig::addModifier( *pCost, Rig::kMana, AttributeModOp::Add, -30.0f );
-    shared_ptr<AbilityEffectDef> pCooldown = Rig::makeEffect( EffectDurationPolicy::HasDuration, Duration::fromSeconds( 1.0f ) );
+    AbilityFixture  fixture;
+    shared_ptr<AbilityEffectDef> pCost = AbilityFixture::makeEffect( EffectDurationPolicy::Instant );
+    AbilityFixture::addModifier( *pCost, AbilityFixture::kMana, AttributeModOp::Add, -30.0f );
+    shared_ptr<AbilityEffectDef> pCooldown = AbilityFixture::makeEffect( EffectDurationPolicy::HasDuration, Duration::fromSeconds( 1.0f ) );
     pCooldown->_grantedTags = Util::makeTags( { "Test.Cooldown.Fire"_tag } );
     AbilityDef config;
     config._pCostEffect            = pCost;
@@ -880,19 +879,19 @@ SW_TEST_CASE( AbilityTest, CostAndCooldownApplyOnCommit )
     const AbilitySpecHandle handle = ability.getSpecHandle();
 
     SW_REQUIRE_TRUE( fixture._pAbilities->tryActivateAbility( handle ) == AbilityActivationResult::Activated );
-    SW_EXPECT_EQUAL( 20.0f, fixture.base( Rig::kMana ) );
+    SW_EXPECT_EQUAL( 20.0f, fixture.base( AbilityFixture::kMana ) );
     SW_EXPECT_TRUE( ability.isOnCooldown() );
     SW_EXPECT_NEAR( 1.0f, ability.getCooldownRemaining(), 1e-4f );
     SW_EXPECT_TRUE( fixture._pAbilities->tryActivateAbility( handle ) == AbilityActivationResult::OnCooldown );
 
     fixture._pAbilities->advanceTime( GameSeconds{ 1.5f } );
     SW_EXPECT_TRUE( fixture._pAbilities->tryActivateAbility( handle ) == AbilityActivationResult::CannotAffordCost );
-    SW_EXPECT_EQUAL( 20.0f, fixture.base( Rig::kMana ) );
+    SW_EXPECT_EQUAL( 20.0f, fixture.base( AbilityFixture::kMana ) );
 }
 
 SW_TEST_CASE( AbilityTest, InputPressActivatesAndReleaseIsDelivered )
 {
-    Rig           fixture;
+    AbilityFixture           fixture;
     ProbeAbility& ability = fixture.give( AbilityDef{}, 3 );
     fixture._pAbilities->abilityInputPressed( 9 );
     SW_EXPECT_EQUAL( 0u, ability._activatedCount );
@@ -909,7 +908,7 @@ SW_TEST_CASE( AbilityTest, InputPressActivatesAndReleaseIsDelivered )
 
 SW_TEST_CASE( AbilityTest, EventsTriggerByTagHierarchy )
 {
-    Rig        fixture;
+    AbilityFixture        fixture;
     AbilityDef config;
     config._triggerEventTags = Util::makeTags( { "Test.Event.Hit"_tag } );
     ProbeAbility& ability    = fixture.give( config );
@@ -924,7 +923,7 @@ SW_TEST_CASE( AbilityTest, EventsTriggerByTagHierarchy )
 // 구독자는 그 태그와 조상 태그로 받는다. 형제 태그는 받지 않는다.
 SW_TEST_CASE( AbilityTest, EventSubscribersHearDescendants )
 {
-    Rig          fixture;
+    AbilityFixture          fixture;
     uint32       parent              = 0;
     uint32       sibling             = 0;
     Subscription parentSubscription  = fixture._pAbilities->registerGameplayEvent( "Test.Event.Hit"_tag, SW_DELEGATE_LAMBDA( AbilitySystemComponent::AbilityEventDelegate, [&]( const AbilityEventData& )
@@ -938,7 +937,7 @@ SW_TEST_CASE( AbilityTest, EventSubscribersHearDescendants )
 
 SW_TEST_CASE( AbilityTest, OwnedTagTriggersOnlyWhenItAppears )
 {
-    Rig         fixture;
+    AbilityFixture         fixture;
     const TagID burning = "Test.State.Burning"_tag;
     AbilityDef  config;
     config._ownedTagTriggerTags = Util::makeTags( { burning } );
@@ -952,7 +951,7 @@ SW_TEST_CASE( AbilityTest, OwnedTagTriggersOnlyWhenItAppears )
 
 SW_TEST_CASE( AbilityTest, ActivateByTagAndCancelAll )
 {
-    Rig         fixture;
+    AbilityFixture         fixture;
     const TagID melee = "Test.Ability.Melee"_tag;
     AbilityDef  config;
     config._abilityTags   = Util::makeTags( { "Test.Ability.Melee.Swing"_tag } );
@@ -970,7 +969,7 @@ SW_TEST_CASE( AbilityTest, ActivateByTagAndCancelAll )
 // 어빌리티가 콜백 안에서 자기를 치워도 순회가 깨지지 않는다.
 SW_TEST_CASE( AbilityTest, RemovalDuringCallbacksIsDeferred )
 {
-    Rig                     fixture;
+    AbilityFixture                     fixture;
     AbilitySystemComponent* pAbilities   = fixture._pAbilities;
     uint32                  ends         = 0;
     ProbeAbility&           first        = fixture.give();
@@ -995,13 +994,13 @@ SW_TEST_CASE( AbilityTest, RemovalDuringCallbacksIsDeferred )
  */
 SW_TEST_CASE( AbilityTest, IdleComponentStopsTicking )
 {
-    Rig fixture;
+    AbilityFixture fixture;
     SW_EXPECT_FALSE( fixture._pAbilities->canEverTick() );
 
-    (void)fixture.apply( Rig::makeEffect( EffectDurationPolicy::Infinite ) );
+    (void)fixture.apply( AbilityFixture::makeEffect( EffectDurationPolicy::Infinite ) );
     SW_EXPECT_FALSE( fixture._pAbilities->canEverTick() ); // 시간으로 움직이지 않는다
 
-    const shared_ptr<AbilityEffectDef> pTimed = Rig::makeEffect( EffectDurationPolicy::HasDuration, Duration::fromSeconds( 1.0f ) );
+    const shared_ptr<AbilityEffectDef> pTimed = AbilityFixture::makeEffect( EffectDurationPolicy::HasDuration, Duration::fromSeconds( 1.0f ) );
     const ActiveEffectHandle handle = fixture.apply( pTimed );
     SW_EXPECT_TRUE( fixture._pAbilities->canEverTick() );
     fixture._pAbilities->advanceTime( GameSeconds{ 1.1f } );
