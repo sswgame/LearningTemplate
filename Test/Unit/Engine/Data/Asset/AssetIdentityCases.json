@@ -229,6 +229,39 @@
             }
         },
         {
+            "_name": "two-table-rows-at-one-place-are-a-defect-of-the-later-meta",
+            "_fileList": [
+                {
+                    "_assetID": "raw/game/x/models/pine.glb",
+                    "_text": ""
+                },
+                {
+                    "_assetID": "raw/game/x/models/pine.glb.meta",
+                    "_text": "<AssetMeta _guid=\"0123456789abcdef0000000000000030\" _source=\"pine.glb\">\n\t<_outputs>\n\t\t<AssetImportOutput _name=\".mesh\" _guid=\"0123456789abcdef0000000000000031\" />\n\t</_outputs>\n</AssetMeta>"
+                },
+                {
+                    "_assetID": "raw/game/x/models/pine.gltf",
+                    "_text": ""
+                },
+                {
+                    "_assetID": "raw/game/x/models/pine.gltf.meta",
+                    "_text": "<AssetMeta _guid=\"0123456789abcdef0000000000000032\" _source=\"pine.gltf\">\n\t<_outputs>\n\t\t<AssetImportOutput _name=\".mesh\" _guid=\"0123456789abcdef0000000000000033\" />\n\t</_outputs>\n</AssetMeta>"
+                }
+            ],
+            "_issues": [
+                {
+                    "_type": "invalid-meta",
+                    "_assetID": "raw/game/x/models/pine.gltf.meta",
+                    "_otherAssetID": ""
+                }
+            ],
+            "_guidMap": {
+                "0123456789abcdef0000000000000030": "raw/game/x/models/pine.glb",
+                "0123456789abcdef0000000000000031": "game/x/models/pine.mesh",
+                "0123456789abcdef0000000000000032": "raw/game/x/models/pine.gltf"
+            }
+        },
+        {
             "_name": "redirect-table-identity-rows",
             "_fileList": [
                 {
