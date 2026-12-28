@@ -423,7 +423,7 @@ def setup_render_doc() -> Path | None:
     """
     RenderDoc 휴대용 판(zip, 관리자 권한 없음)을 `Tools/RenderDoc` 에 받는다. 이미 있으면 그대로 둔다. Windows 만 받고 다른 OS 는 None 이다.
     압축 안에 `RenderDoc_<판>_64/` 폴더가 하나 있어 빈 임시 폴더에 푼 뒤 그 폴더를 옮긴다(반쯤 풀린 폴더를 남기지 않는다).
-    런타임 `RenderDocCapture` 가 같은 자리(`Tools/RenderDoc`)를 본다. 자리를 바꾸면 그 상수도 바꾼다.
+    런타임 `RenderDocCapture` 는 같은 표 칸(`renderdoc_tools_subdir`)을 configure 때 읽는다(`config::kDirToolsRenderDoc`).
     """
     if not is_windows_host():
         return None   # Linux 는 배포판 꾸러미(librenderdoc.so)를 동적 링커가 찾는다

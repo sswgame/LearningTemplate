@@ -116,7 +116,13 @@ set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
 	"${CMAKE_SOURCE_DIR}/${SW_FILE_RUNTIME_RENDER_QUALITY}"
 	"${CMAKE_SOURCE_DIR}/Config/Build/CookContract.json"
 	"${CMAKE_SOURCE_DIR}/Config/Build/ProcessExitCodes.json"
+	"${CMAKE_SOURCE_DIR}/Config/Environment/SearchPaths.defaults.json"
 )
+
+# setup 이 RenderDoc 을 받는 자리를 런타임(`RenderDocCapture`)도 본다. 원본은 setup 이 읽는 표 하나다.
+file(READ "${CMAKE_SOURCE_DIR}/Config/Environment/SearchPaths.defaults.json" search_paths_json)
+string(JSON SW_DIR_TOOLS_RENDERDOC GET "${search_paths_json}" renderdoc_tools_subdir)
+unset(search_paths_json)
 
 # ------------------------------------------------------------------------------
 # 4) ConfigConstants.h — 위 변수로 C++ 경로 · 키 상수를 만든다(경로 조립은 템플릿 ConfigConstants.h.in 이 한다)

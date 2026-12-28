@@ -29,6 +29,7 @@
 #include "Dev/Tools/Client/Automation/Scenario/AutomationUserDataRoot.h"
 #include "Dev/Tools/Client/Shader/ShaderHotReloadSubsystem.h"
 #include "Dev/Tools/DevToolsArguments.h"
+#include "Dev/Tools/RenderDoc/RenderDocCapture.h"
 
 #include "Engine/Base/Module/IDevToolsModule.h"
 #include "Engine/Base/Module/ModuleSubsystemAutoRegister.h"
@@ -249,19 +250,19 @@ namespace sw
     {
         if ( _pEngineRenderer == nullptr || _pRunner == nullptr )
             return;
-        // 보는 사람이 없으면 내보내지 않는다(그림 · 사진은 같다). 표시 경로를 보는 시나리오는 매 프레임 내보낸다. 지켜보는 실행(-unattended 없음)은 늘 보이고
-        // `gv_scenarioPresentInterval` 프레임마다 내보낸다(배속 — `begin` 이 1 이상인지 확인했다).
+        // 보는 사람이 없으면 내보내지 않는다(그림 · 사진은 같다 — `isPresentSkippable`). 표시 경로를 보는 시나리오는 매 프레임 내보낸다. 지켜보는 실행
+        // (-unattended 없음)은 늘 보이고 `gv_scenarioPresentInterval` 프레임마다 내보낸다(배속 — `begin` 이 1 이상인지 확인했다).
         const bool   bPresents       = _pRunner->getScenario().getTestParams()._bPresents;
-        const bool   bPresentSkipped = _bUnattended && bPresents == false;
-        const uint32 presentInterval = bPresentSkipped ? 0u : ( bPresents ? 1u : static_cast<uint32>( gv_scenarioPresentInterval ) );
+        const bool   bPresentSkipped = isPresentSkippable( _bUnattended, bPresents, RenderDocCapture::isAvailable() );
+        const uint32 presentInterval = bPresentSkipped ? 0u : ( bPresents || _bUnattended ? 1u : static_cast<uint32>( gv_scenarioPresentInterval ) );
         _pEngineRenderer->setPresentInterval( presentInterval );
         // Present 캡처는 단계마다 정한다(기본 켬). 끈 단계(`presentCapture="false"`)는 사진을 찍는 프레임만 캡처를 켜는 길을 본다 — 다음 단계가 다시 켠다.
         _pEngineRenderer->setScenarioCaptureEnabled( _pRunner->getScenario().getTestParams()._bKeepsPresentCapture );
-        // 무인 실행은 창도 띄우지 않는다(App 이 띄우지 않았다 — 언리얼 -RenderOffScreen). 내보내는 단계만 메인 창을 보이고, 다음 단계가 다시 정한다.
+        // 무인 실행은 창도 띄우지 않는다(App 이 띄우지 않았다 — 언리얼 -RenderOffScreen). 표시 경로를 보는 단계만 메인 창을 보이고, 다음 단계가 다시 정한다.
         const MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
         GenericWindow* const             pWindow     = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
         if ( _bUnattended && pWindow != nullptr )
-            pWindow->showWindow( bPresentSkipped == false );
+            pWindow->showWindow( bPresents );
     }
 
     bool AutomationSessionSubsystem::begin( string_view scenarioArgument, const AbsolutePath& reportPath, ScenarioFailurePolicy failurePolicy )
