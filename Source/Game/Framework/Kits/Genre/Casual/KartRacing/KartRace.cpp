@@ -1259,13 +1259,13 @@ namespace sw
         frame._throttle = KartRaceInternal::encodeAxis( input._throttle );
         frame._steer    = KartRaceInternal::encodeAxis( input._steer );
         if ( input._bDriftHeld != SW_FALSE )
-            frame._buttons |= kButtonDrift;
+            frame._buttons = EnumUtil::setFlag( frame._buttons, KartGhostButton::Drift );
         if ( input._bBoostPressed != SW_FALSE )
-            frame._buttons |= kButtonBoost;
+            frame._buttons = EnumUtil::setFlag( frame._buttons, KartGhostButton::Boost );
         if ( input._bJumpPressed != SW_FALSE )
-            frame._buttons |= kButtonJump;
+            frame._buttons = EnumUtil::setFlag( frame._buttons, KartGhostButton::Jump );
         if ( bUseItem )
-            frame._buttons |= kButtonUseItem;
+            frame._buttons = EnumUtil::setFlag( frame._buttons, KartGhostButton::UseItem );
         return frame;
     }
 
@@ -1274,9 +1274,9 @@ namespace sw
         KinematicVehicleInput input;
         input._throttle      = KartRaceInternal::decodeAxis( frame._throttle );
         input._steer         = KartRaceInternal::decodeAxis( frame._steer );
-        input._bDriftHeld    = ( frame._buttons & kButtonDrift ) != 0 ? SW_TRUE : SW_FALSE;
-        input._bBoostPressed = ( frame._buttons & kButtonBoost ) != 0 ? SW_TRUE : SW_FALSE;
-        input._bJumpPressed  = ( frame._buttons & kButtonJump ) != 0 ? SW_TRUE : SW_FALSE;
+        input._bDriftHeld    = EnumUtil::hasAnyFlag( frame._buttons, KartGhostButton::Drift ) ? SW_TRUE : SW_FALSE;
+        input._bBoostPressed = EnumUtil::hasAnyFlag( frame._buttons, KartGhostButton::Boost ) ? SW_TRUE : SW_FALSE;
+        input._bJumpPressed  = EnumUtil::hasAnyFlag( frame._buttons, KartGhostButton::Jump ) ? SW_TRUE : SW_FALSE;
         return input;
     }
 
@@ -1285,7 +1285,7 @@ namespace sw
         const bool bAxesWritten = writer.writeInt( frame._throttle, -KartRaceInternal::kAxisQuantizeLimit, KartRaceInternal::kAxisQuantizeLimit ) && writer.writeInt( frame._steer, -KartRaceInternal::kAxisQuantizeLimit, KartRaceInternal::kAxisQuantizeLimit );
         if ( bAxesWritten == false )
             return false;
-        writer.writeBits( frame._buttons, KartRaceInternal::kButtonBits );
+        writer.writeBits( static_cast<uint8>( frame._buttons ), KartRaceInternal::kButtonBits );
         return true;
     }
 
@@ -1297,7 +1297,7 @@ namespace sw
         steer    = reader.readInt( -KartRaceInternal::kAxisQuantizeLimit, KartRaceInternal::kAxisQuantizeLimit );
         if ( reader.hasFailed() )
             return false;
-        const uint8 buttons = static_cast<uint8>( reader.readBits( KartRaceInternal::kButtonBits ) );
+        const KartGhostButton buttons = static_cast<KartGhostButton>( reader.readBits( KartRaceInternal::kButtonBits ) );
         if ( reader.hasFailed() )
             return false;
         outFrame._throttle = static_cast<int8>( throttle );

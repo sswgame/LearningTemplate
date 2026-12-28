@@ -318,20 +318,20 @@ namespace sw
          * @brief 세터 세 개가 공통으로 쓰는 본체입니다. 비트 하나(`SceneTransformPage::LocalValueBit`)에 해당하는 로컬 값을 씁니다.
          * @details 병렬 틱 중이면 `writeTickTransform` 으로 가고, 아니면 슬롯에 쓰고(같은 값이면 건너뜀) 더티로 표시한다.
          */
-        void setLocalValue( uint8 bit, const float3& value );
+        void setLocalValue( SceneTransformPage::LocalValueBit bit, const float3& value );
         /**
          * @brief 병렬 틱 중의 세터 한 건을 처리합니다. 이 컴포넌트의 오브젝트를 틱하는 스레드이면 슬롯의 대기 위치에 바로 쓰고, 아니면 쓰기 큐에 넣습니다.
          * @details 대기 위치는 슬롯의 주인 오브젝트를 틱하는 스레드만 쓴다(한 오브젝트의 항목은 한 워커가 실행한다). 그래서 잠금 없이 쓰고, 슬롯이
          *          처음 대기에 들어갈 때만 그 스레드의 대기 목록에 번호를 올린다. 틱 중에 다른 스레드가 읽는 로컬과 월드 값은 그대로다(틱 전 값).
          *          다른 오브젝트의 컴포넌트에 쓰는 것은 두 스레드가 한 슬롯에 쓸 수 있으므로 쓰기 큐로 보낸다.
          */
-        void writeTickTransform( uint8 bit, const float3& value );
+        void writeTickTransform( SceneTransformPage::LocalValueBit bit, const float3& value );
         /** @brief 페이지 안에서의 슬롯 위치입니다. */
         uint32 getPageIndex() const { return _transformSlot & SceneTransformPage::kSlotMask; }
         /** @brief 월드가 다시 합성된 직후 부릅니다. 슬롯의 프리미티브에 렌더 더티를 기록하고, 알림이 켜져 있으면 `onWorldTransformUpdated` 를 부릅니다. */
         void notifyWorldTransformUpdated();
         /** @brief 슬롯 플래그 비트 하나를 켜거나 끕니다(게임 스레드, 구조 변경 때). */
-        void setTransformFlag( uint8 flag, bool bOn );
+        void setTransformFlag( SceneTransformPage::SlotFlag flag, bool bOn );
         /**
          * @brief 틱 중의 쓰기 한 건을 자기 스레드 슬롯의 쓰기 큐에 넣습니다(`writeTickTransform` 에서 다른 오브젝트에 쓰는 경로). 핸들과 대상 포인터는 여기서 채웁니다.
          * @details 큐에 쌓인 건은 같은 `tick()` 안에서 적용되므로 대상 포인터를 믿어도 된다(파괴는 틱 밖에서만 메모리를 해제한다).
@@ -488,7 +488,7 @@ namespace sw
         void setZeroOriginPosition( const float3& position ) const;
 
     private:
-        void write( uint8 bit, const float3& value ) const;
+        void write( SceneTransformPage::LocalValueBit bit, const float3& value ) const;
 
     private:
         SceneTransformPage* _pPage;

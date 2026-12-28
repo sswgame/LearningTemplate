@@ -283,7 +283,7 @@ namespace sw
 
     bool DebugHUDSectionState::isSectionShown( string_view stateText, const DebugHUDSectionRegistration& registration )
     {
-        bool        bShown = ( registration._flags & DebugHUDSectionFlag::kDefaultOn ) != 0;
+        bool        bShown = registration.hasFlag( DebugHUDSectionFlag::DefaultOn );
         size_t      offset = 0;
         string_view token{};
         while ( StringUtil::takeToken( stateText, offset, DebugHUDRegistrySubsystemInternal::kSeparators, StringUtil::kSplitDropEmpty, token ) )

@@ -60,7 +60,7 @@ SW_TEST_CASE( PlatformerDropThroughTest, DownJumpFallsThroughTheLedge )
     SW_REQUIRE_TRUE( motor.isGrounded() );
 
     motor.update( map, PlatformerDropThroughTestUtil::makeDownJump(), sw::GameSeconds{ PlatformerDropThroughTestUtil::kStep } );
-    SW_EXPECT_FALSE( motor.hasEvent( sw::PlatformerEvent::kJumped ) );
+    SW_EXPECT_FALSE( motor.hasEvent( sw::PlatformerEvent::Jumped ) );
     for ( int32 tick = 0; tick < 60; ++tick )
     {
         motor.update( map, sw::PlatformerInput{}, sw::GameSeconds{ PlatformerDropThroughTestUtil::kStep } );
@@ -76,7 +76,7 @@ SW_TEST_CASE( PlatformerDropThroughTest, DownJumpOnSolidFloorStillJumps )
     SW_REQUIRE_TRUE( motor.isGrounded() );
 
     motor.update( map, PlatformerDropThroughTestUtil::makeDownJump(), sw::GameSeconds{ PlatformerDropThroughTestUtil::kStep } );
-    SW_EXPECT_TRUE( motor.hasEvent( sw::PlatformerEvent::kJumped ) );
+    SW_EXPECT_TRUE( motor.hasEvent( sw::PlatformerEvent::Jumped ) );
 }
 
 // 땅에서 아래만 누른 대시는 바닥에 막히지 않고 바라보는 쪽으로 간다.
@@ -90,7 +90,7 @@ SW_TEST_CASE( PlatformerDropThroughTest, DownDashOnTheGroundGoesForward )
     input._move         = sw::float2{ 0.0f, -1.0f };
     input._bDashPressed = SW_TRUE;
     motor.update( map, input, sw::GameSeconds{ PlatformerDropThroughTestUtil::kStep } );
-    SW_EXPECT_TRUE( motor.hasEvent( sw::PlatformerEvent::kDashed ) );
+    SW_EXPECT_TRUE( motor.hasEvent( sw::PlatformerEvent::Dashed ) );
     SW_EXPECT_TRUE( motor.getVelocity()._x > 0.0f );
 }
 

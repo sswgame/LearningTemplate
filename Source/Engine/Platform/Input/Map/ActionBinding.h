@@ -18,6 +18,7 @@
 #include "Engine/Platform/Input/Core/GamepadButton.h"
 #include "Engine/Platform/Input/Core/Key.h"
 #include "Engine/Platform/Input/IInputDevice.h"
+#include "Engine/Platform/Input/RawInputEvent.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -272,9 +273,9 @@ namespace sw
         BindingType      _type{ BindingType::SingleSlot };
         ActionTrigger    _trigger{ ActionTrigger::Pressed };
         uint8            _deviceIndex{ 0 };
-        uint8            _modifierMask{ 0 }; /**< ModifierKey::Ctrl | Shift | Alt | Super */
-        hashed_string    _holdAction{};      /**< GamepadGyro2D: 조준 중을 판정할 액션 */
-        InputKey         _slots[4]{};        /**< SingleSlot[0], Axis1D[0=Neg,1=Pos], Vector2D[0=Up,1=Down,2=Left,3=Right], Chord[0=Mod,1=Trig] */
+        ModifierKey      _modifierMask{ ModifierKey::None }; /**< ModifierKey::Ctrl | Shift | Alt | Super */
+        hashed_string    _holdAction{};                      /**< GamepadGyro2D: 조준 중을 판정할 액션 */
+        InputKey         _slots[4]{};                        /**< SingleSlot[0], Axis1D[0=Neg,1=Pos], Vector2D[0=Up,1=Down,2=Left,3=Right], Chord[0=Mod,1=Trig] */
         GamepadStick     _stick{ GamepadStick::Left };
         GamepadStickAxis _stickAxis{ GamepadStickAxis::Both }; /**< GamepadStick2D: 내는 성분. X · Y 면 그 성분이 1D 값(x)이다. */
         float32          _deadzone{ 0.0f };                    /**< Vector2DComposite · VirtualJoystick2D 의 안쪽 데드존. 스틱은 `_stickDeadzone` 이다. */

@@ -142,6 +142,6 @@ namespace sw
     }
 
     SW_DEV_COMMAND( OverdrawMeasure, "overdraw.measure", "overdraw.measure [layers]", "Count overdraw layers of the next frame (view mode Overdraw)", &OverdrawMeasureSubsystemInternal::runMeasure );
-    SW_DEBUG_HUD_SECTION( overdraw, "overdraw", "Overdraw numbers", OverdrawMeasureSubsystemInternal::kSectionOrder, DebugHUDSectionFlag::kNone, &OverdrawMeasureSubsystemInternal::writeOverdraw );
+    SW_DEBUG_HUD_SECTION( overdraw, "overdraw", "Overdraw numbers", OverdrawMeasureSubsystemInternal::kSectionOrder, DebugHUDSectionFlag::None, &OverdrawMeasureSubsystemInternal::writeOverdraw );
     SW_AUTOMATION_WATCH( overdrawMaxLayers, "Overdraw.MaxLayers", "Most layers any pixel of the last overdraw.measure shot was drawn (0 before a result)", &OverdrawMeasureSubsystemInternal::tryGetMaxLayers, Render );
 } // namespace sw

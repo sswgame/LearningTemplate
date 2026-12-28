@@ -608,7 +608,7 @@ namespace sw
                 for ( const PropertyInfo& prop : typeInfo.getProperties() )
                 {
                     // 글 목록 칸의 InheritKey 는 그 목록 안의 열쇠다(원소의 열쇠 칸이 아니다)
-                    if ( prop._metadata->hasFlag( PropertyMetadataFlag::kInheritKey ) && prop._bIsContainer != SW_TRUE )
+                    if ( prop._metadata->hasFlag( PropertyMetadataFlag::InheritKey ) && prop._bIsContainer != SW_TRUE )
                         return &prop;
                 }
                 return nullptr;
@@ -621,7 +621,7 @@ namespace sw
                 for ( const PropertyInfo& prop : typeInfo.getProperties() )
                 {
                     // 열쇠 칸은 목록 원소를 쓸 때 따로 적는다 — 남기는 칸에 넣으면 바뀌지 않은 원소도 "내용이 있다" 로 보여 자식 파일에 모두 적힌다
-                    if ( prop._metadata->hasFlag( PropertyMetadataFlag::kRequired ) && prop._metadata->hasFlag( PropertyMetadataFlag::kInheritKey ) == false )
+                    if ( prop._metadata->hasFlag( PropertyMetadataFlag::Required ) && prop._metadata->hasFlag( PropertyMetadataFlag::InheritKey ) == false )
                         outValue._keptAttributes.emplace_back( prop._name.c_str() );
                     const bool      bContainer = prop._bIsContainer == SW_TRUE;
                     const bool      bSequence  = prop.findFlatSequence() != nullptr;
@@ -632,7 +632,7 @@ namespace sw
                         pFieldType = ValueSerializer::findNestedObjectType( prop._container._elementTypeName, prop.findElementBinding(), context );
                     // 글 목록(글 · 경로 원소)에 InheritKey 를 달면 원소의 글이 열쇠다 — 손 형식의 `kTextKey` 목록과 같은 규칙
                     const bool bTextList = bSequence && pFieldType == nullptr;
-                    if ( bTextList && prop._metadata->hasFlag( PropertyMetadataFlag::kInheritKey ) )
+                    if ( bTextList && prop._metadata->hasFlag( PropertyMetadataFlag::InheritKey ) )
                     {
                         outValue._children.push_back( DataInheritanceSchema::makeKeyedList( prop._name.c_str(), DataInheritanceSchema::kTextKey ) );
                         continue;

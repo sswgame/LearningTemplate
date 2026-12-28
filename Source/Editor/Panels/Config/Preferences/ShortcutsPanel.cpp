@@ -57,8 +57,8 @@ namespace sw::editor
         // 수정 키만 누른 동안은 조합이 아니다 — 기다린다.
         if ( _capture.isWaitingForChord() == false )
             return;
-        Key   pressedKey      = Key::Unknown;
-        uint8 pressedModifier = ModifierKey::None;
+        Key         pressedKey      = Key::Unknown;
+        ModifierKey pressedModifier = ModifierKey::None;
         if ( ImGuiKeyForward::findPressedChord( pressedKey, pressedModifier ) )
             _capture.submitChord( bindings, pressedKey, pressedModifier );
     }

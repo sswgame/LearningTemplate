@@ -35,7 +35,7 @@ namespace sw
         bool bComplete = true;
         for ( const PropertyInfo& prop : typeInfo.getProperties() )
         {
-            if ( prop._metadata->hasFlag( PropertyMetadataFlag::kRequired ) == false )
+            if ( prop._metadata->hasFlag( PropertyMetadataFlag::Required ) == false )
                 continue;
             const DataPath* pValue = prop.getValuePointer<DataPath>( pTable );
             if ( pValue == nullptr || pValue->isSet() == false )

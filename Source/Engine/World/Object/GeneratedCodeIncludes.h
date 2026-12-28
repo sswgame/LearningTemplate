@@ -54,13 +54,13 @@ namespace sw::generated
         template <typename T>
         static constexpr TypeDesc makeTypeDesc( const utf8* pName, const utf8* pFullyQualifiedName, const utf8* pParentFullyQualifiedName, const utf8* pModuleName )
         {
-            uint32 flags = ::sw::HasSerializeState<T>::value ? TypeDescFlag::kOverridesSerializeState : 0u;
+            TypeDescFlag flags = ::sw::HasSerializeState<T>::value ? TypeDescFlag::OverridesSerializeState : TypeDescFlag::None;
             if constexpr ( std::is_base_of_v<::sw::Component, T> )
             {
-                flags |= ::sw::HasOnTickOverride_v<T> ? TypeDescFlag::kOverridesTick : 0u;
-                flags |= ::sw::HasOnSubTickOverride_v<T> ? TypeDescFlag::kOverridesSubTick : 0u;
-                flags |= ::sw::HasRegistryList<T>::value ? TypeDescFlag::kRegisteredComponent : 0u;
-                flags |= T::kStateBytesRoot ? TypeDescFlag::kStateBytesRoot : 0u;
+                flags = EnumUtil::setFlag( flags, ::sw::HasOnTickOverride_v<T> ? TypeDescFlag::OverridesTick : TypeDescFlag::None );
+                flags = EnumUtil::setFlag( flags, ::sw::HasOnSubTickOverride_v<T> ? TypeDescFlag::OverridesSubTick : TypeDescFlag::None );
+                flags = EnumUtil::setFlag( flags, ::sw::HasRegistryList<T>::value ? TypeDescFlag::RegisteredComponent : TypeDescFlag::None );
+                flags = EnumUtil::setFlag( flags, T::kStateBytesRoot ? TypeDescFlag::StateBytesRoot : TypeDescFlag::None );
             }
             return TypeDesc::of<T>( pName, pFullyQualifiedName, pParentFullyQualifiedName, pModuleName ).withFlags( flags );
         }

@@ -1215,7 +1215,7 @@ namespace sw
         // 칸 차례는 엔진 `PropertyMetadataDesc` 와 같다. 슬라이더 범위는 에디터 메타데이터다 — 개발 전용 단위가 낸다(`collectTypeEditorRows`).
         // 숫자가 아닌 경계 중 이 타입의 필드 하나를 가리키는 것은 인스턴스에서 읽는 함수다(인스펙터와 읽기 공통 끝이 그 값으로 막는다).
         const string cells = CodeEmit::cellList( {
-            { CodeEmit::flagExpr( output._flags, "PropertyMetadataFlag" ), "0u" },
+            { CodeEmit::flagExpr( output._flags, "PropertyMetadataFlag" ), "PropertyMetadataFlag::None" },
             { prop._bHasMinRange != SW_FALSE ? CodeEmit::floatLiteral( prop._minRange ) : string( "0.0f" ), "0.0f" },
             { prop._bHasMaxRange != SW_FALSE ? CodeEmit::floatLiteral( prop._maxRange ) : string( "1.0f" ), "1.0f" },
             { unit, "ReflectUnitType::None" },

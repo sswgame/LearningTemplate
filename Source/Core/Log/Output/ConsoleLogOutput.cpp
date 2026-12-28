@@ -22,35 +22,37 @@ namespace sw
     {
         struct ConsoleLogOutputInternal
         {
-            /** @brief 깃발 비트입니다 — 줄마다 비운다(`setFlushEveryLine`). */
-            static constexpr uint32 kFlagFlushEveryLine = 1u;
-            /** @brief 깃발 비트입니다 — 쓰지 않는다(`setMuted`). */
-            static constexpr uint32 kFlagMuted = 2u;
             /** @brief 두 깃발을 한 원자에 모았다 — 프로세스 전역이다. */
             static inline atomic<uint32> s_flags{ 0 };
 
-            static void setFlag( uint32 flag, bool bOn )
+            enum class Flag : uint32
+            {
+                FlushEveryLine = 1u << 0, ///< 줄마다 비운다(`setFlushEveryLine`)
+                Muted          = 1u << 1, ///< 쓰지 않는다(`setMuted`)
+            };
+
+            static void setFlag( Flag flag, bool bOn )
             {
                 if ( bOn )
-                    s_flags.fetch_or( flag, std::memory_order_relaxed );
+                    s_flags.fetch_or( static_cast<uint32>( flag ), std::memory_order_relaxed );
                 else
-                    s_flags.fetch_and( ~flag, std::memory_order_relaxed );
+                    s_flags.fetch_and( ~static_cast<uint32>( flag ), std::memory_order_relaxed );
             }
-            static bool hasFlag( uint32 flag ) { return ( s_flags.load( std::memory_order_relaxed ) & flag ) != 0; }
+            static bool hasFlag( Flag flag ) { return ( s_flags.load( std::memory_order_relaxed ) & static_cast<uint32>( flag ) ) != 0; }
 
             /** @brief 이 수준의 줄을 바로 비우는가 — Error 는 늘, 나머지는 `setFlushEveryLine` 일 때. */
-            static bool shouldFlush( LogLevel level ) { return level == LogLevel::Error || hasFlag( kFlagFlushEveryLine ); }
+            static bool shouldFlush( LogLevel level ) { return level == LogLevel::Error || hasFlag( Flag::FlushEveryLine ); }
         };
     } // namespace
 
     void ConsoleLogOutput::setFlushEveryLine( bool bFlushEveryLine )
     {
-        ConsoleLogOutputInternal::setFlag( ConsoleLogOutputInternal::kFlagFlushEveryLine, bFlushEveryLine );
+        ConsoleLogOutputInternal::setFlag( ConsoleLogOutputInternal::Flag::FlushEveryLine, bFlushEveryLine );
     }
 
     void ConsoleLogOutput::setMuted( bool bMuted )
     {
-        ConsoleLogOutputInternal::setFlag( ConsoleLogOutputInternal::kFlagMuted, bMuted );
+        ConsoleLogOutputInternal::setFlag( ConsoleLogOutputInternal::Flag::Muted, bMuted );
     }
 
     ConsoleLogOutput::ConsoleLogOutput()
@@ -112,7 +114,7 @@ namespace sw
 
     void ConsoleLogOutput::write( const LogRecord& record )
     {
-        if ( ConsoleLogOutputInternal::hasFlag( ConsoleLogOutputInternal::kFlagMuted ) )
+        if ( ConsoleLogOutputInternal::hasFlag( ConsoleLogOutputInternal::Flag::Muted ) )
             return;
         ScopedLock<mutex> lock{ _mutex };
         writeLocked( record );
@@ -120,7 +122,7 @@ namespace sw
 
     void ConsoleLogOutput::writeWithoutWaiting( const LogRecord& record )
     {
-        if ( ConsoleLogOutputInternal::hasFlag( ConsoleLogOutputInternal::kFlagMuted ) || _mutex.try_lock() == false )
+        if ( ConsoleLogOutputInternal::hasFlag( ConsoleLogOutputInternal::Flag::Muted ) || _mutex.try_lock() == false )
             return;
         writeLocked( record );
         _mutex.unlock();

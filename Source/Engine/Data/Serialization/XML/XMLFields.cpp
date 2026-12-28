@@ -58,7 +58,7 @@ namespace sw
                 }
                 for ( ; propIndex < properties.size(); ++propIndex )
                 {
-                    if ( properties[propIndex]._metadata->hasFlag( PropertyMetadataFlag::kRequired ) )
+                    if ( properties[propIndex]._metadata->hasFlag( PropertyMetadataFlag::Required ) )
                         return false;
                 }
                 return true;
@@ -160,7 +160,7 @@ namespace sw
                 if ( pStructType == nullptr || bObjectText )
                     return PropertySerializer::applyPropertyText( prop, MutableObjectAddress{ pInstance }, text, context );
                 // 필수 구조체 칸의 빈 글은 값을 준 것이 아니다 — 필수 판정(`isRequiredValueMissing`)은 이름 형식의 빈 글만 본다.
-                if ( text.empty() && prop._metadata->hasFlag( PropertyMetadataFlag::kRequired ) )
+                if ( text.empty() && prop._metadata->hasFlag( PropertyMetadataFlag::Required ) )
                     return false;
                 void* const pStruct = prop.getRawPointer( pInstance );
                 if ( readAttributeText( pStructType->getProperties()[0], pStruct, text, context ) == false )
@@ -176,7 +176,7 @@ namespace sw
             /** @brief 자식 원소로 적는 칸이면 true 입니다. */
             static bool isElementField( const PropertyInfo& prop )
             {
-                return prop._metadata->hasFlag( PropertyMetadataFlag::kChildElement | PropertyMetadataFlag::kRepeatedElement );
+                return prop._metadata->hasFlag( PropertyMetadataFlag::ChildElement | PropertyMetadataFlag::RepeatedElement );
             }
 
             /** @brief 자식 원소로 적는 칸이 하나라도 있는 형식이면 true 입니다. */
@@ -254,7 +254,7 @@ namespace sw
                 else
                 {
                     const bool bTextUnread = text.empty() == false && ContainerUtil::containsIf( typeInfo.getProperties(), []( const PropertyInfo& prop )
-                    { return prop._metadata->hasFlag( PropertyMetadataFlag::kElementText ); } ) == false;
+                    { return prop._metadata->hasFlag( PropertyMetadataFlag::ElementText ); } ) == false;
                     if ( bTextUnread )
                         context.addError( "XMLFields.ValueUnreadable", "<%#>%#</%#> has text that no field of %# reads", node.getName(), text, node.getName(), typeInfo._name.c_str() );
                     bRead = pDefaults != nullptr ? XMLFields::readProperties( node, pStruct, pDefaults, typeInfo, context ) : XMLFields::overlayProperties( node, pStruct, typeInfo, context );
@@ -328,7 +328,7 @@ namespace sw
                 bOutWritten                                      = child.isValid();
                 if ( bOutWritten == false )
                     return true;
-                if ( pSequence != nullptr && prop._metadata->hasFlag( PropertyMetadataFlag::kRepeatedElement ) )
+                if ( pSequence != nullptr && prop._metadata->hasFlag( PropertyMetadataFlag::RepeatedElement ) )
                     return readElementRows( node, name.c_str(), prop, *pSequence, pInstance, serializeContext, context );
                 if ( child.findNextSibling( name.c_str() ).isValid() )
                 {
@@ -427,8 +427,8 @@ namespace sw
                 const string                           name      = XMLFields::getAttributeName( prop );
                 const ISequenceContainerWrapper* const pSequence = prop.findFlatSequence();
                 const void*                            pStruct   = prop.getRawPointer( pInstance );
-                const bool                             bRequired = prop._metadata->hasFlag( PropertyMetadataFlag::kRequired );
-                if ( prop._metadata->hasFlag( PropertyMetadataFlag::kRepeatedElement ) )
+                const bool                             bRequired = prop._metadata->hasFlag( PropertyMetadataFlag::Required );
+                if ( prop._metadata->hasFlag( PropertyMetadataFlag::RepeatedElement ) )
                 {
                     writeElementRows( node, name.c_str(), prop, *pSequence, pInstance, pDefaults != nullptr, context );
                     return;
@@ -505,7 +505,7 @@ namespace sw
                 const auto                             format = [&]( const void* pObject )
                 { return pList != nullptr ? formatTextList( prop, *pList, pObject, context ) : PropertySerializer::formatPropertyText( prop, ObjectAddress{ pObject }, context ); };
                 const string text         = format( pInstance );
-                const bool   bOmitDefault = pDefaults != nullptr && prop._metadata->hasFlag( PropertyMetadataFlag::kRequired ) == false;
+                const bool   bOmitDefault = pDefaults != nullptr && prop._metadata->hasFlag( PropertyMetadataFlag::Required ) == false;
                 const bool   bDefault     = bOmitDefault && text == format( pDefaults );
                 if ( text.empty() || bDefault )
                     return;
@@ -546,7 +546,7 @@ namespace sw
             const PropertyListView properties = pElementType->getProperties();
             if ( PropertySerializer::applyPropertyText( properties[0], MutableObjectAddress{ pElement }, name, context ) == false )
                 return false;
-            if ( properties[1]._metadata->hasFlag( PropertyMetadataFlag::kRawJSON ) == false )
+            if ( properties[1]._metadata->hasFlag( PropertyMetadataFlag::RawJSON ) == false )
                 return PropertySerializer::applyPropertyText( properties[1], MutableObjectAddress{ pElement }, value, context );
             // 원문 칸은 글 처리기를 거치지 않는다. 글 처리기는 바깥 따옴표를 벗겨 `"true"` 와 `true` 가 같아진다(칸은 `string` 이다 — 파서가 본다).
             *static_cast<string*>( properties[1].getRawPointer( pElement ) ) = string( value );
@@ -695,9 +695,9 @@ namespace sw
         {
             const PropertyInfo& prop = properties[propIndex];
             attributeNames.push_back( XMLFields::getAttributeName( prop ) );
-            if ( prop._metadata->hasFlag( PropertyMetadataFlag::kExtraAttributes ) )
+            if ( prop._metadata->hasFlag( PropertyMetadataFlag::ExtraAttributes ) )
                 extraProperty = propIndex;
-            if ( prop._metadata->hasFlag( PropertyMetadataFlag::kElementText ) )
+            if ( prop._metadata->hasFlag( PropertyMetadataFlag::ElementText ) )
                 textProperty = propIndex;
         }
         const string_view bodyText = textProperty.has_value() && node.isValid() ? StringUtil::trim( node.getText() ) : string_view{};
@@ -894,12 +894,12 @@ namespace sw
                     XMLFieldsInternal::writeElementField( node, prop, pInstance, pDefaults, context );
                 continue;
             }
-            if ( prop._metadata->hasFlag( PropertyMetadataFlag::kElementText ) )
+            if ( prop._metadata->hasFlag( PropertyMetadataFlag::ElementText ) )
             {
                 XMLFieldsInternal::writeElementText( node, prop, pInstance, pDefaults, context );
                 continue;
             }
-            if ( prop._metadata->hasFlag( PropertyMetadataFlag::kExtraAttributes ) )
+            if ( prop._metadata->hasFlag( PropertyMetadataFlag::ExtraAttributes ) )
             {
                 XMLFieldsInternal::writeExtraAttributes( node, prop, pInstance, context );
                 continue;
@@ -908,7 +908,7 @@ namespace sw
             const bool bOptional = PropertySerializer::findOptional( prop ) != nullptr;
             if ( const ISequenceContainerWrapper* const pList = PropertySerializer::findTextList( prop, context ) )
             {
-                const bool bDefaultList = pDefaults != nullptr && prop._metadata->hasFlag( PropertyMetadataFlag::kRequired ) == false &&
+                const bool bDefaultList = pDefaults != nullptr && prop._metadata->hasFlag( PropertyMetadataFlag::Required ) == false &&
                                           PropertySerializer::isPropertyValueEqual( prop, ObjectAddress{ pInstance }, ObjectAddress{ pDefaults }, context );
                 if ( bDefaultList == false )
                     node.setAttribute( XMLFields::getAttributeName( prop ).c_str(), string_view{ XMLFieldsInternal::formatTextList( prop, *pList, pInstance, context ) } );
@@ -920,7 +920,7 @@ namespace sw
             if ( PropertySerializer::isOptionalEmpty( prop, ObjectAddress{ pInstance } ) )
                 continue;
             const string text         = PropertySerializer::formatPropertyText( prop, ObjectAddress{ pInstance }, context );
-            const bool   bOmitDefault = pDefaults != nullptr && prop._metadata->hasFlag( PropertyMetadataFlag::kRequired ) == false && PropertySerializer::isOptionalEmpty( prop, ObjectAddress{ pDefaults } ) == false;
+            const bool   bOmitDefault = pDefaults != nullptr && prop._metadata->hasFlag( PropertyMetadataFlag::Required ) == false && PropertySerializer::isOptionalEmpty( prop, ObjectAddress{ pDefaults } ) == false;
             if ( bOmitDefault && text == PropertySerializer::formatPropertyText( prop, ObjectAddress{ pDefaults }, context ) )
                 continue;
             node.setAttribute( XMLFields::getAttributeName( prop ).c_str(), string_view{ text } );

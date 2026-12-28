@@ -456,17 +456,13 @@ namespace sw
             }
         };
 
-        /** @brief `SceneFileIDTable::_fileIDMarkMap` 의 표시 비트입니다. 비트가 하나도 없는 항목은 두지 않는다. */
-        struct SceneFileIDMark
+        struct SceneFileIDMarkInternal
         {
-            static constexpr uint8 kWide = 1 << 0; ///< 앵커 범위에서 온 넓은 id(`recordWide`) — 가장 큰 id 로 세지 않는다
-            static constexpr uint8 kHeld = 1 << 1; ///< 오브젝트 없이 든 id(`recordHeld`) — `set` 이 지운다
-
             /** @brief @p fileID 에 @p mark 비트가 서 있으면 true 입니다. */
-            static bool has( const unordered_map<uint64, uint8>& markMap, uint64 fileID, uint8 mark )
+            static bool has( const unordered_map<uint64, SceneFileIDMark>& markMap, uint64 fileID, SceneFileIDMark mark )
             {
                 const auto iter = markMap.find( fileID );
-                return iter != markMap.end() && ( iter->second & mark ) != 0;
+                return iter != markMap.end() && EnumUtil::hasAnyFlag( iter->second, mark );
             }
         };
     } // namespace
@@ -1538,8 +1534,8 @@ namespace sw
         const auto markIter       = _fileIDMarkMap.find( fileID );
         if ( markIter != _fileIDMarkMap.end() )
         {
-            markIter->second &= static_cast<uint8>( ~SceneFileIDMark::kHeld );
-            if ( markIter->second == 0 )
+            markIter->second &= ~SceneFileIDMark::Held;
+            if ( markIter->second == SceneFileIDMark::None )
                 _fileIDMarkMap.erase( markIter );
         }
         recordUsed( fileID );
@@ -1547,24 +1543,24 @@ namespace sw
 
     void SceneFileIDTable::recordUsed( uint64 fileID )
     {
-        if ( fileID > _maxUsedFileID && SceneFileIDMark::has( _fileIDMarkMap, fileID, SceneFileIDMark::kWide ) == false )
+        if ( fileID > _maxUsedFileID && SceneFileIDMarkInternal::has( _fileIDMarkMap, fileID, SceneFileIDMark::Wide ) == false )
             _maxUsedFileID = fileID;
     }
 
     void SceneFileIDTable::recordWide( uint64 fileID )
     {
-        _fileIDMarkMap[fileID] |= SceneFileIDMark::kWide;
+        _fileIDMarkMap[fileID] |= SceneFileIDMark::Wide;
     }
 
     void SceneFileIDTable::recordHeld( uint64 fileID )
     {
         if ( fileID != 0 )
-            _fileIDMarkMap[fileID] |= SceneFileIDMark::kHeld;
+            _fileIDMarkMap[fileID] |= SceneFileIDMark::Held;
     }
 
     bool SceneFileIDTable::isHeld( uint64 fileID ) const
     {
-        return fileID != 0 && SceneFileIDMark::has( _fileIDMarkMap, fileID, SceneFileIDMark::kHeld );
+        return fileID != 0 && SceneFileIDMarkInternal::has( _fileIDMarkMap, fileID, SceneFileIDMark::Held );
     }
 
     void SceneFileIDTable::erase( uint64 objectID )

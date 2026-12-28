@@ -185,6 +185,6 @@ namespace sw
         };
     } // namespace
 
-    SW_DEBUG_HUD_CATEGORY( gameplay, "gameplay", "Gameplay objects and target AI", GameplayDebugSectionsInternal::kSectionOrder, DebugHUDSectionFlag::kNone,
+    SW_DEBUG_HUD_CATEGORY( gameplay, "gameplay", "Gameplay objects and target AI", GameplayDebugSectionsInternal::kSectionOrder, DebugHUDSectionFlag::None,
                            &GameplayDebugSectionsInternal::writeGameplay, &GameplayDebugSectionsInternal::drawGameplay, nullptr );
 } // namespace sw

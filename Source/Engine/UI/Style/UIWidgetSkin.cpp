@@ -27,12 +27,12 @@ namespace sw
             /** @brief 시트에서 푼 자리 하나(타입 · 부품 클래스 · 상태)의 값입니다. */
             struct Slot
             {
-                const utf8* _pTypeName{ nullptr };
-                const utf8* _pPart{ nullptr }; ///< 부품 클래스. nullptr 이면 위젯 자신
-                uint32      _states{ 0 };
-                WidgetStyle _value{};
-                uint32      _setMask{ 0 }; ///< 정해진 필드(상태의 바탕 규칙까지)
-                uint32      _ownMask{ 0 }; ///< 이 상태를 적은 규칙이 정한 필드
+                const utf8*  _pTypeName{ nullptr };
+                const utf8*  _pPart{ nullptr }; ///< 부품 클래스. nullptr 이면 위젯 자신
+                UIStyleState _states{ UIStyleState::None };
+                WidgetStyle  _value{};
+                uint32       _setMask{ 0 }; ///< 정해진 필드(상태의 바탕 규칙까지)
+                uint32       _ownMask{ 0 }; ///< 이 상태를 적은 규칙이 정한 필드
             };
 
             /** @brief 시트를 읽어 칸을 채우고 첫 빠진 칸을 기억합니다. */
@@ -41,15 +41,15 @@ namespace sw
                 const UIStyleSheetAsset& _sheet;
                 string                   _missing{}; ///< 첫 빠진 칸(`ButtonWidget:hover _backgroundColor`). 없으면 빈 글
 
-                Slot find( const utf8* pTypeName, const utf8* pPart = nullptr, uint32 states = UIStyleState::kNone ) const
+                Slot find( const utf8* pTypeName, const utf8* pPart = nullptr, UIStyleState states = UIStyleState::None ) const
                 {
                     Slot slot;
                     slot._pTypeName = pTypeName;
                     slot._pPart     = pPart;
                     slot._states    = states;
                     // 특정도가 낮은 것부터(상태 없는 규칙 → 상태 규칙) 쓴다. 규칙의 조건은 타입 · 부품 · 상태뿐이라 상태 비트가 많은 것이 특정도가 높다.
-                    applyRules( slot, UIStyleState::kNone );
-                    if ( states != UIStyleState::kNone )
+                    applyRules( slot, UIStyleState::None );
+                    if ( states != UIStyleState::None )
                         applyRules( slot, states );
                     return slot;
                 }
@@ -68,7 +68,7 @@ namespace sw
                 /** @brief 배경색과 모서리입니다. 상태 자리는 자기 규칙이 배경색을 적어야 한다 — 빠진 상태가 바탕 색을 말없이 빌리지 않게. */
                 void readBrush( const Slot& slot, UIBrush& outBrush )
                 {
-                    read<UIStyleField::BackgroundColor>( slot, outBrush._color, slot._states != UIStyleState::kNone );
+                    read<UIStyleField::BackgroundColor>( slot, outBrush._color, slot._states != UIStyleState::None );
                     read<UIStyleField::CornerRadius>( slot, outBrush._cornerRadius );
                 }
                 void readBorderBrush( const Slot& slot, UIBrush& outBrush )
@@ -82,9 +82,9 @@ namespace sw
                 {
                     const Slot normal = find( pTypeName );
                     readBrush( normal, outBrushes._normal );
-                    readBrush( find( pTypeName, nullptr, UIStyleState::kHover ), outBrushes._hovered );
-                    readBrush( find( pTypeName, nullptr, UIStyleState::kPressed ), outBrushes._pressed );
-                    readBrush( find( pTypeName, nullptr, UIStyleState::kDisabled ), outBrushes._disabled );
+                    readBrush( find( pTypeName, nullptr, UIStyleState::Hover ), outBrushes._hovered );
+                    readBrush( find( pTypeName, nullptr, UIStyleState::Pressed ), outBrushes._pressed );
+                    readBrush( find( pTypeName, nullptr, UIStyleState::Disabled ), outBrushes._disabled );
                     return normal;
                 }
                 void readArrow( const utf8* pTypeName, UIWidgetSkin::Arrow& outArrow )
@@ -94,11 +94,11 @@ namespace sw
                     float2 size{};
                     read<UIStyleField::Size>( slot, size );
                     outArrow._areaWidth = size._x;
-                    read<UIStyleField::Opacity>( find( pTypeName, "arrow", UIStyleState::kDisabled ), outArrow._disabledOpacity, true );
+                    read<UIStyleField::Opacity>( find( pTypeName, "arrow", UIStyleState::Disabled ), outArrow._disabledOpacity, true );
                 }
 
             private:
-                void applyRules( Slot& inoutSlot, uint32 states ) const
+                void applyRules( Slot& inoutSlot, UIStyleState states ) const
                 {
                     const hashed_string typeName( inoutSlot._pTypeName );
                     for ( const UIStyleRule& rule : _sheet._rules )
@@ -126,10 +126,10 @@ namespace sw
                         return;
                     StringBuilder<constant::buffer::kMax128> builder;
                     builder.appendFormat( "%#%#%#", slot._pTypeName, slot._pPart != nullptr ? "." : "", slot._pPart != nullptr ? slot._pPart : "" );
-                    for ( uint32 index = 0; index < SW_COUNT_OF( UIStyleState::kNames ); ++index )
+                    for ( uint32 index = 0; index < SW_COUNT_OF( kUIStyleStateNames ); ++index )
                     {
-                        if ( ( slot._states & BitUtil::bit( index ) ) != 0 )
-                            builder.appendFormat( ":%#", UIStyleState::kNames[index] );
+                        if ( EnumUtil::hasAnyFlag( slot._states, static_cast<UIStyleState>( BitUtil::bit( index ) ) ) )
+                            builder.appendFormat( ":%#", kUIStyleStateNames[index] );
                     }
                     builder.appendFormat( " %#", WidgetStyle::StaticType()->getProperties()[static_cast<size_t>( field )]._name.view() );
                     _missing = builder.toString();
@@ -164,7 +164,7 @@ namespace sw
         reader.readBorderBrush( checkBoxBox, skin._checkBox._box );
         reader.read<Field::Size>( checkBoxBox, skin._checkBox._boxSize );
         reader.read<Field::Padding>( checkBoxBox, skin._checkBox._boxPadding );
-        reader.read<Field::Opacity>( reader.find( "CheckBoxWidget", "box", UIStyleState::kDisabled ), skin._checkBox._disabledOpacity, true );
+        reader.read<Field::Opacity>( reader.find( "CheckBoxWidget", "box", UIStyleState::Disabled ), skin._checkBox._disabledOpacity, true );
         reader.readBrush( reader.find( "CheckBoxWidget", "mark" ), skin._checkBox._mark );
         float4 labelPadding{};
         reader.read<Field::Padding>( reader.find( "CheckBoxWidget", "label" ), labelPadding );
@@ -194,7 +194,7 @@ namespace sw
         float2 trackSize{};
         float2 thumbSize{};
         reader.read<Field::Size>( reader.find( "SliderWidget" ), skin._slider._size );
-        reader.read<Field::Opacity>( reader.find( "SliderWidget", nullptr, UIStyleState::kDisabled ), skin._slider._disabledOpacity, true );
+        reader.read<Field::Opacity>( reader.find( "SliderWidget", nullptr, UIStyleState::Disabled ), skin._slider._disabledOpacity, true );
         const UIWidgetSkinInternal::Slot sliderTrack = reader.find( "SliderWidget", "track" );
         reader.read<Field::BackgroundColor>( sliderTrack, skin._slider._trackColor );
         reader.read<Field::Size>( sliderTrack, trackSize );

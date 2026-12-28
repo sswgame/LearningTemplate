@@ -23,7 +23,7 @@ namespace sw
         uint32 ownCount = 0;
         for ( const PropertyInfo& prop : type._properties )
         {
-            if ( prop._metadata->hasFlag( PropertyMetadataFlag::kReplicated ) )
+            if ( prop._metadata->hasFlag( PropertyMetadataFlag::Replicated ) )
                 ++ownCount;
         }
         vector<const PropertyInfo*> withBaseList;
@@ -40,7 +40,7 @@ namespace sw
     bool ReplicatedLayout::hasRepNotify( const TypeInfo& type )
     {
         return ContainerUtil::containsIf( type._properties, []( const PropertyInfo& prop )
-        { return prop._metadata->hasFlag( PropertyMetadataFlag::kReplicated ) && prop._pRepNotify != nullptr; } );
+        { return prop._metadata->hasFlag( PropertyMetadataFlag::Replicated ) && prop._pRepNotify != nullptr; } );
     }
 
     void ReplicatedLayout::notifyChanged( const TypeInfo& type, const DynamicBitset& changed, const void* pBefore, void* pAfter )

@@ -39,7 +39,7 @@ namespace sw
             return;
         _bScrollHorizontal = bHorizontal;
         _bScrollVertical   = bVertical;
-        invalidate( WidgetDirty::kLayout );
+        invalidate( WidgetDirty::Layout );
     }
 
     bool ScrollPanel::setScrollOffset( const float2& scrollOffset )
@@ -48,7 +48,7 @@ namespace sw
         if ( clamped == _scrollOffset )
             return false;
         _scrollOffset = clamped;
-        invalidate( WidgetDirty::kArrange | WidgetDirty::kPaint ); // 막대 엄지 위치가 바뀐다
+        invalidate( WidgetDirty::Arrange | WidgetDirty::Paint ); // 막대 엄지 위치가 바뀐다
         return true;
     }
 
@@ -285,6 +285,6 @@ namespace sw
         // 막대 엄지의 길이와 위치는 내용 크기, 보이는 크기, 오프셋에서 나온다. 그리기만 다시 하며 레이아웃 비트는 건드리지 않는다.
         const bool bScrollStateChanged = previousContent != _contentSize || previousViewport != _viewportSize || previousOffset != _scrollOffset;
         if ( bScrollStateChanged )
-            invalidate( WidgetDirty::kPaint );
+            invalidate( WidgetDirty::Paint );
     }
 } // namespace sw

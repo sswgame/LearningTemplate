@@ -155,15 +155,15 @@ namespace sw
         MechInput    input;
         input._moveX = move._x;
         input._moveZ = move._y;
-        input.setDown( MechButton::kFire, view.isActionDown( _fireAction ) );
-        input.setDown( MechButton::kMelee, view.wasActionTriggered( _meleeAction ) );
-        input.setDown( MechButton::kSpecial, view.wasActionTriggered( _specialAction ) );
-        input.setDown( MechButton::kDash, view.wasActionTriggered( _dashAction ) );
-        input.setDown( MechButton::kJump, view.wasActionTriggered( _jumpAction ) );
-        input.setDown( MechButton::kHover, view.isActionDown( _jumpAction ) );
-        input.setDown( MechButton::kLockOn, view.wasActionTriggered( _lockAction ) );
+        input.setDown( MechButton::Fire, view.isActionDown( _fireAction ) );
+        input.setDown( MechButton::Melee, view.wasActionTriggered( _meleeAction ) );
+        input.setDown( MechButton::Special, view.wasActionTriggered( _specialAction ) );
+        input.setDown( MechButton::Dash, view.wasActionTriggered( _dashAction ) );
+        input.setDown( MechButton::Jump, view.wasActionTriggered( _jumpAction ) );
+        input.setDown( MechButton::Hover, view.isActionDown( _jumpAction ) );
+        input.setDown( MechButton::LockOn, view.wasActionTriggered( _lockAction ) );
         if ( _transformAction.empty() == false && view.wasActionTriggered( _transformAction ) )
-            input.setDown( MechButton::kTransform, true );
+            input.setDown( MechButton::Transform, true );
         for ( size_t slot = 0; slot < _skillActions.size(); ++slot )
         {
             if ( view.wasActionTriggered( _skillActions[slot] ) )
@@ -171,7 +171,7 @@ namespace sw
         }
         // 판이 끝났거나 덱이 하나면 디렉터가 거절한다 — 거절은 할 일이 없다는 뜻이라 버린다.
         const bool bDestroyed = director.findPlayerState() == MechPilotState::Destroyed;
-        if ( bDestroyed && input.isDown( MechButton::kSpecial ) )
+        if ( bDestroyed && input.isDown( MechButton::Special ) )
             (void)director.requestNextMech();
         // 트리가 없거나 포인트가 모자라면 디렉터가 거절한다 — 누름 하나에 한 번이다.
         if ( _developAction.empty() == false && view.wasActionTriggered( _developAction ) )

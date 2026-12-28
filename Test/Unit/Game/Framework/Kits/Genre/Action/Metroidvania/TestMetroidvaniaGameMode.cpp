@@ -201,7 +201,7 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, RestPickupAndBossWinTheGame )
     SW_EXPECT_TRUE( test._pGameMode->isEnemyAlive( 0 ) );
 
     MetroidvaniaPlayerCommand use;
-    use.press( MetroidvaniaPress::kUse );
+    use.press( MetroidvaniaPress::Use );
     SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( use ) );
     test.run( 3 );
     SW_EXPECT_TRUE( test._pGameMode->getRespawnState().getRespawnSite() == hashed_string( "bench" ) );
@@ -218,7 +218,7 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, RestPickupAndBossWinTheGame )
     SW_EXPECT_EQUAL( written.getSize(), rewritten.getSize() );
 
     MetroidvaniaPlayerCommand attack;
-    attack.press( MetroidvaniaPress::kAttack );
+    attack.press( MetroidvaniaPress::Attack );
     SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( attack ) );
     test.run( 3 );
     SW_EXPECT_FALSE( test._pGameMode->isEnemyAlive( 0 ) );
@@ -247,7 +247,7 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, PickupsUpgradeTheRunAndCharmsToggleAtThe
     SW_EXPECT_NEAR( 1.0f, *test._pGameMode->findCollectionRatio(), 0.01f ); // 다섯 줍는 것이 모두 시작 자리다
 
     MetroidvaniaPlayerCommand charm;
-    charm.press( MetroidvaniaPress::kCharm );
+    charm.press( MetroidvaniaPress::Charm );
     SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( charm ) );
     test.run( 3 );
     SW_EXPECT_EQUAL( 0, *test._pGameMode->findEquippedCharmCount() );
@@ -276,7 +276,7 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, DownSlashBouncesOffTheEnemy )
     test.run( 3 ); // 바닥에 선다
 
     MetroidvaniaPlayerCommand jump;
-    jump.press( MetroidvaniaPress::kJump );
+    jump.press( MetroidvaniaPress::Jump );
     jump._bJumpHeld    = SW_TRUE;
     SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( jump ) );
     test.run( 10 );
@@ -284,7 +284,7 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, DownSlashBouncesOffTheEnemy )
 
     MetroidvaniaPlayerCommand slash;
     slash._move           = float2{ 0.0f, -1.0f };
-    slash.press( MetroidvaniaPress::kAttack );
+    slash.press( MetroidvaniaPress::Attack );
     SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( slash ) );
     // 튀어 오른 걸음에서 멈춘다 — 방이 낮아 다음 걸음은 천장에 닿아 위 속도가 0 이 된다.
     for ( int32 frame = 0; frame < 3 && test._pGameMode->getPogoCount() == 0; ++frame )
@@ -315,8 +315,8 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, CrestToolHitsAheadAndListeningReadsAThou
     test.run( 2 );
 
     MetroidvaniaPlayerCommand command;
-    command.press( MetroidvaniaPress::kTool );
-    command.press( MetroidvaniaPress::kListen );
+    command.press( MetroidvaniaPress::Tool );
+    command.press( MetroidvaniaPress::Listen );
     SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( command ) );
     test.run( 10 ); // 1.5 m 를 14 m/s 로 날아간다
     SW_EXPECT_EQUAL( 1, test._pGameMode->getToolAmmo() );
@@ -345,7 +345,7 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, ThrownToolFliesSurvivesRestoreAndStopsAt
     test.run( 2 );
 
     MetroidvaniaPlayerCommand throwCommand;
-    throwCommand.press( MetroidvaniaPress::kTool );
+    throwCommand.press( MetroidvaniaPress::Tool );
     SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( throwCommand ) );
     test.run( 2 );
     SW_EXPECT_EQUAL( 1, test._pGameMode->getFlyingToolCount() );
@@ -384,7 +384,7 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, FastToolStopsAtTheThinWall )
     test.run( 2 );
 
     MetroidvaniaPlayerCommand throwCommand;
-    throwCommand.press( MetroidvaniaPress::kTool );
+    throwCommand.press( MetroidvaniaPress::Tool );
     SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( throwCommand ) );
     test.run( 10 );
     SW_EXPECT_EQUAL( 0, test._pGameMode->getFlyingToolCount() );
@@ -409,7 +409,7 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, ReturningToolHitsTheSameEnemyTwice )
     test.run( 2 );
 
     MetroidvaniaPlayerCommand throwCommand;
-    throwCommand.press( MetroidvaniaPress::kTool );
+    throwCommand.press( MetroidvaniaPress::Tool );
     SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( throwCommand ) );
     test.run( 60 );
     SW_EXPECT_EQUAL( 2, test._pGameMode->getToolHitCount() );
@@ -434,7 +434,7 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, BossRushRunsRoundsWithoutWinningTheGame 
     test.run( 2 );
 
     MetroidvaniaPlayerCommand use;
-    use.press( MetroidvaniaPress::kUse );
+    use.press( MetroidvaniaPress::Use );
     SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( use ) );
     test.run( 3 );
     SW_REQUIRE_EQUAL( size_t( 2 ), test._pGameMode->getEnemies().size() );
@@ -449,7 +449,7 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, BossRushRunsRoundsWithoutWinningTheGame 
     SW_EXPECT_TRUE( test._pGameMode->isEnemyAlive( 1 ) );
 
     MetroidvaniaPlayerCommand attack;
-    attack.press( MetroidvaniaPress::kAttack );
+    attack.press( MetroidvaniaPress::Attack );
     SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( attack ) );
     test.run( 30 );
     SW_EXPECT_EQUAL( 1, test._pGameMode->getRushRound() );
@@ -479,7 +479,7 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, CrestScalesTheSwingAndAllowsAirFocus )
     test.run( 3 );
 
     MetroidvaniaPlayerCommand attack;
-    attack.press( MetroidvaniaPress::kAttack );
+    attack.press( MetroidvaniaPress::Attack );
     SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( attack ) );
     test.run( 30 );
     SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( attack ) ); // 간격 10 배라 아직 칠 수 없다
@@ -487,7 +487,7 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, CrestScalesTheSwingAndAllowsAirFocus )
     SW_EXPECT_NEAR( 5.0f, test._pGameMode->getEnemies()[0]._duelist.getHealthStateMachine().getHealth(), 0.01f );
 
     MetroidvaniaPlayerCommand jump;
-    jump.press( MetroidvaniaPress::kJump );
+    jump.press( MetroidvaniaPress::Jump );
     jump._bJumpHeld    = SW_TRUE;
     SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( jump ) );
     test.run( 3 );
@@ -522,7 +522,7 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, DeathReturnsToTheRestedSite )
     test._manager.beginPlay();
     SW_REQUIRE_TRUE( test._pGameMode->isStarted() );
     MetroidvaniaPlayerCommand use;
-    use.press( MetroidvaniaPress::kUse );
+    use.press( MetroidvaniaPress::Use );
     SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( use ) );
     test.run( 2 );
     for ( int32 frame = 0; frame < 60 && test._pGameMode->getPhase() != MetroidvaniaPhase::Dead; ++frame )
@@ -616,7 +616,7 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, PatternEnemyWalksInAttacksAndChangesPhas
     SW_EXPECT_EQUAL( 0, test._pGameMode->findNearestEnemyPhase().value_or( -1 ) );
 
     MetroidvaniaPlayerCommand attack;
-    attack.press( MetroidvaniaPress::kAttack );
+    attack.press( MetroidvaniaPress::Attack );
     SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( attack ) );
     test.run( 10 );
     SW_EXPECT_EQUAL( 1, test._pGameMode->findNearestEnemyPhase().value_or( -1 ) );
@@ -670,7 +670,7 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, DeathCutsTheFocusInProgress )
     test.run( 3 );
 
     MetroidvaniaPlayerCommand attack; // 한 번 베어 영혼을 모은다(문장의 반 피해라 보스는 선다)
-    attack.press( MetroidvaniaPress::kAttack );
+    attack.press( MetroidvaniaPress::Attack );
     SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( attack ) );
     test.run( 3 );
     MetroidvaniaPlayerCommand focus;
@@ -709,7 +709,7 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, CarvedBossStaysCarvedAfterRest )
     SW_REQUIRE_TRUE( test._pGameMode->isStarted() );
 
     MetroidvaniaPlayerCommand attack;
-    attack.press( MetroidvaniaPress::kAttack );
+    attack.press( MetroidvaniaPress::Attack );
     SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( attack ) );
     test.run( 3 );
     SW_REQUIRE_TRUE( test._pGameMode->isEnemyAlive( 0 ) == false );
@@ -717,7 +717,7 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, CarvedBossStaysCarvedAfterRest )
 
     // 쓰기: 갈무리할 것이 있으면 갈무리하고, 없으면 곁의 쉬는 곳에서 쉰다.
     MetroidvaniaPlayerCommand use;
-    use.press( MetroidvaniaPress::kUse );
+    use.press( MetroidvaniaPress::Use );
     SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( use ) );
     test.run( 3 );
     SW_REQUIRE_EQUAL( 1, test._pGameMode->getCarveCount() );
@@ -747,7 +747,7 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, RefusedDashKeepsStamina )
     const float32 full = test._pGameMode->getPlayer().getStamina().getValue();
 
     MetroidvaniaPlayerCommand dash;
-    dash.press( MetroidvaniaPress::kDash );
+    dash.press( MetroidvaniaPress::Dash );
     SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( dash ) );
     test.run( 3 );
     const float32 afterFirst = test._pGameMode->getPlayer().getStamina().getValue();
@@ -778,7 +778,7 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, ChargedHeavyAttackSwingsOnReleaseAndBrea
     test.run( 2 );
 
     MetroidvaniaPlayerCommand light;
-    light.press( MetroidvaniaPress::kAttack );
+    light.press( MetroidvaniaPress::Attack );
     for ( int32 swing = 0; swing < 2; ++swing )
     {
         SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( light ) );
@@ -815,7 +815,7 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, GuardingEnemyBlocksTheSwing )
     test.run( 2 );
 
     MetroidvaniaPlayerCommand attack;
-    attack.press( MetroidvaniaPress::kAttack );
+    attack.press( MetroidvaniaPress::Attack );
     SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( attack ) );
     test.run( 3 );
     SW_EXPECT_TRUE( test._pGameMode->isEnemyAlive( 0 ) );
@@ -850,7 +850,7 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, ParriedGuardingEnemyIsStaggeredAndCannot
     }
     SW_REQUIRE_TRUE( isAboutToHit() );
     MetroidvaniaPlayerCommand parry;
-    parry.press( MetroidvaniaPress::kParry );
+    parry.press( MetroidvaniaPress::Parry );
     SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( parry ) );
     for ( int32 frame = 0; frame < 30 && test._pGameMode->getParryCount() == 0; ++frame )
     {
@@ -860,7 +860,7 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, ParriedGuardingEnemyIsStaggeredAndCannot
     test.run( 10 ); // 바로 다음 걸음은 준비 동작 때 내린 가드가 남아 있어 옛 코드도 맞는다
 
     MetroidvaniaPlayerCommand attack;
-    attack.press( MetroidvaniaPress::kAttack );
+    attack.press( MetroidvaniaPress::Attack );
     SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( attack ) );
     test.run( 3 );
     SW_EXPECT_EQUAL( 0, test._soundPlayer.countPosted( "MetroidvaniaBlocked" ) );
@@ -886,7 +886,7 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, EnemyGuardBreakPlaysTheEnemyHitSound )
     test.run( 2 );
 
     MetroidvaniaPlayerCommand attack;
-    attack.press( MetroidvaniaPress::kAttack );
+    attack.press( MetroidvaniaPress::Attack );
     SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( attack ) );
     test.run( 3 );
     SW_EXPECT_EQUAL( 1, test._soundPlayer.countPosted( "MetroidvaniaEnemyHit" ) );
@@ -901,19 +901,19 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, EnemyGuardBreakPlaysTheEnemyHitSound )
 SW_TEST_CASE( MetroidvaniaGameModeTest, PressesMergeAndClearAsOneField )
 {
     MetroidvaniaPlayerCommand queued;
-    queued.press( MetroidvaniaPress::kAttack );
+    queued.press( MetroidvaniaPress::Attack );
     queued._bJumpHeld = SW_TRUE;
     MetroidvaniaPlayerCommand latest;
-    latest.press( MetroidvaniaPress::kListen );
+    latest.press( MetroidvaniaPress::Listen );
     latest._bFocusHeld = SW_TRUE;
     latest.mergeQueuedPresses( queued );
-    SW_EXPECT_TRUE( latest.hasPress( MetroidvaniaPress::kAttack ) );
-    SW_EXPECT_TRUE( latest.hasPress( MetroidvaniaPress::kListen ) );
-    SW_EXPECT_FALSE( latest.hasPress( MetroidvaniaPress::kDash ) );
+    SW_EXPECT_TRUE( latest.hasPress( MetroidvaniaPress::Attack ) );
+    SW_EXPECT_TRUE( latest.hasPress( MetroidvaniaPress::Listen ) );
+    SW_EXPECT_FALSE( latest.hasPress( MetroidvaniaPress::Dash ) );
     SW_EXPECT_TRUE( latest._bJumpHeld == SW_FALSE ); // 든 상태는 새 입력이 이긴다
 
     latest.clearPresses();
-    SW_EXPECT_EQUAL( uint16( 0 ), latest._presses );
+    SW_EXPECT_EQUAL( MetroidvaniaPress::None, latest._presses );
     SW_EXPECT_TRUE( latest._bFocusHeld == SW_TRUE );
 }
 

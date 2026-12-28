@@ -18,16 +18,18 @@
 namespace sw
 {
     /** @brief 간선 하나가 속한 채널 비트입니다(셋 모두면 흰색 = 일반 SDF). 모서리에서 만나는 두 간선은 겹치지 않는 채널을 하나씩 더 가져야 한다. */
-    namespace MSDFChannel
+    ENUM( Flags )
+    enum class MSDFChannel : uint8
     {
-        inline constexpr uint8 kRed     = 1u;
-        inline constexpr uint8 kGreen   = 2u;
-        inline constexpr uint8 kBlue    = 4u;
-        inline constexpr uint8 kYellow  = kRed | kGreen;
-        inline constexpr uint8 kMagenta = kRed | kBlue;
-        inline constexpr uint8 kCyan    = kGreen | kBlue;
-        inline constexpr uint8 kWhite   = kRed | kGreen | kBlue;
-    } // namespace MSDFChannel
+        None    = 0,
+        Red     = 1u << 0,
+        Green   = 1u << 1,
+        Blue    = 1u << 2,
+        Yellow  = Red | Green,
+        Magenta = Red | Blue,
+        Cyan    = Green | Blue,
+        White   = Red | Green | Blue,
+    };
 
     /** @brief 간선 종류입니다. */
     ENUM()
@@ -42,7 +44,7 @@ namespace sw
     struct MSDFEdge
     {
         MSDFEdgeType _type{ MSDFEdgeType::Linear };
-        uint8        _channels{ MSDFChannel::kWhite }; ///< `MSDFChannel` 비트입니다(`colorEdges` 가 정한다).
+        MSDFChannel  _channels{ MSDFChannel::White }; ///< 속한 채널(`colorEdges` 가 정한다).
         float2       _points[4]{};
 
         /** @brief 종류 @p type 의 간선이 쓰는 `_points` 의 점 수입니다. */

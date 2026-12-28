@@ -168,7 +168,7 @@ namespace sw
         const FunctionInfo* const pFunction = type.findMethod( command );
         // 꼴이 다른 반사 함수는 문서의 글로 부르지 않는다 — 생성자는 살아 있는 객체 위에 새로 짓고, 인자를 받는 함수는 빈 인자를 잘못 읽는다.
         const bool bCallable = pFunction != nullptr && pFunction->_invoker.isBound();
-        if ( bCallable == false || pFunction->_metadata->hasFlag( FunctionMetadataFlag::kConstructor ) )
+        if ( bCallable == false || pFunction->_metadata->hasFlag( FunctionMetadataFlag::Constructor ) )
             return false;
         if ( pFunction->getParameterCount() != 0 || pFunction->_pReturnType != nullptr )
             return false;

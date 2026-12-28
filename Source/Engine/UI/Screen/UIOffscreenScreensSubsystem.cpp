@@ -153,7 +153,7 @@ namespace sw
         WidgetTree& tree     = pOffscreen->_screen->getTree();
         Widget*     pFocused = tree.findWidgetByID( tree.getFocusedWidget() );
         if ( pFocused != nullptr )
-            pFocused->invalidate( WidgetDirty::kStyle );
+            pFocused->invalidate( WidgetDirty::Style );
     }
 
     void UIOffscreenScreensSubsystem::updateAnimations( float32 deltaSeconds )

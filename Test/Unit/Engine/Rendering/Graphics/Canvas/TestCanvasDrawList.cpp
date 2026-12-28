@@ -170,7 +170,7 @@ SW_TEST_CASE( CanvasDrawListTest, RectClipBecomesBatchScissor )
     SW_EXPECT_EQUAL( 50u, batch._scissor._y );
     SW_EXPECT_EQUAL( 60u, batch._scissor._width ); // 110 − 50
     SW_EXPECT_EQUAL( 60u, batch._scissor._height );
-    SW_EXPECT_EQUAL( 0u, list._quads[0]._flags & sw::CanvasQuadFlag::kRoundedClip );
+    SW_EXPECT_EQUAL( 0u, list._quads[0]._flags & static_cast<uint32>( sw::CanvasQuadFlag::RoundedClip ) );
 }
 
 /** @brief [CanvasDrawListTest] 가위가 바뀌는 자리에서 일괄이 끊긴다(자르기 밖 · 안 · 다시 밖 = 일괄 셋), 자르기 밖에 통째로 있는 사각형은 내지 않는다 */
@@ -204,7 +204,7 @@ SW_TEST_CASE( CanvasDrawListTest, RoundedClipGoesToShader )
 
     SW_REQUIRE_EQUAL( size_t{ 1 }, list._quads.size() );
     const sw::CanvasQuad& quad = list._quads[0];
-    SW_EXPECT_EQUAL( sw::CanvasQuadFlag::kRoundedClip, quad._flags & sw::CanvasQuadFlag::kRoundedClip );
+    SW_EXPECT_EQUAL( static_cast<uint32>( sw::CanvasQuadFlag::RoundedClip ), quad._flags & static_cast<uint32>( sw::CanvasQuadFlag::RoundedClip ) );
     SW_EXPECT_NEAR( 12.0f, quad._params._w, 1e-4f );
     SW_EXPECT_NEAR( 20.0f, quad._clipRect._x, 1e-4f );
     SW_EXPECT_NEAR( 40.0f, quad._clipRect._y, 1e-4f );

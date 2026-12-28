@@ -226,9 +226,9 @@ SW_TEST_CASE( UIDocumentTest, WritingOnePropertySynchronizesAndInvalidates )
     UIStyleResolver styleResolver;
     (void)UIStylePass::update( document._tree, styleResolver, false );
     (void)UILayoutPass::update( document._tree, context );
-    SW_REQUIRE_TRUE( ( pCheck->getDirtyFlags() & WidgetDirty::kStyle ) == 0 );
+    SW_REQUIRE_TRUE( EnumUtil::hasAnyFlag( pCheck->getDirtyFlags(), WidgetDirty::Style ) == false );
     pCheck->notifyPropertyWritten( *pChecked );
-    SW_EXPECT_TRUE( ( pCheck->getDirtyFlags() & WidgetDirty::kStyle ) != 0 );
+    SW_EXPECT_TRUE( EnumUtil::hasAnyFlag( pCheck->getDirtyFlags(), WidgetDirty::Style ) );
 }
 
 /** @brief [UIDocumentTest] 편집기가 리플렉션으로 이름을 쓴 뒤의 알림은 이름 표를 옮긴다 — 옛 이름으로는 찾히지 않는다 */

@@ -441,15 +441,15 @@ namespace sw
         linef( "static constexpr const ::utf8* %#[] = { %# };", tableName, texts.view() );
     }
 
-    string CodeEmit::flagExpr( const vector<string>& flags, const utf8* pFlagStruct )
+    string CodeEmit::flagExpr( const vector<string>& flags, const utf8* pFlagEnum )
     {
-        if ( flags.empty() )
-            return string( "0u" );
         StringBuilder<constant::buffer::kMax256> b;
         for ( const string& flag : flags )
         {
-            b.appendFormat( "%#%#::k%#", b.size() > 0 ? " | " : "", pFlagStruct, flag );
+            b.appendFormat( "%#%#::%#", b.size() > 0 ? " | " : "", pFlagEnum, flag );
         }
+        if ( flags.empty() )
+            b.appendFormat( "%#::None", pFlagEnum );
         return b.toString();
     }
 

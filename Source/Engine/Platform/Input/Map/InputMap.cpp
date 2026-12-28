@@ -312,7 +312,7 @@ namespace sw
         commitBinding( action, InputActionValueType::Axis2D, binding );
     }
 
-    void InputMap::bindShortcut( const hashed_string& action, Key key, uint8 modifierMask, ActionTrigger trigger, const hashed_string& layer )
+    void InputMap::bindShortcut( const hashed_string& action, Key key, ModifierKey modifierMask, ActionTrigger trigger, const hashed_string& layer )
     {
         if ( action.empty() || key == Key::Unknown )
             return;
@@ -492,10 +492,10 @@ namespace sw
         return true;
     }
 
-    bool InputMap::rebindKeyShortcut( const hashed_string& action, uint32 bindIndex, Key key, uint8 modifierMask )
+    bool InputMap::rebindKeyShortcut( const hashed_string& action, uint32 bindIndex, Key key, ModifierKey modifierMask )
     {
         ActionEntry* pEntry      = findAction( action );
-        const bool   bValidChord = key != Key::Unknown && ( modifierMask & ~ModifierKey::All ) == 0;
+        const bool   bValidChord = key != Key::Unknown && ( modifierMask & ~ModifierKey::All ) == ModifierKey::None;
         const bool   bNoBinding  = pEntry == nullptr || bindIndex >= pEntry->_bindings.size();
         if ( bNoBinding || bValidChord == false )
             return false;
@@ -516,7 +516,7 @@ namespace sw
         return true;
     }
 
-    bool InputMap::swapKeyShortcut( const hashed_string& action, uint32 bindIndex, const hashed_string& otherAction, Key key, uint8 modifierMask )
+    bool InputMap::swapKeyShortcut( const hashed_string& action, uint32 bindIndex, const hashed_string& otherAction, Key key, ModifierKey modifierMask )
     {
         const ActionBinding* pBefore = getBinding( action, bindIndex );
         if ( pBefore == nullptr )
@@ -2262,7 +2262,7 @@ namespace sw
         if ( _bSuppressBaseActionOnChord == SW_FALSE || binding._slots[0]._deviceType != InputDeviceType::Keyboard )
             return false;
         const Key key = static_cast<Key>( binding._slots[0]._controlIndex );
-        if ( ModifierKey::findBit( key ) != ModifierKey::None )
+        if ( ModifierKeyTable::findBit( key ) != ModifierKey::None )
             return false;
         const bool bCtrlHeld  = isKeyboardKeyDown( Key::LeftControl, read ) || isKeyboardKeyDown( Key::RightControl, read );
         const bool bAltHeld   = isKeyboardKeyDown( Key::LeftAlt, read ) || isKeyboardKeyDown( Key::RightAlt, read );
@@ -2271,11 +2271,11 @@ namespace sw
         if ( bCtrlHeld || bAltHeld )
             return true;
         const bool bNoModifierHeld = bShiftHeld == false && bSuperHeld == false;
-        if ( bNoModifierHeld || binding._modifierMask != 0 )
+        if ( bNoModifierHeld || binding._modifierMask != ModifierKey::None )
             return false; // 조합 바인딩 자신은 정확 일치(`isShortcutModifierSetExact`)가 맡는다
         // Shift · Super 는 혼자서는 맨 키를 막지 않는다(Shift 달리기 + WASD). 다만 같은 키에 지금 눌린 수정 키와 꼭 맞는 조합 바인딩이 있으면 그것이 이긴다 —
         // 맨 Z 와 Shift+Z 가 함께 발화해 서로 지웠다(배치 회전). 언리얼 Enhanced Input 의 코드 막기(Chord Blocker)와 같은 자리다.
-        const uint8 heldMask = static_cast<uint8>( ( bShiftHeld ? ModifierKey::Shift : 0 ) | ( bSuperHeld ? ModifierKey::Super : 0 ) );
+        const ModifierKey heldMask = ( bShiftHeld ? ModifierKey::Shift : ModifierKey::None ) | ( bSuperHeld ? ModifierKey::Super : ModifierKey::None );
         for ( const ActionEntry& entry : _def._actionEntries )
         {
             for ( const BindingEntry& otherEntry : entry._bindings )
@@ -2416,12 +2416,12 @@ namespace sw
         // 방아쇠 키 자신이 수정 키(Ctrl+LeftShift)면 그 키는 늘 눌려 있으므로 비교에서 뺀다.
         const bool bKeyboardTrigger = binding._slots[0]._deviceType == InputDeviceType::Keyboard;
         const Key  triggerKey       = static_cast<Key>( binding._slots[0]._controlIndex );
-        for ( const ModifierKey::Info& family : ModifierKey::kInfos )
+        for ( const ModifierKeyTable::Info& family : ModifierKeyTable::kInfos )
         {
             const bool bTriggerInFamily = triggerKey == family._left || triggerKey == family._right;
             if ( bKeyboardTrigger && bTriggerInFamily )
                 continue;
-            const bool bRequired = ( binding._modifierMask & family._bit ) != 0;
+            const bool bRequired = EnumUtil::hasAnyFlag( binding._modifierMask, family._bit );
             const bool bHeld     = isKeyboardKeyDown( family._left, read ) || isKeyboardKeyDown( family._right, read );
             if ( bRequired != bHeld )
                 return false;
@@ -2521,7 +2521,7 @@ namespace sw
             case BindingType::Shortcut:
             {
                 // 포커스를 무시하는 맵에서 게임 눈과 장치 눈의 차이는 도구 포커스 가림뿐이다. Ctrl · Alt 조합은 글자가 아니라 그 가림을 걷는다(`setToolShortcutReader`).
-                const bool     bNonTextChord = ( binding._modifierMask & ( ModifierKey::Ctrl | ModifierKey::Alt ) ) != 0;
+                const bool     bNonTextChord = EnumUtil::hasAnyFlag( binding._modifierMask, ModifierKey::Ctrl | ModifierKey::Alt );
                 const SlotRead chordRead     = read == SlotRead::Game && _bReadsToolShortcut == SW_TRUE && _bKeyboardFocusIgnored == SW_TRUE && bNonTextChord ? SlotRead::Device : read;
                 if ( isShortcutModifierSetExact( binding, chordRead ) == false )
                     return false;

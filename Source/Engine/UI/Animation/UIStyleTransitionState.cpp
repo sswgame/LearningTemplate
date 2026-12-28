@@ -200,7 +200,7 @@ namespace sw
     }
 
     bool UIStyleTransitionState::makeChannel( Widget& widget, const UIComputedStyle& oldStyle, const UIComputedStyle& newStyle, UIStyleField field, const UIStyleTransition& styleTransition,
-                                              uint32 oldStates, uint32 newStates, bool bHaveFrom, float32 ( &inoutFrom )[WidgetStyle::kComponentCount], UIStyleTransitionState::Channel& outChannel )
+                                              UIStyleState oldStates, UIStyleState newStates, bool bHaveFrom, float32 ( &inoutFrom )[WidgetStyle::kComponentCount], UIStyleTransitionState::Channel& outChannel )
     {
         const UIStyleTransition::Entry* pEntry         = styleTransition.findEntry( field );
         const bool                      bOwnTransition = pEntry != nullptr && pEntry->_duration > Duration::zero();
@@ -211,7 +211,7 @@ namespace sw
         else if ( widget.tryGetOwnStyleField( field, newStates, channel._toArray ) == false )
             return false;
         UIStyleTransitionState::Channel mirrored{};
-        const bool                      bMirror = bOwnTransition == false && newStyle.has( field ) && ( UIStyleFieldTable::getFlags( field ) & UIStyleFieldTable::kInherited ) != 0 &&
+        const bool                      bMirror = bOwnTransition == false && newStyle.has( field ) && EnumUtil::hasAnyFlag( UIStyleFieldTable::getFlags( field ), UIStyleFieldFlag::Inherited ) &&
                                                   findParentChannel( widget, field, channel._toArray, mirrored );
         if ( bOwnTransition == false && bMirror == false )
             return false; // 적지 않은 필드는 바로 바꾼다
@@ -247,7 +247,7 @@ namespace sw
         return true;
     }
 
-    void UIStyleTransitionState::onStyleChanged( Widget& widget, const UIComputedStyle* pOld, const UIComputedStyle* pNew, uint32 changedProperties, uint32 oldStates, uint32 newStates )
+    void UIStyleTransitionState::onStyleChanged( Widget& widget, const UIComputedStyle* pOld, const UIComputedStyle* pNew, uint32 changedProperties, UIStyleState oldStates, UIStyleState newStates )
     {
         using Internal = UIStyleTransitionStateInternal;
         // 처음 맞추는 위젯, 스타일이 사라진 경우, 움직임 줄이기는 전환 없이 바로 바꾼다.

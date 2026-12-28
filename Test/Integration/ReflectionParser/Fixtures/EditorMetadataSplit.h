@@ -1,4 +1,4 @@
-// EXPECT-GEN: PropertyMetadataDesc kMeta0{ PropertyMetadataFlag::kHasMinRange | PropertyMetadataFlag::kHasMaxRange, 0.0f, 100.0f }
+// EXPECT-GEN: PropertyMetadataDesc kMeta0{ PropertyMetadataFlag::HasMinRange | PropertyMetadataFlag::HasMaxRange, 0.0f, 100.0f }
 // EXPECT-NOT-GEN: SW_SHIPPING
 // EXPECT-NOT-GEN: Tooltip
 // EXPECT-NOT-GEN: UIMaxRange

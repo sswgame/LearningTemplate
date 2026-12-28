@@ -57,14 +57,16 @@ namespace sw
     };
 
     /** @brief `ActionPlatformerPlayerCommand::_presses` 의 비트입니다. 합치기 · 비우기가 칸 하나라 새 누름은 비트만 더합니다. */
-    struct ActionPlatformerPress
+    ENUM( Flags )
+    enum class ActionPlatformerPress : uint8
     {
-        static constexpr uint8 kAttack = 1u << 0;
-        static constexpr uint8 kParry  = 1u << 1;
-        static constexpr uint8 kSwitch = 1u << 2;
-        static constexpr uint8 kCast   = 1u << 3;
-        static constexpr uint8 kDash   = 1u << 4;
-        static constexpr uint8 kEat    = 1u << 5;
+        None   = 0,
+        Attack = 1u << 0,
+        Parry  = 1u << 1,
+        Switch = 1u << 2,
+        Cast   = 1u << 3,
+        Dash   = 1u << 4,
+        Eat    = 1u << 5
     };
 
     /**
@@ -92,29 +94,29 @@ namespace sw
         PROPERTY()
         uint8 _bAimHeld{ SW_FALSE };
         PROPERTY()
-        uint8 _presses{ 0 }; ///< 이번 프레임의 누름(`ActionPlatformerPress` 비트)
+        ActionPlatformerPress _presses{ ActionPlatformerPress::None }; ///< 이번 프레임의 누름
         PROPERTY()
         uint8 _choice{ 0 }; ///< 갈림길 판의 고르기 누름(칸 번호 + 1, 0 은 없음)
 
         /** @brief 앞 입력 @p queued 가 아직 쓰이지 않은 누름을 이 입력의 누름에 합칩니다(이동 · 든 상태는 이 입력이 이긴다). */
         void mergeQueuedPresses( const ActionPlatformerPlayerCommand& queued )
         {
-            _presses = static_cast<uint8>( _presses | queued._presses );
+            _presses = EnumUtil::setFlag( _presses, queued._presses );
             _choice  = _choice != 0 ? _choice : queued._choice;
         }
 
         /** @brief 누름을 모두 버립니다(이동 · 든 상태는 둡니다). */
         void clearPresses()
         {
-            _presses = 0;
+            _presses = ActionPlatformerPress::None;
             _choice  = 0;
         }
 
         /** @brief @p press(`ActionPlatformerPress`)가 눌려 있었으면 지우고 true 입니다. 한 번 누른 것은 한 번만 쓰인다. */
-        [[nodiscard]] bool takePress( uint8 press )
+        [[nodiscard]] bool takePress( ActionPlatformerPress press )
         {
-            const bool bPressed = ( _presses & press ) != 0;
-            _presses            = static_cast<uint8>( _presses & ~press );
+            const bool bPressed = EnumUtil::hasAnyFlag( _presses, press );
+            _presses            = EnumUtil::clearFlag( _presses, press );
             return bPressed;
         }
     };

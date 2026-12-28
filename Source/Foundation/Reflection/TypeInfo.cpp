@@ -231,7 +231,7 @@ namespace sw
         , _derived{}
         , _typeID{ 0 }
         , _contentGeneration{ 0 }
-        , _flags{ 0 }
+        , _flags{ TypeDescFlag::None }
         , _alignment{ alignof( std::max_align_t ) }
         , _reservedPadding{ 0, 0, 0 }
     {
@@ -254,7 +254,7 @@ namespace sw
     void TypeInfo::clearInheritedProperties()
     {
         _derived._inheritedProperties.withdraw();
-        _derived._derivedFlags.store( 0, std::memory_order_release );
+        _derived._derivedFlags.store( TypeDerivedFlag::None, std::memory_order_release );
     }
 
     void TypeInfo::rebuildDerivedCaches()
@@ -316,7 +316,7 @@ namespace sw
             {
                 (void)pSnapshot->_interfaces.add( entry._interfaceName, entry._portOffset );
             }
-            if ( chain[level - 1]->hasFlag( TypeDescFlag::kRegisteredComponent ) )
+            if ( chain[level - 1]->hasFlag( TypeDescFlag::RegisteredComponent ) )
                 pSnapshot->_registeredComponentTypes.push_back( chain[level - 1]->_fullyQualifiedName );
         }
         _derived._inheritedProperties.publish( std::move( pSnapshot ) );
@@ -382,16 +382,16 @@ namespace sw
         return *this;
     }
 
-    uint8 TypeInfo::loadBuiltDerivedFlags() const
+    TypeDerivedFlag TypeInfo::loadBuiltDerivedFlags() const
     {
-        const uint8 flags = _derived._derivedFlags.load( std::memory_order_acquire );
-        SW_ASSERT( ( flags & kDerivedFlagsBuilt ) != 0 && "판정을 구하지 않은 TypeInfo 다 — 레지스트리 밖 사본은 computeDerivedFlags 를 먼저 부른다" );
+        const TypeDerivedFlag flags = _derived._derivedFlags.load( std::memory_order_acquire );
+        SW_ASSERT( EnumUtil::hasAnyFlag( flags, TypeDerivedFlag::Built ) && "판정을 구하지 않은 TypeInfo 다 — 레지스트리 밖 사본은 computeDerivedFlags 를 먼저 부른다" );
         return flags;
     }
 
     bool TypeInfo::hasSaveGameProperty() const
     {
-        return ( loadBuiltDerivedFlags() & kDerivedHasSaveGameProperty ) != 0;
+        return EnumUtil::hasAnyFlag( loadBuiltDerivedFlags(), TypeDerivedFlag::HasSaveGameProperty );
     }
 
     uint32 TypeInfo::getSchemaLayoutHash() const
@@ -402,17 +402,17 @@ namespace sw
 
     bool TypeInfo::hasValidator() const
     {
-        return ( loadBuiltDerivedFlags() & kDerivedHasValidator ) != 0;
+        return EnumUtil::hasAnyFlag( loadBuiltDerivedFlags(), TypeDerivedFlag::HasValidator );
     }
 
     bool TypeInfo::hasReadValidator() const
     {
-        return ( loadBuiltDerivedFlags() & kDerivedHasReadValidator ) != 0;
+        return EnumUtil::hasAnyFlag( loadBuiltDerivedFlags(), TypeDerivedFlag::HasReadValidator );
     }
 
     bool TypeInfo::hasRequiredProperty() const
     {
-        return ( loadBuiltDerivedFlags() & kDerivedHasRequiredProperty ) != 0;
+        return EnumUtil::hasAnyFlag( loadBuiltDerivedFlags(), TypeDerivedFlag::HasRequiredProperty );
     }
 
     void TypeInfo::computeDerivedFlags( const TypeResolver& resolver )
@@ -431,9 +431,9 @@ namespace sw
         {
             if ( prop._metadata->isAuthored() )
                 layoutHash = Hasher{}.add( layoutHash ).add( TypeInfoInternal::computePropertyLayoutHash( prop ) ).finish();
-            if ( prop._metadata->hasFlag( PropertyMetadataFlag::kSaveGame ) )
+            if ( prop._metadata->hasFlag( PropertyMetadataFlag::SaveGame ) )
                 bSaveGame = true;
-            if ( prop._metadata->hasFlag( PropertyMetadataFlag::kRequired ) )
+            if ( prop._metadata->hasFlag( PropertyMetadataFlag::Required ) )
                 bRequired = true;
             if ( bPOD == false )
                 continue;
@@ -454,11 +454,21 @@ namespace sw
             }
         }
         _derived._schemaLayoutHash.store( static_cast<uint32>( layoutHash ^ ( layoutHash >> 32 ) ), std::memory_order_relaxed ); // 아래 판정 비트의 release 가 함께 발행한다
-        const bool   bValidator     = ReflectionValidation::computeHasValidator( *this, resolver );
-        const bool   bReadValidator = ReflectionValidation::computeHasReadValidator( *this, resolver );
-        const uint32 flags          = kDerivedFlagsBuilt | ( bPOD ? kDerivedPODFastPath : 0u ) | ( bSaveGame ? kDerivedHasSaveGameProperty : 0u ) | ( bValidator ? kDerivedHasValidator : 0u ) |
-                                      ( bRequired ? kDerivedHasRequiredProperty : 0u ) | ( bReadValidator ? kDerivedHasReadValidator : 0u );
-        _derived._derivedFlags.store( static_cast<uint8>( flags ), std::memory_order_release ); // 한 번에 바꾼다 — 읽기는 옛 판정이나 새 판정 하나를 본다
+        const bool bValidator     = ReflectionValidation::computeHasValidator( *this, resolver );
+        const bool bReadValidator = ReflectionValidation::computeHasReadValidator( *this, resolver );
+
+        TypeDerivedFlag flags = TypeDerivedFlag::Built;
+        if ( bPOD )
+            flags = EnumUtil::setFlag( flags, TypeDerivedFlag::PODFastPath );
+        if ( bSaveGame )
+            flags = EnumUtil::setFlag( flags, TypeDerivedFlag::HasSaveGameProperty );
+        if ( bValidator )
+            flags = EnumUtil::setFlag( flags, TypeDerivedFlag::HasValidator );
+        if ( bRequired )
+            flags = EnumUtil::setFlag( flags, TypeDerivedFlag::HasRequiredProperty );
+        if ( bReadValidator )
+            flags = EnumUtil::setFlag( flags, TypeDerivedFlag::HasReadValidator );
+        _derived._derivedFlags.store( flags, std::memory_order_release ); // 한 번에 바꾼다 — 읽기는 옛 판정이나 새 판정 하나를 본다
     }
 
     PropertyListView TypeInfo::getProperties( TypeScope scope ) const

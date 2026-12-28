@@ -1,6 +1,6 @@
 /**
  * @file NavMeshVisualizer.cpp
- * @brief 베이크한 내비메시의 폴리곤 테두리를 뷰포트 도형 값으로 모읍니다(`SceneNavigationSubsystem::drawDebug` 의 `NavDebugDrawFlag::kMesh`). 베이크는 `navigation.bake` 커맨드입니다.
+ * @brief 베이크한 내비메시의 폴리곤 테두리를 뷰포트 도형 값으로 모읍니다(`SceneNavigationSubsystem::drawDebug` 의 `NavDebugDrawFlag::Mesh`). 베이크는 `navigation.bake` 커맨드입니다.
  */
 #include "pch.h"
 
@@ -56,7 +56,7 @@ namespace sw::editor
             if ( outDrawList.tryReuseGathered( computeInputDigest( manager, navigation ) ) )
                 return;
             EditorVisualizerLineSink sink{ outDrawList, EditorVisualizerStatSlot::NavMesh };
-            navigation.drawDebug( sink, NavDebugDrawFlag::kMesh );
+            navigation.drawDebug( sink, NavDebugDrawFlag::Mesh );
         }
     } // namespace
 

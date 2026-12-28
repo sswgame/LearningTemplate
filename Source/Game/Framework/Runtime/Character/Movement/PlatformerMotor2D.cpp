@@ -215,7 +215,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     PlatformerMotor2D::PlatformerMotor2D()
         : _settings{}
-        , _events{ 0 }
+        , _events{ PlatformerEvent::None }
     {
     }
 
@@ -384,7 +384,7 @@ namespace sw
                 {
                     const int32 tileY = map.computeTileY( next._y + _settings._halfExtents._y );
                     _position._y      = map.getTileBottom( tileY ) - _settings._halfExtents._y - PlatformerMotor2DInternal::kSkin;
-                    _events |= PlatformerEvent::kHitCeiling;
+                    _events |= PlatformerEvent::HitCeiling;
                     _bRising = SW_FALSE;
                 }
                 _velocity._y = 0.0f;
@@ -408,7 +408,7 @@ namespace sw
         }
     }
 
-    void PlatformerMotor2D::startJump( float32 speed, uint32 event )
+    void PlatformerMotor2D::startJump( float32 speed, PlatformerEvent event )
     {
         _velocity._y = speed;
         _bRising     = SW_TRUE;
@@ -436,7 +436,7 @@ namespace sw
         _bRising   = SW_FALSE;
         if ( bWasGrounded == false )
             --_airDashesLeft;
-        _events |= PlatformerEvent::kDashed;
+        _events |= PlatformerEvent::Dashed;
     }
 
     void PlatformerMotor2D::tryJump( bool bWallLeft, bool bWallRight )
@@ -444,12 +444,12 @@ namespace sw
         const bool bTouchingWall = _wallSide != 0 || bWallLeft || bWallRight;
         if ( _coyote.isActive() )
         {
-            startJump( getJumpSpeed(), PlatformerEvent::kJumped );
+            startJump( getJumpSpeed(), PlatformerEvent::Jumped );
         }
         else if ( bTouchingWall )
         {
             const int32 side = _wallSide != 0 ? _wallSide : ( bWallLeft ? -1 : 1 );
-            startJump( _settings._wallJumpSpeedY, PlatformerEvent::kWallJumped );
+            startJump( _settings._wallJumpSpeedY, PlatformerEvent::WallJumped );
             _velocity._x = static_cast<float32>( -side ) * _settings._wallJumpSpeedX;
             _facing      = -side;
             _wallLock.start( _settings._wallJumpLockTime );
@@ -459,7 +459,7 @@ namespace sw
         else if ( _extraJumpsLeft > 0 )
         {
             --_extraJumpsLeft;
-            startJump( getJumpSpeed(), PlatformerEvent::kAirJumped );
+            startJump( getJumpSpeed(), PlatformerEvent::AirJumped );
         }
     }
 
@@ -509,7 +509,7 @@ namespace sw
     void PlatformerMotor2D::update( const PlatformTileMap& map, const PlatformerInput& input, GameSeconds frameTime )
     {
         const float32 deltaTime = frameTime.count();
-        _events                 = 0;
+        _events                 = PlatformerEvent::None;
         if ( deltaTime <= 0.0f )
             return;
         const bool bWasGrounded = _bGrounded != SW_FALSE;
@@ -569,7 +569,7 @@ namespace sw
         {
             _velocity = float2{ moveX * _settings._climbSpeed * _settings._climbSideScale, moveY * _settings._climbSpeed };
             if ( _jumpBuffer.isActive() )
-                startJump( getJumpSpeed() * _settings._climbJumpScale, PlatformerEvent::kJumped );
+                startJump( getJumpSpeed() * _settings._climbJumpScale, PlatformerEvent::Jumped );
         }
         else
         {
@@ -618,9 +618,9 @@ namespace sw
         if ( bSnapToGround )
             _bGrounded = SW_TRUE;
         if ( _bGrounded && bWasGrounded == false )
-            _events |= PlatformerEvent::kLanded;
+            _events |= PlatformerEvent::Landed;
         if ( isTouching( map, PlatformTile::Hazard ) )
-            _events |= PlatformerEvent::kTouchedHazard;
+            _events |= PlatformerEvent::TouchedHazard;
     }
 
     void PlatformerMotor2D::serializeState( StateIO& io )

@@ -189,7 +189,7 @@ namespace sw
             def._name        = socketOverride._name;
             def._translation = socketOverride._placement._offset;
             def._rotation    = quaternion::makeFromYawPitchRoll( socketOverride._placement._rotation.radians() );
-            def._fieldMask   = SocketFieldBit::kTranslation | SocketFieldBit::kRotation;
+            def._fieldMask   = SocketFieldBit::Translation | SocketFieldBit::Rotation;
             // 부모 후보는 본 이름이거나 몸 소켓 이름이다. 소켓이면 그 소켓의 부모 본을 따른다. 소켓 위의 소켓은 테이블이 해석하지 않는다.
             for ( const hashed_string& candidate : socketOverride._placement._sockets )
             {
@@ -200,11 +200,11 @@ namespace sw
                     def._parent = pExisting->_parent;
                 else
                     continue;
-                def._fieldMask |= SocketFieldBit::kParent;
+                def._fieldMask |= SocketFieldBit::Parent;
                 break;
             }
             // 후보가 하나도 몸에 없으면 부모 없이 몸 원점에 붙는다 — 철자 실수가 말없이 엉뚱한 자리가 되지 않게 알린다.
-            if ( ( def._fieldMask & SocketFieldBit::kParent ) == 0 )
+            if ( EnumUtil::hasAnyFlag( def._fieldMask, SocketFieldBit::Parent ) == false )
             {
                 outIssues.addError( "AppearanceSocketRig.OverrideParentUnknown", "소켓 덮어쓰기 '%#' 의 부모 후보가 몸의 본 · 소켓에 하나도 없다", socketOverride._name.c_str() );
                 bAllParented = false;

@@ -71,18 +71,20 @@ namespace sw
     };
 
     /** @brief 항목을 막은 까닭의 비트입니다(`AIDirector::computeBlockMask`). */
-    struct SW_GAME_API AIDirectorBlockReason
+    ENUM( Flags )
+    enum class AIDirectorBlockReason : uint32
     {
-        static constexpr uint32 kWeight    = 1u << 0; ///< 가중치 0
-        static constexpr uint32 kPacing    = 1u << 1; ///< 지금 페이싱 단계가 아니다
-        static constexpr uint32 kCooldown  = 1u << 2; ///< 항목 쿨다운 중
-        static constexpr uint32 kMaxCount  = 1u << 3; ///< 한 판 상한에 닿았다
-        static constexpr uint32 kCycle     = 1u << 4; ///< 페이싱이 덜 돌았다
-        static constexpr uint32 kTime      = 1u << 5; ///< 시작 뒤 시간이 모자라다
-        static constexpr uint32 kIntensity = 1u << 6; ///< 긴장도 범위 밖
-        static constexpr uint32 kArea      = 1u << 7; ///< 지역 태그가 맞지 않는다
-        static constexpr uint32 kCondition = 1u << 8; ///< 일정 조건(요일, 날씨, 때, 플래그, 태그, 확률)이 거짓
-        static constexpr uint32 kCost      = 1u << 9; ///< 비용이 풀의 예산 상한보다 크다(예산 풀)
+        None      = 0,
+        Weight    = 1u << 0, ///< 가중치 0
+        Pacing    = 1u << 1, ///< 지금 페이싱 단계가 아니다
+        Cooldown  = 1u << 2, ///< 항목 쿨다운 중
+        MaxCount  = 1u << 3, ///< 한 판 상한에 닿았다
+        Cycle     = 1u << 4, ///< 페이싱이 덜 돌았다
+        Time      = 1u << 5, ///< 시작 뒤 시간이 모자라다
+        Intensity = 1u << 6, ///< 긴장도 범위 밖
+        Area      = 1u << 7, ///< 지역 태그가 맞지 않는다
+        Condition = 1u << 8, ///< 일정 조건(요일, 날씨, 때, 플래그, 태그, 확률)이 거짓
+        Cost      = 1u << 9, ///< 비용이 풀의 예산 상한보다 크다(예산 풀)
     };
 
     /** @brief 감독 풀의 항목 하나의 런타임 상태입니다. 리플렉션 구조체 — 감독의 상태 칸이 풀 안의 원소로 싣는다. */
@@ -179,8 +181,8 @@ namespace sw
         float32                       getPoolBudget( int32 poolIndex ) const;
         [[nodiscard]] optional<int32> findPoolIndex( const hashed_string& poolID ) const;
 
-        /** @brief 풀 @p poolIndex 의 항목 @p encounterIndex 를 지금 막는 까닭(`AIDirectorBlockReason` 비트)입니다. 0 이면 고를 수 있다는 뜻입니다. */
-        uint32 computeBlockMask( int32 poolIndex, int32 encounterIndex ) const;
+        /** @brief 풀 @p poolIndex 의 항목 @p encounterIndex 를 지금 막는 까닭(`AIDirectorBlockReason` 비트)입니다. `None` 이면 고를 수 있다는 뜻입니다. */
+        AIDirectorBlockReason computeBlockMask( int32 poolIndex, int32 encounterIndex ) const;
         /** @brief 결정성 확인용 상태 해시입니다. 시간, 단계, 긴장도, 난수, 풀, 항목, 스폰 상태를 담습니다. */
         uint64 computeStateHash() const;
         /**

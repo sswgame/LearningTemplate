@@ -35,11 +35,11 @@ namespace sw
 
 #if defined( SW_DO_CHECKS )
             /** @brief 로컬 값 칸(`SceneTransformPage::kLocal*`)의 이름입니다. */
-            static const utf8* getLocalValueName( uint8 bit )
+            static const utf8* getLocalValueName( SceneTransformPage::LocalValueBit bit )
             {
-                if ( bit == SceneTransformPage::kLocalPosition )
+                if ( bit == SceneTransformPage::LocalValueBit::Position )
                     return "position";
-                return bit == SceneTransformPage::kLocalRotation ? "rotation" : "scale";
+                return bit == SceneTransformPage::LocalValueBit::Rotation ? "rotation" : "scale";
             }
 #endif
 
@@ -165,7 +165,7 @@ namespace sw
         _pManager->queueTransformWrite( write );
     }
 
-    void SceneComponent::writeTickTransform( uint8 bit, const float3& value )
+    void SceneComponent::writeTickTransform( SceneTransformPage::LocalValueBit bit, const float3& value )
     {
         // 자기 오브젝트를 틱하는 스레드면 칸에 바로 쓴다. 한 오브젝트의 항목은 한 워커가 돌므로 이 칸의 대기 자리를 쓰는 스레드는
         // 이 스레드 하나다. 틱 뒤 적용은 칸 번호 목록을 따라 배열만 읽는다.
@@ -181,7 +181,7 @@ namespace sw
         queueTickWrite( write );
     }
 
-    void SceneComponent::setLocalValue( uint8 bit, const float3& value )
+    void SceneComponent::setLocalValue( SceneTransformPage::LocalValueBit bit, const float3& value )
     {
         // NaN 은 자식 · 본 · 스키닝으로 번지므로 들어온 자리에서 이름과 함께 한 번 알린다(값은 그대로 쓴다. 고칠 곳은 값을 계산한 쪽이다).
         SW_DIAGNOSTIC_CHECK_NAN_ID( "SceneComponent.NonFiniteTransform", value, getOwnerName().view(),
@@ -199,7 +199,7 @@ namespace sw
 
     void SceneComponent::setLocalPosition( const float3& newPosition )
     {
-        setLocalValue( SceneTransformPage::kLocalPosition, newPosition );
+        setLocalValue( SceneTransformPage::LocalValueBit::Position, newPosition );
     }
 
     float3 SceneComponent::getLocalPosition() const
@@ -209,7 +209,7 @@ namespace sw
 
     void SceneComponent::setLocalRotation( const float3& rot )
     {
-        setLocalValue( SceneTransformPage::kLocalRotation, rot );
+        setLocalValue( SceneTransformPage::LocalValueBit::Rotation, rot );
     }
 
     float3 SceneComponent::getLocalRotation() const
@@ -219,7 +219,7 @@ namespace sw
 
     void SceneComponent::setLocalScale( const float3& scale )
     {
-        setLocalValue( SceneTransformPage::kLocalScale, scale );
+        setLocalValue( SceneTransformPage::LocalValueBit::Scale, scale );
     }
 
     float3 SceneComponent::getLocalScale() const
@@ -294,24 +294,24 @@ namespace sw
 
     void SceneTransformSlotRef::setLocalPosition( const float3& position ) const
     {
-        write( SceneTransformPage::kLocalPosition, position );
+        write( SceneTransformPage::LocalValueBit::Position, position );
     }
 
     void SceneTransformSlotRef::setLocalRotation( const float3& rotation ) const
     {
-        write( SceneTransformPage::kLocalRotation, rotation );
+        write( SceneTransformPage::LocalValueBit::Rotation, rotation );
     }
 
     void SceneTransformSlotRef::setLocalScale( const float3& scale ) const
     {
-        write( SceneTransformPage::kLocalScale, scale );
+        write( SceneTransformPage::LocalValueBit::Scale, scale );
     }
 
     void SceneTransformSlotRef::setZeroOriginPosition( const float3& position ) const
     {
         if ( isTargetAlive() == false )
             return;
-        const bool bRoot = ( _pPage->_flags[_slot & SceneTransformPage::kSlotMask] & SceneTransformPage::kHasParent ) == 0;
+        const bool bRoot = EnumUtil::hasAnyFlag( _pPage->_flags[_slot & SceneTransformPage::kSlotMask], SceneTransformPage::SlotFlag::HasParent ) == false;
         setLocalPosition( bRoot && _pWorldOrigin != nullptr ? _pWorldOrigin->toLocal( position ) : position );
     }
 
@@ -320,7 +320,7 @@ namespace sw
         return _pPage != nullptr && _pPage->_generations[_slot & SceneTransformPage::kSlotMask] == _generation;
     }
 
-    void SceneTransformSlotRef::write( uint8 bit, const float3& value ) const
+    void SceneTransformSlotRef::write( SceneTransformPage::LocalValueBit bit, const float3& value ) const
     {
         if ( isTargetAlive() == false )
             return;
@@ -500,7 +500,7 @@ namespace sw
 
     void SceneComponent::setWorldTransformNotify( bool bNotify )
     {
-        setTransformFlag( SceneTransformPage::kNotifyOwner, bNotify );
+        setTransformFlag( SceneTransformPage::SlotFlag::NotifyOwner, bNotify );
     }
 
     void SceneComponent::setTransformPrimitiveIndex( uint32 primitiveIndex )
@@ -508,10 +508,10 @@ namespace sw
         _pTransformPage->_primitiveIndices[getPageIndex()] = primitiveIndex;
     }
 
-    void SceneComponent::setTransformFlag( uint8 flag, bool bOn )
+    void SceneComponent::setTransformFlag( SceneTransformPage::SlotFlag flag, bool bOn )
     {
-        uint8& slotFlag = _pTransformPage->_flags[getPageIndex()];
-        slotFlag        = bOn ? static_cast<uint8>( slotFlag | flag ) : static_cast<uint8>( slotFlag & ~flag );
+        SceneTransformPage::SlotFlag& slotFlag = _pTransformPage->_flags[getPageIndex()];
+        slotFlag                               = bOn ? EnumUtil::setFlag( slotFlag, flag ) : EnumUtil::clearFlag( slotFlag, flag );
     }
 
     void SceneComponent::deferSelfCall( void ( SceneComponent::*pMethod )() )
@@ -603,8 +603,8 @@ namespace sw
         _childIndex              = static_cast<uint32>( pParent->_children.size() );
         pParent->_children.push_back( this );
         // 칸의 계층 비트는 틱 뒤 적용이 컴포넌트를 거치지 않고 "잎 루트인가" 를 묻는 데 쓴다.
-        setTransformFlag( SceneTransformPage::kHasParent, true );
-        pParent->setTransformFlag( SceneTransformPage::kHasChildren, true );
+        setTransformFlag( SceneTransformPage::SlotFlag::HasParent, true );
+        pParent->setTransformFlag( SceneTransformPage::SlotFlag::HasChildren, true );
 
         if ( _pManager != nullptr )
             _pManager->getTransformHierarchy().unregisterRoot( this );
@@ -643,8 +643,8 @@ namespace sw
         SW_ASSERT( _childIndex < siblings.size() && siblings[_childIndex] == this && "자식 자리가 부모 목록과 어긋났다" );
         VectorUtil::removeAtSwapTracked( siblings, *this, &SceneComponent::_childIndex, kNotInList );
         if ( siblings.empty() )
-            _pParent->setTransformFlag( SceneTransformPage::kHasChildren, false );
-        setTransformFlag( SceneTransformPage::kHasParent, false );
+            _pParent->setTransformFlag( SceneTransformPage::SlotFlag::HasChildren, false );
+        setTransformFlag( SceneTransformPage::SlotFlag::HasParent, false );
         // 부모가 죽는 중이면 그쪽 사슬을 읽지 않고 "바뀌었다" 로 친다(`getTimeClock` 은 `kInheritClock` 을 돌려주지 않는다).
         const bool   bReadClock  = getOwner().isPendingDestroy() == false && _pParent->getOwner().isPendingDestroy() == false;
         const uint16 clockBefore = bReadClock ? getOwner().getTimeClock() : SceneTimeClocks::kInheritClock;

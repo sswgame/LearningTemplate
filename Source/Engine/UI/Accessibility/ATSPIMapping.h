@@ -10,6 +10,8 @@
 
 #include "Engine/UI/Accessibility/AccessibleInfo.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /** @brief AT-SPI 상태 집합(`GetState` 의 `au` — 32 비트 낱말 둘, 상태 번호 n 은 낱말 n/32 의 비트 n%32)입니다. */
@@ -19,12 +21,14 @@ namespace sw
     };
 
     /** @brief AT-SPI 가 노드에 붙는 인터페이스 묶음입니다(`GetInterfaces`). 비트로 고른다. */
-    namespace ATSPIInterface
+    ENUM( Flags )
+    enum class ATSPIInterface : uint8
     {
-        inline constexpr uint32 kComponent = 1u << 0; ///< org.a11y.atspi.Component — 화면 사각형
-        inline constexpr uint32 kAction    = 1u << 1; ///< org.a11y.atspi.Action — 누르기
-        inline constexpr uint32 kValue     = 1u << 2; ///< org.a11y.atspi.Value — 범위 값
-    } // namespace ATSPIInterface
+        None      = 0,
+        Component = 1u << 0, ///< org.a11y.atspi.Component — 화면 사각형
+        Action    = 1u << 1, ///< org.a11y.atspi.Action — 누르기
+        Value     = 1u << 2, ///< org.a11y.atspi.Value — 범위 값
+    };
 
     /**
      * @struct ATSPIMapping
@@ -37,8 +41,8 @@ namespace sw
         /** @brief 사람이 읽는 영문 역할 이름입니다(`GetRoleName`, AT-SPI 의 소문자 이름). */
         [[nodiscard]] static const utf8* getRoleName( AccessibleRole role );
         /** @brief `AccessibleState` 비트와 역할로 AT-SPI 상태 집합을 만듭니다. 접근성 트리에는 보이는 위젯만 들어오므로 VISIBLE · SHOWING 은 늘 켠다. */
-        [[nodiscard]] static ATSPIStateSet makeStateSet( AccessibleRole role, uint32 states );
+        [[nodiscard]] static ATSPIStateSet makeStateSet( AccessibleRole role, AccessibleState states );
         /** @brief 역할이 노출하는 인터페이스(`ATSPIInterface` 비트)입니다. */
-        [[nodiscard]] static uint32 getInterfaces( AccessibleRole role );
+        [[nodiscard]] static ATSPIInterface getInterfaces( AccessibleRole role );
     };
 } // namespace sw

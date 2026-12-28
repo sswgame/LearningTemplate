@@ -23,41 +23,46 @@
 namespace sw
 {
     /** @brief 수정 키 비트입니다. */
-    struct ModifierKey
+    ENUM( Flags )
+    enum class ModifierKey : uint8
     {
-        static constexpr uint8 None  = 0;
-        static constexpr uint8 Ctrl  = BitUtil::bit( 0 );
-        static constexpr uint8 Shift = BitUtil::bit( 1 );
-        static constexpr uint8 Alt   = BitUtil::bit( 2 );
-        static constexpr uint8 Super = BitUtil::bit( 3 );
+        None  = 0,
+        Ctrl  = BitUtil::bit( 0 ),
+        Shift = BitUtil::bit( 1 ),
+        Alt   = BitUtil::bit( 2 ),
+        Super = BitUtil::bit( 3 ),
         /** @brief 아는 수정 키 비트 전부입니다. 이보다 큰 마스크는 모르는 비트를 가진 것입니다(파일에서 읽은 마스크의 범위 검사). */
-        static constexpr uint8 All = Ctrl | Shift | Alt | Super;
+        All = Ctrl | Shift | Alt | Super,
+    };
 
+    /** @brief 수정 키마다의 좌우 키 · 데이터 이름 · 화면 표기 표입니다. */
+    struct ModifierKeyTable
+    {
         /** @brief 수정 키 하나의 비트 · 좌우 키 · 데이터 이름(`<bind modifier="Ctrl+Shift">`) · 화면 표기입니다. 판정 · 리매핑 파일 · 글리프가 이 표 하나를 본다. */
         struct Info
         {
-            uint8       _bit;
+            ModifierKey _bit;
             Key         _left;
             Key         _right;
             const utf8* _pName;
             const utf8* _pGlyph;
         };
         static constexpr Info kInfos[] = {
-            { Ctrl, Key::LeftControl, Key::RightControl,  "Ctrl",  "Ctrl"},
-            {Shift,   Key::LeftShift,   Key::RightShift, "Shift", "Shift"},
-            {  Alt,     Key::LeftAlt,     Key::RightAlt,   "Alt",   "Alt"},
-            {Super,   Key::LeftSuper,   Key::RightSuper, "Super",   "Win"},
+            { ModifierKey::Ctrl, Key::LeftControl, Key::RightControl,  "Ctrl",  "Ctrl"},
+            {ModifierKey::Shift,   Key::LeftShift,   Key::RightShift, "Shift", "Shift"},
+            {  ModifierKey::Alt,     Key::LeftAlt,     Key::RightAlt,   "Alt",   "Alt"},
+            {ModifierKey::Super,   Key::LeftSuper,   Key::RightSuper, "Super",   "Win"},
         };
 
         /** @brief @p key 가 수정 키(좌우 어느 쪽이든)면 그 비트, 아니면 `None` 입니다. */
-        static constexpr uint8 findBit( Key key )
+        static constexpr ModifierKey findBit( Key key )
         {
             for ( const Info& info : kInfos )
             {
                 if ( key == info._left || key == info._right )
                     return info._bit;
             }
-            return None;
+            return ModifierKey::None;
         }
     };
 
@@ -469,10 +474,10 @@ namespace sw
     struct SelectionModeInfo
     {
         /** @brief 누를 때의 수정 키(@p modifierMask, `ModifierKey` 비트)로 모드를 고릅니다. Ctrl 은 넣고 빼기, Shift 는 범위, 둘 다면 범위를 더한다. */
-        [[nodiscard]] static constexpr SelectionMode fromModifiers( uint8 modifierMask )
+        [[nodiscard]] static constexpr SelectionMode fromModifiers( ModifierKey modifierMask )
         {
-            const bool bCtrl  = ( modifierMask & ModifierKey::Ctrl ) != 0;
-            const bool bShift = ( modifierMask & ModifierKey::Shift ) != 0;
+            const bool bCtrl  = EnumUtil::hasAnyFlag( modifierMask, ModifierKey::Ctrl );
+            const bool bShift = EnumUtil::hasAnyFlag( modifierMask, ModifierKey::Shift );
             if ( bShift )
                 return bCtrl ? SelectionMode::ExtendAdd : SelectionMode::Extend;
             return bCtrl ? SelectionMode::Toggle : SelectionMode::Replace;

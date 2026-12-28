@@ -46,7 +46,7 @@ namespace sw::editor
             return;
         if ( bGizmoBusy )
             return;
-        if ( ( EditorInputGUI::getModifierMask() & ModifierKey::Alt ) != 0 )
+        if ( EnumUtil::hasAnyFlag( EditorInputGUI::getModifierMask(), ModifierKey::Alt ) )
             return;
         // 씬 오브젝트는 순서가 없어 Shift(범위)는 더하기다(언리얼 뷰포트의 Shift 클릭).
         const SelectionMode   mode = SelectionModeInfo::fromModifiers( EditorInputGUI::getModifierMask() );

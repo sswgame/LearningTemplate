@@ -16,7 +16,7 @@ namespace sw
         /** @brief 직렬화나 복사에서 memcpy POD 경로를 쓸 수 있다는 판정이 켜져 있으면 true 입니다(판정을 구한 타입만). */
         static bool usesPODCopyFastPath( const TypeInfo& type )
         {
-            return ( type._derived._derivedFlags.load( std::memory_order_acquire ) & TypeInfo::kDerivedPODFastPath ) != 0;
+            return EnumUtil::hasAnyFlag( type._derived._derivedFlags.load( std::memory_order_acquire ), TypeDerivedFlag::PODFastPath );
         }
     };
 } // namespace sw

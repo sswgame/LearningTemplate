@@ -41,19 +41,19 @@ namespace sw
         const hashed_string& getCommand() const { return _command; }
         void                 setCommand( const hashed_string& command ) { _command = command; }
 
-        /** @brief 상태별 브러시를 바꿉니다(보통은 `setBackground`). kPaint. */
+        /** @brief 상태별 브러시를 바꿉니다(보통은 `setBackground`). Paint. */
         void setStateBrushes( const UIBrush& hovered, const UIBrush& pressed, const UIBrush& disabled );
 
         UIReply onPointerEvent( const UIPointerEvent& event, UIRoutePhase phase ) override;
         UIReply onActionEvent( const UIActionEvent& event, UIRoutePhase phase ) override;
         /** @brief 기본 상태에 누름(`:pressed`)을 더합니다. */
-        uint32 computeStyleStates() const override;
+        UIStyleState computeStyleStates() const override;
         /** @brief 단추로 내보입니다. 이름은 `accessibleName`, 없으면 안의 글입니다. 안의 글은 따로 읽지 않습니다. */
         void describeAccessible( AccessibleInfo& outInfo ) override;
 
     protected:
         /** @brief 꺼짐 > 누름 > 호버 > 기본 순으로 상태 브러시를 고릅니다. */
-        const UIBrush& selectBackgroundBrush( uint32 styleStates ) const override;
+        const UIBrush& selectBackgroundBrush( UIStyleState styleStates ) const override;
         /** @brief 클릭됐을 때 부릅니다. 기본 구현은 알림을 부르고, 체크 상자는 값을 뒤집은 뒤 부릅니다. */
         virtual void handleClick();
 

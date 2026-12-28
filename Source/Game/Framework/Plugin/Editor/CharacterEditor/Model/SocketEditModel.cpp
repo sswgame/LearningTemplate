@@ -143,7 +143,7 @@ namespace sw::editor
         socket._name      = name;
         socket._parent    = parent;
         socket._type      = type;
-        socket._fieldMask = SocketFieldBit::kAll;
+        socket._fieldMask = SocketFieldBit::All;
         commitSocket( "Add Socket", socket );
         return {};
     }
@@ -189,7 +189,7 @@ namespace sw::editor
     }
 
     template <typename TMutate>
-    expected<void> SocketEditModel::editField( const hashed_string& name, string_view label, uint16 fieldBit, TMutate&& mutate )
+    expected<void> SocketEditModel::editField( const hashed_string& name, string_view label, SocketFieldBit fieldBit, TMutate&& mutate )
     {
         expected<SocketDef> edit = copySocket( name );
         if ( edit.has_value() == false )
@@ -203,7 +203,7 @@ namespace sw::editor
     {
         if ( isParentAllowed( parent ) == false )
             return unexpected( Error{ ErrorType::NotFound, "Parent is not a bone of this skeleton", parent.view() } );
-        return editField( name, "Set Socket Parent", SocketFieldBit::kParent, [&]( SocketDef& socket )
+        return editField( name, "Set Socket Parent", SocketFieldBit::Parent, [&]( SocketDef& socket )
         { socket._parent = parent; } );
     }
 
@@ -211,25 +211,25 @@ namespace sw::editor
     {
         if ( isTypeAllowed( type ) == false )
             return unexpected( Error{ ErrorType::NotFound, "Type is not in the type table", type.view() } );
-        return editField( name, "Set Socket Type", SocketFieldBit::kType, [&]( SocketDef& socket )
+        return editField( name, "Set Socket Type", SocketFieldBit::Type, [&]( SocketDef& socket )
         { socket._type = type; } );
     }
 
     expected<void> SocketEditModel::setTranslation( const hashed_string& name, const float3& translation )
     {
-        return editField( name, "Move Socket", SocketFieldBit::kTranslation, [&]( SocketDef& socket )
+        return editField( name, "Move Socket", SocketFieldBit::Translation, [&]( SocketDef& socket )
         { socket._translation = translation; } );
     }
 
     expected<void> SocketEditModel::setRotationDegrees( const hashed_string& name, const float3& degrees )
     {
-        return editField( name, "Rotate Socket", SocketFieldBit::kRotation, [&]( SocketDef& socket )
+        return editField( name, "Rotate Socket", SocketFieldBit::Rotation, [&]( SocketDef& socket )
         { socket._rotation = quaternion::makeFromYawPitchRoll( degrees * MathUtil::kDegreeToRadian ); } );
     }
 
     expected<void> SocketEditModel::setScale( const hashed_string& name, const float3& scale )
     {
-        return editField( name, "Scale Socket", SocketFieldBit::kScale, [&]( SocketDef& socket )
+        return editField( name, "Scale Socket", SocketFieldBit::Scale, [&]( SocketDef& socket )
         { socket._scale = scale; } );
     }
 
@@ -244,13 +244,13 @@ namespace sw::editor
         const SocketDef* pSocket = _sockets.findSocket( name );
         if ( pSocket == nullptr )
             return unexpected( Error{ ErrorType::NotFound, "Socket does not exist", name.view() } );
-        const float3 scaleDelta    = scale - pSocket->_scale;
-        const bool   bScaleChanged = MathUtil::abs( scaleDelta._x ) > MathUtil::kLooseEpsilon || MathUtil::abs( scaleDelta._y ) > MathUtil::kLooseEpsilon ||
-                                     MathUtil::abs( scaleDelta._z ) > MathUtil::kLooseEpsilon;
-        const uint16 fieldBits     = static_cast<uint16>( SocketFieldBit::kTranslation | SocketFieldBit::kRotation | ( bScaleChanged ? SocketFieldBit::kScale : 0u ) );
-        SocketDef    socket        = *pSocket;
-        socket._translation        = translation;
-        socket._rotation           = rotation;
+        const float3         scaleDelta    = scale - pSocket->_scale;
+        const bool           bScaleChanged = MathUtil::abs( scaleDelta._x ) > MathUtil::kLooseEpsilon || MathUtil::abs( scaleDelta._y ) > MathUtil::kLooseEpsilon ||
+                                             MathUtil::abs( scaleDelta._z ) > MathUtil::kLooseEpsilon;
+        const SocketFieldBit fieldBits     = SocketFieldBit::Translation | SocketFieldBit::Rotation | ( bScaleChanged ? SocketFieldBit::Scale : SocketFieldBit::None );
+        SocketDef            socket        = *pSocket;
+        socket._translation                = translation;
+        socket._rotation                   = rotation;
         if ( bScaleChanged )
             socket._scale = scale;
         commitField( "Move Socket", socket, fieldBits );
@@ -259,13 +259,13 @@ namespace sw::editor
 
     expected<void> SocketEditModel::setPreviewMesh( const hashed_string& name, string_view previewMesh )
     {
-        return editField( name, "Set Socket Preview", SocketFieldBit::kPreview, [&]( SocketDef& socket )
+        return editField( name, "Set Socket Preview", SocketFieldBit::Preview, [&]( SocketDef& socket )
         { socket._previewMesh = string( previewMesh ); } );
     }
 
     expected<void> SocketEditModel::setAnchor( const hashed_string& name, SocketAnchor anchor )
     {
-        return editField( name, "Set Socket Anchor", SocketFieldBit::kAnchor, [&]( SocketDef& socket )
+        return editField( name, "Set Socket Anchor", SocketFieldBit::Anchor, [&]( SocketDef& socket )
         { socket._anchor = anchor; } );
     }
 
@@ -276,7 +276,7 @@ namespace sw::editor
             if ( fallback == name )
                 return unexpected( Error{ ErrorType::InvalidArgument, "A socket cannot be its own fallback", name.view() } );
         }
-        return editField( name, "Set Socket Fallback", SocketFieldBit::kFallback, [&]( SocketDef& socket )
+        return editField( name, "Set Socket Fallback", SocketFieldBit::Fallback, [&]( SocketDef& socket )
         { socket._fallbacks = fallbacks; } );
     }
 
@@ -327,7 +327,7 @@ namespace sw::editor
         } );
     }
 
-    void SocketEditModel::commitField( string_view label, SocketDef socket, uint16 fieldBit )
+    void SocketEditModel::commitField( string_view label, SocketDef socket, SocketFieldBit fieldBit )
     {
         socket._fieldMask |= fieldBit;
         commitSocket( label, socket );

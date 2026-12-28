@@ -34,24 +34,24 @@ namespace sw
         /** @brief 역할 하나의 AT-SPI 값입니다. */
         struct ATSPIRoleRow
         {
-            uint32      _role;       ///< `AtspiRole` 번호(atspi-constants.h)
-            const utf8* _pName;      ///< `GetRoleName` 이 내는 글
-            uint32      _interfaces; ///< Component 말고 더 노출하는 인터페이스(`ATSPIInterface` 비트)
+            uint32         _role;       ///< `AtspiRole` 번호(atspi-constants.h)
+            const utf8*    _pName;      ///< `GetRoleName` 이 내는 글
+            ATSPIInterface _interfaces; ///< Component 말고 더 노출하는 인터페이스(`ATSPIInterface` 비트)
         };
 
         constexpr auto kRoleRows = EnumArray<AccessibleRole, ATSPIRoleRow>::makeKeyed( {
-            {       AccessibleRole::None,                            { 0, "invalid", 0 }}, // ATSPI_ROLE_INVALID
-            {      AccessibleRole::Group,                             { 39, "panel", 0 }}, // PANEL
-            {       AccessibleRole::Text,                             { 29, "label", 0 }}, // LABEL
-            {      AccessibleRole::Image,                             { 27, "image", 0 }}, // IMAGE
-            {     AccessibleRole::Button, { 43, "push button", ATSPIInterface::kAction }}, // PUSH_BUTTON
-            {   AccessibleRole::CheckBox,    { 7, "check box", ATSPIInterface::kAction }}, // CHECK_BOX
-            {     AccessibleRole::Slider,       { 51, "slider", ATSPIInterface::kValue }}, // SLIDER
-            {AccessibleRole::ProgressBar, { 42, "progress bar", ATSPIInterface::kValue }}, // PROGRESS_BAR
-            {   AccessibleRole::ComboBox,   { 11, "combo box", ATSPIInterface::kAction }}, // COMBO_BOX
-            { AccessibleRole::SpinButton, { 52, "spin button", ATSPIInterface::kAction }}, // SPIN_BUTTON
-            {  AccessibleRole::TextInput,                              { 61, "text", 0 }}, // TEXT
-            {       AccessibleRole::List,                              { 31, "list", 0 }}, // LIST
+            {       AccessibleRole::None,        { 0, "invalid", ATSPIInterface::None }}, // ATSPI_ROLE_INVALID
+            {      AccessibleRole::Group,         { 39, "panel", ATSPIInterface::None }}, // PANEL
+            {       AccessibleRole::Text,         { 29, "label", ATSPIInterface::None }}, // LABEL
+            {      AccessibleRole::Image,         { 27, "image", ATSPIInterface::None }}, // IMAGE
+            {     AccessibleRole::Button, { 43, "push button", ATSPIInterface::Action }}, // PUSH_BUTTON
+            {   AccessibleRole::CheckBox,    { 7, "check box", ATSPIInterface::Action }}, // CHECK_BOX
+            {     AccessibleRole::Slider,       { 51, "slider", ATSPIInterface::Value }}, // SLIDER
+            {AccessibleRole::ProgressBar, { 42, "progress bar", ATSPIInterface::Value }}, // PROGRESS_BAR
+            {   AccessibleRole::ComboBox,   { 11, "combo box", ATSPIInterface::Action }}, // COMBO_BOX
+            { AccessibleRole::SpinButton, { 52, "spin button", ATSPIInterface::Action }}, // SPIN_BUTTON
+            {  AccessibleRole::TextInput,          { 61, "text", ATSPIInterface::None }}, // TEXT
+            {       AccessibleRole::List,          { 31, "list", ATSPIInterface::None }}, // LIST
         } );
     } // namespace
 
@@ -65,35 +65,35 @@ namespace sw
         return kRoleRows[role]._pName;
     }
 
-    ATSPIStateSet ATSPIMapping::makeStateSet( AccessibleRole role, uint32 states )
+    ATSPIStateSet ATSPIMapping::makeStateSet( AccessibleRole role, AccessibleState states )
     {
         ATSPIStateSet result;
         setBit( result, ATSPIState::kVisible );
         setBit( result, ATSPIState::kShowing );
-        if ( ( states & AccessibleState::kDisabled ) == 0 )
+        if ( EnumUtil::hasAnyFlag( states, AccessibleState::Disabled ) == false )
         {
             setBit( result, ATSPIState::kEnabled );
             setBit( result, ATSPIState::kSensitive );
         }
-        if ( ( states & AccessibleState::kFocusable ) != 0 )
+        if ( EnumUtil::hasAnyFlag( states, AccessibleState::Focusable ) )
             setBit( result, ATSPIState::kFocusable );
-        if ( ( states & AccessibleState::kFocused ) != 0 )
+        if ( EnumUtil::hasAnyFlag( states, AccessibleState::Focused ) )
             setBit( result, ATSPIState::kFocused );
         if ( role == AccessibleRole::CheckBox )
             setBit( result, ATSPIState::kCheckable );
-        if ( ( states & AccessibleState::kChecked ) != 0 )
+        if ( EnumUtil::hasAnyFlag( states, AccessibleState::Checked ) )
             setBit( result, ATSPIState::kChecked );
-        if ( ( states & AccessibleState::kPressed ) != 0 )
+        if ( EnumUtil::hasAnyFlag( states, AccessibleState::Pressed ) )
             setBit( result, ATSPIState::kPressed );
-        if ( role == AccessibleRole::TextInput && ( states & AccessibleState::kReadOnly ) == 0 )
+        if ( role == AccessibleRole::TextInput && EnumUtil::hasAnyFlag( states, AccessibleState::ReadOnly ) == false )
             setBit( result, ATSPIState::kEditable );
-        if ( ( states & AccessibleState::kReadOnly ) != 0 )
+        if ( EnumUtil::hasAnyFlag( states, AccessibleState::ReadOnly ) )
             setBit( result, ATSPIState::kReadOnly );
         return result;
     }
 
-    uint32 ATSPIMapping::getInterfaces( AccessibleRole role )
+    ATSPIInterface ATSPIMapping::getInterfaces( AccessibleRole role )
     {
-        return ATSPIInterface::kComponent | kRoleRows[role]._interfaces;
+        return ATSPIInterface::Component | kRoleRows[role]._interfaces;
     }
 } // namespace sw

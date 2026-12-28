@@ -72,6 +72,19 @@ namespace sw
     class NavMeshWriteAccess;
     struct WorldOrigin;
 
+    /** @brief 디버그 그리기에서 무엇을 그릴지입니다(디버그 HUD 범주 `navmesh` · `navagents` · `navobstacles` · `navstream` 이 고른다). */
+    ENUM( Flags )
+    enum class NavDebugDrawFlag : uint32
+    {
+        None     = 0,
+        Mesh     = 1u << 0, ///< 폴리곤 테두리
+        Path     = 1u << 1, ///< 에이전트 경로(모퉁이)
+        Velocity = 1u << 2, ///< 에이전트 실제 · 원한 속도
+        Obstacle = 1u << 3, ///< 장애물 발자국
+        /** @brief 스트리밍 월드의 대략 그래프(클러스터 · 간선, 타일이 오른 클러스터는 초록 · 읽는 중 노랑 · 내려감 회색)와 에이전트의 먼 경로(중간 목표 · 대략 점). */
+        Cluster = 1u << 4,
+    };
+
     /**
      * @class NavDebugView
      * @brief 내비게이션 디버그 그리기 — 폴리곤 테두리 · 경로 · 속도 · 장애물을 선으로 내고, 걷는 면 · 경로 띠를 씬 오브젝트(`NavMeshDebugView`)의 메시로 짓습니다.
@@ -83,7 +96,7 @@ namespace sw
         NavDebugView() = default;
 
         /** @brief @p flags(`NavDebugDrawFlag`)의 선(테두리 · 경로 · 속도 · 장애물 · 대략 그래프와 먼 경로)을 로컬 월드로 냅니다(내비메시 · 군중의 절대 자리는 @p origin 으로 옮긴다). */
-        static void drawLines( IPhysicsDebugRenderer& renderer, uint32 flags, const WorldOrigin& origin, const vector<unique_ptr<NavMeshState>>& runtimes,
+        static void drawLines( IPhysicsDebugRenderer& renderer, NavDebugDrawFlag flags, const WorldOrigin& origin, const vector<unique_ptr<NavMeshState>>& runtimes,
                                const vector<NavMeshObstacleComponent*>& obstacles, const vector<NavMeshAgentComponent*>& agents );
         /**
          * @brief @p bShown 이고 내비메시가 있으면 걷는 면(영역 색 · 폴리곤마다 명암 — 내비메시 판이 바뀐 때만 다시 짓는다)과 에이전트 경로 띠를
@@ -93,7 +106,7 @@ namespace sw
                               const vector<NavMeshAgentComponent*>& agents );
 
     private:
-        /** @brief 대략 그래프(클러스터 · 간선 — 타일 스트리밍 단계 색)와 에이전트의 먼 경로를 선으로 냅니다(`NavDebugDrawFlag::kCluster`). */
+        /** @brief 대략 그래프(클러스터 · 간선 — 타일 스트리밍 단계 색)와 에이전트의 먼 경로를 선으로 냅니다(`NavDebugDrawFlag::Cluster`). */
         static void drawClusterGraph( IPhysicsDebugRenderer& renderer, const WorldOrigin& origin, const vector<unique_ptr<NavMeshState>>& runtimes,
                                       const vector<NavMeshAgentComponent*>& agents );
 
@@ -135,17 +148,6 @@ namespace sw
         INavGeometrySource()                                       = default;
         INavGeometrySource( const INavGeometrySource& )            = default;
         INavGeometrySource& operator=( const INavGeometrySource& ) = default;
-    };
-
-    /** @brief 디버그 그리기에서 무엇을 그릴지입니다(디버그 HUD 범주 `navmesh` · `navagents` · `navobstacles` · `navstream` 이 고른다). */
-    struct NavDebugDrawFlag
-    {
-        static constexpr uint32 kMesh     = 1u << 0; ///< 폴리곤 테두리
-        static constexpr uint32 kPath     = 1u << 1; ///< 에이전트 경로(모퉁이)
-        static constexpr uint32 kVelocity = 1u << 2; ///< 에이전트 실제 · 원한 속도
-        static constexpr uint32 kObstacle = 1u << 3; ///< 장애물 발자국
-        /** @brief 스트리밍 월드의 대략 그래프(클러스터 · 간선, 타일이 오른 클러스터는 초록 · 읽는 중 노랑 · 내려감 회색)와 에이전트의 먼 경로(중간 목표 · 대략 점). */
-        static constexpr uint32 kCluster = 1u << 4;
     };
 
     /** @brief 에이전트 종류 하나의 스트리밍 길찾기 상태입니다(디버그 HUD `navstream` · 감시 값). */
@@ -328,7 +330,7 @@ namespace sw
         uint32 getAgentCount() const { return static_cast<uint32>( _agents.size() ); }
 
         /** @brief @p flags(`NavDebugDrawFlag`)의 것을 선으로 냅니다. */
-        void drawDebug( IPhysicsDebugRenderer& renderer, uint32 flags ) const;
+        void drawDebug( IPhysicsDebugRenderer& renderer, NavDebugDrawFlag flags ) const;
         /**
          * @brief @p bShown 이면 걷는 면(영역 색 · 폴리곤마다 명암)과 에이전트 경로 띠를 메시로 지어 씬의 오브젝트(`NavMeshDebugView` · `NavMeshDebugPathView` — 베이크에서 빠진다)에 걸고,
          *        아니면 그 오브젝트를 지웁니다. 게임 스레드, 씬 틱 밖에서 부릅니다(디버그 HUD 범주 `navsurface`).

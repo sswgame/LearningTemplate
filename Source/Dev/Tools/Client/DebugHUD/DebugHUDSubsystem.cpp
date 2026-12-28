@@ -273,7 +273,7 @@ namespace sw
             {
                 _values   = values;
                 _maxValue = maxValue > 0.0f ? maxValue : 1.0f;
-                invalidate( WidgetDirty::kPaint );
+                invalidate( WidgetDirty::Paint );
             }
 
         protected:
@@ -759,7 +759,7 @@ namespace sw
         const DebugHUDSectionRegistration* pRegistration = engine::getSubsystem<DebugHUDRegistrySubsystem>().findSection( name );
         if ( pRegistration == nullptr || pRegistration->isUserSection() == false )
             return false;
-        const bool   bDefaultShown = ( pRegistration->_flags & DebugHUDSectionFlag::kDefaultOn ) != 0;
+        const bool   bDefaultShown = pRegistration->hasFlag( DebugHUDSectionFlag::DefaultOn );
         const string stateText     = DebugHUDSectionState::makeStateText( gv_debugHUDSections.get(), pRegistration->_pName, bShown, bDefaultShown );
         writeSetting( kSectionsSetting, stateText );
         return true;
@@ -911,9 +911,9 @@ namespace sw
             if ( isSectionShown( *pRegistration ) )
             {
                 _shownSections.push_back( pRegistration );
-                bNeedsProfiler = bNeedsProfiler || pRegistration->hasFlag( DebugHUDSectionFlag::kUsesFrameProfiler );
+                bNeedsProfiler = bNeedsProfiler || pRegistration->hasFlag( DebugHUDSectionFlag::UsesFrameProfiler );
             }
-            else if ( pRegistration->hasFlag( DebugHUDSectionFlag::kDrawsWhileHidden ) )
+            else if ( pRegistration->hasFlag( DebugHUDSectionFlag::DrawsWhileHidden ) )
             {
                 _hiddenSections.push_back( pRegistration );
             }
@@ -925,7 +925,7 @@ namespace sw
 
     void DebugHUDSubsystem::drawSections()
     {
-        // HUD 가 꺼져 있어도 지나간다 — `kDrawsWhileHidden` 섹션(디버그 카메라 조작, 내비 표면 걷기)은 그때도 부른다.
+        // HUD 가 꺼져 있어도 지나간다 — `DrawsWhileHidden` 섹션(디버그 카메라 조작, 내비 표면 걷기)은 그때도 부른다.
         const bool                     bShown         = isShown();
         Scene* const                   pScene         = engine::ActiveSceneUtil::findActiveScene();
         DebugDrawQueueSubsystem* const pQueue         = engine::findSubsystem<DebugDrawQueueSubsystem>();
@@ -936,7 +936,7 @@ namespace sw
         const VisualLoggerSubsystem& visualLogger = engine::getSubsystem<VisualLoggerSubsystem>();
         for ( const DebugHUDSectionRegistration* pSection : _shownSections )
         {
-            const bool bDrawsNow = bShown || pSection->hasFlag( DebugHUDSectionFlag::kDrawsWhileHidden );
+            const bool bDrawsNow = bShown || pSection->hasFlag( DebugHUDSectionFlag::DrawsWhileHidden );
             if ( pSection->_pDrawFunc != nullptr && bDrawsNow )
                 pSection->_pDrawFunc( DebugHUDSectionDraw{ *pScene, pQueue->getEngineDebugDrawQueue(), bShown } );
             if ( bShown && visualLogger.isEnabled() )

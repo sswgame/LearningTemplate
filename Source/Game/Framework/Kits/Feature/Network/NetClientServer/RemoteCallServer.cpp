@@ -77,7 +77,7 @@ namespace sw
         {
             for ( const FunctionInfo& function : pLevel->_methods )
             {
-                const FunctionInfo* pValidator = function._metadata->hasFlag( FunctionMetadataFlag::kValidate ) ? RemoteCallCodec::findValidator( type, function ) : nullptr;
+                const FunctionInfo* pValidator = function._metadata->hasFlag( FunctionMetadataFlag::Validate ) ? RemoteCallCodec::findValidator( type, function ) : nullptr;
                 (void)table._functionMap.emplace( getFunctionID( function ), RemoteFunction{ &function, pValidator } ); // 파생부터라 먼저 들어간 것이 이긴다
             }
         }
@@ -106,7 +106,7 @@ namespace sw
                 }
                 // 인자를 받는 서버 함수는 검증 짝이 있어야 한다 — 클라이언트가 고른 값이 검증 없이 서버 상태에 닿지 않는다.
                 const bool bServerWithArguments = function._metadata->_netRole == FunctionNetRole::Server && function._parameters.empty() == false;
-                if ( bServerWithArguments && function._metadata->hasFlag( FunctionMetadataFlag::kValidate ) == false )
+                if ( bServerWithArguments && function._metadata->hasFlag( FunctionMetadataFlag::Validate ) == false )
                 {
                     SW_LOG_ERROR_ID( "RemoteCall.ServerFunctionNotValidated",
                                      "Remote function %#::%# is a Server function with arguments but is not marked Validate - add Validate and a 'bool validate%#( same parameters )' FUNCTION()",
@@ -143,7 +143,7 @@ namespace sw
                                      type._name.c_str(), function._name.c_str(), parameter._typeName.c_str(), parameter._name.c_str() );
                     bValid = false;
                 }
-                if ( function._metadata->hasFlag( FunctionMetadataFlag::kValidate ) == false )
+                if ( function._metadata->hasFlag( FunctionMetadataFlag::Validate ) == false )
                     continue;
                 const FunctionInfo* pValidator      = RemoteCallCodec::findValidator( type, function );
                 const bool          bReturnsBool    = pValidator != nullptr && pValidator->_pReturnType != nullptr && pValidator->_pReturnType->_pGetTypeName() == ReflectBuiltinInfo::getReflectTypeName<bool>();
@@ -347,7 +347,7 @@ namespace sw
             disconnectViolator( context._connectionID, call._functionID, "the function is not a Server function" );
             return NetHandleResult::Handled;
         }
-        if ( pFunction->_metadata->hasFlag( FunctionMetadataFlag::kReliable ) && context._channel != NetChannelType::ReliableOrdered )
+        if ( pFunction->_metadata->hasFlag( FunctionMetadataFlag::Reliable ) && context._channel != NetChannelType::ReliableOrdered )
         {
             disconnectViolator( context._connectionID, call._functionID, "a Reliable function arrived on an unreliable channel" );
             return NetHandleResult::Handled;
@@ -366,7 +366,7 @@ namespace sw
         vector<ReflectedValue> arguments; // 함수 몸이 다시 부르거나 보내도(`callSession`) 이 호출의 인자는 그대로다
         if ( RemoteCallCodec::readArguments( call, *pFunction, arguments ) != ReadResult::Read )
             return NetHandleResult::Malformed;
-        if ( pFunction->_metadata->hasFlag( FunctionMetadataFlag::kValidate ) )
+        if ( pFunction->_metadata->hasFlag( FunctionMetadataFlag::Validate ) )
         {
             // 짝은 등록이 확인했다(`validateRemoteCallContract`) — 여기서 없으면 등록 뒤 모듈이 바뀐 것이라 부르지 않는다.
             const FunctionInfo* pValidator = remoteFunction._pValidator;

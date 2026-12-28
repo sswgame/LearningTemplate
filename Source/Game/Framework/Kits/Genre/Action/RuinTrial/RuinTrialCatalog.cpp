@@ -18,15 +18,6 @@ namespace sw
     {
         struct RuinTrialCatalogInternal
         {
-            static constexpr uint32 kBoss       = 1u << 0;
-            static constexpr uint32 kTransform  = 1u << 1;
-            static constexpr uint32 kClone      = 1u << 2;
-            static constexpr uint32 kImmobilize = 1u << 3;
-            static constexpr uint32 kSummon     = 1u << 4;
-            static constexpr uint32 kDefense    = 1u << 5;
-            static constexpr uint32 kStamina    = 1u << 6;
-            static constexpr uint32 kAllSingle  = ( 1u << 7 ) - 1u;
-
             template <typename T>
             static bool readInto( const XMLNode& node, T& outValue, ValidationContext& context )
             {
@@ -53,7 +44,7 @@ namespace sw
         , _summon{}
         , _defense{}
         , _stamina{}
-        , _singleMask{ 0 }
+        , _singleMask{ RuinTrialSingleElement::None }
     {
     }
 
@@ -94,7 +85,7 @@ namespace sw
 
         const bool bLists    = _loads.empty() == false && _catalogGear.getAll().empty() == false && _catalogStance.getAll().empty() == false;
         const bool bPhrase   = _catalogPhrase.getAll().empty() == false && _catalogWord.getAll().empty() == false;
-        const bool bSingle   = _singleMask == RuinTrialCatalogInternal::kAllSingle;
+        const bool bSingle   = _singleMask == RuinTrialSingleElement::All;
         const bool bComplete = bLists && bPhrase;
         if ( bComplete == false || bSingle == false )
         {
@@ -164,7 +155,7 @@ namespace sw
         if ( bValid )
         {
             _boss = def;
-            _singleMask |= RuinTrialCatalogInternal::kBoss;
+            _singleMask |= RuinTrialSingleElement::Boss;
         }
         return bValid;
     }
@@ -172,42 +163,42 @@ namespace sw
     bool RuinTrialCatalog::loadTransform( const XMLNode& node, ValidationContext& context )
     {
         const bool bValid = RuinTrialCatalogInternal::readInto( node, _transform, context );
-        _singleMask |= bValid ? RuinTrialCatalogInternal::kTransform : 0u;
+        _singleMask |= bValid ? RuinTrialSingleElement::Transform : RuinTrialSingleElement::None;
         return bValid;
     }
 
     bool RuinTrialCatalog::loadClone( const XMLNode& node, ValidationContext& context )
     {
         const bool bValid = RuinTrialCatalogInternal::readInto( node, _clone, context );
-        _singleMask |= bValid ? RuinTrialCatalogInternal::kClone : 0u;
+        _singleMask |= bValid ? RuinTrialSingleElement::Clone : RuinTrialSingleElement::None;
         return bValid;
     }
 
     bool RuinTrialCatalog::loadImmobilize( const XMLNode& node, ValidationContext& context )
     {
         const bool bValid = RuinTrialCatalogInternal::readInto( node, _immobilize, context );
-        _singleMask |= bValid ? RuinTrialCatalogInternal::kImmobilize : 0u;
+        _singleMask |= bValid ? RuinTrialSingleElement::Immobilize : RuinTrialSingleElement::None;
         return bValid;
     }
 
     bool RuinTrialCatalog::loadSummon( const XMLNode& node, ValidationContext& context )
     {
         const bool bValid = RuinTrialCatalogInternal::readInto( node, _summon, context );
-        _singleMask |= bValid ? RuinTrialCatalogInternal::kSummon : 0u;
+        _singleMask |= bValid ? RuinTrialSingleElement::Summon : RuinTrialSingleElement::None;
         return bValid;
     }
 
     bool RuinTrialCatalog::loadDefense( const XMLNode& node, ValidationContext& context )
     {
         const bool bValid = _defense.load( node, context );
-        _singleMask |= bValid ? RuinTrialCatalogInternal::kDefense : 0u;
+        _singleMask |= bValid ? RuinTrialSingleElement::Defense : RuinTrialSingleElement::None;
         return bValid;
     }
 
     bool RuinTrialCatalog::loadStamina( const XMLNode& node, ValidationContext& context )
     {
         const bool bValid = XMLFields::overlayProperties( node, _stamina, context );
-        _singleMask |= bValid ? RuinTrialCatalogInternal::kStamina : 0u;
+        _singleMask |= bValid ? RuinTrialSingleElement::Stamina : RuinTrialSingleElement::None;
         return bValid;
     }
 

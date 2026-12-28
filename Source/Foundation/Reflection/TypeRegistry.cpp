@@ -790,16 +790,17 @@ namespace sw
                     out.appendFormat( "  [%# element=%#%#%#]", toString( prop._container._category ), prop._container._elementTypeName.c_str(),
                                       prop._container._keyTypeName.empty() ? "" : " key=", prop._container._keyTypeName.c_str() );
                 }
-                if ( prop._metadata->hasFlag( PropertyMetadataFlag::kHasMinRange ) )
+                if ( prop._metadata->hasFlag( PropertyMetadataFlag::HasMinRange ) )
                     out.appendFormat( "  Min=%#", prop._metadata->_minRange );
-                if ( prop._metadata->hasFlag( PropertyMetadataFlag::kHasMaxRange ) )
+                if ( prop._metadata->hasFlag( PropertyMetadataFlag::HasMaxRange ) )
                     out.appendFormat( "  Max=%#", prop._metadata->_maxRange );
                 if ( prop._metadata->_maxCount != 0 )
                     out.appendFormat( "  MaxCount=%#", prop._metadata->_maxCount );
                 if ( prop._metadata->_defaultValue.empty() == false )
                     out.appendFormat( "  Default=\"%#\"", prop._metadata->_defaultValue.c_str() );
                 // 경계 비트는 위에서 값으로 적었다
-                uint32 remaining = prop._metadata->_flags & ~static_cast<uint32>( PropertyMetadataFlag::kHasMinRange | PropertyMetadataFlag::kHasMaxRange );
+                uint32 remaining = static_cast<uint32>(
+                    EnumUtil::clearFlag( prop._metadata->_flags, EnumUtil::setFlag( PropertyMetadataFlag::HasMinRange, PropertyMetadataFlag::HasMaxRange ) ) );
                 for ( uint32 flag = 1u; remaining != 0; flag <<= 1 )
                 {
                     if ( ( remaining & flag ) == 0 )

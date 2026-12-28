@@ -782,18 +782,19 @@ namespace sw
         }
         context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::CameraLens ),
                                        float4{ lens._focusDistance, cocScale, kMaxDepthOfFieldRadiusPixels, bDepthOfField ? 1.0f : 0.0f } );
-        // 패스 플래그: 비트는 binding_slots.hlsli 의 SW_PASS_FLAG_*(C++ 는 shaderslot::kPassFlag*)가 기준이다. 후처리는 뷰마다 끌 수 있다(CCTV).
-        uint32 flags = ( _pDevice != nullptr && _pDevice->supportsNativeBindlessSampling() ) ? shaderslot::kPassFlagNativeBindless : 0u;
+        // 패스 플래그: 비트는 binding_slots.hlsli 의 SW_PASS_FLAG_*(C++ 는 shaderslot::PassFlag)가 기준이다. 후처리는 뷰마다 끌 수 있다(CCTV).
+        const bool           bNativeBindless = _pDevice != nullptr && _pDevice->supportsNativeBindlessSampling();
+        shaderslot::PassFlag flags           = bNativeBindless ? shaderslot::PassFlag::NativeBindless : shaderslot::PassFlag::None;
         if ( view._settings.usesPostProcess() == false )
-            flags |= shaderslot::kPassFlagSkipPost;
+            flags = EnumUtil::setFlag( flags, shaderslot::PassFlag::SkipPost );
         if ( view._settings.usesTonemap() == false )
-            flags |= shaderslot::kPassFlagSkipTonemap;
+            flags = EnumUtil::setFlag( flags, shaderslot::PassFlag::SkipTonemap );
         if ( view._settings._upscaleZoom > 0 )
-            flags |= shaderslot::kPassFlagPointUpscale;
+            flags = EnumUtil::setFlag( flags, shaderslot::PassFlag::PointUpscale );
         // 픽셀 퍼펙트 뷰는 FXAA 가 원본 픽셀 경계를 번지게 해 걸지 않는다.
         if ( _state._settings.resolveAntiAliasing( _pipelineResource.findTemporalJitterPass() != nullptr ) == AntiAliasingMethod::FXAA && view._settings._upscaleZoom == 0 )
-            flags |= shaderslot::kPassFlagFXAA;
-        context._passValues.setUint( EngineConstantNames::getBuiltin().get( EngineConstant::Flags ), flags );
+            flags = EnumUtil::setFlag( flags, shaderslot::PassFlag::FXAA );
+        context._passValues.setUint( EngineConstantNames::getBuiltin().get( EngineConstant::Flags ), static_cast<uint32>( flags ) );
     }
 
     RenderResolutionSpace FrameRecorder::findPassResolutionSpace( hashed_string type ) const
@@ -1713,19 +1714,19 @@ namespace sw
     void FrameRecorder::applyPassResolutionSpace( FramePassContext& context, RenderResolutionSpace space ) const
     {
         // 셰이더의 픽셀 거리(PassTexture::getPassRectSize)가 이 비트로 공간을 고른다.
-        setPassFlag( context, shaderslot::kPassFlagOutputSpace, space == RenderResolutionSpace::Output );
+        setPassFlag( context, shaderslot::PassFlag::OutputSpace, space == RenderResolutionSpace::Output );
     }
 
-    void FrameRecorder::setPassFlag( FramePassContext& context, uint32 flag, bool bEnabled )
+    void FrameRecorder::setPassFlag( FramePassContext& context, shaderslot::PassFlag flag, bool bEnabled )
     {
         // 패스 플래그는 뷰가 씨앗으로 채웠다(applyViewEngineConstants) — 이 패스의 비트 하나만 바꾼다.
-        uint32       flags     = 0u;
-        uint32       valueSize = 0u;
-        const uint8* pFlags    = context._passValues.find( EngineConstantNames::getBuiltin().get( EngineConstant::Flags ), valueSize );
+        shaderslot::PassFlag flags     = shaderslot::PassFlag::None;
+        uint32               valueSize = 0u;
+        const uint8*         pFlags    = context._passValues.find( EngineConstantNames::getBuiltin().get( EngineConstant::Flags ), valueSize );
         if ( pFlags != nullptr && valueSize >= sizeof( flags ) )
             Memory::copy( &flags, pFlags, sizeof( flags ) );
-        flags = bEnabled ? ( flags | flag ) : ( flags & ~flag );
-        context._passValues.setUint( EngineConstantNames::getBuiltin().get( EngineConstant::Flags ), flags );
+        flags = bEnabled ? EnumUtil::setFlag( flags, flag ) : EnumUtil::clearFlag( flags, flag );
+        context._passValues.setUint( EngineConstantNames::getBuiltin().get( EngineConstant::Flags ), static_cast<uint32>( flags ) );
     }
 
     void FrameRecorder::beginDepthOnlyPass( FramePassContext& context, const hashed_string& depthName, RHIRenderPassLoadOp depthLoad )

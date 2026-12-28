@@ -30,16 +30,16 @@ namespace sw
         _hoveredBrush  = hovered;
         _pressedBrush  = pressed;
         _disabledBrush = disabled;
-        invalidate( WidgetDirty::kPaint );
+        invalidate( WidgetDirty::Paint );
     }
 
-    const UIBrush& ButtonWidget::selectBackgroundBrush( uint32 styleStates ) const
+    const UIBrush& ButtonWidget::selectBackgroundBrush( UIStyleState styleStates ) const
     {
-        if ( ( styleStates & UIStyleState::kDisabled ) != 0 )
+        if ( EnumUtil::hasAnyFlag( styleStates, UIStyleState::Disabled ) )
             return _disabledBrush;
-        if ( ( styleStates & UIStyleState::kPressed ) != 0 )
+        if ( EnumUtil::hasAnyFlag( styleStates, UIStyleState::Pressed ) )
             return _pressedBrush;
-        if ( ( styleStates & UIStyleState::kHover ) != 0 )
+        if ( EnumUtil::hasAnyFlag( styleStates, UIStyleState::Hover ) )
             return _hoveredBrush;
         return BorderPanel::selectBackgroundBrush( styleStates );
     }
@@ -70,9 +70,9 @@ namespace sw
         return UIReply::makeHandled();
     }
 
-    uint32 ButtonWidget::computeStyleStates() const
+    UIStyleState ButtonWidget::computeStyleStates() const
     {
-        return Widget::computeStyleStates() | ( isPressed() ? UIStyleState::kPressed : UIStyleState::kNone );
+        return Widget::computeStyleStates() | ( isPressed() ? UIStyleState::Pressed : UIStyleState::None );
     }
 
     void ButtonWidget::handleClick()
@@ -89,6 +89,6 @@ namespace sw
         outInfo._bLeaf = true;
         outInfo._name  = getAccessibleName().empty() ? UIAccessibilitySnapshot::collectLabel( *this ) : getAccessibleName();
         if ( isPressed() )
-            outInfo._states |= AccessibleState::kPressed;
+            outInfo._states |= AccessibleState::Pressed;
     }
 } // namespace sw

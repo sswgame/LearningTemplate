@@ -5,6 +5,7 @@
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
+#include "Core/Base/EnumUtil.h"
 #include "Core/Concurrency/Futex.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Concurrency/thread.h"
@@ -295,13 +296,13 @@ namespace sw
         return static_cast<uint32>( hasher.finish() );
     }
 
-    uint32 NetEndpoint::computeFeatureMask() const
+    NetProtocolFeature NetEndpoint::computeFeatureMask() const
     {
         if ( isEncrypted() == false )
-            return 0;
+            return NetProtocolFeature::None;
         // 토큰 결속은 서버에 인증기가 있을 때, 클라이언트가 자격을 제시할 때 켠다. 한쪽만 켜면 프로토콜 ID가 달라져 SecurityMismatch 가 된다.
         const bool bTokenBound = _role == NetPeerRole::Server ? _settings._security._pAuthenticator != nullptr : _bHasCredentials == SW_TRUE;
-        return NetProtocolFeature::kEncrypted | ( bTokenBound ? NetProtocolFeature::kTokenBound : 0u );
+        return EnumUtil::setFlag( NetProtocolFeature::Encrypted, bTokenBound ? NetProtocolFeature::TokenBound : NetProtocolFeature::None );
     }
 
     bool NetEndpoint::listen()
@@ -1225,9 +1226,9 @@ namespace sw
             const uint32        requestGameID = static_cast<uint32>( packet._valueB >> 32 );
             NetDisconnectReason reason        = requestGameID == _settings._gameID ? NetDisconnectReason::VersionMismatch : NetDisconnectReason::Rejected;
             // 같은 게임, 같은 버전인데 기능 마스크만 다르면 한쪽만 암호화나 토큰 결속을 켠 것이다.
-            for ( uint32 mask = 0; reason == NetDisconnectReason::VersionMismatch && mask <= NetProtocolFeature::kAllMask; ++mask )
+            for ( uint32 mask = 0; reason == NetDisconnectReason::VersionMismatch && mask <= static_cast<uint32>( NetProtocolFeature::AllMask ); ++mask )
             {
-                if ( NetProtocol::makeProtocolID( _settings._gameID, _settings._wireVersion, mask ) == requestProtocolID )
+                if ( NetProtocol::makeProtocolID( _settings._gameID, _settings._wireVersion, static_cast<NetProtocolFeature>( mask ) ) == requestProtocolID )
                     reason = NetDisconnectReason::SecurityMismatch;
             }
             ++_mismatchLogCount;

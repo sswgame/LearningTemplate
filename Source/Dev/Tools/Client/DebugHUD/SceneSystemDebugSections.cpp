@@ -114,8 +114,8 @@ namespace sw
         };
     } // namespace
 
-    SW_DEBUG_HUD_SECTION( characters, "characters", "Characters by significance, LOD, animation", SceneSystemDebugSectionsInternal::kCharacterSectionOrder, DebugHUDSectionFlag::kNone,
+    SW_DEBUG_HUD_SECTION( characters, "characters", "Characters by significance, LOD, animation", SceneSystemDebugSectionsInternal::kCharacterSectionOrder, DebugHUDSectionFlag::None,
                           &SceneSystemDebugSectionsInternal::writeCharacters );
-    SW_DEBUG_HUD_SECTION( world, "world", "Lights, particles, navigation, network", SceneSystemDebugSectionsInternal::kWorldSectionOrder, DebugHUDSectionFlag::kNone,
+    SW_DEBUG_HUD_SECTION( world, "world", "Lights, particles, navigation, network", SceneSystemDebugSectionsInternal::kWorldSectionOrder, DebugHUDSectionFlag::None,
                           &SceneSystemDebugSectionsInternal::writeWorld );
 } // namespace sw

@@ -6,6 +6,7 @@
  */
 #pragma once
 #include "Core/Base/Constants.h"
+#include "Core/Base/EnumUtil.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
@@ -49,34 +50,37 @@ namespace sw
 
         /** @brief `_flags` 비트입니다. 게임 스레드가 구조를 바꿀 때(붙이기, 떼기, 등록)만 씁니다. */
         ENUM( Flags )
-        enum SlotFlag : uint8
+        enum class SlotFlag : uint8
         {
-            kHasParent   = 1u << 0, ///< 부모에 붙어 있다
-            kHasChildren = 1u << 1, ///< 자식이 하나 이상 있다
-            kNotifyOwner = 1u << 2, ///< 월드가 바뀌면 소유 컴포넌트의 `onWorldTransformUpdated` 를 부른다
+            None        = 0,
+            HasParent   = 1u << 0, ///< 부모에 붙어 있다
+            HasChildren = 1u << 1, ///< 자식이 하나 이상 있다
+            NotifyOwner = 1u << 2, ///< 월드가 바뀌면 소유 컴포넌트의 `onWorldTransformUpdated` 를 부른다
         };
         /**
          * @brief 로컬 값 하나를 가리키는 비트입니다. 세터, 틱 대기 표시(`_pendingMasks`), 쓰기 건(`SceneTransformWrite`)이 같은 비트를 씁니다.
          * @details 세 값을 다루는 곳(세터 세 개, 틱 대기, 쓰기 큐 합치기, 배치 적용, 대기 적용)은 세 분기로 분기하지 않고 이 비트로 고른다.
          */
         ENUM( Flags )
-        enum LocalValueBit : uint8
+        enum class LocalValueBit : uint8
         {
-            kLocalPosition = 1u << 0,
-            kLocalRotation = 1u << 1,
-            kLocalScale    = 1u << 2,
+            None     = 0,
+            Position = 1u << 0,
+            Rotation = 1u << 1,
+            Scale    = 1u << 2,
         };
         /** @brief 로컬 값의 수(위치 · 회전 · 배율)입니다. */
         static constexpr uint32 kLocalValueCount = 3;
         /** @brief 비트 하나의 차례(위치 0 · 회전 1 · 배율 2)입니다. */
-        static constexpr uint32 getLocalValueIndex( uint8 bit ) { return static_cast<uint32>( bit >> 1u ); }
+        static constexpr uint32 getLocalValueIndex( LocalValueBit bit ) { return static_cast<uint32>( bit ) >> 1u; }
         /** @brief @p mask 에 선 로컬 값 비트마다 차례대로(위치 → 회전 → 배율) @p function( bit ) 을 부릅니다. */
         template <typename TFunction>
-        static void forEachLocalBit( uint8 mask, TFunction&& function )
+        static void forEachLocalBit( LocalValueBit mask, TFunction&& function )
         {
-            for ( uint8 bit = kLocalPosition; bit <= kLocalScale; bit = static_cast<uint8>( bit << 1u ) )
+            for ( uint32 index = 0; index < kLocalValueCount; ++index )
             {
-                if ( ( mask & bit ) != 0 )
+                const LocalValueBit bit = static_cast<LocalValueBit>( 1u << index );
+                if ( EnumUtil::hasAnyFlag( mask, bit ) )
                     function( bit );
             }
         }
@@ -94,8 +98,8 @@ namespace sw
         SceneComponent* _owners[kSlotCount]{};           ///< 슬롯을 쓰는 컴포넌트다. 빈 슬롯이면 nullptr 이다
         uint32          _primitiveIndices[kSlotCount]{}; ///< 렌더 프리미티브 번호(`PrimitiveRegistry`). 없으면 `kNoPrimitive`
         uint32          _worldVersions[kSlotCount]{};    ///< 월드 변경 번호. 월드를 쓰는 `composeWorld` · `initializeSlot` 만 올리고 0 으로 되돌리지 않는다(아래 설명)
-        uint8           _pendingMasks[kSlotCount]{};     ///< 적용을 기다리는 틱 대기 값(`LocalValueBit` 조합). 슬롯의 주인 오브젝트를 틱하는 스레드만 쓴다
-        uint8           _flags[kSlotCount]{};            ///< `SlotFlag` 조합
+        LocalValueBit   _pendingMasks[kSlotCount]{};     ///< 적용을 기다리는 틱 대기 값(`LocalValueBit` 조합). 슬롯의 주인 오브젝트를 틱하는 스레드만 쓴다
+        SlotFlag        _flags[kSlotCount]{};            ///< `SlotFlag` 조합
         uint8           _moveInterests[kSlotCount]{};    ///< 움직임을 듣는 구독자 비트(`SceneMoveListener`). 게임 스레드가 플러시 밖에서만 쓴다
         uint8           _moveQueuedArray[kSlotCount]{};  ///< 줄에 선 구독자 비트. 그 칸을 합성하는 스레드와, 플러시 밖의 게임 스레드만 쓴다
         uint32          _generations[kSlotCount]{};      ///< 칸을 놓을 때마다 오른다. 칸 번호를 오래 든 쪽(`SceneTransformSlotRef`)이 파괴된 대상을 가려낸다
@@ -106,23 +110,23 @@ namespace sw
         void releaseSlot( uint32 pageIndex );
 
         /** @brief 비트 하나가 가리키는 로컬 값의 위치입니다. */
-        float3& getLocalValueRef( uint32 pageIndex, uint8 bit )
+        float3& getLocalValueRef( uint32 pageIndex, LocalValueBit bit )
         {
-            return ( bit == kLocalPosition ) ? _localPositions[pageIndex] : ( bit == kLocalRotation ) ? _localRotations[pageIndex]
-                                                                                                      : _localScales[pageIndex];
+            return ( bit == LocalValueBit::Position ) ? _localPositions[pageIndex] : ( bit == LocalValueBit::Rotation ) ? _localRotations[pageIndex]
+                                                                                                                        : _localScales[pageIndex];
         }
         /** @brief 비트 하나가 가리키는 틱 대기 값의 위치입니다. */
-        float3& getPendingValueRef( uint32 pageIndex, uint8 bit )
+        float3& getPendingValueRef( uint32 pageIndex, LocalValueBit bit )
         {
-            return ( bit == kLocalPosition ) ? _pendingPositions[pageIndex] : ( bit == kLocalRotation ) ? _pendingRotations[pageIndex]
-                                                                                                        : _pendingScales[pageIndex];
+            return ( bit == LocalValueBit::Position ) ? _pendingPositions[pageIndex] : ( bit == LocalValueBit::Rotation ) ? _pendingRotations[pageIndex]
+                                                                                                                          : _pendingScales[pageIndex];
         }
         /**
          * @brief 로컬 값 하나를 씁니다. 현재 값과 정확히 같으면 쓰지 않고 false 를 반환합니다.
          * @details 허용치를 두지 않는다. 비교 기준이 매번 현재 값이라 허용치 아래 움직임은 쌓이지 않고 버려진다(느린 물체가 제자리에 선다).
          *          위치 · 회전 · 배율은 단위가 달라 허용치 하나로 맞출 수도 없다. 세터, 틱 뒤 적용, 배치 쓰기가 모두 이 규칙 하나를 쓴다.
          */
-        [[nodiscard]] bool writeLocalValue( uint32 pageIndex, uint8 bit, const float3& value )
+        [[nodiscard]] bool writeLocalValue( uint32 pageIndex, LocalValueBit bit, const float3& value )
         {
             float3&    current   = getLocalValueRef( pageIndex, bit );
             const bool bSameBits = current._x == value._x && current._y == value._y && current._z == value._z; // `float3::operator==` 는 허용치 비교다
@@ -137,17 +141,17 @@ namespace sw
          * @details 칸이 처음 대기에 들 때만 @p pPendingSlotList(틱 디스패치가 청크마다 스레드 상태에 넣어 둔 목록)에 번호를 올린다. 목록이 없으면
          *          (도우미 칸이 다 찬 드문 경우, 틱 청크 밖) 쓰지 않고 false 를 돌려 부른 쪽이 쓰기 큐나 세터로 간다.
          */
-        [[nodiscard]] bool tryWritePending( uint32 slot, uint8 bit, const float3& value, vector<uint32>* pPendingSlotList )
+        [[nodiscard]] bool tryWritePending( uint32 slot, LocalValueBit bit, const float3& value, vector<uint32>* pPendingSlotList )
         {
-            const uint32 pageIndex   = slot & kSlotMask;
-            uint8&       pendingMask = _pendingMasks[pageIndex];
-            if ( pendingMask == 0 )
+            const uint32   pageIndex   = slot & kSlotMask;
+            LocalValueBit& pendingMask = _pendingMasks[pageIndex];
+            if ( pendingMask == LocalValueBit::None )
             {
                 if ( pPendingSlotList == nullptr )
                     return false;
                 pPendingSlotList->push_back( slot );
             }
-            pendingMask |= bit;
+            pendingMask                          = EnumUtil::setFlag( pendingMask, bit );
             getPendingValueRef( pageIndex, bit ) = value;
             return true;
         }

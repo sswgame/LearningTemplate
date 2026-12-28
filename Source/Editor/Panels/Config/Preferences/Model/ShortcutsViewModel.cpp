@@ -23,12 +23,12 @@ namespace sw::editor
         return getShortcuts().countModifiedShortcuts();
     }
 
-    bool ShortcutsViewModel::rebindShortcut( string_view action, Key key, uint8 modifierMask, hashed_string& outConflictAction )
+    bool ShortcutsViewModel::rebindShortcut( string_view action, Key key, ModifierKey modifierMask, hashed_string& outConflictAction )
     {
         return getShortcuts().rebindShortcut( action, key, modifierMask, outConflictAction );
     }
 
-    bool ShortcutsViewModel::swapShortcut( string_view action, string_view otherAction, Key key, uint8 modifierMask )
+    bool ShortcutsViewModel::swapShortcut( string_view action, string_view otherAction, Key key, ModifierKey modifierMask )
     {
         return getShortcuts().swapShortcut( action, otherAction, key, modifierMask );
     }

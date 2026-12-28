@@ -33,29 +33,31 @@ namespace sw
     };
 
     /** @brief `AccessibleInfo::_states` 의 비트입니다. */
-    namespace AccessibleState
+    ENUM( Flags )
+    enum class AccessibleState : uint32
     {
-        inline constexpr uint32 kDisabled  = 1u << 0; ///< 자기나 조상이 꺼졌습니다.
-        inline constexpr uint32 kFocusable = 1u << 1; ///< 포커스를 받을 수 있습니다.
-        inline constexpr uint32 kFocused   = 1u << 2; ///< 포커스를 가졌습니다.
-        inline constexpr uint32 kChecked   = 1u << 3; ///< 켜졌습니다(체크 상자).
-        inline constexpr uint32 kPressed   = 1u << 4; ///< 눌려 있습니다.
-        inline constexpr uint32 kReadOnly  = 1u << 5; ///< 값을 바꿀 수 없습니다(진행 막대).
-    } // namespace AccessibleState
+        None      = 0,
+        Disabled  = 1u << 0, ///< 자기나 조상이 꺼졌습니다.
+        Focusable = 1u << 1, ///< 포커스를 받을 수 있습니다.
+        Focused   = 1u << 2, ///< 포커스를 가졌습니다.
+        Checked   = 1u << 3, ///< 켜졌습니다(체크 상자).
+        Pressed   = 1u << 4, ///< 눌려 있습니다.
+        ReadOnly  = 1u << 5, ///< 값을 바꿀 수 없습니다(진행 막대).
+    };
 
     /** @brief 위젯 하나가 스크린 리더에 내보이는 내용입니다. */
     struct AccessibleInfo
     {
-        AccessibleRole _role{ AccessibleRole::None };
-        uint32         _states{ 0 };        ///< `AccessibleState` 비트입니다. 꺼짐 · 포커스는 접근성 트리가 채운다.
-        string         _name{};             ///< 읽을 이름입니다(비면 이름 없음). 사람이 읽는 글이라 현지화된 글이어야 한다.
-        string         _value{};            ///< 읽을 값입니다(입력 칸의 글, 고른 항목). 범위 값은 `_bHasRange` 로 따로 낸다.
-        float32        _rangeMin{ 0.0f };   ///< 범위 값의 최솟값입니다.
-        float32        _rangeMax{ 0.0f };   ///< 범위 값의 최댓값입니다.
-        float32        _rangeValue{ 0.0f }; ///< 범위 값입니다.
-        float32        _rangeStep{ 0.0f };  ///< 한 번에 바꾸는 크기입니다(0 이면 정하지 않았다).
-        bool           _bHasRange{ false }; ///< 범위 값을 가졌는지 나타냅니다(슬라이더 · 진행 막대).
-        bool           _bLeaf{ false };     ///< 안의 위젯을 따로 읽지 않는지 나타냅니다(단추 안의 글은 단추의 이름이다).
+        AccessibleRole  _role{ AccessibleRole::None };
+        AccessibleState _states{ AccessibleState::None }; ///< 상태 비트입니다. 꺼짐 · 포커스는 접근성 트리가 채운다.
+        string          _name{};                          ///< 읽을 이름입니다(비면 이름 없음). 사람이 읽는 글이라 현지화된 글이어야 한다.
+        string          _value{};                         ///< 읽을 값입니다(입력 칸의 글, 고른 항목). 범위 값은 `_bHasRange` 로 따로 낸다.
+        float32         _rangeMin{ 0.0f };                ///< 범위 값의 최솟값입니다.
+        float32         _rangeMax{ 0.0f };                ///< 범위 값의 최댓값입니다.
+        float32         _rangeValue{ 0.0f };              ///< 범위 값입니다.
+        float32         _rangeStep{ 0.0f };               ///< 한 번에 바꾸는 크기입니다(0 이면 정하지 않았다).
+        bool            _bHasRange{ false };              ///< 범위 값을 가졌는지 나타냅니다(슬라이더 · 진행 막대).
+        bool            _bLeaf{ false };                  ///< 안의 위젯을 따로 읽지 않는지 나타냅니다(단추 안의 글은 단추의 이름이다).
     };
 
     /** @brief 알림(`UIAccessibilitySubsystem::announce`)이 끼어드는 정도입니다. */

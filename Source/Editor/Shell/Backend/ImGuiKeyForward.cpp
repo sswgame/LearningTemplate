@@ -86,17 +86,17 @@ namespace sw::editor
             };
 
             /** @brief 지금 눌려 있는 수정 키의 `ModifierKey` 마스크입니다. ImGui 의 `io.KeyCtrl` 은 입력 큐를 비운 뒤에야 갱신되어 한 프레임 늦으므로 좌우 키 상태를 직접 본다. */
-            static uint8 makeModifierMask()
+            static ModifierKey makeModifierMask()
             {
-                uint8 mask = 0;
+                ModifierKey mask = ModifierKey::None;
                 if ( ImGui::IsKeyDown( ImGuiKey_LeftCtrl ) || ImGui::IsKeyDown( ImGuiKey_RightCtrl ) )
-                    mask = static_cast<uint8>( mask | ModifierKey::Ctrl );
+                    mask = mask | ModifierKey::Ctrl;
                 if ( ImGui::IsKeyDown( ImGuiKey_LeftShift ) || ImGui::IsKeyDown( ImGuiKey_RightShift ) )
-                    mask = static_cast<uint8>( mask | ModifierKey::Shift );
+                    mask = mask | ModifierKey::Shift;
                 if ( ImGui::IsKeyDown( ImGuiKey_LeftAlt ) || ImGui::IsKeyDown( ImGuiKey_RightAlt ) )
-                    mask = static_cast<uint8>( mask | ModifierKey::Alt );
+                    mask = mask | ModifierKey::Alt;
                 if ( ImGui::IsKeyDown( ImGuiKey_LeftSuper ) || ImGui::IsKeyDown( ImGuiKey_RightSuper ) )
-                    mask = static_cast<uint8>( mask | ModifierKey::Super );
+                    mask = mask | ModifierKey::Super;
                 return mask;
             }
         };
@@ -160,7 +160,7 @@ namespace sw::editor
         return Key::Unknown;
     }
 
-    bool ImGuiKeyForward::findPressedChord( Key& outKey, uint8& outModifierMask )
+    bool ImGuiKeyForward::findPressedChord( Key& outKey, ModifierKey& outModifierMask )
     {
         const Key key = findPressedKey( KeyFilter::NonModifier );
         if ( key == Key::Unknown )

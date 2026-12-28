@@ -222,7 +222,7 @@ namespace sw
         quad._borderColor         = style._outlineColor;
         // 아틀라스 값 0..1 은 윤곽에서 ±spread 래스터 픽셀 — 셰이더가 (값 − 0.5) × 이 배율로 화면 픽셀 거리를 만든다.
         if ( glyphCache.getFieldType() == GlyphFieldType::MSDF )
-            quad._flags |= CanvasQuadFlag::kMultiChannelGlyph;
+            quad._flags |= static_cast<uint32>( CanvasQuadFlag::MultiChannelGlyph );
         quad._params._x = 2.0f * static_cast<float32>( rasterParams._spreadPx ) * rasterToPixel;
         quad._params._y = style._outlineWidth * _uiScale;
         quad._params._z = ( style._bFauxBold == SW_TRUE ) ? kFauxBoldEmFraction * style._fontSize * _uiScale : 0.0f;
@@ -334,7 +334,7 @@ namespace sw
             const ClipState& clip = _clips.back();
             if ( clip._roundedRadius > 0.0f )
             {
-                quad._flags |= CanvasQuadFlag::kRoundedClip;
+                quad._flags |= static_cast<uint32>( CanvasQuadFlag::RoundedClip );
                 quad._clipRect  = clip._roundedBounds;
                 quad._params._w = clip._roundedRadius;
             }

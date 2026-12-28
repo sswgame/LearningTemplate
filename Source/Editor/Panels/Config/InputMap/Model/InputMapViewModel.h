@@ -83,10 +83,10 @@ namespace sw::editor
     /** @brief 키 잡기가 한 프레임에 본 키보드 입력입니다. 읽기는 패널이(ImGui), 판단은 문서가 한다. */
     struct InputMapCaptureFrame
     {
-        Key   _chordKey{ Key::Unknown };      ///< 이번 프레임에 새로 눌린 수식 키가 아닌 키
-        uint8 _modifierMask{ 0 };             ///< 그때 누른 수식 키(`ModifierKey`)
-        Key   _pressedKey{ Key::Unknown };    ///< 이번 프레임에 새로 눌린 아무 키(`_chordKey` 가 없으면 수식 키다)
-        bool  _bPendingModifierDown{ false }; ///< `getPendingCaptureModifier` 의 키가 아직 눌려 있다.
+        Key         _chordKey{ Key::Unknown };          ///< 이번 프레임에 새로 눌린 수식 키가 아닌 키
+        ModifierKey _modifierMask{ ModifierKey::None }; ///< 그때 누른 수식 키(`ModifierKey`)
+        Key         _pressedKey{ Key::Unknown };        ///< 이번 프레임에 새로 눌린 아무 키(`_chordKey` 가 없으면 수식 키다)
+        bool        _bPendingModifierDown{ false };     ///< `getPendingCaptureModifier` 의 키가 아직 눌려 있다.
     };
 
     /**
@@ -273,7 +273,7 @@ namespace sw::editor
          * @brief 잡은 키 + 수식 키로 끝냅니다. 바꿨으면 true 입니다. 수식 키가 없으면 단일 키, 있으면 단축키입니다(Chord 는 방아쇠만 바뀐다).
          * @details 키 감지와 버튼 격자가 모두 이 함수를 거친다. 다른 액션과 겹치면 되돌리지는 않고 경고한다. 덮어쓰기를 원할 수 있고, 충돌 칸이 고칠 길을 준다.
          */
-        bool finishKeyCapture( Key newKey, uint8 modifierMask = ModifierKey::None );
+        bool finishKeyCapture( Key newKey, ModifierKey modifierMask = ModifierKey::None );
         /** @brief 잡은 슬롯(패드 버튼)으로 끝냅니다. 단일 바인딩과 새 바인딩만 받습니다. 받지 않으면 잡기를 이어 가고 false 입니다. */
         bool finishSlotCapture( const InputKey& slot );
         /** @brief 키 잡기 중 0 번 패드에서 새로 눌린 버튼이 있으면 그것으로 끝냅니다. 패널이 키 잡기 창을 그리는 동안 프레임마다 부릅니다. */
@@ -346,9 +346,9 @@ namespace sw::editor
         /** @brief 지금 키 잡기가 패드 버튼을 받을 수 있으면 true 입니다. */
         bool canCaptureSlot() const;
         /** @brief 잡은 키로 새 바인딩을 더합니다. @p outBindIndex 는 새 번호입니다. */
-        bool bindCapturedKey( const hashed_string& action, Key key, uint8 modifierMask, uint32& outBindIndex );
+        bool bindCapturedKey( const hashed_string& action, Key key, ModifierKey modifierMask, uint32& outBindIndex );
         /** @brief 잡은 키로 바인딩 @p bindIndex 를 바꿉니다. */
-        bool rebindCapturedKey( const hashed_string& action, uint32 bindIndex, Key key, uint8 modifierMask );
+        bool rebindCapturedKey( const hashed_string& action, uint32 bindIndex, Key key, ModifierKey modifierMask );
         /** @brief 잡기로 바뀐 바인딩의 겹침을 알리고 저장하지 않은 표시를 켭니다. */
         bool recordCapturedBinding( const hashed_string& action, uint32 bindIndex );
 

@@ -22,16 +22,16 @@
 
 namespace sw
 {
-    // 칸마다 무효화 한 줄 — 세터와 바인딩(`onBoundPropertyChanged`)이 함께 읽는다. 표에 없는 칸은 kLayout | kPaint(보수적)다.
+    // 칸마다 무효화 한 줄 — 세터와 바인딩(`onBoundPropertyChanged`)이 함께 읽는다. 표에 없는 칸은 Layout | Paint(보수적)다.
     struct Widget::BoundProperty
     {
-        static constexpr WidgetPropertyDirty kOpacity{ SW_PROPERTY_NAME_TEXT( Widget, _opacity ), WidgetDirty::kOpacity };
-        static constexpr WidgetPropertyDirty kRenderTransform{ SW_PROPERTY_NAME_TEXT( Widget, _renderTransform ), WidgetDirty::kTransform | WidgetDirty::kArrange }; // 지난 슬롯 위치에 다시 배치한다
-        static constexpr WidgetPropertyDirty kVisibility{ SW_PROPERTY_NAME_TEXT( Widget, _visibility ), WidgetDirty::kVisibility };
-        static constexpr WidgetPropertyDirty kEnabled{ SW_PROPERTY_NAME_TEXT( Widget, _bEnabled ), WidgetDirty::kStyle | WidgetDirty::kPaint }; // 꺼짐 상태 스타일이 바뀐다
-        static constexpr WidgetPropertyDirty kStyleClass{ SW_PROPERTY_NAME_TEXT( Widget, _styleClass ), WidgetDirty::kStyle };
-        static constexpr WidgetPropertyDirty kFlowDirection{ SW_PROPERTY_NAME_TEXT( Widget, _flowDirection ), WidgetDirty::kArrange };
-        static constexpr WidgetPropertyDirty kOverrideFlowDirection{ SW_PROPERTY_NAME_TEXT( Widget, _bOverrideFlowDirection ), WidgetDirty::kArrange };
+        static constexpr WidgetPropertyDirty kOpacity{ SW_PROPERTY_NAME_TEXT( Widget, _opacity ), WidgetDirty::Opacity };
+        static constexpr WidgetPropertyDirty kRenderTransform{ SW_PROPERTY_NAME_TEXT( Widget, _renderTransform ), WidgetDirty::Transform | WidgetDirty::Arrange }; // 지난 슬롯 위치에 다시 배치한다
+        static constexpr WidgetPropertyDirty kVisibility{ SW_PROPERTY_NAME_TEXT( Widget, _visibility ), WidgetDirty::Visibility };
+        static constexpr WidgetPropertyDirty kEnabled{ SW_PROPERTY_NAME_TEXT( Widget, _bEnabled ), WidgetDirty::Style | WidgetDirty::Paint }; // 꺼짐 상태 스타일이 바뀐다
+        static constexpr WidgetPropertyDirty kStyleClass{ SW_PROPERTY_NAME_TEXT( Widget, _styleClass ), WidgetDirty::Style };
+        static constexpr WidgetPropertyDirty kFlowDirection{ SW_PROPERTY_NAME_TEXT( Widget, _flowDirection ), WidgetDirty::Arrange };
+        static constexpr WidgetPropertyDirty kOverrideFlowDirection{ SW_PROPERTY_NAME_TEXT( Widget, _bOverrideFlowDirection ), WidgetDirty::Arrange };
         static constexpr WidgetPropertyDirty kRows[] = { kOpacity, kRenderTransform, kVisibility, kEnabled, kStyleClass, kFlowDirection, kOverrideFlowDirection };
     };
 
@@ -42,7 +42,7 @@ namespace sw
         , _computedStyle{}
         , _styleTransition{}
         , _styleAncestorKey{ 0 }
-        , _styleStates{ UIStyleState::kNone }
+        , _styleStates{ UIStyleState::None }
         , _geometry{}
         , _desiredSize{}
         , _lastAvailableSize{}
@@ -51,7 +51,7 @@ namespace sw
         , _pParent{ nullptr }
         , _pTree{ nullptr }
         , _id{ IdentityToken::make() } // 번호 발급기 대신 정체성 토큰(`WidgetID`)
-        , _dirtyFlags{ WidgetDirty::kLayout | WidgetDirty::kPaint | WidgetDirty::kStyle }
+        , _dirtyFlags{ WidgetDirty::Layout | WidgetDirty::Paint | WidgetDirty::Style }
         , _layoutSerial{ 0 }
         , _paintAnchor{ constant::invalid_index::kUint32 }
         , _resolvedFlowDirection{ TextDirection::LeftToRight }
@@ -80,7 +80,7 @@ namespace sw
         _name = name;
         if ( pTree != nullptr )
             pTree->registerName( *this );
-        invalidate( WidgetDirty::kStyle ); // 선택자 #이름 이 바뀐다
+        invalidate( WidgetDirty::Style ); // 선택자 #이름 이 바뀐다
     }
 
     void Widget::setStyleClass( const string& styleClass )
@@ -176,18 +176,18 @@ namespace sw
         if ( _paintAnchor == anchor )
             return;
         _paintAnchor = anchor;
-        invalidate( WidgetDirty::kTransform ); // 자손 캐시의 사각형도 앵커 번호를 가진다
+        invalidate( WidgetDirty::Transform ); // 자손 캐시의 사각형도 앵커 번호를 가진다
     }
 
     void Widget::setLayoutSlot( const WidgetLayoutSlot& slot )
     {
         _slot = slot;
-        invalidate( WidgetDirty::kLayout | WidgetDirty::kPaint ); // z 순서도 슬롯이다. 기하가 그대로여도 그리기 순서가 바뀐다
+        invalidate( WidgetDirty::Layout | WidgetDirty::Paint ); // z 순서도 슬롯이다. 기하가 그대로여도 그리기 순서가 바뀐다
     }
 
-    void Widget::invalidate( uint32 dirtyReason )
+    void Widget::invalidate( WidgetDirty dirtyReason )
     {
-        if ( dirtyReason == WidgetDirty::kNone )
+        if ( dirtyReason == WidgetDirty::None )
             return;
         if ( _pTree != nullptr )
             _pTree->notifyDirty( *this, dirtyReason );
@@ -200,7 +200,7 @@ namespace sw
         if ( _geometry == geometry )
             return;
         _geometry = geometry;
-        invalidate( WidgetDirty::kPaint );
+        invalidate( WidgetDirty::Paint );
     }
 
     bool Widget::hasFocus() const
@@ -214,15 +214,15 @@ namespace sw
         outInfo._role = _accessibleName.empty() ? AccessibleRole::None : AccessibleRole::Group;
     }
 
-    uint32 Widget::computeStyleStates() const
+    UIStyleState Widget::computeStyleStates() const
     {
-        uint32 states = UIStyleState::kNone;
+        UIStyleState states = UIStyleState::None;
         if ( _bHovered )
-            states |= UIStyleState::kHover;
+            states |= UIStyleState::Hover;
         if ( hasFocus() )
-            states |= UIStyleState::kFocus;
+            states |= UIStyleState::Focus;
         if ( isEnabledInHierarchy() == false )
-            states |= UIStyleState::kDisabled;
+            states |= UIStyleState::Disabled;
         return states;
     }
 
@@ -233,7 +233,7 @@ namespace sw
         return _computedStyle.get();
     }
 
-    bool Widget::tryGetOwnStyleField( UIStyleField field, uint32 styleStates, float32 ( &outArr )[WidgetStyle::kComponentCount] ) const // 선언의 4 와 다르면 여기서 멈춘다
+    bool Widget::tryGetOwnStyleField( UIStyleField field, UIStyleState styleStates, float32 ( &outArr )[WidgetStyle::kComponentCount] ) const // 선언의 4 와 다르면 여기서 멈춘다
     {
         if ( UIStyleFieldTable::getComponentCount( field ) == 0 )
             return false;
@@ -261,7 +261,7 @@ namespace sw
         return style;
     }
 
-    void Widget::fillOwnStyle( [[maybe_unused]] uint32 styleStates, UIOwnStyle& outStyle ) const
+    void Widget::fillOwnStyle( [[maybe_unused]] UIStyleState styleStates, UIOwnStyle& outStyle ) const
     {
         outStyle.set<UIStyleField::Opacity>( 1.0f ); // 스타일 불투명도는 위젯 불투명도에 곱해지는 값이라 정하지 않은 것은 1 이다
     }
@@ -374,7 +374,7 @@ namespace sw
     void Widget::onBoundPropertyChanged( const PropertyInfo& property )
     {
         const WidgetPropertyDirty* pRow = findBoundPropertyDirty( BoundProperty::kRows, property );
-        invalidate( pRow != nullptr ? pRow->_dirtyReason : WidgetDirty::kLayout | WidgetDirty::kPaint );
+        invalidate( pRow != nullptr ? pRow->_dirtyReason : WidgetDirty::Layout | WidgetDirty::Paint );
     }
 
     const WidgetPropertyDirty* Widget::findBoundPropertyDirty( span<const WidgetPropertyDirty> rows, const PropertyInfo& property ) const
@@ -432,8 +432,8 @@ namespace sw
         pTree->registerWidget( *this );
         // 떨어져 있는 동안 쌓인 무효화를 트리의 목록으로 옮긴다(새 위젯은 생성자에서 레이아웃, 그리기, 스타일이 더티다).
         // 스타일은 항상 다시 맞춘다. 선택자가 조상을 보므로 다른 위치에 붙으면 결과가 달라지기 때문이다.
-        const uint32 pendingDirty = ( _dirtyFlags & ~( WidgetDirty::kChildLayout | WidgetDirty::kLayoutRoot ) ) | WidgetDirty::kStyle;
-        _dirtyFlags               = WidgetDirty::kNone;
+        const WidgetDirty pendingDirty = ( _dirtyFlags & ~( WidgetDirty::ChildLayout | WidgetDirty::LayoutRoot ) ) | WidgetDirty::Style;
+        _dirtyFlags                    = WidgetDirty::None;
         pTree->notifyDirty( *this, pendingDirty );
         onAttachedToTree();
         PanelWidget* const pPanel = asPanel(); // 자식이 있으면 패널이다 — 자식의 부모로 넘긴다

@@ -421,13 +421,14 @@ namespace sw
          *          65~81 → 0 이 되었고 수집은 늘지 않았다(245/262 → 229/245). raw 채우기는 여기 넣지 않는다(`populateFromScene` 본문 주석).
          */
         ENUM( Flags )
-        enum CollectFlag : uint8
+        enum class CollectFlag : uint8
         {
-            kCollectIncluded        = 1u << 0, ///< 후보에 실린다.
-            kCollectNeedsHashRecord = 1u << 1, ///< 해시를 직렬 구간에서 기록해야 한다(머티리얼, 인스턴스, 세대 중 하나가 달라졌다).
-            kCollectKeySame         = 1u << 2, ///< 지난 후보와 배치 키가 같다.
-            kCollectContentSame     = 1u << 3, ///< 지난 후보와 내용이 전부 같다.
-            kCollectMaterialPending = 1u << 4, ///< 실리지 않았다 — 머티리얼이 아직 초기화되지 않았다(다음 빌드에 그 칸만 다시 본다).
+            None            = 0,
+            Included        = 1u << 0, ///< 후보에 실린다.
+            NeedsHashRecord = 1u << 1, ///< 해시를 직렬 구간에서 기록해야 한다(머티리얼, 인스턴스, 세대 중 하나가 달라졌다).
+            KeySame         = 1u << 2, ///< 지난 후보와 배치 키가 같다.
+            ContentSame     = 1u << 3, ///< 지난 후보와 내용이 전부 같다.
+            MaterialPending = 1u << 4, ///< 실리지 않았다 — 머티리얼이 아직 초기화되지 않았다(다음 빌드에 그 칸만 다시 본다).
         };
         /** @brief 프리미티브 하나를 후보로 채운 결과입니다. */
         ENUM()
@@ -825,7 +826,7 @@ namespace sw
         /** @brief 다시 방출한 투명 칸 중 발행본과 다른 칸을 더티 구간에 더합니다(구간 상한을 넘으면 @p bInOutTooManyRuns). */
         void appendTransparentTailRun( const vector<GPUInstance>& publishedInstances, bool& bInOutTooManyRuns );
         /** @brief 부분 제자리 갱신입니다. 더티 프리미티브가 가리키는 인스턴스만 고치고 회전 인스턴스 수를 증감합니다. 매핑이 어긋나면 false 입니다. */
-        [[nodiscard]] bool refreshDirtyInstances( const vector<GPUInstance>& publishedInstances, size_t slotCount, bool& bInOutTooManyRuns, const uint8* pSkipFlag = nullptr );
+        [[nodiscard]] bool refreshDirtyInstances( const vector<GPUInstance>& publishedInstances, size_t slotCount, bool& bInOutTooManyRuns, const GPUBatchMemberFlag* pSkipFlag = nullptr );
         /** @brief 마지막 발행본에서 칸 @p candidateIndex 가 불투명 배치에 실렸으면 true 입니다. */
         bool isInOpaqueBatch( uint32 candidateIndex ) const;
         /** @brief 칸 @p slot 을 바뀐 칸 구간에 더합니다(직전 구간에 이어지면 늘리고, 구간 상한을 넘으면 @p bInOutTooManyRuns). */
@@ -1024,7 +1025,7 @@ namespace sw
         PROPERTY( Transient )
         vector<uint32> _primitiveToCandidate;
         /// @brief 전체 수집이 칸 위치에 남긴 `CollectFlag` 입니다. 칸 표를 새로 쓸 때 읽습니다.
-        vector<uint8> _collectFlags;
+        vector<CollectFlag> _collectFlags;
         /**
          * @brief 칸마다 마지막으로 본 차례입니다(`readSlotSerial`). 실린 칸만 맞춘다. raw 페이로드의 `GPUInstance::_slotSerial` 이 이 값이다.
          * @details 같은 칸을 다른 물체가 받으면(지우고 같은 프레임에 다시 등록) 후보 내용이 같아도 차례가 달라 내용이 바뀐 것으로 본다 — 칸 번호에 묶인 GPU 상태(LOD 전환)가 다시 시작한다.

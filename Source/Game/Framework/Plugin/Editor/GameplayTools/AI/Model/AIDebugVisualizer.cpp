@@ -160,7 +160,7 @@ namespace sw::editor
                 if ( args._bSelectedOnly == false )
                 {
                     EditorVisualizerLineSink sink{ outDrawList, EditorVisualizerStatSlot::AIPath };
-                    manager.getSubsystem<SceneNavigationSubsystem>().drawDebug( sink, NavDebugDrawFlag::kPath );
+                    manager.getSubsystem<SceneNavigationSubsystem>().drawDebug( sink, NavDebugDrawFlag::Path );
                 }
             }
         };

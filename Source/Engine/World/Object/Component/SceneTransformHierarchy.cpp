@@ -227,7 +227,7 @@ namespace sw
         if ( bMergeableWrite )
         {
             SceneTransformWrite& last = slots.back();
-            SceneTransformPage::forEachLocalBit( write.getValueMask(), [&]( uint8 bit )
+            SceneTransformPage::forEachLocalBit( write.getValueMask(), [&]( SceneTransformPage::LocalValueBit bit )
             { last.setValue( bit, write.getValue( bit ) ); } );
             return true;
         }
@@ -263,7 +263,7 @@ namespace sw
         if ( primitiveIndex != SceneTransformPage::kNoPrimitive && pRegistry != nullptr )
             pRegistry->markTransformDirty( primitiveIndex );
         SceneComponent* pOwner = page._owners[pageIndex];
-        if ( ( page._flags[pageIndex] & SceneTransformPage::kNotifyOwner ) != 0 && pOwner != nullptr )
+        if ( EnumUtil::hasAnyFlag( page._flags[pageIndex], SceneTransformPage::SlotFlag::NotifyOwner ) && pOwner != nullptr )
             pOwner->onWorldTransformUpdated();
         // 움직임을 듣는 구독자의 줄(`SceneMoveQueue`) — 아직 서지 않은 비트가 있을 때만 세운다.
         const uint8 moveMask = static_cast<uint8>( page._moveInterests[pageIndex] & ~page._moveQueuedArray[pageIndex] );
@@ -273,7 +273,8 @@ namespace sw
 
     bool SceneTransformHierarchy::applyLocalChange( SceneTransformPage& page, uint32 pageIndex, PrimitiveRegistry* pRegistry )
     {
-        if ( ( page._flags[pageIndex] & ( SceneTransformPage::kHasParent | SceneTransformPage::kHasChildren ) ) == 0 )
+        constexpr SceneTransformPage::SlotFlag kLinked = EnumUtil::setFlag( SceneTransformPage::SlotFlag::HasParent, SceneTransformPage::SlotFlag::HasChildren );
+        if ( EnumUtil::hasAnyFlag( page._flags[pageIndex], kLinked ) == false )
         {
             // 잎 루트다. 순서를 기다릴 부모도 내려갈 자식도 없으니 여기서 곧장 월드를 만든다 — 컴포넌트를 만지지 않는다.
             SceneTransformStorageSubsystem::composeWorld( page, pageIndex, nullptr, nullptr );
@@ -293,13 +294,13 @@ namespace sw
         SceneTransformPage* pPage = storage.findPage( transformSlot );
         if ( pPage == nullptr )
             return false;
-        SceneTransformPage& page        = *pPage;
-        const uint32        pageIndex   = transformSlot & SceneTransformPage::kSlotMask;
-        const uint8         pendingMask = page._pendingMasks[pageIndex];
-        page._pendingMasks[pageIndex]   = 0;
+        SceneTransformPage&                     page        = *pPage;
+        const uint32                            pageIndex   = transformSlot & SceneTransformPage::kSlotMask;
+        const SceneTransformPage::LocalValueBit pendingMask = page._pendingMasks[pageIndex];
+        page._pendingMasks[pageIndex]                       = SceneTransformPage::LocalValueBit::None;
 
         bool bChanged = false;
-        SceneTransformPage::forEachLocalBit( pendingMask, [&]( uint8 bit )
+        SceneTransformPage::forEachLocalBit( pendingMask, [&]( SceneTransformPage::LocalValueBit bit )
         {
             if ( page.writeLocalValue( pageIndex, bit, page.getPendingValueRef( pageIndex, bit ) ) )
                 bChanged = true;
@@ -318,7 +319,7 @@ namespace sw
         SceneTransformPage& page      = *target._pTransformPage;
         const uint32        pageIndex = target.getPageIndex();
         bool                bChanged  = false;
-        SceneTransformPage::forEachLocalBit( write.getValueMask(), [&]( uint8 bit )
+        SceneTransformPage::forEachLocalBit( write.getValueMask(), [&]( SceneTransformPage::LocalValueBit bit )
         {
             if ( page.writeLocalValue( pageIndex, bit, write.getValue( bit ) ) )
                 bChanged = true;
@@ -528,7 +529,7 @@ namespace sw
             if ( pScene == nullptr || pScene->isPendingDestroy() )
                 continue;
             const SceneTransformWrite& write = pWrite[index];
-            SceneTransformPage::forEachLocalBit( write.getValueMask(), [&]( uint8 bit )
+            SceneTransformPage::forEachLocalBit( write.getValueMask(), [&]( SceneTransformPage::LocalValueBit bit )
             { pScene->setLocalValue( bit, write.getValue( bit ) ); } ); // 세터 길 — 틱 중 배치는 세터가 틱 중 쓰기 길을 탄다
             ++deferredCount;
         }

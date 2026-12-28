@@ -25,9 +25,9 @@ namespace sw
         /** @brief 서술자 표의 한 줄입니다. 수치 필드는 `WidgetStyle` 안의 오프셋과 성분 수로 읽고 쓰고 견줍니다(성분 수 0 은 수치가 아닌 필드). */
         struct WidgetStyleFieldRow
         {
-            uint32 _flags{ 0 };
-            uint32 _offset{ 0 };
-            uint32 _componentCount{ 0 };
+            UIStyleFieldFlag _flags{ UIStyleFieldFlag::None };
+            uint32           _offset{ 0 };
+            uint32           _componentCount{ 0 };
 
             template <UIStyleField Field>
             static constexpr WidgetStyleFieldRow make()
@@ -116,9 +116,9 @@ namespace sw
         static_assert( WidgetStyleInternal::isDeclarationOrder(), "UIStyleField must follow the WidgetStyle member declaration order" );
     } // namespace
 
-    uint32 UIStyleFieldTable::getFlags( UIStyleField field )
+    UIStyleFieldFlag UIStyleFieldTable::getFlags( UIStyleField field )
     {
-        return field < UIStyleField::Count ? WidgetStyleInternal::kRows[field]._flags : 0u;
+        return field < UIStyleField::Count ? WidgetStyleInternal::kRows[field]._flags : UIStyleFieldFlag::None;
     }
 
     uint32 UIStyleFieldTable::getComponentCount( UIStyleField field )

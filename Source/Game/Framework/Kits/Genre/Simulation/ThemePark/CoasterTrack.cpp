@@ -46,24 +46,24 @@ namespace sw
         /** @brief 조각 종류마다의 모양입니다. 방향 · 높이 부호가 0 이 아니거나 깃발이 서면 그 모양이고, 모두 아니면 수평 직선입니다. */
         struct CoasterPieceRow
         {
-            uint8   _flags;    ///< 점에 붙는 구간 표시(`CoasterSegmentFlag`)
-            float32 _turnSign; ///< 수평으로 도는 방향(-1 왼쪽, +1 오른쪽)
-            float32 _riseSign; ///< 끝 높이가 `_height` 만큼 바뀌는 방향(+1 오름, -1 내림)
-            bool    _bHill;    ///< 올라갔다 제 높이로 내려온다
-            bool    _bLoop;    ///< 수직 루프
+            CoasterSegmentFlag _flags;    ///< 점에 붙는 구간 표시
+            float32            _turnSign; ///< 수평으로 도는 방향(-1 왼쪽, +1 오른쪽)
+            float32            _riseSign; ///< 끝 높이가 `_height` 만큼 바뀌는 방향(+1 오름, -1 내림)
+            bool               _bHill;    ///< 올라갔다 제 높이로 내려온다
+            bool               _bLoop;    ///< 수직 루프
         };
 
         constexpr EnumArray<CoasterPieceType, CoasterPieceRow> kCoasterPieceRows = EnumArray<CoasterPieceType, CoasterPieceRow>::makeKeyed( {
-            {  CoasterPieceType::Station, { CoasterSegmentFlag::kStation, 0.0f, 0.0f, false, false }},
-            { CoasterPieceType::Straight,    { CoasterSegmentFlag::kNone, 0.0f, 0.0f, false, false }},
-            { CoasterPieceType::LiftHill,    { CoasterSegmentFlag::kLift, 0.0f, 1.0f, false, false }},
-            {     CoasterPieceType::Drop,   { CoasterSegmentFlag::kNone, 0.0f, -1.0f, false, false }},
-            {     CoasterPieceType::Hill,     { CoasterSegmentFlag::kNone, 0.0f, 0.0f, true, false }},
-            { CoasterPieceType::TurnLeft,   { CoasterSegmentFlag::kNone, -1.0f, 0.0f, false, false }},
-            {CoasterPieceType::TurnRight,    { CoasterSegmentFlag::kNone, 1.0f, 0.0f, false, false }},
-            {     CoasterPieceType::Loop,     { CoasterSegmentFlag::kNone, 0.0f, 0.0f, false, true }},
-            {   CoasterPieceType::Brakes,   { CoasterSegmentFlag::kBrake, 0.0f, 0.0f, false, false }},
-            {  CoasterPieceType::Booster, { CoasterSegmentFlag::kBooster, 0.0f, 0.0f, false, false }},
+            {  CoasterPieceType::Station, { CoasterSegmentFlag::Station, 0.0f, 0.0f, false, false }},
+            { CoasterPieceType::Straight,    { CoasterSegmentFlag::None, 0.0f, 0.0f, false, false }},
+            { CoasterPieceType::LiftHill,    { CoasterSegmentFlag::Lift, 0.0f, 1.0f, false, false }},
+            {     CoasterPieceType::Drop,   { CoasterSegmentFlag::None, 0.0f, -1.0f, false, false }},
+            {     CoasterPieceType::Hill,     { CoasterSegmentFlag::None, 0.0f, 0.0f, true, false }},
+            { CoasterPieceType::TurnLeft,   { CoasterSegmentFlag::None, -1.0f, 0.0f, false, false }},
+            {CoasterPieceType::TurnRight,    { CoasterSegmentFlag::None, 1.0f, 0.0f, false, false }},
+            {     CoasterPieceType::Loop,     { CoasterSegmentFlag::None, 0.0f, 0.0f, false, true }},
+            {   CoasterPieceType::Brakes,   { CoasterSegmentFlag::Brake, 0.0f, 0.0f, false, false }},
+            {  CoasterPieceType::Booster, { CoasterSegmentFlag::Booster, 0.0f, 0.0f, false, false }},
         } );
     } // namespace
 
@@ -88,7 +88,7 @@ namespace sw
         _bClosed   = SW_FALSE;
     }
 
-    void CoasterTrack::appendPoint( const float3& position, const float3& up, uint8 flags )
+    void CoasterTrack::appendPoint( const float3& position, const float3& up, CoasterSegmentFlag flags )
     {
         const bool bDuplicate = _points.empty() == false &&
                                 float3::getDistance( _points.back()._position, position ) < MathUtil::kLooseEpsilon;
@@ -194,7 +194,7 @@ namespace sw
         _position      = startPosition;
         _startHeading  = startHeadingDegrees * MathUtil::kDegreeToRadian;
         _heading       = _startHeading;
-        appendPoint( _position, computeForward(), 0.0f, CoasterSegmentFlag::kNone );
+        appendPoint( _position, computeForward(), 0.0f, CoasterSegmentFlag::None );
     }
 
     void CoasterTrackBuilder::appendPiece( const CoasterTrackPiece& piece )
@@ -253,7 +253,7 @@ namespace sw
                     const float32 h01      = -2.0f * u3 + CoasterTrackInternal::kHermiteSquareWeight * u2;
                     const float32 h11      = u3 - u2;
                     const float3  position = endPosition * h00 + endTangent * ( h10 * tangentScale ) + startPosition * h01 + startTangent * ( h11 * tangentScale );
-                    track.appendPoint( position, float3{ 0.0f, 1.0f, 0.0f }, CoasterSegmentFlag::kNone );
+                    track.appendPoint( position, float3{ 0.0f, 1.0f, 0.0f }, CoasterSegmentFlag::None );
                 }
             }
         }
@@ -266,7 +266,7 @@ namespace sw
         return CoasterTrackInternal::getForwardOf( _heading );
     }
 
-    void CoasterTrackBuilder::appendProfile( float32 length, float32 height, float32 riseSign, bool bHill, uint8 flags )
+    void CoasterTrackBuilder::appendProfile( float32 length, float32 height, float32 riseSign, bool bHill, CoasterSegmentFlag flags )
     {
         const float32 horizontalLength = MathUtil::max( CoasterTrackInternal::kMinSectionLength, length );
         const float32 rise             = riseSign * MathUtil::abs( height );
@@ -321,7 +321,7 @@ namespace sw
             // 뱅크는 들어가며 기울고 나오며 바로 선다(앞뒤 20% 구간에서 부드럽게 변한다). 조각 경계에서 위쪽 벡터가 튀지 않게 하려는 것이다.
             const float32 edge       = MathUtil::min( u, 1.0f - u ) / CoasterTrackInternal::kBankEaseSpan;
             const float32 bankFactor = MathUtil::smoothstep( 0.0f, 1.0f, MathUtil::clamp( edge, 0.0f, 1.0f ) );
-            appendPoint( flat + float3{ 0.0f, y, 0.0f }, tangent, bank * bankFactor, CoasterSegmentFlag::kNone );
+            appendPoint( flat + float3{ 0.0f, y, 0.0f }, tangent, bank * bankFactor, CoasterSegmentFlag::None );
         }
         _heading  = startHeading + directionSign * totalAngle;
         _position = center - CoasterTrackInternal::getRightOf( _heading ) * ( radius * directionSign ) + float3{ 0.0f, rise, 0.0f };
@@ -362,13 +362,13 @@ namespace sw
             CoasterTrack::Point point;
             point._position = position;
             point._up       = forward * ( -MathUtil::sin( angle ) ) + worldUp * MathUtil::cos( angle );
-            point._flags    = CoasterSegmentFlag::kNone;
+            point._flags    = CoasterSegmentFlag::None;
             _points.push_back( point );
         }
         _position = start + forward * along + right * width;
     }
 
-    void CoasterTrackBuilder::appendPoint( const float3& position, const float3& tangent, float32 bank, uint8 flags )
+    void CoasterTrackBuilder::appendPoint( const float3& position, const float3& tangent, float32 bank, CoasterSegmentFlag flags )
     {
         const float3 worldUp{ 0.0f, 1.0f, 0.0f };
         const float3 unitTangent = tangent.normalizedOr( computeForward(), MathUtil::kEpsilon );

@@ -53,5 +53,5 @@ namespace sw
         };
     } // namespace
 
-    SW_DEBUG_HUD_SECTION( circuit, "circuit", "Logic circuit", GimmickDebugSectionsInternal::kSectionOrder, DebugHUDSectionFlag::kNone, &GimmickDebugSectionsInternal::writeGimmick );
+    SW_DEBUG_HUD_SECTION( circuit, "circuit", "Logic circuit", GimmickDebugSectionsInternal::kSectionOrder, DebugHUDSectionFlag::None, &GimmickDebugSectionsInternal::writeGimmick );
 } // namespace sw

@@ -67,7 +67,7 @@ namespace sw
                     const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring );
                     for ( const PropertyInfo& prop : TRow::StaticType()->getProperties() )
                     {
-                        const bool bRequired = prop._metadata->hasFlag( PropertyMetadataFlag::kRequired );
+                        const bool bRequired = prop._metadata->hasFlag( PropertyMetadataFlag::Required );
                         if ( bRequired == false || PropertySerializer::formatPropertyText( prop, ObjectAddress{ &made }, context ).empty() == false )
                             continue;
                         issues.addError( "DataCatalogReferences.RuleInvalid", "<%#> needs %#=\"...\"", row.getName(), XMLFields::getAttributeName( prop ) );

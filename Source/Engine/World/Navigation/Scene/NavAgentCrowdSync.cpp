@@ -284,11 +284,11 @@ namespace sw
             const float32 maxTurn  = agent._turnRate * deltaTime;
             rotation._y            = MathUtil::wrapAngle( rotation._y + MathUtil::clamp( delta, -maxTurn, maxTurn ) );
             if ( bBatched )
-                write.setValue( SceneTransformPage::kLocalRotation, rotation );
+                write.setValue( SceneTransformPage::LocalValueBit::Rotation, rotation );
             else
                 pScene->setLocalRotation( rotation );
         }
-        if ( pScene != nullptr && write.getValueMask() != 0 ) // 모은 쓰기는 씬 컴포넌트가 있을 때만 생긴다
+        if ( pScene != nullptr && write.getValueMask() != SceneTransformPage::LocalValueBit::None ) // 모은 쓰기는 씬 컴포넌트가 있을 때만 생긴다
             write._handle = pScene->getHandle();
         return result;
     }
@@ -324,7 +324,7 @@ namespace sw
             return;
         }
         inoutWrite._handle = pScene->getHandle();
-        inoutWrite.setValue( SceneTransformPage::kLocalPosition, position );
+        inoutWrite.setValue( SceneTransformPage::LocalValueBit::Position, position );
     }
 
     void NavAgentSimulationState::serializeState( StateIO& io )

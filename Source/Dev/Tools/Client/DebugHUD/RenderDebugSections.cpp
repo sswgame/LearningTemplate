@@ -228,11 +228,11 @@ namespace sw
         };
     } // namespace
 
-    SW_DEBUG_HUD_SECTION( cullviews, "cullviews", "Culling by view", RenderDebugSectionsInternal::kCullViewsOrder, DebugHUDSectionFlag::kNone, &RenderDebugSectionsInternal::writeCullViews );
-    SW_DEBUG_HUD_SECTION( gpumemory, "gpumemory", "GPU memory", RenderDebugSectionsInternal::kGPUMemoryOrder, DebugHUDSectionFlag::kNone, &RenderDebugSectionsInternal::writeGPUMemory );
-    SW_DEBUG_HUD_SECTION( rendertargets, "rendertargets", "Render targets", RenderDebugSectionsInternal::kRenderTargetsOrder, DebugHUDSectionFlag::kNone, &RenderDebugSectionsInternal::writeRenderTargets );
-    SW_DEBUG_HUD_SECTION( materialchanges, "materialchanges", "Material changes", RenderDebugSectionsInternal::kMaterialChangesOrder, DebugHUDSectionFlag::kNone, &RenderDebugSectionsInternal::writeMaterialChanges );
-    SW_DEBUG_HUD_SECTION( occlusion, "occlusion", "Occlusion", RenderDebugSectionsInternal::kOcclusionOrder, DebugHUDSectionFlag::kNone, &RenderDebugSectionsInternal::writeOcclusion );
-    SW_DEBUG_HUD_SECTION( streaming, "streaming", "Texture streaming", RenderDebugSectionsInternal::kStreamingOrder, DebugHUDSectionFlag::kUsesFrameProfiler, &RenderDebugSectionsInternal::writeStreaming );
-    SW_DEBUG_HUD_SECTION( framedebug, "framedebug", "Frame debugger", RenderDebugSectionsInternal::kFrameDebuggerOrder, DebugHUDSectionFlag::kNone, &RenderDebugSectionsInternal::writeFrameDebugger );
+    SW_DEBUG_HUD_SECTION( cullviews, "cullviews", "Culling by view", RenderDebugSectionsInternal::kCullViewsOrder, DebugHUDSectionFlag::None, &RenderDebugSectionsInternal::writeCullViews );
+    SW_DEBUG_HUD_SECTION( gpumemory, "gpumemory", "GPU memory", RenderDebugSectionsInternal::kGPUMemoryOrder, DebugHUDSectionFlag::None, &RenderDebugSectionsInternal::writeGPUMemory );
+    SW_DEBUG_HUD_SECTION( rendertargets, "rendertargets", "Render targets", RenderDebugSectionsInternal::kRenderTargetsOrder, DebugHUDSectionFlag::None, &RenderDebugSectionsInternal::writeRenderTargets );
+    SW_DEBUG_HUD_SECTION( materialchanges, "materialchanges", "Material changes", RenderDebugSectionsInternal::kMaterialChangesOrder, DebugHUDSectionFlag::None, &RenderDebugSectionsInternal::writeMaterialChanges );
+    SW_DEBUG_HUD_SECTION( occlusion, "occlusion", "Occlusion", RenderDebugSectionsInternal::kOcclusionOrder, DebugHUDSectionFlag::None, &RenderDebugSectionsInternal::writeOcclusion );
+    SW_DEBUG_HUD_SECTION( streaming, "streaming", "Texture streaming", RenderDebugSectionsInternal::kStreamingOrder, DebugHUDSectionFlag::UsesFrameProfiler, &RenderDebugSectionsInternal::writeStreaming );
+    SW_DEBUG_HUD_SECTION( framedebug, "framedebug", "Frame debugger", RenderDebugSectionsInternal::kFrameDebuggerOrder, DebugHUDSectionFlag::None, &RenderDebugSectionsInternal::writeFrameDebugger );
 } // namespace sw

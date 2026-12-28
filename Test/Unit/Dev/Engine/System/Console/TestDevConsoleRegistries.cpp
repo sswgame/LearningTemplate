@@ -67,7 +67,7 @@ namespace
     static_assert( DevCommandArgumentCounts::parse( "cmd", "cmd <x> [y]" ).hasCount( 2 ), "사용법 글의 개수는 컴파일 때 구해진다" );
     static_assert( DevCommandArgumentCounts::parse( "cmd", "cmd <x" ).isValid() == false, "닫지 않은 꺾쇠는 문법 오류다" );
 
-    DebugHUDSectionRegistration makeSection( const utf8* pName, int32 order = 0, uint8 flags = DebugHUDSectionFlag::kNone )
+    DebugHUDSectionRegistration makeSection( const utf8* pName, int32 order = 0, DebugHUDSectionFlag flags = DebugHUDSectionFlag::None )
     {
         return DebugHUDSectionRegistration{ pName, "Title", &writeNothing, order, flags };
     }
@@ -367,8 +367,8 @@ SW_TEST_CASE( DevConsoleRegistryTest, HUDCategoryDrawOnly )
 {
     SW_EXPECT_LOG( "Registration.NullItem" );
     DebugHUDRegistrySubsystem         registry;
-    const DebugHUDSectionRegistration drawOnly{ "navmesh", "Title", nullptr, 0, DebugHUDSectionFlag::kNone, []( const DebugHUDSectionDraw& /*draw*/ ) {}, "Nav" };
-    const DebugHUDSectionRegistration empty{ "empty", "Title", nullptr, 0, DebugHUDSectionFlag::kNone };
+    const DebugHUDSectionRegistration drawOnly{ "navmesh", "Title", nullptr, 0, DebugHUDSectionFlag::None, []( const DebugHUDSectionDraw& /*draw*/ ) {}, "Nav" };
+    const DebugHUDSectionRegistration empty{ "empty", "Title", nullptr, 0, DebugHUDSectionFlag::None };
     const Subscription                drawOnlyRegistration = registry.subscribeEntry( &drawOnly );
     SW_EXPECT_TRUE( drawOnlyRegistration.isActive() );
     SW_EXPECT_FALSE( registry.subscribeEntry( &empty ).isActive() );
@@ -379,7 +379,7 @@ SW_TEST_CASE( DevConsoleRegistryTest, HUDCategoryDrawOnly )
 SW_TEST_CASE( DevConsoleRegistryTest, HUDStateText )
 {
     const DebugHUDSectionRegistration offByDefault = makeSection( "fps" );
-    const DebugHUDSectionRegistration onByDefault  = makeSection( "net", 0, DebugHUDSectionFlag::kDefaultOn );
+    const DebugHUDSectionRegistration onByDefault  = makeSection( "net", 0, DebugHUDSectionFlag::DefaultOn );
     SW_EXPECT_FALSE( DebugHUDSectionState::isSectionShown( "", offByDefault ) );
     SW_EXPECT_TRUE( DebugHUDSectionState::isSectionShown( "", onByDefault ) );
     SW_EXPECT_TRUE( DebugHUDSectionState::isSectionShown( "net FPS", offByDefault ) );

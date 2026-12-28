@@ -92,7 +92,7 @@ namespace
         if ( result._bWritten == false )
             return false;
         NavAgentCrowdSync::finishAgentResult( agent, runtime, result );
-        if ( result._write.getValueMask() != 0 )
+        if ( result._write.getValueMask() != SceneTransformPage::LocalValueBit::None )
             inoutWrites.push_back( result._write );
         return true;
     }

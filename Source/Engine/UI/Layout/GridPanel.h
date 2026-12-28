@@ -57,13 +57,13 @@ namespace sw
         ~GridPanel() override;
 
         const vector<UIGridTrack>& getColumns() const { return _columns; }
-        /** @brief 열 트랙을 바꿉니다. kLayout 입니다. */
+        /** @brief 열 트랙을 바꿉니다. Layout 입니다. */
         void                       setColumns( const vector<UIGridTrack>& columns );
         const vector<UIGridTrack>& getRows() const { return _rows; }
-        /** @brief 행 트랙을 바꿉니다. kLayout 입니다. */
+        /** @brief 행 트랙을 바꿉니다. Layout 입니다. */
         void          setRows( const vector<UIGridTrack>& rows );
         const float2& getCellSpacing() const { return _cellSpacing; }
-        /** @brief 칸 사이 간격(열, 행, UI 단위)을 바꿉니다. kLayout 입니다. */
+        /** @brief 칸 사이 간격(열, 행, UI 단위)을 바꿉니다. Layout 입니다. */
         void setCellSpacing( const float2& cellSpacing );
         /**
          * @brief 마지막 arrange 의 열 너비 · 행 높이입니다(UI 단위, 트랙 순서). 에디터의 칸 손잡이가 놓은 점의 칸을 고릅니다.

@@ -25,6 +25,21 @@
 
 namespace sw
 {
+    /** @brief 카탈로그에 하나만 있는 원소 가운데 읽은 것의 비트입니다. 읽기가 끝나면 모두(`All`) 있어야 합니다. */
+    ENUM( Flags )
+    enum class RuinTrialSingleElement : uint32
+    {
+        None       = 0,
+        Boss       = 1u << 0,
+        Transform  = 1u << 1,
+        Clone      = 1u << 2,
+        Immobilize = 1u << 3,
+        Summon     = 1u << 4,
+        Defense    = 1u << 5,
+        Stamina    = 1u << 6,
+        All        = Boss | Transform | Clone | Immobilize | Summon | Defense | Stamina
+    };
+
     /** @brief 장비 무게 비율(장비 무게 / 적재 한도)에 따른 구르기입니다. `maxRatio` 가 작은 줄부터 적습니다. */
     REFLECT()
     struct RuinTrialLoadDef
@@ -355,7 +370,7 @@ namespace sw
         RuinTrialSummonDef              _summon;
         DefenseRules                    _defense;
         RegenGaugeRules                 _stamina;
-        uint32                          _singleMask; ///< 읽은 단일 원소 비트
+        RuinTrialSingleElement          _singleMask; ///< 읽은 단일 원소
     };
 
     SW_DECLARE_SHARED_ASSET_CACHE( SW_KIT_API_EXTERN_TEMPLATE, RuinTrialCatalog );

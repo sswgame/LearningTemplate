@@ -146,8 +146,8 @@ namespace sw
             for ( const EvolutionDef& evolution : skill._evolutions )
             {
                 // 스킬에는 호감 · 시간대 · 장소 · 교환을 주는 곳이 없고, 어빌리티가 없는 스킬은 바꿀 것이 없다.
-                constexpr uint32  kSupported   = EvolutionDef::kItem | EvolutionDef::kLevel | EvolutionDef::kMaterial;
-                const utf8* const pUnsupported = evolution.findUnsupportedCondition( kSupported );
+                constexpr EvolutionCondition kSupported   = EvolutionCondition::Item | EvolutionCondition::Level | EvolutionCondition::Material;
+                const utf8* const            pUnsupported = evolution.findUnsupportedCondition( kSupported );
                 if ( skill._ability.empty() )
                 {
                     context.addError( "SkillTree.EvolutionNeedsAbility", "skill '%#' has <Evolve> but gives no ability", pID );

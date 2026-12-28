@@ -39,7 +39,7 @@ namespace sw
 
         /** @brief 범위와 단계를 정합니다(값은 범위로 제한합니다). 셋 중 하나라도 NaN · 무한대면 단언하고 바꾸지 않습니다. */
         void setRange( float32 minValue, float32 maxValue, float32 step );
-        /** @brief 값을 바꿉니다(범위로 제한). 바뀌면 알림을 보내고 kPaint 로 무효화합니다. */
+        /** @brief 값을 바꿉니다(범위로 제한). 바뀌면 알림을 보내고 Paint 로 무효화합니다. */
         void    setValue( float32 value );
         float32 getValue() const { return _value; }
         /** @brief 설정 바인딩이 값 칸과 범위 칸을 찾는 이름입니다. */
@@ -107,15 +107,15 @@ namespace sw
         /** @brief 비율을 0..1 로 제한합니다. */
         void synchronizeProperties() override;
 
-        /** @brief 비율을 바꿉니다(0..1 로 제한). kPaint 로 무효화합니다. */
+        /** @brief 비율을 바꿉니다(0..1 로 제한). Paint 로 무효화합니다. */
         void    setPercent( float32 percent );
         float32 getPercent() const { return _percent; }
         /** @brief 진행 막대로 내보입니다(0..1 읽기 전용 범위). */
         void describeAccessible( AccessibleInfo& outInfo ) override;
-        /** @brief 채움 색을 바꿉니다. kPaint 로 무효화합니다. */
+        /** @brief 채움 색을 바꿉니다. Paint 로 무효화합니다. */
         void          setFillColor( const float4& color );
         const float4& getFillColor() const { return _fillColor; }
-        /** @brief 바탕 색(채우지 않은 쪽)을 바꿉니다. 알파가 0 이면 바탕을 칠하지 않습니다(막대를 겹칠 때). kPaint 로 무효화합니다. */
+        /** @brief 바탕 색(채우지 않은 쪽)을 바꿉니다. 알파가 0 이면 바탕을 칠하지 않습니다(막대를 겹칠 때). Paint 로 무효화합니다. */
         void          setBackgroundColor( const float4& color );
         const float4& getBackgroundColor() const { return _backgroundColor; }
 

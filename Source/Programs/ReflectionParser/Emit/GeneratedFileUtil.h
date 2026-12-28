@@ -80,8 +80,8 @@ namespace sw
         /** @brief 이름들로 문자열 리터럴 표 `static constexpr const ::utf8* <이름>[]` 을 씁니다(옛 이름 · 지운 이름). */
         void textTable( const string_view tableName, const vector<string>& textList );
 
-        /** @brief 플래그 이름들을 엔진 상수의 OR 식(`PropertyMetadataFlag::kReadOnly | …`)으로 만듭니다. 없으면 `0u` 입니다. */
-        static string flagExpr( const vector<string>& flags, const utf8* pFlagStruct );
+        /** @brief 플래그 이름들을 엔진 깃발 열거의 OR 식(`PropertyMetadataFlag::ReadOnly | …`)으로 만듭니다. 없으면 `<열거>::None` 입니다. */
+        static string flagExpr( const vector<string>& flags, const utf8* pFlagEnum );
 
         /** @brief 열거자를 생성 코드의 식(`sw::ContainerCategory::Map`)으로 씁니다. 열거자 글은 그 열거의 `toString` 이 준다(런타임 헤더에 식 변환을 따로 두지 않는다). */
         static string enumeratorExpr( const string_view qualifiedEnumName, const string_view enumeratorName );

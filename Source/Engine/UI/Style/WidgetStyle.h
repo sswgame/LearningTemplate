@@ -106,6 +106,19 @@ namespace sw
     };
 
     /**
+     * @enum UIStyleFieldFlag
+     * @brief 스타일 필드 하나의 성질(비트)입니다(`UIStyleFieldTable::getFlags`).
+     */
+    ENUM( Flags )
+    enum class UIStyleFieldFlag : uint8
+    {
+        None           = 0,
+        AffectsLayout  = BitUtil::bit( 0 ), ///< 바뀌면 원하는 크기가 바뀝니다(여백, 글꼴, 크기).
+        AffectsSubtree = BitUtil::bit( 1 ), ///< 자손 그림에 곱해집니다(불투명도). 다시 칠하지 않고 이어 붙일 때 곱합니다(`WidgetDirty::Opacity`).
+        Inherited      = BitUtil::bit( 2 ), ///< 부모의 계산된 값을 물려받습니다(텍스트 필드).
+    };
+
+    /**
      * @struct UIStyleFieldTable
      * @brief 필드마다 바뀌면 무엇을 다시 하는지, 물려받는지를 정의한 서술자 표입니다(CSS 의 상속 속성과 레이아웃에 닿는 속성에 해당).
      * @details 이름은 표에 두지 않는다 — `WidgetStyle` 리플렉션의 PROPERTY 이름을 읽는다(`tryGetField`).
@@ -113,12 +126,8 @@ namespace sw
      */
     struct SW_API UIStyleFieldTable
     {
-        static constexpr uint32 kAffectsLayout  = BitUtil::bit( 0 ); ///< 바뀌면 원하는 크기가 바뀝니다(여백, 글꼴, 크기).
-        static constexpr uint32 kAffectsSubtree = BitUtil::bit( 1 ); ///< 자손 그림에 곱해집니다(불투명도). 다시 칠하지 않고 이어 붙일 때 곱합니다(`WidgetDirty::kOpacity`).
-        static constexpr uint32 kInherited      = BitUtil::bit( 2 ); ///< 부모의 계산된 값을 물려받습니다(텍스트 필드).
-
-        /** @brief 필드 하나의 플래그(`kAffectsLayout` · `kAffectsSubtree` · `kInherited`)입니다. */
-        static uint32 getFlags( UIStyleField field );
+        /** @brief 필드 하나의 플래그입니다. */
+        static UIStyleFieldFlag getFlags( UIStyleField field );
         /** @brief 필드의 float32 성분 수입니다(4 · 2 · 1, 보간되지 않는 필드는 0). */
         static uint32 getComponentCount( UIStyleField field );
         /** @brief `WidgetStyle` 의 PROPERTY 이름(`_backgroundColor`, 대소문자 무시 — `hashed_string::matchesWrittenName`)에 해당하는 필드를 찾습니다. 없으면 false 입니다. */
@@ -128,7 +137,7 @@ namespace sw
     };
 
     /**
-     * @brief 필드 번호 → `WidgetStyle` 멤버와 플래그입니다(형식 `Type`, 멤버 포인터 `kMember`, 오프셋 `kOffset`, `UIStyleFieldTable` 플래그 `kFlags`).
+     * @brief 필드 번호 → `WidgetStyle` 멤버와 플래그입니다(형식 `Type`, 멤버 포인터 `kMember`, 오프셋 `kOffset`, `UIStyleFieldFlag` 플래그 `kFlags`).
      * @details 서술자 표(`UIStyleFieldTable`)의 플래그 · 오프셋 · 성분 수와 `UIOwnStyle::set` 의 형식 검사가 모두 이 줄에서 나온다 — 필드마다 줄 하나에
      *          필드 · 멤버 · 플래그를 한 번씩 적는다. 줄이 빠진 열거자는 표를 만들 때 불완전 형식이라 컴파일되지 않는다.
      */
@@ -142,26 +151,26 @@ namespace sw
         using Type                                   = decltype( WidgetStyle::member ); \
         static constexpr Type WidgetStyle::* kMember = &WidgetStyle::member;            \
         static constexpr size_t              kOffset = offsetof( WidgetStyle, member ); \
-        static constexpr uint32              kFlags  = flags;                           \
+        static constexpr UIStyleFieldFlag    kFlags  = flags;                           \
     }
 
-    SW_UI_STYLE_FIELD_MEMBER( BackgroundColor, _backgroundColor, 0 );
-    SW_UI_STYLE_FIELD_MEMBER( CornerRadius, _cornerRadius, 0 );
-    SW_UI_STYLE_FIELD_MEMBER( BorderWidth, _borderWidth, 0 );
-    SW_UI_STYLE_FIELD_MEMBER( BorderColor, _borderColor, 0 );
-    SW_UI_STYLE_FIELD_MEMBER( ShadowColor, _shadowColor, 0 );
-    SW_UI_STYLE_FIELD_MEMBER( ShadowOffset, _shadowOffset, 0 );
-    SW_UI_STYLE_FIELD_MEMBER( ShadowBlur, _shadowBlur, 0 );
-    SW_UI_STYLE_FIELD_MEMBER( Padding, _padding, UIStyleFieldTable::kAffectsLayout );
-    SW_UI_STYLE_FIELD_MEMBER( Font, _font, UIStyleFieldTable::kAffectsLayout | UIStyleFieldTable::kInherited );
-    SW_UI_STYLE_FIELD_MEMBER( FontSize, _fontSize, UIStyleFieldTable::kAffectsLayout | UIStyleFieldTable::kInherited );
-    SW_UI_STYLE_FIELD_MEMBER( TextColor, _textColor, UIStyleFieldTable::kInherited );
-    SW_UI_STYLE_FIELD_MEMBER( TextOutlineColor, _textOutlineColor, UIStyleFieldTable::kInherited );
-    SW_UI_STYLE_FIELD_MEMBER( TextOutlineWidth, _textOutlineWidth, UIStyleFieldTable::kInherited );
-    SW_UI_STYLE_FIELD_MEMBER( FocusRingColor, _focusRingColor, 0 );
-    SW_UI_STYLE_FIELD_MEMBER( Opacity, _opacity, UIStyleFieldTable::kAffectsSubtree );
-    SW_UI_STYLE_FIELD_MEMBER( Transition, _transition, 0 );
-    SW_UI_STYLE_FIELD_MEMBER( Size, _size, UIStyleFieldTable::kAffectsLayout );
+    SW_UI_STYLE_FIELD_MEMBER( BackgroundColor, _backgroundColor, UIStyleFieldFlag::None );
+    SW_UI_STYLE_FIELD_MEMBER( CornerRadius, _cornerRadius, UIStyleFieldFlag::None );
+    SW_UI_STYLE_FIELD_MEMBER( BorderWidth, _borderWidth, UIStyleFieldFlag::None );
+    SW_UI_STYLE_FIELD_MEMBER( BorderColor, _borderColor, UIStyleFieldFlag::None );
+    SW_UI_STYLE_FIELD_MEMBER( ShadowColor, _shadowColor, UIStyleFieldFlag::None );
+    SW_UI_STYLE_FIELD_MEMBER( ShadowOffset, _shadowOffset, UIStyleFieldFlag::None );
+    SW_UI_STYLE_FIELD_MEMBER( ShadowBlur, _shadowBlur, UIStyleFieldFlag::None );
+    SW_UI_STYLE_FIELD_MEMBER( Padding, _padding, UIStyleFieldFlag::AffectsLayout );
+    SW_UI_STYLE_FIELD_MEMBER( Font, _font, EnumUtil::setFlag( UIStyleFieldFlag::AffectsLayout, UIStyleFieldFlag::Inherited ) );
+    SW_UI_STYLE_FIELD_MEMBER( FontSize, _fontSize, EnumUtil::setFlag( UIStyleFieldFlag::AffectsLayout, UIStyleFieldFlag::Inherited ) );
+    SW_UI_STYLE_FIELD_MEMBER( TextColor, _textColor, UIStyleFieldFlag::Inherited );
+    SW_UI_STYLE_FIELD_MEMBER( TextOutlineColor, _textOutlineColor, UIStyleFieldFlag::Inherited );
+    SW_UI_STYLE_FIELD_MEMBER( TextOutlineWidth, _textOutlineWidth, UIStyleFieldFlag::Inherited );
+    SW_UI_STYLE_FIELD_MEMBER( FocusRingColor, _focusRingColor, UIStyleFieldFlag::None );
+    SW_UI_STYLE_FIELD_MEMBER( Opacity, _opacity, UIStyleFieldFlag::AffectsSubtree );
+    SW_UI_STYLE_FIELD_MEMBER( Transition, _transition, UIStyleFieldFlag::None );
+    SW_UI_STYLE_FIELD_MEMBER( Size, _size, UIStyleFieldFlag::AffectsLayout );
 #undef SW_UI_STYLE_FIELD_MEMBER
 
     /**

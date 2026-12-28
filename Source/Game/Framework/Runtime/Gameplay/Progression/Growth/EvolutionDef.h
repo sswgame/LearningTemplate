@@ -33,6 +33,20 @@ namespace sw
         bool          _bTrade{ false }; ///< 교환 직후
     };
 
+    /** @brief `EvolutionDef` 의 조건 칸의 비트입니다. 형태를 바꾸는 쪽이 줄 수 있는 조건만 데이터에 적게 로드가 거른다(`findUnsupportedCondition`). */
+    ENUM( Flags )
+    enum class EvolutionCondition : uint32
+    {
+        None       = 0,
+        Item       = 1u << 0,
+        Level      = 1u << 1,
+        Friendship = 1u << 2,
+        Time       = 1u << 3,
+        Place      = 1u << 4,
+        Trade      = 1u << 5,
+        Material   = 1u << 6
+    };
+
     /**
      * @brief `<Evolve to="…" item="…" level="16" friendship="220" time="Night" place="glade" trade="true" material="…" materialCount="3" revertible="true"/>` 분기 하나입니다. 적은 조건이 모두 맞아야 합니다.
      * @details 계기는 서로 섞이지 않는다: `item` 이 있으면 그 아이템을 쓸 때만, `trade` 면 교환 직후에만, 둘 다 없으면 레벨업 같은 성장 때만 본다(포켓몬의 돌 · 교환 · 레벨 진화).
@@ -42,15 +56,6 @@ namespace sw
     struct SW_GAME_API EvolutionDef
     {
         REFLECT_BODY();
-
-        /** @brief 조건 칸의 비트입니다. 형태를 바꾸는 쪽이 줄 수 있는 조건만 데이터에 적게 로드가 거른다(`findUnsupportedCondition`). */
-        static constexpr uint32 kItem       = 1u << 0;
-        static constexpr uint32 kLevel      = 1u << 1;
-        static constexpr uint32 kFriendship = 1u << 2;
-        static constexpr uint32 kTime       = 1u << 3;
-        static constexpr uint32 kPlace      = 1u << 4;
-        static constexpr uint32 kTrade      = 1u << 5;
-        static constexpr uint32 kMaterial   = 1u << 6;
 
         PROPERTY( Name = "to", Required )
         hashed_string _targetID{};
@@ -87,7 +92,7 @@ namespace sw
         /** @brief 드는 재료(와 가방에서 쓰는 계기 아이템)가 @p pBag 에 있으면 true 입니다. 재료가 없는 분기는 가방이 없어도 됩니다. */
         bool hasMaterials( const Inventory* pBag, bool bItemFromBag ) const;
         /** @brief 적은 조건 가운데 @p supportedMask 에 없는 것의 속성 이름입니다. 모두 있으면 nullptr 입니다. */
-        const utf8* findUnsupportedCondition( uint32 supportedMask ) const;
+        const utf8* findUnsupportedCondition( EvolutionCondition supportedMask ) const;
 
         /**
          * @brief 지금 맞는 분기의 대상 id 를 적힌 순서로 모읍니다(같은 대상은 한 번).

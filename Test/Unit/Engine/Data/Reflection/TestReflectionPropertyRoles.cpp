@@ -69,13 +69,13 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, AnnotationsReachPropertyMetadata )
     SW_REQUIRE_NOT_NULL( pSessionScore );
     SW_REQUIRE_NOT_NULL( pOpacity );
 
-    SW_EXPECT_TRUE( pHealth->_metadata->hasFlag( sw::PropertyMetadataFlag::kReplicated ) );
+    SW_EXPECT_TRUE( pHealth->_metadata->hasFlag( sw::PropertyMetadataFlag::Replicated ) );
     SW_EXPECT_TRUE( pHealth->_metadata->_repNotify == sw::hashed_string( "onHealthReplicated" ) );
     SW_EXPECT_NOT_NULL( pHealth->_pRepNotify );
 
-    SW_EXPECT_TRUE( pGold->_metadata->hasFlag( sw::PropertyMetadataFlag::kSaveGame ) );
-    SW_EXPECT_TRUE( pSessionScore->_metadata->hasFlag( sw::PropertyMetadataFlag::kSaveGame ) == false );
-    SW_EXPECT_TRUE( pOpacity->_metadata->hasFlag( sw::PropertyMetadataFlag::kInterp ) );
+    SW_EXPECT_TRUE( pGold->_metadata->hasFlag( sw::PropertyMetadataFlag::SaveGame ) );
+    SW_EXPECT_TRUE( pSessionScore->_metadata->hasFlag( sw::PropertyMetadataFlag::SaveGame ) == false );
+    SW_EXPECT_TRUE( pOpacity->_metadata->hasFlag( sw::PropertyMetadataFlag::Interp ) );
 
     sw::vector<const sw::PropertyInfo*> replicatedList;
     sw::PropertyRoleUtil::collectReplicatedProperties( *pType, replicatedList );
@@ -263,7 +263,7 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, InterpBlendsNumbersVectorsAndRotations
     size_t interpCount = 0;
     for ( const sw::PropertyInfo& prop : pType->getProperties() )
     {
-        if ( prop._metadata->hasFlag( sw::PropertyMetadataFlag::kInterp ) )
+        if ( prop._metadata->hasFlag( sw::PropertyMetadataFlag::Interp ) )
             ++interpCount;
     }
     SW_EXPECT_EQUAL( static_cast<size_t>( 4 ), interpCount );

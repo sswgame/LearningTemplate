@@ -300,7 +300,7 @@ namespace sw
 
     void ActionPlatformerGameModeComponent::updateCutscene( float32 deltaTime )
     {
-        const bool bSkip = _command.takePress( ActionPlatformerPress::kAttack );
+        const bool bSkip = _command.takePress( ActionPlatformerPress::Attack );
         _command.clearPresses();
         _cutsceneTime += deltaTime;
         if ( bSkip == false && findCutscenePanel().has_value() )
@@ -678,7 +678,7 @@ namespace sw
         ActionStageRun& run       = requireRun();
         if ( run.getState() != ActionStageState::Playing )
             return;
-        const bool bEat = _command.takePress( ActionPlatformerPress::kEat );
+        const bool bEat = _command.takePress( ActionPlatformerPress::Eat );
         if ( bEat && isRogue() )
             eatFood(); // 고르는 동안에도 먹는다
         if ( isRogue() && _rogue.getPhase() != ActionRoguePhase::Room )
@@ -692,7 +692,7 @@ namespace sw
             updateCutscene( deltaTime );
             return;
         }
-        const bool                  bCast  = _command.takePress( ActionPlatformerPress::kCast );
+        const bool                  bCast  = _command.takePress( ActionPlatformerPress::Cast );
         const ActionSpellDef* const pSpell = bCast && isRogue() ? _pCatalog->findSpell( _rogue.getSpellID() ) : nullptr;
         if ( pSpell != nullptr )
             castSpell( *pSpell, pSpell->_mana );
@@ -707,7 +707,7 @@ namespace sw
 
         ActionMotorInput input;
         input._motor._move         = _command._move;
-        input._motor._bDashPressed = _command.takePress( ActionPlatformerPress::kDash ) ? SW_TRUE : SW_FALSE;
+        input._motor._bDashPressed = _command.takePress( ActionPlatformerPress::Dash ) ? SW_TRUE : SW_FALSE;
         input._motor._bJumpHeld    = bJumpHeld ? SW_TRUE : SW_FALSE;
         input._motor._bJumpPressed = bJumpHeld && _bJumpHeldLastFrame == SW_FALSE ? SW_TRUE : SW_FALSE;
         input._bGlideHeld          = _command._bGlideHeld;
@@ -887,7 +887,7 @@ namespace sw
                 return;
             }
             enemy._position = _hook.getPosition();
-            if ( _command.takePress( ActionPlatformerPress::kAttack ) )
+            if ( _command.takePress( ActionPlatformerPress::Attack ) )
             {
                 // shortcut: 돌진은 적 앞으로 한 번에 옮기고 지나는 길의 벽은 보지 않는다(끌려온 적과의 사이라 비어 있다). 돌진 연출을 넣으면 몸의 이동 모드로 올린다.
                 _body.setPosition( ActionGrapplingHook::computeDashPosition( enemy._position, _playerFacing, def ) );
@@ -975,15 +975,15 @@ namespace sw
     {
         ActionPlatformerCombatSimulation& combat         = *_combat;
         const float2                      playerPosition = _body.getPosition();
-        const bool                        bSwitchPressed = _command.takePress( ActionPlatformerPress::kSwitch );
+        const bool                        bSwitchPressed = _command.takePress( ActionPlatformerPress::Switch );
         const bool                        bSwitch        = bSwitchPressed && _switchComboID.empty() == false;
         if ( bSwitchPressed && _rogue.getMasks().empty() == false )
             swapMask(); // 가면을 든 판의 전환은 가면 바꿔 쓰기다
         else if ( bSwitch )
             (void)combat.switchCombo( combat.getComboID() == _switchComboID ? getActiveComboID() : _switchComboID ); // 창이 닫혔거나 쿨다운이면 누름을 버린다
-        if ( _command.takePress( ActionPlatformerPress::kAttack ) )
+        if ( _command.takePress( ActionPlatformerPress::Attack ) )
             combat.pressAttack();
-        if ( _command.takePress( ActionPlatformerPress::kParry ) )
+        if ( _command.takePress( ActionPlatformerPress::Parry ) )
             combat.pressGuard();
         if ( _weaponID.empty() == false )
         {

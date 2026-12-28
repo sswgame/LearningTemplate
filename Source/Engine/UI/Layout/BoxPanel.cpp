@@ -20,7 +20,7 @@ namespace sw
         if ( _orientation == orientation )
             return;
         _orientation = orientation;
-        invalidate( WidgetDirty::kLayout );
+        invalidate( WidgetDirty::Layout );
     }
 
     void BoxPanel::setSpacing( float32 spacing )
@@ -28,7 +28,7 @@ namespace sw
         if ( _spacing == spacing )
             return;
         _spacing = spacing;
-        invalidate( WidgetDirty::kLayout );
+        invalidate( WidgetDirty::Layout );
     }
 
     float2 BoxPanel::computeDesiredSize( const UILayoutContext& context, const float2& availableSize ) const

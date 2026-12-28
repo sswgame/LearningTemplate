@@ -40,11 +40,13 @@ namespace sw
     };
 
     /** @brief 프로토콜 ID에 섞는 기능입니다. 한쪽만 켜면 프로토콜 ID가 달라 `SecurityMismatch` 로 거절되므로, 평문으로 내려가는 경로가 없습니다. */
-    struct NetProtocolFeature
+    ENUM( Flags )
+    enum class NetProtocolFeature : uint32
     {
-        static constexpr uint32 kEncrypted  = 1u << 0;                  ///< X25519와 패킷 AEAD(`NetSecurityMode::Encrypted`).
-        static constexpr uint32 kTokenBound = 1u << 1;                  ///< 세션 토큰 결속(서버 인증기, 클라이언트 자격).
-        static constexpr uint32 kAllMask    = kEncrypted | kTokenBound; ///< 거절 이유를 가릴 때 확인하는 범위.
+        None       = 0,
+        Encrypted  = 1u << 0,                ///< X25519와 패킷 AEAD(`NetSecurityMode::Encrypted`).
+        TokenBound = 1u << 1,                ///< 세션 토큰 결속(서버 인증기, 클라이언트 자격).
+        AllMask    = Encrypted | TokenBound, ///< 거절 이유를 가릴 때 확인하는 범위.
     };
 
     /**
@@ -58,9 +60,9 @@ namespace sw
         static constexpr uint32 kHandshakeID = 0x5357484Bu;
 
         /** @brief 프로토콜 ID를 만듭니다. @p featureMask 는 `NetProtocolFeature` 이며, 양쪽이 같아야 연결됩니다(협상하지 않습니다). */
-        static constexpr uint32 makeProtocolID( uint32 gameID, uint32 wireVersion, uint32 featureMask = 0 )
+        static constexpr uint32 makeProtocolID( uint32 gameID, uint32 wireVersion, NetProtocolFeature featureMask = NetProtocolFeature::None )
         {
-            const uint32 protocolID = NetWireVersion::combine( { gameID, NetWireVersion::kCore, wireVersion, featureMask } );
+            const uint32 protocolID = NetWireVersion::combine( { gameID, NetWireVersion::kCore, wireVersion, static_cast<uint32>( featureMask ) } );
             return protocolID != kHandshakeID ? protocolID : protocolID ^ 1u;
         }
     };

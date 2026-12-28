@@ -11,6 +11,8 @@
 #include "Engine/Base/EngineMinimal.h"
 #include "Engine/Rendering/Renderer/Scene/GPUSceneSnapshot.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /**
@@ -60,6 +62,18 @@ namespace sw
     };
 
     /**
+     * @enum GPUBatchMemberFlag
+     * @brief 한 빌드에서 칸 하나가 배치에서 빠지는지 · 들어가는지의 비트입니다(`GPUBatchMembershipPatch`).
+     */
+    ENUM( Flags )
+    enum class GPUBatchMemberFlag : uint8
+    {
+        None  = 0,
+        Leave = 1u << 0, ///< 지난 차례에서 빠진다(지움 · 숨김 · 키 바뀜)
+        Enter = 1u << 1, ///< 배치에 들어간다(더함 · 보임 · 키 바뀜)
+    };
+
+    /**
      * @class GPUBatchMembershipPatch
      * @brief 한 빌드에서 배치에 들어가고 빠지는 칸입니다. `reset` 으로 칸 수를 정하고 `markLeave` · `addEnter` 로 채운 뒤 `rewriteOrder` 로 차례에 반영합니다.
      * @details 키가 바뀐 칸은 빠짐(옛 배치)과 들어옴(새 배치)이 둘 다다.
@@ -67,17 +81,14 @@ namespace sw
     class SW_API GPUBatchMembershipPatch
     {
     public:
-        static constexpr uint8 kLeave = 1u << 0; ///< 지난 차례에서 빠진다(지움 · 숨김 · 키 바뀜)
-        static constexpr uint8 kEnter = 1u << 1; ///< 배치에 들어간다(더함 · 보임 · 키 바뀜)
-
         /** @brief 칸 @p slotCount 개의 빈 변경으로 되돌립니다. */
         void reset( uint32 slotCount );
         /** @brief 칸 @p slot 이 지난 차례의 배치 @p batchIndex 에서 빠집니다. */
         void markLeave( uint32 batchIndex, uint32 slot );
         /** @brief 칸 @p slot 이 배치 @p batchIndex 에 들어갑니다. */
         void addEnter( uint32 batchIndex, uint32 slot );
-        /** @brief 칸마다의 표시(`kLeave` · `kEnter`)입니다. 칸 수만큼입니다. */
-        const vector<uint8>& getFlags() const { return _flags; }
+        /** @brief 칸마다의 표시(`GPUBatchMemberFlag`)입니다. 칸 수만큼입니다. */
+        const vector<GPUBatchMemberFlag>& getFlags() const { return _flags; }
         /** @brief 들어오는 칸입니다(`rewriteOrder` 뒤에는 배치 번호 오름차순). */
         const vector<GPUBatchMemberEntry>& getEntries() const { return _enters; }
 
@@ -94,7 +105,7 @@ namespace sw
         void rewriteOrder( GPUMeshBatch* pBatch, uint32 batchCount, uint32 freshBatchBegin, GPUInstanceOrder& inoutOrder );
 
     private:
-        vector<uint8>               _flags;
+        vector<GPUBatchMemberFlag>  _flags;
         vector<GPUBatchMemberEntry> _enters;
         vector<GPUBatchMemberEntry> _leaves;
         /// @brief `rewriteOrder` 가 새 차례를 짓는 작업 배열과 바뀐 구간입니다(프레임마다 할당하지 않는다).

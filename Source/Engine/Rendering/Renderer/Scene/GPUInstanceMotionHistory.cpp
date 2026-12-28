@@ -17,11 +17,6 @@ namespace sw
             /** @brief 모두 0 — `_44` 가 0 이라 "기록 없음" 이다(isNoHistory). */
             static float4x4 makeNoHistory() { return float4x4{ 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f }; }
 
-            // 병렬 본문이 칸마다 남기는 표시입니다.
-            static constexpr uint8 kPreviousChanged = 1u << 0; ///< 지난 행렬이 바뀌어 올려야 한다
-            static constexpr uint8 kMoved           = 1u << 1; ///< 기록 있는 물체가 움직였다
-            static constexpr uint8 kKeyChanged      = 1u << 2; ///< 열쇠가 바뀌었다 — 해시를 거쳐 직렬로 처리한다
-
             /** @brief GPU 가 월드 행렬을 고쳐 쓰는 회전 인스턴스(instance_animation)는 CPU 의 행렬이 그린 행렬이 아니다 — 열쇠 0(기록 없음)입니다. */
             static uint64 computeHistoryKey( const GPUInstance& instance ) { return instance._spinSeed == 0 ? instance.getMotionKey() : 0; }
 
@@ -87,35 +82,35 @@ namespace sw
 
         // 2) 지난번에 바뀐 칸 — 이번에 그대로면 멈춘 것이라 지난 행렬이 이번 행렬이다(이번에도 바뀐 칸은 3 이 다시 적는다). 3 이 `_worlds` 를 덮기 전에 끝낸다.
         const uint32* const pLastSlot = _lastChangedSlots.data();
-        _slotResults.assign( _lastChangedSlots.size(), uint8{ 0 } );
-        engine::parallelFor( span<uint8>( _slotResults ), ParallelSchedule::byCost(), [=]( uint32 index, uint8& result )
+        _slotResults.assign( _lastChangedSlots.size(), GPUMotionSlotFlag::None );
+        engine::parallelFor( span<GPUMotionSlotFlag>( _slotResults ), ParallelSchedule::byCost(), [=]( uint32 index, GPUMotionSlotFlag& result )
         {
             const uint32 slot = pLastSlot[index];
             if ( slot < slotCount && Internal::replaceIfDifferent( pPrevious[slot], pKey[slot] != 0 ? pWorld[slot] : Internal::makeNoHistory() ) )
-                result = Internal::kPreviousChanged;
+                result = GPUMotionSlotFlag::PreviousChanged;
         } );
         markDirtyResults( _lastChangedSlots );
 
         // 3) 이번에 바뀐 칸. 열쇠가 그대로인 칸(움직임의 대부분)은 제 칸의 지난 행렬이라 해시가 필요 없다. 열쇠가 바뀐 칸은 표시만 한다.
         //    열쇠는 컴포넌트 일련번호라 인스턴스마다 하나다(`MeshComponent::getMotionHistoryKey`) — 같은 열쇠가 두 칸에 있지 않다.
         const uint32* const pChangedSlot = _changedScratchList.data();
-        _slotResults.assign( _changedScratchList.size(), uint8{ 0 } );
-        engine::parallelFor( span<uint8>( _slotResults ), ParallelSchedule::byCost(), [=]( uint32 index, uint8& result )
+        _slotResults.assign( _changedScratchList.size(), GPUMotionSlotFlag::None );
+        engine::parallelFor( span<GPUMotionSlotFlag>( _slotResults ), ParallelSchedule::byCost(), [=]( uint32 index, GPUMotionSlotFlag& result )
         {
             const uint32       slot     = pChangedSlot[index];
             const GPUInstance& instance = pInstance[slot];
             const uint64       key      = Internal::computeHistoryKey( instance );
             if ( key != pKey[slot] )
             {
-                result = Internal::kKeyChanged;
+                result = GPUMotionSlotFlag::KeyChanged;
                 return;
             }
             const float4x4 previousWorld = key != 0 ? pWorld[slot] : Internal::makeNoHistory();
             if ( key != 0 && Memory::compare( &previousWorld, &instance._world, sizeof( float4x4 ) ) != 0 )
-                result = Internal::kMoved;
+                result = GPUMotionSlotFlag::Moved;
             pWorld[slot] = instance._world;
             if ( Internal::replaceIfDifferent( pPrevious[slot], previousWorld ) )
-                result |= Internal::kPreviousChanged;
+                result |= GPUMotionSlotFlag::PreviousChanged;
         } );
         markDirtyResults( _changedScratchList );
 
@@ -124,13 +119,13 @@ namespace sw
         const uint32 changedCount = static_cast<uint32>( _changedScratchList.size() );
         for ( uint32 index = 0; index < changedCount; ++index )
         {
-            bAnyMotion = bAnyMotion || ( _slotResults[index] & Internal::kMoved ) != 0;
-            if ( ( _slotResults[index] & Internal::kKeyChanged ) != 0 )
+            bAnyMotion = bAnyMotion || EnumUtil::hasAnyFlag( _slotResults[index], GPUMotionSlotFlag::Moved );
+            if ( EnumUtil::hasAnyFlag( _slotResults[index], GPUMotionSlotFlag::KeyChanged ) )
                 recordReleasedKey( _changedScratchList[index] );
         }
         for ( uint32 index = 0; index < changedCount; ++index )
         {
-            if ( ( _slotResults[index] & Internal::kKeyChanged ) == 0 )
+            if ( EnumUtil::hasAnyFlag( _slotResults[index], GPUMotionSlotFlag::KeyChanged ) == false )
                 continue;
             const uint32       slot     = _changedScratchList[index];
             const GPUInstance& instance = instances[slot];
@@ -155,7 +150,7 @@ namespace sw
         const uint32 count = static_cast<uint32>( _slotResults.size() );
         for ( uint32 index = 0; index < count; ++index )
         {
-            if ( ( _slotResults[index] & GPUInstanceMotionHistoryInternal::kPreviousChanged ) != 0 )
+            if ( EnumUtil::hasAnyFlag( _slotResults[index], GPUMotionSlotFlag::PreviousChanged ) )
                 _dirty.mark( slotList[index] );
         }
     }

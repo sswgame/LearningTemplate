@@ -104,10 +104,10 @@ namespace sw
             // 텍스트 필드는 부모가 정한 값을 먼저 물려받는다(CSS 상속 속성).
             for ( const UIStyleField field : EnumRange<UIStyleField>{} )
             {
-                if ( ( UIStyleFieldTable::getFlags( field ) & UIStyleFieldTable::kInherited ) == 0 || pParentStyle->has( field ) == false )
+                if ( EnumUtil::hasAnyFlag( UIStyleFieldTable::getFlags( field ), UIStyleFieldFlag::Inherited ) == false || pParentStyle->has( field ) == false )
                     continue;
                 style->_setMask |= UIStyleFieldTable::makeBit( field );
-                style->_value.copyFieldFrom( pParentStyle->_value, field ); // 어느 필드를 물려받는지는 표의 kInherited 하나가 정한다
+                style->_value.copyFieldFrom( pParentStyle->_value, field ); // 어느 필드를 물려받는지는 표의 `UIStyleFieldFlag::Inherited` 하나가 정한다
             }
         }
         for ( const uint32 ruleIndex : _matchScratchList )

@@ -42,7 +42,7 @@ namespace sw
         , _maxRange{ 1.0f }
         , _maxCount{ 0 }
         , _unit{}
-        , _flags{ 0 }
+        , _flags{ PropertyMetadataFlag::None }
     {
     }
 
@@ -58,8 +58,8 @@ namespace sw
         if ( bFieldBound && pOwner == nullptr )
             reportFatalError( "computeAllowedRange: a field-bound Min/Max needs the owner object" );
         PropertyAllowedRange range;
-        range._bHasMin = hasFlag( PropertyMetadataFlag::kHasMinRange ) || _pReadMinRange != nullptr;
-        range._bHasMax = hasFlag( PropertyMetadataFlag::kHasMaxRange ) || _pReadMaxRange != nullptr;
+        range._bHasMin = hasFlag( PropertyMetadataFlag::HasMinRange ) || _pReadMinRange != nullptr;
+        range._bHasMax = hasFlag( PropertyMetadataFlag::HasMaxRange ) || _pReadMaxRange != nullptr;
         range._min     = _pReadMinRange != nullptr ? _pReadMinRange( pOwner ) : static_cast<float64>( _minRange );
         range._max     = _pReadMaxRange != nullptr ? _pReadMaxRange( pOwner ) : static_cast<float64>( _maxRange );
         return range;
@@ -69,7 +69,7 @@ namespace sw
         : _pEditor{ nullptr }
         , _maxCallsPerSecond{ 0 }
         , _netRole{ FunctionNetRole::Local }
-        , _flags{ 0 }
+        , _flags{ FunctionMetadataFlag::None }
     {
     }
 

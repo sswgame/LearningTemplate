@@ -81,15 +81,15 @@ SW_TEST_CASE( CookReflectionDigestTest, RolesAndMetadataChangeTheDigest )
         return DigestTestUtil::computeWith( edited );
     };
     SW_EXPECT_EQUAL( plain, computeEdited( []( PropertyMetadata& metadata )
-    { metadata._flags |= PropertyMetadataFlag::kSaveGame; } ) );
+    { metadata._flags |= PropertyMetadataFlag::SaveGame; } ) );
     SW_EXPECT_TRUE( plain != computeEdited( []( PropertyMetadata& metadata )
-    { metadata._flags |= PropertyMetadataFlag::kTransient; } ) );
+    { metadata._flags |= PropertyMetadataFlag::Transient; } ) );
     SW_EXPECT_TRUE( plain != computeEdited( []( PropertyMetadata& metadata )
-    { metadata._flags |= PropertyMetadataFlag::kRuntimeState; } ) );
+    { metadata._flags |= PropertyMetadataFlag::RuntimeState; } ) );
     SW_EXPECT_TRUE( plain != computeEdited( []( PropertyMetadata& metadata )
-    { metadata._flags |= PropertyMetadataFlag::kRequired; } ) );
+    { metadata._flags |= PropertyMetadataFlag::Required; } ) );
     SW_EXPECT_TRUE( plain != computeEdited( []( PropertyMetadata& metadata )
-    { metadata._flags |= PropertyMetadataFlag::kAssetPath; } ) );
+    { metadata._flags |= PropertyMetadataFlag::AssetPath; } ) );
     SW_EXPECT_TRUE( plain != computeEdited( []( PropertyMetadata& metadata )
     { metadata._defaultValue = "7"; } ) );
 

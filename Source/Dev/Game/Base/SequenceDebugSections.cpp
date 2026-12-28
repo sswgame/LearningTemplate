@@ -76,5 +76,5 @@ namespace sw
         };
     } // namespace
 
-    SW_DEBUG_HUD_SECTION( sequence, "sequence", "Cutscene (playhead, items, bindings)", SequenceDebugSectionsInternal::kSectionOrder, DebugHUDSectionFlag::kNone, &SequenceDebugSectionsInternal::writeSequence );
+    SW_DEBUG_HUD_SECTION( sequence, "sequence", "Cutscene (playhead, items, bindings)", SequenceDebugSectionsInternal::kSectionOrder, DebugHUDSectionFlag::None, &SequenceDebugSectionsInternal::writeSequence );
 } // namespace sw

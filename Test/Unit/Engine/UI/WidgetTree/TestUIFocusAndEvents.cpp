@@ -832,15 +832,15 @@ SW_TEST_CASE( WidgetTreeTest, InvalidationCollectsJobsUntilCleared )
     grid._tree.clearAllDirty();
     SW_EXPECT_FALSE( grid._tree.hasPendingJobs() );
 
-    grid._pA->invalidate( WidgetDirty::kPaint );
+    grid._pA->invalidate( WidgetDirty::Paint );
     SW_EXPECT_TRUE( grid._tree.hasPendingJobs() );
     SW_EXPECT_EQUAL( size_t{ 1 }, grid._tree.getPaintDirtyWidgets().size() );
-    grid._pA->invalidate( WidgetDirty::kPaint );
+    grid._pA->invalidate( WidgetDirty::Paint );
     SW_EXPECT_EQUAL( size_t{ 1 }, grid._tree.getPaintDirtyWidgets().size() ); // 같은 위젯은 한 번이다
 
     grid._tree.clearAllDirty();
     SW_EXPECT_FALSE( grid._tree.hasPendingJobs() );
-    SW_EXPECT_EQUAL( 0u, grid._pA->getDirtyFlags() );
+    SW_EXPECT_TRUE( grid._pA->getDirtyFlags() == WidgetDirty::None );
 }
 
 SW_TEST_CASE( WidgetTreeTest, HierarchyEnabledLooksAtAncestors )

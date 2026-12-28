@@ -456,8 +456,8 @@ namespace sw
         PlatformerInput input;
         input._move                = _command._move;
         input._bJumpHeld           = _command._bJumpHeld;
-        input._bJumpPressed        = _command.hasPress( MetroidvaniaPress::kJump ) ? SW_TRUE : SW_FALSE;
-        input._bDashPressed        = _command.hasPress( MetroidvaniaPress::kDash ) ? SW_TRUE : SW_FALSE;
+        input._bJumpPressed        = _command.hasPress( MetroidvaniaPress::Jump ) ? SW_TRUE : SW_FALSE;
+        input._bDashPressed        = _command.hasPress( MetroidvaniaPress::Dash ) ? SW_TRUE : SW_FALSE;
         MetroidvaniaGameState& run = requireRun();
         input                      = run._abilities.filterInput( input );
         if ( _focusedDuration > Duration::zero() )
@@ -470,7 +470,7 @@ namespace sw
             input._bDashPressed = SW_FALSE; // 스태미나가 모자라면 대시하지 못한다
         _motor.update( _terrain, input, step );
         // 몸이 대시를 거절하면(쿨다운 · 대시 중 · 공중 대시 0) 스태미나를 쓰지 않는다.
-        if ( _motor.hasEvent( PlatformerEvent::kDashed ) )
+        if ( _motor.hasEvent( PlatformerEvent::Dashed ) )
             (void)run._player.tryDodge();
     }
 
@@ -606,9 +606,9 @@ namespace sw
             const vector<hashed_string>& ownedList = loadout.getOwned();
             if ( ownedList.empty() )
                 return;
-            if ( _command.hasPress( MetroidvaniaPress::kCharmNext ) )
+            if ( _command.hasPress( MetroidvaniaPress::CharmNext ) )
                 _charmCursor = static_cast<int32>( ( static_cast<size_t>( _charmCursor ) + 1 ) % ownedList.size() );
-            if ( _command.hasPress( MetroidvaniaPress::kCharm ) )
+            if ( _command.hasPress( MetroidvaniaPress::Charm ) )
                 (void)loadout.toggle( ownedList[static_cast<size_t>( _charmCursor ) % ownedList.size()] );
         }
     }
@@ -660,11 +660,11 @@ namespace sw
         // 넘겨 낀 부적의 대가(아니면 1) x 난이도
         run._player.setDamageTakenScale( run._loadout.computeDamageTakenScale() * ContentRulesComponent::computeDifficultyScale( getOwner().getManager(), _difficultyScales ) );
         run._player.setGuarding( _command._bGuardHeld == SW_TRUE );
-        if ( _command.hasPress( MetroidvaniaPress::kParry ) )
+        if ( _command.hasPress( MetroidvaniaPress::Parry ) )
             run._player.pressGuard();
         run._player.update( step );
         (void)_attackCooldown.update( step ); // 끝났는지는 아래 isActive 로 본다
-        const bool bWantsLight = _command.hasPress( MetroidvaniaPress::kAttack ) && _bChargingHeavy == SW_FALSE;
+        const bool bWantsLight = _command.hasPress( MetroidvaniaPress::Attack ) && _bChargingHeavy == SW_FALSE;
         const bool bCanSwing   = bWantsLight && _attackCooldown.isActive() == false && run._player.tryAttack();
         if ( bCanSwing )
         {
@@ -673,12 +673,12 @@ namespace sw
             swing( MetroidvaniaSwing{} );
         }
         stepHeavyAttack( step );
-        if ( _command.hasPress( MetroidvaniaPress::kFlask ) )
+        if ( _command.hasPress( MetroidvaniaPress::Flask ) )
             (void)run._deathRest.drinkFlask( run._player.getHealthStateMachine() ); // 충전이 없으면 할 일이 없다
         const MetroidvaniaRules&    rules     = _pCatalog->getRules();
         const MetroidvaniaCrestDef* pCrest    = findCurrentCrest();
         const bool                  bCanStand = _motor.isGrounded() || ( pCrest != nullptr && pCrest->_bAirFocus );
-        const bool                  bFocusing = _command._bFocusHeld == SW_TRUE && bCanStand && _command.hasPress( MetroidvaniaPress::kAttack ) == false;
+        const bool                  bFocusing = _command._bFocusHeld == SW_TRUE && bCanStand && _command.hasPress( MetroidvaniaPress::Attack ) == false;
         if ( MetroidvaniaSoulRule::advanceFocus( _soul, _focusedDuration, bFocusing, Duration::fromSeconds( step.count() ), rules._focusCost, rules._focusTime ) )
         {
             ++_focusCount;
@@ -1135,11 +1135,11 @@ namespace sw
     {
         if ( _thoughtShow.update( step ) )
             _thought.clear();
-        if ( _command.hasPress( MetroidvaniaPress::kCrest ) )
+        if ( _command.hasPress( MetroidvaniaPress::Crest ) )
             switchCrest();
-        if ( _command.hasPress( MetroidvaniaPress::kTool ) )
+        if ( _command.hasPress( MetroidvaniaPress::Tool ) )
             throwTool();
-        if ( _command.hasPress( MetroidvaniaPress::kListen ) )
+        if ( _command.hasPress( MetroidvaniaPress::Listen ) )
             listen();
     }
 
@@ -1197,7 +1197,7 @@ namespace sw
         stepTools( step );
         stepRush();
         MetroidvaniaGameState& run              = requireRun();
-        const bool             bKilledByTerrain = _motor.getPosition()._y < _fallY || _motor.hasEvent( PlatformerEvent::kTouchedHazard );
+        const bool             bKilledByTerrain = _motor.getPosition()._y < _fallY || _motor.hasEvent( PlatformerEvent::TouchedHazard );
         if ( bKilledByTerrain )
             run._player.getHealthStateMachine().kill();
         if ( run._player.getHealthStateMachine().isAlive() == false )
@@ -1207,9 +1207,9 @@ namespace sw
         }
         run._player.getHealthStateMachine().discardEvents();
         stepMarkers();
-        if ( _command.hasPress( MetroidvaniaPress::kUse ) && carveNearby() == false )
+        if ( _command.hasPress( MetroidvaniaPress::Use ) && carveNearby() == false )
             interactWithSite();
-        if ( _command.hasPress( MetroidvaniaPress::kCharm ) || _command.hasPress( MetroidvaniaPress::kCharmNext ) )
+        if ( _command.hasPress( MetroidvaniaPress::Charm ) || _command.hasPress( MetroidvaniaPress::CharmNext ) )
             stepCharms();
         if ( _flags.hasFlag( _goalFlag ) == false )
             return;

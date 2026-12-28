@@ -165,7 +165,7 @@ namespace sw
                 const optional<uint32> matchedIndex = PropertySerializer::findPropertyIndexByNameHash( props, tagHash, state._expectedIndex );
                 if ( matchedIndex.has_value() )
                     state._expectedIndex = *matchedIndex + 1;
-                const bool          bMatched    = matchedIndex.has_value() && props[*matchedIndex]._metadata->hasFlag( PropertyMetadataFlag::kTransient ) == false;
+                const bool          bMatched    = matchedIndex.has_value() && props[*matchedIndex]._metadata->hasFlag( PropertyMetadataFlag::Transient ) == false;
                 const PropertyInfo* pTargetProp = bMatched ? &props[*matchedIndex] : nullptr;
 
                 if ( pTargetProp == nullptr )
@@ -528,7 +528,7 @@ namespace sw
         {
             // 읽기와 같은 짝짓기다 — Transient 칸을 가리키는 이름은 읽기도 모르는 칸으로 담는다.
             const optional<uint32> knownIndex  = PropertySerializer::findPropertyIndexByNameHash( props, unknown._nameHash );
-            const bool             bKnownName  = knownIndex.has_value() && props[*knownIndex]._metadata->hasFlag( PropertyMetadataFlag::kTransient ) == false;
+            const bool             bKnownName  = knownIndex.has_value() && props[*knownIndex]._metadata->hasFlag( PropertyMetadataFlag::Transient ) == false;
             const bool             bCannotKeep = unknown._name.empty() == false || bKnownName || unknown._wireVersion != kCurrentBinaryWireVersion;
             if ( bCannotKeep )
             {

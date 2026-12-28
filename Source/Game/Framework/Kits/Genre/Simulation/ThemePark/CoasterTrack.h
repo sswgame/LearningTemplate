@@ -52,13 +52,14 @@ namespace sw
     };
 
     /** @brief 트랙 점 하나에 붙는 구간 표시(비트)입니다. 열차 물리가 읽습니다. */
-    struct CoasterSegmentFlag
+    ENUM( Flags )
+    enum class CoasterSegmentFlag : uint8
     {
-        static constexpr uint8 kNone    = 0;
-        static constexpr uint8 kStation = 1u << 0;
-        static constexpr uint8 kLift    = 1u << 1;
-        static constexpr uint8 kBrake   = 1u << 2;
-        static constexpr uint8 kBooster = 1u << 3;
+        None    = 0,
+        Station = 1u << 0,
+        Lift    = 1u << 1,
+        Brake   = 1u << 2,
+        Booster = 1u << 3
     };
 
     /** @brief 조각 하나입니다. 종류마다 쓰는 값이 다르며, 쓰지 않는 값은 무시합니다. `<Piece>` 의 스키마이기도 합니다. */
@@ -89,11 +90,11 @@ namespace sw
     /** @brief 트랙 위 한 지점의 좌표계입니다(탑승자 기준이며, 앞, 위, 오른쪽은 서로 직교하는 단위 벡터입니다). */
     struct CoasterTrackFrame
     {
-        float3 _position{};
-        float3 _forward{ 0.0f, 0.0f, 1.0f };
-        float3 _up{ 0.0f, 1.0f, 0.0f };
-        float3 _right{ 1.0f, 0.0f, 0.0f };
-        uint8  _flags{ CoasterSegmentFlag::kNone };
+        float3             _position{};
+        float3             _forward{ 0.0f, 0.0f, 1.0f };
+        float3             _up{ 0.0f, 1.0f, 0.0f };
+        float3             _right{ 1.0f, 0.0f, 0.0f };
+        CoasterSegmentFlag _flags{ CoasterSegmentFlag::None };
     };
 
     /**
@@ -107,11 +108,11 @@ namespace sw
         /** @brief 샘플 점 하나입니다. */
         struct Point
         {
-            float3  _position{};
-            float3  _up{ 0.0f, 1.0f, 0.0f };      ///< 탑승자의 위쪽 벡터이다(접선과 직교하도록 정리된 값)
-            float3  _tangent{ 0.0f, 0.0f, 1.0f }; ///< 단위 접선이다(이웃 점의 중심 차분)
-            float32 _distance{ 0.0f };            ///< 시작점부터의 거리(m)
-            uint8   _flags{ CoasterSegmentFlag::kNone };
+            float3             _position{};
+            float3             _up{ 0.0f, 1.0f, 0.0f };      ///< 탑승자의 위쪽 벡터이다(접선과 직교하도록 정리된 값)
+            float3             _tangent{ 0.0f, 0.0f, 1.0f }; ///< 단위 접선이다(이웃 점의 중심 차분)
+            float32            _distance{ 0.0f };            ///< 시작점부터의 거리(m)
+            CoasterSegmentFlag _flags{ CoasterSegmentFlag::None };
         };
 
         CoasterTrack();
@@ -119,7 +120,7 @@ namespace sw
         /** @brief 점을 모두 지웁니다. */
         void clear();
         /** @brief 점을 덧붙입니다(빌더가 씁니다). 앞 점과 거의 같은 위치이면 버립니다. */
-        void appendPoint( const float3& position, const float3& up, uint8 flags );
+        void appendPoint( const float3& position, const float3& up, CoasterSegmentFlag flags );
         /** @brief 거리, 접선, 위쪽 벡터를 다시 계산합니다. @p bClosed 가 true 이면 마지막 점에서 첫 점으로 이어지는 회로로 봅니다. */
         void finalize( bool bClosed );
 
@@ -173,11 +174,11 @@ namespace sw
         /** @brief 진행 방향의 수평 단위 벡터를 반환합니다. */
         float3 computeForward() const;
         /** @brief 수평 길이 @p length 동안 높이를 @p heightAt( t ) 로 바꾸며 직진하는 조각을 붙입니다(t 는 0..1). */
-        void appendProfile( float32 length, float32 height, float32 riseSign, bool bHill, uint8 flags );
+        void appendProfile( float32 length, float32 height, float32 riseSign, bool bHill, CoasterSegmentFlag flags );
         void appendTurn( const CoasterTrackPiece& piece, float32 directionSign );
         void appendLoop( const CoasterTrackPiece& piece );
         /** @brief 점 하나를 더합니다. 위쪽 벡터는 세계 위쪽을 접선에 직교로 맞춘 것에, 뱅크(라디안)만큼 접선 둘레로 돌린 값입니다. */
-        void appendPoint( const float3& position, const float3& tangent, float32 bank, uint8 flags );
+        void appendPoint( const float3& position, const float3& tangent, float32 bank, CoasterSegmentFlag flags );
 
     private:
         vector<CoasterTrack::Point> _points;

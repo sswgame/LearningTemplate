@@ -2,7 +2,7 @@
 // EXPECT-GEN: _shown
 // EXPECT-GEN: .withProperties( kProperties )
 // EXPECT-GEN: #if !defined( SW_SHIPPING )
-// EXPECT-GEN: PropertyMetadataDesc kMeta2{ PropertyMetadataFlag::kTransient }
+// EXPECT-GEN: PropertyMetadataDesc kMeta2{ PropertyMetadataFlag::Transient }
 // EXPECT-GEN: static constexpr PropertyDesc kDevProperties[] =
 // EXPECT-GEN: { "_entries",
 // EXPECT-GEN: { "_scratchList",

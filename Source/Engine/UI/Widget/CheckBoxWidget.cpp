@@ -18,7 +18,7 @@ namespace sw
     struct CheckBoxWidget::BoundProperty
     {
         /** @brief 체크 칸의 무효화입니다(`:checked` 스타일과 표시). 세터와 바인딩이 함께 읽는다. */
-        static constexpr WidgetPropertyDirty kChecked{ SW_PROPERTY_NAME_TEXT( CheckBoxWidget, _bChecked ), WidgetDirty::kStyle | WidgetDirty::kPaint };
+        static constexpr WidgetPropertyDirty kChecked{ SW_PROPERTY_NAME_TEXT( CheckBoxWidget, _bChecked ), WidgetDirty::Style | WidgetDirty::Paint };
         static constexpr WidgetPropertyDirty kRows[] = { kChecked };
     };
 
@@ -46,9 +46,9 @@ namespace sw
         invalidate( BoundProperty::kChecked._dirtyReason );
     }
 
-    uint32 CheckBoxWidget::computeStyleStates() const
+    UIStyleState CheckBoxWidget::computeStyleStates() const
     {
-        return ButtonWidget::computeStyleStates() | ( _bChecked ? UIStyleState::kChecked : UIStyleState::kNone );
+        return ButtonWidget::computeStyleStates() | ( _bChecked ? UIStyleState::Checked : UIStyleState::None );
     }
 
     void CheckBoxWidget::onBoundPropertyChanged( const PropertyInfo& property )
@@ -118,6 +118,6 @@ namespace sw
         ButtonWidget::describeAccessible( outInfo );
         outInfo._role = AccessibleRole::CheckBox;
         if ( _bChecked )
-            outInfo._states |= AccessibleState::kChecked;
+            outInfo._states |= AccessibleState::Checked;
     }
 } // namespace sw

@@ -86,16 +86,16 @@ SW_TEST_CASE( UIStyleTest, UnknownFieldNameIsNotFound )
 SW_TEST_CASE( UIStyleTest, FieldFlags )
 {
     using Table = UIStyleFieldTable;
-    SW_EXPECT_EQUAL( 0u, Table::getFlags( UIStyleField::BackgroundColor ) );
-    SW_EXPECT_EQUAL( Table::kAffectsLayout, Table::getFlags( UIStyleField::Padding ) );
-    SW_EXPECT_EQUAL( Table::kAffectsLayout | Table::kInherited, Table::getFlags( UIStyleField::Font ) );
-    SW_EXPECT_EQUAL( Table::kAffectsLayout | Table::kInherited, Table::getFlags( UIStyleField::FontSize ) );
-    SW_EXPECT_EQUAL( Table::kInherited, Table::getFlags( UIStyleField::TextColor ) );
-    SW_EXPECT_EQUAL( Table::kInherited, Table::getFlags( UIStyleField::TextOutlineColor ) );
-    SW_EXPECT_EQUAL( Table::kInherited, Table::getFlags( UIStyleField::TextOutlineWidth ) );
-    SW_EXPECT_EQUAL( Table::kAffectsSubtree, Table::getFlags( UIStyleField::Opacity ) );
-    SW_EXPECT_EQUAL( 0u, Table::getFlags( UIStyleField::Transition ) );
-    SW_EXPECT_EQUAL( 0u, Table::getFlags( UIStyleField::Count ) );
+    SW_EXPECT_TRUE( Table::getFlags( UIStyleField::BackgroundColor ) == UIStyleFieldFlag::None );
+    SW_EXPECT_TRUE( Table::getFlags( UIStyleField::Padding ) == UIStyleFieldFlag::AffectsLayout );
+    SW_EXPECT_TRUE( Table::getFlags( UIStyleField::Font ) == ( UIStyleFieldFlag::AffectsLayout | UIStyleFieldFlag::Inherited ) );
+    SW_EXPECT_TRUE( Table::getFlags( UIStyleField::FontSize ) == ( UIStyleFieldFlag::AffectsLayout | UIStyleFieldFlag::Inherited ) );
+    SW_EXPECT_TRUE( Table::getFlags( UIStyleField::TextColor ) == UIStyleFieldFlag::Inherited );
+    SW_EXPECT_TRUE( Table::getFlags( UIStyleField::TextOutlineColor ) == UIStyleFieldFlag::Inherited );
+    SW_EXPECT_TRUE( Table::getFlags( UIStyleField::TextOutlineWidth ) == UIStyleFieldFlag::Inherited );
+    SW_EXPECT_TRUE( Table::getFlags( UIStyleField::Opacity ) == UIStyleFieldFlag::AffectsSubtree );
+    SW_EXPECT_TRUE( Table::getFlags( UIStyleField::Transition ) == UIStyleFieldFlag::None );
+    SW_EXPECT_TRUE( Table::getFlags( UIStyleField::Count ) == UIStyleFieldFlag::None );
     SW_EXPECT_EQUAL( 0u, Table::getComponentCount( UIStyleField::Count ) );
 }
 

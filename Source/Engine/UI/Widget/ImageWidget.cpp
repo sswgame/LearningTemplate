@@ -22,7 +22,7 @@ namespace sw
         if ( _image == image )
             return;
         _image = std::move( image );
-        invalidate( WidgetDirty::kLayout | WidgetDirty::kPaint );
+        invalidate( WidgetDirty::Layout | WidgetDirty::Paint );
     }
 
     void ImageWidget::setImagePath( string_view imagePath )
@@ -30,13 +30,13 @@ namespace sw
         if ( _imagePath == imagePath )
             return;
         _imagePath = imagePath;
-        invalidate( WidgetDirty::kPaint );
+        invalidate( WidgetDirty::Paint );
     }
 
     void ImageWidget::setBrush( const UIBrush& brush )
     {
         _brush = brush;
-        invalidate( WidgetDirty::kPaint );
+        invalidate( WidgetDirty::Paint );
     }
 
     void ImageWidget::setImageSize( const float2& imageSize )
@@ -44,7 +44,7 @@ namespace sw
         if ( _imageSize == imageSize )
             return;
         _imageSize = imageSize;
-        invalidate( WidgetDirty::kLayout );
+        invalidate( WidgetDirty::Layout );
     }
 
     void ImageWidget::setMirrorInRTL( bool bMirror )
@@ -52,7 +52,7 @@ namespace sw
         if ( _bMirrorInRTL == bMirror )
             return;
         _bMirrorInRTL = bMirror;
-        invalidate( WidgetDirty::kPaint );
+        invalidate( WidgetDirty::Paint );
     }
 
     float2 ImageWidget::computeDesiredSize( const UILayoutContext& /*context*/, const float2& /*availableSize*/ ) const

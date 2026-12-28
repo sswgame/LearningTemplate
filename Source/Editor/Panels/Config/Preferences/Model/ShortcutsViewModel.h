@@ -26,8 +26,8 @@ namespace sw::editor
         static uint32 countModifiedShortcuts();
 
         // IShortcutBindings
-        [[nodiscard]] bool rebindShortcut( string_view action, Key key, uint8 modifierMask, hashed_string& outConflictAction ) override;
-        [[nodiscard]] bool swapShortcut( string_view action, string_view otherAction, Key key, uint8 modifierMask ) override;
+        [[nodiscard]] bool rebindShortcut( string_view action, Key key, ModifierKey modifierMask, hashed_string& outConflictAction ) override;
+        [[nodiscard]] bool swapShortcut( string_view action, string_view otherAction, Key key, ModifierKey modifierMask ) override;
         void               resetShortcut( string_view action ) override;
         void               resetAllShortcuts() override;
         /** @brief 에디터가 내려가는 중(패널 종료)이면 입력 서브시스템이 이미 없을 수 있어 아무 일도 하지 않는다. */

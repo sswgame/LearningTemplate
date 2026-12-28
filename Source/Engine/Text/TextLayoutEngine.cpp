@@ -183,15 +183,20 @@ namespace sw
                 }
             };
 
-            static constexpr uint8 kFauxBoldBit   = 1u << 0;
-            static constexpr uint8 kFauxItalicBit = 1u << 1;
+            /** @brief `_fauxScratchBytes` 에 담는 가짜 굵게 · 기울임 비트입니다. */
+            enum class FauxFontBit : uint8
+            {
+                None   = 0,
+                Bold   = 1u << 0,
+                Italic = 1u << 1,
+            };
 
             /** @brief 글리프가 고른 면 @p face 의 가짜 굵게 · 기울임 비트입니다. 대체 면에 진짜 굵은 면이 있으면 켜지지 않는다. */
             static uint8 makeFauxBits( const FontFallbackChain& chain, FontFaceID face )
             {
-                const uint8 bold   = chain.getFauxBold( face ) == SW_TRUE ? kFauxBoldBit : static_cast<uint8>( 0 );
-                const uint8 italic = chain.getFauxItalic( face ) == SW_TRUE ? kFauxItalicBit : static_cast<uint8>( 0 );
-                return static_cast<uint8>( bold | italic );
+                const FauxFontBit bold   = chain.getFauxBold( face ) == SW_TRUE ? FauxFontBit::Bold : FauxFontBit::None;
+                const FauxFontBit italic = chain.getFauxItalic( face ) == SW_TRUE ? FauxFontBit::Italic : FauxFontBit::None;
+                return static_cast<uint8>( EnumUtil::setFlag( bold, italic ) );
             }
 
             /** @brief 리치 텍스트 구간이 바꾼 폰트(굵게, 기울임)입니다. */
@@ -437,17 +442,17 @@ namespace sw
                         const ShapedGlyph& shaped = _shapedList[index];
                         if ( TextItemizer::isLineTerminator( shaped._codepoint ) == false )
                         {
-                            LaidOutGlyph  glyph{};
-                            const float32 glyphSize = _sizes[index];
-                            const uint8   fauxBits  = _fauxList[index];
-                            glyph._origin           = float2{ pen + shaped._offset._x * glyphSize, emit._baseline - shaped._offset._y * glyphSize };
-                            glyph._fontSize         = glyphSize;
-                            glyph._glyphIndex       = shaped._glyphIndex;
-                            glyph._cluster          = shaped._cluster;
-                            glyph._colorRGBA        = _colors[index];
-                            glyph._face             = shaped._face;
-                            glyph._bFauxBold        = ( fauxBits & kFauxBoldBit ) != 0 ? SW_TRUE : SW_FALSE;
-                            glyph._bFauxItalic      = ( fauxBits & kFauxItalicBit ) != 0 ? SW_TRUE : SW_FALSE;
+                            LaidOutGlyph      glyph{};
+                            const float32     glyphSize = _sizes[index];
+                            const FauxFontBit fauxBits  = static_cast<FauxFontBit>( _fauxList[index] );
+                            glyph._origin               = float2{ pen + shaped._offset._x * glyphSize, emit._baseline - shaped._offset._y * glyphSize };
+                            glyph._fontSize             = glyphSize;
+                            glyph._glyphIndex           = shaped._glyphIndex;
+                            glyph._cluster              = shaped._cluster;
+                            glyph._colorRGBA            = _colors[index];
+                            glyph._face                 = shaped._face;
+                            glyph._bFauxBold            = EnumUtil::hasAnyFlag( fauxBits, FauxFontBit::Bold ) ? SW_TRUE : SW_FALSE;
+                            glyph._bFauxItalic          = EnumUtil::hasAnyFlag( fauxBits, FauxFontBit::Italic ) ? SW_TRUE : SW_FALSE;
                             // RTL 수준의 괄호는 짝 글리프로 그린다(L4). 면에 짝이 없으면 그대로.
                             const bool   bRightToLeftGlyph = emit._bReorder && TextBidi::isRightToLeftLevel( _glyphLevels[index] );
                             const uint32 mirrored          = bRightToLeftGlyph ? TextBidi::getMirroredCodepoint( shaped._codepoint ) : shaped._codepoint;

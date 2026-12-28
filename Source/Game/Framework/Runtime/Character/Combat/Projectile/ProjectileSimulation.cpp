@@ -19,13 +19,20 @@ namespace sw
 {
     namespace
     {
+        /** @brief 상태 바이트에 싣는 탄의 비트입니다. */
+        enum class ProjectileStateFlag : uint8
+        {
+            None      = 0,
+            Alive     = 1u << 0,
+            Reflected = 1u << 1,
+            Stuck     = 1u << 2,
+            All       = Alive | Reflected | Stuck
+        };
+
         struct ProjectileSimulationInternal
         {
-            static constexpr float32 kTiny          = 1.0e-5f;
-            static constexpr float32 kBounceLift    = 1.0e-3f; ///< 튕긴 탄을 표면에서 띄우는 거리(같은 표면에 다시 닿지 않게)
-            static constexpr uint8   kFlagAlive     = 1u;
-            static constexpr uint8   kFlagReflected = 2u;
-            static constexpr uint8   kFlagStuck     = 4u;
+            static constexpr float32 kTiny       = 1.0e-5f;
+            static constexpr float32 kBounceLift = 1.0e-3f; ///< 튕긴 탄을 표면에서 띄우는 거리(같은 표면에 다시 닿지 않게)
             /** @brief 한 걸음에 뚫거나 잠길 수 있는 횟수입니다. 두꺼운 물체 안에서 같은 면을 끝없이 다시 맞히지 않게 한다. */
             static constexpr uint32 kMaxSurfaceHits = 8;
 
@@ -570,8 +577,11 @@ namespace sw
         {
             if ( io.isWriting() && projectile._bAlive == SW_FALSE )
                 continue;
-            uint8 flags = static_cast<uint8>( ( projectile._bAlive == SW_TRUE ? Internal::kFlagAlive : 0u ) | ( projectile._bReflected == SW_TRUE ? Internal::kFlagReflected : 0u ) |
-                                              ( projectile._bStuck == SW_TRUE ? Internal::kFlagStuck : 0u ) );
+            ProjectileStateFlag flags = projectile._bAlive == SW_TRUE ? ProjectileStateFlag::Alive : ProjectileStateFlag::None;
+            if ( projectile._bReflected == SW_TRUE )
+                flags = EnumUtil::setFlag( flags, ProjectileStateFlag::Reflected );
+            if ( projectile._bStuck == SW_TRUE )
+                flags = EnumUtil::setFlag( flags, ProjectileStateFlag::Stuck );
             io.value( projectile._defID );
             io.value( projectile._stuckLocal );
             io.objectID( projectile._stuckObject );
@@ -604,7 +614,7 @@ namespace sw
             } );
             io.value( projectile._pierceLeft );
             io.value( projectile._bounceLeft );
-            io.value( flags );
+            io.valueAs<uint8>( flags );
             if ( io.isWriting() )
                 continue;
             // 실수의 유한은 아카이브 읽기가 본다(`readFiniteFloats`).
@@ -615,14 +625,14 @@ namespace sw
             // 쓰는 때(걸음 사이)에는 끝난 탄이 빠져 있다 — 살아 있지 않은 탄은 깨진 바이트다.
             const bool bCounts = previousID < projectile._id && projectile._id < _projectileIDAllocator.getNextValue() && 0 <= projectile._pierceLeft && 0 <= projectile._bounceLeft &&
                                  VectorUtil::findDuplicate( projectile._hitTargets ) == nullptr &&
-                                 ( flags & Internal::kFlagAlive ) != 0u && flags <= ( Internal::kFlagAlive | Internal::kFlagReflected | Internal::kFlagStuck );
+                                 EnumUtil::hasAnyFlag( flags, ProjectileStateFlag::Alive ) && flags <= ProjectileStateFlag::All;
             if ( io.validate( bRange && bCounts ) == false )
                 return;
             previousID                   = projectile._id;
             projectile._previousPosition = projectile._position;
-            projectile._bAlive           = ( flags & Internal::kFlagAlive ) != 0u ? SW_TRUE : SW_FALSE;
-            projectile._bReflected       = ( flags & Internal::kFlagReflected ) != 0u ? SW_TRUE : SW_FALSE;
-            projectile._bStuck           = ( flags & Internal::kFlagStuck ) != 0u ? SW_TRUE : SW_FALSE;
+            projectile._bAlive           = EnumUtil::hasAnyFlag( flags, ProjectileStateFlag::Alive ) ? SW_TRUE : SW_FALSE;
+            projectile._bReflected       = EnumUtil::hasAnyFlag( flags, ProjectileStateFlag::Reflected ) ? SW_TRUE : SW_FALSE;
+            projectile._bStuck           = EnumUtil::hasAnyFlag( flags, ProjectileStateFlag::Stuck ) ? SW_TRUE : SW_FALSE;
         }
     }
 

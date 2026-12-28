@@ -192,7 +192,7 @@ namespace sw::editor
 
         const DebugHUDSectionRegistration& section = *sections[_sectionIndex];
         _sectionName                               = section._pName;
-        _profilerRequest.set( editor::getSubsystem<FrameProfilerSubsystem>(), section.hasFlag( DebugHUDSectionFlag::kUsesFrameProfiler ) );
+        _profilerRequest.set( editor::getSubsystem<FrameProfilerSubsystem>(), section.hasFlag( DebugHUDSectionFlag::UsesFrameProfiler ) );
 
         _pWriter->reset();
         DebugHUDSectionLines::write( section, *_pWriter );

@@ -37,8 +37,8 @@ namespace sw
     {
         _owners[pageIndex]           = nullptr;
         _primitiveIndices[pageIndex] = kNoPrimitive;
-        _pendingMasks[pageIndex]     = 0;
-        _flags[pageIndex]            = 0;
+        _pendingMasks[pageIndex]     = LocalValueBit::None;
+        _flags[pageIndex]            = SlotFlag::None;
         _moveInterests[pageIndex]    = 0;
         _moveQueuedArray[pageIndex]  = 0;
         ++_generations[pageIndex];
@@ -58,8 +58,8 @@ namespace sw
         _pendingScales[pageIndex]     = float3{ 1.0f, 1.0f, 1.0f };
         _owners[pageIndex]            = pOwner;
         _primitiveIndices[pageIndex]  = kNoPrimitive;
-        _pendingMasks[pageIndex]      = 0;
-        _flags[pageIndex]             = kNotifyOwner;
+        _pendingMasks[pageIndex]      = LocalValueBit::None;
+        _flags[pageIndex]             = SlotFlag::NotifyOwner;
         _moveInterests[pageIndex]     = 0;
         _moveQueuedArray[pageIndex]   = 0;
         ++_worldVersions[pageIndex]; // 월드를 항등으로 썼다. 0 으로 되돌리지 않는다(`_worldVersions` 설명)

@@ -44,7 +44,7 @@ namespace sw
     /**
      * @class ScrollPanel
      * @brief 첫 자식(내용)을 스크롤 축으로는 무한 가용 크기로 측정하고, `-오프셋` 위치에 놓고 자릅니다(`shouldClipChildren`).
-     * @details 오프셋은 `[0, 내용 − 보이는 크기]` 로 제한한다. 오프셋이 바뀌면 `kArrange` 만 쓰는데, 크기는 그대로라 위로 번지지 않고 이 패널만 다시 배치하기 때문이다
+     * @details 오프셋은 `[0, 내용 − 보이는 크기]` 로 제한한다. 오프셋이 바뀌면 `Arrange` 만 쓰는데, 크기는 그대로라 위로 번지지 않고 이 패널만 다시 배치하기 때문이다
      *          (measure 0).
      *          입력: 휠(버블, 안쪽 스크롤이 끝에 닿으면 바깥으로 넘어간다), 막대 드래그(터널, 막대 위 누름은 내용보다 먼저 받고 포인터를 잡는다),
      *          패드 오른쪽 스틱(`UI.Scroll` 액션, 포커스 경로), 포커스 탐색 뒤 `scrollIntoView`(`UIFocusManager::navigate`).
@@ -68,13 +68,13 @@ namespace sw
         ScrollPanel();
         ~ScrollPanel() override;
 
-        /** @brief 스크롤 축을 정합니다(기본은 세로만). kLayout 입니다. */
+        /** @brief 스크롤 축을 정합니다(기본은 세로만). Layout 입니다. */
         void setScrollAxes( bool bHorizontal, bool bVertical );
         bool isScrollHorizontal() const { return _bScrollHorizontal; }
         bool isScrollVertical() const { return _bScrollVertical; }
 
         const float2& getScrollOffset() const { return _scrollOffset; }
-        /** @brief 오프셋을 바꿉니다. 지난 배치의 `[0, 최대]` 로 제한하고, 바뀌면 kArrange 이고 true 입니다. 스크롤 축이 아닌 성분은 0 입니다. */
+        /** @brief 오프셋을 바꿉니다. 지난 배치의 `[0, 최대]` 로 제한하고, 바뀌면 Arrange 이고 true 입니다. 스크롤 축이 아닌 성분은 0 입니다. */
         bool setScrollOffset( const float2& scrollOffset );
         /** @brief 오프셋에 @p delta 를 더합니다(휠, 스틱). 옮겼으면 true 이며, 옮기지 않은 휠 · 스틱은 바깥 스크롤 패널이 받는다. */
         bool scrollBy( const float2& delta );

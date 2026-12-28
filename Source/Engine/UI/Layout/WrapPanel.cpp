@@ -42,7 +42,7 @@ namespace sw
         if ( _orientation == orientation )
             return;
         _orientation = orientation;
-        invalidate( WidgetDirty::kLayout );
+        invalidate( WidgetDirty::Layout );
     }
 
     void WrapPanel::setItemSpacing( float32 itemSpacing )
@@ -50,7 +50,7 @@ namespace sw
         if ( _itemSpacing == itemSpacing )
             return;
         _itemSpacing = itemSpacing;
-        invalidate( WidgetDirty::kLayout );
+        invalidate( WidgetDirty::Layout );
     }
 
     void WrapPanel::setLineSpacing( float32 lineSpacing )
@@ -58,7 +58,7 @@ namespace sw
         if ( _lineSpacing == lineSpacing )
             return;
         _lineSpacing = lineSpacing;
-        invalidate( WidgetDirty::kLayout );
+        invalidate( WidgetDirty::Layout );
     }
 
     float2 WrapPanel::computeDesiredSize( const UILayoutContext& context, const float2& availableSize ) const

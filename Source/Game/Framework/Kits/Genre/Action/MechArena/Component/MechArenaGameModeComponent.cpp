@@ -347,15 +347,15 @@ namespace sw
         if ( bDecision )
         {
             hand._strafeSign = _random.nextChance( Internal::kEvenChance ) ? 1.0f : -1.0f;
-            input.setDown( MechButton::kDash, _random.nextChance( _botDashChance ) );
-            input.setDown( MechButton::kSpecial, _random.nextChance( _botSpecialChance ) );
-            input.setDown( MechButton::kMelee, distance <= _botMeleeRange );
+            input.setDown( MechButton::Dash, _random.nextChance( _botDashChance ) );
+            input.setDown( MechButton::Special, _random.nextChance( _botSpecialChance ) );
+            input.setDown( MechButton::Melee, distance <= _botMeleeRange );
         }
         const bool   bCloseIn = distance > _botKeepDistance;
         const float3 move     = bCloseIn ? forward : float3( forward._z, 0.0f, -forward._x ) * hand._strafeSign;
         input._moveX          = move._x;
         input._moveZ          = move._z;
-        input.setDown( MechButton::kFire, distance <= _botFireRange );
+        input.setDown( MechButton::Fire, distance <= _botFireRange );
         return input;
     }
 

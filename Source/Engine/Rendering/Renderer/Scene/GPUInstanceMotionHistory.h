@@ -18,8 +18,20 @@
 #include "Engine/Rendering/Renderer/Scene/GPUSceneDirtySlots.h"
 #include "Engine/Rendering/Renderer/Scene/GPUSceneSnapshot.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
+    /** @brief `GPUInstanceMotionHistory` 의 병렬 본문이 칸마다 남기는 표시(비트)입니다. */
+    ENUM( Flags )
+    enum class GPUMotionSlotFlag : uint8
+    {
+        None            = 0,
+        PreviousChanged = 1u << 0, ///< 지난 행렬이 바뀌어 올려야 한다
+        Moved           = 1u << 1, ///< 기록 있는 물체가 움직였다
+        KeyChanged      = 1u << 2, ///< 열쇠가 바뀌었다 — 해시를 거쳐 직렬로 처리한다
+    };
+
     /**
      * @class GPUInstanceMotionHistory
      * @brief 칸마다의 지난번 그린 월드 행렬 기록입니다. 프레임마다 `update` 한 번으로 바뀐 칸의 지난 행렬을 내고 기록을 이번 것으로 바꿉니다.
@@ -83,7 +95,7 @@ namespace sw
         vector<uint32>                  _lastChangedSlots;        ///< 지난 `update` 에서 바뀐 칸 — 이번에 그대로면 지난 행렬을 이번 것으로 맞춘다
         vector<uint32>                  _changedScratchList;      ///< 이번에 바뀐 칸(오름차순 · 중복 없음)
         unordered_map<uint64, float4x4> _releasedWorldMap;        ///< 이번에 칸을 떠난 열쇠 → 마지막 행렬
-        vector<uint8>                   _slotResults;             ///< 병렬 본문이 칸마다 남긴 표시
+        vector<GPUMotionSlotFlag>       _slotResults;             ///< 병렬 본문이 칸마다 남긴 표시
         const vector<GPUInstance>*      _pJobInstance{ nullptr }; ///< 넘긴 계산이 읽는 인스턴스 배열(빌림)
         uint8                           _bObjectMotion{ SW_FALSE };
         mutable FrameJob                _job{ "GPUInstanceMotionHistory" }; ///< 위 멤버를 읽고 쓴다 — 마지막에 선언해 먼저 소멸(대기)한다. 읽는 접근자도 기다린다

@@ -98,7 +98,7 @@ namespace sw
 
             /** @brief 디버그 메시를 걷는 면 위로 띄우는 높이입니다(바닥과 겹쳐 깜빡이지 않게). */
             static constexpr float32 kViewLift = 0.04f;
-            // 대략 그래프(`NavDebugDrawFlag::kCluster`)의 색 · 크기 — 타일 스트리밍 단계마다 색 하나, 먼 경로는 중간 목표 주황 · 대략 점 보라.
+            // 대략 그래프(`NavDebugDrawFlag::Cluster`)의 색 · 크기 — 타일 스트리밍 단계마다 색 하나, 먼 경로는 중간 목표 주황 · 대략 점 보라.
             static constexpr float4  kClusterLoadedColor{ 0.2f, 0.85f, 0.3f, 1.0f };
             static constexpr float4  kClusterLoadingColor{ 0.95f, 0.8f, 0.1f, 1.0f };
             static constexpr float4  kClusterUnloadedColor{ 0.5f, 0.5f, 0.5f, 1.0f };
@@ -1628,7 +1628,7 @@ namespace sw
             if ( result._bWritten == false )
                 continue;
             NavAgentCrowdSync::finishAgentResult( agent, *_runtimes[agent._crowdIndex], result );
-            if ( result._write.getValueMask() != 0 )
+            if ( result._write.getValueMask() != SceneTransformPage::LocalValueBit::None )
                 _agentTransformWrites.push_back( result._write );
             _writtenAgents.push_back( &agent );
         }
@@ -1643,7 +1643,7 @@ namespace sw
         }
     }
 
-    void SceneNavigationSubsystem::drawDebug( IPhysicsDebugRenderer& renderer, uint32 flags ) const
+    void SceneNavigationSubsystem::drawDebug( IPhysicsDebugRenderer& renderer, NavDebugDrawFlag flags ) const
     {
         NavDebugView::drawLines( renderer, flags, _pManager->getWorldOrigin(), _runtimes, _obstacles, _agents );
     }
@@ -1655,22 +1655,22 @@ namespace sw
         _debugView.updateSolidView( *_pManager, bShown, _runtimes, _agents );
     }
 
-    void NavDebugView::drawLines( IPhysicsDebugRenderer& renderer, uint32 flags, const WorldOrigin& origin, const vector<unique_ptr<NavMeshState>>& runtimes,
+    void NavDebugView::drawLines( IPhysicsDebugRenderer& renderer, NavDebugDrawFlag flags, const WorldOrigin& origin, const vector<unique_ptr<NavMeshState>>& runtimes,
                                   const vector<NavMeshObstacleComponent*>& obstacles, const vector<NavMeshAgentComponent*>& agents )
     {
         SceneNavigationSubsystemInternal::AbsoluteLineRenderer absoluteRenderer{ renderer, origin };
-        if ( ( flags & NavDebugDrawFlag::kCluster ) != 0 )
+        if ( EnumUtil::hasAnyFlag( flags, NavDebugDrawFlag::Cluster ) )
             drawClusterGraph( renderer, origin, runtimes, agents );
         const float4 kMeshColor{ 0.1f, 0.85f, 0.9f, 1.0f };
         const float4 kObstacleColor{ 1.0f, 0.25f, 0.2f, 1.0f };
         for ( const unique_ptr<NavMeshState>& pRuntime : runtimes )
         {
-            if ( ( flags & NavDebugDrawFlag::kMesh ) != 0 )
+            if ( EnumUtil::hasAnyFlag( flags, NavDebugDrawFlag::Mesh ) )
                 pRuntime->_pNavMesh->drawDebug( absoluteRenderer, kMeshColor );
-            if ( pRuntime->_pCrowd != nullptr && ( flags & ( NavDebugDrawFlag::kPath | NavDebugDrawFlag::kVelocity ) ) != 0 )
-                pRuntime->_pCrowd->drawDebug( absoluteRenderer, ( flags & NavDebugDrawFlag::kPath ) != 0, ( flags & NavDebugDrawFlag::kVelocity ) != 0 );
+            if ( pRuntime->_pCrowd != nullptr && EnumUtil::hasAnyFlag( flags, NavDebugDrawFlag::Path | NavDebugDrawFlag::Velocity ) )
+                pRuntime->_pCrowd->drawDebug( absoluteRenderer, EnumUtil::hasAnyFlag( flags, NavDebugDrawFlag::Path ), EnumUtil::hasAnyFlag( flags, NavDebugDrawFlag::Velocity ) );
         }
-        if ( ( flags & NavDebugDrawFlag::kObstacle ) == 0 )
+        if ( EnumUtil::hasAnyFlag( flags, NavDebugDrawFlag::Obstacle ) == false )
             return;
         NavConvexVolume volume;
         for ( const NavMeshObstacleComponent* pObstacle : obstacles )

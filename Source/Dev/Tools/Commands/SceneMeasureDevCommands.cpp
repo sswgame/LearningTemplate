@@ -231,6 +231,6 @@ namespace sw
     SW_DEV_SCENE_COMMAND( DebugPick, "debug.pick", "debug.pick", "Make the object nearest to the view center the debug target", &SceneMeasureDevCommandsInternal::runPick );
     SW_DEV_SCENE_COMMAND( DebugSelect, "debug.select", "debug.select <section> <line>", "Target the object of a debug HUD line and look at it with the debug camera",
                           &SceneMeasureDevCommandsInternal::runSelect );
-    SW_DEBUG_HUD_CATEGORY( debugcamera, "debugcamera", "Debug camera (numpad fly)", SceneMeasureDevCommandsInternal::kCameraSectionOrder, DebugHUDSectionFlag::kDrawsWhileHidden,
+    SW_DEBUG_HUD_CATEGORY( debugcamera, "debugcamera", "Debug camera (numpad fly)", SceneMeasureDevCommandsInternal::kCameraSectionOrder, DebugHUDSectionFlag::DrawsWhileHidden,
                            &SceneMeasureDevCommandsInternal::writeCamera, &SceneMeasureDevCommandsInternal::flyCamera, nullptr );
 } // namespace sw

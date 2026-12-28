@@ -91,7 +91,7 @@ namespace sw::editor
             slot._pWriter->reset();
             if ( DebugHUDSubsystem::isSectionShown( *slot._pRegistration ) == false )
                 continue;
-            if ( ( slot._pRegistration->_flags & DebugHUDSectionFlag::kUsesFrameProfiler ) != 0 && bProfilerOn == false )
+            if ( slot._pRegistration->hasFlag( DebugHUDSectionFlag::UsesFrameProfiler ) && bProfilerOn == false )
             {
                 ++_skippedProfilerSectionCount;
                 continue;

@@ -180,6 +180,6 @@ namespace sw
         };
     } // namespace
 
-    SW_DEBUG_HUD_SECTION( contacts, "contacts", "Physics contacts", 240, DebugHUDSectionFlag::kNone, &PhysicsDebugSectionsInternal::writeContacts );
-    SW_DEBUG_HUD_SECTION( movement, "movement", "Character movement", 250, DebugHUDSectionFlag::kNone, &PhysicsDebugSectionsInternal::writeMovement );
+    SW_DEBUG_HUD_SECTION( contacts, "contacts", "Physics contacts", 240, DebugHUDSectionFlag::None, &PhysicsDebugSectionsInternal::writeContacts );
+    SW_DEBUG_HUD_SECTION( movement, "movement", "Character movement", 250, DebugHUDSectionFlag::None, &PhysicsDebugSectionsInternal::writeMovement );
 } // namespace sw

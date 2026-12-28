@@ -30,7 +30,7 @@ namespace sw
         CheckBoxWidget();
         ~CheckBoxWidget() override;
 
-        /** @brief 값을 바꿉니다(알림은 부르지 않으며, 코드가 정한 값입니다). kPaint 입니다. */
+        /** @brief 값을 바꿉니다(알림은 부르지 않으며, 코드가 정한 값입니다). Paint 입니다. */
         void setChecked( bool bChecked );
         bool isChecked() const { return _bChecked; }
         /** @brief 체크 상자로 내보입니다(켜짐 상태 포함). */
@@ -38,7 +38,7 @@ namespace sw
         CheckedDelegate& getOnCheckedChanged() { return _onCheckedChanged; }
 
         /** @brief 버튼 상태에 켜짐(`:checked`)을 더합니다. */
-        uint32 computeStyleStates() const override;
+        UIStyleState computeStyleStates() const override;
 
     protected:
         /** @brief 바인딩이 쓴 필드에 맞춰 무효화합니다(체크는 스타일과 그리기). */
