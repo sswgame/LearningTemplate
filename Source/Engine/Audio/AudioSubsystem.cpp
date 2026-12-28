@@ -244,7 +244,6 @@ namespace sw
         applySettingsMix( false );
 
         _offlineBlocks.assign( static_cast<size_t>( AudioBlockView::kBlockFrameCount ) * AudioChannelLayoutInfo::getChannelCount( layout ), 0.0f );
-        _pEngine->releaseAudioThread(); // 렌더를 부를 스레드가 바뀐다(오프라인 → 장치 스레드)
         _bOutputOpen = _bDeviceOpen && startOutput( layout );
         if ( _bDeviceOpen && _bOutputOpen == false )
             discardDevice();
@@ -336,7 +335,6 @@ namespace sw
             _speakerMode = mode;
         if ( _bDeviceOpen )
         {
-            _pEngine->releaseAudioThread(); // 레이아웃을 바꾼 게임 스레드에서 새 장치 스레드로 넘긴다
             _bOutputOpen = startOutput( current );
             if ( _bOutputOpen == false )
             {
@@ -382,7 +380,6 @@ namespace sw
         if ( _bOutputOpen )
             stopOutput();
         _bOutputOpen = SW_FALSE;
-        _pEngine->releaseAudioThread(); // 장치 스레드가 끝났다 — 다음 렌더 스레드(오프라인 · 종료)가 받는다
     }
 
     void AudioSubsystem::discardDevice()
@@ -442,10 +439,8 @@ namespace sw
         if ( bResolved )
             (void)applyChannelLayout( layout ); // 그래프가 거절하면 지금 레이아웃으로 이어 연다(이유는 엔진이 남긴다)
         layout = _pEngine->getChannelLayout();
-        _pEngine->releaseAudioThread(); // 렌더를 부를 스레드가 바뀐다(오프라인 → 장치 스레드)
         if ( bResolved == false || startOutput( layout ) == false )
         {
-            _pEngine->releaseAudioThread();
             closeDevice();
             return;
         }

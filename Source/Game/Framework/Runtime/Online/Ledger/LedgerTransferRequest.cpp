@@ -380,6 +380,13 @@ namespace sw
         return LedgerTransferRequest{ static_cast<const ILedgerPolicy*>( nullptr ) };
     }
 
+    void LedgerTransferRequest::setPlayerInstigator( uint64 accountID, UnixMilliseconds now )
+    {
+        _time           = now;
+        _instigatorID   = accountID;
+        _instigatorType = LedgerInstigatorType::Player;
+    }
+
     void LedgerTransferRequest::addPosting( const LedgerHolder& from, const LedgerHolder& to, const LedgerAssetID& assetID, const int64 amount )
     {
         _postings.push_back( LedgerPosting{ from, to, assetID, amount } );

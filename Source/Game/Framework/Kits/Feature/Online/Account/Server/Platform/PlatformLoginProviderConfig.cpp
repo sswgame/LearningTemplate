@@ -114,7 +114,6 @@ namespace sw
     {
         struct PlatformLoginProviderConfigInternal
         {
-
             /**
              * @brief 프로필 API 가 토큰을 받은 앱을 알려 주는지 공식 문서로 확인하지 못한 호스트입니다. 이 호스트의 액세스 토큰 로그인은 세우지 않는다.
              * @details 네이버(`openapi.naver.com/v1/nid/me`)는 응답의 앱 id 칸을 확인하지 못했다(2026-11-27, developers.naver.com 에 닿지 못함). 앱을 모르면 다른 앱이 받은

@@ -191,21 +191,16 @@ namespace sw
 
     string LiveOpsLogic::resolveValue( const string& value ) const
     {
-        string     text;
         const bool bLiteralValue = value.empty() || value.front() != '@' || _dependencies._pRemoteConfig == nullptr;
         if ( bLiteralValue )
-        {
-            text = value;
-            return text;
-        }
+            return value;
         // 값은 클라이언트와 푸시로 나간다 — 클라이언트에 보이는 키만 푼다(숨은 서버 설정을 이벤트 정의로 읽어 내지 못한다)
         const string_view key( value.data() + 1, value.size() - 1 );
         optional<string>  resolved = _dependencies._pRemoteConfig->findClientVisibleText( key );
         if ( resolved.has_value() )
             return std::move( *resolved );
         SW_LOG_WARNING_ID( "LiveOpsLogic.LiveOpsRemoteConfigKey", "라이브 운영: 원격 설정 키 '%#' 가 없거나 클라이언트에 보이지 않는다 — 매개변수를 그대로 둔다", value.c_str() );
-        text = value;
-        return text;
+        return value;
     }
 
     const LiveEventDef* LiveOpsLogic::findEvent( string_view eventID ) const

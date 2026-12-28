@@ -81,7 +81,7 @@ namespace sw
 #endif
         }
 
-        /** @brief 소유자를 놓습니다(소유 스레드가 끝날 때). 다음 `assertHeld` 를 부른 스레드가 소유자가 됩니다. */
+        /** @brief 소유자를 놓습니다(소유 스레드가 끝날 때). 다시 정할 때까지 `assertHeld` 는 스레드를 확인하지 않습니다. */
         void detach()
         {
 #if defined( SW_DO_CHECKS )

@@ -70,10 +70,7 @@ namespace sw
                         return unexpected( devExtension.error() );
                     if ( kitConfig._bLightPasswordHash )
                         loginSettings._passwordHashParams = ( *devExtension )->_lightPasswordHashParams;
-                    for ( const AccountSeedEntry& seed : kitConfig._seedTestAccounts )
-                    {
-                        _seedAccounts.push_back( seed );
-                    }
+                    _seedAccounts = kitConfig._seedTestAccounts;
                 }
                 // 쓸 매개변수로 Argon2id 를 한 번 돌려 본다. 못 쓰는 OpenSSL(3.2 미만)이면 서버가 뜬 뒤 가입 · 로그인이 모두 kUnavailable 이 되니 여기서 멈춘다. 대체 해시는 두지 않는다.
                 if ( _hasher.isPasswordHashSupported( loginSettings._passwordHashParams ) == false )

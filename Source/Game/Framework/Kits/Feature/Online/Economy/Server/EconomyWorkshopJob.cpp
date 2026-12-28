@@ -72,12 +72,10 @@ namespace sw
             static LedgerTransferRequest makeRequest( const Target& target )
             {
                 LedgerTransferRequest request{ target._issuer };
-                request._journalKey     = target._input._journalKey;
-                request._reason         = getEnumText( target._input._request._action ); // 분개 사유는 열거자 옆 글이다(`EconomyWorkshopAction`)
-                request._memo           = target._item._assetID.getText();
-                request._time           = target._input._now;
-                request._instigatorID   = target._input._accountID;
-                request._instigatorType = LedgerInstigatorType::Player;
+                request._journalKey = target._input._journalKey;
+                request._reason     = getEnumText( target._input._request._action ); // 분개 사유는 열거자 옆 글이다(`EconomyWorkshopAction`)
+                request._memo       = target._item._assetID.getText();
+                request.setPlayerInstigator( target._input._accountID, target._input._now );
                 return request;
             }
 

@@ -77,7 +77,7 @@ namespace sw
         int32 initialize( const vector<string>& words, ChatFilterMode mode, const ChatTextNormalizer& normalizer );
         /**
          * @brief 텍스트 파일(한 줄에 낱말 하나, `#` 으로 시작하면 주석, UTF-8)을 읽어 `initialize` 합니다.
-         * @return 파일을 읽지 못하면 false 를 반환하고 낱말 0개(거르지 않음)로 둡니다. 운영 서버는 기동할 때 이것을 오류로 다룹니다.
+         * @return 파일을 읽지 못하거나 UTF-8 이 아닌 줄이 있으면 false 를 반환하고 낱말 0개(거르지 않음)로 둡니다. 운영 서버는 기동할 때 이것을 오류로 다룹니다.
          */
         [[nodiscard]] bool loadFromFile( const AbsolutePath& path, ChatFilterMode mode, const ChatTextNormalizer& normalizer );
 

@@ -107,6 +107,7 @@ namespace sw
             static constexpr int32       kGrantPageSize  = 128;            ///< 길드의 허용 전체를 훑을 때(떠나는 멤버가 받은 허용 지우기) 한 번에 읽는 수이다
             /// 신청 표를 끝까지 훑을 때 한 번에 읽는 수이다. 읽은 쪽마다 읽기 집합의 범위 조건이 하나씩 붙으므로(상한 `kMaxConditionCount`) 크게 잡는다 — 죽은 신청은 TTL 쓸기가 지워 쪽 수가 늘지 않는다
             static constexpr int32 kApplicationPageSize = 256;
+            static constexpr int64 kMillisecondsPerDay  = Duration::fromDays( 1 ).toMilliseconds();
 
             /// 허용 부여 · 회수의 멱등 기록 범위다. 주인은 맡긴 사람(요청한 계정)이다. 회수가 허용 기록을 지워도 이 기록은 남아 늦게 다시 온 부여를 가린다
             static constexpr const utf8* kGrantScope = "guild.grant";
@@ -287,11 +288,9 @@ namespace sw
                 return ServiceStoreResult::Ok;
             }
 
-            /** @brief 활동 규칙 중 저장소를 건드리지 않거나 읽기만 하는 부분입니다. */
+            // 여기부터 활동 규칙이다 — 저장소를 건드리지 않거나 읽기만 한다.
 
-            static constexpr int64 kMillisecondsPerDay = Duration::fromDays( 1 ).toMilliseconds();
-
-            static int64 addCapped( int64 value, int64 amount ) { return amount >= GuildLogicInternal::kMaxExperience - value ? GuildLogicInternal::kMaxExperience : value + amount; }
+            static int64 addCapped( int64 value, int64 amount ) { return amount >= kMaxExperience - value ? kMaxExperience : value + amount; }
 
             static int64 applyBonus( int64 amount, int32 percent ) { return addCapped( amount, amount * percent / constant::ratio::kPercent<int64> ); }
 
@@ -440,7 +439,7 @@ namespace sw
                 return view;
             }
 
-            /** @brief 탈퇴 정리의 저장 부분입니다. 단계마다 커밋하므로 중간에 멈춰도 다음 회차가 남은 것부터 다시 한다. */
+            // 여기부터 탈퇴 정리의 저장 부분이다 — 단계마다 커밋하므로 중간에 멈춰도 다음 회차가 남은 것부터 다시 한다.
 
             /** @brief 길드 @p guildID 의 허용 중 @p accountID 가 주거나(@p bAll 이면 모두) 받은 것을 지웁니다. */
             static ServiceStoreResult removeGrants( IServiceStoreConnection& connection, uint64 guildID, AccountID accountID, bool bAll )
@@ -817,7 +816,7 @@ namespace sw
                 if ( Internal::readGuild( connection, _request._guildID, guildRecord, info ) == false )
                     return fail( SocialServiceResult::fail( OnlineError::kNotFound ) );
                 const string guildKey = GuildKey{ _request._guildID }.str();
-                info._experience      = GuildLogicInternal::addCapped( info._experience, _request._amount );
+                info._experience      = Internal::addCapped( info._experience, _request._amount );
                 ServiceTransaction transaction;
                 transaction.put( GuildLogic::getGuildTable(), guildKey, Internal::encodeGuild( info ), guildRecord._version );
                 const ServiceStoreResult commitResult = connection.commit( transaction );
@@ -1160,11 +1159,9 @@ namespace sw
                     {
                         transfer.addPosting( share, LedgerHolder::makeAccount( depositorID ), balance._assetID, balance._amount );
                     }
-                    transfer._journalKey     = _request._journalKey;
-                    transfer._reason         = Internal::kRefundReason;
-                    transfer._time           = _request._now;
-                    transfer._instigatorID   = _request._accountID;
-                    transfer._instigatorType = LedgerInstigatorType::Player;
+                    transfer._journalKey = _request._journalKey;
+                    transfer._reason     = Internal::kRefundReason;
+                    transfer.setPlayerInstigator( _request._accountID, _request._now );
                     LedgerTransferResult transferResult;
                     const LedgerResult   staged = LedgerStore::stageTransfer( connection, transfer, inoutTransaction, transferResult );
                     if ( staged != LedgerResult::Ok )
@@ -1434,11 +1431,9 @@ namespace sw
 
                 LedgerTransferRequest transfer{ _ledgerPolicy };
                 transfer.addPosting( bDeposit ? account : storage, bDeposit ? storage : account, _request._assetID, _request._amount );
-                transfer._journalKey     = _request._journalKey;
-                transfer._reason         = bDeposit ? Internal::kDepositReason : Internal::kWithdrawReason;
-                transfer._time           = _request._now;
-                transfer._instigatorID   = _request._accountID;
-                transfer._instigatorType = LedgerInstigatorType::Player;
+                transfer._journalKey = _request._journalKey;
+                transfer._reason     = bDeposit ? Internal::kDepositReason : Internal::kWithdrawReason;
+                transfer.setPlayerInstigator( _request._accountID, _request._now );
 
                 if ( bDeposit ) // 길드 레코드 버전을 올려 해산의 "창고가 비었다" 확인과 겹치지 않게 한다. 맡기기끼리도 줄을 세워 몫의 자산 종류 상한을 지킨다
                     transaction.put( GuildLogic::getGuildTable(), GuildKey{ guildID }.view(), Internal::encodeGuild( info ), guildRecord._version );
@@ -1611,7 +1606,7 @@ namespace sw
              */
             ServiceStoreResult runActivity( ServiceCommitAttempt& connection, GuildInfo& inoutInfo, const ServiceRecord& guildRecord, GuildRole role )
             {
-                using Activity                       = GuildLogicInternal;
+                using Internal                       = GuildLogicInternal;
                 const GuildActivitySettings& rules   = _policy._activity;
                 const uint64                 guildID = inoutInfo._guildID;
                 GuildActivityState           state;
@@ -1631,8 +1626,8 @@ namespace sw
                         if ( state._account._bCheckedIn == SW_TRUE )
                             return fail( SocialResult::AlreadyCheckedIn );
                         state._account._bCheckedIn = SW_TRUE;
-                        Activity::grant( rules, state, inoutInfo, _request._experiencePercent, rules._checkInExperience, rules._checkInFunds );
-                        Activity::advanceQuests( rules, state, inoutInfo, _request._experiencePercent, GuildQuestMetric::CheckIn, 1 );
+                        Internal::grant( rules, state, inoutInfo, _request._experiencePercent, rules._checkInExperience, rules._checkInFunds );
+                        Internal::advanceQuests( rules, state, inoutInfo, _request._experiencePercent, GuildQuestMetric::CheckIn, 1 );
                         bAccountChanged = true;
                         bGuildChanged   = true;
                         break;
@@ -1644,11 +1639,9 @@ namespace sw
                         if ( bValid == false )
                             return fail( SocialServiceResult::fail( OnlineError::kInvalidRequest ) );
                         transfer.addPosting( LedgerHolder::makeAccount( _request._accountID ), LedgerHolder::makeSink(), *currency, _request._amount );
-                        transfer._journalKey      = _request._journalKey;
-                        transfer._reason          = GuildLogicInternal::kDonateReason;
-                        transfer._time            = _request._now;
-                        transfer._instigatorID    = _request._accountID;
-                        transfer._instigatorType  = LedgerInstigatorType::Player;
+                        transfer._journalKey = _request._journalKey;
+                        transfer._reason     = Internal::kDonateReason;
+                        transfer.setPlayerInstigator( _request._accountID, _request._now );
                         const LedgerResult staged = LedgerStore::stageTransfer( connection, transfer, transaction, transferResult );
                         if ( staged != LedgerResult::Ok )
                             return failLedger( staged );
@@ -1656,12 +1649,12 @@ namespace sw
                             break; // 다시 온 납품이다
                         if ( _request._amount > rules._dailyDonationLimit - state._account._donated )
                             return fail( SocialResult::DailyLimit );
-                        const int32 warBonus = Activity::computeBonus( rules, state, guildID, GuildEffect::WarScoreBonus );
+                        const int32 warBonus = Internal::computeBonus( rules, state, guildID, GuildEffect::WarScoreBonus );
                         state._account._donated += _request._amount;
-                        state._account._contribution = Activity::addCapped( state._account._contribution, _request._amount );
-                        addWarScore( state, guildID, Activity::applyBonus( _request._amount, warBonus ) );
-                        Activity::grant( rules, state, inoutInfo, _request._experiencePercent, _request._amount * rules._experiencePerCurrency, _request._amount );
-                        Activity::advanceQuests( rules, state, inoutInfo, _request._experiencePercent, GuildQuestMetric::Donation, _request._amount );
+                        state._account._contribution = Internal::addCapped( state._account._contribution, _request._amount );
+                        addWarScore( state, guildID, Internal::applyBonus( _request._amount, warBonus ) );
+                        Internal::grant( rules, state, inoutInfo, _request._experiencePercent, _request._amount * rules._experiencePerCurrency, _request._amount );
+                        Internal::advanceQuests( rules, state, inoutInfo, _request._experiencePercent, GuildQuestMetric::Donation, _request._amount );
                         bAccountChanged = true;
                         bGuildChanged   = true;
                         break;
@@ -1691,7 +1684,7 @@ namespace sw
                 if ( bGuildChanged )
                 {
                     transaction.put( GuildLogic::getActivityTable(), GuildKey{ guildID }.view(), state._guild, state._guildVersion );
-                    transaction.put( GuildLogic::getGuildTable(), GuildKey{ guildID }.view(), GuildLogicInternal::encodeGuild( inoutInfo ), guildRecord._version );
+                    transaction.put( GuildLogic::getGuildTable(), GuildKey{ guildID }.view(), Internal::encodeGuild( inoutInfo ), guildRecord._version );
                     if ( bAccountChanged )
                         transaction.put( GuildLogic::getAccountActivityTable(), GuildAccountKey{ _request._accountID }.view(), state._account, state._accountVersion );
                     for ( size_t index = 0; index < rules._bases.size(); ++index )
@@ -1713,7 +1706,7 @@ namespace sw
                             return committed;
                     }
                 }
-                _serviceResult._activity               = Activity::makeView( rules, state, inoutInfo, role, _levelCurve.computeLevel( inoutInfo._experience ) );
+                _serviceResult._activity               = Internal::makeView( rules, state, inoutInfo, role, _levelCurve.computeLevel( inoutInfo._experience ) );
                 _serviceResult._activity._bMayRecruit  = role >= _policy._minRecruitRole ? SW_TRUE : SW_FALSE;
                 _serviceResult._activity._bMayAnnounce = role >= _policy._minAnnouncementRole ? SW_TRUE : SW_FALSE;
                 return ServiceStoreResult::Ok;

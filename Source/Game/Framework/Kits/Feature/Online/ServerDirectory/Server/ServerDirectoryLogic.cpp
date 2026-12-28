@@ -321,24 +321,17 @@ namespace sw
 
     ServerDirectoryServiceResult ServerDirectoryLogic::assignServer( AccountID accountID, const ServerAssignmentRequest& request, UnixMilliseconds now, ServerAssignment& outAssignment )
     {
-        outAssignment = ServerAssignment{};
-        if ( findReader( request._type ) == nullptr || ServerRecord::isValidName( request._region ) == false )
-            return ServerDirectoryServiceResult::fail( ServerDirectoryError::kUnknownType );
-        outAssignment = pickAssignment( accountID, request, now );
-        return outAssignment._result;
-    }
-
-    ServerAssignment ServerDirectoryLogic::pickAssignment( AccountID accountID, const ServerAssignmentRequest& request, UnixMilliseconds now )
-    {
-        ServerAssignment       assignment;
+        outAssignment                  = ServerAssignment{};
         ServerDirectoryReader* pReader = findReader( request._type );
-        MaintenanceSpan        window;
+        if ( pReader == nullptr || ServerRecord::isValidName( request._region ) == false )
+            return ServerDirectoryServiceResult::fail( ServerDirectoryError::kUnknownType );
+        MaintenanceSpan window;
         if ( isBlockedByMaintenance( request._type, accountID, now, &window ) )
         {
-            assignment._result         = ServerDirectoryResult::Maintenance;
-            assignment._maintenanceEnd = window._end;
-            assignment._messageKey     = window._messageKey;
-            return assignment;
+            outAssignment._result         = ServerDirectoryResult::Maintenance;
+            outAssignment._maintenanceEnd = window._end;
+            outAssignment._messageKey     = window._messageKey;
+            return outAssignment._result;
         }
         // 막히지 않았는데 이 종류에 점검이 걸려 있다면 허용 계정이다. 이때는 점검 상태의 서버도 후보가 된다.
         const bool bAllowedDuringMaintenance = ContainerUtil::containsIf( _maintenances, [&request, now]( const MaintenanceSpan& active )
@@ -354,14 +347,14 @@ namespace sw
         ServerStatus picked;
         if ( pReader->pickServer( query, now, picked ) == false )
         {
-            assignment._result = ServerDirectoryResult::NoServer;
-            return assignment;
+            outAssignment._result = ServerDirectoryResult::NoServer;
+            return outAssignment._result;
         }
-        assignment._result   = ServerDirectoryResult::Ok;
-        assignment._serverID = picked._descriptor._serverID;
-        assignment._address  = picked._descriptor._address;
-        assignment._port     = picked._descriptor.pickPort( accountID ); // 포트 샤딩 — 계정마다 정해진 샤드의 포트
-        return assignment;
+        outAssignment._result   = ServerDirectoryResult::Ok;
+        outAssignment._serverID = picked._descriptor._serverID;
+        outAssignment._address  = picked._descriptor._address;
+        outAssignment._port     = picked._descriptor.pickPort( accountID ); // 포트 샤딩 — 계정마다 정해진 샤드의 포트
+        return outAssignment._result;
     }
 
     ServerDirectoryServiceResult ServerDirectoryLogic::listServers( string_view type, UnixMilliseconds now, vector<ServerListEntry>& outEntries ) const

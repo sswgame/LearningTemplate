@@ -225,6 +225,15 @@ namespace sw
                 inoutTransaction.put( getSessionExpiryTable(), ServiceTTLRule::makeTTLIndexKey( session._expiresAt, sessionKey ), ServiceRecord::kAnyVersion );
             }
 
+            /** @brief 세션 @p inoutSession 을 까닭 @p reason 의 끊긴 표지(묘비)로 남깁니다. 표지는 @p tombstoneEnd 를 넘겨 살지 않습니다. */
+            static void stageRevokedSession( ServiceTransaction& inoutTransaction, string_view sessionKey, SessionRecord& inoutSession, LoginRevokeReason reason,
+                                             UnixMilliseconds tombstoneEnd, uint64 expectedVersion )
+            {
+                inoutSession._revokeReason = reason;
+                inoutSession._expiresAt    = MathUtil::min( inoutSession._expiresAt, tombstoneEnd );
+                stageSession( inoutTransaction, sessionKey, inoutSession, expectedVersion );
+            }
+
             /** @brief 세션 레코드의 만료 시각을 읽습니다(TTL 쓸기). 읽지 못하면 지우지 않는다. */
             [[nodiscard]] static bool readSessionExpiryMs( const ServiceRecord& record, UnixMilliseconds& outTime )
             {
@@ -820,15 +829,14 @@ namespace sw
         const utf8* const       pName = identity._bGuest ? "Account.GuestLogin" : "Account.PlatformLogin";
         return ServiceCommitRunner::run<LoginServiceResult>( _connection, pName, [&]( ServiceCommitAttempt& attempt ) -> optional<LoginServiceResult>
         {
-            ServiceRecord            linkRaw;
-            const ServiceStoreResult linkRead = _connection.readRecord( table, identity._key, linkRaw );
-            if ( ServiceStoreResultInfo::isReadAnswered( linkRead ) == false )
+            uint64                   accountID = 0;
+            const ServiceStoreResult linkRead  = table.read( _connection, identity._key, accountID );
+            const bool               bCreate   = linkRead == ServiceStoreResult::NotFound;
+            if ( bCreate == false && linkRead != ServiceStoreResult::Ok )
                 return LoginServiceResult::fail( OnlineError::kUnavailable );
 
             ServiceTransaction      transaction;
             Internal::ProfileRecord profile;
-            uint64                  accountID = 0;
-            const bool              bCreate   = linkRead == ServiceStoreResult::NotFound;
             if ( bCreate )
             {
                 if ( Internal::tryMakeNonZeroID( _crypto, accountID ) == false )
@@ -851,7 +859,7 @@ namespace sw
             }
             else
             {
-                if ( table.decode( identity._key, linkRaw, accountID ) == false || Internal::readProfile( _connection, accountID, profile ) != ServiceStoreResult::Ok )
+                if ( Internal::readProfile( _connection, accountID, profile ) != ServiceStoreResult::Ok )
                     return LoginServiceResult::fail( OnlineError::kUnavailable );
                 const LoginServiceResult sanction = evaluateSanction( accountID, now, outGrant );
                 if ( sanction != LoginResult::Ok )
@@ -917,10 +925,9 @@ namespace sw
 
             _result._onlineList.push_back( LoginSessionRef{ session._accountID, token._sessionID, LoginRevokeReason::None } );
             _result._events.push_back( LoginEvent{ session._accountID, token._sessionID, LoginRevokeReason::None, LoginEvent::Type::Resumed } );
-            outGrant._identity    = Internal::makeIdentity( session._accountID, profile );
-            outGrant._deletionDue = profile._deletionDue;
-            outGrant._token       = rotated;
-            outGrant._expiresAt   = session._expiresAt;
+            Internal::fillGrantIdentity( session._accountID, profile, outGrant );
+            outGrant._token     = rotated;
+            outGrant._expiresAt = session._expiresAt;
             return LoginResult::Ok;
         } );
     }
@@ -955,15 +962,14 @@ namespace sw
         const string_view        accountKey = accountKeyOwner.view();
         const LoginServiceResult erased     = ServiceCommitRunner::run<LoginServiceResult>( _connection, "Account.Logout", [&]( ServiceCommitAttempt& attempt ) -> optional<LoginServiceResult>
         {
-            ServiceRecord      linkRaw;
             ServiceTransaction transaction;
             transaction.erase( Internal::getSessionTable(), LoginSessionKey{ token._sessionID }.view() );
-            const ServiceStoreResult readResult      = attempt.readRecord( Internal::getAccountSessionTable(), accountKey, linkRaw );
-            uint64                   linkedSessionID = 0;
-            if ( readResult == ServiceStoreResult::Ok && Internal::getAccountSessionTable().decode( accountKey, linkRaw, linkedSessionID ) == false )
+            uint64 linkedSessionID = 0;
+            uint64 linkVersion     = ServiceRecord::kAbsentVersion;
+            if ( Internal::getAccountSessionTable().read( attempt, accountKey, linkedSessionID, &linkVersion ) == ServiceStoreResult::Corrupt )
                 return LoginServiceResult::fail( OnlineError::kUnavailable );
             if ( linkedSessionID == token._sessionID )
-                transaction.erase( Internal::getAccountSessionTable(), accountKey, linkRaw._version );
+                transaction.erase( Internal::getAccountSessionTable(), accountKey, linkVersion );
             // 충돌이면 다른 쪽이 같은 계정의 세션을 건드렸다 — 지우지 않고 Ok 로 답하면 로그아웃한 토큰이 살아 있어 다시 읽는다
             return attempt.commitAnswer( transaction, LoginServiceResult{ LoginResult::Ok } );
         } );
@@ -1449,13 +1455,12 @@ namespace sw
             if ( Internal::stageSecretToRevokeQueue( _connection, transaction, accountID, provider ) != ServiceStoreResult::Ok )
                 return LoginServiceResult::fail( OnlineError::kUnavailable );
         }
-        ServiceRecord            linkRaw;
-        const ServiceStoreResult linkRead = _connection.readRecord( Internal::getAccountSessionTable(), accountKey, linkRaw );
+        uint64                   sessionID = 0;
+        const ServiceStoreResult linkRead  = Internal::getAccountSessionTable().read( _connection, accountKey, sessionID );
+        if ( ServiceStoreResultInfo::isReadAnswered( linkRead ) == false )
+            return LoginServiceResult::fail( OnlineError::kUnavailable ); // 세션을 놓친 채 계정을 지우지 않는다
         if ( linkRead == ServiceStoreResult::Ok )
         {
-            uint64 sessionID = 0;
-            if ( Internal::getAccountSessionTable().decode( accountKey, linkRaw, sessionID ) == false )
-                return LoginServiceResult::fail( OnlineError::kUnavailable ); // 세션을 놓친 채 계정을 지우지 않는다
             transaction.erase( Internal::getAccountSessionTable(), accountKey );
             transaction.erase( Internal::getSessionTable(), LoginSessionKey{ sessionID }.view() );
         }
@@ -1630,20 +1635,17 @@ namespace sw
         using Internal       = LoginStoreLogicInternal;
         outReplacedSessionID = 0;
         const LoginAccountKey accountKeyOwner{ accountID };
-        const string_view     accountKey = accountKeyOwner.view();
-        ServiceRecord         linkRaw;
-        ServiceStoreResult    readResult = _connection.readRecord( Internal::getAccountSessionTable(), accountKey, linkRaw );
-        if ( ServiceStoreResultInfo::isReadAnswered( readResult ) == false )
-            return LoginServiceResult::fail( OnlineError::kUnavailable );
-        uint64 oldSessionID = 0;
-        if ( readResult == ServiceStoreResult::Ok && Internal::getAccountSessionTable().decode( accountKey, linkRaw, oldSessionID ) == false )
+        const string_view     accountKey   = accountKeyOwner.view();
+        uint64                oldSessionID = 0;
+        uint64                linkVersion  = ServiceRecord::kAbsentVersion;
+        if ( ServiceStoreResultInfo::isReadAnswered( Internal::getAccountSessionTable().read( _connection, accountKey, oldSessionID, &linkVersion ) ) == false )
             return LoginServiceResult::fail( OnlineError::kUnavailable ); // 깨진 연결을 없음으로 보면 앞 세션이 산 채로 새 세션이 열린다
         if ( oldSessionID != 0 )
         {
-            ServiceRecord         oldSessionRaw;
-            const LoginSessionKey oldSessionKeyOwner{ oldSessionID };
-            const string_view     oldSessionKey = oldSessionKeyOwner.view();
-            readResult                          = _connection.readRecord( Internal::getSessionTable(), oldSessionKey, oldSessionRaw );
+            ServiceRecord            oldSessionRaw;
+            const LoginSessionKey    oldSessionKeyOwner{ oldSessionID };
+            const string_view        oldSessionKey = oldSessionKeyOwner.view();
+            const ServiceStoreResult readResult    = _connection.readRecord( Internal::getSessionTable(), oldSessionKey, oldSessionRaw );
             if ( ServiceStoreResultInfo::isReadAnswered( readResult ) == false )
                 return LoginServiceResult::fail( OnlineError::kUnavailable );
             Internal::SessionRecord oldSession;
@@ -1651,9 +1653,7 @@ namespace sw
             const bool              bOldLive     = bOldReadable && Internal::evaluateSession( oldSession, now ) == LoginResult::Ok;
             if ( bOldLive ) // 새 로그인이 이전 세션을 밀어낸다(MMO 의 관례, 사용자가 정한 정책)
             {
-                oldSession._revokeReason = LoginRevokeReason::DuplicateLogin;
-                oldSession._expiresAt    = MathUtil::min( oldSession._expiresAt, now + _settings._tombstoneLifetime );
-                Internal::stageSession( inoutTransaction, oldSessionKey, oldSession, oldSessionRaw._version );
+                Internal::stageRevokedSession( inoutTransaction, oldSessionKey, oldSession, LoginRevokeReason::DuplicateLogin, now + _settings._tombstoneLifetime, oldSessionRaw._version );
                 outReplacedSessionID = oldSessionID;
             }
         }
@@ -1668,7 +1668,7 @@ namespace sw
         if ( Internal::computeTokenDigest( _crypto, outToken._secret.reveal(), session._tokenDigest.reveal() ) == false )
             return LoginServiceResult::fail( OnlineError::kUnavailable );
         Internal::stageSession( inoutTransaction, LoginSessionKey{ outToken._sessionID }.view(), session, ServiceRecord::kAbsentVersion );
-        inoutTransaction.put( Internal::getAccountSessionTable(), accountKey, outToken._sessionID, linkRaw._version );
+        inoutTransaction.put( Internal::getAccountSessionTable(), accountKey, outToken._sessionID, linkVersion );
         outExpiresAt = session._expiresAt;
         return LoginResult::Ok;
     }
@@ -1700,24 +1700,22 @@ namespace sw
     {
         using Internal = LoginStoreLogicInternal;
         outSessionID   = 0;
-        const LoginAccountKey accountKeyOwner{ accountID };
-        const string_view     accountKey = accountKeyOwner.view();
-        ServiceRecord         linkRaw;
-        ServiceStoreResult    readResult = _connection.readRecord( Internal::getAccountSessionTable(), accountKey, linkRaw );
-        if ( readResult == ServiceStoreResult::NotFound )
+        const LoginAccountKey    accountKeyOwner{ accountID };
+        const string_view        accountKey  = accountKeyOwner.view();
+        uint64                   sessionID   = 0;
+        uint64                   linkVersion = ServiceRecord::kAbsentVersion;
+        const ServiceStoreResult linkRead    = Internal::getAccountSessionTable().read( _connection, accountKey, sessionID, &linkVersion );
+        if ( linkRead == ServiceStoreResult::NotFound )
             return LoginResult::Ok;
-        if ( readResult != ServiceStoreResult::Ok )
-            return LoginServiceResult::fail( OnlineError::kUnavailable );
-        uint64 sessionID = 0;
-        if ( Internal::getAccountSessionTable().decode( accountKey, linkRaw, sessionID ) == false )
+        if ( linkRead != ServiceStoreResult::Ok )
             return LoginServiceResult::fail( OnlineError::kUnavailable ); // 없는 세션을 지운 셈 치면 정지 · 강제 종료가 산 세션을 남긴다
-        const LoginSessionKey sessionKeyOwner{ sessionID };
-        const string_view     sessionKey = sessionKeyOwner.view();
-        ServiceRecord         sessionRaw;
-        readResult = _connection.readRecord( Internal::getSessionTable(), sessionKey, sessionRaw );
+        const LoginSessionKey    sessionKeyOwner{ sessionID };
+        const string_view        sessionKey = sessionKeyOwner.view();
+        ServiceRecord            sessionRaw;
+        const ServiceStoreResult readResult = _connection.readRecord( Internal::getSessionTable(), sessionKey, sessionRaw );
         if ( readResult == ServiceStoreResult::NotFound )
         {
-            inoutTransaction.erase( Internal::getAccountSessionTable(), accountKey, linkRaw._version );
+            inoutTransaction.erase( Internal::getAccountSessionTable(), accountKey, linkVersion );
             return LoginResult::Ok;
         }
         if ( readResult != ServiceStoreResult::Ok )
@@ -1725,10 +1723,8 @@ namespace sw
         Internal::SessionRecord session;
         if ( Internal::decodeSession( sessionRaw, session ) == false )
             return LoginServiceResult::fail( OnlineError::kUnavailable );
-        session._revokeReason = reason;
-        session._expiresAt    = MathUtil::min( session._expiresAt, now + _settings._tombstoneLifetime );
-        Internal::stageSession( inoutTransaction, sessionKey, session, sessionRaw._version );
-        inoutTransaction.erase( Internal::getAccountSessionTable(), accountKey, linkRaw._version );
+        Internal::stageRevokedSession( inoutTransaction, sessionKey, session, reason, now + _settings._tombstoneLifetime, sessionRaw._version );
+        inoutTransaction.erase( Internal::getAccountSessionTable(), accountKey, linkVersion );
         outSessionID = sessionID;
         return LoginResult::Ok;
     }

@@ -746,9 +746,8 @@ namespace sw
         assignment._serverID = request._serverID;
         assignment._address  = request._address;
         // 포트 샤딩 — 티켓(파티)은 한 샤드에 함께 간다. 대표 계정이 샤드를 정한다(새 경기 배정과 같은 규칙).
-        const AccountID leaderID = backfilled._ticket._members.empty() ? AccountID{ 0 } : backfilled._ticket._members.front()._accountID;
-        assignment._port         = ServerDescriptor::pickShardPort( request._port, request._portCount, leaderID );
-        assignment._team         = backfilled._team;
+        assignment._port = ServerDescriptor::pickShardPort( request._port, request._portCount, backfilled._ticket.getLeaderID() );
+        assignment._team = backfilled._team;
         for ( const MatchMember& member : backfilled._ticket._members )
         {
             assignment._teammates.push_back( member._accountID ); // 경기 중인 팀원은 게임 서버가 알려 준다
@@ -831,7 +830,7 @@ namespace sw
             assignment._matchID      = match._matchID;
             assignment._modeID       = match._modeID;
             assignment._result       = bPlaced ? MatchQueueResult::Found : failResult;
-            const AccountID leaderID = ticket._members.empty() ? AccountID{ 0 } : ticket._members.front()._accountID;
+            const AccountID leaderID = ticket.getLeaderID();
             if ( bPlaced )
                 assignServer( picked._descriptor, leaderID, assignment );
             if ( ticket._members.empty() == false )

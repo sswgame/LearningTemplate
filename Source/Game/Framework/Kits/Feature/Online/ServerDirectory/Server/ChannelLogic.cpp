@@ -21,7 +21,6 @@ namespace sw
     {
         struct ChannelLogicInternal
         {
-
             /** @brief `ChannelModeration::apply` 의 커밋 시도 하나입니다. */
             static optional<ServiceStoreResult> moderate( ServiceCommitAttempt& attempt, const IStaffDirectory* pStaff, AccountID instigatorID, const ChannelModerateRequest& request,
                                                           UnixMilliseconds now, ChannelResult& outResult )

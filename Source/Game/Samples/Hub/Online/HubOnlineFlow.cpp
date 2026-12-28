@@ -43,7 +43,7 @@ namespace sw
 {
     namespace
     {
-        /** @brief 개발 명령이 아닌 요청의 답을 로그로 남깁니다(개발 명령 · 감시 값은 `Dev/HubOnlineDevCommands.cpp`). */
+        /** @brief 흐름의 도우미입니다 — 씬 링크 떼기 · 내보냄 알림 · 방 설정 읽기 · 인스턴스 없이 받는 답(개발 명령 · 감시 값은 `Dev/HubOnlineDevCommands.cpp`). */
         struct HubOnlineFlowInternal
         {
             /** @brief 씬의 넷 링크를 뗍니다. 씬의 처리기는 다음 프레임에 내려가므로 세션은 그 뒤에 닫거나 연다. */
@@ -166,7 +166,7 @@ namespace sw
         , _accountRevision{ 0 }
         , _submittedScoreCount{ 0 }
         , _refusedScoreCount{ 0 }
-        , _peopleRefusedCount{ 0 }
+        , _socialRefusedCount{ 0 }
         , _tradeSettledCount{ 0 }
         , _selfMailSentCount{ 0 }
         , _parcelSentCount{ 0 }
@@ -422,16 +422,6 @@ namespace sw
         pollMatches( session );
         updateMatchConnect( session );
         updateMatchExit( session );
-    }
-
-    void HubOnlineFlow::requestSanctions( OnlineSessionSubsystem& session )
-    {
-        (void)session.get<AccountClient>().readSanctions();
-    }
-
-    void HubOnlineFlow::requestSubmitAppeal( OnlineSessionSubsystem& session, ServiceSanctionType type, string_view text )
-    {
-        (void)session.get<AccountClient>().submitAppeal( type, text );
     }
 
     void HubOnlineFlow::requestCreateLobby( OnlineSessionSubsystem& session, string_view modeID, int32 maxMemberCount, string_view minigame )
@@ -690,8 +680,7 @@ namespace sw
             reconnectHub( session );
             return;
         }
-        NetSessionSubsystem&  netSession   = game::getSubsystem<NetSessionSubsystem>();
-        SceneSubsystem&       sceneManager = game::getSubsystem<SceneSubsystem>();
+        NetSessionSubsystem&  netSession = game::getSubsystem<NetSessionSubsystem>();
         NetConnectCredentials credentials;
         NetSessionParams      params;
         AccountClient::makeConnectCredentials( ticket, credentials );
@@ -712,7 +701,7 @@ namespace sw
             leaveHub();
             return;
         }
-        sceneManager.setNetContext( netSession.makeNetLink() );
+        game::getSubsystem<SceneSubsystem>().setNetContext( netSession.makeNetLink() );
         clearMatch(); // 허브로 돌아왔다
     }
 
@@ -988,7 +977,7 @@ namespace sw
             SW_LOG_INFO_ID( "Hub.FriendRequested", "[Hub] friend request sent" );
             return;
         }
-        ++_peopleRefusedCount;
+        ++_socialRefusedCount;
         SW_LOG_INFO_ID( "Hub.FriendRefused", "[Hub] friend request refused (error %#, result %#)", result._errorCode, static_cast<int32>( result._reply._result ) );
     }
 
@@ -1044,7 +1033,7 @@ namespace sw
         {
             if ( reply._errorCode == OnlineError::kOk && reply._result == TradeResult::Ok )
                 continue;
-            ++_peopleRefusedCount;
+            ++_socialRefusedCount;
             _lastTradeRefusal = TradeServiceResult::fromReply( reply._errorCode, reply._result );
             SW_LOG_INFO_ID( "Hub.TradeRefused", "[Hub] trade call refused (error %#, result %#)", reply._errorCode, static_cast<int32>( reply._result ) );
         }
@@ -1085,10 +1074,7 @@ namespace sw
     void HubOnlineFlow::onClaimAll( const OnlineResult<MailboxClaimReply>& result )
     {
         if ( result.isOk() == false )
-        {
             SW_LOG_WARNING_ID( "Hub.OnlineClaimFailed", "[Hub] online mail claim failed (error %#, result %#)", result._errorCode, static_cast<int32>( result._reply._result ) );
-            return;
-        }
     }
 
     void HubOnlineFlow::updateMail( OnlineSessionSubsystem& session )

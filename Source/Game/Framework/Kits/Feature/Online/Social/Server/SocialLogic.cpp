@@ -54,7 +54,7 @@ namespace sw
         using SocialPresenceKey  = ServiceKey<SocialPresenceKeyLayout>;
         using SocialCountKey     = ServiceKey<SocialCountKeyLayout>;
 
-        /** @brief 탈퇴 정리의 저장 부분입니다. */
+        /** @brief 관계 · 개수 레코드의 읽기 · 쓰기와 탈퇴 정리 도우미입니다. */
         struct SocialLogicInternal
         {
             static constexpr Duration kPresenceTTL          = Duration::fromMilliseconds( 90000 );
@@ -241,13 +241,14 @@ namespace sw
             }
         };
 
-        /** @brief 관계 바꾸기 하나를 처리합니다. 이름으로 신청했으면 이름 인덱스를 읽고, 두 줄과 두 개수를 읽어 규칙으로 정한 뒤 버전 조건으로 씁니다. 충돌이 나면 다시 읽고 다시 시도합니다. */
+        /** @brief 관계 바꾸기 하나의 판정과 상대입니다. */
         struct SocialLinkResult
         {
             SocialLinkDecision _decision{};
             AccountID          _otherID{ kInvalidAccountID }; ///< 이름으로 신청했으면 찾은 계정이다
         };
 
+        /** @brief 관계 바꾸기 하나를 처리합니다. 이름으로 신청했으면 이름 인덱스를 읽고, 두 줄과 두 개수를 읽어 규칙으로 정한 뒤 버전 조건으로 씁니다. 충돌이 나면 다시 읽고 다시 시도합니다. */
         class SocialLinkStoreJobs final
         {
         public:
@@ -393,7 +394,7 @@ namespace sw
                     const bool bParsed = SocialLinkKey::tryParse( record._key, ownerID, link._otherID ) && SocialLogicInternal::decodeLink( record, link._state, link._since );
                     if ( bParsed == false )
                     {
-                        // 불러오기는 Unknown 으로 남고 update 가 5 초마다 다시 읽는다(applyLinksLoaded).
+                        // 불러오기는 Unknown 으로 남고 update 가 `kLinkLoadRetry` 간격으로 다시 읽는다(applyLinksLoaded).
                         SocialLogicInternal::reportCorrupt( record );
                         read._value.clear();
                         read._result = ServiceStoreResult::Corrupt;

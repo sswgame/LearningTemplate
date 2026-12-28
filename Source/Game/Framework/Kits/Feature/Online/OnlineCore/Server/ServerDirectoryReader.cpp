@@ -14,6 +14,14 @@
 
 namespace sw
 {
+    namespace
+    {
+        struct ServerDirectoryReaderInternal
+        {
+            static constexpr int64 kFillScale = 1024; ///< 찬 비율의 고정 소수 눈금(정수 비교 — 부동소수 동률 흔들림 없음)
+        };
+    } // namespace
+
     ServerDirectoryReader::ServerDirectoryReader()
         : _snapshots{}
         , _buildings{}
@@ -173,14 +181,6 @@ namespace sw
         outStatus = picked;
         return true;
     }
-
-    namespace
-    {
-        struct ServerDirectoryReaderInternal
-        {
-            static constexpr int64 kFillScale = 1024; ///< 찬 비율의 고정 소수 눈금(정수 비교 — 부동소수 동률 흔들림 없음)
-        };
-    } // namespace
 
     bool ServerSelectionQuery::isCandidate( const ServerStatus& status, const ServerSelectionQuery& query, UnixMilliseconds now )
     {

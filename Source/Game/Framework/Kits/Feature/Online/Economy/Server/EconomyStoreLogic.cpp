@@ -572,9 +572,7 @@ namespace sw
                 const LedgerHolder account = LedgerHolder::makeAccount( input._accountID );
                 const int64        count   = input._count;
                 outRequest                 = makePurchaseRequest( currencies, input, offer._id ); // 키 · 사유 · 메모는 재생 확인(`findReplay`)과 한 곳에서 정한다
-                outRequest._time           = input._now;
-                outRequest._instigatorID   = input._accountID;
-                outRequest._instigatorType = LedgerInstigatorType::Player;
+                outRequest.setPlayerInstigator( input._accountID, input._now );
                 for ( const LedgerAssetAmount& price : offer._prices )
                 {
                     if ( price._amount > LedgerConstant::kMaxAmount / count )
@@ -913,9 +911,7 @@ namespace sw
             if ( const optional<EconomyServiceResult> replayed = findReplay( attempt, probe, input._accountID, outReply ) )
                 return replayed;
             LedgerTransferRequest request = probe;
-            request._time                 = input._now;
-            request._instigatorID         = input._accountID;
-            request._instigatorType       = LedgerInstigatorType::Player;
+            request.setPlayerInstigator( input._accountID, input._now );
             for ( const LedgerPosting& posting : purchased._postings )
             {
                 bool bUnused = true;
@@ -992,9 +988,7 @@ namespace sw
         return Internal::finish( outReply, ServiceCommitRunner::run<EconomyServiceResult>( connection, "Economy.Gift", [&]( ServiceCommitAttempt& attempt ) -> optional<EconomyServiceResult>
         {
             LedgerTransferRequest request = probe;
-            request._time                 = input._now;
-            request._instigatorID         = input._accountID;
-            request._instigatorType       = LedgerInstigatorType::Player;
+            request.setPlayerInstigator( input._accountID, input._now );
             StringBuilder<constant::buffer::kMax128> mailID;
             mailID.appendFormat( "gift.%#", tail );
             ServiceMailMessage mail = ServiceMailStore::makeMintMessage( input._recipientID, mailID.toString(), input._now );
@@ -1105,9 +1099,7 @@ namespace sw
                     return EconomyServiceResult{ EconomyResult::StashFull };
             }
             LedgerTransferRequest request = probe;
-            request._time                 = input._now;
-            request._instigatorID         = input._accountID;
-            request._instigatorType       = LedgerInstigatorType::Player;
+            request.setPlayerInstigator( input._accountID, input._now );
             request.addPosting( bDeposit ? account : stash, bDeposit ? stash : account, input._assetID, input._amount );
             ServiceTransaction transaction;
             transaction.put( getStashTable(), ServiceKeyUtil::makeHex64( input._accountID ), record, version );
@@ -1141,10 +1133,8 @@ namespace sw
                 return EconomyServiceResult::fail( OnlineError::kUnavailable );
             if ( record._expansionCount >= policy._maxExpansionCount )
                 return EconomyServiceResult{ EconomyResult::ExpansionLimit };
-            LedgerTransferRequest request     = probe;
-            request._time                     = input._now;
-            request._instigatorID             = input._accountID;
-            request._instigatorType           = LedgerInstigatorType::Player;
+            LedgerTransferRequest request = probe;
+            request.setPlayerInstigator( input._accountID, input._now );
             const EconomyServiceResult priced = EconomyStoreLogicInternal::appendPriceLegs( attempt, currencies, price, price._amount, account, request );
             if ( priced != EconomyResult::Ok )
                 return priced;
@@ -1186,10 +1176,8 @@ namespace sw
         LedgerTransferRequest     request{ issuer };
         if ( EconomyStoreLogicInternal::makeRedeemKey( receipt._storeName, receipt._transactionID, request._journalKey ) == false )
             return EconomyStoreLogicInternal::finish( outReply, EconomyResult::ReceiptInvalid );
-        request._reason         = "iap.redeem";
-        request._time           = input._now;
-        request._instigatorID   = input._accountID;
-        request._instigatorType = LedgerInstigatorType::Player;
+        request._reason = "iap.redeem";
+        request.setPlayerInstigator( input._accountID, input._now );
         LedgerTransferResult       serviceResult;
         const EconomyServiceResult result = EconomyStoreLogicInternal::grantReceipt( connection, offers, request, issuer, input, serviceResult );
         if ( result != EconomyResult::Ok )
@@ -1477,11 +1465,9 @@ namespace sw
             LedgerTransferRequest request{ currencies.getLedgerPolicy() };
             if ( Internal::tryMakeScopedKey( EconomyJournalScope::Withdraw, input._storeName, input._transactionID, request._journalKey ) == false )
                 return Internal::finish( outReply, EconomyServiceResult::fail( OnlineError::kInvalidRequest ) );
-            request._reason         = "iap.withdraw";
-            request._memo           = redeem._memo;
-            request._time           = input._now;
-            request._instigatorID   = input._accountID;
-            request._instigatorType = LedgerInstigatorType::Player;
+            request._reason = "iap.withdraw";
+            request._memo   = redeem._memo;
+            request.setPlayerInstigator( input._accountID, input._now );
             outReply._withdrawnList.clear();
             const bool bOtherPurchaser = ContainerUtil::containsIf( redeem._postings, [&account]( const LedgerPosting& posting )
             { return posting._to != account; } );

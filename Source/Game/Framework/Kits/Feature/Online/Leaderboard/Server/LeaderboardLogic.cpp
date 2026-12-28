@@ -332,30 +332,6 @@ namespace sw
                     }
                 }
             }
-
-            /** @brief @p prefix 아래의 점수를 모두 읽습니다. 배치마다 커서를 씁니다. */
-            [[nodiscard]] static bool readAllScores( IServiceStoreConnection& connection, const string& prefix, vector<LeaderboardScoreRow>& outScores )
-            {
-                string cursor;
-                while ( true )
-                {
-                    vector<ServiceRecord> records;
-                    if ( ServiceRecordReader::readPage( connection, LeaderboardLogic::getScoreTable(), prefix, cursor, kRebuildBatch, SortOrder::Ascending, records )._result != ServiceStoreResult::Ok )
-                        return false;
-                    for ( const ServiceRecord& record : records )
-                    {
-                        LeaderboardScoreRow row;
-                        string_view         boardID;
-                        uint64              periodID = 0;
-                        const bool          bParsed  = LeaderboardScoreKey::tryParse( record._key, boardID, periodID, row._accountID ) && decodeScore( record, row._score );
-                        if ( bParsed )
-                            outScores.push_back( row );
-                    }
-                    if ( static_cast<int32>( records.size() ) < kRebuildBatch )
-                        return true;
-                    cursor = records.back()._key;
-                }
-            }
         };
 
         /** @brief 순위 규칙 하나입니다. 정렬 방향으로 세우고 같은 점수는 계정 id 오름차순입니다. 다시 돌아도 같은 순위여야 하고, 캐시 순위(`makeRankMember`)도 이 순서입니다. */
@@ -760,7 +736,17 @@ namespace sw
             static LeaderboardRead<vector<LeaderboardScoreRow>> readScores( IServiceStoreConnection& connection, const string& scorePrefix )
             {
                 LeaderboardRead<vector<LeaderboardScoreRow>> read;
-                if ( LeaderboardLogicInternal::readAllScores( connection, scorePrefix, read._value ) )
+                const ServiceStoreResult                     listed = ServiceRecordReader::visitAll( connection, LeaderboardLogic::getScoreTable(), scorePrefix, LeaderboardLogicInternal::kRebuildBatch,
+                                                                                                     [&read]( const ServiceRecord& record )
+                {
+                    LeaderboardScoreRow row;
+                    string_view         boardID;
+                    uint64              periodID = 0;
+                    if ( LeaderboardScoreKey::tryParse( record._key, boardID, periodID, row._accountID ) && LeaderboardLogicInternal::decodeScore( record, row._score ) )
+                        read._value.push_back( row );
+                    return true;
+                } );
+                if ( listed == ServiceStoreResult::Ok )
                     read._result = LeaderboardResult::Ok;
                 return read;
             }
@@ -1386,11 +1372,11 @@ namespace sw
         const LeaderboardSortOrder order  = pBoard != nullptr ? pBoard->_order : LeaderboardSortOrder::Descending;
         for ( const LeaderboardScoreRow& row : scores )
         {
-            _dependencies._pRouter->submit( CacheRequest::makeScoreSet( rankKey, LeaderboardLogicInternal::makeRankMember( row._accountID ), toCacheScore( order, row._score ) ) );
+            submitCacheScore( rankKey, row._accountID, toCacheScore( order, row._score ) ); // 기다리던 목록은 위에서 뺐으므로 늦은 쓰기로 다시 쌓이지 않는다
         }
         for ( const LeaderboardScoreRow& row : lateWrites ) // 다시 채우는 동안 쓴 점수이다. 영속 저장소에서 읽은 이전 값을 덮으며 이미 캐시 점수이다
         {
-            _dependencies._pRouter->submit( CacheRequest::makeScoreSet( rankKey, LeaderboardLogicInternal::makeRankMember( row._accountID ), row._score ) );
+            submitCacheScore( rankKey, row._accountID, row._score );
         }
         // 기간 보드면 다시 채운 집합과 준비 표시도 기간이 끝나면 사라지게 한다(0 이면 만료 없음).
         const Duration expireAfter = pBoard != nullptr ? computeRankRetention( *pBoard, waitingList.front()._periodID, waitingList.front()._now ) : Duration::zero();

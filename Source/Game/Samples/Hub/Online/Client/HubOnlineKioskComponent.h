@@ -45,7 +45,7 @@ namespace sw
         void onBeginPlay() override;
         void onEndPlay() override;
 
-        /** @brief 화면을 열고 우편 목록 · 창고를 새로 청합니다. 온라인 세션이 없으면 false 입니다. */
+        /** @brief 화면을 열고 이 창구의 목록을 새로 청합니다. 온라인 세션이 없으면 false 입니다. */
         [[nodiscard]] FUNCTION( Category = "Demo", Exec )
         bool openPanel();
         /** @brief 화면의 @p row 번째 줄 단추와 같은 길입니다. 머리 줄 · 없는 줄이면 false 입니다. */
@@ -64,7 +64,7 @@ namespace sw
         int32 countPanelRows() const { return static_cast<int32>( _rows.size() ); }
 
         // 줄 명령이다. 줄(`PanelRow::_command`)이 함수 이름으로 부른다(`RowPanelScreen::runCommand`) — 명령을 더하면 여기 함수 하나를 더하고 줄이 그 이름을 싣는다.
-        // `pickAction` 이 이 이름을 받는다. @p argument 는 마지막에 만든 줄이 가리키는 소포 · 받는 이 · 길드 대상의 자리(`_shownList*`)이거나 채널 번호다. 로그인한 세션 · 대상이 없으면 false 이고, 요청의 결과는 서버 답이 알린다.
+        // `pickAction` 이 이 이름을 받는다. @p argument 는 마지막에 만든 줄이 가리키는 소포 · 받는 이 · 길드 · 방 대상의 자리(`_shown*`)이거나 채널 번호다. 로그인한 세션 · 대상이 없으면 false 이고, 요청의 결과는 서버 답이 알린다.
         FUNCTION( Category = "Online Counter Row", Tooltip = "Request the lists of this counter again" )
         bool refresh( const hashed_string& id, int32 argument );
         FUNCTION( Category = "Online Counter Row", Tooltip = "Claim the shown parcel of index argument" )
@@ -147,11 +147,11 @@ namespace sw
         void populateGuildRows( OnlineSessionSubsystem& session, const HubGuildModel& model );
         /** @brief 줄 하나를 붙입니다. @p pCommand 는 누르면 부를 줄 명령 함수 이름이고, 없으면 글자 줄입니다. */
         void addRow( string label, const utf8* pCommand, int32 argument );
-        /** @brief 길드 줄의 @p argument 자리가 가리키는 길드 · 계정입니다. 없는 자리면 0 입니다. */
+        /** @brief 길드 · 방 줄의 @p argument 자리가 가리키는 길드 · 계정 · 로비입니다. 없는 자리면 0 입니다. */
         uint64 findShownID( int32 argument ) const;
         /** @brief 길드 줄의 @p argument 자리가 가리키는 버프 · 거점 · 자산 id 입니다. 없는 자리면 빈 글입니다. */
         string findShownName( int32 argument ) const;
-        /** @brief 누르면 @p id · @p name 을 쓰는 길드 줄을 붙입니다. 줄의 `_argument` 는 그 둘의 자리입니다. */
+        /** @brief 누르면 @p id · @p name 을 쓰는 길드 · 방 줄을 붙입니다. 줄의 `_argument` 는 그 둘의 자리입니다. */
         void               addTargetRow( string label, const utf8* pCommand, uint64 id, string name = string{} );
         string             getTypedText() const; ///< 열린 화면의 글 칸. 화면이 없으면 빈 글
         uint64             computeRevision() const;
@@ -189,7 +189,7 @@ namespace sw
         PROPERTY( Transient )
         vector<string> _shownRecipients; ///< 줄의 `_argument` 가 가리키는 받는 이
         PROPERTY( Transient )
-        vector<uint64> _shownIDs; ///< 길드 줄의 `_argument` 가 가리키는 길드 · 계정
+        vector<uint64> _shownIDs; ///< 길드 · 방 줄의 `_argument` 가 가리키는 길드 · 계정 · 로비
         PROPERTY( Transient )
         vector<string> _shownNames; ///< 길드 줄의 `_argument` 가 가리키는 버프 · 거점 · 자산 id
         PROPERTY( Transient )
