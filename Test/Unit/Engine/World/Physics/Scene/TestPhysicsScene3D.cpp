@@ -1,8 +1,10 @@
 // PhysicsScene3DTest — 3D 물리 씬의 용량 설정 · 임시 블록 폴백(감사 S-2), 캐릭터 속 바디 · 캐릭터끼리 막기(S-7), 캐릭터 일괄 이동 · 청크 결정성(S-8, PhysicsCharacterTest). 디바이스 없음(nogpu).
 #include "pch.h"
 
+#include "Core/Base/BuildConfig.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
@@ -113,6 +115,24 @@ namespace
             return pScene->getBodyTransform( crateBody, outCratePosition, crateRotation );
         }
     };
+
+    /** @brief 이 스레드가 켠 동안 새 힙 블록을 0xFF(float NaN) 로 채우는 할당 관찰자입니다 — 값을 정하지 않고 읽는 칸을 늘 드러낸다. */
+    thread_local bool   t_bFillNewBlocks = false;
+    thread_local uint32 t_filledBlockCount = 0;
+
+    void fillNewBlock( const void* pPointer, size_t size, MemoryTag )
+    {
+        if ( t_bFillNewBlocks == false )
+            return;
+        Memory::set( const_cast<void*>( pPointer ), 0xFF, size );
+        ++t_filledBlockCount;
+    }
+
+    void ignoreFree( const void*, MemoryTag )
+    {
+    }
+
+    constexpr MemoryAllocationHook kNaNFillHook{ &fillNewBlock, &ignoreFree };
 } // namespace
 
 /**
@@ -1714,6 +1734,50 @@ SW_TEST_CASE( PhysicsScene3DTest, SimulationStateRoundTripsToSameBytes )
         SW_REQUIRE_TRUE( pScene->saveSimulationState( stateAgain ) );
         SW_EXPECT_TRUE( stateAgain == state );
     }
+}
+
+/**
+ * @brief [PhysicsScene3DTest] 짐이 하나인 도르래(윈치)는 관절의 새 힙 블록에 NaN 비트가 남아 있어도 짐을 매달아 둔다
+ * @details Jolt 5.7.0 `PulleyConstraint` 는 정적 바디 쪽 야코비안 칸을 채우지 않고 읽는다(`JoltPhysicsScene.cpp` 의 `findSingleLoadRope`). 그 구속으로 되돌리면 자리가 NaN 이 된다.
+ *          배포본은 할당 관찰자가 없어 블록을 채우지 않는다.
+ */
+SW_TEST_CASE( PhysicsScene3DTest, SingleLoadPulleySurvivesNaNHeap )
+{
+    const unique_ptr<IPhysicsScene3D> pScene = engine::getSubsystem<PhysicsSubsystem>().createScene3D();
+    SW_REQUIRE_NOT_NULL( pScene.get() );
+    PhysicsBodyDesc3D box;
+    box._shapeList.push_back( PhysicsShapeDesc3D{} );
+    box._shapeList[0]._type        = PhysicsShapeType3D::Box;
+    box._shapeList[0]._halfExtents = float3{ 0.5f, 0.5f, 0.5f };
+    box._type                      = PhysicsBodyType::Dynamic;
+    box._mass                      = 10.0f;
+    const PhysicsBodyHandle load   = pScene->createBody( box );
+    SW_REQUIRE_TRUE( load.isValid() );
+
+    PhysicsJointDesc3D rope;
+    rope._type    = PhysicsJointType::Pulley;
+    rope._bodyA   = load;
+    rope._anchor  = float3{ 0.0f, 0.5f, 0.0f };
+    rope._anchorB = rope._fixedPointA = rope._fixedPointB = float3{ 0.0f, 4.0f, 0.0f };
+
+    Memory::AllocationObserverSubscription fill = Memory::registerAllocationObserver( &kNaNFillHook );
+    t_filledBlockCount                          = 0;
+    t_bFillNewBlocks                            = true;
+    const PhysicsJointHandle joint              = pScene->createJoint( rope );
+    t_bFillNewBlocks                            = false;
+    fill.reset();
+    SW_REQUIRE_TRUE( joint.isValid() );
+    SW_EXPECT_TRUE( build::kShipping || t_filledBlockCount > 0 );
+
+    for ( uint32 step = 0; step < 120; ++step )
+    {
+        pScene->step( TestPhysicsScene3DInternal::kFrame );
+    }
+    float3     position{};
+    quaternion rotation{};
+    SW_REQUIRE_TRUE( pScene->getBodyTransform( load, position, rotation ) );
+    SW_EXPECT_TRUE( MathUtil::isFinite( position._y ) );
+    SW_EXPECT_NEAR( 0.0f, position._y, 0.25f ); // 로프가 없으면 2 초에 약 20 m 떨어진다
 }
 
 SW_TEST_FILE_END()
