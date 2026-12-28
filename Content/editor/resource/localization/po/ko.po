@@ -3845,14 +3845,12 @@ msgctxt "EdStatus.NotSavedIssue"
 msgid "Not saved: {reason}"
 msgstr "저장하지 않았습니다: {reason}"
 
-#: Source/Editor/Panels/Asset/Physics/Model/CollisionResponseEditModel.cpp
-#: Source/Editor/Panels/Asset/Physics/Model/DestructionPreviewViewModel.cpp
+#: Source/Editor/Base/Commands/Asset/EditorToolAssetCommands.cpp
 msgctxt "EdStatus.NotSavedReadOnly"
 msgid "Not saved: the file is read-only or changed on disk"
 msgstr "저장하지 않았습니다: 파일이 읽기 전용이거나 디스크에서 바뀌었습니다"
 
-#: Source/Editor/Panels/Asset/Physics/Model/CollisionResponseEditModel.cpp
-#: Source/Editor/Panels/Asset/Physics/Model/DestructionPreviewViewModel.cpp
+#: Source/Editor/Base/Commands/Asset/EditorToolAssetCommands.cpp
 msgctxt "EdStatus.NotSavedWriteFailed"
 msgid "Not saved: the file could not be written (see the log)"
 msgstr "저장하지 않았습니다: 파일을 쓰지 못했습니다(로그를 확인하십시오)"
@@ -3950,9 +3948,8 @@ msgctxt "EdStatus.SaveFailedSeeLog"
 msgid "Save failed - see the log"
 msgstr "저장하지 못했습니다 — 로그를 보세요"
 
+#: Source/Editor/Base/Commands/Asset/EditorToolAssetCommands.cpp
 #: Source/Editor/Panels/Asset/Animation/Model/FacialEditModel.cpp
-#: Source/Editor/Panels/Asset/Physics/Model/CollisionResponseEditModel.cpp
-#: Source/Editor/Panels/Asset/Physics/Model/DestructionPreviewViewModel.cpp
 #: Source/Editor/Panels/Asset/Physics/Model/RagdollPreviewViewModel.cpp
 #: Source/Editor/Panels/Asset/Prefab/Model/PrefabEditorViewModel.cpp
 #: Source/Editor/Panels/Asset/VFX/Model/VFXPreviewViewModel.cpp

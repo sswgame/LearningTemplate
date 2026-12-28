@@ -3878,14 +3878,12 @@
 		</entry>
 		<entry key="EdStatus.NotSavedReadOnly" source="Not saved: the file is read-only or changed on disk">
 			<origins>
-				<item>Source/Editor/Panels/Asset/Physics/Model/CollisionResponseEditModel.cpp</item>
-				<item>Source/Editor/Panels/Asset/Physics/Model/DestructionPreviewViewModel.cpp</item>
+				<item>Source/Editor/Base/Commands/Asset/EditorToolAssetCommands.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdStatus.NotSavedWriteFailed" source="Not saved: the file could not be written (see the log)">
 			<origins>
-				<item>Source/Editor/Panels/Asset/Physics/Model/CollisionResponseEditModel.cpp</item>
-				<item>Source/Editor/Panels/Asset/Physics/Model/DestructionPreviewViewModel.cpp</item>
+				<item>Source/Editor/Base/Commands/Asset/EditorToolAssetCommands.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdStatus.PhysicsAssetReadFailed" source="The physics asset could not be read - see the log">
@@ -3985,9 +3983,8 @@
 		</entry>
 		<entry key="EdStatus.Saved" source="Saved">
 			<origins>
+				<item>Source/Editor/Base/Commands/Asset/EditorToolAssetCommands.cpp</item>
 				<item>Source/Editor/Panels/Asset/Animation/Model/FacialEditModel.cpp</item>
-				<item>Source/Editor/Panels/Asset/Physics/Model/CollisionResponseEditModel.cpp</item>
-				<item>Source/Editor/Panels/Asset/Physics/Model/DestructionPreviewViewModel.cpp</item>
 				<item>Source/Editor/Panels/Asset/Physics/Model/RagdollPreviewViewModel.cpp</item>
 				<item>Source/Editor/Panels/Asset/Prefab/Model/PrefabEditorViewModel.cpp</item>
 				<item>Source/Editor/Panels/Asset/VFX/Model/VFXPreviewViewModel.cpp</item>

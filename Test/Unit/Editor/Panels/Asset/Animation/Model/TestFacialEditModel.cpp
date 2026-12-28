@@ -19,6 +19,7 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Editor/Base/Asset/EditorScratchDomain.h"
+#include "Unit/Editor/Base/Workspace/EditorTestWorkspace.h"
 
 SW_TEST_FILE_BEGIN( TestFacialEditModel )
 
@@ -77,6 +78,7 @@ SW_TEST_CASE( FacialEditModelTest, TargetWeightEditFollowsTheUndoText )
     const string                    assetID = Internal::writeRig( domain, "edit.facial.xml", Internal::kRig );
 
     FacialEditModel model;
+    model.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
     SW_REQUIRE_TRUE( model.loadDocument( assetID ) == ToolAssetLoadResult::Loaded );
     SW_REQUIRE_TRUE( model.isEditable() );
     SW_REQUIRE_EQUAL( size_t{ 3 }, model.getPoseRows().size() );
@@ -96,7 +98,7 @@ SW_TEST_CASE( FacialEditModelTest, TargetWeightEditFollowsTheUndoText )
     const string after = model.captureText();
     SW_EXPECT_FALSE( before == after );
     SW_EXPECT_TRUE( StringUtil::contains( after, "시험 리그", TextCase::Exact ) ); // 고치지 않은 글(주석)은 그대로다
-    model.setTargetWeight( 7, 0.5f );                                                // 없는 타깃 — 아무것도 고치지 않는다
+    model.setTargetWeight( 7, 0.5f );                                              // 없는 타깃 — 아무것도 고치지 않는다
     SW_EXPECT_TRUE( model.captureText() == after );
 
     SW_REQUIRE_TRUE( model.applyText( before ) ); // 되돌리기
@@ -116,6 +118,7 @@ SW_TEST_CASE( FacialEditModelTest, DuplicateAndRemoveKeepOnePosePerList )
     const string                    assetID = Internal::writeRig( domain, "poses.facial.xml", Internal::kRig );
 
     FacialEditModel model;
+    model.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
     SW_REQUIRE_TRUE( model.loadDocument( assetID ) == ToolAssetLoadResult::Loaded );
     model.togglePose( 0 ); // Happy — 표정은 하나뿐이다
     SW_EXPECT_FALSE( model.canRemoveSelectedPose() );
@@ -148,6 +151,7 @@ SW_TEST_CASE( FacialEditModelTest, SavedRigIsWhatTheRuntimeReads )
 
     AssetWriter     writer{ AssetWriteBaseline::Captured };
     FacialEditModel model;
+    model.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
     SW_REQUIRE_TRUE( model.loadDocument( assetID ) == ToolAssetLoadResult::Loaded );
     model.togglePose( 2 ); // 비즘 AA
     model.setTargetWeight( 0, 0.5f );
@@ -163,6 +167,7 @@ SW_TEST_CASE( FacialEditModelTest, SavedRigIsWhatTheRuntimeReads )
     SW_EXPECT_NEAR( 1.0f, rig.getExpressions()[0]._targets[0]._weight, 1e-6f ); // 고치지 않은 포즈
 
     FacialEditModel reopened;
+    reopened.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
     SW_REQUIRE_TRUE( reopened.loadDocument( assetID ) == ToolAssetLoadResult::Loaded );
     SW_REQUIRE_TRUE( reopened.saveDocument( writer ) );
     SW_EXPECT_TRUE( Internal::readDisk( domain, "saved.facial.xml" ) == saved );
@@ -180,6 +185,7 @@ SW_TEST_CASE( FacialEditModelTest, RigBreakingARuleIsNotOpened )
     const string                    sameNamesID = Internal::writeRig( domain, "same_names.facial.xml", kSameNames );
 
     FacialEditModel model;
+    model.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
     SW_REQUIRE_TRUE( model.loadDocument( validID ) == ToolAssetLoadResult::Loaded );
     SW_EXPECT_TRUE( model.loadDocument( sameNamesID ) == ToolAssetLoadResult::Malformed );
     SW_EXPECT_TRUE( model.isEditable() );
@@ -197,6 +203,7 @@ SW_TEST_CASE( FacialEditModelTest, RuleBreakingEditIsNotSaved )
     const string                    assetID = Internal::writeRig( domain, "renamed.facial.xml", Internal::kRig );
 
     FacialEditModel model;
+    model.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
     SW_REQUIRE_TRUE( model.loadDocument( assetID ) == ToolAssetLoadResult::Loaded );
     model.togglePose( 0 );
     model.duplicateSelectedPose();
@@ -217,13 +224,14 @@ SW_TEST_CASE( FacialEditModelTest, RuleBreakingEditIsNotSaved )
  */
 SW_TEST_CASE( FacialEditModelTest, TrackTimePicksTheStrongestNonSilentViseme )
 {
-    constexpr string_view kTrack = "<VisemeTrack _frameRate=\"10\"><_visemes><item>sil</item><item>AA</item><item>EE</item></_visemes>"
-                                   "<_frames><Frame>1,0,0</Frame><Frame>0.4,0.6,0</Frame><Frame>0.2,0.1,0.7</Frame></_frames></VisemeTrack>";
+    constexpr string_view           kTrack = "<VisemeTrack _frameRate=\"10\"><_visemes><item>sil</item><item>AA</item><item>EE</item></_visemes>"
+                                             "<_frames><Frame>1,0,0</Frame><Frame>0.4,0.6,0</Frame><Frame>0.2,0.1,0.7</Frame></_frames></VisemeTrack>";
     const test::EditorScratchDomain domain;
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( domain.makeDiskPath( "voice" ) ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "voice/line.visemes.xml" ), kTrack ).has_value() );
 
     FacialEditModel model;
+    model.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
     model.setTrackTime( 0.1f ); // 읽은 트랙이 없다
     SW_EXPECT_EQUAL( 0u, model.getTrackFrameCount() );
     SW_EXPECT_NEAR( 0.0f, model.getTrackTime(), 1e-6f );
@@ -240,7 +248,7 @@ SW_TEST_CASE( FacialEditModelTest, TrackTimePicksTheStrongestNonSilentViseme )
     SW_EXPECT_TRUE( string_view{ model.getTrackVisemeName() } == "EE" );
     model.setTrackTime( 99.0f );
     SW_EXPECT_NEAR( 0.3f, model.getTrackTime(), 1e-5f ); // 세 프레임 · 10 fps
-    SW_EXPECT_EQUAL( 2u, model.getTrackViseme() );         // 끝에서도 마지막 프레임의 입 모양이다(무음이 아니다)
+    SW_EXPECT_EQUAL( 2u, model.getTrackViseme() );       // 끝에서도 마지막 프레임의 입 모양이다(무음이 아니다)
     (void)FileUtil::removeFile( domain.makeDiskPath( "voice/line.visemes.xml" ) );
 }
 
@@ -264,6 +272,7 @@ SW_TEST_CASE( FacialEditModelTest, HeadWithItsOwnRigShowsTheEditedRig )
     SW_REQUIRE_NOT_NULL( pScene );
     {
         FacialEditModel model;
+        model.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
         SW_EXPECT_TRUE( model.loadDocument( assetID ) == ToolAssetLoadResult::Loaded );
         model.editBodyPrefabPath() = test::EditorScratchDomain::makeID( "head.prefab.xml" );
         model.commitBodyPrefabPath();
@@ -309,6 +318,7 @@ SW_TEST_CASE( FacialEditModelTest, InheritedPoseEditReachesTheFile )
     const string childID = Internal::writeRig( domain, "child.facial.xml", child );
 
     FacialEditModel model;
+    model.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
     SW_REQUIRE_TRUE( model.loadDocument( childID ) == ToolAssetLoadResult::Loaded );
     SW_REQUIRE_TRUE( model.isEditable() );
     SW_REQUIRE_EQUAL( size_t{ 3 }, model.getPoseRows().size() );

@@ -14,9 +14,9 @@
 #include "Engine/World/Destruction/Fracture/FractureSettings.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
-
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Editor/Base/Asset/EditorScratchDomain.h"
+#include "Unit/Editor/Base/Workspace/EditorTestWorkspace.h"
 
 SW_TEST_FILE_BEGIN( TestDestructionPreviewViewModel )
 
@@ -48,11 +48,11 @@ namespace
     {
         const span<const DestructionProfileSection> sections = DestructionProfileSection::getAll();
         size_t                                      index    = 0;
-        while ( index + 1 < sections.size() && sections[index]._pGetType()!= TParams::StaticType() )
+        while ( index + 1 < sections.size() && sections[index]._pGetType() != TParams::StaticType() )
         {
             ++index;
         }
-        SW_EXPECT_TRUE( sections[index]._pGetType()== TParams::StaticType() );
+        SW_EXPECT_TRUE( sections[index]._pGetType() == TParams::StaticType() );
         return sections[index];
     }
 
@@ -85,6 +85,7 @@ SW_TEST_CASE( DestructionPreviewViewModelTest, OpensTheFileTextAndMissingIsANewD
 {
     const test::EditorScratchDomain domain;
     DestructionPreviewViewModel     model;
+    model.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
     (void)openTestProfile( domain, model, "open.destruction.xml" );
     SW_EXPECT_TRUE( string_view{ model.captureText() } == kProfileText );
     SW_REQUIRE_EQUAL( size_t{ 2 }, model.getStrainThresholdList().size() );
@@ -94,6 +95,7 @@ SW_TEST_CASE( DestructionPreviewViewModelTest, OpensTheFileTextAndMissingIsANewD
     SW_EXPECT_NEAR( 120.0f, pLinks->_strength, 1e-5f );
 
     DestructionPreviewViewModel fresh;
+    fresh.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
     SW_EXPECT_TRUE( fresh.loadDocument( test::EditorScratchDomain::makeID( "not_there.destruction.xml" ) ) == ToolAssetLoadResult::Missing );
     const DestructionProfile defaults{};
     const DestructionProfile created = readProfile( fresh.captureText() );
@@ -109,6 +111,7 @@ SW_TEST_CASE( DestructionPreviewViewModelTest, EditingASectionRewritesOnlyThatEl
 {
     const test::EditorScratchDomain domain;
     DestructionPreviewViewModel     model;
+    model.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
     (void)openTestProfile( domain, model, "edit.destruction.xml" );
     const string before = model.captureText();
 
@@ -139,6 +142,7 @@ SW_TEST_CASE( DestructionPreviewViewModelTest, EditingAnUnwrittenSectionAddsItsE
 {
     const test::EditorScratchDomain domain;
     DestructionPreviewViewModel     model;
+    model.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
     (void)openTestProfile( domain, model, "network.destruction.xml" );
     DestructionNetworkParams* const pNetwork = editSection<DestructionNetworkParams>( model );
     SW_REQUIRE_NOT_NULL( pNetwork );
@@ -152,12 +156,13 @@ SW_TEST_CASE( DestructionPreviewViewModelTest, StrainThresholdsEditAddAndRemove 
 {
     const test::EditorScratchDomain domain;
     DestructionPreviewViewModel     model;
+    model.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
     (void)openTestProfile( domain, model, "strain.destruction.xml" );
 
     model.setStrainThreshold( 1, 40.0f );
     SW_EXPECT_NEAR( 40.0f, readProfile( model.captureText() )._strainThresholds[1], 1e-5f );
     const string edited = model.captureText();
-    model.setStrainThreshold( 1, 0.0f ); // 0 이하는 프로필이 읽지 않는다
+    model.setStrainThreshold( 1, 0.0f );  // 0 이하는 프로필이 읽지 않는다
     model.setStrainThreshold( 7, 10.0f ); // 없는 깊이
     SW_EXPECT_EQUAL( edited, model.captureText() );
 
@@ -177,6 +182,7 @@ SW_TEST_CASE( DestructionPreviewViewModelTest, UnreadableUndoTextIsRefused )
 {
     const test::EditorScratchDomain domain;
     DestructionPreviewViewModel     model;
+    model.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
     (void)openTestProfile( domain, model, "refuse.destruction.xml" );
     SW_EXPECT_LOG( "Destruction.ElementRepeated" );
     SW_EXPECT_LOG( "DestructionPreview.UndoSnapshotUnreadable" );
@@ -190,8 +196,9 @@ SW_TEST_CASE( DestructionPreviewViewModelTest, SavedProfileRoundTripsToTheSameBy
 {
     const test::EditorScratchDomain domain;
     DestructionPreviewViewModel     model;
-    const string                    assetID  = openTestProfile( domain, model, "roundtrip.destruction.xml" );
-    const optional<DiskPath>        diskPath = EditorPaths::resolveWritePath( assetID );
+    model.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
+    const string             assetID  = openTestProfile( domain, model, "roundtrip.destruction.xml" );
+    const optional<DiskPath> diskPath = EditorPaths::resolveWritePath( assetID );
     SW_REQUIRE_TRUE( diskPath.has_value() );
     model.setStrainThreshold( 0, 45.5f );
     model.addStrainThreshold();
@@ -204,6 +211,7 @@ SW_TEST_CASE( DestructionPreviewViewModelTest, SavedProfileRoundTripsToTheSameBy
     SW_REQUIRE_TRUE( FileUtil::readTextFile( *diskPath, firstSave ).has_value() );
 
     DestructionPreviewViewModel reopened;
+    reopened.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
     SW_REQUIRE_TRUE( reopened.loadDocument( assetID ) == ToolAssetLoadResult::Loaded );
     SW_REQUIRE_EQUAL( size_t{ 3 }, reopened.getStrainThresholdList().size() );
     SW_EXPECT_NEAR( 45.5f, reopened.getStrainThresholdList()[0], 1e-4f );
@@ -217,6 +225,7 @@ SW_TEST_CASE( DestructionPreviewViewModelTest, SavedProfileRoundTripsToTheSameBy
 SW_TEST_CASE( DestructionPreviewViewModelTest, NoSceneHasNoSubject )
 {
     DestructionPreviewViewModel model;
+    model.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
     model.editSubjectMeshPath() = "dev/editor/models/fracture/crate_medium.mesh";
     model.commitSubjectMeshPath();
     model.syncSubject( nullptr, "engine/destruction/wood.destruction.xml" );
@@ -328,6 +337,7 @@ SW_TEST_CASE( DestructionPreviewViewModelTest, FractureOverrideTextCarriesEveryF
 SW_TEST_CASE( DestructionPreviewViewModelTest, RebuildingTheFractureNeedsASubject )
 {
     DestructionPreviewViewModel model;
+    model.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
     SW_EXPECT_FALSE( model.rebuildFracture() );
     SW_EXPECT_FALSE( model.getStatus().empty() );
 }

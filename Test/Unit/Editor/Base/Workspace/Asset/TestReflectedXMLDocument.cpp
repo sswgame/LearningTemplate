@@ -14,6 +14,7 @@
 
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Editor/Base/Workspace/EditorTestWorkspace.h"
 
 SW_TEST_FILE_BEGIN( TestReflectedXMLDocument )
 
@@ -78,6 +79,7 @@ SW_TEST_CASE( ReflectedXMLDocumentTest, CommitsOnlyTheEditedProperty )
 {
     using Internal = ReflectedXMLDocumentTestInternal;
     ReflectedXMLDocument document;
+    document.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
     SW_REQUIRE_TRUE( document.load( *VFXEffectDef::StaticType(), Internal::kEffect, "test" ).has_value() );
     SW_REQUIRE_TRUE( document.isEditable() );
 
@@ -107,6 +109,7 @@ SW_TEST_CASE( ReflectedXMLDocumentTest, FailedLoadKeepsThePreviousDocument )
 {
     using Internal = ReflectedXMLDocumentTestInternal;
     ReflectedXMLDocument document;
+    document.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
     SW_REQUIRE_TRUE( document.load( *VFXEffectDef::StaticType(), Internal::kEffect, "test" ).has_value() );
     const string before = document.getText();
     SW_EXPECT_FALSE( document.load( *VFXEffectDef::StaticType(), "<VFXEffectDef", "broken" ).has_value() );
@@ -122,6 +125,7 @@ SW_TEST_CASE( ReflectedXMLDocumentTest, EmptyDocumentDoesNotOverwriteTheAsset )
     SW_REQUIRE_TRUE( FileUtil::writeFile( path, Internal::kEffect ).has_value() );
     AssetWriter          writer{ AssetWriteBaseline::Captured };
     ReflectedXMLDocument document;
+    document.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
     SW_REQUIRE_TRUE( document.load( *VFXEffectDef::StaticType(), Internal::kEffect, "test" ).has_value() );
     document.clear(); // 뷰모델이 다음 에셋의 원문을 열지 못했을 때와 같다
 
@@ -140,6 +144,7 @@ SW_TEST_CASE( ReflectedXMLDocumentTest, DuplicateRemoveAndUndoText )
 {
     using Internal = ReflectedXMLDocumentTestInternal;
     ReflectedXMLDocument document;
+    document.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
     SW_REQUIRE_TRUE( document.load( *VFXEffectDef::StaticType(), Internal::kEffect, "test" ).has_value() );
     SW_EXPECT_TRUE( document.duplicateItem( Internal::kList, 0, "_name" ) );
     SW_REQUIRE_EQUAL( size_t{ 3 }, Internal::getEffect( document )._emitters.size() );
@@ -160,6 +165,7 @@ SW_TEST_CASE( ReflectedXMLDocumentTest, InheritedDocumentWritesOnlyTheDifference
 {
     using Internal = ReflectedXMLDocumentTestInternal;
     ReflectedXMLDocument document;
+    document.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
     SW_REQUIRE_TRUE( document.load( *VFXEffectDef::StaticType(), "<VFXEffectDef _base=\"engine/vfx/sparks/default.vfx.xml\" />", "test" ).has_value() );
     SW_EXPECT_EQUAL( string( "engine/vfx/sparks/default.vfx.xml" ), document.getBaseID() );
     SW_REQUIRE_TRUE( document.isEditable() );
@@ -189,6 +195,7 @@ SW_TEST_CASE( ReflectedXMLDocumentTest, InheritedItemsDuplicateAndRemove )
 {
     using Internal = ReflectedXMLDocumentTestInternal;
     ReflectedXMLDocument document;
+    document.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
     SW_REQUIRE_TRUE( document.load( *VFXEffectDef::StaticType(), "<VFXEffectDef _base=\"engine/vfx/sparks/default.vfx.xml\" />", "test" ).has_value() );
     const size_t           parentCount  = Internal::getEffect( document )._emitters.size();
     const optional<uint32> emitterIndex = Internal::findEmitter( Internal::getEffect( document ), "Sparks" );

@@ -7,6 +7,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Editor/Base/Asset/AssetWriter.h"
+#include "Editor/Base/Commands/Asset/EditorToolAssetCommands.h"
 #include "Editor/Base/Workspace/Asset/CatalogXMLText.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/Undo/DocumentEditRecorder.h"
@@ -102,18 +103,8 @@ namespace sw::editor
     bool CollisionResponseEditModel::saveDocument( AssetWriter& writer, const DiskPath& diskPath )
     {
         const AssetWriteResult written = writer.writeText( diskPath, _text );
-        if ( written == AssetWriteResult::Refused )
-        {
-            _status = SW_LOCKEY( "EdStatus", "NotSavedReadOnly" );
-            return false;
-        }
-        if ( written == AssetWriteResult::Failed )
-        {
-            _status = SW_LOCKEY( "EdStatus", "NotSavedWriteFailed" );
-            return false;
-        }
-        _status = SW_LOCKEY( "EdStatus", "Saved" );
-        return true;
+        _status                        = EditorToolAssetCommands::describeWriteResult( written );
+        return written == AssetWriteResult::Written;
     }
 
     bool CollisionResponseEditModel::applyText( string_view text )
@@ -206,8 +197,7 @@ namespace sw::editor
             _status = SW_LOCKEY( "EdStatus", "CollisionResponseNotWritten" );
             return false;
         }
-        if ( _pEditRecorder != nullptr ) // 테스트는 창구 없이 부른다
-            _pEditRecorder->notifyEdited( "Set Collision Response" );
+        getEditRecorder().notifyEdited( "Set Collision Response" );
         return true;
     }
 

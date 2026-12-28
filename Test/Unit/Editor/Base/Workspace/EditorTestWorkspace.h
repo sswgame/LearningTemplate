@@ -1,6 +1,6 @@
 /**
  * @file EditorTestWorkspace.h
- * @brief 에디터 테스트가 함께 쓰는 되돌리기 한도 · 미리보기 선택 준비 · 맡김 칸 대역입니다.
+ * @brief 에디터 테스트가 함께 쓰는 되돌리기 한도 · 편집 알림 창구 · 미리보기 선택 준비 · 맡김 칸 대역입니다.
  */
 #pragma once
 #include "Core/Container/map.h"
@@ -9,6 +9,7 @@
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Base/Workspace/Undo/CommandStack.h"
+#include "Editor/Base/Workspace/Undo/DocumentEditRecorder.h"
 #include "Editor/Base/Workspace/Undo/EditorUndoHistorySubsystem.h"
 
 #include "Engine/Base/Module/IModuleStateTable.h"
@@ -48,11 +49,18 @@ namespace sw::test
             return editor::EditorUndoHistorySubsystem::makeConfiguredLimit( editor::getSubsystem<editor::EditorToolDefaults>() );
         }
 
+        /** @brief 편집 알림을 받아 버리는 창구입니다(문서 패널 대신 — 상태가 없어 테스트 사이에 새지 않는다). */
+        [[nodiscard]] static const editor::DocumentEditRecorder& getIgnoredRecorder()
+        {
+            static const editor::DocumentEditRecorder s_recorder{ SW_DELEGATE_LAMBDA( editor::DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) };
+            return s_recorder;
+        }
+
         /**
          * @brief 미리보기 씬을 만들어 선택을 그 씬과 지역 스택에 묶고 @p body( manager, selection, stack ) 를 부릅니다.
          * @details 헤드리스 셸에는 활성 씬이 없다. 기록은 메인 스택 · 메인 씬 dirty 로 새지 않는다. 선택이 먼저 사라지고 씬을 마지막에 없앤다.
          */
-        template<typename Body>
+        template <typename Body>
         static void runWithPreviewSelection( string_view sceneName, Body&& body )
         {
             SW_REQUIRE_NOT_NULL( editor::findEditorScope() );

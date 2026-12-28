@@ -13,6 +13,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Editor/Base/Asset/EditorScratchDomain.h"
+#include "Unit/Editor/Base/Workspace/EditorTestWorkspace.h"
 
 SW_TEST_FILE_BEGIN( TestVFXPreviewViewModel )
 
@@ -24,14 +25,14 @@ SW_TEST_CASE( VFXPreviewViewModelTest, UnopenedEditCopyIsNeverSaved )
 {
     SW_EXPECT_LOG( "VFXPreview.EditCopyNotRead" );
     SW_EXPECT_LOG( "ReflectedXMLDocument.SaveRefused" ); // 거절은 편집 사본의 주인 `ReflectedXMLDocument::saveToFile` 이 한다
-    constexpr string_view kEffect = "<VFXEffectDef><_emitters>"
-                                    "<VFXEmitterDef _name=\"Sparks\" _texturePath=\"game/vfx/spark.dds\" _loopMode=\"Loop\" _maxParticles=\"8\" _duration=\"1\" _spawnRate=\"8\" _lifetimeMin=\"1\" _lifetimeMax=\"1\">"
-                                    "<_sizeOverLife><_keys><FloatCurveKey _time=\"0\" _value=\"1\"/></_keys></_sizeOverLife>"
-                                    "<_colorOverLife><_red><_keys><FloatCurveKey _time=\"0\" _value=\"1\"/></_keys></_red>"
-                                    "<_green><_keys><FloatCurveKey _time=\"0\" _value=\"1\"/></_keys></_green>"
-                                    "<_blue><_keys><FloatCurveKey _time=\"0\" _value=\"1\"/></_keys></_blue>"
-                                    "<_alpha><_keys><FloatCurveKey _time=\"0\" _value=\"1\"/></_keys></_alpha></_colorOverLife>"
-                                    "</VFXEmitterDef></_emitters></VFXEffectDef>";
+    constexpr string_view           kEffect = "<VFXEffectDef><_emitters>"
+                                              "<VFXEmitterDef _name=\"Sparks\" _texturePath=\"game/vfx/spark.dds\" _loopMode=\"Loop\" _maxParticles=\"8\" _duration=\"1\" _spawnRate=\"8\" _lifetimeMin=\"1\" _lifetimeMax=\"1\">"
+                                              "<_sizeOverLife><_keys><FloatCurveKey _time=\"0\" _value=\"1\"/></_keys></_sizeOverLife>"
+                                              "<_colorOverLife><_red><_keys><FloatCurveKey _time=\"0\" _value=\"1\"/></_keys></_red>"
+                                              "<_green><_keys><FloatCurveKey _time=\"0\" _value=\"1\"/></_keys></_green>"
+                                              "<_blue><_keys><FloatCurveKey _time=\"0\" _value=\"1\"/></_keys></_blue>"
+                                              "<_alpha><_keys><FloatCurveKey _time=\"0\" _value=\"1\"/></_keys></_alpha></_colorOverLife>"
+                                              "</VFXEmitterDef></_emitters></VFXEffectDef>";
     constexpr string_view           kBroken = "<VFXEffectDef";
     const test::EditorScratchDomain domain;
     const AbsolutePath              path    = domain.makeDiskPath( "unopened.vfx.xml" );
@@ -42,6 +43,7 @@ SW_TEST_CASE( VFXPreviewViewModelTest, UnopenedEditCopyIsNeverSaved )
     SW_REQUIRE_TRUE( pHeld != nullptr );
 
     VFXPreviewViewModel model;
+    model.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
     SW_REQUIRE_TRUE( model.loadDocument( assetID ) == ToolAssetLoadResult::Loaded );
     SW_REQUIRE_TRUE( model.isEditable() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( path, kBroken ).has_value() );
@@ -60,6 +62,7 @@ SW_TEST_CASE( VFXPreviewViewModelTest, UnopenedEditCopyIsNeverSaved )
 SW_TEST_CASE( VFXPreviewViewModelTest, SoloTogglesOneEmitter )
 {
     VFXPreviewViewModel model;
+    model.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
     SW_EXPECT_EQUAL( VFXPreviewViewModel::kNoSolo, model.getSoloEmitter() );
     SW_EXPECT_TRUE( VFXPreviewViewModel::computeEmitterEnabled( model.getSoloEmitter(), 0 ) );
     SW_EXPECT_TRUE( VFXPreviewViewModel::computeEmitterEnabled( model.getSoloEmitter(), 3 ) );

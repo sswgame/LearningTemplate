@@ -95,16 +95,6 @@ namespace sw::editor
                              std::move( readInteraction ) );
     }
 
-    template <typename TMutate>
-    void ClipTrackEditModel::commitEdit( string_view label, TMutate&& mutate )
-    {
-        (void)_state.getEditRecorder().edit( label, [&mutate]
-        {
-            mutate();
-            return true;
-        } );
-    }
-
     void ClipTrackEditModel::close()
     {
         _content = ClipTrackContent{};
@@ -344,7 +334,7 @@ namespace sw::editor
         const bool bSameValue = loopMode.has_value() && _content._loopMode.has_value() && *loopMode == *_content._loopMode;
         if ( bBothUnset || bSameValue )
             return {};
-        commitEdit( "Set Clip Loop Mode", [this, loopMode]
+        _state.getEditRecorder().edit( "Set Clip Loop Mode", [this, loopMode]
         { _content._loopMode = loopMode; } );
         return {};
     }
@@ -357,7 +347,7 @@ namespace sw::editor
             return check;
         if ( name.empty() )
             return unexpected( Error{ ErrorType::InvalidArgument, "Notify name is empty" } );
-        commitEdit( "Add Notify", [this, &name, time]
+        _state.getEditRecorder().edit( "Add Notify", [this, &name, time]
         {
             AnimationNotifyEvent event;
             event._name = name;
@@ -373,7 +363,7 @@ namespace sw::editor
         expected<void> check = validateNotifyIndex( notifyIndex );
         if ( check.has_value() == false )
             return check;
-        commitEdit( "Remove Notify", [this, notifyIndex]
+        _state.getEditRecorder().edit( "Remove Notify", [this, notifyIndex]
         { VectorUtil::removeAt( _content._notifies, notifyIndex ); } );
         _selectedNotify = kNoSelection; // 뒤 알림의 번호가 당겨진다
         return {};
@@ -386,7 +376,7 @@ namespace sw::editor
             return check;
         if ( name.empty() )
             return unexpected( Error{ ErrorType::InvalidArgument, "Notify name is empty" } );
-        commitEdit( "Rename Notify", [this, notifyIndex, &name]
+        _state.getEditRecorder().edit( "Rename Notify", [this, notifyIndex, &name]
         { _content._notifies[notifyIndex]._name = name; } );
         return {};
     }
@@ -397,7 +387,7 @@ namespace sw::editor
         { return validateNotifySpan( time, duration ); } );
         if ( check.has_value() == false )
             return check;
-        commitEdit( "Edit Notify Span", [this, notifyIndex, time, duration]
+        _state.getEditRecorder().edit( "Edit Notify Span", [this, notifyIndex, time, duration]
         {
             _content._notifies[notifyIndex]._time     = time;
             _content._notifies[notifyIndex]._duration = duration;
@@ -414,7 +404,7 @@ namespace sw::editor
             return unexpected( Error{ ErrorType::InvalidArgument, "Curve name is empty" } );
         if ( VectorUtil::containsBy<&AnimationClipCurve::_name>( _content._curves, name ) )
             return unexpected( Error{ ErrorType::AlreadyExists, "The clip data already has a curve of this name", name.view() } );
-        commitEdit( "Add Curve", [this, &name]
+        _state.getEditRecorder().edit( "Add Curve", [this, &name]
         {
             AnimationClipCurve curve;
             curve._name = name;
@@ -432,7 +422,7 @@ namespace sw::editor
             return check;
         if ( curveIndex >= _content._curves.size() )
             return unexpected( Error{ ErrorType::InvalidArgument, "Curve index is out of range" } );
-        commitEdit( "Remove Curve", [this, curveIndex]
+        _state.getEditRecorder().edit( "Remove Curve", [this, curveIndex]
         { VectorUtil::removeAt( _content._curves, curveIndex ); } );
         _selectedCurve = kNoSelection; // 뒤 곡선의 번호가 당겨진다
         _selectedKey   = kNoSelection;
@@ -458,7 +448,7 @@ namespace sw::editor
         const bool                           bSameTime = laterKey.has_value() && keys[insertAt]._time == time;
         if ( bSameTime )
             return unexpected( Error{ ErrorType::AlreadyExists, "The curve already has a key at this time" } );
-        commitEdit( "Add Curve Key", [this, curveIndex, insertAt, time, value]
+        _state.getEditRecorder().edit( "Add Curve Key", [this, curveIndex, insertAt, time, value]
         {
             vector<AnimationClipCurveKey>& editedList = _content._curves[curveIndex]._keys;
             editedList.insert( editedList.begin() + static_cast<ptrdiff_t>( insertAt ), AnimationClipCurveKey{ time, value } );
@@ -473,7 +463,7 @@ namespace sw::editor
         expected<void> check = validateCurveKeyIndex( curveIndex, keyIndex );
         if ( check.has_value() == false )
             return check;
-        commitEdit( "Remove Curve Key", [this, curveIndex, keyIndex]
+        _state.getEditRecorder().edit( "Remove Curve Key", [this, curveIndex, keyIndex]
         { VectorUtil::removeAt( _content._curves[curveIndex]._keys, keyIndex ); } );
         _selectedKey = kNoSelection; // 뒤 키의 번호가 당겨진다
         return {};
@@ -493,7 +483,7 @@ namespace sw::editor
         const bool    bValidKey  = bInClip && bOrdered && MathUtil::isFinite( value );
         if ( bValidKey == false )
             return unexpected( Error{ ErrorType::InvalidArgument, "Curve key needs a finite value and a time within the clip, between its neighbours" } );
-        commitEdit( "Edit Curve Key", [this, curveIndex, keyIndex, time, value]
+        _state.getEditRecorder().edit( "Edit Curve Key", [this, curveIndex, keyIndex, time, value]
         { _content._curves[curveIndex]._keys[keyIndex] = AnimationClipCurveKey{ time, value }; } );
         return {};
     }

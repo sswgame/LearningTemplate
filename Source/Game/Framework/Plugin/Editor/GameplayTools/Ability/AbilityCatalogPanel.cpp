@@ -10,7 +10,6 @@
 #include "Core/Log/Logger.h"
 #include "Core/String/FormatString.h"
 #include "Core/String/StringBuilder.h"
-#include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
@@ -22,6 +21,7 @@
 #include "Editor/Shell/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Shell/Input/EditorAutomationInput.h"
 #include "Editor/Shell/Widget/EditorWidgets.h"
+#include "Editor/Shell/Widget/Model/EditorListFilter.h"
 
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Text/Localization/LocalizationSubsystem.h"
@@ -146,8 +146,6 @@ namespace sw::editor
         bool drawIDCombo( const utf8* pID, AbilityEntryType type, string_view current, string& outID );
         /** @brief 편집 결과를 반영합니다. 성공이면 검증 결과를 지우고, 실패면 상태 줄에 이유를 적는다(미저장은 문서 스택의 판 번호다). */
         void reportEdit( bool bEdited ) { _model.editSession().reportEdit( bEdited ); }
-        /** @brief 거르개가 비었거나 id 에 거르개 글이 들었습니다(대소문자 무시). */
-        bool isShownByFilter( const AbilityCatalogEntry& entry ) const { return _filter.empty() || StringUtil::contains( entry._id, _filter.c_str(), TextCase::IgnoreCase ); }
 
     private:
         /** @brief 받아들인 문서 경로의 글을 읽어 모델을 엽니다. 읽지 못하면 `Malformed` 라 저장이 막힌다(앞 파일의 글을 이 파일에 쓰지 않는다). */
@@ -222,7 +220,7 @@ namespace sw::editor
         if ( result == ToolAssetLoadResult::Malformed )
             return result;
         _pathInput     = string{ path };
-        _selectedEntry = _model.getEntries().empty() ? -1 : 0;
+        _selectedEntry = _model.getEntries().empty() ? constant::invalid_index::kInt32 : 0;
         SW_LOG_INFO_ID( "AbilityCatalogPanel.Opened", "Ability catalog opened %#", path );
         // 잘 짜이지 않은 글도 열린 문서다 — 원문 오류를 보이고 저장은 세션이 막는다(미저장 표시는 읽은 뒤 기반이 지운다).
         return ToolAssetLoadResult::Loaded;
@@ -237,9 +235,10 @@ namespace sw::editor
         uint32                             shown = 0;
         for ( const AbilityCatalogEntry& entry : list )
         {
-            shown += isShownByFilter( entry ) ? 1u : 0u;
+            shown += EditorListFilter{ _filter.c_str() }.matches( entry._id ) ? 1u : 0u;
         }
         EditorWidgets::drawFilterBar( "##AbilityCatalogFilter", _filter, SW_LOCKEY( "EdAbilityCatalog", "FilterHint" ), shown, static_cast<uint32>( list.size() ), nullptr, "abilityCatalog.filter" );
+        const EditorListFilter filter{ _filter.c_str() }; // 거르개 칸을 그린 뒤의 글이다(`EditorListFilter` 는 그 칸의 글을 가리킨다)
         if ( const ScopedEditorChild childScope = EditorWidgets::beginChild( "##AbilityCatalogEntries", EditorSize{ EditorWidth::inherit(), EditorHeight::lines( kListLines ) }, ImGuiChildFlags_Borders ) )
         {
             for ( const AbilityEntryType type : EnumRange<AbilityEntryType>{} )
@@ -248,7 +247,7 @@ namespace sw::editor
                 for ( int32 entryIndex = 0; entryIndex < static_cast<int32>( list.size() ); ++entryIndex )
                 {
                     const AbilityCatalogEntry& entry = list[static_cast<size_t>( entryIndex )];
-                    if ( entry._type != type || isShownByFilter( entry ) == false )
+                    if ( entry._type != type || filter.matches( entry._id ) == false )
                         continue;
                     const bool           bIssue = entry._bHasIssue;
                     const ScopedEditorID idScope( entryIndex );
@@ -263,6 +262,8 @@ namespace sw::editor
                     recordIndexedMark( "abilityCatalog.entry", entryIndex );
                 }
             }
+            if ( shown == 0 && filter.isActive() )
+                EditorWidgets::drawNoSearchResultHint( filter.getText() );
         }
         // 더하기는 종류마다 — 새 id 는 겹치지 않는다(`new`, `new_2`). 첫 단추만 새 줄에서 시작한다.
         const AddEntryButton listButtons[] = {

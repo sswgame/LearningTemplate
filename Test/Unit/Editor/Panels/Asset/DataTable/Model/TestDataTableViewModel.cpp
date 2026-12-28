@@ -6,11 +6,11 @@
 
 #include "Editor/Base/Asset/AssetWriter.h"
 #include "Editor/Base/Commands/Asset/EditorLocalizationCommands.h"
-#include "Editor/Shell/Widget/Model/EditorListFilter.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/Undo/CommandStack.h"
 #include "Editor/Base/Workspace/Undo/DocumentEditRecorder.h"
 #include "Editor/Panels/Asset/DataTable/Model/DataTableViewModel.h"
+#include "Editor/Shell/Widget/Model/EditorListFilter.h"
 
 #include "Engine/Text/Localization/LocalizationSubsystem.h"
 
@@ -77,8 +77,8 @@ namespace
             }
             SW_EXPECT_TRUE( model.addKey( key ) );
             LocalizationRecord& record = sheet._records.back();
-            record._translations[0] = translation;
-            record._states[0]       = state;
+            record._translations[0]    = translation;
+            record._states[0]          = state;
             return record;
         }
 
@@ -123,10 +123,9 @@ namespace
 
 SW_TEST_CASE( DataTableViewModelTest, OpeningLoadsTheFile )
 {
-    const DataTableTestFiles   files;
-    const DocumentEditRecorder recorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) };
-    CommandStack               stack{ test::EditorTestWorkspace::makeUndoLimit() };
-    DataTableViewModel         model{ recorder, stack, SheetUtil::readFrom( kCommit ) };
+    const DataTableTestFiles files;
+    CommandStack             stack{ test::EditorTestWorkspace::makeUndoLimit() };
+    DataTableViewModel       model{ test::EditorTestWorkspace::getIgnoredRecorder(), stack, SheetUtil::readFrom( kCommit ) };
     SW_EXPECT_TRUE( model.getGameDataPath().empty() );
     SW_REQUIRE_TRUE( model.loadDocument( files._second._absolutePath.str() ) == ToolAssetLoadResult::Loaded );
     SW_EXPECT_TRUE( model.getGameDataPath() == files._second._absolutePath );
@@ -138,11 +137,10 @@ SW_TEST_CASE( DataTableViewModelTest, OpeningLoadsTheFile )
 // 연 파일은 경로로 연 그 파일이다 — 목록이 늘거나 줄거나 순서가 바뀌어도 저장은 그 파일에 쓴다(옛 번호를 들면 다른 파일을 덮어썼다).
 SW_TEST_CASE( DataTableViewModelTest, ReloadedListKeepsTheOpenFile )
 {
-    AssetWriter                writer{ AssetWriteBaseline::Captured };
-    const DataTableTestFiles   files;
-    const DocumentEditRecorder recorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) };
-    CommandStack               stack{ test::EditorTestWorkspace::makeUndoLimit() };
-    DataTableViewModel         model{ recorder, stack, SheetUtil::readFrom( kCommit ) };
+    AssetWriter              writer{ AssetWriteBaseline::Captured };
+    const DataTableTestFiles files;
+    CommandStack             stack{ test::EditorTestWorkspace::makeUndoLimit() };
+    DataTableViewModel       model{ test::EditorTestWorkspace::getIgnoredRecorder(), stack, SheetUtil::readFrom( kCommit ) };
     model.setGameDataFiles( { files._first, files._second } );
     SW_REQUIRE_TRUE( model.loadDocument( files._second._absolutePath.str() ) == ToolAssetLoadResult::Loaded );
     model.replaceGameDataRawText( "<Second b=\"9\"/>" );
@@ -158,11 +156,10 @@ SW_TEST_CASE( DataTableViewModelTest, ReloadedListKeepsTheOpenFile )
 // 다시 열기(문서 패널의 다시 읽기 · "저장 안 함")는 디스크의 글로 간다. 저장은 dirty 와 무관하게 연 파일을 쓴다(저장 왕복).
 SW_TEST_CASE( DataTableViewModelTest, SaveWritesAndReopenRestores )
 {
-    AssetWriter                writer{ AssetWriteBaseline::Captured };
-    const DataTableTestFiles   files;
-    const DocumentEditRecorder recorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) };
-    CommandStack               stack{ test::EditorTestWorkspace::makeUndoLimit() };
-    DataTableViewModel         model{ recorder, stack, SheetUtil::readFrom( kCommit ) };
+    AssetWriter              writer{ AssetWriteBaseline::Captured };
+    const DataTableTestFiles files;
+    CommandStack             stack{ test::EditorTestWorkspace::makeUndoLimit() };
+    DataTableViewModel       model{ test::EditorTestWorkspace::getIgnoredRecorder(), stack, SheetUtil::readFrom( kCommit ) };
     SW_REQUIRE_TRUE( model.loadDocument( files._first._absolutePath.str() ) == ToolAssetLoadResult::Loaded );
     const uint32 loadCount = model.getGameDataLoadCount();
 
@@ -185,10 +182,9 @@ SW_TEST_CASE( DataTableViewModelTest, SaveWritesAndReopenRestores )
 
 SW_TEST_CASE( DataTableViewModelTest, TableEditUpdatesTheRawText )
 {
-    const DataTableTestFiles   files;
-    const DocumentEditRecorder recorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) };
-    CommandStack               stack{ test::EditorTestWorkspace::makeUndoLimit() };
-    DataTableViewModel         model{ recorder, stack, SheetUtil::readFrom( kCommit ) };
+    const DataTableTestFiles files;
+    CommandStack             stack{ test::EditorTestWorkspace::makeUndoLimit() };
+    DataTableViewModel       model{ test::EditorTestWorkspace::getIgnoredRecorder(), stack, SheetUtil::readFrom( kCommit ) };
     SW_REQUIRE_TRUE( model.loadDocument( files._first._absolutePath.str() ) == ToolAssetLoadResult::Loaded );
     SW_REQUIRE_TRUE( model.editGameDataDocument().setCell( 0, "a", "3" ) );
     model.commitGameDataTableEdit();
@@ -202,11 +198,10 @@ SW_TEST_CASE( DataTableViewModelTest, UnreadableFileKeepsTheOpenFile )
     AssetWriter writer{ AssetWriteBaseline::Captured };
     SW_EXPECT_LOG( "File.NotFound" );
     SW_EXPECT_LOG( "DataTablePanel.CouldNotReadGame" );
-    const DataTableTestFiles   files;
-    const AbsolutePath         missingPath = test::makeScratchPath( "SwDataTableMissing.xml" );
-    const DocumentEditRecorder recorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) };
-    CommandStack               stack{ test::EditorTestWorkspace::makeUndoLimit() };
-    DataTableViewModel         model{ recorder, stack, SheetUtil::readFrom( kCommit ) };
+    const DataTableTestFiles files;
+    const AbsolutePath       missingPath = test::makeScratchPath( "SwDataTableMissing.xml" );
+    CommandStack             stack{ test::EditorTestWorkspace::makeUndoLimit() };
+    DataTableViewModel       model{ test::EditorTestWorkspace::getIgnoredRecorder(), stack, SheetUtil::readFrom( kCommit ) };
     SW_REQUIRE_TRUE( model.loadDocument( files._first._absolutePath.str() ) == ToolAssetLoadResult::Loaded );
     model.replaceGameDataRawText( "<First a=\"4\"/>" );
     SW_EXPECT_TRUE( model.loadDocument( missingPath.str() ) == ToolAssetLoadResult::Malformed );
@@ -222,9 +217,8 @@ SW_TEST_CASE( DataTableViewModelTest, UnreadableFileKeepsTheOpenFile )
 
 SW_TEST_CASE( DataTableViewModelTest, KeysAreUniqueAndNeedATable )
 {
-    const DocumentEditRecorder recorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) };
-    CommandStack               stack{ test::EditorTestWorkspace::makeUndoLimit() };
-    DataTableViewModel         model{ recorder, stack, SheetUtil::readFrom( kCommit ) };
+    CommandStack       stack{ test::EditorTestWorkspace::makeUndoLimit() };
+    DataTableViewModel model{ test::EditorTestWorkspace::getIgnoredRecorder(), stack, SheetUtil::readFrom( kCommit ) };
     SW_EXPECT_FALSE( model.addKey( "hello" ) ); // 표가 없다
     SW_EXPECT_FALSE( model.isLocalizationDirty() );
 
@@ -244,10 +238,9 @@ SW_TEST_CASE( DataTableViewModelTest, KeysAreUniqueAndNeedATable )
 // 지우기 · 더하기 · 번역 편집은 Ctrl+Z 로 되돌아온다 — 끌기(글 치기) 하나가 한 단계이고, 지운 키는 제자리로 돌아오며 저장이 지우지 않는다.
 SW_TEST_CASE( DataTableViewModelTest, LocalizationEditsUndoPerRecord )
 {
-    const DocumentEditRecorder recorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) };
-    CommandStack               stack{ test::EditorTestWorkspace::makeUndoLimit() };
-    EditInteraction            interaction = EditInteraction::Commit;
-    DataTableViewModel         model{ recorder, stack, SheetUtil::readFrom( interaction ) };
+    CommandStack       stack{ test::EditorTestWorkspace::makeUndoLimit() };
+    EditInteraction    interaction = EditInteraction::Commit;
+    DataTableViewModel model{ test::EditorTestWorkspace::getIgnoredRecorder(), stack, SheetUtil::readFrom( interaction ) };
     (void)SheetUtil::addRecord( model, "a", "에이", TranslationState::Current );
     (void)SheetUtil::addRecord( model, "b", "비", TranslationState::Current );
     LocalizationSheet& sheet     = model.editSheet();
@@ -287,10 +280,9 @@ SW_TEST_CASE( DataTableViewModelTest, LocalizationEditsUndoPerRecord )
 // 칸 A 를 고치고 바로 칸 B 를 누르면 그 프레임에 B 가 활성이다(Continuous). A 의 편집은 B 를 쥐기 전에 한 단계로 올라가 사라지지 않는다.
 SW_TEST_CASE( DataTableViewModelTest, MovingFocusKeepsThePreviousCellsStep )
 {
-    const DocumentEditRecorder recorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) };
-    CommandStack               stack{ test::EditorTestWorkspace::makeUndoLimit() };
-    EditInteraction            interaction = EditInteraction::Commit;
-    DataTableViewModel         model{ recorder, stack, SheetUtil::readFrom( interaction ) };
+    CommandStack       stack{ test::EditorTestWorkspace::makeUndoLimit() };
+    EditInteraction    interaction = EditInteraction::Commit;
+    DataTableViewModel model{ test::EditorTestWorkspace::getIgnoredRecorder(), stack, SheetUtil::readFrom( interaction ) };
     (void)SheetUtil::addRecord( model, "a", "에이", TranslationState::Current );
     (void)SheetUtil::addRecord( model, "b", "비", TranslationState::Current );
     LocalizationSheet& sheet     = model.editSheet();
@@ -319,9 +311,8 @@ SW_TEST_CASE( DataTableViewModelTest, MovingFocusKeepsThePreviousCellsStep )
 
 SW_TEST_CASE( DataTableViewModelTest, DeletedKeyIsRememberedForTheSave )
 {
-    const DocumentEditRecorder recorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) };
-    CommandStack               stack{ test::EditorTestWorkspace::makeUndoLimit() };
-    DataTableViewModel         model{ recorder, stack, SheetUtil::readFrom( kCommit ) };
+    CommandStack       stack{ test::EditorTestWorkspace::makeUndoLimit() };
+    DataTableViewModel model{ test::EditorTestWorkspace::getIgnoredRecorder(), stack, SheetUtil::readFrom( kCommit ) };
     model.editSheet()._tablePaths.push_back( test::makeScratchPath( "strings.csv" ) );
     SW_REQUIRE_TRUE( model.addKey( "a" ) );
     SW_REQUIRE_TRUE( model.addKey( "b" ) );
@@ -336,15 +327,14 @@ SW_TEST_CASE( DataTableViewModelTest, DeletedKeyIsRememberedForTheSave )
 
 SW_TEST_CASE( DataTableViewModelTest, FilterLooksAtKeySourceAndTranslations )
 {
-    const DocumentEditRecorder recorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) };
-    CommandStack               stack{ test::EditorTestWorkspace::makeUndoLimit() };
-    DataTableViewModel         model{ recorder, stack, SheetUtil::readFrom( kCommit ) };
+    CommandStack       stack{ test::EditorTestWorkspace::makeUndoLimit() };
+    DataTableViewModel model{ test::EditorTestWorkspace::getIgnoredRecorder(), stack, SheetUtil::readFrom( kCommit ) };
     model.editSheet()._tablePaths.push_back( test::makeScratchPath( "strings.csv" ) );
     model.editSheet()._cultures.push_back( "ko" );
     SW_REQUIRE_TRUE( model.addKey( "menu.start" ) );
     SW_REQUIRE_TRUE( model.addKey( "menu.quit" ) );
     SW_REQUIRE_TRUE( model.addKey( "other" ) );
-    model.editSheet()._records[1]._source             = "Leave game";
+    model.editSheet()._records[1]._source          = "Leave game";
     model.editSheet()._records[2]._translations[0] = "시작";
 
     vector<size_t> indices;
@@ -363,10 +353,9 @@ SW_TEST_CASE( DataTableViewModelTest, FilterLooksAtKeySourceAndTranslations )
 // 패널은 표 판 번호가 같으면 진행도 · 보이는 줄을 다시 세지 않는다 — 표를 바꾸는 길마다 번호가 올라야 하고 읽기만 하는 길은 올리지 않는다.
 SW_TEST_CASE( DataTableViewModelTest, SheetRevisionRisesOnEveryEdit )
 {
-    const DocumentEditRecorder recorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) };
-    CommandStack               stack{ test::EditorTestWorkspace::makeUndoLimit() };
-    DataTableViewModel         model{ recorder, stack, SheetUtil::readFrom( kCommit ) };
-    uint32                     revision = model.getSheetRevision();
+    CommandStack       stack{ test::EditorTestWorkspace::makeUndoLimit() };
+    DataTableViewModel model{ test::EditorTestWorkspace::getIgnoredRecorder(), stack, SheetUtil::readFrom( kCommit ) };
+    uint32             revision = model.getSheetRevision();
     SW_EXPECT_TRUE( revision != 0u ); // 0 은 패널 캐시의 "아직 안 셌다"
     (void)SheetUtil::addRecord( model, "a", "에이", TranslationState::Current );
     SW_EXPECT_TRUE( model.getSheetRevision() > revision );
@@ -402,10 +391,9 @@ SW_TEST_CASE( DataTableViewModelTest, BrokenXMLIsNotSaved )
 {
     AssetWriter writer{ AssetWriteBaseline::Captured };
     SW_EXPECT_LOG( "DataTablePanel.GameDataNotValidXML" );
-    const DataTableTestFiles   files;
-    const DocumentEditRecorder recorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) };
-    CommandStack               stack{ test::EditorTestWorkspace::makeUndoLimit() };
-    DataTableViewModel         model{ recorder, stack, SheetUtil::readFrom( kCommit ) };
+    const DataTableTestFiles files;
+    CommandStack             stack{ test::EditorTestWorkspace::makeUndoLimit() };
+    DataTableViewModel       model{ test::EditorTestWorkspace::getIgnoredRecorder(), stack, SheetUtil::readFrom( kCommit ) };
     SW_REQUIRE_TRUE( model.loadDocument( files._first._absolutePath.str() ) == ToolAssetLoadResult::Loaded );
     model.replaceGameDataRawText( "<First a=" );
     SW_EXPECT_FALSE( model.getGameDataDocument().isParsed() );
@@ -420,10 +408,9 @@ SW_TEST_CASE( DataTableViewModelTest, BrokenXMLIsNotSaved )
 // 글 상자는 모델의 글을 바로 고치고(길이 상한 없음) 알린다.
 SW_TEST_CASE( DataTableViewModelTest, RawEditInPlaceUpdatesTheDocument )
 {
-    const DataTableTestFiles   files;
-    const DocumentEditRecorder recorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) };
-    CommandStack               stack{ test::EditorTestWorkspace::makeUndoLimit() };
-    DataTableViewModel         model{ recorder, stack, SheetUtil::readFrom( kCommit ) };
+    const DataTableTestFiles files;
+    CommandStack             stack{ test::EditorTestWorkspace::makeUndoLimit() };
+    DataTableViewModel       model{ test::EditorTestWorkspace::getIgnoredRecorder(), stack, SheetUtil::readFrom( kCommit ) };
     SW_REQUIRE_TRUE( model.loadDocument( files._first._absolutePath.str() ) == ToolAssetLoadResult::Loaded );
     model.editGameDataRawText() = "<First a=\"8\"/>";
     model.commitGameDataRawEdit();
@@ -436,10 +423,9 @@ SW_TEST_CASE( DataTableViewModelTest, RawEditInPlaceUpdatesTheDocument )
 // 결함: 칸을 고쳐도 상태가 읽은 때 그대로라, 고친 번역이 저장한 뒤에도 "낡음" 색으로 남았다.
 SW_TEST_CASE( DataTableViewModelTest, EditingUpdatesTheTranslationState )
 {
-    const DocumentEditRecorder recorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) };
-    CommandStack               stack{ test::EditorTestWorkspace::makeUndoLimit() };
-    DataTableViewModel         model{ recorder, stack, SheetUtil::readFrom( kCommit ) };
-    LocalizationRecord&        record = SheetUtil::addRecord( model, "a", "옛 글", TranslationState::Stale );
+    CommandStack        stack{ test::EditorTestWorkspace::makeUndoLimit() };
+    DataTableViewModel  model{ test::EditorTestWorkspace::getIgnoredRecorder(), stack, SheetUtil::readFrom( kCommit ) };
+    LocalizationRecord& record = SheetUtil::addRecord( model, "a", "옛 글", TranslationState::Stale );
 
     record._translations[0] = "새 글";
     model.markTranslationEdited( record, 0 );
@@ -462,12 +448,11 @@ SW_TEST_CASE( DataTableViewModelTest, EditingUpdatesTheTranslationState )
 
 SW_TEST_CASE( DataTableViewModelTest, ConfirmOnlyTouchesStaleAndReview )
 {
-    const DocumentEditRecorder recorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) };
-    CommandStack               stack{ test::EditorTestWorkspace::makeUndoLimit() };
-    DataTableViewModel         model{ recorder, stack, SheetUtil::readFrom( kCommit ) };
+    CommandStack       stack{ test::EditorTestWorkspace::makeUndoLimit() };
+    DataTableViewModel model{ test::EditorTestWorkspace::getIgnoredRecorder(), stack, SheetUtil::readFrom( kCommit ) };
     (void)SheetUtil::addRecord( model, "stale", "글", TranslationState::Stale );
     (void)SheetUtil::addRecord( model, "missing", "", TranslationState::Missing );
-    LocalizationSheet& sheet        = model.editSheet();
+    LocalizationSheet& sheet     = model.editSheet();
     sheet._records[1]._bModified = false;
 
     model.confirmTranslation( sheet._records[1], 0 );
@@ -495,9 +480,8 @@ SW_TEST_CASE( DataTableViewModelTest, ConfirmedTranslationIsSavedAsCurrent )
     translationText.appendFormat( "<TranslationTable culture=\"ko\"><entries><entry key=\"a\" text=\"글\" sourceHash=\"%#\" /></entries></TranslationTable>", oldHash );
     SW_REQUIRE_TRUE( FileUtil::writeFile( folder.join( "ko.translation.xml" ), translationText.view() ).has_value() );
 
-    const DocumentEditRecorder recorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) };
-    CommandStack               stack{ test::EditorTestWorkspace::makeUndoLimit() };
-    DataTableViewModel         model{ recorder, stack, SheetUtil::readFrom( kCommit ) };
+    CommandStack       stack{ test::EditorTestWorkspace::makeUndoLimit() };
+    DataTableViewModel model{ test::EditorTestWorkspace::getIgnoredRecorder(), stack, SheetUtil::readFrom( kCommit ) };
     SW_REQUIRE_TRUE( EditorLocalizationCommands::loadLocalizationProject( projectPath.str(), model.editSheet() ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, model.getSheet()._records.size() );
     SW_REQUIRE_TRUE( model.getSheet()._records[0]._states[0] == TranslationState::Stale );
@@ -558,9 +542,8 @@ SW_TEST_CASE( DataTableViewModelTest, SaveRefusesATranslationChangedOutside )
     SW_REQUIRE_TRUE( FileUtil::writeFile( folder.join( "t.strings.xml" ), "<SourceStringTable culture=\"en\"><entries><entry key=\"a\" source=\"Old\" /></entries></SourceStringTable>" ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( translationPath, "<TranslationTable culture=\"ko\"><entries><entry key=\"a\" text=\"글\" /></entries></TranslationTable>" ).has_value() );
 
-    const DocumentEditRecorder recorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) };
-    CommandStack               stack{ test::EditorTestWorkspace::makeUndoLimit() };
-    DataTableViewModel         model{ recorder, stack, SheetUtil::readFrom( kCommit ) };
+    CommandStack       stack{ test::EditorTestWorkspace::makeUndoLimit() };
+    DataTableViewModel model{ test::EditorTestWorkspace::getIgnoredRecorder(), stack, SheetUtil::readFrom( kCommit ) };
     SW_REQUIRE_TRUE( EditorLocalizationCommands::loadLocalizationProject( projectPath.str(), model.editSheet() ) );
     model.markSourceEdited( model.editSheet()._records[0] );
     model.revertLocalization( writer ); // 디스크에서 읽으며 기준을 뜬다
@@ -595,9 +578,9 @@ SW_TEST_CASE( DataTableViewModelTest, FailedTranslationWriteRollsBackTheSourceTa
     LocalizationSheet sheet;
     SW_REQUIRE_TRUE( EditorLocalizationCommands::loadLocalizationProject( projectPath.str(), sheet ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, sheet._records.size() );
-    sheet._records[0]._source             = "New";
+    sheet._records[0]._source          = "New";
     sheet._records[0]._translations[0] = "글"; // 없던 번역 표를 새로 쓰게 한다
-    sheet._records[0]._bModified          = true;
+    sheet._records[0]._bModified       = true;
 
     const test::ScopedRefusedWrite refused{ folder.join( "ko.translation.xml" ).str() };
     SW_EXPECT_LOG( "File.WriteRefused" );
@@ -636,9 +619,8 @@ SW_TEST_CASE( DataTableViewModelTest, RecordWithUnknownTableIsNotSaved )
 // 할 일만 보기: 없음 · 낡음 · 검토가 남은 행만 지난다. 검색과 함께 걸린다.
 SW_TEST_CASE( DataTableViewModelTest, NeedsWorkFilterSkipsFinishedRows )
 {
-    const DocumentEditRecorder recorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) };
-    CommandStack               stack{ test::EditorTestWorkspace::makeUndoLimit() };
-    DataTableViewModel         model{ recorder, stack, SheetUtil::readFrom( kCommit ) };
+    CommandStack       stack{ test::EditorTestWorkspace::makeUndoLimit() };
+    DataTableViewModel model{ test::EditorTestWorkspace::getIgnoredRecorder(), stack, SheetUtil::readFrom( kCommit ) };
     (void)SheetUtil::addRecord( model, "menu.done", "끝", TranslationState::Current );
     (void)SheetUtil::addRecord( model, "menu.stale", "낡음", TranslationState::Stale );
     (void)SheetUtil::addRecord( model, "other.missing", "", TranslationState::Missing );
@@ -654,10 +636,9 @@ SW_TEST_CASE( DataTableViewModelTest, NeedsWorkFilterSkipsFinishedRows )
 // 결함: "할 일만 보기" 에서 빈 번역 칸에 첫 글자를 치면 줄이 목록에서 빠져 입력칸이 사라졌다.
 SW_TEST_CASE( DataTableViewModelTest, RowBeingEditedStaysVisible )
 {
-    const DocumentEditRecorder recorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) };
-    CommandStack               stack{ test::EditorTestWorkspace::makeUndoLimit() };
-    DataTableViewModel         model{ recorder, stack, SheetUtil::readFrom( kCommit ) };
-    LocalizationRecord&        record = SheetUtil::addRecord( model, "a", "", TranslationState::Missing );
+    CommandStack        stack{ test::EditorTestWorkspace::makeUndoLimit() };
+    DataTableViewModel  model{ test::EditorTestWorkspace::getIgnoredRecorder(), stack, SheetUtil::readFrom( kCommit ) };
+    LocalizationRecord& record = SheetUtil::addRecord( model, "a", "", TranslationState::Missing );
 
     model.beginRecordEdit( record );
     record._translations[0] = "글";
@@ -699,9 +680,8 @@ SW_TEST_CASE( DataTableViewModelTest, ToolFinishWithUnsavedEditsIsAConflict )
 // 결함: 읽기가 도는 사이 다른 프로젝트를 고르면 앞 프로젝트의 표를 받아, 콤보와 표 · 저장 대상이 어긋났다.
 SW_TEST_CASE( DataTableViewModelTest, SheetOfAnotherProjectIsDiscarded )
 {
-    const DocumentEditRecorder recorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) };
-    CommandStack               stack{ test::EditorTestWorkspace::makeUndoLimit() };
-    DataTableViewModel         model{ recorder, stack, SheetUtil::readFrom( kCommit ) };
+    CommandStack       stack{ test::EditorTestWorkspace::makeUndoLimit() };
+    DataTableViewModel model{ test::EditorTestWorkspace::getIgnoredRecorder(), stack, SheetUtil::readFrom( kCommit ) };
     model.setLocalizationProjects( { "a.locproject", "b.locproject" } );
     model.selectProject( 1 );
     SW_EXPECT_EQUAL( 1, model.getSelectedProjectIndex() );
@@ -724,9 +704,8 @@ SW_TEST_CASE( DataTableViewModelTest, SheetOfAnotherProjectIsDiscarded )
 // 결함: 읽는 동안 앞 표에 키를 더할 수 있었고, 그러면 dirty 라 읽은 결과를 버리기만 해 표가 영영 읽히지 않았다.
 SW_TEST_CASE( DataTableViewModelTest, ReloadEmptiesTheSheetUntilItIsRead )
 {
-    const DocumentEditRecorder recorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) };
-    CommandStack               stack{ test::EditorTestWorkspace::makeUndoLimit() };
-    DataTableViewModel         model{ recorder, stack, SheetUtil::readFrom( kCommit ) };
+    CommandStack       stack{ test::EditorTestWorkspace::makeUndoLimit() };
+    DataTableViewModel model{ test::EditorTestWorkspace::getIgnoredRecorder(), stack, SheetUtil::readFrom( kCommit ) };
     model.editSheet()._tablePaths.push_back( test::makeScratchPath( "strings.xml" ) );
     SW_REQUIRE_TRUE( model.addKey( "a" ) );
     model.reloadLocalization();

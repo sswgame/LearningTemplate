@@ -503,7 +503,7 @@ namespace sw::editor
 
     void ReflectedXMLDocument::notifyEdited( string_view label ) const
     {
-        if ( _pEditRecorder != nullptr )
-            _pEditRecorder->notifyEdited( label );
+        SW_ASSERT( _pEditRecorder != nullptr );
+        _pEditRecorder->notifyEdited( label );
     }
 } // namespace sw::editor
