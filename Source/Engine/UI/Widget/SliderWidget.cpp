@@ -180,12 +180,11 @@ namespace sw
                     return UIReply::makeUnhandled();
                 return UIReply::makeHandled().releasePointer();
             }
-            case UIPointerEventType::Wheel:
+            default:
             {
                 return UIReply::makeUnhandled();
             }
         }
-        return UIReply::makeUnhandled();
     }
 
     UIReply SliderWidget::onActionEvent( const UIActionEvent& event, UIRoutePhase phase )

@@ -68,6 +68,14 @@ namespace sw
                 outRoot = document.getRoot( pRootName );
                 return outRoot.isValid() ? XMLRootStatus::Found : XMLRootStatus::RootMissing;
             }
+
+            /** @brief 루트를 찾았으면 true 입니다. 문서는 읽었는데 루트가 없으면 @p context 에 적습니다(읽지 못한 까닭은 부르는 쪽이 적는다). */
+            static bool validateRoot( const XMLRootStatus status, const utf8* pRootName, ValidationContext& context )
+            {
+                if ( status == XMLRootStatus::RootMissing )
+                    context.addWarning( "Xml.MissingRoot", "Missing <%#> root", pRootName );
+                return status == XMLRootStatus::Found;
+            }
         };
     } // namespace
 
@@ -201,46 +209,17 @@ namespace sw
         AssetReadOrigin     origin;
         const XMLRootStatus status = loadRoot( outDocument, assetID, pRootName, outRoot, &origin );
         context.setSource( 0, origin.empty() ? string( assetID.view() ) : origin.toString() );
-        switch ( status )
-        {
-            case XMLRootStatus::Found:
-            {
-                return true;
-            }
-            case XMLRootStatus::NotLoaded:
-            {
-                context.addWarning( "Xml.ReadFailed", "Failed to read the document: %#", outDocument.getLastError() ); // 없는 파일 · 빈 글은 문서가 로그를 남기지 않는다
-                return false;
-            }
-            case XMLRootStatus::RootMissing:
-            {
-                context.addWarning( "Xml.MissingRoot", "Missing <%#> root", pRootName );
-                return false;
-            }
-        }
-        return false;
+        if ( status == XMLRootStatus::NotLoaded )
+            context.addWarning( "Xml.ReadFailed", "Failed to read the document: %#", outDocument.getLastError() ); // 없는 파일 · 빈 글은 문서가 로그를 남기지 않는다
+        return XMLReadUtilInternal::validateRoot( status, pRootName, context );
     }
 
     bool XMLReadUtil::parseRootOrWarn( XMLDocument& outDocument, string_view xmlText, ValidationContext& context, const utf8* pRootName, XMLNode& outRoot )
     {
-        switch ( parseRoot( outDocument, xmlText, context.getSourceLabel(), pRootName, outRoot ) )
-        {
-            case XMLRootStatus::Found:
-            {
-                return true;
-            }
-            case XMLRootStatus::NotLoaded:
-            {
-                context.addWarning( "Xml.ParseFailed", "Failed to parse the document: %#", outDocument.getLastError() );
-                return false;
-            }
-            case XMLRootStatus::RootMissing:
-            {
-                context.addWarning( "Xml.MissingRoot", "Missing <%#> root", pRootName );
-                return false;
-            }
-        }
-        return false;
+        const XMLRootStatus status = parseRoot( outDocument, xmlText, context.getSourceLabel(), pRootName, outRoot );
+        if ( status == XMLRootStatus::NotLoaded )
+            context.addWarning( "Xml.ParseFailed", "Failed to parse the document: %#", outDocument.getLastError() );
+        return XMLReadUtilInternal::validateRoot( status, pRootName, context );
     }
 
     bool XMLReadUtil::loadAssetDocument( const AssetID& assetID, const utf8* pRootName, const void* pRead, DocumentReadFunction pfnRead )

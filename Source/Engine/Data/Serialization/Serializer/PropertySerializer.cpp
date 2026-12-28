@@ -427,32 +427,23 @@ namespace sw
             return formatKeyUnitDuration( prop, instance ); // 짝인 applyPropertyText 가 칸의 `Units` 로 읽는다
         if ( pValue == nullptr )
             return {};
-        switch ( category )
+        if ( category == PropertyFieldCategory::Optional )
         {
-            case PropertyFieldCategory::Optional:
-            {
-                const ISequenceContainerWrapper* const pOptional = findOptional( prop );
-                const void* const                      pElement  = pOptional->getSize( pValue ) != 0 ? pOptional->getElementConst( pValue, 0 ) : nullptr;
-                if ( pElement == nullptr )
-                    return {};
-                return prop.getDurationKeyUnit() != 0 ? formatKeyUnitDuration( prop, ValueAddress{ pElement } )
-                                                      : ValueSerializer::formatValueText( ValueAddress{ pElement }, prop._container._elementTypeName, context, prop.findElementBinding() );
-            }
-            case PropertyFieldCategory::Container:
-            {
-                const NestedContainerInfo&                shape = prop._container;
-                StringBuilder<constant::buffer::kMax8192> ss;
-                ss.append( "[" );
-                ss.append( static_cast<uint64>( shape._pWrapper != nullptr ? shape._pWrapper->getSize( pValue ) : 0 ) );
-                ss.append( "]" );
-                return ss.c_str();
-            }
-            case PropertyFieldCategory::BitField:
-            case PropertyFieldCategory::KeyUnitDuration:
-            case PropertyFieldCategory::Value:
-            {
-                break;
-            }
+            const ISequenceContainerWrapper* const pOptional = findOptional( prop );
+            const void* const                      pElement  = pOptional->getSize( pValue ) != 0 ? pOptional->getElementConst( pValue, 0 ) : nullptr;
+            if ( pElement == nullptr )
+                return {};
+            return prop.getDurationKeyUnit() != 0 ? formatKeyUnitDuration( prop, ValueAddress{ pElement } )
+                                                  : ValueSerializer::formatValueText( ValueAddress{ pElement }, prop._container._elementTypeName, context, prop.findElementBinding() );
+        }
+        if ( category == PropertyFieldCategory::Container )
+        {
+            const NestedContainerInfo&                shape = prop._container;
+            StringBuilder<constant::buffer::kMax8192> ss;
+            ss.append( "[" );
+            ss.append( static_cast<uint64>( shape._pWrapper != nullptr ? shape._pWrapper->getSize( pValue ) : 0 ) );
+            ss.append( "]" );
+            return ss.c_str();
         }
         return ValueSerializer::formatValueText( ValueAddress{ pValue }, prop._typeName, context, prop.findValueBinding() );
     }

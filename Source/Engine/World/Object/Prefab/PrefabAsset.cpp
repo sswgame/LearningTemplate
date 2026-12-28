@@ -29,6 +29,7 @@
 #include "Engine/World/Object/Prefab/PrefabPathStack.h"
 #include "Engine/World/Object/Prefab/Serialization/PrefabOverrides.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
 
 /**
@@ -417,27 +418,18 @@ namespace sw
     bool PrefabAsset::load( const AssetID& assetID, const SerializeFormat format )
     {
         _sourceHash = 0;
-        switch ( format )
+        if ( format == SerializeFormat::Binary )
+            return readCookedBinary( assetID );
+        if ( format != SerializeFormat::XML )
         {
-            case SerializeFormat::XML:
-            {
-                ScopedAssetLoad loadScope( "Prefab", assetID.view() );
-                XMLDocument     doc;
-                AssetReadOrigin origin;
-                const bool      bRead = doc.loadAsset( assetID, &origin, AssetIO::usesSource() ? &_sourceHash : nullptr );
-                return readXMLSource( doc, bRead, origin, loadScope );
-            }
-            case SerializeFormat::Binary:
-            {
-                return readCookedBinary( assetID );
-            }
-            case SerializeFormat::JSON:
-            {
-                break;
-            }
+            SW_LOG_ERROR_ID( "PrefabAsset.JSONNotPrefabFormat", "%# is not a prefab file format (author .prefab.xml): %#", getEnumName( format ), assetID.view() );
+            return false;
         }
-        SW_LOG_ERROR_ID( "PrefabAsset.JSONNotPrefabFormat", "JSON is not a prefab file format (author .prefab.xml): %#", assetID.view() );
-        return false;
+        ScopedAssetLoad loadScope( "Prefab", assetID.view() );
+        XMLDocument     doc;
+        AssetReadOrigin origin;
+        const bool      bRead = doc.loadAsset( assetID, &origin, AssetIO::usesSource() ? &_sourceHash : nullptr );
+        return readXMLSource( doc, bRead, origin, loadScope );
     }
 
     optional<SerializeFormat> PrefabAsset::findFileFormat( string_view path )
@@ -810,16 +802,11 @@ namespace sw
 
     bool PrefabAsset::save( const AbsolutePath& absPath, const SerializeFormat format ) const
     {
-        switch ( format )
-        {
-            case SerializeFormat::XML:
-                return writeXMLSource( absPath );
-            case SerializeFormat::Binary:
-                return writeCookedBinary( absPath );
-            case SerializeFormat::JSON:
-                break;
-        }
-        SW_LOG_ERROR_ID( "PrefabAsset.JSONNotPrefabWriteFormat", "JSON is not a prefab file format (write .prefab.xml) - nothing was written: %#", absPath.str() );
+        if ( format == SerializeFormat::XML )
+            return writeXMLSource( absPath );
+        if ( format == SerializeFormat::Binary )
+            return writeCookedBinary( absPath );
+        SW_LOG_ERROR_ID( "PrefabAsset.JSONNotPrefabWriteFormat", "%# is not a prefab file format (write .prefab.xml) - nothing was written: %#", getEnumName( format ), absPath.str() );
         return false;
     }
 

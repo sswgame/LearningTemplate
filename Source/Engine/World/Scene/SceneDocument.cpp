@@ -33,6 +33,7 @@
 #include "Engine/Data/Serialization/XML/XMLFields.h"
 #include "Engine/World/Object/Prefab/Serialization/PrefabOverrides.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
@@ -298,24 +299,17 @@ namespace sw
 
     bool SceneDocument::load( const AssetID& assetID, const SerializeFormat format )
     {
-        switch ( format )
+        if ( format == SerializeFormat::XML )
         {
-            case SerializeFormat::XML:
-            {
-                vector<string> chains;
-                return loadChained( assetID, chains );
-            }
-            case SerializeFormat::Binary:
-            {
-                return StagedRead::into( *this, [&assetID]( SceneDocument& staged )
-                { return staged.readBinary( assetID ); } );
-            }
-            case SerializeFormat::JSON:
-            {
-                break;
-            }
+            vector<string> chains;
+            return loadChained( assetID, chains );
         }
-        SW_LOG_ERROR_ID( "SceneDocument.UnsupportedLoadFormat", "Scene '%#' is not loaded - scenes are XML or binary, not JSON", assetID.view() );
+        if ( format == SerializeFormat::Binary )
+        {
+            return StagedRead::into( *this, [&assetID]( SceneDocument& staged )
+            { return staged.readBinary( assetID ); } );
+        }
+        SW_LOG_ERROR_ID( "SceneDocument.UnsupportedLoadFormat", "Scene '%#' is not loaded - scenes are XML or binary, not %#", assetID.view(), getEnumName( format ) );
         return false;
     }
 
@@ -580,16 +574,11 @@ namespace sw
 
     bool SceneDocument::save( const AbsolutePath& absPath, const SerializeFormat format ) const
     {
-        switch ( format )
-        {
-            case SerializeFormat::XML:
-                return writeXMLSource( absPath );
-            case SerializeFormat::Binary:
-                return writeBinary( absPath );
-            case SerializeFormat::JSON:
-                break;
-        }
-        SW_LOG_ERROR_ID( "SceneDocument.UnsupportedSaveFormat", "Scene '%#' is not saved - scenes are XML or binary, not JSON", _name );
+        if ( format == SerializeFormat::XML )
+            return writeXMLSource( absPath );
+        if ( format == SerializeFormat::Binary )
+            return writeBinary( absPath );
+        SW_LOG_ERROR_ID( "SceneDocument.UnsupportedSaveFormat", "Scene '%#' is not saved - scenes are XML or binary, not %#", _name, getEnumName( format ) );
         return false;
     }
 
