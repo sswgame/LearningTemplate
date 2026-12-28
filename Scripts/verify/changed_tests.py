@@ -16,7 +16,7 @@
   `Test/Integration/Scenario/Fixtures/golden/` · `Snapshots/`)이 있으면 목록을 내고 멈춘다. 통합 담당이 보고 커밋한 뒤 `--from changed` 로 다시 돌려 기록 없이 통과해야 한다.
   통과는 실행이 끝나는 대로 항목마다 입력의 해시와 함께 남긴다(`item_inputs.PassedItems`). 입력이 같은 항목은 어느 커밋 · 끊긴 실행에서 통과했든 건너뛴다. 못 끝낸 몫도 그때마다
   다시 적으므로, 끊긴 실행을 잇는 실행은 진 실행을 이을 때처럼 못 끝낸 몫과 그 뒤 바뀐 것만 본다. `--full` 은 두 기록을 보지 않고 모두 돈다.
-  체인 묶음과 ctest 항목은 CMake 의 선언(PROCESSORS · RUN_SERIAL · RESOURCE_LOCK · DEPENDS)을 읽어 `_changedSlots` 슬롯 안에서 겹쳐 돈다(`run_in_slots`).
+  체인 묶음과 ctest 항목은 CMake 의 선언(PROCESSORS · RUN_SERIAL · RESOURCE_LOCK · DEPENDS)을 읽어 `_ctestJobs` 슬롯 안에서 겹쳐 돈다(`run_in_slots`).
   새 시나리오의 결정성 실행(`DeterminismRun`, 백엔드 하나라 슬롯 하나)은 묶음이 끝난 뒤 같은 슬롯 안에서 겹쳐 돌고, 같은 시나리오를 도는 실행끼리는 겹치지 않는다.
   하나씩 돌면 새 시나리오 수만큼 기동이 줄을 서 약 16 분이었다(2026-12-27). 갈래마다(고르기 · 단위 · 시나리오 · 결정성) 걸린 시간은 끝에 한 줄로 찍는다.
   실행 줄마다 `[HH:MM:SS] [Changed n/전체 · 남은 …]` 머리가 붙고, 실행이 끝나는 대로 진 줄을 실패 요약(`verify_record.append_failures`)에 덧붙인다.
@@ -1209,8 +1209,8 @@ def run_changed(project_root: Path, preset: str, base: str, *, full: bool = Fals
 
     # 단위는 CPU 일이라 함께, 시나리오는 시간 · 그림을 판정하므로 그 뒤에 슬롯 안에서.
     run_phase("단위", lambda: list(map_in_threads(execute, unit_runs, len(unit_runs))))
-    slot_count = count_memory_jobs(preset, int(read_verify_number("_changedSlots", project_root)), project_root)
-    print(f"[Changed] 동시 슬롯 {slot_count}(_changedSlots 와 남은 커밋 메모리 가운데 작은 쪽)")
+    slot_count = count_memory_jobs(preset, int(read_verify_number("_ctestJobs", project_root)), project_root)
+    print(f"[Changed] 동시 슬롯 {slot_count}(_ctestJobs 와 남은 커밋 메모리 가운데 작은 쪽)")
     run_phase("시나리오", lambda: run_in_slots([*batches, *scenario_runs], lambda job: job.item if isinstance(job, ScenarioBatch) else item_map[job.whole_test], slot_count,
                                            lambda job: execute_batch(job) if isinstance(job, ScenarioBatch) else execute(job)))
     # 결정성은 묶음이 모두 끝난 뒤에 같은 슬롯 안에서 겹쳐 돈다. 묶음도 같은 시나리오의 산출물 폴더를 만들어, 함께 돌면 결정성 실행의 폴더를 가릴 수 없다.

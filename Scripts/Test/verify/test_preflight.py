@@ -30,7 +30,7 @@ from common.run_process import CancellationToken, run_process, wait_until  # noq
 from common.git import get_main_working_tree, list_changed_files, list_tree_changes, read_head_commit, run_git_or_raise  # noqa: E402
 from common.host_platform import create_named_semaphore, is_process_alive, is_windows_host, read_available_commit_bytes  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
-from common.verify_config import read_verify_list, read_verify_list_table  # noqa: E402
+from common.verify_config import read_verify_list, read_verify_list_table, read_verify_number  # noqa: E402
 from verify import pinned_tree, preflight_stages, verify_record  # noqa: E402
 from verify.pinned_tree import find_head_drift, find_pinned_tree, prepare_pinned_tree  # noqa: E402
 from common.include_graph import list_compile_inputs  # noqa: E402
@@ -1345,6 +1345,13 @@ class MemoryJobsTest(unittest.TestCase):
         self.root = Path(temp.name)
         (self.root / "Scripts/verify").mkdir(parents=True)
         self.slots = self.make_slots(16)   # 이 기계에서 도는 작업자의 토큰과 섞지 않는다
+
+    def test_three_kinds_of_chain_fit_together(self) -> None:
+        """네 백엔드 체인 · 백엔드 하나 몫 · 차례로 도는 체인이 함께 들어간다. 모자라면 ctest 가 네 자리를 기다리는 체인을 뒤로 밀고 좁은 항목만 돌린다(gpu-release 가 그렇게 23 분을 돌았다)."""
+        root = get_project_root()
+        every_backend = next(len(row["scenario_backends"]) for row in json.loads((root / "Config/Build/CookContract.json").read_text(encoding="utf-8"))["platform_rhi_backends"] if row["platform"] == "Windows")
+        one_backend = json.loads((root / "Config/Verify/ScenarioChains.json").read_text(encoding="utf-8"))["_oneBackendSlots"]
+        self.assertGreaterEqual(read_verify_number("_ctestJobs", root), every_backend + one_backend + 1)
 
     def make_slots(self, count: int) -> verify_config.CpuSlots:
         slots = verify_config.CpuSlots(count, self.root / "slots")
