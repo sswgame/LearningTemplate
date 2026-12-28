@@ -369,6 +369,33 @@ SW_TEST_CASE( MaterialXMLTest, PermutationHashUsesCookerDefineRule )
 }
 
 /**
+ * @brief [MaterialXMLTest] 런타임에 바꾼 스위치는 파일 상태로 되돌아간다 — 캐시의 머티리얼은 게임 인스턴스보다 오래 살아, 남으면 다음 인스턴스가 바뀐 변형으로 시작한다
+ */
+SW_TEST_CASE( MaterialXMLTest, RestoreFileValuesUndoesRuntimeSwitch )
+{
+    const sw::shared_ptr<sw::Material>               pMaterial = sw::Material::create();
+    sw::Material&                                    material  = *pMaterial;
+    sw::StringBuilder<sw::constant::buffer::kMax256> toonPath;
+    toonPath.appendFormat( "%#/Content/engine/resource/materials/effects/toon.material", sw::ProcessRoots::get()._project.str() );
+    SW_REQUIRE_TRUE( material.loadFromFile( sw::FileUtil::toDiskPath( toonPath.view() ) ) );
+    const uint64            assetHash = material.getPermutationHash();
+    const sw::hashed_string outline{ "Outline" };
+    SW_EXPECT_EQUAL( 0u, material.restoreFileValues() );
+
+    SW_REQUIRE_TRUE( material.setStaticSwitch( outline, true ) );
+    SW_EXPECT_TRUE( material.getPermutationHash() != assetHash );
+    SW_EXPECT_EQUAL( 1u, material.restoreFileValues() );
+    SW_EXPECT_EQUAL( assetHash, material.getPermutationHash() );
+    SW_EXPECT_EQUAL( 0u, material.restoreFileValues() );
+
+    // 손으로 되돌린 스위치는 남은 변경이 아니다.
+    SW_REQUIRE_TRUE( material.setStaticSwitch( outline, true ) );
+    SW_REQUIRE_TRUE( material.setStaticSwitch( outline, false ) );
+    SW_EXPECT_EQUAL( 0u, material.restoreFileValues() );
+    SW_EXPECT_EQUAL( assetHash, material.getPermutationHash() );
+}
+
+/**
  * @brief [MaterialXMLTest] 선언하지 않은 스위치는 모든 빌드에서 거절한다 — 받으면 Shipping 에서만 바이너리가 없어 물체가 사라진다
  */
 SW_TEST_CASE( MaterialXMLTest, SetStaticSwitchRejectsUndeclaredSwitch )

@@ -512,6 +512,12 @@ namespace sw
          */
         void holdGameTimeUntilRenderStable();
         /**
+         * @brief 정착 감시 값(`Assets.Pending`)의 `<WaitUntil>` 이 붙잡는 동안 게임 시간을 멈춥니다(`GameTimeScaleSubsystem` 정지 요청, `_assetWaitPause`). 대기가 끝나면 풉니다.
+         * @details 기다린 프레임 수는 프로세스가 그 에셋을 처음 읽는지에 달린다. 그동안 게임이 돌면 뒤 단계가 실행마다 다른 게임 시각에서 이어졌다(시작 전 대기 `holdGameTimeUntilStart` 와 같은 까닭).
+         *          부하 측정은 실제 게임의 프레임을 재므로 멈추지 않는다.
+         */
+        void holdGameTimeUntilAssetsReady();
+        /**
          * @brief 활성 씬의 등장 디더(도착한 메시가 `MeshComponent::_appear` 동안 서서히 나타나는 램프)를 끝냅니다 — 에셋 일 0 을 기다리는 대기가 붙잡는 프레임마다 부릅니다.
          * @details 부르는 대기는 렌더 정착(`<Screenshot stability="Render">` · `<WaitRenderStable/>`)과 정착 감시 값(`AutomationWatchRegistration::_bRenderStableOrder`, `Assets.Pending`)의 `<WaitUntil>` 이다.
          *          디더는 다 읽힌 메시의 연출인데 에셋 일(`PrimitiveRegistry::countAssetWaiters`)에 세어, 씬을 열 때마다 그 길이(0.4 초 = 24 프레임)를 그리며 기다렸다. 게임 시간을 멈춘 정착 대기는
@@ -526,6 +532,7 @@ namespace sw
         VirtualInputScript                       _inputScript;
         Subscription                             _startPause;        ///< 시작 전 게임 시간 정지 요청(`holdGameTimeUntilStart`)
         Subscription                             _renderStablePause; ///< 렌더 정착을 기다리는 동안의 게임 시간 정지 요청(`holdGameTimeUntilRenderStable`)
+        Subscription                             _assetWaitPause;    ///< 에셋 일 0 을 기다리는 동안의 게임 시간 정지 요청(`holdGameTimeUntilAssetsReady`)
         Subscription                             _virtualInput;      ///< `_inputScript` 의 붙임(`InputSubsystem::attachVirtualInput`). 끝(`endRun`)이나 소멸이 풀고, 이 실행이 부른 재생도 함께 떨어진다
         Subscription                             _stepHandler;       ///< 걸음 처리기(`onGameStepEnded`)의 구독. 시작 프레임이 걸고 끝(`endRun`)이나 소멸이 푼다
         AutomationEvaluator                      _evaluator;         ///< 판정 상태 · 비교(실패 · 미확정 · 로그 게이트 · 감시 값 이력). 시간 · 입력은 모른다

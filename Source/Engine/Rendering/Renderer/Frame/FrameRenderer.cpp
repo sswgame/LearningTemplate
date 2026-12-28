@@ -1831,6 +1831,7 @@ namespace sw
         mainView.resetState();              // 커맨드 리스트도 여기서 놓는다. 풀은 위 `releaseTransientResources` 가 비웠다
         // 지터 위상도 처음으로 — TAA 가 없는 주 시점은 원점을 옮기지 않으므로, 추가 뷰의 위상이 앞 단계에서 흐른 프레임 수를 따르지 않게 여기서 정한다.
         _state._temporalJitter.restart();
+        _state._frameClock = RenderFrameClock{}; // 인스턴스 회전 · 모프의 위상도 앞 단계에서 그린 프레임 수를 따르지 않는다
         // 뷰 밖의 시간 누적(실시간 GI 프로브)도 버린다. 남기면 사진이 앞 단계 · 앞 실행에서 쌓인 GI 에 따라 갈린다. 무엇을 버릴지는 기능 표의 한 칸이 정한다.
         runFeaturePhase( FrameFeaturePhase::DiscardHistory, _pDevice );
     }

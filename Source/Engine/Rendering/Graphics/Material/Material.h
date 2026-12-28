@@ -227,6 +227,11 @@ namespace sw
          */
         [[nodiscard]] bool setStaticSwitch( const hashed_string& name, bool bEnabled );
         /**
+         * @brief `setStaticSwitch` 가 바꾼 스위치를 읽은 파일의 상태로 되돌리고 되돌린 수를 돌려줍니다. 게임 스레드가 부릅니다.
+         * @details 캐시의 머티리얼은 프로세스 수명이라 게임 인스턴스가 끝날 때 되돌리지 않으면 다음 인스턴스가 바뀐 변형으로 시작한다(`MaterialCache::resetGameInstanceValues`).
+         */
+        uint32 restoreFileValues();
+        /**
          * @brief 런타임 스위치 조합마다의 define 목록과 그 퍼뮤테이션 해시를 냅니다(지금 상태 포함, 같은 목록은 한 번). 런타임 스위치가 상한을 넘으면 오류를 남기고 지금 상태만 냅니다.
          * @details 머티리얼을 바꾸지 않는다 — `setStaticSwitch` 뒤 `getCachedShaderDefines` · `getPermutationHash` 가 낼 값과 같다(같은 정의 함수 `computeShaderDefines`).
          *          쿠커(`ShaderCookRequestCollector`)와 런타임 PSO 미리 만들기(`MaterialCache` → `FramePSOManager::warmPinnedMaterialPSOs`)가 같은 조합을 쓴다.
@@ -455,6 +460,7 @@ namespace sw
         IRHIDevice*                              _pRHIDevice;
         vector<TextureSlot>                      _textureSlots;       ///< 텍스처 프로퍼티 칸(자리 = 서수, 빈 칸 포함). `resolveTextureAssets` 가 채우고 `releaseTextureAssets` 가 비운다
         vector<CollectionBinding>                _collectionBindings; ///< 묶음을 가리키는 프로퍼티(`MaterialParameterCollection`)
+        vector<hashed_string>                    _toggledSwitchNames; ///< 지금 상태가 읽은 파일과 다른 런타임 스위치(`setStaticSwitch` 가 더하고 뺀다, 다시 읽으면 빈다)
         vector<hashed_string>                    _propertyNames;      ///< `_data._properties` 와 같은 순서의 이름. `findProperty` 가 프로퍼티마다 intern 하지 않고 정수로 비교한다
 
         mutable MaterialDefineCache _defineCache;

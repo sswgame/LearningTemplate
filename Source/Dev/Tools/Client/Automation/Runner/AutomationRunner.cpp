@@ -174,6 +174,7 @@ namespace sw
         , _inputScript{}
         , _startPause{}
         , _renderStablePause{}
+        , _assetWaitPause{}
         , _virtualInput{}
         , _stepHandler{}
         , _evaluator{ std::move( pLogPolicy ) }
@@ -218,6 +219,12 @@ namespace sw
     {
         if ( _renderStablePause.isActive() == false )
             _renderStablePause = engine::getSubsystem<GameTimeScaleSubsystem>().addPauseRequest( GamePauseReason::Host );
+    }
+
+    void AutomationRunner::holdGameTimeUntilAssetsReady()
+    {
+        if ( _assetWaitPause.isActive() == false )
+            _assetWaitPause = engine::getSubsystem<GameTimeScaleSubsystem>().addPauseRequest( GamePauseReason::Host );
     }
 
     void AutomationRunner::finishAppearDither() const
@@ -1102,6 +1109,7 @@ namespace sw
             return;
         _startPause.reset(); // 시작하지 못하고 끝나도(시작 시한 · 읽기 오류) 다음 단계에 정지가 남지 않는다
         _renderStablePause.reset();
+        _assetWaitPause.reset();
         endPlannedSteps(); // 건 배속도 남기지 않는다(걸음 처리기는 `endRun` 이 푼다 — 처리기 안에서 끝맺을 수 있다)
         // 통과로 끝맺었는데 적힌 실패가 있으면 첫 실패 줄이 까닭이다 — 끝 단계 이름(`<Pass/>`)이 실패의 까닭으로 남지 않는다.
         const vector<string>& failures = _evaluator.getFailures();
@@ -1254,9 +1262,9 @@ namespace sw
         // 붙잡는 프레임마다 다시 풀지 않는다(단계 상태). 참조는 이 함수가 돌아올 때까지 산다.
         const AutomationWaitUntilParams& params = AutomationHeldProperties<AutomationWaitUntilParams>::read( *this, step );
         // 정착 감시 값(`Assets.Pending`)을 기다리는 대기는 값을 읽기 전에 등장 디더를 끝낸다(`finishAppearDither`). 부하 측정은 실제 게임의 프레임을 재므로 디더도 그대로 흘린다.
-        const AutomationWatchRegistration* const pWatch          = AutomationWatchRegistry::find( params._watch );
-        const bool                               bWaitsForAssets = pWatch != nullptr && pWatch->_bRenderStableOrder;
-        if ( bWaitsForAssets && isLoadMeasured() == false )
+        const AutomationWatchRegistration* const pWatch             = AutomationWatchRegistry::find( params._watch );
+        const bool                               bNeedsStableAssets = pWatch != nullptr && pWatch->_bRenderStableOrder && isLoadMeasured() == false;
+        if ( bNeedsStableAssets )
             finishAppearDither();
         bool                                            bMatched = false;
         string                                          message;
@@ -1326,6 +1334,8 @@ namespace sw
         }
         if ( hold == AutomationStepReadiness::Wait )
         {
+            if ( bNeedsStableAssets )
+                holdGameTimeUntilAssetsReady(); // 정지는 다음 프레임부터다. 놓인 프레임은 멈춘 채 돌아, 기다린 수와 상관없이 게임은 한 프레임만 나아간다
             if ( holdWhileWallWatchActive( step, watchName ) == false )
             {
                 _run._bSimulationOnlyWait = SW_FALSE;

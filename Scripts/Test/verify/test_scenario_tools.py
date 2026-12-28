@@ -44,7 +44,7 @@ from verify.golden_review import (REPLAY_SCRIPT, REQUEST_VARIABLE, Region, Rende
                                   find_shot_path, format_report, make_regen_command, make_row, read_golden_source, read_ppm, record_mismatched_goldens, reduce_box,
                                   resolve_golden, run_replay, to_golden_path, write_png)  # noqa: E402
 from verify.verify_record import PARENT_REPORT_NAME, ingest, open_database  # noqa: E402
-from verify.scenario_bisect import SequenceResult, find_determinism_problems, list_stage_output_folders, make_sequence_command, make_stage_runs  # noqa: E402
+from verify.scenario_bisect import SequenceResult, find_determinism_problems, list_stage_output_folders, make_sequence_command, make_stage_runs, takes_compared_photo  # noqa: E402
 from verify.scenario_bisect import (bisect_stages, choose_split_chain_stages, describe_code_change, describe_result, describe_stage_failures, describe_stage_skip,
                                      find_first_bad_step, find_latest_per_backend_folder, list_advance_steps, minimize_stages, read_backend_chain_order,
                                      read_chain_failures, retry_failed_stages, select_failed_stages, stage_failed_in_reports, summarize_golden_margins)  # noqa: E402
@@ -329,6 +329,21 @@ class ScenarioDeterminismTest(unittest.TestCase):
 
     def test_scenario_without_images_is_not_a_pass(self) -> None:
         self.assertEqual(len(self.list_problems([None, None, None])), 1)
+
+    def test_editor_ui_capture_is_not_compared(self) -> None:
+        """에디터 창 캡처(`.png`)에는 출력 로그의 시각이 찍혀 실행마다 다르다 — `<Screenshot>` 사진만 견준다."""
+        with tempfile.TemporaryDirectory() as temporary:
+            folder_list = [Path(temporary) / name for name in ("first", "second")]
+            for folder in folder_list:
+                write_fixture_file(folder / "view.ppm", "같은 사진")
+                write_fixture_file(folder / "editor.png", folder.name)
+            verdict = find_determinism_problems(["target"], 0, lambda stage_list: SequenceResult(output_folders=tuple(folder_list)))
+        self.assertEqual(verdict.problems, [])
+
+    def test_only_photo_steps_select_a_scenario(self) -> None:
+        self.assertTrue(takes_compared_photo('<Scenario name="a"><Screenshot file="a.ppm"/></Scenario>'))
+        self.assertFalse(takes_compared_photo('<!-- `<Screenshot>` 은 주 출력만 담는다 -->\n<Scenario name="a"><CaptureEditorUI file="a.png"/></Scenario>'))
+        self.assertFalse(takes_compared_photo('<Scenario name="a"><ExpectImagesDiffer first="a.png" second="b.png"/></Scenario>'))
 
     def test_skipped_scenario_passes_with_its_reason(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
