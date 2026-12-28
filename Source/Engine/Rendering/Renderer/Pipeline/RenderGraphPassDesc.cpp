@@ -142,7 +142,7 @@ namespace sw
 
     RenderPassShaderSelection RenderGraphPassDesc::selectComputeShader( const EngineDefaultAssets& engineDefaultAssets ) const
     {
-        RenderPassShaderSelection selection = RenderPassTypeInfo::selectShader( _type, this, this, engineDefaultAssets );
+        RenderPassShaderSelection selection = RenderPassTypeInfo::selectShader( _type, this, engineDefaultAssets );
         const string              computeDefine{ kPassComputeImplementationDefine };
         VectorUtil::addUnique( selection._defines, computeDefine );
         return selection;
@@ -152,7 +152,7 @@ namespace sw
     {
         constexpr uint32 kDecimalDigitCount = 10;
         static_assert( kDeferredTileClassCount <= kDecimalDigitCount, "타일 종류 define 은 한 자리 숫자로 적는다" );
-        RenderPassShaderSelection selection = RenderPassTypeInfo::selectShader( _type, this, this, engineDefaultAssets );
+        RenderPassShaderSelection selection = RenderPassTypeInfo::selectShader( _type, this, engineDefaultAssets );
         string                    classDefine{ "SW_DEFERRED_TILE_CLASS=" };
         classDefine.push_back( static_cast<char>( '0' + tileClass ) );
         selection._defines.push_back( std::move( classDefine ) );

@@ -396,28 +396,25 @@ namespace sw
          *          `_permutations` 뒤에 표의 패스 define 을 (겹치지 않게) 붙인 것입니다. 둘이 어긋나면 런타임이 찾는 해시를
          *          아무도 쿠킹하지 않아 Shipping 에서 그 패스의 드로우가 사라집니다.
          *          화면 속도를 쓰는 패스(`writesVelocityTo`)는 `kPassVelocityDefine` 을 붙입니다. G버퍼(`usesGBufferLayout`)는 빼고 — 그 셰이더는 이 define 을 읽지 않습니다.
-         * @param pPassDesc 파이프라인의 패스 서술입니다. nullptr 이면 표의 기본값만 씁니다.
-         * @param pTargetDesc 컬러 출력을 정하는 서술입니다(`writesVelocityTo`). 파이프라인 패스는 @p pPassDesc 와 같고, 내부 슬롯은 대신 그리는 파이프라인 패스의 서술입니다.
+         * @param pPassDesc 파이프라인의 패스 서술입니다. nullptr 이면 표의 기본값만 씁니다. 대신 그리는 슬롯(`getTargetSourceType`)은 대신 그리는 패스의 서술을 받습니다.
          */
-        SW_API static RenderPassShaderSelection selectShader( hashed_string type, const RenderGraphPassDesc* pPassDesc, const RenderGraphPassDesc* pTargetDesc,
-                                                              const EngineDefaultAssets& engineDefaultAssets );
+        SW_API static RenderPassShaderSelection selectShader( hashed_string type, const RenderGraphPassDesc* pPassDesc, const EngineDefaultAssets& engineDefaultAssets );
 
         /**
-         * @brief 패스가 화면 속도를 쓰는지 반환합니다. 패스 종류가 `WritesVelocity` 이고 @p pTargetDesc 의 컬러 출력에 Velocity 역할이 있어야 한다.
-         * @param pTargetDesc 컬러 타깃을 정하는 서술입니다. 파이프라인 패스는 자기 서술, 내부 슬롯(`ForwardOpaqueNoDepthWrite`)은 대신 그리는 패스(`getTargetSourceType`)의 서술입니다. nullptr 이면 false 입니다.
+         * @brief 패스가 화면 속도를 쓰는지 반환합니다. 패스 종류가 `WritesVelocity` 이고 @p pPassDesc 의 컬러 출력에 Velocity 역할이 있어야 한다.
+         * @param pPassDesc 컬러 타깃을 정하는 서술입니다(대신 그리는 슬롯은 대신 그리는 패스의 서술). nullptr 이면 false 입니다.
          */
-        SW_API static bool writesVelocityTo( hashed_string type, const RenderGraphPassDesc* pTargetDesc );
+        SW_API static bool writesVelocityTo( hashed_string type, const RenderGraphPassDesc* pPassDesc );
 
         /**
          * @brief 패스 하나가 컴파일하는 셰이더 스테이지(경로 · 진입점 · define)를 정합니다. 런타임 PSO 생성(`FramePSOManager`)과 셰이더 쿠커(`ShaderCookRequestCollector`)가 이 답 하나로 돈다.
          * @details 두 곳이 단계 목록을 따로 셈하면 한쪽이 PSO 를 만드는 패스를 다른 쪽이 굽지 않아 Shipping 에서 PSO 가 없다. 언리얼 `ShouldCompilePermutation` 을 쿠커와 런타임이 같이 부르는 자리다.
-         *          경로 · define 은 `selectShader` 다. 픽셀 스테이지는 컬러 RT 수(고정 포맷이면 표의 수, 아니면 @p pTargetDesc 의 출력 선언)가 0 보다 크거나 픽셀 깊이를 쓰는 종류(`WritesPixelDepth`)에만 있다.
-         * @param pPassDesc   파이프라인의 패스 서술입니다. nullptr 이면 표만으로 정한다(엔진 슬롯).
-         * @param pTargetDesc 컬러 출력을 정하는 서술입니다. 파이프라인 패스는 @p pPassDesc 와 같고, 내부 슬롯은 대신 그리는 패스의 서술입니다.
+         *          경로 · define 은 `selectShader` 다. 픽셀 스테이지는 컬러 RT 수(고정 포맷이면 표의 수, 아니면 @p pPassDesc 의 출력 선언)가 0 보다 크거나 픽셀 깊이를 쓰는 종류(`WritesPixelDepth`)에만 있다.
+         * @param pPassDesc   파이프라인의 패스 서술입니다(대신 그리는 슬롯은 대신 그리는 패스의 서술). nullptr 이면 표만으로 정한다(엔진 슬롯).
          * @param attachments 파이프라인의 첨부 선언입니다(컬러 출력 수를 센다).
          */
-        SW_API static RenderPassShaderStages enumerateShaderStages( hashed_string type, const RenderGraphPassDesc* pPassDesc, const RenderGraphPassDesc* pTargetDesc,
-                                                                    const vector<RenderPassAttachment>& attachments, const EngineDefaultAssets& engineDefaultAssets );
+        SW_API static RenderPassShaderStages enumerateShaderStages( hashed_string type, const RenderGraphPassDesc* pPassDesc, const vector<RenderPassAttachment>& attachments,
+                                                                    const EngineDefaultAssets& engineDefaultAssets );
 
         /** @brief 진단 패스(`isDiagnostic`)를 켜는 정책 스위치가 이 실행에서 켜졌는지 반환합니다(NanCheck 는 `-gv_nanCheck`). 진단 패스가 아니면 false 입니다. */
         SW_API static bool isDiagnosticRequested( hashed_string type );
@@ -453,9 +450,9 @@ namespace sw
         /** @brief 표에서 이 줄의 번호입니다. 종류마다 칸 하나인 배열(파이프라인의 조회 표)의 번호다. 저장하지 않는다 — 줄 차례가 바뀌면 달라진다. */
         uint32 getIndex() const { return _index; }
         /**
-         * @brief 엔진 내부 슬롯이 대신 그리는 파이프라인 패스 종류의 이름입니다 — PSO 의 컬러 출력 포맷을 그 패스의 선언에서 읽는다. 빈 이름이면 자기 선언을 쓴다.
-         * @details 내부 슬롯(`ForwardOpaqueNoDepthWrite`)은 XML 에 나오지 않아 자기 선언이 없다. 선언 없이 만들면 포맷을 알 수 없어 장면 색이 HDR 일 때
-         *          PSO(RGBA8)와 렌더 타깃이 어긋났다(D3D12 ExecuteIndirect 검증 · Vulkan 렌더 패스 비호환). 셰이더 · 깊이 · 블렌드는 그대로 자기 줄에서 정한다(쿠커와 같은 답).
+         * @brief 내부 슬롯이 대신 그리는 파이프라인 패스 종류의 이름입니다. 빈 이름이면 대신 그리는 슬롯이 아닙니다.
+         * @details 대신 그리는 슬롯(`ForwardOpaqueNoDepthWrite`)은 파이프라인 XML 에 나오지 않아, PSO 를 그 종류의 패스 서술로 만든다(셰이더 · 진입점 · 퍼뮤테이션 · 렌더 상태 · 타깃 · 머티리얼 거르기).
+         *          줄의 칸도 대신 그리는 종류의 것이다(`getDepthPrimedSlot`). 다른 것은 깊이를 쓰지 않는 것 하나다.
          */
         hashed_string getTargetSourceType() const { return _targetSourceType; }
         /**
@@ -494,8 +491,8 @@ namespace sw
         const hashed_string& getExecutorName() const { return _executor; }
         /**
          * @brief 깊이 프리패스가 장면 깊이를 다 쓴 프레임에 이 종류 대신 그리는 내부 슬롯의 이름입니다(깊이는 테스트만 한다). 빈 이름이면 없습니다.
-         * @details 줄이 따로 적지 않는다 — 이 종류를 `_targetSourceType` 로 가리키면서 깊이 쓰기(`DepthWrite`)가 없는 내부 슬롯을 로드가 찾아 둔다(`ForwardOpaqueNoDepthWrite`).
-         *          가리키는 쪽 한 곳에만 적으므로 두 줄이 어긋날 수 없다. 그런 슬롯이 종류 하나에 둘이면 표 검사가 거절한다.
+         * @details 표의 칸 `_depthPrimedSlot` 하나를 적으면 로드가 그 이름의 내부 줄을 이 줄에서 만든다(`RenderPassTypeTable::postLoad`, `ForwardOpaqueNoDepthWrite`).
+         *          슬롯의 줄을 따로 적지 않으므로 두 줄이 어긋날 수 없다.
          */
         const hashed_string& getDepthPrimedSlot() const { return _depthPrimedSlot; }
         /** @brief 파이프라인 로드가 이 종류의 패스에 규칙 @p rule 을 거는지 반환합니다(표의 칸 `_rules`). */
@@ -807,7 +804,7 @@ namespace sw
         PROPERTY()
         EngineTextureRole _defaultHistoryRole{ EngineTextureRole::Invalid };
         PROPERTY( SkipIfEmpty )
-        hashed_string _targetSourceType; ///< 이 내부 슬롯이 대신 그리는 파이프라인 패스 종류의 이름입니다(표에 있는 이름인지는 표 검사가 본다)
+        hashed_string _depthPrimedSlot; ///< 깊이 프리패스 뒤에 이 종류 대신 그리는 내부 슬롯의 이름입니다(`getDepthPrimedSlot`). 슬롯의 줄은 로드가 만든다
         PROPERTY( SkipIfEmpty )
         vector<RenderPassEngineResource> _engineResources; ///< 쓰는 엔진 자원입니다(`usesEngineResource`)
         PROPERTY()
@@ -828,7 +825,7 @@ namespace sw
         uint32                        _computeParameterCount{ 0 };
         uint32                        _engineResourceMask{ 0 };
         uint32                        _ruleMask{ 0 };
-        hashed_string                 _depthPrimedSlot{};
+        hashed_string                 _targetSourceType{}; ///< 로드가 만든 대신 그리는 슬롯만 채운다(`getTargetSourceType`)
         uint32                        _index{ 0 };
         uint8                         _highlightStyleMask{ 0 };
     };
@@ -844,16 +841,16 @@ namespace sw
     {
         REFLECT_BODY();
 
-        /** @brief 종류마다 한 줄입니다(줄 번호 = `RenderPassTypeInfo::getIndex`). 모든 종류를 훑는 곳(엔진 PSO · 쿠커의 표 단계)은 이 목록을 돈다. */
+        /** @brief 종류마다 한 줄입니다(줄 번호 = `RenderPassTypeInfo::getIndex`). 읽은 뒤 단계가 대신 그리는 슬롯의 줄을 뒤에 더한다. 모든 종류를 훑는 곳(엔진 PSO · 쿠커의 표 단계)은 이 목록을 돈다. */
         PROPERTY()
         vector<RenderPassTypeInfo> _types;
 
         /**
-         * @brief 읽은 표를 검사합니다(`ReflectedXMLFile::finishAsset`). 빠진 칸 · 겹친 이름 · 모르는 이름(기본 셰이더 칸 · 컴퓨트 셰이더 형식 · 대신 그리는 종류) · 줄 사이 규칙을 오류로 적는다.
+         * @brief 읽은 표를 검사합니다(`ReflectedXMLFile::finishAsset`). 빠진 칸 · 겹친 이름 · 모르는 이름(기본 셰이더 칸 · 컴퓨트 셰이더 형식) · 줄 사이 규칙을 오류로 적는다.
          * @details 규칙마다 까닭은 몸통의 주석에 있다. 실행 원형 이름은 실행기(프레임 층)가 푼다 — 여기서는 파이프라인 패스가 원형을 고를 길(이름이나 일반 풀스크린 깃발)이 있는지만 본다.
          */
         void validate( ValidationContext& context ) const;
-        /** @brief 읽은 뒤 단계입니다. 줄 번호 · 이름 색인을 짓고, 줄이 이름으로 적은 것(컴퓨트 셰이더 형식 · 입력 계약 · 자원 · 강조 방식 · 규칙 · 머티리얼 거르기 · G버퍼 포맷 · 깊이 프리패스 뒤의 슬롯)을 한 번 풀어 둡니다. */
+        /** @brief 읽은 뒤 단계입니다. 대신 그리는 슬롯(`_depthPrimedSlot`)의 줄을 만들고, 줄 번호 · 이름 색인을 짓고, 줄이 이름으로 적은 것(컴퓨트 셰이더 형식 · 입력 계약 · 자원 · 강조 방식 · 규칙 · 머티리얼 거르기 · G버퍼 포맷)을 한 번 풀어 둡니다. */
         [[nodiscard]] bool postLoad( string_view sourceLabel );
 
         /** @brief 기동이 읽어 둔 표입니다. 읽기 전이면 폴백 없이 멈춘다(`EngineDefaultSettingsAutoRegister::requireLoaded`). */

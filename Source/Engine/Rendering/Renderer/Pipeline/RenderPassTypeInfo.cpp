@@ -73,16 +73,15 @@ namespace sw
         return ComputeShaderParameterTable{ _pComputeParameters, _computeParameterCount };
     }
 
-    bool RenderPassTypeInfo::writesVelocityTo( hashed_string type, const RenderGraphPassDesc* pTargetDesc )
+    bool RenderPassTypeInfo::writesVelocityTo( hashed_string type, const RenderGraphPassDesc* pPassDesc )
     {
-        if ( pTargetDesc == nullptr || RenderPassTypeInfo::find( type ).writesVelocity() == false )
+        if ( pPassDesc == nullptr || RenderPassTypeInfo::find( type ).writesVelocity() == false )
             return false;
-        return ContainerUtil::containsIf( pTargetDesc->_resolvedColorOutputs, []( const RenderGraphPassDesc::ResolvedAttachment& output )
+        return ContainerUtil::containsIf( pPassDesc->_resolvedColorOutputs, []( const RenderGraphPassDesc::ResolvedAttachment& output )
         { return output._role == EngineTextureRole::Velocity; } );
     }
 
-    RenderPassShaderSelection RenderPassTypeInfo::selectShader( hashed_string type, const RenderGraphPassDesc* pPassDesc, const RenderGraphPassDesc* pTargetDesc,
-                                                                const EngineDefaultAssets& engineDefaultAssets )
+    RenderPassShaderSelection RenderPassTypeInfo::selectShader( hashed_string type, const RenderGraphPassDesc* pPassDesc, const EngineDefaultAssets& engineDefaultAssets )
     {
         const RenderPassTypeInfo& info = RenderPassTypeInfo::find( type );
 
@@ -100,10 +99,10 @@ namespace sw
         // 머티리얼 변형은 같은 이름을 머티리얼 칸 수로 바꾼다(MaterialPermutation::mergeDefine).
         if ( info.shouldDrawSceneMeshes() )
             selection._defines.push_back( MaterialPermutation::makeTextureCountDefine( 0 ) );
-        // 화면 속도 — 출력 선언(데이터)이 정한다. 내부 슬롯은 대신 그리는 패스의 선언을 본다(컬러 포맷과 같은 근거).
+        // 화면 속도 — 출력 선언(데이터)이 정한다.
         // G버퍼는 명세가 속도 칸을 늘 가져 셰이더가 패스 define 만으로 쓴다(binding_output.hlsli 의 세 갈래 모두 `SW_PASS_GBUFFER` 가 먼저다).
         // 붙이면 그림은 같고 G버퍼로 그리는 머티리얼 변형마다 요청 · 바이너리 · PSO 가 한 벌 더 있다(표만으로 만든 G버퍼 PSO 의 변형과 글이 같다).
-        if ( info.usesGBufferLayout() == false && RenderPassTypeInfo::writesVelocityTo( type, pTargetDesc ) )
+        if ( info.usesGBufferLayout() == false && RenderPassTypeInfo::writesVelocityTo( type, pPassDesc ) )
             selection._defines.push_back( kPassVelocityDefine );
         // 셰이더 메시지 — 요구되면 모든 패스가 메시지 변형이다(Shipping 은 늘 없다). 메시지를 쓰지 않는 셰이더는 전처리한 글이 같아 산출물도 같다.
         if ( GPUMessageChannel::isRequested() )
@@ -111,11 +110,11 @@ namespace sw
         return selection;
     }
 
-    RenderPassShaderStages RenderPassTypeInfo::enumerateShaderStages( hashed_string type, const RenderGraphPassDesc* pPassDesc, const RenderGraphPassDesc* pTargetDesc,
-                                                                      const vector<RenderPassAttachment>& attachments, const EngineDefaultAssets& engineDefaultAssets )
+    RenderPassShaderStages RenderPassTypeInfo::enumerateShaderStages( hashed_string type, const RenderGraphPassDesc* pPassDesc, const vector<RenderPassAttachment>& attachments,
+                                                                      const EngineDefaultAssets& engineDefaultAssets )
     {
         const RenderPassTypeInfo&       info   = RenderPassTypeInfo::find( type );
-        const RenderPassShaderSelection shader = RenderPassTypeInfo::selectShader( type, pPassDesc, pTargetDesc, engineDefaultAssets );
+        const RenderPassShaderSelection shader = RenderPassTypeInfo::selectShader( type, pPassDesc, engineDefaultAssets );
         RenderPassShaderStages          stages;
         if ( shader._shaderPath.empty() )
             return stages;
@@ -131,8 +130,8 @@ namespace sw
         }
         add( ShaderStage::Vertex, resolvePassEntryPoint( &RenderGraphPassDesc::_vertexEntryPoint, ShaderStage::Vertex ) );
         // 컬러 출력이 없는 패스(그림자 · 깊이 프리패스)는 픽셀 스테이지가 없다 — 그 위에 머티리얼 define 을 얹은 변형도 같은 판정을 물려받는다. 그림자 캐시 복원(WritesPixelDepth)만 컬러 없이 픽셀 깊이를 쓴다.
-        const bool   bDeclaredColor = info.getColorFormats() == nullptr && pTargetDesc != nullptr;
-        const uint32 colorCount     = bDeclaredColor ? pTargetDesc->collectColorOutputFormats( attachments, nullptr, kMaxColorAttachments, info.getColorTargetCount() ) : info.getColorTargetCount();
+        const bool   bDeclaredColor = info.getColorFormats() == nullptr && pPassDesc != nullptr;
+        const uint32 colorCount     = bDeclaredColor ? pPassDesc->collectColorOutputFormats( attachments, nullptr, kMaxColorAttachments, info.getColorTargetCount() ) : info.getColorTargetCount();
         if ( colorCount > 0 || info.writesPixelDepth() )
             add( ShaderStage::Pixel, resolvePassEntryPoint( &RenderGraphPassDesc::_pixelEntryPoint, ShaderStage::Pixel ) );
         if ( pPassDesc == nullptr )
@@ -238,6 +237,8 @@ namespace sw
                     context.addError( "RenderPassTypeTable.TypeNameDuplicated", "패스 종류 '%#' 을 두 번 적었다(%# 째 · %# 째 줄, 대소문자는 가리지 않는다)", row._name, static_cast<uint32>( earlierIndex ),
                                       static_cast<uint32>( index ) );
                 }
+                if ( row._depthPrimedSlot.empty() == false && earlier._depthPrimedSlot.getHash() == row._depthPrimedSlot.getHash() )
+                    addBroken( row, "_depthPrimedSlot 의 이름을 앞 줄도 적었다(슬롯의 줄 이름은 겹치지 않는다)" );
             }
             // 범위는 줄마다 적는다 — 줄 차례로 짐작하지 않으므로 줄을 어디에 끼워도 분류가 바뀌지 않는다. 여러 번 둘 수 있는 종류는 RepeatableView 다.
             if ( row._scope == Scope::Unset )
@@ -251,9 +252,16 @@ namespace sw
                 context.addError( "RenderPassTypeTable.NameUnknown", "패스 종류 '%#': _computeShader '%#' 은 등록된 컴퓨트 셰이더 형식이 아니다 - 등록된 이름: %#", row._name, row._computeShader,
                                   NamedEntryRegistry<ComputeShaderRegistration>::joinNames() );
             }
-            // 내부 슬롯이 대신 그리는 종류는 표에 있는 이름이다(오타는 PSO 의 컬러 포맷을 조용히 기본값으로 만든다).
-            if ( row._targetSourceType.empty() == false && hasTypeNamed( row._targetSourceType.getHash() ) == false )
-                context.addError( "RenderPassTypeTable.NameUnknown", "패스 종류 '%#': _targetSourceType '%#' 은 이 표에 없는 종류다", row._name, row._targetSourceType );
+            // 깊이 프리패스 뒤의 슬롯은 이 줄에서 만든다(`postLoad`). 대신 그릴 패스가 하나로 정해지고(View) 씬 메시의 깊이를 쓰는 줄이며, 슬롯의 PSO 는 표의 셰이더가 있어야 선다.
+            if ( row._depthPrimedSlot.empty() == false )
+            {
+                const bool bSinglePass  = row._scope == Scope::View && row.needsPassDesc() == false && row.hasDefaultShader();
+                const bool bDepthMeshes = row.hasFlag( Flag::DrawsSceneMeshes ) && row.hasFlag( Flag::DepthWrite );
+                if ( bSinglePass == false || bDepthMeshes == false )
+                    addBroken( row, "_depthPrimedSlot 은 View 범위 · DrawsSceneMeshes · DepthWrite · _defaultShader 줄만 적는다(RequiresPassDesc 줄은 적지 않는다)" );
+                if ( hasTypeNamed( row._depthPrimedSlot.getHash() ) )
+                    context.addError( "RenderPassTypeTable.TypeNameDuplicated", "패스 종류 '%#': _depthPrimedSlot '%#' 은 이미 있는 줄의 이름이다", row._name, row._depthPrimedSlot );
+            }
 
             // 매개변수 표는 엔진 컴퓨트의 것이다 — 다른 실행에 적으면 아무도 읽지 않는다.
             if ( row._computeShader.empty() == false && row._execution != Execution::EngineCompute )
@@ -276,6 +284,9 @@ namespace sw
                                         Flag::WritesVelocity;
             if ( row.hasFlag( kMeshOnlyFlags ) && row.hasFlag( Flag::DrawsSceneMeshes ) == false )
                 addBroken( row, "머티리얼 셰이더 · 뷰 모드 · 반투명 배치 · 깊이 전용 · 앞면 컬링 · 머티리얼 상태 · 화면 속도 깃발은 DrawsSceneMeshes 줄만 적는다" );
+            // 파이프라인 XML 밖의 씬 메시 PSO 는 대신 그리는 슬롯뿐이고 그 줄은 `_depthPrimedSlot` 이 만든다 — 쿠커는 표의 줄과 머티리얼을 곱하지 않는다.
+            if ( row.hasFlag( Flag::DrawsSceneMeshes ) && row.isViewPass() == false )
+                addBroken( row, "DrawsSceneMeshes 는 뷰 패스만 적는다" );
             // 머티리얼로 배치를 거르는 것도 씬 메시 패스의 성질이다.
             const bool bFiltersByMaterial = row._requiredMaterialDefine.empty() == false || row._excludedMaterialDefine.empty() == false;
             if ( bFiltersByMaterial && row.hasFlag( Flag::DrawsSceneMeshes ) == false )
@@ -319,11 +330,10 @@ namespace sw
             // 웨이브 없는 변형은 엔진 컴퓨트 PSO 만 고른다(`FramePSOManager::createPassPSOs` · 쿠커의 표 단계) — 다른 실행에 붙이면 아무도 변형을 만들지 않는다.
             if ( row.hasFlag( Flag::RequiresGPUCulling | Flag::UsesWaveOperations ) && bEngineCompute == false )
                 addBroken( row, "RequiresGPUCulling · UsesWaveOperations 는 EngineCompute 줄만 적는다" );
-            // 화면 속도는 깊이와 같은 픽셀의 값이다 — 깊이를 쓰는 불투명 패스(내부 슬롯은 대신 그리는 패스가 깊이를 쓴다)만 쓴다.
-            const bool bDepthOwner       = row.hasFlag( Flag::DepthWrite ) || row._targetSourceType.empty() == false;
-            const bool bOpaqueDepthOwner = bDepthOwner && row.hasFlag( Flag::DrawsTransparentBatch ) == false;
+            // 화면 속도는 깊이와 같은 픽셀의 값이다 — 깊이를 쓰는 불투명 패스만 쓴다.
+            const bool bOpaqueDepthOwner = row.hasFlag( Flag::DepthWrite ) && row.hasFlag( Flag::DrawsTransparentBatch ) == false;
             if ( row.hasFlag( Flag::WritesVelocity ) && bOpaqueDepthOwner == false )
-                addBroken( row, "WritesVelocity 는 깊이를 쓰는 불투명 줄(또는 _targetSourceType 가 있는 내부 슬롯)만 적는다" );
+                addBroken( row, "WritesVelocity 는 깊이를 쓰는 불투명 줄만 적는다" );
             // 컴퓨트 구현은 일반 풀스크린 패스의 다른 실행이다 — 같은 입력 계약 · 같은 셰이더 파일을 쓴다.
             const bool bGraphicsOrCompute  = row._execution == Execution::GraphicsOrCompute;
             const bool bFullscreenByShader = row.hasFlag( Flag::GenericFullscreen ) && row.hasDefaultShader();
@@ -354,20 +364,27 @@ namespace sw
             // 가닥 머리카락은 씬 메시 패스의 타깃에 함께 그린다.
             if ( row.hasFlag( Flag::DrawsStrandHair ) && row.hasFlag( Flag::DrawsSceneMeshes ) == false )
                 addBroken( row, "DrawsStrandHair 는 DrawsSceneMeshes 줄만 적는다" );
-            // 깊이 프리패스 뒤에 대신 그리는 슬롯(깊이 쓰기 없는 `_targetSourceType` 줄 — `getDepthPrimedSlot`)은 종류마다 하나다. 둘이면 어느 것으로 그릴지 정할 수 없다.
-            const bool bDepthPrimedSlot = row._targetSourceType.empty() == false && row.hasFlag( Flag::DepthWrite ) == false;
-            for ( size_t earlierIndex = 0; bDepthPrimedSlot && earlierIndex < index; ++earlierIndex )
-            {
-                const RenderPassTypeInfo& earlier     = _types[earlierIndex];
-                const bool                bSameSource = earlier._targetSourceType.empty() == false && earlier._targetSourceType.getHash() == row._targetSourceType.getHash();
-                if ( bSameSource && earlier.hasFlag( Flag::DepthWrite ) == false )
-                    addBroken( row, "같은 종류를 _targetSourceType 로 가리키면서 DepthWrite 가 없는 줄이 둘이다" );
-            }
         }
     }
 
     bool RenderPassTypeTable::postLoad( string_view /*sourceLabel*/ )
     {
+        // 대신 그리는 슬롯은 파일에 줄이 없다 — 받는 줄(`_depthPrimedSlot`)을 통째로 옮긴 내부 줄이고 깊이만 쓰지 않는다. 칸을 따로 적으면 받는 줄과 어긋난다.
+        const size_t declaredCount = _types.size();
+        for ( size_t index = 0; index < declaredCount; ++index )
+        {
+            if ( _types[index]._depthPrimedSlot.empty() )
+                continue;
+            RenderPassTypeInfo slot = _types[index];
+            slot._targetSourceType  = slot._name;
+            slot._name              = slot._depthPrimedSlot;
+            slot._depthPrimedSlot   = hashed_string{};
+            slot._scope             = RenderPassScope::Internal;
+            slot._executor          = hashed_string{};
+            slot._flags             = EnumUtil::clearFlag( slot._flags, RenderPassTraitFlag::DepthWrite );
+            _types.push_back( std::move( slot ) );
+        }
+
         const size_t typeCount = _types.size();
         _nameHashes.clear();
         _nameRows.clear();
@@ -411,7 +428,6 @@ namespace sw
             {
                 row._ruleMask |= EnumUtil::bit<uint32>( rule );
             }
-            row._depthPrimedSlot       = hashed_string{};
             row._defaultMaterialFilter = MaterialPassFilter{ row._requiredMaterialDefine, row._excludedMaterialDefine };
 
             const ComputeShaderRegistration* const pComputeShader = row._computeShader.empty() ? nullptr : NamedEntryRegistry<ComputeShaderRegistration>::find( string_view( row._computeShader ) );
@@ -430,14 +446,6 @@ namespace sw
             // 고정 포맷이 있으면 컬러 RT 수는 그 길이다(포맷과 수를 따로 적지 않는다).
             if ( row._colorFormats.empty() == false )
                 row._colorTargetCount = static_cast<uint32>( row._colorFormats.size() );
-        }
-        // 깊이 프리패스 뒤에 대신 그리는 슬롯을 받는 쪽 줄에 풀어 둔다 — 가리키는 쪽(`_targetSourceType`) 한 곳만 적는다. 표에 없는 이름 · 겹친 슬롯은 표 검사가 이미 거절했다.
-        for ( const RenderPassTypeInfo& slot : _types )
-        {
-            const bool                      bDepthPrimedSlot = slot._targetSourceType.empty() == false && slot.hasFlag( RenderPassTraitFlag::DepthWrite ) == false;
-            const RenderPassTypeInfo* const pSource          = bDepthPrimedSlot ? tryGet( slot._targetSourceType ) : nullptr;
-            if ( pSource != nullptr )
-                _types[pSource->_index]._depthPrimedSlot = slot._name;
         }
         return true;
     }

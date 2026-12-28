@@ -17,7 +17,9 @@
 	  `_defaultShader`     엔진 기본 에셋(`EngineDefaultAssets`)의 셰이더 칸 이름 — 파이프라인 XML 이 `_shaderPath` 를 비웠을 때 쓴다
 	  `_computeShader`     엔진 컴퓨트 셰이더 형식 이름(GPUCullShader.h, 등록 `SW_COMPUTE_SHADER`) — 그 형식의 매개변수 표로 PSO 를 만든다
 	  `_diagnosticRequest` 진단 정책의 스위치(`RenderDiagnosticSwitch`) — 켠 실행에서만 PSO 를 만든다
-	  `_targetSourceType`  내부 슬롯이 대신 그리는 종류(이 표의 줄 이름)
+
+	`_depthPrimedSlot` 은 깊이 프리패스가 돈 프레임에 이 종류 대신 그리는 내부 슬롯의 이름이다. 그 슬롯의 줄은 적지 않는다 — 로드가 이 줄에서 만들고(깊이 쓰기만 뺀다),
+	PSO 는 파이프라인의 이 종류 패스 서술(셰이더 · 진입점 · 퍼뮤테이션 · 렌더 상태 · 타깃 · 머티리얼 거르기)로 짓는다.
 
 	패스 정의를 데이터에 둔 까닭: 유니티 SRP 는 렌더러 기능과 패스 태그(LightMode)로, Godot 은 `CompositorEffect` 리소스로 패스를 데이터에 올리고, 언리얼은 패스를 C++(RDG · 메시 패스 프로세서)로 적는다(기억에 의존한 비교).
 	여기서는 종류의 사실(셰이더 · PSO 상태 · 입력 계약 · 켜지는 조건)을 데이터에 두고, CPU 상태를 읽는 몸통만 실행 원형으로 C++ 에 남긴다 — 있는 원형으로 도는 효과를 빌드 없이 더한다.
@@ -62,6 +64,7 @@
 		                    _scope="View"
 		                    _executor="ForwardOpaque"
 		                    _defaultShader="_shaderForwardLit"
+		                    _depthPrimedSlot="ForwardOpaqueNoDepthWrite"
 		                    _flags="HasInputContract | DepthTest | DepthWrite | MaterialFixedState | MaterialBlend | WritesVelocity | DrawsSceneMeshes | UsesMaterialShader | AppliesViewMode | DrawsDeclaredColor | DrawsStrandHair">
 			<_optionalInputs>
 				<item>ShadowMap</item>
@@ -791,12 +794,6 @@
 		     입력을 번호로 읽으므로 네이티브 bindless(DX12 · Vulkan)에서만 PSO 를 만들고 돈다.
 		     셰이더는 XML 이 고르고 첨부는 이름으로 건다 — 입력 계약(역할)이 없는 전용 실행이다(`executeFullscreenPass`(NamedFullscreenPassExecutor.cpp)). 에뮬 백엔드는 입력을 머티리얼 칸 띠에 건다. -->
 		<RenderPassTypeInfo _name="Fullscreen" _scope="RepeatableView" _executor="NamedFullscreen" _flags="DrawsDeclaredColor | BindsInputsByName" />
-		<!-- 깊이 프리패스가 돈 프레임의 불투명 패스다. 깊이는 테스트만 하고, 그리는 대상은 ForwardOpaque 패스의 선언이다. -->
-		<RenderPassTypeInfo _name="ForwardOpaqueNoDepthWrite"
-		                    _scope="Internal"
-		                    _defaultShader="_shaderForwardLit"
-		                    _targetSourceType="ForwardOpaque"
-		                    _flags="DepthTest | MaterialFixedState | MaterialBlend | WritesVelocity | DrawsSceneMeshes | UsesMaterialShader | AppliesViewMode | DrawsDeclaredColor" />
 		<RenderPassTypeInfo _name="GPUCull"
 		                    _scope="Frame"
 		                    _execution="EngineCompute"
