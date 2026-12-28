@@ -42,7 +42,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        static constexpr bool kTickReadSafe = true; ///< 구현은 병렬 틱에서 불려도 된다(원자 깃발만 쓴다)
+        static constexpr bool kTickReadSafe = true; ///< 병렬 틱이 `isDestroyHeld` 를 읽는다(원자 깃발). 맡기(`handleDestroy`)는 병렬 틱에서 오지 않는다(`StructuralChangeBuffer::assertDestroyOutsideParallelTick`)
 
         virtual ~IDestroyHandler() = default;
 

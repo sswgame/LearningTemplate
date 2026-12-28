@@ -85,7 +85,8 @@ namespace sw
 
         /**
          * @brief 프레임이 끝날 때 안전하게 파괴되도록 미룹니다(`GameObjectManager::destroyGameObject`).
-         * @details 틱 안에서 제 오브젝트를 지우는 길이다. 틱에서는 쓰기 가능한 매니저를 꺼낼 수 없고(`getMutableManager` 가 Debug 에서 멈춘다) 파괴 표시는 원자적이라 워커에서 불러도 된다.
+         * @details 삭제 표시는 부른 즉시 서고 조회에서 빠진다. 병렬 틱(워커)에서는 부르지 않는다 — 제 오브젝트도 틱 뒤 작업(`TickContext::deferPostTickOnComponent`)이나
+         *          게임 스레드 서브틱에서 지운다(`StructuralChangeBuffer::assertDestroyOutsideParallelTick` 이 검사 구성에서 멈춘다).
          */
         void destroy();
 
@@ -154,7 +155,10 @@ namespace sw
          *          `pComp->isPendingDestroy()` 하나만 보면 되고, 소유 오브젝트(다른 메모리)를 다시 읽지 않는다.
          */
         bool isPendingDestroy() const { return _bIsPendingDestroy.load( std::memory_order_acquire ); }
-        /** @brief 게임플레이가 이미 파괴했으면 true 입니다. 삭제 대기이거나 `IDestroyHandler` 가 맡아 꺼 둔 채다 — 두 번 소비하면 안 되는 규칙이 본다. */
+        /**
+         * @brief 게임플레이가 이미 파괴했으면 true 입니다. 삭제 대기이거나 `IDestroyHandler` 가 맡아 꺼 둔 채다 — 두 번 소비하면 안 되는 규칙이 본다.
+         * @details 답은 병렬 틱 동안 바뀌지 않는다(파괴는 순서가 정해진 자리에서만 한다 — `destroy`). 그래서 "보고 지운다" 는 틱 뒤 작업 · 게임 스레드 서브틱에서 하면 먼저 온 쪽 하나만 지운다.
+         */
         bool isDestroyed() const;
 
         /**

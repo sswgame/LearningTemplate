@@ -454,12 +454,10 @@ namespace sw
             return;
         SW_ASSERT( ScopedIteration::isIterating() == false );
 
-        // 표시를 먼저, 원자적으로 선점한다. 확인하고 나서 표시하면(check-then-set) 같은 오브젝트를 같은 프레임에
-        // 없애는 두 스레드가 나란히 통과해 파괴 목록에 같은 포인터가 두 번 들어가고
-        // `_poolGameObject.destroy` 가 같은 블록을 두 번 반납한다. `onTick` 은 병렬로 실행되므로
-        // (총알 둘이 같은 적을 맞히는) 그 경우는 흔하다. 선점한 스레드만 진행한다.
-        // 컴포넌트 표시는 선점 안에서 오브젝트 표시보다 먼저 한다(`GameObject::tryMarkPendingDestroy`). 이 함수는 저장소 잠금 밖에서 돌고
-        // 다른 스레드의 순회(`visitComponentsOfType`)는 공유 잠금 안에서 컴포넌트 표시만 읽으므로, 그 순서가 순회의 답을 정한다(헤더 설명).
+        // 표시를 먼저, 원자적으로 선점한다. 같은 오브젝트를 두 번 지우면(틱 뒤 작업 둘이 같은 적을 지우거나, 로드 워커가 겹치는 경우) 선점한 쪽만 진행해
+        // 파괴 목록에 같은 포인터가 두 번 들어가지 않는다(`_poolGameObject.destroy` 가 같은 블록을 두 번 반납하지 않는다).
+        // 병렬 틱은 여기로 오지 않는다(매니저의 `StructuralChangeBuffer::assertDestroyOutsideParallelTick`) — 표시가 서는 순서는 늘 정해져 있다.
+        // 컴포넌트 표시는 선점 안에서 오브젝트 표시보다 먼저 한다(`GameObject::tryMarkPendingDestroy`) — 순회(`visitComponentsOfType`)가 컴포넌트 표시만 읽는다(헤더 설명).
         // 계층 활성은 다시 맞추지 않는다. 삭제 대기는 그 값의 입력이 아니다.
         // 자손은 명시적 스택으로 걷는다. 재귀면 깊이가 계층 깊이라 깊은 계층에서 스택이 넘친다.
         vector<GameObject*> markedList;
@@ -502,9 +500,13 @@ namespace sw
     void GameObjectRegistry::destroyComponent( Component* pComp )
     {
         SW_ASSERT( ScopedIteration::isIterating() == false );
+        if ( pComp == nullptr )
+            return;
+        // 컴포넌트 표시도 남이 읽는다(`getTickSafeComponent` · 순회) — 병렬 틱은 자기 컴포넌트도 틱 뒤에 뗀다.
+        StructuralChangeBuffer::assertDestroyOutsideParallelTick( pComp->getOwner().getName().c_str() );
         // destroyGameObject 와 같은 이유로 먼저 선점한다. 여기 목록에 두 번 들어가면
         // `removeComponent` 가 두 번 불리고 컴포넌트 풀이 같은 블록을 두 번 받는다.
-        if ( pComp == nullptr || pComp->tryMarkPendingDestroy() == false )
+        if ( pComp->tryMarkPendingDestroy() == false )
             return;
 
         // 포인터가 아니라 핸들로 기록한다. 대기열에 선 뒤에도 즉시 경로(틱 밖의 `removeComponent`, 상태를 되돌리는 로드의

@@ -108,7 +108,7 @@ namespace sw
         void onEndPlay() override;
         /** @brief 규칙이 주 틱에서 돌면 `runRules` 를 틱 뒤로 겁니다(`deferRules`). `_tickAfter` 를 걸었으면 서브틱이 겁니다. */
         void onTick( TickContext& context ) override;
-        /** @brief 규칙 서브틱(`kRuleSubTick`)이면 `runRules` 를, 상태 로그 서브틱(`kStatusSubTick`)이면 `logStatus` 를 틱 뒤로 겁니다. */
+        /** @brief 규칙 서브틱(`kRuleSubTick`)이면 `runRules` 를 틱 뒤로 걸고, 상태 로그 서브틱(`kStatusSubTick`, 게임 스레드 서브틱)이면 `logStatus` 를 부릅니다. */
         void onSubTick( uint32 subTickID, TickContext& context ) override;
         /**
          * @brief 상태 칸 뒤에 열린 판의 상태 바이트(`writeState`)를 접습니다 — 규칙 객체는 칸이 아니고 모습은 파생이라(`SpawnLifetime::Derived`) 바이트가 없으면 규칙이 어긋나도 해시가 같다.

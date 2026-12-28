@@ -164,6 +164,13 @@ namespace sw
          * @details Debug 카운터 `GT.Scene.tick.virtualTicks` 를 센다(5-3 측정 기반 — 생성기가 덮을수록 줄어든다).
          */
         static void tickVirtual( TickThreadState& threadState, const TickBatchElement* pElement, uint32 count, const TickBatchCall& call );
+
+        /**
+         * @brief 게임 스레드 서브틱(`SubTickThread::GameThread`)의 일괄 함수입니다 — 원소마다 차례를 보고 `onSubTick` 호출 하나를 틱 뒤 큐에 넣습니다(`TickContext::deferPostTickOnScene`).
+         * @details 따로 도는 목록을 두지 않는다. 틱 뒤 작업과 같은 큐 · 같은 순서 키(디스패치 순번, 쓴 오브젝트, 넣은 순서)라 워커 수 · 실행 순서와 무관하게 같은 차례로 돈다.
+         *          돌 때 컴포넌트를 핸들로 다시 찾고, 그 사이 지워졌거나 꺼졌거나 서브틱이 풀렸으면 부르지 않는다. 파도 · 스테이지 · 칸 길이 함께 쓴다(`TickTypeDispatchCache::resolveFunction`).
+         */
+        static void tickOnGameThread( TickThreadState& threadState, const TickBatchElement* pElement, uint32 count, const TickBatchCall& call );
     };
 
     /** @brief 일괄 틱이 리플렉트 형식의 틱 함수에 닿는 통로의 태그입니다(`ReflectAccess<TickAccessTag>`). */

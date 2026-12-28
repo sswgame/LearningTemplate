@@ -11,6 +11,7 @@
 #include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/World/Object/Component/Component.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
 
@@ -82,6 +83,32 @@ namespace sw
                 ++tickCount;
         }
         SW_PROFILE_COUNT_VERBOSE( "GT.Scene.tick.virtualTicks", tickCount );
+    }
+
+    void TickBatchUtil::tickOnGameThread( TickThreadState& threadState, const TickBatchElement* pElement, uint32 count, const TickBatchCall& call )
+    {
+        const uint32 subTickID = call._subTickID;
+        for ( uint32 index = 0; index < count; ++index )
+        {
+            const TickBatchElement& element = pElement[index];
+            threadState._pTickingObject     = element._pObject;
+            threadState._pTickWriter        = element._pObject; // 큐의 순서 키(쓴 오브젝트)
+            const Component& comp           = *element._pComponent;
+            if ( shouldRunTickElement( comp, subTickID ) == false )
+                continue;
+            const TickSchedule turn = call.computeSchedule( comp.getComponentID(), element._clock );
+            if ( turn._intervalCount == 0 )
+                continue;
+            TickContext context{ *element._pObject, turn };
+            context.deferPostTickOnScene( Delegate<void( GameObjectManager& )>( [target = comp.getHandle(), subTickID, turn]( GameObjectManager& manager )
+            {
+                Component* const pComp = manager.resolveComponent( target );
+                if ( pComp == nullptr || shouldRunTickElement( *pComp, subTickID ) == false )
+                    return;
+                TickContext gameThreadContext{ pComp->getOwner(), turn };
+                ReflectAccess<ComponentTickAccessTag>::subTick( *pComp, subTickID, gameThreadContext );
+            } ) );
+        }
     }
 
     // 일괄 틱 함수 표 — 데이터 종류와 같이 모듈을 올리는 길이 정적 등록자를 붙인다.

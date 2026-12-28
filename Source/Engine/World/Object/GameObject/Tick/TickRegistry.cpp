@@ -51,6 +51,13 @@ namespace sw
         return dispatch;
     }
 
+    TickBatchFunction TickTypeDispatchCache::resolveFunction( TickBatchRegistrySubsystem* pBatchRegistry, const TickItem& item )
+    {
+        if ( item._subTickID != 0 && ReflectAccess<ComponentTickAccessTag>::isGameThreadSubTick( *item._pComponent, item._subTickID ) )
+            return &TickBatchUtil::tickOnGameThread;
+        return resolve( pBatchRegistry, item._pComponent )._pFunction;
+    }
+
     TickRegistry::TickRegistry()
         : _entryLists{}
         , _mainEntryLists{}
@@ -280,7 +287,7 @@ namespace sw
         for ( uint32 index = begin; index < end; ++index )
         {
             TickItem&               item       = items[index];
-            const TickBatchFunction pFunction  = _typeDispatchCache.resolve( pBatchRegistry, item._pComponent )._pFunction;
+            const TickBatchFunction pFunction  = _typeDispatchCache.resolveFunction( pBatchRegistry, item );
             TickWave&               wave       = getOrCreateWave( group, item._orderKey, item._waveOrdinal );
             TickBatchList*          pBatchList = VectorUtil::findIf( wave._batches, [pFunction, &item]( const TickBatchList& batchList )
             { return batchList.isKeyOf( pFunction, item ); } );
@@ -288,10 +295,15 @@ namespace sw
             {
                 pBatchList = &wave._batches.emplace_back();
                 pBatchList->setKey( pFunction, item );
-                // 목록마다 구간 하나 — 워커 합인 `GT.Scene.tick.waveRange` 가 어느 타입의 몫인지 가른다. 가상 호출 목록은 타입이 섞여 `virtual` 로 적는다. 목록 키는 함수라, 기반의 일괄 함수를 물려 쓰는 파생 타입은 목록을 처음 만든 타입의 이름에 합쳐진다.
+                // 목록마다 구간 하나 — 워커 합인 `GT.Scene.tick.waveRange` 가 어느 타입의 몫인지 가른다. 가상 호출 목록은 타입이 섞여 `virtual` 로, 틱 뒤 큐에 넣기만 하는 게임 스레드 서브틱 목록은 `gameThread` 로 적는다.
+                // 목록 키는 함수라, 기반의 일괄 함수를 물려 쓰는 파생 타입은 목록을 처음 만든 타입의 이름에 합쳐진다.
                 const hashed_string typeName  = item._pComponent->getTypeName();
-                const utf8* const   pTypeName = pFunction == &TickBatchUtil::tickVirtual ? "virtual" : typeName.c_str();
-                pBatchList->_scopeID          = FrameProfilerSubsystem::registerEngineNamedScope( "GT.Scene.tick.type.", pTypeName, nullptr );
+                const utf8*         pTypeName = typeName.c_str();
+                if ( pFunction == &TickBatchUtil::tickVirtual )
+                    pTypeName = "virtual";
+                else if ( pFunction == &TickBatchUtil::tickOnGameThread )
+                    pTypeName = "gameThread";
+                pBatchList->_scopeID = FrameProfilerSubsystem::registerEngineNamedScope( "GT.Scene.tick.type.", pTypeName, nullptr );
             }
             // 타입이 섞이는 목록(가상 호출 · 기반 일괄 함수)은 타입끼리 모이고, 같은 타입은 풀 블록 번호 순이다.
             Component* const      pComp      = item._pComponent;

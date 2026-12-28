@@ -510,4 +510,51 @@ namespace sw
             func( *this );
         }
     };
+
+    /**
+     * @brief 게임 스레드 서브틱(`SubTickThread::GameThread`)에서 표적을 "보고 지우는" 컴포넌트입니다(`TestTickModes.cpp` — 두 번 소비 방지 · 도는 차례).
+     * @details 서브틱은 틱 뒤 큐에서 돈다. 돈 스레드 · 그때의 동결 여부 · 차례를 적고, 표적이 아직 있으면 지우고 센다. 여럿이 같은 표적을 노려도 먼저 온 하나만 센다.
+     */
+    REFLECT( HideInMenu )
+    struct TickGameThreadConsumerTestComponent : public Component
+    {
+        REFLECT_BODY();
+        static constexpr uint32 kConsumeSubTick = 1;
+
+        GameObjectHandle _target{};              ///< 지울 표적(테스트가 넣는다)
+        vector<uint64>*  _pRunOrders{ nullptr }; ///< 돈 차례대로 제 오브젝트 id 를 적는 테스트의 목록
+        thread::id       _runThread{};
+        uint32           _runCount      = 0;
+        uint32           _consumedCount = 0; ///< 표적을 지운 수
+        uint8            _bRanFrozen : 1;    ///< 돌 때 구조가 얼어 있었다(틱 뒤 큐면 꺼져 있어야 한다)
+
+        explicit TickGameThreadConsumerTestComponent( GameObject& owner )
+            : Component{ owner }
+            , _bRanFrozen{ SW_FALSE }
+        {
+        }
+
+        void onBeginPlay() override
+        {
+            Component::onBeginPlay();
+            (void)registerSubTick( TickGroup::DuringPhysics, kConsumeSubTick, TickPhase::Normal, 0, Duration::zero(), SubTickThread::GameThread );
+        }
+
+        void onSubTick( uint32 subTickID, TickContext& /*context*/ ) override
+        {
+            GameObjectManager* const pManager = findMutableManager(); // 틱 뒤 큐라 틱 단언에 걸리지 않는다
+            if ( subTickID != kConsumeSubTick || pManager == nullptr )
+                return;
+            ++_runCount;
+            _runThread  = ThreadUtil::getCurrentThreadID();
+            _bRanFrozen = pManager->isStructuralMutationFrozen() ? SW_TRUE : SW_FALSE;
+            if ( _pRunOrders != nullptr )
+                _pRunOrders->push_back( getOwner().getObjectID() );
+            GameObject* const pTarget = pManager->resolveGameObject( _target );
+            if ( pTarget == nullptr || pTarget->isDestroyed() )
+                return;
+            pManager->destroyGameObject( pTarget );
+            ++_consumedCount;
+        }
+    };
 } // namespace sw

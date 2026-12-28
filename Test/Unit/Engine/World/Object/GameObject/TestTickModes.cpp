@@ -945,7 +945,141 @@ SW_TEST_CASE( TickModesTest, MainTickPrerequisiteAddedDuringTickIsDeferred )
     SW_EXPECT_TRUE( findMainTickStage( manager.getTickRegistry(), pProbe ) != nullptr );
 }
 
+/**
+ * @brief [TickModesTest] 게임 스레드 서브틱(`SubTickThread::GameThread`)은 틱 뒤 큐에서 돈다 — 게임 스레드에서, 구조가 풀린 채, 오브젝트 id 순으로.
+ *        같은 표적을 노린 여럿 가운데 먼저 온(id 가 가장 작은) 하나만 지운다. 일괄 길(파도)과 기준 길(칸)이 같은 차례다
+ */
+SW_TEST_CASE( TickModesTest, GameThreadSubTickConsumesOnceInObjectOrder )
+{
+    static constexpr uint32     kConsumerCount = 24; // 병렬 분배 임계값(16)을 넘겨 워커로 나뉜다
+    const SceneEngineSubsystems services       = SceneEngineSubsystems::makeFromBoundEngine();
+    for ( const bool bBatchPath : { true, false } )
+    {
+        GameObjectManager manager{ services };
+        manager.getTickRegistry().setBatchPathEnabled( bBatchPath );
+        const GameObjectHandle                       target = manager.createGameObject( hashed_string( "Target" ) )->getHandle();
+        vector<uint64>                               runOrders;
+        vector<TickGameThreadConsumerTestComponent*> consumers;
+        for ( uint32 index = 0; index < kConsumerCount; ++index )
+        {
+            TickGameThreadConsumerTestComponent* pConsumer = manager.createGameObject( hashed_string( "Consumer" ) )->addComponent<TickGameThreadConsumerTestComponent>();
+            pConsumer->_target                             = target;
+            pConsumer->_pRunOrders                         = &runOrders;
+            consumers.push_back( pConsumer );
+        }
+        manager.beginPlay();
+        manager.update( GameSeconds{ TickModeFixture::kDeltaTime } );
+
+        SW_REQUIRE_EQUAL( size_t{ kConsumerCount }, runOrders.size() );
+        uint32 consumedCount = 0;
+        for ( uint32 index = 0; index < kConsumerCount; ++index )
+        {
+            const TickGameThreadConsumerTestComponent* pConsumer = consumers[index];
+            SW_EXPECT_EQUAL( uint32{ 1 }, pConsumer->_runCount );
+            SW_EXPECT_TRUE( pConsumer->_runThread == ThreadUtil::getCurrentThreadID() );
+            SW_EXPECT_TRUE( pConsumer->_bRanFrozen == SW_FALSE );
+            SW_EXPECT_EQUAL( pConsumer->getOwner().getObjectID(), runOrders[index] ); // 만든 순서가 id 순이다
+            consumedCount += pConsumer->_consumedCount;
+        }
+        SW_EXPECT_EQUAL( uint32{ 1 }, consumedCount );
+        SW_EXPECT_EQUAL( uint32{ 1 }, consumers[0]->_consumedCount );
+        SW_EXPECT_TRUE( manager.resolveGameObject( target ) == nullptr );
+    }
+}
+
+/**
+ * @brief [TickModesTest] 틱 뒤 작업의 "보고 지운다" 는 넣은 순서(스레드가 돈 순서)와 무관하게 쓴 오브젝트 id 가 작은 쪽 하나만 지운다
+ * @details 표지(`TickThreadState`)를 손으로 세워, 같은 디스패치의 두 틱이 서로 다른 순서로 일을 넣은 두 실행을 만든다. 두 실행 모두 같은 쪽이 지워야 한다.
+ */
+SW_TEST_CASE( TickModesTest, PostTickConsumeWinnerIgnoresPushOrder )
+{
+    for ( const bool bSecondPushesFirst : { false, true } )
+    {
+        GameObjectManager      manager;
+        GameObject* const      pFirst  = manager.createGameObject( hashed_string( "First" ) );
+        GameObject* const      pSecond = manager.createGameObject( hashed_string( "Second" ) );
+        const GameObjectHandle target  = manager.createGameObject( hashed_string( "Target" ) )->getHandle();
+        vector<uint64>         winners;
+        const auto             consumeAs = [&winners, target]( GameObject* pWriter )
+        {
+            TickThreadState&      threadState = StructuralChangeBuffer::getThreadState();
+            const TickThreadState saved       = threadState;
+            threadState._pTickWriter          = pWriter;
+            threadState._dispatchOrdinal      = 7;
+            TickContext           context{ *pWriter, GameSeconds{ 0.0f } };
+            vector<uint64>* const pWinners = &winners;
+            const uint64          writerID = pWriter->getObjectID();
+            context.deferPostTickOnScene( Delegate<void( GameObjectManager& )>( [target, pWinners, writerID]( GameObjectManager& scene )
+            {
+                GameObject* const pTarget = scene.resolveGameObject( target );
+                if ( pTarget == nullptr || pTarget->isDestroyed() )
+                    return;
+                scene.destroyGameObject( pTarget );
+                pWinners->push_back( writerID );
+            } ) );
+            threadState = saved;
+        };
+        consumeAs( bSecondPushesFirst ? pSecond : pFirst );
+        consumeAs( bSecondPushesFirst ? pFirst : pSecond );
+        manager.beginPlay();
+        manager.update( GameSeconds{ TickModeFixture::kDeltaTime } );
+        SW_REQUIRE_EQUAL( size_t{ 1 }, winners.size() );
+        SW_EXPECT_EQUAL( pFirst->getObjectID(), winners[0] );
+        SW_EXPECT_TRUE( manager.resolveGameObject( target ) == nullptr );
+    }
+}
+
 #if defined( SW_DO_CHECKS )
+/**
+ * @brief [TickModesTest] 병렬 틱 안에서 오브젝트 · 컴포넌트를 파괴하면 단언한다(자기 것도) — Main 모드 · 틱 뒤 큐 · 틱 밖은 허용한다
+ * @details 삭제 표시는 서는 즉시 조회에서 빠지므로 병렬 틱이 세우면 남의 조회가 스레드 순서에 달린다(`StructuralChangeBuffer::assertDestroyOutsideParallelTick`).
+ *          표지를 손으로 세운 호출과 실제 디스패치의 틱 본문 둘 다 본다.
+ */
+SW_TEST_CASE( TickModesTest, DestroyInParallelTickAsserts )
+{
+    SW_EXPECT_LOG( SW_ASSERT_LOG_ID );
+    GameObjectManager manager{ SceneEngineSubsystems::makeFromBoundEngine() };
+    GameObject*       pTicking  = manager.createGameObject( hashed_string( "Ticking" ) );
+    GameObject*       pOther    = manager.createGameObject( hashed_string( "Other" ) );
+    GameObject*       pKeeper   = manager.createGameObject( hashed_string( "Keeper" ) );
+    GameObject*       pOffTick  = manager.createGameObject( hashed_string( "OffTick" ) );
+    GameObject*       pVictim   = manager.createGameObject( hashed_string( "Victim" ) );
+    Component*        pOwnScene = pKeeper->addComponent<SceneComponent>();
+    DeferredSetterProbeTestComponent* pProbe = manager.createGameObject( hashed_string( "Probe" ) )->addComponent<DeferredSetterProbeTestComponent>();
+    SW_REQUIRE_TRUE( pOwnScene != nullptr && pProbe != nullptr );
+    manager.beginPlay();
+
+    TickThreadState&      threadState = StructuralChangeBuffer::getThreadState();
+    const TickThreadState saved       = threadState;
+    threadState._pTickingObject       = pTicking;
+    {
+        test::ScopedAssertCapture assertCapture;
+        threadState._parallelTickGroup = static_cast<uint8>( TickGroup::DuringPhysics );
+        pOther->destroy();   // 단언 1 — 남의 오브젝트
+        pTicking->destroy(); // 단언 2 — 제 오브젝트도 남이 조회한다
+        {
+            const ScopedStructuralFreeze freeze = manager.freezeComponentDestroy(); // 틱 중처럼 컴포넌트 제거가 지연 파괴로 간다
+            SW_EXPECT_TRUE( pKeeper->removeComponent( pOwnScene ) );                // 단언 3
+        }
+        threadState._parallelTickGroup = TickThreadState::kNoParallelTick; // Main 모드 · 틱 뒤 큐 · 틱 밖
+        pOffTick->destroy();
+        if constexpr ( test::ScopedAssertCapture::kAssertsAreActive )
+            SW_EXPECT_EQUAL( 3u, assertCapture.getCount() );
+    }
+    threadState = saved;
+    SW_EXPECT_TRUE( pOffTick->isPendingDestroy() );
+
+    // 실제 디스패치 — 틱 본문의 파괴는 디스패치가 세운 표지로 걸린다.
+    pProbe->_onFirstTick = Delegate<void( Component& )>( [pVictim]( Component& /*self*/ )
+    { pVictim->destroy(); } );
+    {
+        test::ScopedAssertCapture assertCapture;
+        manager.update( GameSeconds{ TickModeFixture::kDeltaTime } );
+        if constexpr ( test::ScopedAssertCapture::kAssertsAreActive )
+            SW_EXPECT_EQUAL( 1u, assertCapture.getCount() );
+    }
+}
+
 /**
  * @brief [TickModesTest] 병렬 틱 안에서 같은 그룹에서 틱하는 남의 오브젝트 컴포넌트를 찾으면 단언한다 — 자기 오브젝트 · 다른 그룹 · Main 모드 · 남 읽기 길(`readOther`)은 허용한다
  * @details 표지(`TickThreadState`)를 손으로 세워 디스패치 없이 본다. 남의 컴포넌트는 다른 워커가 같은 순간 틱하며 쓸 수 있다(유니티 잡 안전 시스템 · 언리얼 Mass 접근 검증).

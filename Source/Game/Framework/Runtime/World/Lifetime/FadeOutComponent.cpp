@@ -6,6 +6,7 @@
 
 #include "Engine/Rendering/Visual/2D/SpriteComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
 #include "Game/Framework/Runtime/World/Lifetime/LifeSpanUtil.h"
@@ -43,10 +44,9 @@ namespace sw
         _currentAlpha = LifeSpanUtil::computeFade( _currentTimer, _duration );
         if ( bExpired )
         {
-            // 표시만 해서는 사라지지 않는다. `markPendingDestroy()` 은 무덤 표시일 뿐이라 파괴 목록에 들어가지 않는다. 오브젝트는 틱 · 조회에서
-            // 빠지지만 풀로 돌아가지 않고 `_gameObjects` 에 영원히 남아, 수명이 다한 것이 쌓일수록 프레임마다 훑는 양이 늘어난다.
-            GameObject& owner = getOwner();
-            owner.destroy();
+            // 병렬 틱은 삭제 표시를 세우지 않는다(남의 조회가 스레드 순서에 달린다) — 같은 프레임의 틱 뒤에 지운다. 그 사이 지워졌으면 부르지 않는다.
+            context.deferPostTickOnComponent( *this, []( FadeOutComponent& fade )
+            { fade.getOwner().destroy(); } );
         }
         // 같은 오브젝트의 스프라이트라 같은 워커가 쓴다(오브젝트 단위 틱). 색은 GPU 인스턴스로 가고 배치는 그대로다.
         applyAlphaToSprites();

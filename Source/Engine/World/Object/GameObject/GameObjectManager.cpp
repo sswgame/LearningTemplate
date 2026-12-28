@@ -666,6 +666,7 @@ namespace sw
     {
         if ( pTarget == nullptr )
             return;
+        StructuralChangeBuffer::assertDestroyOutsideParallelTick( pTarget->getName().c_str() ); // 처리기가 맡아도 `isDestroyed` 의 답이 바뀐다
         const IDestroyHandler* pHandler = pTarget->findTickSafeInterface<IDestroyHandler>();
         if ( pHandler != nullptr && pHandler->handleDestroy() )
             return;
@@ -677,6 +678,7 @@ namespace sw
         SW_ASSERT( undo.isBound() );
         if ( pTarget == nullptr )
             return;
+        StructuralChangeBuffer::assertDestroyOutsideParallelTick( pTarget->getName().c_str() );
         const IDestroyHandler* pHandler = pTarget->findTickSafeInterface<IDestroyHandler>();
         if ( pHandler != nullptr && pHandler->handleDestroy() )
         {
@@ -705,6 +707,8 @@ namespace sw
 
     void GameObjectManager::removeGameObject( GameObject* pTarget, const ObjectRemovalKey& /*key*/ )
     {
+        if ( pTarget != nullptr )
+            StructuralChangeBuffer::assertDestroyOutsideParallelTick( pTarget->getName().c_str() );
         _pState->_registry.destroyGameObject( pTarget );
     }
 
