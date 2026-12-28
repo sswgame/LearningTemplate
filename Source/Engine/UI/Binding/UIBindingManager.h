@@ -87,6 +87,7 @@ namespace sw
      *          타입 검사는 연결할 때 한다. 소스와 필드의 종류가 맞지 않고 변환기도 없으면 오류(로그와 `getErrors`)이며 그 바인딩은 연결하지 않는다(조용히 0 이 되지 않게 하기 위해서다).
      *          양방향: 사용자가 위젯 값을 바꾸면(`Widget::notifyValueEdited`) 소스에 되쓰고 그 필드를 알린다. 같은 바인딩이 그 알림으로 위젯에 다시 쓰지는 않는다.
      *          뷰모델은 게임이 소유한다. 뷰모델이 먼저 지워지면 그 바인딩들을 해제한다(`onViewModelDestroyed`).
+     *          뷰모델의 글 칸(`string`)을 글 위젯의 `_text` 에 묶으면 그 위젯은 늘 현지화해 푼다. 플레이어가 친 글처럼 풀면 안 되는 값은 칸에 `LocalizedMessage::literal` 로 넣는다.
      *
      *          설정 바인딩(`{setting:id}`, 기본 양방향): 값은 `getValue`(보류 값 우선)로 읽는다. 필드가 `_value` 이고 위젯에 `_minValue`, `_maxValue`, `_step` 이
      *          있으면 설정 정의의 범위를 채우고, 필드가 `_selectedIndex` 이고 위젯에 `_optionList` 이 있으면 선택지(`collectChoices` 의 텍스트 키)를 채운다.

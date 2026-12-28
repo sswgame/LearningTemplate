@@ -232,8 +232,8 @@ def read_scope_inputs(project_root: Path, sha: str, base: str) -> tuple[list[str
     지운 에셋을 여는 시나리오는 참조를 고친 파일이 바뀐 것으로 든다. 소스가 닿는 시나리오는 changed 와 같은 읽기(`affected_tests.read_source_reach`)이고 넓게 닿는 파일만 표본이다(`select_source_scenarios`).
     """
     list_changed = find_input_changes(list_changed_files(project_root, f"{base}...{sha}", diff_filter="d"), read_verify_list("_nonInputPaths", project_root))
-    map_scenario_use, map_reference = read_reference_map(project_root, list_tracked_files(project_root, CONTENT_FOLDER))
-    set_source_scenario = select_source_scenarios(read_source_reach(project_root, list_changed, map_scenario_use), int(read_verify_number("_gpuSourceReachWide", project_root)),
+    map_file_use, map_reference = read_reference_map(project_root, list_tracked_files(project_root, CONTENT_FOLDER))
+    set_source_scenario = select_source_scenarios(read_source_reach(project_root, list_changed, map_file_use, map_reference), int(read_verify_number("_gpuSourceReachWide", project_root)),
                                                   int(read_verify_number("_changedReachPerFile", project_root)))
     return list_changed, map_reference, set_source_scenario
 

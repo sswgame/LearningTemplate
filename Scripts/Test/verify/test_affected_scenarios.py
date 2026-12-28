@@ -92,8 +92,8 @@ class ScenarioReachTest(unittest.TestCase):
         for source in ('SW_AUTOMATION_WATCH( navAgents, "Nav.Agents", "x", &read );', 'SW_AUTOMATION_QUERY_WATCH( navAgents, "Nav.Agents", "x", &read, false, false );',
                        'SW_AUTOMATION_STEP( click, "Click", &run, nullptr, {} );', 'SW_LOG_ERROR_ID( "Nav.Lost", "x" );',
                        'FUNCTION( Watch = "Nav.Agents", Tooltip = "x" )\nuint32 getAgentCount() const;'):
-            self.assertEqual([reach.list_scenario for reach in find_source_reach({"Source/a.cpp": source}, map_scenario)], [("dev/game/automation/g/idle.scenario.xml",)], source)
-        self.assertEqual(find_source_reach({"Source/a.cpp": 'SW_LOG_ERROR_ID( "Nav.Other", "x" );'}, map_scenario), [])
+            self.assertEqual([reach.list_scenario for reach in find_source_reach({"Source/a.cpp": source}, map_scenario, {}, {})], [("dev/game/automation/g/idle.scenario.xml",)], source)
+        self.assertEqual(find_source_reach({"Source/a.cpp": 'SW_LOG_ERROR_ID( "Nav.Other", "x" );'}, map_scenario, {}, {}), [])
 
     def test_source_of_command_line_names_reaches_the_scenario(self) -> None:
         """개발 명령 · 반사 개발 명령 · Exec 메서드 · HUD 섹션은 시나리오 명령 줄의 낱말로(다른 프로세스로 넘기는 줄의 뒤 낱말도), 허용한 로그 id 는 `<AllowLog>` 로 닿는다."""
@@ -104,10 +104,10 @@ class ScenarioReachTest(unittest.TestCase):
         for source in ('SW_DEV_COMMAND( restock, "shop.restock", "shop.restock <what>", "Refills (all; none)", &run );', 'FUNCTION( DevCommand = "shop.audit", Tooltip = "x" )\nvoid audit();',
                        '[[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool pickRow( int32 row );', 'FUNCTION( Exec, Tooltip = "Exec (row)" )\nexpected<void> pickRow( int32 row );',
                        'SW_DEBUG_HUD_SECTION( economy, "economy", "Economy", 1, 0, &write );', 'SW_LOG_WARN_ID( "Shop.Empty", "x" );'):
-            self.assertEqual([reach.list_scenario for reach in find_source_reach({"Source/a.cpp": source}, map_scenario)], [(scenario,)], source)
+            self.assertEqual([reach.list_scenario for reach in find_source_reach({"Source/a.cpp": source}, map_scenario, {}, {})], [(scenario,)], source)
         for source in ('SW_DEV_COMMAND( close, "shop.close", "shop.close", "x", &run );', 'FUNCTION( Tooltip = "Exec" ) bool pickRow( int32 row );',
                        'FUNCTION( Category = "Demo", Exec ) bool pick( int32 row );'):
-            self.assertEqual(find_source_reach({"Source/a.cpp": source}, map_scenario), [], source)
+            self.assertEqual(find_source_reach({"Source/a.cpp": source}, map_scenario, {}, {}), [], source)
         self.assertEqual(set(affected_tests.REGISTRATION_USES), set(DEV_REGISTRATION_KINDS), "등록 종류를 더하면 시나리오가 그 이름을 쓰는 꼴도 정한다")
 
     def test_changed_header_with_watch_reaches_the_scenario(self) -> None:
@@ -145,6 +145,25 @@ class ScenarioReachTest(unittest.TestCase):
         self.assertEqual([(reach.path, reach.list_scenario) for reach in list_reach], [(career_body, (career,)), (commerce_body, (commerce,))])
         self.assertEqual(sorted(select_reached(list_reach, set(), per_file=3, total=8)[0]), [commerce, career])
         self.assertEqual(list_other, [], "이름이 다른 .cpp 는 그 헤더의 형식 파일이 아니다 — 포함 관계로 넓히지 않는다")
+
+    def test_changed_kit_file_reaches_the_scenario_of_a_scene_with_its_components(self) -> None:
+        """키트의 뷰 · 규칙 .cpp 만 바꾼 커밋은 이름(감시 값 · 로그 id)을 정의하지 않아 키트 시나리오를 하나도 뽑지 않았다(2026-12-28 HUD 현지화 결함이 gpu-release 끝에서야 나왔다).
+        씬이 그 컴포넌트를 태그로 놓으면 씬을 여는 시나리오에 닿는다."""
+        scenario, scene = "game/g/dev/automation/ranch.scenario.xml", "game/g/maps/ranch.scene.xml"
+        map_use = {scene: extract_tokens(scene, '<Scene><!-- <OtherComponent/> --><RanchViewComponent _bActive="true"/></Scene>').uses}
+        self.assertEqual(map_use[scene], (("component", "RanchViewComponent"),))
+        kit = "Source/Game/Framework/Kits/Genre/RPG/Ranch"
+        rule, forward = f"{kit}/RanchRules.cpp", "Source/Game/Framework/Runtime/World/Probe.cpp"
+        map_text = {rule: "int32 countCows() { return 0; }\n", f"{kit}/Client/RanchViewComponent.h": "class SW_API RanchViewComponent : public GameModeViewComponent\n{\n};\n",
+                    forward: "class RanchViewComponent;\nvoid RanchViewComponent::updateView() {}\n"}
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            for path, text in map_text.items():
+                write_fixture_file(root / path, text)
+            catalog, hub = "game/g/definitions/minigames.xml", "game/g/dev/automation/hub.scenario.xml"
+            with mock.patch.object(affected_tests, "read_reference_map", return_value=(map_use, {scenario: {scene}, catalog: {scene}, hub: {catalog}})):
+                list_reach = affected_tests.read_reach(root, [rule, forward], [])
+        self.assertEqual([(reach.path, reach.list_scenario) for reach in list_reach], [(rule, (scenario,))], "씬을 바로 여는 시나리오만 — 목록을 거쳐 여는 것은 뺀다")
 
     def test_gpu_release_runs_every_scenario_of_a_narrow_type(self) -> None:
         """changed 의 파일 표본(3)은 형식의 시나리오 여덟 가운데 `commerce_terminals` 를 뽑지 않았다 — gpu-release 는 좁게 닿는 형식의 시나리오를 모두, 넓게 닿는 파일은 표본만 고른다."""

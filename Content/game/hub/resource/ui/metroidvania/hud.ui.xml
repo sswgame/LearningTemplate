@@ -14,19 +14,19 @@
 			<TextWidget _name="Flasks" _text="{bind:_flaskCount}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
 				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="176,92" _offsetMax="236,128" />
 			</TextWidget>
-			<TextWidget _name="Crest" _text="{bind:_crest}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
+			<TextWidget _name="Crest" _text="{bind:_crest}" _styleClass="hud" _visibility="HitTestInvisible">
 				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="48,132" _offsetMax="468,164" />
 			</TextWidget>
 			<TextWidget _name="ToolAmmo" _text="{bind:_toolAmmo}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
 				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="480,132" _offsetMax="540,164" />
 			</TextWidget>
-			<TextWidget _name="Charm" _text="{bind:_charm}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
+			<TextWidget _name="Charm" _text="{bind:_charm}" _styleClass="hud" _visibility="HitTestInvisible">
 				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="552,132" _offsetMax="820,164" />
 			</TextWidget>
-			<TextWidget _name="CompassRoom" _text="{bind:_compassRoom}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
+			<TextWidget _name="CompassRoom" _text="{bind:_compassRoom}" _styleClass="hud" _visibility="HitTestInvisible">
 				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="48,168" _offsetMax="468,200" />
 			</TextWidget>
-			<TextWidget _name="Thought" _text="{bind:_thought}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
+			<TextWidget _name="Thought" _text="{bind:_thought}" _styleClass="hud" _visibility="HitTestInvisible">
 				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="48,204" _offsetMax="700,236" />
 			</TextWidget>
 			<TextWidget _name="CurrencyLabel" _text="Geo" _styleClass="hud" _visibility="HitTestInvisible">

@@ -26,11 +26,11 @@ namespace sw
         void setLines( const string& status, const string& choice, const string& dialogue );
 
     private:
-        PROPERTY( DisplayName = "Status", Tooltip = "HP, level and money of the run (plain text)" )
+        PROPERTY( DisplayName = "Status", Tooltip = "HP, level and money of the run" )
         string _status{};
-        PROPERTY( DisplayName = "Choice", Tooltip = "Name of the picked slot (plain text)" )
+        PROPERTY( DisplayName = "Choice", Tooltip = "Name of the picked slot" )
         string _choice{};
-        PROPERTY( DisplayName = "Dialogue", Tooltip = "Line shown after a death (plain text)" )
+        PROPERTY( DisplayName = "Dialogue", Tooltip = "Line shown after a death" )
         string _dialogue{};
     };
 } // namespace sw

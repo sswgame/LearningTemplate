@@ -5,11 +5,14 @@
 #include "Engine/Data/Serialization/Compose/AssetComposer.h"
 #include "Engine/Data/Serialization/Compose/AssetComposition.h"
 #include "Engine/Data/Serialization/Compose/AssetTags.h"
+#include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/UI/Animation/UIAnimatedProperty.h"
+#include "Engine/UI/Binding/UIBindingManager.h"
 #include "Engine/UI/Binding/UIBindingValue.h"
 #include "Engine/UI/Document/UIDocumentAsset.h"
 #include "Engine/UI/Document/UIDocumentCacheSubsystem.h"
 #include "Engine/UI/Layout/UILayoutPass.h"
+#include "Engine/UI/Screen/UIModelScreen.h"
 #include "Engine/UI/Screen/UIScreen.h"
 #include "Engine/UI/Style/UIStylePass.h"
 #include "Engine/UI/Style/UIStyleResolver.h"
@@ -264,6 +267,38 @@ SW_TEST_CASE( UIDocumentTest, HintFollowsItsLocalizedSwitch )
     SW_REQUIRE_TRUE( pKey != nullptr && pPlain != nullptr );
     SW_EXPECT_TRUE( castTo<TextWidget>( pKey->getChild( 0 ) )->isLocalized() );
     SW_EXPECT_FALSE( castTo<TextWidget>( pPlain->getChild( 0 ) )->isLocalized() );
+}
+
+/** @brief [UIDocumentTest] 뷰모델 글 칸에 묶은 글 위젯은 문서가 현지화를 꺼도 풀고(메시지의 구분 문자를 그리지 않는다), 묶지 않은 위젯은 문서대로다 */
+SW_TEST_CASE( UIDocumentTest, ViewModelTextIsAlwaysResolved )
+{
+    UIDocumentAsset asset;
+    SW_REQUIRE_TRUE( UIDocumentAsset::parse( makeDocument( "<BoxPanel><TextWidget _name=\"Bound\" _text=\"{bind:_status}\" _bLocalized=\"false\"/><TextWidget _name=\"Plain\" _text=\"Name\" _bLocalized=\"false\"/></BoxPanel>" ),
+                                             "engine/ui/test.ui.xml", AssetComposeContext::forDocument(), asset )
+                         .has_value() );
+    UIDocumentCacheSubsystem cache;
+    vector<UIBindingDef>     bindings;
+    unique_ptr<Widget>       root = asset.instantiate( cache, AssetTagSet{}, bindings, 0 ).value_or( nullptr );
+    SW_REQUIRE_TRUE( root != nullptr );
+
+    UIStatusViewModel model;
+    UIScreen          screen( asset._screenDesc, std::move( root ) );
+    for ( const UIBindingDef& binding : bindings )
+    {
+        screen.addBinding( binding );
+    }
+    screen.setViewModel( &model );
+    model.setStatus( LocalizedMessage( "Test.Status" ).addInteger( "count", 3 ).str() );
+    screen.getBindingManager().update( screen.getBindings(), UIBindingContext{} );
+
+    const TextWidget* pBound = screen.getTree().findWidget<TextWidget>( hashed_string( "Bound" ) );
+    const TextWidget* pPlain = screen.getTree().findWidget<TextWidget>( hashed_string( "Plain" ) );
+    SW_REQUIRE_TRUE( pBound != nullptr && pPlain != nullptr );
+    SW_EXPECT_TRUE( screen.getBindingManager().getErrors().empty() );
+    SW_EXPECT_TRUE( LocalizedMessage::isMessage( pBound->getText() ) );
+    SW_EXPECT_TRUE( pBound->isLocalized() );
+    SW_EXPECT_FALSE( pPlain->isLocalized() );
+    screen.setViewModel( nullptr );
 }
 
 /** @brief [UIDocumentTest] 거절: 문법 · 루트 · 버전 · 모르는 요소와 속성 · 패널 아닌 부모 · 루트 위젯 수 · 빈 목록 항목 · 겹친 애니메이션 이름 */

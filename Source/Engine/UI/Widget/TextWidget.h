@@ -60,10 +60,13 @@ namespace sw
         /**
          * @brief 텍스트를 바꿉니다. 현지화 키 · 인자가 있는 현지화 메시지(`SW_LOCALIZED_MESSAGE( … ).str()`)이거나 텍스트 그대로여야 합니다(`Menu.Pause.Title`, `Paused`). 바뀌면 kLayout 입니다.
          * @details 보이는 텍스트는 그릴 때 `LocalizedText::resolve` 로 해석한다. 테이블에 없으면 텍스트 그대로 쓴다. 코드는 키 · 메시지를 넣는다
-         *          (`SW_LOCTEXT` 로 미리 해석한 텍스트를 넣으면 언어를 바꿔도 그대로다). 사용자가 입력한 텍스트처럼 해석하면 안 되는 텍스트는 `setLocalized( false )` 를 쓴다.
+         *          (`SW_LOCTEXT` 로 미리 해석한 텍스트를 넣으면 언어를 바꿔도 그대로다). 사용자가 입력한 텍스트처럼 해석하면 안 되는 텍스트는 `setLocalized( false )` 를 쓴다
+         *          (뷰모델 칸에 묶인 위젯은 늘 푸므로 칸에 `LocalizedMessage::literal` 로 넣는다).
          */
         void          setText( string_view text );
         const string& getText() const { return _text; }
+        /** @brief `_text` 칸 이름입니다(바인딩이 글 칸을 알아본다). */
+        static const PropertyName& getTextPropertyName();
         /** @brief 마지막 측정이나 칠하기가 해석한 보이는 텍스트입니다(해석 전이면 빈 문자열). */
         const string& getDisplayText() const { return _displayText; }
         /** @brief 텍스트를 현지화 키로 해석할지 정합니다(기본 true). 바뀌면 kLayout 입니다. */

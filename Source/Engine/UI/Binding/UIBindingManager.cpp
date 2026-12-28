@@ -17,6 +17,7 @@
 #include "Engine/UI/Screen/UIScreen.h"
 #include "Engine/UI/Widget/ChoiceButtonWidget.h"
 #include "Engine/UI/Widget/SliderWidget.h"
+#include "Engine/UI/Widget/TextWidget.h"
 #include "Engine/UI/WidgetTree/Widget.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
@@ -232,7 +233,7 @@ namespace sw
         expected<void> parsed = UIBindingExpression::parse( desc._expression, binding._expression );
         if ( parsed.has_value() == false )
             return parsed;
-        const Widget* pWidget = _pScreen->getTree().findWidgetByID( desc._widget );
+        Widget* pWidget = _pScreen->getTree().findWidgetByID( desc._widget );
         if ( pWidget == nullptr || pWidget->getTypeInfo() == nullptr )
             return unexpected( Error{ ErrorType::NotFound, "the widget is not in the screen" } );
         expected<void> resolveWidgetTargetResult = UIBindingValue::resolveWidgetTarget( *pWidget->getTypeInfo(), desc._propertyPath, binding._target );
@@ -257,6 +258,11 @@ namespace sw
             binding._sourceField = binding._source.getRootProperty()._name;
             sourceType           = binding._source._type;
             sourceTypeName       = binding._source.getLeafTypeName();
+            // 뷰모델의 글 칸은 표의 글(키 · 현지화 메시지 · 표에 없는 글)이라 묶은 글 위젯이 푼다 — 문서의 `_bLocalized` 가 덮지 않는다(언리얼 FText 바인딩).
+            TextWidget* pText      = castTo<TextWidget>( pWidget );
+            const bool  bTableText = sourceType == ReflectBuiltinType::Text && binding._target.getLeafProperty()._name == TextWidget::getTextPropertyName().get();
+            if ( pText != nullptr && bTableText )
+                pText->setLocalized( true );
         }
 
         if ( binding._expression._converter.empty() == false )
