@@ -1028,13 +1028,13 @@ msgstr "不明"
 
 #: Source/Game/Framework/Kits/Genre/Action/ExtractionRaid/Client/ExtractionRaidViewComponent.cpp
 msgctxt "ExtractionRaid.BasePrompt"
-msgid "Take - Store - Next slot - Wear armor. Leave the base to deploy"
-msgstr "取り出す · しまう · 次の枠 · 防具を着る — 基地を出ると出撃"
+msgid "Take or trade - Store - Next - Wear gear - Sell. Leave the base to deploy"
+msgstr "取り出す・取引・しまう・次へ・装備・売る — 拠点を出ると出撃"
 
 #: Source/Game/Framework/Kits/Genre/Action/ExtractionRaid/Client/ExtractionRaidViewComponent.cpp
 msgctxt "ExtractionRaid.EquipPrompt"
-msgid "Better armor in the bag - wear it"
-msgstr "バッグにより良い防具がある — 着る"
+msgid "Better gear in the bag - wear it"
+msgstr "バッグにもっと良い装備がある — 装備する"
 
 #: Source/Game/Framework/Kits/Genre/Action/ExtractionRaid/Client/ExtractionRaidViewComponent.cpp
 msgctxt "ExtractionRaid.Extracted"
@@ -1050,6 +1050,31 @@ msgstr "脱出中 — 持ちこたえろ"
 msgctxt "ExtractionRaid.Lost"
 msgid "You did not make it back - the bag is lost"
 msgstr "戻れなかった — バッグを失った"
+
+#: Source/Game/Framework/Kits/Genre/Action/ExtractionRaid/Client/ExtractionRaidViewComponent.cpp
+msgctxt "ExtractionRaid.OfferBuy"
+msgid "Counter: buy {item} for {price}  (scrip {money})"
+msgstr "窓口: {item} を買う {price}  (所持金 {money})"
+
+#: Source/Game/Framework/Kits/Genre/Action/ExtractionRaid/Client/ExtractionRaidViewComponent.cpp
+msgctxt "ExtractionRaid.OfferCraft"
+msgid "Counter: make {item}  (scrip {money})"
+msgstr "窓口: {item} を作る  (所持金 {money})"
+
+#: Source/Game/Framework/Kits/Genre/Action/ExtractionRaid/Client/ExtractionRaidViewComponent.cpp
+msgctxt "ExtractionRaid.OfferQuest"
+msgid "Order: {quest} - take it  (scrip {money})"
+msgstr "依頼: {quest} — 受ける  (所持金 {money})"
+
+#: Source/Game/Framework/Kits/Genre/Action/ExtractionRaid/Client/ExtractionRaidViewComponent.cpp
+msgctxt "ExtractionRaid.OfferQuestActive"
+msgid "Order: {quest}  {done}/{need}"
+msgstr "依頼: {quest}  {done}/{need}"
+
+#: Source/Game/Framework/Kits/Genre/Action/ExtractionRaid/Client/ExtractionRaidViewComponent.cpp
+msgctxt "ExtractionRaid.OfferQuestDone"
+msgid "Order: {quest} - done  (scrip {money})"
+msgstr "依頼: {quest} — 完了  (所持金 {money})"
 
 #: Source/Game/Framework/Kits/Genre/Action/ExtractionRaid/Client/ExtractionRaidViewComponent.cpp
 msgctxt "ExtractionRaid.Raid"

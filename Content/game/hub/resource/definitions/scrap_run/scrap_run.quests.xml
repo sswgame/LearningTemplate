@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  고철 원정 거점 창구의 의뢰. 목표는 Kill(yard.extractionraid.xml 의 <Bot id>)과 Deliver(창구에서 보관함의 item 을 낸다), 보상은 가게 통화(scrip)뿐이다.
+-->
+<QuestCatalog>
+	<Quest id="coil_order" name="Coil Order">
+		<Stage id="bring" next="paid">
+			<Objective type="Deliver" item="copper_coil" count="2"/>
+		</Stage>
+		<Stage id="paid" complete="true">
+			<Reward scrip="60"/>
+		</Stage>
+	</Quest>
+	<Quest id="quiet_keeper" name="Quiet the Keeper">
+		<Stage id="hunt" next="paid">
+			<Objective type="Kill" target="keeper" count="1"/>
+		</Stage>
+		<Stage id="paid" complete="true">
+			<Reward scrip="90"/>
+		</Stage>
+	</Quest>
+</QuestCatalog>

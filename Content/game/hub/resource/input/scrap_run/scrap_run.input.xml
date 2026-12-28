@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   고철 원정(maps/scrap_run)의 입력. 걷기는 공통 Move 축이고 바라보는 쪽은 걷는 쪽이다. 레이어 ScrapRun 은 꺼져 있고 미니게임의 inputContexts 가 켠다.
-  Interact 는 기지에서 고른 보관함 칸을 가방으로 꺼내고, 출격 중에는 곁의 상자 · 쓰러진 봇을 뒤진다. Store · Cursor 는 기지에서만 듣는다.
-  Equip 은 가방의 더 나은 방어구를 장비 칸에 끼고, 나은 것이 없으면 낀 것을 벗는다(기지 · 출격 모두).
+  Interact 는 기지에서 고른 보관함 칸을 가방으로 꺼내거나 고른 창구 거래를 하고, 출격 중에는 곁의 상자 · 쓰러진 봇을 뒤진다. Store · Cursor · Sell 은 기지에서만 듣는다.
+  Cursor 는 보관함의 찬 칸 다음에 창구 거래(사기 · 만들기 · 의뢰)를 돈다. Sell 은 고른 보관함 칸을 판다.
+  Equip 은 가방의 더 나은 방어구 · 총을 장비 칸에 끼고, 나은 것이 없으면 낀 것을 벗는다(기지 · 출격 모두).
 -->
 <InputMap>
 	<layers>
@@ -27,6 +28,10 @@
 	<action name="ScrapRun.Cursor" layer="ScrapRun" trigger="Pressed">
 		<bind source="Keyboard" code="F"/>
 		<bind source="Gamepad" code="RightShoulder"/>
+	</action>
+	<action name="ScrapRun.Sell" layer="ScrapRun" trigger="Pressed">
+		<bind source="Keyboard" code="T"/>
+		<bind source="Gamepad" code="Back"/>
 	</action>
 	<action name="ScrapRun.Equip" layer="ScrapRun" trigger="Pressed">
 		<bind source="Keyboard" code="G"/>

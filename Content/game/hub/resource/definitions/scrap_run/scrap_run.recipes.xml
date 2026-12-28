@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 고철 원정 거점 창구의 제작법. 주워 온 고철로 가게에 없는 총을 만든다. 창구에는 제작대가 없어 station · level 을 적지 않는다. -->
+<RecipeCatalog>
+	<Recipe id="coil_driver">
+		<In item="copper_coil" count="2"/>
+		<In item="gear_cluster" count="1"/>
+		<Out item="coil_driver" count="1"/>
+	</Recipe>
+</RecipeCatalog>

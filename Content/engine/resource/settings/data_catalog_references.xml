@@ -542,7 +542,9 @@
 	<Element type="ExtractionRaidAmmoDef" catalog="ExtractionRaidCatalog" path="Ammo"/>
 	<Field owner="ExtractionRaidAmmoDef" field="_id" tag="ItemDef"/>
 	<Element type="ExtractionRaidArmorDef" catalog="ExtractionRaidCatalog" path="Armor"/>
+	<Element type="ExtractionRaidWeaponDef" catalog="ExtractionRaidCatalog" path="Weapon"/>
 	<Field owner="ExtractionRaidArmorDef" field="_id" tag="ItemDef"/>
+	<Field owner="ExtractionRaidWeaponDef" field="_id" tag="ItemDef"/>
 	<Element type="ExtractionRaidHealDef" catalog="ExtractionRaidCatalog" path="Heal"/>
 	<Field owner="ExtractionRaidHealDef" field="_id" tag="ItemDef"/>
 	<Element type="ExtractionRaidSupplyDef" catalog="ExtractionRaidCatalog" path="Supply"/>

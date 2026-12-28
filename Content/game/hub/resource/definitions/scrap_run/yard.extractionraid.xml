@@ -5,9 +5,11 @@
   벽(고철 더미)은 시야와 탄, 걸음을 막는다: 기지에서 북쪽으로 오르는 길을 고물지기에게서 가리는 더미, 북문을 용접공에게서 가리는 더미, 배수구를 순찰꾼에게서 가리는 더미.
   탄 · 방어구 · 치료의 id 와 보급 · 상자 · 봇 전리품의 아이템은 같은 폴더 scrap_run.items.xml 의 id 다.
   방어구는 장비 칸(armorSlot, 아이템의 slot 과 같은 종류)에 낀 동안만 막는다. 조끼는 보급에 없고 서쪽 선반(plate_rack)에서 주워 낀다.
+  총 칸(weaponSlot)이 비면 <Rules> 의 총으로 쏘고, <Weapon> 을 끼면 그 사거리 · 연사 간격이다. 더 나은 총은 거점 창구에서 사거나(scrap_run.shops.xml) 만든다(scrap_run.recipes.xml).
+  거점 창구의 가게는 shop 이 가리키는 하나이고, 의뢰(scrap_run.quests.xml)의 처치 대상은 아래 <Bot id> 다.
 -->
 <ExtractionRaidCatalog>
-	<Rules raidTime="150" playerHealth="100" playerSpeed="5" bagSlots="8" stashSlots="24" armorSlot="Body"
+	<Rules raidTime="150" playerHealth="100" playerSpeed="5" bagSlots="8" stashSlots="24" armorSlot="Body" weaponSlot="Weapon" shop="yard_counter"
 	       visionRange="16" visionHalfAngle="55" visionNearRadius="2.5" fireRange="12" fireInterval="0.4" interactRange="1.6" extractTime="3"
 	       bluntScale="0.35" tierFalloff="0.5" bleedDamage="2" bleedInterval="1" maxBleedCount="3"/>
 	<Base x="0" z="0" radius="5"/>
@@ -15,6 +17,8 @@
 	<Ammo id="scrap_slug" damage="22" penetration="1" bleedChance="0.35"/>
 	<Ammo id="forged_slug" damage="26" penetration="3" bleedChance="1"/>
 	<Armor id="patch_vest" tier="2"/>
+	<Weapon id="rail_carbine" tier="1" fireRange="14" fireInterval="0.3"/>
+	<Weapon id="coil_driver" tier="2" fireRange="15" fireInterval="0.25"/>
 	<Heal id="seal_wrap" amount="15" stopsBleed="true"/>
 
 	<Supply item="scrap_slug" count="24"/>

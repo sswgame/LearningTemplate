@@ -2,12 +2,14 @@
 
 #include "Game/Framework/Kits/Genre/Action/ExtractionRaid/ExtractionRaidRun.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Duration.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/Radians.h"
 
 #include "Game/Framework/Kits/Genre/Action/ExtractionRaid/ExtractionRaidCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Item/RecipeCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Survival/VisionConeComponent.h"
 
 namespace sw
@@ -43,7 +45,7 @@ namespace sw
     {
     }
 
-    optional<ExtractionRaidRun> ExtractionRaidRun::make( const ExtractionRaidCatalog& catalog, ExtractionRaidStash&& stash, uint32 seed )
+    optional<ExtractionRaidRun> ExtractionRaidRun::make( const ExtractionRaidCatalog& catalog, ExtractionRaidStash&& stash, uint32 seed, const ExtractionRaidCounter& counter )
     {
         if ( seed == 0 )
         {
@@ -51,10 +53,36 @@ namespace sw
             return nullopt;
         }
         // 아이템 정의는 보관함이 쥔 아이템 카탈로그 하나다.
-        if ( catalog.validateItems( stash.getBag().getCatalog() ) == false )
+        const ItemCatalog& items = stash.getBag().getCatalog();
+        if ( catalog.validateItems( items ) == false || catalog.validateCounter( counter, items ) == false )
             return nullopt;
         ExtractionRaidRun          run{ catalog, std::move( stash ) };
         const ExtractionRaidRules& rules = catalog.getRules();
+        run._counter                     = counter;
+        if ( counter._pShops != nullptr )
+        {
+            run._shops.emplace( *counter._pShops, run._stash.getBag().getCatalog() );
+            if ( run._shops->findRuntime( rules._shop ) == nullptr )
+                return nullopt; // 되파는 값보다 싸게 파는 가게는 열리지 않는다(까닭은 `ShopManager` 가 남겼다)
+            for ( const ShopStockDef& stock : counter._pShops->find( rules._shop )->_stocks )
+            {
+                run._offers.push_back( ExtractionRaidOffer{ stock._itemID.key(), ExtractionRaidOfferType::Buy } );
+            }
+        }
+        if ( counter._pRecipes != nullptr )
+        {
+            for ( const RecipeDef& recipe : counter._pRecipes->getAll() )
+            {
+                run._offers.push_back( ExtractionRaidOffer{ recipe._id, ExtractionRaidOfferType::Craft } );
+            }
+        }
+        if ( counter._pQuests != nullptr )
+        {
+            for ( const QuestDef& quest : counter._pQuests->getAll() )
+            {
+                run._offers.push_back( ExtractionRaidOffer{ quest._id, ExtractionRaidOfferType::Quest } );
+            }
+        }
         if ( run._player._health.initialize( HealthRules::fromMaxHealth( rules._playerHealth ) ) == false )
             return nullopt;
         for ( const ExtractionRaidBotDef& def : catalog.getBots() )
@@ -203,7 +231,25 @@ namespace sw
         return tier;
     }
 
-    optional<int32> ExtractionRaidRun::findBetterArmorSlot() const
+    const ExtractionRaidWeaponDef* ExtractionRaidRun::findWornWeapon() const
+    {
+        for ( const EquipmentSlot& worn : _stash.getEquipment().getSlots() )
+        {
+            const bool                           bWorn   = worn._item.isEmpty() == false && worn._bSuppressed == SW_FALSE;
+            const ExtractionRaidWeaponDef* const pWeapon = bWorn ? _pCatalog->findWeapon( worn._item._itemID ) : nullptr;
+            if ( pWeapon != nullptr )
+                return pWeapon;
+        }
+        return nullptr;
+    }
+
+    int32 ExtractionRaidRun::computeWeaponTier() const
+    {
+        const ExtractionRaidWeaponDef* const pWeapon = findWornWeapon();
+        return pWeapon != nullptr ? pWeapon->_tier : 0;
+    }
+
+    optional<int32> ExtractionRaidRun::findBetterGearSlot() const
     {
         const Inventory& bag      = _stash.getBag();
         int32            bestTier = computeArmorTier();
@@ -218,12 +264,25 @@ namespace sw
                 best     = slot;
             }
         }
+        if ( best.has_value() )
+            return best;
+        bestTier = computeWeaponTier();
+        for ( int32 slot = 0; slot < bag.getSlotCount(); ++slot )
+        {
+            const InventorySlot&           piece   = bag.getSlot( slot );
+            const ExtractionRaidWeaponDef* pWeapon = piece.isEmpty() ? nullptr : _pCatalog->findWeapon( piece._itemID );
+            if ( pWeapon != nullptr && pWeapon->_tier > bestTier )
+            {
+                bestTier = pWeapon->_tier;
+                best     = slot;
+            }
+        }
         return best;
     }
 
     bool ExtractionRaidRun::tryEquip()
     {
-        const optional<int32> better = findBetterArmorSlot();
+        const optional<int32> better = findBetterGearSlot();
         return better.has_value() ? _stash.equip( *better ) : _stash.unequip();
     }
 
@@ -247,15 +306,66 @@ namespace sw
     {
         const Inventory& tab       = _stash.getVaultTab();
         const int32      slotCount = tab.getSlotCount();
-        for ( int32 step = 1; step <= slotCount; ++step )
+        const int32      total     = slotCount + static_cast<int32>( _offers.size() );
+        for ( int32 step = 1; step <= total; ++step )
         {
-            const int32 slot = ( _cursor + step ) % slotCount;
-            if ( tab.findFilledSlot( slot ) != nullptr )
+            const int32 next = ( _cursor + step ) % total;
+            if ( next >= slotCount || tab.findFilledSlot( next ) != nullptr )
             {
-                _cursor = slot;
+                _cursor = next;
                 return;
             }
         }
+    }
+
+    const ExtractionRaidOffer* ExtractionRaidRun::findSelectedOffer() const
+    {
+        const int32 index = _cursor - _stash.getVaultTab().getSlotCount();
+        return VectorUtil::findAt( _offers, index );
+    }
+
+    void ExtractionRaidRun::trade( const ExtractionRaidOffer& offer )
+    {
+        // 거래는 다 되거나 아무것도 바뀌지 않는다. 안 된 것은 HUD 의 값(돈 · 보관함)이 그대로라 드러난다.
+        switch ( offer._type )
+        {
+            case ExtractionRaidOfferType::Buy:
+            {
+                (void)_stash.buy( *_shops, getShopID(), offer._id );
+                break;
+            }
+            case ExtractionRaidOfferType::Craft:
+            {
+                (void)_stash.craft( *_counter._pRecipes, offer._id );
+                break;
+            }
+            case ExtractionRaidOfferType::Quest:
+            {
+                (void)_stash.useQuest( offer._id );
+                break;
+            }
+        }
+    }
+
+    const hashed_string& ExtractionRaidRun::getShopID() const
+    {
+        return _pCatalog->getRules()._shop;
+    }
+
+    int64 ExtractionRaidRun::computeMoney() const
+    {
+        return _shops.has_value() ? _stash.getWallet().getBalance( _shops->getCurrency( getShopID() ) ) : 0;
+    }
+
+    int32 ExtractionRaidRun::countCompletedQuests() const
+    {
+        const QuestLog& quests = _stash.getQuests();
+        int32           count  = 0;
+        for ( const QuestDef& quest : quests.getCatalog().getAll() )
+        {
+            count += quests.getStatus( quest._id ) == QuestStatus::Completed ? 1 : 0;
+        }
+        return count;
     }
 
     void ExtractionRaidRun::storeLastBagSlot()
@@ -278,10 +388,15 @@ namespace sw
             moveCursor();
         if ( command._bInteract )
         {
-            const InventorySlot* pPiece = _stash.getVaultTab().findFilledSlot( _cursor );
-            if ( pPiece != nullptr )
+            const ExtractionRaidOffer* const pOffer = findSelectedOffer();
+            const InventorySlot* const       pPiece = _stash.getVaultTab().findFilledSlot( _cursor );
+            if ( pOffer != nullptr )
+                trade( *pOffer );
+            else if ( pPiece != nullptr )
                 (void)_stash.take( _cursor, pPiece->_count ); // 가방이 차 있으면 보관함에 남는다
         }
+        if ( command._bSell && _shops.has_value() )
+            (void)_stash.sell( *_shops, getShopID(), _cursor ); // 거래 줄의 커서에는 보관함 칸이 없어 팔 것이 없다
         if ( command._bStore )
             storeLastBagSlot();
     }
@@ -303,9 +418,10 @@ namespace sw
 
     optional<size_t> ExtractionRaidRun::findTarget() const
     {
-        const float32    range               = _pCatalog->getRules()._fireRange;
-        float32          bestDistanceSquared = range * range;
-        optional<size_t> best;
+        const ExtractionRaidWeaponDef* const pWeapon             = findWornWeapon();
+        const float32                        range               = pWeapon != nullptr ? pWeapon->_fireRange : _pCatalog->getRules()._fireRange;
+        float32                              bestDistanceSquared = range * range;
+        optional<size_t>                     best;
         for ( size_t index = 0; index < _bots.size(); ++index )
         {
             const ExtractionRaidBotState& bot             = _bots[index];
@@ -330,8 +446,9 @@ namespace sw
             return false;
         if ( _stash.consume( pAmmo->_id.key(), 1 ) == false )
             return false;
-        const ExtractionRaidRules& rules = _pCatalog->getRules();
-        _fire.start( rules._fireInterval );
+        const ExtractionRaidRules&           rules   = _pCatalog->getRules();
+        const ExtractionRaidWeaponDef* const pWeapon = findWornWeapon();
+        _fire.start( pWeapon != nullptr ? pWeapon->_fireInterval : rules._fireInterval );
         ++_shotCount;
         ExtractionRaidBotState& bot = _bots[*target];
         const ExtractionRaidHit hit = pAmmo->computeHit( rules, _pCatalog->getBots()[*target]._armorTier );
@@ -340,6 +457,8 @@ namespace sw
         bot._body.takeHit( rules, hit, _random.nextChance( pAmmo->_bleedChance ) );
         bot._body._health.discardEvents();
         bot._bAlerted = true;
+        if ( bot._body._health.isAlive() == false ) // 겨눈 것은 산 봇뿐이라 이번에 쓰러졌다
+            _stash.notifyKill( _pCatalog->getBots()[*target]._id );
         return true;
     }
 
@@ -402,9 +521,12 @@ namespace sw
         const bool                 bPlayerSafe = isInBase();
         for ( size_t index = 0; index < _bots.size(); ++index )
         {
-            ExtractionRaidBotState& bot = _bots[index];
+            ExtractionRaidBotState& bot       = _bots[index];
+            const bool              bStanding = bot._body._health.isAlive();
             bot._body.updateBleed( rules, frameTime );
             bot._body._health.discardEvents();
+            if ( bStanding && bot._body._health.isAlive() == false ) // 봇의 출혈은 플레이어의 탄뿐이다
+                _stash.notifyKill( _pCatalog->getBots()[index]._id );
             if ( bot._body._health.isAlive() == false || _bPacified == SW_TRUE )
                 continue;
             const ExtractionRaidBotDef& def = _pCatalog->getBots()[index];
@@ -476,7 +598,8 @@ namespace sw
         if ( pPiece == nullptr )
             return false;
         const hashed_string& itemID  = pPiece->_itemID;
-        const bool           bUsable = _pCatalog->findAmmo( itemID ) != nullptr || _pCatalog->findArmor( itemID ) != nullptr || _pCatalog->findHeal( itemID ) != nullptr;
+        const bool           bGear   = _pCatalog->findArmor( itemID ) != nullptr || _pCatalog->findWeapon( itemID ) != nullptr;
+        const bool           bUsable = bGear || _pCatalog->findAmmo( itemID ) != nullptr || _pCatalog->findHeal( itemID ) != nullptr;
         return bUsable && _stash.getBag().hasRoomFor( itemID, pPiece->_count );
     }
 
@@ -538,7 +661,7 @@ namespace sw
         if ( _phase == ExtractionRaidPhase::Settled )
             return command;
         const ExtractionRaidRules& rules = _pCatalog->getRules();
-        command._bEquip                  = findBetterArmorSlot().has_value(); // 꺼냈거나 주운 방어구는 다음 걸음에 낀다. 나은 것이 없을 때 누르면 벗으므로 누르지 않는다
+        command._bEquip                  = findBetterGearSlot().has_value(); // 꺼냈거나 주운 장비는 다음 걸음에 낀다. 나은 것이 없을 때 누르면 벗으므로 누르지 않는다
         if ( _phase == ExtractionRaidPhase::Base )
         {
             // 고른 칸이 꺼낼 것이면 꺼내고, 다른 칸에 있으면 커서를 넘긴다(커서는 찬 칸을 차례로 돌아 그 칸에 닿는다). 다 꺼냈으면 아래에서 걸어 나선다.
@@ -588,7 +711,12 @@ namespace sw
     {
         io.reflected( *this ); // 몸 · 봇 · 상자 · 난수 · 정산 · 자리 · 시계 · 단계
         io.value( _stash );
+        if ( _shops.has_value() )
+            io.value( *_shops ); // 가게가 있는지는 카탈로그가 정해 쓸 때와 읽을 때 같다
         if ( io.isReading() == false || io.isOk() == false )
+            return;
+        const int32 cursorCount = _stash.getVaultTab().getSlotCount() + static_cast<int32>( _offers.size() );
+        if ( io.validate( _cursor < cursorCount ) == false )
             return;
         // 봇 · 상자는 카탈로그의 같은 번호를 본다. 수가 다르면 다른 데이터의 상태다.
         const vector<ExtractionRaidBotDef>& botDefs    = _pCatalog->getBots();

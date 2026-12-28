@@ -96,6 +96,7 @@
 		<entry source="Base preset" text="기준 프리셋" />
 		<entry source="Berserk" text="광폭화" />
 		<entry source="Better armor in the bag - wear it" text="가방에 더 나은 방어구가 있다 — 끼기" />
+		<entry source="Better gear in the bag - wear it" text="가방에 더 나은 장비가 있다 — 끼기" />
 		<entry source="Binds: {mappedTargetBoneCount} of {targetBoneCount} target bones follow the source, height ratio {heightRatio}"
 		       text="묶음: 대상 본 {targetBoneCount}개 중 {mappedTargetBoneCount}개가 원본을 따름, 키 비율 {heightRatio}" />
 		<entry source="Blackboard key" text="블랙보드 키" />
@@ -174,6 +175,9 @@
 		       text="상점에 연결하지 못했습니다. 지갑에는 서버가 가진 값이 보입니다." />
 		<entry source="Count" text="개수" />
 		<entry source="Count (0 = until it fails)" text="횟수(0 = 실패할 때까지)" />
+		<entry source="Counter: buy {item} for {price}  (scrip {money})"
+		       text="창구: {item} 사기 {price}  (돈 {money})" />
+		<entry source="Counter: make {item}  (scrip {money})" text="창구: {item} 만들기  (돈 {money})" />
 		<entry source="Crash Reports" text="크래시 보고" />
 		<entry source="Crew" text="시민" />
 		<entry source="Crimson Flame (cooldown)" text="홍염(재사용)" />
@@ -524,6 +528,9 @@
 		<entry source="Open safe" text="열린 금고" />
 		<entry source="Opponent" text="상대" />
 		<entry source="Options" text="옵션" />
+		<entry source="Order: {quest}  {done}/{need}" text="의뢰: {quest}  {done}/{need}" />
+		<entry source="Order: {quest} - done  (scrip {money})" text="의뢰: {quest} — 끝냄  (돈 {money})" />
+		<entry source="Order: {quest} - take it  (scrip {money})" text="의뢰: {quest} — 받기  (돈 {money})" />
 		<entry source="Orthographic preset - the preview draws it in perspective."
 		       text="직교 프리셋 — 미리보기는 원근으로 그립니다." />
 		<entry source="Overdraw" text="오버드로" />
@@ -793,6 +800,8 @@
 		       text="꺼내기 · 넣기 · 다음 칸 · 방어구 끼기 — 기지를 나서면 출격" />
 		<entry source="Take - Store - Next slot. Leave the base to deploy"
 		       text="꺼내기 · 넣기 · 다음 칸 — 기지를 나서면 출격" />
+		<entry source="Take or trade - Store - Next - Wear gear - Sell. Leave the base to deploy"
+		       text="꺼내기 · 거래 · 넣기 · 다음 · 장비 끼기 · 팔기 — 기지를 나서면 출격" />
 		<entry source="Target bones" text="대상 뼈" />
 		<entry source="Target object" text="대상 오브젝트" />
 		<entry source="Target yaw" text="대상 방향" />

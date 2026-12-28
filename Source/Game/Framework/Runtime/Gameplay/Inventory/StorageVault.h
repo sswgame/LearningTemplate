@@ -64,7 +64,9 @@ namespace sw
 
         int32            getTabCount() const { return static_cast<int32>( _tabs.size() ); }
         const Inventory& getTab( int32 tab ) const { return _tabs[static_cast<size_t>( tab )]; }
-        int32            getItemCount( const hashed_string& itemID ) const;
+        /** @brief 탭 @p tab 을 가방으로 받는 규칙(가게 · 제작)에 넘길 때 씁니다. */
+        Inventory& getTab( int32 tab ) { return _tabs[static_cast<size_t>( tab )]; }
+        int32      getItemCount( const hashed_string& itemID ) const;
 
         /** @brief 탭 수와 탭마다의 내용을 씁니다. 설정(`StorageVaultDesc`)은 생성자가 받은 것이라 싣지 않습니다. */
         SW_DECLARE_STATE_IO();

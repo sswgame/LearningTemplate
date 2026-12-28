@@ -268,16 +268,29 @@
 		       sourceHash="46adf64e038e3eed" />
 		<entry key="Enum.Unknown" text="不明" sourceHash="498865c7bd1f3959" />
 		<entry key="ExtractionRaid.BasePrompt"
-		       text="取り出す · しまう · 次の枠 · 防具を着る — 基地を出ると出撃"
-		       sourceHash="4ec168002b956cc6" />
+		       text="取り出す・取引・しまう・次へ・装備・売る — 拠点を出ると出撃"
+		       sourceHash="f533eb7b56aa871a" />
 		<entry key="ExtractionRaid.EquipPrompt"
-		       text="バッグにより良い防具がある — 着る"
-		       sourceHash="b09d8a629b106a95" />
+		       text="バッグにもっと良い装備がある — 装備する"
+		       sourceHash="62e4a9ceb19b1627" />
 		<entry key="ExtractionRaid.Extracted"
 		       text="脱出した — バッグは保管庫に入った"
 		       sourceHash="9b9b9b003ad46418" />
 		<entry key="ExtractionRaid.Extracting" text="脱出中 — 持ちこたえろ" sourceHash="cd5ca4f3bc4edf1f" />
 		<entry key="ExtractionRaid.Lost" text="戻れなかった — バッグを失った" sourceHash="0f271dec20c1d466" />
+		<entry key="ExtractionRaid.OfferBuy"
+		       text="窓口: {item} を買う {price}  (所持金 {money})"
+		       sourceHash="cae83ff66a60bb4c" />
+		<entry key="ExtractionRaid.OfferCraft"
+		       text="窓口: {item} を作る  (所持金 {money})"
+		       sourceHash="e0bd3c4aa9e0228a" />
+		<entry key="ExtractionRaid.OfferQuest"
+		       text="依頼: {quest} — 受ける  (所持金 {money})"
+		       sourceHash="1b9e2dc440c0a582" />
+		<entry key="ExtractionRaid.OfferQuestActive" text="依頼: {quest}  {done}/{need}" sourceHash="7822411d0247d0fc" />
+		<entry key="ExtractionRaid.OfferQuestDone"
+		       text="依頼: {quest} — 完了  (所持金 {money})"
+		       sourceHash="89247c13c6eff156" />
 		<entry key="ExtractionRaid.Raid"
 		       text="残り時間 {time}  弾 {rounds}  見える敵 {visible}"
 		       sourceHash="4479d710c45cc1d1" />
