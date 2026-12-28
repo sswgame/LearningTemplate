@@ -933,7 +933,7 @@ namespace sw
         event._type          = type;
         event._combatantTeam = combatantTeam;
         event._combatant     = combatant;
-        event._target        = std::move( target );
+        event._target        = target;
         event._value         = value;
         event._id            = id;
         _eventBuffer.push( event );

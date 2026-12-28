@@ -75,7 +75,8 @@ namespace sw
     {
         if ( VectorUtil::isValidIndex( rows, row ) == false )
             return false;
-        const PanelRow pressed = rows[static_cast<size_t>( row )]; // 사본 — 명령이 줄을 다시 만들 수 있다
+        // NOLINTNEXTLINE(performance-unnecessary-copy-initialization): 사본이어야 한다 — 명령이 줄을 다시 만들 수 있다
+        const PanelRow pressed = rows[static_cast<size_t>( row )];
         return pressed._command.empty() == false && pressed._bEnabled && runCommand( owner, pressed._command, pressed._id, pressed._argument );
     }
 

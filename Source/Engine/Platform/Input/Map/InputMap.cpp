@@ -486,7 +486,7 @@ namespace sw
         candidate._slots[slotIndex] = slot;
         if ( reportVirtualCursorConflict( "rebind", action, candidate ) )
             return false;
-        binding = std::move( candidate );
+        binding = candidate;
         reseedBindingState( *pEntry, bindIndex );
         ++_bindingRevision;
         return true;

@@ -144,7 +144,7 @@ namespace sw
     {
     public:
         LocalShopPurchaseProvider( const ShopCatalog& shops, const ItemCatalog& items, ShopManager& shop, Wallet& wallet, CharacterEquipmentComponent& character, const hashed_string& shopID,
-                                   const ShopPurchaseCommand& purchase );
+                                   ShopPurchaseCommand purchase );
 
         void   collectOffers( vector<ShopOffer>& outOffers ) const override;
         int64  getBalance( const hashed_string& currency ) const override;

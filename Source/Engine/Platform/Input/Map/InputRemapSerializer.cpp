@@ -514,7 +514,7 @@ namespace sw
             bInOutValid = false;
             return false;
         }
-        outParams = std::move( params );
+        outParams = params;
         return true;
     }
 

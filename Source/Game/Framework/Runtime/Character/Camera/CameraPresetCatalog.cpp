@@ -102,7 +102,7 @@ namespace sw
                     context.addError( "CameraPreset.ConfinerPitchMaxBelowPitchMin", "<Confiner> pitchMax %# is below pitchMin %#", confiner._pitchMax.degrees(), confiner._pitchMin.degrees() );
                     read._bValid = false;
                 }
-                inoutDef._confiner = std::move( read._value );
+                inoutDef._confiner = read._value;
                 return read._bValid;
             }
 

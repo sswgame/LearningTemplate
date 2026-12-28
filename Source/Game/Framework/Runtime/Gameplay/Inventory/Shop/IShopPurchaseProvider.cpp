@@ -85,8 +85,8 @@ namespace sw
     }
 
     LocalShopPurchaseProvider::LocalShopPurchaseProvider( const ShopCatalog& shops, const ItemCatalog& items, ShopManager& shop, Wallet& wallet, CharacterEquipmentComponent& character,
-                                                          const hashed_string& shopID, const ShopPurchaseCommand& purchase )
-        : _purchase{ purchase }
+                                                          const hashed_string& shopID, ShopPurchaseCommand purchase )
+        : _purchase{ std::move( purchase ) }
         , _shops{ shops }
         , _items{ items }
         , _shop{ shop }

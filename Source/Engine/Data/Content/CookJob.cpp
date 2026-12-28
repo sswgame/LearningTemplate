@@ -301,7 +301,7 @@ namespace sw
         input._source      = engine::getSubsystem<AssetPaths>().toAssetID( diskPath );
         input._type        = input._source.empty() ? CookInputType::DiskFile : CookInputType::Asset;
         input._source      = input._source.empty() ? diskPath.str() : input._source;
-        input._contentHash = std::move( contentHash );
+        input._contentHash = contentHash;
         return input;
     }
 
