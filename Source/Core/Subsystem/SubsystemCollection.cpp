@@ -170,13 +170,18 @@ namespace sw
         return true;
     }
 
+    SubsystemInitResult SubsystemCollection::initializeUnderMemoryTag( Subsystem& subsystem )
+    {
+        const ScopedMemoryTag subsystemMemoryTag{ subsystem.getSubsystemMemoryTag() };
+        return subsystem.initializeSubsystem();
+    }
+
     SubsystemInitResult SubsystemCollection::initializeAt( uint32 index )
     {
         Subsystem&               subsystem = *_ownedList[index]._pSubsystem;
-        const ScopedMemoryTag    subsystemMemoryTag{ subsystem.getSubsystemMemoryTag() };
         SubsystemInitializeFrame frame{ this, index, nullptr, t_pInitializeFrame };
         t_pInitializeFrame               = &frame;
-        const SubsystemInitResult result = subsystem.initializeSubsystem();
+        const SubsystemInitResult result = initializeUnderMemoryTag( subsystem );
         t_pInitializeFrame               = frame._pOuter;
         if ( frame._pUndeclared == nullptr )
             return result;

@@ -479,6 +479,26 @@ SW_TEST_CASE( SubsystemCollectionTest, InitializeRunsUnderTheSubsystemMemoryTag 
 }
 
 /**
+ * @brief [SubsystemCollectionTest] 목록 밖에서 따로 드는 서브시스템(모듈이 기여한 에디터 서브시스템)도 제 용도로 만들고 초기화한다
+ * @details 변이: `initializeUnderMemoryTag` 가 태그를 걸지 않으면 초기화가 부른 쪽의 용도로 돈다.
+ */
+SW_TEST_CASE( SubsystemCollectionTest, DetachedSubsystemInitializesUnderItsMemoryTag )
+{
+    using DetachedSubsystem = RecordingTestSubsystem<MemoryTag::Asset>;
+    SubsystemRecorder                   recorder;
+    const unique_ptr<DetachedSubsystem> detached = SubsystemCollection::makeDetached<DetachedSubsystem>( recorder, "Detached", vector<const utf8*>{} );
+    SW_EXPECT_TRUE( detached->getSubsystemMemoryTag() == MemoryTag::Asset );
+    if constexpr ( kMemoryTagScopesEnabled )
+    {
+        const MemoryTag callerTag = Memory::getCurrentMemoryTag();
+        SW_EXPECT_TRUE( SubsystemCollection::initializeUnderMemoryTag( *detached ) == SubsystemInitResult::Succeeded );
+        SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), recorder._initializeMemoryTags.size() );
+        SW_EXPECT_TRUE( recorder._initializeMemoryTags[0] == MemoryTag::Asset );
+        SW_EXPECT_TRUE( Memory::getCurrentMemoryTag() == callerTag );
+    }
+}
+
+/**
  * @brief [SubsystemTimingReportTest] 켠 목록만 초기화 · 종료 시간을 이름과 함께 남기고, 켜지 않은 목록은 비어 있다
  */
 SW_TEST_CASE( SubsystemTimingReportTest, EnabledCollectionRecordsEverySubsystem )
