@@ -468,8 +468,11 @@ namespace sw
         TaskPromise<SceneHandle> _queuedPromise;
         atomic<bool>             _bLoadInFlight;
         TaskHandle               _loadHandle;
-        /** @brief 이 매니저가 띄운 씬 로드 태스크 전부(핸들 하나는 다시 띄우면 덮인다). 종료 · 취소는 엔진 전체(`waitAll`)가 아니라 이것만 기다린다. */
-        TaskGroupHandle                _loadTaskGroup;            ///< 이 매니저가 띄운 로드 잡의 태스크 그룹(처음 띄울 때 만든다 — 종료 · 취소가 이것만 기다린다, 게임 스레드에서만 쓴다)
+        /**
+         * @brief 이 매니저가 띄운 씬 로드 태스크 전부를 묶는 그룹입니다(핸들 하나는 다시 띄우면 덮인다). 종료 · 취소는 엔진 전체(`waitAll`)가 아니라 이것만 기다립니다.
+         * @details 처음 띄울 때 만들고 게임 스레드에서만 씁니다.
+         */
+        TaskGroupHandle                _loadTaskGroup;
         string                         _saveBlockReason;          ///< 비어 있지 않으면 씬 저장을 막는다(`setSaveBlockReason`)
         GameObjectsInvalidatedDelegate _onGameObjectsInvalidated; ///< `onGameObjectsInvalidated`
         SceneLoadRequestedDelegate     _onSceneLoadRequested;     ///< `onSceneLoadRequested`

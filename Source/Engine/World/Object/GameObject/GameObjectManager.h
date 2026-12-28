@@ -925,8 +925,11 @@ namespace sw
         /** @brief 오브젝트 · 컴포넌트 id 를 내는 번호 공간입니다(`getObjectIDAllocator` — 엔진 범위 `SceneEngineSubsystems::_pObjectIDAllocator` 또는 위의 자기 것). */
         ObjectIDAllocatorSubsystem* _pObjectIDAllocator;
 
-        /** @brief 틱 중 규칙(동결 플래그 · 구조 변경 큐 · 틱 뒤 큐 · 비우는 순서)입니다. 게임이 부르는 API 는 위의 전달 함수입니다. */
-        mutable StructuralChangeBuffer _structuralChangeBuffer; ///< mutable: 명령 버퍼다 — const 매니저도 일을 건다(`executeOrDeferPostTickOnComponent`). 큐는 스레드 안전하다
+        /**
+         * @brief 틱 중 규칙(동결 플래그 · 구조 변경 큐 · 틱 뒤 큐 · 비우는 순서)입니다. 게임이 부르는 API 는 위의 전달 함수입니다.
+         * @details 명령 버퍼라 mutable 이다 — const 매니저도 일을 건다(`executeOrDeferPostTickOnComponent`). 큐는 스레드 안전하다.
+         */
+        mutable StructuralChangeBuffer _structuralChangeBuffer;
         /**
          * @brief 씬 부품(트랜스폼 계층 · 프리미티브 · 카메라 · 컴포넌트 레지스트리 · 태그 색인 · 틱 스케줄러 · 오브젝트 저장소 · 씬 범위와 서비스 목록)입니다 — .cpp 에만 형식이 보인다(W-S4 허브 해체).
          * @details 매니저 헤더를 포함하는 TU 400 여 개가 이 부품의 헤더를 다시 컴파일하지 않게 한다(언리얼 `UWorld` 가 서브시스템을 앞 선언 포인터로 드는 자리).

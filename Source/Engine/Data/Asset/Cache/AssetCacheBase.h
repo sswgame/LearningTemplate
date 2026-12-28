@@ -1,19 +1,11 @@
 /**
  * @file AssetCacheBase.h
- * @brief 경로를 키로 에셋을 들고 있는 캐시의 공통 계약입니다. 에셋 종류를 늘리는 자리입니다.
+ * @brief 에셋 캐시의 공통 계약입니다. 에셋 종류를 늘리는 자리입니다.
+ * @details 캐시를 아는 코드가 종류를 이름으로 나열하면 종료 경로가 하나를 잊고(재초기화 뒤에도 옛 내용이 남는다) 종류를 더할 때 고칠 곳이 늘어납니다.
+ *          그래서 종료 · 진단 · 재초기화처럼 레지스트리를 훑어서 되는 일만 이 인터페이스로 하고, 무엇을 어떻게 읽어 오는가는 구체 캐시가 갖습니다
+ *          (언리얼 `FStreamableManager` · 고도 `ResourceFormatLoader` · 유니티 `AssetDatabase` 의 종류별 등록).
  *
- * [왜 필요한가]
- * 캐시가 셋(Material · Texture · Prefab)인데 그것을 아는 코드가 이름으로 셋을 적으면, 종료 경로가 하나를 잊고(재초기화 뒤에도
- * 옛 내용이 남는다) 새 에셋 종류를 더할 때 캐시 클래스 · 매니저 멤버 · 게터 · 종료 경로를 손으로 같이 고쳐야 합니다.
- * 목록이 여럿이면 한쪽만 늘어납니다. 이 저장소가 린트 · 픽서 · 백엔드에서 같은 결론에 도달한 자리입니다.
- *
- * 상용 엔진도 같은 모양입니다. 언리얼의 `FStreamableManager` · 고도의 `ResourceFormatLoader` · 유니티의
- * `AssetDatabase` 는 모두 "종류마다 등록하고, 공통 동작은 레지스트리를 훑는다" 입니다. 여기서는 그 최소한만
- * 가져옵니다. 레지스트리를 훑어서 되는 일(종료 · 진단 · 재초기화)만 이 인터페이스로 하고, 종류마다
- * 다른 것(무엇을 어떻게 읽어 오는가)은 구체 캐시가 그대로 갖습니다.
- *
- * @note 수명은 `AssetManager` 가 쥡니다. 레지스트리는 소유하지 않는 포인터만 들고 있으므로,
- *       등록한 캐시는 매니저보다 오래 살아야 합니다.
+ * @note 레지스트리(`AssetManager`)는 소유하지 않는 포인터를 듭니다. 내장 캐시는 매니저가, 모듈 캐시는 그 모듈이 소유하며 등록 구독을 놓은 뒤에 사라져야 합니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -104,7 +96,7 @@ namespace sw
 
     /**
      * @class AssetCacheBase
-     * @brief 경로 키 에셋 캐시가 공통으로 답해야 하는 것들입니다.
+     * @brief 에셋 캐시가 공통으로 답해야 하는 것들입니다.
      */
     class SW_API AssetCacheBase
     {
@@ -229,6 +221,7 @@ namespace sw
         CacheStatsHandle _stats;
         const utf8*      _pUncountedReason;
     };
+
     /**
      * @brief 캐시 하나의 핫 리로드 함수입니다 — 캐시에 있으면 디스크에서 다시 읽습니다(에디터 · 개발 도구). 런타임 계약(`AssetCacheBase`)에는 없다.
      * @details 캐시를 등록할 때 같이 넘긴다(`SW_BUILT_IN_ASSET_CACHE` · `AssetManager::registerAssetCache`). 배포 빌드는 `nullptr` 이라 리로드 본문이
