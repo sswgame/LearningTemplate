@@ -1,8 +1,8 @@
 SWMODELIMPORT 0
 < raw/dev/editor/models
-4dfcaf08e3e4008b 967c1df93d56c57b avatar/avatar_sample_d.vrm
+87b69cc1c612b0eb d1956f37c716960b avatar/avatar_sample_d.vrm
 @ raw/dev/editor/models/avatar/avatar_sample_d.clips.json
-020957bfaa839804 eb8751d1f3aa5efa avatar/test_head.gltf
+020957bfaa839804 484eb8d62f375aeb avatar/test_head.gltf
 @ raw/dev/editor/models/avatar/test_head.clips.json
 2a9c8ddadfe4010d afdf31f75fc7269d fracture/barrel.gltf
 @ raw/dev/editor/models/fracture/barrel.clips.json

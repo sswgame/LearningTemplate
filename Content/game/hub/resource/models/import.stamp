@@ -1,8 +1,8 @@
 SWMODELIMPORT 0
 < raw/game/models
-5b06f9e1bc6f037b 0a954b528460ee5f ability_arena/character_human.glb
+5b06f9e1bc6f037b 53bfce46d36c2f49 ability_arena/character_human.glb
 @ raw/game/models/ability_arena/character_human.clips.json
-c380a95f74649fc6 ceb0c1b8b0c17581 ability_arena/character_orc.glb
+c380a95f74649fc6 f242cd4e685af477 ability_arena/character_orc.glb
 @ raw/game/models/ability_arena/character_orc.clips.json
 d4a13adb6d3e9281 d64c06aa42e23702 ability_arena/column.glb
 @ raw/game/models/ability_arena/column.clips.json
@@ -447,13 +447,13 @@ b0b84d50d9dcad4a 68384b5031212e4d wild_west/cactus_short.glb
 @ raw/game/models/wild_west/cactus_short.clips.json
 cd1d04746ba8b1cc 07b2eb74bda6a672 wild_west/cactus_tall.glb
 @ raw/game/models/wild_west/cactus_tall.clips.json
-24e3c45091bef04e 48079d2275895e7d wild_west/deer.glb
+24e3c45091bef04e 2259fa39fd1b1255 wild_west/deer.glb
 @ raw/game/models/wild_west/deer.clips.json
 e1942d415f8fd382 27bb0abded469deb wild_west/fence_corner.glb
 @ raw/game/models/wild_west/fence_corner.clips.json
 d42d903e74ceddc0 1ebce47be4ce194f wild_west/fence_gate.glb
 @ raw/game/models/wild_west/fence_gate.clips.json
-3d05ec909ed745e7 b7212cecd5b3cc93 wild_west/horse.glb
+3d05ec909ed745e7 cd25af29b7b5a969 wild_west/horse.glb
 @ raw/game/models/wild_west/horse.clips.json
-d060e0e667e05784 31a4544845609445 wild_west/wolf.glb
+d060e0e667e05784 bd53875f84bfc95a wild_west/wolf.glb
 @ raw/game/models/wild_west/wolf.clips.json
