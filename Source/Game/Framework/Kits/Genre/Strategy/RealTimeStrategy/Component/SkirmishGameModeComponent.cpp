@@ -368,11 +368,13 @@ namespace sw
             SW_LOG_ERROR_ID( "SkirmishGameMode.MapMissing", "[Skirmish] the game mode needs a readable _map._tileMapPath (got '%#') - the match cannot start", _map._tileMapPath.c_str() );
             return false;
         }
-        const optional<uint8> humanMask = openPlayers( isAutoPlayOn() );
-        if ( humanMask.has_value() == false )
+        const optional<uint8> humanSeatMask = openPlayers();
+        if ( humanSeatMask.has_value() == false )
             return false; // 까닭은 대전을 여는 파생이 남겼다
-        if ( _match.initialize( *findCatalog(), _map, tileMap, *humanMask, _matchSettings, getStartMinerals(), _pCommanderTree.get() ) == false )
+        if ( _match.initialize( *findCatalog(), _map, tileMap, *humanSeatMask, _matchSettings, getStartMinerals(), _pCommanderTree.get() ) == false )
             return false;
+        if ( isAutoPlayOn() )
+            _match.setHumanMask( 0, _pCommanderTree.get() ); // 2 인 대전도 여기서는 두 자리 모두다 — 열린 뒤에는 `applyAutoPlay` 가 바꾸지 않는다
         _stepEvents.clear();
         // 판의 정체는 앞 판과 겹치지 않아야 하는 식별자라 운영체제 난수다. 판 걸음은 읽지 않고, 재생은 키 상태에서 되돌려 받는다.
         do
@@ -422,9 +424,9 @@ namespace sw
         }
     }
 
-    optional<uint8> SkirmishGameModeComponent::openPlayers( bool bAutoPlay )
+    optional<uint8> SkirmishGameModeComponent::openPlayers()
     {
-        return bAutoPlay ? uint8{ 0 } : SkirmishMatch::kHumanPlayer0;
+        return SkirmishMatch::kHumanPlayer0;
     }
 
     void SkirmishGameModeComponent::applyAutoPlay( bool bAutoPlay )

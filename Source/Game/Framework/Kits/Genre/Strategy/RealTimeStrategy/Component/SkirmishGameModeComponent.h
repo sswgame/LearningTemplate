@@ -187,10 +187,10 @@ namespace sw
         void updateMatch( GameSeconds frameTime ) override;
 
         /**
-         * @brief 새 판에서 사람이 맡을 플레이어 깃발(`SkirmishMatch::kHumanPlayer0` …)입니다. 여기서는 0 번, 자동 플레이면 없음(0)입니다.
+         * @brief 새 판의 사람 자리 깃발(`SkirmishMatch::kHumanPlayer0` …)입니다. 여기서는 0 번입니다. 자동 플레이는 자리를 바꾸지 않습니다.
          * @details 2 인 대전 파생이 덮어 대전 링크를 열고 두 플레이어를 낸다. 없음(nullopt)이면 판을 열지 않는다 — 까닭은 덮은 쪽이 남긴다.
          */
-        [[nodiscard]] virtual optional<uint8> openPlayers( bool bAutoPlay );
+        [[nodiscard]] virtual optional<uint8> openPlayers();
         /** @brief 이 판을 다시 열어 리플레이할 수 있는지입니다. 네트워크 대전 파생은 아니라고 답합니다. */
         virtual bool isReplayAllowed() const { return true; }
         /** @brief 한 프레임만큼 판을 진행합니다. 여기서는 일시정지가 아니면 배속대로 한 번이고, 2 인 대전 파생은 모인 락스텝 틱만큼이다. */

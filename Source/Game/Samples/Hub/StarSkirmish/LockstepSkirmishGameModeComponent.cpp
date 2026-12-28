@@ -52,7 +52,7 @@ namespace sw
         int32 getLocalArmyCount() const;
 
     protected:
-        [[nodiscard]] optional<uint8> openPlayers( bool bAutoPlay ) override;
+        [[nodiscard]] optional<uint8> openPlayers() override;
         bool                          isReplayAllowed() const override { return _lockstep.isActive() == false; }
         void                          stepMatch( GameSeconds frameTime ) override;
         /** @brief 2 인 대전 중에는 자리를 바꾸지 않고 알립니다 — 한 프로세스만 바꾸면 두 판이 갈라진다. */
@@ -82,7 +82,7 @@ namespace sw
         SkirmishGameModeComponent::onEndPlay();
     }
 
-    optional<uint8> LockstepSkirmishGameModeComponent::openPlayers( bool bAutoPlay )
+    optional<uint8> LockstepSkirmishGameModeComponent::openPlayers()
     {
         if ( _lockstep.open() == false )
             return nullopt; // 까닭은 락스텝이 남겼다
@@ -91,9 +91,9 @@ namespace sw
             SW_LOG_ERROR_ID( "LockstepSkirmish.MapPlayerCount", "[Skirmish] a network match needs a map with %# player starts, this map has %#", SkirmishLockstepSession::kPlayerCount, getMap()._playerStarts.size() );
             return nullopt;
         }
-        if ( bAutoPlay == false && _lockstep.isActive() )
+        if ( _lockstep.isActive() )
             return static_cast<uint8>( SkirmishMatch::kHumanPlayer0 | SkirmishMatch::kHumanPlayer1 );
-        return SkirmishGameModeComponent::openPlayers( bAutoPlay );
+        return SkirmishGameModeComponent::openPlayers();
     }
 
     void LockstepSkirmishGameModeComponent::applyAutoPlay( bool bAutoPlay )

@@ -19,11 +19,12 @@ namespace sw
         , _events{}
         , _frameEvents{}
         , _settings{}
+        , _humanSeatMask{ 0 }
         , _humanMask{ 0 }
     {
     }
 
-    bool SkirmishMatch::initialize( const RTSCatalog& catalog, const SkirmishMap& map, const TileMapData& tileMap, uint8 humanMask, const SkirmishMatchRules& matchSettings,
+    bool SkirmishMatch::initialize( const RTSCatalog& catalog, const SkirmishMap& map, const TileMapData& tileMap, uint8 humanSeatMask, const SkirmishMatchRules& matchSettings,
                                     int32 startMinerals, const BehaviorTreeAsset* pCommanderTree )
     {
         if ( RTSSimulation::tryEmplace( _world, catalog, tileMap._width, tileMap._height ) == false )
@@ -70,7 +71,8 @@ namespace sw
         const RTSRules& settings = getWorld().getSettings();
         _players.clear();
         _players.resize( map._playerStarts.size() ); // 월드가 지갑의 주소를 쥔다 — 아래에서 크기가 바뀌지 않는다
-        _humanMask = static_cast<uint8>( humanMask & ( ( 1u << _players.size() ) - 1u ) );
+        _humanSeatMask = static_cast<uint8>( humanSeatMask & ( ( 1u << _players.size() ) - 1u ) );
+        _humanMask     = _humanSeatMask;
         for ( size_t index = 0; index < _players.size(); ++index )
         {
             Player& player = _players[index];
@@ -108,14 +110,14 @@ namespace sw
 
     void SkirmishMatch::setHumanMask( uint8 humanMask, const BehaviorTreeAsset* pCommanderTree )
     {
-        const uint8 mask = static_cast<uint8>( humanMask & ( ( 1u << _players.size() ) - 1u ) );
+        const uint8 mask = static_cast<uint8>( humanMask & _humanSeatMask );
         if ( mask == _humanMask )
             return;
         _humanMask = mask;
         assignCommanders( pCommanderTree );
         if ( _stepIndex > 0 )
             _bLogComplete = SW_FALSE;
-        SW_LOG_INFO_ID( "SkirmishMatch.HumanMaskChanged", "[Skirmish] 판 중에 사람이 맡는 자리가 바뀌었다 - 사람 깃발 %#", static_cast<uint32>( _humanMask ) );
+        SW_LOG_INFO_ID( "SkirmishMatch.HumanMaskChanged", "[Skirmish] 사람이 모는 자리가 바뀌었다 - 사람 깃발 %#", static_cast<uint32>( _humanMask ) );
     }
 
     bool SkirmishMatch::validateMap( const RTSCatalog& catalog, const SkirmishMap& map, const TileMapData& tileMap ) const
@@ -272,7 +274,11 @@ namespace sw
 
     void SkirmishMatch::serializeState( StateIO& io )
     {
-        io.expect( _humanMask ); // 설정 값 — 같은 사람 여부로 `initialize` 한 판에만 읽는다(무엇을 바꾸기 전에 본다)
+        io.expect( _humanSeatMask );       // 판의 구성 — 같은 사람 자리로 `initialize` 한 판에만 읽는다(무엇을 바꾸기 전에 본다)
+        uint8 savedHumanMask = _humanMask; // 컴퓨터가 몰던 자리에만 AI 바이트가 있다. 자동 플레이는 실행 설정이라 읽어도 지금 자리(`_humanMask`)를 바꾸지 않는다
+        io.value( savedHumanMask );
+        if ( io.validate( ( savedHumanMask & ~_humanSeatMask ) == 0 ) == false )
+            return;
         io.reflected( *this );
         if ( io.validateFilled( _world ) == false )
             return; // 열린 판에만 쓰고 읽는다
@@ -283,10 +289,17 @@ namespace sw
         {
             io.value( player._wallet );
         }
-        for ( Player& player : _players )
+        for ( size_t index = 0; index < _players.size(); ++index )
         {
-            if ( player._pAI != nullptr )
-                io.value( *player._pAI );
+            if ( ( savedHumanMask & ( 1u << index ) ) != 0 )
+                continue; // 사람이 몰던 자리다 — 지금 자동 플레이면 `initialize` 가 세운 컴퓨터가 처음부터 생각한다
+            if ( _players[index]._pAI != nullptr )
+            {
+                io.value( *_players[index]._pAI );
+                continue;
+            }
+            RTSCommanderAI unusedAI; // 컴퓨터가 몰던 자리를 지금은 사람이 몬다 — 바이트만 읽어 넘긴다
+            io.value( unusedAI );
         }
         if ( io.isReading() )
         {

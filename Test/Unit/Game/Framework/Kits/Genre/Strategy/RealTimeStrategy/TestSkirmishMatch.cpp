@@ -31,6 +31,9 @@ namespace
   <Unit id="command_center" name="command_center" type="Building" hp="1500" armor="1" footprint="4" depot="true" provides="10" producedBy="worker" buildTime="75" sight="10" cost="Minerals:400"/>
   <Unit id="worker" name="worker" hp="60" speed="2.8" radius="0.35" damage="5" range="0.2" cooldown="1.1" worker="true" producedBy="command_center" supply="1" buildTime="13" gatherTime="2.8" cargo="8" sight="7" cost="Minerals:50"/>)";
 
+    /** @brief 노는 일꾼만 부리는 컴퓨터 상대입니다. */
+    constexpr const utf8* kCommanderTreeXML = R"(<BehaviorTree><Sequence name="Root"><Action task="rts.gatherIdle" name="GatherIdle"/></Sequence></BehaviorTree>)";
+
     constexpr uint8   kBothHuman      = SkirmishMatch::kHumanPlayer0 | SkirmishMatch::kHumanPlayer1;
     constexpr int32   kStartMinerals  = 50;
     constexpr float32 kFrameDelta     = 0.05f;
@@ -90,9 +93,10 @@ namespace
             _map._placements.push_back( placement );
         }
 
-        [[nodiscard]] bool open( SkirmishMatch& match, const RTSCatalog& catalog, uint8 humanMask, const SkirmishMatchRules& settings ) const
+        [[nodiscard]] bool open( SkirmishMatch& match, const RTSCatalog& catalog, uint8 humanSeatMask, const SkirmishMatchRules& settings,
+                                 const BehaviorTreeAsset* pCommanderTree = nullptr ) const
         {
-            return match.initialize( catalog, _map, _tileMap, humanMask, settings, kStartMinerals, nullptr );
+            return match.initialize( catalog, _map, _tileMap, humanSeatMask, settings, kStartMinerals, pCommanderTree );
         }
     };
 
@@ -401,7 +405,7 @@ SW_TEST_CASE( SkirmishMatchTest, SeatsChangeHandsDuringTheMatch )
     RTSCatalog catalog;
     SW_REQUIRE_TRUE( test::RTSTestWorld::loadUnits( catalog, kSkirmishUnitXML ) );
     BehaviorTreeAsset tree;
-    SW_REQUIRE_TRUE( tree.loadFromDetachedText( R"(<BehaviorTree><Sequence name="Root"><Action task="rts.gatherIdle" name="GatherIdle"/></Sequence></BehaviorTree>)" ) );
+    SW_REQUIRE_TRUE( tree.loadFromDetachedText( kCommanderTreeXML ) );
     SkirmishMatch         match;
     const SkirmishTestMap map;
     SW_REQUIRE_TRUE( map.open( match, catalog, kBothHuman, makeSettings() ) );
@@ -416,6 +420,48 @@ SW_TEST_CASE( SkirmishMatchTest, SeatsChangeHandsDuringTheMatch )
     match.setHumanMask( kBothHuman, nullptr );
     SW_EXPECT_TRUE( match.findAI( 1 ) == nullptr );
     SW_EXPECT_TRUE( match.isHumanPlayer( 1 ) );
+}
+
+/**
+ * @brief [SkirmishMatchTest] 결함: 저장한 뒤 자동 플레이를 바꾸면 세이브를 거절했다. 자동 플레이가 달라도 읽고 지금 값을 지키며, 사람 자리가 다른 판(2 인 대전)의 세이브는 거절한다
+ */
+SW_TEST_CASE( SkirmishMatchTest, AutoPlayIsNotPartOfTheSavedMatch )
+{
+    RTSCatalog catalog;
+    SW_REQUIRE_TRUE( test::RTSTestWorld::loadUnits( catalog, kSkirmishUnitXML ) );
+    BehaviorTreeAsset tree;
+    SW_REQUIRE_TRUE( tree.loadFromDetachedText( kCommanderTreeXML ) );
+    SkirmishMatchRules settings         = makeSettings();
+    settings._opponentAI._thinkInterval = Duration::fromSeconds( 1 );
+    settings._rushAI._thinkInterval     = Duration::fromSeconds( 1 );
+    settings._macroAI._thinkInterval    = Duration::fromSeconds( 1 );
+    const SkirmishTestMap map;
+    for ( const uint8 savedMask : { SkirmishMatch::kHumanPlayer0, uint8{ 0 } } )
+    {
+        const uint8   currentMask = static_cast<uint8>( savedMask ^ SkirmishMatch::kHumanPlayer0 );
+        SkirmishMatch saved;
+        SW_REQUIRE_TRUE( map.open( saved, catalog, SkirmishMatch::kHumanPlayer0, settings, &tree ) );
+        saved.setHumanMask( savedMask, &tree );
+        run( saved, kGatherFrames );
+        Archive written;
+        saved.writeState( written );
+
+        SkirmishMatch loaded;
+        SW_REQUIRE_TRUE( map.open( loaded, catalog, SkirmishMatch::kHumanPlayer0, settings, &tree ) );
+        loaded.setHumanMask( currentMask, &tree );
+        Archive reading( written.getData(), written.getSize() );
+        SW_REQUIRE_TRUE( loaded.readState( reading ) );
+        SW_EXPECT_EQUAL( uint64{ 0 }, reading.getRemainingBytes() ); // 컴퓨터가 몰던 자리의 바이트까지 읽었다
+        SW_EXPECT_EQUAL( currentMask, loaded.getHumanMask() );
+        SW_EXPECT_TRUE( ( loaded.findAI( 0 ) == nullptr ) == ( currentMask != 0 ) );
+        SW_EXPECT_EQUAL( saved.makeSummary( 0 )._primaryBalance, loaded.makeSummary( 0 )._primaryBalance );
+        run( loaded, 10 );
+
+        SkirmishMatch networkMatch;
+        SW_REQUIRE_TRUE( map.open( networkMatch, catalog, kBothHuman, settings, &tree ) );
+        Archive refused( written.getData(), written.getSize() );
+        SW_EXPECT_FALSE( networkMatch.readState( refused ) );
+    }
 }
 
 SW_TEST_FILE_END()

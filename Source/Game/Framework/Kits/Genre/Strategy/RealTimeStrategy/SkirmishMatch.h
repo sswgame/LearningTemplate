@@ -3,7 +3,8 @@
  * @brief RTS 교전 한 판의 규칙입니다. 지도 데이터(`SkirmishMap`: 절벽 · 시작 지점 · 처음 놓이는 유닛과 자원)로 판을 열고, 컴퓨터 상대(`RTSCommanderAI`), 정리 사냥, 상태 · 승패 로그를 맡습니다.
  *
  * @details 화면 · 입력을 모르는 순수 규칙이라 엔진 밖 하네스에서 그대로 돌려 볼 수 있습니다(`RTSSimulation` · `RTSCommanderAI` 만 씁니다).
- *          사람이 맡은 플레이어(`kHumanPlayer0` · `kHumanPlayer1` 깃발)는 AI 가 돌지 않습니다 — 혼자 하면 0 번만, 2 인 락스텝이면 둘 다, 자동 플레이면 아무도 사람이 아닙니다.
+ *          사람 자리(`kHumanPlayer0` · `kHumanPlayer1` 깃발)는 혼자 하면 0 번만, 2 인 락스텝이면 둘 다입니다. 자동 플레이는 그 자리를 지금 누가 모는지만 바꾸는 실행 설정이라
+ *          판의 구성이 아니고 세이브를 가르지 않습니다. 사람이 모는 자리에는 AI 가 없습니다.
  *          모두 AI 면 시작 지점마다 적은 성향(`SkirmishAIRole`)으로 돕니다 — 같은 AI 끼리면 대칭이라
  *          가운데서 서로 지우기만 하고 끝나지 않는다.
  */
@@ -214,7 +215,7 @@ namespace sw
         static constexpr int32 kMinPlayerCount  = 2;
         static constexpr int32 kMaxTriggerCount = 64;      ///< 터진 트리거 비트(uint64)의 수
         static constexpr int32 kMaxPlayerCount  = 8;       ///< 사람 깃발(uint8)의 비트 수
-        static constexpr uint8 kHumanPlayer0    = 1u << 0; ///< 사람 깃발 - 0 번을 사람이 맡는다(옛 "사람 여부" 값 1 과 같아 세이브 바이트가 그대로다)
+        static constexpr uint8 kHumanPlayer0    = 1u << 0; ///< 사람 깃발 - 0 번을 사람이 맡는다
         static constexpr uint8 kHumanPlayer1    = 1u << 1;
 
         SkirmishMatch();
@@ -225,12 +226,12 @@ namespace sw
         /**
          * @brief 지도를 칠하고 플레이어와 배치를 놓습니다.
          * @param tileMap @p map 이 가리키는 타일맵을 읽은 것입니다(크기 · 절벽 레이어).
-         * @param humanMask 사람이 맡는 플레이어 깃발(`kHumanPlayer0` · `kHumanPlayer1`, 0 이면 모두 AI). 사람 쪽 일꾼도 처음에는 광물을 캐러 간다.
+         * @param humanSeatMask 사람 자리 깃발(`kHumanPlayer0` · `kHumanPlayer1`, 0 이면 모두 AI). 판을 닫을 때까지 그대로이고, 처음에는 모두 사람이 몬다(자동 플레이는 `setHumanMask`). 사람 쪽 일꾼도 처음에는 광물을 캐러 간다.
          * @param startMinerals 플레이어마다 시작 광물입니다.
          * @param pCommanderTree 컴퓨터 상대의 행동 트리입니다. AI 마다 트리를 복사해 쥐어 판은 받은 때의 트리로 끝까지 돈다. 모두 사람이면 nullptr 입니다.
          * @return 지도가 틀렸거나(절벽 레이어 없음 · 플레이어 수 · 맵 밖 시작 지점 · 놓을 수 없는 배치) 월드(`RTSSimulation::tryEmplace`)가 거절하면 까닭을 남기고 false 입니다. 그러면 판을 시작하지 않는다.
          */
-        [[nodiscard]] bool initialize( const RTSCatalog& catalog, const SkirmishMap& map, const TileMapData& tileMap, uint8 humanMask, const SkirmishMatchRules& matchSettings,
+        [[nodiscard]] bool initialize( const RTSCatalog& catalog, const SkirmishMap& map, const TileMapData& tileMap, uint8 humanSeatMask, const SkirmishMatchRules& matchSettings,
                                        int32 startMinerals, const BehaviorTreeAsset* pCommanderTree );
         /** @brief 월드를 배속 @p timeScale 로 걸음마다 돌리고, 걸음마다 AI 를 돌려 알림을 넘기고 사냥을 판정합니다. 상태는 간격마다, 승패는 한 번 로그로 남깁니다. */
         void update( GameSeconds frameTime, float32 timeScale );
@@ -258,10 +259,10 @@ namespace sw
         const RTSSimulation& getWorld() const { return _world.value( SW_FUNCTION_SIGNATURE ); }
         /** @brief `initialize` 가 월드를 열었는지입니다. */
         bool isOpen() const { return _world.has_value(); }
-        /** @brief 지금 사람이 맡은 플레이어 깃발입니다. */
+        /** @brief 지금 사람이 모는 플레이어 깃발입니다(사람 자리 가운데 자동 플레이가 아닌 곳). */
         uint8 getHumanMask() const { return _humanMask; }
         /**
-         * @brief 사람이 맡는 자리를 열린 판에서 바꿉니다(자동 플레이를 켜고 끌 때). 컴퓨터 상대를 바뀐 깃발로 다시 세웁니다. 같으면 아무것도 하지 않습니다.
+         * @brief 사람이 모는 자리를 열린 판에서 바꿉니다(자동 플레이를 켜고 끌 때). 사람 자리가 아닌 깃발은 버립니다. 컴퓨터 상대를 바뀐 깃발로 다시 세웁니다. 같으면 아무것도 하지 않습니다.
          * @details 걸음이 돈 뒤에 바꾼 판은 처음 자리로 다시 돌려 같은 결과를 낼 수 없어 리플레이하지 않습니다(`canReplay`).
          * @param pCommanderTree 컴퓨터 상대가 생기면 쓰는 행동 트리입니다. 모두 사람이면 nullptr 입니다.
          */
@@ -289,8 +290,8 @@ namespace sw
 
         /**
          * @brief 월드 · AI 진행 · 시계를 씁니다(핫 리로드 · 세이브).
-         *        `writeState` 의 바이트로 바꿉니다. 같은 카탈로그 · 같은 사람 여부로 `initialize` 한 뒤에 부릅니다.
-         *        @return 사람 여부가 다르거나 깨졌으면 false 입니다. 월드를 읽은 뒤 뒤가 깨지면 월드만 바뀐 채로 남으므로, 부르는 쪽은 실패하면 다시 `initialize` 합니다.
+         *        `writeState` 의 바이트로 바꿉니다. 같은 카탈로그 · 같은 사람 자리로 `initialize` 한 뒤에 부릅니다. 자동 플레이는 달라도 되고 지금 값을 지킵니다.
+         *        @return 사람 자리가 다르거나 깨졌으면 false 입니다. 월드를 읽은 뒤 뒤가 깨지면 월드만 바뀐 채로 남으므로, 부르는 쪽은 실패하면 다시 `initialize` 합니다.
          */
         SW_DECLARE_STATE_IO_IN_PLACE();
 
@@ -354,7 +355,9 @@ namespace sw
         PROPERTY( RuntimeState )
         Countdown _huntTimer{}; ///< 다음 정리 사냥까지 남은 시간
         PROPERTY( CustomState )
-        uint8 _humanMask; ///< 사람이 맡은 플레이어 깃발(`kHumanPlayer0` · `kHumanPlayer1`)
+        uint8 _humanSeatMask; ///< 사람 자리 깃발(`kHumanPlayer0` · `kHumanPlayer1`) — 판을 열 때 정한 구성이다
+        PROPERTY( CustomState )
+        uint8 _humanMask; ///< 지금 사람이 모는 자리 깃발(`_humanSeatMask` 안)
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         uint8 _bReportedOver{ SW_FALSE };
     };
