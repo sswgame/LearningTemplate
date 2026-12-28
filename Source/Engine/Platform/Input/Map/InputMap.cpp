@@ -2435,8 +2435,7 @@ namespace sw
         if ( _pInput == nullptr )
             return false;
         // 이동량과 "아무 키" 신호는 눌려 있는 상태가 없어 이어 갈 장치 눌림이 없다. 있는 척하면 다음 신호가 새 누름이 아닌 것으로 읽힌다.
-        const bool bPointerMotion  = binding._type == BindingType::MouseDelta2D || binding._type == BindingType::GamepadGyro2D;
-        const bool bHasNoDownState = bPointerMotion || binding._type == BindingType::MouseWheel1D || binding._type == BindingType::AnyKey;
+        const bool bHasNoDownState = BindingTypes::isRelative( binding._type ) || binding._type == BindingType::AnyKey;
         if ( read == SlotRead::Device && bHasNoDownState )
             return false;
 

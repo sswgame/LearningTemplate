@@ -93,6 +93,7 @@ namespace sw
         InputDeviceType _readDevice;              ///< 바인딩이 읽는 장치입니다. `Count` 면 첫 슬롯의 장치다(`ActionBinding::getDeviceType`).
         bool            _bRelative;               ///< 이번 프레임의 이동량인지. 묶지 않고, 액션 값 단계에서 반전하지 않는다(`BindingTypes::isRelative`).
         bool            _bContinuous;             ///< 매 프레임 읽는 연속 값이라 trigger 를 쓰지 않는지
+        bool            _bAxis;                   ///< 축 값을 낼 수 있는지(`ActionBinding::isAxis`)
         GlyphMaker      _pMakeKeyboardMouseGlyph; ///< nullptr 이면 키보드 · 마우스 표기가 없다
         GlyphMaker      _pMakeGamepadGlyph;       ///< nullptr 이면 게임패드 표기가 없다
         XMLReader       _pReadXML;
@@ -318,12 +319,7 @@ namespace sw
         /** @brief 누를 수 있는 슬롯 하나(키 · 마우스 단추 · 패드 단추)인 바인딩입니다. */
         bool isButton() const { return _type == BindingType::SingleSlot; }
         /** @brief 축 값을 낼 수 있는 바인딩(합성 축 · 스틱 · 마우스 이동)입니다. */
-        bool isAxis() const
-        {
-            const bool bComposite = _type == BindingType::Axis1DComposite || _type == BindingType::Vector2DComposite;
-            const bool bPointer   = _type == BindingType::MouseDelta2D || _type == BindingType::GamepadGyro2D;
-            return bComposite || bPointer || _type == BindingType::GamepadStick2D;
-        }
+        SW_API bool isAxis() const;
 
         /**
          * @brief 이 바인딩이 읽는 장치 종류입니다 — 스틱은 패드, 마우스 이동 · 휠 · 가상 조이스틱은 마우스, 나머지는 첫 슬롯의 장치입니다.
