@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/Simulation/ThemePark/CoasterTrack.h"
 
+#include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/OrientationUtil.h"
 #include "Core/String/StringUtil.h"
@@ -40,30 +41,30 @@ namespace sw
             /** @brief 요 @p heading(라디안)의 수평 앞쪽과 오른쪽을 반환합니다. */
             static float3 getForwardOf( float32 heading ) { return OrientationUtil::computeLookDirection( heading, 0.0f ); }
             static float3 getRightOf( float32 heading ) { return float3{ MathUtil::cos( heading ), 0.0f, -MathUtil::sin( heading ) }; }
-
-            static uint8 getFlagsOf( CoasterPieceType type )
-            {
-                switch ( type )
-                {
-                    case CoasterPieceType::Station:
-                        return CoasterSegmentFlag::kStation;
-                    case CoasterPieceType::LiftHill:
-                        return CoasterSegmentFlag::kLift;
-                    case CoasterPieceType::Brakes:
-                        return CoasterSegmentFlag::kBrake;
-                    case CoasterPieceType::Booster:
-                        return CoasterSegmentFlag::kBooster;
-                    case CoasterPieceType::Straight:
-                    case CoasterPieceType::Drop:
-                    case CoasterPieceType::Hill:
-                    case CoasterPieceType::TurnLeft:
-                    case CoasterPieceType::TurnRight:
-                    case CoasterPieceType::Loop:
-                        return CoasterSegmentFlag::kNone;
-                }
-                return CoasterSegmentFlag::kNone;
-            }
         };
+
+        /** @brief 조각 종류마다의 모양입니다. 방향 · 높이 부호가 0 이 아니거나 깃발이 서면 그 모양이고, 모두 아니면 수평 직선입니다. */
+        struct CoasterPieceRow
+        {
+            uint8   _flags;    ///< 점에 붙는 구간 표시(`CoasterSegmentFlag`)
+            float32 _turnSign; ///< 수평으로 도는 방향(-1 왼쪽, +1 오른쪽)
+            float32 _riseSign; ///< 끝 높이가 `_height` 만큼 바뀌는 방향(+1 오름, -1 내림)
+            bool    _bHill;    ///< 올라갔다 제 높이로 내려온다
+            bool    _bLoop;    ///< 수직 루프
+        };
+
+        constexpr EnumArray<CoasterPieceType, CoasterPieceRow> kCoasterPieceRows = EnumArray<CoasterPieceType, CoasterPieceRow>::makeKeyed( {
+            {  CoasterPieceType::Station, { CoasterSegmentFlag::kStation, 0.0f, 0.0f, false, false }},
+            { CoasterPieceType::Straight,    { CoasterSegmentFlag::kNone, 0.0f, 0.0f, false, false }},
+            { CoasterPieceType::LiftHill,    { CoasterSegmentFlag::kLift, 0.0f, 1.0f, false, false }},
+            {     CoasterPieceType::Drop,   { CoasterSegmentFlag::kNone, 0.0f, -1.0f, false, false }},
+            {     CoasterPieceType::Hill,     { CoasterSegmentFlag::kNone, 0.0f, 0.0f, true, false }},
+            { CoasterPieceType::TurnLeft,   { CoasterSegmentFlag::kNone, -1.0f, 0.0f, false, false }},
+            {CoasterPieceType::TurnRight,    { CoasterSegmentFlag::kNone, 1.0f, 0.0f, false, false }},
+            {     CoasterPieceType::Loop,     { CoasterSegmentFlag::kNone, 0.0f, 0.0f, false, true }},
+            {   CoasterPieceType::Brakes,   { CoasterSegmentFlag::kBrake, 0.0f, 0.0f, false, false }},
+            {  CoasterPieceType::Booster, { CoasterSegmentFlag::kBooster, 0.0f, 0.0f, false, false }},
+        } );
     } // namespace
 
     // ------------------------------------------------------------------------------
@@ -199,37 +200,15 @@ namespace sw
     void CoasterTrackBuilder::appendPiece( const CoasterTrackPiece& piece )
     {
         // 시작점은 첫 조각의 구간이다. 스테이션에서 멈춰 출발하는 열차가 그 위치의 표시(스테이션 구동)를 받아야 움직인다.
+        const CoasterPieceRow& row = kCoasterPieceRows[piece._type];
         if ( _pointList.size() == 1 )
-            _pointList[0]._flags = CoasterTrackInternal::getFlagsOf( piece._type );
-        switch ( piece._type )
-        {
-            case CoasterPieceType::TurnLeft:
-            {
-                appendTurn( piece, -1.0f );
-                break;
-            }
-            case CoasterPieceType::TurnRight:
-            {
-                appendTurn( piece, 1.0f );
-                break;
-            }
-            case CoasterPieceType::Loop:
-            {
-                appendLoop( piece );
-                break;
-            }
-            case CoasterPieceType::Station:
-            case CoasterPieceType::Straight:
-            case CoasterPieceType::LiftHill:
-            case CoasterPieceType::Drop:
-            case CoasterPieceType::Hill:
-            case CoasterPieceType::Brakes:
-            case CoasterPieceType::Booster:
-            {
-                appendProfile( piece._length, piece._height, piece._type, CoasterTrackInternal::getFlagsOf( piece._type ) );
-                break;
-            }
-        }
+            _pointList[0]._flags = row._flags;
+        if ( row._turnSign != 0.0f )
+            appendTurn( piece, row._turnSign );
+        else if ( row._bLoop )
+            appendLoop( piece );
+        else
+            appendProfile( piece._length, piece._height, row._riseSign, row._bHill, row._flags );
     }
 
     void CoasterTrackBuilder::appendPieces( const vector<CoasterTrackPiece>& pieces )
@@ -287,15 +266,10 @@ namespace sw
         return CoasterTrackInternal::getForwardOf( _heading );
     }
 
-    void CoasterTrackBuilder::appendProfile( float32 length, float32 height, CoasterPieceType type, uint8 flags )
+    void CoasterTrackBuilder::appendProfile( float32 length, float32 height, float32 riseSign, bool bHill, uint8 flags )
     {
         const float32 horizontalLength = MathUtil::max( CoasterTrackInternal::kMinSectionLength, length );
-        float32       rise             = 0.0f;
-        if ( type == CoasterPieceType::LiftHill )
-            rise = MathUtil::abs( height );
-        else if ( type == CoasterPieceType::Drop )
-            rise = -MathUtil::abs( height );
-        const bool bHill = type == CoasterPieceType::Hill;
+        const float32 rise             = riseSign * MathUtil::abs( height );
 
         // 경사가 있으면 실제 곡선이 길다. 간격이 넓어지지 않게 높이만큼 점을 더 둔다.
         const float32 estimatedLength = horizontalLength + MathUtil::abs( height ) * CoasterTrackInternal::kLengthEstimateScale;

@@ -48,6 +48,7 @@ namespace sw
         Loop,        ///< 수직 클로소이드 루프이다(높이 2 x `_radius`, 아래는 1.4R, 위는 0.6R). 끝이 옆으로 `_width` 만큼 비켜 나가서 자기 자신과 겹치지 않는다
         Brakes,      ///< 수평 직선에 브레이크가 붙는다(그 속도 위이면 감속한다)
         Booster,     ///< 수평 직선에 부스터가 붙는다(그 속도 아래이면 가속한다)
+        Count,
     };
 
     /** @brief 트랙 점 하나에 붙는 구간 표시(비트)입니다. 열차 물리가 읽습니다. */
@@ -172,7 +173,7 @@ namespace sw
         /** @brief 진행 방향의 수평 단위 벡터를 반환합니다. */
         float3 computeForward() const;
         /** @brief 수평 길이 @p length 동안 높이를 @p heightAt( t ) 로 바꾸며 직진하는 조각을 붙입니다(t 는 0..1). */
-        void appendProfile( float32 length, float32 height, CoasterPieceType type, uint8 flags );
+        void appendProfile( float32 length, float32 height, float32 riseSign, bool bHill, uint8 flags );
         void appendTurn( const CoasterTrackPiece& piece, float32 directionSign );
         void appendLoop( const CoasterTrackPiece& piece );
         /** @brief 점 하나를 더합니다. 위쪽 벡터는 세계 위쪽을 접선에 직교로 맞춘 것에, 뱅크(라디안)만큼 접선 둘레로 돌린 값입니다. */
