@@ -15,7 +15,7 @@ import sys
 import tempfile
 import time
 from pathlib import Path
-from typing import Any, IO, Mapping, Sequence
+from typing import Any, IO, Sequence
 
 from common.project_constants import CPP_ALL_EXTENSIONS, DIR_CACHE, DIR_STATE, LINT_TARGET_REL_DIRS, NOT_OUR_DIR_NAMES, SHADER_SOURCE_EXTENSIONS
 from common.project_paths import get_project_root
@@ -230,7 +230,8 @@ def find_read_bound_problems(project_root: Path) -> list[str]:
     연 파일이 그 파일 한 번뿐이어야 한다. 사실 캐시(`repo_index`)를 먼저 데우므로 캐시 미스는 0 이다 — 넘으면 어떤 규칙이 스테이지 밖 파일을 읽거나
     (색인 없이 저장소 · 폴더 · 짝을 읽는다) 같은 파일을 따로 읽은 것이다(`repo_index` 의 읽기를 거치지 않았다).
 
-    사실 저장(`repo_index.FactsStore`)에서 읽은 줄도 센다: 저장마다 한 줄(스테이지 파일이나 그 짝)까지 — 판정에 전체가 필요한 규칙은 요약(manifest)만 읽어야 한다.
+    판정이 사실 저장에 달라고 한 줄(`repo_index.FactsStore.read_wanted`)도 센다: 저장마다 한 줄(스테이지 파일이나 그 짝)까지 — 판정에 전체가 필요한 규칙은
+    요약(manifest)만 읽어야 한다. 색인을 트리에 맞추는 읽기는 저장의 상태(다른 프로세스 · 식은 색인)를 따라 세지 않는다.
     git 으로 읽는 블롭(`cat-file --batch` · `show`, `list_blob_reads`)도 센다 — 인덱스 블롭은 그 파일을 연 것과 같고, 다른 판(HEAD)의 블롭은 스테이지 파일 자신의 옛 판만 된다.
     세지 않는 것: 규칙의 표(`Config/Build/` · 표 폴더 · `Scripts/` 의 다른 표, `LintRule.list_tables`), 규칙 코드(Scripts 모듈 — 사실 캐시의 판), 그 밖의 `build/Cache/` · `build/State/`, `.git/`.
     """
@@ -239,23 +240,12 @@ def find_read_bound_problems(project_root: Path) -> list[str]:
     code_set |= {table for rule in rule_map.values() for table in rule.list_tables() if table.startswith("Scripts/")}   # Scripts 의 표(층 격자)도 코드처럼 세지 않는다
     resolved_root = project_root.resolve()
     probes = list_probe_files(project_root)
-    original_write = FactsStore.write
-
-    def waiting_write(store: FactsStore, row_map: Mapping[tuple[str, str], Any], *, wait_for_lock: bool = False, change: Any = None) -> bool:
-        return original_write(store, row_map, wait_for_lock=True, change=change)
-
-    # 데우기의 쓰기는 다른 작업 폴더의 린트가 같은 저장을 쓰는 중이어도 줄을 서서 쓴다. 건너뛰면 트리 줄이 옛것이라 탐침마다 같은 차이의 사실 줄을 다시 읽어 한도에 걸린다
-    # (갓 만든 워크트리의 `lint --all` 이 cpp-style-forward-declarations 12 줄로 졌다, 2026-12-28).
-    FactsStore.write = waiting_write
-    try:
-        for rule in rule_map.values():
-            rule.list_problems(LintScope(tuple(probes), (), False, remembers=False))   # 사실 캐시 데우기
-    finally:
-        FactsStore.write = original_write
+    for rule in rule_map.values():
+        rule.list_problems(LintScope(tuple(probes), (), False, remembers=False))   # 사실 캐시 데우기
     problem_list: list[str] = []
     original_open = io.open
     original_run = subprocess.run
-    original_read = FactsStore.read
+    original_read = FactsStore.read_wanted
     for probe in probes:
         clear_read_cache()
         opened_list: list[tuple[str, str]] = []
@@ -285,7 +275,7 @@ def find_read_bound_problems(project_root: Path) -> list[str]:
 
         io.open = builtins.open = counting_open   # Path.read_text · read_bytes 는 io.open, 맨 open 은 builtins.open 을 부른다
         subprocess.run = counting_run              # git 은 `run_process` · `run_git_bytes` 둘 다 subprocess.run 을 부른다
-        FactsStore.read = counting_read
+        FactsStore.read_wanted = counting_read
         try:
             scope = LintScope((probe,), (), False, remembers=False)   # 기억이 맞으면 판정이 돌지 않아 그 안의 읽기를 세지 못한다
             current[0] = "inspect"
@@ -297,7 +287,7 @@ def find_read_bound_problems(project_root: Path) -> list[str]:
         finally:
             io.open = builtins.open = original_open
             subprocess.run = original_run
-            FactsStore.read = original_read
+            FactsStore.read_wanted = original_read
         for index, (rule_id, relative) in enumerate(opened_list):
             if any(relative == table or relative.startswith(table.rstrip("/") + "/") for table in (rule_map[rule_id].list_tables() if rule_id in rule_map else ())):
                 continue

@@ -93,7 +93,6 @@
 - CMake 구성 시간을 재고 줄인다: `cmake --preset Ninja-Release` 다섯 번과 `--profiling-format=google-trace` 로 소스마다 도는 고리 10 곳 · `Generating done` 을 잰다.
 - 예산 50 ms 를 넘는 린트 규칙 넷(cpp-style · layers · feature-refs · naming-words)의 시간을 줄인다: 색인 하나를 여는 데 저장소 크기만큼 도는 일(트리 덩어리 약 15 ms × 색인 열 개 — `open_facts` 를 "지난 린트 뒤 바뀐 경로" 로 다시 짠다) · 파일마다의 inspect 와 naming-words 표 준비 약 45 ms. 조용한 기계에서 `ab.py` 로 다시 잰다(`reports/w-tools2.md`).
 - `Scripts/verify/changed_tests.py`(1,237 줄) · `load_budget.py`(877 줄)를 하는 일별로 나눌지 정한다.
-- 새 워크트리의 첫 커밋에서 린트 모양 검사(`lint-shape`)가 assets 의 `assets-references` 읽기로 한 번 지고 다음 시도에 통과한 원인을 가린다(`w-layer1` 에서는 식은 색인에서 `cmake-path-case … 사실 저장의 2 줄을 읽는다` 로 같은 꼴이 났고 `lint --all` 한 번 뒤 통과했다).
 - codegraph 인덱스 반영 시간을 잰다.
 - `Source/Foundation/Reflection/PropertyMetadata.h` 의 `PropertyMetadataFlag` 를 `ENUM( Flags )` enum class 로 바꾼다(tidy 진단 1 건): `_flags` 의 형식 · `CodeGenerator.cpp` 의 `0u` 기본값 · `PropertyRoleMask` · 테스트를 함께 옮긴다.
 - 구간 기록의 남은 것을 채운다(`reports/w-framestats.md`): 구간 전체의 스코프 요약 · 창 전체 보고의 가장 긴 다섯 프레임의 스코프 표 · 구간이 많은 시나리오의 JSON 할당(`toJSON` 의 reserve).

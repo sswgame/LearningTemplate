@@ -205,6 +205,46 @@ class IndexCacheTest(unittest.TestCase):
             store.path.write_bytes(store.path.read_bytes().replace(b"word", b"ward"))
             self.assertIsNone(ResultStore(root, "probe", "v1").find("a", "k"))
 
+    def test_row_removed_while_reading_keeps_the_store(self) -> None:
+        """
+        트리 줄 번호를 읽은 뒤 그 줄을 읽기 전에 다른 프로세스(새 작업 폴더의 첫 쓰기)가 지워도 한 판으로 읽는다. 따로 읽으면 없는 줄을 상한 저장으로 보고
+        워크트리들이 함께 쓰는 파일을 지워 모두의 색인이 식었다.
+        """
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            run_git(["init", "-q"], cwd=root)
+            text_map = {"a.txt": "x y", "b.txt": "x"}
+            _open_words(root, text_map, [])
+            facts_path, = (root / CACHE_FOLDER / "probe").glob(f"*/{FACTS_FILE}")
+            original_connect = sqlite3.connect
+
+            def remove_rows(statement: str) -> None:
+                if statement.startswith("SELECT name, stamp, digest, keys FROM tree"):
+                    with contextlib.closing(original_connect(facts_path, isolation_level=None)) as other:
+                        other.execute("DELETE FROM tree")
+
+            def connect_with_trace(*args: object, **kwargs: object) -> sqlite3.Connection:
+                connection = original_connect(*args, **kwargs)
+                connection.set_trace_callback(remove_rows)
+                return connection
+
+            reads: list[str] = []
+            with mock.patch.object(repo_index.sqlite3, "connect", connect_with_trace), \
+                    mock.patch.object(repo_index.FactsStore, "_remove", side_effect=AssertionError("저장을 지웠다")):
+                _open_words(root, text_map, reads)
+            self.assertEqual(reads, [])
+
+    def test_read_only_run_keeps_the_version_alive(self) -> None:
+        """바뀐 것이 없어 읽기만 한 판도 쓴 때를 새로 한다. 남기지 않으면 하루 뒤 다른 워크트리의 새 판이 쓰는 판 폴더를 지워 색인이 식는다."""
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            run_git(["init", "-q"], cwd=root)
+            _open_words(root, {"a.txt": "x"}, [])
+            facts_path, = (root / CACHE_FOLDER / "probe").glob(f"*/{FACTS_FILE}")
+            os.utime(facts_path, (0, 0))
+            _open_words(root, {"a.txt": "x"}, [])
+            self.assertGreater(facts_path.stat().st_mtime, 0)
+
     def test_only_a_new_version_waits_for_the_lock(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)

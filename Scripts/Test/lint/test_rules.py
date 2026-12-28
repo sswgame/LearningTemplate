@@ -28,7 +28,7 @@ from common.fixture_files import run_fixture_git, write_fixture_file  # noqa: E4
 from common.module_manifest import add_game_kit_dependencies  # noqa: E402
 from common.project_constants import DIR_CACHE, DIR_STATE  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
-from common.repo_index import LintScope, clear_read_cache  # noqa: E402
+from common.repo_index import FactsStore, LintScope, clear_read_cache  # noqa: E402
 from assets.asset_guid import RULES_PATH, find_staged_asset_guid_problems, make_meta_text  # noqa: E402
 from lint.lint import list_blob_reads  # noqa: E402
 from lint.lint_rule import SourceFile, TABLE_FOLDER  # noqa: E402
@@ -37,7 +37,7 @@ from lint.rules.file_rules import (DocsShapeRule, JsonDuplicateKeysRule, MergeCo
                                    find_reference_problems, scan_document)  # noqa: E402
 from lint.rules.layers import extract_manifest, find_dependency_problems, find_includes, make_manifest  # noqa: E402
 from lint.rules.naming_rules import NamingContractsRule  # noqa: E402
-from lint.rules.reference_rules import Sources, find_feature_ref_problems, make_table  # noqa: E402
+from lint.rules.reference_rules import KillOrderPart, ShadersRule, Sources, find_feature_ref_problems, make_table  # noqa: E402
 from lint.source_facts import collect_functions  # noqa: E402
 
 
@@ -413,6 +413,33 @@ class BaselineTest(unittest.TestCase):
         lowered = self.find_problems(HEADER.replace("requireRow", "validateRow"), limits)
         self.assertEqual(1, len(lowered))
         self.assertIn("--ratchet", lowered[0])
+
+
+# ------------------------------------------------------------------------------
+# 셰이더 버리기 판정 캐시(`reference_rules.KillOrderPart` 의 results.cache)는 워크트리들이 함께 쓴다. 열쇠가 내용이라 다른 작업 폴더의 판정을 남긴다.
+# ------------------------------------------------------------------------------
+class KillOrderCacheTest(unittest.TestCase):
+    def test_other_worktree_keeps_my_results(self) -> None:
+        """다른 워크트리가 제 셰이더로 판정해도 이 트리의 판정이 남는다. 덮어쓰면 다음 판정이 본문을 다시 달라고 해 `lint-shape` 가 진다."""
+        shader = "static void clipDither( float a )\n{{\n    clip( a - {value} );\n}}\n"
+        with tempfile.TemporaryDirectory() as folder:
+            main, tree = Path(folder) / "main", Path(folder) / "tree"
+            main.mkdir()
+            run_fixture_git(main, "init", "-q")
+            for name in ("a", "b"):
+                write_fixture_file(main / f"Source/{name}.hlsl", shader.format(value="0.5f"))
+            run_fixture_git(main, "add", "-A")
+            run_fixture_git(main, "commit", "-q", "-m", "t")
+            run_fixture_git(main, "worktree", "add", "-q", str(tree))
+            for name in ("a", "b"):
+                write_fixture_file(tree / f"Source/{name}.hlsl", shader.format(value="0.25f"))
+            whole = LintScope((), (), True)
+            part_main, part_tree = (KillOrderPart(ShadersRule(root)) for root in (main, tree))
+            self.assertEqual(part_main.evaluate(whole, {}), [])
+            self.assertEqual(part_tree.evaluate(whole, {}), [])
+            with mock.patch.object(FactsStore, "read_wanted", return_value={}) as read_wanted:
+                self.assertEqual(part_main.evaluate(whole, {}), [])
+            self.assertEqual([row for call in read_wanted.call_args_list for row in call.args[0]], [], "본문을 다시 달라고 했다")
 
 
 if __name__ == "__main__":
