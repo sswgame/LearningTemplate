@@ -99,13 +99,6 @@ namespace sw
             }
 
             // 저장된 자산 id 의 글 꼴이다. 아이템과 인스턴스 아이템은 접두가 같고 이름 꼴(`<정의>-<16 진 16>`)로 가른다.
-            static constexpr EnumArray<LedgerAssetType, string_view> kAssetPrefixes = EnumArray<LedgerAssetType, string_view>::makeKeyed( {
-                {    LedgerAssetType::Currency,  "cur."},
-                {        LedgerAssetType::Item, "item."},
-                {LedgerAssetType::ItemInstance, "item."},
-                {      LedgerAssetType::Custom,      ""},
-            } );
-
             /** @brief @p name 이 인스턴스 아이템 이름 `<정의>-<16 진 16>` 이면 정의의 길이입니다. */
             static optional<size_t> findInstanceDefSize( string_view name )
             {
@@ -119,28 +112,28 @@ namespace sw
                 return bInstance ? optional<size_t>{ separator } : nullopt;
             }
 
-            static bool hasType( string_view text, LedgerAssetType type )
-            {
-                const string_view prefix = kAssetPrefixes[type];
-                if ( StringUtil::startsWith( text, prefix ) == false )
-                    return false;
-                const string_view name = text.substr( prefix.size() );
-                switch ( type )
-                {
-                    case LedgerAssetType::Currency:
-                        return name.empty() == false;
-                    case LedgerAssetType::Item:
-                        return name.empty() == false && findInstanceDefSize( name ).has_value() == false;
-                    case LedgerAssetType::ItemInstance:
-                        return findInstanceDefSize( name ).has_value();
-                    case LedgerAssetType::Custom:
-                        return true;
-                    case LedgerAssetType::Count:
-                        break;
-                }
-                return false;
-            }
+            static bool isCurrencyName( string_view name ) { return name.empty() == false; }
+            static bool isItemName( string_view name ) { return name.empty() == false && findInstanceDefSize( name ).has_value() == false; }
+            static bool isItemInstanceName( string_view name ) { return findInstanceDefSize( name ).has_value(); }
+            static bool isCustomName( string_view ) { return true; }
         };
+
+        /** @brief 자산 종류 하나의 저장 글 접두와 접두 뒤 이름의 검사입니다. */
+        struct LedgerAssetRow
+        {
+            string_view _prefix;
+            bool ( *_pIsName )( string_view name );
+
+            bool matches( string_view text ) const { return StringUtil::startsWith( text, _prefix ) && _pIsName( text.substr( _prefix.size() ) ); }
+        };
+
+        // 저장된 자산 id 의 글 꼴이다. 아이템과 인스턴스 아이템은 접두가 같고 이름 꼴(`<정의>-<16 진 16>`)로 가른다.
+        constexpr EnumArray<LedgerAssetType, LedgerAssetRow> kLedgerAssetRows = EnumArray<LedgerAssetType, LedgerAssetRow>::makeKeyed( {
+            {    LedgerAssetType::Currency,      { "cur.", &LedgerTransferRequestInternal::isCurrencyName }},
+            {        LedgerAssetType::Item,         { "item.", &LedgerTransferRequestInternal::isItemName }},
+            {LedgerAssetType::ItemInstance, { "item.", &LedgerTransferRequestInternal::isItemInstanceName }},
+            {      LedgerAssetType::Custom,            { "", &LedgerTransferRequestInternal::isCustomName }},
+        } );
     } // namespace
 
     LedgerHolder LedgerHolder::makeAccount( uint64 accountID )
@@ -289,7 +282,7 @@ namespace sw
     {
         if ( type == LedgerAssetType::Count )
             return nullopt;
-        string text{ LedgerTransferRequestInternal::kAssetPrefixes[type] };
+        string text{ kLedgerAssetRows[type]._prefix };
         text.append( name );
         optional<LedgerAssetID> assetID = tryParse( text );
         if ( assetID.has_value() == false || assetID->getType() != type )
@@ -309,7 +302,7 @@ namespace sw
     {
         for ( const LedgerAssetType type : EnumRange<LedgerAssetType>{} )
         {
-            if ( LedgerTransferRequestInternal::hasType( _text, type ) )
+            if ( kLedgerAssetRows[type].matches( _text ) )
                 return type;
         }
         return LedgerAssetType::Custom; // Custom 이 모든 글을 받으므로 닿지 않는다
@@ -317,7 +310,7 @@ namespace sw
 
     string_view LedgerAssetID::getName() const
     {
-        return string_view( _text ).substr( LedgerTransferRequestInternal::kAssetPrefixes[getType()].size() );
+        return string_view( _text ).substr( kLedgerAssetRows[getType()]._prefix.size() );
     }
 
     LedgerAssetID LedgerAssetID::getDefinitionID() const
@@ -327,7 +320,7 @@ namespace sw
         if ( defSize.has_value() == false )
             return *this;
         LedgerAssetID definition;
-        definition._text = string( LedgerTransferRequestInternal::kAssetPrefixes[LedgerAssetType::Item] );
+        definition._text = string( kLedgerAssetRows[LedgerAssetType::Item]._prefix );
         definition._text.append( name.substr( 0, *defSize ) );
         return definition;
     }
