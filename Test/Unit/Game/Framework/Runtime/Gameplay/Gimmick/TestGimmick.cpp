@@ -4,6 +4,7 @@
 
 #include "Engine/Data/Asset/PrefabAssetType.h"
 #include "Engine/Gameplay/Behavior/GameActionCall.h"
+#include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -21,11 +22,38 @@
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Trigger/GimmickTriggerComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractableComponent.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestFlags.h"
 #include "Unit/Engine/Data/Content/ScopedAssetIndex.h"
 #include "Unit/Engine/World/Physics/Component/PhysicsTestBodies.h"
+
+namespace sw
+{
+    /** @brief 기믹과 같은 그룹(`PrePhysics`)의 주 틱에서 남의 오브젝트를 바로 지우는 컴포넌트입니다 — 삭제 표시가 그 틱 안에서 선다. */
+    REFLECT( HideInMenu )
+    struct GimmickSpawnKillerTestComponent : public Component
+    {
+        REFLECT_BODY();
+        static constexpr TickGroup kTickGroup = TickGroup::PrePhysics;
+
+        GameObject* _pVictim{ nullptr }; ///< 다음 틱에 지울 오브젝트(테스트가 넣는다)
+
+        explicit GimmickSpawnKillerTestComponent( GameObject& owner )
+            : Component{ owner }
+        {
+        }
+
+        void onTick( TickContext& context ) override
+        {
+            Component::onTick( context );
+            if ( _pVictim != nullptr )
+                _pVictim->destroy();
+            _pVictim = nullptr;
+        }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestGimmick )
 
@@ -1204,4 +1232,56 @@ SW_TEST_CASE( GimmickTest, SpawnerCountsLiveSpawnsByTheirMark )
     SW_EXPECT_FALSE( press() ); // 되살아난 오브젝트의 표지가 같은 기믹 · 노드를 가리킨다
 }
 
+/**
+ * @brief [GimmickTest] 결함: Spawner 가 병렬 틱에서 표지의 삭제 표시를 읽어, 세운 것이 같은 틱에 지워지면 틱 순서에 따라 살아 있는 수가 갈렸다(막힌 Spawn 은 오름 모서리라 다시 오지 않는다).
+ *        살아 있는 수는 틱 앞에 받은 사본이라, 지우는 쪽이 먼저 돌든 나중에 돌든 그 틱의 Spawn 은 막히고 다음 누름에서 낸다
+ * @details 틱 순서는 주 틱 선행 조건으로 정한다. 프리팹을 비워 실제로 세우지는 않고 세운 오브젝트는 표지를 단 오브젝트로 대신하며, 낸 수는 누계(maxCount 2 의 `Exhausted`)로 본다.
+ *          변이: 틱의 스텝이 표지의 삭제 표시를 읽으면 지우는 쪽이 먼저 도는 순서에서만 그 틱에 내어 `Exhausted` 가 켜진다.
+ */
+SW_TEST_CASE( GimmickTest, SpawnerLiveCountIgnoresTickOrderOfASameTickKill )
+{
+    static constexpr float32 kFrameSeconds = 2.0f / 60.0f; // 기본 스텝(1/60 초) 둘 — 프레임마다 스텝이 적어도 하나 돈다
+    for ( const bool bKillerTicksFirst : { true, false } )
+    {
+        GameObjectManager        manager;
+        GameObject*              pOwner   = manager.createGameObject( hashed_string( "Dispenser" ) );
+        GimmickTriggerComponent* pTrigger = pOwner->addComponent<GimmickTriggerComponent>();
+        GimmickComponent*        pGimmick = pOwner->addComponent<GimmickComponent>();
+        pGimmick->addNode( hashed_string( "signal" ), hashed_string( "Signal" ), "" );
+        pGimmick->addNode( hashed_string( "spawn" ), hashed_string( "Spawner" ), "maxCount=2; maxAlive=1" );
+        pGimmick->addWire( "signal.Active", "spawn.Spawn" );
+        SW_REQUIRE_TRUE( pGimmick->rebuild() );
+        GimmickSpawnKillerTestComponent* pKiller      = manager.createGameObject( hashed_string( "Director" ) )->addComponent<GimmickSpawnKillerTestComponent>();
+        Component* const                 pKillerTick  = pKiller;
+        Component* const                 pGimmickTick = pGimmick;
+        Component* const                 pFirst       = bKillerTicksFirst ? pKillerTick : pGimmickTick;
+        Component* const                 pSecond      = bKillerTicksFirst ? pGimmickTick : pKillerTick;
+        SW_REQUIRE_TRUE( pSecond->addTickPrerequisite( Component::kMainTickID, pFirst->getTickHandle(), TickPrerequisiteType::OrderOnly ) );
+        manager.beginPlay();
+        const int32 spawner = pGimmick->findNode( hashed_string( "spawn" ) ).value();
+        // 신호를 @p signal 로 두고 한 프레임을 돌린 뒤, 누계가 maxCount 에 닿았는지를 돌려준다.
+        const auto runFrame = [&manager, pGimmick, pTrigger, spawner]( float32 signal )
+        {
+            pTrigger->setSignal( signal );
+            manager.update( GameSeconds{ kFrameSeconds } );
+            return pGimmick->getCircuit().getOutput( spawner, hashed_string( "Exhausted" ) );
+        };
+
+        SW_EXPECT_FALSE( runFrame( 1.0f ) ); // 하나를 낸다(누계 1)
+        GameObject* pSpawned = manager.createGameObject( hashed_string( "Spawned" ) );
+        GimmickSpawnedComponent::mark( *pSpawned, pOwner->getHandle(), hashed_string( "spawn" ) );
+        SW_EXPECT_FALSE( runFrame( 0.0f ) );
+
+        // 같은 틱에 세운 것이 지워지고 Spawn 이 오른다 — 틱 앞에는 살아 있었으므로 두 순서 모두 막힌다.
+        pKiller->_pVictim = pSpawned;
+        SW_EXPECT_FALSE( runFrame( 1.0f ) );
+        SW_EXPECT_TRUE( pKiller->_pVictim == nullptr ); // 지우는 쪽이 그 틱에 돌았다
+
+        SW_EXPECT_FALSE( runFrame( 0.0f ) );
+        SW_EXPECT_TRUE( runFrame( 1.0f ) ); // 대조: 자리가 났으니 다음 누름에서 낸다(누계 2 = maxCount)
+    }
+}
+
 SW_TEST_FILE_END()
+
+#include "TestGimmick.cpp.gen.inl"

@@ -42,7 +42,7 @@ namespace
         static constexpr const utf8* kCratePrefab = R"(<Prefab formatVersion="0" name="Crate"><GameObject _schemaVersion="0" _name="Crate" _bActive="true"><_components>)"
                                                     R"(<SceneComponent _localID="7001"/></_components></GameObject></Prefab>)";
 
-        /** @brief 기믹 오브젝트 @p spawner 의 노드 `spawn` 이 세워 지금 살아 있는 오브젝트들입니다(기믹이 세는 것과 같은 표지 목록 — `GimmickComponent::countLiveSpawns`). */
+        /** @brief 기믹 오브젝트 @p spawner 의 노드 `spawn` 이 세워 지금 살아 있는 오브젝트들입니다(기믹이 세는 것과 같은 표지 목록 — `GimmickComponent::refreshLiveSpawnCounts`). */
         static vector<GameObjectHandle> collectSpawned( const GameObjectManager& manager, GameObjectHandle spawner )
         {
             vector<GameObjectHandle> spawnedList;
