@@ -3,6 +3,7 @@
 #include "Engine/Rendering/Renderer/Frame/Resource/FramePSOManager.h"
 
 #include "Core/Base/atomic.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/IdentityToken.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Math/MathUtil.h"
@@ -252,19 +253,19 @@ namespace sw
                     if ( bQueued )
                         continue;
                     PassPSOJob job;
-                    job._passType                = passType;
-                    job._outputFormat            = format;
-                    job._readableRoleMask        = info.getReadableRoleMask();
-                    const RHIFormat rtvFormats[] = { format };
+                    job._passType         = passType;
+                    job._outputFormat     = format;
+                    job._readableRoleMask = info.getReadableRoleMask();
                     // 주 출력에 그리는 PSO 다 — 없으면 화면에 아무것도 낼 수 없고, 다른 PSO · 복사로 대신하지 않으므로 여기서 멈춘다.
-                    if ( makePassPSODesc( passType, _pipeline.findUniquePass( passType ), rtvFormats, job._desc ) == false )
+                    if ( makePassPSODesc( passType, _pipeline.findUniquePass( passType ), format, job._desc ) == false )
                         reportFatalError( "Output pass %# could not create its PSO for target format %# - nothing can be presented", passType, static_cast<uint32>( format ) );
                     inoutJobs.push_back( std::move( job ) );
                 }
             }
         }
 
-        bool makePassPSODesc( hashed_string passType, const RenderGraphPassDesc* pPassDesc, const RHIFormat* pRTVFormatOverride, RHIPipelineStateDesc& outDesc ) const
+        /** @brief @p outputFormat 은 주 출력에 그리는 패스의 대상 포맷입니다 — 대상은 그 하나뿐이라 표의 컬러 대상 수를 읽지 않습니다. */
+        bool makePassPSODesc( hashed_string passType, const RenderGraphPassDesc* pPassDesc, optional<RHIFormat> outputFormat, RHIPipelineStateDesc& outDesc ) const
         {
             // 파이프라인 패스는 XML 의 값(셰이더 · 진입점 · 렌더 상태 · 퍼뮤테이션 · 타깃)이 그대로 들어간다. 표는 XML 이 비운 셰이더의 기본값, 패스 define, XML 에 없는 내부 슬롯의 값이다.
             // 셰이더와 define 은 쿠커와 같은 함수(RenderPassTypeInfo::selectShader)로 정한다. 어긋나면 Shipping 에서 매니페스트 미스가 난다.
@@ -305,12 +306,14 @@ namespace sw
                     desc._domainEntryPoint = stage._entryPoint;
                 }
             }
-            if ( fillPassRenderTargetFormats( desc, pTargetDesc, pRTVFormatOverride != nullptr ? pRTVFormatOverride : info.getColorFormats(), info.getColorTargetCount() ) == false )
+            const RHIFormat* const pFormats    = outputFormat.has_value() ? &*outputFormat : info.getColorFormats();
+            const uint32           targetCount = outputFormat.has_value() ? 1u : info.getColorTargetCount();
+            if ( fillPassRenderTargetFormats( desc, pTargetDesc, pFormats, targetCount ) == false )
             {
                 SW_LOG_ERROR_ID( "FramePSOManager.PassNoRenderTarget", "Pass %# has no render target format (no fixed format, and no color output declaration with a known format) - no PSO is created", passType );
                 return false;
             }
-            desc._sampleCount = pRTVFormatOverride != nullptr ? 1u : findTargetSampleCount( pTargetDesc );
+            desc._sampleCount = outputFormat.has_value() ? 1u : findTargetSampleCount( pTargetDesc );
             // 픽셀 스테이지는 스테이지 목록이 컬러 RT 수로 정했다 — 여기서 센 RT 수와 같은 답이어야 이 desc 를 물려받는 머티리얼 변형(createMaterialPSOVariant)도 쿠커가 구운 조합이다.
             SW_ASSERT( desc._pixelEntryPoint.empty() == ( desc._renderTargetCount == 0 && info.writesPixelDepth() == false ) );
             return true;
@@ -446,7 +449,7 @@ namespace sw
                 Impl::PassPSOJob job;
                 job._passType         = passType;
                 job._readableRoleMask = info.getReadableRoleMask();
-                if ( _impl->makePassPSODesc( passType, nullptr, nullptr, job._desc ) )
+                if ( _impl->makePassPSODesc( passType, nullptr, nullopt, job._desc ) )
                     jobs.push_back( std::move( job ) );
                 else
                     Impl::logPassPSOFailed( passType, info.findDefaultShader( engineDefaultAssets )->c_str() ); // 기본 셰이더가 있는 줄만 여기 온다(bMissing)
@@ -489,7 +492,7 @@ namespace sw
             job._passType         = pass._type;
             job._readableRoleMask = info.getReadableRoleMask( pass ); // 서술이 덮은 기록 칸(`_historyRole`)도 읽는다
             job._pPassDesc        = &pass;
-            if ( _impl->makePassPSODesc( pass._type, &pass, nullptr, job._desc ) == false )
+            if ( _impl->makePassPSODesc( pass._type, &pass, nullopt, job._desc ) == false )
             {
                 Impl::logPassPSOFailed( pass._type, RenderPassTypeInfo::selectShader( pass._type, &pass, &pass, engineDefaultAssets )._shaderPath.c_str() );
                 continue;

@@ -68,7 +68,7 @@ namespace sw
     {
     public:
         NetSimulationGameAutoRegister( const utf8* pName, unique_ptr<INetSimulationGame> ( *pfnCreate )(), optional<NetSimulationPreviewFraming> framing = {}, source_location site = source_location::current() )
-            : _entry{ string( pName ), pfnCreate, std::move( framing ) }
+            : _entry{ string( pName ), pfnCreate, framing }
             , _autoRegister{ &_entry, &NetSimulationGameRegistry::subscribeEntry, site }
         {
         }

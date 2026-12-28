@@ -186,7 +186,7 @@ namespace sw
     class ComputeShaderParameters : public TShader
     {
     public:
-        static_assert( ( StructRows<TShader, ComputeShaderParameter>::kCount ) <= ComputeShaderBindings::kMaxParameters,
+        static_assert( StructRows<TShader, ComputeShaderParameter>::kCount <= ComputeShaderBindings::kMaxParameters,
                        "compute shader parameter struct is larger than ComputeShaderBindings::kMaxParameters" );
 
         /**
