@@ -341,23 +341,11 @@ namespace sw
             {
                 vector<RestoredPropertyValue> restoredList; // 읽지 못한 칸을 건너뛰는 엄격 읽기(오브젝트 상태)가 되돌린 칸
                 const FieldReadResult         taggedResult = deserializeTagged( pInstance, typeInfo, pData, dataSize, context, nullptr, ReadStrictness::Strict, restoredList );
-                switch ( taggedResult )
-                {
-                    case FieldReadResult::Read:
-                    {
-                        // 선언된 범위는 읽기 공통 끝에서 본다(JSON · XML 과 같다). 범위 밖 값은 성공으로 돌아오지 않는다.
-                        // 읽기 실패 되돌리기는 읽기 전 값(검사한 적 없는 값)을 돌려놓을 뿐이라 보지 않는다(`SerializeContext::setRestoringValueBeforeRead`).
-                        if ( context.isRestoringValueBeforeRead() )
-                            return FieldReadResult::Read;
-                        return PropertyConstraints::isReadAccepted( typeInfo, ObjectAddress{ pInstance }, restoredList ) ? FieldReadResult::Read : FieldReadResult::FieldFailed;
-                    }
-                    case FieldReadResult::FieldFailed:
-                    case FieldReadResult::ObjectRejected:
-                    {
-                        return taggedResult;
-                    }
-                }
-                return FieldReadResult::ObjectRejected;
+                // 선언된 범위는 읽기 공통 끝에서 본다(JSON · XML 과 같다). 범위 밖 값은 성공으로 돌아오지 않는다.
+                // 읽기 실패 되돌리기는 읽기 전 값(검사한 적 없는 값)을 돌려놓을 뿐이라 보지 않는다(`SerializeContext::setRestoringValueBeforeRead`).
+                if ( taggedResult != FieldReadResult::Read || context.isRestoringValueBeforeRead() )
+                    return taggedResult;
+                return ContainerVisitor::makeFieldResult( PropertyConstraints::isReadAccepted( typeInfo, ObjectAddress{ pInstance }, restoredList ) );
             }
 
             /**
@@ -373,16 +361,11 @@ namespace sw
                 // 소프트 읽기의 태그 루프는 모르는 · 읽지 못한 칸을 orphan 으로 넘기므로, 필드 실패는 스트림이 깨졌을 때뿐이다.
                 // 객체째 실패(금지된 필드, 되돌리지 못한 필드)는 스트림을 읽은 뒤의 거절이다(XML · JSON 의 `Rejected` 와 같다).
                 vector<RestoredPropertyValue> restoredList;
-                switch ( deserializeTagged( pInstance, typeInfo, pData, dataSize, context, pOutOrphans, ReadStrictness::Soft, restoredList ) )
-                {
-                    case FieldReadResult::Read:
-                        break;
-                    case FieldReadResult::FieldFailed:
-                        return SerializeReadResult::NotParsed;
-                    case FieldReadResult::ObjectRejected:
-                        return SerializeReadResult::Rejected;
-                }
-                return PropertyConstraints::isReadAccepted( typeInfo, ObjectAddress{ pInstance }, restoredList ) ? SerializeReadResult::Read : SerializeReadResult::Rejected;
+                const FieldReadResult         taggedResult = deserializeTagged( pInstance, typeInfo, pData, dataSize, context, pOutOrphans, ReadStrictness::Soft, restoredList );
+                if ( taggedResult == FieldReadResult::FieldFailed )
+                    return SerializeReadResult::NotParsed;
+                const bool bAccepted = taggedResult == FieldReadResult::Read && PropertyConstraints::isReadAccepted( typeInfo, ObjectAddress{ pInstance }, restoredList );
+                return bAccepted ? SerializeReadResult::Read : SerializeReadResult::Rejected;
             }
 
             /** @brief 머리 없는 본문을 @p strictness 로 읽습니다. 엄격 읽기는 실패를 가르지 않고 `Rejected` 입니다(바깥에 이어 읽을 읽기가 없다). */

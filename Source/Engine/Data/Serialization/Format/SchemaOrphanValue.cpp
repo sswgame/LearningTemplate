@@ -352,25 +352,12 @@ namespace sw
         if ( ValueSerializer::hasBinaryValueCodec( targetTypeName, context ) == false )
             return FieldReadResult::FieldFailed;
 
-        size_t offset{ 0 };
-        switch ( ValueSerializer::deserializeValueBinary( value, targetTypeName, pPayload, payloadSize, offset, context, wireVersion ) )
-        {
-            case FieldReadResult::Read:
-            {
-                if ( offset == payloadSize )
-                    return FieldReadResult::Read;
-                break;
-            }
-            case FieldReadResult::FieldFailed:
-            {
-                break;
-            }
-            case FieldReadResult::ObjectRejected:
-            {
-                // 구조체 안의 금지된 필드다. 다른 해석을 더 해 보면 그것이 칸 실패로 낮아진다.
-                return FieldReadResult::ObjectRejected;
-            }
-        }
+        size_t                offset{ 0 };
+        const FieldReadResult typedResult = ValueSerializer::deserializeValueBinary( value, targetTypeName, pPayload, payloadSize, offset, context, wireVersion );
+        const bool            bLeftover   = typedResult == FieldReadResult::Read && offset != payloadSize;
+        // 객체째 실패는 구조체 안의 금지된 필드다. 다른 해석을 더 해 보면 그것이 칸 실패로 낮아진다.
+        if ( bLeftover == false && typedResult != FieldReadResult::FieldFailed )
+            return typedResult;
 
         // 글 blob → 문자열 · 숫자. 크기가 같은 POD 의 재해석은 하지 않는다(int32 100 이 float32 1.4e-43 이 된다).
         const bool  bTextTarget = SchemaOrphanValueInternal::isStringType( targetTypeName ) || SchemaOrphanValueInternal::isNumericTypeName( targetTypeName );
@@ -391,20 +378,9 @@ namespace sw
             // 비트필드는 주소를 가질 수 없어 임시 bool 에 옮기고 그 비트만 쓴다. 실패하면 비트는 그대로다.
             bool                  bValue = prop.getValue<bool>( pInstance );
             const FieldReadResult result = SchemaReadUtil::tryCoerceBinaryPayload( MutableValueAddress{ &bValue }, hashed_string( "bool" ), pPayload, payloadSize, context, wireTypeName, wireVersion );
-            switch ( result )
-            {
-                case FieldReadResult::Read:
-                {
-                    prop.setValue<bool>( pInstance, bValue );
-                    return FieldReadResult::Read;
-                }
-                case FieldReadResult::FieldFailed:
-                case FieldReadResult::ObjectRejected:
-                {
-                    return result;
-                }
-            }
-            return FieldReadResult::ObjectRejected;
+            if ( result == FieldReadResult::Read )
+                prop.setValue<bool>( pInstance, bValue );
+            return result;
         }
         void* const pValue = prop.getRawPointer( pInstance );
         if ( pValue == nullptr )

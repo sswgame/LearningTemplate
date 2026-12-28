@@ -368,16 +368,8 @@ namespace sw
         const FieldReadResult valueResult = ( prop._bIsContainer == SW_TRUE && prop.hasContainerWrapper() )
                                               ? ValueSerializer::deserializeNestedContainerBinary( MutableValueAddress{ pValue }, prop._container, pPayload, payloadSize, offset, context, wireVersion )
                                               : ValueSerializer::deserializeValueBinary( MutableValueAddress{ pValue }, prop._typeName, pPayload, payloadSize, offset, context, wireVersion, prop.findValueBinding() );
-        switch ( valueResult )
-        {
-            case FieldReadResult::Read:
-                return offset == payloadSize ? FieldReadResult::Read : FieldReadResult::FieldFailed;
-            case FieldReadResult::FieldFailed:
-                return FieldReadResult::FieldFailed;
-            case FieldReadResult::ObjectRejected:
-                return FieldReadResult::ObjectRejected;
-        }
-        return FieldReadResult::ObjectRejected;
+        const bool            bLeftover   = valueResult == FieldReadResult::Read && offset != payloadSize;
+        return bLeftover ? FieldReadResult::FieldFailed : valueResult;
     }
 
     const ISequenceContainerWrapper* PropertySerializer::findTextList( const PropertyInfo& prop, const SerializeContext& context )

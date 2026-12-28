@@ -136,27 +136,11 @@ namespace sw
     template <typename KeepOrphanFn>
     void ObjectReadSession::finishField( const FieldReadResult result, KeepOrphanFn&& keepOrphan )
     {
-        switch ( result )
-        {
-            case FieldReadResult::Read:
-            {
-                return;
-            }
-            case FieldReadResult::FieldFailed:
-            {
-                _bFieldError = SW_TRUE;
-                if ( _bContinuesAfterUnreadable == SW_FALSE )
-                    return;
-                if ( restoreValueBeforeRead() == false || keepOrphan() == false )
-                    _bRejected = SW_TRUE;
-                return;
-            }
-            case FieldReadResult::ObjectRejected:
-            {
-                _bFieldError = SW_TRUE;
-                _bRejected   = SW_TRUE;
-                return;
-            }
-        }
+        finishNestedField( result );
+        const bool bSkipField = result == FieldReadResult::FieldFailed && _bContinuesAfterUnreadable == SW_TRUE;
+        if ( bSkipField == false )
+            return;
+        if ( restoreValueBeforeRead() == false || keepOrphan() == false )
+            _bRejected = SW_TRUE;
     }
 } // namespace sw

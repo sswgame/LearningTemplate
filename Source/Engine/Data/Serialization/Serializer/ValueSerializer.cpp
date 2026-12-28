@@ -295,16 +295,8 @@ namespace sw
                     return ContainerReadResult::Read;
                 }
 
-                switch ( BinarySerializer::readNested( pObject, *pType, pData + bodyStart, bodySize, context ) )
-                {
-                    case FieldReadResult::Read:
-                        return ContainerReadResult::Read;
-                    case FieldReadResult::FieldFailed:
-                        return ContainerReadResult::StreamBroken;
-                    case FieldReadResult::ObjectRejected:
-                        return ContainerReadResult::ObjectRejected;
-                }
-                return ContainerReadResult::ObjectRejected;
+                const ContainerReadResult bodyResult = ContainerVisitor::toElementResult( BinarySerializer::readNested( pObject, *pType, pData + bodyStart, bodySize, context ) );
+                return bodyResult == ContainerReadResult::FieldFailed ? ContainerReadResult::StreamBroken : bodyResult;
             }
 
             /** @brief 컨테이너를 바이너리로 적습니다. 원소 수(uint32) 뒤에 원소를 적고, 맵은 항목마다 키와 값을 적습니다. 소유 포인터 원소는 `[이름][본문크기][본문]` 입니다. */
@@ -424,16 +416,11 @@ namespace sw
                  */
                 ContainerReadResult readValue( const MutableValueAddress value, const hashed_string& typeName ) const
                 {
-                    const size_t valueStart = *_pInOutOffset;
-                    switch ( ValueSerializer::deserializeValueBinary( value, typeName, _pData, _dataSize, *_pInOutOffset, _context, _wireVersion, _shape.findBinding( typeName ) ) )
-                    {
-                        case FieldReadResult::Read:
-                            return ContainerReadResult::Read;
-                        case FieldReadResult::ObjectRejected:
-                            return ContainerReadResult::ObjectRejected;
-                        case FieldReadResult::FieldFailed:
-                            break;
-                    }
+                    const size_t              valueStart = *_pInOutOffset;
+                    const ContainerReadResult result     = ContainerVisitor::toElementResult(
+                        ValueSerializer::deserializeValueBinary( value, typeName, _pData, _dataSize, *_pInOutOffset, _context, _wireVersion, _shape.findBinding( typeName ) ) );
+                    if ( result != ContainerReadResult::FieldFailed )
+                        return result;
                     const bool bAdvanced  = valueStart < *_pInOutOffset && *_pInOutOffset <= _dataSize;
                     const bool bSkippable = bAdvanced && _context.getTypeRegistry().findEnum( typeName ) != nullptr;
                     return bSkippable ? ContainerReadResult::FieldFailed : ContainerReadResult::StreamBroken;
