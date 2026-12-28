@@ -199,6 +199,7 @@ namespace sw
          * @brief (RHIRenderResource) 새 디바이스에 같은 경로의 DDS 를 다시 업로드합니다(렌더 타깃이면 같은 크기로 다시 만듭니다).
          * @details CPU 텍스처는 여기서 업로드하지 않습니다. 빌린 머티리얼이 디바이스 교체 때 놓았다가 다시 빌리면 `TextureCache::acquire` 가 업로드합니다.
          *          참조가 0 인 CPU 텍스처는 GPU 자원이 없다는 캐시의 불변식을 지키기 위해서입니다.
+         * @return 새 장치가 텍스처를 거절했을 때만 false 입니다. 파일이 사라져 읽지 못한 것(`prepareRHI` 가 오류를 남긴다)은 올리지 않은 채 true 입니다.
          */
         [[nodiscard]] bool initRHI( IRHIDevice* pDevice ) override;
         /** @brief 아무도 쓰지 않아 GPU 자원을 내립니다(캐시의 참조가 0 — CPU 텍스처는 원본이 남는다). 장치 통보(`releaseRHI`)와 달리 새 장치에서 되살리지 않습니다. */

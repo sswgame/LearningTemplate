@@ -4,10 +4,12 @@
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetIndex.h"
+#include "Engine/Rendering/Graphics/Material/Material.h"
 #include "Engine/Rendering/Graphics/Material/MaterialCache.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedAssetIndex.h"
+#include "Unit/Engine/Rendering/Graphics/Texture/FakeBindlessFactory.h"
 
 SW_TEST_FILE_BEGIN( TestMaterialCache )
 
@@ -105,6 +107,54 @@ SW_TEST_CASE( MaterialCacheTest, DroppedRetentionErasesHeldMaterialOnRelease )
     cache.dropRetention();
     cache.release( path );
     SW_EXPECT_FALSE( cache.isCached( path ) );
+}
+
+/**
+ * @brief [MaterialCacheTest] 장치가 바뀌면 파일을 다시 읽지 않고 메모리의 정의로 되살아나고, 실행 중에 바꾼 값도 남는지 검증
+ * @details 파일은 처음부터 없다(글만 넘긴다). 변이: `initRHI` 가 파일을 다시 읽으면(예전 길) 지워진 머티리얼 하나가 백엔드 교체를 실패로 만들어 앱이 끝난다
+ *          (시나리오 editor.asset_cascade 뒤의 editor.flow_terrain).
+ */
+SW_TEST_CASE( MaterialCacheTest, DeviceChangeRestoresMaterialWithoutItsFile )
+{
+    // 셰이더 경로를 적지 않는다. 레이아웃 맞추기가 리플렉션을 찾지 않는다.
+    constexpr const utf8* kText = R"(<?xml version="1.0" encoding="utf-8"?>
+<MaterialDef formatVersion="0" name="Deleted" surfaceModel="Lit" alphaMode="Opaque">
+	<_properties>
+		<item name="_roughness" type="Range" defaultValue="0.5" min="0.0" max="1.0"/>
+	</_properties>
+</MaterialDef>
+)";
+    test::FakeBindlessFactory  device;
+    test::FakeBindlessFactory  newDevice;
+    const shared_ptr<Material> material = Material::create();
+    SW_REQUIRE_TRUE( material->initialize( &device, AssetID{ "engine/test/device_change/deleted.material" }, string{ kText } ) );
+    SW_REQUIRE_TRUE( material->setParameter( hashed_string( "_roughness" ), "0.25" ) );
+
+    material->releaseRHI( &device ); // 장치가 내려간다
+    SW_EXPECT_TRUE( material->getInitState() == AsyncLoadState::Idle );
+    SW_REQUIRE_TRUE( material->initRHI( &newDevice ) );
+    SW_EXPECT_TRUE( material->getInitState() == AsyncLoadState::Ready );
+    SW_EXPECT_TRUE( material->findRHIDevice() == &newDevice );
+    float32 roughness{ 0.0f };
+    SW_REQUIRE_TRUE( material->getScalarParameter( hashed_string( "_roughness" ), roughness ) );
+    SW_EXPECT_NEAR( 0.25f, roughness, 1.0e-6f );
+    material->releaseRHI( &newDevice );
+}
+
+/**
+ * @brief [MaterialCacheTest] 읽지 못한 머티리얼은 장치가 바뀌어도 실패로 남고, 새 장치의 실패로 세지 않는지 검증
+ */
+SW_TEST_CASE( MaterialCacheTest, DeviceChangeKeepsUnreadableMaterialFailed )
+{
+    SW_EXPECT_LOG( "Material.MaterialFileCouldNot" );
+    test::FakeBindlessFactory  device;
+    test::FakeBindlessFactory  newDevice;
+    const shared_ptr<Material> material = Material::create();
+    SW_REQUIRE_FALSE( material->initialize( &device, AssetID{ "engine/test/device_change/missing.material" }, nullopt ) );
+
+    material->releaseRHI( &device );
+    SW_EXPECT_TRUE( material->initRHI( &newDevice ) );
+    SW_EXPECT_TRUE( material->getInitState() == AsyncLoadState::Failed );
 }
 
 SW_TEST_FILE_END()

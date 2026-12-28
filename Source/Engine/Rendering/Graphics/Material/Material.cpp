@@ -219,12 +219,6 @@ namespace sw
         if ( pRHI == nullptr )
             return false;
 
-        // 결과가 정해지기 전에는 그릴 수 없다. 어느 실패 경로로 나가든 마지막 값은 아래 `finishInitState` 가 정한다.
-        setInitState( AsyncLoadState::Pending );
-        bool            bSucceeded = false;
-        const ScopeExit finishInitState{ [this, &bSucceeded]
-        { setInitState( bSucceeded ? AsyncLoadState::Ready : AsyncLoadState::Failed ); } };
-
         _pRHIDevice  = pRHI;
         _assetPath   = assetRelativePath;
         _assetIDHash = assetRelativePath.empty() ? 0u : Hash::compute( assetRelativePath, TextCase::IgnoreCase );
@@ -235,27 +229,41 @@ namespace sw
         if ( bLoaded == false )
         {
             SW_LOG_ERROR_ID( "Material.MaterialFileCouldNot", "Material file '%#' could not be loaded", assetRelativePath );
+            setInitState( AsyncLoadState::Failed );
             return false;
         }
         loadScope.beginPhase( AssetLoadPhase::Upload );
+        if ( bindToDevice( *pRHI ) == false )
+            return false;
+        loadScope.setBytes( _data._bytes.size() );
+        loadScope.setSucceeded();
+        return true;
+    }
+
+    bool Material::bindToDevice( IRHIDevice& device )
+    {
+        // 결과가 정해지기 전에는 그릴 수 없다. 어느 실패 경로로 나가든 마지막 값은 아래 `finishInitState` 가 정한다.
+        setInitState( AsyncLoadState::Pending );
+        bool            bSucceeded = false;
+        const ScopeExit finishInitState{ [this, &bSucceeded]
+        { setInitState( bSucceeded ? AsyncLoadState::Ready : AsyncLoadState::Failed ); } };
+        _pRHIDevice = &device;
 
         // 상수 버퍼는 RHI 정렬 단위다(D3D12 CBV 256). 파라미터가 없는 머티리얼도 한 단위를 잡는다. 셰이더가 원소 하나를 읽는다.
         const uint32 bufferSize = MathUtil::align( MathUtil::max( static_cast<uint32>( _data._bytes.size() ), 1u ), constant::render::kConstantBufferAlignment );
         _data._bytes.resize( bufferSize, 0 );
         _bufferGeneration.bump( this ); // 크기를 256 정렬로 맞췄다
 
-        if ( resolveTextureAssets( pRHI ) == false )
+        if ( resolveTextureAssets( &device ) == false )
         {
-            releaseRHI( pRHI ); // 반쯤 빌린 텍스처를 남기지 않는다
+            releaseRHI( &device ); // 반쯤 빌린 텍스처를 남기지 않는다
             return false;
         }
 
         // 셰이더 레이아웃도 여기(게임 스레드)서 맞춘다. 결과(레거시 MaterialCB 는 stride 0)는 사본(`getRenderBinding`)이 실어 간다.
-        (void)ensureShaderLayout( pRHI->getBackendType(), MaterialRenderInputs::capture() );
+        (void)ensureShaderLayout( device.getBackendType(), MaterialRenderInputs::capture() );
 
         SW_LOG_INFO_ID( "Material.InitializedBytes", "Initialized '%#' (%# bytes, element stride %#)", _desc._name.c_str(), _data._bytes.size(), _elementStride );
-        loadScope.setBytes( _data._bytes.size() );
-        loadScope.setSucceeded();
         bSucceeded = true;
         return true;
     }
@@ -418,13 +426,19 @@ namespace sw
     bool Material::initRHI( IRHIDevice* pDevice )
     {
         // 통보 순서는 정해져 있지 않다. 이미 초기화되어 있으면 그대로 둔다.
-        if ( getInitState() == AsyncLoadState::Ready )
+        const AsyncLoadState state = getInitState();
+        if ( state == AsyncLoadState::Ready )
             return true;
-        // 한 번도 initialize 되지 않은 머티리얼이다. 복원할 내용 자체가 없다.
-        if ( pDevice == nullptr || _assetPath.empty() )
+        // 한 번도 initialize 되지 않았거나 파일을 읽은 적이 없는 머티리얼이다. 복원할 내용 자체가 없다.
+        const bool bNothingToRestore = _assetPath.empty() || _loadGeneration == 0;
+        if ( pDevice == nullptr || bNothingToRestore )
             return true;
-        const AssetID assetID{ _assetPath };
-        return initialize( pDevice, assetID, readAssetText( assetID ) );
+        // 파일을 다시 읽지 않고 메모리의 정의로 되살린다(언리얼 `FRenderResource::InitRHI` 도 같다). 다시 읽으면 그 사이 지워진 파일 하나가 백엔드 교체 전체를 실패로 만들어
+        // 앱이 끝나고(캐시에서 빠졌어도 장면 빌더가 쥔 머티리얼까지), 실행 중에 바꾼 값도 사라진다. 바이트는 로드 직후처럼 프로퍼티 값에서 다시 쌓는다.
+        _bShaderLayoutSynced = SW_FALSE;
+        rebuildPackedBuffer();
+        // 앞 장치에서도 못 올린 머티리얼은 새 장치의 실패로 세지 않는다. 까닭은 올리는 쪽이 남겼다.
+        return bindToDevice( *pDevice ) || state == AsyncLoadState::Failed;
     }
 
     void Material::clearRHI( IRHIDevice* pDevice )
@@ -447,7 +461,8 @@ namespace sw
         releaseTextureAssets();
         // 상수 버퍼는 프록시의 것이다 — 프록시가 같은 통보를 받는다.
         _pRHIDevice = nullptr;
-        setInitState( AsyncLoadState::Idle );
+        if ( getInitState() != AsyncLoadState::Failed ) // 실패는 장치와 무관하게 남는다(핫 리로드만 다시 시도한다)
+            setInitState( AsyncLoadState::Idle );
     }
 
     void Material::syncRenderState( const MaterialRenderInputs& inputs )

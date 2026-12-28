@@ -609,8 +609,9 @@ namespace sw
         if ( hasCPUBytes() )
             return _bRestoreCPUTexture == SW_FALSE || loadFromCPUBytes( pDevice );
         // 워커가 미리 읽어 두었으면(`prepareRHI`) 그것을 올린다 - 디스크 읽기는 이 스레드에 남지 않는다.
+        // 읽지 못한 까닭은 준비 때 남겼다. 파일이 사라진 것은 새 장치의 실패가 아니라 앱을 끝내지 않는다 — 머티리얼은 다시 빌릴 때 누락 체커를 받는다.
         if ( bPrepareFailed )
-            return false; // 읽지 못한 까닭은 준비 때 남겼다
+            return true;
         if ( pPrepared != nullptr )
             return loadFromImage( pDevice, _path, *pPrepared, TextureResidency::Full, _qualityMipDrop );
         return loadFromAsset( pDevice, AssetID{ _path }, _qualityMipDrop ); // 장치를 다시 세운다 — 처음 올릴 때의 품질 그대로(품질 변수는 읽지 않는다)
