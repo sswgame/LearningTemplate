@@ -29,7 +29,7 @@ namespace sw
 
     /**
      * @brief 디스크 · 와이어 바이트와 `CompressionCodecType` 를 오가는 정본입니다. 쓰는 쪽은 `toByte`, 읽는 쪽은 `tryFromByte` 하나로 판정한다.
-     * @details 읽은 바이트를 열거로 그냥 캐스팅하면 열거자 밖 값(5 · 254)이 코덱 조회까지 흘러간다. 판정을 한 곳에 두어 열거자를 더하면 -Wswitch 가 여기만 가리킨다.
+     * @details 읽은 바이트를 열거로 그냥 캐스팅하면 열거자 밖 값(5 · 254)이 코덱 조회까지 흘러간다. 판정을 한 곳에 두어 열거자를 더하면 -Wswitch 가 `isLevelSupported` 하나를 가리킨다.
      */
     struct CompressionCodecTypeInfo
     {
@@ -69,20 +69,10 @@ namespace sw
         [[nodiscard]] static constexpr bool tryFromByte( uint8 value, CompressionCodecType& outType )
         {
             const CompressionCodecType type = static_cast<CompressionCodecType>( value );
-            switch ( type )
-            {
-                case CompressionCodecType::None:
-                case CompressionCodecType::RLE:
-                case CompressionCodecType::LZ4:
-                case CompressionCodecType::Zstd:
-                case CompressionCodecType::Zlib:
-                case CompressionCodecType::Custom:
-                {
-                    outType = type;
-                    return true;
-                }
-            }
-            return false;
+            if ( isLevelSupported( type, 0 ) == false ) // 레벨 0 은 모든 코덱이 받으므로 열거자를 가르는 switch 는 `isLevelSupported` 하나다
+                return false;
+            outType = type;
+            return true;
         }
     };
 } // namespace sw
