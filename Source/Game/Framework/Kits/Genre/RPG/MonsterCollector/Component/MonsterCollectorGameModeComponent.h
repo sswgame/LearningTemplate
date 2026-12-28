@@ -275,7 +275,7 @@ namespace sw
         /** @brief 파티의 @p member 진화를 @p context 계기로 시작합니다. 맞는 분기가 없으면 false 입니다. */
         [[nodiscard]] bool startEvolution( int32 member, const EvolutionContext& context );
         /** @brief 기다리는 진화를 @p targetID 로 확인합니다. 이제 조건이 안 맞으면 취소하고 false 입니다. 부르는 쪽이 `_pendingEvolution` 의 원소를 주고 본문이 그 목록을 비우므로 값으로 받습니다. */
-        bool completeEvolution( hashed_string targetID );
+        bool completeEvolution( const hashed_string& targetID );
         /** @brief 파티의 @p member 를 @p speciesID 로 바꾸고 슬롯이 차 막힌 기술을 기다림에 더합니다. */
         [[nodiscard]] bool evolveMember( int32 member, const hashed_string& speciesID );
         /** @brief 못 배운 기술을 기다림에 더합니다. 이미 기다리면 그대로입니다. */

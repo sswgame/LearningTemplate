@@ -23,6 +23,7 @@
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
 
 #include "Foundation/Network/Message/NetRequestClient.h"
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw
 {
@@ -109,6 +110,7 @@ namespace sw
     };
 
     /** @brief 운영 쓰기 하나의 결과입니다. */
+    ENUM()
     enum class ServiceAuditedWriteResult : uint8
     {
         Ok = 0,

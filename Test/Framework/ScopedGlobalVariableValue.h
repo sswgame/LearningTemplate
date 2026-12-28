@@ -21,7 +21,7 @@ namespace sw::test
     public:
         /** @brief @p info 의 지금 값을 기억하고 @p value 로 바꿉니다. 바뀌었는지는 부르는 쪽이 `isApplied` 로 단언한다. */
         ScopedGlobalVariableValue( GlobalVariableInfo& info, string_view value )
-            : _pInfo( &info ), _previous( info.getValueAsString() ), _bApplied( info.setValueFromString( value ) ? SW_TRUE : SW_FALSE )
+            : _pInfo{ &info }, _previous{ info.getValueAsString() }, _bApplied{ info.setValueFromString( value ) ? SW_TRUE : SW_FALSE }
         {
         }
         ~ScopedGlobalVariableValue() { (void)_pInfo->setValueFromString( _previous ); }

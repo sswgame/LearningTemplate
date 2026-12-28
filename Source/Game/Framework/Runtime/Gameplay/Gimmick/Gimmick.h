@@ -22,6 +22,8 @@
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickNodeRegistry.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickState.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     class GameFlags;
@@ -30,6 +32,7 @@ namespace sw
     class ValidationContext;
 
     /** @brief 저장 상태가 이 회로와 맞는 정도입니다. 값이 클수록 약하게 맞습니다(`Gimmick::loadState` 의 받아들이는 한계로 씁니다). */
+    ENUM()
     enum class GimmickStateMatch : uint8
     {
         Exact = 0,      ///< 회로의 모든 노드가 저장 상태에 있고 남는 저장 노드도 없다

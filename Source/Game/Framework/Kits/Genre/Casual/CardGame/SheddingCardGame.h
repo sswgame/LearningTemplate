@@ -38,6 +38,7 @@ namespace sw
     };
 
     /** @brief 값입니다(0..9 는 숫자 그대로입니다). */
+    ENUM()
     enum class SheddingCardValue : uint8
     {
         Zero         = 0,
@@ -70,6 +71,7 @@ namespace sw
     };
 
     /** @brief 행동의 종류입니다(`CardAction::_type`). */
+    ENUM()
     enum class SheddingCardActionType : uint8
     {
         Play = 0, ///< `_cardID` 는 낼 카드이고, 와일드이면 `_targetID` 가 고른 색이다. `_amount` 가 0 이 아니면 셰딩 카드 게임 선언이다

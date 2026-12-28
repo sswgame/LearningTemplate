@@ -8,6 +8,8 @@
 
 #include "Engine/Base/EngineConstants.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     class DiskPath;
@@ -22,6 +24,7 @@ namespace sw::editor
     enum class AssetWriteResult : uint8;
 
     /** @brief 정렬 기준입니다. */
+    ENUM()
     enum class AlignType : uint8
     {
         Min = 0,

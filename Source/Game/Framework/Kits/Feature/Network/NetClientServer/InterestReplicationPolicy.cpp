@@ -146,7 +146,7 @@ namespace sw
         for ( size_t worldIndex = 0; worldIndex < worldNetObjects.size(); ++worldIndex )
         {
             SW_ASSERT( worldIndex == 0 || worldNetObjects[worldIndex - 1]._netObjectID < worldNetObjects[worldIndex]._netObjectID ); // 합치기가 기대는 차례(endTick 이 정렬한다)
-            if ( _positionMap.find( worldNetObjects[worldIndex]._netObjectID ) == _positionMap.end() )
+            if ( ContainerUtil::contains( _positionMap, worldNetObjects[worldIndex]._netObjectID ) == false )
                 _unpositionedIndices.push_back( static_cast<uint32>( worldIndex ) );
         }
     }

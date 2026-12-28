@@ -221,14 +221,14 @@ static EnvironmentSurface EnvironmentSurface::make( PixelContext context )
     const float4 tangent    = EnvironmentSurface::getTangent( context, bProjected );
 
     // 밑 — 색 × 텍스처(없으면 흰색이라 값 그대로). ORM 은 glTF 배치(R 가림 · G 거칠기 · B 금속도).
-    const float2 textureUv     = uv * material._textureTiling;
-    const float4 albedoTexture = MaterialTexture::sampleIndex( material._albedoMap, textureUv );
-    const float3 orm           = MaterialTexture::sampleIndex( material._ormMap, textureUv ).rgb;
+    const float2 textureUV     = uv * material._textureTiling;
+    const float4 albedoTexture = MaterialTexture::sampleIndex( material._albedoMap, textureUV );
+    const float3 orm           = MaterialTexture::sampleIndex( material._ormMap, textureUV ).rgb;
     float3       albedo        = context._color.rgb * material._baseColor.rgb * albedoTexture.rgb * orm.r;
     float        roughness     = material._roughness * orm.g;
     float        metallic      = material._metallic * orm.b;
 #if defined( SW_MATERIAL_USES_TANGENT )
-    float3 surfaceNormal = applyNormalMap( material._normalMap, material._normalScale, textureUv, normal, tangent );
+    float3 surfaceNormal = applyNormalMap( material._normalMap, material._normalScale, textureUV, normal, tangent );
 #else
     float3 surfaceNormal = normal;
 #endif

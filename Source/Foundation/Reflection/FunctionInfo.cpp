@@ -115,7 +115,7 @@ namespace sw
     {
     }
 
-    FunctionParameterInfo::FunctionParameterInfo( string name, string typeName, const ReflectTypeOps* pType, hashed_string handleTargetTypeName )
+    FunctionParameterInfo::FunctionParameterInfo( string name, string typeName, const ReflectTypeOps* pType, const hashed_string& handleTargetTypeName )
         : _name{ std::move( name ) }
         , _typeName{ std::move( typeName ) }
         , _defaultValue{}

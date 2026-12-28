@@ -9,12 +9,15 @@
 #include "Game/Framework/Runtime/Online/Identity/AccountIdentity.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineServerKitName.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     class IServiceStoreConnection;
     enum class ServiceStoreResult : uint8;
 
     /** @brief 차단 조회의 답입니다. "모름" 을 막지 않음으로 접지 않으려고 셋으로 둔다. */
+    ENUM()
     enum class AccountBlockState : uint8
     {
         NotBlocked = 0,

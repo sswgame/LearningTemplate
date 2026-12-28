@@ -16,9 +16,12 @@
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractionProgress.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/TimedReaction.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /** @brief 진행 중에 일어난 일입니다. */
+    ENUM()
     enum class InteractionSessionEvent : uint8
     {
         Started = 0,
@@ -29,6 +32,7 @@ namespace sw
     };
 
     /** @brief 진행 상태입니다. */
+    ENUM()
     enum class InteractionSessionState : uint8
     {
         Idle = 0,

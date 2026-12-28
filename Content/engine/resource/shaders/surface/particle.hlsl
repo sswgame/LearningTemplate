@@ -61,12 +61,12 @@ uint getAlignment()
 
 // 인스턴스 번호 → 이 방출기 구간 안의 입자 번호. 순서 구간이 있으면 그 구간의 칸을, 없으면 인스턴스 번호를 그대로 쓴다.
 // 순서 구간은 방출기 입자 수만큼이라 인스턴스 번호가 입자 수 안일 때만 읽는다 — 밖이면 그 번호를 그대로 돌려 loadParticle 이 거른다.
-uint resolveParticleIndex( ParticleDrawData draw, uint instanceId )
+uint resolveParticleIndex( ParticleDrawData draw, uint instanceID )
 {
     const uint orderStart = SW_ROOT( g_Root )._flags >> kParticleOrderShift;
-    uint       particle   = instanceId;
-    if ( orderStart != 0u && instanceId < draw._particleCount )
-        particle = g_SwParticleOrder[orderStart - 1u + instanceId];
+    uint       particle   = instanceID;
+    if ( orderStart != 0u && instanceID < draw._particleCount )
+        particle = g_SwParticleOrder[orderStart - 1u + instanceID];
     return particle;
 }
 
@@ -137,7 +137,7 @@ float3 toWorldDirection( float3 localDirection )
 
 // 플립북(서브 UV) — 사각형 UV(0..1)를 이번 프레임 칸으로 줄이고, 다음 칸까지의 UV 차와 섞기 비율을 함께 낸다(언리얼 SubUV · 유니티 Texture Sheet Animation).
 // 프레임은 수명 비율 × 칸 수이고 마지막 칸에서 멈춘다. 칸은 왼쪽 위부터 행 우선이다. 섞기 비율은 프레임의 소수부다(마지막 칸은 섞을 다음이 없어 0).
-float2 computeSubImageUv( ParticleDrawData draw, float2 quadUv, float lifeRatio, out float3 outNext )
+float2 computeSubImageUV( ParticleDrawData draw, float2 quadUV, float lifeRatio, out float3 outNext )
 {
     const uint   columns    = max( draw._subImageColumns, 1u );
     const uint   rows       = max( draw._subImageRows, 1u );
@@ -150,17 +150,17 @@ float2 computeSubImageUv( ParticleDrawData draw, float2 quadUv, float lifeRatio,
     const float2 nextStart  = float2( (float)( next % columns ), (float)( next / columns ) ) * cellSize;
     const float  blend      = ( draw._subImageBlend != 0u && next != current ) ? frac( frame ) : 0.0f;
     outNext                 = float3( nextStart - cellStart, blend );
-    return cellStart + quadUv * cellSize;
+    return cellStart + quadUV * cellSize;
 }
 
 // 띠 마디 하나의 모서리. 모서리 표의 x(-0.5 · 0.5)가 마디의 앞 · 뒤 입자, y 가 폭의 양쪽이다.
-PSInput ribbonVertex( ParticleDrawData draw, uint vertexID, uint instanceId )
+PSInput ribbonVertex( ParticleDrawData draw, uint vertexID, uint instanceID )
 {
     PSInput           output;
     const float2      corner    = kCornerTable[vertexID % 6u];
     const uint        endIndex  = corner.x < 0.0f ? 0u : 1u;
-    const GPUParticle particle  = loadParticle( draw, instanceId + endIndex );
-    const GPUParticle neighbour = loadParticle( draw, instanceId + 1u - endIndex );
+    const GPUParticle particle  = loadParticle( draw, instanceID + endIndex );
+    const GPUParticle neighbour = loadParticle( draw, instanceID + 1u - endIndex );
     const float3      center    = toWorld( particle._positionSize.xyz );
     const float3      other     = toWorld( neighbour._positionSize.xyz );
     const float4      clip      = mul( float4( center, 1.0f ), g_ViewProj );
@@ -224,15 +224,15 @@ void computeBillboardAxes( ParticleDrawData draw, GPUParticle particle, float3 c
     }
 }
 
-PSInput billboardVertex( ParticleDrawData draw, uint vertexID, uint instanceId )
+PSInput billboardVertex( ParticleDrawData draw, uint vertexID, uint instanceID )
 {
     PSInput           output;
-    const GPUParticle particle   = loadParticle( draw, resolveParticleIndex( draw, instanceId ) );
+    const GPUParticle particle   = loadParticle( draw, resolveParticleIndex( draw, instanceID ) );
     const float3      center     = toWorld( particle._positionSize.xyz );
     const float4      centerClip = mul( float4( center, 1.0f ), g_ViewProj );
     const float2      corner     = kCornerTable[vertexID % 6u];
     float3            next;
-    output._uv            = computeSubImageUv( draw, float2( corner.x + 0.5f, 0.5f - corner.y ), particle._rotationLife.y, next );
+    output._uv            = computeSubImageUV( draw, float2( corner.x + 0.5f, 0.5f - corner.y ), particle._rotationLife.y, next );
     output._subImage      = float4( next, draw._softFadeDistance );
     output._color         = particle._color;
     output._worldPosition = center;
@@ -257,12 +257,12 @@ PSInput billboardVertex( ParticleDrawData draw, uint vertexID, uint instanceId )
     return output;
 }
 
-PSInput VSMain( uint vertexID : SV_VertexID, uint instanceId : SV_InstanceID )
+PSInput VSMain( uint vertexID : SV_VertexID, uint instanceID : SV_InstanceID )
 {
     const ParticleDrawData draw = loadDraw();
     if ( ( SW_ROOT( g_Root )._flags & kParticleFlagRibbon ) != 0u )
-        return ribbonVertex( draw, vertexID, instanceId );
-    return billboardVertex( draw, vertexID, instanceId );
+        return ribbonVertex( draw, vertexID, instanceID );
+    return billboardVertex( draw, vertexID, instanceID );
 }
 
 // 소프트 파티클 — 장면 깊이 사본(g_SceneDepthCopyIndex, water.hlsl 과 같은 길)으로 복원한 장면 자리까지의 거리가 @p fadeDistance 안이면 흐리게 한다(언리얼 DepthFade).
@@ -272,9 +272,9 @@ float computeSoftFade( float4 pixelPosition, float3 worldPosition, float fadeDis
     float fade = 1.0f;
     SW_BRANCH if ( fadeDistance > 0.0f && g_SceneDepthCopyIndex != kInvalidIndex )
     {
-        const float2 screenUv      = pixelPosition.xy * g_SourceTexel.xy;
-        const float  sceneDepth    = Bindless::sampleIndexWith( SW_ENGINE_ROLE( SceneDepthCopy ), SW_SAMPLER_POINT_CLAMP, screenUv ).r;
-        const float3 scenePosition = Transform::computeWorldPositionFromDepth( screenUv, sceneDepth );
+        const float2 screenUV      = pixelPosition.xy * g_SourceTexel.xy;
+        const float  sceneDepth    = Bindless::sampleIndexWith( SW_ENGINE_ROLE( SceneDepthCopy ), SW_SAMPLER_POINT_CLAMP, screenUV ).r;
+        const float3 scenePosition = Transform::computeWorldPositionFromDepth( screenUV, sceneDepth );
         const bool   bSceneBehind  = sceneDepth + kSoftDepthCompareBias >= pixelPosition.z;
         fade                       = bSceneBehind ? saturate( length( scenePosition - worldPosition ) / fadeDistance ) : 0.0f;
     }

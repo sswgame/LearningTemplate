@@ -23,6 +23,8 @@
 #include "Engine/Platform/Input/Map/InputMap.h"
 #include "Engine/Platform/Input/RawInputEvent.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     class InputSubsystem;
@@ -31,6 +33,7 @@ namespace sw
 namespace sw::editor
 {
     /** @brief 포인터 단추입니다(ImGui 단추 번호와 같은 순서). */
+    ENUM()
     enum class EditorMouseButton : uint8
     {
         Left = 0,

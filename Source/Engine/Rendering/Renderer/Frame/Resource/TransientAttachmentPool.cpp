@@ -53,7 +53,7 @@ namespace sw
     bool TransientAttachmentPool::allocatePlaced( IRHIDevice* pDevice, const hashed_string& name, RHIFormat format, const RHIAttachmentOps& ops, RenderResolutionSpace space,
                                                   uint32 resolutionDivisor, uint64 heapBytes, uint64 offsetBytes )
     {
-        if ( pDevice == nullptr || _attachmentMap.find( name ) != _attachmentMap.end() )
+        if ( pDevice == nullptr || ContainerUtil::contains( _attachmentMap, name ) )
             return false;
         IRHIDevice& device = *pDevice;
         if ( _heap == nullptr )
@@ -148,7 +148,7 @@ namespace sw
     {
         if ( pDevice == nullptr )
             return false;
-        if ( _attachmentMap.find( name ) != _attachmentMap.end() )
+        if ( ContainerUtil::contains( _attachmentMap, name ) )
             return true;
         IRHIDevice&    device         = *pDevice;
         RHITextureDesc desc           = makeTextureDesc( format, bDepth, ops, computeScaledExtent( getExtent( space, true ), resolutionDivisor ),
@@ -178,7 +178,7 @@ namespace sw
 
     bool TransientAttachmentPool::allocateAlias( const hashed_string& name, const hashed_string& owner, const RHIAttachmentOps& ops )
     {
-        if ( _attachmentMap.find( name ) != _attachmentMap.end() )
+        if ( ContainerUtil::contains( _attachmentMap, name ) )
             return true;
         const auto ownerIt = _attachmentMap.find( owner );
         if ( ownerIt == _attachmentMap.end() || ownerIt->second._aliasOwner.empty() == false )

@@ -881,7 +881,7 @@ SW_TEST_CHILD_ROLE( ConfigManagerTest, BakedSourceWithoutJSONChild )
 }
 
 /** @brief [ConfigManagerTest] 출처 종류는 만든 함수가 정한다 — 빈 글도 구운 출처이고, 글 없는 구운 출처는 멈춘다 */
-SW_TEST_CASE( ConfigManagerTest, BakedSourceTypeDoesNotDependOnThePointer, ._tags = "slow", ._timeout = Duration::fromSeconds( 180 ) )
+SW_TEST_CASE( ConfigManagerTest, BakedSourceTypeDoesNotDependOnThePointer, ._pTags = "slow", ._timeout = Duration::fromSeconds( 180 ) )
 {
     SW_EXPECT_TRUE( ConfigSource::makeFromBaked( "" ).isBaked() );
     SW_EXPECT_FALSE( ConfigSource::makeFromDisk( "" ).isBaked() );
@@ -900,7 +900,7 @@ SW_TEST_CHILD_ROLE( ConfigManagerTest, EmptyEngineSettingsSlotChild )
 }
 
 /** @brief [ConfigManagerTest] 기동 설정 창구 둘(`EngineDefaultSettings` · `EngineStartupSettings`)이 지나는 `requireLoaded` 는 빈 칸에서 멈춘다 */
-SW_TEST_CASE( ConfigManagerTest, EngineSettingsReadBeforeLoadStops, ._tags = "slow", ._timeout = Duration::fromSeconds( 180 ) )
+SW_TEST_CASE( ConfigManagerTest, EngineSettingsReadBeforeLoadStops, ._pTags = "slow", ._timeout = Duration::fromSeconds( 180 ) )
 {
     const test::ChildRunResult child = test::runChildRole( "ConfigManagerTest.EmptyEngineSettingsSlotChild", {}, Duration::fromSeconds( 120 ) );
     SW_EXPECT_TRUE_MSG( child._exitCode.has_value() && *child._exitCode != 0, child.getOutputTail() );

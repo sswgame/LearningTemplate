@@ -72,6 +72,7 @@ namespace sw
     };
 
     /** @brief 판자의 상태입니다. */
+    ENUM()
     enum class PalletState : uint8
     {
         Upright = 0,
@@ -81,6 +82,7 @@ namespace sw
     };
 
     /** @brief 살인마 공격의 결과입니다. */
+    ENUM()
     enum class KillerAttackResult : uint8
     {
         Hit = 0,  ///< 건강에서 부상이 되었다

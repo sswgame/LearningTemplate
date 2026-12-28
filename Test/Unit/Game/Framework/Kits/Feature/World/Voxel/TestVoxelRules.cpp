@@ -75,7 +75,7 @@ namespace
         VoxelBlockIndex   _glass{ kVoxelAirBlock };
 
         VoxelFixture()
-            : _stone( addBlock( "stone", true, true ) )
+            : _stone{ addBlock( "stone", true, true ) }
         {
             _water = tryAddBlock( "water", false, false, false ).value(); // 물은 부수지 못해 광선이 지나간다
             _glass = addBlock( "glass", true, false );

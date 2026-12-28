@@ -63,7 +63,7 @@ namespace sw
         return getSceneFrame( *this ) <= _cutFrame + 1;
     }
 
-    CameraComponent* CameraComponent::getOrCreateNamed( GameObjectManager* pObjectManager, hashed_string objectName, CameraRole role,
+    CameraComponent* CameraComponent::getOrCreateNamed( GameObjectManager* pObjectManager, const hashed_string& objectName, CameraRole role,
                                                         const float3& position, const float3& lookTarget )
     {
         if ( pObjectManager == nullptr )

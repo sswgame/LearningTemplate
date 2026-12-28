@@ -19,7 +19,7 @@ namespace sw
      *          (에디터 게임 뷰 같은 추가 뷰)의 위상이 주 시점과 어긋나 사진 앞 정착이 모든 뷰의 바퀴 처음을 함께 볼 수 없다. 언리얼은 ViewState 마다 TemporalAASampleIndex 를 세지만
      *          그 정착(사진)은 주 시점 하나만 기다린다. 여기서는 여러 뷰를 함께 기다리므로 유니티 HDRP(프레임 번호 하나에서 뷰마다 나머지)처럼 한 곳에서 센다.
      *          지터는 래스터(`g_ViewProj` · `g_InvViewProj`)에만 싣는다. 컬링 · 지난 뷰-투영 · 그림자는 지터 없는 행렬을 받고(`FrameRecorder::applyViewProjection`),
-     *          화면 속도는 이번 지터(`g_TemporalJitter`)를 빼서 물체 · 카메라 움직임만 남긴다(material_shader_main.hlsli · binding.hlsli `computeCameraPreviousUv`).
+     *          화면 속도는 이번 지터(`g_TemporalJitter`)를 빼서 물체 · 카메라 움직임만 남긴다(material_shader_main.hlsli · binding.hlsli `computeCameraPreviousUV`).
      *          shortcut: 프레임 번호가 2^32 에서 돌면 2 의 거듭제곱이 아닌 바퀴(업스케일 15 표본 등)는 한 번 끊긴다. 60 fps 로 2 년이라 그대로 둔다.
      */
     class SW_API TemporalJitterSequence

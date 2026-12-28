@@ -158,7 +158,7 @@ namespace sw
         {
         public:
             explicit EditorReloadClient( EditorHostModule& owner )
-                : _owner( owner ) {}
+                : _owner{ owner } {}
             void                         onBeforeReload() override { _owner._loop.suspendModules( ModuleScope::Host, true, FlushReason::Reload ); }
             [[nodiscard]] expected<void> onAfterReload( DynamicLibraryView library ) override { return _owner.onAfterEditorReload( library ); }
             void                         onReloadFault( uint32 faultCode ) override { _owner.onEditorReloadFault( faultCode ); }

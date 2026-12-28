@@ -413,7 +413,7 @@ SW_TEST_CHILD_ROLE( MutexTest, ReentryChild )
  * @brief 같은 스레드의 재잠금(mutex 재귀, 쓰기 중 쓰기 · 공유, 공유 중 쓰기 · 공유, SpinLock 재귀)과 쥐지 않은 풀기는 교착 검출기를 켜지 않아도 그 자리에서 이유를 남기고 멈춘다.
  * @details 기동 중 `TypeRegistry::registerClass` 가 쓰기 잠금을 쥔 채 같은 `shared_mutex` 의 공유 조회로 들어가 교착했다. 검출기는 `-deadlock-detection` 실행에서만 돌고 공유 잠금을 보지 않아 잡지 못했다.
  */
-SW_TEST_CASE( MutexTest, ReentryOnTheSameThreadStops, ._tags = "slow", ._timeout = Duration::fromSeconds( 900 ) )
+SW_TEST_CASE( MutexTest, ReentryOnTheSameThreadStops, ._pTags = "slow", ._timeout = Duration::fromSeconds( 900 ) )
 {
     struct Expectation
     {

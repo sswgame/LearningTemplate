@@ -459,7 +459,7 @@ SW_TEST_CASE( WaterTest, IndexedLookupMatchesEachLake )
  * @brief [WaterTest] 호수 256 개에서 위치 질의(`findWaterAt`) 10 만 번의 총 시간입니다(격자 색인 측정 — 판정은 통합이 한다).
  * @details 재는 법: Release `App --test --test-run-disabled --test-filter=WaterTest.FindWaterAtBench` 5 번, 로그(`WaterTest.FindWaterAtBench`) 값의 중앙값. 견줄 값은 이 갈래 전 커밋의 목록 훑기다.
  */
-SW_TEST_CASE( WaterTest, FindWaterAtBench, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다" )
+SW_TEST_CASE( WaterTest, FindWaterAtBench, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다" )
 {
     GameObjectManager           manager;
     vector<WaterBodyComponent*> waterList;

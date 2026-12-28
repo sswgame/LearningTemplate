@@ -102,7 +102,7 @@ namespace
             SocketAttachmentComponent* _pBinding{ nullptr };
 
             Fixture()
-                : _pHolder( _manager.createGameObject( hashed_string( "Holder" ) ) )
+                : _pHolder{ _manager.createGameObject( hashed_string( "Holder" ) ) }
             {
                 _pUnit        = _manager.createGameObject( hashed_string( "Sword" ) );
                 _pHolderScene = _pHolder->addComponent<SceneComponent>();

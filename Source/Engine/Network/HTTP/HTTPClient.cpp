@@ -94,7 +94,7 @@ namespace sw
     bool HTTPClient::hasTLSContext( const string& host ) const
     {
         ScopedLock<mutex> lock{ _mutex };
-        return _hostToTLSContext.find( host ) != _hostToTLSContext.end();
+        return ContainerUtil::contains( _hostToTLSContext, host );
     }
 
     uint64 HTTPClient::submitRequest( const HTTPClientRequest& request )
@@ -168,7 +168,7 @@ namespace sw
                 return requestID;
             }
             // 평문과 HTTP/1.1 로 알려진 호스트는 요청마다 연결이다. 그 밖에는 뒤 요청이 이 연결에서 프로토콜이 정해지기를 함께 기다린다.
-            const bool bShared = url._bSecure == SW_TRUE && _http1KeysSet.find( key ) == _http1KeysSet.end();
+            const bool bShared = url._bSecure == SW_TRUE && ContainerUtil::contains( _http1KeysSet, key ) == false;
             if ( bShared )
                 _keyToSession[pSession->_key] = pSession->_sessionID;
             else

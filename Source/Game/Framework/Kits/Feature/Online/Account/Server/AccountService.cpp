@@ -403,7 +403,7 @@ namespace sw
             _accountToSession[accountID] = BoundSession{ completion._grant._token, call._connection };
             _presence.recordOnline( completion._grant._identity );
         }
-        const bool bPresenceRefresh = bOk && completion.isLinkOperation() && _accountToSession.find( completion._identity._accountID ) != _accountToSession.end();
+        const bool bPresenceRefresh = bOk && completion.isLinkOperation() && ContainerUtil::contains( _accountToSession, completion._identity._accountID );
         if ( bPresenceRefresh )
             _presence.recordOnline( completion._identity ); // 표시 이름이나 게스트 플래그가 바뀌었다
         (void)_calls.respondBody( callID, body, retention, static_cast<int32>( completion._result._result ) );

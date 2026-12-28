@@ -75,16 +75,16 @@ namespace sw
         ExtensionConstant() = default;
 
         /** @brief 선형 값입니다(벡터 · 비율 · HDR 색). */
-        [[nodiscard]] static ExtensionConstant fromLinear( hashed_string name, const float4& value ) { return ExtensionConstant{ name, value }; }
+        [[nodiscard]] static ExtensionConstant fromLinear( const hashed_string& name, const float4& value ) { return ExtensionConstant{ name, value }; }
         /** @brief 적는 색(sRGB RGB, 알파는 불투명도)입니다. RGB 만 풀어 둔다(`Color::decodeSRGB`). */
-        [[nodiscard]] static ExtensionConstant fromSRGB( hashed_string name, const float4& srgb );
+        [[nodiscard]] static ExtensionConstant fromSRGB( const hashed_string& name, const float4& srgb );
 
         [[nodiscard]] const hashed_string& getName() const { return _name; }
         /** @brief 셰이더에 넘기는 선형 값입니다. */
         [[nodiscard]] const float4& getValue() const { return _value; }
 
     private:
-        ExtensionConstant( hashed_string name, const float4& value )
+        ExtensionConstant( const hashed_string& name, const float4& value )
             : _name{ name }
             , _value{ value }
         {

@@ -20,6 +20,8 @@
 
 #include "Engine/Data/Asset/GraphCommentBox.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace ax::NodeEditor
 {
     struct EditorContext;
@@ -28,6 +30,7 @@ namespace ax::NodeEditor
 namespace sw::editor
 {
     /** @brief 캔버스가 링크 지우기 요청을 어떻게 받을지입니다. */
+    ENUM()
     enum class EditorGraphLinkRemoval : uint8
     {
         Accept, ///< 받아들인다.
@@ -35,6 +38,7 @@ namespace sw::editor
     };
 
     /** @brief 핀이 링크를 받는 쪽인지 내는 쪽인지입니다(imgui-node-editor `PinKind` 의 자리). */
+    ENUM()
     enum class EditorPinType : uint8
     {
         Input = 0,

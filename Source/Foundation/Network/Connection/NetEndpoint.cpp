@@ -32,7 +32,7 @@ namespace sw
     {
         if ( isServer() == false )
             return connectionID == 0 && getWorldGeneration() != 0;
-        return _inWorldSet.find( connectionID ) != _inWorldSet.end();
+        return ContainerUtil::contains( _inWorldSet, connectionID );
     }
 
     void INetPeers::collectInWorld( vector<int32>& outConnections ) const

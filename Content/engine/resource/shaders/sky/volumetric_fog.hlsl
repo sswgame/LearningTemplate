@@ -9,7 +9,7 @@
  * 주입(지터한 자리의 소멸 계수 · 빛 + 지난 froxel 재투영) → 깊이 방향 누적 → 안개 패스가 픽셀의 시선 거리까지의 누적을 읽는다.
  *
  * 격자는 주 시점의 화면 칸(SW_FOG_VOLUME_DIM_X × DIM_Y) × 시선 거리의 로그 조각(DIM_Z, FogMath::computeBoundaryDistance)이고, 고정 크기 2D 아틀라스의 텍셀 하나가 칸 하나다
- * (텍셀 (x, 조각 × Y + y) — FogMath::computeAtlasUv). 픽셀 패스인 까닭: 에뮬 백엔드(DX11 · GL · WebGPU)의 컴퓨트는 그림자 아틀라스(깊이 텍스처)를 읽지 못한다.
+ * (텍셀 (x, 조각 × Y + y) — FogMath::computeAtlasUV). 픽셀 패스인 까닭: 에뮬 백엔드(DX11 · GL · WebGPU)의 컴퓨트는 그림자 아틀라스(깊이 텍스처)를 읽지 못한다.
  *
  * 주입(기본 변형): 칸 안 자리를 프레임마다 비켜(텍셀 안 xy 는 g_TemporalSample.xy — TemporalJitterSequence 의 Halton, 깊이는 interleaved gradient noise + 황금비 걸음 g_TemporalSample.z)
  *   σt = 그 높이의 안개 밀도 + 그 자리를 덮는 지역 안개 볼륨(LocalFogVolumeData — 상자 안 높이 감쇠 밀도, 산란 색은 볼륨마다), 빛 L = 1(앰비언트: 안개 색이 곧 앰비언트라 빛이 없으면 평범한 안개와 같다) + 산란 배율 × ( 해 × 그림자 + 지역 빛 ) 을 구해 (σt × 안개 색 × L, σt) 를 쓴다.
@@ -35,9 +35,9 @@ SW_DECLARE_STRUCTURED_BUFFER( LocalFogVolumeData, g_SwLocalFogVolumes, SW_SLOT_P
 /** @brief froxel 패스의 식 묶음입니다. */
 struct VolumetricFog
 {
-    static void   addLocalVolumes( float3 worldPosition, float2 screenUv, inout float inoutExtinction, inout float3 inoutScattering, inout float inoutHistoryCap );
+    static void   addLocalVolumes( float3 worldPosition, float2 screenUV, inout float inoutExtinction, inout float3 inoutScattering, inout float inoutHistoryCap );
     static float  computeHoleClearance( float3 worldPosition, inout float inoutHistoryCap );
-    static void   computeRay( float2 screenUv, out float3 outOrigin, out float3 outDirection, out bool outPerspective );
+    static void   computeRay( float2 screenUV, out float3 outOrigin, out float3 outDirection, out bool outPerspective );
     static float3 computeLocalLight( LightData light, float3 worldPosition, float3 viewDirection, float anisotropy );
     static float  computeSunVisibility( float3 origin, float3 direction, float startDistance, float endDistance, float jitter );
     static float4 loadHistory( float3 worldPosition, float centerDistance, bool bPerspective, out bool outValid );
@@ -71,13 +71,13 @@ static float VolumetricFog::computeHoleClearance( float3 worldPosition, inout fl
  * @brief 이 자리를 덮는 지역 안개 볼륨의 소멸 계수와 산란(σ × 색)을 더합니다. 볼륨 수는 g_FogVolumeTemporal.z 이고 0 이면 버퍼를 읽지 않는다(C++ 가 걸지 않은 프레임).
  * @details 연막(_heightParams.z = 1)은 상자에 내접한 타원체이고 구멍이 밀도를 뺀다.
  */
-static void VolumetricFog::addLocalVolumes( float3 worldPosition, float2 screenUv, inout float inoutExtinction, inout float3 inoutScattering, inout float inoutHistoryCap )
+static void VolumetricFog::addLocalVolumes( float3 worldPosition, float2 screenUV, inout float inoutExtinction, inout float3 inoutScattering, inout float inoutHistoryCap )
 {
     const uint count = (uint)( g_FogVolumeTemporal.z + 0.5f );
     SW_LOOP for ( uint volumeIndex = 0u; volumeIndex < count; ++volumeIndex )
     {
         const LocalFogVolumeData volume  = g_SwLocalFogVolumes[volumeIndex];
-        const bool               bOnTile = all( screenUv >= volume._screenRect.xy ) && all( screenUv <= volume._screenRect.zw );
+        const bool               bOnTile = all( screenUV >= volume._screenRect.xy ) && all( screenUV <= volume._screenRect.zw );
         SW_BRANCH if ( bOnTile )
         {
             const float3 local   = mul( float4( worldPosition, 1.0f ), volume._worldToLocal ).xyz;
@@ -96,9 +96,9 @@ static void VolumetricFog::addLocalVolumes( float3 worldPosition, float2 screenU
 }
 
 /** @brief 화면 uv 의 시선입니다 — 원근은 눈에서, 직교는 화면 점의 가까운 면 점에서 쏜다(fog.hlsl 과 같다). */
-static void VolumetricFog::computeRay( float2 screenUv, out float3 outOrigin, out float3 outDirection, out bool outPerspective )
+static void VolumetricFog::computeRay( float2 screenUV, out float3 outOrigin, out float3 outDirection, out bool outPerspective )
 {
-    const float2 ndcXy           = screenUv * float2( 2.0f, -2.0f ) + float2( -1.0f, 1.0f );
+    const float2 ndcXy           = screenUV * float2( 2.0f, -2.0f ) + float2( -1.0f, 1.0f );
     const float4 nearHomogeneous = mul( float4( ndcXy, 0.0f, 1.0f ), g_InvViewProj );
     const float4 farHomogeneous  = mul( float4( ndcXy, 1.0f, 1.0f ), g_InvViewProj );
     const float4 eyeHomogeneous  = mul( float4( 0.0f, 0.0f, 1.0f, 0.0f ), g_InvViewProj );
@@ -148,15 +148,15 @@ static float VolumetricFog::computeSunVisibility( float3 origin, float3 directio
 static float4 VolumetricFog::loadHistory( float3 worldPosition, float centerDistance, bool bPerspective, out bool outValid )
 {
     const float4 previousClip     = mul( float4( worldPosition, 1.0f ), g_PreviousViewProj );
-    const float2 previousUv       = previousClip.xy / max( previousClip.w, 1.0e-4f ) * float2( 0.5f, -0.5f ) + 0.5f;
+    const float2 previousUV       = previousClip.xy / max( previousClip.w, 1.0e-4f ) * float2( 0.5f, -0.5f ) + 0.5f;
     const float  previousDistance = bPerspective ? length( worldPosition - g_PreviousViewPosition.xyz ) : centerDistance;
     const float  slicePosition    = FogMath::computeSlicePosition( previousDistance, g_FogVolumeParams.y ) - 0.5f; // 조각 중심이 정수다
-    outValid                      = previousClip.w > 1.0e-4f && all( previousUv >= 0.0f ) && all( previousUv <= 1.0f ) && slicePosition >= -0.5f && slicePosition <= (float)SW_FOG_VOLUME_DIM_Z - 0.5f;
+    outValid                      = previousClip.w > 1.0e-4f && all( previousUV >= 0.0f ) && all( previousUV <= 1.0f ) && slicePosition >= -0.5f && slicePosition <= (float)SW_FOG_VOLUME_DIM_Z - 0.5f;
     const float  lowerSlice       = clamp( floor( slicePosition ), 0.0f, (float)SW_FOG_VOLUME_DIM_Z - 1.0f );
     const float  blend            = saturate( slicePosition - lowerSlice );
     const uint   lower            = (uint)lowerSlice;
-    const float4 nearer           = Bindless::sampleIndexLevelZero( SW_ENGINE_ROLE( GBufferAlbedo ), FogMath::computeAtlasUv( previousUv, lower ) );
-    const float4 farther          = Bindless::sampleIndexLevelZero( SW_ENGINE_ROLE( GBufferAlbedo ), FogMath::computeAtlasUv( previousUv, lower + 1u ) );
+    const float4 nearer           = Bindless::sampleIndexLevelZero( SW_ENGINE_ROLE( GBufferAlbedo ), FogMath::computeAtlasUV( previousUV, lower ) );
+    const float4 farther          = Bindless::sampleIndexLevelZero( SW_ENGINE_ROLE( GBufferAlbedo ), FogMath::computeAtlasUV( previousUV, lower + 1u ) );
     return lerp( nearer, farther, blend );
 }
 
@@ -192,15 +192,15 @@ float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
     float3       origin;
     float3       direction;
     bool         bPerspective;
-    const float2 sampleUv = ( float2( tile ) + 0.5f + g_TemporalSample.xy ) / grid;
-    VolumetricFog::computeRay( sampleUv, origin, direction, bPerspective );
+    const float2 sampleUV = ( float2( tile ) + 0.5f + g_TemporalSample.xy ) / grid;
+    VolumetricFog::computeRay( sampleUV, origin, direction, bPerspective );
     const float  sampleDistance = lerp( startDistance, endDistance, depthJitter );
     const float3 position       = origin + direction * sampleDistance;
     // 소멸 계수와 산란 — 전역 안개(색 × 밀도)에 지역 안개 볼륨을 더한다. 빛은 둘이 같다.
     float  extinction = FogMath::computeDensityAt( g_FogColorDensity, g_FogHeightParams, position.y );
     float3 scattering = g_FogColorDensity.rgb * extinction;
     float  historyCap = 1.0f;
-    VolumetricFog::addLocalVolumes( position, sampleUv, extinction, scattering, historyCap );
+    VolumetricFog::addLocalVolumes( position, sampleUV, extinction, scattering, historyCap );
 
     // 빛 — 앰비언트 1 + 산란 배율 × ( 해 × 그림자 + 지역 빛 ). 키 라이트가 없으면 세기 0 이라 방향은 무엇이든 기여가 없다.
     const float3 lightTravel  = g_KeyLightDirIntensity.xyz;

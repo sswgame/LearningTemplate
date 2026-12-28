@@ -54,6 +54,7 @@ namespace sw
 
     private:
         /** @brief 버튼 하나가 하는 일입니다. */
+        ENUM()
         enum class Command : uint8
         {
             None = 0,

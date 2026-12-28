@@ -63,6 +63,7 @@ namespace sw
     class TaskSubsystem;
 
     /** @brief 로그인 서비스의 작업 종류입니다. */
+    ENUM()
     enum class LoginOperation : uint8
     {
         Register = 0,
@@ -231,7 +232,7 @@ namespace sw
         // IAccountDirectory 구현이다. 이 프로세스에 접속해 있는 계정만 메모리에서 조회하며 저장소는 읽지 않는다
         [[nodiscard]] bool tryGetIdentity( AccountID accountID, AccountIdentity& outIdentity ) const override;
         [[nodiscard]] bool tryGetIdentityByDisplayName( string_view displayName, AccountIdentity& outIdentity ) const override;
-        bool               isAccountOnline( AccountID accountID ) const override { return _accountToSession.find( accountID ) != _accountToSession.end(); }
+        bool               isAccountOnline( AccountID accountID ) const override { return ContainerUtil::contains( _accountToSession, accountID ); }
 
         /** @brief 맡겨 두고 아직 끝나지 않은 요청 수입니다. 외부 확인 대기 · 캐시 요청 · 해시 줄의 자리도 포함합니다. */
         int32 getPendingCount() const;

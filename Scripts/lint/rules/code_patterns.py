@@ -367,9 +367,9 @@ class HandWrittenPart(RulePart):
         sized = "ImGui::ProgressBar( value, ImVec2( -1.0f, 0.0f ) );"
         assert [v[1] for v in violations("Source/Editor/Panels/a.cpp", sized)] == ["Source/Editor/Panels/a.cpp|ProgressBar"]
         assert violations("Source/Editor/Shell/Widget/a.cpp", sized) == [] and violations("Source/Engine/a.cpp", sized) == [], "위젯 안 · 에디터 밖은 보지 않는다"
-        floatSize = "struct D { float32 _rounding{ 8.0f }; float32 measureWidth( float32 columns ); void f( float32 maxWidth ); float32 sizeRatio; };"
-        assert [v[1] for v in violations("Source/Editor/Shell/GUI/a.h", floatSize)] == ["Source/Editor/Shell/GUI/a.h|_rounding", "Source/Editor/Shell/GUI/a.h|maxWidth"]
-        assert violations("Source/Editor/Shell/GUI/a.cpp", floatSize) == [] and violations("Source/Editor/Panels/a.h", floatSize) == [], "위젯 폴더의 헤더만 본다"
+        float_size = "struct D { float32 _rounding{ 8.0f }; float32 measureWidth( float32 columns ); void f( float32 maxWidth ); float32 sizeRatio; };"
+        assert [v[1] for v in violations("Source/Editor/Shell/GUI/a.h", float_size)] == ["Source/Editor/Shell/GUI/a.h|_rounding", "Source/Editor/Shell/GUI/a.h|maxWidth"]
+        assert violations("Source/Editor/Shell/GUI/a.cpp", float_size) == [] and violations("Source/Editor/Panels/a.h", float_size) == [], "위젯 폴더의 헤더만 본다"
         # 손으로 짝지은 상태 읽기 · 쓰기(옛 state-shape)
         assert len(_find_state_pairs(strip_code("void A::writeState( Archive& outArchive ) const\n{\n}\n"))) == 1
         assert len(_find_state_pairs(strip_code("bool A::readState( sw::Archive& archive )\n{\n}\n"))) == 1

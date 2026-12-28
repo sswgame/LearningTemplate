@@ -41,6 +41,7 @@ namespace sw
     class PrefabAsset;
 
     /** @brief 부지가 놓인 월드의 역할입니다. 시작할 때 씬 넷 링크로 정한다. */
+    ENUM()
     enum class HousingNetRole : uint8
     {
         Standalone = 0, ///< 네트워크 없음 — 편집을 바로 적용한다

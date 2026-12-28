@@ -55,8 +55,9 @@ namespace sw::test
         /** @brief @p grid 모양의 빈 격자입니다. */
         explicit SceneVoxelReference( const SceneVoxelGrid& grid )
             : _grid{ grid }
-            , _words( grid.getWordCount(), 0u )
+            , _words{}
         {
+            _words.resize( grid.getWordCount(), 0u );
         }
         /** @brief 칠한 단어 버퍼 @p words 의 @p wordOffset 부터를 점유 비트로 듭니다. */
         SceneVoxelReference( const SceneVoxelGrid& grid, const vector<uint32>& words, uint32 wordOffset )

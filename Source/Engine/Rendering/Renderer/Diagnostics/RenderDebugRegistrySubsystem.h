@@ -75,7 +75,7 @@ namespace sw
          * @param presented 화면에 나가는 첨부(꺼진 효과의 출력이면 그 원본으로 푼 이름)
          * @param extraTargets 패스가 아닌 그래프 밖 출력(HDR 표시 인코딩의 장면 · UI RT) — 그대로 싣는다
          */
-        virtual void publishRenderTargets( RenderTargetRegistrySubsystem& registry, const TransientAttachmentPool& pool, const vector<RenderGraphPassDesc>& passes, hashed_string presented,
+        virtual void publishRenderTargets( RenderTargetRegistrySubsystem& registry, const TransientAttachmentPool& pool, const vector<RenderGraphPassDesc>& passes, const hashed_string& presented,
                                            vector<RenderTargetInfo> extraTargets ) = 0;
         /**
          * @brief 렌더 스레드 프레임 끝(endFrame 뒤 — 그 프레임이 그린 내용이 들어 있다)입니다. 렌더 타깃 창의 CPU 읽기 요청과 `gpu.inspect` 의 첨부 값 덤프를 처리한다.
@@ -165,7 +165,7 @@ namespace sw
          * @brief 주 시점 씬 드로우 하나를 기록하고 그려도 되는지 답합니다(렌더 스레드 — 병렬 기록 워커에서도 부른다. 패스 하나는 한 스레드가 기록한다).
          * @return 멈춤 지점 뒤면 false — 부르는 쪽은 그 드로우를 내지 않는다.
          */
-        [[nodiscard]] bool recordDraw( hashed_string passName, uint64 pso, const ShaderBindingLayout* pLayout, uint32 indexCount, uint32 groupCount, uint64 triangleCount );
+        [[nodiscard]] bool recordDraw( const hashed_string& passName, uint64 pso, const ShaderBindingLayout* pLayout, uint32 indexCount, uint32 groupCount, uint64 triangleCount );
         /**
          * @brief 낸 드로우의 배치 하나를 메시별 · 머티리얼별 합에 더합니다(멀티 드로우는 배치마다 메시가 달라 배치마다 부른다).
          * @param meshHash 원본 에셋 id 의 해시(코드로 만든 메시는 0)

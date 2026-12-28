@@ -64,6 +64,7 @@ namespace sw
     };
 
     /** @brief 머티리얼 값이 적용되는 대상입니다. */
+    ENUM()
     enum class ResolvedMaterialTarget : uint8
     {
         Parameter = 0, ///< 머티리얼 매개변수(스칼라이면 x 만 쓴다)
@@ -72,6 +73,7 @@ namespace sw
     };
 
     /** @brief 머티리얼 매개변수에 쓰는 값의 모양입니다. 값을 만든 쪽이 정하며, 적용은 이 모양 그대로 쓴다(float4 글로 바꿔 스칼라에 쓰지 않는다). */
+    ENUM()
     enum class ResolvedMaterialShape : uint8
     {
         Scalar = 0, ///< float 하나(`_value._x`). 머티리얼의 Float · Range 매개변수에 쓴다.

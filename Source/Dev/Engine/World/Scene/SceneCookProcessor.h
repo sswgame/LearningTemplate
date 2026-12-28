@@ -17,6 +17,8 @@
 
 #include "Engine/Data/Content/CookJob.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     class GameObject;
@@ -29,6 +31,7 @@ namespace sw
     enum class RenderPipelineFeature : uint8;
 
     /** @brief 오브젝트 고치기의 결과입니다. */
+    ENUM()
     enum class SceneCookProcessorResult : uint8
     {
         Unchanged, ///< 이 오브젝트에는 바꿀 것이 없다

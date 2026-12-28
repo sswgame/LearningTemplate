@@ -10,12 +10,14 @@
 #include "Core/Container/string.h"
 
 #include "Foundation/Base/GameObjectHandle.h"
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw::editor
 {
     class GimmickGraphEditModel;
 
     /** @brief `GimmickEditSession::sync` 의 결과입니다. */
+    ENUM()
     enum class GimmickSyncResult : uint8
     {
         NoCircuit,    ///< 선택에도 보던 오브젝트에도 회로가 없다

@@ -39,6 +39,7 @@ namespace sw
     static constexpr int32 kSRPGTeamCount = 3;
 
     /** @brief 무기를 지금 쓸 수 있는지에 대한 결과입니다. */
+    ENUM()
     enum class SRPGWeaponStatus : uint8
     {
         Ok = 0,

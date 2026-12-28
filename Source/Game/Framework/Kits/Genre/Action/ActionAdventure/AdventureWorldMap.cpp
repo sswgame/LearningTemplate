@@ -176,7 +176,8 @@ namespace sw
 
     int32 AdventureWorldMap::getCompletedShrineCount() const
     {
-        return static_cast<int32>( std::count( _completedList.begin(), _completedList.end(), static_cast<uint8>( SW_TRUE ) ) );
+        return ContainerUtil::countIf( _completedList, []( const uint8 bCompleted )
+        { return bCompleted == SW_TRUE; } );
     }
 
     bool AdventureWorldMap::isActivated( const hashed_string& landmarkID ) const

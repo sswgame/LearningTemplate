@@ -32,6 +32,7 @@ namespace sw
     constexpr VoxelBlockIndex kVoxelAirBlock = 0;
 
     /** @brief 블록 면입니다. 순서가 곧 `VoxelBlockDef::_faceTiles` 의 인덱스입니다. */
+    ENUM()
     enum class VoxelFace : uint8
     {
         PositiveX = 0,

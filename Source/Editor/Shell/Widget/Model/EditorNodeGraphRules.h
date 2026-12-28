@@ -10,6 +10,8 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw::editor
 {
     /** @brief 노드 검색 목록의 노드 종류 하나입니다. */
@@ -52,6 +54,7 @@ namespace sw::editor
     };
 
     /** @brief 고른 노드를 맞추는 방식입니다(언리얼 그래프의 Alignment 메뉴와 같은 여섯). */
+    ENUM()
     enum class EditorGraphAlign : uint8
     {
         Left = 0,             ///< 왼쪽 끝을 가장 왼쪽 노드에 맞춘다
@@ -64,6 +67,7 @@ namespace sw::editor
     };
 
     /** @brief 캔버스가 주석 상자에 한 일의 종류입니다 — 그래프 모델이 종류에 맞는 되돌리기 이름을 고른다(감사 E-16). 오디오 · 머티리얼 그래프 모델이 함께 쓴다. */
+    ENUM()
     enum class EditorGraphCommentEdit : uint8
     {
         Add,
@@ -73,6 +77,7 @@ namespace sw::editor
     };
 
     /** @brief 캔버스 단축키가 낸 편집 명령입니다(`EditorNodeGraph::processEditCommands`). 조각 넣기(`insertFragment`)는 Paste · Duplicate 로 자리를 가른다. */
+    ENUM()
     enum class EditorGraphEditCommand : uint8
     {
         None = 0,

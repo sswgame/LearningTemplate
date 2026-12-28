@@ -55,7 +55,7 @@ namespace sw
         /** @brief 열쇠의 기한을 지웁니다. 없으면 아무 일도 없습니다. */
         void erase( const TKey& key ) { _keyToSequence.erase( key ); }
 
-        bool   contains( const TKey& key ) const { return _keyToSequence.find( key ) != _keyToSequence.end(); }
+        bool   contains( const TKey& key ) const { return ContainerUtil::contains( _keyToSequence, key ); }
         bool   empty() const { return _keyToSequence.empty(); }
         size_t size() const { return _keyToSequence.size(); }
 

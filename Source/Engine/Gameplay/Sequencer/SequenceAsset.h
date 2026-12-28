@@ -159,6 +159,7 @@ namespace sw
     X( ShiftY, "Lens Shift Y" )
 
     /** @brief 렌즈 트랙 채널에 번호를 매기는 열거입니다. 쓰는 쪽은 아래 `kSequenceLens*` 상수로 읽는다. */
+    ENUM()
     enum class SequenceLensChannel : uint32
     {
 #define SW_SEQUENCE_LENS_CHANNEL_ENUMERATOR( id, text ) id,

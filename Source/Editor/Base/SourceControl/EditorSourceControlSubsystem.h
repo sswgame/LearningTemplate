@@ -15,11 +15,14 @@
 #include "Editor/Base/EditorSubsystem.h"
 #include "Editor/Base/SourceControl/ISourceControlProvider.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw::editor
 {
     class EditorExternalToolJob;
 
     /** @brief 지금 실행 중이거나 대기 중인 버전 관리 작업의 종류입니다. */
+    ENUM()
     enum class SourceControlOperation : uint8
     {
         None = 0,

@@ -500,7 +500,7 @@ SW_TEST_CASE( GameModeReplayKeyTest, DerivedWithoutBodyMapsToRespawnedObject )
         SW_REQUIRE_TRUE( found != objectIDMap.end() ); // 바디 없는 몸 · 조종자도 짝이 있다
         SW_EXPECT_EQUAL( found->second, restoredList[index].objectID() );
     }
-    SW_EXPECT_TRUE( objectIDMap.find( effectID ) == objectIDMap.end() ); // 다시 서지 않은 효과는 짝이 없다
+    SW_EXPECT_FALSE( ContainerUtil::contains( objectIDMap, effectID ) ); // 다시 서지 않은 효과는 짝이 없다
     manager.endPlay();
 }
 

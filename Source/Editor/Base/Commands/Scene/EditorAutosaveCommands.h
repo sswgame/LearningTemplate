@@ -24,6 +24,8 @@
 
 #include "Editor/Base/EditorSubsystem.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     class FileWriteTarget;
@@ -75,6 +77,7 @@ namespace sw::editor
     };
 
     /** @brief 세션을 내리는 까닭입니다. 편집기 종료만 폴더를 지운다. */
+    ENUM()
     enum class EditorAutosaveSessionEnd : uint8
     {
         ModuleReload, ///< 모듈 리로드 · 백엔드 교체 — 같은 프로세스의 다음 인스턴스가 이어 쓴다

@@ -256,7 +256,8 @@ namespace sw
         }
         for ( const vector<uint8>& mask : maskSet->_masks )
         {
-            maskSet->_boneCounts.push_back( static_cast<uint32>( std::count( mask.begin(), mask.end(), static_cast<uint8>( SW_TRUE ) ) ) );
+            maskSet->_boneCounts.push_back( static_cast<uint32>( ContainerUtil::countIf( mask, []( const uint8 bUsed )
+            { return bUsed == SW_TRUE; } ) ) );
         }
         return maskSet;
     }

@@ -14,6 +14,8 @@
 
 #include "Engine/Rendering/Graphics/Shader/Reflection/ShaderReflectionData.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     struct ShaderCompileDesc;
@@ -55,6 +57,7 @@ namespace sw
         static bool isDLCManifestFileName( string_view fileName );
 
         /** @brief `filterManifest` 가 키 목록을 쓰는 방식입니다. */
+        ENUM()
         enum class KeyFilter : uint8
         {
             Keep, ///< 목록의 항목만 남긴다(DLC 팩이 싣는 몫)

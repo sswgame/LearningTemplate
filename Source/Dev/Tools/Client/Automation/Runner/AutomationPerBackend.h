@@ -24,6 +24,8 @@
 #include "Dev/Engine/Diagnostics/Automation/AutomationScenario.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationReportParams.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     class Duration;
@@ -38,6 +40,7 @@ namespace sw
      *          EveryBackendPart · OneBackendPart 는 Independent 의 두 몫이다 — 같은 목록을 받은 ctest 항목 둘이 한 몫씩 돈다. 백엔드 하나에서 도는 몫은 자식이 겹칠 까닭이 없어
      *          슬롯을 적게 쥔 항목(`-scenario-backend-slots`)으로 떼면, 모든 백엔드 몫이 슬롯 넷을 쥔 동안 남는 ctest 슬롯에서 돈다. 두 몫의 배정은 Independent 와 같다(같은 판정 · 같은 돌림 차례).
      */
+    ENUM()
     enum class AutomationBackendSplit : uint8
     {
         None,             ///< 모든 시나리오를 모든 백엔드에서

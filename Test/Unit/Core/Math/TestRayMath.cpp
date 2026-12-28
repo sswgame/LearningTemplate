@@ -14,7 +14,7 @@ SW_TEST_FILE_BEGIN( TestRayMath )
 
 namespace
 {
-    constexpr float64 kTolerance = 1.0e-4;
+    constexpr float64 kTolerance = sw::MathUtil::kLooseEpsilon;
 
     using RayInput = sw::test::RayTestInput;
 } // namespace

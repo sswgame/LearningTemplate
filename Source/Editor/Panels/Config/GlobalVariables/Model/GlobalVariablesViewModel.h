@@ -63,7 +63,7 @@ namespace sw::editor
         uint32 getListRebuildCount() const { return _listRebuildCount; }
 
         const unordered_set<string>& getPinnedVariables() const { return _pinnedVarSet; }
-        bool                         isPinned( const string& name ) const { return _pinnedVarSet.find( name ) != _pinnedVarSet.end(); }
+        bool                         isPinned( const string& name ) const { return ContainerUtil::contains( _pinnedVarSet, name ); }
         /**
          * @brief 변수 @p name 의 핀을 꽂거나 뽑으라고 요청합니다. 다음 `refreshVariableList` 가 적용한다.
          * @details 핀 섹션은 핀 집합을 돌며 그리므로, 그리는 도중에 집합을 바꾸면 도는 반복자가 무효가 된다 — 그래서 미뤄 둔다.

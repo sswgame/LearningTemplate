@@ -29,6 +29,7 @@ namespace sw
      *          `DrawnFrame` 값으로 렌더러 · GPU 가 남긴 것을 판정하는 시나리오는 그 백엔드 값(`Render` 감시 값 · `RHI.*` · `GPU.*`)을 함께 읽어 모든 백엔드에서 돈다.
      *          언리얼 Automation 의 latent command 는 모두 그리는 틱에서 돌고 Gauntlet · 기능 테스트는 `-nullrhi` 로 통째로 그리지 않는다. 여기서는 등록마다 고른다.
      */
+    ENUM()
     enum class AutomationReadSource : uint8
     {
         Simulation, ///< 게임 상태 · 컴포넌트 값 · 이벤트 · 입력 · 바깥 일(파일 · 프로세스)

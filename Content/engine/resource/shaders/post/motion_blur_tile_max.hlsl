@@ -17,9 +17,9 @@ float2 loadPixelVelocity( int2 texel )
     float2 velocity = Bindless::loadEngineTexel( SW_ENGINE_ROLE( Velocity ), texel ).rg;
     SW_BRANCH if ( depth >= kSkyDepth )
     {
-        const float2 viewUv = ( float2( texel ) + 0.5f ) * g_ViewRectSize.zw / max( g_ViewRectScale.xy, 1e-5f );
+        const float2 viewUV = ( float2( texel ) + 0.5f ) * g_ViewRectSize.zw / max( g_ViewRectScale.xy, 1e-5f );
         float        previousClipW;
-        velocity = viewUv - Transform::computeCameraPreviousUv( viewUv, depth, previousClipW );
+        velocity = viewUV - Transform::computeCameraPreviousUV( viewUV, depth, previousClipW );
     }
     const float speed = length( velocity );
     return velocity * ( ( speed > kMaxBlurUV ) ? ( kMaxBlurUV / speed ) : 1.0f );

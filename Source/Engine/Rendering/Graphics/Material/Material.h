@@ -180,16 +180,16 @@ namespace sw
          */
         void packPropertiesIntoBytes( uint32 minimumByteSize );
         /** @brief 한 프로퍼티를 `_defaultValue` 로 되돌립니다. */
-        bool resetParameterToDefault( hashed_string name );
+        bool resetParameterToDefault( const hashed_string& name );
         /**
          * @brief 셰이더가 읽는 텍스처 값(네이티브 bindless 는 SRV 번호, 에뮬은 칸 서수)을 대상 버퍼에 바로 패킹합니다(문자열 변환 없음).
          */
         bool packTextureIntoBuffer( const MaterialParameterHandle& handle, uint32 shaderTextureIndex, vector<uint8>& inoutBuffer ) const;
 
         /** @brief 이름으로 찾은 프로퍼티 값을 텍스트로 설정합니다. 렌더 스레드는 다음 스냅샷의 사본으로 받는다. */
-        bool setParameter( hashed_string name, string_view value );
+        bool setParameter( const hashed_string& name, string_view value );
         /** @brief 텍스처 프로퍼티에 셰이더가 읽는 값(네이티브 bindless 는 SRV 번호, 에뮬은 칸 서수)을 설정합니다. 저작 값(`_value`)은 바꾸지 않아 저장에 번호가 들지 않는다. 텍스처 프로퍼티가 아니면 false 입니다. */
-        bool setTextureParameter( hashed_string name, uint32 shaderTextureIndex );
+        bool setTextureParameter( const hashed_string& name, uint32 shaderTextureIndex );
         /**
          * @brief Texture2D 프로퍼티 중 assetPath 가 있는 것을 TextureCache 에서 빌려 SRV 인덱스를 패킹합니다.
          * @details initialize 끝에서 부른다(CB 가 있어야 인덱스가 GPU 에 올라간다). releaseRHI 와 clearRHI 가 releaseTextureAssets 로 되돌린다.
@@ -214,7 +214,7 @@ namespace sw
          *        그런 텍스처 프로퍼티가 없으면(또는 텍스처를 아직 풀지 않았으면) 비어 있습니다.
          * @details 인스턴스가 같은 프로퍼티의 텍스처를 덮어쓸 때 같은 슬롯을 쓰려고 묻는다(`MaterialInstance::findTextureSlot`).
          */
-        optional<uint32> findTextureSlot( hashed_string name ) const;
+        optional<uint32> findTextureSlot( const hashed_string& name ) const;
         /** @brief 텍스처 칸 수(텍스처 프로퍼티 수, 칸 상한 `shaderslot::kMaterialTextureCount` 까지)입니다. 셰이더 define `MATERIAL_TEXTURE_COUNT` 의 값이다. */
         uint32 getTextureSlotCount() const;
         /**
@@ -230,7 +230,7 @@ namespace sw
          *          Shipping 에서만 바이너리가 없어 물체가 사라진다(유니티 shader_feature 를 런타임에 켠 것과 같은 결함). 쿠커 · 미리 만들기는 런타임 스위치의 모든 조합을
          *          같은 함수(`collectRuntimeSwitchVariants`)로 만든다.
          */
-        [[nodiscard]] bool setStaticSwitch( hashed_string name, bool bEnabled );
+        [[nodiscard]] bool setStaticSwitch( const hashed_string& name, bool bEnabled );
         /**
          * @brief 런타임 스위치 조합마다의 define 목록과 그 퍼뮤테이션 해시를 냅니다(지금 상태 포함, 같은 목록은 한 번). 런타임 스위치가 상한을 넘으면 오류를 남기고 지금 상태만 냅니다.
          * @details 머티리얼을 바꾸지 않는다 — `setStaticSwitch` 뒤 `getCachedShaderDefines` · `getPermutationHash` 가 낼 값과 같다(같은 정의 함수 `computeShaderDefines`).
@@ -278,15 +278,15 @@ namespace sw
          */
         uint32 getLayoutGeneration() const { return _layoutGeneration; }
         /** @brief 이름의 자리를 찾습니다. 없는 이름이면 번호가 무효인 자리입니다(세대는 채운다 — 같은 배치에서 다시 찾지 않게). */
-        MaterialParameterHandle findParameter( hashed_string name ) const;
+        MaterialParameterHandle findParameter( const hashed_string& name ) const;
         /** @brief @p inoutHandle 이 지금 배치의 것이 아니면 @p name 으로 다시 찾고, 그 프로퍼티를 돌려줍니다. 없는 이름이면 nullptr 입니다. */
-        const MaterialProperty* resolveProperty( hashed_string name, MaterialParameterHandle& inoutHandle ) const;
+        const MaterialProperty* resolveProperty( const hashed_string& name, MaterialParameterHandle& inoutHandle ) const;
         /** @brief 자리 @p handle 의 프로퍼티입니다. 무효이거나 배치가 바뀌어 낡았으면 nullptr 입니다. */
         const MaterialProperty* findProperty( const MaterialParameterHandle& handle ) const;
         /** @brief 이름으로 프로퍼티를 찾습니다. */
-        const MaterialProperty* findProperty( hashed_string name ) const;
+        const MaterialProperty* findProperty( const hashed_string& name ) const;
         /** @brief 이름으로 프로퍼티를 찾습니다. */
-        MaterialProperty* findProperty( hashed_string name );
+        MaterialProperty* findProperty( const hashed_string& name );
         /**
          * @brief 프로퍼티의 원시 데이터를 반환합니다. 없거나 [오프셋, 오프셋 + @p sizeBytes) 가 바이트 밖이면 nullptr 입니다.
          * @details 레이아웃 오류로 바이트를 비운 머티리얼(`discardBytesAfterLayoutError`)도 `Ready` 로 남아 크기를 보지 않으면 빈 벡터 밖을 읽는다(`getScalarParameter` 와 같은 검사).
@@ -379,7 +379,7 @@ namespace sw
         /** @brief 패스의 렌더 상태 위에 덮는 칸입니다. */
         const RenderStateOverride& getRenderStateOverride() const { return _desc._renderStateOverride; }
         /** @brief float32 파라미터를 읽습니다. */
-        bool getScalarParameter( hashed_string name, float32& outValue ) const;
+        bool getScalarParameter( const hashed_string& name, float32& outValue ) const;
 
     private:
         /** @brief 합성 문맥을 받는 읽기의 본문입니다. `loadFromAsset` 은 에셋 id 를 실은 문맥(`withAsset`)을, 글 입구는 id 없는 문맥을 넘깁니다. */

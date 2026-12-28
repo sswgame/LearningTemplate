@@ -323,8 +323,8 @@ float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
     // 텍셀 → (화면 칸, 깊이 조각). 조각은 가로로 이어 붙였다(칸 한 변 = 첨부 세로). 시선은 화면 칸 가운데의 것이다(volumetric_clouds.hlsl 과 같은 행벡터 규약).
     const uint2  texel     = uint2( input._position.xy );
     const uint   slice     = texel.x / kSkyAerialCellCount;
-    const float2 cellUv    = ( float2( texel.x % kSkyAerialCellCount, texel.y ) + 0.5f ) / (float)kSkyAerialCellCount;
-    const float2 clipXy    = float2( cellUv.x * 2.0f - 1.0f, 1.0f - cellUv.y * 2.0f );
+    const float2 cellUV    = ( float2( texel.x % kSkyAerialCellCount, texel.y ) + 0.5f ) / (float)kSkyAerialCellCount;
+    const float2 clipXy    = float2( cellUV.x * 2.0f - 1.0f, 1.0f - cellUV.y * 2.0f );
     const float4 nearPoint = mul( float4( clipXy, 0.0f, 1.0f ), g_InvViewProj );
     const float4 farPoint  = mul( float4( clipXy, 1.0f, 1.0f ), g_InvViewProj );
     const float3 direction = normalize( farPoint.xyz / farPoint.w - nearPoint.xyz / nearPoint.w );
@@ -362,9 +362,9 @@ float3 evaluateHdri( float3 direction )
     const float3 rotated = float3( direction.x * cosine - direction.z * sine, direction.y, direction.x * sine + direction.z * cosine );
     const float2 uv      = float2( atan2( rotated.x, rotated.z ) / ( 2.0f * kPi ) + 0.5f, acos( clamp( rotated.y, -1.0f, 1.0f ) ) / kPi );
     const int2   size    = int2( Bindless::getEngineTextureSize( SW_ENGINE_ROLE( SourceColor ) ) );
-    const float2 texelUv = uv * float2( size ) - 0.5f;
-    const int2   base    = int2( floor( texelUv ) );
-    const float2 blend   = texelUv - floor( texelUv );
+    const float2 texelUV = uv * float2( size ) - 0.5f;
+    const int2   base    = int2( floor( texelUV ) );
+    const float2 blend   = texelUV - floor( texelUV );
     const float3 top     = lerp( loadHdriTexel( base, size ), loadHdriTexel( base + int2( 1, 0 ), size ), blend.x );
     const float3 bottom  = lerp( loadHdriTexel( base + int2( 0, 1 ), size ), loadHdriTexel( base + int2( 1, 1 ), size ), blend.x );
     return lerp( top, bottom, blend.y ) * g_SkyGround.w;

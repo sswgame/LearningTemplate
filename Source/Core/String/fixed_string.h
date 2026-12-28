@@ -827,17 +827,17 @@ namespace sw
     }
 
     template <typename T, uint32 N>
-    basic_fixed_string<T, N> operator+( const basic_fixed_string<T, N>& lhs, const T* rhs )
+    basic_fixed_string<T, N> operator+( const basic_fixed_string<T, N>& lhs, const T* pRhs )
     {
         basic_fixed_string<T, N> result = lhs;
-        result += rhs;
+        result += pRhs;
         return result;
     }
 
     template <typename T, uint32 N>
-    basic_fixed_string<T, N> operator+( const T* lhs, const basic_fixed_string<T, N>& rhs )
+    basic_fixed_string<T, N> operator+( const T* pLhs, const basic_fixed_string<T, N>& rhs )
     {
-        basic_fixed_string<T, N> result{ lhs };
+        basic_fixed_string<T, N> result{ pLhs };
         result += rhs;
         return result;
     }

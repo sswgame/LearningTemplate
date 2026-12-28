@@ -51,8 +51,9 @@ namespace sw::test
 
         OfflineAudioEngine()
             : _engine{}
-            , _outputs( static_cast<size_t>( AudioBlockView::kBlockFrameCount ) * 2, 0.0f )
+            , _outputs{}
         {
+            _outputs.resize( static_cast<size_t>( AudioBlockView::kBlockFrameCount ) * 2, 0.0f );
             SW_REQUIRE_TRUE( _engine.initialize( makeDefaultMixer(), AudioChannelLayout::Stereo ) );
             shared_ptr<AudioClipData> pClip = make_shared<AudioClipData>();
             pClip->_samples.assign( AudioBlockView::kSampleRate, 0.25f ); // 1 초 모노

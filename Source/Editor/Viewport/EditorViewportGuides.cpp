@@ -29,7 +29,7 @@ namespace sw::editor
         struct EditorViewportGuidesInternal
         {
             static constexpr int32   kProjectionWElement       = 15; ///< 열 우선 투영 행렬의 마지막 원소 — 직교면 1, 원근이면 0
-            static constexpr float32 kMajorLinePhaseTolerance  = 0.001f;
+            static constexpr float32 kMajorLinePhaseTolerance  = MathUtil::kCoarseEpsilon;
             static constexpr float32 kOrientationCubeInset     = 45.0f; ///< 캔버스 오른쪽 위 모서리에서 잰 방향 큐브의 중심
             static constexpr float32 kOrientationHandleReach   = 0.78f;
             static constexpr float32 kFrontHandleRadius        = 6.5f;
@@ -40,7 +40,7 @@ namespace sw::editor
             static constexpr float32 kLabelDepthLimit          = 0.2f; ///< 이보다 뒤로 돌아간 축은 글자를 그리지 않는다
             static constexpr float32 kAxisLabelOffsetX         = 3.5f;
             static constexpr float32 kAxisLabelOffsetY         = 6.0f;
-            static constexpr float32 kOrthoProjectionEpsilon   = 0.001f;
+            static constexpr float32 kOrthoProjectionEpsilon   = MathUtil::kCoarseEpsilon;
             static constexpr float32 kMeasureLineThickness     = 2.5f;
             static constexpr float32 kMeasureDotRadius         = 5.0f;
             static constexpr float32 kMeasureLabelLift         = 16.0f;

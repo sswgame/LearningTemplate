@@ -20,6 +20,7 @@
 namespace sw
 {
     /** @brief 주입할 실패입니다. */
+    ENUM()
     enum class ServiceStoreFault : uint8
     {
         None = 0,

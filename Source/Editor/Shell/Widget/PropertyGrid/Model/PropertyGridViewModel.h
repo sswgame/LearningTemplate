@@ -27,6 +27,7 @@
 #include "Editor/Shell/Widget/PropertyGrid/Model/PropertyGridViewState.h"
 
 #include "Foundation/Reflection/ReflectedValue.h"
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 #include "Foundation/Reflection/ReflectionInvoke.h"
 #include "Foundation/Reflection/TypedAddress.h"
 
@@ -95,6 +96,7 @@ namespace sw::editor
     class PropertyDrawerSubsystem;
 
     /** @brief 씬 대상의 오브젝트를 찾을 선택 범위입니다. */
+    ENUM()
     enum class EditorPropertyGridScope : uint8
     {
         None,           ///< 씬 밖 대상 — `_pInstance` · `_pType` 를 그대로 쓴다

@@ -34,7 +34,7 @@ namespace sw
         return SplineRoadComponentInternal::getPreviewSlot().bind( pPreview, "Spline road preview" );
     }
 
-    const SplineRoadSection* SplineRoadShape::findSection( hashed_string id ) const
+    const SplineRoadSection* SplineRoadShape::findSection( const hashed_string& id ) const
     {
         return VectorUtil::findBy<&SplineRoadSection::_id>( _sections, id );
     }

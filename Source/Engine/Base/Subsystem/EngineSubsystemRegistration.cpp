@@ -56,11 +56,12 @@ namespace sw::engine
             : _list{ list }
             , _stage{ stage }
             , _records{ std::move( records ) }
-            , _runs( _records.size() )
+            , _runs{}
             , _claimedList{}
             , _scope{ scope }
             , _build{ build }
         {
+            _runs.resize( _records.size() );
         }
 
         /** @brief 아직 돌지 않은 공장을 이름 순으로 모두 돌립니다. */

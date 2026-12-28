@@ -11,6 +11,8 @@
 #include "Core/Container/vector.h"
 #include "Core/Path/AbsolutePath.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw::editor
 {
     /**
@@ -78,6 +80,7 @@ namespace sw::editor
     /**
      * @brief 쓰기 문을 만드는 쪽이 덮을 파일의 기준을 두는지 밝히는 값입니다. 생성자의 필수 인자라, 읽고 고쳐 쓰면서 기준을 빠뜨린 자리가 빈 생성자 뒤에 숨지 않는다.
      */
+    ENUM()
     enum class AssetWriteBaseline : uint8
     {
         Captured, ///< 읽어서 고친 파일을 쓴다. 읽기 앞에 잰 값을 `acceptRead` 에 넘기거나 `readText` · `captureLoaded` 를 부른다

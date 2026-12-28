@@ -155,6 +155,7 @@ namespace sw
         void            onPeerLeftWorld( int32 connectionID ) override;
 
     private:
+        ENUM()
         enum class EventType : uint8
         {
             Entered = 0,

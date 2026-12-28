@@ -124,7 +124,7 @@ namespace sw
         [[nodiscard]] SW_API static bool allowsTextField( string_view text );
 
         /** @brief 값 타입 하나를 세 형식이 모두 실어 나를 수 있으면 true 입니다(텍스트 핸들러, enum, 리플렉션 구조체). */
-        SW_API static bool canCarryValueType( hashed_string typeName, const SerializeContext& context );
+        SW_API static bool canCarryValueType( const hashed_string& typeName, const SerializeContext& context );
 
         /**
          * @brief 값 하나 자체를 텍스트로 씁니다. `formatPropertyText` 의 값 부분과 같은 형태이고, 짝은 `parseTextValue` 입니다.
@@ -155,6 +155,6 @@ namespace sw
          *          "이름에 별표가 있는가"라는 문자열 규칙이라, 한쪽만 고치면 두 포맷이 서로 다른
          *          컨테이너를 소유로 보게 된다.
          */
-        SW_API static bool isOwnedPointerElementType( hashed_string elementTypeName );
+        SW_API static bool isOwnedPointerElementType( const hashed_string& elementTypeName );
     };
 } // namespace sw

@@ -25,6 +25,7 @@ namespace sw
     struct ItemDef;
 
     /** @brief 활동 한 번의 결과입니다. */
+    ENUM()
     enum class RaisingResult : uint8
     {
         Done = 0,        ///< 성공했다

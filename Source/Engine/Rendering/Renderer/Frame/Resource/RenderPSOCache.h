@@ -135,11 +135,11 @@ namespace sw
          * @brief 패스 타입의 엔진 PSO 를 둡니다. 다른 핸들을 덮어쓰면 옛 핸들은 @p pDevice 로 해제한다(`IRHIDevice::releaseHandle` — 쓰던 프레임 뒤로 미룬다).
          * @param computeBindings 컴퓨트 PSO 면 그 PSO 에서 푼 매개변수 표입니다(그래픽스는 빈 값).
          */
-        void setEnginePSO( IRHIDevice* pDevice, hashed_string passType, RHIPipelineState&& pso, const ComputeShaderBindings& computeBindings = ComputeShaderBindings{} );
+        void setEnginePSO( IRHIDevice* pDevice, const hashed_string& passType, RHIPipelineState&& pso, const ComputeShaderBindings& computeBindings = ComputeShaderBindings{} );
         /** @brief 패스 타입의 엔진 PSO 입니다. 없으면 0 입니다. */
-        RHIPipelineStateHandle findEnginePSO( hashed_string passType ) const;
+        RHIPipelineStateHandle findEnginePSO( const hashed_string& passType ) const;
         /** @brief 패스 타입의 엔진 컴퓨트 PSO 와 풀어 둔 매개변수 표입니다. 없으면 빈 값(`isValid` 거짓)입니다. */
-        ComputePipeline findEngineComputePSO( hashed_string passType ) const;
+        ComputePipeline findEngineComputePSO( const hashed_string& passType ) const;
         /** @brief 엔진 PSO 모두입니다. 머티리얼 변형을 만들 때 씬 메시 패스를 고르려고 훑습니다(기록 전). */
         const unordered_map<hashed_string, PassPSOEntry>& getEnginePSOs() const;
         /**
@@ -151,9 +151,9 @@ namespace sw
         [[nodiscard]] bool findPipelinePassPSO( const hashed_string& passName, RHIPipelineStateHandle& outPipelineState ) const;
 
         /** @brief 주 출력에 그리는 패스(Present, Canvas)의 대상 포맷별 PSO 를 둡니다. 실패(0)도 기록합니다. 부르는 쪽이 폴백으로 갑니다. 덮어쓴 옛 핸들은 `setEnginePSO` 와 같이 해제한다. */
-        void setOutputPSO( IRHIDevice* pDevice, hashed_string passType, RHIFormat targetFormat, RHIPipelineState&& pso );
+        void setOutputPSO( IRHIDevice* pDevice, const hashed_string& passType, RHIFormat targetFormat, RHIPipelineState&& pso );
         /** @brief 그 패스와 대상 포맷의 PSO 가 등록돼 있으면 true 와 함께 반환합니다(값이 0 이어도 등록된 것입니다). */
-        [[nodiscard]] bool findOutputPSO( hashed_string passType, RHIFormat targetFormat, RHIPipelineStateHandle& outPipelineState ) const;
+        [[nodiscard]] bool findOutputPSO( const hashed_string& passType, RHIFormat targetFormat, RHIPipelineStateHandle& outPipelineState ) const;
 
         /**
          * @brief 코드가 짓는 PSO(모듈 확장 프로그램 · 쿠키 아틀라스 · 층 굽기 · 디퍼드 타일 · 입자) 하나를 서술체 지문(`RHIPipelineStateDesc::computeHash`)으로 둡니다. 실패(0)도 기록합니다(만들기를 되풀이하지 않는다).
@@ -176,9 +176,9 @@ namespace sw
          *                   머티리얼 버퍼는 이미 새 구조라 옛 PSO 가 틀린 값을 읽는다. 옛 PSO 는 맡아 둔 채라 구조를 되돌린 다음 리로드가 다시 쓸 수 있다.
          * @return 되돌린 PSO 입니다(옛 셰이더로 만든 것이라 다음 리로드가 다시 만들어 본다). 그 칸의 `set*` 가 유효한 PSO 를 받으면 맡아 둔 것은 그때 놓는다.
          */
-        [[nodiscard]] RHIPipelineStateHandle restoreEnginePSO( hashed_string passType, const ShaderBindingLayout* pNewLayout );
+        [[nodiscard]] RHIPipelineStateHandle restoreEnginePSO( const hashed_string& passType, const ShaderBindingLayout* pNewLayout );
         [[nodiscard]] RHIPipelineStateHandle restorePipelinePassPSO( const hashed_string& passName, const ShaderBindingLayout* pNewLayout );
-        [[nodiscard]] RHIPipelineStateHandle restoreOutputPSO( hashed_string passType, RHIFormat targetFormat, const ShaderBindingLayout* pNewLayout );
+        [[nodiscard]] RHIPipelineStateHandle restoreOutputPSO( const hashed_string& passType, RHIFormat targetFormat, const ShaderBindingLayout* pNewLayout );
         [[nodiscard]] RHIPipelineStateHandle restoreGlobalPSO( uint64 descHash, const ShaderBindingLayout* pNewLayout );
         [[nodiscard]] RHIPipelineStateHandle restorePipelineComputePSO( const hashed_string& passName, const ShaderBindingLayout* pNewLayout );
 

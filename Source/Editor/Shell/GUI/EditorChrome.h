@@ -40,6 +40,7 @@ namespace sw::editor
     };
 
     /** @brief 다음 창 크기를 언제 정하는지입니다(ImGui `ImGuiCond` 의 자리). */
+    ENUM()
     enum class EditorSizeCond : uint8
     {
         Always = 0, ///< 매 프레임
@@ -93,8 +94,8 @@ namespace sw::editor
             Screen,
         };
         EditorWidth( Mode mode, float32 value )
-            : _value( value )
-            , _mode( mode )
+            : _value{ value }
+            , _mode{ mode }
         {
         }
 
@@ -137,8 +138,8 @@ namespace sw::editor
             Screen,
         };
         EditorHeight( Mode mode, float32 value )
-            : _value( value )
-            , _mode( mode )
+            : _value{ value }
+            , _mode{ mode }
         {
         }
 
@@ -156,8 +157,8 @@ namespace sw::editor
     {
     public:
         EditorSize( const EditorWidth& width, const EditorHeight& height )
-            : _width( width )
-            , _height( height )
+            : _width{ width }
+            , _height{ height }
         {
         }
 
@@ -316,9 +317,9 @@ namespace sw::editor
         };
 
         ScopedEditorChrome( Type type, bool bVisible )
-            : _type( type )
-            , _bVisible( bVisible ? SW_TRUE : SW_FALSE )
-            , _bDisabled( SW_FALSE )
+            : _type{ type }
+            , _bVisible{ bVisible ? SW_TRUE : SW_FALSE }
+            , _bDisabled{ SW_FALSE }
         {
         }
         /** @brief 범위 끝까지 항목을 막습니다(`BeginDisabled`). */

@@ -16,6 +16,7 @@
 #include "Core/Serialization/BitWriter.h"
 
 #include "Foundation/Network/Message/NetRequestClient.h"
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 #include <type_traits>
 #include <utility>
@@ -71,6 +72,7 @@ namespace sw
      *          기본값이 없어(`Method` 의 마지막 인자) 빠뜨리면 컴파일 오류이고, 둘을 적거나 종류 없이 `Anonymous` 만 적으면 `static_assert` 가 멈춘다.
      *          "읽기라서 없음" 과 "빠뜨려서 없음" 이 형식으로 갈린다(Stripe · AWS 는 상태 변경 API 마다 멱등 토큰을 받는다).
      */
+    ENUM()
     enum class OnlineMethodFlag : uint8
     {
         RequiresIdempotencyKey = 1u << 0, ///< 상태를 바꾼다 — 멱등 키가 필수이다. 클라이언트는 없으면 만들고, 서버는 없으면 `kInvalidRequest` 로 답한다

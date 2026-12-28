@@ -15,11 +15,14 @@
 
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ResolvedShot.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     namespace
     {
         /** @brief 상태 바이트에 싣는 탄의 비트입니다. */
+        ENUM()
         enum class ProjectileStateFlag : uint8
         {
             None      = 0,
@@ -636,3 +639,5 @@ namespace sw
     }
 
 } // namespace sw
+
+#include "ProjectileSimulation.cpp.gen.inl"

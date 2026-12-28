@@ -130,13 +130,13 @@ float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
     SW_UNROLL for ( uint tapIndex = 0u; tapIndex < kTapCount; ++tapIndex )
     {
         const float2 offsetPixels = computeTapOffset( tapIndex ) * centerBlur;
-        const float2 tapUv        = input._uv + offsetPixels * g_SourceTexel.xy;
-        const float  tapDepth     = sampleViewDepth( tapUv );
+        const float2 tapUV        = input._uv + offsetPixels * g_SourceTexel.xy;
+        const float  tapDepth     = sampleViewDepth( tapUV );
         const float  tapBlur      = computeBlurRadius( tapDepth );
         // 앞의 탭은 자기 착란원이 이 픽셀까지 닿는 만큼만 센다(1 px 에 걸쳐 부드럽게). 뒤의 탭은 이 픽셀의 착란원 안이므로 다 센다.
         const bool  bNearer = tapDepth < centerDepth;
         const float weight  = bNearer ? saturate( tapBlur - length( offsetPixels ) + 1.0f ) : 1.0f;
-        colorSum += PassTexture::sampleSource( tapUv ).rgb * weight;
+        colorSum += PassTexture::sampleSource( tapUV ).rgb * weight;
         weightSum += weight;
     }
     return float4( colorSum / weightSum, 1.0f );

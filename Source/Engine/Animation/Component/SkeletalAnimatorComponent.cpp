@@ -401,7 +401,7 @@ namespace sw
             return false;
         const auto isMissing = [this]( const hashed_string& name )
         {
-            return name.empty() == false && _clipMap.find( name ) == _clipMap.end() && _runtimeClipMap.find( name ) == _runtimeClipMap.end();
+            return name.empty() == false && ContainerUtil::contains( _clipMap, name ) == false && ContainerUtil::contains( _runtimeClipMap, name ) == false;
         };
         return isMissing( _playback._player._current._name ) || isMissing( _playback._player._next._name );
     }
@@ -572,7 +572,7 @@ namespace sw
 
     void SkeletalAnimatorComponent::requestClipLoad( const hashed_string& clipName )
     {
-        if ( clipName.empty() || _clipMap.find( clipName ) != _clipMap.end() )
+        if ( clipName.empty() || ContainerUtil::contains( _clipMap, clipName ) )
             return;
         for ( const ClipLoad& existing : _clipLoads )
         {
@@ -1067,7 +1067,7 @@ namespace sw
     {
         if ( clipName.empty() )
             return false;
-        if ( _clipMap.find( clipName ) != _clipMap.end() )
+        if ( ContainerUtil::contains( _clipMap, clipName ) )
             return true;
         const auto itRuntime = _runtimeClipMap.find( clipName );
         if ( itRuntime != _runtimeClipMap.end() )

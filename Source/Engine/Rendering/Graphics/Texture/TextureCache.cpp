@@ -985,7 +985,7 @@ namespace sw
                     const auto         it      = frameDemandMap.find( request._key );
                     const bool         bKnown  = it != frameDemandMap.end() && it->second._screenSize > 0.0f;
                     request._priority          = bKnown ? it->second._priority : Priority::Lowest;
-                    keys.push_back( TextureUpgradeOrderKey{ queueIndex, bKnown ? it->second._screenSize : 0.0f, request._priority, demotionKeyMap.find( request._key ) != demotionKeyMap.end() } );
+                    keys.push_back( TextureUpgradeOrderKey{ queueIndex, bKnown ? it->second._screenSize : 0.0f, request._priority, ContainerUtil::contains( demotionKeyMap, request._key ) } );
                 }
                 TextureStreamingPolicy::sortUpgradeOrder( keys );
                 vector<TextureMipRequest>& sortedList = _impl->_scratchUpgradeSortedList;
@@ -1193,7 +1193,7 @@ namespace sw
                 const TextureStreamingCandidate& candidate = candidates[decision._candidateIndex];
                 const string&                    key       = *keys[decision._candidateIndex];
                 const bool                       bDemote   = decision._targetFirstMip > candidate._residentFirstMip;
-                if ( queuedMap.find( key ) != queuedMap.end() )
+                if ( ContainerUtil::contains( queuedMap, key ) )
                     continue;
                 newList.push_back( TextureMipRequest{ key, decision._targetFirstMip, candidate._mipCount - decision._targetFirstMip, Priority::Lowest } );
                 if ( bDemote )
@@ -1208,7 +1208,7 @@ namespace sw
             }
             for ( const TextureMipRequest& restore : restores )
             {
-                if ( queuedMap.find( restore._key ) != queuedMap.end() )
+                if ( ContainerUtil::contains( queuedMap, restore._key ) )
                     continue;
                 newList.push_back( restore );
                 promotedKeys.push_back( restore._key );
@@ -1400,7 +1400,7 @@ namespace sw
         const ScopedMemoryTag    memoryScope{ kMemoryTag }; // 칸과 텍스처 객체는 캐시의 것이다(픽셀 바이트는 부른 쪽이 잡아 넘긴 블록 그대로다)
         const string             key = AssetIndex::toCacheKey( relativePath );
         UniqueLock<shared_mutex> lock{ _impl->_mutex };
-        if ( _impl->_entryTable.find( key ) != _impl->_entryTable.end() )
+        if ( ContainerUtil::contains( _impl->_entryTable, key ) )
             return false;
         Impl::Entry& entry = _impl->_entryTable.getOrCreate( key );
         entry._texture     = make_unique<Texture2D>();

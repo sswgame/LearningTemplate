@@ -52,6 +52,7 @@ namespace sw
     };
 
     /** @brief `CheckpointState::activate` 의 결과입니다. */
+    ENUM()
     enum class CheckpointActivation : uint8
     {
         Activated = 0,  ///< 처음 켰고 부활 지점이 됐다

@@ -21,6 +21,7 @@
 namespace sw
 {
     /** @brief RESP2 값의 종류입니다. `$-1` 과 `*-1` 은 둘 다 `Null` 입니다. */
+    ENUM()
     enum class RESPValueType : uint8
     {
         SimpleString = 0,

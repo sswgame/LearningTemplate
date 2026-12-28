@@ -21,7 +21,7 @@ namespace sw
             // 탐지기 자신에게 이 잠금을 알리지 않는다 — 알리면 얻은 뒤의 기록이 같은 잠금을 다시 잡는다(탐지기의 훅과 같은 가드).
             const ScopedMutexHookReentry hookGuard;
             ScopedLock<mutex>       lock{ detector._mutex };
-            return detector._threadStateMap.find( threadID ) != detector._threadStateMap.end();
+            return ContainerUtil::contains( detector._threadStateMap, threadID );
         }
     };
 } // namespace sw

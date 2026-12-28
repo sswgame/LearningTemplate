@@ -6,9 +6,12 @@
 #pragma once
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw::editor
 {
     /** @brief `MeshModifierParamValue` 의 어느 칸을 쓰는지입니다. */
+    ENUM()
     enum class MeshModifierStorageType : uint8
     {
         Scalar = 0, ///< `_value._x`

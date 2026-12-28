@@ -42,6 +42,7 @@ namespace sw
     };
 
     /** @brief 매개변수 값의 꼴입니다(`CustomizationValue` 의 어느 칸을 어떻게 쓰는지). */
+    ENUM()
     enum class CustomizationValueType : uint8
     {
         Number = 0, ///< 수 하나(`_number._x`)
@@ -231,6 +232,7 @@ namespace sw
     };
 
     /** @brief 스키마 판 올림의 단계 종류입니다(`<Migration>` 의 자식 원소 이름). */
+    ENUM()
     enum class CustomizationMigrationType : uint8
     {
         Rename = 0,          ///< `<Rename from to/>` — 매개변수 이름을 바꾼다

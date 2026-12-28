@@ -23,6 +23,7 @@
 namespace sw
 {
     /** @brief 족보입니다. 아래로 갈수록 약하고 위로 갈수록 셉니다. */
+    ENUM()
     enum class PokerHandRank : uint8
     {
         HighCard = 0,
@@ -170,6 +171,7 @@ namespace sw
     };
 
     /** @brief `PokerTable` 이 다음 자리를 찾을 때 거르는 조건입니다. */
+    ENUM()
     enum class PokerSeatFilter : uint8
     {
         InHand = 0, ///< 핸드에 남은(폴드하지 않은) 자리

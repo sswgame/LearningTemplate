@@ -14,11 +14,14 @@
 
 #include "Engine/Text/Localization/TimeZoneInfo.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     namespace
     {
         /** @brief 패턴을 한 번 훑는 동안 하는 일입니다. 포맷, 검사, 이름 모으기, 텍스트 조각 바꾸기가 같은 파서를 씁니다. */
+        ENUM()
         enum class TextParseMode : uint8
         {
             Format = 0, ///< 고른 분기만 풀어 씁니다.
@@ -27,6 +30,7 @@ namespace sw
         };
 
         /** @brief 분기를 고르는 인자의 종류입니다. */
+        ENUM()
         enum class TextChoiceType : uint8
         {
             Select = 0, ///< 값(글)과 같은 이름의 분기
@@ -657,3 +661,5 @@ namespace sw
         return rebuilt;
     }
 } // namespace sw
+
+#include "TextFormatter.cpp.gen.inl"

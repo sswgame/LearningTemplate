@@ -10,6 +10,8 @@
 
 #include "Editor/Base/Workspace/Play/EditorSessionPolicy.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 #include <type_traits>
 #include <utility>
 
@@ -45,6 +47,7 @@ namespace sw::editor
      * @details Godot 의 도크 기본 슬롯, 언리얼 탭 스포너의 기본 레이아웃과 같다. 배치가 패널 제목을 문자열로 따로 적어 두면
      *          제목이 바뀐 패널이 말없이 떠 있는 창이 된다(프리팹 오버라이드 도구가 큰 창으로 씬 뷰를 덮었다). 그래서 배치는 등록된 패널의 제목만 쓴다.
      */
+    ENUM()
     enum class EditorDockSlot : uint8
     {
         Floating = 0, ///< 도킹하지 않고 떠 있는 창으로 연다
@@ -57,6 +60,7 @@ namespace sw::editor
     };
 
     /** @brief 패널을 만든 직후의 열림 상태입니다. 필요할 때 여는 도구는 `Closed` 입니다. */
+    ENUM()
     enum class EditorPanelOpenState : uint8
     {
         Open,

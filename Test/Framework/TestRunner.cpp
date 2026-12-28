@@ -935,7 +935,7 @@ namespace sw::test
                 return; // 빼기 패턴은 맞는 케이스가 없어도 된다(뺄 것이 없을 뿐이다)
             const vector<const TestCaseRegistration*>& cases = registry._registration.getItems();
             const bool  bMatched = ContainerUtil::containsIf( cases, [pattern]( const TestCaseRegistration* pCase )
-             { return pCase->_bChildRole == false && matchesFilter( pattern, pCase->_pName, pCase->_params._tags ); } );
+             { return pCase->_bChildRole == false && matchesFilter( pattern, pCase->_pName, pCase->_params._pTags ); } );
             if ( bMatched == false )
                 unmatchedList.emplace_back( pattern );
         } );
@@ -1026,7 +1026,7 @@ namespace sw::test
             ScopedLock<mutex> lock{ registry._mutex };
             for ( const TestCaseRegistration* pCase : registry._registration.getItems() )
             {
-                const bool bListed = pCase->_bChildRole == false && matchesFilter( filter, pCase->_pName, pCase->_params._tags ) && TestRunnerInternal::isInSourceFolder( pCase->_location.file_name(), folder );
+                const bool bListed = pCase->_bChildRole == false && matchesFilter( filter, pCase->_pName, pCase->_params._pTags ) && TestRunnerInternal::isInSourceFolder( pCase->_location.file_name(), folder );
                 if ( bListed )
                     names.emplace_back( pCase->_pName );
             }
@@ -1092,7 +1092,7 @@ namespace sw::test
                 // 자식 실행은 그 역할 하나만, 평소 실행은 자식 역할을 빼고 고른다.
                 const bool bSelected = bChildRun    ? ( pCase->_bChildRole && params._childRole == pCase->_pName )
                                      : bIsolatedRun ? ( pCase->_bChildRole == false && params._isolatedCase == pCase->_pName )
-                                                    : ( pCase->_bChildRole == false && matchesFilter( params._filter, pCase->_pName, pCase->_params._tags ) &&
+                                                    : ( pCase->_bChildRole == false && matchesFilter( params._filter, pCase->_pName, pCase->_params._pTags ) &&
                                                         getShardOf( pCase->_pName, params._shardCount ) == params._shardIndex &&
                                                         Internal::isInSourceFolder( pCase->_location.file_name(), params._sourceFolder ) );
                 if ( bSelected )
@@ -1137,14 +1137,14 @@ namespace sw::test
         if ( params._bRunDisabled == false )
         {
             const auto isDisabled = []( const TestCaseRegistration* pCase )
-            { return pCase->_params._disabledReason != nullptr; };
+            { return pCase->_params._pDisabledReason != nullptr; };
             std::copy_if( cases.begin(), cases.end(), std::back_inserter( disabledList ), isDisabled );
             VectorUtil::removeIf( cases, isDisabled );
         }
         for ( const TestCaseRegistration* pCase : disabledList )
         {
             StringBuilder<constant::buffer::kMax256> output;
-            output.appendFormat( "[ DISABLED ] %# - %#", pCase->_pName, pCase->_params._disabledReason );
+            output.appendFormat( "[ DISABLED ] %# - %#", pCase->_pName, pCase->_params._pDisabledReason );
             Internal::writeLine( output.view() );
         }
         // 빈 샤드는 실패가 아니다 — 케이스가 몫보다 적으면 빈 몫이 생긴다. 빈 거르개는 실패다.
@@ -1415,7 +1415,7 @@ namespace sw::test
                 writer.key( AutomationReportKey::kName );
                 writer.valueString( pDisabled->_pName );
                 writer.key( AutomationReportKey::kReason );
-                writer.valueString( pDisabled->_params._disabledReason );
+                writer.valueString( pDisabled->_params._pDisabledReason );
                 writer.endObject();
             }
             writer.endArray();

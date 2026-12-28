@@ -14,6 +14,8 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     enum class AutomationStepReadiness : uint8;
@@ -28,6 +30,7 @@ namespace sw
     class VirtualInputScript;
 
     /** @brief 단계가 시나리오를 바로 끝낼 때의 까닭입니다. 실행기가 종료 코드로 번역한다. */
+    ENUM()
     enum class AutomationStepEnd : uint8
     {
         Pass, ///< 통과로 끝냅니다(실패가 적혀 있으면 실패가 됩니다).

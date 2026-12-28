@@ -101,7 +101,7 @@ namespace
 /**
  * @brief [DelegateBenchTest] 구독 10 · 100 · 1000 개의 걸기 · 방송 · 풀기를 잠금 없는 방송과 잠금 있는 방송에서 잽니다.
  */
-SW_TEST_CASE( DelegateBenchTest, MulticastCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
+SW_TEST_CASE( DelegateBenchTest, MulticastCost, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     using Internal = DelegateBenchInternal;
     Internal::measureMulticast<MulticastDelegate<void( uint32 )>>( "unlocked" );

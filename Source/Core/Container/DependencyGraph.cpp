@@ -75,8 +75,9 @@ namespace sw
     } // namespace
 
     DependencyGraph::DependencyGraph( uint32 nodeCount )
-        : _dependencies( nodeCount )
+        : _dependencies{}
     {
+        _dependencies.resize( nodeCount );
     }
 
     void DependencyGraph::addDependency( uint32 node, uint32 dependency )

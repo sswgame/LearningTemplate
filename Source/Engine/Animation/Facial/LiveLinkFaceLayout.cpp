@@ -141,7 +141,7 @@ namespace sw
             }
             for ( const LiveLinkFaceChannelWeight& channel : expression._channels )
             {
-                if ( channelIndexMap.find( channel._channel ) == channelIndexMap.end() )
+                if ( ContainerUtil::contains( channelIndexMap, channel._channel ) == false )
                 {
                     SW_LOG_ERROR_ID( "LiveLinkFace.LiveLinkFaceMapping3", "Live Link Face mapping '%#': expression '%#' names channel '%#' that the packet layout does not have", sourceLabel,
                                      expression._expression.c_str(), channel._channel.c_str() );

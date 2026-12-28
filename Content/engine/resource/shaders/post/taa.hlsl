@@ -28,7 +28,7 @@ static const float kClipEpsilon          = 1.0e-5f;                       // 상
 struct TemporalAA
 {
     static float3 toYCoCg( float3 rgb );
-    static float3 toRgb( float3 yCoCg );
+    static float3 toRGB( float3 yCoCg );
     static float3 sampleHistoryCatmullRom( float2 uv );
     static float3 clipToBox( float3 history, float3 boxMin, float3 boxMax );
 };
@@ -38,7 +38,7 @@ static float3 TemporalAA::toYCoCg( float3 rgb )
     return float3( dot( rgb, float3( 0.25f, 0.5f, 0.25f ) ), dot( rgb, float3( 0.5f, 0.0f, -0.5f ) ), dot( rgb, float3( -0.25f, 0.5f, -0.25f ) ) );
 }
 
-static float3 TemporalAA::toRgb( float3 yCoCg )
+static float3 TemporalAA::toRGB( float3 yCoCg )
 {
     return float3( yCoCg.x + yCoCg.y - yCoCg.z, yCoCg.x + yCoCg.z, yCoCg.x - yCoCg.y - yCoCg.z );
 }
@@ -141,17 +141,17 @@ float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
     // 재투영 — 이 픽셀이 지난 프레임에 있던 화면 자리. 그린 픽셀은 화면 속도, 하늘은 카메라 재투영이다(고르기는 값 선택 — early-return 없음).
     float        prevW;
     const float  centerDepth = PassTexture::sampleDepthPoint( input._uv ).r;
-    const float2 cameraUv    = Transform::computeCameraPreviousUv( input._uv, centerDepth, prevW );
+    const float2 cameraUV    = Transform::computeCameraPreviousUV( input._uv, centerDepth, prevW );
     const float2 velocity    = PassTexture::sampleVelocityPoint( input._uv + closestOffset );
     const bool   bSky        = closestDepth >= kSkyDepth;
-    const float2 prevUv      = bSky ? cameraUv : input._uv - velocity;
+    const float2 previousUV  = bSky ? cameraUV : input._uv - velocity;
     const bool   bInFront    = bSky == false || prevW > 0.0f;
-    const bool   bOnScreen   = bInFront && all( prevUv >= 0.0f ) && all( prevUv <= 1.0f );
+    const bool   bOnScreen   = bInFront && all( previousUV >= 0.0f ) && all( previousUV <= 1.0f );
 
     // 히스토리는 지난 프레임의 사각형 배율로 읽는다(sampleAlbedoPrevious). 자른 뒤 RGB 로 되돌려 섞는다. 속도는 출력 픽셀로 잰다.
-    const float3 historyYCoCg   = TemporalAA::clipToBox( TemporalAA::toYCoCg( TemporalAA::sampleHistoryCatmullRom( prevUv ) ), boxMin, boxMax );
-    const float3 history        = TemporalAA::toRgb( historyYCoCg );
-    const float  velocityPixels = length( ( input._uv - prevUv ) * PassTexture::getPassRectSize().xy );
+    const float3 historyYCoCg   = TemporalAA::clipToBox( TemporalAA::toYCoCg( TemporalAA::sampleHistoryCatmullRom( previousUV ) ), boxMin, boxMax );
+    const float3 history        = TemporalAA::toRGB( historyYCoCg );
+    const float  velocityPixels = length( ( input._uv - previousUV ) * PassTexture::getPassRectSize().xy );
     // YCoCg 의 Y 가 휘도다. 업스케일이면 이번 표본이 출력 픽셀에서 먼 만큼 기록을 더 믿는다.
     const float blend  = TemporalMath::computeHistoryWeight( currentYCoCg.x, historyYCoCg.x, velocityPixels, kMinHistoryWeight, kMaxHistoryWeight, kVelocityRejectPixels );
     const float scaled = bUpscale ? TemporalMath::computeUpscaledHistoryWeight( blend, coverage ) : blend;

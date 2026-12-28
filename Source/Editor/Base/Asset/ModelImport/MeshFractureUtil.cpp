@@ -666,7 +666,7 @@ namespace sw::editor
                         {
                             for ( const MeshVertex& vertex : triangles[index]._vertices )
                             {
-                                bInnerPoint = bInnerPoint || onLoopMap.find( makePointKey( vertex.getPosition() ) ) == onLoopMap.end();
+                                bInnerPoint = bInnerPoint || ContainerUtil::contains( onLoopMap, makePointKey( vertex.getPosition() ) ) == false;
                             }
                         }
                         if ( bInnerPoint )
@@ -787,7 +787,7 @@ namespace sw::editor
                         {
                             const uint64 from = makePointKey( triangles[index]._vertices[corner].getPosition() );
                             const uint64 to   = makePointKey( triangles[index]._vertices[( corner + 1 ) % 3].getPosition() );
-                            if ( edgeMap.find( makeEdgeKey( to, from ) ) == edgeMap.end() )
+                            if ( ContainerUtil::contains( edgeMap, makeEdgeKey( to, from ) ) == false )
                                 nextMap[from].push_back( to );
                         }
                     }
@@ -802,7 +802,7 @@ namespace sw::editor
                     unordered_map<uint64, uint8> usedMap;
                     for ( const auto& [start, toList] : nextMap )
                     {
-                        if ( usedMap.find( start ) != usedMap.end() )
+                        if ( ContainerUtil::contains( usedMap, start ) )
                             continue;
                         vector<uint64> loopKeys;
                         uint64         current = start;
@@ -835,7 +835,7 @@ namespace sw::editor
                 {
                     const auto iterSurfaceUse = _surfaceUseMap.find( key );
                     const bool bSurfaceUses   = iterSurfaceUse != _surfaceUseMap.end() && iterSurfaceUse->second != SW_FALSE;
-                    return _keepMap.find( key ) == _keepMap.end() && bSurfaceUses == false;
+                    return ContainerUtil::contains( _keepMap, key ) == false && bSurfaceUses == false;
                 }
 
                 /** @brief 그룹 삼각형이 쓰는 점을 모두 남길 점으로 표시합니다. */
@@ -1031,7 +1031,7 @@ namespace sw::editor
                         {
                             const uint32 from = inoutFaces[face]._indices[corner];
                             const uint32 to   = inoutFaces[face]._indices[( corner + 1 ) % 3];
-                            if ( edgeFaceMap.find( ( static_cast<uint64>( to ) << 32 ) | from ) == edgeFaceMap.end() )
+                            if ( ContainerUtil::contains( edgeFaceMap, ( static_cast<uint64>( to ) << 32 ) | from ) == false )
                                 horizons.emplace_back( from, to );
                         }
                     }

@@ -15,9 +15,12 @@
 
 #include "Engine/Base/Frame/EngineFrameHooks.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /** @brief 시작 인자가 찍는 사진의 종류입니다(비트). `-gv_screenshotQuit` 은 요청한 종류가 모두 끝나야 앱을 끝냅니다. */
+    ENUM()
     enum class StartupCaptureType : uint32
     {
         GameView = 1u << 0, ///< `-gv_screenshot` — 이 서브시스템이 렌더 스레드에 맡긴다.

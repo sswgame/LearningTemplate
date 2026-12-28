@@ -15,9 +15,12 @@
 #include "Editor/Shell/Widget/PropertyGrid/Model/PropertyGridComponentChoice.h"
 #include "Editor/Shell/Widget/PropertyGrid/Model/PropertyGridLayout.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw::editor
 {
     /** @brief 값 행이 그리는 모양입니다. 그리기 확장(`IPropertyDrawer`)이 걸린 타입은 확장이 먼저 그리고, 확장이 맡지 않으면 이 종류대로 그립니다. */
+    ENUM()
     enum class PropertyRowType : uint8
     {
         Category,      ///< 카테고리 머리(접고 펴는 머리 하나 — 아래 행은 그 표에 든다)
@@ -36,6 +39,7 @@ namespace sw::editor
     };
 
     /** @brief 자식 행(깊이 1 이상)이 부모 칸 안에서 놓이는 모양입니다. 깊이 0 행은 `None`(표의 한 줄)입니다. */
+    ENUM()
     enum class PropertyRowChild : uint8
     {
         None,     ///< 표의 한 줄(이름 칸 + 값 칸)
@@ -127,6 +131,7 @@ namespace sw::editor
     };
 
     /** @brief 이번 프레임의 모두 펼치기 · 접기 요청입니다(보기 옵션 메뉴). */
+    ENUM()
     enum class OpenAllRequest : uint8
     {
         None,

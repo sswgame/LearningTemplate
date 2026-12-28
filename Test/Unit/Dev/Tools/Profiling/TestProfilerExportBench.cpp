@@ -107,7 +107,7 @@ namespace
 } // namespace
 
 /** @brief [ProfilerExportBenchTest] 타임라인 사건 10 만 · 100 만 개의 트레이스 JSON 변환(`ProfilerTraceFile::makeTraceJSON`) 비용입니다. */
-SW_TEST_CASE( ProfilerExportBenchTest, TraceJSONCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
+SW_TEST_CASE( ProfilerExportBenchTest, TraceJSONCost, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     using Internal = ProfilerExportBenchInternal;
     SW_EXPECT_TRUE( Internal::measureTrace( 100000 ) );
@@ -115,7 +115,7 @@ SW_TEST_CASE( ProfilerExportBenchTest, TraceJSONCost, ._tags = "bench", ._disabl
 }
 
 /** @brief [ProfilerExportBenchTest] 자원 1 천 · 10 만 개의 메모리 스냅숏 찍기와 CSV 쓰기 비용입니다. */
-SW_TEST_CASE( ProfilerExportBenchTest, MemorySnapshotCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
+SW_TEST_CASE( ProfilerExportBenchTest, MemorySnapshotCost, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     using Internal = ProfilerExportBenchInternal;
     SW_EXPECT_TRUE( Internal::measureSnapshot( 1000 ) );

@@ -153,9 +153,9 @@ namespace sw
     } // namespace
 
     MinigameSubsystem::MinigameSubsystem( SubsystemCollection& gameScope, const GamePack& packConfig, IGameStateHost& owner )
-        : _gameScope( gameScope )
-        , _gamePack( packConfig )
-        , _owner( owner )
+        : _gameScope{ gameScope }
+        , _gamePack{ packConfig }
+        , _owner{ owner }
         , _stack{}
         , _pActive{ nullptr }
         , _pReturning{ nullptr }

@@ -210,7 +210,8 @@ SW_TEST_CASE( CaptureFieldTest, HeldBodyIDIsRecordedOnCapture )
     vector<uint64> recordedList;
     SW_REQUIRE_TRUE( ComponentStateCodec::captureObject( pField->getOwner(), bytes, &recordedList ) );
     // 몸 기록의 id 와 쥔 자리의 열쇠, 두 번이다
-    SW_EXPECT_EQUAL( 2, static_cast<int32>( std::count( recordedList.begin(), recordedList.end(), pCrate->getOwner().getObjectID() ) ) );
+    SW_EXPECT_EQUAL( 2, ContainerUtil::countIf( recordedList, [pCrate]( const uint64 objectID )
+                        { return objectID == pCrate->getOwner().getObjectID(); } ) );
 }
 
 SW_TEST_CASE( CaptureFieldTest, HomingShotPicksTheTargetAheadOfIt )

@@ -53,21 +53,21 @@ namespace sw
         uint32 getVersion( EngineConstantBuffer buffer ) const { return _bufferVersions[buffer]; }
 
         /** @brief float4x4 값을 이름으로 설정합니다(upsert). */
-        void setMatrix( hashed_string name, const float4x4& value );
+        void setMatrix( const hashed_string& name, const float4x4& value );
         /** @brief float4 값을 이름으로 설정합니다. */
-        void setFloat4( hashed_string name, const float4& value );
+        void setFloat4( const hashed_string& name, const float4& value );
         /** @brief float32 값을 이름으로 설정합니다. */
-        void setFloat( hashed_string name, float32 value );
+        void setFloat( const hashed_string& name, float32 value );
         /** @brief uint 값을 이름으로 설정합니다. */
-        void setUint( hashed_string name, uint32 value );
+        void setUint( const hashed_string& name, uint32 value );
         /** @brief 원시 바이트 값을 이름으로 설정합니다. */
-        void setBytes( hashed_string name, const void* pData, uint32 byteSize );
+        void setBytes( const hashed_string& name, const void* pData, uint32 byteSize );
 
         /** @brief 이름으로 값을 찾습니다(없으면 nullptr). */
-        const uint8* find( hashed_string name, uint32& outSize ) const;
+        const uint8* find( const hashed_string& name, uint32& outSize ) const;
 
         /** @brief 이름의 값을 지웁니다(없으면 아무것도 하지 않습니다). 지우면 셰이더는 그 칸을 0 으로 읽습니다. */
-        void remove( hashed_string name );
+        void remove( const hashed_string& name );
 
     private:
         struct Entry

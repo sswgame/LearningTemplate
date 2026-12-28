@@ -147,7 +147,7 @@ namespace sw
                 const PrefabNestedPart* pPart = registry.findNestedPart( go.getObjectID() );
                 if ( pPart == nullptr )
                     return false;
-                const bool bOwnerRespawns = prefabSourceMap.find( pPart->_ownerObjectID ) != prefabSourceMap.end() || registry.findNestedPart( pPart->_ownerObjectID ) != nullptr;
+                const bool bOwnerRespawns = ContainerUtil::contains( prefabSourceMap, pPart->_ownerObjectID ) || registry.findNestedPart( pPart->_ownerObjectID ) != nullptr;
                 return bOwnerRespawns && registry.isAttachedNestedPart( &go );
             }
 
@@ -174,7 +174,7 @@ namespace sw
                         continue;
                     if ( isRespawnedNestedPart( registry, prefabSourceMap, *pGo ) )
                         outRespawnedSet.insert( pGo->getObjectID() );
-                    else if ( prefabSourceMap.find( pGo->getObjectID() ) == prefabSourceMap.end() )
+                    else if ( ContainerUtil::contains( prefabSourceMap, pGo->getObjectID() ) == false )
                         outDetachedPrefabMap[pGo->getObjectID()] = Scene::PlacedPrefab{ pPart->_prefabPath, pPart->_sourceHash };
                 }
             }
@@ -192,7 +192,7 @@ namespace sw
                 for ( const auto& [objectID, placed] : instancePrefabMap )
                 {
                     const GameObject* pInstance = objects.findGameObjectByID( objectID );
-                    if ( pInstance == nullptr || memberSet.find( objectID ) != memberSet.end() )
+                    if ( pInstance == nullptr || ContainerUtil::contains( memberSet, objectID ) )
                         continue;
                     const shared_ptr<const PrefabAsset> pPrefab = prefabs.loadPrefab( placed._path );
                     if ( pPrefab == nullptr )
@@ -454,12 +454,9 @@ namespace sw
                     SW_LOG_ERROR_ID( "Scene.NestedPartOverridesCould3", "Nested part overrides of '%#' could not be written - its parts are saved as the prefab has them", outNode._name );
                 return outNode._embeddedXML.empty() == false || outNode._prefab.empty() == false;
             }
-        };
 
-        struct SceneFileIDMarkInternal
-        {
             /** @brief @p fileID 에 @p mark 비트가 서 있으면 true 입니다. */
-            static bool has( const unordered_map<uint64, SceneFileIDMark>& markMap, uint64 fileID, SceneFileIDMark mark )
+            static bool hasFileIDMark( const unordered_map<uint64, SceneFileIDMark>& markMap, uint64 fileID, SceneFileIDMark mark )
             {
                 const auto iter = markMap.find( fileID );
                 return iter != markMap.end() && EnumUtil::hasAnyFlag( iter->second, mark );
@@ -948,7 +945,7 @@ namespace sw
 
     void Scene::registerReferenceResolver( NodeBuildContext& context ) const
     {
-        context._batch.setExternalResolver( SW_DELEGATE_LAMBDA( SavedObjectResolver, [this]( uint64 fileID, hashed_string name )
+        context._batch.setExternalResolver( SW_DELEGATE_LAMBDA( SavedObjectResolver, [this]( uint64 fileID, const hashed_string& name )
         { return findReferenceTarget( fileID, name ); } ) );
     }
 
@@ -1133,13 +1130,13 @@ namespace sw
             CameraComponent* pCamera = pGo->getComponent<CameraComponent>();
             if ( pCamera != nullptr && pCamera->getRole() == CameraRole::Viewport )
                 return;
-            if ( inputs._respawnedPartSet.find( pGo->getObjectID() ) != inputs._respawnedPartSet.end() )
+            if ( ContainerUtil::contains( inputs._respawnedPartSet, pGo->getObjectID() ) )
                 return; // 바깥 프리팹 인스턴스가 로드할 때 다시 스폰한다
-            if ( _instanceMemberMap.find( pGo->getObjectID() ) != _instanceMemberMap.end() )
+            if ( ContainerUtil::contains( _instanceMemberMap, pGo->getObjectID() ) )
                 return; // 앵커가 로드할 때 다시 펼친다. 덮어쓴 것은 앵커의 `<Part>` 로 적는다
             if ( subLevels.isSubLevelObject( pGo->getObjectID() ) )
                 return; // 실행 중에 더한 하위 레벨은 이 씬 파일의 것이 아니다(세이브가 따로 싣는다)
-            if ( _stateHeldNodeMap.find( _fileIDTable.findFileID( pGo->getObjectID() ) ) != _stateHeldNodeMap.end() )
+            if ( ContainerUtil::contains( _stateHeldNodeMap, _fileIDTable.findFileID( pGo->getObjectID() ) ) )
                 return; // 상태를 얹지 못한 오브젝트는 읽은 원문을 아래에서 쓴다
             SceneDocument::GameObjectNode node{};
             if ( SceneInternal::writeGameObjectNode( pGo, _prefabSourceMap, inputs, saveParams, node ) )
@@ -1315,7 +1312,7 @@ namespace sw
             const GameObject*     pMember  = _objectManager->findGameObjectByID( objectID );
             uint64                topAnchorFileID{ 0 };
             string_view           relativePath;
-            const bool            bStateApplied = pMember != nullptr && _stateHeldNodeMap.find( _fileIDTable.findFileID( objectID ) ) == _stateHeldNodeMap.end();
+            const bool            bStateApplied = pMember != nullptr && ContainerUtil::contains( _stateHeldNodeMap, _fileIDTable.findFileID( objectID ) ) == false;
             if ( bStateApplied == false || SceneDocument::splitInstancePartPath( member._partPath, topAnchorFileID, relativePath ) == false )
                 continue; // 상태를 얹지 못한 멤버는 위에서 읽은 덮어쓰기를 그대로 적었다
             const auto topAnchorIt = objectIDByFileID.find( topAnchorFileID );
@@ -1396,7 +1393,7 @@ namespace sw
         for ( const auto& [anchorObjectID, instance] : _sceneInstanceMap )
         {
             const auto anchorFileIt   = savedIDMap.find( anchorObjectID );
-            const bool bNested        = _instanceMemberMap.find( anchorObjectID ) != _instanceMemberMap.end();
+            const bool bNested        = ContainerUtil::contains( _instanceMemberMap, anchorObjectID );
             const bool bWritesNothing = instance._loadedOverrideXML.empty() || bNested; // 중첩 앵커의 것은 내부 씬이 든다
             if ( bWritesNothing || anchorFileIt == savedIDMap.end() )
                 continue;
@@ -1406,7 +1403,7 @@ namespace sw
                 continue; // 둘 다 로드가 알린 것이다
             for ( PrefabPartOverride& loaded : loadedParts )
             {
-                if ( pInner->_nodeByPath.find( loaded._partPath ) == pInner->_nodeByPath.end() )
+                if ( ContainerUtil::contains( pInner->_nodeByPath, loaded._partPath ) == false )
                     outAnchorPartMap[anchorFileIt->second].push_back( std::move( loaded ) );
             }
         }
@@ -1543,7 +1540,7 @@ namespace sw
 
     void SceneFileIDTable::recordUsed( uint64 fileID )
     {
-        if ( fileID > _maxUsedFileID && SceneFileIDMarkInternal::has( _fileIDMarkMap, fileID, SceneFileIDMark::Wide ) == false )
+        if ( fileID > _maxUsedFileID && SceneInternal::hasFileIDMark( _fileIDMarkMap, fileID, SceneFileIDMark::Wide ) == false )
             _maxUsedFileID = fileID;
     }
 
@@ -1560,7 +1557,7 @@ namespace sw
 
     bool SceneFileIDTable::isHeld( uint64 fileID ) const
     {
-        return fileID != 0 && SceneFileIDMarkInternal::has( _fileIDMarkMap, fileID, SceneFileIDMark::Held );
+        return fileID != 0 && SceneInternal::hasFileIDMark( _fileIDMarkMap, fileID, SceneFileIDMark::Held );
     }
 
     void SceneFileIDTable::erase( uint64 objectID )
@@ -1828,7 +1825,7 @@ namespace sw
 
     bool Scene::setGameObjectDataLayers( const uint64 objectID, vector<string> layers )
     {
-        if ( _instanceMemberMap.find( objectID ) != _instanceMemberMap.end() )
+        if ( ContainerUtil::contains( _instanceMemberMap, objectID ) )
             return false;
         VectorUtil::sortUnique( layers );
         _objectDataLayerTable.set( objectID, std::move( layers ) );

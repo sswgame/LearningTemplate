@@ -214,7 +214,7 @@ namespace sw::editor
                     const cgltf_node* pNode = stacks.back();
                     stacks.pop_back();
                     const auto itSlot = jointSlotMap.find( pNode );
-                    if ( itSlot != jointSlotMap.end() && outJointBoneMap.find( pNode ) == outJointBoneMap.end() )
+                    if ( itSlot != jointSlotMap.end() && ContainerUtil::contains( outJointBoneMap, pNode ) == false )
                     {
                         const cgltf_node* pParentJoint = ModelImportAnimation::findJointAncestor( *pNode, jointSlotMap );
                         const auto        itParent     = pParentJoint != nullptr ? outJointBoneMap.find( pParentJoint ) : outJointBoneMap.end();

@@ -12,6 +12,8 @@
 #include "Core/Container/vector.h"
 #include "Core/CoreFwd.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     class FrameProfilerSubsystem;
@@ -24,6 +26,7 @@ namespace sw::editor
      * @enum ProfilerScopeType
      * @brief 구간의 종류입니다. 테이블을 나누는 기준입니다.
      */
+    ENUM()
     enum class ProfilerScopeType : uint8
     {
         CPU,     ///< 시간 구간(`SW_PROFILE_SCOPE`). 값의 단위는 마이크로초

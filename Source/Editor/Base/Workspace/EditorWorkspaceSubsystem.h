@@ -25,6 +25,8 @@
 #include "Editor/Base/Workspace/Undo/EditorDocument.h"
 #include "Editor/Base/Workspace/View/GizmoOperation.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     class Component;
@@ -79,6 +81,7 @@ namespace sw::editor
     using EditorAssetsMovedDelegate = Delegate<void( const EditorAssetMoveEvent& )>;
 
     /** @brief UI(메뉴 · 파일 대화상자 · 콘텐츠 브라우저)가 게임 단계에 넘기는 씬 파일 요청의 종류입니다. */
+    ENUM()
     enum class EditorSceneFileRequestType : uint8
     {
         Open,          ///< 씬 열기(미저장 확인을 거친다 — `EditorSceneFileCommands::tryOpenScene`)

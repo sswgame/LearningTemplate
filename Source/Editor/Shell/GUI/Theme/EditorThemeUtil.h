@@ -220,7 +220,7 @@ namespace sw::editor
     {
     public:
         constexpr explicit EditorPx( float32 logical )
-            : _logical( logical ) {}
+            : _logical{ logical } {}
 
         /** @brief 지금 DPI 배율을 곱한 화면 px 입니다. */
         [[nodiscard]] float32 toScreen() const { return _logical * EditorThemeUtil::getDPIScale(); }

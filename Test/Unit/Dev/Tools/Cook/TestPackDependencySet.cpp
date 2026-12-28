@@ -1108,7 +1108,7 @@ SW_TEST_CASE( PackReachabilityTest, RealPackRulesKeepRedirectTables )
  * @brief [CookBenchTest] 맵 100 · 1 천 · 1 만 개(맵마다 메시 하나를 가리킨다)에서 담을 것을 고르는 비용입니다. 시간 문턱은 두지 않고 값을 로그(`CookBenchTest.DependencySelectionCost`)로 남긴다.
  * @details 재는 법은 TestCookBench.cpp 머리말과 같다. 이 파일의 메모리 입구(`Util::MemorySource`)를 써서 디스크 읽기를 빼고 그래프 걷기 · 글 풀기만 잰다.
  */
-SW_TEST_CASE( CookBenchTest, DependencySelectionCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
+SW_TEST_CASE( CookBenchTest, DependencySelectionCost, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     AssetReferenceFields params;
     SW_REQUIRE_TRUE( Util::loadRepositoryProperties( params ) );

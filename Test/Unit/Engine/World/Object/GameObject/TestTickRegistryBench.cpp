@@ -79,7 +79,7 @@ namespace
 /**
  * @brief [TickRegistryBenchTest] 모두 다시 훑기(`markAllDirty` — 타입 재바인딩 · 씬 초기화)의 비용입니다. 오브젝트 수와 선행 조건을 가진 오브젝트 비율을 바꾼다.
  */
-SW_TEST_CASE( TickRegistryBenchTest, FullRefreshCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
+SW_TEST_CASE( TickRegistryBenchTest, FullRefreshCost, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     using Internal                              = TickRegistryBenchInternal;
     const SceneEngineSubsystems services        = SceneEngineSubsystems::makeFromBoundEngine();
@@ -114,7 +114,7 @@ SW_TEST_CASE( TickRegistryBenchTest, FullRefreshCost, ._tags = "bench", ._disabl
  * @brief [TickRegistryBenchTest] 가리켜진 오브젝트 하나가 바뀌어 스테이지 전체를 다시 짓는 비용입니다. 쓰기를 보는 간선의 사슬(레벨이 사슬 길이만큼)과
  *        리더 여럿을 기다리는 팔로워(레벨 하나)를 잰다.
  */
-SW_TEST_CASE( TickRegistryBenchTest, StageRebuildCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
+SW_TEST_CASE( TickRegistryBenchTest, StageRebuildCost, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     using Internal                       = TickRegistryBenchInternal;
     const SceneEngineSubsystems services = SceneEngineSubsystems::makeFromBoundEngine();
@@ -163,7 +163,7 @@ SW_TEST_CASE( TickRegistryBenchTest, StageRebuildCost, ._tags = "bench", ._disab
 /**
  * @brief [TickRegistryBenchTest] 말단 팔로워 K 개가 바뀌어(스폰 · 컴포넌트 변경) 스테이지에서 빼고 다시 끼우는 비용입니다. 팔로워는 모두 레벨 0 의 한 스테이지에 든다.
  */
-SW_TEST_CASE( TickRegistryBenchTest, LeafEditCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
+SW_TEST_CASE( TickRegistryBenchTest, LeafEditCost, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     using Internal                       = TickRegistryBenchInternal;
     const SceneEngineSubsystems services = SceneEngineSubsystems::makeFromBoundEngine();

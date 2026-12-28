@@ -17,10 +17,10 @@ namespace sw
 {
     ScopedGameFeature::ScopedGameFeature( SubsystemCollection& gameScope, GlobalVariableManager& variables, const GamePack& packConfig, InputMap* pInputMap, const hashed_string& name,
                                           CatalogRule catalogRule )
-        : _gameScope( gameScope )
-        , _variables( variables )
-        , _gamePack( packConfig )
-        , _pInputMap( pInputMap )
+        : _gameScope{ gameScope }
+        , _variables{ variables }
+        , _gamePack{ packConfig }
+        , _pInputMap{ pInputMap }
         , _name{ name }
         , _cleanups{}
         , _follows{}

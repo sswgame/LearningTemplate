@@ -127,7 +127,7 @@ SW_TEST_CASE( TerrainLODTest, ViewCutIgnoresHysteresis )
  * @details 재는 법: Release `App --test --test-run-disabled --test-filter=TerrainLODTest.CrossingBench` 5 번, 로그(`TerrainLODTest.CrossingBench`) 값의 중앙값.
  *          60 Hz 로 한쪽 끝에서 다른 끝까지 갔다가 돌아온다 — 돌아오는 길은 들고 있던 메시를 꺼내 써야 한다. 마지막에 컷(맞은편 끝으로 순간 이동)을 두 번 한다.
  */
-SW_TEST_CASE( TerrainLODTest, CrossingBench, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다" )
+SW_TEST_CASE( TerrainLODTest, CrossingBench, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다" )
 {
     constexpr uint32                kResolution = 257;
     const test::ScopedScratchDomain domain;

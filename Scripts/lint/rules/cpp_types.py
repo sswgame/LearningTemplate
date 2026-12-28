@@ -202,6 +202,77 @@ def _find_ctor_constants(code: str, class_names: Iterable[str]) -> list[CtorCons
     return result
 
 
+PAREN_INIT_SECTION = "_parenInit"
+
+
+def find_paren_init_problems(code: str, class_names: Iterable[str], relative: str) -> list[Finding]:
+    """생성자 초기화 목록이 칸(`_x`)을 소괄호로 초기화한 자리(규칙 35). 반복자 쌍(`x.begin()` 에서 시작)은 소괄호가 맞아 뺀다."""
+    open_list = [match.end() for match in QUALIFIED_CTOR.finditer(code)]
+    for name in set(class_names):
+        open_list += [match.end() for match in _find_after_word(code, name, CALL_TAIL, "~.>:")]
+    positions: dict[int, str] = {}
+    for open_end in open_list:
+        colon = CTOR_COLON.match(code, find_param_list_end(code, open_end) + 1)
+        if colon is None:
+            continue
+        for field, expression, position in _parse_init_list(code, colon.end() - 1):
+            is_paren = code[position + len(field):].lstrip().startswith("(")
+            if field.startswith("_") and is_paren and "begin(" not in expression:
+                positions[position] = field
+    hint = f"반복자 쌍만 소괄호다(CppStyle.md Constructors and fields). 소괄호가 있어야 뜻이 맞으면 {HINT.format(PAREN_INIT_SECTION)} `경로|칸` 으로 적는다"
+    return [(get_line_of(code, position), f"`{field}( … )` 는 중괄호로 초기화한다 — {hint}", PAREN_INIT_SECTION, f"{relative}|{field}")
+            for position, field in sorted(positions.items())]
+
+
+ENUM_SECTION = "_unmarkedEnum"
+ENUM_HEAD = re.compile(r"\benum\b(?:\s+(?:class|struct)\b)?\s+(?P<name>\w+)\s*(?::\s*[\w:]+(?:\s+\w+)?)?\s*$")
+ENUM_MARKER = re.compile(r"\bENUM\s*\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)$")
+# 열거를 담아도 반사할 수 있는 여는 중괄호의 머리 — 이름공간 · 형식. 함수 본문 · 블록 안의 열거는 반사하지 못한다
+REFLECT_SCOPE = re.compile(r"(?:\bnamespace\b[^()]*|\b(?:class|struct|union)\b(?:\s+alignas\s*\([^)]*\))?(?:\s+[\w:]+)+(?:\s*<[^;()]*>)?(?:\s*:(?!:)[^;]*)?)$")
+# 반사 단계가 볼 수 없는 자리 — Core · ReflectionParser 는 반사를 쓰지 않고, 몸통 헤더는 제 열거를 반사할 수 없고, RHI 백엔드는 반사 단계가 없고, Foundation 의 .cpp 는 생성 코드를 이을 타깃이 다르다
+NOT_REFLECTED = re.compile(r"Source/(?:Core/|Programs/|Foundation/Reflection/|Engine/Rendering/Graphics/RHI/[^/]+/|Foundation/.*\.cpp$)")
+
+
+def _find_conditional_lines(code_with_macros: str) -> set[int]:
+    """`#if` 아래의 줄 번호."""
+    depth = 0
+    lines: set[int] = set()
+    for number, line in enumerate(code_with_macros.split("\n"), 1):
+        directive = line.lstrip()
+        if directive.startswith("#"):
+            directive = directive[1:].lstrip()
+            depth += 1 if directive.startswith("if") else -1 if directive.startswith("endif") else 0
+        elif depth > 0:
+            lines.add(number)
+    return lines
+
+
+def find_unmarked_enum_problems(code: str, code_with_macros: str, relative: str) -> list[Finding]:
+    """`ENUM()` 없는 열거 정의(규칙 38). 클래스 템플릿 · 함수 안 · `#if` 아래 · 이름 없는 열거는 파서가 받지 않거나 값 집합이 아니라 뺀다."""
+    if "enum" not in code or not relative.startswith("Source/") or NOT_REFLECTED.match(relative):
+        return []
+    found: list[tuple[int, str]] = []
+    stack: list[bool] = []   # 겹친 범위마다 반사할 수 있는가
+    start = 0
+    for match in re.finditer(r"[;{}]", code):
+        if match.group() == "{":
+            head = code[start:match.start()].rstrip()
+            enum = ENUM_HEAD.search(head)
+            if enum and all(stack):
+                position = start + enum.start()
+                if ENUM_MARKER.search(code[max(0, position - 400):position].rstrip()) is None:
+                    found.append((get_line_of(code, position), enum.group("name")))
+            stack.append(REFLECT_SCOPE.search(head) is not None and "template" not in head)
+        elif match.group() == "}" and stack:
+            stack.pop()
+        start = match.end()
+    if not found:
+        return []
+    conditional = _find_conditional_lines(code_with_macros)
+    hint = f"반사하지 않는 까닭이 있으면(불투명 id · 반사 단계 없는 타깃) {HINT.format(ENUM_SECTION)} `경로|이름` 으로 적는다"
+    return [(line, f"`{name}` 에 `ENUM()` 이 없다(CppStyle.md Reflection) — {hint}", ENUM_SECTION, f"{relative}|{name}") for line, name in found if line not in conditional]
+
+
 def find_property_ctor_problems(constants: Iterable[CtorConstant], classes: Mapping[str, Mapping[str, str | None]]) -> list[tuple[int, str]]:
     """
     PROPERTY 칸의 상수 기본값은 선언 자리에 둔다(CppStyle.md Constants "조절 값은 데이터다"). 생성자 초기화 목록이 PROPERTY 칸에 상수를 넣으면 짚는다.

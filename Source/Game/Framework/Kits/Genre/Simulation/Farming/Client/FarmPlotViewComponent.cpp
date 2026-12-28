@@ -32,6 +32,7 @@ namespace sw
     namespace
     {
         /** @brief 밭 칸의 모습(색)입니다. 칸 오브젝트는 그대로 두고 색만 바꾼다(`SimulationViewSync` 는 오브젝트가 서고 지는 것만 본다). 클래스의 `findFarmTileVisual` 이 쓰므로 클래스 앞에 둔다. */
+        ENUM()
         enum class FarmTileVisual : uint8
         {
             Grass = 0,

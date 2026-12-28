@@ -1897,7 +1897,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, MaterialFeatureNeedsItsPassInThePipeline 
     const vector<string> outlines{ string( kMaterialOutlineDefine ) };
     const vector<string> forwardOnlyList{ string( kMaterialForwardOnlyDefine ) };
     const vector<string> glasses{ string( kMaterialTranslucentDefine ) };
-    const auto           removePass = []( RenderPipelineAsset& asset, hashed_string type )
+    const auto           removePass = []( RenderPipelineAsset& asset, const hashed_string& type )
     {
         RenderPipelineDesc desc = asset.getDesc();
         SW_EXPECT_TRUE( VectorUtil::removeIf( desc._passes, [type]( const RenderGraphPassDesc& pass )

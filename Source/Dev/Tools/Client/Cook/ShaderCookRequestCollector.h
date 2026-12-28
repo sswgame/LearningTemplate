@@ -11,9 +11,12 @@
 
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCooker.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /** @enum ShaderRequestUse @brief 모은 셰이더 요청을 쓰는 곳입니다. */
+    ENUM()
     enum class ShaderRequestUse : uint8
     {
         Shipping,    ///< 배포본 — 보기 모드를 곱하지 않는다(쿠킹본 실행은 셰이더를 바꾸는 보기 모드를 받지 않는다, `FrameRenderer::supportsViewMode`). 메시지 변형과 편집기 셰이더도 없다

@@ -996,8 +996,8 @@ SW_TEST_CASE( StringTest, FixedStringUnorderedContainers )
     testSet.insert( sw::fixed_string<32>( "Entity_A" ) ); // 중복
 
     SW_EXPECT_EQUAL( 2u, testSet.size() );
-    SW_EXPECT_TRUE( testSet.find( sw::fixed_string<32>( "Entity_A" ) ) != testSet.end() );
-    SW_EXPECT_TRUE( testSet.find( sw::fixed_string<32>( "Entity_C" ) ) == testSet.end() );
+    SW_EXPECT_TRUE( ContainerUtil::contains( testSet, sw::fixed_string<32>( "Entity_A" ) ) );
+    SW_EXPECT_FALSE( ContainerUtil::contains( testSet, sw::fixed_string<32>( "Entity_C" ) ) );
 
     // 2) std::unordered_map
     std::unordered_map<sw::fixed_string<32>, int32> scoreMap;

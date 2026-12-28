@@ -27,7 +27,7 @@ namespace
         FadeOutComponent* _pFade{ nullptr };
 
         explicit FadeOutTestFixture( Duration duration )
-            : _pObject( _manager.createGameObject( hashed_string( "Effect" ) ) )
+            : _pObject{ _manager.createGameObject( hashed_string( "Effect" ) ) }
         {
             _pSprite = _pObject->addComponent<SpriteComponent>();
             _pSprite->setMaterialPath( "guid:2d6b17dccbd87a37e0f38e354af67a31" ); // 스프라이트 머티리얼은 필수 칸이다(sprite_2d.material)

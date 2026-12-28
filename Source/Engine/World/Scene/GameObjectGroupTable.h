@@ -20,7 +20,7 @@ namespace sw
     public:
         void clear() { _ownerMap.clear(); }
         bool empty() const { return _ownerMap.empty(); }
-        bool contains( uint64 objectID ) const { return _ownerMap.find( objectID ) != _ownerMap.end(); }
+        bool contains( uint64 objectID ) const { return ContainerUtil::contains( _ownerMap, objectID ); }
         void set( uint64 objectID, const TOwner& owner ) { _ownerMap[objectID] = owner; }
         void erase( uint64 objectID ) { _ownerMap.erase( objectID ); }
 

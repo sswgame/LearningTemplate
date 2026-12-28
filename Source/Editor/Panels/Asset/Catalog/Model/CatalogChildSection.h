@@ -9,6 +9,8 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw::editor
 {
     /** @brief 항목 아래의 원소를 짚는 경로 한 칸입니다. 열쇠가 있으면 열쇠로, 없으면 같은 이름의 형제 가운데 번호로 짚습니다. 고치면 원소 번호가 바뀌므로 번호 대신 이 값을 들고 있는다. */
@@ -43,6 +45,7 @@ namespace sw::editor
     };
 
     /** @brief 구역이 원소를 합치는 규칙입니다(`Content/engine/resource/settings/data_catalog_inheritance.xml`). */
+    ENUM()
     enum class CatalogChildSectionType : uint8
     {
         List,  ///< 규칙의 `key` 있는 칸: 원소마다 합친다. 더하기 · 지우기 · 순서

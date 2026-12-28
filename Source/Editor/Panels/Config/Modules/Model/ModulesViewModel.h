@@ -13,6 +13,8 @@
 
 #include "Engine/System/Module/ModuleCatalog.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     class AbsolutePath;
@@ -23,6 +25,7 @@ namespace sw::editor
     struct EditorModuleDetail;
 
     /** @brief 켜짐 필터입니다. */
+    ENUM()
     enum class ModuleStateFilter : uint8
     {
         All,

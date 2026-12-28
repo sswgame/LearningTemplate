@@ -8,6 +8,8 @@
 
 #include "Engine/Rendering/Graphics/Shader/Reflection/ShaderReflectionUtil.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     namespace
@@ -19,6 +21,7 @@ namespace sw
 
             struct SPIRVType
             {
+                ENUM()
                 enum class Type : uint8
                 {
                     Unknown,
@@ -121,7 +124,7 @@ namespace sw
                         return false;
                     bool         bIsArray{ false };
                     const uint32 blockTypeID = resolveBlockStruct( var._typeID, bIsArray );
-                    return blockTypeID != 0 && _bufferBlockTypeSet.find( blockTypeID ) != _bufferBlockTypeSet.end();
+                    return blockTypeID != 0 && ContainerUtil::contains( _bufferBlockTypeSet, blockTypeID );
                 }
 
                 /** @brief 그 id 가 구조체 타입이면 그 타입입니다. 아니면 nullptr 입니다. */
@@ -698,7 +701,7 @@ namespace sw
                         storagePointerSet.insert( id );
                 }
                 const auto isStorage = [&storagePointerSet]( uint32 id )
-                { return storagePointerSet.find( id ) != storagePointerSet.end(); };
+                { return ContainerUtil::contains( storagePointerSet, id ); };
 
                 bool bStores = false;
                 (void)ShaderReflectionUtil::forEachSPIRVInstruction( pWords, wordCount, [&]( const uint32* pInst, uint32 count, SPIRVOp op )
@@ -790,3 +793,5 @@ namespace sw
     }
 
 } // namespace sw
+
+#include "ShaderReflectionUtilSPIRV.cpp.gen.inl"

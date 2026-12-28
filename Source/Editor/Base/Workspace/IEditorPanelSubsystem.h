@@ -9,6 +9,8 @@
 
 #include "Editor/Base/EditorSubsystem.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     class CommandStack;
@@ -43,6 +45,7 @@ namespace sw::editor
     };
 
     /** @brief dirty 도구 문서를 저장할 범위입니다(`IEditorPanelSubsystem::saveDirtyDocuments`). */
+    ENUM()
     enum class EditorDocumentSaveScope : uint8
     {
         Focused, ///< 열려 있고 포커스된 패널의 문서. 하나를 저장하면 멈춘다(Ctrl+S)
@@ -50,6 +53,7 @@ namespace sw::editor
     };
 
     /** @brief dirty 도구 문서 저장의 결과입니다. */
+    ENUM()
     enum class EditorDocumentSaveResult : uint8
     {
         NothingToSave, ///< 범위 안에 dirty 문서가 없었다

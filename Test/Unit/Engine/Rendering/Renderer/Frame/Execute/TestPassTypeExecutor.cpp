@@ -30,13 +30,13 @@ namespace
     {
         static constexpr const utf8* kFindPassExecutor = "findPassExecutor";
 
-        static FrameRecorder::PassExecutor findViewPassExecutor( hashed_string type )
+        static FrameRecorder::PassExecutor findViewPassExecutor( const hashed_string& type )
         {
-            return test::ReflectedMethod<FrameRecorder::PassExecutor( hashed_string )>::callStatic<FrameRecorder>( kFindPassExecutor, type );
+            return test::ReflectedMethod<FrameRecorder::PassExecutor( const hashed_string& )>::callStatic<FrameRecorder>( kFindPassExecutor, type );
         }
-        static FramePassRecorder::PassExecutor findFramePassExecutor( hashed_string type )
+        static FramePassRecorder::PassExecutor findFramePassExecutor( const hashed_string& type )
         {
-            return test::ReflectedMethod<FramePassRecorder::PassExecutor( hashed_string )>::callStatic<FramePassRecorder>( kFindPassExecutor, type );
+            return test::ReflectedMethod<FramePassRecorder::PassExecutor( const hashed_string& )>::callStatic<FramePassRecorder>( kFindPassExecutor, type );
         }
     };
 } // namespace

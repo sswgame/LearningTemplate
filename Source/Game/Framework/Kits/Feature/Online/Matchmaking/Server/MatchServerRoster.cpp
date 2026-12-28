@@ -272,7 +272,7 @@ namespace sw
     bool MatchServerRoster::isAccepted( AccountID accountID ) const
     {
         ScopedLock<mutex> lock{ _mutex };
-        const bool        bAccepted = _accountToExpires.find( accountID ) != _accountToExpires.end();
+        const bool        bAccepted = ContainerUtil::contains( _accountToExpires, accountID );
         if ( bAccepted == false )
             _bReadRequested = SW_TRUE; // 한 틱에 목록 읽기 하나뿐이다(기다리는 읽기가 있으면 더 내지 않는다)
         return bAccepted;

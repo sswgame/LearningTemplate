@@ -392,7 +392,7 @@ namespace sw
         /** @brief 씬 인스턴스 앵커면 넣은 씬의 에셋 id 입니다(없으면 빈 문자열). */
         string_view getSceneInstancePath( uint64 objectID ) const;
         /** @brief 씬 인스턴스 멤버면 true 입니다. */
-        bool isSceneInstanceMember( uint64 objectID ) const { return _instanceMemberMap.find( objectID ) != _instanceMemberMap.end(); }
+        bool isSceneInstanceMember( uint64 objectID ) const { return ContainerUtil::contains( _instanceMemberMap, objectID ); }
         /** @brief 씬 인스턴스 멤버면 자기를 펼친 앵커의 오브젝트 id 입니다. 멤버가 아니거나 앵커가 없으면 0 입니다. */
         [[nodiscard]] uint64 findInstanceAnchorObjectID( uint64 objectID ) const;
         /** @brief 씬 오브젝트가 붙은 데이터 레이어입니다(인스턴스 멤버는 앵커의 것을 더한 것). 없으면 nullptr 입니다. */

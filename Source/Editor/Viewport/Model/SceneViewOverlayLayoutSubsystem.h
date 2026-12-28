@@ -13,9 +13,12 @@
 #include "Editor/Base/EditorSubsystem.h"
 #include "Editor/Viewport/Model/EditorViewportOverlayLayout.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw::editor
 {
     /** @brief 씬 뷰 오버레이 바의 종류입니다. 그리기가 이 값으로 바 내용을 고른다(id 글자를 다시 견주지 않는다). */
+    ENUM()
     enum class SceneViewOverlayBar : uint8
     {
         View,

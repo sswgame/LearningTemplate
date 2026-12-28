@@ -27,10 +27,10 @@ static const uint kSceneRefractionBlurTapCount = 12u;
 struct SceneRefraction
 {
     static bool   isAvailable();                                                   // 이 파이프라인이 장면 색 사본을 걸었는지(패스 상수라 분기가 고르다)
-    static float2 computeScreenUv( float3 worldPosition );                         // Transform::computeWorldPositionFromDepth 의 역
-    static float2 resolveUv( float2 screenUv, float2 offsetUv, float pixelDepth ); // 비껴 읽은 자리가 면 앞의 물체면 제자리
-    static float3 sampleColor( float2 uv, float blurRadiusUv );                    // 사본 색(흐림 반경 0 이면 한 탭)
-    static float3 computeRefractedColor( float3 worldPosition, float3 refractedDirection, float thickness, float pixelDepth, float2 screenUv, float blurRadiusUv );
+    static float2 computeScreenUV( float3 worldPosition );                         // Transform::computeWorldPositionFromDepth 의 역
+    static float2 resolveUV( float2 screenUV, float2 offsetUV, float pixelDepth ); // 비껴 읽은 자리가 면 앞의 물체면 제자리
+    static float3 sampleColor( float2 uv, float blurRadiusUV );                    // 사본 색(흐림 반경 0 이면 한 탭)
+    static float3 computeRefractedColor( float3 worldPosition, float3 refractedDirection, float thickness, float pixelDepth, float2 screenUV, float blurRadiusUV );
 };
 
 static bool SceneRefraction::isAvailable()
@@ -38,34 +38,34 @@ static bool SceneRefraction::isAvailable()
     return g_SceneColorCopyIndex != kInvalidIndex;
 }
 
-static float2 SceneRefraction::computeScreenUv( float3 worldPosition )
+static float2 SceneRefraction::computeScreenUV( float3 worldPosition )
 {
     const float4 clip = mul( float4( worldPosition, 1.0f ), g_ViewProj );
     const float2 ndc  = clip.xy / max( abs( clip.w ), 1e-6f );
     return ndc * float2( 0.5f, -0.5f ) + float2( 0.5f, 0.5f );
 }
 
-static float2 SceneRefraction::resolveUv( float2 screenUv, float2 offsetUv, float pixelDepth )
+static float2 SceneRefraction::resolveUV( float2 screenUV, float2 offsetUV, float pixelDepth )
 {
-    const float2 candidateUv = saturate( screenUv + offsetUv );
-    float2       resolvedUv  = candidateUv;
+    const float2 candidateUV = saturate( screenUV + offsetUV );
+    float2       resolvedUV  = candidateUV;
     SW_BRANCH if ( g_SceneDepthCopyIndex != kInvalidIndex )
     {
-        const float candidateDepth = Bindless::sampleIndexWith( SW_ENGINE_ROLE( SceneDepthCopy ), SW_SAMPLER_POINT_CLAMP, candidateUv ).r;
-        resolvedUv                 = ( candidateDepth + kSceneRefractionDepthBias >= pixelDepth ) ? candidateUv : screenUv;
+        const float candidateDepth = Bindless::sampleIndexWith( SW_ENGINE_ROLE( SceneDepthCopy ), SW_SAMPLER_POINT_CLAMP, candidateUV ).r;
+        resolvedUV                 = ( candidateDepth + kSceneRefractionDepthBias >= pixelDepth ) ? candidateUV : screenUV;
     }
-    return resolvedUv;
+    return resolvedUV;
 }
 
-static float3 SceneRefraction::sampleColor( float2 uv, float blurRadiusUv )
+static float3 SceneRefraction::sampleColor( float2 uv, float blurRadiusUV )
 {
     float3 color = Bindless::sampleIndex( SW_ENGINE_ROLE( SceneColorCopy ), uv ).rgb;
-    SW_BRANCH if ( blurRadiusUv > 0.0f )
+    SW_BRANCH if ( blurRadiusUV > 0.0f )
     {
         // 보겔 원판 — 황금각으로 돌며 반지름을 √(i/n) 로 늘린다(고른 원판 표본).
         for ( uint tap = 1u; tap < kSceneRefractionBlurTapCount; ++tap )
         {
-            const float  radius = sqrt( ( tap + 0.5f ) / kSceneRefractionBlurTapCount ) * blurRadiusUv;
+            const float  radius = sqrt( ( tap + 0.5f ) / kSceneRefractionBlurTapCount ) * blurRadiusUV;
             const float  angle  = tap * kGoldenAngle;
             const float2 offset = float2( cos( angle ), sin( angle ) ) * radius;
             color += Bindless::sampleIndex( SW_ENGINE_ROLE( SceneColorCopy ), saturate( uv + offset ) ).rgb;
@@ -79,11 +79,11 @@ static float3 SceneRefraction::sampleColor( float2 uv, float blurRadiusUv )
  * @brief 굴절된 장면 색 — 굴절한 시선이 두께만큼 나아간 점을 화면에 투영해 그 자리의 사본을 읽는다.
  * @param refractedDirection `refract( -toView, normal, 1 / ior )` — 두께가 0 이면(창유리) 비낌이 없다
  */
-static float3 SceneRefraction::computeRefractedColor( float3 worldPosition, float3 refractedDirection, float thickness, float pixelDepth, float2 screenUv, float blurRadiusUv )
+static float3 SceneRefraction::computeRefractedColor( float3 worldPosition, float3 refractedDirection, float thickness, float pixelDepth, float2 screenUV, float blurRadiusUV )
 {
-    const float2 exitUv   = SceneRefraction::computeScreenUv( worldPosition + refractedDirection * thickness );
-    const float2 offsetUv = exitUv - SceneRefraction::computeScreenUv( worldPosition );
-    return SceneRefraction::sampleColor( SceneRefraction::resolveUv( screenUv, offsetUv, pixelDepth ), blurRadiusUv );
+    const float2 exitUV   = SceneRefraction::computeScreenUV( worldPosition + refractedDirection * thickness );
+    const float2 offsetUV = exitUV - SceneRefraction::computeScreenUV( worldPosition );
+    return SceneRefraction::sampleColor( SceneRefraction::resolveUV( screenUV, offsetUV, pixelDepth ), blurRadiusUV );
 }
 
 #endif // SW_ENGINE_SCENEREFRACTION_HLSLI

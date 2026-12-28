@@ -8,6 +8,8 @@
 #include "Core/Container/string.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     class AnimationGraphAsset;
@@ -19,6 +21,7 @@ namespace sw
 namespace sw::editor
 {
     /** @brief 프리셋 칸을 고른 결과입니다. 값이 그대로면 `Failed` 입니다. */
+    ENUM()
     enum class BoneMaskPresetResult : uint8
     {
         Embedded, ///< 프리셋을 비워 지금 항목을 그래프에 넣었다

@@ -18,12 +18,15 @@ from common.project_paths import SCRIPT_TEST_ROOT
 from common.repo_index import LintScope, expand_facts, fold_facts, list_repo_files, open_facts
 from lint.lint_rule import LintRule
 
-_MODULE_ROOTS = (SCRIPT_TEST_ROOT, "Scripts/", ".claude/hooks/")   # 모듈 이름은 이 폴더부터 센다(`sys.path` 에 드는 폴더 — 테스트는 쓰는 쪽으로만 센다). 테스트 뿌리가 `Scripts/` 안이라 먼저 맞춘다
+_TOOL_ROOT = "Tools/DCC/Blender/"   # Blender 애드온 — `register` · `unregister` 는 Blender 가 이름으로 부른다
+_MODULE_ROOTS = (SCRIPT_TEST_ROOT, "Scripts/", ".claude/hooks/", _TOOL_ROOT)   # 모듈 이름은 이 폴더부터 센다(`sys.path` 에 드는 폴더 — 테스트는 쓰는 쪽으로만 센다). 테스트 뿌리가 `Scripts/` 안이라 먼저 맞춘다
 _OLD_TYPING_NAMES = frozenset({"Optional", "Union", "List", "Dict", "Set", "FrozenSet", "Tuple", "Type"})
 _OS_PATH_ONLY_NAMES = frozenset({"normpath", "relpath", "commonpath", "commonprefix", "expandvars", "splitext", "normcase", "sep"})   # pathlib 에 짝이 없다
 _MEASURED_REASON_RE = re.compile(r"(?=.*(?:os\.path|pathlib|Path\b)).*\d\s*(?:ms|µs|μs|초|배)")   # 재 본 수치가 있는 까닭 줄
 _TEXT_MODE_RE = re.compile(r"[rwaxt+]+\Z")
 _RUNNER_NAMES = frozenset({"main", "load_tests", "setUpModule", "tearDownModule"})   # 이름으로 부르는 쪽이 파이썬 관례 · unittest 다
+_TOOL_ENTRY_NAMES = frozenset({"register", "unregister"})
+_CAMEL_CASE_RE = re.compile(r"_*[a-z][a-z0-9]*[A-Z]")
 # `Scripts/` 폴더의 차례 — 제 폴더와 앞 폴더만 import 한다(docs/agents/FolderLayout.md 3 절). 테스트(`Scripts/Test/`)는 제 코드를 부르는 쪽까지 보므로 보지 않는다. 새 폴더는 여기에 자리를 정하고 들어온다.
 _FOLDER_ORDER = ("common", "network_sessions", "generators", "environment_setup", "assets", "lint", "packaging", "source_edit", "verify")
 
@@ -78,6 +81,17 @@ def _is_text_open_without_encoding(call: ast.Call) -> bool:
     return isinstance(mode, ast.Constant) and isinstance(mode.value, str) and _TEXT_MODE_RE.match(mode.value) is not None
 
 
+def _find_variable_name(node: ast.AST) -> str:
+    """마디가 새로 짓는 변수 · 매개변수 · 속성(`self.`) 이름. 남의 객체의 칸(`status.dwLength`)은 바깥 철자라 보지 않는다."""
+    if isinstance(node, ast.arg):
+        return node.arg
+    if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store):
+        return node.id
+    if isinstance(node, ast.Attribute) and isinstance(node.ctx, ast.Store) and isinstance(node.value, ast.Name) and node.value.id == "self":
+        return node.attr
+    return ""
+
+
 def _find_node_problems(node: ast.AST) -> Iterator[tuple[int, str]]:
     """마디 하나로 정해지는 꼴(`os.path` 는 파일의 까닭 줄도 봐야 해 `_find_form_problems` 가 본다)."""
     if isinstance(node, ast.Raise) and node.exc is not None:
@@ -109,6 +123,8 @@ def _find_form_problems(tree: ast.Module, nodes: list[ast.AST], text: str) -> li
     path_calls: list[int] = []
     for node in nodes:
         problem_list += _find_node_problems(node)
+        if _CAMEL_CASE_RE.match(name := _find_variable_name(node)):
+            problem_list.append((node.lineno, f"'{name}' — 변수 · 매개변수 · 속성은 snake_case(docs/agents/NamingCpp.md Python)"))
         if isinstance(node, ast.Attribute):
             if node.attr not in _OS_PATH_ONLY_NAMES and _read_dotted(node.value) == "os.path":
                 path_calls.append(node.lineno)
@@ -201,7 +217,7 @@ def _evaluate_references(fact_map: Mapping[str, Mapping[str, Any]]) -> list[str]
             outside_list = sorted(user_map.get((module, name), set()) - {path})
             if outside_list and name.startswith("_") and not name.startswith("__"):
                 problem_list.append(f"{path}: '{name}' 을 다른 파일({outside_list[0]})이 쓴다 — 앞 `_` 를 뗀다")
-            elif not outside_list and not name.startswith("_") and name not in _RUNNER_NAMES:
+            elif not outside_list and not name.startswith("_") and name not in _RUNNER_NAMES and not (path.startswith(_TOOL_ROOT) and name in _TOOL_ENTRY_NAMES):
                 problem_list.append(f"{path}: '{name}' 은 이 파일만 쓴다 — 앞에 `_` 를 붙인다")
         problem_list += _find_order_problems(path, fact.get("used", ()))
     return problem_list
@@ -210,7 +226,7 @@ def _evaluate_references(fact_map: Mapping[str, Mapping[str, Any]]) -> list[str]
 class PythonStyleRule(LintRule):
     id = "python-style"
     group = "모양"
-    blocks = "형식 주석 없는 함수 · 한 파일만 쓰는데 `_` 없는 함수 · `os.path` · `raise SystemExit` · encoding 없는 텍스트 I/O · 뒤 폴더를 쓰는 import"
+    blocks = "형식 주석 없는 함수 · 한 파일만 쓰는데 `_` 없는 함수 · `os.path` · `raise SystemExit` · encoding 없는 텍스트 I/O · 뒤 폴더를 쓰는 import · camelCase 변수"
     why_not_type = "파이썬에는 private 함수도 빌드도 없고, 형식 검사기를 의존으로 들이지 않는다"
 
     def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[str]:
@@ -235,13 +251,14 @@ class PythonStyleRule(LintRule):
 
         head = '"""모듈"""\nfrom __future__ import annotations\n'
         for clean in ("", head, head + "class A:\n    def run(self, path: str, *rest: int) -> None: ...\n    @staticmethod\n    def make(name: str) -> str: ...\n",
-                      head + 'import os, tarfile\nos.path.normpath("a")\ntarfile.open(path)\npath.open("rb")\npath.read_text(encoding="utf-8")\nos.environ.get("X")\n',
+                      head + 'import os, tarfile\nos.path.normpath("a")\ntarfile.open(path)\npath.open("rb")\nstatus.dwLength = 1\nMatrix3 = list\npath.read_text(encoding="utf-8")\nos.environ.get("X")\n',
                       head + "import os\n# pathlib 은 호출마다 5 ms 더 든다\nos.path.join(a, b)\n", head + "class ConfigError(SystemExit): ...\nraise ConfigError(1)\n"):
             assert find_form(clean) == [], (clean, find_form(clean))
         for bad, word in (("def run(path): ...\n", "path, 반환"), ("class A:\n    def run(self): ...\n", "반환"), ("def run(*rest) -> None: ...\n", "rest"),
                           ("from typing import Iterator, Optional\n", "Optional"), ("import os\nos.path.join(a, b)\n", "pathlib"), ("from os.path import join\n", "pathlib"),
                           ("raise SystemExit(1)\n", "CommandError"), ("path.read_text()\n", "encoding"), ('path.write_text("a")\n', "encoding"), ("open(path)\n", "encoding"),
-                          ('path.open("w")\n', "encoding"), ('os.environ.get("X", "1")\n', "기본값"), ("def (\n", "읽지 못한다")):
+                          ('path.open("w")\n', "encoding"), ('os.environ.get("X", "1")\n', "기본값"), ("def (\n", "읽지 못한다"),
+                          ("binDir = 1\n", "snake_case"), ("def run(appPath: str) -> None: ...\n", "snake_case"), ("self.bClean = True\n", "snake_case")):
             problem_list = find_form(head + bad)
             assert len(problem_list) == 1 and word in problem_list[0][1], (bad, problem_list)
         assert len(find_form("import json\n")) == 2

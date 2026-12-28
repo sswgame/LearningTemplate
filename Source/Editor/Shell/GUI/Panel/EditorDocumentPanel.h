@@ -18,6 +18,8 @@
 #include "Editor/Shell/GUI/Panel/EditorDocumentPanelBase.h"
 #include "Editor/Shell/Widget/EditorWidgets.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     class CommandStack;
@@ -31,6 +33,7 @@ namespace sw::editor
     struct EditorAssetMoveEvent;
 
     /** @brief 문서 패널 파일 막대의 단추입니다(`EditorDocumentPanel::drawDocumentFileButton`). */
+    ENUM()
     enum class EditorDocumentFileAction : uint8
     {
         Save,   ///< `saveDocumentAndClearDirty` — 저장 길은 하나다. 실패하면 dirty 가 남고 까닭은 상태 줄 · 로그에 있다
@@ -38,6 +41,7 @@ namespace sw::editor
     };
 
     /** @brief 문서를 언제 읽는지입니다(`EditorDocumentPanel` 생성자). */
+    ENUM()
     enum class EditorDocumentLoadPolicy : uint8
     {
         OnFocus, ///< 워크스페이스 포커스가 이 종류의 문서를 가리킬 때 읽는다

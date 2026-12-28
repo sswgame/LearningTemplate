@@ -1207,7 +1207,7 @@ namespace sw
         /** @brief 내용 바이트를 해시합니다. */
         [[nodiscard]] size_t operator()( const string& s ) const noexcept { return operator()( string_view{ s.data(), s.size() } ); }
         /** @brief 널 종료 문자열의 바이트를 해시합니다. */
-        [[nodiscard]] size_t operator()( const utf8* s ) const noexcept { return operator()( string_view{ s } ); }
+        [[nodiscard]] size_t operator()( const utf8* pText ) const noexcept { return operator()( string_view{ pText } ); }
     };
 
     /**
@@ -1225,7 +1225,7 @@ namespace sw
         /** @brief 내용 바이트를 해시합니다. */
         [[nodiscard]] size_t operator()( const wstring& s ) const noexcept { return operator()( wstring_view{ s.data(), s.size() } ); }
         /** @brief 널 종료 문자열의 바이트를 해시합니다. */
-        [[nodiscard]] size_t operator()( const utf16* s ) const noexcept { return operator()( wstring_view{ s } ); }
+        [[nodiscard]] size_t operator()( const utf16* pText ) const noexcept { return operator()( wstring_view{ pText } ); }
     };
 } // namespace sw
 

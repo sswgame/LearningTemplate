@@ -20,6 +20,8 @@
 #include "Editor/Base/EditorExtensionRegistration.h"
 #include "Editor/Base/EditorSubsystem.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw::editor
 {
     /** @brief 메뉴 경로 규칙입니다. 경로는 `"<부모>/<메뉴 이름>"` 이고, 메인 메뉴바의 메뉴는 부모가 `kMainMenuBar` 입니다. */
@@ -45,6 +47,7 @@ namespace sw::editor
      *          `Scene` 은 레지스트리가 거래 구간(`EditorTransaction`)을 열어 동작에 넘긴다 — 한 번 실행이 되돌리기 한 단계이고(언리얼 `FScopedTransaction`),
      *          동작 형식이 거래를 요구하므로(`EditorSceneCommandActionFunction`) 기록 없이 씬을 바꾸는 명령을 등록할 수 없다. 시나리오 `editor/undo_coverage` 가 전수를 되돌려 본다.
      */
+    ENUM()
     enum class EditorCommandEdit : uint8
     {
         NoScene,         ///< 씬을 바꾸지 않는다(창 열기 · 저장 · 빌드 · 플레이 조작)

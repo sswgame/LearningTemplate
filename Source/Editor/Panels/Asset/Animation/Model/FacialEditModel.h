@@ -23,6 +23,8 @@
 
 #include "Engine/Animation/Facial/VisemeTrack.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     struct FacialPose;
@@ -42,6 +44,7 @@ namespace sw::editor
     class ReflectedXMLDocument;
 
     /** @brief 포즈가 든 리그의 목록입니다. */
+    ENUM()
     enum class FacialPoseType : uint8
     {
         Expression, ///< 표정(`FacialRig::_expressions` — 같은 이름의 커브가 움직인다)
@@ -49,6 +52,7 @@ namespace sw::editor
     };
 
     /** @brief 미리보기 머리에 지금 거는 것입니다. */
+    ENUM()
     enum class FacialPreviewSource : uint8
     {
         Pose,  ///< 표에서 고른 포즈를 미리보기 가중치로

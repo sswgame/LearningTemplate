@@ -57,7 +57,7 @@ namespace
 /**
  * @brief [MessageBrokerBenchTest] 구독자 10 · 1000 개와 주제 1 · 32 개에서 배달 하나와 받는 쪽 하나 몫, 꺼내기 하나의 비용(ns)을 잽니다.
  */
-SW_TEST_CASE( MessageBrokerBenchTest, DeliverCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
+SW_TEST_CASE( MessageBrokerBenchTest, DeliverCost, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     using Internal = MessageBrokerBenchInternal;
     for ( const uint32 subscriberCount : Internal::kSubscriberCounts )
@@ -110,7 +110,7 @@ SW_TEST_CASE( MessageBrokerBenchTest, DeliverCost, ._tags = "bench", ._disabledR
 /**
  * @brief [MessageBrokerBenchTest] 채널 1 · 32 · 1000 개에 구독자를 하나씩 두고, 바로 발행 · 큐를 거친 발행 · 구독자 없는 발행 하나의 비용(ns)을 잽니다.
  */
-SW_TEST_CASE( MessageBrokerBenchTest, EventChannelCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
+SW_TEST_CASE( MessageBrokerBenchTest, EventChannelCost, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     using Internal = MessageBrokerBenchInternal;
     for ( const uint32 channelCount : Internal::kChannelCounts )

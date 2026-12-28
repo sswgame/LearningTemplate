@@ -16,6 +16,7 @@ namespace sw
     struct InventorySlot;
 
     /** @brief `IItemCollector::receiveItem` 의 결과입니다. 넣거나 하나도 넣지 않는다(일부만 넣지 않는다). */
+    ENUM()
     enum class ItemGrantResult : uint8
     {
         Granted, ///< 모두 넣었다

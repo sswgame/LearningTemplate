@@ -189,7 +189,7 @@ namespace sw::editor
     {
         if ( _hiddenTagSet.empty() )
             return true;
-        return _hiddenTagSet.find( StringUtil::toLower( tag ) ) == _hiddenTagSet.end();
+        return ContainerUtil::contains( _hiddenTagSet, StringUtil::toLower( tag ) ) == false;
     }
 
     void EditorLogTagFilter::showAll()

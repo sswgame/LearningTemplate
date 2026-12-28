@@ -229,7 +229,7 @@ namespace sw
         _state._gpuMessages.updateControl( phase, pInspector != nullptr ? pInspector->getSelection() : GPUMessageSelection{}, _state._settings._diagnostics._gpuMessageLogBudget );
     }
 
-    void FramePassRecorder::executePass( hashed_string type, const RenderGraphPassContext& graphContext )
+    void FramePassRecorder::executePass( const hashed_string& type, const RenderGraphPassContext& graphContext )
     {
         // 리스트가 없으면(GPU 없는 테스트) 기록하지 않는다. 실행 함수는 패스 기록 면(`graphContext.getCommandList()`)이 있다고 보고 쓴다 — 전이는 이 패스가 쓰기로 선언한 자원의
         // `RenderGraphPassContext::transition` 뿐이다.
@@ -244,7 +244,7 @@ namespace sw
 
     SW_DEFINE_REGISTRATION_LIST( FramePassExecuteContext::getPassExecutorEntries, FramePassExecutorRegistration::EntryList, "Frame pass executor", RegistrationOrder::Insertion, TextCase::IgnoreCase )
 
-    FramePassRecorder::PassExecutor FramePassRecorder::findPassExecutor( hashed_string type )
+    FramePassRecorder::PassExecutor FramePassRecorder::findPassExecutor( const hashed_string& type )
     {
         // 프레임 패스 종류의 줄이 원형을 이름으로 고른다(`RenderPassTypeInfo::getExecutorName`). 이름을 적지 않은 프레임 패스는 표 검사가 거절한다.
         const RenderPassTypeInfo& info           = RenderPassTypeInfo::find( type );

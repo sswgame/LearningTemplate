@@ -19,6 +19,8 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     class PoseModifierComponent;
@@ -28,6 +30,7 @@ namespace sw
 namespace sw::editor
 {
     /** @brief 창이 그릴 내용의 종류입니다. */
+    ENUM()
     enum class RigDebugContent : uint8
     {
         NoRig = 0,   ///< 고른 오브젝트에 리그 컴포넌트가 없다
@@ -58,6 +61,7 @@ namespace sw::editor
     };
 
     /** @brief 노드 칸을 고치는 위젯입니다(칸이 가리키는 것이 정한다). */
+    ENUM()
     enum class RigDebugAttributeEditor : uint8
     {
         Text = 0,    ///< 글 칸(수 · 벡터 · 깃발)

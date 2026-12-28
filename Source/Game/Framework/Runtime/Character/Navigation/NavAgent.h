@@ -14,6 +14,8 @@
 
 #include "Game/Framework/Runtime/Character/Navigation/GridPathfinder.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     class FlowField;
@@ -33,6 +35,7 @@ namespace sw
     };
 
     /** @brief 행위자의 상태입니다. */
+    ENUM()
     enum class NavAgentState : uint8
     {
         Idle = 0, ///< 갈 곳 없음

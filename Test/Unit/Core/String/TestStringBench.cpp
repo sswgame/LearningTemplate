@@ -36,7 +36,7 @@ using namespace sw;
 /**
  * @brief [StringBenchTest] intern 된 이름 1024 개를 돌며 `size` · `c_str` · `getHash` · `view` · `empty` 를 읽는 비용과, 같은 리터럴로 `hashed_string` 을 되풀이해 만드는 비용입니다.
  */
-SW_TEST_CASE( StringBenchTest, HashedStringCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
+SW_TEST_CASE( StringBenchTest, HashedStringCost, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     using Internal = StringBenchInternal;
     vector<hashed_string> names;
@@ -109,7 +109,7 @@ SW_TEST_CASE( StringBenchTest, HashedStringCost, ._tags = "bench", ._disabledRea
 /**
  * @brief [StringBenchTest] `StringBuilder<256>` 에 문자 하나 · 짧은 글을 이어 붙이는 비용입니다(스택 버퍼 안 — `ensureCapacity` 의 빠른 길). 넘쳐 힙으로 늘어나는 비용도 함께 잰다.
  */
-SW_TEST_CASE( StringBenchTest, StringBuilderAppendCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
+SW_TEST_CASE( StringBenchTest, StringBuilderAppendCost, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     using Internal                       = StringBenchInternal;
     static constexpr uint32 kAppendCount = 200;
@@ -158,7 +158,7 @@ SW_TEST_CASE( StringBenchTest, StringBuilderAppendCost, ._tags = "bench", ._disa
 /**
  * @brief [StringBenchTest] `formatTruncated` 의 리터럴 구간(플레이스홀더 앞뒤 글) 쓰기 비용입니다 — 긴 앞 구간 + 정수 하나, 인자 없는 긴 글, `%%` 가 낀 글.
  */
-SW_TEST_CASE( StringBenchTest, FormatPrefixCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
+SW_TEST_CASE( StringBenchTest, FormatPrefixCost, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     using Internal                      = StringBenchInternal;
     static constexpr uint32 kBufferSize = 256;
@@ -195,7 +195,7 @@ SW_TEST_CASE( StringBenchTest, FormatPrefixCost, ._tags = "bench", ._disabledRea
  * @brief [StringBenchTest] 서식 쓰기 한 번의 비용입니다 — `StringBuilder<256>::appendFormat`(스택 안), 넘쳐 힙으로 한 번 늘려 다시 쓰는 `StringBuilder<16>`,
  *        `formatstring( fixed_string& )`. C14 관문(10 % 넘게 느려지면 멈춤)의 기준 줄입니다.
  */
-SW_TEST_CASE( StringBenchTest, FormatAppendCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
+SW_TEST_CASE( StringBenchTest, FormatAppendCost, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     using Internal                       = StringBenchInternal;
     static constexpr string_view kFormat = "entity %# at (%.2f, %.2f) state=%#";

@@ -15,9 +15,12 @@
 
 #include "Engine/Data/Curve/FloatCurve.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw::editor
 {
     /** @brief 편집기에서 현재 드래그하는 대상입니다. */
+    ENUM()
     enum class EditorCurveDrag : uint8
     {
         None,

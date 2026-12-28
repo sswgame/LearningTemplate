@@ -42,6 +42,7 @@ namespace sw::editor
     };
 
     /** @brief 모양이 값을 담는 칸의 꼴입니다. 받는 형식과 읽는 법은 `PropertyShapeHandleViewModel.cpp` 가 꼴마다 정합니다. */
+    ENUM()
     enum class PropertyShapeValueType : uint8
     {
         Number,    ///< float32 (벡터 칸이면 그 x)
@@ -74,6 +75,7 @@ namespace sw::editor
     };
 
     /** @brief 손잡이가 바꾸는 값입니다. */
+    ENUM()
     enum class PropertyShapeHandleType : uint8
     {
         Radius,         ///< 구(±X · ±Y · ±Z) · 원(±X · ±Y) · 캡슐(±X · ±Z) 반지름

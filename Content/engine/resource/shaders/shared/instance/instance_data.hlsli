@@ -58,7 +58,7 @@ struct InstanceData
     uint                getHighlightStyle();
     float3              getHighlightColor();
     float               getHighlightOpacity();
-    float4              computeUvRect();
+    float4              computeUVRect();
     float4              computeTint();
     float3              computePixelSnapOffset();
     float4              getCustomData( uint index );

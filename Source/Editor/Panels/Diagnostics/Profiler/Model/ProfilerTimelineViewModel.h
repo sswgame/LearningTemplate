@@ -20,6 +20,8 @@
 
 #include "Editor/Panels/Diagnostics/Profiler/Model/ProfilerCallNode.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     class FrameProfilerSubsystem;
@@ -69,6 +71,7 @@ namespace sw::editor
     class ProfilerCaptureViewModel;
 
     /** @brief 녹화 단추가 있는 탭입니다. 시작할 때 비우는 것이 다릅니다. */
+    ENUM()
     enum class ProfilerRecordingView : uint8
     {
         Timeline = 0,

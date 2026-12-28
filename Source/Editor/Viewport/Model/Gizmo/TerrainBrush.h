@@ -32,6 +32,7 @@ namespace sw::editor
     };
 
     /** @brief 모드가 고치는 배열입니다. 드래그 사본 · 되돌리기 자료 · 쓰기 API 가 이 값 하나로 갈린다. */
+    ENUM()
     enum class TerrainBrushTarget : uint8
     {
         Height,      ///< 샘플 높이(N × N) — `TerrainComponent::writeHeights`

@@ -204,7 +204,7 @@ namespace sw
              * @brief 형식 기본값의 저장 글입니다 — @p scratch 에 새로 만든 오브젝트(@p componentType 이 있으면 그 컴포넌트를 붙인 것)를 저장과 같은 직렬화기로 쓴 글입니다(언리얼 CDO 자리).
              * @details 빈 필수 칸 경고는 남기지 않는다(`_bSkipValidation` — 견본은 형식의 초기값이다). 만들지 못하는 타입이면 오류입니다.
              */
-            static expected<string> makeDefaultText( GameObjectManager& scratch, hashed_string componentType )
+            static expected<string> makeDefaultText( GameObjectManager& scratch, const hashed_string& componentType )
             {
                 GameObject* pObject = scratch.createGameObject( hashed_string( kBaseName ) );
                 if ( pObject == nullptr )
@@ -217,7 +217,7 @@ namespace sw
             }
 
             /** @brief 기본값과 같아도 저장이 남기는 칸(필수 칸)입니다. 타입을 모르면 비어 있습니다. */
-            static vector<string> collectKeptPropertyNames( hashed_string typeName )
+            static vector<string> collectKeptPropertyNames( const hashed_string& typeName )
             {
                 const TypeInfo* pTypeInfo = engine::getSubsystem<TypeRegistry>().findType( typeName );
                 return pTypeInfo != nullptr ? DataInheritanceSchema::makeFromType( *pTypeInfo )._keptAttributes : vector<string>{};

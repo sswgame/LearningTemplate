@@ -58,24 +58,24 @@ namespace sw
         sanitize();
     }
 
-    void DynamicBitset::resize( const uint32 newSize, const bool value )
+    void DynamicBitset::resize( const uint32 newSize, const bool bValue )
     {
         const uint32 oldBitCount   = _bitCount;
         const uint32 newBlockCount = computeBlockCount( newSize );
 
         _bitCount = newSize;
-        _blocks.resize( newBlockCount, value ? ~static_cast<BlockType>( 0 ) : 0 );
+        _blocks.resize( newBlockCount, bValue ? ~static_cast<BlockType>( 0 ) : 0 );
 
         // 새 블록은 위에서 채웠다. 옛 마지막 블록의 남는 비트(불변식으로 0)만 켜고, 새 크기 밖은 sanitize 가 지운다.
         const uint32 oldRestBits = oldBitCount & kBlockMask;
-        const bool   bGrowOn     = value && newSize > oldBitCount;
+        const bool   bGrowOn     = bValue && newSize > oldBitCount;
         if ( bGrowOn && oldRestBits != 0 )
             _blocks[getBlockIndex( oldBitCount )] |= ~( ( static_cast<BlockType>( 1 ) << oldRestBits ) - 1 );
 
         sanitize();
     }
 
-    void DynamicBitset::push_back( const bool value )
+    void DynamicBitset::push_back( const bool bValue )
     {
         if ( _bitCount == std::numeric_limits<uint32>::max() )
         {
@@ -87,7 +87,7 @@ namespace sw
         if ( getBlockIndex( bitPosition ) == _blocks.size() )
             _blocks.push_back( 0 );
         ++_bitCount;
-        if ( value )
+        if ( bValue )
             _blocks[getBlockIndex( bitPosition )] |= bitMask( bitPosition );
     }
 

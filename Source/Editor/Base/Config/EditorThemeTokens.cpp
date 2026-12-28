@@ -172,7 +172,7 @@ namespace sw::editor
         {
             for ( const auto& [key, value] : fromMap )
             {
-                if ( inMap.find( key ) == inMap.end() )
+                if ( ContainerUtil::contains( inMap, key ) == false )
                 {
                     outMissing = key.c_str();
                     return true;

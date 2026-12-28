@@ -25,18 +25,18 @@ struct StrandHairPoint
     float  _halfWidth;
     float  _side; // 옆 방향 부호(-1 · 1)
 
-    static StrandHairPoint load( uint vertexId, uint strandIndex );
+    static StrandHairPoint load( uint vertexID, uint strandIndex );
     /** @brief @p facing(보는 쪽)에 수직인 옆으로 반폭 @p halfWidth 만큼 옮긴 거리입니다. */
     float3 computeOffset( float3 facing, float halfWidth );
 };
 
-static StrandHairPoint StrandHairPoint::load( uint vertexId, uint strandIndex )
+static StrandHairPoint StrandHairPoint::load( uint vertexID, uint strandIndex )
 {
     const float4 header       = g_StrandHairState[1];
     const uint   pointCount   = uint( header.y );
     const uint   strandCount  = uint( header.z );
-    const float2 corner       = kCornerTable[vertexId % 6u];
-    const uint   pointIndex   = vertexId / 6u + uint( corner.x );
+    const float2 corner       = kCornerTable[vertexID % 6u];
+    const uint   pointIndex   = vertexID / 6u + uint( corner.x );
     const uint   currentStart = SW_STRAND_HAIR_HEADER_COUNT + strandIndex * pointCount;
     const float4 current      = g_StrandHairState[currentStart + pointIndex];
     // 점의 접선은 앞뒤 점의 차(끝 점은 한쪽 차).

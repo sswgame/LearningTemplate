@@ -28,6 +28,7 @@ namespace sw::editor
     class EditorWidth; // Shell/Widget/EditorWidgets.h
 
     /** @brief 표 그리기 한 번이 반영한 편집의 결과입니다. 거절은 바뀐 것이 없음과 다르다 — 부르는 쪽이 `getLastActionText` 의 이유를 보인다. */
+    ENUM()
     enum class CatalogTableEditResult : uint8
     {
         None,    ///< 반영할 편집이 없었다

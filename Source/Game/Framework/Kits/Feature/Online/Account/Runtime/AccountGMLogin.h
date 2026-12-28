@@ -14,9 +14,12 @@
 
 #include "Game/Framework/Kits/Feature/Online/Account/Runtime/AccountClient.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /** @brief 로그인 도우미의 상태입니다. */
+    ENUM()
     enum class AccountGMLoginState : uint8
     {
         Idle = 0, ///< 아직 로그인을 보내지 않았다(연결이 Ready 가 되기 전이거나 `attach` 전)

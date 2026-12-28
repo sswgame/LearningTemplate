@@ -80,9 +80,9 @@ namespace sw
          *          가리고 배포에서는 그 조합의 바이너리가 없어 대체 해시로 그린다. 정적 스위치를 고정으로 바꾸는 변형은 자식 머티리얼(`_base`)로 적는다(쿠커가 그 조합을 굽는다).
          *          언리얼 MID 는 정적 스위치를 바꿀 수 없고(MIC 에셋만 되고 쿠킹이 컴파일), 유니티 shader_feature 는 머티리얼 에셋이 쓴 키워드만 남긴다 — 여기도 같은 경계다.
          */
-        [[nodiscard]] bool enableKeyword( hashed_string keyword );
+        [[nodiscard]] bool enableKeyword( const hashed_string& keyword );
         /** @brief 부모가 선언한 런타임 정적 스위치를 끕니다. 규칙은 `enableKeyword` 와 같습니다. */
-        [[nodiscard]] bool disableKeyword( hashed_string keyword );
+        [[nodiscard]] bool disableKeyword( const hashed_string& keyword );
 
         /**
          * @brief 일반 오버라이드입니다(Enum/BitFlag/Color/Range/Bool/스칼라 텍스트). 받았으면 true 입니다.
@@ -90,16 +90,16 @@ namespace sw
          *          런타임에 바꾸면 쿠킹하지 않은 조합이 생긴다(배포에서 대체 해시). 그 칸은 자식 머티리얼(`_base`)에 적고(쿠커가 굽는다), 런타임 전환은 부모가 선언한 런타임 스위치
          *          (`enableKeyword`)로 한다. 언리얼 MID 도 정적 파라미터를 못 바꾼다(MIC 에셋만).
          */
-        [[nodiscard]] bool setParameter( hashed_string name, string_view value );
+        [[nodiscard]] bool setParameter( const hashed_string& name, string_view value );
         /** @brief 스칼라 파라미터를 설정합니다. 정적 종류 칸은 `setParameter` 처럼 오류로 거절한다(틱마다 부르는 숫자 세터라 결과를 돌려주지 않는다 — 거절은 코드 결함이다). */
-        void setScalarParameter( hashed_string name, float32 value );
+        void setScalarParameter( const hashed_string& name, float32 value );
         /** @brief 벡터 파라미터를 설정합니다. 정적 종류 칸 거절은 `setScalarParameter` 와 같습니다. */
-        void setVectorParameter( hashed_string name, const float4& value );
+        void setVectorParameter( const hashed_string& name, const float4& value );
         /**
          * @brief Color 파라미터에 선형 색을 씁니다. 칸이 sRGB(`bSrgb`)여도 풀지 않고 1 넘는 HDR 값도 받습니다(언리얼 `SetVectorParameterValue( FLinearColor )`).
          * @details `setVectorParameter` 는 sRGB Color 칸의 값을 적은 색으로 보고 패킹에서 푼다. 코드가 만든 선형 · HDR 틴트는 이 세터로 쓴다.
          */
-        void setLinearColorParameter( hashed_string name, const float4& linearColor );
+        void setLinearColorParameter( const hashed_string& name, const float4& linearColor );
         /**
          * @brief 텍스처 파라미터를 텍스처 에셋으로 덮어씁니다(에셋 경로, 예: `engine/textures/noise/perlin.dds`). 빈 경로면 덮어쓰기를 지웁니다.
          * @details 언리얼 MIC 의 `SetTextureParameterValue( UTexture* )`, 유니티 `MaterialPropertyBlock.SetTexture( Texture )` 처럼 디스크립터
@@ -109,23 +109,23 @@ namespace sw
          *          주의: 디스크립터 인덱스를 직접 가지고 있으면 다시 올린 뒤 반환한 슬롯을 읽고, DX11 과 GL 에서는 그 인덱스가 슬롯 서수로 읽혀 엉뚱한
          *          슬롯을 가리킨다.
          */
-        void setTextureParameter( hashed_string name, string_view textureAssetPath );
+        void setTextureParameter( const hashed_string& name, string_view textureAssetPath );
 
         /**
          * @brief 실수 파라미터(Float ~ Float4 · Range · Color)의 지금 값입니다(게임 스레드). 덮어쓰기가 없으면 부모 값입니다.
          * @param pInstance 아직 인스턴스가 없으면 nullptr 입니다 — 읽기만으로 인스턴스를 만들지 않는다.
          * @return 성분 수입니다. 부모에 그런 실수 칸이 없으면 0 입니다.
          */
-        [[nodiscard]] static uint32 readFloatParameter( const Material& parent, const MaterialInstance* pInstance, hashed_string name, float4& outValue, bool& bOutOverridden );
+        [[nodiscard]] static uint32 readFloatParameter( const Material& parent, const MaterialInstance* pInstance, const hashed_string& name, float4& outValue, bool& bOutOverridden );
         /** @brief `readFloatParameter` 의 짝입니다. 스칼라 칸이면 스칼라, 아니면 벡터(선형 색으로 덮어 둔 칸은 선형 색)로 덮어씁니다. */
-        void writeFloatParameter( hashed_string name, const float4& value, uint32 count );
+        void writeFloatParameter( const hashed_string& name, const float4& value, uint32 count );
         /** @brief 값 덮어쓰기 하나를 지워 부모 값으로 돌립니다. 없으면 아무것도 하지 않습니다. */
-        void clearParameter( hashed_string name );
+        void clearParameter( const hashed_string& name );
 
         /** @brief 부모 머티리얼을 반환합니다. */
         Material* getParent() const { return _pParentMaterial; }
         /** @brief 이름으로 찾은 파라미터 텍스트를 읽습니다. */
-        bool getParameter( hashed_string name, string& outValue ) const;
+        bool getParameter( const hashed_string& name, string& outValue ) const;
         /** @brief 캐시된 셰이더 define 을 반환합니다. */
         const vector<string>& getCachedShaderDefines() const;
         /** @brief 셰이더 키워드 @p keyword 가 이 인스턴스의 변형(부모 define + 런타임 스위치 덮어쓰기)에 켜져 있으면 true 입니다(유니티 `Material.IsKeywordEnabled`). 규칙은 `Material::isKeywordEnabled` 와 같다. */
@@ -137,7 +137,7 @@ namespace sw
         /** @brief 정의를 다시 만들기 직전의 퍼뮤테이션 해시입니다(`Material::getPreviousPermutationHash` 와 같은 뜻). */
         uint64 getPreviousPermutationHash() const;
         /** @brief 파라미터가 오버라이드됐으면 true 입니다. */
-        bool isParameterOverridden( hashed_string name ) const;
+        bool isParameterOverridden( const hashed_string& name ) const;
 
     private:
         /**
@@ -190,13 +190,13 @@ namespace sw
         };
 
         /** @brief 부모의 @p name 칸이 정적 종류(키워드를 내는 칸)면 오류를 남기고 true 입니다 — 값 API 가 거절한다. */
-        bool rejectStaticValue( hashed_string name ) const;
+        bool rejectStaticValue( const hashed_string& name ) const;
         /** @brief 이름의 값 덮어쓰기입니다. 없으면 nullptr 입니다. */
-        const ValueOverride* findValueOverride( hashed_string name ) const;
+        const ValueOverride* findValueOverride( const hashed_string& name ) const;
         /** @brief 이름의 값 덮어쓰기입니다(고칠 수 있는 판). 없으면 nullptr 입니다. */
-        ValueOverride* findValueOverride( hashed_string name );
+        ValueOverride* findValueOverride( const hashed_string& name );
         /** @brief float 덮어쓰기를 씁니다. 같은 모양의 같은 값(비트)이면 사본을 낡게 하지 않는다 — 틱마다 값을 쓰는 물 · 식생이 값이 그대로일 때 사본을 다시 만들지 않는다. */
-        void assignFloats( hashed_string name, ValueType type, const float32* pValue, uint32 count );
+        void assignFloats( const hashed_string& name, ValueType type, const float32* pValue, uint32 count );
         /** @brief 덮어쓰기가 바뀌었다 — 다음 `getRenderBinding` 이 사본을 다시 만들고, 렌더 값의 전역 번호가 오른다(`MaterialRenderVersion`). */
         void markRenderDirty() { _overrideRevision.bump( this ); }
         /** @brief 부모 바이트에 모든 덮어쓰기를 패킹하고 텍스처 슬롯을 채운 새 사본을 만듭니다(`getRenderBinding` — 부모 값 · 배치 · 텍스처 · 덮어쓰기 목록이 바뀌었을 때). */
@@ -227,13 +227,13 @@ namespace sw
          * @brief 덮어쓴 텍스처의 슬롯 번호입니다. 부모가 그 프로퍼티에 텍스처를 빌렸으면 그 슬롯을, 아니면 부모 슬롯 뒤에 덮어쓰기 순서대로 이어 붙입니다.
          * @return 슬롯 수(`shaderslot::kMaterialTextureCount`)를 넘거나 덮어쓰기가 없으면 비어 있습니다.
          */
-        optional<uint32> findTextureSlot( hashed_string name ) const;
+        optional<uint32> findTextureSlot( const hashed_string& name ) const;
         /** @brief `enableKeyword` · `disableKeyword` 의 본문입니다. */
-        [[nodiscard]] bool setRuntimeSwitch( hashed_string keyword, bool bEnabled );
+        [[nodiscard]] bool setRuntimeSwitch( const hashed_string& keyword, bool bEnabled );
         /** @brief 로그에 적을 부모 이름입니다(부모가 없으면 `<none>`). */
         string_view getParentName() const;
         /** @brief 변경 기록에 적을 지금 값의 글입니다(덮어쓴 값, 없으면 부모 값). `ScopedMaterialChange` 가 기록 중일 때만 부른다. */
-        [[nodiscard]] string describeValue( MaterialChangeType type, hashed_string name ) const;
+        [[nodiscard]] string describeValue( MaterialChangeType type, const hashed_string& name ) const;
         /** @brief 정의 캐시가 더러우면 다시 만듭니다(`getCachedShaderDefines` · `getPermutationHash`). */
         void refreshCachedDefines() const;
         /**

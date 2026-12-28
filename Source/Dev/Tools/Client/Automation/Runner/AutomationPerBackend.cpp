@@ -347,9 +347,9 @@ namespace sw
                         it->second.push_back( std::move( records ) );
                     }
                 }
-                for ( const auto& [path, listRecords] : scenarioRecords )
+                for ( const auto& [path, records] : scenarioRecords )
                 {
-                    for ( const string& mismatch : AutomationPerBackend::findRecordMismatches( listRecords ) )
+                    for ( const string& mismatch : AutomationPerBackend::findRecordMismatches( records ) )
                     {
                         StringBuilder<>::emplaceFormatTo( problems, "%#: %#", path, mismatch );
                     }
@@ -448,7 +448,8 @@ namespace sw
         for ( const string_view name : names )
         {
             const bool bKnown = name == "all" ? names.size() == 1 : RHIBackendInfoTable::findByCommandLineName( name ) != nullptr;
-            if ( bKnown == false || std::count( names.begin(), names.end(), name ) > 1 )
+            if ( bKnown == false || ContainerUtil::countIf( names, [name]( const string_view other )
+            { return other == name; } ) > 1 )
                 return unexpected( Internal::makeBackendListError( "-scenario-backends takes each backend once, or all alone", name ) );
         }
         if ( backends.empty() )
@@ -496,7 +497,7 @@ namespace sw
         AutomationScenarioTable table;
         for ( const string& path : AutomationScenarioChain::splitList( scenarioList ) )
         {
-            if ( table.find( path ) != table.end() )
+            if ( ContainerUtil::contains( table, path ) )
                 continue;
             shared_ptr<AutomationScenario> pScenario = make_shared<AutomationScenario>();
             const bool                     bLoaded   = pScenario->loadFromPath( AssetID{ path }, loadRequest ).has_value();

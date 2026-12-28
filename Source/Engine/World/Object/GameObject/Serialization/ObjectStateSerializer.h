@@ -210,7 +210,7 @@ namespace sw
      * @brief 배치가 읽지 않은 오브젝트를 묻는 해석기입니다. 인자는 저장된 id, 저장된 이름입니다 — id 로 물으면 이름이 비고, 이름으로 물으면 id 가 0 입니다. 없으면 nullptr 입니다.
      * @details 이미 올라 있는 오브젝트를 배치마다 모두 기록하지 않고 가리킨 것만 묻는다(언리얼 링커가 바깥 패키지 참조를 가리킨 것만 찾는 자리).
      */
-    SW_DECLARE_DELEGATE( GameObject*, SavedObjectResolver, uint64, hashed_string );
+    SW_DECLARE_DELEGATE( GameObject*, SavedObjectResolver, uint64, const hashed_string& );
 
     /**
      * @class ObjectStateBatch
@@ -258,14 +258,14 @@ namespace sw
          * @param savedID 같은 배치의 다른 상태가 이 오브젝트를 가리킬 때 쓰는 id 입니다. 0 이면 id 로는 찾을 수 없습니다(id 가 없는 데이터).
          * @param savedName 상태에 적힌 이름입니다. 매니저가 유일하게 바꾸기 전의 이름입니다.
          */
-        void addReferenceTarget( GameObject* pObject, uint64 savedID, hashed_string savedName );
+        void addReferenceTarget( GameObject* pObject, uint64 savedID, const hashed_string& savedName );
         /** @brief 이 배치에 없는 저장된 id · 이름을 물을 해석기를 겁니다(셀 · 레이어 묶음 — 씬의 이미 올라 있는 오브젝트). `finish` 까지 살아 있어야 합니다. */
         void setExternalResolver( SavedObjectResolver resolver ) { _externalResolver = std::move( resolver ); }
         /**
          * @brief 상태를 읽은 오브젝트 하나를 기록합니다. `finish` 가 부착 · 핸들을 잇고 이 오브젝트의 컴포넌트에 `onPostLoad` 를 부릅니다. 로더가 부릅니다.
          * @details `onPostLoad` 는 부착과 핸들 PROPERTY 가 해석된 뒤에 온다. 읽는 시점에 부르면 다른 오브젝트를 가리키는 필드가 아직 저장된 id 다.
          */
-        void addLoadedState( GameObject* pObject, uint64 savedID, hashed_string savedName, SerializePurpose purpose, bool bExternalParentAllowed = true, uint64 savedIDScope = 0 );
+        void addLoadedState( GameObject* pObject, uint64 savedID, const hashed_string& savedName, SerializePurpose purpose, bool bExternalParentAllowed = true, uint64 savedIDScope = 0 );
         /**
          * @brief 상태를 읽으며 모은 컴포넌트 핸들의 키 글을 더합니다. 로더가 `addLoadedState` 와 함께 부릅니다.
          * @details 핸들은 키의 해시만 든다. 대상이 모르는 타입이라 풀지 못한 참조를 남길 때 그 글을 `MissingComponent` 에 맡겨야 다음 글 저장이 참조를 그대로 쓴다.
@@ -298,7 +298,7 @@ namespace sw
         /** @brief 저장된 id 로 이 배치의 오브젝트를 찾고, 없으면 해석기에 묻습니다. 없으면 nullptr 입니다. */
         GameObject* findBySavedID( uint64 savedID ) const;
         /** @brief 저장된 이름으로 이 배치의 오브젝트를 찾습니다(id 가 없는 데이터용). 같은 이름이 여럿이면 먼저 기록된 것이고, 없으면 해석기에 묻습니다. */
-        GameObject* findBySavedName( hashed_string savedName ) const;
+        GameObject* findBySavedName( const hashed_string& savedName ) const;
 
     private:
         struct Entry
@@ -312,12 +312,12 @@ namespace sw
         };
 
         /** @brief `addReferenceTarget` 와 `addLoadedState` 의 본체입니다. */
-        void addEntry( GameObject* pObject, uint64 savedID, hashed_string savedName, bool bExternalParentAllowed, optional<SerializePurpose> loadedPurpose, uint64 savedIDScope );
+        void addEntry( GameObject* pObject, uint64 savedID, const hashed_string& savedName, bool bExternalParentAllowed, optional<SerializePurpose> loadedPurpose, uint64 savedIDScope );
 
         /** @brief 항목 하나의 씬 컴포넌트마다 부모를 찾아 붙이고, 못 찾으면 참조를 남깁니다. */
         void resolveEntry( const Entry& entry ) const;
         /** @brief 부착 참조의 소유자 필드가 가리키는 오브젝트를 반환합니다. 자기 자신이면 항목의 오브젝트이고, 못 찾으면 nullptr 입니다. */
-        GameObject* findAttachOwner( const Entry& entry, hashed_string ownerName, uint64 ownerID ) const;
+        GameObject* findAttachOwner( const Entry& entry, const hashed_string& ownerName, uint64 ownerID ) const;
         /**
          * @brief 상태를 읽은 항목 하나의 컴포넌트마다 `GameObjectHandle` 을 모든 깊이에서 이 실행의 오브젝트로 바꿉니다. 그 읽기의 목적이 다루지 않은 필드(`Transient`,
          *        저작 읽기의 `RuntimeState`)는 읽지 않았으므로 건드리지 않습니다. 상태 없이 기록한 항목(`addReferenceTarget`)은 읽은 값이 없어 바꾸지 않습니다.

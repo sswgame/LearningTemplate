@@ -11,6 +11,7 @@
 #include "Core/Container/vector.h"
 
 #include "Foundation/Base/GameObjectHandle.h"
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw
 {
@@ -32,6 +33,7 @@ namespace sw
     };
 
     /** @brief 줄을 무엇으로 정렬할지입니다(`None` 은 섹션이 적은 차례). */
+    ENUM()
     enum class DebugHUDRowSort : uint8
     {
         None,

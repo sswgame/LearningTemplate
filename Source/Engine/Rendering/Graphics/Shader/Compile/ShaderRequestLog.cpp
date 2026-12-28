@@ -257,7 +257,7 @@ namespace sw
                 ShaderCompileDesc desc = inoutList[index];
                 desc._targetFormat     = backend;
                 string     line        = makeLine( desc );
-                const bool bNewLine    = _lineMap.find( line ) == _lineMap.end() && lineSet.insert( std::move( line ) ).second;
+                const bool bNewLine    = ContainerUtil::contains( _lineMap, line ) == false && lineSet.insert( std::move( line ) ).second;
                 if ( bNewLine )
                     inoutList.push_back( std::move( desc ) );
             }

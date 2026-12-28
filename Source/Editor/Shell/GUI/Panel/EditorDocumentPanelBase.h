@@ -13,12 +13,15 @@
 #include "Editor/Base/Asset/AssetWriter.h"
 #include "Editor/Shell/GUI/Panel/EditorPanel.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw::editor
 {
     struct EditorDocumentAutosaveEntry;
     class EditorDocument;
 
     /** @brief 문서 자동 저장 사본을 꺼낸 결과입니다(`EditorDocumentPanelBase::takeAutosaveCopies`). */
+    ENUM()
     enum class DocumentAutosaveResult : uint8
     {
         Nothing,  ///< 쓸 것이 없다(깨끗하다 · 지난 사본과 같다 · 사본을 두지 않는 문서)
@@ -27,6 +30,7 @@ namespace sw::editor
     };
 
     /** @brief 문서 패널이 받는 문서의 넓이입니다. 한 파일을 여러 패널이 받으면 좁은 쪽이 연다(`EditorPanelCollectionSubsystem::choosePanelForDocument`). 값이 작을수록 좁다. */
+    ENUM()
     enum class EditorDocumentScope : uint8
     {
         Dedicated, ///< 그 종류만 다루는 전용 창

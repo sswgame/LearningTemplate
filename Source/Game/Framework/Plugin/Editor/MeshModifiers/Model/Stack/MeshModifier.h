@@ -31,6 +31,8 @@
 
 #include "shared/binding/binding_slots.hlsli" // GPU 프로그램 배치 수(SW_MODIFIER_*)는 셰이더 mesh_modifier.hlsli 와 같은 정의를 쓴다
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     class JSONValue;
@@ -90,6 +92,7 @@ namespace sw::editor
     };
 
     /** @brief 매개변수 값의 종류입니다. 패널 입력칸과 저장 문서의 모양을 정합니다. */
+    ENUM()
     enum class MeshModifierParamType : uint8
     {
         Float,
@@ -107,6 +110,7 @@ namespace sw::editor
     };
 
     /** @brief NumberList 표의 열 하나가 차지하는 원소와 입력칸 모양입니다. */
+    ENUM()
     enum class MeshModifierListColumnType : uint8
     {
         Float,   ///< 원소 하나, 실수 입력
@@ -167,6 +171,7 @@ namespace sw::editor
     };
 
     /** @brief 매개변수 하나가 뷰포트에서 무엇으로 그려지는지입니다. 선언이 `MeshModifierParamDef::withRange` 로 적는다(이름 · 힌트 글로 짐작하지 않는다). */
+    ENUM()
     enum class ModifierRangeType : uint8
     {
         None,

@@ -102,7 +102,7 @@ namespace
 /**
  * @brief [StreamEndpointBenchTest] 조용한 연결 1 천 · 1 만에서 `poll` 하나의 비용(ns)을 잽니다. 기본 설정(핑 15 초)과 `poll` 마다 모든 연결에 핑을 보내는 설정을 견줍니다.
  */
-SW_TEST_CASE( StreamEndpointBenchTest, SweepAndPingCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
+SW_TEST_CASE( StreamEndpointBenchTest, SweepAndPingCost, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     static constexpr int32 kIdlePollCount = 2000;
     static constexpr int32 kPingPollCount = 50;
@@ -142,7 +142,7 @@ SW_TEST_CASE( StreamEndpointBenchTest, SweepAndPingCost, ._tags = "bench", ._dis
  * @brief [StreamEndpointBenchTest] 연결 1 천 · 1 만을 한꺼번에 열고 `poll` 없이 한꺼번에 닫을 때 연결 하나의 비용(ns)을 잽니다.
  * @details 닫힘은 열림을 아직 알리지 않은 연결의 표에서도 빠진다. 그 표를 훑어 찾으면 연결 하나의 값이 연결 수를 따라 는다.
  */
-SW_TEST_CASE( StreamEndpointBenchTest, OpenCloseCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
+SW_TEST_CASE( StreamEndpointBenchTest, OpenCloseCost, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     static constexpr int32 kRoundCount = 5;
     for ( const int32 connectionCount : StreamEndpointBenchInternal::kConnectionCounts )
@@ -175,7 +175,7 @@ SW_TEST_CASE( StreamEndpointBenchTest, OpenCloseCost, ._tags = "bench", ._disabl
 /**
  * @brief [StreamEndpointBenchTest] 처리기가 아직 답하지 않은 요청이 100 · 1 천 · 1 만 · 10 만 개일 때 `NetRequestServer::update` 하나의 비용(ns)을 잽니다.
  */
-SW_TEST_CASE( StreamEndpointBenchTest, RequestServerUpdateCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
+SW_TEST_CASE( StreamEndpointBenchTest, RequestServerUpdateCost, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     static constexpr int32  kInFlightCounts[] = { 100, 1000, 10000, 100000 };
     static constexpr int32  kUpdateCount        = 200;

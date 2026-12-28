@@ -190,9 +190,9 @@ namespace sw
         /** @brief 이미 찾은 진행 @p progress 의 지금 단계입니다. 진행 목록을 id 로 다시 찾지 않는다(`update` · `applyNotify` 가 진행마다 부른다). */
         const QuestStep* findStageOf( const QuestProgress& progress ) const;
         /** @brief 퀘스트 @p questID 를 단계 @p stageID 로 넘깁니다. 진행은 id 로 찾는다(보상 동작이 다른 퀘스트를 시작하면 진행 목록이 커져 진행 참조가 무효가 된다). */
-        void enterStage( hashed_string questID, const QuestDef& quest, const hashed_string& stageID, int32 depth );
+        void enterStage( const hashed_string& questID, const QuestDef& quest, const hashed_string& stageID, int32 depth );
         /** @brief 진행 중인 @p questID 를 규칙대로 실패시키고 `<Failure>` 동작을 부릅니다(`fail` · 시간 초과 · 실패 단계 · 끊긴 데이터의 한 길). 동작이 진행 목록을 키울 수 있어 id 로 받는다. */
-        void markFailed( hashed_string questID );
+        void markFailed( const hashed_string& questID );
         /** @brief 단계 보상 · 실패의 동작을 부릅니다. */
         void invokeActions( const QuestReward& reward, const hashed_string& questID, const hashed_string& stageID );
         /** @brief 읽은 진행을 지금 데이터의 단계에 맞춥니다. 목표 표를 그 개수만큼 인덱스로 읽는 코드가 믿는 조건입니다. */

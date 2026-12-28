@@ -135,7 +135,7 @@ namespace sw
         void clear() { _callMap.clear(); }
 
         /** @brief @p callID 가 아직 응답을 기다리면 true 입니다. 로그를 남기지 않습니다. */
-        [[nodiscard]] bool isOpen( uint64 callID ) const { return _callMap.find( callID ) != _callMap.end(); }
+        [[nodiscard]] bool isOpen( uint64 callID ) const { return ContainerUtil::contains( _callMap, callID ); }
 
         /** @brief 아직 응답을 기다리는 @p callID 의 메서드 번호(0부터, 열거자 순서)입니다. 없으면 비어 있고 로그를 남기지 않습니다. */
         [[nodiscard]] optional<int32> findMethodIndex( uint64 callID ) const

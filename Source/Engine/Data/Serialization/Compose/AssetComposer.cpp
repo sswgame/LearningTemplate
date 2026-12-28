@@ -24,6 +24,7 @@
 #include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 
 #include "Foundation/Reflection/ReflectedValue.h"
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 
@@ -499,6 +500,7 @@ namespace sw
             }
 
             /** @brief 루트 이름으로 합치기 규칙을 찾을 표와 차례입니다. 읽는 문맥마다 볼 표가 다르다(쿠커는 리플렉션을 보지 않는다). */
+            ENUM()
             enum class MergeRuleOrder : uint8
             {
                 DocumentOnly,           ///< 문서 표만(리플렉션 형식 — 표가 코드와 같은지는 테스트가 본다)
@@ -1016,3 +1018,5 @@ namespace sw
         return false;
     }
 } // namespace sw
+
+#include "AssetComposer.cpp.gen.inl"

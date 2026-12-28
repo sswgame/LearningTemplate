@@ -340,8 +340,8 @@ static float4 SurfaceFunction::sampleNoTile( uint textureIndex, float2 uv, uint 
         const float2            local     = shifted - tile;
         const float2            tent      = 1.0f - abs( local * 2.0f - 1.0f );
         const HashTileVariation variation = HashMix::computeTileVariation( int( tile.x ), int( tile.y ), seed + grid );
-        const float2            tileUv    = SurfaceFunction::rotateQuarter( local, variation._rotation ) + float2( variation._offsetU, variation._offsetV );
-        result += MaterialTexture::sampleIndex( textureIndex, tileUv ) * ( tent.x * tent.y );
+        const float2            tileUV    = SurfaceFunction::rotateQuarter( local, variation._rotation ) + float2( variation._offsetU, variation._offsetV );
+        result += MaterialTexture::sampleIndex( textureIndex, tileUV ) * ( tent.x * tent.y );
     }
     return result;
 }

@@ -11,9 +11,12 @@
 
 #include "Editor/Base/Workspace/NetPlay/EditorNetPlayParams.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw::editor
 {
     /** @brief 플레이를 시작하는 단추의 종류입니다. 미저장 확인 모달이 어느 쪽을 이어 갈지 기억합니다. */
+    ENUM()
     enum class EditorPlaySessionMode : uint8
     {
         Play = 0,
@@ -21,6 +24,7 @@ namespace sw::editor
     };
 
     /** @brief 재생 단추 뒤의 묶음입니다. 줄에 들지 않는 묶음부터 끝까지 넘침 펼침으로 옮긴다. */
+    ENUM()
     enum class EditorPlayToolbarSection : uint8
     {
         SessionParams = 0, ///< 카메라에서 시작 · 시간 배율 · 자동 플레이

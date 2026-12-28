@@ -12,7 +12,7 @@ using namespace sw::editor;
 // ContentBrowserViewModelTest — 보이는 항목 목록은 입력(항목 · 펼침 · 종류 필터 · 검색어)이 같으면 다시 짓지 않는다. 결함: 검색 중 하위 폴더 전체 목록을 프레임마다 걸렀다.
 
 /** @brief [ContentBrowserViewModelTest] 종류 필터의 개정 번호는 목록을 다시 만들거나 다른 필터를 고를 때만 오른다 */
-SW_TEST_CASE( ContentBrowserViewModelTest, TypeFilterRevisionTracksChanges, ._tags = "editorApp" )
+SW_TEST_CASE( ContentBrowserViewModelTest, TypeFilterRevisionTracksChanges, ._pTags = "editorApp" )
 {
     ContentBrowserTypeFilter filter;
     filter.sync();
@@ -31,7 +31,7 @@ SW_TEST_CASE( ContentBrowserViewModelTest, TypeFilterRevisionTracksChanges, ._ta
 }
 
 /** @brief [ContentBrowserViewModelTest] 항목이 없으면 보이는 목록도 비고, 같은 입력의 다시 부름은 같은 목록을 돌려준다 */
-SW_TEST_CASE( ContentBrowserViewModelTest, VisibleEntriesAreReusedForTheSameInput, ._tags = "editorApp" )
+SW_TEST_CASE( ContentBrowserViewModelTest, VisibleEntriesAreReusedForTheSameInput, ._pTags = "editorApp" )
 {
     ContentBrowserViewModel          model;
     const vector<const EditorFolderListingEntry*>& firstList = model.collectVisibleEntries( "abc" );

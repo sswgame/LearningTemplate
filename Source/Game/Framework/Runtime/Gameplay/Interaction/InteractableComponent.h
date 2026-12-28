@@ -46,6 +46,7 @@ namespace sw
     };
 
     /** @brief 강조를 요청한 원천입니다. 원천마다 비트 하나라 한쪽이 끄는 것이 다른 쪽의 요청을 지우지 않습니다. */
+    ENUM()
     enum class InteractionHighlightSource : uint8
     {
         Focus = 1, ///< 고른 대상(`InteractorComponent`)

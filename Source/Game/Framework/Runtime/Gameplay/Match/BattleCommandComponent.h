@@ -63,6 +63,7 @@ namespace sw
         float32 getGuardRatio() const { return _guardRatio; }
 
     private:
+        ENUM()
         enum class Button : uint8
         {
 #define SW_BATTLE_COMMAND_BUTTON_ENUMERATOR( id, action ) id,

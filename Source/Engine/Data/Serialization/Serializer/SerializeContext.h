@@ -31,7 +31,7 @@ namespace sw
         /** @brief 텍스트 writer 가 두 값에서 같은 글을 내는지를 글을 만들지 않고 답합니다. */
         using TextEqualFunction = Delegate<bool( const void* pValuePointerA, const void* pValuePointerB )>;
 
-        using OwnedPointerCreateFunction = void* ( * )( void* pOuter, hashed_string typeName );
+        using OwnedPointerCreateFunction = void* ( * )( void* pOuter, const hashed_string& typeName );
         using RuntimeTypeInfoFunction    = const TypeInfo* ( * )( const void* pInstance );
 
         /**
@@ -77,9 +77,9 @@ namespace sw
         // 2) 핸들러 등록 · 키 정책
         // ------------------------------------------------------------------------------
         /** @brief 바이너리 읽기/쓰기 커스텀 핸들러를 등록합니다. */
-        void registerBinaryHandler( hashed_string typeName, BinaryWriteFunction writeFn, BinaryReadFunction readFn );
+        void registerBinaryHandler( const hashed_string& typeName, BinaryWriteFunction writeFn, BinaryReadFunction readFn );
         /** @brief 텍스트 읽기/쓰기 커스텀 핸들러를 등록합니다. @p equalFn 은 비교를 글 없이 하는 값 형식만 주며, 다시 등록하면 writer 와 함께 바뀝니다. */
-        void registerTextHandler( hashed_string typeName, TextWriteFunction writeFn, TextReadFunction readFn, TextEqualFunction equalFn = {} );
+        void registerTextHandler( const hashed_string& typeName, TextWriteFunction writeFn, TextReadFunction readFn, TextEqualFunction equalFn = {} );
         /**
          * @brief 저장 글 하나로 읽고 쓰는 값 형식 @p T 의 텍스트 핸들러를 `T::kTypeName` 으로 등록합니다. 쓰기는 `T::toText`, 읽기는 `bool T::assign( string_view )`,
          *        비교는 `bool T::hasSameText( const T& ) const`(두 값의 `toText` 가 같은지)다.
@@ -167,15 +167,15 @@ namespace sw
         // 3) 조회: 타입 이름 → 등록된 writer/reader
         // ------------------------------------------------------------------------------
         /** @brief 등록된 바이너리 writer 를 찾습니다. */
-        const BinaryWriteFunction* findBinaryWriter( hashed_string typeName ) const;
+        const BinaryWriteFunction* findBinaryWriter( const hashed_string& typeName ) const;
         /** @brief 등록된 바이너리 reader 를 찾습니다. */
-        const BinaryReadFunction* findBinaryReader( hashed_string typeName ) const;
+        const BinaryReadFunction* findBinaryReader( const hashed_string& typeName ) const;
         /** @brief 등록된 텍스트 writer 를 찾습니다. */
-        const TextWriteFunction* findTextWriter( hashed_string typeName ) const;
+        const TextWriteFunction* findTextWriter( const hashed_string& typeName ) const;
         /** @brief 등록된 텍스트 reader 를 찾습니다. */
-        const TextReadFunction* findTextReader( hashed_string typeName ) const;
+        const TextReadFunction* findTextReader( const hashed_string& typeName ) const;
         /** @brief 텍스트 writer 를 등록한 칸의 비교 함수입니다. writer 가 비교 함수 없이 등록됐으면 nullptr 입니다. */
-        const TextEqualFunction* findTextEqual( hashed_string typeName ) const;
+        const TextEqualFunction* findTextEqual( const hashed_string& typeName ) const;
         /**
          * @brief 내장형 색인으로 고르는 처리기입니다 — 프로퍼티에 묶은 사실(`ReflectValueBinding`)이 쓰는 길이라 이름 해시 조회가 없습니다(배열 한 칸).
          * @details 표는 문맥마다 다르다 — 자기 표 먼저, 없으면 빌려 온 표다(이름 조회와 같은 순서). 내장형이 아닌 이름(`ReflectedAny` 등)은 이름으로 찾는다.

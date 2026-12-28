@@ -145,7 +145,7 @@ struct GPUMessage
     static uint4 toArgs( bool value );
     static bool  isSelected( GPUMessageContext context );
     static bool  takeLogBudget( uint messageID );
-    static void  write( GPUMessageContext context, uint messageID, uint4 argBits );
+    static void  write( GPUMessageContext context, uint messageID, uint4 argumentBits );
     static void  noteCheck( inout GPUMessageChecks checks, uint conditionID, uint value );
     static void  flushChecks( GPUMessageChecks checks );
     static bool  isFinite( float value );
@@ -250,7 +250,7 @@ static bool GPUMessage::takeLogBudget( uint messageID )
  * @brief 기록 하나를 링에 적습니다. 순번은 누적 카운터의 원자 증가가 정한다 — 순번의 칸이 이미 쓰였으면 덮는다(한 바퀴 넘은 만큼은 CPU 가 버려진 수로 센다).
  * @details 순번 + 1 을 **맨 나중에** 쓴다. CPU 는 순번이 맞는 칸만 믿는다(쓰다 만 칸 · 덮인 칸을 거른다).
  */
-static void GPUMessage::write( GPUMessageContext context, uint messageID, uint4 argBits )
+static void GPUMessage::write( GPUMessageContext context, uint messageID, uint4 argumentBits )
 {
     uint sequence = 0u;
     InterlockedAdd( g_GPUMessageRW[SW_GPU_MESSAGE_HEADER_COUNTER], 1u, sequence );
@@ -258,10 +258,10 @@ static void GPUMessage::write( GPUMessageContext context, uint messageID, uint4 
     g_GPUMessageRW[base + SW_GPU_MESSAGE_RECORD_ID]        = messageID;
     g_GPUMessageRW[base + SW_GPU_MESSAGE_RECORD_X]         = context._x;
     g_GPUMessageRW[base + SW_GPU_MESSAGE_RECORD_Y]         = context._y;
-    g_GPUMessageRW[base + SW_GPU_MESSAGE_RECORD_ARG0]      = argBits.x;
-    g_GPUMessageRW[base + SW_GPU_MESSAGE_RECORD_ARG0 + 1u] = argBits.y;
-    g_GPUMessageRW[base + SW_GPU_MESSAGE_RECORD_ARG0 + 2u] = argBits.z;
-    g_GPUMessageRW[base + SW_GPU_MESSAGE_RECORD_ARG0 + 3u] = argBits.w;
+    g_GPUMessageRW[base + SW_GPU_MESSAGE_RECORD_ARG0]      = argumentBits.x;
+    g_GPUMessageRW[base + SW_GPU_MESSAGE_RECORD_ARG0 + 1u] = argumentBits.y;
+    g_GPUMessageRW[base + SW_GPU_MESSAGE_RECORD_ARG0 + 2u] = argumentBits.z;
+    g_GPUMessageRW[base + SW_GPU_MESSAGE_RECORD_ARG0 + 3u] = argumentBits.w;
     g_GPUMessageRW[base + SW_GPU_MESSAGE_RECORD_SEQUENCE]  = sequence + 1u;
 }
 

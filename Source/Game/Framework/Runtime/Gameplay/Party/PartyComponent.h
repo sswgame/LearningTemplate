@@ -45,6 +45,7 @@ namespace sw
     };
 
     /** @brief 영입 결과입니다. */
+    ENUM()
     enum class PartyResult : uint8
     {
         Joined = 0,      ///< 편성에 들었다

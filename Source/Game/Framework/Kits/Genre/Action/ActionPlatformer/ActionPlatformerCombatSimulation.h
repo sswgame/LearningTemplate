@@ -35,6 +35,7 @@ namespace sw
     class WorldSeed;
 
     /** @brief 싸움 알림의 종류입니다. */
+    ENUM()
     enum class ActionPlatformerCombatEventType : uint8
     {
         MoveStarted = 0, ///< `_id` 는 기술이고 `_value` 는 콤보 인덱스

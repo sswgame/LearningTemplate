@@ -581,7 +581,7 @@ namespace sw
     /**
      * @brief 그래프에 새 패스 노드를 등록합니다.
      */
-    bool RenderGraph::addPass( hashed_string passName, vector<hashed_string> inputs, vector<hashed_string> outputs,
+    bool RenderGraph::addPass( const hashed_string& passName, vector<hashed_string> inputs, vector<hashed_string> outputs,
                                RenderGraphPassExecuteFunction execute, RHIQueueType queue )
     {
         // 이름은 패스의 키다(실행 순서, 레벨, 이름에서 노드를 찾는 테이블). 같은 이름을 받으면 그 테이블이 뒤의 것으로 덮여 한 패스는 두 번,
@@ -615,7 +615,7 @@ namespace sw
         return true;
     }
 
-    bool RenderGraph::addPass( hashed_string passName, vector<RenderGraphResourceAccess> accesses, RenderGraphPassExecuteFunction execute, RHIQueueType queue, uint32 payload )
+    bool RenderGraph::addPass( const hashed_string& passName, vector<RenderGraphResourceAccess> accesses, RenderGraphPassExecuteFunction execute, RHIQueueType queue, uint32 payload )
     {
         for ( size_t index = 0; index < accesses.size(); ++index )
         {
@@ -649,7 +649,7 @@ namespace sw
         return true;
     }
 
-    void RenderGraph::importResource( hashed_string name, RenderGraphViewableType type, RenderGraphAccess initialAccess )
+    void RenderGraph::importResource( const hashed_string& name, RenderGraphViewableType type, RenderGraphAccess initialAccess )
     {
         // 파이프라인이 Persistent 로 선언한 자원(HZB · 입자 상태)은 그 종류를 지킨다 — 들이기는 처음 접근만 정한다.
         if ( getResourceType( name ) == RenderGraphResourceType::Transient )
@@ -677,7 +677,7 @@ namespace sw
         }
     }
 
-    void RenderGraph::createBuffer( hashed_string name, const RenderGraphBufferDesc& desc )
+    void RenderGraph::createBuffer( const hashed_string& name, const RenderGraphBufferDesc& desc )
     {
         SW_ASSERT( getResourceType( name ) == RenderGraphResourceType::Transient && desc._elementSize > 0 && desc._elementCount > 0 );
         const RenderGraphResourceLifetime* pLifetime = findResourceLifetime( name );
@@ -787,7 +787,7 @@ namespace sw
                 for ( const RenderGraphResourceAccess& access : source._accesses )
                 {
                     const bool bTextureRead = access._viewable == RenderGraphViewableType::Texture && isRenderGraphWriteAccess( access._access ) == false;
-                    if ( bTextureRead == false || forwardMap.find( access._resource ) == forwardMap.end() )
+                    if ( bTextureRead == false || ContainerUtil::contains( forwardMap, access._resource ) == false )
                         pass._accesses.push_back( access );
                 }
                 // 가리키는 이름으로 바뀐 읽기는 그 뒤에 — 같은 이름의 선언(쓰기 · 같은 읽기)이 이미 있으면 그것 하나다.
@@ -1074,7 +1074,7 @@ namespace sw
         return _pQueueState->_pendingPoints.empty() == false;
     }
 
-    bool RenderGraph::isPendingResource( hashed_string name ) const
+    bool RenderGraph::isPendingResource( const hashed_string& name ) const
     {
         return ContainerUtil::containsIf( _pQueueState->_pendingAccesses, [name]( const RenderGraphResourceAccess& access )
         { return access._resource == name; } );
@@ -1085,7 +1085,7 @@ namespace sw
         return hasAccessHazard( _pQueueState->_pendingAccesses, accesses );
     }
 
-    void RenderGraph::allowAsyncOverlap( hashed_string passName )
+    void RenderGraph::allowAsyncOverlap( const hashed_string& passName )
     {
         for ( RenderGraphNode& node : _nodes )
         {
@@ -1579,7 +1579,7 @@ namespace sw
         _levelPrologue( levelContext );
     }
 
-    void RenderGraph::touchResourceLifetime( hashed_string resource, size_t passIndex, uint32 level, bool bWritten )
+    void RenderGraph::touchResourceLifetime( const hashed_string& resource, size_t passIndex, uint32 level, bool bWritten )
     {
         const auto it = _resourceLifetimeIndexMap.find( resource );
         if ( it != _resourceLifetimeIndexMap.end() )
@@ -1606,7 +1606,7 @@ namespace sw
         _resourceLifetimes.push_back( life );
     }
 
-    const RenderGraphNode* RenderGraph::findNode( hashed_string passName ) const
+    const RenderGraphNode* RenderGraph::findNode( const hashed_string& passName ) const
     {
         const auto it = _nameToIndex.find( passName );
         return it != _nameToIndex.end() ? &_nodes[it->second] : nullptr;
@@ -1677,13 +1677,13 @@ namespace sw
         }
     }
 
-    RenderGraphResourceType RenderGraph::getResourceType( hashed_string name ) const
+    RenderGraphResourceType RenderGraph::getResourceType( const hashed_string& name ) const
     {
         const auto it = _resourceTypeMap.find( name );
         return ( it != _resourceTypeMap.end() ) ? it->second : RenderGraphResourceType::Transient;
     }
 
-    const RenderGraphResourceLifetime* RenderGraph::findResourceLifetime( hashed_string name ) const
+    const RenderGraphResourceLifetime* RenderGraph::findResourceLifetime( const hashed_string& name ) const
     {
         const auto it = _resourceLifetimeIndexMap.find( name );
         return ( it != _resourceLifetimeIndexMap.end() ) ? &_resourceLifetimes[it->second] : nullptr;

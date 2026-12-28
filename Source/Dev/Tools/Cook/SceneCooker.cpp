@@ -674,7 +674,7 @@ namespace sw
 
     bool ShippedRenderFeatureCheck::shouldCheck( string_view assetID ) const
     {
-        return _gaps.empty() == false && ( _pReachedAsset == nullptr || _pReachedAsset->find( string( assetID ) ) != _pReachedAsset->end() );
+        return _gaps.empty() == false && ( _pReachedAsset == nullptr || ContainerUtil::contains( *_pReachedAsset, string( assetID ) ) );
     }
 
     uint64 ShippedRenderFeatureCheck::mixSettingsHash( uint64 settingsHash, string_view assetID ) const

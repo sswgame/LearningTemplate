@@ -82,6 +82,7 @@ namespace sw
 
     private:
         /** @brief 숫자판이 받는 값입니다. `None` 이면 규칙 줄을 보입니다. */
+        ENUM()
         enum class Entry : uint8
         {
             None,

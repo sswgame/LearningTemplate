@@ -398,13 +398,13 @@ namespace sw
          *          화면 속도를 쓰는 패스(`writesVelocityTo`)는 `kPassVelocityDefine` 을 붙입니다. G버퍼(`usesGBufferLayout`)는 빼고 — 그 셰이더는 이 define 을 읽지 않습니다.
          * @param pPassDesc 파이프라인의 패스 서술입니다. nullptr 이면 표의 기본값만 씁니다. 대신 그리는 슬롯(`getTargetSourceType`)은 대신 그리는 패스의 서술을 받습니다.
          */
-        SW_API static RenderPassShaderSelection selectShader( hashed_string type, const RenderGraphPassDesc* pPassDesc, const EngineDefaultAssets& engineDefaultAssets );
+        SW_API static RenderPassShaderSelection selectShader( const hashed_string& type, const RenderGraphPassDesc* pPassDesc, const EngineDefaultAssets& engineDefaultAssets );
 
         /**
          * @brief 패스가 화면 속도를 쓰는지 반환합니다. 패스 종류가 `WritesVelocity` 이고 @p pPassDesc 의 컬러 출력에 Velocity 역할이 있어야 한다.
          * @param pPassDesc 컬러 타깃을 정하는 서술입니다(대신 그리는 슬롯은 대신 그리는 패스의 서술). nullptr 이면 false 입니다.
          */
-        SW_API static bool writesVelocityTo( hashed_string type, const RenderGraphPassDesc* pPassDesc );
+        SW_API static bool writesVelocityTo( const hashed_string& type, const RenderGraphPassDesc* pPassDesc );
 
         /**
          * @brief 패스 하나가 컴파일하는 셰이더 스테이지(경로 · 진입점 · define)를 정합니다. 런타임 PSO 생성(`FramePSOManager`)과 셰이더 쿠커(`ShaderCookRequestCollector`)가 이 답 하나로 돈다.
@@ -413,17 +413,17 @@ namespace sw
          * @param pPassDesc   파이프라인의 패스 서술입니다(대신 그리는 슬롯은 대신 그리는 패스의 서술). nullptr 이면 표만으로 정한다(엔진 슬롯).
          * @param attachments 파이프라인의 첨부 선언입니다(컬러 출력 수를 센다).
          */
-        SW_API static RenderPassShaderStages enumerateShaderStages( hashed_string type, const RenderGraphPassDesc* pPassDesc, const vector<RenderPassAttachment>& attachments,
+        SW_API static RenderPassShaderStages enumerateShaderStages( const hashed_string& type, const RenderGraphPassDesc* pPassDesc, const vector<RenderPassAttachment>& attachments,
                                                                     const EngineDefaultAssets& engineDefaultAssets );
 
         /** @brief 진단 패스(`isDiagnostic`)를 켜는 정책 스위치가 이 실행에서 켜졌는지 반환합니다(NanCheck 는 `-gv_nanCheck`). 진단 패스가 아니면 false 입니다. */
-        SW_API static bool isDiagnosticRequested( hashed_string type );
+        SW_API static bool isDiagnosticRequested( const hashed_string& type );
 
         /**
          * @brief 웨이브 연산을 쓰는 패스(`UsesWaveOperations`)에 장치가 웨이브 능력이 없으면(@p bWaveOperations 거짓) `kNoWaveOperationsDefine` 을 더합니다.
          * @details 런타임 PSO 생성은 장치 능력으로, 쿠커는 참 · 거짓 둘 다로 부른다 — 장치 능력은 쿠킹 때 모르므로 두 변형을 모두 굽는다.
          */
-        SW_API static void appendWaveOperationDefine( hashed_string type, bool bWaveOperations, vector<string>& inoutDefines );
+        SW_API static void appendWaveOperationDefine( const hashed_string& type, bool bWaveOperations, vector<string>& inoutDefines );
 
         /** @brief 파이프라인 XML 이 `_shaderPath` 를 적지 않았을 때 쓰는 셰이더가 있으면 true 입니다. 없으면 엔진 PSO 가 없습니다. */
         bool hasDefaultShader() const { return _defaultShader.empty() == false; }

@@ -20,9 +20,12 @@
 
 #include "Engine/Data/Serialization/Serializer/SecretText.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /** @brief SQL 호출의 결과입니다. */
+    ENUM()
     enum class SQLResult : uint8
     {
         Ok = 0,
@@ -35,6 +38,7 @@ namespace sw
     };
 
     /** @brief 값 하나의 종류입니다. */
+    ENUM()
     enum class SQLValueType : uint8
     {
         Null = 0,

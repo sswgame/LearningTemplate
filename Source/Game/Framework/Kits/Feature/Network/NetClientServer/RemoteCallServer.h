@@ -263,7 +263,7 @@ namespace sw
         /** @brief 그 연결이 주인인 대상과 그 연결의 세션을 지웁니다(같은 연결 ID 를 다음 연결이 다시 쓴다). */
         void onConnectionClosed( int32 connectionID, NetDisconnectReason reason ) override;
 
-        bool hasSessionTarget( int32 connectionID ) const { return _sessionMap.find( connectionID ) != _sessionMap.end(); }
+        bool hasSessionTarget( int32 connectionID ) const { return ContainerUtil::contains( _sessionMap, connectionID ); }
 
     private:
         /** @brief 호출이 가리키는 대상입니다. id 0 은 그 연결의 세션입니다. */

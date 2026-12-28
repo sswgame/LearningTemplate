@@ -13,6 +13,8 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     class PoseModifierComponent;
@@ -58,6 +60,7 @@ namespace sw::editor
     };
 
     /** @brief 노드 속성이 가리키는 것입니다 — 편집 칸을 글로 칠지 본 · 대상 목록에서 고를지 정한다(`RigSaveParams::collectNodeAttributes`). */
+    ENUM()
     enum class RigNodeAttributeType : uint8
     {
         Text = 0, ///< 수 · 벡터 · 깃발 같은 값(글로 고친다)

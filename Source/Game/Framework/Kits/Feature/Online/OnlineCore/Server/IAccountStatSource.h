@@ -13,9 +13,12 @@
 #include "Game/Framework/Runtime/Online/Identity/AccountIdentity.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineServerKitName.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /** @brief 통계 찾기의 결과입니다. */
+    ENUM()
     enum class AccountStatLookupResult : uint8
     {
         Found = 0, ///< 값이 있다

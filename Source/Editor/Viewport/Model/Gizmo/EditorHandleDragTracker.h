@@ -10,10 +10,12 @@
 #include "Core/Math/Ray.h"
 
 #include "Foundation/Base/GameObjectHandle.h"
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw::editor
 {
     /** @brief 뷰포트 끌기(손잡이 도구 · 트랜스폼 기즈모 `EditorGizmoCommand`)가 보내는 명령의 종류입니다. */
+    ENUM()
     enum class EditorDragCommandType : uint8
     {
         Capture, ///< 손잡이를 눌렀다 — 대상의 시작 전 스냅샷을 찍는다(되돌리기의 "전")

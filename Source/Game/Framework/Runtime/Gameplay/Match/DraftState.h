@@ -13,6 +13,8 @@
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /** @brief 차례 하나입니다. */
@@ -37,6 +39,7 @@ namespace sw
     };
 
     /** @brief 요청의 결과입니다. */
+    ENUM()
     enum class DraftResult : uint8
     {
         Ok = 0,

@@ -15,6 +15,8 @@
 
 #include "Engine/Audio/AudioPublishedState.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     class AudioEngine;
@@ -33,6 +35,7 @@ namespace sw::editor
     };
 
     /** @brief 믹서 창이 이번 프레임 그릴 수 있는지입니다(`AudioMixerViewModel::refresh`). */
+    ENUM()
     enum class AudioMixerStatus : uint8
     {
         ServiceStopped, ///< 오디오 서비스가 돌지 않는다

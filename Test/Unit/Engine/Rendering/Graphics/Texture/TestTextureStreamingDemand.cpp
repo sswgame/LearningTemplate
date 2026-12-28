@@ -91,7 +91,7 @@ SW_TEST_CASE( TextureStreamingDemandTest, RestartMeasuresEveryCellInTheNextSlice
     const TextureStreamingRound::Slice slice = round.beginSlice( 8, false );
     SW_EXPECT_EQUAL( 0u, slice._begin );
     SW_EXPECT_EQUAL( 8u, slice._count );
-    SW_EXPECT_TRUE( round._publishedMap.find( "wall" ) != round._publishedMap.end() );
+    SW_EXPECT_TRUE( ContainerUtil::contains( round._publishedMap, "wall" ) );
 }
 
 SW_TEST_FILE_END()

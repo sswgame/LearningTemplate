@@ -271,6 +271,7 @@ namespace sw
     using RenderGraphLevelPrologueFunction = Delegate<void( const RenderGraphLevelContext& )>;
 
     /** @brief `executeOnQueues` 가 큐 사이의 경계를 지나는 자리입니다(`RenderGraph::setQueueBoundary`). */
+    ENUM()
     enum class RenderGraphQueueBoundary : uint8
     {
         GraphicsStop,   ///< 그래픽스 리스트를 잘라 내기 직전 — 지금 제출되는 조각의 끝이다
@@ -281,6 +282,7 @@ namespace sw
     using RenderGraphQueueBoundaryFunction = Delegate<void( IRHICommandList&, RenderGraphQueueBoundary )>;
 
     /** @brief `executeOnQueues` 가 그래프 끝에서 포크한 비동기 묶음을 조인하는 자리입니다. */
+    ENUM()
     enum class RenderGraphFinalJoin : uint8
     {
         AtEnd,    ///< 그래프의 마지막 패스 뒤
@@ -318,7 +320,7 @@ namespace sw
          * @details 반환값이 desired 와 같으면 이미 그 상태라 전이가 필요 없다(UAV → UAV 는 부르는 쪽이 UAV 배리어로 본다). 처음 보는 자원은
          *          없음을 돌려준다 — 그 첫 전이는 실제로 필요하다.
          */
-        optional<RenderGraphAccess> transitionTo( hashed_string resource, RenderGraphAccess desired )
+        optional<RenderGraphAccess> transitionTo( const hashed_string& resource, RenderGraphAccess desired )
         {
             const auto [it, bNewResource] = _resourceToIndex.try_emplace( resource, _resourceStates.size() );
             if ( bNewResource )
@@ -338,7 +340,7 @@ namespace sw
         }
 
         /** @brief 그래프가 내지 않은 접근을 적습니다 — 들인 버퍼의 처음 접근(`RenderGraph::importResource`)과 패스 안 전이의 끝 접근. 전이로 세지 않습니다. */
-        void seedAccess( hashed_string resource, RenderGraphAccess access )
+        void seedAccess( const hashed_string& resource, RenderGraphAccess access )
         {
             const auto [it, bNewResource] = _resourceToIndex.try_emplace( resource, _resourceStates.size() );
             if ( bNewResource )
@@ -350,7 +352,7 @@ namespace sw
         }
 
         /** @brief 실행이 끝난 뒤 자원의 마지막 접근입니다(들인 자원의 끝 상태를 내보낼 때 — 언리얼 `QueueBufferExtraction` 의 끝 접근). 이번 프레임에 보지 않았으면 없음입니다. */
-        optional<RenderGraphAccess> findAccess( hashed_string resource ) const
+        optional<RenderGraphAccess> findAccess( const hashed_string& resource ) const
         {
             const auto it = _resourceToIndex.find( resource );
             if ( it == _resourceToIndex.end() )
@@ -444,7 +446,7 @@ namespace sw
          * @param outputs 패스가 쓸 출력 자원 목록입니다.
          * @param execute 위상 정렬 순서로 실행할 때 부를 콜백입니다. 바인딩되지 않았으면 건너뜁니다.
          */
-        bool addPass( hashed_string passName, vector<hashed_string> inputs = {}, vector<hashed_string> outputs = {},
+        bool addPass( const hashed_string& passName, vector<hashed_string> inputs = {}, vector<hashed_string> outputs = {},
                       RenderGraphPassExecuteFunction execute = {}, RHIQueueType queue = RHIQueueType::Graphics );
         /**
          * @brief 접근 핸들로 패스를 선언합니다(`{ RenderGraphTextureSRV{ a }, RenderGraphBufferUAV{ b } }`). 쓰기 접근은 출력, 나머지는 입력이다.
@@ -452,7 +454,7 @@ namespace sw
          *          비동기 컴퓨트 패스가 첨부 접근(렌더 타깃 · 깊이)을 선언하면 거절한다(그 큐가 받지 않는 상태). 같은 자원을 두 번 적어도 거절한다.
          * @param payload 받는 쪽의 패스 번호입니다. 실행 때 `RenderGraphPassContext::_payload` 로 그대로 온다 — 받는 쪽이 이름 해시로 서술을 다시 찾지 않는다.
          */
-        bool addPass( hashed_string passName, vector<RenderGraphResourceAccess> accesses, RenderGraphPassExecuteFunction execute = {},
+        bool addPass( const hashed_string& passName, vector<RenderGraphResourceAccess> accesses, RenderGraphPassExecuteFunction execute = {},
                       RHIQueueType queue = RHIQueueType::Graphics, uint32 payload = 0 );
         /**
          * @brief 그래프 밖에서 사는 자원(GPUScene 컬링 인자 · HZB · 라이트 그리드 · 입자)을 처음 접근 @p initialAccess 로 들입니다 — 언리얼 `RegisterExternalBuffer` 자리.
@@ -461,7 +463,7 @@ namespace sw
          *          백엔드만 안다(DX12 COMMON · Vulkan UNDEFINED) — 첫 사용은 늘 전이를 요구하고 같은 상태면 백엔드가 건너뛴다.
          *          수명 종류는 선언하지 않았으면 External 로 선언된다(Persistent 로 선언한 자원은 그대로).
          */
-        void importResource( hashed_string name, RenderGraphViewableType type, RenderGraphAccess initialAccess );
+        void importResource( const hashed_string& name, RenderGraphViewableType type, RenderGraphAccess initialAccess );
         /** @brief 들인 자원을 표 @p table 의 등록으로 바꿉니다(첨부 등록 `RenderGraphImportedResourceTable::registerAttachment` 은 그래프의 것이라 빼고) — 프레임 · 뷰마다 실행 앞에 부른다. */
         void importResources( const RenderGraphImportedResourceTable& table );
 
@@ -470,7 +472,7 @@ namespace sw
          * @details 주인마다(뷰마다) 버퍼를 들지 않는다 — 그래프 하나가 실행마다(뷰마다) 같은 버퍼를 다시 쓰고, 레벨 구간이 겹치지 않는 이름끼리도 나눈다. 프레임 · 그래프를 넘어 읽는 버퍼
          *          (HZB · 컬링 결과)는 여기 두지 않는다 — 주인이 들고 들인다(`importResources`). 선언은 `importResources` 가 비운다(실행마다 다시 선언).
          */
-        void createBuffer( hashed_string name, const RenderGraphBufferDesc& desc );
+        void createBuffer( const hashed_string& name, const RenderGraphBufferDesc& desc );
         /**
          * @brief 이번 실행이 선언한 일시 버퍼를 마련해 @p table 에 등록합니다(패스 몸통은 `getBuffer` · `getBufferSRV` · `getBufferUAV` 로 받는다). 셋업에서 실행 앞에 부릅니다.
          * @details 못 만든 버퍼는 등록하지 않는다(오류는 남긴다) — 패스 몸통이 `isRegistered` 로 본다. 어느 패스도 선언하지 않은 이름은 만들지 않는다.
@@ -496,7 +498,7 @@ namespace sw
         /** @brief 조인하지 않고 남겨 둔 비동기 묶음이 있는지입니다(`RenderGraphFinalJoin::Deferred`). */
         bool hasPendingAsync() const;
         /** @brief 남은 비동기 묶음이 자원 @p name 을 쓰거나 읽는지입니다. */
-        bool isPendingResource( hashed_string name ) const;
+        bool isPendingResource( const hashed_string& name ) const;
         /** @brief 접근 @p accesses 가 남은 비동기 묶음과 부딪치는지입니다(같은 자원이고 둘 다 같은 읽기가 아니면). */
         bool hasPendingAsyncConflict( const vector<RenderGraphResourceAccess>& accesses ) const;
         /**
@@ -507,7 +509,7 @@ namespace sw
         /** @brief 이 그래프의 실행(`execute` · `executeParallel`)이 @p pProducer 의 남은 비동기 결과를 기다리게 합니다. nullptr 이면 기다리지 않습니다. */
         void setAsyncProducer( RenderGraph* pProducer ) { _pAsyncProducer = pProducer; }
         /** @brief 패스 @p passName 은 앞 그래프의 비동기 결과를 선언 밖으로 읽지 않습니다 — 선언한 접근이 부딪치지 않으면 그 앞에서 조인하지 않는다. 부르지 않은 패스는 늘 조인한다. */
-        void allowAsyncOverlap( hashed_string passName );
+        void allowAsyncOverlap( const hashed_string& passName );
 
         /**
          * @brief 큐 계획대로 패스를 기록하고 제출합니다. 그래픽스 패스는 @p graphicsList 에, 비동기 패스는 @p pAsyncList 에 기록한다.
@@ -523,9 +525,9 @@ namespace sw
          * @brief 자원 @p name 의 수명 종류를 선언합니다. 선언하지 않은 이름은 Transient 입니다. 같은 이름을 다시 선언하면 뒤의 것이 이깁니다.
          * @details 컴파일 전에 부릅니다. 순서 추론(간선)은 종류와 무관하다 — 종류는 수명(`getResourceLifetimes`)과 "쓰지 않고 읽는다" 경고만 바꾼다.
          */
-        void declareResource( hashed_string name, RenderGraphResourceType type ) { _resourceTypeMap[name] = type; }
+        void declareResource( const hashed_string& name, RenderGraphResourceType type ) { _resourceTypeMap[name] = type; }
         /** @brief 자원의 선언한 수명 종류입니다. 선언하지 않았으면 Transient 입니다. */
-        RenderGraphResourceType getResourceType( hashed_string name ) const;
+        RenderGraphResourceType getResourceType( const hashed_string& name ) const;
 
         /**
          * @brief 레벨을 기록하기 직전(직렬 경로에서는 패스마다)에 부를 콜백을 등록합니다. 배리어를 발행하는 용도입니다.
@@ -630,7 +632,7 @@ namespace sw
         /** @brief 그래프의 전체 패스 노드 수를 반환합니다. */
         uint32 getNodeCount() const { return static_cast<uint32>( _nodes.size() ); }
         /** @brief 이름 @p passName 의 패스 노드입니다. 없으면 nullptr 입니다(그래프 그림 `RenderGraphSnapshot` 이 선언한 접근을 읽는다). */
-        const RenderGraphNode* findNode( hashed_string passName ) const;
+        const RenderGraphNode* findNode( const hashed_string& passName ) const;
         /** @brief `importResource` 로 들인 자원과 처음 접근입니다(등록 순서). */
         const vector<RenderGraphResourceAccess>& getImportedResources() const { return _importedResources; }
 
@@ -641,7 +643,7 @@ namespace sw
          */
         const vector<RenderGraphResourceLifetime>& getResourceLifetimes() const { return _resourceLifetimes; }
         /** @brief 리소스 하나의 수명입니다. 그래프가 모르는 이름이면 nullptr 입니다. */
-        const RenderGraphResourceLifetime* findResourceLifetime( hashed_string name ) const;
+        const RenderGraphResourceLifetime* findResourceLifetime( const hashed_string& name ) const;
 
         /**
          * @brief 컴파일된 순서를 레벨마다 사람이 읽을 수 있는 글로 돌려줍니다. 레벨, 패스, 읽는 자원, 쓰는 자원이 들어 있습니다.
@@ -691,7 +693,7 @@ namespace sw
         /** @brief 처음 접근과 다른 접근으로 남은 들인 자원을 되돌리는 전이를 `_levelBarriers` 에 모읍니다(마지막 패스 뒤). */
         void collectReturnBarriers( RenderGraphExecutionContext& context );
         /** @brief 레벨 @p level 의 패스 @p passIndex 가 자원을 읽거나 썼음을 수명 표에 적습니다. 처음 보는 자원이면 항목을 만듭니다. */
-        void touchResourceLifetime( hashed_string resource, size_t passIndex, uint32 level, bool bWritten );
+        void touchResourceLifetime( const hashed_string& resource, size_t passIndex, uint32 level, bool bWritten );
         /** @brief 추려 낸 배리어를 레벨 콜백에 넘깁니다. 콜백이 없거나 낼 것이 없으면 아무 일도 하지 않습니다. */
         void issueBarriers( IRHICommandList* pCmdList );
         /** @brief 다음 레벨(또는 패스 하나)의 배리어를 모으기 전에 `_levelBarriers` 와 그 색인을 비웁니다. */

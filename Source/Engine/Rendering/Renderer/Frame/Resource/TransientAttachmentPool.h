@@ -182,7 +182,7 @@ namespace sw
          */
         const Attachment* findOwn( const hashed_string& name ) const;
         /** @brief 그 이름으로 만든 첨부가 있는지 반환합니다(원본을 가리키는지와 상관없다). */
-        bool contains( const hashed_string& name ) const { return _attachmentMap.find( name ) != _attachmentMap.end(); }
+        bool contains( const hashed_string& name ) const { return ContainerUtil::contains( _attachmentMap, name ); }
 
         /**
          * @brief 이번 프레임에 @p name 이 @p source 의 첨부를 가리키게 합니다(꺼진 효과의 출력 — `RenderPassTraitFlag::BypassesToSource`).
@@ -199,7 +199,7 @@ namespace sw
         /** @brief @p name 이 다시 자기 첨부를 쓰게 합니다. @return 바뀌었으면 true 입니다. */
         bool stopForward( const hashed_string& name );
         /** @brief @p name 이 지금 원본을 가리키거나 비어 있으면 true 입니다(그 이름을 쓰는 패스는 기록하지 않는다). */
-        bool isForwarded( const hashed_string& name ) const { return _forwardMap.find( name ) != _forwardMap.end(); }
+        bool isForwarded( const hashed_string& name ) const { return ContainerUtil::contains( _forwardMap, name ); }
         /** @brief 가리키는 곳을 끝까지 따라간 이름입니다. 가리키지 않으면 @p name 그대로, 비어 있으면(`markAbsent`) 빈 이름입니다. */
         hashed_string resolveName( const hashed_string& name ) const;
         /** @brief 전체 첨부입니다. 레지스트리 등록이나 Present 소스 선택처럼 목록을 훑는 곳에서 씁니다. */

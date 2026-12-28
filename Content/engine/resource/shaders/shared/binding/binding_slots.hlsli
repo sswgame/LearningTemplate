@@ -153,7 +153,7 @@
 // 모프 풀(g_SwMorphVertices) 안 그 스킨 결과의 첫 원소. 풀에 못 든 칸은 kInvalidIndex 다. 읽는 함수는 binding.hlsli MorphPool::computeElement 하나다.
 #define SW_SLOT_SKIN_RESULT_OFFSET_SRV 14
 
-// 인스턴스마다의 지난 월드 행렬 (StructuredBuffer<InstancePrevWorld> g_SwPreviousInstanceWorlds) — 인스턴스 번호 순서(g_SwInstances 와 같은 번호). 렌더 쪽 움직임 기록(GPUInstanceMotionHistory)이 쓴다.
+// 인스턴스마다의 지난 월드 행렬 (StructuredBuffer<InstancePreviousWorld> g_SwPreviousInstanceWorlds) — 인스턴스 번호 순서(g_SwInstances 와 같은 번호). 렌더 쪽 움직임 기록(GPUInstanceMotionHistory)이 쓴다.
 // 기록이 없는 칸은 모두 0(_44 가 0)이고 정점 셰이더가 이번 행렬로 읽는다. 읽는 함수는 binding.hlsli InstanceData::loadPreviousWorld 하나다.
 #define SW_SLOT_PREV_INSTANCE_WORLD_SRV 15
 
@@ -493,7 +493,7 @@
 
 // ------------------------------------------------------------------------------
 // 11) 볼륨 안개 — 주 시점의 froxel 격자(froxel 패스 volumetric_fog.hlsl 이 쓰고 안개 패스 fog.hlsl 이 읽는다). 화면 칸 X × Y, 시선 거리의 로그 조각 Z 개다.
-//     격자는 2D 아틀라스 첨부(가로 X, 세로 Y × Z — 파이프라인 XML 의 FogFroxels · FogVolume 고정 크기)이고 텍셀 (x, 조각 × Y + y) 가 칸 하나다(FogMath::computeAtlasUv).
+//     격자는 2D 아틀라스 첨부(가로 X, 세로 Y × Z — 파이프라인 XML 의 FogFroxels · FogVolume 고정 크기)이고 텍셀 (x, 조각 × Y + y) 가 칸 하나다(FogMath::computeAtlasUV).
 //     조각 경계 거리는 fog_common.hlsli 가 정의한다(가까운 거리 SW_FOG_VOLUME_NEAR 에서 먼 거리까지).
 // ------------------------------------------------------------------------------
 #define SW_FOG_VOLUME_DIM_X 80u

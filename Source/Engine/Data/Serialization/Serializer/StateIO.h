@@ -136,8 +136,8 @@ namespace sw
 
         /** @brief 방향은 @p archive 의 모드가 정합니다(`Archive::isReadMode`). */
         explicit StateIO( Archive& archive )
-            : _pArchive( &archive )
-            , _pSourceArchive( &archive )
+            : _pArchive{ &archive }
+            , _pSourceArchive{ &archive }
             , _pUpgradedArchive{}
             , _nestedDepth{ 0 }
             , _bReading{ static_cast<uint8>( archive.isReadMode() ? SW_TRUE : SW_FALSE ) }

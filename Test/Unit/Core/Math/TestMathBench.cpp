@@ -66,7 +66,7 @@ using namespace sw;
 /**
  * @brief [MathBenchTest] sin · cos · tan 의 libm 판과 `MathUtil` 판 처리량입니다(입력 1M 개, [-10, 10) 라디안).
  */
-SW_TEST_CASE( MathBenchTest, SinCosTanThroughput, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
+SW_TEST_CASE( MathBenchTest, SinCosTanThroughput, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     using Internal = MathBenchInternal;
     vector<float32> inputs = Internal::makeUnitInputs();
@@ -92,7 +92,7 @@ SW_TEST_CASE( MathBenchTest, SinCosTanThroughput, ._tags = "bench", ._disabledRe
 /**
  * @brief [MathBenchTest] asin · acos · atan2 의 libm 판과 `MathUtil` 판 처리량입니다(asin · acos 는 [-1, 1), atan2 는 단위원 위의 점).
  */
-SW_TEST_CASE( MathBenchTest, InverseTrigThroughput, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
+SW_TEST_CASE( MathBenchTest, InverseTrigThroughput, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     using Internal = MathBenchInternal;
     vector<float32> inputs = Internal::makeUnitInputs();

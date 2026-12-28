@@ -522,16 +522,16 @@ namespace sw::editor
         // 선택 수만큼 받는다(노드 · 링크를 함께 세니 노드 수보다 크거나 같다). 고정 배열이면 넘친 선택이 말없이 빠진다.
         vector<ed::NodeId> nodeList( static_cast<size_t>( ed::GetSelectedObjectCount() ) );
         const int32        nodeCount = nodeList.empty() ? 0 : ed::GetSelectedNodes( nodeList.data(), static_cast<int32>( nodeList.size() ) );
-        const ed::NodeId*  nodeArray = nodeList.data();
+        const ed::NodeId*  pNodeIDs  = nodeList.data();
         // 고른 순서를 지킨다 — 새로 고른 것을 뒤에 붙이고, 풀린 것을 뺀다.
         // 프레임마다 도는 곳이라 전체 선택(노드가 수천)에서 N^2 가 되지 않게 집합으로 찾는다.
         vector<uint32>        nowList;
         unordered_set<uint32> nowSet;
         for ( int32 index = 0; index < nodeCount; ++index )
         {
-            if ( EditorNodeGraph::isCommentNode( static_cast<uint32>( nodeArray[index].Get() ) ) == false ) // 주석 상자는 상태가 아니다
+            if ( EditorNodeGraph::isCommentNode( static_cast<uint32>( pNodeIDs[index].Get() ) ) == false ) // 주석 상자는 상태가 아니다
             {
-                nowList.push_back( static_cast<uint32>( nodeArray[index].Get() ) );
+                nowList.push_back( static_cast<uint32>( pNodeIDs[index].Get() ) );
                 nowSet.insert( nowList.back() );
             }
         }

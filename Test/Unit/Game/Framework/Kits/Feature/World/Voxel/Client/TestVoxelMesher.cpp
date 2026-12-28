@@ -29,7 +29,7 @@ namespace
         VoxelBlockIndex   _glass{ kVoxelAirBlock };
 
         VoxelMesherFixture()
-            : _stone( addBlock( "stone", true, 3, 1.0f ) )
+            : _stone{ addBlock( "stone", true, 3, 1.0f ) }
         {
             _glass = addBlock( "glass", false, 5, 0.5f );
             SW_REQUIRE_TRUE( _world.initialize( 2, 2, _catalog ) );
@@ -201,7 +201,7 @@ namespace
                 return false;
             for ( const VoxelFaceCell& cell : expectedSet )
             {
-                if ( actualSet.find( cell ) == actualSet.end() )
+                if ( ContainerUtil::contains( actualSet, cell ) == false )
                     return false;
             }
             return true;

@@ -347,7 +347,7 @@ namespace sw
         return true;
     }
 
-    bool MonsterCollectorGameModeComponent::completeEvolution( const hashed_string targetID )
+    bool MonsterCollectorGameModeComponent::completeEvolution( const hashed_string& targetID )
     {
         MonsterInstance&               monster  = requireRun()._storage.getParty()[static_cast<size_t>( _evolutionMember )];
         const MonsterSpeciesDef* const pSpecies = _pCatalog->findSpecies( monster._speciesID );

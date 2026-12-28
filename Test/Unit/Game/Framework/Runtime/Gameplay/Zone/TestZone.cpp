@@ -71,7 +71,7 @@ namespace
         static inline const hashed_string kFireResist{ "FireResist" };
 
         ZoneFixture()
-            : _pHero( _manager.createGameObject( hashed_string( "Hero" ) )->addComponent<AbilitySystemComponent>() )
+            : _pHero{ _manager.createGameObject( hashed_string( "Hero" ) )->addComponent<AbilitySystemComponent>() }
         {
             unique_ptr<AttributeSet> pSet = make_unique<AttributeSet>();
             pSet->defineAttribute( kHealth, 100.0f );

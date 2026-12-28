@@ -11,11 +11,14 @@
 
 #include "Editor/Base/Workspace/Asset/EditorAssetType.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw::editor
 {
     struct EditorAssetIndexEntry;
 
     /** @brief 항목을 낸 제공자입니다. 실행 방법이 이것으로 갈린다. */
+    ENUM()
     enum class EditorSearchSource : uint8
     {
         Command,    ///< 명령 레지스트리(메뉴 · 단축키와 같은 정의)

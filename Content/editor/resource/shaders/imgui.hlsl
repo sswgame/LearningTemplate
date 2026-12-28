@@ -42,15 +42,15 @@ struct PSInput
 PSInput VSMain( uint vertexID : SV_VertexID )
 {
     PSInput      output;
-    const uint   slot  = SW_ROOT( g_SwImGuiIndexBase ) + vertexID;
-    const uint   index = ( g_SwImGuiWords[slot >> 1u] >> ( ( slot & 1u ) * 16u ) ) & 0xFFFFu; // 작은 끝 — 앞 인덱스가 아래 16비트
-    const uint   word  = SW_ROOT( g_SwImGuiVertexBase ) + index * kImGuiVertexWords;
-    const float2 pos   = float2( asfloat( g_SwImGuiWords[word] ), asfloat( g_SwImGuiWords[word + 1u] ) );
-    output._uv         = float2( asfloat( g_SwImGuiWords[word + 2u] ), asfloat( g_SwImGuiWords[word + 3u] ) );
-    const uint packed  = g_SwImGuiWords[word + 4u];
-    output._color      = float4( packed & 0xFFu, ( packed >> 8u ) & 0xFFu, ( packed >> 16u ) & 0xFFu, packed >> 24u ) / 255.0f;
-    const float2 clip  = float2( pos.x * SW_ROOT( g_SwImGuiScaleX ) + SW_ROOT( g_SwImGuiOffsetX ), pos.y * SW_ROOT( g_SwImGuiScaleY ) + SW_ROOT( g_SwImGuiOffsetY ) );
-    output._position   = float4( CommonMath::rotateClipToSurface( clip, SW_ROOT( g_SwImGuiQuarterTurns ) ), 0.0f, 1.0f );
+    const uint   slot     = SW_ROOT( g_SwImGuiIndexBase ) + vertexID;
+    const uint   index    = ( g_SwImGuiWords[slot >> 1u] >> ( ( slot & 1u ) * 16u ) ) & 0xFFFFu; // 작은 끝 — 앞 인덱스가 아래 16비트
+    const uint   word     = SW_ROOT( g_SwImGuiVertexBase ) + index * kImGuiVertexWords;
+    const float2 position = float2( asfloat( g_SwImGuiWords[word] ), asfloat( g_SwImGuiWords[word + 1u] ) );
+    output._uv            = float2( asfloat( g_SwImGuiWords[word + 2u] ), asfloat( g_SwImGuiWords[word + 3u] ) );
+    const uint packed     = g_SwImGuiWords[word + 4u];
+    output._color         = float4( packed & 0xFFu, ( packed >> 8u ) & 0xFFu, ( packed >> 16u ) & 0xFFu, packed >> 24u ) / 255.0f;
+    const float2 clip     = float2( position.x * SW_ROOT( g_SwImGuiScaleX ) + SW_ROOT( g_SwImGuiOffsetX ), position.y * SW_ROOT( g_SwImGuiScaleY ) + SW_ROOT( g_SwImGuiOffsetY ) );
+    output._position      = float4( CommonMath::rotateClipToSurface( clip, SW_ROOT( g_SwImGuiQuarterTurns ) ), 0.0f, 1.0f );
     return output;
 }
 

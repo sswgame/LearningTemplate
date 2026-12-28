@@ -224,7 +224,7 @@ SW_TEST_CHILD_ROLE( CountdownTest, RateAccumulatorPastLimitChild )
 }
 
 /** @brief [CountdownTest] 비율 누적기가 2^24 를 넘는 합을 받으면 까닭을 남기고 프로세스를 멈춘다(0 이 아닌 종료 코드) */
-SW_TEST_CASE( CountdownTest, RateAccumulatorPastLimitStopsTheProcess, ._tags = "slow", ._timeout = Duration::fromSeconds( 180 ) )
+SW_TEST_CASE( CountdownTest, RateAccumulatorPastLimitStopsTheProcess, ._pTags = "slow", ._timeout = Duration::fromSeconds( 180 ) )
 {
     const test::ChildRunResult child = test::runChildRole( "CountdownTest.RateAccumulatorPastLimitChild", {}, Duration::fromSeconds( 120 ) );
     SW_EXPECT_TRUE_MSG( child._exitCode.has_value() && *child._exitCode != 0, child.getOutputTail() );

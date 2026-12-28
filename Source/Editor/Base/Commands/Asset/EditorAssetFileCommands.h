@@ -11,6 +11,8 @@
 
 #include "Editor/Base/Commands/Asset/EditorAssetMove.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     struct DevCommandFailure;
@@ -24,6 +26,7 @@ namespace sw::editor
     struct EditorOpenDocument;
 
     /** @brief 에셋 지우기(`EditorAssetFileCommands::deleteAsset`)가 파일을 어디로 보낼지입니다. */
+    ENUM()
     enum class AssetDeleteMode : uint8
     {
         RecycleBin, ///< OS 휴지통으로 보낸다(되살릴 수 있다). 휴지통이 없는 플랫폼은 지운다

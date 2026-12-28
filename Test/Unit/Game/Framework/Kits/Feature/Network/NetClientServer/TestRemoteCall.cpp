@@ -203,14 +203,14 @@ namespace sw
         int32 _calledCount{ 0 };
 
         FUNCTION( Server, Reliable, Validate )
-        void pick( hashed_string name )
+        void pick( const hashed_string& name )
         {
             (void)name;
             ++_calledCount;
         }
         /** @brief `pick` 의 검증 짝 — 인자 꼴만 거절되게 짝은 맞춘다. */
         FUNCTION()
-        bool validatePick( hashed_string name ) const
+        bool validatePick( const hashed_string& name ) const
         {
             (void)name;
             return true;

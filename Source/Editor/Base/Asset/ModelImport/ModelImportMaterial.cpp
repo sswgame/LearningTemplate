@@ -45,6 +45,7 @@
 #include "Engine/System/Config/EngineDefaultAssets.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw::editor
 {
@@ -208,6 +209,7 @@ namespace sw::editor
             }
 
             /** @brief 꺼낸 이미지 하나를 쓴 결과입니다(`writeImageSource`). */
+            ENUM()
             enum class ImageWrite : uint8
             {
                 Written,     ///< 이 자리에 이 이미지가 이 쓰임으로 있다
@@ -972,3 +974,5 @@ namespace sw::editor
         return site->makeSourceDomainFolder().join( TextureImporter::kImportFolder ).join( PathUtil::removeExtension( site->_relativePath ) );
     }
 } // namespace sw::editor
+
+#include "ModelImportMaterial.cpp.gen.inl"

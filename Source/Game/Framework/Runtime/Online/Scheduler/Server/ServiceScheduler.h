@@ -60,6 +60,7 @@ namespace sw
     class ServiceStore;
 
     /** @brief 일정 종류입니다. 종류마다의 검증 · 회차 계산은 `ServiceScheduler.cpp` 의 줄 하나입니다. */
+    ENUM()
     enum class ScheduleType : uint8
     {
         Daily = 0,

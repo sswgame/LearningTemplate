@@ -21,6 +21,7 @@ namespace sw
     class ValidationContext;
 
     /** @brief 줍기 결과입니다. */
+    ENUM()
     enum class ScavengerPickupResult : uint8
     {
         Ok = 0,

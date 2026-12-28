@@ -119,7 +119,7 @@ namespace sw
         GlobalString() = default;
         /** @brief 정의 매크로의 기본값(`type name = ( "…" )`)을 받습니다. 매크로가 복사 초기화로 쓰므로 explicit 이 아니다. */
         GlobalString( const utf8* pValue ) noexcept // NOLINT(misc-explicit-constructor) — 정적 초기화에서 던질 길은 메모리 부족뿐이다(`StaticAutoRegisterSite`)
-            : _value( pValue )
+            : _value{ pValue }
             , _generation{ 0 }
         {
         }

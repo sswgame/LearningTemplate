@@ -41,6 +41,7 @@
 #include "sw/config/ScriptReadMembers/ShaderCompiler.gen.h" // 스크립트가 쓰는 멤버 이름을 바꾸면 여기서 컴파일이 멈춘다
 
 #include "Foundation/Reflection/EnumNameCache.h"
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
@@ -213,6 +214,7 @@ namespace sw
             }
 
             /** @brief `makeCompileSetup` 가 풀지 못한 까닭을 로그로 남길지입니다. 조용한 쪽은 DDC 적중만 보는 빠른 길이 쓴다 — 못 풀면 느린 길이 같은 까닭을 한 번 남긴다. */
+            ENUM()
             enum class SetupLog : uint8
             {
                 Report,
@@ -721,12 +723,12 @@ namespace sw
                     , _requests( orders.begin() + static_cast<ptrdiff_t>( begin ), orders.begin() + static_cast<ptrdiff_t>( end ) )
                     , _session{ session }
                     , _writeSlot{ writeSlot }
-                    , _setups( end - begin )
-                    , _actionKeys( end - begin, 0 )
-                    , _pendingList( end - begin )
-                    , _writtenList( end - begin )
+                    , _setups{}
+                    , _actionKeys{}
+                    , _pendingList{}
+                    , _writtenList{}
                     , _groups{}
-                    , _groupIndices( end - begin, 0 )
+                    , _groupIndices{}
                     , _winners{}
                     , _followers{}
                     , _compileOrders{}
@@ -735,6 +737,12 @@ namespace sw
                     , _mutex{}
                     , _recordScope{ recordScope }
                 {
+                    const size_t requestCount = end - begin;
+                    _setups.resize( requestCount );
+                    _actionKeys.resize( requestCount, 0 );
+                    _pendingList.resize( requestCount );
+                    _writtenList.resize( requestCount );
+                    _groupIndices.resize( requestCount, 0 );
                 }
 
                 void run()
@@ -1319,3 +1327,5 @@ namespace sw
 #endif
     }
 } // namespace sw
+
+#include "ShaderCompiler.cpp.gen.inl"

@@ -8,6 +8,8 @@
 #include "Core/Container/vector.h"
 #include "Core/String/TextCursor.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     namespace
@@ -16,6 +18,7 @@ namespace sw
         {
             static constexpr uint32 kNoName = 0xFFFFFFFFu;
 
+            ENUM()
             enum class TokenType : uint8
             {
                 Identifier,
@@ -518,3 +521,5 @@ namespace sw
         return ShaderDeadCodeStripperInternal::Analyzer{ preprocessed }.makeReachable( entryPoint );
     }
 } // namespace sw
+
+#include "ShaderDeadCodeStripper.cpp.gen.inl"

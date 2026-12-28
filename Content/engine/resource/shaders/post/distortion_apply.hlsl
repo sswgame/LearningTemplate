@@ -9,10 +9,10 @@ float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
 {
     const float2 offset       = PassTexture::sampleDistortionPoint( input._uv );
     const float  centerDepth  = PassTexture::sampleDepthPoint( input._uv ).r;
-    const float2 shiftedUv    = saturate( input._uv + offset );
-    const float  shiftedDepth = PassTexture::sampleDepthPoint( shiftedUv ).r;
+    const float2 shiftedUV    = saturate( input._uv + offset );
+    const float  shiftedDepth = PassTexture::sampleDepthPoint( shiftedUV ).r;
     // 고르기는 early-return 이 아니라 값 선택이다(GL 드라이버 사연 — binding.hlsli MorphPool::computeElement).
     const bool   bForeground = shiftedDepth < centerDepth;
-    const float2 sampleUv    = bForeground ? input._uv : shiftedUv;
-    return Bindless::sampleIndex( SW_ENGINE_ROLE( SceneColorCopy ), sampleUv );
+    const float2 sampleUV    = bForeground ? input._uv : shiftedUV;
+    return Bindless::sampleIndex( SW_ENGINE_ROLE( SceneColorCopy ), sampleUV );
 }

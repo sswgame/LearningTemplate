@@ -152,6 +152,7 @@ namespace sw
     };
 
     /** @brief 기체 교체 결과입니다. */
+    ENUM()
     enum class MechSwapResult : uint8
     {
         Ok = 0,

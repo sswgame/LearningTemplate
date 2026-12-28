@@ -22,7 +22,7 @@
  *          컬링을 끄는 것은 PSO 변형이 하고, 셰이더는 뒷면의 노멀을 뒤집는다) · `MATERIAL_BLEND_TRANSLUCENT`(반투명, 머티리얼 alphaMode="Blend" 와 짝).
  *          표면 모델은 Toon 이다(`surfaceModel="Toon"` — 모델이 `MATERIAL_FORWARD_ONLY` 를 낸다). G버퍼 퍼뮤테이션은 뼈대의 `#error` 로 쿠킹에서 멈춘다.
  *
- *          UV 애니메이션(MToon uvAnimation*)은 PassCB `g_SwMaterialTime` 으로 픽셀에서 UV 를 스크롤 · 회전한다(computeAnimatedUv).
+ *          UV 애니메이션(MToon uvAnimation*)은 PassCB `g_SwMaterialTime` 으로 픽셀에서 UV 를 스크롤 · 회전한다(computeAnimatedUV).
  */
 #include "lighting/lighting.hlsli"
 
@@ -146,8 +146,8 @@ float computeToonStep( ToonShading toon, float3 normal, float3 toLight, float sh
     const float  front     = dot( flat, toon._faceForward.xz ) * flatScale;
     const float  side      = dot( flat, toon._faceRight.xz ) * flatScale;
     // 왼쪽에서 오는 빛은 지도를 좌우로 뒤집어 읽는다.
-    const float2 faceUv    = ( side < 0.0f ) ? float2( 1.0f - toon._uv.x, toon._uv.y ) : toon._uv;
-    const float  threshold = 1.0f - MaterialTexture::sampleLevel( toon._faceShadowMap, faceUv, 0.0f ).r;
+    const float2 faceUV    = ( side < 0.0f ) ? float2( 1.0f - toon._uv.x, toon._uv.y ) : toon._uv;
+    const float  threshold = 1.0f - MaterialTexture::sampleLevel( toon._faceShadowMap, faceUV, 0.0f ).r;
     return smoothstep( threshold - toon._faceShadowSoftness, threshold + toon._faceShadowSoftness + 1e-4f, front * 0.5f + 0.5f + shadingShift );
 }
 
@@ -207,20 +207,20 @@ float3 computeDirectLighting( float3 worldPosition, uint receiverChannels )
 /**
  * @brief 맷캡 UV — 시선 공간의 노멀 xy 입니다(MToon 과 같은 식). 텍스처는 위가 v = 0 이라 v 를 뒤집는다.
  */
-float2 computeMatcapUv( float3 normal, float3 viewDirection )
+float2 computeMatcapUV( float3 normal, float3 viewDirection )
 {
     const float3 worldUp   = float3( 0.0f, 1.0f, 0.0f );
     const float3 viewUp    = normalize( worldUp - viewDirection * dot( viewDirection, worldUp ) + float3( 0.0f, 0.0f, 1e-5f ) );
     const float3 viewRight = normalize( cross( viewDirection, viewUp ) );
-    const float2 matcapUv  = float2( dot( viewRight, normal ), dot( viewUp, normal ) ) * 0.5f + 0.5f;
-    return float2( matcapUv.x, 1.0f - matcapUv.y );
+    const float2 matcapUV  = float2( dot( viewRight, normal ), dot( viewUp, normal ) ) * 0.5f + 0.5f;
+    return float2( matcapUV.x, 1.0f - matcapUV.y );
 }
 
 /**
  * @brief MToon UV 애니메이션을 적용한 UV 입니다 — (0.5, 0.5) 를 중심으로 돌린 뒤 스크롤한다. 마스크(b)가 0 인 텍셀은 움직이지 않습니다.
  * @details 시계는 PassCB g_SwMaterialTime(장면 애니메이션 시계)이다. 맷캡 UV 와 외곽선(정점이 머티리얼을 읽는 퍼뮤테이션)에는 적용하지 않는다.
  */
-float2 computeAnimatedUv( MaterialData material, float2 uv )
+float2 computeAnimatedUV( MaterialData material, float2 uv )
 {
     // VRMC_materials_mtoon-1.0 "Transform Order" 의 식 그대로다(three-vrm mtoon.frag 와 같다): 먼저 (0.5, 0.5) 중심으로 돌리고 그 뒤에 스크롤한다.
     // 회전 행렬은 [ cos sin ; -sin cos ] — U 오른쪽 · V 아래 공간에서 반시계(KHR_texture_transform 과 같은 방향)다. 마스크는 각과 스크롤 양 모두에 곱한다.
@@ -343,7 +343,7 @@ ToonShading makeToonShading( PixelContext context, MaterialData material, float2
 MaterialSurface computeMaterialSurface( PixelContext context )
 {
     // UV 애니메이션(MToon uvAnimation*)은 모든 머티리얼 텍스처에 같은 UV 로 적용한다 — 맷캡만 시선 UV 다.
-    const float2    uv = computeAnimatedUv( context._material, context._uv );
+    const float2    uv = computeAnimatedUV( context._material, context._uv );
     MaterialSurface surface;
     // 알파 컷오프의 알파는 깊이 패스와 같은 값(정점 색 × 기본색 × 기본 텍스처)이다 — 뼈대가 같은 값으로 오린다.
     surface._albedo    = context._color * context._material._baseColor * MaterialTexture::sampleIndex( context._material._baseColorMap, uv );
@@ -376,7 +376,7 @@ float3 computeShadeColor( PixelContext context, MaterialData material, float2 uv
 float4 computeMaterialLighting( PixelContext context, MaterialSurface surface )
 {
     const MaterialData material = context._material;
-    const float2       uv       = computeAnimatedUv( material, context._uv );
+    const float2       uv       = computeAnimatedUV( material, context._uv );
     float4             litColor = surface._albedo;
     // 셰이딩 시프트는 마스크의 r 이다. 마스크가 없으면 더하지 않는다(흰색을 더하면 배율만큼 밀린다).
     const float shadingShift = material._shadingShift + ( ( material._maskMap == kInvalidIndex ) ? 0.0f : MaterialTexture::sampleIndex( material._maskMap, uv ).r * material._shadingShiftTextureScale );
@@ -395,14 +395,14 @@ float4 computeMaterialLighting( PixelContext context, MaterialSurface surface )
     const float  fresnelBase   = saturate( 1.0f - dot( surface._normal, viewDirection ) + material._rimLift );
     float3       rim           = pow( fresnelBase, max( material._rimFresnelPower, 1e-4f ) ) * material._rimColor.rgb;
     if ( material._matcapMap != kInvalidIndex )
-        rim += material._matcapColor.rgb * MaterialTexture::sampleIndex( material._matcapMap, computeMatcapUv( surface._normal, viewDirection ) ).rgb;
+        rim += material._matcapColor.rgb * MaterialTexture::sampleIndex( material._matcapMap, computeMatcapUV( surface._normal, viewDirection ) ).rgb;
     rim *= MaterialTexture::sampleIndex( material._rimMultiplyMap, uv ).rgb; // 림 곱 텍스처(rimMultiplyTexture) — 없으면 흰색이라 그대로
     color += rim * lerp( float3( 1.0f, 1.0f, 1.0f ), directLighting + ambient, material._rimLightingMix );
 
     // 머리카락 띠 — 시선 공간 노멀의 세로 성분이 같은 높이인 자리를 밝혀 카메라를 돌려도 고리가 따라온다(셀 애니메이션의 천사 고리).
     if ( material._hairBandColor.a > 0.0f )
     {
-        const float height = 1.0f - 2.0f * computeMatcapUv( surface._normal, viewDirection ).y;
+        const float height = 1.0f - 2.0f * computeMatcapUV( surface._normal, viewDirection ).y;
         const float band   = 1.0f - smoothstep( material._hairBandWidth * 0.5f, material._hairBandWidth + 1e-4f, abs( height - material._hairBandHeight ) );
         color += material._hairBandColor.rgb * ( material._hairBandColor.a * band ) * ( directLighting + ambient );
     }

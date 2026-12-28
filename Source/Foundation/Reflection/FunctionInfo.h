@@ -37,7 +37,7 @@ namespace sw
 
         FunctionParameterInfo() noexcept;
         /** @brief 기본 인자 없는 인자를 손으로 만듭니다(생성 코드 밖의 등록 · 테스트). 기본 인자는 파서만 평가한다. */
-        FunctionParameterInfo( string name, string typeName, const ReflectTypeOps* pType, hashed_string handleTargetTypeName = {} );
+        FunctionParameterInfo( string name, string typeName, const ReflectTypeOps* pType, const hashed_string& handleTargetTypeName = {} );
         /** @brief 생성 코드의 서술자 한 줄로 만듭니다. */
         explicit FunctionParameterInfo( const FunctionParameterDesc& desc );
 

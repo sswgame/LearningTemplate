@@ -25,6 +25,7 @@ namespace sw
     class MonsterHuntCatalog;
 
     /** @brief 스태미나를 쓰는 몸 동작입니다. */
+    ENUM()
     enum class MonsterHuntAction : uint8
     {
         FastAttack = 0,

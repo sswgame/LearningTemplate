@@ -91,7 +91,7 @@ namespace sw
                     for ( const DiskPath& headerPath : rootHeaders )
                     {
                         const string key = makeRelativeKey( headerPath.str(), rootDir.str() );
-                        if ( key.empty() == false && ownKeySet.find( key ) != ownKeySet.end() )
+                        if ( key.empty() == false && ContainerUtil::contains( ownKeySet, key ) )
                         {
                             appendProblem( outProblems, "%#: header '%#' has the same name as '%#/shaders/%#' and would hide it (rename it)", shadersDir.str(), key, rootDomain._domain, key );
                             bClean = false;

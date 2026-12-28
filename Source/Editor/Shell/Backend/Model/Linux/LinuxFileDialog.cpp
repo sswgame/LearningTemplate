@@ -13,12 +13,15 @@
 
 #include "Editor/Shell/Backend/Model/FileDialog.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     namespace
     {
         struct LinuxFileDialogInternal
         {
+            ENUM()
             enum class DialogBackend : uint8
             {
                 None,
@@ -336,3 +339,5 @@ namespace sw
         return bOk;
     }
 } // namespace sw
+
+#include "LinuxFileDialog.cpp.gen.inl"

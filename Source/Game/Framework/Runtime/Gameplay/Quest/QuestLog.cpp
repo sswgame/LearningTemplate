@@ -145,7 +145,7 @@ namespace sw
         return QuestStartResult::Ok;
     }
 
-    void QuestLog::enterStage( const hashed_string questID, const QuestDef& quest, const hashed_string& stageID, int32 depth )
+    void QuestLog::enterStage( const hashed_string& questID, const QuestDef& quest, const hashed_string& stageID, int32 depth )
     {
         QuestProgress* pEntered = findProgressMutable( questID );
         if ( pEntered == nullptr )
@@ -195,7 +195,7 @@ namespace sw
         }
     }
 
-    void QuestLog::markFailed( const hashed_string questID )
+    void QuestLog::markFailed( const hashed_string& questID )
     {
         QuestProgress* pProgress = findProgressMutable( questID );
         if ( pProgress == nullptr || pProgress->_status != QuestStatus::Active )

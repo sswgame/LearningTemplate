@@ -29,7 +29,7 @@ namespace sw
             static constexpr float32 kMaxTemperature = 15000.0f;
 
             /** @brief @p channels 에 조명 채널 밖 비트가 있으면 오류를 남기고 true 입니다(세터의 거절과 로드의 떼어 내기가 같은 글을 남긴다). */
-            static bool reportOutOfRangeChannels( hashed_string ownerName, uint32 channels )
+            static bool reportOutOfRangeChannels( const hashed_string& ownerName, uint32 channels )
             {
                 if ( ( channels & ~shaderslot::kLightingChannelAllMask ) == 0u )
                     return false;

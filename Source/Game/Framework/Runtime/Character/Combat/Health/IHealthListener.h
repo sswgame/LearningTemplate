@@ -13,6 +13,7 @@ namespace sw
     class GameObject;
 
     /** @brief 체력이 어떻게 바뀌었는가입니다. */
+    ENUM()
     enum class HealthChangeType : uint8
     {
         Reset,   ///< 처음, 부활, 스탯 재설정. 연출 없이 그 값으로 바꾼다

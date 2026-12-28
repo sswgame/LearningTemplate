@@ -22,6 +22,8 @@
 #include "Engine/Platform/Input/Core/SonyPadProtocol.h"
 #include "Engine/Platform/Input/Core/SwitchPadProtocol.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /**
@@ -125,6 +127,7 @@ namespace sw
     private:
         static constexpr uint32 kMaxChannelCount = 2;
 
+        ENUM()
         enum class Type : uint8
         {
             Sony = 0,

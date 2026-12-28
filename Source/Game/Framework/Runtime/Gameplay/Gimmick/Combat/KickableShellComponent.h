@@ -29,6 +29,7 @@ namespace sw
     };
 
     /** @brief 껍질에 닿은 결과입니다. */
+    ENUM()
     enum class KickShellTouch : uint8
     {
         Damage = 0, ///< 닿은 쪽이 피해를 입는다

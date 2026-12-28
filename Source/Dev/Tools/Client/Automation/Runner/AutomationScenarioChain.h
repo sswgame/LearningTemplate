@@ -12,6 +12,8 @@
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationResult.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /**
@@ -21,6 +23,7 @@ namespace sw
     inline constexpr const utf8* kScenarioSkipFileVariable = "SW_SCENARIO_SKIP_FILE";
 
     /** @brief 체인이 진 단계 뒤에 멈출지 이어 돌릴지입니다(`-scenario-keep-going`, make `--keep-going` · ctest `--stop-on-failure` 의 자리). 명령줄 경계에서 한 번 정한다. */
+    ENUM()
     enum class ScenarioFailurePolicy : uint8
     {
         StopAtFailure = 0, ///< 첫 실패에서 멈춘다(기본)

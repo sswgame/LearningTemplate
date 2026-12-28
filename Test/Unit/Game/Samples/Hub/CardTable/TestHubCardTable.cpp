@@ -144,7 +144,7 @@ namespace
         HubCardTableComponent* _tables[2];
 
         HubCardTwoClientFixture()
-            : _server( NetPeerRole::Server )
+            : _server{ NetPeerRole::Server }
             , _clients{ HubCardTestWorld( NetPeerRole::Client ), HubCardTestWorld( NetPeerRole::Client ) }
             , _tables{ nullptr, nullptr }
         {

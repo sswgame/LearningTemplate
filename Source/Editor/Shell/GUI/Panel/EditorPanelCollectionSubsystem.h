@@ -36,6 +36,7 @@ namespace sw::editor
      * @details 확장 모듈의 패널은 `Extension`(맨 뒤)이나 이웃 에디터 패널의 열거자를 쓴다. 값이 같은 패널끼리는 id 사전순이다(`EditorExtensionRegistration::_order`).
      *          언리얼 탭 스포너는 메뉴 그룹 안 등록 차례, 유니티 `MenuItem` 은 손 번호(priority)다. 여기는 에디터 패널 차례를 한 표로 둔다.
      */
+    ENUM()
     enum class EditorPanelOrder : int32
     {
         Hierarchy,

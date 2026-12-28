@@ -11,6 +11,7 @@
 #include "Core/Container/vector.h"
 
 #include "Foundation/Base/GameObjectHandle.h"
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw
 {
@@ -28,6 +29,7 @@ namespace sw::editor
     };
 
     /** @brief 바인딩 하나가 지금 무엇에 붙었는지입니다. */
+    ENUM()
     enum class SequenceDebuggerBindingState : uint8
     {
         Bound = 0,     ///< 오브젝트에 붙었다(`_objectName`)

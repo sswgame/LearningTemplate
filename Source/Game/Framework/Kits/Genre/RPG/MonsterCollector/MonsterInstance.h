@@ -179,6 +179,7 @@ namespace sw
     };
 
     /** @brief 보관한 곳입니다. */
+    ENUM()
     enum class MonsterStoragePlace : uint8
     {
         Party = 0,

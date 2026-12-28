@@ -152,7 +152,7 @@ namespace sw
         }
     }
 
-    Subscription EventDispatcherSubsystem::subscribeErased( hashed_string channel, EventTypeID type, const Delegate<void( const EventBase& )>& delegate )
+    Subscription EventDispatcherSubsystem::subscribeErased( const hashed_string& channel, EventTypeID type, const Delegate<void( const EventBase& )>& delegate )
     {
         assertBusThread();
         // `add` 를 잠금 안에서 한다 — 잠금이 맵 조회까지만 걸리면 같은 이벤트를 두 스레드가 동시에 구독할 때 멀티캐스트의 벡터가 경쟁한다.
@@ -160,7 +160,7 @@ namespace sw
         return getOrCreateChannelLocked( channel, type )->add( delegate );
     }
 
-    void EventDispatcherSubsystem::publishErased( hashed_string channel, EventTypeID type, const EventBase& eventRef )
+    void EventDispatcherSubsystem::publishErased( const hashed_string& channel, EventTypeID type, const EventBase& eventRef )
     {
         assertBusThread();
         shared_ptr<ChannelMulticast> pMulticast;
@@ -175,7 +175,7 @@ namespace sw
             pMulticast->broadcast( eventRef );
     }
 
-    shared_ptr<EventDispatcherSubsystem::ChannelMulticast> EventDispatcherSubsystem::getOrCreateChannelLocked( hashed_string channel, EventTypeID type )
+    shared_ptr<EventDispatcherSubsystem::ChannelMulticast> EventDispatcherSubsystem::getOrCreateChannelLocked( const hashed_string& channel, EventTypeID type )
     {
         shared_ptr<ChannelMulticast>& pMulticast = _channelDispatchTable[ChannelTypeKey{ channel, type }];
         if ( pMulticast == nullptr )

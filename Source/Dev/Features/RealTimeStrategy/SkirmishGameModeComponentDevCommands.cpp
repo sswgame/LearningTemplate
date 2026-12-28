@@ -17,11 +17,14 @@
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSCommand.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Currency/Wallet.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     namespace
     {
         /** @brief 유닛을 누구 것으로 놓는가입니다. */
+        ENUM()
         enum class SkirmishSpawnSide : uint8
         {
             Own,
@@ -223,3 +226,5 @@ namespace sw
     SW_DEV_COMMAND( SkirmishOrder, "skirmish.order", "skirmish.order <x> <z>", "Attack-move every army unit of this screen's player to the map point (through the lockstep input in a network match)",
                     &SkirmishGameModeComponentDevCommandsInternal::runOrder );
 } // namespace sw
+
+#include "SkirmishGameModeComponentDevCommands.cpp.gen.inl"

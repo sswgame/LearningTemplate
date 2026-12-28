@@ -21,9 +21,12 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/VectorMath.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /** @brief `ClientPrediction::reconcile` 의 결과입니다. */
+    ENUM()
     enum class PredictionReconcileResult : uint8
     {
         Matched,         ///< 예측이 서버 상태와 맞았다. 아무것도 바꾸지 않았다

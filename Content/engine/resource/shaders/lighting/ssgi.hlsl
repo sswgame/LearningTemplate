@@ -31,7 +31,7 @@ float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
     const float4 centerClip   = mul( float4( position, 1.0f ), g_ViewProj );
     const float4 sideClip     = mul( float4( position + side * SW_SSGI_RADIUS, 1.0f ), g_ViewProj );
     const float  screenRadius = length( sideClip.xy / max( sideClip.w, 1e-4f ) - centerClip.xy / max( centerClip.w, 1e-4f ) ) * 0.5f;
-    const float  stepUv       = max( screenRadius / (float)SW_SSGI_STEPS, g_SourceTexel.y );
+    const float  stepUV       = max( screenRadius / (float)SW_SSGI_STEPS, g_SourceTexel.y );
     const float  jitter       = CommonMath::computeInterleavedGradientNoise( input._uv * g_SourceTexel.zw );
 
     float3 gathered    = float3( 0.0f, 0.0f, 0.0f );
@@ -43,7 +43,7 @@ float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
         SW_UNROLL for ( uint stepIndex = 1u; stepIndex <= (uint)SW_SSGI_STEPS; ++stepIndex )
         {
             // 걸음마다 반 칸씩 비켜 같은 거리 띠가 겹치지 않게 한다.
-            const float2 uv          = input._uv + direction * ( stepUv * ( (float)stepIndex - 0.5f + jitter * 0.5f ) );
+            const float2 uv          = input._uv + direction * ( stepUV * ( (float)stepIndex - 0.5f + jitter * 0.5f ) );
             const float  sampleDepth = PassTexture::sampleDepthPoint( uv ).r;
             const float  onScreen    = ( all( uv >= 0.0f ) && all( uv <= 1.0f ) && sampleDepth < 1.0f ) ? 1.0f : 0.0f; // 화면 밖 · 하늘은 빛이 아니다
             const float3 delta       = Transform::computeWorldPositionFromDepth( uv, sampleDepth ) - position;

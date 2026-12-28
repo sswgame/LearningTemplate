@@ -36,7 +36,7 @@ namespace sw
             stacks.pop_back();
             if ( visitedSet.insert( stackTop ).second == false )
                 continue;
-            if ( dependsOnMap.find( stackTop ) == dependsOnMap.end() )
+            if ( ContainerUtil::contains( dependsOnMap, stackTop ) == false )
                 continue;
             outUniqueList.push_back( stackTop );
             const auto dependentsIt = dependentMap.find( stackTop );

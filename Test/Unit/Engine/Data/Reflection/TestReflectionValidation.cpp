@@ -233,7 +233,7 @@ SW_TEST_CASE( ReflectionValidationTest, MutuallyHoldingTypesAreWalkedOnce )
  * @brief [ReflectionValidationTest] 시퀀스 원소가 많은 값의 검증 비용(ns/원소)을 로그로 남깁니다. 원소마다 프로퍼티의 묶음(`PropertyInfo::resolveElementTypes`)을 읽는 길이다 — 시간 문턱은 두지 않는다
  * @details 재는 법: Release `App --test --test-filter=ReflectionValidationTest.NestedElementCost` 5 번, 로그 `ReflectionValidationTest.NestedElementCost` 의 중앙값.
  */
-SW_TEST_CASE( ReflectionValidationTest, NestedElementCost, ._tags = "bench" )
+SW_TEST_CASE( ReflectionValidationTest, NestedElementCost, ._pTags = "bench" )
 {
     static constexpr size_t kElementCount = 20000;
     static constexpr int32  kRepeatCount  = 10;

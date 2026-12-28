@@ -610,9 +610,9 @@ SW_TEST_CASE( DataStructureTest, UnorderedMapAndSetOperations )
     uMap[300] = "ThreeHundred";
 
     SW_EXPECT_EQUAL( 3u, uMap.size() );
-    SW_EXPECT_TRUE( uMap.find( 100 ) != uMap.end() );
-    SW_EXPECT_TRUE( uMap.find( 200 ) != uMap.end() );
-    SW_EXPECT_TRUE( uMap.find( 400 ) == uMap.end() );
+    SW_EXPECT_TRUE( ContainerUtil::contains( uMap, 100 ) );
+    SW_EXPECT_TRUE( ContainerUtil::contains( uMap, 200 ) );
+    SW_EXPECT_FALSE( ContainerUtil::contains( uMap, 400 ) );
 
     auto it = uMap.find( 100 );
     SW_EXPECT_TRUE( it != uMap.end() );
@@ -621,7 +621,7 @@ SW_TEST_CASE( DataStructureTest, UnorderedMapAndSetOperations )
 
     uMap.erase( 100 );
     SW_EXPECT_EQUAL( 2u, uMap.size() );
-    SW_EXPECT_TRUE( uMap.find( 100 ) == uMap.end() );
+    SW_EXPECT_FALSE( ContainerUtil::contains( uMap, 100 ) );
 
     // 2) sw::unordered_set
     sw::unordered_set<int32> uSet;
@@ -630,15 +630,15 @@ SW_TEST_CASE( DataStructureTest, UnorderedMapAndSetOperations )
     uSet.insert( 42 ); // 중복 무시
 
     SW_EXPECT_EQUAL( 2u, uSet.size() );
-    SW_EXPECT_TRUE( uSet.find( 42 ) != uSet.end() );
-    SW_EXPECT_TRUE( uSet.find( 84 ) != uSet.end() );
-    SW_EXPECT_TRUE( uSet.find( 99 ) == uSet.end() );
+    SW_EXPECT_TRUE( ContainerUtil::contains( uSet, 42 ) );
+    SW_EXPECT_TRUE( ContainerUtil::contains( uSet, 84 ) );
+    SW_EXPECT_FALSE( ContainerUtil::contains( uSet, 99 ) );
     SW_EXPECT_EQUAL( 1u, uSet.count( 42 ) );
     SW_EXPECT_EQUAL( 0u, uSet.count( 99 ) );
 
     uSet.erase( 42 );
     SW_EXPECT_EQUAL( 1u, uSet.size() );
-    SW_EXPECT_TRUE( uSet.find( 42 ) == uSet.end() );
+    SW_EXPECT_FALSE( ContainerUtil::contains( uSet, 42 ) );
 }
 
 /**
@@ -1275,13 +1275,13 @@ SW_TEST_CASE( DataStructureTest, AssociativeContainersFindWithoutBuildingAKey )
 
     sw::map<sw::string, int32> orderedMap;
     orderedMap[stored] = 7;
-    SW_EXPECT_TRUE( orderedMap.find( probe ) != orderedMap.end() );
-    SW_EXPECT_TRUE( orderedMap.find( missing ) == orderedMap.end() );
+    SW_EXPECT_TRUE( ContainerUtil::contains( orderedMap, probe ) );
+    SW_EXPECT_FALSE( ContainerUtil::contains( orderedMap, missing ) );
 
     sw::set<sw::string> orderedSet;
     orderedSet.insert( stored );
-    SW_EXPECT_TRUE( orderedSet.find( probe ) != orderedSet.end() );
-    SW_EXPECT_TRUE( orderedSet.find( missing ) == orderedSet.end() );
+    SW_EXPECT_TRUE( ContainerUtil::contains( orderedSet, probe ) );
+    SW_EXPECT_FALSE( ContainerUtil::contains( orderedSet, missing ) );
 
     sw::unordered_map<sw::string, int32> hashMap;
     hashMap[stored] = 7;
@@ -1293,7 +1293,7 @@ SW_TEST_CASE( DataStructureTest, AssociativeContainersFindWithoutBuildingAKey )
     SW_EXPECT_TRUE( ContainerUtil::find( hashedSet, probe ) != hashedSet.end() );
     SW_EXPECT_TRUE( ContainerUtil::find( hashedSet, missing ) == hashedSet.end() );
     SW_EXPECT_TRUE( ContainerUtil::contains( hashedSet, probe ) );
-    SW_EXPECT_TRUE( ContainerUtil::contains( hashedSet, missing ) == false );
+    SW_EXPECT_FALSE( ContainerUtil::contains( hashedSet, missing ) );
 }
 
 /**
@@ -1323,7 +1323,7 @@ SW_TEST_CASE( DataStructureTest, HashMapEraseFixesCollisionChainAtEveryPosition 
 
         SW_EXPECT_EQUAL( size_t( 1 ), map.erase( eraseTarget ) );
         SW_EXPECT_EQUAL( size_t( kCount - 1 ), map.size() );
-        SW_EXPECT_TRUE( map.find( eraseTarget ) == map.end() );
+        SW_EXPECT_FALSE( ContainerUtil::contains( map, eraseTarget ) );
 
         // 지우지 않은 키는 전부 제 값으로 남아 있어야 한다.
         for ( int32 key = 0; key < kCount; ++key )
@@ -1495,7 +1495,7 @@ SW_TEST_CASE( DataStructureTest, HashMapShrinkToFitKeepsKeysAndReleasesWhenEmpty
     map.clear();
     ContainerUtil::shrinkToFit( map );
     SW_EXPECT_TRUE( map.empty() );
-    SW_EXPECT_TRUE( map.find( mixKey( 0 ) ) == map.end() );
+    SW_EXPECT_FALSE( ContainerUtil::contains( map, mixKey( 0 ) ) );
 
     for ( uint64 index = 0; index < 64; ++index )
     {
@@ -1547,7 +1547,7 @@ SW_TEST_CASE( DataStructureTest, StringHashAgreesAcrossKeyFormsAndSeparatesKeys 
     sw::unordered_map<sw::string, int32> nameMap;
     nameMap.emplace( sw::string( "engine/materials/effects/glass_material.material" ), 7 );
     SW_EXPECT_TRUE( ContainerUtil::find( nameMap, sw::string_view( "engine/materials/effects/glass_material.material" ) ) != nameMap.end() );
-    SW_EXPECT_TRUE( nameMap.find( sw::string( "engine/materials/effects/glass_material.material" ) ) != nameMap.end() );
+    SW_EXPECT_TRUE( ContainerUtil::contains( nameMap, sw::string( "engine/materials/effects/glass_material.material" ) ) );
     SW_EXPECT_TRUE( ContainerUtil::find( nameMap, sw::string_view( "engine/materials/glassmaterial.materia" ) ) == nameMap.end() );
 }
 

@@ -62,7 +62,7 @@ namespace sw::editor
             DataLayerRow row{};
             row._name             = layer._name;
             row._objectCount      = countIter != _layerObjectCountMap.end() ? countIter->second : 0u;
-            row._bShown           = layers.isLayerActive( layer._name ) && _layerCoveredMap.find( layer._name ) == _layerCoveredMap.end();
+            row._bShown           = layers.isLayerActive( layer._name ) && ContainerUtil::contains( _layerCoveredMap, layer._name ) == false;
             row._bInitiallyActive = layer._bInitiallyActive;
             outRows.push_back( std::move( row ) );
         }
@@ -87,7 +87,7 @@ namespace sw::editor
             showLayerObjects( name, manager );
             return;
         }
-        if ( _layerCoveredMap.find( name ) != _layerCoveredMap.end() )
+        if ( ContainerUtil::contains( _layerCoveredMap, name ) )
             return; // 이미 감췄다 — 오브젝트를 다시 모을 까닭이 없다
         vector<uint64> objectIDs;
         pScene->collectObjectsOnDataLayer( name, objectIDs );
@@ -97,7 +97,7 @@ namespace sw::editor
 
     void DataLayersViewModel::hideLayerObjects( const string& name, const vector<GameObject*>& objects )
     {
-        if ( _layerCoveredMap.find( name ) != _layerCoveredMap.end() )
+        if ( ContainerUtil::contains( _layerCoveredMap, name ) )
             return;
         vector<uint64>&     coveredIDs  = _layerCoveredMap[name];
         vector<GameObject*> pendingList = objects;

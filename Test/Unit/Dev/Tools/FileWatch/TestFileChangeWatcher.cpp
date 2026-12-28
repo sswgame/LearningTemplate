@@ -116,7 +116,7 @@ namespace
             return false;
         for ( const string& item : lhsSet )
         {
-            if ( rhsSet.find( item ) == rhsSet.end() )
+            if ( ContainerUtil::contains( rhsSet, item ) == false )
                 return false;
         }
         return true;
@@ -447,7 +447,7 @@ SW_TEST_CASE( FileChangeWatcherTest, BatchesUntilQuiet )
 }
 
 /** @brief [FileChangeWatcherBenchTest] 사건 1 천 · 1 만 개를 감시 폴더 1 · 32 개에 한 번에 넣고 나눠 줄 때까지의 비용입니다. 폴더 하나에 1 만 개는 큐 상한을 넘어 리스캔이 돈다. */
-SW_TEST_CASE( FileChangeWatcherBenchTest, BurstCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
+SW_TEST_CASE( FileChangeWatcherBenchTest, BurstCost, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     using Internal = FileChangeWatcherTestInternal;
     SW_EXPECT_TRUE( Internal::measureBurst( 1000, 1 ) );

@@ -84,7 +84,7 @@ namespace sw
          * @brief 프레임 패스 하나를 그래프 문맥 @p graphContext 의 리스트에 기록합니다(리스트는 부르는 쪽이 열고 닫는다. 없으면 기록하지 않는다). @p type 은 `RenderPassTypeInfo::isFramePass` 이어야 합니다(로드 검증이 막는다).
          * @details 같은 종류를 두 번 선언할 수 없다(검증) — 컬링 · 그리드는 프레임에 한 번 모든 뷰를 돈다. 등록한 자원은 문맥의 접근 핸들로 받는다(`RenderGraphPassContext::getBuffer`).
          */
-        void executePass( hashed_string type, const RenderGraphPassContext& graphContext );
+        void executePass( const hashed_string& type, const RenderGraphPassContext& graphContext );
         /** @brief 프레임 그래프가 끝난 뒤 부릅니다. 되읽기 복사(메시지가 켜진 디스패치의 링 · 주 시점 가림 타일 · 뒤 단계가 없는 프레임의 컬링 결과)를 @p cmd 에 요청합니다. */
         void endFrame( IRHICommandList& cmd );
         /** @brief 이번 프레임의 컬링 결과가 뷰 그래프에서 완성되는지입니다(2 단계 가림의 뒤 단계). true 면 모든 뷰 뒤에 `requestCullResultReadback` 을 부릅니다. */
@@ -178,7 +178,7 @@ namespace sw
     private:
         /** @brief 종류 @p type 의 실행 원형입니다 — 줄이 적은 이름(`_executor`)을 등록부(`FramePassExecutorRegistration`)에서 찾는다. 프레임 패스 종류가 아니거나 등록되지 않은 이름이면 nullptr 입니다. */
         FUNCTION( DevOnly )
-        static PassExecutor findPassExecutor( hashed_string type );
+        static PassExecutor findPassExecutor( const hashed_string& type );
         /// @brief 실행 원형의 몸통(`<원형>PassExecutor.cpp` 의 특수화 — PassExecutorRegistration.h)만 아래 상태 · 도움 함수를 쓴다. 원형을 더해도 이 헤더는 고치지 않는다.
         template <typename TPass>
         friend struct PassExecutorBody;

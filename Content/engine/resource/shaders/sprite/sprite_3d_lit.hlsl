@@ -29,7 +29,7 @@ SW_MATERIAL_END
 #define SW_MATERIAL_CUSTOM_VARYINGS
 struct MaterialVaryings
 {
-    float2 _frameUv   : TEXCOORD8;  // 인스턴스의 UV 사각형(아틀라스 프레임)이 들어간 UV
+    float2 _frameUV   : TEXCOORD8;  // 인스턴스의 UV 사각형(아틀라스 프레임)이 들어간 UV
     float4 _tinted    : TEXCOORD9;  // 정점 색 × 인스턴스 색
     float4 _flash     : TEXCOORD10; // 인스턴스 사용자 값 1(타격 번쩍임)
     float4 _frameRect : TEXCOORD11;
@@ -40,10 +40,10 @@ struct MaterialVaryings
 MaterialVaryings computeMaterialVaryings( VertexContext context )
 {
     MaterialVaryings varyings;
-    varyings._frameUv   = SpriteFrame::computeFrameUv( context );
+    varyings._frameUV   = SpriteFrame::computeFrameUV( context );
     varyings._tinted    = SpriteFrame::computeTint( context );
     varyings._flash     = context._instance.getCustomData( 1u );
-    varyings._frameRect = context._instance.computeUvRect();
+    varyings._frameRect = context._instance.computeUVRect();
     return varyings;
 }
 
@@ -52,7 +52,7 @@ MaterialSurface computeMaterialSurface( PixelContext context )
     const MaterialData material     = context._material;
     float4             textureColor = float4( 1.0f, 1.0f, 1.0f, 1.0f );
     if ( material._albedoMap != kInvalidIndex )
-        textureColor = SpriteFrame::sampleColor( material, material._albedoMap, SpriteFrame::computeMaterialUv( context ), context._user._frameRect, false );
+        textureColor = SpriteFrame::sampleColor( material, material._albedoMap, SpriteFrame::computeMaterialUV( context ), context._user._frameRect, false );
     textureColor.rgb = SpriteFrame::applyPaletteSwap( material, textureColor.rgb );
 
     MaterialSurface surface;

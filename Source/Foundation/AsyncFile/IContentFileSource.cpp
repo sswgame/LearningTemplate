@@ -78,7 +78,7 @@ namespace sw
 
     bool MemoryContentFileSource::isFile( const DiskPath& path ) const
     {
-        return _fileMap.find( path ) != _fileMap.end();
+        return ContainerUtil::contains( _fileMap, path );
     }
 
     bool MemoryContentFileSource::isFolder( const DiskPath& path ) const

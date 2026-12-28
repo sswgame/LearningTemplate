@@ -289,6 +289,7 @@ namespace sw
     SW_DECLARE_SHARED_ASSET_CACHE( SW_GAME_API_EXTERN_TEMPLATE, WeaponCatalog );
 
     /** @brief 방아쇠를 당긴 결과입니다. */
+    ENUM()
     enum class WeaponFireResult : uint8
     {
         Fired = 0,     ///< 쐈다(`WeaponShot` 에 광선이 있다)
@@ -301,6 +302,7 @@ namespace sw
     };
 
     /** @brief 재장전 버튼을 누른 결과입니다. */
+    ENUM()
     enum class WeaponReloadResult : uint8
     {
         Ignored = 0, ///< 할 일이 없다(가득, 예비탄 없음, 이미 한 번 눌렀다)

@@ -68,10 +68,10 @@ uint selectTexture( uint slot )
     return kInvalidIndex;
 }
 
-PSInput VSMain( uint vertexID : SV_VertexID, uint instanceId : SV_InstanceID )
+PSInput VSMain( uint vertexID : SV_VertexID, uint instanceID : SV_InstanceID )
 {
     PSInput          output;
-    const uint       quadIndex = SW_ROOT( g_Root )._quadBase + instanceId;
+    const uint       quadIndex = SW_ROOT( g_Root )._quadBase + instanceID;
     const CanvasQuad quad      = g_SwCanvasQuads[quadIndex];
     const float2     corner    = kCornerTable[vertexID % 6u];
     // 모양을 셰이더가 깎는 종류(사각형 · 그림자)는 가장자리 계단 없애기 1 px · 흐림만큼 넓힌다. 텍스처 종류는 UV 가 밖으로 새지 않게 넓히지 않는다.

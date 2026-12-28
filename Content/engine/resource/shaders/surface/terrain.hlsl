@@ -134,8 +134,8 @@ void applyLayerRule( inout float4 inoutLow, inout float4 inoutHigh, float layer,
  */
 float4 sampleLayerDetail( uint detailMap, float3 worldPosition, float3 normal, float3 axisWeight, float tiling, float scale, float4 triplanar )
 {
-    const float2 topUv           = SurfaceFunction::computeTriplanarFaceUV( worldPosition, float3( 0.0f, 1.0f, 0.0f ), 1u );
-    const float4 detailTop       = MaterialTexture::sampleIndex( detailMap, topUv * tiling * scale );
+    const float2 topUV           = SurfaceFunction::computeTriplanarFaceUV( worldPosition, float3( 0.0f, 1.0f, 0.0f ), 1u );
+    const float4 detailTop       = MaterialTexture::sampleIndex( detailMap, topUV * tiling * scale );
     const float4 detailTriplanar = SurfaceFunction::sampleTriplanar( detailMap, worldPosition, normal, axisWeight, tiling * scale );
     return lerp( detailTop, detailTriplanar, triplanar );
 }
@@ -148,9 +148,9 @@ MaterialSurface computeMaterialSurface( PixelContext context )
 
     // 1. 칠한 가중치 — 텍셀 중심을 지형 가장자리에 맞춘다.
     const float  splatWidth = material._terrainParams.x;
-    const float2 splatUv    = ( splatWidth > 1.0f ) ? context._uv * ( ( splatWidth - 1.0f ) / splatWidth ) + 0.5f / splatWidth : context._uv;
-    float4       weightLow  = ( material._splatMap == kInvalidIndex ) ? float4( 1.0f, 0.0f, 0.0f, 0.0f ) : MaterialTexture::sampleIndex( material._splatMap, splatUv );
-    float4       weightHigh = ( material._splatMap1 == kInvalidIndex ) ? float4( 0.0f, 0.0f, 0.0f, 0.0f ) : MaterialTexture::sampleIndex( material._splatMap1, splatUv );
+    const float2 splatUV    = ( splatWidth > 1.0f ) ? context._uv * ( ( splatWidth - 1.0f ) / splatWidth ) + 0.5f / splatWidth : context._uv;
+    float4       weightLow  = ( material._splatMap == kInvalidIndex ) ? float4( 1.0f, 0.0f, 0.0f, 0.0f ) : MaterialTexture::sampleIndex( material._splatMap, splatUV );
+    float4       weightHigh = ( material._splatMap1 == kInvalidIndex ) ? float4( 0.0f, 0.0f, 0.0f, 0.0f ) : MaterialTexture::sampleIndex( material._splatMap1, splatUV );
     normalizeWeights( weightLow, weightHigh );
 
     // 2. 자동 규칙 — 레이어 순서대로(뒤 레이어가 앞을 덮는다).

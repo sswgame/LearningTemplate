@@ -543,7 +543,7 @@ namespace sw
                     }
                     const PathKey normalized = PathUtil::normalizePath( domain );
                     outInputs._files._domains.push_back( normalized.str() );
-                    if ( gamePackLists.find( normalized.str() ) != gamePackLists.end() )
+                    if ( ContainerUtil::contains( gamePackLists, normalized.str() ) )
                         outInputs._files._gameDomains.push_back( normalized.str() );
                 }
                 // 굽지 않는 팩(자동화 전용)의 매니페스트도 읽을 수 있어야 게임의 팩 목록(`ContentPackList`)을 짓는다 — 담을 수 있는 파일로는 넣지 않는다.
@@ -1995,7 +1995,7 @@ namespace sw
 
     bool PackCooker::isStrippedShaderVariant( const PackShaderBinaryMap& requestedMap, const unordered_set<string>& includedSet, const string& assetID )
     {
-        return requestedMap.find( assetID ) != requestedMap.end() && isRequestedByReachedOrigin( requestedMap, includedSet, assetID ) == false;
+        return ContainerUtil::contains( requestedMap, assetID ) && isRequestedByReachedOrigin( requestedMap, includedSet, assetID ) == false;
     }
 
     bool PackCooker::isRequestedByReachedOrigin( const PackShaderBinaryMap& requestedMap, const unordered_set<string>& includedSet, const string& assetID )

@@ -24,6 +24,7 @@ namespace sw
     class StatBlock;
 
     /** @brief 끼기와 벗기의 결과입니다. */
+    ENUM()
     enum class MetroidvaniaCharmResult : uint8
     {
         Equipped = 0,

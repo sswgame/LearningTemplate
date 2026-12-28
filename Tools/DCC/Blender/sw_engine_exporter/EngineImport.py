@@ -13,40 +13,40 @@ import subprocess
 from pathlib import Path
 
 #: App 이 있을 수 있는 빌드 폴더(찾는 차례, Dev 빌드만: 임포트는 에디터 모듈의 일이다).
-kAppBuildBinDir: tuple[str, ...] = (
+APP_BUILD_BIN_DIRS: tuple[str, ...] = (
     "build/Ninja-Debug/Bin",
     "build/Ninja-Release/Bin",
 )
 
-kAppExecutableName: tuple[str, ...] = ("App.exe", "App")
+APP_EXECUTABLE_NAMES: tuple[str, ...] = ("App.exe", "App")
 
 
-def findAppExecutable(repositoryRoot: str, explicitPath: str = "") -> str:
+def find_app_executable(repository_root: str, explicit_path: str = "") -> str:
     """App 실행 파일 경로입니다. 명시한 경로가 있으면 그것만 봅니다. 못 찾으면 빈 문자열입니다."""
-    if explicitPath:
-        return explicitPath if Path(explicitPath).is_file() else ""
-    for binDir in kAppBuildBinDir:
-        for name in kAppExecutableName:
-            candidate = os.path.normpath(Path(repositoryRoot, binDir, name))
+    if explicit_path:
+        return explicit_path if Path(explicit_path).is_file() else ""
+    for bin_dir in APP_BUILD_BIN_DIRS:
+        for name in APP_EXECUTABLE_NAMES:
+            candidate = os.path.normpath(Path(repository_root, bin_dir, name))
             if Path(candidate).is_file():
                 return candidate
     return ""
 
 
-def makeImportCommand(appPath: str) -> tuple[list[str], str]:
+def _make_import_command(app_path: str) -> tuple[list[str], str]:
     """(명령 인자 목록, 작업 폴더) — 작업 폴더는 App 이 있는 `Bin` 이다."""
-    return [appPath, "--import-models"], str(Path(appPath).parent)
+    return [app_path, "--import-models"], str(Path(app_path).parent)
 
 
-def startImport(appPath: str) -> subprocess.Popen:
-    """임포트를 띄웁니다(기다리지 않는다 — Blender UI 를 막지 않는다). 끝은 `pollImport` 로 본다."""
-    argumentList, workingFolder = makeImportCommand(appPath)
-    return subprocess.Popen(argumentList, cwd=workingFolder, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+def start_import(app_path: str) -> subprocess.Popen:
+    """임포트를 띄웁니다. 끝은 부른 쪽이 `communicate()` 로 기다립니다."""
+    arguments, working_folder = _make_import_command(app_path)
+    return subprocess.Popen(arguments, cwd=working_folder, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
                             encoding="utf-8", errors="replace")
 
 
-def summarizeImportOutput(output: str) -> tuple[bool, list[str]]:
+def summarize_import_output(output: str) -> tuple[bool, list[str]]:
     """App 출력에서 (오류가 없었나, 알릴 줄들) 을 고릅니다 — `[Error]` 줄과 임포트 요약 줄(`Model import: …`)."""
-    lineList = [line.strip() for line in output.splitlines() if "[Error]" in line or "Model import" in line or "Model check" in line]
-    bClean = not any("[Error]" in line for line in lineList)
-    return bClean, lineList
+    lines = [line.strip() for line in output.splitlines() if "[Error]" in line or "Model import" in line or "Model check" in line]
+    clean = not any("[Error]" in line for line in lines)
+    return clean, lines

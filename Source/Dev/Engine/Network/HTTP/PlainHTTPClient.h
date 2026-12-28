@@ -17,9 +17,12 @@
 #include "Engine/Network/HTTP/IHTTPClient.h"
 #include "Engine/System/Config/EngineConfig.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /** @brief 받은 바이트로 응답을 풀어 본 결과입니다. */
+    ENUM()
     enum class HTTPResponseParseStatus : uint8
     {
         Incomplete, ///< 더 받아야 한다

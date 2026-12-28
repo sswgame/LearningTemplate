@@ -49,7 +49,7 @@ namespace
  * @brief [HierarchyViewModelTest] 이름 바꾸는 행이 필터로 빠지면 이름 바꾸기가 끝난다 — 필터를 지운 뒤 옛 칸이 다시 열리지 않는다
  * @details 결함: 이름 칸은 행이 그려질 때만 확정 · 취소를 받는데, 행이 빠져도 상태가 남아 행이 돌아오면 옛 칸이 저절로 열렸다.
  */
-SW_TEST_CASE( HierarchyViewModelTest, RenameEndsWhenItsRowIsFilteredOut, ._tags = "editorApp" )
+SW_TEST_CASE( HierarchyViewModelTest, RenameEndsWhenItsRowIsFilteredOut, ._pTags = "editorApp" )
 {
     using Internal                        = HierarchyViewModelTestInternal;
     sw::GameObjectManager* const pManager = sw::editor::EditorSceneUtil::getActiveObjectManager();
@@ -77,7 +77,7 @@ SW_TEST_CASE( HierarchyViewModelTest, RenameEndsWhenItsRowIsFilteredOut, ._tags 
 /**
  * @brief [HierarchyViewModelTest] 입력이 그대로인 행의 글은 다시 짓지 않고, 이름이 바뀌면 다음 gather 에 다시 짓는다
  */
-SW_TEST_CASE( HierarchyViewModelTest, RowTextIsRebuiltOnlyWhenItsInputsChange, ._tags = "editorApp" )
+SW_TEST_CASE( HierarchyViewModelTest, RowTextIsRebuiltOnlyWhenItsInputsChange, ._pTags = "editorApp" )
 {
     using Internal                        = HierarchyViewModelTestInternal;
     sw::GameObjectManager* const pManager = sw::editor::EditorSceneUtil::getActiveObjectManager();
@@ -112,7 +112,7 @@ SW_TEST_CASE( HierarchyViewModelTest, RowTextIsRebuiltOnlyWhenItsInputsChange, .
 /**
  * @brief [HierarchyViewModelTest] 행 다시 짓기를 미룬 사이에 지워진 오브젝트는 빈 줄로 넘기고(낡은 주소를 읽지 않는다), 이름 바꾸기 요청은 찬 예산이어도 그 프레임에 새 오브젝트의 행을 짓는다
  */
-SW_TEST_CASE( HierarchyViewModelTest, DeferredRebuildSkipsDestroyedRowsAndRenameForcesCurrentRows, ._tags = "editorApp" )
+SW_TEST_CASE( HierarchyViewModelTest, DeferredRebuildSkipsDestroyedRowsAndRenameForcesCurrentRows, ._pTags = "editorApp" )
 {
     using Internal = HierarchyViewModelTestInternal;
     const sw::test::ScopedDeterministicRunPolicy wallClock{ false };
@@ -178,7 +178,7 @@ SW_TEST_CASE( HierarchyViewModelTest, DeferredRebuildSkipsDestroyedRowsAndRename
 /**
  * @brief [HierarchyViewModelTest] 선택한 것만 보기는 선택 밖을 숨기고, 다시 부르면 그때 숨긴 것만 되돌린다(눈을 꺼 둔 것은 꺼진 채다)
  */
-SW_TEST_CASE( HierarchyViewModelTest, IsolateSelectionRestoresOnlyWhatItHid, ._tags = "editorApp" )
+SW_TEST_CASE( HierarchyViewModelTest, IsolateSelectionRestoresOnlyWhatItHid, ._pTags = "editorApp" )
 {
     sw::GameObjectManager* const pManager = sw::editor::EditorSceneUtil::getActiveObjectManager();
     SW_REQUIRE_NOT_NULL( pManager );

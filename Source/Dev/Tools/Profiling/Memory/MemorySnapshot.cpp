@@ -312,7 +312,7 @@ namespace sw
         }
         for ( const auto& [key, beforeValue] : beforeMap )
         {
-            if ( afterMap.find( key ) == afterMap.end() )
+            if ( ContainerUtil::contains( afterMap, key ) == false )
                 addRow( beforeValue._keyTexts, beforeValue._value, 0, MemoryDiffStatus::Gone );
         }
         // 늘어난 것 먼저 — 같은 차이는 키 글 순(해시 표의 순서가 결과에 나오지 않게).

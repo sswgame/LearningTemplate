@@ -236,8 +236,8 @@ namespace sw
             }
             for ( auto& [key, state] : _pairMap )
             {
-                const bool bFirstGone  = _removedScratchSet.find( state._first._body.getPacked() ) != _removedScratchSet.end();
-                const bool bSecondGone = _removedScratchSet.find( state._second._body.getPacked() ) != _removedScratchSet.end();
+                const bool bFirstGone  = ContainerUtil::contains( _removedScratchSet, state._first._body.getPacked() );
+                const bool bSecondGone = ContainerUtil::contains( _removedScratchSet, state._second._body.getPacked() );
                 if ( bFirstGone || bSecondGone )
                 {
                     state._subContactCount = 0;
@@ -454,7 +454,7 @@ namespace sw
 
         using PairMap = unordered_map<PhysicsBodyPairKey, PairState>;
 
-        bool isStayListener( const PhysicsContactBody& body ) const { return _stayUserDataSet.find( body._userData ) != _stayUserDataSet.end(); }
+        bool isStayListener( const PhysicsContactBody& body ) const { return ContainerUtil::contains( _stayUserDataSet, body._userData ); }
 
         static Event makeEvent( const PairState& state, PhysicsContactPhase phase )
         {

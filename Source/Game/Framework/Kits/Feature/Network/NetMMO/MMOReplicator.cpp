@@ -388,7 +388,7 @@ namespace sw
         for ( const SlotHandle nearKey : nearList )
         {
             const uint32 netObjectID = NetInterestGrid::getNetObjectID( nearKey );
-            if ( observer._visibleMap.find( netObjectID ) != observer._visibleMap.end() )
+            if ( ContainerUtil::contains( observer._visibleMap, netObjectID ) )
                 continue;
             const auto netObjectIter = _netObjectMap.find( netObjectID );
             if ( netObjectIter != _netObjectMap.end() )

@@ -32,6 +32,7 @@ namespace sw
     };
 
     /** @brief 낙하 단계입니다. */
+    ENUM()
     enum class SkydivePhase : uint8
     {
         FreeFall = 0,

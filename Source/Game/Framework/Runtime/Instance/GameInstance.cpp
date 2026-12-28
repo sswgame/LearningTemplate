@@ -517,9 +517,9 @@ namespace sw
     bool GameInstance::loadDeclaredCharacterData()
     {
         const map<string, string>& requiredMap = _gamePack._data._requiredDataPackMap;
-        if ( requiredMap.find( ItemCatalog::kDataType ) != requiredMap.end() && loadRequiredCatalog( _pItemCatalog ) == false )
+        if ( ContainerUtil::contains( requiredMap, ItemCatalog::kDataType ) && loadRequiredCatalog( _pItemCatalog ) == false )
             return false;
-        if ( requiredMap.find( AppearanceDatabase::kDataType ) == requiredMap.end() )
+        if ( ContainerUtil::contains( requiredMap, AppearanceDatabase::kDataType ) == false )
             return true;
         // 외형 데이터는 아이템을 가리킨다(장비 · 프리셋의 아이템 id 대조). 아이템 없이 읽는 길은 없다.
         if ( _pItemCatalog.get() == nullptr )

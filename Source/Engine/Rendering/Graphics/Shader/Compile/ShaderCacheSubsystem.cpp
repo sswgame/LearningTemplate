@@ -412,7 +412,7 @@ namespace sw
         ScopedLock<mutex> lock{ _mutexCache };
         if ( pResult->_bSuccess == false )
         {
-            const bool bFirstMiss = pResult->_bNotBaked && _failedLoadMap.find( cacheKey ) == _failedLoadMap.end();
+            const bool bFirstMiss = pResult->_bNotBaked && ContainerUtil::contains( _failedLoadMap, cacheKey ) == false;
             if ( bFirstMiss )
             {
                 SW_LOG_ERROR_ID( "ShaderCacheSubsystem.ShaderNotBaked", "Shader '%#' (%#, %#, define: %#): %#", desc._source.str(), desc._entryPoint, ShaderCooker::getSubfolderForFormat( desc._targetFormat ),
@@ -473,7 +473,7 @@ namespace sw
         if ( pKey == nullptr || bNeverBaked )
             return pKey;
         ScopedLock<mutex> lock{ _mutexCache };
-        return _setEditedSource.find( source.str() ) != _setEditedSource.end() ? pKey : nullptr;
+        return ContainerUtil::contains( _setEditedSource, source.str() ) ? pKey : nullptr;
     }
 
     void ShaderCacheSubsystem::allowCompile( const ShaderCompileKey& /*key*/, const ShaderSourceID& source )
@@ -521,13 +521,13 @@ namespace sw
         for ( const auto& [cacheKey, weakOperation] : _loadingMap )
         {
             const shared_ptr<ShaderLoadOperation> pOperation = weakOperation.lock();
-            const bool                            bListed    = pOperation == nullptr || pOperation->_desc._source.isEmpty() || _cacheMap.find( cacheKey ) != _cacheMap.end();
+            const bool                            bListed    = pOperation == nullptr || pOperation->_desc._source.isEmpty() || ContainerUtil::contains( _cacheMap, cacheKey );
             if ( bListed == false )
                 outDescs.push_back( pOperation->_desc );
         }
         for ( const auto& [cacheKey, failed] : _failedLoadMap )
         {
-            const bool bListed = failed._desc._source.isEmpty() || _cacheMap.find( cacheKey ) != _cacheMap.end() || _loadingMap.find( cacheKey ) != _loadingMap.end();
+            const bool bListed = failed._desc._source.isEmpty() || ContainerUtil::contains( _cacheMap, cacheKey ) || ContainerUtil::contains( _loadingMap, cacheKey );
             if ( bListed == false )
                 outDescs.push_back( failed._desc );
         }

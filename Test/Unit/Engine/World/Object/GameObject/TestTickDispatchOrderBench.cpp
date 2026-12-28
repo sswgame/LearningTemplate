@@ -79,7 +79,7 @@ namespace
 } // namespace
 
 /** @brief [TickDispatchOrderBench] 일괄 함수가 원소를 만든 순서로 훑을 때와 흩은 순서로 훑을 때 */
-SW_TEST_CASE( TickDispatchOrderBench, ElementOrder, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
+SW_TEST_CASE( TickDispatchOrderBench, ElementOrder, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     using Internal = TickDispatchOrderBenchInternal;
     GameObjectManager        manager{ SceneEngineSubsystems::makeFromBoundEngine() };
@@ -103,7 +103,7 @@ SW_TEST_CASE( TickDispatchOrderBench, ElementOrder, ._tags = "bench", ._disabled
 }
 
 /** @brief [TickDispatchOrderBench] 파괴 · 재생성을 되풀이한 씬의 프레임 비용 */
-SW_TEST_CASE( TickDispatchOrderBench, FrameAfterChurn, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
+SW_TEST_CASE( TickDispatchOrderBench, FrameAfterChurn, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     using Internal = TickDispatchOrderBenchInternal;
     GameObjectManager                    manager{ SceneEngineSubsystems::makeFromBoundEngine() };
@@ -138,7 +138,7 @@ SW_TEST_CASE( TickDispatchOrderBench, FrameAfterChurn, ._tags = "bench", ._disab
 }
 
 /** @brief [TickDispatchOrderBench] 자기 루트를 오브젝트를 거쳐 쓸 때와 칸 참조로 쓸 때의 프레임 비용 */
-SW_TEST_CASE( TickDispatchOrderBench, SlotWrite, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
+SW_TEST_CASE( TickDispatchOrderBench, SlotWrite, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     using Internal = TickDispatchOrderBenchInternal;
     GameObjectManager chained{ SceneEngineSubsystems::makeFromBoundEngine() };

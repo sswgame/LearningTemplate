@@ -96,7 +96,7 @@ namespace sw
         float32 _uvTileLength{ 4.0f };
 
         /** @brief id 가 @p id 인 구간입니다. 없으면 nullptr 입니다. 카트 표면 구간이 읽는다(배포에도 있다). */
-        const SplineRoadSection* findSection( hashed_string id ) const;
+        const SplineRoadSection* findSection( const hashed_string& id ) const;
     };
 
     class SplineRoadComponent;

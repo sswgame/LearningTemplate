@@ -18,12 +18,15 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     // ------------------------------------------------------------------------------
     // 1) FileChangeEvent — 워커가 큐에 넣고, pollEvents 가 메인 스레드에서 꺼낸다
     // ------------------------------------------------------------------------------
     /** @brief 감시 큐에 올라가는 변경 종류입니다. */
+    ENUM()
     enum class FileWatcherAction : uint8
     {
         Added,

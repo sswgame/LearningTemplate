@@ -70,13 +70,13 @@ namespace sw
         /** @brief 용량을 미리 확보합니다. */
         void reserve( const uint32 newCapacity ) { _blocks.reserve( computeBlockCount( newCapacity ) ); }
         /**
-         * @brief 크기를 바꿉니다. 새로 생긴 비트는 value 로 채웁니다.
+         * @brief 크기를 바꿉니다. 새로 생긴 비트는 bValue 로 채웁니다.
          */
-        void resize( uint32 newSize, bool value = false );
+        void resize( uint32 newSize, bool bValue = false );
         /**
          * @brief 맨 끝(가장 높은 위치)에 비트 하나를 덧붙입니다.
          */
-        void push_back( bool value );
+        void push_back( bool bValue );
 
         /**
          * @brief bitPosition 비트를 읽습니다.
@@ -101,9 +101,9 @@ namespace sw
          */
         DynamicBitset& set();
         /**
-         * @brief bitPosition 비트를 value 로 둡니다.
+         * @brief bitPosition 비트를 bValue 로 둡니다.
          */
-        DynamicBitset& set( const uint32 bitPosition, const bool value = true )
+        DynamicBitset& set( const uint32 bitPosition, const bool bValue = true )
         {
             if ( bitPosition >= _bitCount )
             {
@@ -112,7 +112,7 @@ namespace sw
             }
             BlockType&      block = _blocks[getBlockIndex( bitPosition )];
             const BlockType mask  = bitMask( bitPosition );
-            block                 = value ? ( block | mask ) : ( block & ~mask );
+            block                 = bValue ? ( block | mask ) : ( block & ~mask );
             return *this;
         }
 

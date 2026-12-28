@@ -237,7 +237,7 @@ namespace sw
             }
 
             /** @brief 패스 종류 @p passType 의 메시 패스입니다. 빈 진입점은 스테이지 기본값이다(`ShaderStageInfo::resolveEntryPoint`). */
-            static MeshPassInfo makeMeshPassInfo( hashed_string passType, const RenderPassShaderSelection& shader, const RenderPassShaderStages& stages, const MaterialPassFilter& materialFilter,
+            static MeshPassInfo makeMeshPassInfo( const hashed_string& passType, const RenderPassShaderSelection& shader, const RenderPassShaderStages& stages, const MaterialPassFilter& materialFilter,
                                                   const vector<string>& origins, string_view vertexEntryPoint, string_view pixelEntryPoint )
             {
                 const RenderPassTypeInfo& info = RenderPassTypeInfo::find( passType );

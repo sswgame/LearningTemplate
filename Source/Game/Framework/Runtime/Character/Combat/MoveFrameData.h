@@ -205,6 +205,7 @@ namespace sw
     SW_DECLARE_SHARED_ASSET_CACHE( SW_GAME_API_EXTERN_TEMPLATE, MoveCatalog );
 
     /** @brief 기술이 진행되는 위상입니다. */
+    ENUM()
     enum class MovePhase : uint8
     {
         Idle = 0, ///< 기술을 쓰지 않는다

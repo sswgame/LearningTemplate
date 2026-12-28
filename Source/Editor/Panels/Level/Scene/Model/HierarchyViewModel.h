@@ -24,6 +24,8 @@
 
 #include "Engine/Platform/Input/RawInputEvent.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     class CameraComponent;
@@ -38,6 +40,7 @@ namespace sw::editor
     class EditorWorkspaceSubsystem;
 
     /** @brief 행 위에 끌어 놓은 위치입니다. */
+    ENUM()
     enum class HierarchyDropZone : uint8
     {
         Before = 0, ///< 행의 위쪽 가장자리. 그 오브젝트 앞의 형제로 옮긴다

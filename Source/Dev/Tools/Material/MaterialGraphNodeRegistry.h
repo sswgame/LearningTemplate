@@ -16,9 +16,12 @@
 
 #include "Engine/Rendering/Graphics/Material/MaterialDef.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /** @brief 그래프 값의 형식입니다. 벡터 네 칸의 수는 값 그대로입니다(`getComponentCount`). */
+    ENUM()
     enum class MaterialGraphValueType : uint8
     {
         Invalid = 0,
@@ -32,6 +35,7 @@ namespace sw
     };
 
     /** @brief 노드 종류가 컴파일에서 맡는 역할입니다. */
+    ENUM()
     enum class MaterialGraphNodeRole : uint8
     {
         Snippet,     ///< HLSL 조각을 펼친다(상수 · 산술 · 파라미터 · 텍스처)
@@ -47,6 +51,7 @@ namespace sw
      * @brief 노드 종류를 둘 수 있는 그래프입니다. 등록이 선언하고 컴파일은 종류 이름 · 메뉴 묶음 글을 보지 않는다.
      * @details 언리얼 머티리얼의 Material Domain(Surface · Post Process)과 그 영역에서만 쓰는 SceneTexture 노드 자리다.
      */
+    ENUM()
     enum class MaterialGraphNodeDomain : uint8
     {
         Any = 0,     ///< 표면 · 후처리 그래프 어디에나 둔다. 출력 노드면 표면 출력(`MaterialGraphOutput`)이다

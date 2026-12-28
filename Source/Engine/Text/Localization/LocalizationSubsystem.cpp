@@ -224,7 +224,7 @@ namespace sw
             }
             for ( const auto& [key, entry] : table.getEntries() )
             {
-                if ( outProject._sourceMap.find( key ) != outProject._sourceMap.end() )
+                if ( ContainerUtil::contains( outProject._sourceMap, key ) )
                 {
                     SW_LOG_ERROR_ID( "LocalizationSubsystem.StringTableKeyAlready", "String table '%#': key '%#' is already defined by another table of project '%#'", tablePath.c_str(), key.c_str(),
                                      outProject._project._name.c_str() );
@@ -818,7 +818,7 @@ namespace sw
                 for ( const string& culture : project._cookedCultures )
                 {
                     const bool bInChain = VectorUtil::contains( _lookupCultures, culture );
-                    const bool bLoaded  = project._cookedTable.find( culture ) != project._cookedTable.end();
+                    const bool bLoaded  = ContainerUtil::contains( project._cookedTable, culture );
                     bAnyOutsideChain    = bAnyOutsideChain || ( bLoaded && bInChain == false );
                     if ( bInChain && bLoaded == false )
                         reads.push_back( CookedRead{ project._project._name, project._projectPath, culture, project._project.makeCookedTablePath( project._projectPath, culture ), {} } );

@@ -18,6 +18,8 @@
 
 #include "Engine/Platform/Input/RawInputEvent.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw::editor
 {
     /** @brief 그린 뒤 패널이 적용할 일입니다. */
@@ -113,6 +115,7 @@ namespace sw::editor
     };
 
     /** @brief 시각 열(눈금자 · 행)을 누르고 끌 때 하는 일입니다. */
+    ENUM()
     enum class EditorTimelineDrag : uint8
     {
         Scrub, ///< 재생 머리를 옮긴다(문지르기). Ctrl+휠이 확대다(언리얼 Sequencer · 유니티 Timeline)

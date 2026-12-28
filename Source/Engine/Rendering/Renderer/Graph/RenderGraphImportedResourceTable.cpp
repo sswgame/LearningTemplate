@@ -10,12 +10,12 @@
 
 namespace sw
 {
-    void RenderGraphImportedResourceTable::registerBuffer( hashed_string name, uint32 slot, const RHIStructuredBuffer& buffer, RenderGraphAccess initialAccess )
+    void RenderGraphImportedResourceTable::registerBuffer( const hashed_string& name, uint32 slot, const RHIStructuredBuffer& buffer, RenderGraphAccess initialAccess )
     {
         registerBufferEntry( Entry{ name, slot, buffer._buffer.getPacked(), RenderGraphViewableType::Buffer, initialAccess }, buffer );
     }
 
-    void RenderGraphImportedResourceTable::registerGraphBuffer( hashed_string name, const RHIStructuredBuffer& buffer )
+    void RenderGraphImportedResourceTable::registerGraphBuffer( const hashed_string& name, const RHIStructuredBuffer& buffer )
     {
         Entry entry{ name, 0, buffer._buffer.getPacked(), RenderGraphViewableType::Buffer };
         entry._bGraphOwned = true;
@@ -39,12 +39,12 @@ namespace sw
         registerEntry( entry );
     }
 
-    void RenderGraphImportedResourceTable::registerTexture( hashed_string name, uint32 slot, RHITextureHandle texture, RenderGraphAccess initialAccess )
+    void RenderGraphImportedResourceTable::registerTexture( const hashed_string& name, uint32 slot, RHITextureHandle texture, RenderGraphAccess initialAccess )
     {
         registerEntry( Entry{ name, slot, texture.getPacked(), RenderGraphViewableType::Texture, initialAccess } );
     }
 
-    void RenderGraphImportedResourceTable::registerAttachment( hashed_string name, RHITextureHandle texture )
+    void RenderGraphImportedResourceTable::registerAttachment( const hashed_string& name, RHITextureHandle texture )
     {
         Entry entry{ name, 0, texture.getPacked(), RenderGraphViewableType::Texture };
         entry._bGraphOwned = true;
@@ -98,13 +98,13 @@ namespace sw
         _firstEntries.clear();
     }
 
-    const vector<uint32>* RenderGraphImportedResourceTable::findSlots( hashed_string name ) const
+    const vector<uint32>* RenderGraphImportedResourceTable::findSlots( const hashed_string& name ) const
     {
         const auto it = _slotEntryMap.find( name );
         return it != _slotEntryMap.end() && it->second.empty() == false ? &it->second : nullptr;
     }
 
-    const RenderGraphImportedResourceTable::Entry* RenderGraphImportedResourceTable::findEntry( hashed_string name, uint32 slot ) const
+    const RenderGraphImportedResourceTable::Entry* RenderGraphImportedResourceTable::findEntry( const hashed_string& name, uint32 slot ) const
     {
         const vector<uint32>* pSlots  = findSlots( name );
         const bool            bNoSlot = pSlots == nullptr || slot >= pSlots->size();
@@ -113,7 +113,7 @@ namespace sw
         return &_entries[( *pSlots )[slot]];
     }
 
-    const RenderGraphImportedResourceTable::Entry* RenderGraphImportedResourceTable::findEntry( hashed_string name, uint32 slot, RenderGraphViewableType viewable ) const
+    const RenderGraphImportedResourceTable::Entry* RenderGraphImportedResourceTable::findEntry( const hashed_string& name, uint32 slot, RenderGraphViewableType viewable ) const
     {
         const Entry* pEntry = findEntry( name, slot );
         return pEntry != nullptr && pEntry->_viewable == viewable ? pEntry : nullptr;

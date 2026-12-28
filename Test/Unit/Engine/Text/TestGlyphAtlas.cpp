@@ -478,7 +478,7 @@ SW_TEST_CASE( GlyphAtlasTest, GlyphCacheNeverEvictsGlyphsUsedThisFrame )
  *          매 프레임 다시 래스터화된다(감사 RN-14). 재는 법: Release `App --test --test-filter=GlyphAtlasTest.HangulScrollGlyphsRasterized`,
  *          로그 `GlyphAtlasTest.HangulScrollGlyphsRasterized` 의 `rasterized` 가 `minimum` 에 가까울수록, `missing`(미룬 · 못 그린 글자)이 작을수록 좋다.
  */
-SW_TEST_CASE( GlyphAtlasTest, HangulScrollGlyphsRasterized, ._tags = "bench" )
+SW_TEST_CASE( GlyphAtlasTest, HangulScrollGlyphsRasterized, ._pTags = "bench" )
 {
     static constexpr uint32 kTextLength     = 3000;
     static constexpr uint32 kWindowLength   = 600;

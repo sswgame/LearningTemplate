@@ -28,6 +28,7 @@ namespace sw
     class ValidationContext;
 
     /** @brief 타일 종류입니다. */
+    ENUM()
     enum class PlatformTile : uint8
     {
         Empty = 0,

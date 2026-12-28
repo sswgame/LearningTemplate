@@ -14,6 +14,8 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     class GameObject;
@@ -25,6 +27,7 @@ namespace sw::editor
     struct MeshModifierParamDef;
 
     /** @brief 목록 항목 한 줄에서 눌린 단추입니다. 패널은 목록을 다 그린 뒤에 이 동작 하나를 적용합니다. */
+    ENUM()
     enum class MeshModifierListActionType : uint8
     {
         None,

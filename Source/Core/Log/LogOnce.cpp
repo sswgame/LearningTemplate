@@ -11,7 +11,7 @@ namespace sw
     {
         {
             ScopedSharedLock<shared_mutex> lock{ _mutex };
-            if ( _claimedSet.find( key ) != _claimedSet.end() )
+            if ( ContainerUtil::contains( _claimedSet, key ) )
                 return false;
         }
         ScopedLock<shared_mutex> lock{ _mutex };

@@ -185,7 +185,7 @@ namespace sw::editor
                 }
                 for ( const ZoneParamDef& param : merged._params )
                 {
-                    const bool           bOwn        = ownParamSet.find( param._name ) != ownParamSet.end();
+                    const bool           bOwn        = ContainerUtil::contains( ownParamSet, param._name );
                     const bool           bRevertable = bOwn && bInPreset;
                     const ScopedEditorID idScope( param._name.c_str() );
                     if ( bEditable == false )

@@ -22,6 +22,7 @@
 namespace sw::editor
 {
     /** @brief 글 칸 · 목록의 편집 키입니다(`EditorInputGUI::wasEditKeyPressed`). 취소(Escape)는 `wasCancelPressed` 하나가 본다. */
+    ENUM()
     enum class EditorEditKey : uint8
     {
         Up,
@@ -48,6 +49,7 @@ namespace sw::editor
     };
 
     /** @brief 놓을 자리가 true 를 돌려주는 때입니다(`EditorInputGUI::acceptDrop`). */
+    ENUM()
     enum class EditorDropPhase : uint8
     {
         Delivered = 0, ///< 놓은 프레임에만 true 다. 기본 강조 사각형을 그린다
@@ -72,6 +74,7 @@ namespace sw::editor
     };
 
     /** @brief 끌기 원본이 항목 id 를 갖는지입니다(ImGui `SourceAllowNullID`). id 없는 항목(트리 줄 · 선택 가능 줄 일부)은 `AllowNull` 로 연다. */
+    ENUM()
     enum class EditorDragItemIDPolicy : uint8
     {
         Required,
@@ -132,8 +135,8 @@ namespace sw::editor
             DragTarget, ///< `EndDragDropTarget`
         };
         ScopedEditorPopup( bool bOpen, Type type )
-            : _type( type )
-            , _bOpen( bOpen ? SW_TRUE : SW_FALSE )
+            : _type{ type }
+            , _bOpen{ bOpen ? SW_TRUE : SW_FALSE }
         {
         }
 

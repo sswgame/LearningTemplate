@@ -369,7 +369,7 @@ namespace sw
         }
         // 성공: 다시 쓴 모듈은 `update` 가 바깥 빌드와 같은 길(`queueRebuiltModules`)로 올린다. 여기서는 빌드를 청한 모듈만 따로 예약한다 —
         // 바뀐 것이 없어도(할 일 없는 빌드) 한 번 다시 올려, 예약한 쪽(`ModuleHotReloadController::queueRebuild`)이 기다리는 연쇄가 끝난다.
-        if ( build._finishedModuleName.empty() == false && _moduleMap.find( build._finishedModuleName ) != _moduleMap.end() )
+        if ( build._finishedModuleName.empty() == false && ContainerUtil::contains( _moduleMap, build._finishedModuleName ) )
             queueReload( build._finishedModuleName );
     }
 

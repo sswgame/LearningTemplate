@@ -29,6 +29,7 @@ namespace sw
      * @brief 읽은 골든과 견준 판정입니다. 세 값은 한 식(`AutomationGoldenUtil::evaluate`)이 내고, `SizeChanged` 는 견주기 전에 정해진다.
      * @details 골든을 읽었는지는 이 열거가 아니라 `ReadResult` 가 가른다. 없음과 읽기 실패를 한 값으로 합치면 기록 모드가 깨진 골든을 새 그림으로 덮는다.
      */
+    ENUM()
     enum class GoldenResult : uint8
     {
         Pass,          ///< 모든 축이 허용치의 `_nearLimitRatio` 안이다
@@ -38,6 +39,7 @@ namespace sw
     };
 
     /** @brief 판정이 낸 뒤 판정기가 할 일입니다(`AutomationGoldenUtil::decide`). */
+    ENUM()
     enum class GoldenAction : uint8
     {
         Keep,           ///< 통과 — 골든을 그대로 둔다

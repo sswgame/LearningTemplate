@@ -86,6 +86,7 @@ namespace sw
     // 깨진 레코드 값은 `Corrupt` 가 아니다. 레코드 표 읽기(`CacheRecordTable::decode`)가 없는 것으로 보고 false 를 돌려준다(캐시는 다시 만든다).
 
     /** @brief `Set` 의 조건입니다. */
+    ENUM()
     enum class CacheCondition : uint8
     {
         Always = 0,
@@ -117,6 +118,7 @@ namespace sw
 
 #define SW_CACHE_OPERATION_ENUMERATOR( id, carried, keyType ) id,
     /** @brief 연산 종류입니다(`SW_CACHE_OPERATION_LIST`). */
+    ENUM()
     enum class CacheOperation : uint8
     {
         SW_CACHE_OPERATION_LIST( SW_CACHE_OPERATION_ENUMERATOR )

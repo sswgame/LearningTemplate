@@ -125,6 +125,7 @@ namespace sw
     };
 
     /** @brief 동작 칸 하나가 부르는 블랙보드 키에 바라는 종류입니다. */
+    ENUM()
     enum class BlackboardKeyRequirement : uint8
     {
         Any = 0,         ///< 선언만 돼 있으면 된다

@@ -7,6 +7,8 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 struct ImDrawList;
 
 namespace sw
@@ -23,6 +25,7 @@ namespace sw::editor
     struct EditorPlacementPose;
 
     /** @brief 콘텐츠 브라우저가 3D 로 렌더해 썸네일로 쓰는 대상입니다(`EditorRenderedThumbnailCache`). */
+    ENUM()
     enum class EditorThumbnailSubject : uint8
     {
         None,     ///< 렌더하지 않는다 — 이미지 미리보기나 종류 그림을 쓴다
@@ -75,6 +78,7 @@ namespace sw::editor
     };
 
     /** @brief `EditorThumbnailActions` 가 썸네일 이미지를 얻는 곳입니다. */
+    ENUM()
     enum class EditorThumbnailImage : uint8
     {
         None,         ///< 이미지가 없다 — 종류 그림(`drawThumbnail`)이나 종류 아이콘을 그린다

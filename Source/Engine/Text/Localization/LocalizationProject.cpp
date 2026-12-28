@@ -134,7 +134,7 @@ namespace sw
                     string key;
                     if ( readEntryBody( entryNode, key, context ) == false )
                         return false;
-                    if ( _entryMap.find( key ) != _entryMap.end() )
+                    if ( ContainerUtil::contains( _entryMap, key ) )
                         return _source.addErrorFormat( context, kLogID, entryNode, "entry '%#' is written twice", key );
                     _entryMap[key] = std::move( _entry );
                     return true;

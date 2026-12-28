@@ -18,9 +18,12 @@
 
 #include "Engine/Platform/Input/Core/HidPadState.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /** @brief Switch 컨트롤러 종류입니다. */
+    ENUM()
     enum class SwitchPadType : uint8
     {
         Pro = 0,
@@ -95,6 +98,7 @@ namespace sw
         static float3 toSensorGyro( const float3& rawAxes ) { return float3{ -rawAxes._y, rawAxes._z, -rawAxes._x }; }
 
     private:
+        ENUM()
         enum class Step : uint8
         {
             Handshake = 0,

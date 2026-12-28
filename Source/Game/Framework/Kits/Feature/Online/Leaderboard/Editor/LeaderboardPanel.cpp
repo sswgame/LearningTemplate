@@ -27,6 +27,8 @@
 
 #include "Game/Framework/Kits/Feature/Online/Leaderboard/Editor/Model/LeaderboardEditModel.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 #include <imgui.h>
 
 namespace sw
@@ -48,6 +50,7 @@ namespace sw::editor
         static constexpr float32         kListColumns = 32.0f;                                    ///< 보드 · 업적 목록의 처음 폭(글자 칸 수)
 
         /** @brief 목록에서 고른 항목의 갈래입니다. */
+        ENUM()
         enum class ItemType : uint8
         {
             Board,
@@ -55,6 +58,7 @@ namespace sw::editor
         };
 
         /** @brief 편집 화면에서 누른 단추입니다. 다 그린 뒤 한 번 넘긴다 — 명령이 런타임 사본을 다시 지어 그리던 값의 주소가 낡는다. */
+        ENUM()
         enum class DetailCommand : uint8
         {
             None,
@@ -365,3 +369,5 @@ namespace sw::editor
         }
     }
 } // namespace sw::editor
+
+#include "LeaderboardPanel.cpp.gen.inl"

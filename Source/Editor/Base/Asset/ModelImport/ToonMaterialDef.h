@@ -15,6 +15,8 @@
 
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     class DataPath;
@@ -25,6 +27,7 @@ namespace sw
 namespace sw::editor
 {
     /** @brief 외곽선 두께 모드입니다. MToon 의 outlineWidthMode 에 해당합니다. */
+    ENUM()
     enum class ToonOutlineMode : uint8
     {
         None,
@@ -33,6 +36,7 @@ namespace sw::editor
     };
 
     /** @brief 알파를 쓰는 방식입니다. glTF 의 alphaMode 와 0.x 의 _BlendMode 에 해당합니다. */
+    ENUM()
     enum class ToonAlphaMode : uint8
     {
         Opaque,
@@ -44,6 +48,7 @@ namespace sw::editor
      * @brief 툰 머티리얼이 읽는 텍스처 칸입니다. 읽기 · 이미지 모으기 · 쓰기가 모두 이 열거를 돈다.
      * @details 칸을 더하면 `ToonTextureSlotInfo` 와 읽기 표(`ToonMaterialDef.cpp`)의 줄이 모자라 컴파일이 멈춘다. 예전에는 모으기가 칸을 손으로 나열해 노멀 · 림 · 마스크가 말없이 비었다.
      */
+    ENUM()
     enum class ToonTextureSlot : uint8
     {
         BaseColor,       ///< glTF baseColorTexture · 0.x _MainTex

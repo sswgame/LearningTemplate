@@ -5,9 +5,12 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/Path/AbsolutePath.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw::editor
 {
     /** @brief 픽셀 값으로 본 이미지 내용의 종류입니다(`RawImageData::classifyContent`). 선언한 쓰임(`TextureType`)과 대조한다. */
+    ENUM()
     enum class ImageContentType : uint8
     {
         Unknown,   ///< 볼 텍셀이 모자라 가르지 못했다(대부분 투명하거나 검다)

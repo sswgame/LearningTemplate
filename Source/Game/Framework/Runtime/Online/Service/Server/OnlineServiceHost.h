@@ -44,6 +44,7 @@
 #include "Foundation/Network/Message/NetRequestServer.h"
 #include "Foundation/Network/Message/StreamMessageEndpoint.h"
 #include "Foundation/Network/NetAddress.h"
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw
 {
@@ -59,6 +60,7 @@ namespace sw
     class Subscription;
 
     /** @brief `OnlineServiceHost::linkAccount` 의 결과입니다. 까닭마다 계정 키트가 할 일이 다르므로 bool 로 줄이지 않는다. */
+    ENUM()
     enum class AccountLinkResult : uint8
     {
         Linked = 0,
@@ -86,6 +88,7 @@ namespace sw
      * @details `Admin` 서비스는 GM 리슨(`OnlineServiceHostDesc::_pAdminTransport`)의 연결만 받는다. GM 리슨 없이 `Admin` 서비스를 올리면 `initialize` · `registerServerService` 가
      *          거절한다 — 플레이어 포트가 GM 서비스를 받는 숨은 폴백은 두지 않는다(GM 도구를 공용 포트에 여는 설정 실수를 기동에서 잡는다).
      */
+    ENUM()
     enum class OnlineServiceExposure : uint8
     {
         Player,         ///< 플레이어 리슨만

@@ -55,6 +55,7 @@ namespace sw
     };
 
     /** @brief 묶음 리로드에서 결과 하나(파일 하나의 변형 하나)의 결과입니다. 경로마다 가장 나쁜 것이 그 파일의 결과다(`Failed` > `Reloaded` > `Unchanged`). */
+    ENUM()
     enum class ReloadBatchResultType : uint8
     {
         Unchanged, ///< 다시 읽었지만 쓰는 값이 같다(셰이더 바이트가 같다) — 갱신으로 세지 않되, 파일 전체가 이것이면 앞의 낡음을 푼다
@@ -87,6 +88,7 @@ namespace sw
     };
 
     /** @brief `HotReloadTrackerSubsystem::formatReport` 가 줄로 적을 경로입니다. 맨 위 요약 줄은 늘 모든 경로를 셉니다. */
+    ENUM()
     enum class HotReloadReportFilter : uint8
     {
         All = 0,

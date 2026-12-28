@@ -103,6 +103,7 @@ namespace sw
     };
 
     /** @brief 타이밍 입력을 묻는 때입니다. */
+    ENUM()
     enum class JRPGTimingType : uint8
     {
         Attack = 0, ///< 멤버가 기본 공격을 휘두를 때이며, 맞으면 추가 타격이 들어간다
@@ -111,6 +112,7 @@ namespace sw
     };
 
     /** @brief 연속 공격 한 타를 받는 방법입니다. */
+    ENUM()
     enum class JRPGDefenseResponse : uint8
     {
         Parry = 0, ///< 좁은 창, 맞으면 피해가 없고 반격 조건이 된다

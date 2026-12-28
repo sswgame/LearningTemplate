@@ -123,7 +123,7 @@ namespace sw::test
 
         [[nodiscard]] bool tryGetGlyphMetrics( FontFaceID face, uint32 glyphIndex, GlyphMetrics& outMetrics ) const override
         {
-            if ( _faceMap.find( face ) == _faceMap.end() )
+            if ( ContainerUtil::contains( _faceMap, face ) == false )
                 return false;
             outMetrics          = GlyphMetrics{};
             outMetrics._advance = glyphIndex == ' ' ? kSpaceAdvance : kGlyphAdvance;
@@ -150,7 +150,7 @@ namespace sw::test
 
         bool rasterizeSDF( FontFaceID face, uint32 glyphIndex, const SDFRasterParams& params, SDFGlyphBitmap& outBitmap ) override
         {
-            if ( _faceMap.find( face ) == _faceMap.end() )
+            if ( ContainerUtil::contains( _faceMap, face ) == false )
                 return false;
             ++_rasterizeCount;
             const float32 advance = glyphIndex == ' ' ? kSpaceAdvance : kGlyphAdvance;

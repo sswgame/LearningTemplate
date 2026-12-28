@@ -243,7 +243,7 @@ namespace sw::editor
             StringBuilder<constant::buffer::kMax128> candidate;
             candidate.appendFormat( "%#_%#", base, serial );
             const hashed_string id( candidate.view() );
-            if ( usedSet.find( id ) == usedSet.end() )
+            if ( ContainerUtil::contains( usedSet, id ) == false )
                 return id;
         }
     }

@@ -9,6 +9,8 @@
 
 #include "Engine/Network/Session/NetTableID.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /** @struct HubNetIDs @brief 복제 서버마다의 오브젝트 id 범위 표입니다. */
@@ -35,6 +37,7 @@ namespace sw
     };
 
     /** @brief Hub 의 복제 타입 · 스키마 번호입니다(한 공간). 열거자를 더하면 `HubNetTypes` 목록에도 넣는다. */
+    ENUM()
     enum class HubNetObjectType : uint8
     {
         HubAvatar          = 1, ///< `HubNetObjectTypeID::kAvatar`(MMO)

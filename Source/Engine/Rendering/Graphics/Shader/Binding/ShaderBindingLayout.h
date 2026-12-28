@@ -99,7 +99,7 @@ namespace sw
         static ShaderBindingLayout make( const vector<pair<ShaderStage, const ShaderReflectionData*>>& stageReflections );
 
         /** @brief 셰이더 선언 이름으로 슬롯을 찾습니다(없으면 nullptr). */
-        const ShaderBindingSlot* find( hashed_string name ) const;
+        const ShaderBindingSlot* find( const hashed_string& name ) const;
         /** @brief 엔진 구조 버퍼 @p buffer 의 선언 슬롯입니다. 셰이더가 선언하지 않았으면 nullptr 입니다. */
         const ShaderBindingSlot* find( EngineStructuredBuffer buffer ) const;
 

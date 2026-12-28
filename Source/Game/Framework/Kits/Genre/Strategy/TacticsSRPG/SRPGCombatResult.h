@@ -12,9 +12,12 @@
 
 #include "Game/Framework/Kits/Genre/Strategy/TacticsSRPG/SRPGBattlefield.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /** @brief 한 번의 타격이 전투에서 맡은 역할입니다. */
+    ENUM()
     enum class SRPGStrikeRole : uint8
     {
         Main = 0,

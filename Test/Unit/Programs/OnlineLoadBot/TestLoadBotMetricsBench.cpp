@@ -87,7 +87,7 @@ namespace
 } // namespace
 
 /** @brief [LoadBotMetricsBenchTest] 표본 10 만 · 100 만의 `summarize` · `formatTable` 비용입니다(동작 넷에 고르게). */
-SW_TEST_CASE( LoadBotMetricsBenchTest, SummaryCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 -test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
+SW_TEST_CASE( LoadBotMetricsBenchTest, SummaryCost, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 -test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     using Internal = LoadBotMetricsBenchInternal;
     SW_EXPECT_EQUAL( static_cast<size_t>( Internal::kActionCount ), Internal::measureSummary( 100000 ) );
@@ -95,7 +95,7 @@ SW_TEST_CASE( LoadBotMetricsBenchTest, SummaryCost, ._tags = "bench", ._disabled
 }
 
 /** @brief [LoadBotMetricsBenchTest] 봇 1 천 · 1 만을 든 실행기의 띄우는 틱과 그 뒤 한 틱의 비용입니다(`LoadBotRunner::update` 는 틱마다 띄운 봇을 모두 본다). */
-SW_TEST_CASE( LoadBotMetricsBenchTest, RunnerUpdateCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 -test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
+SW_TEST_CASE( LoadBotMetricsBenchTest, RunnerUpdateCost, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 -test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     using Internal = LoadBotMetricsBenchInternal;
     SW_EXPECT_EQUAL( 1000, Internal::measureRunnerUpdate( 1000 ) );

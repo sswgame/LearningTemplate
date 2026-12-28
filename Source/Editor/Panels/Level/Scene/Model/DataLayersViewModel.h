@@ -12,6 +12,8 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     class GameObject;
@@ -31,6 +33,7 @@ namespace sw::editor
     };
 
     /** @brief 창이 그릴 내용의 종류입니다. */
+    ENUM()
     enum class DataLayersContent : uint8
     {
         NoActiveScene = 0, ///< 편집 중인 씬이 없다

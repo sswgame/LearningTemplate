@@ -259,7 +259,7 @@ namespace sw
         // 화자는 id 로만 가리킨다 — 목록에 없는 id 는 이름으로 찾아 메우지 않고 읽기 오류다.
         for ( const DialogueAssetNode& node : _nodes )
         {
-            if ( node._speaker == kDialogueNoSpeaker || speakerMap.find( node._speaker ) != speakerMap.end() )
+            if ( node._speaker == kDialogueNoSpeaker || ContainerUtil::contains( speakerMap, node._speaker ) )
                 continue;
             context.addError( "Dialogue.SpeakerMissing", "node %# refers to speaker %# which is not in _speakers", node._id, node._speaker );
         }

@@ -1149,7 +1149,7 @@ namespace sw
 
     bool MatchQueueLogic::cancelOwnTicket( uint64 ticketID )
     {
-        if ( _localTicketMap.find( ticketID ) != _localTicketMap.end() )
+        if ( ContainerUtil::contains( _localTicketMap, ticketID ) )
         {
             requestCancel( ticketID, 0 ); // 권한 서버가 뺀 뒤에 멤버에게 Cancelled 가 간다
             return true;

@@ -985,7 +985,7 @@ namespace sw
         vector<string> staleList;
         for ( const auto& [key, entry] : inoutGatherTable.getEntries() )
         {
-            if ( entry._origins.empty() == false && seenSet.find( key ) == seenSet.end() )
+            if ( entry._origins.empty() == false && ContainerUtil::contains( seenSet, key ) == false )
                 staleList.push_back( key );
         }
         for ( const string& key : staleList )

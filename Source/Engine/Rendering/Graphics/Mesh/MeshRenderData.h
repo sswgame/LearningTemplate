@@ -13,6 +13,8 @@
 #include "Engine/Rendering/Graphics/RHI/RHIHandle.h"
 #include "Engine/Rendering/Graphics/RHI/Resource/RHIRenderResource.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     class IRHIDevice;
@@ -57,6 +59,7 @@ namespace sw
     {
     public:
         /** @brief `updateDynamicRHI` 의 결과입니다. */
+        ENUM()
         enum class DynamicUpload : uint8
         {
             NoBuffer, ///< 버퍼가 없거나 동적 벌을 한 번도 올리지 못했다(`Busy`)

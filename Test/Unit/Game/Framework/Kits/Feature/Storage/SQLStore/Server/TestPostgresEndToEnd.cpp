@@ -655,7 +655,7 @@ namespace
             {
                 const string rowKey    = makeRowKey( params[0], params[1] );
                 const bool   bUpsert   = sql.find( "DO UPDATE" ) != string::npos;
-                const bool   bInserted = bUpsert || _rowMap.find( rowKey ) == _rowMap.end();
+                const bool   bInserted = bUpsert || ContainerUtil::contains( _rowMap, rowKey ) == false;
                 if ( bInserted )
                     _rowMap[rowKey] = Row{ params[2], parseInt( params[3] ) };
                 outResult._tag = bInserted ? "INSERT 0 1" : "INSERT 0 0";

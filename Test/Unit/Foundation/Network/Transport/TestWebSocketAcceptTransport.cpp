@@ -213,7 +213,7 @@ SW_TEST_CASE( WebSocketProtocolTest, AppendFrameWritesExtendedLengths )
  * @brief [WebSocketBenchTest] 서버 프레임 1 만 개 쓰기(재사용 버퍼에 `appendFrame`)와 가린 클라이언트 프레임 1 만 개 읽기(조각 4 개씩 나눠 `append` · `next`)의 비용입니다. 값을 로그(`WebSocketBenchTest.FrameCodecCost`)로 남긴다.
  * @details 재는 법: Release 에서 `App --test --test-run-disabled --test-filter=WebSocketBenchTest.*` 5 번, 중앙값. 값은 프레임 1000 개의 ns 다.
  */
-SW_TEST_CASE( WebSocketBenchTest, FrameCodecCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
+SW_TEST_CASE( WebSocketBenchTest, FrameCodecCost, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     static constexpr int32 kFrameCount   = 10000;
     static constexpr int32 kRoundCount   = 20;

@@ -136,10 +136,10 @@ uint computeClusterIndex( uint3 cell )
 }
 
 SW_NUMTHREADS( SW_LIGHT_GRID_GPU_THREAD_COUNT, 1, 1 )
-void CSMain( uint3 groupId : SV_GroupID, uint3 groupThreadID : SV_GroupThreadID )
+void CSMain( uint3 groupID : SV_GroupID, uint3 groupThreadID : SV_GroupThreadID )
 {
     const uint     thread = groupThreadID.x;
-    const GridView view   = loadView( groupId.x );
+    const GridView view   = loadView( groupID.x );
 
     for ( uint clearCluster = thread; clearCluster < kClusterCount; clearCluster += SW_LIGHT_GRID_GPU_THREAD_COUNT )
     {

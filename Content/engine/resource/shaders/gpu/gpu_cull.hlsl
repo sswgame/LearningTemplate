@@ -346,10 +346,10 @@ void appendOccluded( uint orderIndex )
  * @param outPrevious   직전 단계(전환 중일 때만 쓴다)
  * @param outFadeLevel  0 ~ 16. 16 = 전환 없음(새 단계만, 코드 없음), 0 = 직전 단계만, 1 ~ 15 = 둘 다(새 단계는 L, 직전 단계는 상보)
  */
-void advanceLODFade( uint viewIndex, uint instanceId, uint slotSerial, uint headBatch, uint levelCount, float allowedError, float appearance, out uint outLevel, out uint outPrevious, out uint outFadeLevel )
+void advanceLODFade( uint viewIndex, uint instanceID, uint slotSerial, uint headBatch, uint levelCount, float allowedError, float appearance, out uint outLevel, out uint outPrevious, out uint outFadeLevel )
 {
     const bool bStateful   = g_Cull._views[viewIndex]._lodControl.z != 0u;
-    const uint stateIndex  = g_Cull._views[viewIndex]._segment.z + instanceId;
+    const uint stateIndex  = g_Cull._views[viewIndex]._segment.z + instanceID;
     const uint state       = bStateful ? g_LODState[stateIndex] : 0u;
     const uint serialBits  = slotSerial & kLODStateSerialMask;
     const bool bSameSerial = ( ( state >> kLODStateSerialShift ) & kLODStateSerialMask ) == serialBits;
@@ -594,12 +594,12 @@ void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID, uint3 groupID : SV_Gr
     }
     if ( orderIndex >= g_Cull._instanceCount )
         return;
-    const uint instanceId = g_InstanceOrder[orderIndex];
-    if ( instanceId >= g_Cull._instanceSlotCount )
+    const uint instanceID = g_InstanceOrder[orderIndex];
+    if ( instanceID >= g_Cull._instanceSlotCount )
         return;
-    SW_GPU_ASSERT( message, instanceId <= kVisibleEntryIDMask, "instance id %u does not fit the 24 bit field of a visible entry", instanceId );
+    SW_GPU_ASSERT( message, instanceID <= kVisibleEntryIDMask, "instance id %u does not fit the 24 bit field of a visible entry", instanceID );
 
-    const InstanceData instance  = g_Instances[instanceId];
+    const InstanceData instance  = g_Instances[instanceID];
     const uint         headBatch = instance._meshBatchIndex;
     if ( headBatch >= g_Cull._batchCount )
         return;
@@ -613,7 +613,7 @@ void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID, uint3 groupID : SV_Gr
     if ( ( instance._instanceFlags & g_Cull._views[viewIndex]._visibility.x ) == 0u || ( instance._instanceFlags & g_Cull._views[viewIndex]._visibility.y ) == 0u )
         return;
     // 투명 정렬 배치(sortMode 1 · 2)는 차례를 적는다 — instance_sort.hlsl 이 차례로 정렬한 뒤 칸으로 바꾼다. 나머지는 칸을 바로 적는다.
-    const uint visibleId = ( headInfo._sortMode != 0u ) ? orderIndex : instanceId;
+    const uint visibleID = ( headInfo._sortMode != 0u ) ? orderIndex : instanceID;
     // 성긴 칸은 머리 배치 안 번호다 — 배치의 차례가 이어져 있어 칸 차례가 곧 그리는 차례다. LOD 단계 배치도 머리와 같은 칸 수를 가진다.
     const uint cellInBatch = orderIndex - headInfo._instanceBase;
 
@@ -655,7 +655,7 @@ void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID, uint3 groupID : SV_Gr
     // LOD 그룹이 아니면 머리 배치에 한 번 쓴다.
     if ( g_Cull._views[viewIndex]._lodControl.x == 0u || headInfo._lodLevelCount <= 1u )
     {
-        appendVisible( message, viewIndex, headBatch, cellInBatch, visibleId );
+        appendVisible( message, viewIndex, headBatch, cellInBatch, visibleID );
         return;
     }
 
@@ -667,7 +667,7 @@ void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID, uint3 groupID : SV_Gr
     uint        level     = 0u;
     uint        previous  = 0u;
     uint        fadeLevel = 16u;
-    advanceLODFade( viewIndex, instanceId, instance._slotSerial, headBatch, headInfo._lodLevelCount, computeLODAllowedError( viewIndex, instance._boundsCenter, lodRadius, maxScale ),
+    advanceLODFade( viewIndex, instanceID, instance._slotSerial, headBatch, headInfo._lodLevelCount, computeLODAllowedError( viewIndex, instance._boundsCenter, lodRadius, maxScale ),
                     instance._appearance, level, previous, fadeLevel );
     // LOD 단계 번호 — 그룹의 단계 수 안이어야 하고(배치 표의 머리 + 단계 행), 가시 항목의 3 비트 칸 · 크로스페이드 4 비트 칸에 들어가야 한다.
     SW_GPU_ASSERT( message, level < headInfo._lodLevelCount, "LOD level %u is not below the group level count", level );
@@ -677,17 +677,17 @@ void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID, uint3 groupID : SV_Gr
     // 두 단계가 같으면 한 배치의 같은 성긴 칸에 둘을 적어 블록 개수만 둘이 된다 — 전환 없이 한 번만 적는다(전환 중에는 늘 다르다, advanceLODFade).
     if ( fadeLevel >= 16u || previous == level )
     {
-        appendVisible( message, viewIndex, headBatch + level, cellInBatch, instanceId | ( level << kVisibleEntryLevelShift ) );
+        appendVisible( message, viewIndex, headBatch + level, cellInBatch, instanceID | ( level << kVisibleEntryLevelShift ) );
     }
     else if ( fadeLevel == 0u )
     {
-        appendVisible( message, viewIndex, headBatch + previous, cellInBatch, instanceId | ( previous << kVisibleEntryLevelShift ) ); // 전환이 막 시작했다 — 직전 단계가 아직 다 보인다
+        appendVisible( message, viewIndex, headBatch + previous, cellInBatch, instanceID | ( previous << kVisibleEntryLevelShift ) ); // 전환이 막 시작했다 — 직전 단계가 아직 다 보인다
     }
     else
     {
-        appendVisible( message, viewIndex, headBatch + level, cellInBatch, instanceId | ( level << kVisibleEntryLevelShift ) | ( fadeLevel << kVisibleEntryFadeShift ) );
+        appendVisible( message, viewIndex, headBatch + level, cellInBatch, instanceID | ( level << kVisibleEntryLevelShift ) | ( fadeLevel << kVisibleEntryFadeShift ) );
         appendVisible( message, viewIndex, headBatch + previous, cellInBatch,
-                       instanceId | ( previous << kVisibleEntryLevelShift ) | ( ( kLODFadeOutgoing | fadeLevel ) << kVisibleEntryFadeShift ) );
+                       instanceID | ( previous << kVisibleEntryLevelShift ) | ( ( kLODFadeOutgoing | fadeLevel ) << kVisibleEntryFadeShift ) );
     }
 }
 #endif // SW_CULL_RESET_ARGS
