@@ -65,7 +65,31 @@ SW_TEST_CASE( NetObjectTableTest, RecreatedGameObjectTakesBackItsSceneID )
     SW_EXPECT_TRUE( table.findObject( doorID ) == pThirdDoor );
 }
 
-// 생성 번호는 맨 아래 비트가 켜진 작은 수다 — 서버가 매긴 번호에 클라이언트가 묶고, 씬 번호나 일련번호 0 은 묶지 않는다.
+// 살아 있는 두 오브젝트가 같은 씬 번호를 가리키면 오류로 남기고 어느 쪽에도 주지 않는다. 매니저가 이름을 유일하게 하므로 잡은 뒤 이름을 바꾸고 옛 이름으로 새로 세운 경우다.
+SW_TEST_CASE( NetObjectTableTest, SharedSceneIDIsReportedAndGivenToNeither )
+{
+    GameObjectManager       manager;
+    NetObjectTableSubsystem table{ manager };
+    GameObject*             pFirst = manager.createGameObject( hashed_string( "Door" ) );
+    SW_REQUIRE_NOT_NULL( pFirst );
+    manager.mergePendingAdds();
+    table.captureGameObjects( SceneIterationTestAccess::getKey() );
+    const NetObjectID doorID = table.findID( *pFirst );
+    SW_REQUIRE_TRUE( doorID != 0 );
+
+    pFirst->setName( hashed_string( "Gate" ) );
+    GameObject* pSecond = manager.createGameObject( hashed_string( "Door" ) );
+    SW_REQUIRE_NOT_NULL( pSecond );
+    manager.mergePendingAdds();
+    {
+        SW_EXPECT_LOG( "NetObjectTableSubsystem.NetObjectSharesScene" );
+        table.captureGameObjects( SceneIterationTestAccess::getKey() );
+    }
+    SW_EXPECT_TRUE( table.findObject( doorID ) == nullptr );
+    SW_EXPECT_EQUAL( table.findID( *pSecond ), NetObjectID{ 0 } );
+}
+
+// 생성 번호는 맨 아래 비트가 켜진 작은 수다 —서버가 매긴 번호에 클라이언트가 묶고, 씬 번호나 일련번호 0 은 묶지 않는다.
 SW_TEST_CASE( NetObjectTableTest, SpawnedIDsAreSmallOddNumbersAndBindOnTheClient )
 {
     GameObjectManager       server;
