@@ -28,6 +28,7 @@ description: 측정 먼저의 성능 작업(프레임 시간 · 로드 시간 ·
 - 컨테이너 · 문자열 같은 작은 단위는 `bench` 케이스(`--test-run-disabled`)로, Release 에서 5 번 중앙값을 본다([Testing](../../../docs/agents/Testing.md)).
 - 시나리오가 값을 기록하는 감시 값(`<Expect watch>`)이 있으면 그 값을 쓴다.
 - 개체 수에 따라 느는 비용은 부하 시나리오로 잰다(`ctest -L ^load$ -R <이름>`, 항목 하나가 `scales` 를 차례로 잰다. 형식은 Test/Integration/Scenario/README.md "부하 시나리오"). `py -3 -m Scripts load-budget check --since <표지 파일>` 이 이웃한 두 규모의 증가율과 함께 "개체 하나가 늘 때 드는 시간" · "가장 작은 규모에서 1 ms 를 넘는 스코프" 표를 찍는다. 다음에 고칠 곳은 이 표에서 큰 것부터 고른다. 최소 · 권장 사양의 품질과 메모리 상한으로 볼 때는 `py -3 -m Scripts load-budget profile --profile minimum` 이다.
+- 부하 항목 전부와 예산 판정은 묶음 검증의 load 단계가 한다. 이 단계는 성능 최적화 때만 돈다(사용자 결정 2026-12-28 — 기본 실행 · 주기 검증에 없다): 메인 폴더에서 `bash Scripts/verify/preflight.sh --from load --until load`(Release 증분 빌드 뒤 측정만), 앞 단계부터 함께 보려면 `--until load`. 기준선과 고친 뒤를 이 명령으로 잰다.
 
 기준선은 Release 로 잰다(Debug · 체크가 켜진 빌드는 다른 것을 잰다).
 

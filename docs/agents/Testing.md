@@ -30,7 +30,7 @@
 - 골든 · `<Record>` 는 혼자 돈 실행에서만 기록하고 체인으로 검증한다.
 - 기다림은 `<WaitUntil>` · `<Expect watch>` 조건 대기로 한다. 짧은 고정 대기 · 시나리오마다 `gv_timeScale` 적기(그리지 않는 프레임의 배속은 실행기가 `gv_scenarioTimeScale` 로 한 번에 건다. 그리며 기다리는 구간만 [시나리오 README](../../Test/Integration/Scenario/README.md) "대기" 대로 감싼다) · 사진 수 줄이기 · 백엔드 함께 돌리기는 하지 않는다.
 - 새 시나리오의 시간 기준은 백엔드당 5 초(`py -3 -m Scripts verify-history report` 의 중앙값)다. 넘으면 씬 로드 · 고정 진행 · 그리는 대기 가운데 무엇이 드는지 재서 커밋 본문에 적는다. `<AdvanceSimulation>` 은 시간이 내용인 구간에만 그 길이만큼 쓰고, `render="true"` 는 그린 프레임을 읽는 단계가 있을 때만 쓴다(없으면 읽기 오류). 같은 씬을 여는 확인은 새 시나리오를 만들지 않고 있는 시나리오에 단계를 더한다.
-- 새 · 바뀐 시나리오는 묶음 끝의 `changed` 단계에서 그 체인의 백엔드 나누기대로만 돈다(단계가 백엔드마다 판정되는 시나리오는 실행기가 모든 백엔드에 준다, 시나리오 README 의 `-scenario-backend-split`). 나머지 백엔드 · 결정성 · 부하 전부는 push 를 막지 않는 주기 검증이 돈다. 그래서 다른 백엔드의 실패는 다음 묶음 검증의 시작 줄에서 드러난다(읽는 법은 스킬 `preflight` 2, 단계의 정본은 `bash Scripts/verify/preflight.sh --help`).
+- 새 · 바뀐 시나리오는 묶음 끝의 `changed` 단계에서 그 체인의 백엔드 나누기대로만 돈다(단계가 백엔드마다 판정되는 시나리오는 실행기가 모든 백엔드에 준다, 시나리오 README 의 `-scenario-backend-split`). 나머지 백엔드 · 결정성은 push 를 막지 않는 주기 검증이 돈다. 그래서 다른 백엔드의 실패는 다음 묶음 검증의 시작 줄에서 드러난다(읽는 법은 스킬 `preflight` 2, 단계의 정본은 `bash Scripts/verify/preflight.sh --help`).
 - 흔들림 판정(`verify-history flaky`)은 묶음 검증이 돌린 실행만 센다. `changed` 단계와 주기 검증의 시나리오 묶음도 여기에 들고, 결정성 실행 · 손 실행 · 다시 돌리기 도구의 실행은 들지 않는다.
 - 시나리오가 느리거나 필요한 것을 automation 이 못 하면 우회나 "안 됨" 으로 끝내지 않고 automation 기능을 고친다(사용자 결정 2026-12-24).
 - 단계마다 프로세스 · 체인 순서 섞기 · 정지 시한에 걸린 자식 다시 띄우기는 하지 않는다. `{out}` · 체인 보고를 실행 뿌리로 옮기지 않는다(도구가 시나리오 이름으로 찾는다).
@@ -44,8 +44,8 @@
   - 규모는 `scales="N,4N"`(N 은 그 기능이 실제 게임에서 흔히 갖는 수, 규모가 뜻이 없으면 `"1"`)로 선언하고 개체는 `{scale}` 로 만든다: 프리팹 + `gv_stressTestPrefab` · `gv_stressTestPrefabCount` → 그 기능의 개발 명령. 씬 파일에 개체를 박지 않고 파일 이름에 숫자를 넣지 않는다.
   - `<BeginLoadWindow/>` 앞에서 준비가 끝난 것을 조건으로 기다린다(`Assets.Pending` 0, 그 기능의 개수 감시 값이 `{scale}` 이상). `scope` 에는 재려는 CPU 스코프와 그리는 기능이면 GPU 패스 스코프를 적고, 코드에 없으면 묶음 처리 함수에 `SW_PROFILE_SCOPE` 를 하나 더한다(개체마다 열지 않는다). 기능이 돌았는지 보는 `<Expect>` 를 하나 이상 둔다.
   - 도중 생성 · 삭제를 넣고(`gv_stressTestSpawnChurn` · 기능의 추가 · 제거 명령) 창 앞 `<Store>` 와 끝 `<Expect sameAs>` 로 개체 수가 돌아왔는지 단언한다. `<Pass/>` · `<AllowLog>` 는 쓰지 않는다. 내용이 원래 늘어나는 시나리오만 `steadyMemory="false"` 와 이유 주석을 둔다.
-  - 문턱은 `Scripts/verify/LoadBudgets.json` 머리 칸이다(식은 `Scripts/verify/load_budget.py`). 예산 줄은 통합이 `py -3 -m Scripts load-budget fill` 로 여러 번 돌린 중앙값을 채우고 손으로 고치지 않는다. 묶음 검증의 load 단계가 견주고, 시간만 넘은 항목은 두 번 더 돌려 중앙값으로 다시 본다. 할당 수 · 호출 수 · 메모리는 바로 진다.
-  - 절대 상한은 사양 층(`_deviceProfiles`: 최소 · 권장 · 기준)마다 둔다: 최소 fps(최소 층은 30 이상), 끊김(절대 시간과 중앙값 비율을 모두 넘는 긴 프레임), 프로세스 메모리(최소 층은 8 GB 기기). 가장 작은 규모만 본다. 끊김은 구간 기록(`<BeginFrameStats/>` · `<EndFrameStats file>`)을 둔 시나리오면 구간 안의 프레임만 판정하고(지면 그 구간의 가장 긴 프레임에서 창 중앙값보다 오래 걸린 스코프를 줄 끝에 적는다 — 구간 기록의 `worstFrameScopes`) 구간 밖은 표로 찍으니, 창 안에서 씬 · 문서 · 세션을 여는 시나리오는 재려는 프레임을 구간으로 감싼다(구간이 없으면 창 전체를 본다). 묶음 검증은 기준 층만 보고, 다른 층은 `py -3 -m Scripts load-budget profile --profile <이름>` 이 그 층의 품질 프리셋과 메모리 상한을 걸고 돌린다. 값을 코드나 시나리오에 적지 않는다(사용자 지시).
+  - 문턱은 `Scripts/verify/LoadBudgets.json` 머리 칸이다(식은 `Scripts/verify/load_budget.py`). 예산 줄은 통합이 `py -3 -m Scripts load-budget fill` 로 여러 번 돌린 중앙값을 채우고 손으로 고치지 않는다. 묶음 검증의 load 단계가 견주고, 시간만 넘은 항목은 두 번 더 돌려 중앙값으로 다시 본다. 할당 수 · 호출 수 · 메모리는 바로 진다. load 단계는 성능 최적화 때만 돈다(사용자 결정 2026-12-28): 기본 실행과 주기 검증에 없고 `preflight.sh --from load` · `--until load` 로 고를 때만 부하 항목 전부를 잰다.
+  - 절대 상한은 사양 층(`_deviceProfiles`: 최소 · 권장 · 기준)마다 둔다: 최소 fps(최소 층은 30 이상), 끊김(절대 시간과 중앙값 비율을 모두 넘는 긴 프레임), 프로세스 메모리(최소 층은 8 GB 기기). 가장 작은 규모만 본다. 끊김은 구간 기록(`<BeginFrameStats/>` · `<EndFrameStats file>`)을 둔 시나리오면 구간 안의 프레임만 판정하고(지면 그 구간의 가장 긴 프레임에서 창 중앙값보다 오래 걸린 스코프를 줄 끝에 적는다 — 구간 기록의 `worstFrameScopes`) 구간 밖은 표로 찍으니, 창 안에서 씬 · 문서 · 세션을 여는 시나리오는 재려는 프레임을 구간으로 감싼다(구간이 없으면 창 전체를 본다). load 단계는 기준 층만 보고, 다른 층은 `py -3 -m Scripts load-budget profile --profile <이름>` 이 그 층의 품질 프리셋과 메모리 상한을 걸고 돌린다. 값을 코드나 시나리오에 적지 않는다(사용자 지시).
   - 증가율 · 할당 · 메모리 기울기에 지는 시나리오는 `fill` 이 채우지 않는다(느린 값이 기준이 된다). 먼저 고친다.
 
 ## 부하 테스트 판정(사용자 지시 2026-12-26)

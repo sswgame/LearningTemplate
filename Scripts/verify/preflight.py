@@ -13,11 +13,11 @@
   다음 실행이 시작에서 그 끝 줄을 찍는다(판정 · 끝 줄에 넣지 않는다). 떼어 띄우는 단계(`BackgroundStage`)마다 이 꼴의 하위 명령이 단계 표에서 생긴다.
   떼어 띄운 단계가 도는 동안 메인 작업 폴더는 다음 묶음으로 옮겨 간다. tidy 는 그 sha 에 고정한 트리(임시 폴더의 떼어 낸 워크트리)를 읽고, 진단은 build/Verify/tidy.diagnostics.json 에 남겨
   다음 실행이 그 sha 뒤 바뀐 파일의 것을 가리고 찍는다. 도는 동안 읽는 것이 바뀐 실행의 결과 줄은 STALE 이다(tidy 는 빌드 폴더의 생성 헤더, 주기 검증은 HEAD — 버린 결과라 통과도 실패도 아니다).
-- 하위 명령 `periodic --sha <sha>`: 주기 검증(시나리오 전부 × 모든 백엔드 · 결정성 전부 · 부하 전부). 묶음 검증이 Linux 까지 끝낸 뒤 떼어 띄우고 기다리지 않는다. 결과 줄은 PERIODIC_RESULT= 이고
+- 하위 명령 `periodic --sha <sha>`: 주기 검증(시나리오 전부 × 모든 백엔드 · 결정성 전부). 묶음 검증이 Linux 까지 끝낸 뒤 떼어 띄우고 기다리지 않는다. 결과 줄은 PERIODIC_RESULT= 이고
   다음 실행이 시작에서 그 줄과 진 줄을 찍는다. App 을 띄우는 단계라 다음 묶음 검증 · merge-branch 가 시작하면 물러난다(build/Verify/periodic.lock.stop, 결과 INTERRUPTED). 통과한 항목은 남아 다시 띄운 실행이 잇는다.
 - 지면 끝 줄은 WINDOWS_FAILED · CHANGED_FAILED(뒤 단계를 시작하지 않는다), WINDOWS_OK 뒤에는 LINUX_FAILED 다.
-- load 는 gpu-release 뒤 묶음마다 돌고 push 를 막는다. Scripts/verify/Verify.json 의 `_loadBlocksPush` 가 0 이면 막지 않는다 — WINDOWS_OK 줄 뒤에 돌고(--no-linux 에서도) 예산 판정이 져도 경고만 남긴다. 부하 시나리오의 profile.report.json 을 `load-budget check` 가 Scripts/verify/LoadBudgets.json 과 견준다(규모마다의 예산 · 증가율 · 메모리 기울기).
-  첫 측정 몫(`_preflightLoadFirstPassSeconds`)에 들지 않는 시나리오는 다음 묶음으로 미루고 끝 줄에 `load 미룬 항목 N` 을 찍는다(`stage_scope.py`). --full 이면 미루지 않는다.
+- load(부하 측정)는 성능 최적화 때만 돈다(사용자 결정 2026-12-28). 기본 실행과 주기 검증에 없고 `--from load` 나 `--until load` 로 고를 때만 gpu-release 뒤에서 부하 항목 전부를 돈다
+  (측정만 볼 때는 `--from load --until load`). 부하 시나리오의 profile.report.json 을 `load-budget check` 가 Scripts/verify/LoadBudgets.json 과 견준다(규모마다의 예산 · 증가율 · 메모리 기울기).
 - changed 는 새 · 바뀐 · 옮긴 시나리오를 체인의 백엔드 나누기대로 돈다(`changed_tests.py` — 판정이 백엔드에 달린 시나리오는 나누기에서도 모든 백엔드다). 나머지 백엔드는 주기 검증이 돈다. --full 이면 모두 네 백엔드다.
 - gpu-release 는 바뀐 것만 돈다(`stage_scope.py`). --full 이면 Release ctest 전부다.
 - --until 은 그 단계까지만 돌고 멈춘다(끝 줄 `UNTIL_OK=<sha>`). 돈 단계의 통과 기록은 남기고 push 표지(build/Verify/ok) · WINDOWS_OK 는 남기지 않는다 — 병합 담당이 갈래 몇 개마다
@@ -31,7 +31,7 @@
   진 커밋이 그 단계의 범위 기준(마지막 통과 커밋)의 자손이 아니면 잇지 않는다. --full 은 기록을 보지 않는다.
 - 단계 기록: 단계가 통과하면 그 sha 를 build/Verify/stages.json 에 적고, 다음 실행에서 그 sha 뒤 바뀐 파일이 모두 입력이 아닌 경로(Scripts/verify/Verify.json 의 _nonInputPaths — 문서 ·
   스킬)면 그 단계를 건너뛴다. 거꾸로 적는 목록이라 빠뜨리면 더 돌 뿐이다. lint --all 은 문서 · 스킬도 읽어 build 범위면 늘 돈다.
-  `_stageNonInputPaths` 는 경로마다 그것을 읽지 않는 단계만 건너뛰게 한다(LoadBudgets.json 만 바뀌면 build · changed · cpu 는 건너뛰고 gpu-release · load 는 돈다).
+  `_stageNonInputPaths` 는 경로마다 그것을 읽지 않는 단계만 건너뛰게 한다(LoadBudgets.json 만 바뀌면 build · changed · cpu 는 건너뛰고 gpu-release 는 돈다).
   검증 스크립트(Scripts/verify 의 .py)만 바뀌면 그 스크립트를 실행하는 단계만 돈다(`verify_record._read_stage_scripts` — load 단계만 고치면 build · cpu · gpu-release 는 건너뛴다).
 - 이력(build/State/TestHistory/history.sqlite): ctest 보고는 단계 시작 표지 뒤의 것만 이 sha · 검증 실행(verify)으로 쌓고, 단계마다 걸린 시간을 쌓아 시작 줄의 예상 시간(p50)으로 쓴다.
   changed 의 시나리오 묶음도 verify 로 쌓이고, 새 시나리오의 결정성 실행은 일부러 되풀이한 것이라 rerun 으로 쌓인다(`changed_tests.py` — 흔들림 판정은 verify 만 센다).
@@ -137,10 +137,11 @@ class PreflightCommand(Command):
         list_stage = list_stages()
         parser.epilog = f"{parser.epilog}\n단계(도는 차례):\n" + "\n".join(f"  {stage.name:<12} {inspect.cleandoc(type(stage).__doc__)}" for stage in list_stage)
         list_name = list_start_names(list_stage)
-        parser.add_argument("--from", dest="start", choices=list_name, default=list_name[0], help="앞 단계를 건너뛰고 이 단계부터")
+        on_request = " · ".join(stage.name for stage in list_stage if stage.is_on_request)
+        parser.add_argument("--from", dest="start", choices=list_name, default=list_name[0], help=f"앞 단계를 건너뛰고 이 단계부터({on_request} 는 여기나 --until 로 고를 때만 돈다)")
         parser.add_argument("--until", choices=[stage.name for stage in list_stage if not isinstance(stage, BackgroundStage) and not stage.needs_linux],
                             help="이 단계까지만 돌고 멈춘다(끝 줄 UNTIL_OK=<sha>). push 표지 · WINDOWS_OK 를 남기지 않아 push 할 수 없다 — 병합 담당이 빌드부터 changed 까지만 볼 때 쓴다")
-        parser.add_argument("--full", action="store_true", help="앞 실행의 진 기록을 잇지 않고 changed · cpu · gpu-release · load · linux 가 기준 뒤 전부를 돈다(gpu-release 는 Release ctest 전부, load 는 부하 항목 전부, changed 는 모두 네 백엔드 — 참조 표에 없는 에셋 · 빌드 밖 입력을 바꿨을 때)")
+        parser.add_argument("--full", action="store_true", help="앞 실행의 진 기록을 잇지 않고 changed · cpu · gpu-release · linux 가 기준 뒤 전부를 돈다(gpu-release 는 Release ctest 전부, changed 는 모두 네 백엔드 — 참조 표에 없는 에셋 · 빌드 밖 입력을 바꿨을 때)")
         parser.add_argument("--no-linux", action="store_true", help="Windows 까지만(Linux 골든이 곧 바뀌는 묶음 사이)")
         parser.add_argument("--record", action="store_true", help="Linux 골든을 기록한다(linux-verify all --record — 통과 기록을 남기지 않는다)")
         parser.add_argument("--show", action="store_true", help="테스트를 하나씩 돌리며 창을 화면에 띄운다(창만 띄우는 것은 Verify.json `_showWindows` — 판정 · 골든은 같다)")
@@ -173,7 +174,7 @@ class PreflightCommand(Command):
             if lock is False:
                 print(f"앞 {stage.name} 이 아직 돈다({stage.lock}) - 물러난다")
                 return ExitCode.USAGE_ERROR
-            # 떼어 낸 단계가 ctest 를 돌면(주기 검증의 부하) 묶음 검증과 같은 슬롯 수 · 격리 표를 쓴다. 표의 문제(지난 만료)는 다음 묶음 검증이 시작에서 알린다.
+            # 떼어 낸 단계가 ctest 를 돌면 묶음 검증과 같은 슬롯 수 · 격리 표를 쓴다. 표의 문제(지난 만료)는 다음 묶음 검증이 시작에서 알린다.
             options = PreflightParams(stage.last_start, int(read_verify_number("_ctestJobs", root)))
             return stage.run_detached(StageContext(root, args.sha, options, make_ctest_exclude(read_quarantine(root, datetime.date.today())[0])))
         try:

@@ -40,9 +40,9 @@ from verify.hot_reload_debug_check import PATCHES, PROBE, make_patched_probe  # 
 from verify.merge_branch import evaluate_run, select_suite_list  # noqa: E402
 from verify.shipping_check import AbsentNames, collect_absent_names, find_names_left, find_root_paths, find_unlisted_libraries  # noqa: E402
 from verify.shipping_check import SmokeResult, evaluate_result  # noqa: E402
-from verify.verify_record import (FAILED_TESTS_FILE, FAILURES_HEAD, FAILURES_SEEN, FAILURES_TABLE, LoadGroupRecord, OK_FILE, STAGES_FILE, VerifyFailure, append_failures,
+from verify.verify_record import (FAILED_TESTS_FILE, FAILURES_HEAD, FAILURES_SEEN, FAILURES_TABLE, OK_FILE, STAGES_FILE, VerifyFailure, append_failures,
                                   clear_stage, decide_scope_base, decide_skip, find_resume_point, find_unverified_pushes, format_duration, format_remaining, is_non_input,
-                                  list_resume_records, read_failed_tests, read_load_groups, read_passed_stages, read_stages, reset_failures, run_failures, update_load_groups,
+                                  list_resume_records, read_failed_tests, read_passed_stages, read_stages, reset_failures, run_failures,
                                   write_failed_tests, write_ok, write_stage)  # noqa: E402
 
 
@@ -587,13 +587,13 @@ class VerifyRecordTest(unittest.TestCase):
                 self.assertEqual([record for record in list_record if verify_record.list_stage_input_changes(root, record, old, sha)], rerun, "다시 도는 단계는 바뀐 입력이 있는 단계다")
                 return rerun
 
-        self.assertEqual(list_rerun(stages, "class LoadStage(Stage):\n"), ["load", "periodic"], "load 단계만 고치면 build · cpu · gpu-release 는 건너뛴다(주기 검증은 load 를 부른다)")
+        self.assertEqual(list_rerun(stages, "class LoadStage(Stage):\n"), ["load"], "load 단계만 고치면 build · cpu · gpu-release · 주기 검증은 건너뛴다(주기 검증은 부하를 재지 않는다)")
         rerun = list_rerun(stages, "class ShippingBuildJob(Job):\n")
         self.assertLessEqual({"build", "build.shipping"}, set(rerun), "build 의 갈래를 고치면 build 와 그 하위 일이 다시 돈다")
         self.assertFalse({"changed", "gpu-release", "load", "linux"} & set(rerun), rerun)
         self.assertEqual(list_rerun(stages, "from __future__ import annotations\n"), [], "주석만 바뀐 파일은 어느 단계의 입력도 아니다")
         self.assertEqual(list_rerun(context, "class StageContext:\n"), list_record, "모든 단계가 쓰는 정의를 고치면 다 돈다")
-        self.assertEqual(list_rerun(budget, None), ["load", "periodic"], "`load-budget` 은 load 만 띄운다")
+        self.assertEqual(list_rerun(budget, None), ["load"], "`load-budget` 은 load 만 띄운다")
         self.assertEqual(list_rerun(test, None), ["gpu-release"], "스크립트 자체 테스트는 Release ctest 만 돈다(`Stage.script_inputs`)")
         self.assertIn("linux", list_rerun("Scripts/verify/linux_verify.py", None))
         self.assertIn("build", list_rerun("Scripts/verify/shipping_check.py", None), "`preflight shipping-check` 가 부른다")
@@ -718,14 +718,6 @@ class VerifyRecordTest(unittest.TestCase):
                 with self.assertRaises(CommandError):
                     write_stage(root, "cpu", head)
                 self.assertEqual((root / STAGES_FILE).read_text(encoding="utf-8"), '{"build": "', "깨진 기록을 빈 것으로 덮지 않는다")
-
-    def test_load_groups_round_trip(self) -> None:
-        with tempfile.TemporaryDirectory() as folder, mock.patch("verify.verify_record.get_main_working_tree", return_value=Path(folder)):
-            self.assertEqual(read_load_groups(Path(folder)), {})
-            record = LoadGroupRecord(2, True, {"S.load.a.x1": 12.5})
-            update_load_groups(Path(folder), lambda map_record: map_record.update({"S.load.a": record, "S.load.b": LoadGroupRecord()}))
-            update_load_groups(Path(folder), lambda map_record: map_record.pop("S.load.b"))
-            self.assertEqual(read_load_groups(Path(folder)), {"S.load.a": record})
 
     def test_pre_push_hook_checks_then_hands_refs_to_lfs(self) -> None:
         with tempfile.TemporaryDirectory() as folder:

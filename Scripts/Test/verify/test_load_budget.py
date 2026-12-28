@@ -1,6 +1,6 @@
 """
 부하 예산 비교기(`load_budget.py` · `load_budget.py`) — 사양 층의 상한(평균 fps · 끊김 · 프로세스 메모리)과 층 실행의 인자, 규모마다의 예산 판정(시간은 다시 돌리고 수 · 메모리는 바로 진다), 증가율, 창 안의 메모리 기울기,
-온라인 보고, 표 · 보고 결함, 미룬 항목, fill 의 중앙값, 시나리오 선언과 보고 읽기, 저장소 표의 문턱 칸.
+온라인 보고, 표 · 보고 결함, fill 의 중앙값, 시나리오 선언과 보고 읽기, 저장소 표의 문턱 칸.
 
 실행: python -X utf8 Scripts/Test/verify/test_load_budget.py. 게임 · 빌드를 띄우지 않는다.
 """
@@ -29,7 +29,7 @@ from common.script_command import CommandError  # noqa: E402
 from verify import load_budget  # noqa: E402
 from verify.changed_tests import CtestItem  # noqa: E402
 from verify.load_budget import (  # noqa: E402
-    BUDGETS_PATH, SETTINGS_SCHEMA_PATH, LoadBudgetCommand, Problem, collect_load_samples, collect_online_samples, find_budget_problems, find_online_problems, find_profile_problems, list_failed_groups, list_empty_budget_tests, list_profile_items, make_budget_row, make_filled_table,
+    BUDGETS_PATH, SETTINGS_SCHEMA_PATH, LoadBudgetCommand, Problem, collect_load_samples, collect_online_samples, find_budget_problems, find_online_problems, find_profile_problems, list_empty_budget_tests, list_profile_items, make_budget_row, make_filled_table,
     make_preset_user_settings, make_report_lines, read_device_profile,
 )
 from verify.verify_record import read_marker_time  # noqa: E402
@@ -141,14 +141,13 @@ class BudgetRowTest(unittest.TestCase):
             with self.subTest(label):
                 self.assertEqual(_summarize(find_budget_problems(table, [SCENARIO], measured, TAGS)), want)
 
-    def test_stale_row_and_deferred_scenario(self) -> None:
+    def test_stale_row_and_missing_report(self) -> None:
         table = _make_table()
         table["_scenarios"]["game.testbed.load.removed"] = table["_scenarios"][SCENARIO.name]
         table["_scenarios"][ONLINE] = {"100": {"_p95Milliseconds": {"chat": 10.0}}}
         self.assertEqual([(problem.subject, problem.rerun_tests) for problem in find_budget_problems(table, [SCENARIO], _measure(), TAGS)], [("game.testbed.load.removed", ())],
                          "온라인 줄은 부하 시나리오 파일이 없어도 된다")
-        self.assertEqual(find_budget_problems(_make_table(), [SCENARIO], {}, TAGS, frozenset({SCENARIO.test})), [], "미룬 항목의 시나리오는 보지 않는다")
-        self.assertEqual(len(find_budget_problems(_make_table(), [SCENARIO], {}, TAGS)), 2, "미루지 않았는데 보고가 없으면 진다")
+        self.assertEqual(len(find_budget_problems(_make_table(), [SCENARIO], {}, TAGS)), 2, "보고가 없으면 진다")
 
 
 class DeviceProfileTest(unittest.TestCase):
@@ -354,10 +353,10 @@ class SampleProblemTest(unittest.TestCase):
 
 
 class OnlineTest(unittest.TestCase):
-    def find(self, small: OnlineSample, large: OnlineSample, deferred: frozenset[str] = frozenset()) -> list[tuple[str, str, tuple[str, ...]]]:
+    def find(self, small: OnlineSample, large: OnlineSample) -> list[tuple[str, str, tuple[str, ...]]]:
         table = _make_table({ONLINE: {"100": {"_p95Milliseconds": {"chat": 10.0}}, "400": {"_p95Milliseconds": {"chat": 10.0}}}})
         measured = {ONLINE: {scale: [sample] for scale, sample in ((100, small), (400, large)) if sample is not None}}
-        return [(problem.subject.removeprefix(ONLINE).strip(), problem.text.split(" ")[0], problem.rerun_tests) for problem in find_online_problems(table, measured, deferred)]
+        return [(problem.subject.removeprefix(ONLINE).strip(), problem.text.split(" ")[0], problem.rerun_tests) for problem in find_online_problems(table, measured)]
 
     def test_latency_budget_and_growth(self) -> None:
         passing = OnlineSample(0, 0, {"chat": 14.9})
@@ -379,26 +378,20 @@ class OnlineTest(unittest.TestCase):
         """예산 줄이 없는 새 항목이 보고를 남기지 않으면 표에도 보고에도 이름이 없다. ctest 목록으로 찾는다."""
         self.assertEqual(find_online_problems(_make_table({}), {}), [])
         self.assertEqual([problem.subject for problem in find_online_problems(_make_table({}), {}, list_test=[SCENARIO.test, ONLINE_SMALL_TEST])], [f"{ONLINE} x100"])
-        self.assertEqual(find_online_problems(_make_table({}), {}, frozenset({ONLINE_SMALL_TEST}), [ONLINE_SMALL_TEST]), [], "미룬 항목")
-
-    def test_failed_groups_are_ctest_names_without_scale(self) -> None:
-        problems = [Problem(f"{SCENARIO.name} x50", "a"), Problem(f"{SCENARIO.name} x50→x200", "b", (SCENARIO.test,)), Problem(f"{ONLINE} x100", "c"), Problem("game.testbed.load.removed", "d")]
-        self.assertEqual(list_failed_groups(problems, [SCENARIO]), sorted([SCENARIO.test, ONLINE_SMALL_TEST.removesuffix(".x100")]), "표에만 남은 시나리오는 돌 항목이 없다")
 
     def test_missing_report_and_missing_row(self) -> None:
         passing = OnlineSample(0, 0, {"chat": 1.0})
         self.assertEqual(self.find(passing, None), [("x400", "이번", ())])
-        self.assertEqual(self.find(passing, None, frozenset({ONLINE_LARGE_TEST})), [], "미룬 항목은 보고가 없어도 된다")
         self.assertEqual(self.find(passing, OnlineSample(0, 0, {"login": 1.0})), [("x400", "예산이", ())], "잰 동작이 예산 줄과 다르다")
         self.assertEqual([problem.text.split(" ")[0] for problem in find_online_problems(_make_table({}), {ONLINE: {100: [passing]}})], ["예산이"])
 
-    def test_check_names_failed_groups_on_the_last_line(self) -> None:
-        """다시 돌려도 같은 결함(보고 없음)이면 load 단계가 진 시나리오를 적을 이름을 끝 줄에 찍는다."""
+    def test_check_names_no_rerun_items_when_rerun_gives_the_same_failure(self) -> None:
+        """다시 돌려도 같은 결함(보고 없음)이면 끝 줄 LOAD_OVER_BUDGET= 를 찍지 않는다 — load 단계가 다시 돌리지 않고 진다."""
         output = io.StringIO()
         with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(output):
-            code = LoadBudgetCommand._validate_budgets(_make_table(), TAGS, [SCENARIO], Path(folder), [SCENARIO.test], 0.0, frozenset())
+            code = LoadBudgetCommand._validate_budgets(_make_table(), TAGS, [SCENARIO], Path(folder), [SCENARIO.test], 0.0)
         self.assertNotEqual(code, 0)
-        self.assertEqual(output.getvalue().splitlines()[-1], f"LOAD_FAILED_GROUPS={SCENARIO.test}")
+        self.assertFalse(any(line.startswith("LOAD_OVER_BUDGET=") for line in output.getvalue().splitlines()))
 
 
 class FillTest(unittest.TestCase):

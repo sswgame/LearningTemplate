@@ -9,7 +9,7 @@ Scripts/verify/load_budget.py
 
 보고의 칸 이름은 `Config/Dev/ScriptReadKeys.json`(`common/key_tables.py`)이다.
 
-부하 측정(ctest 라벨 load)의 보고를 예산 표(`Scripts/verify/LoadBudgets.json`)와 견준다. 묶음 검증의 load 단계가 부른다.
+부하 측정(ctest 라벨 load)의 보고를 예산 표(`Scripts/verify/LoadBudgets.json`)와 견준다. 묶음 검증의 load 단계(성능 최적화 때 골라 돈다)가 부른다.
 
 문턱은 모두 예산 표의 머리 칸이고 여기에는 식만 있다. 예산은 `fill` 이 이 기계에서 여러 번 돌린 중앙값이다. 언리얼 CSV Profiler · PerfReportTool 의 스탯별 예산,
 유니티 Performance Testing 의 중앙값 · 기준선과 같은 자리다. 증가율은 그 둘이 주지 않지만, 제곱 비용이 작은 규모의 예산 안에 숨으므로 본다.
@@ -23,7 +23,7 @@ Scripts/verify/load_budget.py
 시간은 흔들리므로 넘은 항목을 load 단계가 두 번 더 돌려 세 보고의 중앙값으로 다시 본다. 할당 수 · 호출 수 · 메모리는 다시 돌려도 같아 바로 진다.
 판정과 별개로 규모 하나가 늘 때 드는 시간, 가장 작은 규모에서 `_slowScopeMilliseconds` 를 넘는 스코프, 구간을 둔 시나리오의 창 전체에서 긴 프레임을 표로 찍는다(다음에 고칠 것을 고르는 자리).
 
-  py -3 -m Scripts load-budget check --since <표지 파일> [--deferred <ctest 이름,…>]   # 표지 뒤에 쓴 보고만 본다. 시간만 넘었으면 끝 줄 LOAD_OVER_BUDGET=<ctest 이름 …>, 아니면 LOAD_FAILED_GROUPS=<묶음 이름 …>
+  py -3 -m Scripts load-budget check --since <표지 파일>                               # 표지 뒤에 쓴 보고만 본다. 시간만 넘었으면 끝 줄 LOAD_OVER_BUDGET=<ctest 이름 …>
   py -3 -m Scripts load-budget fill [--all] [--runs N]                                  # 예산이 빈 항목만(--all 이면 모두) N 번 돌려 중앙값을 쓴다(통합만, 결과를 커밋한다)
   py -3 -m Scripts load-budget profile --profile minimum                                # 그 층의 품질 프리셋과 메모리 상한을 걸고 가장 작은 규모를 모두 돈다(묶음 검증에 없다. 빌드 · 임포트가 끝난 Release)
   py -3 -m Scripts load-budget soak                                                     # ctest -L ^soak$ 를 돌리고 메모리만 본다(묶음 검증에 없다)
@@ -51,7 +51,7 @@ from common.config_file import ConfigError, require_config, require_table, requi
 from common.run_process import ExitCode, run_process
 from common.project_constants import DIR_AUTOMATION, RELEASE_PRESET
 from common.project_paths import get_bin_dir, get_build_dir
-from common.app_run import LOAD_FAILED_LINE, OVER_BUDGET_LINE, replace_value, variable
+from common.app_run import OVER_BUDGET_LINE, replace_value, variable
 from common.host_platform import limit_process_memory
 from common.verify_config import get_machine_slots
 from verify.changed_tests import CTEST_LIST_TIMEOUT_SECONDS, CtestItem, parse_ctest_items
@@ -613,7 +613,7 @@ def _find_scenario_problems(table: Mapping[str, Any], scenario: LoadScenario, by
     return list_problem + _find_sample_problems(scenario, medians, tags, limits)
 
 
-def find_online_problems(table: Mapping[str, Any], measured: Measured[OnlineSample], set_deferred: frozenset[str] = frozenset(), list_test: Iterable[str] = ()) -> list[Problem]:
+def find_online_problems(table: Mapping[str, Any], measured: Measured[OnlineSample], list_test: Iterable[str] = ()) -> list[Problem]:
     """온라인 부하 — 줄이나 ctest 항목(@p list_test)이 있는데 보고가 없거나, 보고가 있는데 줄이 없어도 진다."""
     limits = Limits(table)
     map_rows = {name: rows for name, rows in table["_scenarios"].items() if name.startswith(ONLINE_PREFIX)}
@@ -628,8 +628,7 @@ def find_online_problems(table: Mapping[str, Any], measured: Measured[OnlineSamp
             subject, row, sample = f"{name} x{scale}", rows.get(str(scale)), medians.get(scale)
             test = _make_online_test_name(name, scale)
             if sample is None:
-                if test not in set_deferred:
-                    list_problem.append(Problem(subject, f"이번 실행의 {ONLINE_REPORT_NAME} 이 없다"))
+                list_problem.append(Problem(subject, f"이번 실행의 {ONLINE_REPORT_NAME} 이 없다"))
             elif row is None or set(row["_p95Milliseconds"]) != set(sample.p95_ms):
                 list_problem.append(Problem(subject, "예산이 비었거나 잰 동작과 다르다 - 줄을 지우고 `load-budget fill` 로 채운다"))
             else:
@@ -641,14 +640,12 @@ def find_online_problems(table: Mapping[str, Any], measured: Measured[OnlineSamp
     return list_problem
 
 
-def find_budget_problems(table: Mapping[str, Any], list_scenario: Sequence[LoadScenario], measured: Measured[LoadSample], tags: Sequence[str],
-                         set_deferred: frozenset[str] = frozenset()) -> list[Problem]:
-    """부하 시나리오 전부의 판정. @p set_deferred 는 이번 실행이 시한 때문에 미룬 ctest 항목이다(`stage_scope.py`)."""
+def find_budget_problems(table: Mapping[str, Any], list_scenario: Sequence[LoadScenario], measured: Measured[LoadSample], tags: Sequence[str]) -> list[Problem]:
+    """부하 시나리오 전부의 판정."""
     names = {scenario.name for scenario in list_scenario}
     list_problem = [Problem(name, "예산 표에 있는데 부하 시나리오가 없다 - 표에서 지운다") for name in sorted(table["_scenarios"]) if name not in names and not name.startswith(ONLINE_PREFIX)]
     for scenario in list_scenario:
-        if scenario.test not in set_deferred:
-            list_problem += _find_scenario_problems(table, scenario, measured.get(scenario.name, {}), tags)
+        list_problem += _find_scenario_problems(table, scenario, measured.get(scenario.name, {}), tags)
     return list_problem
 
 
@@ -747,13 +744,6 @@ def make_filled_table(table: Mapping[str, Any], list_scenario: Sequence[LoadScen
     return {**table, "_measuredOn": measured_on, "_scenarios": dict(sorted(map_row.items()))}, list_problem
 
 
-def list_failed_groups(list_problem: Iterable[Problem], list_scenario: Sequence[LoadScenario]) -> list[str]:
-    """문제가 있는 부하 묶음(규모를 뗀 ctest 이름 — `stage_scope.find_group` 과 같은 꼴). 시나리오가 없는 표 줄의 문제는 돌 항목이 없어 빠진다."""
-    map_group = {scenario.name: scenario.test for scenario in list_scenario}
-    names = {problem.subject.split(" ")[0] for problem in list_problem}
-    return sorted({map_group.get(name) or ONLINE_TEST_PREFIX + name.removeprefix(ONLINE_PREFIX) for name in names if name in map_group or name.startswith(ONLINE_PREFIX)})
-
-
 # ------------------------------------------------------------------------------
 # 사양 층으로 돌리기
 # ------------------------------------------------------------------------------
@@ -815,7 +805,6 @@ class LoadBudgetCommand(Command):
         parser.add_argument("action", choices=("check", "fill", "profile", "soak"))
         parser.add_argument("--preset", default=RELEASE_PRESET, help="보고를 읽을 빌드 프리셋")
         parser.add_argument("--since", help="check: 이 파일(ctest 시작 표지)의 수정 시각 뒤에 쓴 보고만 본다")
-        parser.add_argument("--deferred", default="", help="check: 이번 실행이 시한 때문에 미룬 ctest 항목(쉼표로 잇는다)")
         parser.add_argument("--profile", help="profile: 돌릴 사양 층(표의 _deviceProfiles 이름)")
         parser.add_argument("--all", action="store_true", help="fill: 채워진 예산도 모두 다시 잰다(기계 · 백엔드가 바뀌었을 때)")
         parser.add_argument("--runs", type=int, help="fill: 항목마다 돌릴 횟수(없으면 표의 _fillRuns)")
@@ -838,8 +827,7 @@ class LoadBudgetCommand(Command):
             return self._fill_budgets(table, tags, list_scenario, automation_dir, build_dir, context.root / BUDGETS_PATH, runs, args.all)
         if args.since is None:
             self.parser.error("check 는 --since 가 필요하다")
-        set_deferred = frozenset(name for name in args.deferred.split(",") if name)
-        return self._validate_budgets(table, tags, list_scenario, automation_dir, [item.name for item in list_load_items(build_dir)], read_marker_time(context.main_root / args.since), set_deferred)
+        return self._validate_budgets(table, tags, list_scenario, automation_dir, [item.name for item in list_load_items(build_dir)], read_marker_time(context.main_root / args.since))
 
     @staticmethod
     def _fill_budgets(table: Mapping[str, Any], tags: Sequence[str], list_scenario: Sequence[LoadScenario], automation_dir: Path, build_dir: Path, table_path: Path,
@@ -918,21 +906,18 @@ class LoadBudgetCommand(Command):
         return ExitCode.PASSED if succeeded and not list_problem else ExitCode.FAILURE
 
     @staticmethod
-    def _validate_budgets(table: Mapping[str, Any], tags: Sequence[str], list_scenario: Sequence[LoadScenario], automation_dir: Path, list_test: Sequence[str], since: float,
-                          set_deferred: frozenset[str]) -> int:
-        """표와 문제를 한 줄씩 찍는다. 시간만 넘었으면 끝 줄 `LOAD_OVER_BUDGET=` 에 다시 돌릴 ctest 항목을 적는다(load 단계가 그것만 다시 돈다). 아니면 `LOAD_FAILED_GROUPS=` 에 문제가 있는 묶음을 적는다."""
+    def _validate_budgets(table: Mapping[str, Any], tags: Sequence[str], list_scenario: Sequence[LoadScenario], automation_dir: Path, list_test: Sequence[str], since: float) -> int:
+        """표와 문제를 한 줄씩 찍는다. 시간만 넘었으면 끝 줄 `LOAD_OVER_BUDGET=` 에 다시 돌릴 ctest 항목을 적는다(load 단계가 그것만 다시 돈다)."""
         measured, list_problem = collect_load_samples(automation_dir, list_scenario, since)
         online, list_online_problem = collect_online_samples(automation_dir, since)
-        list_problem += [*list_online_problem, *find_budget_problems(table, list_scenario, measured, tags, set_deferred), *find_online_problems(table, online, set_deferred, list_test)]
+        list_problem += [*list_online_problem, *find_budget_problems(table, list_scenario, measured, tags), *find_online_problems(table, online, list_test)]
         for line in make_report_lines(table, list_scenario, measured):
             print(f"[load-budget] {line}")
         for problem in list_problem:
             print(f"[load-budget] {problem.subject}: {problem.text}")
-        print(f"[load-budget] 시나리오 {len(list_scenario)} 개 · 온라인 {len(online)} 개 · 메모리 태그 {len(tags)} 개 · 미룬 항목 {len(set_deferred)} 개 · 문제 {len(list_problem)} 건")
+        print(f"[load-budget] 시나리오 {len(list_scenario)} 개 · 온라인 {len(online)} 개 · 메모리 태그 {len(tags)} 개 · 문제 {len(list_problem)} 건")
         if not list_problem:
             return ExitCode.PASSED
         if all(problem.rerun_tests for problem in list_problem):   # 다시 돌려도 같은 결함이 하나라도 있으면 줄을 쓰지 않는다
             print(f"{OVER_BUDGET_LINE}{' '.join(sorted({test for problem in list_problem for test in problem.rerun_tests}))}")
-        else:
-            print(f"{LOAD_FAILED_LINE}{' '.join(list_failed_groups(list_problem, list_scenario))}")
         return ExitCode.FAILURE

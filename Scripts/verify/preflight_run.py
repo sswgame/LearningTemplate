@@ -62,6 +62,7 @@ class Stage(abc.ABC):
     last_start: str                                 # `--from` 이 이 이름까지면 돈다(제 이름이면 `--from` 으로 고를 수 있는 단계)
     record: str | None = None                       # 통과 기록 · 단계 시간의 이름(없으면 적지 않는다)
     needs_linux: bool = False                       # 참이면 --no-linux 가 뺀다
+    is_on_request: bool = False                     # 참이면 기본 실행에 없고 `--from` · `--until` 이 이 이름을 고를 때만 돈다(성능 최적화 때만 재는 load)
     time_limit: str | None                          # 단계와 그 갈래가 띄우는 자식의 시한 칸(TimeLimits.json `_scripts`). None 은 자식을 띄우지 않는 단계뿐이다(`StageContext.run` 이 막는다)
     log: str = ""                                   # 진 단계의 로그(실패 요약에 적는다)
     inputs: tuple[Prerequisite, ...] = ()           # 앞 단계가 만든 것 가운데 있어야 하는 것. 만드는 앞 단계가 없으면 실행기가 시작에서 멈춘다
@@ -96,7 +97,7 @@ class Stage(abc.ABC):
 
 class BackgroundStage(Stage):
     """
-    push 를 막는 단계가 모두 통과하고 WINDOWS_OK 뒤의 Windows 단계(push 를 막지 않게 둔 부하 측정)까지 끝나면 따로 된 프로세스로 떼어 띄우고 손을 떼는 단계. 입력이 마련되지 못했으면 띄우지 않는다.
+    push 를 막는 단계가 모두 통과하면 따로 된 프로세스로 떼어 띄우고 손을 떼는 단계. 입력이 마련되지 못했으면 띄우지 않는다.
     먼저 띄우면 빌드 · 시나리오 · 부하 측정과 CPU · 컴파일 토큰을 다툰다. 진 실행은 곧 다시 돌리므로 띄우지 않는다(2026-12-27: 진 실행의 tidy 가 다음 실행과 2 시간 겹쳤다. 2026-12-27: tidy 1012 초가 build 단계 1135 초와 거의 다 겹쳤다). 합류하지 않으므로 끝 줄 · WINDOWS_OK · build/Verify/ok 어디에도 들지 않고, 이 실행이 끝나도 계속 돈다.
     결과는 그 프로세스가 제 로그 끝 줄과 단계 기록에만 남기고, 다음 실행이 시작에서 읽어 보고만 한다(사용자 결정 2026-11-30: tidy 를 기다리지 않는다).
     언리얼 Horde 의 정적 분석처럼 제출과 따로 도는 작업이다.
@@ -217,7 +218,7 @@ class PreflightRun:
         try:
             self._select()
             for stage in self.stages:
-                is_until = stage.name == self.shell.options.until   # push 를 막지 않게 둔 단계(load)도 --until 이 고르면 여기서 돌고 멈춘다
+                is_until = stage.name == self.shell.options.until   # push 를 막지 않는 단계도 --until 이 고르면 여기서 돌고 멈춘다
                 if not isinstance(stage, BackgroundStage) and (stage not in self._list_after_push or is_until):
                     self._run_stage(stage)
                 if is_until:
@@ -249,6 +250,8 @@ class PreflightRun:
         map_record: dict[str, bool] = {}
         for stage in self.stages:
             if self.shell.options.no_linux and stage.needs_linux:
+                continue
+            if stage.is_on_request and stage.name not in (self.shell.options.start, self.shell.options.until):
                 continue
             in_range = self._is_in_range(stage)
             record = stage.record
@@ -355,7 +358,7 @@ class PreflightRun:
         list_stage = [stage for stage in self._selected if stage in self._list_after_push]
         list_failure: list[str] = []
         for stage in list_stage:
-            if stage.needs_linux:   # Linux 는 WSL 의 제 빌드 폴더에서 돌아 tidy 와 겹쳐도 된다. 그 앞의 Windows 단계(부하 측정)는 CPU 를 다투므로 끝난 뒤에 띄운다
+            if stage.needs_linux:   # Linux 는 WSL 의 제 빌드 폴더에서 돌아 tidy 와 겹쳐도 된다. 그 앞의 Windows 단계는 CPU 를 다투므로 끝난 뒤에 띄운다
                 self._start_background(interruptible=False)
             self._enter(stage)
             self._start_limit(stage)

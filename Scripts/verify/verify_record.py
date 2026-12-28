@@ -13,13 +13,12 @@ Scripts/verify/verify_record.py
   바뀐 파일만 보는 갈래(tidy · changed)의 범위 기준도 이 기록에서 고른다(`find_scope_base`).
 - `build/Verify/ok`: Windows 단계가 모두 통과한 sha 한 줄. git `pre-push` 훅(`environment_setup/setup.py`)이 보호 ref(`_verifiedPushRefs`)로 가는 sha 가 이것과 같은지(또는
   이것의 후손이고 그 뒤 바뀐 파일이 모두 `_nonInputPaths` 인지) 본다 — 스킬을 읽었다는 표지(도구 정책 훅)가 아니라 진짜 통과 기록을 본다. `--dry-run` 은 아무것도 적지 않는다(preflight.sh).
-- 기록 JSON(stages · failed_tests · passed_items · load_groups)은 `_update_record` 하나로 고친다(잠금 + 임시 파일 원자 교체). 깨진 파일은 `_read_record` 가 까닭을 찍고 멈춘다.
+- 기록 JSON(stages · failed_tests · passed_items)은 `_update_record` 하나로 고친다(잠금 + 임시 파일 원자 교체). 깨진 파일은 `_read_record` 가 까닭을 찍고 멈춘다.
 - `build/Verify/failed_tests.json`: 기록 칸(`changed` · `cpu.server` · `gpu-release` · `linux`) → {진 커밋 sha, 진 이름(`changed` 는 못 끝낸 몫을 고른 파일 경로), `gpu-release` 는 통과가 유효한 체인 단계도}.
   다음 실행이 같은 단계에서 이어 돈다(`find_resume_point`): 진 커밋이 그 단계의 범위 기준(마지막 통과 커밋)의 자손이고 이 커밋의 조상이면 진 이름과 진 커밋 뒤 바뀐 것만 돈다.
   소스가 바뀌어도 통과한 항목은 다시 돌지 않는다(사용자 결정 2026-11-30: 묶음마다 전체를 돌지 않는다, 바뀐 소스가 깨뜨린 통과 항목은 다음 묶음의 증분 빌드 · 단위가 드러낸다).
   통과하면 칸을 지운다. 단계 하나가 지면 뒤 단계는 돌지 않으므로 그 단계의 통과한 하위 일은 진 커밋의 통과 기록으로 건너뛴다(`preflight_run._is_step_covered`).
 - `build/Verify/passed_items.json`: changed 의 항목 → 통과한 입력의 해시(`item_inputs.py`). 해시가 같으면 어느 커밋 · 끊긴 실행이 적었든 다시 돌지 않는다.
-- `build/Verify/load_groups.json`: 부하 묶음 → 미룬 수 · 진 표시 · 걸린 초(`LoadGroupRecord`). 진 표시는 `failed_tests.json` 과 달리 진 커밋이 조상인지 · `--full` 인지 보지 않고 통과할 때까지 남는다.
 
 - `build/Verify/failures.jsonl` · `.md`: 이번 검증의 실패만 한 줄씩(단계 · 항목 · 백엔드 · 종류 · 까닭 · 로그 · 덤프 · 그 항목 하나만 다시 돌릴 명령). Linux 쪽(`linux_verify.py`)도 WSL 에서 같은 함수로 쓴다. 묶음 검증이 시작에서 비우고, 단계마다 실패가
   생기는 대로 `append_failures` 로 덧붙인다(`changed` 자식 프로세스도 같은 함수). 덧붙이기만 하는 JSON Lines 라 두 프로세스가 함께 써도 앞 줄을 덮지 않고, 죽은 실행도
@@ -418,7 +417,6 @@ STAGES_FILE = VERIFY_FOLDER / "stages.json"
 OK_FILE = VERIFY_FOLDER / "ok"
 FAILED_TESTS_FILE = VERIFY_FOLDER / "failed_tests.json"   # 기록 칸 → 진 커밋 · 진 테스트 이름(이어 돌기). 실패 요약(FAILURES_*)은 실행마다 비우고 이것은 다음 실행까지 남긴다
 PASSED_ITEMS_FILE = VERIFY_FOLDER / "passed_items.json"
-LOAD_GROUPS_FILE = VERIFY_FOLDER / "load_groups.json"
 FAILURES_FILE = VERIFY_FOLDER / "failures.jsonl"
 FAILURES_TABLE = VERIFY_FOLDER / "failures.md"
 FAILURES_SEEN = VERIFY_FOLDER / "failures.seen"   # `failures --new` 가 마지막으로 보여 준 줄 수
@@ -465,15 +463,6 @@ class VerifyFailure:
     def format_row(self) -> str:
         cells = (self.time, self.stage, self.item, self.backend or "-", self.kind, make_one_line(self.reason), self.log or "-", self.dump or "-", self.rerun or "-")
         return "| " + " | ".join(_make_table_cell(cell) for cell in cells) + " |"
-
-
-@dataclass(frozen=True)
-class LoadGroupRecord:
-    """부하 묶음 하나(규모를 뺀 ctest 항목 이름)가 앞 실행들에서 남긴 것. 뜻과 쓰는 규칙은 `stage_scope.py` 머리 글이다."""
-
-    deferred: int = 1       # 판정까지 통과한 마지막 때 뒤로, 이 묶음을 미룬 채 load 가 통과한 수. 판정받은 적이 없으면 한 번 미룬 것으로 친다
-    failed: bool = False
-    seconds: Mapping[str, float] = field(default_factory=dict)   # 항목 → 마지막으로 통과한 ctest 의 초
 
 
 def make_one_line(text: str, limit: int = MAX_REASON_LENGTH) -> str:
@@ -705,21 +694,6 @@ def update_passed_items(project_root: Path, map_digest: Mapping[str, Mapping[str
                 map_passed[key] = digest
 
     _update_record(get_main_working_tree(project_root) / PASSED_ITEMS_FILE, change)
-
-
-def read_load_groups(project_root: Path) -> dict[str, LoadGroupRecord]:
-    return {group: LoadGroupRecord(**row) for group, row in _read_record(get_main_working_tree(project_root) / LOAD_GROUPS_FILE).items()}
-
-
-def update_load_groups(project_root: Path, change: Callable[[dict[str, LoadGroupRecord]], None]) -> None:
-    """부하 묶음의 기록을 @p change 로 고친다(잠금 + 원자 교체)."""
-    def change_rows(map_row: dict) -> None:
-        map_record = {group: LoadGroupRecord(**row) for group, row in map_row.items()}
-        change(map_record)
-        map_row.clear()
-        map_row.update({group: asdict(record) for group, record in map_record.items()})
-
-    _update_record(get_main_working_tree(project_root) / LOAD_GROUPS_FILE, change_rows)
 
 
 def find_unverified_pushes(list_line: Iterable[str], verified_sha: str, list_protected: Sequence[str],
