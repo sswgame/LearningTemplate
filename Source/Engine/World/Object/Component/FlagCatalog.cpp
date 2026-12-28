@@ -47,7 +47,7 @@ namespace sw
             if ( bParamsRead == false )
                 continue;
             const hashed_string name = params._name;
-            if ( name.empty() || VectorUtil::addUniqueBy<&FlagCatalogEntryParams::_name>( _entries, params ) == false )
+            if ( name.empty() || VectorUtil::addUniqueBy<&FlagCatalogEntryParams::_name>( _entries, FlagCatalogEntryParams{ params } ) == false )
             {
                 context.addError( "FlagCatalog.NameInvalid", "<Flag name=\"%#\"> is empty or listed twice", name.c_str() );
                 continue;
