@@ -15,6 +15,7 @@
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/World/Physics/Component/PhysicsTestBodies.h"
 
 SW_TEST_FILE_BEGIN( TestSurfaceReaction )
 
@@ -248,22 +249,16 @@ SW_TEST_CASE( SurfaceReactionTest, UnnamedSurfaceIsTheDefaultMaterial )
  */
 SW_TEST_CASE( SurfaceReactionTest, SurfaceBelowSkipsCharacters )
 {
-    GameObjectManager manager;
-    const auto        addStaticBox = [&manager]( const utf8* pName, const float3& position, const utf8* pProfile )
-    {
-        RigidBodyComponent* pBody = manager.createGameObject( hashed_string( pName ) )->addComponent<RigidBodyComponent>();
-        PhysicsShapeDesc3D  box;
-        box._type        = PhysicsShapeType3D::Box;
-        box._halfExtents = float3{ 0.5f, 1.0f, 0.5f };
-        pBody->setShape( box );
-        pBody->setBodyType( PhysicsBodyType::Static );
-        pBody->setLayer( hashed_string( pProfile ) );
-        pBody->setLocalPosition( position );
-    };
-    addStaticBox( "Ground", float3{ 0.0f, -1.0f, 0.0f }, "Static" ); // 윗면 y 0
-    addStaticBox( "Hero", float3{ 0.0f, 2.0f, 0.0f }, "Character" ); // y 1 ~ 3
+    GameObjectManager         manager;
+    const float3              halfExtents{ 0.5f, 1.0f, 0.5f };
+    RigidBodyComponent* const pGround = test::PhysicsTestBodies::addBox( manager, "Ground", float3{ 0.0f, -1.0f, 0.0f }, halfExtents, PhysicsBodyType::Static ); // 윗면 y 0
+    RigidBodyComponent* const pHero   = test::PhysicsTestBodies::addBox( manager, "Hero", float3{ 0.0f, 2.0f, 0.0f }, halfExtents, PhysicsBodyType::Static );    // y 1 ~ 3
+    SW_REQUIRE_NOT_NULL( pGround );
+    SW_REQUIRE_NOT_NULL( pHero );
+    pGround->setLayer( hashed_string( "Static" ) );
+    pHero->setLayer( hashed_string( "Character" ) );
     manager.beginPlay();
-    manager.update( GameSeconds{ 1.0f / 60.0f } );
+    test::PhysicsTestBodies::runFrames( manager, 1 );
 
     const SharedAssetRef<SurfaceTypeCatalog> pTable = SurfaceTypeCatalog::findDefault();
     SW_REQUIRE_NOT_NULL( pTable );
