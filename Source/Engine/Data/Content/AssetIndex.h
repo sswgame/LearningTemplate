@@ -78,16 +78,16 @@ namespace sw
         // ------------------------------------------------------------------------------
         // 프로세스 표 — 에셋 매니저가 콘텐츠를 마운트할 때 건다(엔진 서비스 서브시스템이 든다). 엔진이 서기 전에는 비었다.
         // ------------------------------------------------------------------------------
-        /** @brief @p registry 를 프로세스 표로 걸고 있던 표를 돌려줍니다 — 테스트가 잠시 바꾼 표를 되돌린다. 비우려면 빈 색인(`AssetIndex{}`)을 건다. */
-        static AssetIndex install( AssetIndex registry );
+        /** @brief @p index 를 프로세스 표로 걸고 있던 표를 돌려줍니다 — 테스트가 잠시 바꾼 표를 되돌린다. 비우려면 빈 색인(`AssetIndex{}`)을 건다. */
+        static AssetIndex install( AssetIndex index );
         /**
-         * @brief 다시 지은 색인 @p registry 를 걸되, 지금 표가 건 뒤 받은 `record` · `move` 줄을 같은 차례로 그 위에 다시 적습니다. 있던 표를 돌려줍니다.
+         * @brief 다시 지은 색인 @p index 를 걸되, 지금 표가 건 뒤 받은 `record` · `move` 줄을 같은 차례로 그 위에 다시 적습니다. 있던 표를 돌려줍니다.
          * @details 에셋 매니저가 모드 적용 · 해제마다 층을 다시 합친다(`AssetManager::rebuildAssetIndex`). 소스 바닥 층은 기동 스캔을 다시 쓰고 쿠킹 층은 팩 색인이라
          *          에디터가 만들고 옮긴 에셋은 어느 층에도 없다 — `install` 로 바꾸면 그 줄이 사라져 옮긴 에셋의 GUID 참조가 옛 경로로 풀렸다.
          *          편집 줄이 팩 층보다 나중이라 같은 GUID 면 편집이 이긴다. 언리얼 Asset Registry 는 마운트된 경로만 더 훑고 표를 통째로 다시 짓지 않아 편집이 남는다.
          *          여기서는 층을 다시 합치는 구조를 두고 편집 줄만 이어 붙인다.
          */
-        static AssetIndex installRebuilt( AssetIndex registry );
+        static AssetIndex installRebuilt( AssetIndex index );
         /**
          * @brief 프로세스 표에 한 줄을 적습니다 — 개발 실행에서 에셋이 새 정체성을 받았을 때(에디터 새로 만들기 · 복제 · 가져오기, `AssetIdentityRules::assignNewIdentity`).
          * @details 같은 GUID 의 옛 줄 · 같은 자리의 다른 GUID 는 `merge` 와 같은 규칙으로 비운다. 엔진 없이 도는 도구(표가 없다)에서는 할 일이 없다.

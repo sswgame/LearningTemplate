@@ -59,66 +59,66 @@ namespace sw
         SW_SUBSYSTEM_NAME( "AssetIndexSubsystem", MemoryTag::Asset );
 
         AssetIndexSubsystem()
-            : _registry{}
+            : _index{}
         {
         }
 
         void shutdownSubsystem() override { (void)replace( AssetIndex{} ); }
 
-        AssetIndex replace( AssetIndex registry )
+        AssetIndex replace( AssetIndex index )
         {
             ScopedLock<shared_mutex> lock{ _mutex };
-            std::swap( _registry, registry );
-            return registry;
+            std::swap( _index, index );
+            return index;
         }
         optional<string> findPath( const AssetGUID& guid ) const
         {
             ScopedSharedLock<shared_mutex> lock{ _mutex };
-            return _registry.findPath( guid );
+            return _index.findPath( guid );
         }
         optional<AssetGUID> findGUID( string_view assetID ) const
         {
             ScopedSharedLock<shared_mutex> lock{ _mutex };
-            return _registry.findGUID( assetID );
+            return _index.findGUID( assetID );
         }
-        /** @brief 다시 지은 @p registry 에 지금 표의 편집 줄을 다시 적어 걸고 있던 표를 돌려줍니다(`AssetIndex::installRebuilt`). */
-        AssetIndex replaceRebuilt( AssetIndex registry )
+        /** @brief 다시 지은 @p index 에 지금 표의 편집 줄을 다시 적어 걸고 있던 표를 돌려줍니다(`AssetIndex::installRebuilt`). */
+        AssetIndex replaceRebuilt( AssetIndex index )
         {
             ScopedLock<shared_mutex> lock{ _mutex };
-            registry.replayRecords( _registry );
-            std::swap( _registry, registry );
-            return registry;
+            index.replayRecords( _index );
+            std::swap( _index, index );
+            return index;
         }
         void assign( const AssetGUID& guid, string_view assetID )
         {
             ScopedLock<shared_mutex> lock{ _mutex };
-            _registry.assignAndRecord( guid, assetID );
+            _index.assignAndRecord( guid, assetID );
         }
         /** @brief 옮겼으면 빈 결과, 옛 경로가 색인에 없으면 `NotFound`, 새 경로를 다른 GUID 가 쓰면 `AlreadyExists` 입니다. 로그는 잠금 밖에서 부르는 쪽이 남긴다. */
         expected<void> move( string_view oldAssetID, string_view newAssetID )
         {
             ScopedLock<shared_mutex>  lock{ _mutex };
-            const optional<AssetGUID> guid = _registry.findGUID( oldAssetID );
+            const optional<AssetGUID> guid = _index.findGUID( oldAssetID );
             if ( guid.has_value() == false )
                 return unexpected( Error{ ErrorType::NotFound, "the old asset id is not in the index", oldAssetID } );
             // `assign` 은 자리를 쓰던 다른 GUID 를 지운다. 옮기기가 그 규칙을 타면 그 에셋을 가리키던 GUID 참조가 모두 풀리지 않는다.
-            const optional<AssetGUID> occupant = _registry.findGUID( newAssetID );
+            const optional<AssetGUID> occupant = _index.findGUID( newAssetID );
             if ( occupant.has_value() && *occupant != *guid )
                 return unexpected( Error{ ErrorType::AlreadyExists, "another asset already has the new asset id", newAssetID } );
-            _registry.assignAndRecord( *guid, newAssetID );
+            _index.assignAndRecord( *guid, newAssetID );
             return {};
         }
 
     private:
         mutable shared_mutex _mutex;
-        AssetIndex _registry SW_GUARDED_BY( _mutex );
+        AssetIndex _index    SW_GUARDED_BY( _mutex );
 
         SW_SUBSYSTEM_SLOT( AssetIndexSubsystem, Required, HostOnly );
     };
 
     expected<AssetIndex> AssetIndex::merge( const vector<AssetIndexLayer>& layers )
     {
-        AssetIndex registry;
+        AssetIndex merged;
         for ( const AssetIndexLayer& layer : layers )
         {
             const expected<void> checked = AssetIndexInternal::validateLayer( layer );
@@ -130,29 +130,29 @@ namespace sw
             }
             for ( const AssetIndexEntry& entry : layer._entries )
             {
-                registry.assign( entry._guid, entry._assetID );
+                merged.assign( entry._guid, entry._assetID );
             }
             for ( const AssetIdentityRedirect& redirect : layer._redirects )
             {
-                registry._redirectMap.insert_or_assign( redirect._from, redirect._to );
+                merged._redirectMap.insert_or_assign( redirect._from, redirect._to );
             }
         }
         // 사슬(A→B, B→C)을 끝(A→C)으로 접는다 — 두 번 합친 에셋의 첫 GUID 도 한 번에 풀린다.
         unordered_map<AssetGUID, AssetGUID> collapsedMap;
-        for ( const auto& [from, firstTo] : registry._redirectMap )
+        for ( const auto& [from, firstTo] : merged._redirectMap )
         {
             AssetGUID target = firstTo;
             size_t    steps  = 0;
-            for ( auto it = registry._redirectMap.find( target ); it != registry._redirectMap.end(); it = registry._redirectMap.find( target ) )
+            for ( auto it = merged._redirectMap.find( target ); it != merged._redirectMap.end(); it = merged._redirectMap.find( target ) )
             {
                 target = it->second;
-                if ( ++steps > registry._redirectMap.size() )
+                if ( ++steps > merged._redirectMap.size() )
                     return unexpected( Error{ ErrorType::InvalidArgument, "asset identity redirects loop", from.toString() } );
             }
             collapsedMap.emplace( from, target );
         }
-        registry._redirectMap = std::move( collapsedMap );
-        return registry;
+        merged._redirectMap = std::move( collapsedMap );
+        return merged;
     }
 
     void AssetIndex::assign( const AssetGUID& guid, string_view assetID )
@@ -212,14 +212,14 @@ namespace sw
         return found->second;
     }
 
-    AssetIndex AssetIndex::install( AssetIndex registry )
+    AssetIndex AssetIndex::install( AssetIndex index )
     {
-        return engine::getSubsystem<AssetIndexSubsystem>().replace( std::move( registry ) );
+        return engine::getSubsystem<AssetIndexSubsystem>().replace( std::move( index ) );
     }
 
-    AssetIndex AssetIndex::installRebuilt( AssetIndex registry )
+    AssetIndex AssetIndex::installRebuilt( AssetIndex index )
     {
-        return engine::getSubsystem<AssetIndexSubsystem>().replaceRebuilt( std::move( registry ) );
+        return engine::getSubsystem<AssetIndexSubsystem>().replaceRebuilt( std::move( index ) );
     }
 
     void AssetIndex::record( const AssetGUID& guid, string_view assetID )

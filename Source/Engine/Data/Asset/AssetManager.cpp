@@ -662,14 +662,14 @@ namespace sw
             }
             layers.push_back( makePackIndexLayer( patchSources[patchIndex], *index, {} ) ); // 패치 · 모드 팩 색인의 줄은 이미 전체 에셋 id 다
         }
-        expected<AssetIndex> registry = AssetIndex::merge( layers );
-        if ( registry.has_value() == false )
+        expected<AssetIndex> merged = AssetIndex::merge( layers );
+        if ( merged.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "AssetManager.AssetIndexMerge", "Asset index could not be merged - %#", registry.error() );
+            SW_LOG_ERROR_ID( "AssetManager.AssetIndexMerge", "Asset index could not be merged - %#", merged.error() );
             return false;
         }
-        SW_LOG_INFO_ID( "AssetManager.AssetIndexInstalled", "Asset index: %# assets from %# layers", registry->getCount(), layers.size() );
-        (void)AssetIndex::installRebuilt( std::move( *registry ) ); // 기동 뒤 에디터가 적은 줄(만들기 · 옮기기)은 어느 층에도 없다 — 새 표에 다시 적는다
+        SW_LOG_INFO_ID( "AssetManager.AssetIndexInstalled", "Asset index: %# assets from %# layers", merged->getCount(), layers.size() );
+        (void)AssetIndex::installRebuilt( std::move( *merged ) ); // 기동 뒤 에디터가 적은 줄(만들기 · 옮기기)은 어느 층에도 없다 — 새 표에 다시 적는다
         // 붙인 팩이 바뀌었다 — 팩 매니페스트 종류 표를 다음 판정에 다시 짓게 한다(기동 첫 색인은 칸이 아직 서지 않았을 수 있다).
         if ( IAssetTypeSource* const pTypes = engine::findSubsystem<IAssetTypeSource>() )
             pTypes->invalidate();
