@@ -79,26 +79,16 @@ namespace sw
         Target,   ///< 겨눈 셀이 기준이다. 사거리 안의 셀을 골라 그 둘레를 친다(폭격, 미사일 일제사)
     };
 
-    /** @brief 파일럿 능력치의 종류입니다. */
-    enum class SRPGPilotStat : uint8
-    {
-        Shooting = 0,
-        Melee,
-        Reaction, ///< 반응이다. 명중과 회피에 쓴다
-        Awaken,   ///< 각성이다. 각성 무기의 위력과 크리티컬에 쓴다
-        Defense,  ///< 수비이다. 받는 피해를 줄인다
-        Count,
-    };
-
     /** @brief 이동 타입의 개수입니다. */
     static constexpr int32 kSRPGMoveTypeCount = 4;
 
     static constexpr int32 kSRPGBlockedCost      = -1; ///< 이동 비용이 이 값이면 들어갈 수 없는 셀이다
     static constexpr int32 kSRPGDefaultPilotStat = 10; ///< 파일럿 능력치의 기본값이다(운 칸 제외)
-    /** @brief 파일럿 능력치의 개수입니다. */
-    static constexpr int32 kSRPGPilotStatCount = static_cast<int32>( SRPGPilotStat::Count );
 
-    /** @brief 파일럿 능력치 다섯 칸입니다. `<Pilot>` 원소의 속성과 그 `<Growth>` 자식이 이 칸으로 읽힌다. 적지 않은 칸은 Def 가 정한 초기값이다. */
+    /**
+     * @brief 파일럿 능력치 다섯 칸입니다. `<Pilot>` 원소의 속성과 그 `<Growth>` 자식이 이 칸으로 읽힌다. 적지 않은 칸은 Def 가 정한 초기값이다.
+     * @details 능력치를 고르는 쪽은 칸의 멤버 포인터를 넘긴다(`&SRPGPilotStats::_melee`) — 칸 이름을 다시 적는 열거를 두지 않는다.
+     */
     REFLECT()
     struct SW_KIT_API SRPGPilotStats
     {
@@ -109,14 +99,11 @@ namespace sw
         PROPERTY()
         int32 _melee{ 0 };
         PROPERTY()
-        int32 _reaction{ 0 };
+        int32 _reaction{ 0 }; ///< 반응이다. 명중과 회피에 쓴다
         PROPERTY()
-        int32 _awaken{ 0 };
+        int32 _awaken{ 0 }; ///< 각성이다. 각성 무기의 위력과 크리티컬에 쓴다
         PROPERTY()
-        int32 _defense{ 0 };
-
-        /** @brief @p stat 칸의 값입니다. `Count` 는 0 이다. */
-        [[nodiscard]] int32 get( SRPGPilotStat stat ) const;
+        int32 _defense{ 0 }; ///< 수비이다. 받는 피해를 줄인다
     };
 
     /** @brief 지형 하나입니다. */
@@ -249,7 +236,7 @@ namespace sw
         SRPGPilotStats _stats{ kSRPGDefaultPilotStat, kSRPGDefaultPilotStat, kSRPGDefaultPilotStat, 0, kSRPGDefaultPilotStat }; ///< 레벨 1 능력치(원소의 속성)
         SRPGPilotStats _growth{ 1, 1, 1, 0, 1 };                                                                                ///< 레벨당 성장치(`<Growth>` 자식)
 
-        int32 computeStat( SRPGPilotStat stat, int32 level ) const;
+        int32 computeStat( int32 SRPGPilotStats::* pStat, int32 level ) const;
     };
 
     /** @brief 차례 방식입니다. */

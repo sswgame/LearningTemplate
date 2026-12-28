@@ -33,14 +33,8 @@ namespace sw
                 return TradeResult::NotTradable;
             case TradeCloseReason::PartyLeft:
                 return TradeServiceResult::fail( OnlineError::kNotFound ); // 정산 중 상대가 탈퇴로 지워졌다
-            case TradeCloseReason::None:
-            case TradeCloseReason::Declined:
-            case TradeCloseReason::CancelledByParty:
-            case TradeCloseReason::Timeout:
-            case TradeCloseReason::ServerRestart:
-            case TradeCloseReason::Sanctioned:
-                return TradeResult::WrongState; // 정산 실패가 이 까닭으로 닫지 않는다
+            default:
+                return TradeResult::WrongState; // 정산 실패는 나머지 까닭으로 닫지 않는다
         }
-        return TradeResult::WrongState;
     }
 } // namespace sw

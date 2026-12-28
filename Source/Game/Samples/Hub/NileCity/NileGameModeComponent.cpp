@@ -283,9 +283,7 @@ namespace sw
                     SW_LOG_INFO_ID( "NileGameMode.Disaster", "[Nile] disaster - %# people lost", event._value );
                     break;
                 }
-                case CityEvent::Type::ZoneDeveloped:
-                case CityEvent::Type::HouseDevolved:
-                case CityEvent::Type::GoodsDelivered:
+                default: // 로그로 남기지 않는 사건
                 {
                     break;
                 }

@@ -478,8 +478,6 @@ namespace sw
 
     bool MatgoGame::applyAction( int32 player, const CardAction& action )
     {
-        if ( action._type > static_cast<uint8>( MatgoActionType::Stop ) )
-            return false;
         switch ( static_cast<MatgoActionType>( action._type ) )
         {
             case MatgoActionType::Play:
@@ -489,7 +487,7 @@ namespace sw
             case MatgoActionType::Stop:
                 return declareStop( player );
         }
-        return false;
+        return false; // 네트워크에서 온 바이트라 열거자가 아닐 수 있다
     }
 
     HwatuScore MatgoGame::computeScore( const CardPile& captured, const MatgoRules& settings )

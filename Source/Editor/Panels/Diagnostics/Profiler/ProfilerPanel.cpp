@@ -649,26 +649,20 @@ namespace sw::editor
         const utf8* const     pUnit    = bCounter ? "" : " (us)";
         const ImGuiTableFlags flags    = ImGuiTableFlags_Sortable | ImGuiTableFlags_Resizable | ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY |
                                          ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_SizingStretchProp;
-        // 열 id 는 정렬 열(`ProfilerSortColumn`)이다 — 정렬 명세가 열 번호 대신 이 id 를 돌려준다.
-        fixed_string<constant::buffer::kMax32> lastHeader;
-        fixed_string<constant::buffer::kMax32> averageHeader;
-        fixed_string<constant::buffer::kMax32> p50Header;
-        fixed_string<constant::buffer::kMax32> p99Header;
-        fixed_string<constant::buffer::kMax32> maxHeader;
-        formatTruncated( lastHeader, "Last%#", pUnit );
-        formatTruncated( averageHeader, "Avg%#", pUnit );
-        formatTruncated( p50Header, "p50%#", pUnit );
-        formatTruncated( p99Header, "p99%#", pUnit );
-        formatTruncated( maxHeader, "Max%#", pUnit );
-        const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##profilerScopes",
-                                                                         { EditorTableColumn::stretch( "Scope", ProfilerPanelInternal::kScopeColumnWeight ).withUserID( static_cast<uint32>( ProfilerSortColumn::Name ) ),
-                                                                           EditorTableColumn::stretch( lastHeader.c_str(), 1.0f ).withUserID( static_cast<uint32>( ProfilerSortColumn::Last ) ),
-                                                                           EditorTableColumn::stretch( averageHeader.c_str(), 1.0f ).withUserID( static_cast<uint32>( ProfilerSortColumn::Average ) ),
-                                                                           EditorTableColumn::stretch( p50Header.c_str(), 1.0f ).withUserID( static_cast<uint32>( ProfilerSortColumn::P50 ) ),
-                                                                           EditorTableColumn::stretch( p99Header.c_str(), 1.0f, ImGuiTableColumnFlags_DefaultSort | ImGuiTableColumnFlags_PreferSortDescending ).withUserID( static_cast<uint32>( ProfilerSortColumn::P99 ) ),
-                                                                           EditorTableColumn::stretch( maxHeader.c_str(), 1.0f ).withUserID( static_cast<uint32>( ProfilerSortColumn::Max ) ),
-                                                                           EditorTableColumn::stretch( "Frames", ProfilerPanelInternal::kFramesColumnWeight, ImGuiTableColumnFlags_NoSort ) },
-                                                                         flags, EditorSize::fill() );
+        // 열 id 는 값 열 번호 + 1 이고 0 은 이름 열이다 — 정렬 명세가 열 번호 대신 이 id 를 돌려준다.
+        fixed_string<constant::buffer::kMax32> valueHeaders[SW_COUNT_OF( kProfilerValueColumns )];
+        vector<EditorTableColumn>              columns;
+        columns.reserve( SW_COUNT_OF( kProfilerValueColumns ) + 2 );
+        columns.push_back( EditorTableColumn::stretch( "Scope", ProfilerPanelInternal::kScopeColumnWeight ).withUserID( 0 ) );
+        for ( uint32 index = 0; index < SW_COUNT_OF( kProfilerValueColumns ); ++index )
+        {
+            formatTruncated( valueHeaders[index], "%#%#", kProfilerValueColumns[index]._pTitle, pUnit );
+            const bool                  bDefaultSort = kProfilerValueColumns[index]._pValue == ProfilerRowQuery{}._pSortValue;
+            const ImGuiTableColumnFlags columnFlags  = bDefaultSort ? ImGuiTableColumnFlags_DefaultSort | ImGuiTableColumnFlags_PreferSortDescending : ImGuiTableColumnFlags_None;
+            columns.push_back( EditorTableColumn::stretch( valueHeaders[index].c_str(), 1.0f, columnFlags ).withUserID( index + 1 ) );
+        }
+        columns.push_back( EditorTableColumn::stretch( "Frames", ProfilerPanelInternal::kFramesColumnWeight, ImGuiTableColumnFlags_NoSort ) );
+        const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##profilerScopes", columns, flags, EditorSize::fill() );
         if ( table.isOpen() == false )
             return;
 
@@ -676,7 +670,8 @@ namespace sw::editor
         ImGuiTableSortSpecs* pSortSpecs = ImGui::TableGetSortSpecs();
         if ( pSortSpecs != nullptr && pSortSpecs->SpecsCount > 0 )
         {
-            _capture.setSort( static_cast<ProfilerSortColumn>( pSortSpecs->Specs[0].ColumnUserID ),
+            const uint32 columnID = pSortSpecs->Specs[0].ColumnUserID;
+            _capture.setSort( columnID == 0 ? nullptr : kProfilerValueColumns[columnID - 1]._pValue,
                               pSortSpecs->Specs[0].SortDirection == ImGuiSortDirection_Descending ? SortOrder::Descending : SortOrder::Ascending );
         }
 
@@ -690,9 +685,9 @@ namespace sw::editor
                 ImGui::TableNextRow();
                 ImGui::TableNextColumn();
                 ImGui::TextUnformatted( row._name.c_str() );
-                const float64 values[] = { row._last, row._average, row._p50, row._p99, row._max };
-                for ( const float64 value : values )
+                for ( const ProfilerValueColumn& column : kProfilerValueColumns )
                 {
+                    const float64 value = row.*column._pValue;
                     ImGui::TableNextColumn();
                     if ( value < 0.0 )
                         ImGui::TextDisabled( "-" );

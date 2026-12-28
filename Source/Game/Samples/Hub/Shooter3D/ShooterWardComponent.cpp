@@ -2,6 +2,7 @@
 
 #include "Game/Samples/Hub/Shooter3D/ShooterWardComponent.h"
 
+#include "Core/Container/EnumArray.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 
@@ -39,7 +40,6 @@ namespace sw
             static constexpr float32 kStaggerPoise      = 40.0f;  ///< 감전 · 결빙이 깎는 경직 게이지
             static constexpr float32 kRescueHealth      = 40.0f;  ///< 아이를 구원하면 돌려받는 체력
             static constexpr int32   kHarvestCharge     = 2;      ///< 거두면 한도 위로 더 받는 기력
-            static constexpr int32   kPowerCount        = static_cast<int32>( ShooterWardPower::Ice ) + 1;
 
             static SceneComponent* findScene( GameObjectManager& manager, GameObjectHandle handle )
             {
@@ -171,7 +171,7 @@ namespace sw
         if ( bSelectDial && _command._bCycle )
             _hack.selectNext();
         else if ( _command._bCycle )
-            _power = static_cast<ShooterWardPower>( ( static_cast<int32>( _power ) + 1 ) % Internal::kPowerCount );
+            _power = EnumRange<ShooterWardPower>::getNextWrapped( _power );
 
         const bool bUsed   = bNear && _command._bUse;
         const bool bLocked = bReviving == false && _bDoorOpen == SW_FALSE;
@@ -245,6 +245,10 @@ namespace sw
             case ShooterWardPower::Ice:
             {
                 damageGuardian( 0.0f, Internal::kStaggerPoise ); // 얼려 비틀거리게 한다
+                break;
+            }
+            case ShooterWardPower::Count:
+            {
                 break;
             }
         }

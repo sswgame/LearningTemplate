@@ -228,7 +228,7 @@ namespace sw
         {
             BlackboardValue& value = saved._value;
             io.value( saved._key );
-            io.enumValue( value._type, BlackboardValueType::Object );
+            io.enumValue( value._type );
             kBlackboardValueRows[value._type]._pSerialize( io, value, origin );
         } );
         if ( io.isWriting() || io.isOk() == false )

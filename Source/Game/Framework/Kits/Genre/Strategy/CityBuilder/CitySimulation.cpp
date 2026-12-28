@@ -834,9 +834,7 @@ namespace sw
                         spawnRoamer( buildingIndex, CityWalkerType::Trader );
                     break;
                 }
-                case CityBuildingType::House:
-                case CityBuildingType::Storage:
-                case CityBuildingType::Decoration:
+                default: // 스스로 돌아가는 일이 없는 건물
                 {
                     break;
                 }
@@ -1426,7 +1424,7 @@ namespace sw
             io.value( walker._targetBuilding );
             io.value( walker._stepsLeft );
             io.value( walker._cargoAmount );
-            io.enumValue( walker._type, CityWalkerType::Cart );
+            io.enumValue( walker._type );
             io.value( walker._service );
             const bool bServiceInRange = constant::invalid_index::kInt32 <= walker._service && walker._service < static_cast<int32>( serviceRows.size() );
             const bool bServiceRead    = io.isReading() && io.validate( bServiceInRange );

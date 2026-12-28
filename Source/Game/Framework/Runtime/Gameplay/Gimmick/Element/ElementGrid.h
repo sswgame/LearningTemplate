@@ -9,6 +9,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
+#include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
 #include "Core/Math/Math.h"
@@ -76,6 +77,9 @@ namespace sw
         uint32                    getStepCount() const { return _stepCount; }
         const ElementRuleCatalog& getTable() const { return *_pTable; }
 
+        /** @brief `<Step>` 의 원소 이름에 맞는 스텝 규칙 종류의 줄입니다. 없는 종류면 nullptr 입니다. 규칙표 읽기가 부릅니다. */
+        [[nodiscard]] static const ElementStepRuleOps* findStepRuleOps( string_view elementName );
+
         /**
          * @brief 크기, 셀(재질, 상태 비트, 상태 값), 바람, 고정 스텝의 남은 시간, 스텝 수를 씁니다. 규칙 테이블은 `make` 가 받은 것이므로 저장하지 않습니다. 스텝 안의 대기 변화와 번짐 스크래치는 스텝 사이에 비어 있으므로 저장하지 않고, 알림은 읽을 때 비웁니다.
          *        `writeState` 가 쓴 바이트로 상태를 복원합니다. 크기가 `make` 의 크기와 다르거나 데이터가 깨졌으면 false 를 반환하고 상태는 바뀌지 않습니다. 격자 크기는 맵이 정하므로 바이트로 바꾸지 않습니다.
@@ -83,6 +87,8 @@ namespace sw
         SW_DECLARE_STATE_IO();
 
     private:
+        friend struct ElementStepRuleOps; // 종류마다의 모으기 · 적용이 셀과 대기 목록을 다룬다(.cpp)
+
         /** @brief `make` 가 크기와 테이블을 검사한 뒤 부릅니다. */
         ElementGrid( int32 width, int32 height, const ElementRuleCatalog& table );
 
@@ -113,8 +119,6 @@ namespace sw
         /** @brief 상태를 뗍니다. 비어 있으면 아무것도 하지 않습니다. */
         void removeStatus( Cell& cell, optional<int32> status ) const;
         void pushEvent( const hashed_string& name, const int2& cell );
-        /** @brief 스텝 규칙 종류 하나의 모으기 · 적용 함수 줄입니다(표와 함수는 .cpp). 종류를 더하면 그 표의 한 줄과 두 함수를 더한다. */
-        struct StepRuleOps;
         void collectSpread( const ElementStepRule& rule, int32 ruleIndex, const int2& position );
         /** @brief `step` 1 단계입니다. 상태의 시간을 넘깁니다. 셀마다 따로 처리하므로 순서와 상관없습니다. */
         void advanceStatusTimers();

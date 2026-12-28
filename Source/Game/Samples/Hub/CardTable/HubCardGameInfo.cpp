@@ -205,7 +205,7 @@ namespace sw
                 outView._raiseAmount       = game.getMinRaiseTo();
                 if ( game.getCurrentSeat() != seat )
                     return;
-                for ( uint8 type = 0; type <= static_cast<uint8>( PokerActionType::AllIn ); ++type )
+                for ( uint8 type = 0; type < static_cast<uint8>( PokerActionType::Count ); ++type )
                 {
                     CardAction action;
                     action._type     = type;

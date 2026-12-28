@@ -141,9 +141,7 @@ namespace sw
                 _bStale = SW_TRUE;
                 break;
             }
-            case SocialNotificationType::GuildInvited:
-            case SocialNotificationType::GuildChanged:
-            case SocialNotificationType::Count:
+            default:
             {
                 break; // 길드 알림은 친구 목록과 상관없다
             }

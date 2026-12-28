@@ -240,15 +240,9 @@ namespace sw
             case AutomationFailureType::WaitStalled:
             case AutomationFailureType::Hang:
                 return AutomationResult::TimedOut;
-            case AutomationFailureType::Assertion:
-            case AutomationFailureType::GoldenMismatch:
-            case AutomationFailureType::MissingBaseline:
-            case AutomationFailureType::RepeatedFailure:
-            case AutomationFailureType::StageStateLeak:
-            case AutomationFailureType::WatchSourceMismatch:
-                return AutomationResult::Failed;
+            default:
+                return AutomationResult::Failed; // 제 결과 갈래가 없는 까닭은 모두 판정 실패다
         }
-        return AutomationResult::Failed;
     }
 
     string AutomationScenario::getScenarioStem( string_view path )

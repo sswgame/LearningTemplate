@@ -107,9 +107,24 @@ namespace sw
     {
         struct CustomizationSchemaDefInternal
         {
-            static bool isSliderDrive( CustomizationDriveType type )
+            /** @brief 드라이브 종류 하나가 받는 값과 건드리는 것입니다. 종류마다 한 줄이고, 값을 거는 일은 `ResolvedAppearance` 의 갈래다. */
+            struct DriveTypeRow
             {
-                return type == CustomizationDriveType::Morph || type == CustomizationDriveType::BoneProportion || type == CustomizationDriveType::MaterialScalar;
+                CustomizationValueType _valueType; ///< 이 드라이브를 몰 수 있는 매개변수 값의 꼴
+                bool                   _bMaterial; ///< 머티리얼에 건다 — 주인(`owner`)과 구간(`include` · `exclude`)을 적을 수 있다
+            };
+
+            static const DriveTypeRow& getDriveTypeRow( CustomizationDriveType type )
+            {
+                static constexpr auto kRows = EnumArray<CustomizationDriveType, DriveTypeRow>::makeKeyed( {
+                    {         CustomizationDriveType::Morph, { CustomizationValueType::Number, false }},
+                    {CustomizationDriveType::BoneProportion, { CustomizationValueType::Number, false }},
+                    {CustomizationDriveType::MaterialScalar,  { CustomizationValueType::Number, true }},
+                    { CustomizationDriveType::MaterialColor,   { CustomizationValueType::Color, true }},
+                    {    CustomizationDriveType::DyeChannel,   { CustomizationValueType::Color, true }},
+                    {   CustomizationDriveType::PaletteSwap,  { CustomizationValueType::Color, false }},
+                } );
+                return kRows[type];
             }
 
             static constexpr int32 kColorBits = 8; ///< 공유 코드 · 세이브의 색 채널 하나
@@ -252,20 +267,20 @@ namespace sw
                 drive._to   = inoutParam._max;
                 if ( GameDataXML::overlayProperties( node, drive, source, context ) == false )
                     return;
-                if ( drive.isSectionTargeted() && drive.isMaterialDrive() == false )
+                const DriveTypeRow& driveType = getDriveTypeRow( drive._type );
+                if ( drive.isSectionTargeted() && driveType._bMaterial == false )
                 {
                     context.addError( "Appearance.DriveSectionTargetInvalid", "%#: schema '%#' parameter '%#' drive %# cannot name sections (include/exclude is for material drives)", source._path, schemaID.c_str(),
                                       inoutParam._name.c_str(), getEnumName( drive._type ) );
                     return;
                 }
-                if ( drive._owner.empty() == false && drive.isMaterialDrive() == false )
+                if ( drive._owner.empty() == false && driveType._bMaterial == false )
                 {
                     context.addError( "Appearance.DriveOwnerInvalid", "%#: schema '%#' parameter '%#' drive %# cannot name an owner (owner is for material drives)", source._path, schemaID.c_str(),
                                       inoutParam._name.c_str(), getEnumName( drive._type ) );
                     return;
                 }
-                const CustomizationValueType drivenType = isSliderDrive( drive._type ) ? CustomizationValueType::Number : CustomizationValueType::Color;
-                const bool                   bFits      = CustomizationTypeInfo::find( inoutParam._type )._valueType == drivenType;
+                const bool bFits = CustomizationTypeInfo::find( inoutParam._type )._valueType == driveType._valueType;
                 if ( bFits == false || drive._target.empty() )
                 {
                     context.addError( "Appearance.ParameterCannotDrive", "%#: schema '%#' parameter '%#' cannot drive %# '%#'", source._path, schemaID.c_str(), inoutParam._name.c_str(), getEnumName( drive._type ), drive._target.c_str() );

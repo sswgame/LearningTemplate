@@ -55,6 +55,7 @@ namespace sw
         Hooked,  ///< 갈고리에 걸렸다(`_hookStage` 1 은 버티기, 2 는 몸부림)
         Sacrificed,
         Escaped,
+        Count,
     };
 
     /** @brief 생존자가 하고 있는 일입니다. */
@@ -67,6 +68,7 @@ namespace sw
         OpeningGate, ///< `_activityTarget` 은 탈출구이다
         Vaulting,    ///< `_activityTarget` 은 창틀이다
         InLocker,    ///< `_activityTarget` 은 사물함이다
+        Count,
     };
 
     /** @brief 판자의 상태입니다. */
@@ -75,6 +77,7 @@ namespace sw
         Upright = 0,
         Dropped,
         Broken,
+        Count,
     };
 
     /** @brief 살인마 공격의 결과입니다. */

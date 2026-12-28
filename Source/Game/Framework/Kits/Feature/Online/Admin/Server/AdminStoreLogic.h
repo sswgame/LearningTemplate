@@ -92,7 +92,7 @@ namespace sw
             const bool bLengthSet = _supportMaxSanction > Duration::zero() && _operatorMaxSanction > Duration::zero() && _operatorMaxMatchBan > Duration::zero();
             for ( const AdminRole role : _sanctionRole )
             {
-                const bool bCanSanction = AdminRole::Support <= role && role <= AdminRole::Super; // None · Viewer 는 제재하지 않는 등급이다
+                const bool bCanSanction = AdminRole::Support <= role && role < AdminRole::Count; // None · Viewer 는 제재하지 않는 등급이다
                 if ( bCanSanction == false )
                     return false;
             }

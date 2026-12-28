@@ -210,7 +210,7 @@ namespace sw
 
     void InteractionSession::serializeState( StateIO& io, shared_ptr<const InteractionDef> def )
     {
-        io.enumValue( _state, InteractionSessionState::Cancelled );
+        io.enumValue( _state );
         io.value( _participantID );
         io.value( _beginCount );
         io.value( _stepIndex );
@@ -221,7 +221,7 @@ namespace sw
         if ( io.isWriting() )
             events = _eventBuffer.getPending();
         io.list( events, 1u, [&io]( InteractionSessionEvent& event )
-        { io.enumValue( event, InteractionSessionEvent::Cancelled ); } );
+        { io.enumValue( event ); } );
         if ( io.isReading() )
         {
             _pDef = std::move( def );

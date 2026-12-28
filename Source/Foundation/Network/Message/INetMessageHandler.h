@@ -54,6 +54,7 @@ namespace sw
         TimedOut = 0, ///< 조건이 차지 않은 채 선언한 시간이 지났다
         Overflow,     ///< 그 연결의 보류 줄이 찼다
         WorldChanged, ///< 기다리는 사이 월드가 바뀌었다 — 대상은 앞 월드의 것이다
+        Count,
     };
 
     /** @brief 메시지가 가는 방향입니다. 메시지 서술자(`NetMessageBodyDesc`)마다 하나를 적고, 라우터가 받는 쪽 역할과 견준다. 와이어 버전에 섞인다. */

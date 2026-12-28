@@ -97,7 +97,7 @@ namespace sw::editor
         Bool,
         Axis,          ///< 0 = X, 1 = Y, 2 = Z
         Vector3,       ///< 세 성분 모두 [`_min`, `_max`]
-        Curve,         ///< [0,1] → 값 곡선(`FloatCurve`). 키는 시간 오름차순이고 키마다 보간(Constant · Linear · Cubic)과 접선을 든다
+        Curve,         ///< [0,1] → 값 곡선(`FloatCurve`). 키는 시간 오름차순이고 키마다 보간(`CurveInterpolation`)과 접선을 든다
         Reference,     ///< 씬 오브젝트 참조(오브젝트 이름 — 스플라인 · 대상 메시 · 콜라이더 · 워프 기준). 글로 둡니다
         AssetPath,     ///< 에셋 경로(텍스처 · 포인트 캐시 · 정점 애니메이션 · 메시). 에셋 id 글로 둡니다
         NumberList,    ///< 수 목록. `_stride` 개씩 한 항목(예: 충돌점 = x y z 반경 세기 → stride 5)

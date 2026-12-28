@@ -1085,7 +1085,7 @@ namespace sw
         io.value( pilot._meleeSlot );
         io.value( pilot._kills );
         io.value( pilot._deaths );
-        io.enumValue( pilot._state, MechPilotState::Retired );
+        io.enumValue( pilot._state );
         io.flag( pilot._bGrounded );
         io.flag( pilot._bMeleeHit );
         io.flag( pilot._bMeleeQueued );

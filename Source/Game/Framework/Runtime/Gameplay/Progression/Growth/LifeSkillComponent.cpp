@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/Progression/Growth/LifeSkillComponent.h"
 
+#include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -42,8 +43,8 @@ namespace sw
             return 0;
         const int32  before = getLevel( type );
         const size_t index  = static_cast<size_t>( type );
-        if ( _xpList.size() < kSkillCount )
-            _xpList.resize( kSkillCount, 0 );
+        if ( _xpList.size() < kEnumCount<LifeSkillType> )
+            _xpList.resize( kEnumCount<LifeSkillType>, 0 );
         _xpList[index] = MathUtil::addSaturated( _xpList[index], xp );
         return getLevel( type ) - before;
     }

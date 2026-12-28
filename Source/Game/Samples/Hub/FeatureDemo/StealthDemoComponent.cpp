@@ -18,6 +18,8 @@
 #include "Game/Framework/Runtime/Gameplay/Law/LawPursuitComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Law/LawWitnessComponent.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
+
 namespace sw
 {
     namespace
@@ -235,18 +237,7 @@ namespace sw
         _wantedLevel          = _pLaw->getWantedLevel( _regionID );
         _remainingDays        = _pCustody->getRemainingDays( playerID );
         _money                = static_cast<int32>( _wallet.getBalance( _pLawCatalog->getCurrency() ) );
-        switch ( _pCustody->findStage( playerID ) )
-        {
-            case CustodyPhase::Free:
-                _custodyName = hashed_string{ "Free" };
-                break;
-            case CustodyPhase::Arrested:
-                _custodyName = hashed_string{ "Arrested" };
-                break;
-            case CustodyPhase::Jailed:
-                _custodyName = hashed_string{ "Jailed" };
-                break;
-        }
+        _custodyName          = hashed_string{ getEnumName( _pCustody->findStage( playerID ) ) };
     }
 
     void StealthDemoComponent::serializeGameState( StateIO& io )

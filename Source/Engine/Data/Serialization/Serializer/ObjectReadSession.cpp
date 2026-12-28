@@ -104,24 +104,11 @@ namespace sw
 
     void ObjectReadSession::finishNestedField( const FieldReadResult result )
     {
-        switch ( result )
-        {
-            case FieldReadResult::Read:
-            {
-                return;
-            }
-            case FieldReadResult::FieldFailed:
-            {
-                _bFieldError = SW_TRUE;
-                return;
-            }
-            case FieldReadResult::ObjectRejected:
-            {
-                _bFieldError = SW_TRUE;
-                _bRejected   = SW_TRUE;
-                return;
-            }
-        }
+        if ( result == FieldReadResult::Read )
+            return;
+        _bFieldError = SW_TRUE;
+        if ( result != FieldReadResult::FieldFailed )
+            _bRejected = SW_TRUE;
     }
 
     void ObjectReadSession::rejectForbidden( const PropertyInfo& prop )

@@ -324,30 +324,10 @@ namespace sw::editor
     {
         const ScopedEditorID idScope( pName );
         const string         text  = _model.readValue( nodeIndex, pName, defaultText );
-        uint32               count = 0; // 실수 칸이 아니면 0 — 글 칸으로 그린다
-        switch ( type )
-        {
-            case MaterialGraphValueType::Float:
-                count = 1;
-                break;
-            case MaterialGraphValueType::Float2:
-                count = 2;
-                break;
-            case MaterialGraphValueType::Float3:
-                count = 3;
-                break;
-            case MaterialGraphValueType::Float4:
-                count = 4;
-                break;
-            case MaterialGraphValueType::Any:
-            case MaterialGraphValueType::String:
-            case MaterialGraphValueType::Asset: // 모델이 경로로 보이고 정체성 참조로 적는다
-            case MaterialGraphValueType::Invalid:
-                break;
-        }
-        float32    values[4]{};
-        const bool bRead      = count > 0 && MaterialPreviewInputs::parseValue( text, count, false, values );
-        const bool bColorEdit = bColor && count == 4;
+        const uint32         count = MaterialGraphNodeRegistry::getComponentCount( type ); // 실수 칸이 아니면 0 — 글 칸으로 그린다(에셋 설정은 모델이 경로로 보이고 정체성 참조로 적는다)
+        float32              values[4]{};
+        const bool           bRead      = count > 0 && MaterialPreviewInputs::parseValue( text, count, false, values );
+        const bool           bColorEdit = bColor && count == 4;
         if ( bRead && EditorWidgets::drawFloatsRow( pName, SW_WIDGET_ID( "##value" ), values, count, bColorEdit ) )
         {
             string written;

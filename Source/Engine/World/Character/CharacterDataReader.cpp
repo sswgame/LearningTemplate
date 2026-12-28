@@ -49,23 +49,12 @@ namespace sw
 
     bool CharacterDataReader::reportRootStatus( const XMLDocument& document, XMLRootStatus status, const utf8* pRootName )
     {
-        switch ( status )
-        {
-            case XMLRootStatus::Found:
-            {
-                return true;
-            }
-            case XMLRootStatus::NotLoaded:
-            {
-                addError( "Character.FileUnreadable", document.getLastError().empty() ? string( "cannot read" ) : document.getLastError() );
-                return false;
-            }
-            case XMLRootStatus::RootMissing:
-            {
-                _issues.addError( "Character.RootMissing", "root element <%#> is missing", pRootName );
-                return false;
-            }
-        }
+        if ( status == XMLRootStatus::Found )
+            return true;
+        if ( status == XMLRootStatus::RootMissing )
+            _issues.addError( "Character.RootMissing", "root element <%#> is missing", pRootName );
+        else
+            addError( "Character.FileUnreadable", document.getLastError().empty() ? string( "cannot read" ) : document.getLastError() );
         return false;
     }
 

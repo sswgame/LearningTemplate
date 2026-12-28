@@ -5,6 +5,7 @@
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 
@@ -18,10 +19,6 @@ namespace sw
     {
         struct AdventureRelicStateInternal
         {
-            static constexpr uint32 kPowerCount = static_cast<uint32>( AdventurePower::Mirror ) + 1;
-            static constexpr uint32 kSongCount  = static_cast<uint32>( AdventureSong::Homeward ) + 1;
-            static constexpr uint32 kMaskCount  = static_cast<uint32>( AdventureMask::Stone ) + 1;
-
             static bool isWithin( const float2& a, const float2& b, float32 radius ) { return float2::getDistanceSquared( a, b ) <= radius * radius; }
 
             /** @brief 길을 막고, 올라설 수 있고, 폭탄에 부서지는 물체인지입니다. */
@@ -160,7 +157,7 @@ namespace sw
 
     void AdventureRelicState::cyclePower()
     {
-        _power   = static_cast<AdventurePower>( ( static_cast<uint32>( _power ) + 1 ) % AdventureRelicStateInternal::kPowerCount );
+        _power   = EnumRange<AdventurePower>::getNextWrapped( _power );
         _bCopied = SW_FALSE;
     }
 
@@ -355,8 +352,12 @@ namespace sw
             {
                 break; // 자리를 옮기는 것은 디렉터다
             }
+            case AdventureSong::Count:
+            {
+                break;
+            }
         }
-        _song = static_cast<AdventureSong>( ( static_cast<uint32>( _song ) + 1 ) % AdventureRelicStateInternal::kSongCount );
+        _song = EnumRange<AdventureSong>::getNextWrapped( _song );
         return useResult;
     }
 
@@ -457,7 +458,7 @@ namespace sw
             }
             case AdventurePower::Mask:
             {
-                _mask             = static_cast<AdventureMask>( ( static_cast<uint32>( _mask ) + 1 ) % AdventureRelicStateInternal::kMaskCount );
+                _mask             = EnumRange<AdventureMask>::getNextWrapped( _mask );
                 useResult._propID = hashed_string( getEnumName( _mask ) );
                 useResult._result = AdventureRelicResult::MaskChanged;
                 break;
@@ -499,6 +500,10 @@ namespace sw
             {
                 useResult._point  = position;
                 useResult._result = AdventureRelicResult::MirrorRequested;
+                break;
+            }
+            case AdventurePower::Count:
+            {
                 break;
             }
         }

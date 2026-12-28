@@ -11,21 +11,24 @@
 #include "Core/Container/vector.h"
 #include "Core/Time/TimePoint.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     /**
      * @enum AutomationFrameType
-     * @brief 실행기가 본 프레임 하나가 무엇을 하느라 지났는지입니다. 프레임마다 정확히 하나로 센다.
+     * @brief 실행기가 본 프레임 하나가 무엇을 하느라 지났는지입니다. 프레임마다 정확히 하나로 센다. 글(`Text`)은 보고 JSON 의 키다.
      */
+    ENUM()
     enum class AutomationFrameType : uint8
     {
-        Start,          ///< 시나리오가 시작하기 전(시작 조건 · 로딩 화면 · 감시 울타리를 기다리는 프레임과 기동 시간)
-        BackgroundHold, ///< 앞 실행이 남긴 백그라운드 작업(저장 검증 · 색인 …)이 시계를 붙잡은 프레임
-        ConditionHold,  ///< `<WaitUntil>` · `<Screenshot>` 같은 조건 대기가 시계를 붙잡은 프레임(조건이 참이 될 때까지)
-        StepRan,        ///< 단계가 하나 이상 돈 프레임
-        ScheduledWait,  ///< 돌 단계 없이 그리며 흘린 프레임 — `<AdvanceSimulation render="true">` 와 그리지 않는 진행의 그리는 끝 프레임이다
-        SimulationOnly, ///< 그리지 않고 진행한 프레임(`FrameSkipSubsystem` — `<AdvanceSimulation>`). 대기와 같이 단계 앞 대기에 쌓인다
-        Count,          ///< 끝 표식(종류의 수)이라 종류가 아니다
+        Start          ENUMERATOR( Text = "start" ),          ///< 시나리오가 시작하기 전(시작 조건 · 로딩 화면 · 감시 울타리를 기다리는 프레임과 기동 시간)
+        BackgroundHold ENUMERATOR( Text = "backgroundHold" ), ///< 앞 실행이 남긴 백그라운드 작업(저장 검증 · 색인 …)이 시계를 붙잡은 프레임
+        ConditionHold  ENUMERATOR( Text = "held" ),           ///< `<WaitUntil>` · `<Screenshot>` 같은 조건 대기가 시계를 붙잡은 프레임(조건이 참이 될 때까지)
+        StepRan        ENUMERATOR( Text = "step" ),           ///< 단계가 하나 이상 돈 프레임
+        ScheduledWait  ENUMERATOR( Text = "scheduledWait" ),  ///< 돌 단계 없이 그리며 흘린 프레임 — `<AdvanceSimulation render="true">` 와 그리지 않는 진행의 그리는 끝 프레임이다
+        SimulationOnly ENUMERATOR( Text = "simulationOnly" ), ///< 그리지 않고 진행한 프레임(`FrameSkipSubsystem` — `<AdvanceSimulation>`). 대기와 같이 단계 앞 대기에 쌓인다
+        Count,                                                ///< 끝 표식(종류의 수)이라 종류가 아니다
     };
 
     /** @brief 프레임 종류 하나의 합계입니다. */

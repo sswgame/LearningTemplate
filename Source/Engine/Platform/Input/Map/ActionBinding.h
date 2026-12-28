@@ -201,6 +201,7 @@ namespace sw
         Triggered, ///< 트리거 조건을 만족한 순간 발화한다(Performed).
         Completed, ///< 트리거가 발화한 뒤 입력이 정상적으로 해제됐다.
         Canceled,  ///< 트리거 조건을 채우기 전에 입력이 해제됐다(예: Hold 시간 미달).
+        Count,
     };
 
     ENUM()

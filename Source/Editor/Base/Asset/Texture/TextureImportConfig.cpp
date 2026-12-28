@@ -104,14 +104,9 @@ namespace sw::editor
             case TextureType::ORM:
             case TextureType::Roughness:
                 return content == ImageContentType::NormalMap;
-            case TextureType::HDR:
-            case TextureType::UI:
-            case TextureType::LUT:
-            case TextureType::PixelArt:
-            case TextureType::Data:
-                return false;
+            default:
+                return false; // 내용으로 가를 수 없는 쓰임
         }
-        return false;
     }
 
     TextureImportConfig::TextureImportConfig()

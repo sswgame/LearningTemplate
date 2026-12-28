@@ -272,7 +272,7 @@ namespace sw
         io.value( _carrier._runSpeed );
         io.value( _carrier._runImpact );
         io.value( _travelled );
-        io.enumValue( _movement, DeliveryMovement::Run );
+        io.enumValue( _movement );
         const bool bCargoValid = MathUtil::isFinite( _condition ) && 0.0f <= _condition && _condition <= 1.0f && 0 <= _job._reward && MathUtil::isFinite( _job._fragility );
         const bool bRouteValid = MathUtil::isFinite( _job._distance ) && 0.0f <= _travelled && _travelled <= _job._distance;
         const bool bSpeedValid = MathUtil::isFinite( _carrier._walkSpeed ) && MathUtil::isFinite( _carrier._runSpeed ) && MathUtil::isFinite( _carrier._runImpact );

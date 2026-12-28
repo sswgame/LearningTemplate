@@ -60,6 +60,7 @@ namespace sw
         MaterialColor,  ///< 머티리얼 색 값(색)
         DyeChannel,     ///< 마스크 염색 채널 0..2(색)
         PaletteSwap,    ///< 스프라이트 팔레트 슬롯(색, 2D 종이 인형)
+        Count,
     };
 
     /** @brief 슬라이더와 색 값이 움직이는 대상 하나입니다. 슬라이더는 범위 [min, max] 를 [from, to] 로 옮겨서 씁니다. */
@@ -95,7 +96,6 @@ namespace sw
         PROPERTY( Name = "exclude" )
         vector<hashed_string> _excludes{};
 
-        bool isMaterialDrive() const { return _type == CustomizationDriveType::MaterialScalar || _type == CustomizationDriveType::MaterialColor || _type == CustomizationDriveType::DyeChannel; }
         /** @brief 구간을 골라 거는 드라이브면 true 입니다(`include` · `exclude` 를 적었다). */
         bool isSectionTargeted() const { return _includes.empty() == false || _excludes.empty() == false; }
         /** @brief 구간 @p section 이 이 드라이브의 대상이면 true 입니다 — `include`(비면 모두) 안이고 `exclude` 밖이며, 염색이면 `dyeable` 구간이다(해석과 편집 창 강조가 같은 판정을 쓴다). */

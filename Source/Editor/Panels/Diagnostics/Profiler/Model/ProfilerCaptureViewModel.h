@@ -74,8 +74,8 @@ namespace sw::editor
         uint32 getSelectedFrameOffset() const { return _rowQuery._frameOffset; }
         /** @brief 그래프에서 고른 프레임을 정합니다. */
         void selectFrameOffset( uint32 frameOffset ) { _rowQuery._frameOffset = frameOffset; }
-        /** @brief 테이블 정렬을 정합니다(헤더를 누른 결과). */
-        void setSort( ProfilerSortColumn column, SortOrder order );
+        /** @brief 테이블 정렬을 정합니다(헤더를 누른 결과). @p pSortValue 가 널이면 이름 열이다. */
+        void setSort( float64 ProfilerScopeRow::* pSortValue, SortOrder order );
         /**
          * @brief 종류 @p type 와 검색어 @p filterText 의 테이블 행입니다. 질의(종류 · 검색어 · 정렬 · 고른 프레임)가 바뀌면 바로, 기록 중 새 프레임만 담겼으면 `kRowRefreshInterval` 마다 다시 짓는다.
          * @details 행마다 창 전체 값을 정렬해 백분위를 구하므로 프레임마다 다시 짓지 않는다. 멈춘 동안은 담은 프레임과 다르면 바로 짓는다(멈춘 프레임의 값을 보인다).

@@ -468,14 +468,9 @@ namespace sw::editor
                 return MathUtil::max( 2.0f * distance, PropertyShapeValue::kMinExtent ) / _numberScale;
             case PropertyShapeHandleType::RectHeight:
                 return MathUtil::max( 2.0f * distance, PropertyShapeValue::kMinExtent ) / _rangeScale;
-            case PropertyShapeHandleType::Radius:
-            case PropertyShapeHandleType::BoxExtent:
-            case PropertyShapeHandleType::ArrowTip:
-            case PropertyShapeHandleType::CylinderRadius:
-            case PropertyShapeHandleType::Point:
-                break;
+            default:
+                return MathUtil::max( distance, PropertyShapeValue::kMinExtent ) / _numberScale; // 끈 거리가 곧 값이다
         }
-        return MathUtil::max( distance, PropertyShapeValue::kMinExtent ) / _numberScale;
     }
 
     float3 PropertyShapeHandle::computeDraggedVector( const Ray& ray ) const

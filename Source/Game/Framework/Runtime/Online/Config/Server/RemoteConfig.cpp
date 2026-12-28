@@ -26,7 +26,7 @@ namespace sw
             static bool isValidValue( const RemoteConfigValue& value )
             {
                 // 실수는 유한해야 한다. NaN · 무한이 설정 값으로 서버와 클라이언트의 계산에 그대로 들어간다.
-                const bool bBasicOk = value._type <= RemoteConfigValueType::Experiment && value._text.size() <= static_cast<size_t>( RemoteConfigValue::kMaxTextSize ) &&
+                const bool bBasicOk = value._type < RemoteConfigValueType::Count && value._text.size() <= static_cast<size_t>( RemoteConfigValue::kMaxTextSize ) &&
                                       0 <= value._rolloutBasisPoints && value._rolloutBasisPoints <= RemoteConfigValue::kFullRolloutPoints && MathUtil::isFinite( value._real );
                 if ( bBasicOk == false )
                     return false;

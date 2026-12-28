@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/Survival/BodyPartAimComponent.h"
 
+#include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -57,18 +58,7 @@ namespace sw
     {
         if ( isAiming() == false )
             return;
-        switch ( _part )
-        {
-            case AimPart::Torso:
-                _part = AimPart::Head;
-                break;
-            case AimPart::Head:
-                _part = AimPart::Legs;
-                break;
-            case AimPart::Legs:
-                _part = AimPart::Torso;
-                break;
-        }
+        _part = EnumRange<AimPart>::getNextWrapped( _part );
     }
 
     bool BodyPartAimComponent::consumeAim( float32 damage, float32& outBodyDamage, float32& outLegDamage )

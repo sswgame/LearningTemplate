@@ -470,7 +470,7 @@ namespace sw::editor
                     SW_LOG_WARNING_ID( "EditorAssetFileCommands.DeleteRefusedImportBusy", "Not deleted - an asset import is running, try again when it finishes: '%#'", absolutePath.str() );
                     return true;
                 }
-                return rejectOpenDocumentDelete( absolutePath ) || AssetWriter::warnIfReadOnly( absolutePath, AssetWriteType::Delete );
+                return rejectOpenDocumentDelete( absolutePath ) || AssetWriter::warnIfReadOnly( absolutePath, SW_LOCKEY( "EdCommon", "DeleteRefusedTitle" ) );
             }
 
             /**

@@ -133,7 +133,7 @@ namespace sw
         io.value( stepCount );
         io.list( logs, sizeof( uint32 ), [&io]( SurvivalCommand& command )
         {
-            io.enumValue( command._type, SurvivalCommandType::SetBot );
+            io.enumValue( command._type );
             io.value( command._survivor );
             io.value( command._value );
             io.value( command._point._x );

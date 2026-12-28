@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/Taming/TameableComponent.h"
 
+#include "Core/Container/EnumArray.h"
 #include "Core/Event/EventDispatcherSubsystem.h"
 #include "Core/Math/MathUtil.h"
 
@@ -180,7 +181,7 @@ namespace sw
             return finish( TamingResult::NotAuthorized );
         if ( tamer.getHandle() != _tamer || isObedient() == false )
             return false;
-        _order = computeNextPartyOrder( _order );
+        _order = EnumRange<PartyOrder>::getNextWrapped( _order );
         SW_LOG_INFO_ID( "Taming.OrderChanged", "'%#' 명령 %#", getOwner().getName().c_str(), getEnumName( _order ) );
         return true;
     }

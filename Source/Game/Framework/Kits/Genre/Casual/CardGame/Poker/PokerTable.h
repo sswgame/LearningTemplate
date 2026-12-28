@@ -83,6 +83,7 @@ namespace sw
         Call,
         Raise, ///< `_amount` 는 이번 스트리트에 낼 총액이다(레이즈 투)
         AllIn,
+        Count,
     };
 
     /**

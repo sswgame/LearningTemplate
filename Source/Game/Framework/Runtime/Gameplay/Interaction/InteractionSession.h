@@ -25,6 +25,7 @@ namespace sw
         StepCompleted, ///< 마지막이 아닌 단계를 끝냈다
         Completed,
         Cancelled,
+        Count,
     };
 
     /** @brief 진행 상태입니다. */
@@ -34,6 +35,7 @@ namespace sw
         Active,
         Completed,
         Cancelled,
+        Count,
     };
 
     /**

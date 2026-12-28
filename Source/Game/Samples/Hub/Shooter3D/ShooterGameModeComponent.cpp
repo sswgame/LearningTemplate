@@ -274,7 +274,7 @@ namespace sw
                 io.value( view._height );
                 io.value( view._chestHeight );
                 io.value( view._yaw );
-                io.enumValue( view._phase, ShooterEnemyPhase::Dying );
+                io.enumValue( view._phase );
             }
         } );
         io.end();

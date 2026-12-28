@@ -8,8 +8,7 @@ namespace sw
 {
     void RTSCommand::serializeState( StateIO& io )
     {
-        io.enumValue( _type, RTSCommandType::Count );
-        io.validate( _type != RTSCommandType::Count );
+        io.enumValue( _type );
         io.list( _units, sizeof( uint64 ), [&io]( RTSUnitID& unitID )
         { io.value( unitID ); } );
         io.validate( static_cast<int32>( _units.size() ) <= kMaxUnitCount );
@@ -21,7 +20,7 @@ namespace sw
         io.flag( _bQueue );
         io.flag( _bAttackMove );
         io.flag( _bFormation );
-        io.enumValue( _stance, RTSStance::Passive );
+        io.enumValue( _stance );
     }
 
     bool RTSCommand::writeList( const vector<RTSCommand>& commands, vector<uint8>& outBytes )

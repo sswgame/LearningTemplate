@@ -69,10 +69,8 @@ namespace sw::editor
                         return value._z;
                     case RenderTargetChannel::Alpha:
                         return value._w;
-                    case RenderTargetChannel::Red:
-                    case RenderTargetChannel::RGBA:
-                    case RenderTargetChannel::Count:
-                        return value._x;
+                    default:
+                        return value._x; // Red
                 }
             }
 

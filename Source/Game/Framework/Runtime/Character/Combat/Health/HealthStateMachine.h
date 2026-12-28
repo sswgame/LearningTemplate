@@ -89,9 +89,9 @@ namespace sw
     ENUM()
     enum class LifeState : uint8
     {
-        Alive = 0,
-        Downed, ///< 기절이나 빈사. 출혈 체력이 줄고 부활을 기다린다
-        Dead,
+        Alive  ENUMERATOR( Text = "alive" ) = 0,
+        Downed ENUMERATOR( Text = "downed" ), ///< 기절이나 빈사. 출혈 체력이 줄고 부활을 기다린다
+        Dead   ENUMERATOR( Text = "dead" ),
     };
 
     /** @brief 체력 알림(이벤트)의 종류입니다. */

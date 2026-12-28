@@ -15,8 +15,8 @@
 #include "Engine/System/Module/ModuleSharedAssetCacheMacros.h"
 
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
+#include "Game/Framework/Runtime/Gameplay/Gimmick/Element/ElementGrid.h"
 
-#include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
@@ -27,7 +27,7 @@ namespace sw
         {
             static constexpr const utf8* kRootName = "ElementRules";
 
-            static bool isStepRuleElement( const utf8* pName ) { return tryParseEnum<ElementStepRuleType>( pName ).has_value(); }
+            static bool isStepRuleElement( const utf8* pName ) { return ElementGrid::findStepRuleOps( pName ) != nullptr; }
         };
 
     } // namespace
@@ -198,7 +198,7 @@ namespace sw
     bool ElementRuleCatalog::loadStepRule( const XMLNode& node, ValidationContext& context )
     {
         ElementStepRule rule;
-        rule._type = *tryParseEnum<ElementStepRuleType>( node.getName() ); // 원소 표가 열거자 이름만 넘긴다
+        rule._pOps = ElementGrid::findStepRuleOps( node.getName() ); // 원소 표가 있는 종류만 넘긴다
         if ( readStepRule( node, rule, context ) == false )
             return false;
         addStepRule( rule );

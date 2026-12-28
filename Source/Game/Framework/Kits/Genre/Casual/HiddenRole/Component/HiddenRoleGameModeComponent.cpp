@@ -101,7 +101,7 @@ namespace sw
         {
             case HiddenRoleCommand::Choose:
             {
-                const bool bRole = 0 <= argument && argument <= static_cast<int32>( HiddenRoleRole::Vulture );
+                const bool bRole = 0 <= argument && argument < static_cast<int32>( HiddenRoleRole::Count );
                 if ( bRole == false || before != HiddenRolePhase::Lobby )
                     return false;
                 if ( _round.start( _rules, static_cast<HiddenRoleRole>( argument ), getSeed(), seat ) == false )
@@ -132,6 +132,10 @@ namespace sw
                 bDone = _round.vote( _rules, seat, argument );
                 if ( bDone == false && seat == HiddenRoleRound::kLocalPlayer )
                     getSoundQueue().queueEvent( _refusedSound );
+                break;
+            }
+            case HiddenRoleCommand::Count:
+            {
                 break;
             }
         }

@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Genre/Casual/CardGame/Component/CardRunGameModeComponent.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/EnumArray.h"
 
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
@@ -22,6 +23,203 @@ namespace sw
             static constexpr StateFormatDesc kStateFormat{ "CRGM" };
         };
     } // namespace
+
+    /** @brief 판의 단계마다 자리 수 · 자리 이름 · 고르기 · 건너뛰기 · 자동 진행입니다. 단계를 더하면 여기 한 줄을 더합니다. */
+    struct CardRunGameModeComponent::StepOps
+    {
+        using Self = CardRunGameModeComponent;
+
+        struct Row
+        {
+            int32 ( *_getSlotCount )( const Self& self );
+            string ( *_findLabel )( const Self& self, int32 slot ); ///< 자리 안인 것은 부르는 쪽이 보았다
+            bool ( *_confirm )( Self& self, int32 slot );           ///< 자리 안인 것은 부르는 쪽이 보았다
+            bool ( *_skip )( Self& self );
+            void ( *_stepAuto )( Self& self );
+        };
+
+        // ---- 자리 수 ----
+        static int32 getMapSlotCount( const Self& self )
+        {
+            vector<int32> choices;
+            self._run->collectChoices( choices );
+            return static_cast<int32>( choices.size() );
+        }
+
+        static int32 getBattleSlotCount( const Self& self ) { return self._battle.has_value() ? self._battle->getHand().getCount() : 0; }
+
+        static int32 getRewardSlotCount( const Self& self ) { return static_cast<int32>( self._run->getRewards().size() ); }
+
+        static int32 getRestSlotCount( const Self& self ) { return self._run->getDeckSize() + 1; }
+
+        static int32 getAltarSlotCount( const Self& self ) { return self._run->getDeckSize(); }
+
+        static int32 getRoomSlotCount( const Self& self ) { return self._run->getRoomSpotCount(); }
+
+        static int32 getNoSlotCount( const Self& ) { return 0; }
+
+        // ---- 자리 이름 ----
+        static string findMapLabel( const Self& self, int32 slot ) { return string( self.findSlotType( slot ).c_str() ); }
+
+        static string findBattleLabel( const Self& self, int32 slot )
+        {
+            const CardBattleCardDef* const pDef = self._battle->findCardDef( self._battle->getHand().getAt( slot ) );
+            return pDef != nullptr ? pDef->_name : string{};
+        }
+
+        static string findRewardLabel( const Self& self, int32 slot ) { return self.findCardName( self._run->getRewards()[static_cast<size_t>( slot )] ); }
+
+        static string findRestLabel( const Self& self, int32 slot )
+        {
+            return slot == 0 ? string( SW_LOCKEYREF( "CardRun", "Heal" ) ) : self.findCardName( self._run->getDeck()[static_cast<size_t>( slot - 1 )] );
+        }
+
+        static string findAltarLabel( const Self& self, int32 slot ) { return self.findCardName( self._run->getDeck()[static_cast<size_t>( slot )] ); }
+
+        static string findRoomLabel( const Self& self, int32 slot )
+        {
+            switch ( static_cast<CardRoomSpot>( slot ) )
+            {
+                case CardRoomSpot::Clock:
+                {
+                    return SW_LOCALIZED_MESSAGE( "CardRun", "RoomClock" ).addInteger( "hour", self._run->getClockHour() ).str();
+                }
+                case CardRoomSpot::Painting:
+                {
+                    return SW_LOCALIZED_MESSAGE( "CardRun", "RoomPainting" ).addInteger( "hour", self._run->getPaintingHour() ).str();
+                }
+                case CardRoomSpot::Drawer:
+                {
+                    return self._run->hasSafeKey() ? SW_LOCKEYREF( "CardRun", "RoomDrawerEmpty" ) : SW_LOCKEYREF( "CardRun", "RoomDrawer" );
+                }
+                case CardRoomSpot::Safe:
+                {
+                    return self._run->isSafeOpened() ? SW_LOCKEYREF( "CardRun", "RoomSafeOpen" ) : SW_LOCKEYREF( "CardRun", "RoomSafe" );
+                }
+                case CardRoomSpot::Cartridge:
+                {
+                    return SW_LOCKEYREF( "CardRun", "RoomCartridge" );
+                }
+                case CardRoomSpot::Count:
+                {
+                    break;
+                }
+            }
+            return string{};
+        }
+
+        static string findNoLabel( const Self&, int32 ) { return string{}; }
+
+        // ---- 고르기 ----
+        static bool confirmMap( Self& self, int32 slot )
+        {
+            vector<int32> choices;
+            self._run->collectChoices( choices );
+            if ( self._run->chooseNode( *self._pCatalog, choices[static_cast<size_t>( slot )] ) == false )
+                return false;
+            self.initializeBattle();
+            return true;
+        }
+
+        static bool confirmBattle( Self& self, int32 slot ) { return self.applyConfirmBattle( slot ); }
+
+        static bool confirmReward( Self& self, int32 slot ) { return self._run->takeReward( slot ); }
+
+        static bool confirmRest( Self& self, int32 slot ) { return slot == 0 ? self._run->restHeal( *self._pCatalog ) : self._run->removeCard( slot - 1 ); }
+
+        static bool confirmAltar( Self& self, int32 slot )
+        {
+            if ( self._altarDonor < 0 )
+            {
+                self._altarDonor = slot;
+                return true;
+            }
+            if ( self._altarDonor == slot )
+            {
+                self._altarDonor = CardRun::kNoSlot; // 같은 카드를 다시 고르면 물린다
+                return true;
+            }
+            if ( self._run->mergeImprint( *self._pCatalog, self._altarDonor, slot ) == false )
+                return false;
+            self._altarDonor = CardRun::kNoSlot;
+            return true;
+        }
+
+        static bool confirmRoom( Self& self, int32 slot ) { return self.applyConfirmRoom( static_cast<CardRoomSpot>( slot ) ); }
+
+        static bool confirmNothing( Self&, int32 ) { return false; }
+
+        // ---- 건너뛰기 ----
+        static bool skipMap( Self& self ) { return self.switchToNextRun(); }
+
+        static bool skipBattle( Self& self )
+        {
+            self._tributes.clear();
+            self._battle->endTurn();
+            self.getSoundQueue().queueEvent( self._endTurnSound );
+            return true;
+        }
+
+        static bool skipReward( Self& self ) { return self._run->takeReward( CardRun::kNoSlot ); }
+
+        static bool leaveNode( Self& self )
+        {
+            self._altarDonor = CardRun::kNoSlot;
+            return self._run->leaveNode();
+        }
+
+        static bool skipNothing( Self& ) { return false; }
+
+        // ---- 자동 진행 ----
+        static void autoConfirmFirst( Self& self ) { (void)self.applyConfirm( 0 ); }
+
+        static void autoBattle( Self& self )
+        {
+            for ( int32 slot = 0; slot < self._battle->getHand().getCount(); ++slot )
+            {
+                if ( self._battle->canPlay( slot ) == false )
+                    continue;
+                const int32 tributeCount = self._battle->findCardDef( self._battle->getHand().getAt( slot ) )->_tribute;
+                self._tributes.clear();
+                for ( int32 other = 0; static_cast<int32>( self._tributes.size() ) < tributeCount; ++other )
+                {
+                    if ( other != slot )
+                        self._tributes.push_back( other );
+                }
+                (void)self.applyConfirmBattle( slot );
+                return;
+            }
+            (void)self.applySkip();
+        }
+
+        static void autoAltar( Self& self )
+        {
+            if ( self._run->getDeckSize() < 2 )
+            {
+                (void)self.applySkip();
+                return;
+            }
+            (void)self.applyConfirm( self._altarDonor == 0 ? 1 : 0 );
+        }
+
+        static void autoLeaveRoom( Self& self ) { (void)self.applySkip(); } // 자동 진행은 방을 뒤지지 않는다
+
+        static void autoNothing( Self& ) {}
+
+        static const Row& getRow( CardRunPhase phase )
+        {
+            static constexpr EnumArray<CardRunPhase, Row> kRows = EnumArray<CardRunPhase, Row>::makeKeyed( {
+                {     CardRunPhase::Map,             { &StepOps::getMapSlotCount, &StepOps::findMapLabel, &StepOps::confirmMap, &StepOps::skipMap, &StepOps::autoConfirmFirst }},
+                {  CardRunPhase::Battle,       { &StepOps::getBattleSlotCount, &StepOps::findBattleLabel, &StepOps::confirmBattle, &StepOps::skipBattle, &StepOps::autoBattle }},
+                {  CardRunPhase::Reward, { &StepOps::getRewardSlotCount, &StepOps::findRewardLabel, &StepOps::confirmReward, &StepOps::skipReward, &StepOps::autoConfirmFirst }},
+                {    CardRunPhase::Rest,        { &StepOps::getRestSlotCount, &StepOps::findRestLabel, &StepOps::confirmRest, &StepOps::leaveNode, &StepOps::autoConfirmFirst }},
+                {   CardRunPhase::Altar,            { &StepOps::getAltarSlotCount, &StepOps::findAltarLabel, &StepOps::confirmAltar, &StepOps::leaveNode, &StepOps::autoAltar }},
+                {CardRunPhase::Finished,            { &StepOps::getNoSlotCount, &StepOps::findNoLabel, &StepOps::confirmNothing, &StepOps::skipNothing, &StepOps::autoNothing }},
+                {    CardRunPhase::Room,           { &StepOps::getRoomSlotCount, &StepOps::findRoomLabel, &StepOps::confirmRoom, &StepOps::leaveNode, &StepOps::autoLeaveRoom }},
+            } );
+            return kRows[phase];
+        }
+    };
 
     CardRunGameModeComponent::CardRunGameModeComponent( GameObject& owner )
         : MatchGameModeComponent{ owner }
@@ -64,40 +262,7 @@ namespace sw
     {
         if ( _run.has_value() == false )
             return 0;
-        switch ( _run->getStep() )
-        {
-            case CardRunPhase::Map:
-            {
-                vector<int32> choices;
-                _run->collectChoices( choices );
-                return static_cast<int32>( choices.size() );
-            }
-            case CardRunPhase::Battle:
-            {
-                return _battle.has_value() ? _battle->getHand().getCount() : 0;
-            }
-            case CardRunPhase::Reward:
-            {
-                return static_cast<int32>( _run->getRewards().size() );
-            }
-            case CardRunPhase::Rest:
-            {
-                return _run->getDeckSize() + 1;
-            }
-            case CardRunPhase::Altar:
-            {
-                return _run->getDeckSize();
-            }
-            case CardRunPhase::Room:
-            {
-                return _run->getRoomSpotCount();
-            }
-            case CardRunPhase::Finished:
-            {
-                return 0;
-            }
-        }
-        return 0;
+        return StepOps::getRow( _run->getStep() )._getSlotCount( *this );
     }
 
     bool CardRunGameModeComponent::isSlotEnabled( int32 slot ) const
@@ -141,67 +306,7 @@ namespace sw
         const bool bInRow = 0 <= slot && slot < getSlotCount();
         if ( bInRow == false )
             return string{};
-        const size_t index = static_cast<size_t>( slot );
-        switch ( _run->getStep() )
-        {
-            case CardRunPhase::Map:
-            {
-                return string( findSlotType( slot ).c_str() );
-            }
-            case CardRunPhase::Battle:
-            {
-                const CardBattleCardDef* pDef = _battle->findCardDef( _battle->getHand().getAt( slot ) );
-                return pDef != nullptr ? pDef->_name : string{};
-            }
-            case CardRunPhase::Reward:
-            {
-                return findCardName( _run->getRewards()[index] );
-            }
-            case CardRunPhase::Rest:
-            {
-                return slot == 0 ? string( SW_LOCKEYREF( "CardRun", "Heal" ) ) : findCardName( _run->getDeck()[index - 1] );
-            }
-            case CardRunPhase::Altar:
-            {
-                return findCardName( _run->getDeck()[index] );
-            }
-            case CardRunPhase::Room:
-            {
-                switch ( static_cast<CardRoomSpot>( slot ) )
-                {
-                    case CardRoomSpot::Clock:
-                    {
-                        return SW_LOCALIZED_MESSAGE( "CardRun", "RoomClock" ).addInteger( "hour", _run->getClockHour() ).str();
-                    }
-                    case CardRoomSpot::Painting:
-                    {
-                        return SW_LOCALIZED_MESSAGE( "CardRun", "RoomPainting" ).addInteger( "hour", _run->getPaintingHour() ).str();
-                    }
-                    case CardRoomSpot::Drawer:
-                    {
-                        return _run->hasSafeKey() ? SW_LOCKEYREF( "CardRun", "RoomDrawerEmpty" ) : SW_LOCKEYREF( "CardRun", "RoomDrawer" );
-                    }
-                    case CardRoomSpot::Safe:
-                    {
-                        return _run->isSafeOpened() ? SW_LOCKEYREF( "CardRun", "RoomSafeOpen" ) : SW_LOCKEYREF( "CardRun", "RoomSafe" );
-                    }
-                    case CardRoomSpot::Cartridge:
-                    {
-                        return SW_LOCKEYREF( "CardRun", "RoomCartridge" );
-                    }
-                    case CardRoomSpot::Count:
-                    {
-                        break;
-                    }
-                }
-                return string{};
-            }
-            case CardRunPhase::Finished:
-            {
-                return string{};
-            }
-        }
-        return string{};
+        return StepOps::getRow( _run->getStep() )._findLabel( *this, slot );
     }
 
     string CardRunGameModeComponent::findCardName( const hashed_string& cardID ) const
@@ -286,56 +391,7 @@ namespace sw
         const bool bInRow = 0 <= slot && slot < getSlotCount();
         if ( bInRow == false )
             return false;
-        switch ( _run->getStep() )
-        {
-            case CardRunPhase::Map:
-            {
-                vector<int32> choices;
-                _run->collectChoices( choices );
-                if ( _run->chooseNode( *_pCatalog, choices[static_cast<size_t>( slot )] ) == false )
-                    return false;
-                initializeBattle();
-                return true;
-            }
-            case CardRunPhase::Battle:
-            {
-                return applyConfirmBattle( slot );
-            }
-            case CardRunPhase::Reward:
-            {
-                return _run->takeReward( slot );
-            }
-            case CardRunPhase::Rest:
-            {
-                return slot == 0 ? _run->restHeal( *_pCatalog ) : _run->removeCard( slot - 1 );
-            }
-            case CardRunPhase::Altar:
-            {
-                if ( _altarDonor < 0 )
-                {
-                    _altarDonor = slot;
-                    return true;
-                }
-                if ( _altarDonor == slot )
-                {
-                    _altarDonor = CardRun::kNoSlot; // 같은 카드를 다시 고르면 물린다
-                    return true;
-                }
-                if ( _run->mergeImprint( *_pCatalog, _altarDonor, slot ) == false )
-                    return false;
-                _altarDonor = CardRun::kNoSlot;
-                return true;
-            }
-            case CardRunPhase::Room:
-            {
-                return applyConfirmRoom( static_cast<CardRoomSpot>( slot ) );
-            }
-            case CardRunPhase::Finished:
-            {
-                return false;
-            }
-        }
-        return false;
+        return StepOps::getRow( _run->getStep() )._confirm( *this, slot );
     }
 
     bool CardRunGameModeComponent::applyConfirmRoom( CardRoomSpot spot )
@@ -360,36 +416,7 @@ namespace sw
 
     bool CardRunGameModeComponent::applySkip()
     {
-        switch ( _run->getStep() )
-        {
-            case CardRunPhase::Battle:
-            {
-                _tributes.clear();
-                _battle->endTurn();
-                getSoundQueue().queueEvent( _endTurnSound );
-                return true;
-            }
-            case CardRunPhase::Reward:
-            {
-                return _run->takeReward( CardRun::kNoSlot );
-            }
-            case CardRunPhase::Rest:
-            case CardRunPhase::Altar:
-            case CardRunPhase::Room:
-            {
-                _altarDonor = CardRun::kNoSlot;
-                return _run->leaveNode();
-            }
-            case CardRunPhase::Map:
-            {
-                return switchToNextRun();
-            }
-            case CardRunPhase::Finished:
-            {
-                return false;
-            }
-        }
-        return false;
+        return StepOps::getRow( _run->getStep() )._skip( *this );
     }
 
     bool CardRunGameModeComponent::switchToNextRun()
@@ -439,54 +466,7 @@ namespace sw
 
     void CardRunGameModeComponent::stepAutoPlay()
     {
-        switch ( _run->getStep() )
-        {
-            case CardRunPhase::Map:
-            case CardRunPhase::Reward:
-            case CardRunPhase::Rest:
-            {
-                (void)applyConfirm( 0 );
-                return;
-            }
-            case CardRunPhase::Battle:
-            {
-                for ( int32 slot = 0; slot < _battle->getHand().getCount(); ++slot )
-                {
-                    if ( _battle->canPlay( slot ) == false )
-                        continue;
-                    const int32 tributeCount = _battle->findCardDef( _battle->getHand().getAt( slot ) )->_tribute;
-                    _tributes.clear();
-                    for ( int32 other = 0; static_cast<int32>( _tributes.size() ) < tributeCount; ++other )
-                    {
-                        if ( other != slot )
-                            _tributes.push_back( other );
-                    }
-                    (void)applyConfirmBattle( slot );
-                    return;
-                }
-                (void)applySkip();
-                return;
-            }
-            case CardRunPhase::Altar:
-            {
-                if ( _run->getDeckSize() < 2 )
-                {
-                    (void)applySkip();
-                    return;
-                }
-                (void)applyConfirm( _altarDonor == 0 ? 1 : 0 );
-                return;
-            }
-            case CardRunPhase::Room:
-            {
-                (void)applySkip(); // 자동 진행은 방을 뒤지지 않는다
-                return;
-            }
-            case CardRunPhase::Finished:
-            {
-                return;
-            }
-        }
+        StepOps::getRow( _run->getStep() )._stepAuto( *this );
     }
 
     void CardRunGameModeComponent::updateMatch( GameSeconds frameTime )

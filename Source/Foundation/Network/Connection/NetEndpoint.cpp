@@ -108,28 +108,17 @@ namespace sw
             /** @brief 거절 패킷이 싣는 이유를 읽습니다. 모르는 값은 Rejected 로 읽으므로, 다른 버전이 이유를 늘려도 클라이언트는 연결이 끊깁니다. */
             static NetDisconnectReason readDeniedReason( uint64 value )
             {
-                switch ( static_cast<NetDisconnectReason>( value & 0xFFu ) )
+                const NetDisconnectReason reason = static_cast<NetDisconnectReason>( value & 0xFFu );
+                switch ( reason )
                 {
                     case NetDisconnectReason::ServerFull:
-                        return NetDisconnectReason::ServerFull;
                     case NetDisconnectReason::VersionMismatch:
-                        return NetDisconnectReason::VersionMismatch;
                     case NetDisconnectReason::SecurityMismatch:
-                        return NetDisconnectReason::SecurityMismatch;
                     case NetDisconnectReason::AuthenticationFailed:
-                        return NetDisconnectReason::AuthenticationFailed;
-                    case NetDisconnectReason::None:
-                    case NetDisconnectReason::Requested:
-                    case NetDisconnectReason::Remote:
-                    case NetDisconnectReason::Timeout:
-                    case NetDisconnectReason::Rejected:
-                    case NetDisconnectReason::ReceiveOverflow:
-                    case NetDisconnectReason::ReliableOverflow:
-                    case NetDisconnectReason::ReliableTimeout:
-                    case NetDisconnectReason::Count:
-                        break;
+                        return reason;
+                    default:
+                        return NetDisconnectReason::Rejected;
                 }
-                return NetDisconnectReason::Rejected;
             }
         };
 

@@ -496,14 +496,7 @@ namespace sw
                     pushEvent( KartRaceEvent::Type::Landed, racer, nullopt, 0, getRaceTime() );
                     break;
                 }
-                case VehicleType::DriftStarted: // 드리프트의 시작 · 끝과 부스트 상태는 차(`getMotor`)가 든다
-                case VehicleType::DriftEnded:
-                case VehicleType::BoostStarted: // 부스트 패드 · 아이템 · 미니터보가 저마다 알린다
-                case VehicleType::BoostEnded:
-                case VehicleType::NitroCharged:
-                case VehicleType::Jumped:
-                case VehicleType::LeftGround:
-                case VehicleType::RailEnded: // 경기 트랙에는 레일이 없다
+                default: // 드리프트의 시작 · 끝과 부스트 상태는 차(`getMotor`)가 들고, 부스트 패드 · 아이템 · 미니터보는 저마다 알린다. 경기 트랙에는 레일이 없다
                 {
                     break;
                 }

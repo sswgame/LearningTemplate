@@ -489,7 +489,7 @@ namespace sw
 
         string                     normalized;
         const UserSettingSetResult checked = normalizeForSetting( settingIndex, value, normalized );
-        if ( checked == UserSettingSetResult::Rejected || checked == UserSettingSetResult::Conflict )
+        if ( UserSettingsSchema::isTaken( checked ) == false )
             return checked;
         const UserSettingSetResult normalizeResult = checked == UserSettingSetResult::Clamped ? UserSettingSetResult::Clamped : UserSettingSetResult::Accepted;
 
@@ -549,7 +549,7 @@ namespace sw
         }
         string                     normalized;
         const UserSettingSetResult checked = normalizeForSetting( settingIndex, value, normalized );
-        if ( checked == UserSettingSetResult::Rejected || checked == UserSettingSetResult::Conflict )
+        if ( UserSettingsSchema::isTaken( checked ) == false )
             return checked;
 
         const UserSettingDef& def        = _schema.getSettings()[settingIndex];

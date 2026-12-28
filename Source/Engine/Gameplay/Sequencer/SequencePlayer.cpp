@@ -285,7 +285,7 @@ namespace sw
         io.value( tickCarry );
         io.value( rangeStart );
         io.value( rangeEnd );
-        io.enumValue( direction, PlayDirection::Reverse );
+        io.enumValue( direction );
         io.flag( bPlaying );
         io.flag( bPaused );
         io.flag( bReversed );

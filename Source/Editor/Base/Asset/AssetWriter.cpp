@@ -73,27 +73,13 @@ namespace sw::editor
         return nullopt;
     }
 
-    bool AssetWriter::warnIfReadOnly( const DiskPath& path, const AssetWriteType type )
+    bool AssetWriter::warnIfReadOnly( const DiskPath& path, const utf8* pRefusedTitle )
     {
         const optional<string> readOnlyPath = findReadOnlyAtOrUnder( path );
         if ( readOnlyPath.has_value() == false )
             return false;
         SW_LOG_WARNING_ID( "AssetWriter.ReadOnly", "Not changed - '%#' is read-only (not checked out), lock it first", *readOnlyPath );
-        const utf8* pTitle = nullptr;
-        switch ( type )
-        {
-            case AssetWriteType::Save:
-                pTitle = SW_LOCKEY( "EdCommon", "SaveRefusedTitle" );
-                break;
-            case AssetWriteType::Move:
-                pTitle = SW_LOCKEY( "EdCommon", "MoveRefusedTitle" );
-                break;
-            case AssetWriteType::Delete:
-                pTitle = SW_LOCKEY( "EdCommon", "DeleteRefusedTitle" );
-                break;
-        }
-        SW_ASSERT( pTitle != nullptr );
-        AssetWriterInternal::notifyRefused( pTitle, SW_LOCKEYFORMAT( "EdCommon", "ContentReadOnly", TextArgumentList().addText( "path", *readOnlyPath ) ) );
+        AssetWriterInternal::notifyRefused( pRefusedTitle, SW_LOCKEYFORMAT( "EdCommon", "ContentReadOnly", TextArgumentList().addText( "path", *readOnlyPath ) ) );
         return true;
     }
 
@@ -239,7 +225,7 @@ namespace sw::editor
     {
         for ( const DiskPath& path : paths )
         {
-            if ( warnIfReadOnly( path, AssetWriteType::Save ) )
+            if ( warnIfReadOnly( path, SW_LOCKEY( "EdCommon", "SaveRefusedTitle" ) ) )
                 return false;
         }
         bool bAllowed = true;

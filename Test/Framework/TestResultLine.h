@@ -7,6 +7,7 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/FormatString.h"
 
@@ -20,6 +21,7 @@ namespace sw::test
         Test,       ///< `TEST_RESULT=` — 단위 실행기
         Scenario,   ///< `SCENARIO_RESULT=` — 시나리오 부모
         EditorTest, ///< `EDITOR_TEST_RESULT=` — 에디터 자체 테스트(에디터 프레임에서 돈 `TestRunner` 실행을 에디터 로그에 남긴다)
+        Count,
     };
 
     /** @struct TestResultLine @brief 끝 줄 하나의 쓰기 · 읽기입니다(전부 static). */
@@ -32,18 +34,15 @@ namespace sw::test
             uint32      _value;
         };
 
+        static constexpr EnumArray<TestResultType, const utf8*> kPrefixes = EnumArray<TestResultType, const utf8*>::makeKeyed( {
+            { TestResultType::Test, "TEST_RESULT=" },
+            { TestResultType::Scenario, "SCENARIO_RESULT=" },
+            { TestResultType::EditorTest, "EDITOR_TEST_RESULT=" },
+        } );
+
         static constexpr const utf8* getPrefix( TestResultType type )
         {
-            switch ( type )
-            {
-                case TestResultType::Test:
-                    return "TEST_RESULT=";
-                case TestResultType::Scenario:
-                    return "SCENARIO_RESULT=";
-                case TestResultType::EditorTest:
-                    return "EDITOR_TEST_RESULT=";
-            }
-            return "";
+            return kPrefixes[type];
         }
 
         /** @brief @p pBuffer 에 끝 줄을 씁니다(줄바꿈 없이). 할당 · 잠금이 없다 — 멈춘 케이스를 끊는 감시 스레드도 부른다. */
@@ -60,7 +59,7 @@ namespace sw::test
         static string_view findLast( string_view output )
         {
             size_t at = string_view::npos;
-            for ( const TestResultType type : { TestResultType::Test, TestResultType::Scenario, TestResultType::EditorTest } )
+            for ( const TestResultType type : EnumRange<TestResultType>{} )
             {
                 const string_view prefix = getPrefix( type );
                 for ( size_t found = output.rfind( prefix ); found != string_view::npos; found = found == 0 ? string_view::npos : output.rfind( prefix, found - 1 ) )

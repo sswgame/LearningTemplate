@@ -48,6 +48,7 @@ namespace sw
         None = 0,      ///< CRC32 만(사람이 열어 볼 세이브 · 개발)
         Authenticated, ///< AEAD 태그. 고치면 Corrupt 다(가벼운 변조 막기, 내용은 보인다)
         Encrypted,     ///< AEAD. 내용도 숨긴다(계정 연동 토큰, 결제 대기 영수증)
+        Count,
     };
 
     /** @brief 슬롯 하나를 쓸 때의 선택 사항입니다. */

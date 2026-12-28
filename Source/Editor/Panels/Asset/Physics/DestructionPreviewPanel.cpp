@@ -97,8 +97,6 @@ namespace sw::editor
         void drawPreviewControls();
         /** @brief 프로필 편집 칸 — 절마다 속성 격자, 깊이별 변형 임계값 목록. */
         void drawProfileEditor();
-        /** @brief 절 하나를 속성 격자로 그립니다. 고치면 @p onEdited 가 그 절을 원문에 쓴다. */
-        void drawSection( DestructionProfileSection section, const utf8* pTitle, Delegate<void( const PropertyInfo& )> onEdited );
         /** @brief 깊이별 변형 임계값을 끌어 고치는 칸과 깊이 더하기 · 빼기 단추입니다. */
         void drawStrainThresholdList();
         /** @brief 다시 쪼개기 줄(조각 수 · 시드 · Fracture again)입니다 — 파쇄 에셋이 아직 없는 메시도 여기서 처음 쪼갠다. */
@@ -348,29 +346,20 @@ namespace sw::editor
         return true;
     }
 
-    void DestructionPreviewPanel::drawSection( DestructionProfileSection section, const utf8* pTitle, Delegate<void( const PropertyInfo& )> onEdited )
-    {
-        EditorPropertyGridTarget target{};
-        target._pInstance = _model.editSection( section );
-        target._pType     = _model.getSectionType( section );
-        target._onEdited  = std::move( onEdited );
-        _grid.drawProperties( target, pTitle, _noDrawnNames );
-    }
-
     void DestructionPreviewPanel::drawProfileEditor()
     {
-        // 절마다 편집 알림을 따로 받는다 — 격자는 고친 칸만 알려 주고 어느 절인지는 말하지 않는다.
-        drawSection( DestructionProfileSection::Root, SW_LOCTEXT( "EditorDestruction", "SectionMaterial", "Material" ),
-                     SW_DELEGATE_METHOD( Delegate<void( const PropertyInfo& )>, &DestructionPreviewViewModel::commitRootProperty, &_model ) );
-        drawStrainThresholdList();
-        drawSection( DestructionProfileSection::Links, SW_LOCTEXT( "EditorDestruction", "SectionLinks", "Links" ),
-                     SW_DELEGATE_METHOD( Delegate<void( const PropertyInfo& )>, &DestructionPreviewViewModel::commitLinksProperty, &_model ) );
-        drawSection( DestructionProfileSection::Impact, SW_LOCTEXT( "EditorDestruction", "SectionImpact", "Impact" ),
-                     SW_DELEGATE_METHOD( Delegate<void( const PropertyInfo& )>, &DestructionPreviewViewModel::commitImpactProperty, &_model ) );
-        drawSection( DestructionProfileSection::Debris, SW_LOCTEXT( "EditorDestruction", "SectionDebris", "Debris" ),
-                     SW_DELEGATE_METHOD( Delegate<void( const PropertyInfo& )>, &DestructionPreviewViewModel::commitDebrisProperty, &_model ) );
-        drawSection( DestructionProfileSection::Network, SW_LOCTEXT( "EditorDestruction", "SectionNetwork", "Network" ),
-                     SW_DELEGATE_METHOD( Delegate<void( const PropertyInfo& )>, &DestructionPreviewViewModel::commitNetworkProperty, &_model ) );
+        for ( const DestructionProfileSection& section : DestructionProfileSection::getAll() )
+        {
+            // 절마다 편집 알림을 따로 받는다 — 격자는 고친 칸만 알려 주고 어느 절인지는 말하지 않는다.
+            EditorPropertyGridTarget target{};
+            target._pInstance = _model.editSection( section );
+            target._pType     = section._pGetType();
+            target._onEdited  = SW_DELEGATE_LAMBDA( Delegate<void( const PropertyInfo& )>, [this, &section]( const PropertyInfo& /*property*/ )
+            { _model.commitSection( section ); } );
+            _grid.drawProperties( target, section._pGetTitle(), _noDrawnNames );
+            if ( section._pElement == nullptr )
+                drawStrainThresholdList(); // 임계값 목록은 루트 절 바로 아래다
+        }
     }
 
     void DestructionPreviewPanel::drawStrainThresholdList()

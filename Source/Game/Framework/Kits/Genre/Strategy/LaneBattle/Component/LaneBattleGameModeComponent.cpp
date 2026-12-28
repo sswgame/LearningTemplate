@@ -245,7 +245,7 @@ namespace sw
         io.value( stepCount );
         io.list( logs, sizeof( uint32 ), [&io]( LaneCommand& command )
         {
-            io.enumValue( command._type, static_cast<LaneCommandType>( static_cast<uint8>( LaneCommandType::Count ) - 1 ) );
+            io.enumValue( command._type );
             io.value( command._champion );
             io.value( command._slot );
             io.value( command._value );

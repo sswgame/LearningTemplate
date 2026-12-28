@@ -50,7 +50,7 @@ namespace sw
     {
         io.value( _position );
         io.value( _groundHeight );
-        io.enumValue( _stage, SkydivePhase::Landed );
+        io.enumValue( _stage );
     }
 
     void SkydiveBody::update( float32 deltaTime, const float2& steer )

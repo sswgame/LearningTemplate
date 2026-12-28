@@ -32,7 +32,7 @@ namespace sw
 
             static void serializeBlend( StateIO& io, BlendCurveDef& blend )
             {
-                io.enumValue( blend._curve, BlendCurve::Custom );
+                io.enumValue( blend._curve );
                 io.value( blend._duration );
                 io.validate( blend._duration >= Duration::zero() );
                 io.value( blend._exponent );

@@ -42,6 +42,27 @@ namespace
         return assetID;
     }
 
+    /** @brief 형식이 @p TParams 인 절입니다. */
+    template <typename TParams>
+    const DestructionProfileSection& findSection()
+    {
+        const span<const DestructionProfileSection> sections = DestructionProfileSection::getAll();
+        size_t                                      index    = 0;
+        while ( index + 1 < sections.size() && sections[index]._pGetType()!= TParams::StaticType() )
+        {
+            ++index;
+        }
+        SW_EXPECT_TRUE( sections[index]._pGetType()== TParams::StaticType() );
+        return sections[index];
+    }
+
+    /** @brief 형식이 @p TParams 인 절의 편집 사본입니다. */
+    template <typename TParams>
+    TParams* editSection( DestructionPreviewViewModel& model )
+    {
+        return static_cast<TParams*>( model.editSection( findSection<TParams>() ) );
+    }
+
     /** @brief 문서 글 @p text 를 프로필로 읽습니다(읽히지 않으면 케이스 실패). */
     DestructionProfile readProfile( const string& text )
     {
@@ -68,10 +89,9 @@ SW_TEST_CASE( DestructionPreviewViewModelTest, OpensTheFileTextAndMissingIsANewD
     SW_EXPECT_TRUE( string_view{ model.captureText() } == kProfileText );
     SW_REQUIRE_EQUAL( size_t{ 2 }, model.getStrainThresholdList().size() );
     SW_EXPECT_NEAR( 30.0f, model.getStrainThresholdList()[0], 1e-5f );
-    const DestructionLinkParams* const pLinks = static_cast<const DestructionLinkParams*>( model.editSection( DestructionProfileSection::Links ) );
+    const DestructionLinkParams* const pLinks = editSection<DestructionLinkParams>( model );
     SW_REQUIRE_NOT_NULL( pLinks );
     SW_EXPECT_NEAR( 120.0f, pLinks->_strength, 1e-5f );
-    SW_EXPECT_TRUE( model.getSectionType( DestructionProfileSection::Links ) == DestructionLinkParams::StaticType() );
 
     DestructionPreviewViewModel fresh;
     SW_EXPECT_TRUE( fresh.loadDocument( test::EditorScratchDomain::makeID( "not_there.destruction.xml" ) ) == ToolAssetLoadResult::Missing );
@@ -92,12 +112,10 @@ SW_TEST_CASE( DestructionPreviewViewModelTest, EditingASectionRewritesOnlyThatEl
     (void)openTestProfile( domain, model, "edit.destruction.xml" );
     const string before = model.captureText();
 
-    DestructionLinkParams* const pLinks = static_cast<DestructionLinkParams*>( model.editSection( DestructionProfileSection::Links ) );
+    DestructionLinkParams* const pLinks = editSection<DestructionLinkParams>( model );
     SW_REQUIRE_NOT_NULL( pLinks );
-    const PropertyInfo* const pStrength = DestructionLinkParams::StaticType()->findProperty( hashed_string( "_strength" ) );
-    SW_REQUIRE_NOT_NULL( pStrength );
     pLinks->_strength = 150.0f; // 속성 격자는 편집 사본을 제자리에서 고친 뒤 알린다
-    model.commitLinksProperty( *pStrength );
+    model.commitSection( findSection<DestructionLinkParams>() );
 
     const string after = model.captureText();
     SW_EXPECT_FALSE( after == before );
@@ -108,12 +126,12 @@ SW_TEST_CASE( DestructionPreviewViewModelTest, EditingASectionRewritesOnlyThatEl
     SW_EXPECT_TRUE( after.find( "thresholds=\"30 25\"" ) != string::npos );
     SW_EXPECT_TRUE( after.find( DestructionProfile::kNetworkElement ) == string::npos );
 
-    model.commitLinksProperty( *pStrength ); // 바뀐 것이 없으면 글도 그대로다
+    model.commitSection( findSection<DestructionLinkParams>() ); // 바뀐 것이 없으면 글도 그대로다
     SW_EXPECT_EQUAL( after, model.captureText() );
 
     SW_REQUIRE_TRUE( model.applyText( before ) );
     SW_EXPECT_EQUAL( before, model.captureText() );
-    SW_EXPECT_NEAR( 120.0f, static_cast<const DestructionLinkParams*>( model.editSection( DestructionProfileSection::Links ) )->_strength, 1e-5f );
+    SW_EXPECT_NEAR( 120.0f, editSection<DestructionLinkParams>( model )->_strength, 1e-5f );
 }
 
 /** @brief [DestructionPreviewViewModelTest] 적지 않은 절을 처음 고치면 그 원소가 생긴다 — 고친 값이 다시 읽힌다 */
@@ -122,12 +140,10 @@ SW_TEST_CASE( DestructionPreviewViewModelTest, EditingAnUnwrittenSectionAddsItsE
     const test::EditorScratchDomain domain;
     DestructionPreviewViewModel     model;
     (void)openTestProfile( domain, model, "network.destruction.xml" );
-    DestructionNetworkParams* const pNetwork = static_cast<DestructionNetworkParams*>( model.editSection( DestructionProfileSection::Network ) );
+    DestructionNetworkParams* const pNetwork = editSection<DestructionNetworkParams>( model );
     SW_REQUIRE_NOT_NULL( pNetwork );
-    const PropertyInfo* const pPoseRate = DestructionNetworkParams::StaticType()->findProperty( hashed_string( "_poseRate" ) );
-    SW_REQUIRE_NOT_NULL( pPoseRate );
     pNetwork->_poseRate = 20.0f;
-    model.commitNetworkProperty( *pPoseRate );
+    model.commitSection( findSection<DestructionNetworkParams>() );
     SW_EXPECT_NEAR( 20.0f, readProfile( model.captureText() )._network._poseRate, 1e-5f );
 }
 
@@ -166,7 +182,7 @@ SW_TEST_CASE( DestructionPreviewViewModelTest, UnreadableUndoTextIsRefused )
     SW_EXPECT_LOG( "DestructionPreview.UndoSnapshotUnreadable" );
     SW_EXPECT_FALSE( model.applyText( R"(<DestructionProfile><Links strength="1"/><Links strength="2"/></DestructionProfile>)" ) );
     SW_EXPECT_TRUE( string_view{ model.captureText() } == kProfileText );
-    SW_EXPECT_NEAR( 120.0f, static_cast<const DestructionLinkParams*>( model.editSection( DestructionProfileSection::Links ) )->_strength, 1e-5f );
+    SW_EXPECT_NEAR( 120.0f, editSection<DestructionLinkParams>( model )->_strength, 1e-5f );
 }
 
 /** @brief [DestructionPreviewViewModelTest] 저장 왕복 — 고친 문서를 저장하고 그 파일을 다시 열어 저장하면 같은 바이트다(읽기가 저장한 값을 잃거나 바꾸지 않는다) */

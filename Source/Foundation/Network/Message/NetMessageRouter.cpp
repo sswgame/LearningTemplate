@@ -549,7 +549,7 @@ namespace sw
         const uint8  type   = static_cast<uint8>( body.readBits( 8 ) );
         const uint32 reason = body.readBits( 2 );
         const uint64 key    = body.readVarUint();
-        if ( body.hasFailed() || reason > static_cast<uint32>( NetDeliveryFailure::WorldChanged ) )
+        if ( body.hasFailed() || reason >= static_cast<uint32>( NetDeliveryFailure::Count ) )
         {
             rejectMalformed( peers, connectionID, pData[0] );
             return;

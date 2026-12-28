@@ -81,7 +81,7 @@ namespace sw
             io.validate( cells.size() == static_cast<size_t>( _topology.getCellCount() ) );
             for ( const uint8 visibility : cells )
             {
-                io.validate( visibility <= static_cast<uint8>( FogVisibility::Visible ) );
+                io.validate( visibility < static_cast<uint8>( FogVisibility::Count ) );
             }
         } );
         io.value( _repaintTimer );

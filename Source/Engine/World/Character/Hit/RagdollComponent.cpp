@@ -200,7 +200,7 @@ namespace sw
         vector<uint8>     partialMasks     = _partialMasks;
         float32           blendBackElapsed = _blendBackElapsed;
         vector<float32>   blendStarts      = _blendStartWeights;
-        io.enumValue( state, RagdollState::BlendingBack );
+        io.enumValue( state );
         io.flag( bHasFlinchLayer );
         io.value( flinchLayer );
         io.value( flinchElapsed );
@@ -596,6 +596,7 @@ namespace sw
             switch ( _state )
             {
                 case RagdollState::Animated:
+                case RagdollState::Count:
                 {
                     break;
                 }

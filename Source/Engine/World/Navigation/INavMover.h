@@ -20,6 +20,7 @@ namespace sw
         Moving,   ///< 경로를 구하거나 따라가는 중이다.
         Arrived,  ///< 목적지(멈춤 거리 안)에 닿았다
         Failed,   ///< 목적지로 가는 길이 없다(내비메시나 격자 밖이거나 막혔다).
+        Count,
     };
 
     /** @class INavMover @brief 파일 머리말 참고. */

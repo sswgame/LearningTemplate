@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/vector.h"
 
 #include "Engine/Base/FormatDesc.h"
@@ -15,18 +16,6 @@
 namespace sw
 {
     class VoxelWorld;
-
-    /** @brief 회로 블록의 번호입니다. 켜짐 · 꺼짐이 서로 다른 블록이라 상태는 월드 블록에 남습니다. */
-    struct VoxelSignalBlocks
-    {
-        VoxelBlockIndex _leverOff{ kVoxelAirBlock };
-        VoxelBlockIndex _leverOn{ kVoxelAirBlock };
-        VoxelBlockIndex _wire{ kVoxelAirBlock };
-        VoxelBlockIndex _wireOn{ kVoxelAirBlock };
-        VoxelBlockIndex _piston{ kVoxelAirBlock };
-        VoxelBlockIndex _pistonOn{ kVoxelAirBlock };
-        VoxelBlockIndex _sensor{ kVoxelAirBlock }; ///< 위에 서 있는 동안 켜지는 감지기(발판)
-    };
 
     /**
      * @class VoxelSignal
@@ -69,15 +58,15 @@ namespace sw
         void collectStepInputs( const VoxelWorld& world, const VoxelCoord& feetCell );
 
     private:
-        VoxelSignalBlocks       _blocks;
-        vector<VoxelCoord>      _cells;
-        vector<uint8>           _movableList; ///< 블록 번호 → 피스톤이 옮길 수 있다(단단하고 부술 수 있다)
-        vector<VoxelBlockIndex> _stepBlocks;  ///< 칸마다 읽은 블록(걸음 그릇)
-        vector<int32>           _stepInputs;  ///< 이번 걸음이 읽은 값(걸음 그릇)
-        vector<int32>           _lastInputs;  ///< 마지막으로 계산한 걸음이 읽은 값. 같으면 건너뛴다
-        vector<size_t>          _stepOrders;  ///< 좌표 순으로 줄 세운 칸 번호(이웃 찾기)
-        uint32                  _poweredCount;
-        uint8                   _bEvaluated : 1; ///< `_lastInputs` 으로 계산한 적이 있다
-        [[maybe_unused]] uint8  _reserved   : 7;
+        EnumArray<VoxelSignalRole, VoxelBlockIndex> _blocks; ///< 맡은 일마다의 블록 번호(없으면 공기). 켜짐 · 꺼짐이 서로 다른 블록이라 상태는 월드 블록에 남는다
+        vector<VoxelCoord>                          _cells;
+        vector<uint8>                               _movableList; ///< 블록 번호 → 피스톤이 옮길 수 있다(단단하고 부술 수 있다)
+        vector<VoxelBlockIndex>                     _stepBlocks;  ///< 칸마다 읽은 블록(걸음 그릇)
+        vector<int32>                               _stepInputs;  ///< 이번 걸음이 읽은 값(걸음 그릇)
+        vector<int32>                               _lastInputs;  ///< 마지막으로 계산한 걸음이 읽은 값. 같으면 건너뛴다
+        vector<size_t>                              _stepOrders;  ///< 좌표 순으로 줄 세운 칸 번호(이웃 찾기)
+        uint32                                      _poweredCount;
+        uint8                                       _bEvaluated : 1; ///< `_lastInputs` 으로 계산한 적이 있다
+        [[maybe_unused]] uint8                      _reserved   : 7;
     };
 } // namespace sw

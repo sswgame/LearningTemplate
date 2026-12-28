@@ -118,6 +118,7 @@ namespace sw
             DeviceGyroPitch,
             DeviceGyroYaw,
             DeviceGyroRoll,
+            Count,
         };
 
         /**

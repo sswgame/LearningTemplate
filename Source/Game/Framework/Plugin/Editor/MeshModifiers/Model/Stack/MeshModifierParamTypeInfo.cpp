@@ -7,6 +7,8 @@
 
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
+
 namespace sw::editor
 {
     namespace
@@ -86,7 +88,7 @@ namespace sw::editor
 
             /**
              * @brief 곡선 키 하나를 배열로 씁니다. 선형 키는 [시간, 값](옛 문서와 같다), 상수 · 자동 접선 큐빅은 [시간, 값, 보간],
-             *        접선을 손으로 둔 큐빅은 [시간, 값, 보간, 들어오는 접선, 나가는 접선]입니다.
+             *        이징 키는 [시간, 값, 보간, `BlendCurve` 이름], 접선을 손으로 둔 큐빅은 [시간, 값, 보간, 들어오는 접선, 나가는 접선]입니다.
              */
             static void writeCurveKey( const JSONValue& array, const FloatCurveKey& key )
             {
@@ -97,6 +99,8 @@ namespace sw::editor
                 if ( key._interpolation == CurveInterpolation::Linear )
                     return;
                 pair.appendElement().setUint( static_cast<uint64>( key._interpolation ) );
+                if ( key._interpolation == CurveInterpolation::Eased )
+                    pair.appendElement().setString( getEnumName( key._easing ) );
                 if ( key._interpolation == CurveInterpolation::Cubic && key._bAutoTangent == false )
                 {
                     pair.appendElement().setFloat( static_cast<float64>( key._arriveTangent ) );
@@ -115,7 +119,7 @@ namespace sw::editor
 
             /**
              * @brief `writeCurveKey` 의 배열을 읽습니다. 선형이 아닌 키의 자동 접선은 `setParamValue` 의 다듬기가 다시 센다.
-             * @return 배열이 아니거나 모양이 틀린 키(칸 수 · 숫자가 아닌 칸 · 모르는 보간)가 있으면 false 입니다. 그 키만 버리지 않는다(곡선 모양이 말없이 바뀐다).
+             * @return 배열이 아니거나 모양이 틀린 키(칸 수 · 숫자가 아닌 칸 · 모르는 보간 · 모르는 이징)가 있으면 false 입니다. 그 키만 버리지 않는다(곡선 모양이 말없이 바뀐다).
              */
             [[nodiscard]] static bool readCurveArray( const JSONValue& source, FloatCurve& outCurve )
             {
@@ -125,7 +129,7 @@ namespace sw::editor
                 for ( size_t index = 0; index < source.size(); ++index )
                 {
                     const JSONValue pair     = source.at( index );
-                    const bool      bKeyPair = pair.isArray() && ( pair.size() == 2 || pair.size() == 3 || pair.size() == 5 );
+                    const bool      bKeyPair = pair.isArray() && 2 <= pair.size() && pair.size() <= 5;
                     if ( bKeyPair == false )
                         return false;
                     const optional<float32> time          = pair.at( 0 ).read<float32>();
@@ -134,13 +138,23 @@ namespace sw::editor
                     const optional<float32> arrive        = pair.size() == 5 ? pair.at( 3 ).read<float32>() : optional<float32>{ 0.0f };
                     const optional<float32> leave         = pair.size() == 5 ? pair.at( 4 ).read<float32>() : optional<float32>{ 0.0f };
                     const bool              bRead         = time.has_value() && value.has_value() && interpolation.has_value() && arrive.has_value() && leave.has_value();
-                    if ( bRead == false || *interpolation > static_cast<uint32>( CurveInterpolation::Cubic ) )
+                    if ( bRead == false || *interpolation >= static_cast<uint32>( CurveInterpolation::Count ) )
                         return false;
                     FloatCurveKey key{};
                     key._time          = *time;
                     key._value         = *value;
                     key._interpolation = pair.size() >= 3 ? static_cast<CurveInterpolation>( *interpolation ) : CurveInterpolation::Linear;
-                    key._bAutoTangent  = pair.size() == 3;
+                    key._bAutoTangent  = pair.size() == 3 || pair.size() == 4;
+                    const bool bEased  = key._interpolation == CurveInterpolation::Eased;
+                    if ( bEased != ( pair.size() == 4 ) ) // 이징 이름은 이징 키만, 이징 키는 늘 든다
+                        return false;
+                    if ( bEased )
+                    {
+                        const optional<BlendCurve> easing = pair.at( 3 ).isString() ? tryParseEnum<BlendCurve>( pair.at( 3 ).asString() ) : nullopt;
+                        if ( easing.has_value() == false )
+                            return false;
+                        key._easing = *easing;
+                    }
                     if ( pair.size() == 5 )
                     {
                         key._arriveTangent = *arrive;

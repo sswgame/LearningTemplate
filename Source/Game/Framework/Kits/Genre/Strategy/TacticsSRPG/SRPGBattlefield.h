@@ -78,7 +78,7 @@ namespace sw
         uint8                        _bShoveUsed{ SW_FALSE };        ///< 이번 차례에 밀치기(보조 행동)를 했다
         uint8                        _bExtraActionReady{ SW_FALSE }; ///< 방금 추가 행동을 얻었다. 그 공격을 맺는 `endUnitAction` 한 번이 차례를 넘기지 않고 이 표시를 쓴다
 
-        int32 computeStat( SRPGPilotStat stat ) const { return _pPilot != nullptr ? _pPilot->computeStat( stat, _pilotLevel.getLevel() ) : 0; }
+        int32 computeStat( int32 SRPGPilotStats::* pStat ) const { return _pPilot != nullptr ? _pPilot->computeStat( pStat, _pilotLevel.getLevel() ) : 0; }
     };
 
     /** @brief `SRPGEvent` 의 종류입니다(`SRPGEvent::Type`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */

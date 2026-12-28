@@ -319,7 +319,7 @@ namespace sw
         }
         io.value( heldButtonMask );
         io.value( pressedButtonMask );
-        io.enumValue( moveStatus, NavMoveStatus::Failed );
+        io.enumValue( moveStatus );
         io.flag( bHasDestination );
         io.flag( bHasFocus );
         io.flag( bDestinationSent );

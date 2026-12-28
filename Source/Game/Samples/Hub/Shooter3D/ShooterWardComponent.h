@@ -47,6 +47,7 @@ namespace sw
         Electric = 0,
         Fire,
         Ice,
+        Count,
     };
 
     /**

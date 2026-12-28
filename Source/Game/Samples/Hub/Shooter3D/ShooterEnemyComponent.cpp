@@ -547,6 +547,7 @@ namespace sw
                 break;
             }
             case ShooterEnemyPhase::Dying:
+            case ShooterEnemyPhase::Count:
             {
                 break;
             }

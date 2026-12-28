@@ -155,7 +155,7 @@ namespace sw
         }
         if ( gem == BossRaidGemType::None && used >= catalog.getRules()._gemCount )
             return;
-        gem = static_cast<BossRaidGemType>( ( static_cast<int32>( gem ) + 1 ) % kEnumCount<BossRaidGemType> );
+        gem = EnumRange<BossRaidGemType>::getNextWrapped( gem );
     }
 
     int32 BossRaidBuild::getEngravingLevel( int32 index ) const

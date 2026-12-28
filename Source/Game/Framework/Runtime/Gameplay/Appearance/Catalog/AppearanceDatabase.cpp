@@ -552,8 +552,7 @@ namespace sw
         {
             for ( const AppearanceRuleCondition& condition : rule._conditions )
             {
-                const bool bNamesOwner = condition._type == AppearanceRuleConditionType::TargetTag || condition._type == AppearanceRuleConditionType::Occupied;
-                if ( bNamesOwner && isOwnerName( condition._target ) == false )
+                if ( condition._target.empty() == false && isOwnerName( condition._target ) == false )
                     _content._loadIssues.addError( "Appearance.SlotUnknown", "rule '%#' condition names unknown slot '%#'", rule._id.c_str(), condition._target.c_str() );
             }
             for ( const AppearanceRuleAction& action : rule._actions )

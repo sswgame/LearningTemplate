@@ -129,7 +129,7 @@ SW_TEST_CASE( ScenarioGoldensTest, BackendTagsFollowTheCookTable )
     SW_REQUIRE_TRUE( dx12.has_value() && wgpu.has_value() );
     SW_EXPECT_TRUE( *dx12 == "dx12" );
     SW_EXPECT_TRUE( *wgpu == "wgpu" );
-    SW_EXPECT_FALSE( AutomationGoldenUtil::findBackendTag( static_cast<uint32>( RHIBackend::WebGPU ) + 1u ).has_value() );
+    SW_EXPECT_FALSE( AutomationGoldenUtil::findBackendTag( static_cast<uint32>( RHIBackend::Count ) ).has_value() );
 }
 
 SW_TEST_FILE_END()

@@ -402,6 +402,10 @@ namespace sw
                     return false; // 콜을 넘는 올인은 레이즈다
                 break;
             }
+            case PokerActionType::Count:
+            {
+                return false;
+            }
         }
 
         if ( raiseTo >= 0 )
@@ -430,7 +434,7 @@ namespace sw
 
     bool PokerTable::applyAction( int32 seat, const CardAction& action )
     {
-        if ( action._type > static_cast<uint8>( PokerActionType::AllIn ) )
+        if ( action._type >= static_cast<uint8>( PokerActionType::Count ) )
             return false;
         return act( seat, static_cast<PokerActionType>( action._type ), action._amount );
     }

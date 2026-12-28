@@ -26,14 +26,11 @@ namespace sw::editor
             case FogVolumeState::Disabled:
             case FogVolumeState::Underwater:
                 return VolumetricFogSeverity::Neutral;
-            case FogVolumeState::NoDevice:
-            case FogVolumeState::MissingPipeline:
-            case FogVolumeState::BufferFailed:
-                return VolumetricFogSeverity::Problem;
             case FogVolumeState::Active:
                 return VolumetricFogSeverity::Active;
+            default:
+                return VolumetricFogSeverity::Problem; // 켰는데 서지 못한 까닭들
         }
-        return VolumetricFogSeverity::Problem;
     }
 
     void VolumetricFogViewModel::gather( VolumetricFogViewState& outState ) const

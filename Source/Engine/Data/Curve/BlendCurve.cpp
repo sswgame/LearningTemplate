@@ -254,6 +254,10 @@ namespace sw
             {
                 return BlendCurveInternal::evaluateCustom( curveDef._customKeys, time );
             }
+            case BlendCurve::Count:
+            {
+                break;
+            }
         }
         return time;
     }

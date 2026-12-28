@@ -5,12 +5,14 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Registry/RegistrationList.h"
 
 #include "Editor/Base/Config/EditorIconName.h"
 #include "Editor/Base/EditorExtensionRegistration.h"
+#include "Editor/Viewport/Model/Visualizer/EditorVisualizerDrawList.h"
 
 #include "Engine/Rendering/Graphics/View/SceneViewQuery.h"
 
@@ -44,28 +46,14 @@ namespace sw::editor
         optional<int32> _frame; ///< 마지막으로 그린 ImGui 프레임(그린 적 없으면 비어 있다)
     };
 
-    /** @brief 물리 셰이프 · 내비메시 시각화가 지난 프레임에 그린 선분 수입니다. 시나리오 감시 값(`Editor.PhysicsShapeSegments` · `Editor.NavMeshSegments`)이 읽습니다. */
-    struct EditorShapeVisualizerStats
-    {
-        uint32 _physicsSegmentCount{ 0 };
-        uint32 _navMeshSegmentCount{ 0 };
-        uint32 _boneSegmentCount{ 0 };
-        uint32 _socketSegmentCount{ 0 };
-        uint32 _aiSenseSegmentCount{ 0 };
-        uint32 _aiPathSegmentCount{ 0 };
-        uint32 _aiStateTextCount{ 0 };
-    };
-
     /** @brief 뷰포트 하나의 시각화 통계 묶음입니다. */
     struct EditorVisualizerStats
     {
-        EditorDebugDrawStats       _debugDraw{};
-        EditorShapeVisualizerStats _shape{};
+        EditorDebugDrawStats                        _debugDraw{};
+        EnumArray<EditorVisualizerStatSlot, uint32> _drawnCounts{}; ///< 칸마다 지난 프레임에 그린 선 · 글자 수(시나리오 감시 값 `Editor.PhysicsShapeSegments` 들이 읽는다)
     };
 
     class EditorViewportToolSubsystem;
-    struct EditorVisualizerDrawList;
-    struct EditorVisualizerLine;
     struct EditorVisualizerScreenBillboard;
 
     /** @brief 시각화 함수가 그리는 데 필요한 프레임 정보입니다. */

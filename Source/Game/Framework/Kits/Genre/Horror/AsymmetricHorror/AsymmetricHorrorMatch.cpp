@@ -888,9 +888,7 @@ namespace sw
                 AsymmetricHorrorGate* const pGate = VectorUtil::findAt( _gates, index );
                 return pGate != nullptr ? &pGate->_progress : nullptr;
             }
-            case SurvivorActivity::None:
-            case SurvivorActivity::Vaulting:
-            case SurvivorActivity::InLocker:
+            default: // 나머지 일은 쌓는 진행이 없다
             {
                 return nullptr;
             }
@@ -1041,6 +1039,7 @@ namespace sw
                 break;
             }
             case SurvivorActivity::None:
+            case SurvivorActivity::Count:
             {
                 break;
             }
@@ -1336,6 +1335,8 @@ namespace sw
                 case SurvivorState::Escaped:
                     bBodyValid = healthMachine.isAlive();
                     break;
+                case SurvivorState::Count:
+                    break;
             }
             const MatchParticipant* pEntry           = _match.findParticipant( survivor._participant );
             const bool              bEntryInvalid    = bStarted ? ( pEntry == nullptr || pEntry->_team != _survivorTeam ) : survivor._participant != constant::invalid_index::kInt32;
@@ -1398,6 +1399,7 @@ namespace sw
                     break;
                 }
                 case SurvivorActivity::None:
+                case SurvivorActivity::Count:
                 {
                     break;
                 }
@@ -1458,8 +1460,8 @@ namespace sw
         io.value( survivor._hookStage );
         io.value( survivor._activityTarget );
         io.value( survivor._participant );
-        io.enumValue( survivor._state, SurvivorState::Escaped );
-        io.enumValue( survivor._activity, SurvivorActivity::InLocker );
+        io.enumValue( survivor._state );
+        io.enumValue( survivor._activity );
         io.flag( survivor._bStruggling );
         io.flag( survivor._bWiggling );
         io.flag( survivor._bBledOut );
@@ -1484,7 +1486,7 @@ namespace sw
             float3      position = io.isWriting() ? _pallets[index]._position : float3{};
             PalletState state    = io.isWriting() ? _pallets[index]._state : PalletState{};
             io.value( position );
-            io.enumValue( state, PalletState::Broken );
+            io.enumValue( state );
             if ( io.isOk() == false )
                 return;
             if ( io.isReading() )
@@ -1677,6 +1679,7 @@ namespace sw
             }
             case SurvivorState::Sacrificed:
             case SurvivorState::Escaped:
+            case SurvivorState::Count:
             {
                 return;
             }
@@ -1852,10 +1855,7 @@ namespace sw
                     bCompleted = true;
                     break;
                 }
-                case InteractionEvent::Type::Joined:
-                case InteractionEvent::Type::Left:
-                case InteractionEvent::Type::Interrupted:
-                case InteractionEvent::Type::RegressionStarted:
+                default: // 매치가 알리지 않는 상호작용
                 {
                     break;
                 }

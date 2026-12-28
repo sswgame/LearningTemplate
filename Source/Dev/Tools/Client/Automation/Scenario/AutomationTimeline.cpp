@@ -6,6 +6,8 @@
 #include "Core/Base/Constants.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
+
 #include <algorithm>
 
 namespace sw
@@ -163,23 +165,6 @@ namespace sw
 
     const utf8* AutomationTimeline::getTypeKey( AutomationFrameType type )
     {
-        switch ( type )
-        {
-            case AutomationFrameType::Start:
-                return "start";
-            case AutomationFrameType::BackgroundHold:
-                return "backgroundHold";
-            case AutomationFrameType::ConditionHold:
-                return "held";
-            case AutomationFrameType::StepRan:
-                return "step";
-            case AutomationFrameType::ScheduledWait:
-                return "scheduledWait";
-            case AutomationFrameType::SimulationOnly:
-                return "simulationOnly";
-            case AutomationFrameType::Count:
-                break;
-        }
-        return "";
+        return getEnumText( type );
     }
 } // namespace sw

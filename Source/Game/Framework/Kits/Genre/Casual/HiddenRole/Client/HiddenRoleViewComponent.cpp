@@ -126,7 +126,7 @@ namespace sw
     {
         const HiddenRolePhase phase = director.getRound().getPhase();
         if ( phase == HiddenRolePhase::Lobby )
-            return static_cast<int32>( HiddenRoleRole::Vulture ) + 1;
+            return static_cast<int32>( HiddenRoleRole::Count );
         if ( phase == HiddenRolePhase::Meeting )
             return static_cast<int32>( director.getRound().getPlayers().size() ); // 0 은 건너뛰기, 그 뒤는 플레이어 번호(자기 빼고)
         return 0;
@@ -267,7 +267,7 @@ namespace sw
         if ( round.getPhase() == HiddenRolePhase::Lobby )
         {
             statuses.push_back( SW_LOCKEYREF( "HiddenRole", "PickRole" ) );
-            choice = LocalizedText::makeEnumKey( static_cast<HiddenRoleRole>( MathUtil::clamp( _selectedSlot, 0, static_cast<int32>( HiddenRoleRole::Vulture ) ) ) );
+            choice = LocalizedText::makeEnumKey( static_cast<HiddenRoleRole>( MathUtil::clamp( _selectedSlot, 0, static_cast<int32>( HiddenRoleRole::Count ) - 1 ) ) );
         }
         else
         {

@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/String/Name/TagID.h"
 #include "Core/String/Name/hashed_string.h"
@@ -24,17 +25,6 @@ namespace sw
 {
     class XMLNode;
     struct XMLSourceText;
-
-    /** @brief 규칙 조건의 종류입니다. */
-    enum class AppearanceRuleConditionType : uint8
-    {
-        TargetTag = 0, ///< `target` 슬롯(주인)의 보이는 외형이 태그(하위 태그 포함)를 가지고 있다
-        AnyTag,        ///< 보이는 외형 중 하나가 태그를 가지고 있다
-        CharacterTag,  ///< 캐릭터가 태그를 가지고 있다
-        Occupied,      ///< 슬롯에 보이는 장비가 있다(점유 처리 뒤)
-        BodyShape,     ///< 체형이 목록에 있는 것 중 하나다
-        BodyType,      ///< 몸 종류가 목록에 있는 것 중 하나다
-    };
 
     /** @brief 규칙 동작의 종류입니다. */
     ENUM()
@@ -70,12 +60,10 @@ namespace sw
      */
     struct SW_GAME_API AppearanceRuleCondition
     {
-        ConditionExpr               _expr{};
-        vector<hashed_string>       _names{};  ///< BodyShape, BodyType 에서 쓴다
-        hashed_string               _target{}; ///< TargetTag, Occupied 에서 쓴다
-        TagID                       _tag{};
-        AppearanceRuleConditionType _type{ AppearanceRuleConditionType::AnyTag };
-        uint8                       _bNegate{ SW_FALSE };
+        ConditionExpr _expr{};
+        string        _question{}; ///< 부정(`!`)을 뺀 식의 글
+        hashed_string _target{};   ///< 묻는 슬롯(주인). 슬롯을 묻지 않는 조건은 비어 있다
+        uint8         _bNegate{ SW_FALSE };
 
         /** @brief 같은 질문이면 true 입니다. 부정 여부는 비교하지 않으며, 서로 배타적인 규칙 짝을 찾는 데 씁니다. */
         bool isSameQuestion( const AppearanceRuleCondition& other ) const;

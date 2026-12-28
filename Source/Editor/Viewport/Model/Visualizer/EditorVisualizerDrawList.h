@@ -49,7 +49,7 @@ namespace sw::editor
         ThemeToken, ///< 값의 `_themeKey`(테마 토큰 이름, 예 `Viewport.Label`) — 확장 시각화가 제 토큰을 쓴다
     };
 
-    /** @brief 그린 선 · 글자를 어느 통계(`EditorVisualizerStats`)에 셀지입니다. 통계는 화면에 실제로 그린 수(근평면에서 다 잘린 것은 빼고)라 그리는 쪽이 센다. */
+    /** @brief 그린 선 · 글자를 셀 통계 칸(`EditorVisualizerStats::_drawnCounts`)입니다. 통계는 화면에 실제로 그린 수(근평면에서 다 잘린 것은 빼고)라 그리는 쪽이 센다. */
     enum class EditorVisualizerStatSlot : uint8
     {
         None,
@@ -61,6 +61,7 @@ namespace sw::editor
         AISense,
         AIPath,
         AIState,
+        Count,
     };
 
     /** @brief 월드 선분 하나입니다. */

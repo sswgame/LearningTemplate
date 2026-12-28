@@ -50,7 +50,7 @@ namespace sw
                 io.value( order._buildCell );
                 io.value( order._targetUnit );
                 io.value( order._arriveRadius );
-                io.enumValue( order._type, RTSOrderType::Enter );
+                io.enumValue( order._type );
                 io.flag( bFlowField );
                 io.value( order._origin );
                 io.validate( 0.0f <= order._arriveRadius );
@@ -107,12 +107,12 @@ namespace sw
                 io.value( unit._kills );
                 io.value( unit._cargoResource );
                 io.validate( unit._cargoResource.empty() || pCatalog->getRules().hasResource( unit._cargoResource ) );
-                io.enumValue( unit._gatherPhase, RTSGatherPhase::Returning );
+                io.enumValue( unit._gatherPhase );
                 io.value( unit._bAlive );
                 io.value( unit._bHasRally );
                 io.value( unit._bSupplyBlocked );
                 io.value( unit._charge );
-                io.enumValue( unit._stance, RTSStance::Passive );
+                io.enumValue( unit._stance );
                 io.value( unit._container );
                 io.value( unit._bOpen );
                 io.validate( unit._bAlive == SW_FALSE || unit._pDef != nullptr );
@@ -2319,6 +2319,10 @@ namespace sw
             case RTSOrderType::Build:
             {
                 updateBuild( unit, order, deltaTime );
+                return;
+            }
+            case RTSOrderType::Count:
+            {
                 return;
             }
         }

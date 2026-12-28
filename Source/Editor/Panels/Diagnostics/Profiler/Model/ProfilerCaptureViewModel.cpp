@@ -100,9 +100,9 @@ namespace sw::editor
         return ProcessRoots::get()._output.join( "Profiler" ).join( "ProfilerCapture.txt" );
     }
 
-    void ProfilerCaptureViewModel::setSort( ProfilerSortColumn column, SortOrder order )
+    void ProfilerCaptureViewModel::setSort( float64 ProfilerScopeRow::* pSortValue, SortOrder order )
     {
-        _rowQuery._sortColumn = column;
+        _rowQuery._pSortValue = pSortValue;
         _rowQuery._sortOrder  = order;
     }
 

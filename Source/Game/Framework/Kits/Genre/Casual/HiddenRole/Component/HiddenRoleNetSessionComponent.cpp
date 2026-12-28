@@ -45,7 +45,7 @@ namespace sw
         }
         for ( const SeatAction& action : server.takeActions() )
         {
-            if ( action._action > static_cast<uint32>( HiddenRoleCommand::Vote ) )
+            if ( action._action >= static_cast<uint32>( HiddenRoleCommand::Count ) )
                 continue; // 모르는 명령은 버린다
             // 그 때에 할 수 없는 명령은 규칙이 거절한다 — 클라이언트의 판이 늦은 것이라 알리지 않는다
             (void)pDirector->executeCommand( action._seat, static_cast<HiddenRoleCommand>( action._action ), action._argument );

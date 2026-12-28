@@ -24,7 +24,7 @@ namespace sw::editor
     class AssetWriter;
 
     class DocumentEditRecorder;
-    /** @brief 프레임 사각형의 가장자리 하나입니다(아틀라스 위에서 끌어 고친다). */
+    /** @brief 프레임 사각형의 가장자리 하나입니다(아틀라스 위에서 끌어 고친다). 값은 경계 `float4{ 왼쪽, 위, 오른쪽, 아래 }` 의 성분 번호이고, 짝수가 가로로 움직인다. */
     enum class SpriteFrameEdge : uint8
     {
         Left = 0,

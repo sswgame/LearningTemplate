@@ -52,7 +52,7 @@ SW_TEST_CASE( LaneBattleNetTest, CommandBodyRoundTripAndRejects )
     SW_EXPECT_NEAR( 12.5f, read._point._x, 0.001f );
 
     sw::BitWriter unknown;
-    unknown.writeBits( static_cast<uint32>( sw::LaneCommandType::Guard ) + 1u, 4 );
+    unknown.writeBits( static_cast<uint32>( sw::LaneCommandType::Count ), 4 );
     for ( int32 word = 0; word < 8; ++word )
     {
         unknown.writeUint32( 0 );

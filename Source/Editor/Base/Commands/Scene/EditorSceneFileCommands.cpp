@@ -324,7 +324,7 @@ namespace sw::editor
     {
         if ( EditorSceneFileCommandsInternal::isPlayStoppedForSceneFile() == false )
             return false;
-        if ( AssetWriter::warnIfReadOnly( absPath, AssetWriteType::Save ) )
+        if ( AssetWriter::warnIfReadOnly( absPath, SW_LOCKEY( "EdCommon", "SaveRefusedTitle" ) ) )
             return false;
         return finishSave( editor::getSubsystem<SceneSubsystem>().saveActiveSceneAs( absPath ), absPath.str() );
     }

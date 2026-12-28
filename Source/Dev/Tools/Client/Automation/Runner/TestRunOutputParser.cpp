@@ -13,6 +13,7 @@
 
 #include "Engine/System/Subsystem/EngineDevArguments.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestResultLine.h"
 
@@ -72,18 +73,7 @@ namespace sw
 
     const utf8* TestRunCaseResult::getStateText() const
     {
-        switch ( _state )
-        {
-            case TestRunCaseState::Passed:
-                return "OK";
-            case TestRunCaseState::Skipped:
-                return "SKIPPED";
-            case TestRunCaseState::Failed:
-                return "FAILED";
-            case TestRunCaseState::Running:
-                break;
-        }
-        return "DID NOT FINISH";
+        return getEnumText( _state );
     }
 
     void TestRunOutputParser::collectResults( const vector<string>& lines, vector<TestRunCaseResult>& outResults )

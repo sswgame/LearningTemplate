@@ -3,6 +3,7 @@
 #include "Game/Framework/Runtime/World/Environment/WeatherSceneWriter.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Math/BitUtil.h"
 #include "Core/Math/Color.h"
 #include "Core/Math/MathUtil.h"
@@ -29,10 +30,9 @@ namespace sw
     {
         struct WeatherSceneWriterInternal
         {
-            static constexpr uint32 kTargetCount = static_cast<uint32>( WeatherSceneTarget::WindBodyPush ) + 1u; ///< 마지막 대상 다음
-            static_assert( kTargetCount <= 8, "the bound target mask is 8 bits" );
+            static_assert( kEnumCount<WeatherSceneTarget> <= 8, "the bound target mask is 8 bits" );
 
-            static constexpr uint8 makeBit( uint32 target ) { return static_cast<uint8>( BitUtil::bit( target ) ); }
+            static constexpr uint8 makeBit( WeatherSceneTarget target ) { return static_cast<uint8>( BitUtil::bit( static_cast<uint32>( target ) ) ); }
 
             /** @brief 두 색조를 @p blend(0 = from, 1 = to)로 섞습니다. */
             static WeatherColorKey blendColor( const WeatherColorKey& from, const WeatherColorKey& to, float32 blend )
@@ -84,7 +84,7 @@ namespace sw
         _soundStates.assign( pCatalog->getSoundBindings().size(), SoundState{} );
         for ( const WeatherSceneBinding& binding : pCatalog->getSceneBindings() )
         {
-            _boundTargetMask = static_cast<uint8>( _boundTargetMask | WeatherSceneWriterInternal::makeBit( static_cast<uint32>( binding._target ) ) );
+            _boundTargetMask = static_cast<uint8>( _boundTargetMask | WeatherSceneWriterInternal::makeBit( binding._target ) );
         }
     }
 
@@ -187,6 +187,10 @@ namespace sw
                 }
                 break;
             }
+            case WeatherSceneTarget::Count:
+            {
+                break;
+            }
         }
     }
 
@@ -194,10 +198,10 @@ namespace sw
     {
         if ( _pCatalog == nullptr )
             return;
-        for ( uint32 target = 0; target < WeatherSceneWriterInternal::kTargetCount; ++target )
+        for ( const WeatherSceneTarget target : EnumRange<WeatherSceneTarget>{} )
         {
             if ( ( _boundTargetMask & WeatherSceneWriterInternal::makeBit( target ) ) != 0 )
-                writeScale( manager, static_cast<WeatherSceneTarget>( target ), computeScale( *_pCatalog, weather, static_cast<WeatherSceneTarget>( target ) ) );
+                writeScale( manager, target, computeScale( *_pCatalog, weather, target ) );
         }
         if ( _bHasColorKey == SW_TRUE )
             writeColor( manager, computeColor( *_pCatalog, weather, hour ) );
@@ -245,10 +249,11 @@ namespace sw
             if ( state._bPlaying == SW_TRUE )
                 GameSound::stop( state._playingID, ISoundPlayer::kEventFade );
         }
-        for ( uint32 target = 0; pManager != nullptr && target < WeatherSceneWriterInternal::kTargetCount; ++target )
+        for ( const WeatherSceneTarget target : EnumRange<WeatherSceneTarget>{} )
         {
-            if ( ( _boundTargetMask & WeatherSceneWriterInternal::makeBit( target ) ) != 0 )
-                writeScale( *pManager, static_cast<WeatherSceneTarget>( target ), 1.0f );
+            const bool bBound = ( _boundTargetMask & WeatherSceneWriterInternal::makeBit( target ) ) != 0;
+            if ( pManager != nullptr && bBound )
+                writeScale( *pManager, target, 1.0f );
         }
         if ( pManager != nullptr && _bHasColorKey == SW_TRUE )
             writeColor( *pManager, WeatherColorKey{} );

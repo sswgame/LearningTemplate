@@ -29,7 +29,7 @@ namespace sw
         MapValue,
     };
 
-    /** @brief 원소 하나 · 컨테이너 하나를 읽은 결과입니다. 뒤로 갈수록 나쁩니다(`ContainerVisitor::mergeResult`). */
+    /** @brief 원소 하나 · 컨테이너 하나를 읽은 결과입니다. 뒤로 갈수록 나쁘고(`ContainerVisitor::mergeResult`), `StreamBroken` 부터는 읽기를 멈춥니다(`shouldStopReading`). */
     ENUM()
     enum class ContainerReadResult : uint8
     {
@@ -37,14 +37,13 @@ namespace sw
         FieldFailed,    ///< 일부 원소 · 항목을 못 읽었습니다 — 그것만 빼고 다음 자리로 갔습니다(칸은 실패로 알린다).
         StreamBroken,   ///< 다음 자리를 모릅니다 — 읽기를 멈췄습니다.
         ObjectRejected, ///< 원소 안에 객체째 실패여야 할 것이 있었습니다(`FieldReadResult::ObjectRejected`) — 읽기를 멈췄습니다. 칸 실패로 낮추지 않습니다.
-        Count,
     };
 
     /**
      * @brief 필드 하나(구조체 칸이면 그 안의 객체 하나)를 읽은 결과입니다. 읽지 못한 필드를 넘기고 이어 읽는 읽기(소프트)가 두 실패를 가릅니다.
      * @details `FieldFailed` 는 그 필드만 읽기 전 값으로 되돌리고 orphan 으로 넘기며, `ObjectRejected` 는 넘기지 않고 객체째 실패합니다.
      *          예전에는 둘 다 `bool` 의 false 였다. 그래서 컨테이너 원소인 구조체 안의 금지된 필드가 칸 실패로 내려와 orphan 으로 넘어갔다.
-     *          받는 쪽은 `switch` 로 세 값을 다 다룬다(`default` 없이 — 값이 늘면 빌드가 멈춘다).
+     *          뒤로 갈수록 나쁘다. 받는 쪽은 `Read` 와 제가 넘길 수 있는 `FieldFailed` 만 고르고 나머지는 그대로 올린다 — 값을 더해도 받는 쪽을 고치지 않는다.
      */
     ENUM()
     enum class FieldReadResult : uint8

@@ -42,7 +42,7 @@ namespace sw
                 for ( const ScheduleConditionClause clause : EnumRange<ScheduleConditionClause>{} )
                 {
                     if ( result.hasFailed( clause ) )
-                        inoutText.appendFormat( " [%# failed]", toString( clause ) );
+                        inoutText.appendFormat( " [%# failed]", getEnumText( clause ) );
                 }
             }
         };

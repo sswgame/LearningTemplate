@@ -355,7 +355,7 @@ namespace sw
     {
         if ( action.empty() || callback.isBound() == false )
             return {};
-        return getOrCreateAction( action )._onPhaseArray[static_cast<size_t>( phase )].add( callback );
+        return getOrCreateAction( action )._onPhaseArray[phase].add( callback );
     }
 
     Subscription InputMap::bindVector2DCallback( const hashed_string& action, const Vector2DCallbackDelegate& callback )
@@ -2123,7 +2123,7 @@ namespace sw
 
         // 페이즈 델리게이트 디스패치(Phase) — 지금 단계의 목록만 부른다
         if ( actionEntry._state._currentPhase != ActionPhase::None )
-            actionEntry._onPhaseArray[static_cast<size_t>( actionEntry._state._currentPhase )].broadcast();
+            actionEntry._onPhaseArray[actionEntry._state._currentPhase].broadcast();
 
         // 2D 벡터 델리게이트 디스패치
         const bool bHasValue = actionEntry._state._currentValue._x != 0.0f || actionEntry._state._currentValue._y != 0.0f;

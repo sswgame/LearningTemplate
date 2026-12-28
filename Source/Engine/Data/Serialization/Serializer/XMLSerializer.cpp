@@ -499,55 +499,39 @@ namespace sw
                     if ( PropertySerializer::shouldSerializeProperty( typeInfo, prop, context ) == false )
                         return ReflectVisitFlow::Continue;
 
-                    const ValueAddress propValue{ field._pValue }; // 걷기가 이미 구한 값 주소다
-                    const bool         bSkipsEmpty = prop._metadata->hasFlag( PropertyMetadataFlag::SkipIfEmpty ) && context.shouldWriteEmptyValues() == false;
-                    switch ( PropertySerializer::classifyProperty( prop ) )
+                    const ValueAddress          propValue{ field._pValue }; // 걷기가 이미 구한 값 주소다
+                    const bool                  bSkipsEmpty = prop._metadata->hasFlag( PropertyMetadataFlag::SkipIfEmpty ) && context.shouldWriteEmptyValues() == false;
+                    const PropertyFieldCategory category    = PropertySerializer::classifyProperty( prop );
+                    if ( category == PropertyFieldCategory::Container )
                     {
-                        case PropertyFieldCategory::BitField:
-                        case PropertyFieldCategory::KeyUnitDuration:
-                        {
-                            // 불리언 글 · 칸의 `Units` 로 센 수다(`formatPropertyText`).
-                            backend.writeAttribute( prop._name.c_str(), PropertySerializer::formatPropertyText( prop, instance, context ).c_str() );
-                            break;
-                        }
-                        case PropertyFieldCategory::Optional:
-                        {
-                            // optional 은 원소를 속성 하나로 쓰고, 빈 값은 쓰지 않는다(읽기가 없는 속성을 빈 값으로 받는다).
-                            if ( PropertySerializer::isOptionalEmpty( prop, instance ) == false )
-                                backend.writeAttribute( prop._name.c_str(), PropertySerializer::formatPropertyText( prop, instance, context ).c_str() );
-                            break;
-                        }
-                        case PropertyFieldCategory::Container:
-                        {
-                            // 프로퍼티 이름이 곧 컨테이너 요소다. 그 안에 원소들이 들어간다.
-                            if ( bSkipsEmpty && prop._container._pWrapper->getSize( propValue.get() ) == 0 )
-                                break; // 글 칸과 같은 규칙 — 스키마가 생략을 허락한 빈 목록은 쓰지 않는다
-                            backend.beginMap( prop._name.c_str() );
-                            const NestedContainerInfo& shape = prop._container;
-                            ContainerWriter            writer( backend, context, shape );
-                            ContainerVisitor::write( propValue, shape, writer, context );
-                            backend.endMap();
-                            break;
-                        }
-                        case PropertyFieldCategory::Value:
-                        {
-                            const TypeInfo* pNestedType = ValueSerializer::findNestedObjectType( prop._typeName, prop.findValueBinding(), context );
-                            if ( pNestedType != nullptr )
-                            {
-                                backend.beginMap( prop._name.c_str() );
-                                writeXMLProperties( ObjectAddress{ propValue.get() }, *pNestedType, backend, context );
-                                backend.endMap();
-                                break;
-                            }
-                            StringBuilder<constant::buffer::kMax8192> ss;
-                            ValueSerializer::valueToText( ss, propValue, prop._typeName, context, prop.findValueBinding() );
-                            // 기본은 "모두 쓴다" 이다. 그래야 파일에 없음과 명시적으로 비어 있음이
-                            // 구분된다. 생략해도 좋다고 스키마가 선언한 필드만 비었을 때 뺀다.
-                            if ( bSkipsEmpty == false || ss.size() != 0 )
-                                backend.writeAttribute( prop._name.c_str(), ss.c_str() );
-                            break;
-                        }
+                        // 프로퍼티 이름이 곧 컨테이너 요소다. 그 안에 원소들이 들어간다.
+                        if ( bSkipsEmpty && prop._container._pWrapper->getSize( propValue.get() ) == 0 )
+                            return ReflectVisitFlow::Continue; // 글 칸과 같은 규칙 — 스키마가 생략을 허락한 빈 목록은 쓰지 않는다
+                        backend.beginMap( prop._name.c_str() );
+                        const NestedContainerInfo& shape = prop._container;
+                        ContainerWriter            writer( backend, context, shape );
+                        ContainerVisitor::write( propValue, shape, writer, context );
+                        backend.endMap();
+                        return ReflectVisitFlow::Continue;
                     }
+                    const TypeInfo* const pNestedType =
+                        category == PropertyFieldCategory::Value ? ValueSerializer::findNestedObjectType( prop._typeName, prop.findValueBinding(), context ) : nullptr;
+                    if ( pNestedType != nullptr )
+                    {
+                        backend.beginMap( prop._name.c_str() );
+                        writeXMLProperties( ObjectAddress{ propValue.get() }, *pNestedType, backend, context );
+                        backend.endMap();
+                        return ReflectVisitFlow::Continue;
+                    }
+                    // 그 밖의 칸은 속성 하나다. 갈래마다의 글은 `formatPropertyText` 가 정한다. 빈 optional 은 쓰지 않는다(읽기가 없는 속성을 빈 값으로 받는다).
+                    if ( PropertySerializer::isOptionalEmpty( prop, instance ) )
+                        return ReflectVisitFlow::Continue;
+                    const string text = PropertySerializer::formatPropertyText( prop, instance, context );
+                    // 기본은 "모두 쓴다" 이다. 그래야 파일에 없음과 명시적으로 비어 있음이
+                    // 구분된다. 생략해도 좋다고 스키마가 선언한 필드만 비었을 때 뺀다.
+                    const bool bSkipped = bSkipsEmpty && category == PropertyFieldCategory::Value && text.empty();
+                    if ( bSkipped == false )
+                        backend.writeAttribute( prop._name.c_str(), text.c_str() );
                     return ReflectVisitFlow::Continue;
                 } );
             }
@@ -555,18 +539,10 @@ namespace sw
             /** @brief 칸이 원소로 적히면(컨테이너 · 중첩 구조체) true, 속성으로 적히면 false 입니다. 쓰기(`writeXMLProperties`) · 읽기(`readXMLIntoInstance`)가 고르는 순서와 같습니다. */
             static bool isElementProperty( const PropertyInfo& prop, const SerializeContext& context )
             {
-                switch ( PropertySerializer::classifyProperty( prop ) )
-                {
-                    case PropertyFieldCategory::BitField:
-                    case PropertyFieldCategory::Optional:
-                    case PropertyFieldCategory::KeyUnitDuration:
-                        return false;
-                    case PropertyFieldCategory::Container:
-                        return true;
-                    case PropertyFieldCategory::Value:
-                        return ValueSerializer::findNestedObjectType( prop._typeName, prop.findValueBinding(), context ) != nullptr;
-                }
-                return false;
+                const PropertyFieldCategory category = PropertySerializer::classifyProperty( prop );
+                if ( category == PropertyFieldCategory::Container )
+                    return true;
+                return category == PropertyFieldCategory::Value && ValueSerializer::findNestedObjectType( prop._typeName, prop.findValueBinding(), context ) != nullptr;
             }
 
             /**

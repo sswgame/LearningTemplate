@@ -132,7 +132,7 @@ namespace sw
             return;
         }
         const UserSettingSetResult result = _pSettings->setPendingBinding( _settingID, _capturedSlotText, UserSettingBindingPolicy::Reject );
-        if ( result != UserSettingSetResult::Accepted && result != UserSettingSetResult::Unchanged )
+        if ( UserSettingsSchema::isTaken( result ) == false )
             SW_LOG_WARNING_ID( "KeyRebindScreen.KeyBindingNotAccepted", "[UI] Key binding '%#' for '%#' was not accepted", _capturedSlotText.c_str(), _settingID.c_str() );
         close();
     }

@@ -34,27 +34,6 @@ namespace sw::editor
             {
                 return static_cast<float64>( SampleStats::findNearestRankPercentile( sortedList, percent ).value_or( kNoSample ) );
             }
-
-            /** @brief 열의 값입니다. 이름 열은 따로 비교합니다. */
-            static float64 getColumnValue( const ProfilerScopeRow& row, ProfilerSortColumn column )
-            {
-                switch ( column )
-                {
-                    case ProfilerSortColumn::Name:
-                        return 0.0;
-                    case ProfilerSortColumn::Last:
-                        return row._last;
-                    case ProfilerSortColumn::Average:
-                        return row._average;
-                    case ProfilerSortColumn::P50:
-                        return row._p50;
-                    case ProfilerSortColumn::P99:
-                        return row._p99;
-                    case ProfilerSortColumn::Max:
-                        return row._max;
-                }
-                return 0.0;
-            }
         };
     } // namespace
 
@@ -146,15 +125,15 @@ namespace sw::editor
         }
         outRows.resize( rowCount );
 
-        const ProfilerSortColumn column = query._sortColumn;
-        const SortOrder          order  = query._sortOrder;
-        VectorUtil::sort<SortStability::Stable>( outRows, [column, order]( const ProfilerScopeRow& left, const ProfilerScopeRow& right )
+        float64 ProfilerScopeRow::* const pSortValue = query._pSortValue;
+        const SortOrder                   order      = query._sortOrder;
+        VectorUtil::sort<SortStability::Stable>( outRows, [pSortValue, order]( const ProfilerScopeRow& left, const ProfilerScopeRow& right )
         {
             const ProfilerScopeRow& lhs = order == SortOrder::Descending ? right : left;
             const ProfilerScopeRow& rhs = order == SortOrder::Descending ? left : right;
-            if ( column == ProfilerSortColumn::Name )
+            if ( pSortValue == nullptr )
                 return lhs._name < rhs._name;
-            return ProfilerScopeHistoryInternal::getColumnValue( lhs, column ) < ProfilerScopeHistoryInternal::getColumnValue( rhs, column );
+            return lhs.*pSortValue < rhs.*pSortValue;
         } );
     }
 
@@ -245,7 +224,7 @@ namespace sw::editor
                 continue;
             const vector<string_view> columns = StringUtil::split( line, "\t", StringUtil::kSplitDropEmpty );
             uint64                    type{ 0 };
-            const bool                bMalformedTrackLine = columns.size() != 3 || StringUtil::parseUint64( columns[0], type ) == false || type > static_cast<uint64>( ProfilerScopeType::Counter );
+            const bool                bMalformedTrackLine = columns.size() != 3 || StringUtil::parseUint64( columns[0], type ) == false || type >= static_cast<uint64>( ProfilerScopeType::Count );
             if ( bMalformedTrackLine )
                 return false;
             ScopeTrack track;

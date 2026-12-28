@@ -210,11 +210,7 @@ namespace sw::editor
                 rules._scope = EditorPropertyGridScope::FocusedPreview;
                 break;
             }
-            case InspectorContent::NothingSelected:
-            case InspectorContent::NoActiveScene:
-            case InspectorContent::SelectionGone:
-            case InspectorContent::PreviewEmpty:
-            case InspectorContent::ImportParams:
+            default: // 나머지는 컴포넌트 카드가 없다
             {
                 break;
             }
@@ -552,25 +548,6 @@ namespace sw::editor
         {
             (void)EditorInspectorCommands::applyToOuterPrefab( &object ); // 실패는 프리팹 저장이 알린다
         } );
-    }
-
-    const utf8* InspectorViewModel::getPrefabActionTooltipKey( InspectorPrefabAction action )
-    {
-        switch ( action )
-        {
-            case InspectorPrefabAction::Apply:
-                return SW_LOCKEYREF( "EditorInspector", "ApplyToPrefab" );
-            case InspectorPrefabAction::Revert:
-                return SW_LOCKEYREF( "EditorInspector", "RevertToPrefab" );
-            case InspectorPrefabAction::Unlink:
-                return SW_LOCKEYREF( "EditorInspector", "UnlinkPrefab" );
-            case InspectorPrefabAction::ApplyToOuter:
-                return SW_LOCKEYREF( "EditorInspector", "ApplyToOuterPrefab" );
-            case InspectorPrefabAction::Count:
-                break;
-        }
-        SW_ASSERT( false && "InspectorPrefabAction out of range" );
-        return "";
     }
 
     void InspectorViewModel::applyInstanceOverrides()

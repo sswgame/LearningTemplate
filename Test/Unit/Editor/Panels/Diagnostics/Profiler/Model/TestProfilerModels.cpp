@@ -331,7 +331,7 @@ SW_TEST_CASE( ProfilerScopeHistoryTest, QueryFiltersTypeNameAndSorts )
 
     ProfilerRowQuery         query;
     vector<ProfilerScopeRow> rows;
-    query._sortColumn = ProfilerSortColumn::Last;
+    query._pSortValue = &ProfilerScopeRow::_last;
     history.makeRows( query, rows );
     SW_REQUIRE_EQUAL( size_t{ 2 }, rows.size() );
     SW_EXPECT_TRUE( rows[0]._name == "Beta" );
@@ -340,7 +340,7 @@ SW_TEST_CASE( ProfilerScopeHistoryTest, QueryFiltersTypeNameAndSorts )
     history.makeRows( query, rows );
     SW_EXPECT_TRUE( rows[0]._name == "Alpha" );
 
-    query._sortColumn = ProfilerSortColumn::Name;
+    query._pSortValue = nullptr; // 이름 열
     history.makeRows( query, rows );
     SW_EXPECT_TRUE( rows[0]._name == "Alpha" );
     query._sortOrder = SortOrder::Descending;

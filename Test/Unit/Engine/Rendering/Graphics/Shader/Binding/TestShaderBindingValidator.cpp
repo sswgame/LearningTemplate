@@ -34,11 +34,15 @@ namespace
         }
 
         /** @brief 리소스 하나만 있는 리플렉션의 위반 수입니다. */
-        static uint32 validateOne( RHIBackend format, const utf8* pName, const utf8* pType, uint32 space, uint32 bindPoint, uint32 bindCount = 0 )
+        static uint32 validateOne( RHIBackend format, const utf8* pName, ShaderBindingType type, uint32 space, uint32 bindPoint, uint32 bindCount = 0 )
         {
             ShaderReflectionData reflection;
-            addResource( reflection, pName, pType, space, bindPoint, bindCount );
+            test::ShaderTestReflection::addResource( reflection, pName, type, space, bindPoint, bindCount );
             return ShaderBindingValidator::validate( reflection, format, "", "Test" );
+        }
+        static uint32 validateOne( RHIBackend format, const utf8* pName, const utf8* pType, uint32 space, uint32 bindPoint, uint32 bindCount = 0 )
+        {
+            return validateOne( format, pName, test::ShaderTestReflection::toType( pType ), space, bindPoint, bindCount );
         }
 
         static void addVertexInput( ShaderReflectionData& reflection, const utf8* pSemantic, uint32 semanticIndex, uint32 location )
@@ -109,29 +113,6 @@ namespace
             return reflection._constantBuffers.back();
         }
 
-        static const utf8* getLabelOf( ShaderBindingType type )
-        {
-            switch ( type )
-            {
-                case ShaderBindingType::ConstantBuffer:
-                    return "ConstantBuffer";
-                case ShaderBindingType::Texture:
-                    return "Texture";
-                case ShaderBindingType::Sampler:
-                    return "Sampler";
-                case ShaderBindingType::StructuredBuffer:
-                    return "StructuredBuffer";
-                case ShaderBindingType::RwStructuredBuffer:
-                    return "RWStructuredBuffer";
-                case ShaderBindingType::RwTexture:
-                    return "RWTexture";
-                case ShaderBindingType::Unknown:
-                case ShaderBindingType::Count:
-                    return "OtherResource";
-            }
-            return "OtherResource";
-        }
-
         static const ShaderReservedLocation& getLocationOf( const ShaderReservedBinding& reserved, RHIBackend format )
         {
             switch ( format )
@@ -182,7 +163,7 @@ SW_TEST_CASE( ShaderBindingValidatorTest, EveryReservedEntryPassesAtItsLocation 
             const ShaderReservedLocation& location = Util::getLocationOf( reserved, format );
             if ( location._bDeclared == false )
                 continue;
-            const uint32 issueCount = Util::validateOne( format, reserved._name.c_str(), Util::getLabelOf( reserved._type ), location._space, location._bind );
+            const uint32 issueCount = Util::validateOne( format, reserved._name.c_str(), reserved._type, location._space, location._bind );
             SW_EXPECT_TRUE_MSG( issueCount == 0, reserved._name.c_str() );
         }
     }

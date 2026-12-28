@@ -337,7 +337,7 @@ namespace sw
             io.value( unit._unitID );
             io.value( unit._squadSlot );
             io.valueAs<int8>( unit._team );
-            io.enumValue( unit._order, ConquestOrder::Charge );
+            io.enumValue( unit._order );
             io.flag( unit._bAlive );
             io.flag( unit._bPlanted );
             const bool bKnownAndAlive = unit._pDef != nullptr && unit._bAlive == SW_TRUE;

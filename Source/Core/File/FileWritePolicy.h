@@ -21,6 +21,7 @@ namespace sw
     {
         Apply     = 0, ///< 어긋난 결과를 다시 만들어 쓴다
         CheckOnly = 1, ///< 아무 파일도 쓰지 않고 어긋난 것만 보고한다(테스트 · CI)
+        Count,
     };
 
     class FileWriteTarget;

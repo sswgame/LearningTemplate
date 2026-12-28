@@ -354,30 +354,6 @@ namespace sw
             {
                 return bValue ? 1.0 : 0.0;
             }
-
-            /** @brief 산술 하나입니다. 값이 없음(NaN)은 그대로 퍼지고, 0 으로 나누면 값이 없음입니다. */
-            static float64 computeArithmetic( ConditionOpCode op, float64 lhs, float64 rhs )
-            {
-                switch ( op )
-                {
-                    case ConditionOpCode::Add:
-                        return lhs + rhs;
-                    case ConditionOpCode::Subtract:
-                        return lhs - rhs;
-                    case ConditionOpCode::Multiply:
-                        return lhs * rhs;
-                    case ConditionOpCode::Divide:
-                        return rhs == 0.0 ? std::nan( "" ) : lhs / rhs;
-                    case ConditionOpCode::PushNumber:
-                    case ConditionOpCode::Call:
-                    case ConditionOpCode::Not:
-                    case ConditionOpCode::And:
-                    case ConditionOpCode::Or:
-                    case ConditionOpCode::Compare:
-                        return std::nan( "" );
-                }
-                return std::nan( "" );
-            }
         };
     } // namespace
 
@@ -501,13 +477,29 @@ namespace sw
                     stacks[top - 1] = Internal::toNumber( CompareOpInfo::evaluate( instruction._compare, stacks[top - 1], stacks[top], kEqualTolerance ) );
                     break;
                 }
+                // 산술: 값이 없음(NaN)은 그대로 퍼지고, 0 으로 나누면 값이 없음이다.
                 case ConditionOpCode::Add:
+                {
+                    --top;
+                    stacks[top - 1] += stacks[top];
+                    break;
+                }
                 case ConditionOpCode::Subtract:
+                {
+                    --top;
+                    stacks[top - 1] -= stacks[top];
+                    break;
+                }
                 case ConditionOpCode::Multiply:
+                {
+                    --top;
+                    stacks[top - 1] *= stacks[top];
+                    break;
+                }
                 case ConditionOpCode::Divide:
                 {
                     --top;
-                    stacks[top - 1] = Internal::computeArithmetic( instruction._opCode, stacks[top - 1], stacks[top] );
+                    stacks[top - 1] = stacks[top] == 0.0 ? std::nan( "" ) : stacks[top - 1] / stacks[top];
                     break;
                 }
             }

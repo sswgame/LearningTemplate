@@ -65,11 +65,7 @@ namespace sw
                         completion._result = logic.recoverOwned( now, done._changedList );
                         break;
                     }
-                    case TradeOperation::Respond:
-                    case TradeOperation::SetOffer:
-                    case TradeOperation::Lock:
-                    case TradeOperation::Confirm:
-                    case TradeOperation::Cancel:
+                    default: // 나머지는 열린 거래에 내는 명령이다
                     {
                         completion._result = logic.applyCommand( input._tradeID, input._command, now, completion._snapshot, completion._ledger );
                         break;

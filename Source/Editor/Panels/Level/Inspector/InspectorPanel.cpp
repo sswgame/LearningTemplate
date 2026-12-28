@@ -423,29 +423,24 @@ namespace sw::editor
         ImGui::SameLine();
         ImGui::TextDisabled( "%s", _state._prefabPath.c_str() );
 
-        const auto drawPrefabTooltip = []( InspectorPrefabAction action )
-        {
-            const utf8* const pKey = InspectorViewModel::getPrefabActionTooltipKey( action );
-            EditorWidgets::drawTooltip( LocalizedText::find( pKey, pKey ) );
-        };
         if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdText", "ApplyToPrefab" ) } ) )
             _viewModel.applyToPrefab( _state._objectID );
-        drawPrefabTooltip( InspectorPrefabAction::Apply );
+        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInspector", "ApplyToPrefab" ) );
 
         if ( EditorWidgets::drawInlineButton( { EditorButtonType::Text, SW_LOCKEY( "EdText", "RevertToPrefab" ) } ) )
             _viewModel.revertToPrefab( _state._objectID );
-        drawPrefabTooltip( InspectorPrefabAction::Revert );
+        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInspector", "RevertToPrefab" ) );
 
         if ( EditorWidgets::drawInlineButton( { EditorButtonType::Text, SW_LOCKEY( "EdText", "Unlink" ) } ) )
             _viewModel.unlinkPrefab( _state._objectID );
-        drawPrefabTooltip( InspectorPrefabAction::Unlink );
+        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInspector", "UnlinkPrefab" ) );
 
         // 중첩 부품이면 바깥 인스턴스의 프리팹에도 적용할 수 있다 — 부품의 수정이 바깥 프리팹의 노드 오버라이드(`<Part>` 포함)가 된다.
         if ( _state._bHasOuter == SW_TRUE )
         {
             if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdText", "ApplyToOuterPrefab" ) } ) )
                 _viewModel.applyToOuterPrefab( _state._objectID );
-            drawPrefabTooltip( InspectorPrefabAction::ApplyToOuter );
+            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInspector", "ApplyToOuterPrefab" ) );
             ImGui::SameLine();
             ImGui::TextDisabled( "%s: %s", _state._outerName.c_str(), _state._outerPrefabPath.c_str() );
         }

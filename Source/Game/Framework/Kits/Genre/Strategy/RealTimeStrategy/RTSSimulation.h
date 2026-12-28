@@ -119,6 +119,7 @@ namespace sw
         Hold,       ///< 제자리를 지키며 사거리 안의 적만 공격한다
         Patrol,     ///< 두 지점을 공격 이동으로 오간다(끝나지 않는다)
         Enter,      ///< 건물 · 수송에 탄다. 공병 · 첩보원이면 적 건물에 들어가 일한다
+        Count,
     };
 
     /** @brief 유닛의 태세입니다(AoE 의 공격 · 방어 · 공격 안 함). 제자리 지키기는 `RTSOrderType::Hold` 다. */
@@ -128,6 +129,7 @@ namespace sw
         Aggressive = 0, ///< 시야 안의 적을 쫓는다
         Defensive,      ///< 사거리 안의 적만 친다(쫓지 않는다)
         Passive,        ///< 스스로 고르거나 반격하지 않는다(명령한 공격은 한다)
+        Count,
     };
 
     /** @brief 명령 하나입니다. */
@@ -165,6 +167,7 @@ namespace sw
         Waiting, ///< 다른 일꾼이 캐는 중이라 기다린다
         Harvesting,
         Returning,
+        Count,
     };
 
     /** @brief 유닛 하나에 듣는 연구 · 진영 보너스의 합입니다(`RTSUnitDef` 의 Research 칸). */

@@ -497,11 +497,7 @@ namespace sw
                     SW_LOG_INFO_ID( "WesternOutlaw.BountyPaid", "[Western] paid a bounty of %# in %#", lawEvent._value, lawEvent._regionID.c_str() );
                     break;
                 }
-                case LawEvent::Type::Witnessed:
-                case LawEvent::Type::Unwitnessed:
-                case LawEvent::Type::ReportPrevented:
-                case LawEvent::Type::PursuitChanged:
-                case LawEvent::Type::Count:
+                default: // 로그로 남기지 않는 사건
                 {
                     break;
                 }

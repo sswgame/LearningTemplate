@@ -24,6 +24,7 @@ namespace sw
         CatmullRom = 0, ///< 모든 조절점을 지난다(이웃 점으로 접선을 정한다)
         Bezier,         ///< 3차 베지어. 점 열은 [끝점, 손잡이, 손잡이, 끝점, 손잡이, 손잡이, 끝점 …]. 열린 곡선은 3n+1 개, 닫힌 곡선은 3n 개
         Linear,         ///< 꺾은선
+        Count,
     };
 
     /** @brief 곡선 위 한 위치입니다. */
@@ -139,8 +140,8 @@ namespace sw
         const vector<TablePoint>& getTablePoints() const { return _tablePoints; }
 
     private:
-        /** @brief 매개변수를 구간 번호와 그 안의 t 로 나눕니다. */
-        void    splitParameter( float32 parameter, int32& outSegment, float32& outT ) const;
+        /** @brief 매개변수를 그 구간의 식에 넣을 조절점 넷과 그 안의 t 로 나눕니다. 구간의 첫 점은 종류가 정합니다. */
+        void    splitParameter( float32 parameter, float3 ( &outPoints )[4], float32& outT ) const;
         float3  getControlPointWrapped( int32 index ) const;
         float32 findParameterAtDistance( float32 wrappedDistance ) const;
         /**

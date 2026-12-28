@@ -249,7 +249,7 @@ namespace sw
         using Internal                                 = PlatformLoginProviderConfigInternal;
         const optional<PlatformLoginProviderType> type = tryParseEnum<PlatformLoginProviderType>( entry._type );
         if ( type.has_value() == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the login provider has an unknown type (OIDC, AccessTokenProfile, TicketQuery, AppleSignIn)", entry._type } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the login provider has an unknown type (see PlatformLoginProviderType)", entry._type } );
         outSettings._type = *type;
         expected<void> read{};
         switch ( *type )
