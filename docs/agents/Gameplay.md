@@ -86,6 +86,7 @@
 - 게임은 Hub 하나다. 엔진 · GameFramework 기능은 빠짐없이 Hub(허브) 장소 · 미니게임 어딘가에서 쓰이고 시나리오로 확인하며, 아직 쓰는 곳이 없는 기능은 "만들 것" 으로 NEXT 에 배치한다. 참조가 0 인 컴포넌트 · 감시 값 · 개발 명령은 린트 `feature-refs` 가 막는다. 게임 이름 · "대형 오픈월드" 키트는 만들지 않고, 장르 키트는 두 번째 사용처에서 같은 계약이 확인될 때 나눈다.
 - DLC 는 세이브를 깨지 않는 선택 확장이다. 모드는 쿠킹된 데이터만 받는다(외부 모드는 서명 · 권한 먼저). 하우징 구조 시뮬 · 동시 건축 · 비행 · 코드 에디터 · 마켓 · 클라우드 협업 · 멀티 유저 편집은 범위 밖이다.
 - 키트는 모두 링크하고 게임 기능(`GameFeatureSubsystem`)이 등록 · 서비스 바인딩 · 컴포넌트(받는 이름 `GameFeatureReceiverComponent`)만 켜고 끈다(런타임 모듈 로드 · 언로드 금지).
+- 새 미니게임은 `hub.minigames.xml` 줄 · 맵 · 팩 카탈로그 · 입력 레이어 · 디렉터와 뷰 · `<묶음>_slice` 시나리오(이기는 판 · 지는 판) · `hub_portals` 자리를 함께 둔다. 키트에 더하는 규칙은 기본 꺼짐이고, 뽑기는 게임 안 재화만 쓴다.
 - 미니게임의 글꼴 · 색은 정의의 `uiTheme`(UI 테마 목록의 이름)으로 고르고, 화면 · 자막마다 따로 적지 않는다. 사용자가 고른 고대비 테마가 이긴다. 게임이 더하는 테마 · 글꼴 가족은 덮어쓰기 층(본보기 `game/layers/hub/pixel_fonts`)으로 엔진 목록에 얹고, 테마 시트에 글 크기를 적지 않는다(자막 크기 설정이 듣지 않는다).
 - 미니게임 카탈로그는 `ScopedGameFeature::registerCatalog<T>()` 로 받는다. 읽는 종류는 그 켜기 함수 한 곳에만 적고 미니게임 정의에 되적지 않는다(파일은 팩 매니페스트의 `<Data type owner>` 줄). 카탈로그만 거는 키트는 켜기 함수를 쓰지 않고 `SW_GAME_FEATURE( Name, &ScopedGameFeature::activateCatalogFeature<A, B> )` 로 등록한다.
 - 범용 스크립트 VM 대신 `BehaviorTreeAsset` · `ConditionExpr` · `DialogueGraphAsset` · `AnimationGraphPlayer` 에 노드 · 식을 더한다.
