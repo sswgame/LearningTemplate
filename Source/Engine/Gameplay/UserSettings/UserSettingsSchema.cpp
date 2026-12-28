@@ -5,6 +5,8 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/BuildConfig.h"
 #include "Core/Base/EnumUtil.h"
+#include "Core/CommandLine/CommandLine.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
@@ -16,6 +18,7 @@
 #include "Engine/Gameplay/UserSettings/UserSettingsHandlerRegistry.h"
 #include "Engine/Platform/Input/IInputDevice.h"
 
+#include "Foundation/Reflection/ReflectedValue.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
@@ -43,13 +46,6 @@ namespace sw
             static constexpr uint32 kStringVariable  = EnumUtil::bit<uint32>( GlobalVariableType::String );
             static constexpr uint32 kEnumVariable    = EnumUtil::bit<uint32>( GlobalVariableType::Enum );
 
-            /** @brief 설정 종류의 성질 표입니다. 열거자와 같은 목록에서 나와 줄 순서가 열거자 순서다(`getTypeTraits` 가 열거자 값으로 줄을 고른다). */
-            static constexpr UserSettingTypeTraits kTypeTraits[] = {
-#define SW_USER_SETTING_TYPE_TRAITS( id, variableMask, storageType, bNumeric ) { variableMask, UserSettingType::id, UserSettingStorageType::storageType, bNumeric },
-                SW_USER_SETTING_TYPE_LIST( SW_USER_SETTING_TYPE_TRAITS )
-#undef SW_USER_SETTING_TYPE_TRAITS
-            };
-
             /** @brief 숫자를 범위와 눈금에 맞춥니다. 바뀌었으면 true 입니다. */
             static bool fitNumber( const UserSettingDef& def, float64& inoutValue )
             {
@@ -58,6 +54,77 @@ namespace sw
                     inoutValue = def._minValue + MathUtil::round( ( inoutValue - def._minValue ) / def._step ) * def._step;
                 inoutValue = MathUtil::clamp( inoutValue, def._minValue, def._maxValue );
                 return MathUtil::abs( inoutValue - original ) > kClampTolerance;
+            }
+
+            // ------------------------------------------------------------------------------
+            // 종류별 값 정규화 — 성질 표의 칸이다. 받는 @p value 는 앞뒤 공백을 뗀 글이다.
+            // ------------------------------------------------------------------------------
+
+            [[nodiscard]] static UserSettingSetResult normalizeBool( const UserSettingDef& /*def*/, string_view value, string& outValue )
+            {
+                bool bValue{ false };
+                if ( StringUtil::tryParseBool( value, bValue ) == false )
+                    return UserSettingSetResult::Rejected;
+                outValue = bValue ? "true" : "false";
+                return UserSettingSetResult::Accepted;
+            }
+
+            [[nodiscard]] static UserSettingSetResult normalizeInteger( const UserSettingDef& def, string_view value, string& outValue )
+            {
+                float64 number{ 0.0 };
+                if ( StringUtil::parseDouble( value, number ) == false )
+                    return UserSettingSetResult::Rejected;
+                const float64 rounded  = MathUtil::round( number );
+                float64       fitted   = rounded;
+                const bool    bClamped = fitNumber( def, fitted ) || MathUtil::abs( rounded - number ) > kRoundTolerance;
+                outValue               = to_string( MathUtil::roundToInt<int64>( fitted ) );
+                return bClamped ? UserSettingSetResult::Clamped : UserSettingSetResult::Accepted;
+            }
+
+            [[nodiscard]] static UserSettingSetResult normalizeReal( const UserSettingDef& def, string_view value, string& outValue )
+            {
+                float64 number{ 0.0 };
+                if ( StringUtil::parseDouble( value, number ) == false )
+                    return UserSettingSetResult::Rejected;
+                const bool bClamped = fitNumber( def, number );
+                outValue            = to_string( static_cast<float32>( number ) ); // float32 를 거쳐 `0.15000000000000002` 같은 꼬리를 없앤다(최단 왕복 표기)
+                return bClamped ? UserSettingSetResult::Clamped : UserSettingSetResult::Accepted;
+            }
+
+            [[nodiscard]] static UserSettingSetResult normalizeChoice( const UserSettingDef& def, string_view value, string& outValue )
+            {
+                if ( def._optionList.empty() || def._optionProvider.empty() == false )
+                {
+                    // 선택지를 공급자에서 받는 열거형은 여기서 형식만 본다(빈 텍스트는 "자동"). 공급자와 고정 선택지를 함께 적은 설정의 고정 선택지는
+                    // 공급자가 비었을 때의 대체 목록이라, 공급자가 주는 값(모니터 해상도)을 막지 않는다.
+                    outValue = string( value );
+                    return UserSettingSetResult::Accepted;
+                }
+                const UserSettingOption* const pOption = UserSettingOption::find( def._optionList, value );
+                if ( pOption == nullptr )
+                    return UserSettingSetResult::Rejected;
+                outValue = pOption->_value;
+                return UserSettingSetResult::Accepted;
+            }
+
+            [[nodiscard]] static UserSettingSetResult normalizeKeyBinding( const UserSettingDef& /*def*/, string_view value, string& outValue )
+            {
+                if ( value.empty() )
+                {
+                    outValue.clear();
+                    return UserSettingSetResult::Accepted;
+                }
+                InputKey slot;
+                if ( InputKey::tryParse( value, slot ) == false )
+                    return UserSettingSetResult::Rejected;
+                outValue = InputKey::toText( slot );
+                return UserSettingSetResult::Accepted;
+            }
+
+            [[nodiscard]] static UserSettingSetResult normalizeText( const UserSettingDef& /*def*/, string_view value, string& outValue )
+            {
+                outValue = string( value );
+                return UserSettingSetResult::Accepted;
             }
 
             // ------------------------------------------------------------------------------
@@ -117,7 +184,7 @@ namespace sw
                 }
                 // 숫자 설정의 범위는 필수다. 빠지면 칸 기본값 [0, 0] 이 되어 어떤 값이든 0 으로 접히고, `min <= max` 검사는 그것을 걸러 내지 못한다.
                 const bool bRangeWritten = written.isWritten( outDef, outDef._minValue ) && written.isWritten( outDef, outDef._maxValue );
-                if ( UserSettingsSchema::getTypeTraits( outDef._type )._bNumeric && bRangeWritten == false )
+                if ( UserSettingsSchema::getTypeTraits( outDef._type )._valueType == ReflectBuiltinType::Number && bRangeWritten == false )
                 {
                     context.addError( "UserSettingsSchema.NumericSettingNeedsRange", "numeric setting '%#' needs both min and max", outDef._id.c_str() );
                     bOk = false;
@@ -165,7 +232,8 @@ namespace sw
             }
 
             /** @brief 전역 변수 대상(이름, 종류 일치, 실수 변수를 모는 열거형의 targetValue)을 검사합니다. @p pGlobalVariableManager 가 없으면 건너뜁니다. */
-            [[nodiscard]] static bool validateGlobalVariableTarget( const UserSettingDef& def, GlobalVariableManager* pGlobalVariableManager )
+            [[nodiscard]] static bool validateGlobalVariableTarget( const UserSettingDef&  def, const UserSettingsHandlerRegistry& /*registry*/,
+                                                                    GlobalVariableManager* pGlobalVariableManager )
             {
                 if ( pGlobalVariableManager == nullptr )
                     return true;
@@ -199,7 +267,7 @@ namespace sw
             }
 
             /** @brief 핸들러 대상(이름, 기본값과 선택지를 핸들러가 받는지)을 검사합니다. 핸들러가 받는 값을 아는 경우에는 지금 대조한다. 실행 중에 처음 알면 늦다. */
-            [[nodiscard]] static bool validateHandlerTarget( const UserSettingDef& def, const UserSettingsHandlerRegistry& registry )
+            [[nodiscard]] static bool validateHandlerTarget( const UserSettingDef& def, const UserSettingsHandlerRegistry& registry, GlobalVariableManager* /*pGlobalVariableManager*/ )
             {
                 const utf8* const pID = def._id.c_str();
                 if ( registry.hasHandler( def._targetName ) == false )
@@ -222,6 +290,48 @@ namespace sw
                     }
                 }
                 return bOk;
+            }
+
+            [[nodiscard]] static bool validateNoTarget( const UserSettingDef& /*def*/, const UserSettingsHandlerRegistry& /*registry*/, GlobalVariableManager* /*pGlobalVariableManager*/ )
+            {
+                return true;
+            }
+
+            /** @brief 대상이 없는 설정은 게임 코드가 값을 읽어 가므로 넣을 것이 없습니다. */
+            [[nodiscard]] static bool applyNoTarget( const UserSettingTargetApplyParams& /*params*/ ) { return true; }
+
+            [[nodiscard]] static bool applyGlobalVariableTarget( const UserSettingTargetApplyParams& params )
+            {
+                const UserSettingDef& def       = params._def;
+                GlobalVariableInfo*   pVariable = params._pGlobalVariableManager != nullptr ? params._pGlobalVariableManager->findVariable( def._targetName.c_str() ) : nullptr;
+                if ( pVariable == nullptr )
+                    return false;
+                // 기동이나 다시 만들 때의 적용은 명령줄로 준 변수를 덮지 않는다. 실행 한 번의 값(명령줄)이 저장된 값(사용자 설정)을 이긴다(화면 설정과 같은 순서).
+                // 메뉴에서 바꾼 값(_bStartup 이 false)은 덮는다. 플레이어가 지금 고른 값이기 때문이다.
+                const bool bKeepCommandLineValue = params._bStartup && params._pCommandLine != nullptr && params._pCommandLine->isGlobalVariableProvided( def._targetName.view() );
+                if ( bKeepCommandLineValue )
+                    return true;
+                if ( UserSettingsSchema::getTypeTraits( def._type )._bChoices == false )
+                    return pVariable->setValueFromString( params._value );
+
+                // 선택지 설정은 선택지의 `targetValue`, 없으면 선택지 순번을 넘긴다. 문자열 변수면 선택지 이름 그대로다.
+                const UserSettingOption* const pOption = UserSettingOption::find( def._optionList, params._value );
+                if ( pVariable->isTextType() || pOption == nullptr )
+                    return pVariable->setValueFromString( params._value );
+                if ( pOption->_targetValue.empty() == false )
+                    return pVariable->setValueFromString( pOption->_targetValue );
+                return pVariable->setValue<int32>( static_cast<int32>( pOption - def._optionList.data() ) );
+            }
+
+            [[nodiscard]] static bool applyHandlerTarget( const UserSettingTargetApplyParams& params )
+            {
+                UserSettingApplyParams context;
+                context._pDef     = &params._def;
+                context._value    = params._value;
+                context._param    = params._def._targetParam;
+                context._bStartup = params._bStartup;
+                context._bDefault = params._bDefault;
+                return params._registry.invokeHandler( params._def._targetName, context );
             }
 
             /** @brief `enabledWhen` 조건이 가리키는 설정이 있고 그 값이 그 설정의 올바른 값인지 검사합니다. */
@@ -258,7 +368,7 @@ namespace sw
                     SW_LOG_ERROR_ID( "UserSettingsSchema.SettingNamesUnknownCategory", "setting '%#' names an unknown category '%#'", pID, def._category.c_str() );
                     bOk = false;
                 }
-                if ( UserSettingsSchema::getTypeTraits( def._type )._bNumeric )
+                if ( UserSettingsSchema::getTypeTraits( def._type )._valueType == ReflectBuiltinType::Number )
                 {
                     const bool bRangeValid = def._minValue <= def._maxValue && def._step >= 0.0;
                     if ( bRangeValid == false )
@@ -282,23 +392,7 @@ namespace sw
                     bOk = false;
                 }
 
-                switch ( def._targetType )
-                {
-                    case UserSettingTargetType::None:
-                    {
-                        break;
-                    }
-                    case UserSettingTargetType::GlobalVariable:
-                    {
-                        bOk = validateGlobalVariableTarget( def, pGlobalVariableManager ) && bOk;
-                        break;
-                    }
-                    case UserSettingTargetType::Handler:
-                    {
-                        bOk = validateHandlerTarget( def, registry ) && bOk;
-                        break;
-                    }
-                }
+                bOk = UserSettingsSchema::getTargetTraits( def._targetType )._pValidate( def, registry, pGlobalVariableManager ) && bOk;
                 return validateConditions( schema, def ) && bOk;
             }
 
@@ -375,6 +469,24 @@ namespace sw
             }
         };
 
+        using Internal = UserSettingsSchemaInternal;
+
+        /** @brief 설정 종류의 성질 표입니다. 줄 순서가 열거자 순서입니다(순서 · 줄 수가 틀리면 컴파일되지 않는다). */
+        constexpr EnumArray<UserSettingType, UserSettingTypeTraits> kTypeTraits = EnumArray<UserSettingType, UserSettingTypeTraits>::makeKeyed( {
+            {      UserSettingType::Bool,                                                                                 { &Internal::normalizeBool, Internal::kBooleanVariable, ReflectBuiltinType::Bool, false, false }},
+            {       UserSettingType::Int,                                                     { &Internal::normalizeInteger, Internal::kInt32Variable | Internal::kEnumVariable, ReflectBuiltinType::Number, true, false }},
+            {     UserSettingType::Float,                                                                                 { &Internal::normalizeReal, Internal::kFloatVariable, ReflectBuiltinType::Number, false, false }},
+            {      UserSettingType::Enum, { &Internal::normalizeChoice, Internal::kInt32Variable | Internal::kEnumVariable | Internal::kStringVariable | Internal::kFloatVariable, ReflectBuiltinType::Text, false, true }},
+            {UserSettingType::KeyBinding,                                                                                                    { &Internal::normalizeKeyBinding, 0, ReflectBuiltinType::Text, false, false }},
+            {    UserSettingType::String,                                                                                  { &Internal::normalizeText, Internal::kStringVariable, ReflectBuiltinType::Text, false, false }},
+        } );
+
+        /** @brief 대상 종류의 성질 표입니다. 줄 순서가 열거자 순서입니다(순서 · 줄 수가 틀리면 컴파일되지 않는다). */
+        constexpr EnumArray<UserSettingTargetType, UserSettingTargetTraits> kTargetTraits = EnumArray<UserSettingTargetType, UserSettingTargetTraits>::makeKeyed( {
+            {          UserSettingTargetType::None,                         { &Internal::validateNoTarget, &Internal::applyNoTarget }},
+            {UserSettingTargetType::GlobalVariable, { &Internal::validateGlobalVariableTarget, &Internal::applyGlobalVariableTarget }},
+            {       UserSettingTargetType::Handler,               { &Internal::validateHandlerTarget, &Internal::applyHandlerTarget }},
+        } );
     } // namespace
 
     UserSettingPlatform UserSettingsSchema::getCurrentPlatform()
@@ -477,7 +589,7 @@ namespace sw
                 const UserSettingDef* pDef      = findSetting( def._settingID );
                 const bool            bMin      = def._minValue.has_value();
                 const bool            bMax      = def._maxValue.has_value();
-                const bool            bBadRange = pDef != nullptr && ( bMin != bMax || ( bMin && getTypeTraits( pDef->_type )._bNumeric == false ) );
+                const bool            bBadRange = pDef != nullptr && ( bMin != bMax || ( bMin && getTypeTraits( pDef->_type )._valueType != ReflectBuiltinType::Number ) );
                 if ( pDef == nullptr )
                 {
                     context.addError( "UserSettingsSchema.OverrideUnknownSetting", "<Override> 의 설정 '%#' 이 앞서 읽은 스키마에 없다", def._settingID.c_str() );
@@ -610,83 +722,17 @@ namespace sw
 
     const UserSettingTypeTraits& UserSettingsSchema::getTypeTraits( UserSettingType type )
     {
-        // NOLINTNEXTLINE(clang-analyzer-security.ArrayBound): 끝 표식 `Count` 는 여기까지 오지 않는다. 데이터에 적힌 `Count` 는 칸 읽기(`EnumInfo::tryParseText`)가 거절한다
-        return UserSettingsSchemaInternal::kTypeTraits[static_cast<size_t>( type )];
+        return kTypeTraits[type];
+    }
+
+    const UserSettingTargetTraits& UserSettingsSchema::getTargetTraits( UserSettingTargetType type )
+    {
+        return kTargetTraits[type];
     }
 
     UserSettingSetResult UserSettingsSchema::normalizeValue( const UserSettingDef& def, string_view text, string& outValue )
     {
-        using Internal          = UserSettingsSchemaInternal;
-        const string_view value = StringUtil::trim( text );
-        switch ( def._type )
-        {
-            case UserSettingType::Bool:
-            {
-                bool bValue{ false };
-                if ( StringUtil::tryParseBool( value, bValue ) == false )
-                    return UserSettingSetResult::Rejected;
-                outValue = bValue ? "true" : "false";
-                return UserSettingSetResult::Accepted;
-            }
-            case UserSettingType::Int:
-            {
-                float64 number{ 0.0 };
-                if ( StringUtil::parseDouble( value, number ) == false )
-                    return UserSettingSetResult::Rejected;
-                const float64 rounded  = MathUtil::round( number );
-                float64       fitted   = rounded;
-                const bool    bClamped = Internal::fitNumber( def, fitted ) || MathUtil::abs( rounded - number ) > UserSettingsSchemaInternal::kRoundTolerance;
-                outValue               = to_string( MathUtil::roundToInt<int64>( fitted ) );
-                return bClamped ? UserSettingSetResult::Clamped : UserSettingSetResult::Accepted;
-            }
-            case UserSettingType::Float:
-            {
-                float64 number{ 0.0 };
-                if ( StringUtil::parseDouble( value, number ) == false )
-                    return UserSettingSetResult::Rejected;
-                const bool bClamped = Internal::fitNumber( def, number );
-                outValue            = to_string( static_cast<float32>( number ) ); // float32 를 거쳐 `0.15000000000000002` 같은 꼬리를 없앤다(최단 왕복 표기)
-                return bClamped ? UserSettingSetResult::Clamped : UserSettingSetResult::Accepted;
-            }
-            case UserSettingType::Enum:
-            {
-                if ( def._optionList.empty() || def._optionProvider.empty() == false )
-                {
-                    // 선택지를 공급자에서 받는 열거형은 여기서 형식만 본다(빈 텍스트는 "자동"). 공급자와 고정 선택지를 함께 적은 설정의 고정 선택지는
-                    // 공급자가 비었을 때의 대체 목록이라, 공급자가 주는 값(모니터 해상도)을 막지 않는다.
-                    outValue = string( value );
-                    return UserSettingSetResult::Accepted;
-                }
-                const UserSettingOption* const pOption = UserSettingOption::find( def._optionList, value );
-                if ( pOption == nullptr )
-                    return UserSettingSetResult::Rejected;
-                outValue = pOption->_value;
-                return UserSettingSetResult::Accepted;
-            }
-            case UserSettingType::KeyBinding:
-            {
-                if ( value.empty() )
-                {
-                    outValue.clear();
-                    return UserSettingSetResult::Accepted;
-                }
-                InputKey slot;
-                if ( InputKey::tryParse( value, slot ) == false )
-                    return UserSettingSetResult::Rejected;
-                outValue = InputKey::toText( slot );
-                return UserSettingSetResult::Accepted;
-            }
-            case UserSettingType::String:
-            {
-                outValue = string( value );
-                return UserSettingSetResult::Accepted;
-            }
-            case UserSettingType::Count:
-            {
-                break;
-            }
-        }
-        return UserSettingSetResult::Rejected;
+        return getTypeTraits( def._type )._pNormalize( def, StringUtil::trim( text ), outValue );
     }
 
     bool UserSettingsSchema::validate( const UserSettingsHandlerRegistry& registry, GlobalVariableManager* pGlobalVariableManager ) const

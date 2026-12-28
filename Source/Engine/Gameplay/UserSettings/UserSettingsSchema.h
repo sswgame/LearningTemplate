@@ -23,44 +23,29 @@
 
 namespace sw
 {
+    enum class ReflectBuiltinType : uint8;
     struct HardwareDetectionResult;
     class ValidationContext;
 
+    class CommandLine;
     class GlobalVariableManager;
     class UserSettingsHandlerRegistry;
     class XMLNode;
 
     /**
-     * @brief 설정 종류와 그 성질(`UserSettingTypeTraits`)의 목록입니다. 종류를 더하면 여기 한 줄이다 — 열거자와 성질 표(`UserSettingsSchema::getTypeTraits`)가 함께 나온다.
-     * @details 칸은 열거자, 대상으로 받는 전역 변수 타입 비트(`UserSettingsSchema.cpp` 의 `k*Variable`), 파일 모양(`UserSettingStorageType`), min · max · step 이 있는지다.
+     * @brief 설정 값의 종류입니다. 값은 늘 정규화한 글(`UserSettingsSchema::normalizeValue`)로 다닙니다.
+     * @details 종류를 더하면 여기와 성질 표(`UserSettingsSchema::getTypeTraits`) 한 줄입니다(줄이 빠지면 컴파일되지 않습니다).
      */
-    // clang-format off
-#define SW_USER_SETTING_TYPE_LIST( X )                                                                                                                          \
-    X( Bool,       kBooleanVariable,                                                  Bool,   false ) /* `true` · `false` */                                    \
-    X( Int,        kInt32Variable | kEnumVariable,                                    Number, true  ) /* 정수입니다. min, max, step 이 있습니다. */              \
-    X( Float,      kFloatVariable,                                                    Number, true  ) /* 실수입니다. min, max, step 이 있습니다. */              \
-    X( Enum,       kInt32Variable | kEnumVariable | kStringVariable | kFloatVariable, Text,   false ) /* 선택지 이름 하나(`<Option value=…>` 또는 `optionsFrom` 공급자) */ \
-    X( KeyBinding, 0,                                                                 Text,   false ) /* 입력 슬롯 글(`InputKey`). 빈 글은 "입력 맵의 기본 바인딩" 입니다. */ \
-    X( String,     kStringVariable,                                                   Text,   false ) /* 자유 텍스트입니다. */
-    // clang-format on
-
-    /** @brief 설정 값의 종류입니다. 값은 늘 정규화한 글(`UserSettingsSchema::normalizeValue`)로 다닙니다. */
     ENUM()
     enum class UserSettingType : uint8
     {
-#define SW_USER_SETTING_TYPE_ENUMERATOR( id, variableMask, storageType, bNumeric ) id,
-        SW_USER_SETTING_TYPE_LIST( SW_USER_SETTING_TYPE_ENUMERATOR )
-#undef SW_USER_SETTING_TYPE_ENUMERATOR
-        Count, ///< 끝 표식(종류 수, `kEnumCount`). 값으로 쓰지 않는다
-    };
-
-    /** @brief 설정 값을 사용자 파일(JSON)에 적는 모양입니다. */
-    ENUM()
-    enum class UserSettingStorageType : uint8
-    {
-        Bool,   ///< JSON 불입니다.
-        Number, ///< JSON 숫자입니다. 숫자로 읽히지 않는 글은 글 그대로 적습니다.
-        Text,   ///< JSON 글입니다.
+        Bool,       ///< `true` · `false`
+        Int,        ///< 정수입니다. min, max, step 이 있습니다.
+        Float,      ///< 실수입니다. min, max, step 이 있습니다.
+        Enum,       ///< 선택지 이름 하나(`<Option value=…>` 또는 `optionsFrom` 공급자)
+        KeyBinding, ///< 입력 슬롯 글(`InputKey`). 빈 글은 "입력 맵의 기본 바인딩" 입니다.
+        String,     ///< 자유 텍스트입니다.
+        Count,      ///< 끝 표식(종류 수). 값으로 쓰지 않는다
     };
 
     /** @brief 값이 대상에 닿는 때입니다. */
@@ -79,6 +64,7 @@ namespace sw
         None,           ///< 대상이 없습니다. 게임 코드가 `UserSettingsSubsystem::getValue` 와 변경 통보로 읽습니다(난이도 등).
         GlobalVariable, ///< 전역 변수(`target="gv_<이름>"`)입니다. `GlobalVariableInfo::setValueFromString` 으로 넣습니다.
         Handler,        ///< 이름 붙은 핸들러(`target="<이름>"`)입니다. `UserSettingsHandlerRegistry` 에서 찾습니다.
+        Count,          ///< 끝 표식(종류 수). 값으로 쓰지 않는다
     };
 
     /** @brief 사용자 파일 버전 올리기 단계의 동작입니다. */
@@ -189,19 +175,6 @@ namespace sw
 
         /** @brief 플랫폼 @p platform 에서 보이고 적용되면 true 입니다(`platforms` 를 적지 않으면 모든 플랫폼). */
         [[nodiscard]] bool isOnPlatform( UserSettingPlatform platform ) const;
-    };
-
-    /**
-     * @brief 설정 종류 하나의 성질입니다. 종류마다 다른 데이터(스키마 이름 · 파일 모양 · 전역 변수 대상 · 옵션 메뉴 행)는 이 표의 한 줄에서 읽습니다.
-     * @details 표는 `UserSettingsSchema::getTypeTraits` 가 돌려줍니다. 줄은 열거자와 함께 `SW_USER_SETTING_TYPE_LIST` 에서 나옵니다.
-     *          값 정규화처럼 종류마다 코드가 다른 것은 각자의 switch 에 남고, UI 쪽 성질(행 문서 · 값 위젯 필드)은 그것을 그리는 옵션 메뉴(`OptionsMenuScreen`)가 갖습니다.
-     */
-    struct UserSettingTypeTraits
-    {
-        uint32                 _globalVariableTypeMask; ///< 대상으로 받을 수 있는 전역 변수 타입 비트(`BitUtil::bit( GlobalVariableType )`)입니다.
-        UserSettingType        _type;
-        UserSettingStorageType _storageType;
-        bool                   _bNumeric; ///< min · max · step 이 있습니다.
     };
 
     /** @brief 설정 카테고리(메뉴 탭) 하나입니다. */
@@ -371,6 +344,41 @@ namespace sw
     };
 
     /**
+     * @brief 설정 종류 하나의 성질입니다. 종류마다 다른 데이터와 코드(값 정규화 · 값의 모양 · 전역 변수 대상)는 이 표의 한 줄에서 읽습니다.
+     * @details 표는 `UserSettingsSchema::getTypeTraits` 가 돌려줍니다. 옵션 메뉴의 행 문서 · 값 위젯 필드는 그것을 그리는 `OptionsMenuScreen` 이 갖습니다.
+     */
+    struct UserSettingTypeTraits
+    {
+        /** @brief 앞뒤 공백을 뗀 글 @p value 를 정규화합니다(`UserSettingsSchema::normalizeValue` 가 부릅니다). */
+        UserSettingSetResult ( *_pNormalize )( const UserSettingDef& def, string_view value, string& outValue );
+        uint32             _globalVariableTypeMask; ///< 대상으로 받을 수 있는 전역 변수 타입 비트(`BitUtil::bit( GlobalVariableType )`)입니다.
+        ReflectBuiltinType _valueType;              ///< 값의 모양(`Bool` · `Number` · `Text`) — 사용자 파일(JSON)과 UI 바인딩이 따른다. `Number` 는 min · max · step 이 있다
+        bool               _bInteger;               ///< 값이 정수입니다.
+        bool               _bChoices;               ///< 선택지(공급자나 `<Option>`) 가운데 하나를 고릅니다.
+    };
+
+    /** @brief 값 하나를 대상에 넣는 데 드는 것입니다. */
+    struct UserSettingTargetApplyParams
+    {
+        const UserSettingDef&              _def;
+        const string&                      _value; ///< 정규화한 값
+        GlobalVariableManager*             _pGlobalVariableManager;
+        const CommandLine*                 _pCommandLine;
+        const UserSettingsHandlerRegistry& _registry;
+        bool                               _bStartup; ///< 기동이나 다시 적용이면 true 이고, 메뉴에서 바꾼 값이면 false 입니다.
+        bool                               _bDefault; ///< 값이 기본값과 같으면 true
+    };
+
+    /** @brief 대상 종류 하나의 성질입니다. 검사와 적용을 함께 두어 대상 종류를 더할 때 고치는 곳이 표의 한 줄입니다(`UserSettingsSchema::getTargetTraits`). */
+    struct UserSettingTargetTraits
+    {
+        /** @brief 설정 @p def 의 대상이 맞는지 봅니다. 문제가 있으면 로그를 남기고 false 입니다. */
+        bool ( *_pValidate )( const UserSettingDef& def, const UserSettingsHandlerRegistry& registry, GlobalVariableManager* pGlobalVariableManager );
+        /** @brief 값을 대상에 넣습니다. 넣지 못하면 false 입니다. */
+        bool ( *_pApply )( const UserSettingTargetApplyParams& params );
+    };
+
+    /**
      * @class UserSettingsSchema
      * @brief 엔진 스키마 위에 게임 스키마를 덧붙인 설정 정의 전체입니다.
      * @details 덧붙이기는 새 카테고리, 새 설정, 새 품질 번들, 새 판 주인(자기 판 · 올림 단계)만 더한다. 이미 있는 id · 주인을 다시 정의하면 로드 오류다.
@@ -409,6 +417,8 @@ namespace sw
 
         /** @brief @p type 의 성질 표 한 줄입니다. */
         static const UserSettingTypeTraits& getTypeTraits( UserSettingType type );
+        /** @brief @p type 대상의 성질 표 한 줄입니다. */
+        static const UserSettingTargetTraits& getTargetTraits( UserSettingTargetType type );
         /** @brief 이 빌드의 플랫폼입니다(`UserSettingDef::isOnPlatform` 에 넘긴다). */
         [[nodiscard]] static UserSettingPlatform getCurrentPlatform();
 
