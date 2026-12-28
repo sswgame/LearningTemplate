@@ -101,15 +101,15 @@ namespace sw::editor
 
             /** @brief 텍스처 칸을 툰 견본에 담는 표입니다(`ToonTextureSlotInfo::get`). 마스크는 압축하지 않는 선형 데이터다 — 서로 무관한 채널 셋을 BC1 로 묶으면 번진다. */
             static constexpr EnumArray<ToonTextureSlot, ToonTextureSlotInfo> kSlotInfos = EnumArray<ToonTextureSlot, ToonTextureSlotInfo>::makeKeyed( {
-                {      ToonTextureSlot::BaseColor, { MaterialStandardPropertyInfo::getName( MaterialStandardProperty::BaseColorMap ), TextureType::Color, {}, 0 }},
-                {          ToonTextureSlot::Shade,                                                                     { "_shadeMap", TextureType::Color, {}, 0 }},
-                {       ToonTextureSlot::Emissive,  { MaterialStandardPropertyInfo::getName( MaterialStandardProperty::EmissiveMap ), TextureType::Color, {}, 0 }},
-                {         ToonTextureSlot::Matcap,                                                                    { "_matcapMap", TextureType::Color, {}, 0 }},
-                {         ToonTextureSlot::Normal,   { MaterialStandardPropertyInfo::getName( MaterialStandardProperty::NormalMap ), TextureType::Normal, {}, 0 }},
-                {    ToonTextureSlot::RimMultiply,                                                               { "_rimMultiplyMap", TextureType::Color, {}, 0 }},
-                {   ToonTextureSlot::ShadingShift,                                              { "_maskMap", TextureType::Data, "_shadingShiftTextureScale", 0 }},
-                {   ToonTextureSlot::OutlineWidth,                                              { "_maskMap", TextureType::Data, "_outlineWidthMaskStrength", 1 }},
-                {ToonTextureSlot::UVAnimationMask,                                               { "_maskMap", TextureType::Data, "_uvAnimationMaskStrength", 2 }},
+                {      ToonTextureSlot::BaseColor, { kMaterialStandardProperties._baseColorMap._name, TextureType::Color, {}, 0 }},
+                {          ToonTextureSlot::Shade,                                     { "_shadeMap", TextureType::Color, {}, 0 }},
+                {       ToonTextureSlot::Emissive,  { kMaterialStandardProperties._emissiveMap._name, TextureType::Color, {}, 0 }},
+                {         ToonTextureSlot::Matcap,                                    { "_matcapMap", TextureType::Color, {}, 0 }},
+                {         ToonTextureSlot::Normal,   { kMaterialStandardProperties._normalMap._name, TextureType::Normal, {}, 0 }},
+                {    ToonTextureSlot::RimMultiply,                               { "_rimMultiplyMap", TextureType::Color, {}, 0 }},
+                {   ToonTextureSlot::ShadingShift,              { "_maskMap", TextureType::Data, "_shadingShiftTextureScale", 0 }},
+                {   ToonTextureSlot::OutlineWidth,              { "_maskMap", TextureType::Data, "_outlineWidthMaskStrength", 1 }},
+                {ToonTextureSlot::UVAnimationMask,               { "_maskMap", TextureType::Data, "_uvAnimationMaskStrength", 2 }},
             } );
 
             /** @brief 칸 @p pField(@p params 안)의 키를 `<source>.<키><suffix>` 로 무시 목록에 올립니다. 읽었지만 옮기지 않는 값이 효과를 낼 때 부른다. */
@@ -550,16 +550,16 @@ namespace sw::editor
         auto setValue = [&]( string_view name, const string& value )
         { editor.setDefaultValue( name, value ); };
         // 다른 머티리얼과 같은 이름의 칸(발광 · 노멀 · 알파 컷)은 표준 칸 표에서 이름을 얻는다 — 복셀러 · 미리보기가 같은 이름으로 읽는다.
-        setValue( MaterialStandardPropertyInfo::getName( MaterialStandardProperty::BaseColor ), ModelImportUtil::formatMaterialColor( desc._baseColor ) );
+        setValue( kMaterialStandardProperties._baseColor._name, ModelImportUtil::formatMaterialColor( desc._baseColor ) );
         setValue( "_shadeColor", ModelImportUtil::formatMaterialColor( desc._shadeColor ) );
-        setValue( MaterialStandardPropertyInfo::getName( MaterialStandardProperty::EmissiveColor ), ModelImportUtil::formatMaterialColor( desc._emissiveColor ) );
+        setValue( kMaterialStandardProperties._emissiveColor._name, ModelImportUtil::formatMaterialColor( desc._emissiveColor ) );
         setValue( "_rimColor", ModelImportUtil::formatMaterialColor( desc._rimColor ) );
         setValue( "_matcapColor", ModelImportUtil::formatMaterialColor( desc._matcapColor ) );
         setValue( "_outlineColor", ModelImportUtil::formatMaterialColor( desc._outlineColor ) );
         setValue( "_shadingShift", ModelImportUtil::formatMaterialNumber( desc._shadingShift ) );
         setValue( "_shadingToony", ModelImportUtil::formatMaterialNumber( desc._shadingToony ) );
         setValue( "_shadowReceive", ModelImportUtil::formatMaterialNumber( desc._shadowReceive ) );
-        setValue( MaterialStandardPropertyInfo::getName( MaterialStandardProperty::EmissiveStrength ), ModelImportUtil::formatMaterialNumber( desc._emissiveStrength ) );
+        setValue( kMaterialStandardProperties._emissiveStrength._name, ModelImportUtil::formatMaterialNumber( desc._emissiveStrength ) );
         setValue( "_rimFresnelPower", ModelImportUtil::formatMaterialNumber( desc._rimFresnelPower ) );
         setValue( "_rimLift", ModelImportUtil::formatMaterialNumber( desc._rimLift ) );
         setValue( "_rimLightingMix", ModelImportUtil::formatMaterialNumber( desc._rimLightingMix ) );
@@ -567,8 +567,8 @@ namespace sw::editor
         setValue( "_outlineWidthMode", desc._outlineMode == ToonOutlineMode::Screen ? "1" : "0" );
         setValue( "_outlineLightingMix", ModelImportUtil::formatMaterialNumber( desc._outlineLightingMix ) );
         setValue( "_outlineMaxDistance", ModelImportUtil::formatMaterialNumber( desc._outlineMaxDistance ) );
-        setValue( MaterialStandardPropertyInfo::getName( MaterialStandardProperty::AlphaCutoff ), ModelImportUtil::formatMaterialNumber( desc._alphaCutoff ) );
-        setValue( MaterialStandardPropertyInfo::getName( MaterialStandardProperty::NormalScale ), ModelImportUtil::formatMaterialNumber( desc._normalScale ) );
+        setValue( kMaterialStandardProperties._alphaCutoff._name, ModelImportUtil::formatMaterialNumber( desc._alphaCutoff ) );
+        setValue( kMaterialStandardProperties._normalScale._name, ModelImportUtil::formatMaterialNumber( desc._normalScale ) );
         setValue( "_uvAnimationScrollSpeedX", ModelImportUtil::formatMaterialNumber( desc._uvAnimationScrollXSpeed ) );
         setValue( "_uvAnimationScrollSpeedY", ModelImportUtil::formatMaterialNumber( desc._uvAnimationScrollYSpeed ) );
         setValue( "_uvAnimationRotationSpeed", ModelImportUtil::formatMaterialNumber( desc._uvAnimationRotationSpeed ) );

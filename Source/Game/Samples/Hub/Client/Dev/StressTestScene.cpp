@@ -773,7 +773,7 @@ namespace sw
             const SRGBColor              tint     = makeBenchColor( slot * StressTestSceneInternal::kGlassTintStride + StressTestSceneInternal::kGlassTintOffset );
             // 알파를 눈에 띄게 낮춥니다. 1.0 에 가까우면 블렌딩이 적용됐는지 이미지로 구분할 수 없습니다.
             const float32 alpha = _settings._transparentAlphaBase + _settings._transparentAlphaStep * static_cast<float32>( slot );
-            instance->setLinearColorParameter( MaterialStandardPropertyInfo::makeName( MaterialStandardProperty::Color ), SRGBColor{ tint._r, tint._g, tint._b, alpha }.toLinear() );
+            instance->setLinearColorParameter( kMaterialStandardProperties._color.makeName(), SRGBColor{ tint._r, tint._g, tint._b, alpha }.toLinear() );
             _churnInstances.push_back( instance );
             outList[slot] = std::move( instance );
         }
@@ -833,9 +833,9 @@ namespace sw
                 shared_ptr<MaterialInstance>       instance = MaterialInstance::create( pCubeMaterial );
                 const vector<AssetRef<Texture2D>>& textures = _settings._benchTextures;
                 if ( gv_stressTestMaterialTextures != 0 && textures.empty() == false )
-                    instance->setTextureParameter( MaterialStandardPropertyInfo::makeName( MaterialStandardProperty::AlbedoMap ), textures[index % textures.size()].path() ); // 씬 기본 머티리얼의 알베도 맵
+                    instance->setTextureParameter( kMaterialStandardProperties._albedoMap.makeName(), textures[index % textures.size()].path() ); // 씬 기본 머티리얼의 알베도 맵
                 else
-                    instance->setLinearColorParameter( MaterialStandardPropertyInfo::makeName( MaterialStandardProperty::Color ), makeBenchColor( index ).toLinear() );
+                    instance->setLinearColorParameter( kMaterialStandardProperties._color.makeName(), makeBenchColor( index ).toLinear() );
                 _churnInstances.push_back( instance );
                 pMesh->setMaterialInstance( std::move( instance ) );
             }
@@ -1832,12 +1832,12 @@ namespace sw
             const SRGBColor tint   = makeBenchColor( _churnRandom.nextUint() );
             const bool      bGlass = ( pInstance->getParent() != nullptr ) && ( pInstance->getParent() == _glassMaterial.get() );
             const float32   alpha  = bGlass ? ( StressTestSceneInternal::kGlassAlphaFloor + StressTestSceneInternal::kGlassAlphaSpan * static_cast<float32>( _churnRandom.nextUint() & 0xFFu ) / StressTestSceneInternal::kByteMax ) : 1.0f;
-            pInstance->setLinearColorParameter( MaterialStandardPropertyInfo::makeName( MaterialStandardProperty::Color ), SRGBColor{ tint._r, tint._g, tint._b, alpha }.toLinear() );
+            pInstance->setLinearColorParameter( kMaterialStandardProperties._color.makeName(), SRGBColor{ tint._r, tint._g, tint._b, alpha }.toLinear() );
         }
         else
         {
             const float32 roughness = unorm16::fromRaw( static_cast<uint16>( _churnRandom.nextUint() & 0xFFFFu ) ).toFloat();
-            pInstance->setScalarParameter( MaterialStandardPropertyInfo::makeName( MaterialStandardProperty::Roughness ), roughness );
+            pInstance->setScalarParameter( kMaterialStandardProperties._roughness.makeName(), roughness );
         }
     }
 

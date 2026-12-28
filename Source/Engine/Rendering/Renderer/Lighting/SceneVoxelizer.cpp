@@ -51,7 +51,7 @@ namespace sw
                 const Material* pMaterial = resolveMaterial( component, pSceneDefault );
                 if ( pMaterial == nullptr )
                     return float3{};
-                const MaterialProperty* pColor = pMaterial->findProperty( MaterialStandardPropertyInfo::makeName( MaterialStandardProperty::EmissiveColor ) );
+                const MaterialProperty* pColor = pMaterial->findProperty( kMaterialStandardProperties._emissiveColor.makeName() );
                 if ( pColor == nullptr )
                     return float3{};
                 float32 colors[4]{};
@@ -61,7 +61,7 @@ namespace sw
                     return float3{};
                 }
                 float32                 strength  = 1.0f;
-                const MaterialProperty* pStrength = pMaterial->findProperty( MaterialStandardPropertyInfo::makeName( MaterialStandardProperty::EmissiveStrength ) );
+                const MaterialProperty* pStrength = pMaterial->findProperty( kMaterialStandardProperties._emissiveStrength.makeName() );
                 if ( pStrength != nullptr && StringUtil::parseFloat( pStrength->_value, strength ) == false )
                 {
                     SW_LOG_ERROR_ONCE_ID( "SceneVoxelizer.EmissiveStrengthUnreadable", "Material property _emissiveStrength '%#' is not a number - the mesh does not emit into realtime probes", pStrength->_value );

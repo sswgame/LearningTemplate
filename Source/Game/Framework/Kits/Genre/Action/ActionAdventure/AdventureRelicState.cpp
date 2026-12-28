@@ -79,14 +79,14 @@ namespace sw
     AdventureStaminaAction AdventureRelicState::chooseStaminaAction( const AdventureBodyInput& input ) const
     {
         if ( input._bClimbing )
-            return AdventureStaminaAction::Climb;
+            return &AdventureStaminaActions::_climb;
         if ( _bGliding == SW_TRUE )
-            return AdventureStaminaAction::Glide;
+            return &AdventureStaminaActions::_glide;
         if ( _altitude > 0.0f || isRiding() )
-            return AdventureStaminaAction::Idle; // 천장 · 바위 위에 섰거나 장치가 나른다
+            return &AdventureStaminaActions::_idle; // 천장 · 바위 위에 섰거나 장치가 나른다
         if ( input._bInWater )
-            return AdventureStaminaAction::Swim;
-        return input._bSprint ? AdventureStaminaAction::Sprint : AdventureStaminaAction::Idle;
+            return &AdventureStaminaActions::_swim;
+        return input._bSprint ? &AdventureStaminaActions::_sprint : &AdventureStaminaActions::_idle;
     }
 
     void AdventureRelicState::updateAltitude( const AdventureRelicRules& rules, const float2& position, const AdventureLiftInput& input, float32 deltaTime )

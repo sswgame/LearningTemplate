@@ -1,6 +1,8 @@
 // MaterialStandardPropertyTest — 표준 머티리얼 칸 이름 표가 겹치지 않고, 코드가 그 이름으로 쓰는 엔진 견본 머티리얼이 칸을 선언하는지(nogpu).
 #include "pch.h"
 
+#include "Core/Container/StructRows.h"
+
 #include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
@@ -25,8 +27,8 @@ namespace
             for ( const MaterialStandardProperty property : properties )
             {
                 StringBuilder<constant::buffer::kMax256> message;
-                message.appendFormat( "%# lacks the standard property %#", assetPath, MaterialStandardPropertyInfo::getName( property ) );
-                SW_EXPECT_TRUE_MSG( material->findProperty( MaterialStandardPropertyInfo::makeName( property ) ) != nullptr, message.c_str() );
+                message.appendFormat( "%# lacks the standard property %#", assetPath, property._name );
+                SW_EXPECT_TRUE_MSG( material->findProperty( property.makeName() ) != nullptr, message.c_str() );
             }
         }
     };
@@ -35,14 +37,14 @@ namespace
 /** @brief [MaterialStandardPropertyTest] 표준 칸마다 이름이 하나이고(겹치지 않는다) 셰이더 칸 꼴(`_` 머리)이다 */
 SW_TEST_CASE( MaterialStandardPropertyTest, NamesAreUniqueShaderProperties )
 {
-    constexpr size_t kCount = static_cast<size_t>( MaterialStandardProperty::Count );
-    for ( size_t index = 0; index < kCount; ++index )
+    const span<const MaterialStandardProperty> properties = StructRows<MaterialStandardProperties, MaterialStandardProperty>::view( kMaterialStandardProperties );
+    for ( size_t index = 0; index < properties.size(); ++index )
     {
-        const string_view name = MaterialStandardPropertyInfo::getName( static_cast<MaterialStandardProperty>( index ) );
+        const string_view name = properties[index]._name;
         SW_EXPECT_TRUE( name.size() > 1 && name.front() == '_' );
-        for ( size_t other = index + 1; other < kCount; ++other )
+        for ( size_t other = index + 1; other < properties.size(); ++other )
         {
-            SW_EXPECT_TRUE( name != MaterialStandardPropertyInfo::getName( static_cast<MaterialStandardProperty>( other ) ) );
+            SW_EXPECT_TRUE( name != properties[other]._name );
         }
     }
 }
@@ -57,15 +59,15 @@ SW_TEST_CASE( MaterialStandardPropertyTest, EngineMaterialsDeclareThePropertiesC
     const unique_ptr<EngineDefaultAssets> pDefaults = EngineDefaultAssets::load();
     SW_REQUIRE_NOT_NULL( pDefaults.get() );
     Util::expectDeclares( pDefaults->_pbrMaterialTemplate.get(),
-                          { MaterialStandardProperty::Color, MaterialStandardProperty::Roughness, MaterialStandardProperty::Metallic, MaterialStandardProperty::NormalScale,
-                            MaterialStandardProperty::OcclusionStrength, MaterialStandardProperty::AlphaCutoff, MaterialStandardProperty::AlbedoMap, MaterialStandardProperty::NormalMap,
-                            MaterialStandardProperty::OrmMap, MaterialStandardProperty::EmissiveColor, MaterialStandardProperty::EmissiveStrength, MaterialStandardProperty::EmissiveMap } );
+                          { kMaterialStandardProperties._color, kMaterialStandardProperties._roughness, kMaterialStandardProperties._metallic, kMaterialStandardProperties._normalScale,
+                            kMaterialStandardProperties._occlusionStrength, kMaterialStandardProperties._alphaCutoff, kMaterialStandardProperties._albedoMap, kMaterialStandardProperties._normalMap,
+                            kMaterialStandardProperties._ormMap, kMaterialStandardProperties._emissiveColor, kMaterialStandardProperties._emissiveStrength, kMaterialStandardProperties._emissiveMap } );
     Util::expectDeclares( pDefaults->_toonMaterialTemplate.get(),
-                          { MaterialStandardProperty::BaseColor, MaterialStandardProperty::BaseColorMap, MaterialStandardProperty::EmissiveColor, MaterialStandardProperty::EmissiveStrength, MaterialStandardProperty::AlphaCutoff,
-                            MaterialStandardProperty::NormalScale, MaterialStandardProperty::NormalMap, MaterialStandardProperty::EmissiveMap } );
-    Util::expectDeclares( pDefaults->_impostorMaterial.get(), { MaterialStandardProperty::AlbedoMap, MaterialStandardProperty::NormalMap, MaterialStandardProperty::Tint } );
-    Util::expectDeclares( pDefaults->_spriteMaterial.get(), { MaterialStandardProperty::AlbedoMap } );
-    Util::expectDeclares( pDefaults->_defaultMaterial.get(), { MaterialStandardProperty::Color, MaterialStandardProperty::AlbedoMap, MaterialStandardProperty::Roughness } );
+                          { kMaterialStandardProperties._baseColor, kMaterialStandardProperties._baseColorMap, kMaterialStandardProperties._emissiveColor, kMaterialStandardProperties._emissiveStrength, kMaterialStandardProperties._alphaCutoff,
+                            kMaterialStandardProperties._normalScale, kMaterialStandardProperties._normalMap, kMaterialStandardProperties._emissiveMap } );
+    Util::expectDeclares( pDefaults->_impostorMaterial.get(), { kMaterialStandardProperties._albedoMap, kMaterialStandardProperties._normalMap, kMaterialStandardProperties._tint } );
+    Util::expectDeclares( pDefaults->_spriteMaterial.get(), { kMaterialStandardProperties._albedoMap } );
+    Util::expectDeclares( pDefaults->_defaultMaterial.get(), { kMaterialStandardProperties._color, kMaterialStandardProperties._albedoMap, kMaterialStandardProperties._roughness } );
 }
 
 SW_TEST_FILE_END()

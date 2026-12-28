@@ -30,7 +30,7 @@ namespace sw
     class SW_GAME_API SkinLayerBakeBinding
     {
     public:
-        /** @brief 표면 덮어쓰기 텍스처 파라미터 이름입니다. 알베도(덮는 칸이자 밑 텍스처를 읽는 칸)는 표준 칸 `MaterialStandardProperty::AlbedoMap` 이다. */
+        /** @brief 표면 덮어쓰기 텍스처 파라미터 이름입니다. 알베도(덮는 칸이자 밑 텍스처를 읽는 칸)는 표준 칸 `MaterialStandardProperties::_albedoMap` 이다. */
         static constexpr const utf8* kSurfaceParameter = "_skinLayerSurfaceMap";
 
         SkinLayerBakeBinding() = default;

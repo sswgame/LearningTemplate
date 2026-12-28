@@ -22,7 +22,7 @@ namespace sw::editor
             /** @brief 머티리얼의 참조 칸 @p slotName 이 기본색 텍스처면 true 입니다. 칸 이름의 정본은 표준 칸 표다. */
             static bool isAlbedoSlot( string_view slotName )
             {
-                return slotName == MaterialStandardPropertyInfo::getName( MaterialStandardProperty::AlbedoMap ) || slotName == MaterialStandardPropertyInfo::getName( MaterialStandardProperty::BaseColorMap );
+                return slotName == kMaterialStandardProperties._albedoMap._name || slotName == kMaterialStandardProperties._baseColorMap._name;
             }
         };
     } // namespace

@@ -2,7 +2,6 @@
 
 #include "Game/Framework/Kits/Genre/Action/ActionAdventure/AdventureVitals.h"
 
-#include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
@@ -47,20 +46,7 @@ namespace sw
             }
         };
 
-        /** @brief 행동 하나가 쓰는 스태미나와, 다 썼을 때의 결과입니다. 소모 칸이 nullptr 이면 쓰지 않고 다시 찹니다. */
-        struct AdventureStaminaRow
-        {
-            float32 AdventureVitalsRules::* _pDrain;
-            AdventureStaminaResult          _exhausted;
-        };
-
-        constexpr EnumArray<AdventureStaminaAction, AdventureStaminaRow> kAdventureStaminaRows = EnumArray<AdventureStaminaAction, AdventureStaminaRow>::makeKeyed( {
-            {  AdventureStaminaAction::Idle,                         { nullptr, AdventureStaminaResult::Continue }},
-            { AdventureStaminaAction::Climb,  { &AdventureVitalsRules::_climbDrain, AdventureStaminaResult::Fall }},
-            {AdventureStaminaAction::Sprint, { &AdventureVitalsRules::_sprintDrain, AdventureStaminaResult::Stop }},
-            { AdventureStaminaAction::Glide,  { &AdventureVitalsRules::_glideDrain, AdventureStaminaResult::Fall }},
-            {  AdventureStaminaAction::Swim,  { &AdventureVitalsRules::_swimDrain, AdventureStaminaResult::Drown }},
-        } );
+        constexpr AdventureStaminaActions kAdventureStaminaActions{};
     } // namespace
 
     AdventureVitals::AdventureVitals()
@@ -148,7 +134,7 @@ namespace sw
     AdventureStaminaResult AdventureVitals::updateStamina( AdventureStaminaAction action, GameSeconds frameTime )
     {
         const float32              deltaTime = frameTime.count();
-        const AdventureStaminaRow& row       = kAdventureStaminaRows[action];
+        const AdventureStaminaRow& row       = kAdventureStaminaActions.*action;
         if ( row._pDrain == nullptr )
         {
             _needs.advance( _needCatalog, deltaTime, NeedEnvironment{} );

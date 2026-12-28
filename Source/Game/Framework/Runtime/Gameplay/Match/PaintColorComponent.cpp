@@ -153,7 +153,7 @@ namespace sw
         MaterialInstance* const pInstance = pMesh != nullptr ? pMesh->getOrCreateMaterialInstance() : nullptr;
         if ( pInstance == nullptr )
             return;
-        const hashed_string albedo = MaterialStandardPropertyInfo::makeName( MaterialStandardProperty::AlbedoMap );
+        const hashed_string albedo = kMaterialStandardProperties._albedoMap.makeName();
         if ( _strokes.empty() )
         {
             // 같은 값이면 인스턴스가 다시 올리지 않는다.

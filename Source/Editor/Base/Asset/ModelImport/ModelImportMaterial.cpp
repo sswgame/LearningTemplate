@@ -310,10 +310,10 @@ namespace sw::editor
         };
 
         constexpr EnumArray<PBRTextureSlot, ModelImportMaterialInternal::PBRTextureSlotInfo> kPBRTextureSlots = EnumArray<PBRTextureSlot, ModelImportMaterialInternal::PBRTextureSlotInfo>::makeKeyed( {
-            {  PBRTextureSlot::Albedo,       { &ModelImportMaterialInternal::findAlbedoView, MaterialStandardProperty::AlbedoMap, TextureType::Color, "_albedo" }},
-            {  PBRTextureSlot::Normal,      { &ModelImportMaterialInternal::findNormalView, MaterialStandardProperty::NormalMap, TextureType::Normal, "_normal" }},
-            {     PBRTextureSlot::Orm,                  { &ModelImportMaterialInternal::findORMView, MaterialStandardProperty::OrmMap, TextureType::ORM, "_orm" }},
-            {PBRTextureSlot::Emissive, { &ModelImportMaterialInternal::findEmissiveView, MaterialStandardProperty::EmissiveMap, TextureType::Color, "_emissive" }},
+            {  PBRTextureSlot::Albedo,       { &ModelImportMaterialInternal::findAlbedoView, kMaterialStandardProperties._albedoMap, TextureType::Color, "_albedo" }},
+            {  PBRTextureSlot::Normal,      { &ModelImportMaterialInternal::findNormalView, kMaterialStandardProperties._normalMap, TextureType::Normal, "_normal" }},
+            {     PBRTextureSlot::Orm,                  { &ModelImportMaterialInternal::findORMView, kMaterialStandardProperties._ormMap, TextureType::ORM, "_orm" }},
+            {PBRTextureSlot::Emissive, { &ModelImportMaterialInternal::findEmissiveView, kMaterialStandardProperties._emissiveMap, TextureType::Color, "_emissive" }},
         } );
 
         const ModelImportMaterialInternal::PBRTextureSlotInfo& ModelImportMaterialInternal::getSlotInfo( PBRTextureSlot slot )
@@ -849,23 +849,23 @@ namespace sw::editor
         }
         MaterialXML::writeName( editor._root, fileStem );
         auto setValue = [&]( MaterialStandardProperty property, const string& value )
-        { editor.setDefaultValue( MaterialStandardPropertyInfo::getName( property ), value ); };
+        { editor.setDefaultValue( property._name, value ); };
         auto setTexture = [&]( MaterialStandardProperty property, const string& path )
-        { editor.setAssetPath( MaterialStandardPropertyInfo::getName( property ), path ); };
-        setValue( MaterialStandardProperty::Color, ModelImportUtil::formatMaterialColor( pbr._baseColor ) );
-        setValue( MaterialStandardProperty::Roughness, ModelImportUtil::formatMaterialNumber( pbr._roughness ) );
-        setValue( MaterialStandardProperty::Metallic, ModelImportUtil::formatMaterialNumber( pbr._metallic ) );
-        setValue( MaterialStandardProperty::NormalScale, ModelImportUtil::formatMaterialNumber( pbr._normalScale ) );
-        setValue( MaterialStandardProperty::OcclusionStrength, ModelImportUtil::formatMaterialNumber( pbr._occlusionStrength ) );
-        setValue( MaterialStandardProperty::AlphaCutoff, ModelImportUtil::formatMaterialNumber( pbr._alphaCutoff ) );
+        { editor.setAssetPath( property._name, path ); };
+        setValue( kMaterialStandardProperties._color, ModelImportUtil::formatMaterialColor( pbr._baseColor ) );
+        setValue( kMaterialStandardProperties._roughness, ModelImportUtil::formatMaterialNumber( pbr._roughness ) );
+        setValue( kMaterialStandardProperties._metallic, ModelImportUtil::formatMaterialNumber( pbr._metallic ) );
+        setValue( kMaterialStandardProperties._normalScale, ModelImportUtil::formatMaterialNumber( pbr._normalScale ) );
+        setValue( kMaterialStandardProperties._occlusionStrength, ModelImportUtil::formatMaterialNumber( pbr._occlusionStrength ) );
+        setValue( kMaterialStandardProperties._alphaCutoff, ModelImportUtil::formatMaterialNumber( pbr._alphaCutoff ) );
         // glTF alphaMode · doubleSided 는 머티리얼의 칸이다(MASK 는 `Mask`, 양면은 컬 없음 + 양면 조명).
         editor.setRenderState( pbr._bAlphaCutoff == SW_TRUE ? MaterialAlphaMode::Mask : MaterialAlphaMode::Opaque, pbr._bTwoSided == SW_TRUE );
         if ( pbr.isEmissive() )
         {
             const MaterialRootParams rootShape{};
             XMLFields::writeFieldText( editor._root, rootShape, rootShape._surfaceModel, getEnumName( MaterialSurfaceModel::Emissive ) ); // 이 모델의 변형만 발광 칸을 읽는다(pbr_lit.hlsl)
-            setValue( MaterialStandardProperty::EmissiveColor, ModelImportUtil::formatMaterialColor( float4{ pbr._emissiveColor, 1.0f } ) );
-            setValue( MaterialStandardProperty::EmissiveStrength, ModelImportUtil::formatMaterialNumber( pbr._emissiveStrength ) );
+            setValue( kMaterialStandardProperties._emissiveColor, ModelImportUtil::formatMaterialColor( float4{ pbr._emissiveColor, 1.0f } ) );
+            setValue( kMaterialStandardProperties._emissiveStrength, ModelImportUtil::formatMaterialNumber( pbr._emissiveStrength ) );
         }
         string writtenSlots;
         for ( const PBRTextureSlot slot : EnumRange<PBRTextureSlot>{} )

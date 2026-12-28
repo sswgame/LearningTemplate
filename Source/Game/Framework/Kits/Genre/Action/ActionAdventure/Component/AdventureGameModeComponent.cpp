@@ -203,11 +203,11 @@ namespace sw
         body._bInWater                 = isWaterAt( _playerPosition );
         body._bSprint                  = bSprintAsked && bRested && _encounterRegion.empty();
         AdventureStaminaAction action  = _relicState.chooseStaminaAction( body );
-        const float32          scale   = action == AdventureStaminaAction::Sprint ? _sprintSpeedScale : 1.0f;
+        const float32          scale   = action == &AdventureStaminaActions::_sprint ? _sprintSpeedScale : 1.0f;
         const bool             bPushed = movePlayer( _commandMove * scale, frameTime.count(), regions, state );
         body._bClimbing                = bPushed && bRested;
         if ( body._bClimbing )
-            action = AdventureStaminaAction::Climb;
+            action = &AdventureStaminaActions::_climb;
         const AdventureStaminaResult result = vitals.updateStamina( action, frameTime );
 
         const optional<int2> cell = findElementCell( _playerPosition );
