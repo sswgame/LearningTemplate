@@ -492,6 +492,8 @@ def _find_long_condition_problems(code: str) -> list[tuple[int, str]]:
 # 33. 헤더의 자유 함수(`docs/agents/CppStyle.md` Helpers): `.h` · `.inl` 의 이름공간 범위 함수를 짚는다. 규칙 4 는 정적 전용 형식만 보아 자유 함수 421 개가 남아 있었다(2026-12-26).
 #    연산자 · ADL 이름(`toString` · `swap` · `begin`/`end`) · 딸린 형식이 없는 열거만의 함수는 판정이 빼고, 나머지 예외(서비스 창구 · 고칠 수 없는 형식 · 언어 시설)는
 #    `_freeFunction` 에 `경로|함수` → 까닭으로 적는다. 자유 함수는 합법 C++ 이라 형식으로 못 막는다.
+# 34. `Internal` 꼬리(`docs/agents/NamingCpp.md` C++ 표): `.cpp` 의 TU 도우미 구조체 하나만 `<TU 이름>Internal`(테스트는 `<대상>TestInternal` · `<대상>BenchInternal`)을 쓴다.
+#    헤더 형식과 다른 이름의 `…Internal` 은 짚는다. 파일 줄기가 `…Internal` 인 TU 는 그 이름을 쓴다. 이름 짓기는 C++ 로 막을 수 없다. 예외는 없다.
 #
 # `py -3 -m Scripts lint cpp-style` 로 돌리고, 커밋 훅이 staged 파일에 돌린다.
 # ------------------------------------------------------------------------------
@@ -599,6 +601,29 @@ def _find_anonymous_namespace_problems(code: str) -> list[tuple[int, str]]:
         if code[open_index + 1:close].strip() == "":
             problems.append((get_line_of(code, match.start()), "빈 익명 네임스페이스 — 지운다"))
     return problems
+
+
+INTERNAL_TYPE = re.compile(r"(?<!\benum )\b(?:struct|class)\s+(?:SW_\w+\s+)?(\w*Internal)\b\s*(?:final\s*)?(?::(?!:)[^;{()]*)?\{")
+
+
+def _get_internal_name(path: str) -> str:
+    """그 TU 의 도우미 구조체 이름입니다(`Foo.cpp` → `FooInternal`, `TestFoo.cpp` → `FooTestInternal`, `TestFooBench.cpp` → `FooBenchInternal`)."""
+    stem = path.rsplit("/", 1)[-1].split(".")[0]
+    if stem.endswith("Internal"):   # 파일 이름이 이미 `…Internal` 이면 주 형식 이름(folder-layout)과 같다
+        return stem
+    if not is_test_path(path) or path.startswith("Test/Framework/") or not stem.startswith("Test"):
+        return stem + "Internal"
+    subject = stem[len("Test"):]
+    return (subject if subject.endswith("Bench") else subject + "Test") + "Internal"
+
+
+def _find_internal_name_problems(code: str, path: str) -> list[tuple[int, str]]:
+    """`Internal` 꼬리는 `.cpp` 의 TU 도우미 구조체 하나만 쓴다(규칙 34)."""
+    if "Internal" not in code:
+        return []
+    expected = _get_internal_name(path) if path.endswith(".cpp") else ""
+    return [(get_line_of(code, match.start(1)), f"`{match.group(1)}` — " + (f"이 TU 의 도우미 구조체 이름은 `{expected}` 다" if expected else "헤더 형식에는 `Internal` 꼬리를 쓰지 않는다")
+             + "(NamingCpp.md C++ 표)") for match in INTERNAL_TYPE.finditer(code) if match.group(1) != expected]
 
 
 INCLUDE_LINE = re.compile(r'^[ \t]*#[ \t]*include[ \t]*[<"]([^>"]+)[>"]', re.M)
@@ -870,6 +895,7 @@ class CppStyleRule(LintRule):
         plains += find_if_init_problems(code)
         plains += find_if_brace_problems(code, file.text)
         plains += find_case_brace_problems(code)
+        plains += _find_internal_name_problems(code, file.path)
         findings += find_facility_ban_problems(code, file.path)
         findings += _find_header_includes(file.text, file.path)
         findings += _find_split_namespace_problems(file.text, code, file.path)
@@ -936,6 +962,11 @@ class CppStyleRule(LintRule):
         short_conditions = ("void f()\n{\n    if ( a && b ) {}\n    if ( kMin <= value && value <= kMax ) {}\n    return a && b && c;\n"
                             "    if ( a && any( list, []( int32 x ) { return x > 0 && x < 9 && x != 5; } ) ) {}\n}\n")
         assert _find_long_condition_problems(short_conditions) == [], "two parts · range checks · return expressions · lambda bodies pass"
+        internal = "namespace\n{\n    struct FooInternal\n    {\n    };\n}\n"
+        assert _find_internal_name_problems(internal, "Source/X/Foo.cpp") == [], "the TU helper passes"
+        assert _find_internal_name_problems(internal.replace("Foo", "FooTest"), "Test/Unit/TestFoo.cpp") == [], "a test TU helper passes"
+        assert [line for line, _ in _find_internal_name_problems(internal, "Source/X/Bar.cpp")] == [3], "another name is flagged"
+        assert _find_internal_name_problems(internal, "Source/X/Foo.h") != [], "a header type with Internal is flagged"
         assert _find_file_tag_problems("/**\n * @file A.h\n */", "Source/X/A.h") == []
         assert _find_file_tag_problems("# @file Source/X/A.h", "Source/X/A.h") == []   # 끝이 맞는 경로
         assert _find_file_tag_problems("/**\n * @file Old.h\n */", "Source/X/A.h")[0][0] == 2   # 양성: 옮기기 전 이름

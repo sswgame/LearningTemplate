@@ -454,12 +454,9 @@ namespace sw
                     SW_LOG_ERROR_ID( "Scene.NestedPartOverridesCould3", "Nested part overrides of '%#' could not be written - its parts are saved as the prefab has them", outNode._name );
                 return outNode._embeddedXML.empty() == false || outNode._prefab.empty() == false;
             }
-        };
 
-        struct SceneFileIDMarkInternal
-        {
             /** @brief @p fileID 에 @p mark 비트가 서 있으면 true 입니다. */
-            static bool has( const unordered_map<uint64, SceneFileIDMark>& markMap, uint64 fileID, SceneFileIDMark mark )
+            static bool hasFileIDMark( const unordered_map<uint64, SceneFileIDMark>& markMap, uint64 fileID, SceneFileIDMark mark )
             {
                 const auto iter = markMap.find( fileID );
                 return iter != markMap.end() && EnumUtil::hasAnyFlag( iter->second, mark );
@@ -1543,7 +1540,7 @@ namespace sw
 
     void SceneFileIDTable::recordUsed( uint64 fileID )
     {
-        if ( fileID > _maxUsedFileID && SceneFileIDMarkInternal::has( _fileIDMarkMap, fileID, SceneFileIDMark::Wide ) == false )
+        if ( fileID > _maxUsedFileID && SceneInternal::hasFileIDMark( _fileIDMarkMap, fileID, SceneFileIDMark::Wide ) == false )
             _maxUsedFileID = fileID;
     }
 
@@ -1560,7 +1557,7 @@ namespace sw
 
     bool SceneFileIDTable::isHeld( uint64 fileID ) const
     {
-        return fileID != 0 && SceneFileIDMarkInternal::has( _fileIDMarkMap, fileID, SceneFileIDMark::Held );
+        return fileID != 0 && SceneInternal::hasFileIDMark( _fileIDMarkMap, fileID, SceneFileIDMark::Held );
     }
 
     void SceneFileIDTable::erase( uint64 objectID )
