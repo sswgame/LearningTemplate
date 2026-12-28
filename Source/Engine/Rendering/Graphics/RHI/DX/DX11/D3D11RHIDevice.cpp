@@ -42,65 +42,64 @@ namespace sw
 
     namespace
     {
-        /**
-         * @brief 어댑터에게 이 프로세스의 GPU 메모리 사용량과 예산을 묻습니다. 아무 스레드에서나 불러도 됩니다.
-         * @return 로컬 세그먼트를 묻지 못하면 false 이고 `outBudget` 은 건드리지 않습니다.
-         */
-        inline bool queryDXGIMemoryBudget( IDXGIAdapter3* pAdapter, RHIMemoryBudget& outBudget )
-        {
-            if ( pAdapter == nullptr )
-                return false;
-            DXGI_QUERY_VIDEO_MEMORY_INFO localInfo{};
-            if ( FAILED( pAdapter->QueryVideoMemoryInfo( 0, DXGI_MEMORY_SEGMENT_GROUP_LOCAL, &localInfo ) ) )
-                return false;
-            DXGI_QUERY_VIDEO_MEMORY_INFO nonLocalInfo{};
-            const bool                   bNonLocal = SUCCEEDED( pAdapter->QueryVideoMemoryInfo( 0, DXGI_MEMORY_SEGMENT_GROUP_NON_LOCAL, &nonLocalInfo ) );
-
-            outBudget = RHIMemoryBudget::makeKnown( RHIMemoryScope::Process, localInfo.CurrentUsage + ( bNonLocal ? nonLocalInfo.CurrentUsage : 0 ), localInfo.CurrentUsage, localInfo.Budget );
-            return true;
-        }
-
-    #if defined( SW_DO_CHECKS )
-        // 아래 목록과 판별 함수는 디버그 레이어 메시지를 거르는 `flushDebugMessages` 전용이고, 그 함수의
-        // 본문 전체가 SW_DO_CHECKS 안에 있다. 가드를 맞추지 않으면 배포 빌드에서 "정의했는데 아무도
-        // 쓰지 않는다"(-Wunused-function)가 남는다.
-
-        /** @brief 출력과 입력에 같은 리소스가 동시에 걸렸을 때 D3D11 이 내는 메시지 ID 목록입니다. */
-        constexpr D3D11_MESSAGE_ID hazardMessageIDs[] = {
-            D3D11_MESSAGE_ID_DEVICE_VSSETSHADERRESOURCES_HAZARD,
-            D3D11_MESSAGE_ID_DEVICE_PSSETSHADERRESOURCES_HAZARD,
-            D3D11_MESSAGE_ID_DEVICE_GSSETSHADERRESOURCES_HAZARD,
-            D3D11_MESSAGE_ID_DEVICE_HSSETSHADERRESOURCES_HAZARD,
-            D3D11_MESSAGE_ID_DEVICE_DSSETSHADERRESOURCES_HAZARD,
-            D3D11_MESSAGE_ID_DEVICE_CSSETSHADERRESOURCES_HAZARD,
-            D3D11_MESSAGE_ID_DEVICE_CSSETUNORDEREDACCESSVIEWS_HAZARD,
-            D3D11_MESSAGE_ID_DEVICE_OMSETRENDERTARGETSANDUNORDEREDACCESSVIEWS_HAZARD,
-            D3D11_MESSAGE_ID_DEVICE_OMSETRENDERTARGETS_HAZARD,
-            D3D11_MESSAGE_ID_DEVICE_SOSETTARGETS_HAZARD,
-        };
-
-        /**
-         * @brief 리소스가 출력과 입력에 동시에 걸린 "해저드" 메시지인지 판별합니다.
-         * @details D3D11 은 이것을 WARNING 으로 냅니다. 그런데 결과는 조용한 실패입니다. 런타임이 한쪽을
-         *          NULL 로 강제하고 셰이더는 0 을 읽습니다(예: 인스턴스 버퍼 t4 가 컴퓨트 UAV 에 걸린 채
-         *          남으면 화면에 아무것도 안 그려집니다). 심각도로만 거르면 로그에 한 줄도 안 나오므로
-         *          해저드만은 ERROR 로 올립니다.
-         */
-        bool isHazardMessage( D3D11_MESSAGE_ID id )
-        {
-            // switch 로 적으면 -Wswitch-enum 이 나머지 1318개를 다루라고 요구한다. 경고를 끄는
-            // 대신 목록에서 찾는다. ID 를 더 넣을 때도 한 줄이다.
-            return VectorUtil::contains( hazardMessageIDs, id );
-        }
-    #endif
-
-        constexpr uint32 kDefaultNumerator   = 60;
-        constexpr uint32 kDefaultDenominator = 1;
-
         struct D3D11RHIDeviceInternal
         {
+            static constexpr uint32 kDefaultNumerator   = 60;
+            static constexpr uint32 kDefaultDenominator = 1;
             /** @brief GPU 시계 읽기가 기다리는 상한입니다. 큐에 프레임 몇 개가 쌓여 있어도 넉넉하다. */
             static constexpr Duration kClockReadTimeout = Duration::fromMilliseconds( 500 );
+
+            /**
+             * @brief 어댑터에게 이 프로세스의 GPU 메모리 사용량과 예산을 묻습니다. 아무 스레드에서나 불러도 됩니다.
+             * @return 로컬 세그먼트를 묻지 못하면 false 이고 `outBudget` 은 건드리지 않습니다.
+             */
+            static bool queryDXGIMemoryBudget( IDXGIAdapter3* pAdapter, RHIMemoryBudget& outBudget )
+            {
+                if ( pAdapter == nullptr )
+                    return false;
+                DXGI_QUERY_VIDEO_MEMORY_INFO localInfo{};
+                if ( FAILED( pAdapter->QueryVideoMemoryInfo( 0, DXGI_MEMORY_SEGMENT_GROUP_LOCAL, &localInfo ) ) )
+                    return false;
+                DXGI_QUERY_VIDEO_MEMORY_INFO nonLocalInfo{};
+                const bool                   bNonLocal = SUCCEEDED( pAdapter->QueryVideoMemoryInfo( 0, DXGI_MEMORY_SEGMENT_GROUP_NON_LOCAL, &nonLocalInfo ) );
+
+                outBudget = RHIMemoryBudget::makeKnown( RHIMemoryScope::Process, localInfo.CurrentUsage + ( bNonLocal ? nonLocalInfo.CurrentUsage : 0 ), localInfo.CurrentUsage, localInfo.Budget );
+                return true;
+            }
+
+    #if defined( SW_DO_CHECKS )
+            // 아래 목록과 판별 함수는 디버그 레이어 메시지를 거르는 `flushDebugMessages` 전용이고, 그 함수의
+            // 본문 전체가 SW_DO_CHECKS 안에 있다. 가드를 맞추지 않으면 배포 빌드에서 "정의했는데 아무도
+            // 쓰지 않는다"(-Wunused-function)가 남는다.
+
+            /** @brief 출력과 입력에 같은 리소스가 동시에 걸렸을 때 D3D11 이 내는 메시지 ID 목록입니다. */
+            static constexpr D3D11_MESSAGE_ID kHazardMessageIDs[] = {
+                D3D11_MESSAGE_ID_DEVICE_VSSETSHADERRESOURCES_HAZARD,
+                D3D11_MESSAGE_ID_DEVICE_PSSETSHADERRESOURCES_HAZARD,
+                D3D11_MESSAGE_ID_DEVICE_GSSETSHADERRESOURCES_HAZARD,
+                D3D11_MESSAGE_ID_DEVICE_HSSETSHADERRESOURCES_HAZARD,
+                D3D11_MESSAGE_ID_DEVICE_DSSETSHADERRESOURCES_HAZARD,
+                D3D11_MESSAGE_ID_DEVICE_CSSETSHADERRESOURCES_HAZARD,
+                D3D11_MESSAGE_ID_DEVICE_CSSETUNORDEREDACCESSVIEWS_HAZARD,
+                D3D11_MESSAGE_ID_DEVICE_OMSETRENDERTARGETSANDUNORDEREDACCESSVIEWS_HAZARD,
+                D3D11_MESSAGE_ID_DEVICE_OMSETRENDERTARGETS_HAZARD,
+                D3D11_MESSAGE_ID_DEVICE_SOSETTARGETS_HAZARD,
+            };
+
+            /**
+             * @brief 리소스가 출력과 입력에 동시에 걸린 "해저드" 메시지인지 판별합니다.
+             * @details D3D11 은 이것을 WARNING 으로 냅니다. 그런데 결과는 조용한 실패입니다. 런타임이 한쪽을
+             *          NULL 로 강제하고 셰이더는 0 을 읽습니다(예: 인스턴스 버퍼 t4 가 컴퓨트 UAV 에 걸린 채
+             *          남으면 화면에 아무것도 안 그려집니다). 심각도로만 거르면 로그에 한 줄도 안 나오므로
+             *          해저드만은 ERROR 로 올립니다.
+             */
+            static bool isHazardMessage( D3D11_MESSAGE_ID id )
+            {
+                // switch 로 적으면 -Wswitch-enum 이 나머지 1318개를 다루라고 요구한다. 경고를 끄는
+                // 대신 목록에서 찾는다. ID 를 더 넣을 때도 한 줄이다.
+                return VectorUtil::contains( kHazardMessageIDs, id );
+            }
+    #endif
 
             /**
              * @brief 쿼리 결과가 나올 때까지 @p deadline 안에서 `GetData` 를 되묻습니다(양보하며 돈다). 즉시 컨텍스트 잠금 아래에서 부른다.
@@ -202,7 +201,7 @@ namespace sw
             if ( FAILED( queue->GetMessage( messageIndex, pMessage, &length ) ) )
                 continue;
             const bool bSevere = pMessage->Severity == D3D11_MESSAGE_SEVERITY_CORRUPTION || pMessage->Severity == D3D11_MESSAGE_SEVERITY_ERROR;
-            if ( isHazardMessage( pMessage->ID ) )
+            if ( D3D11RHIDeviceInternal::isHazardMessage( pMessage->ID ) )
                 SW_LOG_ERROR_ID( "RHI.ValidationHazard", "[%#] %#", pStage, pMessage->pDescription );
             else if ( bSevere )
                 SW_LOG_ERROR_ID( "RHI.ValidationMessage", "[%#] %#", pStage, pMessage->pDescription );
@@ -446,7 +445,7 @@ namespace sw
 
     bool D3D11RHIDevice::queryGPUMemoryBudgetInternal( RHIMemoryBudget& outBudget )
     {
-        return queryDXGIMemoryBudget( _memoryAdapter.Get(), outBudget );
+        return D3D11RHIDeviceInternal::queryDXGIMemoryBudget( _memoryAdapter.Get(), outBudget );
     }
 
     bool D3D11RHIDevice::isBindlessIndexLive( RHIBindlessIndexSpace space, RHIDescriptorIndex index ) const
@@ -487,8 +486,8 @@ namespace sw
         swapChainDesc.BufferDesc.Width                   = desc._extent._width; // 기동 때는 돌리지 않는다(강제 회전은 프레임 설정에서 온다)
         swapChainDesc.BufferDesc.Height                  = desc._extent._height;
         swapChainDesc.BufferDesc.Format                  = DXGIFormatRow::toNative( desc.getFormat() );
-        swapChainDesc.BufferDesc.RefreshRate.Numerator   = kDefaultNumerator;
-        swapChainDesc.BufferDesc.RefreshRate.Denominator = kDefaultDenominator;
+        swapChainDesc.BufferDesc.RefreshRate.Numerator   = D3D11RHIDeviceInternal::kDefaultNumerator;
+        swapChainDesc.BufferDesc.RefreshRate.Denominator = D3D11RHIDeviceInternal::kDefaultDenominator;
         swapChainDesc.BufferUsage                        = DXGI_USAGE_RENDER_TARGET_OUTPUT;
         swapChainDesc.OutputWindow                       = hWnd;
         swapChainDesc.SampleDesc.Count                   = 1;

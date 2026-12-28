@@ -36,6 +36,9 @@ namespace sw
         uint32          _stride{ 0 };
         uint32          _offset{ 0 };
         mutable uint64  _bufferBytes{ 0 }; ///< 상수 문맥의 범위 검사가 채우는 캐시
+
+        /** @brief 인덱스 칸의 원소가 16 비트면 true, 32 비트면 false 입니다. 백엔드가 네이티브 인덱스 형식을 고를 때 씁니다. */
+        bool isIndex16Bit() const { return _stride == sizeof( uint16 ); }
     };
 
     /**

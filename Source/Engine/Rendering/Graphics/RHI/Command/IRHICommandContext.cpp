@@ -33,68 +33,68 @@ namespace sw
             static constexpr RHIBufferTypeSet kReadbackTypes{ RHIBufferType::Readback };
             // UAV 등록(`registerBindlessBufferUAV`)이 받는 종류만 컴퓨트가 쓴다.
             static constexpr RHIBufferTypeSet kUnorderedAccessTypes{ RHIBufferType::Structured };
+
+            /**
+             * @brief 거는 컬러 타깃 중 핸들 0 이 있거나, 컬러도 깊이도 없으면 true 입니다. 컬러 수 0 에 컬러를 걸면 0 번 하나를 건다(백엔드 다섯이 같은 규칙).
+             * @details 타깃이 하나도 없는 패스(`depthOnly(0)`)는 DX12 · Vulkan 이 열지 않았고 DX11 · GL · WebGPU 는 타깃 없이 열어 드로우가 아무 데도 쓰지 않았다. 여기서 같이 거절한다.
+             */
+            static bool hasMissingTarget( const RHIRenderPassInfo& beginInfo )
+            {
+                if ( beginInfo._bBindColor == SW_FALSE )
+                    return beginInfo._depthTarget == nullptr;
+                for ( uint32 colorIndex = 0; colorIndex < beginInfo.getBoundColorCount(); ++colorIndex )
+                {
+                    if ( beginInfo._colorTargets[colorIndex] == nullptr )
+                        return true;
+                }
+                return false;
+            }
+
+            /**
+             * @brief 타깃 @p texture 를 컬러(@p bDepth 면 깊이)로 걸 수 없는 까닭입니다. 걸 수 있으면 nullptr 입니다.
+             * @param inoutSampleCount 앞서 본 타깃의 샘플 수입니다(0 이면 아직 없다). 이 타깃의 샘플 수로 바뀐다.
+             * @details 서술이 없는 핸들(백버퍼 · 놓은 핸들)은 여기서 판정하지 않고 백엔드 답(NoBackBuffer · Failed)에 맡긴다.
+             */
+            static const utf8* findTargetProblem( const IRHIDevice& device, RHITextureHandle texture, bool bDepth, uint32& inoutSampleCount )
+            {
+                RHITextureInfo info{};
+                if ( device.describeTexture( texture, info ) == false )
+                    return nullptr;
+                // 한 패스의 첨부는 샘플 수가 모두 같아야 한다(다섯 백엔드 공통). GL 은 어긋나면 FBO 가 불완전해지고 D3D11 은 타깃을 걸지 않은 채 그린다.
+                const uint32 passSampleCount = inoutSampleCount;
+                inoutSampleCount             = info._sampleCount;
+                if ( passSampleCount != 0 && passSampleCount != info._sampleCount )
+                    return "has a different sample count than the other targets";
+                if ( bDepth && info._bDepthStencil == SW_FALSE )
+                    return "was not created as a depth-stencil target";
+                if ( bDepth == false && info._bRenderTarget == SW_FALSE )
+                    return "was not created as a color render target";
+                return nullptr;
+            }
+
+            /**
+             * @brief 패스가 거는 타깃 중 그 자리에 쓸 수 없는 첫 타깃을 @p outTexture 에 적고 까닭을 돌려줍니다. 모두 쓸 수 있으면 nullptr 입니다.
+             * @details DX11 은 RTV · DSV 를 찾지 못하면, DX12 는 오프스크린 뷰가 없으면 패스를 열지 않았고, GL 은 용도와 상관없이 합성 FBO 에 붙여 열었다. 같은 입력이 백엔드마다
+             *          다르게 끝나지 않게 공용 서술(`RHITextureInfo`)로 여기서 거절한다. Vulkan 검증 레이어도 첨부 이미지 뷰에 COLOR_ATTACHMENT · DEPTH_STENCIL_ATTACHMENT 용도를 요구한다.
+             *          백버퍼는 컬러 0 번에만 건다(DX11 은 그 밖의 칸을 실패로, DX12 는 그 칸부터 걸지 않고 열었다). 면 · 밉은 만들기 함수가 늘 0 으로 두어 보지 않는다.
+             */
+            static const utf8* findUnusableTarget( const IRHIDevice& device, const RHIRenderPassInfo& beginInfo, RHITextureHandle& outTexture )
+            {
+                uint32 sampleCount = 0;
+                for ( uint32 colorIndex = 0; colorIndex < beginInfo.getBoundColorCount(); ++colorIndex )
+                {
+                    outTexture                = beginInfo._colorTargets[colorIndex];
+                    const utf8* const pReason = ( outTexture == kRHIBackBufferTexture && colorIndex > 0 ) ? "is the back buffer, which binds only as color target 0"
+                                                                                                          : findTargetProblem( device, outTexture, false, sampleCount );
+                    if ( pReason != nullptr )
+                        return pReason;
+                }
+                if ( beginInfo._depthTarget == nullptr )
+                    return nullptr;
+                outTexture = beginInfo._depthTarget;
+                return findTargetProblem( device, beginInfo._depthTarget, true, sampleCount );
+            }
         };
-
-        /**
-         * @brief 거는 컬러 타깃 중 핸들 0 이 있거나, 컬러도 깊이도 없으면 true 입니다. 컬러 수 0 에 컬러를 걸면 0 번 하나를 건다(백엔드 다섯이 같은 규칙).
-         * @details 타깃이 하나도 없는 패스(`depthOnly(0)`)는 DX12 · Vulkan 이 열지 않았고 DX11 · GL · WebGPU 는 타깃 없이 열어 드로우가 아무 데도 쓰지 않았다. 여기서 같이 거절한다.
-         */
-        bool hasMissingTarget( const RHIRenderPassInfo& beginInfo )
-        {
-            if ( beginInfo._bBindColor == SW_FALSE )
-                return beginInfo._depthTarget == nullptr;
-            for ( uint32 colorIndex = 0; colorIndex < beginInfo.getBoundColorCount(); ++colorIndex )
-            {
-                if ( beginInfo._colorTargets[colorIndex] == nullptr )
-                    return true;
-            }
-            return false;
-        }
-
-        /**
-         * @brief 타깃 @p texture 를 컬러(@p bDepth 면 깊이)로 걸 수 없는 까닭입니다. 걸 수 있으면 nullptr 입니다.
-         * @param inoutSampleCount 앞서 본 타깃의 샘플 수입니다(0 이면 아직 없다). 이 타깃의 샘플 수로 바뀐다.
-         * @details 서술이 없는 핸들(백버퍼 · 놓은 핸들)은 여기서 판정하지 않고 백엔드 답(NoBackBuffer · Failed)에 맡긴다.
-         */
-        const utf8* findTargetProblem( const IRHIDevice& device, RHITextureHandle texture, bool bDepth, uint32& inoutSampleCount )
-        {
-            RHITextureInfo info{};
-            if ( device.describeTexture( texture, info ) == false )
-                return nullptr;
-            // 한 패스의 첨부는 샘플 수가 모두 같아야 한다(다섯 백엔드 공통). GL 은 어긋나면 FBO 가 불완전해지고 D3D11 은 타깃을 걸지 않은 채 그린다.
-            const uint32 passSampleCount = inoutSampleCount;
-            inoutSampleCount             = info._sampleCount;
-            if ( passSampleCount != 0 && passSampleCount != info._sampleCount )
-                return "has a different sample count than the other targets";
-            if ( bDepth && info._bDepthStencil == SW_FALSE )
-                return "was not created as a depth-stencil target";
-            if ( bDepth == false && info._bRenderTarget == SW_FALSE )
-                return "was not created as a color render target";
-            return nullptr;
-        }
-
-        /**
-         * @brief 패스가 거는 타깃 중 그 자리에 쓸 수 없는 첫 타깃을 @p outTexture 에 적고 까닭을 돌려줍니다. 모두 쓸 수 있으면 nullptr 입니다.
-         * @details DX11 은 RTV · DSV 를 찾지 못하면, DX12 는 오프스크린 뷰가 없으면 패스를 열지 않았고, GL 은 용도와 상관없이 합성 FBO 에 붙여 열었다. 같은 입력이 백엔드마다
-         *          다르게 끝나지 않게 공용 서술(`RHITextureInfo`)로 여기서 거절한다. Vulkan 검증 레이어도 첨부 이미지 뷰에 COLOR_ATTACHMENT · DEPTH_STENCIL_ATTACHMENT 용도를 요구한다.
-         *          백버퍼는 컬러 0 번에만 건다(DX11 은 그 밖의 칸을 실패로, DX12 는 그 칸부터 걸지 않고 열었다). 면 · 밉은 만들기 함수가 늘 0 으로 두어 보지 않는다.
-         */
-        const utf8* findUnusableTarget( const IRHIDevice& device, const RHIRenderPassInfo& beginInfo, RHITextureHandle& outTexture )
-        {
-            uint32 sampleCount = 0;
-            for ( uint32 colorIndex = 0; colorIndex < beginInfo.getBoundColorCount(); ++colorIndex )
-            {
-                outTexture                = beginInfo._colorTargets[colorIndex];
-                const utf8* const pReason = ( outTexture == kRHIBackBufferTexture && colorIndex > 0 ) ? "is the back buffer, which binds only as color target 0"
-                                                                                                      : findTargetProblem( device, outTexture, false, sampleCount );
-                if ( pReason != nullptr )
-                    return pReason;
-            }
-            if ( beginInfo._depthTarget == nullptr )
-                return nullptr;
-            outTexture = beginInfo._depthTarget;
-            return findTargetProblem( device, beginInfo._depthTarget, true, sampleCount );
-        }
     } // namespace
 
     IRHICommandContext::IRHICommandContext()
@@ -415,7 +415,7 @@ namespace sw
         }
         endRenderPassBefore( "beginRenderPass", RHIOutOfPassCommand::NewRenderPass ); // 패스는 겹치지 않는다 — 닫지 않고 새로 열면 알린다(이을 수 없는 열어 둔 패스는 알리지 않고 닫는다)
         // 컬러 타깃 0 · 타깃 없는 패스는 무효다(백버퍼는 `kRHIBackBufferTexture`). 열지 않고 알린다. 이 패스의 드로우는 `isDrawAllowed` 가 알리고 버린다.
-        if ( hasMissingTarget( beginInfo ) )
+        if ( IRHICommandContextInternal::hasMissingTarget( beginInfo ) )
         {
             getContextDevice().getDrawDiagnostics().reportNullTexture( "beginRenderPass" );
             _bRenderPassOpen         = SW_FALSE;
@@ -423,7 +423,7 @@ namespace sw
             return;
         }
         RHITextureHandle  unusableTarget{ 0 };
-        const utf8* const pUnusableReason = findUnusableTarget( getContextDevice(), beginInfo, unusableTarget );
+        const utf8* const pUnusableReason = IRHICommandContextInternal::findUnusableTarget( getContextDevice(), beginInfo, unusableTarget );
         if ( pUnusableReason != nullptr )
         {
             getContextDevice().getDrawDiagnostics().reportUnusableRenderTarget( unusableTarget, pUnusableReason );

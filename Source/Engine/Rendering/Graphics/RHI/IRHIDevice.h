@@ -383,11 +383,6 @@ namespace sw
          * @return 채운 개수입니다. GPU 표지를 쓰지 않는 백엔드(DX11 · OpenGL — `RHICapabilities::_bGPUBreadcrumbs` 가 거짓)와 표지가 없었으면 0 입니다.
          */
         virtual uint32 readLastBreadcrumbs( uint32* /*pOutID*/, uint32 /*capacity*/ ) { return 0; }
-        /**
-         * @brief 검증 레이어가 이 디바이스에 알린 경고 · 오류 수입니다. Debug 의 DX12 만 셉니다(D3D12 디버그 레이어, 메시지가 난 자리에서 로그로도 남긴다). 다른 백엔드와 배포본은 0 입니다.
-         * @details 디버그 레이어의 메시지 큐는 장치 실패 때만 비우므로 평소 로그에 보이지 않는다. 테스트가 "이 그리기는 검증 경고를 내지 않는다" 를 단언할 때 쓴다.
-         */
-        virtual uint32 getValidationMessageCount() const { return 0; }
 
         /**
          * @brief 렌더 스레드가 이 디바이스로 기록을 시작할 때 설정하고(`RenderThread::start`), 멈춘 뒤 해제합니다(nullptr).

@@ -593,53 +593,60 @@ namespace sw
 
     namespace
     {
-        /**
-         * @brief @p physicalDevice 의 파이프라인 캐시 파일(`<Bin>/ShaderCacheSubsystem/vk_pipeline_cache_…bin` — `RHIPipelineCacheFile::makeRelativePath`)입니다.
-         * @details 작업 폴더가 아니라 실행 파일 폴더 기준이다 — 병렬 실행(ctest -j · 시나리오 행렬)도 같은 `Bin` 을 쓰고, 이 캐시는 같은 빌드의 실행끼리 나누는 것이 목적이다(쓰기는 원자적 바꿔치기라 겹쳐도 깨지지 않는다).
-         *          장치 · 드라이버마다 파일이 따로다(`RHIPipelineCacheFile`, R-13).
-         */
-        AbsolutePath getVulkanPipelineCachePath( VkPhysicalDevice physicalDevice )
-        {
-            VkPhysicalDeviceProperties properties{};
-            vkGetPhysicalDeviceProperties( physicalDevice, &properties );
-            return ProcessRoots::get()._cache.join( RHIPipelineCacheFile::makeRelativePath( "vk_pipeline_cache", properties.vendorID, properties.deviceID, properties.driverVersion ) );
-        }
-
-        /** @brief 공용 오프스크린 렌더패스의 컬러 형식(VkFormat)입니다. 이 형식의 렌더 타깃만 공용 패스를 쓴다. */
-        uint32 getOffscreenColorVkFormat()
-        {
-            return static_cast<uint32>( VulkanRHIUtil::toVulkanTextureFormat( constant::render::kOffscreenColorFormat ) );
-        }
-
-        /** @brief 그래픽스 리스트 @p cmd 에 이미지 배리어를 모아 내는 묶음입니다. 낼 때마다 `RT.Barrier.*` 를 센다(전송 리스트의 `recordTemporaryLayoutTransition` 는 세지 않는다). */
-        auto makeCountedImageBarrierBatch( VkCommandBuffer cmd )
-        {
-            return VulkanRHIBarrier::makeBatch<VkImageMemoryBarrier>( [cmd]( VkPipelineStageFlags sourceStage, VkPipelineStageFlags destinationStage, const VkImageMemoryBarrier* pBarrier, uint32 barrierCount )
-            {
-                vkCmdPipelineBarrier( cmd, sourceStage, destinationStage, 0, 0, nullptr, 0, nullptr, barrierCount, pBarrier );
-                SW_PROFILE_COUNT( "RT.Barrier.vkCalls", 1 );
-                SW_PROFILE_COUNT( "RT.Barrier.transitions", barrierCount );
-            } );
-        }
-
-        /** @brief 펜스 하나를 만들어 @p outFence 가 소유하게 합니다(@p bComplete 면 끝난 채로 시작). 실패하면 @p outFence 는 그대로이고 그 VkResult 를 돌려줍니다. */
-        [[nodiscard]] VkResult createOwnedFence( VkDevice device, VulkanOwned<VkFence>& outFence, bool bComplete )
-        {
-            VkFenceCreateInfo fenceInfo{};
-            fenceInfo.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO;
-            fenceInfo.flags = bComplete ? VK_FENCE_CREATE_SIGNALED_BIT : 0u;
-            VkFence        fence{ VK_NULL_HANDLE };
-            const VkResult result = vkCreateFence( device, &fenceInfo, nullptr, &fence );
-            if ( result == VK_SUCCESS )
-                outFence.attach( device, fence );
-            return result;
-        }
-
         struct VulkanRHIDeviceInternal
         {
-            static constexpr int32 kAddressHexDigits = 16;
+            // 상수 배열이라 정적 초기화에서 할당하지 않는다(vector 였을 때 bugprone-throwing-static-initialization 이 걸렸다).
+            // VkInstanceCreateInfo::ppEnabledLayerNames 는 const char* const* 라 배열이 그대로 맞는다(Vulkan 명세 VkInstanceCreateInfo).
+            static constexpr const utf8* kValidationLayers[] = {
+                "VK_LAYER_KHRONOS_validation" };
 
-            static constexpr VkDeviceSize kDummyBufferSize = 256;
+            static constexpr const utf8* kDeviceExtensions[] = {
+                VK_KHR_SWAPCHAIN_EXTENSION_NAME };
+
+            static constexpr int32        kAddressHexDigits = 16;
+            static constexpr VkDeviceSize kDummyBufferSize  = 256;
+
+            /**
+             * @brief @p physicalDevice 의 파이프라인 캐시 파일(`<Bin>/ShaderCacheSubsystem/vk_pipeline_cache_…bin` — `RHIPipelineCacheFile::makeRelativePath`)입니다.
+             * @details 작업 폴더가 아니라 실행 파일 폴더 기준이다 — 병렬 실행(ctest -j · 시나리오 행렬)도 같은 `Bin` 을 쓰고, 이 캐시는 같은 빌드의 실행끼리 나누는 것이 목적이다(쓰기는 원자적 바꿔치기라 겹쳐도 깨지지 않는다).
+             *          장치 · 드라이버마다 파일이 따로다(`RHIPipelineCacheFile`, R-13).
+             */
+            static AbsolutePath getVulkanPipelineCachePath( VkPhysicalDevice physicalDevice )
+            {
+                VkPhysicalDeviceProperties properties{};
+                vkGetPhysicalDeviceProperties( physicalDevice, &properties );
+                return ProcessRoots::get()._cache.join( RHIPipelineCacheFile::makeRelativePath( "vk_pipeline_cache", properties.vendorID, properties.deviceID, properties.driverVersion ) );
+            }
+
+            /** @brief 공용 오프스크린 렌더패스의 컬러 형식(VkFormat)입니다. 이 형식의 렌더 타깃만 공용 패스를 쓴다. */
+            static uint32 getOffscreenColorVkFormat()
+            {
+                return static_cast<uint32>( VulkanRHIUtil::toVulkanTextureFormat( constant::render::kOffscreenColorFormat ) );
+            }
+
+            /** @brief 그래픽스 리스트 @p cmd 에 이미지 배리어를 모아 내는 묶음입니다. 낼 때마다 `RT.Barrier.*` 를 센다(전송 리스트의 `recordTemporaryLayoutTransition` 는 세지 않는다). */
+            static auto makeCountedImageBarrierBatch( VkCommandBuffer cmd )
+            {
+                return VulkanRHIBarrier::makeBatch<VkImageMemoryBarrier>( [cmd]( VkPipelineStageFlags sourceStage, VkPipelineStageFlags destinationStage, const VkImageMemoryBarrier* pBarrier, uint32 barrierCount )
+                {
+                    vkCmdPipelineBarrier( cmd, sourceStage, destinationStage, 0, 0, nullptr, 0, nullptr, barrierCount, pBarrier );
+                    SW_PROFILE_COUNT( "RT.Barrier.vkCalls", 1 );
+                    SW_PROFILE_COUNT( "RT.Barrier.transitions", barrierCount );
+                } );
+            }
+
+            /** @brief 펜스 하나를 만들어 @p outFence 가 소유하게 합니다(@p bComplete 면 끝난 채로 시작). 실패하면 @p outFence 는 그대로이고 그 VkResult 를 돌려줍니다. */
+            [[nodiscard]] static VkResult createOwnedFence( VkDevice device, VulkanOwned<VkFence>& outFence, bool bComplete )
+            {
+                VkFenceCreateInfo fenceInfo{};
+                fenceInfo.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO;
+                fenceInfo.flags = bComplete ? VK_FENCE_CREATE_SIGNALED_BIT : 0u;
+                VkFence        fence{ VK_NULL_HANDLE };
+                const VkResult result = vkCreateFence( device, &fenceInfo, nullptr, &fence );
+                if ( result == VK_SUCCESS )
+                    outFence.attach( device, fence );
+                return result;
+            }
 
             /** @brief 안 건 슬롯이 가리키는 더미 버퍼(b# · u#)의 생성 정보입니다. 둘은 용도와 메모리 종류만 다르다. */
             static VkBufferCreateInfo makeDummyBufferInfo( VkBufferUsageFlags usage )
@@ -806,39 +813,31 @@ namespace sw
                         return "none";
                 }
             }
+
+            [[maybe_unused]] static VKAPI_ATTR VkBool32 VKAPI_CALL debugCallback(
+                VkDebugUtilsMessageSeverityFlagBitsEXT messageSeverity,
+                VkDebugUtilsMessageTypeFlagsEXT,
+                const VkDebugUtilsMessengerCallbackDataEXT* pCallbackData,
+                void* )
+            {
+                const utf8* const pMessage              = pCallbackData->pMessage;
+                const bool        bIgnoredLayoutMessage = pMessage != nullptr && strstr( pMessage, "image has not been acquired" ) != nullptr && strstr( pMessage, "performs a layout transition" ) != nullptr;
+                if ( bIgnoredLayoutMessage )
+                    return VK_FALSE;
+                // 정점 셰이더가 내보내고 픽셀 셰이더가 읽지 않는 출력은 명세상 허용된다(보간 슬롯 하나가 노는 것뿐). 셰이더 하나를 여러 픽셀 셰이더와
+                // 짝지우면 늘 생기므로 언리얼 VulkanRHI 도 이 메시지를 거른다.
+                if ( pCallbackData->pMessageIdName != nullptr && strstr( pCallbackData->pMessageIdName, "OutputNotConsumed" ) != nullptr )
+                    return VK_FALSE;
+
+                if ( messageSeverity >= VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT )
+                    SW_LOG_ERROR_ID( "Vulkan.ValidationError", "%#", pCallbackData->pMessage );
+                else if ( messageSeverity >= VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT )
+                    SW_LOG_WARNING_ID( "Vulkan.ValidationWarning", "%#", pCallbackData->pMessage );
+                else
+                    SW_LOG_INFO_ID( "Vulkan.ValidationInfo", "%#", pCallbackData->pMessage );
+                return VK_FALSE;
+            }
         };
-
-        // 상수 배열이라 정적 초기화에서 할당하지 않는다(vector 였을 때 bugprone-throwing-static-initialization 이 걸렸다).
-        // VkInstanceCreateInfo::ppEnabledLayerNames 는 const char* const* 라 배열이 그대로 맞는다(Vulkan 명세 VkInstanceCreateInfo).
-        constexpr const utf8* kValidationLayers[] = {
-            "VK_LAYER_KHRONOS_validation" };
-
-        constexpr const utf8* kDeviceExtensions[] = {
-            VK_KHR_SWAPCHAIN_EXTENSION_NAME };
-
-        [[maybe_unused]] VKAPI_ATTR VkBool32 VKAPI_CALL debugCallback(
-            VkDebugUtilsMessageSeverityFlagBitsEXT messageSeverity,
-            VkDebugUtilsMessageTypeFlagsEXT,
-            const VkDebugUtilsMessengerCallbackDataEXT* pCallbackData,
-            void* )
-        {
-            const utf8* const pMessage              = pCallbackData->pMessage;
-            const bool        bIgnoredLayoutMessage = pMessage != nullptr && strstr( pMessage, "image has not been acquired" ) != nullptr && strstr( pMessage, "performs a layout transition" ) != nullptr;
-            if ( bIgnoredLayoutMessage )
-                return VK_FALSE;
-            // 정점 셰이더가 내보내고 픽셀 셰이더가 읽지 않는 출력은 명세상 허용된다(보간 슬롯 하나가 노는 것뿐). 셰이더 하나를 여러 픽셀 셰이더와
-            // 짝지우면 늘 생기므로 언리얼 VulkanRHI 도 이 메시지를 거른다.
-            if ( pCallbackData->pMessageIdName != nullptr && strstr( pCallbackData->pMessageIdName, "OutputNotConsumed" ) != nullptr )
-                return VK_FALSE;
-
-            if ( messageSeverity >= VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT )
-                SW_LOG_ERROR_ID( "Vulkan.ValidationError", "%#", pCallbackData->pMessage );
-            else if ( messageSeverity >= VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT )
-                SW_LOG_WARNING_ID( "Vulkan.ValidationWarning", "%#", pCallbackData->pMessage );
-            else
-                SW_LOG_INFO_ID( "Vulkan.ValidationInfo", "%#", pCallbackData->pMessage );
-            return VK_FALSE;
-        }
     } // namespace
 
     static_assert( VulkanRHIRequiredVersion::makeAPIVersion( 1, 3 ) == VK_MAKE_API_VERSION( 0, 1, 3, 0 ),
@@ -870,7 +869,7 @@ namespace sw
         { return vkEnumerateInstanceLayerProperties( pCount, pData ); } ) == false )
             return false;
 
-        for ( const utf8* pLayerName : kValidationLayers )
+        for ( const utf8* pLayerName : VulkanRHIDeviceInternal::kValidationLayers )
         {
             bool bLayerFound{ false };
             for ( const VkLayerProperties& layerProperties : availableLayers )
@@ -1021,8 +1020,8 @@ namespace sw
 
         if ( _bEnableValidationLayers == SW_TRUE )
         {
-            createInfo.enabledLayerCount   = static_cast<uint32>( SW_COUNT_OF( kValidationLayers ) );
-            createInfo.ppEnabledLayerNames = kValidationLayers;
+            createInfo.enabledLayerCount   = static_cast<uint32>( SW_COUNT_OF( VulkanRHIDeviceInternal::kValidationLayers ) );
+            createInfo.ppEnabledLayerNames = VulkanRHIDeviceInternal::kValidationLayers;
         }
         else
         {
@@ -1053,7 +1052,7 @@ namespace sw
         createInfo.sType           = VK_STRUCTURE_TYPE_DEBUG_UTILS_MESSENGER_CREATE_INFO_EXT;
         createInfo.messageSeverity = VK_DEBUG_UTILS_MESSAGE_SEVERITY_VERBOSE_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT;
         createInfo.messageType     = VK_DEBUG_UTILS_MESSAGE_TYPE_GENERAL_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_TYPE_PERFORMANCE_BIT_EXT;
-        createInfo.pfnUserCallback = debugCallback;
+        createInfo.pfnUserCallback = VulkanRHIDeviceInternal::debugCallback;
 
         // 검증 메시지 수신은 진단용이라 실패해도 장치는 이어 간다 — 오류로 남기고 핸들은 받지 않는다.
         VkDebugUtilsMessengerEXT messenger{ VK_NULL_HANDLE };
@@ -1229,7 +1228,7 @@ namespace sw
         if ( enumerateVk( availableExts, "vkEnumerateDeviceExtensionProperties", [device]( uint32* pCount, VkExtensionProperties* pData )
         { return vkEnumerateDeviceExtensionProperties( device, nullptr, pCount, pData ); } ) == false )
             return false;
-        for ( const utf8* pExtension : kDeviceExtensions )
+        for ( const utf8* pExtension : VulkanRHIDeviceInternal::kDeviceExtensions )
         {
             if ( VulkanRHIUtil::hasExtension( availableExts, pExtension ) )
                 continue;
@@ -1440,7 +1439,7 @@ namespace sw
         createInfo.queueCreateInfoCount = bCopyQueue ? 2u : 1u;
         createInfo.pEnabledFeatures     = &deviceFeatures;
         // VK_EXT_memory_budget 은 선택이다. 있으면 켜서 드라이버의 사용량 · 예산을 읽고(queryGPUMemoryBudgetInternal), 없으면 그 값은 "모름" 이다.
-        vector<const utf8*>           deviceExtensions( kDeviceExtensions, kDeviceExtensions + SW_COUNT_OF( kDeviceExtensions ) );
+        vector<const utf8*>           deviceExtensions( VulkanRHIDeviceInternal::kDeviceExtensions, VulkanRHIDeviceInternal::kDeviceExtensions + SW_COUNT_OF( VulkanRHIDeviceInternal::kDeviceExtensions ) );
         vector<VkExtensionProperties> availableExts;
         {
             if ( enumerateVk( availableExts, "vkEnumerateDeviceExtensionProperties", [this]( uint32* pCount, VkExtensionProperties* pData )
@@ -1710,7 +1709,7 @@ namespace sw
 
         for ( VulkanOwned<VkFence>& ownedFence : _inFlightFences )
         {
-            if ( isVkSuccess( createOwnedFence( _device.get(), ownedFence, true ), "vkCreateFence" ) == false )
+            if ( isVkSuccess( VulkanRHIDeviceInternal::createOwnedFence( _device.get(), ownedFence, true ), "vkCreateFence" ) == false )
                 return false;
         }
         return true;
@@ -2030,7 +2029,7 @@ namespace sw
             return false;
 
         vector<uint8> cacheDataBytes;
-        _pipelineCacheFile.open( getVulkanPipelineCachePath( _physicalDevice ), _pipelineCacheSaveInterval,
+        _pipelineCacheFile.open( VulkanRHIDeviceInternal::getVulkanPipelineCachePath( _physicalDevice ), _pipelineCacheSaveInterval,
                                  SW_DELEGATE_METHOD( RHIPipelineCacheSerializeDelegate, &VulkanRHIDevice::serializePipelineCache, this ), cacheDataBytes );
 
         VkPipelineCacheCreateInfo createInfo{};
@@ -2142,7 +2141,7 @@ namespace sw
         {
             if ( queues[index] == VK_NULL_HANDLE )
                 continue;
-            VkResult result = createOwnedFence( _device.get(), fences[index], false );
+            VkResult result = VulkanRHIDeviceInternal::createOwnedFence( _device.get(), fences[index], false );
             if ( result == VK_SUCCESS )
                 result = vkQueueSubmit( queues[index], 0, nullptr, fences[index].get() );
             reportQueueResult( static_cast<int32>( result ), pWhat );
@@ -2371,7 +2370,7 @@ namespace sw
                     return stepResult;
 
                 VulkanOwned<VkFence> ownedFence; // 제출 · 대기가 어떻게 끝나든 돌아갈 때 놓는다
-                stepResult = createOwnedFence( _device.get(), ownedFence, false );
+                stepResult = VulkanRHIDeviceInternal::createOwnedFence( _device.get(), ownedFence, false );
                 if ( isVkSuccess( stepResult, "vkCreateFence (clock)" ) == false )
                     return stepResult;
                 const VkFence fence = ownedFence.get();
@@ -2861,7 +2860,7 @@ namespace sw
             // 큐 전체를 비우는 vkQueueWaitIdle 은 시한을 줄 수 없다. 이 제출에 단 펜스를 공통 GPU 대기로 기다린다 — 큐는 차례대로 실행하므로 앞서 낸 일도 함께 끝난다.
             const ScopedDeferredLog deferredLog;
             VulkanOwned<VkFence>    ownedFence; // 이 블록이 끝날 때 놓는다
-            VkResult                queueResult = createOwnedFence( _device.get(), ownedFence, false );
+            VkResult                queueResult = VulkanRHIDeviceInternal::createOwnedFence( _device.get(), ownedFence, false );
             if ( queueResult == VK_SUCCESS )
             {
                 ScopedLock<mutex> queueLock{ _queueMutex };
@@ -3491,7 +3490,7 @@ namespace sw
             }
             else if ( result == VK_SUCCESS )
             {
-                result = createOwnedFence( _device.get(), outJob._fence, false );
+                result = VulkanRHIDeviceInternal::createOwnedFence( _device.get(), outJob._fence, false );
             }
             if ( result != VK_SUCCESS )
             {
@@ -4194,7 +4193,7 @@ namespace sw
             return;
 
         bool bReported{ false };
-        auto batch = makeCountedImageBarrierBatch( cmd );
+        auto batch = VulkanRHIDeviceInternal::makeCountedImageBarrierBatch( cmd );
         for ( uint32 index = 0; index < count; ++index )
         {
             const VulkanLayoutRequest& request = pRequest[index];
@@ -4263,7 +4262,7 @@ namespace sw
         SW_PROFILE_COUNT( "RT.Barrier.vkCalls", 1 );
 
         // 추적 레이아웃(서브리소스마다일 수 있다)으로 UNDEFINED 에서 옮겨 내용을 버린다. UNDEFINED 인 서브리소스는 다음 전이가 이미 거기서 출발한다.
-        auto         batch     = makeCountedImageBarrierBatch( cmd );
+        auto         batch     = VulkanRHIDeviceInternal::makeCountedImageBarrierBatch( cmd );
         const uint32 mipLevels = record._mipLevels > 0 ? record._mipLevels : 1u;
         record._layout.forEachState( [&]( uint32 subresource, uint32 layout )
         {
@@ -4372,7 +4371,7 @@ namespace sw
             return false;
 
         VulkanRHIRenderPassCache::VulkanRenderPassKey passKey{};
-        passKey.addColor( getOffscreenColorVkFormat(), VK_ATTACHMENT_LOAD_OP_CLEAR, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL );
+        passKey.addColor( VulkanRHIDeviceInternal::getOffscreenColorVkFormat(), VK_ATTACHMENT_LOAD_OP_CLEAR, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL );
         const VkRenderPass renderPass = VulkanRHIRenderPassCache::createFromKey( _device.get(), passKey );
         if ( renderPass == VK_NULL_HANDLE )
             return false;
@@ -4386,7 +4385,7 @@ namespace sw
             return false;
 
         // 공용 오프스크린 렌더패스는 계약 포맷(`constant::render::kOffscreenColorFormat`)의 단일 샘플일 때만 재사용한다. 다른 것은 전용 RP 를 만든다.
-        const bool bUseSharedPass = record._format == getOffscreenColorVkFormat() && record._info._sampleCount == 1;
+        const bool bUseSharedPass = record._format == VulkanRHIDeviceInternal::getOffscreenColorVkFormat() && record._info._sampleCount == 1;
         if ( bUseSharedPass )
         {
             if ( ensureOffscreenRenderPass() == false )

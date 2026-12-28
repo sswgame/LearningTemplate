@@ -151,20 +151,20 @@ namespace sw
             {
                 return storeOp == RHIRenderPassStoreOp::DontCare ? D3D12_RENDER_PASS_ENDING_ACCESS_TYPE_DISCARD : D3D12_RENDER_PASS_ENDING_ACCESS_TYPE_PRESERVE;
             }
-        };
 
-        constexpr auto kD3D12BufferStates = EnumArray<RHIBufferState, D3D12_RESOURCE_STATES>::makeKeyed( {
-            {          RHIBufferState::Common,                                   D3D12_RESOURCE_STATE_COMMON                                              },
-            {  RHIBufferState::ShaderResource,                 D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE | D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE},
-            { RHIBufferState::UnorderedAccess,                                                                       D3D12_RESOURCE_STATE_UNORDERED_ACCESS},
-            {RHIBufferState::IndirectArgument,                                                                      D3D12_RESOURCE_STATE_INDIRECT_ARGUMENT},
-            { RHIBufferState::CopyDestination,                                                                              D3D12_RESOURCE_STATE_COPY_DEST},
-            // 정점 버퍼는 셰이더도 읽는다(모프 · 스킨 컴퓨트가 풀을 SRV 로) — 읽기 상태는 합칠 수 있다. GPU 전용 정점 버퍼(R-15)가 이 상태로 돌아온다.
-            {RHIBufferState::VertexOrConstant,
-             D3D12_RESOURCE_STATE_VERTEX_AND_CONSTANT_BUFFER | D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE | D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE},
-            {           RHIBufferState::Index,                                                                           D3D12_RESOURCE_STATE_INDEX_BUFFER},
-            {      RHIBufferState::CopySource,                                                                            D3D12_RESOURCE_STATE_COPY_SOURCE},
-        } );
+            static constexpr auto kD3D12BufferStates = EnumArray<RHIBufferState, D3D12_RESOURCE_STATES>::makeKeyed( {
+                {          RHIBufferState::Common,                               D3D12_RESOURCE_STATE_COMMON                                                  },
+                {  RHIBufferState::ShaderResource,                 D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE | D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE},
+                { RHIBufferState::UnorderedAccess,                                                                       D3D12_RESOURCE_STATE_UNORDERED_ACCESS},
+                {RHIBufferState::IndirectArgument,                                                                      D3D12_RESOURCE_STATE_INDIRECT_ARGUMENT},
+                { RHIBufferState::CopyDestination,                                                                              D3D12_RESOURCE_STATE_COPY_DEST},
+                // 정점 버퍼는 셰이더도 읽는다(모프 · 스킨 컴퓨트가 풀을 SRV 로) — 읽기 상태는 합칠 수 있다. GPU 전용 정점 버퍼(R-15)가 이 상태로 돌아온다.
+                {RHIBufferState::VertexOrConstant,
+                 D3D12_RESOURCE_STATE_VERTEX_AND_CONSTANT_BUFFER | D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE | D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE},
+                {           RHIBufferState::Index,                                                                           D3D12_RESOURCE_STATE_INDEX_BUFFER},
+                {      RHIBufferState::CopySource,                                                                            D3D12_RESOURCE_STATE_COPY_SOURCE},
+            } );
+        };
     } // namespace
 
     ID3D12GraphicsCommandList4* D3D12RHICommandContext::commandListForRecord()
@@ -434,7 +434,7 @@ namespace sw
             D3D12_INDEX_BUFFER_VIEW ibv{};
             ibv.BufferLocation = pIb->GetGPUVirtualAddress() + binding._offset;
             ibv.SizeInBytes    = static_cast<UINT>( width > binding._offset ? width - binding._offset : 0 );
-            ibv.Format         = ( binding._stride == 2 ) ? DXGI_FORMAT_R16_UINT : DXGI_FORMAT_R32_UINT;
+            ibv.Format         = binding.isIndex16Bit() ? DXGI_FORMAT_R16_UINT : DXGI_FORMAT_R32_UINT;
             commandListForRecord()->IASetIndexBuffer( &ibv );
             return true;
         } );
@@ -882,7 +882,7 @@ namespace sw
             if ( bNoResource || pRecord->_bTrackedState == SW_FALSE )
                 continue;
             ID3D12Resource* const       pResource  = pRecord->_resource.Get();
-            const D3D12_RESOURCE_STATES stateAfter = toQueueState( kD3D12BufferStates[pTransition[index]._state] );
+            const D3D12_RESOURCE_STATES stateAfter = toQueueState( D3D12RHICommandContextInternal::kD3D12BufferStates[pTransition[index]._state] );
             D3D12_RESOURCE_STATES       stateBefore{};
             if ( pRecord->_state.transitionTo( stateAfter, stateBefore ) == false )
                 continue;

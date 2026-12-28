@@ -51,8 +51,6 @@ namespace sw
 
     namespace
     {
-        constexpr int32 kD3D12AddressHexDigits = 16;
-
         /// @brief 자원의 사적 데이터 열쇠 — 자기 메모리(D3D12MA 할당). 자원이 사라질 때 D3D12 가 놓아 구간이 돌아간다.
         struct __declspec( uuid( "8f5b3d1e-2c47-4e0a-9b61-5d0e7a93441c" ) ) D3D12OwnAllocationKey;
         /// @brief 자원의 사적 데이터 열쇠 — 놓인 힙(트랜지언트 힙의 할당). 힙 핸들을 먼저 놓아도 이 자원이 사라질 때까지 메모리가 남는다.
@@ -67,7 +65,8 @@ namespace sw
 
         struct D3D12RHIDeviceInternal
         {
-            static constexpr uint32 kNameLength = 17; ///< 16 진 16 자리와 끝 0
+            static constexpr int32  kD3D12AddressHexDigits = 16;
+            static constexpr uint32 kNameLength            = 17; ///< 16 진 16 자리와 끝 0
 
             static void appendShader( Hasher& inoutHasher, const D3D12_SHADER_BYTECODE& code )
             {
@@ -692,7 +691,7 @@ namespace sw
         D3D12RHIDevice* pDevice = static_cast<D3D12RHIDevice*>( pContext );
         if ( pDevice == nullptr || severity > D3D12_MESSAGE_SEVERITY_WARNING )
             return;
-        // 같은 결함은 드로우마다 되풀이된다. 앞의 몇 개만 적고 나머지는 센다(테스트는 수로 본다).
+        // 같은 결함은 드로우마다 되풀이된다. 앞의 몇 개만 적는다.
         constexpr uint32 kMaxLoggedMessages = 16;
         const uint32     count              = pDevice->_validationMessageCount.fetch_add( 1, std::memory_order_relaxed ) + 1;
         if ( count <= kMaxLoggedMessages )
@@ -791,7 +790,7 @@ namespace sw
             // 주소 0 은 DRED 가 페이지 폴트를 기록하지 않았다는 뜻이다(요청 제거 · 폴트 아닌 TDR) — 폴트로 보고하지 않는다.
             if ( SUCCEEDED( dred->GetPageFaultAllocationOutput( &pageFaultOutput ) ) && pageFaultOutput.PageFaultVA != 0 )
             {
-                SW_LOG_ERROR_ID( "D3D12.PageFaultVAX", "PageFault VA=0x%#", Fmt( static_cast<uint64>( pageFaultOutput.PageFaultVA ), Format( kD3D12AddressHexDigits, Format::Padding::Zero ).hexUpper() ) );
+                SW_LOG_ERROR_ID( "D3D12.PageFaultVAX", "PageFault VA=0x%#", Fmt( static_cast<uint64>( pageFaultOutput.PageFaultVA ), Format( D3D12RHIDeviceInternal::kD3D12AddressHexDigits, Format::Padding::Zero ).hexUpper() ) );
                 // 폴트 주소를 덮는 할당을 이름으로 되짚는다 — 살아 있는 것과 최근에 해제된 것(해제 뒤 사용이면 여기 나온다).
                 // 이름은 storeBuffer · storeTexture 가 붙인다(nameResourceForDiagnostics, `SW Buffer <핸들>`).
                 for ( const D3D12_DRED_ALLOCATION_NODE* pAllocation = pageFaultOutput.pHeadExistingAllocationNode; pAllocation != nullptr;

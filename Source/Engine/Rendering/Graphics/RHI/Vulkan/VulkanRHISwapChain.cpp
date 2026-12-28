@@ -35,27 +35,7 @@ namespace sw
 {
     namespace
     {
-        /** @brief VkResult 를 프레임 루프가 가르는 `VulkanSwapChainStatus` 로 접습니다. */
-        VulkanSwapChainStatus toSwapChainStatus( VkResult result )
-        {
-            if ( result == VK_SUCCESS )
-                return VulkanSwapChainStatus::Success;
-            if ( result == VK_SUBOPTIMAL_KHR )
-                return VulkanSwapChainStatus::Suboptimal;
-            if ( result == VK_ERROR_OUT_OF_DATE_KHR )
-                return VulkanSwapChainStatus::OutOfDate;
-            if ( result == VK_ERROR_SURFACE_LOST_KHR )
-                return VulkanSwapChainStatus::SurfaceLost;
-            if ( result == VK_ERROR_DEVICE_LOST )
-                return VulkanSwapChainStatus::DeviceLost;
-            // 사양(vkAcquireNextImageKHR): 시한 0 은 기다리지 않고 VK_NOT_READY, 0 과 UINT64_MAX 사이의 시한이 지나면 VK_TIMEOUT 이다.
-            // https://docs.vulkan.org/spec/latest/chapters/VK_KHR_surface/wsi.html
-            if ( result == VK_TIMEOUT || result == VK_NOT_READY )
-                return VulkanSwapChainStatus::Timeout;
-            return VulkanSwapChainStatus::Failed;
-        }
-
-        struct VulkanRHISwapChainColorSpace
+        struct VulkanRHISwapChainInternal
         {
             /** @brief 색 공간의 Vulkan 표면 색 공간입니다. */
             static constexpr auto kColorSpaces = EnumArray<RHIColorSpace, VkColorSpaceKHR>::makeKeyed( {
@@ -64,13 +44,30 @@ namespace sw
                 {RHIColorSpace::ExtendedSRGBLinear, VK_COLOR_SPACE_EXTENDED_SRGB_LINEAR_EXT},
             } );
 
-            static VkColorSpaceKHR toVulkan( RHIColorSpace colorSpace ) { return kColorSpaces[colorSpace]; }
-        };
+            static VkColorSpaceKHR toVulkanColorSpace( RHIColorSpace colorSpace ) { return kColorSpaces[colorSpace]; }
+
+            /** @brief VkResult 를 프레임 루프가 가르는 `VulkanSwapChainStatus` 로 접습니다. */
+            static VulkanSwapChainStatus toSwapChainStatus( VkResult result )
+            {
+                if ( result == VK_SUCCESS )
+                    return VulkanSwapChainStatus::Success;
+                if ( result == VK_SUBOPTIMAL_KHR )
+                    return VulkanSwapChainStatus::Suboptimal;
+                if ( result == VK_ERROR_OUT_OF_DATE_KHR )
+                    return VulkanSwapChainStatus::OutOfDate;
+                if ( result == VK_ERROR_SURFACE_LOST_KHR )
+                    return VulkanSwapChainStatus::SurfaceLost;
+                if ( result == VK_ERROR_DEVICE_LOST )
+                    return VulkanSwapChainStatus::DeviceLost;
+                // 사양(vkAcquireNextImageKHR): 시한 0 은 기다리지 않고 VK_NOT_READY, 0 과 UINT64_MAX 사이의 시한이 지나면 VK_TIMEOUT 이다.
+                // https://docs.vulkan.org/spec/latest/chapters/VK_KHR_surface/wsi.html
+                if ( result == VK_TIMEOUT || result == VK_NOT_READY )
+                    return VulkanSwapChainStatus::Timeout;
+                return VulkanSwapChainStatus::Failed;
+            }
 
 #if defined( SW_PLATFORM_LINUX )
-        /** @brief 창 시스템 길(Wayland · Xlib · Xcb)마다 표면을 만드는 함수 모음입니다. */
-        struct VulkanRHISwapChainInternal
-        {
+            // 창 시스템 길(Wayland · Xlib · Xcb)마다 표면을 만드는 함수다.
             // Wayland — 핸들은 wl_surface*, 디스플레이는 wl_display* 다(`WaylandWindow`). 구조체의 두 포인터는 불완전 타입이라 Wayland 헤더가 없어도 된다.
             static bool createWaylandSurface( VkInstance instance, void* pWindowHandle, void* pDisplayHandle, VkSurfaceKHR& outSurface )
             {
@@ -161,8 +158,8 @@ namespace sw
                 }
                 return true;
             }
-        };
 #endif
+        };
     } // namespace
 
     VulkanRHISwapChain::VulkanRHISwapChain()
@@ -319,7 +316,7 @@ namespace sw
         {
             if ( _bColorSpaceExtension == SW_FALSE || colorSpace == RHIColorSpace::SRGBNonLinear )
                 continue;
-            const VkColorSpaceKHR vkColorSpace = VulkanRHISwapChainColorSpace::toVulkan( colorSpace );
+            const VkColorSpaceKHR vkColorSpace = VulkanRHISwapChainInternal::toVulkanColorSpace( colorSpace );
             const VkFormat        vkFormat     = VulkanRHIUtil::toVulkanTextureFormat( RHISwapChainDesc::getFormatFor( colorSpace, _requestedFormat ) );
             for ( const VkSurfaceFormatKHR& availableFormat : outFormats )
             {
@@ -382,7 +379,7 @@ namespace sw
             candidateSurfaces.clear();
             VkSurfaceFormatKHR hdrFormat{};
             hdrFormat.format     = VulkanRHIUtil::toVulkanTextureFormat( requestedRHIFormat );
-            hdrFormat.colorSpace = VulkanRHISwapChainColorSpace::toVulkan( colorSpace );
+            hdrFormat.colorSpace = VulkanRHISwapChainInternal::toVulkanColorSpace( colorSpace );
             candidates.push_back( requestedRHIFormat );
             candidateSurfaces.push_back( hdrFormat );
         }
@@ -728,7 +725,7 @@ namespace sw
         const uint64                timeoutNanoseconds = static_cast<uint64>( RHIFenceWait::kSlice.toNanoseconds() );
         const VkResult              result             = vkAcquireNextImageKHR( device, _swapChain.get(), timeoutNanoseconds,
                                                                                 _imageAvailableSemaphores[frameSlot].get(), VK_NULL_HANDLE, &_imageIndex );
-        const VulkanSwapChainStatus status             = toSwapChainStatus( result );
+        const VulkanSwapChainStatus status             = VulkanRHISwapChainInternal::toSwapChainStatus( result );
         if ( status == VulkanSwapChainStatus::Failed )
             SW_LOG_ERROR_ONCE_ID( "Vulkan.VkAcquireNextImageKHRFailedErrorCode", "vkAcquireNextImageKHR failed! Error code: %#", static_cast<int32>( result ) );
         // Suboptimal 도 이미지를 넘겨준 것이다 — 쥐고, 그 신호를 기다린다.
@@ -782,7 +779,7 @@ namespace sw
         const VkResult result = vkQueuePresentKHR( queue, &presentInfo );
         // 성공이든 OutOfDate 든 이미지는 프레젠테이션 엔진으로 넘어갔다. 재생성 경로에서도 이미지 자체가 사라진다.
         _bImageHeld                        = SW_FALSE;
-        const VulkanSwapChainStatus status = toSwapChainStatus( result );
+        const VulkanSwapChainStatus status = VulkanRHISwapChainInternal::toSwapChainStatus( result );
         if ( status == VulkanSwapChainStatus::Failed )
             SW_LOG_ERROR_ONCE_ID( "Vulkan.VkQueuePresentKHRFailedErrorCode", "vkQueuePresentKHR failed! Error code: %#", static_cast<int32>( result ) );
         return status;
