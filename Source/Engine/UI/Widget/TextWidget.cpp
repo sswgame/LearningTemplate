@@ -85,6 +85,11 @@ namespace sw
 
     TextWidget::~TextWidget() = default;
 
+    const PropertyName& TextWidget::getTextPropertyName()
+    {
+        return SW_PROPERTY_NAME( TextWidget, _text );
+    }
+
     void TextWidget::setText( string_view text )
     {
         if ( _text == text )

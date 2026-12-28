@@ -8,7 +8,7 @@
 				<TextWidget _name="OpponentCount" _text="{bind:_opponentCount}" _styleClass="hud" _bLocalized="false" />
 				<TextWidget _text="/" _styleClass="hud" _bLocalized="false" />
 				<TextWidget _name="TableCards" _text="{bind:_tableCards}" _styleClass="hud" />
-				<TextWidget _name="Status" _text="{bind:_status}" _styleClass="hud" _bLocalized="false" />
+				<TextWidget _name="Status" _text="{bind:_status}" _styleClass="hud" />
 			</BoxPanel>
 			<BoxPanel _spacing="12" _orientation="Horizontal" _visibility="HitTestInvisible">
 				<_slot _anchorMin="0,1" _anchorMax="0,1" _offsetMin="48,-84" _offsetMax="0,-48" _bAutoSize="true" />

@@ -11,7 +11,7 @@
 			<TextWidget _name="Target" _text="Target" _styleClass="hud" _visibility="HitTestInvisible">
 				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="48,80" _offsetMax="488,116" />
 			</TextWidget>
-			<TextWidget _name="TargetValue" _text="{bind:_target}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
+			<TextWidget _name="TargetValue" _text="{bind:_target}" _styleClass="hud" _visibility="HitTestInvisible">
 				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="496,80" _offsetMax="760,116" />
 			</TextWidget>
 			<TextWidget _name="Spotted" _text="Spotted" _styleClass="hud" _visibility="HitTestInvisible">

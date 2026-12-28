@@ -37,7 +37,7 @@ namespace sw
         string _hand{};
         PROPERTY( DisplayName = "Table Cards", Tooltip = "Top discard of the shedding game, or the floor of Matgo, or the board of poker" )
         string _tableCards{};
-        PROPERTY( DisplayName = "Status", Tooltip = "Score of Matgo, or chips and pot of poker (plain text)" )
+        PROPERTY( DisplayName = "Status", Tooltip = "Score of Matgo, or chips and pot of poker" )
         string _status{};
         PROPERTY( DisplayName = "Opponent Count" )
         int32 _opponentCount{ 0 };

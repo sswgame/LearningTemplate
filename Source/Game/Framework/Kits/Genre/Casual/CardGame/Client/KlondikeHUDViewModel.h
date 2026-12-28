@@ -33,7 +33,7 @@ namespace sw
         void setBoard( const KlondikeGame& game, int32 selectedSource, MatchResult result );
 
     private:
-        PROPERTY( DisplayName = "Header", Tooltip = "Stock count, waste top and the four foundation tops (plain text)" )
+        PROPERTY( DisplayName = "Header", Tooltip = "Stock count, waste top and the four foundation tops" )
         string _header{};
         PROPERTY( DisplayName = "Column 0" )
         string _column0{};
@@ -49,7 +49,7 @@ namespace sw
         string _column5{};
         PROPERTY( DisplayName = "Column 6" )
         string _column6{};
-        PROPERTY( DisplayName = "Status", Tooltip = "Move count, then WIN or LOSE when the deal is over (plain text)" )
+        PROPERTY( DisplayName = "Status", Tooltip = "Move count, then WIN or LOSE when the deal is over" )
         string _status{};
     };
 } // namespace sw
