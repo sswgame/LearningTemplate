@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/DynamicBitset.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/BitUtil.h"
@@ -503,104 +504,129 @@ namespace sw
             static bool writeField( const LayoutSchema& schema, const LayoutFieldDesc& desc, BitWriter& writer, const void* pBase, const ScopedLayout& scope )
             {
                 const void* const pValue = static_cast<const uint8*>( pBase ) + desc._offset;
-                switch ( desc._type )
+                return getFieldOps( desc._type )._pWrite( schema, desc, writer, pBase, pValue, scope );
+            }
+
+            static bool writeBoolField( const LayoutSchema& /*schema*/, const LayoutFieldDesc& /*desc*/, BitWriter& writer, const void* /*pBase*/, const void* pValue,
+                                        const ScopedLayout& /*scope*/ )
+            {
+                writer.writeBool( *static_cast<const bool*>( pValue ) );
+                return true;
+            }
+
+            static bool writeBitFieldField( const LayoutSchema& /*schema*/, const LayoutFieldDesc& desc, BitWriter& writer, const void* pBase, const void* /*pValue*/,
+                                            const ScopedLayout& /*scope*/ )
+            {
+                writer.writeBool( desc._pGetBit( pBase ) );
+                return true;
+            }
+
+            static bool writeIntegerField( const LayoutSchema& /*schema*/, const LayoutFieldDesc& desc, BitWriter& writer, const void* /*pBase*/, const void* pValue,
+                                           const ScopedLayout& scope )
+            {
+                const int64 minValue = loadBound<int64>( desc._min, scope, LayoutFieldCodec::kNoLowerBound );
+                const int64 maxValue = loadBound<int64>( desc._max, scope, LayoutFieldCodec::kNoUpperBound );
+                const bool  bRanged  = desc._min.isPresent() && desc._max.isPresent();
+                return dispatchInteger( desc._numberType, [&]( auto tag ) -> bool
                 {
-                    case LayoutFieldType::Bool:
-                    {
-                        writer.writeBool( *static_cast<const bool*>( pValue ) );
-                        return true;
-                    }
-                    case LayoutFieldType::BitFieldBool:
-                    {
-                        writer.writeBool( desc._pGetBit( pBase ) );
-                        return true;
-                    }
-                    case LayoutFieldType::Integer:
-                    {
-                        const int64 minValue = loadBound<int64>( desc._min, scope, LayoutFieldCodec::kNoLowerBound );
-                        const int64 maxValue = loadBound<int64>( desc._max, scope, LayoutFieldCodec::kNoUpperBound );
-                        const bool  bRanged  = desc._min.isPresent() && desc._max.isPresent();
-                        return dispatchInteger( desc._numberType, [&]( auto tag ) -> bool
-                        {
-                            using T       = typename decltype( tag )::Type;
-                            const T value = *static_cast<const T*>( pValue );
-                            if ( bRanged )
-                                return LayoutFieldCodec::writeRangedInteger( writer, value, minValue, maxValue );
-                            return LayoutFieldCodec::writeVarInteger( writer, value, minValue, maxValue );
-                        } );
-                    }
-                    case LayoutFieldType::Float32:
-                    {
-                        const float32 value = *static_cast<const float32*>( pValue );
-                        if ( desc._step > 0.0f )
-                        {
-                            const float32 minValue = loadBound<float32>( desc._min, scope, -std::numeric_limits<float32>::infinity() );
-                            const float32 maxValue = loadBound<float32>( desc._max, scope, std::numeric_limits<float32>::infinity() );
-                            return LayoutFieldCodec::writeQuantizedFloat32( writer, value, minValue, maxValue, desc._step );
-                        }
-                        // 범위 없는 실수는 경계가 ±무한대인 같은 길이다. 읽는 쪽이 거절할 무한대 · NaN 은 코덱이 쓰지 않는다.
-                        return LayoutFieldCodec::writeBoundedFloat32( writer, value, loadBound<float64>( desc._min, scope, LayoutFieldCodec::kNoLowerFloatBound ),
-                                                                      loadBound<float64>( desc._max, scope, LayoutFieldCodec::kNoUpperFloatBound ) );
-                    }
-                    case LayoutFieldType::Float64:
-                    {
-                        return LayoutFieldCodec::writeBoundedFloat64( writer, *static_cast<const float64*>( pValue ), loadBound<float64>( desc._min, scope, LayoutFieldCodec::kNoLowerFloatBound ),
-                                                                      loadBound<float64>( desc._max, scope, LayoutFieldCodec::kNoUpperFloatBound ) );
-                    }
-                    case LayoutFieldType::Enum:
-                    {
-                        const int64 value = dispatchInteger( desc._numberType, [&]( auto tag ) -> int64
-                        { return static_cast<int64>( *static_cast<const typename decltype( tag )::Type*>( pValue ) ); } );
-                        if ( isEnumValue( desc, value ) == false )
-                            return false;
-                        return LayoutFieldCodec::writeRangedInteger( writer, value, desc._min._integer, desc._max._integer );
-                    }
-                    case LayoutFieldType::FlagEnum:
-                    {
-                        return dispatchInteger( desc._numberType, [&]( auto tag ) -> bool
-                        {
-                            using T        = typename decltype( tag )::Type;
-                            using Unsigned = std::make_unsigned_t<T>;
-                            const T value  = *static_cast<const T*>( pValue );
-                            if ( ( static_cast<uint64>( value ) & ~desc._enumMask ) != 0 )
-                                return false;
-                            writer.writeBits64( static_cast<uint64>( static_cast<Unsigned>( value ) ), static_cast<int32>( sizeof( Unsigned ) * 8 ) );
-                            return true;
-                        } );
-                    }
-                    case LayoutFieldType::String:
-                    {
-                        return LayoutFieldCodec::writeString( writer, *static_cast<const string*>( pValue ), desc._maxCount );
-                    }
-                    case LayoutFieldType::Bitset:
-                    {
-                        return LayoutFieldCodec::writeBitset( writer, *static_cast<const DynamicBitset*>( pValue ), desc._maxCount );
-                    }
-                    case LayoutFieldType::Vector:
-                    {
-                        if ( LayoutFieldCodec::writeCount( writer, desc._pSequenceOps->_pSize( pValue ), desc._maxCount ) == false )
-                            return false;
-                        return writeElements( schema, desc, writer, pValue, scope );
-                    }
-                    case LayoutFieldType::StaticArray:
-                    {
-                        return writeElements( schema, desc, writer, pValue, scope );
-                    }
-                    case LayoutFieldType::Math:
-                    {
-                        return writeChildren( schema, desc._firstChild, desc._childCount, writer, pValue, scope );
-                    }
-                    case LayoutFieldType::Inline:
-                    {
-                        const ScopedLayout inner{ pValue, &scope, scope._depth + 1 };
-                        return writeChildren( schema, desc._firstChild, desc._childCount, writer, pValue, inner );
-                    }
-                    case LayoutFieldType::Dependency:
-                    {
-                        return writeObject( requireDependency( schema, desc._dependencyIndex ), writer, pValue );
-                    }
+                    using T       = typename decltype( tag )::Type;
+                    const T value = *static_cast<const T*>( pValue );
+                    if ( bRanged )
+                        return LayoutFieldCodec::writeRangedInteger( writer, value, minValue, maxValue );
+                    return LayoutFieldCodec::writeVarInteger( writer, value, minValue, maxValue );
+                } );
+            }
+
+            static bool writeFloat32Field( const LayoutSchema& /*schema*/, const LayoutFieldDesc& desc, BitWriter& writer, const void* /*pBase*/, const void* pValue,
+                                           const ScopedLayout& scope )
+            {
+                const float32 value = *static_cast<const float32*>( pValue );
+                if ( desc._step > 0.0f )
+                {
+                    const float32 minValue = loadBound<float32>( desc._min, scope, -std::numeric_limits<float32>::infinity() );
+                    const float32 maxValue = loadBound<float32>( desc._max, scope, std::numeric_limits<float32>::infinity() );
+                    return LayoutFieldCodec::writeQuantizedFloat32( writer, value, minValue, maxValue, desc._step );
                 }
-                return false;
+                // 범위 없는 실수는 경계가 ±무한대인 같은 길이다. 읽는 쪽이 거절할 무한대 · NaN 은 코덱이 쓰지 않는다.
+                return LayoutFieldCodec::writeBoundedFloat32( writer, value, loadBound<float64>( desc._min, scope, LayoutFieldCodec::kNoLowerFloatBound ),
+                                                              loadBound<float64>( desc._max, scope, LayoutFieldCodec::kNoUpperFloatBound ) );
+            }
+
+            static bool writeFloat64Field( const LayoutSchema& /*schema*/, const LayoutFieldDesc& desc, BitWriter& writer, const void* /*pBase*/, const void* pValue,
+                                           const ScopedLayout& scope )
+            {
+                return LayoutFieldCodec::writeBoundedFloat64( writer, *static_cast<const float64*>( pValue ), loadBound<float64>( desc._min, scope, LayoutFieldCodec::kNoLowerFloatBound ),
+                                                              loadBound<float64>( desc._max, scope, LayoutFieldCodec::kNoUpperFloatBound ) );
+            }
+
+            static bool writeEnumField( const LayoutSchema& /*schema*/, const LayoutFieldDesc& desc, BitWriter& writer, const void* /*pBase*/, const void* pValue,
+                                        const ScopedLayout& /*scope*/ )
+            {
+                const int64 value = dispatchInteger( desc._numberType, [&]( auto tag ) -> int64
+                { return static_cast<int64>( *static_cast<const typename decltype( tag )::Type*>( pValue ) ); } );
+                if ( isEnumValue( desc, value ) == false )
+                    return false;
+                return LayoutFieldCodec::writeRangedInteger( writer, value, desc._min._integer, desc._max._integer );
+            }
+
+            static bool writeFlagEnumField( const LayoutSchema& /*schema*/, const LayoutFieldDesc& desc, BitWriter& writer, const void* /*pBase*/, const void* pValue,
+                                            const ScopedLayout& /*scope*/ )
+            {
+                return dispatchInteger( desc._numberType, [&]( auto tag ) -> bool
+                {
+                    using T        = typename decltype( tag )::Type;
+                    using Unsigned = std::make_unsigned_t<T>;
+                    const T value  = *static_cast<const T*>( pValue );
+                    if ( ( static_cast<uint64>( value ) & ~desc._enumMask ) != 0 )
+                        return false;
+                    writer.writeBits64( static_cast<uint64>( static_cast<Unsigned>( value ) ), static_cast<int32>( sizeof( Unsigned ) * 8 ) );
+                    return true;
+                } );
+            }
+
+            static bool writeStringField( const LayoutSchema& /*schema*/, const LayoutFieldDesc& desc, BitWriter& writer, const void* /*pBase*/, const void* pValue,
+                                          const ScopedLayout& /*scope*/ )
+            {
+                return LayoutFieldCodec::writeString( writer, *static_cast<const string*>( pValue ), desc._maxCount );
+            }
+
+            static bool writeBitsetField( const LayoutSchema& /*schema*/, const LayoutFieldDesc& desc, BitWriter& writer, const void* /*pBase*/, const void* pValue,
+                                          const ScopedLayout& /*scope*/ )
+            {
+                return LayoutFieldCodec::writeBitset( writer, *static_cast<const DynamicBitset*>( pValue ), desc._maxCount );
+            }
+
+            static bool writeVectorField( const LayoutSchema& schema, const LayoutFieldDesc& desc, BitWriter& writer, const void* /*pBase*/, const void* pValue,
+                                          const ScopedLayout& scope )
+            {
+                if ( LayoutFieldCodec::writeCount( writer, desc._pSequenceOps->_pSize( pValue ), desc._maxCount ) == false )
+                    return false;
+                return writeElements( schema, desc, writer, pValue, scope );
+            }
+
+            static bool writeStaticArrayField( const LayoutSchema& schema, const LayoutFieldDesc& desc, BitWriter& writer, const void* /*pBase*/, const void* pValue,
+                                               const ScopedLayout& scope )
+            {
+                return writeElements( schema, desc, writer, pValue, scope );
+            }
+
+            static bool writeMathField( const LayoutSchema& schema, const LayoutFieldDesc& desc, BitWriter& writer, const void* /*pBase*/, const void* pValue,
+                                        const ScopedLayout& scope )
+            {
+                return writeChildren( schema, desc._firstChild, desc._childCount, writer, pValue, scope );
+            }
+
+            static bool writeInlineField( const LayoutSchema& schema, const LayoutFieldDesc& desc, BitWriter& writer, const void* /*pBase*/, const void* pValue,
+                                          const ScopedLayout& scope )
+            {
+                const ScopedLayout inner{ pValue, &scope, scope._depth + 1 };
+                return writeChildren( schema, desc._firstChild, desc._childCount, writer, pValue, inner );
+            }
+
+            static bool writeDependencyField( const LayoutSchema& schema, const LayoutFieldDesc& desc, BitWriter& writer, const void* /*pBase*/, const void* pValue,
+                                              const ScopedLayout& /*scope*/ )
+            {
+                return writeObject( requireDependency( schema, desc._dependencyIndex ), writer, pValue );
             }
 
             // ------------------------------------------------------------------------------
@@ -686,123 +712,148 @@ namespace sw
             static LayoutReadResult readField( const LayoutSchema& schema, const LayoutFieldDesc& desc, BitReader& reader, void* pBase, const ScopedLayout& scope )
             {
                 void* const pValue = static_cast<uint8*>( pBase ) + desc._offset;
-                switch ( desc._type )
+                return getFieldOps( desc._type )._pRead( schema, desc, reader, pBase, pValue, scope );
+            }
+
+            static LayoutReadResult readBoolField( const LayoutSchema& /*schema*/, const LayoutFieldDesc& /*desc*/, BitReader& reader, void* /*pBase*/, void* pValue,
+                                                   const ScopedLayout& /*scope*/ )
+            {
+                *static_cast<bool*>( pValue ) = reader.readBool();
+                return LayoutReadResult::Ok;
+            }
+
+            static LayoutReadResult readBitFieldField( const LayoutSchema& /*schema*/, const LayoutFieldDesc& desc, BitReader& reader, void* pBase, void* /*pValue*/,
+                                                       const ScopedLayout& /*scope*/ )
+            {
+                desc._pSetBit( pBase, reader.readBool() );
+                return LayoutReadResult::Ok;
+            }
+
+            static LayoutReadResult readIntegerField( const LayoutSchema& /*schema*/, const LayoutFieldDesc& desc, BitReader& reader, void* /*pBase*/, void* pValue,
+                                                      const ScopedLayout& scope )
+            {
+                const int64 minValue = loadBound<int64>( desc._min, scope, LayoutFieldCodec::kNoLowerBound );
+                const int64 maxValue = loadBound<int64>( desc._max, scope, LayoutFieldCodec::kNoUpperBound );
+                const bool  bRanged  = desc._min.isPresent() && desc._max.isPresent();
+                return dispatchInteger( desc._numberType, [&]( auto tag ) -> LayoutReadResult
                 {
-                    case LayoutFieldType::Bool:
-                    {
-                        *static_cast<bool*>( pValue ) = reader.readBool();
-                        return LayoutReadResult::Ok;
-                    }
-                    case LayoutFieldType::BitFieldBool:
-                    {
-                        desc._pSetBit( pBase, reader.readBool() );
-                        return LayoutReadResult::Ok;
-                    }
-                    case LayoutFieldType::Integer:
-                    {
-                        const int64 minValue = loadBound<int64>( desc._min, scope, LayoutFieldCodec::kNoLowerBound );
-                        const int64 maxValue = loadBound<int64>( desc._max, scope, LayoutFieldCodec::kNoUpperBound );
-                        const bool  bRanged  = desc._min.isPresent() && desc._max.isPresent();
-                        return dispatchInteger( desc._numberType, [&]( auto tag ) -> LayoutReadResult
-                        {
-                            using T  = typename decltype( tag )::Type;
-                            T& value = *static_cast<T*>( pValue );
-                            if ( bRanged )
-                                return LayoutFieldCodec::readRangedInteger( reader, minValue, maxValue, value );
-                            return LayoutFieldCodec::readVarInteger( reader, minValue, maxValue, value );
-                        } );
-                    }
-                    case LayoutFieldType::Float32:
-                    {
-                        float32& value = *static_cast<float32*>( pValue );
-                        if ( desc._step > 0.0f )
-                        {
-                            const float32 minValue = loadBound<float32>( desc._min, scope, -std::numeric_limits<float32>::infinity() );
-                            const float32 maxValue = loadBound<float32>( desc._max, scope, std::numeric_limits<float32>::infinity() );
-                            return LayoutFieldCodec::readQuantizedFloat32( reader, minValue, maxValue, desc._step, value );
-                        }
-                        // 범위 없는 실수는 경계가 ±무한대인 같은 길이다. 유한 검사는 코덱이 한다(`Archive` · `BinarySerializer` 와 같은 규칙).
-                        return LayoutFieldCodec::readBoundedFloat32( reader, loadBound<float64>( desc._min, scope, LayoutFieldCodec::kNoLowerFloatBound ),
-                                                                     loadBound<float64>( desc._max, scope, LayoutFieldCodec::kNoUpperFloatBound ), value );
-                    }
-                    case LayoutFieldType::Float64:
-                    {
-                        return LayoutFieldCodec::readBoundedFloat64( reader, loadBound<float64>( desc._min, scope, LayoutFieldCodec::kNoLowerFloatBound ),
-                                                                     loadBound<float64>( desc._max, scope, LayoutFieldCodec::kNoUpperFloatBound ), *static_cast<float64*>( pValue ) );
-                    }
-                    case LayoutFieldType::Enum:
-                    {
-                        int64                  value  = 0;
-                        const LayoutReadResult result = LayoutFieldCodec::readRangedInteger( reader, desc._min._integer, desc._max._integer, value );
-                        if ( result != LayoutReadResult::Ok )
-                            return result;
-                        if ( isEnumValue( desc, value ) == false )
-                            return LayoutReadResult::OutOfRange;
-                        // 읽은 값은 [최소, 최대] 열거자 안이라 기반 타입에 그대로 들어간다.
-                        return dispatchInteger( desc._numberType, [&]( auto tag ) -> LayoutReadResult
-                        {
-                            using T                    = typename decltype( tag )::Type;
-                            *static_cast<T*>( pValue ) = static_cast<T>( value );
-                            return LayoutReadResult::Ok;
-                        } );
-                    }
-                    case LayoutFieldType::FlagEnum:
-                    {
-                        return dispatchInteger( desc._numberType, [&]( auto tag ) -> LayoutReadResult
-                        {
-                            using T            = typename decltype( tag )::Type;
-                            using Unsigned     = std::make_unsigned_t<T>;
-                            const uint64 raw   = reader.readBits64( static_cast<int32>( sizeof( Unsigned ) * 8 ) );
-                            const T      value = static_cast<T>( static_cast<Unsigned>( raw ) );
-                            // 비트 플래그는 켜진 비트의 조합이라 범위가 없다. 등록된 비트 밖은 거절한다.
-                            if ( ( static_cast<uint64>( value ) & ~desc._enumMask ) != 0 )
-                                return LayoutReadResult::OutOfRange;
-                            *static_cast<T*>( pValue ) = value;
-                            return LayoutReadResult::Ok;
-                        } );
-                    }
-                    case LayoutFieldType::String:
-                    {
-                        return LayoutFieldCodec::readString( reader, desc._maxCount, *static_cast<string*>( pValue ) );
-                    }
-                    case LayoutFieldType::Bitset:
-                    {
-                        return LayoutFieldCodec::readBitset( reader, desc._maxCount, *static_cast<DynamicBitset*>( pValue ) );
-                    }
-                    case LayoutFieldType::Vector:
-                    {
-                        uint32                 count  = 0;
-                        const LayoutReadResult result = LayoutFieldCodec::readCount( reader, desc._maxCount, computeMinElementBits( schema._pField[desc._firstChild] ), count );
-                        if ( result != LayoutReadResult::Ok )
-                            return result;
-                        if ( desc._pSequenceOps->_pResize( pValue, count ) == false )
-                            return LayoutReadResult::OutOfRange; // 링의 용량보다 많은 원소(스키마의 `MaxCount` 가 용량보다 큼)
-                        return readElements( schema, desc, reader, pValue, scope );
-                    }
-                    case LayoutFieldType::StaticArray:
-                    {
-                        return readElements( schema, desc, reader, pValue, scope );
-                    }
-                    case LayoutFieldType::Math:
-                    {
-                        return readChildren( schema, desc._firstChild, desc._childCount, reader, pValue, scope );
-                    }
-                    case LayoutFieldType::Inline:
-                    {
-                        const ScopedLayout inner{ pValue, &scope, scope._depth + 1 };
-                        return readChildren( schema, desc._firstChild, desc._childCount, reader, pValue, inner );
-                    }
-                    case LayoutFieldType::Dependency:
-                    {
-                        const LayoutReadResult result = readObject( requireDependency( schema, desc._dependencyIndex ), reader, pValue );
-                        // 반사 직렬화기의 읽기 끝과 같은 불변식(태그 목록 정렬)을 세운다. 자기 자신 의존(나무)은 이름을 들지 않아 그 형식의 처리기를 부르지 못한다.
-                        // 처리기를 올린 형식(TagContainer)은 나무가 아니라 지금 빠지는 값이 없다. 나무 형식에 처리기를 올리면 스키마가 자기 FQN 을 들어야 한다.
-                        if ( result == LayoutReadResult::Ok && desc._dependencyIndex != LayoutFieldDesc::kSelfDependency )
-                            SerializePostReadEntry::apply( schema._pDependency[desc._dependencyIndex]._fqn.view(), pValue );
-                        return result;
-                    }
+                    using T  = typename decltype( tag )::Type;
+                    T& value = *static_cast<T*>( pValue );
+                    if ( bRanged )
+                        return LayoutFieldCodec::readRangedInteger( reader, minValue, maxValue, value );
+                    return LayoutFieldCodec::readVarInteger( reader, minValue, maxValue, value );
+                } );
+            }
+
+            static LayoutReadResult readFloat32Field( const LayoutSchema& /*schema*/, const LayoutFieldDesc& desc, BitReader& reader, void* /*pBase*/, void* pValue,
+                                                      const ScopedLayout& scope )
+            {
+                float32& value = *static_cast<float32*>( pValue );
+                if ( desc._step > 0.0f )
+                {
+                    const float32 minValue = loadBound<float32>( desc._min, scope, -std::numeric_limits<float32>::infinity() );
+                    const float32 maxValue = loadBound<float32>( desc._max, scope, std::numeric_limits<float32>::infinity() );
+                    return LayoutFieldCodec::readQuantizedFloat32( reader, minValue, maxValue, desc._step, value );
                 }
-                return LayoutReadResult::OutOfRange;
+                // 범위 없는 실수는 경계가 ±무한대인 같은 길이다. 유한 검사는 코덱이 한다(`Archive` · `BinarySerializer` 와 같은 규칙).
+                return LayoutFieldCodec::readBoundedFloat32( reader, loadBound<float64>( desc._min, scope, LayoutFieldCodec::kNoLowerFloatBound ),
+                                                             loadBound<float64>( desc._max, scope, LayoutFieldCodec::kNoUpperFloatBound ), value );
+            }
+
+            static LayoutReadResult readFloat64Field( const LayoutSchema& /*schema*/, const LayoutFieldDesc& desc, BitReader& reader, void* /*pBase*/, void* pValue,
+                                                      const ScopedLayout& scope )
+            {
+                return LayoutFieldCodec::readBoundedFloat64( reader, loadBound<float64>( desc._min, scope, LayoutFieldCodec::kNoLowerFloatBound ),
+                                                             loadBound<float64>( desc._max, scope, LayoutFieldCodec::kNoUpperFloatBound ), *static_cast<float64*>( pValue ) );
+            }
+
+            static LayoutReadResult readEnumField( const LayoutSchema& /*schema*/, const LayoutFieldDesc& desc, BitReader& reader, void* /*pBase*/, void* pValue,
+                                                   const ScopedLayout& /*scope*/ )
+            {
+                int64                  value  = 0;
+                const LayoutReadResult result = LayoutFieldCodec::readRangedInteger( reader, desc._min._integer, desc._max._integer, value );
+                if ( result != LayoutReadResult::Ok )
+                    return result;
+                if ( isEnumValue( desc, value ) == false )
+                    return LayoutReadResult::OutOfRange;
+                // 읽은 값은 [최소, 최대] 열거자 안이라 기반 타입에 그대로 들어간다.
+                return dispatchInteger( desc._numberType, [&]( auto tag ) -> LayoutReadResult
+                {
+                    using T                    = typename decltype( tag )::Type;
+                    *static_cast<T*>( pValue ) = static_cast<T>( value );
+                    return LayoutReadResult::Ok;
+                } );
+            }
+
+            static LayoutReadResult readFlagEnumField( const LayoutSchema& /*schema*/, const LayoutFieldDesc& desc, BitReader& reader, void* /*pBase*/, void* pValue,
+                                                       const ScopedLayout& /*scope*/ )
+            {
+                return dispatchInteger( desc._numberType, [&]( auto tag ) -> LayoutReadResult
+                {
+                    using T            = typename decltype( tag )::Type;
+                    using Unsigned     = std::make_unsigned_t<T>;
+                    const uint64 raw   = reader.readBits64( static_cast<int32>( sizeof( Unsigned ) * 8 ) );
+                    const T      value = static_cast<T>( static_cast<Unsigned>( raw ) );
+                    // 비트 플래그는 켜진 비트의 조합이라 범위가 없다. 등록된 비트 밖은 거절한다.
+                    if ( ( static_cast<uint64>( value ) & ~desc._enumMask ) != 0 )
+                        return LayoutReadResult::OutOfRange;
+                    *static_cast<T*>( pValue ) = value;
+                    return LayoutReadResult::Ok;
+                } );
+            }
+
+            static LayoutReadResult readStringField( const LayoutSchema& /*schema*/, const LayoutFieldDesc& desc, BitReader& reader, void* /*pBase*/, void* pValue,
+                                                     const ScopedLayout& /*scope*/ )
+            {
+                return LayoutFieldCodec::readString( reader, desc._maxCount, *static_cast<string*>( pValue ) );
+            }
+
+            static LayoutReadResult readBitsetField( const LayoutSchema& /*schema*/, const LayoutFieldDesc& desc, BitReader& reader, void* /*pBase*/, void* pValue,
+                                                     const ScopedLayout& /*scope*/ )
+            {
+                return LayoutFieldCodec::readBitset( reader, desc._maxCount, *static_cast<DynamicBitset*>( pValue ) );
+            }
+
+            static LayoutReadResult readVectorField( const LayoutSchema& schema, const LayoutFieldDesc& desc, BitReader& reader, void* /*pBase*/, void* pValue,
+                                                     const ScopedLayout& scope )
+            {
+                uint32                 count  = 0;
+                const LayoutReadResult result = LayoutFieldCodec::readCount( reader, desc._maxCount, computeMinElementBits( schema._pField[desc._firstChild] ), count );
+                if ( result != LayoutReadResult::Ok )
+                    return result;
+                if ( desc._pSequenceOps->_pResize( pValue, count ) == false )
+                    return LayoutReadResult::OutOfRange; // 링의 용량보다 많은 원소(스키마의 `MaxCount` 가 용량보다 큼)
+                return readElements( schema, desc, reader, pValue, scope );
+            }
+
+            static LayoutReadResult readStaticArrayField( const LayoutSchema& schema, const LayoutFieldDesc& desc, BitReader& reader, void* /*pBase*/, void* pValue,
+                                                          const ScopedLayout& scope )
+            {
+                return readElements( schema, desc, reader, pValue, scope );
+            }
+
+            static LayoutReadResult readMathField( const LayoutSchema& schema, const LayoutFieldDesc& desc, BitReader& reader, void* /*pBase*/, void* pValue,
+                                                   const ScopedLayout& scope )
+            {
+                return readChildren( schema, desc._firstChild, desc._childCount, reader, pValue, scope );
+            }
+
+            static LayoutReadResult readInlineField( const LayoutSchema& schema, const LayoutFieldDesc& desc, BitReader& reader, void* /*pBase*/, void* pValue,
+                                                     const ScopedLayout& scope )
+            {
+                const ScopedLayout inner{ pValue, &scope, scope._depth + 1 };
+                return readChildren( schema, desc._firstChild, desc._childCount, reader, pValue, inner );
+            }
+
+            static LayoutReadResult readDependencyField( const LayoutSchema& schema, const LayoutFieldDesc& desc, BitReader& reader, void* /*pBase*/, void* pValue,
+                                                         const ScopedLayout& /*scope*/ )
+            {
+                const LayoutReadResult result = readObject( requireDependency( schema, desc._dependencyIndex ), reader, pValue );
+                // 반사 직렬화기의 읽기 끝과 같은 불변식(태그 목록 정렬)을 세운다. 자기 자신 의존(나무)은 이름을 들지 않아 그 형식의 처리기를 부르지 못한다.
+                // 처리기를 올린 형식(TagContainer)은 나무가 아니라 지금 빠지는 값이 없다. 나무 형식에 처리기를 올리면 스키마가 자기 FQN 을 들어야 한다.
+                if ( result == LayoutReadResult::Ok && desc._dependencyIndex != LayoutFieldDesc::kSelfDependency )
+                    SerializePostReadEntry::apply( schema._pDependency[desc._dependencyIndex]._fqn.view(), pValue );
+                return result;
             }
 
             // ------------------------------------------------------------------------------
@@ -844,63 +895,100 @@ namespace sw
             {
                 const void* const pA = static_cast<const uint8*>( pBaseA ) + desc._offset;
                 const void* const pB = static_cast<const uint8*>( pBaseB ) + desc._offset;
-                switch ( desc._type )
+                return getFieldOps( desc._type )._pEquals( schema, desc, pBaseA, pBaseB, pA, pB );
+            }
+
+            /** @brief 값 @p T 를 `==` 로 견줍니다(실수는 비트 패턴이라 따로다). */
+            template <typename T>
+            static bool equalsValueField( const LayoutSchema& /*schema*/, const LayoutFieldDesc& /*desc*/, const void* /*pBaseA*/, const void* /*pBaseB*/, const void* pA,
+                                          const void* pB )
+            {
+                return *static_cast<const T*>( pA ) == *static_cast<const T*>( pB );
+            }
+
+            template <typename T>
+            static bool equalsBitsField( const LayoutSchema& /*schema*/, const LayoutFieldDesc& /*desc*/, const void* /*pBaseA*/, const void* /*pBaseB*/, const void* pA,
+                                         const void* pB )
+            {
+                return LayoutFieldCodec::isBitEqual( *static_cast<const T*>( pA ), *static_cast<const T*>( pB ) );
+            }
+
+            static bool equalsBitFieldField( const LayoutSchema& /*schema*/, const LayoutFieldDesc& desc, const void* pBaseA, const void* pBaseB, const void* /*pA*/,
+                                             const void* /*pB*/ )
+            {
+                return desc._pGetBit( pBaseA ) == desc._pGetBit( pBaseB );
+            }
+
+            /** @brief 정수 · 열거 · 비트 플래그는 기반 정수 타입으로 견줍니다. */
+            static bool equalsIntegerField( const LayoutSchema& /*schema*/, const LayoutFieldDesc& desc, const void* /*pBaseA*/, const void* /*pBaseB*/, const void* pA,
+                                            const void* pB )
+            {
+                return dispatchInteger( desc._numberType, [&]( auto tag ) -> bool
                 {
-                    case LayoutFieldType::Bool:
-                    {
-                        return *static_cast<const bool*>( pA ) == *static_cast<const bool*>( pB );
-                    }
-                    case LayoutFieldType::BitFieldBool:
-                    {
-                        return desc._pGetBit( pBaseA ) == desc._pGetBit( pBaseB );
-                    }
-                    case LayoutFieldType::Integer:
-                    case LayoutFieldType::Enum:
-                    case LayoutFieldType::FlagEnum:
-                    {
-                        return dispatchInteger( desc._numberType, [&]( auto tag ) -> bool
-                        {
-                            using T = typename decltype( tag )::Type;
-                            return *static_cast<const T*>( pA ) == *static_cast<const T*>( pB );
-                        } );
-                    }
-                    case LayoutFieldType::Float32:
-                    {
-                        return LayoutFieldCodec::isBitEqual( *static_cast<const float32*>( pA ), *static_cast<const float32*>( pB ) );
-                    }
-                    case LayoutFieldType::Float64:
-                    {
-                        return LayoutFieldCodec::isBitEqual( *static_cast<const float64*>( pA ), *static_cast<const float64*>( pB ) );
-                    }
-                    case LayoutFieldType::String:
-                    {
-                        return *static_cast<const string*>( pA ) == *static_cast<const string*>( pB );
-                    }
-                    case LayoutFieldType::Bitset:
-                    {
-                        return *static_cast<const DynamicBitset*>( pA ) == *static_cast<const DynamicBitset*>( pB );
-                    }
-                    case LayoutFieldType::Vector:
-                    {
-                        if ( desc._pSequenceOps->_pSize( pA ) != desc._pSequenceOps->_pSize( pB ) )
-                            return false;
-                        return equalsElements( schema, desc, pA, pB );
-                    }
-                    case LayoutFieldType::StaticArray:
-                    {
-                        return equalsElements( schema, desc, pA, pB );
-                    }
-                    case LayoutFieldType::Math:
-                    case LayoutFieldType::Inline:
-                    {
-                        return equalsChildren( schema, desc._firstChild, desc._childCount, pA, pB );
-                    }
-                    case LayoutFieldType::Dependency:
-                    {
-                        return equalsObject( requireDependency( schema, desc._dependencyIndex ), pA, pB );
-                    }
-                }
-                return false;
+                    using T = typename decltype( tag )::Type;
+                    return *static_cast<const T*>( pA ) == *static_cast<const T*>( pB );
+                } );
+            }
+
+            static bool equalsVectorField( const LayoutSchema& schema, const LayoutFieldDesc& desc, const void* /*pBaseA*/, const void* /*pBaseB*/, const void* pA,
+                                           const void* pB )
+            {
+                if ( desc._pSequenceOps->_pSize( pA ) != desc._pSequenceOps->_pSize( pB ) )
+                    return false;
+                return equalsElements( schema, desc, pA, pB );
+            }
+
+            static bool equalsStaticArrayField( const LayoutSchema& schema, const LayoutFieldDesc& desc, const void* /*pBaseA*/, const void* /*pBaseB*/, const void* pA,
+                                                const void* pB )
+            {
+                return equalsElements( schema, desc, pA, pB );
+            }
+
+            /** @brief 수학 타입 · 펼친 중첩 타입은 자식 칸을 차례로 견줍니다. */
+            static bool equalsNestedField( const LayoutSchema& schema, const LayoutFieldDesc& desc, const void* /*pBaseA*/, const void* /*pBaseB*/, const void* pA,
+                                           const void* pB )
+            {
+                return equalsChildren( schema, desc._firstChild, desc._childCount, pA, pB );
+            }
+
+            static bool equalsDependencyField( const LayoutSchema& schema, const LayoutFieldDesc& desc, const void* /*pBaseA*/, const void* /*pBaseB*/, const void* pA,
+                                               const void* pB )
+            {
+                return equalsObject( requireDependency( schema, desc._dependencyIndex ), pA, pB );
+            }
+
+            // ------------------------------------------------------------------------------
+            // 4) 종류 표 — 종류를 더하면 여기 한 줄과 그 쓰기 · 읽기 · 비교입니다.
+            // ------------------------------------------------------------------------------
+
+            /** @brief 서술자 종류 하나를 쓰고 · 읽고 · 비교하는 법입니다. */
+            struct FieldOps
+            {
+                bool ( *_pWrite )( const LayoutSchema& schema, const LayoutFieldDesc& desc, BitWriter& writer, const void* pBase, const void* pValue, const ScopedLayout& scope );
+                LayoutReadResult ( *_pRead )( const LayoutSchema& schema, const LayoutFieldDesc& desc, BitReader& reader, void* pBase, void* pValue, const ScopedLayout& scope );
+                bool ( *_pEquals )( const LayoutSchema& schema, const LayoutFieldDesc& desc, const void* pBaseA, const void* pBaseB, const void* pA, const void* pB );
+            };
+
+            static const FieldOps& getFieldOps( const LayoutFieldType type ) noexcept
+            {
+                // 줄 순서가 열거자 순서다(순서 · 줄 수가 틀리면 컴파일되지 않는다).
+                static constexpr EnumArray<LayoutFieldType, FieldOps> kFieldOps = EnumArray<LayoutFieldType, FieldOps>::makeKeyed( {
+                    {        LayoutFieldType::Bool,               { &writeBoolField, &readBoolField, &equalsValueField<bool> }},
+                    {LayoutFieldType::BitFieldBool,          { &writeBitFieldField, &readBitFieldField, &equalsBitFieldField }},
+                    {     LayoutFieldType::Integer,             { &writeIntegerField, &readIntegerField, &equalsIntegerField }},
+                    {     LayoutFieldType::Float32,       { &writeFloat32Field, &readFloat32Field, &equalsBitsField<float32> }},
+                    {     LayoutFieldType::Float64,       { &writeFloat64Field, &readFloat64Field, &equalsBitsField<float64> }},
+                    {        LayoutFieldType::Enum,                   { &writeEnumField, &readEnumField, &equalsIntegerField }},
+                    {    LayoutFieldType::FlagEnum,           { &writeFlagEnumField, &readFlagEnumField, &equalsIntegerField }},
+                    {      LayoutFieldType::String,         { &writeStringField, &readStringField, &equalsValueField<string> }},
+                    {      LayoutFieldType::Bitset,  { &writeBitsetField, &readBitsetField, &equalsValueField<DynamicBitset> }},
+                    {      LayoutFieldType::Vector,                { &writeVectorField, &readVectorField, &equalsVectorField }},
+                    { LayoutFieldType::StaticArray, { &writeStaticArrayField, &readStaticArrayField, &equalsStaticArrayField }},
+                    {        LayoutFieldType::Math,                    { &writeMathField, &readMathField, &equalsNestedField }},
+                    {      LayoutFieldType::Inline,                { &writeInlineField, &readInlineField, &equalsNestedField }},
+                    {  LayoutFieldType::Dependency,    { &writeDependencyField, &readDependencyField, &equalsDependencyField }},
+                } );
+                return kFieldOps[type];
             }
         };
     } // namespace
