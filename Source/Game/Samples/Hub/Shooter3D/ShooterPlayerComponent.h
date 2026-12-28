@@ -458,8 +458,8 @@ namespace sw
         ShooterNetPawnComponent* findNetPawn( GameObjectManager& manager ) const;
         /** @brief 조준 보조(`AimAssistComponent`)를 사람이 쥔 폰의 이번 의도에 적용합니다. 적의 자리를 읽고 조종 회전을 더하므로 틱 뒤(게임 스레드)에 부릅니다. */
         void applyAimAssist();
-        /** @brief 두 손이 시체를 옮기는 중이면 true 입니다(쏘기 · 근접 · 투척 금지). */
-        bool isHandsFull() const;
+        /** @brief 두 손이 시체를 옮기거나 쌍안경을 든 중이면 true 입니다(쏘기 · 근접 · 투척 금지). */
+        bool isHandsFull( const PawnComponent& pawn, const ControlIntent& intent ) const;
         void scheduleFlush();
         void flushPending();
         /** @brief 몸을 스폰합니다(게임 스레드, 틱 밖). */

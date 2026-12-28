@@ -130,6 +130,7 @@ namespace sw
             static constexpr const utf8* kHoldBreathButton   = "HoldBreath";
             static constexpr const utf8* kCycleZeroButton    = "CycleZero";
             static constexpr const utf8* kFlashlightButton   = "Flashlight";
+            static constexpr const utf8* kSpotButton         = "Spot";
             static constexpr const utf8* kThrowButton        = "Throw";
             static constexpr const utf8* kCycleThrowButton   = "CycleThrow";
             static constexpr const utf8* kCoverButton        = "Cover";
@@ -613,7 +614,7 @@ namespace sw
         // 발동은 사건마다 누른 순간의 시선 · 보던 시각으로 쏜다(서브틱). 누르고 있는 연사는 이 의도의 시선 · 시각이다.
         const optional<int32> fireButton  = pawn.findButton( hashed_string( Internal::kFireButton ) );
         const optional<int32> meleeButton = pawn.findButton( hashed_string( Internal::kMeleeButton ) );
-        const bool            bHandsFull  = isHandsFull();
+        const bool            bHandsFull  = isHandsFull( pawn, intent );
         const bool            bCanShoot   = _bFlashlight == SW_FALSE && bHandsFull == false;
         bool                  bPressed    = false;
         bool                  bMelee      = false;
@@ -653,10 +654,12 @@ namespace sw
             _bMeleeActive = SW_FALSE;
     }
 
-    bool ShooterPlayerComponent::isHandsFull() const
+    bool ShooterPlayerComponent::isHandsFull( const PawnComponent& pawn, const ControlIntent& intent ) const
     {
         const ShooterDeployComponent* const pDeploy = getOwner().getComponent<ShooterDeployComponent>();
-        return pDeploy != nullptr && pDeploy->isCarryingBody();
+        // 쌍안경 표시(`MarkComponent`)는 클라이언트 층이라 서버도 읽는 의도의 버튼으로 본다
+        const bool bSpotting = intent.isDown( pawn.findButton( hashed_string( ShooterPlayerComponentInternal::kSpotButton ) ) );
+        return ( pDeploy != nullptr && pDeploy->isCarryingBody() ) || bSpotting;
     }
 
     void ShooterPlayerComponent::announceInvasion()
@@ -1076,7 +1079,7 @@ namespace sw
             _bFlashlight = _bFlashlight == SW_TRUE ? SW_FALSE : SW_TRUE;
         if ( triggered( Internal::kCycleThrowButton ) )
             _throwType = ( _throwType + 1 ) % kThrowCount;
-        if ( triggered( Internal::kThrowButton ) && isHandsFull() == false )
+        if ( triggered( Internal::kThrowButton ) && isHandsFull( pawn, intent ) == false )
             throwItem( OrientationUtil::computeLookDirection( intent._controlYaw, intent._controlPitch + Internal::kThrowLift ) );
         if ( triggered( Internal::kCoverButton ) )
             toggleCover( gameMode );
@@ -2011,7 +2014,9 @@ namespace sw
         GameObject* const                pController = pManager != nullptr ? PawnComponent::findControllerObject( *pManager, getOwner() ) : nullptr;
         PlayerControllerComponent* const pPlayer     = pController != nullptr ? pController->getComponent<PlayerControllerComponent>() : nullptr;
         const bool                       bStanding   = _bRemoteBody == SW_FALSE && isAlive() && isServerDown() == false;
-        const bool                       bGunInHand  = _bFlashlight == SW_FALSE && isHandsFull() == false;
+        const PawnComponent* const       pPawn       = getOwner().getComponent<PawnComponent>();
+        const bool                       bHandsFree  = pPawn == nullptr || isHandsFull( *pPawn, pPawn->getIntent() ) == false;
+        const bool                       bGunInHand  = _bFlashlight == SW_FALSE && bHandsFree;
         const bool                       bCanShoot   = bStanding && bGunInHand; // 방아쇠를 당겨 쏠 수 있는 몸이다
         if ( pPlayer == nullptr || bCanShoot == false )
         {
