@@ -182,7 +182,7 @@ namespace sw
         /** @brief 뗌 · 손가락 이동을 그 누름 종류로 접습니다(`KeyUp` → `KeyDown`). 나머지는 그대로입니다. */
         static RawInputEventType getPressType( RawInputEventType type );
 
-        /** @brief 손가락 이벤트입니다. @p type 은`TouchDown` · `TouchMove` · `TouchUp` 입니다. */
+        /** @brief 손가락 이벤트입니다. @p type 은 `TouchDown` · `TouchMove` · `TouchUp` 입니다. */
         static RawInputEvent makeTouch( RawInputEventType type, uint16 pointerIndex, int32 x, int32 y )
         {
             RawInputEvent event{};

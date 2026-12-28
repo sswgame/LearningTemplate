@@ -15,6 +15,16 @@ namespace sw
             static constexpr uint32 kExtendedKeyFlag = 0x01000000u;                  ///< lParam 24 번 비트입니다. 오른쪽 Ctrl, Alt, 숫자패드 Enter 에 켜집니다.
             static constexpr SHORT  kKeyDownBit      = static_cast<SHORT>( 0x8000 ); ///< GetAsyncKeyState 의 지금 눌림 비트입니다.
 
+            /** @brief 지금 눌린 쪽 키입니다. 오른쪽만 눌렸을 때 오른쪽이고, 그 밖은 왼쪽입니다. */
+            static Key resolveSideByKeyState( int32 leftVk, int32 rightVk, Key leftKey, Key rightKey )
+            {
+                const bool bLeft  = ( GetAsyncKeyState( leftVk ) & kKeyDownBit ) != 0;
+                const bool bRight = ( GetAsyncKeyState( rightVk ) & kKeyDownBit ) != 0;
+                if ( bRight && bLeft == false )
+                    return rightKey;
+                return leftKey;
+            }
+
             static Key resolveShiftKey( intptr_t lParam )
             {
                 if ( lParam != 0 )
@@ -26,44 +36,15 @@ namespace sw
                     if ( mappedVk == VK_LSHIFT )
                         return Key::LeftShift;
                 }
-
-                const bool bLeft  = ( GetAsyncKeyState( VK_LSHIFT ) & kKeyDownBit ) != 0;
-                const bool bRight = ( GetAsyncKeyState( VK_RSHIFT ) & kKeyDownBit ) != 0;
-                if ( bRight && bLeft == false )
-                    return Key::RightShift;
-                return Key::LeftShift;
+                return resolveSideByKeyState( VK_LSHIFT, VK_RSHIFT, Key::LeftShift, Key::RightShift );
             }
 
-            static Key resolveControlKey( intptr_t lParam )
+            /** @brief Ctrl · Alt 는 lParam 의 확장 비트가 오른쪽입니다. lParam 이 없으면 지금 눌린 쪽입니다. */
+            static Key resolveExtendedSideKey( intptr_t lParam, int32 leftVk, int32 rightVk, Key leftKey, Key rightKey )
             {
                 if ( lParam != 0 )
-                {
-                    if ( ( static_cast<uint32>( lParam ) & kExtendedKeyFlag ) != 0 )
-                        return Key::RightControl;
-                    return Key::LeftControl;
-                }
-
-                const bool bLeft  = ( GetAsyncKeyState( VK_LCONTROL ) & kKeyDownBit ) != 0;
-                const bool bRight = ( GetAsyncKeyState( VK_RCONTROL ) & kKeyDownBit ) != 0;
-                if ( bRight && bLeft == false )
-                    return Key::RightControl;
-                return Key::LeftControl;
-            }
-
-            static Key resolveAltKey( intptr_t lParam )
-            {
-                if ( lParam != 0 )
-                {
-                    if ( ( static_cast<uint32>( lParam ) & kExtendedKeyFlag ) != 0 )
-                        return Key::RightAlt;
-                    return Key::LeftAlt;
-                }
-
-                const bool bLeft  = ( GetAsyncKeyState( VK_LMENU ) & kKeyDownBit ) != 0;
-                const bool bRight = ( GetAsyncKeyState( VK_RMENU ) & kKeyDownBit ) != 0;
-                if ( bRight && bLeft == false )
-                    return Key::RightAlt;
-                return Key::LeftAlt;
+                    return ( static_cast<uint32>( lParam ) & kExtendedKeyFlag ) != 0 ? rightKey : leftKey;
+                return resolveSideByKeyState( leftVk, rightVk, leftKey, rightKey );
             }
 
             inline static const InputKeyTable::VkKeyPair kPollKeys[] = {
@@ -194,9 +175,9 @@ namespace sw
         if ( vk == VK_SHIFT )
             return InputKeyTableWin32Internal::resolveShiftKey( lParam );
         if ( vk == VK_CONTROL )
-            return InputKeyTableWin32Internal::resolveControlKey( lParam );
+            return InputKeyTableWin32Internal::resolveExtendedSideKey( lParam, VK_LCONTROL, VK_RCONTROL, Key::LeftControl, Key::RightControl );
         if ( vk == VK_MENU )
-            return InputKeyTableWin32Internal::resolveAltKey( lParam );
+            return InputKeyTableWin32Internal::resolveExtendedSideKey( lParam, VK_LMENU, VK_RMENU, Key::LeftAlt, Key::RightAlt );
 
         // 나머지는 폴링 표(kPollKeys)와 같은 짝이라 그 표를 훑는다(키 이벤트마다 백 줄 남짓이라 찾기 표를 따로 두지 않는다).
         for ( const InputKeyTable::VkKeyPair& pair : InputKeyTableWin32Internal::kPollKeys )
@@ -234,7 +215,7 @@ namespace sw
 
     const InputKeyTable::VkKeyPair* InputKeyTable::getWin32PollKeyTable( uint32& outCount )
     {
-        outCount = static_cast<uint32>( sizeof( InputKeyTableWin32Internal::kPollKeys ) / sizeof( InputKeyTableWin32Internal::kPollKeys[0] ) );
+        outCount = static_cast<uint32>( SW_COUNT_OF( InputKeyTableWin32Internal::kPollKeys ) );
         return InputKeyTableWin32Internal::kPollKeys;
     }
 } // namespace sw

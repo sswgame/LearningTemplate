@@ -98,12 +98,13 @@ namespace sw
         const auto iter = s_scanCodeKeyMap.find( scanCode );
         return iter != s_scanCodeKeyMap.end() ? iter->second : Key::Unknown;
     }
-    Key InputKeyTable::mapAndroidKeyCode( int32 code )
+
+    Key InputKeyTable::mapAndroidKeyCode( int32 keyCode )
     {
-        const auto isInRange = [code]( int32 first, int32 last )
-        { return first <= code && code <= last; };
-        const auto offsetKey = [code]( Key firstKey, int32 firstCode )
-        { return static_cast<Key>( static_cast<uint32>( firstKey ) + static_cast<uint32>( code - firstCode ) ); };
+        const auto isInRange = [keyCode]( int32 first, int32 last )
+        { return first <= keyCode && keyCode <= last; };
+        const auto offsetKey = [keyCode]( Key firstKey, int32 firstCode )
+        { return static_cast<Key>( static_cast<uint32>( firstKey ) + static_cast<uint32>( keyCode - firstCode ) ); };
         if ( isInRange( AndroidKeyCode::kA, AndroidKeyCode::kZ ) )
             return offsetKey( Key::A, AndroidKeyCode::kA );
         if ( isInRange( AndroidKeyCode::kDigit0, AndroidKeyCode::kDigit9 ) )
@@ -144,13 +145,13 @@ namespace sw
         };
         for ( const CodeKey& entry : kCodes )
         {
-            if ( entry._code == code )
+            if ( entry._code == keyCode )
                 return entry._key;
         }
         return Key::Unknown;
     }
 
-    optional<GamepadButton> InputKeyTable::mapAndroidGamepadKeyCode( int32 code )
+    optional<GamepadButton> InputKeyTable::mapAndroidGamepadKeyCode( int32 keyCode )
     {
         struct CodeButton
         {
@@ -175,7 +176,7 @@ namespace sw
         };
         for ( const CodeButton& entry : kCodes )
         {
-            if ( entry._code == code )
+            if ( entry._code == keyCode )
                 return entry._button;
         }
         return nullopt;

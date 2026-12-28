@@ -30,9 +30,6 @@ namespace sw
     class VirtualInputScript;
     class XMLNode;
 
-    // ------------------------------------------------------------------------------
-    // 1) 스키마: 액션 값 타입, 바인딩 종류, 트리거, 페이즈, 데드존 모드
-    // ------------------------------------------------------------------------------
     ENUM()
     enum class InputActionValueType : uint8
     {
@@ -376,14 +373,10 @@ namespace sw
      */
     struct VirtualJoystick final
     {
-        /** @brief 반경이 0 에 가까우면 0 으로 나누지 않게 대신 쓰는 반경(픽셀)입니다. */
-        static constexpr float32 kFallbackRadius = 64.0f;
-
-        /** @brief 현재 위치를 [-1.0, 1.0] 범위의 2D 축 벡터로 바꿉니다. */
+        /** @brief 현재 위치를 [-1.0, 1.0] 범위의 2D 축 벡터로 바꿉니다. @p radius(픽셀)는 0 보다 커야 합니다(`InputMap::bindVirtualJoystick2D` 가 검사한다). */
         static float2 computeVector( const float2 anchor, const float2 currentPosition, const float32 radius, const float32 deadzone, const float32 outerDeadzone ) noexcept
         {
-            const float32 effectiveRadius = radius > MathUtil::kLooseEpsilon ? radius : kFallbackRadius;
-            const float2  offset{ ( currentPosition._x - anchor._x ) / effectiveRadius, ( currentPosition._y - anchor._y ) / effectiveRadius };
+            const float2  offset{ ( currentPosition._x - anchor._x ) / radius, ( currentPosition._y - anchor._y ) / radius };
             const float32 maxRadius = ( outerDeadzone > deadzone ) ? outerDeadzone : 1.0f;
             return StickDeadzone::applyRadialDeadzone( offset, deadzone, maxRadius, 1.0f );
         }
