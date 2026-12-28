@@ -27,6 +27,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/World/Object/Component/StateHashTestComponent.h"
+#include "Unit/Engine/World/Object/GameObject/ObjectDestructionTestAccess.h"
 #include "Unit/Engine/World/Scene/SceneSettingsFixture.h"
 
 SW_TEST_FILE_BEGIN( TestSceneAssembly )
@@ -269,7 +270,7 @@ SW_TEST_CASE( SceneAssemblyTest, InstanceOverridesSurviveSavingAndLayerToggle )
 
     SW_REQUIRE_TRUE( layers.setLayerActive( "Winter", false ) );
     layers.update( GameSeconds{ 0.0f } );
-    objects.processDeferredDestruction();
+    objects.processDeferredDestruction( ObjectDestructionTestAccess::getKey() );
     SW_REQUIRE_TRUE( layers.setLayerActive( "Winter", true ) );
     layers.update( GameSeconds{ 0.0f } );
     SW_REQUIRE_TRUE( objects.findGameObjectByName( hashed_string( "House/Box" ) ) != nullptr );
@@ -610,7 +611,7 @@ SW_TEST_CASE( SceneAssemblyTest, DataLayerKeepsStateWhenTurnedOffAndOn )
 
     SW_REQUIRE_TRUE( layers.setLayerActive( "Winter", false ) );
     layers.update( GameSeconds{ 0.0f } );
-    objects.processDeferredDestruction();
+    objects.processDeferredDestruction( ObjectDestructionTestAccess::getKey() );
     SW_EXPECT_TRUE( objects.findGameObjectByName( hashed_string( "Snow" ) ) == nullptr );
     SceneDocument written{};
     SW_REQUIRE_TRUE( scene.serializeToDocument( written ) );
@@ -664,7 +665,7 @@ SW_TEST_CASE( SceneAssemblyTest, CapturedStateReferencesFollowRebuiltObjects )
     const auto rebuild = [&scene, &objects, &objectIDs, &nodes]() -> uint64
     {
         scene.unloadCell( objectIDs );
-        objects.processDeferredDestruction();
+        objects.processDeferredDestruction( ObjectDestructionTestAccess::getKey() );
         objectIDs.clear();
         Util::s_restoredTargetID = 0;
         Util::s_restoredOtherID  = 0;
@@ -757,7 +758,7 @@ SW_TEST_CASE( SceneAssemblyTest, StateLostWhileUnloadingIsRefusedAtSave )
 
     SW_REQUIRE_TRUE( layers.setLayerActive( "Winter", false ) );
     layers.update( GameSeconds{ 0.0f } );
-    objects.processDeferredDestruction();
+    objects.processDeferredDestruction( ObjectDestructionTestAccess::getKey() );
     SW_EXPECT_TRUE( objects.findGameObjectByName( hashed_string( "Snow" ) ) == nullptr );
 
     SceneDataLayerSubsystem::SaveState written;
@@ -794,7 +795,7 @@ SW_TEST_CASE( SceneAssemblyTest, DataLayerSaveStateRestoresOverAClearedManager )
     SW_REQUIRE_TRUE( SceneDataLayerSubsystem::readSaveState( bytes.data(), bytes.size(), state ) );
     pSnow->getPrimarySceneComponent()->setLocalPosition( float3{ 9.0f, 0.0f, 0.0f } ); // 저장 뒤에 바꾼다 — 복원이 덮는다
 
-    objects.clear();
+    objects.clear( ObjectDestructionTestAccess::getKey() );
     scene.rebindRestoredFileIDs( {} );
     SW_EXPECT_TRUE( layers.isLayerActive( "Winter" ) ); // 비워도 켜진 레이어는 남는다
     layers.applySaveState( std::move( state ) );
@@ -938,7 +939,7 @@ SW_TEST_CASE( SceneAssemblyTest, RestoredInstanceMembersDoNotRaiseTheNextFileID 
     GameObjectManager& objects = *scene.getObjectManager();
     objects.mergePendingAdds();
 
-    objects.clear();
+    objects.clear( ObjectDestructionTestAccess::getKey() );
     GameObject* pLidObject = objects.createGameObject( hashed_string( "House/Lid" ) );
     SW_REQUIRE_NOT_NULL( pLidObject );
     objects.mergePendingAdds();
@@ -1103,7 +1104,7 @@ SW_TEST_CASE( SceneAssemblyTest, StateHeldLayerObjectKeepsItsOriginalAcrossLayer
 
     SW_REQUIRE_TRUE( layers.setLayerActive( "Winter", false ) );
     layers.update( GameSeconds{ 0.0f } );
-    objects.processDeferredDestruction();
+    objects.processDeferredDestruction( ObjectDestructionTestAccess::getKey() );
     SW_EXPECT_EQUAL( size_t{ 0 }, scene.getUnresolvedGameObjectCount() ); // 원문은 묶음이 들고 있다 — 지운 오브젝트 몫이 씬 표에 남지 않는다
 
     SW_REQUIRE_TRUE( layers.setLayerActive( "Winter", true ) );
@@ -1156,7 +1157,7 @@ SW_TEST_CASE( SceneAssemblyTest, StateHeldOriginalsSurviveGameSaveRestore )
     SW_REQUIRE_TRUE( SceneDataLayerSubsystem::readSaveState( bytes.data(), bytes.size(), state ) );
 
     // 복원: 매니저를 비우고 씬 섹션의 오브젝트를 새 id 로 다시 만든 뒤 파일 id 를 다시 붙이고, 레이어 묶음은 세이브의 상태로 다시 짓는다.
-    objects.clear();
+    objects.clear( ObjectDestructionTestAccess::getKey() );
     GameObject* pAlways = objects.createGameObject( hashed_string( "BrokenAlways" ) );
     SW_REQUIRE_NOT_NULL( pAlways );
     objects.mergePendingAdds();

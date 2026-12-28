@@ -14,6 +14,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/World/Environment/Terrain/TerrainTestServices.h"
+#include "Unit/Engine/World/Object/GameObject/ObjectDestructionTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestTerrainState )
 
@@ -56,7 +57,7 @@ SW_TEST_CASE( TerrainStateTest, EditSignatureSeesAReplacedTerrain )
     const uint32 generation = pFirst->getHeightfieldGeneration();
 
     manager.destroyComponent( pFirst );
-    manager.processDeferredDestruction();
+    manager.processDeferredDestruction( ObjectDestructionTestAccess::getKey() );
     const TerrainComponent* pSecond = Util::addTerrain( manager, "Second", heightfieldID );
     SW_REQUIRE_NOT_NULL( pSecond );
     SW_EXPECT_EQUAL( generation, pSecond->getHeightfieldGeneration() );

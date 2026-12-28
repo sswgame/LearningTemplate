@@ -3,6 +3,7 @@
 #include "Engine/World/Object/GameObject/Tick/SceneFrameSystemList.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/ScopedRollback.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Task/TaskSubsystem.h"
 
@@ -29,7 +30,9 @@ namespace sw
 
             void runRange( uint32 start, uint32 end ) const
             {
-                SceneJobContext context{ *_pManager, *_pCommandBuffer, _deltaTime };
+                // 멤버로 든 매니저로 지워도 병렬 틱처럼 기록만 되게 표지를 건다(본문이 부른 병렬 for 도 물려받는다).
+                const ScopedRollback<uint8> parallelScope{ StructuralChangeBuffer::getThreadState()._parallelTickGroup, TickThreadState::kParallelFrameSystem };
+                SceneJobContext             context{ *_pManager, *_pCommandBuffer, _deltaTime };
                 for ( uint32 jobIndex = start; jobIndex < end; ++jobIndex )
                 {
                     const ScopedFrameProfile systemScope{ _entries[jobIndex]._scopeID };

@@ -5,6 +5,7 @@
 #include "Engine/World/Object/GameObject/Subsystem/NetObjectTableSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/World/Object/GameObject/ObjectDestructionTestAccess.h"
 #include "Unit/Engine/World/Object/GameObject/SceneIterationTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestNetObjectTableSubsystem )
@@ -55,9 +56,9 @@ SW_TEST_CASE( NetObjectTableTest, RecreatedGameObjectTakesBackItsSceneID )
     SW_EXPECT_EQUAL( table.findID( *pNewDoor ), doorID );
     SW_EXPECT_TRUE( table.findObject( doorID ) == pNewDoor );
 
-    manager.processDeferredDestruction();
+    manager.processDeferredDestruction( ObjectDestructionTestAccess::getKey() );
     manager.destroyGameObject( pNewDoor );
-    manager.processDeferredDestruction(); // 다 지운 뒤에도 같다
+    manager.processDeferredDestruction( ObjectDestructionTestAccess::getKey() ); // 다 지운 뒤에도 같다
     GameObject* pThirdDoor = manager.createGameObject( hashed_string( "Level/Door" ) );
     SW_REQUIRE_NOT_NULL( pThirdDoor );
     manager.mergePendingAdds();

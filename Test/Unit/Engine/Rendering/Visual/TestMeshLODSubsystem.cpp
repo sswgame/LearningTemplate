@@ -22,6 +22,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Graphics/Mesh/MeshTestShapes.h"
 #include "Unit/Engine/Rendering/Graphics/View/LODTestView.h"
+#include "Unit/Engine/World/Object/GameObject/ObjectDestructionTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestMeshLODSubsystem )
 
@@ -462,7 +463,7 @@ SW_TEST_CASE( MeshLODSystemTest, PendingPickIsDroppedForReusedSlotMeshSwapAndSce
     manager.flushSceneTransforms();
     lodSystem.update( GameSeconds{ 0.0f } );
     SW_EXPECT_TRUE( lodSystem.findFrameJob()->isPending() );
-    manager.clear();
+    manager.clear( ObjectDestructionTestAccess::getKey() );
     SW_EXPECT_FALSE( lodSystem.findFrameJob()->isPending() );
     SW_EXPECT_TRUE( lodSystem.getSlotCopies().empty() );
 }

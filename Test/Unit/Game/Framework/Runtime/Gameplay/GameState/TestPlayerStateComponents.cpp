@@ -27,6 +27,7 @@
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestLogComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/World/Object/GameObject/ObjectDestructionTestAccess.h"
 #include "Unit/Engine/World/Scene/SceneTestNode.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
@@ -281,7 +282,7 @@ SW_TEST_CASE( PlayerStateComponentsTest, StreamingCellKeepsWalletAcrossUnloadAnd
         const StreamingSource source{ position, streaming.getLoadingRadius(), Priority::Normal };
         SW_EXPECT_TRUE( streaming.setExternalSources( span<const StreamingSource>( &source, 1 ) ) );
         streaming.update( GameSeconds{ 0.0f } );
-        objects.processDeferredDestruction();
+        objects.processDeferredDestruction( ObjectDestructionTestAccess::getKey() );
         objects.mergePendingAdds();
     };
     const auto findWallet = [&objects]() -> WalletComponent*
@@ -313,7 +314,7 @@ SW_TEST_CASE( PlayerStateComponentsTest, StreamingCellKeepsWalletAcrossUnloadAnd
     SW_EXPECT_FALSE( state._cells[0]._nodes[0]._componentStateBytes.empty() );
     findWallet()->getWallet().add( hashed_string( "Gold" ), 1000 ); // 저장 뒤의 것 — 복원이 덮는다
 
-    objects.clear();
+    objects.clear( ObjectDestructionTestAccess::getKey() );
     scene.rebindRestoredFileIDs( {} );
     streaming.applySaveState( std::move( state ) );
     moveTo( nearPosition );
@@ -351,7 +352,7 @@ SW_TEST_CASE( PlayerStateComponentsTest, StreamingCellKeepsNestedPartsAndAttache
         const StreamingSource source{ position, streaming.getLoadingRadius(), Priority::Normal };
         SW_EXPECT_TRUE( streaming.setExternalSources( span<const StreamingSource>( &source, 1 ) ) );
         streaming.update( GameSeconds{ 0.0f } );
-        objects.processDeferredDestruction();
+        objects.processDeferredDestruction( ObjectDestructionTestAccess::getKey() );
         objects.mergePendingAdds();
     };
     const auto find = [&objects]( const utf8* pName )
@@ -392,7 +393,7 @@ SW_TEST_CASE( PlayerStateComponentsTest, StreamingCellKeepsNestedPartsAndAttache
     pWheelWallet->getWallet().add( hashed_string( "Gold" ), 70 );
     (void)addChild( *pWheel, "Flag" );
     objects.destroyGameObject( pLantern );
-    objects.processDeferredDestruction();
+    objects.processDeferredDestruction( ObjectDestructionTestAccess::getKey() );
     objects.mergePendingAdds();
 
     moveTo( farPosition );
@@ -411,7 +412,7 @@ SW_TEST_CASE( PlayerStateComponentsTest, StreamingCellKeepsNestedPartsAndAttache
     SW_REQUIRE_TRUE( SceneStreamingSubsystem::readSaveState( bytes.data(), bytes.size(), state ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, state._cells.size() );
     SW_EXPECT_EQUAL( size_t{ 3 }, state._cells[0]._nodes.size() );
-    objects.clear();
+    objects.clear( ObjectDestructionTestAccess::getKey() );
     scene.rebindRestoredFileIDs( {} );
     streaming.applySaveState( std::move( state ) );
     moveTo( nearPosition );

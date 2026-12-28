@@ -22,6 +22,7 @@
 #include "Unit/Engine/Base/Subsystem/ScopedDeterministicRunPolicy.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/World/Object/GameObject/GameObjectTestCount.h"
+#include "Unit/Engine/World/Object/GameObject/ObjectDestructionTestAccess.h"
 #include "Unit/Engine/World/Scene/SceneSettingsFixture.h"
 #include "Unit/Engine/World/Scene/SceneTestNode.h"
 
@@ -375,7 +376,7 @@ SW_TEST_CASE( SceneSubLevelTest, SaveStateRestoresOverAClearedManager )
     SW_EXPECT_EQUAL( string( "Shop" ), state._subLevels[0]._name );
     pBox->getPrimarySceneComponent()->setLocalPosition( float3{ 9.0f, 1.0f, 0.0f } ); // 저장 뒤에 바꾼다 — 복원이 덮는다
 
-    objects.clear();
+    objects.clear( ObjectDestructionTestAccess::getKey() );
     scene.rebindRestoredFileIDs( {} );
     SW_EXPECT_EQUAL( 0u, subLevels.getSubLevelCount() );                                                     // 비우면 버린다 — 세이브가 다시 세운다
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "shop.scene.xml" ), "broken" ).has_value() ); // 복원은 문서를 다시 읽지 않는다
@@ -420,7 +421,7 @@ SW_TEST_CASE( SceneSubLevelTest, SaveWhileReadingReadsAgainOnRestore )
     SW_EXPECT_FALSE( state._subLevels[0]._bRead );
     SW_EXPECT_TRUE( state._subLevels[0]._nodes.empty() );
 
-    objects.clear();
+    objects.clear( ObjectDestructionTestAccess::getKey() );
     scene.rebindRestoredFileIDs( {} );
     subLevels.applySaveState( scene, std::move( state ) );
     subLevels.update( GameSeconds{ 0.0f } );
@@ -455,7 +456,7 @@ SW_TEST_CASE( SceneSubLevelTest, RestoredSubLevelBuildsWithoutUpdate )
     SW_REQUIRE_EQUAL( size_t{ 1 }, state._subLevels.size() );
     SW_EXPECT_FALSE( state._subLevels[0]._bRead );
 
-    objects.clear();
+    objects.clear( ObjectDestructionTestAccess::getKey() );
     scene.rebindRestoredFileIDs( {} );
     subLevels.applySaveState( scene, std::move( state ) );
     subLevels.instantiateRestoredSubLevels();
@@ -757,7 +758,7 @@ SW_TEST_CASE( SceneSubLevelTest, CellSubLevelKeepsCellState )
     SW_REQUIRE_TRUE( StateIO::writeBytes( written, bytes ) );
     SceneSubLevelSubsystem::SaveState state;
     SW_REQUIRE_TRUE( SceneSubLevelSubsystem::readSaveState( bytes.data(), bytes.size(), state ) );
-    objects.clear();
+    objects.clear( ObjectDestructionTestAccess::getKey() );
     scene.rebindRestoredFileIDs( {} );
     subLevels.applySaveState( scene, std::move( state ) );
     subLevels.instantiateRestoredSubLevels();

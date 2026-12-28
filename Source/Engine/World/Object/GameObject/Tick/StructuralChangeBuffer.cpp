@@ -362,11 +362,8 @@ namespace sw
         TaskSubsystem::parallelFor( pTasks, count, schedule, SW_DELEGATE_METHOD( ParallelBlockDelegate, &TickParallelForJob::runBlock, &job ) );
     }
 
-    void StructuralChangeBuffer::assertDestroyOutsideParallelTick( const utf8* pTargetName )
+    bool StructuralChangeBuffer::isInParallelTick()
     {
-        const GameObject* const pTicking = t_tickThreadState._pTickingObject;
-        SW_LOG_ASSERT( t_tickThreadState._parallelTickGroup == TickThreadState::kNoParallelTick,
-                       "병렬 틱('%#')에서 '%#' 을 파괴했다 - 파괴는 틱 뒤 작업(TickContext::deferPostTickOnComponent)이나 게임 스레드 서브틱(SubTickThread::GameThread)에서 한다",
-                       pTicking != nullptr ? pTicking->getName().c_str() : "", pTargetName );
+        return t_tickThreadState._parallelTickGroup != TickThreadState::kNoParallelTick;
     }
 } // namespace sw

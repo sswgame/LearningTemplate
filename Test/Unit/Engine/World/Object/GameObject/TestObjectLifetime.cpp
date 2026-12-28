@@ -11,6 +11,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Core/String/HashedStringTestAccess.h"
+#include "Unit/Engine/World/Object/GameObject/ObjectDestructionTestAccess.h"
 #include "Unit/Engine/World/Object/GameObject/SceneIterationTestAccess.h"
 #include "Unit/Engine/World/Object/GameObject/TickModeMoverTestComponent.h"
 
@@ -40,7 +41,7 @@ SW_TEST_CASE( ObjectLifetimeTest, ClearAlsoReapsObjectsCreatedByTeardownCallback
     manager.beginPlay();
     manager.update( GameSeconds{ kFrameSeconds } );
 
-    manager.clear();
+    manager.clear( ObjectDestructionTestAccess::getKey() );
     SW_EXPECT_EQUAL( 1u, spawnCount ); // 해체 콜백이 정말 만들었다
     SW_EXPECT_TRUE( manager.findGameObjectByName( hashed_string( LifetimeSpawnOnDestroyTestComponent::kSpawnedName ) ) == nullptr );
     manager.update( GameSeconds{ kFrameSeconds } ); // 대기 목록이 비었으니 합치기가 풀린 메모리를 읽지 않는다
@@ -63,7 +64,7 @@ SW_TEST_CASE( ObjectLifetimeTest, ClearReapsAChainThatUsesEveryRound )
     manager.beginPlay();
     manager.update( GameSeconds{ kFrameSeconds } );
 
-    manager.clear();
+    manager.clear( ObjectDestructionTestAccess::getKey() );
     SW_EXPECT_EQUAL( GameObjectRegistry::kMaxClearRounds - 1, spawnCount );
     SW_EXPECT_TRUE( manager.findGameObjectByName( hashed_string( LifetimeSpawnOnDestroyTestComponent::kSpawnedName ) ) == nullptr );
     manager.update( GameSeconds{ kFrameSeconds } );
@@ -89,7 +90,7 @@ SW_TEST_CASE( ObjectLifetimeTest, IDRecreatedByTeardownCallbackIsNotAnnouncedAsD
     manager.update( GameSeconds{ kFrameSeconds } );
 
     manager.destroyGameObject( pSpawner );
-    manager.processDeferredDestruction();
+    manager.processDeferredDestruction( ObjectDestructionTestAccess::getKey() );
     SW_EXPECT_EQUAL( 1u, spawnCount );
     const GameObject* const pRecreated = manager.findGameObjectByID( objectID );
     SW_REQUIRE_NOT_NULL( pRecreated ); // 같은 id 를 받았다(이름이 다르면 새 id 로 만든 것이다)

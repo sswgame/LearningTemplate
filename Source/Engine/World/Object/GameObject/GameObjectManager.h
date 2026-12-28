@@ -107,6 +107,19 @@ namespace sw
         explicit ObjectRemovalKey() = default;
     };
 
+    /**
+     * @class ObjectDestructionKey
+     * @brief 오브젝트 · 컴포넌트를 그 자리에서 해체하는 함수(`processDeferredDestruction` · `clear` · `destroyComponentsOfModule`)의 열쇠입니다.
+     * @details 게임플레이는 삭제를 요청만 하고, 해체는 프레임의 정해진 단계가 한다(언리얼의 표시 뒤 GC). 프레임 밖에서 씬을 통째로 다루는 쪽(상태 복원 · 되돌리기 · 모듈 내림)만 만들어,
+     *          틱이 쓰기 가능한 매니저를 쥐어도 즉시 해체는 컴파일되지 않는다. `ObjectRemovalKey` 를 함께 쓰지 않는 까닭: 틱하는 `RewindComponent` 가 그 친구다.
+     */
+    class ObjectDestructionKey : public PassKey
+    {
+        friend class GameObjectManager;                   // 프레임의 파괴 단계 · 소멸자
+        friend class PassKeyAccess<ObjectDestructionKey>; // 상태 복원 · 되돌리기 · 모듈 내림 · 테스트의 접근 형식
+        explicit ObjectDestructionKey() = default;
+    };
+
     /// @brief 씬 하나의 얼굴입니다 — 저장소(`GameObjectRegistry`) · 틱 디스패치(`SceneTickScheduler`) · 틱 중 규칙(`StructuralChangeBuffer`) · 레지스트리 · 물리를 소유하고
     ///        `tick` 의 단계를 정합니다. 단위를 공개 getter 로 내주면 같은 일을 하는 전달 함수는 두지 않는다(`getTransformHierarchy().registerRoot`).
     ///        전달 함수는 단위가 공개되지 않았거나, 부르는 쪽이 단위 헤더를 include 하지 않게 하거나(`flushSceneTransforms` · `markTickStagesDirty`), 매니저 인자를 묶거나(`applyTransformBatch`),
@@ -713,7 +726,8 @@ namespace sw
         /**
          * @brief 게임플레이의 파괴입니다. GameObject 를 자식과 함께 지연 삭제 큐에 넣습니다(언리얼 `DestroyActor` 가 붙은 액터를 함께 없애는 것과 같다).
          * @details 대상의 `IDestroyHandler` 컴포넌트(되감기의 파괴 취소)가 맡으면 지우지 않습니다. 핸들 · 목록 판도 여기를 지납니다. 오브젝트 쪽에는 지우는 함수를 두지 않는다 — 병렬 틱이 받는 매니저는 const 라
-         *          제 오브젝트도 그 자리에서 지우는 호출이 컴파일되지 않고, 틱 뒤 작업 · 게임 스레드 서브틱이 받는 쓰기 가능한 매니저로만 지운다. 부모가 사라져도 남길 자식은 그 자식이 표시한다(`GameObject::setKeptWhenParentDestroyed`) — 부르는 쪽 깃발로 자식 전부를 남기는 길은 두지 않는다.
+         *          제 오브젝트를 지우는 호출도 컴파일되지 않고, 틱 뒤 작업 · 게임 스레드 서브틱이 받는 쓰기 가능한 매니저로 지운다. 멤버 · 캡처로 든 매니저로 병렬 틱에서 부르면 요청만 기록되고
+         *          표시는 틱 뒤 큐가 (디스패치, 쓴 오브젝트, 부른 순서) 순으로 세운다(`StructuralChangeBuffer::isInParallelTick`). 그때 호출 직후의 `isPendingDestroy` 는 아직 false 다. 아래 파괴 함수도 같다. 부모가 사라져도 남길 자식은 그 자식이 표시한다(`GameObject::setKeptWhenParentDestroyed`) — 부르는 쪽 깃발로 자식 전부를 남기는 길은 두지 않는다.
          * @param pTarget 삭제할 게임 오브젝트
          */
         void destroyGameObject( GameObject* pTarget );
@@ -738,17 +752,11 @@ namespace sw
         /** @brief Component 를 지연 삭제 큐에 넣습니다. 처리 때 핸들로 다시 찾으므로, 그 사이 다른 경로가 먼저 해제해도 안전합니다. */
         void destroyComponent( Component* pComp );
 
-        /**
-         * @brief 목록에서 이미 뺀 컴포넌트를 해체합니다: `onUnregister`(정확히 한 번) → `onDestroy` → 소유자 끊기 → 소멸 → 풀 · 힙 반납.
-         * @details 컴포넌트 해체는 이 함수 하나를 지납니다. 목록에서 빼는 일은 `GameObject::removeComponent` · `clearComponents` 가 합니다.
-         */
-        void destroyComponentInstance( Component* pComp );
-
         /** @brief 지연 삭제 큐의 오브젝트 · 컴포넌트를 실제로 해제하고, 놓은 오브젝트 id 를 씬 서비스에 알립니다(`ISceneSubsystem::onObjectsDestroyed`). */
-        void processDeferredDestruction();
+        void processDeferredDestruction( const ObjectDestructionKey& key );
 
         /** @brief 등록·대기 목록을 모두 비웁니다. */
-        void clear();
+        void clear( const ObjectDestructionKey& key );
 
         /** @brief 이번 프레임에 추가된 GameObject 를 활성 목록에 합칩니다. */
         void mergePendingAdds();
@@ -804,7 +812,7 @@ namespace sw
          *          먼저 비웁니다(다음 프레임 끝에 돌 일을 앞당겨 돌린다 — 버리면 게임 쪽 일이 조용히 사라진다). 비우는 중에 다시 미룬 일도 빌 때까지 비웁니다(`flushUntilEmpty`).
          * @return 지운 컴포넌트 수입니다.
          */
-        uint32 destroyComponentsOfModule( string_view moduleName );
+        uint32 destroyComponentsOfModule( string_view moduleName, const ObjectDestructionKey& key );
 
         /**
          * @brief 타입 이름(짧은 이름 · FQN · 옛 이름 별칭, `이름#번호` 꼬리는 무시)으로 컴포넌트를 만들어 붙입니다. 에디터 · 직렬화 전용이고, 게임은 addComponent<T> 를 씁니다.
@@ -820,6 +828,11 @@ namespace sw
         static vector<hashed_string> getRegisteredComponentTypeNames();
 
     private:
+        /**
+         * @brief 목록에서 이미 뺀 컴포넌트를 해체합니다: `onUnregister`(정확히 한 번) → `onDestroy` → 소유자 끊기 → 소멸 → 풀 · 힙 반납. `GameObject::destroyOwnedComponent` 만 부릅니다.
+         * @details 컴포넌트 해체는 이 함수 하나를 지납니다. 목록에서 빼는 일은 `GameObject::removeComponent` · `clearComponents` 가 합니다.
+         */
+        void destroyComponentInstance( Component* pComp );
         /** @brief @p component 의 타입이 @p pToType 이거나 그 파생이면 true 입니다. 타입 정보가 없으면(모듈이 내려감) false 입니다. */
         static bool isComponentOfType( const Component& component, const TypeInfo* pToType );
         /** @brief `makeTypedHandle` 의 확인입니다(템플릿 밖에서 찾고 로그를 남깁니다). */

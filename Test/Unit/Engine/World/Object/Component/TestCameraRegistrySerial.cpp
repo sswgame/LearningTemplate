@@ -6,6 +6,7 @@
 #include "Engine/World/Object/GameObject/Registry/CameraRegistry.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/World/Object/GameObject/ObjectDestructionTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestCameraRegistrySerial )
 
@@ -69,7 +70,7 @@ SW_TEST_CASE( CameraRegistrySerialTest, RegisterUnregisterAndSettersBumpOnlyOnRe
     SW_EXPECT_EQUAL( registry.getAll().size(), size_t{ 1 } );
     const uint32 beforeRemove = registry.getRegistrySerial();
     manager.destroyGameObject( pObject );
-    manager.processDeferredDestruction();
+    manager.processDeferredDestruction( ObjectDestructionTestAccess::getKey() );
     SW_EXPECT_TRUE( registry.getRegistrySerial() != beforeRemove );
     SW_EXPECT_TRUE( registry.getAll().empty() );
 }

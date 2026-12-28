@@ -10,6 +10,7 @@
 #include "Engine/Rendering/Visual/MeshInstanceBatch.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/World/Object/GameObject/ObjectDestructionTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestPrimitiveRegistry )
 
@@ -222,7 +223,7 @@ SW_TEST_CASE( PrimitiveRegistryTest, MeshSlotsStayFixedAndFreedSlotIsReused )
     // 둘째를 지운다 — 나머지는 번호가 그대로이고, 지운 칸 하나만 더티다.
     const uint32 removedSlot = slots[1];
     manager.destroyGameObject( objects[1] );
-    manager.processDeferredDestruction();
+    manager.processDeferredDestruction( ObjectDestructionTestAccess::getKey() );
     SW_EXPECT_TRUE( registry.getAll()[removedSlot] == nullptr );
     SW_EXPECT_EQUAL( slots[0], meshes[0]->getPrimitiveIndex() );
     SW_EXPECT_EQUAL( slots[2], meshes[2]->getPrimitiveIndex() );

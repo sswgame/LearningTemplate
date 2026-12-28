@@ -6,6 +6,8 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
+#include "Unit/Engine/World/Object/GameObject/ObjectDestructionTestAccess.h"
+
 namespace sw::test
 {
     struct GameObjectTestCount
@@ -13,7 +15,7 @@ namespace sw::test
         /** @brief 이름이 @p pName 인(번호 붙은 겹침 포함) 살아 있는 오브젝트 수입니다 — 같은 씬 오브젝트가 두 번 서면 2 다. 미룬 파괴를 먼저 처리한다. */
         static uint32 countLiveNamed( GameObjectManager& objects, const utf8* pName )
         {
-            objects.processDeferredDestruction();
+            objects.processDeferredDestruction( ObjectDestructionTestAccess::getKey() );
             vector<GameObject*> objectList;
             objects.findGameObjectsByBaseName( pName, objectList );
             uint32 count = 0;

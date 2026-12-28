@@ -41,7 +41,8 @@ namespace sw
 {
     namespace
     {
-        struct PrefabAssetInternal
+        /** @brief 이 파일의 도우미입니다. 해체 열쇠는 상태를 굽는 씬 밖 매니저를 비우는 데만 쓴다(`bakeSpawnTemplate`). */
+        struct PrefabAssetInternal : private PassKeyAccess<ObjectDestructionKey>
         {
             static constexpr int32 kMinArchiveBytes = 12; ///< 머리(표 + 판)보다 짧으면 프리팹 바이트가 아니다
 
@@ -375,7 +376,7 @@ namespace sw
                 outTemplate.clear();
                 GameObject* pTemp  = scratch.createGameObject( hashed_string( objectName.empty() ? kRoot : objectName.c_str() ) );
                 const bool  bBaked = pTemp != nullptr && readState( pTemp ) && ObjectStateSerializer::save( pTemp, outTemplate, ObjectSaveParams::makePrefabAuthoring() );
-                scratch.clear();
+                scratch.clear( makeKey() );
                 return bBaked && outTemplate.empty() == false;
             }
 

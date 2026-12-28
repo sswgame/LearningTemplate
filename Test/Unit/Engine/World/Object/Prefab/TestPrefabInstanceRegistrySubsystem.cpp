@@ -5,6 +5,7 @@
 #include "Engine/World/Object/Prefab/PrefabInstanceRegistrySubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/World/Object/GameObject/ObjectDestructionTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestPrefabInstanceRegistrySubsystem )
 
@@ -31,7 +32,7 @@ SW_TEST_CASE( PrefabInstanceRegistryTest, DestroyedPartsAreForgottenOnRelease )
     manager.destroyGameObject( pPart );
     SW_EXPECT_NOT_NULL( registry.findNestedPart( partID ) ); // 삭제 대기 중에는 아직 찾을 수 있는 오브젝트다
 
-    manager.processDeferredDestruction();
+    manager.processDeferredDestruction( ObjectDestructionTestAccess::getKey() );
     SW_EXPECT_EQUAL( registry.getNestedPartCount(), size_t{ 1 } );
     SW_EXPECT_TRUE( registry.findNestedPart( partID ) == nullptr );
     SW_EXPECT_NOT_NULL( registry.findNestedPart( keptID ) );

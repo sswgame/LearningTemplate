@@ -474,7 +474,7 @@ namespace sw
 
     GameObjectManager::~GameObjectManager()
     {
-        clear();
+        clear( ObjectDestructionKey{} );
     }
 
     GameObject* GameObjectManager::createGameObject()
@@ -487,7 +487,7 @@ namespace sw
         return _pState->_registry.createGameObject( name );
     }
 
-    uint32 GameObjectManager::destroyComponentsOfModule( string_view moduleName )
+    uint32 GameObjectManager::destroyComponentsOfModule( string_view moduleName, const ObjectDestructionKey& /*key*/ )
     {
         waitSceneSubsystemJobs(); // 넘긴 일이 지울 컴포넌트를 읽는다
         // 나눠 짓던 것을 먼저 버린다 — 숨긴 오브젝트(`stageGameObjects`)는 순회에 보이지 않아 아래에서 거둘 수 없다. 버린 오브젝트는 아래 지연 파괴가 해체한다.
@@ -675,7 +675,13 @@ namespace sw
     {
         if ( pTarget == nullptr )
             return;
-        StructuralChangeBuffer::assertDestroyOutsideParallelTick( pTarget->getName().c_str() ); // 처리기가 맡아도 `isDestroyed` 의 답이 바뀐다
+        // 병렬 틱은 기록만 한다. 처리기가 맡아도 `isDestroyed` 의 답이 바뀌므로 처리기에 묻는 것까지 미룬다.
+        if ( StructuralChangeBuffer::isInParallelTick() )
+        {
+            _structuralChangeBuffer.deferPostTick( *this, SW_DELEGATE_LAMBDA( DeferredDelegateQueue::SceneCallback, [target = pTarget->getHandle()]( GameObjectManager& manager )
+            { manager.destroyGameObject( target ); } ) );
+            return;
+        }
         const IDestroyHandler* pHandler = pTarget->findTickSafeInterface<IDestroyHandler>();
         if ( pHandler != nullptr && pHandler->handleDestroy() )
             return;
@@ -687,7 +693,14 @@ namespace sw
         SW_ASSERT( undo.isBound() );
         if ( pTarget == nullptr )
             return;
-        StructuralChangeBuffer::assertDestroyOutsideParallelTick( pTarget->getName().c_str() );
+        if ( StructuralChangeBuffer::isInParallelTick() )
+        {
+            // 되돌림 델리게이트는 콜백 델리게이트의 인라인 버퍼보다 크다. 공유 포인터로 넘긴다.
+            const shared_ptr<DestroyUndo> pUndo = make_shared<DestroyUndo>( std::move( undo ) );
+            _structuralChangeBuffer.deferPostTick( *this, SW_DELEGATE_LAMBDA( DeferredDelegateQueue::SceneCallback, [target = pTarget->getHandle(), pUndo]( GameObjectManager& manager )
+            { manager.destroyGameObjectAfterTransfer( manager.resolveGameObject( target ), std::move( *pUndo ) ); } ) );
+            return;
+        }
         const IDestroyHandler* pHandler = pTarget->findTickSafeInterface<IDestroyHandler>();
         if ( pHandler != nullptr && pHandler->handleDestroy() )
         {
@@ -716,8 +729,14 @@ namespace sw
 
     void GameObjectManager::removeGameObject( GameObject* pTarget, const ObjectRemovalKey& /*key*/ )
     {
-        if ( pTarget != nullptr )
-            StructuralChangeBuffer::assertDestroyOutsideParallelTick( pTarget->getName().c_str() );
+        if ( pTarget == nullptr )
+            return;
+        if ( StructuralChangeBuffer::isInParallelTick() )
+        {
+            _structuralChangeBuffer.deferPostTick( *this, SW_DELEGATE_LAMBDA( DeferredDelegateQueue::SceneCallback, [target = pTarget->getHandle()]( GameObjectManager& manager )
+            { manager._pState->_registry.destroyGameObject( manager.resolveGameObject( target ) ); } ) );
+            return;
+        }
         _pState->_registry.destroyGameObject( pTarget );
     }
 
@@ -732,6 +751,15 @@ namespace sw
 
     void GameObjectManager::destroyComponent( Component* pComp )
     {
+        if ( pComp == nullptr )
+            return;
+        // 컴포넌트 표시도 남이 읽는다(`getTickSafeComponent` · 순회). 붙이기와 같은 구조 큐에 넣어 틱이 부른 순서대로 붙고 떨어진다.
+        if ( StructuralChangeBuffer::isInParallelTick() )
+        {
+            _structuralChangeBuffer.deferStructuralChange( *this, pComp->getHandle(), SW_DELEGATE_LAMBDA( DeferredDelegateQueue::ComponentCallback, []( Component& component )
+            { component.getOwner().getMutableManager()->destroyComponent( &component ); } ) );
+            return;
+        }
         _pState->_registry.destroyComponent( pComp );
     }
 
@@ -740,7 +768,7 @@ namespace sw
         _pState->_registry.destroyComponentInstance( pComp );
     }
 
-    void GameObjectManager::processDeferredDestruction()
+    void GameObjectManager::processDeferredDestruction( const ObjectDestructionKey& /*key*/ )
     {
         _pState->_registry.processDeferredDestruction( _pState->_destroyedObjectIDs );
         _pState->notifyObjectsDestroyed();
@@ -925,7 +953,7 @@ namespace sw
         _pState->_tickScheduler.getTickRegistry().markAllDirty();
     }
 
-    void GameObjectManager::clear()
+    void GameObjectManager::clear( const ObjectDestructionKey& /*key*/ )
     {
         waitSceneSubsystemJobs(); // 넘긴 일이 지울 컴포넌트를 읽는다
         // 프레임 시스템이 먼저다 — 지울 컴포넌트를 가리킬 수 있다. 컴포넌트의 해제는 시스템이 없으면 할 일이 없다.
@@ -1240,7 +1268,7 @@ namespace sw
             case SceneFrameStep::Destroy:
             {
                 SW_PROFILE_SCOPE( "GT.Scene.tick.destroy" );
-                processDeferredDestruction();
+                processDeferredDestruction( ObjectDestructionKey{} );
                 _pState->_tagIndex.releaseRetiredSnapshots(); // 틱이 없는 자리 — 옛 태그 스냅샷을 읽는 질의가 없다
                 break;
             }
@@ -1322,7 +1350,7 @@ namespace sw
             case SceneFrameStep::DestroyPost:
             {
                 SW_PROFILE_SCOPE( "GT.Scene.tick.destroyPost" );
-                processDeferredDestruction(); // 놓은 오브젝트는 서비스가 `onObjectsDestroyed` 로 받는다
+                processDeferredDestruction( ObjectDestructionKey{} ); // 놓은 오브젝트는 서비스가 `onObjectsDestroyed` 로 받는다
                 break;
             }
             case SceneFrameStep::Navigation:

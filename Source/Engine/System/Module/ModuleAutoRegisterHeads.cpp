@@ -52,6 +52,12 @@ namespace sw
             static void publish( ModulePhase phase, string_view moduleName ) { getRegistrationHost().publishModulePhase( makeKey(), phase, moduleName ); }
         };
 
+        /** @brief 내리는 모듈의 컴포넌트를 그 자리에서 해체합니다(`ObjectDestructionKey` 를 여기서만 낸다). */
+        struct ModuleComponentDestruction : private PassKeyAccess<ObjectDestructionKey>
+        {
+            static void run( GameObjectManager& manager, string_view moduleName ) { manager.destroyComponentsOfModule( moduleName, makeKey() ); }
+        };
+
         /** @brief 모듈 이미지가 오르거나 내린 뒤 빌드 id 를 다시 적게 합니다. 크래시 처리기는 코어 범위라 바로 부르고, 기동 단계의 받는 쪽은 구독한다. */
         void publishImagesChanged( string_view moduleName )
         {
@@ -298,7 +304,7 @@ namespace sw
             // 미리보기 씬(열린 프리팹 · 캐릭터 창)도 같다 — 창은 자기 상태를 위 알림에서 맡아 두고 새 이미지로 되돌린다(`EditorPreviewPanel`).
             // 남의 모듈 타입 객체를 든 컴포넌트(어빌리티 · 세트)는 위 알림(`ModulePhase::Unloading`)에서 이미 놓았다. 이제 그 모듈 타입의 컴포넌트를 지운다.
             forEachGameObjectManager( [moduleName]( GameObjectManager& manager )
-            { manager.destroyComponentsOfModule( moduleName ); } );
+            { ModuleComponentDestruction::run( manager, moduleName ); } );
             // 모듈 서브시스템은 그것을 빌려 쓰는 인스턴스(컴포넌트 · 등록 줄)가 모두 놓은 뒤, 타입과 코드가 아직 있을 때 걷는다.
             getRegistrationHost().unmountModule( moduleName );
             // 기본 설정 값은 읽는 쪽(컴포넌트 · 서브시스템)이 모두 내려간 뒤, 소멸 코드가 든 이미지가 아직 있을 때 놓는다.

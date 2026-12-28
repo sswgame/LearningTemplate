@@ -4,6 +4,8 @@
  */
 #include "pch.h"
 
+#include "Core/Base/ScopedRollback.h"
+
 #include "Engine/Gameplay/Time/RewindComponent.h"
 #include "Engine/Gameplay/Time/TimeClockComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
@@ -11,6 +13,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
 #include "Engine/World/Object/GameObject/Tick/SceneTimeClocks.h"
+#include "Engine/World/Object/GameObject/Tick/StructuralChangeBuffer.h"
 #include "Engine/World/Object/GameObject/Tick/TickRegistry.h"
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
 
@@ -321,11 +324,17 @@ SW_TEST_CASE( RewindComponentTest, DestroyRewindRestoresPlainValuesAndAsksTheTra
 
         pPart->setLocalPosition( float3{ 9.0f, 0.0f, 0.0f } ); // 지우는 코드가 먼저 바꾼 값
         int32 askCount = 0;
-        manager.destroyGameObjectAfterTransfer( pObject, SW_DELEGATE_LAMBDA( DestroyUndo, [&askCount, bCanTakeBack]( GameObjectManager&, const ObjectRemovalKey& )
         {
-            ++askCount;
-            return bCanTakeBack ? DestroyUndoResult::Undone : DestroyUndoResult::Refused;
-        } ) );
+            // 한쪽은 병렬 틱의 요청이다. 틱 뒤로 미뤄져도 되돌림이 그대로 전해져야 한다.
+            const uint8                 tickGroup = bCanTakeBack ? static_cast<uint8>( TickGroup::DuringPhysics ) : TickThreadState::kNoParallelTick;
+            const ScopedRollback<uint8> tickScope{ StructuralChangeBuffer::getThreadState()._parallelTickGroup, tickGroup };
+            manager.destroyGameObjectAfterTransfer( pObject, SW_DELEGATE_LAMBDA( DestroyUndo, [&askCount, bCanTakeBack]( GameObjectManager&, const ObjectRemovalKey& )
+            {
+                ++askCount;
+                return bCanTakeBack ? DestroyUndoResult::Undone : DestroyUndoResult::Refused;
+            } ) );
+            SW_EXPECT_EQUAL( bCanTakeBack == false, pObject->isDestroyed() );
+        }
         manager.update( GameSeconds{ 0.1f } );
         SW_REQUIRE_TRUE( pRewind->isRetired() );
 

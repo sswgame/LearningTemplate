@@ -156,7 +156,7 @@ namespace sw
                 const uint64 objectID = snapshot._identity._objectID;
                 // 같은 프레임에 지운 오브젝트는 지연 파괴가 끝날 때까지 그 id 로 등록돼 있다 — 그대로 만들면 스토어가 새 id 를 주어 자식 · 핸들이 원래 부모를 못 찾았다
                 // (부모 · 자식을 지운 뒤 되돌리면 자식이 루트로 돌아왔다). 되돌리기는 프레임 사이에 돌므로 지연 파괴를 먼저 끝낸다.
-                pManager->processDeferredDestruction();
+                editor::EditorObjectDestruction::finishPendingDestruction( *pManager );
                 GameObject* pCreated = pManager->createGameObjectWithID( hashed_string( name.c_str() ), objectID );
                 if ( pCreated == nullptr )
                 {

@@ -52,6 +52,12 @@ namespace sw
                 pDispatcher->processEvents();
         }
 
+        /** @brief 키로 되돌린 씬의 지연 파괴를 그 자리에서 끝냅니다(프레임 사이). */
+        struct RewindObjectDestruction : private PassKeyAccess<ObjectDestructionKey>
+        {
+            static void run( GameObjectManager& manager ) { manager.processDeferredDestruction( makeKey() ); }
+        };
+
         /** @brief 되감기 키입니다. 씬 스냅샷과 서브시스템 덩이(`SubsystemSimulationChunks`)는 각자 쓴 바이트 그대로입니다. */
         struct RewindKey
         {
@@ -135,7 +141,7 @@ namespace sw
             return false;
         // 복원이 걷은 파생 오브젝트(키 뒤에 감독이 세운 적 · 그 몸)는 지연 파괴로 남아 있다. 물리 상태는 씬의 바디 수를 키와 견주므로 그 바디를 먼저 지운다 —
         // 남기면 키에 없던 바디가 세어져 되돌리기가 거절됐다(`PhysicsScene.SimulationStateBodyCount`).
-        _manager.processDeferredDestruction();
+        RewindObjectDestruction::run( _manager );
         vector<Subsystem*> subsystems;
         collectSimulationStateEntries( _manager, subsystems );
         if ( SubsystemSimulationChunks::restore( span<const uint8>{ key._subsystems.data(), key._subsystems.size() }, subsystems, SubsystemSimulationRestoreContext{ objectIDMap } ) == false )

@@ -12,6 +12,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/World/Object/Component/ScopedSceneStateRegistration.h"
+#include "Unit/Engine/World/Object/GameObject/ObjectDestructionTestAccess.h"
 #include "Unit/Engine/World/Scene/SceneTestNode.h"
 
 SW_TEST_FILE_BEGIN( TestScenePersistentObjects )
@@ -48,7 +49,7 @@ namespace
             SW_EXPECT_TRUE( streaming.setExternalSources( span<const StreamingSource>( &source, 1 ) ) );
             streaming.update( GameSeconds{ 0.0f } );
             scene.getObjectManager()->mergePendingAdds();
-            scene.getObjectManager()->processDeferredDestruction();
+            scene.getObjectManager()->processDeferredDestruction( ObjectDestructionTestAccess::getKey() );
         }
     };
     using Util = ScenePersistentObjectsTestUtil;

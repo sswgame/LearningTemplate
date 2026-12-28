@@ -12,6 +12,8 @@
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
+#include "Unit/Engine/World/Object/GameObject/ObjectDestructionTestAccess.h"
+
 // 씬 편집 명령을 되돌리면 명령이 건드린 다른 오브젝트까지 돌아오는지 확인한다.
 namespace sw::editor
 {
@@ -41,7 +43,7 @@ namespace sw::editor
                     EditorTransaction transaction;
                     (void)context.expect( EditorSceneCommands::destroyComponent( transaction, &manager, pParent, pParentComp ), "the parent component could not be removed" );
                 }
-                manager.processDeferredDestruction();
+                manager.processDeferredDestruction( ObjectDestructionTestAccess::getKey() );
                 (void)context.expect( pChild->getParent() == nullptr, "the child kept a parent whose component is gone" );
 
                 CommandStack& stack = editor::getSubsystem<CommandStack>();

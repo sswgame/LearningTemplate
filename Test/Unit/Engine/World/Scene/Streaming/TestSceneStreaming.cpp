@@ -28,6 +28,7 @@
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/World/Object/Component/StateHashTestComponent.h"
 #include "Unit/Engine/World/Object/GameObject/GameObjectTestCount.h"
+#include "Unit/Engine/World/Object/GameObject/ObjectDestructionTestAccess.h"
 #include "Unit/Engine/World/Scene/SceneSettingsFixture.h"
 #include "Unit/Engine/World/Scene/SceneTestNode.h"
 #include "Unit/Foundation/Reflection/ValidationContextTestAccess.h"
@@ -232,7 +233,7 @@ SW_TEST_CASE( SceneStreamingTest, ModuleUnloadAbandonsCellBuild )
     streaming.update( GameSeconds{ 0.0f } );
     SW_REQUIRE_FALSE( streaming.isCellLoaded( cell ) ); // 짓는 중이다
 
-    (void)objects.destroyComponentsOfModule( "SceneStreamingTestModule" ); // 형식이 없는 이름이어도 짓던 셀은 버린다
+    (void)objects.destroyComponentsOfModule( "SceneStreamingTestModule", ObjectDestructionTestAccess::getKey() ); // 형식이 없는 이름이어도 짓던 셀은 버린다
     SW_EXPECT_FALSE( streaming.isCellLoaded( cell ) );
     SW_EXPECT_EQUAL( 0u, Util::countNamed( objects, "Crate1" ) );
 
@@ -272,7 +273,7 @@ SW_TEST_CASE( SceneStreamingTest, ReloadedCellKeepsChangedState )
     streaming.update( GameSeconds{ 0.0f } );
     SW_EXPECT_EQUAL( 0u, streaming.getLoadedCellCount() );
     SW_EXPECT_TRUE( Util::findByFileID( scene, 1 ) == nullptr );
-    objects.processDeferredDestruction(); // 내린 오브젝트의 이름을 비운다 — 다시 지은 오브젝트가 같은 이름을 받는다
+    objects.processDeferredDestruction( ObjectDestructionTestAccess::getKey() ); // 내린 오브젝트의 이름을 비운다 — 다시 지은 오브젝트가 같은 이름을 받는다
 
     Util::setSource( streaming, float3{ 5.0f, 0.0f, 5.0f } );
     streaming.update( GameSeconds{ 0.0f } );
@@ -574,7 +575,7 @@ SW_TEST_CASE( SceneStreamingTest, ReloadedCellKeepsRuntimeState )
 
     Util::setSource( streaming, float3{ 500.0f, 0.0f, 500.0f } );
     streaming.update( GameSeconds{ 0.0f } );
-    objects.processDeferredDestruction();
+    objects.processDeferredDestruction( ObjectDestructionTestAccess::getKey() );
     Util::setSource( streaming, float3{ 5.0f, 0.0f, 5.0f } );
     streaming.update( GameSeconds{ 0.0f } );
 
@@ -623,7 +624,7 @@ SW_TEST_CASE( SceneStreamingTest, SaveStateRestoresCellsOverAClearedManager )
     SW_REQUIRE_TRUE( pCrate3 != nullptr );
     pCrate3->getPrimarySceneComponent()->setLocalPosition( float3{ 18.0f, 0.0f, 7.0f } );
 
-    objects.clear();
+    objects.clear( ObjectDestructionTestAccess::getKey() );
     scene.rebindRestoredFileIDs( {} );
     SW_EXPECT_TRUE( streaming.isStreaming() ); // 월드는 남는다
     SW_EXPECT_EQUAL( 0u, streaming.getLoadedCellCount() );
@@ -668,7 +669,7 @@ SW_TEST_CASE( SceneStreamingTest, RestoredSaveBuildsLoadedCellsAtOnce )
     SceneStreamingSubsystem::SaveState state;
     SW_REQUIRE_TRUE( SceneStreamingSubsystem::readSaveState( bytes.data(), bytes.size(), state ) );
 
-    objects.clear();
+    objects.clear( ObjectDestructionTestAccess::getKey() );
     scene.rebindRestoredFileIDs( {} );
     streaming.applySaveState( std::move( state ) );
     SW_EXPECT_EQUAL( 0u, streaming.getLoadedCellCount() ); // 얹기만 해서는 짓지 않는다

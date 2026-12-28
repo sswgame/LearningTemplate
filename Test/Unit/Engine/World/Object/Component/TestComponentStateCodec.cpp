@@ -14,6 +14,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/World/Object/Component/SpawnInitTestComponent.h"
+#include "Unit/Engine/World/Object/GameObject/ObjectDestructionTestAccess.h"
 #include "Unit/Engine/World/Object/GameObject/Serialization/HandleTargetTestComponent.h"
 
 SW_TEST_FILE_BEGIN( TestComponentStateCodec )
@@ -309,13 +310,13 @@ SW_TEST_CASE( ComponentStateCodecTest, ReleasedDerivedIsForgottenByLedger )
     SW_EXPECT_EQUAL( size_t{ 2 }, records.size() );
 
     manager.destroyGameObject( pFirst );
-    manager.processDeferredDestruction();
+    manager.processDeferredDestruction( ObjectDestructionTestAccess::getKey() );
     manager.collectDerivedSpawnsOf( *pSpawner, records );
     SW_EXPECT_EQUAL( size_t{ 1 }, records.size() );
     SW_EXPECT_TRUE( manager.hasDerivedStateOf( *pSpawner ) );
 
     manager.destroyGameObject( pSecond );
-    manager.processDeferredDestruction();
+    manager.processDeferredDestruction( ObjectDestructionTestAccess::getKey() );
     SW_EXPECT_FALSE( manager.hasDerivedStateOf( *pSpawner ) );
 }
 
