@@ -8,7 +8,6 @@
 #include "Engine/Animation/Component/SkeletalAnimatorComponent.h"
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
 #include "Engine/Animation/Component/SpriteAnimatorComponent.h"
-#include "Engine/World/Character/Hit/CharacterHitResult.h"
 #include "Engine/World/Character/Socket/SocketSetComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -448,21 +447,5 @@ namespace sw
             return;
         SW_LOG_ERROR_ONCE_FOR_ID( "AnimationNotify.SocketNotFound", socketName.view(), "'%#': notify table '%#' names socket '%#' that neither the object's socket set nor its skeleton has",
                                   getOwnerName().c_str(), _notifyTablePath.c_str(), socketName.c_str() );
-    }
-
-    bool AnimationNotifyComponent::castFromTo( const float3& from, const float3& to, float32 radius, uint32 layerMask, CharacterHitResult& outHit ) const
-    {
-        GameObject&              owner    = getOwner();
-        const GameObjectManager* pManager = findManager();
-        if ( pManager == nullptr )
-            return false;
-        const float3  delta    = to - from;
-        const float32 distance = delta.getLength();
-        if ( distance <= MathUtil::kEpsilon )
-            return false;
-        const uint64 ignoreID = owner.getObjectID();
-        if ( is2D() )
-            return CharacterHitResult::circleCast2D( *pManager, from, delta, distance, radius, layerMask, ignoreID, outHit );
-        return CharacterHitResult::sphereCast3D( *pManager, from, delta, distance, radius, layerMask, ignoreID, outHit );
     }
 } // namespace sw
