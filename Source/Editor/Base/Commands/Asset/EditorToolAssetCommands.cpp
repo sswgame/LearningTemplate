@@ -277,6 +277,20 @@ namespace sw::editor
         return SW_LOCKEYFORMAT( "EdStatus", "SaveFailedPath", TextArgumentList().addText( "path", path ) );
     }
 
+    string EditorToolAssetCommands::describeWriteResult( AssetWriteResult result )
+    {
+        switch ( result )
+        {
+            case AssetWriteResult::Written:
+                return SW_LOCKEY( "EdStatus", "Saved" );
+            case AssetWriteResult::Refused:
+                return SW_LOCKEY( "EdStatus", "NotSavedReadOnly" );
+            case AssetWriteResult::Failed:
+                break;
+        }
+        return SW_LOCKEY( "EdStatus", "NotSavedWriteFailed" );
+    }
+
     string EditorToolAssetCommands::findInstancePrefabPath( const GameObject* pObject )
     {
         const EditorWorkspaceSubsystem* const pWorkspace = editor::findSubsystem<EditorWorkspaceSubsystem>();

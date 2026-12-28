@@ -42,12 +42,11 @@ namespace sw::editor
     template <typename TMutate>
     void BodyDataEditModel::commitEdit( string_view label, TMutate&& mutate )
     {
-        (void)_state.getEditRecorder().edit( label, [this, &mutate]
+        _state.getEditRecorder().edit( label, [this, &mutate]
         {
             mutate();
             _bTextStale = SW_TRUE;
             ++_revision;
-            return true;
         } );
     }
 

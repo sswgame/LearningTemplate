@@ -8,20 +8,12 @@
 #include "Engine/Gameplay/Dialogue/DialogueCursor.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Editor/Base/Workspace/EditorTestWorkspace.h"
 
 SW_TEST_FILE_BEGIN( TestDialogueGraphEditModel )
 
 using namespace sw;
 using namespace sw::editor;
-
-namespace
-{
-    /** @brief 알림을 세지 않는 테스트의 기록 창구입니다. */
-    struct SilentRecorder
-    {
-        const DocumentEditRecorder _recorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view /*label*/ ) {} ) };
-    };
-} // namespace
 
 SW_TEST_CASE( DialogueGraphEditModelTest, DefaultGraphLinksChoicesToTheirTargets )
 {
@@ -43,17 +35,16 @@ SW_TEST_CASE( DialogueGraphEditModelTest, DefaultGraphLinksChoicesToTheirTargets
 // 화자는 id 로 더하고 지운다 — 지운 화자를 쓰던 줄은 화자 없음이 되어 그래프가 다시 읽힌다(없는 id 를 가리킨 채 남지 않는다).
 SW_TEST_CASE( DialogueGraphEditModelTest, SpeakersAreAddedAndRemovedByID )
 {
-    const SilentRecorder silent;
     DialogueGraphAsset graph;
     DialogueGraphEditModel::makeDefaultGraph( graph );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( graph._speakers.size() ) );
     SW_EXPECT_EQUAL( 1u, graph._nodes[1]._speaker );
-    const uint32 guardID = DialogueGraphEditModel::addSpeaker( graph, silent._recorder, "Guard" );
+    const uint32 guardID = DialogueGraphEditModel::addSpeaker( graph, test::EditorTestWorkspace::getIgnoredRecorder(), "Guard" );
     SW_EXPECT_EQUAL( 2u, guardID );
     DialogueGraphEditModel::addNode( graph, DialogueAssetNodeType::Dialogue, 6 );
     SW_EXPECT_EQUAL( 1u, graph._nodes.back()._speaker ); // 새 줄은 목록의 첫 화자
 
-    DialogueGraphEditModel::removeSpeaker( graph, silent._recorder, 1 );
+    DialogueGraphEditModel::removeSpeaker( graph, test::EditorTestWorkspace::getIgnoredRecorder(), 1 );
     SW_EXPECT_EQUAL( kDialogueNoSpeaker, graph._nodes[1]._speaker );
     SW_EXPECT_EQUAL( kDialogueNoSpeaker, graph._nodes.back()._speaker );
     DialogueGraphAsset reread;
@@ -64,13 +55,12 @@ SW_TEST_CASE( DialogueGraphEditModelTest, SpeakersAreAddedAndRemovedByID )
 // 지운 선택지의 링크는 사라지고, 뒤 선택지의 링크는 같은 선택지를 계속 가리킨다.
 SW_TEST_CASE( DialogueGraphEditModelTest, RemovingAChoiceKeepsTheOtherChoicesLinked )
 {
-    const SilentRecorder silent;
     DialogueGraphAsset graph;
     DialogueGraphEditModel::makeDefaultGraph( graph );
     DialogueAssetNode& choiceNode = graph._nodes[2];
     SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( choiceNode._choices.size() ) );
     choiceNode._choices[1] = "Stays";
-    DialogueGraphEditModel::removeChoice( graph, silent._recorder, choiceNode, 0 );
+    DialogueGraphEditModel::removeChoice( graph, test::EditorTestWorkspace::getIgnoredRecorder(), choiceNode, 0 );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( choiceNode._choices.size() ) );
     SW_EXPECT_TRUE( choiceNode._choices[0] == "Stays" );
     SW_EXPECT_EQUAL( 4u, static_cast<uint32>( graph._links.size() ) );
@@ -131,10 +121,9 @@ SW_TEST_CASE( DialogueGraphEditModelTest, BodyPreviewCutsOnACharacterBoundary )
 
 SW_TEST_CASE( DialogueGraphEditModelTest, RemovingOutOfRangeChangesNothing )
 {
-    const SilentRecorder silent;
     DialogueGraphAsset graph;
     DialogueGraphEditModel::makeDefaultGraph( graph );
-    DialogueGraphEditModel::removeChoice( graph, silent._recorder, graph._nodes[2], 9 );
+    DialogueGraphEditModel::removeChoice( graph, test::EditorTestWorkspace::getIgnoredRecorder(), graph._nodes[2], 9 );
     SW_EXPECT_EQUAL( 2u, static_cast<uint32>( graph._nodes[2]._choices.size() ) );
     SW_EXPECT_EQUAL( 5u, static_cast<uint32>( graph._links.size() ) );
 }

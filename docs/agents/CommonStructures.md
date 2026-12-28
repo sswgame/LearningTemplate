@@ -395,6 +395,7 @@
 | 씬 오브젝트 편집의 길(기록 · 플레이 사본 · 잠금) | `EditorPlaySessionSubsystem::routeSceneEdit` → `EditorSceneEditRoute`(인스펙터는 `PropertyGridObjectEdit::applyObjectEdit`) | Editor/Base/Workspace/Play/EditorPlaySessionSubsystem.h | `allowsSceneEdits()` 거짓 = 플레이 중으로 읽고 기록 없이 변경, bool 로 넘기기 |
 | 그래프 노드의 캔버스 id(삭제 · 되돌리기를 넘어 유지) | `EditorGraphNodeIDTable` | Editor/Shell/Widget/Model/EditorNodeGraphRules.h | 배열 번호 + 1 |
 | 에셋 대상 에디터 명령 만들기 · 부르기 | `EditorCommandSubsystem::makeAssetTarget` · `executeOnAsset` | Editor/Base/Commands/EditorCommandSubsystem.h | 위젯 층 대상 사본 |
+| 에디터 문서를 고치고 되돌리기 · 미저장을 알리기 | `getEditRecorder().edit( 이름, 본체 )`(답이 없는 본체는 늘 바뀐 것으로 알린다), 저장 결과의 상태 줄은 `EditorToolAssetCommands::describeWriteResult` · `describeSaveResult`, 테스트 창구는 `test::EditorTestWorkspace::getIgnoredRecorder` | Editor/Base/Workspace/Undo/DocumentEditRecorder.h | 모델마다 `return true` 를 붙인 감싸개, 창구가 없을 때의 널 분기, 테스트마다 빈 람다 |
 | 미리보기 씬에 피사체 하나 | `editor::spawnPreviewSubject( Scene& )` | Editor/Base/Workspace/EditorSubsystems.h | 패널마다 상수 |
 | ImGui 프레임이 이번 · 지난 프레임인가 | `EditorWidgets::isCurrentOrPreviousFrame` | Editor/Shell/Widget/EditorWidgets.h | 손 뺄셈 |
 

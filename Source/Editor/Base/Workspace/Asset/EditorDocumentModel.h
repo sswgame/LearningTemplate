@@ -80,7 +80,8 @@ namespace sw::editor
     protected:
         // 상태 줄은 읽기 단계(const)도 실패 문구를 남겨야 해 기반이 든다. 파생은 저장 · 편집 결과를 여기에 바로 쓴다.
         string _status{};
-        // 편집 알림 창구. 테스트는 걸지 않고 부르기도 해, 걸었을 때만 알리는 모델(충돌 응답 표)은 이 값을 직접 본다.
+
+    private:
         const DocumentEditRecorder* _pEditRecorder{ nullptr };
     };
 } // namespace sw::editor

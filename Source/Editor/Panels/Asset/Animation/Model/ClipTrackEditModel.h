@@ -145,10 +145,7 @@ namespace sw::editor
         /** @brief 열린 문서를 비웁니다(고칠 수 없는 상태). 기록도 지운다. */
         void close();
         /** @brief 클립 `_clipPath` 를 적은 애니메이션 셋에서 원본 모델을 찾아 엽니다. 색인이 준비되지 않았으면 false 이고 `update` 가 다시 부른다. */
-        [[nodiscard]] bool openFromReferenceIndex( AssetWriter& writer );
-        /** @brief 편집 창구(`DocumentEditRecorder::edit`)로 @p mutate 를 부릅니다(부르는 쪽이 검사를 마쳤다 — 늘 바뀐 것으로 본다). 이 .cpp 만 쓴다. */
-        template <typename TMutate>
-        void                         commitEdit( string_view label, TMutate&& mutate );
+        [[nodiscard]] bool           openFromReferenceIndex( AssetWriter& writer );
         [[nodiscard]] expected<void> validateEditable() const;
         [[nodiscard]] expected<void> validateNotifyIndex( uint32 notifyIndex ) const;
         /** @brief 알림 구간 [@p time, @p time + @p duration] 이 유한하고 클립 안이 아니면 오류입니다. */

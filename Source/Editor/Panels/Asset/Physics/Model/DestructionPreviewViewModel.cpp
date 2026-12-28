@@ -11,6 +11,7 @@
 #include "Editor/Base/Asset/AssetImportPathFilter.h"
 #include "Editor/Base/Asset/AssetWriter.h"
 #include "Editor/Base/Asset/ModelImport/ModelImportConfig.h"
+#include "Editor/Base/Commands/Asset/EditorToolAssetCommands.h"
 #include "Editor/Base/Config/EditorPaths.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/Undo/DocumentEditRecorder.h"
@@ -181,18 +182,10 @@ namespace sw::editor
     bool DestructionPreviewViewModel::saveDocument( AssetWriter& writer, const DiskPath& diskPath )
     {
         const AssetWriteResult written = writer.writeText( diskPath, _text );
-        if ( written == AssetWriteResult::Refused )
-        {
-            _status = SW_LOCKEY( "EdStatus", "NotSavedReadOnly" );
+        _status                        = EditorToolAssetCommands::describeWriteResult( written );
+        if ( written != AssetWriteResult::Written )
             return false;
-        }
-        if ( written == AssetWriteResult::Failed )
-        {
-            _status = SW_LOCKEY( "EdStatus", "NotSavedWriteFailed" );
-            return false;
-        }
         requestRespawn(); // 저장 뒤 공유 캐시가 다시 읽은 프로필로 대상을 다시 놓는다
-        _status = SW_LOCKEY( "EdStatus", "Saved" );
         return true;
     }
 
@@ -247,8 +240,7 @@ namespace sw::editor
             return; // 같은 글이면 바뀐 것이 없다 — 되돌리기 단계를 남기지 않는다
         *_pProfile = std::move( check );
         _text      = std::move( text );
-        if ( _pEditRecorder != nullptr ) // 창구는 패널이 건다 — 걸지 않은 단위 테스트는 알리지 않는다
-            _pEditRecorder->notifyEdited( pLabel );
+        getEditRecorder().notifyEdited( pLabel );
     }
 
     void DestructionPreviewViewModel::commitSection( const DestructionProfileSection& section )

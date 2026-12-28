@@ -88,7 +88,7 @@ namespace sw::editor
         [[nodiscard]] expected<void> setRoleOffsetFromWorld( uint32 roleIndex, const float3& anchorPosition, float32 anchorYaw, const float3& rolePosition, float32 roleYaw );
         /** @brief `warp` 역할의 워프 창 끝(역할 클립 시각)입니다. */
         [[nodiscard]] expected<void> setRoleWarpEnd( uint32 roleIndex, float32 seconds );
-        /** @brief 공유 알림을 끝에 더합니다. 시각은 0 이상 · 길이 이하, 역할은 있는 역할이어야 합니다. */
+        /** @brief 공유 알림을 끝에 더하고 고릅니다. 시각은 0 이상 · 길이 이하, 역할은 있는 역할이어야 합니다. */
         [[nodiscard]] expected<void> addNotify( const hashed_string& name, const hashed_string& role, float32 time );
         [[nodiscard]] expected<void> removeNotify( uint32 notifyIndex );
         [[nodiscard]] expected<void> setNotifyTime( uint32 notifyIndex, float32 time );
@@ -124,9 +124,6 @@ namespace sw::editor
     private:
         ToolAssetLoadResult readDocument( string_view path, PairedAnimationContentDef& outStaged, string& outStatus ) const override;
         void                applyDocument( string_view path, PairedAnimationContentDef&& staged, ToolAssetLoadResult result ) noexcept override;
-        /** @brief 편집 창구(`DocumentEditRecorder::edit`)로 @p mutate 를 부릅니다(부르는 쪽이 검사를 마쳤다 — 늘 바뀐 것으로 본다). 이 .cpp 만 쓴다. */
-        template <typename TMutate>
-        void commitEdit( string_view label, TMutate&& mutate );
         /** @brief 역할 인덱스가 범위 밖이면 오류입니다. */
         [[nodiscard]] expected<void> validateRoleIndex( uint32 roleIndex ) const;
         [[nodiscard]] expected<void> validateNotifyIndex( uint32 notifyIndex ) const;

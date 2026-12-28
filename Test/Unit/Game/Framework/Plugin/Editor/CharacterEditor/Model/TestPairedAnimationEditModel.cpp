@@ -62,6 +62,9 @@ SW_TEST_CASE( PairedAnimationEditModelTest, LoadAndRemoveClearNotifySelection )
     SW_EXPECT_EQUAL( -1, model.getSelectedNotify() );
     SW_REQUIRE_TRUE( modelStack.undo() ); // 되돌려 알림이 돌아와도 고름은 풀린 채다
     SW_EXPECT_EQUAL( -1, model.getSelectedNotify() );
+
+    SW_REQUIRE_TRUE( model.addNotify( hashed_string( "Added" ), model.getContent()._roles[0]._name, 0.0f ).has_value() ); // 더한 알림을 고른다
+    SW_EXPECT_EQUAL( 1, model.getSelectedNotify() );
 }
 
 SW_TEST_FILE_END()

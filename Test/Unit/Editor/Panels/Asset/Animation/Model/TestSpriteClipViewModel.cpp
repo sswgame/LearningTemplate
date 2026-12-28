@@ -8,6 +8,7 @@
 #include "Editor/Panels/Asset/Animation/Model/SpriteClipViewModel.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Editor/Base/Workspace/EditorTestWorkspace.h"
 
 SW_TEST_FILE_BEGIN( TestSpriteClipViewModel )
 
@@ -45,9 +46,8 @@ namespace
 // 예전에는 칸을 따로 옮겨 담아 `_atlasPixelSize` 가 빠졌다 - 에디터로 저장하면 9-슬라이스 테두리가 게임에서 사라졌다.
 SW_TEST_CASE( SpriteClipViewModelTest, UndoTextKeepsAtlasSizeAndBorders )
 {
-    const DocumentEditRecorder modelRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
-    SpriteClipViewModel        model;
-    model.setDocumentEditRecorder( modelRecorder );
+    SpriteClipViewModel model;
+    model.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
     model.editAtlasPixelSize() = float2{ 256.0f, 128.0f };
     SW_REQUIRE_TRUE( model.commitAtlasPixelSize() );
     model.selectFrame( 0 );
@@ -60,11 +60,9 @@ SW_TEST_CASE( SpriteClipViewModelTest, UndoTextKeepsAtlasSizeAndBorders )
     SW_REQUIRE_EQUAL( 1, readBack.getFrameCount() );
     SW_EXPECT_TRUE( readBack._frames[0].hasBorder() );
 
-    const DocumentEditRecorder restoredRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
-
     SpriteClipViewModel restored;
 
-    restored.setDocumentEditRecorder( restoredRecorder );
+    restored.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
     SW_REQUIRE_TRUE( restored.applyText( model.captureText() ) );
     SW_EXPECT_NEAR( 128.0f, restored.editAtlasPixelSize()._y, 1e-3f );
     SW_EXPECT_NEAR( 4.0f, restored.getFrames()[0]._borderPixels._x, 1e-3f );
@@ -83,11 +81,9 @@ SW_TEST_CASE( SpriteClipViewModelTest, UndoTextKeepsNotifies )
     animation._notifies.push_back( notify );
     clip._animations.push_back( animation );
 
-    const DocumentEditRecorder modelRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
-
     SpriteClipViewModel model;
 
-    model.setDocumentEditRecorder( modelRecorder );
+    model.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
     SW_REQUIRE_TRUE( model.applyText( clip.toXML() ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, model.getAnimations().size() );
     SW_EXPECT_EQUAL( size_t{ 1 }, model.getAnimations()[0]._notifies.size() );
@@ -96,9 +92,8 @@ SW_TEST_CASE( SpriteClipViewModelTest, UndoTextKeepsNotifies )
 // 아틀라스 없는 문서로 되돌리면 칸도 빈다 - 비었을 때 그대로 두면 앞 문서의 아틀라스가 이 문서에 저장됐다.
 SW_TEST_CASE( SpriteClipViewModelTest, ClipWithoutAtlasClearsTheField )
 {
-    const DocumentEditRecorder modelRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
-    SpriteClipViewModel        model;
-    model.setDocumentEditRecorder( modelRecorder );
+    SpriteClipViewModel model;
+    model.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
     model.editAtlasPath()  = "art/first.dds";
     const string withAtlas = model.captureText();
     model.editAtlasPath().clear();
@@ -112,9 +107,8 @@ SW_TEST_CASE( SpriteClipViewModelTest, ClipWithoutAtlasClearsTheField )
 // 되돌리기가 고른 항목을 맨 앞으로 옮기지 않는다.
 SW_TEST_CASE( SpriteClipViewModelTest, UndoKeepsTheSelectionInRange )
 {
-    const DocumentEditRecorder modelRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
-    SpriteClipViewModel        model;
-    model.setDocumentEditRecorder( modelRecorder );
+    SpriteClipViewModel model;
+    model.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
     Util::fillFrames( model, 3 );
     const string threeFrames = model.captureText();
     model.selectFrame( 2 );
@@ -135,9 +129,8 @@ SW_TEST_CASE( SpriteClipViewModelTest, UndoKeepsTheSelectionInRange )
 // 없는 파일은 새 문서다 - 앞 문서의 프레임이 남으면 저장할 때 새 파일에 쓰였고 "저장 안 함" 도 편집을 버리지 못했다.
 SW_TEST_CASE( SpriteClipViewModelTest, MissingFileStartsANewClip )
 {
-    const DocumentEditRecorder modelRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
-    SpriteClipViewModel        model;
-    model.setDocumentEditRecorder( modelRecorder );
+    SpriteClipViewModel model;
+    model.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
     Util::fillFrames( model, 3 );
     SW_REQUIRE_TRUE( model.addAnimation() );
     const AbsolutePath missingPath = test::makeScratchPath( "SwSpriteClipViewModelMissing.sprite.xml" );
@@ -151,9 +144,8 @@ SW_TEST_CASE( SpriteClipViewModelTest, SaveAndLoadRoundTrip )
 {
     const AbsolutePath path = test::makeScratchPath( "SwSpriteClipViewModelRoundTrip.sprite.xml" );
     {
-        const DocumentEditRecorder modelRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
-        SpriteClipViewModel        model;
-        model.setDocumentEditRecorder( modelRecorder );
+        SpriteClipViewModel model;
+        model.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
         Util::fillFrames( model, 2 );
         SW_REQUIRE_TRUE( model.addAnimation() );
         model.editAtlasPixelSize() = float2{ 64.0f, 64.0f };
@@ -162,9 +154,8 @@ SW_TEST_CASE( SpriteClipViewModelTest, SaveAndLoadRoundTrip )
         SW_REQUIRE_TRUE( model.saveDocument( writer, path.str() ) );
         SW_EXPECT_FALSE( model.getStatus().empty() );
     }
-    const DocumentEditRecorder modelRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
-    SpriteClipViewModel        model;
-    model.setDocumentEditRecorder( modelRecorder );
+    SpriteClipViewModel model;
+    model.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
     SW_EXPECT_TRUE( model.loadDocument( path.str() ) == ToolAssetLoadResult::Loaded );
     SW_EXPECT_EQUAL( size_t{ 2 }, model.getFrames().size() );
     SW_EXPECT_EQUAL( 0, model.getSelectedAnimation() );
@@ -179,11 +170,9 @@ SW_TEST_CASE( SpriteClipViewModelTest, SavingNeverOverwritesAnImage )
     SW_EXPECT_TRUE( SpriteClipViewModel::computeClipPath( "art/hero.sprite.xml" ) == "art/hero.sprite.xml" );
     SW_EXPECT_TRUE( SpriteClipViewModel::computeClipPath( "" ).empty() );
 
-    const DocumentEditRecorder modelRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
-
     SpriteClipViewModel model;
 
-    model.setDocumentEditRecorder( modelRecorder );
+    model.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
     AssetWriter writer{ AssetWriteBaseline::Captured };
     SW_EXPECT_FALSE( model.saveDocument( writer, "art/hero.dds" ) );
     SW_EXPECT_FALSE( model.getStatus().empty() );
@@ -207,11 +196,9 @@ SW_TEST_CASE( SpriteClipViewModelTest, RemovingAFrameShiftsAnimationRanges )
     single._frameCount = 1;
     clip._animations.push_back( single );
 
-    const DocumentEditRecorder modelRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
-
     SpriteClipViewModel model;
 
-    model.setDocumentEditRecorder( modelRecorder );
+    model.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
     SW_REQUIRE_TRUE( model.applyText( clip.toXML() ) );
     model.selectFrame( 1 ); // 구간 single 의 하나뿐인 프레임이고 late 보다 앞이다
     SW_REQUIRE_TRUE( model.removeSelectedFrame() );
@@ -247,9 +234,8 @@ SW_TEST_CASE( SpriteClipViewModelTest, RemovingAFrameKeepsTheSelectedAnimation )
         animation._frameCount = ranges[index][1];
         clip._animations.push_back( animation );
     }
-    const DocumentEditRecorder modelRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
-    SpriteClipViewModel        model;
-    model.setDocumentEditRecorder( modelRecorder );
+    SpriteClipViewModel model;
+    model.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
     SW_REQUIRE_TRUE( model.applyText( clip.toXML() ) );
     model.selectAnimation( 1 ); // late
     model.selectFrame( 1 );     // single 의 하나뿐인 프레임
@@ -261,9 +247,8 @@ SW_TEST_CASE( SpriteClipViewModelTest, RemovingAFrameKeepsTheSelectedAnimation )
 
 SW_TEST_CASE( SpriteClipViewModelTest, DuplicatingAFrameGrowsTheRangeItIsIn )
 {
-    const DocumentEditRecorder modelRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
-    SpriteClipViewModel        model;
-    model.setDocumentEditRecorder( modelRecorder );
+    SpriteClipViewModel model;
+    model.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
     Util::fillFrames( model, 3 );
     SW_REQUIRE_TRUE( model.addAnimation() ); // 0..2
     model.selectFrame( 0 );
@@ -284,9 +269,8 @@ SW_TEST_CASE( SpriteClipViewModelTest, DuplicatingAFrameGrowsTheRangeItIsIn )
 
 SW_TEST_CASE( SpriteClipViewModelTest, MovingAFrameStopsAtTheEnds )
 {
-    const DocumentEditRecorder modelRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
-    SpriteClipViewModel        model;
-    model.setDocumentEditRecorder( modelRecorder );
+    SpriteClipViewModel model;
+    model.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
     Util::fillFrames( model, 2 );
     model.selectFrame( 0 );
     model.editSelectedFrame()->_durationMs = 321;
@@ -299,9 +283,8 @@ SW_TEST_CASE( SpriteClipViewModelTest, MovingAFrameStopsAtTheEnds )
 
 SW_TEST_CASE( SpriteClipViewModelTest, AddFramesFromGridCoversEveryCell )
 {
-    const DocumentEditRecorder modelRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
-    SpriteClipViewModel        model;
-    model.setDocumentEditRecorder( modelRecorder );
+    SpriteClipViewModel model;
+    model.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
     model.editSliceColumns() = 2;
     model.editSliceRows()    = 2;
     model.addFramesFromGrid();
@@ -315,9 +298,8 @@ SW_TEST_CASE( SpriteClipViewModelTest, AddFramesFromGridCoversEveryCell )
 // 부른 쪽이 `clampSliceGrid` 를 먼저 부르지 않아도 열 · 행은 1..kMaxSliceCount 안이다.
 SW_TEST_CASE( SpriteClipViewModelTest, AddFramesFromGridClampsTheGrid )
 {
-    const DocumentEditRecorder modelRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) };
-    SpriteClipViewModel        model;
-    model.setDocumentEditRecorder( modelRecorder );
+    SpriteClipViewModel model;
+    model.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
     model.editSliceColumns() = 100000;
     model.editSliceRows()    = -3;
     model.addFramesFromGrid();
@@ -328,9 +310,8 @@ SW_TEST_CASE( SpriteClipViewModelTest, AddFramesFromGridClampsTheGrid )
 
 SW_TEST_CASE( SpriteClipViewModelTest, PickingACellEditsOrAddsAFrame )
 {
-    const DocumentEditRecorder modelRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
-    SpriteClipViewModel        model;
-    model.setDocumentEditRecorder( modelRecorder );
+    SpriteClipViewModel model;
+    model.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
     model.editSliceColumns() = 2;
     model.editSliceRows()    = 1;
     SW_EXPECT_TRUE( model.pickAtlasCell( 2.0f, 0.5f, false ) == SpriteClipViewModel::AtlasPickResult::None );
@@ -347,9 +328,8 @@ SW_TEST_CASE( SpriteClipViewModelTest, PickingACellEditsOrAddsAFrame )
 // 아틀라스 크기를 모르면 픽셀 테두리를 비율로 바꿀 수 없다 - 저장하면 읽기가 오류로 버린다.
 SW_TEST_CASE( SpriteClipViewModelTest, BorderNeedsAKnownAtlasSize )
 {
-    const DocumentEditRecorder modelRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
-    SpriteClipViewModel        model;
-    model.setDocumentEditRecorder( modelRecorder );
+    SpriteClipViewModel model;
+    model.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
     model.selectFrame( 0 );
     model.editSelectedFrame()->_borderPixels = float4{ 4.0f, 0.0f, 0.0f, 0.0f };
     SW_EXPECT_FALSE( model.commitSelectedFrameBorder() );
@@ -373,9 +353,8 @@ SW_TEST_CASE( SpriteClipViewModelTest, BorderNeedsAKnownAtlasSize )
 // 개수로 이름을 지으면 앞 구간을 지운 뒤 남은 이름과 겹쳤다.
 SW_TEST_CASE( SpriteClipViewModelTest, NewAnimationNamesNeverCollide )
 {
-    const DocumentEditRecorder modelRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
-    SpriteClipViewModel        model;
-    model.setDocumentEditRecorder( modelRecorder );
+    SpriteClipViewModel model;
+    model.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
     SW_REQUIRE_TRUE( model.addAnimation() ); // anim0
     SW_REQUIRE_TRUE( model.addAnimation() ); // anim1
     model.selectAnimation( 0 );
@@ -387,9 +366,8 @@ SW_TEST_CASE( SpriteClipViewModelTest, NewAnimationNamesNeverCollide )
 
 SW_TEST_CASE( SpriteClipViewModelTest, AnimationNeedsAFrame )
 {
-    const DocumentEditRecorder modelRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
-    SpriteClipViewModel        model;
-    model.setDocumentEditRecorder( modelRecorder );
+    SpriteClipViewModel model;
+    model.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
     model.selectFrame( 0 );
     SW_REQUIRE_TRUE( model.removeSelectedFrame() );
     SW_EXPECT_FALSE( model.addAnimation() ); // 길이 0 구간은 읽기가 버린다
@@ -399,9 +377,8 @@ SW_TEST_CASE( SpriteClipViewModelTest, AnimationNeedsAFrame )
 
 SW_TEST_CASE( SpriteClipViewModelTest, AnimationNameMustBeUniqueAndNotEmpty )
 {
-    const DocumentEditRecorder modelRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
-    SpriteClipViewModel        model;
-    model.setDocumentEditRecorder( modelRecorder );
+    SpriteClipViewModel model;
+    model.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
     SW_REQUIRE_TRUE( model.addAnimation() );
     SW_REQUIRE_TRUE( model.addAnimation() ); // 고른 것은 이것이다
 
@@ -422,9 +399,8 @@ SW_TEST_CASE( SpriteClipViewModelTest, AnimationNameMustBeUniqueAndNotEmpty )
 // 손으로 친 구간을 프레임 안으로 묶는다 - 밖으로 저장하면 읽을 때마다 경고로 잘렸다.
 SW_TEST_CASE( SpriteClipViewModelTest, AnimationRangeIsClampedToTheFrames )
 {
-    const DocumentEditRecorder modelRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
-    SpriteClipViewModel        model;
-    model.setDocumentEditRecorder( modelRecorder );
+    SpriteClipViewModel model;
+    model.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
     Util::fillFrames( model, 3 );
     SW_REQUIRE_TRUE( model.addAnimation() );
     SpriteClipAnimation* pAnimation = model.editSelectedAnimation();
@@ -448,9 +424,8 @@ SW_TEST_CASE( SpriteClipViewModelTest, AnimationRangeIsClampedToTheFrames )
 
 SW_TEST_CASE( SpriteClipViewModelTest, PreviewAdvancesFrameDurationsAndLoops )
 {
-    const DocumentEditRecorder modelRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
-    SpriteClipViewModel        model;
-    model.setDocumentEditRecorder( modelRecorder );
+    SpriteClipViewModel model;
+    model.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
     Util::fillFrames( model, 3 );
     Util::setFrameDuration( model, 100 );
     SW_EXPECT_EQUAL( 0, model.getPreviewFrame() );
@@ -469,9 +444,8 @@ SW_TEST_CASE( SpriteClipViewModelTest, PreviewAdvancesFrameDurationsAndLoops )
 
 SW_TEST_CASE( SpriteClipViewModelTest, PreviewPlaysTheSelectedRangeAndStopsWithoutLoop )
 {
-    const DocumentEditRecorder modelRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
-    SpriteClipViewModel        model;
-    model.setDocumentEditRecorder( modelRecorder );
+    SpriteClipViewModel model;
+    model.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
     Util::fillFrames( model, 4 );
     Util::setFrameDuration( model, 100 );
     SW_REQUIRE_TRUE( model.addAnimation() );
@@ -493,9 +467,8 @@ SW_TEST_CASE( SpriteClipViewModelTest, PreviewPlaysTheSelectedRangeAndStopsWitho
 // 시간이 없는 프레임은 애니메이터처럼 기본 프레임 속도로 머문다.
 SW_TEST_CASE( SpriteClipViewModelTest, PreviewUsesTheFrameRateForFramesWithoutDuration )
 {
-    const DocumentEditRecorder modelRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
-    SpriteClipViewModel        model;
-    model.setDocumentEditRecorder( modelRecorder );
+    SpriteClipViewModel model;
+    model.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
     Util::fillFrames( model, 2 );
     Util::setFrameDuration( model, 0 );
     model.togglePreview();
@@ -505,9 +478,8 @@ SW_TEST_CASE( SpriteClipViewModelTest, PreviewUsesTheFrameRateForFramesWithoutDu
 
 SW_TEST_CASE( SpriteClipViewModelTest, PreviewWithoutFramesShowsNothing )
 {
-    const DocumentEditRecorder modelRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
-    SpriteClipViewModel        model;
-    model.setDocumentEditRecorder( modelRecorder );
+    SpriteClipViewModel model;
+    model.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
     model.selectFrame( 0 );
     SW_REQUIRE_TRUE( model.removeSelectedFrame() );
     SW_EXPECT_EQUAL( constant::invalid_index::kInt32, model.getPreviewFrame() );
@@ -521,9 +493,8 @@ SW_TEST_CASE( SpriteClipViewModelTest, PreviewWithoutFramesShowsNothing )
 // 끈 사각형은 순서와 상관없이 프레임 uv 가 되고, 아틀라스 크기를 알면 모서리가 픽셀 경계에 맞는다(옆 그림이 번지지 않게).
 SW_TEST_CASE( SpriteClipViewModelTest, DraggedRegionSnapsToAtlasPixels )
 {
-    const DocumentEditRecorder modelRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
-    SpriteClipViewModel        model;
-    model.setDocumentEditRecorder( modelRecorder );
+    SpriteClipViewModel model;
+    model.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
     model.editAtlasPixelSize() = float2{ 272.0f, 256.0f };
     SW_REQUIRE_TRUE( model.commitAtlasPixelSize() );
     model.selectFrame( 0 );
@@ -543,9 +514,8 @@ SW_TEST_CASE( SpriteClipViewModelTest, DraggedRegionSnapsToAtlasPixels )
 // 가장자리는 맞은편을 넘지 않고, 좌우가 뒤집힌 프레임은 뒤집힘을 지킨 채 같은 그림 영역의 가장자리가 옮겨진다.
 SW_TEST_CASE( SpriteClipViewModelTest, EdgeDragKeepsFlipAndSize )
 {
-    const DocumentEditRecorder modelRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
-    SpriteClipViewModel        model;
-    model.setDocumentEditRecorder( modelRecorder );
+    SpriteClipViewModel model;
+    model.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
     model.editAtlasPixelSize() = float2{ 100.0f, 100.0f };
     SW_REQUIRE_TRUE( model.commitAtlasPixelSize() );
     model.selectFrame( 0 );

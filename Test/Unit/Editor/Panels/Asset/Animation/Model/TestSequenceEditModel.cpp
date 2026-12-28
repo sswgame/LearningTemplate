@@ -7,12 +7,13 @@
 #include "Editor/Base/Workspace/Undo/DocumentEditTransaction.h"
 #include "Editor/Panels/Asset/Animation/Model/SequenceEditModel.h"
 
+#include "Engine/Gameplay/Sequencer/SequenceTimelineUtil.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
-#include "Engine/Gameplay/Sequencer/SequenceTimelineUtil.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Editor/Base/Workspace/EditorTestWorkspace.h"
 
 #include <initializer_list>
 
@@ -41,17 +42,10 @@ namespace
         }
 
         /** @brief 바인딩 Hero(1) 를 고른 문서입니다 — 새 항목 · 트랙의 대상이다. */
-        /** @brief 편집 연산의 알림을 받아 버리는 창구입니다(문서 패널 대신 — 상태가 없어 테스트 사이에 새지 않는다). */
-        static const DocumentEditRecorder& getIgnoredRecorder()
-        {
-            static const DocumentEditRecorder s_recorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) };
-            return s_recorder;
-        }
-
         static SequenceEditModel makeDocument()
         {
             SequenceEditModel document;
-            document.setDocumentEditRecorder( getIgnoredRecorder() );
+            document.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
             (void)document.addBinding( "Hero" );
             return document;
         }
@@ -324,7 +318,7 @@ SW_TEST_CASE( SequenceEditModelTest, ItemEditKeepsTheTimelineSpan )
     document.syncItemEdit();
     document._asset._items[0]._start = 3;
     document._asset._items[0]._end   = 7;
-    document._itemEdit._name            = "Cut";
+    document._itemEdit._name         = "Cut";
     SW_EXPECT_TRUE( document.commitItemEdit() );
     SW_EXPECT_TRUE( document._asset._items[0]._name == "Cut" );
     SW_EXPECT_EQUAL( 3, document._asset._items[0]._start );
@@ -454,7 +448,7 @@ SW_TEST_CASE( SequenceEditModelTest, RemoveSelectedTrackClosesTheCurve )
 
 SW_TEST_CASE( SequenceEditModelTest, KeyNavigationSkipsTheKeyAtTheCurrentFrame )
 {
-    SequenceEditModel     document     = SequenceEditModelTestUtil::makeDocument();
+    SequenceEditModel     document  = SequenceEditModelTestUtil::makeDocument();
     const vector<float32> keyFrames = SequenceEditModelTestUtil::makeKeyFrames( { 10.0f, 20.0f, 30.0f } );
     SW_EXPECT_EQUAL( 10, document.findPreviousKeyFrame( keyFrames, 20 ).value() );
     SW_EXPECT_EQUAL( 30, document.findNextKeyFrame( keyFrames, 20 ).value() );
@@ -478,9 +472,9 @@ SW_TEST_CASE( SequenceEditModelTest, KeyNavigationRoundsFractionalKeys )
 // 타임라인 밖의 키로 가면 시간 막대가 갈 수 없는 프레임에 머물렀다. 1e10 은 int32 로 바꾸기 전에 걸러야 한다.
 SW_TEST_CASE( SequenceEditModelTest, KeyNavigationStaysInsideTheTimeline )
 {
-    SequenceEditModel document         = SequenceEditModelTestUtil::makeDocument();
-    document._asset._frameMin          = 0;
-    document._asset._frameMax          = 100;
+    SequenceEditModel document      = SequenceEditModelTestUtil::makeDocument();
+    document._asset._frameMin       = 0;
+    document._asset._frameMax       = 100;
     const vector<float32> keyFrames = { -5.0f, 50.0f, 150.0f, 1e10f };
     SW_EXPECT_FALSE( document.findNextKeyFrame( keyFrames, 60 ).has_value() );
     SW_EXPECT_FALSE( document.findPreviousKeyFrame( keyFrames, 40 ).has_value() );
@@ -600,7 +594,7 @@ SW_TEST_CASE( SequenceEditModelTest, BindingsAreRemovedOnlyWhenUnused )
     SW_EXPECT_EQUAL( 3u, document.addBinding( "Again" ) ); // 지운 id 2 는 다시 주지 않는다
 
     SequenceEditModel empty;
-    empty.setDocumentEditRecorder( SequenceEditModelTestUtil::getIgnoredRecorder() );
+    empty.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
     SW_EXPECT_FALSE( empty.addTrack( SequenceTrackType::Transform ) ); // 고른 바인딩이 없으면 트랙을 더할 대상이 없다
     SW_EXPECT_FALSE( empty.addItem( SequenceItemType::Clip, "Clip" ).has_value() );
     SW_EXPECT_TRUE( empty.isDraftingItem() );
@@ -638,7 +632,7 @@ SW_TEST_CASE( SequenceEditModelTest, AddCameraCutSplitsTheLane )
     SW_EXPECT_EQUAL( 1, document.getSelectedItem() );
     SW_REQUIRE_TRUE( document.addCameraCut( 20 ) == 2 );
     SW_EXPECT_EQUAL( 19, document._asset._items[0]._end );
-    SW_EXPECT_EQUAL( 39, document._asset._items[2]._end );   // 다음 컷 앞까지
+    SW_EXPECT_EQUAL( 39, document._asset._items[2]._end );      // 다음 컷 앞까지
     SW_EXPECT_FALSE( document.addCameraCut( 40 ).has_value() ); // 같은 프레임에서 두 컷이 시작하지 않는다
     SW_EXPECT_FALSE( document.addCameraCut( 200 ).has_value() );
 

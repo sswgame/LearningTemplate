@@ -10,6 +10,7 @@
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Editor/Base/Workspace/EditorTestWorkspace.h"
 
 SW_TEST_FILE_BEGIN( TestTileSetEditModel )
 
@@ -47,9 +48,8 @@ namespace
 // 이웃 단추는 상관없음 → 같음 → 다름 → 상관없음으로 돌고, 런타임이 그 패턴대로 셀을 고른다.
 SW_TEST_CASE( TileSetEditModelTest, NeighborCyclesAndTheRuntimeFollows )
 {
-    const DocumentEditRecorder modelRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
-    TileSetEditModel           model;
-    model.setDocumentEditRecorder( modelRecorder );
+    TileSetEditModel model;
+    model.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
     SW_REQUIRE_TRUE( Util::load( model ) );
     SW_REQUIRE_TRUE( model.addRule() );
     SW_EXPECT_TRUE( model.getSelectedRule() == 1 );
@@ -72,9 +72,8 @@ SW_TEST_CASE( TileSetEditModelTest, NeighborCyclesAndTheRuntimeFollows )
 // 프레임을 덧붙이면 애니메이션이 되고 fps 가 없으면 기본값을 둔다(읽기는 fps 없는 애니메이션을 거절한다). 마지막 프레임은 빼지 않는다.
 SW_TEST_CASE( TileSetEditModelTest, AppendedFramesStayLoadable )
 {
-    const DocumentEditRecorder modelRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
-    TileSetEditModel           model;
-    model.setDocumentEditRecorder( modelRecorder );
+    TileSetEditModel model;
+    model.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
     SW_REQUIRE_TRUE( Util::load( model ) );
     SW_REQUIRE_TRUE( model.pickCell( 2, true ) );
     SW_REQUIRE_TRUE( model.pickCell( 3, true ) );
@@ -94,9 +93,8 @@ SW_TEST_CASE( TileSetEditModelTest, AppendedFramesStayLoadable )
 // 이름은 비거나 겹칠 수 없다(맵은 브러시를 이름으로 칠한다). 새 브러시는 겹치지 않는 이름이다.
 SW_TEST_CASE( TileSetEditModelTest, BrushNamesStayUnique )
 {
-    const DocumentEditRecorder modelRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
-    TileSetEditModel           model;
-    model.setDocumentEditRecorder( modelRecorder );
+    TileSetEditModel model;
+    model.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
     SW_REQUIRE_TRUE( Util::load( model ) );
     model.addBrush( false );
     model.addBrush( false );
@@ -113,9 +111,8 @@ SW_TEST_CASE( TileSetEditModelTest, BrushNamesStayUnique )
 // 브러시를 지우면 규칙 고름도 비운다 — 남기면 다음 브러시의 같은 번호 규칙을 고친다.
 SW_TEST_CASE( TileSetEditModelTest, RemovingABrushClearsTheRuleSelection )
 {
-    const DocumentEditRecorder modelRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
-    TileSetEditModel           model;
-    model.setDocumentEditRecorder( modelRecorder );
+    TileSetEditModel model;
+    model.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
     SW_REQUIRE_TRUE( Util::load( model ) );
     for ( int32 brushCount = 0; brushCount < 2; ++brushCount )
     {
@@ -133,9 +130,8 @@ SW_TEST_CASE( TileSetEditModelTest, RemovingABrushClearsTheRuleSelection )
 // 규칙 타일의 마지막 규칙은 지우지 않는다(규칙 없는 규칙 타일은 로드 오류). 격자를 줄여 셀이 밖으로 나가면 위반으로 보이고 저장하지 않는다.
 SW_TEST_CASE( TileSetEditModelTest, ViolationsAreShownNotSaved )
 {
-    const DocumentEditRecorder modelRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
-    TileSetEditModel           model;
-    model.setDocumentEditRecorder( modelRecorder );
+    TileSetEditModel model;
+    model.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
     SW_REQUIRE_TRUE( Util::load( model ) );
     model.selectRule( 0 );
     SW_EXPECT_FALSE( model.removeSelectedRule() );
@@ -145,9 +141,8 @@ SW_TEST_CASE( TileSetEditModelTest, ViolationsAreShownNotSaved )
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( issues.getIssues().size() ) );
     SW_EXPECT_EQUAL( string_view( "_brushes[0]" ), issues.getIssues()[0]._propertyName.view() );
     // 되돌리기 글은 위반이 든 채로 돌아온다(편집 중의 상태).
-    const DocumentEditRecorder restoredRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
-    TileSetEditModel           restored;
-    restored.setDocumentEditRecorder( restoredRecorder );
+    TileSetEditModel restored;
+    restored.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
     SW_REQUIRE_TRUE( restored.applyText( model.captureText() ) );
     SW_EXPECT_EQUAL( 2, restored.getContent()._columnCount );
     AssetWriter writer{ AssetWriteBaseline::Captured };

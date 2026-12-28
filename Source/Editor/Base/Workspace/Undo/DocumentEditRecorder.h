@@ -7,6 +7,8 @@
 #include "Core/Container/string.h"
 #include "Core/Delegate/Delegate.h"
 
+#include <type_traits>
+
 namespace sw::editor
 {
     /**
@@ -45,8 +47,9 @@ namespace sw::editor
             _record( label );
         }
         /**
-         * @brief 문서를 @p mutate 로 고치고, 바뀐 것이 있으면(@p mutate 의 답이 참) @p label 로 알립니다. 반환은 @p mutate 의 답 그대로입니다.
-         * @details 모델의 공개 편집 함수가 바꾸기 본체와 알림을 한 꼴로 묶는 입구다. 답은 bool · 개수(0 이면 안 바뀜) · optional · expected 를 받는다.
+         * @brief 문서를 @p mutate 로 고치고, 바뀐 것이 있으면 @p label 로 알립니다. 반환은 @p mutate 의 답 그대로입니다.
+         * @details 모델의 공개 편집 함수가 바꾸기 본체와 알림을 한 꼴로 묶는 입구다. 답은 bool · 개수(0 이면 안 바뀜) · optional · expected 를 받고, 답이 참이면 바뀐 것이다.
+         *          답이 없는(`void`) @p mutate 는 늘 바꾼 것으로 알린다 — 바꿀 수 있는지를 부르기 전에 다 본 연산이 쓴다.
          *          언리얼 `FScopedTransaction` 안에서 `Modify()` 뒤에 고치는 자리이고, 바뀐 것이 없으면 단계를 남기지 않는다(Godot 이 `create_action` 을 커밋하지 않는 것).
          */
         template <typename TMutate>
@@ -54,10 +57,18 @@ namespace sw::editor
         {
             if ( _begin.isBound() )
                 _begin();
-            auto result = mutate();
-            if ( static_cast<bool>( result ) )
+            if constexpr ( std::is_void_v<decltype( mutate() )> )
+            {
+                mutate();
                 _record( label );
-            return result;
+            }
+            else
+            {
+                auto result = mutate();
+                if ( static_cast<bool>( result ) )
+                    _record( label );
+                return result;
+            }
         }
 
     private:
