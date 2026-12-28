@@ -100,16 +100,12 @@ namespace sw
         {
             return orientation == UIOrientation::Horizontal ? float2{ main, cross } : float2{ cross, main };
         }
-        /** @brief 여백(왼쪽, 위, 오른쪽, 아래)의 주축 합입니다. */
-        static float32 getMainPadding( UIOrientation orientation, const float4& padding )
-        {
-            return orientation == UIOrientation::Horizontal ? padding._x + padding._z : padding._y + padding._w;
-        }
+        /** @brief 여백(왼쪽, 위, 오른쪽, 아래)이 차지하는 크기(가로 합, 세로 합)입니다. */
+        static float2 getPaddingSize( const float4& padding ) { return float2{ padding._x + padding._z, padding._y + padding._w }; }
+        /** @brief 여백의 주축 합입니다. */
+        static float32 getMainPadding( UIOrientation orientation, const float4& padding ) { return getMainAxis( orientation, getPaddingSize( padding ) ); }
         /** @brief 여백의 교차축 합입니다. */
-        static float32 getCrossPadding( UIOrientation orientation, const float4& padding )
-        {
-            return orientation == UIOrientation::Horizontal ? padding._y + padding._w : padding._x + padding._z;
-        }
+        static float32 getCrossPadding( UIOrientation orientation, const float4& padding ) { return getCrossAxis( orientation, getPaddingSize( padding ) ); }
 
     private:
         /** @brief 이번 순회에서 다시 측정해야 하는지 반환합니다(측정한 적이 없거나, 레이아웃 더티가 이번 순회 전의 것인 경우). */

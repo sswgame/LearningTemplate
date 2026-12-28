@@ -190,8 +190,7 @@ namespace sw
         const SceneSubsystem* const pSceneManager    = game::findSubsystem<SceneSubsystem>();
         const bool                  bSuperseded      = pSceneManager != nullptr && pSceneManager->isTransitioning(); // 뒤 요청에 밀렸다 — 그 로드의 끝이 온다
         const bool                  bNothingToReport = event._bSuccess || bSuperseded;
-        const bool                  bUIReady         = _pUISubsystem != nullptr && _pUISubsystem->isInitialized();
-        if ( bNothingToReport || bUIReady == false )
+        if ( bNothingToReport || isUIReady() == false )
             return;
         // 글을 값으로 캡처하면 인라인 버퍼(40 B)를 넘는다 — 공유 사본으로 넘긴다(아래 둘도 같다).
         const shared_ptr<const string> pLevelName = sw::make_shared<const string>( event._levelName );
@@ -213,8 +212,7 @@ namespace sw
     void LoadingScreenSubsystem::onSaveGameSaved( const SaveGameSavedEvent& event )
     {
         _saveFailureDialog.reset();
-        const bool bUIReady = _pUISubsystem != nullptr && _pUISubsystem->isInitialized();
-        if ( event._bSuccess || bUIReady == false )
+        if ( event._bSuccess || isUIReady() == false )
             return;
         const shared_ptr<const string> pSlot = sw::make_shared<const string>( event._slot );
         _saveFailureDialog                   = LoadingScreenSubsystemInternal::openRetryDialog( *_pUISubsystem, SW_LOCKEYREF( "SaveGame", "SaveFailedTitle" ), SW_LOCKEYREF( "SaveGame", "SaveFailedMessage" ),
@@ -231,8 +229,7 @@ namespace sw
         _saveFailureDialog.reset();
         // 세이브의 씬이 열리지 않아 진 것은 씬 로드 실패 알림이 이미 말한다.
         const bool bNothingToReport = event._bSuccess || event._bSuperseded || isShowingLoadFailure();
-        const bool bUIReady         = _pUISubsystem != nullptr && _pUISubsystem->isInitialized();
-        if ( bNothingToReport || bUIReady == false )
+        if ( bNothingToReport || isUIReady() == false )
             return;
         const shared_ptr<const string> pSlot = sw::make_shared<const string>( event._slot );
         _saveFailureDialog                   = LoadingScreenSubsystemInternal::openRetryDialog( *_pUISubsystem, SW_LOCKEYREF( "SaveGame", "LoadFailedTitle" ), SW_LOCKEYREF( "SaveGame", "LoadFailedMessage" ),
@@ -251,6 +248,11 @@ namespace sw
 
     LoadingScreenSubsystem::~LoadingScreenSubsystem() = default;
 
+    bool LoadingScreenSubsystem::isUIReady() const
+    {
+        return _pUISubsystem != nullptr && _pUISubsystem->isInitialized();
+    }
+
     void LoadingScreenSubsystem::linkUISystem( UISubsystem* pUISystem )
     {
         if ( _pUISubsystem == pUISystem )
@@ -267,9 +269,8 @@ namespace sw
 
     bool LoadingScreenSubsystem::beginLoading()
     {
-        _shownSeconds       = 0.0f;
-        const bool bUIReady = _pUISubsystem != nullptr && _pUISubsystem->isInitialized();
-        if ( bUIReady == false || _settings._documentPath.isSet() == false )
+        _shownSeconds = 0.0f;
+        if ( isUIReady() == false || _settings._documentPath.isSet() == false )
             return false; // 문서를 적지 않은 게임은 로딩 화면이 없다(gamesettings 의 `loadingScreen`)
         if ( findLoadingScreen() != nullptr )
             return true;
@@ -370,7 +371,7 @@ namespace sw
         }
         if ( pScreen == nullptr )
         {
-            if ( _pUISubsystem == nullptr || _pUISubsystem->isInitialized() == false )
+            if ( isUIReady() == false )
                 return;
             _fadeScreen = UIOwnedScreen( *_pUISubsystem, _pUISubsystem->openScreen( _pUISubsystem->getEngineDefaultAssets()._uiScreenFade.get() ) );
             pScreen     = findFadeScreen();

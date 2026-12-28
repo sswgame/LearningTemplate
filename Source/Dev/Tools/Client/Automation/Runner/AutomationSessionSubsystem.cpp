@@ -215,17 +215,16 @@ namespace sw
         if ( _recorder.isRecording() == false )
             return;
         ScenarioRecordParams settings;
-        settings._name                               = AutomationScenario::getScenarioStem( _recordPath );
-        settings._fixedDelta                         = _pRunner != nullptr ? _pRunner->getScenario().getFixedDelta() : settings._fixedDelta;
-        settings._firstFrame                         = 0;
-        settings._bIncludeSynthetic                  = true;
-        settings._bStartWhenScenePlaying             = true;
-        const MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
-        const GenericWindow*             pWindow     = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
-        settings._clientWidth                        = pWindow != nullptr ? pWindow->getWidth() : 0;
-        settings._clientHeight                       = pWindow != nullptr ? pWindow->getHeight() : 0;
-        Scene*                   pScene              = engine::getSubsystem<SceneSubsystem>().getActiveScene();
-        const GameObjectManager* pManager            = Scene::findObjectManager( pScene );
+        settings._name                    = AutomationScenario::getScenarioStem( _recordPath );
+        settings._fixedDelta              = _pRunner != nullptr ? _pRunner->getScenario().getFixedDelta() : settings._fixedDelta;
+        settings._firstFrame              = 0;
+        settings._bIncludeSynthetic       = true;
+        settings._bStartWhenScenePlaying  = true;
+        const GenericWindow* pWindow      = MainWindowSubsystem::findMainWindow();
+        settings._clientWidth             = pWindow != nullptr ? pWindow->getWidth() : 0;
+        settings._clientHeight            = pWindow != nullptr ? pWindow->getHeight() : 0;
+        Scene*                   pScene   = engine::getSubsystem<SceneSubsystem>().getActiveScene();
+        const GameObjectManager* pManager = Scene::findObjectManager( pScene );
         for ( const string& checkpointText : _recordWatches )
         {
             expected<ScenarioRecordCheckpoint> checkpoint = ScenarioRecorder::readCheckpoint( checkpointText, pManager );
@@ -259,8 +258,7 @@ namespace sw
         // Present 캡처는 단계마다 정한다(기본 켬). 끈 단계(`presentCapture="false"`)는 사진을 찍는 프레임만 캡처를 켜는 길을 본다 — 다음 단계가 다시 켠다.
         _pEngineRenderer->setScenarioCaptureEnabled( _pRunner->getScenario().getTestParams()._bKeepsPresentCapture );
         // 무인 실행은 창도 띄우지 않는다(App 이 띄우지 않았다 — 언리얼 -RenderOffScreen). 표시 경로를 보는 단계만 메인 창을 보이고, 다음 단계가 다시 정한다.
-        const MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
-        GenericWindow* const             pWindow     = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
+        GenericWindow* const pWindow = MainWindowSubsystem::findMainWindow();
         if ( _bUnattended && pWindow != nullptr )
             pWindow->showWindow( bPresents );
     }
@@ -273,12 +271,11 @@ namespace sw
             return false;
         }
         // 같은 커밋에서 이미 통과한 단계를 뺀다(묶음 검증 gpu-release). 표를 읽지 못하면 아래에서 단계마다 읽기 오류로 진다.
-        const expected<string> scenarioList          = AutomationScenarioChain::applyPassedStageFile( scenarioArgument );
-        scenarioArgument                             = scenarioList.has_value() ? string_view( *scenarioList ) : scenarioArgument;
-        _reportPath                                  = reportPath;
-        _workingFolder                               = FileUtil::getCurrentPath();
-        const MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
-        const GenericWindow* const       pWindow     = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
+        const expected<string> scenarioList = AutomationScenarioChain::applyPassedStageFile( scenarioArgument );
+        scenarioArgument                    = scenarioList.has_value() ? string_view( *scenarioList ) : scenarioArgument;
+        _reportPath                         = reportPath;
+        _workingFolder                      = FileUtil::getCurrentPath();
+        const GenericWindow* const pWindow  = MainWindowSubsystem::findMainWindow();
         if ( pWindow != nullptr )
         {
             _startWindowWidth  = pWindow->getWidth();
@@ -521,8 +518,7 @@ namespace sw
 
     void AutomationSessionSubsystem::restoreStartWindowSize()
     {
-        const MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
-        GenericWindow* const             pWindow     = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr; // 선택: 창 없는 하니스에는 없다
+        GenericWindow* const pWindow = MainWindowSubsystem::findMainWindow(); // 선택: 창 없는 하니스에는 없다
         if ( pWindow == nullptr || _startWindowWidth == 0 )
             return;
         if ( pWindow->getWidth() == _startWindowWidth && pWindow->getHeight() == _startWindowHeight )

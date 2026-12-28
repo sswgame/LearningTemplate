@@ -132,6 +132,13 @@ namespace sw
                 if ( pOutSamples != nullptr )
                     pOutSamples->insert( pOutSamples->end(), pSample, pSample + sampleCount );
             }
+
+            /** @brief `accumulate` 가 모은 합으로 세기(RMS)를 갱신합니다. 읽은 표본이 없으면 앞 값을 둡니다. */
+            static void applyLevel( float32 sum, uint32 count, float32& inoutLevel )
+            {
+                if ( count > 0 )
+                    inoutLevel = MathUtil::sqrt( sum / static_cast<float32>( count ) );
+            }
         };
     } // namespace
 
@@ -277,8 +284,7 @@ namespace sw
             (void)_pfnAddBuffer( _handle, &header, sizeof( header ) ); // 실패하면 그 블록이 빠질 뿐이다
             _nextBlock = ( _nextBlock + 1 ) % MicrophoneDeviceInternal::kBlockCount;
         }
-        if ( count > 0 )
-            _level = MathUtil::sqrt( sum / static_cast<float32>( count ) );
+        MicrophoneDeviceInternal::applyLevel( sum, count, _level );
     }
 #elif defined( SW_PLATFORM_LINUX )
     bool MicrophoneDeviceImpl::open()
@@ -348,8 +354,7 @@ namespace sw
             }
             MicrophoneDeviceInternal::accumulate( _samples, static_cast<uint32>( read ), sum, count, pOutSamples );
         }
-        if ( count > 0 )
-            _level = MathUtil::sqrt( sum / static_cast<float32>( count ) );
+        MicrophoneDeviceInternal::applyLevel( sum, count, _level );
     }
 #elif defined( SW_PLATFORM_ANDROID )
     // AAudio 입력(콜백 없이 시한 0 읽기). 끊긴 스트림은 닫고 다음 open 이 다시 연다.
@@ -418,8 +423,7 @@ namespace sw
                 break;
             MicrophoneDeviceInternal::accumulate( _samples, static_cast<uint32>( read ), sum, count, pOutSamples );
         }
-        if ( count > 0 )
-            _level = MathUtil::sqrt( sum / static_cast<float32>( count ) );
+        MicrophoneDeviceInternal::applyLevel( sum, count, _level );
     }
 #elif defined( SW_PLATFORM_WEB )
     // 권한 대화가 비동기라 open 은 요청을 시작하면 true 이고, 허락 전 · 거절 뒤에는 표본이 없다(거절을 프레임마다 되묻지 않는다).
@@ -457,8 +461,7 @@ namespace sw
                 break;
             MicrophoneDeviceInternal::accumulate( _samples, static_cast<uint32>( read ), sum, count, pOutSamples );
         }
-        if ( count > 0 )
-            _level = MathUtil::sqrt( sum / static_cast<float32>( count ) );
+        MicrophoneDeviceInternal::applyLevel( sum, count, _level );
     }
 #else
     #error "Unsupported platform"

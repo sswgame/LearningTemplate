@@ -195,8 +195,8 @@ namespace sw
                 return Hash::compute<HashAlgorithm::CRC32>( rawBytes, sizeof( rawBytes ) );
             }
 
-            /** @brief 진동 @p low · @p high 와 방아쇠 효과 둘(@p pTriggers, `GamepadTrigger` 순서)을 싣는 출력 보고를 씁니다. 버퍼가 작으면 0 입니다. */
-            static uint32 writeOutputReport( SonyPadProtocol& pad, float32 low, float32 high, const GamepadTriggerEffect* pTriggers, span<uint8> outBytes )
+            /** @brief @p pad 가 든 진동과 방아쇠 효과 둘을 싣는 출력 보고를 씁니다. 버퍼가 작으면 0 입니다. */
+            static uint32 writeOutputReport( SonyPadProtocol& pad, span<uint8> outBytes )
             {
                 const bool   bDualSense = pad._model == SonyPadModel::DualSense;
                 const uint32 usbSize    = bDualSense ? kDualSenseUsbOutputSize : kDualShock4UsbOutputSize;
@@ -220,10 +220,10 @@ namespace sw
                     const uint32 changeFlags        = kFlag0VibrationSelect | kFlag0RightTrigger | kFlag0LeftTrigger;
                     pCommon[kDualSenseFlag0At]      = static_cast<uint8>( changeFlags | ( pad._bVibrationV2 ? 0u : kFlag0CompatibleVibration ) );
                     pCommon[kDualSenseFlag2At]      = pad._bVibrationV2 ? kFlag2VibrationV2 : uint8{ 0 };
-                    pCommon[kDualSenseMotorRightAt] = toMotorByte( high );
-                    pCommon[kDualSenseMotorLeftAt]  = toMotorByte( low );
-                    SonyPadProtocol::encodeTriggerEffect( pTriggers[static_cast<uint32>( GamepadTrigger::Right )], pCommon + kDualSenseRightTriggerAt );
-                    SonyPadProtocol::encodeTriggerEffect( pTriggers[static_cast<uint32>( GamepadTrigger::Left )], pCommon + kDualSenseLeftTriggerAt );
+                    pCommon[kDualSenseMotorRightAt] = toMotorByte( pad._highMotor );
+                    pCommon[kDualSenseMotorLeftAt]  = toMotorByte( pad._lowMotor );
+                    SonyPadProtocol::encodeTriggerEffect( pad._triggerEffects[static_cast<uint32>( GamepadTrigger::Right )], pCommon + kDualSenseRightTriggerAt );
+                    SonyPadProtocol::encodeTriggerEffect( pad._triggerEffects[static_cast<uint32>( GamepadTrigger::Left )], pCommon + kDualSenseLeftTriggerAt );
                 }
                 else
                 {
@@ -231,8 +231,8 @@ namespace sw
                     if ( pad._bBluetooth )
                         outBytes[1] = kDualShock4HardwareControl;
                     pCommon[kDualShock4Flag0At]      = kDualShock4MotorFlag;
-                    pCommon[kDualShock4MotorRightAt] = toMotorByte( high );
-                    pCommon[kDualShock4MotorLeftAt]  = toMotorByte( low );
+                    pCommon[kDualShock4MotorRightAt] = toMotorByte( pad._highMotor );
+                    pCommon[kDualShock4MotorLeftAt]  = toMotorByte( pad._lowMotor );
                 }
                 if ( pad._bBluetooth )
                 {
@@ -454,7 +454,7 @@ namespace sw
     {
         if ( _bOutputDirty == false )
             return 0;
-        const uint32 size = SonyPadProtocolInternal::writeOutputReport( *this, _lowMotor, _highMotor, _triggerEffects, outBytes );
+        const uint32 size = SonyPadProtocolInternal::writeOutputReport( *this, outBytes );
         if ( size == 0 )
             return 0;
         _bOutputDirty = false;
@@ -474,6 +474,6 @@ namespace sw
         }
         _bOutputDirty = false;
         _bOutputSent  = false;
-        return SonyPadProtocolInternal::writeOutputReport( *this, _lowMotor, _highMotor, _triggerEffects, outBytes );
+        return SonyPadProtocolInternal::writeOutputReport( *this, outBytes );
     }
 } // namespace sw

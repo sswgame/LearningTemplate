@@ -175,7 +175,7 @@ namespace sw
         if ( isMarket() )
         {
             EconomyMarketRequest request;
-            request._bMineOnly = _bMineOnly == SW_TRUE ? SW_TRUE : SW_FALSE;
+            request._bMineOnly = _bMineOnly;
             HubReplyState::sendRead<EconomyMethod::BrowseMarket>( economy, request, _replyState );
             return;
         }
@@ -231,12 +231,16 @@ namespace sw
         return VectorUtil::isValidIndex( _shownIDs, argument ) ? _shownIDs[static_cast<size_t>( argument )] : string{};
     }
 
+    bool HubCashShopComponent::isArmed( const utf8* pCommand, const string& id ) const
+    {
+        return _armedVerb == hashed_string( pCommand ) && _armedOffer == id;
+    }
+
     bool HubCashShopComponent::confirmArmed( const utf8* pCommand, const string& id )
     {
-        const hashed_string verb( pCommand );
-        if ( _armedVerb == verb && _armedOffer == id )
+        if ( isArmed( pCommand, id ) )
             return true;
-        _armedVerb  = verb;
+        _armedVerb  = hashed_string( pCommand );
         _armedOffer = id;
         return false;
     }
@@ -308,8 +312,8 @@ namespace sw
                     continue;
                 TextArgumentList arguments;
                 arguments.addText( "item", offer._id ).addInteger( "price", offer._prices[0]._amount ).addText( "currency", offer._prices[0]._assetID.getText() );
-                const bool bBuyArmed  = _armedVerb == hashed_string( SW_FUNCTION_NAME_TEXT( HubCashShopComponent, buy ) ) && _armedOffer == offer._id;
-                const bool bGiftArmed = _armedVerb == hashed_string( SW_FUNCTION_NAME_TEXT( HubCashShopComponent, gift ) ) && _armedOffer == offer._id;
+                const bool bBuyArmed  = isArmed( SW_FUNCTION_NAME_TEXT( HubCashShopComponent, buy ), offer._id );
+                const bool bGiftArmed = isArmed( SW_FUNCTION_NAME_TEXT( HubCashShopComponent, gift ), offer._id );
                 addRow( bBuyArmed ? SW_LOCKEYFORMAT( "HubShop", "ConfirmBuy", arguments ) : SW_LOCKEYFORMAT( "HubShop", "Buy", arguments ), SW_FUNCTION_NAME_TEXT( HubCashShopComponent, buy ), offer._id );
                 const bool bUsesKnown = offer._limitPerAccount > 0 && monthPaid.has_value(); // 지갑을 받기 전에는 산 수를 모른다
                 if ( bUsesKnown )

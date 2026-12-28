@@ -140,22 +140,13 @@ namespace sw
 
     void InputTriggerEvaluator::advanceTapStreak( const ActionBinding& binding, InputBindingState& state, uint32 requiredTaps, float32 doubleWindow, const int2& mousePosition ) const
     {
-        const bool bIsMouseBinding  = isPointerBinding( binding );
-        bool       bContinuesStreak = false;
-
-        if ( state._timeSinceLastPress.has_value() && *state._timeSinceLastPress <= doubleWindow )
+        // 마우스 바인딩은 앞 누름에서 멀어지면 이어진 누름이 아니다.
+        bool bContinuesStreak = state._timeSinceLastPress.has_value() && *state._timeSinceLastPress <= doubleWindow;
+        if ( bContinuesStreak && isPointerBinding( binding ) )
         {
-            if ( bIsMouseBinding )
-            {
-                const int2    pressDelta = mousePosition - state._lastPress;
-                const float32 distSq     = static_cast<float32>( pressDelta._x * pressDelta._x + pressDelta._y * pressDelta._y );
-                if ( distSq <= ( _settings._doubleClickMaxDistance * _settings._doubleClickMaxDistance ) )
-                    bContinuesStreak = true;
-            }
-            else
-            {
-                bContinuesStreak = true;
-            }
+            const int2    pressDelta = mousePosition - state._lastPress;
+            const float32 distSq     = static_cast<float32>( pressDelta._x * pressDelta._x + pressDelta._y * pressDelta._y );
+            bContinuesStreak         = distSq <= ( _settings._doubleClickMaxDistance * _settings._doubleClickMaxDistance );
         }
 
         // 간격 안에 이어진 누름을 센다. 필요한 수(DoubleTap 은 2, MultiTap 은 `_tapCount`)에 닿으면

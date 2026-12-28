@@ -212,42 +212,37 @@ namespace sw
 
     float32 UINavigationSolver::computeSpatialScore( const UIRect& from, const UIRect& candidate, UINavigationDirection direction )
     {
-        const float2 fromCenter       = from.getCenter();
-        const float2 candidateCenter  = candidate.getCenter();
-        float32      primary          = 0.0f;
-        float32      perpendicularGap = 0.0f;
+        const float2 fromCenter      = from.getCenter();
+        const float2 candidateCenter = candidate.getCenter();
+        float32      primary         = 0.0f;
         switch ( direction )
         {
             case UINavigationDirection::Right:
             {
                 if ( candidateCenter._x <= fromCenter._x || candidate.getLeft() < from.getLeft() + UINavigationSolverInternal::kMinimumEdgeAdvance )
                     return -1.0f;
-                primary          = MathUtil::max( 0.0f, candidate.getLeft() - from.getRight() );
-                perpendicularGap = UIRect::computeRangeGap( from.getTop(), from.getBottom(), candidate.getTop(), candidate.getBottom() );
+                primary = MathUtil::max( 0.0f, candidate.getLeft() - from.getRight() );
                 break;
             }
             case UINavigationDirection::Left:
             {
                 if ( candidateCenter._x >= fromCenter._x || candidate.getRight() > from.getRight() - UINavigationSolverInternal::kMinimumEdgeAdvance )
                     return -1.0f;
-                primary          = MathUtil::max( 0.0f, from.getLeft() - candidate.getRight() );
-                perpendicularGap = UIRect::computeRangeGap( from.getTop(), from.getBottom(), candidate.getTop(), candidate.getBottom() );
+                primary = MathUtil::max( 0.0f, from.getLeft() - candidate.getRight() );
                 break;
             }
             case UINavigationDirection::Down:
             {
                 if ( candidateCenter._y <= fromCenter._y || candidate.getTop() < from.getTop() + UINavigationSolverInternal::kMinimumEdgeAdvance )
                     return -1.0f;
-                primary          = MathUtil::max( 0.0f, candidate.getTop() - from.getBottom() );
-                perpendicularGap = UIRect::computeRangeGap( from.getLeft(), from.getRight(), candidate.getLeft(), candidate.getRight() );
+                primary = MathUtil::max( 0.0f, candidate.getTop() - from.getBottom() );
                 break;
             }
             case UINavigationDirection::Up:
             {
                 if ( candidateCenter._y >= fromCenter._y || candidate.getBottom() > from.getBottom() - UINavigationSolverInternal::kMinimumEdgeAdvance )
                     return -1.0f;
-                primary          = MathUtil::max( 0.0f, from.getTop() - candidate.getBottom() );
-                perpendicularGap = UIRect::computeRangeGap( from.getLeft(), from.getRight(), candidate.getLeft(), candidate.getRight() );
+                primary = MathUtil::max( 0.0f, from.getTop() - candidate.getBottom() );
                 break;
             }
             case UINavigationDirection::Next:
@@ -257,7 +252,7 @@ namespace sw
                 return -1.0f; // 탭 순서는 공간 점수를 쓰지 않는다
             }
         }
-        return primary + 2.0f * perpendicularGap;
+        return primary + 2.0f * UINavigationSolverInternal::computePerpendicularGap( from, candidate, direction );
     }
 
     WidgetID UINavigationSolver::findNextWidget( const WidgetTree& tree, const WidgetID& from, UINavigationDirection direction )
@@ -328,13 +323,10 @@ namespace sw
         // (1) 같은 컨테이너의 가까운 켜진 이웃, 없으면 한 단계 위로.
         for ( const Widget* pNode = pStored; pNode != nullptr && pNode->getParent() != nullptr; pNode = pNode->getParent() )
         {
-            const span<const unique_ptr<Widget>> siblings = pNode->getParent()->getChildren();
+            const PanelWidget*                   pParent  = pNode->getParent();
+            const span<const unique_ptr<Widget>> siblings = pParent->getChildren();
             const int32                          count    = static_cast<int32>( siblings.size() );
-            int32                                self     = count; // 못 찾으면 형제 수 — 아래 고리가 돌지 않는다
-            for ( int32 index = 0; index < count; ++index )
-            {
-                self = siblings[static_cast<size_t>( index )].get() == pNode ? index : self;
-            }
+            const int32                          self     = static_cast<int32>( pParent->findChildIndex( pNode ).value_or( static_cast<uint32>( count ) ) ); // 못 찾으면 형제 수
             for ( int32 distance = 1; self < count && distance < count; ++distance )
             {
                 const int32 indices[] = { self + distance, self - distance }; // 뒤 형제 먼저(목록에서 지운 줄의 다음 줄)

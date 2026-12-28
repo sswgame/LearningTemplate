@@ -106,6 +106,9 @@ namespace sw
             PlayDirection         _direction{ PlayDirection::Forward };
             bool                  _bPaused{ SW_FALSE };   ///< 멈춘 동안은 시간이 가지 않고 값만 씁니다(`seek`).
             bool                  _bFinished{ SW_FALSE }; ///< `update` 가 이번 갱신에서 끝났다고 표시합니다. 같은 갱신의 `VectorUtil::removeIf` 가 한 번에 지웁니다.
+
+            /** @brief 지금 방향으로 한 바퀴를 시작하는 시각입니다(거꾸로면 클립 끝). */
+            float32 getStartTime() const { return _direction == PlayDirection::Reverse ? _endTime : 0.0f; }
         };
 
         /** @brief 코드 트윈 하나입니다. */
@@ -136,6 +139,8 @@ namespace sw
         [[nodiscard]] bool resolveTrack( const UIAnimation& animation, const UIAnimationTrack& track, ResolvedTrack& outTrack ) const;
         /** @brief 재생 하나를 @p deltaSeconds 만큼 진행합니다(이벤트 포함). 끝났으면 true 입니다. */
         bool advance( ActiveAnimation& active, float32 deltaSeconds );
+        /** @brief 남은 반복을 건너뛰고 지금 방향의 끝 시각으로 옮기며 지나는 이벤트를 모읍니다(움직임 줄이기 · 길이 0). */
+        void jumpToFinish( ActiveAnimation& active );
         /** @brief 재생 하나의 지금 시각 값을 위젯에 씁니다. */
         void applyAnimation( const ActiveAnimation& active ) const;
         /** @brief 시각 [@p from, @p to)(거꾸로면 (@p to, @p from])의 이벤트를 보낼 목록에 둡니다. @p bIncludeEnd 면 @p to 의 이벤트도 포함합니다. */

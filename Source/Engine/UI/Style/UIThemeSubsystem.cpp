@@ -22,7 +22,6 @@
 #include "Engine/UI/Style/UIStyleSheetAsset.h"
 #include "Engine/UI/WidgetTree/Widget.h"
 
-// UITheme
 namespace sw
 {
     bool UIThemeCatalog::loadFromAsset( const AssetID& assetID )

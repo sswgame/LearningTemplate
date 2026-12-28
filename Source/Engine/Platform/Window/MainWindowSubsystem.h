@@ -1,6 +1,6 @@
 /**
  * @file MainWindowSubsystem.h
- * @brief 엔진 범위의 주 창 서비스입니다 — 주 창을 소유하고, 입력 · RHI · 자동화 · 에디터가 `engine::findSubsystem<MainWindowSubsystem>()` 로 찾아 읽습니다.
+ * @brief 엔진 범위의 주 창 서비스입니다 — 주 창을 소유하고, 입력 · RHI · 자동화 · 에디터가 찾아 읽습니다(창만 필요하면 `findMainWindow`).
  * @details 예전에는 `GenericWindow` 의 활성 창 정적 포인터가 두 일을 함께 했다: Engine 이 만든 창을 App 에 넘기는 소유권 전달 칸(`release()` 로 놓고 App 이
  *          `unique_ptr` 로 받음)과, 입력 · RHI 가 읽는 관찰 포인터. 소유권이 정적 칸을 거치면 누가 창을 파괴하는지가 경로마다 달랐고(그래서 `~GenericWindow` 가 전역을 끊었다),
  *          범위 없는 테스트가 그 칸을 서로 덮었다. 이제 창은 이 서브시스템이 소유하고(만든 쪽이 `attach` 로 넘긴다), 읽는 쪽은 범위에서 찾는다.
@@ -37,6 +37,9 @@ namespace sw
          * @details 무인 실행의 "묻지 않음" 과 "창 숨김 · 내보내지 않음" 을 가른다 — 앞의 것은 그대로, 뒤의 것만 이 판정을 따른다. 판정 · 골든은 렌더 타깃을 읽어 결과가 같다. App 과 자동화 세션이 같이 쓴다.
          */
         [[nodiscard]] static bool shouldRenderOffScreen( const CommandLine& commandLine );
+
+        /** @brief 실행 중인 주 창입니다. 서비스가 없는 호스트(서버 · 테스트 하네스)이거나 아직 창이 없으면 nullptr 입니다(`findWindow` 와 같은 관찰 포인터). */
+        [[nodiscard]] static GenericWindow* findMainWindow();
 
         MainWindowSubsystem();
         ~MainWindowSubsystem() override;

@@ -261,17 +261,17 @@ namespace sw
         _pSettings->collectSettings( _categories[_selectedTab], settings );
         for ( const UserSettingDef* pSetting : settings )
         {
-            (void)createRow( *pRows, *pSetting ); // 실패는 createRow 가 오류로 남기고, 남은 행은 계속 만든다
+            createRow( *pRows, *pSetting ); // 실패는 createRow 가 오류로 남기고, 남은 행은 계속 만든다
         }
         _bRowsDirty = SW_TRUE;
     }
 
-    bool OptionsMenuScreen::createRow( PanelWidget& rows, const UserSettingDef& setting )
+    void OptionsMenuScreen::createRow( PanelWidget& rows, const UserSettingDef& setting )
     {
         using Internal   = OptionsMenuScreenInternal;
         UISubsystem* pUI = getUISubsystem();
         if ( pUI == nullptr )
-            return false;
+            return;
         const string&                documentPath = findRowDocument( pUI->getEngineDefaultAssets(), setting, pUI->getInputRouter().getInputMode() );
         const string                 prefix( setting._id.c_str() );
         vector<UIBindingDef>         bindings;
@@ -279,7 +279,7 @@ namespace sw
         if ( built.has_value() == false )
         {
             SW_LOG_ERROR_ID( "OptionsMenuScreen.OptionsRowFailed", "[UI] Options row for '%#' failed: %#", setting._id.c_str(), built.error() );
-            return false;
+            return;
         }
         (void)rows.addChild( std::move( *built ) );
         WidgetTree& tree = getTree();
@@ -298,7 +298,7 @@ namespace sw
         if ( pValue == nullptr )
         {
             SW_LOG_ERROR_ID( "OptionsMenuScreen.OptionsRowDocumentNo", "[UI] Options row document %# has no '%#' widget", documentPath, Internal::kValueName );
-            return false;
+            return;
         }
         entry._value = pValue->getID();
         if ( pLabel != nullptr && pValue->getAccessibleName().empty() )
@@ -319,7 +319,6 @@ namespace sw
         if ( pGlyph != nullptr )
             entry._glyph = pGlyph->getID();
         _rows.push_back( entry );
-        return true;
     }
 
     void OptionsMenuScreen::refreshGlyphs()

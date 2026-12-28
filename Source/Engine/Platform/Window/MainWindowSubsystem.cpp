@@ -7,6 +7,7 @@
 
 #include "Engine/Base/Subsystem/EngineSubsystemHost.h"
 #include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Platform/Window/GenericWindow.h"
 
 namespace sw
@@ -17,6 +18,12 @@ namespace sw
             return false;
         string showWindows;
         return ( Process::tryReadEnvironmentNonEmpty( "SW_SHOW_WINDOWS", showWindows ) && showWindows == "1" ) == false;
+    }
+
+    GenericWindow* MainWindowSubsystem::findMainWindow()
+    {
+        const MainWindowSubsystem* const pHost = engine::findSubsystem<MainWindowSubsystem>();
+        return pHost != nullptr ? pHost->findWindow() : nullptr;
     }
 
     MainWindowSubsystem::MainWindowSubsystem()

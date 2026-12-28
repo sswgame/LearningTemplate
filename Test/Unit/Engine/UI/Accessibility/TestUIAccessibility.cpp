@@ -186,9 +186,9 @@ SW_TEST_CASE( UIAccessibilityTest, NodeLinksAndWidgetLookupFollowAppendOrder )
     SW_EXPECT_TRUE( snapshot.findSibling( 1, true ) == 2u );
     SW_EXPECT_FALSE( snapshot.findSibling( 2, true ).has_value() );
     SW_EXPECT_FALSE( snapshot.findSibling( 1, false ).has_value() );
-    SW_EXPECT_EQUAL( 1u, snapshot.computeIndexInParent( 3 ) );
-    SW_EXPECT_EQUAL( 1u, snapshot.computeIndexInParent( 2 ) );
-    SW_EXPECT_EQUAL( 0u, snapshot.computeIndexInParent( 1 ) );
+    SW_EXPECT_EQUAL( 1u, snapshot._nodes[3]._indexInParent );
+    SW_EXPECT_EQUAL( 1u, snapshot._nodes[2]._indexInParent );
+    SW_EXPECT_EQUAL( 0u, snapshot._nodes[1]._indexInParent );
 
     const vector<uint32> children = snapshot.collectChildren( optional<uint32>( 0u ) );
     SW_REQUIRE_EQUAL( size_t{ 2 }, children.size() );

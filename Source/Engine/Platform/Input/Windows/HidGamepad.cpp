@@ -282,8 +282,9 @@ namespace sw
             _sony._model      = *sonyModel;
             _sony._bBluetooth = caps.InputReportByteLength > SonyPadProtocol::kUsbReportSize;
             _sony._bDongle    = attributes.ProductID == SonyPadProtocol::kDualShock4DongleProductID;
-            vector<uint8> feature( caps.FeatureReportByteLength, 0 );
-            const auto    readFeature = [&api, &feature, &device]( uint8 reportID )
+            vector<uint8>           feature( caps.FeatureReportByteLength, 0 );
+            const span<const uint8> featureReport{ feature.data(), feature.size() }; // `readFeature` 는 길이를 바꾸지 않고 채운다
+            const auto              readFeature = [&api, &feature, &device]( uint8 reportID )
             {
                 if ( feature.empty() )
                     return false;
@@ -292,12 +293,12 @@ namespace sw
             };
             // 패드가 없는 동글은 늘 열거되므로 조용히 지나간다
             const bool bEmptyDongle = _sony._bDongle && ( readFeature( SonyPadProtocol::kPairingReportID ) == false ||
-                                                          SonyPadProtocol::hasPairedSerial( span<const uint8>{ feature.data(), feature.size() } ) == false );
+                                                          SonyPadProtocol::hasPairedSerial( featureReport ) == false );
             if ( bEmptyDongle )
                 return;
             // 보정 보고를 읽으면 블루투스 패드가 모션이 든 전체 보고로 바꾼다(hid-playstation)
             const bool bScaleRead = feature.size() >= _sony.getCalibrationReportSize() && readFeature( _sony.getCalibrationReportID() ) &&
-                                    _sony.parseCalibration( span<const uint8>{ feature.data(), feature.size() } );
+                                    _sony.parseCalibration( featureReport );
             if ( bScaleRead == false )
             {
                 logOpenFailureOnce( "보정 보고를 읽지 못했습니다" );
@@ -306,7 +307,7 @@ namespace sw
             // DualSense 의 진동 방식은 펌웨어 판이 정한다. 못 읽으면 빈 보고를 넘겨 모든 판이 받는 옛 방식을 쓴다
             const bool bVersionSized = *sonyModel == SonyPadModel::DualSense && feature.size() >= SonyPadProtocol::kVersionReportSize;
             const bool bVersionRead  = bVersionSized && readFeature( SonyPadProtocol::kVersionReportID );
-            _sony._bVibrationV2      = SonyPadProtocol::usesVibrationV2( attributes.ProductID, bVersionRead ? span<const uint8>{ feature.data(), feature.size() } : span<const uint8>{} );
+            _sony._bVibrationV2      = SonyPadProtocol::usesVibrationV2( attributes.ProductID, bVersionRead ? featureReport : span<const uint8>{} );
         }
 
         Channel& channel    = _channels[_channelCount];

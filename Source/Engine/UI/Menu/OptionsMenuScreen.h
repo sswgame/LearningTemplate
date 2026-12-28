@@ -98,8 +98,8 @@ namespace sw
         void rebuild();
         /** @brief 지금 탭의 행을 다시 만듭니다(기존 행과 그 바인딩을 지웁니다). */
         void populateRows();
-        /** @brief 설정 하나의 행을 만들어 @p rows 에 붙입니다. 템플릿을 만들지 못하면 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool createRow( PanelWidget& rows, const UserSettingDef& setting );
+        /** @brief 설정 하나의 행을 만들어 @p rows 에 붙입니다. 템플릿을 만들지 못하면 오류를 남기고 그 행을 건너뜁니다. */
+        void createRow( PanelWidget& rows, const UserSettingDef& setting );
         /** @brief 키 바인딩 행의 글리프와 행의 사용 가능 여부를 다시 씁니다(바뀐 것만). 행을 지었거나 설정 통보 · 입력 글리프 번호가 바뀐 틱에만 해석한다. */
         void refreshGlyphs();
         /** @brief 설정 값이 바뀌었다는 통보입니다(보류 · 적용 · 되돌리기 · 읽기). 행의 글리프와 사용 가능 여부는 다른 설정에 기대므로 어느 설정이든 다시 읽는다. */

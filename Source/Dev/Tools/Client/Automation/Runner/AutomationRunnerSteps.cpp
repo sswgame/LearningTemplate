@@ -456,9 +456,8 @@ namespace sw
          */
         [[nodiscard]] static expected<pair<int32, int32>> findClientPixel( float32 x, float32 y, const utf8* pNoWindowReason )
         {
-            const MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
-            const GenericWindow*             pWindow     = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
-            const bool                       bNoWindow   = pWindow == nullptr || pWindow->getWidth() == 0 || pWindow->getHeight() == 0;
+            const GenericWindow* pWindow   = MainWindowSubsystem::findMainWindow();
+            const bool           bNoWindow = pWindow == nullptr || pWindow->getWidth() == 0 || pWindow->getHeight() == 0;
             if ( bNoWindow )
                 return unexpected( Error{ ErrorType::Unsupported, pNoWindowReason } );
             return pair<int32, int32>{ MathUtil::roundToInt<int32>( x * static_cast<float32>( pWindow->getWidth() - 1 ) ),
@@ -582,8 +581,7 @@ namespace sw
                 runner._run._expectedExitCode = step.readValidatedProperties<AutomationExpectExitWithinParams>()._exitCode;
                 return true;
             }
-            const MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
-            GenericWindow*                   pWindow     = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
+            GenericWindow* pWindow = MainWindowSubsystem::findMainWindow();
             if ( pWindow == nullptr )
                 runner.recordFailure( step, "there is no window to close" );
             else

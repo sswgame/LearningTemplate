@@ -245,14 +245,11 @@ namespace sw
     {
         if ( getChildCount() == 0 )
             return float2{};
-        Widget&       content = *getChild( 0 );
-        const float4& padding = content.getLayoutSlot()._padding;
-        const float32 padX    = padding._x + padding._z;
-        const float32 padY    = padding._y + padding._w;
-        const float2  contentAvailable{ _bScrollHorizontal ? kUIUnbounded : UILayoutPass::computeRemaining( availableSize._x, padX ),
-                                        _bScrollVertical ? kUIUnbounded : UILayoutPass::computeRemaining( availableSize._y, padY ) };
-        const float2  desired = UILayoutPass::measure( content, context, contentAvailable );
-        float2        result{ desired._x + padX, desired._y + padY };
+        Widget&      content = *getChild( 0 );
+        const float2 padding = UILayoutPass::getPaddingSize( content.getLayoutSlot()._padding );
+        const float2 contentAvailable{ _bScrollHorizontal ? kUIUnbounded : UILayoutPass::computeRemaining( availableSize._x, padding._x ),
+                                       _bScrollVertical ? kUIUnbounded : UILayoutPass::computeRemaining( availableSize._y, padding._y ) };
+        float2       result = UILayoutPass::measure( content, context, contentAvailable ) + padding;
         // 스크롤 축은 가용 크기를 넘겨 원하지 않는다. 넘치는 만큼이 스크롤 거리다.
         if ( _bScrollHorizontal && UILayoutPass::isUnbounded( availableSize._x ) == false )
             result._x = MathUtil::min( result._x, availableSize._x );
@@ -273,12 +270,10 @@ namespace sw
             _scrollOffset = float2{};
             return;
         }
-        Widget&       content = *getChild( 0 );
-        const float4& padding = content.getLayoutSlot()._padding;
-        const float2  desired = content.getDesiredSize();
-        _contentSize          = float2{ _bScrollHorizontal ? MathUtil::max( desired._x + padding._x + padding._z, size._x ) : size._x,
-                                        _bScrollVertical ? MathUtil::max( desired._y + padding._y + padding._w, size._y ) : size._y };
-        _scrollOffset         = clampOffset( _scrollOffset ); // 내용이 줄었으면 끝에 붙인다(지금 배치하는 중이라 무효화는 하지 않는다)
+        Widget&      content = *getChild( 0 );
+        const float2 outer   = content.getDesiredSize() + UILayoutPass::getPaddingSize( content.getLayoutSlot()._padding );
+        _contentSize         = float2{ _bScrollHorizontal ? MathUtil::max( outer._x, size._x ) : size._x, _bScrollVertical ? MathUtil::max( outer._y, size._y ) : size._y };
+        _scrollOffset        = clampOffset( _scrollOffset ); // 내용이 줄었으면 끝에 붙인다(지금 배치하는 중이라 무효화는 하지 않는다)
         // 오른쪽에서 왼쪽이면 내용이 오른쪽 끝에 붙어 시작하고(오프셋 0), 오프셋이 늘수록 내용이 오른쪽으로 밀려 왼쪽 끝이 드러난다.
         const float32 contentX = isRightToLeft() ? size._x - _contentSize._x + _scrollOffset._x : -_scrollOffset._x;
         arrangeChild( context, content, float2{ contentX, -_scrollOffset._y }, _contentSize );

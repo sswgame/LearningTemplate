@@ -329,11 +329,8 @@ namespace sw
             slot = InputKey{ InputDeviceType::Gamepad, rawEvent._deviceIndex, static_cast<uint16>( rawEvent._payload._gamepadData._button ) };
         else
             return;
-        for ( const FramePress& press : _framePresses )
-        {
-            if ( press._slot == slot )
-                return; // 첫 누름만 남긴다
-        }
+        if ( VectorUtil::containsBy<&FramePress::_slot>( _framePresses, slot ) )
+            return; // 첫 누름만 남긴다
         _framePresses.push_back( FramePress{
             slot, InputPressInstant{ _frameLookDelta, rawEvent._frameFraction, rawEvent._timeMicroseconds }
         } );
@@ -341,13 +338,10 @@ namespace sw
 
     bool InputSubsystem::tryGetPressInstant( const InputKey& slot, InputPressInstant& outInstant ) const
     {
-        for ( const FramePress& press : _framePresses )
+        if ( const FramePress* pPress = VectorUtil::findBy<&FramePress::_slot>( _framePresses, slot ) )
         {
-            if ( press._slot == slot )
-            {
-                outInstant = press._instant;
-                return true;
-            }
+            outInstant = pPress->_instant;
+            return true;
         }
         // 이벤트 없이 눌렸다 — 폴링하는 장치(패드 · 트리거)는 `beginFrame` 의 폴링이 본 순간, 곧 프레임 끝이다.
         const IInputDevice* pDevice = getDevice( slot._deviceType, slot._deviceIndex );
@@ -578,8 +572,7 @@ namespace sw
         }
 
         // 자이로 조준을 끄지 않았을 때만 기기 · 패드 센서를 원한다. 설정 적용이 창보다 먼저일 수 있어 적용 시점이 아니라 프레임마다 맞춘다(같은 값이면 창이 아무것도 하지 않는다).
-        const MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
-        GenericWindow* const             pWindow     = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
+        GenericWindow* const pWindow = MainWindowSubsystem::findMainWindow();
         if ( pWindow != nullptr && _pInputMap != nullptr )
             pWindow->requestMotionSensor( _pInputMap->getAccessibilitySettings()._gyroMode != GyroAimMode::Off );
     }
@@ -1043,8 +1036,7 @@ namespace sw
             return;
         _keyboardFocus = focus;
         // 글을 받는 포커스만 입력기를 켠다 - 게임이 키보드를 가진 동안 입력기가 WASD 를 조합으로 가져가지 않는다(언리얼 · SDL 도 글 칸에서만 켠다). 도구 창은 에디터가 글 칸마다 따로 알린다.
-        const MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
-        GenericWindow* const             pWindow     = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
+        GenericWindow* const pWindow = MainWindowSubsystem::findMainWindow();
         if ( pWindow != nullptr )
             pWindow->requestTextInput( WindowTextInputClient::Engine, focus == InputKeyboardFocus::UI || focus == InputKeyboardFocus::DevConsole );
         // 개발 콘솔이나 텍스트 입력이 키보드를 가진 동안은 마우스도 놓는다(커서로 창 밖이나 제목 표시줄에 갈 수 있게).
@@ -1143,11 +1135,7 @@ namespace sw
         if ( _pMouse != nullptr && _pMouse->wasAnyButtonPressed() )
             return true;
 
-        const bool bGamepadAnyButton = _pGamepad != nullptr && _pGamepad->isConnected() && _pGamepad->wasAnyButtonPressed();
-        if ( bGamepadAnyButton )
-            return true;
-
-        return false;
+        return _pGamepad != nullptr && _pGamepad->isConnected() && _pGamepad->wasAnyButtonPressed();
     }
 
     bool InputSubsystem::findFirstPressedSlot( InputKey& outSlot ) const
@@ -1241,8 +1229,7 @@ namespace sw
 
     void InputSubsystem::setTextInputArea( const WindowTextInputArea& area )
     {
-        const MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
-        GenericWindow* const             pWindow     = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
+        GenericWindow* const pWindow = MainWindowSubsystem::findMainWindow();
         if ( pWindow != nullptr )
             pWindow->setTextInputArea( area );
     }
@@ -1597,12 +1584,7 @@ namespace sw
 
     const InputSubsystem::VirtualInputAttachment* InputSubsystem::findVirtualInput( const IVirtualInputSource& source ) const
     {
-        for ( const VirtualInputAttachment& attachment : _virtualInputs )
-        {
-            if ( attachment._pSource == &source )
-                return &attachment;
-        }
-        return nullptr;
+        return VectorUtil::findBy<&VirtualInputAttachment::_pSource>( _virtualInputs, &source );
     }
 
     uint64 InputSubsystem::pushVirtualInput( IVirtualInputSource& source, VirtualInputMode mode, bool bResetState )

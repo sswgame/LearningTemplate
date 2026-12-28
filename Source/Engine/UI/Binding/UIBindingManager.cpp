@@ -195,7 +195,7 @@ namespace sw
             bind( bindings, context );
             for ( ActiveBinding& binding : _bindings )
             {
-                (void)apply( binding, context ); // 필드가 바뀌었는지는 위젯이 알림(`notifyPropertyWritten`)으로 안다
+                apply( binding, context );
             }
             return;
         }
@@ -203,36 +203,34 @@ namespace sw
         const bool   bViewModelMoved = viewModelSerial != _seenSerial;
         for ( ActiveBinding& binding : _bindings )
         {
+            const bool bReformat = context._bTextRevisionChanged && binding._expression._format.empty() == false;
             switch ( binding._expression._source )
             {
                 case UIBindingSource::ViewModel:
                 {
-                    const bool bReformat = context._bTextRevisionChanged && binding._expression._format.empty() == false;
                     if ( bViewModelMoved == false && bReformat == false )
                         break;
                     const uint64 fieldSerial   = _pViewModel->findFieldChangeSerial( binding._sourceField );
                     const bool   bFieldChanged = fieldSerial > _seenSerial && fieldSerial != binding._skipSerial;
                     if ( bReformat || bFieldChanged )
-                        (void)apply( binding, context ); // 필드가 바뀌었는지는 위젯이 알림(`notifyPropertyWritten`)으로 안다
+                        apply( binding, context );
                     break;
                 }
                 case UIBindingSource::Poll:
                 {
                     ++_polledCount;
                     const UIBindingValue polled         = UIBindingValue::readValue( binding._source, _pViewModel ); // 값으로 비교한다 — 대부분 프레임은 그대로이고 글은 쓸 때만 필요하다
-                    const bool           bReformat      = context._bTextRevisionChanged && binding._expression._format.empty() == false;
                     const bool           bPollUnchanged = binding._bPollKnown && binding._lastPollValue.isSameValue( polled ) && bReformat == false;
                     if ( bPollUnchanged )
                         break;
-                    (void)apply( binding, context ); // 필드가 바뀌었는지는 위젯이 알림(`notifyPropertyWritten`)으로 안다
+                    apply( binding, context );
                     break;
                 }
                 case UIBindingSource::Setting:
                 {
-                    const bool bReformat   = context._bTextRevisionChanged && binding._expression._format.empty() == false;
                     const bool bNeedsApply = _bSettingsChanged || binding._bDirty || bReformat;
                     if ( bNeedsApply )
-                        (void)apply( binding, context ); // 필드가 바뀌었는지는 위젯이 알림(`notifyPropertyWritten`)으로 안다
+                        apply( binding, context );
                     break;
                 }
             }
@@ -499,13 +497,13 @@ namespace sw
         }
     }
 
-    bool UIBindingManager::apply( ActiveBinding& binding, const UIBindingContext& context )
+    void UIBindingManager::apply( ActiveBinding& binding, const UIBindingContext& context )
     {
         Widget*    pWidget           = _pScreen->getTree().findWidgetByID( binding._widget );
         const bool bSetting          = binding._expression._source == UIBindingSource::Setting;
         const bool bViewModelMissing = bSetting == false && _pViewModel == nullptr;
         if ( pWidget == nullptr || bViewModelMissing )
-            return false;
+            return;
         _bApplying           = SW_TRUE; // 범위, 선택지, 사용 가능 여부도 쓴다
         binding._bDirty      = SW_FALSE;
         UIBindingValue value = bSetting ? readSetting( binding, *pWidget, context ) : UIBindingValue::readValue( binding._source, _pViewModel );
@@ -516,15 +514,13 @@ namespace sw
             binding._bPollKnown    = true;
         }
         if ( transform( binding, context, value ) == false )
-            return false;
+            return;
         if ( value._type == ReflectBuiltinType::Other && binding._target._type == ReflectBuiltinType::Text )
             value._type = ReflectBuiltinType::Text;
-        _bApplying          = SW_TRUE;
-        const bool bChanged = UIBindingValue::writeValue( binding._target, pWidget, value );
-        if ( bChanged )
+        _bApplying = SW_TRUE;
+        if ( UIBindingValue::writeValue( binding._target, pWidget, value ) )
             pWidget->notifyPropertyWritten( binding._target.getRootProperty() );
         _bApplying = SW_FALSE;
-        return bChanged;
     }
 
     void UIBindingManager::onWidgetValueEdited( Widget& widget, const hashed_string& propertyName )

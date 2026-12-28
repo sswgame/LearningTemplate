@@ -89,10 +89,10 @@ namespace sw
 
         // 텍스트 버전(언어) · 액션 글리프가 바뀌었으면 이 트리의 위젯에 알린다. 트리가 지난 번호를 들어 화면 스택 · 스택 밖 화면 · World 위젯이 같은 길이다
         // (스택만 훑으면 World 위젯의 글이 옛 언어로 남는다).
-        if ( tree._layoutTextRevision != context._textRevision || tree._layoutGlyphRevision != context._glyphRevision )
+        const bool bTextChanged  = tree._layoutTextRevision != context._textRevision;
+        const bool bGlyphChanged = tree._layoutGlyphRevision != context._glyphRevision;
+        if ( bTextChanged || bGlyphChanged )
         {
-            const bool bTextChanged   = tree._layoutTextRevision != context._textRevision;
-            const bool bGlyphChanged  = tree._layoutGlyphRevision != context._glyphRevision;
             tree._layoutTextRevision  = context._textRevision;
             tree._layoutGlyphRevision = context._glyphRevision;
             vector<Widget*> widgets;
@@ -286,12 +286,10 @@ namespace sw
             Widget& child = *panel.getChild( index );
             if ( child.getVisibility() == WidgetVisibility::Collapsed )
                 continue;
-            const float4& padding = child.getLayoutSlot()._padding;
-            const float32 padX    = padding._x + padding._z;
-            const float32 padY    = padding._y + padding._w;
-            const float2  desired = measure( child, context, float2{ computeRemaining( availableSize._x, padX ), computeRemaining( availableSize._y, padY ) } );
-            desiredMax._x         = MathUtil::max( desiredMax._x, desired._x + padX );
-            desiredMax._y         = MathUtil::max( desiredMax._y, desired._y + padY );
+            const float2 padding = getPaddingSize( child.getLayoutSlot()._padding );
+            const float2 desired = measure( child, context, float2{ computeRemaining( availableSize._x, padding._x ), computeRemaining( availableSize._y, padding._y ) } );
+            desiredMax._x        = MathUtil::max( desiredMax._x, desired._x + padding._x );
+            desiredMax._y        = MathUtil::max( desiredMax._y, desired._y + padding._y );
         }
         return desiredMax;
     }
@@ -306,8 +304,9 @@ namespace sw
     void UILayoutPass::applySlot( const WidgetLayoutSlot& slot, const float2& fixedSize, const float2& desired, const float2& slotPosition, const float2& slotSize,
                                   float2& outPosition, float2& outSize )
     {
-        const float32 innerWidth  = MathUtil::max( 0.0f, slotSize._x - slot._padding._x - slot._padding._z );
-        const float32 innerHeight = MathUtil::max( 0.0f, slotSize._y - slot._padding._y - slot._padding._w );
+        const float2  padding     = getPaddingSize( slot._padding );
+        const float32 innerWidth  = MathUtil::max( 0.0f, slotSize._x - padding._x );
+        const float32 innerHeight = MathUtil::max( 0.0f, slotSize._y - padding._y );
         float32       offsetX     = 0.0f;
         float32       offsetY     = 0.0f;
         UILayoutPassInternal::applySlotAxis( slot._horizontalAlignment, fixedSize._x, slot._maxSize._x, desired._x, innerWidth, offsetX, outSize._x );

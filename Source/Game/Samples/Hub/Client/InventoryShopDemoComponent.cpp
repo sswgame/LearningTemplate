@@ -43,9 +43,6 @@
 
 namespace sw
 {
-    class CharacterEquipmentComponent;
-    struct UIDocumentAsset;
-
     /**
      * @class InventoryShopDemoComponent
      * @brief 지갑 · 가게(`ShopManager`)를 들고, 캐릭터 가방 위에 오프라인 구매 공급자(`LocalShopPurchaseProvider`)를 세웁니다. 화면은 개발 명령 `exec <오브젝트> openInventory` · `openShop` 이 엽니다.

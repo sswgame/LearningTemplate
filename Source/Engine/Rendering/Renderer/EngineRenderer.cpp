@@ -299,13 +299,12 @@ namespace sw
         DisplayOutputDesc requested = gameRequest;
         if ( _pFrameRenderer != nullptr && _pFrameRenderer->isReady() == false )
             requested._colorSpace = RHIColorSpace::SRGBNonLinear;
-        const MainWindowSubsystem* const pWindowHost       = engine::findSubsystem<MainWindowSubsystem>();
-        const GenericWindow* const       pMainWindow       = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
-        const uint32                     monitorGeneration = pMainWindow != nullptr ? pMainWindow->getMonitorGeneration() : 0u;
-        const bool                       bSameMonitors     = monitorGeneration == _displayMonitorGeneration;
-        const bool                       bForcedHDROutput  = RenderDiagnostics::get()._bForcedHDROutput != SW_FALSE; // 스왑체인도 같은 값을 직접 읽는다(`DXGISwapChain::isForcedHDROutput`)
-        const bool                       bSameForce        = bForcedHDROutput == ( _bForcedHDROutput != SW_FALSE );
-        const bool                       bSameInputs       = _bDisplayOutputApplied != SW_FALSE && bSameMonitors && bSameForce;
+        const GenericWindow* const pMainWindow       = MainWindowSubsystem::findMainWindow();
+        const uint32               monitorGeneration = pMainWindow != nullptr ? pMainWindow->getMonitorGeneration() : 0u;
+        const bool                 bSameMonitors     = monitorGeneration == _displayMonitorGeneration;
+        const bool                 bForcedHDROutput  = RenderDiagnostics::get()._bForcedHDROutput != SW_FALSE; // 스왑체인도 같은 값을 직접 읽는다(`DXGISwapChain::isForcedHDROutput`)
+        const bool                 bSameForce        = bForcedHDROutput == ( _bForcedHDROutput != SW_FALSE );
+        const bool                 bSameInputs       = _bDisplayOutputApplied != SW_FALSE && bSameMonitors && bSameForce;
         if ( bSameInputs && requested.isSameOutput( _displayRequest ) )
             return _appliedDisplayOutput;
         IRHIDevice& device = _pRHI->getDevice();

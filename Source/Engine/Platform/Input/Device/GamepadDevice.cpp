@@ -238,10 +238,8 @@ namespace sw
     {
         _buttonMask           = 0;
         _previousButtonMask   = 0;
-        _leftStick._x         = 0.0f;
-        _leftStick._y         = 0.0f;
-        _rightStick._x        = 0.0f;
-        _rightStick._y        = 0.0f;
+        _leftStick            = float2{};
+        _rightStick           = float2{};
         _leftTrigger          = 0.0f;
         _rightTrigger         = 0.0f;
         _gyro                 = float3{};

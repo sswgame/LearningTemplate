@@ -56,7 +56,7 @@ namespace sw
 
         /**
          * @brief @p type(기반 타입 포함) 기준으로 경로 @p path 를 해석합니다. 중간은 리플렉션 구조체여야 하고 컨테이너는 받지 않습니다(잎의 `vector<string>` 은 받습니다).
-         * @return 모르는 이름이면 false 이고 @p outError 에 이유(영어)를 둡니다.
+         * @return 모르는 이름이거나 컨테이너를 지나면 그 이유(영어)입니다.
          */
         [[nodiscard]] static expected<void> resolvePath( const TypeInfo& type, string_view path, UIPropertyPath& outPath );
 
