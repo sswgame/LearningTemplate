@@ -9,6 +9,8 @@
 #include "Engine/Data/Serialization/Serializer/ObjectReadSession.h"
 #include "Engine/Data/Serialization/Serializer/ValueSerializer.h"
 
+#include "Foundation/Reflection/IContainerWrapper.h"
+
 namespace sw
 {
     /** @brief 필수 판정의 범위입니다 — 원소가 부모를 가리키면(`PROPERTY( InheritParent )` 칸이 적힘) `RequiredAtRoot` 칸은 물려받은 값이다. */
