@@ -142,6 +142,8 @@ namespace sw
 
         FarmActionResult till( int32 x, int32 y );
         FarmActionResult water( int32 x, int32 y );
+        /** @brief 스프링클러 하나가 주는 물입니다 — @p cell 의 상하좌우 네 칸 가운데 갈아 둔 마른 칸에 물을 줍니다(하베스트 문 · 스타듀 밸리의 기본 스프링클러). */
+        void             waterAround( const int2& cell );
         FarmActionResult plant( int32 x, int32 y, const hashed_string& seedItem, const hashed_string& season );
         /**
          * @brief 거둡니다. 다 자랐으면 @p outProduceItem 과 @p outCount 에 받은 것을 적습니다. 시든 작물은 치우고 `Done` 을 반환하지만 받는 것은 없습니다(개수 0).

@@ -261,6 +261,10 @@ namespace sw
         int32 _itemStackSize{ 99 };
         PROPERTY( Category = "Farmer", DisplayName = "Wide Watering Flag", Tooltip = "Game flag of the upgraded watering can, which waters three tiles in a row; empty means no upgrade" )
         FlagName _wideWateringFlag{};
+        PROPERTY( Category = "Farmer", DisplayName = "Sprinkler Flag", Tooltip = "Game flag that turns the sprinklers on; empty means no sprinklers" )
+        FlagName _sprinklerFlag{};
+        PROPERTY( Category = "Farmer", DisplayName = "Sprinkler Tiles", Tooltip = "Tiles (x, y) the sprinklers stand on; each waters its four neighbours every morning" )
+        vector<int2> _sprinklerTiles{};
         PROPERTY( Required, Category = "Sound", DisplayName = "Tool Select Sound" )
         hashed_string _toolSelectSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Plant Sound" )

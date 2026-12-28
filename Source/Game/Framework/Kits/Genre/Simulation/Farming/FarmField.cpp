@@ -135,6 +135,14 @@ namespace sw
         return FarmActionResult::Done;
     }
 
+    void FarmField::waterAround( const int2& cell )
+    {
+        (void)water( cell._x - 1, cell._y ); // 밖 · 갈지 않은 칸 · 이미 젖은 칸은 그대로다
+        (void)water( cell._x + 1, cell._y );
+        (void)water( cell._x, cell._y - 1 );
+        (void)water( cell._x, cell._y + 1 );
+    }
+
     FarmActionResult FarmField::plant( int32 x, int32 y, const hashed_string& seedItem, const hashed_string& season )
     {
         FarmTile* pTile = findTileMutable( x, y );

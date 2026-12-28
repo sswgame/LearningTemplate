@@ -100,6 +100,26 @@ SW_TEST_CASE( FarmingTest, FieldActionsReportWhyTheyFail )
 }
 
 /**
+ * @brief [FarmingTest] 스프링클러는 상하좌우의 갈아 둔 칸에만 물을 준다
+ */
+SW_TEST_CASE( FarmingTest, SprinklerWatersTheFourNeighbours )
+{
+    sw::CropCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kCropXML, "FarmingTest" ) );
+    sw::FarmField field{ 3, 3, catalog };
+    SW_REQUIRE_TRUE( field.till( 1, 0 ) == sw::FarmActionResult::Done );
+    SW_REQUIRE_TRUE( field.till( 2, 1 ) == sw::FarmActionResult::Done );
+    SW_REQUIRE_TRUE( field.till( 0, 0 ) == sw::FarmActionResult::Done );
+
+    field.waterAround( sw::int2{ 1, 1 } );
+
+    SW_EXPECT_TRUE( field.water( 1, 0 ) == sw::FarmActionResult::AlreadyWatered );
+    SW_EXPECT_TRUE( field.water( 2, 1 ) == sw::FarmActionResult::AlreadyWatered );
+    SW_EXPECT_TRUE( field.water( 0, 0 ) == sw::FarmActionResult::Done ); // 대각선은 젖지 않는다
+    SW_EXPECT_TRUE( field.water( 0, 1 ) == sw::FarmActionResult::NotTilled );
+}
+
+/**
  * @brief [FarmingTest] 어제 물을 받은 작물만 하루 자라고, 자란 날이 `days` 에 닿으면 거둘 수 있다. 한 번 거두는 작물은 거두면 치워진다
  */
 SW_TEST_CASE( FarmingTest, CropsGrowOnlyOnWateredDays )

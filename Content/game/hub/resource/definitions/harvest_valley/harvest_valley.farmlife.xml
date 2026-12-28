@@ -30,6 +30,10 @@
 	<Project id="pickaxe_upgrade" flag="harvestPickaxeUpgraded">
 		<Need item="copper_bar" count="3"/>
 	</Project>
+	<!-- 밭에 스프링클러를 놓으면 아침마다 둘레 네 칸에 물이 든다(칸은 씬의 _sprinklerTiles) -->
+	<Project id="sprinklers" flag="harvestSprinklersBuilt">
+		<Need item="copper_bar" count="4"/>
+	</Project>
 
 	<!-- 먹으면 기력이 찬다(곁에 마을 사람이 없을 때 선물 키) -->
 	<Food item="berry" stamina="8"/>

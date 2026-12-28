@@ -1319,7 +1319,13 @@
 					                       _autoFarmerPrefab="guid:d364a28c2d0555ef306c1a5c42fbae52"
 					                       _playerStart="6,0,-1.2"
 					                       _wideWateringFlag="harvestWateringCanUpgraded"
+					                       _sprinklerFlag="harvestSprinklersBuilt"
 					                       _bAutoPlay="false" _toolSelectSound="FarmToolSelect" _plantSound="FarmPlant" _harvestSound="FarmHarvest" _shipSound="FarmShip">
+						<_sprinklerTiles>
+							<item>2,2</item>
+							<item>5,5</item>
+							<item>9,2</item>
+						</_sprinklerTiles>
 						<_stateSettings>
 							<_clock _dayLength="144" _startHour="6" _daysPerSeason="28">
 								<_seasons>
@@ -1766,6 +1772,15 @@
 					               _bVisible="true" />
 					<FarmInteractionPointComponent _localID="7400000000000000056" _componentName="FarmInteractionPointComponent"
 					                   _bActive="true" _type="Project" _spotID="pickaxe_upgrade" />
+				</_components>
+			</GameObject>
+		</node>
+		<node id="57" name="SmithySprinkler">
+			<GameObject _schemaVersion="0" _name="SmithySprinkler" _bActive="true">
+				<_components>
+					<SceneComponent _localID="12574257654564749350" _localPosition="14,0.2,-4.5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<FarmInteractionPointComponent _localID="7400000000000000057" _componentName="FarmInteractionPointComponent"
+					                   _bActive="true" _type="Project" _spotID="sprinklers" />
 				</_components>
 			</GameObject>
 		</node>

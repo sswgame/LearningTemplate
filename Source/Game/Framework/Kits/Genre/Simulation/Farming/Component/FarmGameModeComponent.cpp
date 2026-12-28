@@ -681,6 +681,13 @@ namespace sw
         const bool bRaining = FarmGameModeComponentInternal::isRaining( *pState );
         _bRaining           = bRaining ? SW_TRUE : SW_FALSE;
         requireField().advanceDay( clock.getSeasonName(), bRaining );
+        if ( _sprinklerFlag.isValid() && pState->getFlags().hasFlag( _sprinklerFlag ) )
+        {
+            for ( const int2& cell : _sprinklerTiles )
+            {
+                requireField().waterAround( cell );
+            }
+        }
         markViewChanged();
         _needs.setValue( _staminaCatalog, FarmGameModeComponentInternal::getStaminaName(), static_cast<float32>( bPassedOut ? _maxStamina / 2 : _maxStamina ) );
         _playerPosition = _playerStart;
