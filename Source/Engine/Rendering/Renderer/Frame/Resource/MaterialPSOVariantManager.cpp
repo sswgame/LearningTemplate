@@ -160,8 +160,11 @@ namespace sw
         for ( const auto& [passType, passState] : _pCache->getEnginePSOs() )
         {
             const RenderPassTypeInfo& info = RenderPassTypeInfo::find( passType );
-            if ( passState._pso._handle != nullptr && info.shouldDrawSceneMeshes() )
-                fn( passState._pso._handle, passType, info.getDefaultMaterialFilter() ); // 서술이 없는 엔진 슬롯은 표의 거르기다
+            if ( passState._pso._handle == nullptr || info.shouldDrawSceneMeshes() == false )
+                continue;
+            // 대신 그리는 슬롯은 대신 그리는 패스의 거르기다(변형이 그 패스와 같은 배치를 받는다). 서술이 없으면 표의 거르기다.
+            const RenderGraphPassDesc* const pReplacedPass = _pipeline.findReplacedPass( info );
+            fn( passState._pso._handle, passType, pReplacedPass != nullptr ? pReplacedPass->_resolvedMaterialFilter : info.getDefaultMaterialFilter() );
         }
         const vector<RenderGraphPassDesc>& passes = _pipeline.getDesc()._passes;
         for ( size_t passIndex = 0; passIndex < passes.size() && passIndex < _passPSOOwners.size(); ++passIndex )

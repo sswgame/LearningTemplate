@@ -217,8 +217,8 @@ namespace sw
                 string             _pixelEntryPoint;
                 vector<string>     _permutations;
                 hashed_string      _passType{ hashed_string{} };
-                MaterialPassFilter _materialFilter; ///< 이 패스가 그리는 머티리얼(런타임과 같은 값 — 파이프라인 패스는 서술의 거르기, 표 · 내부 슬롯은 표의 기본값)
-                vector<string>     _origins;        ///< 이 패스를 낸 파이프라인(`ShaderCookRequest::_origins` 의 한 묶음 — 표의 패스는 비었다)
+                MaterialPassFilter _materialFilter; ///< 이 패스가 그리는 머티리얼(런타임과 같은 값 — 파이프라인 패스 서술의 거르기)
+                vector<string>     _origins;        ///< 이 패스를 낸 파이프라인(`ShaderCookRequest::_origins` 의 한 묶음)
                 bool               _bUsesMaterialShader{ false };
                 bool               _bAppliesViewMode{ false };
                 bool               _bHasPixelStage{ false };
@@ -384,11 +384,10 @@ namespace sw
                         // 셰이더 경로와 define 은 런타임 PSO 생성(FramePSOManager::makePassPSODesc)과 같은 함수로 정한다. 경로는 XML 의
                         // `_shaderPath`, 비어 있으면 패스 종류 표의 기본 셰이더다. define 은 XML 퍼뮤테이션 + 패스 define(G버퍼의
                         // `SW_PASS_GBUFFER=1` 처럼 종류 표의 줄이 얹는 것)이다. 패스 종류는 서술의 이름(`_type`)으로 표의 줄을 찾는다.
-                        const RenderPassShaderSelection passShader = RenderPassTypeInfo::selectShader( pass._type, &pass, &pass, engineDefaultAssets );
+                        const RenderPassShaderSelection passShader = RenderPassTypeInfo::selectShader( pass._type, &pass, engineDefaultAssets );
                         if ( passShader._shaderPath.empty() )
                             continue;
-                        const RenderPassShaderStages passStages =
-                            RenderPassTypeInfo::enumerateShaderStages( pass._type, &pass, &pass, pipelineAsset.getDesc()._attachments, engineDefaultAssets );
+                        const RenderPassShaderStages passStages = RenderPassTypeInfo::enumerateShaderStages( pass._type, &pass, pipelineAsset.getDesc()._attachments, engineDefaultAssets );
 
                         const RenderPassTypeInfo& passTypeInfo     = RenderPassTypeInfo::find( pass._type );
                         const uint64              readableRoleMask = passTypeInfo.getReadableRoleMask( pass );
@@ -399,7 +398,6 @@ namespace sw
                                 makeMeshPassInfo( pass._type, passShader, passStages, pass._resolvedMaterialFilter, pipelineOrigins, pass._vertexEntryPoint, pass._pixelEntryPoint ) );
                         }
                         appendPassStages( outRequests, passStages, pipelineOrigins, readableRoleMask );
-                        appendInternalSlotMeshPasses( pass, pipelineAsset, engineDefaultAssets, pipelineOrigins, outMeshPasses, outRequests );
                         // 디퍼드 조명의 타일 종류 변형 — 런타임(DeferredTileLightingPSOTable::create)과 같은 함수로 define 을 정하고 정점 진입점은 타일 사각형(VSTile)이다.
                         // 타일로 그리는 종류는 줄의 엔진 자원 칸이 정한다(런타임 `RenderPipelineAsset::findDeferredTilePass` 와 같은 칸).
                         for ( uint32 tileClass = 0; passTypeInfo.usesDeferredTiles() && tileClass < kDeferredTileClassCount; ++tileClass )
@@ -421,51 +419,23 @@ namespace sw
             }
 
             /**
-             * @brief 1-1) 파이프라인 패스 @p pass 를 대신 그리는 내부 슬롯(표의 `_targetSourceType` 가 그 종류 — 깊이 프리패스 뒤의 `ForwardOpaqueNoDepthWrite`)의 메시 패스입니다.
-             * @details 내부 슬롯은 서술 없이 표로 셰이더를 고르지만 화면 속도 쓰기는 대신 그리는 패스의 출력 선언이 정한다(`RenderPassTypeInfo::selectShader` 의 대상 서술).
-             *          런타임(`FramePSOManager::makePassPSODesc`)이 같은 대상 서술로 고르므로, 그 선언이 속도를 쓸 때의 define 조합을 여기서 더한다 — 표 단계(2)는 속도 없는 조합을 낸다.
-             */
-            static void appendInternalSlotMeshPasses( const RenderGraphPassDesc& pass, const RenderPipelineAsset& pipeline, const EngineDefaultAssets& engineDefaultAssets, const vector<string>& origins,
-                                                      vector<MeshPassInfo>& outMeshPasses, RequestList& outRequests )
-            {
-                for ( const RenderPassTypeInfo& slotInfo : RenderPassTypeTable::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() )._types )
-                {
-                    const hashed_string slotType{ slotInfo.getName() };
-                    const bool          bVelocitySlot = slotInfo.getTargetSourceType() == pass._type && RenderPassTypeInfo::writesVelocityTo( slotType, &pass ) && slotInfo.hasDefaultShader();
-                    if ( bVelocitySlot == false )
-                        continue;
-                    const RenderPassShaderSelection slotShader = RenderPassTypeInfo::selectShader( slotType, nullptr, &pass, engineDefaultAssets );
-                    const RenderPassShaderStages    slotStages = RenderPassTypeInfo::enumerateShaderStages( slotType, nullptr, &pass, pipeline.getDesc()._attachments, engineDefaultAssets );
-                    outMeshPasses.push_back( makeMeshPassInfo( slotType, slotShader, slotStages, slotInfo.getDefaultMaterialFilter(), origins, {}, {} ) );
-                    appendPassStages( outRequests, slotStages, origins, slotInfo.getReadableRoleMask() );
-                }
-            }
-
-            /**
              * @brief 2) 패스 종류 표(RenderPassTypeInfo)의 엔진 셰이더입니다. 런타임이 패스 서술 없이도 만드는 PSO 의 셰이더다.
-             * @details 컴퓨트 패스는 CSMain, 나머지는 VSMain · PSMain 을 define 없이 쿠킹한다. 런타임(`FramePSOManager::createPassPSOs`)은 표만으로 만드는 엔진 슬롯
-             *          (`RenderPassTypeInfo::hasEngineGraphicsSlot` — 깊이 프리패스 뒤의 불투명 슬롯)의 PSO 위에 머티리얼 · 뷰 모드 변형을 얹는다. 그 메시 패스만 5) 의 곱에 넣는다.
-             *          뷰 패스 종류(그림자 · G버퍼 · 깊이 프리패스 · 불투명 · 반투명 · 외곽선 · 왜곡)는 선언한 파이프라인의 패스(1)가 곱한다 — 표의 줄까지 곱하면 런타임이 만들지 않는 변형이
-             *          출처 없이(늘 필요) 남아, 그 패스가 없는 게임의 팩에도 실린다(포워드만 쓰는 게임의 G버퍼 변형).
+             * @details 컴퓨트 패스는 CSMain, 나머지는 VSMain · PSMain 을 define 없이 쿠킹한다. 머티리얼과는 곱하지 않는다 — 씬 메시 패스는 선언한 파이프라인의 패스(1)가 곱한다.
+             *          표의 줄까지 곱하면 런타임이 만들지 않는 변형이 출처 없이(늘 필요) 남아, 그 패스가 없는 게임의 팩에도 실린다(포워드만 쓰는 게임의 G버퍼 변형).
+             *          대신 그리는 슬롯(`getTargetSourceType`)은 런타임이 대신 그리는 패스의 서술로 지어 (1) 의 그 패스와 셰이더 · 머티리얼 변형이 같다.
              */
-            static void collectPassTypeTableRequests( const EngineDefaultAssets& engineDefaultAssets, vector<MeshPassInfo>& outMeshPasses,
-                                                      RequestList& outRequests )
+            static void collectPassTypeTableRequests( const EngineDefaultAssets& engineDefaultAssets, RequestList& outRequests )
             {
                 for ( const RenderPassTypeInfo& info : RenderPassTypeTable::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() )._types )
                 {
                     const hashed_string passType{ info.getName() };
-                    // 파이프라인 퍼뮤테이션을 요구하는 패스는 1) 의 파이프라인 패스로만 쿠킹한다(런타임도 서술 없이는 만들지 않는다).
-                    if ( info.hasDefaultShader() == false || info.needsPassDesc() )
+                    // 파이프라인 퍼뮤테이션을 요구하는 패스와 대신 그리는 슬롯은 1) 의 파이프라인 패스로만 쿠킹한다(런타임도 서술 없이는 만들지 않는다).
+                    const bool bFromPipelinePass = info.needsPassDesc() || info.getTargetSourceType() != hashed_string{};
+                    if ( info.hasDefaultShader() == false || bFromPipelinePass )
                         continue;
                     // 스테이지 · define 은 런타임이 서술 없이 만드는 엔진 PSO 와 같은 함수다(표의 패스 define 포함 — 간접 인자 되돌리기 같은 같은 파일의 다른 커널, FSR 의 RCAS).
                     // 빈 목록으로 쿠킹하면 패스 define 이 있는 종류는 런타임이 찾는 해시를 아무도 쿠킹하지 않아 Shipping 에서 PSO 가 없다.
-                    const RenderPassShaderStages tableStages = RenderPassTypeInfo::enumerateShaderStages( passType, nullptr, nullptr, {}, engineDefaultAssets );
-                    // 대신 그리는 종류를 선언했는지는 파이프라인마다 다르다 — 선언한 파이프라인이 있다고 보고 굽는다(런타임은 선언이 있을 때만 그 슬롯을 만든다).
-                    if ( info.shouldDrawSceneMeshes() && info.hasEngineGraphicsSlot( true ) )
-                    {
-                        const RenderPassShaderSelection passShader = RenderPassTypeInfo::selectShader( passType, nullptr, nullptr, engineDefaultAssets );
-                        outMeshPasses.push_back( makeMeshPassInfo( passType, passShader, tableStages, info.getDefaultMaterialFilter(), {}, {}, {} ) );
-                    }
+                    const RenderPassShaderStages tableStages = RenderPassTypeInfo::enumerateShaderStages( passType, nullptr, {}, engineDefaultAssets );
                     appendPassStages( outRequests, tableStages, {}, info.getReadableRoleMask() );
                     // 웨이브 없는 장치의 변형 — 장치 능력은 쿠킹 때 모르므로 런타임(`FramePSOManager::createPassPSOs`)이 고를 수 있는 두 변형을 모두 굽는다.
                     if ( info.usesWaveOperations() )
@@ -687,13 +657,11 @@ namespace sw
                 }
                 for ( size_t passIndex = 0; passIndex < uniquePasses.size(); ++passIndex )
                 {
-                    const MeshPassInfo&       passInfo = *uniquePasses[passIndex];
-                    const RenderPassTypeInfo& passType = RenderPassTypeInfo::find( passInfo._passType ); // 변형마다 표를 다시 찾지 않는다
-                    // 표의 패스(빈 묶음, 늘 필요)와 같은 패스면 파이프라인 출처를 곱한 묶음은 모두 머티리얼 묶음만 든 것을 품는다. 판정(`isAnyOriginReached`)이 같아 빈 묶음 하나만 곱한다.
-                    const bool                   bAlwaysNeeded = VectorUtil::contains( originsByPass[passIndex], vector<string>{} );
-                    const vector<vector<string>> passOrigins   = bAlwaysNeeded ? vector<vector<string>>{ vector<string>{} } : originsByPass[passIndex];
-                    vector<MeshDrawVariant>      drawVariants;
-                    vector<uint32>               passGroups;
+                    const MeshPassInfo&           passInfo    = *uniquePasses[passIndex];
+                    const RenderPassTypeInfo&     passType    = RenderPassTypeInfo::find( passInfo._passType ); // 변형마다 표를 다시 찾지 않는다
+                    const vector<vector<string>>& passOrigins = originsByPass[passIndex];
+                    vector<MeshDrawVariant>       drawVariants;
+                    vector<uint32>                passGroups;
                     for ( const vector<string>& origins : passOrigins )
                     {
                         passGroups.push_back( outRequests.getOrCreateOriginGroupID( origins ) );
@@ -940,7 +908,7 @@ namespace sw
         requests.indexExistingRequests(); // 부르는 쪽이 넘긴 요청도 색인한다
         if ( Internal::collectPipelinePassRequests( rootDir, *loadedAssets, meshPasses, requests ) == false )
             return false;
-        Internal::collectPassTypeTableRequests( *loadedAssets, meshPasses, requests );
+        Internal::collectPassTypeTableRequests( *loadedAssets, requests );
         Internal::collectEngineShaderRequests( *loadedAssets, requests );
         const size_t               engineRequestCount = outRequests.size();
         vector<ShippedRenderLayer> layers;

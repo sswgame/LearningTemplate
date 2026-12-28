@@ -213,6 +213,11 @@ namespace sw
          */
         const RenderGraphPassDesc* findUniquePass( RenderPassTypeKey type ) const;
         /**
+         * @brief 내부 슬롯 @p slotInfo 가 대신 그리는 패스(`RenderPassTypeInfo::getTargetSourceType`)의 서술입니다. 대신 그리는 슬롯이 아니거나 이 파이프라인이 그 패스를 선언하지 않았으면 nullptr 입니다.
+         * @details 슬롯의 PSO(`FramePSOManager`)와 그 위의 머티리얼 변형(`MaterialPSOVariantManager`)이 같은 서술을 쓴다.
+         */
+        const RenderGraphPassDesc* findReplacedPass( const RenderPassTypeInfo& slotInfo ) const;
+        /**
          * @brief 그림자 패스(`Shadow`) 가운데 깊이 첨부의 역할이 @p depthRole(`RenderGraphPassDesc::_resolvedDepthRole`)인 패스 하나입니다(방향광 = ShadowMap, 점광 · 스폿 = LocalShadowMap).
          *        없으면 nullptr 이고, 둘이면 오류를 남기고 nullptr 이다. 그림자는 여러 번 둘 수 있는 종류라 종류로 찾지 않고 이 역할 칸으로 고른다.
          */

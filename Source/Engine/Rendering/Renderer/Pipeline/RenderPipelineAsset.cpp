@@ -2276,6 +2276,12 @@ namespace sw
         return findSlotPass( PassLookup::getTypeSlot( _lookup._typeSlots, info ), "pass of one type" );
     }
 
+    const RenderGraphPassDesc* RenderPipelineAsset::findReplacedPass( const RenderPassTypeInfo& slotInfo ) const
+    {
+        const hashed_string sourceType = slotInfo.getTargetSourceType();
+        return sourceType.empty() ? nullptr : findUniquePass( sourceType );
+    }
+
     const RenderGraphPassDesc* RenderPipelineAsset::findShadowPassByDepthRole( EngineTextureRole depthRole ) const
     {
         const size_t roleIndex = static_cast<size_t>( depthRole );

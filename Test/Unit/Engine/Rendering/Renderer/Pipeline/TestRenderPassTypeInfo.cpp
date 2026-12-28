@@ -135,7 +135,7 @@ namespace
         { "톤맵 자리", []( const RenderPassTypeInfo& info ) { return info.isTonemapStage(); }, "Tonemap" },
         { "주 출력의 후처리 체인", []( const RenderPassTypeInfo& info ) { return info.isPostChainOutput(); }, "Present" },
         { "가닥 머리카락 깊이", []( const RenderPassTypeInfo& info ) { return info.shouldDrawStrandHairDepth(); }, "Shadow DepthPrepass" },
-        { "가닥 머리카락 색", []( const RenderPassTypeInfo& info ) { return info.shouldDrawStrandHairColor(); }, "ForwardOpaque ForwardOnlyOpaque" },
+        { "가닥 머리카락 색", []( const RenderPassTypeInfo& info ) { return info.shouldDrawStrandHairColor(); }, "ForwardOpaque ForwardOpaqueNoDepthWrite ForwardOnlyOpaque" },
         { "원본 복사", []( const RenderPassTypeInfo& info ) { return info.isSourceCopy(); }, "SceneColorCopy" },
         { "이름으로 읽는 풀스크린", []( const RenderPassTypeInfo& info ) { return info.usesNamedInputs(); }, "Fullscreen" },
         { "G버퍼 명세", []( const RenderPassTypeInfo& info ) { return info.usesGBufferLayout(); }, "GBuffer" },
@@ -174,19 +174,26 @@ namespace
         { R"(<RenderPassTypeInfo _name="Invalid" _scope="Internal"/><RenderPassTypeInfo _name="K"/>)", "RenderPassTypeTable.ColumnMissing" },
         // 이름은 대소문자를 가리지 않는다
         { R"(<RenderPassTypeInfo _name="Invalid" _scope="Internal"/><RenderPassTypeInfo _name="invalid" _scope="Internal"/>)", "RenderPassTypeTable.TypeNameDuplicated" },
-        // 줄이 이름으로 가리킨 것이 등록돼 있지 않다 — 기본 셰이더 칸 · 컴퓨트 셰이더 형식 · 대신 그리는 종류
+        // 줄이 이름으로 가리킨 것이 등록돼 있지 않다 — 기본 셰이더 칸 · 컴퓨트 셰이더 형식
         { R"(<RenderPassTypeInfo _name="Invalid" _scope="Internal"/><RenderPassTypeInfo _name="K" _scope="Internal" _defaultShader="_shaderNoSuchColumn"/>)", "RenderPassTypeTable.NameUnknown" },
         { R"(<RenderPassTypeInfo _name="Invalid" _scope="Internal"/><RenderPassTypeInfo _name="K" _scope="Internal" _execution="EngineCompute" _defaultShader="_shaderGPUCull" _computeShader="NoSuchShader"/>)",
           "RenderPassTypeTable.NameUnknown" },
-        { R"(<RenderPassTypeInfo _name="Invalid" _scope="Internal"/><RenderPassTypeInfo _name="K" _scope="Internal" _targetSourceType="NoSuchType"/>)", "RenderPassTypeTable.NameUnknown" },
         // 줄 사이 규칙 — 파이프라인 패스가 실행 원형을 고를 길이 없다, 빠지는 방법이 둘이다
         { R"(<RenderPassTypeInfo _name="Invalid" _scope="Internal"/><RenderPassTypeInfo _name="K" _scope="View"/>)", "RenderPassTypeTable.RuleBroken" },
         { R"(<RenderPassTypeInfo _name="Invalid" _scope="Internal"/><RenderPassTypeInfo _name="K" _scope="Internal" _flags="BypassesToSource | OmittedWhenOff"/>)", "RenderPassTypeTable.RuleBroken" },
-        // 새 칸의 규칙 — 규칙은 뷰 패스만 받는다, 이름으로 읽는 풀스크린은 역할 계약이 없다, 깊이 프리패스 뒤의 슬롯은 종류마다 하나다
+        // 새 칸의 규칙 — 규칙은 뷰 패스만 받는다, 이름으로 읽는 풀스크린은 역할 계약이 없다
         { R"(<RenderPassTypeInfo _name="Invalid" _scope="Internal"/><RenderPassTypeInfo _name="K" _scope="Internal"><_rules><item>DepthAttachment</item></_rules></RenderPassTypeInfo>)",
           "RenderPassTypeTable.RuleBroken" },
         { R"(<RenderPassTypeInfo _name="Invalid" _scope="Internal"/><RenderPassTypeInfo _name="K" _scope="Internal" _flags="BindsInputsByName | HasInputContract"/>)", "RenderPassTypeTable.RuleBroken" },
-        { R"(<RenderPassTypeInfo _name="Invalid" _scope="Internal"/><RenderPassTypeInfo _name="A" _scope="Internal" _targetSourceType="Invalid"/><RenderPassTypeInfo _name="B" _scope="Internal" _targetSourceType="Invalid"/>)",
+        // 파이프라인 XML 밖의 씬 메시 줄은 적지 않는다(대신 그리는 슬롯은 `_depthPrimedSlot` 이 만든다)
+        { R"(<RenderPassTypeInfo _name="Invalid" _scope="Internal"/><RenderPassTypeInfo _name="K" _scope="Internal" _flags="DrawsSceneMeshes"/>)", "RenderPassTypeTable.RuleBroken" },
+        // 깊이 프리패스 뒤의 슬롯 — 깊이를 쓰는 뷰 패스만 받고, 슬롯의 이름은 줄 · 다른 슬롯과 겹치지 않는다
+        { R"(<RenderPassTypeInfo _name="Invalid" _scope="Internal"/><RenderPassTypeInfo _name="K" _scope="View" _executor="Geometry" _defaultShader="_shaderTonemap" _flags="DrawsSceneMeshes" _depthPrimedSlot="S"/>)",
+          "RenderPassTypeTable.RuleBroken" },
+        { R"(<RenderPassTypeInfo _name="Invalid" _scope="Internal"/><RenderPassTypeInfo _name="K" _scope="View" _executor="Geometry" _defaultShader="_shaderTonemap" _flags="DrawsSceneMeshes | DepthWrite" _depthPrimedSlot="invalid"/>)",
+          "RenderPassTypeTable.TypeNameDuplicated" },
+        { R"(<RenderPassTypeInfo _name="Invalid" _scope="Internal"/><RenderPassTypeInfo _name="A" _scope="View" _executor="Geometry" _defaultShader="_shaderTonemap" _flags="DrawsSceneMeshes | DepthWrite" _depthPrimedSlot="S"/>)"
+          R"(<RenderPassTypeInfo _name="B" _scope="View" _executor="Geometry" _defaultShader="_shaderTonemap" _flags="DrawsSceneMeshes | DepthWrite" _depthPrimedSlot="S"/>)",
           "RenderPassTypeTable.RuleBroken" },
         // 컴퓨트 구현이 받는 엔진 상수는 그 실행의 줄만, 꼭 적는다(빠지면 셰이더가 0 을 읽는다)
         { R"(<RenderPassTypeInfo _name="Invalid" _scope="Internal"/><RenderPassTypeInfo _name="K" _scope="View" _execution="GraphicsOrCompute" _defaultShader="_shaderPostBloom" _flags="HasInputContract | GenericFullscreen"/>)",
@@ -346,8 +353,34 @@ SW_TEST_CASE_EACH( RenderPassTypeInfoTest, TypesOnceComparedByNameAreColumns, kP
         trueCount += bExpected ? 1u : 0u;
     }
     SW_EXPECT_TRUE_MSG( trueCount > 0u, param._pWhat ); // 기대 목록의 이름이 표에 없어 하나도 안 본 채 지나가지 않게
-    // 깊이 프리패스 뒤의 슬롯은 가리키는 쪽(`_targetSourceType`) 한 곳에서 풀린다
     SW_EXPECT_TRUE( string_view{ RenderPassTypeInfo::find( "ForwardOpaque" ).getDepthPrimedSlot().c_str() } == "ForwardOpaqueNoDepthWrite" );
+}
+
+/**
+ * @brief [RenderPassTypeInfoTest] 깊이 프리패스 뒤의 슬롯 줄은 받는 줄의 칸 `_depthPrimedSlot` 하나가 만든다 — 칸은 받는 줄의 것이고 깊이 쓰기만 없다
+ * @details 결함이면 손으로 적은 슬롯 줄이 받는 줄과 어긋난다(계약 · 가닥 머리카락 깃발 · 패스 define 이 빠진다).
+ *          변이: `RenderPassTypeTable::postLoad` 가 줄을 만들지 않으면 첫 단언이, `DepthWrite` 를 끄지 않으면 깊이 단언이, 줄을 새로 지어 옮기면 define · 거르기 · 계약 단언이 진다.
+ */
+SW_TEST_CASE( RenderPassTypeInfoTest, DepthPrimedSlotRowComesFromItsSource )
+{
+    RenderPassTypeTable table;
+    SW_REQUIRE_TRUE( RenderPassTypeInfoTestInternal::loadTable(
+        R"(<RenderPassTypeInfo _name="Invalid" _scope="Internal"/>
+           <RenderPassTypeInfo _name="Sepia" _scope="View" _executor="Geometry" _defaultShader="_shaderTonemap" _passDefine="SW_PASS_SEPIA=1" _excludedMaterialDefine="MATERIAL_FORWARD_ONLY"
+                               _flags="HasInputContract | DepthTest | DepthWrite | DrawsSceneMeshes" _depthPrimedSlot="SepiaPrimed">
+               <_optionalInputs><item>ShadowMap</item></_optionalInputs>
+           </RenderPassTypeInfo>)",
+        table ) );
+    const RenderPassTypeInfo* const pSource = table.tryGet( "Sepia" );
+    const RenderPassTypeInfo* const pSlot   = table.tryGet( "SepiaPrimed" );
+    SW_REQUIRE_NOT_NULL( pSource );
+    SW_REQUIRE_NOT_NULL( pSlot );
+    SW_EXPECT_TRUE( pSlot->getTargetSourceType() == hashed_string{ "Sepia" } );
+    SW_EXPECT_TRUE( pSlot->isViewPass() == false && pSlot->getDepthPrimedSlot().empty() );
+    SW_EXPECT_TRUE( pSlot->usesDepthTest() && pSlot->writesDepth() == false );
+    SW_EXPECT_TRUE( pSlot->getPassDefine() == pSource->getPassDefine() );
+    SW_EXPECT_TRUE( pSlot->getDefaultMaterialFilter() == pSource->getDefaultMaterialFilter() );
+    SW_EXPECT_TRUE( pSlot->getInputContract().hasRole( EngineTextureRole::ShadowMap ) );
 }
 
 /**

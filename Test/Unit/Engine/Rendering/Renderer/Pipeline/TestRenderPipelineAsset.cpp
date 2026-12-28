@@ -1556,9 +1556,9 @@ SW_TEST_CASE( RenderPipelineAssetTest, ComputeExecutionComesFromTheTypeTable )
 SW_TEST_CASE( RenderPipelineAssetTest, PassShaderStagesComeFromOneFunction )
 {
     const EngineDefaultAssets&   assets = engine::getSubsystem<EngineDefaultAssets>();
-    const RenderPassShaderStages shadow = RenderPassTypeInfo::enumerateShaderStages( "Shadow", nullptr, nullptr, {}, assets );
+    const RenderPassShaderStages shadow = RenderPassTypeInfo::enumerateShaderStages( "Shadow", nullptr, {}, assets );
     SW_EXPECT_TRUE( shadow.hasStage( ShaderStage::Vertex ) && shadow.hasStage( ShaderStage::Pixel ) == false ); // 컬러 출력이 없다
-    const RenderPassShaderStages cull = RenderPassTypeInfo::enumerateShaderStages( "GPUCull", nullptr, nullptr, {}, assets );
+    const RenderPassShaderStages cull = RenderPassTypeInfo::enumerateShaderStages( "GPUCull", nullptr, {}, assets );
     SW_REQUIRE_EQUAL( size_t{ 1 }, cull._stages.size() );
     SW_EXPECT_TRUE( cull._stages[0]._stage == ShaderStage::Compute );
     SW_EXPECT_EQUAL( string( "CSMain" ), cull._stages[0]._entryPoint );
@@ -1567,14 +1567,14 @@ SW_TEST_CASE( RenderPipelineAssetTest, PassShaderStagesComeFromOneFunction )
     SW_REQUIRE_TRUE( deferred.load( AssetID{ "engine/pipelines/deferred/deferred_pipeline.xml" }, SerializeFormat::XML ) );
     const RenderGraphPassDesc* pLighting = deferred.findUniquePass( "Lighting" );
     SW_REQUIRE_TRUE( pLighting != nullptr );
-    const RenderPassShaderStages lighting = RenderPassTypeInfo::enumerateShaderStages( "Lighting", pLighting, pLighting, deferred.getDesc()._attachments, assets );
+    const RenderPassShaderStages lighting = RenderPassTypeInfo::enumerateShaderStages( "Lighting", pLighting, deferred.getDesc()._attachments, assets );
     SW_EXPECT_TRUE( lighting.hasStage( ShaderStage::Vertex ) && lighting.hasStage( ShaderStage::Pixel ) );
     SW_EXPECT_FALSE( lighting._computeImplementation.has_value() );
 
     RenderGraphPassDesc downsample;
     downsample._type                   = "BloomDownsample";
     downsample._implementation         = RenderPassExecutionMode::Compute;
-    const RenderPassShaderStages bloom = RenderPassTypeInfo::enumerateShaderStages( "BloomDownsample", &downsample, &downsample, {}, assets );
+    const RenderPassShaderStages bloom = RenderPassTypeInfo::enumerateShaderStages( "BloomDownsample", &downsample, {}, assets );
     SW_REQUIRE_TRUE( bloom._computeImplementation.has_value() );
     SW_EXPECT_TRUE( VectorUtil::contains( bloom._computeImplementation->_defines, string( kPassComputeImplementationDefine ) ) );
     SW_EXPECT_TRUE( bloom.hasStage( ShaderStage::Pixel ) ); // 에뮬 백엔드가 쓰는 픽셀 구현도 함께 나온다(출력 선언이 없으면 표의 RT 수)
@@ -1761,7 +1761,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, DiscardedAttachmentCannotBeRead )
     SW_EXPECT_FALSE( Util::load( asset, xml ) );
 }
 
-/** @brief [RenderPipelineAssetTest] 화면 속도 출력은 데이터가 정한다 — 선언한 불투명 패스만 속도 define 을 받고, 내부 슬롯은 대신 그리는 패스의 선언을 따른다 */
+/** @brief [RenderPipelineAssetTest] 화면 속도 출력은 데이터가 정한다 — 선언한 불투명 패스만 속도 define 을 받고, 대신 그리는 슬롯은 그 패스의 서술로 같은 define 을 받는다 */
 SW_TEST_CASE( RenderPipelineAssetTest, VelocityOutputIsDeclaredByThePipeline )
 {
     const string        kVelocityDefine{ kPassVelocityDefine };
@@ -1769,13 +1769,13 @@ SW_TEST_CASE( RenderPipelineAssetTest, VelocityOutputIsDeclaredByThePipeline )
     SW_REQUIRE_TRUE( RenderPipelineTestUtil::load( asset, VelocityTestUtil::makeXML( "ForwardOpaque", "<item>SceneColor</item><item>SceneVelocity</item><item>SceneDepth</item>" ) ) );
     const RenderGraphPassDesc& pass = asset.getDesc()._passes[0];
     SW_EXPECT_TRUE( RenderPassTypeInfo::writesVelocityTo( "ForwardOpaque", &pass ) );
-    SW_EXPECT_TRUE( RenderPassTypeInfo::writesVelocityTo( "ForwardOpaqueNoDepthWrite", &pass ) ); // 내부 슬롯은 ForwardOpaque 의 선언을 본다
+    SW_EXPECT_TRUE( RenderPassTypeInfo::writesVelocityTo( "ForwardOpaqueNoDepthWrite", &pass ) ); // 대신 그리는 슬롯은 ForwardOpaque 의 서술을 받는다
     SW_EXPECT_FALSE( RenderPassTypeInfo::writesVelocityTo( "Transparent", &pass ) );              // 반투명은 속도를 쓰지 않는다
     SW_EXPECT_FALSE( RenderPassTypeInfo::writesVelocityTo( "ForwardOpaque", nullptr ) );
     const EngineDefaultAssets& assets = engine::getSubsystem<EngineDefaultAssets>();
-    SW_EXPECT_TRUE( VectorUtil::contains( RenderPassTypeInfo::selectShader( "ForwardOpaque", &pass, &pass, assets )._defines, kVelocityDefine ) );
-    SW_EXPECT_TRUE( VectorUtil::contains( RenderPassTypeInfo::selectShader( "ForwardOpaqueNoDepthWrite", nullptr, &pass, assets )._defines, kVelocityDefine ) );
-    SW_EXPECT_FALSE( VectorUtil::contains( RenderPassTypeInfo::selectShader( "ForwardOpaqueNoDepthWrite", nullptr, nullptr, assets )._defines, kVelocityDefine ) );
+    SW_EXPECT_TRUE( VectorUtil::contains( RenderPassTypeInfo::selectShader( "ForwardOpaque", &pass, assets )._defines, kVelocityDefine ) );
+    SW_EXPECT_TRUE( VectorUtil::contains( RenderPassTypeInfo::selectShader( "ForwardOpaqueNoDepthWrite", &pass, assets )._defines, kVelocityDefine ) );
+    SW_EXPECT_FALSE( VectorUtil::contains( RenderPassTypeInfo::selectShader( "ForwardOpaqueNoDepthWrite", nullptr, assets )._defines, kVelocityDefine ) );
 
     // 속도를 선언하지 않은 파이프라인은 첨부도 define 도 없다.
     RenderPipelineAsset withoutVelocity;
@@ -1795,7 +1795,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, GBufferWritesVelocityWithoutTheVelocityDe
     const RenderGraphPassDesc* const pPass = asset.findUniquePass( "GBuffer" );
     SW_REQUIRE_NOT_NULL( pPass );
     SW_EXPECT_TRUE( RenderPassTypeInfo::writesVelocityTo( "GBuffer", pPass ) );
-    const vector<string> defines = RenderPassTypeInfo::selectShader( "GBuffer", pPass, pPass, engine::getSubsystem<EngineDefaultAssets>() )._defines;
+    const vector<string> defines = RenderPassTypeInfo::selectShader( "GBuffer", pPass, engine::getSubsystem<EngineDefaultAssets>() )._defines;
     SW_EXPECT_TRUE( VectorUtil::contains( defines, RenderPassTypeInfo::find( "GBuffer" ).getPassDefine() ) );
     SW_EXPECT_FALSE( VectorUtil::contains( defines, string( kPassVelocityDefine ) ) );
 }
@@ -1982,7 +1982,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, GPUMessageDefineFollowsTheRequestForEvery
         const hashed_string type{ info.getName() };
         if ( info.hasDefaultShader() == false )
             continue;
-        const vector<string> defines = RenderPassTypeInfo::selectShader( type, nullptr, nullptr, assets )._defines;
+        const vector<string> defines = RenderPassTypeInfo::selectShader( type, nullptr, assets )._defines;
         SW_EXPECT_EQUAL( GPUMessageChannel::isRequested(), VectorUtil::contains( defines, messages ) );
         SW_EXPECT_EQUAL( type == "Present", VectorUtil::contains( defines, present ) );
     }
@@ -2002,7 +2002,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, DistortionPassTypesFollowTheTable )
     SW_EXPECT_FALSE( RenderPassTypeInfo::find( "Distortion" ).getDefaultMaterialFilter().shouldDraw( &plains ) );
     SW_EXPECT_FALSE( RenderPassTypeInfo::find( "Distortion" ).getDefaultMaterialFilter().shouldDraw( nullptr ) ); // 머티리얼 없는 배치는 왜곡이 없다
     const EngineDefaultAssets& assets = engine::getSubsystem<EngineDefaultAssets>();
-    SW_EXPECT_TRUE( VectorUtil::contains( RenderPassTypeInfo::selectShader( "Distortion", nullptr, nullptr, assets )._defines, string( "SW_PASS_DISTORTION=1" ) ) );
+    SW_EXPECT_TRUE( VectorUtil::contains( RenderPassTypeInfo::selectShader( "Distortion", nullptr, assets )._defines, string( "SW_PASS_DISTORTION=1" ) ) );
     const RenderPassInputSignature* pApply = RenderPassInputSignature::find( "DistortionApply" );
     SW_REQUIRE_TRUE( pApply != nullptr );
     SW_EXPECT_TRUE( pApply->hasRole( EngineTextureRole::SceneColorCopy ) );
@@ -2754,7 +2754,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, ComputeImplementationIsATableChoice )
     downsample._type                        = "BloomDownsample";
     downsample._implementation              = RenderPassExecutionMode::Compute;
     const EngineDefaultAssets&      assets  = engine::getSubsystem<EngineDefaultAssets>();
-    const RenderPassShaderSelection pixel   = RenderPassTypeInfo::selectShader( "BloomDownsample", &downsample, &downsample, assets );
+    const RenderPassShaderSelection pixel   = RenderPassTypeInfo::selectShader( "BloomDownsample", &downsample, assets );
     const RenderPassShaderSelection compute = downsample.selectComputeShader( assets );
     SW_EXPECT_EQUAL( pixel._shaderPath, compute._shaderPath );
     SW_EXPECT_TRUE( VectorUtil::contains( compute._defines, string( kPassComputeImplementationDefine ) ) );
@@ -2780,7 +2780,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, DeferredTileVariantsAddTheClassDefine )
     { return pass._type == "Lighting"; } );
     SW_REQUIRE_NOT_NULL( pLighting );
     const EngineDefaultAssets&      assets   = engine::getSubsystem<EngineDefaultAssets>();
-    const RenderPassShaderSelection lighting = RenderPassTypeInfo::selectShader( "Lighting", pLighting, pLighting, assets );
+    const RenderPassShaderSelection lighting = RenderPassTypeInfo::selectShader( "Lighting", pLighting, assets );
     const RenderPassShaderSelection complex  = pLighting->selectDeferredTileShader( SW_DEFERRED_TILE_CLASS_COMPLEX, assets );
     const RenderPassShaderSelection simple   = pLighting->selectDeferredTileShader( SW_DEFERRED_TILE_CLASS_SIMPLE, assets );
     SW_EXPECT_EQUAL( lighting._shaderPath, simple._shaderPath );
