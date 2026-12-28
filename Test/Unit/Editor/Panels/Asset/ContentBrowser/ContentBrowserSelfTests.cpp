@@ -104,13 +104,16 @@ namespace sw::editor
                     {
                         case kPhaseWaitListing:
                         {
-                            if ( pPanel->getEntryCount() != 1 || pPanel->isFolderRefreshPending() )
+                            // 원본 임포트가 도는 동안의 지우기는 거절된다(`DeleteRefusedImportBusy`) — 시작 때 걸린 임포트가 끝난 뒤에 지운다.
+                            const bool bImportBusy = editor::getSubsystem<AssetHotReloadSubsystem>().isImportBusy();
+                            const bool bListed     = pPanel->getEntryCount() == 1 && pPanel->isFolderRefreshPending() == false;
+                            if ( bListed == false || bImportBusy )
                             {
                                 if ( probe.hasPhaseTimedOut( stepIndex ) )
                                 {
                                     fixed_string<constant::buffer::kMax512> text;
-                                    formatTruncated( text, "the self test folder listing never arrived (entries %#, refresh pending %#, folder %#)", pPanel->getEntryCount(),
-                                                  pPanel->isFolderRefreshPending(), probe._folderAbs.str() );
+                                    formatTruncated( text, "the self test folder listing never arrived (entries %#, refresh pending %#, import busy %#, folder %#)", pPanel->getEntryCount(),
+                                                  pPanel->isFolderRefreshPending(), bImportBusy, probe._folderAbs.str() );
                                     (void)context.expect( false, text.c_str() );
                                     probe.enterPhase( kPhaseCleanup, stepIndex );
                                 }
