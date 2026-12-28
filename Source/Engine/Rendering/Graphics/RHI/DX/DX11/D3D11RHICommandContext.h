@@ -141,10 +141,8 @@ namespace sw
         void setComputeUnorderedAccess( uint32 slot, ID3D11UnorderedAccessView* pUAV, const RHIBindlessResourceEntry& source, const RHIShaderSlots::Mask& pendingMask );
         /** @brief 디스패치 직전에 컴퓨트 PSO · 슬롯 · 루트 상수를 겁니다. 등록된 컴퓨트 PSO 가 없으면 오류로 멈춥니다(드로우의 그래픽스 PSO 와 같은 계약 — 다섯 백엔드가 같습니다). */
         void bindComputePipelineForDispatch();
-        /** @brief 즉시 컨텍스트를 바깥 코드가 만졌으면 SRV · UAV 칸을 모두 떼고 그림자를 비웁니다(`D3D11RHIDevice::_nativeContextSerial`). 렌더 패스 · 드로우 · 디스패치가 먼저 부릅니다. */
-        void syncNativeState();
         /**
-         * @brief 그림자만 비웁니다. 네이티브 칸을 실제로 비운 `clearNativeState` · `executeNativeCommandList` · `syncNativeState` 만 부릅니다.
+         * @brief 그림자만 비웁니다. 네이티브 칸을 실제로 비운 `clearNativeState` · `executeNativeCommandList` 만 부릅니다.
          * @details 네이티브에 SRV 가 남은 채 그림자를 비우면 `unbindForRenderTarget` 이 그 칸을 찾지 못해 `OMSetRenderTargets` 가 해저드를 낸다. 그래서 바깥에 열지 않는다.
          */
         void invalidateNativeShadow();

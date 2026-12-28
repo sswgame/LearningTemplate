@@ -26,8 +26,6 @@ namespace sw
 {
     OpenGLRHIDevice::OpenGLRHIDevice( uint32 deviceGeneration )
         : IRHIDevice{ deviceGeneration }
-        , _pHDC{ nullptr }
-        , _pHRC{ nullptr }
         , _vao{ 0 }
         , _meshVao{ 0 }
         , _defaultSampler{ 0 }
@@ -397,16 +395,13 @@ namespace sw
         if ( _platformContext == nullptr )
             return false;
 
-        OpenGLContextHandles contextHandles{};
-        if ( _platformContext->initialize( desc, contextHandles ) == false )
+        if ( _platformContext->initialize( desc ) == false )
         {
             _platformContext.reset();
             return false;
         }
         _contextOwnerThread.store( ThreadUtil::getCurrentThreadID(), std::memory_order_release ); // 초기화가 문맥을 이 스레드에 걸었다 — 다른 스레드는 이 스레드가 놓은 뒤에 건다
         _contextOwnedStartNanos.store( static_cast<uint64>( MonotonicClock::now().count() ), std::memory_order_relaxed );
-        _pHDC = contextHandles._pDeviceContext;
-        _pHRC = contextHandles._pRenderContext;
         markInitPhase( "context" );
 
         if ( gladLoaderLoadGL() != 0 ) // opengl32 · libGL 을 직접 열어 함수를 읽는다. 실패하면 0 이다.
@@ -988,8 +983,6 @@ namespace sw
             _platformContext->destroy();
             _platformContext.reset();
         }
-        _pHDC = nullptr;
-        _pHRC = nullptr;
 
         _bInitialized = SW_FALSE;
         SW_LOG_INFO_ID( "OpenGL.OpenGLRHIDeviceShutdown", "OpenGL RHI Device Shutdown cleanly." );

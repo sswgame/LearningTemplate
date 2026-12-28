@@ -197,8 +197,6 @@ namespace sw::test
         uint32                      _createdCount{ 0 };                                                         /**< 지금까지 만든 리스트 수 */
         vector<FakeRHICommandList*> _executedList;                                                              /**< 제출된 순서 그대로의 리스트 */
         vector<const utf8*>         _shutdownSteps;                                                          /**< 불린 종료 단계 훅 이름(부른 순서) — 테스트 자원의 `releaseRHI` 도 여기 적는다 */
-        void*                       _pNativeDevice{ nullptr };                                                  /**< `getNativeDevice` 가 돌려줄 값 */
-        mutable uint32              _nativeHandleQueryCount{ 0 };                                               /**< 백엔드 훅 `queryNativeHandlesInternal` 이 불린 횟수 */
         uint32                      _releaseCountInShutdown{ 0 };                                               /**< 종료 4단계(`shutdownInternal`)가 넣을 해제 수 — 종료 단언 테스트가 정한다 */
         uint32                      _deviceFaultReportCount{ 0 };                                               /**< `reportDeviceFaultInternal` 이 불린 횟수 — 손실 보고가 처음 한 번만 부르는지 본다 */
         vector<RHIDescriptorIndex>  _liveTextureIndices;                                                      /**< `isBindlessIndexLive` 가 살아 있다고 답할 텍스처 번호 */
@@ -401,20 +399,8 @@ namespace sw::test
         }
         void detachCommandRecordingInternal() override { _shutdownSteps.push_back( "detachCommandRecordingInternal" ); }
 
-        [[nodiscard]] bool queryNativeHandlesInternal( RHINativeHandles& outHandles ) const override
-        {
-            ++_nativeHandleQueryCount;
-            return IRHIDevice::queryNativeHandlesInternal( outHandles );
-        }
-
         /** @brief 드라이버가 없으니 모든 항목이 "모름" 입니다. */
         [[nodiscard]] bool queryGPUMemoryBudgetInternal( RHIMemoryBudget& ) override { return false; }
-
-        // 기반처럼 보호 구역이다 — 테스트도 종류 확인이 든 `queryNativeHandles` · `tryGetNativeTexturePointer` 로 읽는다.
-        void* getNativeDevice() const override { return _pNativeDevice; }
-        void* getNativeContext() const override { return nullptr; }
-        void* getNativeCommandQueue() const override { return nullptr; }
-        void* getNativeTexturePointer( RHITextureHandle ) const override { return nullptr; }
 
         // 자원: 상수 버퍼 말고는 버퍼 핸들만 내고 내용은 버린다(만들기 · 구조 버퍼 갱신 수만 센다). 나머지 백엔드 몸은 쓰이지 않는다(호출되면 0 · false).
     public:

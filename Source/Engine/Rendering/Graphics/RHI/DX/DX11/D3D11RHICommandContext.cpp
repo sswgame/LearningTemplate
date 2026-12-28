@@ -198,33 +198,11 @@ namespace sw
         Memory::set( _pState->_computeUAVTextures, 0, sizeof( _pState->_computeUAVTextures ) );
     }
 
-    void D3D11RHICommandContext::syncNativeState()
-    {
-        if ( _pState != &_pDevice->_recordingState )
-            return; // 리스트의 Deferred Context 는 이 컨텍스트만 쓴다
-        const uint32 serial = _pDevice->_nativeContextSerial.load();
-        if ( serial == _pState->_nativeContextSerialSeen )
-            return;
-        // 바깥 코드가 건 SRV · UAV 는 그림자에 없다. 그대로 두면 다음 첨부(`unbindForRenderTarget`)가 그 칸을 찾지 못하니 모두 떼고 잊는다. 열린 패스의 렌더 타깃은 남아야 해서 `ClearState` 는 쓰지 않는다.
-        static_assert( RHIShaderSlots::kShaderResourceCount <= D3D11_COMMONSHADER_INPUT_RESOURCE_SLOT_COUNT, "엔진 텍스처 칸이 DX11 의 단계 SRV 칸(t0..t127)을 넘는다" );
-        ID3D11ShaderResourceView*  nullSRVs[RHIShaderSlots::kShaderResourceCount]{};
-        ID3D11UnorderedAccessView* nullUAVs[D3D11_PS_CS_UAV_REGISTER_COUNT]{};
-        _pContext->PSSetShaderResources( 0, RHIShaderSlots::kShaderResourceCount, nullSRVs );
-        _pContext->VSSetShaderResources( 0, RHIShaderSlots::kShaderResourceCount, nullSRVs );
-        _pContext->HSSetShaderResources( 0, RHIShaderSlots::kShaderResourceCount, nullSRVs );
-        _pContext->DSSetShaderResources( 0, RHIShaderSlots::kShaderResourceCount, nullSRVs );
-        _pContext->CSSetShaderResources( 0, RHIShaderSlots::kShaderResourceCount, nullSRVs );
-        _pContext->CSSetUnorderedAccessViews( 0, D3D11_PS_CS_UAV_REGISTER_COUNT, nullUAVs, nullptr );
-        invalidateNativeShadow();
-        _pState->_nativeContextSerialSeen = serial;
-    }
-
     void D3D11RHICommandContext::bindComputePipelineForDispatch()
     {
         const D3D11RHIDevice::D3D11PipelineStateRecord* pRecord = requirePipeline( _pDevice->_pipelineStates.find( _bindings._computePSO ), RHIBindPoint::Compute,
                                                                                    []( const D3D11RHIDevice::D3D11PipelineStateRecord& record )
         { return record._cs != nullptr; } );
-        syncNativeState();
         if ( _pState->_boundNativeComputePSO != _bindings._computePSO )
         {
             _pContext->CSSetShader( pRecord->_cs.Get(), nullptr, 0 );
@@ -236,7 +214,6 @@ namespace sw
 
     RHIRenderPassBeginResult D3D11RHICommandContext::beginRenderPassNative( const RHIRenderPassInfo& beginInfo, RHIPhysicalExtent& outTargetExtent )
     {
-        syncNativeState(); // 바깥 코드가 건 칸을 첨부보다 먼저 뗀다
         ID3D11RenderTargetView* rtvs[kMaxColorAttachments]{};
         uint32                  rtCount{ 0 };
         const bool              bBackBuffer = beginInfo._bBindColor != SW_FALSE && beginInfo._colorTargets[0] == kRHIBackBufferTexture;
@@ -545,6 +522,7 @@ namespace sw
 
     void D3D11RHICommandContext::setShaderResource( RHIBindPoint point, uint32 slot, ID3D11ShaderResourceView* pSRV, RHITextureHandle texture )
     {
+        static_assert( RHIShaderSlots::kShaderResourceCount <= D3D11_COMMONSHADER_INPUT_RESOURCE_SLOT_COUNT, "엔진 텍스처 칸이 DX11 의 단계 SRV 칸(t0..t127)을 넘는다" );
         const uint32          pointIndex = static_cast<uint32>( point );
         RHIShaderSlots::Mask& mask       = _pState->_srvMasks[pointIndex];
         if ( pSRV != nullptr )
@@ -581,7 +559,6 @@ namespace sw
                                                                                 []( const D3D11RHIDevice::D3D11PipelineStateRecord& record )
         { return record._vs != nullptr; } );
 
-        syncNativeState(); // 바깥 코드가 컨텍스트를 만졌으면 IA 그림자도 그 안에서 비워지므로 버퍼 걸기 앞에 부른다
         // PSO 가 읽는 슬롯에만 버퍼를 건다(정점 입력이 없는 셰이더는 레이아웃이 비어 아무 슬롯도 읽지 않는다). 건 버퍼가 부서졌으면(세대가 달라 풀리지 않는다)
         // 드로우를 버린다 — IASetVertexBuffers 를 건너뛰면 직전 드로우의 버퍼로 그린다.
         const bool bBound = _bindings._geometry.bindVertexBuffersForDraw( _pDevice->getDrawDiagnostics(), pPSO->_vertexLayout, [this]( uint32 slot, const RHIBufferBinding& binding )

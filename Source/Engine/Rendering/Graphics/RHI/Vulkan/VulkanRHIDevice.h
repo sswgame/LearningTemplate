@@ -512,50 +512,12 @@ namespace sw
             uint32         _depth24TexelCount{ 0 }; ///< D24 깊이를 float32 로 바꿀 텍셀 수. 0 이면 바꾸지 않는다
         };
 
-    protected:
-        /**
-         * @brief 지금 열려 있는 프레임 세그먼트의 VkCommandBuffer 입니다. 프레임 밖이면 null 입니다. 밖으로는 `withNativeContext` 로만 나갑니다.
-         * @details 프레임 세그먼트는 렌더 스레드만 기록하므로 잡을 잠금이 없다(큐 제출은 `_queueMutex` 가 따로 지킨다).
-         */
-        void* getNativeContext() const override { return currentCommandBuffer(); }
-
     private:
         /** @brief 쿼리 풀을 한 번만 만듭니다. */
         void ensureTimestampPool();
         /** @brief 방금 펜스를 통과한 링 슬롯의 결과를 마이크로초로 변환합니다. */
         void collectTimestampsForSlot();
 
-    protected:
-        // 네이티브 핸들 getter 는 기반처럼 보호 구역이다 — 바깥은 종류 확인이 든 `IRHIDevice::queryNativeHandles` · `tryGetNativeTexturePointer` 로만 읽는다.
-        /** @brief 네이티브 VkDevice 핸들을 반환합니다. */
-        void* getNativeDevice() const override { return _device.get(); }
-
-        /** @brief 네이티브 VkQueue 핸들을 반환합니다. */
-        void* getNativeCommandQueue() const override { return _graphicsQueue; }
-
-        /**
-         * @brief 인스턴스, 물리 디바이스, 큐 패밀리, 백버퍼 렌더 패스, 이미지 수까지 채웁니다. 큐 제출 잠금은 넘기지 않는다(`RHINativeHandles` 설명).
-         * @details 에디터는 이 클래스를 모른다. `IRHIDevice::queryNativeHandles` 가 버전을 대조한 뒤 이 훅을 부른다.
-         */
-        [[nodiscard]] bool queryNativeHandlesInternal( RHINativeHandles& outHandles ) const override
-        {
-            if ( IRHIDevice::queryNativeHandlesInternal( outHandles ) == false )
-                return false;
-            outHandles._pInstance       = _instance.get();
-            outHandles._pPhysicalDevice = _physicalDevice;
-            outHandles._pRenderPass     = _swapChain.getRenderPass();
-            outHandles._queueFamily     = _graphicsQueueFamilyIndex;
-            // 실제 스왑체인 이미지 수를 그대로 알린다. 매직 넘버 2 를 쓰면 백버퍼 개수 계약이 바뀔 때 받는 쪽만 옛 값으로 남는다.
-            outHandles._imageCount    = ( _swapChain.getImageCount() == 0 ) ? constant::render::kMaxFrameCountInFlight
-                                                                            : _swapChain.getImageCount();
-            outHandles._minImageCount = outHandles._imageCount;
-            return true;
-        }
-
-        /** @brief 네이티브 텍스처 포인터(VkImageView)를 반환합니다. */
-        void* getNativeTexturePointer( RHITextureHandle texture ) const override;
-
-    private:
         /**
          * @brief Vulkan 검증 레이어 지원을 확인합니다.
          */

@@ -240,11 +240,6 @@ namespace sw
         shutdown();
     }
 
-    void* D3D12RHIDevice::getNativeTexturePointer( RHITextureHandle texture ) const
-    {
-        return resolveTexture( texture );
-    }
-
     // ------------------------------------------------------------------------------
     // 리소스 조회 · 디스크립터 힙 · 온라인 블록 (D3D12RHIDevice 와 컨텍스트가 쓴다)
     // ------------------------------------------------------------------------------

@@ -1036,14 +1036,6 @@ namespace sw
         return _frameStreamContext.get();
     }
 
-    void* WebGPURHIDevice::getNativeTexturePointer( RHITextureHandle texture ) const
-    {
-        const WebGPUTextureRecord* const pRecord = findTexture( texture );
-        if ( pRecord == nullptr )
-            return nullptr;
-        return pRecord->_sampleView.get();
-    }
-
     bool WebGPURHIDevice::queryGPUMemoryBudgetInternal( RHIMemoryBudget& /*outBudget*/ )
     {
         // WebGPU 는 메모리 예산을 알려 주지 않는다(브라우저가 숨긴다) — 모든 칸이 "모름" 이다

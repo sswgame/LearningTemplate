@@ -17,7 +17,7 @@ namespace sw
         WGLPlatformContext();
         ~WGLPlatformContext() override;
 
-        [[nodiscard]] bool initialize( const RHISwapChainDesc& desc, OpenGLContextHandles& outHandles ) override;
+        [[nodiscard]] bool initialize( const RHISwapChainDesc& desc ) override;
         void               destroy() override;
 
         bool makeCurrent() override;

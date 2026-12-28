@@ -37,7 +37,7 @@ namespace sw
     }
 
     // 길이 유지(긴 함수 정리 기준): 디스플레이 · 설정 · 윈도 서피스 · 컨텍스트 생성의 순서가 곧 의미라 나누지 않는다. 실패마다 만든 것을 `destroy` 가 되돌린다.
-    bool EGLPlatformContext::initialize( const RHISwapChainDesc& desc, OpenGLContextHandles& outHandles )
+    bool EGLPlatformContext::initialize( const RHISwapChainDesc& desc )
     {
         const bool bNoWindow = desc._pWindowDisplay == nullptr || desc._pWindowHandle == nullptr;
         if ( desc._surfaceType != NativeSurfaceType::Wayland || bNoWindow )
@@ -152,9 +152,6 @@ namespace sw
             destroy();
             return false;
         }
-
-        outHandles._pDeviceContext = _pEGLDisplay;
-        outHandles._pRenderContext = _pEGLContext;
         return true;
     }
 

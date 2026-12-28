@@ -524,12 +524,6 @@ namespace sw
         _instance.reset();
     }
 
-    void* VulkanRHIDevice::getNativeTexturePointer( RHITextureHandle texture ) const
-    {
-        const VulkanTextureRecord* pTextureRecord = resolveTexture( texture );
-        return ( pTextureRecord != nullptr && pTextureRecord->_views._imageView.get() != VK_NULL_HANDLE ) ? reinterpret_cast<void*>( pTextureRecord->_views._imageView.get() ) : nullptr;
-    }
-
     void VulkanRHIDevice::reportBufferPlacement( RHIBufferHandle buffer ) const
     {
         const VulkanBufferRecord* const pRecord = resolveAllocatedBuffer( buffer );

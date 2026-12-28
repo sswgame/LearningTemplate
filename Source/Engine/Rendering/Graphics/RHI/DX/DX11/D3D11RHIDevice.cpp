@@ -211,24 +211,6 @@ namespace sw
     #endif
     }
 
-    void* D3D11RHIDevice::getNativeTexturePointer( RHITextureHandle texture ) const
-    {
-        const TextureRecord* pRecord = resolveTexture( texture );
-        return pRecord != nullptr ? pRecord->_texture.Get() : nullptr;
-    }
-
-    void D3D11RHIDevice::withNativeContextInternal( const RHINativeContextVisitor& visitor ) const
-    {
-        if ( _immediateContext.isValid() == false )
-        {
-            visitor( nullptr );
-            return;
-        }
-        const D3D11ImmediateContext::ScopedLock context = _immediateContext.lock();
-        visitor( context.get() );
-        _nativeContextSerial.fetch_add( 1u ); // 바깥 코드가 상수 버퍼 슬롯을 바꿨을 수 있다 — 렌더 스레드의 그림자가 다음 바인딩에서 버린다
-    }
-
     bool D3D11RHIDevice::ensureRootConstantCb( D3D11RecordingState& state, RHIBindPoint point )
     {
         Microsoft::WRL::ComPtr<ID3D11Buffer>& buffer = state._rootConstantCbs[static_cast<uint32>( point )];

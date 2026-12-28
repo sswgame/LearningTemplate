@@ -8,9 +8,7 @@
  *
  *          `Window/Windows|Linux` 와 `Core/File/Windows|Linux` 가 폴더로 나뉜 것과 같은 구조입니다.
  *
- * @note 디바이스는 핸들을 **불투명 `void*`** 로만 보관합니다(`queryNativeHandles` 의 디바이스 칸이 HDC 인
- *       계약 때문). 그래서 이 인터페이스도 `OpenGLContextHandles` 로 값만 넘깁니다. 플랫폼 타입이
- *       디바이스 헤더로 새지 않습니다.
+ * @note 플랫폼 핸들(HDC · HGLRC · GLXContext · EGLContext)은 구현 안에만 둡니다. 플랫폼 타입이 디바이스 헤더로 새지 않습니다.
  */
 #pragma once
 #include "Core/Base/BuildConfig.h"
@@ -25,15 +23,6 @@ namespace sw
 
     /** @brief 플랫폼의 함수 찾기가 돌려주는 값입니다. 쓰는 쪽이 실제 함수 형식으로 바꿉니다. */
     using OpenGLProc = void ( * )();
-
-    /** @brief 플랫폼이 만들어 낸 불투명 컨텍스트 핸들 한 쌍입니다. */
-    struct OpenGLContextHandles
-    {
-        /** @brief HDC(Windows), Display*(Linux X11), EGLDisplay(Linux Wayland). */
-        void* _pDeviceContext{ nullptr };
-        /** @brief HGLRC(Windows), GLXContext(Linux X11), EGLContext(Linux Wayland). */
-        void* _pRenderContext{ nullptr };
-    };
 
     /**
      * @class IOpenGLPlatformContext
@@ -76,10 +65,9 @@ namespace sw
         /**
          * @brief 컨텍스트를 만들고 current 로 만듭니다.
          * @param desc 창 핸들과(X11 이면) 디스플레이가 들어 있습니다.
-         * @param outHandles 성공하면 불투명 핸들 한 쌍을 채웁니다.
          * @return 실패하면 false 입니다. 실패 시 만든 것은 스스로 되돌립니다.
          */
-        [[nodiscard]] virtual bool initialize( const RHISwapChainDesc& desc, OpenGLContextHandles& outHandles ) = 0;
+        [[nodiscard]] virtual bool initialize( const RHISwapChainDesc& desc ) = 0;
 
         /** @brief 컨텍스트를 해제합니다. 두 번 불러도 안전합니다. */
         virtual void destroy() = 0;

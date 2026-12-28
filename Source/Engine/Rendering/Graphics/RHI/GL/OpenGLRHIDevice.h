@@ -373,20 +373,6 @@ namespace sw
             static bool hasProgram( const OpenGLPipelineStateRecord& record ) { return record._program != 0; }
         };
 
-    protected:
-        // 네이티브 핸들 getter 는 기반처럼 보호 구역이다 — 바깥은 종류 확인이 든 `IRHIDevice::queryNativeHandles` · `tryGetNativeTexturePointer` 로만 읽는다.
-        /** @brief 네이티브 GL 텍스처 이름을 포인터 폭으로 넓혀 반환합니다. 없으면 nullptr(이름 0)입니다. */
-        void* getNativeTexturePointer( RHITextureHandle texture ) const override { return reinterpret_cast<void*>( static_cast<uintptr_t>( getGlTextureName( texture ) ) ); }
-
-        /** @brief 플랫폼 디바이스 컨텍스트(HDC · Display*)를 반환합니다. */
-        void* getNativeDevice() const override { return _pHDC; }
-
-        /** @brief 플랫폼 렌더 컨텍스트(HGLRC · GLXContext)를 반환합니다. */
-        void* getNativeContext() const override { return _pHRC; }
-
-        /** @brief OpenGL 에는 커맨드 큐가 없어 nullptr 를 반환합니다. */
-        void* getNativeCommandQueue() const override { return nullptr; }
-
     private:
         /** @brief `tryMakeCurrentAndRecordOwner` 의 결과입니다. 기다리는 쪽이 무엇을 기다릴지 가른다. */
         ENUM()
@@ -565,9 +551,6 @@ namespace sw
         uint32              _rotatedBackBufferFbo{ 0 };   ///< 강제 회전 중 주 창의 백버퍼(돌린 크기). 돌리지 않으면 0 이고 기본 프레임버퍼에 그린다
         uint32              _rotatedBackBufferColor{ 0 }; ///< `_rotatedBackBufferFbo` 의 컬러 렌더버퍼(백버퍼 형식 RGBA8)
 
-        /** @brief `queryNativeHandles` 의 디바이스 칸에 싣는 복사본입니다. 실제 소유는 _platformContext 가 합니다. */
-        void*                    _pHDC;
-        void*                    _pHRC;
         uint32                   _vao;                 ///< 속성이 없는 빈 VAO — 정점 입력이 없는 셰이더의 드로우가 건다(코어 프로파일은 VAO 없이 그리지 못한다)
         uint32                   _meshVao;             ///< 씬 메시 드로우용 VAO
         OpenGLVertexAttribShadow _meshVaoAttribShadow; ///< `_meshVao` 에 마지막으로 건 속성 사본(바뀐 속성만 다시 건다 — GL 버퍼를 지울 때 `invalidateBuffer`)
