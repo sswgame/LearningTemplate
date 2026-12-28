@@ -120,6 +120,12 @@ namespace sw
         return pList;
     }
 
+    optional<uint32> UIScreen::findCommandRow( const utf8* pListName ) const
+    {
+        const ListViewWidget* const pList = _tree.findWidget<ListViewWidget>( hashed_string( pListName ) );
+        return pList != nullptr && _pCommandSource != nullptr ? pList->findItemIndex( *_pCommandSource ) : nullopt;
+    }
+
     void UIScreen::onWidgetValueEdited( Widget& widget, const hashed_string& propertyName )
     {
         _bindingManager->onWidgetValueEdited( widget, propertyName );

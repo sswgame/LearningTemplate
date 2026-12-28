@@ -333,13 +333,8 @@ namespace sw
 
     void HubCardTableComponent::updateHUD()
     {
-        IHUDViewModelBinder* const pBinder = game::findSubsystem<IHUDViewModelBinder>();
-        if ( pBinder == nullptr )
-            return;
         const bool bSeated = _role == NetSessionRole::Client && _client.getSeat() >= 0 && _client.isStarted() && _client.getView().empty() == false;
-        if ( _hudViewModel == nullptr )
-            _hudViewModel = make_unique<HubCardHUDViewModel>();
-        _bHUDShown = pBinder->bindHUDViewModel( getOwner(), _hudViewModel.get() ) && bSeated ? SW_TRUE : SW_FALSE; // 같은 뷰모델이면 아무 일도 하지 않는다
+        _bHUDShown         = IHUDViewModelBinder::ensureBound( getOwner(), _hudViewModel ) && bSeated ? SW_TRUE : SW_FALSE;
         _hudViewModel->setTable( bSeated, _view, bSeated && getMyTurnValue() != 0 );
     }
 

@@ -149,12 +149,8 @@ namespace sw
 
     void ActionCombatRoomHUDComponent::updateHUD()
     {
-        if ( _viewModel == nullptr )
-            _viewModel = make_unique<ActionCombatRoomHUDViewModel>();
         // HUD 가 없는 씬이면 값만 들고 보일 곳이 없다 — 걸지 못한 동안은 다음 프레임에 다시 건다.
-        IHUDViewModelBinder* const pBinder = game::findSubsystem<IHUDViewModelBinder>();
-        const bool                 bBound  = pBinder != nullptr && pBinder->bindHUDViewModel( getOwner(), _viewModel.get() );
-        _bHUDStale                         = bBound ? SW_FALSE : SW_TRUE;
+        _bHUDStale = IHUDViewModelBinder::ensureBound( getOwner(), _viewModel ) ? SW_FALSE : SW_TRUE;
         _viewModel->setShown( _viewModel->_gateLockedVisibility, _bGateLocked != SW_FALSE );
         _viewModel->setShown( _viewModel->_clearedVisibility, _notification == Notification::Cleared );
         _viewModel->setShown( _viewModel->_defeatedVisibility, _notification == Notification::Defeated );

@@ -33,6 +33,9 @@ namespace sw
         ButtonWidget();
         ~ButtonWidget() override;
 
+        /** @brief 명령 @p command 를 내는 단추에 빈 글(`getChild( 0 )` 의 `TextWidget`) 하나를 담아 만듭니다. 코드가 짓는 목록의 줄입니다. */
+        [[nodiscard]] static unique_ptr<Widget> makeTextButton( const hashed_string& command );
+
         bool             supportsFocus() const override { return true; }
         ClickedDelegate& getOnClicked() { return _onClicked; }
         /** @brief 이 버튼 위에서 눌렀고 아직 떼지 않았으면 true 입니다(포인터를 잡았다 — `hasPointerCapture`). */

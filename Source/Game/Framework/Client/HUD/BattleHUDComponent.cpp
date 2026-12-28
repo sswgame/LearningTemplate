@@ -50,8 +50,7 @@ namespace sw
             return;
         markFoundEnemies( manager, *pCommand );
 
-        if ( _viewModel == nullptr )
-            _viewModel = make_unique<BattleHUDViewModel>();
+        (void)IHUDViewModelBinder::ensureBound( getOwner(), _viewModel );
         BattleHUDViewModel& hud = *_viewModel;
         hud.set( hud._target, pCommand->getSelectedTarget() );
         hud.set( hud._squad, pCommand->getSelectedSquad() );
@@ -59,7 +58,6 @@ namespace sw
         hud.set( hud._downed, pCommand->getDownedCount() );
         hud.setCeil( hud._supportWait, pCommander->getSupportWait() );
         hud.setRatio( hud._guardRatio, pCommand->getGuardRatio() );
-        IHUDViewModelBinder::bindIfPresent( getOwner(), _viewModel.get() );
     }
 
     void BattleHUDComponent::markFoundEnemies( GameObjectManager& manager, const BattleCommandComponent& command )

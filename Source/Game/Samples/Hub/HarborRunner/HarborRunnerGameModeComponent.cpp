@@ -452,9 +452,7 @@ namespace sw
 
     void HarborRunnerGameModeComponent::refreshHUD( const QuestLog& log )
     {
-        if ( _hudViewModel == nullptr )
-            _hudViewModel = make_unique<HarborRunnerHUDViewModel>();
-        IHUDViewModelBinder::bindIfPresent( getOwner(), _hudViewModel.get() ); // 같은 뷰모델이면 아무 일도 하지 않는다. 전용 서버에는 창구가 없다
+        (void)IHUDViewModelBinder::ensureBound( getOwner(), _hudViewModel );
         const QuestStep* const     pStage      = log.findCurrentStage( _activeQuest );
         const QuestProgress* const pProgress   = log.findProgress( _activeQuest );
         const bool                 bStageKnown = pStage != nullptr && pProgress != nullptr;

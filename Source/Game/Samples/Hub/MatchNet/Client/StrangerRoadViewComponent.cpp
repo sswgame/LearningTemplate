@@ -82,9 +82,7 @@ namespace sw
         if ( pManager != nullptr && ControlSystem::wasLiveActionTriggered( *pManager, _pingAction ) )
             (void)pSession->ping();
 
-        if ( _viewModel == nullptr )
-            _viewModel = make_unique<RunHUDViewModel>();
-        IHUDViewModelBinder::bindIfPresent( getOwner(), _viewModel.get() );
+        (void)IHUDViewModelBinder::ensureBound( getOwner(), _viewModel );
 
         // 글은 현지화 키 · 메시지로 넣고 글 위젯이 그릴 때 푼다.
         if ( pSession->getPaired() == 0 )

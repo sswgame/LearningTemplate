@@ -13,6 +13,7 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 
+#include "Engine/UI/Screen/UIOwnedScreen.h"
 #include "Engine/UI/Screen/UIScreen.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -39,8 +40,16 @@ namespace sw
         RadialMenuScreen( const UIScreenDef& desc, unique_ptr<Widget> root );
         ~RadialMenuScreen() override;
 
-        /** @brief 문서 @p documentPath 로 휠을 열고 @p labels 만큼 단추를 짓습니다. 열지 못하면 무효 핸들입니다. */
-        static UIScreenHandle open( UISubsystem& ui, string_view documentPath, const vector<string>& labels, const SelectDelegate& onSelect );
+        /**
+         * @brief 문서 @p documentPath 로 휠을 열고 @p labels 만큼 단추를 지어 쥔 값을 돌려줍니다. 고른 칸 번호는 @p owner 의 @p kSelect 가 받습니다. 열지 못하면 빈 값입니다.
+         * @details 돌려받은 값은 @p owner 의 멤버에 둡니다(화면이 주인보다 오래 살지 않아 주인을 그대로 붙인다).
+         */
+        template <auto kSelect, typename TOwner>
+        [[nodiscard]] static UIOwnedScreen openOwned( UISubsystem& ui, string_view documentPath, const vector<string>& labels, TOwner& owner )
+        {
+            const SelectDelegate onSelect = SW_DELEGATE_METHOD( SelectDelegate, kSelect, &owner );
+            return UIOwnedScreen( ui, open( ui, documentPath, labels, onSelect ) );
+        }
         /** @brief 칸 @p index(전체 @p count 칸)의 원 위 자리입니다(중심 기준, 반지름 @p radius, 위쪽에서 시계 방향). */
         static float2 computeSlotOffset( int32 index, int32 count, float32 radius );
         /** @brief 스틱 @p stick(위가 +)이 가리키는 칸입니다. 기울기가 @p deadZone 이하이거나 칸이 없으면 빈 값입니다. */
@@ -52,7 +61,9 @@ namespace sw
         void onTick( float32 deltaSeconds ) override;
 
     private:
-        [[nodiscard]] bool populateWidgets( const vector<string>& labels );
+        /** @brief `openOwned` 의 몸통입니다. 열지 못하면 무효 핸들입니다. */
+        static UIScreenHandle open( UISubsystem& ui, string_view documentPath, const vector<string>& labels, const SelectDelegate& onSelect );
+        [[nodiscard]] bool    populateWidgets( const vector<string>& labels );
 
     private:
         SelectDelegate        _onSelect;
