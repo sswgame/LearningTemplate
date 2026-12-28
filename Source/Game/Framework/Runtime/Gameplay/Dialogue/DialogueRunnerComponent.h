@@ -205,8 +205,11 @@ namespace sw
         void clearRecord() { _record.clear(); }
 
         const DialogueRecord& getRecord() const { return _record; }
-        /** @brief 지금 글 가운데 타자 출력이 보인 만큼입니다(현지화를 푼 글). */
-        string getRevealedText() const;
+        /**
+         * @brief 지금 글 가운데 타자 출력이 보인 만큼입니다(현지화를 푼 글).
+         * @details HUD 가 프레임마다 부른다. 글 · 보인 글자 수 · 텍스트 버전(언어 · 표)이 바뀐 때만 다시 풀고, 다 나온 줄은 언어가 바뀌어도 통째로 보인다.
+         */
+        const string& getRevealedText() const;
         FUNCTION( Watch = "Dialogue.Revealing", Tooltip = "1 while the line is still being typed" )
         bool isRevealing() const { return _revealProgress < static_cast<float32>( _revealTotal ); }
         /** @brief 지금 줄의 화자 자세(초상화) 이름입니다. */
@@ -335,6 +338,15 @@ namespace sw
         /** @brief 이 러너가 올린 자막 줄이 있으면 내립니다 — 다음 줄 · 대화 끝 · 건너뛰기에서 앞 줄이 읽기 시간만큼 남지 않게 한다(언리얼 대화의 자막 종료). */
         void removePostedSubtitle();
 
+        /** @brief `getRevealedText` 가 마지막으로 푼 글과 그 입력입니다. */
+        struct RevealedTextCache
+        {
+            string _source{};
+            string _text{};
+            uint32 _shownCount{ 0 };
+            uint32 _textRevision{ 0 };
+        };
+
     private:
         PROPERTY( Transient )
         DialogueGraphAsset _graph;
@@ -393,6 +405,8 @@ namespace sw
         uint32 _revealTotal{ 0 }; ///< 지금 글의 글자(코드 포인트) 수
         PROPERTY( Transient )
         float32 _revealProgress{ 0.0f };
+        PROPERTY( Transient )
+        mutable RevealedTextCache _revealedText{};
         PROPERTY( Transient, ReadOnly, Watch = "Dialogue.VoicedTypeSounds", Tooltip = "Type sounds played with the voice chosen by the speaker's appearance" )
         uint32 _voicedTypeSoundCount{ 0 };
         PROPERTY( Transient )
